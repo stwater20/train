@@ -848,3 +848,22 @@ body .ann{background:rgba(6,9,12,.5);border-bottom-color:rgba(255,178,62,.45)}
   .toast,.hud,.fact,.callcue,.tourbar,.tourcap,.coach,body .ann,.glasspill,.intro,.card:not(.menu),.card.menu::before,.photomodal .pm-card,.card.menu .tabpane[data-pane="go"] .btnrow.three{background:#151c23!important}
   .menu-tabs{background:#0e1419}
 }
+
+/* ---------- 手機駕駛：上方列塞進螢幕寬度 ----------
+   原本上方按鈕＋時刻＋得分約 326px，加上標題會把 .app 的格線欄撐到比螢幕寬，得分和右側煞車鈕被切掉。
+   欄寬改成不能超過容器；手機駕駛時「操作說明」只留「?」，按鈕與間距縮小，標題用省略號。 */
+.app{grid-template-columns:minmax(0,1fr)}
+@media (max-width:640px){
+  body.playing .meters{gap:6px}
+  body.playing .helpbtn{min-height:34px}
+  body.playing .mpause,body.playing .shotbtn{min-width:34px;padding:4px 0}
+  body.playing #bHelp{font-size:0;min-width:34px;padding:4px 0;display:inline-flex;align-items:center;justify-content:center}
+  body.playing #bHelp kbd{display:inline!important;font-size:16px;font-weight:800!important;font-family:var(--f-body)!important;color:var(--ink)!important;border:0;background:none;padding:0}
+  body.playing .meter{min-width:0}
+  body.playing .meter b{font-size:15px}
+}
+@media (max-width:360px){
+  body.playing .meters{gap:4px}
+  body.playing .meter b{font-size:14px}
+  body.playing .meter .lab{letter-spacing:.04em}
+}
