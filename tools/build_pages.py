@@ -39,6 +39,7 @@ TEXT = {
       <li><b>日本江之電</b>（稻村崎 → 七里濱 → 鎌倉高校前 → 腰越 → 江之島）：相模灣、富士山、江之島、鎌倉高校前平交道，以及腰越到江之島的路面電車區間。</li>
     </ul>
     <p>可以選晴天、黃昏、夜間或雨天，有行車音效、車內廣播與成就徽章。</p>
+    <p class="about-links">原始碼公開在 <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>，喜歡的話請給顆 ⭐！本遊戲由 <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a> 製作與維護，也歡迎看看我們的<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">免費線上資安工具</a>。</p>
   </section>''',
   },
   'en': {
@@ -57,6 +58,7 @@ TEXT = {
       <li><b>Enoden, Japan</b> (Inamuragasaki → Shichirigahama → Kamakura-Kōkōmae → Koshigoe → Enoshima): Sagami Bay, Mt Fuji, Enoshima, the famous Kamakura-Kōkōmae crossing and street running into Enoshima.</li>
     </ul>
     <p>Choose sunny, dusk, night or rain, with train sounds, onboard announcements and achievement badges.</p>
+    <p class="about-links">The source code is on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> — a ⭐ helps a lot! Made and maintained by <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a>; have a look at our <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">free online security tools</a> too.</p>
   </section>''',
   },
   'ja': {
@@ -75,6 +77,7 @@ TEXT = {
       <li><b>台湾 花東線</b>（花蓮 → 吉安 → 志学 → 平和 → 寿豊）：区間車で田園と中央山脈のあいだを走ります。チュートリアル付き。</li>
     </ul>
     <p>晴れ・夕暮れ・夜・雨を選べて、走行音や車内放送、実績バッジもあります。</p>
+    <p class="about-links">ソースコードは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> で公開中。気に入ったら ⭐ をお願いします！制作・運営は <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a>。<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">無料のオンラインセキュリティツール</a>もどうぞ。</p>
   </section>''',
   },
 }
@@ -132,6 +135,7 @@ def seo_block(lang, route=None):
         'genre': 'Simulation', 'gamePlatform': 'Web browser', 'applicationCategory': 'Game', 'operatingSystem': 'Any',
         'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
         'publisher': {'@type': 'Organization', 'name': 'SecTools.tw', 'url': 'https://sectools.tw/'},
+        'sameAs': ['https://github.com/stwater20/train'],
     }
     return f'''<!--SEO-->
 <title>{t['title']}</title>

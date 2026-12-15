@@ -349,10 +349,12 @@ function showOverlay(kind){
           `${ENV.word} ${hhmm} ${first}発 玉里行きの区間車の運転士です。${mids}に停車し、${last}で乗務員交代。ホームの青い「${CARS()}」停止位置目標に先頭を合わせて止めるほど高得点。時刻表も守りましょう。`);
     const tab=window.titleTab||'go';
     ovCard.className='card menu';
-    ovCard.innerHTML=`<header class="menu-hero"><p class="eyebrow">${L('火車駕駛模擬','TRAIN DRIVING SIMULATOR','電車運転シミュレーター')}</p><h2>${ROUTE.title}</h2><p class="sub">${TRAIN.name} · ${first} → ${last} · ${L(STATIONS.length+' 站',STATIONS.length+' stations',STATIONS.length+' 駅')}</p><button class="btn sharesite" id="ovShareSite" type="button">📣 ${L('推薦給朋友','Invite a friend','友だちに教える')}</button></header>${typeof challengeHTML==='function'?challengeHTML():''}
-      <nav class="menu-tabs" role="tablist">${[['go','🚆',L('出發','Depart','出発')],['collect','🏅',L('收藏','Collection','コレクション')],['settings','⚙️',L('設定','Settings','設定')]].map(([k,ic,n])=>`<button type="button" role="tab" class="menutab${tab===k?' on':''}" aria-selected="${tab===k}" data-tab="${k}"><span>${ic}</span>${n}</button>`).join('')}</nav>
+    const keepScroll=(ovCard.querySelector('.menu-in')||{}).scrollTop||0;   // 換難度、車種時重畫選單，保留捲動位置
+    ovCard.innerHTML=`<div class="menu-in"><header class="menu-hero"><p class="eyebrow">${L('火車駕駛模擬','TRAIN DRIVING SIMULATOR','電車運転シミュレーター')}</p><h2>${ROUTE.title}</h2><p class="sub">${TRAIN.name} · ${first} → ${last} · ${L(STATIONS.length+' 站',STATIONS.length+' stations',STATIONS.length+' 駅')}</p><button class="btn sharesite" id="ovShareSite" type="button">📣 ${L('推薦給朋友','Invite a friend','友だちに教える')}</button></header>${typeof challengeHTML==='function'?challengeHTML():''}
+      <nav class="menu-tabs" role="tablist">${[['go','🚆',L('出發','Depart','出発')],['collect','🏅',L('收藏','Collection','記録')],['settings','⚙️',L('設定','Settings','設定')],['about','ℹ️',L('關於','About','概要')]].map(([k,ic,n])=>`<button type="button" role="tab" class="menutab${tab===k?' on':''}" aria-selected="${tab===k}" data-tab="${k}"><span>${typeof SICON!=='undefined'&&SICON[k]?SICON[k]:ic}</span>${n}</button>`).join('')}</nav>
       <section class="tabpane" data-pane="collect"${tab==='collect'?'':' hidden'}>${collectHTML()}${typeof adHTML==='function'?adHTML('collect'):''}</section>
       <section class="tabpane" data-pane="settings"${tab==='settings'?'':' hidden'}>${settingsHTML()}${typeof adHTML==='function'?adHTML('settings'):''}</section>
+      <section class="tabpane" data-pane="about"${tab==='about'?'':' hidden'}>${typeof aboutHTML==='function'?aboutHTML():''}</section>
       <section class="tabpane" data-pane="go"${tab==='go'?'':' hidden'}>
       <div class="routepick" role="radiogroup" aria-label="${L('選擇路線','Choose a route','路線を選ぶ')}">${Object.values(ROUTES).map(r=>`<button type="button" role="radio" aria-checked="${r===ROUTE}" class="routebtn${r===ROUTE?' on':''}" data-route="${r.key}"><b>${r.key==='alishan'?'🌲':r.japan?'🌊':r.key==='tamsui'?'🚇':r.key==='airport'?'✈️':r.key==='keiyo'?'🎡':r.key==='keikyu'?'🔴':'🚃'} ${r.name}</b><small>${stName(r.stations[0])} → ${stName(r.stations[r.stations.length-1])}</small></button>`).join('')}</div>
       <p class="story">${story}</p>
@@ -372,7 +374,8 @@ function showOverlay(kind){
       </ul></details>
       <button class="btn big tourbtn" id="ovTour" type="button">🌄 ${L('觀光模式','Sightseeing mode','観光モード')}<small>${L('自動駕駛・沿線景點解說・左右看風景','Auto-drive, landmark guide, look around','自動運転・沿線ガイド・左右を眺める')}</small></button>
       <div class="btnrow three"><button class="btn big" id="ovHelp" type="button">${L('操作說明','How to drive','操作説明')}</button><button class="btn big tut" id="ovTut" type="button">🔰 ${L('新手教學','Tutorial','入門ガイド')}<small>${L('可隨時跳過','skippable','いつでもスキップ可')}</small></button><button class="btn door big" id="ovGo" type="button">${L('開始駕駛','Start driving','運転開始')}</button></div>
-      </section>`;
+      </section></div>`;
+    { const mi=ovCard.querySelector('.menu-in'); if(mi) mi.scrollTop=keepScroll; }
     document.querySelectorAll('.menutab').forEach(b=>b.addEventListener('click',()=>{ window.titleTab=b.dataset.tab; document.querySelectorAll('.menutab').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-selected',on); }); document.querySelectorAll('.tabpane').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab); if(typeof adFill==='function') setTimeout(adFill,60); ov.scrollTop=0; }));
     const h2b=document.getElementById('ovHelp2'); if(h2b) h2b.addEventListener('click',openHelp);
     const ib=document.getElementById('ovInstall'); if(ib && window.__installPrompt){ ib.hidden=false; ib.addEventListener('click',async()=>{ const e=window.__installPrompt; window.__installPrompt=null; e.prompt(); ib.hidden=true; }); }

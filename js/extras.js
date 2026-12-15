@@ -384,8 +384,7 @@ function settingsHTML(){
     <label class="toggle"><input type="checkbox" id="voiceTog"${voiceOn?' checked':''}> ${L('車內語音廣播','Onboard announcements','車内放送')}</label>
     <label class="toggle"><input type="checkbox" id="subsTog"${subsOn?' checked':''}> ${L('顯示廣播字幕','Show announcement subtitles','放送の字幕を表示')}</label></div></div>
     <div class="pickrow"><span class="lab">${L('語言','Language','言語')}</span>${langPickHTML()}</div>
-    <div class="pickrow"><span class="lab">${L('其他','More','その他')}</span><div class="btnrow"><button class="btn" id="ovHelp2" type="button">${L('操作說明','How to drive','操作説明')}</button>${('standalone' in navigator || window.matchMedia)?`<button class="btn" id="ovInstall" type="button" hidden>${L('📲 安裝到主畫面','📲 Install app','📲 ホーム画面に追加')}</button>`:''}</div></div>
-    ${promoHTML()}`;
+    <div class="pickrow"><span class="lab">${L('其他','More','その他')}</span><div class="btnrow"><button class="btn" id="ovHelp2" type="button">${L('操作說明','How to drive','操作説明')}</button>${('standalone' in navigator || window.matchMedia)?`<button class="btn" id="ovInstall" type="button" hidden>${L('📲 安裝到主畫面','📲 Install app','📲 ホーム画面に追加')}</button>`:''}</div></div>`;
 }
 function titleExtrasHTML(){ return ''; }
 function bindTitleExtras(){
@@ -407,6 +406,7 @@ function endExtrasHTML(info,grade){
     ${(info.newTrains||[]).length?`<div class="unlock">🎉 ${L('解鎖新列車','New trains unlocked','新しい車両を解除')}<b>${info.newTrains.map(t=>t.name).join('、')}</b><small>${L('回標題畫面的「出發」頁就能選（各路線分開）','Pick them under Depart on the title screen of each line','各路線のタイトル画面「出発」で選べます')}</small></div>`:''}
     ${got.length?`<div class="newach"><p class="eyebrow">${L('本班解鎖成就','Unlocked this run','今回解除した実績')}</p>${achGridHTML(lastNew).replace('class="achs"','class="achs only-new"')}</div>`:''}
     ${rideRealHTML()}
+    ${typeof ghPromoHTML==='function'?ghPromoHTML('end'):''}
     ${promoHTML(true)}`;
 }
 function shareText(grade){
@@ -432,9 +432,9 @@ function bestKey(){ return ROUTE.key==='hualien' ? 'cabBest' : 'cabBest_'+ROUTE.
 function promoHTML(after){
   const url='https://sectools.tw/?utm_source=train-game&utm_medium=referral&utm_campaign='+(after?'end':'title');
   if(after) return `<a class="promo cta" href="${url}" target="_blank" rel="noopener">
-    <span>🛡️</span><span><b>${L('由 SecTools.tw 製作與維護','Made and maintained by SecTools.tw','制作・運営：SecTools.tw')}</b><small>${L('我們也做免費的線上資安工具，有空可以看看','We also build free online security tools — have a look sometime','無料のオンラインセキュリティツールも作っています')}</small></span><span aria-hidden="true">↗</span></a>`;
+    <span class="sticon">${typeof SICON!=='undefined'?SICON.shield:'🛡️'}</span><span><b>${L('由 SecTools.tw 製作與維護','Made and maintained by SecTools.tw','制作・運営：SecTools.tw')}</b><small>${L('我們也做免費的線上資安工具，有空可以看看','We also build free online security tools — have a look sometime','無料のオンラインセキュリティツールも作っています')}</small></span><span aria-hidden="true">↗</span></a>`;
   return `<a class="promo" href="${url}" target="_blank" rel="noopener">
-    <span>🛡️</span><span><small>${L('本遊戲由','This game is','このゲームは')}</small><b>${L('SecTools.tw 製作與維護','made and maintained by SecTools.tw','SecTools.tw が制作・運営')}</b><small>${L('也來看看我們的線上資安工具','Check out our free online security tools','無料のオンラインセキュリティツールもどうぞ')}</small></span><span aria-hidden="true">↗</span></a>`;
+    <span class="sticon">${typeof SICON!=='undefined'?SICON.shield:'🛡️'}</span><span><small>${L('本遊戲由','This game is','このゲームは')}</small><b>${L('SecTools.tw 製作與維護','made and maintained by SecTools.tw','SecTools.tw が制作・運営')}</b><small>${L('也來看看我們的線上資安工具','Check out our free online security tools','無料のオンラインセキュリティツールもどうぞ')}</small></span><span aria-hidden="true">↗</span></a>`;
 }
 
 /* ---------- 解鎖旗標與車種 ---------- */
