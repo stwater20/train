@@ -39,7 +39,7 @@ function applyStaticText(){
     else if(r[1]==='prev'){ const lab=el.parentElement.querySelector('.lab'); if(lab) lab.textContent=r[k]; }
     else el.setAttribute(r[1],r[k]); });
   const err=document.getElementById('roErr'); if(err){ const lab=err.parentElement; lab.firstChild.textContent=L('','Stop error ','停止誤差 '); }
-  const md=document.querySelector('meta[name="description"]'); if(md) md.content=L('', '3D cab-view train driving game set in Taiwan: a Hualien local train and the Alishan Forest Railway, with a tutorial. Score on stopping accuracy and punctuality.','台湾を舞台にした運転台視点の3D列車運転ゲーム。花蓮の区間車と阿里山森林鉄道、チュートリアル付き。停止精度と定時運転で得点。');
+  // meta description 由 tools/build_pages.py 依語言與路線寫好，這裡不再改寫（以前會蓋成舊的通用文字）
 }
 function boot(data){
   applyStaticText();

@@ -72,6 +72,10 @@
 
 每個語言、每條路線都有自己的網頁，方便搜尋引擎收錄：`/`、`/en/`、`/ja/`，以及 `/hualien/`、`/alishan/`、`/enoden/`（三種語言各一份）。這些頁面由 `tools/build_pages.py` 從 `index.html` 產生，改完 `index.html` 後要重新執行一次。
 
+- 每一頁的靜態 `<h1>`、副標、介紹區塊都依語言與路線產生：路線頁有遊戲截圖、沿途車站與玩法，避免 21 頁內容重複；不執行 JS 的爬蟲也看得到正確標題。
+- 結構化資料用 `@graph`：Organization、WebSite（網站名稱）、VideoGame，路線頁另有 BreadcrumbList。meta description 只在建置時寫入，JS 不會改寫。
+- 同時產生 `404.html`（GitHub Pages 找不到頁面時使用，`noindex`，附所有路線連結）；`sitemap.xml` 含 hreflang、x-default 與社群預覽圖。
+
 ## 駕駛台
 
 畫面下方有 3D 駕駛台：主控制器手把會隨檔位前推（動力）、後拉（煞車），速度表指針跟著車速走，車門與 ATP 指示燈會亮，右邊還夾著一張依難度與時段更新的時刻表卡。

@@ -9,6 +9,7 @@
 <!--SEO-->
 <title>台北捷運淡水信義線駕駛模擬｜北投到淡水 3D 捷運遊戲</title>
 <meta name="description" content="用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。">
+<meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://train.sectools.tw/tamsui/">
 <link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/tamsui/">
 <link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/tamsui/">
@@ -24,11 +25,13 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="台北捷運淡水信義線駕駛模擬｜北投到淡水 3D 捷運遊戲">
 <meta property="og:locale" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="台北捷運淡水信義線駕駛模擬｜北投到淡水 3D 捷運遊戲">
 <meta name="twitter:description" content="用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。">
 <meta name="twitter:image" content="https://train.sectools.tw/og/zh-tamsui.jpg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "台北捷運淡水信義線駕駛模擬", "url": "https://train.sectools.tw/tamsui/", "description": "用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。", "inLanguage": "zh-Hant", "image": "https://train.sectools.tw/og/zh-tamsui.jpg", "genre": "Simulation", "gamePlatform": "Web browser", "applicationCategory": "Game", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "SecTools.tw", "url": "https://sectools.tw/"}, "sameAs": ["https://github.com/stwater20/train"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://sectools.tw/#org", "name": "SecTools.tw", "url": "https://sectools.tw/", "logo": "https://train.sectools.tw/icons/icon-512.png"}, {"@type": "WebSite", "@id": "https://train.sectools.tw/#website", "url": "https://train.sectools.tw/", "name": "火車駕駛模擬", "alternateName": ["Train Driving Simulator", "電車運転シミュレーター", "train.sectools.tw"], "inLanguage": ["zh-Hant", "en", "ja"], "publisher": {"@id": "https://sectools.tw/#org"}}, {"@type": "VideoGame", "@id": "https://train.sectools.tw/tamsui/#game", "name": "台北捷運淡水信義線駕駛模擬", "url": "https://train.sectools.tw/tamsui/", "description": "用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。", "inLanguage": "zh-Hant", "image": "https://train.sectools.tw/og/zh-tamsui.jpg", "screenshot": "https://train.sectools.tw/og/zh-tamsui.jpg", "genre": ["Simulation", "Train simulator"], "gamePlatform": ["Web browser", "PC", "Mobile"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "playMode": "SinglePlayer", "isAccessibleForFree": true, "datePublished": "2026-10-23", "dateModified": "2026-12-15", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@id": "https://sectools.tw/#org"}, "publisher": {"@id": "https://sectools.tw/#org"}, "isPartOf": {"@id": "https://train.sectools.tw/#website"}, "sameAs": ["https://github.com/stwater20/train"]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "捷運淡水線", "item": "https://train.sectools.tw/tamsui/"}]}]}</script>
 <!--/SEO-->
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0b1016">
@@ -38,10 +41,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=Share+Tech+Mono&display=swap">
-<link rel="stylesheet" href="../css/style.css?v=20261215113435">
+<link rel="stylesheet" href="../css/style.css?v=20261215115504">
 </head>
 <body>
 
@@ -49,8 +53,8 @@
 <div class="app">
   <header class="top">
     <div class="brand">
-      <h1 id="hTitle">花東線駕駛室</h1>
-      <p id="hSub">區間車 4 輛編成 · 花蓮 → 壽豐 · 單線電化區間</p>
+      <h1 id="hTitle">台北捷運駕駛室</h1>
+      <p id="hSub">北投 → 淡水 · 雙線・第三軌供電</p>
     </div>
     <div class="meters">
       <button class="helpbtn shotbtn" id="bShot" type="button" aria-label="拍照分享" title="拍照分享（K）">📷</button>
@@ -129,17 +133,13 @@
   <p class="foot">由 <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> 製作與維護 · 原始碼在 <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>（喜歡請給顆 ⭐） · 遊戲內距離與坡度為示意</p>
   <!--ABOUT-->
   <section class="about">
-    <h2>瀏覽器就能玩的火車駕駛模擬</h2>
-    <p>從駕駛室的 3D 視角操作主控制器與煞車，把車頭停在月台的停車位置標上。免安裝，手機也能玩。</p>
-    <ul>
-      <li><b>台灣花東線</b>（花蓮 → 吉安 → 志學 → 平和 → 壽豐）：區間車穿過稻田，西邊就是中央山脈。附新手教學。</li>
-      <li><b>阿里山林業鐵路祝山線</b>（阿里山 → 對高岳 → 祝山）：762 mm 窄軌登山鐵道，最陡 62‰，搭日出列車看雲海日出。</li>
-      <li><b>台北捷運淡水信義線</b>（北投 → 關渡 → 紅樹林 → 淡水）：雙線區間，看關渡大橋、淡水河紅樹林與觀音山。</li>
-      <li><b>京急本線</b>（品川 → 北品川 → 新馬場 → 青物橫丁 → 鮫洲 → 立會川）：紅色電車、八ツ山橋、北品川的平交道，在鮫洲等快特超車。</li>
-      <li><b>JR 京葉線</b>（新木場 → 葛西臨海公園 → 舞濱 → 新浦安 → 市川鹽濱）：東京灣邊的高架雙線，看得到摩天輪和海。</li>
-      <li><b>日本江之電</b>（稻村崎 → 七里濱 → 鎌倉高校前 → 腰越 → 江之島）：相模灣、富士山、江之島、鎌倉高校前平交道，以及腰越到江之島的路面電車區間。</li>
-    </ul>
-    <p>可以選晴天、黃昏、夜間或雨天，有行車音效、車內廣播與成就徽章。</p>
+    <h2>台北捷運淡水信義線駕駛模擬</h2>
+    <img class="about-shot" src="/og/zh-tamsui.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="捷運淡水線駕駛模擬的遊戲畫面">
+    <p>用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。</p>
+    <h3>沿途車站</h3>
+    <ol class="about-stations"><li>北投</li><li>復興崗</li><li>忠義</li><li>關渡</li><li>竹圍</li><li>紅樹林</li><li>淡水</li></ol>
+    <h3>怎麼玩</h3>
+    <ul><li>把主控制器推向動力檔（W／↑）加速、拉向煞車檔（S／↓）減速，守住限速與號誌。</li><li>進站前提早煞車，把車頭停在月台的停車位置標上：誤差越小分數越高，也要趕上時刻表。</li><li>新手模式有教學與煞車提示，專業模式用實際時刻表；也可以選觀光模式，讓列車自動行駛、聽沿線景點解說。</li></ul>
     <p class="about-links">原始碼公開在 <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>，喜歡的話請給顆 ⭐！本遊戲由 <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a> 製作與維護，也歡迎看看我們的<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">免費線上資安工具</a>。</p>
   </section>
   <nav class="seolinks" aria-label="所有路線"><ul><li><a href="/hualien/">花東線</a></li><li><a href="/alishan/">阿里山小火車</a></li><li><a href="/enoden/">江之電</a></li><li><a href="/tamsui/">捷運淡水線</a></li><li><a href="/airport/">機場捷運</a></li><li><a href="/keiyo/">JR 京葉線</a></li><li><a href="/keikyu/">京急線</a></li></ul><ul><li><a href="/" hreflang="zh-Hant">中文</a></li><li><a href="/en/" hreflang="en">English</a></li><li><a href="/ja/" hreflang="ja">日本語</a></li></ul></nav>
@@ -154,21 +154,21 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <!--FORCE-->
 <script>window.FORCE_ROUTE="tamsui";</script>
-<script src="../js/data.js?v=20261215113435"></script>
-<script src="../js/help.js?v=20261215113435"></script>
-<script src="../js/game.js?v=20261215113435"></script>
-<script src="../js/extras.js?v=20261215113435"></script>
-<script src="../js/share.js?v=20261215113435"></script>
-<script src="../js/drive.js?v=20261215113435"></script>
-<script src="../js/tour.js?v=20261215113435"></script>
-<script src="../js/more.js?v=20261215113435"></script>
-<script src="../js/eggs.js?v=20261215113435"></script>
-<script src="../js/ads.js?v=20261215113435"></script>
-<script src="../js/site.js?v=20261215113435"></script>
-<script src="../js/tutorial.js?v=20261215113435"></script>
-<script src="../js/audio.js?v=20261215113435"></script>
-<script src="../js/render3d.js?v=20261215113435"></script>
-<script src="../js/hud.js?v=20261215113435"></script>
-<script src="../js/main.js?v=20261215113435"></script>
+<script src="../js/data.js?v=20261215115504"></script>
+<script src="../js/help.js?v=20261215115504"></script>
+<script src="../js/game.js?v=20261215115504"></script>
+<script src="../js/extras.js?v=20261215115504"></script>
+<script src="../js/share.js?v=20261215115504"></script>
+<script src="../js/drive.js?v=20261215115504"></script>
+<script src="../js/tour.js?v=20261215115504"></script>
+<script src="../js/more.js?v=20261215115504"></script>
+<script src="../js/eggs.js?v=20261215115504"></script>
+<script src="../js/ads.js?v=20261215115504"></script>
+<script src="../js/site.js?v=20261215115504"></script>
+<script src="../js/tutorial.js?v=20261215115504"></script>
+<script src="../js/audio.js?v=20261215115504"></script>
+<script src="../js/render3d.js?v=20261215115504"></script>
+<script src="../js/hud.js?v=20261215115504"></script>
+<script src="../js/main.js?v=20261215115504"></script>
 </body>
 </html>

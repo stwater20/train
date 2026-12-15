@@ -14,6 +14,8 @@ PATHS = {'zh': '/', 'en': '/en/', 'ja': '/ja/'}
 HTML_LANG = {'zh': 'zh-Hant', 'en': 'en', 'ja': 'ja'}
 OG_LOCALE = {'zh': 'zh_TW', 'en': 'en_US', 'ja': 'ja_JP'}
 OG_IMAGE = SITE + '/og.jpg'
+GITHUB = 'https://github.com/stwater20/train'
+DATE_PUBLISHED = '2026-10-23'   # 第一個 commit 的日期
 # Google AdSense
 # ADSENSE_CLIENT：發布商 ID，用來產生 ads.txt 和手動廣告版位。
 # ADSENSE_INJECT：False 表示 AdSense 主程式由 Cloudflare Zaraz 注入，這裡不重複加。
@@ -29,11 +31,13 @@ TEXT = {
     'name': '火車駕駛模擬',
     'about': '''<section class="about">
     <h2>瀏覽器就能玩的火車駕駛模擬</h2>
+    <img class="about-shot" src="/og/zh-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="火車駕駛模擬的遊戲畫面">
     <p>從駕駛室的 3D 視角操作主控制器與煞車，把車頭停在月台的停車位置標上。免安裝，手機也能玩。</p>
     <ul>
       <li><b>台灣花東線</b>（花蓮 → 吉安 → 志學 → 平和 → 壽豐）：區間車穿過稻田，西邊就是中央山脈。附新手教學。</li>
       <li><b>阿里山林業鐵路祝山線</b>（阿里山 → 對高岳 → 祝山）：762 mm 窄軌登山鐵道，最陡 62‰，搭日出列車看雲海日出。</li>
       <li><b>台北捷運淡水信義線</b>（北投 → 關渡 → 紅樹林 → 淡水）：雙線區間，看關渡大橋、淡水河紅樹林與觀音山。</li>
+      <li><b>桃園機場捷運</b>（長庚醫院 → 林口 → 山鼻 → 坑口 → 機場第一航廈）：林口台地最陡 40‰ 的長下坡，看得到桃園平原的埤塘與機場跑道，最後進隧道停進地下站。</li>
       <li><b>京急本線</b>（品川 → 北品川 → 新馬場 → 青物橫丁 → 鮫洲 → 立會川）：紅色電車、八ツ山橋、北品川的平交道，在鮫洲等快特超車。</li>
       <li><b>JR 京葉線</b>（新木場 → 葛西臨海公園 → 舞濱 → 新浦安 → 市川鹽濱）：東京灣邊的高架雙線，看得到摩天輪和海。</li>
       <li><b>日本江之電</b>（稻村崎 → 七里濱 → 鎌倉高校前 → 腰越 → 江之島）：相模灣、富士山、江之島、鎌倉高校前平交道，以及腰越到江之島的路面電車區間。</li>
@@ -43,16 +47,18 @@ TEXT = {
   </section>''',
   },
   'en': {
-    'title': 'Train Driving Simulator | Drive Taiwan’s Hualien Line, Alishan Forest Railway, Taipei Metro, Airport MRT and Japan’s Enoden',
-    'desc': 'Free 3D cab-view train driving game in your browser. Drive a Hualien local train, climb to Zhushan on the Alishan Forest Railway at sunrise, or run the Enoden along the coast to Enoshima. Tutorial included.',
+    'title': 'Train Driving Simulator | Free 3D Train Game: Taiwan & Japan Lines',
+    'desc': 'Free 3D cab-view train game in your browser: drive Taiwan’s Hualien Line, Alishan Railway and Taipei Metro, or Japan’s Enoden, Keikyū and Keiyō lines.',
     'name': 'Train Driving Simulator',
     'about': '''<section class="about">
     <h2>A train driving simulator that runs in your browser</h2>
+    <img class="about-shot" src="/og/en-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="Train Driving Simulator screenshot">
     <p>Drive from a 3D cab view: work the master controller and brake, and stop the front of the train right on the platform mark. No install needed, and it works on phones.</p>
     <ul>
       <li><b>Hualien Line, Taiwan</b> (Hualien → Ji’an → Zhixue → Pinghe → Shoufeng): a local EMU through rice paddies beside the Central Mountain Range. Includes a tutorial.</li>
       <li><b>Alishan Forest Railway, Zhushan Line</b> (Alishan → Duigaoyue → Zhushan): 762 mm narrow-gauge mountain railway, grades up to 62‰, and a sunrise train above a sea of clouds.</li>
       <li><b>Taipei Metro Tamsui Line</b> (Beitou → Guandu → Hongshulin → Tamsui): double track past the Guandu Bridge, the Tamsui River mangroves and Guanyin Mountain.</li>
+      <li><b>Taoyuan Airport MRT</b> (Chang Gung Memorial Hospital → Linkou → Shanbi → Kengkou → Airport Terminal 1): a 40‰ descent off the Linkou plateau past the ponds of the Taoyuan plain and the runways, ending in an underground station.</li>
       <li><b>Keikyū Main Line</b> (Shinagawa → Kita-shinagawa → Shimbamba → Aomono-yokochō → Samezu → Tachiaigawa): the red trains, the Yatsuyama bridge, the Kita-shinagawa crossings, and an express overtaking you at Samezu.</li>
       <li><b>JR Keiyō Line</b> (Shin-Kiba → Kasai-Rinkai-Kōen → Maihama → Shin-Urayasu → Ichikawashiohama): elevated double track along Tokyo Bay with the Ferris wheel and the sea.</li>
       <li><b>Enoden, Japan</b> (Inamuragasaki → Shichirigahama → Kamakura-Kōkōmae → Koshigoe → Enoshima): Sagami Bay, Mt Fuji, Enoshima, the famous Kamakura-Kōkōmae crossing and street running into Enoshima.</li>
@@ -67,6 +73,7 @@ TEXT = {
     'name': '電車運転シミュレーター',
     'about': '''<section class="about">
     <h2>ブラウザで遊べる電車運転シミュレーター</h2>
+    <img class="about-shot" src="/og/ja-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="電車運転シミュレーターのゲーム画面">
     <p>運転台からの3D視点でマスコンとブレーキを操作し、ホームの停止位置目標に先頭を合わせて止めるゲームです。インストール不要、スマホでも遊べます。</p>
     <ul>
       <li><b>京急本線</b>（品川 → 北品川 → 新馬場 → 青物横丁 → 鮫洲 → 立会川）：赤い電車、八ツ山橋、北品川の踏切、鮫洲での快特待避。</li>
@@ -74,6 +81,7 @@ TEXT = {
       <li><b>江ノ電</b>（稲村ヶ崎 → 七里ヶ浜 → 鎌倉高校前 → 腰越 → 江ノ島）：相模湾、富士山、江の島、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道。</li>
       <li><b>阿里山森林鉄道 祝山線</b>（阿里山 → 対高岳 → 祝山）：軌間 762 mm の登山鉄道、最急 62‰。ご来光列車で雲海の日の出を。</li>
       <li><b>台北MRT 淡水信義線</b>（北投 → 関渡 → 紅樹林 → 淡水）：複線区間、関渡大橋や淡水河のマングローブ、観音山の眺め。</li>
+      <li><b>桃園空港MRT</b>（長庚医院 → 林口 → 山鼻 → 坑口 → 空港第一ターミナル）：林口台地を最急 40‰ で下り、桃園平野のため池と空港の滑走路を眺めて地下駅へ。</li>
       <li><b>台湾 花東線</b>（花蓮 → 吉安 → 志学 → 平和 → 寿豊）：区間車で田園と中央山脈のあいだを走ります。チュートリアル付き。</li>
     </ul>
     <p>晴れ・夕暮れ・夜・雨を選べて、走行音や車内放送、実績バッジもあります。</p>
@@ -97,8 +105,8 @@ ROUTE_TEXT = {
     'hualien': ('Hualien Line Train Simulator | Drive a Taiwan Railway local train', 'Drive a Taiwan Railway local train from Hualien to Shoufeng, calling at Ji’an, Zhixue and Pinghe. Learn speed limits, signals and precise station stops. Free in your browser, tutorial included.', 'Hualien Line'),
     'alishan': ('Alishan Forest Railway Simulator | Sunrise train to Zhushan', 'Drive the Alishan Forest Railway Zhushan Line up to Zhushan at 2,451 m, the highest station in Taiwan, and watch the sunrise over a sea of clouds. Unlock the SL-31 steam locomotive.', 'Alishan Forest Railway'),
     'tamsui':  ('Taipei Metro Simulator | Drive the Tamsui Line from Beitou to Tamsui', 'Drive a Taipei Metro train in manual mode from Beitou to Tamsui, past the Guandu plain, the red Guandu Bridge, the mangroves of the Tamsui River and Guanyin Mountain.', 'Taipei Metro Tamsui Line'),
-    'airport': ('Taoyuan Airport MRT Simulator | Drive down the Linkou plateau to Terminal 1', 'Drive a Taoyuan Airport MRT commuter train from Chang Gung Memorial Hospital via Linkou, Shanbi and Kengkou, down the Linkou plateau past the ponds of the Taoyuan plain and the runways, into the underground Terminal 1 station.', 'Airport MRT'),
-    'keikyu':  ('Keikyū Line Simulator | Drive the red train from Shinagawa', 'Drive a red Keikyū train from Shinagawa over the Yatsuyama bridge, through the Kita-shinagawa crossings and old Shinagawa-juku, wait at Samezu for an express to overtake, and hand over at Tachiaigawa. Unlock the singing 2100 series.', 'Keikyū Line'),
+    'airport': ('Taoyuan Airport MRT Simulator | Drive down the Linkou plateau to Terminal 1', 'Drive a Taoyuan Airport MRT train from Chang Gung Hospital down the 40‰ Linkou plateau, past the ponds and runways of the Taoyuan plain, into underground Terminal 1.', 'Airport MRT'),
+    'keikyu':  ('Keikyū Line Simulator | Drive the red train from Shinagawa', 'Drive a red Keikyū train from Shinagawa over the Yatsuyama bridge and the Kita-shinagawa crossings, let an express overtake at Samezu, and unlock the singing 2100.', 'Keikyū Line'),
     'keiyo':   ('JR Keiyō Line Simulator | Drive along Tokyo Bay from Shin-Kiba to Maihama', 'Drive a JR Keiyō Line E233 on elevated double track along Tokyo Bay, past the Kasai Rinkai Park Ferris wheel, Maihama and Shin-Urayasu to Ichikawashiohama.', 'JR Keiyō Line'),
     'enoden':  ('Enoden Train Simulator | Drive along the Kamakura coast to Enoshima', 'Drive Japan’s Enoden from Inamuragasaki to Enoshima along Sagami Bay, past the famous Kamakura-Kōkōmae crossing and through the street-running section, with Mt Fuji ahead.', 'Enoden'),
   },
@@ -113,6 +121,57 @@ ROUTE_TEXT = {
   },
 }
 NAV_LABEL = {'zh': '所有路線', 'en': 'All routes', 'ja': 'すべての路線'}
+# 首頁靜態 <h1> 下面那行（JS 載入後會換成目前路線的資訊）
+HOME_SUB = {
+  'zh': '花東線・阿里山小火車・台北捷運・機場捷運・江之電・京急・京葉線 3D 駕駛遊戲',
+  'en': '3D cab-view train driving in Taiwan and Japan: Hualien, Alishan, Taipei Metro, Airport MRT, Enoden, Keikyū, Keiyō',
+  'ja': '台湾と日本の路線を運転台視点で走る3D電車運転ゲーム',
+}
+# 路線頁的靜態 <h1>、副標（和 js/data.js 的 title、desc 一樣，JS 載入後不會跳動）
+CAB_TITLE = {
+  'hualien': ('花東線駕駛室', 'Hualien Line Cab', '花東線運転台'),
+  'alishan': ('阿里山小火車', 'Alishan Forest Railway', '阿里山森林鉄道'),
+  'enoden':  ('江之電駕駛室', 'Enoden Cab', '江ノ電運転台'),
+  'tamsui':  ('台北捷運駕駛室', 'Taipei Metro Cab', '台北MRT運転台'),
+  'airport': ('機場捷運駕駛室', 'Airport MRT Cab', '空港MRT運転台'),
+  'keiyo':   ('京葉線駕駛室', 'Keiyō Line Cab', '京葉線運転台'),
+  'keikyu':  ('京急線駕駛室', 'Keikyū Line Cab', '京急線運転台'),
+}
+CAB_DESC = {
+  'hualien': ('單線電化區間', 'single-track electrified', '単線電化区間'),
+  'alishan': ('762 mm 窄軌登山鐵道', '762 mm narrow-gauge mountain railway', '762 mm 軌間の登山鉄道'),
+  'enoden':  ('沿海單線・路面併用軌道', 'coastal single track with street running', '海沿いの単線・併用軌道'),
+  'tamsui':  ('雙線・第三軌供電', 'double track, third rail', '複線・第三軌条'),
+  'airport': ('林口台地下坡・高架雙線・第三軌', 'down the Linkou plateau, elevated double track, third rail', '林口台地の下り勾配・高架複線・第三軌条'),
+  'keiyo':   ('高架雙線・沿東京灣', 'elevated double track along Tokyo Bay', '高架複線・東京湾沿い'),
+  'keikyu':  ('品川出發・高架與平交道', 'from Shinagawa, viaducts and level crossings', '品川発・高架と踏切'),
+}
+STATIONS = {
+  'hualien': [('花蓮','Hualien','花蓮'),('吉安',"Ji'an",'吉安'),('志學','Zhixue','志学'),('平和','Pinghe','平和'),('壽豐','Shoufeng','寿豊')],
+  'alishan': [('阿里山','Alishan','阿里山'),('對高岳','Duigaoyue','対高岳'),('祝山','Zhushan','祝山')],
+  'enoden':  [('稻村崎','Inamuragasaki','稲村ヶ崎'),('七里濱','Shichirigahama','七里ヶ浜'),('鎌倉高校前','Kamakura-Kōkōmae','鎌倉高校前'),('腰越','Koshigoe','腰越'),('江之島','Enoshima','江ノ島')],
+  'tamsui':  [('北投','Beitou','北投'),('復興崗','Fuxinggang','復興崗'),('忠義','Zhongyi','忠義'),('關渡','Guandu','関渡'),('竹圍','Zhuwei','竹囲'),('紅樹林','Hongshulin','紅樹林'),('淡水','Tamsui','淡水')],
+  'airport': [('長庚醫院','Chang Gung Memorial Hospital','長庚医院'),('林口','Linkou','林口'),('山鼻','Shanbi','山鼻'),('坑口','Kengkou','坑口'),('機場第一航廈','Airport Terminal 1','空港第一ターミナル')],
+  'keiyo':   [('新木場','Shin-Kiba','新木場'),('葛西臨海公園','Kasai-Rinkai-Kōen','葛西臨海公園'),('舞濱','Maihama','舞浜'),('新浦安','Shin-Urayasu','新浦安'),('市川鹽濱','Ichikawashiohama','市川塩浜')],
+  'keikyu':  [('品川','Shinagawa','品川'),('北品川','Kita-shinagawa','北品川'),('新馬場','Shimbamba','新馬場'),('青物橫丁','Aomono-yokochō','青物横丁'),('鮫洲','Samezu','鮫洲'),('立會川','Tachiaigawa','立会川')],
+}
+LI = {'zh': 0, 'en': 1, 'ja': 2}
+ABOUT_LABEL = {
+  'zh': {'stations': '沿途車站', 'howto': '怎麼玩', 'shot': '{}駕駛模擬的遊戲畫面'},
+  'en': {'stations': 'Stations', 'howto': 'How to play', 'shot': '{} train simulator screenshot'},
+  'ja': {'stations': '停車駅', 'howto': '遊び方', 'shot': '{} 運転シミュレーターのゲーム画面'},
+}
+HOWTO = {
+  'zh': ['把主控制器推向動力檔（W／↑）加速、拉向煞車檔（S／↓）減速，守住限速與號誌。',
+         '進站前提早煞車，把車頭停在月台的停車位置標上：誤差越小分數越高，也要趕上時刻表。',
+         '新手模式有教學與煞車提示，專業模式用實際時刻表；也可以選觀光模式，讓列車自動行駛、聽沿線景點解說。'],
+  'en': ['Push the master controller into power (W / ↑) to accelerate and pull it into brake (S / ↓) to slow down, keeping to the speed limits and signals.',
+         'Brake early and stop the front of the train on the platform stop mark: the smaller the error, the higher the score — and keep to the timetable.',
+         'Beginner mode has a tutorial and braking cues, Pro mode uses the real timetable, and sightseeing mode drives for you with notes on the landmarks along the line.'],
+  'ja': ['マスコンを力行（W／↑）に入れて加速、ブレーキ（S／↓）で減速し、制限速度と信号を守ります。',
+         '早めにブレーキをかけ、ホームの停止位置目標に先頭を合わせて停車。誤差が小さいほど高得点、時刻表も守りましょう。',
+         '初心者モードはチュートリアルとブレーキの目安付き、上級モードは実際の時刻表。観光モードなら自動運転で沿線の見どころを案内します。'],
+}
 
 def page_path(lang, route=None):
     return ('/' if lang == 'zh' else f'/{lang}/') + (f'{route}/' if route else '')
@@ -129,17 +188,29 @@ def seo_block(lang, route=None):
     og_file = f'og/{lang}-{route or "home"}.jpg'
     og = SITE + '/' + og_file if os.path.exists(os.path.join(ROOT, og_file)) else OG_IMAGE
     alts = '\n'.join(f'<link rel="alternate" hreflang="{HTML_LANG[l]}" href="{SITE+page_path(l, route)}">' for l in PATHS)
-    ld = {
-        '@context': 'https://schema.org', '@type': 'VideoGame', 'name': t['name'], 'url': url,
-        'description': t['desc'], 'inLanguage': HTML_LANG[lang], 'image': og,
-        'genre': 'Simulation', 'gamePlatform': 'Web browser', 'applicationCategory': 'Game', 'operatingSystem': 'Any',
+    org = {'@type': 'Organization', '@id': 'https://sectools.tw/#org', 'name': 'SecTools.tw', 'url': 'https://sectools.tw/', 'logo': SITE + '/icons/icon-512.png'}
+    site = {'@type': 'WebSite', '@id': SITE + '/#website', 'url': SITE + '/', 'name': TEXT['zh']['name'],
+            'alternateName': [TEXT['en']['name'], TEXT['ja']['name'], 'train.sectools.tw'], 'inLanguage': list(HTML_LANG.values()), 'publisher': {'@id': org['@id']}}
+    game = {
+        '@type': 'VideoGame', '@id': url + '#game', 'name': t['name'], 'url': url,
+        'description': t['desc'], 'inLanguage': HTML_LANG[lang], 'image': og, 'screenshot': og,
+        'genre': ['Simulation', 'Train simulator'], 'gamePlatform': ['Web browser', 'PC', 'Mobile'], 'applicationCategory': 'GameApplication', 'operatingSystem': 'Any',
+        'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'datePublished': DATE_PUBLISHED, 'dateModified': datetime.date.today().isoformat(),
         'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
-        'publisher': {'@type': 'Organization', 'name': 'SecTools.tw', 'url': 'https://sectools.tw/'},
-        'sameAs': ['https://github.com/stwater20/train'],
+        'author': {'@id': org['@id']}, 'publisher': {'@id': org['@id']}, 'isPartOf': {'@id': site['@id']},
+        'sameAs': [GITHUB],
     }
+    graph = [org, site, game]
+    if route:
+        graph.append({'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': TEXT[lang]['name'], 'item': SITE + page_path(lang)},
+            {'@type': 'ListItem', 'position': 2, 'name': ROUTE_TEXT[lang][route][2], 'item': url}]})
+    ld = {'@context': 'https://schema.org', '@graph': graph}
+    locale_alts = '\n'.join(f'<meta property="og:locale:alternate" content="{OG_LOCALE[l]}">' for l in PATHS if l != lang)
     return f'''<!--SEO-->
 <title>{t['title']}</title>
 <meta name="description" content="{t['desc']}">
+<meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="{url}">
 {alts}
 <link rel="alternate" hreflang="x-default" href="{SITE+page_path('zh', route)}">
@@ -153,12 +224,89 @@ def seo_block(lang, route=None):
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{t['title']}">
 <meta property="og:locale" content="{OG_LOCALE[lang]}">
+{locale_alts}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{t['title']}">
 <meta name="twitter:description" content="{t['desc']}">
 <meta name="twitter:image" content="{og}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <!--/SEO-->'''
+
+def links_p(lang):
+    m = re.search(r'<p class="about-links">.*?</p>', TEXT[lang]['about'], re.S)
+    return m.group(0) if m else ''
+
+def route_about(lang, route):
+    title, desc, short = ROUTE_TEXT[lang][route]
+    h = title.split('｜')[0].split(' | ')[0]
+    lab = ABOUT_LABEL[lang]
+    sts = ''.join(f'<li>{st[LI[lang]]}</li>' for st in STATIONS[route])
+    howto = ''.join(f'<li>{x}</li>' for x in HOWTO[lang])
+    shot = f'/og/{lang}-{route}.jpg'
+    img = f'\n    <img class="about-shot" src="{shot}" width="1200" height="630" loading="lazy" decoding="async" alt="{lab["shot"].format(short)}">' if os.path.exists(os.path.join(ROOT, shot.strip('/'))) else ''
+    return f'''<section class="about">
+    <h2>{h}</h2>{img}
+    <p>{desc}</p>
+    <h3>{lab['stations']}</h3>
+    <ol class="about-stations">{sts}</ol>
+    <h3>{lab['howto']}</h3>
+    <ul>{howto}</ul>
+    {links_p(lang)}
+  </section>'''
+
+def header_block(s, lang, route):
+    i = LI[lang]
+    if route:
+        sts = STATIONS[route]
+        h1, sub = CAB_TITLE[route][i], f'{sts[0][i]} → {sts[-1][i]} · {CAB_DESC[route][i]}'
+    else:
+        h1, sub = TEXT[lang]['name'], HOME_SUB[lang]
+    s = re.sub(r'<h1 id="hTitle">[^<]*</h1>', lambda m: f'<h1 id="hTitle">{h1}</h1>', s, count=1)
+    return re.sub(r'<p id="hSub">[^<]*</p>', lambda m: f'<p id="hSub">{sub}</p>', s, count=1)
+
+NOT_FOUND = '''<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>找不到這一頁｜火車駕駛模擬 · Page not found</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0b1016">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#0b1016;color:#e6ebe9;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+body{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(900px 560px at 15% -10%,rgba(86,110,255,.22),transparent 62%),radial-gradient(800px 520px at 110% 10%,rgba(255,150,70,.16),transparent 60%),#0b1016}
+.card{width:min(560px,100%);display:grid;gap:16px;padding:28px;border-radius:30px;background:linear-gradient(180deg,rgba(44,54,66,.62),rgba(20,27,34,.72));border:1px solid rgba(255,255,255,.17);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.42)}
+.head{display:flex;gap:14px;align-items:center}
+.head img{width:64px;height:64px;border-radius:16px}
+h1{margin:0;font-size:24px;line-height:1.25}
+p{margin:0;color:#c6d0d3;line-height:1.6}
+.go{display:inline-flex;justify-content:center;align-items:center;min-height:48px;border-radius:16px;background:linear-gradient(180deg,#ffd27a,#ffab2e);color:#2a1a02;font-weight:800;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 24px rgba(255,170,50,.3)}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+li a{display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#ffd27a;text-decoration:none;font-size:14px}
+li a:hover{background:rgba(255,255,255,.12)}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="head"><img src="/icons/icon.svg" alt="" width="64" height="64"><div><h1>這班車開錯路了</h1><p>Page not found · ページが見つかりません</p></div></div>
+  <p>你要找的頁面不存在，可能是網址打錯或已經搬家。從下面選一條路線重新發車吧！</p>
+  <a class="go" href="/">回到首頁・開始駕駛</a>
+  __LINKS__
+</main>
+</body>
+</html>
+'''
+
+def not_found_page():
+    links = ''
+    for lang in ('zh', 'en', 'ja'):
+        items = ''.join(f'<li><a href="{page_path(lang, r)}" hreflang="{HTML_LANG[lang]}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
+        home = {'zh': '中文首頁', 'en': 'English', 'ja': '日本語'}[lang]
+        links += f'<ul lang="{HTML_LANG[lang]}"><li><a href="{page_path(lang)}" hreflang="{HTML_LANG[lang]}">{home}</a></li>{items}</ul>\n  '
+    return NOT_FOUND.replace('__LINKS__', links.strip())
 
 def ads_block():
     if not ADSENSE_CLIENT:
@@ -178,7 +326,9 @@ def main():
             s = re.sub(r'<html lang="[^"]*">', f'<html lang="{HTML_LANG[lang]}">', s, count=1)
             s = between(s, 'SEO', seo_block(lang, route))
             s = between(s, 'ADS', ads_block())
-            s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + TEXT[lang]['about'] + '\n  ' + nav_html(lang) + '\n  <!--/ABOUT-->')
+            about = route_about(lang, route) if route else TEXT[lang]['about']
+            s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang) + '\n  <!--/ABOUT-->')
+            s = header_block(s, lang, route)
             force = ''
             if lang != 'zh': force += f'<script>window.FORCE_LANG="{lang}";</script>\n'
             if route: force += f'<script>window.FORCE_ROUTE="{route}";</script>\n'
@@ -194,16 +344,20 @@ def main():
             pages.append(route)
     if ADSENSE_CLIENT:
         io.open(os.path.join(ROOT, 'ads.txt'), 'w', encoding='utf-8').write('google.com, ' + ADSENSE_CLIENT.replace('ca-', '') + ', DIRECT, f08c47fec0942fa0\n')
+    io.open(os.path.join(ROOT, '404.html'), 'w', encoding='utf-8').write(not_found_page())
     today = datetime.date.today().isoformat()
     urls = ''
     for route in [None] + ROUTE_KEYS:
         links = ''.join(f'\n    <xhtml:link rel="alternate" hreflang="{HTML_LANG[l]}" href="{SITE+page_path(l, route)}"/>' for l in PATHS)
+        links += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE+page_path("zh", route)}"/>'
         for l in PATHS:
-            urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>\n    <lastmod>{today}</lastmod>{links}\n  </url>'
+            og_file = f'og/{l}-{route or "home"}.jpg'
+            img = f'\n    <image:image><image:loc>{SITE}/{og_file}</image:loc></image:image>' if os.path.exists(os.path.join(ROOT, og_file)) else ''
+            urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>\n    <lastmod>{today}</lastmod>{links}{img}\n  </url>'
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
-        f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">{urls}\n</urlset>\n')
+        f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">{urls}\n</urlset>\n')
     io.open(os.path.join(ROOT, 'robots.txt'), 'w', encoding='utf-8').write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
-    print(f'built {len(pages)} pages, sitemap.xml, robots.txt')
+    print(f'built {len(pages)} pages, 404.html, sitemap.xml, robots.txt')
 
 if __name__ == '__main__':
     main()

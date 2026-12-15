@@ -9,6 +9,7 @@
 <!--SEO-->
 <title>電車運転シミュレーター｜江ノ電・京急・京葉線・阿里山森林鉄道・台湾の電車をブラウザで運転</title>
 <meta name="description" content="インストール不要、ブラウザで遊べる無料の3D電車運転ゲーム。江ノ電で稲村ヶ崎から江ノ島へ、阿里山森林鉄道でご来光の祝山へ、台湾・花東線の区間車も。運転台視点で停止位置ピタ止めと定時運転を目指そう。">
+<meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://train.sectools.tw/ja/">
 <link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/">
 <link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/">
@@ -24,11 +25,13 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="電車運転シミュレーター｜江ノ電・京急・京葉線・阿里山森林鉄道・台湾の電車をブラウザで運転">
 <meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="電車運転シミュレーター｜江ノ電・京急・京葉線・阿里山森林鉄道・台湾の電車をブラウザで運転">
 <meta name="twitter:description" content="インストール不要、ブラウザで遊べる無料の3D電車運転ゲーム。江ノ電で稲村ヶ崎から江ノ島へ、阿里山森林鉄道でご来光の祝山へ、台湾・花東線の区間車も。運転台視点で停止位置ピタ止めと定時運転を目指そう。">
 <meta name="twitter:image" content="https://train.sectools.tw/og/ja-home.jpg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "電車運転シミュレーター", "url": "https://train.sectools.tw/ja/", "description": "インストール不要、ブラウザで遊べる無料の3D電車運転ゲーム。江ノ電で稲村ヶ崎から江ノ島へ、阿里山森林鉄道でご来光の祝山へ、台湾・花東線の区間車も。運転台視点で停止位置ピタ止めと定時運転を目指そう。", "inLanguage": "ja", "image": "https://train.sectools.tw/og/ja-home.jpg", "genre": "Simulation", "gamePlatform": "Web browser", "applicationCategory": "Game", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "SecTools.tw", "url": "https://sectools.tw/"}, "sameAs": ["https://github.com/stwater20/train"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://sectools.tw/#org", "name": "SecTools.tw", "url": "https://sectools.tw/", "logo": "https://train.sectools.tw/icons/icon-512.png"}, {"@type": "WebSite", "@id": "https://train.sectools.tw/#website", "url": "https://train.sectools.tw/", "name": "火車駕駛模擬", "alternateName": ["Train Driving Simulator", "電車運転シミュレーター", "train.sectools.tw"], "inLanguage": ["zh-Hant", "en", "ja"], "publisher": {"@id": "https://sectools.tw/#org"}}, {"@type": "VideoGame", "@id": "https://train.sectools.tw/ja/#game", "name": "電車運転シミュレーター", "url": "https://train.sectools.tw/ja/", "description": "インストール不要、ブラウザで遊べる無料の3D電車運転ゲーム。江ノ電で稲村ヶ崎から江ノ島へ、阿里山森林鉄道でご来光の祝山へ、台湾・花東線の区間車も。運転台視点で停止位置ピタ止めと定時運転を目指そう。", "inLanguage": "ja", "image": "https://train.sectools.tw/og/ja-home.jpg", "screenshot": "https://train.sectools.tw/og/ja-home.jpg", "genre": ["Simulation", "Train simulator"], "gamePlatform": ["Web browser", "PC", "Mobile"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "playMode": "SinglePlayer", "isAccessibleForFree": true, "datePublished": "2026-10-23", "dateModified": "2026-12-15", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@id": "https://sectools.tw/#org"}, "publisher": {"@id": "https://sectools.tw/#org"}, "isPartOf": {"@id": "https://train.sectools.tw/#website"}, "sameAs": ["https://github.com/stwater20/train"]}]}</script>
 <!--/SEO-->
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0b1016">
@@ -38,10 +41,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=Share+Tech+Mono&display=swap">
-<link rel="stylesheet" href="../css/style.css?v=20261215113435">
+<link rel="stylesheet" href="../css/style.css?v=20261215115504">
 </head>
 <body>
 
@@ -49,8 +53,8 @@
 <div class="app">
   <header class="top">
     <div class="brand">
-      <h1 id="hTitle">花東線駕駛室</h1>
-      <p id="hSub">區間車 4 輛編成 · 花蓮 → 壽豐 · 單線電化區間</p>
+      <h1 id="hTitle">電車運転シミュレーター</h1>
+      <p id="hSub">台湾と日本の路線を運転台視点で走る3D電車運転ゲーム</p>
     </div>
     <div class="meters">
       <button class="helpbtn shotbtn" id="bShot" type="button" aria-label="拍照分享" title="拍照分享（K）">📷</button>
@@ -130,6 +134,7 @@
   <!--ABOUT-->
   <section class="about">
     <h2>ブラウザで遊べる電車運転シミュレーター</h2>
+    <img class="about-shot" src="/og/ja-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="電車運転シミュレーターのゲーム画面">
     <p>運転台からの3D視点でマスコンとブレーキを操作し、ホームの停止位置目標に先頭を合わせて止めるゲームです。インストール不要、スマホでも遊べます。</p>
     <ul>
       <li><b>京急本線</b>（品川 → 北品川 → 新馬場 → 青物横丁 → 鮫洲 → 立会川）：赤い電車、八ツ山橋、北品川の踏切、鮫洲での快特待避。</li>
@@ -137,6 +142,7 @@
       <li><b>江ノ電</b>（稲村ヶ崎 → 七里ヶ浜 → 鎌倉高校前 → 腰越 → 江ノ島）：相模湾、富士山、江の島、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道。</li>
       <li><b>阿里山森林鉄道 祝山線</b>（阿里山 → 対高岳 → 祝山）：軌間 762 mm の登山鉄道、最急 62‰。ご来光列車で雲海の日の出を。</li>
       <li><b>台北MRT 淡水信義線</b>（北投 → 関渡 → 紅樹林 → 淡水）：複線区間、関渡大橋や淡水河のマングローブ、観音山の眺め。</li>
+      <li><b>桃園空港MRT</b>（長庚医院 → 林口 → 山鼻 → 坑口 → 空港第一ターミナル）：林口台地を最急 40‰ で下り、桃園平野のため池と空港の滑走路を眺めて地下駅へ。</li>
       <li><b>台湾 花東線</b>（花蓮 → 吉安 → 志学 → 平和 → 寿豊）：区間車で田園と中央山脈のあいだを走ります。チュートリアル付き。</li>
     </ul>
     <p>晴れ・夕暮れ・夜・雨を選べて、走行音や車内放送、実績バッジもあります。</p>
@@ -154,21 +160,21 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <!--FORCE-->
 <script>window.FORCE_LANG="ja";</script>
-<script src="../js/data.js?v=20261215113435"></script>
-<script src="../js/help.js?v=20261215113435"></script>
-<script src="../js/game.js?v=20261215113435"></script>
-<script src="../js/extras.js?v=20261215113435"></script>
-<script src="../js/share.js?v=20261215113435"></script>
-<script src="../js/drive.js?v=20261215113435"></script>
-<script src="../js/tour.js?v=20261215113435"></script>
-<script src="../js/more.js?v=20261215113435"></script>
-<script src="../js/eggs.js?v=20261215113435"></script>
-<script src="../js/ads.js?v=20261215113435"></script>
-<script src="../js/site.js?v=20261215113435"></script>
-<script src="../js/tutorial.js?v=20261215113435"></script>
-<script src="../js/audio.js?v=20261215113435"></script>
-<script src="../js/render3d.js?v=20261215113435"></script>
-<script src="../js/hud.js?v=20261215113435"></script>
-<script src="../js/main.js?v=20261215113435"></script>
+<script src="../js/data.js?v=20261215115504"></script>
+<script src="../js/help.js?v=20261215115504"></script>
+<script src="../js/game.js?v=20261215115504"></script>
+<script src="../js/extras.js?v=20261215115504"></script>
+<script src="../js/share.js?v=20261215115504"></script>
+<script src="../js/drive.js?v=20261215115504"></script>
+<script src="../js/tour.js?v=20261215115504"></script>
+<script src="../js/more.js?v=20261215115504"></script>
+<script src="../js/eggs.js?v=20261215115504"></script>
+<script src="../js/ads.js?v=20261215115504"></script>
+<script src="../js/site.js?v=20261215115504"></script>
+<script src="../js/tutorial.js?v=20261215115504"></script>
+<script src="../js/audio.js?v=20261215115504"></script>
+<script src="../js/render3d.js?v=20261215115504"></script>
+<script src="../js/hud.js?v=20261215115504"></script>
+<script src="../js/main.js?v=20261215115504"></script>
 </body>
 </html>

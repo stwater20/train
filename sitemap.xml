@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://train.sectools.tw/</loc>
     <lastmod>2026-12-15</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/zh-home.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/en/</loc>
@@ -13,6 +15,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/en-home.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/ja/</loc>
@@ -20,6 +24,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/ja-home.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/hualien/</loc>
@@ -27,6 +33,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/hualien/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/hualien/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/hualien/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/hualien/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/zh-hualien.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/en/hualien/</loc>
@@ -34,6 +42,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/hualien/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/hualien/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/hualien/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/hualien/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/en-hualien.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/ja/hualien/</loc>
@@ -41,6 +51,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/hualien/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/hualien/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/hualien/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/hualien/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/ja-hualien.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/alishan/</loc>
@@ -48,6 +60,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/alishan/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/alishan/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/alishan/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/alishan/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/zh-alishan.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/en/alishan/</loc>
@@ -55,6 +69,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/alishan/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/alishan/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/alishan/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/alishan/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/en-alishan.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/ja/alishan/</loc>
@@ -62,6 +78,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/alishan/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/alishan/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/alishan/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/alishan/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/ja-alishan.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/enoden/</loc>
@@ -69,6 +87,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/enoden/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/enoden/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/enoden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/enoden/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/zh-enoden.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/en/enoden/</loc>
@@ -76,6 +96,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/enoden/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/enoden/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/enoden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/enoden/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/en-enoden.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/ja/enoden/</loc>
@@ -83,6 +105,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/enoden/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/enoden/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/enoden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/enoden/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/ja-enoden.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/tamsui/</loc>
@@ -90,6 +114,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/tamsui/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/tamsui/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/tamsui/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/tamsui/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/zh-tamsui.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/en/tamsui/</loc>
@@ -97,6 +123,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/tamsui/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/tamsui/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/tamsui/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/tamsui/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/en-tamsui.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/ja/tamsui/</loc>
@@ -104,6 +132,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/tamsui/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/tamsui/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/tamsui/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/tamsui/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/ja-tamsui.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/airport/</loc>
@@ -111,6 +141,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/airport/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/airport/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/airport/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/airport/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/zh-airport.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/en/airport/</loc>
@@ -118,6 +150,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/airport/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/airport/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/airport/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/airport/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/en-airport.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/ja/airport/</loc>
@@ -125,6 +159,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/airport/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/airport/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/airport/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/airport/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/ja-airport.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/keiyo/</loc>
@@ -132,6 +168,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/keiyo/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/keiyo/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/keiyo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/keiyo/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/zh-keiyo.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/en/keiyo/</loc>
@@ -139,6 +177,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/keiyo/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/keiyo/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/keiyo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/keiyo/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/en-keiyo.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/ja/keiyo/</loc>
@@ -146,6 +186,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/keiyo/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/keiyo/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/keiyo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/keiyo/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/ja-keiyo.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/keikyu/</loc>
@@ -153,6 +195,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/keikyu/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/keikyu/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/keikyu/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/keikyu/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/zh-keikyu.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/en/keikyu/</loc>
@@ -160,6 +204,8 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/keikyu/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/keikyu/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/keikyu/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/keikyu/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/en-keikyu.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://train.sectools.tw/ja/keikyu/</loc>
@@ -167,5 +213,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/keikyu/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/keikyu/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/keikyu/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/keikyu/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/ja-keikyu.jpg</image:loc></image:image>
   </url>
 </urlset>

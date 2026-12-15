@@ -745,6 +745,10 @@ body .ann{background:rgba(6,9,12,.5);border-bottom-color:rgba(255,178,62,.45)}
 .promo.cta{background:linear-gradient(135deg,rgba(255,178,62,.2),rgba(255,255,255,.03));border-color:rgba(255,196,110,.6)}
 .about{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border-color:rgba(255,255,255,.09);border-radius:22px;box-shadow:var(--glass-hi)}
 .about-links a,.about a{color:var(--amber)}
+.about h3{margin:6px 0 0;font-size:14.5px;font-weight:700;color:var(--ink)}
+.about-shot{display:block;width:100%;max-width:640px;height:auto;aspect-ratio:1200/630;object-fit:cover;border-radius:16px;border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.about-stations{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.about-stations li{padding:3px 11px;border-radius:999px;background:var(--tile);border:1px solid var(--tile-edge);font-size:13px;color:var(--ink)}
 
 /* 載入畫面 */
 .loading{background:radial-gradient(900px 600px at 50% 36%,#27314c,#0b1016 70%)}
