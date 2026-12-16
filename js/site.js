@@ -1,4 +1,4 @@
-/* site.js — 網站外框：標題畫面的介紹卡與右上角連結、主選單「關於」分頁、結算畫面的 GitHub 星星
+/* site.js — 關於遊戲、網站連結與結算畫面
    GitHub 星星數只在 10 顆以上才顯示，結果在瀏覽器存 6 小時，避免每次開頁都打 GitHub API。 */
 'use strict';
 
@@ -11,11 +11,6 @@ const SICON={
   info:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 11v6M12 7.4v.1"/></svg>',
   close:'<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg>',
   out:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 16L16 8M9.5 8H16v6.5"/></svg>',
-  /* 主選單分頁的線條圖示 */
-  go:'<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="4"/><path d="M5 10.5h14M9 21l1.6-4M15 21l-1.6-4"/></g><circle cx="9" cy="13.6" r="1.1" fill="currentColor"/><circle cx="15" cy="13.6" r="1.1" fill="currentColor"/></svg>',
-  collect:'<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.6 13.8L7.5 21l4.5-2.6 4.5 2.6-1.1-7.2"/></g></svg>',
-  settings:'<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="9.5" cy="17" r="2.4"/></g></svg>',
-  about:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M12 11v5.4M12 7.6v.1"/></svg>',
 };
 const ICON_SRC='/icons/icon.svg';
 
@@ -33,38 +28,6 @@ function paintStars(){
     document.querySelectorAll('[data-ghstars]').forEach(el=>{ el.textContent=s; el.hidden=false; }); });
 }
 const starCount='<i class="ghn" data-ghstars hidden></i>';
-
-/* ---------- 標題畫面：右上角連結列與介紹卡 ---------- */
-function siteBarHTML(){
-  return `<button type="button" class="glasspill sb-about" data-open-about>${SICON.info}<span>${L('關於','About','概要')}</span></button>
-    <a class="glasspill sb-gh" href="${GH_URL}" target="_blank" rel="noopener" aria-label="${L('在 GitHub 給星星','Star on GitHub','GitHub でスター')}">${SICON.gh}<span>${L('給顆星','Star','スター')}</span>${starCount}</a>
-    <a class="glasspill sb-st" href="${stUrl('topbar','tools')}" target="_blank" rel="noopener">${SICON.shield}<span>SecTools.tw</span></a>`;
-}
-function introHTML(){
-  return `<button type="button" class="intro-x" data-intro-off aria-label="${L('關閉介紹','Hide intro','紹介を閉じる')}">${SICON.close}</button>
-    <div class="intro-head"><img src="${ICON_SRC}" alt="" width="56" height="56"><div><p class="intro-eye">${L('免安裝・免費・開源','Free · No install · Open source','無料・インストール不要・オープンソース')}</p><h2>${L('在瀏覽器裡開火車','Drive real lines in your browser','ブラウザで電車を運転')}</h2></div></div>
-    <p>${L('從駕駛室的 3D 視角推拉主控制器，守速限、看號誌、趕上時刻表，把車頭停在月台的停車位置標上。',
-          'Work the master controller from a 3D cab view: keep to the limits, read the signals, run to time, and stop right on the platform mark.',
-          '運転台からの3D視点でマスコンを操作し、制限速度と信号を守って定時運転、停止位置目標にぴたりと止めよう。')}</p>
-    <ul class="intro-chips"><li>${L('台灣 4 線','4 lines in Taiwan','台湾 4 路線')}</li><li>${L('日本 3 線','3 lines in Japan','日本 3 路線')}</li><li>${L('新手教學','Tutorial','チュートリアル')}</li><li>${L('觀光模式','Sightseeing','観光モード')}</li><li>${L('手機也能玩','Plays on phones','スマホ対応')}</li></ul>
-    <div class="intro-cta">
-      <a class="gbtn gbtn-gh" href="${GH_URL}" target="_blank" rel="noopener">${SICON.star}<span>${L('到 GitHub 給顆星','Star on GitHub','GitHub でスター')}</span>${starCount}</a>
-      <a class="gbtn" href="${stUrl('intro','tools')}" target="_blank" rel="noopener">${SICON.shield}<span>${L('更多免費工具','More free tools','無料ツール')}</span>${SICON.out}</a>
-    </div>
-    <p class="intro-by">${L('由 <a href="'+stUrl('intro')+'" target="_blank" rel="noopener">SecTools.tw</a> 製作與維護，原始碼公開在 GitHub。','Made by <a href="'+stUrl('intro')+'" target="_blank" rel="noopener">SecTools.tw</a>. Source code on GitHub.','制作：<a href="'+stUrl('intro')+'" target="_blank" rel="noopener">SecTools.tw</a>。ソースコードは GitHub で公開中。')}</p>`;
-}
-function introOff(){ try{ return localStorage.getItem('cabIntroOff')==='1'; }catch(e){ return false; } }
-function mountSiteChrome(){
-  const ov=document.getElementById('ov'); if(!ov || document.getElementById('siteBar')) return;
-  const bar=document.createElement('nav'); bar.id='siteBar'; bar.className='sitebar'; bar.setAttribute('aria-label',L('網站連結','Site links','サイトリンク')); bar.innerHTML=siteBarHTML();
-  const intro=document.createElement('aside'); intro.id='siteIntro'; intro.className='intro glass'; intro.innerHTML=introHTML(); intro.hidden=introOff();
-  ov.appendChild(bar); ov.appendChild(intro);
-  intro.querySelector('[data-intro-off]').addEventListener('click',()=>{ intro.hidden=true; try{ localStorage.setItem('cabIntroOff','1'); }catch(e){} });
-  bar.querySelector('[data-open-about]').addEventListener('click',()=>{ const t=document.querySelector('.menutab[data-tab="about"]'); if(t){ t.click(); t.focus({preventScroll:true}); } });
-  paintStars();
-  /* 主選單、結算畫面重畫時，把新出現的星星數補上 */
-  const card=document.getElementById('ovCard'); if(card && window.MutationObserver) new MutationObserver(()=>{ if(card.querySelector('[data-ghstars][hidden]')) paintStars(); }).observe(card,{childList:true});
-}
 
 /* ---------- 主選單「關於」分頁 ---------- */
 function aboutHTML(){
@@ -91,6 +54,3 @@ function ghPromoHTML(where){
   return `<a class="promo gh" href="${GH_URL}" target="_blank" rel="noopener" data-where="${where||''}"><span class="ghicon">${SICON.star}</span>
     <span><b>${L('喜歡這個遊戲嗎？','Enjoying the game?','楽しめましたか？')}</b><small>${L('到 GitHub 給顆星，讓更多人看到','Star it on GitHub so more people find it','GitHub でスターを付けて応援してください')}</small></span><span class="ghstar">${SICON.gh}${starCount}</span></a>`;
 }
-
-document.addEventListener('DOMContentLoaded',mountSiteChrome);
-if(document.readyState!=='loading') mountSiteChrome();

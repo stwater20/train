@@ -31,7 +31,7 @@
 <meta name="twitter:title" content="江ノ電 運転シミュレーター｜鎌倉高校前・江ノ島までブラウザで運転">
 <meta name="twitter:description" content="江ノ電を稲村ヶ崎から江ノ島まで運転。相模湾の海沿い、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道、富士山と江の島の眺め。インストール不要の無料ブラウザゲーム。">
 <meta name="twitter:image" content="https://train.sectools.tw/og/ja-enoden.jpg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://sectools.tw/#org", "name": "SecTools.tw", "url": "https://sectools.tw/", "logo": "https://train.sectools.tw/icons/icon-512.png"}, {"@type": "WebSite", "@id": "https://train.sectools.tw/#website", "url": "https://train.sectools.tw/", "name": "火車駕駛模擬", "alternateName": ["Train Driving Simulator", "電車運転シミュレーター", "train.sectools.tw"], "inLanguage": ["zh-Hant", "en", "ja"], "publisher": {"@id": "https://sectools.tw/#org"}}, {"@type": "VideoGame", "@id": "https://train.sectools.tw/ja/enoden/#game", "name": "江ノ電 運転シミュレーター", "url": "https://train.sectools.tw/ja/enoden/", "description": "江ノ電を稲村ヶ崎から江ノ島まで運転。相模湾の海沿い、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道、富士山と江の島の眺め。インストール不要の無料ブラウザゲーム。", "inLanguage": "ja", "image": "https://train.sectools.tw/og/ja-enoden.jpg", "screenshot": "https://train.sectools.tw/og/ja-enoden.jpg", "genre": ["Simulation", "Train simulator"], "gamePlatform": ["Web browser", "PC", "Mobile"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "playMode": "SinglePlayer", "isAccessibleForFree": true, "datePublished": "2026-10-23", "dateModified": "2026-12-15", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@id": "https://sectools.tw/#org"}, "publisher": {"@id": "https://sectools.tw/#org"}, "isPartOf": {"@id": "https://train.sectools.tw/#website"}, "sameAs": ["https://github.com/stwater20/train"]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "電車運転シミュレーター", "item": "https://train.sectools.tw/ja/"}, {"@type": "ListItem", "position": 2, "name": "江ノ電", "item": "https://train.sectools.tw/ja/enoden/"}]}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://sectools.tw/#org", "name": "SecTools.tw", "url": "https://sectools.tw/", "logo": "https://train.sectools.tw/icons/icon-512.png"}, {"@type": "WebSite", "@id": "https://train.sectools.tw/#website", "url": "https://train.sectools.tw/", "name": "火車駕駛模擬", "alternateName": ["Train Driving Simulator", "電車運転シミュレーター", "train.sectools.tw"], "inLanguage": ["zh-Hant", "en", "ja"], "publisher": {"@id": "https://sectools.tw/#org"}}, {"@type": "VideoGame", "@id": "https://train.sectools.tw/ja/enoden/#game", "name": "江ノ電 運転シミュレーター", "url": "https://train.sectools.tw/ja/enoden/", "description": "江ノ電を稲村ヶ崎から江ノ島まで運転。相模湾の海沿い、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道、富士山と江の島の眺め。インストール不要の無料ブラウザゲーム。", "inLanguage": "ja", "image": "https://train.sectools.tw/og/ja-enoden.jpg", "screenshot": "https://train.sectools.tw/og/ja-enoden.jpg", "genre": ["Simulation", "Train simulator"], "gamePlatform": ["Web browser", "PC", "Mobile"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "playMode": "SinglePlayer", "isAccessibleForFree": true, "datePublished": "2026-10-23", "dateModified": "2026-12-16", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@id": "https://sectools.tw/#org"}, "publisher": {"@id": "https://sectools.tw/#org"}, "isPartOf": {"@id": "https://train.sectools.tw/#website"}, "sameAs": ["https://github.com/stwater20/train"]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "電車運転シミュレーター", "item": "https://train.sectools.tw/ja/"}, {"@type": "ListItem", "position": 2, "name": "江ノ電", "item": "https://train.sectools.tw/ja/enoden/"}]}]}</script>
 <!--/SEO-->
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0b1016">
@@ -42,10 +42,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" as="script" id="engineSrc">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=Share+Tech+Mono&display=swap">
-<link rel="stylesheet" href="../../css/style.css?v=20261215121834">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=Share+Tech+Mono&display=swap">
+<link rel="stylesheet" href="../../css/style.css?v=2026121602">
+<link rel="stylesheet" href="../../css/lobby.css?v=2026121602">
 </head>
 <body>
 
@@ -57,10 +59,10 @@
       <p id="hSub">稲村ヶ崎 → 江ノ島 · 海沿いの単線・併用軌道</p>
     </div>
     <div class="meters">
-      <button class="helpbtn shotbtn" id="bShot" type="button" aria-label="拍照分享" title="拍照分享（K）">📷</button>
-      <button class="helpbtn mpause" id="bFull" type="button" aria-label="全螢幕" hidden>⛶</button>
-      <button class="helpbtn mpause" id="bPause2" type="button" aria-label="暫停">❚❚</button>
-      <button class="helpbtn" id="bHelp" type="button">操作說明 <kbd style="font-family:var(--f-digit);font-weight:400;color:var(--muted)">?</kbd></button>
+      <button class="helpbtn shotbtn" id="bShot" type="button" aria-label="拍照分享" title="拍照分享（K）"></button>
+      <button class="helpbtn mpause" id="bFull" type="button" aria-label="全螢幕" hidden></button>
+      <button class="helpbtn mpause" id="bPause2" type="button" aria-label="暫停"></button>
+      <button class="helpbtn" id="bHelp" type="button" aria-label="操作說明"></button>
       <div class="meter"><span class="lab">時刻</span><b id="clock">08:12:00</b></div>
       <div class="meter"><span class="lab">得分</span><b id="score">0</b></div>
     </div>
@@ -125,7 +127,7 @@
         <button class="btn" id="bHorn" type="button">鳴笛<kbd>H</kbd></button>
         <button class="btn" id="bPause" type="button">暫停<kbd>P</kbd></button>
         <button class="btn" id="bN" type="button">回 N 檔<kbd>N</kbd></button>
-        <button class="btn call" id="bCall" type="button">👉 喚呼<kbd>C</kbd></button>
+        <button class="btn call" id="bCall" type="button">指差喚呼<kbd>C</kbd></button>
       </div>
     </div>
   </section>
@@ -151,25 +153,25 @@
 </div>
 
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <!--FORCE-->
 <script>window.FORCE_LANG="ja";</script>
 <script>window.FORCE_ROUTE="enoden";</script>
-<script src="../../js/data.js?v=20261215121834"></script>
+<script src="../../js/data.js?v=2026121602"></script>
 <script src="../../js/help.js?v=20261215121834"></script>
-<script src="../../js/game.js?v=20261215121834"></script>
-<script src="../../js/extras.js?v=20261215121834"></script>
+<script src="../../js/game.js?v=2026121602"></script>
+<script src="../../js/extras.js?v=2026121602"></script>
 <script src="../../js/share.js?v=20261215121834"></script>
 <script src="../../js/drive.js?v=20261215121834"></script>
-<script src="../../js/tour.js?v=20261215121834"></script>
+<script src="../../js/tour.js?v=2026121602"></script>
 <script src="../../js/more.js?v=20261215121834"></script>
 <script src="../../js/eggs.js?v=20261215121834"></script>
 <script src="../../js/ads.js?v=20261215121834"></script>
-<script src="../../js/site.js?v=20261215121834"></script>
+<script src="../../js/site.js?v=2026121602"></script>
 <script src="../../js/tutorial.js?v=20261215121834"></script>
 <script src="../../js/audio.js?v=20261215121834"></script>
-<script src="../../js/render3d.js?v=20261215121834"></script>
-<script src="../../js/hud.js?v=20261215121834"></script>
-<script src="../../js/main.js?v=20261215121834"></script>
+<script src="../../js/render3d.js?v=2026121602"></script>
+<script src="../../js/hud.js?v=2026121602"></script>
+<script src="../../js/lobby.js?v=2026121602"></script>
+<script src="../../js/main.js?v=2026121602"></script>
 </body>
 </html>

@@ -5,7 +5,8 @@
 let last=performance.now(), accum=0;
 function frame(now){
   const dt=Math.min(0.1,(now-last)/1000); last=now;
-  if(S.phase==='title' && R3){ S.pos+=dt*11; S.v=11; S.t+=dt; if(S.pos>END-60) S.pos=-40; }
+  // 大廳的動態插畫由 CSS 播放，不在背景重繪 3D 駕駛台。
+  if(S.phase==='title' && !OG_MODE){ requestAnimationFrame(frame); return; }
   if(S.phase==='run' && !S.paused && !S.coachHold){ accum+=dt*(S.tour&&typeof tourSpeed!=='undefined'?tourSpeed:1); while(accum>=1/60){ if(S.tour) tourDrive(); step(1/60); accum-=1/60; if(S.phase!=='run') break; } }
   else accum=0;
   if(typeof ogTick==='function') ogTick();
@@ -15,7 +16,7 @@ function frame(now){
 }
 /* 頁面上固定的文字：[選擇器, 屬性, English, 日本語] */
 const STATIC_TEXT=[
-  ['#bHelp','html','How to drive <kbd>?</kbd>','操作説明 <kbd>?</kbd>'],
+  ['#bHelp','aria-label','How to drive','操作説明'], ['#bFull','aria-label','Full screen','全画面'],
   ['#clock','prev','Time','時刻'], ['#score','prev','Score','得点'],
   ['#view','aria-label','View from the cab','運転台からの前方視界'],
   ['#hDistLab','text','To stop','停止位置'], ['#bPause2','aria-label','Pause','一時停止'], ['#bShot','aria-label','Take a photo','写真を撮る'], ['#route','aria-label','Route progress','路線の進捗'],
@@ -25,7 +26,7 @@ const STATIC_TEXT=[
   ['#lever','aria-label','Master controller','マスコン'],
   ['#bUp','html','▲ Power<kbd>W / ↑</kbd>','▲ 力行<kbd>W / ↑</kbd>'], ['#bDown','html','▼ Brake<kbd>S / ↓</kbd>','▼ ブレーキ<kbd>S / ↓</kbd>'],
   ['#bDoor','html','Doors<kbd>Space</kbd>','ドア開<kbd>Space</kbd>'], ['#bEB','html','Emergency<kbd>E</kbd>','非常ブレーキ<kbd>E</kbd>'],
-  ['#bHorn','html','Horn<kbd>H</kbd>','警笛<kbd>H</kbd>'], ['#bCall','html','👉 Call<kbd>C</kbd>','👉 喚呼<kbd>C</kbd>'], ['#bPause','html','Pause<kbd>P</kbd>','一時停止<kbd>P</kbd>'], ['#bN','html','Neutral<kbd>N</kbd>','N に戻す<kbd>N</kbd>'],
+  ['#bHorn','html','Horn<kbd>H</kbd>','警笛<kbd>H</kbd>'], ['#bCall','html','Point & call<kbd>C</kbd>','指差喚呼<kbd>C</kbd>'], ['#bPause','html','Pause<kbd>P</kbd>','一時停止<kbd>P</kbd>'], ['#bN','html','Neutral<kbd>N</kbd>','N に戻す<kbd>N</kbd>'],
   ['.keys','html','Keys: <kbd>W</kbd>/<kbd>↑</kbd> power　<kbd>S</kbd>/<kbd>↓</kbd> brake　<kbd>N</kbd> neutral　<kbd>E</kbd> emergency　<kbd>Space</kbd> doors　<kbd>H</kbd> horn　<kbd>C</kbd> point & call　<kbd>K</kbd> photo　<kbd>P</kbd> pause　<kbd>?</kbd> help',
                    'キー：<kbd>W</kbd>/<kbd>↑</kbd> 力行　<kbd>S</kbd>/<kbd>↓</kbd> ブレーキ　<kbd>N</kbd> 中立　<kbd>E</kbd> 非常　<kbd>Space</kbd> ドア　<kbd>H</kbd> 警笛　<kbd>C</kbd> 指差喚呼　<kbd>K</kbd> 撮影　<kbd>P</kbd> 一時停止　<kbd>?</kbd> 説明'],
   ['.foot','html','Made and maintained by <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · source on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> (a ⭐ helps!) · distances and gradients are stylised',
@@ -43,17 +44,43 @@ function applyStaticText(){
 }
 function boot(data){
   applyStaticText();
+  for(const [id,icon,key] of [['bShot','camera','K'],['bFull','full'],['bPause2','pause','P'],['bHelp','help','?']]){
+    const b=$(id), label=b.getAttribute('aria-label');
+    b.title=key?label+' ('+key+')':label;
+    b.innerHTML=liIcon(icon)+(id==='bHelp'?'<span>'+label+'</span>':'');
+  }
+  document.querySelector('.brand').insertAdjacentHTML('afterbegin',trainLogo);
+  $('trainMark').innerHTML=`<svg viewBox="0 0 27 13" fill="currentColor" aria-hidden="true">
+    <path d="M0 2Q0 1 2 1H19Q22 1 23 3L27 9V11H0Z"/>
+    <path fill="var(--bg)" d="M2 3h4v4H2zm6 0h4v4H8zm6 0h4v4h-4zm6 0h1l3 4h-4z"/>
+    <path d="M3 11h5v2H3zm15 0h5v2h-5z"/></svg>`;
+  document.querySelector('.ld-logo').outerHTML=trainLogo.replace('<svg ','<svg class="ld-logo" ');
   if(data && data.S && typeof data.S==='object'){ S=Object.assign(fresh(),data.S); }
-  document.getElementById('hTitle').textContent=ROUTE.title;
+  $('hTitle').innerHTML=`<span>${ROUTE.title}</span><span>${LINE_NAME}</span><span>${REGION} ${LINE_NO}</span>`;
   document.getElementById('hSub').textContent=TRAIN.name+' · '+stName(STATIONS[0])+' → '+stName(STATIONS[STATIONS.length-1])+' · '+ROUTE.desc;
   let autoTut=false; try{ autoTut=localStorage.getItem('cabAutoTut')==='1'; localStorage.removeItem('cabAutoTut'); }catch(e){}
-  if(autoTut && ROUTE.key==='hualien') startTutorial();
-  else if(S.phase==='title') showOverlay('title');
+  if(S.phase==='title') showOverlay('title');
   else if(S.phase==='end') showOverlay('end');
   else if(S.paused) showOverlay('pause');
   else hideOverlay();
   resize(); renderLever();
-  // 載入畫面：顯示路線名稱與駕駛小技巧，3D 場景建好後淡出
+  document.getElementById('loading').hidden=true;
+  if(OG_MODE || S.phase!=='title') prepareCab();
+  else if(autoTut && ROUTE.key==='hualien') startTutorial();
+  requestAnimationFrame(t=>{ last=t; frame(t); });
+}
+
+function loadEngine(){
+  return new Promise(resolve=>{
+    const script=document.createElement('script');
+    script.src=document.getElementById('engineSrc').href;
+    script.onload=script.onerror=()=>resolve();
+    document.head.appendChild(script);
+  });
+}
+let loadingCab=false, engineReady=loadEngine();
+async function prepareCab(){
+  loadingCab=true;
   const TIPS=[L('停車誤差 3 m 內可以蓋到車站紀念章','Stop within 3 m to collect the station stamp','誤差 3 m 以内で駅スタンプ獲得'),
     L('速限要等整列車尾端通過才解除','A limit ends only when the rear of the train has passed','制限は最後尾が抜けるまで続きます'),
     L('雨天軌道濕滑，起步用 P2–P3 比較不會空轉','On wet rails, start with P2–P3 to avoid wheel slip','雨の日は P2–P3 で起動すると空転しにくい'),
@@ -61,13 +88,29 @@ function boot(data){
     L('專業模式拿到好成績可以解鎖新車種','Good results in Pro mode unlock new trains','上級モードの好成績で新車両が解除されます')];
   const ld=document.getElementById('loading'), tip=document.getElementById('ldTip');
   if(ld){ ld.querySelector('.ld-title').textContent=ROUTE.title; tip.textContent=TIPS[(Math.random()*TIPS.length)|0]; }
-  let ldGone=false; const hideLd=()=>{ if(ld && !ldGone){ ldGone=true; ld.classList.add('done'); setTimeout(()=>ld.remove(),600); } };
-  const go=()=>{ try{ init3D(); }catch(e){ console.error(e); toast(L('3D 場景建立失敗','Could not build the 3D scene','3Dシーンを作成できませんでした'),'bad'); } requestAnimationFrame(()=>requestAnimationFrame(hideLd)); setTimeout(hideLd,4000); };
+  ld.hidden=false;
+  if(curOv==='title') ov.inert=true;
   // 3D 招牌是畫在 canvas 上的，要先把會用到的中文字形載入，不然會用到系統字型而跑版
   const glyphs=STATIONS.map(s=>s.name+s.en).join('')+Object.values(SIGHTS).flat().join('')+'車站鳴◀▶→‰L0123456789.';
   const fl=document.fonts ? Promise.all(['700 100px "Noto Sans TC"','500 30px "Noto Sans TC"'].map(f=>document.fonts.load(f,glyphs))).then(()=>document.fonts.ready) : Promise.resolve();
-  Promise.race([fl, new Promise(r=>setTimeout(r,3000))]).then(go,go);
-  requestAnimationFrame(t=>{ last=t; frame(t); });
+  try{
+    const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
+    await Promise.race([Promise.all([engineReady,fontsReady]),new Promise(r=>setTimeout(r,12000))]);
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    if(window.THREE) init3D();
+  }catch(err){ console.error(err); R3=null; }
+  loadingCab=false;
+  ov.inert=false;
+  ld.hidden=true;
+  if(!R3){
+    const msg=window.THREE
+      ? L('無法啟動 3D 畫面，請確認瀏覽器支援 WebGL。','3D is unavailable. Check WebGL support in your browser.','3Dを起動できません。WebGL の設定をご確認ください。')
+      : L('3D 引擎載入失敗，請確認網路後重試。','The 3D engine could not load. Check your connection and try again.','3Dエンジンを読み込めません。接続を確認して再試行してください。');
+    const error=document.getElementById('cabError');
+    if(error){ error.hidden=false; error.textContent=msg; }
+    if(!window.THREE) engineReady=loadEngine();
+  }
+  return !!R3;
 }
 boot({});
 

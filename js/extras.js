@@ -50,7 +50,7 @@ const rankOf=xp=>{ let i=0; RANKS.forEach((r,k)=>{ if(xp>=r.xp) i=k; }); return 
 function rankHTML(xp,gain){
   const i=rankOf(xp), r=RANKS[i], nx=RANKS[i+1];
   const pct=nx?Math.round((xp-r.xp)/(nx.xp-r.xp)*100):100;
-  return `<div class="rank"><span class="ri">${r.icon}</span><div class="rb"><div class="rt"><b>${r.name}</b><small>Lv.${i+1}${gain?` · <em>+${gain} XP</em>`:''}</small><small class="rn">${nx?L(`還差 ${nx.xp-xp} XP 升到「${nx.name}」`,`${nx.xp-xp} XP to “${nx.name}”`,`「${nx.name}」まで ${nx.xp-xp} XP`):L('最高等級','Top rank','最高ランク')}</small></div><div class="rbar"><i style="width:${pct}%"></i></div></div></div>`;
+  return `<div class="rank"><span class="ri">${liIcon('collect')}</span><div class="rb"><div class="rt"><b>${r.name}</b><small>Lv.${i+1}${gain?` · <em>+${gain} XP</em>`:''}</small><small class="rn">${nx?L(`還差 ${nx.xp-xp} XP 升到「${nx.name}」`,`${nx.xp-xp} XP to “${nx.name}”`,`「${nx.name}」まで ${nx.xp-xp} XP`):L('最高等級','Top rank','最高ランク')}</small></div><div class="rbar"><i style="width:${pct}%"></i></div></div></div>`;
 }
 let ACH=load('cabAch',{});
 let lastNew=[];
@@ -58,12 +58,12 @@ function unlockAch(id){
   if(ACH[id]) return false;
   ACH[id]=Date.now(); save('cabAch',ACH); lastNew.push(id);
   const a=ACHS.find(x=>x.id===id);
-  if(a && S.phase==='run') toast(L('解鎖成就 ','Achievement ','実績解除 ')+a.icon+' '+a.name,'good');
+  if(a && S.phase==='run') toast(L('解鎖成就 · ','Achievement · ','実績解除 · ')+a.name,'good');
   return true;
 }
 function achGridHTML(highlight){
   return `<div class="achs">${ACHS.map(a=>{ const hid=a.hidden&&!ACH[a.id], nm=hid?'？？？':a.name, ds=hid?L('隱藏成就：在路線上留意看看','Hidden — keep your eyes open','隠し実績：沿線をよく見て'):a.desc; return `<div class="ach${ACH[a.id]?' on':''}${hid?' hid':''}${highlight&&highlight.includes(a.id)?' new':''}" title="${ds}">
-    <span class="ai">${ACH[a.id]?a.icon:hid?'❔':'🔒'}</span><span class="an">${nm}</span><span class="ad">${ds}</span>${!ACH[a.id]&&a.prog?(([c,m])=>`<span class="ap"><span class="trk"><i style="width:${Math.round(c/m*100)}%"></i></span><small>${c}/${m}</small></span>`)(a.prog()):''}</div>`; }).join('')}</div>`;
+    <span class="ai">${ACH[a.id]?a.icon:hid?'?':liIcon('lock')}</span><span class="an">${nm}</span><span class="ad">${ds}</span>${!ACH[a.id]&&a.prog?(([c,m])=>`<span class="ap"><span class="trk"><i style="width:${Math.round(c/m*100)}%"></i></span><small>${c}/${m}</small></span>`)(a.prog()):''}</div>`; }).join('')}</div>`;
 }
 
 /* ---------- sound & announcements ---------- */
@@ -360,12 +360,6 @@ function rideRealHTML(){
 }
 
 /* ---------- overlay fragments ---------- */
-/* 標題畫面分成三個分頁：出發、收藏、設定 */
-function departPicksHTML(){
-  return `${diffPickHTML()}
-    ${trainPickHTML()}
-    <div class="pickrow"><span class="lab">${L('天氣與時段','Weather and time','天気と時間帯')}</span><div class="envpick" role="radiogroup">${ROUTE.envs.map(k=>ENVS[k]).map(e=>{ const ok=typeof envUnlocked!=='function'||envUnlocked(e); return `<button type="button" role="radio" aria-checked="${e===ENV}" class="envbtn${e===ENV?' on':''}${ok?'':' locked'}" data-env="${e.key}"${ok?'':` aria-disabled="true" title="${e.reqText}"`}><span>${ok?e.icon:'🔒'}</span>${e.name}${ok?'':`<small>${e.reqText}</small>`}</button>`; }).join('')}</div></div>`;
-}
 function collectHTML(){
   const best=load(bestKey(),null), runs=load('cabRuns',0), n=ACHS.filter(a=>ACH[a.id]).length, all=allStations(), ns=all.filter(x=>STAMPS[x.st.name]).length;
   return `${rankHTML(load('cabXP',0))}<div class="statgrid">
@@ -379,22 +373,11 @@ function collectHTML(){
     ${sightsHTML()}`;
 }
 function settingsHTML(){
-  return `<div class="pickrow"><span class="lab">${L('畫面風格','Visual style','グラフィック')}</span><div class="diffpick" role="radiogroup">${[['block','🧱',L('方塊','Blocky','ブロック'),L('像積木一樣的方塊世界','A chunky, blocky world','積み木のようなブロックの世界')],['smooth','🌄',L('寫實','Realistic','リアル'),L('比較接近真實的山和樹','Smoother hills and trees','なめらかな山や木')]].map(([k,ic,n,d])=>`<button type="button" role="radio" aria-checked="${STYLE===k}" class="stylebtn diffbtn${STYLE===k?' on':''}" data-style="${k}"><b>${ic} ${n}</b><small>${d}</small></button>`).join('')}</div></div>
-    <div class="pickrow"><span class="lab">${L('聲音','Sound','サウンド')}</span><div class="toggles"><label class="toggle"><input type="checkbox" id="sfxTog"${sfxOn?' checked':''}> ${L('列車音效','Train sounds','走行音')}</label>
+  return `<div class="pickrow"><span class="lab">${L('聲音','Sound','サウンド')}</span><div class="toggles"><label class="toggle"><input type="checkbox" id="sfxTog"${sfxOn?' checked':''}> ${L('列車音效','Train sounds','走行音')}</label>
     <label class="toggle"><input type="checkbox" id="voiceTog"${voiceOn?' checked':''}> ${L('車內語音廣播','Onboard announcements','車内放送')}</label>
     <label class="toggle"><input type="checkbox" id="subsTog"${subsOn?' checked':''}> ${L('顯示廣播字幕','Show announcement subtitles','放送の字幕を表示')}</label></div></div>
     <div class="pickrow"><span class="lab">${L('語言','Language','言語')}</span>${langPickHTML()}</div>
     <div class="pickrow"><span class="lab">${L('其他','More','その他')}</span><div class="btnrow"><button class="btn" id="ovHelp2" type="button">${L('操作說明','How to drive','操作説明')}</button>${('standalone' in navigator || window.matchMedia)?`<button class="btn" id="ovInstall" type="button" hidden>${L('📲 安裝到主畫面','📲 Install app','📲 ホーム画面に追加')}</button>`:''}</div></div>`;
-}
-function titleExtrasHTML(){ return ''; }
-function bindTitleExtras(){
-  const v=document.getElementById('voiceTog'); if(v) v.addEventListener('change',()=>setVoice(v.checked));
-  const sb=document.getElementById('subsTog'); if(sb) sb.addEventListener('change',()=>setSubs(sb.checked));
-  const f=document.getElementById('sfxTog'); if(f) f.addEventListener('change',()=>setSfx(f.checked));
-  document.querySelectorAll('.diffbtn:not(.stylebtn)').forEach(b=>b.addEventListener('click',()=>{ setDiff(b.dataset.diff); showOverlay('title'); }));
-  document.querySelectorAll('.stylebtn').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.style!==STYLE) setStyle(b.dataset.style); }));
-  document.querySelectorAll('.trainbtn').forEach(b=>b.addEventListener('click',()=>{ const t=TRAINS[ROUTE.key].find(x=>x.key===b.dataset.train); if(!t || !trainUnlocked(t)) return; pickTrain(t); showOverlay('title'); }));
-  document.querySelectorAll('.envbtn').forEach(b=>b.addEventListener('click',()=>{ if(b.classList.contains('locked')){ toast('🔒 '+(ENVS[b.dataset.env].reqText||'')); return; } setEnv(b.dataset.env); showOverlay('title'); const nb=document.querySelector('.envbtn[data-env="'+b.dataset.env+'"]'); if(nb) nb.focus({preventScroll:true}); }));
 }
 function endExtrasHTML(info,grade){
   const got=lastNew.map(id=>ACHS.find(a=>a.id===id)).filter(Boolean);
@@ -442,14 +425,6 @@ let FLAGS=load('cabFlags',{});
 function setFlag(k){ if(!FLAGS[k]){ FLAGS[k]=Date.now(); save('cabFlags',FLAGS); } }
 function trainUnlocked(t){ return !t.req || !!FLAGS[t.req] || !!ACH[t.req] || (/^rank\d$/.test(t.req) && rankOf(load('cabXP',0))+1>=+t.req.slice(4)); }
 function pickTrain(t){ TRAIN=t; const hs=document.getElementById('hSub'); if(hs) hs.textContent=t.name+' · '+stName(STATIONS[0])+' → '+stName(STATIONS[STATIONS.length-1])+' · '+ROUTE.desc; Object.assign(ROUTE,{power:t.power, brakeStep:t.brakeStep, ebDecel:t.ebDecel}); save('cabTrain_'+ROUTE.key,t.key); if(typeof drawFrame==='function') drawFrame(); if(typeof auRetune==='function') auRetune(); }
-function diffPickHTML(){
-  return `<div class="pickrow"><span class="lab">${L('難度','Difficulty','難易度')}</span><div class="diffpick" role="radiogroup">${Object.values(DIFFS).map(d=>`<button type="button" role="radio" aria-checked="${d===DIFF}" class="diffbtn${d===DIFF?' on':''}" data-diff="${d.key}"><b>${d.icon} ${d.name}</b><small>${d.desc}</small></button>`).join('')}</div></div>`;
-}
-function trainPickHTML(){
-  return `<div class="pickrow"><span class="lab">${L('車種','Train','車両')}</span><div class="trainpick" role="radiogroup">${TRAINS[ROUTE.key].map(t=>{ const ok=trainUnlocked(t);
-    return `<button type="button" role="radio" aria-checked="${t===TRAIN}" class="trainbtn${t===TRAIN?' on':''}${ok?'':' locked'}" data-train="${t.key}"${ok?'':' aria-disabled="true"'}><b>${ok?'':'🔒 '}${t.name}</b><small>${ok?(t.req?L('已解鎖','Unlocked','解除済み'):L('標準車種','Standard','標準車両')):t.reqText}</small><small class="spec">${specText(t)}</small></button>`; }).join('')}</div></div>`;
-}
-
 /* ---------- 車站紀念章（在地特色） ---------- */
 const STAMP_ART={'長庚醫院':'🏥','林口':'🏙️','山鼻':'⛰️','坑口':'🌾','機場第一航廈':'✈️','品川':'🚉','北品川':'🏯','新馬場':'⛩️','青物橫丁':'🥬','鮫洲':'🚗','立會川':'⚓','新木場':'🪵','葛西臨海公園':'🎡','舞濱':'🎢','新浦安':'🏙️','市川鹽濱':'⚓','北投':'♨️','復興崗':'🎖️','忠義':'⛰️','關渡':'🌉','竹圍':'🚲','紅樹林':'🌿','淡水':'🌇','花蓮':'🏞️','吉安':'⛩️','志學':'🎓','平和':'🌾','壽豐':'🐚','阿里山':'🌸','對高岳':'🌲','祝山':'🌄','稻村崎':'🌅','七里濱':'🏄','鎌倉高校前':'🏀','腰越':'🐟','江之島':'🗼'};
 let STAMPS=load('cabStamps',{});

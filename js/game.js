@@ -169,19 +169,21 @@ function togglePause(){
   S.paused=!S.paused;
   if(S.paused) showOverlay('pause'); else hideOverlay();
 }
-function startGame(tut){
+async function startGame(tut){
+  if(loadingCab) return;
+  unlockSpeech();
+  if(!R3 && !(await prepareCab())){ window.__tourNext=false; return; }
   tutStop();
   if(tut!==true && DIFF.guide && !tutSeen() && !window.__tourNext) tut=true; // 新手模式：這條路線第一次開會自動帶教學
   S=fresh(); S.phase='run'; S.tut = tut===true; S.tour=!!window.__tourNext; window.__tourNext=false; hideOverlay(); renderLever(); setPlaying(true);
-  if(typeof unlockSpeech==='function') unlockSpeech();
   extrasStart(); if(typeof driveStart==='function') driveStart(); if(typeof eggStart==='function') eggStart();
   if(S.tour) tourBegin();
   else if(S.tut) tutStart();
   else toast(fmtClock(BASE_CLOCK)+' '+L(STATIONS[0].name+'發車。把主控制器推到動力檔（W / ↑）','Departing '+stName(STATIONS[0])+'. Push the master controller into power (W / ↑)',stName(STATIONS[0])+'発車。マスコンを力行へ（W / ↑）'));
 }
 const startTutorial=()=>startGame(true);
-/* 駕駛中：手機版鎖成一個畫面，不用上下捲動 */
-function setPlaying(on){ document.body.classList.toggle('playing',on); if(on) window.scrollTo(0,0); }
+/* 駕駛中把視角與控制器切回畫面頂端。 */
+function setPlaying(on){ document.body.classList.toggle('playing',on); if(on){ window.scrollTo(0,0); fitStopNames(); } }
 function endGame(){ if(S.tour){ tutStop(); tourEnd(); return; } tutStop(); setPlaying(false); S.phase='end'; S.doors=false; if(typeof driveEnd==='function') driveEnd(); showOverlay('end'); }
 
 /* ---------- overlay ---------- */
@@ -189,6 +191,7 @@ const ov=document.getElementById('ov'), ovCard=document.getElementById('ovCard')
 let curOv=null, helpReturn=null;
 function hideOverlay(){ ov.hidden=true; curOv=null; document.body.classList.remove('menu'); }
 function openHelp(){
+  if(curOv==='title'){ openLobbyDialog('help'); return; }
   if(curOv==='help') return;
   if(S.phase==='run'){ helpReturn = S.paused ? 'pause' : 'run'; S.paused=true; }
   else helpReturn=S.phase;
@@ -317,78 +320,17 @@ function showOverlay(kind){
     document.getElementById('ovClose').addEventListener('click',closeHelp);
     ov.scrollTop=0;
   } else if(kind==='title'){
-    ovCard.className='card';
-    const AL=ROUTE.key==='alishan', first=stName(STATIONS[0]), last=stName(STATIONS[STATIONS.length-1]), mids=STATIONS.slice(1,-1).map(stName).join(L('、',', ','、')), hhmm=fmtClock(BASE_CLOCK).slice(0,5);
-    const JP=!!ROUTE.japan, TS=ROUTE.key==='tamsui', KY=ROUTE.key==='keiyo', KK=ROUTE.key==='keikyu', AP=ROUTE.key==='airport';
-    const story = AP
-      ? L(`你是${ENV.word} ${hhmm} 從長庚醫院出發、開往老街溪的機場捷運普通車司機，你的班開到${last}換手。先在林口台地的高樓之間奔馳，接著一路下坡（最陡 40‰）往山鼻、坑口，左手邊是桃園平原的埤塘和機場跑道；最後鑽進地底，停進有月台門的第一航廈站。`,
-          `You're driving the ${hhmm} Airport MRT commuter train from Chang Gung Memorial Hospital bound for Laojie River ${ENV.word}; your shift hands over at ${last}. You race between the towers of the Linkou plateau, then run downhill at up to 40‰ via Shanbi and Kengkou with the ponds of the Taoyuan plain and the airport runways on your left, before diving underground into Terminal 1, a station with platform screen doors.`,
-          `${ENV.word} ${hhmm} 長庚医院発 老街渓行きの空港MRT普通車を担当し、${last}で乗務員交代です。林口台地の高層住宅の間を走り抜け、最急 40‰ の下り勾配で山鼻・坑口へ。左手には桃園平野のため池と空港の滑走路。最後は地下に潜り、ホームドアのある第一ターミナル駅に停車します。`)
-      : KK
-      ? L(`你是${ENV.word} ${hhmm} 從品川出發、開往浦賀的京急普通車司機，你的班開到${last}換手。從高架的品川出發後，下到地面經過北品川的平交道，再爬上高架；在鮫洲要停下來等快特通過。`,
-          `You're driving the ${hhmm} Keikyū local from Shinagawa bound for Uraga ${ENV.word}; your shift hands over at ${last}. From elevated Shinagawa you drop to street level past the Kita-shinagawa crossings, climb back onto the viaduct, and wait at Samezu for a limited express to overtake.`,
-          `${ENV.word} ${hhmm} 品川発 浦賀行きの京急普通列車を担当し、${last}で乗務員交代です。高架の品川を出て地上に下り、北品川の踏切を抜けて再び高架へ。鮫洲では快特の通過待ちをします。`)
-      : KY
-      ? L(`你是${ENV.word} ${hhmm} 從新木場出發、開往蘇我的京葉線各站停車司機，你的班開到${last}換手。高架雙線沿著東京灣，途經${mids}；右邊看得到葛西臨海公園的摩天輪和海，對向列車不時從右邊開過。`,
-          `You're driving the ${hhmm} Keiyō Line local from Shin-Kiba bound for Soga ${ENV.word}; your shift hands over at ${last}. It's elevated double track along Tokyo Bay via ${mids}, with the Kasai Ferris wheel and the sea on your right and oncoming trains passing by.`,
-          `${ENV.word} ${hhmm} 新木場発 蘇我行きの京葉線各駅停車を担当し、${last}で乗務員交代です。東京湾沿いの高架複線を${mids}と進み、右手には葛西臨海公園の観覧車と海、対向列車がすれ違います。`)
-      : TS
-      ? L(`你是${ENV.word} ${hhmm} 從北投開往淡水的捷運司機，今天用手動駕駛模式上線。途經${mids}，左邊是關渡平原、淡水河和觀音山，右邊是大屯山。雙線區間，對向列車會從右邊開過。`,
-          `You're driving the ${hhmm} metro train from Beitou to Tamsui ${ENV.word} in manual mode, calling at ${mids}. The Guandu plain, the Tamsui River and Guanyin Mountain are on your left, the Datun mountains on your right, and oncoming trains pass on the right.`,
-          `${ENV.word} ${hhmm} 北投発 淡水行きのMRTを手動運転で担当します。${mids}に停車し、左手には関渡平原・淡水河・観音山、右手には大屯山。複線なので対向列車が右側を通過します。`)
-      : JP
-      ? L(`你是${ENV.word} ${hhmm} 從稻村崎出發、開往藤澤的江之電司機，你的班開到江之島換手。左手邊是相模灣，天氣好時前方看得到江之島和富士山。途經${mids}；腰越之後是和汽車共用道路的路面區間，速度要放慢。`,
-          `You're driving the ${hhmm} Enoden train from Inamuragasaki bound for Fujisawa ${ENV.word}; your shift hands over at Enoshima. Sagami Bay is on your left, and on a clear day Enoshima and Mt Fuji rise ahead. You'll call at ${mids}; after Koshigoe the line runs down the middle of the street alongside cars, so take it slow.`,
-          `${ENV.word} ${hhmm} 稲村ヶ崎発 藤沢行きの江ノ電を運転し、江ノ島で交代します。左手には相模湾、晴れていれば前方に江の島と富士山。${mids}に停車し、腰越の先は車と道路を共有する併用軌道なので、速度を落として進みましょう。`)
-      : AL
-      ? L(`你是${ENV.word} ${hhmm} 從阿里山開出的祝山線列車司機，載著旅客上山。途經${mids}，終點是海拔 2,451 公尺、全台最高的祝山車站。全線上坡、彎道又急，要守住速限，也要把車停準。`,
-          `You're driving the ${hhmm} Zhushan Line train out of Alishan ${ENV.word}, carrying passengers up the mountain via ${mids} to Zhushan, at 2,451 m the highest station in Taiwan. It's uphill all the way with tight curves: keep to the limits and stop on the mark.`,
-          `${ENV.word} ${hhmm} 阿里山発の祝山線列車の運転士として、乗客を山の上へ運びます。${mids}を経て、終点は標高 2,451 m、台湾で最も高い祝山駅。ずっと上り勾配で急カーブも多いので、制限速度を守りつつ停止位置にぴたりと止めましょう。`)
-      : L(`你是${ENV.word} ${hhmm} 從${first}開往玉里的區間車司機，你的班開到${last}換手。沿途停靠${mids}。把車頭停在月台上藍色「${CARS()}」停車位置標前面，誤差越小分數越高，也別忘了趕上時刻表。`,
-          `You're the driver of the ${hhmm} local train from ${first} ${ENV.word}, bound for Yuli, calling at ${mids}; your shift hands over at ${last}. Stop the front of the train at the blue “${CARS()}” board on each platform — the closer, the higher your score — and keep to the timetable.`,
-          `${ENV.word} ${hhmm} ${first}発 玉里行きの区間車の運転士です。${mids}に停車し、${last}で乗務員交代。ホームの青い「${CARS()}」停止位置目標に先頭を合わせて止めるほど高得点。時刻表も守りましょう。`);
-    const tab=window.titleTab||'go';
-    ovCard.className='card menu';
-    const keepScroll=(ovCard.querySelector('.menu-in')||{}).scrollTop||0;   // 換難度、車種時重畫選單，保留捲動位置
-    ovCard.innerHTML=`<div class="menu-in"><header class="menu-hero"><p class="eyebrow">${L('火車駕駛模擬','TRAIN DRIVING SIMULATOR','電車運転シミュレーター')}</p><h2>${ROUTE.title}</h2><p class="sub">${TRAIN.name} · ${first} → ${last} · ${L(STATIONS.length+' 站',STATIONS.length+' stations',STATIONS.length+' 駅')}</p><button class="btn sharesite" id="ovShareSite" type="button">📣 ${L('推薦給朋友','Invite a friend','友だちに教える')}</button></header>${typeof challengeHTML==='function'?challengeHTML():''}
-      <nav class="menu-tabs" role="tablist">${[['go','🚆',L('出發','Depart','出発')],['collect','🏅',L('收藏','Collection','記録')],['settings','⚙️',L('設定','Settings','設定')],['about','ℹ️',L('關於','About','概要')]].map(([k,ic,n])=>`<button type="button" role="tab" class="menutab${tab===k?' on':''}" aria-selected="${tab===k}" data-tab="${k}"><span>${typeof SICON!=='undefined'&&SICON[k]?SICON[k]:ic}</span>${n}</button>`).join('')}</nav>
-      <section class="tabpane" data-pane="collect"${tab==='collect'?'':' hidden'}>${collectHTML()}${typeof adHTML==='function'?adHTML('collect'):''}</section>
-      <section class="tabpane" data-pane="settings"${tab==='settings'?'':' hidden'}>${settingsHTML()}${typeof adHTML==='function'?adHTML('settings'):''}</section>
-      <section class="tabpane" data-pane="about"${tab==='about'?'':' hidden'}>${typeof aboutHTML==='function'?aboutHTML():''}</section>
-      <section class="tabpane" data-pane="go"${tab==='go'?'':' hidden'}>
-      <div class="routepick" role="radiogroup" aria-label="${L('選擇路線','Choose a route','路線を選ぶ')}">${Object.values(ROUTES).map(r=>`<button type="button" role="radio" aria-checked="${r===ROUTE}" class="routebtn${r===ROUTE?' on':''}" data-route="${r.key}"><b>${r.key==='alishan'?'🌲':r.japan?'🌊':r.key==='tamsui'?'🚇':r.key==='airport'?'✈️':r.key==='keiyo'?'🎡':r.key==='keikyu'?'🔴':'🚃'} ${r.name}</b><small>${stName(r.stations[0])} → ${stName(r.stations[r.stations.length-1])}</small></button>`).join('')}</div>
-      <p class="story">${story}</p>
-      ${departPicksHTML()}
-      <details class="howto-box"><summary>${L('駕駛重點','Driving tips','運転のポイント')}</summary><ul class="howto">
-        <li>${L('<kbd>W</kbd> <kbd>↑</kbd> 推向動力檔 P1–P5，<kbd>S</kbd> <kbd>↓</kbd> 拉向煞車檔 B1–B8','<kbd>W</kbd> <kbd>↑</kbd> toward power P1–P5, <kbd>S</kbd> <kbd>↓</kbd> toward brake B1–B8','<kbd>W</kbd> <kbd>↑</kbd> で力行 P1–P5、<kbd>S</kbd> <kbd>↓</kbd> でブレーキ B1–B8')}</li>
-        <li>${L(`速限要等整列車尾端通過限速區才解除（列車長 ${TRAIN_LEN} m）`,`A limit ends only when the rear of the train (${TRAIN_LEN} m) has passed`,`制限は最後尾（列車長 ${TRAIN_LEN} m）が抜けるまで続きます`)}</li>
-        <li>${KK ? L('品川出站急彎限速 45 km/h，北品川一帶是地面區間有平交道；鮫洲停車時會有快特從右邊超車','45 km/h on the sharp curve out of Shinagawa, level crossings at street level around Kita-shinagawa, and an express overtakes you at Samezu','品川を出てすぐの急カーブは 45 km/h、北品川付近は地上区間で踏切あり。鮫洲では快特が右側を追い抜きます')
-             : AP ? L('最高 100 km/h；林口台地下坡最陡 40‰，放 N 也會一直加速，要用煞車控速；終點前進入隧道，限速 60 km/h','Top speed 100 km/h; the descent off the Linkou plateau is up to 40‰, so you speed up even in N — hold your speed with the brake; 60 km/h into the tunnel before the end','最高 100 km/h。林口台地の下りは最急 40‰ で、N でも加速するのでブレーキで抑速を。終点手前のトンネルは 60 km/h')
-             : KY ? L('最高 100 km/h，高架雙線沒有平交道；10 輛編成長 200 m，月台很長','Top speed 100 km/h on elevated double track with no level crossings; 10 cars, 200 m long','最高 100 km/h、踏切のない高架複線。10両・全長 200 m')
-             : TS ? L('最高 80 km/h，雙線區間沒有平交道；淡水站前限速 35 km/h','Top speed 80 km/h, double track with no level crossings; 35 km/h into Tamsui','最高 80 km/h、複線で踏切なし。淡水駅手前は 35 km/h')
-             : JP ? L('最高 45 km/h，路面區間 25 km/h；鎌倉高校前站旁就是知名的平交道，記得鳴笛','Top speed 45 km/h, 25 km/h on the street section; the famous level crossing is right by Kamakura-Kōkōmae — sound the horn','最高 45 km/h、併用軌道は 25 km/h。鎌倉高校前駅のすぐ横に有名な踏切があるので警笛を')
-             : AL ? L('全線上坡最陡 62‰，最高時速只有 30 km/h，超速 5 km/h 以上 ATP 會強制煞車','Uphill at up to 62‰ with a 30 km/h top speed; 5 km/h over and ATP brakes for you','最急 62‰ の上り勾配、最高 30 km/h。5 km/h 以上の超過で ATP が作動')
-                 : L('紅燈前要停車，超速 5 km/h 以上 ATP 會強制煞車並扣分','Stop at red signals; 5 km/h over the limit and ATP brakes and deducts points','停止信号では停車。5 km/h 以上の超過で ATP が作動し減点')}</li>
-        <li>${(w=>L('停妥後按 <kbd>空白鍵</kbd> 開門；經過「'+w+'」標時按 <kbd>H</kbd> 鳴笛有加分','Press <kbd>Space</kbd> to open the doors once stopped; press <kbd>H</kbd> after a 「'+w+'」 board to sound the horn for a bonus','停車後 <kbd>Space</kbd> でドア開扉。「'+w+'」標識の後で <kbd>H</kbd> の警笛を鳴らすと加点'))((JP||ROUTE.jpSign)?'笛':'鳴')}</li>
-        <li>${L('關門後等車掌發車信號再起步；出現「👉 指差喚呼」提示時按 <kbd>C</kbd> 加分；煞車放輕、停下前放到 B3 以下，乘客比較舒服','After the doors close, wait for the conductor’s signal; press <kbd>C</kbd> when a “👉 Point & call” cue appears; brake gently and ease to B3 or less just before stopping for a smoother ride','ドア閉後は車掌の発車合図を待って起動。「👉 指差喚呼」が出たら <kbd>C</kbd> で加点。停止直前は B3 以下に緩めると乗り心地が良くなります')}</li>
-      </ul></details>
-      <button class="btn big tourbtn" id="ovTour" type="button">🌄 ${L('觀光模式','Sightseeing mode','観光モード')}<small>${L('自動駕駛・沿線景點解說・左右看風景','Auto-drive, landmark guide, look around','自動運転・沿線ガイド・左右を眺める')}</small></button>
-      <div class="btnrow three"><button class="btn big" id="ovHelp" type="button">${L('操作說明','How to drive','操作説明')}</button><button class="btn big tut" id="ovTut" type="button">🔰 ${L('新手教學','Tutorial','入門ガイド')}<small>${L('可隨時跳過','skippable','いつでもスキップ可')}</small></button><button class="btn door big" id="ovGo" type="button">${L('開始駕駛','Start driving','運転開始')}</button></div>
-      </section></div>`;
-    { const mi=ovCard.querySelector('.menu-in'); if(mi) mi.scrollTop=keepScroll; }
-    document.querySelectorAll('.menutab').forEach(b=>b.addEventListener('click',()=>{ window.titleTab=b.dataset.tab; document.querySelectorAll('.menutab').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-selected',on); }); document.querySelectorAll('.tabpane').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab); if(typeof adFill==='function') setTimeout(adFill,60); ov.scrollTop=0; }));
-    const h2b=document.getElementById('ovHelp2'); if(h2b) h2b.addEventListener('click',openHelp);
-    const ib=document.getElementById('ovInstall'); if(ib && window.__installPrompt){ ib.hidden=false; ib.addEventListener('click',async()=>{ const e=window.__installPrompt; window.__installPrompt=null; e.prompt(); ib.hidden=true; }); }
-    document.getElementById('ovGo').addEventListener('click',()=>startGame());
-    document.getElementById('ovTut').addEventListener('click',startTutorial);
-    { const tb=document.getElementById('ovTour'); if(tb) tb.addEventListener('click',()=>{ if(typeof startTour==='function') startTour(); }); }
-    document.querySelectorAll('.routebtn').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.route!==ROUTE.key) setRoute(b.dataset.route); }));
-    document.querySelectorAll('.langbtn').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.lang!==LANG) setLang(b.dataset.lang); }));
-    document.getElementById('ovHelp').addEventListener('click',openHelp);
-    bindTitleExtras(); if(typeof bindShareTitle==='function') bindShareTitle();
+    showLobby();
+    return;
   } else if(kind==='pause'){
     ovCard.className='card';
     ovCard.innerHTML=`<p class="eyebrow">${L('暫停中','Paused','一時停止中')}</p><h2>${L('列車暫停','Train paused','列車停止中')}</h2><p>${L('時刻表也一起停住了。','The timetable is paused too.','時刻表も止まっています。')}</p><div class="btnrow"><button class="btn big" id="ovHelp" type="button">${L('操作說明','How to drive','操作説明')}</button><button class="btn door big" id="ovGo" type="button">${L('繼續駕駛','Resume','運転再開')}</button></div>`;
+    ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="ovTitle" type="button">${L('結束本班，回到出發大廳','End run and return to lobby','運転を終了して出発画面に戻る')}</button>`);
+    document.getElementById('ovTitle').onclick=()=>{
+      tutStop();
+      if(S.tour) tourStop();
+      S=fresh(); renderLever(); setPlaying(false); showOverlay('title');
+    };
     document.getElementById('ovGo').addEventListener('click',togglePause);
     document.getElementById('ovHelp').addEventListener('click',openHelp);
   } else {
@@ -411,7 +353,7 @@ function showOverlay(kind){
       ${typeof adHTML==='function'?adHTML('end'):''}`;
     document.getElementById('ovGo').addEventListener('click',()=>startGame());
     document.getElementById('ovTitle').addEventListener('click',()=>{ S=fresh(); renderLever(); setPlaying(false); showOverlay('title'); });
-    bindEndExtras(g); if(typeof adFill==='function') setTimeout(adFill,400);
+    bindEndExtras(g); paintStars(); if(typeof adFill==='function') setTimeout(adFill,400);
     if(typeof endFX==='function') endFX(g,Math.round(sc));
   }
   const b=document.getElementById('ovGo'); if(b) setTimeout(()=>{ try{b.focus({preventScroll:true});}catch(e){} },30);
@@ -427,7 +369,7 @@ NOTCHES.forEach(n=>{
   b.addEventListener('click',()=>setNotch(n)); leverEl.appendChild(b);
 });
 function renderLever(){
-  leverEl.querySelectorAll('.notch').forEach(b=>{ const n=+b.dataset.n; b.classList.toggle('on',n===S.notch); b.classList.toggle('forced', S.phase==='run' && n===S.eff && S.eff!==S.notch); });
+  leverEl.querySelectorAll('.notch').forEach(b=>{ const n=+b.dataset.n; b.classList.toggle('on',n===S.notch); b.setAttribute('aria-pressed',n===S.notch); b.classList.toggle('forced', S.phase==='run' && n===S.eff && S.eff!==S.notch); });
 }
 const notchUp=()=>setNotch(S.notch===-9?-8:S.notch+1);
 const notchDown=()=>setNotch(S.notch===-9?-9:Math.max(-8,S.notch-1));
@@ -441,16 +383,27 @@ document.getElementById('bPause').addEventListener('click',togglePause);
 document.getElementById('bPause2').addEventListener('click',togglePause);
 document.getElementById('bN').addEventListener('click',()=>setNotch(0));
 document.getElementById('bHelp').addEventListener('click',openHelp);
+const keyControls={w:'bUp',arrowup:'bUp',s:'bDown',arrowdown:'bDown',e:'bEB',n:'bN',' ':'bDoor',enter:'bDoor',h:'bHorn',c:'bCall'};
+window.addEventListener('keyup',e=>{
+  const control=keyControls[e.key.toLowerCase()];
+  if(control) $(control).classList.remove('held');
+});
+window.addEventListener('blur',()=>document.querySelectorAll('.controls .held').forEach(b=>b.classList.remove('held')));
 window.addEventListener('keydown',e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  if(e.metaKey||e.ctrlKey||e.altKey || loadingCab || document.querySelector('.lobby dialog[open]')) return;
   const k=e.key.toLowerCase();
   if(k==='?'||e.key==='F1'){ e.preventDefault(); if(curOv==='help') closeHelp(); else openHelp(); return; }
   if(curOv==='help'){ if(k==='escape'){ e.preventDefault(); closeHelp(); } return; }
-  if(S.phase!=='run'){ if((k===' '||k==='enter') && S.phase==='title' && document.activeElement===document.body){ e.preventDefault(); startGame(); } return; }
+  if(S.phase!=='run'){
+    if(k==='enter' && curOv==='title' && document.activeElement===document.body){ e.preventDefault(); startGame(); }
+    return;
+  }
   if(S.coachHold && !S.paused){ if(k===' '||k==='enter'){ e.preventDefault(); if(!e.repeat) tutContinue(); } return; }
   if(k==='p'||k==='escape'){ e.preventDefault(); togglePause(); return; }
   if(S.paused) return;
   if(S.tour){ if(k==='arrowleft'||k==='a'){ e.preventDefault(); tourLook(-1); } else if(k==='arrowright'||k==='d'){ e.preventDefault(); tourLook(1); } else if(k==='arrowup'||k==='w'||k==='arrowdown'||k==='s'){ e.preventDefault(); tourLook(0); } return; }
+  const control=keyControls[k];
+  if(control && !e.repeat) $(control).classList.add('held');
   if(k==='arrowup'||k==='w'){ e.preventDefault(); if(!e.repeat) notchUp(); }
   else if(k==='arrowdown'||k==='s'){ e.preventDefault(); if(!e.repeat) notchDown(); }
   else if(k==='e'){ e.preventDefault(); setNotch(-9); }
@@ -462,5 +415,25 @@ window.addEventListener('keydown',e=>{
 
 /* ---------- route strip ---------- */
 const routeEl=document.getElementById('route');
-const stnEls=STATIONS.map((st,i)=>{ const d=document.createElement('div'); d.className='stn'; d.style.left=(st.pos/END*100)+'%'; d.innerHTML='<i></i><span>'+stName(st)+'</span>'; routeEl.appendChild(d); return d; });
+const stnEls=STATIONS.map((st,i)=>{ const d=document.createElement('div'); d.className='stn'; d.style.left=(st.pos/END*100)+'%'; d.title=stName(st); d.innerHTML='<i></i><span>'+stName(st)+'</span>'; routeEl.appendChild(d); return d; });
 
+// 短站距或較長的外語站名會相撞。保留所有站點，優先顯示下一站及兩端站名。
+function fitStopNames(){
+  if(!document.body.classList.contains('playing')) return;
+  const {left,width}=routeEl.getBoundingClientRect();
+  const names=stnEls.map(d=>d.lastElementChild);
+  const widths=names.map(n=>n.offsetWidth);
+  const occupied=[];
+  for(const i of new Set([S.next,0,names.length-1,...names.keys()])){
+    const w=widths[i];
+    if(!w) continue;
+    const center=left+width*STATIONS[i].pos/END;
+    const x=clamp(center-w/2,8,innerWidth-w-8);
+    const fits=occupied.every(([a,b])=>x+w+5<=a||x>=b+5);
+    names[i].style.visibility=fits?'visible':'hidden';
+    names[i].style.left=(x+w/2-center)+'px';
+    if(fits) occupied.push([x,x+w]);
+  }
+}
+new ResizeObserver(fitStopNames).observe(routeEl);
+if(document.fonts) document.fonts.addEventListener('loadingdone',fitStopNames);

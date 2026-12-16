@@ -1,0 +1,401 @@
+/* lobby.js — 出發大廳，沿用遊戲的路線、時刻表和解鎖條件 */
+'use strict';
+
+const LINES={
+  hualien:['TW','01','HUALIEN',L('花東線','Hualien Line','花東線'),L('花蓮','Hualien','花蓮')],
+  alishan:['TW','02','ALISHAN',L('阿里山祝山線','Alishan Line','阿里山祝山線'),L('嘉義','Chiayi','嘉義')],
+  tamsui:['TW','03','TAMSUI',L('捷運淡水線','Tamsui Line','淡水線'),L('台北','Taipei','台北')],
+  airport:['TW','04','TAOYUAN',L('桃園機場捷運','Airport MRT','桃園空港MRT'),L('桃園','Taoyuan','桃園')],
+  enoden:['JP','01','ENODEN',ROUTES.enoden.name,L('鎌倉','Kamakura','鎌倉')],
+  keiyo:['JP','02','KEIYO',ROUTES.keiyo.name,L('東京灣','Tokyo Bay','東京湾')],
+  keikyu:['JP','03','KEIKYU',ROUTES.keikyu.name,L('東京','Tokyo','東京')],
+};
+const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=LINES[ROUTE.key];
+const regionName=k=>k==='TW'?L('台灣','Taiwan','台湾'):L('日本','Japan','日本');
+const lobbyLabel={
+  go:L('出發大廳','Departures','出発ロビー'),collect:L('我的收藏','Collection','コレクション'),
+  tutorial:L('新手教學','Tutorial','入門ガイド'),help:L('操作說明','How to play','操作説明'),
+  settings:L('設定','Settings','設定'),about:L('關於遊戲','About','ゲーム概要'),
+  train:L('列車車種','Train','車両'),env:L('天氣與時段','Weather & time','天気と時間帯'),
+  diff:L('駕駛難度','Difficulty','難易度'),style:L('畫面風格','Visual style','グラフィック'),
+  lines:L('選擇路線','Choose a route','路線を選択'),stops:L('停靠車站','Station stops','停車駅'),
+};
+const lobbyPaths={
+  camera:'M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  full:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+
+  go:'M5 3.5Q12 1.5 19 3.5V15Q19 18 16 18H8Q5 18 5 15Z M5 11h14M9 14.5h.1m5.8 0h.1M9 18l-3 3m9-3 3 3M9 6h6',
+  collect:'M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v5a5 5 0 0 1-10 0ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 3v4m-4 3h8m-6-3h4l2 3H8z',
+  tutorial:'M2 9l10-5 10 5-10 5zM6 11v5q6 5 12 0v-5m4-2v7',
+  help:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+  globe:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z',
+  down:'M6 9l6 6 6-6',right:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',arrow:'M2 12h20l-6-6m6 6-6 6',
+  settings:'M10 2h4l.7 2.6 2 .9 2.5-1.2 2.1 3.6-2 2 .1 2.3 2.2 1.7-1.9 3.8-2.8-.8-1.9 1.4-.4 3.2h-5l-.5-3.2-1.9-1.4-2.8.8-2-3.8 2.2-1.7.1-2.3-2-2 2.1-3.6 2.5 1.2 2-.9ZM15.5 11.8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z',
+  sound:'M3 9h4l5-4v14l-5-4H3zM16 8.5q3.5 3.5 0 7M19 5.5q6 6.5 0 13',
+  mute:'M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5',
+  stops:'M6 18h12a3 3 0 0 0 0-6H6a3 3 0 0 1 0-6h12M6 18a2.4 2.4 0 1 1-4.8 0A2.4 2.4 0 1 1 6 18Zm16.8-12A2.4 2.4 0 1 1 18 6a2.4 2.4 0 1 1 4.8 0Z',
+  station:'M4 19V8l8-5 8 5v11M2 20h20M8 20v-5h8v5M14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+  clock:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM12 6v6l4 2',
+  play:'M6 4Q6 2 8 3l13 8q1.5 1 0 2L8 21q-2 1-2-1Z',pause:'M6 5h3v14H6zM15 5h3v14h-3z',
+  tour:'M1.8 15.8l2.6-9A2 2 0 0 1 6.5 5H9a1 1 0 0 1 1 1v10m4 0V6a1 1 0 0 1 1-1h2.5a2 2 0 0 1 2.1 1.8l2.6 9M10 16a4.1 4.1 0 1 1-8.2 0 4.1 4.1 0 0 1 8.2 0Zm12.2 0a4.1 4.1 0 1 1-8.2 0 4.1 4.1 0 0 1 8.2 0ZM10 9h4m-4 4h4M6 5V3m12 0v2',
+  diff:'M3 18a10 10 0 1 1 18 0H3ZM12 14l4-5M5 13h1m1-5 1 1m4-4v1m7 7h-1M13 14a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',
+  style:'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
+  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1.5V4m0 16v2.5M1.5 12H4m16 0h2.5M4.5 4.5l1.8 1.8m11.4 11.4 1.8 1.8M4.5 19.5l1.8-1.8M17.7 6.3l1.8-1.8',
+  dusk:'M6 16a6 6 0 1 1 12 0M12 2v3M3 7l2 2m16-2-2 2M2 16h20M6 20h12',
+  night:'M20.8 14A9 9 0 0 1 10 3.2 9.1 9.1 0 1 0 20.8 14Z',
+  rain:'M5 15a4 4 0 0 1 1-8 6 6 0 0 1 11.5 1 3.5 3.5 0 1 1 1 7M9 14l-2 6m7-7-2 6m5-2-1.5 5',
+  mist:'M4 6h16M2 10h20M5 14h14M3 18h18',
+  check:'M5 12l4 4L19 6',lock:'M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3',
+  share:'M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3',
+};
+function liIcon(key){
+  const solid=key==='play'||key==='pause';
+  return `<svg class="li-icon" viewBox="0 0 24 24" aria-hidden="true" fill="${solid?'currentColor':'none'}" stroke="currentColor" stroke-width="${solid?0:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${lobbyPaths[key]}"/></svg>`;
+}
+const painting=k=>new URL('art/'+k+'.webp',siteRoot).href;
+
+const trainLogo=`<svg viewBox="0 0 54 48" aria-hidden="true">
+        <path fill="var(--amber)" d="M4 13h13l-1 4H3zM1 20h14l-1 4H0zm4 7h8l-1 4H4z"/>
+        <path fill="currentColor" d="M20 10q1-7 9-7h13q7 0 7 8v20q0 6-6 6H20q-6 0-5-6zM21 38h6l-6 7h-7zm16 0h6l6 7h-7zM21 40h22v3H21z"/>
+        <path fill="var(--bg)" d="M25 12h18q2 0 2 2v7q0 2-2 2H23q-2 0-1.5-2l1.5-7q.4-2 2-2ZM31 6h9v3h-9z"/>
+        <path fill="var(--amber)" d="M19 25q13 5 27 0l-.3 3Q32 33 18.5 28z"/>
+        <g fill="var(--bg)"><circle cx="23" cy="32" r="2"/><circle cx="41" cy="32" r="2"/></g>
+      </svg>`;
+
+function lobbyHeader(){
+  const brand=L('火車駕駛模擬','Train Simulator','電車運転シミュレーター');
+  return `<header class="lobby-head"><div class="platform">
+    <div class="lobby-logo">
+      ${trainLogo}
+      <div>${brand}<small>${LANG==='en'?'TAIWAN & JAPAN':'TRAIN SIMULATOR'}</small></div>
+    </div>
+    <nav class="lobby-nav">${['go','collect','tutorial','help'].map(k=>`<button type="button" ${k==='go'?'aria-current="page"':k==='tutorial'?'id="ovTut"':'data-dialog="'+k+'"'}>${liIcon(k)}${lobbyLabel[k]}</button>`).join('')}</nav>
+    <div class="lobby-tools">
+      <button id="trainSound" type="button" aria-label="${L('列車音效','Train sounds','走行音')}"></button>
+      <button type="button" data-dialog="settings" aria-label="${lobbyLabel.settings}" title="${lobbyLabel.settings}">${liIcon('settings')}</button>
+      <label>${liIcon('globe')}<span>${LANGS[LANG]}</span>${liIcon('down')}
+        <select id="lobbyLang" aria-label="Language">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${k===LANG?'selected':''}>${v}</option>`).join('')}</select>
+      </label>
+    </div>
+  </div></header>`;
+}
+
+/* 車站紀念章，依路線切換戳記 */
+function postmark(){
+  // 各線的小圖依序是縱谷、林木與日出、關渡大橋、飛機、富士山、摩天輪、鋼橋。
+  const landmark={
+    hualien:'M20 53l19-21 14 14 12-6 15 14M29 43l8-2 3 4 5-5m2 13 7-8 M66 32a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
+    alishan:'M22 51l8-14 8 14H22m8 0v5m5-9 9-18 8 16m-8-8v15m4 0 14-11 15 10M53 40a8 8 0 1 1 15-3M60 23v-3m10 8 5-3m-25 3-4-3',
+    tamsui:'M20 52h60M22 51Q49 10 78 51M24 56V43h52v13M31 41v10m7-16v16m8-19v19m8-19v19m8-16v16m7-10v10',
+    airport:'M24 42l4-2 10 3 9-5-12-9 6-2 17 6 9-4q10-2 5 4L60 40 51 52h-6l5-10-13 5h-6zM65 50h11M22 51h7',
+    enoden:'M20 53l13-6 13-17h8l13 17 13 6M36 44l6-1 4-5 5 3 4-2 7 3M26 37h11m24-4h10',
+    keiyo:'M57 57a16 16 0 1 1 8 0M61 26v32M45 42h32M50 31l22 22m0-22L50 53M52 57l9-15 9 15M21 51h13V40h6v11h7',
+    keikyu:'M21 51h58M24 52V41l10-7h32l10 7v11M26 41h48M26 51l9-11 10 11 10-11 10 11 9-10M32 52v7m36-7v7',
+  };
+
+  return `<svg class="postmark" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor">
+    <g transform="rotate(13 50 50)"><defs><path id="lobbyArc" d="M14 51a36 36 0 0 1 72 0"/><path id="lobbyBase" d="M8 51a42 42 0 0 0 84 0"/></defs>
+    <circle cx="50" cy="50" r="47" stroke-width="3.2"/><circle cx="50" cy="50" r="43.5"/><circle cx="50" cy="50" r="32" stroke-width="1.6"/>
+    <g stroke="none" fill="currentColor"><text><textPath href="#lobbyArc" startOffset="50%">${POSTMARK}</textPath></text>
+    <text><textPath href="#lobbyBase" startOffset="50%">${REGION==='TW'?'TAIWAN':'JAPAN'}</textPath></text>
+    <circle cx="12" cy="50" r="2.7"/><circle cx="88" cy="50" r="2.7"/></g>
+    <path stroke-width="2.4" stroke-linejoin="round" d="${landmark[ROUTE.key]} M23 60h54m-49 5h44m-40 5h35M40 75h20"/>
+    <path fill="currentColor" d="M24 54h40l9 4H24zM34 51h13v5H34zm15 0h13v5H49z"/></g>
+  </svg>`;
+}
+
+/* 鳥群的飛行軌跡與翅膀分開播放，阿里山的前景有落花。 */
+function scenery(){
+  const birds=[[0,14,24],[28,0,18],[52,21,15],[78,6,12],[98,20,10]];
+  return `<div class="landscape" aria-hidden="true">
+    <img fetchpriority="high" src="${painting(ROUTE.key)}" alt="">
+    <div class="sky-light"></div><div class="beams"><i></i><i></i></div><div class="rainfall"></div>
+    <div class="flight">${birds.map(([x,y,w],i)=>`<svg viewBox="0 0 40 18" style="left:${x}%;top:${y}px;width:${w}px;animation-delay:-${i*.32}s"><path d="M0 1Q13 0 20 10Q29 2 40 4Q26 7 20 17Q13 5 0 1"/></svg>`).join('')}</div>
+    ${ROUTE.key==='alishan'?`<div class="breeze">${Array.from({length:8},(_,i)=>`<i style="--x:${37+((i*31)%69)}%;--y:${(i*17)%34-13}%;--t:${5+i%6}s;--d:-${i*1.3}s"></i>`).join('')}</div>`:''}
+  </div>`;
+}
+
+function heroHTML(){
+  return `<section class="journey" data-line="${ROUTE.key}" data-env="${ENV.key}">
+    ${scenery()}
+    <div class="platform"><div class="journey-copy">
+      <div class="line-code"><b>${REGION} ${LINE_NO}</b>${regionName(REGION)}<span></span>${LINE_AREA}</div>
+      <div class="line-title"><h1>${LINE_NAME}</h1>${postmark()}</div>
+      <div class="termini"><span>${stName(STATIONS[0])}</span>${liIcon('arrow')}<span>${stName(STATIONS.at(-1))}</span></div>
+      <div class="line-stats">
+        <button type="button" data-dialog="stops" title="${lobbyLabel.stops}">${liIcon('station')}${STATIONS.length} ${L('站','stations','駅')}</button>
+        <span>${liIcon('stops')}${END/1000} km</span>
+        <span>${liIcon('clock')}<span id="rideTime"></span></span>
+      </div>
+      <div class="depart-buttons">
+        <button type="button" id="ovGo">${liIcon('play')}${L('開始駕駛','Start driving','運転開始')}</button>
+        <button type="button" id="ovTour" title="${L('自動駕駛，沿途欣賞風景','Ride along with automatic driving','自動運転で沿線の景色を楽しめます')}">${liIcon('tour')}${L('觀光模式','Sightseeing','観光モード')}</button>
+      </div>
+      <p id="cabError" role="alert" hidden></p>
+    </div></div>
+    <button type="button" id="sceneMotion"></button>
+  </section>`;
+}
+const envIcon=key=>({dawn:'dusk',golden:'dusk',first:'dusk',clear:'sun',morning:'sun'})[key]||key;
+const visualStyles=[
+  {key:'block',name:L('方塊','Blocky','ブロック'),desc:L('像積木一樣的方塊世界','A world built from blocks','積み木のようなブロックの世界')},
+  {key:'smooth',name:L('寫實','Realistic','リアル'),desc:L('山丘和樹木的輪廓更自然','Smoother hills and trees','なめらかな山や木')},
+];
+function currentPicks(){
+  return {train:TRAIN,env:ENV,diff:DIFF,style:visualStyles.find(v=>v.key===STYLE)};
+}
+function picksHTML(){
+  return Object.entries(currentPicks()).map(([k,v])=>`<button type="button" data-dialog="${k}" aria-haspopup="dialog">
+    ${liIcon(k==='train'?'go':k==='env'?envIcon(v.key):k)}
+    <span><small>${lobbyLabel[k]}</small><b>${v.name}${k==='env'?' <time>'+fmtClock(BASE_CLOCK).slice(0,5)+'</time>':''}</b></span>
+    ${liIcon('down')}</button>`).join('');
+}
+function optionsHTML(kind){
+  const options={train:TRAINS[ROUTE.key],env:ROUTE.envs.map(k=>ENVS[k]),diff:Object.values(DIFFS),style:visualStyles};
+  const selected=currentPicks()[kind];
+  return options[kind].map(v=>{
+    const locked=kind==='train'?!trainUnlocked(v):kind==='env'?!envUnlocked(v):false;
+    const detail=kind==='train'?specText(v):kind==='env'?fmtClock(v.clock).slice(0,5):v.desc;
+    return `<button type="button" data-${kind}="${v.key}" class="lobby-choice" aria-pressed="${v===selected}" ${locked?'disabled':''}>
+      <span><b>${v.name}</b><small>${detail}</small>${locked?'<small>'+v.reqText+'</small>':''}</span>${locked?liIcon('lock'):v===selected?liIcon('check'):''}
+    </button>`;
+  }).join('');
+}
+
+function catalogueHTML(){
+  return `<section class="platform catalogue">
+    <div class="line-tools">
+      <h2>${lobbyLabel.lines}</h2>
+      <div class="countries">${['all','TW','JP'].map(k=>`<button type="button" data-country="${k}" aria-pressed="${k==='all'}">${k==='all'?L('全部','All','すべて'):regionName(k)}</button>`).join('')}</div>
+      <div class="rail-arrows">
+        <button type="button" id="prevLines" aria-label="${L('往前瀏覽路線','Previous routes','前の路線')}">${liIcon('left')}</button>
+        <button type="button" id="nextLines" aria-label="${L('往後瀏覽路線','Next routes','次の路線')}">${liIcon('right')}</button>
+      </div>
+    </div>
+    <nav class="line-shelf" aria-label="${lobbyLabel.lines}">
+      ${Object.entries(LINES).map(([key,[region,n,,name]])=>{
+        const stations=ROUTES[key].stations, active=key===ROUTE.key;
+        return `<a class="line-card" href="${lobbyURL(LANG,key)}" data-route="${key}" data-region="${region}" ${active?'aria-current="page"':''}>
+          <div class="line-illustration"><img alt="" src="${painting(key)}" loading="lazy">
+            <span>${region} ${n}</span>${active?'<i>'+liIcon('check')+'</i>':''}
+          </div>
+          <div class="line-caption"><b>${name}</b><small>${stName(stations[0])} → ${stName(stations.at(-1))}</small></div>
+        </a>`;
+      }).join('')}
+    </nav>
+  </section>`;
+}
+function stopListHTML(){
+  return `<ol class="lobby-stops">${STATIONS.map((st,i)=>`<li>${stName(st)}<time>${fmtClock(BASE_CLOCK+(i?st.arr:0))}</time></li>`).join('')}</ol>`;
+}
+function updateDeparture(){
+  const mins=Math.round(STATIONS.at(-1).arr/60);
+  $('rideTime').textContent=L('約 '+mins+' 分鐘','~'+mins+' min','約'+mins+'分');
+  ovCard.querySelector('.journey').dataset.env=ENV.key;
+  $('cabPicks').innerHTML=picksHTML();
+  $('lineNotes').innerHTML=stopListHTML()+routeNotesHTML();
+  animateSchedule();
+}
+// 縮時播放本班時刻表，依各站到達、發車時間停靠。
+function animateSchedule(){
+  const rail=$('lineNotes').querySelector('.lobby-stops');
+  if(!rail.animate) return;
+  const duration=STATIONS.at(-1).dep;
+  const frames=STATIONS.flatMap((st,i)=>{
+    const left=5+90*i/(STATIONS.length-1)+'%';
+    return [{left,offset:(st.arr||0)/duration},{left,offset:st.dep/duration,easing:'ease-in-out'}];
+  });
+  const sprite=document.createElement('span');
+  sprite.className='little-train';
+  sprite.setAttribute('aria-hidden','true');
+  sprite.innerHTML=`<svg viewBox="0 0 80 21" fill="${LINE_COLOR[ROUTE.key]}">
+    <path d="M1 4q0-3 3-3h29q3 0 3 3v12H1zM38 4q0-3 3-3h27q3 0 4 2l7 10v3H38z"/>
+    <path fill="#fff" d="M1 11h35v2H1zM38 11h39l2 2H38zM4 4h8v5H4zm11 0h8v5h-8zm11 0h7v5h-7zm15 0h8v5h-8zm11 0h8v5h-8zm12 0h6l4 5H64z"/>
+    <path stroke="var(--muted)" stroke-width="3" d="M5 18h8m12 0h8m9 0h8m17 0h8"/>
+  </svg>`;
+  rail.before(sprite);
+  const run=sprite.animate(frames,{duration:duration*30,iterations:Infinity});
+  if(ovCard.classList.contains('motion-off')) run.pause();
+}
+function syncSound(){
+  const b=$('trainSound');
+  b.setAttribute('aria-pressed',sfxOn);
+  b.title=b.getAttribute('aria-label');
+  b.innerHTML=liIcon(sfxOn?'sound':'mute');
+}
+function bindCatalogue(){
+  const shelf=ovCard.querySelector('.line-shelf'), prev=$('prevLines'), next=$('nextLines');
+  function arrows(){
+    prev.disabled=shelf.scrollLeft<=4;
+    next.disabled=shelf.scrollLeft+shelf.clientWidth>=shelf.scrollWidth-2;
+  }
+  function scrollCards(direction){
+    const card=shelf.querySelector('a:not([hidden])');
+    const width=card.offsetWidth+parseFloat(getComputedStyle(shelf).columnGap);
+    shelf.scrollBy({left:direction*width,behavior:reduceMotion.matches?'instant':'smooth'});
+  }
+  prev.onclick=()=>scrollCards(-1);
+  next.onclick=()=>scrollCards(1);
+  shelf.onscroll=arrows;
+  const current=shelf.querySelector('[aria-current]');
+  if(current.offsetLeft+current.offsetWidth>shelf.clientWidth) shelf.scrollLeft=current.offsetLeft;
+  new ResizeObserver(arrows).observe(shelf);
+  arrows();
+  ovCard.querySelectorAll('[data-country]').forEach(btn=>btn.onclick=()=>{
+    const region=btn.dataset.country;
+    for(const b of btn.parentElement.children) b.setAttribute('aria-pressed',btn===b);
+    for(const a of shelf.children) a.hidden=region!=='all' && a.dataset.region!==region;
+    shelf.scrollLeft=0;
+    arrows();
+  });
+  current.onclick=e=>{ e.preventDefault(); ov.scrollTo({top:0,behavior:reduceMotion.matches?'instant':'smooth'}); };
+
+}
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function motionState(paused){
+  ovCard.classList.toggle('motion-off',paused);
+  const run=ovCard.querySelector('.little-train')?.getAnimations()[0];
+  if(run) paused?run.pause():run.play();
+  const b=$('sceneMotion');
+  b.title=paused?L('播放插畫動畫','Play animation','アニメーションを再生'):L('暫停插畫動畫','Pause animation','アニメーションを一時停止');
+  b.setAttribute('aria-label',b.title);
+  b.innerHTML=liIcon(paused?'play':'pause');
+}
+reduceMotion.addEventListener('change',()=>{ if(curOv==='title') motionState(reduceMotion.matches); });
+
+function openLobbyDialog(kind){
+  const dialog=$('lobbyDialog'), area=$('lobbyPanel');
+  const panels={
+    settings:()=>settingsHTML()+adHTML('settings'),
+    collect:()=>collectHTML()+adHTML('collect'),
+    about:aboutHTML,
+    stops:()=>stopListHTML()+routeNotesHTML()+sightsHTML(),
+    help:()=>{
+      const template=document.createElement('template');
+      template.innerHTML=L(HELP_ZH,HELP_EN,HELP_JA);
+      template.content.querySelector('#ovGo').remove();
+      return template.content.querySelector('.help').outerHTML;
+    },
+  };
+  dialog.dataset.kind=kind;
+  $('lobbyHeading').textContent=lobbyLabel[kind];
+  area.innerHTML=panels[kind]?panels[kind]():optionsHTML(kind);
+  if(!dialog.open) dialog.showModal();
+  dialog.scrollTop=0;
+  if(kind==='settings'){
+    $('sfxTog').onchange=e=>{ setSfx(e.target.checked); syncSound(); };
+    $('voiceTog').onchange=e=>setVoice(e.target.checked);
+    $('subsTog').onchange=e=>setSubs(e.target.checked);
+    $('ovHelp2').onclick=()=>openLobbyDialog('help');
+    area.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ if(b.dataset.lang!==LANG) setLang(b.dataset.lang); });
+    const ib=$('ovInstall');
+    if(ib){
+      ib.hidden=!window.__installPrompt;
+      ib.onclick=()=>{ window.__installPrompt?.prompt(); window.__installPrompt=null; ib.hidden=true; };
+    }
+  }
+  if(kind==='about') paintStars();
+  area.querySelectorAll('.lobby-choice').forEach(b=>b.onclick=()=>{
+    const k=b.dataset[kind];
+    if(kind==='diff') setDiff(k);
+    if(kind==='env') setEnv(k);
+    if(kind==='train') pickTrain(TRAINS[ROUTE.key].find(t=>t.key===k));
+    if(kind==='style' && k!==STYLE) setStyle(k);
+    dialog.close();
+    updateDeparture();
+    $('cabPicks').querySelector('[data-dialog="'+kind+'"]').focus({preventScroll:true});
+  });
+  if(adsOn()) setTimeout(adFill,60);
+}
+
+function showLobby(){
+  ov.scrollTop=0;
+  ovCard.className='lobby';
+  ovCard.innerHTML=`${lobbyHeader()}
+    <main>
+      ${challengeHTML()}
+      ${heroHTML()}
+      <div class="prepare"><div id="cabPicks" class="platform"></div></div>
+      ${catalogueHTML()}
+      <section class="platform route-guide"><h2>${LINE_NAME} · ${lobbyLabel.stops}</h2><div id="lineNotes"></div></section>
+    </main>
+    <footer class="platform">
+      <a href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>
+      <button data-dialog="about" type="button">${lobbyLabel.about}</button>
+      <a href="${GH_URL}" rel="noopener" target="_blank">${SICON.gh} GitHub</a>
+      <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
+    </footer>
+    <dialog id="lobbyDialog" aria-labelledby="lobbyHeading">
+      <header><h2 id="lobbyHeading"></h2><button type="button" aria-label="${L('關閉','Close','閉じる')}">${SICON.close}</button></header>
+      <div id="lobbyPanel"></div>
+    </dialog>`;
+  updateDeparture();
+  bindCatalogue();
+  syncSound();
+  motionState(reduceMotion.matches||load('cabStill',false));
+  $('sceneMotion').onclick=()=>{
+    const pause=!ovCard.classList.contains('motion-off');
+    save('cabStill',pause);
+    motionState(pause);
+  };
+  $('trainSound').onclick=()=>{ setSfx(!sfxOn); syncSound(); };
+  $('lobbyLang').onchange=e=>setLang(e.target.value);
+  ovCard.querySelector('.lobby-nav [aria-current]').onclick=()=>ov.scrollTo({top:0,behavior:reduceMotion.matches?'instant':'smooth'});
+  const dialog=$('lobbyDialog');
+  dialog.querySelector('header button').onclick=()=>dialog.close();
+  dialog.onclick=e=>{ if(e.target===dialog) dialog.close(); };
+  ovCard.onclick=e=>{
+    const b=e.target.closest('[data-dialog]');
+    if(b) openLobbyDialog(b.dataset.dialog);
+  };
+  $('ovGo').onclick=()=>startGame();
+  $('ovTut').onclick=startTutorial;
+  $('ovTour').onclick=startTour;
+  bindShareTitle();
+  if(AU.ready) audioTick(0);
+}
+/* 當班路線簡介與駕駛重點 */
+function routeNotesHTML(){
+    const AL=ROUTE.key==='alishan', first=stName(STATIONS[0]), last=stName(STATIONS[STATIONS.length-1]), mids=STATIONS.slice(1,-1).map(stName).join(L('、',', ','、')), hhmm=fmtClock(BASE_CLOCK).slice(0,5);
+    const JP=!!ROUTE.japan, TS=ROUTE.key==='tamsui', KY=ROUTE.key==='keiyo', KK=ROUTE.key==='keikyu', AP=ROUTE.key==='airport';
+    const story = AP
+      ? L(`你是${ENV.word} ${hhmm} 從長庚醫院出發、開往老街溪的機場捷運普通車司機，你的班開到${last}換手。先在林口台地的高樓之間奔馳，接著一路下坡（最陡 40‰）往山鼻、坑口，左手邊是桃園平原的埤塘和機場跑道；最後鑽進地底，停進有月台門的第一航廈站。`,
+          `You're driving the ${hhmm} Airport MRT commuter train from Chang Gung Memorial Hospital bound for Laojie River ${ENV.word}; your shift hands over at ${last}. You race between the towers of the Linkou plateau, then run downhill at up to 40‰ via Shanbi and Kengkou with the ponds of the Taoyuan plain and the airport runways on your left, before diving underground into Terminal 1, a station with platform screen doors.`,
+          `${ENV.word} ${hhmm} 長庚医院発 老街渓行きの空港MRT普通車を担当し、${last}で乗務員交代です。林口台地の高層住宅の間を走り抜け、最急 40‰ の下り勾配で山鼻・坑口へ。左手には桃園平野のため池と空港の滑走路。最後は地下に潜り、ホームドアのある第一ターミナル駅に停車します。`)
+      : KK
+      ? L(`你是${ENV.word} ${hhmm} 從品川出發、開往浦賀的京急普通車司機，你的班開到${last}換手。從高架的品川出發後，下到地面經過北品川的平交道，再爬上高架；在鮫洲要停下來等快特通過。`,
+          `You're driving the ${hhmm} Keikyū local from Shinagawa bound for Uraga ${ENV.word}; your shift hands over at ${last}. From elevated Shinagawa you drop to street level past the Kita-shinagawa crossings, climb back onto the viaduct, and wait at Samezu for a limited express to overtake.`,
+          `${ENV.word} ${hhmm} 品川発 浦賀行きの京急普通列車を担当し、${last}で乗務員交代です。高架の品川を出て地上に下り、北品川の踏切を抜けて再び高架へ。鮫洲では快特の通過待ちをします。`)
+      : KY
+      ? L(`你是${ENV.word} ${hhmm} 從新木場出發、開往蘇我的京葉線各站停車司機，你的班開到${last}換手。高架雙線沿著東京灣，途經${mids}；右邊看得到葛西臨海公園的摩天輪和海，對向列車不時從右邊開過。`,
+          `You're driving the ${hhmm} Keiyō Line local from Shin-Kiba bound for Soga ${ENV.word}; your shift hands over at ${last}. It's elevated double track along Tokyo Bay via ${mids}, with the Kasai Ferris wheel and the sea on your right and oncoming trains passing by.`,
+          `${ENV.word} ${hhmm} 新木場発 蘇我行きの京葉線各駅停車を担当し、${last}で乗務員交代です。東京湾沿いの高架複線を${mids}と進み、右手には葛西臨海公園の観覧車と海、対向列車がすれ違います。`)
+      : TS
+      ? L(`你是${ENV.word} ${hhmm} 從北投開往淡水的捷運司機，今天用手動駕駛模式上線。途經${mids}，左邊是關渡平原、淡水河和觀音山，右邊是大屯山。雙線區間，對向列車會從右邊開過。`,
+          `You're driving the ${hhmm} metro train from Beitou to Tamsui ${ENV.word} in manual mode, calling at ${mids}. The Guandu plain, the Tamsui River and Guanyin Mountain are on your left, the Datun mountains on your right, and oncoming trains pass on the right.`,
+          `${ENV.word} ${hhmm} 北投発 淡水行きのMRTを手動運転で担当します。${mids}に停車し、左手には関渡平原・淡水河・観音山、右手には大屯山。複線なので対向列車が右側を通過します。`)
+      : JP
+      ? L(`你是${ENV.word} ${hhmm} 從稻村崎出發、開往藤澤的江之電司機，你的班開到江之島換手。左手邊是相模灣，天氣好時前方看得到江之島和富士山。途經${mids}；腰越之後是和汽車共用道路的路面區間，速度要放慢。`,
+          `You're driving the ${hhmm} Enoden train from Inamuragasaki bound for Fujisawa ${ENV.word}; your shift hands over at Enoshima. Sagami Bay is on your left, and on a clear day Enoshima and Mt Fuji rise ahead. You'll call at ${mids}; after Koshigoe the line runs down the middle of the street alongside cars, so take it slow.`,
+          `${ENV.word} ${hhmm} 稲村ヶ崎発 藤沢行きの江ノ電を運転し、江ノ島で交代します。左手には相模湾、晴れていれば前方に江の島と富士山。${mids}に停車し、腰越の先は車と道路を共有する併用軌道なので、速度を落として進みましょう。`)
+      : AL
+      ? L(`你是${ENV.word} ${hhmm} 從阿里山開出的祝山線列車司機，載著旅客上山。途經${mids}，終點是海拔 2,451 公尺、全台最高的祝山車站。全線上坡、彎道又急，要守住速限，也要把車停準。`,
+          `You're driving the ${hhmm} Zhushan Line train out of Alishan ${ENV.word}, carrying passengers up the mountain via ${mids} to Zhushan, at 2,451 m the highest station in Taiwan. It's uphill all the way with tight curves: keep to the limits and stop on the mark.`,
+          `${ENV.word} ${hhmm} 阿里山発の祝山線列車の運転士として、乗客を山の上へ運びます。${mids}を経て、終点は標高 2,451 m、台湾で最も高い祝山駅。ずっと上り勾配で急カーブも多いので、制限速度を守りつつ停止位置にぴたりと止めましょう。`)
+      : L(`你是${ENV.word} ${hhmm} 從${first}開往玉里的區間車司機，你的班開到${last}換手。沿途停靠${mids}。把車頭停在月台上藍色「${CARS()}」停車位置標前面，誤差越小分數越高，也別忘了趕上時刻表。`,
+          `You're the driver of the ${hhmm} local train from ${first} ${ENV.word}, bound for Yuli, calling at ${mids}; your shift hands over at ${last}. Stop the front of the train at the blue “${CARS()}” board on each platform — the closer, the higher your score — and keep to the timetable.`,
+          `${ENV.word} ${hhmm} ${first}発 玉里行きの区間車の運転士です。${mids}に停車し、${last}で乗務員交代。ホームの青い「${CARS()}」停止位置目標に先頭を合わせて止めるほど高得点。時刻表も守りましょう。`);
+    return `<p class="story">${story}</p><details class="howto-box"><summary>${L('駕駛重點','Driving tips','運転のポイント')}</summary><ul class="howto">
+        <li>${L('<kbd>W</kbd> <kbd>↑</kbd> 推向動力檔 P1–P5，<kbd>S</kbd> <kbd>↓</kbd> 拉向煞車檔 B1–B8','<kbd>W</kbd> <kbd>↑</kbd> toward power P1–P5, <kbd>S</kbd> <kbd>↓</kbd> toward brake B1–B8','<kbd>W</kbd> <kbd>↑</kbd> で力行 P1–P5、<kbd>S</kbd> <kbd>↓</kbd> でブレーキ B1–B8')}</li>
+        <li>${L(`速限要等整列車尾端通過限速區才解除（列車長 ${TRAIN_LEN} m）`,`A limit ends only when the rear of the train (${TRAIN_LEN} m) has passed`,`制限は最後尾（列車長 ${TRAIN_LEN} m）が抜けるまで続きます`)}</li>
+        <li>${KK ? L('品川出站急彎限速 45 km/h，北品川一帶是地面區間有平交道；鮫洲停車時會有快特從右邊超車','45 km/h on the sharp curve out of Shinagawa, level crossings at street level around Kita-shinagawa, and an express overtakes you at Samezu','品川を出てすぐの急カーブは 45 km/h、北品川付近は地上区間で踏切あり。鮫洲では快特が右側を追い抜きます')
+             : AP ? L('最高 100 km/h；林口台地下坡最陡 40‰，放 N 也會一直加速，要用煞車控速；終點前進入隧道，限速 60 km/h','Top speed 100 km/h; the descent off the Linkou plateau is up to 40‰, so you speed up even in N — hold your speed with the brake; 60 km/h into the tunnel before the end','最高 100 km/h。林口台地の下りは最急 40‰ で、N でも加速するのでブレーキで抑速を。終点手前のトンネルは 60 km/h')
+             : KY ? L('最高 100 km/h，高架雙線沒有平交道；10 輛編成長 200 m，月台很長','Top speed 100 km/h on elevated double track with no level crossings; 10 cars, 200 m long','最高 100 km/h、踏切のない高架複線。10両・全長 200 m')
+             : TS ? L('最高 80 km/h，雙線區間沒有平交道；淡水站前限速 35 km/h','Top speed 80 km/h, double track with no level crossings; 35 km/h into Tamsui','最高 80 km/h、複線で踏切なし。淡水駅手前は 35 km/h')
+             : JP ? L('最高 45 km/h，路面區間 25 km/h；鎌倉高校前站旁就是知名的平交道，記得鳴笛','Top speed 45 km/h, 25 km/h on the street section; the famous level crossing is right by Kamakura-Kōkōmae — sound the horn','最高 45 km/h、併用軌道は 25 km/h。鎌倉高校前駅のすぐ横に有名な踏切があるので警笛を')
+             : AL ? L('全線上坡最陡 62‰，最高時速只有 30 km/h，超速 5 km/h 以上 ATP 會強制煞車','Uphill at up to 62‰ with a 30 km/h top speed; 5 km/h over and ATP brakes for you','最急 62‰ の上り勾配、最高 30 km/h。5 km/h 以上の超過で ATP が作動')
+                 : L('紅燈前要停車，超速 5 km/h 以上 ATP 會強制煞車並扣分','Stop at red signals; 5 km/h over the limit and ATP brakes and deducts points','停止信号では停車。5 km/h 以上の超過で ATP が作動し減点')}</li>
+        <li>${(w=>L('停妥後按 <kbd>空白鍵</kbd> 開門；經過「'+w+'」標時按 <kbd>H</kbd> 鳴笛有加分','Press <kbd>Space</kbd> to open the doors once stopped; press <kbd>H</kbd> after a 「'+w+'」 board to sound the horn for a bonus','停車後 <kbd>Space</kbd> でドア開扉。「'+w+'」標識の後で <kbd>H</kbd> の警笛を鳴らすと加点'))((JP||ROUTE.jpSign)?'笛':'鳴')}</li>
+        <li>${L('關門後等車掌發車信號再起步；出現「👉 指差喚呼」提示時按 <kbd>C</kbd> 加分；煞車放輕、停下前放到 B3 以下，乘客比較舒服','After the doors close, wait for the conductor’s signal; press <kbd>C</kbd> when a “👉 Point & call” cue appears; brake gently and ease to B3 or less just before stopping for a smoother ride','ドア閉後は車掌の発車合図を待って起動。「👉 指差喚呼」が出たら <kbd>C</kbd> で加点。停止直前は B3 以下に緩めると乗り心地が良くなります')}</li>
+      </ul></details>`;
+}

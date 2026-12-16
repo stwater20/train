@@ -12,7 +12,13 @@ document.documentElement.lang = LANG==='zh'?'zh-Hant':LANG;
 const L=(zh,en,ja)=> LANG==='en'?en : LANG==='ja'?(ja??en) : zh;
 /* 每個語言有自己的網址：/、/en/、/ja/（方便搜尋引擎收錄） */
 const LANG_PATH={zh:'/',en:'/en/',ja:'/ja/'};
-function setLang(l){ try{ localStorage.setItem('cabLang',l); }catch(e){} location.href=pagePath(l, window.FORCE_ROUTE||null); }
+function setLang(l){
+  try{ localStorage.setItem('cabLang',l); }catch(e){}
+  const url=new URL(lobbyURL(l,window.FORCE_ROUTE||null),location.href);
+  const challenge=new URLSearchParams(location.search).get('vs');
+  if(challenge) url.searchParams.set('vs',challenge);
+  location.href=url.href;
+}
 const stName = st => L(st.name, st.en, st.ja||st.name);
 /* 停車位置牌上的數字＝這班車的輛數 */
 const CARS = () => String(ROUTE.cars||4);
@@ -160,7 +166,11 @@ try{ const k=JSON.parse(localStorage.getItem('cabRoute')); if(ROUTES[k]) ROUTE=R
 /* 路線專屬網頁（例如 /ja/enoden/）會指定路線 */
 if(ROUTES[window.FORCE_ROUTE]){ ROUTE=ROUTES[window.FORCE_ROUTE]; try{ localStorage.setItem('cabRoute',JSON.stringify(ROUTE.key)); }catch(e){} }
 function pagePath(lang,route){ return (lang==='zh'?'/':'/'+lang+'/')+(route?route+'/':''); }
-function setRoute(key){ try{ localStorage.setItem('cabRoute',JSON.stringify(key)); }catch(e){} if(window.FORCE_ROUTE) location.href=pagePath(LANG,key); else location.reload(); }
+const siteRoot=new URL('../',document.currentScript.src);
+function lobbyURL(lang,route){
+  const path=pagePath(lang,route);
+  return location.protocol==='file:'?new URL(path.slice(1)+'index.html',siteRoot).href:path;
+}
 
 const TRAIN_LEN = ROUTE.trainLen;
 const STATIONS = ROUTE.stations;
@@ -206,7 +216,11 @@ let ENV = ENVS[ROUTE.envs[0]];
 /* ---------- 畫面風格：方塊（預設）或寫實 ---------- */
 let STYLE='block';
 try{ const k=JSON.parse(localStorage.getItem('cabStyle')); if(k==='block'||k==='smooth') STYLE=k; }catch(e){}
-function setStyle(k){ try{ localStorage.setItem('cabStyle',JSON.stringify(k)); }catch(e){} location.reload(); }
+function setStyle(k){
+  STYLE=k;
+  try{ localStorage.setItem('cabStyle',JSON.stringify(k)); }catch(e){}
+  if(R3) location.reload(); // 已建立的世界需重建
+}
 
 /* ---------- 難度模式 ---------- */
 const DIFFS = {

@@ -63,15 +63,21 @@ function tourUI(){
   if(tourBar) return;
   tourCapEl=document.createElement('div'); tourCapEl.className='tourcap'; tourCapEl.hidden=true; document.querySelector('.stage').appendChild(tourCapEl);
   tourBar=document.createElement('div'); tourBar.className='tourbar'; tourBar.hidden=true;
-  tourBar.innerHTML=`<button type="button" class="btn" data-yaw="-1">◀ ${L('看左邊','Left','左')}</button><button type="button" class="btn" data-yaw="0">${L('前方','Ahead','前')}</button><button type="button" class="btn" data-yaw="1">${L('看右邊','Right','右')} ▶</button>
-    <button type="button" class="btn" id="tourSpd">⏩ 1×</button><button type="button" class="btn" id="tourShot">📷</button><button type="button" class="btn" id="tourExit">${L('結束觀光','End tour','観光をやめる')}</button>`;
-  document.querySelector('.stage').appendChild(tourBar);
+  tourBar.innerHTML=`<button type="button" class="btn" data-yaw="-1">${liIcon('left')}${L('看左邊','Left','左')}</button><button type="button" class="btn" data-yaw="0">${L('前方','Ahead','前')}</button><button type="button" class="btn" data-yaw="1">${L('看右邊','Right','右')}${liIcon('right')}</button>
+    <button type="button" class="btn" id="tourSpd" title="${L('觀光倍速','Tour speed','再生速度')}">1×</button><button type="button" class="btn" id="tourExit">${L('結束觀光','End tour','観光をやめる')}</button>`;
+  document.querySelector('.route').after(tourBar);
   tourBar.querySelectorAll('[data-yaw]').forEach(b=>b.addEventListener('click',()=>tourLook(+b.dataset.yaw)));
-  tourBar.querySelector('#tourSpd').addEventListener('click',()=>{ tourSpeed=tourSpeed===1?2:tourSpeed===2?4:1; tourBar.querySelector('#tourSpd').textContent='⏩ '+tourSpeed+'×'; });
-  tourBar.querySelector('#tourShot').addEventListener('click',()=>{ if(typeof openPhoto==='function') openPhoto(); });
+  tourBar.querySelector('#tourSpd').addEventListener('click',()=>{ tourSpeed=tourSpeed===1?2:tourSpeed===2?4:1; tourBar.querySelector('#tourSpd').textContent=tourSpeed+'×'; });
   tourBar.querySelector('#tourExit').addEventListener('click',()=>{ tourStop(); S=fresh(); renderLever(); setPlaying(false); showOverlay('title'); });
 }
-function tourLook(d){ R3x.yawT = d*1.15; tourBar && tourBar.querySelectorAll('[data-yaw]').forEach(b=>b.classList.toggle('on',+b.dataset.yaw===d)); }
+function tourLook(d){
+  R3x.yawT=d*1.15;
+  tourBar?.querySelectorAll('[data-yaw]').forEach(b=>{
+    const active=+b.dataset.yaw===d;
+    b.classList.toggle('on',active);
+    b.setAttribute('aria-pressed',active);
+  });
+}
 
 function startTour(){
   window.__tourNext=true; tourSpeed=1; tourSeen={};
@@ -79,8 +85,8 @@ function startTour(){
 }
 function tourBegin(){
   tourUI(); document.body.classList.add('tour'); tourBar.hidden=false; tourLook(0);
-  tourBar.querySelector('#tourSpd').textContent='⏩ 1×';
-  toast(L('🌄 觀光模式：列車會自動行駛，按「看左邊／看右邊」欣賞風景','🌄 Sightseeing mode: the train drives itself — use Left / Right to look around','🌄 観光モード：自動運転です。「左／右」で景色を眺めましょう'),'good');
+  tourBar.querySelector('#tourSpd').textContent='1×';
+  toast(L('自動駕駛中，可切換左右視角','Driving automatically. Look left or right to enjoy the view.','自動運転中。左右の景色もご覧ください。'));
   if(typeof unlockAch==='function') unlockAch('tourist');
 }
 function tourStop(){ document.body.classList.remove('tour'); if(tourBar) tourBar.hidden=true; if(tourCapEl) tourCapEl.hidden=true; R3x.yawT=0; }
@@ -131,6 +137,7 @@ function tourEnd(){
     ${typeof ghPromoHTML==='function'?ghPromoHTML('tour'):''}
     ${typeof promoHTML==='function'?promoHTML(true):''}
     ${typeof adHTML==='function'?adHTML('tour'):''}`;
+  paintStars();
   if(typeof adFill==='function') setTimeout(adFill,400);
   document.getElementById('tourAgain').onclick=()=>startTour();
   document.getElementById('ovGo').onclick=()=>startGame();

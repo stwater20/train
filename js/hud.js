@@ -3,25 +3,57 @@
 
 /* ---------- gauge ---------- */
 const gcv=document.getElementById('gauge'), g=gcv.getContext('2d');
-function drawGauge(lim){
-  const s=gcv.clientWidth; if(!s) return;
-  const dpr=Math.min(2,window.devicePixelRatio||1);
-  if(gcv.width!==Math.round(s*dpr)){ gcv.width=gcv.height=Math.round(s*dpr); }
-  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,s,s);
-  const cx=s/2, cy=s/2, R=s*0.46, A0=Math.PI*0.75, A1=Math.PI*2.25, GM=ROUTE.lineMax<=40?40:ROUTE.lineMax<=60?60:120, TS=GM===40?1:5, TM=GM===40?5:10, TL=GM===120?20:10, ang=v=>A0+(A1-A0)*clamp(v/GM,0,1);
-  g.fillStyle='#0c1215'; g.beginPath(); g.arc(cx,cy,R,0,Math.PI*2); g.fill();
-  g.strokeStyle='#2d3a42'; g.lineWidth=2; g.stroke();
-  g.strokeStyle='rgba(255,74,61,0.85)'; g.lineWidth=R*0.07; g.beginPath(); g.arc(cx,cy,R*0.86,ang(lim),A1); g.stroke();
-  for(let v=0; v<=GM; v+=TS){ const a=ang(v), major=v%TM===0, r1=R*0.92, r0=R*(major?0.78:0.84);
-    g.strokeStyle= major?'#e6ebe9':'#7d8d94'; g.lineWidth= major?2:1;
-    g.beginPath(); g.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0); g.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1); g.stroke();
-    if(v%TL===0){ g.fillStyle='#c9d3d6'; g.font=(R*0.13).toFixed(1)+'px "Share Tech Mono",monospace'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(v,cx+Math.cos(a)*R*0.64,cy+Math.sin(a)*R*0.64); }
+const gaugeMax=ROUTE.lineMax<=40?40:ROUTE.lineMax<=60?60:120;
+const dialStart=Math.PI*.75, dialEnd=Math.PI*2.25;
+const dialAngle=v=>dialStart+(dialEnd-dialStart)*clamp(v/gaugeMax,0,1);
+
+// 3D 駕駛台和螢幕儀表共用刻度。靜態錶面只需在尺寸改變時重畫。
+function paintDialFace(ctx,size){
+  const r=size/2, step=gaugeMax===40?1:5, major=gaugeMax===40?5:10;
+  ctx.save();
+  ctx.translate(r,r);
+  ctx.scale(r/100,r/100);
+  ctx.fillStyle='#091118';
+  ctx.strokeStyle='#354653';
+  ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(0,0,98,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='#465767'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.arc(0,0,90,dialStart,dialEnd); ctx.stroke();
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='bold 11px Arial, sans-serif';
+  for(let v=0;v<=gaugeMax;v+=step){
+    const angle=dialAngle(v), x=Math.cos(angle), y=Math.sin(angle), long=v%major===0;
+    ctx.strokeStyle=long?'#f0f4f6':'#8ea4b4'; ctx.lineWidth=long?1.8:1;
+    ctx.beginPath(); ctx.moveTo(x*86,y*86); ctx.lineTo(x*(long?75:81),y*(long?75:81)); ctx.stroke();
+    if(v%(gaugeMax===120?20:10)===0){
+      ctx.fillStyle='#d5dfe7'; ctx.fillText(v,x*61,y*61);
+    }
   }
-  const kmh=S.v*3.6, a=ang(kmh);
-  g.strokeStyle='#ffb23e'; g.lineWidth=3; g.lineCap='round'; g.beginPath(); g.moveTo(cx-Math.cos(a)*R*0.12,cy-Math.sin(a)*R*0.12); g.lineTo(cx+Math.cos(a)*R*0.82,cy+Math.sin(a)*R*0.82); g.stroke();
-  g.fillStyle='#ffb23e'; g.beginPath(); g.arc(cx,cy,R*0.06,0,Math.PI*2); g.fill();
-  g.fillStyle='#ffb23e'; g.font=(R*0.3).toFixed(1)+'px "Share Tech Mono",monospace'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(Math.round(kmh),cx,cy+R*0.48);
-  g.fillStyle='#8b9ba2'; g.font=(R*0.1).toFixed(1)+'px "Share Tech Mono",monospace'; g.fillText('km/h',cx,cy+R*0.7);
+  ctx.fillStyle='#aabcca'; ctx.font='11px Arial, sans-serif'; ctx.fillText('km/h',0,74);
+  ctx.restore();
+}
+const dialFace=document.createElement('canvas');
+function drawGauge(lim){
+  const width=gcv.clientWidth;
+  if(!width) return;
+  const size=Math.round(width*Math.min(2,window.devicePixelRatio||1));
+  if(dialFace.width!==size||dialFace.height!==size){
+    gcv.width=gcv.height=dialFace.width=dialFace.height=size;
+    paintDialFace(dialFace.getContext('2d'),size);
+  }
+  const kmh=S.v*3.6, a=dialAngle(kmh), limit=dialAngle(lim);
+  const color=kmh>lim+1?'#ff765d':'#ffb23e';
+  g.clearRect(0,0,size,size); g.drawImage(dialFace,0,0);
+  g.save(); g.translate(size/2,size/2); g.scale(size/200,size/200);
+  g.lineWidth=5;
+  g.strokeStyle='#cf5042'; g.beginPath(); g.arc(0,0,90,limit,dialEnd); g.stroke();
+  g.strokeStyle=color; g.beginPath(); g.arc(0,0,90,dialStart,a); g.stroke();
+  g.fillStyle=color; g.textAlign='center'; g.textBaseline='middle';
+  g.font='bold 33px "Share Tech Mono",monospace'; g.fillText(Math.round(kmh),0,42);
+  g.rotate(a); g.beginPath(); g.moveTo(86,0); g.lineTo(-11,3); g.lineTo(-11,-3); g.closePath(); g.fill();
+  g.beginPath(); g.arc(0,0,6,0,Math.PI*2); g.fill();
+  g.fillStyle='#18232e'; g.beginPath(); g.arc(0,0,3,0,Math.PI*2); g.fill();
+  g.restore();
 }
 
 /* ---------- readouts ---------- */
@@ -31,7 +63,7 @@ const el={clock:$('clock'),score:$('score'),next:$('roNext'),nextEn:$('roNextEn'
   err:$('roErr'),ptr:$('errPtr'),pred:$('predPtr'),door:$('pDoor'),atp:$('pAtp'),pn:$('pNotch'),acc:$('accFill'),done:$('routeDone'),mark:$('trainMark'),
   hSpd:$('hSpd'),hLim:$('hLim'),hDist:$('hDist'),hNext:$('hNext'),hNextLab:$('hNextLab'),hNotch:$('hNotch'),hEta:$('hEta'),hEtaLab:$('hEtaLab'),hSlack:$('hSlack'),hNL:$('hNL'),hNLv:$('hNLv'),hNLd:$('hNLd'),hErr:$('hErr'),hPred:$('hPred'),hErrBox:$('hErrBox'),hDistLab:$('hDistLab'),bDoor:$('bDoor'),bc:$('pBc'),grade:$('pGrade'),slip:$('pSlip')};
 const SIGNAME={G:L('綠燈','Green','進行'),Y:L('黃燈','Yellow','注意'),R:L('紅燈','Red','停止')};
-let lastHud=0;
+let lastHud=0, lastStop=-1;
 function hud(now){
   const lim=currentLimit();
   drawGauge(lim);
@@ -88,7 +120,9 @@ function hud(now){
   const frac=clamp(S.pos/END,0,1);
   el.done.style.width=(frac*100)+'%'; el.mark.style.left=(frac*100)+'%';
   stnEls.forEach((d,i)=>{ d.classList.toggle('done', i<S.next || (i===S.next && S.doors) || S.phase==='end'); d.classList.toggle('next', i===S.next && !S.doors && S.phase==='run'); });
+  if(lastStop!==S.next){ fitStopNames(); lastStop=S.next; }
   el.hSpd.textContent=Math.round(S.v*3.6);
+  el.hSpd.classList.toggle('warn',S.v*3.6>lim+1);
   // 下一個（比現在低的）速限與距離
   const nl=LIMITS.filter(Lm=>Lm.s>p && Lm.s-p<1200 && Lm.v<lim).sort((a,b)=>a.s-b.s)[0];
   el.hNL.hidden=!nl; if(nl){ el.hNLv.textContent=nl.v; el.hNLd.textContent=Math.round(nl.s-p)+' m'; }
