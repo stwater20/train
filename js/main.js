@@ -44,6 +44,7 @@ function applyStaticText(){
 }
 function boot(data){
   applyStaticText();
+  rideUI(); setPassenger(false); serviceUI();
   for(const [id,icon,key] of [['bShot','camera','K'],['bFull','full'],['bPause2','pause','P'],['bHelp','help','?']]){
     const b=$(id), label=b.getAttribute('aria-label');
     b.title=key?label+' ('+key+')':label;

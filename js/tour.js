@@ -71,6 +71,7 @@ function tourUI(){
   tourBar.querySelector('#tourExit').addEventListener('click',()=>{ tourStop(); S=fresh(); renderLever(); setPlaying(false); showOverlay('title'); });
 }
 function tourLook(d){
+  if(S.passenger){ selectSeat(d); return; }
   R3x.yawT=d*1.15;
   tourBar?.querySelectorAll('[data-yaw]').forEach(b=>{
     const active=+b.dataset.yaw===d;
@@ -79,17 +80,18 @@ function tourLook(d){
   });
 }
 
-function startTour(){
-  window.__tourNext=true; tourSpeed=1; tourSeen={};
-  startGame();
+function startTour(ride=false){
+  tourSpeed=1; tourSeen={};
+  return startGame(false,{mode:'tour',ride});
 }
-function tourBegin(){
+function tourBegin(ride){
   tourUI(); document.body.classList.add('tour'); tourBar.hidden=false; tourLook(0);
   tourBar.querySelector('#tourSpd').textContent='1×';
+  if(ride) setPassenger(true);
   toast(L('自動駕駛中，可切換左右視角','Driving automatically. Look left or right to enjoy the view.','自動運転中。左右の景色もご覧ください。'));
   if(typeof unlockAch==='function') unlockAch('tourist');
 }
-function tourStop(){ document.body.classList.remove('tour'); if(tourBar) tourBar.hidden=true; if(tourCapEl) tourCapEl.hidden=true; R3x.yawT=0; }
+function tourStop(){ clearTimeout(tourCapTimer); document.body.classList.remove('tour'); if(tourBar) tourBar.hidden=true; if(tourCapEl) tourCapEl.hidden=true; R3x.yawT=0; }
 
 /* 自動駕駛：照速限跑，提早煞車，準確停在停車位置 */
 function tourDrive(){
@@ -98,25 +100,41 @@ function tourDrive(){
   let vt=lim-1.2;
   for(const Lm of LIMITS){ if(Lm.s>S.pos){ const dd=Lm.s-S.pos; vt=Math.min(vt,Math.sqrt(Math.max(0,(Lm.v/3.6-1.2))**2+2*0.5*Math.max(0,dd-25))); } }
   if(SIGNAL_POS<1e8 && S.sig.aspect==='R' && SIGNAL_POS>S.pos) vt=Math.min(vt,Math.sqrt(2*0.5*Math.max(0,SIGNAL_POS-S.pos-25)));
-  if(st && !S.doors) vt=Math.min(vt, Math.max(0.5, Math.sqrt(2*0.5*Math.max(0,d-3.6))));
+  // 進站時用剩餘距離推算目標車速，按坡度、車型及雨天制動力換算檔位。
+  const decel=ENV.rain ? .39 : .46;
+  const approach=Math.sqrt(2*decel*Math.max(0,d));
+  const stopping=approach<=vt;
+  vt=Math.min(vt,approach);
   let n;
   if(S.doors || !S.depOK) n=-4;
-  else if(st && d<0.9) n=-5;
-  else if(S.v>vt+0.25) n=Math.max(-7,-Math.ceil((S.v-vt)*3));
-  else if(S.v<vt-0.8) n= S.v<3?3:5;
-  else n=0;
+  else if(d<.45) n=-4;
+  else if(S.t<(S.autoNext||0)) n=S.notch;
+  else {
+    S.autoNext=S.t+.2;
+    const slope=9.81*trainGrade(S.pos)/1000;
+    const force=slope+.02+1.1*(vt-S.v)-(stopping?decel:0);
+    const power=ROUTE.power*Math.min(1,TRAIN.vb/Math.max(S.v,.01));
+    const brake=ROUTE.brakeStep*(ENV.rain ? .85 : 1);
+    n=force>0?Math.min(5,Math.round(5*force/power)):Math.max(-8,Math.round(force/brake));
+  }
   if(S.notch!==n){ S.notch=n; renderLever(); }
-  if(st && !S.doors && S.v<0.01 && Math.abs(d)<4 && S.depOK) action();
+  if(st && !S.doors && S.v<0.01 && d<=1.5 && d>=-15 && S.depOK) action();
 }
 /* 景點解說 */
 function tourTickPOI(){
-  if(!S.tour) return;
+  if(!S.tour||S.phase!=='run'||S.paused) return;
   (TOUR_POI[ROUTE.key]||[]).forEach((p,i)=>{ if(tourSeen[i]) return; if(S.pos>p[0]-260 && S.pos<p[0]+80){ tourSeen[i]=true; tourCaption(p); } });
 }
 let tourCapTimer=0;
 function tourCaption([s,side,name,desc]){
   const arrow=side==='L'?L('◀ 左手邊','◀ On your left','◀ 左手'):side==='R'?L('右手邊 ▶','On your right ▶','右手 ▶'):L('▲ 前方','▲ Ahead','▲ 前方');
   tourCapEl.innerHTML=`<small>${arrow}</small><b>${name}</b><span>${desc}</span>`; tourCapEl.hidden=false; tourCapEl.classList.remove('in'); void tourCapEl.offsetWidth; tourCapEl.classList.add('in');
+  if(side!=='F'){
+    const turn=document.createElement('button');
+    turn.type='button'; turn.textContent=arrow;
+    turn.onclick=()=>{tourLook(side==='L'?-1:1);tourCapEl.hidden=true;};
+    tourCapEl.querySelector('small').replaceChildren(turn);
+  }
   clearTimeout(tourCapTimer); tourCapTimer=setTimeout(()=>{ if(tourCapEl) tourCapEl.hidden=true; }, 9000/Math.sqrt(tourSpeed));
   S.tourSeenN=(S.tourSeenN||0)+1;
 }
@@ -139,7 +157,7 @@ function tourEnd(){
     ${typeof adHTML==='function'?adHTML('tour'):''}`;
   paintStars();
   if(typeof adFill==='function') setTimeout(adFill,400);
-  document.getElementById('tourAgain').onclick=()=>startTour();
+  document.getElementById('tourAgain').onclick=()=>startTour(S.job?.ride);
   document.getElementById('ovGo').onclick=()=>startGame();
   document.getElementById('ovTitle').onclick=()=>{ S=fresh(); renderLever(); setPlaying(false); showOverlay('title'); };
 }

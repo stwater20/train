@@ -1408,7 +1408,7 @@ function render(dt){
     placeTrain(t.cars,t.front);
   });
   // 駕駛台（手機直式時藏起來，避免和下方儀表重複）
-  R3.cabUI.group.visible = !((typeof OG_MODE!=='undefined' && OG_MODE) || window.__snap || S.tour || (innerWidth<=640 && innerHeight>innerWidth && document.body.classList.contains('playing')));
+  R3.cabUI.group.visible = !((typeof OG_MODE!=='undefined' && OG_MODE) || window.__snap || S.passenger || S.tour || (innerWidth<=640 && innerHeight>innerWidth && document.body.classList.contains('playing')));
   { const C=R3.cabUI, n=S.phase==='run'?S.notch:-8; const target= n>0 ? -0.12*n : n===0 ? 0 : n===-9 ? 0.85 : 0.07*(-n);
     C.mcPivot.rotation.x += ((0.32+target)-C.mcPivot.rotation.x)*Math.min(1,dt*12);
     C.needle.rotation.z=-(dialAngle(S.v*3.6)+Math.PI/2);
@@ -1427,7 +1427,7 @@ function render(dt){
       const x=Sd[i*3], k=i*6; P[k]=x; P[k+1]=y; P[k+2]=z; P[k+3]=x; P[k+4]=y+0.55; P[k+5]=z-0.06-S.v*0.03; }
     R3.rain.geometry.attributes.position.needsUpdate=true; }
   const steam=TRAIN.sound==='steam';
-  if(ENV.rain || steam){ drawFrame(); if(ENV.rain) drawRain(dt); if(steam) drawSteam(dt); R3.fxDirty=true; }
+  if(!S.passenger && (ENV.rain || steam)){ drawFrame(); if(ENV.rain) drawRain(dt); if(steam) drawSteam(dt); R3.fxDirty=true; }
   else if(R3.fxDirty || DROPS.length){ DROPS.length=0; PUFFS.length=0; drawFrame(); R3.fxDirty=false; }
   sun.target.position.set(cx+dx*35,f.y,cz+dz*35); sun.position.copy(sun.target.position).addScaledVector(SUNDIR,200); sun.target.updateMatrixWorld();
 
@@ -1460,6 +1460,7 @@ function render(dt){
       const F=Lx.F; Lx.g.position.set(F.x+F.rx*Lx.lat+F.dx*fw, Lx.PY+alt, F.z+F.rz*Lx.lat+F.dz*fw); Lx.g.rotation.set(ph<td?-0.05:0, -F.th, 0); Lx.light.visible=ph<td+0.1; } }
   if(typeof driveRender==='function') driveRender(dt);
   if(typeof eggTick==='function') eggTick(dt);
+  passengerCamera(dt);
   if(MODE==='hq'){ renderer.setRenderTarget(null); renderer.render(scene,cam); }
   else { R3.blitMat.uniforms.levels.value = MODE==='chunky'?5:7; renderer.setRenderTarget(R3.rt); renderer.render(scene,cam); renderer.setRenderTarget(null); renderer.render(R3.blitScene,R3.blitCam); }
 }

@@ -66,10 +66,10 @@ html:not(.og) body.menu .app{visibility:hidden}
 .depart-buttons{gap:14px;margin-top:30px}
 .lobby .depart-buttons button{justify-content:center;gap:10px;padding:0 28px;min-height:54px;border-radius:6px;letter-spacing:.04em;font-size:17px;font-weight:750;transition:background .16s,border-color .16s}
 .lobby .depart-buttons #ovGo{background:var(--amber);color:var(--amber-ink);min-width:185px}
-.lobby .depart-buttons #ovTour{background:#101920ce;border:1px solid #abb6bd;min-width:162px}
+.lobby .depart-buttons #ovRide{background:#101920ce;border:1px solid #abb6bd;min-width:162px}
 .lobby .depart-buttons #ovGo:hover{background:#ffc664}
-.lobby .depart-buttons #ovTour:hover{background:var(--key);border-color:var(--ink)}
-.lobby .depart-buttons button:is(#ovTour,#ovGo):active{transform:translateY(1px)}
+.lobby .depart-buttons #ovRide:hover{background:var(--key);border-color:var(--ink)}
+.lobby .depart-buttons button:is(#ovRide,#ovGo):active{transform:translateY(1px)}
 .depart-buttons svg{width:22px;height:22px}
 .lobby #sceneMotion{position:absolute;bottom:20px;right:max(24px,env(safe-area-inset-right));display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:white;border:1px solid #ffffffad;background:#12273f91}
 #sceneMotion:hover{background:var(--bg)}
@@ -271,7 +271,7 @@ html:not(.og) body.menu .app{visibility:hidden}
 }
 @media(max-width:1040px){
   .lobby-nav button svg{display:none}
-  .lobby .depart-buttons button:is(#ovGo,#ovTour){min-width:0;padding-inline:23px;font-size:16px}
+  .lobby .depart-buttons button:is(#ovGo,#ovRide){min-width:0;padding-inline:23px;font-size:16px}
   .depart-buttons{gap:12px}
   #cabPicks small{font-size:12px}
   .lobby #cabPicks button{gap:9px}
@@ -299,14 +299,14 @@ html:not(.og) body.menu .app{visibility:hidden}
   .lobby-logo small{font-size:9px;letter-spacing:.18em;margin-top:4px}
   .lobby-nav{order:3;grid-column:1/-1;justify-content:space-around;gap:2px;height:46px;border-top:1px solid var(--line)}
   .lobby-nav button svg{display:block;width:18px}
-  .lobby .depart-buttons button:is(#ovGo,#ovTour){padding-inline:17px;font-size:15px;gap:7px;min-height:48px}
+  .lobby .depart-buttons button:is(#ovGo,#ovRide){padding-inline:17px;font-size:15px;gap:7px;min-height:48px}
   .line-stats>*+*:before{margin:0 4px 0 10px}
   .line-stats{font-size:13px}
   .lobby .journey .platform{padding-block:28px}
   .journey .journey-copy{max-width:46%}
   :lang(en) .journey .termini{font-size:16px;gap:12px}
   :lang(en) .journey .termini svg{width:26px;transform:scaleX(1.2)}
-  :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovTour){padding-inline:12px;font-size:14px;white-space:nowrap}
+  :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovRide){padding-inline:12px;font-size:14px;white-space:nowrap}
   .journey .line-title{gap:12px}
   .journey:not([data-line="hualien"],[data-line="enoden"]) .line-title h1{font-size:4.7vw}
   .lobby .journey .postmark{width:46px}
@@ -344,7 +344,7 @@ html:not(.og) body.menu .app{visibility:hidden}
   .line-stats>*+*:before{margin:0 4px 0 10px}
   .line-stats svg{width:17px}
   .depart-buttons{margin-top:4px;display:grid;grid-template-columns:1.06fr 1fr}
-  .lobby .depart-buttons button:is(#ovGo,#ovTour){font-size:16px;padding:0 6px;gap:7px}
+  .lobby .depart-buttons button:is(#ovGo,#ovRide){font-size:16px;padding:0 6px;gap:7px}
   .lobby #sceneMotion{top:calc(var(--art-height) - 56px);right:var(--gutter);bottom:auto;width:34px;height:34px}
   .flight{left:18%;width:65px;top:22%}
   .flight svg{max-width:17px}
@@ -369,7 +369,7 @@ html:not(.og) body.menu .app{visibility:hidden}
   :lang(en) .journey-copy .line-title,:lang(en) .journey-copy .termini,.journey[data-line="airport"] :is(.line-title,.termini){grid-column:1/-1;justify-self:start}
   :lang(en) .lobby .journey .line-title h1{font-size:32px}
   :lang(en) .termini{font-size:17px}
-  :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovTour){font-size:14px}
+  :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovRide){font-size:14px}
   :lang(en) .lobby-nav button svg,:lang(ja) .lobby-nav button svg{display:none}
   :lang(en) .lobby .line-tools,:lang(ja) .lobby .line-tools{display:grid;grid-template-columns:1fr auto;gap:10px}
   :lang(en) .countries,:lang(ja) .countries{grid-row:2}
@@ -433,7 +433,7 @@ html:not(.og) body.menu .app{visibility:hidden}
   .rail-arrows{gap:4px}
   .lobby .rail-arrows button{width:28px;height:28px}
   #cabPicks svg:first-child{display:none}
-  .lobby .depart-buttons button:is(#ovGo,#ovTour){font-size:14px;gap:4px}
+  .lobby .depart-buttons button:is(#ovGo,#ovRide){font-size:14px;gap:4px}
 }
 @media(prefers-reduced-motion:reduce){
   .lobby *{transition:none!important}

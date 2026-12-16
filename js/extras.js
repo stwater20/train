@@ -55,6 +55,7 @@ function rankHTML(xp,gain){
 let ACH=load('cabAch',{});
 let lastNew=[];
 function unlockAch(id){
+  if(S.practice) return false;
   if(ACH[id]) return false;
   ACH[id]=Date.now(); save('cabAch',ACH); lastNew.push(id);
   const a=ACHS.find(x=>x.id===id);
@@ -164,7 +165,7 @@ function extrasTick(dt){
   if(S.phase!=='run' || S.paused || S.coachHold) return;
   const A=S.ann||(S.ann={t:0, welcomed:false, appr:{}, alt:{}, lateSaid:-999, sig:0, street:false});
   A.t+=dt;
-  if(!A.welcomed && A.t>4){ A.welcomed=true; annSay(ANN.welcome(),false,false); }
+  if(!S.practice && !A.welcomed && A.t>4){ A.welcomed=true; annSay(ANN.welcome(),false,false); }
   const st=STATIONS[S.next];
   if(st && !S.doors && !A.appr[S.next]){ const d=st.pos-S.pos; if(S.v>1 && d>0 && d<Math.max(150,S.v*22)){ A.appr[S.next]=true; annSay(ANN.approach(st, S.next===STATIONS.length-1)); } }
   if(ROUTE.key==='alishan') [2300,2400].forEach(m=>{ if(!A.alt[m] && altitude(S.pos)>=m){ A.alt[m]=true; annSay(ANN.altitude(m)); } });
@@ -205,7 +206,7 @@ function extrasStop(st,err){
   if(!S.tour && Math.abs(err)<=3) giveStamp(st);
   const last=S.next>=STATIONS.length-1;
   if(voiceOn && 'speechSynthesis' in window) try{ speechSynthesis.cancel(); }catch(e){}
-  showFact(st);
+  if(!S.passenger) showFact(st);
 }
 function extrasDepart(){
   const st=STATIONS[S.next]; if(!st) return;
@@ -229,7 +230,7 @@ function extrasEnd(grade){
   if(stops.length===STATIONS.length-1 && stops.every(r=>Math.abs(r.err)<=1)) unlockAch('sniper');
   if(stops.length===STATIONS.length-1 && stops.every(r=>r.trank==='準點')) unlockAch('ontime');
   if(!Object.values(P).some(v=>v>0)) unlockAch('clean');
-  if(CROSSINGS.length && S.bonus>=CROSSINGS.length*10) unlockAch('horn');
+  if(CROSSINGS.length && S.horns===CROSSINGS.length) unlockAch('horn');
   if(grade==='S') unlockAch('gradeS');
   if(P.spad>0) unlockAch('redrun');
   if(P.miss>0) unlockAch('skip');
@@ -243,7 +244,7 @@ function extrasEnd(grade){
   if(ROUTE_KEYS.every(k=>FLAGS['done_'+k])) unlockAch('allroutes');
   if(ROUTE_KEYS.every(k=>FLAGS['pro_'+k])) unlockAch('proall');
   const runsNow=load('cabRuns',0)+1; if(runsNow>=10) unlockAch('runs10'); if(runsNow>=30) unlockAch('runs30');
-  const xp0=load('cabXP',0), gain=Math.max(20,Math.round(S.score*(DIFF.key==='pro'?1.3:1))), xp1=xp0+gain; save('cabXP',xp1);
+  const xp0=load('cabXP',0), gain=Math.max(20,Math.round(S.score*(DIFF.key==='pro'?1.3:1)))+(S.job?.result?.xp||0), xp1=xp0+gain; save('cabXP',xp1);
   const r0=rankOf(xp0), r1=rankOf(xp1); for(let k=2;k<=r1+1;k++) setFlag('rank'+k);
   if(r1>=2) unlockAch('rank3'); if(r1>=4) unlockAch('rank5');
   if(Object.values(TRAINS).flat().every(trainUnlocked)) unlockAch('garage');
@@ -368,6 +369,7 @@ function collectHTML(){
       <div><small>${L('成就','Achievements','実績')}</small><b>${n}<i>/${ACHS.length}</i></b></div>
       <div><small>${L('紀念章','Stamps','スタンプ')}</small><b>${ns}<i>/${all.length}</i></b></div>
     </div>
+    ${dutiesCollection()}
     <h3 class="sect">${L('成就徽章','Achievement badges','実績バッジ')}</h3>${achGridHTML()}
     <h3 class="sect">${L('車站紀念章','Station stamps','駅スタンプ帳')}</h3>${Object.values(ROUTES).map(r=>`<p class="eyebrow">${r.name}</p><div class="stampgrid">${r.stations.map(stampHTML).join('')}</div>`).join('')}
     ${sightsHTML()}`;

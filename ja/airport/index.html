@@ -47,7 +47,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=Share+Tech+Mono&display=swap">
 <link rel="stylesheet" href="../../css/style.css?v=2026121602">
-<link rel="stylesheet" href="../../css/lobby.css?v=2026121602">
+<link rel="stylesheet" href="../../css/lobby.css?v=2026121604">
+<link rel="stylesheet" href="../../css/trip.css?v=2026121604">
 </head>
 <body>
 
@@ -59,6 +60,7 @@
       <p id="hSub">長庚医院 → 空港第一ターミナル · 林口台地の下り勾配・高架複線・第三軌条</p>
     </div>
     <div class="meters">
+      <button class="helpbtn" id="bRide" type="button" aria-label="乘客視角"></button>
       <button class="helpbtn shotbtn" id="bShot" type="button" aria-label="拍照分享" title="拍照分享（K）"></button>
       <button class="helpbtn mpause" id="bFull" type="button" aria-label="全螢幕" hidden></button>
       <button class="helpbtn mpause" id="bPause2" type="button" aria-label="暫停"></button>
@@ -71,6 +73,8 @@
   <div class="stage">
     <canvas id="view" aria-label="駕駛室前方視野"></canvas>
     <canvas id="fx" aria-hidden="true"></canvas>
+    <div id="seatBar" hidden></div>
+    <div id="doorChoice" hidden></div>
     <div class="toast" id="toast" data-off role="status" aria-live="polite"></div>
     <div class="hud" aria-hidden="true">
       <div class="hud-row">
@@ -88,6 +92,7 @@
     </div>
   </div>
 
+  <button type="button" id="tripStrip" hidden></button>
   <div class="route" id="route" aria-label="路線進度">
     <div class="rail"></div><div class="done" id="routeDone"></div>
     <div class="trainmark" id="trainMark"></div>
@@ -158,20 +163,22 @@
 <script>window.FORCE_ROUTE="airport";</script>
 <script src="../../js/data.js?v=2026121602"></script>
 <script src="../../js/help.js?v=20261215121834"></script>
-<script src="../../js/game.js?v=2026121602"></script>
-<script src="../../js/extras.js?v=2026121602"></script>
+<script src="../../js/game.js?v=2026121604"></script>
+<script src="../../js/extras.js?v=2026121604"></script>
 <script src="../../js/share.js?v=20261215121834"></script>
-<script src="../../js/drive.js?v=20261215121834"></script>
-<script src="../../js/tour.js?v=2026121602"></script>
+<script src="../../js/drive.js?v=2026121604"></script>
+<script src="../../js/tour.js?v=2026121604"></script>
 <script src="../../js/more.js?v=20261215121834"></script>
 <script src="../../js/eggs.js?v=20261215121834"></script>
 <script src="../../js/ads.js?v=20261215121834"></script>
 <script src="../../js/site.js?v=2026121602"></script>
 <script src="../../js/tutorial.js?v=20261215121834"></script>
 <script src="../../js/audio.js?v=20261215121834"></script>
-<script src="../../js/render3d.js?v=2026121602"></script>
-<script src="../../js/hud.js?v=2026121602"></script>
-<script src="../../js/lobby.js?v=2026121603"></script>
-<script src="../../js/main.js?v=2026121602"></script>
+<script src="../../js/render3d.js?v=2026121604"></script>
+<script src="../../js/hud.js?v=2026121604"></script>
+<script src="../../js/service.js?v=2026121604"></script>
+<script src="../../js/lobby.js?v=2026121604"></script>
+<script src="../../js/passenger.js?v=2026121604"></script>
+<script src="../../js/main.js?v=2026121604"></script>
 </body>
 </html>

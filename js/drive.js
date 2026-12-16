@@ -16,11 +16,11 @@ const CALLS={
 const callText=c=> DJP ? (LANG==='en'?c.en:c.ja) : (LANG==='en'?c.en:LANG==='ja'?c.ja:c.zh);
 
 function driveStart(){
-  S.depOK = !!S.tut; S.depHold = S.tut?0:1.6; S.depPen=false;
+  S.depOK = S.practice||!!S.tut; S.depHold = S.tut?0:1.6; S.depPen=false;
   S.calls={ok:0,tot:0}; S.cue=null; S.cueSeen={};
   S.comfort=100; S.cmfNote=0; S._pa=0; S._pv=0; S.ebSeen=false;
   S.obs=null;
-  if(!S.tut && !S.tour && CROSSINGS.length && Math.random()<0.3){
+  if(!S.practice && !S.tut && !S.tour && CROSSINGS.length && Math.random()<0.3){
     const cand=CROSSINGS.map((c,i)=>({c,i})).filter(x=>x.c>700);
     if(cand.length){ const p=cand[(Math.random()*cand.length)|0]; S.obs={i:p.i, c:p.c, state:'wait', timer:0}; }
   }
@@ -29,7 +29,7 @@ function driveStart(){
 
 /* 指差喚呼：顯示提示，在時間內按 C（或點提示）就加分 */
 function cueShow(key,c,until){
-  if(S.tut || S.tour || S.cueSeen[key]) return; S.cueSeen[key]=true;
+  if(S.practice || S.tut || S.tour || S.cueSeen[key]) return; S.cueSeen[key]=true;
   S.cue={key,c,until}; S.calls.tot++;
   DUI.innerHTML=`<span class="ci">👉</span><span class="ct"><small>${L('指差喚呼','Point & call','指差喚呼')}</small><b>${callText(c)}</b></span><kbd>C</kbd>`;
   DUI.hidden=false; DUI.classList.remove('done');
@@ -76,7 +76,7 @@ function driveStep(dt,prev){
   if(S.cue){ const u=S.cue.until; if((u.t && S.t>u.t) || (u.pos && S.pos>u.pos) || (u.fn && u.fn())) cueClear(); }
   if(!S.cue && !S.doors){
     // 速限標
-    const lim=currentLimit(); const Lm=LIMITS.find(x=>x.s>S.pos && x.s-S.pos<220 && x.s-S.pos>25 && x.v<lim);
+    const lim=currentLimit(); const Lm=activeLimits().find(x=>x.s>S.pos && x.s-S.pos<220 && x.s-S.pos>25 && x.v<lim);
     if(Lm) cueShow('lim'+Lm.s, CALLS.lim(Lm.v), {pos:Lm.s});
     // 號誌（花東線閉塞號誌）
     else if(SIGNAL_POS<1e8 && SIGNAL_POS-S.pos<450 && SIGNAL_POS-S.pos>30) cueShow('sig', CALLS.sig(S.sig.aspect), {pos:SIGNAL_POS});
@@ -86,7 +86,7 @@ function driveStep(dt,prev){
   // 乘車舒適度：急加減速、猛拉檔、停車衝擊都會扣
   if(S.v>0.3){ const jerk=Math.abs(S.acc-S._pa)/dt; if(jerk>1.6) S.comfort-=(jerk-1.6)*0.9*dt; if(S.acc<-1.12 && S.notch!==-9) S.comfort-=0.9*dt; }
   if(S.notch===-9 && S.v>2 && !S.ebSeen){ S.ebSeen=true; S.comfort-=8; } else if(S.notch!==-9) S.ebSeen=false;
-  if(S._pv>0.05 && S.v===0){ const a=-S._pa; if(a>0.62){ const k=Math.min(10,(a-0.62)*14); S.comfort-=k; if(S.t-S.cmfNote>6){ S.cmfNote=S.t; toast(L('停車衝擊：停下來前把煞車放鬆到 B3 以下會更平順','Jolty stop: ease the brake to B3 or less just before stopping','停止時の衝動：止まる直前にブレーキを B3 以下へ緩めると滑らか'),'bad'); } } }
+  if(S._pv>0 && S.v===0){ const a=-S._pa; if(a>0.62){ const k=Math.min(10,(a-0.62)*14); S.comfort-=k; if(S.t-S.cmfNote>6){ S.cmfNote=S.t; toast(L('停車衝擊：停下來前把煞車放鬆到 B3 以下會更平順','Jolty stop: ease the brake to B3 or less just before stopping','停止時の衝動：止まる直前にブレーキを B3 以下へ緩めると滑らか'),'bad'); } } }
   S.comfort=Math.max(0,S.comfort); S._pa=S.acc; S._pv=S.v; if(S.v>(S.maxV||0)) S.maxV=S.v;
   // 平交道障礙物
   const O=S.obs; if(O){

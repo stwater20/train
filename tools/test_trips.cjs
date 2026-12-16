@@ -1,0 +1,86 @@
+// 本機伺服器啟動後執行 node tools/test_trips.cjs [port]。只在獨立瀏覽器環境內跑物理與計分。
+'use strict';
+
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+
+async function main(){
+  const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  try{
+    const page=await browser.newPage({locale:'zh-TW'});
+    const errors=[];
+    page.on('pageerror',err=>errors.push(err.message));
+    await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+    const routes=await page.evaluate(()=>ROUTE_KEYS);
+    assert.ok(routes.length);
+    for(const key of routes){
+      await page.goto(base+'/'+key+'/',{waitUntil:'domcontentloaded'});
+      await page.waitForSelector('.lobby');
+      const result=await page.evaluate(()=>{
+        // 快轉物理，跳過音效、操縱桿重繪與結束畫面。每次換線都重新載入。
+        sfxOn=false;
+        voiceOn=false;
+        renderLever=()=>{};
+        endGame=()=>{S.phase='end';};
+        const runs=[];
+        function start(mode,stop){
+          S=fresh();
+          S.phase='run';
+          S.tour=mode==='tour';
+          beginService({mode,stop});
+          driveStart();
+        }
+        for(const train of TRAINS[ROUTE.key]){
+          pickTrain(train);
+          for(const weather of ['morning','rain']){
+            ENV=ENVS[weather];
+            setDiff(weather==='rain'?'pro':'easy');
+            start('tour');
+            for(let frame=0;frame<1800*60&&S.phase==='run';frame++){
+              tourDrive();
+              step(1/60);
+            }
+            const ok=S.phase==='end'&&S.log.length===stopCount&&
+              S.log.every(r=>!r.miss&&Math.abs(r.err)<=1.5);
+            runs.push({train:train.key,weather,ok,position:S.pos});
+          }
+        }
+        start('peak');
+        S.pos=STATIONS[1].pos;
+        const side=seatSide();
+        action();
+        action(-side);
+        action(-side);
+        const denied=!S.doors&&!S.log.length&&S.pens.side===Math.round(10*DIFF.penK);
+        action(side);
+        const boarded=S.doors&&S.log.length===1&&S.job.confirmed===0&&S.job.load<=S.job.capacity;
+
+        const bonuses=[];
+        for(let i=0;i<2;i++){
+          start('eco');
+          S.job.coast=coastTarget;
+          S.log=STATIONS.slice(1).map(()=>({err:.5}));
+          finishService();
+          bonuses.push(S.job.result.xp);
+        }
+        start('practice',1);
+        S.pos=STATIONS[1].pos+.25;
+        S.v=0;
+        action();
+        const practice=S.phase==='practiceEnd'&&load('cabPractice',{})[practiceKey(1)]===.25&&
+          load('cabRuns',0)===0&&load('cabXP',0)===0;
+        return {key:ROUTE.key,runs,denied,boarded,bonuses,practice};
+      });
+      assert.equal(result.key,key);
+      assert.deepEqual(result.runs.filter(r=>!r.ok),[],key);
+      assert.ok(result.denied&&result.boarded&&result.practice,key);
+      assert.deepEqual(result.bonuses,[180,0],key);
+      console.log(key,result.runs.length,'trips OK');
+    }
+    assert.deepEqual(errors,[]);
+  }finally{
+    await browser.close();
+  }
+}
+main().catch(err=>{console.error(err);process.exitCode=1;});

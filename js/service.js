@@ -1,0 +1,288 @@
+/* 行車任務、旅客上下車和單站練習。距離用公尺，時間用模擬秒。 */
+'use strict';
+
+const serviceLabels={
+  duties:L('行車任務','Missions','運転ミッション'),
+  practice:L('單站練習','Practice','停車練習'),
+  peak:L('尖峰載客','Rush hour','ラッシュ輸送'),
+  eco:L('節能滑行','Coasting','省エネ運転'),
+  works:L('臨時慢行','Track work','臨時徐行'),
+  comfort:L('舒適度','Comfort','快適度'),
+  aboard:L('車上','On board','乗車中'),
+  coast:L('滑行','Coast','惰行'),
+  stops:L('停靠','Stops','停車'),
+};
+const jobKeys=['peak','eco','works'];
+// 預先挑選避開月台、平交道的施工路段。限速須等車尾通過才解除。
+const workZones={
+  hualien:[[510,660,35],[1950,2170,40]],
+  alishan:[[860,1040,15],[2700,2830,15]],
+  tamsui:[[460,580,35],[2810,3030,40]],
+  airport:[[720,960,45],[3380,3640,50]],
+  enoden:[[640,750,20],[1570,1720,20]],
+  keikyu:[[1010,1130,35],[1670,1840,40]],
+  keiyo:[[880,1120,45],[3310,3540,50]],
+}[ROUTE.key].map(([s,e,v])=>({s,e,v,work:true}));
+const ecoPct=ROUTE.key==='alishan'?8:25;
+const coastTarget=Math.round(END*ecoPct/100);
+const stopCount=STATIONS.length-1;
+const serviceKey=mode=>[ROUTE.key,DIFF.key,mode].join('/');
+const serviceRecords=()=>load('cabDuties',{})||{};
+const activeLimits=()=>S.job?.limits||LIMITS;
+const jobText={
+  peak:L('載重會影響加速。停妥後依月台方向開門，每站第一次都要選對。','Extra weight changes acceleration. Choose the platform side correctly on your first try at every stop.','乗客の重さで加速が変わります。全駅で最初から正しい側のドアを開けましょう。'),
+  eco:L(`加速後回 N 檔，累積滑行 ${coastTarget} m（全程 ${ecoPct}%）。`,`Coast in neutral for ${coastTarget} m (${ecoPct}% of the route).`,`加速したら N に戻し、合計 ${coastTarget} m（全線の ${ecoPct}%）を惰行。`),
+  works:L('遵守兩段橘色臨時速限，車尾通過解除牌後才可加速。','Observe both orange limits until the rear of the train clears each end board.','オレンジ色の徐行区間が2か所。最後尾が解除標を通過するまで制限を守りましょう。'),
+};
+function jobStars(n){
+  return `<span class="job-stars" aria-label="${n} / 3"><b>${'★'.repeat(n)}</b>${'☆'.repeat(3-n)}</span>`;
+}
+function dutiesHTML(){
+  const records=serviceRecords();
+  return `<p class="service-line">${LINE_NAME}　${DIFF.name}　${TRAIN.name}</p>
+    <p>${L('全站停靠可得一星。完成指定任務、各站誤差都在 3 m 內，各再得一星。每顆新星可得 60 XP。','Stop at every station for one star. Earn another for the mission and one for stopping within 3 m at every station. Each new star earns 60 XP.','全駅停車で星1つ。ミッション達成と全駅誤差3 m以内でさらに各1つ。新しい星ごとに60 XP。')}</p>
+    ${jobKeys.map(mode=>{
+      const record=records[serviceKey(mode)];
+      const zones=mode==='works'?workZones.map(z=>`${z.s}–${z.e} m · ${z.v} km/h`).join('　'):'';
+      return `<button type="button" class="service-choice" data-duty="${mode}">
+        <span><b>${serviceLabels[mode]} ${jobStars(record?.stars||0)}</b><small>${jobText[mode]}</small>
+        ${zones?'<small>'+zones+'</small>':''}${record?'<small>'+L('最高分 ','Best ','最高点 ')+record.score+'</small>':''}</span>${liIcon('play')}</button>`;
+    }).join('')}`;
+}
+
+function practiceHTML(){
+  const best=load('cabPractice',{})||{};
+  return `<p>${L('選一座車站，直接從進站前開始。停妥後按開門，查看煞車點、誤差和個人紀錄。練習不計入正式成績。','Choose a station to start on approach. Open the doors after stopping to review your braking point, error and best. Practice is scored separately.','駅を選ぶと手前から練習開始。停車後にドアを開けて、ブレーキ開始位置、誤差とベストを確認。通常の成績には含まれません。')}</p>
+    ${STATIONS.slice(1).map((st,i)=>{
+      const pb=best[practiceKey(i+1)];
+      return `<button type="button" class="service-choice" data-practice="${i+1}"><span>
+        <b>${stName(st)}</b><small>${approachDistance(i+1)} m · ${platformName(st)}
+        ${pb!=null?' · '+L('最佳 ','Best ','ベスト ')+pb.toFixed(2)+' m':''}</small></span>${liIcon('play')}</button>`;
+    }).join('')}`;
+}
+function bindServiceDialog(area,dialog){
+  area.querySelectorAll('[data-duty],[data-practice]').forEach(b=>b.onclick=()=>{
+    const mode=b.dataset.duty||'practice';
+    dialog.close();
+    startGame(false,{mode,stop:Number(b.dataset.practice)||1});
+  });
+}
+function dutiesCollection(){
+  const records=serviceRecords();
+  const sum=prefix=>Object.entries(records).reduce((n,[key,x])=>n+(key.startsWith(prefix)?x.stars:0),0);
+  return `<h3 class="sect">${serviceLabels.duties} · ${sum('')} / ${ROUTE_KEYS.length*18} ★</h3>
+    <div class="job-book">${ROUTE_KEYS.map(key=>`<div><span>${LINES[key][3]}</span><b>${sum(key+'/')} / 18</b></div>`).join('')}</div>`;
+}
+function practiceKey(i){ return [ROUTE.key,TRAIN.key,DIFF.key,ENV.key,i].join('/'); }
+function approachDistance(i){return Math.min(ROUTE.key==='alishan'?120:280,Math.floor((STATIONS[i].pos-STATIONS[i-1].pos)*.6));}
+function platformName(st){return st.plat==='I'?L('右側月台','Right platform','右側ホーム'):L('左側月台','Left platform','左側ホーム');}
+function beginService(options){
+  const mode=options.mode||'regular';
+  const capacity=ROUTE.cars*(ROUTE.mrt?150:ROUTE.key==='alishan'?42:100);
+  S.job={mode,ride:options.ride,capacity,load:Math.round(capacity*(mode==='peak' ? .87 : .38)),coast:0,alighted:0,
+    violations:[],wrong:[],confirmed:0,brakeAt:null,limits:mode==='works'?[...LIMITS,...workZones].sort((a,b)=>a.s-b.s):LIMITS};
+  S.practice=mode==='practice';
+  if(S.practice){
+    const d=approachDistance(options.stop);
+    S.next=options.stop;
+    const st=STATIONS[S.next];
+    S.pos=st.pos-d; S.notch=S.eff=0;
+    S.sig={phase:3,aspect:'G',timer:0};
+    const minLimit=LIMITS.reduce((v,l)=>l.e+TRAIN_LEN>S.pos&&l.s<=st.pos?Math.min(v,l.v):v,LINE_MAX);
+    S.v=Math.min(48,minLimit*.88)/3.6;
+    S.t=Math.max(0,st.arr-d/S.v-S.v/1.1);
+  }
+  $('doorChoice').hidden=true;
+  $('tripStrip').hidden=S.tour;
+  if(R3?.workSigns) R3.workSigns.visible=mode==='works';
+  if(mode==='works' && !R3.workSigns) buildWorkSigns();
+  serviceHud();
+}
+function serviceStep(prev){
+  const j=S.job;
+  if(!j) return;
+  if(S.v>.05 && S.eff===0) j.coast+=Math.max(0,S.pos-prev);
+  if(S.v>.05 && S.eff<0 && j.brakeAt==null) j.brakeAt=STATIONS[S.next].pos-S.pos;
+  if(j.mode==='works'){
+    workZones.forEach((z,i)=>{
+      if(prev<z.s-400&&S.pos>=z.s-400) toast(L('前方施工，限速 ','Track work ahead · ','この先徐行 ')+z.v+' km/h');
+      if(S.pos>=z.s&&S.pos<=z.e+TRAIN_LEN&&S.v*3.6>z.v+1) j.violations[i]=true;
+      if(prev<z.e+TRAIN_LEN&&S.pos>=z.e+TRAIN_LEN) toast(L('車尾通過，臨時速限解除','Rear clear. Temporary limit lifted.','最後尾通過、徐行解除'));
+    });
+  }
+  if(!S.doors && j.mode==='peak' && !readyForDoors()) $('doorChoice').hidden=true;
+}
+function readyForDoors(){
+  return S.v<=.01 && !S.doors && Math.abs(S.pos-STATIONS[S.next].pos)<=15;
+}
+// 只在確認月台方向後才開始計算停靠成績。按錯仍可更正。
+function confirmPlatform(side){
+  if(S.job?.mode!=='peak') return true;
+  const prompt=$('doorChoice');
+  if(side!==seatSide()){
+    prompt.hidden=false;
+    if(side && !S.job.wrong[S.next]){
+      S.job.wrong[S.next]=true;
+      penal(10,'side',L('月台在另一側','Wrong platform side','ホームは反対側です'));
+    }
+    return false;
+  }
+  prompt.hidden=true;
+  if(!S.job.wrong[S.next]) S.job.confirmed++;
+  return true;
+}
+function serviceStop(){
+  const j=S.job, last=S.next===stopCount;
+  const off=last?j.load:Math.round(j.load*(.18+.12*(S.next%3)));
+  const waiting=last?0:Math.round(j.capacity*(j.mode==='peak' ? .36 : .21)*(1+.22*Math.sin(S.next*3.7)));
+  const on=Math.min(waiting,j.capacity-j.load+off);
+  if(j.mode==='peak') S.dwell=Math.max(S.dwell,Math.min(20,5+Math.ceil((off+on)/ROUTE.cars/7)));
+  j.exchange={off,on,from:j.load,duration:S.dwell};
+  j.load+=on-off; j.alighted+=off;
+  Object.assign(S.log.at(-1),{off,on,brakeAt:j.brakeAt});
+  j.brakeAt=null;
+}
+function onboard(){
+  const j=S.job;
+  if(!j) return 0;
+  const e=j.exchange;
+  if(!e||!S.doors) return j.load;
+  const k=clamp((e.duration-S.dwell-.55)/(e.duration-1),0,1);
+  return e.from-Math.round(e.off*Math.min(1,k*2))+Math.round(e.on*Math.max(0,k*2-1));
+}
+function serviceProgress(){
+  const j=S.job;
+  switch(j.mode){
+    case 'practice':return j.brakeAt==null?platformName(STATIONS[S.next]):L('起煞 ','Braking at ','制動開始 ')+Math.round(j.brakeAt)+' m';
+    case 'peak':return (STATIONS[S.next].plat==='I'?L('右門','Right','右扉'):L('左門','Left','左扉'))+' · '+j.confirmed+'/'+stopCount;
+    case 'eco':return Math.floor(j.coast)+' / '+coastTarget+' m · '+nLabel(S.eff);
+    case 'works':{
+      const z=workZones.find(z=>S.pos<=z.e+TRAIN_LEN);
+      if(!z) return L('已解除','Clear','解除');
+      return z.v+' km/h · '+(S.pos<z.s?Math.ceil(z.s-S.pos)+' m':L('剩 ','Left ','残り ')+Math.ceil(z.e+TRAIN_LEN-S.pos)+' m');
+    }
+    default:return serviceLabels.stops+' '+S.log.filter(r=>!r.miss).length+'/'+stopCount;
+  }
+}
+function serviceHud(){
+  const j=S.job;
+  if(!j || S.tour || S.phase!=='run') return;
+  const label=serviceLabels[j.mode]||L('一般班次','Local','通常運転');
+  const status=S.doors?'−'+j.exchange.off+' / +'+j.exchange.on+' · '+Math.ceil(S.dwell)+' s':serviceProgress();
+  const comfort=serviceLabels.comfort+' '+Math.round(S.comfort??100);
+  const loadText=serviceLabels.aboard+' '+onboard();
+  const strip=$('tripStrip');
+  const content=label+'|'+status+'|'+comfort+'|'+loadText;
+  if(strip.dataset.value!==content){
+    strip.dataset.value=content;
+    strip.innerHTML=`<b>${label}</b><span>${status}</span><span>${loadText}</span><span>${comfort}</span>${liIcon('right')}`;
+  }
+  strip.classList.toggle('active',j.mode==='eco'&&S.eff===0&&S.v>0);
+}
+function serviceGoals(){
+  const j=S.job, served=S.log.filter(r=>!r.miss);
+  const all=served.length===stopCount;
+  const task=j.mode==='peak'?j.confirmed===stopCount:j.mode==='eco'?j.coast>=coastTarget:!j.violations.some(Boolean);
+  return [all,all&&task,all&&served.every(r=>Math.abs(r.err)<=3)];
+}
+function finishService(){
+  const j=S.job;
+  if(!j || !jobKeys.includes(j.mode)||j.result) return;
+  const key=serviceKey(j.mode), records=serviceRecords(), prev=records[key]||{score:-Infinity,stars:0};
+  const goals=serviceGoals(), stars=goals.filter(Boolean).length;
+  j.result={goals,stars,xp:60*Math.max(0,stars-prev.stars)};
+  records[key]={score:Math.max(prev.score,Math.round(S.score)),stars:Math.max(prev.stars,stars)};
+  save('cabDuties',records);
+}
+function serviceSummary(){
+  const j=S.job;
+  if(!j || S.tour) return '';
+  const result=j.result;
+  const objective=jobText[j.mode];
+  const goals=[L('全站停靠','All stops','全駅停車'),serviceLabels[j.mode],L('各站 ±3 m','All within 3 m','全駅 ±3 m')];
+  return `<section class="trip-report">
+    <b>${serviceLabels[j.mode]||LINE_NAME}${result?' '+jobStars(result.stars)+'　+'+result.xp+' XP':''}</b>
+    ${result?`<div>${goals.map((g,i)=>`<span class="${result.goals[i]?'met':''}">${result.goals[i]?'✓':'–'} ${g}</span>`).join('')}</div>`:objective?'<small>'+objective+'</small>':''}
+    <div><span>${L('送達','Delivered','降車')} <b>${j.alighted}</b></span><span>${serviceLabels.coast} <b>${Math.round(j.coast)} m</b></span>
+    <span>${serviceLabels.comfort} <b>${Math.round(S.comfort)}</b></span></div>
+  </section>`;
+}
+function endPractice(){
+  const r=S.log.at(-1), i=S.next, key=practiceKey(i);
+  const book=load('cabPractice',{})||{}, prev=book[key];
+  if(!r.miss && (prev==null||Math.abs(r.err)<prev)){ book[key]=Math.abs(r.err); save('cabPractice',book); }
+  const msg=r.miss||r.err>1?L('下次早一點煞車，接近月台時留意剩餘距離。','Start braking earlier and watch the remaining distance.','次は早めにブレーキをかけて、残り距離を確認。'):
+    r.err < -1?L('停得太早，接近停車標前試著放鬆一檔。','You stopped short. Ease off a notch near the marker.','手前で停止。目標に近づいたらブレーキを一段緩めましょう。'):
+    L('停在一公尺內了，試著再縮小到半公尺。','Within one metre. Aim for half a metre on the next run.','誤差1 m以内です。次は50 cm以内を目指しましょう。');
+  const brake=S.job.brakeAt;
+  S.phase='practiceEnd'; setPlaying(false); cueClear();
+  ov.classList.remove('is-title'); ov.hidden=false; curOv='practiceEnd'; ovCard.className='card'; ov.scrollTop=0;
+  ovCard.innerHTML=`<p class="eyebrow">${serviceLabels.practice} · ${stName(STATIONS[i])}</p>
+    <h2>${r.miss?L('過站','Missed stop','通過'):trWord(r.rank)+'　'+fmtErr(r.err)}</h2>
+    <p>${!r.miss&&Math.abs(r.err)<=.5?L('完美停靠！試著在下一站重現這次操作。','Perfect. Try matching this at another stop.','完璧です。次の駅でも挑戦しましょう。'):msg}</p>
+    <div class="trip-report"><div><span>${L('首次煞車','First brake','制動開始')} <b>${brake==null?'—':Math.round(brake)+' m'}</b></span>
+    <span>${L('最佳誤差','Best error','最小誤差')} <b>${book[key]==null?'—':book[key].toFixed(2)+' m'}</b></span></div></div>
+    <button class="btn door big" id="repeatPractice">${L('再練一次','Retry','もう一度')}</button>
+    ${i<stopCount?`<button class="btn" id="nextPractice">${L('下一站','Next','次の駅')} · ${stName(STATIONS[i+1])}</button>`:''}
+    <button class="btn" id="ovTitle">${lobbyLabel.go}</button>`;
+  $('repeatPractice').onclick=()=>startGame(false,{mode:'practice',stop:i});
+  if($('nextPractice')) $('nextPractice').onclick=()=>startGame(false,{mode:'practice',stop:i+1});
+  $('ovTitle').onclick=()=>{ S=fresh(); showOverlay('title'); };
+  $('repeatPractice').focus({preventScroll:true});
+}
+
+function drivingManual(){
+  const tips=L(
+    ['從大廳選「乘客視角」，列車會自動行駛。手動駕駛時按 V 進入車廂，車速和停站仍由你控制。再按一次回駕駛室。',
+     '在車廂裡左右拖曳看風景，或用 A、F、D 看左窗、走道、右窗。',
+     '在大廳選「行車任務」挑戰星等。尖峰載客時，停妥後按開門選擇月台側，也可按 J 開左門、L 開右門。',
+     '「單站練習」直接從進站前開始。停妥後按開門查看誤差，隨時可從暫停選單重練。'],
+    ['Choose Passenger in the lobby for an automatic ride. Press V while driving to enter the carriage and again to return. You still control the speed and stops.',
+     'Drag to look around, or press A, F or D to face the left window, aisle or right window.',
+     'Choose Missions to earn stars. In Rush hour, stop and select the platform side with Doors. J opens the left doors and L the right.',
+     'Practice starts on approach. Open the doors to check your stopping error. Pause to retry at any time.'],
+    ['出発画面の「乗客視点」は自動運転です。手動運転中に V で車内と運転台を切り替えられます。速度調整と停車は引き続き自分で行います。',
+     '左右にドラッグするか、A・F・D で左窓・通路・右窓を見ます。',
+     '運転ミッションで星を集めましょう。ラッシュ輸送では停車後にホーム側を選択。J で左、L で右のドアを開けます。',
+     '停車練習では駅の手前から開始。停車してドアを開けると誤差を確認できます。一時停止からやり直せます。']);
+  const section='<section><h3>'+rideLabel+' · '+serviceLabels.duties+'</h3><ul>'+tips.map(t=>'<li>'+t+'</li>').join('')+'</ul></section>';
+  return L(HELP_ZH,HELP_EN,HELP_JA).replace('<div class="help">',m=>m+section);
+}
+
+function serviceUI(){
+  $('tripStrip').title=L('暫停並查看班次','Pause and review run','一時停止して運行状況を確認');
+  $('tripStrip').onclick=togglePause;
+  $('doorChoice').innerHTML=`<b>${L('確認月台側','Select platform side','ホーム側を選択')}</b>
+    <button id="doorLeft" type="button">${L('開左門','Left doors','左ドア')} <kbd>J</kbd></button>
+    <button id="doorRight" type="button">${L('開右門','Right doors','右ドア')} <kbd>L</kbd></button>`;
+  $('doorLeft').onclick=()=>action(-1);
+  $('doorRight').onclick=()=>action(1);
+}
+
+// 施工區間的兩端各有一面實體標牌，停用任務後整組隱藏。
+function buildWorkSigns(){
+  const T=THREE, signs=new T.Group();
+  const pole=new T.BoxGeometry(.08,2.45,.08);
+  const dark=new T.MeshStandardMaterial({color:0x414748});
+  const board=new T.PlaneGeometry(1.05,1.26);
+  function addSign(s,label,limit){
+    const group=new T.Group(), c=document.createElement('canvas');
+    c.width=240;c.height=288;
+    const x=c.getContext('2d');
+    x.fillStyle='#161c1c';x.fillRect(0,0,240,288);
+    x.fillStyle=limit?'#ffad30':'#e7ede7';x.fillRect(7,7,226,274);
+    x.fillStyle='#1b2021';x.textAlign='center';
+    x.font='bold 46px '+SHARE_FONT; x.fillText(label,120,68,205);
+    x.font='900 143px Arial'; x.fillText(limit||'／',120,225,210);
+    const tx=new T.CanvasTexture(c); tx.encoding=T.sRGBEncoding;
+    const sign=new T.Mesh(board,new T.MeshBasicMaterial({map:tx,toneMapped:false}));
+    const post=new T.Mesh(pole,dark); post.position.y=1.225; group.add(post);
+    sign.position.set(0,2.45,.05); group.add(sign);
+    place(group,s,-2.45,0,0); signs.add(group);
+  }
+  for(const z of workZones){
+    addSign(z.s,L('慢行','SLOW','徐行'),z.v);
+    addSign(z.e,L('解除','END','解除'));
+  }
+  R3.scene.add(signs); R3.workSigns=signs;
+}

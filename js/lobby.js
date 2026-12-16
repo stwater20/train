@@ -13,6 +13,7 @@ const LINES={
 const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=LINES[ROUTE.key];
 const regionName=k=>k==='TW'?L('台灣','Taiwan','台湾'):L('日本','Japan','日本');
 const lobbyLabel={
+  duties:serviceLabels.duties,practice:serviceLabels.practice,
   go:L('出發大廳','Departures','出発ロビー'),collect:L('我的收藏','Collection','コレクション'),
   tutorial:L('新手教學','Tutorial','入門ガイド'),help:L('操作說明','How to play','操作説明'),
   settings:L('設定','Settings','設定'),about:L('關於遊戲','About','ゲーム概要'),
@@ -21,6 +22,9 @@ const lobbyLabel={
   lines:L('選擇路線','Choose a route','路線を選択'),stops:L('停靠車站','Station stops','停車駅'),
 };
 const lobbyPaths={
+  seat:'M6 3a2 2 0 0 1 2 2l1 8h8a2 2 0 0 1 0 4H7a2 2 0 0 1-2-2L4 5a2 2 0 0 1 2-2ZM8 17l-1 4m9-4 1 4M12 10h6',
+  duty:'M8 4H4v17h16V4h-4M8 2h8v4H8zM8 11h8m-8 5h6',
+  practice:'M4 11a8 8 0 1 1 2 7M4 5v6h6M12 8v5l3 2',
   camera:'M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   full:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
 
@@ -131,6 +135,11 @@ function heroHTML(){
       </div>
       <div class="depart-buttons">
         <button type="button" id="ovGo">${liIcon('play')}${L('開始駕駛','Start driving','運転開始')}</button>
+        <button type="button" id="ovRide">${liIcon('seat')}${rideLabel}</button>
+      </div>
+      <div class="more-rides">
+        <button type="button" data-dialog="duties">${liIcon('duty')}${lobbyLabel.duties}</button>
+        <button type="button" data-dialog="practice">${liIcon('practice')}${lobbyLabel.practice}</button>
         <button type="button" id="ovTour" title="${L('自動駕駛，沿途欣賞風景','Ride along with automatic driving','自動運転で沿線の景色を楽しめます')}">${liIcon('tour')}${L('觀光模式','Sightseeing','観光モード')}</button>
       </div>
       <p id="cabError" role="alert" hidden></p>
@@ -268,13 +277,14 @@ reduceMotion.addEventListener('change',()=>{ if(curOv==='title') motionState(red
 function openLobbyDialog(kind){
   const dialog=$('lobbyDialog'), area=$('lobbyPanel');
   const panels={
+    duties:dutiesHTML,practice:practiceHTML,
     settings:()=>settingsHTML()+adHTML('settings'),
     collect:()=>collectHTML()+adHTML('collect'),
     about:aboutHTML,
     stops:()=>stopListHTML()+routeNotesHTML()+sightsHTML(),
     help:()=>{
       const template=document.createElement('template');
-      template.innerHTML=L(HELP_ZH,HELP_EN,HELP_JA);
+      template.innerHTML=drivingManual();
       template.content.querySelector('#ovGo').remove();
       return template.content.querySelector('.help').outerHTML;
     },
@@ -284,6 +294,7 @@ function openLobbyDialog(kind){
   area.innerHTML=panels[kind]?panels[kind]():optionsHTML(kind);
   if(!dialog.open) dialog.showModal();
   dialog.scrollTop=0;
+  if(kind==='duties'||kind==='practice') bindServiceDialog(area,dialog);
   if(kind==='settings'){
     $('sfxTog').onchange=e=>{ setSfx(e.target.checked); syncSound(); };
     $('voiceTog').onchange=e=>setVoice(e.target.checked);
@@ -352,7 +363,8 @@ function showLobby(){
   };
   $('ovGo').onclick=()=>startGame();
   $('ovTut').onclick=startTutorial;
-  $('ovTour').onclick=startTour;
+  $('ovTour').onclick=()=>startTour();
+  $('ovRide').onclick=()=>startTour(true);
   bindShareTitle();
   if(AU.ready) audioTick(0);
 }

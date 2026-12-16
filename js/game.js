@@ -21,7 +21,7 @@ function penal(p,key,msg){ if(S.tour) return; p=Math.round(p*DIFF.penK); S.score
 /* ---------- simulation ---------- */
 function currentLimit(){
   let lim=LINE_MAX; const p=S.pos;
-  for(const L of LIMITS) if(p>=L.s && p<=L.e+TRAIN_LEN) lim=Math.min(lim,L.v);
+  for(const L of activeLimits()) if(p>=L.s && p<=L.e+TRAIN_LEN) lim=Math.min(lim,L.v);
   if(S.yellowUntil>0 && p<S.yellowUntil) lim=Math.min(lim,45);
   return lim;
 }
@@ -50,12 +50,16 @@ function step(dt){
 
   let n=S.notch;
   if(forced){ n = S.notch<forced ? S.notch : forced; }
-  if(S.doors && n>0) n=-4;
+  if(S.doors && n>=0) n=-4;
   S.eff=n;
   let target; S.slip=false;
-  if(n>0){ const amax=ROUTE.power*n/5; target=amax*Math.min(1,(TRAIN.vb||9)/Math.max(S.v,0.01));
+  if(n>0){ const mass=S.job?.mode==='peak'?1+.17*S.job.load/S.job.capacity:1; const amax=ROUTE.power*n/(5*mass); target=amax*Math.min(1,(TRAIN.vb||9)/Math.max(S.v,0.01));
     // 雨天軌面濕滑：低速大檔位容易空轉
-    if(ENV.rain && DIFF.slip && n>=4 && S.v<12){ S.slip = Math.sin(S.t*5.3)+Math.sin(S.t*2.1)>0.6; target*=S.slip?0.55:0.8; } }
+    if(ENV.rain && DIFF.slip && n>=4 && S.v<12){
+      S.slip = Math.sin(S.t*5.3)+Math.sin(S.t*2.1)>0.6;
+      // 山線保留爬坡牽引力，滿載時仍能從 62‰ 的坡段起步。
+      target*=ROUTE.key==='alishan'?(S.slip ? .85 : .96):(S.slip ? .55 : .8);
+    } }
   else if(n===0) target=0;
   else target=-(n===-9?ROUTE.ebDecel:ROUTE.brakeStep*(-n))*(ENV.rain?0.85:1);
   S.curF += (target-S.curF)*Math.min(1, dt/(target<S.curF?0.45:0.7));
@@ -74,20 +78,21 @@ function step(dt){
     if(sg.aspect==='R'){ S.spad=true; penal(150,'spad',L('冒進號誌！緊急停車','Passed a red signal! Emergency stop','信号冒進！非常停止')); }
     else if(sg.aspect==='Y'){ S.yellowUntil=SIGNAL_POS+400; }
   }
-  CROSSINGS.forEach((c,i)=>{
+  if(!S.practice&&!S.tour) CROSSINGS.forEach((c,i)=>{
     if(prev<c && S.pos>=c && !S.crossDone[i]){
       S.crossDone[i]=true;
-      if(S.hornPos>=WHISTLES[i]-50 && S.hornPos<=c){ S.score+=10; S.bonus+=10; toast(L('平交道前鳴笛確認 +10','Horn before the crossing +10','踏切前で警笛 +10'),'good'); }
+      if(S.hornPos>=WHISTLES[i]-50 && S.hornPos<=c){ S.horns=(S.horns||0)+1; S.score+=10; S.bonus+=10; toast(L('平交道前鳴笛確認 +10','Horn before the crossing +10','踏切前で警笛 +10'),'good'); }
       else { const w=(ROUTE.japan||ROUTE.jpSign)?'笛':'鳴'; toast(L('通過平交道：下次記得在「'+w+'」標附近鳴笛','Level crossing passed: sound the horn after the 「'+w+'」 board next time','踏切通過：次は「'+w+'」標識の後で警笛を')); }
     }
   });
 
+  serviceStep(prev);
   if(typeof driveStep==='function'){ driveStep(dt,prev); if(S.phase!=='run') return; }
   // 新手模式：前方有較低速限、該開始減速時提醒一次
-  if(DIFF.guide && S.phase==='run'){ const lim=currentLimit(); const Lm=LIMITS.find(x=>x.s>S.pos && x.v<lim && x.s-S.pos<1200); S.limCue=S.limCue||{};
+  if(DIFF.guide && !S.tour && S.phase==='run'){ const lim=currentLimit(); const Lm=activeLimits().find(x=>x.s>S.pos && x.v<lim && x.s-S.pos<1200); S.limCue=S.limCue||{};
     if(Lm && !S.limCue[Lm.s]){ const vL=Lm.v/3.6, d=Lm.s-S.pos; if(S.v>vL+0.6 && d < (S.v*S.v-vL*vL)/(2*0.5)+40){ S.limCue[Lm.s]=true; toast(L('🔰 前方限速 '+Lm.v+'，現在開始減速','🔰 Limit '+Lm.v+' ahead — start slowing down','🔰 この先 制限 '+Lm.v+'、減速を開始'),'good'); } } }
   // 新手模式：該開始煞車時提醒一次
-  if(DIFF.guide && !S.doors && S.phase==='run'){ const st=STATIONS[S.next]; if(st && S.cueAt!==S.next){ const d=st.pos-S.pos, need=S.v*S.v/(2*0.55)+25;
+  if(DIFF.guide && !S.tour && !S.doors && S.phase==='run'){ const st=STATIONS[S.next]; if(st && S.cueAt!==S.next){ const d=st.pos-S.pos, need=S.v*S.v/(2*0.55)+25;
     if(S.v>3 && d>0 && d<need+20 && S.notch>=0){ S.cueAt=S.next; toast(L('🔰 現在開始煞車：拉到 B4 左右','🔰 Start braking now: about B4','🔰 ブレーキ開始：B4 くらいへ'),'good'); } } }
   if(S.doors){
     S.dwell-=dt;
@@ -101,6 +106,8 @@ function step(dt){
     if(st && S.pos-st.pos>15){
       const mp=Math.round(60*DIFF.penK); S.score-=mp; S.pens.miss+=mp;
       S.log.push({name:st.name, miss:true, pp:0, tp:0, total:-mp});
+      if(S.practice){endPractice();return;}
+      S.job.brakeAt=null;
       toast(L('過站！未停靠 ','Overran! Missed ','通過！停車せず ')+stName(st)+' −'+mp,'bad');
       if(S.next>=STATIONS.length-1){ endGame(); return; }
       S.next++; extrasDepart();
@@ -117,23 +124,27 @@ function setNotch(n){
   if(n===-9 && S.notch!==-9 && S.v>2){ penal(10,'eb',L('使用緊急煞車','Emergency brake used','非常ブレーキ使用')); const sg=document.querySelector('.stage'); sg.classList.remove('shake'); void sg.offsetWidth; sg.classList.add('shake'); }
   S.notch=n; renderLever();
 }
-function action(){
+function action(side=0){
   if(S.phase==='title'){ startGame(); return; }
   if(S.phase!=='run' || S.paused) return;
   if(S.doors){ toast(L('旅客上下車中…','Passengers boarding…','乗降中…')); return; }
   const st=STATIONS[S.next]; if(!st) return;
   const err=S.pos-st.pos;
+  if(err>15) return;
   if(err<-15){ toast(err>-400 ? L('距停車位置還有 ','Stop mark is still ','停止位置まであと ')+(-err).toFixed(1)+' m'+L('',' ahead','') : L('還沒到 '+stName(st)+' 站','Not at '+stName(st)+' yet',stName(st)+'駅はまだです')); return; }
   if(S.v>0.01){ toast(L('列車尚未停妥','Train is not stopped yet','まだ停車していません')); return; }
+  if(!confirmPlatform(side)) return;
   const ae=Math.abs(err); let pp, rank;
   if(ae<=0.5){pp=100;rank='完美';} else if(ae<=1){pp=80;rank='優秀';} else if(ae<=3){pp=55;rank='良好';} else if(ae<=8){pp=25;rank='普通';} else {pp=5;rank='勉強';}
   const late=S.t-st.arr; let tp, trank;
   if(late<-20 && !DIFF.guide){tp=20;trank='早到';} /* 新手模式早到也算準點 */ else if(late<=5){tp=40;trank='準點';} else {tp=Math.max(0,Math.round(40-(late-5)*1.5));trank='延誤';}
   S.score+=pp+tp;
   S.log.push({name:st.name, err, rank, pp, late, trank, tp, total:pp+tp});
+  if(S.practice){endPractice();return;}
   if(typeof driveDoorsOpen==='function') driveDoorsOpen();
   S.doors=true; doorSound(true); S.dwell = S.next>=STATIONS.length-1 ? 3 : st.overtake ? 16 : 7.5; S.boarded[S.next]=S.t;
-  if(S.notch>0) S.notch=-4;
+  serviceStop();
+  if(S.notch>=0) S.notch=-4;
   renderLever(); extrasStop(st,err);
   if(S.tour){} else if(typeof stopFX==='function') stopFX(rank,pp,trank,tp,err);
   else toast(stName(st)+L('｜誤差 ',' | error ','｜誤差 ')+fmtErr(err)+'・'+trWord(rank)+' +'+pp+'｜'+trWord(trank)+' +'+tp,'good');
@@ -169,28 +180,40 @@ function togglePause(){
   S.paused=!S.paused;
   if(S.paused) showOverlay('pause'); else hideOverlay();
 }
-async function startGame(tut){
+async function startGame(tut=false,options={}){
   if(loadingCab) return;
   unlockSpeech();
-  if(!R3 && !(await prepareCab())){ window.__tourNext=false; return; }
+  if(!R3 && !(await prepareCab())) return;
   tutStop();
-  if(tut!==true && DIFF.guide && !tutSeen() && !window.__tourNext) tut=true; // 新手模式：這條路線第一次開會自動帶教學
-  S=fresh(); S.phase='run'; S.tut = tut===true; S.tour=!!window.__tourNext; window.__tourNext=false; hideOverlay(); renderLever(); setPlaying(true);
+  if(tut!==true && DIFF.guide && !tutSeen() && !options.mode) tut=true; // 新手模式：這條路線第一次開會自動帶教學
+  S=fresh(); S.phase='run'; S.tut=tut===true; S.tour=options.mode==='tour';
+  hideOverlay(); beginService(options); renderLever(); setPlaying(true);
   extrasStart(); if(typeof driveStart==='function') driveStart(); if(typeof eggStart==='function') eggStart();
-  if(S.tour) tourBegin();
+  if(S.tour) tourBegin(options.ride);
+  else if(S.practice) toast(stName(STATIONS[S.next])+' · '+L('停穩後按開門','Open doors after stopping','停車後にドア開'));
+  else if(jobText[S.job.mode]) toast(jobText[S.job.mode]);
   else if(S.tut) tutStart();
   else toast(fmtClock(BASE_CLOCK)+' '+L(STATIONS[0].name+'發車。把主控制器推到動力檔（W / ↑）','Departing '+stName(STATIONS[0])+'. Push the master controller into power (W / ↑)',stName(STATIONS[0])+'発車。マスコンを力行へ（W / ↑）'));
 }
 const startTutorial=()=>startGame(true);
 /* 駕駛中把視角與控制器切回畫面頂端。 */
-function setPlaying(on){ document.body.classList.toggle('playing',on); if(on){ window.scrollTo(0,0); fitStopNames(); } }
-function endGame(){ if(S.tour){ tutStop(); tourEnd(); return; } tutStop(); setPlaying(false); S.phase='end'; S.doors=false; if(typeof driveEnd==='function') driveEnd(); showOverlay('end'); }
+function setPlaying(on){
+  setPassenger(false); document.body.classList.toggle('playing',on);
+  if(on){ window.scrollTo(0,0); fitStopNames(); }
+  else {
+    $('tripStrip').hidden=$('doorChoice').hidden=true;
+    cueClear(); toastEl.setAttribute('data-off',''); factEl.hidden=annEl.hidden=true;
+    if(R3?.workSigns) R3.workSigns.visible=false;
+  }
+}
+function endGame(){ if(S.tour){ tutStop(); tourEnd(); return; } tutStop(); setPlaying(false); S.phase='end'; S.doors=false; if(typeof driveEnd==='function') driveEnd(); finishService(); showOverlay('end'); }
 
 /* ---------- overlay ---------- */
 const ov=document.getElementById('ov'), ovCard=document.getElementById('ovCard');
 let curOv=null, helpReturn=null;
 function hideOverlay(){ ov.hidden=true; curOv=null; document.body.classList.remove('menu'); }
 function openHelp(){
+  if(curOv==='practiceEnd'||curOv==='tourend') return;
   if(curOv==='title'){ openLobbyDialog('help'); return; }
   if(curOv==='help') return;
   if(S.phase==='run'){ helpReturn = S.paused ? 'pause' : 'run'; S.paused=true; }
@@ -314,7 +337,7 @@ function showOverlay(kind){
   curOv=kind;
   ov.classList.toggle('is-title',kind==='title'); document.body.classList.toggle('menu',kind==='title');
   if(kind==='help'){
-    ovCard.className='card wide'; ovCard.innerHTML=L(HELP_ZH,HELP_EN,HELP_JA);
+    ovCard.className='card wide'; ovCard.innerHTML=drivingManual();
     document.getElementById('ovGo').textContent = helpReturn==='run'||helpReturn==='pause' ? L('回到駕駛','Back to driving','運転に戻る') : L('回上一頁','Back','戻る');
     document.getElementById('ovGo').addEventListener('click',closeHelp);
     document.getElementById('ovClose').addEventListener('click',closeHelp);
@@ -325,6 +348,11 @@ function showOverlay(kind){
   } else if(kind==='pause'){
     ovCard.className='card';
     ovCard.innerHTML=`<p class="eyebrow">${L('暫停中','Paused','一時停止中')}</p><h2>${L('列車暫停','Train paused','列車停止中')}</h2><p>${L('時刻表也一起停住了。','The timetable is paused too.','時刻表も止まっています。')}</p><div class="btnrow"><button class="btn big" id="ovHelp" type="button">${L('操作說明','How to drive','操作説明')}</button><button class="btn door big" id="ovGo" type="button">${L('繼續駕駛','Resume','運転再開')}</button></div>`;
+    ovCard.querySelector('h2').insertAdjacentHTML('afterend',serviceSummary());
+    if(S.practice){
+      ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="resetPractice">${L('重新練習','Restart approach','練習をやり直す')}</button>`);
+      $('resetPractice').onclick=()=>startGame(false,{mode:'practice',stop:S.next});
+    }
     ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="ovTitle" type="button">${L('結束本班，回到出發大廳','End run and return to lobby','運転を終了して出発画面に戻る')}</button>`);
     document.getElementById('ovTitle').onclick=()=>{
       tutStop();
@@ -343,15 +371,16 @@ function showOverlay(kind){
     const P=S.pens, info=S.endInfo||(S.endInfo=extrasEnd(g));
     ovCard.innerHTML=`<p class="eyebrow">${L('本班次結束 · 抵達','Run complete · arrived at ','運行終了 · 到着 ')}${stName(STATIONS[STATIONS.length-1])} ${fmtClock(BASE_CLOCK+S.t)}</p>
       <div class="grade"><b>${g}</b><span>${Math.round(sc)} ${L('分','pts','点')}</span></div>${typeof challengeResultHTML==='function'?challengeResultHTML(sc):''}
+      ${serviceSummary()}
       <div class="tbl"><table><thead><tr><th>${L('站名','Station','駅')}</th><th class="num">${L('停車誤差','Stop error','停止誤差')}</th><th>${L('停車評價','Stop','停止評価')}</th><th>${L('時刻','Time','時刻')}</th><th class="num">${L('得分','Points','得点')}</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="pen"><span>${L('超速','Overspeed','速度超過')} <b>−${P.over}</b></span><span>${L('ATP 介入','ATP','ATP作動')} <b>−${P.atp}</b></span><span>${L('冒進號誌','Red signal','信号冒進')} <b>−${P.spad}</b></span><span>${L('緊急煞車','Emergency brake','非常ブレーキ')} <b>−${P.eb}</b></span><span>${L('加分（鳴笛・喚呼・舒適度）','Bonuses (horn, calls, comfort)','加点（警笛・喚呼・乗り心地）')} <b>+${S.bonus}</b></span>${S.pens.dep?`<span>${L('未等發車信號','Early departure','合図前の発車')} <b>−${S.pens.dep}</b></span>`:''}${S.pens.obs?`<span>${L('平交道事故','Crossing accident','踏切事故')} <b>−${S.pens.obs}</b></span>`:''}</div>${typeof driveEndHTML==='function'?driveEndHTML():''}
+      <div class="pen"><span>${L('超速','Overspeed','速度超過')} <b>−${P.over}</b></span><span>${L('ATP 介入','ATP','ATP作動')} <b>−${P.atp}</b></span><span>${L('冒進號誌','Red signal','信号冒進')} <b>−${P.spad}</b></span><span>${L('緊急煞車','Emergency brake','非常ブレーキ')} <b>−${P.eb}</b></span><span>${L('加分（鳴笛・喚呼・舒適度）','Bonuses (horn, calls, comfort)','加点（警笛・喚呼・乗り心地）')} <b>+${S.bonus}</b></span>${P.side?`<span>${L('月台方向','Door side','開扉方向')} <b>−${P.side}</b></span>`:''}${S.pens.dep?`<span>${L('未等發車信號','Early departure','合図前の発車')} <b>−${S.pens.dep}</b></span>`:''}${S.pens.obs?`<span>${L('平交道事故','Crossing accident','踏切事故')} <b>−${S.pens.obs}</b></span>`:''}</div>${typeof driveEndHTML==='function'?driveEndHTML():''}
       <p>${L(`滿分約 ${max} 分（每站停車 100 + 準點 40），另有平交道鳴笛加分。`,`A perfect run is about ${max} points (100 for the stop + 40 for timing at each station), plus horn bonuses.`,`満点は約 ${max} 点（各駅 停止 100 ＋ 定時 40）、ほかに踏切警笛のボーナス。`)}</p>
       ${endExtrasHTML(info,g)}
       <div class="btnrow"><button class="btn big sharebig" id="ovShare" type="button">📣 ${L('分享・挑戰朋友','Share & challenge','シェアして挑戦')}</button><button class="btn door big" id="ovGo" type="button">${L('再開一班','Drive again','もう一度運転')}</button></div>
       ${typeof sharePanelHTML==='function'?sharePanelHTML():''}
       <button class="btn" id="ovTitle" type="button">${L('回標題畫面','Back to title','タイトルへ')}</button>
       ${typeof adHTML==='function'?adHTML('end'):''}`;
-    document.getElementById('ovGo').addEventListener('click',()=>startGame());
+    document.getElementById('ovGo').addEventListener('click',()=>startGame(false,jobText[S.job?.mode]?{mode:S.job.mode}:{}));
     document.getElementById('ovTitle').addEventListener('click',()=>{ S=fresh(); renderLever(); setPlaying(false); showOverlay('title'); });
     bindEndExtras(g); paintStars(); if(typeof adFill==='function') setTimeout(adFill,400);
     if(typeof endFX==='function') endFX(g,Math.round(sc));
@@ -375,7 +404,7 @@ const notchUp=()=>setNotch(S.notch===-9?-8:S.notch+1);
 const notchDown=()=>setNotch(S.notch===-9?-9:Math.max(-8,S.notch-1));
 document.getElementById('bUp').addEventListener('click',notchUp);
 document.getElementById('bDown').addEventListener('click',notchDown);
-document.getElementById('bDoor').addEventListener('click',action);
+document.getElementById('bDoor').addEventListener('click',()=>action());
 document.getElementById('bEB').addEventListener('click',()=>setNotch(-9));
 document.getElementById('bHorn').addEventListener('click',horn);
 { const bc=document.getElementById('bCall'); if(bc) bc.addEventListener('click',()=>{ if(typeof driveCall==='function') driveCall(); }); }
@@ -401,7 +430,14 @@ window.addEventListener('keydown',e=>{
   if(S.coachHold && !S.paused){ if(k===' '||k==='enter'){ e.preventDefault(); if(!e.repeat) tutContinue(); } return; }
   if(k==='p'||k==='escape'){ e.preventDefault(); togglePause(); return; }
   if(S.paused) return;
+  if(k==='v' && !e.repeat){ e.preventDefault(); setPassenger(!S.passenger); return; }
+  if(S.passenger && ['a','arrowleft','d','arrowright','f'].includes(k)){
+    e.preventDefault(); selectSeat(k==='f'?0:k==='a'||k==='arrowleft'?-1:1); return;
+  }
   if(S.tour){ if(k==='arrowleft'||k==='a'){ e.preventDefault(); tourLook(-1); } else if(k==='arrowright'||k==='d'){ e.preventDefault(); tourLook(1); } else if(k==='arrowup'||k==='w'||k==='arrowdown'||k==='s'){ e.preventDefault(); tourLook(0); } return; }
+  if((k==='j'||k==='l') && S.job?.mode==='peak' && readyForDoors()){
+    e.preventDefault(); if(!e.repeat) action(k==='j'?-1:1); return;
+  }
   const control=keyControls[k];
   if(control && !e.repeat) $(control).classList.add('held');
   if(k==='arrowup'||k==='w'){ e.preventDefault(); if(!e.repeat) notchUp(); }
