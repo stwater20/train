@@ -14,10 +14,8 @@ function rideUI(){
   const bar=$('seatBar');
   bar.innerHTML=[[-1,L('左窗','Left','左窓')],[0,aisleLabel],[1,L('右窗','Right','右窓')]].map(([d,t])=>
     `<button type="button" data-seat="${d}">${t}</button>`).join('')+
-    seatViewButton()+
     `<button type="button" id="backToCab">${cabLabel}${liIcon('right')}</button>`;
   bar.querySelectorAll('[data-seat]').forEach(btn=>btn.onclick=()=>selectSeat(+btn.dataset.seat));
-  bar.querySelector('.seat-view').onclick=toggleSeatView;
   $('backToCab').onclick=()=>setPassenger(false);
   const canvas=$('view');
   let drag=null;
@@ -32,23 +30,6 @@ function rideUI(){
     S.look=clamp(drag.yaw+(drag.x-e.clientX)*2.6/canvas.clientWidth,-2.7,2.7);
   });
   canvas.addEventListener('lostpointercapture',()=>{drag=null;});
-}
-
-function seatViewButton(){
-  return '<button type="button" class="btn seat-view" hidden></button>';
-}
-function updateSeatButton(){
-  document.querySelectorAll('.seat-view').forEach(b=>{
-    b.hidden=!S.passenger;
-    b.textContent=S.windowView?L('對座','Seats','向かい席'):L('窗景','Window','窓景色');
-    b.title=b.textContent+' (B)';
-  });
-}
-function toggleSeatView(){
-  if(!S.passenger||S.paused) return;
-  S.windowView=!S.windowView;
-  selectSeat(S.seat||defaultSide(),false);
-  updateSeatButton();
 }
 
 // 停站時把月台側按鈕換成車門。只有主動點選才會轉頭。
@@ -66,9 +47,9 @@ function updateDoorView(){
   }
 }
 
-function selectSeat(side,showDoor=true){
+function selectSeat(side){
   S.seat=side;
-  S.lookingAtDoor=showDoor&&S.doors&&side===seatSide();
+  S.lookingAtDoor=S.doors&&side===seatSide();
   S.look=side*(S.lookingAtDoor?2.62:Math.PI/2);
   document.querySelectorAll('[data-seat],.tourbar [data-yaw]').forEach(b=>{
     const active=+(b.dataset.seat??b.dataset.yaw)===side;
@@ -78,9 +59,6 @@ function selectSeat(side,showDoor=true){
 }
 function setPassenger(on,side=defaultSide()){
   S.passenger=on;
-  S.windowView=false;
-  S.viewMix=0;
-  updateSeatButton();
   updateDoorView();
   document.body.classList.toggle('passenger',on);
   const b=$('bRide'), next=on?cabLabel:rideLabel;
@@ -238,50 +216,7 @@ function buildCarriage(){
     }
     parts.finish(); row.position.set(side*.69,2.13,0); group.add(row); straps.push(row);
   }
-  const commuters=buildCommuters(group);
-  // 兩排遠座交錯入座。每位旅客一個網格，讓座位數隨上下車變化。
-  const riders=[], sphere=new T.SphereGeometry(1,10,8);
-  const coats=[0xde9b4b,0x384d63,0x8f4842,0x3f7671,0xd4d2c8,0x485779,0x68515e];
-  for(let i=0;i<20;i++){
-    const seat=i*7%20, side=seat<10?-1:1;
-    const person=new T.Group(), parts=batch(person);
-    const coat=coats[i%coats.length], legs=i%3?0x363e49:0x73665d;
-    const skin=[0xf6cca9,0xca936d,0xf1bd99,0xdba17a][i%4];
-    const hair=i%5===3?0x827972:i%3?0x272731:0x52382d;
-    const height=.54+.03*(i%3), head=.78+height;
-    const oval=(c,x,y,z,w,h,d,rx=0)=>parts.shape(sphere,c,x,y,z,w,h,d,rx);
-    const phone=i%3===0;
-    for(const a of [-1,1]){
-      parts.box(legs,a*.098,.568,.126,.17,.158,.46);
-      parts.box(legs,a*.098,.327,.284,.146,.474,.16,-.09);
-      parts.box(i%2?0xe4e0d9:0x252930,a*.098,.062,.349,.156,.113,.28);
-      parts.box(0x292e36,a*.098,.018,.35,.158,.025,.284);
-      oval(coat,a*.198,.54+height*.64,.046,.068,.196,.094,-.22);
-      oval(coat,a*.151,.735,.184,.064,.074,.172,phone?-.45:.32);
-      oval(skin,a*.096,phone?.826:.68,.31,.057,.047,.069);
-    }
-    oval(coat,0,.539+height/2,0,.227,height*.61,.162,-.05);
-    parts.tube(skin,0,head-.165,.015,.072,.14);
-    oval(skin,0,head,.044,.133,.163,.141);
-    oval(hair,0,head+.068,-.005,.149,.134,.15);
-    if(i%3===1) oval(hair,0,head-.051,-.06,.15,.206,.076);
-    for(const a of [-1,1]){
-      oval(skin,a*.124,head-.022,.03,.021,.036,.024);
-      oval(hair,a*.055,head-(phone?.04:.01),.175,.009,.014,.009);
-    }
-    if(phone){
-      parts.box(0x18222a,0,.857,.337,.103,.171,.018,.32);
-      parts.box(0x7aafbb,0,.86,.327,.088,.14,.004,.32);
-    }else if(i%2){
-      parts.box(0x915c3a,0,.717,.173,.36,.132,.213);
-      parts.box(0x593e35,0,.74,.282,.36,.02,.012);
-    }
-    parts.finish();
-    person.rotation.y=-side*Math.PI/2;
-    person.position.set(side*1.034,0,(seat%5-2)*.58-(seat%10>=5?4.8:0));
-    group.add(person); riders.push(person);
-  }
-  sphere.dispose(); ring.dispose(); tubeGeo.dispose(); boxGeo.dispose();
+  ring.dispose(); tubeGeo.dispose(); boxGeo.dispose();
   // 路線色、停靠站與月台方向隨進站狀態更新。
   const sign=document.createElement('canvas'); sign.width=1024; sign.height=160;
   const ctx=sign.getContext('2d'), tex=new T.CanvasTexture(sign); tex.encoding=T.sRGBEncoding;
@@ -311,11 +246,8 @@ function buildCarriage(){
     });
     tex.needsUpdate=true;
   }
-  group.traverse(obj=>{
-    if(obj.isMesh&&obj.material.vertexColors&&obj.material.isMeshBasicMaterial) obj.material.color=commuters.tint;
-  });
   R3.scene.add(group);
-  return {group,doors,straps,riders,commuters,updateSign};
+  return {group,doors,straps,updateSign};
 }
 
 function passengerCamera(dt){
@@ -336,34 +268,19 @@ function passengerCamera(dt){
   const f=fr(S.pos-14), t=S.t;
   car.group.position.set(f.x,f.y+PT,f.z); car.group.rotation.y=-f.th;
   const amt=S.doors?smooth(0,.85,Math.min(t-S.boarded[S.next],S.dwell)):0;
-  const quiet=reduceMotion.matches;
-  const seated=car.commuters.update(quiet);
-  const occupied=Math.round((car.riders.length+4)*onboard()/S.job.capacity)-seated;
-  car.riders.forEach((person,i)=>person.visible=i<occupied);
   for(const d of car.doors) d.slide.position.z=d.base+(d.side===seatSide()?amt*d.leaf*.7:0);
-  const moving=Math.min(1,S.v/10);
+  const moving=Math.min(1,S.v/10), quiet=reduceMotion.matches;
   const lean=quiet?0:clamp(S.acc*.14,-.21,.21)+Math.sin(3*t)*.027*moving;
   car.straps.forEach(row=>row.rotation.x=lean);
   const diff=S.look-S.lookNow;
   if(!S.paused) S.lookNow+=diff*(quiet?1:1-Math.exp(-dt*9));
   const side=Math.sin(S.lookNow), across=Math.abs(side);
-  const aspect=W/H, bob=quiet?0:.008*moving*Math.sin(t*6);
-  if(!S.paused) S.viewMix+=(Number(S.windowView)-S.viewMix)*(quiet?1:1-Math.exp(-dt*8));
-  const lateral=smooth(.64,.995,across);
-  const close=lateral*S.viewMix, acrossSeat=lateral-close;
-  const pitch=-.115*acrossSeat+.025*close;
+  const aspect=W/H, pitch=across*.011, bob=quiet?0:.008*moving*Math.sin(t*6);
   const portrait=clamp((1.3-aspect)/.75,0,1)*across;
-  const aisleFov=Math.min(94,Math.max(66,2*Math.atan(1.27/aspect)*180/Math.PI));
-  const fov=aisleFov*(1-lateral)+(48+6*portrait)*acrossSeat+60*close;
+  const fov=Math.min(94,Math.max(66,2*Math.atan(1.27/aspect)*180/Math.PI))-19*portrait;
   if(cam.near!==.08||cam.fov!==fov){cam.near=.08; cam.fov=fov; cam.updateProjectionMatrix();}
   // 坐著看窗外，轉向走道時略微抬高視線。
-  const eyeX=side*(.71*close-.51*acrossSeat);
-  const eyeY=1.48-.2*acrossSeat-.075*close+bob;
-  // 進站時讓鏡頭離開上下車的動線，避免起身的乘客穿過視點。
-  const dist=Math.min(Math.abs(STATIONS[S.next].pos-S.pos),Math.abs(STATIONS[S.next-1].pos-S.pos));
-  const clearance=quiet?1:smooth(2,14,dist);
-  const eyeZ=4.8+(.66*(1-across)-.484*portrait*acrossSeat)*clearance;
-  cam.position.set(eyeX,eyeY,eyeZ).applyQuaternion(car.group.quaternion).add(car.group.position);
+  cam.position.set(side*(.08+.39*portrait),1.5-.135*across+bob,4.8-.24*across).applyQuaternion(car.group.quaternion).add(car.group.position);
   cam.rotation.set(pitch,-f.th-S.lookNow,quiet?0:.0025*moving*Math.sin(t*2),'YXZ');
   R3.sky.position.copy(cam.position); R3.stars.position.copy(cam.position);
 }

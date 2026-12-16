@@ -91,9 +91,3 @@
 .tourcap small button:hover{text-decoration:underline}
 :lang(ja) .hud-eta{padding-bottom:2px}
 #seatBar button.platform-door:not(.on),.tourbar .platform-door:not(.on){color:var(--go);box-shadow:inset 0 0 0 1px currentColor}
-#seatBar .seat-view,.tourbar .seat-view{color:var(--amber);border:1px solid #66502e}
-@media(max-width:450px){
-  body.playing.tour.passenger .tourbar .btn{font-size:12px;min-width:0;white-space:nowrap}
-  .passenger .tourbar .li-icon,.passenger #backToCab .li-icon{display:none}
-  .passenger #seatBar button{padding-inline:5px}
-}

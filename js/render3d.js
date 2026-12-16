@@ -921,11 +921,8 @@ function init3D(){
   });
 
   /* stations */
-  const PAXC=[0xd24b3c,0x3d6fb6,0xf0c040,0x5a8f4e,0xe7e2d6,0x7a4f9a,0x2e2e33,0xe07aa0];
-  const paxBody=new T.CylinderGeometry(0.2,0.23,0.7,10), paxLegs=new T.CylinderGeometry(0.17,0.14,0.85,8), paxHead=new T.SphereGeometry(0.12,12,8);
-  const skin=std({color:0xe2b893}), hair=std({color:0x1d1b1a}), legsM=std({color:0x2b2d33});
   const stLights=[];
-  const stations=STATIONS.map((st,i)=>{
+  STATIONS.forEach((st,i)=>{
     const a=st.pos-(PL-25), b=st.pos+25, IS=st.plat==='I', m=v=>IS?-v:v, rr=IS?Math.PI:0;
     if(IS){ // 島式月台：從我們這條軌道（右邊 1.75 m）到拉開後的對向軌道
       const W=LOOP_LAT+ISL_W;
@@ -1012,20 +1009,6 @@ function init3D(){
         const body=new T.Mesh(new T.BoxGeometry(0.75,1.8,1.0),[std({color:0xdddddd}),new T.MeshStandardMaterial({map:vt,emissive:0x222222,emissiveMap:vt}),std({color:0xdddddd}),std({color:0xdddddd}),std({color:0xdddddd}),std({color:0xdddddd})]);
         body.position.y=PT+0.9; body.castShadow=true; vm.add(body); place(vm,st.pos-PL*0.62+k*1.1,m(-8.3),0,rr); scene.add(vm); }
     }
-    // passengers
-    const pax=[];
-    if(i>0) for(let j=0;j<9;j++){
-      // 在地旅客：學校旁的站多是穿制服的學生，江之電海邊有衝浪客，阿里山是背著背包的登山客
-      const student=['志學','鎌倉高校前'].includes(st.name) && j%2===0, surfer=['稻村崎','七里濱','腰越'].includes(st.name) && j%3===0, hiker=AL && j%2===1;
-      const g=new T.Group(); const col=std({color:student?0x1f2a44:PAXC[(rnd(i*7+j*3)*PAXC.length)|0],roughness:0.8});
-      const lg=new T.Mesh(paxLegs,legsM); lg.position.y=0.42; const bd=new T.Mesh(paxBody,col); bd.position.y=1.2; const hd=new T.Mesh(paxHead,skin); hd.position.y=1.68; const hr=new T.Mesh(paxHead,hair); hr.position.set(0,1.73,-0.02); hr.scale.set(1.05,0.8,1.05);
-      [lg,bd,hd,hr].forEach(m=>{ m.castShadow=true; g.add(m); });
-      if(surfer){ const sb=new T.Mesh(new T.BoxGeometry(0.5,2.0,0.07),std({color:[0xf2c14e,0x4fb3d9,0xe86a5c,0xf4f4f0][j%4],roughness:0.4})); sb.position.set(0.42,1.0,0.05); sb.rotation.z=-0.12; sb.castShadow=true; g.add(sb); }
-      if(hiker){ const bp=new T.Mesh(new T.BoxGeometry(0.34,0.46,0.2),std({color:[0x2f6b45,0xb3492f,0x2f4f7f][j%3]})); bp.position.set(0,1.2,-0.2); bp.castShadow=true; g.add(bp); }
-      const isl=st.plat==='I'; const p={g,s:st.pos-PL*0.7+rnd(i*31+j)*PL*0.63,lat:(isl?1:-1)*(3.1+rnd(i*17+j)*3.4),face:(rnd(i*5+j)-0.5)*1.5+(isl?-Math.PI/2:Math.PI/2),isl};
-      place(g,p.s,p.lat,PT,p.face); scene.add(g); pax.push(p);
-    }
-    return {pax};
   });
 
   /* traffic on the highway */
@@ -1260,7 +1243,7 @@ function init3D(){
         gl_FragColor=vec4(clamp(c,0.0,1.0),1.0); }`});
   const blitScene=new T.Scene(), blitCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const bq=new T.Mesh(new T.PlaneGeometry(2,2),blitMat); bq.frustumCulled=false; blitScene.add(bq);
-  R3={renderer,scene,cam,sun,sky,SUNDIR,sig,xings,stations,cars,rt,blitMat,blitScene,blitCam,makeRT,
+  R3={renderer,scene,cam,sun,sky,SUNDIR,sig,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
     hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,sea,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI:{group:cab,drawMon,monKey:'',mcPivot,needle,doorLamp,atpLamp,drawCard,cardKey:''}};
   applyEnv(); resize();
 }
@@ -1361,7 +1344,7 @@ function drawSteam(dt){
 
 function render(dt){
   if(!R3){ return; }
-  const {renderer,scene,cam,sun,sky,SUNDIR,sig,xings,stations,cars}=R3;
+  const {renderer,scene,cam,sun,sky,SUNDIR,sig,xings,cars}=R3;
   const f=fr(S.pos), th=f.th, dx=f.dx, dz=f.dz, cx=f.x+f.rx*CAMX, cz=f.z+f.rz*CAMX;
   const vibA=Math.min(1,S.v/18), bob=S.v>0.3?(Math.sin(S.t*31)*0.006+Math.sin(S.t*9.7)*0.012)*vibA:0;
   let jolt=0; for(const o of [0,2.1]){ const d=((S.pos-o)%25+25)%25; if(d<0.35) jolt+=(1-d/0.35)*0.012*vibA; }
@@ -1440,17 +1423,6 @@ function render(dt){
     X.gates.forEach(p=>{ p.rotation.z=X.ang; });
     X.lamps.forEach((L,k)=>{ const on=active && (k%2)===blink; L.m.material.color.setHex(on?0xff3a2a:0x4a1c18); L.gl.visible=on; });
     X.car.visible=active;
-  });
-
-  stations.forEach((st,i)=>{
-    const bt=S.boarded[i];
-    st.pax.forEach((p,j)=>{
-      if(bt===undefined){ p.g.visible=true; place(p.g,p.s,p.lat,PT,p.face); return; }
-      const el=S.t-bt-j*0.55;
-      if(el<0){ p.g.visible=true; place(p.g,p.s,p.lat,PT,p.face); }
-      else if(el<1.5){ const k=el/1.5; p.g.visible=true; place(p.g,p.s,p.lat+((p.isl?1.9:-1.9)-p.lat)*k,PT,p.isl?-Math.PI/2:Math.PI/2); p.g.position.y=PT+Math.abs(Math.sin(el*9))*0.04; }
-      else p.g.visible=false;
-    });
   });
 
   cars.forEach(c=>{ c.s+=c.v*dt; const mx=c.max||END+800; if(c.s>mx) c.s=-400; if(c.s<-400) c.s=mx; const st=ROUTE.street; c.g.visible=!(ROUTE.japan && st && c.s>st.s-40 && c.s<st.e+40); place(c.g,c.s,c.lat,c.hf?c.hf(c.s):0,c.v>0?0:Math.PI); });
