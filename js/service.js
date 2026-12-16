@@ -234,15 +234,15 @@ function endPractice(){
 function drivingManual(){
   const tips=L(
     ['從大廳選「乘客視角」，列車會自動行駛。手動駕駛時按 V 進入車廂，車速和停站仍由你控制。再按一次回駕駛室。',
-     '在車廂裡左右拖曳看風景，或用 A、F、D 看左窗、走道、右窗。',
+     '在車廂裡左右拖曳看風景，或用 A、F、D 看左窗、走道、右窗。按 B 在對座和窗景之間切換。',
      '在大廳選「行車任務」挑戰星等。尖峰載客時，停妥後按開門選擇月台側，也可按 J 開左門、L 開右門。',
      '「單站練習」直接從進站前開始。停妥後按開門查看誤差，隨時可從暫停選單重練。'],
     ['Choose Passenger in the lobby for an automatic ride. Press V while driving to enter the carriage and again to return. You still control the speed and stops.',
-     'Drag to look around, or press A, F or D to face the left window, aisle or right window.',
+     'Drag to look around, or press A, F or D to face the left window, aisle or right window. Press B to switch between the opposite seats and the window.',
      'Choose Missions to earn stars. In Rush hour, stop and select the platform side with Doors. J opens the left doors and L the right.',
      'Practice starts on approach. Open the doors to check your stopping error. Pause to retry at any time.'],
     ['出発画面の「乗客視点」は自動運転です。手動運転中に V で車内と運転台を切り替えられます。速度調整と停車は引き続き自分で行います。',
-     '左右にドラッグするか、A・F・D で左窓・通路・右窓を見ます。',
+     '左右にドラッグするか、A・F・D で左窓・通路・右窓を見ます。B で向かい席と窓景色を切り替えます。',
      '運転ミッションで星を集めましょう。ラッシュ輸送では停車後にホーム側を選択。J で左、L で右のドアを開けます。',
      '停車練習では駅の手前から開始。停車してドアを開けると誤差を確認できます。一時停止からやり直せます。']);
   const section='<section><h3>'+rideLabel+' · '+serviceLabels.duties+'</h3><ul>'+tips.map(t=>'<li>'+t+'</li>').join('')+'</ul></section>';

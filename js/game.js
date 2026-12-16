@@ -142,7 +142,7 @@ function action(side=0){
   S.log.push({name:st.name, err, rank, pp, late, trank, tp, total:pp+tp});
   if(S.practice){endPractice();return;}
   if(typeof driveDoorsOpen==='function') driveDoorsOpen();
-  S.doors=true; doorSound(true); S.dwell = S.next>=STATIONS.length-1 ? 3 : st.overtake ? 16 : 7.5; S.boarded[S.next]=S.t;
+  S.doors=true; doorSound(true); S.dwell = S.next>=STATIONS.length-1 ? (S.tour?5:3) : st.overtake ? 16 : 7.5; S.boarded[S.next]=S.t;
   serviceStop();
   if(S.notch>=0) S.notch=-4;
   renderLever(); extrasStop(st,err);
@@ -431,6 +431,7 @@ window.addEventListener('keydown',e=>{
   if(k==='p'||k==='escape'){ e.preventDefault(); togglePause(); return; }
   if(S.paused) return;
   if(k==='v' && !e.repeat){ e.preventDefault(); setPassenger(!S.passenger); return; }
+  if(S.passenger && k==='b'){e.preventDefault(); if(!e.repeat) toggleSeatView(); return;}
   if(S.passenger && ['a','arrowleft','d','arrowright','f'].includes(k)){
     e.preventDefault(); selectSeat(k==='f'?0:k==='a'||k==='arrowleft'?-1:1); return;
   }

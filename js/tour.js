@@ -64,9 +64,10 @@ function tourUI(){
   tourCapEl=document.createElement('div'); tourCapEl.className='tourcap'; tourCapEl.hidden=true; document.querySelector('.stage').appendChild(tourCapEl);
   tourBar=document.createElement('div'); tourBar.className='tourbar'; tourBar.hidden=true;
   tourBar.innerHTML=`<button type="button" class="btn" data-yaw="-1">${liIcon('left')}${L('看左邊','Left','左')}</button><button type="button" class="btn" data-yaw="0">${L('前方','Ahead','前')}</button><button type="button" class="btn" data-yaw="1">${L('看右邊','Right','右')}${liIcon('right')}</button>
-    <button type="button" class="btn" id="tourSpd" title="${L('觀光倍速','Tour speed','再生速度')}">1×</button><button type="button" class="btn" id="tourExit">${L('結束觀光','End tour','観光をやめる')}</button>`;
+    ${seatViewButton()}<button type="button" class="btn" id="tourSpd" title="${L('觀光倍速','Tour speed','再生速度')}">1×</button><button type="button" class="btn" id="tourExit">${L('結束觀光','End tour','観光をやめる')}</button>`;
   document.querySelector('.route').after(tourBar);
   tourBar.querySelectorAll('[data-yaw]').forEach(b=>b.addEventListener('click',()=>tourLook(+b.dataset.yaw)));
+  tourBar.querySelector('.seat-view').onclick=toggleSeatView;
   tourBar.querySelector('#tourSpd').addEventListener('click',()=>{ tourSpeed=tourSpeed===1?2:tourSpeed===2?4:1; tourBar.querySelector('#tourSpd').textContent=tourSpeed+'×'; });
   tourBar.querySelector('#tourExit').addEventListener('click',()=>{ tourStop(); S=fresh(); renderLever(); setPlaying(false); showOverlay('title'); });
 }
