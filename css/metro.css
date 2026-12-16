@@ -1,121 +1,313 @@
-/* 路線手冊與駕駛室的發車牌 */
-.guide{--amber:#ffb23e;--line:#2d3a45;--muted:#a6b5c1;--ink:#f1f3f2;background:#0b1016;color:var(--ink);margin:0;line-height:1.7;color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif}
+/* 站內指標與路線導覽 */
+.guide{
+  --bg:#0b1016;--amber:#ffb23e;--ink:#f0f3f6;--muted:#a5b4c2;--paper:#151f29;
+  --line:#2c3946;--route:#4283b9;
+  margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;
+  -webkit-font-smoothing:antialiased;line-break:strict
+}
 .guide *{box-sizing:border-box}
-.guide :is(h1,h2,h3,p),.metro-gate :is(h1,h2,p){margin:0}
-.guide :is(a,button){color:inherit;text-decoration:none;cursor:pointer}
-.guide :is(input,button,select),.metro-gate select{font:inherit}
-.guide a:hover,.guide a:hover strong,.guide .more,.guide .start,.guide .sources a,.guide .walk,.guide .direction small a,.guide .warning{color:var(--amber)}
+.guide :is(h1,h2,h3,p,ol),.metro-gate :is(h1,h2,p){margin:0}
+.guide :is(a,button){text-decoration:none;color:inherit;cursor:pointer}
+.guide :is(input,button,select),.metro-gate select{font:inherit;color:inherit;min-width:0;background:none;border:none;padding:0}
+.guide :is(input,select){font-size:16px}
+.guide :is(a,button):hover,.guide .more,.guide .start,.guide .walk,.guide .sources a,.guide .direction small a{color:var(--amber)}
 .guide :focus-visible,.metro-gate :focus-visible{outline:3px solid var(--amber);outline-offset:3px}
-.guide .wrap{width:min(1120px,89%);margin:auto}
-.guide header{border-bottom:1px solid var(--line)}
-.guide nav,.guide footer,.guide .brand,.guide .headrow,.guide .direction,.metro-gate nav{display:flex;align-items:center;gap:16px;justify-content:space-between}
-.guide nav,.metro-gate nav{min-height:74px;color:var(--muted);font-size:14px}
-.guide nav div{word-spacing:8px;text-align:right}
-.guide .brand{font-size:21px;font-weight:800;gap:10px;color:var(--ink);white-space:nowrap}
-.guide .hero,.metro-gate .gate-art{background:linear-gradient(90deg,#0b1016 6%,rgba(11,16,22,.92) 23%,rgba(11,16,22,.03) 79%),url("/art/tamsui.webp") center 48% / cover;border-bottom:1px solid var(--line)}
-.guide .hero .wrap{padding-block:54px}
-.guide .kicker,.metro-gate .kicker{color:var(--amber);font-size:14px;letter-spacing:.14em;font-weight:700}
-.guide h1,.metro-gate h1{font-size:clamp(34px,4.3vw,58px);letter-spacing:.015em;line-height:1.2}
-.guide .hero h1{margin:12px 0 16px}
-.guide .hero p,.metro-gate .gate-art p{font-size:18px;text-shadow:0 1px 4px #0b1016}
-.guide h2{font-size:clamp(19px,2.1vw,25px);line-height:1.5}
-.guide .headrow{margin:42px 0 12px}
-.guide .headrow span,.guide .board span:last-child,.guide small,.guide .sources,.guide footer,.guide .panel p,.guide .stops p{color:var(--muted);font-size:14px}
-.guide .lookup{position:relative;max-width:423px}
-.guide .lookup label{font-weight:700;font-size:18px;display:block;margin-bottom:12px}
-.guide .hero .lookup{margin-top:24px}
-.guide .hero label{position:absolute;clip-path:inset(100%)}
-.guide input,.guide select,.metro-gate select{border:1px solid #52616e;background:#101923;color:var(--ink);padding:12px;border-radius:6px;width:100%;display:block;min-width:0}
-.guide input::placeholder{color:#aabac9}
-.guide #results{position:absolute;z-index:3;top:calc(100% + 6px);width:100%;background:#17212b;box-shadow:0 8px 32px #0009;border:1px solid #52616e;border-radius:6px;padding:6px 14px;max-height:min(46vh,358px);overflow:auto}
+.guide .wrap{width:min(1140px,88%);margin-inline:auto}
+.guide [hidden],.metro-gate [hidden]{display:none!important}
+.guide .ico{width:20px;height:20px;flex:none}
+.guide :where(header nav,.brand,.back,.lookup label,.quick,.kicker,.filters,.headrow,.board,.line-link,.heading,.jump,.jump a,.note,.links,.walk,.direction,.start,.line-tabs,.line-tabs a,.headrow a,footer,h2){display:flex;align-items:center}
+.guide :is(.back,.jump a,.headrow a,.walk,.line-link,.start){gap:7px}
+.guide header{border-bottom:1px solid var(--line);position:relative;z-index:5}
+.guide header nav{height:75px;gap:22px}
+.guide .brand,.guide .section-name{font-size:19px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.guide .brand{gap:10px}
+.guide .brand svg{width:31px;height:31px;color:var(--amber);stroke-width:1.9}
+.guide .section-name{border-left:1px solid #425160;padding-left:22px;color:var(--amber);line-height:1.2}
+.guide .back,.guide header .lookup{margin-left:auto}
+.guide .back{font-size:14px;color:#c8d4de;font-weight:600}
+.guide .lookup{position:relative;width:min(430px,100%);z-index:2}
+.guide .lookup label{height:54px;padding:0 15px;background:#f2f4f6;color:#344252;gap:12px;border-radius:8px}
+.guide .lookup input{flex:1;outline:none}
+.guide .lookup input::placeholder{color:#566371}
+.guide .lookup kbd{border:1px solid #8a97a4;border-radius:4px;display:grid;place-items:center;width:22px;height:24px}
+.guide header .lookup{max-width:320px;min-width:0}
+.guide header .lookup label{height:43px;background:#121d27;border:1px solid #354553;color:var(--muted)}
+.guide header .lookup input::placeholder{color:var(--muted)}
+.guide header .lookup input{color:var(--ink)}
+.guide .lookup label:focus-within{outline:2px solid var(--amber);outline-offset:2px}
+.guide #results{position:absolute;top:calc(100% + 6px);width:100%;background:#17212b;box-shadow:0 10px 30px #0009;border:1px solid #435564;border-radius:8px;padding:6px 16px;max-height:min(44vh,340px);overflow:auto;overscroll-behavior:contain}
 .guide #results a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .guide #results small{text-align:right}
-.guide .boards{display:grid;grid-template-columns:1fr 1fr;column-gap:54px}
-.guide .board,.guide .heading,.guide .links,.guide .line-link,.guide .directions h2,.metro-gate .heading{display:flex;align-items:center;gap:16px}
-.guide .board{padding:19px 0;border-top:1px solid var(--line)}
-.guide .board span:last-child{margin-left:auto;white-space:nowrap}
-.guide strong{font-size:19px}
+.guide h1,.metro-gate h1{font-size:clamp(38px,4.3vw,62px);letter-spacing:.02em;font-weight:830;line-height:1.2}
+.guide h2{font-size:24px;letter-spacing:.01em;gap:10px;line-height:1.45}
+.guide h3{font-size:16px}
+.guide small,.guide .sources,.guide footer,.guide .panel p,.guide .stops p{color:var(--muted);font-size:14px}
+.guide .hero,.guide .line-hero,.metro-gate .gate-art{isolation:isolate;position:relative;background:#101c2a;border-bottom:1px solid var(--line)}
+.guide .scene,.metro-gate .scene{position:absolute;inset:0;overflow:hidden;z-index:-1}
+.city{position:absolute;right:0;bottom:0;height:100%;width:auto;mask-image:linear-gradient(90deg,transparent,#000 31%)}
+.scene:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#101c2a 8%,#101c2aee 25%,transparent 60%)}
+.city .arriving{animation:pull-in 3.8s cubic-bezier(.19,.65,.23,1) both}
+.city .sky-trails{animation:cloud-bank 48s ease-in-out infinite alternate}
+.city .beacon{animation:beacon 2.4s ease-in-out infinite}
+@keyframes pull-in{from{transform:translateX(170px)}to{transform:translateX(0)}}
+@keyframes cloud-bank{to{transform:translateX(-6%)}}
+@keyframes beacon{50%{opacity:.1}}
+@media(prefers-reduced-motion:reduce){.city *{animation:none!important}}
+.guide .hero .wrap{padding:46px 0}
+@media(min-width:1101px){
+  .line-hero .city,.gate-art .city{transform:scaleX(1.14);transform-origin:right}
+  .metro-gate .gate-art .platform{padding:56px 0}
+  .metro-gate .gate-art .scene:after{background:linear-gradient(90deg,#101c2a 24%,#101c2ad9 40%,transparent 75%)}
+}
+.guide .kicker,.metro-gate .kicker{color:var(--amber);font-size:14px;font-weight:700;letter-spacing:.12em;gap:12px}
+.guide .kicker i{display:inline-block;width:32px;height:4px;background:var(--amber);transform:skew(-30deg)}
+.guide .hero h1{font-size:clamp(42px,4.2vw,56px);margin:14px 0}
+.guide .hero p,.metro-gate .gate-art p{color:#d9e2eb;font-size:17px}
+.guide .hero .lookup{margin:24px 0 14px}
+.guide .quick{font-size:14px;gap:16px;color:var(--muted);flex-wrap:wrap}
+.guide .quick a{color:#e2e8f0;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#8497aa}
+.guide .quick a:hover{color:var(--amber)}
+.guide .headrow{margin:36px 0 8px;justify-content:space-between;gap:14px}
+.guide .filters{gap:28px;font-size:15px;color:var(--muted)}
+.guide .filters button{padding:10px 0 11px;white-space:nowrap;font-weight:650;border-bottom:3px solid transparent}
+.guide .filters [aria-pressed=true]{color:var(--amber);border-color:currentColor}
+.guide .boards{display:grid;grid-template-columns:1fr 1fr;column-gap:6%}
+.guide .board{padding:21px 0;border-top:1px solid var(--line);gap:18px;line-height:1.5}
+.guide .board strong,.guide .direction strong{color:var(--ink);font-size:20px}
 .guide .board small{margin-left:12px}
-.guide .board em{display:block;font-size:15px;color:#c6d1da;font-style:normal}
-.guide .badge,.metro-gate .badge{background:var(--route);color:white;text-shadow:0 1px 3px #0008;display:inline-grid;place-items:center;border-radius:8px;font:800 19px/1.2 Arial,sans-serif;min-width:53px;min-height:47px;padding:5px 6px;flex-shrink:0}
+.guide .board em{display:block;font-size:15px;color:#c0cdd8;font-style:normal;margin-top:4px}
+.guide .board span:last-child{display:flex;align-items:center;gap:14px;margin-left:auto;color:var(--muted);white-space:nowrap;font-size:14px}
+.guide .board:hover :is(strong,.ico){color:var(--amber)}
+.guide .badge,.metro-gate .badge{background:var(--route);color:#fff;text-shadow:0 1px 3px #0006;display:inline-grid;place-items:center;flex:none;border-radius:8px;font:800 20px/1.15 Arial,sans-serif;min-width:57px;min-height:52px;padding:5px 7px;letter-spacing:-.03em;box-shadow:inset 0 1px 0 #ffffff26}
 .guide .badge[style*="#e4b927"],.metro-gate .badge[style*="#e4b927"]{color:#14191d;text-shadow:none}
-.guide .note{margin-top:24px;padding:14px 20px;border-left:3px solid var(--route,var(--amber));background:#141e27;line-height:1.9;color:#dbe4eb}
-.guide .sources{padding-top:24px}
-.guide footer.wrap{justify-content:start;flex-wrap:wrap;margin-top:42px;padding:24px 0 34px;border-top:1px solid var(--line)}
+.guide .note{align-items:flex-start;margin-top:19px;padding:15px 18px;gap:11px;background:#141e28;border-radius:6px;color:#c5d1db;font-size:15px;line-height:1.85}
+.guide .note svg{margin-top:4px;color:var(--amber);width:18px;height:18px}
+.guide .sources{padding-top:26px}
+.guide footer.wrap{gap:24px;flex-wrap:wrap;margin-top:48px;border-top:1px solid var(--line);padding:28px 0 36px}
 .guide footer span{margin-left:auto}
-.guide .split{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(360px,1fr);gap:12px 7%;align-items:start;padding-top:54px}
-.guide .heading{flex-wrap:wrap;gap:12px;margin:8px 0 26px}
-.guide .heading>.badge:first-child{font-size:25px;min-width:80px;height:80px;margin-right:8px}
-.guide .intro{font-size:18px;line-height:1.95;margin:12px 0 20px;color:#dbe4eb}
-.guide .panel{position:sticky;top:22px;grid-area:1/2/3/3;background:#141e27;border:1px solid var(--line);border-radius:12px;padding:24px}
-.guide .choose{display:grid;grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);gap:12px 2px;margin-top:20px}
-.guide .choose+.choose{border-top:1px solid var(--line);padding-top:20px}
-.guide label,.metro-gate label{color:var(--muted);font-size:14px}
-.guide select,.metro-gate select{margin-top:6px;font-size:16px;padding:10px 5px;height:48px;text-overflow:ellipsis}
-.guide .swap{background:none;border:0;font-size:22px;align-self:end;height:48px;padding:0}
-.guide .action,.metro-gate.lobby button.action{grid-column:1/-1;border-radius:6px;color:#1b1305;font-weight:750;background:var(--amber);padding:13px;border:0;font-size:17px}
-.guide .action:hover,.metro-gate.lobby button.action:hover{background:#ffc56e}
-.guide .panel p,.guide .stops p{margin-top:18px}
-.guide .more{display:inline-block;margin-top:16px}
-.guide .track ol{list-style:none;padding:0;margin:0}
-.guide .track h3{margin:24px 0 12px}
-.guide .track li{padding:13px 0 13px 32px;position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.guide .track li:before,.guide .track li:after{content:"";position:absolute;background:var(--route);left:9px;inset-block:0;width:5px}
-.guide .track li:after{border:4px solid var(--route);border-radius:50%;width:12px;height:12px;background:white;left:2px;top:calc(50% - 10px)}
+/* Route plate, ordered station list and departure selector */
+.guide .line-hero .wrap,.metro-gate .gate-art .platform{padding:46px 0}
+.guide .heading,.metro-gate .heading{gap:18px;margin:14px 0;align-items:center}
+.guide .heading .badge{min-width:66px;min-height:60px;font-size:26px}
+.guide .terminals{font-size:21px;color:#e2e9f0;letter-spacing:.03em}
+.guide .jump{gap:24px;margin-top:25px;font-size:15px;color:#c7d7e5}
+.guide .jump svg{color:var(--amber)}
+.guide .split{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(350px,1fr);gap:0 7%;align-items:start;padding-top:36px}
+.guide .intro{font-size:18px;line-height:1.95;color:#e3e9ee}
+.guide .more,.guide article .walk{display:inline-flex;margin-top:18px;font-size:15px}
+.guide .panel{grid-area:1/2/3/3;position:sticky;top:24px;padding:24px;background:var(--paper);border:1px solid #31404f;border-radius:12px}
+.guide .panel h2{font-size:21px;margin-bottom:20px}
+.guide .panel h2 svg{color:var(--amber);width:24px;height:24px}
+.guide .branches{display:flex;padding:4px;background:#0c141d;border-radius:8px;margin-bottom:16px}
+.guide .branches button{flex:1;padding:8px 4px;font-size:14px;color:var(--muted);font-weight:bold}
+.guide .branches [aria-pressed=true]{background:#2b3d4c;border-radius:5px;color:white}
+.guide .ports{position:relative;border-radius:8px;border:1px solid #354555;background:#0e1720;padding:0 56px 0 36px}
+.guide .ports:before{content:"";width:2px;position:absolute;inset:25% auto 25% 18px;background:#647889}
+.guide .ports :is(label,.fixed){display:block;position:relative;padding:10px 0}
+.guide .ports :is(label,.fixed):before{content:"";position:absolute;top:calc(50% - 6px);left:-23px;border:3px solid #bac9d6;width:6px;height:6px;border-radius:50%;background:#101923}
+.guide .ports label:last-child{border-top:1px solid var(--line)}
+.guide .ports label:last-child:before{border-color:var(--amber)}
+.guide .ports :is(select,strong,input){font-weight:bold;display:block;appearance:none;width:100%;height:30px;line-height:30px;font-size:17px;color:var(--ink);cursor:pointer;text-overflow:ellipsis}
+.guide .ports span{font-size:13px;color:var(--muted);display:block}
+.guide .ports select{padding-right:22px}
+.guide .ports input{font-weight:500;cursor:text}
+.guide .ports input::placeholder{color:#96a8b9}
+.guide .ports .i-chevron{position:absolute;right:0;top:50%;width:16px;transform:rotate(90deg);pointer-events:none;color:#b7c7d5}
+.guide .swap{position:absolute;right:10px;top:calc(50% - 19px);width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#233442}
+.guide .fare{display:flex;justify-content:space-between;gap:10px;margin:18px 0 0;color:var(--muted);font-size:14px;border-top:1px dashed #405161;padding-top:14px}
+.guide .fare output{color:var(--ink)}
+.guide .action,.metro-gate.lobby button.action{background:var(--amber);border-radius:7px;color:#1b1305;font-weight:750;padding:13px;border:0;font-size:17px;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:16px}
+.guide .action:hover,.metro-gate.lobby button.action:hover{background:#ffc56e;color:#1b1305}
+.guide .panel p{margin-top:14px;font-size:13px}
+.guide .track ol{list-style:none;padding:0}
+.guide .track h3{margin:22px 0 6px;color:#b4c5d6}
+.guide .track li{position:relative;padding:14px 0 14px 37px;display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+.guide .track li:before,.guide .track li:after{content:"";position:absolute;inset-block:0;left:9px;background:var(--route);width:5px}
+.guide .track li:after{width:11px;height:11px;border-radius:50%;border:4px solid var(--route);background:#fff;left:2px;top:calc(50% - 9px)}
 .guide .track li:first-child:before{top:50%}
 .guide .track li:last-child:before{bottom:50%}
-.guide .stop{font-size:18px;font-weight:650;flex:1 0 auto}
-.guide .stop small{display:inline-block;min-width:64px;margin-right:10px;font-family:monospace}
-.guide .links,.guide .line-link{gap:7px;flex-wrap:wrap}
-.guide .links,.guide .warning{font-size:14px}
+.guide .track li>.ico{width:16px;color:#8094a7}
+.guide .stop{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:650}
+.guide .stop small{font:600 15px/1.4 ui-monospace,monospace;min-width:59px}
+.guide .stop:after{content:"";position:absolute;inset:0 0 0 36px;border-bottom:1px solid #202b36}
+.guide .track li:hover .stop{color:var(--amber)}
+.guide .links{gap:12px;flex-wrap:wrap;position:relative}
+.guide .links,.guide .walk{font-size:14px}
 .guide .links .badge{font-size:13px;min-height:23px;min-width:26px;padding:2px 4px;border-radius:4px}
-.guide .directions{margin:22px 0 32px}
-.guide .directions h2{margin:0 0 12px;flex-wrap:wrap}
-.guide .direction{border-block-start:1px solid var(--line);padding:16px 0}
+/* Platform sign */
+.guide .station-sign{background:linear-gradient(180deg,#101924,#172635);position:relative;isolation:isolate}
+.guide .station-sign:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#c7e8ff1a .8px,transparent 1px) 0 0/6px 6px;mask-image:linear-gradient(90deg,#000,transparent 43% 57%,#000)}
+.guide .line-tabs{justify-content:center;flex-wrap:wrap;gap:10px;padding-top:30px}
+.guide .line-tabs a{gap:9px;padding:7px 13px 7px 8px;border-radius:7px;border:1px solid #445263;background:#0d1924;color:#c7d3df;font-size:15px;font-weight:650}
+.guide .line-tabs .short{display:none}
+.guide .line-tabs .badge,.guide .directions .badge{font-size:15px;min-height:29px;min-width:39px;border-radius:4px}
+.guide .line-tabs [aria-current=true]{background:#f3f5f7;color:#131f2b;border-color:#fff}
+.guide .line-tabs a:hover{border-color:#fff}
+.guide .station-face{display:grid;place-items:center;min-height:170px;position:relative}
+.guide .station-face h1{font-size:clamp(36px,4.6vw,66px);max-width:56%;text-align:center;letter-spacing:.05em;margin:22px 0 36px;text-wrap:balance}
+.guide .adjacent{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.guide .adjacent div{max-width:24%;padding-bottom:13px}
+.guide .adjacent div:last-child{text-align:right}
+.guide .adjacent a{display:block;pointer-events:auto;color:#d9e2eb;line-height:1.55}
+.guide .adjacent a:hover{color:var(--amber)}
+.guide .adjacent b{display:block;font-size:21px}
+.guide .adjacent small{font:600 15px/1 monospace;letter-spacing:.06em}
+.guide .adjacent div:first-child small:before{content:'←  '}
+.guide .adjacent div:last-child small:after{content:'  →'}
+.guide .sign-rail{position:relative;height:10px;background:var(--route);transition:background .18s}
+.guide .sign-rail:before,.guide .sign-rail:after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:white;width:20px;height:20px;border:7px solid var(--route);border-radius:50%}
+.guide .sign-rail:after{width:8px;height:8px;border:0;background:#101923}
+.guide .station-layout{padding-top:48px}
+.guide .station-layout .ports{padding-right:16px}
+.guide .directions{margin-bottom:32px}
+.guide .directions .headrow{margin-bottom:18px}
+.guide .directions h2{font-size:22px}
+.guide .directions .headrow a{font-size:14px;color:#c1cedb;white-space:nowrap}
+.guide .directions .headrow .ico{width:14px;height:14px}
+.guide .direction{justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:18px 0}
 .guide .direction small{display:block}
-.guide .start{font-size:15px;white-space:nowrap;font-weight:bold}
-.metro-gate .platform{max-width:1020px}
-.metro-gate .gate-art{padding:48px 0}
-.metro-gate .heading{margin:16px 0;flex-wrap:wrap}
-.metro-gate .heading h1{font-size:clamp(25px,3.5vw,46px)}
-.metro-gate .dispatch{padding:32px 0}
-.metro-gate .dispatch>div{display:flex;gap:16px;margin:16px 0;flex-wrap:wrap}
-.metro-gate .dispatch :is(button,label){min-width:140px;flex:1}
-.metro-gate .dispatch button{min-height:52px}
-.metro-gate ol{display:flex;flex-wrap:wrap;align-items:center;list-style:none;padding:0;gap:5px 12px;font-size:15px}
-.metro-gate li+li:before{content:"›";margin-right:12px;color:var(--amber)}
-.metro-gate li small{color:var(--muted);margin-right:5px}
-.metro-gate a:hover,.metro-gate #cabError{color:var(--amber)}
-@media(max-width:870px){
-  .guide .boards,.guide .split{display:block}
-  .guide .split{padding-top:28px}
-  .guide .panel{position:static;margin:26px 0;padding:18px}
-  .guide .hero .wrap{padding:32px 0}
-  .guide .hero,.metro-gate .gate-art{background-image:linear-gradient(90deg,#0b1016ee,#0b10167a),url("/art/tamsui.webp")}
-  .guide nav{font-size:13px}
-  .guide .brand{font-size:18px}
-  .guide .board,.guide .heading{gap:10px}
-  .guide .heading>.badge:first-child{font-size:19px;min-width:58px;height:60px;margin:0}
-  .guide .board small{display:block;margin:0}
-  .guide .board span:last-child{font-size:13px}
-  .guide .headrow span,.guide .board em,.guide .direction small{font-size:13px}
-  .guide .intro,.guide .hero p{font-size:16px}
-  .guide .links{width:100%}
-  .guide .links:empty{display:none}
-  .guide footer span{margin:0}
-  .metro-gate .gate-art{padding:26px 0}
-  .metro-gate .dispatch>div{gap:10px}
-}
-.metro-gate .gate-art p{font-size:16px}
-.guide #planner{padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:20px}
-.guide #planner label{display:block;font-size:18px;font-weight:bold;margin-bottom:12px;color:var(--ink)}
-.guide #planner button{display:block;width:100%;margin-top:12px;padding-block:10px}
+.guide .start{font-size:15px;font-weight:650;padding:8px 14px;background:#29251d;border:1px solid #6c5128;border-radius:7px;white-space:nowrap}
+.guide .start:hover{background:#44351f}
+.guide .directions .note{margin-top:4px}
 .guide #itinerary:not(:empty){font-size:15px;margin-top:16px}
 .guide #itinerary div{padding:4px 0 4px 14px;margin:12px 0;border-left:4px solid var(--muted)}
 .guide #itinerary a{color:var(--amber)}
-.guide #itinerary strong,.guide #itinerary strong~a:last-child:not(:first-of-type){display:block;font-size:16px}
-@media(max-width:520px){
-  .guide nav div{max-width:50%;word-spacing:0}
-  .guide nav div a{white-space:nowrap}
-  .guide .headrow{gap:10px}
+.guide #itinerary strong,.guide #itinerary a+a{display:block;font-size:16px}
+/* Departure view */
+.metro-gate.lobby{width:100%}
+.metro-gate .platform{max-width:1120px}
+.metro-gate nav,.metro-gate .heading,.metro-gate .dispatch h2{display:flex;align-items:center;justify-content:space-between}
+.metro-gate nav{min-height:70px;color:var(--muted);font-size:15px}
+.metro-gate .heading{justify-content:start;flex-wrap:wrap}
+.metro-gate .heading h1{font-size:clamp(26px,3vw,42px)}
+.metro-gate .dispatch{padding:32px 0}
+.metro-gate .dispatch h2{font-size:22px}
+.metro-gate .dispatch>div{display:flex;gap:16px;margin:18px 0;flex-wrap:wrap}
+.metro-gate .dispatch :is(button,label){min-width:130px;flex:1}
+.metro-gate label{color:var(--muted);font-size:14px}
+.metro-gate select{display:block;margin-top:8px;font-size:17px;padding:10px;height:50px;width:100%;border:1px solid #425264;color:var(--ink);border-radius:7px;background:#15212c}
+.metro-gate .dispatch button{min-height:52px}
+.metro-gate.lobby button.action{margin:0}
+.metro-gate .dispatch .btn{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:7px}
+.metro-gate .dispatch .btn svg{color:var(--amber)}
+.metro-gate a:hover,.metro-gate #cabError{color:var(--amber)}
+.metro-gate details{margin:26px 0 14px;padding:16px 0;border-block:1px solid var(--line)}
+.metro-gate summary{cursor:pointer;font-weight:650;color:#dde5ed}
+.metro-gate ol{display:grid;gap:2px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));padding:0;list-style:none}
+.metro-gate li{padding:6px 0 6px 12px;border-left:3px solid var(--route)}
+.metro-gate li small{color:var(--muted);margin-right:10px;font:14px monospace}
+.metro-gate .dispatch>p{font-size:14px;color:var(--muted)}
+@media(max-width:1100px){
+  .guide .wrap{width:90%}
+  .guide .split{column-gap:5%}
+  .city{right:-13%}
+  .scene:after{background:linear-gradient(90deg,#101c2a 14%,#101c2af5 29%,transparent 68%)}
+  .guide .board{gap:12px}
+  .guide .board small{margin-left:8px}
+  .guide .board span:last-child{gap:3px}
+  .guide .intro{font-size:17px}
+}
+@media(max-width:860px){
+  .guide .boards,.guide .split{display:block}
+  .guide .split{padding-top:28px}
+  .guide .panel{position:static;margin:24px 0;padding:20px}
+  .guide .station-layout{padding-top:36px}
+  .guide .filters{gap:16px}
+  .guide .hero .wrap{padding:38px 0}
+  .guide .hero h1{font-size:38px}
+  .guide .hero .lookup{width:338px}
+  .guide .hero p{font-size:16px}
+  .guide .quick{gap:10px}
+  .guide .board{gap:18px}
+  .city{right:-25%}
+  .hero .city{right:-35%}
+  .guide .line-tabs{gap:8px}
+  .guide .adjacent b{font-size:17px}
+  .guide .station-face{min-height:146px}
+  .guide .heading .badge{min-height:49px;min-width:53px;font-size:21px}
+  .guide .line-hero .wrap{padding:36px 0}
+}
+@media(max-width:680px){
+  .guide header nav{height:62px;gap:12px}
+  .guide .brand svg{width:27px;height:27px}
+  .guide .brand span,.guide header kbd{display:none}
+  .guide .section-name{padding-left:12px;font-size:17px}
+  .guide header .lookup{max-width:190px;flex:1}
+  .guide header .lookup label{height:37px;gap:5px;padding:0 8px}
+  .guide header .lookup svg{width:16px}
+  .guide header input::placeholder{font-size:13px}
+  .guide header #results{width:90vw;right:0}
+  .guide .hero .wrap{padding:25px 0 clamp(155px,40vw,228px)}
+  .guide .hero h1{font-size:clamp(23px,7.3vw,40px);line-height:1.35;margin:6px 0}
+  .guide .hero h1 br{display:none}
+  .guide .hero .lookup{margin:14px 0 0;width:100%}
+  .guide .lookup label{height:46px}
+  .guide .quick,.guide .lookup kbd{display:none}
+  .guide .kicker,.metro-gate .kicker{font-size:12px}
+  .guide .hero p{font-size:15px}
+  .city,.hero .city{width:125%;height:auto;right:0;bottom:-2vw;mask-image:none}
+  .scene:after{background:linear-gradient(180deg,#101c2a 8%,#101c2a 29%,transparent 74%)}
+  .guide .line-hero .wrap,.metro-gate .gate-art .platform{padding:24px 0 clamp(128px,36vw,188px)}
+  .guide .heading,.metro-gate .heading{gap:12px;margin:9px 0}
+  .guide .heading h1{font-size:clamp(28px,8.1vw,38px)}
+  .guide .heading .badge{font-size:18px;min-width:45px;min-height:42px}
+  .guide .terminals{font-size:17px}
+  .guide .jump{margin-top:10px;gap:16px;font-size:14px;text-shadow:0 1px 5px #0b1016}
+  .guide .jump svg{width:17px}
+  .guide h2{font-size:21px}
+  .guide .boards{padding-top:0}
+  .guide .wrap>.headrow{display:block;margin:24px 0 0}
+  .guide .filters{font-size:14px;gap:0;justify-content:space-between;margin-top:4px}
+  .guide .board{gap:13px;padding:17px 0}
+  .guide .board strong,.guide .direction strong{font-size:18px}
+  .guide .board small,.guide .board em,.guide .board span:last-child{font-size:13px}
+  .guide .board span:last-child svg{width:15px}
+  .guide .board small{display:none}
+  .guide .board[data-operator="基隆市政府"] small{display:inline}
+  .guide .board .badge{min-width:48px;min-height:44px;font-size:16px}
+  .guide .intro{font-size:16px}
+  .guide .note{padding:12px;gap:8px;font-size:14px}
+  .guide .ports :is(select,strong,input){font-size:16px}
+  .guide .headrow{margin-top:24px}
+  .guide .track .headrow small{font-size:12px}
+  .guide .track li{grid-template-columns:1fr auto;gap:5px;padding:12px 0 12px 30px}
+  .guide .track li>.ico{grid-area:1/2}
+  .guide .track .links{grid-area:2/1/3/-1}
+  .guide .links:empty{display:none}
+  .guide .links{margin-left:0;font-size:13px}
+  .guide .track .stop{font-size:17px}
+  .guide .line-tabs{padding-top:20px;gap:6px}
+  .guide .line-tabs:has(a+a+a) a{font-size:12px;gap:4px;padding:5px}
+  .guide .line-tabs:has(a+a+a) a .badge{font-size:12px}
+  .guide .line-tabs:has(a+a+a) .long{display:none}
+  .guide .line-tabs:has(a+a+a) .short{display:inline}
+  .guide .line-tabs a{font-size:13px;padding:5px 7px;gap:6px}
+  .guide .line-tabs .badge{font-size:13px;min-width:30px;min-height:24px;padding:3px 4px}
+  .guide .station-face{min-height:0;display:block}
+  .guide .station-face h1{max-width:100%;margin:22px 0 12px;font-size:clamp(29px,8.7vw,42px);letter-spacing:.01em}
+  .guide .adjacent{width:100%;position:static;min-height:74px;align-items:flex-end}
+  .guide .adjacent div{max-width:49%;padding-bottom:20px}
+  .guide .adjacent small{font-size:13px}
+  .guide .adjacent b{font-size:16px}
+  .guide .directions h2{font-size:18px}
+  .guide .direction small{font-size:13px}
+  .guide .start{padding:8px 10px;font-size:14px}
+  .guide footer.wrap{gap:14px}
+  .guide footer span{margin:0}
+  .metro-gate nav{min-height:56px;font-size:14px}
+  .metro-gate .heading h1{font-size:clamp(19px,5.7vw,29px)}
+  .metro-gate .badge{font-size:16px;min-width:39px;min-height:36px}
+  .metro-gate .gate-art p{font-size:14px}
+  .metro-gate .dispatch{padding:22px 0}
+  .metro-gate .dispatch>div{gap:10px}
+}
+@media(max-width:365px){
+  .guide .filters{font-size:12px}
+  .guide .board .badge{min-width:40px;font-size:14px}
+  .guide .panel{padding:14px}
+  .guide .ports{padding-right:49px}
+  .guide .start .ico{display:none}
+  .guide .headrow a{font-size:13px}
+  .metro-gate .dispatch :is(button,label){min-width:120px}
 }

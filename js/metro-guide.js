@@ -24,9 +24,10 @@
       if(!q) return;
       const matches=entries.filter(row=>normalize(row.name+' '+row.detail).includes(q));
       const score=row=>normalize(row.name)===q||row.detail.split(/[ /]/).some(c=>normalize(c)===q)?0:1;
+      const via=Object.entries(METRO.lines).find(([,line])=>line.services.some(path=>path.some(c=>normalize(c)===q)));
       for(const row of matches.sort((a,b)=>score(a)-score(b))){
         const link=document.createElement('a'), detail=document.createElement('small');
-        link.href=row.path;
+        link.href=row.path+(via&&row.path.includes('/station/')?'#'+via[0]:'');
         link.textContent=row.name;
         detail.textContent=row.detail;
         link.append(detail);
@@ -35,6 +36,11 @@
       if(!matches.length) results.textContent='查無相符的站名或路線，請試試其他關鍵字。';
     }
     input.oninput=input.onfocus=update;
+    document.addEventListener('keydown',e=>{
+      if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.matches('input,select,textarea')){
+        e.preventDefault(); input.focus();
+      }
+    });
     input.onkeydown=e=>{
       if(e.isComposing) return;
       if(e.key==='ArrowDown'||e.key==='Enter'){
@@ -49,13 +55,60 @@
     });
     box.addEventListener('focusout',e=>{ if(!box.contains(e.relatedTarget)) results.hidden=true; });
   }
-  for(const form of document.querySelectorAll('.choose')){
+  const filters=document.querySelector('.filters');
+  if(filters){
+    filters.hidden=false;
+    filters.onclick=event=>{
+      const active=event.target.closest('button');
+      if(!active) return;
+      for(const button of filters.children) button.setAttribute('aria-pressed',button===active);
+      for(const row of document.querySelectorAll('.board')){
+        row.hidden=active.dataset.group!=='全部'&&row.dataset.operator!==active.dataset.group;
+      }
+    };
+  }
+  const sign=document.querySelector('.station-sign');
+  if(sign){
+    const tabs=[...sign.querySelectorAll('[data-line]')];
+    const current=()=>tabs.find(t=>t.hash===location.hash||'#'+t.dataset.line===location.hash)||tabs[0];
+    const show=active=>{
+      sign.style.setProperty('--route',METRO.lines[active.dataset.line].color);
+      for(const tab of tabs) tab.setAttribute('aria-current',tab===active);
+      for(const near of sign.querySelectorAll('[data-near]')) near.hidden=near.dataset.near!==active.dataset.line;
+      for(const view of document.querySelectorAll('.directions')) view.hidden='#'+view.id!==active.hash;
+    };
+    tabs.forEach(tab=>tab.onclick=event=>{
+      if(event.metaKey||event.ctrlKey||event.shiftKey) return;
+      event.preventDefault();
+      history.replaceState(null,'','#'+tab.dataset.line);
+      show(tab);
+    });
+    show(current());
+    window.addEventListener('hashchange',()=>show(current()));
+  }
+  const forms=[...document.querySelectorAll('.choose')];
+  if(forms.length>1){
+    const tabs=document.querySelector('.branches');
+    tabs.hidden=false;
+    function use(index){
+      for(const button of tabs.children) button.setAttribute('aria-pressed',Number(button.dataset.service)===index);
+      forms.forEach((form,i)=>form.hidden=i!==index);
+    }
+    for(const button of tabs.children) button.onclick=()=>use(Number(button.dataset.service));
+    use(0);
+  }
+  for(const form of forms){
     const {start,end}=form.elements;
     form.querySelector('.swap').onclick=()=>{
       [start.value,end.value]=[end.value,start.value];
-      end.setCustomValidity('');
+      form.onchange();
     };
-    form.onchange=()=>end.setCustomValidity(start.value===end.value?'請選擇不同的起點和終點。':'');
+    form.onchange=()=>{
+      const count=Math.abs(start.selectedIndex-end.selectedIndex);
+      end.setCustomValidity(count?'':'請選擇不同的起點和終點。');
+      form.querySelector('output').textContent=count?'行駛 '+count+' 站':'請選不同車站';
+    };
+    form.onchange();
   }
 })();
 
@@ -121,7 +174,7 @@ function planMetro(graph,origin,destination){
   for(const [name,ids] of codes){
     if(name!==origin) list.append(new Option(ids.join(' / '),name));
   }
-  planner.hidden=false;
+  planner.closest('aside').hidden=false;
   field.oninput=()=>result.replaceChildren();
   planner.onsubmit=event=>{
     event.preventDefault();

@@ -62,9 +62,10 @@ function showMetroLobby(){
   document.title=heading+'｜'+ROUTE.name+'・'+ROUTE.title;
   ov.scrollTop=0;
   ovCard.className='lobby metro-gate';
+  ovCard.style.setProperty('--route',ROUTE.color);
   ovCard.innerHTML=`
     <nav class="platform"><a href="${url}">← ${ROUTE.name}・重選區間</a><a href="/metro/">捷運導覽</a></nav>
-    <div class="gate-art"><div class="platform">
+    <div class="gate-art"><div class="scene">${$('metro-scene').innerHTML}</div><div class="platform">
       <div class="kicker">${ROUTE.name}　/　${ROUTE.desc}</div>
       <div class="heading"><b class="badge" style="--route:${ROUTE.color}">${ROUTE.badge}</b><h1>${heading}</h1></div>
       <p>${TRAIN.name} · ${STATIONS.length} 站 · 模擬 ${(END/1000).toFixed(1)} km</p>
@@ -79,10 +80,10 @@ function showMetroLobby(){
       ${jobKeys.map(k=>'<option value="'+k+'">'+serviceLabels[k]+'</option>').join('')}
       <option value="practice">終點站停車練習</option></select></label></div>
       <div><button id="ovGo" class="action">開始駕駛 →</button>
-      <button class="btn" id="ovRide">乘客視角</button><button class="btn" id="ovTour">自動駕駛</button>
-      <button class="btn" id="ovHelp">操作說明</button></div>
+      <button class="btn" id="ovRide">${liIcon('seat')}乘客視角</button><button class="btn" id="ovTour">${liIcon('tour')}自動駕駛</button>
+      <button class="btn" id="ovHelp">${liIcon('help')}操作說明</button></div>
       <p id="cabError" role="alert" hidden></p>
-      <ol>${STATIONS.map(st=>'<li><a href="/metro/station/'+st.slug+'/"><small>'+st.code+'</small>'+st.name+'</a></li>').join('')}</ol>
+      <details><summary>沿途停靠　${STATIONS.length} 站</summary><ol>${STATIONS.map(st=>'<li><a href="/metro/station/'+st.slug+'/"><small>'+st.code+'</small>'+st.name+'</a></li>').join('')}</ol></details>
       <p>${ROUTE.planned?'基隆捷運尚未通車，規劃站名可能調整。':''}場景、時刻與站距為遊戲設定。</p>
     </main><footer class="platform"><a href="/">火車駕駛模擬</a><a href="${url}">查看完整站序</a><span>網站策劃 陳勝舢</span></footer>`;
   $('metroEnv').onchange=e=>setEnv(e.target.value);

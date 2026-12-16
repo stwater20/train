@@ -8,29 +8,33 @@
 <meta property="og:url" content="https://train.sectools.tw/metro/station/a15/"><meta property="og:type" content="website">
 <meta property="og:image" content="https://train.sectools.tw/og.jpg"><meta property="og:locale" content="zh_TW">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1016">
-<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v=2026121607">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v=2026121608">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "捷運導覽", "item": "https://train.sectools.tw/metro/"}, {"@type": "ListItem", "position": 3, "name": "桃園機場捷運", "item": "https://train.sectools.tw/metro/a/"}, {"@type": "ListItem", "position": 4, "name": "大園站", "item": "https://train.sectools.tw/metro/station/a15/"}]}, {"@type": "SubwayStation", "name": "大園站", "identifier": "A15", "url": "https://train.sectools.tw/metro/station/a15/", "description": "大園站 A15｜桃園機場捷運行車方向與轉乘。機捷離開航廈區後回到大園市區外圍，續往青埔可搭往老街溪方向的列車。"}]}</script>
-<script defer src="/js/metro-network.js?v=2026121607"></script><script defer src="/js/metro-guide.js?v=2026121607"></script>
+<script defer src="/js/metro-network.js?v=2026121608"></script><script defer src="/js/metro-guide.js?v=2026121608"></script>
 </head><body class="guide">
-<header><nav class="wrap"><a href="/metro/" class="brand"><img src="/icons/icon.svg" width="38" height="38" alt="">捷運導覽</a>
-<div><a href="/">火車駕駛模擬</a> / <a href="/metro/">捷運導覽</a> / <a href="/metro/a/">桃園機場捷運</a></div></nav></header>
-<main><div class="wrap split"><article><div class="kicker">車站指南　/　STATION GUIDE</div>
-      <div class="heading"><h1>大園站</h1><b class="badge" style="--route:#8653b3">A15</b></div>
-      <p class="intro">機捷離開航廈區後回到大園市區外圍，續往青埔可搭往老街溪方向的列車。</p></article>
-      <aside class="panel"><form id="planner" data-origin="大園" hidden>
-        <label for="destination">從大園出發</label>
-        <input type="search" required id="destination" placeholder="輸入目的地站名或站碼" list="destinations" autocomplete="off">
+<header><nav class="wrap"><a href="/" class="brand"><svg aria-hidden="true" class="ico i-train" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15V6q0-3 3-3h8q3 0 3 3v9q0 3-3 3H8q-3 0-3-3Zm0-4h14M9 18l-3 3m9-3 3 3M9 14h.1m5.9 0h.1M12 4v7"/></svg><span>火車駕駛模擬</span></a>
+<a class="section-name" href="/metro/">捷運導覽</a><div class="lookup" hidden><label><svg aria-hidden="true" class="ico i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.5 5.5 5.5"/></svg>
+    <input id="lookup" type="search" aria-label="搜尋站名、站碼或路線" autocomplete="off" placeholder="站名、站碼或路線" aria-controls="results">
+    <kbd>/</kbd></label><div id="results" hidden></div></div></nav></header>
+<main><section class="station-sign" style="--route:#8653b3"><div class="wrap">
+      <nav class="line-tabs" aria-label="切換路線"><a data-line="a" href="#line-a" style="--route:#8653b3" aria-current="true"><b class="badge" style="--route:#8653b3">A15</b><span class="long">桃園機場捷運</span><span class="short">機捷</span></a></nav>
+      <div class="station-face"><h1>大園站</h1><div class="adjacent" data-near="a">
+          <div><a href="/metro/station/a14a/#a"><small>A14a</small><b>機場旅館</b></a></div><div><a href="/metro/station/a16/#a"><small>A16</small><b>橫山</b></a></div></div></div>
+      </div><div class="sign-rail"></div></section>
+      <div class="wrap split station-layout"><article><p class="intro">機捷離開航廈區後回到大園市區外圍，續往青埔可搭往老街溪方向的列車。</p></article><aside class="panel" hidden><form id="planner" data-origin="大園">
+        <h2><svg aria-hidden="true" class="ico i-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h11a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h11M6 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM22 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg>查轉乘路線</h2><div class="ports">
+        <div class="fixed"><span>起點</span><strong>大園</strong></div>
+        <label><span>終點</span><input type="search" required id="destination" placeholder="輸入站名或站碼" list="destinations" autocomplete="off"></label></div>
         <datalist id="destinations"></datalist>
-        <button class="action">查轉乘路線</button><div id="itinerary" aria-live="polite"></div></form><div class="lookup" hidden><label for="lookup">找車站或路線</label>
-    <input id="lookup" type="search" autocomplete="off" placeholder="試試中山、A12 或紅線" aria-controls="results">
-    <div id="results" hidden></div></div>
-      <a class="more" href="/metro/">全部捷運路線 →</a></aside>
-      <div class="stops"><section class="directions"><h2><a class="line-link" href="/metro/a/"><b class="badge" style="--route:#8653b3">A15</b>桃園機場捷運</a></h2>
+        <button class="action">查詢搭法<svg aria-hidden="true" class="ico i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><div id="itinerary" aria-live="polite"></div></form></aside>
+      <div class="stops"><section class="directions" id="line-a" style="--route:#8653b3">
+      <div class="headrow"><h2><b class="badge" style="--route:#8653b3">A</b>桃園機場捷運</h2>
+      <a href="/metro/a/">全線站序 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
       <div class="direction"><div><strong>往老街溪</strong>
-             <small>下一站　<a href="/metro/station/a16/">橫山 ›</a>　 ·　距終點 7 站</small></div>
-             <a class="start" href="/metro/drive/?line=a&amp;start=A15&amp;end=A22">從本站開車 →</a></div><div class="direction"><div><strong>往台北車站</strong>
-             <small>下一站　<a href="/metro/station/a14a/">機場旅館 ›</a>　 ·　距終點 14 站</small></div>
-             <a class="start" href="/metro/drive/?line=a&amp;start=A15&amp;end=A1">從本站開車 →</a></div><p>這裡列的是普通車站序。直達車會跳站，前往機場請核對航廈及停靠站。從 A18 高鐵桃園出發到航廈，方向是往台北。</p></section>
+             <small>下一站　<a href="/metro/station/a16/#a">橫山</a>　·　距終點 7 站</small></div>
+             <a class="start" href="/metro/drive/?line=a&amp;start=A15&amp;end=A22"><svg aria-hidden="true" class="ico i-train" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15V6q0-3 3-3h8q3 0 3 3v9q0 3-3 3H8q-3 0-3-3Zm0-4h14M9 18l-3 3m9-3 3 3M9 14h.1m5.9 0h.1M12 4v7"/></svg>開這段</a></div><div class="direction"><div><strong>往台北車站</strong>
+             <small>下一站　<a href="/metro/station/a14a/#a">機場旅館</a>　·　距終點 14 站</small></div>
+             <a class="start" href="/metro/drive/?line=a&amp;start=A15&amp;end=A1"><svg aria-hidden="true" class="ico i-train" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15V6q0-3 3-3h8q3 0 3 3v9q0 3-3 3H8q-3 0-3-3Zm0-4h14M9 18l-3 3m9-3 3 3M9 14h.1m5.9 0h.1M12 4v7"/></svg>開這段</a></div><div class="note"><svg aria-hidden="true" class="ico i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM12 11v5m0-9v.2"/></svg><span>這裡列的是普通車站序。直達車會跳站，前往機場請核對航廈及停靠站。從 A18 高鐵桃園出發到航廈，方向是往台北。</span></div></section>
       <p>模擬遊戲採用縮短的站距與示意場景。實際行程請以官方資訊為準。</p>
       <p class="sources">路網資料　<a href="https://www.tymetro.com.tw/tymetro-new/tw/_pages/travel-guide/A22">桃園捷運 ↗</a></p></div></div></main>
 <footer class="wrap"><a href="/">火車駕駛模擬</a><a href="/metro/">捷運導覽</a><span>網站策劃 陳勝舢</span></footer>
