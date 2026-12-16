@@ -183,6 +183,25 @@ def nav_html(lang):
     langs = ''.join(f'<li><a href="{page_path(l)}" hreflang="{HTML_LANG[l]}">{n}</a></li>' for l, n in (('zh','中文'),('en','English'),('ja','日本語')))
     return f'<nav class="seolinks" aria-label="{NAV_LABEL[lang]}"><ul>{items}</ul><ul>{langs}</ul></nav>'
 
+SUPPORT_STYLE = """<style>
+/* Buy Me a Coffee */
+.st-support { display: flex; justify-content: center; align-items: center; box-sizing: border-box; width: 100%; padding: 16px 12px; }
+a.st-coffee {
+  display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; max-width: 100%; width: fit-content; min-height: 44px;
+  padding: 10px 18px; gap: 8px; border: 0; border-radius: 24px;
+  background: #ffdd00; color: #202419; text-decoration: none; text-transform: none;
+  font: 700 15px/1.4 system-ui, sans-serif; letter-spacing: normal; white-space: nowrap;
+}
+a.st-coffee svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; }
+a.st-coffee span { font: inherit; color: inherit; letter-spacing: inherit; }
+a.st-coffee:hover { background: #ffcf00; color: #202419; text-decoration: underline; text-underline-offset: 3px; }
+a.st-coffee:focus-visible { outline: 3px solid #356c76; outline-offset: 4px; }
+@media print { .st-support, a.st-coffee { display: none; } }
+</style>"""
+SUPPORT_LABELS = {"zh": "請我喝杯咖啡", "en": "Buy me a coffee", "ja": "コーヒーをおごる"}
+SUPPORT = '<div class="st-support"><a class="st-coffee" href="https://buymeacoffee.com/stwater20" target="_blank" rel="noopener noreferrer" title="Buy Me a Coffee"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3m4 2V2m4 3V3"/></svg><span>{label}</span></a></div>'
+
 def seo_block(lang, route=None):
     t = dict(TEXT[lang])
     if route: t['title'], t['desc'], t['name'] = ROUTE_TEXT[lang][route][0], ROUTE_TEXT[lang][route][1], ROUTE_TEXT[lang][route][0].split('｜')[0].split(' | ')[0]
@@ -232,7 +251,7 @@ def seo_block(lang, route=None):
 <meta name="twitter:description" content="{t['desc']}">
 <meta name="twitter:image" content="{og}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
-<!--/SEO-->'''
+{SUPPORT_STYLE if not route else ''}<!--/SEO-->'''
 
 def links_p(lang):
     m = re.search(r'<p class="about-links">.*?</p>', TEXT[lang]['about'], re.S)
@@ -330,6 +349,8 @@ def main():
             s = between(s, 'SEO', seo_block(lang, route))
             s = between(s, 'ADS', ads_block())
             about = route_about(lang, route) if route else TEXT[lang]['about']
+            if not route:
+                about += '\n  ' + SUPPORT.format(label=SUPPORT_LABELS[lang])
             credit = f'<p class="foot"><a href="/metro/" hreflang="zh-Hant">{escape(GUIDE[lang])}</a> · {brand("guide", lang)}</p>'
             s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang) + '\n  ' + credit + '\n  <!--/ABOUT-->')
             s = header_block(s, lang, route)
