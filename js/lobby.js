@@ -52,7 +52,9 @@ function liIcon(key){
   const solid=key==='play'||key==='pause';
   return `<svg class="li-icon" viewBox="0 0 24 24" aria-hidden="true" fill="${solid?'currentColor':'none'}" stroke="currentColor" stroke-width="${solid?0:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${lobbyPaths[key]}"/></svg>`;
 }
-const painting=k=>new URL('art/'+k+'.webp',siteRoot).href;
+// 使用與腳本相同的版本，避免部署期間 CDN 暫存舊圖或 404。
+const artVersion=new URL(document.currentScript.src).search;
+const painting=k=>new URL('art/'+k+'.webp'+artVersion,siteRoot).href;
 
 const trainLogo=`<svg viewBox="0 0 54 48" aria-hidden="true">
         <path fill="var(--amber)" d="M4 13h13l-1 4H3zM1 20h14l-1 4H0zm4 7h8l-1 4H4z"/>
