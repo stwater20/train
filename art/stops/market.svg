@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
+  <path fill="#345377" d="M0 0h320v240H0z"/>
+  <circle fill="#ffe7aa" cx="205" cy="49" r="28"/>
+  <path fill="#27365a" d="M0 40h77v47h31V59h20v67h30V90h36v49h18V76h28V49h80v191H0"/>
+  <path stroke="#ee8661" stroke-width="4" stroke-dasharray="6 6" d="M57 101h55m52 25h24m27-24h88"/>
+  <path d="M0 232l161-80 159 74v14H0" fill="#b66053"/>
+  <path fill="#f39352" d="M37 234l105-63-53 46h46l-21 17zm128-28h32l-20-26 65 44-58-5z"/>
+  <path fill="none" stroke="#18273c" stroke-width="3" d="M0 6Q143 83 320 18M0 41q203 109 320 5"/>
+  <g id="lamp">
+    <path fill="#18273c" d="M-3 0h6v55h-6z"/>
+    <rect x="-15" y="7" width="30" height="39" rx="12" fill="#f26042"/>
+    <rect x="-8" y="7" width="16" height="39" rx="8" fill="#ffac53"/>
+    <path stroke="#fff2a7" stroke-width="4" d="M-14 26h28"/>
+  </g>
+  <use href="#lamp" x="58" y="31"/><use href="#lamp" x="126" y="46"/><use href="#lamp" x="251" y="39"/>
+  <use href="#lamp" transform="translate(164 105) scale(.65)"/>
+  <path fill="#f6c47c" d="M0 121h112v65H0zm210 18h110v68H210z"/>
+  <path fill="#142639" d="M0 166h129v25L0 240zm205 15h115v59l-115-40zM0 0h15v185H0zm302 0h18v196h-18z"/>
+  <path fill="#ed6449" d="M0 88l94 17 44 31L0 122zm320-3-106 42-21 25 127-29z"/>
+  <path fill="#ffdd95" d="M14 91l24 4 29 34-26-3zm57 10 15 2 37 32-20-2zm196 4 21-8-18 37-25 6zm-45 19 18-7-18 29-14 3z"/>
+  <path stroke="#743732" stroke-width="6" stroke-dasharray="15 7" d="M0 159h97m123 15h100"/>
+</svg>

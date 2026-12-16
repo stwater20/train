@@ -8,12 +8,12 @@
 <meta property="og:url" content="https://train.sectools.tw/metro/"><meta property="og:type" content="website">
 <meta property="og:image" content="https://train.sectools.tw/og.jpg"><meta property="og:locale" content="zh_TW">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1016">
-<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v=2026121608">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v=2026121609">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "捷運導覽", "item": "https://train.sectools.tw/metro/"}]}, {"@type": "CollectionPage", "name": "北北基捷運與桃園機場捷運", "url": "https://train.sectools.tw/metro/", "description": "查詢北北基捷運、淡海與安坑輕軌、桃園機場捷運的站序與轉乘。從任一站出發體驗 3D 模擬駕駛，另收錄基隆捷運規劃站點。"}]}</script>
-<script defer src="/js/metro-network.js?v=2026121608"></script><script defer src="/js/metro-guide.js?v=2026121608"></script>
+<script defer src="/js/metro-network.js?v=2026121609"></script><script defer src="/js/metro-guide.js?v=2026121609"></script>
 </head><body class="guide">
 <header><nav class="wrap"><a href="/" class="brand"><svg aria-hidden="true" class="ico i-train" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15V6q0-3 3-3h8q3 0 3 3v9q0 3-3 3H8q-3 0-3-3Zm0-4h14M9 18l-3 3m9-3 3 3M9 14h.1m5.9 0h.1M12 4v7"/></svg><span>火車駕駛模擬</span></a>
-<a class="section-name" href="/metro/">捷運導覽</a><a class="back" href="/">回出發大廳 <svg aria-hidden="true" class="ico i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a></nav></header>
+<a class="section-name" href="/metro/">捷運導覽</a><a class="back" href="/">回出發大廳</a></nav></header>
 <main><section class="hero">
       <div class="scene"><svg class="city" viewBox="0 0 960 420" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
@@ -101,39 +101,44 @@
       <div class="wrap"><div class="kicker"><i></i> METRO GUIDE</div>
       <h1>北北基捷運<br>與桃園機場捷運</h1>
       <p>找車站、查轉乘，或選一段路自己開。</p><div class="lookup" hidden><label><svg aria-hidden="true" class="ico i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.5 5.5 5.5"/></svg>
-    <input id="lookup" type="search" aria-label="搜尋站名、站碼或路線" autocomplete="off" placeholder="站名、站碼或路線" aria-controls="results">
+    <input id="lookup" type="search" aria-label="搜尋站名、站碼、路線或景點" autocomplete="off" placeholder="站名、站碼、路線或景點" aria-controls="results">
     <kbd>/</kbd></label><div id="results" hidden></div></div>
       <div class="quick">常用車站<a href="/metro/station/r10/">台北車站</a>
       <a href="/metro/station/bl07/">板橋</a><a href="/metro/station/a12/">機場第一航廈</a></div></div></section>
       <div class="wrap"><div class="headrow"><h2>路線一覽</h2><nav class="filters" hidden><button data-group="全部" aria-pressed="true">全部</button><button data-group="台北捷運" aria-pressed="false">台北捷運</button><button data-group="新北捷運" aria-pressed="false">新北捷運</button><button data-group="桃園捷運" aria-pressed="false">桃園機捷</button><button data-group="基隆市政府" aria-pressed="false">基隆捷運</button></nav></div>
       <div class="boards"><a class="board" data-operator="台北捷運" href="/metro/br/"><b class="badge" style="--route:#ae6d2b">BR</b>
-        <span><strong>文湖線</strong><small>棕線</small><em>動物園 → 南港展覽館</em></span>
-        <span>24 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="台北捷運" href="/metro/r/"><b class="badge" style="--route:#d32946">R</b>
-        <span><strong>淡水信義線</strong><small>紅線</small><em>廣慈/奉天宮 → 淡水</em></span>
-        <span>28 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="台北捷運" href="/metro/r22a/"><b class="badge" style="--route:#cc5371">R22A</b>
-        <span><strong>新北投支線</strong><small>紅線支線</small><em>北投 → 新北投</em></span>
-        <span>2 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="台北捷運" href="/metro/g/"><b class="badge" style="--route:#00865c">G</b>
-        <span><strong>松山新店線</strong><small>綠線</small><em>新店 → 松山</em></span>
-        <span>19 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="台北捷運" href="/metro/g03a/"><b class="badge" style="--route:#619135">G03A</b>
-        <span><strong>小碧潭支線</strong><small>綠線支線</small><em>七張 → 小碧潭</em></span>
-        <span>2 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="台北捷運" href="/metro/o/"><b class="badge" style="--route:#e57b18">O</b>
-        <span><strong>中和新蘆線</strong><small>橘線</small><em>南勢角 → 迴龍／蘆洲</em></span>
-        <span>26 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="台北捷運" href="/metro/bl/"><b class="badge" style="--route:#1673bd">BL</b>
-        <span><strong>板南線</strong><small>藍線</small><em>頂埔 → 南港展覽館</em></span>
-        <span>23 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="新北捷運" href="/metro/y/"><b class="badge" style="--route:#e4b927">Y</b>
-        <span><strong>環狀線</strong><small>黃線</small><em>大坪林 → 新北產業園區</em></span>
-        <span>14 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="新北捷運" href="/metro/v/"><b class="badge" style="--route:#328ea9">V</b>
-        <span><strong>淡海輕軌</strong><small>綠山線・藍海線</small><em>紅樹林 → 崁頂／淡水漁人碼頭</em></span>
-        <span>14 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="新北捷運" href="/metro/k/"><b class="badge" style="--route:#827837">K</b>
-        <span><strong>安坑輕軌</strong><small>安坑線</small><em>雙城 → 十四張</em></span>
-        <span>9 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="新北捷運" href="/metro/lb/"><b class="badge" style="--route:#409cdd">LB</b>
-        <span><strong>三鶯線</strong><small>天藍線</small><em>頂埔 → 鶯桃福德</em></span>
-        <span>12 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="桃園捷運" href="/metro/a/"><b class="badge" style="--route:#8653b3">A</b>
-        <span><strong>桃園機場捷運</strong><small>機捷・普通車</small><em>台北車站 → 老街溪</em></span>
-        <span>22 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="board" data-operator="基隆市政府" href="/metro/sb/"><b class="badge" style="--route:#728598">SB</b>
-        <span><strong>基隆捷運</strong><small>規劃中</small><em>南港 → 八堵</em></span>
-        <span>13 站 <svg aria-hidden="true" class="ico i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a></div>
+        <span><strong>文湖線</strong><small>棕線</small><em>動物園 至 南港展覽館</em></span>
+        <span>24 站</span></a><a class="board" data-operator="台北捷運" href="/metro/r/"><b class="badge" style="--route:#d32946">R</b>
+        <span><strong>淡水信義線</strong><small>紅線</small><em>廣慈/奉天宮 至 淡水</em></span>
+        <span>28 站</span></a><a class="board" data-operator="台北捷運" href="/metro/r22a/"><b class="badge" style="--route:#cc5371">R22A</b>
+        <span><strong>新北投支線</strong><small>紅線支線</small><em>北投 至 新北投</em></span>
+        <span>2 站</span></a><a class="board" data-operator="台北捷運" href="/metro/g/"><b class="badge" style="--route:#00865c">G</b>
+        <span><strong>松山新店線</strong><small>綠線</small><em>新店 至 松山</em></span>
+        <span>19 站</span></a><a class="board" data-operator="台北捷運" href="/metro/g03a/"><b class="badge" style="--route:#619135">G03A</b>
+        <span><strong>小碧潭支線</strong><small>綠線支線</small><em>七張 至 小碧潭</em></span>
+        <span>2 站</span></a><a class="board" data-operator="台北捷運" href="/metro/o/"><b class="badge" style="--route:#e57b18">O</b>
+        <span><strong>中和新蘆線</strong><small>橘線</small><em>南勢角 至 迴龍／蘆洲</em></span>
+        <span>26 站</span></a><a class="board" data-operator="台北捷運" href="/metro/bl/"><b class="badge" style="--route:#1673bd">BL</b>
+        <span><strong>板南線</strong><small>藍線</small><em>頂埔 至 南港展覽館</em></span>
+        <span>23 站</span></a><a class="board" data-operator="新北捷運" href="/metro/y/"><b class="badge" style="--route:#e4b927">Y</b>
+        <span><strong>環狀線</strong><small>黃線</small><em>大坪林 至 新北產業園區</em></span>
+        <span>14 站</span></a><a class="board" data-operator="新北捷運" href="/metro/v/"><b class="badge" style="--route:#328ea9">V</b>
+        <span><strong>淡海輕軌</strong><small>綠山線・藍海線</small><em>紅樹林 至 崁頂／淡水漁人碼頭</em></span>
+        <span>14 站</span></a><a class="board" data-operator="新北捷運" href="/metro/k/"><b class="badge" style="--route:#827837">K</b>
+        <span><strong>安坑輕軌</strong><small>安坑線</small><em>雙城 至 十四張</em></span>
+        <span>9 站</span></a><a class="board" data-operator="新北捷運" href="/metro/lb/"><b class="badge" style="--route:#409cdd">LB</b>
+        <span><strong>三鶯線</strong><small>天藍線</small><em>頂埔 至 鶯桃福德</em></span>
+        <span>12 站</span></a><a class="board" data-operator="桃園捷運" href="/metro/a/"><b class="badge" style="--route:#8653b3">A</b>
+        <span><strong>桃園機場捷運</strong><small>機捷・普通車</small><em>台北車站 至 老街溪</em></span>
+        <span>22 站</span></a><a class="board" data-operator="基隆市政府" href="/metro/sb/"><b class="badge" style="--route:#728598">SB</b>
+        <span><strong>基隆捷運</strong><small>規劃中</small><em>南港 至 八堵</em></span>
+        <span>13 站</span></a></div>
       <aside class="note"><svg aria-hidden="true" class="ico i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM12 11v5m0-9v.2"/></svg><span>基隆捷運第一階段尚未通車，僅提供規劃資料與模擬試駕。實際班次、票價與營運異動請查閱各營運單位公告。</span></aside>
-      <p class="sources">路網資料　<a href="https://web.metro.taipei/pages2026/WebRouteMap">台北捷運 ↗</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10138">新北捷運 ↗</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10136">新北捷運 ↗</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10137">新北捷運 ↗</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10164">新北捷運 ↗</a>　<a href="https://www.tymetro.com.tw/tymetro-new/tw/_pages/travel-guide/A22">桃園捷運 ↗</a>　<a href="https://www.klcg.gov.tw/tw/tourism/2643.html">基隆市政府 ↗</a></p></div></main>
-<footer class="wrap"><a href="/">火車駕駛模擬</a><a href="/metro/">捷運導覽</a><span>網站策劃 陳勝舢</span></footer>
+      <section class="outings"><h2>搭捷運出遊</h2>
+      <a href="/metro/station/r07/"><img src="/art/stops/market.svg" width="320" height="240" alt="">
+        <span><small>R07　東門站</small><strong>從東門市場逛到永康街</strong></span></a><a href="/metro/station/g03a/"><img src="/art/stops/river.svg" width="320" height="240" alt="">
+        <span><small>G03A　小碧潭站</small><strong>到陽光橋看新店溪</strong></span></a><a href="/metro/station/a13/"><img src="/art/stops/flight.svg" width="320" height="240" alt="">
+        <span><small>A13　機場第二航廈站</small><strong>上觀景台看飛機</strong></span></a></section>
+      <p class="sources">路網資料　<a href="https://web.metro.taipei/pages2026/WebRouteMap">台北捷運</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10138">新北捷運</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10136">新北捷運</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10137">新北捷運</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10164">新北捷運</a>　<a href="https://www.tymetro.com.tw/tymetro-new/tw/_pages/travel-guide/A22">桃園捷運</a>　<a href="https://www.klcg.gov.tw/tw/tourism/2643.html">基隆市政府</a></p></div></main>
+<footer class="wrap"><a href="/">火車駕駛模擬</a><a href="/metro/">捷運導覽</a><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=metro&amp;utm_content=metro" target="_blank" rel="noopener">SecTools.tw</a></footer>
 </body></html>

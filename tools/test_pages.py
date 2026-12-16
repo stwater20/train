@@ -6,7 +6,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from xml.etree import ElementTree
 
-from metro import BY_NAME, CREDIT, LINES, station_path
+from metro import BY_NAME, brand, LINES, station_path
+from metro_spots import SPOTS
 from build_pages import ROOT, SITE, PATHS, ROUTE_KEYS, page_path
 
 
@@ -22,7 +23,8 @@ def main():
     drives = 0
     for path,lang in pages.items():
         html = (root/path.strip('/')/'index.html').read_text(encoding='utf-8')
-        assert CREDIT[lang] in html and f'rel="canonical" href="{SITE}{path}"' in html, path
+        credit = brand("metro", path.strip("/")) if path in guide else brand("guide", lang)
+        assert credit in html and f'rel="canonical" href="{SITE}{path}"' in html, path
         assert html.count('<h1')==1 and 'noindex' not in html, path
         title = re.search(r'<title>(.+?)</title>',html).group(1)
         desc = re.search(r'<meta name="description" content="(.+?)">',html).group(1)
@@ -50,8 +52,22 @@ def main():
         seen.add(path)
         todo.update(links[path]-seen)
     assert guide <= seen, guide-seen
+    active = {n for n, pairs in BY_NAME.items() if any(not LINES[k]['planned'] for k,c in pairs)}
+    assert set(SPOTS)==active, set(SPOTS)^active
+    for name in BY_NAME:
+        path = station_path(name)
+        html = (root/path.strip('/')/'index.html').read_text(encoding='utf-8')
+        if name not in active:
+            assert '本站特色' not in html and '規劃站點' in html, path
+            continue
+        spot = SPOTS[name]
+        image = f"/art/stops/{spot['art']}.svg"
+        assert image in html and (root/image[1:]).exists(), path
+        assert f"<h2>{spot['title']}</h2>" in html, path
+        target = re.search(r'href="(https://www.google.com/maps/search/[^"]+)"',html)
+        assert target and (spot['place'] or name) in parse_qs(urlparse(unescape(target[1])).query)['query'][0], path
     driver=(root/'metro/drive/index.html').read_text(encoding='utf-8')
-    assert 'noindex,follow' in driver and CREDIT['zh'] in driver
+    assert 'noindex,follow' in driver and brand('metro-drive') in driver
     print(f'{len(pages)} unique pages, {len(guide)} linked metro guides, {drives} valid station departures')
 
 

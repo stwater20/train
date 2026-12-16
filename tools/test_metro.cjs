@@ -12,13 +12,19 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
     const go=async url=>page.goto(base+url,{waitUntil:'domcontentloaded'});
     for(const path of ['/?lang=zh','/en/','/ja/']){
       await go(path);
-      const text=await page.locator('.lobby footer').textContent({timeout:6000});
-      assert.ok(text.includes(path.startsWith('/?')?'網站策劃 陳勝舢':'Sheng-Shan Chen'));
+      const credit=page.locator('.lobby footer .site-credit:last-child');
+      assert.equal(await credit.textContent({timeout:6000}),'SecTools.tw');
+      assert.match(await credit.getAttribute('href'),/^https:\/\/sectools\.tw\/\?.*utm_campaign=lobby/);
       assert.equal(await page.locator('.metro-entry a').getAttribute('href'),'/metro/');
     }
     await go('/metro/');
     const lines=await page.evaluate(()=>METRO.lines);
     assert.equal(await page.locator('.board').count(),Object.keys(lines).length);
+    await page.fill('#lookup','陽光橋');
+    await page.locator('#results a').first().click();
+    assert.equal(await page.locator('h1').innerText(),'小碧潭站');
+    assert.match(await page.locator('.local h2').innerText(),/陽光橋/);
+    assert.match(await page.locator('footer .site-credit').getAttribute('href'),/utm_content=metro%2Fstation%2Fg03a/);
     await page.fill('#lookup','A1');
     await page.locator('#results a').first().click();
     assert.equal(await page.textContent('h1'),'台北車站');
@@ -45,6 +51,7 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
     assert.deepEqual(planning,{count:170,disconnected:[],branches:['O12','O54'],coast:['V09','V26'],walk:['Y17'],planned:false});
     await go('/metro/station/sb22/');
     assert.equal(await page.locator('#planner').count(),0);
+    assert.equal(await page.locator('.local').count(),0);
     assert.match(await page.title(),/尚未通車/);
     await go('/metro/o/');
     await page.locator('[data-service="1"]').click();
@@ -60,6 +67,7 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
           const query=new URLSearchParams({line:key,start:codes[0],end:codes.at(-1)});
           await go('/metro/drive/?'+query);
           await page.waitForSelector('.metro-gate',{timeout:6000});
+          assert.equal(await page.locator('.metro-gate .station-feature').count(),line.planned?0:1);
           const res=await page.evaluate(()=>{
             sfxOn=false; voiceOn=false; renderLever=()=>{};
             endGame=()=>{S.phase='end';};

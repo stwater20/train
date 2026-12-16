@@ -6,15 +6,23 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from metro_data import STATIONS, LINES, NOTES, WALK
+from metro_spots import SPOTS
 
-VERSION = '2026121608'
-CREDIT = {'zh':'網站策劃 陳勝舢', 'en':'Website planning by Sheng-Shan Chen', 'ja':'サイト企画 Sheng-Shan Chen'}
+VERSION = '2026121609'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Metro guide & simulator (中文)', 'ja':'台北・新北・基隆・桃園の路線案内（中文）'}
 BY_NAME = {n:[] for n in NOTES}
 for key, line in LINES.items():
     for code in line['codes']:
         BY_NAME[STATIONS[code]].append((key, code))
 ON_FOOT = {STATIONS[a]:STATIONS[b] for pair in WALK for a,b in (pair,pair[::-1])}
+
+
+def brand(campaign, content=''):
+    params = dict(utm_source='train-game', utm_medium='referral', utm_campaign=campaign)
+    if content:
+        params['utm_content'] = content
+    url = escape('https://sectools.tw/?' + urlencode(params))
+    return f'<a class="site-credit" href="{url}" target="_blank" rel="noopener">SecTools.tw</a>'
 
 
 def slug(name):
@@ -46,13 +54,12 @@ def drive(key, start, end):
 
 
 def terminals(line):
-    return STATIONS[line['codes'][0]]+' → '+'／'.join(STATIONS[s[-1]] for s in line['services'])
+    return STATIONS[line['codes'][0]]+' 至 '+'／'.join(STATIONS[s[-1]] for s in line['services'])
 
 
 ART = (Path(__file__).resolve().parents[1]/'art/metro.svg').read_text(encoding='utf-8')
 GLYPHS = {
     'search':'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.5 5.5 5.5',
-    'arrow':'M3 12h18m-7-7 7 7-7 7',
     'chevron':'M9 5l7 7-7 7',
     'swap':'M7 20V4L3 8m14-4v16l4-4',
     'map':'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',
@@ -84,7 +91,7 @@ def chooser(key):
           <label><span>終點</span><select name="end">{dest}</select>{icon('chevron')}</label>
         </div>
         <div class="fare"><output>行駛 {len(service)-1} 站</output><span>駕駛・乘客視角</span></div>
-        <button class="action">{'規劃路段模擬試駕' if line['planned'] else '前往駕駛室'}{icon('arrow')}</button></form>'''
+        <button class="action">{'規劃路段模擬試駕' if line['planned'] else '前往駕駛室'}</button></form>'''
     return f'''<aside class="panel" id="ride"><h2>{icon('train')}選擇駕駛區間</h2>
       <div class="branches" hidden>{tabs}</div>{rows}
       <p>場景、站距與行車時間為遊戲設定。</p></aside>'''
@@ -92,13 +99,19 @@ def chooser(key):
 
 def sources(keys):
     links = dict.fromkeys(LINES[k]['source'] for k in keys)
-    return '<p class="sources">路網資料　'+'　'.join(f'<a href="{url}">{name} ↗</a>' for name,url in links)+'</p>'
+    return '<p class="sources">路網資料　'+'　'.join(f'<a href="{url}">{name}</a>' for name,url in links)+'</p>'
 
 
 def lookup():
     return f'''<div class="lookup" hidden><label>{icon('search')}
-    <input id="lookup" type="search" aria-label="搜尋站名、站碼或路線" autocomplete="off" placeholder="站名、站碼或路線" aria-controls="results">
+    <input id="lookup" type="search" aria-label="搜尋站名、站碼、路線或景點" autocomplete="off" placeholder="站名、站碼、路線或景點" aria-controls="results">
     <kbd>/</kbd></label><div id="results" hidden></div></div>'''
+
+
+def postcard(name):
+    spot = SPOTS[name]
+    return f'''<a href="{station_path(name)}"><img src="/art/stops/{spot['art']}.svg" width="320" height="240" alt="">
+        <span><small>{BY_NAME[name][0][1]}　{station_title(name)}</small><strong>{spot['title']}</strong></span></a>'''
 
 
 def hub():
@@ -109,7 +122,7 @@ def hub():
         tag = '規劃中' if line['planned'] else line['alias']
         rows += f'''<a class="board" data-operator="{line['source'][0]}" href="/metro/{key}/">{pill(key)}
         <span><strong>{line['name']}</strong><small>{tag}</small><em>{terminals(line)}</em></span>
-        <span>{len(line['codes'])} 站 {icon('chevron')}</span></a>'''
+        <span>{len(line['codes'])} 站</span></a>'''
     return f'''<section class="hero">
       <div class="scene">{ART}</div>
       <div class="wrap"><div class="kicker"><i></i> METRO GUIDE</div>
@@ -120,6 +133,8 @@ def hub():
       <div class="wrap"><div class="headrow"><h2>路線一覽</h2><nav class="filters" hidden>{filters}</nav></div>
       <div class="boards">{rows}</div>
       <aside class="note">{icon('info')}<span>基隆捷運第一階段尚未通車，僅提供規劃資料與模擬試駕。實際班次、票價與營運異動請查閱各營運單位公告。</span></aside>
+      <section class="outings"><h2>搭捷運出遊</h2>
+      {''.join(postcard(n) for n in ('東門','小碧潭','機場第二航廈'))}</section>
       {sources(LINES)}</div>'''
 
 
@@ -129,8 +144,10 @@ def track_row(key,code):
     if name in ON_FOOT:
         other=ON_FOOT[name]
         links+=f'<a class="walk" href="{station_path(other)}">{icon("walk")}{other}</a>'
-    return f'''<li><a class="stop" href="{station_path(name)}#{key}"><small>{code}</small>{name}</a>
-          <span class="links">{links}</span>{icon('chevron')}</li>'''
+    place = SPOTS.get(name, {}).get('place')
+    tip = f'<span class="nearby">{place}</span>' if place and not links and not LINES[key]['planned'] and name not in place else ''
+    return f'''<li><a class="stop" href="{station_path(name)}#{key}"><small>{code}</small>{name}{tip}</a>
+          <span class="links">{links}</span></li>'''
 
 
 def line_page(key):
@@ -148,8 +165,8 @@ def line_page(key):
         if common:
             tracks+=f'<h3>從{STATIONS[service[common-1]]}往{STATIONS[service[-1]]}</h3>'
         tracks+='<ol>'+''.join(track_row(key,c) for c in service[common:])+'</ol>'
-    classic={'a':('airport','長庚醫院 → 機場第一航廈'),'r':('tamsui','北投 → 淡水')}.get(key)
-    extra=f'<a class="more" href="/{classic[0]}/">經典景觀版　{classic[1]} ↗</a>' if classic else ''
+    classic={'a':('airport','長庚醫院 至 機場第一航廈'),'r':('tamsui','北投 至 淡水')}.get(key)
+    extra=f'<a class="more" href="/{classic[0]}/">經典景觀版　{classic[1]}</a>' if classic else ''
     return f'''<div style="--route:{line['color']}"><section class="line-hero">
       <div class="scene">{ART}</div>
       <div class="wrap"><div class="kicker">{line['source'][0]}　/　{line['alias']}</div>
@@ -182,7 +199,7 @@ def directions(key,code):
     status='（規劃中）' if line['planned'] else ''
     return f'''<section class="directions" id="line-{key}" style="--route:{line['color']}">
       <div class="headrow"><h2>{pill(key)}{line['name']}{status}</h2>
-      <a href="/metro/{key}/">全線站序 {icon('chevron')}</a></div>
+      <a href="/metro/{key}/">全線站序</a></div>
       {''.join(links.values())}<div class="note">{icon('info')}<span>{line['tip']}</span></div></section>'''
 
 
@@ -198,13 +215,26 @@ def neighbor(key,code,step):
     return ''.join(f'<a href="{station_path(n)}#{key}"><small>{c}</small><b>{n}</b></a>' for c,n in near.items())
 
 
+def feature(name):
+    if name not in SPOTS:
+        return f'<p class="intro">{NOTES[name]}</p>'
+    spot = SPOTS[name]
+    query = spot['place'] or ('捷運' + station_title(name))
+    url = 'https://www.google.com/maps/search/?' + urlencode(dict(api=1, query='台灣 ' + query))
+    return f'''<div class="local">
+      <img src="/art/stops/{spot['art']}.svg" width="320" height="240" alt="">
+      <div><small>本站特色</small><h2>{spot['title']}</h2></div>
+      <p class="intro">{NOTES[name]}</p>
+      <a href="{escape(url)}" target="_blank" rel="noopener">在地圖上看{spot['place'] or '車站周邊'}</a></div>'''
+
+
 def station_page(name):
     pairs=BY_NAME[name]
     planned=all(LINES[k]['planned'] for k,c in pairs)
     walk=''
     if name in ON_FOOT:
         other=ON_FOOT[name]
-        walk=f'<a class="walk" href="{station_path(other)}">{icon("walk")}步行至{station_title(other)}{icon("chevron")}</a>'
+        walk=f'<a class="walk" href="{station_path(other)}">{icon("walk")}步行至{station_title(other)}</a>'
     tabs,neighbors='',''
     for i,(k,code) in enumerate(pairs):
         line=LINES[k]
@@ -218,13 +248,13 @@ def station_page(name):
         <div class="fixed"><span>起點</span><strong>{name}</strong></div>
         <label><span>終點</span><input type="search" required id="destination" placeholder="輸入站名或站碼" list="destinations" autocomplete="off"></label></div>
         <datalist id="destinations"></datalist>
-        <button class="action">查詢搭法{icon('arrow')}</button><div id="itinerary" aria-live="polite"></div></form></aside>'''
+        <button class="action">查詢搭法</button><div id="itinerary" aria-live="polite"></div></form></aside>'''
     key,code=pairs[0]
     return f'''<section class="station-sign" style="--route:{LINES[key]['color']}"><div class="wrap">
       <nav class="line-tabs" aria-label="切換路線">{tabs}</nav>
       <div class="station-face"><h1>{station_title(name)}</h1>{neighbors}</div>
       </div><div class="sign-rail"></div></section>
-      <div class="wrap split station-layout"><article><p class="intro">{NOTES[name]}</p>{walk}</article>{planner}
+      <div class="wrap split station-layout"><article>{feature(name)}{walk}</article>{planner}
       <div class="stops">{''.join(directions(k,c) for k,c in pairs)}
       <p>模擬遊戲採用縮短的站距與示意場景。實際行程請以官方資訊為準。</p>
       {sources(k for k,c in pairs)}</div></div>'''
@@ -242,7 +272,7 @@ def build_metro(root, site, src):
     def page(path, title, desc, body, crumbs, schema):
         paths.append(path)
         crumbs = [('火車駕駛模擬','/'),('捷運導覽','/metro/')]+crumbs
-        nav = lookup() if path!='/metro/' else '<a class="back" href="/">回出發大廳 '+icon('arrow')+'</a>'
+        nav = lookup() if path!='/metro/' else '<a class="back" href="/">回出發大廳</a>'
         trail = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,
                      'name':label,'item':site+url} for i,(label,url) in enumerate(crumbs)]}
         data = json.dumps({'@context':'https://schema.org','@graph':[trail,{**schema,'url':site+path,'description':desc}]},ensure_ascii=False)
@@ -265,7 +295,7 @@ def build_metro(root, site, src):
 <header><nav class="wrap"><a href="/" class="brand">{icon('train')}<span>火車駕駛模擬</span></a>
 <a class="section-name" href="/metro/">捷運導覽</a>{nav}</nav></header>
 <main>{body}</main>
-<footer class="wrap"><a href="/">火車駕駛模擬</a><a href="/metro/">捷運導覽</a><span>{CREDIT['zh']}</span></footer>
+<footer class="wrap"><a href="/">火車駕駛模擬</a><a href="/metro/">捷運導覽</a>{brand('metro', path.strip('/'))}</footer>
 </body></html>
 ''')
 
@@ -290,16 +320,18 @@ def build_metro(root, site, src):
         codes = ' / '.join(dict.fromkeys(c for k,c in active or pairs))
         heading = title+' '+codes+'｜'+lines+('行車方向與轉乘' if active else '規劃站點（尚未通車）')
         k = pairs[0][0]
-        page(path,heading,heading+'。'+NOTES[name],station_page(name),[(LINES[k]['name'],f'/metro/{k}/'),(title,path)],
+        teaser = SPOTS[name]['title']+'。' if active else ''
+        page(path,heading,heading+'。'+teaser+NOTES[name],station_page(name),[(LINES[k]['name'],f'/metro/{k}/'),(title,path)],
              {'@type':'SubwayStation' if active else 'WebPage','name':title if active else heading,'identifier':codes})
 
     # Only the guide and metro game load this index. Ignore arbitrary query strings in search engines.
     network = dict(lines={k:{field:line[field] for field in ['name','badge','color','alias','services','tunnel','planned']}
-                   for k,line in LINES.items()},stops={c:[name,slug(name)] for c,name in STATIONS.items()},notes=NOTES,walk=WALK)
+                   for k,line in LINES.items()},stops={c:[name,slug(name)] for c,name in STATIONS.items()},
+                   notes=NOTES,spots=SPOTS,walk=WALK)
     (root/'js/metro-network.js').write_text('// Generated by tools/build_pages.py\nconst METRO = '+
              json.dumps(network,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
     driver = re.sub(r'<!--SEO-->.*?<!--/SEO-->', '<title>捷運模擬駕駛｜火車駕駛模擬</title>\n<meta name="robots" content="noindex,follow">',src,flags=re.S)
-    driver = re.sub(r'<!--ABOUT-->.*?<!--/ABOUT-->', f'<p class="foot"><a href="/metro/">捷運導覽</a> · {CREDIT["zh"]}</p>',driver,flags=re.S)
+    driver = re.sub(r'<!--ABOUT-->.*?<!--/ABOUT-->', f'<p class="foot"><a href="/metro/">捷運導覽</a> · {brand("metro-drive")}</p>',driver,flags=re.S)
     driver = driver.replace('</head>',f'<link rel="stylesheet" href="/css/metro.css?v={VERSION}">\n</head>')
     driver = driver.replace('<!--FORCE-->',f'''
 <script src="/js/metro-network.js?v={VERSION}"></script>

@@ -8,7 +8,7 @@ en/ 與 ja/ 底下的頁面會把 css/、js/ 路徑改成 ../。改完 index.htm
 """
 import io, json, os, re, datetime
 from html import escape
-from metro import build_metro, CREDIT, GUIDE
+from metro import build_metro, brand, GUIDE
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://train.sectools.tw'
@@ -297,7 +297,7 @@ li a:hover{background:rgba(255,255,255,.12)}
   <p>你要找的頁面不存在，可能是網址打錯或已經搬家。從下面選一條路線重新發車吧！</p>
   <a class="go" href="/">回到首頁・開始駕駛</a>
   __LINKS__
-  <a href="/metro/">捷運導覽</a> · 網站策劃 陳勝舢
+  <a href="/metro/">捷運導覽</a> · __BRAND__
 </main>
 </body>
 </html>
@@ -309,7 +309,7 @@ def not_found_page():
         items = ''.join(f'<li><a href="{page_path(lang, r)}" hreflang="{HTML_LANG[lang]}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
         home = {'zh': '中文首頁', 'en': 'English', 'ja': '日本語'}[lang]
         links += f'<ul lang="{HTML_LANG[lang]}"><li><a href="{page_path(lang)}" hreflang="{HTML_LANG[lang]}">{home}</a></li>{items}</ul>\n  '
-    return NOT_FOUND.replace('__LINKS__', links.strip())
+    return NOT_FOUND.replace('__LINKS__', links.strip()).replace('__BRAND__', brand('404'))
 
 def ads_block():
     if not ADSENSE_CLIENT:
@@ -330,7 +330,7 @@ def main():
             s = between(s, 'SEO', seo_block(lang, route))
             s = between(s, 'ADS', ads_block())
             about = route_about(lang, route) if route else TEXT[lang]['about']
-            credit = f'<p class="foot"><a href="/metro/" hreflang="zh-Hant">{escape(GUIDE[lang])}</a> · {CREDIT[lang]}</p>'
+            credit = f'<p class="foot"><a href="/metro/" hreflang="zh-Hant">{escape(GUIDE[lang])}</a> · {brand("guide", lang)}</p>'
             s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang) + '\n  ' + credit + '\n  <!--/ABOUT-->')
             s = header_block(s, lang, route)
             force = ''

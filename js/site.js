@@ -10,7 +10,6 @@ const SICON={
   shield:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l7 3v5.2c0 4.4-2.9 8.2-7 9.8-4.1-1.6-7-5.4-7-9.8V6z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>',
   info:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 11v6M12 7.4v.1"/></svg>',
   close:'<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg>',
-  out:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 16L16 8M9.5 8H16v6.5"/></svg>',
 };
 const ICON_SRC='/icons/icon.svg';
 
@@ -44,7 +43,7 @@ function aboutHTML(){
                          '運転台からマスコンとブレーキを操作し、制限速度と信号を守り、時刻表どおりに走って停止位置目標に先頭を合わせて止めよう。正確で定時なほど高得点。')}</p>
     <ul class="ab-feats">${feats.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('')}</ul>
     <a class="ghcard" href="${GH_URL}" target="_blank" rel="noopener"><span class="ghicon">${SICON.gh}</span><span><b>${L('在 GitHub 給我們一顆星','Give us a star on GitHub','GitHub でスターをお願いします')}</b><small>${L('原始碼公開。喜歡的話按個 ⭐，是我們繼續加新路線的最大動力！','The code is open. A ⭐ is what keeps new lines coming!','ソースコード公開中。⭐ が新路線追加のいちばんの励みです！')}</small></span><span class="ghstar">${SICON.star}${starCount}</span></a>
-    <a class="ab-link" href="${GH_URL}/issues" target="_blank" rel="noopener">${L('回報問題・許願新路線','Report a bug or request a line','不具合の報告・路線のリクエスト')} ${SICON.out}</a>
+    <a class="ab-link" href="${GH_URL}/issues" target="_blank" rel="noopener">${L('回報問題・許願新路線','Report a bug or request a line','不具合の報告・路線のリクエスト')}</a>
     ${typeof promoHTML==='function'?promoHTML():''}
   </div>`;
 }

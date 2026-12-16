@@ -44,7 +44,8 @@ function metroRoute(base,search){
       pos+=distance;
       leg=Math.round(distance*3.6/lineMax+lineMax/3.6+12+(seed===4?6:0));
     }
-    return {name,code,slug,en:code,ja:name,pos,leg,underground,note:METRO.notes[name],transfer:interchanges.get(name)?.join('、')};
+    return {name,code,slug,en:code,ja:name,pos,leg,underground,note:METRO.notes[name],
+      spot:line.planned?null:METRO.spots[name],transfer:interchanges.get(name)?.join('、')};
   });
   const params=new URLSearchParams({line:key,start:codes[0],end:codes.at(-1)});
   const title=line.planned?'規劃路段試駕':'捷運駕駛室';
@@ -55,16 +56,22 @@ function metroRoute(base,search){
     visElevate:true,stations,curves,grades,limits};
 }
 
+function stationFeature(st){
+  return `<a class="station-feature" href="/metro/station/${st.slug}/#${ROUTE.metro}" target="_blank" rel="noopener">
+    <img width="100" height="75" src="/art/stops/${st.spot.art}.svg" alt="">
+    <span><small>${st.code}　${st.name}</small><b>${st.spot.title}</b><span>看本站介紹</span></span></a>`;
+}
+
 function showMetroLobby(){
   const first=STATIONS[0],last=STATIONS.at(-1), url='/metro/'+ROUTE.metro+'/';
   const choices=(items,current)=>items.map(item=>'<option value="'+item.key+'"'+(item===current?' selected':'')+'>'+item.name+'</option>').join('');
-  const heading=first.name+' → '+last.name;
+  const heading=first.name+' 至 '+last.name;
   document.title=heading+'｜'+ROUTE.name+'・'+ROUTE.title;
   ov.scrollTop=0;
   ovCard.className='lobby metro-gate';
   ovCard.style.setProperty('--route',ROUTE.color);
   ovCard.innerHTML=`
-    <nav class="platform"><a href="${url}">← ${ROUTE.name}・重選區間</a><a href="/metro/">捷運導覽</a></nav>
+    <nav class="platform"><a href="${url}">${ROUTE.name}・重選區間</a><a href="/metro/">捷運導覽</a></nav>
     <div class="gate-art"><div class="scene">${$('metro-scene').innerHTML}</div><div class="platform">
       <div class="kicker">${ROUTE.name}　/　${ROUTE.desc}</div>
       <div class="heading"><b class="badge" style="--route:${ROUTE.color}">${ROUTE.badge}</b><h1>${heading}</h1></div>
@@ -79,13 +86,14 @@ function showMetroLobby(){
       <label>駕駛任務<select id="metroDuty"><option value="regular">各站停靠</option>
       ${jobKeys.map(k=>'<option value="'+k+'">'+serviceLabels[k]+'</option>').join('')}
       <option value="practice">終點站停車練習</option></select></label></div>
-      <div><button id="ovGo" class="action">開始駕駛 →</button>
+      <div><button id="ovGo" class="action">開始駕駛</button>
       <button class="btn" id="ovRide">${liIcon('seat')}乘客視角</button><button class="btn" id="ovTour">${liIcon('tour')}自動駕駛</button>
       <button class="btn" id="ovHelp">${liIcon('help')}操作說明</button></div>
       <p id="cabError" role="alert" hidden></p>
-      <details><summary>沿途停靠　${STATIONS.length} 站</summary><ol>${STATIONS.map(st=>'<li><a href="/metro/station/'+st.slug+'/"><small>'+st.code+'</small>'+st.name+'</a></li>').join('')}</ol></details>
+      <details><summary>沿途停靠　${STATIONS.length} 站</summary><ol>${STATIONS.map(st=>'<li><a href="/metro/station/'+st.slug+'/#'+ROUTE.metro+'"><small>'+st.code+'</small>'+st.name+'</a></li>').join('')}</ol></details>
+      ${first.spot?stationFeature(first):''}
       <p>${ROUTE.planned?'基隆捷運尚未通車，規劃站名可能調整。':''}場景、時刻與站距為遊戲設定。</p>
-    </main><footer class="platform"><a href="/">火車駕駛模擬</a><a href="${url}">查看完整站序</a><span>網站策劃 陳勝舢</span></footer>`;
+    </main><footer class="platform"><a href="/">火車駕駛模擬</a><a href="${url}">查看完整站序</a><a class="site-credit" href="${stUrl('metro-drive')}" target="_blank" rel="noopener">SecTools.tw</a></footer>`;
   $('metroEnv').onchange=e=>setEnv(e.target.value);
   $('metroDiff').onchange=e=>setDiff(e.target.value);
   $('ovGo').onclick=()=>startGame(false,{mode:$('metroDuty').value,stop:STATIONS.length-1});

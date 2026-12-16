@@ -210,9 +210,10 @@ function extrasStop(st,err){
   if(!S.tour && Math.abs(err)<=3) giveStamp(st);
   const last=S.next>=STATIONS.length-1;
   if(voiceOn && 'speechSynthesis' in window) try{ speechSynthesis.cancel(); }catch(e){}
-  if(!S.passenger) showFact(st);
+  if(!S.passenger||st.spot) showFact(st);
 }
 function extrasDepart(){
+  if(ROUTE.metro) factEl.hidden=true;
   const st=STATIONS[S.next]; if(!st) return;
   const last=S.next===STATIONS.length-1, A=S.ann||{};
   annSay(ANN.next(st,last));
@@ -346,11 +347,18 @@ const FACTS={
 const factEl=document.createElement('div'); factEl.className='fact'; factEl.hidden=true; factEl.setAttribute('role','status');
 document.querySelector('.stage').appendChild(factEl);
 let factTimer=0;
-function factLink(f){ return `<a href="${linkOf(f.link)}" target="_blank" rel="noopener">${LINKS[f.link].name} ↗</a>`; }
+function factLink(f){ return `<a href="${linkOf(f.link)}" target="_blank" rel="noopener">${LINKS[f.link].name}</a>`; }
 function showFact(st){
   const f=FACTS[st.name]; if(!f&&!st.note) return;
+  clearTimeout(factTimer);
+  if(st.spot){
+    if(tourCapEl) tourCapEl.hidden=true;
+    factEl.innerHTML=stationFeature(st);
+    factEl.hidden=false;
+    return;
+  }
   factEl.innerHTML=`<span class="eyebrow">${L('到站小知識','Station notes','駅の豆知識')} · ${stName(st)}</span><p>${st.note||f.t}</p><p class="more">${st.note?'':factLink(f)}</p>`;
-  factEl.hidden=false; clearTimeout(factTimer); factTimer=setTimeout(()=>factEl.hidden=true, 10000);
+  factEl.hidden=false; factTimer=setTimeout(()=>factEl.hidden=true, 10000);
 }
 /* 標題畫面：沿線景點清單 */
 function sightsHTML(){
@@ -359,10 +367,13 @@ function sightsHTML(){
 }
 /* 結算畫面：去現場搭一次 */
 function rideRealHTML(){
-  if(ROUTE.metro) return `<p><a href="/metro/${ROUTE.metro}/">${ROUTE.name}・${ROUTE.planned?'規劃站點':'沿線車站與轉乘'} →</a></p>`;
+  if(ROUTE.metro){
+    const last=STATIONS.at(-1);
+    return `${last.spot?stationFeature(last):''}<p><a href="/metro/${ROUTE.metro}/">${ROUTE.name}・${ROUTE.planned?'規劃站點':'沿線車站與轉乘'}</a></p>`;
+  }
   const AL=ROUTE.key==='alishan', JPR=!!ROUTE.japan, TS=ROUTE.key==='tamsui', KY=ROUTE.key==='keiyo', KK=ROUTE.key==='keikyu', AP=ROUTE.key==='airport', k=AP?'tymetro':KK?'keikyuweb':KY?'jreast':TS?'metro':JPR?'enoden':AL?'afrch':'tra';
   return `<a class="promo ride" href="${linkOf(k)}" target="_blank" rel="noopener"><span>${AP?'✈️':KK?'🔴':KY?'🎡':TS?'🚇':JPR?'🌊':AL?'🌄':'🚉'}</span>
-    <span><b>${L('到現場搭一次！','Ride it for real','実際に乗ってみよう')}</b><small>${AP?L('桃園機場捷運的時刻與票價','Airport MRT timetables and fares','空港MRTの時刻表と運賃'):KK?L('京急電鐵的路線與車票','Keikyū routes and tickets','京急電鉄の路線ときっぷ'):KY?L('JR 東日本的路線與車票','JR East routes and tickets','JR東日本の路線ときっぷ'):TS?L('台北捷運的路線圖與票價','Taipei Metro maps and fares','台北MRTの路線図と運賃'):JPR?L('江之電的路線、車票與沿線景點','Enoden routes, tickets and sights','江ノ電の路線・きっぷ・沿線観光'):AL?L('阿里山林鐵的時刻與訂票','Alishan Forest Railway timetables and tickets','阿里山林業鉄道の時刻表ときっぷ'):L('臺鐵花東線的時刻與訂票','Taiwan Railway timetables and tickets','台湾鉄道の時刻表ときっぷ')}</small></span><span aria-hidden="true">↗</span></a>`;
+    <span><b>${L('到現場搭一次！','Ride it for real','実際に乗ってみよう')}</b><small>${AP?L('桃園機場捷運的時刻與票價','Airport MRT timetables and fares','空港MRTの時刻表と運賃'):KK?L('京急電鐵的路線與車票','Keikyū routes and tickets','京急電鉄の路線ときっぷ'):KY?L('JR 東日本的路線與車票','JR East routes and tickets','JR東日本の路線ときっぷ'):TS?L('台北捷運的路線圖與票價','Taipei Metro maps and fares','台北MRTの路線図と運賃'):JPR?L('江之電的路線、車票與沿線景點','Enoden routes, tickets and sights','江ノ電の路線・きっぷ・沿線観光'):AL?L('阿里山林鐵的時刻與訂票','Alishan Forest Railway timetables and tickets','阿里山林業鉄道の時刻表ときっぷ'):L('臺鐵花東線的時刻與訂票','Taiwan Railway timetables and tickets','台湾鉄道の時刻表ときっぷ')}</small></span></a>`;
 }
 
 /* ---------- overlay fragments ---------- */
@@ -422,9 +433,9 @@ function bestKey(){ return ROUTE.key==='hualien' ? 'cabBest' : 'cabBest_'+ROUTE.
 function promoHTML(after){
   const url='https://sectools.tw/?utm_source=train-game&utm_medium=referral&utm_campaign='+(after?'end':'title');
   if(after) return `<a class="promo cta" href="${url}" target="_blank" rel="noopener">
-    <span class="sticon">${typeof SICON!=='undefined'?SICON.shield:'🛡️'}</span><span><b>${L('由 SecTools.tw 製作與維護','Made and maintained by SecTools.tw','制作・運営：SecTools.tw')}</b><small>${L('我們也做免費的線上資安工具，有空可以看看','We also build free online security tools — have a look sometime','無料のオンラインセキュリティツールも作っています')}</small></span><span aria-hidden="true">↗</span></a>`;
+    <span class="sticon">${typeof SICON!=='undefined'?SICON.shield:'🛡️'}</span><span><b>${L('由 SecTools.tw 製作與維護','Made and maintained by SecTools.tw','制作・運営：SecTools.tw')}</b><small>${L('我們也做免費的線上資安工具，有空可以看看','We also build free online security tools — have a look sometime','無料のオンラインセキュリティツールも作っています')}</small></span></a>`;
   return `<a class="promo" href="${url}" target="_blank" rel="noopener">
-    <span class="sticon">${typeof SICON!=='undefined'?SICON.shield:'🛡️'}</span><span><small>${L('本遊戲由','This game is','このゲームは')}</small><b>${L('SecTools.tw 製作與維護','made and maintained by SecTools.tw','SecTools.tw が制作・運営')}</b><small>${L('也來看看我們的線上資安工具','Check out our free online security tools','無料のオンラインセキュリティツールもどうぞ')}</small></span><span aria-hidden="true">↗</span></a>`;
+    <span class="sticon">${typeof SICON!=='undefined'?SICON.shield:'🛡️'}</span><span><small>${L('本遊戲由','This game is','このゲームは')}</small><b>${L('SecTools.tw 製作與維護','made and maintained by SecTools.tw','SecTools.tw が制作・運営')}</b><small>${L('也來看看我們的線上資安工具','Check out our free online security tools','無料のオンラインセキュリティツールもどうぞ')}</small></span></a>`;
 }
 
 /* ---------- 解鎖旗標與車種 ---------- */

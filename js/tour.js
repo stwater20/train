@@ -64,7 +64,7 @@ function tourUI(){
   if(tourBar) return;
   tourCapEl=document.createElement('div'); tourCapEl.className='tourcap'; tourCapEl.hidden=true; document.querySelector('.stage').appendChild(tourCapEl);
   tourBar=document.createElement('div'); tourBar.className='tourbar'; tourBar.hidden=true;
-  tourBar.innerHTML=`<button type="button" class="btn" data-yaw="-1">${liIcon('left')}${L('看左邊','Left','左')}</button><button type="button" class="btn" data-yaw="0">${L('前方','Ahead','前')}</button><button type="button" class="btn" data-yaw="1">${L('看右邊','Right','右')}${liIcon('right')}</button>
+  tourBar.innerHTML=`<button type="button" class="btn" data-yaw="-1">${L('看左邊','Left','左')}</button><button type="button" class="btn" data-yaw="0">${L('前方','Ahead','前')}</button><button type="button" class="btn" data-yaw="1">${L('看右邊','Right','右')}</button>
     <button type="button" class="btn" id="tourSpd" title="${L('觀光倍速','Tour speed','再生速度')}">1×</button><button type="button" class="btn" id="tourExit">${L('結束觀光','End tour','観光をやめる')}</button>`;
   document.querySelector('.route').after(tourBar);
   tourBar.querySelectorAll('[data-yaw]').forEach(b=>b.addEventListener('click',()=>tourLook(+b.dataset.yaw)));
@@ -123,12 +123,12 @@ function tourDrive(){
 }
 /* 景點解說 */
 function tourTickPOI(){
-  if(!S.tour||S.phase!=='run'||S.paused) return;
+  if(!S.tour||S.phase!=='run'||S.paused||S.doors) return;
   (TOUR_POI[ROUTE.key]||[]).forEach((p,i)=>{ if(tourSeen[i]) return; if(S.pos>p[0]-260 && S.pos<p[0]+80){ tourSeen[i]=true; tourCaption(p); } });
 }
 let tourCapTimer=0;
 function tourCaption([s,side,name,desc]){
-  const arrow=side==='L'?L('◀ 左手邊','◀ On your left','◀ 左手'):side==='R'?L('右手邊 ▶','On your right ▶','右手 ▶'):L('▲ 前方','▲ Ahead','▲ 前方');
+  const arrow=ROUTE.metro?(ROUTE.planned?'規劃站點':'下一站'):side==='L'?L('◀ 左手邊','◀ On your left','◀ 左手'):side==='R'?L('右手邊 ▶','On your right ▶','右手 ▶'):L('▲ 前方','▲ Ahead','▲ 前方');
   tourCapEl.innerHTML=`<small>${arrow}</small><b>${name}</b><span>${desc}</span>`; tourCapEl.hidden=false; tourCapEl.classList.remove('in'); void tourCapEl.offsetWidth; tourCapEl.classList.add('in');
   if(side!=='F'){
     const turn=document.createElement('button');

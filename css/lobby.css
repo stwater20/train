@@ -57,7 +57,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .postmark{width:clamp(64px,5.6vw,86px);color:var(--amber);opacity:.85;flex:none}
 .postmark text{font:900 10.5px Arial,sans-serif;letter-spacing:.15em;text-anchor:middle}
 .termini{gap:16px;font-size:clamp(23px,1.95vw,31px);line-height:1.4;letter-spacing:.06em;font-weight:700}
-.termini svg{width:39px;height:24px;transform:scaleX(1.5);stroke-width:1.5}
+.termini small{font-size:.72em;font-weight:500;color:var(--muted)}
 .line-stats{margin-top:16px;font-size:15px;font-weight:550;color:var(--subtle);white-space:nowrap}
 .line-stats>*{gap:7px}
 .line-stats>*+*:before{content:"";width:1px;height:15px;background:#94a5b275;margin:0 10px 0 17px}
@@ -194,7 +194,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .lobby footer :is(button,a){display:flex;align-items:center;gap:6px}
 .lobby footer svg{width:17px;height:17px}
 .lobby footer :is(button,a):hover{color:var(--amber)}
-#ovShareSite{margin-left:auto}
+.lobby footer .site-credit{margin-left:auto;color:var(--amber);font-weight:700}
 /* 對話框共用淺色版面 */
 .overlay.is-title:has(dialog[open]){overflow:hidden}
 .lobby dialog{color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0;width:min(700px,92%);max-height:85dvh;background:var(--panel-2);overscroll-behavior:contain;box-shadow:0 16px 54px #04070b80}
@@ -305,7 +305,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .lobby .journey .platform{padding-block:28px}
   .journey .journey-copy{max-width:46%}
   :lang(en) .journey .termini{font-size:16px;gap:12px}
-  :lang(en) .journey .termini svg{width:26px;transform:scaleX(1.2)}
   :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovRide){padding-inline:12px;font-size:14px;white-space:nowrap}
   .journey .line-title{gap:12px}
   .journey:not([data-line="hualien"],[data-line="enoden"]) .line-title h1{font-size:4.7vw}
@@ -338,7 +337,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .lobby .journey:not([data-line="hualien"],[data-line="enoden"]) .line-title h1{font-size:clamp(24px,6.05vw,42px)}
   .lobby .journey .postmark{width:42px}
   .termini{justify-self:end;gap:10px;font-size:clamp(16px,4.5vw,22px);letter-spacing:.01em}
-  .termini svg{width:21px;height:18px;transform:scaleX(1.25)}
   .line-stats,.depart-buttons,#cabError{grid-column:1/-1;margin:0}
   .line-stats{font-size:14px;gap:6px}
   .line-stats>*+*:before{margin:0 4px 0 10px}
@@ -402,7 +400,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .line-card{border-radius:12px}
   .line-card[aria-current]:after{border-width:2px}
   .lobby footer{justify-content:center}
-  #ovShareSite{margin-left:0}
   #lobbyPanel{padding:16px}
   :lang(en) .lobby-logo{font-size:16px}
   :lang(ja) .lobby-logo{font-size:14px}

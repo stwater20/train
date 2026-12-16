@@ -33,7 +33,7 @@ const lobbyPaths={
   tutorial:'M2 9l10-5 10 5-10 5zM6 11v5q6 5 12 0v-5m4-2v7',
   help:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
   globe:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z',
-  down:'M6 9l6 6 6-6',right:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',arrow:'M2 12h20l-6-6m6 6-6 6',
+  down:'M6 9l6 6 6-6',right:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',
   settings:'M10 2h4l.7 2.6 2 .9 2.5-1.2 2.1 3.6-2 2 .1 2.3 2.2 1.7-1.9 3.8-2.8-.8-1.9 1.4-.4 3.2h-5l-.5-3.2-1.9-1.4-2.8.8-2-3.8 2.2-1.7.1-2.3-2-2 2.1-3.6 2.5 1.2 2-.9ZM15.5 11.8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z',
   sound:'M3 9h4l5-4v14l-5-4H3zM16 8.5q3.5 3.5 0 7M19 5.5q6 6.5 0 13',
   mute:'M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5',
@@ -127,7 +127,7 @@ function heroHTML(){
     <div class="platform"><div class="journey-copy">
       <div class="line-code"><b>${REGION} ${LINE_NO}</b>${regionName(REGION)}<span></span>${LINE_AREA}</div>
       <div class="line-title"><h1>${LINE_NAME}</h1>${postmark()}</div>
-      <div class="termini"><span>${stName(STATIONS[0])}</span>${liIcon('arrow')}<span>${stName(STATIONS.at(-1))}</span></div>
+      <div class="termini"><span>${stName(STATIONS[0])}</span><small>${L('至','to','〜')}</small><span>${stName(STATIONS.at(-1))}</span></div>
       <div class="line-stats">
         <button type="button" data-dialog="stops" title="${lobbyLabel.stops}">${liIcon('station')}${STATIONS.length} ${L('站','stations','駅')}</button>
         <span>${liIcon('stops')}${END/1000} km</span>
@@ -190,7 +190,7 @@ function catalogueHTML(){
           <div class="line-illustration"><img alt="" src="${painting(key)}" loading="lazy">
             <span>${region} ${n}</span>${active?'<i>'+liIcon('check')+'</i>':''}
           </div>
-          <div class="line-caption"><b>${name}</b><small>${stName(stations[0])} → ${stName(stations.at(-1))}</small></div>
+          <div class="line-caption"><b>${name}</b><small>${stName(stations[0])} ${L('至','to','〜')} ${stName(stations.at(-1))}</small></div>
         </a>`;
       }).join('')}
     </nav>
@@ -206,7 +206,7 @@ function updateDeparture(){
   $('cabPicks').innerHTML=picksHTML();
   $('lineNotes').innerHTML=stopListHTML()+routeNotesHTML();
   const guide={airport:'a',tamsui:'r'}[ROUTE.key];
-  if(guide) $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="/metro/${guide}/">${L('查看全線站序與區間駕駛','Full line & section simulator (中文)','全駅の案内と区間運転（中国語）')} →</a>`);
+  if(guide) $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="/metro/${guide}/">${L('查看全線站序與區間駕駛','Full line & section simulator (中文)','全駅の案内と区間運転（中国語）')}</a>`);
   animateSchedule();
 }
 // 縮時播放本班時刻表，依各站到達、發車時間停靠。
@@ -337,18 +337,17 @@ function showLobby(){
           <span class="route-bars" aria-hidden="true"><i></i><i></i><i></i></span>
           <span><strong>${L('北北基捷運・桃園機捷','Metro lines & stations','台北・新北・基隆・桃園の路線案内')}</strong>
           <small>${L('查站名、找轉乘，選一段自己開','Choose a section to drive · Guide in Chinese','駅・乗換検索と区間運転（中国語）')}</small></span>
-          <b>${L('捷運導覽','Explore','路線一覧')} →</b>
+          <b>${L('捷運導覽','Explore','路線一覧')}</b>
         </a>
       </div>
       ${catalogueHTML()}
       <section class="platform route-guide"><h2>${LINE_NAME} · ${lobbyLabel.stops}</h2><div id="lineNotes"></div></section>
     </main>
     <footer class="platform">
-      <a href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>
       <button data-dialog="about" type="button">${lobbyLabel.about}</button>
       <a href="${GH_URL}" rel="noopener" target="_blank">${SICON.gh} GitHub</a>
-      <span>${L('網站策劃 陳勝舢','Website planning by Sheng-Shan Chen','サイト企画 Sheng-Shan Chen')}</span>
       <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
+      <a class="site-credit" href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>
     </footer>
     <dialog id="lobbyDialog" aria-labelledby="lobbyHeading">
       <header><h2 id="lobbyHeading"></h2><button type="button" aria-label="${L('關閉','Close','閉じる')}">${SICON.close}</button></header>

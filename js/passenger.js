@@ -14,7 +14,7 @@ function rideUI(){
   const bar=$('seatBar');
   bar.innerHTML=[[-1,L('左窗','Left','左窓')],[0,aisleLabel],[1,L('右窗','Right','右窓')]].map(([d,t])=>
     `<button type="button" data-seat="${d}">${t}</button>`).join('')+
-    `<button type="button" id="backToCab">${cabLabel}${liIcon('right')}</button>`;
+    `<button type="button" id="backToCab">${cabLabel}</button>`;
   bar.querySelectorAll('[data-seat]').forEach(btn=>btn.onclick=()=>selectSeat(+btn.dataset.seat));
   $('backToCab').onclick=()=>setPassenger(false);
   const canvas=$('view');
@@ -72,7 +72,7 @@ function setPassenger(on,side=defaultSide()){
   $('seatBar').hidden=!on||S.tour;
   if(tourBar) tourBar.querySelector('[data-yaw="0"]').textContent=on?aisleLabel:L('前方','Ahead','前');
   if(on){
-    factEl.hidden=true;
+    if(!S.doors||!STATIONS[S.next]?.spot) factEl.hidden=true;
     selectSeat(side);
     S.lookNow=S.look;
     if(!S.tour) toast(L('手動駕駛中，仍需控制車速與停站','Manual driving remains active. Watch your speed and stops.','手動運転中です。速度と停車位置にご注意ください。'));
@@ -111,19 +111,25 @@ function buildCarriage(){
     }
     const box=(c,x,y,z,w,h,d,rx=0,ry=0,rz=0)=>shape(boxGeo,c,x,y,z,w,h,d,rx,ry,rz);
     const tube=(c,x,y,z,r,h,rx=0,rz=0)=>shape(tubeGeo,c,x,y,z,r,h,r,rx,0,rz);
-    function finish(){
+    function finish(count=0){
       const geometry=new T.BufferGeometry();
       geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
       geometry.setAttribute('color',new T.Float32BufferAttribute(col,3));
       geometry.setIndex(idx);
-      parent.add(new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,fog:false})));
+      const material=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,fog:false});
+      const mesh=count?new T.InstancedMesh(geometry,material,count):new T.Mesh(geometry,material);
+      parent.add(mesh);
+      return mesh;
     }
     return {box,tube,shape,finish};
   }
   const {box,tube,finish}=batch(group);
+  const railX=.69,railY=2.13;
+  const anchors=Array.from({length:30},(_,i)=>(i-14.5)*.62);
   const strip=(c,x,y,w,h)=>box(c,x,y,0,w,h,19.2);
   strip(wood?0x786050:0x64747d,0,-.05,2.9,.1);
   strip(0xebe9de,0,2.45,2.9,.12);
+  const hasPosters=STATIONS.some(st=>st.spot);
   for(const side of [-1,1]){
     const x=side*1.415;
     strip(edge,x,2.25,.12,.36);
@@ -133,7 +139,7 @@ function buildCarriage(){
     strip(warm,side*.76,2.34,.16,.12);
     strip(0x95a0a2,side*.64,2.36,.013,.06);
     for(let i=0;i<5;i++) strip(0x939d9c,side*(.22+.042*i),2.388,.018,.008);
-    tube(steel,side*.69,2.13,0,.024,19.2,Math.PI/2);
+    tube(steel,side*railX,railY,0,.024,19.2,Math.PI/2);
     for(let i=-2;i<=1;i++){
       const z=i*4.8;
       // 門洞中心在兩排座椅之間；左右各有獨立的兩扇滑門。
@@ -167,6 +173,7 @@ function buildCarriage(){
         box(0xe3e8e8,side*1.273,1.45,z+sign*1.342,.008,1.03,.013);
         box(edge,side*1.318,1.04,z+sign*1.656,.02,2.08,.028);
         tube(steel,side*.803,1.29,z+sign*1.477,.027,1.69);
+        tube(steel,side*(.803+railX)/2,railY,z+sign*1.477,.025,.14,0,Math.PI/2);
         tube(0xeaf0ef,side*.777,1.29,z+sign*1.477,.003,1.69);
         box(0x778d95,side*1.03,.62,z+sign*1.488,.47,.46,.035);
         tube(steel,side*1.031,.86,z+sign*1.488,.027,.49,0,Math.PI/2);
@@ -190,8 +197,9 @@ function buildCarriage(){
           box(0xabb9b8,side*1.193,.693,seatZ+sign*.262,.007,.391,.006,0,0,-side*.13);
         }
       }
-      tube(steel,side*.69,2.25,z,.018,.27);
+      tube(steel,side*railX,2.26,z,.018,.29);
     }
+    for(const z of anchors) tube(steel,side*railX,railY,z,.032,.058,Math.PI/2);
   }
   // 車廂端門與貫通道
   for(const z of [-9.58,9.58]){
@@ -203,33 +211,60 @@ function buildCarriage(){
     box(0x40505b,0,1.348,face-Math.sign(z)*.08,.61,.81,.012);
     box(accent,0,.795,face-Math.sign(z)*.08,.925,.064,.018);
   }
+  // 近端海報嵌在右側座椅隔板，靠走道的一邊與立桿相接。
+  const dividerZ=4.8-1.488;
+  if(hasPosters) box(steel,1.036,1.203,dividerZ,.47,.69,.028);
   finish();
-  // 吊環與列車加減速同步。整側共用一支轉軸。
+  // 每條吊帶的原點都在自己的固定扣。先旋轉，再平移至橫桿，避免整排繞車廂中心擺動。
   const ring=new T.TorusGeometry(.064,.012,7,20);
   for(const side of [-1,1]){
-    const row=new T.Group(), parts=batch(row);
-    for(let i=-14;i<=14;i++){
-      const z=i*.59+.295;
-      parts.box(0x53585a,0,-.091,z,.018,.19,.035);
-      parts.tube(steel,0,0,z,.032,.055,Math.PI/2);
-      parts.shape(ring,i%6===0?0xffb948:0xfff9e8,0,-.24,z,1,1,1,0,side*.85,0);
+    const row=new T.Group();
+    row.position.set(side*railX,railY,0);
+    for(const priority of [false,true]){
+      const points=anchors.filter((z,i)=>(i%6===3)===priority);
+      const parts=batch(row);
+      parts.box(0x53585a,0,-.09,0,.018,.18,.035);
+      parts.shape(ring,priority?0xffb948:0xfff9e8,0,-.235,0,1,1,1,0,-side*.52,0);
+      const mesh=parts.finish(points.length);
+      mesh.userData.anchors=points;
+      mesh.frustumCulled=false;
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     }
-    parts.finish(); row.position.set(side*.69,2.13,0); group.add(row); straps.push(row);
+    group.add(row); straps.push(row);
   }
+  let previousLean;
+  function swing(lean){
+    if(lean===previousLean) return;
+    previousLean=lean;
+    matrix.makeRotationX(lean);
+    for(const row of straps) for(const mesh of row.children){
+      mesh.userData.anchors.forEach((z,i)=>mesh.setMatrixAt(i,matrix.setPosition(0,0,z)));
+      mesh.instanceMatrix.needsUpdate=true;
+    }
+  }
+  swing(0);
   ring.dispose(); tubeGeo.dispose(); boxGeo.dispose();
   // 路線色、停靠站與月台方向隨進站狀態更新。
   const sign=document.createElement('canvas'); sign.width=1024; sign.height=160;
   const ctx=sign.getContext('2d'), tex=new T.CanvasTexture(sign); tex.encoding=T.sRGBEncoding;
   const panel=new T.MeshBasicMaterial({map:tex,toneMapped:false});
-  const board=(x,y,z,yaw,w,h)=>{
-    const plane=new T.Mesh(new T.PlaneGeometry(w,h),panel);
+  const board=(x,y,z,yaw,w,h,material=panel)=>{
+    const plane=new T.Mesh(new T.PlaneGeometry(w,h),material);
     plane.position.set(x,y,z); plane.rotation.y=yaw; group.add(plane);
   };
   for(const side of [-1,1]) for(const z of [-7.2,-2.4,2.4,7.2]) board(side*1.304,2.231,z,-side*Math.PI/2,1.35,.212);
   const caseBox=new T.Mesh(new T.BoxGeometry(1.49,.33,.145),new T.MeshBasicMaterial({color:rubber}));
-  caseBox.position.set(0,2.217,.3); group.add(caseBox); board(0,2.218,.377,1e-8,1.43,.243);
+  caseBox.position.set(0,2.217,0); group.add(caseBox); board(0,2.218,.077,0,1.43,.243);
+  let poster;
+  if(hasPosters){
+    poster=stationPoster();
+    board(1.036,1.205,dividerZ+.016,0,.43,.645,poster.material);
+    board(.905,1.35,-9.52,0,.56,.84,poster.material);
+    board(-.905,1.35,9.52,Math.PI,.56,.84,poster.material);
+  }
   function updateSign(){
     const next=STATIONS[S.next]||STATIONS.at(-1);
+    if(poster) poster.update(next);
     ctx.fillStyle='#091016';ctx.fillRect(0,0,1024,160);
     ctx.fillStyle=accent;ctx.fillRect(0,0,18,160);
     ctx.fillStyle='#e1edec';ctx.textBaseline='middle';
@@ -247,7 +282,39 @@ function buildCarriage(){
     tex.needsUpdate=true;
   }
   R3.scene.add(group);
-  return {group,doors,straps,updateSign};
+  return {group,doors,straps,swing,updateSign};
+}
+
+// 共用一張畫布。只在站點改變時更新，避免慢載入的上一張圖蓋住新站名。
+function stationPoster(){
+  const canvas=document.createElement('canvas');
+  canvas.width=512; canvas.height=768;
+  const ctx=canvas.getContext('2d'), texture=new THREE.CanvasTexture(canvas);
+  texture.encoding=THREE.sRGBEncoding;
+  const material=new THREE.MeshBasicMaterial({map:texture,toneMapped:false,fog:false});
+  let current;
+  function update(st){
+    if(st===current||!st.spot) return;
+    current=st;
+    ctx.fillStyle='#fff4d9'; ctx.fillRect(0,0,512,768);
+    ctx.fillStyle='#15354a'; ctx.fillRect(0,0,512,440);
+    ctx.fillStyle='#fdb456'; ctx.fillRect(28,414,104,8);
+    ctx.fillStyle='#15354a';
+    ctx.font='700 44px '+SHARE_FONT; ctx.fillText(st.code,28,500,450);
+    ctx.font='900 84px '+SHARE_FONT; ctx.fillText(st.name,25,598,458);
+    ctx.font='700 43px '+SHARE_FONT; ctx.fillText(st.spot.title,28,665,456);
+    ctx.fillStyle='#2d6371'; ctx.font='700 30px '+SHARE_FONT;
+    ctx.fillText('SecTools.tw',484-ctx.measureText('SecTools.tw').width,741);
+    texture.needsUpdate=true;
+    const art=new Image();
+    art.onload=()=>{
+      if(st!==current) return;
+      ctx.drawImage(art,0,0,512,384);
+      texture.needsUpdate=true;
+    };
+    art.src='/art/stops/'+st.spot.art+'.svg';
+  }
+  return {material,update};
 }
 
 function passengerCamera(dt){
@@ -270,8 +337,8 @@ function passengerCamera(dt){
   const amt=S.doors?smooth(0,.85,Math.min(t-S.boarded[S.next],S.dwell)):0;
   for(const d of car.doors) d.slide.position.z=d.base+(d.side===seatSide()?amt*d.leaf*.7:0);
   const moving=Math.min(1,S.v/10), quiet=reduceMotion.matches;
-  const lean=quiet?0:clamp(S.acc*.14,-.21,.21)+Math.sin(3*t)*.027*moving;
-  car.straps.forEach(row=>row.rotation.x=lean);
+  const lean=quiet?0:clamp(-Math.atan(S.acc/9.81),-.2,.2)+Math.sin(3*t)*.027*moving;
+  car.swing(lean);
   const diff=S.look-S.lookNow;
   if(!S.paused) S.lookNow+=diff*(quiet?1:1-Math.exp(-dt*9));
   const side=Math.sin(S.lookNow), across=Math.abs(side);

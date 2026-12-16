@@ -233,10 +233,10 @@ kbd{line-height:1.3;vertical-align:.08em}
 /* ---------- 推薦連結 ---------- */
 .promo{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel-3);color:var(--ink);text-decoration:none}
 .promo:hover{border-color:var(--amber)}
-.promo b{display:block;font-size:14px}
+.promo b{display:block;font-size:14px;color:var(--amber)}
 .promo small{display:block;font-size:12px;color:var(--muted)}
 .promo > span:first-child{font-size:22px}
-.promo > span:last-child{color:var(--amber)}
+.promo:not(.gh){grid-template-columns:auto 1fr}
 .foot{margin:0;color:var(--muted);font-size:12.5px}
 .foot a{color:var(--amber)}
 

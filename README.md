@@ -268,5 +268,7 @@ js/main.js        主迴圈與啟動
 [捷運導覽](https://train.sectools.tw/metro/)以繁體中文提供路線介紹、車站轉乘、目的地查詢與雙向區間駕駛。機捷使用普通車的停靠順序。基隆捷運第一階段只供規劃預覽和模擬試駕，轉乘查詢會排除未通車路線。車站名稱與順序依各路線頁所列的官方資料，遊戲場景、速限、坡度和時間經過縮編。
 
 - 在 `tools/metro_data.py` 編輯站序和筆記。共站依站名合併，分岔路線要分別列出每條直通路徑。站外步行連接列在 `WALK`。
+- 在 `tools/metro_spots.py` 編輯本站特色。每行依序填站名、海報標題及選填的地圖搜尋地標，沒填地標時地圖會搜尋車站。導覽、車站頁與車內海報共用 `art/stops/` 的插畫。
 - 執行 `python3 -B tools/build_pages.py` 更新 `metro/`、`js/metro-network.js` 和網站地圖。每條路線和每座車站各有固定網址，車站網址沿用最先登記的站碼。帶有起訖參數的遊戲頁設定為 `noindex`。
 - 執行 `python3 -B tools/test_pages.py` 檢查靜態頁、導覽連結及區間。啟動本機伺服器後，在有 Playwright 與 Chrome 的環境執行 `node tools/test_metro.cjs 8000` 測試查詢、分支和雙向停站。
+- 執行 `node tools/test_carriage.cjs 8000` 檢查吊環支點、加減速、減少動態效果與開關門時的車站介紹。

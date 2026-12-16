@@ -10,7 +10,7 @@
       entries.push({name:label,detail:line.badge+' · '+line.alias,path:'/metro/'+key+'/'});
       for(const code of new Set(line.services.flat())){
         const [name,id]=METRO.stops[code];
-        if(!stations.has(name)) stations.set(name,{name,detail:'',path:'/metro/station/'+id+'/'});
+        if(!stations.has(name)) stations.set(name,{name,detail:'',path:'/metro/station/'+id+'/',spot:METRO.spots[name]});
         const row=stations.get(name);
         row.detail+=(row.detail?' · ':'')+code+(line.planned?' 規劃中':'');
       }
@@ -22,18 +22,23 @@
       results.replaceChildren();
       results.hidden=!q;
       if(!q) return;
-      const matches=entries.filter(row=>normalize(row.name+' '+row.detail).includes(q));
-      const score=row=>normalize(row.name)===q||row.detail.split(/[ /]/).some(c=>normalize(c)===q)?0:1;
+      const score=row=>{
+        if(normalize(row.name)===q||row.detail.split(/[ /]/).some(c=>normalize(c)===q)) return 0;
+        if(normalize(row.name+' '+row.detail).includes(q)) return 1;
+        if(row.spot && [row.spot.place,row.spot.title].some(t=>normalize(t).includes(q))) return 2;
+        return 3;
+      };
+      const matches=entries.filter(row=>score(row)<3);
       const via=Object.entries(METRO.lines).find(([,line])=>line.services.some(path=>path.some(c=>normalize(c)===q)));
       for(const row of matches.sort((a,b)=>score(a)-score(b))){
         const link=document.createElement('a'), detail=document.createElement('small');
         link.href=row.path+(via&&row.path.includes('/station/')?'#'+via[0]:'');
         link.textContent=row.name;
-        detail.textContent=row.detail;
+        detail.textContent=score(row)===2?row.spot.title:row.detail;
         link.append(detail);
         results.append(link);
       }
-      if(!matches.length) results.textContent='查無相符的站名或路線，請試試其他關鍵字。';
+      if(!matches.length) results.textContent='查無相符的站名、路線或景點。';
     }
     input.oninput=input.onfocus=update;
     document.addEventListener('keydown',e=>{
@@ -194,7 +199,7 @@ function planMetro(graph,origin,destination){
         title.textContent=line.name+'　往'+leg.terminal;
         row.style.borderColor=line.color;
         run.href='/metro/drive/?'+new URLSearchParams({line:leg.key,start:leg.from,end:leg.to});
-        run.textContent='試駕這段 →';
+        run.textContent='試駕這段';
         row.append(title,leg.stops+' 站到 ',to,run);
       }else{
         title.textContent='出站步行';
