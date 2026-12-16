@@ -185,7 +185,7 @@ async function startGame(tut=false,options={}){
   unlockSpeech();
   if(!R3 && !(await prepareCab())) return;
   tutStop();
-  if(tut!==true && DIFF.guide && !tutSeen() && !options.mode) tut=true; // 新手模式：這條路線第一次開會自動帶教學
+  if(!ROUTE.metro && tut!==true && DIFF.guide && !tutSeen() && !options.mode) tut=true; // 新手模式：這條路線第一次開會自動帶教學
   S=fresh(); S.phase='run'; S.tut=tut===true; S.tour=options.mode==='tour';
   hideOverlay(); beginService(options); renderLever(); setPlaying(true);
   extrasStart(); if(typeof driveStart==='function') driveStart(); if(typeof eggStart==='function') eggStart();
@@ -214,7 +214,7 @@ let curOv=null, helpReturn=null;
 function hideOverlay(){ ov.hidden=true; curOv=null; document.body.classList.remove('menu'); }
 function openHelp(){
   if(curOv==='practiceEnd'||curOv==='tourend') return;
-  if(curOv==='title'){ openLobbyDialog('help'); return; }
+  if(curOv==='title'&&!ROUTE.metro){ openLobbyDialog('help'); return; }
   if(curOv==='help') return;
   if(S.phase==='run'){ helpReturn = S.paused ? 'pause' : 'run'; S.paused=true; }
   else helpReturn=S.phase;

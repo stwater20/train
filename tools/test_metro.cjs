@@ -1,0 +1,78 @@
+// Usage: node tools/test_metro.cjs [port] with a local static server and Playwright.
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
+(async()=>{
+  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+  try {
+    const errors=[];
+    const page=await browser.newPage({locale:'zh-TW',viewport:{width:390,height:844}});
+    page.on('pageerror',e=>{ errors.push(e); console.error(e); });
+    const go=async url=>page.goto(base+url,{waitUntil:'domcontentloaded'});
+    for(const path of ['/?lang=zh','/en/','/ja/']){
+      await go(path);
+      const text=await page.locator('.lobby footer').textContent({timeout:6000});
+      assert.ok(text.includes(path.startsWith('/?')?'網站策劃 陳勝舢':'Sheng-Shan Chen'));
+      assert.equal(await page.locator('.metro-entry a').getAttribute('href'),'/metro/');
+    }
+    await go('/metro/');
+    const lines=await page.evaluate(()=>METRO.lines);
+    assert.equal(await page.locator('.board').count(),Object.keys(lines).length);
+    await page.fill('#lookup','A1');
+    await page.locator('#results a').first().click();
+    assert.equal(await page.textContent('h1'),'台北車站');
+    assert.equal(await page.locator('.directions').count(),3);
+    await page.fill('#destination','A12');
+    await page.click('#planner button');
+    assert.equal(await page.locator('#itinerary a').last().getAttribute('href'),'/metro/drive/?line=a&start=A1&end=A12');
+    const planning=await page.evaluate(()=>{
+      const network=routeGraph();
+      const to=(a,b)=>planMetro(network,a,b)?.map(edge=>edge.to);
+      return {
+        count:network.size,
+        disconnected:[...network.keys()].filter(name=>!to('台北車站',name)),
+        branches:to('迴龍','蘆洲'),coast:to('崁頂','淡水漁人碼頭'),
+        walk:to('新埔','新埔民生'),planned:!!to('台北車站','八堵')
+      };
+    });
+    assert.deepEqual(planning,{count:170,disconnected:[],branches:['O12','O54'],coast:['V09','V26'],walk:['Y17'],planned:false});
+    await go('/metro/station/sb22/');
+    assert.equal(await page.locator('#planner').count(),0);
+    assert.match(await page.title(),/尚未通車/);
+    await go('/metro/o/');
+    await page.locator('.swap').last().click();
+    await page.locator('.action').last().click();
+    await page.waitForSelector('.metro-gate',{timeout:8000});
+    assert.deepEqual(await page.evaluate(()=>[STATIONS[0].code,STATIONS.at(-1).code]),['O54','O01']);
+    assert.equal(await page.evaluate(()=>metroRoute(ROUTES.tamsui,'?line=o&start=O54&end=O21').invalid),true);
+    let trips=0;
+    for(const [key,line] of Object.entries(lines)){
+      for(const path of line.services){
+        for(const codes of [path,[...path].reverse()]){
+          const query=new URLSearchParams({line:key,start:codes[0],end:codes.at(-1)});
+          await go('/metro/drive/?'+query);
+          await page.waitForSelector('.metro-gate',{timeout:6000});
+          const res=await page.evaluate(()=>{
+            sfxOn=false; voiceOn=false; renderLever=()=>{};
+            endGame=()=>{S.phase='end';};
+            S=fresh(); S.phase='run'; S.tour=true;
+            beginService({mode:'tour'}); driveStart();
+            for(let frame=0;frame<60*4500&&S.phase==='run';frame++){
+              tourDrive(); step(1/60);
+            }
+            return {codes:STATIONS.map(s=>s.code),stops:S.log.length,done:S.phase==='end',
+              missed:S.log.filter(r=>r.miss||Math.abs(r.err)>1.5),url:shareUrl(),pos:S.pos};
+          });
+          assert.equal(res.url,'https://train.sectools.tw/metro/drive/?'+query);
+          assert.deepEqual(res.codes,codes);
+          assert.ok(res.done&&res.stops===codes.length-1&&!res.missed.length,JSON.stringify(res));
+          trips++;
+        }
+      }
+      console.log(key+' OK');
+    }
+    assert.deepEqual(errors,[]);
+    console.log(trips+' full trips, including both directions');
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e); process.exitCode=1;});

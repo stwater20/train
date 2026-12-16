@@ -87,7 +87,7 @@ function buildCarriage(){
   const wood=ROUTE.key==='alishan'||ROUTE.key==='enoden';
   const accent=LINE_COLOR[ROUTE.key];
   const upholstery={hualien:0x286d94,alishan:0xa44c37,enoden:0x317764,tamsui:0x2787ad,
-    keikyu:0xa94a57,keiyo:0x447e9d,airport:0x645991}[ROUTE.key];
+    keikyu:0xa94a57,keiyo:0x447e9d,airport:0x645991}[ROUTE.key]||accent;
   const wall=wood?0xe5cfa9:0xe5e8e5, edge=wood?0x956744:0xb4c0c4;
   const steel=0xb5c1c4, rubber=0x213039, warm=0xfff5d5;
   const boxGeo=new T.BoxGeometry(), tubeGeo=new T.CylinderGeometry(1,1,1,14);

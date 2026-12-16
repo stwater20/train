@@ -114,6 +114,7 @@ function unlockSpeech(){ if(!voiceOn || !('speechSynthesis' in window)) return; 
 const nm = st => ({zh:st.name, en:st.en, ja:st.ja||st.name});
 const ANN = {
   welcome(){ const n=nm(STATIONS[1]), t=ROUTE.dest?{zh:ROUTE.dest.name,ja:ROUTE.dest.ja,en:ROUTE.dest.en}:nm(STATIONS[STATIONS.length-1]);
+    if(ROUTE.metro) return {zh:`歡迎搭乘${ROUTE.name}${ROUTE.planned?'模擬列車':''}，開往${t.zh}，下一站${n.zh}。`};
     if(ROUTE.japan) return {ja:`本日も江ノ電をご利用いただきまして、ありがとうございます。この電車は${t.ja}行きです。次は${n.ja}です。`, en:`Thank you for riding the Enoden. This train is bound for ${t.en}. The next station is ${n.en}.`, zh:`感謝您今天搭乘江之電。本列車開往${t.zh}，下一站${n.zh}。`};
     if(ROUTE.key==='keikyu') return {ja:`本日も京急線をご利用いただきまして、ありがとうございます。この電車は普通、浦賀行きです。次は${n.ja}です。`, en:`This is a local train bound for Uraga. The next station is ${n.en}, station number ${STATIONS[1].no}.`, zh:`感謝搭乘京急線。本列車為普通車，開往浦賀，下一站${n.zh}。`};
     if(ROUTE.key==='keiyo') return {ja:`本日もJR東日本をご利用いただきまして、ありがとうございます。この電車は京葉線、各駅停車、蘇我行きです。次は${n.ja}です。`, en:`This is the Keiyō Line local train bound for Soga. The next station is ${n.en}.`, zh:`感謝搭乘 JR 東日本。本列車為京葉線各站停車，開往蘇我，下一站${n.zh}。`};
@@ -122,11 +123,13 @@ const ANN = {
     if(ROUTE.key==='alishan') return {zh:`歡迎搭乘阿里山林業鐵路祝山線${ENV.key==='dawn'?'日出列車':''}。沿途坡陡彎多，請坐穩扶好；山上氣溫低，請注意保暖。下一站${n.zh}。`, en:`Welcome aboard the Alishan Forest Railway Zhushan Line. The line is steep and curvy, so please stay seated, and keep warm in the mountain air. The next station is ${n.en}.`, ja:`阿里山森林鉄道 祝山線にご乗車ありがとうございます。急勾配と急カーブが続きますので、お席にお掛けください。山の上は冷えますので暖かくしてお過ごしください。次は${n.ja}です。`};
     return {zh:`各位旅客您好，歡迎搭乘臺鐵區間車。本列車開往${t.zh}，下一站${n.zh}。車門關閉時請勿強行上下車。`, en:`Welcome aboard this Taiwan Railway local train to ${t.en}. The next station is ${n.en}.`, ja:`台湾鉄道の区間車をご利用いただきありがとうございます。この列車は${t.ja}行きです。次は${n.ja}です。`}; },
   next(st,last){ const n=nm(st); if(ROUTE.continues) last=false;
+    if(ROUTE.metro) return {zh:`下一站，${last?'終點站':''}${n.zh}。`};
     if(ROUTE.key==='keikyu') return {ja:`次は${n.ja}、${n.ja}。`, en:`The next station is ${n.en}, station number ${st.no}.`, zh:`下一站，${n.zh}。`};
     if(ROUTE.key==='keiyo') return {ja:`次は${n.ja}、${n.ja}。`, en:`The next station is ${n.en}.`, zh:`下一站，${n.zh}。`};
     if(ROUTE.japan) return {ja:`次は${last?'終点、':''}${n.ja}です。`, en:`The next station is ${n.en}${last?', the last stop':''}.`, zh:`下一站，${last?'終點':''}${n.zh}。`};
     return {zh:`下一站，${n.zh}${last?'，本列車終點站':''}。`, en:`The next station is ${n.en}${last?', the terminal station':''}.`, ja:`次は${last?'終点、':''}${n.ja}です。`}; },
   approach(st,last){ const n=nm(st);
+    if(ROUTE.metro) return {zh:`即將抵達${last?'終點站':''}${n.zh}，下車時請小心月台間隙。`};
     if(ROUTE.key==='keikyu') return st.overtake
       ? {ja:`まもなく${n.ja}です。この電車は、快特の待ち合わせのため、しばらく停車いたします。`, en:`We will soon arrive at ${n.en}. This train will wait here for a limited express to pass.`, zh:`即將抵達${n.zh}。本列車在此等候快特通過，將停車一段時間。`}
       : {ja:`まもなく${n.ja}、${n.ja}です。`, en:`We will soon arrive at ${n.en}.`, zh:`即將抵達${n.zh}。`};
@@ -152,6 +155,7 @@ const ANN = {
     if(ROUTE.key==='alishan') return {zh:'沿途彎道多，請勿將頭手伸出窗外，也請小心不要讓物品掉出車外。', en:'There are many curves ahead. Please keep your head and hands inside the windows and take care not to drop anything outside.', ja:'カーブが続きます。窓から顔や手を出さないでください。物を落とさないようご注意ください。'};
     return {zh:'為了您的安全，行車中請勿倚靠車門，並請照顧好身邊的小朋友。', en:'For your safety, please do not lean against the doors while the train is moving, and keep an eye on young children.', ja:'安全のため、走行中はドアに寄りかからないでください。お子様から目を離さないようお願いします。'}; },
   transfer(st){
+    if(st.transfer&&!ROUTE.planned) return {zh:`轉乘${st.transfer}的旅客請在本站下車。`};
     const T={ '機場第一航廈':{zh:'前往第一航廈的旅客請在本站下車，搭乘飛機的旅客請預留報到時間。',en:'Passengers for Terminal 1, please get off here. If you are flying today, please allow time to check in.',ja:'第一ターミナルをご利用のお客様はお降りください。ご搭乗のお客様はお早めに手続きを。'},
               '江之島':{ja:'湘南モノレールはお乗り換えです。',en:'Please change here for the Shonan Monorail.',zh:'轉乘湘南單軌電車的旅客請在本站下車。'},
               '舞濱':{ja:'ディズニーリゾートラインはお乗り換えです。',en:'Please change here for the Disney Resort Line.',zh:'轉乘迪士尼度假區線的旅客請在本站下車。'},
@@ -225,7 +229,7 @@ function extrasEnd(grade){
   if(ROUTE.key==='tamsui'){ unlockAch('tamsui'); if(grade==='S'||grade==='A') setFlag('gradeA_tamsui'); }
   if(ROUTE.japan) unlockAch('enoshima');
   else if(ROUTE.key==='alishan'){ unlockAch('zhushan'); const z=stopsAll.find(r=>r.name==='祝山'); if(ENV.key==='dawn' && z && z.trank!=='延誤') unlockAch('sunrise'); }
-  else unlockAch('first');
+  else if(!ROUTE.metro) unlockAch('first');
   const stops=log.filter(r=>!r.miss);
   if(stops.length===STATIONS.length-1 && stops.every(r=>Math.abs(r.err)<=1)) unlockAch('sniper');
   if(stops.length===STATIONS.length-1 && stops.every(r=>r.trank==='準點')) unlockAch('ontime');
@@ -344,8 +348,8 @@ document.querySelector('.stage').appendChild(factEl);
 let factTimer=0;
 function factLink(f){ return `<a href="${linkOf(f.link)}" target="_blank" rel="noopener">${LINKS[f.link].name} ↗</a>`; }
 function showFact(st){
-  const f=FACTS[st.name]; if(!f) return;
-  factEl.innerHTML=`<span class="eyebrow">${L('到站小知識','Station notes','駅の豆知識')} · ${stName(st)}</span><p>${f.t}</p><p class="more">${factLink(f)}</p>`;
+  const f=FACTS[st.name]; if(!f&&!st.note) return;
+  factEl.innerHTML=`<span class="eyebrow">${L('到站小知識','Station notes','駅の豆知識')} · ${stName(st)}</span><p>${st.note||f.t}</p><p class="more">${st.note?'':factLink(f)}</p>`;
   factEl.hidden=false; clearTimeout(factTimer); factTimer=setTimeout(()=>factEl.hidden=true, 10000);
 }
 /* 標題畫面：沿線景點清單 */
@@ -355,6 +359,7 @@ function sightsHTML(){
 }
 /* 結算畫面：去現場搭一次 */
 function rideRealHTML(){
+  if(ROUTE.metro) return `<p><a href="/metro/${ROUTE.metro}/">${ROUTE.name}・${ROUTE.planned?'規劃站點':'沿線車站與轉乘'} →</a></p>`;
   const AL=ROUTE.key==='alishan', JPR=!!ROUTE.japan, TS=ROUTE.key==='tamsui', KY=ROUTE.key==='keiyo', KK=ROUTE.key==='keikyu', AP=ROUTE.key==='airport', k=AP?'tymetro':KK?'keikyuweb':KY?'jreast':TS?'metro':JPR?'enoden':AL?'afrch':'tra';
   return `<a class="promo ride" href="${linkOf(k)}" target="_blank" rel="noopener"><span>${AP?'✈️':KK?'🔴':KY?'🎡':TS?'🚇':JPR?'🌊':AL?'🌄':'🚉'}</span>
     <span><b>${L('到現場搭一次！','Ride it for real','実際に乗ってみよう')}</b><small>${AP?L('桃園機場捷運的時刻與票價','Airport MRT timetables and fares','空港MRTの時刻表と運賃'):KK?L('京急電鐵的路線與車票','Keikyū routes and tickets','京急電鉄の路線ときっぷ'):KY?L('JR 東日本的路線與車票','JR East routes and tickets','JR東日本の路線ときっぷ'):TS?L('台北捷運的路線圖與票價','Taipei Metro maps and fares','台北MRTの路線図と運賃'):JPR?L('江之電的路線、車票與沿線景點','Enoden routes, tickets and sights','江ノ電の路線・きっぷ・沿線観光'):AL?L('阿里山林鐵的時刻與訂票','Alishan Forest Railway timetables and tickets','阿里山林業鉄道の時刻表ときっぷ'):L('臺鐵花東線的時刻與訂票','Taiwan Railway timetables and tickets','台湾鉄道の時刻表ときっぷ')}</small></span><span aria-hidden="true">↗</span></a>`;

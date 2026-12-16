@@ -1,0 +1,156 @@
+/* Progressive enhancement. All stops, directions and game links are in the HTML. */
+'use strict';
+(()=>{
+  const input=document.querySelector('#lookup'), results=document.querySelector('#results');
+  if(input){
+    const normalize=s=>s.toLowerCase().replace(/臺/g,'台').replace(/[\s-]/g,'');
+    const entries=[], stations=new Map();
+    for(const [key,line] of Object.entries(METRO.lines)){
+      const label=line.name+(line.planned?'（規劃中）':'');
+      entries.push({name:label,detail:line.badge+' · '+line.alias,path:'/metro/'+key+'/'});
+      for(const code of new Set(line.services.flat())){
+        const [name,id]=METRO.stops[code];
+        if(!stations.has(name)) stations.set(name,{name,detail:'',path:'/metro/station/'+id+'/'});
+        const row=stations.get(name);
+        row.detail+=(row.detail?' · ':'')+code+(line.planned?' 規劃中':'');
+      }
+    }
+    entries.push(...stations.values());
+    function update(){
+      let q=normalize(input.value);
+      if(q.length>1 && q.endsWith('站') && !q.endsWith('車站')) q=q.slice(0,-1);
+      results.replaceChildren();
+      results.hidden=!q;
+      if(!q) return;
+      const matches=entries.filter(row=>normalize(row.name+' '+row.detail).includes(q));
+      const score=row=>normalize(row.name)===q||row.detail.split(/[ /]/).some(c=>normalize(c)===q)?0:1;
+      for(const row of matches.sort((a,b)=>score(a)-score(b))){
+        const link=document.createElement('a'), detail=document.createElement('small');
+        link.href=row.path;
+        link.textContent=row.name;
+        detail.textContent=row.detail;
+        link.append(detail);
+        results.append(link);
+      }
+      if(!matches.length) results.textContent='查無相符的站名或路線，請試試其他關鍵字。';
+    }
+    input.oninput=input.onfocus=update;
+    input.onkeydown=e=>{
+      if(e.isComposing) return;
+      if(e.key==='ArrowDown'||e.key==='Enter'){
+        e.preventDefault();
+        results.querySelector('a')?.[e.key==='Enter'?'click':'focus']();
+      }
+    };
+    const box=input.closest('.lookup');
+    box.hidden=false;
+    box.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){ input.focus(); results.hidden=true; }
+    });
+    box.addEventListener('focusout',e=>{ if(!box.contains(e.relatedTarget)) results.hidden=true; });
+  }
+  for(const form of document.querySelectorAll('.choose')){
+    const {start,end}=form.elements;
+    form.querySelector('.swap').onclick=()=>{
+      [start.value,end.value]=[end.value,start.value];
+      end.setCustomValidity('');
+    };
+    form.onchange=()=>end.setCustomValidity(start.value===end.value?'請選擇不同的起點和終點。':'');
+  }
+})();
+
+// Each ride edge is one uninterrupted trip on a single service. A transfer is
+// necessary even when two branches share a colour. Costs rank suggestions only.
+function routeGraph(){
+  const graph=new Map();
+  function add(from,to,edge){
+    const name=METRO.stops[from][0];
+    if(!graph.has(name)) graph.set(name,[]);
+    graph.get(name).push({from,to,name:METRO.stops[to][0],...edge});
+  }
+  for(const [key,line] of Object.entries(METRO.lines)){
+    if(line.planned) continue;
+    for(const path of line.services){
+      path.forEach((from,i)=>path.forEach((to,j)=>{
+        if(i===j) return;
+        const stops=Math.abs(j-i);
+        add(from,to,{key,stops,cost:stops+5,terminal:METRO.stops[path.at(j>i?-1:0)][0]});
+      }));
+    }
+  }
+  for(const [a,b] of METRO.walk){
+    add(a,b,{cost:3});
+    add(b,a,{cost:3});
+  }
+  return graph;
+}
+
+function planMetro(graph,origin,destination){
+  if(!graph.has(origin)||!graph.has(destination)) return null;
+  const open=new Set([origin]), costs=new Map([[origin,0]]), trips=new Map([[origin,[]]]);
+  while(open.size){
+    let current;
+    for(const name of open) if(!current||costs.get(name)<costs.get(current)) current=name;
+    if(current===destination) return trips.get(current);
+    open.delete(current);
+    for(const edge of graph.get(current)){
+      const score=costs.get(current)+edge.cost;
+      if(score>=(costs.get(edge.name)??Infinity)) continue;
+      costs.set(edge.name,score);
+      trips.set(edge.name,[...trips.get(current),edge]);
+      open.add(edge.name);
+    }
+  }
+  return null;
+}
+
+(()=>{
+  const planner=document.querySelector('#planner');
+  if(!planner) return;
+  const field=planner.querySelector('input'), list=planner.querySelector('datalist');
+  const origin=planner.dataset.origin, result=document.querySelector('#itinerary');
+  const graph=routeGraph();
+  const norm=t=>t.toLowerCase().replace(/臺/g,'台').replace(/\s+/g,'');
+  const aliases=new Map(), codes=new Map();
+  for(const [code,[name]] of Object.entries(METRO.stops)){
+    if(!graph.has(name)||code.startsWith('SB')) continue;
+    if(!codes.has(name)) codes.set(name,[]);
+    codes.get(name).push(code);
+    for(const alias of [name,code,name+'站']) aliases.set(norm(alias),name);
+  }
+  for(const [name,ids] of codes){
+    if(name!==origin) list.append(new Option(ids.join(' / '),name));
+  }
+  planner.hidden=false;
+  field.oninput=()=>result.replaceChildren();
+  planner.onsubmit=event=>{
+    event.preventDefault();
+    const dest=aliases.get(norm(field.value));
+    const trip=planMetro(graph,origin,dest);
+    if(!trip){ result.textContent='請選擇營運中的捷運站。'; return; }
+    if(!trip.length){ result.textContent='起點與終點相同。'; return; }
+    field.value=dest;
+    result.replaceChildren();
+    for(const leg of trip){
+      const row=document.createElement('div'), title=document.createElement('strong');
+      const to=document.createElement('a');
+      to.href='/metro/station/'+METRO.stops[leg.to][1]+'/';
+      to.textContent=leg.to+' '+leg.name;
+      if(leg.key){
+        const line=METRO.lines[leg.key], run=document.createElement('a');
+        title.textContent=line.name+'　往'+leg.terminal;
+        row.style.borderColor=line.color;
+        run.href='/metro/drive/?'+new URLSearchParams({line:leg.key,start:leg.from,end:leg.to});
+        run.textContent='試駕這段 →';
+        row.append(title,leg.stops+' 站到 ',to,run);
+      }else{
+        title.textContent='出站步行';
+        row.append(title,'循指標前往 ',to);
+      }
+      result.append(row);
+    }
+    const note=document.createElement('p');
+    note.textContent='依站數與轉乘次數推薦，機捷以普通車計算。實際行車時間與步行距離請查官方資訊。';
+    result.append(note);
+  };
+})();

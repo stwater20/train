@@ -58,6 +58,7 @@ const TOUR_POI={
   ],
 };
 
+if(ROUTE.metro) TOUR_POI[ROUTE.key]=STATIONS.slice(1).map(st=>[st.pos,'F',st.code+' '+st.name,st.note]);
 let tourSpeed=1, tourSeen={}, tourCapEl=null, tourBar=null;
 function tourUI(){
   if(tourBar) return;

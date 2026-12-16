@@ -10,7 +10,7 @@ const LINES={
   keiyo:['JP','02','KEIYO',ROUTES.keiyo.name,L('東京灣','Tokyo Bay','東京湾')],
   keikyu:['JP','03','KEIKYU',ROUTES.keikyu.name,L('東京','Tokyo','東京')],
 };
-const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=LINES[ROUTE.key];
+const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badge,'METRO',ROUTE.name,'北北基桃']:LINES[ROUTE.key];
 const regionName=k=>k==='TW'?L('台灣','Taiwan','台湾'):L('日本','Japan','日本');
 const lobbyLabel={
   duties:serviceLabels.duties,practice:serviceLabels.practice,
@@ -205,6 +205,8 @@ function updateDeparture(){
   ovCard.querySelector('.journey').dataset.env=ENV.key;
   $('cabPicks').innerHTML=picksHTML();
   $('lineNotes').innerHTML=stopListHTML()+routeNotesHTML();
+  const guide={airport:'a',tamsui:'r'}[ROUTE.key];
+  if(guide) $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="/metro/${guide}/">${L('查看全線站序與區間駕駛','Full line & section simulator (中文)','全駅の案内と区間運転（中国語）')} →</a>`);
   animateSchedule();
 }
 // 縮時播放本班時刻表，依各站到達、發車時間停靠。
@@ -322,6 +324,7 @@ function openLobbyDialog(kind){
 }
 
 function showLobby(){
+  if(ROUTE.metro) return showMetroLobby();
   ov.scrollTop=0;
   ovCard.className='lobby';
   ovCard.innerHTML=`${lobbyHeader()}
@@ -329,6 +332,14 @@ function showLobby(){
       ${challengeHTML()}
       ${heroHTML()}
       <div class="prepare"><div id="cabPicks" class="platform"></div></div>
+      <div class="platform metro-entry">
+        <a href="/metro/">
+          <span class="route-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>${L('北北基捷運・桃園機捷','Metro lines & stations','台北・新北・基隆・桃園の路線案内')}</strong>
+          <small>${L('查站名、找轉乘，選一段自己開','Choose a section to drive · Guide in Chinese','駅・乗換検索と区間運転（中国語）')}</small></span>
+          <b>${L('捷運導覽','Explore','路線一覧')} →</b>
+        </a>
+      </div>
       ${catalogueHTML()}
       <section class="platform route-guide"><h2>${LINE_NAME} · ${lobbyLabel.stops}</h2><div id="lineNotes"></div></section>
     </main>
@@ -336,6 +347,7 @@ function showLobby(){
       <a href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>
       <button data-dialog="about" type="button">${lobbyLabel.about}</button>
       <a href="${GH_URL}" rel="noopener" target="_blank">${SICON.gh} GitHub</a>
+      <span>${L('網站策劃 陳勝舢','Website planning by Sheng-Shan Chen','サイト企画 Sheng-Shan Chen')}</span>
       <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
     </footer>
     <dialog id="lobbyDialog" aria-labelledby="lobbyHeading">

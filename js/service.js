@@ -14,7 +14,9 @@ const serviceLabels={
 };
 const jobKeys=['peak','eco','works'];
 // 預先挑選避開月台、平交道的施工路段。限速須等車尾通過才解除。
-const workZones={
+const workZones=ROUTE.metro ? STATIONS.slice(1).filter((_,i)=>i%4===0).map(st=>({
+  s:st.pos-320,e:st.pos-255,v:Math.min(40,LINE_MAX-15),work:true
+})) : {
   hualien:[[510,660,35],[1950,2170,40]],
   alishan:[[860,1040,15],[2700,2830,15]],
   tamsui:[[460,580,35],[2810,3030,40]],
@@ -70,7 +72,7 @@ function bindServiceDialog(area,dialog){
 function dutiesCollection(){
   const records=serviceRecords();
   const sum=prefix=>Object.entries(records).reduce((n,[key,x])=>n+(key.startsWith(prefix)?x.stars:0),0);
-  return `<h3 class="sect">${serviceLabels.duties} · ${sum('')} / ${ROUTE_KEYS.length*18} ★</h3>
+  return `<h3 class="sect">${serviceLabels.duties} · ${ROUTE_KEYS.reduce((total,k)=>total+sum(k+'/'),0)} / ${ROUTE_KEYS.length*18} ★</h3>
     <div class="job-book">${ROUTE_KEYS.map(key=>`<div><span>${LINES[key][3]}</span><b>${sum(key+'/')} / 18</b></div>`).join('')}</div>`;
 }
 function practiceKey(i){ return [ROUTE.key,TRAIN.key,DIFF.key,ENV.key,i].join('/'); }

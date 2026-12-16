@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 """產生各語言的入口頁：/（中文）、/en/、/ja/，以及 sitemap.xml。
 
-index.html 是唯一的原始檔；這支程式只改 <!--SEO-->、<!--ABOUT-->、<!--FORCE--> 標記之間的內容，
+index.html 是遊戲共用版型，捷運導覽資料在 metro_data.py。這支程式會改 <!--SEO-->、<!--ABOUT-->、<!--FORCE--> 標記之間的內容，
 en/ 與 ja/ 底下的頁面會把 css/、js/ 路徑改成 ../。改完 index.html 之後執行：
 
     python3 tools/build_pages.py
 """
 import io, json, os, re, datetime
+from html import escape
+from metro import build_metro, CREDIT, GUIDE
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://train.sectools.tw'
@@ -27,7 +29,7 @@ ADSENSE_SLOT = ''
 TEXT = {
   'zh': {
     'title': '火車駕駛模擬｜花東線・阿里山小火車・台北捷運・機場捷運・江之電・京急・京葉線 3D 駕駛遊戲',
-    'desc': '免安裝、瀏覽器直接玩的 3D 火車駕駛遊戲。開花東線區間車、阿里山小火車爬上祝山看日出，或開日本江之電沿著海岸到江之島。附新手教學，中英日三語。',
+    'desc': '免費 3D 火車駕駛遊戲，在瀏覽器開花東線、阿里山小火車與日本電車。也能查北北基捷運和桃園機捷的車站、轉乘，選擇區間自己駕駛或從車廂看風景。',
     'name': '火車駕駛模擬',
     'about': '''<section class="about">
     <h2>瀏覽器就能玩的火車駕駛模擬</h2>
@@ -295,6 +297,7 @@ li a:hover{background:rgba(255,255,255,.12)}
   <p>你要找的頁面不存在，可能是網址打錯或已經搬家。從下面選一條路線重新發車吧！</p>
   <a class="go" href="/">回到首頁・開始駕駛</a>
   __LINKS__
+  <a href="/metro/">捷運導覽</a> · 網站策劃 陳勝舢
 </main>
 </body>
 </html>
@@ -327,7 +330,8 @@ def main():
             s = between(s, 'SEO', seo_block(lang, route))
             s = between(s, 'ADS', ads_block())
             about = route_about(lang, route) if route else TEXT[lang]['about']
-            s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang) + '\n  <!--/ABOUT-->')
+            credit = f'<p class="foot"><a href="/metro/" hreflang="zh-Hant">{escape(GUIDE[lang])}</a> · {CREDIT[lang]}</p>'
+            s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang) + '\n  ' + credit + '\n  <!--/ABOUT-->')
             s = header_block(s, lang, route)
             force = ''
             if lang != 'zh': force += f'<script>window.FORCE_LANG="{lang}";</script>\n'
@@ -354,10 +358,13 @@ def main():
             og_file = f'og/{l}-{route or "home"}.jpg'
             img = f'\n    <image:image><image:loc>{SITE}/{og_file}</image:loc></image:image>' if os.path.exists(os.path.join(ROOT, og_file)) else ''
             urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>\n    <lastmod>{today}</lastmod>{links}{img}\n  </url>'
+    guide_paths = build_metro(ROOT, SITE, src_out)
+    for path in guide_paths:
+        urls += f'\n  <url><loc>{SITE}{path}</loc></url>'
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">{urls}\n</urlset>\n')
     io.open(os.path.join(ROOT, 'robots.txt'), 'w', encoding='utf-8').write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
-    print(f'built {len(pages)} pages, 404.html, sitemap.xml, robots.txt')
+    print(f'built {len(pages)} game pages, {len(guide_paths)} metro pages, metro simulator, 404.html, sitemap.xml, robots.txt')
 
 if __name__ == '__main__':
     main()

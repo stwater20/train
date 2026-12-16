@@ -1,0 +1,94 @@
+/* Loaded only on /metro/drive/. Never interpolate query text into game markup.
+   A service is an ordered path through a line. Paths that need a transfer cannot be driven in one run. */
+'use strict';
+function metroRoute(base,search){
+  const query=new URLSearchParams(search), id=query.get('line');
+  const key=Object.hasOwn(METRO.lines,id)?id:'r', line=METRO.lines[key];
+  const start=query.get('start'), end=query.get('end');
+  const path=line.services.find(codes=>codes.includes(start)&&codes.includes(end)&&start!==end);
+  const invalid=(id!==key||!path)&&(query.has('start')||query.has('end')||id!==key);
+  const service=path||line.services[0];
+  const a=path?path.indexOf(start):0, b=path?path.indexOf(end):service.length-1;
+  const codes=service.slice(Math.min(a,b),Math.max(a,b)+1);
+  if(a>b) codes.reverse();
+  const light=['k','v'].includes(key), airport=key==='a';
+  const compact=['br','y','lb','sb'].includes(key);
+  const cars=light?5:airport||compact?4:['r22a','g03a'].includes(key)?3:6;
+  const trainLen=light?36:compact?72:airport?86:cars*23;
+  const lineMax=light?50:airport?95:compact?70:80;
+  // Use the same geometry for a segment in either direction, including partial trips.
+  const curves=[], grades=[], limits=[];
+  let pos=0;
+  const interchanges=new Map();
+  for(const [other,route] of Object.entries(METRO.lines)){
+    if(key===other||route.planned) continue;
+    for(const c of new Set(route.services.flat())){
+      const [name]=METRO.stops[c];
+      if(!interchanges.has(name)) interchanges.set(name,[]);
+      interchanges.get(name).push(route.name);
+    }
+  }
+  const stations=codes.map((code,i)=>{
+    const [name,slug]=METRO.stops[code], underground=line.tunnel.includes(code);
+    let leg=0;
+    if(i){
+      const j=Math.min(service.indexOf(code),service.indexOf(codes[i-1]));
+      const seed=(j*7+line.badge.charCodeAt(0))%5;
+      const distance=(light?410:airport?790:540)+seed*52;
+      const dir=(a<b?1:-1), turn=(j%2?1:-1)*dir;
+      const mid=pos+distance/2;
+      const g=underground===line.tunnel.includes(codes[i-1])?turn*(3+seed):underground?-18:18;
+      curves.push({s:mid-70,e:mid+70,k:turn*(.0012+seed*.00022)});
+      grades.push({s:mid-100,e:mid+100,g});
+      if(seed===4) limits.push({s:mid-80,e:mid+70,v:lineMax-15});
+      pos+=distance;
+      leg=Math.round(distance*3.6/lineMax+lineMax/3.6+12+(seed===4?6:0));
+    }
+    return {name,code,slug,en:code,ja:name,pos,leg,underground,note:METRO.notes[name],transfer:interchanges.get(name)?.join('、')};
+  });
+  const params=new URLSearchParams({line:key,start:codes[0],end:codes.at(-1)});
+  const title=line.planned?'規劃路段試駕':'捷運駕駛室';
+  return {...base,key:'metro-'+key+'-'+[codes[0],codes.at(-1)].join('-').replaceAll('/','_'),
+    metro:key,badge:line.badge,planned:line.planned,invalid,color:line.color,name:line.name,title,
+    url:'/metro/drive/?'+params,desc:line.alias,train:light?'低地板輕軌':airport?'機捷普通車':'捷運電聯車',
+    cars,trainLen,lineMax,platLen:Math.max(85,trainLen+34),envs:['morning','dusk','night','rain'],
+    visElevate:true,stations,curves,grades,limits};
+}
+
+function showMetroLobby(){
+  const first=STATIONS[0],last=STATIONS.at(-1), url='/metro/'+ROUTE.metro+'/';
+  const choices=(items,current)=>items.map(item=>'<option value="'+item.key+'"'+(item===current?' selected':'')+'>'+item.name+'</option>').join('');
+  const heading=first.name+' → '+last.name;
+  document.title=heading+'｜'+ROUTE.name+'・'+ROUTE.title;
+  ov.scrollTop=0;
+  ovCard.className='lobby metro-gate';
+  ovCard.innerHTML=`
+    <nav class="platform"><a href="${url}">← ${ROUTE.name}・重選區間</a><a href="/metro/">捷運導覽</a></nav>
+    <div class="gate-art"><div class="platform">
+      <div class="kicker">${ROUTE.name}　/　${ROUTE.desc}</div>
+      <div class="heading"><b class="badge" style="--route:${ROUTE.color}">${ROUTE.badge}</b><h1>${heading}</h1></div>
+      <p>${TRAIN.name} · ${STATIONS.length} 站 · 模擬 ${(END/1000).toFixed(1)} km</p>
+    </div></div>
+    <main class="platform dispatch">
+      ${ROUTE.invalid?'<p role="alert">找不到指定的直通區間，已改顯示預設班次。請確認或重選區間。</p>':''}
+      ${challengeHTML()}
+      <h2>發車設定</h2>
+      <div><label>時段與天氣<select id="metroEnv">${choices(ROUTE.envs.map(k=>ENVS[k]),ENV)}</select></label>
+      <label>難度<select id="metroDiff">${choices(Object.values(DIFFS),DIFF)}</select></label>
+      <label>駕駛任務<select id="metroDuty"><option value="regular">各站停靠</option>
+      ${jobKeys.map(k=>'<option value="'+k+'">'+serviceLabels[k]+'</option>').join('')}
+      <option value="practice">終點站停車練習</option></select></label></div>
+      <div><button id="ovGo" class="action">開始駕駛 →</button>
+      <button class="btn" id="ovRide">乘客視角</button><button class="btn" id="ovTour">自動駕駛</button>
+      <button class="btn" id="ovHelp">操作說明</button></div>
+      <p id="cabError" role="alert" hidden></p>
+      <ol>${STATIONS.map(st=>'<li><a href="/metro/station/'+st.slug+'/"><small>'+st.code+'</small>'+st.name+'</a></li>').join('')}</ol>
+      <p>${ROUTE.planned?'基隆捷運尚未通車，規劃站名可能調整。':''}場景、時刻與站距為遊戲設定。</p>
+    </main><footer class="platform"><a href="/">火車駕駛模擬</a><a href="${url}">查看完整站序</a><span>網站策劃 陳勝舢</span></footer>`;
+  $('metroEnv').onchange=e=>setEnv(e.target.value);
+  $('metroDiff').onchange=e=>setDiff(e.target.value);
+  $('ovGo').onclick=()=>startGame(false,{mode:$('metroDuty').value,stop:STATIONS.length-1});
+  $('ovRide').onclick=()=>startTour(true);
+  $('ovTour').onclick=()=>startTour();
+  $('ovHelp').onclick=openHelp;
+}

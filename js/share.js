@@ -5,11 +5,12 @@ const SITE_URL='https://train.sectools.tw';
 const SHARE_FONT='"Noto Sans TC","PingFang TC","Hiragino Sans","Microsoft JhengHei",sans-serif';
 const LINE_COLOR={airport:'#8246af',hualien:'#2f6fb6',alishan:'#b3262b',tamsui:'#d9282f',keiyo:'#c9252f',keikyu:'#c8222c',enoden:'#2f7d4f'};
 const RNAME=()=>ROUTE.name||ROUTE.title;
+if(ROUTE.metro) LINE_COLOR[ROUTE.key]=ROUTE.color;
 const ROUTE_ICON={airport:'✈️',hualien:'🚃',alishan:'🌲',tamsui:'🚇',keiyo:'🎡',keikyu:'🔴',enoden:'🌊'};
 
 /* ---------- 連結 ---------- */
 function shareUrl(params){
-  const u=new URL(SITE_URL+pagePath(LANG,ROUTE.key));
+  const u=new URL(SITE_URL+(ROUTE.url||pagePath(LANG,ROUTE.key)));
   Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
   return u.toString();
 }

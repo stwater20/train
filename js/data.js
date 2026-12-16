@@ -3,7 +3,8 @@
 
 /* ---------- 語言：?lang=zh|en|ja，其次是上次選擇，再其次看瀏覽器語言 ---------- */
 const LANGS={zh:'中文',en:'English',ja:'日本語'};
-const LANG=(()=>{ try{ if(LANGS[window.FORCE_LANG]){ localStorage.setItem('cabLang',window.FORCE_LANG); return window.FORCE_LANG; }
+const LANG=(()=>{ if(typeof METRO!=='undefined') return 'zh';
+  try{ if(LANGS[window.FORCE_LANG]){ localStorage.setItem('cabLang',window.FORCE_LANG); return window.FORCE_LANG; }
   const q=new URLSearchParams(location.search).get('lang'); if(LANGS[q]){ localStorage.setItem('cabLang',q); return q; }
   const s=localStorage.getItem('cabLang'); if(LANGS[s]) return s; }catch(e){}
   const n=(navigator.language||'zh').toLowerCase(); return n.startsWith('ja')?'ja' : n.startsWith('zh')?'zh' : 'en'; })();
@@ -165,6 +166,8 @@ let ROUTE = LANG==='ja' ? ROUTES.enoden : ROUTES.hualien; // 日文版預設先�
 try{ const k=JSON.parse(localStorage.getItem('cabRoute')); if(ROUTES[k]) ROUTE=ROUTES[k]; }catch(e){}
 /* 路線專屬網頁（例如 /ja/enoden/）會指定路線 */
 if(ROUTES[window.FORCE_ROUTE]){ ROUTE=ROUTES[window.FORCE_ROUTE]; try{ localStorage.setItem('cabRoute',JSON.stringify(ROUTE.key)); }catch(e){} }
+// A custom interval is not one of the seven permanent routes in the achievement book.
+if(typeof metroRoute==='function') ROUTE=metroRoute(ROUTES.tamsui,location.search);
 function pagePath(lang,route){ return (lang==='zh'?'/':'/'+lang+'/')+(route?route+'/':''); }
 const siteRoot=new URL('../',document.currentScript.src);
 function lobbyURL(lang,route){
@@ -211,6 +214,7 @@ const ENVS = {
   mist:   {key:'mist',    name:L('雲霧','Mist','霧'), icon:'🌫️', clock:14*3600+10*60, word:L('起霧的午後','on a misty afternoon','霧の午後')},
 };
 Object.values(ROUTES).forEach(r=>{ r.envs.push('golden'); if(!r.envs.includes('dawn')) r.envs.push('first'); });
+if(ROUTE.metro) ROUTE.envs.push('golden','first');
 let ENV = ENVS[ROUTE.envs[0]];
 
 /* ---------- 畫面風格：方塊（預設）或寫實 ---------- */
@@ -304,6 +308,7 @@ const SPECS={
   kk1000:[3.5/3.6,11,4.0/3.6,4.5/3.6,0], kk2100:[3.5/3.6,11,4.0/3.6,4.5/3.6,0], kk800:[3.5/3.6,10,4.0/3.6,4.5/3.6,0], kk600:[3.5/3.6,11,4.0/3.6,4.5/3.6,0],
   e1000:[2.0/3.6,8,3.5/3.6,4.0/3.6,0], e10:[2.0/3.6,8,3.5/3.6,4.0/3.6,0], e300:[2.0/3.6,8,3.5/3.6,4.0/3.6,1], e500:[2.0/3.6,8,3.5/3.6,4.0/3.6,1],
 };
+if(ROUTE.metro) TRAINS[ROUTE.key]=[{...TRAINS.tamsui[0],key:'metro',name:ROUTE.train}];
 Object.values(TRAINS).flat().forEach(t=>{ const sp=SPECS[t.key];
   if(sp){ [t.acc,t.vb,t.svc,t.eb]=sp; t.est=!!sp[4]; t.power=t.acc; t.brakeStep=t.svc/8; t.ebDecel=t.eb; }
   else { t.acc=t.power; t.vb=9; t.svc=t.brakeStep*8; t.eb=t.ebDecel; t.est=true; } });
