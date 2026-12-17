@@ -217,8 +217,8 @@ Object.values(ROUTES).forEach(r=>{ r.envs.push('golden'); if(!r.envs.includes('d
 if(ROUTE.metro) ROUTE.envs.push('golden','first');
 let ENV = ENVS[ROUTE.envs[0]];
 
-/* ---------- 畫面風格：方塊（預設）或寫實 ---------- */
-let STYLE='block';
+/* ---------- 畫面風格：方塊或寫實（預設） ---------- */
+let STYLE='smooth';
 try{ const k=JSON.parse(localStorage.getItem('cabStyle')); if(k==='block'||k==='smooth') STYLE=k; }catch(e){}
 function setStyle(k){
   STYLE=k;

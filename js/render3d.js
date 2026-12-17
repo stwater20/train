@@ -682,7 +682,8 @@ function init3D(){
   /* ground */
   const sceneryStart=scene.children.length;
   const S0=PMIN+30, S1=PMAX-30;
-  if(ROUTE.metro){ buildMetroScene({T,scene,ribbon,inst,M,tex,board,S0,S1,BLOCK,FONT}); }
+  const prints=makePlatformPrints(T,tex,FONT);
+  if(ROUTE.metro){ buildMetroScene({T,scene,ribbon,inst,M,tex,prints,S0,S1,BLOCK,FONT}); }
   else if(JP){ buildJapan(); }
   else if(TS){ buildTamsui(); }
   else if(KY){ buildKeiyo(); }
@@ -943,6 +944,12 @@ function init3D(){
   const stLights=[];
   STATIONS.forEach((st,i)=>{
     const a=st.pos-(PL-25), b=st.pos+25, IS=st.plat==='I', m=v=>IS?-v:v, rr=IS?Math.PI:0;
+    // 停車位置牌：數字是這班車的輛數
+    const sm=new T.Group(); sm.add(postMesh(1.3,0.035,M.white)); const smb=board(0.55,0.55,0.04,numTex(CARS(),'#1f5fbf','#ffffff','#ffffff')); smb.position.y=1.3+0.275; sm.add(smb);
+    place(sm,st.pos,m(-2.05),PT,rr); scene.add(sm);
+    // 捷運採用自己的月台建築與導視，保留共用的停車位置牌。
+    if(ROUTE.metro) return;
+    classicLightbox(T,scene,st,i,prints,M);
     if(IS){ // 島式月台：從我們這條軌道（右邊 1.75 m）到拉開後的對向軌道
       const W=LOOP_LAT+ISL_W;
       ribbon(a,b,2,[[1.75,0],[1.75,PT],[W-1.75,PT],[W-1.75,0]],M.concrete,{closed:true,caps:true,cast:true});
@@ -959,7 +966,7 @@ function init3D(){
       const exs=new T.Mesh(new T.PlaneGeometry(1.4,0.52),new T.MeshBasicMaterial({map:ex,side:T.DoubleSide})); exs.position.set(0,2.75,-9.2); sw.add(exs);
       sw.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); place(sw,st.pos-PL*0.52,W/2,PT,0); scene.add(sw);
     } else {
-    ribbon(a,b,2,[[-1.75,0],[-1.75,PT],[-9,PT],[-9,0]],M.concrete,{closed:true,caps:true,cast:true});    ribbon(a,b,2,[[-1.75,0],[-1.75,PT],[-9,PT],[-9,0]],M.concrete,{closed:true,caps:true,cast:true});
+    ribbon(a,b,2,[[-1.75,0],[-1.75,PT],[-9,PT],[-9,0]],M.concrete,{closed:true,caps:true,cast:true});
     ribbon(a,b,2,[[-9,PT+0.004],[-2.45,PT+0.004]],M.tile,{u:0.5,v:0.5});
     ribbon(a,b,2,[[-2.45,PT+0.005],[-2.25,PT+0.005]],M.tact,{u:5,v:5});
     ribbon(a,b,2,[[-2.25,PT+0.004],[-1.88,PT+0.004]],M.gray,{});
@@ -975,27 +982,24 @@ function init3D(){
     const cp=[]; for(let s=st.pos-(PL-49); s<=st.pos-14; s+=12) cp.push({s,lat:-5.6,h:PT+1.7});
     inst(new T.CylinderGeometry(0.11,0.11,3.4,8),M.post,cp,{cast:true});
     ribbon(st.pos-(PL-49),st.pos-14,4,[[-4.2,PT+3.28],[-3.9,PT+3.3]],M.lampStrip,{receive:false}); }
-    if(!ROUTE.metro){ const pl=new T.PointLight(0xfff0d0,0,70,1.6); place(pl,st.pos-PL*0.42,m(-4.5),PT+3.0); scene.add(pl); stLights.push(pl); }
+    { const pl=new T.PointLight(0xfff0d0,0,70,1.6); place(pl,st.pos-PL*0.42,m(-4.5),PT+3.0); scene.add(pl); stLights.push(pl); }
     // station building
     const bld=new T.Group();
     const bx=new T.Mesh(new T.BoxGeometry(9,5,24),M.building); bx.position.y=2.5; bx.castShadow=bx.receiveShadow=true; bld.add(bx);
     const rf=new T.Mesh(roofG,M.tileRoof); rf.scale.set(10.4,2.6,25.5); rf.position.y=5; rf.castShadow=true; bld.add(rf);
     for(let k=-2;k<=2;k++){ const wdw=new T.Mesh(new T.PlaneGeometry(1.6,1.6),M.win); wdw.rotation.y=Math.PI/2; wdw.position.set(4.52,2.6,k*4.4); bld.add(wdw); }
-    const bsign=board(0.1,1.0,4.6,null); bsign.material[0]=new T.MeshStandardMaterial({map:signTex(512,112,(x,w,h)=>{ x.fillStyle=ROUTE.metro?ROUTE.color:AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='700 76px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(signName(st)+((JP||ROUTE.jpSign)?'駅':TS?'站':'車站'),w/2,h/2+4); }),roughness:0.6});
+    const bsign=board(0.1,1.0,4.6,null); bsign.material[0]=new T.MeshStandardMaterial({map:signTex(512,112,(x,w,h)=>{ x.fillStyle=AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='700 76px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(signName(st)+((JP||ROUTE.jpSign)?'駅':TS?'站':'車站'),w/2,h/2+4); }),roughness:0.6});
     bsign.material[0].map.center.set(0.5,0.5); bsign.position.set(4.56,4.1,0); bld.add(bsign);
-    if(KY||KK||AP||ROUTE.metro) bld.visible=false;
+    if(KY||KK||AP) bld.visible=false;
     place(bld,st.pos-PL*0.44,JP?-12:-17,0); if(JP) bld.scale.set(0.6,0.75,0.45); scene.add(bld);
     // name board
     const prev=STATIONS[i-1], nxt=STATIONS[i+1];
-    const nb=signTex(760,230,(x,w,h)=>{ x.fillStyle=AL?'#f3e6cf':'#f5f4ef'; x.fillRect(0,0,w,h); x.fillStyle=ROUTE.metro?ROUTE.color:AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,h-62,w,62);
+    const nb=signTex(760,230,(x,w,h)=>{ x.fillStyle=AL?'#f3e6cf':'#f5f4ef'; x.fillRect(0,0,w,h); x.fillStyle=AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,h-62,w,62);
       if(st.no){ x.fillStyle=KK?'#c8222c':'#333'; x.beginPath(); x.roundRect? x.roundRect(18,18,118,62,12) : x.rect(18,18,118,62); x.fill(); x.fillStyle='#fff'; x.font='700 34px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(st.no,77,50); }
       x.fillStyle='#141414'; x.textAlign='center'; x.textBaseline='middle'; x.font=(signName(st).length>4?'700 76px ':'700 104px ')+FONT; x.fillText(signName(st),w/2,70); x.font='500 30px '+FONT; x.fillStyle='#3a3a3a'; x.fillText(st.en,w/2,138);
       x.fillStyle='#fff'; x.font='500 32px '+FONT; if(prev){ x.textAlign='left'; x.fillText('◀ '+signName(prev),22,h-31); } if(nxt){ x.textAlign='right'; x.fillText(signName(nxt)+' ▶',w-22,h-31); } });
     const ng=new T.Group(); [-1.5,1.5].forEach(dx=>{ const p=postMesh(1.0,0.05); p.position.x=dx; ng.add(p); }); const nbm=board(3.8,1.15,0.06,nb); nbm.position.y=1.0+0.575; nbm.castShadow=true; ng.add(nbm);
     place(ng,st.pos-PL*0.37,m(-4.6),PT,rr); scene.add(ng);
-    // 停車位置牌：數字是這班車的輛數
-    const sm=new T.Group(); sm.add(postMesh(1.3,0.035,M.white)); const smb=board(0.55,0.55,0.04,numTex(CARS(),'#1f5fbf','#ffffff','#ffffff')); smb.position.y=1.3+0.275; sm.add(smb);
-    place(sm,st.pos,m(-2.05),PT,rr); scene.add(sm);
     // 觀光景點指示牌（咖啡底白字）
     (SIGHTS[st.name]||[]).forEach((txt,k)=>{ const t=signTex(420,110,(x,w,h)=>{ x.fillStyle='#6b3f22'; x.fillRect(0,0,w,h); x.strokeStyle='#fff'; x.lineWidth=5; x.strokeRect(7,7,w-14,h-14); x.fillStyle='#fff'; x.font='700 52px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,w/2,h/2+3); });
       const g=new T.Group(); [-0.8,0.8].forEach(dx=>{ const p=postMesh(2.0,0.05); p.position.x=dx; g.add(p); }); const b=board(2.3,0.6,0.05,t); b.position.y=2.0+0.3+k*0.7; b.castShadow=true; g.add(b);
@@ -1011,7 +1015,7 @@ function init3D(){
       // LED 列車資訊看板（掛在雨棚下）
       const nextSt=STATIONS[Math.min(i+1,STATIONS.length-1)], dest=STATIONS[STATIONS.length-1];
       const ledT=signTex(512,96,(x,w,h)=>{ x.fillStyle='#0b0b0b'; x.fillRect(0,0,w,h); x.fillStyle='#ffa31a'; x.font='700 40px '+FONT; x.textBaseline='middle';
-        x.textAlign='left'; x.fillText((KK?'普通 ':(JP||ROUTE.jpSign)?'各停 ':(TS||ROUTE.metro)?'往 ':AP?'普通車 往 ':'區間 ')+(ROUTE.dest?((JP||ROUTE.jpSign)?ROUTE.dest.ja:ROUTE.dest.name):signName(dest))+((JP||ROUTE.jpSign)?' 行':''),14,h/2+2); x.textAlign='right'; x.fillStyle='#7dff7a'; x.font='700 30px '+FONT; x.fillText((JP||ROUTE.jpSign)?'まもなく':TS?'即將進站':L('即將進站','Arriving','まもなく'),w-14,h/2+2); });
+        x.textAlign='left'; x.fillText((KK?'普通 ':(JP||ROUTE.jpSign)?'各停 ':TS?'往 ':AP?'普通車 往 ':'區間 ')+(ROUTE.dest?((JP||ROUTE.jpSign)?ROUTE.dest.ja:ROUTE.dest.name):signName(dest))+((JP||ROUTE.jpSign)?' 行':''),14,h/2+2); x.textAlign='right'; x.fillStyle='#7dff7a'; x.font='700 30px '+FONT; x.fillText((JP||ROUTE.jpSign)?'まもなく':TS?'即將進站':L('即將進站','Arriving','まもなく'),w-14,h/2+2); });
       const led=board(0.08,0.42,2.3,null,M.dark); led.material[0]=new T.MeshBasicMaterial({map:ledT}); led.material[1]=led.material[0];
       const lg=new T.Group(); led.position.y=PT+2.65; lg.add(led); [-0.9,0.9].forEach(z=>{ const r=new T.Mesh(new T.BoxGeometry(0.03,0.55,0.03),M.post); r.position.set(0,PT+3.1,z); lg.add(r); });
       place(lg,st.pos-PL*0.55,m(-4.1),0,rr); scene.add(lg);
@@ -1310,6 +1314,7 @@ function applyEnv(){
   if(ROUTE.metro){
     R3.hemi.intensity=Math.max(.62,L.hI);
     R3.scene.fog.near=120; R3.scene.fog.far=800;
+    R3x.outdoor={sun:R3.sun.intensity,hemi:R3.hemi.intensity,color:R3.hemi.color.clone(),fog:R3.scene.fog.color.clone()};
   }
   R3.mountMats.forEach(m=>{ m.color.setHex(L.mt); m.transparent=L.mtO<1; m.opacity=L.mtO; m.needsUpdate=true; });
   R3.clouds.forEach(c=>{ c.material.color.setHex(L.cl); c.material.opacity=L.clO; });
@@ -1317,6 +1322,7 @@ function applyEnv(){
   if(ENV.key==='dawn'||ENV.key==='first'){ const k=dawnK(); R3.stars.visible=k<0.7; R3.stars.material.opacity=0.85*(1-k/0.7); } else { R3.stars.visible=L.stars; R3.stars.material.opacity=0.85; }
   if(R3.sea){ R3.sea.material.color.setHex(L.sea); R3.sea.material.opacity=L.seaO; R3.sea.userData.base.material.color.setHex(L.sea).multiplyScalar(0.92); }
   R3.stLights.forEach(l=>l.intensity=L.lamps); if(R3.jpLamp) R3.jpLamp.visible=L.lamps>0.5;
+  if(ROUTE.metro) for(const m of R3x.facades) m.emissive.setHex(L.lamps>.5?0xfff9f2:0);
   if(R3.M.apt) R3.M.apt.emissive.setHex(L.lamps>0.5?0xffffff:0);
   if(R3.M.wheel) R3.M.wheel.emissive.setHex(L.lamps>0.5?0xff5fa8:0);
   if(R3.jpFar) R3.jpFar.forEach(m=>{ if(m.userData.base==null) m.userData.base=m.color.getHex(); m.color.setHex(m.userData.base).multiply(new T.Color(L.mt)); if(L.mtO<1) m.color.lerp(new T.Color(L.fog[0]),0.8); });
@@ -1432,7 +1438,7 @@ function render(dt){
   if(R3.petals){ let near=false; for(const st of STATIONS){ if(Math.abs(S.pos-st.pos+PL*0.4)<PL*0.8+60) near=true; } R3.petals.visible=near && ENV.key!=='mist';
     if(R3.petals.visible){ const P=R3.petals.geometry.attributes.position.array; for(let i=0;i<P.length;i+=3){ P[i+1]-=dt*0.9; P[i]+=Math.sin(S.t*1.3+i)*dt*0.6; P[i+2]+=S.v*dt*0.6; if(P[i+1]<-4||P[i+2]>-1){ P[i]=(Math.random()-0.5)*30; P[i+1]=8+Math.random()*4; P[i+2]=-2-Math.random()*30; } } R3.petals.geometry.attributes.position.needsUpdate=true; } }
   if(ROUTE.metro){
-    const inside=R3x.tubes.some(([a,b])=>S.pos>=a && S.pos<=b);
+    const inside=metroExposure(S.pos);
     R3x.showNearby(S.pos,fr(S.pos),inside);
     R3.rain.visible=!!ENV.rain&&!inside;
     if(inside) R3.glare.visible=false;

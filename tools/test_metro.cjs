@@ -60,6 +60,7 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
     await page.waitForSelector('.metro-gate',{timeout:8000});
     assert.deepEqual(await page.evaluate(()=>[STATIONS[0].code,STATIONS.at(-1).code]),['O54','O01']);
     assert.equal(await page.evaluate(()=>metroRoute(ROUTES.tamsui,'?line=o&start=O54&end=O21').invalid),true);
+    const designs=new Map();
     let trips=0;
     for(const [key,line] of Object.entries(lines)){
       for(const path of line.services){
@@ -76,11 +77,22 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
             for(let frame=0;frame<60*4500&&S.phase==='run';frame++){
               tourDrive(); step(1/60);
             }
-            return {codes:STATIONS.map(s=>s.code),stops:S.log.length,done:S.phase==='end',
+            const platforms=STATIONS.map((st,i)=>{
+              const {title,tile,sheet,form,bay,height,theme}=metroArchitecture(st,i);
+              return {code:st.code,ad:!!title,art:sheet+'-'+tile,form,bay,height,theme};
+            });
+            return {platforms,codes:STATIONS.map(s=>s.code),stops:S.log.length,done:S.phase==='end',
               missed:S.log.filter(r=>r.miss||Math.abs(r.err)>1.5),url:shareUrl(),pos:S.pos};
           });
           assert.equal(res.url,'https://train.sectools.tw/metro/drive/?'+query);
           assert.deepEqual(res.codes,codes);
+          for(const platform of res.platforms){
+            assert.equal(platform.ad,!line.planned);
+            assert.match(platform.art,/^(metro|landmark)-[0-8]$/);
+            const id=key+'-'+platform.code;
+            if(designs.has(id)) assert.deepEqual(platform,designs.get(id),'platform changed on return trip');
+            designs.set(id,platform);
+          }
           assert.ok(res.done&&res.stops===codes.length-1&&!res.missed.length,JSON.stringify(res));
           trips++;
         }
@@ -88,6 +100,7 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
       console.log(key+' OK');
     }
     assert.deepEqual(errors,[]);
-    console.log(trips+' full trips, including both directions');
+    assert.ok(new Set([...designs.values()].map(p=>p.form)).size>=7);
+    console.log(designs.size+' line stops, '+trips+' full trips, including both directions');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e); process.exitCode=1;});

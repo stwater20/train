@@ -19,6 +19,10 @@ async function main(){
       await page.waitForSelector('.lobby');
       const result=await page.evaluate(()=>{
         // 快轉物理，跳過音效、操縱桿重繪與結束畫面。每次換線都重新載入。
+        for(const [i,st] of STATIONS.entries()){
+          const art=stationDesign(st,i);
+          if(!art.title||!Number.isInteger(art.tile)||art.tile<0||art.tile>8) throw Error('Missing poster for '+st.name);
+        }
         sfxOn=false;
         voiceOn=false;
         renderLever=()=>{};

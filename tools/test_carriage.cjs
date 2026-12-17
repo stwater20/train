@@ -15,6 +15,20 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
     await page.evaluate(()=>{sfxOn=false; voiceOn=false; frame=()=>{};});
     await page.click('#ovRide');
     await page.waitForFunction(()=>S.phase==='run');
+    const stationBoards=await page.evaluate(async()=>{
+      await Promise.all([...printSheets.values()].map(image=>image.decode()));
+      const boards=R3.scene.children.filter(o=>o.material?.name?.startsWith('travel-'));
+      return STATIONS.map(st=>{
+        const signs=boards.filter(o=>o.material.name==='travel-'+st.code);
+        if(!signs.length) return false;
+        const image=signs[0].material.map.image;
+        const pixels=image.getContext('2d').getImageData(0,0,360,300).data;
+        // 燈箱確實貼上圖版，且兩側共用材質。
+        return signs.length>=3 && signs.every(o=>o.material===signs[0].material) &&
+          new Set(pixels).size>100;
+      });
+    });
+    assert.deepEqual(stationBoards,[true,true,true]);
     const sample=async acceleration=>page.evaluate(a=>{
       selectSeat(0);
       S.lookNow=S.look;

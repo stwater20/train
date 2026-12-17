@@ -306,13 +306,11 @@ function stationPoster(){
     ctx.fillStyle='#2d6371'; ctx.font='700 30px '+SHARE_FONT;
     ctx.fillText('SecTools.tw',484-ctx.measureText('SecTools.tw').width,741);
     texture.needsUpdate=true;
-    const art=new Image();
-    art.onload=()=>{
+    withTravelArt(stationDesign(st,S.next),(image,x,y,w,h)=>{
       if(st!==current) return;
-      ctx.drawImage(art,0,0,512,384);
+      ctx.drawImage(image,x,y+h*.125,w,h*.75,0,0,512,384);
       texture.needsUpdate=true;
-    };
-    art.src='/art/stops/'+st.spot.art+'.svg';
+    });
   }
   return {material,update};
 }
@@ -344,7 +342,8 @@ function passengerCamera(dt){
   const side=Math.sin(S.lookNow), across=Math.abs(side);
   const aspect=W/H, pitch=across*.011, bob=quiet?0:.008*moving*Math.sin(t*6);
   const portrait=clamp((1.3-aspect)/.75,0,1)*across;
-  const fov=Math.min(94,Math.max(66,2*Math.atan(1.27/aspect)*180/Math.PI))-19*portrait;
+  // 直向窄螢幕的捷運月台保留一整跨視野，站碼與相鄰燈箱能一起入鏡。
+  const fov=Math.min(94,Math.max(66,2*Math.atan(1.27/aspect)*180/Math.PI))-(ROUTE.metro?2:19)*portrait;
   if(cam.near!==.08||cam.fov!==fov){cam.near=.08; cam.fov=fov; cam.updateProjectionMatrix();}
   // 坐著看窗外，轉向走道時略微抬高視線。
   cam.position.set(side*(.08+.39*portrait),1.5-.135*across+bob,4.8-.24*across).applyQuaternion(car.group.quaternion).add(car.group.position);
