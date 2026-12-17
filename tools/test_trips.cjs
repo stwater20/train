@@ -56,6 +56,16 @@ async function main(){
         }
         for(const train of TRAINS[ROUTE.key]){
           pickTrain(train);
+          if(ROUTE.key==='hualien'){
+            const table={emu500:[2.88,2.84,3.12],emu800:[2.52,4.32,4.68],emu900:[2.52,4.32,4.68],emu3000:[2.52,3.6,4.32]};
+            const rates=[tractionAt(TRAIN,1),brakingAt(TRAIN,8,false),brakingAt(TRAIN,9,false)];
+            if(rates.some((v,i)=>Math.abs(v*3.6-table[train.key][i])>.0001))throw Error('Invalid rates '+train.key);
+            start('tour'); S.v=15;
+            ENV=ENVS.morning;
+            const dry=brakeDistance(4);
+            ENV=ENVS.rain;
+            if(!(brakeDistance(4)>dry&&brakeDistance(9)<brakeDistance(8)))throw Error('Brake prediction '+train.key);
+          }
           for(const weather of ['morning','rain']){
             ENV=ENVS[weather];
             setDiff(weather==='rain'?'pro':'easy');

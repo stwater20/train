@@ -69,6 +69,9 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
           await go('/metro/drive/?'+query);
           await page.waitForSelector('.metro-gate',{timeout:6000});
           assert.equal(await page.locator('.metro-gate .station-feature').count(),line.planned?0:1);
+          const rates=await page.evaluate(()=>[TRAIN.acc,TRAIN.svc,TRAIN.eb].map(v=>Math.round(v*100)));
+          const expected={a:[110,100,130],br:[100,100,235],v:[114,120,280],k:[114,120,280]};
+          assert.deepEqual(rates,expected[key]||[100,100,130],key);
           const res=await page.evaluate(()=>{
             sfxOn=false; voiceOn=false; renderLever=()=>{};
             endGame=()=>{S.phase='end';};

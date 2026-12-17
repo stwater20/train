@@ -25,6 +25,22 @@ function currentLimit(){
   if(S.yellowUntil>0 && p<S.yellowUntil) lim=Math.min(lim,45);
   return lim;
 }
+// Flat-track rates are net values. Apply rolling resistance only while coasting.
+function tractionAt(t,v,mass=1){
+  return t.acc*Math.min(1,t.vb/Math.max(v,.01))/mass;
+}
+function brakingAt(t,n,rain){
+  return (n===9?t.eb:t.svc*n/8)*(rain ? .85 : 1);
+}
+function resistanceAt(v){
+  return v>.01 ? .015+.0005*v+.00009*v*v:0;
+}
+// Positive grade assists braking. Leave time for the brake to build up.
+function brakeDistance(n,to=0){
+  if(S.v<=to)return 0;
+  const net=brakingAt(TRAIN,n,ENV.rain)+9.81*trainGrade(S.pos)/1000;
+  return S.v*.65+(S.v*S.v-to*to)/(2*Math.max(.1,net));
+}
 function step(dt){
   S.t+=dt;
   const prev=S.pos, sg=S.sig, dSig=SIGNAL_POS-S.pos;
@@ -40,8 +56,8 @@ function step(dt){
     if(!S.atpOver && kmh>lim+DIFF.atp){ S.atpOver=true; penal(30,'atp',L('ATP 介入：超過限速','ATP braking: overspeed','ATP作動：速度超過')); }
     if(S.atpOver){ if(kmh<=lim-1){ S.atpOver=false; toast(L('ATP 解除，恢復手動','ATP released, manual control restored','ATP解除、手動に復帰')); } else forced=-8; }
     if(sg.aspect==='R' && dSig>0 && dSig<700){
-      const allow=Math.sqrt(Math.max(0,2*1.0*(dSig-10)));
-      if(!S.atpSig && S.v>allow+0.6){ S.atpSig=true; penal(30,'atp',L('ATP 介入：前方紅燈','ATP braking: red signal ahead','ATP作動：前方停止信号')); }
+
+      if(!S.atpSig && S.v>.6 && brakeDistance(9)>=dSig-10){ S.atpSig=true; penal(30,'atp',L('ATP 介入：前方紅燈','ATP braking: red signal ahead','ATP作動：前方停止信号')); }
     }
     if(S.atpSig){ if(S.v<0.01 || sg.aspect!=='R') S.atpSig=false; else forced=-9; }
   }
@@ -53,7 +69,7 @@ function step(dt){
   if(S.doors && n>=0) n=-4;
   S.eff=n;
   let target; S.slip=false;
-  if(n>0){ const mass=S.job?.mode==='peak'?1+.17*S.job.load/S.job.capacity:1; const amax=ROUTE.power*n/(5*mass); target=amax*Math.min(1,(TRAIN.vb||9)/Math.max(S.v,0.01));
+  if(n>0){ const mass=S.job?.mode==='peak'?1+.17*S.job.load/S.job.capacity:1; target=tractionAt(TRAIN,S.v,mass)*n/5;
     // 雨天軌面濕滑：低速大檔位容易空轉
     if(ENV.rain && DIFF.slip && n>=4 && S.v<12){
       S.slip = Math.sin(S.t*5.3)+Math.sin(S.t*2.1)>0.6;
@@ -61,9 +77,9 @@ function step(dt){
       target*=ROUTE.key==='alishan'?(S.slip ? .85 : .96):(S.slip ? .55 : .8);
     } }
   else if(n===0) target=0;
-  else target=-(n===-9?ROUTE.ebDecel:ROUTE.brakeStep*(-n))*(ENV.rain?0.85:1);
+  else target=-brakingAt(TRAIN,-n,ENV.rain);
   S.curF += (target-S.curF)*Math.min(1, dt/(target<S.curF?0.45:0.7));
-  const res = S.v>0.01 ? 0.015+0.0005*S.v+0.00009*S.v*S.v : 0;
+  const res = n===0 ? resistanceAt(S.v) : 0;
   S.grade=trainGrade(S.pos);
   const gravity = 9.81*S.grade/1000;
   // 靜止時只要有煞車就不會溜動
@@ -90,9 +106,9 @@ function step(dt){
   if(typeof driveStep==='function'){ driveStep(dt,prev); if(S.phase!=='run') return; }
   // 新手模式：前方有較低速限、該開始減速時提醒一次
   if(DIFF.guide && !S.tour && S.phase==='run'){ const lim=currentLimit(); const Lm=activeLimits().find(x=>x.s>S.pos && x.v<lim && x.s-S.pos<1200); S.limCue=S.limCue||{};
-    if(Lm && !S.limCue[Lm.s]){ const vL=Lm.v/3.6, d=Lm.s-S.pos; if(S.v>vL+0.6 && d < (S.v*S.v-vL*vL)/(2*0.5)+40){ S.limCue[Lm.s]=true; toast(L('🔰 前方限速 '+Lm.v+'，現在開始減速','🔰 Limit '+Lm.v+' ahead — start slowing down','🔰 この先 制限 '+Lm.v+'、減速を開始'),'good'); } } }
+    if(Lm && !S.limCue[Lm.s]){ const vL=Lm.v/3.6, d=Lm.s-S.pos; if(S.v>vL+0.6 && d < brakeDistance(4,vL)+40){ S.limCue[Lm.s]=true; toast(L('🔰 前方限速 '+Lm.v+'，現在開始減速','🔰 Limit '+Lm.v+' ahead — start slowing down','🔰 この先 制限 '+Lm.v+'、減速を開始'),'good'); } } }
   // 新手模式：該開始煞車時提醒一次
-  if(DIFF.guide && !S.tour && !S.doors && S.phase==='run'){ const st=STATIONS[S.next]; if(st && S.cueAt!==S.next){ const d=st.pos-S.pos, need=S.v*S.v/(2*0.55)+25;
+  if(DIFF.guide && !S.tour && !S.doors && S.phase==='run'){ const st=STATIONS[S.next]; if(st && S.cueAt!==S.next){ const d=st.pos-S.pos, need=brakeDistance(4)+25;
     if(S.v>3 && d>0 && d<need+20 && S.notch>=0){ S.cueAt=S.next; toast(L('🔰 現在開始煞車：拉到 B4 左右','🔰 Start braking now: about B4','🔰 ブレーキ開始：B4 くらいへ'),'good'); } } }
   if(S.doors){
     S.dwell-=dt;

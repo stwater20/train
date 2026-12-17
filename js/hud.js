@@ -123,9 +123,9 @@ function hud(now){
   const gr=gradeAt(p); el.grade.textContent=L('坡度 ','Grade ','勾配 ')+(gr>0?'+':'')+gr+'‰'+(ROUTE.key==='alishan'?L(' · 海拔 ',' · alt. ',' · 標高 ')+altitude(p).toLocaleString()+' m':''); el.grade.classList.toggle('on',gr!==0);
   el.slip.hidden=!S.slip; el.slip.classList.toggle('alert',!!S.slip);
   el.pn.textContent=L('主控制器 ','Controller ','マスコン ')+nLabel(S.notch)+(S.eff!==S.notch && S.phase==='run' ? L('（實際 ',' (actual ','（実際 ')+nLabel(S.eff)+L('）',')','）'):'');
-  const acc=clamp(S.acc,-1.5,1.0);
-  if(acc>=0){ el.acc.style.left='60%'; el.acc.style.width=(acc/1.0*40)+'%'; el.acc.style.background='var(--power)'; }
-  else { el.acc.style.width=(-acc/1.5*60)+'%'; el.acc.style.left=(60+acc/1.5*60)+'%'; el.acc.style.background='var(--brake)'; }
+  const acc=clamp(S.acc,-TRAIN.eb,TRAIN.acc);
+  if(acc>=0){ el.acc.style.left='60%'; el.acc.style.width=(acc/TRAIN.acc*40)+'%'; el.acc.style.background='var(--power)'; }
+  else { el.acc.style.width=(-acc/TRAIN.eb*60)+'%'; el.acc.style.left=(60+acc/TRAIN.eb*60)+'%'; el.acc.style.background='var(--brake)'; }
   const frac=clamp(S.pos/END,0,1);
   el.done.style.width=(frac*100)+'%'; el.mark.style.left=(frac*100)+'%';
   stnEls.forEach((d,i)=>{ d.classList.toggle('done', i<S.next || (i===S.next && S.doors) || S.phase==='end'); d.classList.toggle('next', i===S.next && !S.doors && S.phase==='run'); });

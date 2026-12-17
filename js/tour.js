@@ -115,7 +115,7 @@ function tourDrive(){
   for(const Lm of LIMITS){ if(Lm.s>S.pos){ const dd=Lm.s-S.pos; vt=Math.min(vt,Math.sqrt(Math.max(0,(Lm.v/3.6-1.2))**2+2*0.5*Math.max(0,dd-25))); } }
   if(SIGNAL_POS<1e8 && S.sig.aspect==='R' && SIGNAL_POS>S.pos) vt=Math.min(vt,Math.sqrt(2*0.5*Math.max(0,SIGNAL_POS-S.pos-25)));
   // 進站時用剩餘距離推算目標車速，按坡度、車型及雨天制動力換算檔位。
-  const decel=ENV.rain ? .39 : .46;
+  const decel=Math.min(.52,brakingAt(TRAIN,8,ENV.rain)*.46);
   const approach=Math.sqrt(2*decel*Math.max(0,d));
   const stopping=approach<=vt;
   vt=Math.min(vt,approach);
@@ -126,9 +126,9 @@ function tourDrive(){
   else {
     S.autoNext=S.t+.2;
     const slope=9.81*trainGrade(S.pos)/1000;
-    const force=slope+.02+1.1*(vt-S.v)-(stopping?decel:0);
-    const power=ROUTE.power*Math.min(1,TRAIN.vb/Math.max(S.v,.01));
-    const brake=ROUTE.brakeStep*(ENV.rain ? .85 : 1);
+    const force=slope+1.1*(vt-S.v)-(stopping?decel:0);
+    const power=tractionAt(TRAIN,S.v);
+    const brake=brakingAt(TRAIN,1,ENV.rain);
     n=force>0?Math.min(5,Math.round(5*force/power)):Math.max(-8,Math.round(force/brake));
   }
   if(S.notch!==n){ S.notch=n; renderLever(); }
