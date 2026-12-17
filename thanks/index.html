@@ -10,7 +10,7 @@
 <meta property="og:title" content="致我的好朋友蔡宗霖，未來的列車長">
 <meta property="og:image" content="https://train.sectools.tw/thanks/conductor.webp">
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="letter.css?v=2">
+<link rel="stylesheet" href="letter.css?v=3">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"致我的好朋友蔡宗霖，未來的列車長","url":"https://train.sectools.tw/thanks/","inLanguage":"zh-Hant"}]}</script>
 </head>
 <body>
@@ -28,9 +28,10 @@
     <h1>致我的好朋友<br><strong>蔡宗霖</strong></h1>
     <p>從左營的海風，到日本的月台。</p>
   </div>
-  <a class="open" href="#port">讀信</a>
+  <button class="open" aria-controls="port" hidden>讀信</button>
+  <noscript><a class="open" href="#port">讀信</a></noscript>
 </header>
-<section id="port">
+<section id="port" tabindex="-1">
   <article>
     <small>01　高雄・左營</small>
     <h2>宗霖，還記得左營嗎？</h2>
@@ -144,6 +145,6 @@
   <div class="end"><a href="/">回到首頁</a><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=zh" target="_blank" rel="noopener">SecTools.tw</a></div>
 </footer>
 </main>
-<script src="letter.js?v=2"></script>
+<script src="letter.js?v=3"></script>
 </body>
 </html>

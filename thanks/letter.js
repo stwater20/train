@@ -12,6 +12,14 @@ motion.hidden=false;
 motion.onclick=()=>setPaused(!document.body.classList.contains('paused'));
 reduced.addEventListener('change',e=>setPaused(e.matches));
 
+const readLetter=document.querySelector('button.open');
+readLetter.hidden=false;
+readLetter.onclick=()=>{
+  const port=document.getElementById('port');
+  port.focus({preventScroll:true});
+  port.scrollIntoView({block:'start'});
+};
+
 const progress=document.querySelector('.progress');
 function updateProgress(){
   const length=document.documentElement.scrollHeight-innerHeight;

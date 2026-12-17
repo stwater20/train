@@ -22,7 +22,10 @@ async function main(){
       assert.equal(await playState(),width===320?'running':'paused');
       await motion.click();
       await page.locator('.open').click();
-      await page.waitForURL('**/#port');
+      await page.waitForFunction(()=>{
+        const port=document.querySelector('#port');
+        return document.activeElement===port&&Math.abs(port.getBoundingClientRect().top)<3;
+      },null,{timeout:5000});
       await page.locator('.night').scrollIntoViewIfNeeded();
       await page.waitForFunction(()=>!document.querySelector('.night').classList.contains('offscreen'));
       assert.equal(await page.locator('.express').evaluate(n=>getComputedStyle(n).animationPlayState),width===320?'paused':'running');

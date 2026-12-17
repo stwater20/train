@@ -22,7 +22,7 @@ h1,h2{line-height:1.5;letter-spacing:.085em;text-wrap:balance}
 h1{font-size:clamp(30px,3.1vw,59px);margin:.62em 0 .25em}
 h1 strong{font-size:2.13em;letter-spacing:.16em;color:#fff8e8}
 .heading p{margin:0;letter-spacing:.13em;font-weight:600}
-.open{position:absolute;bottom:0;left:50%;transform:translateX(-50%);text-align:center;font:500 14px var(--sans);padding:14px 24px 0;letter-spacing:.25em}
+.open{background:none;border:0;position:absolute;bottom:0;left:50%;transform:translateX(-50%);text-align:center;font:500 14px var(--sans);padding:14px 24px 0;letter-spacing:.25em}
 .open:after{content:"";display:block;width:1px;height:clamp(34px,5vh,74px);margin:12px auto 0;background:linear-gradient(var(--gold),transparent);animation:pulse 2s ease-in-out infinite}
 .sun{position:absolute;left:46%;top:39%;width:26vw;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff7b8ba,#ffb26535 25%,transparent 70%);transform:translate(-50%,-50%);mix-blend-mode:screen;animation:pulse 5s ease-in-out infinite}
 .stars i,.motes i{position:absolute;border-radius:50%;background:currentColor;box-shadow:0 0 7px;animation:pulse 4s ease-in-out infinite}
