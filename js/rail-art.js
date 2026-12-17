@@ -60,7 +60,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
   const cover=(s,side)=>corridor[side<0?'left':'right'][clamp(Math.round(s/10),0,corridor.left.length-1)];
   const atStation=s=>STATIONS.some(st=>s>st.pos-PL+10&&s<st.pos+35);
   const crossing=s=>CROSSINGS.some(x=>Math.abs(s-x)<11);
-  const river=s=>valley&&((s>2030&&s<2280)||(s>4200&&s<4360));
+  const bridges=[[2460,2540],[8770,9130],[9560,10000],[15710,15860]];
+  const river=s=>valley&&(s>=16220||bridges.some(([a,b])=>s>=a&&s<=b));
   // The additional detail is only submitted to WebGL near the train.
   function batch(geometry,mat,list,range=760,cast=false){
     const chunks=new Map();
@@ -70,7 +71,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
       chunks.get(start).push(o);
     }
     for(const [start,items] of chunks){
-      const mesh=inst(geometry,mat,items,{cast,receive:true});
+      const mesh=inst(geometry,mat,items,{cast,receive:true,managed:true});
       batches.push({mesh,a:start-range,b:start+320+range});
     }
   }
@@ -101,21 +102,21 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
     const groups=new Map();
     for(const [s,offset,height,size] of corridor.lots){
       const side=Math.sign(offset),d=Math.abs(offset),k=s*673+offset;
-      if(river(s)||AL||crossing(s)&&d<52)continue;
+      if((river(s)&&s<16220)||AL||crossing(s)&&d<52)continue;
       if(AP&&(s>4420||(s<530&&offset<0&&d>150)||(s<1800&&side>0&&d<72)))continue;
       if(KY&&(s>718&&s<1200||s>2300&&s<2580||side>0&&s>1310&&s<2020&&d>90))continue;
       if(HANEDA&&airportTunnel(s)||BULLET&&offset>0&&d<42||HANEDA&&s<320&&d<30)continue;
       if(ROUTE.key==='keikyu'&&(s>1420&&s<1460||s>3500&&s<3560||d<25&&s>515&&s<870))continue;
       if(JP&&((side<0&&s>480&&s<900&&d>48)||(side<0&&s>1460&&s<2640&&d>35)||s>3070&&d<18))continue;
       if(TS&&side<0&&s>2820&&d>55)continue;
-      if(valley&&side<0&&d>=27&&d<51)continue;
+      if(valley&&s>8750&&s<15100&&side<0&&d>=64&&d<96)continue;
       const width=clamp(size*(BULLET?1.32:KY||KK?1.14:.92),6,BULLET?42:21);
       const depth=Math.min(width+2,BULLET?30:JP||KK?11:17);
       if(KY&&s<3020&&Math.abs(offset+49)<12+width/2)continue;
       if(AP&&s<1750&&Math.abs(offset-freeway(s))<13+width/2)continue;
       if(d-width*.5<(atStation(s)?19:side>0&&ROUTE.double?10:6))continue;
       if(BULLET&&side<0&&d-width*.5<15||TS&&side>0&&d<27)continue;
-      const x=offset, ground=HANEDA?-12-elevAt(s):KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
+      const x=offset, ground=valley&&s>=16220?-7:HANEDA?-12-elevAt(s):KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
       const h=Math.max(3.6,height),top=ground+h;
       const glass=height>32&&(KK||AP||KY)&&rnd(k)>.36;
       const floors=h<7?2:h<13?3:h<22?5:h<37?9:h<62?15:24;
@@ -279,20 +280,70 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
     }
   }
   function valleyLine(){
-    // 木瓜溪避溢橋、木瓜溪主流和壽豐前的第二段河床。
+    // 吉安溪、木瓜溪避溢橋、木瓜溪主橋、荖溪。
     const water=new T.MeshPhongMaterial({color:0x387f91,shininess:39});
     const gravel=new T.MeshLambertMaterial({color:0x978e78});
-    for(const [a,b] of [[2050,2110],[2180,2260],[4220,4350]]){
-      ribbon(a-9,b+9,5,[[-280,.084],[280,.084]],gravel);
-      ribbon(a+6,b-8,4,[[-270,.105],[270,.105]],water);
-      for(let i=0;i<80;i++){
-        const s=a+4+rnd(a+i)*(b-a-8),lat=(rnd(i*3)-.5)*320;
-        if(Math.abs(lat)>5)box(s,lat,.126,1+rnd(i)*6,.024,.24,0x94b7b5);
+    for(const [a,b] of bridges){
+      ribbon(a,b,5,[[-345,-6.8],[345,-6.8]],gravel);
+      // Gravel bars separate the shallow, braided channels.
+      for(const [start,end] of [[.11,.21],[.46,.74],[.81,.86]]){
+        const strip=ribbon(a+start*(b-a),a+end*(b-a),4,Array.from({length:51},(_,i)=>[13*i-325,-6.65]),water);
+        const pos=strip.geometry.attributes.position;
+        for(let i=0;i<pos.count;i++){
+          const wave=Math.sin((pos.getX(i)+pos.getZ(i)*.2)*.037)*(b-a)*.052;
+          pos.setZ(i,pos.getZ(i)+wave);
+        }
+        strip.geometry.computeVertexNormals();
+      }
+      // Drift lines and reeds at both margins, clear of the maintenance walk.
+      for(const bank of [a-4,b+4])for(let x=-245;x<=245;x+=4){
+        if(Math.abs(x)<9||Math.abs(x+80)<10)continue;
+        const k=bank+x;
+        shrub(bank+rnd(k)*4-2,x,-.35,2.8+rnd(k+1)*2,1.6+rnd(k+5)*3,k);
+        if(rnd(k+18)>.57)tree(bank,x,0,3+rnd(k)*7,k);
+      }
+      for(let i=0;i<240;i++){
+        const s=a+4+rnd(a+i)*(b-a-8),lat=(rnd(i*3)-.5)*410;
+        box(s,lat,-6.69,.8+rnd(i)*5,.24,1+rnd(i+35)*2,0xb3ae9b);
       }
       for(const side of [-1,1]){
         ribbon(a,b,4,[[side*1.65,.13],[side*2.52,.13],[side*2.52,.4],[side*1.65,.4]],M.concrete);
         for(const h of [.62,1.04,1.46])ribbon(a,b,4,[[side*2.37,h],[side*2.37,h+.085]],M.post);
         for(let s=a;s<=b;s+=2.5)box(s,side*2.37,.97,.09,1.21,.095,0x445357);
+      }
+    }
+    // The highway runs alongside the railway on the east side of the Mugua.
+    for(const [a,b] of bridges.slice(1,3)){
+      box((a+b)/2,-80,-.72,12,1.4,b-a,0x858886);
+      for(const x of [-86,-74])box((a+b)/2,x,.54,.26,1.08,b-a,0xb6b5aa);
+      for(let s=a+9;s<b;s+=26)box(s,-80,-4.2,6.4,6,2.1,0x767a76);
+    }
+    // Shoufeng viaduct and the canopies of the two larger stations.
+    for(const side of [-1,1]){
+      ribbon(16220,side<0?END-PL:END+200,6,[[side*2.6,0],[side*2.76,0],[side*2.76,1.18],[side*2.6,1.18]],M.concrete);
+      for(let s=16224;s<END-200;s+=4)box(s,side*2.64,.57,.06,1.12,.13,0x778686);
+    }
+    for(const [station,width] of [[0,34],[END,20]]){
+      for(let s=station-174;s<=station+42;s+=12){
+        const rise=station===0?Math.sin((s+174)*.055)*.75:0;
+        box(s,0,10+rise,width,.32,12.2,station?0xbabebe:0xe1ded3);
+        box(s,0,9.55+rise,width,.6,.26,0x58646a);
+        for(const side of [-1,1]){
+          box(s,side*8,5, .42,10+rise,.5,0xbcc5c6);
+          lamp(s,side*5,9.3+rise,.15,.09,10,0xffefcd);
+        }
+      }
+    }
+    // Low concrete road overpass near Pinghe, above the contact wire.
+    box(15635,0,8.3,130,1.05,13,0x909596);
+    for(const x of [-45,-18,18,45])box(15635,x,4,2,8,9,0xa5a8a8);
+    for(const z of [-6,6])box(15635+z,0,9.32,130,1,.28,0xbbbdbb);
+    // Shelter belts at field edges, set back from the open floodplain.
+    for(const [a,b] of [[4200,6250],[6450,7770],[10100,11500],[12900,15000]]){
+      for(let s=a;s<b;s+=32)for(const side of [-1,1]){
+        if(crossing(s)||cover(s,side)==='B')continue;
+        const x=side*(110+Math.sin(s*.008)*15);
+        for(let i=0;i<5;i++)tree(s+6*i,x+rnd(i+s)*5,0,6+rnd(i+s+1)*7,s+i);
       }
     }
     const crop=new T.MeshLambertMaterial({map:tex(256,256,(ctx,w,h)=>{
@@ -305,8 +356,10 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
     for(let s=0;s<END;s+=32)for(const side of [-1,1]){
       if(river(s)||river(s+32)||crossing(s)||crossing(s+32))continue;
       const land=cover(s,side);
-      if(land==='f'||(land==='-'&&s>1200)){
+      if(land==='f'||(land==='-'&&s>3600)){
         const x=side<0?-29:46;
+        const hue=[0x879844,0xa9ae54,0x6a883c,0x709691][Math.floor(rnd(s+side)*4)];
+        box(s+16,side*74,.03,54,.06,31,hue);
         ribbon(s,s+31,3,[[side*12,.09],[x,.09]],crop,{u:.11,v:.11});
         for(let j=0;j<6;j++)box(s+15,side*(12+j*2.74),.17,.13,.24,31,0x64752b);
       }

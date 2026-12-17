@@ -35,6 +35,11 @@ async function main(){
         for(const [s,x,h,w] of [...corridor.lots,...(corridor.far||[])]){
           if(s<0||s>END||!Number.isFinite(x)||!(h>0&&w>0))throw Error('Invalid building at '+s);
         }
+        if(ROUTE.key==='hualien'){
+          if(STATIONS.map(t=>t.pos).join()!=='0,3400,12400,15300,17200'||CROSSINGS.length!==9)throw Error('Incorrect valley distances');
+          if(!(fr(8900).y>60&&fr(12400).y<50&&LINE_MAX===110))throw Error('Valley profile missing');
+          if(!(kAt(2300)>.001&&kAt(8700)<-.001))throw Error('Missing Ji’an or Mugua bend');
+        }
         const notes=TOUR_POI[ROUTE.key];
         if(!notes.every(([s],i)=>s>=0&&s<=END&&(!i||notes[i-1][0]<s)))throw Error('Tour notes out of order');
         // 快轉物理，跳過音效、操縱桿重繪與結束畫面。每次換線都重新載入。

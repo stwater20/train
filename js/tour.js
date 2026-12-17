@@ -5,11 +5,11 @@
 const TOUR_POI={
   hualien:[
     [200,'R',L('中央山脈','Central Mountain Range','中央山脈'),L('右手邊是台灣的屋脊，3,000 公尺以上的高山連綿不斷。','On your right is the spine of Taiwan, peak after peak over 3,000 m.','右手は台湾の背骨。3,000 m 級の山々が連なります。')],
-    [700,'L',L('海岸山脈','Coastal Mountain Range','海岸山脈'),L('左邊較低的山脈另一側就是太平洋，花東縱谷就夾在兩座山脈之間。','Beyond the lower range on your left lies the Pacific; the East Rift Valley runs between the two ranges.','左の低い山並みの向こうは太平洋。花東縦谷は二つの山脈に挟まれています。')],
-    [1430,'R',L('吉安鄉','Ji’an','吉安郷'),L('吉安車站西北方的慶修院，留有日治時期的木造佛堂。','Qingxiu Temple lies northwest of Ji’an Station.','吉安駅の北西には、日本統治時代の木造仏堂が残る慶修院があります。')],
-    [2190,'F',L('木瓜溪','Mugua River','木瓜渓'),L('從吉安往志學，列車跨過木瓜溪的寬闊河床。','The line crosses the wide Mugua riverbed on the way to Zhixue.','吉安から志学に向かう途中、木瓜渓の広い河原を渡ります。')],
-    [2800,'L',L('東華大學方向','Towards Dong Hwa University','東華大学方面'),L('東華大學在志學站東側，從車站還要往東走一段路。','The university campus is east of Zhixue Station.','東華大学のキャンパスは志学駅から東に進んだ所にあります。')],
-    [5300,'R',L('鯉魚潭方向','Towards Liyu Lake','鯉魚潭方面'),L('壽豐往西是鯉魚潭，花蓮最大的內陸湖。','West of Shoufeng is Liyu Lake, Hualien’s largest inland lake.','寿豊の西には花蓮最大の湖、鯉魚潭があります。')],
+    [3780,'R',L('吉安鄉','Ji’an','吉安郷'),L('吉安車站西北方的慶修院，留有日治時期的木造佛堂。','Qingxiu Temple lies northwest of Ji’an Station.','吉安駅の北西には、日本統治時代の木造仏堂が残る慶修院があります。')],
+    [7400,'L',L('海岸山脈','Coastal Mountain Range','海岸山脈'),L('左邊較低的山脈另一側就是太平洋，花東縱谷就夾在兩座山脈之間。','Beyond the lower range on your left lies the Pacific; the East Rift Valley runs between the two ranges.','左の低い山並みの向こうは太平洋。花東縦谷は二つの山脈に挟まれています。')],
+    [9620,'F',L('木瓜溪','Mugua River','木瓜渓'),L('從吉安往志學，列車跨過木瓜溪的寬闊河床。','The line crosses the wide Mugua riverbed on the way to Zhixue.','吉安から志学に向かう途中、木瓜渓の広い河原を渡ります。')],
+    [12750,'L',L('東華大學方向','Towards Dong Hwa University','東華大学方面'),L('東華大學在志學站東側，從車站還要往東走一段路。','The university campus is east of Zhixue Station.','東華大学のキャンパスは志学駅から東に進んだ所にあります。')],
+    [16200,'R',L('鯉魚潭方向','Towards Liyu Lake','鯉魚潭方面'),L('壽豐往西是鯉魚潭，花蓮最大的內陸湖。','West of Shoufeng is Liyu Lake, Hualien’s largest inland lake.','寿豊の西には花蓮最大の湖、鯉魚潭があります。')],
   ],
   alishan:[
     [300,'R',L('檜木森林','Cypress forest','ヒノキの森'),L('阿里山的紅檜、扁柏林，日治時期就是靠這條鐵路運下山。','Alishan’s red cypress and hinoki forests were once hauled down the mountain by this railway.','阿里山のベニヒとヒノキ。かつてはこの鉄道で山から運ばれました。')],

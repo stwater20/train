@@ -28,23 +28,31 @@ const CARS = () => String(ROUTE.cars||4);
 /* 兩條路線：花東線區間車、阿里山林業鐵路祝山線。用 localStorage 記住選擇，切換時重新載入頁面 */
 const ROUTES = {
   hualien:{
-    key:'hualien', cars:4, continues:true, dest:{ja:'玉里',name:'玉里',en:'Yuli'}, name:L('花東線','Hualien–Taitung Line','花東線'), title:L('花東線駕駛室','Hualien Line Cab','花東線運転台'), train:L('區間車 4 輛編成','4-car local EMU','区間車 4両編成'), desc:L('單線電化區間','single-track electrified','単線電化区間'),
-    trainLen:80, lineMax:90, gauge:1.067, electric:true, elev0:20, elevScale:1, railLen:25,
+    key:'hualien', cars:4, continues:true, dest:{ja:'玉里',name:'玉里',en:'Yuli'}, name:L('花東線','Hualien–Taitung Line','花東線'), title:L('花東線駕駛室','Hualien Line Cab','花東線運転台'), train:L('區間車 4 輛編成','4-car local EMU','区間車 4両編成'), desc:L('花蓮至壽豐 · 17.2 km','Hualien to Shoufeng · 17.2 km','花蓮〜寿豊 · 17.2 km'),
+    trainLen:80, lineMax:110, gauge:1.067, electric:true, visElevate:true, elev0:14, elevScale:1, railLen:25,
     power:0.95, ebDecel:1.45, brakeStep:0.13,
     envs:['morning','dusk','night','rain'],
     stations:[
       {name:'花蓮', en:'Hualien', ja:'花蓮', pos:0},
-      {name:'吉安', en:"Ji'an", ja:'吉安', pos:1150, leg:112},
-      {name:'志學', en:'Zhixue', ja:'志学', pos:2650, leg:119},
-      {name:'平和', en:'Pinghe', ja:'平和', pos:3850, leg:119},
-      {name:'壽豐', en:'Shoufeng', ja:'寿豊', pos:5550, leg:125},
+      {name:'吉安', en:"Ji'an", ja:'吉安', pos:3400, leg:300},
+      {name:'志學', en:'Zhixue', ja:'志学', pos:12400, leg:480},
+      {name:'平和', en:'Pinghe', ja:'平和', pos:15300, leg:210},
+      {name:'壽豐', en:'Shoufeng', ja:'寿豊', pos:17200, leg:165},
     ],
-    limits:[ {s:0,e:300,v:45}, {s:1700,e:2050,v:65}, {s:2650,e:2900,v:50}, {s:4300,e:4750,v:70}, {s:5300,e:5600,v:60} ],
-    curves:[ {s:850,e:1050,k:0.0016}, {s:1700,e:2050,k:0.0032}, {s:2250,e:2450,k:-0.0020}, {s:3150,e:3400,k:0.0018}, {s:4300,e:4750,k:-0.0030}, {s:5000,e:5200,k:0.0012} ],
-    crossings:[780, 3120, 4920],
-    loops:[{s:2440, e:2820, st:2}],
-    signal:3480,
-    grades:[ {s:-800,e:200,g:0}, {s:200,e:900,g:5}, {s:900,e:1250,g:0}, {s:1250,e:2100,g:8}, {s:2100,e:2700,g:0}, {s:2700,e:3300,g:-6}, {s:3300,e:3950,g:0}, {s:3950,e:4800,g:10}, {s:4800,e:5150,g:-4}, {s:5150,e:99999,g:0} ],
+    // 花東雙軌可行性研究圖 4.2-4。兩處降速範圍按圖資彎道展開，起站保留教學用慢行。
+    limits:[{s:0,e:300,v:45},{s:2090,e:2560,v:90},{s:8380,e:8910,v:80}],
+    curves:[], // 10 m bearings from the mapped railway, via kAt.
+    crossings:[992,2248,3063,4269,5063,5870,6352,11306,15164],
+    loops:[{s:3100,e:3600,st:1},{s:12040,e:12610,st:2}],
+    signal:14900,
+    // Estimate from the longitudinal profile and filtered terrain heights. Level platforms.
+    grades:[
+      {s:-800,e:200,g:0},{s:200,e:1150,g:3},{s:1150,e:2200,g:4},{s:2200,e:3200,g:6},
+      {s:3200,e:3520,g:0},{s:3520,e:4650,g:12},{s:4650,e:6080,g:9},{s:6080,e:7650,g:13},
+      {s:7650,e:8660,g:8},{s:8660,e:10020,g:0},{s:10020,e:11100,g:-14},
+      {s:11100,e:12200,g:-11},{s:12500,e:13680,g:-10},{s:13680,e:14400,g:3},
+      {s:14400,e:15060,g:5},{s:15060,e:15400,g:0},{s:15400,e:15900,g:-6},{s:15900,e:16800,g:6},{s:16800,e:99999,g:0}
+    ],
   },
   alishan:{
     key:'alishan', cars:4, name:L('阿里山祝山線','Alishan Zhushan Line','阿里山祝山線'), title:L('阿里山小火車','Alishan Forest Railway','阿里山森林鉄道'), train:L('柴油機車 + 3 節客車','diesel loco + 3 coaches','ディーゼル機関車＋客車3両'), desc:L('762 mm 窄軌登山鐵道','762 mm narrow-gauge mountain railway','762 mm 軌間の登山鉄道'),
@@ -220,7 +228,7 @@ const GRADES = ROUTE.grades;
 function gradeAt(p){ for(const G of GRADES) if(p>=G.s && p<G.e) return G.g; return 0; }
 /* 列車平均坡度：取車頭到車尾幾個點平均 */
 function trainGrade(p){ let t=0; for(let k=0;k<5;k++) t+=gradeAt(p-k*TRAIN_LEN/4); return t/5; }
-/* 軌道高程（公尺，相對起點）；花東線畫面保持平地，阿里山線真的爬升 */
+/* 軌道高程（公尺，相對起點）；有 visElevate 的路線同步更新軌道高度 */
 const EL_STEP=2, EL_MIN=-800, EL_N=Math.ceil((END+2000-EL_MIN)/EL_STEP)+2, ELEV=new Float32Array(EL_N);
 (function(){ const i0=-EL_MIN/EL_STEP; for(let i=i0+1;i<EL_N;i++) ELEV[i]=ELEV[i-1]+gradeAt(EL_MIN+(i-0.5)*EL_STEP)/1000*EL_STEP; for(let i=i0-1;i>=0;i--) ELEV[i]=ELEV[i+1]-gradeAt(EL_MIN+(i+0.5)*EL_STEP)/1000*EL_STEP; })();
 function elevAt(p){ const x=clamp((p-EL_MIN)/EL_STEP,0,EL_N-1.001), i=Math.floor(x); return ELEV[i]+(ELEV[i+1]-ELEV[i])*(x-i); }

@@ -210,6 +210,11 @@ function updateDeparture(){
   ovCard.querySelector('.journey').dataset.env=ENV.key;
   $('cabPicks').innerHTML=picksHTML();
   $('lineNotes').innerHTML=stopListHTML()+routeNotesHTML();
+  if(ROUTE.key==='hualien')$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
+    '花蓮 0.0 km　吉安 3.4 km　志學 12.4 km　平和 15.3 km　壽豐 17.2 km。吉安出站後持續爬坡，木瓜溪橋前減速至 80 km/h。過橋後往志學下坡，注意惰行時的速度。',
+    'Hualien 0.0 km · Ji’an 3.4 · Zhixue 12.4 · Pinghe 15.3 · Shoufeng 17.2. Climb out of Ji’an, slow to 80 km/h before the Mugua River and watch your coasting speed downhill to Zhixue.',
+    '花蓮 0.0 km・吉安 3.4・志学 12.4・平和 15.3・寿豊 17.2。吉安を出ると上り坂。木瓜渓の手前で80 km/hに減速し、志学までの下り坂では惰行中の速度に注意。'
+  )}</p><a class="full-line" href="https://www.ey.gov.tw/File/96FF49170F750F87#page=175" target="_blank" rel="noopener">${L('參考運轉圖 4.2-4 · 坡度與限速區間為模擬估算','Reference chart 4.2-4 · Grades and restriction boundaries are approximate','参考運転曲線 4.2-4・勾配と制限区間は推定')}</a>`);
   const guide={airport:'a',tamsui:'r'}[ROUTE.key];
   if(guide) $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="/metro/${guide}/">${L('查看全線站序與區間駕駛','Full line & section simulator (中文)','全駅の案内と区間運転（中国語）')}</a>`);
   animateSchedule();
@@ -363,6 +368,7 @@ function showLobby(){
       <button data-dialog="about" type="button">${lobbyLabel.about}</button>
       <a href="${GH_URL}" rel="noopener" target="_blank">${SICON.gh} GitHub</a>
       <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
+      <a href="/thanks/">${L('特別致謝','Special thanks','スペシャルサンクス')}</a>
       <a class="site-credit" href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>
     </footer>
     <dialog id="lobbyDialog" aria-labelledby="lobbyHeading">

@@ -10,6 +10,7 @@ let W=0,H=0, R3=null;
 const PMIN=-700, PMAX=END+1000, PN=PMAX-PMIN+1;
 const PXa=new Float64Array(PN), PZa=new Float64Array(PN), PTa=new Float64Array(PN), PYa=new Float64Array(PN);
 const R3x={};
+const VALLEY=ROUTE.key==='hualien';
 const HANEDA=ROUTE.key==='haneda', BULLET=ROUTE.key==='shinkansen';
 const airportTunnel=s=>HANEDA&&((s>=1730&&s<2140)||s>=2760);
 const AL = ROUTE.key==='alishan', JP = !!ROUTE.japan, TS = ROUTE.key==='tamsui', KY = ROUTE.key==='keiyo', KK = ROUTE.key==='keikyu'||HANEDA||BULLET, AP = ROUTE.key==='airport', PL = ROUTE.platLen||215;
@@ -227,8 +228,9 @@ function init3D(){
   if(AL){ M.trunk.color.setHex(0x463225); M.building.color.setHex(0x8a5f3c); M.tileRoof.color.setHex(0x3e4a44); M.roof.color.setHex(0x4a3a2c); M.concrete.color.setHex(0x8f8a80); }
 
   /* geometry helpers */
+  const valleyChunks=[];
   function ribbon(s0,s1,step,prof,mat,o){
-    if(ROUTE.metro && s1-s0>1100){
+    if((ROUTE.metro||VALLEY) && s1-s0>1100){
       for(let s=s0;s<s1;s+=450) ribbon(s,Math.min(s1,s+450),step,prof,mat,o);
       return;
     }
@@ -245,12 +247,12 @@ function init3D(){
     if(o.caps){ for(const s of [s0,s1]){ const f=fr(s), base=vi; for(const p of prof){ pos.push(f.x+f.rx*p[0],p[1]+f.y,f.z+f.rz*p[0]); uv.push(0,0); vi++; } for(let j=1;j<np-1;j++) idx.push(base,base+j,base+j+1); } }
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
     if(!mat.side || mat.side===T.FrontSide){ mat.side=T.DoubleSide; }
-    const m=new T.Mesh(g,mat); m.receiveShadow=o.receive!==false; m.castShadow=!!o.cast; scene.add(m); return m;
+    const m=new T.Mesh(g,mat); m.receiveShadow=o.receive!==false; m.castShadow=!!o.cast; scene.add(m); if(VALLEY)valleyChunks.push([m,s0,s1]); return m;
   }
   const dummy=new T.Object3D(), tmpC=new T.Color();
   function inst(geo,mat,list,o){
     o=o||{}; if(!list.length) return null;
-    if(ROUTE.metro && !o.interval){
+    if((ROUTE.metro||VALLEY&&list.length>70&&!o.managed) && !o.interval){
       const buckets=new Map();
       for(const item of list){
         const from=Math.floor(item.s/360)*360;
@@ -261,7 +263,7 @@ function init3D(){
       return;
     }
     const m=new T.InstancedMesh(geo,mat,list.length);
-    if(o.interval) m.userData.interval=o.interval;
+    if(o.interval){ m.userData.interval=o.interval; if(VALLEY)valleyChunks.push([m,...o.interval]); }
     list.forEach((it,i)=>{ const f=fr(it.s); dummy.position.set(f.x+f.rx*it.lat,(it.h||0)+f.y+(AL&&it.terr?terrainH(it.s,it.lat):0),f.z+f.rz*it.lat); dummy.rotation.set(it.ax||0,-f.th+(it.ry||0),it.az||0);
       dummy.scale.set(it.sx||1,it.sy||1,it.sz||1); dummy.updateMatrix(); m.setMatrixAt(i,dummy.matrix); if(it.c!==undefined){ tmpC.set(it.c); m.setColorAt(i,tmpC); } });
     m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true;
@@ -696,7 +698,35 @@ function init3D(){
 
   /* mountains: Central Range to the west (+X, right of the train), Coastal Range to the east (−X) */
   const mountMats=[];
-  if(!JP && !TS && !KY && !KK && !AP && !ROUTE.metro) (function(){
+  if(VALLEY){
+    // Elevation grid, projected onto the same initial bearing as the railway.
+    const grid=corridor.ridge, verts=[], indices=[], tint=[], haze=new T.Color(HAZE);
+    const cols=grid[0].length, angle=.422, co=Math.cos(angle), si=Math.sin(angle);
+    grid.forEach((row,j)=>row.forEach((sample,i)=>{
+      const west=i*200-10000,south=j*200-600,h=sample*5;
+      const x=west*co-south*si,z=-west*si-south*co;
+      // Sink the valley floor below the higher-resolution embankment.
+      const y=h-14-92*(1-smooth(90,300,h));
+      verts.push(x,BLOCK?Math.floor(y/32)*32:y,z);
+      const slope=(sample-(row[i-1]??sample))*.012;
+      const c=new T.Color(0x325e52).lerp(new T.Color(0x46708c),smooth(120,1050,h));
+      c.multiplyScalar(clamp(.94+slope,.52,1.42)).lerp(haze,.09+.45*(1-smooth(45,230,h)));
+      tint.push(c.r,c.g,c.b);
+      if(i&&j){const k=j*cols+i;indices.push(k-cols-1,k-cols,k,k-cols-1,k,k-1)}
+    }));
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(tint,3));g.setIndex(indices);
+    const mat=new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide});
+    mountMats.push(mat);scene.add(new T.Mesh(g,mat));
+    let last=-Infinity;
+    R3x.valleyNearby=s=>{
+      if(Math.abs(s-last)<12)return;
+      last=s;
+      for(const [mesh,a,b] of valleyChunks)mesh.visible=s>a-1200&&s<b+1200;
+    };
+  }
+  if(AL) (function(){
     const mid={...fr(END/2)}; const BY=AL?mid.y-320:0, HS=AL?1.8:1; const segs=900, pos=[], col=[], idx=[]; const c=new T.Color(), hz=new T.Color(HAZE);
     const ridgeN=a=> (Math.sin(a*7+1.3)*0.5+0.5)*0.45 + (Math.sin(a*19+0.4)*0.5+0.5)*0.3 + (Math.sin(a*41+2.2)*0.5+0.5)*0.17 + Math.abs(Math.sin(a*97+0.9))*0.05;
     for(let i=0;i<=segs;i++){
@@ -721,10 +751,6 @@ function init3D(){
       if(i<segs){ const k=i*2; i2.push(k,k+2,k+1,k+1,k+2,k+3); } }
     const g2=new T.BufferGeometry(); g2.setAttribute('position',new T.Float32BufferAttribute(p2,3)); g2.setAttribute('color',new T.Float32BufferAttribute(c2,3)); g2.setIndex(i2);
     const mm2=new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}); mountMats.push(mm2); scene.add(new T.Mesh(g2,mm2));
-    if(!AL){ /* 花東縱谷招牌景色：中央山脈山腰掛著一條雲帶 */
-      for(let i=0;i<12;i++){ const sp=cloudObj(); const a=(i/12-0.5)*1.5+(rnd(1500+i)-0.5)*0.12, r=5600+rnd(1510+i)*900;
-        sp.position.set(mid.x+Math.cos(a)*r, 330+rnd(1520+i)*160, mid.z+Math.sin(a)*r); const sc=900+rnd(1530+i)*900;
-        if(BLOCK) sp.scale.set(sc*1.8,sc*0.55,sc*0.9); else sp.scale.set(sc*1.8,sc*0.35,1); sp.material.opacity=0.75; scene.add(sp); clouds.push(sp); } }
     if(AL){
       /* 玉山：東邊遠方最高的山峰 */
       const pk=new T.ConeGeometry(3200,2300,10,4); const pc=[], hz2=new T.Color(HAZE), top=new T.Color(0x6f86a0), snow=new T.Color(0xe8eef4);
@@ -751,9 +777,23 @@ function init3D(){
   else if(KK){ buildKeikyu(); }
   else if(AP){ buildAirport(); }
   else if(!AL){
-  { const mid=fr(END/2); const g=new T.PlaneGeometry(GS,GS); g.rotateX(-Math.PI/2); const m=new T.Mesh(g,M.ground); m.position.set(mid.x,0,mid.z); m.receiveShadow=true; scene.add(m); }
-  ribbon(S0,S1,2,[[-9,0.015],[-2.7,0.015]],M.grass,{u:0.25,v:0.25});
-  ribbon(S0,S1,2,[[2.7,0.015],[12,0.015]],M.grass,{u:0.25,v:0.25});
+  // Track-level ground follows the vertical profile, dropping under the bridges.
+  const banks=[S0,2460,2540,8770,9130,9560,10000,15710,15860,16220,S1];
+  for(let i=0;i<banks.length-1;i++){
+    const a=banks[i],b=banks[i+1],low=i%2||a===16220;
+    const level=low?-7:-.025;
+    ribbon(a,b,10,[[-350,level],[-65,level],[65,level],[350,level]],M.ground,{u:1/GS,v:1/GS});
+    if(!low){
+      ribbon(a,b,4,[[-9,.015],[-2.7,.015]],M.grass,{u:.25,v:.25});
+      ribbon(a,b,4,[[2.7,.015],[12,.015]],M.grass,{u:.25,v:.25});
+    }else{
+      ribbon(a,b,5,[[-2.75,.05],[-2.75,-1.1],[2.75,-1.1],[2.75,.05]],M.concrete);
+      for(let q=a+12;q<b;q+=25){
+        const pier=new T.Mesh(new T.CylinderGeometry(1.1,1.42,6,10),M.concrete);
+        place(pier,q,0,-4);scene.add(pier);
+      }
+    }
+  }
   const verge=[];
   for(let i=0;i<END/2;i++){
     const s=i*2+rnd(716+i), side=i%2?1:-1;
@@ -763,8 +803,10 @@ function init3D(){
       c:[0x548342,0x8aa03b,0xd2b447,0x618440][Math.floor(rnd(i+51)*4)]});
   }
   inst(BLOCK?new T.BoxGeometry():new T.ConeGeometry(0.65,1,5),std({color:0xffffff}),verge,{receive:true});
-  ribbon(S0,S1,2,[[9.6,0.03],[10.8,0.03]],M.water,{});
-  ribbon(S0,S1,2,[[9.4,0.25],[9.6,0.03]],M.concrete,{}); ribbon(S0,S1,2,[[10.8,0.03],[11.0,0.25]],M.concrete,{});
+  for(const [a,b] of [[4530,5780],[6440,7940],[10400,11050],[13100,14800]]){
+    ribbon(a,b,4,[[9.6,.03],[10.8,.03]],M.water);
+    for(const x of [9.4,10.8])ribbon(a,b,4,[[x,.03],[x,.25],[x+.2,.25],[x+.2,.03]],M.concrete);
+  }
   } else {
     /* 山坡地形網格：沿著軌道，每個橫向取樣點的高度由 terrainH 決定 */
     const forestTex=tex(256,256,(x,w,h)=>{ x.fillStyle='#4d6b3a'; x.fillRect(0,0,w,h); if(BLOCK) speck(x,w,h,90,['#45623a','#577544','#5e5a3e'],1,2); else speck(x,w,h,4000,['#435f33','#577643','#62573d','#3a552d','#6e8250'],1,4); },true);
@@ -845,7 +887,7 @@ function init3D(){
   if(ROUTE.electric && !ROUTE.thirdRail){
   const masts=[], arms=[], feet=[];
   for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(CROSSINGS.some(c=>Math.abs(c-s)<8)) continue;
-    const ml=inLoop(s,10)?7.4:3.05, aw=ml/3.05;
+    const ml=inLoop(s,10)?7.4:VALLEY&&classic.river(s)?2.56:3.05, aw=ml/3.05;
     masts.push({s,lat:ml,h:3.9}); arms.push({s,lat:ml/2-0.1,h:RT+6.25,sx:aw}); arms.push({s,lat:ml/2,h:RT+6.95,az:0.18/aw,sx:0.95*aw}); feet.push({s,lat:ml,h:0.2}); }
   inst(new T.BoxGeometry(0.3,7.8,0.3),M.mast,masts,{cast:true});
   inst(new T.BoxGeometry(3.4,0.08,0.08),M.mast,arms,{cast:true});
@@ -856,12 +898,12 @@ function init3D(){
 
   /* provincial highway on the east side, with utility poles */
   if(!AL && !JP && !TS && !KY && !KK && !AP && !ROUTE.metro){
-  ribbon(1260,4000,4,[[-42,0.05],[-34,0.05]],M.road,{u:1/8,v:1/12});
+  ribbon(8770,15080,4,[[-86,0.05],[-74,0.05]],M.road,{u:1/8,v:1/12});
   const poles=[], parms=[];
-  for(let s=Math.ceil(S0/40)*40; s<S1; s+=40){ poles.push({s,lat:-44.5,h:5}); parms.push({s,lat:-44.5,h:9.3}); }
+  for(let s=10320; s<15080; s+=40){ poles.push({s,lat:-87.5,h:5}); parms.push({s,lat:-87.5,h:9.3}); }
   inst(new T.CylinderGeometry(0.12,0.16,10,7),M.pole,poles,{cast:true});
   inst(new T.BoxGeometry(1.6,0.1,0.1),M.pole,parms,{cast:true});
-  for(const lat of [-45.2,-43.8]){ const pts=[]; for(let s=S0;s<=S1;s+=5){ const f=fr(s), u=((s%40)+40)%40/40, sag=0.5*4*u*(1-u); pts.push(new T.Vector3(f.x+f.rx*lat,9.35-sag,f.z+f.rz*lat)); } line(pts); }
+  for(const lat of [-88.2,-86.8]){ const pts=[]; for(let s=10320;s<=15040;s+=5){ const f=fr(s), u=((s%40)+40)%40/40, sag=0.5*4*u*(1-u); pts.push(new T.Vector3(f.x+f.rx*lat,9.35-sag+f.y,f.z+f.rz*lat)); } line(pts); }
   }
 
   /* scenery */
@@ -893,7 +935,7 @@ function init3D(){
       const s=c*14+rnd(key*7+3)*14;
       const lat=sd*(layer? 70+rnd(key*13+5)*260 : 8+rnd(key*13+5)*60);
       if(classic.river(s)||classic.cover(s,sd)==='B')continue;
-      if(lat>-50 && lat<-27) continue;
+      if(s>8750&&s<15100&&lat>-95&&lat<-68)continue;
       if(sd<0 && nearStn(s) && lat>-36) continue;
       if(sd>0 && lat<9) continue;
       if(CROSSINGS.some(x=>Math.abs(x-s)<9) && Math.abs(lat)<100) continue;
@@ -947,7 +989,7 @@ function init3D(){
 
   /* signs */
   const numTex=(txt,bg,fg,border)=>signTex(256,200,(x,w,h)=>{ x.fillStyle=border||bg; x.fillRect(0,0,w,h); x.fillStyle=bg; x.fillRect(14,14,w-28,h-28); x.fillStyle=fg; x.font='700 128px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,w/2,h/2+8); });
-  function signAt(s,lat,hBoard,w,h,map){ const g=new T.Group(); g.add(postMesh(hBoard,0.045)); const b=board(w,h,0.05,map); b.position.y=hBoard+h/2; b.castShadow=true; g.add(b); place(g,s,lat,0); scene.add(g); return g; }
+  function signAt(s,lat,hBoard,w,h,map){ const g=new T.Group(); g.add(postMesh(hBoard,0.045)); const b=board(w,h,0.05,map); b.position.y=hBoard+h/2; b.castShadow=true; g.add(b); place(g,s,lat,0); scene.add(g); if(VALLEY)valleyChunks.push([g,s,s]); return g; }
   LIMITS.forEach(Lm=>{ if(Lm.s>0) signAt(Lm.s,-2.5,2.4,0.8,0.62,numTex(String(Lm.v),'#fbfbf6','#151515','#151515'));
     signAt(Lm.e,-2.5,2.4,0.62,0.62,signTex(128,128,(x,w,h)=>{ x.fillStyle='#fbfbf6'; x.fillRect(0,0,w,h); x.strokeStyle='#151515'; x.lineWidth=18; x.beginPath(); x.moveTo(0,h); x.lineTo(w,0); x.stroke(); x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); })); });
   const whistle=signTex(128,128,(x,w,h)=>{ x.fillStyle='#fbfbf6'; x.fillRect(0,0,w,h); x.strokeStyle='#151515'; x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); x.fillStyle='#151515'; x.font='700 88px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText((JP||ROUTE.jpSign)?'笛':'鳴',w/2,h/2+6); });
@@ -980,6 +1022,7 @@ function init3D(){
   const armTex=tex(256,16,(x,w,h)=>{ for(let i=0;i<8;i++){ x.fillStyle=i%2?'#151515':'#f2c418'; x.fillRect(i*32,0,32,h); } });
   const armMat=new T.MeshStandardMaterial({map:armTex,roughness:0.6});
   CROSSINGS.forEach(c=>{
+    const crossStart=scene.children.length;
     const XW=AL?22:KK?40:160;
     ribbon(c-4,c+4,0.5,[[-XW,0.06],[-2.8,0.06]],M.asphalt,{}); ribbon(c-4,c+4,0.5,[[2.8,0.06],[XW,0.06]],M.asphalt,{});
     ribbon(c-4,c+4,0.5,[[-2.8,0.06],[-2.8,RT-0.015],[2.8,RT-0.015],[2.8,0.06]],M.gray,{closed:true,caps:true});
@@ -1001,12 +1044,14 @@ function init3D(){
     const car=new T.Group(); const body=new T.Mesh(new T.BoxGeometry(1.75,0.75,4.2),std({color:0xc23b2f,roughness:0.4,metalness:0.3})); body.position.y=0.6; body.castShadow=true;
     const cab=new T.Mesh(new T.BoxGeometry(1.55,0.6,2.2),std({color:0x22292d,roughness:0.2})); cab.position.set(0,1.25,0.2); car.add(body,cab);
     place(car,c-2,-11,0,-Math.PI/2); car.visible=false; scene.add(car); X.car=car;
+    if(VALLEY)for(const obj of scene.children.slice(crossStart))if(obj.isGroup&&obj!==car)valleyChunks.push([obj,c,c]);
     xings.push(X);
   });
 
   /* stations */
   const stLights=[];
   STATIONS.forEach((st,i)=>{
+    const stationStart=scene.children.length;
     const a=st.pos-(PL-25), b=st.pos+25, IS=st.plat==='I', m=v=>IS?-v:v, rr=IS?Math.PI:0;
     // 停車位置牌：數字是這班車的輛數
     const sm=new T.Group(); sm.add(postMesh(1.3,0.035,M.white)); const smb=board(0.55,0.55,0.04,numTex(CARS(),'#1f5fbf','#ffffff','#ffffff')); smb.position.y=1.3+0.275; sm.add(smb);
@@ -1055,7 +1100,7 @@ function init3D(){
     for(let k=-2;k<=2;k++){ const wdw=new T.Mesh(new T.PlaneGeometry(1.6,1.6),M.win); wdw.rotation.y=Math.PI/2; wdw.position.set(4.52,2.6,k*4.4); bld.add(wdw); }
     const bsign=board(0.1,1.0,4.6,null); bsign.material[0]=new T.MeshStandardMaterial({map:signTex(512,112,(x,w,h)=>{ x.fillStyle=AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':BULLET?'#155595':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='700 76px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(signName(st)+((JP||ROUTE.jpSign)?'駅':TS?'站':'車站'),w/2,h/2+4); }),roughness:0.6});
     bsign.material[0].map.center.set(0.5,0.5); bsign.position.set(4.56,4.1,0); bld.add(bsign);
-    if(KY||KK||AP||TS) bld.visible=false;
+    if(KY||KK||AP||TS||VALLEY&&[0,3,4].includes(i)) bld.visible=false;
     place(bld,st.pos-PL*0.44,JP?-12:-17,0); if(JP) bld.scale.set(0.6,0.75,0.45); scene.add(bld);
     // name board
     const prev=STATIONS[i-1], nxt=STATIONS[i+1];
@@ -1097,6 +1142,7 @@ function init3D(){
         const body=new T.Mesh(new T.BoxGeometry(0.75,1.8,1.0),[std({color:0xdddddd}),new T.MeshStandardMaterial({map:vt,emissive:0x222222,emissiveMap:vt}),std({color:0xdddddd}),std({color:0xdddddd}),std({color:0xdddddd}),std({color:0xdddddd})]);
         body.position.y=PT+0.9; body.castShadow=true; vm.add(body); place(vm,st.pos-PL*0.62+k*1.1,m(-8.3),0,rr); scene.add(vm); }
     }
+    if(VALLEY)for(const obj of scene.children.slice(stationStart))if(obj.isGroup&&obj.visible)valleyChunks.push([obj,st.pos-PL,st.pos+30]);
   });
 
   if(classic) classic.finish();
@@ -1110,7 +1156,7 @@ function init3D(){
     scene.add(g);
     const dir=i%2?1:-1, max=AP?1780:KY?3040:END;
     cars.push({g,s:rnd(700+i)*max,max,v:(JP?9:14)+rnd(710+i)*8,dir,
-      lat:AP||KY?dir*6:JP?(dir>0?-10:-14):TS?(dir>0?17.5:21.5):(dir>0?-36:-40)});
+      lat:AP||KY?dir*6:JP?(dir>0?-10:-14):TS?(dir>0?17.5:21.5):(dir>0?-77:-83)});
   }
 
   /* 雲海（阿里山線）：山谷裡一大片會反光的雲 */
@@ -1147,11 +1193,7 @@ function init3D(){
     const building=(sv,lat,w,h,d,c,ry,roofC)=>{ const g=new T.Group(); box(g,w,h,d,M.wall); g.children[0].material=M.wall; if(roofC!=null){ const r=new T.Mesh(roofG2(),mat(roofC)); r.scale.set(w+0.8,2.2,d+0.6); r.position.y=h; g.add(r); } return put(g,sv,lat,ry); };
 
     if(ROUTE.key==='hualien'){
-      // 稻田裡的白鷺鷥、路邊的土地公廟
-      egrets(3200,3800,14,120,12,7100); egrets(4300,5200,14,110,12,7200);
-      [620,2000,3300,4600].forEach((sv,i)=>shrine(sv,i%2?9.2:-9.2));
-      // 壽豐附近的廟
-      temple(5320,-30,1.1,0.2);
+      egrets(6500,7540,18,100,12,7100); egrets(13250,14600,18,100,12,7200);
     }
     if(ROUTE.key==='alishan'){
       // 祝山觀日平台與等日出的人群
@@ -1542,6 +1584,7 @@ function render(dt){
   if(!R3){ return; }
   const {renderer,scene,cam,sun,sky,SUNDIR,sig,xings,cars}=R3;
   R3x.classic?.nearby(S.pos);
+  R3x.valleyNearby?.(S.pos);
   const f=fr(S.pos), th=f.th, dx=f.dx, dz=f.dz, cx=f.x+f.rx*CAMX, cz=f.z+f.rz*CAMX;
   const vibA=Math.min(1,S.v/18), bob=S.v>0.3?(Math.sin(S.t*31)*0.006+Math.sin(S.t*9.7)*0.012)*vibA:0;
   let jolt=0; for(const o of [0,2.1]){ const d=((S.pos-o)%25+25)%25; if(d<0.35) jolt+=(1-d/0.35)*0.012*vibA; }
@@ -1646,7 +1689,7 @@ function render(dt){
     c.s=(c.s+c.dir*c.v*dt+c.max)%c.max;
     const s=c.s, lateral=AP?R3x.classic.freeway(s):KY?-49:0;
     const turn=AP?-Math.atan((R3x.classic.freeway(s+2)-R3x.classic.freeway(s-2))/4):0;
-    c.g.visible=JP?(s>480&&s<900)||(s>1430&&s<2630):TS?s>2710:AP||KY||s>1260&&s<4000;
+    c.g.visible=JP?(s>480&&s<900)||(s>1430&&s<2630):TS?s>2710:AP||KY||s>8770&&s<15080;
     place(c.g,s,lateral+c.lat,AP?-8.76-elevAt(s):KY?-4.56:.06,turn+(c.dir>0?0:Math.PI));
   });
 
