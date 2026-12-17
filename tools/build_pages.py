@@ -185,18 +185,19 @@ def nav_html(lang):
 
 SUPPORT_STYLE = """<style>
 /* Buy Me a Coffee */
-.st-support { display: flex; justify-content: center; align-items: center; box-sizing: border-box; width: 100%; padding: 16px 12px; }
-a.st-coffee {
+.st-support { display: flex; justify-content: center; align-items: center; box-sizing: border-box; width: 100%; padding: 8px 0 20px; }
+body.playing .st-support { display: none; }
+.st-support a.st-coffee {
   display: inline-flex; align-items: center; justify-content: center;
   box-sizing: border-box; max-width: 100%; width: fit-content; min-height: 44px;
   padding: 10px 18px; gap: 8px; border: 0; border-radius: 24px;
   background: #ffdd00; color: #202419; text-decoration: none; text-transform: none;
   font: 700 15px/1.4 system-ui, sans-serif; letter-spacing: normal; white-space: nowrap;
 }
-a.st-coffee svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; }
-a.st-coffee span { font: inherit; color: inherit; letter-spacing: inherit; }
-a.st-coffee:hover { background: #ffcf00; color: #202419; text-decoration: underline; text-underline-offset: 3px; }
-a.st-coffee:focus-visible { outline: 3px solid #356c76; outline-offset: 4px; }
+.st-support a.st-coffee svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; }
+.st-support a.st-coffee span { font: inherit; color: inherit; letter-spacing: inherit; }
+.st-support a.st-coffee:hover { background: #ffcf00; color: #202419; text-decoration: underline; text-underline-offset: 3px; }
+.st-support a.st-coffee:focus-visible { outline: 3px solid #356c76; outline-offset: 4px; }
 @media print { .st-support, a.st-coffee { display: none; } }
 </style>"""
 SUPPORT_LABELS = {"zh": "請我喝杯咖啡", "en": "Buy me a coffee", "ja": "コーヒーをおごる"}
@@ -349,9 +350,9 @@ def main():
             s = between(s, 'SEO', seo_block(lang, route))
             s = between(s, 'ADS', ads_block())
             about = route_about(lang, route) if route else TEXT[lang]['about']
-            if not route:
-                about += '\n  ' + SUPPORT.format(label=SUPPORT_LABELS[lang])
             credit = f'<p class="foot"><a href="/metro/" hreflang="zh-Hant">{escape(GUIDE[lang])}</a> · {brand("guide", lang)}</p>'
+            if not route:
+                credit += '\n  ' + SUPPORT.format(label=SUPPORT_LABELS[lang])
             s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang) + '\n  ' + credit + '\n  <!--/ABOUT-->')
             s = header_block(s, lang, route)
             force = ''
