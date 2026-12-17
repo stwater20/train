@@ -102,16 +102,18 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
       if(river(s)||AL||crossing(s)&&d<52)continue;
       if(AP&&(s>4420||(s<530&&offset<0&&d>150)||(s<1800&&side>0&&d<72)))continue;
       if(KY&&(s>718&&s<1200||s>2300&&s<2580||side>0&&s>1310&&s<2020&&d>90))continue;
-      if(KK&&(s>1420&&s<1460||s>3500&&s<3560||d<25&&s>515&&s<870))continue;
+      if(HANEDA&&airportTunnel(s)||BULLET&&offset>0&&d<42||HANEDA&&s<320&&d<30)continue;
+      if(ROUTE.key==='keikyu'&&(s>1420&&s<1460||s>3500&&s<3560||d<25&&s>515&&s<870))continue;
       if(JP&&((side<0&&s>480&&s<900&&d>48)||(side<0&&s>1460&&s<2640&&d>35)||s>3070&&d<18))continue;
       if(TS&&side<0&&s>2820&&d>55)continue;
       if(valley&&side<0&&d>=27&&d<51)continue;
-      const width=clamp(size*(KY||KK?1.14:.92),6,21),depth=Math.min(width+2,JP||KK?11:17);
+      const width=clamp(size*(BULLET?1.32:KY||KK?1.14:.92),6,BULLET?42:21);
+      const depth=Math.min(width+2,BULLET?30:JP||KK?11:17);
       if(KY&&s<3020&&Math.abs(offset+49)<12+width/2)continue;
       if(AP&&s<1750&&Math.abs(offset-freeway(s))<13+width/2)continue;
       if(d-width*.5<(atStation(s)?19:side>0&&ROUTE.double?10:6))continue;
-      if(TS&&side>0&&d<27)continue;
-      const x=offset, ground=KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
+      if(BULLET&&side<0&&d-width*.5<15||TS&&side>0&&d<27)continue;
+      const x=offset, ground=HANEDA?-12-elevAt(s):KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
       const h=Math.max(3.6,height),top=ground+h;
       const glass=height>32&&(KK||AP||KY)&&rnd(k)>.36;
       const floors=h<7?2:h<13?3:h<22?5:h<37?9:h<62?15:24;
@@ -230,7 +232,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
   // Keep station furniture on the existing deck and outside the door and signal clearance.
   function platform(st,index){
     const island=st.plat==='I',side=island?1:-1;
-    const tone=AL?0x663a25:JP?0x1a4938:TS?0x9f1726:AP?0x683d86:KY?0x9a2440:KK?0x9b1c1d:0x205467;
+    const tone=AL?0x663a25:JP?0x1a4938:TS?0x9f1726:AP?0x683d86:KY?0x9a2440:BULLET?0x154e88:KK?0x9b1c1d:0x205467;
     const frame=AL?0x4a2919:JP?0x2e423d:0x344451;
     const roof=PT+(island?3.55:3.32);
     const span=island?8.8:AP&&index===4?3.8:6.4;
@@ -432,8 +434,120 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
       }
     }
   }
+  function tokyo(a,b){
+    // Paving blocks and lane markings break up the view down from the viaduct.
+    const blocks=tex(512,512,(x,w,h)=>{
+      x.fillStyle='#49545b';x.fillRect(0,0,w,h);
+      for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+        const u=i*128,v=j*128;
+        x.fillStyle='#b4b5a7';x.fillRect(u+12,v+12,104,104);
+        x.fillStyle=['#92918c','#858985','#878f8a','#797f80'][(3*i+j)%4];
+        x.fillRect(u+15,v+15,98,98);
+        x.fillStyle='#e6d9ba';x.fillRect(u+5,v+20,1,85);x.fillRect(u+20,v+5,85,1);
+        for(let z=0;z<6;z++)x.fillRect(u+17,v-10+z*3.5,6,1.9);
+      }
+    },true);
+    const floor=new T.MeshBasicMaterial({map:blocks});
+    const ground=ribbon(a,b,6,[[-510,-8],[510,-8]],floor,{u:1/156,v:1/156});
+    if(HANEDA){
+      const p=ground.geometry.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const s=a+(b-a)*Math.floor(i/2)/(p.count/2-1);
+        p.setY(i,Math.min(-12,elevAt(s)-.46));
+      }
+    }
+    ribbon(a,b,4,[[-4,-.22],[9,-.22]],M.concrete);
+    for(let s=a;s<b;s+=4){
+      if(airportTunnel(s)||atStation(s))continue;
+      for(const d of [-1,1]){
+        const x=d<0?-3.35:loopLat(s)+3.35;
+        box(s,x,.52,.3,1.48,4.12,0x9da7a6);
+        box(s,x,1.26,.34,.1,4.12,0x616c72);
+        if(BULLET){
+          box(s,x,1.68,.11,.78,4.13,0xafbfbe);
+          box(s,x,1.68,.2,.87,.14,0x6c797e);
+        }
+      }
+    }
+    // Utility masts, fencing and the narrow service road under the city viaduct.
+    const edge=HANEDA?1120:b,y=HANEDA?-12:-8;
+    ribbon(a,edge,4,[[-15,y+.15],[-6,y+.15]],M.road,{u:1/9,v:1/12});
+    for(let s=a;s<edge;s+=17){
+      if(atStation(s))continue;
+      box(s,-5.2,y+4,.26,8,.26,0x626e73);
+      box(s,-6.51,y+8,2.82,.14,.19,0x47545a);
+      lamp(s,-7.55,y+7.88,1.12,.14,.27,0xffedc8);
+      if(rnd(s+3)>.36)tree(s+3,-5.55,y,6.2+rnd(s+59)*4,s);
+      const x=rnd(s+18)>.5?-12.4:-8.4;
+      box(s,x,y+.8,1.9,1.27,4.22,0x3e4b57);
+      box(s,x,y+1.43,1.82,.2,2.86,rnd(s)>.46?0xe8e4d7:0x22364a);
+    }
+    if(BULLET){
+      for(const stop of STATIONS){
+        const begin=stop.pos-412,end=stop.pos+45;
+        ribbon(begin,end,4,[[-5.92,.09],[-2.1,.09]],M.ballast,{u:.28,v:.18});
+        for(const x of [-4.72,-3.29])ribbon(begin,end,4,[[x,.2],[x,.43],[x+.12,.43]],M.steel);
+        for(const x of [-10.4,24]){
+          for(let s=stop.pos-412;s<stop.pos+45;s+=12){
+            box(s,x,1.35,8.9,.59,12.1,0x8b9095);
+            box(s,x,4.25,.5,5.4,.5,0x70848a);
+            box(s,x,6.86,9.7,.38,12.11,0x8196a0);
+            lamp(s,x-2.3,6.55,.28,.13,11.35,0xeaffff);
+            box(s,x,4.22,.55,.41,.55,0x145292);
+          }
+        }
+      }
+      // Along the JR corridor, conventional trains run beside the viaduct.
+      for(let i=0;i<4;i++){
+        const x=20+i*4.6,y=i<2?-1.4:-2.3;
+        ribbon(a,b,5,[[x-2.35,y],[x+2.35,y]],M.ballast,{u:.4,v:.18});
+        for(const d of [-.55,.55])ribbon(a,b,5,[[x+d,y+.13],[x+d+.14,y+.13]],M.steel);
+        if(i===0||i===3)for(let s=a;s<b;s+=32){
+          box(s,x-1.99,y+3.6,.19,7.2,.19,0x696d70);
+          box(s,x+.14,y+6.4,4.5,.13,.15,0x7b8588);
+        }
+      }
+      return;
+    }
+    const shell=new T.MeshBasicMaterial({color:0x252d34});
+    for(const [start,end] of [[1730,2140],[2760,b]]){
+      const width=12;
+      ribbon(start,end,4,[[-width,-.45],[-width,7.25],[20,7.25],[20,-.45]],shell);
+      const stops=STATIONS.filter(st=>st.pos>start&&st.pos<end);
+      for(let s=start;s<end;s+=5){
+        const stop=stops.find(st=>s>=st.pos-151&&s<=st.pos+54);
+        const x1=stop?-10.2:-4.6,x2=stop?18.2:loopLat(s)+4.6;
+        for(const [x,d] of [[x1,1],[x2,-1]]){
+          box(s,x,3.4,.46,7.5,5.16,stop?0xcbd0c9:0x333c46);
+          box(s,x+d*.28,3.42,.13,.34,5.15,stop?0xc4203e:0x151d28);
+          box(s,x+d*.4,3.47,.26,7,.15,stop?0x818b92:0x515960);
+          box(s,x+d*.49,1.22,.47,.12,5.13,0x69737d);
+          if(stop||s%20===0)lamp(s,x+d*.75,4.85,.22,.17,stop?4.95:2.6,0xfff7da);
+        }
+        box(s,2.1,6.95,29,.32,.34,0x414850);
+        if(stop)for(const x of [-1.7,2.8,7])lamp(s,x,6.54,.2,.12,4.89,0xfdf6dd);
+      }
+      for(const s of [start,end]){
+        if(s>=b)continue;
+        box(s,2.1,8.55,38,3,1.4,0x959b98);
+        for(const x of [-11.8,16])box(s,x,3.16,14.7,7.8,1.4,0x878d8d);
+      }
+    }
+    for(const [s0,s1,reverse] of [[1310,1730,false],[2140,2380,true],[2640,2760,false]]){
+      for(let s=s0;s<s1;s+=4){
+        const t=smooth(s0,s1,s),h=.45+6.8*(reverse?1-t:t);
+        for(const x of [-4.28,8.48])box(s,x,h/2,.51,h,4.22,0xa3a7a6);
+      }
+    }
+    // Buffer stops at the end of the airport branch.
+    box(END+50,2,3.4,36,8,1,0x242932);
+    for(const x of [0,loopLat(END+14)]){
+      box(END+14,x,1.05,2.05,.28,.46,0xd9c4a0);
+      for(const d of [-1,1])lamp(END+13.68,x+d*.78,1.15,.18,.18,.06,0xff4f31);
+    }
+  }
   function finish(){
-    streets();
+    if(!BULLET&&!HANEDA)streets();
     town();
     if(valley)valleyLine();
     if(TS)riverside();
@@ -448,7 +562,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
         box(s,2.1,6.13,16.4,.37,.32,0x3b4651);
       }
     }
-    if(KY||KK){
+    if(KY||ROUTE.key==='keikyu'){
       for(const [a,b] of KY?[[735,1195],[2308,2572]]:[[230,400]]){
         const steel=KK?0x26554f:0x627789;
         for(const side of [-1,1]){
@@ -461,7 +575,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
         }
       }
     }
-    if(!AL)for(let s=4;s<END;s+=9)for(const side of [-1,1]){
+    if(!AL&&!BULLET&&!HANEDA)for(let s=4;s<END;s+=9)for(const side of [-1,1]){
       if(atStation(s)||river(s)||crossing(s)||AP&&s>4350||JP&&side<0||KK&&s<550)continue;
       const ground=KK?-8-elevAt(s):KY?-12:AP?-9:0;
       const land=cover(s,side);
@@ -477,6 +591,6 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
     batch(BLOCK?cube:new T.IcosahedronGeometry(1,0),M.crown,trees,620,true);
     batch(new T.ConeGeometry(.75,1,4).rotateY(Math.PI/4),M.metalRoof,roofs,840,true);
   }
-  const api={freeway,platform,finish,lighting,nearby,homes,cedars,pines,cover,river,get office(){return facade(18,true);}};
+  const api={tokyo,freeway,platform,finish,lighting,nearby,homes,cedars,pines,cover,river,get office(){return facade(18,true);}};
   return api;
 }

@@ -49,6 +49,18 @@ const TOUR_POI={
     [2800,'R',L('舞濱的度假區','The Maihama resort','舞浜のリゾート'),L('舞濱一帶是主題樂園與度假飯店。','Maihama is home to theme parks and resort hotels.','舞浜一帯はテーマパークとリゾートホテル。')],
     [4200,'R',L('新浦安與幕張天際線','Shin-Urayasu and Makuhari','新浦安と幕張の街並み'),L('海埔新生地上的高樓，遠方是幕張新都心。','Towers on reclaimed land, with the Makuhari skyline in the distance.','埋立地の高層住宅、遠くに幕張新都心。')],
   ],
+  haneda:[
+    [480,'F',L('蒲田高架','Kamata viaduct','蒲田の高架'),L('列車離開本線，沿高架轉向糀谷。','The airport branch curves toward Kōjiya.','本線から分かれ、高架を糀谷へと進みます。')],
+    [1840,'F',L('大鳥居','Ōtorii','大鳥居'),L('大鳥居站位在地下，過站後會再回到地面。','The line resurfaces beyond underground Ōtorii.','地下の大鳥居駅を出ると、再び地上へ。')],
+    [2580,'F',L('穴守稻荷','Anamori-inari','穴守稲荷'),L('穴守稻荷神社就在車站附近。','Anamori Inari Shrine is near this stop.','駅の近くに穴守稲荷神社があります。')],
+    [3410,'F',L('天空橋','Tenkūbashi','天空橋'),L('在這裡可以轉乘東京單軌電車。','Change here for the Tokyo Monorail.','東京モノレールへの乗換駅です。')],
+    [4650,'F',L('羽田機場','Haneda Airport','羽田空港'),L('先停第三航廈，再到第一、第二航廈共用的終點站。','Terminal 3 comes first. Terminals 1 and 2 share the final stop.','第3ターミナルの次は、第1・第2ターミナルです。')],
+  ],
+  shinkansen:[
+    [840,'F',L('有樂町','Yūrakuchō','有楽町'),L('新幹線駛過有樂町一帶，這裡只有在來線停靠。','Local trains serve Yūrakuchō as we pass through.','在来線が停車する有楽町付近を通過します。')],
+    [3120,'F',L('濱松町','Hamamatsuchō','浜松町'),L('濱松町是東京單軌電車前往羽田機場的起點。','The Tokyo Monorail departs here for Haneda.','羽田空港へ向かう東京モノレールの始発駅です。')],
+    [5960,'F',L('高輪','Takanawa','高輪'),L('接近品川，留意進站限速和長編組的煞車距離。','Watch the approach speed and allow room to brake for Shinagawa.','品川の進入速度とブレーキ距離に注意しましょう。')],
+  ],
   keikyu:[
     [300,'R',L('八ツ山橋','Yatsuyama Bridge','八ツ山橋'),L('鋼樑橋下是 JR 的一大片軌道，也是東海道的起點附近。','Beneath the steel bridge lies a sea of JR tracks, near the start of the old Tōkaidō.','鉄橋の下は JR の線路群。旧東海道の起点近くです。')],
     [650,'L',L('品川宿','Shinagawa-juku','品川宿'),L('東海道第一個宿場，北品川一帶還留著老街的氣氛。','The first post town on the Tōkaidō — Kita-shinagawa still has an old-street feel.','東海道の最初の宿場。北品川には今も旧街道の雰囲気が残ります。')],

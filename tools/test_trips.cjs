@@ -18,6 +18,12 @@ async function main(){
       await page.goto(base+'/'+key+'/',{waitUntil:'domcontentloaded'});
       await page.waitForSelector('.lobby');
       const result=await page.evaluate(()=>{
+        for(const selector of ['.lobby-logo','#cabHome']){
+          if(document.querySelector(selector)?.pathname!==pagePath(LANG))
+            throw Error('Missing home link on '+ROUTE.key);
+        }
+        if(!document.querySelector('.line-card[data-route="'+ROUTE.key+'"]'))
+          throw Error('Missing route in lobby: '+ROUTE.key);
         const n=1+END/10;
         if(!corridor||[corridor.bearing,corridor.left,corridor.right].some(a=>a.length!==n))
           throw Error('Incomplete corridor for '+ROUTE.key);

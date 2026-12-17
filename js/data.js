@@ -141,6 +141,33 @@ const ROUTES = {
     signal:null,
     grades:[ {s:-800,e:300,g:0}, {s:300,e:650,g:6}, {s:650,e:1050,g:0}, {s:1050,e:1450,g:-6}, {s:1450,e:2050,g:0}, {s:2050,e:2350,g:5}, {s:2350,e:2650,g:-5}, {s:2650,e:99999,g:0} ],
   },
+  haneda:{
+    key:'haneda', cars:6, name:L('京急空港線','Keikyū Airport Line','京急空港線'), title:L('羽田機場線駕駛室','Haneda Airport Cab','京急空港線運転台'),
+    train:L('京急 1000 形 6 輛','6-car Keikyū 1000','京急1000形 6両'), desc:L('京急蒲田出發・羽田機場各航廈','Keikyū Kamata to Haneda Airport','京急蒲田発・羽田空港へ'),
+    trainLen:108, lineMax:90, gauge:1.435, electric:true, double:true, elevated:true, visElevate:true, jpSign:true, oppDest:'京急蒲田',
+    elev0:12,elevScale:1,railLen:25,platLen:155,sunMap:'south',envs:['morning','dusk','night','rain'],
+    stations:[
+      {name:'京急蒲田',en:'Keikyū Kamata',ja:'京急蒲田',no:'KK11',pos:0},
+      {name:'糀谷',en:'Kōjiya',ja:'糀谷',no:'KK12',pos:900,leg:95},
+      {name:'大鳥居',en:'Ōtorii',ja:'大鳥居',no:'KK13',pos:1900,leg:91},
+      {name:'穴守稻荷',en:'Anamori-inari',ja:'穴守稲荷',no:'KK14',pos:2600,leg:77},
+      {name:'天空橋',en:'Tenkūbashi',ja:'天空橋',no:'KK15',pos:3400,leg:82},
+      {name:'羽田機場第3航廈',en:'Haneda Terminal 3',ja:'羽田空港第3ターミナル',no:'KK16',pos:4600,leg:99},
+      {name:'羽田機場第1・第2航廈',en:'Haneda Terminals 1 & 2',ja:'羽田空港第1・第2ターミナル',no:'KK17',pos:6500,leg:129,plat:'I'},
+    ],
+    limits:[{s:0,e:310,v:35},{s:925,e:1270,v:55},{s:2320,e:2800,v:55},{s:6150,e:6600,v:45}],
+    curves:[], crossings:[], signal:null,
+    grades:[{s:975,e:1720,g:-27},{s:2030,e:2430,g:20},{s:2640,e:3070,g:-25}],
+  },
+  shinkansen:{
+    key:'shinkansen',cars:16,name:L('東海道新幹線','Tokaido Shinkansen','東海道新幹線'),title:L('新幹線駕駛室','Shinkansen Cab','新幹線運転台'),
+    train:L('N700S 16 輛','16-car N700S','N700S 16両'),desc:L('東京出發・品川停車','Tokyo to Shinagawa','東京発・品川停車'),
+    trainLen:400,lineMax:110,gauge:1.435,electric:true,double:true,elevated:true,jpSign:true,oppDest:'東京',continues:true,dest:{name:'新大阪',en:'Shin-Osaka',ja:'新大阪'},
+    elev0:10,elevScale:1,railLen:100,platLen:435,sunMap:'south',envs:['morning','dusk','night','rain'],
+    stations:[{name:'東京',ja:'東京',en:'Tokyo',pos:0,plat:'I'},{name:'品川',ja:'品川',en:'Shinagawa',pos:6800,leg:337,plat:'I'}],
+    limits:[{s:0,e:470,v:45},{s:470,e:1320,v:70},{s:3020,e:3850,v:80},{s:5840,e:6280,v:75},{s:6280,e:6900,v:45}],
+    curves:[],crossings:[],signal:null,grades:[],
+  },
   keikyu:{
     key:'keikyu', cars:6, name:L('京急本線','Keikyū Main Line','京急本線'), title:L('京急線駕駛室','Keikyū Line Cab','京急線運転台'), train:L('京急 1000 形 6 輛','6-car Keikyū 1000','京急1000形 6両'), desc:L('品川出發・高架與平交道','from Shinagawa, viaducts and level crossings','品川発・高架と踏切'),
     trainLen:108, lineMax:90, gauge:1.435, electric:true, double:true, elevated:true, visElevate:true, jpSign:true, continues:true, dest:{ja:'浦賀',name:'浦賀',en:'Uraga'}, oppDest:'品川',
@@ -166,7 +193,7 @@ let ROUTE = LANG==='ja' ? ROUTES.enoden : ROUTES.hualien; // 日文版預設先�
 try{ const k=JSON.parse(localStorage.getItem('cabRoute')); if(ROUTES[k]) ROUTE=ROUTES[k]; }catch(e){}
 /* 路線專屬網頁（例如 /ja/enoden/）會指定路線 */
 if(ROUTES[window.FORCE_ROUTE]){ ROUTE=ROUTES[window.FORCE_ROUTE]; try{ localStorage.setItem('cabRoute',JSON.stringify(ROUTE.key)); }catch(e){} }
-// A custom interval is not one of the seven permanent routes in the achievement book.
+// A custom interval is not one of the permanent routes in the achievement book.
 if(typeof metroRoute==='function') ROUTE=metroRoute(ROUTES.tamsui,location.search);
 function pagePath(lang,route){ return (lang==='zh'?'/':'/'+lang+'/')+(route?route+'/':''); }
 const siteRoot=new URL('../',document.currentScript.src);
@@ -301,6 +328,7 @@ const TRAINS = {
 /* ---------- 車種的真實性能（m/s²）：[起動加速度, 定扭矩區上限速度 m/s, 常用最大減速度, 緊急減速度, 是否為估計值]
    來源：日文／英文維基百科的車輛規格欄（km/h/s ÷ 3.6 = m/s²）。查不到的以同系統車種推估，畫面上標「估計」。 */
 const SPECS={
+  n700s:[.72,24,.84,1.05,1],
   emu800:[0.7,13.9,1.2,1.3,0], emu900:[0.7,13.9,1.2,1.3,1], emu500:[0.6,11,1.0,1.2,1], emu3000:[0.7,8.3,1.0,1.2,0],
   c381:[1.0,10,1.0,1.3,0], c301:[1.0,10,1.0,1.3,0], c321:[1.0,10,1.0,1.3,0], c371:[1.0,10,1.0,1.3,0],
   ap1000:[1.1,12,1.0,1.3,0], ap2000:[1.1,12,1.0,1.3,1],
@@ -308,6 +336,8 @@ const SPECS={
   kk1000:[3.5/3.6,11,4.0/3.6,4.5/3.6,0], kk2100:[3.5/3.6,11,4.0/3.6,4.5/3.6,0], kk800:[3.5/3.6,10,4.0/3.6,4.5/3.6,0], kk600:[3.5/3.6,11,4.0/3.6,4.5/3.6,0],
   e1000:[2.0/3.6,8,3.5/3.6,4.0/3.6,0], e10:[2.0/3.6,8,3.5/3.6,4.0/3.6,0], e300:[2.0/3.6,8,3.5/3.6,4.0/3.6,1], e500:[2.0/3.6,8,3.5/3.6,4.0/3.6,1],
 };
+TRAINS.haneda=[{...TRAINS.keikyu[0]}];
+TRAINS.shinkansen=[{key:'n700s',name:'N700S',power:.72,brakeStep:.105,ebDecel:1.05,sound:'vvvf',pitch:.82,frame:'#102637'}];
 if(ROUTE.metro) TRAINS[ROUTE.key]=[{...TRAINS.tamsui[0],key:'metro',name:ROUTE.train}];
 Object.values(TRAINS).flat().forEach(t=>{ const sp=SPECS[t.key];
   if(sp){ [t.acc,t.vb,t.svc,t.eb]=sp; t.est=!!sp[4]; t.power=t.acc; t.brakeStep=t.svc/8; t.ebDecel=t.eb; }

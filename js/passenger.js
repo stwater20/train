@@ -50,7 +50,7 @@ function updateDoorView(){
 function selectSeat(side){
   S.seat=side;
   S.lookingAtDoor=S.doors&&side===seatSide();
-  S.look=side*(S.lookingAtDoor?2.62:Math.PI/2);
+  S.look=side*(S.lookingAtDoor&&!BULLET?2.62:Math.PI/2);
   document.querySelectorAll('[data-seat],.tourbar [data-yaw]').forEach(b=>{
     const active=+(b.dataset.seat??b.dataset.yaw)===side;
     b.setAttribute('aria-pressed',active);
@@ -87,7 +87,7 @@ function buildCarriage(){
   const wood=ROUTE.key==='alishan'||ROUTE.key==='enoden';
   const accent=LINE_COLOR[ROUTE.key];
   const upholstery={hualien:0x286d94,alishan:0xa44c37,enoden:0x317764,tamsui:0x2787ad,
-    keikyu:0xa94a57,keiyo:0x447e9d,airport:0x645991}[ROUTE.key]||accent;
+    haneda:0x973855,shinkansen:0x294b72,keikyu:0xa94a57,keiyo:0x447e9d,airport:0x645991}[ROUTE.key]||accent;
   const wall=wood?0xe5cfa9:0xe5e8e5, edge=wood?0x956744:0xb4c0c4;
   const steel=0xb5c1c4, rubber=0x213039, warm=0xfff5d5;
   const boxGeo=new T.BoxGeometry(), tubeGeo=new T.CylinderGeometry(1,1,1,14);
@@ -103,7 +103,8 @@ function buildCarriage(){
       for(let i=0;i<geo.attributes.position.count;i++){
         pt.fromBufferAttribute(geo.attributes.position,i).applyMatrix4(matrix);
         dir.fromBufferAttribute(geo.attributes.normal,i).applyNormalMatrix(normal);
-        const light=0.76+dir.y*.18+dir.z*.075+dir.x*.035+Math.min(pt.y,2.4)*.05;
+        const shade=1-.24*Math.exp(-Math.abs(pt.y)*4)-.085*Math.abs(pt.x);
+        const light=(.86+dir.y*.18+dir.z*.085+dir.x*.045+Math.min(pt.y,2.4)*.047)*shade;
         pos.push(pt.x,pt.y,pt.z); col.push(ink.r*light,ink.g*light,ink.b*light);
       }
       const count=geo.index?geo.index.count:geo.attributes.position.count;
@@ -123,7 +124,32 @@ function buildCarriage(){
     }
     return {box,tube,shape,finish};
   }
-  const {box,tube,finish}=batch(group);
+  const {box,tube,shape,finish}=batch(group);
+  // Rounded upholstery shares the same vertex-colour batch as the car shell.
+  const padGeo=new T.BoxGeometry(1,1,1,4,4,4),padPos=padGeo.attributes.position;
+  for(let i=0;i<padPos.count;i++){
+    pt.fromBufferAttribute(padPos,i);
+    const center=pt.clone().clampScalar(-.31,.31);
+    pt.sub(center).normalize().multiplyScalar(.19).add(center);
+    padPos.setXYZ(i,pt.x,pt.y,pt.z);
+  }
+  padGeo.computeVertexNormals();
+  const pad=(...args)=>shape(padGeo,...args);
+  const floor=document.createElement('canvas');floor.width=256;floor.height=512;
+  const fc=floor.getContext('2d'),shadow=fc.createLinearGradient(0,0,256,0);
+  const base=wood?'#86715e':BULLET?'#3c556d':'#75848a';
+  for(const [t,c] of [[0,'#172830'],[.24,'#344651'],[.34,base],[.5,wood?'#aa9380':BULLET?'#526c84':'#95a3a4'],[.66,base],[.76,'#344651'],[1,'#172830']])shadow.addColorStop(t,c);
+  fc.fillStyle=shadow;fc.fillRect(0,0,256,512);
+  for(let i=0;i<12500;i++){
+    fc.fillStyle=i%2?'#ffffff28':'#070d1b30';fc.fillRect(rnd(i)*256,rnd(i+173)*512,1,wood?15:1.4);
+  }
+  const floorTex=new T.CanvasTexture(floor);floorTex.encoding=T.sRGBEncoding;floorTex.wrapT=T.RepeatWrapping;floorTex.repeat.y=4;
+  const mat=new T.Mesh(new T.PlaneGeometry(2.8,19.1),new T.MeshBasicMaterial({map:floorTex,toneMapped:false}));
+  mat.rotation.x=-Math.PI/2;mat.position.y=.002;group.add(mat);
+  for(let i=-7;i<=7;i++){
+    box(0xb1b6af,0,2.386,i*1.22,1.36,.012,.012);
+    box(0xf9f7e9,0,2.382,i*1.22+.014,1.36,.009,.009);
+  }
   const railX=.69,railY=2.13;
   const anchors=Array.from({length:30},(_,i)=>(i-14.5)*.62);
   const strip=(c,x,y,w,h)=>box(c,x,y,0,w,h,19.2);
@@ -139,6 +165,53 @@ function buildCarriage(){
     strip(warm,side*.76,2.34,.16,.12);
     strip(0x95a0a2,side*.64,2.36,.013,.06);
     for(let i=0;i<5;i++) strip(0x939d9c,side*(.22+.042*i),2.388,.018,.008);
+    strip(0xfffbe8,side*.76,2.277,.12,.01);
+    for(let j=-7;j<=7;j++)box(edge,side*.76,2.28,j*1.22,.18,.022,.024);
+    if(BULLET){
+      // Wider luggage racks and smaller windows with individual blinds.
+      strip(0xc2cbd0,side*1.12,1.95,.5,.06);
+      strip(0x84929a,side*.86,1.99,.036,.1);
+      strip(0xfff4cf,side*.91,1.91,.038,.015);
+      box(wall,x,.47,-.61,.15,.94,17.98);
+      box(wall,x,1.94,-.61,.15,.38,17.98);
+      box(wall,x,1.33,-9.2,.15,.9,.85);
+      // A single sliding door in the end vestibule, clear of the seat rows.
+      box(wall,x,2.04,8.97,.15,.19,1.24);
+      for(const z of [8.36,9.5])box(steel,x,1,z,.15,2,.18);
+      const slide=new T.Group(),door=batch(slide);
+      door.box(edge,0,.45,0,.09,.9,1.03);
+      door.box(edge,0,1.84,0,.09,.24,1.03);
+      for(const d of [-1,1])door.box(edge,0,1.31,d*.425,.09,.85,.18);
+      door.box(accent,0,.73,0,.095,.068,1.03);
+      door.finish();slide.position.set(x,0,8.93);group.add(slide);
+      doors.push({slide,side,leaf:-1,base:8.93,travel:1.04});
+      box(0xf5b735,side*1.305,.01,8.93,.15,.015,1.05);
+      for(let j=-8;j<=7;j++){
+        const z=1.06*j;
+        box(wall,x,1.35,z+.53,.15,.85,.45);
+        for(const d of [-1,1]){
+          box(edge,side*1.334,1.35,z+d*.295,.04,.84,.042);
+          box(rubber,side*1.35,1.35,z+d*.27,.034,.78,.021);
+          box(edge,side*1.334,1.35+d*.395,z,.038,.056,.61);
+        }
+        const blind=j%4===1?.21:.073;
+        box(0xc4beb1,side*1.306,1.74-blind/2,z,.018,blind,.61);
+        box(steel,side*1.04,2.11,z,.026,.32,.038);
+        for(let k=0;k<2;k++){
+          const sx=side*(.53+.535*k);
+          box(0x29323a,sx,.235,z,.28,.46,.26);
+          pad(upholstery,sx,.47,z,.51,.14,.54);
+          pad(upholstery,sx,.87,z+.25,.505,.87,.18,.12);
+          pad(0x213e5b,sx,1.228,z+.296,.495,.25,.197,.12);
+          pad(0xe3e6df,sx,1.26,z+.303,.37,.214,.209,.12);
+          pad(0x8795a0,sx,.873,z+.344,.395,.38,.045,.12);
+          pad(0xb8bdbb,sx,.873,z+.364,.36,.34,.025,.12);
+          box(0x414b58,sx,.97,z+.398,.072,.035,.02);
+          pad(0x3c4856,sx-side*.244,.68,z+.04,.06,.08,.49);
+        }
+      }
+      continue;
+    }
     tube(steel,side*railX,railY,0,.024,19.2,Math.PI/2);
     for(let i=-2;i<=1;i++){
       const z=i*4.8;
@@ -175,7 +248,11 @@ function buildCarriage(){
         tube(steel,side*.803,1.29,z+sign*1.477,.027,1.69);
         tube(steel,side*(.803+railX)/2,railY,z+sign*1.477,.025,.14,0,Math.PI/2);
         tube(0xeaf0ef,side*.777,1.29,z+sign*1.477,.003,1.69);
-        box(0x778d95,side*1.03,.62,z+sign*1.488,.47,.46,.035);
+        pad(0x506474,side*1.03,.62,z+sign*1.488,.47,.46,.041);
+        pad(0xa4b4b8,side*1.034,.64,z+sign*1.488,.41,.373,.057);
+        for(let j=0;j<4;j++)box(0x647a84,side*1.03,.553+j*.036,z+sign*1.488,.235,.012,.06);
+        box(0x909ea2,side*1.275,2.09,z+sign*1.45,.05,.16,.32);
+        for(let j=0;j<5;j++)box(0x48535b,side*1.246,2.046+j*.022,z+sign*1.45,.009,.008,.246);
         tube(steel,side*1.031,.86,z+sign*1.488,.027,.49,0,Math.PI/2);
       }
       for(const h of [.94,1.95]){
@@ -188,8 +265,10 @@ function buildCarriage(){
       box(0xa2aeb2,side*.751,.372,z,.029,.048,2.95);
       for(let k=-2;k<=2;k++){
         const seatZ=z+.58*k;
-        box(upholstery,side*1.034,.436,seatZ,.58,.11,.57);
-        box(upholstery,side*1.254,.686,seatZ,.112,.441,.57,0,0,-side*.13);
+        pad(upholstery,side*1.034,.436,seatZ,.59,.126,.58);
+        pad(0x273844,side*.759,.393,seatZ,.025,.024,.525);
+        for(let j=-3;j<=3;j++)box(0x7894a0,side*1.191,.66,seatZ+j*.058,.004,.244,.004,0,0,-side*.13);
+        pad(upholstery,side*1.254,.686,seatZ,.112,.441,.57,0,0,-side*.13);
         box(0x192e3b,side*1.182,.484,seatZ,.052,.022,.565);
         box(accent,side*1.184,.827,seatZ,.016,.04,.559,0,0,-side*.13);
         for(const sign of [-1,1]){
@@ -216,8 +295,10 @@ function buildCarriage(){
   if(hasPosters) box(steel,1.036,1.203,dividerZ,.47,.69,.028);
   finish();
   // 每條吊帶的原點都在自己的固定扣。先旋轉，再平移至橫桿，避免整排繞車廂中心擺動。
+  padGeo.dispose();
   const ring=new T.TorusGeometry(.064,.012,7,20);
   for(const side of [-1,1]){
+    if(BULLET)break;
     const row=new T.Group();
     row.position.set(side*railX,railY,0);
     for(const priority of [false,true]){
@@ -252,7 +333,7 @@ function buildCarriage(){
     const plane=new T.Mesh(new T.PlaneGeometry(w,h),material);
     plane.position.set(x,y,z); plane.rotation.y=yaw; group.add(plane);
   };
-  for(const side of [-1,1]) for(const z of [-7.2,-2.4,2.4,7.2]) board(side*1.304,2.231,z,-side*Math.PI/2,1.35,.212);
+  if(!BULLET)for(const side of [-1,1]) for(const z of [-7.2,-2.4,2.4,7.2]) board(side*1.304,2.231,z,-side*Math.PI/2,1.35,.212);
   const caseBox=new T.Mesh(new T.BoxGeometry(1.49,.33,.145),new T.MeshBasicMaterial({color:rubber}));
   caseBox.position.set(0,2.217,0); group.add(caseBox); board(0,2.218,.077,0,1.43,.243);
   let poster;
@@ -333,7 +414,7 @@ function passengerCamera(dt){
   const f=fr(S.pos-14), t=S.t;
   car.group.position.set(f.x,f.y+PT,f.z); car.group.rotation.y=-f.th;
   const amt=S.doors?smooth(0,.85,Math.min(t-S.boarded[S.next],S.dwell)):0;
-  for(const d of car.doors) d.slide.position.z=d.base+(d.side===seatSide()?amt*d.leaf*.7:0);
+  for(const d of car.doors) d.slide.position.z=d.base+(d.side===seatSide()?amt*d.leaf*(d.travel??.7):0);
   const moving=Math.min(1,S.v/10), quiet=reduceMotion.matches;
   const lean=quiet?0:clamp(-Math.atan(S.acc/9.81),-.2,.2)+Math.sin(3*t)*.027*moving;
   car.swing(lean);
@@ -346,7 +427,10 @@ function passengerCamera(dt){
   const fov=Math.min(94,Math.max(66,2*Math.atan(1.27/aspect)*180/Math.PI))-(ROUTE.metro?2:19)*portrait;
   if(cam.near!==.08||cam.fov!==fov){cam.near=.08; cam.fov=fov; cam.updateProjectionMatrix();}
   // 坐著看窗外，轉向走道時略微抬高視線。
-  cam.position.set(side*(.08+.39*portrait),1.5-.135*across+bob,4.8-.24*across).applyQuaternion(car.group.quaternion).add(car.group.position);
+  const vestibule=BULLET&&S.lookingAtDoor&&S.doors;
+  const sx=vestibule?.28:BULLET?1.12+.06*portrait:.08+.39*portrait;
+  const sz=vestibule?8.93:BULLET?4.65-.41*across:4.8-.24*across;
+  cam.position.set(side*sx,1.5-.135*across+bob,sz).applyQuaternion(car.group.quaternion).add(car.group.position);
   cam.rotation.set(pitch,-f.th-S.lookNow,quiet?0:.0025*moving*Math.sin(t*2),'YXZ');
   R3.sky.position.copy(cam.position); R3.stars.position.copy(cam.position);
 }

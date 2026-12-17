@@ -353,11 +353,11 @@ function showOverlay(kind){
       ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="resetPractice">${L('重新練習','Restart approach','練習をやり直す')}</button>`);
       $('resetPractice').onclick=()=>startGame(false,{mode:'practice',stop:S.next});
     }
-    ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="ovTitle" type="button">${L('結束本班，回到出發大廳','End run and return to lobby','運転を終了して出発画面に戻る')}</button>`);
+    ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="ovTitle" type="button">${L('結束本班，回首頁','End run and return home','運転を終了してホームに戻る')}</button>`);
     document.getElementById('ovTitle').onclick=()=>{
       tutStop();
       if(S.tour) tourStop();
-      S=fresh(); renderLever(); setPlaying(false); showOverlay('title');
+      location.assign(lobbyURL(LANG));
     };
     document.getElementById('ovGo').addEventListener('click',togglePause);
     document.getElementById('ovHelp').addEventListener('click',openHelp);
@@ -378,10 +378,10 @@ function showOverlay(kind){
       ${endExtrasHTML(info,g)}
       <div class="btnrow"><button class="btn big sharebig" id="ovShare" type="button">📣 ${L('分享・挑戰朋友','Share & challenge','シェアして挑戦')}</button><button class="btn door big" id="ovGo" type="button">${L('再開一班','Drive again','もう一度運転')}</button></div>
       ${typeof sharePanelHTML==='function'?sharePanelHTML():''}
-      <button class="btn" id="ovTitle" type="button">${L('回標題畫面','Back to title','タイトルへ')}</button>
+      <button class="btn" id="ovTitle" type="button">${homeLabel}</button>
       ${typeof adHTML==='function'?adHTML('end'):''}`;
     document.getElementById('ovGo').addEventListener('click',()=>startGame(false,jobText[S.job?.mode]?{mode:S.job.mode}:{}));
-    document.getElementById('ovTitle').addEventListener('click',()=>{ S=fresh(); renderLever(); setPlaying(false); showOverlay('title'); });
+    document.getElementById('ovTitle').addEventListener('click',()=>location.assign(lobbyURL(LANG)));
     bindEndExtras(g); paintStars(); if(typeof adFill==='function') setTimeout(adFill,400);
     if(typeof endFX==='function') endFX(g,Math.round(sc));
   }

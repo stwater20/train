@@ -62,7 +62,7 @@ body.playing .st-support { display: none; }
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=Share+Tech+Mono&display=swap">
-<link rel="stylesheet" href="../css/style.css?v=2026121702">
+<link rel="stylesheet" href="../css/style.css?v=2026121704">
 <link rel="stylesheet" href="../css/lobby.css?v=2026121609">
 <link rel="stylesheet" href="../css/trip.css?v=2026121609">
 </head>
@@ -161,6 +161,8 @@ body.playing .st-support { display: none; }
     <img class="about-shot" src="/og/ja-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="電車運転シミュレーターのゲーム画面">
     <p>運転台からの3D視点でマスコンとブレーキを操作し、ホームの停止位置目標に先頭を合わせて止めるゲームです。インストール不要、スマホでも遊べます。</p>
     <ul>
+      <li><b>京急空港線</b>（京急蒲田から羽田空港へ）高架から地下に入り、各ターミナルに停車します。</li>
+      <li><b>東海道新幹線</b>（東京から品川へ）16両編成のN700Sで都心の高架を走ります。</li>
       <li><b>京急本線</b>（品川 → 北品川 → 新馬場 → 青物横丁 → 鮫洲 → 立会川）：赤い電車、八ツ山橋、北品川の踏切、鮫洲での快特待避。</li>
       <li><b>JR京葉線</b>（新木場 → 葛西臨海公園 → 舞浜 → 新浦安 → 市川塩浜）：東京湾沿いの高架複線、観覧車と海の眺め。</li>
       <li><b>江ノ電</b>（稲村ヶ崎 → 七里ヶ浜 → 鎌倉高校前 → 腰越 → 江ノ島）：相模湾、富士山、江の島、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道。</li>
@@ -172,7 +174,7 @@ body.playing .st-support { display: none; }
     <p>晴れ・夕暮れ・夜・雨を選べて、走行音や車内放送、実績バッジもあります。</p>
     <p class="about-links">ソースコードは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> で公開中。気に入ったら ⭐ をお願いします！制作・運営は <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a>。<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">無料のオンラインセキュリティツール</a>もどうぞ。</p>
   </section>
-  <nav class="seolinks" aria-label="すべての路線"><ul><li><a href="/ja/hualien/">台湾・花東線</a></li><li><a href="/ja/alishan/">阿里山森林鉄道</a></li><li><a href="/ja/enoden/">江ノ電</a></li><li><a href="/ja/tamsui/">台北MRT淡水線</a></li><li><a href="/ja/airport/">桃園空港MRT</a></li><li><a href="/ja/keiyo/">JR京葉線</a></li><li><a href="/ja/keikyu/">京急線</a></li></ul><ul><li><a href="/" hreflang="zh-Hant">中文</a></li><li><a href="/en/" hreflang="en">English</a></li><li><a href="/ja/" hreflang="ja">日本語</a></li></ul></nav>
+  <nav class="seolinks" aria-label="すべての路線"><ul><li><a href="/ja/hualien/">台湾・花東線</a></li><li><a href="/ja/alishan/">阿里山森林鉄道</a></li><li><a href="/ja/enoden/">江ノ電</a></li><li><a href="/ja/tamsui/">台北MRT淡水線</a></li><li><a href="/ja/airport/">桃園空港MRT</a></li><li><a href="/ja/keiyo/">JR京葉線</a></li><li><a href="/ja/keikyu/">京急線</a></li><li><a href="/ja/haneda/">京急空港線</a></li><li><a href="/ja/shinkansen/">東海道新幹線</a></li></ul><ul><li><a href="/" hreflang="zh-Hant">中文</a></li><li><a href="/en/" hreflang="en">English</a></li><li><a href="/ja/" hreflang="ja">日本語</a></li></ul></nav>
   <p class="foot"><a href="/metro/" hreflang="zh-Hant">台北・新北・基隆・桃園の路線案内（中文）</a> · <a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=ja" target="_blank" rel="noopener">SecTools.tw</a></p>
   <div class="st-support"><a class="st-coffee" href="https://buymeacoffee.com/stwater20" target="_blank" rel="noopener noreferrer" title="Buy Me a Coffee"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3m4 2V2m4 3V3"/></svg><span>コーヒーをおごる</span></a></div>
   <!--/ABOUT-->
@@ -185,27 +187,27 @@ body.playing .st-support { display: none; }
 
 <!--FORCE-->
 <script>window.FORCE_LANG="ja";</script>
-<script src="../js/rail-map.js?v=2026121702"></script>
-<script src="../js/data.js?v=2026121702"></script>
+<script src="../js/rail-map.js?v=2026121704"></script>
+<script src="../js/data.js?v=2026121704"></script>
 <script src="../js/help.js?v=20261215121834"></script>
-<script src="../js/game.js?v=2026121607"></script>
-<script src="../js/extras.js?v=2026121609"></script>
-<script src="../js/share.js?v=2026121607"></script>
+<script src="../js/game.js?v=2026121704"></script>
+<script src="../js/extras.js?v=2026121704"></script>
+<script src="../js/share.js?v=2026121704"></script>
 <script src="../js/drive.js?v=2026121604"></script>
-<script src="../js/tour.js?v=2026121702"></script>
+<script src="../js/tour.js?v=2026121704"></script>
 <script src="../js/more.js?v=20261215121834"></script>
 <script src="../js/eggs.js?v=20261215121834"></script>
 <script src="../js/ads.js?v=20261215121834"></script>
 <script src="../js/site.js?v=2026121609"></script>
-<script src="../js/tutorial.js?v=20261215121834"></script>
+<script src="../js/tutorial.js?v=2026121704"></script>
 <script src="../js/audio.js?v=20261215121834"></script>
-<script src="../js/platform.js?v=2026121701"></script>
-<script src="../js/rail-art.js?v=2026121702"></script>
-<script src="../js/render3d.js?v=2026121702"></script>
+<script src="../js/platform.js?v=2026121704"></script>
+<script src="../js/rail-art.js?v=2026121704"></script>
+<script src="../js/render3d.js?v=2026121704"></script>
 <script src="../js/hud.js?v=2026121609"></script>
-<script src="../js/service.js?v=2026121607"></script>
-<script src="../js/lobby.js?v=2026121609"></script>
-<script src="../js/passenger.js?v=2026121701"></script>
-<script src="../js/main.js?v=2026121604"></script>
+<script src="../js/service.js?v=2026121704"></script>
+<script src="../js/lobby.js?v=2026121704"></script>
+<script src="../js/passenger.js?v=2026121704"></script>
+<script src="../js/main.js?v=2026121704"></script>
 </body>
 </html>

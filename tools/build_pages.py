@@ -40,6 +40,8 @@ TEXT = {
       <li><b>阿里山林業鐵路祝山線</b>（阿里山 → 對高岳 → 祝山）：762 mm 窄軌登山鐵道，最陡 62‰，搭日出列車看雲海日出。</li>
       <li><b>台北捷運淡水信義線</b>（北投 → 關渡 → 紅樹林 → 淡水）：雙線區間，看關渡大橋、淡水河紅樹林與觀音山。</li>
       <li><b>桃園機場捷運</b>（長庚醫院 → 林口 → 山鼻 → 坑口 → 機場第一航廈）：林口台地最陡 40‰ 的長下坡，看得到桃園平原的埤塘與機場跑道，最後進隧道停進地下站。</li>
+      <li><b>京急空港線</b>（京急蒲田到羽田機場）：從高架下到大鳥居，再經天空橋駛向各航廈。</li>
+      <li><b>東海道新幹線</b>（東京到品川）：駕駛 16 輛編組的 N700S，挑戰市區限速與進站煞車。</li>
       <li><b>京急本線</b>（品川 → 北品川 → 新馬場 → 青物橫丁 → 鮫洲 → 立會川）：紅色電車、八ツ山橋、北品川的平交道，在鮫洲等快特超車。</li>
       <li><b>JR 京葉線</b>（新木場 → 葛西臨海公園 → 舞濱 → 新浦安 → 市川鹽濱）：東京灣邊的高架雙線，看得到摩天輪和海。</li>
       <li><b>日本江之電</b>（稻村崎 → 七里濱 → 鎌倉高校前 → 腰越 → 江之島）：相模灣、富士山、江之島、鎌倉高校前平交道，以及腰越到江之島的路面電車區間。</li>
@@ -61,6 +63,8 @@ TEXT = {
       <li><b>Alishan Forest Railway, Zhushan Line</b> (Alishan → Duigaoyue → Zhushan): 762 mm narrow-gauge mountain railway, grades up to 62‰, and a sunrise train above a sea of clouds.</li>
       <li><b>Taipei Metro Tamsui Line</b> (Beitou → Guandu → Hongshulin → Tamsui): double track past the Guandu Bridge, the Tamsui River mangroves and Guanyin Mountain.</li>
       <li><b>Taoyuan Airport MRT</b> (Chang Gung Memorial Hospital → Linkou → Shanbi → Kengkou → Airport Terminal 1): a 40‰ descent off the Linkou plateau past the ponds of the Taoyuan plain and the runways, ending in an underground station.</li>
+      <li><b>Keikyū Airport Line</b> from Keikyū Kamata to the terminals of Haneda Airport.</li>
+      <li><b>Tokaido Shinkansen</b> from Tokyo to Shinagawa aboard a 16-car N700S.</li>
       <li><b>Keikyū Main Line</b> (Shinagawa → Kita-shinagawa → Shimbamba → Aomono-yokochō → Samezu → Tachiaigawa): the red trains, the Yatsuyama bridge, the Kita-shinagawa crossings, and an express overtaking you at Samezu.</li>
       <li><b>JR Keiyō Line</b> (Shin-Kiba → Kasai-Rinkai-Kōen → Maihama → Shin-Urayasu → Ichikawashiohama): elevated double track along Tokyo Bay with the Ferris wheel and the sea.</li>
       <li><b>Enoden, Japan</b> (Inamuragasaki → Shichirigahama → Kamakura-Kōkōmae → Koshigoe → Enoshima): Sagami Bay, Mt Fuji, Enoshima, the famous Kamakura-Kōkōmae crossing and street running into Enoshima.</li>
@@ -78,6 +82,8 @@ TEXT = {
     <img class="about-shot" src="/og/ja-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="電車運転シミュレーターのゲーム画面">
     <p>運転台からの3D視点でマスコンとブレーキを操作し、ホームの停止位置目標に先頭を合わせて止めるゲームです。インストール不要、スマホでも遊べます。</p>
     <ul>
+      <li><b>京急空港線</b>（京急蒲田から羽田空港へ）高架から地下に入り、各ターミナルに停車します。</li>
+      <li><b>東海道新幹線</b>（東京から品川へ）16両編成のN700Sで都心の高架を走ります。</li>
       <li><b>京急本線</b>（品川 → 北品川 → 新馬場 → 青物横丁 → 鮫洲 → 立会川）：赤い電車、八ツ山橋、北品川の踏切、鮫洲での快特待避。</li>
       <li><b>JR京葉線</b>（新木場 → 葛西臨海公園 → 舞浜 → 新浦安 → 市川塩浜）：東京湾沿いの高架複線、観覧車と海の眺め。</li>
       <li><b>江ノ電</b>（稲村ヶ崎 → 七里ヶ浜 → 鎌倉高校前 → 腰越 → 江ノ島）：相模湾、富士山、江の島、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道。</li>
@@ -92,13 +98,15 @@ TEXT = {
   },
 }
 
-ROUTE_KEYS = ['hualien', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'keikyu']
+ROUTE_KEYS = ['hualien', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'keikyu', 'haneda', 'shinkansen']
 ROUTE_TEXT = {
   'zh': {
     'hualien': ('花東線區間車駕駛模擬｜花蓮到壽豐 3D 火車駕駛遊戲', '開臺鐵區間車從花蓮到壽豐，停吉安、志學、平和，學會看限速、號誌與進站停車。附新手教學，免安裝、瀏覽器直接玩。', '花東線'),
     'alishan': ('阿里山小火車駕駛模擬｜祝山線日出列車 3D 遊戲', '駕駛阿里山林業鐵路祝山線，從阿里山爬到海拔 2,451 公尺的祝山，搭日出列車看雲海與玉山日出，還能解鎖蒸汽機車 SL-31。', '阿里山小火車'),
     'tamsui':  ('台北捷運淡水信義線駕駛模擬｜北投到淡水 3D 捷運遊戲', '用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。', '捷運淡水線'),
     'airport': ('桃園機場捷運駕駛模擬｜林口台地下坡到機場第一航廈 3D 捷運遊戲', '開桃園機場捷運普通車從長庚醫院出發，經過林口、山鼻、坑口，沿著林口台地一路下坡，看桃園平原的埤塘與機場跑道，最後進隧道停進第一航廈地下站。', '機場捷運'),
+    'haneda': ('京急空港線駕駛模擬｜京急蒲田到羽田機場', '開京急紅色電車從京急蒲田經糀谷、大鳥居、穴守稻荷與天空橋，依序停靠羽田機場第三航廈與第一、第二航廈。', '京急空港線'),
+    'shinkansen': ('東海道新幹線駕駛模擬｜東京到品川', '駕駛 16 輛編組 N700S 沿東京市區高架前往品川，挑戰分段限速與精準停車。', '東海道新幹線'),
     'keikyu':  ('京急線駕駛模擬｜品川到立會川・紅色電車 3D 遊戲', '開京急本線的紅色電車從品川出發，經過八ツ山橋、北品川的平交道與品川宿，在鮫洲等快特超車，到立會川換手。還能解鎖會唱歌的 2100 形。', '京急線'),
     'keiyo':   ('JR 京葉線駕駛模擬｜新木場到舞濱・東京灣高架 3D 電車遊戲', '開 JR 京葉線 E233 系從新木場出發，沿著東京灣的高架雙線，經過葛西臨海公園的摩天輪、舞濱與新浦安，到市川鹽濱換手。', 'JR 京葉線'),
     'enoden':  ('江之電駕駛模擬｜鎌倉高校前・江之島 3D 電車遊戲', '開日本江之電從稻村崎到江之島，沿著相模灣海岸，經過《灌籃高手》的鎌倉高校前平交道與路面電車區間，遠方就是富士山。', '江之電'),
@@ -108,6 +116,8 @@ ROUTE_TEXT = {
     'alishan': ('Alishan Forest Railway Simulator | Sunrise train to Zhushan', 'Drive the Alishan Forest Railway Zhushan Line up to Zhushan at 2,451 m, the highest station in Taiwan, and watch the sunrise over a sea of clouds. Unlock the SL-31 steam locomotive.', 'Alishan Forest Railway'),
     'tamsui':  ('Taipei Metro Simulator | Drive the Tamsui Line from Beitou to Tamsui', 'Drive a Taipei Metro train in manual mode from Beitou to Tamsui, past the Guandu plain, the red Guandu Bridge, the mangroves of the Tamsui River and Guanyin Mountain.', 'Taipei Metro Tamsui Line'),
     'airport': ('Taoyuan Airport MRT Simulator | Drive down the Linkou plateau to Terminal 1', 'Drive a Taoyuan Airport MRT train from Chang Gung Hospital down the 40‰ Linkou plateau, past the ponds and runways of the Taoyuan plain, into underground Terminal 1.', 'Airport MRT'),
+    'haneda': ('Keikyū Airport Line Simulator | Kamata to Haneda', 'Drive a red Keikyū train from Keikyū Kamata to Haneda Airport via Ōtorii and Tenkūbashi. Stop at Terminal 3 before Terminals 1 and 2.', 'Keikyū Airport Line'),
+    'shinkansen': ('Tokaido Shinkansen Simulator | Tokyo to Shinagawa', 'Take a 16-car N700S through central Tokyo and brake for the Shinagawa platform.', 'Tokaido Shinkansen'),
     'keikyu':  ('Keikyū Line Simulator | Drive the red train from Shinagawa', 'Drive a red Keikyū train from Shinagawa over the Yatsuyama bridge and the Kita-shinagawa crossings, let an express overtake at Samezu, and unlock the singing 2100.', 'Keikyū Line'),
     'keiyo':   ('JR Keiyō Line Simulator | Drive along Tokyo Bay from Shin-Kiba to Maihama', 'Drive a JR Keiyō Line E233 on elevated double track along Tokyo Bay, past the Kasai Rinkai Park Ferris wheel, Maihama and Shin-Urayasu to Ichikawashiohama.', 'JR Keiyō Line'),
     'enoden':  ('Enoden Train Simulator | Drive along the Kamakura coast to Enoshima', 'Drive Japan’s Enoden from Inamuragasaki to Enoshima along Sagami Bay, past the famous Kamakura-Kōkōmae crossing and through the street-running section, with Mt Fuji ahead.', 'Enoden'),
@@ -117,6 +127,8 @@ ROUTE_TEXT = {
     'alishan': ('阿里山森林鉄道 運転シミュレーター｜祝山線ご来光列車', '阿里山森林鉄道 祝山線を運転して、台湾最高所の祝山駅（標高 2,451 m）へ。ご来光列車で雲海と玉山の日の出を。蒸気機関車 SL-31 も解除できます。', '阿里山森林鉄道'),
     'tamsui':  ('台北MRT 淡水線 運転シミュレーター｜北投から淡水へ', '台北MRT淡水信義線を手動運転で北投から淡水へ。関渡平原、赤い関渡大橋、淡水河のマングローブ、観音山の眺め。インストール不要の無料ブラウザゲーム。', '台北MRT淡水線'),
     'airport': ('桃園空港MRT 運転シミュレーター｜林口台地を下って空港第一ターミナルへ', '桃園空港MRTの普通車で長庚医院から林口・山鼻・坑口を経て、林口台地の下り勾配を走り、桃園平野のため池と空港の滑走路を眺めながら地下の第一ターミナル駅へ。', '桃園空港MRT'),
+    'haneda': ('京急空港線 運転シミュレーター｜京急蒲田から羽田空港へ', '京急蒲田から糀谷、大鳥居、穴守稲荷、天空橋を経て羽田空港第3ターミナル、第1・第2ターミナルへ。', '京急空港線'),
+    'shinkansen': ('東海道新幹線 運転シミュレーター｜東京から品川へ', '16両編成のN700Sを運転。都心を走る東海道新幹線の速度制限を守り、品川で定位置停止を目指そう。', '東海道新幹線'),
     'keikyu':  ('京急線 運転シミュレーター｜品川から赤い電車をブラウザで運転', '京急本線の赤い電車で品川を出発し、八ツ山橋、北品川の踏切と品川宿を抜け、鮫洲で快特の通過待ち、立会川で乗務員交代。歌う電車2100形も解除できます。無料ブラウザゲーム。', '京急線'),
     'keiyo':   ('京葉線 運転シミュレーター｜新木場から舞浜・東京湾沿いの高架をブラウザで運転', 'JR京葉線のE233系で新木場から東京湾沿いの高架複線を走り、葛西臨海公園の観覧車、舞浜、新浦安を経て市川塩浜まで。インストール不要の無料ブラウザゲーム。', 'JR京葉線'),
     'enoden':  ('江ノ電 運転シミュレーター｜鎌倉高校前・江ノ島までブラウザで運転', '江ノ電を稲村ヶ崎から江ノ島まで運転。相模湾の海沿い、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道、富士山と江の島の眺め。インストール不要の無料ブラウザゲーム。', '江ノ電'),
@@ -137,6 +149,8 @@ CAB_TITLE = {
   'tamsui':  ('台北捷運駕駛室', 'Taipei Metro Cab', '台北MRT運転台'),
   'airport': ('機場捷運駕駛室', 'Airport MRT Cab', '空港MRT運転台'),
   'keiyo':   ('京葉線駕駛室', 'Keiyō Line Cab', '京葉線運転台'),
+  'haneda': ('羽田機場線駕駛室', 'Haneda Airport Cab', '京急空港線運転台'),
+  'shinkansen': ('新幹線駕駛室', 'Shinkansen Cab', '新幹線運転台'),
   'keikyu':  ('京急線駕駛室', 'Keikyū Line Cab', '京急線運転台'),
 }
 CAB_DESC = {
@@ -146,6 +160,8 @@ CAB_DESC = {
   'tamsui':  ('雙線・第三軌供電', 'double track, third rail', '複線・第三軌条'),
   'airport': ('林口台地下坡・高架雙線・第三軌', 'down the Linkou plateau, elevated double track, third rail', '林口台地の下り勾配・高架複線・第三軌条'),
   'keiyo':   ('高架雙線・沿東京灣', 'elevated double track along Tokyo Bay', '高架複線・東京湾沿い'),
+  'haneda': ('羽田機場各航廈', 'Airport terminals', '羽田空港へ'),
+  'shinkansen': ('市區高架', 'Urban viaduct', '都心の高架'),
   'keikyu':  ('品川出發・高架與平交道', 'from Shinagawa, viaducts and level crossings', '品川発・高架と踏切'),
 }
 STATIONS = {
@@ -155,6 +171,8 @@ STATIONS = {
   'tamsui':  [('北投','Beitou','北投'),('復興崗','Fuxinggang','復興崗'),('忠義','Zhongyi','忠義'),('關渡','Guandu','関渡'),('竹圍','Zhuwei','竹囲'),('紅樹林','Hongshulin','紅樹林'),('淡水','Tamsui','淡水')],
   'airport': [('長庚醫院','Chang Gung Memorial Hospital','長庚医院'),('林口','Linkou','林口'),('山鼻','Shanbi','山鼻'),('坑口','Kengkou','坑口'),('機場第一航廈','Airport Terminal 1','空港第一ターミナル')],
   'keiyo':   [('新木場','Shin-Kiba','新木場'),('葛西臨海公園','Kasai-Rinkai-Kōen','葛西臨海公園'),('舞濱','Maihama','舞浜'),('新浦安','Shin-Urayasu','新浦安'),('市川鹽濱','Ichikawashiohama','市川塩浜')],
+  'haneda': [('京急蒲田', 'Keikyū Kamata', '京急蒲田'), ('糀谷', 'Kōjiya', '糀谷'), ('大鳥居', 'Ōtorii', '大鳥居'), ('穴守稻荷', 'Anamori-inari', '穴守稲荷'), ('天空橋', 'Tenkūbashi', '天空橋'), ('羽田機場第3航廈', 'Haneda Terminal 3', '羽田空港第3ターミナル'), ('羽田機場第1・第2航廈', 'Haneda Terminals 1 & 2', '羽田空港第1・第2ターミナル')],
+  'shinkansen': [('東京', 'Tokyo', '東京'), ('品川', 'Shinagawa', '品川')],
   'keikyu':  [('品川','Shinagawa','品川'),('北品川','Kita-shinagawa','北品川'),('新馬場','Shimbamba','新馬場'),('青物橫丁','Aomono-yokochō','青物横丁'),('鮫洲','Samezu','鮫洲'),('立會川','Tachiaigawa','立会川')],
 }
 LI = {'zh': 0, 'en': 1, 'ja': 2}

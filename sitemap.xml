@@ -216,6 +216,60 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/keikyu/"/>
     <image:image><image:loc>https://train.sectools.tw/og/ja-keikyu.jpg</image:loc></image:image>
   </url>
+  <url>
+    <loc>https://train.sectools.tw/haneda/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/haneda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/haneda/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/haneda/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/haneda/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/zh-haneda.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://train.sectools.tw/en/haneda/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/haneda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/haneda/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/haneda/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/haneda/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/en-haneda.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://train.sectools.tw/ja/haneda/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/haneda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/haneda/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/haneda/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/haneda/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/ja-haneda.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://train.sectools.tw/shinkansen/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/shinkansen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/shinkansen/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/shinkansen/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/shinkansen/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/zh-shinkansen.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://train.sectools.tw/en/shinkansen/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/shinkansen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/shinkansen/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/shinkansen/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/shinkansen/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/en-shinkansen.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://train.sectools.tw/ja/shinkansen/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/shinkansen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/shinkansen/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/shinkansen/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/shinkansen/"/>
+    <image:image><image:loc>https://train.sectools.tw/og/ja-shinkansen.jpg</image:loc></image:image>
+  </url>
   <url><loc>https://train.sectools.tw/metro/</loc></url>
   <url><loc>https://train.sectools.tw/metro/br/</loc></url>
   <url><loc>https://train.sectools.tw/metro/r/</loc></url>

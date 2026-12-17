@@ -71,7 +71,7 @@ function showMetroLobby(){
   ovCard.className='lobby metro-gate';
   ovCard.style.setProperty('--route',ROUTE.color);
   ovCard.innerHTML=`
-    <nav class="platform"><a href="${url}">${ROUTE.name}・重選區間</a><a href="/metro/">捷運導覽</a></nav>
+    <nav class="platform"><a href="/" aria-label="回首頁" style="width:34px">${trainLogo}</a><a href="${url}">${ROUTE.name}・重選區間</a><a href="/metro/">捷運導覽</a></nav>
     <div class="gate-art"><div class="scene">${$('metro-scene').innerHTML}</div><div class="platform">
       <div class="kicker">${ROUTE.name}　/　${ROUTE.desc}</div>
       <div class="heading"><b class="badge" style="--route:${ROUTE.color}">${ROUTE.badge}</b><h1>${heading}</h1></div>

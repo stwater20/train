@@ -50,7 +50,14 @@ function boot(data){
     b.title=key?label+' ('+key+')':label;
     b.innerHTML=liIcon(icon)+(id==='bHelp'?'<span>'+label+'</span>':'');
   }
-  document.querySelector('.brand').insertAdjacentHTML('afterbegin',trainLogo);
+  const brand=document.querySelector('.brand');
+  brand.insertAdjacentHTML('afterbegin',`<a id="cabHome" href="${lobbyURL(LANG)}" aria-label="${homeLabel}" title="${homeLabel}">${trainLogo}</a>`);
+  $('cabHome').onclick=e=>{
+    if(S.phase!=='run'||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();
+    if(!S.paused)togglePause();
+    $('ovTitle')?.focus();
+  };
   $('trainMark').innerHTML=`<svg viewBox="0 0 27 13" fill="currentColor" aria-hidden="true">
     <path d="M0 2Q0 1 2 1H19Q22 1 23 3L27 9V11H0Z"/>
     <path fill="var(--bg)" d="M2 3h4v4H2zm6 0h4v4H8zm6 0h4v4h-4zm6 0h1l3 4h-4z"/>

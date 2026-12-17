@@ -8,7 +8,9 @@ const LINES={
   airport:['TW','04','TAOYUAN',L('桃園機場捷運','Airport MRT','桃園空港MRT'),L('桃園','Taoyuan','桃園')],
   enoden:['JP','01','ENODEN',ROUTES.enoden.name,L('鎌倉','Kamakura','鎌倉')],
   keiyo:['JP','02','KEIYO',ROUTES.keiyo.name,L('東京灣','Tokyo Bay','東京湾')],
-  keikyu:['JP','03','KEIKYU',ROUTES.keikyu.name,L('東京','Tokyo','東京')],
+  haneda:['JP','03','HANEDA',ROUTES.haneda.name,L('羽田機場','Haneda','羽田空港')],
+  shinkansen:['JP','04','TOKAIDO',ROUTES.shinkansen.name,L('東京','Tokyo','東京')],
+  keikyu:['JP','05','KEIKYU',ROUTES.keikyu.name,L('東京','Tokyo','東京')],
 };
 const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badge,'METRO',ROUTE.name,'北北基桃']:LINES[ROUTE.key];
 const regionName=k=>k==='TW'?L('台灣','Taiwan','台湾'):L('日本','Japan','日本');
@@ -58,7 +60,7 @@ function liIcon(key){
 }
 // 使用與腳本相同的版本，避免部署期間 CDN 暫存舊圖或 404。
 const artVersion=new URL(document.currentScript.src).search;
-const painting=k=>new URL('art/'+k+'.webp'+artVersion,siteRoot).href;
+const painting=k=>new URL('art/'+k+(['haneda','shinkansen'].includes(k)?'.svg':'.webp')+artVersion,siteRoot).href;
 
 const trainLogo=`<svg viewBox="0 0 54 48" aria-hidden="true">
         <path fill="var(--amber)" d="M4 13h13l-1 4H3zM1 20h14l-1 4H0zm4 7h8l-1 4H4z"/>
@@ -68,13 +70,14 @@ const trainLogo=`<svg viewBox="0 0 54 48" aria-hidden="true">
         <g fill="var(--bg)"><circle cx="23" cy="32" r="2"/><circle cx="41" cy="32" r="2"/></g>
       </svg>`;
 
+const homeLabel=L('回首頁','Home','ホームに戻る');
 function lobbyHeader(){
   const brand=L('火車駕駛模擬','Train Simulator','電車運転シミュレーター');
   return `<header class="lobby-head"><div class="platform">
-    <div class="lobby-logo">
+    <a class="lobby-logo" href="${lobbyURL(LANG)}" aria-label="${homeLabel}" title="${homeLabel}">
       ${trainLogo}
       <div>${brand}<small>${LANG==='en'?'TAIWAN & JAPAN':'TRAIN SIMULATOR'}</small></div>
-    </div>
+    </a>
     <nav class="lobby-nav">${['go','collect','tutorial','help'].map(k=>`<button type="button" ${k==='go'?'aria-current="page"':k==='tutorial'?'id="ovTut"':'data-dialog="'+k+'"'}>${liIcon(k)}${lobbyLabel[k]}</button>`).join('')}</nav>
     <div class="lobby-tools">
       <button id="trainSound" type="button" aria-label="${L('列車音效','Train sounds','走行音')}"></button>
@@ -96,6 +99,8 @@ function postmark(){
     airport:'M24 42l4-2 10 3 9-5-12-9 6-2 17 6 9-4q10-2 5 4L60 40 51 52h-6l5-10-13 5h-6zM65 50h11M22 51h7',
     enoden:'M20 53l13-6 13-17h8l13 17 13 6M36 44l6-1 4-5 5 3 4-2 7 3M26 37h11m24-4h10',
     keiyo:'M57 57a16 16 0 1 1 8 0M61 26v32M45 42h32M50 31l22 22m0-22L50 53M52 57l9-15 9 15M21 51h13V40h6v11h7',
+    haneda:'M22 53h56M35 52l3-14h12l3 14M33 38l-3-8h28l-3 8zM44 30v-6M59 39l17-8m-9 4-6-5m9 4-2 6',
+    shinkansen:'M20 51h58L60 37q-5-4-11-4H22m0 9h39l-8-6H39v6m-15 5h46M30 55h43',
     keikyu:'M21 51h58M24 52V41l10-7h32l10 7v11M26 41h48M26 51l9-11 10 11 10-11 10 11 9-10M32 52v7m36-7v7',
   };
 
@@ -383,7 +388,11 @@ function showLobby(){
 function routeNotesHTML(){
     const AL=ROUTE.key==='alishan', first=stName(STATIONS[0]), last=stName(STATIONS[STATIONS.length-1]), mids=STATIONS.slice(1,-1).map(stName).join(L('、',', ','、')), hhmm=fmtClock(BASE_CLOCK).slice(0,5);
     const JP=!!ROUTE.japan, TS=ROUTE.key==='tamsui', KY=ROUTE.key==='keiyo', KK=ROUTE.key==='keikyu', AP=ROUTE.key==='airport';
-    const story = AP
+    const story = ROUTE.key==='haneda'
+      ? L('從京急蒲田的高架月台出發。過糀谷後收電下坡，停靠地下的大鳥居，再回到地面。離開穴守稻荷後，經天空橋進入羽田機場，先停第三航廈。','Leave Keikyū Kamata on the viaduct. Descend to Ōtorii, resurface at Anamori-inari and head underground for Tenkūbashi and the airport. Terminal 3 comes first.','京急蒲田の高架を出発。糀谷の先で下り坂に入り、地下の大鳥居に停車。穴守稲荷で地上に戻り、天空橋から羽田空港へ向かいます。')
+      : ROUTE.key==='shinkansen'
+      ? L('駕駛 16 輛編組的 N700S，從東京開往品川。這一段是市區慢行區間，留意沿線限速，提早為 400 公尺長的列車減速。','Take a 16-car N700S from Tokyo to Shinagawa. Follow the urban speed limits and leave enough braking distance for the 400 m train.','16両編成のN700Sで東京から品川へ。都心区間の速度制限を守り、全長400メートルの列車を早めに減速しましょう。')
+      : AP
       ? L(`你是${ENV.word} ${hhmm} 從長庚醫院出發、開往老街溪的機場捷運普通車司機，你的班開到${last}換手。先在林口台地的高樓之間奔馳，接著一路下坡（最陡 40‰）往山鼻、坑口，左手邊是桃園平原的埤塘和機場跑道；最後鑽進地底，停進有月台門的第一航廈站。`,
           `You're driving the ${hhmm} Airport MRT commuter train from Chang Gung Memorial Hospital bound for Laojie River ${ENV.word}; your shift hands over at ${last}. You race between the towers of the Linkou plateau, then run downhill at up to 40‰ via Shanbi and Kengkou with the ponds of the Taoyuan plain and the airport runways on your left, before diving underground into Terminal 1, a station with platform screen doors.`,
           `${ENV.word} ${hhmm} 長庚医院発 老街渓行きの空港MRT普通車を担当し、${last}で乗務員交代です。林口台地の高層住宅の間を走り抜け、最急 40‰ の下り勾配で山鼻・坑口へ。左手には桃園平野のため池と空港の滑走路。最後は地下に潜り、ホームドアのある第一ターミナル駅に停車します。`)
