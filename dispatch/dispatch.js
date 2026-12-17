@@ -13,6 +13,8 @@ let W,H,D,paths,nodes,stage=0,mode='intro',beat=0,last=0,muted=false,pausedFrom,
 let points,orders,trains,sent,depart,good,combo,score,perfect,mistakes,bursts,noticeEnd;
 const clamp=(a,min,max)=>Math.min(max,Math.max(min,a));
 const config=()=>stages[stage];
+const soundtrack=createTrack();
+const tempo=()=>soundtrack.selected()?100:config().bpm;
 const buttons=[];
 function el(type,parent,cls){
   const item=document.createElement(type);parent.append(item);
@@ -46,7 +48,7 @@ function reset(){
   $('setup').hidden=false;$('run').hidden=true;$('pause').disabled=true;
   $('record').textContent=c.count+' 班 · 每 '+c.gap+' 拍發車 · 最佳 '+best();
   $('service').textContent=c.name+' · '+c.count+' 班';
-  $('bpm').textContent=c.bpm;
+  $('bpm').textContent=tempo();
   $('cue').textContent='';$('tip').textContent='點亮道岔，讓車頭字母和終點站相同。踩拍切換可加分。';
   document.querySelectorAll('.choices button').forEach((b,i)=>b.setAttribute('aria-pressed',i===stage));
   for(const {point} of buttons)point.classList.remove('busy');
@@ -71,7 +73,7 @@ function sync(){
   });
 }
 function start(){
-  reset();mode='run';sound.start(0);last=performance.now();
+  reset();mode='run';sound.start(0);if(soundtrack.selected())soundtrack.open();last=performance.now();
   $('setup').hidden=true;$('run').hidden=false;$('pause').disabled=false;
   $('tip').textContent='按 1、2、3 切換道岔，空白鍵暫停發車，P 暫停遊戲。';
   tell('第一班往 A 站，沿亮線送車',5);advance(0);
@@ -143,7 +145,7 @@ function advance(delta){
   if(mistakes>=3||good+mistakes===orders.length)finish();
 }
 function finish(){
-  mode='end';sound.fx(mistakes>=3?'miss':'end');
+  mode='end';soundtrack.close();sound.fx(mistakes>=3?'miss':'end');
   const record=best();
   try{if(score>record)localStorage.setItem('dispatch-v1-'+stage,String(score))}catch{}
   dialog(mistakes>=3?'本班停駛':'夜班完成',
@@ -156,17 +158,17 @@ function dialog(title,body,ok){
 }
 function pause(help=false){
   if(mode!=='run'&&!(help&&mode==='intro'))return;
-  pausedFrom=mode;mode='paused';sound.stop();
+  pausedFrom=mode;mode='paused';soundtrack.pause();sound.stop();
   dialog(help?'調度手冊':'調度暫停',help?
     '<p>看車頭的字母與顏色，讓列車到同字母車站。亮線是道岔目前的方向。</p><p><strong>1</strong> 分上下線。上線用 <strong>2</strong> 選 A 或 B，下線用 <strong>3</strong> 選 C 或 D。直接點地圖上的數字也可以。</p><p>列車通過時道岔會短暫鎖定。來不及時可暫停發車，在途列車仍會行駛。</p><p>正確到站得 100 分，連續到站有加成。踩準節拍完成換軌再加 30 分。錯站三次結束。</p>':
     '<p>列車和音樂已同步暫停。<br>目前 '+score+' 分，還有 '+(orders.length-good-mistakes)+' 班待送達。</p>',
     pausedFrom==='intro'?'知道了':'繼續調度');
 }
 $('modal').onclose=()=>{
-  if($('modal').returnValue==='exit'||mode==='end'&&!$('modal').returnValue){sound.stop();reset();return}
+  if($('modal').returnValue==='exit'||mode==='end'&&!$('modal').returnValue){soundtrack.close();sound.stop();reset();return}
   if(mode==='end'){start();return}
   mode=pausedFrom;
-  if(mode==='run'){sound.start(beat);last=performance.now()}
+  if(mode==='run'){soundtrack.resume();sound.start(beat);last=performance.now()}
 };
 $('hold').onclick=()=>{
   if(mode!=='run')return;
@@ -176,13 +178,13 @@ $('hold').onclick=()=>{
 };
 $('play').onclick=start;$('pause').onclick=()=>pause();$('help').onclick=()=>pause(true);
 $('sound').onclick=()=>{
-  muted=!muted;sound.mute(muted,beat);
+  muted=!muted;soundtrack.volume();sound.mute(muted,beat);
   $('sound').textContent=muted?'音樂 關':'音樂 開';$('sound').setAttribute('aria-pressed',!muted);
 };
 document.querySelectorAll('.choices button').forEach((b,i)=>b.onclick=()=>{stage=i;reset()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 document.addEventListener('keydown',e=>{
-  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.target===$('track')||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
   if($('modal').open){
     if(e.key.toLowerCase()==='p'&&mode==='paused')$('modal').close('resume');
     return;
@@ -296,6 +298,7 @@ function layout(){
     x.fillStyle='#324b5e';x.fillRect(u-17,v+i*8-3,35,6);x.fillStyle='#83b9c4';x.fillRect(u-17,v+i*8-3,35,1);
   }
   paint();
+  $('loading').hidden=true;
 }
 function dot(x,y,r,color){
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
@@ -323,8 +326,8 @@ function train(t,part){
 function paint(){
   if(!paths)return;
   ctx.drawImage(back,0,0,W,H);
-  const levels=reduce.matches?null:sound.spectrum();
-  const glow=levels?levels[1]/255:0;
+  const levels=reduce.matches||soundtrack.selected()?null:sound.spectrum();
+  const glow=levels?levels[1]/255:reduce.matches?0:Math.pow(1-beat%1,4)*.7;
   if(!reduce.matches){
     ctx.save();
     ctx.translate(W*.72,H*.08);ctx.rotate(-.27+Math.sin(beat*.21)*.59);
@@ -381,10 +384,12 @@ function paint(){
 function frame(now){
   const elapsed=clamp((now-last)/1000,0,.25);last=now;
   if(mode==='run'){
-    const sec=60/config().bpm;
-    advance(elapsed/sec);sound.tick(beat,sec,stage);paint();
+    const sec=60/tempo();
+    if(soundtrack.selected())advance(soundtrack.seconds()/sec);
+    else {advance(elapsed/sec);sound.tick(beat,sec,stage)}
+    paint();
   }else if(mode==='intro'&&!reduce.matches){
-    beat+=elapsed*config().bpm/60;
+    beat+=elapsed*tempo()/60;
     if(beat>=noticeEnd)$('cue').textContent='';
     paint();
   }

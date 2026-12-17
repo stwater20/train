@@ -20,6 +20,8 @@ const base=process.argv[2]||'http://127.0.0.1:8119';
    if(process.env.SHOTS)await p.screenshot({path:'/private/tmp/dispatch'+width+'.jpg',quality:95});
   }
   await p.setViewportSize({width:1280,height:816});
+  assert.equal(await p.inputValue('#track'),'yt');
+  await p.selectOption('#track','local');
   await p.click('#play');
   await p.waitForFunction(()=>beat>.4&&sound.spectrum()?.some(v=>v>0));
   if(process.env.SHOTS){

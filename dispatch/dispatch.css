@@ -84,3 +84,29 @@ h2{margin:4px 0 10px}.actions{justify-content:flex-end;margin-top:20px}.actions 
 
 @media(prefers-reduced-motion:reduce){#beats i{transition:none}}
 @media(max-width:375px){.bar{gap:8px}.bar b{font-size:14px}.bar small{font-size:9px}.tempo{gap:3px}.start#play{font-size:13px;padding-inline:10px}.choices button{padding-inline:6px}}
+
+.tracks{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;color:var(--dim);font-size:13px;margin:0 2px 10px}
+#track{font:inherit;border:1px solid var(--line);background:#102333;color:#edf8ff;border-radius:6px;padding:5px;margin-left:5px}
+#trackState{color:var(--mint);display:flex;align-items:center;gap:7px}
+#trackState:empty{display:none}
+#video{width:100%;height:200px;background:#050e15}
+#video iframe{display:block;border:0}
+.workspace:has(#video:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,26vw,356px);gap:12px}
+#video:not([hidden])+.board{grid-row:1;grid-column:1}
+#loading:not([hidden]){position:fixed;inset:0;z-index:20;background:#071420;display:grid;place-content:center;justify-items:center;gap:18px;color:#bfd4e6}
+#loading img,#loading:before{grid-area:1/1;align-self:center}
+#loading:before,#trackState.busy:before{content:"";width:86px;aspect-ratio:1;border:3px solid #304b60;border-top-color:var(--gold);border-radius:50%;animation:orbit .85s linear infinite}
+#trackState.busy:before{width:13px;border-width:2px}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@media(max-width:740px) and (orientation:portrait),(max-width:620px){
+ .workspace:has(#video:not([hidden])){display:block}
+ #video{margin-bottom:7px}
+ #video:not([hidden])+.board #city{height:clamp(235px,100dvh - 490px,480px)}
+}
+@media(max-width:740px){.tracks{font-size:11px;gap:3px 7px;margin-bottom:5px}#track{max-width:64vw}}
+@media(orientation:landscape) and (max-height:570px){
+ .tracks{margin-bottom:3px}#track{padding:1px}#city{height:max(165px,100dvh - 209px)}
+ .workspace:has(#video:not([hidden])){grid-template-columns:minmax(0,1fr) 204px;gap:6px}
+}
+@media(prefers-reduced-motion:reduce){#loading:before,#trackState.busy:before{animation:none}}
+#trackState a{color:var(--gold);text-underline-offset:3px}

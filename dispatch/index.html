@@ -5,22 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07121d">
 <title>夜班調度室｜俯視列車調度音樂遊戲</title>
-<meta name="description" content="從高空俯瞰港都鐵路，切換道岔把列車送到正確車站。在原創電子配樂中挑戰三種班距，連續正確到站、跟著節拍換軌得高分。手機和電腦都能玩。">
+<meta name="description" content="從高空俯瞰港都鐵路，切換道岔把列車送到正確車站。搭配 Midnight Drift 或內建電子配樂挑戰三種班距，連續正確到站、跟著節拍換軌得高分。手機和電腦都能玩。">
 <link rel="canonical" href="https://train.sectools.tw/dispatch/">
 <meta property="og:title" content="夜班調度室｜跟著節拍切換道岔">
 <meta property="og:image" content="https://train.sectools.tw/og/dispatch.jpg">
 <meta property="og:url" content="https://train.sectools.tw/dispatch/">
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="dispatch.css?v=1">
+<link rel="stylesheet" href="dispatch.css?v=2">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"VideoGame","name":"夜班調度室","genre":"列車調度模擬","url":"https://train.sectools.tw/dispatch/","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Web","isAccessibleForFree":true}]}</script>
 </head>
 <body>
+<div id="loading" role="status"><img src="/icons/icon.svg" width="60" height="60" alt="">載入調度地圖</div>
 <main>
 <header>
 <a href="/" aria-label="回首頁" title="回首頁"><img src="/icons/icon.svg" alt="" width="39" height="39"></a>
 <div><small>NIGHT DISPATCH</small><h1>夜班調度室</h1></div>
 <nav><button id="help">玩法</button><button id="sound" aria-pressed="true">音樂 開</button><button id="pause" disabled>暫停</button></nav>
 </header>
+<div class="tracks">
+<label>配樂 <select id="track"><option value="yt">Midnight Drift · SOUNDYXI (YouTube)</option><option value="local">內建電子配樂</option></select></label>
+<span id="trackState" role="status"></span>
+</div>
+<div class="workspace">
+<aside id="video" hidden></aside>
 <section class="board">
 <div class="bar">
 <div class="sector"><span>港都線</span><small id="service"></small></div>
@@ -40,6 +47,7 @@
 <div class="queue"><small>待發</small><span id="queue"></span></div>
 </div>
 </section>
+</div>
 <section id="setup">
 <div class="choices" aria-label="班次難度"><button>緩行</button><button>尖峰</button><button>末班衝刺</button></div>
 <p id="record"></p><button class="start" id="play">開始調度</button>
@@ -51,7 +59,8 @@
 <footer><span id="tip">點亮道岔，讓車頭字母和終點站相同。踩拍切換可加分。</span><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=zh" target="_blank" rel="noopener">SecTools.tw</a></footer>
 </main>
 <dialog id="modal"><form method="dialog"><small id="eyebrow">NIGHT DISPATCH</small><h2 id="title"></h2><div id="summary"></div><div class="actions"><button id="exit" value="exit">回選單</button><button class="start" id="ok" value="resume">繼續調度</button></div></form></dialog>
-<script src="music.js?v=1"></script>
-<script src="dispatch.js?v=1"></script>
+<script src="music.js?v=2"></script>
+<script src="youtube.js?v=2"></script>
+<script src="dispatch.js?v=2"></script>
 </body>
 </html>

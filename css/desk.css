@@ -85,3 +85,8 @@ body.playing{background:#0a1116;--line:#33434b;--muted:#9eafb7;--amber:#ffc368;-
  .lobby .lobby-entries svg{width:35px}
  .lobby .lobby-entries small{font-size:12px}
 }
+
+#loading .ld-in:before{content:"";grid-area:1/1;width:94px;aspect-ratio:1;border:3px solid #3d5266;border-top-color:#ffb641;border-radius:50%;animation:loadRing .85s linear infinite}
+#loading .ld-logo{grid-area:1/1;align-self:center;width:64px}
+@keyframes loadRing{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#loading .ld-in:before{animation:none}}

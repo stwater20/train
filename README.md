@@ -1,6 +1,6 @@
 # 花東線駕駛室・阿里山小火車・台北捷運・江之電
 
-[夜班調度室](https://train.sectools.tw/dispatch/) 是獨立的俯視調度遊戲。在虛構的港都線按 1、2、3 切換道岔，將列車送到字母相同的車站。空白鍵控制發車，P 暫停全局。三種班次使用不同的節拍和班距，瀏覽器以 Web Audio 合成配樂。紀錄存於本機。測試請先啟動本機靜態站，再用安裝 Playwright 的環境執行 `node tools/test_dispatch.cjs http://127.0.0.1:8119`，網址依實際連接埠調整。
+[夜班調度室](https://train.sectools.tw/dispatch/) 是獨立的俯視調度遊戲。在虛構的港都線按 1、2、3 切換道岔，將列車送到字母相同的車站。空白鍵控制發車，P 暫停全局。預設開局時載入 YouTube 的 Midnight Drift（SOUNDYXI，100 BPM），三種班次有不同班距。可切換至 Web Audio 內建配樂，依難度改變拍速。紀錄存於本機。測試請先啟動本機靜態站，再用安裝 Playwright 的環境執行 `node tools/test_dispatch.cjs http://127.0.0.1:8119`，網址依實際連接埠調整。
 
 3D 駕駛室視角的台灣火車駕駛遊戲，比停車精準度、準點與遵守號誌速限。標題畫面可以選路線：
 
