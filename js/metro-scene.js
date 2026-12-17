@@ -95,54 +95,6 @@ function buildMetroScene(kit){
   inst(solid,led,lamps);
 }
 
-/* 畫出整棟樓的樓層、陽台、冷氣機和夜間窗燈，避免重複使用單一大窗格。 */
-function metroFacade(T,tex,floors,office){
-  function paint(ctx,w,h,night){
-    const dx=w/6,dy=h/floors;
-    const rect=(c,x,y,a,b)=>{ctx.fillStyle=c;ctx.fillRect(x,y,a,b);};
-    rect(night?'black':office?'#384e60':'#c1c3be',0,0,w,h);
-    for(let i=0;i<floors;i++){
-      const y=i*dy;
-      for(let j=0;j<6;j++){
-        const x=j*dx,n=(i+13)*57+j;
-        const color=office?['#5b7686','#6c8c9c','#758895','#435e70']:['#385869','#344047','#6a8185','#516369'];
-        const pad=office?1:dx*.105;
-        const a=dx-2*pad;
-        const b=dy*(office?.81:.6);
-        if(night){
-          if(rnd(n+7)>.68) rect(rnd(n)>.4?'#ffcc81':'#fff1be',x+pad,y+4,a,b);
-          continue;
-        }
-        rect(color[Math.floor(rnd(n)*4)],x+pad,y+4,a,b);
-        rect('#293540',x+pad,y+4,a,2);
-        rect('#253442',x+dx*.48,y+4,2,b);
-        rect('#eef8fc44',x+pad+2,y+6,a*.28,b*.66);
-        if(rnd(n+5)>.48) rect('#cbc6a8af',x+pad,y+5,a,dy*(.1+rnd(n+1)*.4));
-        if(!office){
-          rect('#f1eee0',x,y+dy*.76,dx,dy*.135);
-          rect('#727879',x,y+dy*.895,dx,dy*.105);
-          if(rnd(n+15)<.38){
-            rect('#8e8f82',x+2,y+dy*.58,dx*.42,dy*.3);
-            rect('#e7e4d3',x,y+dy*.55,dx*.42,dy*.29);
-            ctx.fillStyle='#777d79';ctx.beginPath();ctx.arc(x+dx*.16,y+dy*.69,dy*.101,0,7);ctx.fill();
-          }
-          if(i%3===2) rect('#27494c60',x,y,dx,dy*.12);
-        }else{
-          rect('#a0b4bb',x,y,1.7,dy);rect('#849da9',x,y+dy-1,dx,1.7);
-        }
-      }
-    }
-    if(!night){
-      const g=ctx.createLinearGradient(0,0,0,h);
-      g.addColorStop(0,'#e1f6ff37');g.addColorStop(.46,'#59687900');g.addColorStop(1,'#172430ad');
-      rect(g,0,0,w,h);
-    }
-  }
-  const map=tex(320,640,(...args)=>paint(...args,false));
-  const emissiveMap=tex(320,640,(...args)=>paint(...args,true));
-  return new T.MeshLambertMaterial({map,emissiveMap});
-}
-
 // 不規則的山稜與山腳陰影。同一份幾何以不同寬高、方向沿線重用。
 function metroRidge(T){
   const vertices=[],colors=[],indices=[];
@@ -173,7 +125,7 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
   const ground=light?-.24:-10;
   const solid=new T.BoxGeometry(1,1,1);
   const crowns=[],trunks=[],hills=[],blocks=[[],[],[]],tanks=[],roofs=[],landmarks=[];
-  const facades=[metroFacade(T,tex,5,false),metroFacade(T,tex,10,false),metroFacade(T,tex,17,true)];
+  const facades=[railFacade(T,tex,5,false),railFacade(T,tex,10,false),railFacade(T,tex,17,true)];
   const plaster=[0xe5d1b8,0xf7efe4,0xb9c8c8,0xe6c1a9,0xd8dfe4,0xc7b2a3];
   const add=(list,s,lat,h,sx,sy,sz,c,az=0,ry=0,ax=0)=>list.push({s,lat,h,sx,sy,sz,c,az,ry,ax});
   const detail=(...args)=>add(landmarks,...args);

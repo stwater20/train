@@ -810,3 +810,7 @@ body.tour .hud-next{max-width:none}
   body.playing.tour .hud{right:auto}
   body.playing.tour .hud-row2{flex:auto}
 }
+
+.rail-source{display:none}
+.playing .stage .rail-source{display:block;position:absolute;bottom:2px;left:5px;font:10px/1.45 Arial,sans-serif;color:#fff;background:#111b;padding:0 3px;text-decoration:none;z-index:2}
+.rail-source:hover,.rail-source:focus-visible{text-decoration:underline}

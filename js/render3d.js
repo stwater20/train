@@ -24,7 +24,7 @@ function loopLat(s){ for(const L of (ROUTE.loops||[])){ if(s>L.s && s<L.e) retur
 const inLoop=(s,pad)=> ROUTE.double || (ROUTE.loops||[]).some(L=>s>L.s-(pad||0) && s<L.e+(pad||0));
 /* 阿里山線地形：左側是往上的山壁，右側是往下的山谷；車站一帶整平 */
 function terrainH(s,lat){
-  let d=1e9; for(const st of STATIONS){ const a=st.pos-260, b=st.pos+90; d=Math.min(d, s<a?a-s : s>b?s-b : 0); }
+  let d=Math.max(0,Math.abs(s-735)-100); for(const st of STATIONS){ const a=st.pos-260, b=st.pos+90; d=Math.min(d, s<a?a-s : s>b?s-b : 0); }
   const fl=3.2+21*(1-smooth(0,90,d));
   if(lat<-fl){ const x=-lat-fl, n=Math.min(1,x/40); return Math.min(220, x*0.4 + n*(Math.sin(s*0.021)*3+Math.sin(lat*0.09+s*0.007)*5)); }
   const r0=inLoop(s,60)?8.5:3.6;
@@ -149,7 +149,7 @@ function init3D(){
   };
   M.ground.map.repeat.set(GS/160,GS/160);
   if(TS||AP){ M.roof.color.setHex(0xe9ecef); M.building.color.setHex(0xdfe3e6); M.tileRoof.color.setHex(0x8a9298); }
-  if(AL){ M.building.color.setHex(0x8a5f3c); M.tileRoof.color.setHex(0x3e4a44); M.roof.color.setHex(0x4a3a2c); M.concrete.color.setHex(0x8f8a80); }
+  if(AL){ M.trunk.color.setHex(0x463225); M.building.color.setHex(0x8a5f3c); M.tileRoof.color.setHex(0x3e4a44); M.roof.color.setHex(0x4a3a2c); M.concrete.color.setHex(0x8f8a80); }
 
   /* geometry helpers */
   function ribbon(s0,s1,step,prof,mat,o){
@@ -220,7 +220,7 @@ function init3D(){
     mesh([-13,-6,-2.6,2.6,6,12,20,40,80,160,260,400,700,1100],L=>hill(L)+0.01,landM);
     // 134 號國道、海堤、沙灘
     const R0=-7.6, R1=-16.4; // 國道兩側邊線
-    const rdSegs = st ? [[S0,st.s-40],[st.e+40,S1]] : [[S0,S1]];
+    const rdSegs = [[480,900],[1430,2630]];
     rdSegs.forEach(([a,b])=>{ if(b-a<10) return;
       ribbon(a,b,4,[[R1,0.03],[R0,0.03]],M.road,{u:1/8.8,v:1/12});
       // 軌道與國道之間的白色護欄
@@ -230,24 +230,19 @@ function init3D(){
       // 海堤：國道外側的矮牆
       ribbon(a,b,4,[[R1-2,0.9],[R1,0.9]],M.concrete,{}); ribbon(a,b,4,[[R1-2,-0.2],[R1-2,0.9]],M.concrete,{}); });
     const sandTex=tex(256,256,(x,w,h)=>{ x.fillStyle='#d9c7a0'; x.fillRect(0,0,w,h); speck(x,w,h,3000,['#cdb98f','#e6d6b2','#bfa97d'],1,3); },true);
-    ribbon(S0,S1,4,[[-56,-0.6],[-18.4,-0.15]],std({map:sandTex}),{u:0.1,v:0.1});
+    for(const [a,b] of rdSegs)ribbon(a,b,4,[[-56,-0.6],[-18.4,-0.15]],std({map:sandTex}),{u:0.1,v:0.1});
     // 浪花
-    ribbon(S0,S1,4,[[-47,-0.32],[-44,-0.32]],new T.MeshBasicMaterial({color:0xf4f8fa,transparent:true,opacity:0.7}),{});
+    for(const [a,b] of rdSegs)ribbon(a,b,4,[[-47,-0.32],[-44,-0.32]],new T.MeshBasicMaterial({color:0xf4f8fa,transparent:true,opacity:0.7}),{});
     // 電線桿與電線（右側）
     const jp=[], ja=[]; for(let s=Math.ceil(S0/32)*32; s<S1; s+=32){ if(CROSSINGS.some(c=>Math.abs(c-s)<8)) continue; jp.push({s,lat:7.5,h:4.5}); ja.push({s,lat:7.5,h:8.4}); }
     inst(new T.CylinderGeometry(0.13,0.17,9,7),M.pole,jp,{cast:true}); inst(new T.BoxGeometry(1.4,0.1,0.1),M.pole,ja,{cast:true});
     for(const lat of [6.9,8.1]){ const pts=[]; for(let s=S0;s<=S1;s+=4){ const f=fr(s), u=((s%32)+32)%32/32, sag=0.45*4*u*(1-u); pts.push(new T.Vector3(f.x+f.rx*lat,8.45-sag+f.y,f.z+f.rz*lat)); } line(pts); }
     // 日式民宅：右側一排排，屋頂是深灰瓦
     const hs=[], rf=[], pines=[], ptops=[];
-    const nearSt=p=>STATIONS.some(x=>p>x.pos-PL-10 && p<x.pos+40);
     const inStreet=p=>st && p>st.s-20 && p<st.e+20;
-    for(let c=Math.floor(S0/11); c*11<S1; c++) for(let row=0; row<6; row++){
-      const key=c*13+row*7+3; if(rnd(key)<(row<2?0.12:0.3)) continue;
-      const s=c*11+rnd(key+1)*5, lat=row===0?11.5+rnd(key+2)*3 : 16+row*13+rnd(key+2)*8;
-      if(row===0 && (nearSt(s) || CROSSINGS.some(x=>Math.abs(x-s)<12))) continue;
-      const w=6+rnd(key+3)*4, d=6+rnd(key+4)*3, two=rnd(key+5)<0.55;
-      hs.push({s,lat,h:0,sx:d,sy:two?5.6:3.2,sz:w,c:[0xf1ece2,0xe6dfd2,0xd9d4c8,0xefe7d6,0xc9c2b4][(rnd(key+6)*5)|0]});
-      rf.push({s,lat,h:two?5.6:3.2,sx:d+0.9,sy:1.5,sz:w+0.8,c:[0x3b4248,0x4a5058,0x5a4b42,0x34404a][(rnd(key+7)*4)|0]});
+    // 沿海公路只在七里濱兩側靠近軌道，兩端的住宅區延伸至軌道左側。
+    for(const [a,b] of [[S0,480],[900,1430],[2630,S1]]){
+      ribbon(a,b,4,[[-175,.015],[-11,.015]],landM,{u:.08,v:.08});
     }
     // 路面併用軌道：兩側緊貼的商店、柏油路面
     if(st){
@@ -259,11 +254,13 @@ function init3D(){
         rf.push({s,lat:sd*(10.5+rnd(key)*1.5),h:5.4+rnd(key+1)*2,sx:7.6,sy:1.0,sz:8.8,c:0x3e454b}); }
     }
     // 海岸邊的黑松
-    for(let s=Math.ceil(S0/18)*18; s<S1; s+=18){ const key=s|0; if(rnd(key)<0.35 || inStreet(s)) continue; const h=7+rnd(key+1)*5, lat=-20-rnd(key+2)*3;
+    for(let s=Math.ceil(S0/18)*18; s<S1; s+=18){ const key=s|0; if(rnd(key)<0.68 || inStreet(s) || !rdSegs.some(([a,b])=>s>a&&s<b)) continue; const h=7+rnd(key+1)*5, lat=-20-rnd(key+2)*3;
       pines.push({s,lat,h:0,sy:h}); ptops.push({s,lat,h:h-0.6,sx:2.4+rnd(key+3),sy:1.6,sz:2.2,ry:rnd(key+4)*6,c:[0x2f4a32,0x34503a,0x2a4430][(rnd(key+5)*3)|0]}); }
+    classic.homes(hs);
     const hg=new T.BoxGeometry(1,1,1); hg.translate(0,0.5,0); inst(hg,M.wall,hs,{cast:true,receive:true});
     const rm=M.metalRoof.clone(); rm.side=T.DoubleSide; rm.roughness=0.75; inst(roofG2(),rm,rf,{cast:true});
     const tg=GEO.trunk(0.16,0.26,6); inst(tg,M.trunk,pines,{cast:true});
+    classic.pines(ptops);
     const pg=GEO.blob(); inst(pg,M.crown,ptops,{cast:true});
     // 遠山（右側）
     const segs=360, pos=[], col=[], idx=[], hz=new T.Color(HAZE);
@@ -274,16 +271,16 @@ function init3D(){
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('color',new T.Float32BufferAttribute(col,3)); g.setIndex(idx);
     const hm=new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}); jpMounts.push(hm); scene.add(new T.Mesh(g,hm));
     // 富士山：前方偏右的遠方
-    const end={...fr(END)}; const fd={x:end.dx,z:end.dz}, fr2={x:end.rx,z:end.rz};
+    const end={...fr(END)}; const fd={x:Math.sin(.12),z:-Math.cos(.12)}, fr2={x:-fd.z,z:fd.x};
     const FH=1300, FR2=3600; const fuG=new T.ConeGeometry(FR2,FH,40,6); const fp=fuG.attributes.position, fc=[]; const blue=new T.Color(0x6f86a8), snow=new T.Color(0xf4f7fa);
     for(let i=0;i<fp.count;i++){ const y=(fp.getY(i)+FH/2)/FH; let rr=Math.hypot(fp.getX(i),fp.getZ(i)); const shape=Math.pow(1-y,1.6)*FR2+ (y>0.97?60:0); const k2=rr>0?shape/rr:0; fp.setX(i,fp.getX(i)*k2); fp.setZ(i,fp.getZ(i)*k2);
       const c=blue.clone().lerp(hz,0.45*(1-y)); if(y>0.62) c.lerp(snow,Math.min(1,(y-0.62)*4+0.3*Math.sin(i*2.7)+0.2)); fc.push(c.r,c.g,c.b); }
     fuG.setAttribute('color',new T.Float32BufferAttribute(fc,3));
     const fm=new T.MeshBasicMaterial({vertexColors:true,fog:false}); jpMounts.push(fm);
-    if(BLOCK) blockPeak(end.x+fd.x*9500+fr2.x*3800, end.z+fd.z*9500+fr2.z*3800, -40, FR2, FH, 0x5f78a0, 0x6f86a8, true, 10, jpMounts);
-    else { const fuji=new T.Mesh(fuG,fm); fuji.position.set(end.x+fd.x*9500+fr2.x*3800, FH/2-40, end.z+fd.z*9500+fr2.z*3800); scene.add(fuji); }
+    if(BLOCK) blockPeak(end.x+fd.x*9500, end.z+fd.z*9500, -40, FR2, FH, 0x5f78a0, 0x6f86a8, true, 10, jpMounts);
+    else { const fuji=new T.Mesh(fuG,fm); fuji.position.set(end.x+fd.x*9500, FH/2-40, end.z+fd.z*9500); scene.add(fuji); }
     // 江之島：前方偏左的小島，島頂有展望燈塔
-    const ex=end.x+fd.x*900-fr2.x*780, ez=end.z+fd.z*900-fr2.z*780;
+    const ex=end.x+fd.x*330-fr2.x*1480, ez=end.z+fd.z*330-fr2.z*1480;
     const isl=new T.Mesh(new T.SphereGeometry(420,28,12,0,Math.PI*2,0,Math.PI/2),std({color:0x5f8576,fog:false})); isl.scale.set(1.3,0.15,1); jpFar.push(isl.material); isl.position.set(ex,-2,ez); isl.castShadow=true; scene.add(isl);
     const cliff=new T.Mesh(new T.CylinderGeometry(540,560,8,28),std({color:0xa59d8c,fog:false})); cliff.position.set(ex,-3,ez); jpFar.push(cliff.material); cliff.scale.set(1.0,1,0.78); scene.add(cliff);
     const tower=new T.Mesh(new T.CylinderGeometry(3.2,4.5,46,10),std({color:0xe9ecef,roughness:0.5,fog:false})); tower.position.set(ex,58+23,ez); jpFar.push(tower.material); tower.castShadow=true; scene.add(tower);
@@ -312,31 +309,25 @@ function init3D(){
     { const f=fr(315); const bed=new T.Mesh(new T.PlaneGeometry(70,300),std({map:ballastTex,color:0xc8c2b6})); bed.geometry.rotateX(-Math.PI/2); bed.position.set(f.x,GY+0.05,f.z); bed.rotation.y=-f.th+0.5; bed.receiveShadow=true; scene.add(bed);
       for(let i=-6;i<=6;i++){ for(const g of [-0.53,0.53]){ const r=new T.Mesh(new T.BoxGeometry(0.08,0.12,300),M.steel); const lx=i*5+g; r.position.set(f.x+Math.cos(-f.th+0.5)*lx, GY+0.15, f.z-Math.sin(-f.th+0.5)*lx); r.rotation.y=-f.th+0.5; scene.add(r); } } }
     // 目黑川（新馬場旁）、立會川
-    [[1480,26],[3545,12]].forEach(([sc,w])=>{ const f=fr(sc); const g=new T.PlaneGeometry(4000,w); g.rotateX(-Math.PI/2); const m=new T.Mesh(g,std({color:0x4f7a86,roughness:0.25,metalness:0.1})); m.position.set(f.x,GY+0.06,f.z); m.rotation.y=-f.th; scene.add(m);
+    [[1440,26],[3545,12]].forEach(([sc,w])=>{ const f=fr(sc); const g=new T.PlaneGeometry(4000,w); g.rotateX(-Math.PI/2); const m=new T.Mesh(g,std({color:0x4f7a86,roughness:0.25,metalness:0.1})); m.position.set(f.x,GY+0.06,f.z); m.rotation.y=-f.th; scene.add(m);
       [-1,1].forEach(sd=>{ const bank=new T.Mesh(new T.BoxGeometry(4000,0.9,0.6),M.concrete); bank.position.set(f.x+f.dx*sd*w/2,GY+0.45,f.z+f.dz*sd*w/2); bank.rotation.y=-f.th+Math.PI/2; scene.add(bank); }); });
     // 建築：品川一帶是高樓，北品川是品川宿的低矮木造房子，其他是中低層住商
-    const aptT=tex(128,256,(x,w,h)=>{ x.fillStyle='#dcd7cb'; x.fillRect(0,0,w,h); for(let r=0;r<14;r++) for(let c=0;c<4;c++){ x.fillStyle=Math.random()<0.15?'#e8d9a8':'#4f5c66'; x.fillRect(8+c*30,6+r*18,20,10); } x.fillStyle=['#c8222c','#2f6fb6','#e0a83c','#3f8f5a'][(Math.random()*4)|0]; x.fillRect(0,h-30,w,14); });
-    const aptG=tex(128,256,(x,w,h)=>{ x.fillStyle='#000'; x.fillRect(0,0,w,h); for(let r=0;r<14;r++) for(let c=0;c<4;c++){ if(Math.random()<0.45){ x.fillStyle='#ffd68a'; x.fillRect(8+c*30,6+r*18,20,10); } } x.fillStyle='#ffffff'; x.fillRect(0,h-30,w,14); });
-    const aptM=std({map:aptT,emissiveMap:aptG,emissive:0x000000}); M.apt=aptM;
-    const towerM=std({color:0x9fb3c2,roughness:0.3,metalness:0.4});
-    const blocks=[], towers=[], olds=[], oldRoofs=[], poles=[], parms=[];
+    const olds=[], oldRoofs=[], poles=[], parms=[];
     for(let sv=Math.ceil(S0/14)*14; sv<S1; sv+=14){ const k=Math.round(sv);
-      if([[1480,40],[3545,26]].some(([c,w])=>Math.abs(sv-c)<w/2)) continue;
-      for(const sd of [-1,1]) for(let row=0;row<4;row++){ const kk=k*9+row*2+(sd>0?1:0); if(rnd(kk)<0.22) continue;
-        const lat=sd*(sd>0?LOOP_LAT:0)+sd*(14+row*20+rnd(kk+1)*6);
-        if(sv<420){ if(row>=2 && sv>-350 && Math.round(sv)%56<14 && rnd(kk+7)<0.6) towers.push({s:sv,lat:sd*(80+(row-2)*70+rnd(kk+8)*20),h:GY-elevAt(sv),sx:34,sy:55+rnd(kk+2)*80,sz:34}); else if(row<2) blocks.push({s:sv,lat:sd*(sd>0?LOOP_LAT:0)+sd*(16+row*22),h:GY-elevAt(sv),sx:14,sy:12+rnd(kk+3)*14,sz:14}); continue; }
-        if(ground(sv) && row<2){ const lt=sd*(sd>0?LOOP_LAT:0)+sd*(9+row*9); olds.push({s:sv,lat:lt,h:GY-elevAt(sv),sx:7,sy:5.5,sz:8,c:[0x6b4f3a,0x7a5c44,0x5e4634,0xd9cfbd][(rnd(kk+3)*4)|0]}); oldRoofs.push({s:sv,lat:lt,h:GY-elevAt(sv)+5.5,sx:8,sy:1.8,sz:9,c:[0x3b4248,0x4a5058,0x2f353a][(rnd(kk+4)*3)|0]}); continue; }
-        blocks.push({s:sv,lat,h:GY-elevAt(sv),sx:12+rnd(kk+2)*6,sy:9+rnd(kk+3)*(row>1?26:16),sz:12}); }
+      if([[1440,40],[3545,26]].some(([c,w])=>Math.abs(sv-c)<w/2)) continue;
+      for(const sd of [-1,1]) for(let row=0;row<2;row++){ const kk=k*9+row*2+(sd>0?1:0); if(rnd(kk)<0.22) continue;
+        if(ground(sv)&&!nearSt(sv)&&!CROSSINGS.some(c=>Math.abs(sv-c)<9)){ const lt=sd*(sd>0?LOOP_LAT:0)+sd*(13+row*9); olds.push({s:sv,lat:lt,h:GY-elevAt(sv),sx:7,sy:5.5,sz:8,c:[0x6b4f3a,0x7a5c44,0x5e4634,0xd9cfbd][(rnd(kk+3)*4)|0]}); oldRoofs.push({s:sv,lat:lt,h:GY-elevAt(sv)+5.5,sx:8,sy:1.8,sz:9,c:[0x3b4248,0x4a5058,0x2f353a][(rnd(kk+4)*3)|0]}); continue; }
+      }
       if(ground(sv) && Math.round(sv)%28<14) for(const lt of [-6.5,LOOP_LAT+6.5]){ poles.push({s:sv,lat:lt,h:0,sy:9}); parms.push({s:sv,lat:lt,h:8.4}); } }
     const bg=new T.BoxGeometry(1,1,1); bg.translate(0,0.5,0);
-    inst(bg,aptM,blocks,{cast:true,receive:true}); inst(bg,towerM,towers,{cast:true}); inst(bg,M.wall,olds,{cast:true,receive:true}); inst(roofG2(),std({color:0xffffff,roughness:0.7}),oldRoofs,{cast:true});
+    classic.homes(olds); inst(bg,M.wall,olds,{cast:true,receive:true}); inst(roofG2(),std({color:0xffffff,roughness:0.7}),oldRoofs,{cast:true});
     const pgeo=GEO.trunk(0.13,0.17,7); inst(pgeo,M.pole,poles,{cast:true}); inst(new T.BoxGeometry(1.4,0.1,0.1),M.pole,parms,{});
     // 品川神社的石鳥居（新馬場旁）與社殿
     { const g=new T.Group(); const stone=std({color:0x9a9a92,roughness:0.9}); [-2.6,2.6].forEach(x=>{ const p=new T.Mesh(BLOCK?new T.BoxGeometry(0.7,7,0.7):new T.CylinderGeometry(0.34,0.38,7,12),stone); p.position.set(x,3.5,0); g.add(p); });
       const kasagi=new T.Mesh(new T.BoxGeometry(8,0.6,0.8),stone); kasagi.position.y=7; g.add(kasagi); const nuki=new T.Mesh(new T.BoxGeometry(6.4,0.4,0.5),stone); nuki.position.y=5.8; g.add(nuki);
       for(let i=0;i<6;i++){ const st=new T.Mesh(new T.BoxGeometry(6,0.5,1.4),stone); st.position.set(0,0.25+i*0.5,-1-i*1.4); g.add(st); }
       const hall=new T.Mesh(new T.BoxGeometry(9,4,7),std({color:0x8a3a2e})); hall.position.set(0,3+2,-14); g.add(hall); const hr=new T.Mesh(roofG2(),std({color:0x3e4a44})); hr.scale.set(11,3,9); hr.position.set(0,7,-14); g.add(hr);
-      g.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); place(g,1330,LOOP_LAT+34,GY-elevAt(1330),Math.PI/2); scene.add(g); }
+      g.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); place(g,1170,40,GY-elevAt(1170),-Math.PI/2); scene.add(g); }
     // 濱川砲台遺址（立會川附近）：大砲複製品
     { const g=new T.Group(); const iron=std({color:0x2b2d30,roughness:0.5,metalness:0.6}); const barrel=new T.Mesh(new T.CylinderGeometry(0.35,0.5,3.2,14),iron); barrel.rotation.z=Math.PI/2-0.15; barrel.position.set(0,1.3,0); g.add(barrel);
       const carr=new T.Mesh(new T.BoxGeometry(2.4,0.8,1.2),std({color:0x5a3f28})); carr.position.y=0.5; g.add(carr); const base=new T.Mesh(new T.BoxGeometry(6,0.3,4),M.concrete); base.position.y=0.15; g.add(base);
@@ -346,9 +337,9 @@ function init3D(){
 
   /* ---------- 桃園機場捷運：林口台地的高樓與長庚醫院、中山高、下坡森林、桃園平原的埤塘、機場跑道、地下的第一航廈 ---------- */
   function buildAirport(){
-    const S0=PMIN+30, S1=PMAX-30, E=s=>elevAt(s), TUN0=5240, TR0=4960, PY=elevAt(4700)-9, TOP=-9;
-    const G=s=> s<4700 ? E(s)-9 : PY;                                  // 軌道正下方的地面（絕對高度）
-    const gAt=(s,L)=>{ let g=G(s); if(L<0) return g+(PY-g)*smooth(30,380,-L);   // 左邊：台地邊緣往下到平原
+    const S0=PMIN+30, S1=PMAX-30, E=s=>elevAt(s), TUN0=4580, TR0=4420, PY=elevAt(END)-12, TOP=-9;
+    const G=s=>E(s)-9;                                  // 軌道正下方的地面（絕對高度）
+    const gAt=(s,L)=>{ let g=G(s); if(L<0) return g+(PY-g)*smooth(s<1750?185:30,460,-L);   // 左邊：台地邊緣往下到平原
       const k=smooth(40,260,L)*(s<4200?1:1-smooth(4200,5000,s)); return g+(Math.max(g,TOP)-g)*k; };  // 右邊：台地本體
     const band=(lats,hfn,mat,s0,s1,uvk)=>{ const step=6, ns=Math.max(2,Math.ceil((s1-s0)/step)+1), nl=lats.length, pos=[], uv=[], idx=[];
       for(let i=0;i<ns;i++){ const sv=Math.min(s1,s0+i*step); let km=0; for(let q=-250;q<=250;q+=10) km=Math.max(km,Math.abs(kAt(sv+q)));
@@ -363,15 +354,20 @@ function init3D(){
     const RL=LOOP_LAT;
     const fullL=[-400,-300,-200,-130,-80,-45,-25,-12,-6.5,0,RL/2,RL,RL+6.5,RL+12,25,45,80,130,200,300,450,700,1100,1700];
     const hf=(L,sv)=>gAt(sv,L)-E(sv);
+    classic.groundAt=hf;
     band(fullL,hf,landM,S0,TR0);
-    band(fullL,hf,landM,TUN0,S1);
+    ribbon(TUN0,S1,4,[[-6.2,.02],[RL+6.2,.02]],M.asphalt);
     // 進隧道前的路塹：中間低下去，兩邊是擋土牆
-    band([-400,-300,-200,-130,-80,-45,-25,-12,-6.5],hf,landM,TR0,TUN0);
-    band([RL+6.5,RL+12,25,45,80,130,200,300,450,700,1100,1700],hf,landM,TR0,TUN0);
+    const cut=(L,sv)=>{
+      const ground=hf(L,sv);
+      return ground+(6.4-ground)*smooth(TR0,TUN0,sv)*(1-smooth(24,85,Math.abs(L-RL/2)));
+    };
+    band([-400,-300,-200,-130,-80,-45,-25,-12,-6.5],cut,landM,TR0,TUN0);
+    band([RL+6.5,RL+12,25,45,80,130,200,300,450,700,1100,1700],cut,landM,TR0,TUN0);
     const wallM=std({color:0x8f8b83,roughness:0.9}); wallM.side=T.DoubleSide;
-    band([-6.5,-6.2],(L,sv)=>L<-6.3?hf(L,sv):-0.4,wallM,TR0,TUN0);
-    band([RL+6.2,RL+6.5],(L,sv)=>L>RL+6.3?hf(L,sv):-0.4,wallM,TR0,TUN0);
-    band([-6.2,RL+6.2],()=>-0.42,std({color:0x8d877c}),TR0,TUN0);
+    band([-6.5,-6.2],(L,sv)=>L<-6.3?cut(L,sv):-0.4,wallM,TR0,TUN0);
+    band([RL+6.2,RL+6.5],(L,sv)=>L>RL+6.3?cut(L,sv):-0.4,wallM,TR0,TUN0);
+    band([-6.3,RL+6.3],()=>-0.39,wallM,TR0-21,TUN0);
     // 隧道：牆、天花板、照明燈帶、洞口
     const tunM=std({color:0xa8a49a,roughness:0.9,emissive:0x121416}); tunM.side=T.DoubleSide;
     ribbon(TUN0,S1,4,[[-6.2,-0.4],[-6.2,6.4],[RL+6.2,6.4],[RL+6.2,-0.4]],tunM,{});
@@ -379,6 +375,13 @@ function init3D(){
     ribbon(TUN0+10,S1,4,[[-6.15,4.6],[-6.15,4.85]],tl,{}); ribbon(TUN0+10,S1,4,[[RL+6.15,4.85],[RL+6.15,4.6]],tl,{});
     { const f=fr(TUN0); const hw=new T.Mesh(new T.BoxGeometry(RL+30,4,1.6),std({color:0xc8c3b8})); hw.position.set(f.x+f.rx*(RL/2),f.y+8.2,f.z+f.rz*(RL/2)); hw.rotation.y=-f.th; hw.castShadow=true; scene.add(hw);
       const lip=new T.Mesh(new T.BoxGeometry(RL+13,1.4,1.8),std({color:0x8246af})); lip.position.set(f.x+f.rx*(RL/2),f.y+7.0,f.z+f.rz*(RL/2)); lip.rotation.y=-f.th; scene.add(lip); }
+    // 洞口兩側的混凝土翼牆。上方覆土延伸到路塹，避免看穿端牆。
+    for(const side of [-1,1]){
+      const x=RL/2+side*(RL/2+6.2);
+      ribbon(TUN0,TUN0+125,4,[[x,6.4],[x+side*18,6.4],[x+side*46,-12]],landM);
+      const portal=new T.Mesh(new T.BoxGeometry(18,17,2),wallM);
+      place(portal,TUN0,x+side*9,-2.3);scene.add(portal);
+    }
     // 地下車站：天花板燈、牆上廣告
     const ug=STATIONS[STATIONS.length-1];
     for(let s=ug.pos-PL; s<=ug.pos+20; s+=6){ const l=new T.Mesh(new T.BoxGeometry(0.5,0.08,4.2),tl); place(l,s,-5,6.3,0); scene.add(l); const l2=l.clone(); place(l2,s,RL+5,6.3,0); scene.add(l2); }
@@ -402,32 +405,22 @@ function init3D(){
     ribbon(S0,TR0-20,4,[[-3.4,-1.9],[-3.4,-0.15],[RL+3.4,-0.15],[RL+3.4,-1.9]],M.concrete,{closed:true,cast:true});
     const nearSt=p=>STATIONS.some(x=>p>x.pos-PL-8 && p<x.pos+30);
     for(const wl of [-3.4, RL+3.4]){ let a=null; for(let sv=S0; sv<=TR0; sv+=8){ const ok=!nearSt(sv); if(ok && a==null) a=sv; if((!ok||sv+8>TR0) && a!=null){ ribbon(a,sv,2,[[wl,-0.2],[wl,1.05],[wl+Math.sign(wl)*0.25,1.05],[wl+Math.sign(wl)*0.25,-0.2]],M.concrete,{closed:true}); a=null; } } }
-    // 林口新市鎮的高樓（台地上，A8～A9）
-    const aptT=tex(128,256,(x,w,h)=>{ x.fillStyle='#e4e0d6'; x.fillRect(0,0,w,h); for(let r=0;r<20;r++) for(let c=0;c<5;c++){ x.fillStyle=Math.random()<0.12?'#e8d9a8':'#56636d'; x.fillRect(6+c*24,6+r*12.5,15,7); } x.fillStyle='#b8b2a6'; for(let r=0;r<20;r+=4) x.fillRect(0,4+r*12.5,w,2); });
-    const aptG=tex(128,256,(x,w,h)=>{ x.fillStyle='#000'; x.fillRect(0,0,w,h); for(let r=0;r<20;r++) for(let c=0;c<5;c++){ if(Math.random()<0.4){ x.fillStyle='#ffd68a'; x.fillRect(6+c*24,6+r*12.5,15,7); } } });
-    const aptM=std({map:aptT,emissiveMap:aptG,emissive:0x000000}); M.apt=aptM;
-    const towers=[];
-    for(let sv=-560; sv<2050; sv+=34){ for(const sd of [-1,1]) for(let row=0;row<3;row++){ const kk=Math.round(sv)*7+row*3+(sd>0?1:0); if(rnd(kk)<0.4) continue;
-      const lat=sd>0 ? RL+70+row*65+rnd(kk+1)*20 : -(48+row*60+rnd(kk+1)*20); if(sd>0 && sv<260 && lat<260) continue; // 長庚醫院的位置
-      if(sd<0 && Math.abs(sv-1500)<160 && lat>-230) continue; // 三井 OUTLET
-      const gy=gAt(sv,lat); if(gy<TOP-6) continue;
-      towers.push({s:sv,lat,h:gy-E(sv),sx:20,sy:55+rnd(kk+2)*60,sz:22,ry:rnd(kk+3)*0.3}); } }
-    const bg=new T.BoxGeometry(1,1,1); bg.translate(0,0.5,0); inst(bg,aptM,towers,{cast:true,receive:true});
-    // 長庚紀念醫院（A8 旁，右側）
-    const hospM=std({color:0xf1f0ec,roughness:0.6});
-    [[ -40,120,70,46,40],[ 40,150,60,34,50],[ 110,110,50,58,34],[ 30,205,90,24,44]].forEach(([s,lat,w,h,d])=>{ const b=new T.Mesh(new T.BoxGeometry(d,h,w),hospM); place(b,s,RL+lat,TOP-E(s)+h/2,0); b.castShadow=b.receiveShadow=true; scene.add(b);
-      const band2=new T.Mesh(new T.BoxGeometry(d+0.3,1.2,w+0.3),std({color:0x2f7d6b})); place(band2,s,RL+lat,TOP-E(s)+h-2,0); scene.add(band2); });
+    const bg=new T.BoxGeometry(1,1,1); bg.translate(0,0.5,0);
+    // 長庚紀念醫院（A8 往林口，左側）
+    const hospM=classic.office;
+    [[ -40,120,70,46,40],[ 40,150,60,34,50],[ 110,110,50,58,34],[ 30,205,90,24,44]].forEach(([s,lat,w,h,d])=>{ const b=new T.Mesh(new T.BoxGeometry(d,h,w),hospM); place(b,s+150,-lat,TOP-E(s+150)+h/2,0); b.castShadow=b.receiveShadow=true; scene.add(b);
+      const band2=new T.Mesh(new T.BoxGeometry(d+0.3,1.2,w+0.3),std({color:0x2f7d6b})); place(band2,s+150,-lat,TOP-E(s+150)+h-2,0); scene.add(band2); });
     { const t=signTex(640,140,(x,w,h)=>{ x.fillStyle='#ffffff'; x.fillRect(0,0,w,h); x.fillStyle='#c8202a'; x.fillRect(18,30,80,80); x.fillStyle='#fff'; x.fillRect(48,40,20,60); x.fillRect(28,60,60,20); x.fillStyle='#1f5f50'; x.font='800 74px '+FONT; x.textAlign='left'; x.textBaseline='middle'; x.fillText('長庚紀念醫院',118,74); });
-      const b=new T.Mesh(new T.PlaneGeometry(36,8),new T.MeshBasicMaterial({map:t})); place(b,110,RL+110-30,TOP-E(110)+64,-Math.PI/2); scene.add(b); }
-    // 三井 OUTLET PARK 林口（A9 左側）
-    { const ob=new T.Mesh(new T.BoxGeometry(110,16,250),std({color:0xdcd2c2,roughness:0.7})); place(ob,1500,-150,TOP-E(1500)+8,0); ob.castShadow=ob.receiveShadow=true; scene.add(ob);
+      const b=new T.Mesh(new T.PlaneGeometry(36,8),new T.MeshBasicMaterial({map:t})); place(b,260,-92,TOP-E(260)+52,Math.PI/2); scene.add(b); }
+    // 三井 OUTLET PARK 林口（A9 右側）
+    { const ob=new T.Mesh(new T.BoxGeometry(110,16,250),std({color:0xdcd2c2,roughness:0.7})); place(ob,1170,245,TOP-E(1170)+8,0); ob.castShadow=ob.receiveShadow=true; scene.add(ob);
       const t=signTex(720,120,(x,w,h)=>{ x.fillStyle='#1d2b4a'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='800 64px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText('MITSUI OUTLET PARK',w/2,h/2+2); });
-      const b=new T.Mesh(new T.PlaneGeometry(60,10),new T.MeshBasicMaterial({map:t})); place(b,1500,-94.6,TOP-E(1500)+11,Math.PI/2); scene.add(b); }
-    // 國道一號（中山高，右側並行）
-    ribbon(S0,2000,4,[[RL+34,TOP-E(0)+0.06],[RL+58,TOP-E(0)+0.06]],M.road,{u:1/12,v:1/14});
+      const b=new T.Mesh(new T.PlaneGeometry(60,10),new T.MeshBasicMaterial({map:t})); place(b,1170,189.6,TOP-E(1170)+11,-Math.PI/2); scene.add(b); }
+
     // 下坡段的森林（兩側坡面）
     const trunks=[], crowns=[];
-    for(let sv=1700; sv<5000; sv+=11){ for(let q=0;q<(sv>3500?10:7);q++){ const kk=Math.round(sv)*11+q; const sd=rnd(kk)<0.62?1:-1; const lat=sd>0? RL+16+rnd(kk+1)*300 : -(14+rnd(kk+1)*120);
+    for(let sv=1700; sv<4400; sv+=11){ for(let q=0;q<(sv>3500?10:7);q++){ const kk=Math.round(sv)*11+q; const sd=rnd(kk)<0.62?1:-1; const lat=sd>0? RL+16+rnd(kk+1)*300 : -(14+rnd(kk+1)*120);
+      if(sv>2700&&classic.cover(sv,sd)!=="T"&&q>1)continue;
       const gy=gAt(sv,lat); const h=gy-E(sv); const th=6+rnd(kk+2)*7; trunks.push({s:sv,lat,h,sy:th*0.5}); crowns.push({s:sv,lat,h:h+th*0.45,sx:4+rnd(kk+3)*3,sy:th*0.7,sz:4+rnd(kk+4)*3,ry:rnd(kk+5)*3,c:[0x2f5a33,0x3b6a3a,0x2a4f2e,0x46753f][(rnd(kk+6)*4)|0]}); } }
     inst(GEO.trunk(0.25,0.4,6),M.trunk,trunks,{cast:true}); inst(GEO.blob(),M.crown,crowns,{cast:true});
     // 平原：工廠、農舍、埤塘
@@ -484,36 +477,16 @@ function init3D(){
     const bayM=std({map:bayTex,roughness:0.22,metalness:0.12}); bayM.side=T.DoubleSide; M.sea=bayM;
     bandK([420,700,1200,2200,4200],GY+0.25,bayM);
     // 荒川、舊江戶川：和軌道垂直的河面
-    [[820,460],[2480,190]].forEach(([sc,w])=>{ const f=fr(sc); const g=new T.PlaneGeometry(9000,w); g.rotateX(-Math.PI/2); const m=new T.Mesh(g,bayM); m.position.set(f.x,GY+0.3,f.z); m.rotation.y=-f.th; scene.add(m); });
+    [[965,430],[2440,240],[3255,14],[3940,21],[4535,14]].forEach(([sc,w])=>{ const f=fr(sc); const g=new T.PlaneGeometry(9000,w); g.rotateX(-Math.PI/2); const m=new T.Mesh(g,bayM); m.position.set(f.x,GY+0.3,f.z); m.rotation.y=-f.th; scene.add(m); });
     // 高架橋：兩側護牆與橋墩
     const nearSt=p=>STATIONS.some(x=>p>x.pos-PL-8 && p<x.pos+30);
     for(const wl of [-3.4, LOOP_LAT+3.4]){ let a=null; for(let sv=S0; sv<=S1; sv+=10){ const ns=nearSt(sv) || (wl>0 && islSpread(sv)>0.01); if(!ns && a==null) a=sv; if((ns||sv+10>S1) && a!=null){ ribbon(a,sv,2,[[wl,-0.2],[wl,1.1],[wl+Math.sign(wl)*0.25,1.1],[wl+Math.sign(wl)*0.25,-0.2]],M.concrete,{closed:true}); a=null; } } }
     ribbon(S0,S1,4,[[-3.65,-0.25],[LOOP_LAT+3.65,-0.25]],M.concrete,{});
-    const piers=[]; for(let sv=Math.ceil(S0/32)*32; sv<S1; sv+=32){ const inRiver=[[820,460],[2480,190]].some(([c,w])=>Math.abs(sv-c)<w/2-10); if(inRiver && (Math.round(sv/32)%2)) continue; piers.push({s:sv,lat:LOOP_LAT/2,h:GY,sy:11.7}); }
+    const piers=[]; for(let sv=Math.ceil(S0/32)*32; sv<S1; sv+=32){ const inRiver=[[965,430],[2440,240],[3255,14],[3940,21],[4535,14]].some(([c,w])=>Math.abs(sv-c)<w/2-10); if(inRiver && (Math.round(sv/32)%2)) continue; piers.push({s:sv,lat:LOOP_LAT/2,h:GY,sy:11.7}); }
     const pg=new T.BoxGeometry(2.6,1,2.2); pg.translate(0,0.5,0); inst(pg,M.concrete,piers,{cast:true});
-    // 建築：倉庫、公寓、飯店、高樓
-    const aptT=tex(128,256,(x,w,h)=>{ x.fillStyle='#e2ddd2'; x.fillRect(0,0,w,h); for(let r=0;r<14;r++) for(let c=0;c<4;c++){ x.fillStyle=Math.random()<0.15?'#e8d9a8':'#4f5c66'; x.fillRect(8+c*30,6+r*18,20,10); } });
-    const aptG=tex(128,256,(x,w,h)=>{ x.fillStyle='#000'; x.fillRect(0,0,w,h); for(let r=0;r<14;r++) for(let c=0;c<4;c++){ if(Math.random()<0.45){ x.fillStyle='#ffd68a'; x.fillRect(8+c*30,6+r*18,20,10); } } });
-    const aptM=std({map:aptT,emissiveMap:aptG,emissive:0x000000}); M.apt=aptM;
-    const blocks=[], whs=[];
-    const add=(sv,lat,w,h,d,c,list)=>(list||blocks).push({s:sv,lat,h:GY,sx:w,sy:h,sz:d,c:c??0xffffff});
-    for(let sv=Math.ceil(S0/22)*22; sv<S1; sv+=22){ const k=Math.round(sv);
-      const river=[[820,520],[2480,260]].some(([c,w])=>Math.abs(sv-c)<w/2); if(river) continue;
-      // 左側：倉庫（新木場、市川鹽濱一帶）與住宅
-      for(let row=0;row<4;row++){ const kk=k*7+row; if(rnd(kk)<0.35) continue; const lat=-(48+row*55+rnd(kk+1)*25);
-        if(sv<1300 || sv>4700) add(sv,lat,30+rnd(kk+2)*20,8+rnd(kk+3)*8,24+rnd(kk+4)*14,[0xd8d8d2,0xbfc6cc,0xe6e1d6,0x9fb3c2][(rnd(kk+5)*4)|0],whs);
-        else add(sv,lat,14+rnd(kk+2)*8,14+rnd(kk+3)*(sv>3500?55:25),16+rnd(kk+4)*8); }
-      // 右側：靠海那一側
-      if(sv>3500 && sv<4700) for(let row=0;row<3;row++){ const kk=k*11+row; if(rnd(kk)<0.3) continue; add(sv,60+row*70+rnd(kk+1)*30,16,40+rnd(kk+2)*60,18); }
-      if(sv>4700) for(let row=0;row<2;row++){ const kk=k*13+row; if(rnd(kk)<0.4) continue; add(sv,40+row*60+rnd(kk+1)*20,34,9+rnd(kk+2)*6,26,[0xd8d8d2,0xbfc6cc,0xe6e1d6][(rnd(kk+3)*3)|0],whs); }
-    }
-    // 舞濱的度假飯店（粉彩色的大樓）
-    [[2650,190,70,42,40,0xf3d9c4],[2820,260,80,56,46,0xd9e7f2],[3000,200,64,38,36,0xf2e2b4],[3180,300,90,48,44,0xe8d0e6],[3350,230,60,34,34,0xd8ecd6]].forEach(([sv,lat,w,h,d,c])=>add(sv,lat,w,h,d,c,whs));
     // 遠方的幕張新都心天際線
     { const e={...fr(END)}; for(let i=0;i<14;i++){ const fw=2600+rnd(9900+i)*900, side=(rnd(9910+i)-0.3)*1400; const x=e.x+e.dx*fw+e.rx*side, z=e.z+e.dz*fw+e.rz*side, h=60+rnd(9920+i)*110;
-      const m=new T.Mesh(new T.BoxGeometry(30+rnd(9930+i)*20,h,30),aptM); m.position.set(x,GY+h/2,z); m.rotation.y=-e.th; scene.add(m); } }
-    const bg=new T.BoxGeometry(1,1,1); bg.translate(0,0.5,0);
-    inst(bg,aptM,blocks,{cast:true,receive:true}); inst(bg,std({color:0xffffff,roughness:0.8}),whs,{cast:true,receive:true});
+      const m=new T.Mesh(new T.BoxGeometry(30+rnd(9930+i)*20,h,30),classic.office); m.position.set(x,GY+h/2,z); m.rotation.y=-e.th; scene.add(m); } }
     // 葛西臨海公園：綠地、樹、摩天輪
     { const park=new T.Mesh(new T.PlaneGeometry(900,700),std({map:grassTex,color:0x8fb36a})); park.geometry.rotateX(-Math.PI/2); const f=fr(1900); park.position.set(f.x+f.rx*380,GY+0.05,f.z+f.rz*380); park.rotation.y=-f.th; park.receiveShadow=true; scene.add(park);
       const trees=[], tt=[]; for(let i=0;i<140;i++){ const sv=1450+rnd(9600+i)*900, lat=60+rnd(9700+i)*640; tt.push({s:sv,lat,h:GY,sy:3}); trees.push({s:sv,lat,h:GY+3.6,sx:2.6,sy:2.2,sz:2.6,ry:rnd(9800+i)*6,c:[0x4f8a42,0x5b9550,0x467c3c][i%3]}); }
@@ -524,7 +497,7 @@ function init3D(){
       const gcol=[0xe94b3c,0xf2c14e,0x3f8fd6,0x5bb35b,0xe07aa0,0xffffff];
       for(let i=0;i<32;i++){ const a=i/32*Math.PI*2; const gd=new T.Mesh(new T.BoxGeometry(3,3.2,3),std({color:gcol[i%gcol.length]})); gd.position.set(Math.cos(a)*(R+2.2),Math.sin(a)*(R+2.2),0); wheel.add(gd); }
       [-1,1].forEach(sd=>{ const leg=new T.Mesh(new T.BoxGeometry(2,R*1.25,2),wm); leg.position.set(sd*R*0.32,-R*0.55,sd*4); leg.rotation.z=-sd*0.28; wheel.add(leg); });
-      const f2=fr(1950); wheel.position.set(f2.x+f2.rx*330, GY+R+12, f2.z+f2.rz*330); wheel.rotation.y=-f2.th+Math.PI/2; wheel.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); scene.add(wheel); }
+      const f2=fr(1600); wheel.position.set(f2.x+f2.rx*200, GY+R+12, f2.z+f2.rz*200); wheel.rotation.y=-f2.th+Math.PI/2; wheel.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); scene.add(wheel); }
   }
 
   /* ---------- 淡水線：淡水河、紅樹林、觀音山、大屯山、關渡大橋、公寓、圍籬、第三軌 ---------- */
@@ -541,7 +514,7 @@ function init3D(){
     { const g=new T.PlaneGeometry(GS,GS); g.rotateX(-Math.PI/2); const m=new T.Mesh(g,std({map:grassTex,color:0x9ab07a})); m.material.map.repeat.set(GS/30,GS/30); m.position.set(mid.x,-0.6,mid.z); m.receiveShadow=true; scene.add(m); }
     const riverTex=tex(256,256,(x,w,h)=>{ x.fillStyle='#5f8a92'; x.fillRect(0,0,w,h); speck(x,w,h,2200,['#6f9aa2','#557f88','#7aa4aa'],2,6); x.strokeStyle='rgba(255,255,255,.12)'; for(let i=0;i<12;i++){ const y=Math.random()*h; x.beginPath(); x.moveTo(0,y); x.bezierCurveTo(w*0.3,y-5,w*0.6,y+5,w,y); x.stroke(); } },true);
     const riverM=std({map:riverTex,roughness:0.22,metalness:0.12}); M.sea=riverM; riverM.side=T.DoubleSide;
-    band([-75,-160,-320,-560,-820,-1100],()=>-0.25,riverM,0.03);
+    band([-75,-160,-320,-560,-820,-1100],()=>-0.25,riverM,0.03,2700,S1);
     // 河岸這一側的陸地（右側有公寓與道路）
     const landTex=tex(256,256,(x,w,h)=>{ x.fillStyle='#86a067'; x.fillRect(0,0,w,h); speck(x,w,h,4000,['#7a955c','#93ad72','#9b9d86','#6f8a55'],1,4); },true);
     const landM=std({map:landTex}); landM.side=T.DoubleSide;
@@ -550,7 +523,7 @@ function init3D(){
     const reedTex=tex(256,256,(x,w,h)=>{ x.fillStyle='#a8ad62'; x.fillRect(0,0,w,h); speck(x,w,h,5000,['#b8b86e','#93984f','#c4bf7a','#7f8a48'],1,4); },true);
     band([-70,-40,-12],()=>0.03,std({map:reedTex}),0.1,1800,3100);
     // 右側道路
-    ribbon(S0,S1,4,[[16,0.03],[23,0.03]],M.road,{u:1/7,v:1/12});
+    ribbon(2710,S1,4,[[16,0.03],[23,0.03]],M.road,{u:1/7,v:1/12});
     // 軌道兩側的圍籬
     const fenceTex=tex(64,64,(x,w,h)=>{ x.clearRect(0,0,w,h); x.strokeStyle='#3e5a49'; x.lineWidth=3; for(let i=0;i<=4;i++){ x.beginPath(); x.moveTo(i*16,0); x.lineTo(i*16,h); x.stroke(); x.beginPath(); x.moveTo(0,i*16); x.lineTo(w,i*16); x.stroke(); } },2);
     const fenceM=new T.MeshStandardMaterial({map:fenceTex,transparent:true,alphaTest:0.4,side:T.DoubleSide,roughness:0.8});
@@ -558,18 +531,7 @@ function init3D(){
     for(const fl of [-3.3, LOOP_LAT+3.3]){ let a=null; for(let sv=S0; sv<=S1; sv+=10){ const ns=nearSt(sv); if(!ns && a==null) a=sv; if((ns||sv+10>S1) && a!=null){ ribbon(a,sv,2,[[fl,0],[fl,1.7]],fenceM,{u:0.6,v:0.6,receive:false}); a=null; } } }
     // 第三軌（在兩條軌道外側）
     for(const l3 of [-1.3, LOOP_LAT+1.3]) ribbon(S0,S1,1,[[l3-0.06,0.42],[l3+0.06,0.42],[l3+0.06,0.52],[l3-0.06,0.52]],std({color:0x8c8f86,roughness:0.6}),{closed:true});
-    // 公寓大樓
-    const aptTex=tex(128,256,(x,w,h)=>{ x.fillStyle='#d9d4c6'; x.fillRect(0,0,w,h); for(let r=0;r<12;r++) for(let c=0;c<4;c++){ x.fillStyle=Math.random()<0.15?'#e8d9a8':'#56636b'; x.fillRect(8+c*30,8+r*20,20,12); x.fillStyle='#bdb7a8'; x.fillRect(4+c*30,22+r*20,28,3); } });
-    const aptGlow=tex(128,256,(x,w,h)=>{ x.fillStyle='#000'; x.fillRect(0,0,w,h); for(let r=0;r<12;r++) for(let c=0;c<4;c++){ if(Math.random()<0.45){ x.fillStyle='#ffd68a'; x.fillRect(8+c*30,8+r*20,20,12); } } });
-    const aptM=std({map:aptTex,emissiveMap:aptGlow,emissive:0x000000}); M.apt=aptM;
-    const apts=[], trees=[], ttr=[];
-    const wet=sv=>sv>1800 && sv<3150;
-    for(let c=Math.floor(S0/16); c*16<S1; c++) for(let row=0; row<5; row++){ const key=c*11+row*5+1; const sv=c*16+rnd(key)*8;
-      if(rnd(key+1)<(wet(sv)?0.85:0.3)) continue; const lat=28+row*34+rnd(key+2)*14;
-      const hgt=(row===0?10:14)+rnd(key+3)*(row>1?40:22); apts.push({s:sv,lat,h:0,sx:12+rnd(key+4)*8,sy:hgt,sz:14+rnd(key+5)*10,c:[0xffffff,0xf1ece2,0xe4e7ea,0xefe6d8][(rnd(key+6)*4)|0]}); }
-    // 淡水站一帶左側也有房子
-    for(let sv=4700; sv<S1; sv+=18){ const key=Math.round(sv); if(rnd(key)<0.3) continue; apts.push({s:sv,lat:-14-rnd(key+1)*16,h:0,sx:10,sy:8+rnd(key+2)*16,sz:12,c:0xf1ece2}); }
-    const ag=new T.BoxGeometry(1,1,1); ag.translate(0,0.5,0); inst(ag,aptM,apts,{cast:true,receive:true});
+    const trees=[], ttr=[];
     // 行道樹
     for(let sv=Math.ceil(S0/14)*14; sv<S1; sv+=14){ const key=Math.round(sv)*3; if(rnd(key)<0.3) continue; for(const lat of [14.5,24.5]){ ttr.push({s:sv,lat,h:0,sy:2.6}); trees.push({s:sv,lat,h:3.6,sx:2.1,sy:1.8,sz:2.1,ry:rnd(key+lat)*6,c:[0x4f8a42,0x5b9550,0x467c3c][(rnd(key+lat+1)*3)|0]}); } }
     // 紅樹林（水筆仔）：竹圍到淡水之間的河岸
@@ -589,9 +551,9 @@ function init3D(){
       for(let i=0;i<pp.count;i++){ const y=(pp.getY(i)+h/2)/h, ang=Math.atan2(pp.getZ(i),pp.getX(i)); const k=1+0.16*Math.sin(ang*3+seed)+0.08*Math.sin(ang*7+seed*2); pp.setX(i,pp.getX(i)*k); pp.setZ(i,pp.getZ(i)*k); pp.setY(i,pp.getY(i)*(0.92+0.1*Math.sin(ang*5+seed)));
         const c=b.clone().lerp(t,y).lerp(hz,0.35*(1-y)+0.15); cc.push(c.r,c.g,c.b); }
       g.setAttribute('color',new T.Float32BufferAttribute(cc,3)); const m=new T.MeshBasicMaterial({vertexColors:true,fog:false}); jpMounts.push(m); const mesh=new T.Mesh(g,m); mesh.position.set(cx,h/2-30,cz); scene.add(mesh); };
-    { const f={...fr(END)}, P2=(l,d)=>[f.x-f.rx*l+f.dx*d, f.z-f.rz*l+f.dz*d];
+    { const f={...fr(3520)}, P2=(l,d)=>[f.x-f.rx*l+f.dx*d, f.z-f.rz*l+f.dz*d];
       // 觀音山：主峰（硬漢嶺）加上兩側較低的山稜，遠看像側躺的觀音
-      const [ax,az]=P2(2100,300), [bx,bz]=P2(1900,-1300), [cx,cz]=P2(2300,1500);
+      const [ax,az]=P2(3450,300), [bx,bz]=P2(3260,-1300), [cx,cz]=P2(3460,1500);
       mountain(ax,az,1700,640,0x2e5240,0x46685e,1.3,0.45); mountain(bx,bz,1400,430,0x33573f,0x4b6c5c,2.4,0.5); mountain(cx,cz,1200,330,0x33573f,0x4b6c5c,0.6,0.5); }
     { const f=fr(2400); mountain(f.x+f.rx*5200, f.z+f.rz*5200, 2600, 1050, 0x5a7d62, 0x7b97a8, 2.1); }
     { const f=fr(4800); mountain(f.x+f.rx*5600-f.dx*600, f.z+f.rz*5600-f.dz*600, 2200, 820, 0x5a7d62, 0x7b97a8, 3.7); }
@@ -683,6 +645,8 @@ function init3D(){
   const sceneryStart=scene.children.length;
   const S0=PMIN+30, S1=PMAX-30;
   const prints=makePlatformPrints(T,tex,FONT);
+  const classic=ROUTE.metro?null:classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK});
+  if(classic) R3x.classic=classic;
   if(ROUTE.metro){ buildMetroScene({T,scene,ribbon,inst,M,tex,prints,S0,S1,BLOCK,FONT}); }
   else if(JP){ buildJapan(); }
   else if(TS){ buildTamsui(); }
@@ -696,7 +660,7 @@ function init3D(){
   const verge=[];
   for(let i=0;i<END/2;i++){
     const s=i*2+rnd(716+i), side=i%2?1:-1;
-    if(CROSSINGS.some(c=>Math.abs(s-c)<6)||STATIONS.some(st=>s<st.pos+4 && s>st.pos-PL-6)) continue;
+    if(classic.river(s)||CROSSINGS.some(c=>Math.abs(s-c)<6)||STATIONS.some(st=>s<st.pos+4 && s>st.pos-PL-6)) continue;
     const h=0.18+0.32*rnd(i+157);
     verge.push({s,lat:side*(2.9+rnd(i+750)*1.8),h:h/2,sy:h,sx:0.1+rnd(i+319)*0.45,sz:0.3+rnd(i+81),
       c:[0x548342,0x8aa03b,0xd2b447,0x618440][Math.floor(rnd(i+51)*4)]});
@@ -795,7 +759,7 @@ function init3D(){
 
   /* provincial highway on the east side, with utility poles */
   if(!AL && !JP && !TS && !KY && !KK && !AP && !ROUTE.metro){
-  ribbon(S0,S1,4,[[-42,0.05],[-34,0.05]],M.road,{u:1/8,v:1/12});
+  ribbon(1260,4000,4,[[-42,0.05],[-34,0.05]],M.road,{u:1/8,v:1/12});
   const poles=[], parms=[];
   for(let s=Math.ceil(S0/40)*40; s<S1; s+=40){ poles.push({s,lat:-44.5,h:5}); parms.push({s,lat:-44.5,h:9.3}); }
   inst(new T.CylinderGeometry(0.12,0.16,10,7),M.pole,poles,{cast:true});
@@ -815,6 +779,7 @@ function init3D(){
       const lat=sd*(layer===0? 4.5+rnd(key*13+5)*22 : layer===1? 26+rnd(key*13+5)*90 : 116+rnd(key*13+5)*300);
       if(CROSSINGS.some(x=>Math.abs(x-s)<10) && Math.abs(lat)<30) continue;
       if(inLoop(s,40) && lat>0 && lat<11) continue;
+      if(s>640&&s<835&&lat<0&&lat>-16)continue;
       if(nearSt(s,0) && lat>-26 && lat<9){
         // 車站旁種櫻花
         if(lat<-8 || lat>5){ const sc=1.6+r1*1.2; trunks.push({s,lat,h:0,sy:1.8+r1,terr:true}); crowns.push({s,lat,h:1.8+r1+sc*0.7,ry:r1*9,sx:sc*1.2,sy:sc*0.85,sz:sc*1.15,c:[0xf4b6c8,0xf7c6d3,0xec9db5,0xfad4de][(r1*4)|0],terr:true}); }
@@ -822,7 +787,7 @@ function init3D(){
       }
       const H=12+r1*16+(layer?6:0), R=H*(0.16+rnd(key+9)*0.06);
       conifers.push({s,lat,h:H*0.18,sx:R,sy:H*0.82,sz:R,ry:r1*6,c:[0x2f4a2c,0x35532f,0x2a4228,0x3d5a34,0x2c4632][(r1*5)|0],terr:true});
-      ctrunks.push({s,lat,h:0,sx:R*0.12,sy:H*0.3,sz:R*0.12,terr:true});
+      ctrunks.push({s,lat,h:0,sx:R*0.076,sy:H*0.3,sz:R*0.076,terr:true});
     }
   }
   if(!AL && !JP && !TS && !KY && !KK && !AP && !ROUTE.metro) for(let c=Math.floor(S0/14); c*14<S1; c++){
@@ -830,12 +795,13 @@ function init3D(){
       const key=c*4+(sd>0?1:0)+layer*2; if(rnd(key)<(layer?0.55:0.3)) continue;
       const s=c*14+rnd(key*7+3)*14;
       const lat=sd*(layer? 70+rnd(key*13+5)*260 : 8+rnd(key*13+5)*60);
+      if(classic.river(s)||classic.cover(s,sd)==='B')continue;
       if(lat>-50 && lat<-27) continue;
       if(sd<0 && nearStn(s) && lat>-36) continue;
       if(sd>0 && lat<9) continue;
       if(CROSSINGS.some(x=>Math.abs(x-s)<9) && Math.abs(lat)<100) continue;
       const t=rnd(key*29+11), r1=rnd(key*31+7);
-      if(t<0.42){ const h=8+r1*5; palms.push({s,lat,h:0,sy:h}); palmTops.push({s,lat,h:h-0.1,ry:r1*6,sx:0.85+r1*0.3,sy:0.85+r1*0.3,sz:0.85+r1*0.3,c:[0x3f7d36,0x4c8a3c,0x5a9642][(r1*3)|0]}); }
+      if(t<0.26){ const h=8+r1*5; palms.push({s,lat,h:0,sy:h}); palmTops.push({s,lat,h:h-0.1,ry:r1*6,sx:0.85+r1*0.3,sy:0.85+r1*0.3,sz:0.85+r1*0.3,c:[0x3f7d36,0x4c8a3c,0x5a9642][(r1*3)|0]}); }
       else if(t<0.85){ const sc=1.8+r1*1.6; trunks.push({s,lat,h:0,sy:2.4+r1}); crowns.push({s,lat,h:2.4+r1+sc*0.75,ry:r1*9,sx:sc*1.15,sy:sc,sz:sc*1.1,c:[0x4a8540,0x5b9550,0x3f7340,0x6a9a48][(r1*4)|0]}); }
       else { const w=7+r1*4, d=6+rnd(key+4)*3; houses.push({s,lat,h:0,sx:d,sy:3.3,sz:w,c:[0xf2ede2,0xe2dccd,0xf0e9d6,0xd8dfe0][(r1*4)|0]}); roofs.push({s,lat,h:3.3,sx:d+0.8,sy:1.4,sz:w+0.6,c:[0x3a7ea6,0x2f8784,0xb0533c,0x7d8a92][(rnd(key+5)*4)|0]}); }
     }
@@ -851,6 +817,7 @@ function init3D(){
   const crownG=new T.IcosahedronGeometry(1,1); { const p=crownG.attributes.position; for(let i=0;i<p.count;i++){ const v=new T.Vector3().fromBufferAttribute(p,i); const k=1+((Math.sin(v.x*7.1+v.y*3.3)+Math.cos(v.z*5.7))*0.09); p.setXYZ(i,v.x*k,v.y*k,v.z*k); } crownG.computeVertexNormals(); }
   inst(GEO.crown()||crownG,M.crown,crowns,{cast:true});
   const houseG=new T.BoxGeometry(1,1,1); houseG.translate(0,0.5,0);
+  if(houses.length) classic.homes(houses);
   inst(houseG,M.wall,houses,{cast:true,receive:true});
   const roofG=new T.BufferGeometry(); { const v=[-0.5,0,-0.5, 0.5,0,-0.5, 0,1,-0.5, -0.5,0,0.5, 0.5,0,0.5, 0,1,0.5];
     const ix=[0,2,1, 3,4,5, 0,3,5, 0,5,2, 1,2,5, 1,5,4]; roofG.setAttribute('position',new T.Float32BufferAttribute(v,3)); roofG.setIndex(ix); const ng=roofG.toNonIndexed(); ng.computeVertexNormals(); roofG.copy(ng); }
@@ -858,7 +825,8 @@ function init3D(){
   inst(roofG,roofMat,roofs,{cast:true});
   if(AL){
     const cone=(r,y0,y1)=>{ const g= BLOCK ? new T.BoxGeometry(r*1.5,(y1-y0)*0.55,r*1.5) : new T.ConeGeometry(r,y1-y0,8); g.translate(0,BLOCK?y0+(y1-y0)*0.3:(y0+y1)/2,0); return g; };
-    inst(mergeGeos([cone(1,0,0.55),cone(0.78,0.28,0.8),cone(0.52,0.55,1.0)]),M.crown,conifers,{cast:true});
+    if(BLOCK) inst(mergeGeos([cone(1,0,0.55),cone(0.78,0.28,0.8),cone(0.52,0.55,1.0)]),M.crown,conifers,{cast:true});
+    else classic.cedars(conifers);
     const ct=GEO.trunk(1,1.3,6); inst(ct,M.trunk,ctrunks,{});
   }
 
@@ -870,7 +838,7 @@ function init3D(){
     const FLW = JP ? [0x6f7fd6,0x8a6fd0,0x5f9fe0,0xc58ad8,0xe7a1c4] : AL ? null : [0xf3d34a,0xffffff,0xf29bb8,0xe8664f,0xb59be6];
     for(let s=Math.ceil(S0/3.2)*3.2; s<S1; s+=3.2){ const k=Math.round(s*7);
       for(const sd of [-1,1]){ const key=k*2+(sd>0?1:0); if(rnd(key)<0.45) continue;
-        if(KY||KK||AP||ROUTE.metro) continue;
+        if(KY||KK||AP||ROUTE.metro||classic.river(s)||AL&&s>635&&s<825) continue;
         if(nearStnX(s) && sd<0) continue; if(CROSSINGS.some(c=>Math.abs(c-s)<9)) continue; if(ROUTE.street && s>ROUTE.street.s-10 && s<ROUTE.street.e+10) continue;
         if(sd>0 && loopAt(s)) continue;
         const lat=sd*(3.3+rnd(key+3)*2.6), sc=0.35+rnd(key+5)*0.45;
@@ -950,6 +918,7 @@ function init3D(){
     // 捷運採用自己的月台建築與導視，保留共用的停車位置牌。
     if(ROUTE.metro) return;
     classicLightbox(T,scene,st,i,prints,M);
+    classic.platform(st,i);
     if(IS){ // 島式月台：從我們這條軌道（右邊 1.75 m）到拉開後的對向軌道
       const W=LOOP_LAT+ISL_W;
       ribbon(a,b,2,[[1.75,0],[1.75,PT],[W-1.75,PT],[W-1.75,0]],M.concrete,{closed:true,caps:true,cast:true});
@@ -990,7 +959,7 @@ function init3D(){
     for(let k=-2;k<=2;k++){ const wdw=new T.Mesh(new T.PlaneGeometry(1.6,1.6),M.win); wdw.rotation.y=Math.PI/2; wdw.position.set(4.52,2.6,k*4.4); bld.add(wdw); }
     const bsign=board(0.1,1.0,4.6,null); bsign.material[0]=new T.MeshStandardMaterial({map:signTex(512,112,(x,w,h)=>{ x.fillStyle=AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='700 76px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(signName(st)+((JP||ROUTE.jpSign)?'駅':TS?'站':'車站'),w/2,h/2+4); }),roughness:0.6});
     bsign.material[0].map.center.set(0.5,0.5); bsign.position.set(4.56,4.1,0); bld.add(bsign);
-    if(KY||KK||AP) bld.visible=false;
+    if(KY||KK||AP||TS) bld.visible=false;
     place(bld,st.pos-PL*0.44,JP?-12:-17,0); if(JP) bld.scale.set(0.6,0.75,0.45); scene.add(bld);
     // name board
     const prev=STATIONS[i-1], nxt=STATIONS[i+1];
@@ -1034,14 +1003,19 @@ function init3D(){
     }
   });
 
+  if(classic) classic.finish();
   if(ROUTE.metro) R3x.showNearby=metroVisibility(T,scene.children.slice(sceneryStart));
 
   /* traffic on the highway */
   const cars=[]; const carCols=[0xf2f2f2,0x2c3e50,0xb33a2f,0x8a9aa6,0xe0b03a,0x355f4a];
-  for(let i=0;i<(AL||KY||KK||ROUTE.metro?0:JP?14:10);i++){ if(AP && i>=8) break; const g=new T.Group(); const col=carCols[i%carCols.length];
+  for(let i=0;i<(AL||KK||ROUTE.metro?0:KY||AP?28:JP?14:10);i++){ const g=new T.Group(); const col=carCols[i%carCols.length];
     const big=i%4===0; const body=new T.Mesh(new T.BoxGeometry(1.8,big?2.2:0.8,big?7.5:4.3),std({color:col,roughness:0.35,metalness:0.3})); body.position.y=big?1.5:0.62; body.castShadow=true; g.add(body);
     if(!big){ const cb=new T.Mesh(new T.BoxGeometry(1.6,0.6,2.2),std({color:0x1f272b,roughness:0.15})); cb.position.set(0,1.3,0.1); g.add(cb); }
-    scene.add(g); const dir=i%2?1:-1; cars.push({g,s:AP?rnd(700+i)*2300-300:rnd(700+i)*END,v:(JP?(9+rnd(710+i)*5):(14+rnd(710+i)*8))*dir,max:AP?2000:null,hf:AP?(s=>-9-elevAt(s)+0.05):null,lat:AP?(dir>0?LOOP_LAT+40:LOOP_LAT+52):JP?(dir>0?-10:-14):TS?(dir>0?17.5:21.5):(dir>0?-36:-40)}); }
+    scene.add(g);
+    const dir=i%2?1:-1, max=AP?1780:KY?3040:END;
+    cars.push({g,s:rnd(700+i)*max,max,v:(JP?9:14)+rnd(710+i)*8,dir,
+      lat:AP||KY?dir*6:JP?(dir>0?-10:-14):TS?(dir>0?17.5:21.5):(dir>0?-36:-40)});
+  }
 
   /* 雲海（阿里山線）：山谷裡一大片會反光的雲 */
   let sea=null;
@@ -1078,12 +1052,8 @@ function init3D(){
 
     if(ROUTE.key==='hualien'){
       // 稻田裡的白鷺鷥、路邊的土地公廟
-      egrets(300,1000,14,90,14,7000); egrets(3200,3800,14,120,12,7100); egrets(4300,5200,14,110,12,7200);
+      egrets(3200,3800,14,120,12,7100); egrets(4300,5200,14,110,12,7200);
       [620,2000,3300,4600].forEach((sv,i)=>shrine(sv,i%2?9.2:-9.2));
-      // 吉安附近：日式佛寺（慶修院）
-      { const g=new T.Group(); box(g,8,3.6,8,0x5a3f2e); const r=new T.Mesh(roofG2(),mat(0x4a5258)); r.scale.set(10,3,10); r.position.y=3.6; g.add(r); box(g,9,0.6,9,0x8a8a84,0,-0.3); put(g,1320,-34,0.3); }
-      // 志學一帶：大學校園建築
-      building(2760,40,30,9,16,0xffffff,0.1,0x9a3a2e); building(2830,70,24,12,14,0xffffff,-0.2,0x9a3a2e); building(2700,78,18,7,12,0xffffff,0.4,0x9a3a2e);
       // 壽豐附近的廟
       temple(5320,-30,1.1,0.2);
     }
@@ -1105,7 +1075,7 @@ function init3D(){
     }
     if(ROUTE.key==='tamsui'){
       // 關渡宮（河邊的廟）、濕地的白鷺鷥、河上的船
-      temple(2900,-58,1.6,0.3);
+
       egrets(1850,3050,-20,-68,26,7300);
       [[3600,-180,0.2,0xf2f2ee],[4100,-260,-0.4,0x3f86c4],[4700,-150,0.6,0xf2f2ee],[5200,-320,1.2,0xc8322b],[5350,-120,-0.2,0xf2f2ee]].forEach(([sv,lat,ry,c])=>boat(sv,lat,ry,c));
     }
@@ -1323,7 +1293,7 @@ function applyEnv(){
   if(R3.sea){ R3.sea.material.color.setHex(L.sea); R3.sea.material.opacity=L.seaO; R3.sea.userData.base.material.color.setHex(L.sea).multiplyScalar(0.92); }
   R3.stLights.forEach(l=>l.intensity=L.lamps); if(R3.jpLamp) R3.jpLamp.visible=L.lamps>0.5;
   if(ROUTE.metro) for(const m of R3x.facades) m.emissive.setHex(L.lamps>.5?0xfff9f2:0);
-  if(R3.M.apt) R3.M.apt.emissive.setHex(L.lamps>0.5?0xffffff:0);
+  R3x.classic?.lighting(L.lamps>.5);
   if(R3.M.wheel) R3.M.wheel.emissive.setHex(L.lamps>0.5?0xff5fa8:0);
   if(R3.jpFar) R3.jpFar.forEach(m=>{ if(m.userData.base==null) m.userData.base=m.color.getHex(); m.color.setHex(m.userData.base).multiply(new T.Color(L.mt)); if(L.mtO<1) m.color.lerp(new T.Color(L.fog[0]),0.8); });
   if(R3.M.sea) R3.M.sea.color.setHex(ENV.key==='night'?0x223344:ENV.key==='dusk'?0xd8b8a0:ENV.key==='rain'?0x9aa4aa:0xffffff);
@@ -1377,6 +1347,7 @@ function drawSteam(dt){
 function render(dt){
   if(!R3){ return; }
   const {renderer,scene,cam,sun,sky,SUNDIR,sig,xings,cars}=R3;
+  R3x.classic?.nearby(S.pos);
   const f=fr(S.pos), th=f.th, dx=f.dx, dz=f.dz, cx=f.x+f.rx*CAMX, cz=f.z+f.rz*CAMX;
   const vibA=Math.min(1,S.v/18), bob=S.v>0.3?(Math.sin(S.t*31)*0.006+Math.sin(S.t*9.7)*0.012)*vibA:0;
   let jolt=0; for(const o of [0,2.1]){ const d=((S.pos-o)%25+25)%25; if(d<0.35) jolt+=(1-d/0.35)*0.012*vibA; }
@@ -1463,9 +1434,15 @@ function render(dt){
     X.car.visible=active;
   });
 
-  cars.forEach(c=>{ c.s+=c.v*dt; const mx=c.max||END+800; if(c.s>mx) c.s=-400; if(c.s<-400) c.s=mx; const st=ROUTE.street; c.g.visible=!(ROUTE.japan && st && c.s>st.s-40 && c.s<st.e+40); place(c.g,c.s,c.lat,c.hf?c.hf(c.s):0,c.v>0?0:Math.PI); });
+  cars.forEach(c=>{
+    c.s=(c.s+c.dir*c.v*dt+c.max)%c.max;
+    const s=c.s, lateral=AP?R3x.classic.freeway(s):KY?-49:0;
+    const turn=AP?-Math.atan((R3x.classic.freeway(s+2)-R3x.classic.freeway(s-2))/4):0;
+    c.g.visible=JP?(s>480&&s<900)||(s>1430&&s<2630):TS?s>2710:AP||KY||s>1260&&s<4000;
+    place(c.g,s,lateral+c.lat,AP?-8.76-elevAt(s):KY?-4.56:.06,turn+(c.dir>0?0:Math.PI));
+  });
 
-  if(AP){ const k=smooth(5230,5320,S.pos); if(R3.baseExp==null) R3.baseExp=renderer.toneMappingExposure; renderer.toneMappingExposure=R3.baseExp*(1-0.38*k); if(k>0.5) R3.rain.visible=false;
+  if(AP){ const k=smooth(4570,4660,S.pos); if(R3.baseExp==null) R3.baseExp=renderer.toneMappingExposure; renderer.toneMappingExposure=R3.baseExp*(1-0.38*k); if(k>0.5) R3.rain.visible=false;
     const Lx=R3x.lander; if(Lx){ const ph=((S.t||0)+20)%75/75, fw=Lx.fw0+(Lx.fw1-Lx.fw0)*ph, td=0.62; const alt=ph<td?Math.max(0,260*(1-ph/td)):0;
       const F=Lx.F; Lx.g.position.set(F.x+F.rx*Lx.lat+F.dx*fw, Lx.PY+alt, F.z+F.rz*Lx.lat+F.dz*fw); Lx.g.rotation.set(ph<td?-0.05:0, -F.th, 0); Lx.light.visible=ph<td+0.1; } }
   if(typeof driveRender==='function') driveRender(dt);

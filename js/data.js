@@ -320,8 +320,8 @@ try{ const k=JSON.parse(localStorage.getItem('cabTrain_'+ROUTE.key)); const t=TR
 Object.assign(ROUTE,{power:TRAIN.power, brakeStep:TRAIN.brakeStep, ebDecel:TRAIN.ebDecel});
 /* 車站附近的觀光景點指示牌 */
 const SIGHTS = {
-  '林口':['三井 OUTLET →'], '長庚醫院':['長庚醫院 →'], '機場第一航廈':['出境大廳 →'],
-  '吉安':['慶修院 →'], '志學':['東華大學 →'], '壽豐':['鯉魚潭 →','雲山水 →'],
+  '林口':['三井 OUTLET →'], '長庚醫院':['長庚醫院 ←'], '機場第一航廈':['出境大廳 →'],
+  '吉安':['慶修院 →'], '志學':['東華大學 ←'], '壽豐':['鯉魚潭 →','雲山水 →'],
   '阿里山':['神木群 →'], '祝山':['觀日平台 →'],
   '北投':['北投溫泉 →'], '關渡':['關渡宮 →','關渡自然公園 →'], '紅樹林':['紅樹林保護區 →'], '淡水':['淡水老街 →','漁人碼頭 →'],
   '北品川':['旧東海道 品川宿 →'],
@@ -329,7 +329,14 @@ const SIGHTS = {
 };
 let BASE_CLOCK = ENV.clock;
 
-function kAt(p){ let k=0; for(const c of CURVES){ if(p>c.s && p<c.e){ k+=c.k*Math.min(1,(p-c.s)/40,(c.e-p)/40); } } return k; }
+// Every route retains its own stop chainages. The survey is already resampled to them.
+const corridor=ROUTE.metro?null:RAIL_MAP[ROUTE.key];
+function kAt(p){
+  if(corridor){
+    const i=Math.floor(p/10), angles=corridor.bearing;
+    return i<0||i+1>=angles.length?0:(angles[i+1]-angles[i])/10000;
+  }
+  let k=0; for(const c of CURVES){ if(p>c.s && p<c.e){ k+=c.k*Math.min(1,(p-c.s)/40,(c.e-p)/40); } } return k; }
 const HSTEP=5, HN=Math.ceil((END+800)/HSTEP)+2, HEAD=new Float32Array(HN);
 for(let i=1;i<HN;i++) HEAD[i]=HEAD[i-1]+kAt((i-0.5)*HSTEP)*HSTEP;
 function headAt(p){ const x=Math.max(0,Math.min(HN-1.001,p/HSTEP)); const i=Math.floor(x); return HEAD[i]+(HEAD[i+1]-HEAD[i])*(x-i); }

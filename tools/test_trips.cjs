@@ -18,6 +18,19 @@ async function main(){
       await page.goto(base+'/'+key+'/',{waitUntil:'domcontentloaded'});
       await page.waitForSelector('.lobby');
       const result=await page.evaluate(()=>{
+        const n=1+END/10;
+        if(!corridor||[corridor.bearing,corridor.left,corridor.right].some(a=>a.length!==n))
+          throw Error('Incomplete corridor for '+ROUTE.key);
+        for(let i=0;i<n;i++){
+          const expected=corridor.bearing[i]/1000;
+          if(!Number.isFinite(expected)||Math.abs(fr(i*10).th-expected)>.0001)
+            throw Error('Track and survey disagree at '+i*10);
+        }
+        for(const [s,x,h,w] of [...corridor.lots,...(corridor.far||[])]){
+          if(s<0||s>END||!Number.isFinite(x)||!(h>0&&w>0))throw Error('Invalid building at '+s);
+        }
+        const notes=TOUR_POI[ROUTE.key];
+        if(!notes.every(([s],i)=>s>=0&&s<=END&&(!i||notes[i-1][0]<s)))throw Error('Tour notes out of order');
         // 快轉物理，跳過音效、操縱桿重繪與結束畫面。每次換線都重新載入。
         for(const [i,st] of STATIONS.entries()){
           const art=stationDesign(st,i);
