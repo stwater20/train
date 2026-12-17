@@ -81,6 +81,7 @@ function showMetroLobby(){
       ${ROUTE.invalid?'<p role="alert">找不到指定的直通區間，已改顯示預設班次。請確認或重選區間。</p>':''}
       ${challengeHTML()}
       <h2>發車設定</h2>
+      <p>車門關妥即可起步。請依駕駛台的 ATP 速限行駛，顯示速度提高後再加速。</p>
       <div><label>時段與天氣<select id="metroEnv">${choices(ROUTE.envs.map(k=>ENVS[k]),ENV)}</select></label>
       <label>難度<select id="metroDiff">${choices(Object.values(DIFFS),DIFF)}</select></label>
       <label>駕駛任務<select id="metroDuty"><option value="regular">各站停靠</option>

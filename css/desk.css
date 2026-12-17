@@ -74,3 +74,9 @@ body.playing{background:#0a1116;--line:#33434b;--muted:#9eafb7;--amber:#ffc368;-
 #loading .ld-logo{grid-area:1/1;align-self:center;width:64px}
 @keyframes loadRing{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#loading .ld-in:before{animation:none}}
+
+/* Cab speed commands, including the compact driving HUD. */
+.cab-signal .hud .hud-lim{background:#071a21;border:1px solid #559688;color:#91f9cc;border-radius:4px;font-family:var(--f-digit);line-height:1}
+.cab-signal .hud #hLim:before{content:'ATP';font:700 9px/1 monospace;letter-spacing:.07em}
+.cab-signal .hud #hNLv{color:#ffcf88;border-color:#a47d48}
+.cab-signal #roLimit:not(.warn){color:#91f9cc}

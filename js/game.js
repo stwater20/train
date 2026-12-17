@@ -19,9 +19,12 @@ function toast(msg, kind){ toastEl.textContent=msg; toastEl.className='toast'+(k
 function penal(p,key,msg){ if(S.tour) return; p=Math.round(p*DIFF.penK); S.score-=p; S.pens[key]=(S.pens[key]||0)+p; toast(msg+' −'+p,'bad'); }
 
 /* ---------- simulation ---------- */
-function currentLimit(){
-  let lim=LINE_MAX; const p=S.pos;
-  for(const L of activeLimits()) if(p>=L.s && p<=L.e+TRAIN_LEN) lim=Math.min(lim,L.v);
+// In cab-signalled gameplay, speed codes change at the section boundary.
+const limitEnd=zone=>zone.e+(ROUTE.mrt?0:TRAIN_LEN);
+const inSpeedZone=(zone,p)=>p>=zone.s&&(ROUTE.mrt?p<zone.e:p<=limitEnd(zone));
+function currentLimit(p=S.pos){
+  let lim=LINE_MAX;
+  for(const L of activeLimits()) if(inSpeedZone(L,p)) lim=Math.min(lim,L.v);
   if(S.yellowUntil>0 && p<S.yellowUntil) lim=Math.min(lim,45);
   return lim;
 }
@@ -115,7 +118,11 @@ function step(dt){
     if(S.dwell<=0){
       S.doors=false; doorSound(false);
       if(S.next>=STATIONS.length-1){ endGame(); return; }
-      S.next++; if(typeof driveDoorsClosed==='function'){ driveDoorsClosed(); toast(L('車門關閉，等待車掌發車信號','Doors closed — wait for the conductor’s signal','ドア閉、車掌の発車合図を待つ')); } else toast(L('車門關閉，可以發車','Doors closed, ready to depart','ドア閉、発車できます'),'good'); extrasDepart();
+      S.next++;
+      driveDoorsClosed();
+      if(!ROUTE.mrt) toast(L('車門關閉，等待車掌發車信號','Doors closed — wait for the conductor’s signal','ドア閉、車掌の発車合図を待つ'));
+      else toast(L('車門關閉，可以發車','Doors closed, ready to depart','ドア閉、発車できます'),'good');
+      extrasDepart();
     }
   } else {
     const st=STATIONS[S.next];
@@ -277,13 +284,13 @@ const HELP_ZH=`<div class="helphead"><div><p class="eyebrow">區間車司機手�
     <li>估好煞車距離再開始煞：從 90 km/h 用 B8 大約要 300 m，用 B4 大約要 600 m。</li>
     <li>剩 80 m 時下方會出現「停車誤差」量尺，黃色三角形是車頭位置，藍線是停車位置標。</li>
     <li>最後幾公尺改用 B1–B2 微調，讓車頭停在月台上藍色「${CARS()}」標前面。</li>
-    <li>完全停住後按 <kbd>空白鍵</kbd> 開門，旅客上車 10 秒後自動關門，就能再出發。</li>
+    <li>完全停住後按 <kbd>空白鍵</kbd> 開門，旅客上下車後自動關門，就能再出發。</li>
   </ol>
   <p>停車誤差在 0.5 m 內 <b>+100</b>，1 m 內 +80，3 m 內 +55，8 m 內 +25，15 m 內 +5。衝過停車位置 15 m 以上算<b>過站，−60</b>。停太前面（還差 15 m 以上）則不能開門，要再慢慢往前移。</p></section>
 <section><h3>速限</h3>
   <ul>
-    <li>路旁白底黑字的數字牌是<b>限速標</b>，畫斜線的牌子是<b>解除標</b>。本線沒有其他限制時為 ${LINE_MAX} km/h。</li>
-    <li>過了解除標還不能馬上加速：要等<b>整列車尾端</b>也通過才解除，列車長 80 m。「目前限速」下方會顯示還剩幾公尺。</li>
+    ${ROUTE.mrt?'<li>確認車門關妥即可起步。以駕駛台的 <b>ATP 速限</b>為準，看到速限提高後再加速。</li>':`<li>路旁白底黑字的數字牌是<b>限速標</b>，畫斜線的牌子是<b>解除標</b>。本線沒有其他限制時為 ${LINE_MAX} km/h。</li>
+    <li>過了解除標還不能馬上加速：要等<b>整列車尾端</b>也通過才解除，列車長 ${TRAIN_LEN} m。「目前限速」下方會顯示還剩幾公尺。</li>`}
     <li>超速 1 km/h 以上，每秒扣 2 分。超速 5 km/h 以上，<b>ATP 會強制煞車並扣 30 分</b>，降到限速以下才會交還控制。</li>
   </ul></section>
 <section><h3>號誌</h3>

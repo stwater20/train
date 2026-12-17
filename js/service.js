@@ -13,7 +13,7 @@ const serviceLabels={
   stops:L('停靠','Stops','停車'),
 };
 const jobKeys=['peak','eco','works'];
-// 預先挑選避開月台、平交道的施工路段。限速須等車尾通過才解除。
+// 預先挑選避開月台、平交道的施工路段。捷運以車內速限指令為準。
 const workZones=ROUTE.metro ? STATIONS.slice(1).filter((_,i)=>i%4===0).map(st=>({
   s:st.pos-320,e:st.pos-255,v:Math.min(40,LINE_MAX-15),work:true
 })) : {
@@ -36,7 +36,7 @@ const activeLimits=()=>S.job?.limits||LIMITS;
 const jobText={
   peak:L('載重會影響加速。停妥後依月台方向開門，每站第一次都要選對。','Extra weight changes acceleration. Choose the platform side correctly on your first try at every stop.','乗客の重さで加速が変わります。全駅で最初から正しい側のドアを開けましょう。'),
   eco:L(`加速後回 N 檔，累積滑行 ${coastTarget} m（全程 ${ecoPct}%）。`,`Coast in neutral for ${coastTarget} m (${ecoPct}% of the route).`,`加速したら N に戻し、合計 ${coastTarget} m（全線の ${ecoPct}%）を惰行。`),
-  works:L('遵守兩段橘色臨時速限，車尾通過解除牌後才可加速。','Observe both orange limits until the rear of the train clears each end board.','オレンジ色の徐行区間が2か所。最後尾が解除標を通過するまで制限を守りましょう。'),
+  works:ROUTE.mrt?L('依車內 ATP 速限通過施工區，看到速限提高後再加速。','Follow the temporary ATP limit in the cab. Accelerate only when it rises.','工事区間では車内のATP制限速度に従い、表示が上がってから加速します。'):L('遵守兩段橘色臨時速限，車尾通過解除牌後才可加速。','Observe both orange limits until the rear of the train clears each end board.','オレンジ色の徐行区間が2か所。最後尾が解除標を通過するまで制限を守りましょう。'),
 };
 function jobStars(n){
   return `<span class="job-stars" aria-label="${n} / 3"><b>${'★'.repeat(n)}</b>${'☆'.repeat(3-n)}</span>`;
@@ -92,14 +92,14 @@ function beginService(options){
     const st=STATIONS[S.next];
     S.pos=st.pos-d; S.notch=S.eff=0;
     S.sig={phase:3,aspect:'G',timer:0};
-    const minLimit=LIMITS.reduce((v,l)=>l.e+TRAIN_LEN>S.pos&&l.s<=st.pos?Math.min(v,l.v):v,LINE_MAX);
+    const minLimit=LIMITS.reduce((v,l)=>limitEnd(l)>S.pos&&l.s<=st.pos?Math.min(v,l.v):v,LINE_MAX);
     S.v=Math.min(48,minLimit*.88)/3.6;
     S.t=Math.max(0,st.arr-d/S.v-S.v/1.1);
   }
   $('doorChoice').hidden=true;
   $('tripStrip').hidden=S.tour;
   if(R3?.workSigns) R3.workSigns.visible=mode==='works';
-  if(mode==='works' && !R3.workSigns) buildWorkSigns();
+  if(!ROUTE.mrt && mode==='works' && !R3.workSigns) buildWorkSigns();
   serviceHud();
 }
 function serviceStep(prev){
@@ -110,8 +110,8 @@ function serviceStep(prev){
   if(j.mode==='works'){
     workZones.forEach((z,i)=>{
       if(prev<z.s-400&&S.pos>=z.s-400) toast(L('前方施工，限速 ','Track work ahead · ','この先徐行 ')+z.v+' km/h');
-      if(S.pos>=z.s&&S.pos<=z.e+TRAIN_LEN&&S.v*3.6>z.v+1) j.violations[i]=true;
-      if(prev<z.e+TRAIN_LEN&&S.pos>=z.e+TRAIN_LEN) toast(L('車尾通過，臨時速限解除','Rear clear. Temporary limit lifted.','最後尾通過、徐行解除'));
+      if(inSpeedZone(z,S.pos)&&S.v*3.6>z.v+1) j.violations[i]=true;
+      if(prev<limitEnd(z)&&S.pos>=limitEnd(z)) toast(ROUTE.mrt?'ATP · '+currentLimit()+' km/h':L('車尾通過，臨時速限解除','Rear clear. Temporary limit lifted.','最後尾通過、徐行解除'));
     });
   }
   if(!S.doors && j.mode==='peak' && !readyForDoors()) $('doorChoice').hidden=true;
@@ -161,9 +161,9 @@ function serviceProgress(){
     case 'peak':return (STATIONS[S.next].plat==='I'?L('右門','Right','右扉'):L('左門','Left','左扉'))+' · '+j.confirmed+'/'+stopCount;
     case 'eco':return Math.floor(j.coast)+' / '+coastTarget+' m · '+nLabel(S.eff);
     case 'works':{
-      const z=workZones.find(z=>S.pos<=z.e+TRAIN_LEN);
+      const z=workZones.find(z=>S.pos<limitEnd(z));
       if(!z) return L('已解除','Clear','解除');
-      return z.v+' km/h · '+(S.pos<z.s?Math.ceil(z.s-S.pos)+' m':L('剩 ','Left ','残り ')+Math.ceil(z.e+TRAIN_LEN-S.pos)+' m');
+      return z.v+' km/h · '+(S.pos<z.s?Math.ceil(z.s-S.pos)+' m':L('剩 ','Left ','残り ')+Math.ceil(limitEnd(z)-S.pos)+' m');
     }
     default:return serviceLabels.stops+' '+S.log.filter(r=>!r.miss).length+'/'+stopCount;
   }

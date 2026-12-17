@@ -94,6 +94,23 @@ async function main(){
         action(side);
         const boarded=S.doors&&S.log.length===1&&S.job.confirmed===0&&S.job.load<=S.job.capacity;
 
+        if(ROUTE.mrt){
+          setNotch(3);
+          if(S.notch>0)throw Error('Power with doors open');
+          S.dwell=.005;
+          step(1/60);
+          setNotch(3);
+          if(S.notch!==3||S.depHold||!S.depOK||S.depPen)throw Error('Metro departure held after closing doors');
+          start('regular');
+          if(!S.depOK||currentLimit(LIMITS[0].e)!==LINE_MAX)throw Error('Metro cab limit not released');
+          start('works');
+          const z=workZones[0];
+          if(currentLimit(z.e-.1)!==z.v||currentLimit(z.e)!==LINE_MAX)throw Error('Metro work zone limit');
+        }else if(ROUTE.key==='hualien'){
+          start('regular');
+          if(S.depOK||!inSpeedZone(LIMITS[0],LIMITS[0].e+1))throw Error('Railway departure or rear clearance');
+        }
+
         const bonuses=[];
         for(let i=0;i<2;i++){
           start('eco');

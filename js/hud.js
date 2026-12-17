@@ -102,13 +102,17 @@ function hud(now){
     el.slack.classList.toggle('warn',slack<0);
   }
   el.limit.textContent=lim; el.hLim.textContent=lim;
-  let sub='km/h'; const p=S.pos;
-  for(const Lm of activeLimits()) if(p>Lm.e && p<=Lm.e+TRAIN_LEN && Lm.v===lim){ sub=L('尾端通過還需 ','Rear clears in ','最後尾通過まで ')+Math.ceil(Lm.e+TRAIN_LEN-p)+' m'; }
+  let sub=ROUTE.mrt?'ATP · km/h':'km/h'; const p=S.pos;
+  if(!ROUTE.mrt)for(const Lm of activeLimits()) if(p>Lm.e && p<=Lm.e+TRAIN_LEN && Lm.v===lim){ sub=L('尾端通過還需 ','Rear clears in ','最後尾通過まで ')+Math.ceil(Lm.e+TRAIN_LEN-p)+' m'; }
   if(S.yellowUntil>0 && p<S.yellowUntil && lim===45) sub=L('黃燈注意運轉','Yellow: caution','注意運転');
   el.limitSub.textContent=sub;
   el.limit.classList.toggle('warn',S.v*3.6>lim+1);
   const dSig=SIGNAL_POS-p;
-  if(dSig>0 && dSig<1600){ el.sig.className='lamp '+S.sig.aspect; el.sig.lastChild.textContent=SIGNAME[S.sig.aspect]; el.sigSub.textContent=L('第 32 號閉塞號誌 · ','Block signal 32 · ','第32号閉塞信号 · ')+Math.round(dSig)+' m'; }
+  if(ROUTE.mrt){
+    el.sig.className='lamp '+(S.doors?'Y':'G');
+    el.sig.lastChild.textContent=S.doors?L('開門','Open','開扉'):L('關妥','Closed','閉扉');
+    el.sigSub.textContent=S.doors?L('動力鎖定','Power locked','力行不可'):L('動力允許','Power enabled','力行可');
+  }else if(dSig>0 && dSig<1600){ el.sig.className='lamp '+S.sig.aspect; el.sig.lastChild.textContent=SIGNAME[S.sig.aspect]; el.sigSub.textContent=L('第 32 號閉塞號誌 · ','Block signal 32 · ','第32号閉塞信号 · ')+Math.round(dSig)+' m'; }
   else { el.sig.className='lamp'; el.sig.lastChild.textContent='—'; el.sigSub.textContent= dSig<=0 ? L('已通過','Passed','通過済み') : L('前方無號誌','No signal ahead','前方に信号なし'); }
   const items=[];
   activeLimits().forEach(Lm=>{ const d=Lm.s-p; if(Lm.s>0 && d>0 && d<900) items.push([d,L('限速 ','Limit ','制限 ')+Lm.v]); });

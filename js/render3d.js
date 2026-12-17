@@ -990,7 +990,7 @@ function init3D(){
   /* signs */
   const numTex=(txt,bg,fg,border)=>signTex(256,200,(x,w,h)=>{ x.fillStyle=border||bg; x.fillRect(0,0,w,h); x.fillStyle=bg; x.fillRect(14,14,w-28,h-28); x.fillStyle=fg; x.font='700 128px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,w/2,h/2+8); });
   function signAt(s,lat,hBoard,w,h,map){ const g=new T.Group(); g.add(postMesh(hBoard,0.045)); const b=board(w,h,0.05,map); b.position.y=hBoard+h/2; b.castShadow=true; g.add(b); place(g,s,lat,0); scene.add(g); if(VALLEY)valleyChunks.push([g,s,s]); return g; }
-  LIMITS.forEach(Lm=>{ if(Lm.s>0) signAt(Lm.s,-2.5,2.4,0.8,0.62,numTex(String(Lm.v),'#fbfbf6','#151515','#151515'));
+  if(!ROUTE.mrt) LIMITS.forEach(Lm=>{ if(Lm.s>0) signAt(Lm.s,-2.5,2.4,0.8,0.62,numTex(String(Lm.v),'#fbfbf6','#151515','#151515'));
     signAt(Lm.e,-2.5,2.4,0.62,0.62,signTex(128,128,(x,w,h)=>{ x.fillStyle='#fbfbf6'; x.fillRect(0,0,w,h); x.strokeStyle='#151515'; x.lineWidth=18; x.beginPath(); x.moveTo(0,h); x.lineTo(w,0); x.stroke(); x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); })); });
   const whistle=signTex(128,128,(x,w,h)=>{ x.fillStyle='#fbfbf6'; x.fillRect(0,0,w,h); x.strokeStyle='#151515'; x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); x.fillStyle='#151515'; x.font='700 88px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText((JP||ROUTE.jpSign)?'笛':'鳴',w/2,h/2+6); });
   // 鳴笛標放在平交道前 300 m；如果剛好落在月台上，就往前移到月台開始之前
@@ -1424,7 +1424,16 @@ function init3D(){
     const dst=ROUTE.dest?(J?ROUTE.dest.ja:LANG==='en'?ROUTE.dest.en:ROUTE.dest.name):signName(STATIONS[STATIONS.length-1]);
     x.fillStyle='#fff'; x.textBaseline='middle'; x.textAlign='left'; x.font='700 26px '+FONT; x.fillText(KIND,14,27,106);
     x.textAlign='right'; x.font='700 28px '+FONT; x.fillText(J?dst+' 行':LANG==='en'?'for '+dst:'往 '+dst,w-14,27,244);
-    x.textAlign='left'; x.fillStyle='#7fe0a0'; x.font='600 54px ui-monospace,Menlo,monospace'; x.fillText(fmtClock(BASE_CLOCK+(S.t||0)),14,106);
+    if(ROUTE.mrt){
+      const limit=currentLimit(), alert=S.atpOver||S.v*3.6>limit+1;
+      x.textAlign='left'; x.font='bold 36px '+FONT;
+      x.fillStyle=alert?'#ff7769':'#85f4c5'; x.fillText('ATP',13,104);
+      x.textAlign='right'; x.font='bold 83px monospace'; x.fillText(limit,256,105);
+      x.font='bold 29px '+FONT; x.fillText('km/h',366,112);
+    }else{
+      x.textAlign='left'; x.fillStyle='#7fe0a0'; x.font='600 54px ui-monospace,Menlo,monospace'; x.fillText(fmtClock(BASE_CLOCK+(S.t||0)),14,106);
+    }
+    x.textAlign='left';
     const nx=STATIONS[S.next]; x.fillStyle='#9fb0b8'; x.font='22px '+FONT; x.fillText(J?'次':L('下一站','Next','次'),14,166);
     x.fillStyle='#ffd27a'; x.font='700 34px '+FONT; x.fillText(nx?signName(nx):'—',J?54:LANG==='en'?72:96,166,192);
     if(nx){ x.textAlign='right'; x.fillStyle='#9fb0b8'; x.font='20px '+FONT; x.fillText(fmtClock(BASE_CLOCK+nx.arr).slice(0,5),w-14,166); }
@@ -1646,7 +1655,13 @@ function render(dt){
     C.needle.rotation.z=-(dialAngle(S.v*3.6)+Math.PI/2);
     C.doorLamp.material.color.setHex(S.doors?0x46ff8a:0x163a22); C.atpLamp.material.color.setHex((S.atpOver||S.atpSig||S.spad)?0xff4a3d:0x3a1614);
     const key=DIFF.key+ENV.key+LANG; if(C.cardKey!==key){ C.cardKey=key; C.drawCard(); }
-    if(C.group.visible){ const mk=Math.floor(S.t||0)+'|'+S.next+'|'+LANG+'|'+TRAIN.key+(window.HACK?'|h'+Math.round(S.v*3.6):''); if(C.monKey!==mk){ C.monKey=mk; C.drawMon(); } } }
+    if(C.group.visible){
+      const limit=ROUTE.mrt?currentLimit():null;
+      const display=ROUTE.mrt?limit+'|'+(S.atpOver||S.v*3.6>limit+1):Math.floor(S.t||0);
+      const mk=display+'|'+S.next+'|'+LANG+'|'+TRAIN.key+(window.HACK?'|h'+speed:'');
+      if(C.monKey!==mk){ C.monKey=mk; C.drawMon(); }
+    }
+  }
   // 鳥群飛行與拍翅
   R3.birds.forEach(g=>{ const u=g.userData; g.position.x+=u.vx*dt; g.position.z+=u.vz*dt; g.rotation.y=Math.atan2(u.vx,u.vz); u.ph+=dt*7; g.children.forEach((l,k)=>{ l.scale.y=0.4+Math.abs(Math.sin(u.ph+k*0.6)); }); });
   // 太陽光暈：只在太陽夠亮、在地平線上時出現

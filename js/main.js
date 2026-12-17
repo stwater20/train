@@ -44,6 +44,10 @@ function applyStaticText(){
 }
 function boot(data){
   applyStaticText();
+  if(ROUTE.mrt){
+    document.body.classList.add('cab-signal');
+    $('roSig').previousElementSibling.textContent=L('車門連鎖','Door interlock','ドア連動');
+  }
   rideUI(); setPassenger(false); serviceUI();
   for(const [id,icon,key] of [['bShot','camera','K'],['bFull','full'],['bPause2','pause','P'],['bHelp','help','?']]){
     const b=$(id), label=b.getAttribute('aria-label');
@@ -90,9 +94,9 @@ let loadingCab=false, engineReady=loadEngine();
 async function prepareCab(){
   loadingCab=true;
   const TIPS=[L('停車誤差 3 m 內可以蓋到車站紀念章','Stop within 3 m to collect the station stamp','誤差 3 m 以内で駅スタンプ獲得'),
-    L('速限要等整列車尾端通過才解除','A limit ends only when the rear of the train has passed','制限は最後尾が抜けるまで続きます'),
+    ROUTE.mrt?L('確認車門關閉即可起步，行駛時看車內 ATP 速限','Depart once the doors close. Follow the ATP speed in the cab.','ドアが閉まれば発車できます。車内のATP制限速度に従いましょう。'):L('速限要等整列車尾端通過才解除','A limit ends only when the rear of the train has passed','制限は最後尾が抜けるまで続きます'),
     L('雨天軌道濕滑，起步用 P2–P3 比較不會空轉','On wet rails, start with P2–P3 to avoid wheel slip','雨の日は P2–P3 で起動すると空転しにくい'),
-    L('平交道前的鳴笛標過後按 H 鳴笛有加分','Sound the horn after the whistle board for a bonus','汽笛標識の後で警笛を鳴らすと加点'),
+    ROUTE.mrt?L('車內速限提高後再加速','Wait for the cab limit to rise before accelerating.','車内の制限速度が上がってから加速しましょう。'):L('平交道前的鳴笛標過後按 H 鳴笛有加分','Sound the horn after the whistle board for a bonus','汽笛標識の後で警笛を鳴らすと加点'),
     L('專業模式拿到好成績可以解鎖新車種','Good results in Pro mode unlock new trains','上級モードの好成績で新車両が解除されます')];
   const ld=document.getElementById('loading'), tip=document.getElementById('ldTip');
   if(ld){ ld.querySelector('.ld-title').textContent=ROUTE.title; tip.textContent=TIPS[(Math.random()*TIPS.length)|0]; }

@@ -16,7 +16,7 @@ const CALLS={
 const callText=c=> DJP ? (LANG==='en'?c.en:c.ja) : (LANG==='en'?c.en:LANG==='ja'?c.ja:c.zh);
 
 function driveStart(){
-  S.depOK = S.practice||!!S.tut; S.depHold = S.tut?0:1.6; S.depPen=false;
+  S.depOK = !!(ROUTE.mrt||S.practice||S.tut); S.depHold = S.depOK?0:1.6; S.depPen=false;
   S.calls={ok:0,tot:0}; S.cue=null; S.cueSeen={};
   S.comfort=100; S.cmfNote=0; S._pa=0; S._pv=0; S.ebSeen=false;
   S.obs=null;
@@ -54,7 +54,11 @@ function driveCanPower(){
   if(!S.depPen){ S.depPen=true; penal(15,'dep',L('未等發車信號就起步','Moved off before the departure signal','発車合図の前に起動')); }
   S.depOK=true; return true;
 }
-function driveDoorsClosed(){ S.depOK=false; S.depHold=1.8+Math.random()*1.4; S.depPen=false; }
+function driveDoorsClosed(){
+  S.depOK=!!ROUTE.mrt;
+  S.depHold=S.depOK?0:1.8+Math.random()*1.4;
+  S.depPen=false;
+}
 function departSignal(){
   S.depOK=true;
   toast(DJP?L('車掌發車信號（蜂鳴器）：可以發車','Conductor’s buzzer: clear to depart','車掌から発車合図（ブザー）'):L('車掌吹哨：可以發車','Conductor’s whistle: clear to depart','車掌の笛：発車できます'),'good');
@@ -66,12 +70,12 @@ function departSignal(){
 }
 
 /* 停妥後、開門前：喚呼「停車位置好」 */
-function driveDoorsOpen(){ if(S.cue && S.cue.key.startsWith('stop')) cueClear(); }
+function driveDoorsOpen(){ if(ROUTE.mrt) S.depOK=false; if(S.cue && S.cue.key.startsWith('stop')) cueClear(); }
 
 /* 每個物理步驟呼叫一次 */
 function driveStep(dt,prev){
   // 發車信號
-  if(!S.depOK && !S.doors){ S.depHold-=dt; if(S.depHold<=0) departSignal(); }
+  if(!ROUTE.mrt && !S.depOK && !S.doors){ S.depHold-=dt; if(S.depHold<=0) departSignal(); }
   // 喚呼提示：過期就收起來
   if(S.cue){ const u=S.cue.until; if((u.t && S.t>u.t) || (u.pos && S.pos>u.pos) || (u.fn && u.fn())) cueClear(); }
   if(!S.cue && !S.doors){
