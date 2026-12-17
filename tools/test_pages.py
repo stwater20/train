@@ -16,6 +16,7 @@ def main():
     pages = {page_path(lang,key):lang for lang in PATHS for key in [None]+ROUTE_KEYS}
     guide = {'/metro/'} | {f'/metro/{key}/' for key in LINES} | {station_path(name) for name in BY_NAME}
     pages.update(dict.fromkeys(guide,'zh'))
+    pages['/dispatch/']='zh'
     sitemap = ElementTree.parse(root/'sitemap.xml')
     urls = [loc.text for loc in sitemap.findall('{*}url/{*}loc')]
     assert len(urls)==len(pages) and set(urls)=={SITE+path for path in pages}
@@ -51,6 +52,7 @@ def main():
         path=todo.pop()
         seen.add(path)
         todo.update(links[path]-seen)
+    assert '/dispatch/' in seen
     assert guide <= seen, guide-seen
     active = {n for n, pairs in BY_NAME.items() if any(not LINES[k]['planned'] for k,c in pairs)}
     assert set(SPOTS)==active, set(SPOTS)^active

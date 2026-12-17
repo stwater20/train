@@ -23,12 +23,14 @@ function railFacade(T,tex,floors,office){
         rect('#eef8fc44',x+pad+2,y+6,a*.28,b*.66);
         if(rnd(n+5)>.48) rect('#cbc6a8af',x+pad,y+5,a,dy*(.1+rnd(n+1)*.4));
         if(!office){
+          rect('#39474e',x,y+dy*.55,dx,1.7);
+          for(let k=0;k<5;k++)rect('#697779',x+dx*k/5,y+dy*.55,1.7,dy*.21);
           rect('#f1eee0',x,y+dy*.76,dx,dy*.135);
           rect('#727879',x,y+dy*.895,dx,dy*.105);
           if(rnd(n+15)<.38){
             rect('#8e8f82',x+2,y+dy*.58,dx*.42,dy*.3);
             rect('#e7e4d3',x,y+dy*.55,dx*.42,dy*.29);
-            ctx.fillStyle='#777d79';ctx.beginPath();ctx.arc(x+dx*.16,y+dy*.69,dy*.101,0,7);ctx.fill();
+            ctx.fillStyle='#777d79';ctx.beginPath();ctx.arc(x+dx*.195,y+dy*.69,Math.min(dx*.14,dy*.101),0,7);ctx.fill();
           }
           if(i%3===2) rect('#27494c60',x,y,dx,dy*.12);
         }else{
@@ -199,26 +201,28 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
     }
   }
   function cedars(list){
-    const positions=[],colors=[];
-    // Drooping whorls, ragged tips, dark undersides and a narrow exposed crown.
-    function vertex(a,y,r,tone){
-      positions.push(Math.cos(a)*r,y,Math.sin(a)*r);
-      colors.push(tone*.8,tone,tone*.94);
-    }
-    for(let j=0;j<7;j++)for(let i=0;i<9;i++){
-      const t=j/7,y=.04+t*.95,a=i*2*Math.PI/9+j*.73,b=a+2*Math.PI/9;
-      const r=.89*(1-t*.83),v=.43+t*.54+rnd(i+j*9)*.25;
-      vertex(a,y,r*.72,v);vertex(0,Math.min(1,y+.29),0,v*1.46);
-      vertex((a+b)/2,y-.065*r,r*(1+rnd(i*7+j)*.32),v*.66);
-      vertex((a+b)/2,y-.065*r,r*(1+rnd(i*7+j)*.32),v*.66);
-      vertex(0,Math.min(1,y+.29),0,v*1.46);vertex(b,y,r*.72,v);
-    }
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-    g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
-    const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+    const needles=tex(384,768,x=>{
+      x.strokeStyle='#455446';x.lineWidth=8;
+      x.beginPath();x.moveTo(192,16);x.lineTo(192,767);x.stroke();
+      for(let j=0;j<235;j++){
+        const t=1-j/235,a=192+(rnd(j+9)-.5)*13,b=10+t*647;
+        const reach=(j%2?1:-1)*(12+158*t**.82)*(.36+.64*rnd(j+88));
+        const dy=7+Math.abs(reach)*(.31+rnd(j+946)*.37);
+        for(let n=0;n<46;n++){
+          const u=n/46,z=j*46+n;
+          const w=a+reach*u,h=b+dy*u+Math.sin(u*3.14)*t*24;
+          x.strokeStyle=['#667d64','#8a9667','#b0c781','#dee39a'][Math.floor(rnd(z+237)*4)];
+          x.lineWidth=2+3*rnd(z);
+          x.beginPath();x.moveTo(w,h-6);
+          x.lineTo(w+Math.sign(reach)*(1-u)*25,h+5+(1-u)*rnd(z+40)*47);x.stroke();
+        }
+      }
+    });
+    const g=M.canopy.clone(),p=g.attributes.position;
+    for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)/2.31+.5);
+    const m=new T.MeshLambertMaterial({map:needles,alphaTest:.31,emissive:0x101912});
     batch(g,m,list.filter(t=>Math.abs(t.lat)<95),460,true);
-    batch(new T.ConeGeometry(1,1,7).translate(0,.5,0),M.crown,list.filter(t=>Math.abs(t.lat)>=95),970);
+    batch(g,m,list.filter(t=>Math.abs(t.lat)>=95),970);
   }
   function pines(list){
     for(const o of list){
@@ -588,7 +592,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
     }
     batch(cube,plain,boxes,740,true);
     batch(cube,new T.MeshBasicMaterial({toneMapped:false}),lights,720);
-    batch(BLOCK?cube:new T.IcosahedronGeometry(1,0),M.crown,trees,620,true);
+    batch(M.canopy||cube,M.leaves||M.crown,trees,620,true);
     batch(new T.ConeGeometry(.75,1,4).rotateY(Math.PI/4),M.metalRoof,roofs,840,true);
   }
   const api={tokyo,freeway,platform,finish,lighting,nearby,homes,cedars,pines,cover,river,get office(){return facade(18,true);}};

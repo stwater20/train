@@ -198,6 +198,7 @@ def page_path(lang, route=None):
 
 def nav_html(lang):
     items = ''.join(f'<li><a href="{page_path(lang, r)}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
+    items += '<li><a href="/dispatch/">夜班調度室</a></li>'
     langs = ''.join(f'<li><a href="{page_path(l)}" hreflang="{HTML_LANG[l]}">{n}</a></li>' for l, n in (('zh','中文'),('en','English'),('ja','日本語')))
     return f'<nav class="seolinks" aria-label="{NAV_LABEL[lang]}"><ul>{items}</ul><ul>{langs}</ul></nav>'
 
@@ -399,7 +400,7 @@ def main():
             img = f'\n    <image:image><image:loc>{SITE}/{og_file}</image:loc></image:image>' if os.path.exists(os.path.join(ROOT, og_file)) else ''
             urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>\n    <lastmod>{today}</lastmod>{links}{img}\n  </url>'
     guide_paths = build_metro(ROOT, SITE, src_out)
-    for path in guide_paths:
+    for path in [*guide_paths, '/dispatch/']:
         urls += f'\n  <url><loc>{SITE}{path}</loc></url>'
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">{urls}\n</urlset>\n')

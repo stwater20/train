@@ -9,7 +9,7 @@ from metro_data import STATIONS, LINES, NOTES, WALK
 from metro_spots import SPOTS
 
 VERSION = '2026121609'
-SCENE_VERSION = '2026121702'
+SCENE_VERSION = '2026121706'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Metro guide & simulator (中文)', 'ja':'台北・新北・基隆・桃園の路線案内（中文）'}
 BY_NAME = {n:[] for n in NOTES}
 for key, line in LINES.items():

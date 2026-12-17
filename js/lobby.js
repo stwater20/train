@@ -337,13 +337,24 @@ function showLobby(){
       ${challengeHTML()}
       ${heroHTML()}
       <div class="prepare"><div id="cabPicks" class="platform"></div></div>
-      <div class="platform metro-entry">
-        <a href="/metro/">
+      <div class="platform lobby-entries">
+        <a class="dispatch-entry" href="/dispatch/">
+          <svg viewBox="0 0 52 40" width="48" aria-hidden="true" fill="none" stroke-width="3">
+            <path stroke="#65eade" d="M3 20h11C26 20 22 7 35 7h12"/>
+            <path stroke="#ffba54" d="M14 20c12 0 8 13 21 13h12"/>
+            <circle cx="14" cy="20" r="5" fill="#142432" stroke="#f3f5ec"/>
+            <circle cx="46" cy="7" r="4" fill="#65eade"/><circle cx="46" cy="33" r="4" fill="#ffba54"/>
+          </svg>
+          <span><strong>${L('夜班調度室','Night Dispatch','夜の運行指令室')}</strong>
+          <small>${L('俯視港都路網，跟著節拍切換道岔','Route trains to the beat · 中文','リズムに合わせて進路を切替・中国語')}</small></span>
+          <b>${L('開始調度','Play','プレイ')}</b>
+        </a>
+        <div class="metro-entry"><a href="/metro/">
           <span class="route-bars" aria-hidden="true"><i></i><i></i><i></i></span>
           <span><strong>${L('北北基捷運・桃園機捷','Metro lines & stations','台北・新北・基隆・桃園の路線案内')}</strong>
           <small>${L('查站名、找轉乘，選一段自己開','Choose a section to drive · Guide in Chinese','駅・乗換検索と区間運転（中国語）')}</small></span>
           <b>${L('捷運導覽','Explore','路線一覧')}</b>
-        </a>
+        </a></div>
       </div>
       ${catalogueHTML()}
       <section class="platform route-guide"><h2>${LINE_NAME} · ${lobbyLabel.stops}</h2><div id="lineNotes"></div></section>

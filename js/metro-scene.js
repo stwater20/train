@@ -295,7 +295,7 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
     inst(new T.CylinderGeometry(1,1,1,9),M.post,tanks);
     inst(new T.ConeGeometry(.78,1,4).rotateY(Math.PI/4),M.metalRoof,roofs);
     inst(solid,M.trunk,trunks);
-    inst(BLOCK?solid:new T.IcosahedronGeometry(1,0),M.crown,crowns);
+    inst(M.canopy||solid,M.leaves||M.crown,crowns);
     inst(metroRidge(T),new T.MeshLambertMaterial({vertexColors:true}),hills);
     R3x.facades=facades;
   }

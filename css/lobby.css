@@ -437,20 +437,20 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 }
 
 /* 全路網入口 */
-.lobby .metro-entry a{display:flex;align-items:center;gap:20px;padding:18px 22px;margin-top:28px;background:var(--panel-3);border:1px solid var(--line);border-radius:9px}
-.lobby .metro-entry a:hover{border-color:var(--amber)}
-.metro-entry strong{font-size:19px}
-.metro-entry small{color:var(--muted);font-size:14px;margin-left:18px}
-.metro-entry b{font-size:15px;margin-left:auto;color:var(--amber);white-space:nowrap}
+.lobby .lobby-entries a{display:flex;align-items:center;gap:20px;padding:18px 22px;margin-top:28px;background:var(--panel-3);border:1px solid var(--line);border-radius:9px}
+.lobby .lobby-entries a:hover{border-color:var(--amber)}
+.lobby-entries strong{font-size:19px}
+.lobby-entries small{color:var(--muted);font-size:14px;margin-left:18px}
+.lobby-entries b{font-size:15px;margin-left:auto;color:var(--amber);white-space:nowrap}
 .route-bars{display:flex;flex-direction:column;gap:6px;transform:skew(-25deg);flex-shrink:0}
 .route-bars i{width:48px;height:5px;background:#d92945;border-radius:2px}
 .route-bars i:nth-child(2){background:#1fa178}
 .route-bars i:nth-child(3){background:#549cde}
-@media(max-width:900px){.metro-entry small{display:block;margin:2px 0 0}}
+@media(max-width:900px){.lobby-entries small{display:block;margin:2px 0 0}}
 @media(max-width:620px){
-  .lobby .metro-entry a{padding:14px 12px;gap:10px;margin-top:18px}
-  .metro-entry strong{font-size:16px}
-  .metro-entry small,.metro-entry b{font-size:12px}
+  .lobby .lobby-entries a{padding:14px 12px;gap:10px;margin-top:18px}
+  .lobby-entries strong{font-size:16px}
+  .lobby-entries small,.lobby-entries b{font-size:12px}
   .route-bars{display:none}
 }
 .lobby .full-line{display:inline-block;margin-top:14px;color:var(--amber);font-weight:bold}

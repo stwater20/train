@@ -13,10 +13,15 @@ function paintDialFace(ctx,size){
   ctx.save();
   ctx.translate(r,r);
   ctx.scale(r/100,r/100);
-  ctx.fillStyle='#091118';
+  const rim=ctx.createLinearGradient(0,-100,0,100);
+  ['#849398','#2f4049','#142029','#080d12','#576772'].forEach((c,i)=>rim.addColorStop(i/4,c));
+  ctx.fillStyle=rim;ctx.beginPath();ctx.arc(0,0,100,0,7);ctx.fill();
+  const dial=ctx.createRadialGradient(0,-27,4,0,0,97);
+  dial.addColorStop(0,'#243540');dial.addColorStop(.88,'#0b141d');dial.addColorStop(1,'#05090c');
+  ctx.fillStyle=dial;
   ctx.strokeStyle='#354653';
   ctx.lineWidth=2;
-  ctx.beginPath(); ctx.arc(0,0,98,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,96,0,Math.PI*2); ctx.fill(); ctx.stroke();
   ctx.strokeStyle='#465767'; ctx.lineWidth=4;
   ctx.beginPath(); ctx.arc(0,0,90,dialStart,dialEnd); ctx.stroke();
   ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -29,10 +34,13 @@ function paintDialFace(ctx,size){
       ctx.fillStyle='#d5dfe7'; ctx.fillText(v,x*61,y*61);
     }
   }
+  ctx.fillStyle='#060e12';ctx.fillRect(-34,24,68,36);
+  ctx.strokeStyle='#324550';ctx.strokeRect(-34,24,68,36);
   ctx.fillStyle='#aabcca'; ctx.font='11px Arial, sans-serif'; ctx.fillText('km/h',0,74);
   ctx.restore();
 }
 const dialFace=document.createElement('canvas');
+function brakePressure(){return S.phase==='run'? Math.round(Math.max(0,-S.curF)/ROUTE.ebDecel*440) : 440;}
 function drawGauge(lim){
   const width=gcv.clientWidth;
   if(!width) return;
@@ -111,7 +119,7 @@ function hud(now){
   el.ahead.innerHTML = items.length ? items.slice(0,2).map(([d,t])=>'<div>'+t+' · <span>'+Math.round(d)+' m</span></div>').join('') : '<div>'+L('線路淨空','Line clear','前方異常なし')+'</div>';
   el.door.textContent=L('車門 ','Doors ','ドア ')+(S.doors?L('開','open','開'):L('關','closed','閉')); el.door.classList.toggle('on',S.doors);
   const atp=S.atpOver||S.atpSig||S.spad; el.atp.textContent= atp ? L('ATP 介入','ATP active','ATP作動') : L('ATP 正常','ATP normal','ATP正常'); el.atp.classList.toggle('alert',atp);
-  const bc=S.phase==='run'? Math.round(Math.max(0,-S.curF)/ROUTE.ebDecel*440) : 440; el.bc.textContent='BC '+bc+' kPa'; el.bc.classList.toggle('on',bc>20);
+  const bc=brakePressure(); el.bc.textContent='BC '+bc+' kPa'; el.bc.classList.toggle('on',bc>20);
   const gr=gradeAt(p); el.grade.textContent=L('坡度 ','Grade ','勾配 ')+(gr>0?'+':'')+gr+'‰'+(ROUTE.key==='alishan'?L(' · 海拔 ',' · alt. ',' · 標高 ')+altitude(p).toLocaleString()+' m':''); el.grade.classList.toggle('on',gr!==0);
   el.slip.hidden=!S.slip; el.slip.classList.toggle('alert',!!S.slip);
   el.pn.textContent=L('主控制器 ','Controller ','マスコン ')+nLabel(S.notch)+(S.eff!==S.notch && S.phase==='run' ? L('（實際 ',' (actual ','（実際 ')+nLabel(S.eff)+L('）',')','）'):'');
@@ -134,6 +142,7 @@ function hud(now){
   el.hNotch.textContent=nLabel(S.eff); el.hNotch.className='hud-notch '+(S.eff>0?'p':S.eff<0?(S.eff===-9?'e':'b'):'n');
   el.hErr.hidden=el.ptr.hidden; el.hErr.style.left=el.ptr.style.left; el.hPred.hidden=el.pred.hidden; el.hPred.style.left=el.pred.style.left;
   el.hErrBox.classList.toggle('on',!el.ptr.hidden || !el.pred.hidden);
+  el.bDoor.classList.toggle("ready",S.doors||S.v<.1&&Math.abs(dist)<15);
   el.bDoor.firstChild.textContent = S.doors ? L('上下車中','Boarding','乗降中') : L('開門','Doors','ドア開');
   renderLever();
 }
