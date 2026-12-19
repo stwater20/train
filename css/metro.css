@@ -349,3 +349,49 @@ body.playing .fact:has(.station-feature){padding:9px 14px 9px 9px;border:1px sol
   .guide .headrow a{font-size:13px}
   .metro-gate .dispatch :is(button,label){min-width:120px}
 }
+
+/* 站間票價頁 /metro/fare/ */
+.guide .fare-page{padding:28px 0 40px}
+.guide .fare-page .crumbs{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.guide .fare-page .crumbs a{display:inline-flex;align-items:center;gap:7px;color:#c8d4de}
+.guide .fare-page h1{font-size:clamp(28px,5vw,44px);line-height:1.2;margin:14px 0 20px}
+.guide .fare-page h1 small{display:block;font-size:16px;color:var(--muted);font-weight:600;margin-top:6px}
+.guide .fare-page h2{gap:9px;font-size:21px;margin:34px 0 14px}
+.guide .fare-page h2 svg{color:var(--amber)}
+.guide .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.guide .facts div{background:var(--paper);border:1px solid #31404f;border-top:4px solid var(--route);border-radius:10px;padding:14px 16px}
+.guide .facts dt{font-size:13px;color:var(--muted)}
+.guide .facts dd{margin:4px 0 0;font-size:30px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.guide .facts dd small{font-size:14px;color:#c8d4de;font-weight:600}
+.guide .legs{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.guide .leg{background:var(--paper);border:1px solid #31404f;border-left:5px solid var(--route);border-radius:10px;padding:16px 18px}
+.guide .leg strong{font-size:18px}
+.guide .leg small{display:block;margin-top:2px}
+.guide .path{list-style:none;display:flex;flex-wrap:wrap;gap:4px 0;padding:0;margin-top:12px;font-size:14px}
+.guide .path li:not(:last-child)::after{content:'›';margin:0 7px;color:#5d6d7c}
+.guide .path li:first-child a,.guide .path li:last-child a{color:var(--amber);font-weight:700}
+.guide .tip{margin-top:10px;font-size:14px;color:#c5d1db}
+.guide .play{margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
+.guide .play .more{margin-top:0}
+.guide .start.big{font-size:17px;padding:12px 18px}
+.guide table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.guide .fares{width:100%;max-width:560px;font-size:15px}
+.guide .fares :is(th,td){padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+.guide .fares thead th{color:var(--muted);font-size:13px;font-weight:600}
+.guide .fares tbody th a{color:var(--amber)}
+.guide .matrix{overflow:auto;max-height:78vh;border:1px solid #31404f;border-radius:10px;margin-top:20px}
+.guide .matrix table{font-size:13px}
+.guide .matrix :is(th,td){border:1px solid var(--line);padding:5px 7px;text-align:center;white-space:nowrap}
+.guide .matrix thead th{position:sticky;top:0;background:#101922;z-index:1;vertical-align:bottom}
+.guide .matrix thead th span{writing-mode:vertical-rl;display:inline-block}
+.guide .matrix tbody th{position:sticky;left:0;background:#101922;text-align:left}
+.guide .matrix td a{display:block}
+.guide .matrix td a:hover{background:#29251d;color:var(--amber)}
+.guide .matrix .self{color:#4b5a68}
+.guide .matrix tr:target th{color:var(--amber)}
+.guide .fare-page details{border-top:1px solid var(--line);padding:10px 0}
+.guide .fare-page summary{cursor:pointer;font-weight:700}
+.guide .fare-page details .fares{margin-top:8px}
+@media (max-width:760px){.guide .facts{grid-template-columns:repeat(2,minmax(0,1fr))}.guide .facts dd{font-size:25px}}
+.guide .twin{display:grid;grid-template-columns:1fr 1fr;gap:0 5%}
+@media (max-width:860px){.guide .twin{display:block}}

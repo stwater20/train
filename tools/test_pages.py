@@ -6,7 +6,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from xml.etree import ElementTree
 
-from metro import BY_NAME, brand, LINES, station_path
+from metro import BY_NAME, brand, LINES, station_path, slug
+from metro_fares import pairs, fare, trip, minutes
 from metro_spots import SPOTS
 from build_pages import ROOT, SITE, PATHS, ROUTE_KEYS, page_path
 
@@ -15,6 +16,8 @@ def main():
     root = Path(ROOT)
     pages = {page_path(lang,key):lang for lang in PATHS for key in [None]+ROUTE_KEYS}
     guide = {'/metro/'} | {f'/metro/{key}/' for key in LINES} | {station_path(name) for name in BY_NAME}
+    fares = {'/metro/fare/'} | {f'/metro/fare/{slug(a)}-{slug(b)}/' for a,b in pairs()}
+    guide |= fares
     pages.update(dict.fromkeys(guide,'zh'))
     pages['/dispatch/']='zh'
     pages['/thanks/']='zh'
@@ -69,6 +72,11 @@ def main():
         assert f"<h2>{spot['title']}</h2>" in html, path
         target = re.search(r'href="(https://www.google.com/maps/search/[^"]+)"',html)
         assert target and (spot['place'] or name) in parse_qs(urlparse(unescape(target[1])).query)['query'][0], path
+    # 票價頁：標題的金額與時間要和官方資料算出來的一致
+    for a,b in pairs():
+        html=(root/f'metro/fare/{slug(a)}-{slug(b)}/index.html').read_text(encoding='utf-8')
+        assert f'<title>{a}到{b}捷運票價{fare(a,b)[0]}元、約{minutes(trip(a,b)["sec"])}分鐘' in html, (a,b)
+    assert fare('昆陽','亞東醫院')[:2]==[45,18]
     driver=(root/'metro/drive/index.html').read_text(encoding='utf-8')
     assert 'noindex,follow' in driver and brand('metro-drive') in driver
     print(f'{len(pages)} unique pages, {len(guide)} linked metro guides, {drives} valid station departures')

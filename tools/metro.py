@@ -7,8 +7,9 @@ from urllib.parse import urlencode
 
 from metro_data import STATIONS, LINES, NOTES, WALK
 from metro_spots import SPOTS
+from metro_fares import build_fares, ORDER as FARE_STOPS
 
-VERSION = '2026121609'
+VERSION = '2026121901'
 SCENE_VERSION = '2026121706'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Metro guide & simulator (中文)', 'ja':'台北・新北・基隆・桃園の路線案内（中文）'}
 BY_NAME = {n:[] for n in NOTES}
@@ -168,6 +169,8 @@ def line_page(key):
         tracks+='<ol>'+''.join(track_row(key,c) for c in service[common:])+'</ol>'
     classic={'a':('airport','長庚醫院 至 機場第一航廈'),'r':('tamsui','北投 至 淡水')}.get(key)
     extra=f'<a class="more" href="/{classic[0]}/">經典景觀版　{classic[1]}</a>' if classic else ''
+    if key in ('r','r22a'):
+        extra+='<a class="more" href="/metro/fare/">淡水信義線票價表與乘車時間</a>'
     return f'''<div style="--route:{line['color']}"><section class="line-hero">
       <div class="scene">{ART}</div>
       <div class="wrap"><div class="kicker">{line['source'][0]}　/　{line['alias']}</div>
@@ -250,12 +253,13 @@ def station_page(name):
         <label><span>終點</span><input type="search" required id="destination" placeholder="輸入站名或站碼" list="destinations" autocomplete="off"></label></div>
         <datalist id="destinations"></datalist>
         <button class="action">查詢搭法</button><div id="itinerary" aria-live="polite"></div></form></aside>'''
+    fares=f'<a class="more" href="/metro/fare/#from-{slug(name)}">從{station_title(name)}到淡水信義線各站的票價與時間</a>' if name in FARE_STOPS else ''
     key,code=pairs[0]
     return f'''<section class="station-sign" style="--route:{LINES[key]['color']}"><div class="wrap">
       <nav class="line-tabs" aria-label="切換路線">{tabs}</nav>
       <div class="station-face"><h1>{station_title(name)}</h1>{neighbors}</div>
       </div><div class="sign-rail"></div></section>
-      <div class="wrap split station-layout"><article>{feature(name)}{walk}</article>{planner}
+      <div class="wrap split station-layout"><article>{feature(name)}{walk}{fares}</article>{planner}
       <div class="stops">{''.join(directions(k,c) for k,c in pairs)}
       <p>模擬遊戲採用縮短的站距與示意場景。實際行程請以官方資訊為準。</p>
       {sources(k for k,c in pairs)}</div></div>'''
@@ -324,6 +328,8 @@ def build_metro(root, site, src):
         teaser = SPOTS[name]['title']+'。' if active else ''
         page(path,heading,heading+'。'+teaser+NOTES[name],station_page(name),[(LINES[k]['name'],f'/metro/{k}/'),(title,path)],
              {'@type':'SubwayStation' if active else 'WebPage','name':title if active else heading,'identifier':codes})
+
+    build_fares(page, station_path, station_title, slug, drive, icon, pill, brand)
 
     # Only the guide and metro game load this index. Ignore arbitrary query strings in search engines.
     network = dict(lines={k:{field:line[field] for field in ['name','badge','color','alias','services','tunnel','planned']}
