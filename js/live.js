@@ -100,20 +100,52 @@ const stPos = (key, id) => { const s = net.st[key][id]; return s && proj(s[3], s
 /* ---------- 資料 ---------- */
 const trains = { tra: [], thsr: [], trtc: [] };
 const live = { tra: new Map(), traAt: 0, metro: [], metroAt: 0, alerts: [] };
-async function api(p) { const r = await fetch(API + p, { cache: 'no-cache' }); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); }
+// 資料服務失敗時帶上原因：TDX 流量上限（429，代理轉成 502 {status:429}）或其他錯誤
+async function api(p) {
+  let r;
+  try { r = await fetch(API + p, { cache: 'no-cache' }); } catch (e) { const err = new Error('offline'); err.offline = !navigator.onLine; throw err; }
+  if (r.ok) return r.json();
+  const err = new Error(p + ' ' + r.status); err.status = r.status;
+  try { const b = await r.json(); if (b.status === 429) err.limit = true; } catch (e) {}
+  if (r.status === 429) err.limit = true;
+  throw err;
+}
+/* 資料狀態燈：讓使用者知道現在看的是即時、延遲，還是暫時只能依時刻表推算 */
+const feed = { tra: 'wait', metro: 'wait', tt: 'wait', why: '', age: 0 };
+function feedUI() {
+  const el = $('feed'); if (!el) return;
+  let cls = 'ok', txt = '即時', tip = '臺鐵每 30 秒、捷運每 20 秒更新一次。';
+  const why = feed.why === 'limit' ? '公共運輸資料服務（TDX）的呼叫次數暫時達到上限' : feed.why === 'offline' ? '你的網路好像斷了' : '資料服務暫時沒有回應';
+  if (sim.on) { cls = 'sim'; txt = '時刻表回放'; tip = '現在看的是依當天時刻表回放，不含即時誤點。'; }
+  else if (feed.tt === 'down') { cls = 'bad'; txt = '時刻表讀取失敗'; tip = why + '，讀不到今天的時刻表，地圖上暫時沒有臺鐵與高鐵列車。會自動重試。'; }
+  else if (feed.tra === 'down') { cls = 'bad'; txt = feed.why === 'limit' ? '即時資料暫停・流量上限' : '即時資料暫停'; tip = why + '。臺鐵列車先依時刻表推算位置（不含誤點），恢復後會自動更新。'; }
+  else if (feed.tra === 'stale') { cls = 'warn'; txt = `資料延遲 ${feed.age} 分`; tip = `臺鐵即時資料上次更新在 ${feed.age} 分鐘前，位置可能不準。`; }
+  else if (feed.metro === 'down') { cls = 'warn'; txt = '捷運資料暫停'; tip = why + '，台北捷運列車先隱藏，臺鐵、高鐵不受影響。'; }
+  else if (feed.tra === 'wait') { cls = 'wait'; txt = '連線中'; tip = '正在讀取即時資料。'; }
+  el.className = 'feed ' + cls; el.querySelector('span').textContent = txt; el.title = tip; el.dataset.tip = tip; el.hidden = false;
+}
 
-async function loadTimetables() {
+async function loadTimetables(ttTry = 0) {
+  let fail = null;
   try {
     const d = await api('/v3/Rail/TRA/DailyTrainTimetable/Today');
     trains.tra = d.TrainTimetables.map(t => ({
       sys: 'tra', no: t.TrainInfo.TrainNo, code: t.TrainInfo.TrainTypeCode, typeName: t.TrainInfo.TrainTypeName.Zh_tw.replace(/\(.*\)/, ''),
       head: t.TrainInfo.EndingStationName.Zh_tw, from: t.TrainInfo.StartingStationName.Zh_tw, dir: t.TrainInfo.Direction, stops: stopsOf(t.StopTimes),
     }));
-  } catch (e) { note('臺鐵時刻表暫時讀不到，稍後再試'); }
+  } catch (e) { fail = e; }
   try {
     const d = await api('/v2/Rail/THSR/DailyTimetable/Today');
     trains.thsr = d.map(t => ({ sys: 'thsr', no: t.DailyTrainInfo.TrainNo, head: t.DailyTrainInfo.EndingStationName.Zh_tw, from: t.DailyTrainInfo.StartingStationName.Zh_tw, dir: t.DailyTrainInfo.Direction, stops: stopsOf(t.StopTimes) }));
-  } catch (e) { note('高鐵時刻表暫時讀不到'); }
+  } catch (e) { fail = fail || e; }
+  if (fail) {   // 讀不到就告訴使用者原因，並逐步拉長間隔重試
+    feed.tt = trains.tra.length || trains.thsr.length ? 'ok' : 'down'; feed.why = fail.limit ? 'limit' : fail.offline ? 'offline' : 'err'; feedUI();
+    note(fail.limit ? '資料服務的呼叫次數暫時達到上限，時刻表稍後自動重試' : '時刻表暫時讀不到，稍後自動重試');
+    if (ttTry < 6) { setTimeout(() => loadTimetables(ttTry + 1), 15000 * (ttTry + 1)); }
+    if (!trains.tra.length && !trains.thsr.length) return;
+  } else { feed.tt = 'ok'; feedUI(); }
+  if (ttTry && !fail) note('時刻表已恢復');
+  if (ttTry && fail) return;
   fromHash(); recentUI();
   const qs = new URLSearchParams(location.search);
   if (qs.get('from') && qs.get('to')) { $('tFrom').value = qs.get('from'); $('tTo').value = qs.get('to'); setTab('trip'); runTrip(); }
@@ -122,11 +154,29 @@ async function pollTra(retry = true) {
   try {
     const d = await api('/v3/Rail/TRA/TrainLiveBoard');
     live.tra = new Map(d.TrainLiveBoards.map(x => [x.TrainNo, { delay: x.DelayTime || 0, at: x.StationID, atName: x.StationName.Zh_tw, status: x.TrainStationStatus }]));
-    live.traAt = Date.now(); $('updated').textContent = '更新 ' + hm(nowSec());
-  } catch (e) { if (retry) setTimeout(() => pollTra(false), 6000); else note('臺鐵即時資料暫時讀不到'); }
+    live.traAt = Date.now();
+    const src = Date.parse(d.UpdateTime || '') || Date.now(), age = Math.round((Date.now() - src) / 60000);
+    const was = feed.tra; feed.tra = age >= 5 ? 'stale' : 'ok'; feed.age = age;
+    if (was === 'down') note('即時資料已恢復');
+    $('updated').textContent = '資料時間 ' + hm(((src / 1000 + 8 * 3600) % 86400));
+  } catch (e) {
+    if (retry) return void setTimeout(() => pollTra(false), 6000);
+    if (feed.tra !== 'down') note(e.limit ? '即時資料的呼叫次數暫時達到上限，先依時刻表推算位置' : '臺鐵即時資料暫時讀不到，先依時刻表推算位置');
+    feed.tra = 'down'; feed.why = e.limit ? 'limit' : e.offline ? 'offline' : 'err';
+    // 太久沒更新的誤點就不要再用，改回純時刻表推算
+    if (Date.now() - live.traAt > 5 * 60e3) { live.tra = new Map(); live.traAt = 0; }
+    $('updated').textContent = '即時資料暫停中';
+  }
+  feedUI();
 }
 async function pollMetro(retry = true) {
-  try { live.metro = await api('/v2/Rail/Metro/LiveBoard/TRTC'); live.metroAt = Date.now(); } catch (e) { if (retry) setTimeout(() => pollMetro(false), 5000); }
+  try { live.metro = await api('/v2/Rail/Metro/LiveBoard/TRTC'); live.metroAt = Date.now(); feed.metro = 'ok'; }
+  catch (e) {
+    if (retry) return void setTimeout(() => pollMetro(false), 5000);
+    feed.metro = 'down'; feed.why = feed.why || (e.limit ? 'limit' : 'err');
+    if (Date.now() - live.metroAt > 3 * 60e3) live.metro = [];   // 進站倒數過期就不畫捷運，免得亂跑
+  }
+  feedUI();
 }
 async function pollAlerts() {
   const msgs = [];
@@ -166,7 +216,7 @@ function place(t, now) {
   if (pr.f < 0) { const q = stPos(t.sys, t.stops[pr.i].id); p = q && { x: q[0], y: q[1], ang: t.ang || 0 }; }
   else p = along(path(t.sys, t.stops[pr.i].id, t.stops[pr.i + 1].id), ease(pr.f));
   if (!p) return false;
-  t.x = p.x; t.y = p.y; t.ang = p.ang;
+  t.x = p.x; t.y = p.y; t.ang = p.ang; t.moving = pr.f >= 0;
   t.next = pr.f < 0 ? (pr.i < t.stops.length - 1 ? pr.i : -1) : pr.i + 1;
   return true;
 }
@@ -229,7 +279,7 @@ function netGeo() {
     return f;
   };
   const feats = [
-    { type: 'Feature', properties: { sys: 'tra', c: '#8796a5' }, geometry: { type: 'MultiLineString', coordinates: line('tra') } },
+    { type: 'Feature', properties: { sys: 'tra', c: '#4fc9cf' }, geometry: { type: 'MultiLineString', coordinates: line('tra') } },
     { type: 'Feature', properties: { sys: 'thsr', c: '#f08a2e' }, geometry: { type: 'MultiLineString', coordinates: line('thsr') } },
   ];
   for (const [id, c] of Object.entries(net.metro.colors))
@@ -239,22 +289,72 @@ function netGeo() {
     st.push({ type: 'Feature', properties: { sys: key, name: v[0] }, geometry: { type: 'Point', coordinates: [v[3], v[4]] } });
   return [{ type: 'FeatureCollection', features: feats }, { type: 'FeatureCollection', features: st }];
 }
-const STYLE = { dark: 'https://tiles.openfreemap.org/styles/dark', light: 'https://tiles.openfreemap.org/styles/positron' };
+/* 底圖：自己配色的 OpenMapTiles 樣式（OpenFreeMap 向量圖磚，免金鑰）
+   深色走藍綠夜景、淺色走紙感；鐵道由我們自己的圖層畫在最上面 */
+const PAL = {
+  dark: { bg: '#0f2128', res: '#12262d', park: '#123630', wood: '#11302b', water: '#071820', river: '#0b2733',
+    bld: '#18303a', bld3: '#1d3843', minor: '#1d343c', major: '#284650', majorCase: '#0c1c22', moto: '#8a6638', motoCase: '#3b2c19',
+    rail: '#2a4650', city: '#eef6f7', town: '#bfd2d6', vill: '#89a2a9', road: '#7d969d', poi: '#cdb77c', transit: '#7fd8e0',
+    halo: '#0a1a20', water_t: '#3f6f80', bound: '#3c5961', sky: '#0a1b22', horizon: '#173a44' },
+  light: { bg: '#eef0ec', res: '#e8ebe6', park: '#d4e5d0', wood: '#cfe1cb', water: '#b4d3df', river: '#a9cbd9',
+    bld: '#e1e2dd', bld3: '#e7e6e0', minor: '#ffffff', major: '#ffffff', majorCase: '#d3d9dc', moto: '#f6c97f', motoCase: '#dda553',
+    rail: '#c3cacd', city: '#1b2a31', town: '#34474f', vill: '#5f7379', road: '#6d7f86', poi: '#8a6b23', transit: '#1d7f8a',
+    halo: '#ffffff', water_t: '#4d7f93', bound: '#a9b4b8', sky: '#dfe9ee', horizon: '#f4f6f4' },
+};
+const NAME = ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name:nonlatin'], ['get', 'name']];
+function mapStyle(t) {
+  const P = PAL[t], src = 'omt', z = (...s) => ['interpolate', ['exponential', 1.5], ['zoom'], ...s];
+  const sym = (id, layer, minzoom, filter, size, color, extra = {}) => ({ id, type: 'symbol', source: src, 'source-layer': layer, minzoom, ...(filter ? { filter } : {}),
+    layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': size, 'text-max-width': 8, ...(extra.layout || {}) },
+    paint: { 'text-color': color, 'text-halo-color': P.halo, 'text-halo-width': 1.4, ...(extra.paint || {}) } });
+  const road = (id, cls, color, width, minzoom = 5, extra = {}) => ({ id, type: 'line', source: src, 'source-layer': 'transportation', minzoom,
+    filter: ['all', ['in', ['get', 'class'], ['literal', cls]], ['!=', ['get', 'brunnel'], 'tunnel']],
+    layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': width, ...extra } });
+  return {
+    version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources: { [src]: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' } },
+    sky: { 'sky-color': P.sky, 'horizon-color': P.horizon, 'fog-color': P.sky, 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.55 },
+    layers: [
+      { id: 'background', type: 'background', paint: { 'background-color': P.bg } },
+      { id: 'res', type: 'fill', source: src, 'source-layer': 'landuse', filter: ['in', ['get', 'class'], ['literal', ['residential', 'suburb', 'neighbourhood', 'commercial', 'retail']]], paint: { 'fill-color': P.res } },
+      { id: 'wood', type: 'fill', source: src, 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass', 'farmland']]], paint: { 'fill-color': P.wood, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 12, 0.8] } },
+      { id: 'park', type: 'fill', source: src, 'source-layer': 'park', paint: { 'fill-color': P.park } },
+      { id: 'water', type: 'fill', source: src, 'source-layer': 'water', filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: { 'fill-color': P.water } },
+      { id: 'river', type: 'line', source: src, 'source-layer': 'waterway', minzoom: 8, paint: { 'line-color': P.river, 'line-width': z(8, 0.5, 16, 4) } },
+      { id: 'building', type: 'fill', source: src, 'source-layer': 'building', minzoom: 13, maxzoom: 15, paint: { 'fill-color': P.bld, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0, 14, 1] } },
+      road('minor', ['minor', 'service', 'track'], P.minor, z(12, 0.4, 18, 10), 12),
+      road('major-case', ['primary', 'secondary', 'tertiary', 'trunk'], P.majorCase, z(8, 0.8, 18, 22), 8),
+      road('major', ['primary', 'secondary', 'tertiary', 'trunk'], P.major, z(8, 0.4, 18, 18), 8),
+      road('moto-case', ['motorway'], P.motoCase, z(6, 1, 18, 26), 6),
+      road('moto', ['motorway'], P.moto, z(6, 0.6, 18, 20), 6, { 'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 0.55, 10, 0.9] }),
+      road('osm-rail', ['rail', 'transit'], P.rail, z(10, 0.4, 18, 3), 10, { 'line-dasharray': [3, 2] }),
+      { id: 'building-3d', type: 'fill-extrusion', source: src, 'source-layer': 'building', minzoom: 14.5, filter: ['!', ['has', 'hide_3d']],
+        paint: { 'fill-extrusion-color': P.bld3, 'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.5, ['get', 'render_height']], 'fill-extrusion-base': ['get', 'render_min_height'], 'fill-extrusion-opacity': 0.85 } },
+      { id: 'boundary', type: 'line', source: src, 'source-layer': 'boundary', filter: ['==', ['get', 'admin_level'], 4], minzoom: 7, paint: { 'line-color': P.bound, 'line-width': 0.8, 'line-dasharray': [4, 3], 'line-opacity': 0.6 } },
+      sym('water-name', 'water_name', 5, null, 12, P.water_t, { layout: { 'text-letter-spacing': 0.2 } }),
+      { ...sym('road-name', 'transportation_name', 13, ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'tertiary', 'trunk', 'motorway']]], 12, P.road), layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'symbol-placement': 'line', 'text-rotation-alignment': 'map' } },
+      sym('poi', 'poi', 15, ['<=', ['get', 'rank'], 14], 11.5, P.poi, { layout: { 'text-anchor': 'left', 'text-offset': [0.6, 0], 'text-field': ['concat', '● ', NAME] } }),
+      sym('village', 'place', 11, ['in', ['get', 'class'], ['literal', ['village', 'suburb', 'neighbourhood', 'quarter', 'hamlet']]], 12, P.vill),
+      sym('town', 'place', 8, ['==', ['get', 'class'], 'town'], z(8, 12, 14, 16), P.town),
+      sym('city', 'place', 5, ['==', ['get', 'class'], 'city'], z(5, 13, 12, 20), P.city, { layout: { 'text-font': ['Noto Sans Bold'] } }),
+    ],
+  };
+}
 const theme = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 function addNetLayers() {
   const [lines, st] = netGeo(), L = theme() === 'light';
-  if (L) for (const f of lines.features) if (f.properties.sys === 'tra') f.properties.c = '#56636f';
+  if (L) for (const f of lines.features) if (f.properties.sys === 'tra') f.properties.c = '#2b8f99';
   map.addSource('rail', { type: 'geojson', data: lines });
   map.addSource('st', { type: 'geojson', data: st });
   const w = (a, b) => ['interpolate', ['linear'], ['zoom'], 6, a, 14, b];
-  map.addLayer({ id: 'rail-glow', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(3, 10), 'line-opacity': L ? 0.08 : 0.12, 'line-blur': 2 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  map.addLayer({ id: 'rail-glow', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(3, 10), 'line-opacity': L ? 0.12 : 0.22, 'line-blur': 3 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
   map.addLayer({ id: 'rail', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(1, 3.5), 'line-opacity': 0.9 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
   map.addLayer({ id: 'st', type: 'circle', source: 'st', filter: ['any', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 10]],
-    paint: { 'circle-radius': w(2, 5), 'circle-color': L ? '#ffffff' : '#0b1016', 'circle-stroke-width': 1.5, 'circle-stroke-color': ['match', ['get', 'sys'], 'thsr', '#f08a2e', L ? '#4b5966' : '#c4d0db'] } });
+    paint: { 'circle-radius': w(2, 5), 'circle-color': L ? '#ffffff' : '#0a1b22', 'circle-stroke-width': 1.5, 'circle-stroke-color': ['match', ['get', 'sys'], 'thsr', '#f08a2e', L ? '#2b8f99' : '#9fe3e6'] } });
   map.addLayer({ id: 'st-name', type: 'symbol', source: 'st',
     filter: ['any', ['all', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 7.5]], ['all', ['==', ['get', 'sys'], 'tra'], ['>=', ['zoom'], 10.5]], ['>=', ['zoom'], 12.5]],
-    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0.8, 0], 'text-anchor': 'left', 'text-optional': true },
-    paint: { 'text-color': L ? '#1d2a36' : '#d6e0e8', 'text-halo-color': L ? '#ffffff' : '#0b1016', 'text-halo-width': 1.6 } });
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-offset': [0.8, 0], 'text-anchor': 'left', 'text-optional': true },
+    paint: { 'text-color': L ? '#0f3a40' : '#bff2f3', 'text-halo-color': L ? '#ffffff' : '#0a1b22', 'text-halo-width': 1.6 } });
   setVisible();
 }
 function setVisible() {
@@ -278,8 +378,15 @@ function drawTrain(t) {
   if (s < 2600) {
     // 遠看：發光圓點 + 方向箭頭，全台視角也看得到
     const r = metro ? clamp(s / 420, 3.5, 6) : clamp(s / 100, 5, 9);
-    ctx.globalAlpha = sel ? 0.55 : 0.32; ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(0, 0, r * 2.2, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    const halo = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * (sel ? 3.4 : 2.6));
+    halo.addColorStop(0, col + (sel ? 'aa' : '77')); halo.addColorStop(1, col + '00');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, r * (sel ? 3.4 : 2.6), 0, 7); ctx.fill();
+    if (t.moving !== false) {   // 行進中拖一道光尾
+      const tl = r * (sel ? 7 : 5), g = ctx.createLinearGradient(0, 0, -Math.cos(ang) * tl, -Math.sin(ang) * tl);
+      g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00');
+      ctx.strokeStyle = g; ctx.lineWidth = r * 0.9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-Math.cos(ang) * tl, -Math.sin(ang) * tl); ctx.stroke();
+    }
     if (late) { ctx.strokeStyle = late; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, 7); ctx.stroke(); }
     if (guess) ctx.setLineDash([2, 2]);
     ctx.rotate(ang);
@@ -308,8 +415,10 @@ function drawTrain(t) {
   if ((s > 3200 && !metro) || (s > 9000 && metro) || sel || hover === t) {
     ctx.font = (sel ? '700 ' : '600 ') + '12px -apple-system,"PingFang TC",sans-serif'; ctx.textBaseline = 'middle';
     const txt = label(t), tw = ctx.measureText(txt).width, lx = x + 14, ly = y - 16;
-    ctx.fillStyle = 'rgba(8,12,17,.8)'; ctx.beginPath(); ctx.roundRect(lx - 5, ly - 10, tw + 10, 20, 6); ctx.fill();
-    ctx.fillStyle = sel ? '#fff' : '#dbe4ec'; ctx.fillText(txt, lx, ly);
+    const lt = theme() === 'light';
+    ctx.fillStyle = lt ? 'rgba(255,255,255,.88)' : 'rgba(10,26,32,.82)'; ctx.strokeStyle = lt ? 'rgba(15,40,50,.12)' : 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(lx - 7, ly - 11, tw + 14, 22, 11); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = lt ? '#0f1d24' : (sel ? '#fff' : '#dbe8ec'); ctx.fillText(txt, lx, ly);
   }
 }
 const label = t => t.sys === 'tra' ? `${tTra(t)[1]} ${t.no}` : t.sys === 'thsr' ? `高鐵 ${t.no}` : `往${t.destName}`;
@@ -395,8 +504,8 @@ function timeUI() {
   document.querySelectorAll('.speed button').forEach(b => b.classList.toggle('on', sim.on && +b.dataset.x === sim.x));
   document.body.classList.toggle('replay', sim.on);
 }
-function setSim(sec, x = sim.x) { sim.on = true; sim.base = ((sec % 86400) + 86400) % 86400; sim.t0 = performance.now(); sim.x = x; statT = 0; }
-function goLive() { sim.on = false; sim.x = 1; statT = 0; }
+function setSim(sec, x = sim.x) { sim.on = true; sim.base = ((sec % 86400) + 86400) % 86400; sim.t0 = performance.now(); sim.x = x; statT = 0; feedUI(); }
+function goLive() { sim.on = false; sim.x = 1; statT = 0; feedUI(); }
 let panelT = 0, panelKey = '';
 function panel() {
   const el = $('follow');
@@ -621,10 +730,11 @@ async function runTrip() {
     return { adult: g(1), half: g(3), km: c.TravelDistance };
   };
   list.forEach(r => r.price = price(r));
+  const noFare = Object.values(fares).some(f => !f);
   const fast = list.reduce((m, r) => r.dur < m.dur ? r : m, list[0]);
   const cheap = list.filter(r => r.price && r.price.adult).reduce((m, r) => !m || r.price.adult < m.price.adult ? r : m, null);
   const name = r => r.sys === 'tra' ? tTra(r.t)[1] : '高鐵';
-  out.innerHTML = `<p class="sum">最快 <b>${mins(fast.dur)}</b>（${name(fast)}）${cheap ? `・最便宜 <b>${cheap.price.adult} 元</b>（${name(cheap)}）` : ''}</p>
+  out.innerHTML = `<p class="sum">最快 <b>${mins(fast.dur)}</b>（${name(fast)}）${cheap ? `・最便宜 <b>${cheap.price.adult} 元</b>（${name(cheap)}）` : ''}</p>${noFare ? '<p class="hint warn">部分票價暫時查不到（資料服務忙碌或達到呼叫上限），班次與時間仍正確，稍後再按一次查詢。</p>' : ''}
     <ol class="blist triplist">${list.map(r => {
       const t = r.t, type = r.sys === 'tra' ? tTra(t) : ['#ff9a3c', '高鐵'];
       const L = !sim.on && r.sys === 'tra' ? live.tra.get(t.no) : null;
@@ -680,15 +790,16 @@ $('zout').onclick = () => map.zoomOut();
 $('zfit').onclick = () => { select(null); if (location.hash) history.replaceState(null, '', location.pathname); map.easeTo({ pitch: 0, bearing: 0, duration: 0 }); fit(); };
 $('ztpe').onclick = () => { location.hash = 'taipei'; fromHash(); };
 $('fClose').onclick = () => select(null);
+$('feed').onclick = () => note($('feed').dataset.tip);
 $('theme').onclick = () => {
   const t = theme() === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#ffffff' : '#0b1016';
+  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#eef0ec' : '#0a1b22';
   try { localStorage.setItem('live-theme', t); } catch (e) {}
   themeIcon();
   if (!map) return;
   map.once('style.load', () => { if (net && !map.getSource('rail')) addNetLayers(); });
-  map.setStyle(STYLE[t], { diff: false });
+  map.setStyle(mapStyle(t), { diff: false });
 };
 const themeIcon = () => { $('theme').textContent = theme() === 'light' ? '☾' : '☀'; };
 themeIcon();
@@ -739,7 +850,7 @@ $('randomF').onclick = () => {
   const qt = new URLSearchParams(location.search).get('t');
   if (qt && /^\d{1,2}:\d{2}$/.test(qt)) setSim(toSec(qt), +(new URLSearchParams(location.search).get('x')) || 1);
   map = new maplibregl.Map({
-    container: 'map', style: STYLE[theme()], bounds: TW,
+    container: 'map', style: mapStyle(theme()), bounds: TW,
     fitBoundsOptions: { padding: innerWidth > 760 ? { top: 30, bottom: 90, left: 270, right: 30 } : { top: 110, bottom: 70, left: 10, right: 10 } },
     maxPitch: 70, attributionControl: { compact: true },
     localIdeographFontFamily: '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',

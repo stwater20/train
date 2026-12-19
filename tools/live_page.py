@@ -3,7 +3,7 @@ import json
 from html import escape
 from pathlib import Path
 
-VERSION = '2026122004'
+VERSION = '2026122005'
 TITLE = '台鐵列車動態地圖｜臺鐵、高鐵、捷運列車即時位置與誤點查詢'
 DESC = ('在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。'
         '查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。')
@@ -15,6 +15,7 @@ FAQ = [
     ('臺鐵誤點可以退費嗎？', '可以。還沒上車時誤點超過 10 分鐘可免手續費退票；已搭乘且原因歸責臺鐵、延誤 45 分鐘以上，指定車次對號票可全額退費或換一張同等級車票；不可歸責臺鐵的延誤要 120 分鐘以上。地圖的「退費」分頁有整理與官方條文連結。'),
     ('高鐵延誤怎麼退費？', '抵達目的地比時刻表晚 30 分鐘以上未滿 60 分鐘退還實收票價 50%，60 分鐘以上全額退還；天然災害造成的速限延誤不適用。'),
     ('可以查兩站之間要多久、多少錢嗎？', '可以。在「查路線」輸入出發和抵達車站，會列出接下來的臺鐵與高鐵班次、行車時間、票價與即時誤點，並附上臺鐵與高鐵訂票連結。'),
+    ('右上角的燈號是什麼意思？', '綠燈代表即時資料正常更新；黃燈代表資料延遲或捷運資料暫停；紅燈代表即時資料暫時讀不到（例如公共運輸資料服務的呼叫次數達到上限），這時臺鐵列車會先依時刻表推算位置，恢復後自動更新，不需要重新整理。點一下燈號可以看說明。'),
     ('資料從哪裡來？', '列車時刻、即時誤點、捷運進站倒數、軌道形狀與車站位置都來自交通部 TDX 運輸資料流通服務；底圖來自 OpenFreeMap 與 OpenStreetMap。'),
 ]
 
@@ -42,8 +43,8 @@ def live_page(root, site, brand):
 <meta property="og:title" content="{escape(TITLE)}"><meta property="og:description" content="{escape(DESC)}">
 <meta property="og:url" content="{site}{path}"><meta property="og:type" content="website">
 <meta property="og:image" content="{site}/og.jpg"><meta property="og:locale" content="zh_TW">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1016">
-<script>try{{var t=localStorage.getItem('live-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#ffffff'}}catch(e){{}}</script>
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0a1b22">
+<script>try{{var t=localStorage.getItem('live-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#eef0ec'}}catch(e){{}}</script>
 <link rel="icon" href="/icons/icon.svg">
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
@@ -54,11 +55,12 @@ def live_page(root, site, brand):
 <script defer src="/js/live.js?v={VERSION}"></script>
 </head><body class="live">
 <header class="bar">
-  <a class="home" href="/" aria-label="回火車駕駛模擬首頁"><img src="/icons/icon.svg" alt="" width="28" height="28"></a>
   <h1>台灣列車即時動態</h1>
+  <button id="feed" class="feed wait" type="button" hidden><i aria-hidden="true"></i><span>連線中</span></button>
   <form id="find" role="search"><input id="q" enterkeyhint="search" placeholder="車站或車次，例如 臺北、408" aria-label="輸入車站或車次"><button>找車</button></form>
   <button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式">◐</button>
-  <a class="kofi" href="https://ko-fi.com/stwater20" target="_blank" rel="noopener noreferrer" title="在 Ko-fi 贊助"><b aria-hidden="true">☕</b><span>贊助</span></a>
+  <nav class="xlinks"><a class="xgame" href="/" title="3D 火車駕駛模擬：花東線、阿里山、捷運、江之電"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg>開火車</a><a class="xst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">SecTools.tw</a></nav>
+  <a class="kofi" href="https://ko-fi.com/stwater20" target="_blank" rel="noopener noreferrer" title="在 Ko-fi 贊助"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span>贊助</span></a>
 </header>
 <main>
   <div id="map" aria-label="台灣鐵道路網與即時列車位置"></div>
@@ -90,6 +92,10 @@ def live_page(root, site, brand):
       <p id="recent" class="recent" hidden></p>
       <button id="randomF" class="random">隨機跟一班車</button>
       <small id="updated">讀取中</small>
+      <div class="promo">
+        <a class="pgame" href="/"><b>自己開一班車</b><small>3D 火車駕駛模擬：花東線、阿里山小火車、台北捷運、機場捷運、江之電</small></a>
+        <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>更多免費實用小工具，都在 SecTools.tw</small></a>
+      </div>
     </section>
     <section class="pane" data-pane="trip" hidden>
       <form id="trip" class="trip" autocomplete="off">

@@ -160,7 +160,8 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .line-card[aria-current]{background:var(--selected)}
 .line-card:focus-visible{outline-offset:-4px}
 .line-illustration{position:relative;aspect-ratio:2.04;overflow:hidden}
-.line-illustration img{display:block;width:100%;height:100%;object-fit:cover;object-position:61% center;transition:transform .35s}
+.line-illustration .art{position:absolute;inset:0;animation:cardDrift 18s ease-in-out var(--d,0s) infinite alternate;transition:scale .45s cubic-bezier(.2,.8,.2,1)}
+.line-illustration img{display:block;width:100%;height:100%;object-fit:cover;object-position:61% center}
 [data-route="hualien"] img{object-position:right center}
 .line-illustration span,.line-illustration i{position:absolute;top:10px;line-height:1}
 .line-illustration span{left:11px;color:var(--ink);background:#101920ed;font-size:11px;padding:5px 7px}
@@ -173,7 +174,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .line-card[aria-current] b{color:var(--amber)}
 @media (hover:hover){
   .line-card:hover{background:var(--key)}
-  .line-card:hover img{transform:scale(1.045)}
+  .line-card:hover .art{scale:1.06}
 }
 .route-guide{margin-top:16px;padding-block:28px 34px;border-top:1px solid var(--line)}
 #lineNotes{position:relative}
@@ -454,3 +455,34 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .route-bars{display:none}
 }
 .lobby .full-line{display:inline-block;margin-top:14px;color:var(--amber);font-weight:bold}
+
+/* 路線卡片動態插畫：慢慢推移的畫面、車頭燈呼吸、掃過的光、滑鼠傾斜打光 */
+.line-card{transform:perspective(900px) rotateX(var(--ty,0deg)) rotateY(var(--tx,0deg));transition:background .2s,transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.line-card:hover{box-shadow:0 18px 40px -18px #000a,0 0 0 1px #ffffff14}
+@keyframes cardDrift{0%{translate:0 0}100%{translate:-2.2% -1.2%;scale:1.05}}
+.line-illustration:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:linear-gradient(105deg,transparent 35%,#fff3 48%,#ffffff0d 54%,transparent 62%);background-size:260% 100%;background-position:130% 0;
+  mix-blend-mode:overlay;animation:cardGlint 9s ease-in-out var(--d,0s) infinite}
+@keyframes cardGlint{0%,62%{background-position:130% 0}86%,100%{background-position:-30% 0}}
+.line-illustration:after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffff2e,transparent 45%)}
+.line-card:hover .line-illustration:after{opacity:1}
+.lamps{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none}
+.lamps i{position:absolute;width:13%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;
+  background:radial-gradient(circle,#fffbe6 0 5%,#ffe6a8a0 11%,#ffa44c38 28%,transparent 64%);animation:headlight 2.6s ease-in-out infinite alternate}
+.lamps i:last-child{animation-delay:-1.3s}
+.lamps i:first-child{left:var(--lx);top:var(--ly)}
+.lamps i:last-child{left:var(--rx);top:var(--ry)}
+.lamps{display:none}
+[data-route="hualien"] .lamps{display:block;--lx:41.3%;--ly:27.7%;--rx:52.5%;--ry:26.6%}
+[data-route="alishan"] .lamps{display:block;--lx:35.3%;--ly:54.2%;--rx:53.9%;--ry:53.2%}
+[data-route="tamsui"] .lamps{display:block;--lx:31.1%;--ly:58.5%;--rx:53.3%;--ry:58.4%}
+[data-route="airport"] .lamps{display:block;--lx:30.7%;--ly:66.3%;--rx:52.2%;--ry:61.4%}
+[data-route="enoden"] .lamps{display:block;--lx:34.4%;--ly:67.7%;--rx:54%;--ry:66.4%}
+[data-route="keiyo"] .lamps{display:block;--lx:32%;--ly:16%;--rx:50.6%;--ry:16%}
+[data-route="keikyu"] .lamps{display:block;--lx:32.6%;--ly:17.1%;--rx:54%;--ry:16.8%}
+.line-card:hover .lamps i{animation-duration:.9s}
+.live-entry{position:relative;overflow:hidden}
+.live-entry:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,#ffd27a22 50%,transparent 60%);background-size:250% 100%;animation:cardGlint 7s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.line-illustration .art,.line-illustration:before,.lamps i,.live-entry:before{animation:none}.line-card{transform:none}}
+.motion-off .line-illustration .art,.motion-off .line-illustration:before,.motion-off .lamps i{animation-play-state:paused}

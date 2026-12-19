@@ -192,7 +192,7 @@ function catalogueHTML(){
       ${Object.entries(LINES).map(([key,[region,n,,name]])=>{
         const stations=ROUTES[key].stations, active=key===ROUTE.key;
         return `<a class="line-card" href="${lobbyURL(LANG,key)}" data-route="${key}" data-region="${region}" ${active?'aria-current="page"':''}>
-          <div class="line-illustration"><img alt="" src="${painting(key)}" loading="lazy">
+          <div class="line-illustration" style="--d:${-Object.keys(LINES).indexOf(key)*1.7}s"><div class="art"><img alt="" src="${painting(key)}" loading="lazy"><em class="lamps" aria-hidden="true"><i></i><i></i></em></div>
             <span>${region} ${n}</span>${active?'<i>'+liIcon('check')+'</i>':''}
           </div>
           <div class="line-caption"><b>${name}</b><small>${stName(stations[0])} ${L('至','to','〜')} ${stName(stations.at(-1))}</small></div>
@@ -200,6 +200,18 @@ function catalogueHTML(){
       }).join('')}
     </nav>
   </section>`;
+}
+// 路線卡片：滑鼠移動時微微傾斜，跟著游標打光
+function tiltCards(){
+  if(!matchMedia('(hover:hover) and (pointer:fine)').matches||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('.line-card').forEach(card=>{
+    card.addEventListener('pointermove',e=>{
+      const r=card.getBoundingClientRect(), x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
+      card.style.setProperty('--tx',((x-.5)*7).toFixed(2)+'deg'); card.style.setProperty('--ty',((.5-y)*6).toFixed(2)+'deg');
+      card.style.setProperty('--mx',(x*100).toFixed(1)+'%'); card.style.setProperty('--my',(y*100).toFixed(1)+'%');
+    });
+    card.addEventListener('pointerleave',()=>{for(const k of ['--tx','--ty','--mx','--my']) card.style.removeProperty(k);});
+  });
 }
 function stopListHTML(){
   return `<ol class="lobby-stops">${STATIONS.map((st,i)=>`<li>${stName(st)}<time>${fmtClock(BASE_CLOCK+(i?st.arr:0))}</time></li>`).join('')}</ol>`;
@@ -247,6 +259,7 @@ function syncSound(){
   b.innerHTML=liIcon(sfxOn?'sound':'mute');
 }
 function bindCatalogue(){
+  tiltCards();
   const shelf=ovCard.querySelector('.line-shelf'), prev=$('prevLines'), next=$('nextLines');
   function arrows(){
     prev.disabled=shelf.scrollLeft<=4;
