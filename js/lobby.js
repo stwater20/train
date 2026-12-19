@@ -343,6 +343,18 @@ function showLobby(){
       ${heroHTML()}
       <div class="prepare"><div id="cabPicks" class="platform"></div></div>
       <div class="platform lobby-entries">
+        <a class="live-entry" href="/live/">
+          <svg viewBox="0 0 52 40" width="48" aria-hidden="true" fill="none" stroke-width="3">
+            <path stroke="#8796a5" d="M30 3c-6 6-14 8-15 16s9 10 8 18"/>
+            <path stroke="#f08a2e" d="M37 4c-5 8-12 9-12 17s7 9 6 16" opacity=".8"/>
+            <circle cx="21" cy="14" r="5" fill="#e0603a" stroke="#f3f5ec" stroke-width="2"/>
+            <circle cx="27" cy="29" r="5" fill="#4f8fe6" stroke="#f3f5ec" stroke-width="2"/>
+            <circle cx="21" cy="14" r="10" stroke="#e0603a" stroke-width="1.5" opacity=".45"/>
+          </svg>
+          <span><strong>${L('台灣列車即時動態','Live Taiwan train map','台湾の列車リアルタイム地図')}</strong>
+          <small>${L('看全台臺鐵、高鐵、北捷現在跑到哪，查車站動態、點車追蹤','Where every TRA, HSR and Taipei Metro train is right now · 中文','台湾鉄道・高鉄・台北MRTの現在位置・中国語')}</small></span>
+          <b>${L('看地圖','Open map','地図を見る')}</b>
+        </a>
         <a class="dispatch-entry" href="/dispatch/">
           <svg viewBox="0 0 52 40" width="48" aria-hidden="true" fill="none" stroke-width="3">
             <path stroke="#65eade" d="M3 20h11C26 20 22 7 35 7h12"/>

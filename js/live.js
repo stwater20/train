@@ -237,19 +237,22 @@ function netGeo() {
     st.push({ type: 'Feature', properties: { sys: key, name: v[0] }, geometry: { type: 'Point', coordinates: [v[3], v[4]] } });
   return [{ type: 'FeatureCollection', features: feats }, { type: 'FeatureCollection', features: st }];
 }
+const STYLE = { dark: 'https://tiles.openfreemap.org/styles/dark', light: 'https://tiles.openfreemap.org/styles/positron' };
+const theme = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 function addNetLayers() {
-  const [lines, st] = netGeo();
+  const [lines, st] = netGeo(), L = theme() === 'light';
+  if (L) for (const f of lines.features) if (f.properties.sys === 'tra') f.properties.c = '#56636f';
   map.addSource('rail', { type: 'geojson', data: lines });
   map.addSource('st', { type: 'geojson', data: st });
   const w = (a, b) => ['interpolate', ['linear'], ['zoom'], 6, a, 14, b];
-  map.addLayer({ id: 'rail-glow', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(3, 10), 'line-opacity': 0.12, 'line-blur': 2 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  map.addLayer({ id: 'rail-glow', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(3, 10), 'line-opacity': L ? 0.08 : 0.12, 'line-blur': 2 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
   map.addLayer({ id: 'rail', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(1, 3.5), 'line-opacity': 0.9 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
   map.addLayer({ id: 'st', type: 'circle', source: 'st', filter: ['any', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 10]],
-    paint: { 'circle-radius': w(2, 5), 'circle-color': '#0b1016', 'circle-stroke-width': 1.5, 'circle-stroke-color': ['match', ['get', 'sys'], 'thsr', '#f08a2e', '#c4d0db'] } });
+    paint: { 'circle-radius': w(2, 5), 'circle-color': L ? '#ffffff' : '#0b1016', 'circle-stroke-width': 1.5, 'circle-stroke-color': ['match', ['get', 'sys'], 'thsr', '#f08a2e', L ? '#4b5966' : '#c4d0db'] } });
   map.addLayer({ id: 'st-name', type: 'symbol', source: 'st',
     filter: ['any', ['all', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 7.5]], ['all', ['==', ['get', 'sys'], 'tra'], ['>=', ['zoom'], 10.5]], ['>=', ['zoom'], 12.5]],
     layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0.8, 0], 'text-anchor': 'left', 'text-optional': true },
-    paint: { 'text-color': '#d6e0e8', 'text-halo-color': '#0b1016', 'text-halo-width': 1.6 } });
+    paint: { 'text-color': L ? '#1d2a36' : '#d6e0e8', 'text-halo-color': L ? '#ffffff' : '#0b1016', 'text-halo-width': 1.6 } });
   setVisible();
 }
 function setVisible() {
@@ -278,7 +281,7 @@ function drawTrain(t) {
     if (late) { ctx.strokeStyle = late; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, 7); ctx.stroke(); }
     if (guess) ctx.setLineDash([2, 2]);
     ctx.rotate(ang);
-    ctx.fillStyle = col; ctx.strokeStyle = sel ? '#fff' : '#05080c'; ctx.lineWidth = sel ? 2.5 : 1.4;
+    ctx.fillStyle = col; ctx.strokeStyle = sel ? (theme() === 'light' ? '#111' : '#fff') : '#05080c'; ctx.lineWidth = sel ? 2.5 : 1.4;
     ctx.beginPath(); ctx.moveTo(r * 1.6, 0); ctx.lineTo(-r, r); ctx.lineTo(-r * 0.55, 0); ctx.lineTo(-r, -r); ctx.closePath(); ctx.fill(); ctx.stroke();
   } else {
     // 近看：畫成一列車（車身、車窗帶、車頭），沿軌道方向；地圖傾斜時跟著縮短
@@ -293,7 +296,7 @@ function drawTrain(t) {
     ctx.lineTo(-L / 2 + 2, w / 2); ctx.quadraticCurveTo(-L / 2, w / 2, -L / 2, w / 2 - 2); ctx.lineTo(-L / 2, -w / 2 + 2); ctx.quadraticCurveTo(-L / 2, -w / 2, -L / 2 + 2, -w / 2);
     ctx.fillStyle = col; ctx.fill();
     if (guess) ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = sel ? '#fff' : late || '#05080c'; ctx.lineWidth = sel ? 2.6 : late ? 2.4 : 1.4; ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = sel ? (theme() === 'light' ? '#111' : '#fff') : late || '#05080c'; ctx.lineWidth = sel ? 2.6 : late ? 2.4 : 1.4; ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = 'rgba(235,245,255,.85)';   // 車窗帶
     ctx.fillRect(-L / 2 + 3, -w * 0.16, L - w - 4, w * 0.32);
     ctx.fillStyle = 'rgba(10,16,22,.75)';      // 車頭擋風玻璃
@@ -556,6 +559,18 @@ $('zout').onclick = () => map.zoomOut();
 $('zfit').onclick = () => { select(null); if (location.hash) history.replaceState(null, '', location.pathname); map.easeTo({ pitch: 0, bearing: 0, duration: 0 }); fit(); };
 $('ztpe').onclick = () => { location.hash = 'taipei'; fromHash(); };
 $('fClose').onclick = () => select(null);
+$('theme').onclick = () => {
+  const t = theme() === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#ffffff' : '#0b1016';
+  try { localStorage.setItem('live-theme', t); } catch (e) {}
+  themeIcon();
+  if (!map) return;
+  map.once('style.load', () => { if (net && !map.getSource('rail')) addNetLayers(); });
+  map.setStyle(STYLE[t], { diff: false });
+};
+const themeIcon = () => { $('theme').textContent = theme() === 'light' ? '☾' : '☀'; };
+themeIcon();
 $('fCam').onclick = () => chase ? leaveChase() : enterChase();
 $('fShare').onclick = async () => {
   const url = location.href;
@@ -602,7 +617,7 @@ $('randomF').onclick = () => {
   const qt = new URLSearchParams(location.search).get('t');
   if (qt && /^\d{1,2}:\d{2}$/.test(qt)) setSim(toSec(qt), +(new URLSearchParams(location.search).get('x')) || 1);
   map = new maplibregl.Map({
-    container: 'map', style: 'https://tiles.openfreemap.org/styles/dark', bounds: TW,
+    container: 'map', style: STYLE[theme()], bounds: TW,
     fitBoundsOptions: { padding: innerWidth > 760 ? { top: 30, bottom: 90, left: 270, right: 30 } : { top: 110, bottom: 70, left: 10, right: 10 } },
     maxPitch: 70, attributionControl: { compact: true },
     localIdeographFontFamily: '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',
