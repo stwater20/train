@@ -279,7 +279,7 @@ function netGeo() {
     return f;
   };
   const feats = [
-    { type: 'Feature', properties: { sys: 'tra', c: '#4fc9cf' }, geometry: { type: 'MultiLineString', coordinates: line('tra') } },
+    { type: 'Feature', properties: { sys: 'tra', c: '#7d8898' }, geometry: { type: 'MultiLineString', coordinates: line('tra') } },
     { type: 'Feature', properties: { sys: 'thsr', c: '#f08a2e' }, geometry: { type: 'MultiLineString', coordinates: line('thsr') } },
   ];
   for (const [id, c] of Object.entries(net.metro.colors))
@@ -292,14 +292,16 @@ function netGeo() {
 /* 底圖：自己配色的 OpenMapTiles 樣式（OpenFreeMap 向量圖磚，免金鑰）
    深色走藍綠夜景、淺色走紙感；鐵道由我們自己的圖層畫在最上面 */
 const PAL = {
-  dark: { bg: '#0f2128', res: '#12262d', park: '#123630', wood: '#11302b', water: '#071820', river: '#0b2733',
-    bld: '#18303a', bld3: '#1d3843', minor: '#1d343c', major: '#284650', majorCase: '#0c1c22', moto: '#8a6638', motoCase: '#3b2c19',
-    rail: '#2a4650', city: '#eef6f7', town: '#bfd2d6', vill: '#89a2a9', road: '#7d969d', poi: '#cdb77c', transit: '#7fd8e0',
-    halo: '#0a1a20', water_t: '#3f6f80', bound: '#3c5961', sky: '#0a1b22', horizon: '#173a44' },
-  light: { bg: '#eef0ec', res: '#e8ebe6', park: '#d4e5d0', wood: '#cfe1cb', water: '#b4d3df', river: '#a9cbd9',
-    bld: '#e1e2dd', bld3: '#e7e6e0', minor: '#ffffff', major: '#ffffff', majorCase: '#d3d9dc', moto: '#f6c97f', motoCase: '#dda553',
-    rail: '#c3cacd', city: '#1b2a31', town: '#34474f', vill: '#5f7379', road: '#6d7f86', poi: '#8a6b23', transit: '#1d7f8a',
-    halo: '#ffffff', water_t: '#4d7f93', bound: '#a9b4b8', sky: '#dfe9ee', horizon: '#f4f6f4' },
+  // 深色：夜間調度台的石墨藍黑，道路壓暗，讓軌道與列車當主角
+  dark: { bg: '#10141b', res: '#131821', park: '#121b1a', wood: '#111917', water: '#080b10', river: '#0c1119',
+    bld: '#181e28', bld3: '#1c2330', minor: '#1a202a', major: '#232b37', majorCase: '#0d1117', moto: '#34302b', motoCase: '#14130f',
+    rail: '#2a313c', city: '#f1f3f6', town: '#c2c9d3', vill: '#8d97a5', road: '#7a8492', poi: '#b8a37a', transit: '#ffc46b',
+    halo: '#0c1016', water_t: '#4f6378', bound: '#3a4352', sky: '#0c1016', horizon: '#1d2430' },
+  // 淺色：印刷時刻表的米白紙感
+  light: { bg: '#f2efe8', res: '#ece8df', park: '#dfe6d3', wood: '#dbe3ce', water: '#c4d6e0', river: '#b8cdd9',
+    bld: '#e4dfd4', bld3: '#e9e4d9', minor: '#ffffff', major: '#ffffff', majorCase: '#dcd5c8', moto: '#f3dfbb', motoCase: '#dcc39a',
+    rail: '#c9c2b5', city: '#1a1f26', town: '#39414b', vill: '#66707b', road: '#7a7f86', poi: '#8b6a2b', transit: '#b05f00',
+    halo: '#fbf9f4', water_t: '#56778a', bound: '#b4ada0', sky: '#e7e9ea', horizon: '#f6f3ec' },
 };
 const NAME = ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name:nonlatin'], ['get', 'name']];
 function mapStyle(t) {
@@ -343,18 +345,21 @@ function mapStyle(t) {
 const theme = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 function addNetLayers() {
   const [lines, st] = netGeo(), L = theme() === 'light';
-  if (L) for (const f of lines.features) if (f.properties.sys === 'tra') f.properties.c = '#2b8f99';
+  if (L) for (const f of lines.features) if (f.properties.sys === 'tra') f.properties.c = '#3a414c';
   map.addSource('rail', { type: 'geojson', data: lines });
   map.addSource('st', { type: 'geojson', data: st });
   const w = (a, b) => ['interpolate', ['linear'], ['zoom'], 6, a, 14, b];
-  map.addLayer({ id: 'rail-glow', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(3, 10), 'line-opacity': L ? 0.12 : 0.22, 'line-blur': 3 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
-  map.addLayer({ id: 'rail', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(1, 3.5), 'line-opacity': 0.9 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  map.addLayer({ id: 'rail-glow', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(3, 10), 'line-opacity': L ? 0.1 : 0.16, 'line-blur': 3 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  map.addLayer({ id: 'rail', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(1.2, 5), 'line-opacity': 0.95 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  // 臺鐵畫成鐵道圖例的黑白相間（拉近才出現）
+  map.addLayer({ id: 'rail-tie', type: 'line', source: 'rail', minzoom: 8, filter: ['==', ['get', 'sys'], 'tra'],
+    paint: { 'line-color': L ? '#ffffff' : '#d7dde6', 'line-width': w(0.6, 2.6), 'line-dasharray': [3, 3], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0, 9, 0.85] } });
   map.addLayer({ id: 'st', type: 'circle', source: 'st', filter: ['any', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 10]],
-    paint: { 'circle-radius': w(2, 5), 'circle-color': L ? '#ffffff' : '#0a1b22', 'circle-stroke-width': 1.5, 'circle-stroke-color': ['match', ['get', 'sys'], 'thsr', '#f08a2e', L ? '#2b8f99' : '#9fe3e6'] } });
+    paint: { 'circle-radius': w(2, 5), 'circle-color': L ? '#ffffff' : '#10141b', 'circle-stroke-width': 1.5, 'circle-stroke-color': ['match', ['get', 'sys'], 'thsr', '#f08a2e', L ? '#3a414c' : '#d7dde6'] } });
   map.addLayer({ id: 'st-name', type: 'symbol', source: 'st',
     filter: ['any', ['all', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 7.5]], ['all', ['==', ['get', 'sys'], 'tra'], ['>=', ['zoom'], 10.5]], ['>=', ['zoom'], 12.5]],
     layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-offset': [0.8, 0], 'text-anchor': 'left', 'text-optional': true },
-    paint: { 'text-color': L ? '#0f3a40' : '#bff2f3', 'text-halo-color': L ? '#ffffff' : '#0a1b22', 'text-halo-width': 1.6 } });
+    paint: { 'text-color': L ? '#1a1f26' : '#f1f3f6', 'text-halo-color': L ? '#fbf9f4' : '#0c1016', 'text-halo-width': 1.6 } });
   setVisible();
 }
 function setVisible() {
@@ -362,9 +367,27 @@ function setVisible() {
   const on = Object.keys(show).filter(k => show[k]);
   const f = ['in', ['get', 'sys'], ['literal', on]];
   for (const id of ['rail-glow', 'rail']) map.setFilter(id, f);
+  map.setLayoutProperty('rail-tie', 'visibility', show.tra ? 'visible' : 'none');
   map.setFilter('st', ['all', f, ['any', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 10]]]);
 }
 function trainColor(t) { return t.sys === 'tra' ? tTra(t)[0] : t.sys === 'thsr' ? '#ff9a3c' : net.metro.colors[t.line]; }
+// 依車種塗裝（俯視：車頂 body、兩側色帶 s1/s2、擋風玻璃 cab、車頭形狀 nose）
+const LIVERY = {
+  '1': { body: '#f3f3f1', s1: '#e8432a', s2: '#f59a26', cab: '#1c2430', nose: 'point' },    // 太魯閣
+  '2': { body: '#f5f5f3', s1: '#d42430', s2: '#d42430', cab: '#1c2430', nose: 'point' },    // 普悠瑪
+  '3': { body: '#efefec', s1: '#f07a1e', s2: '#2a2f38', cab: '#1c2430', nose: 'short' },    // 自強
+  '11': { body: '#f4f3ef', s1: '#e8891a', s2: '#c4202f', cab: '#1c2430', nose: 'point' },   // 自強 3000
+  '4': { body: '#e5652d', s1: '#ffffff', s2: null, cab: '#2a2420', nose: 'short' },         // 莒光
+  '5': { body: '#e8edf1', s1: '#2c6db2', s2: null, cab: '#1c2430', nose: 'short' },         // 復興
+  '6': { body: '#e6eaee', s1: '#2a5fb8', s2: '#f2c230', cab: '#1c2430', nose: 'short' },    // 區間
+  '10': { body: '#e6eaee', s1: '#1d8fb2', s2: '#f2c230', cab: '#1c2430', nose: 'short' },   // 區間快
+  '7': { body: '#3b6fa6', s1: '#f3f3f1', s2: null, cab: '#1c2430', nose: 'short' },         // 普快
+};
+function livery(t) {
+  if (t.sys === 'thsr') return { body: '#f7f7f5', s1: '#f26a21', s2: '#2b2b2b', cab: '#1a1f27', nose: 'long' };
+  if (t.sys === 'trtc') { const c = net.metro.colors[t.line] || '#888'; return { body: '#d8dde2', s1: c, s2: null, cab: '#1c2430', nose: 'short' }; }
+  return LIVERY[t.code] || { body: '#e6e9ec', s1: tTra(t)[0], s2: null, cab: '#1c2430', nose: 'short' };
+}
 function drawTrain(t) {
   const [x, y] = toScreen(t.x, t.y);
   if (x < -60 || y < -60 || x > W + 60 || y > H + 60) return;
@@ -375,50 +398,68 @@ function drawTrain(t) {
   const late = t.sys === 'tra' && t.live && t.delay >= 3 ? (t.delay >= 10 ? '#ff4d4d' : '#ffb23e') : null;
   const guess = !sim.on && t.sys === 'tra' && !t.live;
   ctx.save(); ctx.translate(x, y);
+  const edge = sel ? (theme() === 'light' ? '#111' : '#fff') : (theme() === 'light' ? 'rgba(20,20,20,.55)' : 'rgba(0,0,0,.7)');
   if (s < 2600) {
-    // 遠看：發光圓點 + 方向箭頭，全台視角也看得到
-    const r = metro ? clamp(s / 420, 3.5, 6) : clamp(s / 100, 5, 9);
-    const halo = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * (sel ? 3.4 : 2.6));
-    halo.addColorStop(0, col + (sel ? 'aa' : '77')); halo.addColorStop(1, col + '00');
-    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, r * (sel ? 3.4 : 2.6), 0, 7); ctx.fill();
-    if (t.moving !== false) {   // 行進中拖一道光尾
-      const tl = r * (sel ? 7 : 5), g = ctx.createLinearGradient(0, 0, -Math.cos(ang) * tl, -Math.sin(ang) * tl);
-      g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00');
-      ctx.strokeStyle = g; ctx.lineWidth = r * 0.9; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-Math.cos(ang) * tl, -Math.sin(ang) * tl); ctx.stroke();
+    // 遠看：一顆沿軌道方向的小列車膠囊，車頭亮燈，後面拖一道光
+    const r = metro ? clamp(s / 460, 3, 5) : clamp(s / 110, 4.2, 7.5), len = r * 1.7, hw = r * 0.78;
+    if (t.moving !== false) {
+      const tl = r * (sel ? 8 : 5.5), dx = -Math.cos(ang), dy = -Math.sin(ang), g = ctx.createLinearGradient(dx * len, dy * len, dx * (len + tl), dy * (len + tl));
+      g.addColorStop(0, col + (sel ? 'aa' : '70')); g.addColorStop(1, col + '00');
+      ctx.strokeStyle = g; ctx.lineWidth = hw * 1.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(dx * len, dy * len); ctx.lineTo(dx * (len + tl), dy * (len + tl)); ctx.stroke();
     }
-    if (late) { ctx.strokeStyle = late; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, 7); ctx.stroke(); }
-    if (guess) ctx.setLineDash([2, 2]);
+    const halo = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * (sel ? 4 : 2.8));
+    halo.addColorStop(0, col + (sel ? '88' : '44')); halo.addColorStop(1, col + '00');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, r * (sel ? 4 : 2.8), 0, 7); ctx.fill();
     ctx.rotate(ang);
-    ctx.fillStyle = col; ctx.strokeStyle = sel ? (theme() === 'light' ? '#111' : '#fff') : '#05080c'; ctx.lineWidth = sel ? 2.5 : 1.4;
-    ctx.beginPath(); ctx.moveTo(r * 1.6, 0); ctx.lineTo(-r, r); ctx.lineTo(-r * 0.55, 0); ctx.lineTo(-r, -r); ctx.closePath(); ctx.fill(); ctx.stroke();
-  } else {
-    // 近看：畫成一列車（車身、車窗帶、車頭），沿軌道方向；地圖傾斜時跟著縮短
-    const k = Math.hypot(x2 - x, y2 - y) / (1e-4 * s / KX) || 1;
-    const L = (metro ? clamp(s * 0.0034, 16, 40) : clamp(s * 0.0048, 24, 64)) * clamp(k, 0.45, 1.2), w = clamp(L * 0.34, 8, 14);
-    ctx.rotate(ang);
-    ctx.globalAlpha = 0.3; ctx.fillStyle = col;
-    ctx.beginPath(); ctx.roundRect(-L / 2 - 5, -w / 2 - 5, L + 10, w + 10, w); ctx.fill(); ctx.globalAlpha = 1;
-    ctx.beginPath();
-    ctx.moveTo(-L / 2 + 2, -w / 2); ctx.lineTo(L / 2 - w * 0.7, -w / 2);
-    ctx.quadraticCurveTo(L / 2, -w / 2, L / 2, 0); ctx.quadraticCurveTo(L / 2, w / 2, L / 2 - w * 0.7, w / 2);
-    ctx.lineTo(-L / 2 + 2, w / 2); ctx.quadraticCurveTo(-L / 2, w / 2, -L / 2, w / 2 - 2); ctx.lineTo(-L / 2, -w / 2 + 2); ctx.quadraticCurveTo(-L / 2, -w / 2, -L / 2 + 2, -w / 2);
+    if (late) { ctx.strokeStyle = late; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(-len - 3.5, -hw - 3.5, len * 2 + 7, hw * 2 + 7, hw + 3.5); ctx.stroke(); }
+    ctx.beginPath(); ctx.roundRect(-len, -hw, len * 2, hw * 2, [hw * 0.6, hw, hw, hw * 0.6]);
     ctx.fillStyle = col; ctx.fill();
+    if (guess) ctx.setLineDash([2, 2]);
+    ctx.strokeStyle = edge; ctx.lineWidth = sel ? 2.2 : 1.2; ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#fffbe8';   // 車頭燈
+    ctx.beginPath(); ctx.arc(len - hw * 0.55, 0, Math.max(1.3, hw * 0.38), 0, 7); ctx.fill();
+  } else {
+    // 近看：依車種塗裝畫出整列車（車頂、側邊色帶、車廂接縫、車頭）；地圖傾斜時跟著縮短
+    const k = Math.hypot(x2 - x, y2 - y) / (1e-4 * s / KX) || 1, lv = livery(t);
+    const L = (metro ? clamp(s * 0.0036, 18, 44) : clamp(s * 0.0052, 26, 72)) * clamp(k, 0.45, 1.2), w = clamp(L * 0.24, 7, 13);
+    const nl = lv.nose === 'long' ? w * 1.9 : lv.nose === 'point' ? w * 1.1 : w * 0.55;
+    ctx.rotate(ang);
+    const body = () => {
+      ctx.beginPath();
+      ctx.moveTo(-L / 2 + w * 0.3, -w / 2); ctx.lineTo(L / 2 - nl, -w / 2);
+      ctx.bezierCurveTo(L / 2 - nl * 0.35, -w / 2, L / 2, -w * 0.18, L / 2, 0);
+      ctx.bezierCurveTo(L / 2, w * 0.18, L / 2 - nl * 0.35, w / 2, L / 2 - nl, w / 2);
+      ctx.lineTo(-L / 2 + w * 0.3, w / 2); ctx.quadraticCurveTo(-L / 2, w / 2, -L / 2, w * 0.2); ctx.lineTo(-L / 2, -w * 0.2); ctx.quadraticCurveTo(-L / 2, -w / 2, -L / 2 + w * 0.3, -w / 2);
+    };
+    ctx.save(); ctx.translate(1.5, 2.5); body(); ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.fill(); ctx.restore();   // 影子
+    if (sel || late) { ctx.save(); ctx.shadowColor = sel ? col : late; ctx.shadowBlur = 14; body(); ctx.fillStyle = lv.body; ctx.fill(); ctx.restore(); }
+    body(); ctx.fillStyle = lv.body; ctx.fill();
+    ctx.save(); body(); ctx.clip();
+    ctx.fillStyle = lv.s1; ctx.fillRect(-L / 2, -w / 2, L, w * 0.2); ctx.fillRect(-L / 2, w * 0.3, L, w * 0.2);   // 兩側色帶
+    if (lv.s2) { ctx.fillStyle = lv.s2; ctx.fillRect(-L / 2, -w * 0.3, L, w * 0.08); ctx.fillRect(-L / 2, w * 0.22, L, w * 0.08); }
+    ctx.fillStyle = 'rgba(0,0,0,.28)';   // 車廂接縫
+    const cars = metro ? 3 : lv.nose === 'long' ? 4 : 3;
+    for (let i = 1; i < cars; i++) ctx.fillRect(-L / 2 + (L * i) / cars - 0.6, -w / 2, 1.2, w);
+    ctx.fillStyle = lv.cab;   // 車頭擋風玻璃
+    ctx.beginPath(); ctx.moveTo(L / 2 - nl * 0.85, -w * 0.36); ctx.quadraticCurveTo(L / 2 - nl * 0.15, -w * 0.28, L / 2 - 1, 0); ctx.quadraticCurveTo(L / 2 - nl * 0.15, w * 0.28, L / 2 - nl * 0.85, w * 0.36); ctx.closePath(); ctx.fill();
+    ctx.restore();
     if (guess) ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = sel ? (theme() === 'light' ? '#111' : '#fff') : late || '#05080c'; ctx.lineWidth = sel ? 2.6 : late ? 2.4 : 1.4; ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(235,245,255,.85)';   // 車窗帶
-    ctx.fillRect(-L / 2 + 3, -w * 0.16, L - w - 4, w * 0.32);
-    ctx.fillStyle = 'rgba(10,16,22,.75)';      // 車頭擋風玻璃
-    ctx.beginPath(); ctx.moveTo(L / 2 - w * 0.55, -w * 0.32); ctx.quadraticCurveTo(L / 2 - 1, -w * 0.25, L / 2 - 1, 0); ctx.quadraticCurveTo(L / 2 - 1, w * 0.25, L / 2 - w * 0.55, w * 0.32); ctx.closePath(); ctx.fill();
+    body(); ctx.strokeStyle = late && !sel ? late : edge; ctx.lineWidth = sel ? 2.2 : late ? 2 : 1; ctx.stroke(); ctx.setLineDash([]);
+    if (t.moving !== false) {   // 車頭燈打在前方軌道上
+      const g = ctx.createRadialGradient(L / 2 + w * 0.6, 0, 0, L / 2 + w * 0.6, 0, w * 1.6);
+      g.addColorStop(0, 'rgba(255,240,190,.55)'); g.addColorStop(1, 'rgba(255,240,190,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(L / 2 + w * 0.6, 0, w * 1.6, 0, 7); ctx.fill();
+    }
   }
   ctx.restore();
   if ((s > 3200 && !metro) || (s > 9000 && metro) || sel || hover === t) {
     ctx.font = (sel ? '700 ' : '600 ') + '12px -apple-system,"PingFang TC",sans-serif'; ctx.textBaseline = 'middle';
     const txt = label(t), tw = ctx.measureText(txt).width, lx = x + 14, ly = y - 16;
     const lt = theme() === 'light';
-    ctx.fillStyle = lt ? 'rgba(255,255,255,.88)' : 'rgba(10,26,32,.82)'; ctx.strokeStyle = lt ? 'rgba(15,40,50,.12)' : 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
+    ctx.fillStyle = lt ? 'rgba(255,253,249,.9)' : 'rgba(16,20,28,.84)'; ctx.strokeStyle = lt ? 'rgba(40,30,10,.12)' : 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(lx - 7, ly - 11, tw + 14, 22, 11); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = lt ? '#0f1d24' : (sel ? '#fff' : '#dbe8ec'); ctx.fillText(txt, lx, ly);
+    ctx.fillStyle = lt ? '#1a1f26' : (sel ? '#fff' : '#e2e6ec'); ctx.fillText(txt, lx, ly);
   }
 }
 const label = t => t.sys === 'tra' ? `${tTra(t)[1]} ${t.no}` : t.sys === 'thsr' ? `高鐵 ${t.no}` : `往${t.destName}`;
@@ -794,8 +835,8 @@ $('feed').onclick = () => note($('feed').dataset.tip);
 $('theme').onclick = () => {
   const t = theme() === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#eef0ec' : '#0a1b22';
-  try { localStorage.setItem('live-theme', t); } catch (e) {}
+  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#f2efe8' : '#0c1016';
+  try { localStorage.setItem('theme', t); } catch (e) {}
   themeIcon();
   if (!map) return;
   map.once('style.load', () => { if (net && !map.getSource('rail')) addNetLayers(); });

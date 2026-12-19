@@ -9,7 +9,7 @@ from metro_data import STATIONS, LINES, NOTES, WALK
 from metro_spots import SPOTS
 from metro_fares import build_fares, ORDER as FARE_STOPS
 
-VERSION = '2026121901'
+VERSION = '2026122001'
 SCENE_VERSION = '2026121706'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator (Chinese)', 'ja':'台北・新北・基隆・桃園のMRT路線案内（中国語）'}
 BY_NAME = {n:[] for n in NOTES}
@@ -292,13 +292,13 @@ def build_metro(root, site, src):
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
 <meta property="og:url" content="{site}{path}"><meta property="og:type" content="website">
 <meta property="og:image" content="{site}/og.jpg"><meta property="og:locale" content="zh_TW">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1016">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1016"><script>try{{var t=localStorage.getItem("theme")||localStorage.getItem("live-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;if(t==="light")document.querySelector("meta[name=theme-color]").content="#f4f6f8"}}catch(e){{}}</script>
 <link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v={VERSION}">
 <script type="application/ld+json">{data}</script>
 <script defer src="/js/metro-network.js?v={VERSION}"></script><script defer src="/js/metro-guide.js?v={VERSION}"></script>
 </head><body class="guide">
 <header><nav class="wrap"><a href="/" class="brand">{icon('train')}<span>火車駕駛模擬</span></a>
-<a class="section-name" href="/metro/">捷運導覽</a>{nav}</nav></header>
+<a class="section-name" href="/metro/">捷運導覽</a>{nav}<button class="theme-btn" id="themeBtn" type="button" aria-label="切換淺色／深色" title="切換淺色／深色"></button></nav></header>
 <main>{body}</main>
 <footer class="wrap"><a href="/">火車駕駛模擬</a><a href="/metro/">捷運導覽</a>{brand('metro', path.strip('/'))}</footer>
 </body></html>

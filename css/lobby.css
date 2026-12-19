@@ -486,3 +486,32 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .live-entry:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,#ffd27a22 50%,transparent 60%);background-size:250% 100%;animation:cardGlint 7s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.line-illustration .art,.line-illustration:before,.lamps i,.live-entry:before{animation:none}.line-card{transform:none}}
 .motion-off .line-illustration .art,.motion-off .line-illustration:before,.motion-off .lamps i{animation-play-state:paused}
+
+/* 淺色模式（駕駛中的駕駛室維持深色） */
+html[data-theme=light] body:not(.playing){
+  --bg:#f3f5f4; --panel:#f3f5f4; --panel-2:#ffffff; --panel-3:#e9eef0; --line:#d4dce0;
+  --ink:#14202a; --muted:#5a6a76; --subtle:#36444f;
+  --selected:#fff3dc; --key:#e3eaee; --key-hover:#d6e0e5;
+  --tile:rgba(10,30,45,.04); --tile-hover:rgba(10,30,45,.075); --tile-edge:rgba(10,30,45,.09);
+  --amber:#c97400; --amber-ink:#ffffff; --power:#2c6bd0;
+  color-scheme:light
+}
+html[data-theme=light] body:not(.playing) .landscape:after{background:linear-gradient(90deg,var(--panel-3),#e9eef0ee 11%,#e9eef0b0 22%,transparent 40%)}
+html[data-theme=light] body:not(.playing) [data-line="hualien"] .landscape:after{background:linear-gradient(90deg,var(--panel-3),#e9eef0f5 15%,#e9eef0cc 27%,#e9eef066 40%,transparent 56%)}
+html[data-theme=light] body:not(.playing) .lobby .depart-buttons #ovRide{background:#ffffffd9;border-color:#9fb0ba;color:var(--ink)}
+html[data-theme=light] body:not(.playing) .line-card:not([aria-current]) .line-illustration span{background:#ffffffe6}
+html[data-theme=light] body:not(.playing) .line-code span{background:#9aa7b0}
+html[data-theme=light] body:not(.playing) .lobby-stops:before{background:#c4cfd5}
+html[data-theme=light] body:not(.playing) .lobby .stamp{border-color:#b9c5cc}
+html[data-theme=light] body:not(.playing) .line-card:hover{box-shadow:0 18px 40px -20px #1a3a5066,0 0 0 1px #0000000d}
+html[data-theme=light] body:not(.playing) .lobby .lobby-entries .live-entry{background:linear-gradient(104deg,#fff1df,#fbf6ef 60%,#eef4f8);border-color:#f0c98f}
+html[data-theme=light] body:not(.playing) .lobby .live-entry b{color:#b86400}
+html[data-theme=light] body:not(.playing) .lobby .lobby-entries .dispatch-entry{background:linear-gradient(104deg,#e3f3f5,#e8f0f8 70%,#eef1f8);border-color:#b7d6dd}
+@media (max-width:900px){
+  html[data-theme=light] body:not(.playing) .landscape:after{background:linear-gradient(90deg,var(--panel-3),#e9eef0ee 15%,transparent 46%)}
+}
+@media (max-width:760px){
+  html[data-theme=light] body:not(.playing) .lobby .journey .landscape:after{background:linear-gradient(0deg,var(--panel-3),#e9eef087 9%,transparent 25%)}
+  html[data-theme=light] body:not(.playing) .journey-copy .line-code{background:#ffffffeb}
+}
+html[data-theme=light] body:not(.playing) .lobby .dispatch-entry b{color:#0f8c80}

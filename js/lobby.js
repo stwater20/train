@@ -80,6 +80,7 @@ function lobbyHeader(){
     </a>
     <nav class="lobby-nav">${['go','collect','tutorial','help'].map(k=>`<button type="button" ${k==='go'?'aria-current="page"':k==='tutorial'?'id="ovTut"':'data-dialog="'+k+'"'}>${liIcon(k)}${lobbyLabel[k]}</button>`).join('')}</nav>
     <div class="lobby-tools">
+      <button id="siteTheme" type="button" aria-label="${L('切換淺色／深色','Light / dark mode','ライト／ダーク')}" title="${L('切換淺色／深色','Light / dark mode','ライト／ダーク')}"></button>
       <button id="trainSound" type="button" aria-label="${L('列車音效','Train sounds','走行音')}"></button>
       <button type="button" data-dialog="settings" aria-label="${lobbyLabel.settings}" title="${lobbyLabel.settings}">${liIcon('settings')}</button>
       <label>${liIcon('globe')}<span>${LANGS[LANG]}</span>${liIcon('down')}
@@ -258,8 +259,18 @@ function syncSound(){
   b.title=b.getAttribute('aria-label');
   b.innerHTML=liIcon(sfxOn?'sound':'mute');
 }
+const SUN='<svg class="li-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON='<svg class="li-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
+// 淺色／深色：整個網站共用 localStorage theme（駕駛中固定深色駕駛室）
+function bindTheme(){
+  const b=$('siteTheme'); if(!b) return;
+  const paint=()=>{const light=document.documentElement.dataset.theme==='light'; b.innerHTML=light?MOON:SUN;
+    const m=document.querySelector('meta[name=theme-color]'); if(m) m.content=light?'#f4f6f5':'#0b1016';};
+  b.onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light'; document.documentElement.dataset.theme=t; try{localStorage.setItem('theme',t)}catch(e){} paint();};
+  paint();
+}
 function bindCatalogue(){
-  tiltCards();
+  tiltCards(); bindTheme();
   const shelf=ovCard.querySelector('.line-shelf'), prev=$('prevLines'), next=$('nextLines');
   function arrows(){
     prev.disabled=shelf.scrollLeft<=4;
