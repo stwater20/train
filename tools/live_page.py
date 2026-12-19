@@ -1,0 +1,91 @@
+"""/live/ 台灣列車即時動態地圖的頁面（地圖本體在 js/live.js，路網在 live/net.json）"""
+import json
+from html import escape
+from pathlib import Path
+
+VERSION = '2026121901'
+TITLE = '台灣火車即時動態地圖｜臺鐵、高鐵、台北捷運列車現在在哪'
+DESC = ('即時看全台臺鐵列車在軌道上跑：每班車的下一站、預計到站時間與誤點分鐘，也能看高鐵與台北捷運。'
+        '點一下列車就能追蹤，輸入車次直接找車。資料來自交通部 TDX 運輸資料流通服務。')
+
+
+def live_page(root, site, brand):
+    path = '/live/'
+    ld = {'@context': 'https://schema.org', '@graph': [
+        {'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬', 'item': site + '/'},
+            {'@type': 'ListItem', 'position': 2, 'name': '列車即時動態', 'item': site + path}]},
+        {'@type': 'WebApplication', 'name': '台灣列車即時動態地圖', 'url': site + path, 'description': DESC,
+         'applicationCategory': 'TravelApplication', 'operatingSystem': 'Any', 'inLanguage': 'zh-Hant',
+         'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'},
+         'publisher': {'@id': 'https://sectools.tw/#org'}}]}
+    net = (Path(root) / 'live' / 'net.json')
+    netv = json.loads(net.read_text(encoding='utf-8')).get('v', '') if net.exists() else ''
+    html = f'''<!doctype html>
+<html lang="zh-Hant" data-net="{netv}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{escape(TITLE)}</title>
+<meta name="description" content="{escape(DESC)}">
+<link rel="canonical" href="{site}{path}">
+<meta property="og:title" content="{escape(TITLE)}"><meta property="og:description" content="{escape(DESC)}">
+<meta property="og:url" content="{site}{path}"><meta property="og:type" content="website">
+<meta property="og:image" content="{site}/og.jpg"><meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/icons/icon.svg">
+<link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
+<link rel="stylesheet" href="/css/live.css?v={VERSION}">
+<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+<script defer src="/js/live.js?v={VERSION}"></script>
+</head><body class="live">
+<header class="bar">
+  <a class="home" href="/" aria-label="回火車駕駛模擬首頁"><img src="/icons/icon.svg" alt="" width="28" height="28"></a>
+  <h1>台灣列車即時動態</h1>
+  <form id="find" role="search"><input id="q" inputmode="numeric" placeholder="車次，例如 408" aria-label="輸入車次"><button>找車</button></form>
+</header>
+<main>
+  <canvas id="map" aria-label="台灣鐵道路網與即時列車位置"></canvas>
+  <div id="loading" class="loading">正在鋪設全台軌道…</div>
+  <p id="alerts" class="alerts" hidden></p>
+  <p id="note" class="note" hidden></p>
+  <aside class="side">
+    <dl class="stats">
+      <div><dt>臺鐵行駛中</dt><dd id="sTra">—</dd></div>
+      <div><dt>誤點 3 分+</dt><dd id="sLate">—</dd></div>
+      <div><dt>高鐵</dt><dd id="sThsr">—</dd></div>
+      <div><dt>北捷</dt><dd id="sTrtc">—</dd></div>
+    </dl>
+    <div class="toggles">
+      <label><input type="checkbox" id="t-tra" checked>臺鐵</label>
+      <label><input type="checkbox" id="t-thsr" checked>高鐵</label>
+      <label><input type="checkbox" id="t-trtc" checked>台北捷運</label>
+    </div>
+    <ul class="legend">
+      <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
+      <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
+      <li><b class="ring"></b>外圈：誤點 3–9 分（橘）、10 分以上（紅）；虛線＝尚無即時資料</li>
+    </ul>
+    <small id="updated">讀取中</small>
+  </aside>
+  <div class="zoom">
+    <button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button>
+    <button id="zfit" aria-label="看全台">全台</button><button id="ztpe" aria-label="看台北">台北</button>
+  </div>
+  <section id="follow" class="follow" hidden aria-live="polite">
+    <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
+    <p id="fNext" class="fnext"></p><p id="fDelay"></p>
+    <ol id="fStops" class="fstops"></ol>
+    <div class="fact"><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
+  </section>
+</main>
+<footer class="about">
+  <h2>即時看全台火車跑到哪</h2>
+  <p>地圖上的三角形是正在行駛的列車，尖端是行進方向。臺鐵列車依「當天時刻表 + 即時誤點」推算位置，每 30 秒更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。點一下列車可以看下一站、預計到站時間和整班車的停靠站，地圖會跟著它走。</p>
+  <p>位置是推算值，實際以車站廣播與營運單位公告為準。資料來源：交通部 <a href="https://tdx.transportdata.tw/" rel="noopener">TDX 運輸資料流通服務</a>；軌道形狀與車站位置同樣來自 TDX。</p>
+  <p><a href="/">火車駕駛模擬</a> · <a href="/metro/">捷運導覽</a> · <a href="/metro/fare/">淡水信義線票價表</a> · {brand('live')}</p>
+</footer>
+</body></html>
+'''
+    out = Path(root) / 'live' / 'index.html'
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding='utf-8')
+    return path

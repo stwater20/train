@@ -104,7 +104,12 @@ export default {
       state = 'MISS';
       try {
         const t = await token(env, ctx);
-        const up = await fetch(upstream, { headers: { authorization: `Bearer ${t}`, 'accept-encoding': 'br,gzip' } });
+        let up;
+        for (let i = 0; i < 3; i++) {   // TDX 限流（429）就稍等再試
+          up = await fetch(upstream, { headers: { authorization: `Bearer ${t}`, 'accept-encoding': 'br,gzip' } });
+          if (up.status !== 429) break;
+          await new Promise(r => setTimeout(r, 1200 * (i + 1)));
+        }
         if (!up.ok) {
           if (mem) { body = mem.body; state = 'STALE'; }   // TDX 暫時出錯就先給舊資料
           else return new Response(JSON.stringify({ error: 'upstream', status: up.status }), { status: 502, headers: { ...head, 'content-type': 'application/json' } });

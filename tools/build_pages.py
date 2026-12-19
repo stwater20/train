@@ -9,6 +9,7 @@ en/ 與 ja/ 底下的頁面會把 css/、js/ 路徑改成 ../。改完 index.htm
 import io, json, os, re, datetime
 from html import escape
 from metro import build_metro, brand, GUIDE
+from live_page import live_page
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://train.sectools.tw'
@@ -285,8 +286,8 @@ def page_path(lang, route=None):
 
 def nav_html(lang):
     items = ''.join(f'<li><a href="{page_path(lang, r)}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
-    extra = {'zh': ('夜班調度室', '特別致謝'), 'en': ('Night dispatch (Chinese)', 'Thanks (Chinese)'), 'ja': ('夜間指令室（中国語）', 'スペシャルサンクス（中国語）')}[lang]
-    items += f'<li><a href="/dispatch/" hreflang="zh-Hant">{extra[0]}</a></li><li><a href="/thanks/" hreflang="zh-Hant">{extra[1]}</a></li>'
+    extra = {'zh': ('列車即時動態', '夜班調度室', '特別致謝'), 'en': ('Live Taiwan train map (Chinese)', 'Night dispatch (Chinese)', 'Thanks (Chinese)'), 'ja': ('台湾の列車リアルタイム地図（中国語）', '夜間指令室（中国語）', 'スペシャルサンクス（中国語）')}[lang]
+    items += f'<li><a href="/live/" hreflang="zh-Hant">{extra[0]}</a></li><li><a href="/dispatch/" hreflang="zh-Hant">{extra[1]}</a></li><li><a href="/thanks/" hreflang="zh-Hant">{extra[2]}</a></li>'
     langs = ''.join(f'<li><a href="{page_path(l)}" hreflang="{HTML_LANG[l]}">{n}</a></li>' for l, n in (('zh','中文'),('en','English'),('ja','日本語')))
     return f'<nav class="seolinks" aria-label="{NAV_LABEL[lang]}"><ul>{items}</ul><ul>{langs}</ul></nav>'
 
@@ -494,7 +495,8 @@ def main():
             img = f'\n    <image:image><image:loc>{SITE}/{og_file}</image:loc></image:image>' if os.path.exists(os.path.join(ROOT, og_file)) else ''
             urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>\n    <lastmod>{today}</lastmod>{links}{img}\n  </url>'
     guide_paths = build_metro(ROOT, SITE, src_out)
-    for path in [*guide_paths, '/dispatch/', '/thanks/']:
+    live_path = live_page(ROOT, SITE, brand)
+    for path in [*guide_paths, live_path, '/dispatch/', '/thanks/']:
         urls += f'\n  <url><loc>{SITE}{path}</loc></url>'
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">{urls}\n</urlset>\n')

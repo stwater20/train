@@ -20,6 +20,7 @@ def main():
     guide |= fares
     pages.update(dict.fromkeys(guide,'zh'))
     pages['/dispatch/']='zh'
+    pages['/live/']='zh'
     pages['/thanks/']='zh'
     sitemap = ElementTree.parse(root/'sitemap.xml')
     urls = [loc.text for loc in sitemap.findall('{*}url/{*}loc')]
@@ -28,7 +29,7 @@ def main():
     drives = 0
     for path,lang in pages.items():
         html = (root/path.strip('/')/'index.html').read_text(encoding='utf-8')
-        credit = brand("metro", path.strip("/")) if path in guide else brand("guide", lang)
+        credit = brand("metro", path.strip("/")) if path in guide else brand("live") if path == "/live/" else brand("guide", lang)
         assert credit in html and f'rel="canonical" href="{SITE}{path}"' in html, path
         assert html.count('<h1')==1 and 'noindex' not in html, path
         title = re.search(r'<title>(.+?)</title>',html).group(1)
@@ -56,7 +57,7 @@ def main():
         path=todo.pop()
         seen.add(path)
         todo.update(links[path]-seen)
-    assert '/dispatch/' in seen and '/thanks/' in seen
+    assert '/dispatch/' in seen and '/thanks/' in seen and '/live/' in seen
     assert guide <= seen, guide-seen
     active = {n for n, pairs in BY_NAME.items() if any(not LINES[k]['planned'] for k,c in pairs)}
     assert set(SPOTS)==active, set(SPOTS)^active
