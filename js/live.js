@@ -501,10 +501,40 @@ function frame(ts) {
   $('fCam').textContent = chase ? '回到俯瞰' : '追蹤視角';
   ctx.setTransform(DPR(), 0, 0, DPR(), 0, 0);
   ctx.clearRect(0, 0, W, H);
+  stationGlow(ts);
   for (const t of shown) if (t !== follow) drawTrain(t);
   if (follow && shown.includes(follow)) drawTrain(follow);
   stats(); panel(); renderBoard(); renderLate();
 }
+// 有列車停靠的車站亮起來：一圈慢慢擴散的光
+function stationGlow(ts) {
+  const s = pxPerDeg(); if (s < 700) return;
+  const lt = theme() === 'light';
+  for (const t of shown) {
+    if (t.moving !== false || t.sys === 'trtc') continue;
+    const [x, y] = toScreen(t.x, t.y);
+    if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
+    const ph = ((ts / 1600) + (t.no ? +t.no % 7 / 7 : 0)) % 1, R = clamp(s / 120, 10, 34);
+    const col = t.sys === 'thsr' ? '255,154,60' : lt ? '196,106,0' : '255,196,107';
+    const g = ctx.createRadialGradient(x, y, 0, x, y, R * 1.1);
+    g.addColorStop(0, `rgba(${col},${lt ? .28 : .35})`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.1, 0, 7); ctx.fill();
+    ctx.strokeStyle = `rgba(${col},${(1 - ph) * 0.8})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, R * (0.5 + ph * 0.9), 0, 7); ctx.stroke();
+  }
+}
+// 追蹤視角傾斜時，天空依（回放）時間換成清晨、白天、黃昏、夜晚
+let skyKey = '';
+function skyByTime() {
+  if (!map || !map.setSky || map.getPitch() < 15) return;
+  const h = curSec() / 3600, lt = theme() === 'light';
+  const k = h < 5 || h >= 19.5 ? 'night' : h < 7 ? 'dawn' : h < 16.5 ? 'day' : 'dusk';
+  if (k + lt === skyKey) return; skyKey = k + lt;
+  const P = PAL[lt ? 'light' : 'dark'];
+  const sky = { night: ['#070a12', '#1a2234'], dawn: ['#2b3152', '#f0a070'], day: [lt ? '#bcd6ea' : '#16324a', lt ? '#f4efe6' : '#3d6a8a'], dusk: ['#2e2340', '#f2864e'] }[k];
+  map.setSky({ 'sky-color': sky[0], 'horizon-color': sky[1], 'fog-color': P.sky, 'sky-horizon-blend': 0.55, 'horizon-fog-blend': 0.65, 'fog-ground-blend': 0.5 });
+}
+setInterval(skyByTime, 1500);
 // 臺鐵沒有即時資料的車次：只在時刻表行駛時間內、而且已經發車時顯示（虛線）
 const withinWindow = (t, now) => !live.tra.has(t.no) && now > t.stops[0].dep + 60 && now < t.stops[t.stops.length - 1].arr - 60;
 function enterChase() { chase = true; zoomTo = Math.max(map.getZoom(), 14.6); }
@@ -594,10 +624,12 @@ function select(t) {
   if (t && map.getZoom() < 10.5) zoomTo = 11.2;
 }
 function fromHash() {
-  if (location.hash === '#taipei') { select(null); map.flyTo({ center: [121.535, 25.05], zoom: 12.2, duration: 1200 }); return; }
-  const sm = location.hash.match(/^#st-(tra|thsr)-(\w+)$/);
+  // 車站頁（/live/tra/hsinchu/）沒有指定 hash 時，直接打開那一站的動態
+  const hash = location.hash || (document.body.dataset.st ? '#st-' + document.body.dataset.st : '');
+  if (hash === '#taipei') { select(null); map.flyTo({ center: [121.535, 25.05], zoom: 12.2, duration: 1200 }); return; }
+  const sm = hash.match(/^#st-(tra|thsr)-(\w+)$/);
   if (sm) { if (net.st[sm[1]][sm[2]]) openBoard(sm[1], sm[2]); return; }
-  const m = location.hash.match(/^#(tra|thsr)-(\w+)$/);
+  const m = hash.match(/^#(tra|thsr)-(\w+)$/);
   if (!m) return;
   const t = trains[m[1]].find(t => t.no === m[2]);
   if (t) { select(t); if (place(t, curSec())) map.jumpTo({ center: unproj(t.x, t.y), zoom: 11.2 }); }
@@ -839,7 +871,7 @@ $('theme').onclick = () => {
   try { localStorage.setItem('theme', t); } catch (e) {}
   themeIcon();
   if (!map) return;
-  map.once('style.load', () => { if (net && !map.getSource('rail')) addNetLayers(); });
+  map.once('style.load', () => { skyKey = ''; if (net && !map.getSource('rail')) addNetLayers(); });
   map.setStyle(mapStyle(t), { diff: false });
 };
 const themeIcon = () => { $('theme').textContent = theme() === 'light' ? '☾' : '☀'; };

@@ -10,6 +10,7 @@ from metro import BY_NAME, brand, LINES, station_path, slug
 from metro_fares import pairs, fare, trip, minutes
 from metro_spots import SPOTS
 from build_pages import ROOT, SITE, PATHS, ROUTE_KEYS, page_path
+from live_page import load_stations, st_path
 
 
 def main():
@@ -21,6 +22,9 @@ def main():
     pages.update(dict.fromkeys(guide,'zh'))
     pages['/dispatch/']='zh'
     pages['/live/']='zh'
+    stations = load_stations(ROOT)
+    live_st = {st_path(k, v) for k in ('tra', 'thsr') for v in stations[k].values()}
+    pages.update(dict.fromkeys(live_st, 'zh'))
     pages['/thanks/']='zh'
     sitemap = ElementTree.parse(root/'sitemap.xml')
     urls = [loc.text for loc in sitemap.findall('{*}url/{*}loc')]
@@ -29,7 +33,7 @@ def main():
     drives = 0
     for path,lang in pages.items():
         html = (root/path.strip('/')/'index.html').read_text(encoding='utf-8')
-        credit = brand("metro", path.strip("/")) if path in guide else brand("live") if path == "/live/" else brand("guide", lang)
+        credit = brand("metro", path.strip("/")) if path in guide else brand("live") if path.startswith("/live/") else brand("guide", lang)
         assert credit in html and f'rel="canonical" href="{SITE}{path}"' in html, path
         assert html.count('<h1')==1 and 'noindex' not in html, path
         title = re.search(r'<title>(.+?)</title>',html).group(1)
@@ -59,6 +63,7 @@ def main():
         todo.update(links[path]-seen)
     assert '/dispatch/' in seen and '/thanks/' in seen and '/live/' in seen
     assert guide <= seen, guide-seen
+    assert live_st <= seen, live_st-seen
     active = {n for n, pairs in BY_NAME.items() if any(not LINES[k]['planned'] for k,c in pairs)}
     assert set(SPOTS)==active, set(SPOTS)^active
     for name in BY_NAME:

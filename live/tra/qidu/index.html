@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-Hant" data-net="2026-12-19"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>七堵車站列車動態｜臺鐵七堵站即時到離站、誤點與時刻</title>
+<meta name="description" content="七堵車站（臺鐵，基隆市）接下來每班車的開車時間、誤點與列車現在跑到哪。一天約 244 班從這站出發（區間 166 班、自強 49 班、區間快 21 班、普悠瑪 6 班、莒光 2 班），首班 00:18、末班 23:53，點列車就能在地圖上追蹤。">
+<link rel="canonical" href="https://train.sectools.tw/live/tra/qidu/">
+<meta property="og:title" content="七堵車站列車動態｜臺鐵七堵站即時到離站、誤點與時刻"><meta property="og:description" content="七堵車站（臺鐵，基隆市）接下來每班車的開車時間、誤點與列車現在跑到哪。一天約 244 班從這站出發（區間 166 班、自強 49 班、區間快 21 班、普悠瑪 6 班、莒光 2 班），首班 00:18、末班 23:53，點列車就能在地圖上追蹤。">
+<meta property="og:url" content="https://train.sectools.tw/live/tra/qidu/"><meta property="og:type" content="website">
+<meta property="og:image" content="https://train.sectools.tw/og.jpg"><meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0c1016">
+<script>try{var t=localStorage.getItem('theme')||localStorage.getItem('live-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#f2efe8'}catch(e){}</script>
+<link rel="icon" href="/icons/icon.svg">
+<link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="/css/live.css?v=2026122007">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "七堵車站列車動態", "item": "https://train.sectools.tw/live/tra/qidu/"}]}, {"@type": "TrainStation", "name": "七堵車站", "alternateName": "Qidu Station", "address": "基隆市七堵區長興里東新街 2 號", "url": "https://train.sectools.tw/live/tra/qidu/", "geo": {"@type": "GeoCoordinates", "latitude": 25.09294, "longitude": 121.71415}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "七堵車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出七堵車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。"}}, {"@type": "Question", "name": "七堵車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 00:18 區間 往基隆、04:56 區間快 往彰化；末班車 23:42 區間 往基隆、23:53 普悠瑪 往樹林。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "七堵車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 244 班從七堵車站出發，其中區間 166 班、自強 49 班、區間快 21 班、普悠瑪 6 班、莒光 2 班。"}}, {"@type": "Question", "name": "從七堵車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入七堵和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}]}</script>
+<script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script defer src="/js/live.js?v=2026122007"></script>
+</head><body class="live" data-st="tra-0930">
+<header class="bar">
+  <h1>七堵車站 列車動態</h1>
+  <button id="feed" class="feed wait" type="button" hidden><i aria-hidden="true"></i><span>連線中</span></button>
+  <form id="find" role="search"><input id="q" enterkeyhint="search" placeholder="車站或車次，例如 臺北、408" aria-label="輸入車站或車次"><button>找車</button></form>
+  <button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式">◐</button>
+  <nav class="xlinks"><a class="xgame" href="/" title="3D 火車駕駛模擬：花東線、阿里山、捷運、江之電"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg>開火車</a><a class="xst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">SecTools.tw</a></nav>
+  <a class="kofi" href="https://sectools.tw/support" target="_blank" rel="noopener" title="贊助 SecTools.tw，支持這個網站"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span>贊助</span></a>
+</header>
+<main>
+  <div id="map" aria-label="台灣鐵道路網與即時列車位置"></div>
+  <canvas id="trains" aria-hidden="true"></canvas>
+  <div id="loading" class="loading">正在鋪設全台軌道…</div>
+  <p id="alerts" class="alerts" hidden></p>
+  <p id="note" class="note" hidden></p>
+  <aside class="side" id="side">
+    <nav class="tabs" role="tablist" aria-label="功能">
+      <button role="tab" data-tab="info" class="on">概況</button><button role="tab" data-tab="trip">查路線</button><button role="tab" data-tab="late">誤點榜</button><button role="tab" data-tab="refund">退費</button>
+    </nav>
+    <section class="pane" data-pane="info">
+      <dl class="stats">
+        <div><dt>臺鐵行駛中</dt><dd id="sTra">—</dd></div>
+        <div><dt>誤點 3 分+</dt><dd id="sLate">—</dd></div>
+        <div><dt>高鐵</dt><dd id="sThsr">—</dd></div>
+        <div><dt>北捷</dt><dd id="sTrtc">—</dd></div>
+      </dl>
+      <div class="toggles">
+        <label><input type="checkbox" id="t-tra" checked>臺鐵</label>
+        <label><input type="checkbox" id="t-thsr" checked>高鐵</label>
+        <label><input type="checkbox" id="t-trtc" checked>台北捷運</label>
+      </div>
+      <ul class="legend">
+        <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
+        <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
+        <li><b class="ring"></b>外框：誤點 3–9 分（橘）、10 分以上（紅）；虛線＝尚無即時資料</li>
+      </ul>
+      <p id="recent" class="recent" hidden></p>
+      <button id="randomF" class="random">隨機跟一班車</button>
+      <small id="updated">讀取中</small>
+      <div class="promo">
+        <a class="pgame" href="/"><b>自己開一班車</b><small>3D 火車駕駛模擬：花東線、阿里山小火車、台北捷運、機場捷運、江之電</small></a>
+        <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>更多免費實用小工具，都在 SecTools.tw</small></a>
+      </div>
+    </section>
+    <section class="pane" data-pane="trip" hidden>
+      <form id="trip" class="trip" autocomplete="off">
+        <div class="od"><label>出發<input id="tFrom" list="stList" placeholder="例如 臺北" required></label>
+        <button type="button" id="tSwap" aria-label="交換起訖站">⇅</button>
+        <label>抵達<input id="tTo" list="stList" placeholder="例如 新竹" required></label></div>
+        <div class="when"><label>時間<input id="tWhen" type="time"></label><button>查詢</button></div>
+      </form>
+      <datalist id="stList"></datalist>
+      <div id="tripOut" class="tripout"><p class="hint">輸入兩個車站，列出接下來的臺鐵和高鐵班次、要多久、多少錢，點一班就能在地圖上追蹤，也能直接去訂票。</p></div>
+    </section>
+    <section class="pane" data-pane="late" hidden>
+      <div id="lateOut" class="lateout"><p class="hint">讀取即時誤點中…</p></div>
+    </section>
+    <section class="pane refund" data-pane="refund" hidden>
+      <h3>臺鐵誤點怎麼退費</h3>
+      <ol>
+        <li><b>還沒上車</b>：列車誤點超過 10 分鐘（或開車時間未定），在起程站決定不搭，可憑票在一年內退票，免手續費。</li>
+        <li><b>已經搭了、原因在臺鐵</b>（例如車輛或設備故障）：延誤 <b>45 分鐘</b>以上，指定車次的對號票可選<b>全額退費</b>，或免費換一張同起訖、同等級的車票；電子票證免扣這趟車資，定期票延長一天。</li>
+        <li><b>原因不在臺鐵</b>（颱風、地震、外力闖入軌道等）：延誤 <b>120 分鐘</b>以上才有賠償。</li>
+        <li><b>誤點害你沒接上下一班臺鐵</b>：乘車當天可把後段車票全額退票；但表定本來就接不上、或轉乘站班距不到 20 分鐘的不適用。</li>
+      </ol>
+      <p class="how"><b>怎麼申請</b>：留好車票（電子票證看乘車紀錄），到車站售票窗口辦理，可以先跟站務人員要「誤點證明」。一年內都能辦。</p>
+      <h3>高鐵延誤怎麼退費</h3>
+      <ol>
+        <li>抵達目的地比時刻表晚 <b>30 分鐘以上、未滿 60 分鐘</b>：退還實收票價 <b>50%</b>。</li>
+        <li>晚 <b>60 分鐘以上</b>：退還實收票價<b>全額</b>。以「抵達」時間判斷。</li>
+        <li>颱風、強風豪雨等天然災害造成的速限延誤不適用。</li>
+      </ol>
+      <p class="src">以上整理自官方條文，實際以公告為準：<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/27d363bb-3e28-4f81-bf8f-7792d545492a" rel="noopener" target="_blank">臺鐵旅客列車晚點賠償規約</a>、<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/54b5ca9c-6ca8-44bb-950a-cf58ac762e9f" rel="noopener" target="_blank">晚點賠償基準表</a>、<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/61f5001f-3ab9-417a-a0de-b54244f57809" rel="noopener" target="_blank">臺鐵旅客運送契約</a>（2025 年 4 月備查版）、<a href="https://www.thsrc.com.tw/" rel="noopener" target="_blank">高鐵官網旅客須知</a>。</p>
+    </section>
+  </aside>
+  <div class="zoom">
+    <button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button>
+    <button id="zfit" aria-label="看全台">全台</button><button id="ztpe" aria-label="看台北">台北</button>
+  </div>
+  <div class="timebar" role="group" aria-label="時間">
+    <button id="tLive" class="on">● 即時</button>
+    <input type="range" id="tSlider" min="0" max="86340" step="60" aria-label="拖曳看其他時段的列車（依時刻表）">
+    <output id="tClock">--:--</output>
+    <div class="speed"><button data-x="1">1×</button><button data-x="10">10×</button><button data-x="60">60×</button></div>
+  </div>
+  <div id="empty" class="empty" hidden>
+    <h2 id="eTitle">現在是深夜收班時段</h2><p id="eText"></p>
+    <div><button id="eFirst">從首班車開始看（快轉）</button><button id="ePeak">看早上 7:30 尖峰</button></div>
+    <small>也可以拖曳下方時間軸，依時刻表看任何時段的列車。</small>
+  </div>
+  <section id="board" class="follow board" hidden aria-live="polite">
+    <div class="fhead"><h2 id="bTitle"></h2><button id="bClose" aria-label="關閉車站動態">×</button></div>
+    <div class="seg" data-g="kind"><button data-v="all" class="on">全部</button><button data-v="res">對號</button><button data-v="local">區間</button></div>
+    <div class="seg" data-g="dir"><button data-v="all" class="on">全部方向</button><button data-v="0">順行</button><button data-v="1">逆行</button></div>
+    <ol id="bList" class="blist"></ol>
+    <small class="bnote">點一班車就會在地圖上追蹤它。時間後面黃色的是加上誤點的預計時間。</small>
+  </section>
+  <section id="follow" class="follow" hidden aria-live="polite">
+    <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
+    <p id="fNext" class="fnext"></p><p id="fDelay"></p><button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
+    <ol id="fStops" class="fstops"></ol>
+    <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
+  </section>
+</main>
+<footer class="about">
+  <nav class="crumbs"><a href="/live/">列車即時動態</a> › 七堵車站</nav>
+  <h2>七堵車站列車動態</h2>
+  <p>上方地圖已經打開七堵車站的車站動態：接下來 4 小時每班車的開車時間、誤點分鐘與預計時間，還有列車現在跑到哪。點一班車就會在地圖上追蹤它，看下一站和預計到站時間；也可以用「查路線」查從七堵出發的班次、行車時間和票價。</p>
+  <dl class="stinfo"><div><dt>所在</dt><dd>基隆市七堵區長興里東新街 2 號</dd></div><div><dt>路線</dt><dd>西部幹線</dd></div><div><dt>一天班次</dt><dd>約 244 班（區間 166 班、自強 49 班、區間快 21 班、普悠瑪 6 班、莒光 2 班）</dd></div><div><dt>首班車</dt><dd>00:18 區間 往基隆、04:56 區間快 往彰化</dd></div><div><dt>末班車</dt><dd>23:42 區間 往基隆、23:53 普悠瑪 往樹林</dd></div></dl>
+  <p class="bnote">班次統計依 2026-12-08 的時刻表，實際以當天時刻表與車站公告為準。</p>
+  <h2>相鄰車站</h2><ul class="nb"><li><b>西部幹線</b><a href="/live/tra/badu/">八堵車站</a><a href="/live/tra/baifu/">百福車站</a></li></ul>
+  
+  <h2>基隆市的臺鐵車站</h2><p class="stlinks"><a href="/live/tra/keelung/">基隆</a><a href="/live/tra/sankeng/">三坑</a><a href="/live/tra/badu/">八堵</a><a href="/live/tra/baifu/">百福</a><a href="/live/tra/haikeguan/">海科館</a><a href="/live/tra/nuannuan/">暖暖</a></p>
+  <h2>常見問題</h2>
+  <dl class="faq"><dt>七堵車站現在有誤點嗎？</dt><dd>打開這頁會列出七堵車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。</dd><dt>七堵車站首班車、末班車是幾點？</dt><dd>依時刻表，首班車 00:18 區間 往基隆、04:56 區間快 往彰化；末班車 23:42 區間 往基隆、23:53 普悠瑪 往樹林。平日與假日略有不同，以當天時刻表為準。</dd><dt>七堵車站一天有幾班車？</dt><dd>一天約 244 班從七堵車站出發，其中區間 166 班、自強 49 班、區間快 21 班、普悠瑪 6 班、莒光 2 班。</dd><dt>從七堵車站出發要多久、多少錢？</dt><dd>在上方「查路線」輸入七堵和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。</dd><dt>列車誤點可以退費嗎？</dt><dd>可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。</dd></dl>
+  <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>
+  <p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬</a> · <a href="/metro/">捷運導覽</a> · <a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">SecTools.tw</a></p>
+</footer>
+</body></html>

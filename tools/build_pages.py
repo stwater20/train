@@ -495,8 +495,8 @@ def main():
             img = f'\n    <image:image><image:loc>{SITE}/{og_file}</image:loc></image:image>' if os.path.exists(os.path.join(ROOT, og_file)) else ''
             urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>\n    <lastmod>{today}</lastmod>{links}{img}\n  </url>'
     guide_paths = build_metro(ROOT, SITE, src_out)
-    live_path = live_page(ROOT, SITE, brand)
-    for path in [*guide_paths, live_path, '/dispatch/', '/thanks/']:
+    live_paths = live_page(ROOT, SITE, brand)
+    for path in [*guide_paths, *live_paths, '/dispatch/', '/thanks/']:
         urls += f'\n  <url><loc>{SITE}{path}</loc></url>'
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">{urls}\n</urlset>\n')

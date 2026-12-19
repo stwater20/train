@@ -307,7 +307,7 @@ js/main.js        主迴圈與啟動
 
 ## 列車即時動態地圖 `/live/`
 
-`/live/` 在台灣底圖（MapLibre GL + [OpenFreeMap](https://openfreemap.org/) 暗色向量圖磚，免金鑰，從 unpkg 載入 maplibre-gl 4.7.1）上顯示全台列車，列車畫在上層畫布：遠看是發光箭頭，拉近是一列車。
+`/live/` 在台灣底圖（MapLibre GL + [OpenFreeMap](https://openfreemap.org/) 向量圖磚，免金鑰，從 unpkg 載入 maplibre-gl 4.7.1；樣式在 `js/live.js` 的 `mapStyle()` 自己配色：深色石墨夜色、淺色米白紙感，含 3D 建築）上顯示全台列車，列車畫在上層畫布：遠看是車頭亮燈的小膠囊加光尾，拉近依車種塗裝（`LIVERY`）畫出整列車；停站時車站會亮起。
 
 - 追蹤：點一下列車就會跟著它（網址變成 `#tra-車次`，可以分享）；「追蹤視角」會把地圖轉成列車朝上、傾斜、拉近。「隨機跟一班車」挑一班來看。
 - 車站動態：搜尋車站名稱（或點地圖上的車站）列出接下來 4 小時每班車的開車時間、誤點、現在到哪，可篩對號／區間、順行／逆行；點一班車就在地圖上追蹤。網址 `#st-tra-1000`。最近查過的車站與車次存在 localStorage。
@@ -321,3 +321,6 @@ js/main.js        主迴圈與啟動
 - 高鐵：TDX 沒有逐班即時位置，只依當天時刻表推算。
 - 台北捷運：各站進站倒數往回推算（站間行駛與停站秒數來自 `S2STravelTime`），同一班車出現在多站看板上時合併成一班。
 - 頁面由 `tools/live_page.py` 產生（`build_pages.py` 會呼叫），地圖程式在 `js/live.js`、樣式在 `css/live.css`。
+- 車站頁：每個臺鐵、高鐵車站各有一頁（`/live/tra/hsinchu/`、`/live/thsr/hsinchu/`），打開就是同一張地圖並自動開啟那站的動態（`<body data-st="tra-1210">`），下方是該站的班次統計、首末班車、相鄰車站與常見問題。資料由 `python3 tools/build_live_stations.py`（加 `--fresh` 重抓）產生 `tools/live_stations.json`，要更新班次統計時再跑一次、再 `build_pages.py`。
+- 資料狀態燈：標題列的燈號顯示即時／延遲／暫停；TDX 呼叫次數達上限（Worker 回 502 `{status:429}`）時改用時刻表推算並自動重試，票價查不到也會提示。
+- 淺色／深色：整個網站共用 `localStorage.theme`（預設跟系統），首頁、捷運導覽與即時地圖都有切換鈕；駕駛中的駕駛室固定深色。
