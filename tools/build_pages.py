@@ -29,12 +29,12 @@ ADSENSE_SLOT = ''
 
 TEXT = {
   'zh': {
-    'title': '火車駕駛模擬器｜花東線・阿里山小火車・台北捷運・機場捷運・江之電・京急・京葉線 3D 駕駛遊戲',
+    'title': '火車駕駛模擬｜花東線・阿里山小火車・台北捷運・機場捷運・江之電・京急・京葉線 3D 駕駛遊戲',
     'desc': '免費 3D 火車駕駛遊戲，在瀏覽器開花東線、阿里山小火車與日本電車。也能查北北基捷運和桃園機捷的車站、轉乘，選擇區間自己駕駛或從車廂看風景。',
-    'name': '火車駕駛模擬器',
+    'name': '火車駕駛模擬',
     'about': '''<section class="about">
-    <h2>瀏覽器就能玩的火車駕駛模擬器</h2>
-    <img class="about-shot" src="/og/zh-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="火車駕駛模擬器的遊戲畫面">
+    <h2>瀏覽器就能玩的火車駕駛模擬</h2>
+    <img class="about-shot" src="/og/zh-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="火車駕駛模擬的遊戲畫面">
     <p>從駕駛室的 3D 視角操作主控制器與煞車，把車頭停在月台的停車位置標上。免安裝，手機也能玩。</p>
     <ul>
       <li><b>台灣花東線</b>（花蓮 → 吉安 → 志學 → 平和 → 壽豐）：區間車穿過稻田，西邊就是中央山脈。附新手教學。</li>
@@ -103,7 +103,7 @@ ROUTE_KEYS = ['hualien', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'kei
 ROUTE_TEXT = {
   'zh': {
     'hualien': ('花東線區間車駕駛模擬｜花蓮到壽豐 3D 火車駕駛遊戲', '開臺鐵區間車從花蓮到壽豐，停吉安、志學、平和，學會看限速、號誌與進站停車。附新手教學，免安裝、瀏覽器直接玩。', '花東線'),
-    'alishan': ('阿里山小火車駕駛模擬器｜祝山線日出列車 3D 遊戲', '駕駛阿里山林業鐵路祝山線，從阿里山爬到海拔 2,451 公尺的祝山，搭日出列車看雲海與玉山日出，還能解鎖蒸汽機車 SL-31。', '阿里山小火車'),
+    'alishan': ('阿里山小火車駕駛模擬｜祝山線日出列車 3D 遊戲', '駕駛阿里山林業鐵路祝山線，從阿里山爬到海拔 2,451 公尺的祝山，搭日出列車看雲海與玉山日出，還能解鎖蒸汽機車 SL-31。', '阿里山小火車'),
     'tamsui':  ('台北捷運淡水信義線駕駛模擬｜北投到淡水 3D 捷運遊戲', '用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。', '捷運淡水線'),
     'airport': ('桃園機場捷運駕駛模擬｜林口台地下坡到機場第一航廈 3D 捷運遊戲', '開桃園機場捷運普通車從長庚醫院出發，經過林口、山鼻、坑口，沿著林口台地一路下坡，看桃園平原的埤塘與機場跑道，最後進隧道停進第一航廈地下站。', '機場捷運'),
     'haneda': ('京急空港線駕駛模擬｜京急蒲田到羽田機場', '開京急紅色電車從京急蒲田經糀谷、大鳥居、穴守稻荷與天空橋，依序停靠羽田機場第三航廈與第一、第二航廈。', '京急空港線'),
@@ -197,7 +197,7 @@ HOWTO = {
 # 英日文頁面原始 HTML 裡的介面文字（JS 載入後 main.js 的 STATIC_TEXT 也會再套一次）。
 # 先翻好，搜尋引擎和社群預覽在執行 JS 前讀到的就是正確語言，不會中英日混雜。
 UI_TEXT = [
-  ('<p class="ld-title">火車駕駛模擬器</p>', '<p class="ld-title">Train Driving Simulator</p>', '<p class="ld-title">電車運転シミュレーター</p>'),
+  ('<p class="ld-title">火車駕駛模擬</p>', '<p class="ld-title">Train Driving Simulator</p>', '<p class="ld-title">電車運転シミュレーター</p>'),
   ('正在鋪設軌道…', 'Laying the track…', '線路を敷いています…'),
   ('aria-label="乘客視角"', 'aria-label="Passenger view"', 'aria-label="乗客視点"'),
   ('aria-label="拍照分享" title="拍照分享（K）"', 'aria-label="Take a photo" title="Take a photo (K)"', 'aria-label="写真を撮る" title="写真を撮る（K）"'),
@@ -402,7 +402,7 @@ NOT_FOUND = '''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>找不到這一頁｜火車駕駛模擬器 · Page not found</title>
+<title>找不到這一頁｜火車駕駛模擬 · Page not found</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">

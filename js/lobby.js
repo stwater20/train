@@ -72,7 +72,7 @@ const trainLogo=`<svg viewBox="0 0 54 48" aria-hidden="true">
 
 const homeLabel=L('回首頁','Home','ホームに戻る');
 function lobbyHeader(){
-  const brand=L('火車駕駛模擬器','Train Simulator','電車運転シミュレーター');
+  const brand=L('火車駕駛模擬','Train Simulator','電車運転シミュレーター');
   return `<header class="lobby-head"><div class="platform">
     <a class="lobby-logo" href="${lobbyURL(LANG)}" aria-label="${homeLabel}" title="${homeLabel}">
       ${trainLogo}

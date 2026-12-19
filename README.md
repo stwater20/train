@@ -325,5 +325,5 @@ js/main.js        主迴圈與啟動
 - 資料狀態燈：標題列的燈號顯示即時／延遲／暫停；TDX 呼叫次數達上限（Worker 回 502 `{status:429}`）時改用時刻表推算並自動重試，票價查不到也會提示。
 - 3D：右下「3D」切換真實地形（[AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) Terrarium 編碼，免金鑰）加山體陰影並傾斜地圖，遠看時地形加高才看得出中央山脈；網址 `?3d=1`。
 - 右上「配樂」：貼上 YouTube 網址在左下小視窗播放（可拖曳、縮小），被追蹤的列車跟著節拍發光、擴散光環、車頭燈往前打，畫面四周泛出列車顏色。YouTube 的聲音讀不到，節拍用播放時間 × BPM 推算；在拍點連點「跟拍」會算出 BPM 與起拍，每支影片記在 localStorage。程式在 `js/live-music.js`，對外只提供 `window.liveBeat`。
-- 右上「工具」選單：火車駕駛模擬器與 SecTools.tw 的其他小工具（帶 utm），贊助連到 https://sectools.tw/support。
+- 右上「工具」選單：火車駕駛模擬與 SecTools.tw 的其他小工具（帶 utm），贊助連到 https://sectools.tw/support。
 - 淺色／深色：整個網站共用 `localStorage.theme`（預設跟系統），首頁、捷運導覽與即時地圖都有切換鈕；駕駛中的駕駛室固定深色。
