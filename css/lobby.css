@@ -112,6 +112,38 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .breeze i{position:absolute;left:var(--x);width:11px;animation:petals var(--t) var(--d) linear infinite;background:#ffb9ce;border-radius:3px 80% 70%;height:9px;top:calc(35% + var(--y) * 2)}
 .journey:is([data-env="night"],[data-env="rain"],[data-env="mist"]) :is(.flight,.breeze){display:none}
 .motion-off .landscape *{animation-play-state:paused}
+/* 大圖的景深與光影：插畫慢慢推近、跟著滑鼠位移；太陽光暈與光束、雲、掃過車身的反光、漂浮光點 */
+.depth{position:absolute;inset:0;translate:calc(var(--px,0) * -14px) calc(var(--py,0) * -9px);scale:1.045;transition:translate .9s cubic-bezier(.2,.8,.2,1);animation:breathe 26s ease-in-out infinite alternate}
+@keyframes breathe{from{scale:1.045}to{scale:1.1}}
+.depth>:is(.sky-light){position:absolute;inset:0}
+.sun{position:absolute;top:-24%;right:6%;width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,#fffbeaee,#fff0bf88 22%,#ffe1a033 48%,transparent);mix-blend-mode:screen;pointer-events:none;animation:sunPulse 7s ease-in-out infinite alternate}
+.sun:before{content:"";position:absolute;inset:-90%;border-radius:50%;background:repeating-conic-gradient(from 0deg,#fff7dc30 0 3deg,transparent 3deg 11deg,#fff7dc1c 11deg 13deg,transparent 13deg 22deg);-webkit-mask:radial-gradient(closest-side,#000 8%,#0008 35%,transparent 72%);mask:radial-gradient(closest-side,#000 8%,#0008 35%,transparent 72%);animation:rays 120s linear infinite}
+@keyframes sunPulse{from{opacity:.75}to{opacity:1}}
+@keyframes rays{to{rotate:360deg}}
+.clouds i{position:absolute;left:-45%;top:var(--y);width:42%;height:26%;border-radius:50%;background:radial-gradient(closest-side,#ffffffb0,#ffffff40 55%,transparent);filter:blur(14px);mix-blend-mode:screen;opacity:.4;animation:cloud var(--t) var(--d) linear infinite}
+@keyframes cloud{to{transform:translateX(360%)}}
+.sweep{position:absolute;inset:0;pointer-events:none;background:linear-gradient(104deg,transparent 42%,#ffffff26 47%,#ffffff66 50%,#ffffff26 53%,transparent 58%) no-repeat;background-size:260% 100%;background-position:130% 0;mix-blend-mode:soft-light;-webkit-mask:linear-gradient(90deg,transparent 28%,#000 48%);mask:linear-gradient(90deg,transparent 28%,#000 48%);animation:sweep 9s ease-in-out 2s infinite}
+@keyframes sweep{0%{background-position:130% 0}38%,100%{background-position:-30% 0}}
+.motes{position:absolute;inset:0;translate:calc(var(--px,0) * -26px) calc(var(--py,0) * -16px);transition:translate .9s cubic-bezier(.2,.8,.2,1)}
+.motes i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#fffdf2;box-shadow:0 0 6px 2px #fff6d888;opacity:0;animation:mote var(--t) var(--d) ease-in-out infinite}
+@keyframes mote{0%{transform:translate(0,0);opacity:0}25%{opacity:.85}50%{transform:translate(18px,-34px)}75%{opacity:.6}100%{transform:translate(-6px,-70px);opacity:0}}
+.flight{translate:calc(var(--px,0) * -34px) calc(var(--py,0) * -20px);transition:translate .9s cubic-bezier(.2,.8,.2,1)}
+.glints{display:none}
+@supports (width:1cqh){
+  .glints{display:block;position:absolute;left:var(--xpos);top:var(--ypos);transform:translate(calc(-1 * var(--xpos)),calc(-1 * var(--ypos)));width:max(100%,100cqh * var(--ratio));aspect-ratio:var(--ratio);mix-blend-mode:screen;pointer-events:none}
+  .glints i{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:.5%;min-height:3px;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,#fff,#ffffffa0 45%,transparent);filter:drop-shadow(0 0 4px #fff);opacity:0;animation:glint var(--t) var(--d) ease-in-out infinite}
+  .glints i:nth-child(3n):after{content:"";position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,#fff,transparent);box-shadow:0 0 8px 3px #fff9}
+}
+@keyframes glint{0%,100%{opacity:0;scale:.4 1}45%{opacity:.95;scale:1 1}60%{opacity:.4}}
+/* 車燈加一道橫向光暈 */
+@supports (width:1cqh){.beams i:after{content:"";position:absolute;left:50%;top:50%;width:520%;height:7%;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,#fffbe8cc,#ffd9a044 45%,transparent)}}
+/* 依天氣：夜晚沒有太陽和雲，光點變成螢火蟲；雨天、霧天收掉太陽與光點；黃昏太陽低一點、偏橘 */
+.journey:is([data-env="night"],[data-env="rain"],[data-env="mist"]) .sun,.journey:is([data-env="night"],[data-env="rain"]) .clouds,.journey[data-env="rain"] :is(.motes,.sweep,.glints){display:none}
+.journey[data-env="mist"] .clouds i{opacity:.75;height:40%;filter:blur(22px)}
+.journey:is([data-env="dusk"],[data-env="golden"],[data-env="first"],[data-env="dawn"]) .sun{top:-6%;filter:sepia(.6) saturate(2.4) hue-rotate(-12deg)}
+.journey[data-env="night"] .motes i{background:#e9ff9a;box-shadow:0 0 10px 4px #d9ff6a77;animation-duration:calc(var(--t) * 1.4)}
+.journey[data-env="night"] .glints i{opacity:0;animation-name:glintNight}
+@keyframes glintNight{0%,100%{opacity:0}50%{opacity:.45}}
 @keyframes petals{
   0%{transform:translate(10vw,-30vh) rotate(0);opacity:0}
   20%,75%{opacity:.92}
@@ -484,7 +516,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .line-card:hover .lamps i{animation-duration:.9s}
 .live-entry{position:relative;overflow:hidden}
 .live-entry:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,#ffd27a22 50%,transparent 60%);background-size:250% 100%;animation:cardGlint 7s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.line-illustration .art,.line-illustration:before,.lamps i,.live-entry:before{animation:none}.line-card{transform:none}}
+@media (prefers-reduced-motion:reduce){.landscape *,.line-illustration .art,.line-illustration:before,.lamps i,.live-entry:before{animation:none}.line-card{transform:none}}
 .motion-off .line-illustration .art,.motion-off .line-illustration:before,.motion-off .lamps i{animation-play-state:paused}
 
 /* 淺色模式（駕駛中的駕駛室維持深色） */

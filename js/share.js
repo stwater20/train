@@ -51,7 +51,7 @@ function makeShareCard(grade,score){
   x.fillStyle=LC; x.fillRect(0,0,12,H);
   x.textBaseline='alphabetic'; x.textAlign='left';
   // 路線名
-  x.fillStyle='#ffb23e'; x.font=`700 26px ${SHARE_FONT}`; x.fillText(L('火車駕駛模擬','TRAIN DRIVING SIMULATOR','電車運転シミュレーター'),64,86);
+  x.fillStyle='#ffb23e'; x.font=`700 26px ${SHARE_FONT}`; x.fillText(L('火車駕駛模擬器','TRAIN DRIVING SIMULATOR','電車運転シミュレーター'),64,86);
   x.fillStyle='#fff'; x.font=`900 58px ${SHARE_FONT}`; x.fillText(RNAME(),64,156);
   x.fillStyle='#c9d3d6'; x.font=`500 28px ${SHARE_FONT}`; x.fillText(`${stName(STATIONS[0])} → ${stName(STATIONS[STATIONS.length-1])}　${ENV.icon} ${ENV.name}　${DIFF.key==='pro'?L('專業','Pro','上級'):L('新手','Beginner','初級')}`,64,202);
   // 評價
@@ -102,7 +102,7 @@ async function openShare(grade,score){
   try{ img.src=card.toDataURL('image/jpeg',0.86); }catch(e){ img.hidden=true; }
   const enc=encodeURIComponent;
   document.getElementById('shLine').href=`https://social-plugins.line.me/lineit/share?url=${enc(url)}&text=${enc(msg)}`;
-  document.getElementById('shX').href=`https://twitter.com/intent/tweet?text=${enc(msg)}&url=${enc(url)}&hashtags=${enc(L('火車駕駛模擬','TrainSim','電車運転'))}`;
+  document.getElementById('shX').href=`https://twitter.com/intent/tweet?text=${enc(msg)}&url=${enc(url)}&hashtags=${enc(L('火車駕駛模擬器','TrainSim','電車運転'))}`;
   document.getElementById('shFb').href=`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`;
   const blob=await canvasBlob(card), file=blob?new File([blob],`train-${ROUTE.key}-${grade}.png`,{type:'image/png'}):null;
   const nb=document.getElementById('shNative');
@@ -131,7 +131,7 @@ if(OG_MODE){
   window.addEventListener('DOMContentLoaded',()=>{
     const t=document.title.split(/｜| \| /), d=document.createElement('div'); d.className='ogcard';
     d.innerHTML=`<i class="ogbar" style="background:${LINE_COLOR[ROUTE.key]}"></i><p class="ogeye">${L('免安裝・瀏覽器直接玩','FREE · PLAY IN YOUR BROWSER','インストール不要・ブラウザで遊べる')}</p>
-      <h1>${home?L('火車駕駛模擬','Train Driving Simulator','電車運転シミュレーター'):(t[0]||ROUTE.title)}</h1>
+      <h1>${home?L('火車駕駛模擬器','Train Driving Simulator','電車運転シミュレーター'):(t[0]||ROUTE.title)}</h1>
       <p class="ogsub">${home?L('花東線・阿里山・淡水線・機場捷運・江之電・京葉線・京急','Taiwan & Japan: 9 lines','台湾と日本の 9 路線'):(t[1]||'')}</p>
       <p class="ogurl">train.sectools.tw</p>`;
     document.body.appendChild(d);

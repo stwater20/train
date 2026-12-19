@@ -425,6 +425,38 @@ function livery(t) {
   if (t.sys === 'trtc') { const c = net.metro.colors[t.line] || '#888'; return { body: '#d8dde2', s1: c, s2: null, cab: '#1c2430', nose: 'short' }; }
   return LIVERY[t.code] || { body: '#e6e9ec', s1: tTra(t)[0], s2: null, cab: '#1c2430', nose: 'short' };
 }
+// 配樂節拍特效（live-music.js 提供 window.liveBeat）：被追蹤的列車跟著拍子
+// 發光、擴散光環、車頭燈往前打；每小節第一拍更亮、多一圈白光。r 是車身半長，nose 是車頭位置。
+function beatFx(r, nose, col, ang) {
+  const B = window.liveBeat; if (!B || !B.on) return 0;
+  const ph = B.phase, k = Math.exp(-ph * 5), down = ((B.index % 4) + 4) % 4 === 0, lt = theme() === 'light';
+  ctx.save();
+  ctx.globalCompositeOperation = lt ? 'source-over' : 'lighter';
+  const R = r * (3 + k * (down ? 3.4 : 2.2));
+  const g = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, R);
+  g.addColorStop(0, col + (lt ? '55' : '88')); g.addColorStop(0.5, col + (lt ? '22' : '33')); g.addColorStop(1, col + '00');
+  ctx.fillStyle = g; ctx.globalAlpha = 0.35 + k * 0.65; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+  ctx.globalAlpha = 1;
+  // 光環：每一拍從車身擴散出去
+  ctx.lineWidth = 1 + 3 * (1 - ph); ctx.strokeStyle = col; ctx.globalAlpha = (1 - ph) * 0.9;
+  ctx.beginPath(); ctx.arc(0, 0, r * (1.3 + ph * 5.5), 0, 7); ctx.stroke();
+  if (down) { ctx.strokeStyle = lt ? '#222' : '#fff'; ctx.lineWidth = 1.5; ctx.globalAlpha = (1 - ph) * 0.7; ctx.beginPath(); ctx.arc(0, 0, r * (1.1 + ph * 8), 0, 7); ctx.stroke(); }
+  // 車頭燈：往行進方向打出一道光錐
+  ctx.rotate(ang); ctx.globalAlpha = 1;
+  const len = r * (5 + k * 5), wide = r * (1.2 + k * 1.3);
+  const beam = ctx.createLinearGradient(nose, 0, nose + len, 0);
+  beam.addColorStop(0, `rgba(255,246,214,${0.25 + k * 0.6})`); beam.addColorStop(1, 'rgba(255,246,214,0)');
+  ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(nose, -r * 0.25); ctx.lineTo(nose + len, -wide); ctx.lineTo(nose + len, wide); ctx.lineTo(nose, r * 0.25); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  return k;
+}
+// 追蹤中又開著配樂：畫面四周跟著拍子泛出列車顏色的光
+function beatVignette(col) {
+  const B = window.liveBeat; if (!B || !B.on) return;
+  const k = Math.exp(-B.phase * 4), g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) / 2);
+  g.addColorStop(0, col + '00'); g.addColorStop(1, col + Math.round((theme() === 'light' ? 40 : 70) * k).toString(16).padStart(2, '0'));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
 function drawTrain(t) {
   const [x, y] = toScreen(t.x, t.y);
   if (x < -60 || y < -60 || x > W + 60 || y > H + 60) return;
@@ -440,7 +472,7 @@ function drawTrain(t) {
     // 遠看：導航式箭頭（白邊、實心、尖端朝行進方向），不拖尾巴
     const r = metro ? clamp(s / 460, 3.2, 5) : clamp(s / 110, 4.6, 7.5);
     if (late) { ctx.strokeStyle = late; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r * 1.75, 0, 7); ctx.stroke(); }
-    if (sel) { const g = ctx.createRadialGradient(0, 0, r, 0, 0, r * 3.6); g.addColorStop(0, col + '66'); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 3.6, 0, 7); ctx.fill(); }
+    if (sel && !beatFx(r, r * 1.45, col, ang)) { const g = ctx.createRadialGradient(0, 0, r, 0, 0, r * 3.6); g.addColorStop(0, col + '66'); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 3.6, 0, 7); ctx.fill(); }
     ctx.rotate(ang);
     ctx.beginPath(); ctx.moveTo(r * 1.45, 0); ctx.lineTo(-r * 0.95, r * 0.95); ctx.lineTo(-r * 0.4, 0); ctx.lineTo(-r * 0.95, -r * 0.95); ctx.closePath();
     ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
@@ -453,6 +485,7 @@ function drawTrain(t) {
     const k = Math.hypot(x2 - x, y2 - y) / (1e-4 * s / KX) || 1, lv = livery(t);
     const L = (metro ? clamp(s * 0.0036, 18, 44) : clamp(s * 0.0052, 26, 72)) * clamp(k, 0.45, 1.2), w = clamp(L * 0.24, 7, 13);
     const nl = lv.nose === 'long' ? w * 1.9 : lv.nose === 'point' ? w * 1.1 : w * 0.55;
+    if (sel) beatFx(L / 2, L / 2, col, ang);
     ctx.rotate(ang);
     const body = () => {
       ctx.beginPath();
@@ -532,7 +565,8 @@ function frame(ts) {
   ctx.clearRect(0, 0, W, H);
   stationGlow(ts);
   for (const t of shown) if (t !== follow) drawTrain(t);
-  if (follow && shown.includes(follow)) drawTrain(follow);
+  if (follow && shown.includes(follow)) { beatVignette(trainColor(follow)); drawTrain(follow); }
+  if (window.liveBeat) window.liveBeat.following = !!follow;
   stats(); panel(); renderBoard(); renderLate();
 }
 // 有列車停靠的車站亮起來：一圈慢慢擴散的光

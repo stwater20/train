@@ -4,7 +4,7 @@ import re
 from html import escape
 from pathlib import Path
 
-VERSION = '2026122010'
+VERSION = '2026122011'
 TITLE = '台鐵列車動態地圖｜臺鐵、高鐵、捷運列車即時位置與誤點查詢'
 DESC = ('在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。'
         '查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。')
@@ -44,15 +44,17 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st=''):
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/js/live.js?v={VERSION}"></script>
+<script defer src="/js/live-music.js?v={VERSION}"></script>
 </head><body class="live"{st_attr}>
 <header class="bar">
   <h1>{escape(h1)}</h1>
   <button id="feed" class="feed wait" type="button" hidden><i aria-hidden="true"></i><span>連線中</span></button>
   <form id="find" role="search"><input id="q" enterkeyhint="search" placeholder="車站或車次，例如 臺北、408" aria-label="輸入車站或車次"><button>找車</button></form>
   <button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式">◐</button>
-<div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
+<button id="musicBtn" class="pill" type="button" aria-expanded="false" aria-controls="music" title="配樂：貼上 YouTube，追蹤的列車跟著節奏閃"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V8.3l-7 1.7v7.5a3 3 0 1 1-2-2.83z"/></svg><span>配樂</span></button>
+  <div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
   <div id="toolsPanel" class="tpanel" hidden>
-    <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>火車駕駛模擬</b><small>自己開一班車：花東線、阿里山、捷運、江之電</small></span></a>
+    <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>火車駕駛模擬器</b><small>自己開一班車：花東線、阿里山、捷運、江之電</small></span></a>
     <p class="thead">SecTools.tw 的其他小工具</p>
     <div class="tgrid"><a href="https://taiwan-holiday-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣連假倒數</b><small>下一個連假請哪幾天最划算</small></a><a href="https://typhoon.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>颱風假機率計算器</b><small>估算明天各縣市放颱風假的機率</small></a><a href="https://taxi.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>計程車跳表估算</b><small>下車轉計程車，先算車資</small></a><a href="https://tpe-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台北垃圾車倒數</b><small>垃圾車幾點到、設提醒</small></a><a href="https://ntpc-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>新北垃圾車倒數</b><small>查住家附近的班表</small></a><a href="https://oil-price.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣油價預測</b><small>下週加油會漲還是跌</small></a><a href="https://airplane.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>資安航空</b><small>從桃園起飛到東京、沖繩</small></a><a href="https://ship.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>戰艦大和</b><small>駕船穿過暴風雨</small></a></div>
     <a class="tall" href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">看全部 80 多個工具 →</a>
@@ -90,7 +92,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st=''):
       <button id="randomF" class="random">隨機跟一班車</button>
       <small id="updated">讀取中</small>
       <div class="promo">
-        <a class="pgame" href="/"><b>自己開一班車</b><small>3D 火車駕駛模擬：花東線、阿里山小火車、台北捷運、機場捷運、江之電</small></a>
+        <a class="pgame" href="/"><b>自己開一班車</b><small>3D 火車駕駛模擬器：花東線、阿里山小火車、台北捷運、機場捷運、江之電</small></a>
         <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>更多免費實用小工具，都在 SecTools.tw</small></a>
       </div>
     </section>
@@ -147,6 +149,14 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st=''):
     <ol id="bList" class="blist"></ol>
     <small class="bnote">點一班車就會在地圖上追蹤它。時間後面黃色的是加上誤點的預計時間。</small>
   </section>
+  <section id="music" class="music glass" hidden aria-label="配樂">
+    <div class="mhead"><i id="mDot" class="mdot"></i><b>配樂</b>
+      <span class="mbpm"><button id="mSlower" type="button" aria-label="BPM 減 1">−</button><output id="mBpm">120</output><small>BPM</small><button id="mFaster" type="button" aria-label="BPM 加 1">＋</button></span>
+      <button id="mMin" type="button" aria-label="縮小／展開配樂視窗" title="縮小／展開">▾</button><button id="mClose" type="button" aria-label="關閉配樂">×</button></div>
+    <div id="mVideo" class="mvideo"><p>貼上一首歌的 YouTube 網址，追蹤一班車，它就會跟著節奏閃光。</p></div>
+    <form id="mForm" class="mform"><input id="mUrl" type="text" inputmode="url" autocomplete="off" placeholder="貼上 YouTube 影片網址" aria-label="YouTube 影片網址"><button type="submit">播放</button></form>
+    <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 4 下，對準節奏">跟拍</button><button id="mDemo" type="button">試聽範例</button><small id="mState">在拍點上連點「跟拍」就能對準節奏</small></div>
+  </section>
   <section id="follow" class="follow" hidden aria-live="polite">
     <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
     <p id="fNext" class="fnext"></p><p id="fDelay"></p><button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
@@ -167,7 +177,7 @@ def main_page(root, site, brand, stations):
     path = '/live/'
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'BreadcrumbList', 'itemListElement': [
-            {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬', 'item': site + '/'},
+            {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬器', 'item': site + '/'},
             {'@type': 'ListItem', 'position': 2, 'name': '列車即時動態', 'item': site + path}]},
         {'@type': 'WebApplication', 'name': '台灣列車即時動態地圖', 'url': site + path, 'description': DESC,
          'applicationCategory': 'TravelApplication', 'operatingSystem': 'Any', 'inLanguage': 'zh-Hant',
@@ -183,7 +193,7 @@ def main_page(root, site, brand, stations):
   <dl class="faq">{faq}</dl>
   {station_index(stations)}
   <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>
-  <p><a href="/">火車駕駛模擬</a> · <a href="/metro/">捷運導覽</a> · <a href="/metro/fare/">淡水信義線票價表</a> · {brand('live')}</p>
+  <p><a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · <a href="/metro/fare/">淡水信義線票價表</a> · {brand('live')}</p>
 </footer>'''
     return render(root, site, brand, path, TITLE, DESC, '台灣列車即時動態', ld, about)
 
@@ -269,7 +279,7 @@ def station_page(root, site, brand, stations, key, sid, coords):
         place['geo'] = {'@type': 'GeoCoordinates', 'latitude': lat, 'longitude': lon}
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'BreadcrumbList', 'itemListElement': [
-            {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬', 'item': site + '/'},
+            {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬器', 'item': site + '/'},
             {'@type': 'ListItem', 'position': 2, 'name': '列車即時動態', 'item': site + '/live/'},
             {'@type': 'ListItem', 'position': 3, 'name': full + '列車動態', 'item': site + path}]},
         place,
@@ -291,7 +301,7 @@ def station_page(root, site, brand, stations, key, sid, coords):
   <h2>常見問題</h2>
   <dl class="faq">{''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in faq)}</dl>
   <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>
-  <p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬</a> · <a href="/metro/">捷運導覽</a> · {brand('live')}</p>
+  <p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · {brand('live')}</p>
 </footer>'''
     return render(root, site, brand, path, title, desc, full + ' 列車動態', ld, about, st=f'{key}-{sid}')
 

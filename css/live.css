@@ -284,7 +284,36 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 .live .nb b{color:var(--muted);font-weight:600;font-size:13px;min-width:6em}
 
 /* 手機 */
+/* 配樂視窗（YouTube）：預設在左下，標題列可拖曳 */
+.live .music{position:absolute;z-index:6;left:12px;bottom:16px;width:300px;padding:8px;border-radius:20px;background:var(--glass-2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--stroke);box-shadow:var(--shadow),var(--hi)}
+.live main:has(.music:not([hidden])) .side{max-height:calc(100% - 96px - 84px - 300px)}
+.live .mhead{display:flex;align-items:center;gap:8px;padding:2px 2px 8px 6px;cursor:grab;user-select:none;touch-action:none}
+.live .mhead b{font-size:14px;margin-right:auto}
+.live .mdot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);opacity:.35;flex:none}
+.live .mbpm{display:flex;align-items:center;gap:2px;font-variant-numeric:tabular-nums;font-size:13px;font-weight:700}
+.live .mbpm small{color:var(--muted);font-size:11px;margin:0 2px 0 3px}
+.live .mhead button{width:26px;height:26px;border-radius:8px;border:0;background:transparent;color:var(--ink);font-size:16px;line-height:1}
+.live .mhead button:hover{background:var(--glass-4)}
+.live .mvideo{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;display:grid;place-items:center}
+.live .mvideo p{margin:0;padding:16px;color:#c9ced6;font-size:13px;line-height:1.6;text-align:center}
+.live .mvideo iframe{width:100%;height:100%;border:0;display:block}
+.live .mform{display:flex;gap:6px;margin-top:8px}
+.live .mform input{flex:1;min-width:0;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass-3);color:var(--ink);font-size:13px}
+.live .mform button,.live .mfoot button{height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:750;font-size:13px;flex:none}
+.live .mfoot{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.live .mfoot button{height:32px;background:var(--glass-3);color:var(--ink);border:1px solid var(--stroke)}
+.live .mfoot button:hover{background:var(--glass-4)}
+.live .mfoot small{flex-basis:100%;color:var(--muted);font-size:12px;line-height:1.4;padding:2px 4px 0}
+.live .mfoot small.busy:after{content:"";display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.live .music.mini .mvideo{height:0;aspect-ratio:auto}
+.live .music.mini :is(.mform,.mfoot){display:none}
+.live .music.mini .mhead{padding-bottom:2px}
+.live .music.mini #mMin{transform:rotate(180deg)}
+.live main:has(.music.mini:not([hidden])) .side{max-height:calc(100% - 96px - 84px - 60px)}
 @media (max-width:760px){
+  .live .music{left:8px;right:8px;bottom:8px;width:auto}
+  .live main.following .music:not(.mini){bottom:auto;top:66px}
   .live .bar{top:8px;left:8px;right:8px;height:52px;gap:8px;padding:0 6px 0 8px;border-radius:18px}
   .live .bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .live #find{flex:1;width:auto;height:38px}
