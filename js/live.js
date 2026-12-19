@@ -8,12 +8,15 @@
 (() => {
 const API = 'https://rail-api.sectools.tw';
 const $ = id => document.getElementById(id);
-const cv = $('map'), ctx = cv.getContext('2d');
+const cv = $('trains'), ctx = cv.getContext('2d');
 const DPR = () => Math.min(2, window.devicePixelRatio || 1);
 const LON0 = 120.95, LAT0 = 23.75, KX = Math.cos(LAT0 * Math.PI / 180);
+// 路線計算用的平面座標（經度乘 cos 緯度），畫面上的位置交給地圖投影
 const proj = (lon, lat) => [(lon - LON0) * KX, -(lat - LAT0)];
-const view = { x: 0, y: 0, s: 200 };          // s：每度幾個 CSS 像素
-let W = 0, H = 0, net = null, follow = null, hover = null, last = 0;
+const unproj = (x, y) => [x / KX + LON0, LAT0 - y];
+const TW = [[119.95, 21.85], [122.05, 25.35]];
+let W = 0, H = 0, net = null, follow = null, hover = null, last = 0, map = null;
+let chase = false, zoomTo = 0;
 const show = { tra: true, thsr: true, trtc: true };
 const TYPE = {   // 臺鐵車種簡碼 → 顏色、簡稱
   '1': ['#d33b3b', '太魯閣'], '2': ['#d33b3b', '普悠瑪'], '3': ['#e0603a', '自強'], '11': ['#e0603a', '自強'],
@@ -23,6 +26,9 @@ const tTra = t => TYPE[t.code] || ['#8fa1b3', t.typeName];
 
 /* ---------- 時間（台北時區，當天秒數） ---------- */
 const nowSec = () => ((Date.now() / 1000 + 8 * 3600) % 86400);
+// 回放：依時刻表看任何時段，可快轉（sim.on 時不套用即時誤點）
+const sim = { on: false, base: 0, t0: 0, x: 1 };
+const curSec = () => sim.on ? (sim.base + (performance.now() - sim.t0) / 1000 * sim.x) % 86400 : nowSec();
 const hm = s => { s = ((s % 86400) + 86400) % 86400; return String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0'); };
 const toSec = t => { const [h, m] = t.split(':'); return h * 3600 + m * 60; };
 function stopsOf(list) {   // 跨午夜的時間往後加一天
@@ -101,14 +107,14 @@ async function loadTimetables() {
     const d = await api('/v3/Rail/TRA/DailyTrainTimetable/Today');
     trains.tra = d.TrainTimetables.map(t => ({
       sys: 'tra', no: t.TrainInfo.TrainNo, code: t.TrainInfo.TrainTypeCode, typeName: t.TrainInfo.TrainTypeName.Zh_tw.replace(/\(.*\)/, ''),
-      head: t.TrainInfo.EndingStationName.Zh_tw, stops: stopsOf(t.StopTimes),
+      head: t.TrainInfo.EndingStationName.Zh_tw, from: t.TrainInfo.StartingStationName.Zh_tw, dir: t.TrainInfo.Direction, stops: stopsOf(t.StopTimes),
     }));
   } catch (e) { note('臺鐵時刻表暫時讀不到，稍後再試'); }
   try {
     const d = await api('/v2/Rail/THSR/DailyTimetable/Today');
-    trains.thsr = d.map(t => ({ sys: 'thsr', no: t.DailyTrainInfo.TrainNo, head: t.DailyTrainInfo.EndingStationName.Zh_tw, stops: stopsOf(t.StopTimes) }));
+    trains.thsr = d.map(t => ({ sys: 'thsr', no: t.DailyTrainInfo.TrainNo, head: t.DailyTrainInfo.EndingStationName.Zh_tw, from: t.DailyTrainInfo.StartingStationName.Zh_tw, dir: t.DailyTrainInfo.Direction, stops: stopsOf(t.StopTimes) }));
   } catch (e) { note('高鐵時刻表暫時讀不到'); }
-  fromHash();
+  fromHash(); recentUI();
 }
 async function pollTra(retry = true) {
   try {
@@ -143,7 +149,7 @@ function progress(t, sec) {   // 依時間找所在區段：{i, f}（i 站停靠
   return null;
 }
 function place(t, now) {
-  const L = t.sys === 'tra' ? live.tra.get(t.no) : null;
+  const L = t.sys === 'tra' && !sim.on ? live.tra.get(t.no) : null;
   t.live = L || null;
   t.delay = L ? L.delay : 0;
   const pr = progress(t, now - t.delay * 60);
@@ -205,111 +211,149 @@ function metroTrains() {
   return keep;
 }
 
-/* ---------- 繪圖 ---------- */
-const toScreen = (x, y) => [(x - view.x) * view.s + W / 2, (y - view.y) * view.s + H / 2];
-const toWorld = (sx, sy) => [(sx - W / 2) / view.s + view.x, (sy - H / 2) / view.s + view.y];
+/* ---------- 地圖（MapLibre + OpenFreeMap 底圖），列車畫在上層畫布 ---------- */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pxPerDeg = () => 512 * Math.pow(2, map.getZoom()) / 360;   // 跟舊版縮放門檻對應
+function toScreen(x, y) { const p = map.project(unproj(x, y)); return [p.x, p.y]; }
 function resize() {
   W = cv.clientWidth; H = cv.clientHeight;
   cv.width = W * DPR(); cv.height = H * DPR();
 }
-function fit() {
-  const a = proj(119.95, 25.35), b = proj(122.05, 21.85);
-  view.x = (a[0] + b[0]) / 2; view.y = (a[1] + b[1]) / 2;
-  view.s = Math.min(W / (b[0] - a[0]), H / (b[1] - a[1])) * 0.92;
+const fit = () => map.fitBounds(TW, { padding: innerWidth > 760 ? { top: 30, bottom: 90, left: 270, right: 30 } : { top: 110, bottom: 70, left: 10, right: 10 }, duration: 800 });
+function netGeo() {
+  const line = (key, filter) => {
+    const g = net.sys[key], f = [];
+    for (let i = 0; i < g.E.length; i += 2) if (!filter || filter(i / 2)) f.push([g.V[g.E[i]], g.V[g.E[i + 1]]]);
+    return f;
+  };
+  const feats = [
+    { type: 'Feature', properties: { sys: 'tra', c: '#8796a5' }, geometry: { type: 'MultiLineString', coordinates: line('tra') } },
+    { type: 'Feature', properties: { sys: 'thsr', c: '#f08a2e' }, geometry: { type: 'MultiLineString', coordinates: line('thsr') } },
+  ];
+  for (const [id, c] of Object.entries(net.metro.colors))
+    feats.push({ type: 'Feature', properties: { sys: 'trtc', c }, geometry: { type: 'MultiLineString', coordinates: line('trtc', i => net.sys.trtc.C[i] === id) } });
+  const st = [];
+  for (const key of ['tra', 'thsr', 'trtc']) for (const v of Object.values(net.st[key]))
+    st.push({ type: 'Feature', properties: { sys: key, name: v[0] }, geometry: { type: 'Point', coordinates: [v[3], v[4]] } });
+  return [{ type: 'FeatureCollection', features: feats }, { type: 'FeatureCollection', features: st }];
 }
-function drawNet() {
-  const s = view.s;
-  const lines = [['tra', '#4e5d6c', Math.max(1, Math.min(3, s / 220))], ['thsr', '#e5822b', Math.max(1.4, Math.min(3.5, s / 180))]];
-  ctx.lineCap = ctx.lineJoin = 'round';
-  for (const [key, col, w] of lines) {
-    if (!show[key]) continue;
-    const g = G[key]; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
-    for (let i = 0; i < g.E.length; i += 2) { const a = toScreen(...g.V[g.E[i]]), b = toScreen(...g.V[g.E[i + 1]]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-    ctx.stroke();
-  }
-  if (show.trtc) {
-    const g = G.trtc, w = Math.max(1, Math.min(4, s / 300));
-    for (const [line, col] of Object.entries(net.metro.colors)) {
-      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
-      for (let i = 0; i < g.E.length; i += 2) if (g.C[i / 2] === line) { const a = toScreen(...g.V[g.E[i]]), b = toScreen(...g.V[g.E[i + 1]]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-      ctx.stroke();
-    }
-  }
-  // 車站
-  const big = s > 900, names = s > 2600;
-  ctx.font = '12px -apple-system,"PingFang TC","Microsoft JhengHei",sans-serif'; ctx.textBaseline = 'middle';
-  for (const key of ['tra', 'thsr', 'trtc']) {
-    if (!show[key] || (key === 'trtc' && s < 1800) || (key === 'tra' && !big)) continue;
-    const r = key === 'thsr' ? 3.5 : 2.2;
-    for (const st of Object.values(net.st[key])) {
-      const [x, y] = toScreen(...proj(st[3], st[4]));
-      if (x < -40 || y < -20 || x > W + 40 || y > H + 20) continue;
-      ctx.fillStyle = '#0b1016'; ctx.strokeStyle = key === 'thsr' ? '#e5822b' : '#9fb0bf'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
-      if (names || (key === 'thsr' && s > 500)) { ctx.fillStyle = '#9fb0bf'; ctx.fillText(st[0], x + 6, y); }
-    }
-  }
-  if (!big && show.tra) {   // 縮小時只標主要車站
-    ctx.fillStyle = '#7d8d9c';
-    for (const id of ['1000', '1080', '1210', '3300', '4220', '4400', '7000', '6000', '7190', '0900', '4080']) {
-      const st = net.st.tra[id]; if (!st) continue; const [x, y] = toScreen(...proj(st[3], st[4]));
-      ctx.fillText(st[0], x + 6, y);
-    }
-  }
+function addNetLayers() {
+  const [lines, st] = netGeo();
+  map.addSource('rail', { type: 'geojson', data: lines });
+  map.addSource('st', { type: 'geojson', data: st });
+  const w = (a, b) => ['interpolate', ['linear'], ['zoom'], 6, a, 14, b];
+  map.addLayer({ id: 'rail-glow', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(3, 10), 'line-opacity': 0.12, 'line-blur': 2 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  map.addLayer({ id: 'rail', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(1, 3.5), 'line-opacity': 0.9 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  map.addLayer({ id: 'st', type: 'circle', source: 'st', filter: ['any', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 10]],
+    paint: { 'circle-radius': w(2, 5), 'circle-color': '#0b1016', 'circle-stroke-width': 1.5, 'circle-stroke-color': ['match', ['get', 'sys'], 'thsr', '#f08a2e', '#c4d0db'] } });
+  map.addLayer({ id: 'st-name', type: 'symbol', source: 'st',
+    filter: ['any', ['all', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 7.5]], ['all', ['==', ['get', 'sys'], 'tra'], ['>=', ['zoom'], 10.5]], ['>=', ['zoom'], 12.5]],
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0.8, 0], 'text-anchor': 'left', 'text-optional': true },
+    paint: { 'text-color': '#d6e0e8', 'text-halo-color': '#0b1016', 'text-halo-width': 1.6 } });
+  setVisible();
 }
+function setVisible() {
+  if (!map.getLayer('rail')) return;
+  const on = Object.keys(show).filter(k => show[k]);
+  const f = ['in', ['get', 'sys'], ['literal', on]];
+  for (const id of ['rail-glow', 'rail']) map.setFilter(id, f);
+  map.setFilter('st', ['all', f, ['any', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 10]]]);
+}
+function trainColor(t) { return t.sys === 'tra' ? tTra(t)[0] : t.sys === 'thsr' ? '#ff9a3c' : net.metro.colors[t.line]; }
 function drawTrain(t) {
   const [x, y] = toScreen(t.x, t.y);
-  if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return;
-  const s = view.s, r = t.sys === 'trtc' ? Math.max(2.5, Math.min(6, s / 500)) : Math.max(3, Math.min(7, s / 160));
-  let col;
-  if (t.sys === 'tra') col = tTra(t)[0]; else if (t.sys === 'thsr') col = '#ff9a3c'; else col = net.metro.colors[t.line];
-  const sel = follow && follow === t;
+  if (x < -60 || y < -60 || x > W + 60 || y > H + 60) return;
+  // 畫面上的行進方向：投影一個前方一點點的位置（地圖旋轉、傾斜都算進去）
+  const [x2, y2] = toScreen(t.x + Math.cos(t.ang || 0) * 1e-4, t.y + Math.sin(t.ang || 0) * 1e-4);
+  const ang = Math.atan2(y2 - y, x2 - x);
+  const s = pxPerDeg(), metro = t.sys === 'trtc', col = trainColor(t), sel = follow === t;
+  const late = t.sys === 'tra' && t.live && t.delay >= 3 ? (t.delay >= 10 ? '#ff4d4d' : '#ffb23e') : null;
+  const guess = !sim.on && t.sys === 'tra' && !t.live;
   ctx.save(); ctx.translate(x, y);
-  if (t.sys === 'tra' && t.live && t.delay >= 3) {   // 誤點 3 分以上：外圈橘／紅
-    ctx.strokeStyle = t.delay >= 10 ? '#ff4d4d' : '#ffb23e'; ctx.lineWidth = t.delay >= 10 ? 2.2 : 1.6;
-    ctx.beginPath(); ctx.arc(0, 0, r + 2.5, 0, 7); ctx.stroke();
+  if (s < 2600) {
+    // 遠看：發光圓點 + 方向箭頭，全台視角也看得到
+    const r = metro ? clamp(s / 420, 3.5, 6) : clamp(s / 100, 5, 9);
+    ctx.globalAlpha = sel ? 0.55 : 0.32; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(0, 0, r * 2.2, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    if (late) { ctx.strokeStyle = late; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, 7); ctx.stroke(); }
+    if (guess) ctx.setLineDash([2, 2]);
+    ctx.rotate(ang);
+    ctx.fillStyle = col; ctx.strokeStyle = sel ? '#fff' : '#05080c'; ctx.lineWidth = sel ? 2.5 : 1.4;
+    ctx.beginPath(); ctx.moveTo(r * 1.6, 0); ctx.lineTo(-r, r); ctx.lineTo(-r * 0.55, 0); ctx.lineTo(-r, -r); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else {
+    // 近看：畫成一列車（車身、車窗帶、車頭），沿軌道方向；地圖傾斜時跟著縮短
+    const k = Math.hypot(x2 - x, y2 - y) / (1e-4 * s / KX) || 1;
+    const L = (metro ? clamp(s * 0.0034, 16, 40) : clamp(s * 0.0048, 24, 64)) * clamp(k, 0.45, 1.2), w = clamp(L * 0.34, 8, 14);
+    ctx.rotate(ang);
+    ctx.globalAlpha = 0.3; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.roundRect(-L / 2 - 5, -w / 2 - 5, L + 10, w + 10, w); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.moveTo(-L / 2 + 2, -w / 2); ctx.lineTo(L / 2 - w * 0.7, -w / 2);
+    ctx.quadraticCurveTo(L / 2, -w / 2, L / 2, 0); ctx.quadraticCurveTo(L / 2, w / 2, L / 2 - w * 0.7, w / 2);
+    ctx.lineTo(-L / 2 + 2, w / 2); ctx.quadraticCurveTo(-L / 2, w / 2, -L / 2, w / 2 - 2); ctx.lineTo(-L / 2, -w / 2 + 2); ctx.quadraticCurveTo(-L / 2, -w / 2, -L / 2 + 2, -w / 2);
+    ctx.fillStyle = col; ctx.fill();
+    if (guess) ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = sel ? '#fff' : late || '#05080c'; ctx.lineWidth = sel ? 2.6 : late ? 2.4 : 1.4; ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(235,245,255,.85)';   // 車窗帶
+    ctx.fillRect(-L / 2 + 3, -w * 0.16, L - w - 4, w * 0.32);
+    ctx.fillStyle = 'rgba(10,16,22,.75)';      // 車頭擋風玻璃
+    ctx.beginPath(); ctx.moveTo(L / 2 - w * 0.55, -w * 0.32); ctx.quadraticCurveTo(L / 2 - 1, -w * 0.25, L / 2 - 1, 0); ctx.quadraticCurveTo(L / 2 - 1, w * 0.25, L / 2 - w * 0.55, w * 0.32); ctx.closePath(); ctx.fill();
   }
-  if (t.sys !== 'trtc' && !t.live) { ctx.setLineDash([2, 2]); }
-  ctx.rotate(t.ang || 0);
-  ctx.fillStyle = col; ctx.strokeStyle = sel ? '#fff' : '#0b1016'; ctx.lineWidth = sel ? 2.5 : 1.3;
-  ctx.beginPath(); ctx.moveTo(r * 1.5, 0); ctx.lineTo(-r, r * 0.9); ctx.lineTo(-r, -r * 0.9); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
-  if ((s > 3200 && t.sys !== 'trtc') || sel || hover === t) {
-    ctx.fillStyle = sel ? '#fff' : '#cfd9e2'; ctx.font = (sel ? '700 ' : '') + '12px -apple-system,"PingFang TC",sans-serif';
-    ctx.fillText(label(t), x + r + 6, y - r - 4);
+  if ((s > 3200 && !metro) || (s > 9000 && metro) || sel || hover === t) {
+    ctx.font = (sel ? '700 ' : '600 ') + '12px -apple-system,"PingFang TC",sans-serif'; ctx.textBaseline = 'middle';
+    const txt = label(t), tw = ctx.measureText(txt).width, lx = x + 14, ly = y - 16;
+    ctx.fillStyle = 'rgba(8,12,17,.8)'; ctx.beginPath(); ctx.roundRect(lx - 5, ly - 10, tw + 10, 20, 6); ctx.fill();
+    ctx.fillStyle = sel ? '#fff' : '#dbe4ec'; ctx.fillText(txt, lx, ly);
   }
 }
 const label = t => t.sys === 'tra' ? `${tTra(t)[1]} ${t.no}` : t.sys === 'thsr' ? `高鐵 ${t.no}` : `往${t.destName}`;
+
+/* 鏡頭：追蹤時每格把中心移向列車；追蹤視角再把地圖轉成列車朝上、傾斜、拉近 */
+const lerpDeg = (a, b, k) => { let d = ((b - a) % 360 + 540) % 360 - 180; return a + d * k; };
+function camera() {
+  if (!follow || !shown.includes(follow)) return;
+  const c = map.getCenter(), [lon, lat] = unproj(follow.x, follow.y), mobile = innerWidth <= 760;
+  const fp = $('follow'), bottom = mobile && !fp.hidden ? fp.offsetHeight : 0;
+  const pad = chase ? { top: H * 0.38, bottom, left: 0, right: mobile ? 0 : 340 } : { top: 0, bottom, left: 0, right: mobile ? 0 : 340 };
+  const o = { center: [c.lng + (lon - c.lng) * 0.18, c.lat + (lat - c.lat) * 0.18], padding: pad };
+  if (zoomTo) { const z = map.getZoom(); o.zoom = z + (zoomTo - z) * 0.08; if (Math.abs(zoomTo - z) < 0.02) zoomTo = 0; }
+  if (chase) {
+    o.bearing = lerpDeg(map.getBearing(), 90 + (follow.ang || 0) * 180 / Math.PI, 0.06);
+    o.pitch = map.getPitch() + (62 - map.getPitch()) * 0.06;
+  }
+  map.jumpTo(o);
+}
 
 let shown = [];
 function frame(ts) {
   requestAnimationFrame(frame);
   if (ts - last < 33) return; last = ts;
-  if (!net) return;
-  const now = nowSec();
+  if (!net || !map) return;
+  const now = curSec();
   shown = [];
-  if (show.tra) for (const t of trains.tra) if ((live.tra.has(t.no) || live.traAt === 0 || withinWindow(t, now)) && place(t, now)) shown.push(t);
+  if (show.tra) for (const t of trains.tra) if ((sim.on || live.tra.has(t.no) || live.traAt === 0 || withinWindow(t, now)) && place(t, now)) shown.push(t);
   if (show.thsr) for (const t of trains.thsr) if (place(t, now)) shown.push(t);
-  if (show.trtc && live.metro.length) {
+  if (show.trtc && !sim.on && live.metro.length) {
     const m = metroTrains();
     if (follow && follow.sys === 'trtc') { const f = m.find(t => t.line === follow.line && t.dest === follow.dest && Math.hypot(t.x - follow.x, t.y - follow.y) < 0.01); if (f) follow = f; }
     shown.push(...m);
   }
-  if (follow && shown.includes(follow)) {
-    // 手機版追蹤面板在下方：把列車放在面板上面那一塊的中間
-    const fp = $('follow'), oy = innerWidth <= 760 && !fp.hidden ? fp.offsetHeight / 2 / view.s : 0;
-    view.x += (follow.x - view.x) * 0.15; view.y += (follow.y + oy - view.y) * 0.15;
-  }
+  if (!follow && chase) leaveChase();
+  camera();
   document.querySelector('main').classList.toggle('following', !!follow);
+  $('fCam').classList.toggle('on', chase);
+  $('fCam').textContent = chase ? '回到俯瞰' : '追蹤視角';
   ctx.setTransform(DPR(), 0, 0, DPR(), 0, 0);
-  ctx.fillStyle = '#0b1016'; ctx.fillRect(0, 0, W, H);
-  drawNet();
+  ctx.clearRect(0, 0, W, H);
   for (const t of shown) if (t !== follow) drawTrain(t);
   if (follow && shown.includes(follow)) drawTrain(follow);
-  stats(); panel();
+  stats(); panel(); renderBoard();
 }
 // 臺鐵沒有即時資料的車次：只在時刻表行駛時間內、而且已經發車時顯示（虛線）
 const withinWindow = (t, now) => !live.tra.has(t.no) && now > t.stops[0].dep + 60 && now < t.stops[t.stops.length - 1].arr - 60;
+function enterChase() { chase = true; zoomTo = Math.max(map.getZoom(), 14.6); }
+function leaveChase() { chase = false; zoomTo = 0; map.easeTo({ pitch: 0, bearing: 0, zoom: Math.min(map.getZoom(), 12.5), padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 900 }); }
 
 /* ---------- 文字面板 ---------- */
 let statT = 0;
@@ -318,8 +362,36 @@ function stats() {
   const tra = shown.filter(t => t.sys === 'tra'), late = tra.filter(t => t.live && t.delay >= 3);
   $('sTra').textContent = tra.length; $('sLate').textContent = late.length;
   $('sThsr').textContent = shown.filter(t => t.sys === 'thsr').length;
-  $('sTrtc').textContent = shown.filter(t => t.sys === 'trtc').length;
+  $('sTrtc').textContent = sim.on ? '—' : shown.filter(t => t.sys === 'trtc').length;
+  timeUI();
+  emptyState();
 }
+function metroClosed() { return live.metro.length > 0 && live.metro.every(b => b.ServiceStatus === 3); }
+function emptyState() {
+  const el = $('empty'), ready = trains.tra.length || trains.thsr.length;
+  const moving = shown.length;
+  el.hidden = !ready || moving > 0 || !!follow;
+  if (el.hidden) return;
+  const now = curSec(), all = [...trains.tra, ...trains.thsr];
+  const next = all.filter(t => t.stops[0].dep > now).sort((a, b) => a.stops[0].dep - b.stops[0].dep)[0]
+    || all.slice().sort((a, b) => a.stops[0].dep - b.stops[0].dep)[0];
+  firstTrain = next;
+  $('eTitle').textContent = sim.on ? `${hm(now)} 沒有列車在跑` : '現在是深夜收班時段';
+  $('eText').textContent = (sim.on ? '' : `現在 ${hm(now)}，臺鐵與高鐵的末班車都已經到站${metroClosed() ? '，台北捷運也已收班' : ''}。`) +
+    (next ? `第一班車是 ${next.stops[0].name} ${hm(next.stops[0].dep)} 發車的${next.sys === 'tra' ? tTra(next)[1] : '高鐵'} ${next.no} 次。` : '');
+}
+let firstTrain = null, sliding = 0;
+function timeUI() {
+  const now = curSec();
+  $('tClock').textContent = hm(now) + (sim.on ? '' : '');
+  if (performance.now() - sliding > 800) $('tSlider').value = Math.floor(now);
+  $('tLive').classList.toggle('on', !sim.on);
+  $('tLive').textContent = sim.on ? '回到即時' : '● 即時';
+  document.querySelectorAll('.speed button').forEach(b => b.classList.toggle('on', sim.on && +b.dataset.x === sim.x));
+  document.body.classList.toggle('replay', sim.on);
+}
+function setSim(sec, x = sim.x) { sim.on = true; sim.base = ((sec % 86400) + 86400) % 86400; sim.t0 = performance.now(); sim.x = x; statT = 0; }
+function goLive() { sim.on = false; sim.x = 1; statT = 0; }
 let panelT = 0, panelKey = '';
 function panel() {
   const el = $('follow');
@@ -337,9 +409,10 @@ function panel() {
   const isTra = t.sys === 'tra', type = isTra ? tTra(t) : ['#ff9a3c', '高鐵'];
   const key = t.sys + t.no;
   $('fTitle').innerHTML = `<b class="dot" style="background:${type[0]}"></b>${type[1]} ${t.no} 次　往${t.head}`;
-  const d = t.delay || 0, nx = t.next >= 0 ? t.stops[t.next] : null;
-  $('fNext').textContent = nx ? (t.pr.f < 0 && t.pr.i === t.next ? `停靠 ${nx.name}・${hm(nx.dep + d * 60)} 開` : `下一站 ${nx.name}・預計 ${hm(nx.arr + d * 60)} 到`) : '已抵達終點';
-  $('fDelay').textContent = !isTra ? '依時刻表推算（高鐵未提供逐班即時位置）' : !t.live ? '尚無即時資料，依時刻表推算' : d > 0 ? `誤點 ${d} 分鐘・剛通過 ${t.live.atName}` : `準點・剛通過 ${t.live.atName}`;
+  const d = t.delay || 0, running = shown.includes(t), nx = running && t.next >= 0 ? t.stops[t.next] : null;
+  const now = curSec(), notYet = !running && (now < t.stops[0].dep || now + 86400 < t.stops[0].dep);
+  $('fNext').textContent = notYet ? `${hm(t.stops[0].dep)} 從${t.stops[0].name}發車` : nx ? (t.pr.f < 0 && t.pr.i === t.next ? `停靠 ${nx.name}・${hm(nx.dep + d * 60)} 開` : `下一站 ${nx.name}・預計 ${hm(nx.arr + d * 60)} 到`) : '已抵達終點';
+  $('fDelay').textContent = sim.on ? `時刻表回放・${hm(curSec())}` : !isTra ? '依時刻表推算（高鐵未提供逐班即時位置）' : !t.live ? '尚無即時資料，依時刻表推算' : d > 0 ? `誤點 ${d} 分鐘・剛通過 ${t.live.atName}` : `準點・剛通過 ${t.live.atName}`;
   $('fDelay').className = isTra && t.live && d > 0 ? (d >= 10 ? 'late hard' : 'late') : '';
   if (panelKey !== key + t.next) {
     panelKey = key + t.next;
@@ -357,76 +430,200 @@ function panel() {
   }
 }
 function select(t) {
+  if (t && board.sys) closeBoard();
+  if (t !== follow && chase) leaveChase();
   follow = t; panelKey = '';
   if (t && t.sys !== 'trtc') history.replaceState(null, '', '#' + t.sys + '-' + t.no);
-  if (t && view.s < 900) view.s = 1400;
+  if (t && map.getZoom() < 10.5) zoomTo = 11.2;
 }
 function fromHash() {
-  if (location.hash === '#taipei') { follow = null; const p = proj(121.53, 25.05); view.x = p[0]; view.y = p[1]; view.s = 5200; return; }
+  if (location.hash === '#taipei') { select(null); map.flyTo({ center: [121.535, 25.05], zoom: 12.2, duration: 1200 }); return; }
+  const sm = location.hash.match(/^#st-(tra|thsr)-(\w+)$/);
+  if (sm) { if (net.st[sm[1]][sm[2]]) openBoard(sm[1], sm[2]); return; }
   const m = location.hash.match(/^#(tra|thsr)-(\w+)$/);
   if (!m) return;
   const t = trains[m[1]].find(t => t.no === m[2]);
-  if (t) { select(t); if (place(t, nowSec())) { view.x = t.x; view.y = t.y; } }
+  if (t) { select(t); if (place(t, curSec())) map.jumpTo({ center: unproj(t.x, t.y), zoom: 11.2 }); }
 }
 
-/* ---------- 操作：拖曳、縮放、點選 ---------- */
-const ptrs = new Map(); let pinch = 0, moved = false;
-cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); moved = false; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
-cv.addEventListener('pointermove', e => {
-  const p = ptrs.get(e.pointerId);
-  if (!p) { hover = hit(e.offsetX, e.offsetY); cv.style.cursor = hover ? 'pointer' : 'grab'; return; }
-  const dx = e.offsetX - p[0], dy = e.offsetY - p[1];
-  if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-  if (ptrs.size === 1) { if (moved) { view.x -= dx / view.s; view.y -= dy / view.s; if (follow) follow = null; } }
-  else if (ptrs.size === 2) {
-    ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
-    const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    if (pinch) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch); pinch = d; return;
+/* ---------- 車站動態看板：接下來每班車的時間、誤點、現在到哪 ---------- */
+const board = { sys: null, id: null, kind: 'all', dir: 'all' };
+const norm = n => n.replace(/^台/, '臺').replace(/車?站$/, '');
+function findStation(q) {
+  q = q.trim();
+  const only = /^高鐵/.test(q) ? ['thsr'] : ['tra', 'thsr'];
+  q = norm(q.replace(/^高鐵/, ''));
+  for (const sys of only) {
+    const hit = Object.entries(net.st[sys]).find(([, v]) => norm(v[0]) === q);
+    if (hit) return [sys, hit[0]];
   }
-  ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
-});
-const up = e => { const was = ptrs.size; ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (was === 1 && !moved) { const t = hit(e.offsetX, e.offsetY); select(t); } };
-cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => ptrs.delete(e.pointerId));
-cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
-function zoomAt(sx, sy, k) {
-  const [wx, wy] = toWorld(sx, sy);
-  view.s = Math.max(120, Math.min(60000, view.s * k));
-  if (!follow) { view.x = wx - (sx - W / 2) / view.s; view.y = wy - (sy - H / 2) / view.s; }
+  for (const sys of only) {
+    const hit = Object.entries(net.st[sys]).find(([, v]) => norm(v[0]).startsWith(q));
+    if (hit) return [sys, hit[0]];
+  }
+  return null;
 }
+function openBoard(sys, id) {
+  board.sys = sys; board.id = id; boardT = 0;
+  select(null);
+  const v = net.st[sys][id];
+  $('bTitle').textContent = `${v[0]}${sys === 'thsr' ? '（高鐵）' : ''} 車站動態`;
+  $('board').hidden = false;
+  history.replaceState(null, '', `#st-${sys}-${id}`);
+  remember({ k: 'st', sys, id, name: v[0] });
+  map.easeTo({ center: [v[3], v[4]], zoom: Math.max(map.getZoom(), 12), duration: 900 });
+  renderBoard();
+}
+function closeBoard() { board.sys = null; $('board').hidden = true; if (/^#st-/.test(location.hash)) history.replaceState(null, '', location.pathname); }
+let boardT = 0;
+function renderBoard() {
+  if (!board.sys || $('board').hidden) return;
+  if (performance.now() - boardT < 5000) return; boardT = performance.now();
+  const now = curSec(), rows = [];
+  for (const t of trains[board.sys]) {
+    const i = t.stops.findIndex(s => s.id === board.id);
+    if (i < 0) continue;
+    if (board.dir !== 'all' && String(t.dir) !== board.dir) continue;
+    const reserved = t.sys === 'thsr' || !/區間|普快/.test(tTra(t)[1]);
+    if (board.kind === 'res' && !reserved) continue;
+    if (board.kind === 'local' && reserved) continue;
+    const L = !sim.on && t.sys === 'tra' ? live.tra.get(t.no) : null, d = L ? L.delay : 0;
+    const st = t.stops[i], dep = i === t.stops.length - 1 ? st.arr : st.dep;
+    let when = dep + d * 60;
+    // 跨午夜：時刻表時間可能大於一天
+    let rel = when - now; if (rel < -43200) rel += 86400; if (rel > 43200) rel -= 86400;
+    if (rel < -120 || rel > 4 * 3600) continue;
+    let status, cls = '';
+    const on = place(t, now);
+    if (on && t.next >= 0 && t.next > i) { status = '已開走'; cls = 'gone'; }
+    else if (on && t.next === i && t.pr.f < 0) { status = '停靠中'; cls = 'here'; }
+    else if (on) { status = `${t.stops[t.next].name}${t.pr.f < 0 ? '停靠中' : '前'}`; }
+    else status = rel > 0 ? '未發車' : '已開走';
+    if (status === '已開走' && rel < -60) continue;
+    rows.push({ t, i, st, dep, d, rel, status, cls, L });
+  }
+  rows.sort((a, b) => a.rel - b.rel);
+  const el = $('bList');
+  el.innerHTML = rows.slice(0, 40).map(r => {
+    const t = r.t, type = t.sys === 'tra' ? tTra(t) : ['#ff9a3c', '高鐵'], last = r.i === t.stops.length - 1;
+    const delay = r.L ? (r.d > 0 ? `<b class="late${r.d >= 10 ? ' hard' : ''}">晚 ${r.d} 分</b>` : '<b class="ok">準點</b>') : t.sys === 'thsr' || sim.on ? '' : '<b class="na">無即時</b>';
+    const mins = r.cls === 'gone' || r.status === '已開走' ? '' : r.rel > 60 ? `${Math.round(r.rel / 60)} 分後` : '即將';
+    return `<li data-sys="${t.sys}" data-no="${t.no}" class="${r.cls}">
+      <time>${hm(r.dep)}${r.d > 0 ? `<em>${hm(r.dep + r.d * 60)}</em>` : ''}</time>
+      <span class="bt"><i class="dot" style="background:${type[0]}"></i>${type[1]} <strong>${t.no}</strong><small>${last ? '終點站' : '往' + t.head}</small></span>
+      <span class="bs">${delay}<small>${mins ? mins + '・' : ''}${r.status}</small></span></li>`;
+  }).join('') || `<li class="none">接下來 4 小時沒有符合條件的列車</li>`;
+}
+function remember(item) {
+  try {
+    const key = item.k === 'st' ? item.sys + item.id : 'tr' + item.no;
+    let list = JSON.parse(localStorage.getItem('live-recent') || '[]').filter(x => (x.k === 'st' ? x.sys + x.id : 'tr' + x.no) !== key);
+    list.unshift(item); list = list.slice(0, 6);
+    localStorage.setItem('live-recent', JSON.stringify(list));
+  } catch (e) {}
+  recentUI();
+}
+function recentUI() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem('live-recent') || '[]'); } catch (e) {}
+  const el = $('recent');
+  el.hidden = !list.length;
+  el.innerHTML = '<span>最近查過</span>' + list.map((x, i) => `<button data-i="${i}">${x.k === 'st' ? x.name : x.label}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const x = list[+b.dataset.i];
+    if (x.k === 'st') openBoard(x.sys, x.id); else findTrain(x.no);
+  });
+}
+$('bList').onclick = e => {
+  const li = e.target.closest('li[data-no]'); if (!li) return;
+  findTrain(li.dataset.no, li.dataset.sys);
+};
+$('bClose').onclick = closeBoard;
+document.querySelectorAll('#board .seg button').forEach(b => b.onclick = () => {
+  const g = b.parentElement.dataset.g; board[g] = b.dataset.v; boardT = 0;
+  b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  renderBoard();
+});
+
+/* ---------- 操作 ---------- */
 function hit(sx, sy) {
-  let best = null, bd = 16;
+  let best = null, bd = 24;
   for (const t of shown) { const [x, y] = toScreen(t.x, t.y), d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; best = t; } }
   return best;
 }
-$('zin').onclick = () => zoomAt(W / 2, H / 2, 1.6);
-$('zout').onclick = () => zoomAt(W / 2, H / 2, 1 / 1.6);
-$('zfit').onclick = () => { follow = null; fit(); };
+$('zin').onclick = () => map.zoomIn();
+$('zout').onclick = () => map.zoomOut();
+$('zfit').onclick = () => { select(null); if (location.hash) history.replaceState(null, '', location.pathname); map.easeTo({ pitch: 0, bearing: 0, duration: 0 }); fit(); };
 $('ztpe').onclick = () => { location.hash = 'taipei'; fromHash(); };
 $('fClose').onclick = () => select(null);
+$('fCam').onclick = () => chase ? leaveChase() : enterChase();
 $('fShare').onclick = async () => {
   const url = location.href;
   try { if (navigator.share) await navigator.share({ title: document.title, url }); else { await navigator.clipboard.writeText(url); note('已複製這班車的追蹤連結'); } } catch (e) {}
 };
-for (const k of ['tra', 'thsr', 'trtc']) $('t-' + k).onchange = e => { show[k] = e.target.checked; if (follow && follow.sys === k && !show[k]) select(null); };
+for (const k of ['tra', 'thsr', 'trtc']) $('t-' + k).onchange = e => { show[k] = e.target.checked; setVisible(); if (follow && follow.sys === k && !show[k]) select(null); };
 $('find').onsubmit = e => {
   e.preventDefault();
-  const q = $('q').value.trim().replace(/^0+(?=\d)/, '');
-  const t = trains.tra.find(t => t.no === q) || trains.thsr.find(t => t.no.replace(/^0+/, '') === q);
-  if (!t) return note('找不到 ' + q + ' 次（只列今天的車次）');
-  if (!place(t, nowSec())) return note(q + ' 次目前不在路上：' + hm(t.stops[0].dep) + ' 從' + t.stops[0].name + '發車');
-  show[t.sys] = true; $('t-' + t.sys).checked = true;
-  select(t); view.x = t.x; view.y = t.y;
+  const raw = $('q').value.trim(); if (!raw) return;
+  $('q').blur();
+  if (!/^\d+$/.test(raw)) { const st = net && findStation(raw); return st ? openBoard(...st) : note('找不到「' + raw + '」這個車站'); }
+  findTrain(raw);
 };
-addEventListener('resize', () => { resize(); });
+function findTrain(raw, sys) {
+  const q = String(raw).replace(/^0+(?=\d)/, '');
+  const t = (sys !== 'thsr' && trains.tra.find(t => t.no === q)) || trains.thsr.find(t => t.no.replace(/^0+/, '') === q);
+  if (!t) return note('找不到 ' + q + ' 次（只列今天的車次）');
+  closeBoard();
+  remember({ k: 'tr', no: t.no, label: (t.sys === 'tra' ? tTra(t)[1] : '高鐵') + ' ' + t.no });
+  show[t.sys] = true; $('t-' + t.sys).checked = true; setVisible();
+  if (!place(t, curSec())) {
+    const dep = t.stops[0].dep, now = curSec(), soon = dep > now && dep - now < 6 * 3600;
+    setSim(dep - 60, sim.on ? sim.x : 10); place(t, curSec());
+    note(soon ? `${q} 次 ${hm(dep)} 才從${t.stops[0].name}發車，先跳到發車前開始回放` : `${q} 次現在不在路上，切到 ${hm(dep)} ${t.stops[0].name}發車的時刻表回放`);
+  }
+  select(t); map.jumpTo({ center: unproj(t.x, t.y), zoom: Math.max(map.getZoom(), 11.2) });
+}
+$('tLive').onclick = () => { if (sim.on) goLive(); };
+$('tSlider').oninput = e => { sliding = performance.now(); setSim(+e.target.value, sim.on ? sim.x : 1); };
+document.querySelectorAll('.speed button').forEach(b => b.onclick = () => setSim(curSec(), +b.dataset.x));
+$('eFirst').onclick = () => { if (firstTrain) { setSim(firstTrain.stops[0].dep - 90, 30); fit(); } };
+$('ePeak').onclick = () => { setSim(7.5 * 3600, 10); fit(); };
 addEventListener('hashchange', fromHash);
+$('randomF').onclick = () => {
+  const c = shown.filter(t => t.sys !== 'trtc' || shown.length < 5);
+  if (!c.length) return note('現在沒有列車在跑，可以先拖曳時間軸');
+  const t = c[Math.floor(Math.random() * c.length)];
+  select(t); map.jumpTo({ center: unproj(t.x, t.y) }); zoomTo = 13;
+};
 
 /* ---------- 啟動 ---------- */
 (async () => {
-  resize(); fit();
+  // ?t=07:30：直接從那個時間開始看時刻表回放（可分享尖峰時段的畫面）
+  const qt = new URLSearchParams(location.search).get('t');
+  if (qt && /^\d{1,2}:\d{2}$/.test(qt)) setSim(toSec(qt), +(new URLSearchParams(location.search).get('x')) || 1);
+  map = new maplibregl.Map({
+    container: 'map', style: 'https://tiles.openfreemap.org/styles/dark', bounds: TW,
+    fitBoundsOptions: { padding: innerWidth > 760 ? { top: 30, bottom: 90, left: 270, right: 30 } : { top: 110, bottom: 70, left: 10, right: 10 } },
+    maxPitch: 70, attributionControl: { compact: true },
+    localIdeographFontFamily: '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',
+  });
+  resize(); map.on('resize', resize);
+  // 使用者自己拖曳地圖就放開追蹤
+  map.on('dragstart', e => { if (e.originalEvent && follow) select(null); });
+  map.on('click', e => {
+    const t = hit(e.point.x, e.point.y);
+    if (t) return select(t);
+    const f = map.getLayer('st') && map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['st', 'st-name'] })[0];
+    if (f && f.properties.sys !== 'trtc') { const st = findStation(f.properties.name); if (st) return openBoard(...st); }
+    select(null);
+  });
+  map.on('mousemove', e => { hover = hit(e.point.x, e.point.y); map.getCanvas().style.cursor = hover ? 'pointer' : ''; });
   requestAnimationFrame(frame);
-  net = await (await fetch('/live/net.json?v=' + (document.documentElement.dataset.net || ''))).json();
+  const [n] = await Promise.all([fetch('/live/net.json?v=' + (document.documentElement.dataset.net || '')).then(r => r.json()), new Promise(r => map.on('load', r))]);
+  net = n;
   for (const k of ['tra', 'thsr', 'trtc']) buildGraph(k);
   metroSetup();
+  addNetLayers();
   $('loading').hidden = true;
   // 錯開請求：TDX 每秒呼叫次數有限，代理快取還沒資料時一次全打會被擋
   const later = ms => new Promise(r => setTimeout(r, ms));

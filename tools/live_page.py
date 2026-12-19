@@ -3,10 +3,10 @@ import json
 from html import escape
 from pathlib import Path
 
-VERSION = '2026121901'
+VERSION = '2026122002'
 TITLE = '台灣火車即時動態地圖｜臺鐵、高鐵、台北捷運列車現在在哪'
 DESC = ('即時看全台臺鐵列車在軌道上跑：每班車的下一站、預計到站時間與誤點分鐘，也能看高鐵與台北捷運。'
-        '點一下列車就能追蹤，輸入車次直接找車。資料來自交通部 TDX 運輸資料流通服務。')
+        '點一下列車就能追蹤，輸入車站看接下來每班車的動態。資料來自交通部 TDX 運輸資料流通服務。')
 
 
 def live_page(root, site, brand):
@@ -33,17 +33,21 @@ def live_page(root, site, brand):
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1016">
 <link rel="icon" href="/icons/icon.svg">
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="/css/live.css?v={VERSION}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+<script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/js/live.js?v={VERSION}"></script>
 </head><body class="live">
 <header class="bar">
   <a class="home" href="/" aria-label="回火車駕駛模擬首頁"><img src="/icons/icon.svg" alt="" width="28" height="28"></a>
   <h1>台灣列車即時動態</h1>
-  <form id="find" role="search"><input id="q" inputmode="numeric" placeholder="車次，例如 408" aria-label="輸入車次"><button>找車</button></form>
+  <form id="find" role="search"><input id="q" enterkeyhint="search" placeholder="車站或車次，例如 臺北、408" aria-label="輸入車站或車次"><button>找車</button></form>
 </header>
 <main>
-  <canvas id="map" aria-label="台灣鐵道路網與即時列車位置"></canvas>
+  <div id="map" aria-label="台灣鐵道路網與即時列車位置"></div>
+  <canvas id="trains" aria-hidden="true"></canvas>
   <div id="loading" class="loading">正在鋪設全台軌道…</div>
   <p id="alerts" class="alerts" hidden></p>
   <p id="note" class="note" hidden></p>
@@ -64,23 +68,43 @@ def live_page(root, site, brand):
       <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
       <li><b class="ring"></b>外圈：誤點 3–9 分（橘）、10 分以上（紅）；虛線＝尚無即時資料</li>
     </ul>
+    <p id="recent" class="recent" hidden></p>
+    <button id="randomF" class="random">隨機跟一班車</button>
     <small id="updated">讀取中</small>
   </aside>
   <div class="zoom">
     <button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button>
     <button id="zfit" aria-label="看全台">全台</button><button id="ztpe" aria-label="看台北">台北</button>
   </div>
+  <div class="timebar" role="group" aria-label="時間">
+    <button id="tLive" class="on">● 即時</button>
+    <input type="range" id="tSlider" min="0" max="86340" step="60" aria-label="拖曳看其他時段的列車（依時刻表）">
+    <output id="tClock">--:--</output>
+    <div class="speed"><button data-x="1">1×</button><button data-x="10">10×</button><button data-x="60">60×</button></div>
+  </div>
+  <div id="empty" class="empty" hidden>
+    <h2 id="eTitle">現在是深夜收班時段</h2><p id="eText"></p>
+    <div><button id="eFirst">從首班車開始看（快轉）</button><button id="ePeak">看早上 7:30 尖峰</button></div>
+    <small>也可以拖曳下方時間軸，依時刻表看任何時段的列車。</small>
+  </div>
+  <section id="board" class="follow board" hidden aria-live="polite">
+    <div class="fhead"><h2 id="bTitle"></h2><button id="bClose" aria-label="關閉車站動態">×</button></div>
+    <div class="seg" data-g="kind"><button data-v="all" class="on">全部</button><button data-v="res">對號</button><button data-v="local">區間</button></div>
+    <div class="seg" data-g="dir"><button data-v="all" class="on">全部方向</button><button data-v="0">順行</button><button data-v="1">逆行</button></div>
+    <ol id="bList" class="blist"></ol>
+    <small class="bnote">點一班車就會在地圖上追蹤它。時間後面黃色的是加上誤點的預計時間。</small>
+  </section>
   <section id="follow" class="follow" hidden aria-live="polite">
     <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
     <p id="fNext" class="fnext"></p><p id="fDelay"></p>
     <ol id="fStops" class="fstops"></ol>
-    <div class="fact"><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
+    <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
   </section>
 </main>
 <footer class="about">
   <h2>即時看全台火車跑到哪</h2>
-  <p>地圖上的三角形是正在行駛的列車，尖端是行進方向。臺鐵列車依「當天時刻表 + 即時誤點」推算位置，每 30 秒更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。點一下列車可以看下一站、預計到站時間和整班車的停靠站，地圖會跟著它走。</p>
-  <p>位置是推算值，實際以車站廣播與營運單位公告為準。資料來源：交通部 <a href="https://tdx.transportdata.tw/" rel="noopener">TDX 運輸資料流通服務</a>；軌道形狀與車站位置同樣來自 TDX。</p>
+  <p>地圖上的三角形是正在行駛的列車，尖端是行進方向。臺鐵列車依「當天時刻表 + 即時誤點」推算位置，每 30 秒更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。點一下列車可以看下一站、預計到站時間和整班車的停靠站，地圖會跟著它走；按「追蹤視角」鏡頭會貼近列車、地圖跟著轉，讓列車一路朝上往前開。搜尋車站（或點地圖上的車站）會列出接下來 4 小時每班車的開車時間、誤點和現在跑到哪，可以篩對號、區間與順逆行，點一班車就在地圖上追蹤。深夜收班或想看尖峰時段，可以拖曳下方時間軸，依當天時刻表回放任何時段，也能 10 倍、60 倍快轉看全台列車跑來跑去（回放不含捷運）。</p>
+  <p>位置是推算值，實際以車站廣播與營運單位公告為準。資料來源：交通部 <a href="https://tdx.transportdata.tw/" rel="noopener">TDX 運輸資料流通服務</a>；軌道形狀與車站位置同樣來自 TDX；底圖 <a href="https://openfreemap.org/" rel="noopener">OpenFreeMap</a> © OpenMapTiles，地圖資料 © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 貢獻者。</p>
   <p><a href="/">火車駕駛模擬</a> · <a href="/metro/">捷運導覽</a> · <a href="/metro/fare/">淡水信義線票價表</a> · {brand('live')}</p>
 </footer>
 </body></html>
