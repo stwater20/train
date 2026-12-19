@@ -304,3 +304,13 @@ js/main.js        主迴圈與啟動
 - 只允許 `https://train.sectools.tw` 與 localhost 跨站讀取；可用環境變數 `ALLOWED_ORIGINS`（逗號分隔）調整。
 - `GET /health` 回傳 `{"ok":true,"configured":true}` 表示金鑰已設定。
 - 改程式後，在 Cloudflare 後台 Workers 和 Pages → rail-live → 編輯程式碼，貼上新版再按部署。
+
+## 列車即時動態地圖 `/live/`
+
+`/live/` 在一張可拖曳、縮放的地圖上顯示全台列車，點一下列車就能追蹤（網址會變成 `#tra-車次`，可以分享），也能輸入車次找車；`#taipei` 直接看台北。
+
+- 路網：`python3 tools/build_live.py` 經上面的 Worker 抓臺鐵、高鐵、台北捷運的軌道形狀與車站，簡化成「頂點 + 邊」，車站貼到最近的頂點，產生 `live/net.json`（約 140 KB）。原始回應快取在 `tools/.cache/live/`（不進 repo），加 `--fresh` 重新下載。形狀資料在交會站斷開的地方（八堵、北新竹、竹中、臺東）會自動接起來。
+- 臺鐵：當天時刻表 + `TrainLiveBoard` 的誤點分鐘推算位置，每 30 秒更新；即時資料說已經通過的站，推算位置不會落在它之前。沒有即時資料的車次用虛線標示。
+- 高鐵：TDX 沒有逐班即時位置，只依當天時刻表推算。
+- 台北捷運：各站進站倒數往回推算（站間行駛與停站秒數來自 `S2STravelTime`），同一班車出現在多站看板上時合併成一班。
+- 頁面由 `tools/live_page.py` 產生（`build_pages.py` 會呼叫），地圖程式在 `js/live.js`、樣式在 `css/live.css`。
