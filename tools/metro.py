@@ -11,7 +11,7 @@ from metro_fares import build_fares, ORDER as FARE_STOPS
 
 VERSION = '2026121901'
 SCENE_VERSION = '2026121706'
-GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Metro guide & simulator (中文)', 'ja':'台北・新北・基隆・桃園の路線案内（中文）'}
+GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator (Chinese)', 'ja':'台北・新北・基隆・桃園のMRT路線案内（中国語）'}
 BY_NAME = {n:[] for n in NOTES}
 for key, line in LINES.items():
     for code in line['codes']:

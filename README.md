@@ -103,6 +103,8 @@
 - 每一頁的靜態 `<h1>`、副標、介紹區塊都依語言與路線產生：路線頁有遊戲截圖、沿途車站與玩法，避免 24 頁內容重複；不執行 JS 的爬蟲也看得到正確標題。
 - 結構化資料用 `@graph`：Organization、WebSite（網站名稱）、VideoGame，路線頁另有 BreadcrumbList。meta description 只在建置時寫入，JS 不會改寫。
 - 同時產生 `404.html`（GitHub Pages 找不到頁面時使用，`noindex`，附所有路線連結）；`sitemap.xml` 含 hreflang、x-default 與社群預覽圖。
+- 英日文頁面的介面文字（按鈕、儀表標籤、鍵盤說明、頁尾）在建置時就翻好（`UI_TEXT`），不執行 JS 的爬蟲和社群預覽不會讀到中文。只有中文的頁面（捷運導覽、夜班調度室、致謝頁）在連結上標「Chinese／中国語」。
+- 英日文首頁有看得到的常見問題，並寫成 FAQPage 結構化資料（`FAQ`）。英文標題與描述用 Keikyu、Keiyo 等不加長音符號的拼法，比較接近一般人搜尋時的打法。
 
 ## 駕駛台
 
@@ -289,5 +291,6 @@ js/main.js        主迴圈與啟動
 - 選「乘客視角」後切到「左窗」，停站時可同時看站名牌與在地旅行燈箱。車內和月台海報由 `js/platform.js` 依主題及地標選用 `art/*-prints.webp` 的插畫，再繪製站名和短文。規劃中的路線不放觀光海報。
 - `js/metro-platform.js` 依站名、主題與車站類型配置頂棚、建材和月台設施，往返方向沿用同一組設計。`js/metro-scene.js` 處理隧道、街區、河岸和沿線地標。景觀以在地印象為主，距離和相對位置依遊戲視角調整。
 - 執行 `python3 -B tools/build_pages.py` 更新 `metro/`、`js/metro-network.js` 和網站地圖。每條路線和每座車站各有固定網址，車站網址沿用最先登記的站碼。帶有起訖參數的遊戲頁設定為 `noindex`。
+- [淡水信義線票價表](https://train.sectools.tw/metro/fare/)：淡水信義線加新北投支線共 29 站，每兩站一頁（406 頁），寫出全票與敬老、愛心、北北市兒童優惠票價、距離、乘車時間、搭乘方向、經過車站，並連到模擬駕駛。資料來自臺北捷運公司在 data.taipei 的開放資料（政府資料開放授權條款）：票價與距離取自票價表；乘車時間是相鄰兩站的行駛秒數，加上中間各站的停站秒數；新北投的行程另加北投站的官方轉乘步行時間，不含候車。執行 `python3 tools/fetch_trtc.py` 會重新下載資料，存到 `tools/data/trtc.json`，票價調整後再建置一次即可。頁面由 `tools/metro_fares.py` 產生。
 - 執行 `python3 -B tools/test_pages.py` 檢查靜態頁、導覽連結及區間。啟動本機伺服器後，在有 Playwright 與 Chrome 的環境執行 `node tools/test_metro.cjs 8000` 測試查詢、分支和雙向停站。
 - 執行 `node tools/test_carriage.cjs 8000` 檢查月台燈箱貼圖、吊環支點、加減速、減少動態效果與開關門時的車站介紹。

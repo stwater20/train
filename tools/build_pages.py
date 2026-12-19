@@ -51,8 +51,8 @@ TEXT = {
   </section>''',
   },
   'en': {
-    'title': 'Train Driving Simulator | Free 3D Train Game: Taiwan & Japan Lines',
-    'desc': 'Free 3D cab-view train game in your browser: drive Taiwan’s Hualien Line, Alishan Railway and Taipei Metro, or Japan’s Enoden, Keikyū and Keiyō lines.',
+    'title': 'Train Driving Simulator | Free Online 3D Train Game',
+    'desc': 'Free 3D cab-view train driving game in your browser, no download: drive the Tokaido Shinkansen, Keikyu, JR Keiyo Line and Enoden in Japan, or Taipei Metro, Alishan and the Hualien Line in Taiwan.',
     'name': 'Train Driving Simulator',
     'about': '''<section class="about">
     <h2>A train driving simulator that runs in your browser</h2>
@@ -74,8 +74,8 @@ TEXT = {
   </section>''',
   },
   'ja': {
-    'title': '電車運転シミュレーター｜江ノ電・京急・京葉線・阿里山森林鉄道・台湾の電車をブラウザで運転',
-    'desc': 'インストール不要、ブラウザで遊べる無料の3D電車運転ゲーム。江ノ電で稲村ヶ崎から江ノ島へ、阿里山森林鉄道でご来光の祝山へ、台湾・花東線の区間車も。運転台視点で停止位置ピタ止めと定時運転を目指そう。',
+    'title': '電車運転シミュレーター｜無料ブラウザ電車運転ゲーム 新幹線・京急・江ノ電・京葉線・台湾',
+    'desc': 'インストール不要、ブラウザで遊べる無料の3D電車運転ゲーム。東海道新幹線N700S、京急本線・空港線、JR京葉線、江ノ電、台北メトロや阿里山森林鉄道を運転台視点で。スマホ対応、停止位置ピタ止めと定時運転を目指そう。',
     'name': '電車運転シミュレーター',
     'about': '''<section class="about">
     <h2>ブラウザで遊べる電車運転シミュレーター</h2>
@@ -116,11 +116,11 @@ ROUTE_TEXT = {
     'alishan': ('Alishan Forest Railway Simulator | Sunrise train to Zhushan', 'Drive the Alishan Forest Railway Zhushan Line up to Zhushan at 2,451 m, the highest station in Taiwan, and watch the sunrise over a sea of clouds. Unlock the SL-31 steam locomotive.', 'Alishan Forest Railway'),
     'tamsui':  ('Taipei Metro Simulator | Drive the Tamsui Line from Beitou to Tamsui', 'Drive a Taipei Metro train in manual mode from Beitou to Tamsui, past the Guandu plain, the red Guandu Bridge, the mangroves of the Tamsui River and Guanyin Mountain.', 'Taipei Metro Tamsui Line'),
     'airport': ('Taoyuan Airport MRT Simulator | Drive down the Linkou plateau to Terminal 1', 'Drive a Taoyuan Airport MRT train from Chang Gung Hospital down the 40‰ Linkou plateau, past the ponds and runways of the Taoyuan plain, into underground Terminal 1.', 'Airport MRT'),
-    'haneda': ('Keikyū Airport Line Simulator | Kamata to Haneda', 'Drive a red Keikyū train from Keikyū Kamata to Haneda Airport via Ōtorii and Tenkūbashi. Stop at Terminal 3 before Terminals 1 and 2.', 'Keikyū Airport Line'),
-    'shinkansen': ('Tokaido Shinkansen Simulator | Tokyo to Shinagawa', 'Take a 16-car N700S through central Tokyo and brake for the Shinagawa platform.', 'Tokaido Shinkansen'),
-    'keikyu':  ('Keikyū Line Simulator | Drive the red train from Shinagawa', 'Drive a red Keikyū train from Shinagawa over the Yatsuyama bridge and the Kita-shinagawa crossings, let an express overtake at Samezu, and unlock the singing 2100.', 'Keikyū Line'),
-    'keiyo':   ('JR Keiyō Line Simulator | Drive along Tokyo Bay from Shin-Kiba to Maihama', 'Drive a JR Keiyō Line E233 on elevated double track along Tokyo Bay, past the Kasai Rinkai Park Ferris wheel, Maihama and Shin-Urayasu to Ichikawashiohama.', 'JR Keiyō Line'),
-    'enoden':  ('Enoden Train Simulator | Drive along the Kamakura coast to Enoshima', 'Drive Japan’s Enoden from Inamuragasaki to Enoshima along Sagami Bay, past the famous Kamakura-Kōkōmae crossing and through the street-running section, with Mt Fuji ahead.', 'Enoden'),
+    'haneda': ('Keikyu Airport Line Simulator | Drive from Kamata to Haneda Airport', 'Drive a red Keikyu train from Keikyu Kamata to Haneda Airport via Otorii and Tenkubashi, stopping at Terminal 3 and then Terminals 1 & 2. Free 3D train game in your browser.', 'Keikyu Airport Line'),
+    'shinkansen': ('Tokaido Shinkansen Simulator | Drive the N700S from Tokyo to Shinagawa', 'Drive a 16-car N700S Shinkansen from Tokyo Station through central Tokyo, keep to the speed limits and brake to a precise stop at Shinagawa. Free 3D train game in your browser.', 'Tokaido Shinkansen'),
+    'keikyu':  ('Keikyu Line Simulator | Drive the red train from Shinagawa', 'Drive a red Keikyu train from Shinagawa over the Yatsuyama bridge and the Kita-shinagawa crossings, let an express overtake at Samezu, and unlock the singing 2100.', 'Keikyu Line'),
+    'keiyo':   ('JR Keiyo Line Simulator | Drive along Tokyo Bay from Shin-Kiba to Maihama', 'Drive a JR Keiyo Line E233 on elevated double track along Tokyo Bay, past the Kasai Rinkai Park Ferris wheel, Maihama and Shin-Urayasu to Ichikawashiohama.', 'JR Keiyo Line'),
+    'enoden':  ('Enoden Train Simulator | Drive along the Kamakura coast to Enoshima', 'Drive Japan’s Enoden from Inamuragasaki to Enoshima along Sagami Bay, past the famous Kamakura-Kokomae crossing and through the street-running section, with Mt Fuji ahead.', 'Enoden'),
   },
   'ja': {
     'hualien': ('台湾・花東線 運転シミュレーター｜台湾鉄道の区間車を運転', '台湾鉄道の区間車で花蓮から寿豊まで。吉安・志学・平和に停車しながら、速度制限・信号・停止位置ピタ止めを学べます。インストール不要の無料ブラウザゲーム。', '台湾・花東線'),
@@ -138,8 +138,8 @@ NAV_LABEL = {'zh': '所有路線', 'en': 'All routes', 'ja': 'すべての路線
 # 首頁靜態 <h1> 下面那行（JS 載入後會換成目前路線的資訊）
 HOME_SUB = {
   'zh': '花東線・阿里山小火車・台北捷運・機場捷運・江之電・京急・京葉線 3D 駕駛遊戲',
-  'en': '3D cab-view train driving in Taiwan and Japan: Hualien, Alishan, Taipei Metro, Airport MRT, Enoden, Keikyū, Keiyō',
-  'ja': '台湾と日本の路線を運転台視点で走る3D電車運転ゲーム',
+  'en': '3D cab-view train driving in Japan and Taiwan: Shinkansen, Keikyu, Keiyo, Enoden, Taipei Metro, Airport MRT, Alishan, Hualien',
+  'ja': '新幹線・京急・京葉線・江ノ電と台湾の路線を運転台視点で走る3D電車運転ゲーム',
 }
 # 路線頁的靜態 <h1>、副標（和 js/data.js 的 title、desc 一樣，JS 載入後不會跳動）
 CAB_TITLE = {
@@ -193,12 +193,100 @@ HOWTO = {
          '初心者モードはチュートリアルとブレーキの目安付き、上級モードは実際の時刻表。観光モードなら自動運転で沿線の見どころを案内します。'],
 }
 
+# 英日文頁面原始 HTML 裡的介面文字（JS 載入後 main.js 的 STATIC_TEXT 也會再套一次）。
+# 先翻好，搜尋引擎和社群預覽在執行 JS 前讀到的就是正確語言，不會中英日混雜。
+UI_TEXT = [
+  ('<p class="ld-title">火車駕駛模擬</p>', '<p class="ld-title">Train Driving Simulator</p>', '<p class="ld-title">電車運転シミュレーター</p>'),
+  ('正在鋪設軌道…', 'Laying the track…', '線路を敷いています…'),
+  ('aria-label="乘客視角"', 'aria-label="Passenger view"', 'aria-label="乗客視点"'),
+  ('aria-label="拍照分享" title="拍照分享（K）"', 'aria-label="Take a photo" title="Take a photo (K)"', 'aria-label="写真を撮る" title="写真を撮る（K）"'),
+  ('aria-label="全螢幕"', 'aria-label="Full screen"', 'aria-label="全画面"'),
+  ('id="bPause2" type="button" aria-label="暫停"', 'id="bPause2" type="button" aria-label="Pause"', 'id="bPause2" type="button" aria-label="一時停止"'),
+  ('aria-label="操作說明"', 'aria-label="How to drive"', 'aria-label="操作説明"'),
+  ('<span class="lab">時刻</span>', '<span class="lab">Time</span>', '<span class="lab">時刻</span>'),
+  ('<span class="lab">得分</span>', '<span class="lab">Score</span>', '<span class="lab">得点</span>'),
+  ('aria-label="駕駛室前方視野"', 'aria-label="View from the cab"', 'aria-label="運転台からの前方視界"'),
+  ('<small id="hDistLab">停車位置</small>', '<small id="hDistLab">To stop</small>', '<small id="hDistLab">停止位置</small>'),
+  ('<small id="hNextLab">下一站</small>', '<small id="hNextLab">Next stop</small>', '<small id="hNextLab">次の駅</small>'),
+  ('<small id="hEtaLab">預定到達</small>', '<small id="hEtaLab">Arrival</small>', '<small id="hEtaLab">到着予定</small>'),
+  ('aria-label="路線進度"', 'aria-label="Route progress"', 'aria-label="路線の進捗"'),
+  ('aria-label="速度表"', 'aria-label="Speedometer"', 'aria-label="速度計"'),
+  ('<span class="lab">加減速度 m/s²</span>', '<span class="lab">Acceleration m/s²</span>', '<span class="lab">加減速度 m/s²</span>'),
+  ('<span class="lab" id="roNextLab">下一站</span><span class="name" id="roNext">吉安</span>', '<span class="lab" id="roNextLab">Next stop</span><span class="name" id="roNext">Ji\'an</span>', '<span class="lab" id="roNextLab">次の駅</span><span class="name" id="roNext">吉安</span>'),
+  ('<span class="lab">距停車位置</span>', '<span class="lab">Distance to stop</span>', '<span class="lab">停止位置まで</span>'),
+  ('id="roDistSub">停車位置標</span>', 'id="roDistSub">stop mark</span>', 'id="roDistSub">停止位置目標</span>'),
+  ('<span class="lab">目前限速</span>', '<span class="lab">Speed limit</span>', '<span class="lab">制限速度</span>'),
+  ('<span class="lab">號誌</span>', '<span class="lab">Signal</span>', '<span class="lab">信号</span>'),
+  ('<span class="lab">前方</span>', '<span class="lab">Ahead</span>', '<span class="lab">前方</span>'),
+  ('<span class="lab">預定到達</span>', '<span class="lab">Scheduled arrival</span>', '<span class="lab">到着予定</span>'),
+  ('<span class="lab">停車誤差 <span id="roErr" class="errval">接近時顯示</span>', '<span class="lab">Stop error <span id="roErr" class="errval">shown on approach</span>', '<span class="lab">停止誤差 <span id="roErr" class="errval">接近時に表示</span>'),
+  ('id="pDoor">車門 關</span>', 'id="pDoor">Doors closed</span>', 'id="pDoor">ドア 閉</span>'),
+  ('id="pAtp">ATP 正常</span>', 'id="pAtp">ATP OK</span>', 'id="pAtp">ATP 正常</span>'),
+  ('id="pNotch">主控制器 B8</span>', 'id="pNotch">Controller B8</span>', 'id="pNotch">マスコン B8</span>'),
+  ('id="pGrade">坡度 0‰</span>', 'id="pGrade">Grade 0‰</span>', 'id="pGrade">勾配 0‰</span>'),
+  ('id="pSlip" hidden>空轉</span>', 'id="pSlip" hidden>Wheel slip</span>', 'id="pSlip" hidden>空転</span>'),
+  ('aria-label="主控制器"', 'aria-label="Master controller"', 'aria-label="マスコン"'),
+  ('>▲ 動力<kbd>', '>▲ Power<kbd>', '>▲ 力行<kbd>'),
+  ('>▼ 煞車<kbd>', '>▼ Brake<kbd>', '>▼ ブレーキ<kbd>'),
+  ('>開門<kbd>空白鍵</kbd>', '>Doors<kbd>Space</kbd>', '>ドア開<kbd>Space</kbd>'),
+  ('>緊急煞車<kbd>E</kbd>', '>Emergency<kbd>E</kbd>', '>非常ブレーキ<kbd>E</kbd>'),
+  ('>鳴笛<kbd>H</kbd>', '>Horn<kbd>H</kbd>', '>警笛<kbd>H</kbd>'),
+  ('>暫停<kbd>P</kbd>', '>Pause<kbd>P</kbd>', '>一時停止<kbd>P</kbd>'),
+  ('>回 N 檔<kbd>N</kbd>', '>Neutral<kbd>N</kbd>', '>N に戻す<kbd>N</kbd>'),
+  ('>指差喚呼<kbd>C</kbd>', '>Point & call<kbd>C</kbd>', '>指差喚呼<kbd>C</kbd>'),
+]
+KEYS_RE = re.compile(r'<p class="keys">.*?</p>', re.S)
+FOOT_RE = re.compile(r'<p class="foot">由 .*?</p>', re.S)
+KEYS = {
+  'en': '<p class="keys">Keys: <kbd>W</kbd>/<kbd>↑</kbd> power　<kbd>S</kbd>/<kbd>↓</kbd> brake　<kbd>N</kbd> neutral　<kbd>E</kbd> emergency　<kbd>Space</kbd> doors　<kbd>H</kbd> horn　<kbd>C</kbd> point &amp; call　<kbd>K</kbd> photo　<kbd>P</kbd> pause　<kbd>?</kbd> help</p>',
+  'ja': '<p class="keys">キー：<kbd>W</kbd>/<kbd>↑</kbd> 力行　<kbd>S</kbd>/<kbd>↓</kbd> ブレーキ　<kbd>N</kbd> 中立　<kbd>E</kbd> 非常　<kbd>Space</kbd> ドア　<kbd>H</kbd> 警笛　<kbd>C</kbd> 指差喚呼　<kbd>K</kbd> 撮影　<kbd>P</kbd> 一時停止　<kbd>?</kbd> 説明</p>',
+}
+FOOT = {
+  'en': '<p class="foot">Made and maintained by <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · source on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> (a ⭐ helps!) · distances and gradients are stylised</p>',
+  'ja': '<p class="foot">制作・運営：<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · ソースは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>（⭐ で応援を） · 距離と勾配はゲーム用に簡略化しています</p>',
+}
+
+def localize_ui(s, lang):
+    if lang == 'zh':
+        return s
+    i = LI[lang]
+    for row in UI_TEXT:
+        assert row[0] in s, row[0]
+        s = s.replace(row[0], row[i])
+    s = KEYS_RE.sub(lambda m: KEYS[lang], s, count=1)
+    return FOOT_RE.sub(lambda m: FOOT[lang], s, count=1)
+
+# 英日文版的常見問題（頁面上看得到，也寫進 FAQPage 結構化資料）
+FAQ = {
+  'zh': [],
+  'en': [
+    ('Is it free?', 'Yes. The game is free and runs in your browser, with nothing to install or sign up for.'),
+    ('Does it work on a phone?', 'Yes. It works on phones and tablets with touch controls; on a computer you can use the keyboard (W/S or the arrow keys).'),
+    ('How realistic is it?', 'Each train uses published acceleration and braking figures where available, with real station names and stop patterns. Distances and gradients are shortened and stylised so a run takes a few minutes.'),
+    ('Which lines can I drive?', 'In Japan: the Tokaido Shinkansen, the Keikyu Main and Airport lines, the JR Keiyo Line and the Enoden. In Taiwan: the Hualien Line, the Alishan Forest Railway, the Taipei Metro Tamsui Line and the Taoyuan Airport MRT.'),
+  ],
+  'ja': [
+    ('無料で遊べますか？', 'はい。ブラウザで遊べる無料ゲームで、インストールや登録は不要です。'),
+    ('スマホでも遊べますか？', 'はい。スマホやタブレットではタッチ操作、パソコンではキーボード（W/S または矢印キー）で運転できます。'),
+    ('どのくらいリアルですか？', '車両ごとに公表されている加速度・減速度を参考にし、駅名や停車駅は実際の路線に合わせています。駅間距離や勾配は数分で遊べるように短縮・簡略化しています。'),
+    ('どの路線を運転できますか？', '日本は東海道新幹線、京急本線・空港線、JR京葉線、江ノ電。台湾は花東線、阿里山森林鉄道、台北MRT（台北メトロ）淡水線、桃園空港MRTです。'),
+  ],
+}
+FAQ_LABEL = {'zh': '常見問題', 'en': 'FAQ', 'ja': 'よくある質問'}
+
+def faq_html(lang):
+    if not FAQ[lang]:
+        return ''
+    items = ''.join(f'<dt>{q}</dt><dd>{a}</dd>' for q, a in FAQ[lang])
+    return f'<h3>{FAQ_LABEL[lang]}</h3>\n    <dl class="faq">{items}</dl>'
+
 def page_path(lang, route=None):
     return ('/' if lang == 'zh' else f'/{lang}/') + (f'{route}/' if route else '')
 
 def nav_html(lang):
     items = ''.join(f'<li><a href="{page_path(lang, r)}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
-    items += '<li><a href="/dispatch/">夜班調度室</a></li><li><a href="/thanks/">特別致謝</a></li>'
+    extra = {'zh': ('夜班調度室', '特別致謝'), 'en': ('Night dispatch (Chinese)', 'Thanks (Chinese)'), 'ja': ('夜間指令室（中国語）', 'スペシャルサンクス（中国語）')}[lang]
+    items += f'<li><a href="/dispatch/" hreflang="zh-Hant">{extra[0]}</a></li><li><a href="/thanks/" hreflang="zh-Hant">{extra[1]}</a></li>'
     langs = ''.join(f'<li><a href="{page_path(l)}" hreflang="{HTML_LANG[l]}">{n}</a></li>' for l, n in (('zh','中文'),('en','English'),('ja','日本語')))
     return f'<nav class="seolinks" aria-label="{NAV_LABEL[lang]}"><ul>{items}</ul><ul>{langs}</ul></nav>'
 
@@ -242,6 +330,9 @@ def seo_block(lang, route=None):
         'sameAs': [GITHUB],
     }
     graph = [org, site, game]
+    if not route and FAQ[lang]:
+        graph.append({'@type': 'FAQPage', '@id': url + '#faq', 'inLanguage': HTML_LANG[lang], 'mainEntity': [
+            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in FAQ[lang]]})
     if route:
         graph.append({'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': TEXT[lang]['name'], 'item': SITE + page_path(lang)},
@@ -369,11 +460,14 @@ def main():
             s = between(s, 'SEO', seo_block(lang, route))
             s = between(s, 'ADS', ads_block())
             about = route_about(lang, route) if route else TEXT[lang]['about']
+            if not route and FAQ[lang]:
+                about = about.replace('<p class="about-links">', faq_html(lang) + '\n    <p class="about-links">', 1)
             credit = f'<p class="foot"><a href="/metro/" hreflang="zh-Hant">{escape(GUIDE[lang])}</a> · {brand("guide", lang)}</p>'
             if not route:
                 credit += '\n  ' + SUPPORT.format(label=SUPPORT_LABELS[lang])
             s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang) + '\n  ' + credit + '\n  <!--/ABOUT-->')
             s = header_block(s, lang, route)
+            s = localize_ui(s, lang)
             force = ''
             if lang != 'zh': force += f'<script>window.FORCE_LANG="{lang}";</script>\n'
             if route: force += f'<script>window.FORCE_ROUTE="{route}";</script>\n'

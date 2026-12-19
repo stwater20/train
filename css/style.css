@@ -610,6 +610,9 @@ body.hack .meter b{color:#3dff7a;text-shadow:0 0 8px rgba(61,255,122,.5)}
 .about-shot{display:block;width:100%;max-width:640px;height:auto;aspect-ratio:1200/630;object-fit:cover;border-radius:16px;border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .about-stations{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .about-stations li{padding:3px 11px;border-radius:999px;background:var(--tile);border:1px solid var(--tile-edge);font-size:13px;color:var(--ink)}
+.faq{margin:0;display:grid;gap:4px}
+.faq dt{font-weight:700;color:var(--ink);margin-top:6px}
+.faq dd{margin:0;color:var(--muted,#c6d0d3);font-size:14px;line-height:1.6}
 
 .ghn{font-style:normal;font-family:var(--f-digit);font-weight:400}
 
