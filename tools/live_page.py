@@ -3,7 +3,7 @@ import json
 from html import escape
 from pathlib import Path
 
-VERSION = '2026122003'
+VERSION = '2026122004'
 TITLE = '台鐵列車動態地圖｜臺鐵、高鐵、捷運列車即時位置與誤點查詢'
 DESC = ('在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。'
         '查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。')
@@ -12,6 +12,9 @@ FAQ = [
     ('怎麼看某個車站接下來有哪些車？', '輸入車站名稱（例如 臺北、新竹）或點地圖上的車站，會列出接下來 4 小時每班車的開車時間、誤點和目前位置，可以篩對號、區間與順行、逆行。'),
     ('高鐵和捷運的位置怎麼算的？', '臺鐵依當天時刻表加上即時誤點推算，每 30 秒更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。'),
     ('為什麼深夜地圖上沒有車？', '臺鐵末班車大約凌晨 1 點前到站，首班車約 4 點半後發車，捷運也已收班。可以拖曳下方時間軸，依時刻表回放任何時段，或按「從首班車開始看」快轉。'),
+    ('臺鐵誤點可以退費嗎？', '可以。還沒上車時誤點超過 10 分鐘可免手續費退票；已搭乘且原因歸責臺鐵、延誤 45 分鐘以上，指定車次對號票可全額退費或換一張同等級車票；不可歸責臺鐵的延誤要 120 分鐘以上。地圖的「退費」分頁有整理與官方條文連結。'),
+    ('高鐵延誤怎麼退費？', '抵達目的地比時刻表晚 30 分鐘以上未滿 60 分鐘退還實收票價 50%，60 分鐘以上全額退還；天然災害造成的速限延誤不適用。'),
+    ('可以查兩站之間要多久、多少錢嗎？', '可以。在「查路線」輸入出發和抵達車站，會列出接下來的臺鐵與高鐵班次、行車時間、票價與即時誤點，並附上臺鐵與高鐵訂票連結。'),
     ('資料從哪裡來？', '列車時刻、即時誤點、捷運進站倒數、軌道形狀與車站位置都來自交通部 TDX 運輸資料流通服務；底圖來自 OpenFreeMap 與 OpenStreetMap。'),
 ]
 
@@ -63,26 +66,61 @@ def live_page(root, site, brand):
   <div id="loading" class="loading">正在鋪設全台軌道…</div>
   <p id="alerts" class="alerts" hidden></p>
   <p id="note" class="note" hidden></p>
-  <aside class="side">
-    <dl class="stats">
-      <div><dt>臺鐵行駛中</dt><dd id="sTra">—</dd></div>
-      <div><dt>誤點 3 分+</dt><dd id="sLate">—</dd></div>
-      <div><dt>高鐵</dt><dd id="sThsr">—</dd></div>
-      <div><dt>北捷</dt><dd id="sTrtc">—</dd></div>
-    </dl>
-    <div class="toggles">
-      <label><input type="checkbox" id="t-tra" checked>臺鐵</label>
-      <label><input type="checkbox" id="t-thsr" checked>高鐵</label>
-      <label><input type="checkbox" id="t-trtc" checked>台北捷運</label>
-    </div>
-    <ul class="legend">
-      <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
-      <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
-      <li><b class="ring"></b>外圈：誤點 3–9 分（橘）、10 分以上（紅）；虛線＝尚無即時資料</li>
-    </ul>
-    <p id="recent" class="recent" hidden></p>
-    <button id="randomF" class="random">隨機跟一班車</button>
-    <small id="updated">讀取中</small>
+  <aside class="side" id="side">
+    <nav class="tabs" role="tablist" aria-label="功能">
+      <button role="tab" data-tab="info" class="on">概況</button><button role="tab" data-tab="trip">查路線</button><button role="tab" data-tab="late">誤點榜</button><button role="tab" data-tab="refund">退費</button>
+    </nav>
+    <section class="pane" data-pane="info">
+      <dl class="stats">
+        <div><dt>臺鐵行駛中</dt><dd id="sTra">—</dd></div>
+        <div><dt>誤點 3 分+</dt><dd id="sLate">—</dd></div>
+        <div><dt>高鐵</dt><dd id="sThsr">—</dd></div>
+        <div><dt>北捷</dt><dd id="sTrtc">—</dd></div>
+      </dl>
+      <div class="toggles">
+        <label><input type="checkbox" id="t-tra" checked>臺鐵</label>
+        <label><input type="checkbox" id="t-thsr" checked>高鐵</label>
+        <label><input type="checkbox" id="t-trtc" checked>台北捷運</label>
+      </div>
+      <ul class="legend">
+        <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
+        <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
+        <li><b class="ring"></b>外圈：誤點 3–9 分（橘）、10 分以上（紅）；虛線＝尚無即時資料</li>
+      </ul>
+      <p id="recent" class="recent" hidden></p>
+      <button id="randomF" class="random">隨機跟一班車</button>
+      <small id="updated">讀取中</small>
+    </section>
+    <section class="pane" data-pane="trip" hidden>
+      <form id="trip" class="trip" autocomplete="off">
+        <div class="od"><label>出發<input id="tFrom" list="stList" placeholder="例如 臺北" required></label>
+        <button type="button" id="tSwap" aria-label="交換起訖站">⇅</button>
+        <label>抵達<input id="tTo" list="stList" placeholder="例如 新竹" required></label></div>
+        <div class="when"><label>時間<input id="tWhen" type="time"></label><button>查詢</button></div>
+      </form>
+      <datalist id="stList"></datalist>
+      <div id="tripOut" class="tripout"><p class="hint">輸入兩個車站，列出接下來的臺鐵和高鐵班次、要多久、多少錢，點一班就能在地圖上追蹤，也能直接去訂票。</p></div>
+    </section>
+    <section class="pane" data-pane="late" hidden>
+      <div id="lateOut" class="lateout"><p class="hint">讀取即時誤點中…</p></div>
+    </section>
+    <section class="pane refund" data-pane="refund" hidden>
+      <h3>臺鐵誤點怎麼退費</h3>
+      <ol>
+        <li><b>還沒上車</b>：列車誤點超過 10 分鐘（或開車時間未定），在起程站決定不搭，可憑票在一年內退票，免手續費。</li>
+        <li><b>已經搭了、原因在臺鐵</b>（例如車輛或設備故障）：延誤 <b>45 分鐘</b>以上，指定車次的對號票可選<b>全額退費</b>，或免費換一張同起訖、同等級的車票；電子票證免扣這趟車資，定期票延長一天。</li>
+        <li><b>原因不在臺鐵</b>（颱風、地震、外力闖入軌道等）：延誤 <b>120 分鐘</b>以上才有賠償。</li>
+        <li><b>誤點害你沒接上下一班臺鐵</b>：乘車當天可把後段車票全額退票；但表定本來就接不上、或轉乘站班距不到 20 分鐘的不適用。</li>
+      </ol>
+      <p class="how"><b>怎麼申請</b>：留好車票（電子票證看乘車紀錄），到車站售票窗口辦理，可以先跟站務人員要「誤點證明」。一年內都能辦。</p>
+      <h3>高鐵延誤怎麼退費</h3>
+      <ol>
+        <li>抵達目的地比時刻表晚 <b>30 分鐘以上、未滿 60 分鐘</b>：退還實收票價 <b>50%</b>。</li>
+        <li>晚 <b>60 分鐘以上</b>：退還實收票價<b>全額</b>。以「抵達」時間判斷。</li>
+        <li>颱風、強風豪雨等天然災害造成的速限延誤不適用。</li>
+      </ol>
+      <p class="src">以上整理自官方條文，實際以公告為準：<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/27d363bb-3e28-4f81-bf8f-7792d545492a" rel="noopener" target="_blank">臺鐵旅客列車晚點賠償規約</a>、<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/54b5ca9c-6ca8-44bb-950a-cf58ac762e9f" rel="noopener" target="_blank">晚點賠償基準表</a>、<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/61f5001f-3ab9-417a-a0de-b54244f57809" rel="noopener" target="_blank">臺鐵旅客運送契約</a>（2025 年 4 月備查版）、<a href="https://www.thsrc.com.tw/" rel="noopener" target="_blank">高鐵官網旅客須知</a>。</p>
+    </section>
   </aside>
   <div class="zoom">
     <button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button>
@@ -108,7 +146,7 @@ def live_page(root, site, brand):
   </section>
   <section id="follow" class="follow" hidden aria-live="polite">
     <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
-    <p id="fNext" class="fnext"></p><p id="fDelay"></p>
+    <p id="fNext" class="fnext"></p><p id="fDelay"></p><button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
     <ol id="fStops" class="fstops"></ol>
     <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
   </section>

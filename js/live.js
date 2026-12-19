@@ -115,6 +115,8 @@ async function loadTimetables() {
     trains.thsr = d.map(t => ({ sys: 'thsr', no: t.DailyTrainInfo.TrainNo, head: t.DailyTrainInfo.EndingStationName.Zh_tw, from: t.DailyTrainInfo.StartingStationName.Zh_tw, dir: t.DailyTrainInfo.Direction, stops: stopsOf(t.StopTimes) }));
   } catch (e) { note('高鐵時刻表暫時讀不到'); }
   fromHash(); recentUI();
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('from') && qs.get('to')) { $('tFrom').value = qs.get('from'); $('tTo').value = qs.get('to'); setTab('trip'); runTrip(); }
 }
 async function pollTra(retry = true) {
   try {
@@ -351,7 +353,7 @@ function frame(ts) {
   ctx.clearRect(0, 0, W, H);
   for (const t of shown) if (t !== follow) drawTrain(t);
   if (follow && shown.includes(follow)) drawTrain(follow);
-  stats(); panel(); renderBoard();
+  stats(); panel(); renderBoard(); renderLate();
 }
 // 臺鐵沒有即時資料的車次：只在時刻表行駛時間內、而且已經發車時顯示（虛線）
 const withinWindow = (t, now) => !live.tra.has(t.no) && now > t.stops[0].dep + 60 && now < t.stops[t.stops.length - 1].arr - 60;
@@ -373,7 +375,7 @@ function metroClosed() { return live.metro.length > 0 && live.metro.every(b => b
 function emptyState() {
   const el = $('empty'), ready = trains.tra.length || trains.thsr.length;
   const moving = shown.length;
-  el.hidden = !ready || moving > 0 || !!follow;
+  el.hidden = !ready || moving > 0 || !!follow || tab !== 'info' || !!board.sys;
   if (el.hidden) return;
   const now = curSec(), all = [...trains.tra, ...trains.thsr];
   const next = all.filter(t => t.stops[0].dep > now).sort((a, b) => a.stops[0].dep - b.stops[0].dep)[0]
@@ -403,6 +405,7 @@ function panel() {
   el.hidden = false;
   const t = follow;
   if (t.sys === 'trtc') {
+    $('fRefund').hidden = true;
     $('fTitle').innerHTML = `<b class="dot" style="background:${net.metro.colors[t.line]}"></b>台北捷運　往${t.destName}`;
     $('fNext').textContent = t.eta <= 0 ? `${t.nextName} 進站中` : `下一站 ${t.nextName}・約 ${t.eta} 分鐘`;
     $('fDelay').textContent = '位置由各站進站倒數推算'; $('fStops').innerHTML = ''; $('fPlay').hidden = !/^R/.test(t.next || '');
@@ -417,6 +420,7 @@ function panel() {
   $('fNext').textContent = notYet ? `${hm(t.stops[0].dep)} 從${t.stops[0].name}發車` : nx ? (t.pr.f < 0 && t.pr.i === t.next ? `停靠 ${nx.name}・${hm(nx.dep + d * 60)} 開` : `下一站 ${nx.name}・預計 ${hm(nx.arr + d * 60)} 到`) : '已抵達終點';
   $('fDelay').textContent = sim.on ? `時刻表回放・${hm(curSec())}` : !isTra ? '依時刻表推算（高鐵未提供逐班即時位置）' : !t.live ? '尚無即時資料，依時刻表推算' : d > 0 ? `誤點 ${d} 分鐘・剛通過 ${t.live.atName}` : `準點・剛通過 ${t.live.atName}`;
   $('fDelay').className = isTra && t.live && d > 0 ? (d >= 10 ? 'late hard' : 'late') : '';
+  $('fRefund').hidden = !(isTra && t.live && d >= 45);
   if (panelKey !== key + t.next) {
     panelKey = key + t.next;
     $('fStops').innerHTML = t.stops.map((s, i) => {
@@ -519,8 +523,9 @@ function renderBoard() {
 }
 function remember(item) {
   try {
-    const key = item.k === 'st' ? item.sys + item.id : 'tr' + item.no;
-    let list = JSON.parse(localStorage.getItem('live-recent') || '[]').filter(x => (x.k === 'st' ? x.sys + x.id : 'tr' + x.no) !== key);
+    const kf = x => x.k === 'st' ? x.sys + x.id : x.k === 'trip' ? 'trip' + x.from + x.to : 'tr' + x.no;
+    const key = kf(item);
+    let list = JSON.parse(localStorage.getItem('live-recent') || '[]').filter(x => kf(x) !== key);
     list.unshift(item); list = list.slice(0, 6);
     localStorage.setItem('live-recent', JSON.stringify(list));
   } catch (e) {}
@@ -534,7 +539,9 @@ function recentUI() {
   el.innerHTML = '<span>最近查過</span>' + list.map((x, i) => `<button data-i="${i}">${x.k === 'st' ? x.name : x.label}</button>`).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => {
     const x = list[+b.dataset.i];
-    if (x.k === 'st') openBoard(x.sys, x.id); else findTrain(x.no);
+    if (x.k === 'st') openBoard(x.sys, x.id);
+    else if (x.k === 'trip') { $('tFrom').value = x.from; $('tTo').value = x.to; setTab('trip'); runTrip(); }
+    else findTrain(x.no);
   });
 }
 $('bList').onclick = e => {
@@ -547,6 +554,120 @@ document.querySelectorAll('#board .seg button').forEach(b => b.onclick = () => {
   b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   renderBoard();
 });
+
+/* ---------- 分頁：概況／查路線／誤點榜／退費 ---------- */
+let tab = 'info';
+function setTab(k) {
+  tab = k;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
+  document.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.pane !== k);
+  $('side').classList.toggle('wide', k !== 'info');
+  if (k === 'late') { lateT = 0; renderLate(); }
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(tab === b.dataset.tab && innerWidth <= 760 && k0(b) ? 'info' : b.dataset.tab));
+const k0 = b => b.dataset.tab !== 'info';
+$('fRefund').onclick = () => setTab('refund');
+
+/* 查路線：兩站之間接下來的臺鐵、高鐵班次、時間、票價 */
+const mins = s => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} 小時 ${m % 60} 分` : `${m} 分`; };
+const fareCache = new Map();
+async function fare(sys, a, b) {
+  const k = sys + a + b;
+  if (!fareCache.has(k)) fareCache.set(k, api(sys === 'tra' ? `/v3/Rail/TRA/ODFare/${a}/to/${b}` : `/v2/Rail/THSR/ODFare/${a}/to/${b}`).then(d => sys === 'tra' ? d.ODFares : d).catch(() => null));
+  return fareCache.get(k);
+}
+function stationIds(q) {
+  q = q.trim(); const hs = /^高鐵/.test(q), n = norm(q.replace(/^高鐵/, ''));
+  const pick = sys => Object.entries(net.st[sys]).find(([, v]) => norm(v[0]) === n)?.[0];
+  return { tra: hs ? null : pick('tra'), thsr: pick('thsr') };
+}
+function fillStations() {
+  const names = new Set();
+  for (const v of Object.values(net.st.tra)) names.add(v[0]);
+  for (const v of Object.values(net.st.thsr)) names.add('高鐵' + v[0]);
+  $('stList').innerHTML = [...names].map(n => `<option value="${n}">`).join('');
+}
+async function runTrip() {
+  const A = stationIds($('tFrom').value), B = stationIds($('tTo').value), out = $('tripOut');
+  if ((!A.tra && !A.thsr) || (!B.tra && !B.thsr)) { out.innerHTML = '<p class="hint">找不到這個車站，可以從下拉選單挑。</p>'; return; }
+  const from = $('tWhen').value ? toSec($('tWhen').value) : curSec(), rows = [];
+  for (const sys of ['tra', 'thsr']) {
+    const a = A[sys], b = B[sys]; if (!a || !b || a === b) continue;
+    for (const t of trains[sys]) {
+      const i = t.stops.findIndex(x => x.id === a), j = t.stops.findIndex(x => x.id === b);
+      if (i < 0 || j <= i) continue;
+      let dep = t.stops[i].dep; const arr = t.stops[j].arr;
+      let rel = dep - from; if (rel < -43200) rel += 86400;
+      if (rel < -300 || rel > 6 * 3600) continue;
+      rows.push({ t, sys, a, b, dep, arr, rel, dur: arr - dep });
+    }
+  }
+  // 環島列車繞一大圈才到（例如臺北→新竹走東部），比最快的慢很多就不列
+  const best = Math.min(...rows.map(r => r.dur));
+  const sane = rows.filter(r => !(r.dur > best * 2.5 && r.dur > best + 3600));
+  sane.sort((x, y) => x.rel - y.rel);
+  const list = sane.slice(0, 24);
+  if (!list.length) { out.innerHTML = `<p class="hint">接下來 6 小時沒有直達車。臺鐵、高鐵站名不同時（例如高鐵台中在烏日）可以試試看「高鐵」開頭的站名。</p>`; return; }
+  remember({ k: 'trip', from: $('tFrom').value.trim(), to: $('tTo').value.trim(), label: `${$('tFrom').value.trim()}→${$('tTo').value.trim()}` });
+  const fares = {};
+  for (const sys of new Set(list.map(r => r.sys))) fares[sys] = await fare(sys, A[sys], B[sys]);
+  const price = r => {
+    const f = fares[r.sys]; if (!f) return null;
+    if (r.sys === 'thsr') { const o = f[0]; if (!o) return null; const g = c => o.Fares.find(x => x.TicketType === 1 && x.FareClass === 1 && x.CabinClass === c)?.Price; return { adult: g(1), free: g(3), biz: g(2) }; }
+    const c = f.filter(o => String(o.TrainType) === String(r.t.code) && o.Direction === r.t.dir).sort((x, y) => x.TravelDistance - y.TravelDistance)[0]
+      || f.filter(o => String(o.TrainType) === String(r.t.code)).sort((x, y) => x.TravelDistance - y.TravelDistance)[0];
+    if (!c) return null;
+    const g = k => c.Fares.find(x => x.TicketType === 1 && x.FareClass === k)?.Price;
+    return { adult: g(1), half: g(3), km: c.TravelDistance };
+  };
+  list.forEach(r => r.price = price(r));
+  const fast = list.reduce((m, r) => r.dur < m.dur ? r : m, list[0]);
+  const cheap = list.filter(r => r.price && r.price.adult).reduce((m, r) => !m || r.price.adult < m.price.adult ? r : m, null);
+  const name = r => r.sys === 'tra' ? tTra(r.t)[1] : '高鐵';
+  out.innerHTML = `<p class="sum">最快 <b>${mins(fast.dur)}</b>（${name(fast)}）${cheap ? `・最便宜 <b>${cheap.price.adult} 元</b>（${name(cheap)}）` : ''}</p>
+    <ol class="blist triplist">${list.map(r => {
+      const t = r.t, type = r.sys === 'tra' ? tTra(t) : ['#ff9a3c', '高鐵'];
+      const L = !sim.on && r.sys === 'tra' ? live.tra.get(t.no) : null;
+      const d = L ? (L.delay > 0 ? `<b class="late${L.delay >= 10 ? ' hard' : ''}">晚 ${L.delay} 分</b>` : '<b class="ok">準點</b>') : '';
+      const pr = r.price ? (r.sys === 'thsr' ? `${r.price.adult} 元<small>自由座 ${r.price.free}・商務 ${r.price.biz}</small>` : `${r.price.adult} 元<small>半價 ${r.price.half}・${Math.round(r.price.km)} 公里</small>`) : '<small>票價查詢中斷</small>';
+      return `<li data-sys="${r.sys}" data-no="${t.no}"><time>${hm(r.dep)}<em class="arr">${hm(r.arr)}</em></time>
+        <span class="bt"><i class="dot" style="background:${type[0]}"></i>${type[1]} <strong>${t.no}</strong><small>${mins(r.dur)}・往${t.head}</small></span>
+        <span class="bs">${d}<span class="fare">${pr}</span></span></li>`;
+    }).join('')}</ol>
+    <p class="book">${A.tra && B.tra ? '<a href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip121/query" target="_blank" rel="noopener">臺鐵訂票</a>' : ''}${A.thsr && B.thsr ? '<a href="https://irs.thsrc.com.tw/IMINT/" target="_blank" rel="noopener">高鐵訂票</a>' : ''}</p>
+    <small class="bnote">票價為成人全票（臺鐵依車種、高鐵為標準車廂），實際以訂票系統為準。點一班車可在地圖上追蹤。</small>`;
+}
+$('trip').onsubmit = e => { e.preventDefault(); runTrip(); };
+$('tSwap').onclick = () => { const a = $('tFrom').value; $('tFrom').value = $('tTo').value; $('tTo').value = a; if ($('tFrom').value && $('tTo').value) runTrip(); };
+$('tripOut').onclick = e => { const li = e.target.closest('li[data-no]'); if (li) findTrain(li.dataset.no, li.dataset.sys); };
+
+/* 誤點榜：現在誤點最多的臺鐵列車 */
+let lateT = 0;
+function renderLate() {
+  if (tab !== 'late' || performance.now() - lateT < 5000) return; lateT = performance.now();
+  const out = $('lateOut');
+  if (sim.on) { out.innerHTML = '<p class="hint">回放模式沒有即時誤點，按下方「回到即時」看現在的誤點榜。</p>'; return; }
+  const now = curSec(), rows = [];
+  let running = 0, ok = 0;
+  for (const t of trains.tra) {
+    const L = live.tra.get(t.no); if (!L) continue;
+    if (!place(t, now) || now < t.stops[0].dep) continue;
+    running++; if (L.delay < 5) ok++;
+    if (L.delay > 0) rows.push({ t, L });
+  }
+  rows.sort((a, b) => b.L.delay - a.L.delay);
+  if (!running) { out.innerHTML = '<p class="hint">現在沒有臺鐵列車在跑（深夜收班時段），首班車發車後就會更新。</p>'; return; }
+  const rate = ok / running * 100;
+  const mood = rate >= 95 ? ['順暢', 'g'] : rate >= 85 ? ['大致順暢', 'y'] : rate >= 70 ? ['部分延誤', 'o'] : ['大量延誤', 'r'];
+  const top = rows[0];
+  out.innerHTML = `<div class="gauge ${mood[1]}"><b>${mood[0]}</b><span>準點率 ${rate.toFixed(0)}%<small>行駛中 ${running} 班・誤點 5 分以上 ${running - ok} 班</small></span><i style="--p:${rate}"></i></div>
+    ${top ? `<div class="champ" data-no="${top.t.no}"><small>目前誤點冠軍</small><b>${tTra(top.t)[1]} ${top.t.no}</b><span>晚 ${top.L.delay} 分</span><small>${top.t.from} → ${top.t.head}・剛過 ${top.L.atName}</small></div>` : '<p class="hint">目前沒有列車誤點！</p>'}
+    <ol class="blist latelist">${rows.slice(0, 30).map((r, i) => `<li data-sys="tra" data-no="${r.t.no}"><time>${i + 1}</time>
+      <span class="bt"><i class="dot" style="background:${tTra(r.t)[0]}"></i>${tTra(r.t)[1]} <strong>${r.t.no}</strong><small>${r.t.from} → ${r.t.head}・剛過 ${r.L.atName}</small></span>
+      <span class="bs"><b class="late${r.L.delay >= 10 ? ' hard' : ''}">晚 ${r.L.delay} 分</b>${r.L.delay >= 45 ? '<small>可能可退費</small>' : ''}</span></li>`).join('')}</ol>
+    <small class="bnote">每 30 秒更新，誤點分鐘來自臺鐵即時資料。點一班車可在地圖上追蹤。</small>`;
+}
+$('lateOut').onclick = e => { const li = e.target.closest('[data-no]'); if (li) findTrain(li.dataset.no, 'tra'); };
 
 /* ---------- 操作 ---------- */
 function hit(sx, sy) {
@@ -613,6 +734,7 @@ $('randomF').onclick = () => {
 
 /* ---------- 啟動 ---------- */
 (async () => {
+  // ?from=臺北&to=新竹：打開查路線
   // ?t=07:30：直接從那個時間開始看時刻表回放（可分享尖峰時段的畫面）
   const qt = new URLSearchParams(location.search).get('t');
   if (qt && /^\d{1,2}:\d{2}$/.test(qt)) setSim(toSec(qt), +(new URLSearchParams(location.search).get('x')) || 1);
@@ -638,7 +760,7 @@ $('randomF').onclick = () => {
   net = n;
   for (const k of ['tra', 'thsr', 'trtc']) buildGraph(k);
   metroSetup();
-  addNetLayers();
+  addNetLayers(); fillStations();
   $('loading').hidden = true;
   // 錯開請求：TDX 每秒呼叫次數有限，代理快取還沒資料時一次全打會被擋
   const later = ms => new Promise(r => setTimeout(r, ms));
