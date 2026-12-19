@@ -98,7 +98,7 @@ function showMetroLobby(){
       <details><summary>沿途停靠　${STATIONS.length} 站</summary><ol>${STATIONS.map(st=>'<li><a href="/metro/station/'+st.slug+'/#'+ROUTE.metro+'"><small>'+st.code+'</small>'+st.name+'</a></li>').join('')}</ol></details>
       ${first.spot?stationFeature(first):''}
       <p>${ROUTE.planned?'基隆捷運尚未通車，規劃站名可能調整。':''}場景、時刻與站距為遊戲設定。</p>
-    </main><footer class="platform"><a href="/">火車駕駛模擬</a><a href="${url}">查看完整站序</a><a class="site-credit" href="${stUrl('metro-drive')}" target="_blank" rel="noopener">SecTools.tw</a></footer>`;
+    </main><footer class="platform"><a href="/">火車駕駛模擬器</a><a href="${url}">查看完整站序</a><a class="site-credit" href="${stUrl('metro-drive')}" target="_blank" rel="noopener">SecTools.tw</a></footer>`;
   $('metroEnv').onchange=e=>setEnv(e.target.value);
   $('metroDiff').onchange=e=>setDiff(e.target.value);
   $('ovGo').onclick=()=>startGame(false,{mode:$('metroDuty').value,stop:STATIONS.length-1});

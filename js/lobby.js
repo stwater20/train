@@ -72,7 +72,7 @@ const trainLogo=`<svg viewBox="0 0 54 48" aria-hidden="true">
 
 const homeLabel=L('回首頁','Home','ホームに戻る');
 function lobbyHeader(){
-  const brand=L('火車駕駛模擬','Train Simulator','電車運転シミュレーター');
+  const brand=L('火車駕駛模擬器','Train Simulator','電車運転シミュレーター');
   return `<header class="lobby-head"><div class="platform">
     <a class="lobby-logo" href="${lobbyURL(LANG)}" aria-label="${homeLabel}" title="${homeLabel}">
       ${trainLogo}
@@ -119,36 +119,12 @@ function postmark(){
 /* 鳥群的飛行軌跡與翅膀分開播放，阿里山的前景有落花。 */
 function scenery(){
   const birds=[[0,14,24],[28,0,18],[52,21,15],[78,6,12],[98,20,10]];
-  // 光點：白天是空氣中的微塵，夜晚是螢火蟲；江之電的海面另有閃光（座標是插畫本身的比例，跟車燈同一套）
-  const motes=Array.from({length:16},(_,i)=>`<i style="--x:${(i*37+11)%96}%;--y:${38+(i*23)%55}%;--t:${8+(i%5)*2.2}s;--d:-${(i*1.9).toFixed(1)}s;--s:${2+i%3}px"></i>`).join('');
-  const glints=ROUTE.key==='enoden'?`<div class="glints">${Array.from({length:22},(_,i)=>`<i style="--x:${22.5+(i*4.3)%10.5}%;--y:${47+(i*5.7)%19}%;--t:${2.2+(i%4)*.7}s;--d:-${(i*.37).toFixed(2)}s;--w:${5+i%4*3}%"></i>`).join('')}</div>`:'';
   return `<div class="landscape" aria-hidden="true">
-    <div class="depth">
-      <img fetchpriority="high" src="${painting(ROUTE.key)}" alt="">
-      <div class="sky-light"></div>
-      <div class="sun"></div>
-      <div class="clouds"><i style="--y:4%;--t:95s;--d:-20s"></i><i style="--y:14%;--t:130s;--d:-75s"></i><i style="--y:-2%;--t:110s;--d:-50s"></i></div>
-      <div class="beams"><i></i><i></i></div>${glints}
-      <div class="sweep"></div>
-    </div>
-    <div class="rainfall"></div><div class="motes">${motes}</div>
+    <img fetchpriority="high" src="${painting(ROUTE.key)}" alt="">
+    <div class="sky-light"></div><div class="beams"><i></i><i></i></div><div class="rainfall"></div>
     <div class="flight">${birds.map(([x,y,w],i)=>`<svg viewBox="0 0 40 18" style="left:${x}%;top:${y}px;width:${w}px;animation-delay:-${i*.32}s"><path d="M0 1Q13 0 20 10Q29 2 40 4Q26 7 20 17Q13 5 0 1"/></svg>`).join('')}</div>
     ${ROUTE.key==='alishan'?`<div class="breeze">${Array.from({length:8},(_,i)=>`<i style="--x:${37+((i*31)%69)}%;--y:${(i*17)%34-13}%;--t:${5+i%6}s;--d:-${i*1.3}s"></i>`).join('')}</div>`:''}
   </div>`;
-}
-
-// 大圖跟著滑鼠微微位移（插畫和車燈一起動，鳥和光點在前景動得更多）
-function heroParallax(){
-  const j=ovCard.querySelector('.journey');
-  if(!j||j.dataset.px||reduceMotion.matches||matchMedia('(hover:none)').matches) return;
-  j.dataset.px=1;
-  let raf=0,px=0,py=0;
-  j.addEventListener('pointermove',e=>{
-    if(ovCard.classList.contains('motion-off')) return;
-    const r=j.getBoundingClientRect(); px=(e.clientX-r.left)/r.width*2-1; py=(e.clientY-r.top)/r.height*2-1;
-    if(!raf) raf=requestAnimationFrame(()=>{ raf=0; j.style.setProperty('--px',px.toFixed(3)); j.style.setProperty('--py',py.toFixed(3)); });
-  });
-  j.addEventListener('pointerleave',()=>{ j.style.setProperty('--px',0); j.style.setProperty('--py',0); });
 }
 
 function heroHTML(){
@@ -439,7 +415,6 @@ function showLobby(){
   bindCatalogue();
   syncSound();
   motionState(reduceMotion.matches||load('cabStill',false));
-  heroParallax();
   $('sceneMotion').onclick=()=>{
     const pause=!ovCard.classList.contains('motion-off');
     save('cabStill',pause);

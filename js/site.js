@@ -37,7 +37,7 @@ function aboutHTML(){
     [L('哪裡都能玩','Plays anywhere','どこでも'), L('手機、平板、電腦都能玩，可安裝成 App；支援中文、English、日本語。','Phones, tablets and computers, installable as an app; Chinese, English and Japanese.','スマホ・タブレット・PC 対応、アプリとして追加可能。中文・English・日本語。')],
   ];
   return `<div class="aboutpane">
-    <div class="ab-hero"><img src="${ICON_SRC}" alt="" width="64" height="64"><div><b>${L('火車駕駛模擬','Train Driving Simulator','電車運転シミュレーター')}</b><small>${L('免安裝・免費・開源的 3D 火車駕駛遊戲','A free, open-source 3D train driving game','無料・オープンソースの3D電車運転ゲーム')}</small></div></div>
+    <div class="ab-hero"><img src="${ICON_SRC}" alt="" width="64" height="64"><div><b>${L('火車駕駛模擬器','Train Driving Simulator','電車運転シミュレーター')}</b><small>${L('免安裝・免費・開源的 3D 火車駕駛遊戲','A free, open-source 3D train driving game','無料・オープンソースの3D電車運転ゲーム')}</small></div></div>
     <p class="story">${L('從駕駛室的視角操作主控制器與煞車，守速限、看號誌、趕上時刻表，把車頭停在月台的停車位置標上。停得越準、越準點，分數越高。',
                          'Drive from the cab: work the master controller and brake, keep to the limits, read the signals, run to time and stop the front of the train on the platform mark. The closer and the more punctual, the higher your score.',
                          '運転台からマスコンとブレーキを操作し、制限速度と信号を守り、時刻表どおりに走って停止位置目標に先頭を合わせて止めよう。正確で定時なほど高得点。')}</p>
