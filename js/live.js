@@ -400,25 +400,17 @@ function drawTrain(t) {
   ctx.save(); ctx.translate(x, y);
   const edge = sel ? (theme() === 'light' ? '#111' : '#fff') : (theme() === 'light' ? 'rgba(20,20,20,.55)' : 'rgba(0,0,0,.7)');
   if (s < 2600) {
-    // 遠看：一顆沿軌道方向的小列車膠囊，車頭亮燈，後面拖一道光
-    const r = metro ? clamp(s / 460, 3, 5) : clamp(s / 110, 4.2, 7.5), len = r * 1.7, hw = r * 0.78;
-    if (t.moving !== false) {
-      const tl = r * (sel ? 8 : 5.5), dx = -Math.cos(ang), dy = -Math.sin(ang), g = ctx.createLinearGradient(dx * len, dy * len, dx * (len + tl), dy * (len + tl));
-      g.addColorStop(0, col + (sel ? 'aa' : '70')); g.addColorStop(1, col + '00');
-      ctx.strokeStyle = g; ctx.lineWidth = hw * 1.5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(dx * len, dy * len); ctx.lineTo(dx * (len + tl), dy * (len + tl)); ctx.stroke();
-    }
-    const halo = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * (sel ? 4 : 2.8));
-    halo.addColorStop(0, col + (sel ? '88' : '44')); halo.addColorStop(1, col + '00');
-    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, r * (sel ? 4 : 2.8), 0, 7); ctx.fill();
+    // 遠看：導航式箭頭（白邊、實心、尖端朝行進方向），不拖尾巴
+    const r = metro ? clamp(s / 460, 3.2, 5) : clamp(s / 110, 4.6, 7.5);
+    if (late) { ctx.strokeStyle = late; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r * 1.75, 0, 7); ctx.stroke(); }
+    if (sel) { const g = ctx.createRadialGradient(0, 0, r, 0, 0, r * 3.6); g.addColorStop(0, col + '66'); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 3.6, 0, 7); ctx.fill(); }
     ctx.rotate(ang);
-    if (late) { ctx.strokeStyle = late; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(-len - 3.5, -hw - 3.5, len * 2 + 7, hw * 2 + 7, hw + 3.5); ctx.stroke(); }
-    ctx.beginPath(); ctx.roundRect(-len, -hw, len * 2, hw * 2, [hw * 0.6, hw, hw, hw * 0.6]);
+    ctx.beginPath(); ctx.moveTo(r * 1.45, 0); ctx.lineTo(-r * 0.95, r * 0.95); ctx.lineTo(-r * 0.4, 0); ctx.lineTo(-r * 0.95, -r * 0.95); ctx.closePath();
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
     ctx.fillStyle = col; ctx.fill();
+    ctx.shadowColor = 'transparent';
     if (guess) ctx.setLineDash([2, 2]);
-    ctx.strokeStyle = edge; ctx.lineWidth = sel ? 2.2 : 1.2; ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#fffbe8';   // 車頭燈
-    ctx.beginPath(); ctx.arc(len - hw * 0.55, 0, Math.max(1.3, hw * 0.38), 0, 7); ctx.fill();
+    ctx.lineJoin = 'round'; ctx.strokeStyle = sel ? (theme() === 'light' ? '#111' : '#fff') : 'rgba(255,255,255,.92)'; ctx.lineWidth = sel ? 2.2 : 1.3; ctx.stroke(); ctx.setLineDash([]);
   } else {
     // 近看：依車種塗裝畫出整列車（車頂、側邊色帶、車廂接縫、車頭）；地圖傾斜時跟著縮短
     const k = Math.hypot(x2 - x, y2 - y) / (1e-4 * s / KX) || 1, lv = livery(t);

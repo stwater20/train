@@ -13,10 +13,10 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live.css?v=2026122007">
+<link rel="stylesheet" href="/css/live.css?v=2026122008">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "武塔車站列車動態", "item": "https://train.sectools.tw/live/tra/wuta/"}]}, {"@type": "TrainStation", "name": "武塔車站", "alternateName": "Wuta Station", "address": "宜蘭縣南澳鄉武塔村新溪路 18 號", "url": "https://train.sectools.tw/live/tra/wuta/", "geo": {"@type": "GeoCoordinates", "latitude": 24.44879, "longitude": 121.77601}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "武塔車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出武塔車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。"}}, {"@type": "Question", "name": "武塔車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 05:51 區間 往頭城、05:57 區間 往花蓮；末班車 20:44 區間 往花蓮、21:30 區間 往宜蘭。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "武塔車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 16 班從武塔車站出發，其中區間 16 班。"}}, {"@type": "Question", "name": "從武塔車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入武塔和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}]}</script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live.js?v=2026122007"></script>
+<script defer src="/js/live.js?v=2026122008"></script>
 </head><body class="live" data-st="tra-7080">
 <header class="bar">
   <h1>武塔車站 列車動態</h1>
@@ -51,7 +51,7 @@
       <ul class="legend">
         <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
         <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
-        <li><b class="ring"></b>外框：誤點 3–9 分（橘）、10 分以上（紅）；虛線＝尚無即時資料</li>
+        <li><b class="ring"></b>外圈：誤點 3–9 分（橘）、10 分以上（紅）；虛線＝尚無即時資料</li>
       </ul>
       <p id="recent" class="recent" hidden></p>
       <button id="randomF" class="random">隨機跟一班車</button>
