@@ -323,4 +323,6 @@ js/main.js        主迴圈與啟動
 - 頁面由 `tools/live_page.py` 產生（`build_pages.py` 會呼叫），地圖程式在 `js/live.js`、樣式在 `css/live.css`。
 - 車站頁：每個臺鐵、高鐵車站各有一頁（`/live/tra/hsinchu/`、`/live/thsr/hsinchu/`），打開就是同一張地圖並自動開啟那站的動態（`<body data-st="tra-1210">`），下方是該站的班次統計、首末班車、相鄰車站與常見問題。資料由 `python3 tools/build_live_stations.py`（加 `--fresh` 重抓）產生 `tools/live_stations.json`，要更新班次統計時再跑一次、再 `build_pages.py`。
 - 資料狀態燈：標題列的燈號顯示即時／延遲／暫停；TDX 呼叫次數達上限（Worker 回 502 `{status:429}`）時改用時刻表推算並自動重試，票價查不到也會提示。
+- 3D：右下「3D」切換真實地形（[AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) Terrarium 編碼，免金鑰）加山體陰影並傾斜地圖，遠看時地形加高才看得出中央山脈；網址 `?3d=1`。
+- 右上「工具」選單：火車駕駛模擬與 SecTools.tw 的其他小工具（帶 utm），贊助連到 https://sectools.tw/support。
 - 淺色／深色：整個網站共用 `localStorage.theme`（預設跟系統），首頁、捷運導覽與即時地圖都有切換鈕；駕駛中的駕駛室固定深色。

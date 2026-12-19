@@ -4,7 +4,7 @@ import re
 from html import escape
 from pathlib import Path
 
-VERSION = '2026122008'
+VERSION = '2026122010'
 TITLE = '台鐵列車動態地圖｜臺鐵、高鐵、捷運列車即時位置與誤點查詢'
 DESC = ('在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。'
         '查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。')
@@ -50,8 +50,14 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st=''):
   <button id="feed" class="feed wait" type="button" hidden><i aria-hidden="true"></i><span>連線中</span></button>
   <form id="find" role="search"><input id="q" enterkeyhint="search" placeholder="車站或車次，例如 臺北、408" aria-label="輸入車站或車次"><button>找車</button></form>
   <button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式">◐</button>
-  <nav class="xlinks"><a class="xgame" href="/" title="3D 火車駕駛模擬：花東線、阿里山、捷運、江之電"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg>開火車</a><a class="xst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">SecTools.tw</a></nav>
-  <a class="kofi" href="https://sectools.tw/support" target="_blank" rel="noopener" title="贊助 SecTools.tw，支持這個網站"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span>贊助</span></a>
+<div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
+  <div id="toolsPanel" class="tpanel" hidden>
+    <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>火車駕駛模擬</b><small>自己開一班車：花東線、阿里山、捷運、江之電</small></span></a>
+    <p class="thead">SecTools.tw 的其他小工具</p>
+    <div class="tgrid"><a href="https://taiwan-holiday-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣連假倒數</b><small>下一個連假請哪幾天最划算</small></a><a href="https://typhoon.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>颱風假機率計算器</b><small>估算明天各縣市放颱風假的機率</small></a><a href="https://taxi.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>計程車跳表估算</b><small>下車轉計程車，先算車資</small></a><a href="https://tpe-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台北垃圾車倒數</b><small>垃圾車幾點到、設提醒</small></a><a href="https://ntpc-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>新北垃圾車倒數</b><small>查住家附近的班表</small></a><a href="https://oil-price.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣油價預測</b><small>下週加油會漲還是跌</small></a><a href="https://airplane.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>資安航空</b><small>從桃園起飛到東京、沖繩</small></a><a href="https://ship.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>戰艦大和</b><small>駕船穿過暴風雨</small></a></div>
+    <a class="tall" href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">看全部 80 多個工具 →</a>
+  </div></div>
+  <a class="pill sponsor" href="https://sectools.tw/support" target="_blank" rel="noopener" title="贊助 SecTools.tw，支持這個網站"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span>贊助</span></a>
 </header>
 <main>
   <div id="map" aria-label="台灣鐵道路網與即時列車位置"></div>
@@ -121,7 +127,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st=''):
   </aside>
   <div class="zoom">
     <button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button>
-    <button id="zfit" aria-label="看全台">全台</button><button id="ztpe" aria-label="看台北">台北</button>
+    <button id="z3d" aria-label="切換 3D 地形" aria-pressed="false" title="3D 地形：看山脈起伏，列車沿著山谷海岸跑">3D</button><button id="zfit" aria-label="看全台">全台</button><button id="ztpe" aria-label="看台北">台北</button>
   </div>
   <div class="timebar" role="group" aria-label="時間">
     <button id="tLive" class="on">● 即時</button>

@@ -362,6 +362,43 @@ function addNetLayers() {
     paint: { 'text-color': L ? '#1a1f26' : '#f1f3f6', 'text-halo-color': L ? '#fbf9f4' : '#0c1016', 'text-halo-width': 1.6 } });
   setVisible();
 }
+/* 3D：真實地形（AWS Terrain Tiles，Terrarium 編碼）＋山體陰影，地圖傾斜；換深淺色時重新加回 */
+let is3d = new URLSearchParams(location.search).get('3d') === '1';
+function addTerrain() {
+  if (!is3d || map.getSource('dem')) return;
+  const L = theme() === 'light';
+  const dem = { type: 'raster-dem', tiles: ['https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 13,
+    attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">AWS Terrain Tiles</a>' };
+  map.addSource('dem', dem);
+  map.addSource('dem-shade', { ...dem });
+  map.addLayer({ id: 'hillshade', type: 'hillshade', source: 'dem-shade',
+    paint: { 'hillshade-shadow-color': L ? '#a89e8a' : '#020306', 'hillshade-highlight-color': L ? '#ffffff' : '#5a6884', 'hillshade-accent-color': L ? '#8d8572' : '#0a0d14',
+      'hillshade-exaggeration': L ? 0.5 : 0.85, 'hillshade-illumination-direction': 315 } }, map.getLayer('res') ? 'res' : undefined);
+  map.setTerrain({ source: 'dem', exaggeration: terrainX() });
+}
+// 遠看時把地形加高，才看得出中央山脈；拉近恢復接近真實
+const terrainX = () => map.getZoom() < 8 ? 2.6 : map.getZoom() < 10 ? 2 : 1.4;
+let lastX = 0;
+function retuneTerrain() { if (!is3d || !map.getTerrain || !map.getTerrain()) return; const x = terrainX(); if (x !== lastX) { lastX = x; map.setTerrain({ source: 'dem', exaggeration: x }); } }
+function removeTerrain() {
+  map.setTerrain(null);
+  if (map.getLayer('hillshade')) map.removeLayer('hillshade');
+  for (const id of ['dem', 'dem-shade']) if (map.getSource(id)) map.removeSource(id);
+}
+function set3d(on, fly = true) {
+  is3d = on; $('z3d').classList.toggle('on', on); $('z3d').setAttribute('aria-pressed', on);
+  const u = new URL(location.href); if (on) u.searchParams.set('3d', '1'); else u.searchParams.delete('3d'); history.replaceState(null, '', u);
+  if (on) {
+    addTerrain();
+    if (fly && !chase) {   // 全台視角：從西南方斜看整座島，中央山脈一路排開
+      const wide = map.getZoom() < 8.5 && !follow;
+      const land = innerWidth > innerHeight;   // 橫向螢幕：讓島橫躺、從西邊看過去，山脈側面一路排開
+      map.easeTo({ ...(wide ? { center: land ? [120.85, 23.7] : [121.0, 23.5], zoom: land ? 8.05 : 6.9 } : {}), pitch: wide ? 57 : 58,
+        bearing: wide ? (land ? 108 : 15) : (map.getBearing() || -12), duration: 1800 });
+    }
+  }
+  else { removeTerrain(); if (fly && !chase) map.easeTo({ pitch: 0, bearing: 0, duration: 900 }); }
+}
 function setVisible() {
   if (!map.getLayer('rail')) return;
   const on = Object.keys(show).filter(k => show[k]);
@@ -530,7 +567,7 @@ setInterval(skyByTime, 1500);
 // 臺鐵沒有即時資料的車次：只在時刻表行駛時間內、而且已經發車時顯示（虛線）
 const withinWindow = (t, now) => !live.tra.has(t.no) && now > t.stops[0].dep + 60 && now < t.stops[t.stops.length - 1].arr - 60;
 function enterChase() { chase = true; zoomTo = Math.max(map.getZoom(), 14.6); }
-function leaveChase() { chase = false; zoomTo = 0; map.easeTo({ pitch: 0, bearing: 0, zoom: Math.min(map.getZoom(), 12.5), padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 900 }); }
+function leaveChase() { chase = false; zoomTo = 0; map.easeTo({ pitch: is3d ? 58 : 0, bearing: is3d ? -12 : 0, zoom: Math.min(map.getZoom(), 12.5), padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 900 }); }
 
 /* ---------- 文字面板 ---------- */
 let statT = 0;
@@ -852,7 +889,16 @@ function hit(sx, sy) {
 }
 $('zin').onclick = () => map.zoomIn();
 $('zout').onclick = () => map.zoomOut();
-$('zfit').onclick = () => { select(null); if (location.hash) history.replaceState(null, '', location.pathname); map.easeTo({ pitch: 0, bearing: 0, duration: 0 }); fit(); };
+$('zfit').onclick = () => { select(null); if (location.hash) history.replaceState(null, '', location.pathname + location.search); map.easeTo({ pitch: is3d ? 58 : 0, bearing: is3d ? -12 : 0, duration: 0 }); fit(); };
+$('z3d').onclick = () => set3d(!is3d);
+// 工具選單：點外面或按 Esc 關閉
+{
+  const btn = $('toolsBtn'), panel = $('toolsPanel');
+  const close = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.onclick = e => { e.stopPropagation(); panel.hidden = !panel.hidden; btn.setAttribute('aria-expanded', String(!panel.hidden)); };
+  document.addEventListener('click', e => { if (!panel.hidden && !panel.contains(e.target)) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+}
 $('ztpe').onclick = () => { location.hash = 'taipei'; fromHash(); };
 $('fClose').onclick = () => select(null);
 $('feed').onclick = () => note($('feed').dataset.tip);
@@ -863,7 +909,7 @@ $('theme').onclick = () => {
   try { localStorage.setItem('theme', t); } catch (e) {}
   themeIcon();
   if (!map) return;
-  map.once('style.load', () => { skyKey = ''; if (net && !map.getSource('rail')) addNetLayers(); });
+  map.once('style.load', () => { skyKey = ''; if (net && !map.getSource('rail')) addNetLayers(); addTerrain(); });
   map.setStyle(mapStyle(t), { diff: false });
 };
 const themeIcon = () => { $('theme').textContent = theme() === 'light' ? '☾' : '☀'; };
@@ -920,7 +966,7 @@ $('randomF').onclick = () => {
     maxPitch: 70, attributionControl: { compact: true },
     localIdeographFontFamily: '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',
   });
-  resize(); map.on('resize', resize);
+  resize(); map.on('resize', resize); map.on('zoomend', retuneTerrain);
   // 使用者自己拖曳地圖就放開追蹤
   map.on('dragstart', e => { if (e.originalEvent && follow) select(null); });
   map.on('click', e => {
@@ -937,6 +983,7 @@ $('randomF').onclick = () => {
   for (const k of ['tra', 'thsr', 'trtc']) buildGraph(k);
   metroSetup();
   addNetLayers(); fillStations();
+  if (is3d) set3d(true);
   $('loading').hidden = true;
   // 錯開請求：TDX 每秒呼叫次數有限，代理快取還沒資料時一次全打會被擋
   const later = ms => new Promise(r => setTimeout(r, ms));

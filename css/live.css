@@ -48,15 +48,26 @@ html[data-theme=light] .live{
 .live #find button{height:32px;padding:0 14px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;flex:none}
 .live #theme{height:40px;width:40px;border-radius:50%;border:1px solid var(--stroke);background:var(--glass-3);font-size:17px;flex:none}
 .live #theme:hover{background:var(--glass-4)}
-.live .kofi{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:linear-gradient(135deg,#2fb4e6,#1c8fd0);color:#fff!important;font-weight:700;text-decoration:none;white-space:nowrap;flex:none;box-shadow:0 4px 14px -4px rgba(28,143,208,.6)}
-.live .kofi:hover{filter:brightness(1.08)}
 
-/* 遊戲、SecTools 導流 */
-.live .xlinks{display:flex;gap:6px;flex:none}
-.live .xlinks a{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass-3);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
-.live .xlinks a:hover{background:var(--glass-4);border-color:var(--stroke-2)}
-.live .xgame svg{color:var(--warm)}
-.live .xst{letter-spacing:.01em}
+/* 工具選單與贊助（跟主題鈕同一套玻璃膠囊） */
+.live .pill{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass-3);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap;flex:none}
+.live .pill:hover,.live .pill[aria-expanded=true]{background:var(--glass-4);border-color:var(--stroke-2)}
+.live .sponsor svg{color:#ff6b81}
+.live .sponsor:hover svg{animation:beat .9s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.22)}60%{transform:scale(.95)}}
+.live .tmenu{position:relative;flex:none}
+.live .tpanel{position:absolute;top:50px;right:0;width:380px;padding:12px;border-radius:20px;background:var(--glass-2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--stroke);box-shadow:var(--shadow),var(--hi);z-index:20}
+.live .tgame{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;text-decoration:none;color:var(--ink);background:linear-gradient(110deg,var(--accent-soft),transparent 80%);border:1px solid var(--stroke)}
+.live .tgame svg{color:var(--accent);flex:none}
+.live .tgame:hover{border-color:var(--accent)}
+.live .tpanel b{display:block;font-size:14px}
+.live .tpanel small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:1px}
+.live .thead{margin:12px 4px 6px;font-size:12px;color:var(--dim);letter-spacing:.04em}
+.live .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.live .tgrid a{padding:9px 10px;border-radius:12px;text-decoration:none;color:var(--ink)}
+.live .tgrid a:hover{background:var(--glass-4)}
+.live .tall{display:block;margin-top:8px;padding:9px;border-radius:12px;text-align:center;font-size:13px;font-weight:700;text-decoration:none;background:var(--glass-3)}
+.live .tall:hover{background:var(--glass-4)}
 .live .promo{display:grid;gap:8px;margin-top:14px}
 .live .promo a{display:block;padding:12px 14px 12px 52px;border-radius:16px;text-decoration:none;color:var(--ink);border:1px solid var(--stroke);position:relative;overflow:hidden;
   background:var(--glass-3) no-repeat 14px 50%/26px}
@@ -193,6 +204,8 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 .live .zoom button{min-width:44px;height:38px;border:0;border-radius:12px;background:transparent;font-size:14px;font-weight:650}
 .live .zoom button:hover{background:var(--glass-4)}
 .live .zoom #zin,.live .zoom #zout{font-size:20px;font-weight:400}
+.live .zoom #z3d{font-weight:800;letter-spacing:.02em}
+.live .zoom #z3d.on{background:var(--accent);color:var(--accent-ink)}
 
 /* 時間軸（下方中央） */
 .live .timebar{position:absolute;z-index:4;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:999px;width:min(640px,calc(100% - 140px))}
@@ -277,9 +290,9 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
   .live #find{flex:1;width:auto;height:38px}
   .live #find button{padding:0 11px}
   .live #theme{width:38px;height:38px}
-  .live .kofi{height:38px;padding:0 11px}
-  .live .kofi span{display:none}
-  .live .xlinks{display:none}
+  .live .pill{height:38px;padding:0 11px}
+  .live .pill span{display:none}
+  .live .tpanel{position:fixed;top:66px;left:8px;right:8px;width:auto}
   .live .feed{padding:0;width:30px;justify-content:center}
   .live .feed span{display:none}
   .live .feed.bad,.live .feed.warn{width:auto;padding:0 10px}
