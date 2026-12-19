@@ -294,3 +294,13 @@ js/main.js        主迴圈與啟動
 - [淡水信義線票價表](https://train.sectools.tw/metro/fare/)：淡水信義線加新北投支線共 29 站，每兩站一頁（406 頁），寫出全票與敬老、愛心、北北市兒童優惠票價、距離、乘車時間、搭乘方向、經過車站，並連到模擬駕駛。資料來自臺北捷運公司在 data.taipei 的開放資料（政府資料開放授權條款）：票價與距離取自票價表；乘車時間是相鄰兩站的行駛秒數，加上中間各站的停站秒數；新北投的行程另加北投站的官方轉乘步行時間，不含候車。執行 `python3 tools/fetch_trtc.py` 會重新下載資料，存到 `tools/data/trtc.json`，票價調整後再建置一次即可。頁面由 `tools/metro_fares.py` 產生。
 - 執行 `python3 -B tools/test_pages.py` 檢查靜態頁、導覽連結及區間。啟動本機伺服器後，在有 Playwright 與 Chrome 的環境執行 `node tools/test_metro.cjs 8000` 測試查詢、分支和雙向停站。
 - 執行 `node tools/test_carriage.cjs 8000` 檢查月台燈箱貼圖、吊環支點、加減速、減少動態效果與開關門時的車站介紹。
+
+## 即時列車動態 API（Cloudflare Worker）
+
+`workers/rail-live/worker.js` 部署在 Cloudflare Worker `rail-live`，網址是 `https://rail-api.sectools.tw`。它是交通部 TDX 的唯讀代理：TDX 金鑰只存在 Worker 的密鑰（`TDX_CLIENT_ID`、`TDX_CLIENT_SECRET`），不會出現在網頁或 repo 裡。
+
+- 只轉送白名單裡的路徑，例如臺鐵 `/v3/Rail/TRA/TrainLiveBoard`（各車次目前所在車站與誤點）、捷運 `/v2/Rail/Metro/LiveBoard/TRTC`（各站進站倒數）、高鐵 `/v2/Rail/THSR/AlertInfo`，以及車站、路線形狀、每日時刻表等推算位置用的資料。
+- 即時資料快取 20–30 秒、時刻表 30 分鐘、靜態資料一天。所有訪客共用快取，對 TDX 的呼叫次數不會隨人數增加；TDX 暫時出錯時先回傳上一份資料（`X-Cache: STALE`）。
+- 只允許 `https://train.sectools.tw` 與 localhost 跨站讀取；可用環境變數 `ALLOWED_ORIGINS`（逗號分隔）調整。
+- `GET /health` 回傳 `{"ok":true,"configured":true}` 表示金鑰已設定。
+- 改程式後，在 Cloudflare 後台 Workers 和 Pages → rail-live → 編輯程式碼，貼上新版再按部署。
