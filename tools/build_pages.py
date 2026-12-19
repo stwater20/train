@@ -309,7 +309,7 @@ body.playing .st-support { display: none; }
 @media print { .st-support, a.st-coffee { display: none; } }
 </style>"""
 SUPPORT_LABELS = {"zh": "小額贊助", "en": "Donate", "ja": "少額で応援"}
-SUPPORT = '<div class="st-support"><a class="st-coffee" href="https://sectools.tw/support" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3m4 2V2m4 3V3"/></svg><span>{label}</span></a></div>'
+SUPPORT = '<div class="st-support"><a class="st-coffee" href="{support_url}" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3m4 2V2m4 3V3"/></svg><span>{label}</span></a></div>'
 
 def seo_block(lang, route=None):
     t = dict(TEXT[lang])
@@ -465,7 +465,7 @@ def main():
                 about = about.replace('<p class="about-links">', faq_html(lang) + '\n    <p class="about-links">', 1)
             credit = f'<p class="foot"><a href="/metro/" hreflang="zh-Hant">{escape(GUIDE[lang])}</a> · {brand("guide", lang)}</p>'
             if not route:
-                credit += '\n  ' + SUPPORT.format(label=SUPPORT_LABELS[lang])
+                credit += '\n  ' + SUPPORT.format(support_url="https://sectools.tw/en/support" if lang == "en" else "https://sectools.tw/support", label=SUPPORT_LABELS[lang])
             s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang) + '\n  ' + credit + '\n  <!--/ABOUT-->')
             s = header_block(s, lang, route)
             s = localize_ui(s, lang)
