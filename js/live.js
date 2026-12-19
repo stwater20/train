@@ -148,7 +148,18 @@ async function loadTimetables(ttTry = 0) {
   if (ttTry && fail) return;
   fromHash(); recentUI();
   const qs = new URLSearchParams(location.search);
-  if (qs.get('from') && qs.get('to')) { $('tFrom').value = qs.get('from'); $('tTo').value = qs.get('to'); setTab('trip'); runTrip(); }
+  // 路線頁（/live/route/taipei-kaohsiung/）在 body 帶 data-trip="台北|高雄"，打開就查好這段
+  const tp = (qs.get('from') && qs.get('to')) ? [qs.get('from'), qs.get('to')] : (document.body.dataset.trip || '').split('|');
+  if (tp[0] && tp[1] && !location.hash) {
+    $('tFrom').value = tp[0]; $('tTo').value = tp[1]; setTab('trip'); runTrip();
+    const A = stationIds(tp[0]), B = stationIds(tp[1]);
+    const pts = [A.tra && net.st.tra[A.tra], A.thsr && net.st.thsr[A.thsr], B.tra && net.st.tra[B.tra], B.thsr && net.st.thsr[B.thsr]].filter(Boolean);
+    if (pts.length > 1) {
+      const xs = pts.map(v => v[3]), ys = pts.map(v => v[4]), wide = innerWidth > 760;
+      map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]],
+        { padding: { top: wide ? 110 : 90, bottom: wide ? 110 : 320, left: wide ? 440 : 40, right: wide ? 80 : 40 }, maxZoom: 11.5, duration: 0 });
+    }
+  }
 }
 async function pollTra(retry = true) {
   try {
@@ -720,6 +731,11 @@ function openBoard(sys, id) {
   select(null);
   const v = net.st[sys][id];
   $('bTitle').textContent = `${v[0]}${sys === 'thsr' ? '（高鐵）' : ''} 車站動態`;
+  // 高鐵沒有對號／區間之分，方向叫南下、北上
+  const kindSeg = document.querySelector('#board [data-g="kind"]'), dirBtns = document.querySelectorAll('#board [data-g="dir"] button');
+  kindSeg.hidden = sys === 'thsr';
+  if (sys === 'thsr' && board.kind !== 'all') { board.kind = 'all'; kindSeg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === 'all')); }
+  dirBtns[1].textContent = sys === 'thsr' ? '南下' : '順行'; dirBtns[2].textContent = sys === 'thsr' ? '北上' : '逆行';
   $('board').hidden = false;
   history.replaceState(null, '', `#st-${sys}-${id}`);
   remember({ k: 'st', sys, id, name: v[0] });
@@ -821,10 +837,13 @@ async function fare(sys, a, b) {
   if (!fareCache.has(k)) fareCache.set(k, api(sys === 'tra' ? `/v3/Rail/TRA/ODFare/${a}/to/${b}` : `/v2/Rail/THSR/ODFare/${a}/to/${b}`).then(d => sys === 'tra' ? d.ODFares : d).catch(() => null));
   return fareCache.get(k);
 }
+// 城市名對到臺鐵、高鐵站名不同的地方：高雄的高鐵站是左營，雲林的臺鐵大站是斗六
+const CITY_ST = { '高雄': { thsr: '左營' }, '雲林': { tra: '斗六' } };
 function stationIds(q) {
   q = q.trim(); const hs = /^高鐵/.test(q), n = norm(q.replace(/^高鐵/, ''));
-  const pick = sys => Object.entries(net.st[sys]).find(([, v]) => norm(v[0]) === n)?.[0];
-  return { tra: hs ? null : pick('tra'), thsr: pick('thsr') };
+  const pick = (sys, name = n) => Object.entries(net.st[sys]).find(([, v]) => norm(v[0]) === norm(name))?.[0];
+  const alias = CITY_ST[n] || {};
+  return { tra: hs ? null : pick('tra') || (alias.tra && pick('tra', alias.tra)), thsr: pick('thsr') || (alias.thsr && pick('thsr', alias.thsr)) };
 }
 function fillStations() {
   const names = new Set();

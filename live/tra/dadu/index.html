@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live.css?v=2026122011">
+<link rel="stylesheet" href="/css/live.css?v=2026122012">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "大肚車站列車動態", "item": "https://train.sectools.tw/live/tra/dadu/"}]}, {"@type": "TrainStation", "name": "大肚車站", "alternateName": "Dadu Station", "address": "臺中市大肚區頂街里平和街 121 號", "url": "https://train.sectools.tw/live/tra/dadu/", "geo": {"@type": "GeoCoordinates", "latitude": 24.15417, "longitude": 120.54249}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "大肚車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出大肚車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。"}}, {"@type": "Question", "name": "大肚車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 05:17 區間 往北湖、05:28 區間 往彰化；末班車 23:08 區間 往彰化、23:15 區間 往大甲。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "大肚車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 70 班從大肚車站出發，其中區間 66 班、區間快 3 班、自強 1 班。"}}, {"@type": "Question", "name": "從大肚車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入大肚和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}]}</script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live.js?v=2026122011"></script>
-<script defer src="/js/live-music.js?v=2026122011"></script>
+<script defer src="/js/live.js?v=2026122012"></script>
+<script defer src="/js/live-music.js?v=2026122012"></script>
 </head><body class="live" data-st="tra-2250">
 <header class="bar">
   <h1>大肚車站 列車動態</h1>
@@ -146,6 +146,7 @@
   <h2>相鄰車站</h2><ul class="nb"><li><b>西部幹線 (海線)</b><a href="/live/tra/longjing/">龍井車站</a><a href="/live/tra/zhuifen/">追分車站</a></li></ul>
   
   <h2>臺中市的臺鐵車站</h2><p class="stlinks"><a href="/live/tra/rinan/">日南</a><a href="/live/tra/dajia/">大甲</a><a href="/live/tra/taichung-port/">臺中港</a><a href="/live/tra/qingshui/">清水</a><a href="/live/tra/shalu/">沙鹿</a><a href="/live/tra/longjing/">龍井</a><a href="/live/tra/zhuifen/">追分</a><a href="/live/tra/tai-an/">泰安</a><a href="/live/tra/houli/">后里</a><a href="/live/tra/fengyuan/">豐原</a><a href="/live/tra/lilin/">栗林</a><a href="/live/tra/tanzi/">潭子</a><a href="/live/tra/toujiacuo/">頭家厝</a><a href="/live/tra/songzhu/">松竹</a><a href="/live/tra/taiyuan/">太原</a><a href="/live/tra/jingwu/">精武</a><a href="/live/tra/taichung/">臺中</a><a href="/live/tra/wuquan/">五權</a><a href="/live/tra/daqing/">大慶</a><a href="/live/tra/wuri/">烏日</a><a href="/live/tra/xinwuri/">新烏日</a><a href="/live/tra/chenggong/">成功</a></p>
+  
   <h2>常見問題</h2>
   <dl class="faq"><dt>大肚車站現在有誤點嗎？</dt><dd>打開這頁會列出大肚車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。</dd><dt>大肚車站首班車、末班車是幾點？</dt><dd>依時刻表，首班車 05:17 區間 往北湖、05:28 區間 往彰化；末班車 23:08 區間 往彰化、23:15 區間 往大甲。平日與假日略有不同，以當天時刻表為準。</dd><dt>大肚車站一天有幾班車？</dt><dd>一天約 70 班從大肚車站出發，其中區間 66 班、區間快 3 班、自強 1 班。</dd><dt>從大肚車站出發要多久、多少錢？</dt><dd>在上方「查路線」輸入大肚和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。</dd><dt>列車誤點可以退費嗎？</dt><dd>可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。</dd></dl>
   <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>

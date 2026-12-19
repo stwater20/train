@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live.css?v=2026122011">
+<link rel="stylesheet" href="/css/live.css?v=2026122012">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "大華車站列車動態", "item": "https://train.sectools.tw/live/tra/dahua/"}]}, {"@type": "TrainStation", "name": "大華車站", "alternateName": "Dahua Station", "address": "新北市平溪區南山里六分 12 之 1 號", "url": "https://train.sectools.tw/live/tra/dahua/", "geo": {"@type": "GeoCoordinates", "latitude": 25.04998, "longitude": 121.79732}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "大華車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出大華車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。"}}, {"@type": "Question", "name": "大華車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 05:27 區間 往菁桐、05:48 區間 往八堵；末班車 21:05 區間 往八堵、22:40 區間 往十分。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "大華車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 33 班從大華車站出發，其中區間 33 班。"}}, {"@type": "Question", "name": "從大華車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入大華和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}]}</script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live.js?v=2026122011"></script>
-<script defer src="/js/live-music.js?v=2026122011"></script>
+<script defer src="/js/live.js?v=2026122012"></script>
+<script defer src="/js/live-music.js?v=2026122012"></script>
 </head><body class="live" data-st="tra-7331">
 <header class="bar">
   <h1>大華車站 列車動態</h1>
@@ -146,6 +146,7 @@
   <h2>相鄰車站</h2><ul class="nb"><li><b>平溪線</b><a href="/live/tra/sandiaoling/">三貂嶺車站</a><a href="/live/tra/shifen/">十分車站</a></li></ul>
   
   <h2>新北市的臺鐵車站</h2><p class="stlinks"><a href="/live/tra/wudu/">五堵</a><a href="/live/tra/xizhi/">汐止</a><a href="/live/tra/xike/">汐科</a><a href="/live/tra/banqiao/">板橋</a><a href="/live/tra/fuzhou/">浮洲</a><a href="/live/tra/shulin/">樹林</a><a href="/live/tra/south-shulin/">南樹林</a><a href="/live/tra/shanjia/">山佳</a><a href="/live/tra/yingge/">鶯歌</a><a href="/live/tra/fengming/">鳳鳴</a><a href="/live/tra/fulong/">福隆</a><a href="/live/tra/gongliao/">貢寮</a><a href="/live/tra/shuangxi/">雙溪</a><a href="/live/tra/mudan/">牡丹</a><a href="/live/tra/sandiaoling/">三貂嶺</a><a href="/live/tra/shifen/">十分</a><a href="/live/tra/wanggu/">望古</a><a href="/live/tra/lingjiao/">嶺腳</a><a href="/live/tra/pingxi/">平溪</a><a href="/live/tra/jingtong/">菁桐</a><a href="/live/tra/houtong/">猴硐</a><a href="/live/tra/ruifang/">瑞芳</a><a href="/live/tra/badouzi/">八斗子</a><a href="/live/tra/sijiaoting/">四腳亭</a></p>
+  
   <h2>常見問題</h2>
   <dl class="faq"><dt>大華車站現在有誤點嗎？</dt><dd>打開這頁會列出大華車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。</dd><dt>大華車站首班車、末班車是幾點？</dt><dd>依時刻表，首班車 05:27 區間 往菁桐、05:48 區間 往八堵；末班車 21:05 區間 往八堵、22:40 區間 往十分。平日與假日略有不同，以當天時刻表為準。</dd><dt>大華車站一天有幾班車？</dt><dd>一天約 33 班從大華車站出發，其中區間 33 班。</dd><dt>從大華車站出發要多久、多少錢？</dt><dd>在上方「查路線」輸入大華和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。</dd><dt>列車誤點可以退費嗎？</dt><dd>可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。</dd></dl>
   <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>

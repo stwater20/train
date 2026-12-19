@@ -4,7 +4,7 @@ import re
 from html import escape
 from pathlib import Path
 
-VERSION = '2026122011'
+VERSION = '2026122012'
 TITLE = '台鐵列車動態地圖｜臺鐵、高鐵、捷運列車即時位置與誤點查詢'
 DESC = ('在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。'
         '查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。')
@@ -18,13 +18,16 @@ FAQ = [
     ('可以查兩站之間要多久、多少錢嗎？', '可以。在「查路線」輸入出發和抵達車站，會列出接下來的臺鐵與高鐵班次、行車時間、票價與即時誤點，並附上臺鐵與高鐵訂票連結。'),
     ('右上角的燈號是什麼意思？', '綠燈代表即時資料正常更新；黃燈代表資料延遲或捷運資料暫停；紅燈代表即時資料暫時讀不到（例如公共運輸資料服務的呼叫次數達到上限），這時臺鐵列車會先依時刻表推算位置，恢復後自動更新，不需要重新整理。點一下燈號可以看說明。'),
     ('資料從哪裡來？', '列車時刻、即時誤點、捷運進站倒數、軌道形狀與車站位置都來自交通部 TDX 運輸資料流通服務；底圖來自 OpenFreeMap 與 OpenStreetMap。'),
+    ('台北到高雄火車多少錢、要多久？', '每條熱門路線都有自己的頁面，例如「台北到高雄火車」會並列高鐵與台鐵的票價、最快與一般行車時間、首末班和直達時刻表；其他兩站可以用左側「查路線」查接下來的班次與票價。'),
+    ('可以看 3D 地形嗎？', '可以。按右下角的「3D」會打開真實地形與山體陰影並把地圖傾斜，看得到中央山脈，列車沿著山谷、海岸跑；網址加上 ?3d=1 可以直接分享 3D 畫面。'),
+    ('可以邊聽音樂邊追蹤列車嗎？', '可以。按右上「配樂」貼上 YouTube 影片網址，會在小視窗播放；追蹤一班車時，列車會跟著節拍發光、擴散光環、車頭燈往前打。在拍點上連點「跟拍」就能對準節奏。'),
 ]
 
 
-def render(root, site, brand, path, title, desc, h1, ld, about, st=''):
+def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     net = (Path(root) / 'live' / 'net.json')
     netv = json.loads(net.read_text(encoding='utf-8')).get('v', '') if net.exists() else ''
-    st_attr = f' data-st="{st}"' if st else ''
+    st_attr = (f' data-st="{st}"' if st else '') + (f' data-trip="{escape(trip)}"' if trip else '')
     html = f'''<!doctype html>
 <html lang="zh-Hant" data-net="{netv}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -173,7 +176,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st=''):
     return path
 
 
-def main_page(root, site, brand, stations):
+def main_page(root, site, brand, stations, routes=''):
     path = '/live/'
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'BreadcrumbList', 'itemListElement': [
@@ -191,6 +194,7 @@ def main_page(root, site, brand, stations):
   <p>位置是推算值，實際以車站廣播與營運單位公告為準。資料來源：交通部 <a href="https://tdx.transportdata.tw/" rel="noopener">TDX 運輸資料流通服務</a>；軌道形狀與車站位置同樣來自 TDX；底圖 <a href="https://openfreemap.org/" rel="noopener">OpenFreeMap</a> © OpenMapTiles，地圖資料 © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 貢獻者。</p>
   <h2>常見問題</h2>
   <dl class="faq">{faq}</dl>
+  {routes}
   {station_index(stations)}
   <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>
   <p><a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · <a href="/metro/fare/">淡水信義線票價表</a> · {brand('live')}</p>
@@ -236,7 +240,7 @@ def station_index(stations):
     return '\n  '.join(out)
 
 
-def station_page(root, site, brand, stations, key, sid, coords):
+def station_page(root, site, brand, stations, key, sid, coords, routes=''):
     v = stations[key][sid]
     name, full = v['name'], st_title(key, v)
     path = st_path(key, v)
@@ -298,6 +302,7 @@ def station_page(root, site, brand, stations, key, sid, coords):
   {f'<h2>相鄰車站</h2><ul class="nb">{"".join(nbs)}</ul>' if nbs else ''}
   {f'<p>同站名的{"高鐵" if other[0] == "thsr" else "臺鐵"}車站：<a href="{st_path(*other)}">{escape(st_title(*other))}列車動態</a></p>' if other else ''}
   {f'<h2>{escape(v["city"])}的臺鐵車站</h2><p class="stlinks">{same_html}</p>' if same_html else ''}
+  {routes}
   <h2>常見問題</h2>
   <dl class="faq">{''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in faq)}</dl>
   <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>
@@ -308,12 +313,18 @@ def station_page(root, site, brand, stations, key, sid, coords):
 
 def live_page(root, site, brand):
     """產生 /live/ 與所有車站頁，回傳網址清單"""
+    import live_route as lr   # 路線頁（放在函式裡匯入，避免循環匯入）
     stations = load_stations(root)
-    paths = [main_page(root, site, brand, stations)]
+    od = lr.load_od(root)
+    paths = [main_page(root, site, brand, stations, lr.popular(od))]
     if stations:
         net = Path(root) / 'live' / 'net.json'
         coords = json.loads(net.read_text(encoding='utf-8'))['st'] if net.exists() else {}
         for key in ('tra', 'thsr'):
             for sid in stations[key]:
-                paths.append(station_page(root, site, brand, stations, key, sid, coords))
+                paths.append(station_page(root, site, brand, stations, key, sid, coords, lr.routes_from(od, key, sid)))
+    if od:
+        paths.append(lr.route_index(root, site, brand, od))
+        for key in od['pairs']:
+            paths.append(lr.route_page(root, site, brand, od, stations, key))
     return paths

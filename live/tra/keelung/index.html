@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live.css?v=2026122011">
+<link rel="stylesheet" href="/css/live.css?v=2026122012">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "基隆車站列車動態", "item": "https://train.sectools.tw/live/tra/keelung/"}]}, {"@type": "TrainStation", "name": "基隆車站", "alternateName": "Keelung Station", "address": "基隆市中山區中山一路 16 之 1 號", "url": "https://train.sectools.tw/live/tra/keelung/", "geo": {"@type": "GeoCoordinates", "latitude": 25.13191, "longitude": 121.73837}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "基隆車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出基隆車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。"}}, {"@type": "Question", "name": "基隆車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 05:00 區間 往嘉義；末班車 23:26 區間 往七堵。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "基隆車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 59 班從基隆車站出發，其中區間 51 班、自強 6 班、區間快 2 班。"}}, {"@type": "Question", "name": "從基隆車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入基隆和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}]}</script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live.js?v=2026122011"></script>
-<script defer src="/js/live-music.js?v=2026122011"></script>
+<script defer src="/js/live.js?v=2026122012"></script>
+<script defer src="/js/live-music.js?v=2026122012"></script>
 </head><body class="live" data-st="tra-0900">
 <header class="bar">
   <h1>基隆車站 列車動態</h1>
@@ -146,6 +146,7 @@
   <h2>相鄰車站</h2><ul class="nb"><li><b>西部幹線</b><a href="/live/tra/sankeng/">三坑車站</a></li></ul>
   
   <h2>基隆市的臺鐵車站</h2><p class="stlinks"><a href="/live/tra/sankeng/">三坑</a><a href="/live/tra/badu/">八堵</a><a href="/live/tra/qidu/">七堵</a><a href="/live/tra/baifu/">百福</a><a href="/live/tra/haikeguan/">海科館</a><a href="/live/tra/nuannuan/">暖暖</a></p>
+  <h2>從基隆出發的路線</h2><p class="stlinks"><a href="/live/route/keelung-taipei/">基隆到台北</a><a href="/live/route/keelung-nangang/">基隆到南港</a><a href="/live/route/keelung-banqiao/">基隆到板橋</a><a href="/live/route/keelung-taoyuan/">基隆到桃園</a><a href="/live/route/keelung-hsinchu/">基隆到新竹</a><a href="/live/route/keelung-miaoli/">基隆到苗栗</a><a href="/live/route/keelung-taichung/">基隆到台中</a><a href="/live/route/keelung-changhua/">基隆到彰化</a><a href="/live/route/keelung-yunlin/">基隆到雲林</a><a href="/live/route/keelung-chiayi/">基隆到嘉義</a><a href="/live/route/keelung-tainan/">基隆到台南</a><a href="/live/route/keelung-kaohsiung/">基隆到高雄</a><a href="/live/route/keelung-zhongli/">基隆到中壢</a><a href="/live/route/keelung-fengyuan/">基隆到豐原</a><a href="/live/route/keelung-yuanlin/">基隆到員林</a><a href="/live/route/keelung-xinying/">基隆到新營</a><a href="/live/route/keelung-gangshan/">基隆到岡山</a><a href="/live/route/keelung-fengshan/">基隆到鳳山</a><a href="/live/route/keelung-pingtung/">基隆到屏東</a><a href="/live/route/keelung-chaozhou/">基隆到潮州</a></p>
   <h2>常見問題</h2>
   <dl class="faq"><dt>基隆車站現在有誤點嗎？</dt><dd>打開這頁會列出基隆車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。</dd><dt>基隆車站首班車、末班車是幾點？</dt><dd>依時刻表，首班車 05:00 區間 往嘉義；末班車 23:26 區間 往七堵。平日與假日略有不同，以當天時刻表為準。</dd><dt>基隆車站一天有幾班車？</dt><dd>一天約 59 班從基隆車站出發，其中區間 51 班、自強 6 班、區間快 2 班。</dd><dt>從基隆車站出發要多久、多少錢？</dt><dd>在上方「查路線」輸入基隆和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。</dd><dt>列車誤點可以退費嗎？</dt><dd>可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。</dd></dl>
   <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>

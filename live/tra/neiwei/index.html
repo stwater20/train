@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live.css?v=2026122011">
+<link rel="stylesheet" href="/css/live.css?v=2026122012">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "內惟車站列車動態", "item": "https://train.sectools.tw/live/tra/neiwei/"}]}, {"@type": "TrainStation", "name": "內惟車站", "alternateName": "Neiwei Station", "address": "高雄市鼓山區翠華路500號地下1層", "url": "https://train.sectools.tw/live/tra/neiwei/", "geo": {"@type": "GeoCoordinates", "latitude": 22.66589, "longitude": 120.28701}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "內惟車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出內惟車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。"}}, {"@type": "Question", "name": "內惟車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 05:14 區間 往后里、05:34 區間 往枋寮；末班車 23:41 區間 往屏東、23:53 區間 往新左營。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "內惟車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 94 班從內惟車站出發，其中區間 88 班、區間快 6 班。"}}, {"@type": "Question", "name": "從內惟車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入內惟和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}]}</script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live.js?v=2026122011"></script>
-<script defer src="/js/live-music.js?v=2026122011"></script>
+<script defer src="/js/live.js?v=2026122012"></script>
+<script defer src="/js/live-music.js?v=2026122012"></script>
 </head><body class="live" data-st="tra-4360">
 <header class="bar">
   <h1>內惟車站 列車動態</h1>
@@ -146,6 +146,7 @@
   <h2>相鄰車站</h2><ul class="nb"><li><b>西部幹線</b><a href="/live/tra/zuoying/">左營車站</a><a href="/live/tra/museum-of-fine-arts/">美術館車站</a></li></ul>
   
   <h2>高雄市的臺鐵車站</h2><p class="stlinks"><a href="/live/tra/dahu/">大湖</a><a href="/live/tra/luzhu/">路竹</a><a href="/live/tra/gangshan/">岡山</a><a href="/live/tra/qiaotou/">橋頭</a><a href="/live/tra/nanzi/">楠梓</a><a href="/live/tra/xinzuoying/">新左營</a><a href="/live/tra/zuoying/">左營</a><a href="/live/tra/museum-of-fine-arts/">美術館</a><a href="/live/tra/gushan/">鼓山</a><a href="/live/tra/sankuaicuo/">三塊厝</a><a href="/live/tra/kaohsiung/">高雄</a><a href="/live/tra/minzu/">民族</a><a href="/live/tra/science-and-technology-museum/">科工館</a><a href="/live/tra/zhengyi/">正義</a><a href="/live/tra/fongshan/">鳳山</a><a href="/live/tra/houzhuang/">後庄</a><a href="/live/tra/jiuqutang/">九曲堂</a></p>
+  
   <h2>常見問題</h2>
   <dl class="faq"><dt>內惟車站現在有誤點嗎？</dt><dd>打開這頁會列出內惟車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。</dd><dt>內惟車站首班車、末班車是幾點？</dt><dd>依時刻表，首班車 05:14 區間 往后里、05:34 區間 往枋寮；末班車 23:41 區間 往屏東、23:53 區間 往新左營。平日與假日略有不同，以當天時刻表為準。</dd><dt>內惟車站一天有幾班車？</dt><dd>一天約 94 班從內惟車站出發，其中區間 88 班、區間快 6 班。</dd><dt>從內惟車站出發要多久、多少錢？</dt><dd>在上方「查路線」輸入內惟和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。</dd><dt>列車誤點可以退費嗎？</dt><dd>可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。</dd></dl>
   <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>

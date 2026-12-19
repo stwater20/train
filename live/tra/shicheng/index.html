@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live.css?v=2026122011">
+<link rel="stylesheet" href="/css/live.css?v=2026122012">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "石城車站列車動態", "item": "https://train.sectools.tw/live/tra/shicheng/"}]}, {"@type": "TrainStation", "name": "石城車站", "alternateName": "Shicheng Station", "address": "宜蘭縣頭城鎮濱海路七段 230 號", "url": "https://train.sectools.tw/live/tra/shicheng/", "geo": {"@type": "GeoCoordinates", "latitude": 24.97832, "longitude": 121.94507}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "石城車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出石城車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。"}}, {"@type": "Question", "name": "石城車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 05:24 區間 往北湖、05:54 區間 往蘇澳；末班車 22:40 區間 往七堵、23:00 區間 往宜蘭。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "石城車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 39 班從石城車站出發，其中區間 39 班。"}}, {"@type": "Question", "name": "從石城車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入石城和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}]}</script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live.js?v=2026122011"></script>
-<script defer src="/js/live-music.js?v=2026122011"></script>
+<script defer src="/js/live.js?v=2026122012"></script>
+<script defer src="/js/live-music.js?v=2026122012"></script>
 </head><body class="live" data-st="tra-7280">
 <header class="bar">
   <h1>石城車站 列車動態</h1>
@@ -146,6 +146,7 @@
   <h2>相鄰車站</h2><ul class="nb"><li><b>東部幹線</b><a href="/live/tra/fulong/">福隆車站</a><a href="/live/tra/dali/">大里車站</a></li></ul>
   
   <h2>宜蘭縣的臺鐵車站</h2><p class="stlinks"><a href="/live/tra/hanben/">漢本</a><a href="/live/tra/wuta/">武塔</a><a href="/live/tra/nan-ao/">南澳</a><a href="/live/tra/dong-ao/">東澳</a><a href="/live/tra/yongle/">永樂</a><a href="/live/tra/su-ao/">蘇澳</a><a href="/live/tra/su-aoxin/">蘇澳新</a><a href="/live/tra/dongshan/">冬山</a><a href="/live/tra/luodong/">羅東</a><a href="/live/tra/zhongli-yilan/">中里</a><a href="/live/tra/erjie/">二結</a><a href="/live/tra/yilan/">宜蘭</a><a href="/live/tra/sicheng/">四城</a><a href="/live/tra/jiaoxi/">礁溪</a><a href="/live/tra/dingpu/">頂埔</a><a href="/live/tra/toucheng/">頭城</a><a href="/live/tra/wai-ao/">外澳</a><a href="/live/tra/guishan/">龜山</a><a href="/live/tra/daxi/">大溪</a><a href="/live/tra/dali/">大里</a></p>
+  
   <h2>常見問題</h2>
   <dl class="faq"><dt>石城車站現在有誤點嗎？</dt><dd>打開這頁會列出石城車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。</dd><dt>石城車站首班車、末班車是幾點？</dt><dd>依時刻表，首班車 05:24 區間 往北湖、05:54 區間 往蘇澳；末班車 22:40 區間 往七堵、23:00 區間 往宜蘭。平日與假日略有不同，以當天時刻表為準。</dd><dt>石城車站一天有幾班車？</dt><dd>一天約 39 班從石城車站出發，其中區間 39 班。</dd><dt>從石城車站出發要多久、多少錢？</dt><dd>在上方「查路線」輸入石城和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。</dd><dt>列車誤點可以退費嗎？</dt><dd>可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。</dd></dl>
   <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-Hant" data-net="2026-12-19"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>花蓮到玉里火車：台鐵自強號 268 元、最快 49分｜每天 29 班時刻表</title>
+<meta name="description" content="花蓮到玉里：搭台鐵（花蓮→玉里）自強號 268 元、最快 49 分（自強號 408 次），每天 29 班直達。首末班、完整時刻表與票價依 2026-12-08 時刻表整理，地圖上看列車現在跑到哪。">
+<link rel="canonical" href="https://train.sectools.tw/live/route/hualien-yuli/">
+<meta property="og:title" content="花蓮到玉里火車：台鐵自強號 268 元、最快 49分｜每天 29 班時刻表"><meta property="og:description" content="花蓮到玉里：搭台鐵（花蓮→玉里）自強號 268 元、最快 49 分（自強號 408 次），每天 29 班直達。首末班、完整時刻表與票價依 2026-12-08 時刻表整理，地圖上看列車現在跑到哪。">
+<meta property="og:url" content="https://train.sectools.tw/live/route/hualien-yuli/"><meta property="og:type" content="website">
+<meta property="og:image" content="https://train.sectools.tw/og.jpg"><meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0c1016">
+<script>try{var t=localStorage.getItem('theme')||localStorage.getItem('live-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#f2efe8'}catch(e){}</script>
+<link rel="icon" href="/icons/icon.svg">
+<link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="/css/live.css?v=2026122012">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "熱門路線", "item": "https://train.sectools.tw/live/route/"}, {"@type": "ListItem", "position": 4, "name": "花蓮到玉里火車", "item": "https://train.sectools.tw/live/route/hualien-yuli/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "花蓮到玉里火車票多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "台鐵花蓮到玉里自強號 268 元（孩童、敬老 134 元）、莒光號 206 元（孩童、敬老 103 元）、區間快車 172 元（孩童、敬老 86 元）、區間車 172 元（孩童、敬老 86 元），距離 83 公里。以上為單程全票，早鳥、學生、回數票等優惠以訂票系統為準。"}}, {"@type": "Question", "name": "花蓮到玉里要多久？", "acceptedAnswer": {"@type": "Answer", "text": "台鐵最快 49 分（自強號 408 次，09:38 開），自強號一般約 1 小時 1 分；區間車約 1 小時 40 分。"}}, {"@type": "Question", "name": "花蓮到玉里一天有幾班車？首班、末班幾點？", "acceptedAnswer": {"@type": "Answer", "text": "台鐵每天 29 班直達（自強號 15 班、區間車 8 班、普悠瑪號 4 班、莒光號 1 班、區間快車 1 班），首班 05:30、末班 22:24。平日與假日班次略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "可以看列車現在跑到哪、有沒有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。上方地圖已經查好花蓮到玉里接下來 6 小時的班次，點一班車會在地圖上追蹤它；臺鐵每 30 秒更新誤點與位置，高鐵依時刻表推算。"}}]}]}</script>
+<script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script defer src="/js/live.js?v=2026122012"></script>
+<script defer src="/js/live-music.js?v=2026122012"></script>
+</head><body class="live" data-trip="花蓮|玉里">
+<header class="bar">
+  <h1>花蓮到玉里火車</h1>
+  <button id="feed" class="feed wait" type="button" hidden><i aria-hidden="true"></i><span>連線中</span></button>
+  <form id="find" role="search"><input id="q" enterkeyhint="search" placeholder="車站或車次，例如 臺北、408" aria-label="輸入車站或車次"><button>找車</button></form>
+  <button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式">◐</button>
+<button id="musicBtn" class="pill" type="button" aria-expanded="false" aria-controls="music" title="配樂：貼上 YouTube，追蹤的列車跟著節奏閃"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V8.3l-7 1.7v7.5a3 3 0 1 1-2-2.83z"/></svg><span>配樂</span></button>
+  <div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
+  <div id="toolsPanel" class="tpanel" hidden>
+    <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>火車駕駛模擬器</b><small>自己開一班車：花東線、阿里山、捷運、江之電</small></span></a>
+    <p class="thead">SecTools.tw 的其他小工具</p>
+    <div class="tgrid"><a href="https://taiwan-holiday-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣連假倒數</b><small>下一個連假請哪幾天最划算</small></a><a href="https://typhoon.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>颱風假機率計算器</b><small>估算明天各縣市放颱風假的機率</small></a><a href="https://taxi.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>計程車跳表估算</b><small>下車轉計程車，先算車資</small></a><a href="https://tpe-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台北垃圾車倒數</b><small>垃圾車幾點到、設提醒</small></a><a href="https://ntpc-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>新北垃圾車倒數</b><small>查住家附近的班表</small></a><a href="https://oil-price.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣油價預測</b><small>下週加油會漲還是跌</small></a><a href="https://airplane.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>資安航空</b><small>從桃園起飛到東京、沖繩</small></a><a href="https://ship.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>戰艦大和</b><small>駕船穿過暴風雨</small></a></div>
+    <a class="tall" href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">看全部 80 多個工具 →</a>
+  </div></div>
+  <a class="pill sponsor" href="https://sectools.tw/support" target="_blank" rel="noopener" title="贊助 SecTools.tw，支持這個網站"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span>贊助</span></a>
+</header>
+<main>
+  <div id="map" aria-label="台灣鐵道路網與即時列車位置"></div>
+  <canvas id="trains" aria-hidden="true"></canvas>
+  <div id="loading" class="loading">正在鋪設全台軌道…</div>
+  <p id="alerts" class="alerts" hidden></p>
+  <p id="note" class="note" hidden></p>
+  <aside class="side" id="side">
+    <nav class="tabs" role="tablist" aria-label="功能">
+      <button role="tab" data-tab="info" class="on">概況</button><button role="tab" data-tab="trip">查路線</button><button role="tab" data-tab="late">誤點榜</button><button role="tab" data-tab="refund">退費</button>
+    </nav>
+    <section class="pane" data-pane="info">
+      <dl class="stats">
+        <div><dt>臺鐵行駛中</dt><dd id="sTra">—</dd></div>
+        <div><dt>誤點 3 分+</dt><dd id="sLate">—</dd></div>
+        <div><dt>高鐵</dt><dd id="sThsr">—</dd></div>
+        <div><dt>北捷</dt><dd id="sTrtc">—</dd></div>
+      </dl>
+      <div class="toggles">
+        <label><input type="checkbox" id="t-tra" checked>臺鐵</label>
+        <label><input type="checkbox" id="t-thsr" checked>高鐵</label>
+        <label><input type="checkbox" id="t-trtc" checked>台北捷運</label>
+      </div>
+      <ul class="legend">
+        <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
+        <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
+        <li><b class="ring"></b>外圈：誤點 3–9 分（橘）、10 分以上（紅）；虛線＝尚無即時資料</li>
+      </ul>
+      <p id="recent" class="recent" hidden></p>
+      <button id="randomF" class="random">隨機跟一班車</button>
+      <small id="updated">讀取中</small>
+      <div class="promo">
+        <a class="pgame" href="/"><b>自己開一班車</b><small>3D 火車駕駛模擬器：花東線、阿里山小火車、台北捷運、機場捷運、江之電</small></a>
+        <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>更多免費實用小工具，都在 SecTools.tw</small></a>
+      </div>
+    </section>
+    <section class="pane" data-pane="trip" hidden>
+      <form id="trip" class="trip" autocomplete="off">
+        <div class="od"><label>出發<input id="tFrom" list="stList" placeholder="例如 臺北" required></label>
+        <button type="button" id="tSwap" aria-label="交換起訖站">⇅</button>
+        <label>抵達<input id="tTo" list="stList" placeholder="例如 新竹" required></label></div>
+        <div class="when"><label>時間<input id="tWhen" type="time"></label><button>查詢</button></div>
+      </form>
+      <datalist id="stList"></datalist>
+      <div id="tripOut" class="tripout"><p class="hint">輸入兩個車站，列出接下來的臺鐵和高鐵班次、要多久、多少錢，點一班就能在地圖上追蹤，也能直接去訂票。</p></div>
+    </section>
+    <section class="pane" data-pane="late" hidden>
+      <div id="lateOut" class="lateout"><p class="hint">讀取即時誤點中…</p></div>
+    </section>
+    <section class="pane refund" data-pane="refund" hidden>
+      <h3>臺鐵誤點怎麼退費</h3>
+      <ol>
+        <li><b>還沒上車</b>：列車誤點超過 10 分鐘（或開車時間未定），在起程站決定不搭，可憑票在一年內退票，免手續費。</li>
+        <li><b>已經搭了、原因在臺鐵</b>（例如車輛或設備故障）：延誤 <b>45 分鐘</b>以上，指定車次的對號票可選<b>全額退費</b>，或免費換一張同起訖、同等級的車票；電子票證免扣這趟車資，定期票延長一天。</li>
+        <li><b>原因不在臺鐵</b>（颱風、地震、外力闖入軌道等）：延誤 <b>120 分鐘</b>以上才有賠償。</li>
+        <li><b>誤點害你沒接上下一班臺鐵</b>：乘車當天可把後段車票全額退票；但表定本來就接不上、或轉乘站班距不到 20 分鐘的不適用。</li>
+      </ol>
+      <p class="how"><b>怎麼申請</b>：留好車票（電子票證看乘車紀錄），到車站售票窗口辦理，可以先跟站務人員要「誤點證明」。一年內都能辦。</p>
+      <h3>高鐵延誤怎麼退費</h3>
+      <ol>
+        <li>抵達目的地比時刻表晚 <b>30 分鐘以上、未滿 60 分鐘</b>：退還實收票價 <b>50%</b>。</li>
+        <li>晚 <b>60 分鐘以上</b>：退還實收票價<b>全額</b>。以「抵達」時間判斷。</li>
+        <li>颱風、強風豪雨等天然災害造成的速限延誤不適用。</li>
+      </ol>
+      <p class="src">以上整理自官方條文，實際以公告為準：<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/27d363bb-3e28-4f81-bf8f-7792d545492a" rel="noopener" target="_blank">臺鐵旅客列車晚點賠償規約</a>、<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/54b5ca9c-6ca8-44bb-950a-cf58ac762e9f" rel="noopener" target="_blank">晚點賠償基準表</a>、<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/61f5001f-3ab9-417a-a0de-b54244f57809" rel="noopener" target="_blank">臺鐵旅客運送契約</a>（2025 年 4 月備查版）、<a href="https://www.thsrc.com.tw/" rel="noopener" target="_blank">高鐵官網旅客須知</a>。</p>
+    </section>
+  </aside>
+  <div class="zoom">
+    <button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button>
+    <button id="z3d" aria-label="切換 3D 地形" aria-pressed="false" title="3D 地形：看山脈起伏，列車沿著山谷海岸跑">3D</button><button id="zfit" aria-label="看全台">全台</button><button id="ztpe" aria-label="看台北">台北</button>
+  </div>
+  <div class="timebar" role="group" aria-label="時間">
+    <button id="tLive" class="on">● 即時</button>
+    <input type="range" id="tSlider" min="0" max="86340" step="60" aria-label="拖曳看其他時段的列車（依時刻表）">
+    <output id="tClock">--:--</output>
+    <div class="speed"><button data-x="1">1×</button><button data-x="10">10×</button><button data-x="60">60×</button></div>
+  </div>
+  <div id="empty" class="empty" hidden>
+    <h2 id="eTitle">現在是深夜收班時段</h2><p id="eText"></p>
+    <div><button id="eFirst">從首班車開始看（快轉）</button><button id="ePeak">看早上 7:30 尖峰</button></div>
+    <small>也可以拖曳下方時間軸，依時刻表看任何時段的列車。</small>
+  </div>
+  <section id="board" class="follow board" hidden aria-live="polite">
+    <div class="fhead"><h2 id="bTitle"></h2><button id="bClose" aria-label="關閉車站動態">×</button></div>
+    <div class="seg" data-g="kind"><button data-v="all" class="on">全部</button><button data-v="res">對號</button><button data-v="local">區間</button></div>
+    <div class="seg" data-g="dir"><button data-v="all" class="on">全部方向</button><button data-v="0">順行</button><button data-v="1">逆行</button></div>
+    <ol id="bList" class="blist"></ol>
+    <small class="bnote">點一班車就會在地圖上追蹤它。時間後面黃色的是加上誤點的預計時間。</small>
+  </section>
+  <section id="music" class="music glass" hidden aria-label="配樂">
+    <div class="mhead"><i id="mDot" class="mdot"></i><b>配樂</b>
+      <span class="mbpm"><button id="mSlower" type="button" aria-label="BPM 減 1">−</button><output id="mBpm">120</output><small>BPM</small><button id="mFaster" type="button" aria-label="BPM 加 1">＋</button></span>
+      <button id="mMin" type="button" aria-label="縮小／展開配樂視窗" title="縮小／展開">▾</button><button id="mClose" type="button" aria-label="關閉配樂">×</button></div>
+    <div id="mVideo" class="mvideo"><p>貼上一首歌的 YouTube 網址，追蹤一班車，它就會跟著節奏閃光。</p></div>
+    <form id="mForm" class="mform"><input id="mUrl" type="text" inputmode="url" autocomplete="off" placeholder="貼上 YouTube 影片網址" aria-label="YouTube 影片網址"><button type="submit">播放</button></form>
+    <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 4 下，對準節奏">跟拍</button><button id="mDemo" type="button">試聽範例</button><small id="mState">在拍點上連點「跟拍」就能對準節奏</small></div>
+  </section>
+  <section id="follow" class="follow" hidden aria-live="polite">
+    <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
+    <p id="fNext" class="fnext"></p><p id="fDelay"></p><button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
+    <ol id="fStops" class="fstops"></ol>
+    <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
+  </section>
+</main>
+<footer class="about">
+  <nav class="crumbs"><a href="/live/">列車即時動態</a> › <a href="/live/route/">熱門路線</a> › 花蓮到玉里</nav>
+  <h2>花蓮到玉里火車：高鐵、台鐵票價與時刻表</h2>
+  <p>花蓮到玉里：搭台鐵（花蓮→玉里）自強號 268 元、最快 49 分（自強號 408 次），每天 29 班直達。首末班、完整時刻表與票價依 2026-12-08 時刻表整理，地圖上看列車現在跑到哪。</p>
+  <section class="rcard"><h2><i class="dot tra"></i>台鐵：花蓮站 → 玉里站</h2><dl class="stinfo"><div><dt>自強號</dt><dd><b>268</b> 元・孩童 134 元・每天 15 班・約 1 小時 1 分</dd></div><div><dt>普悠瑪號</dt><dd><b>268</b> 元・孩童 134 元・每天 4 班・約 1 小時 1 分</dd></div><div><dt>區間車</dt><dd><b>172</b> 元・孩童 86 元・每天 8 班・約 1 小時 40 分</dd></div><div><dt>莒光號</dt><dd><b>206</b> 元・孩童 103 元・每天 1 班・約 1 小時 43 分</dd></div><div><dt>區間快車</dt><dd><b>172</b> 元・孩童 86 元・每天 1 班・約 1 小時 53 分</dd></div><div><dt>最快</dt><dd><b>49 分</b>（自強號 408 次 09:38→10:27）</dd></div><div><dt>班次</dt><dd>每天 29 班直達・首班 05:30・末班 22:24・83 公里</dd></div></dl><div class="ttwrap"><table class="tt"><thead><tr><th>開車</th><th>到達</th><th>行車時間</th><th>車次</th><th>終點</th></tr></thead><tbody><tr><td>05:30</td><td>07:00</td><td>1 小時 30 分</td><td><a href="/live/#tra-4514">區間車 4514</a></td><td>玉里</td></tr><tr><td>06:21</td><td>07:32</td><td>1 小時 11 分</td><td><a href="/live/#tra-306">自強號 306</a></td><td>新左營</td></tr><tr><td>06:34</td><td>08:17</td><td>1 小時 43 分</td><td><a href="/live/#tra-602">莒光號 602</a></td><td>臺東</td></tr><tr><td>07:53</td><td>09:33</td><td>1 小時 40 分</td><td><a href="/live/#tra-4516">區間車 4516</a></td><td>臺東</td></tr><tr><td>08:22</td><td>09:12</td><td>50 分</td><td><a href="/live/#tra-402">普悠瑪號 402</a></td><td>知本</td></tr><tr><td>09:01</td><td>10:04</td><td>1 小時 3 分</td><td><a href="/live/#tra-406">自強號 406</a></td><td>臺東</td></tr><tr><td>09:38</td><td>10:27</td><td>49 分</td><td><a href="/live/#tra-408">自強號 408</a></td><td>臺東</td></tr><tr><td>10:05</td><td>11:52</td><td>1 小時 47 分</td><td><a href="/live/#tra-6676">區間車 6676</a></td><td>池上</td></tr><tr><td>10:21</td><td>11:28</td><td>1 小時 7 分</td><td><a href="/live/#tra-410">自強號 410</a></td><td>新左營</td></tr><tr><td>11:00</td><td>12:17</td><td>1 小時 17 分</td><td><a href="/live/#tra-2">自強號 2</a></td><td>臺北-環島</td></tr><tr><td>11:10</td><td>12:11</td><td>1 小時 1 分</td><td><a href="/live/#tra-472">自強號 472</a></td><td>臺東</td></tr><tr><td>11:51</td><td>12:48</td><td>57 分</td><td><a href="/live/#tra-416">普悠瑪號 416</a></td><td>臺東</td></tr><tr><td>12:18</td><td>13:59</td><td>1 小時 41 分</td><td><a href="/live/#tra-4528">區間車 4528</a></td><td>玉里</td></tr><tr><td>13:06</td><td>14:07</td><td>1 小時 1 分</td><td><a href="/live/#tra-422">自強號 422</a></td><td>新左營</td></tr><tr><td>13:21</td><td>15:09</td><td>1 小時 48 分</td><td><a href="/live/#tra-4534">區間車 4534</a></td><td>臺東</td></tr><tr><td>13:58</td><td>15:04</td><td>1 小時 6 分</td><td><a href="/live/#tra-420">普悠瑪號 420</a></td><td>臺東</td></tr><tr><td>14:04</td><td>15:57</td><td>1 小時 53 分</td><td><a href="/live/#tra-4038">區間快車 4038</a></td><td>臺東</td></tr><tr><td>14:58</td><td>15:47</td><td>49 分</td><td><a href="/live/#tra-426">自強號 426</a></td><td>臺東</td></tr><tr><td>16:01</td><td>16:58</td><td>57 分</td><td><a href="/live/#tra-324">自強號 324</a></td><td>臺南</td></tr><tr><td>16:24</td><td>17:31</td><td>1 小時 7 分</td><td><a href="/live/#tra-428">自強號 428</a></td><td>新左營</td></tr><tr><td>17:29</td><td>18:28</td><td>59 分</td><td><a href="/live/#tra-432">自強號 432</a></td><td>新左營</td></tr><tr><td>17:55</td><td>19:28</td><td>1 小時 33 分</td><td><a href="/live/#tra-4550">區間車 4550</a></td><td>玉里</td></tr><tr><td>18:29</td><td>19:47</td><td>1 小時 18 分</td><td><a href="/live/#tra-434">自強號 434</a></td><td>新左營</td></tr><tr><td>19:17</td><td>20:50</td><td>1 小時 33 分</td><td><a href="/live/#tra-4556">區間車 4556</a></td><td>臺東</td></tr><tr><td>19:46</td><td>20:41</td><td>55 分</td><td><a href="/live/#tra-442">自強號 442</a></td><td>臺東</td></tr><tr><td>20:20</td><td>21:16</td><td>56 分</td><td><a href="/live/#tra-436">自強號 436</a></td><td>臺東</td></tr><tr><td>20:54</td><td>21:48</td><td>54 分</td><td><a href="/live/#tra-438">自強號 438</a></td><td>臺東</td></tr><tr><td>21:05</td><td>22:37</td><td>1 小時 32 分</td><td><a href="/live/#tra-4558">區間車 4558</a></td><td>玉里</td></tr><tr><td>22:24</td><td>23:25</td><td>1 小時 1 分</td><td><a href="/live/#tra-448">普悠瑪號 448</a></td><td>臺東</td></tr></tbody></table></div></section>
+  <p class="bnote">時刻依 2026-12-08 的時刻表整理，只列直達車；平日、假日與加開班次以當天時刻表為準，票價以訂票系統為準。訂票：<a href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip121/query" target="_blank" rel="noopener">臺鐵訂票</a></p>
+  <h2>常見問題</h2><dl class="faq"><dt>花蓮到玉里火車票多少錢？</dt><dd>台鐵花蓮到玉里自強號 268 元（孩童、敬老 134 元）、莒光號 206 元（孩童、敬老 103 元）、區間快車 172 元（孩童、敬老 86 元）、區間車 172 元（孩童、敬老 86 元），距離 83 公里。以上為單程全票，早鳥、學生、回數票等優惠以訂票系統為準。</dd><dt>花蓮到玉里要多久？</dt><dd>台鐵最快 49 分（自強號 408 次，09:38 開），自強號一般約 1 小時 1 分；區間車約 1 小時 40 分。</dd><dt>花蓮到玉里一天有幾班車？首班、末班幾點？</dt><dd>台鐵每天 29 班直達（自強號 15 班、區間車 8 班、普悠瑪號 4 班、莒光號 1 班、區間快車 1 班），首班 05:30、末班 22:24。平日與假日班次略有不同，以當天時刻表為準。</dd><dt>可以看列車現在跑到哪、有沒有誤點嗎？</dt><dd>可以。上方地圖已經查好花蓮到玉里接下來 6 小時的班次，點一班車會在地圖上追蹤它；臺鐵每 30 秒更新誤點與位置，高鐵依時刻表推算。</dd></dl>
+  <h2>相關路線與車站</h2><p class="stlinks"><a href="/live/route/yuli-hualien/">玉里到花蓮（回程）</a><a href="/live/tra/hualien/">花蓮車站列車動態</a><a href="/live/tra/yuli/">玉里車站列車動態</a></p>
+  <h3>從花蓮出發</h3><p class="stlinks"><a href="/live/route/hualien-taipei/">花蓮到台北</a><a href="/live/route/hualien-nangang/">花蓮到南港</a><a href="/live/route/hualien-banqiao/">花蓮到板橋</a><a href="/live/route/hualien-taoyuan/">花蓮到桃園</a><a href="/live/route/hualien-hsinchu/">花蓮到新竹</a><a href="/live/route/hualien-miaoli/">花蓮到苗栗</a><a href="/live/route/hualien-taichung/">花蓮到台中</a><a href="/live/route/hualien-changhua/">花蓮到彰化</a><a href="/live/route/hualien-yunlin/">花蓮到雲林</a><a href="/live/route/hualien-chiayi/">花蓮到嘉義</a><a href="/live/route/hualien-tainan/">花蓮到台南</a><a href="/live/route/hualien-kaohsiung/">花蓮到高雄</a><a href="/live/route/hualien-ruifang/">花蓮到瑞芳</a><a href="/live/route/hualien-zhongli/">花蓮到中壢</a><a href="/live/route/hualien-fengyuan/">花蓮到豐原</a><a href="/live/route/hualien-yuanlin/">花蓮到員林</a><a href="/live/route/hualien-xinying/">花蓮到新營</a><a href="/live/route/hualien-gangshan/">花蓮到岡山</a><a href="/live/route/hualien-fengshan/">花蓮到鳳山</a><a href="/live/route/hualien-pingtung/">花蓮到屏東</a><a href="/live/route/hualien-chaozhou/">花蓮到潮州</a><a href="/live/route/hualien-fulong/">花蓮到福隆</a><a href="/live/route/hualien-jiaoxi/">花蓮到礁溪</a><a href="/live/route/hualien-yilan/">花蓮到宜蘭</a><a href="/live/route/hualien-luodong/">花蓮到羅東</a><a href="/live/route/hualien-suaoxin/">花蓮到蘇澳</a><a href="/live/route/hualien-chishang/">花蓮到池上</a><a href="/live/route/hualien-taitung/">花蓮到台東</a><a href="/live/route/hualien-zhiben/">花蓮到知本</a></p>
+  <h3>到玉里</h3><p class="stlinks"><a href="/live/route/taipei-yuli/">台北到玉里</a><a href="/live/route/nangang-yuli/">南港到玉里</a><a href="/live/route/banqiao-yuli/">板橋到玉里</a><a href="/live/route/taoyuan-yuli/">桃園到玉里</a><a href="/live/route/hsinchu-yuli/">新竹到玉里</a><a href="/live/route/miaoli-yuli/">苗栗到玉里</a><a href="/live/route/taichung-yuli/">台中到玉里</a><a href="/live/route/changhua-yuli/">彰化到玉里</a><a href="/live/route/yunlin-yuli/">雲林到玉里</a><a href="/live/route/chiayi-yuli/">嘉義到玉里</a><a href="/live/route/tainan-yuli/">台南到玉里</a><a href="/live/route/kaohsiung-yuli/">高雄到玉里</a><a href="/live/route/ruifang-yuli/">瑞芳到玉里</a><a href="/live/route/zhongli-yuli/">中壢到玉里</a><a href="/live/route/fengyuan-yuli/">豐原到玉里</a><a href="/live/route/yuanlin-yuli/">員林到玉里</a><a href="/live/route/gangshan-yuli/">岡山到玉里</a><a href="/live/route/fengshan-yuli/">鳳山到玉里</a><a href="/live/route/pingtung-yuli/">屏東到玉里</a><a href="/live/route/chaozhou-yuli/">潮州到玉里</a><a href="/live/route/jiaoxi-yuli/">礁溪到玉里</a><a href="/live/route/yilan-yuli/">宜蘭到玉里</a><a href="/live/route/luodong-yuli/">羅東到玉里</a><a href="/live/route/suaoxin-yuli/">蘇澳到玉里</a><a href="/live/route/chishang-yuli/">池上到玉里</a><a href="/live/route/taitung-yuli/">台東到玉里</a><a href="/live/route/zhiben-yuli/">知本到玉里</a></p>
+  <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>
+  <p><a href="/live/">全台列車即時動態</a> · <a href="/live/route/">熱門路線</a> · <a href="/">火車駕駛模擬器</a> · <a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">SecTools.tw</a></p>
+  </footer>
+</body></html>

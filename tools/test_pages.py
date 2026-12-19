@@ -11,6 +11,7 @@ from metro_fares import pairs, fare, trip, minutes
 from metro_spots import SPOTS
 from build_pages import ROOT, SITE, PATHS, ROUTE_KEYS, page_path
 from live_page import load_stations, st_path
+from live_route import load_od, rt_path
 
 
 def main():
@@ -25,6 +26,9 @@ def main():
     stations = load_stations(ROOT)
     live_st = {st_path(k, v) for k in ('tra', 'thsr') for v in stations[k].values()}
     pages.update(dict.fromkeys(live_st, 'zh'))
+    od = load_od(ROOT)
+    live_rt = {'/live/route/'} | {rt_path(k) for k in od['pairs']}
+    pages.update(dict.fromkeys(live_rt, 'zh'))
     pages['/thanks/']='zh'
     sitemap = ElementTree.parse(root/'sitemap.xml')
     urls = [loc.text for loc in sitemap.findall('{*}url/{*}loc')]

@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live.css?v=2026122011">
+<link rel="stylesheet" href="/css/live.css?v=2026122012">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "鳳林車站列車動態", "item": "https://train.sectools.tw/live/tra/fenglin/"}]}, {"@type": "TrainStation", "name": "鳳林車站", "alternateName": "Fenglin Station", "address": "花蓮縣鳳林鎮鳳智里中山路 43 號", "url": "https://train.sectools.tw/live/tra/fenglin/", "geo": {"@type": "GeoCoordinates", "latitude": 23.74634, "longitude": 121.44701}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "鳳林車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出鳳林車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。"}}, {"@type": "Question", "name": "鳳林車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 05:38 區間 往花蓮、06:11 區間 往玉里；末班車 22:50 普悠瑪 往臺東、22:53 自強 往花蓮。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "鳳林車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 41 班從鳳林車站出發，其中自強 20 班、區間 13 班、區間快 3 班、普悠瑪 3 班、莒光 2 班。"}}, {"@type": "Question", "name": "從鳳林車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入鳳林和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}]}</script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live.js?v=2026122011"></script>
-<script defer src="/js/live-music.js?v=2026122011"></script>
+<script defer src="/js/live.js?v=2026122012"></script>
+<script defer src="/js/live-music.js?v=2026122012"></script>
 </head><body class="live" data-st="tra-6180">
 <header class="bar">
   <h1>鳳林車站 列車動態</h1>
@@ -146,6 +146,7 @@
   <h2>相鄰車站</h2><ul class="nb"><li><b>東部幹線</b><a href="/live/tra/nanping/">南平車站</a><a href="/live/tra/wanrong/">萬榮車站</a></li></ul>
   
   <h2>花蓮縣的臺鐵車站</h2><p class="stlinks"><a href="/live/tra/fuli/">富里</a><a href="/live/tra/dongzhu/">東竹</a><a href="/live/tra/dongli/">東里</a><a href="/live/tra/yuli/">玉里</a><a href="/live/tra/sanmin/">三民</a><a href="/live/tra/ruisui/">瑞穗</a><a href="/live/tra/fuyuan/">富源</a><a href="/live/tra/dafu/">大富</a><a href="/live/tra/guangfu/">光復</a><a href="/live/tra/wanrong/">萬榮</a><a href="/live/tra/nanping/">南平</a><a href="/live/tra/linrong-shin-kong/">林榮新光</a><a href="/live/tra/fengtian/">豐田</a><a href="/live/tra/shoufeng/">壽豐</a><a href="/live/tra/pinghe/">平和</a><a href="/live/tra/zhixue/">志學</a><a href="/live/tra/ji-an/">吉安</a><a href="/live/tra/hualien/">花蓮</a><a href="/live/tra/beipu/">北埔</a><a href="/live/tra/jingmei/">景美</a><a href="/live/tra/xincheng/">新城</a><a href="/live/tra/chongde/">崇德</a><a href="/live/tra/heren/">和仁</a><a href="/live/tra/heping/">和平</a></p>
+  
   <h2>常見問題</h2>
   <dl class="faq"><dt>鳳林車站現在有誤點嗎？</dt><dd>打開這頁會列出鳳林車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。</dd><dt>鳳林車站首班車、末班車是幾點？</dt><dd>依時刻表，首班車 05:38 區間 往花蓮、06:11 區間 往玉里；末班車 22:50 普悠瑪 往臺東、22:53 自強 往花蓮。平日與假日略有不同，以當天時刻表為準。</dd><dt>鳳林車站一天有幾班車？</dt><dd>一天約 41 班從鳳林車站出發，其中自強 20 班、區間 13 班、區間快 3 班、普悠瑪 3 班、莒光 2 班。</dd><dt>從鳳林車站出發要多久、多少錢？</dt><dd>在上方「查路線」輸入鳳林和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。</dd><dt>列車誤點可以退費嗎？</dt><dd>可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。</dd></dl>
   <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>

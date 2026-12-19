@@ -279,6 +279,21 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 .live .stinfo div{padding:12px 14px;border-radius:14px;background:var(--glass-3);border:1px solid var(--stroke)}
 .live .stinfo dt{font-size:12px;color:var(--dim)}
 .live .stinfo dd{margin:2px 0 0;color:var(--ink);font-size:14.5px;line-height:1.5}
+.live .stinfo dd b{font-size:17px;color:var(--accent)}
+/* 路線頁：高鐵、台鐵各一張卡，附直達時刻表 */
+.live .rcard{margin:22px 0;padding:4px 18px 16px;border-radius:20px;background:var(--glass-3);border:1px solid var(--stroke)}
+.live .rcard h2{display:flex;align-items:center;gap:9px;margin-top:16px}
+.live .rcard .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.live .rcard .dot.hsr{background:#ff9a3c}
+.live .rcard .dot.tra{background:#e0603a}
+.live .rcard .stinfo div{background:var(--glass-3)}
+.live .ttwrap{max-height:420px;overflow:auto;margin-top:12px;border-radius:14px;border:1px solid var(--stroke)}
+.live .tt{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.live .tt th{position:sticky;top:0;background:var(--glass-2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:var(--dim);font-weight:600;text-align:left;padding:8px 10px;font-size:12px}
+.live .tt td{padding:7px 10px;border-top:1px solid var(--stroke);color:var(--ink);white-space:nowrap}
+.live .tt td:nth-child(3){color:var(--muted)}
+.live .tt a{text-decoration:none}
+.live .tt a:hover{text-decoration:underline}
 .live .nb{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .live .nb li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
 .live .nb b{color:var(--muted);font-weight:600;font-size:13px;min-width:6em}

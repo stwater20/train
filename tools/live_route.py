@@ -1,0 +1,279 @@
+"""路線頁（/live/route/taipei-kaohsiung/）：A 到 B 的高鐵、臺鐵票價、行車時間與直達時刻表。
+資料是 tools/live_od.json（tools/build_live_od.py 產生）；頁面外框共用 live_page.render，打開就在地圖上查好這段。"""
+import json
+from html import escape
+from pathlib import Path
+
+from live_page import render, st_path, st_title
+
+SELF_EXPRESS = ('1', '2', '3', '11')   # 太魯閣、普悠瑪、自強（含 3000）同一種票價
+EXPRESS_NAMES = ('太魯閣號', '普悠瑪號', '自強號')
+POPULAR = ['taipei-kaohsiung', 'kaohsiung-taipei', 'taipei-taichung', 'taichung-taipei', 'taipei-tainan', 'tainan-taipei',
+           'taipei-hualien', 'hualien-taipei', 'taipei-taitung', 'taitung-taipei', 'taipei-hsinchu', 'taipei-chiayi',
+           'taichung-kaohsiung', 'taipei-yilan', 'taichung-tainan', 'kaohsiung-taitung', 'hualien-taitung', 'taoyuan-kaohsiung']
+TRA_BOOK = '<a href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip121/query" target="_blank" rel="noopener">臺鐵訂票</a>'
+HSR_BOOK = '<a href="https://irs.thsrc.com.tw/IMINT/" target="_blank" rel="noopener">高鐵訂票</a>'
+
+
+def load_od(root):
+    f = Path(root) / 'tools' / 'live_od.json'
+    return json.loads(f.read_text(encoding='utf-8')) if f.exists() else None
+
+
+def rt_path(key):
+    return f'/live/route/{key}/'
+
+
+def hm(t):
+    t %= 86400
+    return f'{t // 3600:02d}:{t % 3600 // 60:02d}'
+
+
+def dur(t, compact=False):
+    h, m = t // 3600, t % 3600 // 60
+    if compact:
+        return (f'{h}小時' if h else '') + (f'{m}分' if m or not h else '')
+    return ((f'{h} 小時 ' if h else '') + (f'{m} 分' if m or not h else '')).strip()
+
+
+def median(xs):
+    xs = sorted(xs)
+    return xs[len(xs) // 2]
+
+
+def pname(od, k):
+    a, b = k.split('-')
+    return f'{od["nodes"][a]["name"]}到{od["nodes"][b]["name"]}'
+
+
+def summary(od, key):
+    """一條路線的每個系統：班次、最快、一般時間與票價"""
+    a, b = key.split('-')
+    A, B, p = od['nodes'][a], od['nodes'][b], od['pairs'][key]
+    R = {'a': a, 'b': b, 'A': A, 'B': B}
+    if 'tra' in p:
+        x, y = sorted([A['tra'][1], B['tra'][1]])
+        fare = od['fares'].get(f'tra-{x}-{y}', {})
+        rows, groups = p['tra'], {}
+        for r in rows:
+            g = groups.setdefault(od['types'].get(r[2], '其他'), {'n': 0, 'durs': [], 'codes': set()})
+            g['n'] += 1
+            g['durs'].append(r[1] - r[0])
+            g['codes'].add(r[2])
+        for g in groups.values():
+            f = next((fare[c] for c in g['codes'] if c in fare and fare[c][0]), None)
+            if not f and g['codes'] & set(SELF_EXPRESS):
+                f = next((fare[c] for c in SELF_EXPRESS if c in fare and fare[c][0]), None)
+            g['fare'] = f
+        exp = [r for r in rows if r[2] in SELF_EXPRESS]
+        if exp:
+            main = '自強號'
+            mainfare = next((groups[l]['fare'] for l in EXPRESS_NAMES if l in groups and groups[l]['fare']), None)
+        else:
+            main = min(groups, key=lambda l: (groups[l]['fare'] or [10 ** 9])[0])
+            mainfare = groups[main]['fare']
+        R['tra'] = {'rows': rows, 'n': len(rows), 'fast': min(rows, key=lambda r: r[1] - r[0]), 'groups': groups,
+                    'main': main, 'mainfare': mainfare, 'typ': median([r[1] - r[0] for r in (exp or rows)]),
+                    'km': next((g['fare'][2] for g in groups.values() if g['fare'] and g['fare'][2]), None)}
+    if 'thsr' in p:
+        x, y = sorted([A['thsr'][1], B['thsr'][1]])
+        rows = p['thsr']
+        R['thsr'] = {'rows': rows, 'n': len(rows), 'fast': min(rows, key=lambda r: r[1] - r[0]),
+                     'typ': median([r[1] - r[0] for r in rows]), 'fare': od['fares'].get(f'thsr-{x}-{y}', {})}
+    return R
+
+
+def fd(r, compact=False):
+    return dur(r[1] - r[0], compact)
+
+
+def title_of(R):
+    A, B = R['A']['name'], R['B']['name']
+    t, h = R.get('tra'), R.get('thsr')
+    tp = t['mainfare'][0] if t and t['mainfare'] else None
+    hp = h['fare'].get('std') if h else None
+    if t and h and tp and hp:
+        return f'{A}到{B}火車：高鐵 {hp} 元 {fd(h["fast"], True)}、台鐵 {tp} 元 {fd(t["fast"], True)}｜時刻表票價'
+    if h and hp and not t:
+        return f'{A}到{B}高鐵：{hp} 元、最快 {fd(h["fast"], True)}｜每天 {h["n"]} 班時刻表'
+    if t and tp:
+        return f'{A}到{B}火車：台鐵{t["main"]} {tp} 元、最快 {fd(t["fast"], True)}｜每天 {t["n"]} 班時刻表'
+    return f'{A}到{B}火車時刻表、票價與行車時間'
+
+
+def tra_fares(t):
+    out, seen = [], set()
+    for lab in ('太魯閣號', '普悠瑪號', '自強號', '莒光號', '復興號', '區間快車', '區間車', '普快車'):
+        g = t['groups'].get(lab)
+        name = '自強號' if lab in EXPRESS_NAMES else lab
+        if not g or not g['fare'] or not g['fare'][0] or name in seen:
+            continue
+        seen.add(name)
+        out.append(f'{name} {g["fare"][0]} 元' + (f'（孩童、敬老 {g["fare"][1]} 元）' if g['fare'][1] else ''))
+    return '、'.join(out)
+
+
+def hsr_fares(h):
+    f = h['fare']
+    bits = [f'標準車廂 {f["std"]} 元'] if f.get('std') else []
+    bits += [f'{n} {f[k]} 元' for k, n in (('free', '自由座'), ('biz', '商務車廂'), ('child', '孩童、敬老、愛心')) if f.get(k)]
+    return '、'.join(bits)
+
+
+def table(od, sysk, rows):
+    lim = rows[:140]
+    name = lambda r: od['types'].get(r[2], '') if sysk == 'tra' else '高鐵'
+    tr = ''.join(f'<tr><td>{hm(r[0])}</td><td>{hm(r[1])}</td><td>{dur(r[1] - r[0])}</td>'
+                 f'<td><a href="/live/#{sysk}-{r[3]}">{escape(name(r))} {r[3]}</a></td><td>{escape(r[4])}</td></tr>' for r in lim)
+    more = f'<p class="bnote">共 {len(rows)} 班，列出前 {len(lim)} 班。</p>' if len(rows) > len(lim) else ''
+    return ('<div class="ttwrap"><table class="tt"><thead><tr><th>開車</th><th>到達</th><th>行車時間</th><th>車次</th><th>終點</th></tr></thead>'
+            f'<tbody>{tr}</tbody></table></div>{more}')
+
+
+def route_page(root, site, brand, od, stations, key):
+    R = summary(od, key)
+    A, B, t, h = R['A'], R['B'], R.get('tra'), R.get('thsr')
+    an, bn = A['name'], B['name']
+    path, title = rt_path(key), title_of(R)
+    ty = lambda r: od['types'].get(r[2], '')
+
+    bits = []
+    if h:
+        bits.append(f'搭高鐵（{A["thsr"][0]}→{B["thsr"][0]}）最快 {fd(h["fast"])}、標準車廂 {h["fare"].get("std")} 元'
+                    + (f'、自由座 {h["fare"]["free"]} 元' if h['fare'].get('free') else '') + f'，每天 {h["n"]} 班')
+    if t:
+        bits.append(f'搭台鐵（{A["tra"][0]}→{B["tra"][0]}）' + (f'{t["main"]} {t["mainfare"][0]} 元、' if t['mainfare'] else '')
+                    + f'最快 {fd(t["fast"])}（{ty(t["fast"])} {t["fast"][3]} 次），每天 {t["n"]} 班直達')
+    desc = f'{an}到{bn}：' + '；'.join(bits) + f'。首末班、完整時刻表與票價依 {od["v"]} 時刻表整理，地圖上看列車現在跑到哪。'
+
+    faq, price, long_, cnt = [], [], [], []
+    if h:
+        price.append(f'高鐵{A["thsr"][0]}到{B["thsr"][0]}{hsr_fares(h)}')
+        long_.append(f'高鐵最快 {fd(h["fast"])}（{h["fast"][3]} 次，{hm(h["fast"][0])} 開），一般約 {dur(h["typ"])}')
+        cnt.append(f'高鐵每天 {h["n"]} 班直達，首班 {hm(h["rows"][0][0])}、末班 {hm(h["rows"][-1][0])}')
+    if t:
+        price.append(f'台鐵{A["tra"][0]}到{B["tra"][0]}{tra_fares(t)}' + (f'，距離 {round(t["km"])} 公里' if t['km'] else ''))
+        long_.append(f'台鐵最快 {fd(t["fast"])}（{ty(t["fast"])} {t["fast"][3]} 次，{hm(t["fast"][0])} 開），{t["main"]}一般約 {dur(t["typ"])}')
+        if '區間車' in t['groups'] and t['main'] != '區間車':
+            long_.append(f'區間車約 {dur(median(t["groups"]["區間車"]["durs"]))}')
+        kinds = '、'.join(f'{l} {g["n"]} 班' for l, g in sorted(t['groups'].items(), key=lambda kv: -kv[1]['n']))
+        cnt.append(f'台鐵每天 {t["n"]} 班直達（{kinds}），首班 {hm(t["rows"][0][0])}、末班 {hm(t["rows"][-1][0])}')
+    faq.append((f'{an}到{bn}火車票多少錢？', '；'.join(price) + '。以上為單程全票，早鳥、學生、回數票等優惠以訂票系統為準。'))
+    faq.append((f'{an}到{bn}要多久？', '；'.join(long_) + '。'))
+    faq.append((f'{an}到{bn}一天有幾班車？首班、末班幾點？', '；'.join(cnt) + '。平日與假日班次略有不同，以當天時刻表為準。'))
+    if t and h and t['mainfare'] and h['fare'].get('std'):
+        gap = max(0, (t['fast'][1] - t['fast'][0]) - (h['fast'][1] - h['fast'][0]))
+        note = [f'{n["name"]}的高鐵站是{n["thsr"][0]}站' for n in (A, B) if n['thsr'][0] != n['tra'][0]]
+        faq.append((f'{an}到{bn}搭高鐵還是台鐵好？',
+                    f'高鐵比台鐵最快的車再快約 {dur(gap)}，票價多 {h["fare"]["std"] - t["mainfare"][0]} 元'
+                    f'（高鐵標準車廂 {h["fare"]["std"]} 元、台鐵{t["main"]} {t["mainfare"][0]} 元）。'
+                    + ('、'.join(note) + '，要把轉乘時間算進去。' if note else '') + '趕時間選高鐵，想省錢或要到市中心車站選台鐵。'))
+    faq.append(('可以看列車現在跑到哪、有沒有誤點嗎？',
+                f'可以。上方地圖已經查好{an}到{bn}接下來 6 小時的班次，點一班車會在地圖上追蹤它；臺鐵每 30 秒更新誤點與位置，高鐵依時刻表推算。'))
+
+    cards = []
+    if h:
+        f = h['fare']
+        fare_line = f'標準車廂 <b>{f.get("std")}</b> 元・自由座 {f.get("free")} 元・商務 {f.get("biz")} 元' + (f'・孩童 {f["child"]} 元' if f.get('child') else '')
+        cards.append(
+            f'<section class="rcard"><h2><i class="dot hsr"></i>高鐵：{escape(A["thsr"][0])}站 → {escape(B["thsr"][0])}站</h2><dl class="stinfo">'
+            f'<div><dt>票價</dt><dd>{fare_line}</dd></div>'
+            f'<div><dt>最快</dt><dd><b>{fd(h["fast"])}</b>（{h["fast"][3]} 次 {hm(h["fast"][0])}→{hm(h["fast"][1])}）・一般約 {dur(h["typ"])}</dd></div>'
+            f'<div><dt>班次</dt><dd>每天 {h["n"]} 班・首班 {hm(h["rows"][0][0])}・末班 {hm(h["rows"][-1][0])}</dd></div></dl>'
+            f'{table(od, "thsr", h["rows"])}</section>')
+    if t:
+        rows = ''.join(
+            f'<div><dt>{escape(l)}</dt><dd>' + (f'<b>{g["fare"][0]}</b> 元・孩童 {g["fare"][1]} 元・' if g['fare'] and g['fare'][0] else '')
+            + f'每天 {g["n"]} 班・約 {dur(median(g["durs"]))}</dd></div>'
+            for l, g in sorted(t['groups'].items(), key=lambda kv: min(kv[1]['durs'])))
+        km = f'・{round(t["km"])} 公里' if t['km'] else ''
+        cards.append(
+            f'<section class="rcard"><h2><i class="dot tra"></i>台鐵：{escape(A["tra"][0])}站 → {escape(B["tra"][0])}站</h2><dl class="stinfo">{rows}'
+            f'<div><dt>最快</dt><dd><b>{fd(t["fast"])}</b>（{escape(ty(t["fast"]))} {t["fast"][3]} 次 {hm(t["fast"][0])}→{hm(t["fast"][1])}）</dd></div>'
+            f'<div><dt>班次</dt><dd>每天 {t["n"]} 班直達・首班 {hm(t["rows"][0][0])}・末班 {hm(t["rows"][-1][0])}{km}</dd></div></dl>'
+            f'{table(od, "tra", t["rows"])}</section>')
+
+    # 相關連結：回程、兩端車站頁、同起點／同終點的其他路線
+    sid_page = {}
+    for k in ('tra', 'thsr'):
+        for sid, v in (stations or {}).get(k, {}).items():
+            sid_page[(k, sid)] = (st_path(k, v), st_title(k, v))
+    stl = [f'<a href="{sid_page[(k, n[k][1])][0]}">{escape(sid_page[(k, n[k][1])][1])}列車動態</a>'
+           for n in (A, B) for k in ('tra', 'thsr') if n[k] and (k, n[k][1]) in sid_page]
+    rev = f'{R["b"]}-{R["a"]}'
+    if rev in od['pairs']:
+        stl.insert(0, f'<a href="{rt_path(rev)}">{escape(bn)}到{escape(an)}（回程）</a>')
+    from_a = [k for k in od['pairs'] if k.startswith(R['a'] + '-') and k != key]
+    to_b = [k for k in od['pairs'] if k.endswith('-' + R['b']) and k != key and k != rev]
+    links = lambda ks: ''.join(f'<a href="{rt_path(k)}">{escape(pname(od, k))}</a>' for k in ks)
+    book = '・'.join(x for x, ok in ((TRA_BOOK, t), (HSR_BOOK, h)) if ok)
+
+    ld = {'@context': 'https://schema.org', '@graph': [
+        {'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬器', 'item': site + '/'},
+            {'@type': 'ListItem', 'position': 2, 'name': '列車即時動態', 'item': site + '/live/'},
+            {'@type': 'ListItem', 'position': 3, 'name': '熱門路線', 'item': site + '/live/route/'},
+            {'@type': 'ListItem', 'position': 4, 'name': f'{an}到{bn}火車', 'item': site + path}]},
+        {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]}
+    faq_html = ''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in faq)
+    about = '\n  '.join(x for x in [
+        '<footer class="about">',
+        f'<nav class="crumbs"><a href="/live/">列車即時動態</a> › <a href="/live/route/">熱門路線</a> › {escape(an)}到{escape(bn)}</nav>',
+        f'<h2>{escape(an)}到{escape(bn)}火車：高鐵、台鐵票價與時刻表</h2>',
+        f'<p>{escape(desc)}</p>',
+        ''.join(cards),
+        f'<p class="bnote">時刻依 {od["v"]} 的時刻表整理，只列直達車；平日、假日與加開班次以當天時刻表為準，票價以訂票系統為準。訂票：{book}</p>',
+        f'<h2>常見問題</h2><dl class="faq">{faq_html}</dl>',
+        f'<h2>相關路線與車站</h2><p class="stlinks">{"".join(stl)}</p>',
+        f'<h3>從{escape(an)}出發</h3><p class="stlinks">{links(from_a)}</p>' if from_a else '',
+        f'<h3>到{escape(bn)}</h3><p class="stlinks">{links(to_b)}</p>' if to_b else '',
+        '<p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>',
+        f'<p><a href="/live/">全台列車即時動態</a> · <a href="/live/route/">熱門路線</a> · <a href="/">火車駕駛模擬器</a> · {brand("live")}</p>',
+        '</footer>'] if x)
+    return render(root, site, brand, path, title, desc, f'{an}到{bn}火車', ld, about, trip=f'{an}|{bn}')
+
+
+def route_index(root, site, brand, od):
+    path = '/live/route/'
+    groups = {}
+    for k in od['pairs']:
+        groups.setdefault(k.split('-')[0], []).append(k)
+    blocks = ''.join(
+        f'<h3>從{escape(od["nodes"][a]["name"])}出發</h3><p class="stlinks">'
+        + ''.join(f'<a href="{rt_path(k)}">{escape(od["nodes"][k.split("-")[1]]["name"])}</a>' for k in groups[a]) + '</p>'
+        for a in od['nodes'] if a in groups)
+    title = '台灣火車路線一覽｜高鐵、台鐵票價、時刻表與行車時間'
+    desc = (f'{len(od["pairs"])} 條台灣城市之間的火車路線，例如台北到高雄、台中到台南、台北到花蓮：'
+            '每條都整理高鐵、台鐵的票價、最快與一般行車時間、首末班與直達時刻表，並可在地圖上看列車即時位置。')
+    ld = {'@context': 'https://schema.org', '@graph': [
+        {'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬器', 'item': site + '/'},
+            {'@type': 'ListItem', 'position': 2, 'name': '列車即時動態', 'item': site + '/live/'},
+            {'@type': 'ListItem', 'position': 3, 'name': '熱門路線', 'item': site + path}]}]}
+    about = (f'<footer class="about"><nav class="crumbs"><a href="/live/">列車即時動態</a> › 熱門路線</nav>'
+             f'<h2>台灣火車路線一覽</h2><p>{escape(desc)}其他車站可以用上方地圖的「查路線」查詢。</p>{popular(od, False)}{blocks}'
+             '<p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>'
+             f'<p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · {brand("live")}</p></footer>')
+    return render(root, site, brand, path, title, desc, '台灣火車路線一覽', ld, about)
+
+
+def popular(od, more=True):
+    if not od:
+        return ''
+    ks = [k for k in POPULAR if k in od['pairs']]
+    return ('<h2>熱門路線：票價與時刻表</h2><p class="stlinks">' + ''.join(f'<a href="{rt_path(k)}">{escape(pname(od, k))}</a>' for k in ks)
+            + ('<a href="/live/route/">全部路線 →</a>' if more else '') + '</p>')
+
+
+def routes_from(od, key, sid):
+    """車站頁用：從這一站（所在城市）出發的路線連結"""
+    if not od:
+        return ''
+    node = next((n for n, v in od['nodes'].items() if v[key] and v[key][1] == sid), None)
+    if not node:
+        return ''
+    ks = [k for k in od['pairs'] if k.startswith(node + '-')]
+    if not ks:
+        return ''
+    return (f'<h2>從{escape(od["nodes"][node]["name"])}出發的路線</h2><p class="stlinks">'
+            + ''.join(f'<a href="{rt_path(k)}">{escape(pname(od, k))}</a>' for k in ks) + '</p>')
