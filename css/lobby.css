@@ -40,11 +40,12 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 /* 路線海報 */
 .journey{isolation:isolate;position:relative;overflow:hidden;background:var(--panel-3)}
 .journey .platform{display:flex;align-items:center;min-height:clamp(385px,30.5vw,535px);padding-block:36px}
-.landscape,.landscape:after,.sky-light,.rainfall,.breeze{position:absolute;inset:0;pointer-events:none}
-.landscape{z-index:-1;left:16%;overflow:hidden;container-type:size;--xpos:45%;--ypos:50%;--ratio:3.029}
-.landscape img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--xpos) var(--ypos);transition:filter .65s}
+.landscape,.landscape:after,.sky-light{position:absolute;inset:0;pointer-events:none}
+.landscape{z-index:-1;left:16%;overflow:hidden;--xpos:45%;--ypos:50%}
+.landscape canvas{position:absolute;inset:0}
+.landscape :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover;object-position:var(--xpos) var(--ypos);transition:filter .65s}
 .landscape:after{content:"";background:linear-gradient(90deg,var(--panel-3),#101920ed 11%,#101920ac 22%,transparent 40%)}
-[data-line="hualien"] .landscape{left:0;--xpos:57%;--ypos:57%;--ratio:3}
+[data-line="hualien"] .landscape{left:0;--xpos:57%;--ypos:57%}
 [data-line="hualien"] .landscape:after{background:linear-gradient(90deg,var(--panel-3),#101920f5 15%,#101920c9 27%,#10192061 40%,transparent 56%)}
 .journey-copy{position:relative;max-width:49%}
 .line-code,.line-title,.termini,.line-stats,.line-stats>*,.depart-buttons,.depart-buttons button{display:flex;align-items:center}
@@ -83,46 +84,12 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 :lang(ja) .lobby-logo{font-size:17px;letter-spacing:0}
 
 /* 依天氣改變光影 */
-.journey[data-env="night"] img{filter:brightness(.73) saturate(.84)}
+.journey[data-env="night"] :is(img,canvas){filter:brightness(.73) saturate(.84)}
 [data-env="night"] .sky-light{background:linear-gradient(#152961b8,#203d725c 58%,#12274770);mix-blend-mode:multiply}
-/* 燈光跟插畫共用裁切位置。每條路線的兩盞燈各自定位。 */
-.beams{display:none}
-@supports (width:1cqh){
-  .beams{display:block;position:absolute;left:var(--xpos);top:var(--ypos);transform:translate(calc(-1 * var(--xpos)),calc(-1 * var(--ypos)));width:max(100%,100cqh * var(--ratio));aspect-ratio:var(--ratio);mix-blend-mode:screen;opacity:.33}
-  .beams i{position:absolute;transform:translate(-50%,-50%);width:10%;aspect-ratio:1;background:radial-gradient(circle,#fffce8 0 4%,#ffe4a092 9%,#ff9e453b 24%,transparent 61%);animation:headlight 4s ease-in-out infinite alternate}
-  .beams i:first-child{left:var(--lx);top:var(--ly)}
-  .beams i:last-child{left:var(--rx);top:var(--ry)}
-  [data-line="hualien"] .beams{--lx:60.1%;--ly:27.7%;--rx:67.7%;--ry:26.6%}
-  [data-line="alishan"] .beams{--lx:43.7%;--ly:54.2%;--rx:56.2%;--ry:53.2%}
-  [data-line="tamsui"] .beams{--lx:40.9%;--ly:58.5%;--rx:55.8%;--ry:58.4%}
-  [data-line="airport"] .beams{--lx:40.6%;--ly:66.3%;--rx:55.1%;--ry:61.4%}
-  [data-line="enoden"] .beams{--lx:43.1%;--ly:67.7%;--rx:56.3%;--ry:66.4%}
-  [data-line="keiyo"] .beams{--lx:41.5%;--ly:16%;--rx:54%;--ry:16%}
-  [data-line="keikyu"] .beams{--lx:41.9%;--ly:17.1%;--rx:56.3%;--ry:16.8%}
-  .journey:is([data-env="night"],[data-env="rain"],[data-env="mist"],[data-env="dusk"],[data-env="dawn"]) .beams{opacity:1}
-}
-@keyframes headlight{from{opacity:.6}to{opacity:1}}
-.journey:is([data-env="rain"],[data-env="mist"]) img{filter:saturate(.55) brightness(.86)}
+.journey:is([data-env="rain"],[data-env="mist"]) :is(img,canvas){filter:saturate(.55) brightness(.86)}
 [data-env="mist"] .sky-light{background:linear-gradient(0deg,#e4e9e9aa,#e4e9e933 85%)}
-.journey:is([data-env="dusk"],[data-env="golden"],[data-env="first"]) img{filter:sepia(.32) brightness(.9)}
+.journey:is([data-env="dusk"],[data-env="golden"],[data-env="first"]) :is(img,canvas){filter:sepia(.32) brightness(.9)}
 .journey:is([data-env="dusk"],[data-env="golden"],[data-env="first"]) .sky-light{background:linear-gradient(#c6568570,#ffc56a66 45%,#ae364933);mix-blend-mode:hard-light}
-[data-env="rain"] .rainfall{inset:-90px;background-image:repeating-linear-gradient(110deg,#ffffff70 0 1px,transparent 1.4px 54px);background-size:55px 94px;mask-image:repeating-linear-gradient(0deg,#000,transparent 28px,transparent 42px);animation:rain .45s linear infinite}
-.flight{position:absolute;top:16%;left:39%;height:42px;width:110px;animation:soar 19s -7s linear infinite}
-.flight svg{position:absolute;fill:#1b3b53;animation:flap 1.4s ease-in-out infinite;transform-origin:50% 70%}
-.breeze i{position:absolute;left:var(--x);width:11px;animation:petals var(--t) var(--d) linear infinite;background:#ffb9ce;border-radius:3px 80% 70%;height:9px;top:calc(35% + var(--y) * 2)}
-.journey:is([data-env="night"],[data-env="rain"],[data-env="mist"]) :is(.flight,.breeze){display:none}
-.motion-off .landscape *{animation-play-state:paused}
-@keyframes petals{
-  0%{transform:translate(10vw,-30vh) rotate(0);opacity:0}
-  20%,75%{opacity:.92}
-  45%{transform:translate(-4vw,-8vh) rotate(200deg)}
-  70%{transform:translate(-2vw,2vh) rotate(350deg)}
-  100%{transform:translate(-13vw,23vh) rotate(570deg);opacity:0}
-}
-@keyframes rain{to{transform:translate(-34px,84px)}}
-@keyframes soar{0%{transform:translate(-13vw,25px);opacity:0}17%,70%{opacity:.85}57%{transform:translate(5vw,-10px)}100%{transform:translate(19vw,-40px);opacity:0}}
-@keyframes flap{0%,44%,100%{transform:scaleY(1)}21%{transform:scaleY(-.55)}}
-
 /* 出發設定列 */
 .prepare{background:var(--panel-2);border-block:1px solid var(--line)}
 #cabPicks{display:grid;grid-template-columns:1.12fr 1.08fr .93fr .87fr;padding:17px 0}
@@ -160,7 +127,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .line-card[aria-current]{background:var(--selected)}
 .line-card:focus-visible{outline-offset:-4px}
 .line-illustration{position:relative;aspect-ratio:2.04;overflow:hidden}
-.line-illustration .art{position:absolute;inset:0;animation:cardDrift 18s ease-in-out var(--d,0s) infinite alternate;transition:scale .45s cubic-bezier(.2,.8,.2,1)}
 .line-illustration img{display:block;width:100%;height:100%;object-fit:cover;object-position:61% center}
 [data-route="hualien"] img{object-position:right center}
 .line-illustration span,.line-illustration i{position:absolute;top:10px;line-height:1}
@@ -174,14 +140,8 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .line-card[aria-current] b{color:var(--amber)}
 @media (hover:hover){
   .line-card:hover{background:var(--key)}
-  .line-card:hover .art{scale:1.06}
 }
 .route-guide{margin-top:16px;padding-block:28px 34px;border-top:1px solid var(--line)}
-#lineNotes{position:relative}
-.little-train{display:block;position:absolute;left:5%;top:-19px;transform:translateX(-50%);width:64px}
-.little-train svg{display:block;width:100%}
-.motion-off .little-train{display:none}
-#lineNotes .lobby-stops{margin-top:36px}
 .lobby-stops{margin:24px 0;padding:0;display:flex;list-style:none;position:relative;justify-content:space-between}
 .lobby-stops:before{content:"";position:absolute;left:5%;right:5%;top:6px;height:3px;background:#435462}
 .lobby-stops li{display:grid;text-align:center;position:relative;width:10%;gap:4px;font-weight:700;font-size:15px;overflow-wrap:anywhere;justify-items:center}
@@ -345,8 +305,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .depart-buttons{margin-top:4px;display:grid;grid-template-columns:1.06fr 1fr}
   .lobby .depart-buttons button:is(#ovGo,#ovRide){font-size:16px;padding:0 6px;gap:7px}
   .lobby #sceneMotion{top:calc(var(--art-height) - 56px);right:var(--gutter);bottom:auto;width:34px;height:34px}
-  .flight{left:18%;width:65px;top:22%}
-  .flight svg{max-width:17px}
   .lobby .line-tools{gap:13px;padding:17px 0 7px}
   .line-shelf{--count:2.35;--gap:12px}
   .catalogue h2,.route-guide h2{gap:10px;font-size:18px;letter-spacing:.01em}
@@ -356,7 +314,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .rail-arrows{gap:6px}
   .lobby .rail-arrows button{width:31px;height:31px}
   .rail-arrows .li-icon{width:15px}
-  .little-train{display:none}
   #lineNotes .lobby-stops{margin-top:18px}
   .lobby .lobby-stops{display:grid;gap:11px;margin-block:18px}
   .lobby-stops:before{width:3px;height:auto;left:6px;bottom:10px;top:10px}
@@ -456,36 +413,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 }
 .lobby .full-line{display:inline-block;margin-top:14px;color:var(--amber);font-weight:bold}
 
-/* 路線卡片動態插畫：慢慢推移的畫面、車頭燈呼吸、掃過的光、滑鼠傾斜打光 */
-.line-card{transform:perspective(900px) rotateX(var(--ty,0deg)) rotateY(var(--tx,0deg));transition:background .2s,transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
-.line-card:hover{box-shadow:0 18px 40px -18px #000a,0 0 0 1px #ffffff14}
-@keyframes cardDrift{0%{translate:0 0}100%{translate:-2.2% -1.2%;scale:1.05}}
-.line-illustration:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
-  background:linear-gradient(105deg,transparent 35%,#fff3 48%,#ffffff0d 54%,transparent 62%);background-size:260% 100%;background-position:130% 0;
-  mix-blend-mode:overlay;animation:cardGlint 9s ease-in-out var(--d,0s) infinite}
-@keyframes cardGlint{0%,62%{background-position:130% 0}86%,100%{background-position:-30% 0}}
-.line-illustration:after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .3s;
-  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffff2e,transparent 45%)}
-.line-card:hover .line-illustration:after{opacity:1}
-.lamps{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none}
-.lamps i{position:absolute;width:13%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;
-  background:radial-gradient(circle,#fffbe6 0 5%,#ffe6a8a0 11%,#ffa44c38 28%,transparent 64%);animation:headlight 2.6s ease-in-out infinite alternate}
-.lamps i:last-child{animation-delay:-1.3s}
-.lamps i:first-child{left:var(--lx);top:var(--ly)}
-.lamps i:last-child{left:var(--rx);top:var(--ry)}
-.lamps{display:none}
-[data-route="hualien"] .lamps{display:block;--lx:41.3%;--ly:27.7%;--rx:52.5%;--ry:26.6%}
-[data-route="alishan"] .lamps{display:block;--lx:35.3%;--ly:54.2%;--rx:53.9%;--ry:53.2%}
-[data-route="tamsui"] .lamps{display:block;--lx:31.1%;--ly:58.5%;--rx:53.3%;--ry:58.4%}
-[data-route="airport"] .lamps{display:block;--lx:30.7%;--ly:66.3%;--rx:52.2%;--ry:61.4%}
-[data-route="enoden"] .lamps{display:block;--lx:34.4%;--ly:67.7%;--rx:54%;--ry:66.4%}
-[data-route="keiyo"] .lamps{display:block;--lx:32%;--ly:16%;--rx:50.6%;--ry:16%}
-[data-route="keikyu"] .lamps{display:block;--lx:32.6%;--ly:17.1%;--rx:54%;--ry:16.8%}
-.line-card:hover .lamps i{animation-duration:.9s}
 .live-entry{position:relative;overflow:hidden}
-.live-entry:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,#ffd27a22 50%,transparent 60%);background-size:250% 100%;animation:cardGlint 7s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.line-illustration .art,.line-illustration:before,.lamps i,.live-entry:before{animation:none}.line-card{transform:none}}
-.motion-off .line-illustration .art,.motion-off .line-illustration:before,.motion-off .lamps i{animation-play-state:paused}
 
 /* 淺色模式（駕駛中的駕駛室維持深色） */
 html[data-theme=light] body:not(.playing){
@@ -503,7 +431,6 @@ html[data-theme=light] body:not(.playing) .line-card:not([aria-current]) .line-i
 html[data-theme=light] body:not(.playing) .line-code span{background:#9aa7b0}
 html[data-theme=light] body:not(.playing) .lobby-stops:before{background:#c4cfd5}
 html[data-theme=light] body:not(.playing) .lobby .stamp{border-color:#b9c5cc}
-html[data-theme=light] body:not(.playing) .line-card:hover{box-shadow:0 18px 40px -20px #1a3a5066,0 0 0 1px #0000000d}
 html[data-theme=light] body:not(.playing) .lobby .lobby-entries .live-entry{background:linear-gradient(104deg,#fff1df,#fbf6ef 60%,#eef4f8);border-color:#f0c98f}
 html[data-theme=light] body:not(.playing) .lobby .live-entry b{color:#b86400}
 html[data-theme=light] body:not(.playing) .lobby .lobby-entries .dispatch-entry{background:linear-gradient(104deg,#e3f3f5,#e8f0f8 70%,#eef1f8);border-color:#b7d6dd}

@@ -5,8 +5,20 @@
 let last=performance.now(), accum=0;
 function frame(now){
   const dt=Math.min(0.1,(now-last)/1000); last=now;
-  // 大廳的動態插畫由 CSS 播放，不在背景重繪 3D 駕駛台。
-  if(S.phase==='title' && !OG_MODE){ requestAnimationFrame(frame); return; }
+  // 大廳只更新可見的路線插畫。發車後釋放海報畫布，交給 3D 駕駛台。
+  if(S.phase==='title' && !OG_MODE){
+    try{ routeScene?.tick(now); }
+    catch(error){
+      // 畫布資源不足時沿用靜態海報，不能讓大廳插畫中斷行車迴圈。
+      console.warn('Route illustration unavailable',error);
+      routeScene?.dispose();
+      routeScene=null;
+      $('sceneMotion').hidden=true;
+    }
+    requestAnimationFrame(frame);
+    return;
+  }
+  if(routeScene){ routeScene.dispose(); routeScene=null; }
   if(S.phase==='run' && !S.paused && !S.coachHold){ accum+=dt*(S.tour&&typeof tourSpeed!=='undefined'?tourSpeed:1); while(accum>=1/60){ if(S.tour) tourDrive(); step(1/60); accum-=1/60; if(S.phase!=='run') break; } }
   else accum=0;
   if(typeof ogTick==='function') ogTick();

@@ -116,14 +116,12 @@ function postmark(){
   </svg>`;
 }
 
-/* 鳥群的飛行軌跡與翅膀分開播放，阿里山的前景有落花。 */
+let routeScene;
 function scenery(){
-  const birds=[[0,14,24],[28,0,18],[52,21,15],[78,6,12],[98,20,10]];
   return `<div class="landscape" aria-hidden="true">
     <img fetchpriority="high" src="${painting(ROUTE.key)}" alt="">
-    <div class="sky-light"></div><div class="beams"><i></i><i></i></div><div class="rainfall"></div>
-    <div class="flight">${birds.map(([x,y,w],i)=>`<svg viewBox="0 0 40 18" style="left:${x}%;top:${y}px;width:${w}px;animation-delay:-${i*.32}s"><path d="M0 1Q13 0 20 10Q29 2 40 4Q26 7 20 17Q13 5 0 1"/></svg>`).join('')}</div>
-    ${ROUTE.key==='alishan'?`<div class="breeze">${Array.from({length:8},(_,i)=>`<i style="--x:${37+((i*31)%69)}%;--y:${(i*17)%34-13}%;--t:${5+i%6}s;--d:-${i*1.3}s"></i>`).join('')}</div>`:''}
+    <canvas hidden></canvas>
+    <div class="sky-light"></div>
   </div>`;
 }
 
@@ -195,7 +193,7 @@ function catalogueHTML(){
       ${Object.entries(LINES).map(([key,[region,n,,name]])=>{
         const stations=ROUTES[key].stations, active=key===ROUTE.key;
         return `<a class="line-card" href="${lobbyURL(LANG,key)}" data-route="${key}" data-region="${region}" ${active?'aria-current="page"':''}>
-          <div class="line-illustration" style="--d:${-Object.keys(LINES).indexOf(key)*1.7}s"><div class="art"><img alt="" src="${painting(key)}" loading="lazy"><em class="lamps" aria-hidden="true"><i></i><i></i></em></div>
+          <div class="line-illustration"><img alt="" src="${painting(key)}" loading="lazy">
             <span>${region} ${n}</span>${active?'<i>'+liIcon('check')+'</i>':''}
           </div>
           <div class="line-caption"><b>${name}</b><small>${stName(stations[0])} ${L('至','to','〜')} ${stName(stations.at(-1))}</small></div>
@@ -204,18 +202,6 @@ function catalogueHTML(){
     </nav>
   </section>`;
 }
-// 路線卡片：滑鼠移動時微微傾斜，跟著游標打光
-function tiltCards(){
-  if(!matchMedia('(hover:hover) and (pointer:fine)').matches||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  document.querySelectorAll('.line-card').forEach(card=>{
-    card.addEventListener('pointermove',e=>{
-      const r=card.getBoundingClientRect(), x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
-      card.style.setProperty('--tx',((x-.5)*7).toFixed(2)+'deg'); card.style.setProperty('--ty',((.5-y)*6).toFixed(2)+'deg');
-      card.style.setProperty('--mx',(x*100).toFixed(1)+'%'); card.style.setProperty('--my',(y*100).toFixed(1)+'%');
-    });
-    card.addEventListener('pointerleave',()=>{for(const k of ['--tx','--ty','--mx','--my']) card.style.removeProperty(k);});
-  });
-}
 function stopListHTML(){
   return `<ol class="lobby-stops">${STATIONS.map((st,i)=>`<li>${stName(st)}<time>${fmtClock(BASE_CLOCK+(i?st.arr:0))}</time></li>`).join('')}</ol>`;
 }
@@ -223,6 +209,7 @@ function updateDeparture(){
   const mins=Math.round(STATIONS.at(-1).arr/60);
   $('rideTime').textContent=L('約 '+mins+' 分鐘','~'+mins+' min','約'+mins+'分');
   ovCard.querySelector('.journey').dataset.env=ENV.key;
+  routeScene?.refresh();
   $('cabPicks').innerHTML=picksHTML();
   $('lineNotes').innerHTML=stopListHTML()+routeNotesHTML();
   if(ROUTE.key==='hualien')$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
@@ -232,28 +219,6 @@ function updateDeparture(){
   )}</p><a class="full-line" href="https://www.ey.gov.tw/File/96FF49170F750F87#page=175" target="_blank" rel="noopener">${L('參考運轉圖 4.2-4 · 坡度與限速區間為模擬估算','Reference chart 4.2-4 · Grades and restriction boundaries are approximate','参考運転曲線 4.2-4・勾配と制限区間は推定')}</a>`);
   const guide={airport:'a',tamsui:'r'}[ROUTE.key];
   if(guide) $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="/metro/${guide}/">${L('查看全線站序與區間駕駛','Full line & section simulator (中文)','全駅の案内と区間運転（中国語）')}</a>`);
-  animateSchedule();
-}
-// 縮時播放本班時刻表，依各站到達、發車時間停靠。
-function animateSchedule(){
-  const rail=$('lineNotes').querySelector('.lobby-stops');
-  if(!rail.animate) return;
-  const duration=STATIONS.at(-1).dep;
-  const frames=STATIONS.flatMap((st,i)=>{
-    const left=5+90*i/(STATIONS.length-1)+'%';
-    return [{left,offset:(st.arr||0)/duration},{left,offset:st.dep/duration,easing:'ease-in-out'}];
-  });
-  const sprite=document.createElement('span');
-  sprite.className='little-train';
-  sprite.setAttribute('aria-hidden','true');
-  sprite.innerHTML=`<svg viewBox="0 0 80 21" fill="${LINE_COLOR[ROUTE.key]}">
-    <path d="M1 4q0-3 3-3h29q3 0 3 3v12H1zM38 4q0-3 3-3h27q3 0 4 2l7 10v3H38z"/>
-    <path fill="#fff" d="M1 11h35v2H1zM38 11h39l2 2H38zM4 4h8v5H4zm11 0h8v5h-8zm11 0h7v5h-7zm15 0h8v5h-8zm11 0h8v5h-8zm12 0h6l4 5H64z"/>
-    <path stroke="var(--muted)" stroke-width="3" d="M5 18h8m12 0h8m9 0h8m17 0h8"/>
-  </svg>`;
-  rail.before(sprite);
-  const run=sprite.animate(frames,{duration:duration*30,iterations:Infinity});
-  if(ovCard.classList.contains('motion-off')) run.pause();
 }
 function syncSound(){
   const b=$('trainSound');
@@ -272,7 +237,7 @@ function bindTheme(){
   paint();
 }
 function bindCatalogue(){
-  tiltCards(); bindTheme();
+  bindTheme();
   const shelf=ovCard.querySelector('.line-shelf'), prev=$('prevLines'), next=$('nextLines');
   function arrows(){
     prev.disabled=shelf.scrollLeft<=4;
@@ -303,14 +268,13 @@ function bindCatalogue(){
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function motionState(paused){
   ovCard.classList.toggle('motion-off',paused);
-  const run=ovCard.querySelector('.little-train')?.getAnimations()[0];
-  if(run) paused?run.pause():run.play();
+  routeScene?.pause(paused);
   const b=$('sceneMotion');
   b.title=paused?L('播放插畫動畫','Play animation','アニメーションを再生'):L('暫停插畫動畫','Pause animation','アニメーションを一時停止');
   b.setAttribute('aria-label',b.title);
   b.innerHTML=liIcon(paused?'play':'pause');
 }
-reduceMotion.addEventListener('change',()=>{ if(curOv==='title') motionState(reduceMotion.matches); });
+reduceMotion.addEventListener('change',()=>{ if(curOv==='title' && $('sceneMotion')) motionState(reduceMotion.matches || load('cabStill',false)); });
 
 function openLobbyDialog(kind){
   const dialog=$('lobbyDialog'), area=$('lobbyPanel');
@@ -374,6 +338,8 @@ function openLobbyDialog(kind){
 }
 
 function showLobby(){
+  routeScene?.dispose();
+  routeScene=null;
   if(ROUTE.metro) return showMetroLobby();
   ov.scrollTop=0;
   ovCard.className='lobby';
@@ -398,7 +364,7 @@ function showLobby(){
             <path d="M0 15h45q10 0 17 7l28 28q7 7 18 7h53q10 0 17 7l23 23" stroke="#279881" stroke-width="3"/>
             <path d="M17 87l21-22q8-8 21-8h49q11 0 20-9l18-18q8-8 19-8h88" stroke="#db8741" stroke-width="4"/>
             <g fill="var(--panel)" stroke="#db8741" stroke-width="3"><circle cx="54" cy="57" r="5"/><circle cx="107" cy="57" r="6"/><circle cx="169" cy="22" r="5"/><circle cx="226" cy="22" r="5"/></g>
-            <g class="preview-train"><rect x="0" y="-6" width="32" height="12" rx="6" fill="#fff8ee" stroke="#162d42" stroke-width="1.6"/><rect x="4" y="-3" width="21" height="6" rx="2" fill="#e98932"/><path d="M22-4v8M11-5V5" stroke="#162d42" stroke-width="2"/></g>
+            <g transform="translate(85 57)"><rect x="0" y="-6" width="32" height="12" rx="6" fill="#fff8ee" stroke="#162d42" stroke-width="1.6"/><rect x="4" y="-3" width="21" height="6" rx="2" fill="#e98932"/><path d="M22-4v8M11-5V5" stroke="#162d42" stroke-width="2"/></g>
           </svg>
           <b>${L('看地圖','Open map','地図を見る')}</b>
         </a>
@@ -437,6 +403,8 @@ function showLobby(){
   updateDeparture();
   bindCatalogue();
   syncSound();
+  if(typeof createRailScene==='function') routeScene=createRailScene(ovCard.querySelector('.landscape'),ROUTE.key);
+  $('sceneMotion').hidden=!routeScene;
   motionState(reduceMotion.matches||load('cabStill',false));
   $('sceneMotion').onclick=()=>{
     const pause=!ovCard.classList.contains('motion-off');
