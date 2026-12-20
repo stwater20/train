@@ -28,8 +28,9 @@ globalThis.fetch=async url=>{
     {TrainNo:'176',DelayTime:11,StationName:{Zh_tw:'臺北'},Internal:'secret'},
     {TrainNo:'177',DelayTime:2},{TrainNo:'178',DelayTime:null},{TrainNo:'179',DelayTime:3}]});
   if(url.includes('DailyTrainTimetable'))return Response.json({TrainDate:'2020-01-01',TrainTimetables:[{StopTimes:[{}]}]});
+  if(url.includes('THSR/Daily')) return new Response('',{status:429});
   if(url.includes('THSR')) return Response.json([{Title:'全線營運正常(Normal)'}]);
-  if(url.includes('Metro/Alert')) return new Response('',{status:429});
+  if(url.includes('Metro/Alert')) return Response.json({Alerts:[{Title:'正常營運'}]});
   if(url.includes('Metro/LiveBoard'))return Response.json([{UpdateTime:now,EstimateTime:20,LineName:{Zh_tw:'板南線'}}]);
   if(url.includes('TRA/Alert'))return Response.json({Alerts:[{Title:'通車',EndTime:'2020-01-01T01:00:00+08:00'},{Title:'行車不正常'}]});
   throw new Error('unexpected fetch');
@@ -48,7 +49,8 @@ const d=await read('/status/delay');
 assert.deepEqual([d.late,d.major,d.total,d.top[0].no],[2,1,3,'176']);
 assert.equal(upstream,3,'same cache as map');
 assert.equal((await read('/status/traDay')).state,'stale');
-assert.equal((await read('/status/trtc')).state,'limit');
+assert.equal((await read('/status/thsrDay')).state,'limit');
+assert.equal((await read('/status/trtc')).normal,true);
 assert.equal((await read('/status/thsr')).normal,true);
 assert.deepEqual((await read('/status/tra')).notices,['行車不正常']);
 assert.equal((await read('/status/arrivals')).counts['板南線'],1);

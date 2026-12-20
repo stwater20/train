@@ -253,13 +253,13 @@ function measure(id, result, at) {
     return {state:trains.size?'ok':'empty',timeAt,total:trains.size,late:late.length,
       major:late.filter(t=>t.min>=10).length,top:late.slice(0,6)};
   }
-  const alerts = id==='tra'?data.Alerts:data;
+  const alerts = Array.isArray(data)?data:data.Alerts;
   if (!Array.isArray(alerts)) return {state:'invalid'};
   // 通阻資料的發佈日可能早於今天。只排除已結束、尚未開始及明確寫明正常的公告。
   const active=alerts.filter(r=>!(time(r.StartTime)>at) && !(time(r.EndTime)>0 && time(r.EndTime)<at));
   const titles=active.map(r=>safeLabel(r.Title||r.Description)).filter(Boolean);
   if (active.length && !titles.length) return {state:'invalid'};
-  const notices=titles.filter(s=>!/(?:^|全線|目前|系統|各線)(?:列車)?(?:營運|運行|行車|運轉)?正常[。！!\s]*(?:[（(]Normal[）)])?$/i.test(s));
+  const notices=titles.filter(s=>!/^(?:全線|目前|系統|各線)?(?:列車)?(?:(?:營運|運行|行車|運轉)?正常|正常營運)[。！!\s]*(?:[（(]Normal[）)])?$/i.test(s));
   return {state:'ok',notices:[...new Set(notices)].slice(0,6),normal:titles.length>0&&!notices.length,
     timeAt:time(data.UpdateTime||active[0]?.PublishTime||active[0]?.UpdateTime)};
 }
