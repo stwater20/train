@@ -6,7 +6,7 @@ from html import escape
 from pathlib import Path
 from live_guides import AREAS, LINKS, guide
 
-VERSION = '2026122027'
+VERSION = '2026122030'
 TITLE = '台鐵列車動態地圖｜查車次、誤點與高鐵、北捷的位置'
 DESC = ('搜尋車站或車次，查臺鐵誤點、下一站和預計到站時間。在地圖上追蹤台鐵、高鐵與台北捷運的推估位置，'
         '也能開啟公車與國道路況圖層，或用電影視角回放列車行程。')
@@ -66,10 +66,12 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="/css/rail-share.css?v={VERSION}">
 <link rel="stylesheet" href="/css/live.css?v={VERSION}">
 <link rel="stylesheet" href="/css/live-film.css?v={VERSION}">
 <link rel="stylesheet" href="/css/live-traffic.css?v={VERSION}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+<script defer src="/js/rail-share.js?v={VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
 <script defer src="/js/live-film.js?v={VERSION}"></script>{opening}
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -93,6 +95,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
   <div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
   <div id="toolsPanel" class="tpanel" hidden>
     <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>火車駕駛模擬器</b><small>自己開一班車：花東線、阿里山、捷運、江之電</small></span></a>
+    <div class="rail-menu"><a href="/status/">營運狀態</a><button id="mapShare" type="button">分享地圖</button><a href="/trains/">列車圖鑑</a><a href="/museum/">鐵道歷史館</a></div>
     <p class="thead">SecTools.tw 的其他小工具</p>
     <div class="tgrid"><a href="https://taiwan-holiday-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣連假倒數</b><small>下一個連假請哪幾天最划算</small></a><a href="https://typhoon.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>颱風假機率計算器</b><small>估算明天各縣市放颱風假的機率</small></a><a href="https://taxi.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>計程車跳表估算</b><small>下車轉計程車，先算車資</small></a><a href="https://tpe-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台北垃圾車倒數</b><small>垃圾車幾點到、設提醒</small></a><a href="https://ntpc-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>新北垃圾車倒數</b><small>查住家附近的班表</small></a><a href="https://oil-price.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣油價預測</b><small>下週加油會漲還是跌</small></a><a href="https://airplane.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>資安航空</b><small>從桃園起飛到東京、沖繩</small></a><a href="https://ship.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>戰艦大和</b><small>駕船穿過暴風雨</small></a></div>
     <a class="tall" href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">看全部 80 多個工具 →</a>
@@ -130,7 +133,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
       </ul>
       <p id="recent" class="recent" hidden></p>
       <button id="randomF" class="random">隨機跟一班車</button>
-      <small id="updated">讀取中</small>
+      <div class="update-row"><small id="updated">讀取中</small><a href="/status/">營運與服務狀態</a></div>
       <div class="promo">
         <a class="pgame" href="/"><b>自己開一班車</b><small>3D 火車駕駛模擬器：花東線、阿里山小火車、台北捷運、機場捷運、江之電</small></a>
         <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>更多免費實用小工具，都在 SecTools.tw</small></a>
@@ -183,7 +186,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     <small>也可以拖曳下方時間軸，依時刻表看任何時段的列車。</small>
   </div>
   <section id="board" class="follow board" hidden aria-labelledby="bTitle">
-    <div class="fhead"><h2 id="bTitle"></h2><button id="bSwap" type="button" hidden></button><button id="bClose" aria-label="關閉車站動態">×</button></div>
+    <div class="fhead"><h2 id="bTitle"></h2><button id="bSwap" type="button" hidden></button><button id="bShare" aria-label="分享車站" title="分享車站"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg></button><button id="bClose" aria-label="關閉車站動態">×</button></div>
     <div class="seg" data-g="kind"><button data-v="all" class="on">全部</button><button data-v="res">對號</button><button data-v="local">區間</button></div>
     <div class="seg" data-g="dir"><button data-v="all" class="on">全部方向</button><button data-v="0">順行</button><button data-v="1">逆行</button></div>
     <div class="bsummary"><span id="bSource"></span><button type="button" id="bLive" hidden>回到即時</button><span id="bCount"></span></div>
@@ -220,6 +223,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     <img id="fullPhoto" alt="">
     <figcaption><strong id="photoTitle"></strong>
       <p>這是實車資料照，當班列車的實際編組可能不同。</p>
+      <a id="photoGuide" href="/trains/">查看列車圖鑑</a>
       <small>攝影 <a id="photoBy" target="_blank" rel="noopener"></a> · Wikimedia Commons · <a id="photoLicense" target="_blank" rel="noopener"></a> · 已縮放轉成 WebP</small>
     </figcaption>
   </figure>

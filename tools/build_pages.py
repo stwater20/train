@@ -10,6 +10,8 @@ import io, json, os, re
 from html import escape
 from metro import build_metro, brand, GUIDE
 from live_page import live_page
+import rail_pages
+from rail_collection import collection, museum
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://train.sectools.tw'
@@ -36,7 +38,8 @@ TEXT = {
     <h2>瀏覽器就能玩的火車駕駛模擬器</h2>
     <img class="about-shot" src="/og/zh-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="火車駕駛模擬器的遊戲畫面">
     <p>從駕駛室的 3D 視角操作主控制器與煞車，把車頭停在月台的停車位置標上。免安裝，手機也能玩。</p>
-    <p>準備出門搭車？到<a href="/live/">台灣列車即時動態地圖</a>追蹤車次，或查<a href="/live/route/">台鐵、高鐵的票價與時刻表</a>。轉乘前也可以看<a href="/live/bus/">公車即時位置</a>與<a href="/live/freeway/">高速公路路況</a>。</p>
+    <p>到<a href="/trains/">台灣列車圖鑑</a>看實車照片、比較車型，或走進<a href="/museum/">鐵道歷史館</a>，看台灣鐵路怎麼連成一圈。</p>
+    <p>準備出門搭車？到<a href="/live/">台灣列車即時動態地圖</a>追蹤車次，查看<a href="/status/">營運公告與網站狀態</a>，或查<a href="/live/route/">台鐵、高鐵的票價與時刻表</a>。轉乘前也可以看<a href="/live/bus/">公車即時位置</a>與<a href="/live/freeway/">高速公路路況</a>。</p>
     <ul>
       <li><b>台灣花東線</b>（花蓮 → 吉安 → 志學 → 平和 → 壽豐）：區間車穿過稻田，西邊就是中央山脈。附新手教學。</li>
       <li><b>阿里山林業鐵路祝山線</b>（阿里山 → 對高岳 → 祝山）：762 mm 窄軌登山鐵道，最陡 62‰，搭日出列車看雲海日出。</li>
@@ -496,6 +499,9 @@ def main():
             urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>{links}{img}\n  </url>'
     guide_paths = build_metro(ROOT, SITE, src_out)
     live_paths = live_page(ROOT, SITE, brand)
+    live_paths.append(rail_pages.status(ROOT, SITE, brand))
+    live_paths.extend(collection(ROOT, SITE, brand))
+    live_paths.append(museum(ROOT, SITE, brand))
     for path in [*guide_paths, *live_paths, '/dispatch/', '/thanks/']:
         urls += f'\n  <url><loc>{SITE}{path}</loc></url>'
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(

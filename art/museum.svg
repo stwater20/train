@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 490" fill="#183e40" aria-hidden="true">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#dbd3ac"/><stop offset=".63" stop-color="#ffe8b3"/><stop offset="1" stop-color="#d29452"/></linearGradient>
+  <linearGradient id="boiler" x2="0" y2="1"><stop stop-color="#173b3c"/><stop offset=".23" stop-color="#426459"/><stop offset=".34" stop-color="#234945"/><stop offset="1" stop-color="#0d2b30"/></linearGradient>
+  <pattern id="cut" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(39)"><path d="M1 0v6" stroke="#f8e7b8" stroke-width="1.7" opacity=".23"/></pattern>
+  <pattern id="viaduct" width="160" height="120" patternUnits="userSpaceOnUse" y="382">
+    <path d="M0 0h160v120h-18V86a62 62 0 0 0-124 0v34H0Z" fill="#173834"/>
+    <path d="M0 9h160v111h-26V81a59 59 0 0 0-118 0v39H0Z" fill="#b56338"/>
+    <path d="M0 9h160v111h-26V81a59 59 0 0 0-118 0v39H0Z" fill="url(#cut)"/>
+    <path d="M10 78a65 65 0 0 1 130 0M0 6h160" stroke="#ebbc76" stroke-width="3" fill="none"/>
+    <path d="M70 12h12l-2 12h-8zM6 77h16v7H6zm123 0h17v7h-17z" fill="#ebbc76"/>
+  </pattern>
+  <g id="pine"><path d="M0-76-9-48h4l-12 22h9L-22-4h20V8h4V-4h20L8-26h9L5-48h4Z"/></g>
+  <g id="woods"><use href="#pine" x="0" y="6"/><use href="#pine" x="29" y="28"/><use href="#pine" x="53" y="-6"/><use href="#pine" x="77" y="16"/><use href="#pine" x="100" y="2"/><use href="#pine" x="113" y="22"/></g>
+  <g id="wheel"><circle r="35" fill="#132a2b" stroke="#092123" stroke-width="4"/><circle r="30" fill="#87442c" stroke="#c29a61" stroke-width="3"/><g stroke="#172e2c" stroke-width="4">
+   <path id="spokes" d="M-28 0h56M0-28v56M-20-20l40 40m0-40-40 40"/><use href="#spokes" transform="rotate(22.5)"/></g>
+   <circle r="10" fill="#183534" stroke="#bb874e" stroke-width="2"/><circle r="4" fill="#f0c784"/></g>
+  <g id="small"><circle r="16" fill="#183638" stroke="#0b2426" stroke-width="4"/><circle r="10" fill="#092123" stroke="#97794d" stroke-width="2"/><circle r="4" fill="#ecc680"/></g>
+  <pattern id="car" width="380" height="166" y="211" x="718" patternUnits="userSpaceOnUse">
+    <rect x="10" y="17" width="362" height="114" rx="3" fill="#142f2e"/><rect x="15" y="30" width="352" height="86" fill="#883a24"/>
+    <path d="M15 77h352v37H15Z" fill="#642f22"/><path d="M15 78h352M15 111h352M15 32h352" stroke="#e6a459" stroke-width="2"/>
+    <rect x="25" y="40" width="28" height="63" fill="#402d23" stroke="#c58242" stroke-width="2"/>
+    <rect x="29" y="45" width="20" height="28" fill="#ffc56f"/>
+    <g fill="#ffd387" stroke="#382c20" stroke-width="4"><rect id="window" x="67" y="39" width="28" height="34"/><use href="#window" x="37"/><use href="#window" x="74"/><use href="#window" x="111"/><use href="#window" x="148"/><use href="#window" x="185"/><use href="#window" x="222"/><use href="#window" x="259"/></g>
+    <path d="M67 51h288" stroke="#6c3b28" stroke-width="2"/>
+    <path d="M8 27Q10 8 37 8h313q24 0 24 19Z" fill="#24433d"/><path d="M24 12h333" stroke="#efbe76" stroke-width="2"/>
+    <path d="M22 128h336M64 141h259" stroke="#102729" stroke-width="10"/>
+    <use href="#small" x="46" y="147"/><use href="#small" x="94" y="147"/><use href="#small" x="287" y="147"/><use href="#small" x="335" y="147"/>
+  </pattern>
+  <g id="field">
+    <rect width="160" height="114" fill="url(#viaduct)" y="382"/><path d="M0 377h160" stroke="#152d2c" stroke-width="10"/>
+    <path d="M0 382h160" stroke="#d6934e" stroke-width="3" stroke-dasharray="12 4"/>
+  </g>
+  <g id="poles"><path d="M-3 338 0 155 4 338M-20 169h40M-18 182h36" fill="#815c39" stroke="#654c32" stroke-width="4"/><path d="M-15 161v10m30-10v10M0 169q180 50 360 0M0 178q180 56 360 0" stroke="#61482d" stroke-width="1.5" fill="none"/></g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h1000v490H0z"/>
+ <circle cx="232" cy="147" r="101" fill="#d75430"/>
+ <path fill="#f6e5b8" d="M0 113h227l-32-6-54-2-12-5-98-3L0 99zm142 28h248l-74-7-112 2zM0 175l360-8H0Z"/>
+ <g stroke="#163e42" stroke-width="2.7" fill="none"><path d="M71 61q12 0 17 10 4-10 17-13M125 41q8 0 11 7 3-8 12-9M157 79q7 0 10 6 4-7 13-8"/></g>
+ <path fill="#a3ad8d" d="m0 212 70-25 39 4 50-25 43 15 128-50 46 22 92-53 34 6 40-31 101 57 88-22 63 22 102-49 104 30v217H0Z"/>
+ <path fill="url(#cut)" d="m139 209 196-73 21 16-30-6-21 31-9-12zm251-23L542 75l101 57-91-32-5 34-13-28zM766 191 896 83l-38 66-1-22z"/>
+ <path fill="#668879" d="m0 185 83 25 70-16 79 39 184-72 108 41 172-55 92 19 135-44 77 42v180H0z"/>
+ <path fill="#365f57" d="m0 222 54 16 45 8 72 45 97 15 188-45 259-37 160-48 125 15v134H0Z"/>
+ <path fill="#96a989" d="M0 299q162-18 346 18t654-8v181H0Z"/>
+ <path fill="#f0cd8a" d="M0 375q204-21 516 21L0 433Zm0 81 1000-39v73H0Z"/>
+ <path d="M0 479 805 441M0 471 802 430M144 488l752-39M670 487l330-24" stroke="#628377" stroke-width="4"/>
+ <g fill="#193f3c"><use href="#woods" x="13" y="311"/><use href="#woods" x="74" y="353"/><use href="#woods" x="862" y="237"/><use href="#woods" x="940" y="227"/></g>
+ <g class="poles"><use href="#poles" x="-360"/><use href="#poles"/><use href="#poles" x="360"/><use href="#poles" x="720"/></g>
+ <g class="bridge"><use href="#field" x="-160"/><use href="#field"/><use href="#field" x="160"/><use href="#field" x="320"/><use href="#field" x="480"/><use href="#field" x="640"/><use href="#field" x="800"/><use href="#field" x="960"/></g>
+ <path d="M718 204h282v173H718Z" fill="url(#car)"/>
+ <!-- Coal tender -->
+ <path d="m510 262 47-8 33-16 30 5 14-11 61 24 17 5v75H510z" fill="#0e292b"/>
+ <path d="M518 259h190v62H518Z" fill="#224640" stroke="#0d2628" stroke-width="5"/>
+ <path d="M526 267h172v46H526Z" fill="none" stroke="#c9a268" stroke-width="1.8"/>
+ <path d="M531 321v18m163-18v18m-152 0v14h43v-14m62 0v14h43v-14" stroke="#142c2a" stroke-width="9"/>
+ <use href="#small" x="542" y="357"/><use href="#small" x="585" y="357"/><use href="#small" x="647" y="357"/><use href="#small" x="690" y="357"/>
+ <path d="M500 333h230" stroke="#0a2428" stroke-width="14"/>
+ <text x="611" y="298" font-size="20" font-family="serif" letter-spacing="6" text-anchor="middle" fill="#facd86">TRA</text>
+ <!-- Side view study of a steam locomotive, no specific class. -->
+ <path d="M112 316h404v21H112zm4 19-33 34h41z" fill="#102727"/>
+ <path d="M118 310h388v10H118z" fill="#b24e2a"/>
+ <use href="#small" x="150" y="357"/><use href="#small" x="195" y="357"/><use href="#small" x="473" y="357"/>
+ <rect x="134" y="235" width="325" height="75" rx="24" fill="url(#boiler)" stroke="#0e292b" stroke-width="5"/>
+ <path d="M158 235v76m37-76v76m59-76v76m63-76v76m74-76v76" stroke="#97764a" stroke-width="5"/>
+ <path d="M150 256h239M157 299h250" stroke="#d7bb78" stroke-width="2"/>
+ <path fill="#123334" d="M147 235v-31l-10-19h44l-10 19v31zM132 180h54v9h-54zm82 54q0-36 13-36h16q13 0 13 36zm82 0q0-37 25-37t25 37z"/>
+ <path d="M139 192h40m44 13h24m63-1h22" stroke="#cd9e57" stroke-width="4"/>
+ <path d="M130 240h17v61h-17z" fill="#132e30"/>
+ <rect x="108" y="230" width="24" height="24" fill="#132e30" rx="4"/>
+ <path d="M110 235v14" stroke="#ffdf8b" stroke-width="5"/>
+ <path fill="#102d2c" d="M397 199h108v120H397Z"/>
+ <path fill="#285248" stroke="#dcaf66" stroke-width="2" d="M404 208h94v99h-94Z"/>
+ <path d="M416 251v-33h32v33zm42 0v-33h28v33z" fill="#edbd70" stroke="#0d292b" stroke-width="5"/>
+ <path d="M386 204q3-18 25-18h76q27 0 29 18Z"/><path d="M383 200h132" stroke="#142627" stroke-width="6"/>
+ <path d="M431 268h42v24h-42z" stroke="#ca9452" stroke-width="2" fill="#953e25"/>
+ <text x="452" y="286" fill="#f4cb8b" font-size="17" font-family="serif" text-anchor="middle">臺鐵</text>
+ <g fill="#0f2927"><path d="M126 316v40h72v-40zm85 9v-10h210v10z"/></g>
+ <g transform="translate(250 338)"><use href="#wheel" class="wheel"/></g>
+ <g transform="translate(324 338)"><use href="#wheel" class="wheel"/></g>
+ <g transform="translate(398 338)"><use href="#wheel" class="wheel"/></g>
+ <g transform="translate(250 338)"><g class="rod"><path d="M0 0h148" stroke="#142626" stroke-width="13"/><path d="M0 0h148" stroke="#cda467" stroke-width="8"/><path d="M0 0h155" stroke="#e5c485" stroke-width="4" stroke-dasharray="5 69"/></g></g>
+ <g fill="#fff2d1"><path opacity=".79" d="M160 179q-24-29 6-47c0-21 16-29 43-26q22-28 53-19 28-53 103-37 54-48 132-9 92-43 150 8 56-8 110 40l-287-2q-54 25-106 17-26 26-74 17-65 8-130 58Z"/>
+  <circle class="smoke" cx="158" cy="164" r="16"/><circle class="smoke s2" cx="158" cy="164" r="16"/><circle class="smoke s3" cx="158" cy="164" r="16"/>
+ </g>
+ <style>
+ @keyframes turn{to{transform:rotate(-360deg)}}@keyframes rod{from{transform:rotate(0deg) translateY(15px) rotate(0deg)}to{transform:rotate(-360deg) translateY(15px) rotate(360deg)}}
+ @keyframes steam{0%{transform:translate(0,5px) scale(.65);opacity:0}16%{opacity:1}65%{opacity:.7}100%{opacity:0;transform:translate(270px,-101px) scale(3.2)}}
+ @keyframes crossing{to{transform:translateX(160px)}}@keyframes wires{to{transform:translateX(360px)}}
+ .rod{transform:translateY(15px)}
+ @media(prefers-reduced-motion:no-preference){
+ .wheel{animation:turn 5.5s linear infinite}.rod{animation:rod 5.5s linear infinite}
+ .smoke{transform-origin:158px 164px;animation:steam 5.4s ease-out infinite}.s2{animation-delay:-1.8s}.s3{animation-delay:-3.6s}
+ .bridge{animation:crossing 4s linear infinite}.poles{animation:wires 12s linear infinite}
+ }
+ </style>
+</svg>

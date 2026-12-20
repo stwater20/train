@@ -342,3 +342,19 @@ js/main.js        主迴圈與啟動
 - 右上「配樂」可選三首原創曲或貼上 YouTube 連結。原創曲依音量和拍速控制車燈與沿線光暈，追蹤與電影視角皆可使用。「音樂光效」可獨立關閉，也遵循減少動態效果的系統設定。YouTube 以播放時間及 BPM 推算，可連點「跟拍」校正。原曲改版後執行 `python3 tools/live_dynamics.py` 從最終 MP3 產生音量資料，需有 ffmpeg 或 macOS afconvert。
 - 右上「工具」選單：火車駕駛模擬器與 SecTools.tw 的其他小工具（帶 utm），贊助連到 https://sectools.tw/support。
 - 淺色／深色：整個網站共用 `localStorage.theme`（預設跟系統），首頁、捷運導覽與即時地圖都有切換鈕；駕駛中的駕駛室固定深色。
+
+## 即時地圖、分享與定位
+
+使用者在地圖按下「我的位置」時才會要求一次定位。附近車站由瀏覽器用現有路網算直線距離，半徑 50 公里內最多列三站。使用者座標不寫入網址和儲存空間。地圖圖磚仍會按可見區域載入。Cloudflare 在全站標頭規則後，僅對列車網站 `/live/` 下以斜線或 `/index.html` 結尾的頁面設定 `Permissions-Policy: geolocation=(self), camera=(), microphone=()`。可用 `node tools/test_live_location.cjs https://train.sectools.tw` 測試正式站的回應政策與模擬座標。
+
+DJ 開啟時，電影自動鏡位及選車後的追蹤視角會在小節起拍切鏡。原聲讀取音量分析，YouTube 依時間和 BPM 估計，手動選擇鏡位會停止自動切換。分享走系統分享選單，瀏覽器不支援時複製網址。臺鐵與高鐵分享車次，北捷分享下一站，路線保留出發時間，回放會附上時間和倍率。
+
+## 營運狀態與檢查紀錄
+
+- `/status/` 分為列車營運、網站服務、歷史紀錄。從 `https://rail-api.sectools.tw/status` 讀取摘要，每五分鐘在前景更新。查最新按鈕才向 `/status/{id}` 查單項資料，與地圖使用相同的快取及上游限流。高鐵採公告，北捷進站預報按方向和站點統計，臺鐵採有回報分鐘數的車次。
+- `workers/rail-live/worker.js` 的 `RAIL_STATUS` 綁定 Workers KV 的 `train-service-status`。Cron `*/30 * * * *` 只檢查公開首頁、地圖及路網。鐵路來源只在既有查詢回應時取樣，不記錄使用者或查詢參數。不帶參數的列車動態每 10 分鐘、公告每 20 分鐘、時刻表每 30 分鐘至多取一筆同一時間窗的樣本，依台灣日期彙整，保留 90 天。不同邊緣節點可能同時寫入，樣本成功率僅供參考。無樣本不推算可用率，空班次不代表停駛。
+- 離線測試執行 `node tools/test_status_worker.mjs` 和 `node tools/test_live_worker.mjs`。網站測試可在本機伺服器執行 `node tools/test_rail_pages.cjs http://127.0.0.1:8128`。另有 `tools/test_rail_links.cjs` 檢查入口與已部署的摘要。前端隨 GitHub Pages 發布，Worker 程式碼需另部署。
+
+## 列車圖鑑與臺鐵歷史館
+
+`python3 -B tools/build_pages.py` 一起建立狀態頁、`/trains/` 圖鑑、各車型頁和 `/museum/`。展覽內容在 `tools/rail_collection.py`，史料與技術文件網址在 `tools/data/rail_sources.json`。圖鑑沿用即時地圖在 `js/live-photos.js` 中記載的 Wikimedia Commons 攝影者、來源及個別授權。蒸汽機車與建設路網為本站繪製的示意插圖。圖鑑和歷史館可透過網址分享當下的比較組合與路網年代。執行 `node tools/test_collection.cjs http://127.0.0.1:8128` 和 `python3 -B tools/test_pages.py` 檢查版面、互動及搜尋索引。

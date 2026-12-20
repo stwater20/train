@@ -205,6 +205,8 @@ async function loadTimetables(ttTry = 0) {
   // 路線頁（/live/route/taipei-kaohsiung/）在 body 帶 data-trip="台北|高雄"，打開就查好這段
   const tp = (qs.get('from') && qs.get('to')) ? [qs.get('from'), qs.get('to')] : (document.body.dataset.trip || '').split('|');
   if (tp[0] && tp[1] && !location.hash) {
+    const time = qs.get('depart');
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) $('tWhen').value = time;
     $('tFrom').value = tp[0]; $('tTo').value = tp[1]; setTab('trip'); runTrip();
 
   }
@@ -923,7 +925,8 @@ function select(t) {
     if (t) {
       window.setLivePhoto?.(t);
       $('follow').style.setProperty('--series',trainColor(t));
-      $('fShare').hidden = t.sys === 'trtc';
+      $('fShare').textContent = t.sys === 'trtc' ? '分享下一站' : '分享這班車';
+      $('fShare').hidden = t.sys === 'trtc' && !net.st.trtc[t.next];
       if (innerWidth <= 760 && !$('music').hidden) $('music').classList.add('mini');
     }
     paintJourney(t);
@@ -932,10 +935,20 @@ function select(t) {
   if (t && t.sys !== 'trtc') history.replaceState(null, '', '#' + t.sys + '-' + t.no);
   if (t && map.getZoom() < 10.5) zoomTo = 11.2;
 }
+function openMetro(id) {
+  closeBoard(); select(null);
+  history.replaceState(null,'','#st-trtc-'+id);
+  if (!show.trtc) $('t-trtc').click();
+  const [name,,,lon,lat] = net.st.trtc[id];
+  map.easeTo({center:[lon,lat],zoom:15,duration:650});
+  note('北捷 ' + name + ' · ' + id + (sim.on ? '（回放不含捷運列車）' : ''));
+}
 function fromHash() {
   // 車站頁（/live/tra/hsinchu/）沒有指定 hash 時，直接打開那一站的動態
   const hash = location.hash || (document.body.dataset.st ? '#st-' + document.body.dataset.st : '');
   if (hash === '#taipei') { closeBoard(); select(null); map.flyTo({ center: [121.535, 25.05], zoom: 12.2, duration: 1200 }); return; }
+  const metro = hash.match(/^#st-trtc-(\w+)$/);
+  if (metro && net.st.trtc[metro[1]]) { openMetro(metro[1]); return; }
   const sm = hash.match(/^#st-(tra|thsr)-(\w+)$/);
   if (sm) { if (net.st[sm[1]][sm[2]]) openBoard(sm[1], sm[2]); return; }
   const m = hash.match(/^#(tra|thsr)-(\w+)$/);
@@ -1189,7 +1202,7 @@ async function runTrip() {
   if (!list.length) { out.innerHTML = `<p class="hint">接下來 6 小時沒有直達車。臺鐵、高鐵站名不同時（例如高鐵台中在烏日）可以試試看「高鐵」開頭的站名。</p>`; return; }
   remember({ k: 'trip', from: $('tFrom').value.trim(), to: $('tTo').value.trim(), label: `${$('tFrom').value.trim()}→${$('tTo').value.trim()}` });
   const fares = {};
-  const results = {rows:list, loading:true, source:(sim.on ? '回放 ' : '') + hm(from)};
+  const results = {rows:list, loading:true, route:{from:$('tFrom').value.trim(),to:$('tTo').value.trim(),depart:hm(from)}, source:(sim.on ? '回放 ' : '') + hm(from)};
   drawTrips(results, 'time', 'all');
   fitTrip(A, B);
   await Promise.all([...new Set(list.map(r => r.sys))].map(async sys => {
@@ -1236,10 +1249,12 @@ function drawTrips(results, sort, operator) {
   }).join('');
   const operators = [...new Set(rows.map(r => r.sys))];
   $('tripOut').innerHTML = `<div class="sortbar">${controls}<select id="sortTrip" aria-label="班次排序">${ex('time','出發早')}${ex('fast','時間短')}${ex('fare','票價低')}</select></div>
-    <p class="trip-source">${source}起 6 小時 · ${loading?'正在查詢票價':rows.some(r => !Number.isFinite(price(r)))?'部分票價尚未提供':'成人全票'}${rows.some(r => r.delay>0)?' · 已計入誤點':''}</p>
+    <div class="trip-info"><p class="trip-source">${source}起 6 小時 · ${loading?'正在查詢票價':rows.some(r => !Number.isFinite(price(r)))?'部分票價尚未提供':'成人全票'}${rows.some(r => r.delay>0)?' · 已計入誤點':''}</p>
+    <button type="button" id="tripShare">分享路線</button></div>
     <ol class="triplist">${cards}</ol>
     <p class="book">${operators.includes('tra') ? '<a href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip121/query" target="_blank" rel="noopener">臺鐵訂票</a>' : ''}${operators.includes('thsr') ? '<a href="https://irs.thsrc.com.tw/IMINT/" target="_blank" rel="noopener">高鐵訂票</a>' : ''}</p>
     <small class="bnote">票價與時刻以營運單位公告為準。選取未發車的班次會進入時刻表回放。</small>`;
+  $('tripShare').onclick = () => shareMap(results.route.from + ' 至 ' + results.route.to, '', results.route);
   $('sortTrip').onchange = e => { drawTrips(results, e.target.value, operator); $('sortTrip').focus({preventScroll:true}); };
   document.querySelectorAll('#tripOut [data-op]').forEach(button => button.onclick = () => {
     drawTrips(results, sort, button.dataset.op);
@@ -1344,14 +1359,30 @@ $('theme').onclick = () => {
 const themeIcon = () => { $('theme').textContent = theme() === 'light' ? '☾' : '☀'; };
 themeIcon();
 $('fCam').onclick = () => chase ? leaveChase() : enterChase();
-$('fShare').onclick = async () => {
-  const link = new URL(location.href);
-  if (sim.on) {
+function shareMap(title, hash='', query={}) {
+  const link = new URL('/live/',location.origin);
+  link.hash=hash;
+  for (const [k,v] of Object.entries(query)) link.searchParams.set(k,v);
+  if (sim.on && !sim.sample && !hash.startsWith('st-trtc-')) {
     link.searchParams.set('t',hm(curSec()));
     link.searchParams.set('x',sim.x);
   }
-  const url = link.href;
-  try { if (navigator.share) await navigator.share({ title: document.title, url }); else { await navigator.clipboard.writeText(url); note('已複製這班車的追蹤連結'); } } catch (e) {}
+  window.railShare(title + '｜台灣鐵道',link);
+}
+$('bShare').onclick = () => shareMap($('bTitle').textContent, 'st-'+board.sys+'-'+board.id);
+$('fShare').onclick = () => {
+  if (!follow) return;
+  if (follow.sys==='trtc') return shareMap('北捷 '+follow.nextName,'st-trtc-'+follow.next);
+  shareMap(label(follow),follow.sys+'-'+follow.no);
+};
+$('mapShare').onclick = () => {
+  $('toolsBtn').click();
+  if (board.sys) return $('bShare').click();
+  if (follow && !$('fShare').hidden) return $('fShare').click();
+  if (!$('tripOut').closest('.pane').hidden && $('tripShare')) return $('tripShare').click();
+  const stop=location.hash.match(/^#st-trtc-(\w+)$/)?.[1];
+  if (stop && net?.st.trtc[stop]) return shareMap('北捷 '+net.st.trtc[stop][0],'st-trtc-'+stop);
+  shareMap('列車即時地圖', location.hash==='#taipei'?'taipei':'');
 };
 for (const k of ['tra', 'thsr', 'trtc']) $('t-' + k).onchange = e => { show[k] = e.target.checked; setVisible(); if (follow && follow.sys === k && !show[k]) select(null); };
 /* 車站與車次共用搜尋。候選項保存系統別，避免同名站、同號車選錯。 */
@@ -1518,10 +1549,7 @@ $('randomF').onclick = () => {
   addNetLayers(); fillStations();
   window.liveLocation?.attach(map, net.st, (sys,id) => {
     if (sys !== 'trtc') return openBoard(sys,id);
-    if (!show.trtc) $('t-trtc').click();
-    const [name,,,lon,lat] = net.st.trtc[id];
-    map.easeTo({center:[lon,lat],zoom:15,duration:650});
-    note('北捷 ' + name + ' · ' + id + (sim.on ? '（回放不含捷運列車）' : ''));
+    openMetro(id);
   });
   window.liveTraffic?.attach(map, API, sim.on);
   if (is3d) set3d(true);

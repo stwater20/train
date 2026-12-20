@@ -8,36 +8,48 @@ const schedule = require('../live/timetable.json');
   const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   const point = {latitude:25.04753,longitude:121.51718,accuracy:16};
   const ctx = await browser.newContext({locale:'zh-TW',hasTouch:true,viewport:{width:390,height:844},
-    colorScheme:'light', geolocation:point, permissions:['geolocation']});
+    colorScheme:'light', geolocation:point});
   const page = await ctx.newPage(), errors=[], requests=[];
   page.setDefaultTimeout(12500);
   const el = s=>page.locator(s), tap = s=>el(s).tap(), wait=t=>page.waitForTimeout(t);
   const snap = async name=>{if(process.argv[3]) await page.screenshot({path:process.argv[3]+name+'.jpg',quality:93});};
   page.on('pageerror',e=>{console.error(e.message); errors.push(e.message)});
   page.on('request',r=>{requests.push(r.url()+' '+(r.postData()||''))});
-  await page.addInitScript(data=>{
+  await page.addInitScript(({data,point})=>{
     sessionStorage.setItem('live-opening-seen','1');
     const date=new Date(Date.now()+28800000).toISOString().slice(0,10);
     for(const key of ['tra','thsr']) localStorage.setItem('live-day-'+key,JSON.stringify({date,saved:Date.now(),rows:data[key]}));
     window.geoCalls=0;
     const find=navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
-    navigator.geolocation.getCurrentPosition=(...args)=>{window.geoCalls++;find(...args)};
-  },schedule);
+    navigator.geolocation.getCurrentPosition=(ok,no,opts)=>{
+      window.geoCalls++;
+      find(p=>{
+        if (p.coords.latitude!==point.latitude || p.coords.longitude!==point.longitude)
+          return no({code:'unexpected mock location'});
+        ok(p);
+      },no,opts);
+    };
+  },{data:schedule,point});
   await page.route('https://rail-api.sectools.tw/**',r=>r.fulfill({json:r.request().url().includes('TrainLiveBoard')?{TrainLiveBoards:[]}:[]}));
   const checkControls=async()=>{
     const targets=['#locate','#layerBtn','#filmStart'];
-    for (const s of targets) assert.ok(await el(s).evaluate(b=>{
-      const r=b.getBoundingClientRect();
-      return r.left>=0 && r.right<=innerWidth && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-    }),s+' obstructed at '+page.viewportSize().width);
+    for (const s of targets) {
+      await el(s).tap({trial:true});
+      assert.ok(await el(s).evaluate(b=>{
+        const r=b.getBoundingClientRect();
+        return r.left>=0 && r.right<=innerWidth && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }),s+' obstructed at '+page.viewportSize().width);
+    }
   };
   try{
     await page.goto(base+'/live/',{waitUntil:'domcontentloaded'});
     await el('#locate:enabled').waitFor();
-    assert.equal(await page.evaluate(()=>window.geoCalls),0);
-    await wait(1300);
-    await snap('welcome');
     await checkControls();
+    await snap('welcome');
+    assert.equal(await page.evaluate(()=>window.geoCalls),0);
+    assert.equal(await page.evaluate(()=>document.featurePolicy.allowsFeature('geolocation')),true,'Geolocation blocked by Permissions-Policy');
+    await ctx.setGeolocation(point);
+    await ctx.grantPermissions(['geolocation'],{origin:new URL(base).origin});
     await tap('#locate');
     await el('#nearList button.tra').waitFor();
     assert.equal(await page.evaluate(()=>window.geoCalls),1);
@@ -73,6 +85,10 @@ const schedule = require('../live/timetable.json');
     assert.ok(!requests.some(x=>/25\.04753|121\.51718|\/layers\/|GetBusData/.test(x)));
     assert.ok(!await page.evaluate(()=>Object.values(localStorage).concat(Object.values(sessionStorage)).some(x=>x.includes('25.04753'))));
     console.log('Nearby, boards and privacy OK');
+    // 版面測試固定使用同一點，不依賴定位服務的第二次回應。
+    await page.evaluate(coords=>{
+      navigator.geolocation.getCurrentPosition=ok=>ok({coords});
+    },point);
     for(const [width,height] of [[320,640],[724,832],[768,900],[1366,840],[844,390],[667,375]]){
       await page.setViewportSize({width,height});
       await wait(280);

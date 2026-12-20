@@ -395,6 +395,11 @@ function showLobby(){
           <b>${L('捷運導覽','Explore','路線一覧')}</b>
         </a></div>
       </div>
+      <nav class="platform rail-pages">
+        <a href="/status/" hreflang="zh-Hant">${L('營運狀態','Status','運行状況')}</a>
+        <a href="/trains/" hreflang="zh-Hant">${L('列車圖鑑','Train guide','車両図鑑')}</a>
+        <a href="/museum/" hreflang="zh-Hant">${L('鐵道歷史館','History','鉄道の歴史')}</a>
+      </nav>
       ${catalogueHTML()}
       <section class="platform route-guide"><h2>${LINE_NAME} · ${lobbyLabel.stops}</h2><div id="lineNotes"></div></section>
     </main>

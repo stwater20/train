@@ -135,7 +135,7 @@
       navigator.geolocation.getCurrentPosition(
         p => { if (token === request) found(p.coords); },
         e => { if (token === request) fail(e.code); },
-        {enableHighAccuracy:true,timeout:11000,maximumAge:15000}
+        {enableHighAccuracy:true,timeout:11000,maximumAge:0}
       );
     } catch { fail(2); }
   }

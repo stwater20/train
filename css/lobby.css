@@ -485,3 +485,6 @@ html[data-theme=light] body:not(.playing) .lobby .dispatch-entry b{color:#0f8c80
   .pick-list{grid-template-columns:minmax(0,1fr)}
   .lobby .journey-copy .line-code button.pick-line{min-height:36px;padding-inline:8px}
 }
+.lobby .rail-pages{display:flex;justify-content:center;align-items:center;margin-block:12px 0}
+.lobby .rail-pages a{display:grid;place-items:center;flex:1;max-width:210px;min-height:46px;font-size:clamp(13px,2vw,15px);font-weight:650;color:inherit;text-decoration:underline;text-decoration-color:var(--amber);text-underline-offset:6px}
+.lobby .rail-pages a:hover{color:var(--amber)}

@@ -11,6 +11,7 @@ from metro_fares import pairs, fare, trip, minutes
 from metro_spots import SPOTS
 from build_pages import ROOT, SITE, PATHS, ROUTE_KEYS, page_path
 from live_page import load_stations, st_path
+from rail_collection import BY_KEY
 from live_route import load_od, rt_path
 
 
@@ -22,6 +23,10 @@ def main():
     guide |= fares
     pages.update(dict.fromkeys(guide,'zh'))
     pages['/dispatch/']='zh'
+    pages['/status/']='zh'
+    pages['/museum/']='zh'
+    pages['/trains/']='zh'
+    pages.update({f'/trains/{key}/':'zh' for key in BY_KEY})
     pages['/live/']='zh'
     pages['/live/bus/']='zh'
     pages['/live/freeway/']='zh'

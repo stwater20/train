@@ -47,6 +47,8 @@ window.setLivePhoto = t => {
     el('fullPhoto').src = img.src;
     el('fullPhoto').alt = img.alt;
     el('photoTitle').textContent = p.label + ' · ' + hint;
+    el('photoGuide').href='/trains/'+key+'/';
+    el('photoGuide').textContent='認識 '+p.label+' 與車輛編組';
     el('photoBy').textContent = p.author;
     el('photoBy').href = p.source;
     el('photoLicense').textContent = 'CC ' + p.cc.replace('/', ' ').toUpperCase();

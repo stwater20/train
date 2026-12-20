@@ -1,0 +1,99 @@
+body.rail-status{--width:910px;--green:#0d795c;--orange:#995000;--red:#bd3b3a;--grey:#5d6976;font-variant-numeric:tabular-nums}
+.intro{padding:clamp(26px,5vw,54px) 0 19px;display:grid;grid-template-columns:1fr auto;align-items:end;gap:0 12px}
+.intro h1{font-size:clamp(29px,4vw,40px)}
+.eyebrow{grid-column:1/-1}
+.clock,.parts,.clock button,.banner,.service,.scale,summary,.inspect,.daily,.period,.lines,.late,.tag{display:flex;align-items:center}
+.clock{font-size:13px;gap:16px;color:var(--dim);justify-content:space-between}
+.clock button{gap:4px;min-height:44px;font-size:14px;font-weight:600;color:var(--link)}
+.clock button:disabled{opacity:.56}
+.clock button:disabled svg{animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.parts{gap:34px;border-bottom:1px solid var(--rule);margin-bottom:24px}
+.parts a{position:relative;text-decoration:none;color:var(--dim);font-weight:620;padding:12px 0}
+.parts a[aria-current]{color:var(--ink)}
+.parts a[aria-current]:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--gold)}
+#warning,.advice{padding:12px 15px;border-radius:10px;background:color-mix(in srgb,var(--orange) 9%,var(--page));color:var(--orange);font-size:14px;margin-bottom:16px;overflow-wrap:anywhere}
+#overview{min-height:108px}
+.good{--tone:var(--green);--lit:#45dfab;--bar:#2aab85}
+.amber{--tone:var(--orange);--lit:#ffbf4d;--bar:#df952c}
+.bad{--tone:var(--red);--bar:#c94852}
+.grey{--tone:var(--grey);--lit:#c0cfd9;--bar:#a8b8c1}
+.banner{gap:20px;min-height:108px;background:color-mix(in srgb,var(--tone) 7%,var(--page));border:1px solid color-mix(in srgb,var(--tone) 18%,var(--page));border-radius:16px;padding:20px 26px;position:relative;isolation:isolate;overflow:hidden}
+.banner strong{font-weight:740;font-size:clamp(19px,2.5vw,24px);line-height:1.4}
+.banner p,.helper,.inside p,.method,.inspect,.daily,.reading{font-size:14px;color:var(--dim)}
+.banner p{margin-top:3px}
+.quick{display:inline-flex;align-items:center;min-height:44px;margin-top:7px;padding-inline:14px;font-size:14px;font-weight:650;border-radius:9px;background:var(--ink);color:var(--page)}
+.signal{display:grid;place-items:center;background:#253542;border-radius:22px;width:30px;flex:0 0 30px;height:65px;padding:5px 0;box-shadow:inset 0 0 0 2px #152430,0 2px 0 #0002}
+.signal i{width:12px;height:12px;background:#101d27;border-radius:50%;box-shadow:0 1px #ffffff35}
+.good .signal i:last-child,.amber .signal i:nth-child(2),.grey .signal i:first-child{background:var(--lit);box-shadow:0 0 8px color-mix(in srgb,var(--lit) 50%,transparent),inset 0 2px #ffffff50}
+h2{font-size:22px}
+#rail,#services,#history{margin-top:32px;scroll-margin-top:280px}
+.helper{margin:5px 0 16px}
+.box{background:var(--page);border:1px solid var(--rule);border-radius:16px}
+.box>*+*,.inspect,.daily+.daily,.method{border-top:1px solid var(--rule)}
+summary{gap:15px;padding:21px 24px}
+summary:hover{background:color-mix(in srgb,var(--ink) 2%,transparent)}
+.name{margin-right:auto;font-size:19px;line-height:1.5;font-weight:720}
+.name small,.inspect small{display:block;font-size:13px;color:var(--dim);font-weight:460;margin-top:3px}
+.train{width:44px;height:44px;padding:4px;border:1px solid currentColor;border-radius:12px;flex:none}
+.tra{color:var(--link)}.thsr{color:var(--gold)}.trtc{color:var(--green)}
+.tag{border-radius:22px;gap:7px;color:var(--tone);font-weight:650;font-size:14px;white-space:nowrap;flex:none}
+.tag i{width:9px;height:9px;border-radius:50%;background:var(--bar)}
+.chevron{border:solid var(--dim);border-width:0 1.7px 1.7px 0;width:8px;height:8px;transform:translateY(-2px) rotate(45deg);flex:none;margin-right:3px}
+details[open]>summary .chevron{transform:translateY(2px) rotate(225deg)}
+.inside{padding:0 24px 14px 84px}
+h3{font-size:16px}
+.inside .advice{color:var(--orange)}
+.jump{display:inline-flex;min-height:44px;align-items:center;font-size:14px}
+.late{display:grid;grid-template-columns:110px 1fr auto;text-decoration:none;gap:15px;min-height:48px;border-bottom:1px solid var(--rule)}
+.late span{font-size:14px;color:var(--dim)}.late strong{font-size:14px;color:var(--orange)}
+.late:hover,.load:hover{background:var(--soft)}
+.lines{flex-wrap:wrap;gap:6px;font-size:13px;margin:0 0 10px}
+.lines span{padding:4px 10px;background:var(--soft);border-radius:6px}
+.inspect,.daily,.service,.period,.scale{justify-content:space-between;gap:8px}
+.inspect{margin-top:10px;padding:12px 0 3px;line-height:1.55}
+.inspect b,.daily b{color:var(--ink);font-weight:620}
+.load,select{border:1px solid var(--rule);font-size:14px;white-space:nowrap;border-radius:10px;background:var(--page);min-height:44px;padding:6px 12px;color:var(--link);font-weight:630}
+.load:disabled{color:var(--dim)}
+article{padding:24px}
+.strip{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:4px;align-items:center;height:44px;cursor:crosshair;touch-action:pan-y;margin-top:4px;min-width:0;width:100%}
+.strip i{border-radius:3px;background:var(--bar,var(--rule));width:100%;min-width:0;height:27px;min-height:0}
+.strip i.picked{outline:2px solid var(--ink);outline-offset:1px}
+.scale{font-size:13px;color:var(--dim);margin-bottom:10px}
+.reading{margin:10px 0}
+.daily{min-height:44px;flex-wrap:wrap;padding:6px 0}
+#timeline .inside{padding-left:24px}
+#timeline summary{padding-block:16px}
+#timeline .name{font-size:16px}
+.box>p.none{padding:22px}
+.method{margin-top:34px;padding-top:10px}
+.method summary{padding:10px 0;min-height:44px;color:var(--ink);font-weight:640}
+.method summary:after{content:"＋";margin-left:auto}
+.method [open] summary:after{content:"−"}
+.method p{margin:8px 0}
+@media(max-width:760px){
+ .intro{display:block;padding-bottom:0}
+ .clock{font-size:12px;gap:4px}
+ .parts{justify-content:space-between;gap:5px;margin-bottom:18px}
+ .parts a{font-size:15px}
+ .banner{padding:16px 14px;gap:13px}
+ .banner p,.helper,.inspect,.inspect small{font-size:13px}
+ #rail,#services,#history{margin-top:25px}
+ h2{font-size:20px}
+ summary{padding:16px 14px;gap:9px}
+ #operators summary{display:grid;grid-template-columns:36px 1fr auto 9px;grid-template-rows:auto auto;row-gap:3px}
+ .train{width:36px;height:36px;grid-row:1/3;padding:2px}
+ #operators .name{display:contents;font-size:17px}
+ #operators .name small{grid-column:2/-1;grid-row:2;margin:0;font-size:12.5px}
+ .tag{font-size:13px;gap:5px}
+ .inside,#timeline .inside{padding:0 14px 12px}
+ .late{grid-template-columns:80px 1fr auto;font-size:14px}
+ article{padding:17px 14px}
+ .strip{gap:3px}
+ .scale{font-size:12px}
+ .inspect{gap:5px}
+ .inspect small{font-size:12px}
+ .load{padding:6px 9px;font-size:13px}
+ .daily{font-size:13px;gap:5px}
+}
+@media(prefers-color-scheme:dark){body.rail-status{--green:#7cdbb7;--orange:#ffc470;--grey:#b5c3d0;--red:#ff9696}}

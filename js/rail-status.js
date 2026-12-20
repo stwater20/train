@@ -1,0 +1,231 @@
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const API='https://rail-api.sectools.tw/status';
+  const names={site:'網站與即時地圖',delay:'臺鐵車次動態',arrivals:'北捷進站看板',traDay:'臺鐵每日時刻表',thsrDay:'高鐵每日時刻表',tra:'臺鐵營運公告',thsr:'高鐵營運公告',trtc:'北捷營運公告'};
+  const operators={tra:'臺鐵',thsr:'台灣高鐵',trtc:'台北捷運'};
+  const freshness={delay:5,arrivals:3,traDay:120,thsrDay:120,site:45};
+  const labels={ok:'讀取正常',stale:'更新延遲',invalid:'格式異常',limit:'流量受限',down:'暫時無法讀取',empty:'暫無班次',unknown:'待更新'};
+  const html=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  const arrow='<i class="chevron" aria-hidden="true"></i>';
+  const dt=t=>new Date(t+28800000).toISOString();
+  const day=t=>dt(t).slice(0,10);
+  const when=t=>t?dt(t).slice(5,16).replace('T',' ').replace('-','/'):'尚未取得';
+  const recent={}, limit=new Map();
+  let rows={},checked=0,offline=false,tab='rail',busy=false;
+  const now=id=>rows[id]?.now;
+  function state(id) {
+    const s=now(id);
+    if (!s || (offline && !recent[id]) || Date.now()-s.at>(freshness[id]||60)*60000) return 'unknown';
+    if (s.state==='ok' && (id==='delay'||id==='arrivals') && (!s.timeAt||Date.now()-s.timeAt>freshness[id]*60000)) return 'stale';
+    if (s.state==='ok' && id.endsWith('Day') && s.date!==day(Date.now())) return 'stale';
+    return s.state;
+  }
+  const tone=s=>s==='ok'?'good':s==='down'?'bad':s==='unknown'||s==='empty'?'grey':'amber';
+  const tag=(kind,text)=>'<span class="tag '+kind+'"><i></i>'+html(text)+'</span>';
+  function railState(id) {
+    if(state(id)!=='ok') return ['grey','待確認'];
+    const s=now(id);
+    if(s.notices?.length) return ['amber','營運公告'];
+    return ['good',s.normal?'營運正常':'暫無公告'];
+  }
+  function inspect(id) {
+    const s=now(id);
+    const disabled=(limit.get(id)||0)>Date.now();
+    const stale=state(id)==='unknown'&&s;
+    return '<div class="inspect"><span><b>'+names[id]+'</b> · '+(stale?'先前紀錄':labels[state(id)])+'<small>檢查 '+when(s?.at)+(s?.timeAt?'　來源 '+when(s.timeAt):'')+'</small></span>'+
+      (id==='site'?'':'<button class="load" data-id="'+id+'" '+(disabled?'disabled':'')+'>'+(disabled?'稍後再查':'查最新')+'</button>')+'</div>';
+  }
+  const icon=(k)=>'<svg aria-hidden="true" class="train '+k+'" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+
+    (k==='thsr'?'<path d="M3 26h32M35 9H23Q17 9 8 19Q4 23 10 23H35M9 18h26M15 13h10l-3 3H11"/><path d="m9 29 5-3m7 3 5-3"/>':'<rect x="8" y="5" width="22" height="24" rx="'+(k==='tra'?6:10)+'"/><path d="M9 19h20m-15-9h10M11 33l4-4m12 4-4-4M13 24h2m8 0h2"/>'+(k==='tra'?'<path d="M19 10v9"/>':'<path d="M10 14h18"/>'))+'</svg>';
+  function operator(id) {
+    const s=now(id), d=now('delay'), m=now('arrivals');
+    const [kind,text]=railState(id);
+    let line=kind==='grey'?'尚無近期公告資料':'最近檢查 '+when(s.at);
+    let info='';
+    if(kind==='amber') info=s.notices.map(x=>'<p class="advice">'+html(x)+'</p>').join('');
+    if(id==='tra') {
+      if(state('delay')==='ok') {
+        line=d.total+' 班有回報，'+d.late+' 班晚 3 分以上';
+        info+='<h3>臺鐵誤點較多的車次</h3><p>'+d.major+' 班晚 10 分鐘以上，點車次可追蹤。</p>'+
+          d.top.map(t=>'<a class="late" href="/live/#tra-'+encodeURIComponent(t.no)+'"><b>'+html(t.no)+' 次</b><span>'+html(t.station)+'</span><strong>晚 '+t.min+' 分</strong></a>').join('');
+      } else line='誤點資料'+labels[state('delay')];
+      info+=inspect('delay');
+    } else if(id==='trtc') {
+      if(state('arrivals')==='ok') {
+        const lines=Object.entries(m.counts);
+        line=lines.length+' 條路線，'+m.total+' 筆進站預報';
+        info+='<div class="lines">'+lines.map(([n,count])=>'<span>'+html(n)+' '+count+' 筆</span>').join('')+'</div>';
+      } else line='進站資料'+labels[state('arrivals')];
+      info+=inspect('arrivals');
+    } else {
+      info+='<p>高鐵提供全線公告與時刻表，無逐班即時誤點資料。</p><a class="jump" href="/live/route/">查詢高鐵班次與票價</a>';
+    }
+    return '<details id="op-'+id+'"><summary>'+icon(id)+'<span class="name">'+operators[id]+'<small>'+line+'</small></span>'+tag(kind,text)+arrow+'</summary><div class="inside">'+info+inspect(id)+'</div></details>';
+  }
+  function getDays(n) {
+    const today=Date.now();
+    return Array.from({length:n},(_,i)=>day(today-(n-1-i)*86400000));
+  }
+  function color(d){return !d?'none':d.issue?tone(d.issue):d.ok===d.n?'good':'grey'}
+  function metric(d){
+    return d?d.ok+' / '+d.n+' 次讀取正常'+(d.issue?' · '+labels[d.issue]:d.n>d.ok?' · 含空班次':''):'沒有檢查紀錄';
+  }
+  function source(id) {
+    const s=state(id), d=rows[id]?.days||{}, dates=getDays(30);
+    const points=dates.map(date=>d[date]).filter(Boolean);
+    const total=points.reduce((a,b)=>a+b.n,0), ok=points.reduce((a,b)=>a+b.ok,0);
+    const ratio=total?'近 30 天 '+(ok*100/total).toFixed(1)+'% · '+total+' 筆樣本':'近 30 天沒有樣本';
+    const bars=dates.map((day,i)=>'<i class="'+color(d[day])+'" data-day="'+day+'"></i>').join('');
+    const checks=id==='site' && now(id)?.checks ? '<div class="lines">'+[['home','首頁'],['map','即時地圖'],['net','路網檔案']].map(([k,label])=>'<span>'+label+' · '+(now(id).checks[k]?'正常':'未通過')+'</span>').join('')+'</div>' : '';
+    return '<article data-source="'+id+'"><div class="service"><h3>'+names[id]+'</h3>'+tag(tone(s),labels[s])+'</div>'+
+      '<div class="strip" role="slider" tabindex="0" aria-label="'+names[id]+'每日檢查" aria-valuemin="1" aria-valuemax="30" aria-valuenow="30">'+bars+'</div>'+
+      '<div class="scale"><span>30 天</span><span>'+ratio+'</span><span>今天</span></div><p class="reading" hidden></p>'+checks+inspect(id)+'</article>';
+  }
+  function history() {
+    const dates=getDays(+$('range').value).reverse();
+    let count=0;
+    const entries=dates.map(date=>{
+      const list=Object.keys(names).filter(k=>rows[k]?.days?.[date]);
+      if (!list.length) return '';
+      count++;
+      const issues=list.filter(k=>rows[k].days[date].issue);
+      const alerts=list.filter(k=>rows[k].days[date].notice);
+      const major=rows.delay?.days?.[date]?.major;
+      const info=[alerts.length&&alerts.length+' 個系統有公告',major&&'曾有 '+major+' 班晚 10 分以上',issues.length&&issues.length+' 項資料異常'].filter(Boolean).join(' · ');
+      return '<details id="day-'+date+'"><summary><span class="name">'+date.replaceAll('-',' / ')+'<small>'+ (info||'當日有 '+list.length+' 項服務紀錄')+'</small></span>'+arrow+'</summary><div class="inside">'+list.map(k=>{
+        const d=rows[k].days[date];
+        return '<div class="daily"><b>'+names[k]+'</b><span>'+metric(d)+'</span></div>'+(d.notice?'<p class="advice">'+html(d.notice)+'</p>':'');
+      }).join('')+'</div></details>';
+    }).join('');
+    $('timeline').innerHTML=entries||'<p class="none">這段時間還沒有檢查紀錄。</p>';
+    if(count===1) $('timeline').querySelector('details').open=true;
+  }
+  function render(){
+    const expanded=[...document.querySelectorAll('details[open][id]')].map(n=>n.id);
+    const focus=document.activeElement;
+    const restore=focus?.dataset.id?focus.closest('section')?.id+' button[data-id="'+focus.dataset.id+'"]':null;
+    const rail=Object.keys(operators).map(railState);
+    const status=Object.keys(names).map(state);
+    const unknown=rail.some(([k])=>k==='grey'), issues=rail.filter(([k])=>k==='amber').length;
+    const faults=status.filter(k=>!['ok','empty','unknown'].includes(k)).length;
+    let level,headline,sub;
+    if (tab==='history') {
+      level='grey';headline='最近 90 天的紀錄';sub='只列出有檢查紀錄的日期，點開可看各項結果。';
+    } else if (tab==='services') {
+      level=faults?'amber':status.every(k=>k==='ok')?'good':'grey';
+      headline=faults?faults+' 項資料需要留意':level==='good'?'服務檢查正常':'部分服務等待更新';
+      sub=status.filter(k=>k==='ok').length+' / '+status.length+' 項近期檢查正常。資料異常不代表列車停駛。';
+    } else {
+      level=issues?'amber':unknown?'grey':'good';
+      headline=issues?issues+' 個系統有營運公告':unknown?'部分營運資訊待確認':'目前沒有異常公告';
+      const d=now('delay');
+      sub=state('delay')==='ok'?'臺鐵 '+d.major+' 班晚 10 分鐘以上，資料時間 '+when(d.timeAt)+'。':
+        offline?'仍可前往下方的官方網站。':'公告顯示全線狀況，個別車次仍可能誤點。';
+    }
+    const query=tab==='rail' && !offline && ['unknown','stale'].includes(state('delay')) && !(limit.get('delay')>Date.now())
+      ? '<button class="quick" data-id="delay">查最新臺鐵誤點</button>' : '';
+    $('overview').innerHTML='<div class="banner '+level+'"><div class="signal" aria-hidden="true"><i></i><i></i><i></i></div><div><strong>'+headline+'</strong><p>'+sub+'</p>'+query+'</div></div>';
+    $('at').textContent=checked?'摘要讀取 '+when(checked)+' · 台灣時間':'暫時無法取得摘要';
+    $('operators').innerHTML=Object.keys(operators).map(operator).join('');
+    $('components').innerHTML=Object.keys(names).map(source).join('');
+    history();
+    for(const id of expanded) if($(id)) $(id).open=true;
+    if (restore) document.querySelector('#'+restore)?.focus({preventScroll:true});
+  }
+  function change(){
+    tab=['services','history'].includes(location.hash.slice(1))?location.hash.slice(1):'rail';
+    for(const a of document.querySelectorAll('.parts a')){
+      const current=a.hash==='#'+tab;
+      if(current) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+      $(a.hash.slice(1)).hidden=!current;
+    }
+    if (checked||offline) render();
+  }
+  function showError(message){
+    $('warning').textContent=message;
+    $('warning').hidden=!message;
+  }
+  async function request(path){
+    const r=await fetch(API+path,{signal:AbortSignal.timeout(13500)});
+    if(!r.ok) throw new Error('unavailable');
+    return r.json();
+  }
+  async function read(){
+    if(busy)return;
+    busy=true;
+    $('refresh').disabled=true;
+    try{
+      const data=await request('');
+      if (!data.rows?.site || !data.at) throw new Error('invalid summary');
+      rows=data.rows; checked=data.at; offline=false;
+      for (const [id,s] of Object.entries(recent)) if (rows[id] && s.at>(now(id)?.at||0)) rows[id].now=s;
+      showError(data.missing?'部分歷史紀錄暫時無法讀取。':'');
+    }catch{
+      offline=true;showError('暫時連不上狀態服務。請稍後重新整理，或直接查看下方的官方資訊。');
+    }finally{busy=false;$('refresh').disabled=false;render()}
+  }
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('button[data-id]');
+    if(!b||b.disabled)return;
+    const id=b.dataset.id;
+    const openDelays=b.classList.contains('quick');
+    if(limit.get(id)>Date.now())return;
+    limit.set(id,Date.now()+60000);
+    b.disabled=true;b.textContent='查詢中';
+    try{
+      const s=await request('/'+id);
+      if(!s.at||!labels[s.state])throw new Error();
+      recent[id]=s;
+      (rows[id]||={days:{}}).now=s;
+      if(!offline)showError('');
+      if(s.state==='limit')limit.set(id,Date.now()+120000);
+    } catch { showError(names[id]+'暫時查不到，稍後可重新查詢。'); }
+    render();
+    if (openDelays && tab==='rail') {
+      $('op-tra').open=true;
+      $('op-tra').scrollIntoView({block:'nearest'});
+      $('op-tra').querySelector('summary').focus({preventScroll:true});
+    }
+    setTimeout(()=>{document.querySelectorAll('button[data-id="'+id+'"]').forEach(el=>{el.disabled=false;el.textContent='查最新'})},Math.max(0,limit.get(id)-Date.now()));
+  });
+  function point(strip,i) {
+    i=Math.max(0,Math.min(i,29));
+    const item=strip.children[i],date=item.dataset.day,article=strip.closest('article');
+    const output=article.querySelector('.reading');
+    const d=rows[article.dataset.source]?.days[date];
+    output.hidden=false;
+    output.textContent=date+'　'+metric(d);
+    strip.setAttribute('aria-valuenow',i+1);
+    strip.setAttribute('aria-valuetext',output.textContent);
+    strip.querySelector('.picked')?.classList.remove('picked');
+    item.classList.add('picked');
+  }
+  const track=e=>{
+    const strip=e.target.closest('.strip');
+    if(!strip||e.type==='pointermove'&&e.pointerType!=='mouse')return;
+    const r=strip.getBoundingClientRect();
+    point(strip,Math.floor((e.clientX-r.left)/r.width*30));
+  };
+  $('components').addEventListener('click',track);
+  $('components').addEventListener('pointermove',track);
+  $('components').addEventListener('keydown',e=>{
+    if(!e.target.matches('.strip')||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const index=+e.target.getAttribute('aria-valuenow')-1;
+    point(e.target,e.key==='Home'?0:e.key==='End'?29:index+(e.key==='ArrowRight'?1:-1));
+  });
+  document.querySelector('.parts').onclick=e=>{
+    const link=e.target.closest('a');
+    if(!link||e.metaKey||e.ctrlKey||e.shiftKey)return;
+    e.preventDefault();
+    if(location.hash!==link.hash) window.history.pushState(null,'',link.hash);
+    change();
+  };
+  window.addEventListener('hashchange',change);
+  $('range').onchange=history;
+  $('refresh').onclick=read;
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>120000)read()});
+  setInterval(()=>{if(!document.hidden && navigator.onLine)read()},5*60000);
+  change();read();
+})();

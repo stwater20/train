@@ -620,3 +620,19 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
   .live #layerPanel{z-index:1}
   .live #nearList button{gap:5px;min-height:38px}
 }
+.live .update-row,.live .trip-info{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.live .update-row a,.live #tripShare{font-size:13px;font-weight:650;text-decoration:none;color:var(--accent);white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;background:none;border:0;padding:0 3px}
+.live #bShare{border:0;border-radius:11px;width:42px;height:44px;color:var(--ink);display:grid;place-items:center;background:var(--glass-3);flex:none}
+.live .tpanel{max-height:calc(100dvh - 124px);overflow-y:auto;overscroll-behavior:contain;background:var(--bg)}
+.live .rail-menu{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.live .rail-menu>*{background:var(--glass-3);color:var(--ink);text-decoration:none;border:1px solid var(--stroke);border-radius:10px;font-size:14px;font-weight:650;display:grid;place-items:center;min-height:44px}
+.live .rail-menu>*:hover,.live #bShare:hover{background:var(--glass-4)}
+.live .board .fhead h2{min-width:0;text-wrap:balance}
+@media(max-width:760px){
+ .live #follow .fact button,.live #follow .fact a{padding-inline:8px;min-height:44px}
+ .live .board #bClose,.live #fClose{height:42px;width:42px}
+ .live #bSwap{min-height:42px}
+ .live .board .fhead{gap:5px}
+ .live #bTitle{font-size:16px}
+}
+.live #photoGuide{display:flex;align-items:center;min-height:44px;color:var(--accent);font-weight:650;text-underline-offset:4px}
