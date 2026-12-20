@@ -4,7 +4,7 @@ import re
 from html import escape
 from pathlib import Path
 
-VERSION = '2026122023'
+VERSION = '2026122024'
 TITLE = '台鐵列車動態地圖｜臺鐵、高鐵、捷運列車即時位置與誤點查詢'
 DESC = ('在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。'
         '查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。')
@@ -22,7 +22,7 @@ FAQ = [
     ('台北到高雄火車多少錢、要多久？', '每條熱門路線都有自己的頁面，例如「台北到高雄火車」會並列高鐵與台鐵的票價、最快與一般行車時間、首末班和直達時刻表；其他兩站可以用左側「查路線」查接下來的班次與票價。'),
     ('可以看 3D 地形嗎？', '可以。按右下角的「3D」會打開真實地形與山體陰影並把地圖傾斜，看得到中央山脈，列車沿著山谷、海岸跑；網址加上 ?3d=1 可以直接分享 3D 畫面。'),
     ('電影視角怎麼看？', '按「電影視角」跟著一班列車看沿線地圖，也能先搜尋車次再進入。鏡頭會自動切換，按「鏡位」可以固定視角。按「離開」就會回到原本的地圖。'),
-    ('可以邊聽音樂邊追蹤列車嗎？', '可以。按「配樂」選擇三首原創曲或貼上 YouTube 影片網址。電影視角會依時段與地點選曲。追蹤列車時，車頭燈會隨音樂強弱變化。在配樂面板關掉「音樂光效」就能只聽歌。'),
+    ('可以邊聽音樂邊追蹤列車嗎？', '可以。按「配樂」選擇三首原創曲或貼上 YouTube 影片網址。電影視角會依時段與地點選曲。追蹤列車時，車頭燈會隨音樂強弱變化。開啟「DJ 模式」可讓整張地圖跟拍，也能關閉「列車跟拍」只聽歌。'),
 ]
 
 
@@ -230,8 +230,8 @@ def main_page(root, site, brand, stations, routes=''):
   <dl class="faq">{faq}</dl>
   {routes}
   {station_index(stations)}
-  <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>
-  <p><a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · <a href="/metro/fare/">淡水信義線票價表</a> · {brand('live')}</p>
+
+  <p><a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · <a href="/metro/fare/">淡水信義線票價表</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand('live')}</p>
 </footer>'''
     return render(root, site, brand, path, TITLE, DESC, '台灣列車即時動態', ld, about)
 
@@ -339,8 +339,8 @@ def station_page(root, site, brand, stations, key, sid, coords, routes=''):
   {routes}
   <h2>常見問題</h2>
   <dl class="faq">{''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in faq)}</dl>
-  <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>
-  <p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · {brand('live')}</p>
+
+  <p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand('live')}</p>
 </footer>'''
     return render(root, site, brand, path, title, desc, full + ' 列車動態', ld, about, st=f'{key}-{sid}')
 

@@ -281,8 +281,8 @@ def route_page(root, site, brand, od, stations, key):
         f'<h2>相關路線與車站</h2><p class="stlinks">{"".join(stl)}</p>',
         f'<h3>從{escape(an)}出發</h3><p class="stlinks">{links(from_a)}</p>' if from_a else '',
         f'<h3>到{escape(bn)}</h3><p class="stlinks">{links(to_b)}</p>' if to_b else '',
-        '<p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>',
-        f'<p><a href="/live/">全台列車即時動態</a> · <a href="/live/route/">熱門路線</a> · <a href="/">火車駕駛模擬器</a> · {brand("live")}</p>',
+
+        f'<p><a href="/live/">全台列車即時動態</a> · <a href="/live/route/">熱門路線</a> · <a href="/">火車駕駛模擬器</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand("live")}</p>',
         '</footer>'] if x)
     return render(root, site, brand, path, title, desc, f'{an}到{bn}火車', ld, about, trip=f'{an}|{bn}')
 
@@ -306,8 +306,8 @@ def route_index(root, site, brand, od):
             {'@type': 'ListItem', 'position': 3, 'name': '熱門路線', 'item': site + path}]}]}
     about = (f'<footer class="about"><nav class="crumbs"><a href="/live/">列車即時動態</a> › 熱門路線</nav>'
              f'<h2>台灣火車路線一覽</h2><p>{escape(desc)}其他車站可以用上方地圖的「查路線」查詢。</p>{popular(od, False)}{blocks}'
-             '<p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>'
-             f'<p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · {brand("live")}</p></footer>')
+
+             f'<p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand("live")}</p></footer>')
     return render(root, site, brand, path, title, desc, '台灣火車路線一覽', ld, about)
 
 

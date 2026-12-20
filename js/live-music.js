@@ -10,7 +10,7 @@
   const store = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
   store.bpm = store.bpm || {};
-  const beat = window.liveBeat = { on:false, strength:0, bar:0, update };
+  const beat = window.liveBeat = { on:false, strength:0, bar:0, phase:0, pulse:0, dj:false, update };
   let player = null, ready = false, playing = false, vid = '', bpm = 120, offset = 0, taps = [];
   let clock = { t:0, at:0, rate:1 }, lastFollow, lastCheck = 0;
 
@@ -21,13 +21,31 @@
     { id:'coast', bpm:68, name:'海線末班', genre:'夜曲' },
   ];
   win.querySelector('.mhead').insertAdjacentHTML('afterend', `
+    <div class="musicSources" role="group" aria-label="配樂來源">
+      <button id="sourceScore" aria-pressed="true">鐵道原聲</button><button id="sourceVideo" aria-pressed="false">YouTube</button>
+    </div>
     <div class="score">
-      <div class="scoreHead"><b>鐵道原聲</b><button id="scoreFx" title="追蹤列車或進入電影視角時，車燈隨音樂明暗變化">音樂光效</button><button id="scoreAuto">自動選曲</button></div>
+      <div class="scoreHead"><button id="scoreAuto">自動選曲</button><small>依時段與地點</small></div>
       ${tracks.map((t,i) => `<button data-track="${i}"><span>0${i+1}</span>${t.name}<small>${t.genre}</small></button>`).join('')}
       <div class="scoreVolume"><button id="scorePlay">播放</button>
         <input id="scoreVolume" type="range" min="0" max="100" aria-label="配樂音量">
         <output id="scoreLevel" for="scoreVolume"></output></div>
     </div>`);
+  win.insertAdjacentHTML('beforeend', `
+    <div class="musicFx" role="group" aria-label="音樂光效">
+      <button id="scoreFx">列車跟拍</button>
+      <button id="scoreDJ" aria-pressed="false" title="列車與地圖隨節拍變化">DJ 模式</button>
+    </div>`);
+  function source(video) {
+    if (!video && vid) stopVideo();
+    win.classList.toggle('video-tab',video);
+    $('sourceScore').setAttribute('aria-pressed',!video);
+    $('sourceVideo').setAttribute('aria-pressed',video);
+    if (video && !$('mUrl').value) $('mUrl').value = store.last || '';
+    sync();
+  }
+  $('sourceScore').onclick = () => source(false);
+  $('sourceVideo').onclick = () => source(true);
   const audio = new Audio();
   audio.id = 'liveAudio'; audio.loop = true; audio.preload = 'none';
   win.append(audio);
@@ -58,7 +76,7 @@
     $('scoreAuto').setAttribute('aria-pressed', auto);
     $('scorePlay').textContent = on ? '暫停' : '播放';
     win.querySelectorAll('[data-track]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.track === index && !vid));
-    win.querySelector('.mhead b').textContent = on ? tracks[index].name : '配樂';
+    win.querySelector('.mhead b').textContent = vid === 'cg827JeX9ws' ? 'Midnight Drift' : vid ? 'YouTube' : on ? tracks[index].name : '配樂';
     $('musicBtn').classList.toggle('sounding', on || playing);
     const status = $('filmSoundText');
     if (status) status.textContent = vid ? 'YouTube' : on ? tracks[index].name : '配樂';
@@ -74,7 +92,7 @@
   function resume(fadeIn = false) {
     setVolume();
     if (fadeIn) audio.volume = 0;
-    if (vid) stopVideo();
+    if (vid || win.classList.contains('video-tab')) source(false);
     label('');
     const id = tracks[index].id;
     if (audio.dataset.track !== id) {
@@ -149,9 +167,8 @@
       filmSession = null; sync();
     },
     toggle() {
-      if (win.classList.contains('mini')) win.classList.remove('mini');
+      if (vid || win.classList.contains('mini')) win.classList.toggle('mini');
       else win.hidden = !win.hidden;
-      if (vid && win.hidden) player?.pauseVideo?.();
       sync();
     },
   };
@@ -202,7 +219,11 @@
         events: {
           onReady({target}) { if (target !== player || win.hidden) return; ready = true; player.playVideo(); },
           onAutoplayBlocked() { label('請點影片開始播放'); },
-          onError() { label('這支影片不能嵌入播放，換一支試試'); },
+          onError({data,target}) {
+            if (target !== player) return;
+            playing = false; sync();
+            label('YouTube 暫時無法播放（' + data + '），可換一支影片或選鐵道原聲');
+          },
           onStateChange({ data, target }) {
             if (target !== player) return;
             playing = data === 1; sync();
@@ -231,10 +252,28 @@
   const enabled = () => store.fx !== false && !motion.matches;
   function fxSetting() {
     fx.disabled = motion.matches;
+    $('scoreDJ').disabled = motion.matches;
+    if (!enabled()) beat.dj = false;
+    $('scoreDJ').setAttribute('aria-pressed',beat.dj);
+    if ($('filmDJ')) {
+      $('filmDJ').setAttribute('aria-pressed',beat.dj);
+      $('filmDJ').disabled = motion.matches;
+    }
     fx.setAttribute('aria-pressed', enabled());
     fx.title = motion.matches ? '已依系統的減少動態效果設定關閉' : '追蹤列車或進入電影視角時，車燈隨音樂明暗變化';
   }
   fx.onclick = () => { store.fx = !enabled(); save(); fxSetting(); };
+  $('scoreDJ').onclick = () => {
+    if (motion.matches) return;
+    beat.dj = !beat.dj;
+    if (beat.dj) {
+      store.fx = true;
+      if (vid) { if (!playing) player?.playVideo?.(); }
+      else if (audio.paused) { store.quiet = false; resume(true); }
+      save();
+    }
+    fxSetting();
+  };
   motion.addEventListener('change', fxSetting);
   fxSetting();
 
@@ -248,7 +287,7 @@
     }
     const native = !vid && !audio.paused && !audio.muted && audio.volume > 0 && +volume.value > 0 && audio.readyState >= 2;
     if (!enabled() || document.hidden || !(native || (yt && !player?.isMuted?.() && player?.getVolume?.() !== 0))) {
-      if (beat.on) { beat.on = false; beat.strength = 0; bars.forEach(b => b.style.removeProperty('transform')); }
+      if (beat.on) { beat.on = false; beat.strength = beat.pulse = 0; bars.forEach(b => b.style.removeProperty('transform')); }
       return;
     }
     if (native && !loading) {
@@ -266,8 +305,11 @@
     const i = Math.floor(sample);
     const energy = level(i) + (level(i + 1) - level(i)) * (sample - i);
     beat.bar = b/4 - Math.floor(b/4);
+    beat.phase = b - Math.floor(b);
+    beat.phrase = b/16 - Math.floor(b/16);
     const pulse = (.5 + .5 * Math.cos(2 * Math.PI * b)) ** 2;
     const gain = native ? Math.min(1, audio.volume / (+volume.value / 100)) : 1;
+    beat.pulse = pulse * gain * Math.min(1,energy * 1.65);
     const target = gain * energy * (.46 + pulse * (.44 + .1 * Math.cos(2 * Math.PI * beat.bar)));
     const dt = Math.min(100, ts - lastTick);
     beat.strength += (target - beat.strength) * (1 - Math.exp(-dt / (beat.strength < target ? 52 : 155)));
@@ -309,16 +351,32 @@
   };
   $('mMin').onclick = () => win.classList.toggle('mini');
   $('musicBtn').onclick = () => {
+    if (!win.hidden && vid) { win.classList.toggle('mini'); return; }
     win.hidden = !win.hidden; $('musicBtn').setAttribute('aria-expanded', String(!win.hidden));
     if (!win.hidden) win.classList.remove('mini');
     if (win.hidden && vid) player?.pauseVideo?.();
     if (!win.hidden && !vid && !$('mUrl').value) $('mUrl').value = store.last || '';
   };
-  // 拖曳標題列移動視窗，位置記住
+  // 側欄依實際播放器位置留白，包含舊版儲存的拖曳位置。
+  function reserve() {
+    const side = $('side');
+    if (win.hidden || filmSession || innerWidth <= 760) {
+      side.style.removeProperty('max-height');
+      if (side.classList.contains('music-away')) side.classList.remove('music-away');
+      return;
+    }
+    const panel = side.getBoundingClientRect(), rect = win.getBoundingClientRect();
+    const space = rect.top - panel.top - 12;
+    const near = panel.right + 6 > rect.left;
+    side.classList.toggle('music-away',near && space < 76);
+    if (near) side.style.maxHeight = Math.max(76,space) + 'px';
+    else side.style.removeProperty('max-height');
+  }
   const head = win.querySelector('.mhead');
   const place = (x, y) => {
     x = Math.max(4, Math.min(innerWidth - win.offsetWidth - 4, x)); y = Math.max(76, Math.min(innerHeight - win.offsetHeight - 6, y));
     Object.assign(win.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+    reserve();
     return [x, y];
   };
   head.addEventListener('pointerdown', e => {
@@ -331,9 +389,12 @@
   });
   function restorePosition() {
     if (innerWidth <= 760) win.removeAttribute('style');
-    else if (store.pos && !win.hidden) place(...store.pos);
+    else if (store.pos && !win.hidden && !filmSession) place(...store.pos);
+    reserve();
   }
   window.addEventListener('resize', restorePosition);
   new ResizeObserver(restorePosition).observe(win);
+  new MutationObserver(restorePosition).observe(win,{attributes:true,attributeFilter:['hidden','class']});
+  new MutationObserver(reserve).observe($('side'),{attributes:true,attributeFilter:['class']});
   showBpm();
 })();

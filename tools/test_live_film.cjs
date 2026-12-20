@@ -66,6 +66,15 @@ async function test() {
     await playing();
     await wait(1200);
     await snap('music');
+    assert.match(await el('#film .filmTop a').innerText(),/SecTools.tw/);
+    await click('#scoreDJ');
+    await page.waitForFunction(()=>liveBeat.dj && liveBeat.on && liveBeat.pulse > .4);
+    await click('#filmSound');
+    await click('#filmAngle');
+    await wait(4800);
+    await snap('dj');
+    await click('#filmDJ');
+    assert.equal(await page.evaluate(()=>liveBeat.dj),false);
     await page.keyboard.press('Escape');
     assert.ok(await el('#film').isHidden());
     assert.ok(await el('#liveAudio').evaluate(a => a.paused));
@@ -165,6 +174,7 @@ async function test() {
       } };
     });
     await click('#musicBtn');
+    await click('#sourceVideo');
     await click('#mDemo');
     await reactive();
     assert.equal(await el('#mBpm').innerText(),'100');
@@ -174,6 +184,7 @@ async function test() {
     await page.evaluate(()=>mockVideo.muted=false); await reactive();
     await click('#mClose'); await quiet();
     await click('#musicBtn');
+    await click('#sourceScore');
     await click('[data-track="0"]'); await playing();
     await click('[data-track="1"]');
     await page.waitForFunction(()=>document.querySelector('#liveAudio').src.endsWith('city.mp3'));

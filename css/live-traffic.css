@@ -80,5 +80,10 @@ html[data-theme=light] .live .layerRow>label i{color:#006a60}
 }
 @media(max-height:500px){
   .live #layerPanel{inset:70px auto auto 10px;position:fixed;max-height:calc(100dvh - 80px)}
-  .live #traffic{top:76px;bottom:auto;left:auto;right:12px}
+  .live main{min-height:0}
+  .live #side{overflow:hidden}
+  .live .music .mhead{position:sticky;top:0;z-index:1;background:var(--glass-2);border-radius:12px}
+}
+@media(max-height:500px) and (max-width:760px){
+  .live #traffic{top:112px;bottom:auto;left:auto;right:12px}
 }

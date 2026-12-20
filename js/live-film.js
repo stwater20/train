@@ -11,7 +11,8 @@
     <button id="filmStart">${cameraIcon}電影視角</button>
     <section id="film" aria-label="電影視角" hidden>
       <div class="filmTop">
-        <a href="/" aria-label="回火車駕駛模擬器首頁"><img width="30" height="30" src="/icons/icon.svg" alt="">台灣鐵道</a>
+        <a href="/" aria-label="SecTools.tw 台灣鐵道首頁"><img width="30" height="30" src="/icons/icon.svg" alt=""><span>台灣鐵道<small>SecTools.tw</small></span></a>
+        <button id="filmDJ" type="button" aria-label="DJ 模式" aria-pressed="false" title="列車與地圖隨音樂變化">DJ</button>
         <button id="filmSound" aria-controls="music" aria-label="選擇配樂" aria-expanded="false">
           <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M5 3 16 1v12a2.7 2.7 0 1 1-1.8-2.5V5L7 6.5V15a2.7 2.7 0 1 1-2-2.6z"/></svg>
           <span id="filmSoundText">配樂</span>
@@ -152,13 +153,15 @@
     map.jumpTo(opts);
   }
   // 每節車的前後端各自投影，依遠近畫側板、端面和車頂。長度是地圖示意比例。
-  function drawConsist(c, t, paint, track, zoom, pitch, width) {
+  function drawConsist(c, t, paint, track, zoom, pitch, width, rhythmTrain) {
     const count = t.sys === 'trtc' ? 4 : t.sys === 'thsr' ? 7 : 6;
     const length = Math.min(width * .78 / count, 56, 36 * 2 ** ((zoom - 15) * .57));
     const tilt = pitch * Math.PI / 180, cos = Math.cos(tilt);
     const joints = Array.from({length:count + 1}, (_, i) => track((i - count / 2) * length));
     const music = window.liveBeat;
     const strength = music?.on ? music.strength : 0;
+    const dj = music?.on && music.dj;
+    if (music?.on) rhythmTrain(c,track,length*count/2,Math.max(6,length*.24));
     // 琥珀色的反光沿實際曲線掠過車廂，每小節一次，前後兩端漸淡。
     const glint = music?.on ? music.bar * (count + 3) - 1.5 : -10;
     if (strength > .01) {
@@ -202,7 +205,7 @@
       if (sheen > .04) { c.shadowBlur = 10 * sheen; c.shadowColor = '#ffca75'; }
       for (let k = 4; k <= 46; k += 5) {
         if ((front && k > 40) || (tail && k < 10)) continue;
-        rect(k % 2 ? '#ffd294' : '#fff1bd',k,2,3.7,3.3);
+        rect(dj ? (sheen>.16 ? '#fff' : (i%2 ? '#fe8aef' : '#48edff')) : k % 2 ? '#ffd294' : '#fff1bd',k,2,3.7,3.3);
       }
       c.shadowBlur = 0;
       for (const door of [10,39]) {
@@ -229,6 +232,13 @@
       roof.addColorStop(0, '#8896a6'); roof.addColorStop(.3, '#fffef5'); roof.addColorStop(.73, paint.body); roof.addColorStop(1, '#8996a4');
       rect(roof, .7,-6,52.6,12);
       rect(paint.s1,1,4.8,52,1.2); rect(paint.s1,1,-6,52,1.2);
+      if (dj) {
+        c.save();
+        c.globalAlpha=.4+music.pulse*.54;
+        c.shadowBlur=6; c.shadowColor= i%2 ? '#f827ff' : '#00ccff';
+        rect(c.shadowColor,1,-6,52,1.8); rect(c.shadowColor,1,4.2,52,1.8);
+        c.restore();
+      }
       for (const hatch of [13,30]) {
         rect('#a3adba',hatch,-3.5,10,7);
         for (let k = 1; k < 10; k += 2) rect('#5d6b7c',hatch + k,-2.6,.9,5.2);
@@ -321,6 +331,8 @@
   $('filmTry').onclick = () => { showStatus('正在重新載入班次…'); context.retry(); };
   $('filmBack').onclick = leave;
   sound.onclick = () => score?.toggle();
+  $('filmDJ').disabled = reduced.matches;
+  $('filmDJ').onclick = () => $('scoreDJ').click();
   const syncPanel = () => sound.setAttribute('aria-expanded', String(!$('music').hidden));
   new MutationObserver(syncPanel).observe($('music'), {attributes:true, attributeFilter:['hidden']});
   $('filmExit').onclick = leave;

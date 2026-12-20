@@ -514,6 +514,122 @@ function livery(t) {
   if (t.sys === 'trtc') { const c = net.metro.colors[t.line] || '#888'; return { body: '#d8dde2', s1: c, s2: null, cab: '#1c2430', nose: 'short' }; }
   return LIVERY[t.code] || { body: '#e6e9ec', s1: tTra(t)[0], s2: null, cab: '#1c2430', nose: 'short' };
 }
+// 只有主動開啟 DJ 模式才改變地圖。所有動作以播放進度為時鐘，暫停時不繪製。
+const tau = 2 * Math.PI;
+function rhythmMap(m, focus, filming) {
+  const light = theme() === 'light';
+  const [x,y] = focus ? toScreen(focus.x,focus.y) : [W/2,H/2];
+  const span = Math.hypot(W,H);
+  const amp = m.strength, pulse = m.pulse, hue = 224 + 56 * Math.sin(tau*m.phrase);
+  ctx.save();
+  if (light) { ctx.fillStyle = 'rgba(14,16,59,.33)'; ctx.fillRect(0,0,W,H); }
+  const glow = ctx.createRadialGradient(x,y,0,x,y,span*.62);
+  glow.addColorStop(0,'rgba(27,8,72,0)');
+  glow.addColorStop(.52,'hsla('+hue+',85%,48%,.12)');
+  glow.addColorStop(1,'hsla('+(hue+42)+',92%,47%,'+(.35+amp*.35)+')');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation = 'lighter';
+  // 兩道波紋從目前的車輛向外傳遞，避免在拍點瞬間切換整張底圖的亮度。
+  for (let j=0;j<2;j++) {
+    const q = (m.bar+j/2)%1;
+    const radius = (16+q*span*.44);
+    ctx.strokeStyle = j ? '#ef87fe' : '#62eeff';
+    ctx.globalAlpha = Math.sin(q*Math.PI) * (1-q) * (.24 + amp*.34);
+    ctx.lineWidth = 1 + pulse*2;
+    ctx.beginPath(); ctx.ellipse(x,y,radius,radius*(1-map.getPitch()/132),0,0,tau); ctx.stroke();
+  }
+  // 光點錨定在列車位置，隨地圖縮放。遠景只畫可見範圍的車輛。
+  if (!filming || !focus) {
+    ctx.globalAlpha = .26+amp*.47;
+    const r = 5 + pulse*5;
+    for (let i=0;i<shown.length;i+=Math.max(1,Math.ceil(shown.length/100))) {
+      const t=shown[i], [u,v]=toScreen(t.x,t.y);
+      if (u<0 || u>W || v<0 || v>H) continue;
+      ctx.fillStyle = i%2 ? '#6348ec' : '#097cbb';
+      ctx.beginPath(); ctx.arc(u,v,r,0,tau); ctx.fill();
+    }
+  }
+  // 窄幅光譜沿兩側流動，振幅取自同一段音量包絡。
+  const n = Math.min(58, Math.floor(H/13));
+  ctx.lineCap='round'; ctx.lineWidth=2.3;
+  for (let dir=0;dir<2;dir++) {
+    const edge = dir ? W-3 : 3, sign = dir ? -1 : 1;
+    for (let j=0;j<n;j++) {
+      const t = j/n;
+      const wave = .5 + .24*Math.sin(tau*(t*3-m.bar)) + .23*Math.sin(tau*(t*8+m.phrase*4+dir/3));
+      const len = (5 + (amp*46+pulse*19)*wave)*Math.sin(t*Math.PI);
+      ctx.strokeStyle = 'hsl('+(hue+110*t+dir*42)+',96%,65%)';
+      ctx.globalAlpha = .28 + .58*wave;
+      const py = H*(.14 + t*.72);
+      ctx.beginPath(); ctx.moveTo(edge,py); ctx.lineTo(edge+len*sign,py); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// 循著車身的實際投影畫出雙側光軌。縮小成列車圖示時以行進切線描繪。
+function rhythmTrain(c, track, half, gap) {
+  const m = window.liveBeat;
+  if (!m?.on) return;
+  const dj = m.dj, light = theme() === 'light', pulse = m.pulse;
+  const end = half + gap * (dj ? 6 : 2.8), parts = dj ? 30 : 18;
+  const rail = [];
+  let prev = track(-end), p = track(-end + 1);
+  for (let j=0;j<=parts;j++) {
+    const next = track(-end + 2*end*(j+1)/parts);
+    const dx = next[0]-prev[0], dy = next[1]-prev[1], length = Math.hypot(dx,dy) || 1;
+    rail.push([p[0],p[1],-dy/length,dx/length]);
+    prev=p; p=next;
+  }
+  c.save(); c.lineCap='round'; c.lineJoin='round';
+  const colors = dj ? ['#00efff','#ff61d7'] : light ? ['#d46200','#e88609'] : ['#ffc363','#ffe6a3'];
+  for (let side=0;side<2;side++) {
+    const dir = side?1:-1;
+    const color = colors[side], offset = (gap + (dj?6:2) + pulse*(dj?6:2.5)) * dir;
+    c.strokeStyle = c.shadowColor = color;
+    c.shadowBlur = (dj?14:7) + pulse*5;
+    c.lineWidth = (dj ? 2.4 : 1.35) + pulse * 1.5;
+    const path = new Path2D();
+    for (const [x,y,nx,ny] of rail) path.lineTo(x+nx*offset, y+ny*offset);
+    c.globalAlpha = (dj ? .47 : .17) + m.strength * .47;
+    c.stroke(path);
+    // 每拍有前後兩束光滑過，一小節走完整列車。
+    const steps = dj?4:2;
+    for (let i=0;i<steps;i++) {
+      const pos = (m.bar + i/steps + side*.06)%1;
+      const index = pos*parts, j = Math.floor(index), a = rail[j], b = rail[j+1], f = index-j;
+      const dx = b[0]-a[0], dy = b[1]-a[1];
+      const x = a[0]+dx*f+(a[2]+(b[2]-a[2])*f)*offset;
+      const y = a[1]+dy*f+(a[3]+(b[3]-a[3])*f)*offset;
+      const len = Math.max(1,Math.hypot(dx,dy));
+      const size = Math.min(half*.35, (dj ? 16 : 9)+pulse*9);
+      c.globalAlpha = Math.min(1, Math.sin(pos*Math.PI)*1.7) * (.54+.45*pulse);
+      c.strokeStyle = dj || !light ? '#fffaf1' : '#b74705';
+      c.lineWidth = (dj ? 3.6 : 2.3) + pulse;
+      c.beginPath(); c.moveTo(x,y); c.lineTo(x-dx/len*size,y-dy/len*size); c.stroke();
+    }
+  }
+  c.shadowBlur=0;
+  const [hx,hy] = track(half);
+  const radius = Math.min(65, gap*(1.7 + m.strength*1.4) + (dj?20:12)*pulse);
+  const lamp = c.createRadialGradient(hx,hy,0,hx,hy,radius);
+  lamp.addColorStop(0,'#fffde5'); lamp.addColorStop(.25,dj?'#8effff':'#ffd65c');
+  lamp.addColorStop(1,dj?'#099dff00':'#ef740000');
+  c.globalAlpha = .44 + pulse*.5; c.fillStyle=lamp;
+  c.fillRect(hx-radius,hy-radius,2*radius,2*radius);
+  if (dj) {
+    // 車頭散出的碎光，方位和生命週期都綁定樂句，回捲時可重現。
+    for (let i=0;i<28;i++) {
+      const q = (m.bar*2 + i*.618)%1, a = i*2.4 + m.phrase*tau;
+      const r = (1+q*6)*gap, v = r + (1-q)*(5+10*pulse);
+      c.lineWidth=1+2*(1-q); c.globalAlpha=(1-q)*.83;
+      c.strokeStyle = colors[i%2]; c.beginPath();
+      c.moveTo(hx+r*Math.cos(a),hy+r*Math.sin(a)); c.lineTo(hx+v*Math.cos(a),hy+v*Math.sin(a)); c.stroke();
+    }
+  }
+  c.restore();
+}
 // 光效只落在選取的列車附近，強度由原聲的音量或 YouTube 節拍決定。
 function beatFx(r, nose, col, ang) {
   const music = window.liveBeat;
@@ -521,6 +637,7 @@ function beatFx(r, nose, col, ang) {
   const k = music.strength, size = Math.min(16, r);
   ctx.save();
   ctx.rotate(ang);
+  rhythmTrain(ctx,x=>[x,0],r,Math.min(14,Math.max(7,r*.34)));
   const R = size * (3.2 + k);
   const g = ctx.createRadialGradient(0, 0, size * .5, 0, 0, R);
   g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00');
@@ -561,7 +678,7 @@ function drawTrain(t, sel, filming) {
   const ang = Math.atan2(y2 - y, x2 - x);
   const s = pxPerDeg(), metro = t.sys === 'trtc', col = trainColor(t);
   if (filming && sel && s > 9000) {
-    window.liveFilm.drawConsist(ctx, t, livery(t), filmTrack(t, s), map.getZoom(), map.getPitch(), W);
+    window.liveFilm.drawConsist(ctx, t, livery(t), filmTrack(t, s), map.getZoom(), map.getPitch(), W, rhythmTrain);
     return;
   }
   const late = t.sys === 'tra' && t.live && t.delay >= 3 ? (t.delay >= 10 ? '#ff4d4d' : '#ffb23e') : null;
@@ -677,6 +794,7 @@ function frame(ts) {
   ctx.clearRect(0, 0, W, H);
   const focus = filming ? window.liveFilm.target : follow;
   window.liveBeat?.update(ts, !!focus);
+  if (window.liveBeat?.on && window.liveBeat.dj) rhythmMap(window.liveBeat,focus,filming);
   if (!filming) stationGlow(ts);
   if (focus) ctx.globalAlpha = filming ? .22 : .54;
   for (const t of shown) if (t !== focus) drawTrain(t, false, filming);

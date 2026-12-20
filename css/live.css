@@ -263,11 +263,7 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 .live .about h2{color:var(--ink);font-size:20px;margin-top:28px}
 .live .faq dt{font-weight:700;color:var(--ink);margin-top:14px}
 .live .faq dd{margin:4px 0 0}
-.live .support{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
-.live .support a{display:inline-flex;align-items:center;height:42px;padding:0 18px;border-radius:999px;font-weight:700;text-decoration:none}
-.live .support .bmc{background:#ffdd00;color:#202419!important}
-.live .support .kf{background:linear-gradient(135deg,#2fb4e6,#1c8fd0);color:#fff!important}
-
+.live .about a[href="https://sectools.tw/support"]{font:inherit;color:inherit;text-underline-offset:3px}
 /* 車站頁內容 */
 .live .about h3{color:var(--ink);font-size:15px;margin:18px 0 6px}
 .live .stlinks{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0}
@@ -301,7 +297,6 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 /* 手機 */
 /* 配樂視窗（YouTube）：預設在左下，標題列可拖曳 */
 .live .music{position:absolute;z-index:6;left:12px;bottom:16px;width:300px;padding:8px;border-radius:20px;background:var(--glass-2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--stroke);box-shadow:var(--shadow),var(--hi)}
-.live main:has(.music:not([hidden])) .side{max-height:calc(100% - 96px - 84px - 300px)}
 .live .mhead{display:flex;align-items:center;gap:8px;padding:2px 2px 8px 6px;cursor:grab;user-select:none;touch-action:none}
 .live .mhead b{font-size:14px;margin-right:auto}
 .live .mdot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);opacity:.35;flex:none}
@@ -325,7 +320,6 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 .live .music.mini :is(.mform,.mfoot){display:none}
 .live .music.mini .mhead{padding-bottom:2px}
 .live .music.mini #mMin{transform:rotate(180deg)}
-.live main:has(.music.mini:not([hidden])) .side{max-height:calc(100% - 96px - 84px - 60px)}
 @media (max-width:760px){
   .live .music{left:8px;right:8px;bottom:8px;width:auto}
   .live main.following .music:not(.mini){bottom:auto;top:66px}
