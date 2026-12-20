@@ -4,7 +4,7 @@ import re
 from html import escape
 from pathlib import Path
 
-VERSION = '2026122020'
+VERSION = '2026122021'
 TITLE = '台鐵列車動態地圖｜臺鐵、高鐵、捷運列車即時位置與誤點查詢'
 DESC = ('在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。'
         '查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。')

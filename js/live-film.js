@@ -21,6 +21,8 @@
       <div class="filmWait" role="status">
         <i aria-hidden="true"></i><span id="filmStatus"></span>
         <button id="filmPeak" hidden>看 07:30 尖峰回放</button>
+        <button id="filmTry" hidden>重新載入班次</button>
+        <button id="filmBack" hidden>返回地圖</button>
       </div>
       <div class="filmFoot">
         <div class="filmCaption">
@@ -52,11 +54,14 @@
   let context, map, target, saved, source, timer, restoreTime;
   let active = false, selected = false, next = false;
   let angle, started, last, lastCaption, inPoint;
-  function showStatus(text, offer = false) {
+  function showStatus(text, offer = false, failed = false) {
     update('filmStatus', text);
     wait.hidden = false;
-    wait.classList.toggle('busy', !offer);
+    wait.classList.toggle('busy', !offer && !failed);
     $('filmPeak').hidden = !offer;
+    update('filmPeak', failed ? '看 ' + context?.example() + ' 範例回放' : '看 07:30 尖峰回放');
+    $('filmTry').hidden = !failed;
+    $('filmBack').hidden = !failed;
     film.querySelector('.filmFoot').hidden = true;
   }
   function start(useSelection = false) {
@@ -76,7 +81,7 @@
     score?.enter();
     $('filmExit').focus({preventScroll:true});
     timer = setTimeout(() => {
-      if (!target && !$('filmPeak').hidden) return;
+      if (!target && (!$('filmPeak').hidden || !$('filmTry').hidden)) return;
       if (!target) {
         showStatus('地圖或班次載入較久，可離開後再試');
         wait.classList.remove('busy');
@@ -226,7 +231,7 @@
   }
   function caption(t, time, replay, speed) {
     const metro = t.sys === 'trtc';
-    const basis = replay ? '時刻表回放 ' + speed + '×' : metro ? '進站倒數推估' : t.live ? '即時誤點推估' : '時刻表推估';
+    const basis = typeof replay === 'string' ? replay + ' 範例回放' : replay ? '時刻表回放 ' + speed + '×' : metro ? '進站倒數推估' : t.live ? '即時誤點推估' : '時刻表推估';
     const station = metro ? t.nextName : t.stops[t.next]?.name;
     const info = [context.hm(time), basis];
     if (!replay && t.live && t.delay > 0) info.push('晚 ' + t.delay + ' 分');
@@ -255,7 +260,7 @@
           showStatus(replayable ? '這個時段沒有行駛中的列車' : '請先開啟臺鐵或高鐵圖層', replayable);
           wait.classList.remove('busy');
         } else if (status === 'down') {
-          showStatus('暫時讀不到班次，正在等待更新');
+          showStatus('暫時讀不到今天的班次', context.example() && context.canReplay(), true);
         }
         return;
       }
@@ -273,7 +278,7 @@
     }
     $('filmNext').disabled = shown.length < 2;
     if (ts - lastCaption > 500) {
-      caption(target, time, sim.on, sim.x);
+      caption(target, time, sim.sample?.date || sim.on, sim.x);
       lastCaption = ts;
     }
     camera(ts, target);
@@ -289,9 +294,11 @@
   };
   $('filmPeak').onclick = () => {
     restoreTime?.();
-    restoreTime = context.preview();
+    restoreTime = context.preview(!$('filmTry').hidden);
     showStatus('正在載入尖峰回放…');
   };
+  $('filmTry').onclick = () => { showStatus('正在重新載入班次…'); context.retry(); };
+  $('filmBack').onclick = leave;
   sound.onclick = () => score?.toggle();
   const syncPanel = () => sound.setAttribute('aria-expanded', String(!$('music').hidden));
   new MutationObserver(syncPanel).observe($('music'), {attributes:true, attributeFilter:['hidden']});

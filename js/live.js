@@ -104,7 +104,7 @@ const live = { tra: new Map(), traAt: 0, metro: [], metroAt: 0, alerts: [] };
 // 資料服務失敗時帶上原因：TDX 流量上限（429，代理轉成 502 {status:429}）或其他錯誤
 async function api(p) {
   let r;
-  try { r = await fetch(API + p, { cache: 'no-cache' }); } catch (e) { const err = new Error('offline'); err.offline = !navigator.onLine; throw err; }
+  try { r = await fetch(API + p, { cache: 'no-cache', signal:AbortSignal.timeout(12500) }); } catch (e) { const err = new Error('offline'); err.offline = !navigator.onLine; throw err; }
   if (r.ok) return r.json();
   const err = new Error(p + ' ' + r.status); err.status = r.status;
   try { const b = await r.json(); if (b.status === 429) err.limit = true; } catch (e) {}
@@ -126,27 +126,75 @@ function feedUI() {
   el.className = 'feed ' + cls; el.querySelector('span').textContent = txt; el.title = tip; el.dataset.tip = tip; el.hidden = false;
 }
 
+let ttTimer, ttBusy = false, example = null;
+const serviceDate = () => new Date(Date.now() + 28800000).toISOString().slice(0,10);
+function unpack(sys, records) {
+  return records.map(([no,code,detail,dir,from,head,list]) => ({
+    sys, no, code, detail, typeName:detail.replace(/\(.*\)/,''), dir, from, head,
+    stops:stopsOf(list.map(([id,arr,dep]) => ({ StationID:id, StationName:{Zh_tw:net.st[sys][id]?.[0] || id},
+      ArrivalTime:arr, DepartureTime:dep }))),
+  }));
+}
+async function daily(sys) {
+  const rail = sys === 'tra';
+  try {
+    const day = JSON.parse(localStorage.getItem('live-day-' + sys));
+    if (day?.date === serviceDate() && day.rows?.length && Date.now() - day.saved < 1800000) {
+      trains[sys] = unpack(sys, day.rows); return;
+    }
+  } catch {}
+  const data = await api(rail ? '/v3/Rail/TRA/DailyTrainTimetable/Today' : '/v2/Rail/THSR/DailyTimetable/Today');
+  const date = rail ? data.TrainDate : data[0]?.TrainDate;
+  if (date !== serviceDate()) throw new Error('expired timetable');
+  const rows = (rail ? data.TrainTimetables : data).map(t => {
+    const info = rail ? t.TrainInfo : t.DailyTrainInfo;
+    return [info.TrainNo, String(info.TrainTypeCode || ''), info.TrainTypeName?.Zh_tw || '', info.Direction,
+      info.StartingStationName.Zh_tw, info.EndingStationName.Zh_tw,
+      t.StopTimes.map(s => [s.StationID, s.ArrivalTime, s.DepartureTime])];
+  });
+  if (!rows.length) throw new Error('empty timetable');
+  trains[sys] = unpack(sys, rows);
+  try { localStorage.setItem('live-day-' + sys, JSON.stringify({ date, rows, saved:Date.now() })); } catch {}
+}
 async function loadTimetables(ttTry = 0) {
-  let fail = null;
+  if (ttBusy) return;
+  clearTimeout(ttTimer); ttBusy = true;
+  if (feed.tt === 'down') feed.tt = 'wait';
+  const missing = ['tra','thsr'].filter(sys => !trains[sys].length);
+  let fail;
   try {
-    const d = await api('/v3/Rail/TRA/DailyTrainTimetable/Today');
-    trains.tra = d.TrainTimetables.map(t => ({
-      sys: 'tra', no: t.TrainInfo.TrainNo, code: String(t.TrainInfo.TrainTypeCode), detail: t.TrainInfo.TrainTypeName.Zh_tw, typeName: t.TrainInfo.TrainTypeName.Zh_tw.replace(/\(.*\)/, ''),
-      head: t.TrainInfo.EndingStationName.Zh_tw, from: t.TrainInfo.StartingStationName.Zh_tw, dir: t.TrainInfo.Direction, stops: stopsOf(t.StopTimes),
+    await Promise.all(missing.map(async (sys,i) => {
+      if (i) await new Promise(resolve => setTimeout(resolve,650));
+      try { await daily(sys); }
+      catch (e) {
+        fail = e;
+        try {
+          const day = JSON.parse(localStorage.getItem('live-day-' + sys));
+          if (day?.date === serviceDate()) trains[sys] = unpack(sys,day.rows);
+        } catch {}
+      }
     }));
-  } catch (e) { fail = e; }
-  try {
-    const d = await api('/v2/Rail/THSR/DailyTimetable/Today');
-    trains.thsr = d.map(t => ({ sys: 'thsr', no: t.DailyTrainInfo.TrainNo, head: t.DailyTrainInfo.EndingStationName.Zh_tw, from: t.DailyTrainInfo.StartingStationName.Zh_tw, dir: t.DailyTrainInfo.Direction, stops: stopsOf(t.StopTimes) }));
-  } catch (e) { fail = fail || e; }
-  if (fail) {   // 讀不到就告訴使用者原因，並逐步拉長間隔重試
-    feed.tt = trains.tra.length || trains.thsr.length ? 'ok' : 'down'; feed.why = fail.limit ? 'limit' : fail.offline ? 'offline' : 'err'; feedUI();
-    note(fail.limit ? '資料服務的呼叫次數暫時達到上限，時刻表稍後自動重試' : '時刻表暫時讀不到，稍後自動重試');
-    if (ttTry < 6) { setTimeout(() => loadTimetables(ttTry + 1), 15000 * (ttTry + 1)); }
-    if (!trains.tra.length && !trains.thsr.length) return;
-  } else { feed.tt = 'ok'; feedUI(); }
+    if (missing.some(sys => !trains[sys].length)) {
+      try {
+        if (!example) example = await (await fetch('/live/timetable.json', { signal:AbortSignal.timeout(6000) })).json();
+        if (example.date === serviceDate()) {
+          for (const sys of missing) if (!trains[sys].length) trains[sys] = unpack(sys, example[sys]);
+        }
+      } catch {}
+    }
+  } finally { ttBusy = false; }
+  feed.tt = trains.tra.length || trains.thsr.length ? 'ok' : 'down';
+  const absent = missing.filter(sys => !trains[sys].length);
+  if (fail) {
+    feed.why = fail.limit ? 'limit' : fail.offline ? 'offline' : 'err';
+    if (absent.length) {
+      note((fail.limit ? '資料服務已達流量上限，' : '') + absent.map(sysLabel).join('、') + '時刻表暫時讀不到，稍後會重試');
+      if (ttTry < 6) ttTimer = setTimeout(() => loadTimetables(ttTry + 1), 20000 * (ttTry + 1));
+    } else note('使用今天已儲存的時刻表');
+  }
+  feedUI();
+  if (feed.tt === 'down' || sim.sample) return;
   if (ttTry && !fail) note('時刻表已恢復');
-  if (ttTry && fail) return;
   fromHash(); recentUI();
   if (document.activeElement === input) suggest();
   const qs = new URLSearchParams(location.search);
@@ -164,6 +212,7 @@ async function pollTra(retry = true) {
     live.traAt = Date.now();
     const src = Date.parse(d.UpdateTime || '') || Date.now(), age = Math.round((Date.now() - src) / 60000);
     const was = feed.tra; feed.tra = age >= 5 ? 'stale' : 'ok'; feed.age = age;
+    if (age >= 5) { live.tra.clear(); live.traAt = 0; }
     if (was === 'down') note('即時資料已恢復');
     $('updated').textContent = '資料時間 ' + hm(((src / 1000 + 8 * 3600) % 86400));
   } catch (e) {
@@ -177,7 +226,12 @@ async function pollTra(retry = true) {
   feedUI();
 }
 async function pollMetro(retry = true) {
-  try { live.metro = await api('/v2/Rail/Metro/LiveBoard/TRTC'); live.metroAt = Date.now(); feed.metro = 'ok'; }
+  try {
+    const metro = await api('/v2/Rail/Metro/LiveBoard/TRTC');
+    const at = Date.parse(metro[0]?.UpdateTime) || Date.now();
+    if (Date.now() - at > 180000) throw new Error('expired metro estimates');
+    live.metro = metro; live.metroAt = at; feed.metro = 'ok';
+  }
   catch (e) {
     if (retry) return void setTimeout(() => pollMetro(false), 5000);
     feed.metro = 'down'; feed.why = feed.why || (e.limit ? 'limit' : 'err');
@@ -606,8 +660,9 @@ function frame(ts) {
   if (!net || !map) return;
   const now = curSec();
   shown = [];
-  if (show.tra) for (const t of trains.tra) if ((t === follow || sim.on || live.tra.has(t.no) || live.traAt === 0 || withinWindow(t, now)) && place(t, now)) shown.push(t);
-  if (show.thsr) for (const t of trains.thsr) if (place(t, now)) shown.push(t);
+  const services = sim.sample || trains;
+  if (show.tra) for (const t of services.tra) if ((t === follow || sim.on || live.tra.has(t.no) || live.traAt === 0 || withinWindow(t, now)) && place(t, now)) shown.push(t);
+  if (show.thsr) for (const t of services.thsr) if (place(t, now)) shown.push(t);
   if (show.trtc && !sim.on && live.metro.length) {
     const m = metroTrains();
     if (follow && follow.sys === 'trtc') { const f = m.find(t => t.line === follow.line && t.dest === follow.dest && Math.hypot(t.x - follow.x, t.y - follow.y) < 0.01); if (f) follow = f; }
@@ -1184,7 +1239,10 @@ $('z3d').onclick = () => set3d(!is3d);
 }
 $('ztpe').onclick = () => { location.hash = 'taipei'; fromHash(); };
 $('fClose').onclick = () => select(null);
-$('feed').onclick = () => note($('feed').dataset.tip);
+$('feed').onclick = () => {
+  note($('feed').dataset.tip);
+  if (feed.tt === 'down') loadTimetables();
+};
 $('theme').onclick = () => {
   const t = theme() === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.theme = t;
@@ -1344,11 +1402,12 @@ $('randomF').onclick = () => {
   resize(); map.on('resize', resize); map.on('zoomend', retuneTerrain);
   window.liveFilm?.attach({
     map, hm, label, paint:paintJourney, coords:t => unproj(t.x, t.y), follow:() => follow,
-    canReplay:() => show.tra || show.thsr,
-    preview() {
+    canReplay:() => show.tra || show.thsr, retry:() => loadTimetables(), example:() => example?.date,
+    preview(sample) {
       const previous = {...sim};
+      if (sample) sim.sample = {date:example.date, tra:unpack('tra', example.tra), thsr:unpack('thsr', example.thsr)};
       setSim(7.5 * 3600, 10);
-      return () => { Object.assign(sim, previous); statT = boardT = 0; feedUI(); };
+      return () => { delete sim.sample; Object.assign(sim, previous); statT = boardT = 0; timeUI(); feedUI(); };
     },
   });
   // 使用者自己拖曳地圖就放開追蹤
