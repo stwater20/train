@@ -15,6 +15,7 @@ const TOKEN_URL = TDX + '/auth/realms/TDXConnect/protocol/openid-connect/token';
 const METRO = 'TRTC|KRTC|TYMC|KLRT|NTMC|NTALRT|NTDLRT|NTRT';
 
 // [路徑正規式, 快取秒數]
+/** @type {Array<[RegExp, number]>} */
 const ROUTES = [
   // 即時
   [/^\/v3\/Rail\/TRA\/TrainLiveBoard$/, 60],            // 臺鐵各車次目前所在車站與誤點

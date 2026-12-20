@@ -47,8 +47,20 @@ async function test() {
     await click('#filmSound');
     await click('[data-track="2"]');
     await playing();
+    const reactive = () => page.waitForFunction(() => liveBeat.on && liveBeat.strength > .08);
+    const quiet = () => page.waitForFunction(() => !liveBeat.on && liveBeat.strength === 0);
+    await reactive();
+    await page.waitForFunction(() => document.querySelector('#mDot i').style.transform);
+    await click('#scoreFx'); await quiet();
+    assert.ok(await el('#liveAudio').evaluate(a => !a.paused));
+    await click('#scoreFx'); await reactive();
+    await page.emulateMedia({reducedMotion:'reduce'}); await quiet();
+    await page.emulateMedia({reducedMotion:'no-preference'}); await reactive();
+    await el('#liveAudio').evaluate(a => a.muted=true); await quiet();
+    await el('#liveAudio').evaluate(a => a.muted=false); await reactive();
     assert.match(await el('#liveAudio').evaluate(a => a.src), /coast\.mp3/);
     await click('#scorePlay');
+    await quiet();
     assert.ok(await el('#liveAudio').evaluate(a => a.paused));
     await click('#scoreAuto');
     await playing();
@@ -134,6 +146,39 @@ async function test() {
     await el('#railOpening').waitFor({state:'detached',timeout:9000});
     assert.ok(await el('#liveAudio').evaluate(a => !a.src && a.paused));
     await snap('desktop');
+    // Exercise the iframe API callbacks without streaming a third-party video in CI.
+    await page.evaluate(() => {
+      window.YT = { Player:class {
+        constructor(node,options) {
+          this.events = options.events;
+          this.stamp = performance.now();
+          window.mockVideo = this;
+          setTimeout(()=>this.events.onReady({target:this}),0);
+        }
+        getCurrentTime(){ return (performance.now()-this.stamp)*this.getPlaybackRate()/1000; }
+        getPlaybackRate(){ return 1.25; }
+        isMuted(){ return this.muted; }
+        getVolume(){ return 50; }
+        playVideo(){ this.events.onStateChange({target:this,data:1}); }
+        pauseVideo(){ this.events.onStateChange({target:this,data:2}); }
+        destroy(){ this.pauseVideo(); }
+      } };
+    });
+    await click('#musicBtn');
+    await click('#mDemo');
+    await reactive();
+    assert.equal(await el('#mBpm').innerText(),'100');
+    await click('#mFaster');
+    assert.equal(await el('#mBpm').innerText(),'101');
+    await page.evaluate(()=>mockVideo.muted=true); await quiet();
+    await page.evaluate(()=>mockVideo.muted=false); await reactive();
+    await click('#mClose'); await quiet();
+    await click('#musicBtn');
+    await click('[data-track="0"]'); await playing();
+    await click('[data-track="1"]');
+    await page.waitForFunction(()=>document.querySelector('#liveAudio').src.endsWith('city.mp3'));
+    await reactive();
+    await click('#mClose'); await quiet();
     assert.deepEqual(errors,[]);
     console.log('Live film smoke OK');
   } finally { await browser.close(); }

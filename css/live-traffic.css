@@ -1,0 +1,84 @@
+/* 地圖圖層及即時資訊卡 */
+.live #traffic{position:absolute;z-index:6;top:86px;right:150px}
+.live main:is(.following,.boarding) #traffic,.live.traffic-on #empty{display:none}
+.live #layerBtn{background:var(--glass-2);border:1px solid var(--stroke-2);border-radius:26px;box-shadow:var(--shadow);
+  height:42px;display:flex;align-items:center;gap:7px;padding:0 16px;font-size:14px;font-weight:650;backdrop-filter:var(--blur)}
+.live #layerBtn svg{color:var(--accent);width:18px;height:18px}
+.live #layerBtn[aria-expanded=true],.live #layerBtn:hover{border-color:var(--accent)}
+.live #layerBtn span{background:var(--accent);color:var(--accent-ink);border-radius:20px;min-width:19px;font-size:12px}
+.live #layerPanel{position:absolute;top:50px;right:-136px;width:335px;padding:0 15px;max-height:calc(100dvh - 170px);
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--stroke-2);border-radius:20px;
+  background:var(--glass-2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow);font-size:14px}
+.live #layerPanel header,.live #layerPanel .layerRow>label,.live .layerRail,.live .layerFilter,.live .layerResults button{display:flex;align-items:center;gap:10px}
+.live #layerPanel header{justify-content:space-between;padding:10px 0 8px}
+.live #layerPanel h2{font-size:17px;margin:0;letter-spacing:.04em}
+.live #layerPanel #layerClose{font-size:23px;color:var(--muted);line-height:1;border:0;border-radius:50%;height:34px;width:34px;background:var(--glass-3)}
+.live .layerRow,.live .layerRail,.live #layerPanel footer{border-top:1px solid var(--stroke-2)}
+.live .layerRow>label{padding:13px 0;font-size:15px;font-weight:650;cursor:pointer;min-height:68px}
+.live .layerRow>label i{background:#00898520;color:#54dcca;display:grid;place-items:center;flex:none;width:37px;height:37px;border-radius:11px}
+html[data-theme=light] .live .layerRow>label i{color:#006a60}
+.live .layerRow[data-layer=road]>label i{color:var(--accent);background:var(--accent-soft)}
+.live .layerRow>label span{flex:1}
+.live .layerRow>label small{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;display:block;font-weight:450}
+.live .layerRow>label small.stale{color:var(--warm)}
+.live .layerRow input[role=switch]{flex:none;appearance:none;margin:0;width:42px;height:25px;border-radius:20px;border:1px solid var(--stroke-2);
+  background:var(--glass-4);cursor:pointer;display:grid;align-items:center;padding:0 3px}
+.live .layerRow input[role=switch]::after{content:"";height:17px;width:17px;border-radius:50%;background:var(--muted)}
+.live .layerRow input[role=switch]:checked{background:#087f73;border-color:#13ac98}
+.live .layerRow input[role=switch]:checked::after{margin-left:auto;background:white}
+.live .layerRow>div{padding:0 0 14px}
+.live .layerFilter{gap:7px}
+.live .layerRow :is(select,input[type=search]){border:1px solid var(--stroke-2);background:var(--glass-3);border-radius:9px;padding:0 9px;
+  font:inherit;font-size:13px;min-width:0;flex:1;width:100%;color:var(--ink);height:37px}
+.live .layerRow select option{color:var(--ink);background:var(--bg)}
+.live #busArea{max-width:44%}
+.live #roadDir{max-width:43%}
+.live #roadFind{margin-top:7px}
+.live .layerRow .layerLocate,.live .layerRow .layerRetry,.live #layerReplay button{padding:0 10px;margin-top:8px;height:34px;
+  border:1px solid var(--stroke);border-radius:9px;background:var(--glass-3);color:var(--ink);font-size:13px;font-weight:600}
+.live .layerRow .layerRetry{color:var(--warm);margin-left:5px}
+.live .layerResults{max-height:156px;overflow:auto;scrollbar-width:thin}
+.live .layerResults:empty{display:none}
+.live .layerResults button{display:flex;justify-content:space-between;margin-top:6px;min-height:35px;width:100%;
+  padding:4px 8px 4px 10px;border:0;border-left:3px solid var(--traffic-color,#0c9c8d);border-radius:0 8px 8px 0;
+  background:var(--glass-3);gap:6px;text-align:left;font-size:13px;line-height:1.4}
+.live .layerResults button:disabled{cursor:default}
+.live .layerResults small{white-space:nowrap;font-weight:600;font-size:12px;font-variant-numeric:tabular-nums}
+.live .layerResults button:hover,.live #layerPanel button:hover{background:var(--glass-4)}
+.live .roadScale{display:flex;margin:0 0 9px;gap:2px}
+.live .roadScale span{flex:1;border-top:5px solid var(--level);font-size:12px;text-align:center;padding-top:4px;color:var(--muted)}
+.live .layerRail{padding:12px 0;justify-content:space-between;gap:6px}
+.live .layerRail b{margin-right:auto}
+.live .layerRail label{display:flex;align-items:center;gap:5px;cursor:pointer;padding:4px}
+.live .layerRail input{accent-color:var(--accent);margin:0;width:15px;height:15px}
+.live #layerPanel footer{font-size:11px;padding:10px 0;color:var(--muted)}
+.live #layerPanel footer a{color:inherit;text-underline-offset:2px}
+.live #layerReplay{font-size:13px;color:var(--warm);display:flex;align-items:center;justify-content:space-between;gap:3px;margin-bottom:12px}
+.live #layerReplay button{flex:none;margin:0}
+.live .livePopup{z-index:4}
+.live .livePopup .maplibregl-popup-content{padding:12px 28px 12px 14px;border:1px solid var(--stroke-2);background:var(--bg);color:var(--ink);border-radius:16px;box-shadow:var(--shadow)}
+.live .livePopup .maplibregl-popup-close-button{height:30px;width:30px;font-size:20px;color:var(--muted)}
+.live .livePopup .maplibregl-popup-tip{display:none}
+.live .trafficInfo{display:flex;flex-direction:column;padding-left:10px;gap:3px;border-left:4px solid var(--traffic-color);font:14px/1.5 system-ui,sans-serif}
+.live .trafficInfo small{font-size:12px;color:var(--muted)}
+.live .trafficInfo b{font-size:16px}
+.live .trafficInfo span{font-variant-numeric:tabular-nums;font-size:13px}
+.live #film .filmWait:not(.busy) i{display:none}
+.live main:has(#layerPanel:not([hidden])) .note{visibility:hidden}
+.live #layerPanel{max-height:calc(100dvh - 188px)}
+@media(max-width:760px){
+  .live main:not(.following,.boarding) #note{bottom:calc(135px + env(safe-area-inset-bottom));pointer-events:none}
+  .live #traffic{top:auto;bottom:calc(78px + env(safe-area-inset-bottom));left:140px;right:auto}
+  .live #layerBtn{padding:0 12px;gap:6px}
+  .live #layerPanel{position:fixed;top:auto;bottom:calc(129px + env(safe-area-inset-bottom));
+    width:min(355px,calc(100vw - 20px));max-height:calc(100dvh - 244px - env(safe-area-inset-bottom));right:auto;left:10px}
+  .live main:has(#layerPanel:not([hidden])) .side,.live main:has(#layerPanel:not([hidden])) #empty{visibility:hidden}
+  .live main:has(.music:not([hidden])) #traffic{display:none}
+  .live .layerRow input[type=search]{font-size:16px}
+  .live .layerRow input[type=search]::placeholder{font-size:13px}
+  .live .layerRow>label{padding:10px 0}
+}
+@media(max-height:500px){
+  .live #layerPanel{inset:70px auto auto 10px;position:fixed;max-height:calc(100dvh - 80px)}
+  .live #traffic{top:76px;bottom:auto;left:auto;right:12px}
+}

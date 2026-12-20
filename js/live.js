@@ -104,7 +104,7 @@ const live = { tra: new Map(), traAt: 0, metro: [], metroAt: 0, alerts: [] };
 // 資料服務失敗時帶上原因：TDX 流量上限（429，代理轉成 502 {status:429}）或其他錯誤
 async function api(p) {
   let r;
-  try { r = await fetch(API + p, { cache: 'no-cache', signal:AbortSignal.timeout(12500) }); } catch (e) { const err = new Error('offline'); err.offline = !navigator.onLine; throw err; }
+  try { r = await fetch(API + p, { signal:AbortSignal.timeout(12500) }); } catch (e) { const err = new Error('offline'); err.offline = !navigator.onLine; throw err; }
   if (r.ok) return r.json();
   const err = new Error(p + ' ' + r.status); err.status = r.status;
   try { const b = await r.json(); if (b.status === 429) err.limit = true; } catch (e) {}
@@ -115,14 +115,14 @@ async function api(p) {
 const feed = { tra: 'wait', metro: 'wait', tt: 'wait', why: '', age: 0 };
 function feedUI() {
   const el = $('feed'); if (!el) return;
-  let cls = 'ok', txt = '即時', tip = '臺鐵每 30 秒、捷運每 20 秒更新一次。';
+  let cls = 'ok', txt = '即時', tip = '已開啟的臺鐵和捷運圖層約每分鐘更新一次。';
   const why = feed.why === 'limit' ? '公共運輸資料服務（TDX）的呼叫次數暫時達到上限' : feed.why === 'offline' ? '你的網路好像斷了' : '資料服務暫時沒有回應';
   if (sim.on) { cls = 'sim'; txt = innerWidth < 360 ? '回放' : '時刻表回放'; tip = '現在看的是依當天時刻表回放，不含即時誤點。'; }
   else if (feed.tt === 'down') { cls = 'bad'; txt = '時刻表讀取失敗'; tip = why + '，讀不到今天的時刻表，地圖上暫時沒有臺鐵與高鐵列車。會自動重試。'; }
-  else if (feed.tra === 'down') { cls = 'bad'; txt = feed.why === 'limit' ? '即時資料暫停・流量上限' : '即時資料暫停'; tip = why + '。臺鐵列車先依時刻表推算位置（不含誤點），恢復後會自動更新。'; }
-  else if (feed.tra === 'stale') { cls = 'warn'; txt = `資料延遲 ${feed.age} 分`; tip = `臺鐵即時資料上次更新在 ${feed.age} 分鐘前，位置可能不準。`; }
-  else if (feed.metro === 'down') { cls = 'warn'; txt = '捷運資料暫停'; tip = why + '，台北捷運列車先隱藏，臺鐵、高鐵不受影響。'; }
-  else if (feed.tra === 'wait') { cls = 'wait'; txt = '連線中'; tip = '正在讀取即時資料。'; }
+  else if (show.tra && feed.tra === 'down') { cls = 'bad'; txt = feed.why === 'limit' ? '即時資料暫停・流量上限' : '即時資料暫停'; tip = why + '。臺鐵列車先依時刻表推算位置，恢復後會自動更新。'; }
+  else if (show.tra && feed.tra === 'stale') { cls = 'warn'; txt = `資料延遲 ${feed.age} 分`; tip = `臺鐵即時資料上次更新在 ${feed.age} 分鐘前，位置可能不準。`; }
+  else if (show.trtc && feed.metro === 'down') { cls = 'warn'; txt = '捷運資料暫停'; tip = why + '，台北捷運列車先隱藏，臺鐵、高鐵不受影響。'; }
+  else if ((show.tra && feed.tra === 'wait') || (show.trtc && feed.metro === 'wait')) { cls = 'wait'; txt = '連線中'; tip = '正在讀取即時資料。'; }
   el.className = 'feed ' + cls; el.querySelector('span').textContent = txt; el.title = tip; el.dataset.tip = tip; el.hidden = false;
 }
 
@@ -158,6 +158,10 @@ async function daily(sys) {
 }
 async function loadTimetables(ttTry = 0) {
   if (ttBusy) return;
+  if (ttTry && (document.hidden || sim.sample || !navigator.onLine)) {
+    ttTimer = setTimeout(() => loadTimetables(ttTry), 30000);
+    return;
+  }
   clearTimeout(ttTimer); ttBusy = true;
   if (feed.tt === 'down') feed.tt = 'wait';
   const missing = ['tra','thsr'].filter(sys => !trains[sys].length);
@@ -189,7 +193,7 @@ async function loadTimetables(ttTry = 0) {
     feed.why = fail.limit ? 'limit' : fail.offline ? 'offline' : 'err';
     if (absent.length) {
       note((fail.limit ? '資料服務已達流量上限，' : '') + absent.map(sysLabel).join('、') + '時刻表暫時讀不到，稍後會重試');
-      if (ttTry < 6) ttTimer = setTimeout(() => loadTimetables(ttTry + 1), 20000 * (ttTry + 1));
+      ttTimer = setTimeout(() => loadTimetables(ttTry + 1), Math.min(300000, (fail.limit ? 120000 : 60000) * (ttTry + 1)));
     } else note('使用今天已儲存的時刻表');
   }
   feedUI();
@@ -205,18 +209,17 @@ async function loadTimetables(ttTry = 0) {
 
   }
 }
-async function pollTra(retry = true) {
+async function pollTra() {
   try {
     const d = await api('/v3/Rail/TRA/TrainLiveBoard');
     live.tra = new Map(d.TrainLiveBoards.map(x => [x.TrainNo, { delay: x.DelayTime || 0, at: x.StationID, atName: x.StationName.Zh_tw, status: x.TrainStationStatus }]));
-    live.traAt = Date.now();
     const src = Date.parse(d.UpdateTime || '') || Date.now(), age = Math.round((Date.now() - src) / 60000);
+    live.traAt = src;
     const was = feed.tra; feed.tra = age >= 5 ? 'stale' : 'ok'; feed.age = age;
     if (age >= 5) { live.tra.clear(); live.traAt = 0; }
     if (was === 'down') note('即時資料已恢復');
     $('updated').textContent = '資料時間 ' + hm(((src / 1000 + 8 * 3600) % 86400));
   } catch (e) {
-    if (retry) return void setTimeout(() => pollTra(false), 6000);
     if (feed.tra !== 'down') note(e.limit ? '即時資料的呼叫次數暫時達到上限，先依時刻表推算位置' : '臺鐵即時資料暫時讀不到，先依時刻表推算位置');
     feed.tra = 'down'; feed.why = e.limit ? 'limit' : e.offline ? 'offline' : 'err';
     // 太久沒更新的誤點就不要再用，改回純時刻表推算
@@ -225,7 +228,7 @@ async function pollTra(retry = true) {
   }
   feedUI();
 }
-async function pollMetro(retry = true) {
+async function pollMetro() {
   try {
     const metro = await api('/v2/Rail/Metro/LiveBoard/TRTC');
     const at = Date.parse(metro[0]?.UpdateTime) || Date.now();
@@ -233,7 +236,6 @@ async function pollMetro(retry = true) {
     live.metro = metro; live.metroAt = at; feed.metro = 'ok';
   }
   catch (e) {
-    if (retry) return void setTimeout(() => pollMetro(false), 5000);
     feed.metro = 'down'; feed.why = feed.why || (e.limit ? 'limit' : 'err');
     if (Date.now() - live.metroAt > 3 * 60e3) live.metro = [];   // 進站倒數過期就不畫捷運，免得亂跑
   }
@@ -241,8 +243,8 @@ async function pollMetro(retry = true) {
 }
 async function pollAlerts() {
   const msgs = [];
-  try { const a = await api('/v2/Rail/THSR/AlertInfo'); a.forEach(x => { if (x.Title && !/正常/.test(x.Title)) msgs.push('高鐵：' + x.Title); }); } catch (e) {}
-  try { const a = await api('/v3/Rail/TRA/Alert'); (a.Alerts || []).slice(0, 3).forEach(x => { if (x.Title && !/正常/.test(x.Title)) msgs.push('臺鐵：' + x.Title); }); } catch (e) {}
+  if (show.thsr) try { const a = await api('/v2/Rail/THSR/AlertInfo'); a.forEach(x => { if (x.Title && !/正常/.test(x.Title)) msgs.push('高鐵：' + x.Title); }); } catch (e) {}
+  if (show.tra && !sim.on && !document.hidden) try { const a = await api('/v3/Rail/TRA/Alert'); (a.Alerts || []).slice(0, 3).forEach(x => { if (x.Title && !/正常/.test(x.Title)) msgs.push('臺鐵：' + x.Title); }); } catch (e) {}
   const el = $('alerts'); el.hidden = !msgs.length; el.textContent = msgs.join('　');
 }
 function note(t) { const el = $('note'); el.textContent = t; el.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => el.hidden = true, 6000); }
@@ -423,7 +425,6 @@ function addNetLayers() {
   map.addLayer({ id: 'st', type: 'circle', source: 'st', filter: ['any', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 10]],
     paint: { 'circle-radius': w(2, 5), 'circle-color': L ? '#ffffff' : '#10141b', 'circle-stroke-width': 1.5, 'circle-stroke-color': ['match', ['get', 'sys'], 'thsr', '#f08a2e', L ? '#3a414c' : '#d7dde6'] } });
   map.addLayer({ id: 'st-name', type: 'symbol', source: 'st',
-    filter: ['any', ['all', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 7.5]], ['all', ['==', ['get', 'sys'], 'tra'], ['>=', ['zoom'], 10.5]], ['>=', ['zoom'], 12.5]],
     layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-offset': [0.8, 0], 'text-anchor': 'left', 'text-optional': true },
     paint: { 'text-color': L ? '#1a1f26' : '#f1f3f6', 'text-halo-color': L ? '#fbf9f4' : '#0c1016', 'text-halo-width': 1.6 } });
   map.addSource('journey', {type:'geojson',data:{type:'FeatureCollection', features:[]}});
@@ -492,6 +493,8 @@ function setVisible() {
   for (const id of ['rail-glow', 'rail']) map.setFilter(id, f);
   map.setLayoutProperty('rail-tie', 'visibility', show.tra ? 'visible' : 'none');
   map.setFilter('st', ['all', f, ['any', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 10]]]);
+  map.setFilter('st-name', ['all', f, ['any', ['all', ['==', ['get', 'sys'], 'thsr'], ['>=', ['zoom'], 7.5]], ['all', ['==', ['get', 'sys'], 'tra'], ['>=', ['zoom'], 10.5]], ['>=', ['zoom'], 12.5]]]);
+  feedUI();
 }
 function trainColor(t) { return t.sys === 'tra' ? tTra(t)[0] : t.sys === 'thsr' ? '#ff9a3c' : net.metro.colors[t.line]; }
 // 依車種塗裝（俯視：車頂 body、兩側色帶 s1/s2、擋風玻璃 cab、車頭形狀 nose）
@@ -511,38 +514,26 @@ function livery(t) {
   if (t.sys === 'trtc') { const c = net.metro.colors[t.line] || '#888'; return { body: '#d8dde2', s1: c, s2: null, cab: '#1c2430', nose: 'short' }; }
   return LIVERY[t.code] || { body: '#e6e9ec', s1: tTra(t)[0], s2: null, cab: '#1c2430', nose: 'short' };
 }
-// 配樂節拍特效（live-music.js 提供 window.liveBeat）：被追蹤的列車跟著拍子
-// 發光、擴散光環、車頭燈往前打；每小節第一拍更亮、多一圈白光。r 是車身半長，nose 是車頭位置。
+// 光效只落在選取的列車附近，強度由原聲的音量或 YouTube 節拍決定。
 function beatFx(r, nose, col, ang) {
-  if (window.liveFilm?.active) return false;
-  const B = window.liveBeat; if (!B || !B.on) return 0;
-  const ph = B.phase, k = Math.exp(-ph * 5), down = ((B.index % 4) + 4) % 4 === 0, lt = theme() === 'light';
+  const music = window.liveBeat;
+  if (!music?.on) return false;
+  const k = music.strength, size = Math.min(16, r);
   ctx.save();
-  ctx.globalCompositeOperation = lt ? 'source-over' : 'lighter';
-  const R = r * (3 + k * (down ? 3.4 : 2.2));
-  const g = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, R);
-  g.addColorStop(0, col + (lt ? '55' : '88')); g.addColorStop(0.5, col + (lt ? '22' : '33')); g.addColorStop(1, col + '00');
-  ctx.fillStyle = g; ctx.globalAlpha = 0.35 + k * 0.65; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
-  ctx.globalAlpha = 1;
-  // 光環：每一拍從車身擴散出去
-  ctx.lineWidth = 1 + 3 * (1 - ph); ctx.strokeStyle = col; ctx.globalAlpha = (1 - ph) * 0.9;
-  ctx.beginPath(); ctx.arc(0, 0, r * (1.3 + ph * 5.5), 0, 7); ctx.stroke();
-  if (down) { ctx.strokeStyle = lt ? '#222' : '#fff'; ctx.lineWidth = 1.5; ctx.globalAlpha = (1 - ph) * 0.7; ctx.beginPath(); ctx.arc(0, 0, r * (1.1 + ph * 8), 0, 7); ctx.stroke(); }
-  // 車頭燈：往行進方向打出一道光錐
-  ctx.rotate(ang); ctx.globalAlpha = 1;
-  const len = r * (5 + k * 5), wide = r * (1.2 + k * 1.3);
+  ctx.rotate(ang);
+  const R = size * (3.2 + k);
+  const g = ctx.createRadialGradient(0, 0, size * .5, 0, 0, R);
+  g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00');
+  ctx.fillStyle = g; ctx.globalAlpha = .48 + .45*k;
+  ctx.fillRect(-R,-R,2*R,2*R);
+  const len = size * (3.5 + k * 2.6), wide = size * (.8 + k * .5);
   const beam = ctx.createLinearGradient(nose, 0, nose + len, 0);
-  beam.addColorStop(0, `rgba(255,246,214,${0.25 + k * 0.6})`); beam.addColorStop(1, 'rgba(255,246,214,0)');
-  ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(nose, -r * 0.25); ctx.lineTo(nose + len, -wide); ctx.lineTo(nose + len, wide); ctx.lineTo(nose, r * 0.25); ctx.closePath(); ctx.fill();
-  ctx.restore();
-  return k;
-}
-// 追蹤中又開著配樂：畫面四周跟著拍子泛出列車顏色的光
-function beatVignette(col) {
-  const B = window.liveBeat; if (!B || !B.on) return;
-  const k = Math.exp(-B.phase * 4), g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) / 2);
-  g.addColorStop(0, col + '00'); g.addColorStop(1, col + Math.round((theme() === 'light' ? 40 : 70) * k).toString(16).padStart(2, '0'));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  beam.addColorStop(0,'#fffbd8'); beam.addColorStop(1,'#ffcd7400');
+  ctx.globalAlpha = .42 + k * .48;
+  ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(nose-1,-size*.22);
+  ctx.lineTo(nose + len,-wide); ctx.lineTo(nose + len,wide); ctx.lineTo(nose-1,size*.22);
+  ctx.fill(); ctx.restore();
+  return true;
 }
 // 由列車所在里程向前、向後取樣，供電影視角逐節投影。端點外沿切線延伸。
 function filmTrack(t, scale) {
@@ -660,6 +651,8 @@ function frame(ts) {
   if (!net || !map) return;
   const now = curSec();
   shown = [];
+  if (live.traAt && Date.now() - live.traAt > 300000) { live.tra.clear(); live.traAt = 0; }
+  if (live.metro.length && Date.now() - live.metroAt > 180000) live.metro = [];
   const services = sim.sample || trains;
   if (show.tra) for (const t of services.tra) if ((t === follow || sim.on || live.tra.has(t.no) || live.traAt === 0 || withinWindow(t, now)) && place(t, now)) shown.push(t);
   if (show.thsr) for (const t of services.thsr) if (place(t, now)) shown.push(t);
@@ -674,6 +667,7 @@ function frame(ts) {
   }
   if (!follow && chase) leaveChase();
   const filming = window.liveFilm?.active;
+  window.liveTraffic?.pause(sim.on,!!filming);
   if (filming) window.liveFilm.frame(ts, shown, now, sim, feed.tt);
   else camera();
   document.querySelector('main').classList.toggle('following', !!follow);
@@ -682,15 +676,14 @@ function frame(ts) {
   ctx.setTransform(DPR(), 0, 0, DPR(), 0, 0);
   ctx.clearRect(0, 0, W, H);
   const focus = filming ? window.liveFilm.target : follow;
+  window.liveBeat?.update(ts, !!focus);
   if (!filming) stationGlow(ts);
   if (focus) ctx.globalAlpha = filming ? .22 : .54;
   for (const t of shown) if (t !== focus) drawTrain(t, false, filming);
   ctx.globalAlpha = 1;
   if (focus && shown.includes(focus)) {
-    if (!filming) beatVignette(trainColor(focus));
     drawTrain(focus, true, filming);
   }
-  if (window.liveBeat) window.liveBeat.following = !!follow && !filming;
   if (filming) return;
   stats(); panel(); renderBoard(); renderLate();
 }
@@ -1215,7 +1208,7 @@ function renderLate() {
     <ol class="blist latelist">${rows.slice(0, 30).map((r, i) => `<li data-sys="tra" data-no="${r.t.no}"><time>${i + 1}</time>
       <span class="bt"><i class="dot" style="background:${tTra(r.t)[0]}"></i>${tTra(r.t)[1]} <strong>${r.t.no}</strong><small>${r.t.from} → ${r.t.head}・剛過 ${r.L.atName}</small></span>
       <span class="bs"><b class="late${r.L.delay >= 10 ? ' hard' : ''}">晚 ${r.L.delay} 分</b>${r.L.delay >= 45 ? '<small>可能可退費</small>' : ''}</span></li>`).join('')}</ol>
-    <small class="bnote">每 30 秒更新，誤點分鐘來自臺鐵即時資料。點一班車可在地圖上追蹤。</small>`;
+    <small class="bnote">約每分鐘更新，誤點分鐘來自臺鐵即時資料。點一班車可在地圖上追蹤。</small>`;
 }
 $('lateOut').onclick = e => { const li = e.target.closest('[data-no]'); if (li) followFromList(li, 'tra', 'late'); };
 
@@ -1250,7 +1243,11 @@ $('theme').onclick = () => {
   try { localStorage.setItem('theme', t); } catch (e) {}
   themeIcon();
   if (!map) return;
-  map.once('style.load', () => { skyKey = ''; if (net && !map.getSource('rail')) addNetLayers(); addTerrain(); });
+  map.once('style.load', () => {
+    skyKey = '';
+    if (net && !map.getSource('rail')) addNetLayers();
+    addTerrain(); window.liveTraffic?.restore();
+  });
   map.setStyle(mapStyle(t), { diff: false });
 };
 const themeIcon = () => { $('theme').textContent = theme() === 'light' ? '☾' : '☀'; };
@@ -1413,6 +1410,7 @@ $('randomF').onclick = () => {
   // 使用者自己拖曳地圖就放開追蹤
   map.on('dragstart', e => { if (e.originalEvent && follow) select(null); });
   map.on('click', e => {
+    if (!follow && !board.sys && window.liveTraffic?.active && window.liveTraffic.hit(e.point)) return;
     const t = hit(e.point.x, e.point.y);
     if (t) return select(t);
     const f = map.getLayer('st') && map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['st', 'st-name'] })[0];
@@ -1427,14 +1425,29 @@ $('randomF').onclick = () => {
   for (const k of ['tra', 'thsr', 'trtc']) buildGraph(k);
   metroSetup();
   addNetLayers(); fillStations();
+  window.liveTraffic?.attach(map, API, sim.on);
   if (is3d) set3d(true);
   $('loading').hidden = true;
-  // 錯開請求：TDX 每秒呼叫次數有限，代理快取還沒資料時一次全打會被擋
-  const later = ms => new Promise(r => setTimeout(r, ms));
-  await Promise.all([pollTra(), later(400).then(pollMetro), later(800).then(loadTimetables)]);
-  later(1500).then(pollAlerts);
-  setInterval(() => { if (!document.hidden) pollTra(); }, 30000);
-  setInterval(() => { if (!document.hidden) pollMetro(); }, 20000);
-  setInterval(() => { if (!document.hidden) pollAlerts(); }, 180000);
+  // 先載入班次，同一來源同時最多一筆請求。隱藏、離線和回放期間不輪詢。
+  await loadTimetables();
+  function schedule(fn, enabled, healthy, interval, initial) {
+    let due = Date.now() + initial, busy = false, failures = 0;
+    async function run() {
+      if (busy || Date.now() < due || document.hidden || sim.on || !navigator.onLine || !enabled()) return;
+      busy = true;
+      try { await fn(); }
+      finally {
+        failures = healthy() ? 0 : failures + 1;
+        due = Date.now() + Math.min(interval * 2 ** Math.min(failures,3), Math.max(interval,300000));
+        busy = false;
+      }
+    }
+    document.addEventListener('visibilitychange',run);
+    window.addEventListener('online',run);
+    setTimeout(() => { run(); setInterval(run, 3000); }, initial);
+  }
+  schedule(pollTra, () => show.tra, () => feed.tra === 'ok', 60000, 350);
+  schedule(pollMetro, () => show.trtc, () => feed.metro === 'ok', 60000, 1150);
+  schedule(pollAlerts, () => (show.tra || show.thsr) && feed.tt === 'ok' && (!show.tra || feed.tra === 'ok'), () => true, 600000, 4500);
 })();
 })();

@@ -1,4 +1,4 @@
-/* 即時地圖的配樂視窗：貼上 YouTube 連結在畫面上的小視窗播放，列車跟著節拍閃光。
+/* 原創配樂的音量包絡於建置時離線計算，播放時只查表，不需持續分析音訊。
    YouTube 的聲音在對方的 iframe 裡，網頁讀不到波形，所以節拍用「影片播放時間 × BPM」推算；
    BPM 可以手動調，或在拍點上連點「跟拍」幾下自動算出 BPM 和起拍位置（每支影片各自記住）。
    window.liveBeat 提供跟拍資訊給地圖，window.liveScore 負責電影視角的配樂。 */
@@ -10,19 +10,19 @@
   const store = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
   store.bpm = store.bpm || {};
-  const beat = window.liveBeat = { on: false, phase: 0, index: 0 };
+  const beat = window.liveBeat = { on:false, strength:0, bar:0, update };
   let player = null, ready = false, playing = false, vid = '', bpm = 120, offset = 0, taps = [];
-  let clock = { t: 0, at: 0 }, lastFollow;   // 最近一次讀到的影片時間，與讀取當下的 performance.now()
+  let clock = { t:0, at:0, rate:1 }, lastFollow, lastCheck = 0;
 
   // 本機配樂只在按下播放或進入電影視角後載入，與 YouTube 共用一個播放狀態。
   const tracks = [
-    { id:'hills', name:'越過山稜', genre:'鋼琴與弦樂' },
-    { id:'city', name:'站前午後', genre:'Lo-fi' },
-    { id:'coast', name:'海線末班', genre:'夜曲' },
+    { id:'hills', bpm:82, name:'越過山稜', genre:'鋼琴與弦樂' },
+    { id:'city', bpm:94, name:'站前午後', genre:'Lo-fi' },
+    { id:'coast', bpm:68, name:'海線末班', genre:'夜曲' },
   ];
   win.querySelector('.mhead').insertAdjacentHTML('afterend', `
     <div class="score">
-      <div class="scoreHead"><b>鐵道原聲</b><button id="scoreAuto">自動選曲</button></div>
+      <div class="scoreHead"><b>鐵道原聲</b><button id="scoreFx" title="追蹤列車或進入電影視角時，車燈隨音樂明暗變化">音樂光效</button><button id="scoreAuto">自動選曲</button></div>
       ${tracks.map((t,i) => `<button data-track="${i}"><span>0${i+1}</span>${t.name}<small>${t.genre}</small></button>`).join('')}
       <div class="scoreVolume"><button id="scorePlay">播放</button>
         <input id="scoreVolume" type="range" min="0" max="100" aria-label="配樂音量">
@@ -95,7 +95,8 @@
     const start = performance.now();
     function step(ts) {
       const ratio = Math.min(1, Math.max(0, (ts - start) / duration));
-      audio.volume = from + (to - from) * ratio;
+      const ease = .5 - .5 * Math.cos(Math.PI * ratio);
+      audio.volume = from + (to - from) * ease;
       if (ratio < 1) fading = requestAnimationFrame(step);
       else done?.();
     }
@@ -105,7 +106,10 @@
     auto = i === -1;
     index = auto ? suggested : i;
     store.score = auto ? '' : tracks[i].id; store.quiet = false; save();
-    resume(); sync();
+    if (!audio.paused && !vid && audio.dataset.track !== tracks[index].id) {
+      fade(audio.volume, 0, 240, () => { if (!audio.paused && !vid) resume(true); });
+    } else resume();
+    sync();
   }
   win.querySelectorAll('[data-track]').forEach(b => b.onclick = () => selectTrack(+b.dataset.track));
   $('scoreAuto').onclick = () => selectTrack(auto && !audio.paused ? index : -1);
@@ -202,7 +206,7 @@
           onStateChange({ data, target }) {
             if (target !== player) return;
             playing = data === 1; sync();
-            if (data === 1) { label(beat.following ? '播放中・在拍點上連點「跟拍」對準節奏' : '播放中・點地圖上一班車追蹤，它會跟著節奏閃'); tick(true); }
+            if (data === 1) { tick(true); lastFollow = null; label('播放中'); }
             else if (data === 2) label('已暫停');
             else if (data === 3) label('緩衝中…', true);
             else if (data === 0) label('播完了');
@@ -214,22 +218,69 @@
   // 讀播放時間：getCurrentTime 有點粗，兩次讀取之間用 performance.now() 補
   function tick(force) {
     if (!ready || !player || !player.getCurrentTime) return;
-    const t = player.getCurrentTime(), now = performance.now();
-    if (force || Math.abs(t - (clock.t + (now - clock.at) / 1000)) > 0.08) clock = { t, at: now };
+    const t = player.getCurrentTime(), now = performance.now(), rate = player.getPlaybackRate?.() || 1;
+    lastCheck = now;
+    if (force || rate !== clock.rate || Math.abs(t - videoTime()) > .08) clock = { t, at:now, rate };
   }
-  setInterval(() => tick(false), 250);
-  function videoTime() { return clock.t + (playing ? (performance.now() - clock.at) / 1000 : 0); }
-  function update() {
-    requestAnimationFrame(update);
-    beat.on = playing && !win.hidden;
-    if (!beat.on) return;
-    if (beat.following !== lastFollow) { lastFollow = beat.following; if (!taps.length) label(beat.following ? '播放中・在拍點上連點「跟拍」對準節奏' : '播放中・點地圖上一班車追蹤，它會跟著節奏閃'); }
-    const b = (videoTime() - offset) * bpm / 60;
-    beat.index = Math.floor(b); beat.phase = b - beat.index;
-    const k = Math.exp(-beat.phase * 5);
-    $('mDot').style.transform = `scale(${1 + k * 0.6})`; $('mDot').style.opacity = 0.35 + k * 0.65;
+  function videoTime() { return clock.t + (playing ? (performance.now() - clock.at) * clock.rate / 1000 : 0); }
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const fx = $('scoreFx'), meter = $('mDot');
+  const bars = Array.from({length:5}, () => meter.appendChild(document.createElement('i')));
+  meter.setAttribute('aria-hidden','true');
+  let levels, loading, lastMeter = 0, lastTick = 0;
+  const enabled = () => store.fx !== false && !motion.matches;
+  function fxSetting() {
+    fx.disabled = motion.matches;
+    fx.setAttribute('aria-pressed', enabled());
+    fx.title = motion.matches ? '已依系統的減少動態效果設定關閉' : '追蹤列車或進入電影視角時，車燈隨音樂明暗變化';
   }
-  requestAnimationFrame(update);
+  fx.onclick = () => { store.fx = !enabled(); save(); fxSetting(); };
+  motion.addEventListener('change', fxSetting);
+  fxSetting();
+
+  // 由地圖的繪圖迴圈取樣。換歌、拖曳進度或切回分頁都以播放器的時間為準。
+  function update(ts, following) {
+    const yt = playing && !win.hidden;
+    if (yt && ts - lastCheck > 250) tick(false);
+    if (yt && following !== lastFollow) {
+      lastFollow = following;
+      if (!taps.length) label(following ? '播放中・連點「跟拍」對準節奏' : '播放中・點選列車就能跟車');
+    }
+    const native = !vid && !audio.paused && !audio.muted && audio.volume > 0 && +volume.value > 0 && audio.readyState >= 2;
+    if (!enabled() || document.hidden || !(native || (yt && !player?.isMuted?.() && player?.getVolume?.() !== 0))) {
+      if (beat.on) { beat.on = false; beat.strength = 0; bars.forEach(b => b.style.removeProperty('transform')); }
+      return;
+    }
+    if (native && !loading) {
+      loading = fetch('/live/music/dynamics.json').then(r => r.json()).then(d => {
+        for (const id in d.tracks) d.tracks[id] = atob(d.tracks[id]);
+        levels = d;
+      }).catch(() => {}); // 音量檔暫時無法載入時仍能依拍速呈現
+    }
+    const pos = native ? audio.currentTime : videoTime();
+    const song = native && tracks.find(t => t.id === audio.dataset.track);
+    const b = native ? (pos - .06) * (song?.bpm || 82) / 60 : (pos - offset) * bpm / 60;
+    const curve = native && levels?.tracks[audio.dataset.track];
+    const sample = curve ? Math.max(0,pos * levels.hz - .5) : 0;
+    const level = i => curve ? (curve.charCodeAt(i) || 0) / 255 : .72;
+    const i = Math.floor(sample);
+    const energy = level(i) + (level(i + 1) - level(i)) * (sample - i);
+    beat.bar = b/4 - Math.floor(b/4);
+    const pulse = (.5 + .5 * Math.cos(2 * Math.PI * b)) ** 2;
+    const gain = native ? Math.min(1, audio.volume / (+volume.value / 100)) : 1;
+    const target = gain * energy * (.46 + pulse * (.44 + .1 * Math.cos(2 * Math.PI * beat.bar)));
+    const dt = Math.min(100, ts - lastTick);
+    beat.strength += (target - beat.strength) * (1 - Math.exp(-dt / (beat.strength < target ? 52 : 155)));
+    beat.on = true;
+    lastTick = ts;
+    if (!win.hidden && ts - lastMeter > 70) {
+      lastMeter = ts;
+      bars.forEach((el,j) => {
+        const v = curve ? level(i - (4 - j)) : .4 + .4 * Math.cos(b * Math.PI * 2 - j * 1.2);
+        el.style.transform = 'scaleY(' + (.16 + .84 * v).toFixed(2) + ')';
+      });
+    }
+  }
   // 跟拍：在拍點上連點，用最近幾下的平均間隔算 BPM，最後一下當起拍
   $('mTap').onclick = () => {
     if (!playing) { label('先播放音樂再跟拍'); return; }

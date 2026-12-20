@@ -13,14 +13,16 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live.css?v=2026122021">
-<link rel="stylesheet" href="/css/live-film.css?v=2026122021">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "永靖車站列車動態", "item": "https://train.sectools.tw/live/tra/yongjing/"}]}, {"@type": "TrainStation", "name": "永靖車站", "alternateName": "Yongjing Station", "address": "彰化縣永靖鄉崙子村崙饒路25 號", "url": "https://train.sectools.tw/live/tra/yongjing/", "geo": {"@type": "GeoCoordinates", "latitude": 23.92808, "longitude": 120.57173}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "永靖車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出永靖車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。"}}, {"@type": "Question", "name": "永靖車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 00:03 區間 往二水、05:27 區間 往北湖；末班車 23:08 區間 往嘉義、23:27 區間 往彰化。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "永靖車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 76 班從永靖車站出發，其中區間 76 班。"}}, {"@type": "Question", "name": "從永靖車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入永靖和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}]}</script>
-<script defer src="/js/live-music.js?v=2026122021"></script>
-<script defer src="/js/live-film.js?v=2026122021"></script>
+<link rel="stylesheet" href="/css/live.css?v=2026122023">
+<link rel="stylesheet" href="/css/live-film.css?v=2026122023">
+<link rel="stylesheet" href="/css/live-traffic.css?v=2026122023">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "永靖車站列車動態", "item": "https://train.sectools.tw/live/tra/yongjing/"}]}, {"@type": "TrainStation", "name": "永靖車站", "alternateName": "Yongjing Station", "address": "彰化縣永靖鄉崙子村崙饒路25 號", "url": "https://train.sectools.tw/live/tra/yongjing/", "geo": {"@type": "GeoCoordinates", "latitude": 23.92808, "longitude": 120.57173}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "永靖車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出永靖車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵約每分鐘更新一次。"}}, {"@type": "Question", "name": "永靖車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 00:03 區間 往二水、05:27 區間 往北湖；末班車 23:08 區間 往嘉義、23:27 區間 往彰化。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "永靖車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 76 班從永靖車站出發，其中區間 76 班。"}}, {"@type": "Question", "name": "從永靖車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入永靖和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}]}</script>
+<script defer src="/js/live-music.js?v=2026122023"></script>
+<script defer src="/js/live-film.js?v=2026122023"></script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live-photos.js?v=2026122021"></script>
-<script defer src="/js/live.js?v=2026122021"></script>
+<script defer src="/js/live-photos.js?v=2026122023"></script>
+<script defer src="/js/live-traffic.js?v=2026122023"></script>
+<script defer src="/js/live.js?v=2026122023"></script>
 </head><body class="live" data-st="tra-3400">
 <header class="bar">
   <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
@@ -136,7 +138,7 @@
     <div class="mhead"><i id="mDot" class="mdot"></i><b>配樂</b>
       <span class="mbpm"><button id="mSlower" type="button" aria-label="BPM 減 1">−</button><output id="mBpm">120</output><small>BPM</small><button id="mFaster" type="button" aria-label="BPM 加 1">＋</button></span>
       <button id="mMin" type="button" aria-label="縮小／展開配樂視窗" title="縮小／展開">▾</button><button id="mClose" type="button" aria-label="關閉配樂">×</button></div>
-    <div id="mVideo" class="mvideo"><p>貼上一首歌的 YouTube 網址，追蹤一班車，它就會跟著節奏閃光。</p></div>
+    <div id="mVideo" class="mvideo"><p>貼上 YouTube 網址後追蹤列車，車燈就會隨節拍變化。</p></div>
     <form id="mForm" class="mform"><input id="mUrl" type="text" inputmode="url" autocomplete="off" placeholder="貼上 YouTube 影片網址" aria-label="YouTube 影片網址"><button type="submit">播放</button></form>
     <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 3 下，對準節奏">跟拍</button><button id="mDemo" type="button">Midnight Drift</button><small id="mState" role="status"></small></div>
   </section>
@@ -177,7 +179,7 @@
   <h2>彰化縣的臺鐵車站</h2><p class="stlinks"><a href="/live/tra/changhua/">彰化</a><a href="/live/tra/huatan/">花壇</a><a href="/live/tra/dacun/">大村</a><a href="/live/tra/yuanlin/">員林</a><a href="/live/tra/shetou/">社頭</a><a href="/live/tra/tianzhong/">田中</a><a href="/live/tra/ershui/">二水</a><a href="/live/tra/yuanquan/">源泉</a></p>
   
   <h2>常見問題</h2>
-  <dl class="faq"><dt>永靖車站現在有誤點嗎？</dt><dd>打開這頁會列出永靖車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。</dd><dt>永靖車站首班車、末班車是幾點？</dt><dd>依時刻表，首班車 00:03 區間 往二水、05:27 區間 往北湖；末班車 23:08 區間 往嘉義、23:27 區間 往彰化。平日與假日略有不同，以當天時刻表為準。</dd><dt>永靖車站一天有幾班車？</dt><dd>一天約 76 班從永靖車站出發，其中區間 76 班。</dd><dt>從永靖車站出發要多久、多少錢？</dt><dd>在上方「查路線」輸入永靖和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。</dd><dt>列車誤點可以退費嗎？</dt><dd>可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。</dd></dl>
+  <dl class="faq"><dt>永靖車站現在有誤點嗎？</dt><dd>打開這頁會列出永靖車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵約每分鐘更新一次。</dd><dt>永靖車站首班車、末班車是幾點？</dt><dd>依時刻表，首班車 00:03 區間 往二水、05:27 區間 往北湖；末班車 23:08 區間 往嘉義、23:27 區間 往彰化。平日與假日略有不同，以當天時刻表為準。</dd><dt>永靖車站一天有幾班車？</dt><dd>一天約 76 班從永靖車站出發，其中區間 76 班。</dd><dt>從永靖車站出發要多久、多少錢？</dt><dd>在上方「查路線」輸入永靖和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。</dd><dt>列車誤點可以退費嗎？</dt><dd>可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。</dd></dl>
   <p class="support"><a class="kf" href="https://sectools.tw/support" target="_blank" rel="noopener">贊助支持這個網站</a></p>
   <p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · <a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">SecTools.tw</a></p>
 </footer>

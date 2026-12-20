@@ -309,7 +309,8 @@ js/main.js        主迴圈與啟動
 `workers/rail-live/worker.js` 部署在 Cloudflare Worker `rail-live`，網址是 `https://rail-api.sectools.tw`。它是交通部 TDX 的唯讀代理：TDX 金鑰只存在 Worker 的密鑰（`TDX_CLIENT_ID`、`TDX_CLIENT_SECRET`），不會出現在網頁或 repo 裡。
 
 - 只轉送白名單裡的路徑，例如臺鐵 `/v3/Rail/TRA/TrainLiveBoard`（各車次目前所在車站與誤點）、捷運 `/v2/Rail/Metro/LiveBoard/TRTC`（各站進站倒數）、高鐵 `/v2/Rail/THSR/AlertInfo`，以及車站、路線形狀、每日時刻表等推算位置用的資料。
-- 即時資料快取 20–30 秒、時刻表 30 分鐘、靜態資料一天。所有訪客共用快取，對 TDX 的呼叫次數不會隨人數增加；TDX 暫時出錯時先回傳上一份資料（`X-Cache: STALE`）。
+- 臺鐵列車與北捷進站看板快取 60 秒，時刻表 30 分鐘，靜態路網一天。同一邊緣節點可共用快取，命中快取仍耗用 Worker 請求。TDX 回應 429 時該來源冷卻兩分鐘。上游失敗且有本機舊資料時會標記 `X-Cache: STALE`。
+- `/layers/freeway` 讀取高公局開放資料，`/layers/bus/<區域>` 讀取指定縣市或 `InterCity` 公路客運。區域採白名單。執行 `node tools/test_live_worker.mjs` 可離線檢查快取、合併請求、限流和資料解析。
 - 只允許 `https://train.sectools.tw` 與 localhost 跨站讀取；可用環境變數 `ALLOWED_ORIGINS`（逗號分隔）調整。
 - `GET /health` 回傳 `{"ok":true,"configured":true}` 表示金鑰已設定。
 - 改程式後，在 Cloudflare 後台 Workers 和 Pages → rail-live → 編輯程式碼，貼上新版再按部署。
@@ -326,7 +327,7 @@ js/main.js        主迴圈與啟動
 - `#taipei` 直接看台北。
 
 - 路網：`python3 tools/build_live.py` 經上面的 Worker 抓臺鐵、高鐵、台北捷運的軌道形狀與車站，簡化成「頂點 + 邊」，車站貼到最近的頂點，產生 `live/net.json`（約 140 KB）。原始回應快取在 `tools/.cache/live/`（不進 repo），加 `--fresh` 重新下載。形狀資料在交會站斷開的地方（八堵、北新竹、竹中、臺東）會自動接起來。
-- 臺鐵：當天時刻表 + `TrainLiveBoard` 的誤點分鐘推算位置，每 30 秒更新；即時資料說已經通過的站，推算位置不會落在它之前。沒有即時資料的車次用虛線標示。
+- 臺鐵：當天時刻表 + `TrainLiveBoard` 的誤點分鐘推算位置，約每分鐘更新。即時資料說已經通過的站，推算位置不會落在它之前。沒有即時資料的車次用虛線標示。
 - 高鐵：TDX 沒有逐班即時位置，只依當天時刻表推算。
 - 台北捷運：各站進站倒數往回推算（站間行駛與停站秒數來自 `S2STravelTime`），同一班車出現在多站看板上時合併成一班。
 - 頁面由 `tools/live_page.py` 產生（`build_pages.py` 會呼叫），地圖程式在 `js/live.js`、樣式在 `css/live.css`。
@@ -334,6 +335,7 @@ js/main.js        主迴圈與啟動
 - 資料狀態燈：標題列的燈號顯示即時／延遲／暫停；TDX 呼叫次數達上限（Worker 回 502 `{status:429}`）時改用時刻表推算並自動重試，票價查不到也會提示。
 - 3D：右下「3D」切換真實地形（[AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) Terrarium 編碼，免金鑰）加山體陰影並傾斜地圖，遠看時地形加高才看得出中央山脈；網址 `?3d=1`。
 - 路線頁 `/live/route/<起>-<迄>/`（例如 `/live/route/taipei-kaohsiung/`）：以城市為單位（高雄＝臺鐵高雄站＋高鐵左營站、雲林＝臺鐵斗六站＋高鐵雲林站），並列高鐵、台鐵的票價、最快與一般行車時間、首末班、直達時刻表與 FAQ，標題直接帶票價和時間（搜尋「台北到高雄 火車／高鐵／台鐵」時看得到）；打開就在地圖「查路線」查好這段。資料 `tools/live_od.json` 由 `python3 tools/build_live_od.py` 產生（優先用定期時刻表標出每班車行駛日，Worker 沒開放 `GeneralTrainTimetable`／`GeneralTimetable` 時退回當天時刻表、文字改寫成「平日約」；票價每對查一次、每次間隔 3 秒），頁面在 `tools/live_route.py`。
-- 右上「配樂」：貼上 YouTube 網址在左下小視窗播放（可拖曳、縮小），被追蹤的列車跟著節拍發光、擴散光環、車頭燈往前打，畫面四周泛出列車顏色。YouTube 的聲音讀不到，節拍用播放時間 × BPM 推算；在拍點連點「跟拍」會算出 BPM 與起拍，每支影片記在 localStorage。程式在 `js/live-music.js`，對外只提供 `window.liveBeat`。
+- 地圖的「圖層」分開控制公車及國道路況，每次載入都從關閉開始。啟用後雙北公車優先直讀公開壓縮檔，無法解壓縮才交由 Worker。雙北與國道約每分鐘更新，其他地區透過 TDX 只讀取選定的一區，約每 90 秒更新。回放、電影視角和背景分頁暫停這兩個圖層。資料逾時會隱藏。國道路段未能對應官方線形時只顯示在清單。靜態索引的來源及產生方式見 `tools/build_live_traffic.py`。
+- 右上「配樂」可選三首原創曲或貼上 YouTube 連結。原創曲依音量和拍速控制車燈與沿線光暈，追蹤與電影視角皆可使用。「音樂光效」可獨立關閉，也遵循減少動態效果的系統設定。YouTube 以播放時間及 BPM 推算，可連點「跟拍」校正。原曲改版後執行 `python3 tools/live_dynamics.py` 從最終 MP3 產生音量資料，需有 ffmpeg 或 macOS afconvert。
 - 右上「工具」選單：火車駕駛模擬器與 SecTools.tw 的其他小工具（帶 utm），贊助連到 https://sectools.tw/support。
 - 淺色／深色：整個網站共用 `localStorage.theme`（預設跟系統），首頁、捷運導覽與即時地圖都有切換鈕；駕駛中的駕駛室固定深色。

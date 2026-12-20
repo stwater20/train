@@ -157,6 +157,23 @@
     const length = Math.min(width * .78 / count, 56, 36 * 2 ** ((zoom - 15) * .57));
     const tilt = pitch * Math.PI / 180, cos = Math.cos(tilt);
     const joints = Array.from({length:count + 1}, (_, i) => track((i - count / 2) * length));
+    const music = window.liveBeat;
+    const strength = music?.on ? music.strength : 0;
+    // 琥珀色的反光沿實際曲線掠過車廂，每小節一次，前後兩端漸淡。
+    const glint = music?.on ? music.bar * (count + 3) - 1.5 : -10;
+    if (strength > .01) {
+      const [x,y] = track((glint - count/2) * length);
+      const glow = c.createRadialGradient(x,y,0,x,y,length * 1.65);
+      glow.addColorStop(0,'#fff9d0'); glow.addColorStop(.35,'#ffc167aa'); glow.addColorStop(1,'#ffa85300');
+      c.save();
+      c.globalAlpha = strength * Math.sin(Math.PI * music.bar);
+      c.strokeStyle = glow; c.lineWidth = length * .46; c.lineCap = 'round';
+      c.shadowColor = '#ffb555'; c.shadowBlur = length * .38;
+      c.beginPath();
+      for (const [px,py] of joints) c.lineTo(px,py);
+      c.stroke();
+      c.restore();
+    }
     c.save();
     c.beginPath();
     for (const [x,y] of joints) c.lineTo(x, y);
@@ -169,6 +186,7 @@
     }
     for (const i of order) {
       const front = i === count - 1, tail = i === 0;
+      const sheen = strength * Math.exp(-1.5 * (glint - i - .5) ** 2);
       const [x,y] = joints[i], [endX,endY] = joints[i+1];
       const u = (endX - x) / 54, v = (endY - y) / 54;
       const a = -v / cos, b = u * cos, height = Math.hypot(u, a) * Math.sin(tilt);
@@ -181,10 +199,12 @@
       rect(paint.s1,1,6,52,3);
       if (paint.s2) rect(paint.s2,1,8,52,1.3);
       rect(paint.cab,1,1.5,52,4.7);
+      if (sheen > .04) { c.shadowBlur = 10 * sheen; c.shadowColor = '#ffca75'; }
       for (let k = 4; k <= 46; k += 5) {
         if ((front && k > 40) || (tail && k < 10)) continue;
         rect(k % 2 ? '#ffd294' : '#fff1bd',k,2,3.7,3.3);
       }
+      c.shadowBlur = 0;
       for (const door of [10,39]) {
         rect('#798391',door,1,4,9); rect('#2a394a',door+.5,2,3,3);
       }
@@ -198,7 +218,7 @@
       rect(paint.cab,-5,1,10,5);
       rect(paint.s1,-6,6,12,3);
       if (cab) {
-        c.shadowColor = front ? '#fff1b1' : '#ff291a'; c.shadowBlur = 5;
+        c.shadowColor = front ? '#fff1b1' : '#ff291a'; c.shadowBlur = 5 + strength * 9;
         for (const k of [-5,3]) rect(front ? '#fffde1' : '#ff6647',k,6,2,1.7);
       }
       c.restore();
@@ -220,10 +240,11 @@
         rect('#58748e',49 - nose,-4,1.8,8);
         rect(paint.body,54 - nose,-5,nose,10);
         if (front && t.moving !== false) {
-          const beam = c.createRadialGradient(55,0,2,55,0,50);
+          const reach = 50 + 38 * strength;
+          const beam = c.createRadialGradient(55,0,2,55,0,reach);
           beam.addColorStop(0,'#fff9cecc'); beam.addColorStop(1,'#ffce8000');
-          c.fillStyle = beam; c.beginPath(); c.moveTo(53,-4); c.lineTo(105,-22);
-          c.lineTo(105,22); c.lineTo(53,4); c.fill();
+          c.fillStyle = beam; c.beginPath(); c.moveTo(53,-4); c.lineTo(55+reach,-.44*reach);
+          c.lineTo(55+reach,.44*reach); c.lineTo(53,4); c.fill();
         }
       }
       c.restore();

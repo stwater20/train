@@ -78,6 +78,11 @@
 .live .score{padding:0 2px 8px;border-bottom:1px solid var(--stroke-2)}
 .live .scoreHead,.live .scoreVolume{display:flex;align-items:center;gap:8px;padding:3px 4px;font-size:13px}
 .live .scoreHead{justify-content:space-between}
+.live .scoreHead b{margin-right:auto}
+.live .scoreHead #scoreFx:disabled{opacity:.6;cursor:default}
+.live .music .mdot{display:flex;align-items:center;gap:2px;width:18px;height:16px;background:none;opacity:1;box-shadow:none}
+.live .mdot i{width:2px;height:16px;border-radius:2px;background:var(--accent);transform:scaleY(.2);transition:transform 95ms linear}
+@media(prefers-reduced-motion:reduce){.live .mdot i{transition:none}}
 .live .score button{display:flex;padding:0 10px;align-items:center;font-size:13px;height:34px;background:var(--glass-3);border:1px solid var(--stroke);border-radius:10px}
 .live .score [data-track]{width:100%;gap:9px;text-align:left;margin:4px 0;height:40px;font-size:14px;border-color:transparent}
 .live .score [data-track] small{margin-left:auto}
