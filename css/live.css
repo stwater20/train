@@ -362,3 +362,98 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
   .live .empty{top:62%}
 }
 @media (prefers-reduced-motion:reduce){.live *{animation:none!important;transition:none!important}}
+
+/* 快速找車：同名站按鐵路系統分列 */
+.live .rail-home,.live .rail-home img{display:block;flex:none;border-radius:9px}
+.live .bar h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.live #find{position:relative;flex-shrink:0;width:clamp(220px,26vw,400px)}
+.live #find:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.live #matches{position:absolute;left:0;right:0;top:calc(100% + 12px);padding:6px;border:1px solid var(--stroke-2);border-radius:16px;background:var(--bg);box-shadow:var(--shadow);max-height:min(410px,55dvh);overflow:auto;overscroll-behavior:contain}
+.live #matches [role=option]{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;cursor:pointer;padding:11px 9px;border-radius:10px;font-weight:650}
+.live #matches [role=option]:hover,.live #matches [aria-selected=true]{background:var(--accent-soft)}
+.live #matches span:first-child{font-size:12px;background:#275896;color:white;border-radius:5px;padding:2px 7px}
+.live #matches .thsr span:first-child{background:#af510e}
+.live #matches span:last-child{font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;max-width:10em;text-overflow:ellipsis;overflow:hidden}
+.live .side .tabs{margin-right:38px}
+.live #fold{position:absolute;right:8px;top:12px;width:34px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--muted)}
+.live #fold:hover{background:var(--glass-4)}
+.live .folded #fold svg{transform:rotate(180deg)}
+.live .folded .tabs{margin-bottom:0}
+.live .folded .pane{display:none}
+.live .tabs button{padding:0 3px}
+.live .station-pin{font:700 14px/1.5 "PingFang TC",sans-serif;color:var(--accent-ink);background:var(--accent);padding:5px 12px;box-shadow:0 3px 12px #0004;border-radius:9px;white-space:nowrap;pointer-events:none;z-index:2}
+.live .station-pin:after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:5px solid transparent;border-top:6px solid var(--accent);border-bottom:0}
+.live .board{background:var(--glass-2)}
+.live #bLive{padding:0 7px;background:var(--accent-soft);color:var(--accent);border:0;border-radius:6px;font-weight:700;min-height:26px}
+.live .board .bsummary{align-items:center}
+.live .board .fhead{align-items:center}
+.live #bSwap,.live #backBoard{font-weight:650;font-size:13px;background:var(--accent-soft);color:var(--accent);border:0;border-radius:10px;padding:7px 10px}
+.live #backBoard{align-self:flex-start;margin-bottom:10px}
+.live #bSwap:hover,.live #backBoard:hover{background:var(--accent);color:var(--accent-ink)}
+.live .bsummary{display:flex;justify-content:space-between;padding:10px 4px 6px;gap:6px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--stroke-2)}
+.live #bList{margin-top:0;overscroll-behavior:contain;scrollbar-width:thin;font-variant-numeric:tabular-nums}
+.live #bList li{margin:0;border-bottom:1px solid var(--stroke);border-radius:0;padding:10px 5px}
+.live #bList li:focus-visible{outline-offset:-2px}
+.live #bList time{font-size:18px}
+.live #bList time s{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.live #bList time:has(s){color:var(--warm)}
+.live #bList .bt small{font-size:14px;color:var(--ink);margin-top:3px}
+.live #bList .bs small{margin-top:3px}
+.live #board .bnote{color:var(--muted)}
+.live .board,.live #follow{font-variant-numeric:tabular-nums}
+.live .board .seg,.live .board .bsummary,.live .fhead{flex-shrink:0}
+@media(max-width:1050px){
+  .live .bar{gap:7px}
+  .live .pill span{display:none}
+  .live .side.wide{width:340px}
+  .live .bar .feed span{max-width:6em;text-overflow:ellipsis;overflow:hidden}
+}
+@media(max-width:760px){
+  .live #find{flex:1;width:auto}
+  .live #find input{font-size:16px}
+  .live .side.wide{width:auto}
+  .live #fold{top:10px}
+  .live main.boarding .side,.live main.boarding .zoom,.live main.boarding .timebar{display:none}
+  .live .board{height:min(54svh,540px);max-height:calc(100% - 108px);padding:12px 14px max(6px,env(safe-area-inset-bottom))}
+  .live .board .seg{margin-top:6px}
+  .live #matches{position:fixed;left:8px;right:8px;top:65px}
+  .live .board .bnote{margin-top:0}
+  .live .board #bClose,.live #fClose{width:35px;height:35px}
+  .live .note{z-index:6}
+  .live main.following .note{bottom:auto;top:118px}
+  .live .folded .tabs{margin-bottom:0}
+}
+@media(max-width:580px){
+  .live .bar{height:98px;flex-wrap:wrap;align-content:center;gap:5px 6px;padding:6px 8px}
+  .live .bar .feed{width:auto;margin-right:auto;gap:5px;padding:0 6px;font-size:12px}
+  .live .bar .feed span{display:block}
+  .live .bar .feed.bad span,.live .bar .feed.warn span{max-width:5em}
+  .live .bar .pill,.live .bar #theme{width:36px;height:36px;justify-content:center;padding:0}
+  .live #find{order:9;flex:1 0 100%;height:39px}
+  .live #find button{padding:0 18px}
+  .live .side,.live .side.wide{top:113px;padding:6px;border-radius:16px}
+  .live #fold{top:8px}
+  .live #matches,.live .tpanel,.live main.following .music:not(.mini){top:112px}
+  .live .alerts{top:174px}
+  .live #tClock{min-width:43px;font-size:15px}
+  .live .timebar{gap:3px}
+  .live .timebar button{padding:0 7px;font-size:12px}
+  .live .stats dt{font-size:11px}
+  .live .stats div{padding-inline:5px}
+  .live .side .tabs button{font-size:13px}
+}
+@media(max-height:650px){
+  .live #board .bnote{display:none}
+  .live #board .bsummary{padding-block:4px}
+  .live .board .seg{margin-top:3px}
+  .live #bList li{padding-block:7px}
+}
+
+@media(max-width:359px){
+  .live .bar{column-gap:4px}
+  .live .bar .feed span{max-width:4em}
+  .live .bar .feed.bad span,.live .bar .feed.warn span{max-width:4em}
+  .live .bar .pill,.live .bar #theme{width:33px}
+  .live .bsummary{font-size:11px}
+  .live #bList li{gap:6px}
+}

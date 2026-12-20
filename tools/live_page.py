@@ -4,7 +4,7 @@ import re
 from html import escape
 from pathlib import Path
 
-VERSION = '2026122012'
+VERSION = '2026122013'
 TITLE = '台鐵列車動態地圖｜臺鐵、高鐵、捷運列車即時位置與誤點查詢'
 DESC = ('在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。'
         '查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。')
@@ -50,9 +50,14 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <script defer src="/js/live-music.js?v={VERSION}"></script>
 </head><body class="live"{st_attr}>
 <header class="bar">
+  <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
   <h1>{escape(h1)}</h1>
   <button id="feed" class="feed wait" type="button" hidden><i aria-hidden="true"></i><span>連線中</span></button>
-  <form id="find" role="search"><input id="q" enterkeyhint="search" placeholder="車站或車次，例如 臺北、408" aria-label="輸入車站或車次"><button>找車</button></form>
+  <form id="find" role="search" autocomplete="off">
+    <input id="q" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="matches" enterkeyhint="search" placeholder="搜尋車站或車次" aria-label="輸入車站或車次">
+    <button>查詢</button>
+    <div id="matches" role="listbox" aria-label="車站與車次" hidden></div>
+  </form>
   <button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式">◐</button>
 <button id="musicBtn" class="pill" type="button" aria-expanded="false" aria-controls="music" title="配樂：貼上 YouTube，追蹤的列車跟著節奏閃"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V8.3l-7 1.7v7.5a3 3 0 1 1-2-2.83z"/></svg><span>配樂</span></button>
   <div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
@@ -74,6 +79,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     <nav class="tabs" role="tablist" aria-label="功能">
       <button role="tab" data-tab="info" class="on">概況</button><button role="tab" data-tab="trip">查路線</button><button role="tab" data-tab="late">誤點榜</button><button role="tab" data-tab="refund">退費</button>
     </nav>
+    <button type="button" id="fold" aria-expanded="true" aria-label="收合面板"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2"/></svg></button>
     <section class="pane" data-pane="info">
       <dl class="stats">
         <div><dt>臺鐵行駛中</dt><dd id="sTra">—</dd></div>
@@ -145,12 +151,13 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     <div><button id="eFirst">從首班車開始看（快轉）</button><button id="ePeak">看早上 7:30 尖峰</button></div>
     <small>也可以拖曳下方時間軸，依時刻表看任何時段的列車。</small>
   </div>
-  <section id="board" class="follow board" hidden aria-live="polite">
-    <div class="fhead"><h2 id="bTitle"></h2><button id="bClose" aria-label="關閉車站動態">×</button></div>
+  <section id="board" class="follow board" hidden aria-labelledby="bTitle">
+    <div class="fhead"><h2 id="bTitle"></h2><button id="bSwap" type="button" hidden></button><button id="bClose" aria-label="關閉車站動態">×</button></div>
     <div class="seg" data-g="kind"><button data-v="all" class="on">全部</button><button data-v="res">對號</button><button data-v="local">區間</button></div>
     <div class="seg" data-g="dir"><button data-v="all" class="on">全部方向</button><button data-v="0">順行</button><button data-v="1">逆行</button></div>
+    <div class="bsummary"><span id="bSource"></span><button type="button" id="bLive" hidden>回到即時</button><span id="bCount"></span></div>
     <ol id="bList" class="blist"></ol>
-    <small class="bnote">點一班車就會在地圖上追蹤它。時間後面黃色的是加上誤點的預計時間。</small>
+    <small class="bnote">選擇班次可追蹤列車。劃線時間為原定時刻。</small>
   </section>
   <section id="music" class="music glass" hidden aria-label="配樂">
     <div class="mhead"><i id="mDot" class="mdot"></i><b>配樂</b>
@@ -161,6 +168,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 4 下，對準節奏">跟拍</button><button id="mDemo" type="button">試聽範例</button><small id="mState">在拍點上連點「跟拍」就能對準節奏</small></div>
   </section>
   <section id="follow" class="follow" hidden aria-live="polite">
+    <button type="button" id="backBoard" hidden></button>
     <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
     <p id="fNext" class="fnext"></p><p id="fDelay"></p><button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
     <ol id="fStops" class="fstops"></ol>
