@@ -7,12 +7,12 @@
   $('fCam').insertAdjacentHTML('afterend', '<button id="fMovie">電影視角</button>');
   $('toolsPanel').querySelector('.tgame').insertAdjacentHTML('afterend',
     '<a class="tgame" href="/live/?intro=1">' + cameraIcon + '<b>重播台灣鐵道開場</b></a>');
+  $('mapActions').insertAdjacentHTML('beforeend', `<button id="filmStart">${cameraIcon}電影視角</button>`);
   document.querySelector('main').insertAdjacentHTML('beforeend', `
-    <button id="filmStart">${cameraIcon}電影視角</button>
     <section id="film" aria-label="電影視角" hidden>
       <div class="filmTop">
         <a href="/" aria-label="SecTools.tw 台灣鐵道首頁"><img width="30" height="30" src="/icons/icon.svg" alt=""><span>台灣鐵道<small>SecTools.tw</small></span></a>
-        <button id="filmDJ" type="button" aria-label="DJ 模式" aria-pressed="false" title="列車與地圖隨音樂變化">DJ</button>
+        <button id="filmDJ" type="button" aria-label="DJ 模式" aria-pressed="false" title="自動鏡位跟著重拍切鏡，列車與地圖隨音樂變化">DJ</button>
         <button id="filmSound" aria-controls="music" aria-label="選擇配樂" aria-expanded="false">
           <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M5 3 16 1v12a2.7 2.7 0 1 1-1.8-2.5V5L7 6.5V15a2.7 2.7 0 1 1-2-2.6z"/></svg>
           <span id="filmSoundText">配樂</span>
@@ -46,6 +46,13 @@
     { name:'側拍', pitch:54, zoom:15.85, bearing:-75 },
     { name:'俯瞰', pitch:25, zoom:13.85, bearing:-38 },
   ];
+  // 所有鏡頭都留在軌道同一側，切換時車頭不會突然朝反方向跑。
+  const djShots = [
+    shots[0],
+    { name:'側拍', pitch:58, zoom:16.05, bearing:-83 },
+    { name:'俯瞰', pitch:24, zoom:14.8, bearing:-54 },
+    { name:'前側', pitch:56, zoom:16.1, bearing:-122 },
+  ];
   const direction = t => 90 + (t.ang || 0) * 180 / Math.PI;
   const turn = (a,b) => ((b - a) % 360 + 540) % 360 - 180;
   const ease = k => k * k * (3 - 2 * k);
@@ -54,7 +61,11 @@
 
   let context, map, target, saved, source, timer, restoreTime;
   let active = false, selected = false, next = false;
-  let angle, started, last, lastCaption, inPoint;
+  let angle, started, last, lastCaption, inPoint, montage;
+  function resetCamera() {
+    montage = null;
+    $('filmAngle').title = '切換鏡位';
+  }
   function showStatus(text, offer = false, failed = false) {
     update('filmStatus', text);
     wait.hidden = false;
@@ -67,6 +78,7 @@
   }
   function start(useSelection = false) {
     if (active) return;
+    window.liveLocation?.close();
     active = true; next = false; selected = useSelection;
     source = useSelection ? $('fMovie') : $('filmStart');
     angle = reduced.matches ? 2 : -1;
@@ -93,6 +105,7 @@
     if (!active) return;
     clearTimeout(timer);
     active = false; film.hidden = true;
+    resetCamera();
     document.body.classList.remove('is-film');
     score?.leave();
     restoreTime?.(); restoreTime = null;
@@ -113,6 +126,7 @@
     if (first) saved = inPoint;
     started = last = ts; lastCaption = -Infinity;
     target = t; next = false; selected = false;
+    resetCamera();
     context.paint(t);
     wait.hidden = true;
     film.querySelector('.filmFoot').hidden = false;
@@ -124,13 +138,61 @@
     inPoint.duration = reduced.matches ? 0 : inPoint.far ? 4300 : first ? 3900 : 2400;
     inPoint.heading = direction(t);
   }
+  function rhythmCamera(ts, t, opts) {
+    const m = window.liveBeat;
+    // 第一次進入從當下取景接手。暫停、換曲、跳播及切回分頁都不補切。
+    if (!montage) {
+      montage = { index:0, at:ts-900, heading:map.getBearing()-djShots[0].bearing, push:0, last:ts };
+      if (active) $('filmAngle').title = '節拍運鏡，點按切換手動鏡位';
+    }
+    const e = montage, dt = Math.min(100,ts-e.last);
+    const bar = Math.floor(m.beats / 4);
+    let snap = false;
+    const continuous = m.on && m.track === e.track && m.tempo === e.tempo &&
+      ts - e.last < 400 && m.beats > e.beats && m.beats - e.beats < 1;
+    if (continuous && bar > Math.floor(e.beats / 4) && m.bar < .15) {
+      const strong = m.accent >= .94 || (bar % 2 === 0 && m.accent > .48);
+      // 重拍直接切到下一個景別。較弱的小節只讓鏡頭順勢推近，快歌也有閱讀畫面的時間。
+      if (strong && ts - e.at >= 1750) {
+        e.index = (e.index + 1) % djShots.length;
+        e.at = ts;
+        e.heading = direction(t);
+        snap = true;
+      }
+      e.push = .19 * m.accent;
+    }
+    e.last = ts; e.beats = m.beats; e.track = m.on ? m.track : null; e.tempo = m.tempo;
+    e.heading += turn(e.heading, direction(t)) * (1 - Math.exp(-dt / 680));
+    e.push *= Math.exp(-dt / 270);
+    const lens = djShots[e.index];
+    const glide = m.on ? Math.sin(m.bar * 2 * Math.PI) : 0;
+    const k = 1 - Math.exp(-dt / 540);
+    // 只有過拍當下快速換景，其他時間平滑跟車，始終以同一列車為中心。
+    opts.zoom = snap ? lens.zoom + e.push : mix(map.getZoom(), lens.zoom + glide * .12 + e.push, k);
+    opts.pitch = snap ? lens.pitch : mix(map.getPitch(), lens.pitch, k);
+    opts.bearing = map.getBearing() + turn(map.getBearing(), e.heading + lens.bearing + 5 * glide) * (snap ? 1 : k);
+    if (snap && active) $('filmAngle').title = '節拍運鏡 · ' + lens.name + '，點按切換手動鏡位';
+  }
+  // 一般地圖只有使用者明確選擇追蹤視角，才接手運鏡。
+  function chaseCamera(ts,t,opts) {
+    if (!t || !window.liveBeat?.dj || reduced.matches) {
+      montage = null;
+      return false;
+    }
+    rhythmCamera(ts,t,opts);
+    return true;
+  }
   function camera(ts, t) {
     const [lon, lat] = context.coords(t);
     const dt = Math.min(100, ts - last); last = ts;
     const elapsed = ts - started;
     const p = inPoint, progress = p.duration ? Math.min(1, elapsed / p.duration) : 1;
     const automatic = angle < 0 && !reduced.matches;
-    const index = angle >= 0 ? angle : automatic ? Math.floor(elapsed / 16500) % shots.length : 2;
+    const dj = automatic && window.liveBeat?.dj;
+    if (!dj && montage) resetCamera();
+    const name = dj ? '節拍運鏡' : angle >= 0 ? shots[angle].name : '自動鏡位';
+    if (shot.textContent !== name) shot.textContent = name;
+    const index = dj ? 0 : angle >= 0 ? angle : automatic ? Math.floor(elapsed / 16500) % shots.length : 2;
     const lens = shots[index];
     const drift = automatic ? Math.sin(elapsed / 5700) : 0;
     const zoom = lens.zoom + drift * .21;
@@ -144,6 +206,8 @@
       opts.bearing = p.bearing + turn(p.bearing, p.heading + lens.bearing) * k;
       opts.pitch = mix(p.pitch, lens.pitch, k) * (p.far ? 1 - Math.sin(Math.PI * progress) : 1);
       for (const side in opts.padding) opts.padding[side] = p.padding[side] * (1 - k);
+    } else if (dj) {
+      rhythmCamera(ts, t, opts);
     } else {
       const k = reduced.matches ? 1 : 1 - Math.exp(-dt / 1520);
       opts.zoom = mix(map.getZoom(), zoom, k);
@@ -333,7 +397,7 @@
   }, true);
   window.addEventListener('hashchange', leave);
   window.liveFilm = {
-    start, frame, drawConsist, get active() { return active; }, get target() { return active ? target : null; },
+    start, frame, drawConsist, chaseCamera, resetCamera, get active() { return active; }, get target() { return active ? target : null; },
     attach(api) {
       context = api; map = api.map;
       if (active) map.getCanvas().inert = true;

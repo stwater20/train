@@ -1,15 +1,17 @@
 """/live/ 台灣列車即時動態地圖的頁面（地圖本體在 js/live.js，路網在 live/net.json）"""
 import json
 import re
+from functools import lru_cache
 from html import escape
 from pathlib import Path
 from live_guides import AREAS, LINKS, guide
 
-VERSION = '2026122026'
+VERSION = '2026122027'
 TITLE = '台鐵列車動態地圖｜查車次、誤點與高鐵、北捷的位置'
 DESC = ('搜尋車站或車次，查臺鐵誤點、下一站和預計到站時間。在地圖上追蹤台鐵、高鐵與台北捷運的推估位置，'
         '也能開啟公車與國道路況圖層，或用電影視角回放列車行程。')
 FAQ = [
+    ('怎麼找離我最近的車站？', '按「我的位置」並允許這次定位，地圖會標出你的位置，依直線距離列出附近的臺鐵、高鐵和台北捷運站。點臺鐵或高鐵站能直接查班次。也可以不開定位，直接搜尋站名。'),
     ('怎麼查台鐵列車現在跑到哪？', '在上方輸入車次（例如 408），或直接點地圖上的列車，就會顯示下一站、預計到站時間與誤點分鐘，地圖會跟著列車移動；按「追蹤視角」會貼近列車一路跟著開。'),
     ('怎麼看某個車站接下來有哪些車？', '輸入車站名稱（例如 臺北、新竹）或點地圖上的車站，會列出接下來 4 小時每班車的開車時間、誤點和目前位置，可以篩對號、區間與順行、逆行。'),
     ('高鐵和捷運的位置怎麼算的？', '臺鐵依當天時刻表加上即時誤點推算，約每分鐘更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。'),
@@ -22,9 +24,19 @@ FAQ = [
     ('資料從哪裡來？', '列車時刻、即時誤點、捷運進站倒數、軌道形狀與車站位置來自交通部 TDX。公車資料來自雙北公車動態系統與 TDX，國道路況來自高速公路局。底圖來自 OpenFreeMap 與 OpenStreetMap。'),
     ('台北到高雄火車多少錢、要多久？', '每條熱門路線都有自己的頁面，例如「台北到高雄火車」會並列高鐵與台鐵的票價、最快與一般行車時間、首末班和直達時刻表；其他兩站可以用左側「查路線」查接下來的班次與票價。'),
     ('可以看 3D 地形嗎？', '可以。按右下角的「3D」會打開真實地形與山體陰影並把地圖傾斜，看得到中央山脈，列車沿著山谷、海岸跑；網址加上 ?3d=1 可以直接分享 3D 畫面。'),
-    ('電影視角怎麼看？', '按「電影視角」跟著一班列車看沿線地圖，也能先搜尋車次再進入。鏡頭會自動切換，按「鏡位」可以固定視角。按「離開」就會回到原本的地圖。'),
-    ('可以邊聽音樂邊追蹤列車嗎？', '可以。按「配樂」選擇三首原創曲或貼上 YouTube 影片網址。電影視角會依時段與地點選曲。追蹤列車時，車頭燈會隨音樂強弱變化。開啟「DJ 模式」可讓整張地圖跟拍，也能關閉「列車跟拍」只聽歌。'),
+    ('電影視角怎麼看？', '按「電影視角」跟著一班列車看沿線地圖，也能先搜尋車次再進入。開啟 DJ 模式時，自動鏡位會跟著音樂重拍切換。按「節拍運鏡」可改成固定的跟車、側拍或俯瞰。按「離開」就會回到原本的地圖。'),
+    ('可以邊聽音樂邊追蹤列車嗎？', '可以。按「配樂」選擇原創曲或貼上 YouTube 影片網址。開啟「DJ 模式」後，追蹤視角和電影的自動鏡位會在重拍切鏡。原聲依錄音強弱和節拍運鏡，YouTube 依播放進度和拍速推算，可連點「跟拍」校正。關閉「列車跟拍」就能只聽歌。'),
 ]
+
+
+@lru_cache(maxsize=1)
+def non_passenger_stops(root):
+    # 與車站頁沿用同一份停靠資料，排除號誌站與虛擬站。
+    f = Path(root) / 'tools' / 'live_stations.json'
+    if not f.exists():
+        return ''
+    tra = json.loads(f.read_text(encoding='utf-8'))['tra']
+    return ','.join(sid for sid, v in tra.items() if not v['n'])
 
 
 def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
@@ -64,6 +76,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <script defer src="/js/live-photos.js?v={VERSION}"></script>
 <script type="application/json" id="busAreas">{json.dumps(AREAS, ensure_ascii=False)}</script>
 <script defer src="/js/live-traffic.js?v={VERSION}"></script>
+<script defer src="/js/live-location.js?v={VERSION}"></script>
 <script defer src="/js/live.js?v={VERSION}"></script>
 </head><body class="live"{st_attr}>
 <header class="bar">
@@ -89,6 +102,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <main>
   <div id="map" aria-label="台灣鐵道路網與即時列車位置"></div>
   <canvas id="trains" aria-hidden="true"></canvas>
+  <div id="mapActions" data-skip="{non_passenger_stops(root)}" role="group" aria-label="地圖操作"></div>
   <div id="loading" class="loading">正在鋪設全台軌道…</div>
   <p id="alerts" class="alerts" hidden></p>
   <p id="note" class="note" hidden></p>

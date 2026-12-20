@@ -34,7 +34,7 @@
   win.insertAdjacentHTML('beforeend', `
     <div class="musicFx" role="group" aria-label="音樂光效">
       <button id="scoreFx">列車跟拍</button>
-      <button id="scoreDJ" aria-pressed="false" title="列車與地圖隨節拍變化">DJ 模式</button>
+      <button id="scoreDJ" aria-pressed="false" title="列車與地圖跟拍，電影視角自動在重拍切鏡">DJ 模式</button>
     </div>`);
   function source(video) {
     if (!video && vid) stopVideo();
@@ -206,7 +206,10 @@
     audio.pause();
     const token = ++request;
     taps = []; vid = v.id; store.last = text; save(); sync();
-    const saved = store.bpm[vid]; bpm = saved ? saved[0] : 120; offset = saved ? saved[1] : 0; showBpm();
+    const saved = store.bpm[vid];
+    bpm = saved ? saved[0] : vid === 'cg827JeX9ws' ? 100 : 120;
+    offset = saved ? saved[1] : 0;
+    showBpm();
     win.classList.add('has-video'); label('載入 YouTube…', true);
     loadApi(() => {
       if (token !== request || win.hidden) return;
@@ -298,17 +301,29 @@
     }
     const pos = native ? audio.currentTime : videoTime();
     const song = native && tracks.find(t => t.id === audio.dataset.track);
-    const b = native ? (pos - .06) * (song?.bpm || 82) / 60 : (pos - offset) * bpm / 60;
+    const tempo = native ? (song?.bpm || 82) : bpm;
+    const origin = native ? .06 : offset;
+    const b = (pos - origin) * tempo / 60;
     const curve = native && levels?.tracks[audio.dataset.track];
     const sample = curve ? Math.max(0,pos * levels.hz - .5) : 0;
     const level = i => curve ? (curve.charCodeAt(i) || 0) / 255 : .72;
     const i = Math.floor(sample);
     const energy = level(i) + (level(i + 1) - level(i)) * (sample - i);
+    const gain = native ? Math.min(1, audio.volume / (+volume.value / 100)) : 1;
+    // 運鏡與光效共用同一個播放時鐘。原聲取小節開頭約 150ms 的實際強度，
+    // YouTube 只能用校正過的拍速和播放時間，兩小節一次強拍。
+    beat.beats = b;
+    beat.track = native ? audio.dataset.track : vid;
+    beat.tempo = tempo;
+    const bar = Math.floor(b/4);
+    if (curve) {
+      const k = Math.max(0,Math.floor((origin + bar * 240 / tempo) * levels.hz));
+      beat.accent = gain * Math.max(level(k),level(k+1),level(k+2),level(k+3));
+    } else beat.accent = bar % 2 === 0 ? 1 : .78;
     beat.bar = b/4 - Math.floor(b/4);
     beat.phase = b - Math.floor(b);
     beat.phrase = b/16 - Math.floor(b/16);
     const pulse = (.5 + .5 * Math.cos(2 * Math.PI * b)) ** 2;
-    const gain = native ? Math.min(1, audio.volume / (+volume.value / 100)) : 1;
     beat.pulse = pulse * gain * Math.min(1,energy * 1.65);
     const target = gain * energy * (.46 + pulse * (.44 + .1 * Math.cos(2 * Math.PI * beat.bar)));
     const dt = Math.min(100, ts - lastTick);
@@ -342,7 +357,7 @@
   $('mSlower').onclick = () => nudge(-1); $('mFaster').onclick = () => nudge(1);
   // 範例曲：Midnight Drift · SOUNDYXI（遊戲調度頁也用這首），約 100 BPM
   const DEMO = 'https://www.youtube.com/watch?v=cg827JeX9ws';
-  $('mDemo').onclick = () => { if (!store.bpm.cg827JeX9ws) store.bpm.cg827JeX9ws = [100, 0]; $('mUrl').value = DEMO; play(DEMO); };
+  $('mDemo').onclick = () => { $('mUrl').value = DEMO; play(DEMO); };
   $('mForm').onsubmit = e => { e.preventDefault(); play($('mUrl').value); };
   $('mClose').onclick = () => {
     win.hidden = true; $('musicBtn').setAttribute('aria-expanded', 'false');

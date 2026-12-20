@@ -21,7 +21,7 @@
         <button id="${key}Retry" class="layerRetry" hidden>重新整理</button>
       </div></div>`;
   }
-  document.querySelector('main').insertAdjacentHTML('beforeend', `
+  $('mapActions').insertAdjacentHTML('beforeend', `
     <div id="traffic">
       <button id="layerBtn" aria-expanded="false" aria-controls="layerPanel">${icons.layers}圖層<span hidden></span></button>
       <section id="layerPanel" hidden aria-label="地圖圖層">
@@ -60,6 +60,7 @@
   const active = key => enabled && !replay && !filming && $('t-' + key).checked;
   const visible = key => active(key) && !document.hidden;
   function openPanel(open) {
+    if (open) window.liveLocation?.close();
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
     if (open) {
@@ -459,6 +460,7 @@
     return true;
   }
   window.liveTraffic = {
+    dismiss() { openPanel(false); popup?.remove(); },
     attach(m, base, sim) {
       map = m; api = base; enabled = true; replay = sim; filming = !!window.liveFilm?.active;
       // 只在使用者從查詢頁送出表單時開圖層。移除一次性條件，重新整理仍以鐵路為主。

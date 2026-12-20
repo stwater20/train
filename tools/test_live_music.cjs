@@ -30,6 +30,17 @@ const assert=require('node:assert/strict');
     }
     console.log('YouTube',await el('#mState').innerText(), 'Active beat', await page.evaluate(()=>liveBeat.on));
     await page.setViewportSize({width:1200,height:740});
+    // 影片能嵌入的網域才實測 YouTube，離線情境另由 film 測試覆蓋。
+    if (await page.evaluate(()=>liveBeat.on && liveBeat.track==='cg827JeX9ws')) {
+      await page.click('#filmStart');
+      await page.waitForFunction(()=>window.liveFilm?.target);
+      await page.click('#filmDJ');
+      await page.waitForFunction(()=>document.getElementById('filmAngle').title.includes(' · '),null,{timeout:19000});
+      console.log('Midnight Drift',await el('#filmAngle').getAttribute('title'), await page.evaluate(()=>liveBeat.tempo),'BPM');
+      await shot('midnight');
+      await page.click('#filmDJ');
+      await page.click('#filmExit');
+    }
     await page.click('#sourceScore');
     await page.click('[data-track="1"]');
     await page.waitForFunction(()=>liveBeat.on);
@@ -38,11 +49,46 @@ const assert=require('node:assert/strict');
     await page.waitForFunction(()=>window.liveFilm?.target);
     await wait(4800);
     await shot('daylight');
+    // 只量攝影機本身的跳切，正常跟車時的緩慢轉向不算。
+    await page.evaluate(()=>{
+      const jump = maplibregl.Map.prototype.jumpTo;
+      window.cuts = [];
+      maplibregl.Map.prototype.jumpTo=function(opts,...args) {
+        const angle=Math.abs((((opts.bearing-this.getBearing())%360)+540)%360-180);
+        if (angle>20 || Math.abs(opts.pitch-this.getPitch())>16) {
+          cuts.push({beat:liveBeat.beats,at:performance.now(),pitch:opts.pitch,track:liveBeat.track});
+        }
+        return jump.call(this,opts,...args);
+      };
+    });
     await page.click('#filmDJ');
     await page.waitForFunction(()=>liveBeat.dj && liveBeat.pulse>.6);
+    assert.match(await el('#filmAngle').innerText(),/節拍運鏡/);
+    await page.waitForFunction(()=>cuts.length>=2,null,{timeout:18000});
+    const cuts=await page.evaluate(()=>window.cuts.slice(0,2));
+    console.log('DJ cuts',cuts);
+    assert.ok(cuts.every(c=>c.track==='city' && c.beat%4<.6));
+    assert.ok(cuts[1].at-cuts[0].at>1700);
+    assert.deepEqual(cuts.map(c=>c.pitch),[58,24]);
     await shot('daylight-dj');
+    await page.click('#filmAngle');
+    assert.match(await el('#filmAngle').innerText(),/跟車/);
+    const fixed=await page.evaluate(()=>window.cuts.length);
+    await wait(5400);
+    assert.equal(await page.evaluate(()=>window.cuts.length),fixed,'manual lens stays locked');
+    await page.click('#filmDJ');
     await page.click('#filmExit');
     assert.ok(await el('#q').isVisible());
+    await page.click('#randomF');
+    await page.click('#fCam');
+    await page.click('#musicBtn');
+    await page.click('#scoreDJ');
+    await page.click('#musicBtn');
+    await page.evaluate(()=>{window.cuts.length=0;});
+    await page.waitForFunction(()=>cuts.some(c=>c.pitch===58),null,{timeout:15000});
+    await shot('chase-dj');
+    await page.click('#fCam');
+    await page.click('#fClose');
     assert.deepEqual(errors,[]);
     console.log('Viewport and DJ controls OK');
   } catch(e) {await shot('music-failed'); throw e;}

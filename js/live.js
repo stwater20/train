@@ -339,7 +339,11 @@ function resize() {
   if (sim.on) feedUI();
   cv.width = W * DPR(); cv.height = H * DPR();
 }
-const fit = () => map.fitBounds(TW, { padding: innerWidth > 760 ? { top: 30, bottom: 90, left: 270, right: 30 } : { top: innerWidth <= 580 ? 175 : 130, bottom: 70, left: 10, right: 10 }, duration: 800 });
+function overviewPadding() {
+  if (innerWidth > 760) return {top:innerWidth < 1180 && innerHeight > 550 ? 180 : 75,bottom:85,left:270,right:50};
+  return {top:innerWidth <= 580 ? 170 : 130, bottom:innerHeight > 500 ? 164 : 70, left:10, right:22};
+}
+const fit = () => map.fitBounds(TW, {padding:overviewPadding(), duration:800});
 function netGeo() {
   const line = (key, filter) => {
     const g = net.sys[key], f = [];
@@ -635,8 +639,9 @@ function drawTrain(t, sel, filming) {
   const [x2, y2] = toScreen(t.x + Math.cos(t.ang || 0) * 1e-4, t.y + Math.sin(t.ang || 0) * 1e-4);
   const ang = Math.atan2(y2 - y, x2 - x);
   const s = pxPerDeg(), metro = t.sys === 'trtc', col = trainColor(t);
-  if (filming && sel && s > 9000) {
-    window.liveFilm.drawConsist(ctx, t, livery(t), filmTrack(t, s), map.getZoom(), map.getPitch(), W, djHeadlamp);
+  if (sel && s > 9000 && (filming || (chase && window.liveBeat?.dj))) {
+    const width = filming || innerWidth <= 760 ? W : W - 364 - (innerWidth > 1030 ? $('side').offsetWidth + 24 : 0);
+    window.liveFilm.drawConsist(ctx, t, livery(t), filmTrack(t, s), map.getZoom(), map.getPitch(), width, djHeadlamp);
     return;
   }
   const late = t.sys === 'tra' && t.live && t.delay >= 3 ? (t.delay >= 10 ? '#ff4d4d' : '#ffb23e') : null;
@@ -703,7 +708,7 @@ const label = t => t.sys === 'tra' ? `${tTra(t)[1]} ${t.no}` : t.sys === 'thsr' 
 
 /* 鏡頭：追蹤時每格把中心移向列車；追蹤視角再把地圖轉成列車朝上、傾斜、拉近 */
 const lerpDeg = (a, b, k) => { let d = ((b - a) % 360 + 540) % 360 - 180; return a + d * k; };
-function camera() {
+function camera(ts) {
   if (!follow || !shown.includes(follow)) return;
   const c = map.getCenter(), [lon, lat] = unproj(follow.x, follow.y), mobile = innerWidth <= 760;
   const fp = $('follow'), bottom = mobile && !fp.hidden ? fp.offsetHeight : 0;
@@ -712,7 +717,11 @@ function camera() {
   const pad = { top: chase ? top + Math.max(0,H - bottom - top) * .38 : top, bottom, left, right: mobile ? 0 : 364 };
   const o = { center: [c.lng + (lon - c.lng) * 0.18, c.lat + (lat - c.lat) * 0.18], padding: pad };
   if (zoomTo) { const z = map.getZoom(); o.zoom = z + (zoomTo - z) * 0.08; if (Math.abs(zoomTo - z) < 0.02) zoomTo = 0; }
-  if (chase) {
+  if (window.liveFilm?.chaseCamera(ts, chase ? follow : null, o)) {
+    zoomTo = 0;
+    o.center = [lon,lat];
+    o.padding.top = top;
+  } else if (chase) {
     o.bearing = lerpDeg(map.getBearing(), 90 + (follow.ang || 0) * 180 / Math.PI, 0.06);
     o.pitch = map.getPitch() + (62 - map.getPitch()) * 0.06;
   }
@@ -743,15 +752,15 @@ function frame(ts) {
   if (!follow && chase) leaveChase();
   const filming = window.liveFilm?.active;
   window.liveTraffic?.pause(sim.on,!!filming);
+  window.liveBeat?.update(ts, filming ? !!window.liveFilm.target : !!follow);
   if (filming) window.liveFilm.frame(ts, shown, now, sim, feed.tt);
-  else camera();
+  else camera(ts);
   document.querySelector('main').classList.toggle('following', !!follow);
   $('fCam').classList.toggle('on', chase);
   $('fCam').textContent = chase ? '回到俯瞰' : '追蹤視角';
   ctx.setTransform(DPR(), 0, 0, DPR(), 0, 0);
   ctx.clearRect(0, 0, W, H);
   const focus = filming ? window.liveFilm.target : follow;
-  window.liveBeat?.update(ts, !!focus);
   if (window.liveBeat?.on && window.liveBeat.dj) rhythmMap(window.liveBeat,focus,filming);
   if (!filming) stationGlow(ts);
   if (focus) ctx.globalAlpha = filming ? .22 : .54;
@@ -795,7 +804,11 @@ setInterval(skyByTime, 1500);
 // 臺鐵沒有即時資料的車次：只在時刻表行駛時間內、而且已經發車時顯示（虛線）
 const withinWindow = (t, now) => !live.tra.has(t.no) && now > t.stops[0].dep + 60 && now < t.stops[t.stops.length - 1].arr - 60;
 function enterChase() { chase = true; zoomTo = Math.max(map.getZoom(), 14.6); }
-function leaveChase() { chase = false; zoomTo = 0; map.easeTo({ pitch: is3d ? 58 : 0, bearing: is3d ? -12 : 0, zoom: Math.min(map.getZoom(), 12.5), padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 900 }); }
+function leaveChase() {
+  chase = false; zoomTo = 0;
+  if (!window.liveFilm?.active) window.liveFilm?.resetCamera();
+  map.easeTo({ pitch: is3d ? 58 : 0, bearing: is3d ? -12 : 0, zoom: Math.min(map.getZoom(), 12.5), padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 900 });
+}
 
 /* ---------- 文字面板 ---------- */
 let statT = 0;
@@ -895,6 +908,7 @@ function panel() {
   }
 }
 function select(t) {
+  if (t) window.liveLocation?.close();
   if (t && board.sys) closeBoard();
   if (!t && follow) {
     $('follow').hidden = true;
@@ -935,6 +949,7 @@ const board = { sys: null, id: null, kind: 'all', dir: 'all' };
 const norm = n => n.replace(/^台/, '臺').replace(/車?站$/, '');
 function openBoard(sys, id, restore = false) {
   if (!net?.st[sys]?.[id]) return;
+  window.liveLocation?.close();
   if (!restore) {
     board.dir = board.kind = 'all';
     document.querySelectorAll('#board .seg button').forEach(b => b.classList.toggle('on', b.dataset.v === 'all'));
@@ -1468,7 +1483,7 @@ $('randomF').onclick = () => {
   if (qt && /^\d{1,2}:\d{2}$/.test(qt)) setSim(toSec(qt), +(new URLSearchParams(location.search).get('x')) || 1);
   map = new maplibregl.Map({
     container: 'map', style: mapStyle(theme()), bounds: TW,
-    fitBoundsOptions: { padding: innerWidth > 760 ? { top: 30, bottom: 90, left: 270, right: 30 } : { top: innerWidth <= 580 ? 175 : 130, bottom: 70, left: 10, right: 10 } },
+    fitBoundsOptions: {padding:overviewPadding()},
     maxPitch: 70, attributionControl: { compact: true },
     localIdeographFontFamily: '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',
   });
@@ -1501,6 +1516,13 @@ $('randomF').onclick = () => {
   for (const k of ['tra', 'thsr', 'trtc']) buildGraph(k);
   metroSetup();
   addNetLayers(); fillStations();
+  window.liveLocation?.attach(map, net.st, (sys,id) => {
+    if (sys !== 'trtc') return openBoard(sys,id);
+    if (!show.trtc) $('t-trtc').click();
+    const [name,,,lon,lat] = net.st.trtc[id];
+    map.easeTo({center:[lon,lat],zoom:15,duration:650});
+    note('北捷 ' + name + ' · ' + id + (sim.on ? '（回放不含捷運列車）' : ''));
+  });
   window.liveTraffic?.attach(map, API, sim.on);
   if (is3d) set3d(true);
   $('loading').hidden = true;

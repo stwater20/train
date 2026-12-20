@@ -549,3 +549,74 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
   .live .sortbar>*{padding:0 2px;font-size:11px}
   .live #trip .when button{padding-inline:12px}
 }
+
+/* 位置、電影與圖層共用一排，避免定位清單蓋到地圖工具。 */
+.live #mapActions{position:absolute;top:86px;right:14px;z-index:6;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.live main:is(.following,.boarding) #mapActions{display:none}
+.live #locate{display:flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 15px;
+  border-radius:24px;border:1px solid #e2edff40;color:#f5faff;background:#173652;box-shadow:var(--shadow);
+  font-size:14px;font-weight:680}
+.live #locate svg{color:#9bd3ff}
+.live #locate:is(:hover,.pinned,[aria-expanded=true]){background:#125b9a}
+.live #locate:disabled{opacity:.72;cursor:progress}
+.live #locate[aria-busy=true] svg{border:2px solid #fff5;border-top-color:white;border-radius:50%;animation:spin .9s linear infinite}
+.live #locate[aria-busy=true] svg *{display:none}
+.live .location-dot{pointer-events:none;width:18px;height:18px;border-radius:50%;background:#147bf3;
+  border:3px solid white;box-shadow:0 0 0 9px #147bf32b,0 1px 5px #081b4d88;z-index:2}
+.live.is-film .location-dot{display:none}
+.live #mapHint,.live #nearPanel{position:absolute;top:calc(100% + 10px);background:var(--glass-2);
+  backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--stroke-2);
+  color:var(--ink);box-shadow:var(--shadow),var(--hi);white-space:normal}
+.live #mapHint{left:0;display:flex;align-items:center;padding:4px 4px 4px 13px;border-radius:14px;gap:5px;font-size:13px;font-weight:600}
+.live #mapHint button,.live #nearClose{display:grid;place-items:center;border:none;border-radius:50%;color:var(--muted);
+  font-size:21px;font-weight:400;line-height:1;width:33px;height:33px;background:transparent}
+.live #mapHint button:hover,.live #nearClose:hover{color:var(--ink);background:var(--glass-4)}
+.live #nearPanel{right:0;z-index:1;width:min(340px,calc(100vw - 20px));max-height:calc(100dvh - 220px);
+  padding:10px 14px 6px;border-radius:20px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.live #nearPanel header,.live #nearPanel footer{display:flex;align-items:center;justify-content:space-between}
+.live #nearTitle{margin:0;font-size:17px}
+.live #nearStatus{color:var(--muted);margin:0 0 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.live #nearList button{border:none;border-top:1px solid var(--stroke);background:none;display:grid;width:100%;
+  grid-template-columns:auto 1fr auto auto;align-items:center;text-align:left;min-height:46px;gap:9px;
+  padding:3px 0;font-size:14px;font-weight:670}
+.live #nearList button:hover{background:var(--glass-3)}
+.live #nearList span:first-child{border-radius:5px;background:#265692;color:white;font-size:12px;padding:2px 6px}
+.live #nearList .thsr span:first-child{background:#ab500e}
+.live #nearList .trtc span:first-child{background:#006f68}
+.live #nearList span:nth-child(3){font-size:13px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.live #nearList span:last-child{font-size:13px;color:var(--accent)}
+.live #nearPanel footer{border-top:1px solid var(--stroke)}
+.live #nearPanel footer:not(:has(button:not([hidden]))){display:none}
+.live #nearPanel footer button{border:0;background:none;padding:0 2px;font-weight:650;font-size:13px;min-height:37px}
+.live #nearPanel footer button:hover{color:var(--accent)}
+.live #nearClear{color:var(--muted)}
+.live main:has(#nearPanel:not([hidden])) :is(.empty,.alerts,.note),
+.live main:has(#empty:not([hidden]),#note:not([hidden]),#alerts:not([hidden])) #mapHint{display:none}
+@media(max-width:760px){
+  .live #mapActions{top:auto;right:auto;left:10px;bottom:calc(76px + env(safe-area-inset-bottom));gap:7px}
+  .live #mapActions :is(#locate,#filmStart,#layerBtn){padding:0 12px;gap:6px}
+  .live #nearPanel,.live #mapHint{top:auto;bottom:calc(100% + 10px);left:0;right:auto}
+  .live #nearPanel{max-height:calc(100svh - 300px - env(safe-area-inset-bottom))}
+  .live main:has(#nearPanel:not([hidden])) .zoom,.live main:has(.music:not([hidden])) #mapActions{display:none}
+  .live main:has(#nearPanel:not([hidden])) .side:not(.folded){display:none}
+  .live .zoom{bottom:calc(130px + env(safe-area-inset-bottom))}
+  .live #mapHint{font-size:13px}
+}
+@media(max-width:379px){
+  .live #mapActions{left:8px;gap:5px}
+  .live #mapActions :is(#locate,#filmStart,#layerBtn){padding:0 8px;font-size:13px;gap:4px}
+  .live #mapActions #layerBtn span{min-width:16px}
+  .live #nearList button{gap:6px}
+}
+@media(max-height:600px){
+  .live main:has(#nearPanel:not([hidden])) #side{display:none}
+  .live .zoom{gap:0}
+  .live .zoom button{height:32px}
+}
+@media(max-height:500px){
+  .live #mapHint{display:none}
+  .live #nearPanel{position:fixed;left:auto;right:10px;top:78px;bottom:auto;width:min(310px,48vw);max-height:calc(100svh - 90px)}
+  .live main:has(#nearPanel:not([hidden])) :is(.side,.zoom,.timebar,#locate,#traffic,#filmStart){display:none}
+  .live #layerPanel{z-index:1}
+  .live #nearList button{gap:5px;min-height:38px}
+}
