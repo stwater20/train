@@ -44,7 +44,7 @@
   function play(text) {
     const v = parse(text);
     if (!v) { label('看不懂這個連結，請貼 YouTube 影片網址'); return; }
-    vid = v.id; store.last = text; save();
+    taps = []; vid = v.id; store.last = text; save();
     const saved = store.bpm[vid]; bpm = saved ? saved[0] : 120; offset = saved ? saved[1] : 0; showBpm();
     win.classList.add('has-video'); label('載入 YouTube…', true);
     loadApi(() => {
@@ -91,7 +91,9 @@
   $('mTap').onclick = () => {
     if (!playing) { label('先播放音樂再跟拍'); return; }
     const t = videoTime();
-    if (taps.length && t - taps[taps.length - 1] > 2) taps = [];
+    if (!Number.isFinite(t)) return;
+    if (taps.length && (t <= taps[taps.length - 1] || t - taps[taps.length - 1] > 2)) taps = [];
+    if (taps.length && t - taps[taps.length - 1] < .1) return;
     taps.push(t); if (taps.length > 8) taps.shift();
     if (taps.length >= 3) {
       const iv = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
@@ -110,12 +112,13 @@
   $('mMin').onclick = () => win.classList.toggle('mini');
   $('musicBtn').onclick = () => {
     win.hidden = !win.hidden; $('musicBtn').setAttribute('aria-expanded', String(!win.hidden));
+    if (!win.hidden) win.classList.remove('mini');
     if (!win.hidden && !vid) { $('mUrl').value = store.last || ''; $('mUrl').focus(); }
   };
   // 拖曳標題列移動視窗，位置記住
   const head = win.querySelector('.mhead');
   const place = (x, y) => {
-    x = Math.max(4, Math.min(innerWidth - win.offsetWidth - 4, x)); y = Math.max(60, Math.min(innerHeight - 50, y));
+    x = Math.max(4, Math.min(innerWidth - win.offsetWidth - 4, x)); y = Math.max(76, Math.min(innerHeight - win.offsetHeight - 6, y));
     Object.assign(win.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
     return [x, y];
   };
@@ -127,6 +130,11 @@
     const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); save(); };
     head.addEventListener('pointermove', move); head.addEventListener('pointerup', up);
   });
-  if (store.pos && innerWidth > 760) requestAnimationFrame(() => place(...store.pos));
+  function restorePosition() {
+    if (innerWidth <= 760) win.removeAttribute('style');
+    else if (store.pos && !win.hidden) place(...store.pos);
+  }
+  window.addEventListener('resize', restorePosition);
+  new ResizeObserver(restorePosition).observe(win);
   showBpm();
 })();

@@ -61,6 +61,11 @@ async function main() {
     await el('#q').press('Enter');
     await el('#fTitle').waitFor();
     assert.ok((await el('#fTitle').innerText()).includes(no));
+    await el('#photoButton').click();
+    assert.match(await el('#photoTitle').innerText(), /700T/);
+    assert.match(await el('#photoBy').getAttribute('href'), /commons.wikimedia.org/);
+    assert.ok(await el('#fullPhoto').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+    await page.keyboard.press('Escape');
     await el('#fClose').click();
     await el('#tLive').click();
     await el('#q').fill('台北');
@@ -69,6 +74,19 @@ async function main() {
     await snap('board');
     assert.ok(!page.url().includes('t=10'));
     assert.ok(!(await el('#bSource').innerText()).includes('回放'));
+    await el('#bClose').click();
+    await el('[data-tab="trip"]').click();
+    await el('#tFrom').fill('台北');
+    await el('#tTo').fill('高雄');
+    await el('#tWhen').fill('10:00');
+    await el('#trip .when button').click();
+    for (const sys of ['tra','thsr']) {
+      await el('[data-op="'+sys+'"]').click();
+      await el('#sortTrip').selectOption('fast');
+      await el('.triplist button[data-sys="'+sys+'"]').first().click();
+      await el('#backBoard').click();
+      assert.equal(await el('#sortTrip').inputValue(),'fast');
+    }
     assert.deepEqual(errors,[]);
     console.log('Search, operator switch, timetable, tracking, board restore, mobile/desktop and live mode OK');
   } finally {

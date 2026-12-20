@@ -457,3 +457,100 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
   .live .bsummary{font-size:11px}
   .live #bList li{gap:6px}
 }
+
+/* 追蹤卡上的實車資料照，點擊以原比例檢視與查看授權 */
+.live #follow{--series:var(--accent);background:var(--glass-2);overflow:auto}
+.live .focusCard{display:flex;flex-direction:column;gap:10px;margin:10px 0;flex:none}
+.live #photoButton{padding:0;overflow:hidden;border-radius:12px;border:0;width:100%;height:clamp(125px,19svh,210px);position:relative;text-align:left;background:var(--glass-3);color:#fff}
+.live #fPhoto{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.live #photoButton:hover #fPhoto{transform:scale(1.05)}
+.live #photoButton:after{content:"";background:linear-gradient(transparent 40%,#050b16e6);position:absolute;inset:0}
+.live #photoButton svg{position:absolute;right:8px;top:8px;border-radius:6px;padding:3px;background:#0713238f}
+.live #photoButton span,.live #photoButton small{position:absolute;bottom:9px;left:12px;z-index:1;font-weight:700;text-shadow:0 1px 3px #101623}
+.live #photoButton small{left:auto;right:12px;font-size:12px;font-weight:500}
+.live #photoDialog{background:var(--bg);color:var(--ink);padding:0;border:1px solid var(--stroke-2);border-radius:16px;max-width:min(92vw,900px);max-height:90dvh}
+.live #photoDialog::backdrop{background:#07111edb}
+.live #photoDialog figure{margin:0}
+.live #fullPhoto{display:block;width:100%;max-height:65dvh;object-fit:contain;background:#04090f}
+.live #photoClose{position:absolute;right:12px;top:12px;width:40px;height:40px;color:white;border:1px solid #fff6;border-radius:50%;font-size:23px;background:#09131ed9}
+.live #photoDialog figcaption{padding:16px 20px}
+.live #photoDialog p{margin:4px 0;font-size:14px}
+.live #photoDialog small{color:var(--muted)}
+.live #fNext{margin:0 0 3px;line-height:1.35;white-space:pre-line;text-wrap:balance}
+.live #fDelay{line-height:1.48}
+.live #stageTrack{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:600;flex:none}
+.live #stageTrack i{position:relative;flex:1;height:4px;border-radius:5px;background:linear-gradient(90deg,var(--series) var(--fraction),var(--stroke-2) var(--fraction))}
+.live #stageTrack b{position:absolute;left:var(--fraction);top:50%;transform:translate(-50%,-50%);border:2px solid var(--bg);background:var(--series);width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 3px var(--stroke)}
+.live #fStops:empty{display:none}
+.live #fStops{min-height:74px;overscroll-behavior:contain;scrollbar-width:thin}
+.live #follow .fact button,.live #follow .fact a{font-size:13px;padding:0 12px;flex:1;white-space:nowrap}
+.live #fCam{border-radius:10px}
+.live #follow .fact>*{border-radius:10px}
+@media(min-width:761px){
+  .live #follow{max-height:calc(100% - 170px)}
+  .live main.following .zoom{right:375px;bottom:90px}
+  .live main.following .side{max-height:calc(100% - 175px)}
+}
+@media(min-width:761px) and (max-width:1030px){
+  .live main:is(.following,.boarding) .side{display:none}
+}
+@media(max-width:760px),(max-height:690px){
+  .live .focusCard{align-items:center;flex-direction:row;gap:12px;margin:7px 0}
+  .live #photoButton{width:38%;height:100px;flex:none}
+  .live #photoButton span,.live #photoButton small{left:7px;right:auto;font-size:12px;bottom:19px}
+  .live #photoButton small{bottom:3px;font-size:11px}
+  .live #photoButton:after{background:linear-gradient(transparent 28%,#010612ef)}
+  .live #photoButton svg{right:5px;top:5px}
+  .live #fNext{font-size:16px}
+  .live #fDelay{font-size:12px}
+  .live #fStops{margin:6px 0}
+  .live #backBoard{margin-bottom:3px;padding:5px 9px}
+  .live #follow{max-height:min(61svh,510px);padding:10px 13px max(10px,env(safe-area-inset-bottom))}
+  .live #follow .fact{gap:5px}
+}
+@media(max-width:760px){
+  .live main:has(.music:not([hidden]):not(.mini)) .side{max-height:56px}
+  .live main:has(.music:not([hidden])):is(.boarding,.following) .music{top:112px;bottom:auto;max-height:calc(100% - 120px);overflow:auto}
+  .live main:has(.music:not([hidden]):not(.mini)):is(.boarding,.following) .follow{visibility:hidden}
+  .live main:has(.music.mini:not([hidden])) .timebar{bottom:68px}
+  .live .music{max-height:calc(100% - 180px);overflow:auto}
+  .live main.following .note{width:max-content;max-width:95%;top:110px;font-size:12px;padding:6px 12px;pointer-events:none}
+  .live .note{width:max-content;border-radius:12px}
+  .live main.following .alerts,.live main.boarding .alerts{display:none}
+  .live main.boarding .note{bottom:55%}
+  .live .side.wide{max-height:min(52%,calc(100% - 212px))}
+  .live .music .mvideo{max-height:35svh}
+}
+
+/* 路線查詢與車票資訊 */
+.live #trip .od{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);align-items:center}
+.live #trip .od label{padding:7px 10px;min-width:0;border:0}
+.live #trip .od input{min-width:0;width:100%;color:var(--ink);font-size:18px;line-height:1.3;height:29px}
+.live #trip .od label:focus-within,.live #trip .when label:focus-within{background:var(--accent-soft)}
+.live #trip #tSwap{position:static;transform:none;justify-self:center;border-radius:50%;font-size:20px}
+.live #trip .when label{min-width:0;letter-spacing:0;white-space:nowrap}
+.live #trip .when input{min-width:0;color:var(--ink);font-size:16px}
+.live #trip .when button{padding-inline:18px}
+.live .sortbar{display:flex;gap:4px;margin:12px 0 5px}
+.live .sortbar>*{font-family:inherit;font-size:12px;font-weight:600;background:var(--glass-3);border:1px solid var(--stroke);color:var(--muted);border-radius:9px;white-space:nowrap;height:34px;padding:0 5px;flex:1}
+.live .sortbar option{background:var(--bg)}
+.live .sortbar [aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.live .sortbar button:disabled{opacity:.5;cursor:default}
+.live .trip-source{font-size:12px;margin:8px 0;color:var(--muted)}
+.live .triplist{list-style:none;padding:0;margin:0;font-variant-numeric:tabular-nums}
+.live .triplist button{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;align-items:center;border:none;border-top:1px solid var(--stroke-2);border-radius:0;background:transparent;padding:12px 5px;gap:5px 6px;color:var(--ink)}
+.live .triplist button:hover{background:var(--glass-3)}
+.live .fare-service{display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:var(--muted);font-size:12px}
+.live .fare-service b{color:var(--ink);font-size:14px;padding-left:8px;border-left:4px solid var(--series)}
+.live .journey-late{color:var(--bad)}
+.live .cost{justify-self:end;color:var(--ink);font-weight:700;font-size:14px}
+.live .connection{grid-column:span 2;display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;line-height:1.3}
+.live .connection span{display:flex;gap:8px;align-items:center;text-align:center;white-space:nowrap;flex:1;color:var(--muted);font-size:12px}
+.live .connection span:before,.live .connection span:after{content:"";height:1px;background:var(--stroke-2);flex:1}
+.live .triplist small{font-size:12px;color:var(--muted)}
+.live .triplist small:last-child{text-align:right}
+@media(max-width:359px){
+  .live .sortbar>*{padding:0 2px;font-size:11px}
+  .live #trip .when button{padding-inline:12px}
+  .live #photoButton{height:85px}
+}

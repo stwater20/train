@@ -13,11 +13,12 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live.css?v=2026122013">
+<link rel="stylesheet" href="/css/live.css?v=2026122014">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}]}, {"@type": "WebApplication", "name": "台灣列車即時動態地圖", "url": "https://train.sectools.tw/live/", "description": "在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。", "applicationCategory": "TravelApplication", "operatingSystem": "Any", "inLanguage": "zh-Hant", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TWD"}, "publisher": {"@id": "https://sectools.tw/#org"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "怎麼查台鐵列車現在跑到哪？", "acceptedAnswer": {"@type": "Answer", "text": "在上方輸入車次（例如 408），或直接點地圖上的列車，就會顯示下一站、預計到站時間與誤點分鐘，地圖會跟著列車移動；按「追蹤視角」會貼近列車一路跟著開。"}}, {"@type": "Question", "name": "怎麼看某個車站接下來有哪些車？", "acceptedAnswer": {"@type": "Answer", "text": "輸入車站名稱（例如 臺北、新竹）或點地圖上的車站，會列出接下來 4 小時每班車的開車時間、誤點和目前位置，可以篩對號、區間與順行、逆行。"}}, {"@type": "Question", "name": "高鐵和捷運的位置怎麼算的？", "acceptedAnswer": {"@type": "Answer", "text": "臺鐵依當天時刻表加上即時誤點推算，每 30 秒更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。"}}, {"@type": "Question", "name": "為什麼深夜地圖上沒有車？", "acceptedAnswer": {"@type": "Answer", "text": "臺鐵末班車大約凌晨 1 點前到站，首班車約 4 點半後發車，捷運也已收班。可以拖曳下方時間軸，依時刻表回放任何時段，或按「從首班車開始看」快轉。"}}, {"@type": "Question", "name": "臺鐵誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。還沒上車時誤點超過 10 分鐘可免手續費退票；已搭乘且原因歸責臺鐵、延誤 45 分鐘以上，指定車次對號票可全額退費或換一張同等級車票；不可歸責臺鐵的延誤要 120 分鐘以上。地圖的「退費」分頁有整理與官方條文連結。"}}, {"@type": "Question", "name": "高鐵延誤怎麼退費？", "acceptedAnswer": {"@type": "Answer", "text": "抵達目的地比時刻表晚 30 分鐘以上未滿 60 分鐘退還實收票價 50%，60 分鐘以上全額退還；天然災害造成的速限延誤不適用。"}}, {"@type": "Question", "name": "可以查兩站之間要多久、多少錢嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。在「查路線」輸入出發和抵達車站，會列出接下來的臺鐵與高鐵班次、行車時間、票價與即時誤點，並附上臺鐵與高鐵訂票連結。"}}, {"@type": "Question", "name": "右上角的燈號是什麼意思？", "acceptedAnswer": {"@type": "Answer", "text": "綠燈代表即時資料正常更新；黃燈代表資料延遲或捷運資料暫停；紅燈代表即時資料暫時讀不到（例如公共運輸資料服務的呼叫次數達到上限），這時臺鐵列車會先依時刻表推算位置，恢復後自動更新，不需要重新整理。點一下燈號可以看說明。"}}, {"@type": "Question", "name": "資料從哪裡來？", "acceptedAnswer": {"@type": "Answer", "text": "列車時刻、即時誤點、捷運進站倒數、軌道形狀與車站位置都來自交通部 TDX 運輸資料流通服務；底圖來自 OpenFreeMap 與 OpenStreetMap。"}}, {"@type": "Question", "name": "台北到高雄火車多少錢、要多久？", "acceptedAnswer": {"@type": "Answer", "text": "每條熱門路線都有自己的頁面，例如「台北到高雄火車」會並列高鐵與台鐵的票價、最快與一般行車時間、首末班和直達時刻表；其他兩站可以用左側「查路線」查接下來的班次與票價。"}}, {"@type": "Question", "name": "可以看 3D 地形嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。按右下角的「3D」會打開真實地形與山體陰影並把地圖傾斜，看得到中央山脈，列車沿著山谷、海岸跑；網址加上 ?3d=1 可以直接分享 3D 畫面。"}}, {"@type": "Question", "name": "可以邊聽音樂邊追蹤列車嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。按右上「配樂」貼上 YouTube 影片網址，會在小視窗播放；追蹤一班車時，列車會跟著節拍發光、擴散光環、車頭燈往前打。在拍點上連點「跟拍」就能對準節奏。"}}]}]}</script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live.js?v=2026122013"></script>
-<script defer src="/js/live-music.js?v=2026122013"></script>
+<script defer src="/js/live-photos.js?v=2026122014"></script>
+<script defer src="/js/live.js?v=2026122014"></script>
+<script defer src="/js/live-music.js?v=2026122014"></script>
 </head><body class="live">
 <header class="bar">
   <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
@@ -78,9 +79,9 @@
     <section class="pane" data-pane="trip" hidden>
       <form id="trip" class="trip" autocomplete="off">
         <div class="od"><label>出發<input id="tFrom" list="stList" placeholder="例如 臺北" required></label>
-        <button type="button" id="tSwap" aria-label="交換起訖站">⇅</button>
+        <button type="button" id="tSwap" aria-label="交換起訖站">⇄</button>
         <label>抵達<input id="tTo" list="stList" placeholder="例如 新竹" required></label></div>
-        <div class="when"><label>時間<input id="tWhen" type="time"></label><button>查詢</button></div>
+        <div class="when"><label>出發時間<input id="tWhen" type="time"></label><button>查詢</button></div>
       </form>
       <datalist id="stList"></datalist>
       <div id="tripOut" class="tripout"><p class="hint">輸入兩個車站，列出接下來的臺鐵和高鐵班次、要多久、多少錢，點一班就能在地圖上追蹤，也能直接去訂票。</p></div>
@@ -135,16 +136,34 @@
       <button id="mMin" type="button" aria-label="縮小／展開配樂視窗" title="縮小／展開">▾</button><button id="mClose" type="button" aria-label="關閉配樂">×</button></div>
     <div id="mVideo" class="mvideo"><p>貼上一首歌的 YouTube 網址，追蹤一班車，它就會跟著節奏閃光。</p></div>
     <form id="mForm" class="mform"><input id="mUrl" type="text" inputmode="url" autocomplete="off" placeholder="貼上 YouTube 影片網址" aria-label="YouTube 影片網址"><button type="submit">播放</button></form>
-    <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 4 下，對準節奏">跟拍</button><button id="mDemo" type="button">試聽範例</button><small id="mState">在拍點上連點「跟拍」就能對準節奏</small></div>
+    <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 3 下，對準節奏">跟拍</button><button id="mDemo" type="button">試聽範例</button><small id="mState">在拍點上連點「跟拍」就能對準節奏</small></div>
   </section>
-  <section id="follow" class="follow" hidden aria-live="polite">
+  <section id="follow" class="follow" hidden aria-labelledby="fTitle">
     <button type="button" id="backBoard" hidden></button>
     <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
-    <p id="fNext" class="fnext"></p><p id="fDelay"></p><button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
+    <div class="focusCard">
+      <button type="button" id="photoButton" hidden aria-haspopup="dialog">
+        <img id="fPhoto" alt=""><span id="photoLabel"></span><small id="photoHint"></small>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="white" stroke-width="2" d="M4 10V4H10M14 4H20V10M4 14V20H10M20 14V20H14"/></svg>
+      </button>
+      <div class="focusInfo"><p id="fNext" class="fnext" aria-live="polite"></p><p id="fDelay"></p></div>
+    </div>
+    <div id="stageTrack" hidden><span></span><i><b></b></i><span></span></div>
+    <button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
     <ol id="fStops" class="fstops"></ol>
     <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
   </section>
 </main>
+<dialog id="photoDialog" aria-labelledby="photoTitle">
+  <figure>
+    <button type="button" id="photoClose" aria-label="關閉照片">×</button>
+    <img id="fullPhoto" alt="">
+    <figcaption><strong id="photoTitle"></strong>
+      <p>這是實車資料照，當班列車的實際編組可能不同。</p>
+      <small>攝影 <a id="photoBy" target="_blank" rel="noopener"></a> · Wikimedia Commons · <a id="photoLicense" target="_blank" rel="noopener"></a> · 已縮放轉成 WebP</small>
+    </figcaption>
+  </figure>
+</dialog>
 <footer class="about">
   <h2>即時看全台火車跑到哪</h2>
   <p>地圖上的箭頭是正在行駛的列車，尖端是行進方向；拉近會看到依車種塗裝畫出的整列車。臺鐵列車依「當天時刻表 + 即時誤點」推算位置，每 30 秒更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。點一下列車可以看下一站、預計到站時間和整班車的停靠站，地圖會跟著它走；按「追蹤視角」鏡頭會貼近列車、地圖跟著轉，讓列車一路朝上往前開。搜尋車站（或點地圖上的車站）會列出接下來 4 小時每班車的開車時間、誤點和現在跑到哪，可以篩對號、區間與順逆行，點一班車就在地圖上追蹤。深夜收班或想看尖峰時段，可以拖曳下方時間軸，依當天時刻表回放任何時段，也能 10 倍、60 倍快轉看全台列車跑來跑去（回放不含捷運）。</p>

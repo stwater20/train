@@ -13,11 +13,12 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live.css?v=2026122013">
+<link rel="stylesheet" href="/css/live.css?v=2026122014">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "山里車站列車動態", "item": "https://train.sectools.tw/live/tra/shanli/"}]}, {"@type": "TrainStation", "name": "山里車站", "alternateName": "Shanli Station", "address": "臺東縣卑南鄉嘉豐村山里路 108 號", "url": "https://train.sectools.tw/live/tra/shanli/", "geo": {"@type": "GeoCoordinates", "latitude": 22.86194, "longitude": 121.13778}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "山里車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出山里車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵每 30 秒更新一次。"}}, {"@type": "Question", "name": "山里車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 05:40 區間 往玉里、07:03 區間 往臺東；末班車 19:22 區間 往光復、22:11 區間 往臺東。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "山里車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 14 班從山里車站出發，其中區間 14 班。"}}, {"@type": "Question", "name": "從山里車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入山里和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}]}</script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live.js?v=2026122013"></script>
-<script defer src="/js/live-music.js?v=2026122013"></script>
+<script defer src="/js/live-photos.js?v=2026122014"></script>
+<script defer src="/js/live.js?v=2026122014"></script>
+<script defer src="/js/live-music.js?v=2026122014"></script>
 </head><body class="live" data-st="tra-6010">
 <header class="bar">
   <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
@@ -78,9 +79,9 @@
     <section class="pane" data-pane="trip" hidden>
       <form id="trip" class="trip" autocomplete="off">
         <div class="od"><label>出發<input id="tFrom" list="stList" placeholder="例如 臺北" required></label>
-        <button type="button" id="tSwap" aria-label="交換起訖站">⇅</button>
+        <button type="button" id="tSwap" aria-label="交換起訖站">⇄</button>
         <label>抵達<input id="tTo" list="stList" placeholder="例如 新竹" required></label></div>
-        <div class="when"><label>時間<input id="tWhen" type="time"></label><button>查詢</button></div>
+        <div class="when"><label>出發時間<input id="tWhen" type="time"></label><button>查詢</button></div>
       </form>
       <datalist id="stList"></datalist>
       <div id="tripOut" class="tripout"><p class="hint">輸入兩個車站，列出接下來的臺鐵和高鐵班次、要多久、多少錢，點一班就能在地圖上追蹤，也能直接去訂票。</p></div>
@@ -135,16 +136,34 @@
       <button id="mMin" type="button" aria-label="縮小／展開配樂視窗" title="縮小／展開">▾</button><button id="mClose" type="button" aria-label="關閉配樂">×</button></div>
     <div id="mVideo" class="mvideo"><p>貼上一首歌的 YouTube 網址，追蹤一班車，它就會跟著節奏閃光。</p></div>
     <form id="mForm" class="mform"><input id="mUrl" type="text" inputmode="url" autocomplete="off" placeholder="貼上 YouTube 影片網址" aria-label="YouTube 影片網址"><button type="submit">播放</button></form>
-    <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 4 下，對準節奏">跟拍</button><button id="mDemo" type="button">試聽範例</button><small id="mState">在拍點上連點「跟拍」就能對準節奏</small></div>
+    <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 3 下，對準節奏">跟拍</button><button id="mDemo" type="button">試聽範例</button><small id="mState">在拍點上連點「跟拍」就能對準節奏</small></div>
   </section>
-  <section id="follow" class="follow" hidden aria-live="polite">
+  <section id="follow" class="follow" hidden aria-labelledby="fTitle">
     <button type="button" id="backBoard" hidden></button>
     <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
-    <p id="fNext" class="fnext"></p><p id="fDelay"></p><button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
+    <div class="focusCard">
+      <button type="button" id="photoButton" hidden aria-haspopup="dialog">
+        <img id="fPhoto" alt=""><span id="photoLabel"></span><small id="photoHint"></small>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="white" stroke-width="2" d="M4 10V4H10M14 4H20V10M4 14V20H10M20 14V20H14"/></svg>
+      </button>
+      <div class="focusInfo"><p id="fNext" class="fnext" aria-live="polite"></p><p id="fDelay"></p></div>
+    </div>
+    <div id="stageTrack" hidden><span></span><i><b></b></i><span></span></div>
+    <button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
     <ol id="fStops" class="fstops"></ol>
     <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
   </section>
 </main>
+<dialog id="photoDialog" aria-labelledby="photoTitle">
+  <figure>
+    <button type="button" id="photoClose" aria-label="關閉照片">×</button>
+    <img id="fullPhoto" alt="">
+    <figcaption><strong id="photoTitle"></strong>
+      <p>這是實車資料照，當班列車的實際編組可能不同。</p>
+      <small>攝影 <a id="photoBy" target="_blank" rel="noopener"></a> · Wikimedia Commons · <a id="photoLicense" target="_blank" rel="noopener"></a> · 已縮放轉成 WebP</small>
+    </figcaption>
+  </figure>
+</dialog>
 <footer class="about">
   <nav class="crumbs"><a href="/live/">列車即時動態</a> › 山里車站</nav>
   <h2>山里車站列車動態</h2>

@@ -4,7 +4,7 @@ import re
 from html import escape
 from pathlib import Path
 
-VERSION = '2026122013'
+VERSION = '2026122014'
 TITLE = '台鐵列車動態地圖｜臺鐵、高鐵、捷運列車即時位置與誤點查詢'
 DESC = ('在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。'
         '查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。')
@@ -46,6 +46,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <link rel="stylesheet" href="/css/live.css?v={VERSION}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script defer src="/js/live-photos.js?v={VERSION}"></script>
 <script defer src="/js/live.js?v={VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
 </head><body class="live"{st_attr}>
@@ -108,9 +109,9 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     <section class="pane" data-pane="trip" hidden>
       <form id="trip" class="trip" autocomplete="off">
         <div class="od"><label>出發<input id="tFrom" list="stList" placeholder="例如 臺北" required></label>
-        <button type="button" id="tSwap" aria-label="交換起訖站">⇅</button>
+        <button type="button" id="tSwap" aria-label="交換起訖站">⇄</button>
         <label>抵達<input id="tTo" list="stList" placeholder="例如 新竹" required></label></div>
-        <div class="when"><label>時間<input id="tWhen" type="time"></label><button>查詢</button></div>
+        <div class="when"><label>出發時間<input id="tWhen" type="time"></label><button>查詢</button></div>
       </form>
       <datalist id="stList"></datalist>
       <div id="tripOut" class="tripout"><p class="hint">輸入兩個車站，列出接下來的臺鐵和高鐵班次、要多久、多少錢，點一班就能在地圖上追蹤，也能直接去訂票。</p></div>
@@ -165,16 +166,34 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
       <button id="mMin" type="button" aria-label="縮小／展開配樂視窗" title="縮小／展開">▾</button><button id="mClose" type="button" aria-label="關閉配樂">×</button></div>
     <div id="mVideo" class="mvideo"><p>貼上一首歌的 YouTube 網址，追蹤一班車，它就會跟著節奏閃光。</p></div>
     <form id="mForm" class="mform"><input id="mUrl" type="text" inputmode="url" autocomplete="off" placeholder="貼上 YouTube 影片網址" aria-label="YouTube 影片網址"><button type="submit">播放</button></form>
-    <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 4 下，對準節奏">跟拍</button><button id="mDemo" type="button">試聽範例</button><small id="mState">在拍點上連點「跟拍」就能對準節奏</small></div>
+    <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 3 下，對準節奏">跟拍</button><button id="mDemo" type="button">試聽範例</button><small id="mState">在拍點上連點「跟拍」就能對準節奏</small></div>
   </section>
-  <section id="follow" class="follow" hidden aria-live="polite">
+  <section id="follow" class="follow" hidden aria-labelledby="fTitle">
     <button type="button" id="backBoard" hidden></button>
     <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
-    <p id="fNext" class="fnext"></p><p id="fDelay"></p><button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
+    <div class="focusCard">
+      <button type="button" id="photoButton" hidden aria-haspopup="dialog">
+        <img id="fPhoto" alt=""><span id="photoLabel"></span><small id="photoHint"></small>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="white" stroke-width="2" d="M4 10V4H10M14 4H20V10M4 14V20H10M20 14V20H14"/></svg>
+      </button>
+      <div class="focusInfo"><p id="fNext" class="fnext" aria-live="polite"></p><p id="fDelay"></p></div>
+    </div>
+    <div id="stageTrack" hidden><span></span><i><b></b></i><span></span></div>
+    <button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
     <ol id="fStops" class="fstops"></ol>
     <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
   </section>
 </main>
+<dialog id="photoDialog" aria-labelledby="photoTitle">
+  <figure>
+    <button type="button" id="photoClose" aria-label="關閉照片">×</button>
+    <img id="fullPhoto" alt="">
+    <figcaption><strong id="photoTitle"></strong>
+      <p>這是實車資料照，當班列車的實際編組可能不同。</p>
+      <small>攝影 <a id="photoBy" target="_blank" rel="noopener"></a> · Wikimedia Commons · <a id="photoLicense" target="_blank" rel="noopener"></a> · 已縮放轉成 WebP</small>
+    </figcaption>
+  </figure>
+</dialog>
 {about}
 </body></html>
 '''
