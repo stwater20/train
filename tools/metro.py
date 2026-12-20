@@ -288,6 +288,8 @@ def build_metro(root, site, src):
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{title}</title>
 <meta name="description" content="{desc}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="台灣鐵道">
 <link rel="canonical" href="{site}{path}">
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
 <meta property="og:url" content="{site}{path}"><meta property="og:type" content="website">
@@ -300,7 +302,7 @@ def build_metro(root, site, src):
 <header><nav class="wrap"><a href="/" class="brand">{icon('train')}<span>火車駕駛模擬器</span></a>
 <a class="section-name" href="/metro/">捷運導覽</a>{nav}<button class="theme-btn" id="themeBtn" type="button" aria-label="切換淺色／深色" title="切換淺色／深色"></button></nav></header>
 <main>{body}</main>
-<footer class="wrap"><a href="/">火車駕駛模擬器</a><a href="/metro/">捷運導覽</a>{brand('metro', path.strip('/'))}</footer>
+<footer class="wrap"><a href="/">火車駕駛模擬器</a><a href="/metro/">捷運導覽</a><a href="/live/">列車動態</a><a href="/live/bus/">公車位置</a>{brand('metro', path.strip('/'))}</footer>
 </body></html>
 ''')
 

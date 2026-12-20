@@ -2,14 +2,7 @@
 'use strict';
 (() => {
   const $ = id => document.getElementById(id);
-  const areas = {
-    Twin:'雙北市', Taipei:'台北市', NewTaipei:'新北市', Keelung:'基隆市', Taoyuan:'桃園市',
-    Hsinchu:'新竹市', HsinchuCounty:'新竹縣', MiaoliCounty:'苗栗縣', Taichung:'台中市',
-    ChanghuaCounty:'彰化縣', NantouCounty:'南投縣', YunlinCounty:'雲林縣', Chiayi:'嘉義市',
-    ChiayiCounty:'嘉義縣', Tainan:'台南市', Kaohsiung:'高雄市', PingtungCounty:'屏東縣',
-    YilanCounty:'宜蘭縣', HualienCounty:'花蓮縣', TaitungCounty:'台東縣', PenghuCounty:'澎湖縣',
-    KinmenCounty:'金門縣', LienchiangCounty:'連江縣', InterCity:'公路客運（全台）',
-  };
+  const areas = JSON.parse($('busAreas').textContent);
   const levels = { '-1':['封閉','#81778e'], 1:['順暢','#16b77a'], 2:['車多','#eab631'],
     3:['車多','#f17b24'], 4:['壅塞','#ec4448'], 5:['嚴重壅塞','#ae234b'] };
   const directions = {S:'南下', N:'北上', E:'東向', W:'西向'};
@@ -329,6 +322,9 @@
         freeways = files;
         const roads = new Set(Object.values(files).map(s=>s[0]));
         for (const name of [...roads].sort((a,b)=>a.localeCompare(b,'zh-TW',{numeric:true}))) $('roadName').add(new Option(name,name));
+        const road = $('roadName');
+        if (roads.has(road.dataset.initial)) road.value = road.dataset.initial;
+        delete road.dataset.initial;
       }
       const ok = values.filter(v=>v.status === 'fulfilled');
       delay = Math.max(1000, Math.min(...values.map((v,i) =>
@@ -465,6 +461,23 @@
   window.liveTraffic = {
     attach(m, base, sim) {
       map = m; api = base; enabled = true; replay = sim; filming = !!window.liveFilm?.active;
+      // 只在使用者從查詢頁送出表單時開圖層。移除一次性條件，重新整理仍以鐵路為主。
+      const url = new URL(location.href), q = url.searchParams, layer = q.get('layer');
+      if (!sim && !filming && (layer === 'bus' || layer === 'freeway')) {
+        const key = layer === 'bus' ? 'bus' : 'road';
+        if (key === 'bus') {
+          $('busArea').value = Object.hasOwn(areas,q.get('area')) ? q.get('area') : 'Twin';
+          $('busFind').value = (q.get('pick') || q.get('find') || '').slice(0,50);
+        } else {
+          $('roadName').dataset.initial = (q.get('pick') || q.get('road') || '').slice(0,50);
+          $('roadDir').value = ['NW','SE'].includes(q.get('dir')) ? q.get('dir') : '';
+          $('roadFind').value = (q.get('find') || '').slice(0,50);
+        }
+        $('t-'+key).checked = true;
+        for (const name of ['layer','pick','area','find','dir','road']) q.delete(name);
+        history.replaceState(history.state,'',url);
+        openPanel(true);
+      }
       $('layerReplay').hidden = !sim;
       for (const key of ['bus','road']) apply(key);
     },

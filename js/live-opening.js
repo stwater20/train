@@ -6,7 +6,7 @@
   const manual = query.get('intro') === '1';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!manual) {
-    if (reduced || location.hash || ['t', 'from', 'to', '3d'].some(k => query.has(k))) return;
+    if (reduced || location.hash || ['t', 'from', 'to', '3d','layer'].some(k => query.has(k))) return;
     try { if (sessionStorage.getItem(key)) return; } catch {}
   }
   try { sessionStorage.setItem(key, '1'); } catch {}

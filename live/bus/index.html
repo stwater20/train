@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>公車即時位置查詢｜雙北、各縣市公車與公路客運地圖</title><meta name="description" content="選擇縣市、輸入公車路線，查看車輛最近一次定位、行駛方向與回報時間。也可以切換公路客運，和臺鐵、高鐵、捷運一起看。">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://train.sectools.tw/live/bus/">
+<meta property="og:site_name" content="台灣鐵道"><meta property="og:type" content="website">
+<meta property="og:title" content="公車即時位置查詢｜雙北、各縣市公車與公路客運地圖"><meta property="og:description" content="選擇縣市、輸入公車路線，查看車輛最近一次定位、行駛方向與回報時間。也可以切換公路客運，和臺鐵、高鐵、捷運一起看。">
+<meta property="og:locale" content="zh_TW"><meta property="og:url" content="https://train.sectools.tw/live/bus/">
+<meta property="og:image" content="https://train.sectools.tw/og/live-bus.jpg"><meta property="og:image:alt" content="公車即時位置查詢地圖操作示意">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://train.sectools.tw/og/live-bus.jpg">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/traffic-guide.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "url": "https://train.sectools.tw/live/bus/", "name": "公車即時位置查詢｜雙北、各縣市公車與公路客運地圖", "description": "選擇縣市、輸入公車路線，查看車輛最近一次定位、行駛方向與回報時間。也可以切換公路客運，和臺鐵、高鐵、捷運一起看。", "inLanguage": "zh-Hant", "image": "https://train.sectools.tw/og/live-bus.jpg", "isPartOf": {"@id": "https://train.sectools.tw/#website"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "台灣鐵道", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "公車即時位置查詢", "item": "https://train.sectools.tw/live/bus/"}]}]}</script>
+</head><body class="bus">
+<header><a href="/"><img src="/icons/icon.svg" alt="" width="32" height="32">台灣鐵道</a><a href="/live/">列車即時地圖</a></header>
+<main>
+<section class="hero"><div><nav><a href="/live/">列車即時動態</a> / 交通圖層</nav><h1>公車即時位置查詢</h1><p>選擇縣市、輸入公車路線，查看車輛最近一次定位、行駛方向與回報時間。也可以切換公路客運，和臺鐵、高鐵、捷運一起看。</p>
+<form role="search" method="get" action="/live/">
+<input type="hidden" name="layer" value="bus">
+<label>營運地區<select name="area"><option value="Twin">雙北市</option><option value="Taipei">台北市</option><option value="NewTaipei">新北市</option><option value="Keelung">基隆市</option><option value="Taoyuan">桃園市</option><option value="Hsinchu">新竹市</option><option value="HsinchuCounty">新竹縣</option><option value="MiaoliCounty">苗栗縣</option><option value="Taichung">台中市</option><option value="ChanghuaCounty">彰化縣</option><option value="NantouCounty">南投縣</option><option value="YunlinCounty">雲林縣</option><option value="Chiayi">嘉義市</option><option value="ChiayiCounty">嘉義縣</option><option value="Tainan">台南市</option><option value="Kaohsiung">高雄市</option><option value="PingtungCounty">屏東縣</option><option value="YilanCounty">宜蘭縣</option><option value="HualienCounty">花蓮縣</option><option value="TaitungCounty">台東縣</option><option value="PenghuCounty">澎湖縣</option><option value="KinmenCounty">金門縣</option><option value="LienchiangCounty">連江縣</option><option value="InterCity">公路客運（全台）</option></select></label><label class="query">公車路線<input type="search" maxlength="50" autocomplete="off" name="find" placeholder="例如 652、紅5、忠孝幹線"></label>
+<button type="submit">在地圖上查看</button></form><small>公車位置以最近一次定位為準，未提供到站倒數。</small></div>
+<figure><img src="/og/live-bus.jpg" width="1280" height="720" alt="公車即時位置查詢地圖操作示意"><figcaption>操作畫面擷取，請開啟地圖查看最新資料。</figcaption></figure></section>
+<section><h2>雙北公車路線</h2><p>選一條路線看目前回報位置的公車。兩端站名用來辨認方向，實際停靠站依營運單位公告。</p><form class="shortcuts" action="/live/" method="get">
+<input type="hidden" name="layer" value="bus"><button name="pick" value="639"><strong>639</strong><span>東昇公園 <i>往返</i> 捷運北門站</span></button><button name="pick" value="652"><strong>652</strong><span>新莊 <i>往返</i> 內湖</span></button><button name="pick" value="858"><strong>858</strong><span>東昇公園 <i>往返</i> 華亞園區</span></button><button name="pick" value="忠孝幹線"><strong>忠孝幹線</strong><span>蘆洲 <i>往返</i> 松山車站</span></button><button name="pick" value="紅5"><strong>紅5</strong><span>陽明山 <i>往返</i> 捷運劍潭站</span></button><button name="pick" value="藍38"><strong>藍38</strong><span>樹林 <i>往返</i> 板橋公車站</span></button></form></section>
+<article><h2>怎麼找到要搭的那一班？</h2>
+<p>同一路線常有兩個方向。以紅5為例，在劍潭要上山就找往陽明山的車。點選一輛公車，核對行駛方向、車牌和定位時間。地圖縮得比較小時，數字代表附近有幾輛公車，點一下就能放大。</p>
+<h2>找不到公車時</h2><p>先清除路線名稱，確認有沒有選對營運地區。跨縣市的班車也可以改選「公路客運」。車輛超過三分鐘沒有定位就會隱藏，地圖上沒有車不代表已經收班。</p>
+<p>雙北資料來自<a href="https://data.taipei/">臺北市資料大平臺</a>與新北市公車動態系統，其他縣市及公路客運來自<a href="https://tdx.transportdata.tw/">交通部 TDX</a>。各地區回報範圍和頻率不同。</p></article></main>
+<footer><a href="/live/">列車即時動態</a><a href="/live/bus/">公車即時位置</a><a href="/live/freeway/">國道路況</a><a href="/metro/">捷運導覽</a><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">SecTools.tw</a></footer>
+</body></html>

@@ -23,6 +23,8 @@ def main():
     pages.update(dict.fromkeys(guide,'zh'))
     pages['/dispatch/']='zh'
     pages['/live/']='zh'
+    pages['/live/bus/']='zh'
+    pages['/live/freeway/']='zh'
     stations = load_stations(ROOT)
     live_st = {st_path(k, v) for k in ('tra', 'thsr') for v in stations[k].values()}
     pages.update(dict.fromkeys(live_st, 'zh'))
@@ -40,6 +42,10 @@ def main():
         credit = brand("metro", path.strip("/")) if path in guide else brand("live") if path.startswith("/live/") else brand("guide", lang)
         assert credit in html and f'rel="canonical" href="{SITE}{path}"' in html, path
         assert html.count('<h1')==1 and 'noindex' not in html, path
+        assert html.count('rel="canonical"') == 1 and 'max-image-preview:large' in html, path
+        assert f'property="og:url" content="{SITE}{path}"' in html and 'name="twitter:card"' in html, path
+        preview = re.search(r'<meta property="og:image" content="(.+?)">',html)[1]
+        assert preview.startswith(SITE+'/') and (root / preview[len(SITE)+1:]).is_file(), (path,preview)
         title = re.search(r'<title>(.+?)</title>',html).group(1)
         desc = re.search(r'<meta name="description" content="(.+?)">',html).group(1)
         assert title not in titles and desc not in descriptions, path
@@ -67,7 +73,7 @@ def main():
         todo.update(links[path]-seen)
     assert '/dispatch/' in seen and '/thanks/' in seen and '/live/' in seen
     assert guide <= seen, guide-seen
-    assert live_st <= seen, live_st-seen
+    assert set(pages) == seen, sorted(set(pages)-seen)[:10]
     active = {n for n, pairs in BY_NAME.items() if any(not LINES[k]['planned'] for k,c in pairs)}
     assert set(SPOTS)==active, set(SPOTS)^active
     for name in BY_NAME:

@@ -6,7 +6,7 @@ en/ 與 ja/ 底下的頁面會把 css/、js/ 路徑改成 ../。改完 index.htm
 
     python3 tools/build_pages.py
 """
-import io, json, os, re, datetime
+import io, json, os, re
 from html import escape
 from metro import build_metro, brand, GUIDE
 from live_page import live_page
@@ -29,13 +29,14 @@ ADSENSE_SLOT = ''
 
 TEXT = {
   'zh': {
-    'title': '火車駕駛模擬器｜花東線・阿里山小火車・台北捷運・機場捷運・江之電・京急・京葉線 3D 駕駛遊戲',
-    'desc': '免費 3D 火車駕駛遊戲，在瀏覽器開花東線、阿里山小火車與日本電車。也能查北北基捷運和桃園機捷的車站、轉乘，選擇區間自己駕駛或從車廂看風景。',
+    'title': '火車駕駛模擬器｜免費 3D 台灣鐵路與日本電車遊戲',
+    'desc': '在瀏覽器開花東線、阿里山小火車、捷運與日本新幹線，練習進站停車或從乘客視角看風景。還能查台鐵誤點、高鐵時刻表，追蹤列車動態。',
     'name': '火車駕駛模擬器',
     'about': '''<section class="about">
     <h2>瀏覽器就能玩的火車駕駛模擬器</h2>
     <img class="about-shot" src="/og/zh-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="火車駕駛模擬器的遊戲畫面">
     <p>從駕駛室的 3D 視角操作主控制器與煞車，把車頭停在月台的停車位置標上。免安裝，手機也能玩。</p>
+    <p>準備出門搭車？到<a href="/live/">台灣列車即時動態地圖</a>追蹤車次，或查<a href="/live/route/">台鐵、高鐵的票價與時刻表</a>。轉乘前也可以看<a href="/live/bus/">公車即時位置</a>與<a href="/live/freeway/">高速公路路況</a>。</p>
     <ul>
       <li><b>台灣花東線</b>（花蓮 → 吉安 → 志學 → 平和 → 壽豐）：區間車穿過稻田，西邊就是中央山脈。附新手教學。</li>
       <li><b>阿里山林業鐵路祝山線</b>（阿里山 → 對高岳 → 祝山）：762 mm 窄軌登山鐵道，最陡 62‰，搭日出列車看雲海日出。</li>
@@ -319,13 +320,13 @@ def seo_block(lang, route=None):
     og = SITE + '/' + og_file if os.path.exists(os.path.join(ROOT, og_file)) else OG_IMAGE
     alts = '\n'.join(f'<link rel="alternate" hreflang="{HTML_LANG[l]}" href="{SITE+page_path(l, route)}">' for l in PATHS)
     org = {'@type': 'Organization', '@id': 'https://sectools.tw/#org', 'name': 'SecTools.tw', 'url': 'https://sectools.tw/', 'logo': SITE + '/icons/icon-512.png'}
-    site = {'@type': 'WebSite', '@id': SITE + '/#website', 'url': SITE + '/', 'name': TEXT['zh']['name'],
-            'alternateName': [TEXT['en']['name'], TEXT['ja']['name'], 'train.sectools.tw'], 'inLanguage': list(HTML_LANG.values()), 'publisher': {'@id': org['@id']}}
+    site = {'@type': 'WebSite', '@id': SITE + '/#website', 'url': SITE + '/', 'name': '台灣鐵道',
+            'alternateName': [TEXT['zh']['name'], TEXT['en']['name'], TEXT['ja']['name'], 'train.sectools.tw'], 'inLanguage': list(HTML_LANG.values()), 'publisher': {'@id': org['@id']}}
     game = {
         '@type': 'VideoGame', '@id': url + '#game', 'name': t['name'], 'url': url,
         'description': t['desc'], 'inLanguage': HTML_LANG[lang], 'image': og, 'screenshot': og,
         'genre': ['Simulation', 'Train simulator'], 'gamePlatform': ['Web browser', 'PC', 'Mobile'], 'applicationCategory': 'GameApplication', 'operatingSystem': 'Any',
-        'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'datePublished': DATE_PUBLISHED, 'dateModified': datetime.date.today().isoformat(),
+        'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'datePublished': DATE_PUBLISHED,
         'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
         'author': {'@id': org['@id']}, 'publisher': {'@id': org['@id']}, 'isPartOf': {'@id': site['@id']},
         'sameAs': [GITHUB],
@@ -348,7 +349,7 @@ def seo_block(lang, route=None):
 {alts}
 <link rel="alternate" hreflang="x-default" href="{SITE+page_path('zh', route)}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="SecTools.tw">
+<meta property="og:site_name" content="台灣鐵道">
 <meta property="og:title" content="{t['title']}">
 <meta property="og:description" content="{t['desc']}">
 <meta property="og:url" content="{url}">
@@ -485,7 +486,6 @@ def main():
     if ADSENSE_CLIENT:
         io.open(os.path.join(ROOT, 'ads.txt'), 'w', encoding='utf-8').write('google.com, ' + ADSENSE_CLIENT.replace('ca-', '') + ', DIRECT, f08c47fec0942fa0\n')
     io.open(os.path.join(ROOT, '404.html'), 'w', encoding='utf-8').write(not_found_page())
-    today = datetime.date.today().isoformat()
     urls = ''
     for route in [None] + ROUTE_KEYS:
         links = ''.join(f'\n    <xhtml:link rel="alternate" hreflang="{HTML_LANG[l]}" href="{SITE+page_path(l, route)}"/>' for l in PATHS)
@@ -493,7 +493,7 @@ def main():
         for l in PATHS:
             og_file = f'og/{l}-{route or "home"}.jpg'
             img = f'\n    <image:image><image:loc>{SITE}/{og_file}</image:loc></image:image>' if os.path.exists(os.path.join(ROOT, og_file)) else ''
-            urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>\n    <lastmod>{today}</lastmod>{links}{img}\n  </url>'
+            urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>{links}{img}\n  </url>'
     guide_paths = build_metro(ROOT, SITE, src_out)
     live_paths = live_page(ROOT, SITE, brand)
     for path in [*guide_paths, *live_paths, '/dispatch/', '/thanks/']:

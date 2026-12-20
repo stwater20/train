@@ -3,11 +3,12 @@ import json
 import re
 from html import escape
 from pathlib import Path
+from live_guides import AREAS, LINKS, guide
 
-VERSION = '2026122024'
-TITLE = '台鐵列車動態地圖｜臺鐵、高鐵、捷運列車即時位置與誤點查詢'
-DESC = ('在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。'
-        '查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。')
+VERSION = '2026122025'
+TITLE = '台鐵列車動態地圖｜查車次、誤點與高鐵、北捷的位置'
+DESC = ('搜尋車站或車次，查臺鐵誤點、下一站和預計到站時間。在地圖上追蹤台鐵、高鐵與台北捷運的推估位置，'
+        '也能開啟公車與國道路況圖層，或用電影視角回放列車行程。')
 FAQ = [
     ('怎麼查台鐵列車現在跑到哪？', '在上方輸入車次（例如 408），或直接點地圖上的列車，就會顯示下一站、預計到站時間與誤點分鐘，地圖會跟著列車移動；按「追蹤視角」會貼近列車一路跟著開。'),
     ('怎麼看某個車站接下來有哪些車？', '輸入車站名稱（例如 臺北、新竹）或點地圖上的車站，會列出接下來 4 小時每班車的開車時間、誤點和目前位置，可以篩對號、區間與順行、逆行。'),
@@ -31,15 +32,22 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     netv = json.loads(net.read_text(encoding='utf-8')).get('v', '') if net.exists() else ''
     st_attr = (f' data-st="{st}"' if st else '') + (f' data-trip="{escape(trip)}"' if trip else '')
     opening = f'<script defer src="/js/live-opening.js?v={VERSION}"></script>' if path == '/live/' else ''
+    image = site + '/og/live.jpg'
+    ld['@graph'].append({'@type':'WebPage','@id':site+path+'#page','url':site+path,'name':title,
+                         'description':desc,'inLanguage':'zh-Hant','image':image,'isPartOf':{'@id':site+'/#website'}})
     html = f'''<!doctype html>
 <html lang="zh-Hant" data-net="{netv}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(desc)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="{site}{path}">
 <meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(desc)}">
 <meta property="og:url" content="{site}{path}"><meta property="og:type" content="website">
-<meta property="og:image" content="{site}/og.jpg"><meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="台灣鐵道"><meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="{image}"><meta property="og:image:alt" content="台灣鐵道列車動態地圖的電影視角">
+<meta name="twitter:image" content="{image}"><meta name="twitter:title" content="{escape(title)}">
+<meta name="twitter:description" content="{escape(desc)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0c1016">
 <script>try{{var t=localStorage.getItem('theme')||localStorage.getItem('live-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#f2efe8'}}catch(e){{}}</script>
 <link rel="icon" href="/icons/icon.svg">
@@ -54,6 +62,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <script defer src="/js/live-film.js?v={VERSION}"></script>{opening}
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/js/live-photos.js?v={VERSION}"></script>
+<script type="application/json" id="busAreas">{json.dumps(AREAS, ensure_ascii=False)}</script>
 <script defer src="/js/live-traffic.js?v={VERSION}"></script>
 <script defer src="/js/live.js?v={VERSION}"></script>
 </head><body class="live"{st_attr}>
@@ -224,8 +233,11 @@ def main_page(root, site, brand, stations, routes=''):
     faq = ''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in FAQ)
     about = f'''<footer class="about">
   <h2>即時看全台火車跑到哪</h2>
+  <p>前往車站接人，可以先查<a href="/live/tra/taipei/">臺北車站的臺鐵班次</a>或<a href="/live/thsr/taipei/">高鐵台北站時刻表</a>。如果只知道起訖站，可以從<a href="/live/route/">台鐵與高鐵路線票價、時刻表</a>找直達車。</p>
   <p>地圖上的箭頭是正在行駛的列車，尖端是行進方向；拉近會看到依車種塗裝畫出的整列車。臺鐵列車依「當天時刻表 + 即時誤點」推算位置，約每分鐘更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。點一下列車可以看下一站、預計到站時間和整班車的停靠站，地圖會跟著它走；按「追蹤視角」鏡頭會貼近列車、地圖跟著轉，讓列車一路朝上往前開。搜尋車站（或點地圖上的車站）會列出接下來 4 小時每班車的開車時間、誤點和現在跑到哪，可以篩對號、區間與順逆行，點一班車就在地圖上追蹤。深夜收班或想看尖峰時段，可以拖曳下方時間軸，依當天時刻表回放任何時段，也能 10 倍、60 倍快轉看全台列車跑來跑去（回放不含捷運）。</p>
   <p>位置是推算值，實際以車站廣播與營運單位公告為準。資料來源：交通部 <a href="https://tdx.transportdata.tw/" rel="noopener">TDX 運輸資料流通服務</a>；軌道形狀與車站位置同樣來自 TDX；底圖 <a href="https://openfreemap.org/" rel="noopener">OpenFreeMap</a> © OpenMapTiles，地圖資料 © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 貢獻者。</p>
+  <h2>接駁公車與國道路況</h2>
+  <p>搭公車到車站，先<a href="/live/bus/">按縣市與路線查公車即時位置</a>。開車接人，可以<a href="/live/freeway/">查國道交流道之間的路況與車速</a>。地圖預設只顯示鐵路，兩個圖層都能獨立開關。</p>
   <h2>常見問題</h2>
   <dl class="faq">{faq}</dl>
   {routes}
@@ -340,7 +352,7 @@ def station_page(root, site, brand, stations, key, sid, coords, routes=''):
   <h2>常見問題</h2>
   <dl class="faq">{''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in faq)}</dl>
 
-  <p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand('live')}</p>
+  <p><a href="/live/">全台列車即時動態</a> · {LINKS} · <a href="/metro/">捷運導覽</a> · <a href="/">火車駕駛模擬器</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand('live')}</p>
 </footer>'''
     return render(root, site, brand, path, title, desc, full + ' 列車動態', ld, about, st=f'{key}-{sid}')
 
@@ -351,6 +363,7 @@ def live_page(root, site, brand):
     stations = load_stations(root)
     od = lr.load_od(root)
     paths = [main_page(root, site, brand, stations, lr.popular(od))]
+    paths.extend(guide(root,site,brand,bus) for bus in (True,False))
     if stations:
         net = Path(root) / 'live' / 'net.json'
         coords = json.loads(net.read_text(encoding='utf-8'))['st'] if net.exists() else {}
