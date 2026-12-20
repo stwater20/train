@@ -24,6 +24,7 @@ globalThis.fetch = async url => {
     ]})));
   if (url.includes('/City/Taichung')) return Response.json([{RouteID:'42',RouteName:{Zh_tw:'42路'},PlateNumb:'C-123',GPSTime:date,BusPosition:{PositionLat:24.1,PositionLon:120.6},Speed:20}]);
   if (url.includes('/InterCity')) return new Response('',{status:429});
+  if (url.includes('/Metro/LiveBoard/')) return new Response('',{status:429});
   if (url.includes('/Rail/TRA/TrainLiveBoard')) return Response.json({TrainLiveBoards:[]});
   throw new Error('unexpected URL ' + url);
 };
@@ -48,5 +49,15 @@ if (fixture) {
 }
 assert.equal((await (await get('layers/bus/Taichung')).json()).items[0].line,'42路');
 assert.equal((await (await get('layers/bus/InterCity')).json()).status,429);
-assert.ok((await (await get('v3/Rail/TRA/TrainLiveBoard')).json()).TrainLiveBoards);
+const before = calls;
+const [tra,second] = await Promise.all([get('v3/Rail/TRA/TrainLiveBoard'),get('v3/Rail/TRA/TrainLiveBoard')]);
+assert.ok((await tra.json()).TrainLiveBoards);
+assert.equal(second.status,200);
+assert.equal(calls,before+1);
+const limit = await get('v2/Rail/Metro/LiveBoard/TRTC');
+assert.equal(limit.status,502);
+assert.equal((await limit.json()).status,429);
+assert.ok(+limit.headers.get('Retry-After') >= 119);
+assert.equal((await get('v2/Rail/Metro/LiveBoard/TRTC')).status,502);
+assert.equal(calls,before+2,'a throttled feed must not be retried immediately');
 console.log('Worker tests OK. Buses:', bus.items.length, 'Freeway sections:',freeway.items.length);
