@@ -73,6 +73,8 @@
 .live #follow .fact>*{justify-content:center}
 .live #follow .fact button{padding-inline:5px}
 .live #follow .fact #fMovie{border-color:var(--accent)}
+/* 影片載入或旋轉螢幕時，播放器會重新排版。保留使用者的捲動位置，避免瀏覽器跟著焦點按鈕移到地圖下方。 */
+.live:has(#music:not([hidden])){overflow-anchor:none}
 .live .music{max-height:calc(100% - 100px);overflow:auto;overscroll-behavior:contain}
 .live .music.mini .score,.live .music:not(.has-video) :is(.mvideo,.mbpm,#mTap),.live #mState:empty{display:none}
 .live .score{padding:0 2px 8px;border-bottom:1px solid var(--stroke-2)}

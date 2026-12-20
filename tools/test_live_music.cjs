@@ -18,10 +18,11 @@ const assert=require('node:assert/strict');
     await el('#mVideo iframe').waitFor({timeout:15000});
     assert.match(await el('#mVideo iframe').getAttribute('src'),/cg827JeX9ws/);
     await wait(2000);
-    for (const [width,height] of [[1200,748],[1366,660],[820,620],[390,844],[320,640],[844,390]]) {
+    for (const [width,height] of [[1200,748],[1366,660],[820,620],[390,844],[320,640],[844,390],[390,844],[820,620]]) {
       await page.setViewportSize({width,height});
       await wait(380);
       const side=await el('.side').boundingBox(), player=await el('#music').boundingBox();
+      assert.equal(await page.evaluate(()=>window.scrollY),0,'地圖應維持在頁首 '+width+'×'+height);
       assert.ok(await el('.score').isHidden());
       assert.ok(await el('.side').isHidden() || side.y+side.height < player.y || side.x+side.width<player.x,JSON.stringify({width,height,side,player}));
       assert.ok(player.y>=0 && player.y+player.height<=height && player.width<=width,JSON.stringify({width,height,player}));

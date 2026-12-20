@@ -8,7 +8,7 @@ const schedule = require('../live/timetable.json');
   const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   const point = {latitude:25.04753,longitude:121.51718,accuracy:16};
   const ctx = await browser.newContext({locale:'zh-TW',hasTouch:true,viewport:{width:390,height:844},
-    colorScheme:'light', geolocation:point});
+    colorScheme:'light'});
   const page = await ctx.newPage(), errors=[], requests=[];
   page.setDefaultTimeout(12500);
   const el = s=>page.locator(s), tap = s=>el(s).tap(), wait=t=>page.waitForTimeout(t);
@@ -19,15 +19,11 @@ const schedule = require('../live/timetable.json');
     sessionStorage.setItem('live-opening-seen','1');
     const date=new Date(Date.now()+28800000).toISOString().slice(0,10);
     for(const key of ['tra','thsr']) localStorage.setItem('live-day-'+key,JSON.stringify({date,saved:Date.now(),rows:data[key]}));
-    window.geoCalls=0;
-    const find=navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
-    navigator.geolocation.getCurrentPosition=(ok,no,opts)=>{
-      window.geoCalls++;
-      find(p=>{
-        if (p.coords.latitude!==point.latitude || p.coords.longitude!==point.longitude)
-          return no({code:'unexpected mock location'});
-        ok(p);
-      },no,opts);
+    // 不授予定位權限。每次都非同步提供固定測試點，不讓瀏覽器快取或定位服務影響結果。
+    window.geoCalls=[];
+    navigator.geolocation.getCurrentPosition=(ok,_no,opts)=>{
+      window.geoCalls.push(opts);
+      setTimeout(()=>ok({coords:point}),0);
     };
   },{data:schedule,point});
   await page.route('https://rail-api.sectools.tw/**',r=>r.fulfill({json:r.request().url().includes('TrainLiveBoard')?{TrainLiveBoards:[]}:[]}));
@@ -46,13 +42,11 @@ const schedule = require('../live/timetable.json');
     await el('#locate:enabled').waitFor();
     await checkControls();
     await snap('welcome');
-    assert.equal(await page.evaluate(()=>window.geoCalls),0);
+    assert.equal(await page.evaluate(()=>window.geoCalls.length),0);
     assert.equal(await page.evaluate(()=>document.featurePolicy.allowsFeature('geolocation')),true,'Geolocation blocked by Permissions-Policy');
-    await ctx.setGeolocation(point);
-    await ctx.grantPermissions(['geolocation'],{origin:new URL(base).origin});
     await tap('#locate');
     await el('#nearList button.tra').waitFor();
-    assert.equal(await page.evaluate(()=>window.geoCalls),1);
+    assert.deepEqual(await page.evaluate(()=>window.geoCalls.map(o=>o.maximumAge)),[0]);
     assert.equal(await el('#nearList button').count(),3);
     assert.match(await el('#nearList .tra').innerText(),/臺北/);
     assert.doesNotMatch(await el('#nearList').innerText(),/環島/);
@@ -85,10 +79,6 @@ const schedule = require('../live/timetable.json');
     assert.ok(!requests.some(x=>/25\.04753|121\.51718|\/layers\/|GetBusData/.test(x)));
     assert.ok(!await page.evaluate(()=>Object.values(localStorage).concat(Object.values(sessionStorage)).some(x=>x.includes('25.04753'))));
     console.log('Nearby, boards and privacy OK');
-    // 版面測試固定使用同一點，不依賴定位服務的第二次回應。
-    await page.evaluate(coords=>{
-      navigator.geolocation.getCurrentPosition=ok=>ok({coords});
-    },point);
     for(const [width,height] of [[320,640],[724,832],[768,900],[1366,840],[844,390],[667,375]]){
       await page.setViewportSize({width,height});
       await wait(280);
