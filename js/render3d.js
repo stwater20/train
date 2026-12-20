@@ -1548,7 +1548,15 @@ function applyEnv(){
   R3.M.steel.roughness = L.rain?0.12:0.28; R3.M.ballast.color.setHex(L.rain?0x9a958c:0xffffff);
   document.body.dataset.env=ENV.key;
 }
-try{ const k=JSON.parse(localStorage.getItem('cabEnv_'+ROUTE.key)); if(ENVS[k] && ROUTE.envs.includes(k) && (typeof envUnlocked!=='function'||envUnlocked(ENVS[k]))){ ENV=ENVS[k]; BASE_CLOCK=ENV.clock; } }catch(e){}
+// 分享連結可指定本次發車的天色，但不改寫收件人的偏好，也不跳過解鎖條件。
+{
+  const allowed=k=>ROUTE.envs.includes(k)&&ENVS[k]&&(typeof envUnlocked!=='function'||envUnlocked(ENVS[k]));
+  let k=new URLSearchParams(location.search).get('weather');
+  if(!allowed(k)){
+    try{ k=JSON.parse(localStorage.getItem('cabEnv_'+ROUTE.key)); }catch(e){}
+  }
+  if(allowed(k)){ ENV=ENVS[k]; BASE_CLOCK=ENV.clock; }
+}
 
 /* ---------- 擋風玻璃雨滴與雨刷 ---------- */
 const DROPS=[]; const WIPE={ph:0, a:[Math.PI,Math.PI]};

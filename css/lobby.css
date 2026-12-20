@@ -7,7 +7,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 }
 .lobby{
   --gutter:max(6.25vw,env(safe-area-inset-left),env(safe-area-inset-right));
-  color:var(--ink);background:var(--bg);min-height:100%;font-family:var(--f-body);line-height:1.5;
+  color:var(--ink);background:var(--bg);width:100%;min-height:100%;font-family:var(--f-body);line-height:1.5;
 }
 .lobby :is(h1,h2,p){margin:0}
 .lobby button{cursor:pointer}
@@ -43,7 +43,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .landscape,.landscape:after,.sky-light{position:absolute;inset:0;pointer-events:none}
 .landscape{z-index:-1;left:16%;overflow:hidden;--xpos:45%;--ypos:50%}
 .landscape canvas{position:absolute;inset:0}
-.landscape :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover;object-position:var(--xpos) var(--ypos);transition:filter .65s}
+.landscape :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover;object-position:var(--xpos) var(--ypos)}
 .landscape:after{content:"";background:linear-gradient(90deg,var(--panel-3),#101920ed 11%,#101920ac 22%,transparent 40%)}
 [data-line="hualien"] .landscape{left:0;--xpos:57%;--ypos:57%}
 [data-line="hualien"] .landscape:after{background:linear-gradient(90deg,var(--panel-3),#101920f5 15%,#101920c9 27%,#10192061 40%,transparent 56%)}
@@ -83,12 +83,13 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 :lang(en) .depart-buttons button{letter-spacing:0;font-size:16px;padding-inline:22px}
 :lang(ja) .lobby-logo{font-size:17px;letter-spacing:0}
 
-/* 依天氣改變光影 */
-.journey[data-env="night"] :is(img,canvas){filter:brightness(.73) saturate(.84)}
+/* 畫布尚未就緒或不可用時，才替靜態海報加上天色。 */
+.landscape canvas:not([hidden])+.sky-light{display:none}
+.journey[data-env="night"] .landscape img{filter:brightness(.53) saturate(.84)}
 [data-env="night"] .sky-light{background:linear-gradient(#152961b8,#203d725c 58%,#12274770);mix-blend-mode:multiply}
-.journey:is([data-env="rain"],[data-env="mist"]) :is(img,canvas){filter:saturate(.55) brightness(.86)}
+.journey:is([data-env="rain"],[data-env="mist"]) .landscape img{filter:saturate(.55) brightness(.86)}
 [data-env="mist"] .sky-light{background:linear-gradient(0deg,#e4e9e9aa,#e4e9e933 85%)}
-.journey:is([data-env="dusk"],[data-env="golden"],[data-env="first"]) :is(img,canvas){filter:sepia(.32) brightness(.9)}
+.journey:is([data-env="dusk"],[data-env="golden"],[data-env="first"]) .landscape img{filter:sepia(.32) brightness(.9)}
 .journey:is([data-env="dusk"],[data-env="golden"],[data-env="first"]) .sky-light{background:linear-gradient(#c6568570,#ffc56a66 45%,#ae364933);mix-blend-mode:hard-light}
 /* 出發設定列 */
 .prepare{background:var(--panel-2);border-block:1px solid var(--line)}
@@ -171,6 +172,11 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .lobby #lobbyPanel .lobby-choice:is(:enabled:hover,[aria-pressed="true"]),.lobby .langbtn.on{box-shadow:none;background:var(--selected);border-color:var(--amber);color:var(--amber)}
 .lobby #lobbyPanel .lobby-choice:disabled{color:var(--muted);background:var(--tile);cursor:not-allowed}
 .lobby-choice:disabled small:last-child{font-weight:600}
+.lobby #lobbyPanel .lobby-choice[data-env]{padding:8px 14px 8px 8px;gap:clamp(9px,3vw,16px)}
+.lobby-choice[data-env] span{flex:1}
+.lobby-choice canvas{width:clamp(84px,26vw,118px);height:auto;border-radius:3px}
+.lobby-choice[data-env] small{line-height:1.35;font-variant-numeric:tabular-nums}
+.lobby-choice[data-env]:disabled canvas{opacity:.7}
 .lobby .pickrow{gap:10px}
 .lobby .pickrow .lab{font-weight:700;font-size:15px;letter-spacing:.03em;color:var(--ink)}
 .lobby .toggles{display:grid;gap:10px}
@@ -265,7 +271,10 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .line-stats{font-size:13px}
   .lobby .journey .platform{padding-block:28px}
   .journey .journey-copy{max-width:46%}
-  :lang(en) .journey .termini{font-size:16px;gap:12px}
+  :lang(en) .journey .termini{font-size:16px;gap:12px;text-wrap:balance}
+  .journey:is([data-line="airport"],[data-line="haneda"]) .termini{gap:9px;font-size:16px;line-height:1.35}
+  .journey:is([data-line="airport"],[data-line="haneda"]) .termini span:first-child{flex-shrink:0}
+  :lang(en) .journey[data-line="airport"] .termini span:first-child{flex-shrink:1}
   :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovRide){padding-inline:12px;font-size:14px;white-space:nowrap}
   .journey .line-title{gap:12px}
   .journey:not([data-line="hualien"],[data-line="enoden"]) .line-title h1{font-size:4.7vw}
@@ -291,7 +300,8 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .lobby .journey .landscape:after{background:linear-gradient(0deg,var(--panel-3),#10192087 9%,transparent 25%)}
   .lobby .journey .platform{padding:calc(var(--art-height) - 4px) 0 25px;min-height:0}
   .lobby .journey-copy{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px 15px;max-width:none;width:100%}
-  .journey-copy .line-code{position:absolute;top:calc(20px - var(--art-height));font-size:12px;left:0;background:#101920f0;padding-right:10px;gap:9px;border-radius:5px}
+  .journey-copy .line-code{grid-column:1/-1;font-size:12px;gap:9px}
+  .journey-copy .line-code .pick-line{margin-left:auto}
   .journey-copy .line-code b{font-size:11px}
   .lobby .journey .line-title{gap:10px;margin:0}
   .lobby .journey .line-title h1{font-size:clamp(33px,8.5vw,50px)}
@@ -322,7 +332,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .lobby-stops time{margin-left:auto}
   .route-guide{margin-top:6px;padding-block:20px}
   .lobby footer{gap:16px;font-size:13px}
-  :lang(en) .journey-copy .line-title,:lang(en) .journey-copy .termini,.journey[data-line="airport"] :is(.line-title,.termini){grid-column:1/-1;justify-self:start}
+  :lang(en) .journey-copy .line-title,:lang(en) .journey-copy .termini,.journey:is([data-line="airport"],[data-line="haneda"]) :is(.line-title,.termini){grid-column:1/-1;justify-self:start}
   :lang(en) .lobby .journey .line-title h1{font-size:32px}
   :lang(en) .termini{font-size:17px}
   :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovRide){font-size:14px}
@@ -363,6 +373,9 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   :lang(ja) .lobby-logo{font-size:14px}
   :lang(ja) .lobby-nav button{font-size:12px}
 }
+@media(max-width:450px){
+  :lang(ja) .lobby-tools label span,:lang(en) .lobby-tools label span{display:none}
+}
 @media(max-width:400px){
   .lobby-tools label{padding-left:8px}
   .lobby-tools label .li-icon:last-of-type{display:none}
@@ -379,6 +392,11 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 }
 @media(max-width:360px){
   .lobby-tools label span,.lobby-nav button svg,.lobby .journey .postmark{display:none}
+  .lobby-tools button{width:31px}
+  .lobby-tools label{padding-left:5px}
+  .lobby-logo{gap:4px}
+  :lang(ja) .lobby-logo{letter-spacing:-.025em}
+  :lang(en) .journey .journey-copy .termini,:lang(ja) .journey .journey-copy .termini{font-size:14px;gap:8px}
   .lobby-nav button{font-size:11px}
   .line-stats{gap:0;font-size:13px}
   .line-stats>*+*:before{margin:0 2px 0 8px}
@@ -424,9 +442,13 @@ html[data-theme=light] body:not(.playing){
   --amber:#c97400; --amber-ink:#ffffff; --power:#2c6bd0;
   color-scheme:light
 }
-html[data-theme=light] body:not(.playing) .landscape:after{background:linear-gradient(90deg,var(--panel-3),#e9eef0ee 11%,#e9eef0b0 22%,transparent 40%)}
-html[data-theme=light] body:not(.playing) [data-line="hualien"] .landscape:after{background:linear-gradient(90deg,var(--panel-3),#e9eef0f5 15%,#e9eef0cc 27%,#e9eef066 40%,transparent 56%)}
-html[data-theme=light] body:not(.playing) .lobby .depart-buttons #ovRide{background:#ffffffd9;border-color:#9fb0ba;color:var(--ink)}
+html[data-theme=light] body:not(.playing) .journey:not([data-env=night]) .landscape:after{background:linear-gradient(90deg,var(--panel-3),#e9eef0ee 11%,#e9eef0b0 22%,transparent 40%)}
+html[data-theme=light] body:not(.playing) [data-line="hualien"]:not([data-env=night]) .landscape:after{background:linear-gradient(90deg,var(--panel-3),#e9eef0f5 15%,#e9eef0cc 27%,#e9eef066 40%,transparent 56%)}
+html[data-theme=light] body:not(.playing) .journey:not([data-env=night]) .depart-buttons #ovRide{background:#ffffffd9;border-color:#9fb0ba;color:var(--ink)}
+.journey[data-env=night]{
+  --panel-2:#17212b;--panel-3:#101920;--line:#465668;--ink:#f1f3f2;--muted:#a6b5c1;--subtle:#c6d1da;
+  --key:#253341;--amber:#ffb23e;--amber-ink:#1b1305;color:var(--ink);
+}
 html[data-theme=light] body:not(.playing) .line-card:not([aria-current]) .line-illustration span{background:#ffffffe6}
 html[data-theme=light] body:not(.playing) .line-code span{background:#9aa7b0}
 html[data-theme=light] body:not(.playing) .lobby-stops:before{background:#c4cfd5}
@@ -435,11 +457,10 @@ html[data-theme=light] body:not(.playing) .lobby .lobby-entries .live-entry{back
 html[data-theme=light] body:not(.playing) .lobby .live-entry b{color:#b86400}
 html[data-theme=light] body:not(.playing) .lobby .lobby-entries .dispatch-entry{background:linear-gradient(104deg,#e3f3f5,#e8f0f8 70%,#eef1f8);border-color:#b7d6dd}
 @media (max-width:900px){
-  html[data-theme=light] body:not(.playing) .landscape:after{background:linear-gradient(90deg,var(--panel-3),#e9eef0ee 15%,transparent 46%)}
+  html[data-theme=light] body:not(.playing) .journey:not([data-env=night]) .landscape:after{background:linear-gradient(90deg,var(--panel-3),#e9eef0ee 15%,transparent 46%)}
 }
-@media (max-width:760px){
-  html[data-theme=light] body:not(.playing) .lobby .journey .landscape:after{background:linear-gradient(0deg,var(--panel-3),#e9eef087 9%,transparent 25%)}
-  html[data-theme=light] body:not(.playing) .journey-copy .line-code{background:#ffffffeb}
+@media (max-width:720px){
+  html[data-theme=light] body:not(.playing) .lobby .journey:not([data-env=night]) .landscape:after{background:linear-gradient(0deg,var(--panel-3),#e9eef087 9%,transparent 25%)}
 }
 html[data-theme=light] body:not(.playing) .lobby .dispatch-entry b{color:#0f8c80}
 
@@ -462,6 +483,5 @@ html[data-theme=light] body:not(.playing) .lobby .dispatch-entry b{color:#0f8c80
 .pick-list em,.pick-list svg{margin-right:4px}
 @media(max-width:650px){
   .pick-list{grid-template-columns:minmax(0,1fr)}
-  .lobby .journey-copy .line-code{padding-right:0}
   .lobby .journey-copy .line-code button.pick-line{min-height:36px;padding-inline:8px}
 }

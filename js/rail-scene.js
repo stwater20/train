@@ -1,20 +1,26 @@
 /* 出發大廳的路線動畫。圖層座標沿用各張海報的原始畫布，手機、桌面共用同一個裁切。 */
 'use strict';
 
-function createRailScene(root,key){
-  const image=root.querySelector('img'), canvas=root.querySelector('canvas');
-  const ctx=canvas.getContext('2d',{alpha:false});
-  if(!ctx || typeof Path2D==='undefined'||typeof IntersectionObserver==='undefined') return null;
+// 主圖和天氣選單的縮圖共用畫稿。繪製不推進時間，以便暫停和靜態預覽。
+function railArtwork(image,key){
+  const w=image.naturalWidth,h=image.naturalHeight;
+  let ctx;
   const {sin,cos,PI}=Math, tau=2*PI;
   const rand=i=>{const x=sin(i*83.183+43)*18497.1;return x-Math.floor(x);};
   const cycle=(x,n)=>x-n*Math.floor(x/n);
   const fade=x=>Math.min(1,Math.max(0,x));
   const ease=x=>1-(1-fade(x))**3;
   const vector=key==='shinkansen'||key==='haneda';
-  // 軌道消失點、車身、擋風玻璃與前景遮擋物。電桿與花叢不隨車身位移。
+  // panes 每列是車窗帶左右端的 x、上緣 y、下緣 y、立柱傾斜量及各扇玻璃的左右界。
+  // 車身、玻璃與燈具共用軌道消失點。電桿與花叢不隨車身位移。
   const masks={
     enoden:{
       rail:[1140,222,.054],
+      moon:[439,62], lamps:[[542,280,13],[705,278,13]],
+      panes:[
+        [812,978,127,185,220,238,0,[812,827,832,848,857,866,873,882,894,907,912,925,930,941,949,953,957,960,965,972,974,978]],
+        [992,1137,190,218,239,239,0,[992,998,1001,1010,1015,1019,1026,1030,1033,1039,1042,1045,1048,1054,1064,1069,1072,1075,1078,1082,1086,1090,1097,1103,1111,1116,1121,1126,1131,1136]]
+      ],
       body:'M509 310L519 97Q522 67 575 58L574 43H619L621 27H695L701 38H760L790 50L811 61L859 72L911 106L1080 179L1142 202V246L1100 274L850 374L789 402H581L553 384L552 336L509 332Z',
       glass:'M521 121L562 115L557 214L516 216Z M578 114L662 106L659 209L573 213Z M682 107L757 104V209L681 210Z',
       front:'M890 414L928 375L976 361L1000 327L1020 318L1045 309L1057 283L1086 268L1175 233V414Z',
@@ -22,6 +28,11 @@ function createRailScene(root,key){
     },
     hualien:{
       rail:[2120,417,.063],
+      moon:[964,105], lamps:[[1291,203,9],[1309,201,13],[1461,197,9],[1476,195,13]],
+      panes:[
+        [1645,1909,290,380,379,414,1,[1645,1652,1662,1669,1700,1726,1735,1757,1777,1782,1788,1793,1810,1825,1832,1845,1858,1862,1866,1869,1880,1889,1894,1903]],
+        [1920,2060,384,413,414,428,0,[1922,1928,1937,1943,1947,1953,1958,1962,1968,1974,1980,1986,1999,2004,2008,2013,2022,2026,2030,2034,2040,2045,2053,2057]]
+      ],
       body:'M1180 345L1196 225Q1205 172 1284 163L1286 150L1312 151L1312 142L1382 139L1407 148L1437 138L1503 137L1507 146L1534 146L1617 185L1648 214L1790 265L1900 316L1945 332L2042 374L2058 383L2068 469L1802 566L1610 616L1245 615Q1183 579 1180 416Z',
       glass:'M1224 244Q1226 230 1245 231L1518 224Q1526 224 1523 240L1495 330Q1494 337 1479 338L1234 343Q1217 344 1221 322Z',
       front:'M2057 295H2131V490L2057 522Z',
@@ -29,23 +40,43 @@ function createRailScene(root,key){
     },
     alishan:{
       rail:[1180,257,.046],
+      lamps:[[550,224,13],[708,222,13],[656,46,4]],
+      panes:[
+        [933,1015,190,211,236,244,0,[933,938,947,960,966,977,983,992,997,1005,1010,1015]],
+        [1039,1182,217,239,248,253,0,[1039,1043,1048,1054,1058,1064,1068,1074,1078,1083,1087,1091,1109,1114,1118,1122,1126,1130,1134,1138,1142,1146,1150,1153,1164,1168,1172,1176]]
+      ],
       body:'M498 302L500 263L496 253L504 161L511 155H528L535 130L557 129L550 81Q553 54 644 48L652 35L668 43L682 43V26L693 26V44Q761 41 802 78L825 92L827 131L887 153Q915 155 921 175L954 175L1160 219L1183 225V262L1110 298L754 391L505 376Z',
       glass:'M574 87L644 77L647 128H572Z M677 76L749 76L751 125L679 129Z',
       sky:[0,361,144]
     },
     tamsui:{
       rail:[1250,203,.047],
+      moon:[409,43], lamps:[[513,243,10],[699,243,10]],
+      panes:[
+        [837,976,118,161,191,201,5,[837,844,854,860,879,905,914,932,942,947,951,956,964,975]],
+        [989,1238,164,192,202,204,2,[989,993,1000,1005,1011,1019,1023,1027,1033,1037,1044,1048,1055,1061,1066,1070,1076,1080,1085,1090,1098,1102,1106,1111,1124,1129,1133,1138,1147,1151,1159,1163,1172,1177,1183,1187,1194,1198,1205,1210,1217,1221,1228,1232]]
+      ],
       body:'M465 218Q467 120 505 51Q519 18 605 16Q707 8 761 24L816 41L864 88L968 122L1078 156L1254 174V223L805 364L780 380L609 384L600 394L569 393L563 379L505 378L486 319L465 316Z',
       glass:'M488 167L507 77L531 74L518 172Z M527 172L540 74L687 73L676 179L543 177Z M689 178L699 73L738 72L736 169Z',
       sky:[0,477,112]
     },
     airport:{
       rail:[1245,222,.05],
+      moon:[402,72], lamps:[[482,235,5],[501,242,10],[682,242,10],[704,235,6]],
+      panes:[
+        [818,980,111,165,189,208,3,[818,825,837,843,861,888,896,917,924,939,947,951,955,959,966,977]],
+        [998,1238,170,215,209,228,1,[998,1004,1010,1014,1018,1021,1025,1033,1039,1044,1049,1055,1061,1066,1071,1076,1087,1091,1096,1100,1104,1109,1112,1116,1120,1124,1131,1136,1142,1146,1155,1160,1167,1170,1180,1184,1191,1195,1203,1207,1214,1218,1226,1230]]
+      ],
       body:'M459 212Q466 135 494 66Q508 24 586 17Q706 4 747 26L841 65L856 94L914 117L1103 175L1254 211V247L752 376L580 386L515 382L489 359L469 356Z',
       glass:'M478 172L496 81L534 74L511 182Z M521 182L546 74L677 69L655 179Z M666 180L686 71L733 74L716 172Z'
     },
     keiyo:{
       rail:[1210,217,.044],
+      moon:[416,69], lamps:[[536,62,7],[555,61,7],[708,54,8]],
+      panes:[
+        [830,1048,114,183,206,216,0,[831,837,842,848,871,882,884,895,912,916,920,924,936,950,961,964,967,970,975,984,994,997,1001,1004,1010,1016,1022,1029,1034,1038,1042,1046]],
+        [1060,1210,187,207,217,220,0,[1067,1070,1076,1080,1086,1090,1096,1100,1105,1109,1114,1118,1124,1128,1131,1134,1148,1151,1156,1159,1164,1168,1173,1176,1180,1183,1187,1190,1196,1199]]
+      ],
       body:'M477 226L485 65Q487 32 581 31L664 24L748 33L813 52L822 68L950 122L1063 165L1216 205V236L1041 283L743 389L523 393L494 382L493 316L483 265Z',
       glass:'M494 94L732 89L719 178L497 175Z',
       front:'M1049 120H1063L1069 315H1054Z M1134 130H1143L1147 263H1137Z',
@@ -53,6 +84,11 @@ function createRailScene(root,key){
     },
     keikyu:{
       rail:[1170,254,.044],
+      moon:[395,63], lamps:[[524,69,13],[706,63,13],[496,268,6],[696,267,6]],
+      panes:[
+        [794,975,117,180,207,231,0,[794,801,812,816,822,826,848,861,865,881,885,898,910,914,919,923,938,947,950,961,970,974]],
+        [986,1167,185,231,234,248,0,[986,990,998,1005,1007,1012,1018,1022,1031,1037,1039,1043,1056,1060,1062,1065,1080,1085,1094,1098,1100,1103,1110,1114,1121,1125,1130,1134,1140,1144,1150,1154,1160,1163]]
+      ],
       body:'M457 306L465 111Q468 45 497 41Q555 20 614 24L693 21L732 29L778 51L846 68L871 99L914 125L1103 211L1167 232V268L814 374L744 388H509L472 368L466 311Z',
       glass:'M478 94L542 89L537 187L478 190Z M556 89L731 82L727 185L555 192Z',
       front:'M1142 184H1192V285H1142Z',
@@ -61,12 +97,18 @@ function createRailScene(root,key){
   };
   const line=masks[key];
   if(!line&&!vector) return null;
-  let w,h,sky,scenery,flowers,weather,trees,cars;
+  let sky,scenery,flowers,weather,trees,cars,nightCity,nightCars;
   const cache=new Map();
   function path(d){
     if(!cache.has(d)) cache.set(d,new Path2D(d));
     return cache.get(d);
   }
+  function outside(d){
+    const shape=new Path2D(path(d));
+    shape.rect(-w,-h,3*w,3*h);
+    return shape;
+  }
+  const outsideTrain=line&&outside(line.body),behindPoles=line?.front&&outside(line.front);
   function paint(d,color){ctx.fillStyle=color;ctx.fill(path(d));}
   function layer(width,height,draw){
     const el=document.createElement('canvas');
@@ -78,6 +120,121 @@ function createRailScene(root,key){
     const fill=c.createRadialGradient(x,y,0,x,y,r);
     fill.addColorStop(0,ink);fill.addColorStop(1,'rgba(255,255,255,0)');
     c.fillStyle=fill;c.fillRect(x-r,y-r,r*2,r*2);
+  }
+  // 車體、前景和天空共用環境光。真正的光源（車燈、室內燈、街燈）在這一層之後繪製。
+  const light={
+    night: ['#212657','#4d68a4','#273b62','#0b1333a6','#67395b4d','#00183361',1],
+    dusk:  ['#855b9b','#ffab64','#83486e','#4b225936','#ff652f66','#35183554',.58],
+    golden:['#96a9d2','#ffdb85','#d78755','#51437413','#ff9f383f','#6b25241f',.14],
+    first: ['#3d4676','#e9a09e','#494372','#1a1d5d88','#f97c774d','#192d5366',.8],
+    dawn:  ['#45477e','#fda065','#434968','#2d1d6266','#ff914b40','#261c434d',.8],
+    mist:  ['#abbfc4','#cedcd8','#8ca2a4','#a4b6c670','#dae6e77a','#73a4ae50',.3],
+    rain:  ['#758fa1','#acc5d5','#567391','#3d627e63','#aec8cd4d','#0f354b40',.44]
+  };
+  function atmosphere(){
+    const colors=light[weather];
+    if(!colors) return;
+    ctx.save();
+    if(weather==='rain'||weather==='mist'){
+      ctx.globalCompositeOperation='saturation';
+      ctx.fillStyle='#808080a6';ctx.fillRect(0,0,w,h);
+    }
+    for(const i of [0,3]){
+      ctx.globalCompositeOperation=i?'screen':'multiply';
+      const g=ctx.createLinearGradient(0,0,0,h);
+      g.addColorStop(0,colors[i]);g.addColorStop(.47,colors[i+1]);g.addColorStop(1,colors[i+2]);
+      ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    }
+    const [x,y]=line.moon||[58,126];
+    const scale=h/414;
+    if(weather==='night'){
+      ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+      wash(ctx,0,0,98,'#92bff58a');wash(ctx,0,0,34,'#fbdb9b72');
+      ctx.fillStyle='#fff6d8';ctx.beginPath();ctx.arc(0,0,15,0,tau);ctx.fill();
+      ctx.restore();
+      for(let i=0;i<42;i++){
+        ctx.fillStyle=i%4?'#d5ecff80':'#ffefd7';
+        ctx.fillRect(x+scale*(rand(i)*218-180),rand(i+31)*y*1.4,scale,scale);
+      }
+    }else if(['golden','dusk','first','dawn'].includes(weather)){
+      wash(ctx,x-30*scale,(key==='alishan'?127:148)*scale,178*scale,weather==='golden'?'#ffcf75a6':'#ff915287');
+    }
+    ctx.restore();
+  }
+
+  function lamp(x,y,r){
+    const halo=ctx.createRadialGradient(x,y,0,x,y,5*r);
+    halo.addColorStop(0,'#fff');halo.addColorStop(.14,'#fffee3');
+    halo.addColorStop(.21,'#ffc96ea6');halo.addColorStop(.44,'#ff982f52');
+    halo.addColorStop(1,'#ff992400');
+    ctx.fillStyle=halo;ctx.fillRect(x-5*r,y-5*r,10*r,10*r);
+  }
+  function droplets(t,x,y,width,height){
+    for(let i=0;i<128;i++){
+      const p=cycle(t/(2.5+rand(i)*6)+rand(i+31),1);
+      const tail=i%5===0;
+      const r=(.65+rand(i+63)*1.4)*width/245;
+      const dx=x+rand(i+97)*width+sin(6*p+i)*r;
+      const dy=y+height*(tail?p:rand(i+51)+.07*p*p);
+      ctx.globalAlpha=fade(p*8)*fade((1-p)*8);
+      if(tail){
+        ctx.fillStyle='#c9e8f447';ctx.fillRect(dx-r*.35,dy-11*r,r*.7,r*11);
+      }
+      ctx.fillStyle='#122531a8';ctx.beginPath();ctx.ellipse(dx,dy,r,r*1.2,0,0,tau);ctx.fill();
+      ctx.fillStyle='#f0fcffcf';ctx.fillRect(dx-r*.6,dy,r*1.2,r*.6);
+    }
+  }
+
+  // 把斜向的側窗投影成一條水平帶。日間的倒影和夜間的燈管都限制在窗框以內。
+  const windowRows=line?.panes.map(([left,right,top,end,bottom,low,lean,edges])=>{
+    const slope=(end-top)/(right-left),skew=lean/(bottom-top);
+    const panes=new Path2D();
+    for(let i=0;i<edges.length;i+=2){
+      const x=edges[i]-left, width=edges[i+1]-edges[i];
+      const height=bottom-top+(low-end-bottom+top)*(x+width/2)/(right-left);
+      panes.rect(x,0,width,height);
+    }
+    return {left,top,width:right-left,height:bottom-top,slope,skew,panes};
+  });
+  function windows(t,strength){
+    for(const {left,top,width,height,slope,skew,panes} of windowRows){
+      ctx.save();ctx.transform(1,slope,skew,1,left,top);
+      ctx.clip(panes);
+      if(strength){
+        const cabin=ctx.createLinearGradient(0,0,0,height);
+        cabin.addColorStop(0,'#a94f21');cabin.addColorStop(.2,'#ffca71');
+        cabin.addColorStop(.64,'#f08c36a0');cabin.addColorStop(1,'#48202b51');
+        ctx.globalAlpha=strength;ctx.fillStyle=cabin;ctx.fillRect(0,0,width,height);
+        ctx.fillStyle='#fffad0';ctx.fillRect(0,height*.13,width,3);
+        ctx.fillStyle='#461e284f';
+        for(let j=9;j<width;j+=17)ctx.fillRect(j,8,2,height);
+      }
+      ctx.globalAlpha=.18-.1*strength;
+      ctx.transform(1,0,-.44,1,cycle(t*53,165),0);
+      for(let j=-165;j<width+70;j+=165){
+        ctx.fillStyle='#e3f8ff';ctx.fillRect(j,0,27,120);ctx.fillRect(j+33,0,6,120);
+        ctx.fillStyle='#162635';ctx.fillRect(j+102,0,8,120);
+      }
+      ctx.restore();
+    }
+  }
+  function coachLight(t){
+    const strength=light[weather]?.[6]||0;
+    ctx.save();
+    if(behindPoles)ctx.clip(behindPoles,'evenodd');
+    followTrain(t);
+    windows(t,strength);
+    if(weather==='rain'){
+      ctx.save();ctx.clip(path(line.glass));
+      if(key==='hualien')droplets(t,1220,221,310,122);
+      else droplets(t,458,68,298,148);
+      ctx.restore();
+    }
+    if(strength){
+      ctx.globalCompositeOperation='screen';ctx.globalAlpha=Math.min(1,strength+.35);
+      for(const point of line.lamps)lamp(...point);
+    }
+    ctx.restore();
   }
   function skyLayer([x,end,bottom]){
     const width=end-x;
@@ -113,20 +270,31 @@ function createRailScene(root,key){
     });
   }
   // 近景跟車。列車沿各線透視軸靠近後，鏡頭跟上車頭。玻璃裡的遠山、樹梢和電桿以不同速度經過。
-  function train(t){
+  function followTrain(t){
     const [vx,vy,advance]=line.rail;
     const zoom=1+advance*ease(t/7);
-    ctx.save();
     const suspension=ease(t/3)*(sin(t*2.54)*.64+sin(t*5.3)*.31);
     ctx.translate(vx,vy+suspension);
     ctx.scale(zoom,zoom);
     ctx.translate(-vx,-vy);
+  }
+  function train(t){
+    ctx.save();followTrain(t);
     ctx.clip(path(line.body));
     ctx.drawImage(image,0,0);
     if(key==='keiyo'){
       // 把立在高架橋邊的電桿留在固定圖層。
       ctx.drawImage(image,1039,154,10,127,1049,156,14,127);
       ctx.drawImage(image,1128,174,6,94,1134,175,8,94);
+    }
+    // 過樹蔭時，陰影由車頭移向後方車廂。邊緣很寬，避免產生閃光。
+    if(['morning','clear','golden','dusk'].includes(weather)){
+      const span=w*.23, x=w*(.22+cycle(t*.093,1)*1.12);
+      const shade=ctx.createLinearGradient(x,0,x+span,span*.33);
+      for(const [p,a] of [[0,0],[.24,.12],[.3,.16],[.53,.09],[.69,.14],[1,0]]){
+        shade.addColorStop(p,'rgba(10,38,68,'+a+')');
+      }
+      ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
     }
     ctx.save();
     ctx.clip(path(line.glass));
@@ -165,6 +333,15 @@ function createRailScene(root,key){
       ctx.globalAlpha=(.32+.2*sin(t*1.9+i))*fade((right-x)/24);
       ctx.beginPath();ctx.moveTo(x-half,y+.7);
       ctx.quadraticCurveTo(x,y-1,x+half,y);ctx.stroke();
+    }
+    if(weather==='rain'){
+      ctx.strokeStyle='#f5fdff';ctx.lineWidth=.9;
+      for(let i=0;i<45;i++){
+        const p=cycle(t*1.3+rand(i+18),1),size=(.2+p)*7;
+        const x=left+(right-left)*rand(i+22),y=top+depth*rand(i+71);
+        ctx.globalAlpha=.62*(1-p);ctx.beginPath();
+        ctx.ellipse(x,y,size,size*.21,0,0,tau);ctx.stroke();
+      }
     }
     ctx.restore();
   }
@@ -222,6 +399,7 @@ function createRailScene(root,key){
       paint('M-24 -6L24 -8L21 -5L-21 -3Z M0 -5V-54H1.3V-5Z','#f5edd5');
       paint('M-2 -51Q-6 -29 -20 -10L-2 -12ZM3 -43L19 -12L3 -11Z','#fffef5');
       paint('M-3 -47L-3 -11L-11 -10Z M3 -42V-11L6 -12Z','#cee3eb');
+      if(key==='enoden')paint('M-6 -37L-2 -37V-32H-8Z M-10 -28L-2 -28V-24H-13Z M3 -34L8 -34L10 -30H3Z','#d86d45');
       paint('M-2 -54H-12L-2 -50ZM5 -30L11 -26L6 -25Z','#d6824f');
     }
     ctx.restore();
@@ -375,6 +553,97 @@ function createRailScene(root,key){
     }
   }
 
+  // 岸上的燈固定在地標，水上的碎光則隨各處的浪往前移。
+  function reflections(t,x,y,length,color){
+    ctx.fillStyle=color;
+    for(let i=0;i<19;i++){
+      const f=i/19,phase=6*f+t*1.7+x;
+      const span=(1+rand(i+13)*6)*(1+f);
+      const dx=(2+f*8)*sin(phase)*cos(2*phase+i);
+      const dy=f*length+sin(phase*.75+i)*1.25;
+      ctx.fillRect(x+dx-span/2,y+dy,span,1+f*.64);
+    }
+  }
+  function settlement(x,y,width,rows,n,rise=0){
+    for(let j=0;j<n;j++){
+      const k=rand(j+17),dx=x+width*k,dy=y-rise*k-4*Math.floor(rand(j+195)*rows);
+      ctx.fillStyle=['#ffb36e','#ffe7ab','#96daf2','#ffd486'][j%4];
+      ctx.fillRect(dx,dy,1+rand(j+7)*2.5,1.4);
+    }
+  }
+  function bayWheel(t,lit){
+    ctx.save();ctx.translate(248,166);ctx.scale(.858,1);
+    ctx.strokeStyle=lit?'#fc93be':'#8a515d';ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.arc(0,0,60,0,tau);ctx.stroke();
+    for(let i=0;i<36;i++){
+      const a=t*.073+tau*i/36;
+      const x=61*cos(a),y=61*sin(a);
+      if(i%3===0){
+        ctx.beginPath();ctx.moveTo(4*cos(a),4*sin(a));ctx.lineTo(x,y);ctx.stroke();
+      }
+      // 吊艙保持水平，只有和輪緣的接點繞軸旋轉。
+      ctx.fillStyle=lit?(i%3?'#ff86b9':'#ffd9af'):'#ae4b46';
+      ctx.beginPath();ctx.arc(x,y,3,0,tau);ctx.fill();
+      ctx.fillStyle=lit?'#ffe7b4':'#ffe3cc';ctx.fillRect(x-1.8,y-1.4,3.6,1.6);
+    }
+    ctx.restore();
+  }
+  function localLights(t){
+    if(!['night','dusk','first','golden'].includes(weather))return;
+    ctx.save();
+    const view=ctx.getTransform();
+    followTrain(t);
+    ctx.clip(outsideTrain,'evenodd');
+    ctx.setTransform(view);
+    ctx.globalCompositeOperation='screen';
+    ctx.globalAlpha=light[weather][6];
+    if(key==='enoden'){
+      settlement(135,256,335,3,110);
+      lamp(263,201,3.5);
+      for(const x of [263,340,391,457]){
+        lamp(x,253,2.8);
+        reflections(t,x,261,x>420?38:61,x===391?'#92d3ffc2':'#ffb25bcb');
+      }
+      settlement(1136,148,43,6,11,22);
+    }else if(key==='tamsui'){
+      settlement(242,210,196,4,57,7);settlement(1057,129,43,6,17,9);
+      settlement(1118,155,133,5,28,12);
+      ctx.strokeStyle='#ff926a';ctx.lineWidth=2.3;
+      ctx.stroke(path('M69 218Q124 130 184 216M203 214Q300 85 401 207'));
+      for(let j=0;j<20;j++){
+        const p=j/19;
+        lamp(203+p*198,214-7*p-248*p*(1-p),1.8);
+      }
+      for(let j=0;j<7;j++){
+        const x=cycle(49*t+j*81,502)+14;
+        lamp(x,214-x*.028,1.65);
+      }
+      for(const x of [193,260,334,406])reflections(t,x,284,49,'#ffac71ae');
+    }else if(key==='keiyo'){
+      for(const x of [54,88,167,316,376,422,459])settlement(x-10,213,19,x===422?15:8,28);
+      settlement(165,245,299,2,86);
+      bayWheel(t,true);
+      for(const x of [230,269,337,422])reflections(t,x,251,51,x>310?'#ffc165b8':'#ff83c1c4');
+    }else if(key==='hualien'){
+      settlement(413,470,677,2,109,30);
+      for(const [x,y] of [[539,525],[553,524],[862,517],[907,510],[920,510],[1049,485],[1062,483],[1074,482]]){
+        lamp(x,y,3.7);
+      }
+    }else if(key==='airport'){
+      settlement(85,251,350,4,126);
+      for(let j=0;j<32;j++)lamp(65+j*12,277,.97);
+      ctx.fillStyle='#ffda98';ctx.fillRect(343,172,34,2);
+      lamp(361,158,2.5);
+    }else if(key==='keikyu'){
+      settlement(318,198,31,30,49);settlement(393,206,26,13,26);
+      settlement(336,245,98,3,45);
+      wash(ctx,1155,140,22,'#ff3724ca');
+      ctx.fillStyle='#ff4434';ctx.beginPath();ctx.arc(1155,140,8,0,tau);ctx.fill();
+      reflections(t,406,252,15,'#ffbf728c');
+    }
+    ctx.restore();
+  }
+
   function landscape(t){
     ctx.drawImage(scenery||image,0,0);
     if(sky) clouds(t);
@@ -386,12 +655,19 @@ function createRailScene(root,key){
         boat(t,cycle(135+t*7,590),271,.44,false);
         if(clear)gulls(t,true);
         break;
-      case 'alishan': hillFog(t);break;
+      case 'alishan':
+        hillFog(t);
+        if(weather==='mist'){
+          ctx.save();ctx.translate(198,-192);ctx.scale(1.7,1.74);hillFog(t*.82);ctx.restore();
+          ctx.save();ctx.translate(-68,-20);ctx.scale(1.7,1.52);hillFog(t+11);ctx.restore();
+        }
+        break;
       case 'tamsui':
         traffic(t);water(t,82,469,285,44);
         boat(t,cycle(328+t*18,605)-20,314,.9,true);
         break;
       case 'keiyo':
+        bayWheel(t,false);
         water(t,116,475,258,45);
         boat(t,cycle(359+t*11,610),287,.8,false);
         if(clear)gulls(t,true);
@@ -416,17 +692,17 @@ function createRailScene(root,key){
   }
 
   // 兩張橫向構圖沿用原 SVG 的車頭與車身，遠近景分速向右移動。
-  function buildings(air){
+  function buildings(air,night=false){
     return layer(920,265,c=>{
       for(let i=0;i<20;i++){
         const x=46*i,y=8+Math.floor(rand(i+2)*109);
-        c.fillStyle=(air?['#6a6276','#686379','#4b516c']:['#4d7083','#54738a','#385670'])[i%3];
+        c.fillStyle=(night?['#152547','#23365e','#1a294f']:air?['#6a6276','#686379','#4b516c']:['#4d7083','#54738a','#385670'])[i%3];
         c.fillRect(x,y,42,265-y);c.fillRect(x+6,y-6,13,8);
-        c.fillStyle=air?'#eec9aa':'#a0bcc1';c.fillRect(x+41,y+3,5,265-y);
+        c.fillStyle=night?'#465482':air?'#eec9aa':'#a0bcc1';c.fillRect(x+41,y+3,5,265-y);
         for(let j=0;j<20;j++)for(let k=0;k<3;k++){
           c.fillStyle='#23324d8c';c.fillRect(x+3+k*13,y+6+12*j,10,7);
           if(rand(i*42+j*3+k)<.4){
-            c.fillStyle='#ffd48c';c.fillRect(x+3+k*13,y+6+12*j,5,2);
+            c.fillStyle=night&&j%3===0?'#9ad6ff':'#ffd48c';c.fillRect(x+3+k*13,y+6+12*j,night?8:5,night?4:2);
           }
         }
       }
@@ -434,9 +710,11 @@ function createRailScene(root,key){
   }
   function skyline(t,air,speed){
     // 遠處的天際線在鐵塔後，近處的屋頂遮住塔腳。
+    const night=weather==='night'||weather==='first';
+    const towers=night?(nightCity??=buildings(air,true)):scenery;
     ctx.save();
     ctx.globalAlpha=.45;
-    for(let x=cycle(t*speed*.021,920)-920;x<w;x+=920)ctx.drawImage(scenery,x,167,920,243);
+    for(let x=cycle(t*speed*.021,920)-920;x<w;x+=920)ctx.drawImage(towers,x,167,920,243);
     ctx.restore();
     ctx.save();
     ctx.translate(cycle(t*speed*.035+(air?1240:990),1710)-100,0);
@@ -444,6 +722,7 @@ function createRailScene(root,key){
       ctx.translate(-405,0);
       paint('M377 390l12 -258 -18 -22v-14h72v14l-18 22 12 258zM389 96l4 -12h25l5 12M404 84V45h3v39','#34455a');
       paint('M378 101h57l-5 9h-47zM419 134l9 184h-10z','#fbe5ad');
+      if(night){lamp(405,44,3);wash(ctx,406,104,57,'#ffad589c');}
     }else{
       ctx.translate(0,26);
       paint('M0 0L4 74H-4Z M-7 72H7L10 131H-10Z','#b8492b');
@@ -459,12 +738,17 @@ function createRailScene(root,key){
       paint('M-14 70H14V79H-14Z M-25 160H25V176H-25Z','#943c2f');
       paint('M-12 72H12V76H-12Z M-23 163H23V171H-23Z','#ffe5b2');
       ctx.strokeStyle='#ac503c';ctx.lineWidth=6;ctx.stroke(path('M-59 294Q0 175 59 294'));
+      if(night){
+        ctx.strokeStyle='#ffad49';ctx.lineWidth=3;
+        ctx.stroke(path('M0 4V107L14 160L49 247M0 107L-14 160L-49 247'));
+        lamp(0,5,3);wash(ctx,0,164,92,'#ff611f88');wash(ctx,0,75,44,'#ff872f9e');
+      }
     }
     ctx.restore();
-    for(let x=cycle(t*speed*.095,920)-920;x<w;x+=920)ctx.drawImage(scenery,x,220);
+    for(let x=cycle(t*speed*.095,920)-920;x<w;x+=920)ctx.drawImage(towers,x,220);
   }
   // 依車身側面輪廓繪製獨立車層，保留台車和車輪下方的透明空間。
-  function expressCars(air){
+  function expressCars(air,night=false){
     return layer(1000,143,c=>{
       c.translate(0,16);
       const fill=(ink,d)=>{c.fillStyle=ink;c.fill(path(d));};
@@ -516,6 +800,11 @@ function createRailScene(root,key){
         fill('#fffad6','M102 62L167 51L151 60L103 67Z');
         fill('#536876','M43 99H1000V105H121Z');
       }
+      if(night){
+        c.save();c.globalCompositeOperation='source-atop';box('#091d51a1',0,-16,1000,143);c.restore();
+      }
+      const warm=c.createLinearGradient(0,21,0,52);
+      warm.addColorStop(0,'#ae6632');warm.addColorStop(.28,'#fff5bf');warm.addColorStop(1,'#f29e49');
       for(let i=air?168:348;i<1000;i+=310){
         box(air?shadow:'#677988',i,0,4,100);
         for(let j=0;j<10;j++){
@@ -523,22 +812,39 @@ function createRailScene(root,key){
           if(j===0||j===9){
             c.strokeStyle=air?'#762332':'#6f899d';c.lineWidth=1.6;c.strokeRect(x-3,12,27,79);
           }
-          box(glass,x,air?26:21,21,air?30:26,5);
-          if(air)box('#ffe5a3',x+3,29,14,2);
+          box(night?warm:glass,x,air?26:21,21,air?30:26,5);
+          if(air||night)box('#fff1b6',x+3,air?29:25,14,2);
+          if(night)box('#77393675',x+15,air?30:25,1.5,21);
         }
       }
     });
   }
+  const skies={
+    night:['#070f31','#31477c','#c3dcff','#fffae3',33,96],
+    dusk:['#584f89','#ff955f','#ff7355','#ffdfa0',86,189],
+    golden:['#6587b2','#ffcd86','#ffb05b','#fff3bd',84,138],
+    first:['#1e2a5d','#ee9c8f','#ff7984','#ffe1a8',51,222],
+    rain:['#466380','#bdd2db']
+  };
   function express(t){
     const air=key==='haneda',speed=air?116:212;
+    const night=weather==='night',lit=night||weather==='first';
+    const [top,horizon,glow,disk,r,y]=skies[weather]||
+      (air?['#57728b','#f9bfa0','#ffc38a','#ffe190',102,174]:['#32678d','#badae1','#ffe7ae','#f9ecbf',102,174]);
     const bg=ctx.createLinearGradient(0,0,0,325);
-    bg.addColorStop(0,air?'#57728b':'#32678d');bg.addColorStop(1,air?'#f9bfa0':'#badae1');
+    bg.addColorStop(0,top);bg.addColorStop(1,horizon);
     ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-    wash(ctx,1000,174,340,air?'#ffc38a':'#ffe7ae');
-    ctx.fillStyle=air?'#ffe190':'#f9ecbf';ctx.beginPath();ctx.arc(1000,174,102,0,tau);ctx.fill();
+    if(night){
+      ctx.fillStyle='#d5e9ffad';
+      for(let j=0;j<145;j++)ctx.fillRect(rand(j)*w,rand(j+1)*180,j%3?1:2,1.5);
+    }
+    if(disk){
+      wash(ctx,1000,y,r*3.5,glow);
+      ctx.fillStyle=disk;ctx.beginPath();ctx.arc(1000,y,r,0,tau);ctx.fill();
+    }
     for(let i=0;i<8;i++){
       ctx.save();ctx.translate(cycle(i*300+t*(2+i*.44),2080)-310,30+rand(i+8)*172);
-      paint('M0 0l213 -9 34 -7 155 -3 77 5 -188 4 -57 9Z','#fff7e46e');
+      paint('M0 0l213 -9 34 -7 155 -3 77 5 -188 4 -57 9Z',lit?'#9ab6f135':'#fff7e46e');
       ctx.restore();
     }
     if(air){
@@ -551,7 +857,16 @@ function createRailScene(root,key){
     const dx=(air?170:245)*(1-ease(t/7));
     const cab=air?568:538;
     ctx.transform(1,.0524,0,1,cab+dx,327+(cab+dx)*.0524-116+.5*sin(4*t));
-    ctx.drawImage(cars,0,-16);
+    ctx.drawImage(lit?(nightCars??=expressCars(air,true)):cars,0,-16);
+    if(lit||weather==='dusk'||weather==='rain'){
+      ctx.globalCompositeOperation='screen';
+      if(air){lamp(32,80,12);lamp(134,80,12);}
+      else{ctx.save();ctx.translate(132,58);ctx.rotate(-.16);ctx.scale(2.8,1);lamp(0,0,11);ctx.restore();}
+    }
+    if(weather==='rain'){
+      ctx.clip(path(air?'M12 10H154V67H12Z':'M198 42Q265 3 344 7L319 31L227 47Z'));
+      droplets(t,air?12:198,7,146,62);
+    }
     ctx.restore();
     ctx.save();ctx.transform(1,.0524,0,1,0,327);
     ctx.fillStyle='#0d1d2c';ctx.fillRect(0,0,1500,190);
@@ -564,6 +879,7 @@ function createRailScene(root,key){
       ctx.beginPath();ctx.moveTo(x,14);ctx.lineTo(x+95,109);ctx.lineTo(x+190,14);ctx.stroke();
     }
     ctx.restore();
+    if(weather==='rain'){ctx.fillStyle='#5a788d59';ctx.fillRect(0,0,w,h);}
   }
 
   function rain(t){
@@ -579,42 +895,83 @@ function createRailScene(root,key){
     ctx.stroke();ctx.restore();
   }
 
-  function init(){
-    canvas.width=w=image.naturalWidth;canvas.height=h=image.naturalHeight;
-    if(line?.sky)sky=skyLayer(line.sky);
-    if(vector){
-      scenery=buildings(key==='haneda');
-      cars=expressCars(key==='haneda');
+  if(line?.sky)sky=skyLayer(line.sky);
+  if(vector){
+    scenery=buildings(key==='haneda');
+    cars=expressCars(key==='haneda');
+  }else trees=treeLine();
+  if(key==='airport')scenery=prepareAirport();
+  if(key==='enoden')flowers=blossom('blue');
+  if(key==='alishan')flowers=blossom('pink');
+  if(key==='hualien')flowers=blossom('gold');
+  return function draw(target,env,time){
+    ctx=target;
+    weather=env;
+    if(vector) express(time);
+    else{
+      landscape(time);
+      atmosphere();
+      localLights(time);
+      coachLight(time);
     }
-    if(key==='airport')scenery=prepareAirport();
-    if(key==='enoden')flowers=blossom('blue');
-    if(key==='alishan')flowers=blossom('pink');
-    if(!vector)trees=treeLine();
-    if(key==='hualien')flowers=blossom('gold');
-  }
-  function draw(){
-    weather=root.parentNode.dataset.env;
-    if(vector)express(time);else landscape(time);
     if(weather==='rain') rain(time);
-  }
+    ctx=null;
+  };
+}
 
+function createRailScene(root,key){
+  const image=root.querySelector('img'),canvas=root.querySelector('canvas');
+  const ctx=canvas.getContext('2d',{alpha:false});
+  if(!ctx||typeof Path2D==='undefined'||typeof IntersectionObserver==='undefined')return null;
   // 一張海報只用一個時鐘。離開畫面或暫停時凍結，回來時接續原來的位置。
-  let time=0,last=0,paused=true,inView=false;
+  let time=0,last=0,paused=true,inView=false,draw,painted;
   const visible=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;last=0;});
   visible.observe(root);
   function tick(now){
-    if(paused||!inView||document.hidden||!image.complete||!image.naturalWidth) return;
-    if(last&&now-last<1000/30-1) return;
-    if(!w) init();
+    if(!inView||document.hidden||!image.complete||!image.naturalWidth) return;
+    const env=root.parentNode.dataset.env;
+    if(paused&&painted===env) return;
+    if(!draw){
+      draw=railArtwork(image,key);
+      if(!draw){visible.disconnect();return;}
+      canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+    }
+    if(last&&now-last<1000/30-1&&env===painted) return;
     if(last) time+=Math.min(now-last,100)/1000;
-    last=now;
-    draw();
+    last=paused?0:now;
+    draw(ctx,env,time);
+    painted=env;
     canvas.hidden=false;
+  }
+  function previews(panel){
+    if(!image.complete){
+      image.addEventListener('load',()=>previews(panel),{once:true});
+      return;
+    }
+    if(!image.naturalWidth||!panel.isConnected)return;
+    // 直接畫在小畫布上，無須複製或暫時改動正在播放的主圖。
+    const cards=panel.querySelectorAll('[data-env] canvas');
+    if(!cards.length)return;
+    try{
+      const render=draw||railArtwork(image,key);
+      if(!render)return;
+      for(const card of cards){
+        const c=card.getContext('2d',{alpha:false});
+        if(!c)return;
+        const scale=card.height/image.naturalHeight;
+        const center=key==='hualien'?.61:key==='shinkansen'?.58:.51;
+        c.setTransform(scale,0,0,scale,card.width/2-center*scale*image.naturalWidth,0);
+        render(c,card.parentNode.dataset.env,5);
+      }
+      for(const card of cards)card.hidden=false;
+    }catch(error){
+      console.warn('Weather previews unavailable',error);
+    }
   }
   function dispose(){
     visible.disconnect();
     canvas.hidden=true;
     canvas.width=canvas.height=0;
   }
-  return {tick,dispose,pause(on){paused=on;last=0;},refresh(){if(w&&paused) draw();}};
+  return {tick,dispose,previews,pause(on){paused=on;last=0;}};
 }

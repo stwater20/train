@@ -117,7 +117,7 @@ async function openShare(grade,score){
 function bindShareTitle(){
   const b=document.getElementById('ovShareSite'); if(!b) return;
   b.addEventListener('click',async()=>{
-    const url=shareUrl({utm_source:'share',utm_medium:'invite'}), msg=L(`免安裝的 3D 火車駕駛遊戲：${RNAME()}，來比誰停得準！`,`A free 3D train driving game in your browser: ${RNAME()}. Who can stop more precisely?`,`ブラウザで遊べる 3D 電車運転ゲーム：${RNAME()}。どっちがピタッと止められる？`);
+    const url=shareUrl({weather:ENV.key,utm_source:'share',utm_medium:'invite'}), msg=L(`免安裝的 3D 火車駕駛遊戲：${RNAME()}，來比誰停得準！`,`A free 3D train driving game in your browser: ${RNAME()}. Who can stop more precisely?`,`ブラウザで遊べる 3D 電車運転ゲーム：${RNAME()}。どっちがピタッと止められる？`);
     try{ if(navigator.share){ await navigator.share({title:document.title,text:msg,url}); return; } await navigator.clipboard.writeText(msg+'\n'+url); b.textContent='✅ '+L('連結已複製','Link copied','リンクをコピーしました'); }catch(e){}
   });
 }

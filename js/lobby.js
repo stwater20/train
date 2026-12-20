@@ -174,6 +174,7 @@ function optionsHTML(kind){
     const locked=kind==='train'?!trainUnlocked(v):kind==='env'?!envUnlocked(v):false;
     const detail=kind==='train'?specText(v):kind==='env'?fmtClock(v.clock).slice(0,5):v.desc;
     return `<button type="button" data-${kind}="${v.key}" class="lobby-choice" aria-pressed="${v===selected}" ${locked?'disabled':''}>
+      ${kind==='env'&&routeScene?'<canvas width="280" height="144" aria-hidden="true" hidden></canvas>':''}
       <span><b>${v.name}</b><small>${detail}</small>${locked?'<small>'+v.reqText+'</small>':''}</span>${locked?liIcon('lock'):v===selected?liIcon('check'):''}
     </button>`;
   }).join('');
@@ -209,7 +210,6 @@ function updateDeparture(){
   const mins=Math.round(STATIONS.at(-1).arr/60);
   $('rideTime').textContent=L('約 '+mins+' 分鐘','~'+mins+' min','約'+mins+'分');
   ovCard.querySelector('.journey').dataset.env=ENV.key;
-  routeScene?.refresh();
   $('cabPicks').innerHTML=picksHTML();
   $('lineNotes').innerHTML=stopListHTML()+routeNotesHTML();
   if(ROUTE.key==='hualien')$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
@@ -306,6 +306,7 @@ function openLobbyDialog(kind){
   dialog.dataset.kind=kind;
   $('lobbyHeading').textContent=lobbyLabel[kind];
   area.innerHTML=panels[kind]?panels[kind]():optionsHTML(kind);
+  if(kind==='env') routeScene?.previews(area);
   if(!dialog.open) dialog.showModal();
   dialog.scrollTop=0;
   area.scrollTop=0;
@@ -327,7 +328,15 @@ function openLobbyDialog(kind){
   area.querySelectorAll('.lobby-choice').forEach(b=>b.onclick=()=>{
     const k=b.dataset[kind];
     if(kind==='diff') setDiff(k);
-    if(kind==='env') setEnv(k);
+    if(kind==='env'){
+      setEnv(k);
+      // 使用者自行選時段後，重新整理不應跳回分享者的設定。
+      const url=new URL(location.href);
+      if(url.searchParams.has('weather')){
+        url.searchParams.delete('weather');
+        history.replaceState(history.state,'',url);
+      }
+    }
     if(kind==='train') pickTrain(TRAINS[ROUTE.key].find(t=>t.key===k));
     if(kind==='style' && k!==STYLE) setStyle(k);
     dialog.close();

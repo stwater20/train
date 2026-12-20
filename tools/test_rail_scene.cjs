@@ -20,6 +20,12 @@ async function run(){
       await page.waitForTimeout(380);
       assert.equal((await pixels())!==before,expected,page.url());
     };
+    const weather=page.locator('[data-dialog=env]');
+    const select=async env=>{
+      await page.locator('.lobby-choice[data-env="'+env+'"]').click();
+      assert.equal(await hero.getAttribute('data-env'),env);
+      assert.equal(await page.evaluate(()=>ENV.clock===BASE_CLOCK),true);
+    };
     for(const line of lines){
       await page.goto(base+'/'+line+'/',{waitUntil:'domcontentloaded'});
       await canvas.waitFor();
@@ -34,16 +40,42 @@ async function run(){
       const clip=await canvas.boundingBox();
       assert.equal(clip.width,390);
       assert.ok(clip.height>=190);
+      const badge=await page.locator('.line-code').boundingBox();
+      assert.ok(badge.y>=clip.y+clip.height-5,'Route label covers artwork on '+line);
+      const still=await pixels();
+      await weather.click();
+      const options=page.locator('#lobbyPanel [data-env] canvas');
+      const count=line==='alishan'?4:6;
+      assert.equal(await options.count(),count);
+      assert.equal(await options.evaluateAll(els=>new Set(els.filter(el=>!el.hidden)
+        .map(el=>el.toDataURL())).size),count,'Missing or duplicate weather previews on '+line);
+      assert.ok(await page.locator('#lobbyPanel [data-env=golden]').isDisabled());
+      assert.equal(await pixels(),still,'Preview changed the live artwork');
+      await select(line==='alishan'?'mist':'night');
+      await changed(still,true);
+      await changed(await pixels(),false);
       await toggle.click();
       await changed(await pixels(),true);
       await page.setViewportSize({width:1426,height:900});
       console.log(line,'motion & pause OK');
     }
-    await page.goto(base+'/enoden/');
+    await page.goto(base+'/enoden/?weather=rain');
     await canvas.waitFor();
-    await page.locator('[data-dialog=env]').click();
-    await page.locator('.lobby-choice[data-env=rain]').click();
     assert.equal(await hero.getAttribute('data-env'),'rain');
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.cabEnv_enoden)),'night');
+    await page.goto(base+'/enoden/?weather=first');
+    await canvas.waitFor();
+    assert.equal(await hero.getAttribute('data-env'),'night','Locked weather bypassed by link');
+    await page.evaluate(()=>{
+      Object.defineProperty(navigator,'share',{value:async data=>window.invite=data.url});
+    });
+    await page.locator('#ovShareSite').click();
+    assert.equal(new URL(await page.evaluate(()=>window.invite)).searchParams.get('weather'),'night');
+    await weather.click();
+    await select('rain');
+    assert.equal(new URL(page.url()).searchParams.has('weather'),false);
+    await hero.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(260);
     await page.locator('footer').scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
     await changed(await pixels(),false);
@@ -51,16 +83,18 @@ async function run(){
     await changed(await pixels(),true);
     await toggle.click();
     await page.goto(base+'/ja/enoden/');
-    await toggle.waitFor();
-    assert.ok(await canvas.isHidden());
+    await canvas.waitFor();
+    assert.equal(await hero.getAttribute('data-env'),'rain');
+    await changed(await pixels(),false);
     await toggle.click();
     await canvas.waitFor();
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.locator('.motion-off').waitFor();
     await changed(await pixels(),false);
     await page.goto(base+'/en/hualien/');
-    await toggle.waitFor();
-    assert.ok(await canvas.isHidden());
+    await canvas.waitFor();
+    assert.equal(await hero.getAttribute('data-env'),'night');
+    await changed(await pixels(),false);
     await toggle.click();
     await canvas.waitFor();
     await changed(await pixels(),true);
