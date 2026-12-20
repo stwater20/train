@@ -24,6 +24,7 @@ def main():
     pages.update(dict.fromkeys(guide,'zh'))
     pages['/dispatch/']='zh'
     pages['/status/']='zh'
+    pages['/delays/']='zh'
     pages['/museum/']='zh'
     pages['/trains/']='zh'
     pages.update({f'/trains/{key}/':'zh' for key in BY_KEY})

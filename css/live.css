@@ -177,19 +177,38 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 .live .bnote{color:var(--dim);font-size:12px;display:block;margin:4px 2px}
 
 /* 誤點榜 */
-.live .gauge{position:relative;display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;background:var(--glass-3);border:1px solid var(--stroke);overflow:hidden}
-.live .gauge b{font-size:24px;letter-spacing:.02em}
-.live .gauge span{font-size:14px;font-weight:700;line-height:1.35;color:var(--ink)}
-.live .gauge small{display:block;color:var(--muted);font-weight:500;font-size:12px}
-.live .gauge i{position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p) * 1%);background:currentColor;box-shadow:0 0 12px currentColor}
-.live .gauge.g{color:var(--ok)}.live .gauge.y{color:#d9cf4f}.live .gauge.o{color:var(--warm)}.live .gauge.r{color:var(--bad)}
-.live .champ{margin:10px 0 4px;padding:14px 16px;border-radius:16px;cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;
-  background:radial-gradient(120% 140% at 100% 0,rgba(255,90,90,.28),transparent 60%),var(--glass-3);border:1px solid rgba(255,107,107,.35)}
-.live .champ small{grid-column:1/-1;color:var(--muted);font-size:12px}
-.live .champ b{font-size:20px}
-.live .champ span{font-size:24px;font-weight:850;color:var(--bad)}
-.live .latelist time{font-size:15px;color:var(--dim);text-align:center}
-.live .latelist li:nth-child(-n+3) time{color:var(--warm);font-size:19px}
+.live .stats div:nth-child(2){position:relative}
+.live #openLate{border:0;background:none;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.live #openLate:after{content:"";position:absolute;inset:0;border-radius:14px}
+.live #openLate:hover:after{border:1px solid var(--accent)}
+.live .rank-head,.live .rank-foot,.live .rank-chips{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.live .rank-head h2{font-size:17px;margin:0}
+.live .rank-head a,.live .rank-foot button{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-size:14px;font-weight:660;text-decoration:none}
+.live .rank-chips button,.live #fSave{background:var(--glass-3);border:1px solid var(--stroke-2);font-size:13px;min-height:40px;padding-inline:5px;border-radius:9px;flex:1;font-weight:630;white-space:nowrap}
+.live .rank-chips [aria-pressed=true],.live #fSave[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.live #follow .fhead{align-items:center}
+.live #fSave{flex:none;min-width:46px;min-height:42px;padding:0 8px}
+.live .rank-time,.live .rank-foot{font-size:13px;color:var(--muted)}
+.live .rank-time{margin:9px 0 4px}
+.live .rank-foot button{background:none;border:0}
+.live .latelist{list-style:none;margin:0;padding:0}
+.live .latelist button{display:grid;align-items:center;text-align:left;gap:3px 8px;width:100%;padding:12px 2px;
+  grid-template-columns:28px minmax(0,1fr) auto;border:0;border-top:1px solid var(--stroke-2);background:none;font-size:14px;font-variant-numeric:tabular-nums}
+.live .latelist button:hover{background:var(--glass-3)}
+.live .latelist button:focus-visible{outline-offset:-2px}
+.live .rank-no{grid-row:1/3;font-size:16px;font-weight:650;color:var(--muted);text-align:center}
+.live .rank-trip{font-size:13px;overflow-wrap:anywhere}
+.live .rank-trip b{font-size:15px;white-space:nowrap}
+.live .latelist strong{font-size:15px;color:var(--ok)}
+.live .latelist strong.late{color:var(--warm)}
+.live .latelist strong.hard{color:var(--bad)}
+.live .latelist small{grid-column:2/-1;color:var(--muted);font-size:13px}
+@media(max-width:360px){
+  .live .rank-chips{gap:3px}
+  .live .rank-chips button{font-size:12px;padding:0 3px}
+  .live .rank-trip b,.live .latelist strong{font-size:14px}
+  .live .latelist button{column-gap:5px;grid-template-columns:23px minmax(0,1fr) auto}
+}
 
 /* 退費 */
 .live .refund h3{font-size:16px;margin:6px 2px 6px}
@@ -340,7 +359,7 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
   .live .stats{grid-template-columns:repeat(4,1fr);gap:5px}
   .live .stats div{padding:5px 8px;border-radius:11px}
   .live .stats dd{font-size:18px}
-  .live .legend,.live .random{display:none}
+  .live .legend,.live #randomF{display:none}
   .live .promo{grid-template-columns:1fr 1fr}
   .live .promo a{padding:10px 10px 10px 44px;background-position:12px 50%;background-size:22px}
   .live .promo small{display:none}

@@ -3,7 +3,7 @@ from pathlib import Path
 from html import escape as esc
 import json
 
-REV = '2026122031'
+REV = '2026122032'
 SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg>'
 
 def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.jpg',schema=None):
@@ -18,9 +18,10 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
     if schema: graph.append(schema)
     ld=json.dumps({'@context':'https://schema.org','@graph':graph},ensure_ascii=False)
     nav=''
-    for slug,name in [('live','即時地圖'),('status','營運狀態'),('trains','列車圖鑑'),('museum','歷史館')]:
+    for slug,name in [('live','即時地圖'),('delays','誤點榜'),('status','營運狀態'),('trains','列車圖鑑'),('museum','歷史館')]:
         current=' aria-current="page"' if path.startswith('/'+slug+'/') else ''
         nav+=f'<a href="/{slug}/"{current}>{name}</a>'
+    data_js=f'<script defer src="/js/rail-data.js?v={REV}"></script>' if kind=='rail-delays' else ''
     html=f'''<!doctype html>
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -37,7 +38,7 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
 <link rel="stylesheet" href="/css/rail-share.css?v={REV}">
 <link rel="stylesheet" href="/css/rail-pages.css?v={REV}">
 <link rel="stylesheet" href="/css/{kind}.css?v={REV}">
-<script defer src="/js/rail-share.js?v={REV}"></script>
+<script defer src="/js/rail-share.js?v={REV}"></script>{data_js}
 <script defer src="/js/{kind}.js?v={REV}"></script>
 </head><body class="{kind}">
 <header class="mast"><div>
@@ -65,7 +66,7 @@ def status(root,site,brand):
     </nav>
     <div id="overview" aria-live="polite"><noscript>開啟 JavaScript 即可查看營運看板。也可以直接查詢下方各營運單位網站。</noscript></div>
     <section id="rail"><h2>營運公告與誤點</h2>
-      <p class="helper">臺鐵另列出誤點 3 分鐘以上的車次。高鐵依全線公告，北捷另有各線進站資訊。</p>
+      <p class="helper">查看<a href="/delays/">台鐵即時誤點排行榜</a>或展開下方的營運公告。高鐵依全線公告，北捷另有各線進站資訊。</p>
       <div class="box" id="operators"></div>
     </section>
     <section id="services" hidden><h2>網站與資料服務</h2>
@@ -85,3 +86,48 @@ def status(root,site,brand):
     </section>'''
     return page(root,site,brand,'/status/','營運與服務狀態','台鐵誤點、高鐵與北捷營運狀態｜台灣鐵道服務看板',
        '查看臺鐵誤點車次、台灣高鐵及台北捷運的營運公告，分辨行車異常與即時資料延遲。另可查閱網站、列車地圖和時刻表的服務檢查歷史。',body,'rail-status')
+
+def delays(root,site,brand):
+    # 車站名稱隨靜態頁提供。榜單沿用地圖時刻表，不用下載地圖與路網。
+    stops=json.loads((Path(root)/'tools/live_stations.json').read_text(encoding='utf-8'))['tra']
+    names=json.dumps({i:r['name'] for i,r in stops.items()},ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
+    body='''<header class="headline">
+      <div><div class="eyebrow">TAIWAN RAILWAY　/　LIVE</div>
+      <h1>台鐵誤點排行榜</h1>
+      <p class="source">臺鐵車次動態由交通部 TDX 提供，約每分鐘更新。</p></div>
+      <aside class="ticket"><small>臺灣時間</small><span id="boardTime" role="status">正在讀取車次…</span></aside>
+    </header>
+    <div class="numbers" aria-label="即時誤點統計">
+      <div>有回報<output id="reported">—</output></div>
+      <div>晚 3 分以上<output id="over3">—</output></div>
+      <div>晚 10 分以上<output id="over10">—</output></div>
+      <div>最久誤點<output id="longest">—</output></div>
+    </div>
+    <p id="boardAlert" hidden role="status"></p>
+    <section class="board" aria-label="臺鐵車次查詢">
+      <div class="inputs">
+        <label class="filter"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12.5 12.5 6 6"/></svg><input id="findDelay" type="search" autocomplete="off" maxlength="30" aria-label="搜尋車次、車種或停靠站" placeholder="車次、車種或停靠站"></label>
+        <div class="filters" role="group" aria-label="誤點分鐘">
+          <button data-min="1" aria-pressed="true">全部誤點</button>
+          <button data-min="3" aria-pressed="false">3 分+</button>
+          <button data-min="10" aria-pressed="false">10 分+</button>
+          <button data-min="30" aria-pressed="false">30 分+</button>
+          <button data-min="saved" aria-pressed="false">收藏</button>
+        </div>
+      </div>
+      <div class="board-head"><h2 id="resultCount" aria-live="polite">誤點車次</h2><a href="/live/#delays">在地圖看榜單</a></div>
+      <p id="boardEmpty" class="empty" role="status">等待最新回報…</p>
+      <ol id="delayList" aria-label="車次排名"></ol>
+      <noscript>排行榜需要 JavaScript。可到<a href="https://www.railway.gov.tw/">臺鐵官網</a>查詢列車動態。</noscript>
+    </section>
+    <p id="saveNote" role="status"></p>
+    <section class="explain"><h2>火車誤點幾分鐘？</h2>
+      <p>輸入車次可以查詢準點與晚點的列車。輸入站名，像「台北」或「花蓮」，可以找出停靠這一站的誤點車次，並對照表訂和預估時間。按車次會開啟<a href="/live/">列車即時動態地圖</a>。收藏只存在這台裝置的瀏覽器。</p>
+      <h3>名次和抵達時間怎麼看？</h3>
+      <p>依臺鐵最新回報的誤點分鐘排序，時間相同就並列。名次為全台排名，篩選後保留原名次。資料超過 5 分鐘、沒有回報分鐘的車次不列入。高鐵與捷運請見<a href="/status/">營運狀態</a>。</p>
+      <p>預估時間以今日時刻表加上目前誤點分鐘計算，沿途可能追回時間或繼續延誤。到站後請以現場看板與廣播為準。資料來自<a href="https://data.gov.tw/dataset/161161">交通部 TDX 臺鐵列車即時位置動態</a>。</p>
+      <p><a href="/live/route/">查下一班車和票價</a>　<a href="/live/#refund">誤點退費說明</a>　<a href="/status/#services">資料更新狀態</a></p>
+    </section>
+    <script type="application/json" id="stationNames">'''+names+'''</script>'''
+    return page(root,site,brand,'/delays/','誤點排行榜','台鐵誤點排行榜｜即時查詢火車誤點、停靠站與預計到站時間',
+      '台鐵今天哪班車誤點最久？依車次、車種或停靠站查詢即時誤點排行，對照表訂和預估到站時間，收藏常搭的自強號、區間車，從榜單直接追蹤列車。',body,'rail-delays')

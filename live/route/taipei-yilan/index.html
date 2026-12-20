@@ -17,20 +17,21 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/rail-share.css?v=2026122031">
-<link rel="stylesheet" href="/css/live.css?v=2026122031">
-<link rel="stylesheet" href="/css/live-film.css?v=2026122031">
-<link rel="stylesheet" href="/css/live-traffic.css?v=2026122031">
+<link rel="stylesheet" href="/css/rail-share.css?v=2026122032">
+<link rel="stylesheet" href="/css/live.css?v=2026122032">
+<link rel="stylesheet" href="/css/live-film.css?v=2026122032">
+<link rel="stylesheet" href="/css/live-traffic.css?v=2026122032">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "熱門路線", "item": "https://train.sectools.tw/live/route/"}, {"@type": "ListItem", "position": 4, "name": "台北到宜蘭火車", "item": "https://train.sectools.tw/live/route/taipei-yilan/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "台北到宜蘭火車票多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "台鐵臺北到宜蘭自強號 306 元（孩童、敬老 153 元）、莒光號 236 元（孩童、敬老 118 元）、區間快車 197 元（孩童、敬老 99 元）、區間車 197 元（孩童、敬老 99 元），距離 96 公里。以上為單程全票，早鳥、學生、回數票等優惠以訂票系統為準。"}}, {"@type": "Question", "name": "台北到宜蘭要多久？", "acceptedAnswer": {"@type": "Answer", "text": "台鐵最快 1 小時 8 分（普悠瑪號 402 次，06:05 開），自強號一般約 1 小時 18 分；區間車約 2 小時 16 分。"}}, {"@type": "Question", "name": "台北到宜蘭一天有幾班車？首班、末班幾點？", "acceptedAnswer": {"@type": "Answer", "text": "台鐵平日約 56 班直達（自強號約 20 班、區間車約 15 班、普悠瑪號約 10 班、區間快車約 7 班、太魯閣號約 3 班、莒光號約 1 班），平日首班 05:26、末班 22:01。週五、週日與連假常有加開或停駛，以當天時刻表為準。"}}, {"@type": "Question", "name": "可以看列車現在跑到哪、有沒有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。上方地圖已經查好台北到宜蘭接下來 6 小時的班次，點一班車會在地圖上追蹤它；臺鐵每 30 秒更新誤點與位置，高鐵依時刻表推算。"}}]}, {"@type": "WebPage", "@id": "https://train.sectools.tw/live/route/taipei-yilan/#page", "url": "https://train.sectools.tw/live/route/taipei-yilan/", "name": "台北到宜蘭火車：台鐵自強號 306 元、最快 1小時8分｜平日約 56 班時刻表", "description": "台北到宜蘭：搭台鐵（臺北→宜蘭）自強號 306 元、最快 1 小時 8 分，平日約 56 班直達。班次依 2026-12-08（週二）的時刻表整理，週末與連假會加開或停駛，當天班次與誤點看地圖。", "inLanguage": "zh-Hant", "image": "https://train.sectools.tw/og/live.jpg", "isPartOf": {"@id": "https://train.sectools.tw/#website"}}]}</script>
-<script defer src="/js/rail-share.js?v=2026122031"></script>
-<script defer src="/js/live-music.js?v=2026122031"></script>
-<script defer src="/js/live-film.js?v=2026122031"></script>
+<script defer src="/js/rail-share.js?v=2026122032"></script>
+<script defer src="/js/rail-data.js?v=2026122032"></script>
+<script defer src="/js/live-music.js?v=2026122032"></script>
+<script defer src="/js/live-film.js?v=2026122032"></script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live-photos.js?v=2026122031"></script>
+<script defer src="/js/live-photos.js?v=2026122032"></script>
 <script type="application/json" id="busAreas">{"Twin": "雙北市", "Taipei": "台北市", "NewTaipei": "新北市", "Keelung": "基隆市", "Taoyuan": "桃園市", "Hsinchu": "新竹市", "HsinchuCounty": "新竹縣", "MiaoliCounty": "苗栗縣", "Taichung": "台中市", "ChanghuaCounty": "彰化縣", "NantouCounty": "南投縣", "YunlinCounty": "雲林縣", "Chiayi": "嘉義市", "ChiayiCounty": "嘉義縣", "Tainan": "台南市", "Kaohsiung": "高雄市", "PingtungCounty": "屏東縣", "YilanCounty": "宜蘭縣", "HualienCounty": "花蓮縣", "TaitungCounty": "台東縣", "PenghuCounty": "澎湖縣", "KinmenCounty": "金門縣", "LienchiangCounty": "連江縣", "InterCity": "公路客運（全台）"}</script>
-<script defer src="/js/live-traffic.js?v=2026122031"></script>
-<script defer src="/js/live-location.js?v=2026122031"></script>
-<script defer src="/js/live.js?v=2026122031"></script>
+<script defer src="/js/live-traffic.js?v=2026122032"></script>
+<script defer src="/js/live-location.js?v=2026122032"></script>
+<script defer src="/js/live.js?v=2026122032"></script>
 </head><body class="live" data-trip="台北|宜蘭">
 <header class="bar">
   <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
@@ -68,7 +69,7 @@
     <section class="pane" data-pane="info">
       <dl class="stats">
         <div><dt>臺鐵行駛中</dt><dd id="sTra">—</dd></div>
-        <div><dt>誤點 3 分+</dt><dd id="sLate">—</dd></div>
+        <div><dt><button id="openLate" type="button" aria-label="查看台鐵誤點排行榜">誤點 3 分+</button></dt><dd id="sLate">—</dd></div>
         <div><dt>高鐵</dt><dd id="sThsr">—</dd></div>
         <div><dt>北捷</dt><dd id="sTrtc">—</dd></div>
       </dl>
@@ -101,7 +102,12 @@
       <div id="tripOut" class="tripout"><p class="hint">輸入兩個車站，列出接下來的臺鐵和高鐵班次、要多久、多少錢，點一班就能在地圖上追蹤，也能直接去訂票。</p></div>
     </section>
     <section class="pane" data-pane="late" hidden>
+      <div class="rank-head"><h2>台鐵誤點排行榜</h2><a href="/delays/" id="fullRank">完整榜單</a></div>
+      <div class="rank-chips" role="group" aria-label="誤點篩選">
+        <button data-min="1" aria-pressed="true">全部</button><button data-min="3" aria-pressed="false">3 分以上</button><button data-min="10" aria-pressed="false">10 分以上</button><button data-min="saved" aria-pressed="false">收藏</button>
+      </div>
       <div id="lateOut" class="lateout"><p class="hint">讀取即時誤點中…</p></div>
+      <div class="rank-foot"><span>僅列地圖上可追蹤的臺鐵車次</span><button id="shareLate" type="button">分享榜單</button></div>
     </section>
     <section class="pane refund" data-pane="refund" hidden>
       <h3>臺鐵誤點怎麼退費</h3>
@@ -154,7 +160,7 @@
   </section>
   <section id="follow" class="follow" hidden aria-labelledby="fTitle">
     <button type="button" id="backBoard" hidden></button>
-    <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
+    <div class="fhead"><h2 id="fTitle"></h2><button id="fSave" type="button" aria-pressed="false" hidden>收藏</button><button id="fClose" aria-label="取消追蹤">×</button></div>
     <div class="focusCard">
       <button type="button" id="photoButton" hidden aria-haspopup="dialog">
         <img id="fPhoto" alt=""><span id="photoLabel"></span><small id="photoHint"></small>

@@ -18,6 +18,18 @@ async function test() {
       if (process.argv[3]) await page.screenshot({path:process.argv[3] + name + '.jpg',quality:93});
     };
     const train = () => page.waitForFunction(() => window.liveFilm?.target);
+    const checkBrand = async () => {
+      const brand = el('#film .filmBrand');
+      assert.equal(await brand.innerText(),'SecTools.tw');
+      assert.equal(new URL(await brand.getAttribute('href')).hostname,'sectools.tw');
+      assert.equal(await el('#film .filmHome').getAttribute('href'),'/');
+      assert.ok(await brand.evaluate(a=>{
+        const frame=a.getBoundingClientRect(), controls=[...a.parentNode.children].map(x=>x.getBoundingClientRect());
+        return parseFloat(getComputedStyle(a).fontSize)>=(innerWidth>760?21:17) &&
+          controls.every((r,i)=>r.left>=0 && r.right<=innerWidth && (!i || r.left>=controls[i-1].right)) &&
+          a.contains(document.elementFromPoint(frame.x+frame.width/2,frame.y+frame.height/2));
+      }),'Brand must remain readable and clear of the controls at '+page.viewportSize().width);
+    };
     const playing = () => page.waitForFunction(() => {
       const audio = document.querySelector('#liveAudio');
       return !audio.paused && audio.currentTime > .1 && audio.readyState >= 2;
@@ -38,6 +50,7 @@ async function test() {
     assert.ok(await el('#liveAudio').evaluate(a => a.paused), 'respect sound preference');
     await wait(5300);
     await snap('film');
+    await checkBrand();
     console.log('Cinema', await el('.filmCaption').innerText());
     const original = await el('#filmTitle').innerText();
     await click('#filmAngle');
@@ -66,13 +79,14 @@ async function test() {
     await playing();
     await wait(1200);
     await snap('music');
-    assert.match(await el('#film .filmTop a').innerText(),/SecTools.tw/);
+    await checkBrand();
     await click('#scoreDJ');
     await page.waitForFunction(()=>liveBeat.dj && liveBeat.on && liveBeat.pulse > .4);
     await click('#filmSound');
     await click('#filmAngle');
     await wait(4800);
     await snap('dj');
+    await checkBrand();
     await click('#filmDJ');
     assert.equal(await page.evaluate(()=>liveBeat.dj),false);
     await page.keyboard.press('Escape');
@@ -94,6 +108,10 @@ async function test() {
     await playing();
     await wait(5100);
     await snap('film-phone');
+    await checkBrand();
+    await page.setViewportSize({width:844,height:390});await wait(380);
+    await checkBrand();await snap('film-landscape');
+    await page.setViewportSize({width:390,height:844});
     await click('#filmExit');
     await el('#q').fill('高鐵');
     await el('#matches .thsr').first().click();
@@ -122,6 +140,7 @@ async function test() {
     assert.doesNotMatch(await el('#liveAudio').evaluate(a => a.src), /coast\.mp3/);
     assert.match(await el('#filmInfo').innerText(), /07:3\d.*回放 10×/);
     await snap('film-light');
+    await checkBrand();
     assert.ok(await el('#filmNext').evaluate(btn => {
       const r = btn.getBoundingClientRect();
       return document.elementFromPoint(r.left + r.width / 2, r.bottom - 3) === btn;

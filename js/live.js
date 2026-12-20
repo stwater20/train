@@ -6,7 +6,7 @@
    - 台北捷運：各站進站倒數 → 往回推算列車在哪兩站之間 */
 'use strict';
 (() => {
-const API = 'https://rail-api.sectools.tw';
+const {API, api, serviceDate, dailyRows, hm, toSec, tTra, readReports, rank, reportPlace, saveTrain, savedTrains, escapeText} = window.railData;
 const $ = id => document.getElementById(id);
 const cv = $('trains'), ctx = cv.getContext('2d');
 const header = document.querySelector('.bar');
@@ -19,30 +19,11 @@ const TW = [[119.95, 21.85], [122.05, 25.35]];
 let W = 0, H = 0, net = null, follow = null, hover = null, last = 0, map = null;
 let chase = false, zoomTo = 0;
 const show = { tra: true, thsr: true, trtc: true };
-const TYPE = {   // 臺鐵車種簡碼 → 顏色、簡稱
-  '1': ['#d33b3b', '太魯閣'], '2': ['#d33b3b', '普悠瑪'], '3': ['#e0603a', '自強'], '11': ['#e0603a', '自強'],
-  '4': ['#f0a030', '莒光'], '5': ['#c9a76b', '復興'], '6': ['#4f8fe6', '區間'], '10': ['#3fb6c9', '區間快'], '7': ['#9a86d8', '普快'],
-};
-const tTra = t => TYPE[t.code] || ['#8fa1b3', t.typeName];
-
 /* ---------- 時間（台北時區，當天秒數） ---------- */
 const nowSec = () => ((Date.now() / 1000 + 8 * 3600) % 86400);
 // 回放：依時刻表看任何時段，可快轉（sim.on 時不套用即時誤點）
 const sim = { on: false, base: 0, t0: 0, x: 1 };
 const curSec = () => sim.on ? (sim.base + (performance.now() - sim.t0) / 1000 * sim.x) % 86400 : nowSec();
-const hm = s => { s = ((s % 86400) + 86400) % 86400; return String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0'); };
-const toSec = t => { const [h, m] = t.split(':'); return h * 3600 + m * 60; };
-function stopsOf(list) {   // 跨午夜的時間往後加一天
-  let prev = 0;
-  return list.map(s => {
-    let a = toSec(s.ArrivalTime || s.DepartureTime), d = toSec(s.DepartureTime || s.ArrivalTime);
-    while (a < prev - 3600) a += 86400;
-    while (d < a) d += 86400;
-    prev = d;
-    return { id: s.StationID, name: s.StationName.Zh_tw, arr: a, dep: d };
-  });
-}
-
 /* ---------- 路網：鄰接表與最短路徑 ---------- */
 const G = {};
 function buildGraph(key) {
@@ -101,16 +82,6 @@ const stPos = (key, id) => { const s = net.st[key][id]; return s && proj(s[3], s
 /* ---------- 資料 ---------- */
 const trains = { tra: [], thsr: [], trtc: [] };
 const live = { tra: new Map(), traAt: 0, metro: [], metroAt: 0, alerts: [] };
-// 資料服務失敗時帶上原因：TDX 流量上限（429，代理轉成 502 {status:429}）或其他錯誤
-async function api(p) {
-  let r;
-  try { r = await fetch(API + p, { signal:AbortSignal.timeout(12500) }); } catch (e) { const err = new Error('offline'); err.offline = !navigator.onLine; throw err; }
-  if (r.ok) return r.json();
-  const err = new Error(p + ' ' + r.status); err.status = r.status;
-  try { const b = await r.json(); if (b.status === 429) err.limit = true; } catch (e) {}
-  if (r.status === 429) err.limit = true;
-  throw err;
-}
 /* 資料狀態燈：讓使用者知道現在看的是即時、延遲，還是暫時只能依時刻表推算 */
 const feed = { tra: 'wait', metro: 'wait', tt: 'wait', why: '', age: 0 };
 function feedUI() {
@@ -127,35 +98,7 @@ function feedUI() {
 }
 
 let ttTimer, ttBusy = false, example = null;
-const serviceDate = () => new Date(Date.now() + 28800000).toISOString().slice(0,10);
-function unpack(sys, records) {
-  return records.map(([no,code,detail,dir,from,head,list]) => ({
-    sys, no, code, detail, typeName:detail.replace(/\(.*\)/,''), dir, from, head,
-    stops:stopsOf(list.map(([id,arr,dep]) => ({ StationID:id, StationName:{Zh_tw:net.st[sys][id]?.[0] || id},
-      ArrivalTime:arr, DepartureTime:dep }))),
-  }));
-}
-async function daily(sys) {
-  const rail = sys === 'tra';
-  try {
-    const day = JSON.parse(localStorage.getItem('live-day-' + sys));
-    if (day?.date === serviceDate() && day.rows?.length && Date.now() - day.saved < 1800000) {
-      trains[sys] = unpack(sys, day.rows); return;
-    }
-  } catch {}
-  const data = await api(rail ? '/v3/Rail/TRA/DailyTrainTimetable/Today' : '/v2/Rail/THSR/DailyTimetable/Today');
-  const date = rail ? data.TrainDate : data[0]?.TrainDate;
-  if (date !== serviceDate()) throw new Error('expired timetable');
-  const rows = (rail ? data.TrainTimetables : data).map(t => {
-    const info = rail ? t.TrainInfo : t.DailyTrainInfo;
-    return [info.TrainNo, String(info.TrainTypeCode || ''), info.TrainTypeName?.Zh_tw || '', info.Direction,
-      info.StartingStationName.Zh_tw, info.EndingStationName.Zh_tw,
-      t.StopTimes.map(s => [s.StationID, s.ArrivalTime, s.DepartureTime])];
-  });
-  if (!rows.length) throw new Error('empty timetable');
-  trains[sys] = unpack(sys, rows);
-  try { localStorage.setItem('live-day-' + sys, JSON.stringify({ date, rows, saved:Date.now() })); } catch {}
-}
+const unpack = (sys,records) => window.railData.unpack(sys,records,id=>net.st[sys][id]?.[0] || id);
 async function loadTimetables(ttTry = 0) {
   if (ttBusy) return;
   if (ttTry && (document.hidden || sim.sample || !navigator.onLine)) {
@@ -169,7 +112,7 @@ async function loadTimetables(ttTry = 0) {
   try {
     await Promise.all(missing.map(async (sys,i) => {
       if (i) await new Promise(resolve => setTimeout(resolve,650));
-      try { await daily(sys); }
+      try { trains[sys] = unpack(sys,await dailyRows(sys)); }
       catch (e) {
         fail = e;
         try {
@@ -213,14 +156,14 @@ async function loadTimetables(ttTry = 0) {
 }
 async function pollTra() {
   try {
-    const d = await api('/v3/Rail/TRA/TrainLiveBoard');
-    live.tra = new Map(d.TrainLiveBoards.map(x => [x.TrainNo, { delay: x.DelayTime || 0, at: x.StationID, atName: x.StationName.Zh_tw, status: x.TrainStationStatus }]));
-    const src = Date.parse(d.UpdateTime || '') || Date.now(), age = Math.round((Date.now() - src) / 60000);
-    live.traAt = src;
-    const was = feed.tra; feed.tra = age >= 5 ? 'stale' : 'ok'; feed.age = age;
-    if (age >= 5) { live.tra.clear(); live.traAt = 0; }
-    if (was === 'down') note('即時資料已恢復');
-    $('updated').textContent = '資料時間 ' + hm(((src / 1000 + 8 * 3600) % 86400));
+    const {stamp,rows,stale} = await readReports();
+    live.tra = rows;
+    live.traAt = stale ? 0 : stamp;
+    const was = feed.tra;
+    feed.tra = !stamp ? 'down' : stale ? 'stale' : 'ok';
+    feed.age = Math.max(0,Math.floor((Date.now()-stamp)/60000)) || 0;
+    if (was === 'down' && feed.tra==='ok') note('即時資料已恢復');
+    $('updated').textContent = !stamp?'即時資料暫停中':'資料時間 '+window.railData.localTime(stamp);
   } catch (e) {
     if (feed.tra !== 'down') note(e.limit ? '即時資料的呼叫次數暫時達到上限，先依時刻表推算位置' : '臺鐵即時資料暫時讀不到，先依時刻表推算位置');
     feed.tra = 'down'; feed.why = e.limit ? 'limit' : e.offline ? 'offline' : 'err';
@@ -228,7 +171,10 @@ async function pollTra() {
     if (Date.now() - live.traAt > 5 * 60e3) { live.tra = new Map(); live.traAt = 0; }
     $('updated').textContent = '即時資料暫停中';
   }
+  lateT=-Infinity;
   feedUI();
+  // 從榜單開啟晚點列車時，先取得回報再定位，避免因表訂已抵達而自動跳入回放。
+  if(!sim.on && !follow && /^#tra-\d+$/.test(location.hash)) fromHash();
 }
 async function pollMetro() {
   try {
@@ -730,14 +676,22 @@ function camera(ts) {
   map.jumpTo(o);
 }
 
-let shown = [];
+let shown = [], expireAt=0;
 function frame(ts) {
   requestAnimationFrame(frame);
   if (ts - last < 33) return; last = ts;
   if (!net || !map) return;
   const now = curSec();
   shown = [];
-  if (live.traAt && Date.now() - live.traAt > 300000) { live.tra.clear(); live.traAt = 0; }
+  if (live.traAt && Date.now() - live.traAt >= 300000) {
+    live.tra.clear(); live.traAt = 0;
+    if (feed.tra === 'ok') {feed.tra = 'stale'; feed.age=5;feedUI();}
+  }
+  if (live.tra.size && ts >= expireAt) {
+    expireAt=ts+1000;
+    const clock=Date.now();
+    for (const [no,r] of live.tra) if (!window.railData.fresh(r.time,clock)) live.tra.delete(no);
+  }
   if (live.metro.length && Date.now() - live.metroAt > 180000) live.metro = [];
   const services = sim.sample || trains;
   if (show.tra) for (const t of services.tra) if ((t === follow || sim.on || live.tra.has(t.no) || live.traAt === 0 || withinWindow(t, now)) && place(t, now)) shown.push(t);
@@ -817,7 +771,7 @@ let statT = 0;
 function stats() {
   if (performance.now() - statT < 1000) return; statT = performance.now();
   const tra = shown.filter(t => t.sys === 'tra'), late = tra.filter(t => t.live && t.delay >= 3);
-  $('sTra').textContent = tra.length; $('sLate').textContent = sim.on || feed.tra === 'down' ? '—' : late.length;
+  $('sTra').textContent = tra.length; $('sLate').textContent = sim.on || !show.tra || !live.tra.size ? '—' : late.length;
   $('sThsr').textContent = shown.filter(t => t.sys === 'thsr').length;
   $('sTrtc').textContent = sim.on ? '—' : shown.filter(t => t.sys === 'trtc').length;
   const [lon,lat] = follow ? unproj(follow.x, follow.y) : map.getCenter().toArray();
@@ -851,12 +805,12 @@ function timeUI() {
   document.querySelectorAll('.speed button').forEach(b => b.classList.toggle('on', sim.on && +b.dataset.x === sim.x));
   document.body.classList.toggle('replay', sim.on);
 }
-function setSim(sec, x = sim.x) { sim.on = true; sim.base = ((sec % 86400) + 86400) % 86400; sim.t0 = performance.now(); sim.x = x; boardT = 0; statT = 0; feedUI(); }
+function setSim(sec, x = sim.x) { sim.on = true; sim.base = ((sec % 86400) + 86400) % 86400; sim.t0 = performance.now(); sim.x = x; boardT = 0; statT = 0; lateT=-Infinity; feedUI(); }
 function goLive() {
   const url = new URL(location.href);
   url.searchParams.delete('t'); url.searchParams.delete('x');
   history.replaceState(null, '', url);
-  sim.on = false; sim.x = 1; boardT = 0; statT = 0;
+  sim.on = false; sim.x = 1; boardT = 0; statT = 0; lateT=-Infinity;
   $('bList').scrollTop = 0;
   feedUI();
 }
@@ -883,7 +837,8 @@ function panel() {
   const d = t.delay || 0, running = shown.includes(t), nx = running && t.next >= 0 ? t.stops[t.next] : null;
   const now = curSec(), notYet = !running && now < t.stops[0].dep;
   $('fNext').textContent = notYet ? `${hm(t.stops[0].dep)} 從${t.stops[0].name}發車` : nx ? (t.pr.f < 0 && t.pr.i === t.next ? `停靠 ${nx.name}\n${hm(nx.dep + d * 60)} 開車` : `下一站 ${nx.name}\n預計 ${hm(nx.arr + d * 60)} 到站`) : '已抵達終點';
-  $('fDelay').textContent = sim.on ? `時刻表回放・${hm(curSec())}` : !isTra ? '依時刻表推算（高鐵未提供逐班即時位置）' : !t.live ? '尚無即時資料，依時刻表推算' : d > 0 ? `誤點 ${d} 分鐘・剛通過 ${t.live.atName}` : `準點・剛通過 ${t.live.atName}`;
+  $('fDelay').textContent = sim.on ? `時刻表回放・${hm(curSec())}` : !isTra ? '依時刻表推算（高鐵未提供逐班即時位置）' : !t.live ? '尚無即時資料，依時刻表推算' :
+    (d > 0 ? '誤點 '+d+' 分鐘' : '準點')+'・'+reportPlace(t.live)+' · '+window.railData.localTime(t.live.time);
   $('fDelay').className = isTra && t.live && d > 0 ? (d >= 10 ? 'late hard' : 'late') : '';
   $('fRefund').hidden = !(isTra && t.live && d >= 45);
   if (running && t.next >= 0 && t.pr.f >= 0) {
@@ -899,7 +854,7 @@ function panel() {
     $('fStops').innerHTML = t.stops.map((s, i) => {
       const past = !notYet && (i < t.next || t.next < 0 || !running), cur = running && i === t.next;
       const time = i === 0 ? s.dep : s.arr;
-      const est = !past && d > 0 ? `<em>${hm(time + d * 60)}</em>` : '';
+      const est = !past && d > 0 ? `<em>估 ${hm(time + d * 60)}</em>` : '';
       return `<li class="${past ? 'past' : ''}${cur ? ' cur' : ''}"><span>${s.name}</span><time>${hm(time)}</time>${est}</li>`;
     }).join('');
     const list = $('fStops'), cur = list.querySelector('.cur'); if (cur) list.scrollTop = cur.offsetTop - list.clientHeight / 2;
@@ -932,6 +887,7 @@ function select(t) {
     paintJourney(t);
   }
   follow = t; panelKey = ''; panelT = -Infinity;
+  showSave();
   if (t && t.sys !== 'trtc') history.replaceState(null, '', '#' + t.sys + '-' + t.no);
   if (t && map.getZoom() < 10.5) zoomTo = 11.2;
 }
@@ -946,6 +902,12 @@ function openMetro(id) {
 function fromHash() {
   // 車站頁（/live/tra/hsinchu/）沒有指定 hash 時，直接打開那一站的動態
   const hash = location.hash || (document.body.dataset.st ? '#st-' + document.body.dataset.st : '');
+  if (hash==='#delays' || hash==='#refund') {
+    if (board.sys) closeBoard();
+    if (follow) select(null);
+    setTab(hash==='#delays'?'late':'refund');
+    return;
+  }
   if (hash === '#taipei') { closeBoard(); select(null); map.flyTo({ center: [121.535, 25.05], zoom: 12.2, duration: 1200 }); return; }
   const metro = hash.match(/^#st-trtc-(\w+)$/);
   if (metro && net.st.trtc[metro[1]]) { openMetro(metro[1]); return; }
@@ -954,6 +916,7 @@ function fromHash() {
   const m = hash.match(/^#(tra|thsr)-(\w+)$/);
   if (!m) return;
   const t = trains[m[1]].find(t => t.no === m[2]);
+  if (t && t.sys==='tra' && !sim.on && feed.tra==='wait' && !progress(t,curSec())) return;
   if (t) findTrain(t.no, t.sys);
 }
 
@@ -1132,6 +1095,8 @@ function setTab(k) {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
   document.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.pane !== k);
   $('side').classList.toggle('wide', k !== 'info');
+  if (/^#(delays|refund)$/.test(location.hash) && k!==(location.hash==='#delays'?'late':'refund'))
+    history.replaceState(null,'',location.pathname+location.search);
   if (k === 'late') { lateT = -Infinity; renderLate(); }
   if (innerWidth <= 760 && !$('music').hidden) $('music').classList.add('mini');
 }
@@ -1275,7 +1240,8 @@ function followFromList(el, sys, k) {
     setTab(k);
     pane.scrollTop = y;
     if (k === 'trip') fitTrip(stationIds($('tFrom').value), stationIds($('tTo').value));
-    el.focus({preventScroll:true});
+    const previousRow = k==='late' ? pane.querySelector('[data-no="'+el.dataset.no+'"]') : el;
+    previousRow?.focus({preventScroll:true});
   };
 }
 $('trip').onsubmit = e => { e.preventDefault(); runTrip(); };
@@ -1290,33 +1256,77 @@ $('tripOut').onclick = e => {
   if (btn) followFromList(btn, btn.dataset.sys, 'trip');
 };
 
-/* 誤點榜：現在誤點最多的臺鐵列車 */
-let lateT = 0;
-function renderLate() {
-  if (tab !== 'late' || performance.now() - lateT < 5000) return; lateT = performance.now();
-  const out = $('lateOut');
-  if (sim.on) { out.innerHTML = '<p class="hint">回放模式沒有即時誤點，按下方「回到即時」看現在的誤點榜。</p>'; return; }
-  const now = curSec(), rows = [];
-  let running = 0, ok = 0;
-  for (const t of trains.tra) {
-    const L = live.tra.get(t.no); if (!L) continue;
-    if (!place(t, now) || now < t.stops[0].dep) continue;
-    running++; if (L.delay < 5) ok++;
-    if (L.delay > 0) rows.push({ t, L });
-  }
-  rows.sort((a, b) => b.L.delay - a.L.delay);
-  if (!running) { out.innerHTML = '<p class="hint">目前沒有可計算誤點的臺鐵班次，取得最新資料後會自動更新。</p>'; return; }
-  const rate = ok / running * 100;
-  const mood = rate >= 95 ? ['順暢', 'g'] : rate >= 85 ? ['大致順暢', 'y'] : rate >= 70 ? ['部分延誤', 'o'] : ['大量延誤', 'r'];
-  const top = rows[0];
-  out.innerHTML = `<div class="gauge ${mood[1]}"><b>${mood[0]}</b><span>準點率 ${rate.toFixed(0)}%<small>行駛中 ${running} 班・誤點 5 分以上 ${running - ok} 班</small></span><i style="--p:${rate}"></i></div>
-    ${top ? `<div class="champ" data-no="${top.t.no}"><small>目前延誤最久</small><b>${tTra(top.t)[1]} ${top.t.no}</b><span>晚 ${top.L.delay} 分</span><small>${top.t.from} → ${top.t.head}・剛過 ${top.L.atName}</small></div>` : '<p class="hint">目前沒有列車誤點！</p>'}
-    <ol class="blist latelist">${rows.slice(0, 30).map((r, i) => `<li data-sys="tra" data-no="${r.t.no}"><time>${i + 1}</time>
-      <span class="bt"><i class="dot" style="background:${tTra(r.t)[0]}"></i>${tTra(r.t)[1]} <strong>${r.t.no}</strong><small>${r.t.from} → ${r.t.head}・剛過 ${r.L.atName}</small></span>
-      <span class="bs"><b class="late${r.L.delay >= 10 ? ' hard' : ''}">晚 ${r.L.delay} 分</b>${r.L.delay >= 45 ? '<small>可能可退費</small>' : ''}</span></li>`).join('')}</ol>
-    <small class="bnote">約每分鐘更新，誤點分鐘來自臺鐵即時資料。點一班車可在地圖上追蹤。</small>`;
+/* 即時地圖的精簡榜單只列可以定位的車次；完整榜單也收錄沒有班表的回報。 */
+let lateT = -Infinity, lateMin='1', previousRank='';
+const rankOptions=[...document.querySelectorAll('.rank-chips button')];
+function showSave(){
+  const button=$('fSave');
+  button.hidden=follow?.sys!=='tra';
+  if(button.hidden)return;
+  const on=savedTrains().includes(follow.no);
+  button.setAttribute('aria-pressed',String(on));
+  button.textContent=on?'已收藏':'收藏';
+  button.title=(on?'取消收藏 ':'收藏 ')+follow.no+' 次';
 }
-$('lateOut').onclick = e => { const li = e.target.closest('[data-no]'); if (li) followFromList(li, 'tra', 'late'); };
+$('fSave').onclick=()=>{
+  if(follow?.sys!=='tra')return;
+  if(!saveTrain(follow.no))return note('無法儲存收藏，請允許瀏覽器儲存網站資料。');
+  showSave();lateT=-Infinity;
+  note($('fSave').getAttribute('aria-pressed')==='true'?'已加入「誤點榜」的收藏':'已從收藏移除');
+};
+window.addEventListener('storage',e=>{if(e.key===window.railData.listKey){showSave();lateT=-Infinity;}});
+$('openLate').onclick=()=>{setTab('late');setRankMin('3');};
+function setRankMin(min) {
+  lateMin=min;
+  rankOptions.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.min===min)));
+  $('fullRank').href='/delays/'+(min==='1'?'':'#min='+min);
+  $('lateOut').closest('.pane').scrollTop=0;
+  lateT=-Infinity;
+  renderLate();
+}
+rankOptions.forEach(b=>b.onclick=()=>setRankMin(b.dataset.min));
+$('shareLate').onclick=()=>window.railShare('台鐵誤點排行榜｜台灣鐵道',$('fullRank').href);
+function rankContent() {
+  const hint=s=>'<p class="hint">'+s+'</p>';
+  if(sim.on)return hint('回放不含即時誤點。')+'<button class="random" data-live>回到即時</button>';
+  if(!show.tra)return hint('臺鐵圖層已關閉。')+'<button class="random" data-enable>顯示臺鐵</button>';
+  if(feed.tra==='wait')return hint('正在讀取臺鐵車次…');
+  if(!live.tra.size)return hint(feed.tra==='down'?'暫時無法更新，稍後會自動重試。':feed.tra==='stale'?'資料已過期，等待更新中。':'目前沒有可用的車次回報。');
+  const active=new Map(shown.filter(t=>t.sys==='tra'&&t.live).map(t=>[t.no,t]));
+  const all=rank(live.tra), saved=savedTrains();
+  const rows=all.filter(r=>active.has(r.no) && (lateMin==='saved'?saved.includes(r.no):r.delay>=Number(lateMin)));
+  const at=window.railData.localTime(live.traAt);
+  const status='<p class="rank-time">'+at+(feed.tra==='down'?' 上次回報，更新中斷':' 更新')+' · '+rows.length+' 班可追蹤</p>';
+  if(!rows.length)return status+hint(lateMin==='saved'?'目前沒有行駛中的收藏車次。點臺鐵列車即可收藏。':'目前沒有符合條件的行駛中列車。');
+  return status+'<ol class="latelist">'+rows.map(r=>{
+    const t=active.get(r.no), next=t.next>=0?t.stops[t.next]:null;
+    const eta=next?(t.pr.f<0?next.name+' '+hm(next.dep+r.delay*60)+' 開':next.name+' 估 '+hm(next.arr+r.delay*60)+' 到'):'終點站';
+    const type=tTra(t);
+    return '<li><button type="button" data-no="'+r.no+'"><span class="rank-no">'+(r.rank||'—')+'</span>'+
+      '<span class="rank-trip"><b>'+escapeText(type[1])+' '+r.no+' 次</b>　往'+escapeText(t.head)+'</span>'+
+      '<strong class="'+(r.delay>=10?'hard':r.delay?'late':'ok')+'">'+(r.delay?'晚 '+r.delay+' 分':'準點')+'</strong>'+
+      '<small>'+escapeText(reportPlace(r))+' · '+escapeText(eta)+'</small></button></li>';
+  }).join('')+'</ol>';
+}
+function renderLate(){
+  if(tab!=='late' || performance.now()-lateT<5000)return;
+  lateT=performance.now();
+  const markup=rankContent();
+  if(markup===previousRank)return;
+  previousRank=markup;
+  const out=$('lateOut'), no=out.contains(document.activeElement)?document.activeElement.dataset.no:null;
+  out.innerHTML=markup;
+  if(no)out.querySelector('[data-no="'+no+'"]')?.focus({preventScroll:true});
+}
+$('lateOut').onclick=e=>{
+  const button=e.target.closest('button');
+  if(!button)return;
+  if(button.hasAttribute('data-live'))goLive();
+  else if(button.hasAttribute('data-enable'))$('t-tra').click();
+  else if(button.dataset.no)return followFromList(button,'tra','late');
+  lateT=-Infinity;
+  renderLate();
+};
 
 /* ---------- 操作 ---------- */
 function hit(sx, sy) {
@@ -1379,6 +1389,7 @@ $('mapShare').onclick = () => {
   $('toolsBtn').click();
   if (board.sys) return $('bShare').click();
   if (follow && !$('fShare').hidden) return $('fShare').click();
+  if (tab==='late') return $('shareLate').click();
   if (!$('tripOut').closest('.pane').hidden && $('tripShare')) return $('tripShare').click();
   const stop=location.hash.match(/^#st-trtc-(\w+)$/)?.[1];
   if (stop && net?.st.trtc[stop]) return shareMap('北捷 '+net.st.trtc[stop][0],'st-trtc-'+stop);

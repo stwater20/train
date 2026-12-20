@@ -147,16 +147,19 @@
 #film button:hover,#film button[aria-expanded=true]{background:#f6e0ba;color:#081220}
 #film button:disabled{opacity:.48;cursor:default}
 #film .filmTop,#film .filmFoot{position:absolute;left:5%;right:5%;display:flex;align-items:center;gap:14px}
-#film .filmTop{top:max(4%,env(safe-area-inset-top))}
-#film .filmTop a{margin-right:auto;font-weight:700;font-size:16px;letter-spacing:.08em}
-#film .filmTop small{display:block;font:600 11px/1.25 system-ui;color:#f4d4a1;letter-spacing:.04em}
+#film .filmTop{top:max(4%,env(safe-area-inset-top));left:max(5%,env(safe-area-inset-left));right:max(5%,env(safe-area-inset-right))}
+#film .filmTop a{text-shadow:0 1px 5px #051325aa;flex:none}
+#film .filmTop .filmHome{font-weight:700;font-size:16px;letter-spacing:.08em}
+#film .filmTop .filmBrand{margin-right:auto;gap:14px;font:760 clamp(21px,1.4vw,27px)/1.1 system-ui,sans-serif;letter-spacing:-.035em}
+#film .filmBrand:before{content:"";height:22px;border-left:1px solid #fff7}
+#film .filmBrand b{color:#ffda9e;font-weight:inherit}
+#film .filmBrand:hover span{text-decoration:underline;text-underline-offset:4px}
 #film #filmDJ{width:44px;padding:0;font-stretch:condensed}
 @media(max-width:405px){
   #film .filmTop #filmDJ{width:38px;flex:none}
   #film .filmTop #filmSound,#film .filmTop #filmExit{padding-inline:10px}
-  #film .filmTop #filmSound svg{display:none}
-  #film .filmTop a img{width:24px;height:24px}
-  #film .filmTop a span{line-height:1.2}
+  #film .filmTop #filmSound{width:41px;padding:0;flex:none}
+  #film .filmTop #filmSoundText{display:none}
 }
 #film #filmSound{color:#ffda9e}
 #film #filmSound:hover,#film #filmSound[aria-expanded=true]{color:#071323}
@@ -177,7 +180,10 @@
   #film .filmFoot{align-items:flex-start;flex-direction:column;gap:18px;bottom:max(42px,env(safe-area-inset-bottom))}
   html[data-theme=light] .live #film{background:linear-gradient(180deg,#040d1af5,transparent 25% 58%,#071121bd 74%,#040c19 100%)}
   #film .filmTop{gap:7px;top:max(16px,env(safe-area-inset-top))}
-  #film .filmTop a{letter-spacing:.02em;font-size:14px;gap:6px}
+  #film .filmTop .filmHome{width:36px}
+  #film .filmTop .filmHome img{width:30px;height:30px}
+  #film .filmHome span,#film .filmBrand:before{display:none}
+  #film .filmTop .filmBrand{font-size:clamp(17px,4.9vw,21px)}
   #film button{padding:0 13px;gap:6px;height:41px;font-size:13px}
   #film .filmKicker{font-size:12px;gap:9px}
   #film .filmControls{gap:9px}
@@ -190,7 +196,7 @@
 }
 @media(max-height:500px) and (orientation:landscape){
   #film .filmFoot{flex-direction:row;align-items:flex-end;bottom:40px}
-  #film .filmTop{top:8px}
+  #film .filmTop{top:max(8px,env(safe-area-inset-top))}
   #film h2{font-size:24px;margin:0}
   #film .filmControls{gap:4px}
   #film .filmControls button{padding-inline:9px;height:36px}

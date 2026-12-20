@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>台鐵誤點排行榜｜即時查詢火車誤點、停靠站與預計到站時間</title>
+<meta name="description" content="台鐵今天哪班車誤點最久？依車次、車種或停靠站查詢即時誤點排行，對照表訂和預估到站時間，收藏常搭的自強號、區間車，從榜單直接追蹤列車。">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#f8f8f5">
+<link rel="canonical" href="https://train.sectools.tw/delays/"><link rel="icon" href="/icons/icon.svg">
+<meta property="og:title" content="台鐵誤點排行榜｜即時查詢火車誤點、停靠站與預計到站時間"><meta property="og:description" content="台鐵今天哪班車誤點最久？依車次、車種或停靠站查詢即時誤點排行，對照表訂和預估到站時間，收藏常搭的自強號、區間車，從榜單直接追蹤列車。">
+<meta property="og:url" content="https://train.sectools.tw/delays/"><meta property="og:site_name" content="台灣鐵道">
+<meta property="og:type" content="website"><meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://train.sectools.tw/og/live.jpg"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "台灣鐵道", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "誤點排行榜", "item": "https://train.sectools.tw/delays/"}]}, {"@type": "WebPage", "url": "https://train.sectools.tw/delays/", "name": "台鐵誤點排行榜｜即時查詢火車誤點、停靠站與預計到站時間", "description": "台鐵今天哪班車誤點最久？依車次、車種或停靠站查詢即時誤點排行，對照表訂和預估到站時間，收藏常搭的自強號、區間車，從榜單直接追蹤列車。", "image": "https://train.sectools.tw/og/live.jpg", "inLanguage": "zh-Hant", "isPartOf": {"@id": "https://train.sectools.tw/#website"}}]}</script>
+<link rel="stylesheet" href="/css/rail-share.css?v=2026122032">
+<link rel="stylesheet" href="/css/rail-pages.css?v=2026122032">
+<link rel="stylesheet" href="/css/rail-delays.css?v=2026122032">
+<script defer src="/js/rail-share.js?v=2026122032"></script><script defer src="/js/rail-data.js?v=2026122032"></script>
+<script defer src="/js/rail-delays.js?v=2026122032"></script>
+</head><body class="rail-delays">
+<header class="mast"><div>
+<a class="logo" href="/" aria-label="回台灣鐵道首頁"><img alt="" width="34" height="34" src="/icons/icon.svg">台灣鐵道</a>
+<nav aria-label="網站導覽"><a href="/live/">即時地圖</a><a href="/delays/" aria-current="page">誤點榜</a><a href="/status/">營運狀態</a><a href="/trains/">列車圖鑑</a><a href="/museum/">歷史館</a></nav>
+<button type="button" id="sharePage" aria-label="分享連結"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg>分享</button></div></header>
+<main><header class="headline">
+      <div><div class="eyebrow">TAIWAN RAILWAY　/　LIVE</div>
+      <h1>台鐵誤點排行榜</h1>
+      <p class="source">臺鐵車次動態由交通部 TDX 提供，約每分鐘更新。</p></div>
+      <aside class="ticket"><small>臺灣時間</small><span id="boardTime" role="status">正在讀取車次…</span></aside>
+    </header>
+    <div class="numbers" aria-label="即時誤點統計">
+      <div>有回報<output id="reported">—</output></div>
+      <div>晚 3 分以上<output id="over3">—</output></div>
+      <div>晚 10 分以上<output id="over10">—</output></div>
+      <div>最久誤點<output id="longest">—</output></div>
+    </div>
+    <p id="boardAlert" hidden role="status"></p>
+    <section class="board" aria-label="臺鐵車次查詢">
+      <div class="inputs">
+        <label class="filter"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12.5 12.5 6 6"/></svg><input id="findDelay" type="search" autocomplete="off" maxlength="30" aria-label="搜尋車次、車種或停靠站" placeholder="車次、車種或停靠站"></label>
+        <div class="filters" role="group" aria-label="誤點分鐘">
+          <button data-min="1" aria-pressed="true">全部誤點</button>
+          <button data-min="3" aria-pressed="false">3 分+</button>
+          <button data-min="10" aria-pressed="false">10 分+</button>
+          <button data-min="30" aria-pressed="false">30 分+</button>
+          <button data-min="saved" aria-pressed="false">收藏</button>
+        </div>
+      </div>
+      <div class="board-head"><h2 id="resultCount" aria-live="polite">誤點車次</h2><a href="/live/#delays">在地圖看榜單</a></div>
+      <p id="boardEmpty" class="empty" role="status">等待最新回報…</p>
+      <ol id="delayList" aria-label="車次排名"></ol>
+      <noscript>排行榜需要 JavaScript。可到<a href="https://www.railway.gov.tw/">臺鐵官網</a>查詢列車動態。</noscript>
+    </section>
+    <p id="saveNote" role="status"></p>
+    <section class="explain"><h2>火車誤點幾分鐘？</h2>
+      <p>輸入車次可以查詢準點與晚點的列車。輸入站名，像「台北」或「花蓮」，可以找出停靠這一站的誤點車次，並對照表訂和預估時間。按車次會開啟<a href="/live/">列車即時動態地圖</a>。收藏只存在這台裝置的瀏覽器。</p>
+      <h3>名次和抵達時間怎麼看？</h3>
+      <p>依臺鐵最新回報的誤點分鐘排序，時間相同就並列。名次為全台排名，篩選後保留原名次。資料超過 5 分鐘、沒有回報分鐘的車次不列入。高鐵與捷運請見<a href="/status/">營運狀態</a>。</p>
+      <p>預估時間以今日時刻表加上目前誤點分鐘計算，沿途可能追回時間或繼續延誤。到站後請以現場看板與廣播為準。資料來自<a href="https://data.gov.tw/dataset/161161">交通部 TDX 臺鐵列車即時位置動態</a>。</p>
+      <p><a href="/live/route/">查下一班車和票價</a>　<a href="/live/#refund">誤點退費說明</a>　<a href="/status/#services">資料更新狀態</a></p>
+    </section>
+    <script type="application/json" id="stationNames">{"0900":"基隆","0910":"三坑","0920":"八堵","0930":"七堵","0940":"百福","0950":"五堵","0960":"汐止","0970":"汐科","0980":"南港","0990":"松山","1000":"臺北","1001":"臺北-環島","1010":"萬華","1020":"板橋","1030":"浮洲","1040":"樹林","1050":"南樹林","1060":"山佳","1070":"鶯歌","1075":"鳳鳴","1080":"桃園","1090":"內壢","1100":"中壢","1105":"平鎮","1110":"埔心","1120":"楊梅","1130":"富岡","1140":"新富","1150":"北湖","1160":"湖口","1170":"新豐","1180":"竹北","1190":"北新竹","1191":"千甲","1192":"新莊","1193":"竹中","1194":"六家","1201":"上員","1202":"榮華","1203":"竹東","1204":"橫山","1205":"九讚頭","1206":"合興","1207":"富貴","1208":"內灣","1210":"新竹","1220":"三姓橋","1230":"香山","1240":"崎頂","1250":"竹南","2110":"談文","2120":"大山","2130":"後龍","2140":"龍港","2150":"白沙屯","2160":"新埔","2170":"通霄","2180":"苑裡","2190":"日南","2200":"大甲","2210":"臺中港","2220":"清水","2230":"沙鹿","2240":"龍井","2250":"大肚","2260":"追分","3140":"造橋","3150":"豐富","3160":"苗栗","3170":"南勢","3180":"銅鑼","3190":"三義","3210":"泰安","3220":"后里","3230":"豐原","3240":"栗林","3250":"潭子","3260":"頭家厝","3270":"松竹","3280":"太原","3290":"精武","3300":"臺中","3310":"五權","3320":"大慶","3330":"烏日","3340":"新烏日","3350":"成功","3360":"彰化","3370":"花壇","3380":"大村","3390":"員林","3400":"永靖","3410":"社頭","3420":"田中","3430":"二水","3431":"源泉","3432":"濁水","3433":"龍泉","3434":"集集","3435":"水里","3436":"車埕","3450":"林內","3460":"石榴","3470":"斗六","3480":"斗南","3490":"石龜","4050":"大林","4060":"民雄","4070":"嘉北","4080":"嘉義","4090":"水上","4100":"南靖","4110":"後壁","4120":"新營","4130":"柳營","4140":"林鳳營","4150":"隆田","4160":"拔林","4170":"善化","4180":"南科","4190":"新市","4200":"永康","4210":"大橋","4220":"臺南","4250":"保安","4260":"仁德","4270":"中洲","4271":"長榮大學","4272":"沙崙","4290":"大湖","4300":"路竹","4310":"岡山","4320":"橋頭","4330":"楠梓","4340":"新左營","4350":"左營","4360":"內惟","4370":"美術館","4380":"鼓山","4390":"三塊厝","4400":"高雄","4410":"民族","4420":"科工館","4430":"正義","4440":"鳳山","4450":"後庄","4460":"九曲堂","4470":"六塊厝","5000":"屏東","5010":"歸來","5020":"麟洛","5030":"西勢","5040":"竹田","5050":"潮州","5060":"崁頂","5070":"南州","5080":"鎮安","5090":"林邊","5100":"佳冬","5110":"東海","5120":"枋寮","5130":"加祿","5140":"內獅","5160":"枋山","5170":"枋野","5190":"大武","5200":"瀧溪","5210":"金崙","5220":"太麻里","5230":"知本","5240":"康樂","5998":"南方小站","5999":"潮州基地","6000":"臺東","6010":"山里","6020":"鹿野","6030":"瑞源","6040":"瑞和","6050":"關山","6060":"海端","6070":"池上","6080":"富里","6090":"東竹","6100":"東里","6110":"玉里","6120":"三民","6130":"瑞穗","6140":"富源","6150":"大富","6160":"光復","6170":"萬榮","6180":"鳳林","6190":"南平","6200":"林榮新光","6210":"豐田","6220":"壽豐","6230":"平和","6240":"志學","6250":"吉安","7000":"花蓮","7010":"北埔","7020":"景美","7030":"新城","7040":"崇德","7050":"和仁","7060":"和平","7070":"漢本","7080":"武塔","7090":"南澳","7100":"東澳","7110":"永樂","7120":"蘇澳","7130":"蘇澳新","7140":"新馬","7150":"冬山","7160":"羅東","7170":"中里","7180":"二結","7190":"宜蘭","7200":"四城","7210":"礁溪","7220":"頂埔","7230":"頭城","7240":"外澳","7250":"龜山","7260":"大溪","7270":"大里","7280":"石城","7290":"福隆","7300":"貢寮","7310":"雙溪","7320":"牡丹","7330":"三貂嶺","7331":"大華","7332":"十分","7333":"望古","7334":"嶺腳","7335":"平溪","7336":"菁桐","7350":"猴硐","7360":"瑞芳","7361":"海科館","7362":"八斗子","7380":"四腳亭","7390":"暖暖"}</script></main>
+<footer class="tail"><div><a href="/">台灣鐵道首頁</a><a href="/live/">開啟即時地圖</a><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=zh" target="_blank" rel="noopener">SecTools.tw</a></div></footer>
+</body></html>

@@ -396,6 +396,7 @@ function showLobby(){
         </a></div>
       </div>
       <nav class="platform rail-pages">
+        <a href="/delays/" hreflang="zh-Hant">${L('誤點榜','Delays','遅延情報')}</a>
         <a href="/status/" hreflang="zh-Hant">${L('營運狀態','Status','運行状況')}</a>
         <a href="/trains/" hreflang="zh-Hant">${L('列車圖鑑','Train guide','車両図鑑')}</a>
         <a href="/museum/" hreflang="zh-Hant">${L('鐵道歷史館','History','鉄道の歴史')}</a>

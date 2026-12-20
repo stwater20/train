@@ -11,7 +11,8 @@
   document.querySelector('main').insertAdjacentHTML('beforeend', `
     <section id="film" aria-label="電影視角" hidden>
       <div class="filmTop">
-        <a href="/" aria-label="SecTools.tw 台灣鐵道首頁"><img width="30" height="30" src="/icons/icon.svg" alt=""><span>台灣鐵道<small>SecTools.tw</small></span></a>
+        <a class="filmHome" href="/" aria-label="台灣鐵道首頁"><img width="32" height="32" src="/icons/icon.svg" alt=""><span>台灣鐵道</span></a>
+        <a class="filmBrand" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live-film" target="_blank" rel="noopener" aria-label="SecTools.tw（另開分頁）"><span>SecTools<b>.tw</b></span></a>
         <button id="filmDJ" type="button" aria-label="DJ 模式" aria-pressed="false" title="自動鏡位跟著重拍切鏡，列車與地圖隨音樂變化">DJ</button>
         <button id="filmSound" aria-controls="music" aria-label="選擇配樂" aria-expanded="false">
           <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M5 3 16 1v12a2.7 2.7 0 1 1-1.8-2.5V5L7 6.5V15a2.7 2.7 0 1 1-2-2.6z"/></svg>

@@ -31,15 +31,17 @@ ADSENSE_SLOT = ''
 
 TEXT = {
   'zh': {
-    'title': '火車駕駛模擬器｜免費 3D 台灣鐵路與日本電車遊戲',
-    'desc': '在瀏覽器開花東線、阿里山小火車、捷運與日本新幹線，練習進站停車或從乘客視角看風景。還能查台鐵誤點、高鐵時刻表，追蹤列車動態。',
+    'title': '台灣火車駕駛模擬器｜免費 3D 台鐵、捷運與日本電車遊戲',
+    'desc': '在瀏覽器開台鐵花東線、阿里山小火車、台北捷運和日本新幹線。用手機或電腦練習煞車、進站停車，切到乘客視角看風景。也可查台鐵即時列車動態與誤點排行。',
     'name': '火車駕駛模擬器',
     'about': '''<section class="about">
     <h2>瀏覽器就能玩的火車駕駛模擬器</h2>
     <img class="about-shot" src="/og/zh-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="火車駕駛模擬器的遊戲畫面">
-    <p>從駕駛室的 3D 視角操作主控制器與煞車，把車頭停在月台的停車位置標上。免安裝，手機也能玩。</p>
+    <p>第一次開火車，可以從<a href="/tamsui/">台北捷運淡水線駕駛</a>的單站練習開始。從駕駛室看著月台靠近，逐格加重煞車，讓車頭對準停車位置標。想開台鐵，試試<a href="/hualien/">花東線花蓮到壽豐</a>，或切換乘客視角，坐在車廂裡看山景。免安裝，手機也能玩。</p>
     <p>到<a href="/trains/">台灣列車圖鑑</a>看實車照片、比較車型，或走進<a href="/museum/">鐵道歷史館</a>，看台灣鐵路怎麼連成一圈。</p>
-    <p>準備出門搭車？到<a href="/live/">台灣列車即時動態地圖</a>追蹤車次，查看<a href="/status/">營運公告與網站狀態</a>，或查<a href="/live/route/">台鐵、高鐵的票價與時刻表</a>。轉乘前也可以看<a href="/live/bus/">公車即時位置</a>與<a href="/live/freeway/">高速公路路況</a>。</p>
+    <h2>台鐵即時動態與時刻表查詢</h2>
+    <p>準備出門搭車？在<a href="/live/">火車即時動態地圖</a>輸入車次，或用<a href="/delays/">台鐵誤點排行榜</a>查常搭班次晚幾分鐘。也能查看<a href="/status/">營運公告</a>、<a href="/live/route/">台鐵與高鐵票價和時刻表</a>、<a href="/live/bus/">公車即時位置</a>與<a href="/live/freeway/">高速公路路況</a>。</p>
+    <h2>選一條路線開始駕駛</h2>
     <ul>
       <li><b>台灣花東線</b>（花蓮 → 吉安 → 志學 → 平和 → 壽豐）：區間車穿過稻田，西邊就是中央山脈。附新手教學。</li>
       <li><b>阿里山林業鐵路祝山線</b>（阿里山 → 對高岳 → 祝山）：762 mm 窄軌登山鐵道，最陡 62‰，搭日出列車看雲海日出。</li>
@@ -500,6 +502,7 @@ def main():
     guide_paths = build_metro(ROOT, SITE, src_out)
     live_paths = live_page(ROOT, SITE, brand)
     live_paths.append(rail_pages.status(ROOT, SITE, brand))
+    live_paths.append(rail_pages.delays(ROOT, SITE, brand))
     live_paths.extend(collection(ROOT, SITE, brand))
     live_paths.append(museum(ROOT, SITE, brand))
     for path in [*guide_paths, *live_paths, '/dispatch/', '/thanks/']:

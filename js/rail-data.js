@@ -1,0 +1,118 @@
+/* 即時地圖和誤點榜共用每日班表快取與車次回報。不需要載入地圖。 */
+'use strict';
+window.railData = (() => {
+const API = 'https://rail-api.sectools.tw';
+const TYPE = {   // 臺鐵車種簡碼 → 顏色、簡稱
+  '1': ['#d33b3b', '太魯閣'], '2': ['#d33b3b', '普悠瑪'], '3': ['#e0603a', '自強'], '11': ['#e0603a', '自強'],
+  '4': ['#f0a030', '莒光'], '5': ['#c9a76b', '復興'], '6': ['#4f8fe6', '區間'], '10': ['#3fb6c9', '區間快'], '7': ['#9a86d8', '普快'],
+};
+const tTra = t => TYPE[t.code] || ['#8fa1b3', t.typeName];
+
+const hm = s => { s = ((s % 86400) + 86400) % 86400; return String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0'); };
+const toSec = t => { const [h, m] = t.split(':'); return h * 3600 + m * 60; };
+function stopsOf(list) {   // 跨午夜的時間往後加一天
+  let prev = 0;
+  return list.map(s => {
+    let a = toSec(s.ArrivalTime || s.DepartureTime), d = toSec(s.DepartureTime || s.ArrivalTime);
+    while (a < prev - 3600) a += 86400;
+    while (d < a) d += 86400;
+    prev = d;
+    return { id: s.StationID, name: s.StationName.Zh_tw, arr: a, dep: d };
+  });
+}
+
+// 資料服務失敗時帶上原因：TDX 流量上限（429，代理轉成 502 {status:429}）或其他錯誤
+async function api(p) {
+  let r;
+  try { r = await fetch(API + p, { signal:AbortSignal.timeout(12500) }); } catch (e) { const err = new Error('offline'); err.offline = !navigator.onLine; throw err; }
+  if (r.ok) return r.json();
+  const err = new Error(p + ' ' + r.status); err.status = r.status;
+  try { const b = await r.json(); if (b.status === 429) err.limit = true; } catch (e) {}
+  if (r.status === 429) err.limit = true;
+  throw err;
+}
+const serviceDate = () => new Date(Date.now() + 28800000).toISOString().slice(0,10);
+function unpack(sys, records, stationName) {
+  return records.map(([no,code,detail,dir,from,head,list]) => ({
+    sys, no, code, detail, typeName:detail.replace(/\(.*\)/,''), dir, from, head,
+    stops:stopsOf(list.map(([id,arr,dep]) => ({ StationID:id, StationName:{Zh_tw:stationName(id)},
+      ArrivalTime:arr, DepartureTime:dep }))),
+  }));
+}
+async function dailyRows(sys) {
+  const rail = sys === 'tra';
+  try {
+    const day = JSON.parse(localStorage.getItem('live-day-' + sys));
+    if (day?.date === serviceDate() && day.rows?.length && Date.now() - day.saved < 1800000) {
+      return day.rows;
+    }
+  } catch {}
+  const data = await api(rail ? '/v3/Rail/TRA/DailyTrainTimetable/Today' : '/v2/Rail/THSR/DailyTimetable/Today');
+  const date = rail ? data.TrainDate : data[0]?.TrainDate;
+  if (date !== serviceDate()) throw new Error('expired timetable');
+  const rows = (rail ? data.TrainTimetables : data).map(t => {
+    const info = rail ? t.TrainInfo : t.DailyTrainInfo;
+    return [info.TrainNo, String(info.TrainTypeCode || ''), info.TrainTypeName?.Zh_tw || '', info.Direction,
+      info.StartingStationName.Zh_tw, info.EndingStationName.Zh_tw,
+      t.StopTimes.map(s => [s.StationID, s.ArrivalTime, s.DepartureTime])];
+  });
+  if (!rows.length) throw new Error('empty timetable');
+  try { localStorage.setItem('live-day-' + sys, JSON.stringify({ date, rows, saved:Date.now() })); } catch {}
+  return rows;
+}
+
+const escapeText = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const localTime = ms => hm(ms / 1000 + 28800);
+const fresh = (stamp,now=Date.now()) => stamp > 0 && stamp <= now + 120000 && now - stamp < 300000;
+const timestamp = value => value && Date.parse(/[Zz]|[+-]\d\d:?\d\d$/.test(value) ? value : value+'+08:00');
+async function readReports() {
+  const d = await api('/v3/Rail/TRA/TrainLiveBoard');
+  if (!Array.isArray(d?.TrainLiveBoards)) throw new Error('invalid board');
+  const stamp=timestamp(d.UpdateTime), rows=new Map(), now=Date.now();
+  if (!fresh(stamp,now)) return {stamp,rows,stale:true};
+  for (const x of d.TrainLiveBoards) {
+    const no=String(x?.TrainNo), raw=x?.DelayTime;
+    if (!/^\d{1,6}$/.test(no) || !/^\d{1,4}$/.test(String(raw))) continue;
+    const time=x.UpdateTime ? timestamp(x.UpdateTime) : stamp;
+    if (!fresh(time,now) || time < rows.get(no)?.time) continue;
+    rows.set(no,{no, time, delay:Number(raw), at:String(x.StationID??''), atName:String(x.StationName?.Zh_tw||''),
+      status:x.TrainStationStatus, code:String(x.TrainTypeCode??''),typeName:x.TrainTypeName?.Zh_tw||'臺鐵'});
+  }
+  return {stamp,rows,stale:!rows.size && d.TrainLiveBoards.length>0};
+}
+function reportPlace(r) {
+  if (!r.atName) return '站名待更新';
+  return r.atName + (['進站中','停靠中','已離站'][r.status] || '回報');
+}
+// 同分鐘並列。過期、缺少誤點分鐘的車次不納入統計，也不當成準點。
+function rank(rows) {
+  const now=Date.now();
+  const all=[...rows.values()].filter(r=>fresh(r.time,now)).sort((a,b)=>b.delay-a.delay || a.no-b.no);
+  let n=0;
+  return all.map((r,i)=>{
+    if (!i || r.delay!==all[i-1].delay) n=i+1;
+    return {...r,rank:r.delay>0?n:null};
+  });
+}
+// 收藏的是車次號碼，僅存於本站瀏覽器，不隨分享連結送出。
+const listKey='rail-tra-saved';
+let saved=[];
+function savedTrains(){
+  try {
+    const value=JSON.parse(localStorage.getItem(listKey)||'[]');
+    if(Array.isArray(value)) saved=value.filter(n=>typeof n==='string' && /^\d{1,6}$/.test(n));
+  } catch {}
+  return saved;
+}
+function saveTrain(no){
+  const selection=new Set(savedTrains());
+  if(selection.has(no)) selection.delete(no);
+  else selection.add(no);
+  const list=[...selection];
+  try { localStorage.setItem(listKey,JSON.stringify(list)); }
+  catch { return false; }
+  saved=list;
+  return true;
+}
+return {API,api,serviceDate,dailyRows,unpack,hm,toSec,tTra,readReports,rank,reportPlace,saveTrain,savedTrains,escapeText,localTime,fresh,listKey};
+})();

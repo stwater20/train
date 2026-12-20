@@ -1,0 +1,153 @@
+/* 台鐵誤點排行榜。只讀列車動態與今天的臺鐵時刻表。 */
+'use strict';
+(() => {
+  const $=id=>document.getElementById(id);
+  const {readReports,dailyRows,unpack,tTra,escapeText:esc,reportPlace,localTime,hm,
+    savedTrains,saveTrain,listKey,serviceDate,rank,fresh}=window.railData;
+  const names=JSON.parse($('stationNames').textContent);
+  const chips=[...document.querySelectorAll('.filters button')];
+  const input=$('findDelay');
+  const normalize=s=>String(s).trim().replaceAll('臺','台').replace(/車?站$/,'').toLowerCase();
+  const emptyBoard=()=>({rows:new Map(),stamp:0});
+  let filter='1', board=emptyBoard(), error='', schedule=new Map(), day='', schedulePending=false;
+  let nextPoll=0, nextDayTry=0, requestPending=false, timer, failures=0;
+  const bookmark='<svg width="18" height="21" viewBox="0 0 18 21" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 2h12v17l-6-4-6 4z"/></svg>';
+
+  function changeFilter() {
+    const params=new URLSearchParams();
+    if(filter!=='1') params.set('min',filter);
+    if(input.value.trim()) params.set('q',input.value.trim());
+    history.replaceState(null,'',location.pathname+(params.size?'#'+params:''));
+    draw();
+  }
+  function fromHash(){
+    const p=new URLSearchParams(location.hash.slice(1));
+    filter=chips.find(b=>b.dataset.min===p.get('min'))?.dataset.min||'1';
+    input.value=(p.get('q')||'').slice(0,30);
+    draw();
+  }
+  function nextTime(t,r,stop){
+    if (!t||!r) return '';
+    const at=t.stops.findIndex(s=>s.id===r.at);
+    const idx=stop>=0?stop:at>=0?at+1:-1;
+    const s=t.stops[idx];
+    if (!s) return '';
+    const departure=idx===0;
+    const time=departure?s.dep:s.arr;
+    const label=esc(s.name);
+    if(at>=0 && (idx<at || (idx===at && r.status===2))) return label+'已過站';
+    if(at===idx && r.status===1) return label+'停靠中';
+    const estimate=time+r.delay*60;
+    const next=estimate>=86400 && time<86400?'翌日':'';
+    return label+(departure?'發車':'到站')+' '+(r.delay?'<s>'+hm(time)+'</s> ':'')+
+      '<b>估 '+next+hm(estimate)+'</b>';
+  }
+  function draw() {
+    const saved=new Set(savedTrains()), q=normalize(input.value).replace(/次$/,'');
+    const valid=fresh(board.stamp);
+    const rows=valid?rank(board.rows):[];
+    const empty=!rows.length;
+    $('boardTime').textContent=!empty?'資料時間 '+localTime(board.stamp):
+      board.stale||board.stamp&&!valid?'資料已過期':error?'即時資料中斷':valid?'尚無近期車次回報':'正在讀取臺鐵列車動態…';
+    const message=error||(!empty && !schedule.size && !schedulePending?'今日時刻表暫時無法取得，先顯示車次與回報站。':'');
+    $('boardAlert').textContent=message;
+    $('boardAlert').hidden=!message;
+    for (const [id,value,unit] of [['reported',rows.length,'班'],['over3',rows.filter(r=>r.delay>=3).length,'班'],
+        ['over10',rows.filter(r=>r.delay>=10).length,'班'],['longest',rows[0]?.delay,'分']]) {
+      $(id).innerHTML=empty?'—':value+'<small>'+unit+'</small>';
+    }
+    for(const b of chips)b.setAttribute('aria-pressed',String(filter===b.dataset.min));
+    const onlySaved=filter==='saved', byNo=/^\d+$/.test(q);
+    const visible=onlySaved?rows.filter(r=>saved.has(r.no)):rows.filter(r=>r.delay>=+filter || (byNo && filter==='1'));
+    if(onlySaved) for(const no of saved) if(!rows.some(r=>r.no===no)) visible.push({no});
+    const list=$('delayList');
+    const active=list.contains(document.activeElement)?document.activeElement:null;
+    const html=[];
+    for(const r of visible){
+      const t=schedule.get(r.no), type=tTra(t||r)[1]||'臺鐵', on=saved.has(r.no);
+      const stop=q&&t?t.stops.findIndex(s=>normalize(s.name)===q):-1;
+      if(q && !(byNo?r.no.includes(q):stop>=0 || [type,t?.detail,t?.from,t?.head,r.atName].some(s=>s && normalize(s).includes(q)) || t?.stops.some(s=>normalize(s.name).includes(q))))continue;
+      const reported=r.delay!=null;
+      const estimate=reported?nextTime(t,r,stop):'';
+      const info=(t?esc(t.from)+' 至 '+esc(t.head):'') || (reported?esc(reportPlace(r)):'');
+      const minutes=!reported?'無回報':r.delay?'晚 <strong>'+r.delay+'</strong> 分':'準點';
+      const place=reported && t?esc(reportPlace(r)):'';
+      const details=[place,estimate].filter(Boolean).join(' · ');
+      const train='<span class="rank">'+(r.rank||'—')+'</span><span class="name"><b>'+esc(type)+' '+r.no+' 次</b><small>'+info+'</small></span>'+
+        '<span class="where">'+details+'</span><span class="minutes '+(r.delay>=10?'red':r.delay?'amber':'')+'">'+minutes+'</span>';
+      const link='<a class="run" href="/live/#tra-'+r.no+'">'+train+'</a>';
+      html.push('<li data-no="'+r.no+'">'+link+'<button type="button" class="bookmark" aria-pressed="'+on+'" aria-label="收藏 '+r.no+' 次" title="'+(on?'移除收藏':'收藏這班車')+'">'+bookmark+'</button></li>');
+    }
+    const markup=html.join('');
+    if(markup!==rendered) {
+      rendered=markup;
+      const selected=active?.closest('li').dataset.no;
+      list.innerHTML=markup;
+      if(selected) list.querySelector('li[data-no="'+selected+'"] '+(active.matches('button')?'button':'a'))?.focus({preventScroll:true});
+    }
+    $('resultCount').textContent=(onlySaved?'收藏車次':byNo&&filter==='1'?'車次查詢':'誤點車次')+'　'+html.length+' 班';
+    const hint=$('boardEmpty');
+    hint.hidden=!!html.length;
+    hint.textContent=onlySaved&&!saved.size?'點車次旁的書籤收藏。也能在地圖上選擇臺鐵列車，按「收藏」。':
+      empty?(board.stamp||error||board.stale?'目前沒有可用的回報，稍後會自動更新。':'正在讀取車次…'):
+      q?'沒有符合的車次，試試其他站名或縮短車號。':filter==='1'?'目前有回報的車次都準點。':'目前沒有符合此條件的誤點車次。';
+  }
+
+  async function timetable(){
+    if(schedulePending || Date.now()<nextDayTry || day===serviceDate())return;
+    schedulePending=true;
+    schedule.clear();
+    try {
+      const date=serviceDate(), packed=await dailyRows('tra');
+      const trains=unpack('tra',packed,id=>names[id]||id);
+      schedule=new Map(trains.map(t=>[t.no,t]));day=date;
+    } catch {nextDayTry=Date.now()+300000;}
+    finally {schedulePending=false;draw();}
+  }
+  function scheduleUpdate(){
+    clearTimeout(timer);
+    if(document.hidden)return;
+    let due=nextPoll;
+    // 即使暫時斷線或限流，也在舊回報失效時撤下數字。
+    const now=Date.now();
+    for(const r of board.rows.values()) if(r.time+300000>now) due=Math.min(due,r.time+300000);
+    timer=setTimeout(poll,Math.max(500,due-now));
+  }
+  async function poll(){
+    clearTimeout(timer);
+    if(document.hidden || requestPending)return;
+    if(day && day!==serviceDate()){day='';schedule.clear();}
+    if(Date.now()<nextPoll){draw();scheduleUpdate();return;}
+    requestPending=true;
+    try {
+      if(!navigator.onLine)throw new Error('offline');
+      board=await readReports();
+      error='';failures=0;
+      if(board.rows.size || savedTrains().length)timetable();
+    } catch(e) {
+      error=e.limit?'資料服務暫時達到流量上限，稍後會自動重試。':'暫時無法更新，僅保留五分鐘內的回報。';
+      failures+=1;
+    } finally {
+      nextPoll=Date.now()+Math.min(300000,60000*2**Math.min(failures,3));
+      requestPending=false;
+      draw();scheduleUpdate();
+    }
+  }
+  chips.forEach(b=>b.onclick=()=>{filter=b.dataset.min;changeFilter();});
+  input.oninput=changeFilter;
+  $('delayList').onclick=e=>{
+    const button=e.target.closest('button.bookmark');
+    if(!button)return;
+    const no=button.closest('li').dataset.no;
+    if(!saveTrain(no)){$('saveNote').textContent='無法儲存收藏，請允許瀏覽器儲存網站資料。';return;}
+    $('saveNote').textContent='';
+    draw();
+  };
+  window.addEventListener('hashchange',fromHash);
+  window.addEventListener('storage',e=>{if(e.key===listKey)draw();});
+  window.addEventListener('pageshow',e=>{if(e.persisted)poll();});
+  window.addEventListener('online',()=>{if(failures)nextPoll=0;poll();});
+  document.addEventListener('visibilitychange',poll);
+  let rendered='';
+  fromHash();poll();
+})();

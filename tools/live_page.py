@@ -6,11 +6,12 @@ from html import escape
 from pathlib import Path
 from live_guides import AREAS, LINKS, guide
 
-VERSION = '2026122031'
-TITLE = '台鐵列車動態地圖｜查車次、誤點與高鐵、北捷的位置'
-DESC = ('搜尋車站或車次，查臺鐵誤點、下一站和預計到站時間。在地圖上追蹤台鐵、高鐵與台北捷運的推估位置，'
-        '也能開啟公車與國道路況圖層，或用電影視角回放列車行程。')
+VERSION = '2026122032'
+TITLE = '台鐵列車動態查詢｜火車即時位置、誤點與到站時間地圖'
+DESC = ('火車到哪了？輸入台鐵車次或站名，查即時誤點、下一站與預計到站時間，收藏常搭班次。'
+        '地圖也顯示高鐵時刻表推估位置與台北捷運進站動態，可切換電影視角跟車。')
 FAQ = [
+    ('台鐵今天哪些車次誤點？', '打開「誤點榜」看目前延誤的臺鐵列車，點車次就能在地圖上追蹤。完整排行榜可查停靠站和收藏車次。時刻表回放不套用即時誤點。'),
     ('怎麼找離我最近的車站？', '按「我的位置」並允許這次定位，地圖會標出你的位置，依直線距離列出附近的臺鐵、高鐵和台北捷運站。點臺鐵或高鐵站能直接查班次。也可以不開定位，直接搜尋站名。'),
     ('怎麼查台鐵列車現在跑到哪？', '在上方輸入車次（例如 408），或直接點地圖上的列車，就會顯示下一站、預計到站時間與誤點分鐘，地圖會跟著列車移動；按「追蹤視角」會貼近列車一路跟著開。'),
     ('怎麼看某個車站接下來有哪些車？', '輸入車站名稱（例如 臺北、新竹）或點地圖上的車站，會列出接下來 4 小時每班車的開車時間、誤點和目前位置，可以篩對號、區間與順行、逆行。'),
@@ -72,6 +73,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <link rel="stylesheet" href="/css/live-traffic.css?v={VERSION}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script defer src="/js/rail-share.js?v={VERSION}"></script>
+<script defer src="/js/rail-data.js?v={VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
 <script defer src="/js/live-film.js?v={VERSION}"></script>{opening}
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -117,7 +119,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     <section class="pane" data-pane="info">
       <dl class="stats">
         <div><dt>臺鐵行駛中</dt><dd id="sTra">—</dd></div>
-        <div><dt>誤點 3 分+</dt><dd id="sLate">—</dd></div>
+        <div><dt><button id="openLate" type="button" aria-label="查看台鐵誤點排行榜">誤點 3 分+</button></dt><dd id="sLate">—</dd></div>
         <div><dt>高鐵</dt><dd id="sThsr">—</dd></div>
         <div><dt>北捷</dt><dd id="sTrtc">—</dd></div>
       </dl>
@@ -150,7 +152,12 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
       <div id="tripOut" class="tripout"><p class="hint">輸入兩個車站，列出接下來的臺鐵和高鐵班次、要多久、多少錢，點一班就能在地圖上追蹤，也能直接去訂票。</p></div>
     </section>
     <section class="pane" data-pane="late" hidden>
+      <div class="rank-head"><h2>台鐵誤點排行榜</h2><a href="/delays/" id="fullRank">完整榜單</a></div>
+      <div class="rank-chips" role="group" aria-label="誤點篩選">
+        <button data-min="1" aria-pressed="true">全部</button><button data-min="3" aria-pressed="false">3 分以上</button><button data-min="10" aria-pressed="false">10 分以上</button><button data-min="saved" aria-pressed="false">收藏</button>
+      </div>
       <div id="lateOut" class="lateout"><p class="hint">讀取即時誤點中…</p></div>
+      <div class="rank-foot"><span>僅列地圖上可追蹤的臺鐵車次</span><button id="shareLate" type="button">分享榜單</button></div>
     </section>
     <section class="pane refund" data-pane="refund" hidden>
       <h3>臺鐵誤點怎麼退費</h3>
@@ -203,7 +210,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
   </section>
   <section id="follow" class="follow" hidden aria-labelledby="fTitle">
     <button type="button" id="backBoard" hidden></button>
-    <div class="fhead"><h2 id="fTitle"></h2><button id="fClose" aria-label="取消追蹤">×</button></div>
+    <div class="fhead"><h2 id="fTitle"></h2><button id="fSave" type="button" aria-pressed="false" hidden>收藏</button><button id="fClose" aria-label="取消追蹤">×</button></div>
     <div class="focusCard">
       <button type="button" id="photoButton" hidden aria-haspopup="dialog">
         <img id="fPhoto" alt=""><span id="photoLabel"></span><small id="photoHint"></small>
@@ -250,7 +257,8 @@ def main_page(root, site, brand, stations, routes=''):
         {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in FAQ]}]}
     faq = ''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in FAQ)
     about = f'''<footer class="about">
-  <h2>即時看全台火車跑到哪</h2>
+  <h2>火車到哪了？查台鐵即時位置和到站時間</h2>
+  <p>輸入車次就能追蹤列車。想知道常搭的區間車或自強號今天晚幾分鐘，可以在<a href="/delays/">台鐵誤點排行榜</a>輸入站名，對照表訂與預估到站時間。若多班列車同時延誤，可查看<a href="/status/">營運公告與資料更新狀態</a>。</p>
   <p>前往車站接人，可以先查<a href="/live/tra/taipei/">臺北車站的臺鐵班次</a>或<a href="/live/thsr/taipei/">高鐵台北站時刻表</a>。如果只知道起訖站，可以從<a href="/live/route/">台鐵與高鐵路線票價、時刻表</a>找直達車。</p>
   <p>地圖上的箭頭是正在行駛的列車，尖端是行進方向；拉近會看到依車種塗裝畫出的整列車。臺鐵列車依「當天時刻表 + 即時誤點」推算位置，約每分鐘更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。點一下列車可以看下一站、預計到站時間和整班車的停靠站，地圖會跟著它走；按「追蹤視角」鏡頭會貼近列車、地圖跟著轉，讓列車一路朝上往前開。搜尋車站（或點地圖上的車站）會列出接下來 4 小時每班車的開車時間、誤點和現在跑到哪，可以篩對號、區間與順逆行，點一班車就在地圖上追蹤。深夜收班或想看尖峰時段，可以拖曳下方時間軸，依當天時刻表回放任何時段，也能 10 倍、60 倍快轉看全台列車跑來跑去（回放不含捷運）。</p>
   <p>位置是推算值，實際以車站廣播與營運單位公告為準。資料來源：交通部 <a href="https://tdx.transportdata.tw/" rel="noopener">TDX 運輸資料流通服務</a>；軌道形狀與車站位置同樣來自 TDX；底圖 <a href="https://openfreemap.org/" rel="noopener">OpenFreeMap</a> © OpenMapTiles，地圖資料 © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 貢獻者。</p>

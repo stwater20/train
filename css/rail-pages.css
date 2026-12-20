@@ -46,4 +46,5 @@ main,.mast>div,.tail>div{width:min(var(--width),100% - 2 * var(--edge));margin-i
  :root{color-scheme:dark;--bg:#111a21;--ink:#edf2f5;--rule:#33404a;--dim:#afbfc8;--soft:#243340;--page:#19252f;--gold:#edac5b;--link:#87cfff}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media(max-width:350px){.mast nav{font-size:13px;gap:3px}}
 .share-here{display:flex;align-items:center;justify-content:center;margin:16px 0 0;border-radius:7px;border:1px solid currentColor;min-height:44px;font-size:14px;font-weight:620;padding:6px 17px}
