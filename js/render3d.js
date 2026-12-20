@@ -98,7 +98,7 @@ function drawFrame(){
   fctx.fillStyle=vg; fctx.fillRect(0,0,W,H);
 }
 
-function init3D(){
+function init3D(buildValley){
   const BLOCK = STYLE==='block';
   if(!window.THREE){ toast(L('3D 引擎載入失敗，請重新整理頁面','3D engine failed to load, please reload','3Dエンジンを読み込めません。再読み込みしてください'),'bad'); return; }
   const T=THREE;
@@ -683,6 +683,8 @@ function init3D(){
     fragmentShader:'uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunK; varying vec3 vW; void main(){ vec3 d=normalize(vW); float h=max(d.y,0.0); vec3 c=mix(hor,mid,smoothstep(0.0,0.18,h)); c=mix(c,top,smoothstep(0.12,0.75,h)); float s=max(dot(d,sunDir),0.0); c+=sunK*(pow(s,900.0)*1.6+pow(s,24.0)*0.18+pow(s,4.0)*0.06); gl_FragColor=vec4(pow(c,vec3(2.2)),1.0);\n#include <encodings_fragment>\n}'
   });
   const sky=new T.Mesh(new T.SphereGeometry(11000,32,16),skyMat); sky.renderOrder=-10; scene.add(sky);
+  const valleyArt=buildValley?.({T,scene,M,tex,inst,ribbon,skyMat,ANISO});
+  R3x.valleyArt=valleyArt;
 
   /* clouds */
   const clouds=[];
@@ -692,7 +694,7 @@ function init3D(){
     const base=new T.BoxGeometry(1,0.06,0.5); base.translate(0,0.03,0); parts.push(base); return mergeGeos(parts); });
   let cloudN=0;
   const cloudObj=()=> BLOCK ? new T.Mesh(cloudGeos[(cloudN++)%3],cloudMat()) : new T.Sprite(cloudMat());
-  for(let i=0;i<16;i++){ const sp=cloudObj();
+  if(!valleyArt)for(let i=0;i<16;i++){ const sp=cloudObj();
     const a=rnd(500+i)*Math.PI*2, d=3500+rnd(510+i)*4500, mid=fr(END/2);
     sp.position.set(mid.x+Math.cos(a)*(BLOCK?d*0.6:d), BLOCK?1700+rnd(520+i)*900:700+rnd(520+i)*1300, mid.z+Math.sin(a)*(BLOCK?d*0.6:d)); const sc=1200+rnd(530+i)*1500; sp.scale.set(sc,BLOCK?sc:sc*0.45,BLOCK?sc:1); scene.add(sp); clouds.push(sp); }
 
@@ -717,8 +719,11 @@ function init3D(){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(verts,3));
     g.setAttribute('color',new T.Float32BufferAttribute(tint,3));g.setIndex(indices);
-    const mat=new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide});
-    mountMats.push(mat);scene.add(new T.Mesh(g,mat));
+    if(valleyArt)valleyArt.mountains(g,cols);
+    else{
+      const mat=new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide});
+      mountMats.push(mat);scene.add(new T.Mesh(g,mat));
+    }
     let last=-Infinity;
     R3x.valleyNearby=s=>{
       if(Math.abs(s-last)<12)return;
@@ -767,7 +772,7 @@ function init3D(){
   const sceneryStart=scene.children.length;
   const S0=PMIN+30, S1=PMAX-30;
   const prints=makePlatformPrints(T,tex,FONT);
-  const classic=ROUTE.metro?null:classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK});
+  const classic=ROUTE.metro?null:classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt});
   if(classic) R3x.classic=classic;
   if(ROUTE.metro){ buildMetroScene({T,scene,ribbon,inst,M,tex,prints,S0,S1,BLOCK,FONT}); }
   else if(JP){ buildJapan(); }
@@ -782,7 +787,8 @@ function init3D(){
   for(let i=0;i<banks.length-1;i++){
     const a=banks[i],b=banks[i+1],low=i%2||a===16220;
     const level=low?-7:-.025;
-    ribbon(a,b,10,[[-350,level],[-65,level],[65,level],[350,level]],M.ground,{u:1/GS,v:1/GS});
+    if(!valleyArt||!low||a===16220)
+      ribbon(a,b,10,[[-350,level],[-65,level],[65,level],[350,level]],M.ground,valleyArt?{}:{u:1/GS,v:1/GS});
     if(!low){
       ribbon(a,b,4,[[-9,.015],[-2.7,.015]],M.grass,{u:.25,v:.25});
       ribbon(a,b,4,[[2.7,.015],[12,.015]],M.grass,{u:.25,v:.25});
@@ -795,7 +801,7 @@ function init3D(){
     }
   }
   const verge=[];
-  for(let i=0;i<END/2;i++){
+  if(!valleyArt)for(let i=0;i<END/2;i++){
     const s=i*2+rnd(716+i), side=i%2?1:-1;
     if(classic.river(s)||CROSSINGS.some(c=>Math.abs(s-c)<6)||STATIONS.some(st=>s<st.pos+4 && s>st.pos-PL-6)) continue;
     const h=0.18+0.32*rnd(i+157);
@@ -892,6 +898,7 @@ function init3D(){
   inst(new T.BoxGeometry(0.3,7.8,0.3),M.mast,masts,{cast:true});
   inst(new T.BoxGeometry(3.4,0.08,0.08),M.mast,arms,{cast:true});
   inst(new T.BoxGeometry(0.8,0.4,0.8),M.concrete,feet,{receive:true});
+  valleyArt?.overhead(masts);
   const wl=(lat,h,step)=>{ const pts=[]; for(let s=S0;s<=S1;s+=step){ const f=fr(s); pts.push(new T.Vector3(f.x+f.rx*lat,h+f.y,f.z+f.rz*lat)); } line(pts); };
   wl(0,RT+5.45,4); wl(0,RT+6.3,4); wl(3.3,RT+7.7,4);
   }
@@ -940,6 +947,7 @@ function init3D(){
       if(sd>0 && lat<9) continue;
       if(CROSSINGS.some(x=>Math.abs(x-s)<9) && Math.abs(lat)<100) continue;
       const t=rnd(key*29+11), r1=rnd(key*31+7);
+      if(valleyArt&&t<.85){valleyArt.tree(s,lat,0,5+r1*6,key);continue;}
       if(t<0.26){ const h=8+r1*5; palms.push({s,lat,h:0,sy:h}); palmTops.push({s,lat,h:h-0.1,ry:r1*6,sx:0.85+r1*0.3,sy:0.85+r1*0.3,sz:0.85+r1*0.3,c:[0x3f7d36,0x4c8a3c,0x5a9642][(r1*3)|0]}); }
       else if(t<0.85){ const sc=1.8+r1*1.6; trunks.push({s,lat,h:0,sy:2.4+r1}); crowns.push({s,lat,h:2.4+r1+sc*0.75,ry:r1*9,sx:sc*1.15,sy:sc,sz:sc*1.1,c:[0x4a8540,0x5b9550,0x3f7340,0x6a9a48][(r1*4)|0]}); }
       else { const w=7+r1*4, d=6+rnd(key+4)*3; houses.push({s,lat,h:0,sx:d,sy:3.3,sz:w,c:[0xf2ede2,0xe2dccd,0xf0e9d6,0xd8dfe0][(r1*4)|0]}); roofs.push({s,lat,h:3.3,sx:d+0.8,sy:1.4,sz:w+0.6,c:[0x3a7ea6,0x2f8784,0xb0533c,0x7d8a92][(rnd(key+5)*4)|0]}); }
@@ -960,6 +968,7 @@ function init3D(){
   const roofG=new T.BufferGeometry(); { const v=[-0.5,0,-0.5, 0.5,0,-0.5, 0,1,-0.5, -0.5,0,0.5, 0.5,0,0.5, 0,1,0.5];
     const ix=[0,2,1, 3,4,5, 0,3,5, 0,5,2, 1,2,5, 1,5,4]; roofG.setAttribute('position',new T.Float32BufferAttribute(v,3)); roofG.setIndex(ix); const ng=roofG.toNonIndexed(); ng.computeVertexNormals(); roofG.copy(ng); }
   const roofMat=M.metalRoof.clone(); roofMat.side=T.DoubleSide;
+  if(valleyArt)valleyArt.roof(roofG,roofMat);
   inst(roofG,roofMat,roofs,{cast:true});
   if(AL){
     const cone=(r,y0,y1)=>{ const g= BLOCK ? new T.BoxGeometry(r*1.5,(y1-y0)*0.55,r*1.5) : new T.ConeGeometry(r,y1-y0,8); g.translate(0,BLOCK?y0+(y1-y0)*0.3:(y0+y1)/2,0); return g; };
@@ -969,7 +978,7 @@ function init3D(){
   }
 
   /* 軌道旁的花草：江之電是紫陽花，花東線是野花，阿里山是蕨類 */
-  {
+  if(!valleyArt){
     const nearStnX=p=>STATIONS.some(st=>p>st.pos-PL-5 && p<st.pos+35);
     const loopAt=p=>(ROUTE.loops||[]).some(L=>p>L.s-20 && p<L.e+20) || !!ROUTE.double;
     const bush=[], bloom=[];
@@ -1146,6 +1155,7 @@ function init3D(){
   });
 
   if(classic) classic.finish();
+  if(valleyArt)valleyArt.finish(classic);
   if(ROUTE.metro) R3x.showNearby=metroVisibility(T,scene.children.slice(sceneryStart));
 
   /* traffic on the highway */
@@ -1293,7 +1303,7 @@ function init3D(){
     const mid=fr(END*(0.2+f*0.25)); g.position.set(mid.x+(rnd(810+f)-0.5)*500, 60+rnd(820+f)*70+mid.y, mid.z+(rnd(830+f)-0.5)*500); g.userData={vx:(rnd(840+f)-0.5)*14, vz:(rnd(850+f)-0.5)*14, ph:rnd(860+f)*6};
     scene.add(g); birds.push(g); }
   /* 低層雲：讓天空有層次 */
-  for(let i=0;i<14;i++){ const sp=cloudObj(); if(!BLOCK) sp.material.opacity=0.7;
+  if(!valleyArt)for(let i=0;i<14;i++){ const sp=cloudObj(); if(!BLOCK) sp.material.opacity=0.7;
     const a=rnd(900+i)*Math.PI*2, d=1300+rnd(910+i)*1800, mid=fr(END*rnd(920+i));
     sp.position.set(mid.x+Math.cos(a)*d, (BLOCK?960+rnd(930+i)*300:260+rnd(930+i)*300)+mid.y, mid.z+Math.sin(a)*d); const sc=500+rnd(940+i)*700; sp.scale.set(sc,BLOCK?sc:sc*0.38,BLOCK?sc:1); scene.add(sp); clouds.push(sp); }
   /* 太陽光暈 */
@@ -1539,13 +1549,15 @@ function applyEnv(){
   R3.stLights.forEach(l=>l.intensity=L.lamps); if(R3.jpLamp) R3.jpLamp.visible=L.lamps>0.5;
   if(ROUTE.metro) for(const m of R3x.facades) m.emissive.setHex(L.lamps>.5?0xfff9f2:0);
   R3x.classic?.lighting(L.lamps>.5);
+  R3x.valleyArt?.lighting(ENV.key,L);
   if(R3.M.wheel) R3.M.wheel.emissive.setHex(L.lamps>0.5?0xff5fa8:0);
   if(R3.jpFar) R3.jpFar.forEach(m=>{ if(m.userData.base==null) m.userData.base=m.color.getHex(); m.color.setHex(m.userData.base).multiply(new T.Color(L.mt)); if(L.mtO<1) m.color.lerp(new T.Color(L.fog[0]),0.8); });
   if(R3.M.sea) R3.M.sea.color.setHex(ENV.key==='night'?0x223344:ENV.key==='dusk'?0xd8b8a0:ENV.key==='rain'?0x9aa4aa:0xffffff);
   const glow=L.lamps>0.5;
   R3.M.lampStrip.emissive.setHex(L.lamps>0?0xfff3d6:0); R3.M.lampStrip.emissiveIntensity=Math.min(1,L.lamps);
   R3.M.win.emissive.setHex(glow?0xffc873:0); R3.M.wall.emissive.setHex(glow?0xffffff:0);
-  R3.M.steel.roughness = L.rain?0.12:0.28; R3.M.ballast.color.setHex(L.rain?0x9a958c:0xffffff);
+  R3.M.steel.roughness = L.rain?0.12:0.28;
+  R3.M.ballast.color.setHex(R3x.valleyArt?(L.rain?0x6f7e8a:0xbcb1a6):(L.rain?0x9a958c:0xffffff));
   document.body.dataset.env=ENV.key;
 }
 // 分享連結可指定本次發車的天色，但不改寫收件人的偏好，也不跳過解鎖條件。
@@ -1602,6 +1614,7 @@ function render(dt){
   const {renderer,scene,cam,sun,sky,SUNDIR,sig,xings,cars}=R3;
   R3x.classic?.nearby(S.pos);
   R3x.valleyNearby?.(S.pos);
+  R3x.valleyArt?.tick(S.pos,S.t);
   const f=fr(S.pos), th=f.th, dx=f.dx, dz=f.dz, cx=f.x+f.rx*CAMX, cz=f.z+f.rz*CAMX;
   const vibA=Math.min(1,S.v/18), bob=S.v>0.3?(Math.sin(S.t*31)*0.006+Math.sin(S.t*9.7)*0.012)*vibA:0;
   let jolt=0; for(const o of [0,2.1]){ const d=((S.pos-o)%25+25)%25; if(d<0.35) jolt+=(1-d/0.35)*0.012*vibA; }

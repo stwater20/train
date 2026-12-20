@@ -119,9 +119,14 @@ async function prepareCab(){
   const fl=document.fonts ? Promise.all(['700 100px "Noto Sans TC"','500 30px "Noto Sans TC"'].map(f=>document.fonts.load(f,glyphs))).then(()=>document.fonts.ready) : Promise.resolve();
   try{
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
-    await Promise.race([Promise.all([engineReady,fontsReady]),new Promise(r=>setTimeout(r,12000))]);
+    // 進入花東線時才載入山林貼圖。離線或下載不及時仍可用內建地景發車。
+    const artReady=VALLEY&&STYLE==='smooth' ? Promise.race([
+      import('./hualien.js?v=2026122019').then(m=>m.prepare()).catch(err=>console.warn('Valley artwork unavailable',err)),
+      new Promise(resolve=>setTimeout(resolve,6000))
+    ]) : null;
+    const [,,buildValley]=await Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    if(window.THREE) init3D();
+    if(window.THREE) init3D(buildValley);
   }catch(err){ console.error(err); R3=null; }
   loadingCab=false;
   ov.inert=false;
