@@ -324,7 +324,7 @@ js/main.js        主迴圈與啟動
 - 車站頁：每個臺鐵、高鐵車站各有一頁（`/live/tra/hsinchu/`、`/live/thsr/hsinchu/`），打開就是同一張地圖並自動開啟那站的動態（`<body data-st="tra-1210">`），下方是該站的班次統計、首末班車、相鄰車站與常見問題。資料由 `python3 tools/build_live_stations.py`（加 `--fresh` 重抓）產生 `tools/live_stations.json`，要更新班次統計時再跑一次、再 `build_pages.py`。
 - 資料狀態燈：標題列的燈號顯示即時／延遲／暫停；TDX 呼叫次數達上限（Worker 回 502 `{status:429}`）時改用時刻表推算並自動重試，票價查不到也會提示。
 - 3D：右下「3D」切換真實地形（[AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) Terrarium 編碼，免金鑰）加山體陰影並傾斜地圖，遠看時地形加高才看得出中央山脈；網址 `?3d=1`。
-- 路線頁 `/live/route/<起>-<迄>/`（例如 `/live/route/taipei-kaohsiung/`）：以城市為單位（高雄＝臺鐵高雄站＋高鐵左營站、雲林＝臺鐵斗六站＋高鐵雲林站），並列高鐵、台鐵的票價、最快與一般行車時間、首末班、直達時刻表與 FAQ，標題直接帶票價和時間（搜尋「台北到高雄 火車／高鐵／台鐵」時看得到）；打開就在地圖「查路線」查好這段。資料 `tools/live_od.json` 由 `python3 tools/build_live_od.py` 產生（時刻表沿用快取，票價每對查一次、每次間隔 3 秒），頁面在 `tools/live_route.py`。
+- 路線頁 `/live/route/<起>-<迄>/`（例如 `/live/route/taipei-kaohsiung/`）：以城市為單位（高雄＝臺鐵高雄站＋高鐵左營站、雲林＝臺鐵斗六站＋高鐵雲林站），並列高鐵、台鐵的票價、最快與一般行車時間、首末班、直達時刻表與 FAQ，標題直接帶票價和時間（搜尋「台北到高雄 火車／高鐵／台鐵」時看得到）；打開就在地圖「查路線」查好這段。資料 `tools/live_od.json` 由 `python3 tools/build_live_od.py` 產生（優先用定期時刻表標出每班車行駛日，Worker 沒開放 `GeneralTrainTimetable`／`GeneralTimetable` 時退回當天時刻表、文字改寫成「平日約」；票價每對查一次、每次間隔 3 秒），頁面在 `tools/live_route.py`。
 - 右上「配樂」：貼上 YouTube 網址在左下小視窗播放（可拖曳、縮小），被追蹤的列車跟著節拍發光、擴散光環、車頭燈往前打，畫面四周泛出列車顏色。YouTube 的聲音讀不到，節拍用播放時間 × BPM 推算；在拍點連點「跟拍」會算出 BPM 與起拍，每支影片記在 localStorage。程式在 `js/live-music.js`，對外只提供 `window.liveBeat`。
 - 右上「工具」選單：火車駕駛模擬器與 SecTools.tw 的其他小工具（帶 utm），贊助連到 https://sectools.tw/support。
 - 淺色／深色：整個網站共用 `localStorage.theme`（預設跟系統），首頁、捷運導覽與即時地圖都有切換鈕；駕駛中的駕駛室固定深色。

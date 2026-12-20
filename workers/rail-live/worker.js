@@ -29,6 +29,9 @@ const ROUTES = [
   // 每日時刻表（推算位置用）
   [/^\/v3\/Rail\/TRA\/DailyTrainTimetable\/Today$/, 1800],
   [/^\/v2\/Rail\/THSR\/DailyTimetable\/Today$/, 1800],
+  // 定期時刻表（路線頁用：每班車的行駛日；只在產生網站時抓）
+  [/^\/v3\/Rail\/TRA\/GeneralTrainTimetable$/, 86400],
+  [/^\/v2\/Rail\/THSR\/GeneralTimetable$/, 86400],
   // 起訖站票價（查路線用）
   [/^\/v3\/Rail\/TRA\/ODFare\/\w+\/to\/\w+$/, 86400],
   [/^\/v2\/Rail\/THSR\/ODFare\/\w+\/to\/\w+$/, 86400],

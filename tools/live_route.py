@@ -41,6 +41,57 @@ def median(xs):
     return xs[len(xs) // 2]
 
 
+DAYS = '一二三四五六日'
+
+
+def runs(r, d):
+    """這班車星期 d（0=週一）有沒有開；沒有行駛日資料就當每天都開"""
+    return len(r) < 6 or r[5][d] == '1'
+
+
+def daytxt(m):
+    if not m or m == '1111111':
+        return '每日'
+    if m == '1111100':
+        return '週一至五'
+    if m == '0000011':
+        return '週六、日'
+    return '週' + '、'.join(DAYS[i] for i, c in enumerate(m) if c == '1')
+
+
+def service(rows):
+    """班次數、首末班依平日（週三）班表；週末多開或少開時另外寫"""
+    wk = [r for r in rows if runs(r, 2)] or rows
+    fri, sat, sun = (sum(runs(r, d) for r in rows) for d in (4, 5, 6))
+    n = len(wk)
+    end = max(fri, sat, sun)
+    if not any(len(r) > 5 for r in rows):   # 只有某個平日的時刻表，不知道週末
+        cnt = f'平日約 {n} 班'
+    elif end == n and min(sat, sun) == n:
+        cnt = f'每天約 {n} 班'
+    else:
+        cnt = f'平日約 {n} 班、週五週末約 {min(fri, sat, sun)}～{end} 班'
+    return {'n': n, 'cnt': cnt, 'first': wk[0][0], 'last': wk[-1][0], 'typ_rows': wk}
+
+
+def fastnote(r):
+    """最快那班若不是每天開，註明行駛日"""
+    return '' if len(r) < 6 or r[5] == '1111111' else f'，{daytxt(r[5])}行駛'
+
+
+def source(od):
+    """資料來源說明：有定期時刻表（每班車的行駛日）或只有某一天的時刻表"""
+    if od.get('general'):
+        return '依臺鐵、高鐵定期時刻表整理，每班車標出行駛日'
+    d = od['v']
+    try:
+        import datetime
+        wd = '一二三四五六日'[datetime.date.fromisoformat(d).weekday()]
+        return f'依 {d}（週{wd}）的時刻表整理'
+    except ValueError:
+        return f'依 {d} 的時刻表整理'
+
+
 def pname(od, k):
     a, b = k.split('-')
     return f'{od["nodes"][a]["name"]}到{od["nodes"][b]["name"]}'
@@ -72,14 +123,16 @@ def summary(od, key):
         else:
             main = min(groups, key=lambda l: (groups[l]['fare'] or [10 ** 9])[0])
             mainfare = groups[main]['fare']
-        R['tra'] = {'rows': rows, 'n': len(rows), 'fast': min(rows, key=lambda r: r[1] - r[0]), 'groups': groups,
-                    'main': main, 'mainfare': mainfare, 'typ': median([r[1] - r[0] for r in (exp or rows)]),
+        sv = service(rows)
+        R['tra'] = {'rows': rows, **sv, 'fast': min(rows, key=lambda r: r[1] - r[0]), 'groups': groups,
+                    'main': main, 'mainfare': mainfare, 'typ': median([r[1] - r[0] for r in ([r for r in exp if runs(r, 2)] or exp or rows)]),
                     'km': next((g['fare'][2] for g in groups.values() if g['fare'] and g['fare'][2]), None)}
     if 'thsr' in p:
         x, y = sorted([A['thsr'][1], B['thsr'][1]])
         rows = p['thsr']
-        R['thsr'] = {'rows': rows, 'n': len(rows), 'fast': min(rows, key=lambda r: r[1] - r[0]),
-                     'typ': median([r[1] - r[0] for r in rows]), 'fare': od['fares'].get(f'thsr-{x}-{y}', {})}
+        sv = service(rows)
+        R['thsr'] = {'rows': rows, **sv, 'fast': min(rows, key=lambda r: r[1] - r[0]),
+                     'typ': median([r[1] - r[0] for r in sv['typ_rows']]), 'fare': od['fares'].get(f'thsr-{x}-{y}', {})}
     return R
 
 
@@ -93,11 +146,11 @@ def title_of(R):
     tp = t['mainfare'][0] if t and t['mainfare'] else None
     hp = h['fare'].get('std') if h else None
     if t and h and tp and hp:
-        return f'{A}到{B}火車：高鐵 {hp} 元 {fd(h["fast"], True)}、台鐵 {tp} 元 {fd(t["fast"], True)}｜時刻表票價'
+        return f'{A}到{B}火車：高鐵 {hp} 元最快{fd(h["fast"], True)}、台鐵 {tp} 元最快{fd(t["fast"], True)}｜票價時刻表'
     if h and hp and not t:
-        return f'{A}到{B}高鐵：{hp} 元、最快 {fd(h["fast"], True)}｜每天 {h["n"]} 班時刻表'
+        return f'{A}到{B}高鐵：{hp} 元、最快 {fd(h["fast"], True)}｜{h["cnt"].split("、")[0]}時刻表'
     if t and tp:
-        return f'{A}到{B}火車：台鐵{t["main"]} {tp} 元、最快 {fd(t["fast"], True)}｜每天 {t["n"]} 班時刻表'
+        return f'{A}到{B}火車：台鐵{t["main"]} {tp} 元、最快 {fd(t["fast"], True)}｜{t["cnt"].split("、")[0]}時刻表'
     return f'{A}到{B}火車時刻表、票價與行車時間'
 
 
@@ -122,11 +175,12 @@ def hsr_fares(h):
 
 def table(od, sysk, rows):
     lim = rows[:140]
+    days = any(len(r) > 5 for r in rows)
     name = lambda r: od['types'].get(r[2], '') if sysk == 'tra' else '高鐵'
     tr = ''.join(f'<tr><td>{hm(r[0])}</td><td>{hm(r[1])}</td><td>{dur(r[1] - r[0])}</td>'
-                 f'<td><a href="/live/#{sysk}-{r[3]}">{escape(name(r))} {r[3]}</a></td><td>{escape(r[4])}</td></tr>' for r in lim)
+                 f'<td><a href="/live/#{sysk}-{r[3]}">{escape(name(r))} {r[3]}</a></td><td>{escape(r[4])}</td>' + (f'<td>{daytxt(r[5])}</td>' if days else '') + '</tr>' for r in lim)
     more = f'<p class="bnote">共 {len(rows)} 班，列出前 {len(lim)} 班。</p>' if len(rows) > len(lim) else ''
-    return ('<div class="ttwrap"><table class="tt"><thead><tr><th>開車</th><th>到達</th><th>行車時間</th><th>車次</th><th>終點</th></tr></thead>'
+    return ('<div class="ttwrap"><table class="tt"><thead><tr><th>開車</th><th>到達</th><th>行車時間</th><th>車次</th><th>終點</th>' + ('<th>行駛日</th>' if days else '') + '</tr></thead>'
             f'<tbody>{tr}</tbody></table></div>{more}')
 
 
@@ -140,27 +194,27 @@ def route_page(root, site, brand, od, stations, key):
     bits = []
     if h:
         bits.append(f'搭高鐵（{A["thsr"][0]}→{B["thsr"][0]}）最快 {fd(h["fast"])}、標準車廂 {h["fare"].get("std")} 元'
-                    + (f'、自由座 {h["fare"]["free"]} 元' if h['fare'].get('free') else '') + f'，每天 {h["n"]} 班')
+                    + (f'、自由座 {h["fare"]["free"]} 元' if h['fare'].get('free') else '') + f'，{h["cnt"]}')
     if t:
         bits.append(f'搭台鐵（{A["tra"][0]}→{B["tra"][0]}）' + (f'{t["main"]} {t["mainfare"][0]} 元、' if t['mainfare'] else '')
-                    + f'最快 {fd(t["fast"])}（{ty(t["fast"])} {t["fast"][3]} 次），每天 {t["n"]} 班直達')
-    desc = f'{an}到{bn}：' + '；'.join(bits) + f'。首末班、完整時刻表與票價依 {od["v"]} 時刻表整理，地圖上看列車現在跑到哪。'
+                    + f'最快 {fd(t["fast"])}，{t["cnt"]}直達')
+    desc = f'{an}到{bn}：' + '；'.join(bits) + f'。班次{source(od)}，週末與連假會加開或停駛，當天班次與誤點看地圖。'
 
     faq, price, long_, cnt = [], [], [], []
     if h:
         price.append(f'高鐵{A["thsr"][0]}到{B["thsr"][0]}{hsr_fares(h)}')
-        long_.append(f'高鐵最快 {fd(h["fast"])}（{h["fast"][3]} 次，{hm(h["fast"][0])} 開），一般約 {dur(h["typ"])}')
-        cnt.append(f'高鐵每天 {h["n"]} 班直達，首班 {hm(h["rows"][0][0])}、末班 {hm(h["rows"][-1][0])}')
+        long_.append(f'高鐵最快 {fd(h["fast"])}（{h["fast"][3]} 次，{hm(h["fast"][0])} 開{fastnote(h["fast"])}），一般約 {dur(h["typ"])}')
+        cnt.append(f'高鐵{h["cnt"]}直達，平日首班 {hm(h["first"])}、末班 {hm(h["last"])}')
     if t:
         price.append(f'台鐵{A["tra"][0]}到{B["tra"][0]}{tra_fares(t)}' + (f'，距離 {round(t["km"])} 公里' if t['km'] else ''))
-        long_.append(f'台鐵最快 {fd(t["fast"])}（{ty(t["fast"])} {t["fast"][3]} 次，{hm(t["fast"][0])} 開），{t["main"]}一般約 {dur(t["typ"])}')
+        long_.append(f'台鐵最快 {fd(t["fast"])}（{ty(t["fast"])} {t["fast"][3]} 次，{hm(t["fast"][0])} 開{fastnote(t["fast"])}），{t["main"]}一般約 {dur(t["typ"])}')
         if '區間車' in t['groups'] and t['main'] != '區間車':
             long_.append(f'區間車約 {dur(median(t["groups"]["區間車"]["durs"]))}')
-        kinds = '、'.join(f'{l} {g["n"]} 班' for l, g in sorted(t['groups'].items(), key=lambda kv: -kv[1]['n']))
-        cnt.append(f'台鐵每天 {t["n"]} 班直達（{kinds}），首班 {hm(t["rows"][0][0])}、末班 {hm(t["rows"][-1][0])}')
+        kinds = '、'.join(f'{l}約 {g["n"]} 班' for l, g in sorted(t['groups'].items(), key=lambda kv: -kv[1]['n']))
+        cnt.append(f'台鐵{t["cnt"]}直達（{kinds}），平日首班 {hm(t["first"])}、末班 {hm(t["last"])}')
     faq.append((f'{an}到{bn}火車票多少錢？', '；'.join(price) + '。以上為單程全票，早鳥、學生、回數票等優惠以訂票系統為準。'))
     faq.append((f'{an}到{bn}要多久？', '；'.join(long_) + '。'))
-    faq.append((f'{an}到{bn}一天有幾班車？首班、末班幾點？', '；'.join(cnt) + '。平日與假日班次略有不同，以當天時刻表為準。'))
+    faq.append((f'{an}到{bn}一天有幾班車？首班、末班幾點？', '；'.join(cnt) + '。週五、週日與連假常有加開或停駛，以當天時刻表為準。'))
     if t and h and t['mainfare'] and h['fare'].get('std'):
         gap = max(0, (t['fast'][1] - t['fast'][0]) - (h['fast'][1] - h['fast'][0]))
         note = [f'{n["name"]}的高鐵站是{n["thsr"][0]}站' for n in (A, B) if n['thsr'][0] != n['tra'][0]]
@@ -178,19 +232,19 @@ def route_page(root, site, brand, od, stations, key):
         cards.append(
             f'<section class="rcard"><h2><i class="dot hsr"></i>高鐵：{escape(A["thsr"][0])}站 → {escape(B["thsr"][0])}站</h2><dl class="stinfo">'
             f'<div><dt>票價</dt><dd>{fare_line}</dd></div>'
-            f'<div><dt>最快</dt><dd><b>{fd(h["fast"])}</b>（{h["fast"][3]} 次 {hm(h["fast"][0])}→{hm(h["fast"][1])}）・一般約 {dur(h["typ"])}</dd></div>'
-            f'<div><dt>班次</dt><dd>每天 {h["n"]} 班・首班 {hm(h["rows"][0][0])}・末班 {hm(h["rows"][-1][0])}</dd></div></dl>'
+            f'<div><dt>最快</dt><dd><b>{fd(h["fast"])}</b>（{h["fast"][3]} 次 {hm(h["fast"][0])}→{hm(h["fast"][1])}{fastnote(h["fast"])}）・一般約 {dur(h["typ"])}</dd></div>'
+            f'<div><dt>班次</dt><dd>{h["cnt"]}・平日首班 {hm(h["first"])}・末班 {hm(h["last"])}</dd></div></dl>'
             f'{table(od, "thsr", h["rows"])}</section>')
     if t:
         rows = ''.join(
             f'<div><dt>{escape(l)}</dt><dd>' + (f'<b>{g["fare"][0]}</b> 元・孩童 {g["fare"][1]} 元・' if g['fare'] and g['fare'][0] else '')
-            + f'每天 {g["n"]} 班・約 {dur(median(g["durs"]))}</dd></div>'
+            + f'約 {g["n"]} 班・約 {dur(median(g["durs"]))}</dd></div>'
             for l, g in sorted(t['groups'].items(), key=lambda kv: min(kv[1]['durs'])))
         km = f'・{round(t["km"])} 公里' if t['km'] else ''
         cards.append(
             f'<section class="rcard"><h2><i class="dot tra"></i>台鐵：{escape(A["tra"][0])}站 → {escape(B["tra"][0])}站</h2><dl class="stinfo">{rows}'
-            f'<div><dt>最快</dt><dd><b>{fd(t["fast"])}</b>（{escape(ty(t["fast"]))} {t["fast"][3]} 次 {hm(t["fast"][0])}→{hm(t["fast"][1])}）</dd></div>'
-            f'<div><dt>班次</dt><dd>每天 {t["n"]} 班直達・首班 {hm(t["rows"][0][0])}・末班 {hm(t["rows"][-1][0])}{km}</dd></div></dl>'
+            f'<div><dt>最快</dt><dd><b>{fd(t["fast"])}</b>（{escape(ty(t["fast"]))} {t["fast"][3]} 次 {hm(t["fast"][0])}→{hm(t["fast"][1])}{fastnote(t["fast"])}）</dd></div>'
+            f'<div><dt>班次</dt><dd>{t["cnt"]}直達・平日首班 {hm(t["first"])}・末班 {hm(t["last"])}{km}</dd></div></dl>'
             f'{table(od, "tra", t["rows"])}</section>')
 
     # 相關連結：回程、兩端車站頁、同起點／同終點的其他路線
@@ -222,7 +276,7 @@ def route_page(root, site, brand, od, stations, key):
         f'<h2>{escape(an)}到{escape(bn)}火車：高鐵、台鐵票價與時刻表</h2>',
         f'<p>{escape(desc)}</p>',
         ''.join(cards),
-        f'<p class="bnote">時刻依 {od["v"]} 的時刻表整理，只列直達車；平日、假日與加開班次以當天時刻表為準，票價以訂票系統為準。訂票：{book}</p>',
+        f'<p class="bnote">{source(od)}，只列直達車；週五、週日、連假加開與臨時停駛以當天時刻表為準，票價以訂票系統為準。訂票：{book}</p>',
         f'<h2>常見問題</h2><dl class="faq">{faq_html}</dl>',
         f'<h2>相關路線與車站</h2><p class="stlinks">{"".join(stl)}</p>',
         f'<h3>從{escape(an)}出發</h3><p class="stlinks">{links(from_a)}</p>' if from_a else '',

@@ -7,7 +7,7 @@
     python3 tools/build_live_od.py          # 用快取
     python3 tools/build_live_od.py --fresh  # 重新下載時刻表與票價
 """
-import json, re, sys, time, urllib.request
+import json, re, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -57,10 +57,40 @@ def fetch(path):
     return None
 
 
+def try_get(path, fresh):
+    """Worker 白名單沒有這個路徑（404）就直接跳過，不要重試五次"""
+    f = CACHE / (path.strip('/').replace('/', '_') + '.json')
+    if not f.exists() or fresh:
+        try:
+            req = urllib.request.Request(API + path, headers={'User-Agent': 'train-sim-build', 'Origin': 'https://train.sectools.tw'})
+            raw = urllib.request.urlopen(req, timeout=120).read().decode('utf-8')
+            data = json.loads(raw)
+            f.write_text(raw, encoding='utf-8')
+            return data
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                print('skip', path, '（Worker 尚未開放）')
+                return None
+        except Exception:
+            pass
+    try:
+        return get(path, fresh)
+    except BaseException as e:   # build_live.get 失敗會 sys.exit
+        print('skip', path, e)
+        return None
+
+
+def days(t):
+    """ServiceDay → 'MTWTFSS' 七個 0/1"""
+    sd = t.get('ServiceDay') or t.get('ServiceDays') or {}
+    names = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+    return ''.join('1' if sd.get(n) else '0' for n in names) if sd else '1111111'
+
+
 def trips(timetable, a, b):
     """所有先停 a 再停 b 的直達車：[(開車秒, 到達秒, 車種, 車次, 往哪)]"""
     rows = []
-    for no, code, head, stops in timetable:
+    for no, code, head, stops, dd in timetable:
         ia = next((i for i, s in enumerate(stops) if s[0] == a), -1)
         ib = next((i for i, s in enumerate(stops) if s[0] == b), -1)
         if ia < 0 or ib <= ia:
@@ -68,7 +98,7 @@ def trips(timetable, a, b):
         dep, arr = stops[ia][2], stops[ib][1]
         if arr < dep:
             arr += 86400
-        rows.append([dep, arr, code, no, head])
+        rows.append([dep, arr, code, no, head] + ([dd] if dd else []))
     if rows:   # 環島列車繞一大圈才到，比最快的慢很多就不算直達
         best = min(r[1] - r[0] for r in rows)
         rows = [r for r in rows if not (r[1] - r[0] > best * 2.5 and r[1] - r[0] > best + 3600)]
@@ -79,20 +109,27 @@ def main():
     fresh = '--fresh' in sys.argv
     tra_st = {s['StationName']['Zh_tw']: s['StationID'] for s in get('/v3/Rail/TRA/Station', fresh)['Stations']}
     hsr_st = {s['StationName']['Zh_tw']: s['StationID'] for s in get('/v2/Rail/THSR/Station', fresh)}
+    # 優先用定期時刻表（每班車有行駛日）；Worker 沒開放時退回當天時刻表
+    general = try_get('/v3/Rail/TRA/GeneralTrainTimetable', fresh)
+    hgeneral = try_get('/v2/Rail/THSR/GeneralTimetable', fresh)
     tt = get('/v3/Rail/TRA/DailyTrainTimetable/Today', fresh)
+    use = bool(general and hgeneral)
     tra_tt = []
-    for t in tt['TrainTimetables']:
-        info = t['TrainInfo']
-        stops = [(s['StationID'], sec(s['ArrivalTime']), sec(s['DepartureTime'])) for s in t['StopTimes']]
+    for t in (general['TrainTimetables'] if use else tt['TrainTimetables']):
+        t = t.get('GeneralTimetable', t)
+        info = t.get('TrainInfo') or t.get('GeneralTrainInfo')
+        stops = [(s['StationID'], sec(s.get('ArrivalTime') or s['DepartureTime']), sec(s.get('DepartureTime') or s['ArrivalTime'])) for s in t['StopTimes']]
         for i in range(1, len(stops)):   # 跨午夜
             while stops[i][1] < stops[i - 1][2] - 43200:
                 stops[i] = (stops[i][0], stops[i][1] + 86400, stops[i][2] + 86400)
-        tra_tt.append((info['TrainNo'], str(info['TrainTypeCode']), info['EndingStationName']['Zh_tw'], stops))
+        tra_tt.append((info['TrainNo'], str(info['TrainTypeCode']), info['EndingStationName']['Zh_tw'], stops, days(t) if use else None))
     hsr_tt = []
-    for t in get('/v2/Rail/THSR/DailyTimetable/Today', fresh):
-        info = t['DailyTrainInfo']
+    for t in (hgeneral if use else get('/v2/Rail/THSR/DailyTimetable/Today', fresh)):
+        t = t.get('GeneralTimetable', t)
+        info = t.get('DailyTrainInfo') or t.get('GeneralTrainInfo')
         stops = [(s['StationID'], sec(s.get('ArrivalTime') or s['DepartureTime']), sec(s['DepartureTime'])) for s in t['StopTimes']]
-        hsr_tt.append((info['TrainNo'], 'hsr', info['EndingStationName']['Zh_tw'], stops))
+        hsr_tt.append((info['TrainNo'], 'hsr', info['EndingStationName']['Zh_tw'], stops, days(t) if use else None))
+    print('定期時刻表' if use else '當天時刻表（Worker 尚未開放定期時刻表）')
 
     nodes = {}
     for slug, name, tra, hsr in NODES:
@@ -142,7 +179,7 @@ def main():
             fares[f'thsr-{x}-{y}'] = {'std': g(1, 1), 'biz': g(1, 2), 'free': g(1, 3), 'child': g(9, 1)}
         if i % 25 == 0:
             print(f'  fares {i}/{len(need)}')
-    out = {'v': tt.get('UpdateTime', '')[:10], 'types': TYPE, 'nodes': nodes, 'pairs': pairs, 'fares': fares}
+    out = {'v': ((general or {}).get('UpdateTime') if use else tt.get('UpdateTime', ''))[:10], 'general': use, 'types': TYPE, 'nodes': nodes, 'pairs': pairs, 'fares': fares}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(f'-> {OUT} ({OUT.stat().st_size // 1024} KB)')
 
