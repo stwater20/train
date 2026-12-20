@@ -26,9 +26,19 @@ async function main(){
         const port=document.querySelector('#port');
         return document.activeElement===port&&Math.abs(port.getBoundingClientRect().top)<3;
       },null,{timeout:5000});
-      await page.locator('.night').scrollIntoViewIfNeeded();
-      await page.waitForFunction(()=>!document.querySelector('.night').classList.contains('offscreen'));
-      assert.equal(await page.locator('.express').evaluate(n=>getComputedStyle(n).animationPlayState),width===320?'paused':'running');
+      // Exercise the animated objects themselves, including reduced motion on small phones.
+      for(const selector of ['.harbor .launch','.postflight .plane','.night .express']){
+        const scene=page.locator(selector).locator('xpath=ancestor::figure');
+        await scene.scrollIntoViewIfNeeded();
+        await page.waitForFunction(sel=>!document.querySelector(sel).closest('figure').classList.contains('offscreen'),selector);
+        const movement=await page.locator(selector).evaluate(async node=>{
+          const position=()=>getComputedStyle(node).transform;
+          const before=position();
+          await new Promise(resolve=>setTimeout(resolve,160));
+          return before!==position();
+        });
+        assert.equal(movement,width!==320,selector);
+      }
       const stamp=page.locator('#stamp');
       await stamp.click();
       assert.ok(await stamp.locator('.seal').isVisible());

@@ -37,12 +37,12 @@ figure svg{display:block;width:100%;min-width:640px;position:relative;left:50%;t
 .clouds{animation:drift 24s ease-in-out infinite alternate}
 .ship{animation:float 4s ease-in-out infinite alternate}
 .blink{animation:pulse 1.6s infinite}
-.beam{transform-origin:1117px 178px;animation:sweep 8s ease-in-out infinite alternate}
+.beam{transform-origin:1117px 178px;animation:sweep 3.6s ease-in-out infinite alternate}
 .birds{animation:cross 35s linear -15s infinite}
 #gull path{animation:flap 1.6s ease-in-out infinite alternate}
-#ripples g{animation:glitter 3s ease-in-out infinite alternate}
+#ripples g{animation:glitter 1.55s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translateX(-90px)}}
-@keyframes float{to{transform:translateY(-3px)}}
+@keyframes float{to{transform:translateY(-6px)}}
 @keyframes sweep{from{transform:rotate(-9deg);opacity:.12}to{transform:rotate(16deg)}}
 @keyframes cross{from{transform:translate(-30px,150px)}to{transform:translate(1580px,80px)}}
 @keyframes flap{to{transform:scaleY(-.6)}}
@@ -124,3 +124,47 @@ body:not(.paused) #stamp[aria-pressed=true] .seal{animation:press .35s ease-out}
 .offscreen *{animation-play-state:paused!important}
 .paused *,.paused *:before,.paused *:after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){body:not(.playing) *,body:not(.playing) *:before,body:not(.playing) *:after{animation-play-state:paused!important}}
+
+/* 海風、引水艇、飛往日本的信 */
+.motes .petal{top:var(--height);left:-32px;width:var(--size);height:calc(.54 * var(--size));background:none;box-shadow:none;animation:wind var(--duration) linear var(--start) infinite}
+.petal:before{content:"";position:absolute;inset:0;border-radius:92% 8% 84% 16%;background:linear-gradient(165deg,#fffae8 10%,#ffded1 51%,#f69378 54%,#ffb7a3 85%);animation:turn 2.6s ease-in-out var(--start) infinite alternate}
+@keyframes wind{
+  0%{transform:translate(0,0)}
+  25%{transform:translate(28vw,-6vh)}
+  55%{transform:translate(56vw,7vh)}
+  78%{transform:translate(81vw,1vh)}
+  100%{transform:translate(calc(100vw + 68px),10vh)}
+}
+@keyframes turn{0%{transform:rotate(30deg) scaleY(.3)}42%{transform:rotate(-45deg)}75%{transform:rotate(10deg) scaleY(.2)}100%{transform:rotate(120deg)}}
+.launch{animation:sail 13s linear -5.4s infinite}
+.hull{transform-origin:50px 0;animation:bob .92s ease-in-out infinite alternate}
+.wake{animation:foam .65s ease-in-out infinite alternate}
+@keyframes sail{from{transform:translate(-124px,335px)}to{transform:translate(1590px,358px)}}
+@keyframes bob{from{transform:translateY(-4px) rotate(-3deg)}to{transform:translateY(2px) rotate(1deg)}}
+@keyframes foam{from{transform:scale(1.05,.7);opacity:.58}to{transform:scale(.96,1.17);opacity:.95}}
+.postflight{margin:0 0 2.1em}
+.postflight svg{min-width:0}
+.plane{animation:fly 6s ease-in-out -3s infinite}
+.postmark{animation:trace 1.6s linear infinite}
+@keyframes trace{to{stroke-dashoffset:-42}}
+@keyframes fly{
+  0%{transform:translate(44px,62px) rotate(-15deg);opacity:0}
+  12%{opacity:1}
+  23%{transform:translate(146px,33px) rotate(12deg)}
+  52%{transform:translate(306px,75px) rotate(8deg)}
+  75%{transform:translate(452px,32px) rotate(-13deg)}
+  89%{opacity:1}
+  100%{transform:translate(570px,14px) rotate(-16deg);opacity:0}
+}
+#fireworks>g{animation:bloom 4.6s ease-out var(--delay) infinite;transform-origin:0 0}
+@keyframes bloom{
+  0%,52%,100%{transform:translate(var(--x),var(--y)) scale(.04);opacity:0}
+  3%{opacity:1}
+  22%{transform:translate(var(--x),var(--y)) scale(.87);opacity:1}
+  51%{transform:translate(var(--x),calc(var(--y) + 15px)) scale(1);opacity:0}
+}
+@media(max-width:760px){
+  .postflight{margin-inline:-12px}
+  .harbor svg{min-width:min(820px,170vw)}
+  .night svg{min-width:868px}
+}

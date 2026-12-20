@@ -106,3 +106,28 @@ if('IntersectionObserver' in window){
   });
   document.querySelectorAll('figure,.motes,.stars').forEach(scene=>scenes.observe(scene));
 }
+
+// Keep petals below the eyes and leave the text clear.
+for(let i=0;i<15;i++){
+  const petal=document.createElement('i');
+  petal.className='petal';
+  const duration=6+random(6);
+  petal.style.cssText='--height:'+(40+random(24))+'%;--size:'+(10+random(17))+'px;--duration:'+duration+'s;--start:-'+duration*i/15+'s';
+  document.querySelector('.motes').append(petal);
+}
+
+function firework(x,y,radius,delay,color){
+  const group=svg(document.querySelector('#fireworks'),'g',{
+    style:'--x:'+x+'px;--y:'+y+'px;--delay:-'+delay+'s',fill:color
+  });
+  for(let i=0;i<28;i++){
+    const ray=svg(group,'g',{transform:'rotate('+i*360/28+')'});
+    const r=radius*(.72+random(.28));
+    svg(ray,'path',{d:'M-1 12Q-2 2 0 -'+r+'Q3 3 1 12',opacity:.32});
+    svg(ray,'circle',{cy:-r,r:2.5});
+    svg(ray,'circle',{cy:-r*.6,r:1.7,fill:'#fff4c1'});
+  }
+}
+firework(480,69,56,.8,'#ffb37f');
+firework(853,76,68,3.1,'#f9b5a5');
+firework(1090,112,40,1.9,'#a0e4ff');
