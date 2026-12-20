@@ -1,0 +1,131 @@
+/* Native selector stays accessible on touch screens and with a keyboard. */
+.rail-lang{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 9px;flex:none;font:600 13px/1.2 system-ui,sans-serif;white-space:nowrap;letter-spacing:0;color:inherit;cursor:pointer;border:1px solid color-mix(in srgb,currentColor 19%,transparent);border-radius:9px;box-sizing:border-box}
+.rail-lang:after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg)}
+.rail-lang select{display:block!important;position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer;margin:0!important;min-width:0!important}
+.rail-lang:focus-within{outline:2px solid #d88413;outline-offset:3px}
+.rail-lang:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+.live .bar .rail-lang{min-height:40px;padding:0 11px;border-radius:28px;background:var(--soft)}
+@media(max-width:760px){.live .bar .rail-lang{min-height:36px;font-size:12px;gap:5px;padding-inline:8px}}
+@media(max-width:399px){
+ .live .bar .feed span,.live .bar .feed.warn span,.live .bar .feed.bad span{display:none}
+ .live .bar .feed{height:30px;width:30px;justify-content:center}
+}
+@media(max-width:349px){
+ .live .bar .rail-lang{min-height:34px;font-size:11px;gap:4px;padding-inline:6px}
+}
+html[data-theme=light] .metro-gate .dispatch summary{color:#23394a}
+html:lang(en) .metro-gate nav.platform a:nth-child(2){flex:1;min-width:0}
+html .metro-gate nav.platform{gap:9px}
+html .metro-gate nav.platform .rail-lang{padding-inline:7px}
+@media(max-width:540px){html .metro-gate nav.platform a:nth-child(3){display:none}}
+.mast>div{column-gap:clamp(10px,1.7vw,24px)}
+.mast .rail-lang{border-radius:24px}
+.guide header .rail-lang{margin-left:0}
+.guide .rail-lang span{display:inline}
+html:lang(en) :is(.guide,.rail-delays,.rail-status,.rail-fleet,.rail-museum){word-break:normal;overflow-wrap:anywhere}
+html:lang(en) .guide .station-face h1{letter-spacing:-.035em;font-size:clamp(26px,3.6vw,52px);line-height:1.1}
+html:lang(en) .guide .heading h1,html:lang(en) .metro-gate .heading h1{letter-spacing:-.03em;font-size:clamp(25px,4.1vw,52px);line-height:1.12}
+html:lang(en) .guide .hero h1{font-size:clamp(30px,4vw,54px);letter-spacing:-.03em}
+html:lang(en) .guide .board small{display:block;margin-left:0}
+html:lang(en) .guide .line-tabs{overflow-x:auto;justify-content:safe center}
+html:lang(en) .guide .line-tabs a{letter-spacing:0}
+html:lang(en) .guide .matrix th{white-space:normal;line-height:1.2}
+html:lang(en) .guide .matrix th span{writing-mode:horizontal-tb;display:block;width:92px}
+html:lang(en) .guide .matrix th[scope=row]{min-width:110px}
+html:lang(en) .guide .fares th,html:lang(en) .guide .fares td{white-space:normal}
+html:lang(en) .guide .facts dd{font-size:clamp(20px,3vw,34px)}
+html:lang(en) .guide .facts dd small{font-size:13px}
+html:lang(en) .guide :is(.start,.action,.jump a){letter-spacing:0}
+html:lang(en) .guide .quick{flex-wrap:wrap}
+html:lang(en) .live .tt{min-width:530px}
+html:lang(en) .live .stinfo dt{width:auto;min-width:85px}
+html:lang(en) .live .stats dt{letter-spacing:0}
+html:lang(en) .live .tabs button{padding-inline:3px;font-size:13px;letter-spacing:0}
+html:lang(en) .live .toggles,html:lang(en) .live .rail-menu,html:lang(en) .live .board .choices{flex-wrap:wrap}
+html:lang(en) .live .toggles label{font-size:12px}
+html:lang(en) .live .stlinks a{white-space:normal}
+html:lang(en) .live .ttwrap{overflow:auto}
+html:lang(en) .live .rank-head h2,html:lang(en) .live .rank-foot{font-size:13px}
+html:lang(en) .live .rank-head a{white-space:nowrap}
+html:lang(en) .live .side{overflow-wrap:anywhere}
+html:lang(en) .live .side input{min-width:0}
+html:lang(en) .live .side .tabs button{font-size:12px}
+html:not(:lang(zh)) :is(.rail-fleet,.rail-status,.rail-delays,.rail-museum) h1{letter-spacing:-.035em;line-height:1.1;font-size:clamp(30px,5vw,64px)}
+html:not(:lang(zh)) .mast a{letter-spacing:0}
+@media(max-width:850px){
+ .mast>div{flex-wrap:wrap;gap:0 9px;min-height:0}
+ .mast .logo{height:58px;font-size:17px}
+ .mast .rail-lang{margin-left:auto;min-height:36px}
+ .mast button{margin-left:0}
+ .mast nav{order:1;flex-basis:100%;justify-content:space-between;font-size:14px;gap:6px;overflow-x:auto}
+ .mast nav a{height:44px}
+ html:lang(en) .guide .brand span,html:lang(ja) .guide .brand span{display:none}
+ html:lang(en) .guide .headrow{flex-wrap:wrap}
+}
+@media(max-width:620px){
+ .guide header nav.wrap{gap:7px}
+ .guide header .lookup{min-width:0}
+ .guide header .rail-lang{padding:0 7px;min-height:35px;font-size:12px}
+ .guide header .section-name{white-space:nowrap}
+ html:lang(en) .guide .station-face h1{max-width:100%;font-size:clamp(24px,7.4vw,36px)}
+ html:lang(en) .guide .adjacent b{font-size:13px;max-width:34vw;white-space:normal}
+ html:lang(en) .guide .station-face{gap:8px}
+ html:lang(en) .guide .ports>*{min-width:0}
+ html:lang(en) .guide .ports strong{font-size:14px}
+ html:lang(en) .guide .board span:last-child{font-size:12px}
+ html:lang(en) .guide .board strong{font-size:17px}
+ html:lang(en) .guide .fares{font-size:13px}
+ html:lang(en) .guide .fares th,html:lang(en) .guide .fares td{padding:7px 4px}
+ html:lang(en) .guide .facts dt{font-size:13px}
+ html:lang(en) .live .bar .search input{font-size:13px}
+ html:lang(en) .live .bar #q{font-size:14px}
+ html:lang(en) .live :is(.bar,.when) button{letter-spacing:0}
+ html:lang(en) .live .side .tabs button{font-size:clamp(10px,3.25vw,12px)}
+ html:lang(en) .live .tabs{min-width:0}
+ html:lang(en) .live .side .tabs button{min-width:0}
+ html:lang(en) .live .rail-menu button{font-size:12px}
+ html:not(:lang(zh)) .mast nav{font-size:clamp(11px,3.2vw,14px)}
+ .mast button{padding:0 10px}
+ .mast .logo{font-size:16px;gap:6px}
+ .mast .rail-lang{min-height:36px;padding:0 8px}
+ .mast>div{gap:0 6px}
+ body:has(#setup) header .rail-lang{min-height:32px;padding:0 6px;font-size:11px}
+ body:has(#setup) header h1{font-size:16px;letter-spacing:0}
+ body:has(#setup) header nav button{padding-inline:7px;font-size:12px}
+ body:has(#motion)>nav .rail-lang{margin-left:auto}
+ body:has(#motion)>nav .home span{display:none}
+}
+@media(max-width:410px){
+ .mast button#sharePage{font-size:0;gap:0;width:39px;min-height:39px;justify-content:center}
+ body:has(#setup) header>div{display:none}
+}
+html[data-theme=light] .guide .station-sign{color:#f3f7fa;--muted:#b8c5d3}
+html[data-theme=light] .guide .board em{color:#526476}
+html[data-theme=light] .guide .swap{color:#fff}
+html:lang(en) .guide .hero h1 br{display:block}
+html:lang(en) .guide .filters{flex-wrap:wrap;gap:0 18px;justify-content:start}
+html:lang(en) .guide .filters button{flex:none;font-size:13px}
+
+html:lang(en) body:has(#motion) .open{white-space:nowrap;letter-spacing:.05em}
+html:lang(en) body:has(#motion) .heading{max-width:90vw}
+html:lang(en) body:has(#motion) .heading h1 strong{font-size:clamp(33px,8vw,96px);letter-spacing:.015em}
+html:lang(en) body:has(#motion) .heading p{letter-spacing:.03em;font-size:clamp(14px,3.5vw,20px)}
+html:lang(en) body:has(#motion) article{line-height:1.8;letter-spacing:.01em}
+html .metro-gate .gate-art .heading h1{color:#f6f9fb;line-height:1.15}
+html .metro-gate .gate-art p{color:#ebf1fa}
+html .metro-gate .dispatch select{color:#f6f9fb;background:#162432}
+html .metro-gate .heading{flex-wrap:nowrap}
+html:lang(en) .metro-gate .heading h1{font-size:clamp(20px,5.2vw,40px)}
+html:lang(en) .metro-gate nav.platform a{font-size:13px;line-height:1.3;white-space:normal}
+html:lang(en) .guide .start.big{white-space:normal;max-width:100%;font-size:16px}
+html:lang(en) .guide .start.big svg{flex:none}
+html .rail-fleet .filters div{flex-wrap:wrap}
+@media(max-width:375px){
+ html:lang(en) .rail-fleet .filters button{font-size:12px;padding:4px}
+ html:lang(en) .guide .brand+.section-name{font-size:13px}
+ html:lang(en) .guide .filters{gap:0 12px}
+}
+@media(max-width:680px){
+ .guide header .lookup #results{position:fixed;top:60px;left:5vw;width:90vw}
+ html:lang(en) .guide .hero .wrap{padding-bottom:clamp(155px,40vw,228px)}
+}

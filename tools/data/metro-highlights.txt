@@ -1,0 +1,171 @@
+# Same station keys as the map. Short headings double as search keywords.
+br02|Jingmei River in Muzha|木柵の景美渓
+br20|The moon bridge at Dahu Park|大湖公園の錦帯橋
+br18|A lakeside stroll in Bihu Park|碧湖公園の湖畔散歩
+r25|Guandu Temple by the river|川辺にたたずむ関渡宮
+r26|Zhuwei riverside bike path|竹囲のサイクリングロード
+r28|Sunset along Tamsui Old Street|淡水老街から眺める夕日
+g01|Bitan Suspension Bridge|碧潭吊橋
+g03a|Sunshine Bridge over the Xindian River|新店渓に架かる陽光橋
+g06|Cycling along the Jingmei River|景美渓沿いを自転車で
+o15|New Taipei Metropolitan Park|新北大都会公園
+bl09|Huajiang Riverside Park|華江河浜公園
+y09|Xiulang Bridge|秀朗橋からの眺め
+y13|A breeze off the water in Zhonghe|中和の川風を感じる散歩道
+v27|The Shalun coast|沙崙の海辺
+v26|Lover’s Bridge at Fisherman’s Wharf|淡水漁人碼頭の情人橋
+k07|Sunshine Sports Park|陽光運動公園
+lb03|The Dahan River at the foot of the hills|山際を流れる大漢渓
+a16|Qingpu’s ponds from the elevated tracks|高架から見渡す青埔の池
+a22|The Laojie River in Zhongli|中壢の老街渓
+br01|Taipei Zoo|台北市立動物園
+br03|The slopes of Wanfang Road|万芳路の坂道
+br05|Through the hills of Wenshan|文山の丘陵を抜けて
+br06|Fuyang Eco Park|富陽自然生態公園
+br14|Campus walks along Bei’an Road|北安路のキャンパス散歩
+r02|Hiking Elephant Mountain|象山ハイキングコース
+r06|The trees of Daan Park|大安森林公園の木立
+r09|228 Peace Memorial Park|二二八和平公園
+r14|Yuanshan’s Expo Park|花博公園の圓山エリア
+r21|Traces of old irrigation canals|かつての水路をたどる
+r24|The Zhongyi Mountain trail|忠義山の遊歩道
+r27|Tamsui’s mangrove reserve|淡水のマングローブ保護区
+r22a|Hot springs in Thermal Valley|北投の地熱谷と温泉街
+o03|A walk in No. 4 Park|四号公園を散策
+v02|A tram ride into the hills|淡水の丘を登る路面電車
+v03|Uphill along Denggong Road|鄧公路の坂を上る
+v04|Tamkang University|淡江大学
+v05|Beixin Road into the hills|山へ続く北新路
+k01|Anyi Road in the hills|丘の町の安一路
+k02|Light rail on the hillside|斜面を走るライトレール
+k03|Hillside streets in Ankeng|安坑の坂の町
+k05|Jinwen University of Science and Technology|景文科技大学
+lb05|Streets of the Sanxia valley|三峡の谷あいの街並み
+lb07|National Taipei University, Sanxia|台北大学三峡キャンパス
+lb11|Yongji Park in Yingge|鶯歌の永吉公園
+a7|National Taiwan Sport University|国立体育大学
+a10|Farmland below the Linkou Plateau|林口台地下の田園
+br07|Linjiang Street Night Market|臨江街夜市
+br16|Xihu Market|西湖市場
+br19|Market life on Chenggong Road|成功路の市場を歩く
+br22|Street food on Donghu Road|東湖路の食べ歩き
+r04|Linjiang Street Night Market|臨江街夜市
+r07|The cafés of Yongkang Street|永康街のカフェ巡り
+r12|A morning at Shuanglian Market|雙連の朝市
+r15|An evening at Shilin Night Market|士林夜市で過ごす夜
+r19|Section 2 of Shipai Road|石牌路二段の食堂街
+g05|Jingmei Night Market|景美夜市
+g07|Shuiyuan Market in Gongguan|公館の水源市場
+g08|Shida Night Market|師大夜市
+g18|Market snacks on Nanjing East Road|南京東路の市場グルメ
+g19|Raohe Street Night Market|饒河街夜市
+o01|Huaxin Street in Zhonghe|中和の華新街
+o04|Soy milk for breakfast on Yonghe Road|永和路で豆乳の朝ごはん
+o10|Qingguang Market|晴光市場
+o13|Sanhe Night Market|三和夜市
+o19|Fu Jen Catholic University|輔仁大学
+o50|Sanhe Night Market|三和夜市
+bl06|Nanya Night Market|南雅夜市
+bl13|Breakfast at Huashan Market|華山市場の朝食
+bl19|Markets along Songshan Road|松山路の市場通り
+bl20|Wufenpu shopping district|五分埔の問屋街
+a21|A taste of downtown Zhongli|中壢の街で食べ歩き
+r01|Songshan Fengtian Temple|松山奉天宮
+r08|Liberty Square|自由広場
+r16|The National Palace Museum|国立故宮博物院
+r20|Qilian stone on Linong Street|立農街で唭哩岸石を探す
+g11|The old city’s Little South Gate|台北府城の小南門
+g12|The Red House in Ximen|西門紅楼
+g13|Taipei’s historic North Gate|台北府城の北門
+o09|Xingtian Temple|行天宮
+o12|Old shops on Dihua Street|迪化街一段の老舗
+o16|Xianse Temple in Sanchong|三重の先嗇宮
+o18|Xinzhuang Temple Street|新荘の廟街
+o53|Yonglian Temple in Luzhou|蘆洲の湧蓮寺
+bl10|Bopiliao Historic Block|剝皮寮歴史街区
+bl17|Songshan Cultural and Creative Park|松山文創園区
+y08|Shisizhang’s historic buildings|十四張の歴史建築群
+lb04|Old settlements in Sanxia|三峡の古い集落
+lb06|Sanxia Old Street|三峡老街
+lb08|Yingge Ceramics Old Street|鶯歌陶磁老街
+lb09|Pottery shops on Yingge Old Street|鶯歌老街の陶器店
+a11|Murals in Kengkou Village|坑口の壁画村
+a17|Hengshan Calligraphy Art Center|横山書法芸術館
+br13|Songshan Airport observation deck|松山空港の展望デッキ
+a12|Departures at Taoyuan Terminal 1|桃園空港第1ターミナルの出発ロビー
+a13|Plane spotting at Terminal 2|第2ターミナルの展望デッキ
+a14a|Hotels by the terminals|空港に隣接するホテル街
+a15|From the airport into Dayuan|空港から大園の街へ
+br09|From an elevated platform to the subway|高架ホームから地下へ
+br11|Railways on two levels|上下に交差する二つの路線
+br23|Across the Keelung River to Nangang|基隆河を渡って南港へ
+r10|National Taiwan Museum Railway Department Park|国立台湾博物館鉄道部パーク
+r13|Where the trains emerge near Yuanshan|圓山へ向けて地上に出る列車
+r22|The hot spring train to Xinbeitou|新北投行きの温泉列車
+r23|Train spotting at Beitou Depot|北投車両基地のそばで列車を見る
+g03|One stop on the Xiaobitan branch|小碧潭支線の一駅旅
+o02|Up to the elevated Circular Line|地下から高架の環状線へ
+o17|Two lines by the Dahan River|大漢渓沿いで交わる二路線
+o54|End of the line at Luzhou Depot|蘆洲車両基地のある終着駅
+bl01|From the Bannan to the Sanying Line|板南線から三鶯線へ
+bl07|The new district around Banqiao Station|板橋駅前の新市街
+bl22|Three railways meet in eastern Taipei|台北東部の三路線の接点
+y14|Zhonghe from the elevated line|高架から眺める中和
+y17|A walking transfer through Banqiao|板橋の街並みを見ながら徒歩連絡
+y20|The Airport MRT meets the Circular Line|空港線と環状線の接続駅
+v06|Turning into the new town|ニュータウンへ曲がる電車
+v09|One station, two destinations|行き先が二つに分かれる駅
+v11|Turning back at the Green Mountain terminus|緑山線の折り返し駅
+k06|Light rail above the Xindian valley|新店渓の谷を望むライトレール
+k08|Across the river to Shisizhang|新店渓を越えて十四張へ
+lb12|The western end of the Sanying Line|三鶯線の西の終点
+a6|Climbing the Linkou Plateau|林口台地を上る空港線
+a20|The Airport MRT heads underground|地下へ潜る空港線
+br04|Campus streets along Xinglong Road|興隆路の学生街
+br08|Schools on Fuxing South Road|復興南路の学校を巡る
+br10|Department stores on Zhongxiao East Road|忠孝東路の百貨店巡り
+br12|Street corners of Fuxing North Road|復興北路の街角
+br15|Miramar Ferris Wheel|美麗華の観覧車
+br17|The office towers of Ruiguang Road|瑞光路のオフィス街
+br21|A stroll along Kangning Road|康寧路を歩く
+br24|Taipei Nangang Exhibition Center|台北南港展覧館
+r03|Taipei 101 and the city skyline|台北101と街の眺望
+r11|Shops on Chifeng Street|赤峰街の路地巡り
+r17|Small shops along Fuhua Road|福華路の個人商店
+r18|Through Beitou on Mingde Road|明徳路で北投を横切る
+g02|Everyday life along Beixin Road|北新路の日常風景
+g04|Shopping at Yulon City|裕隆城で買い物
+g09|Nanchang Road to the university|南昌路から師範大学へ
+g15|The financial district on Songjiang Road|松江路の金融街
+g17|Taipei Arena|台北アリーナ
+o07|Guang Hua Digital Plaza|光華デジタルプラザ
+o14|Sanchong Stadium|三重総合体育場
+o20|From Xinzhuang toward Guishan|新荘から亀山方面へ
+o21|The New Taipei and Taoyuan border|新北と桃園の境を歩く
+o51|Schools along Sanhe Road|三和路の学校通り
+o52|Shopping at St. Ignatius Plaza|徐匯広場で買い物
+bl02|Gate to the Tucheng hills|土城の山へ向かう乗り換え口
+bl03|Jincheng Road on foot|金城路を歩く
+bl04|Shopping along Yumin Road|裕民路と海山の商店街
+bl05|Student life on Nanya South Road|南雅南路の学生街
+bl08|Xinpu shops along Wenhua Road|文化路の新埔商店街
+bl16|Alleys off Dunhua South Road|敦化南路の路地を歩く
+bl18|Xinyi shopping district|信義のショッピング街
+bl21|Zhongxiao East Road in Nangang|南港の忠孝東路
+y10|Xiushan from Jingping Road|景平路から見る秀山の街
+y12|Shops along Zhongshan Road|中山路の商店街
+y15|East of the new Banqiao district|新板特区の東側を歩く
+y19|Xingfu Road in Xinzhuang|新荘の幸福路
+v07|The civic district in the new town|ニュータウンの行政街
+v08|Local life along Binhai Road|浜海路の街並み
+v10|New neighborhoods along Shalun Road|沙崙路沿いの新しい住宅街
+v28|Taipei University of Marine Technology|台北海洋科技大学淡水キャンパス
+k04|Neighborhoods below the Ankeng hills|安坑のふもとの住宅街
+lb02|Villages between Tucheng and Sanxia|土城と三峡の間の集落
+lb10|Yingge from Guohua Road|国華路から見る鶯歌の街
+a4|The Xinzhuang skyline from Zhongyang Road|中央路から眺める新荘
+a5|A bus ride to Mingzhi Road|バスに乗って明志路へ
+a8|Where Guishan and Linkou meet|亀山と林口の境
+a9|Mitsui Outlet Park Linkou|林口のアウトレット
+a18|The aquarium in Qingpu|青埔の水族館
+a19|Taoyuan International Baseball Stadium|桃園国際野球場

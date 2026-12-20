@@ -58,7 +58,7 @@
   const turn = (a,b) => ((b - a) % 360 + 540) % 360 - 180;
   const ease = k => k * k * (3 - 2 * k);
   const mix = (a,b,k) => a + (b - a) * k;
-  const update = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+  const update = (id, text) => { text=window.railLocale?.message?.(text)||text; if ($(id).textContent !== text) $(id).textContent = text; };
 
   let context, map, target, saved, source, timer, restoreTime;
   let active = false, selected = false, next = false;
@@ -192,7 +192,8 @@
     const dj = automatic && window.liveBeat?.dj;
     if (!dj && montage) resetCamera();
     const name = dj ? '節拍運鏡' : angle >= 0 ? shots[angle].name : '自動鏡位';
-    if (shot.textContent !== name) shot.textContent = name;
+    const caption=window.railLocale?.message?.(name)||name;
+    if (shot.textContent !== caption) shot.textContent = caption;
     const index = dj ? 0 : angle >= 0 ? angle : automatic ? Math.floor(elapsed / 16500) % shots.length : 2;
     const lens = shots[index];
     const drift = automatic ? Math.sin(elapsed / 5700) : 0;

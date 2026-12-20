@@ -1,0 +1,204 @@
+回火車駕駛模擬器首頁|Train Simulator home|シミュレーターのホームへ
+台灣列車即時動態|Taiwan live trains|台湾の列車マップ
+連線中|Connecting|接続中
+搜尋車站或車次|Station or train no.|駅名・列車番号
+輸入車站或車次|Enter a station or train number|駅名か列車番号を入力
+車站與車次|Stations and trains|駅と列車
+切換淺色／深色模式|Toggle theme|配色を切り替え
+原創配樂與 YouTube|Original music and YouTube|オリジナル曲とYouTube
+配樂|Music|音楽
+工具|Tools|ツール
+自己開一班車：花東線、阿里山、捷運、江之電|Drive in Hualien, Alishan, Taipei or Enoshima|花東線・阿里山・MRT・江ノ電を運転
+分享地圖|Share map|地図を共有
+SecTools.tw 的其他小工具|More from SecTools.tw|SecTools.tw のツール
+台灣連假倒數|Taiwan holidays|台湾の連休
+下一個連假請哪幾天最划算|Plan your next long weekend|次の連休を調べる
+颱風假機率計算器|Typhoon days off|台風休暇予報
+估算明天各縣市放颱風假的機率|Check local forecasts|明日の休業確率
+計程車跳表估算|Taxi fare estimate|タクシー運賃
+下車轉計程車，先算車資|Estimate the ride from the station|駅からの料金を試算
+台北垃圾車倒數|Taipei waste pickup|台北のごみ収集
+垃圾車幾點到、設提醒|Set a collection reminder|収集の通知を設定
+新北垃圾車倒數|New Taipei waste pickup|新北のごみ収集
+查住家附近的班表|Check local schedules|近所の時刻を確認
+台灣油價預測|Fuel prices|台湾の燃料価格
+下週加油會漲還是跌|See next week’s outlook|来週の見通し
+資安航空|Flight simulator|フライト体験
+從桃園起飛到東京、沖繩|Fly from Taoyuan to Tokyo or Okinawa|桃園から東京・沖縄へ
+戰艦大和|Battleship Yamato|戦艦大和
+駕船穿過暴風雨|Navigate a storm|嵐の中を航行
+看全部 80 多個工具 →|Browse 80+ tools →|80以上のツールを見る →
+贊助 SecTools.tw，支持這個網站|Support SecTools.tw|SecTools.tw を応援
+贊助|Support|応援
+台灣鐵道路網與即時列車位置|Rail network and train positions in Taiwan|台湾の路線と列車位置
+地圖操作|Map controls|地図の操作
+正在鋪設全台軌道…|Laying the tracks…|路線を読み込み中…
+功能|Tools|機能
+概況|Overview|概要
+查路線|Trips|経路
+退費|Refunds|払い戻し
+收合面板|Collapse panel|パネルを閉じる
+臺鐵行駛中|TRA running|台鉄運行中
+查看台鐵誤點排行榜|View TRA delays|台鉄の遅延一覧
+誤點 3 分+|3+ min late|3分以上遅延
+北捷|MRT|台北MRT
+太魯閣・普悠瑪|Taroko · Puyuma|太魯閣・普悠瑪
+自強|Tze-Chiang|自強
+莒光|Chu-Kuang|莒光
+區間|Local|区間
+區間快|Fast Local|区間快
+外圈：誤點 3–9 分（橘）、10 分以上（紅）；虛線＝尚無即時資料|Rings show delays of 3–9 min in orange and 10+ min in red. Dashed rings mean no live data.|遅れは橙が3〜9分、赤が10分以上。破線はリアルタイム情報なし。
+隨機跟一班車|Follow a random train|おまかせ追跡
+讀取中|Loading|読み込み中
+營運與服務狀態|Service status|運行・サービス状況
+自己開一班車|Drive a train|列車を運転
+3D 火車駕駛模擬器：花東線、阿里山小火車、台北捷運、機場捷運、江之電|Try the East Coast, Alishan, Taipei MRT, Airport MRT and Enoden in 3D.|花東線、阿里山、台北MRT、空港線、江ノ電を3Dで運転
+更多免費實用小工具，都在 SecTools.tw|More free tools at SecTools.tw|SecTools.tw の無料ツール
+出發|From|出発
+例如 臺北|Taipei|台北
+交換起訖站|Swap stations|出発・到着を入れ替え
+抵達|To|到着
+例如 新竹|Hsinchu|新竹
+出發時間|Depart at|出発時刻
+輸入兩個車站，列出接下來的臺鐵和高鐵班次、要多久、多少錢，點一班就能在地圖上追蹤，也能直接去訂票。|Enter two stations to compare upcoming TRA and THSR trains, journey times and fares. Choose a train to track or book.|駅を2つ入力して台鉄と高鉄の時刻、所要時間、運賃を比較。列車を選んで追跡や予約ができます。
+台鐵誤點排行榜|TRA delay rankings|台鉄の遅延ランキング
+完整榜單|Full list|一覧へ
+誤點篩選|Delay filter|遅延時間
+3 分以上|3+ min|3分以上
+10 分以上|10+ min|10分以上
+收藏|Saved|保存
+讀取即時誤點中…|Loading delays…|遅延情報を読み込み中…
+僅列地圖上可追蹤的臺鐵車次|Only TRA trains available on this map|地図で追跡できる台鉄のみ
+分享榜單|Share|共有
+臺鐵誤點怎麼退費|TRA delay refunds|台鉄の遅延払い戻し
+還沒上車|Before boarding.|乗車前
+：列車誤點超過 10 分鐘（或開車時間未定），在起程站決定不搭，可憑票在一年內退票，免手續費。| If the train is over 10 minutes late or departure is uncertain and you decide not to travel at the origin, return the ticket within a year without a fee.|　10分を超える遅延または出発時刻未定により出発駅で旅行を取りやめる場合は、1年以内なら手数料なしで払い戻しできます。
+已經搭了、原因在臺鐵|After boarding, if TRA is responsible|乗車後、台鉄の責任による場合
+（例如車輛或設備故障）：延誤| (e.g. equipment failure), a delay of |（車両や設備の故障など）は、遅延
+45 分鐘|45 minutes|45分
+以上，指定車次的對號票可選| or more may qualify a reserved ticket for a |以上で指定席券は
+全額退費|full refund|全額払い戻し
+，或免費換一張同起訖、同等級的車票；電子票證免扣這趟車資，定期票延長一天。| or an equivalent replacement ticket. IC fares are waived and passes extended one day.|または同区間・同等級の乗車券と交換。ICカードは運賃免除、定期券は1日延長です。
+原因不在臺鐵|External causes|台鉄の責任外
+（颱風、地震、外力闖入軌道等）：延誤| such as typhoons, earthquakes or trespass require a delay of |（台風、地震、線路への立ち入りなど）の場合は
+120 分鐘|120 minutes|120分
+以上才有賠償。| or more.|以上で補償対象です。
+誤點害你沒接上下一班臺鐵|Missed a TRA connection?|台鉄の乗り継ぎに間に合わない場合
+：乘車當天可把後段車票全額退票；但表定本來就接不上、或轉乘站班距不到 20 分鐘的不適用。| The onward ticket can be refunded that day, except for impossible scheduled connections or intervals under 20 minutes.|　当日に後続区間の払い戻しができます。時刻表上で接続できない場合や間隔が20分未満の場合は除きます。
+怎麼申請|How to apply.|申請方法
+：留好車票（電子票證看乘車紀錄），到車站售票窗口辦理，可以先跟站務人員要「誤點證明」。一年內都能辦。| Keep your ticket or IC record. Ask a station counter for a delay certificate and apply within one year.|　乗車券やIC利用記録を保管し、1年以内に駅の窓口で申請してください。遅延証明書も依頼できます。
+高鐵延誤怎麼退費|THSR delay refunds|高鉄の遅延払い戻し
+抵達目的地比時刻表晚|For arrivals delayed by |到着の遅れが
+30 分鐘以上、未滿 60 分鐘|30 to under 60 minutes|30分以上60分未満
+：退還實收票價| the refund is |の場合は実際の運賃の
+晚|Late by |遅延
+60 分鐘以上|60 minutes or more|60分以上
+全額|Full fare|全額
+。以「抵達」時間判斷。|. Based on actual arrival time.|。到着時刻が基準です。
+颱風、強風豪雨等天然災害造成的速限延誤不適用。|Speed restrictions caused by typhoons and other natural disasters are excluded.|台風や豪雨などの自然災害による速度制限は対象外です。
+以上整理自官方條文，實際以公告為準：|Official terms take precedence. See |公式の規定をご確認ください。
+臺鐵旅客列車晚點賠償規約|TRA compensation rules|台鉄の遅延補償規定
+晚點賠償基準表|Compensation table|補償基準表
+臺鐵旅客運送契約|TRA conditions of carriage|台鉄旅客運送約款
+（2025 年 4 月備查版）、| (April 2025), |（2025年4月版）、
+高鐵官網旅客須知|THSR passenger guide|高鉄旅客案内
+放大|Zoom in|拡大
+縮小|Zoom out|縮小
+切換 3D 地形|Toggle terrain|3D地形の切り替え
+3D 地形：看山脈起伏，列車沿著山谷海岸跑|Show mountains, valleys and coasts|山や谷、海岸を立体表示
+看全台|Show Taiwan|台湾全域
+全台|All|全域
+看台北|Show Taipei|台北へ
+台北|Taipei|台北
+● 即時|● Live|● 現在
+拖曳看其他時段的列車（依時刻表）|Drag to replay the timetable|時刻表を再生
+現在是深夜收班時段|After the last train|本日の運行は終了しました
+從首班車開始看（快轉）|Replay from first train|始発から早送り
+看早上 7:30 尖峰|Watch 07:30 rush hour|7時半の通勤時間帯
+也可以拖曳下方時間軸，依時刻表看任何時段的列車。|Drag the timeline below to see scheduled trains at any time.|下の時間軸で好きな時間帯のダイヤを再生できます。
+分享車站|Share station|駅を共有
+關閉車站動態|Close departures|発車案内を閉じる
+對號|Reserved|指定席
+全部方向|All directions|全方面
+順行|Clockwise|時計回り
+逆行|Counterclockwise|反時計回り
+回到即時|Go live|現在に戻る
+選擇班次可追蹤列車。劃線時間為原定時刻。|Select a train to follow it. Crossed-out times are scheduled times.|列車を選んで追跡。取り消し線は定刻です。
+BPM 減 1|Decrease BPM|BPMを下げる
+BPM 加 1|Increase BPM|BPMを上げる
+縮小／展開配樂視窗|Toggle music panel|音楽パネルを開閉
+縮小／展開|Toggle panel|開閉
+關閉配樂|Close music|音楽を閉じる
+貼上 YouTube 網址後追蹤列車，車燈就會隨節拍變化。|Paste a YouTube link and follow a train to see its lights move to the beat.|YouTubeのURLを貼って列車を追跡すると、拍に合わせてライトが変わります。
+貼上 YouTube 影片網址|Paste YouTube URL|YouTubeのURLを貼り付け
+YouTube 影片網址|YouTube URL|YouTubeのURL
+跟著音樂的拍子連點 3 下，對準節奏|Tap 3 times to the beat|拍に合わせて3回タップ
+跟拍|Tap BPM|拍を取る
+取消追蹤|Stop tracking|追跡を終了
+誤點 45 分以上，可能可以退費 →|45+ min late? Check refund rules →|45分以上の遅延・払い戻しを確認 →
+追蹤視角|Follow|追跡
+分享這班車|Share train|列車を共有
+在遊戲裡開這一段|Drive this section|この区間を運転
+關閉照片|Close photo|写真を閉じる
+這是實車資料照，當班列車的實際編組可能不同。|Reference photo. The actual trainset may differ.|写真は同形式の例です。実際の編成とは異なる場合があります。
+查看列車圖鑑|Train guide|車両図鑑へ
+攝影|Photo|撮影
+· 已縮放轉成 WebP|· Resized to WebP|・WebPに縮小
+臺鐵車次動態由交通部 TDX 提供，約每分鐘更新。|TRA train reports from Taiwan’s TDX platform, updated about once a minute.|交通部TDXの台鉄運行データを約1分ごとに更新します。
+臺灣時間|Taiwan time|台湾時間
+正在讀取車次…|Loading trains…|列車を読み込み中…
+即時誤點統計|Live delay summary|遅延の集計
+有回報|Reporting|報告あり
+晚 3 分以上|3+ min late|3分以上
+晚 10 分以上|10+ min late|10分以上
+最久誤點|Longest delay|最大遅延
+臺鐵車次查詢|Find a TRA train|台鉄の列車を検索
+搜尋車次、車種或停靠站|Find a train, service or stop|列車番号・種別・停車駅を検索
+車次、車種或停靠站|Train no., service or stop|列車番号・種別・停車駅
+誤點分鐘|Delay in minutes|遅延時間
+全部誤點|All delays|全遅延
+3 分+|3+ min|3分〜
+10 分+|10+ min|10分〜
+30 分+|30+ min|30分〜
+誤點車次|Delayed trains|遅延中の列車
+在地圖看榜單|View on map|地図で見る
+等待最新回報…|Waiting for updates…|更新を待っています…
+車次排名|Ranking|順位
+排行榜需要 JavaScript。可到|Enable JavaScript or visit |JavaScriptを有効にするか、
+臺鐵官網|Taiwan Railway|台鉄公式サイト
+查詢列車動態。| to view train information.|で運行情報をご確認ください。
+火車誤點幾分鐘？|How late is my train?|何分遅れていますか？
+輸入車次可以查詢準點與晚點的列車。輸入站名，像「台北」或「花蓮」，可以找出停靠這一站的誤點車次，並對照表訂和預估時間。按車次會開啟|Search by number to check any reported train, including on-time services. Search a stop such as Taipei or Hualien to compare scheduled and estimated times. Select a train for the |定刻の列車も番号で検索できます。台北や花蓮などの駅名で絞り込み、予定と予想時刻を比較できます。列車を選んで
+列車即時動態地圖|live map|列車マップ
+。收藏只存在這台裝置的瀏覽器。|. Saved trains stay in this browser.|を開きます。お気に入りはこのブラウザに保存されます。
+名次和抵達時間怎麼看？|How do rankings and estimates work?|順位と予想時刻について
+依臺鐵最新回報的誤點分鐘排序，時間相同就並列。名次為全台排名，篩選後保留原名次。資料超過 5 分鐘、沒有回報分鐘的車次不列入。高鐵與捷運請見|Rankings use the latest TRA delay in minutes. Ties share a rank. Filters keep the national rank. Missing delays and reports over five minutes old are excluded. For THSR and metro updates, see |台鉄の最新報告を遅延分数順に表示。同じ遅れは同順位で、絞り込んでも全国順位は変わりません。5分を超えた報告や分数のない列車は除外します。高鉄とMRTは
+預估時間以今日時刻表加上目前誤點分鐘計算，沿途可能追回時間或繼續延誤。到站後請以現場看板與廣播為準。資料來自|Estimates add the current delay to today’s schedule. Trains may regain or lose time. Follow announcements at the station. Data from |本日のダイヤに現在の遅れを加えた予想時刻です。実際の時刻は変動します。駅の案内を優先してください。出典は
+交通部 TDX 臺鐵列車即時位置動態|TDX train reports|交通部TDX台鉄列車動態
+查下一班車和票價|Next trains and fares|次の列車と運賃
+誤點退費說明|Refund guide|払い戻し案内
+資料更新狀態|Data status|更新状況
+正在讀取最近紀錄…|Loading recent checks…|最近の記録を読み込み中…
+重新整理|Refresh|更新
+選擇看板|Choose view|表示切替
+列車營運|Rail service|運行情報
+網站服務|Site health|稼働状況
+歷史紀錄|History|履歴
+開啟 JavaScript 即可查看營運看板。也可以直接查詢下方各營運單位網站。|Enable JavaScript for updates or use the operator links below.|JavaScriptを有効にするか、下の公式サイトをご覧ください。
+營運公告與誤點|Service alerts and delays|運行情報と遅延
+查看|See the |詳しくは
+台鐵即時誤點排行榜|live TRA delay list|台鉄の遅延一覧
+或展開下方的營運公告。高鐵依全線公告，北捷另有各線進站資訊。| or expand an alert below. THSR publishes system alerts. Taipei Metro also provides arrivals by line.|または下の各社の情報をご覧ください。高鉄は全線の情報、台北MRTは路線別の到着情報も表示します。
+網站與資料服務|Website and data feeds|サイトとデータ配信
+色條代表當日的檢查結果。點選日期可查看樣本數與異常原因。|Each bar covers one day. Select a date to see sample counts and interruptions.|1本が1日分です。日付を選ぶと確認回数と障害理由を表示します。
+顯示天數|Period|表示期間
+近 7 天|7 days|7日間
+近 30 天|30 days|30日間
+近 90 天|90 days|90日間
+按台灣日期查看當天的公告、臺鐵誤點與服務檢查。|Select a date in Taiwan to see alerts, TRA delays and service checks.|台湾の日付を選んで運行情報、台鉄の遅延、稼働状況を確認できます。
+資料如何判讀？|Reading this dashboard|表示の見方
+營運狀況來自交通部|Rail alerts come from |運行情報は交通部の
+通阻公告。營運正常時，個別列車仍可能誤點。北捷看板筆數為各站及方向的到站預報，同一列車可能有多筆。|. Individual trains may still be late. Metro arrivals count station and direction reports, so a train may appear more than once.|から取得しています。平常運転でも個々の列車に遅れが出る場合があります。MRTは駅・方面別のため同一列車を複数回集計することがあります。
+網站每半小時檢查首頁、地圖和鐵道路網能否讀取。查車時，系統每 10 至 30 分鐘保留一筆各來源的查詢結果，最多保留 90 天。成功比率只計算有樣本的時段。灰色表示沒有足夠資料。|The home page, map and network are checked every 30 minutes. During queries a sample is retained every 10–30 minutes for up to 90 days. Only sampled periods count. Grey means insufficient data.|ホーム、地図、路線データは30分ごとに確認。検索時の記録を10〜30分ごとに最長90日保存します。成功率は記録がある時間帯だけを集計し、灰色はデータ不足です。
+重新整理只讀取已收集的摘要。展開項目後可單獨查詢該來源。時間為台灣時間，出發前請留意車站廣播與官方資訊。|Refresh reads stored summaries. Expand a service to check it individually. Times are local to Taiwan. Check official updates before travelling.|更新は保存済みの集計を表示します。各項目を開くと個別に確認できます。時刻は台湾時間です。出発前に公式情報をご確認ください。
+官方資訊|Official sources|公式情報

@@ -293,7 +293,7 @@ function layout(){
   });
   const [u,v]=nodes[0];
   x.fillStyle='#c1d6ec';x.font='600 '+(small?11:14)+'px system-ui';x.textAlign='center';
-  x.fillText('機廠',u,v+34);
+  x.fillText(({en:'Depot',ja:'車庫'})[document.documentElement.lang]||'機廠',u,v+34);
   for(let i=-1;i<2;i++){
     x.fillStyle='#324b5e';x.fillRect(u-17,v+i*8-3,35,6);x.fillStyle='#83b9c4';x.fillRect(u-17,v+i*8-3,35,1);
   }

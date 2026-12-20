@@ -1,0 +1,256 @@
+台灣列車圖鑑|Taiwan train guide|台湾の車両図鑑
+從一張車頭照，認出你搭的那班車。|Recognise your train by its cab, windows and colours.|車両の顔つきや窓、色から乗った列車を探せます。
+比較兩款列車|Compare trains|2車種を比較
+700T 台灣高鐵實車|THSR 700T|台湾高鉄700T
+700T　台灣高鐵|700T · THSR|700T　台湾高鉄
+· 照片已縮放轉檔|· Resized image|・縮小画像
+實車檔案|Train profiles|車両データ
+篩選營運單位|Filter by operator|事業者で絞り込む
+搜尋列車|Find a train|車両を検索
+車型、暱稱或車種|Model, nickname or type|形式・愛称・種別
+EMU3000 新自強號實車|EMU3000 New Tze-Chiang|EMU3000 新自強号
+新自強號|New Tze-Chiang|新自強号
+從白色車身找出一條細紅線|A fine red stripe on a white body|白い車体に細い赤線
+橘色腰帶和長長的鼻尖|An orange band and a long nose|オレンジの帯と長い先頭部
+TEMU2000 普悠瑪號實車|TEMU2000 Puyuma|TEMU2000 普悠瑪号
+白底上一道寬紅弧|A broad red curve on white|白地に大きな赤い弧
+TEMU1000 太魯閣號實車|TEMU1000 Taroko|TEMU1000 太魯閣号
+白色車頭上的橘色線條|Orange lines across a white cab|白い先頭部にオレンジの線
+EMU900 通勤電聯車實車|EMU900 commuter train|EMU900 通勤電車
+通勤電聯車|Commuter EMU|通勤電車
+月台邊的一彎綠色微笑|A green smile at the platform|ホームに見える緑の笑顔
+E1000 推拉式自強號實車|E1000 push-pull express|E1000 プッシュプル自強号
+推拉式自強號|Push-pull Tze-Chiang|プッシュプル自強号
+兩端都有一輛機車|A locomotive at each end|両端に機関車
+DR3100 柴油自強號實車|DR3100 diesel express|DR3100 気動車自強号
+柴油自強號|Diesel Tze-Chiang|気動車自強号
+車頂上少了一支集電弓|A roof without a pantograph|パンタグラフのない屋根
+莒光號 機車牽引客車實車|Chu-Kuang coaches|莒光号の客車
+機車牽引客車|Locomotive-hauled coaches|機関車牽引客車
+在一排大窗裡看風景|A row of picture windows|大きな車窓が並ぶ客車
+VAL256 文湖線馬特拉實車|VAL256 Matra|VAL256 マトラ車
+文湖線馬特拉|Wenhu Line Matra|文湖線マトラ車
+高架彎道上的短車廂|Short cars on elevated curves|高架のカーブを曲がる短い車両
+C371 高運量捷運列車實車|C371 metro train|C371 大型電車
+高運量捷運列車|High-capacity MRT|大型MRT車両
+銀色車廂與藍色腰帶|Silver sides and a blue stripe|銀色の車体と青い帯
+C381 高運量捷運列車實車|C381 metro train|C381 大型電車
+先找車頭的深色窗框|Look for the dark cab window surround|前面窓の黒い縁に注目
+兩列車，放在一起看|Side by side|2車種を見比べる
+左側車種|Left train|左の車種
+第1款列車|First train|1車種目
+右側車種|Right train|右の車種
+第2款列車|Second train|2車種目
+分享比較結果|Share comparison|比較を共有
+鐵道歷史館　從第一段鐵路，看見環島路網|Railway history · from the first line to a full circle|鉄道歴史館　最初の路線から環島鉄道へ
+臺鐵線上展　・　從基隆到環島|Online exhibition · From Keelung around Taiwan|台鉄オンライン展・基隆から台湾一周へ
+進入展覽|Enter exhibition|展示を見る
+第 01 月台|Platform 01|第1ホーム
+蒸汽機車牽著客車經過拱橋，遠處是落日與山巒的原創示意插畫|A steam train crosses an arched bridge by the mountains.|山を背景にアーチ橋を渡る蒸気機関車
+一座島，兩次環島|One island, two circuits|島を二度つないだ鉄道
+第一次，鋼軌接通。第二次，頭頂的電車線也接通了。兩件事之間，隔了將近三十年。|First the rails met. Decades later the overhead wires caught up.|最初につながったのはレール。架線が一周したのはずっと後のこと。
+互動路網示意圖|Interactive network diagram|時代別路線図
+鐵路怎麼繞成一圈？|How did the railway circle Taiwan?|台湾を一周する鉄道はどうつながった？
+北部第一段幹線|The first northern line|北部の最初の幹線
+基隆經臺北到新竹，港口和城鎮第一次由長程鐵路相連。|Rails linked the port of Keelung to Taipei and Hsinchu.|基隆港から台北を経て新竹まで線路がつながります。
+縱貫線通車|Western trunk line opens|縦貫線開業
+從新竹繼續南下，經山線到彰化，再通往高雄。|Tracks continued south via the mountain route to Changhua and Kaohsiung.|新竹から山線で彰化を経て高雄へ延びます。
+沿海多了一個選擇|A coastal alternative|海沿いの新ルート
+海線由竹南沿西岸南下，和山線在彰化一帶會合。|The Coast Line ran from Zhunan to Changhua, meeting the Mountain Line again.|竹南から海岸沿いに進み、彰化で山線と合流します。
+北迴線接上花蓮|The North Link reaches Hualien|北廻線が花蓮に到達
+新通車的北迴線穿過蘇澳與花蓮之間的山地。細線標示相接的既有幹線。|Tunnels opened a route through the cliffs south of Su’ao.|蘇澳の南で山を貫き、花蓮へつながります。
+南迴線完工|South Link completed|南廻線完成
+枋寮到臺東之間，補上環島鐵路最後一段。隔年正式通車。|Fangliao to Taitung closed the last gap around the island.|枋寮から台東がつながり、島を一周できる路線に。
+花東鐵路電氣化|East Rift Valley electrified|花東線の電化
+花蓮往南到臺東的路段架起電車線，東部幹線開始有電聯車直達。|Wires extended south from Hualien to Taitung.|花蓮から台東まで架線が延びます。
+環島幹線完成電氣化|A fully electrified circuit|環島幹線の電化が完了
+南迴線完成電氣化，電聯車也可以沿著幹線繞島一周。|Electric trains could now circle Taiwan via the South Link.|南廻線の電化で電車も台湾を一周できるようになりました。
+上一個年代|Previous era|前の時代
+上一步|Back|前へ
+選擇路網年代|Choose an era|時代を選ぶ
+1893　北部第一段幹線|1893　The first northern line|1893　北部の最初の幹線
+1908　縱貫線通車|1908　Western trunk line opens|1908　縦貫線開業
+1922　沿海多了一個選擇|1922　A coastal alternative|1922　海沿いの新ルート
+1980　北迴線接上花蓮|1980　The North Link reaches Hualien|1980　北廻線が花蓮に到達
+1991　南迴線完工|1991　South Link completed|1991　南廻線完成
+2014　花東鐵路電氣化|2014　East Rift Valley electrified|2014　花東線の電化
+2020　環島幹線完成電氣化|2020　A fully electrified circuit|2020　環島幹線の電化が完了
+下一個年代|Next era|次の時代
+下一步|Next|次へ
+橘線標出本期路段。圖上僅選錄主要工程，線形與站距經簡化。|Orange highlights the section added in each era. Only selected main lines are shown.|オレンジ色はその時代の区間です。主な幹線のみを示しています。
+分享這個年代|Share era|この時代を共有
+臺鐵的十五個時刻|Fifteen moments in railway history|台鉄の15の転機
+跳到展覽年代|Jump to era|年代へ移動
+1887　起點與縱貫線|1887 · The trunk line|1887　縦貫線の始まり
+1948　動力的變化|1948 · Motive power|1948　動力の変化
+1980　環島鐵路|1980 · Closing the loop|1980　環島鉄道
+2007　高速與電氣化|2007 · Speed and power|2007　高速化と電化
+從基隆港到臺北城|From Keelung Harbor to Taipei|基隆港から台北の街へ
+如果要把一批貨從基隆港送進臺北城，你會選哪條路？清代臺灣巡撫劉銘傳著手興建鐵路，1887 年臺北與基隆之間開工，1891 年通車。到 1893 年，鐵軌已從基隆一路接到新竹。乘火車往西走，第一次有了這麼長一段連續的路。|How would you move cargo from Keelung Harbor to Taipei? Under governor Liu Mingchuan, work began on the line in 1887. Trains reached Taipei in 1891 and Hsinchu in 1893.|基隆港から台北まで荷物を運ぶには？清代の巡撫、劉銘伝のもとで1887年に着工。1891年に台北まで開業し、1893年には新竹まで延びました。
+史料出處|Sources|参考資料
+臺鐵《北廠》鐵路的起始|TRA · The first railway|台鉄・鉄道の始まり
+彰化縣政府｜縱貫鐵路沿革|Changhua County · Trunk line history|彰化県・縦貫鉄道の歴史
+一張車票，走完西部縱貫線|One ticket down the west coast|一枚の切符で西部を縦断
+日治時期，鐵道部改築北部舊線，再從南北兩端鋪設縱貫鐵路。1908 年，基隆和高雄之間的鐵軌終於連上。沿途的車站既接送旅客，也讓貨物能在內陸城鎮與港口之間轉運。|Under Japanese rule the northern railway was rebuilt and construction continued from both ends. By 1908 trains could carry passengers and goods between Keelung and Kaohsiung.|日本統治時代に北部の旧線を改修し、南北両端から敷設を進めました。1908年、基隆と高雄がつながり、人と荷物が行き交うようになります。
+為什麼竹南往南有兩條路？|Why two routes south of Zhunan?|竹南の南に路線が二つある理由
+原有的山線走苗栗、臺中，部分路段坡度陡，重載列車爬坡格外費力。1922 年，坡度較和緩的海線通車，從竹南沿海岸南下，最後也通往彰化。今天買票看到「經山線」和「經海線」，讀到的就是這段工程史。|The Mountain Line through Miaoli and Taichung had steep grades for loaded trains. In 1922 the flatter Coast Line opened between Zhunan and Changhua. Both names still appear on tickets.|苗栗・台中を通る山線は勾配が急で貨物列車には難所でした。1922年に竹南と彰化を結ぶ緩やかな海線が開通。現在も切符に山線・海線と表示されます。
+臺鐵《鐵路橋梁》海線|TRA · Coast Line bridges|台鉄・海線の橋梁
+彰化縣文化局｜山線坡度與海線建設|Changhua · Gradients and construction|彰化県・山線の勾配と海線建設
+列車也有自己的工場|A workshop for trains|列車のための工場
+一輛車跑過千百公里，輪軸、機件和車體都得有人照料。1935 年啟用的臺北鐵道工場，就是後來的臺北機廠。想像一輛車拆開後，零件分頭檢修，再一起回到軌道上。旅客不常看到的這一段工作，支撐著每天的班次。|At the Taipei Railway Workshop, opened in 1935, trains could be stripped down for wheel, axle and body repairs before returning to the rails. The site became Taipei Railway Workshop, known locally as Beichang.|1935年に台北鉄道工場が開設されました。車両を分解して車輪や車軸、車体を整備し、再び線路に送り出す場所です。のちに台北機廠となりました。
+走訪國家鐵道博物館|Visit the National Railway Museum|国家鉄道博物館へ
+立法院｜臺北機廠文化資產紀錄|Legislative Yuan · Railway heritage|立法院・台北機廠の文化財記録
+車票上出現了「臺灣鐵路管理局」|A new name on the ticket|切符に現れた「台湾鉄路管理局」
+戰後，1945 年成立的臺灣鐵路管理委員會接手鐵路事務。1948 年改制為臺灣鐵路管理局。這個名稱陪伴幾代人，一直到 2024 年公司成立。家裡若留有舊車票，翻過來看看是哪個單位發行的。|The committee that took over in 1945 became the Taiwan Railways Administration in 1948. The name lasted until 2024. Look for it on an old family ticket.|1945年に鉄道を引き継いだ委員会は1948年に台湾鉄路管理局へ改組されました。2024年まで使われたこの名前は古い切符にも残っています。
+臺鐵公司｜組織沿革|TRA · Organisation|台鉄・組織の沿革
+銀白色光華號，北高不到五小時|Taipei to Kaohsiung in under five hours|台北から高雄まで5時間を切る
+列車要跑得快，先得解決動力從哪裡來。1966 年登場的光華號使用 DR2700 柴油客車，自帶引擎，臺北到高雄最快只要 4 小時 40 分鐘。後來，柴聯車也讓自強號能駛進還沒有電車線的東部和南部。|In 1966 the silver Kuang-Hua Express used self-powered DR2700 diesel cars. The fastest journey to Kaohsiung from Taipei took four hours and forty minutes.|1966年に登場した銀色の光華号はエンジンを搭載したDR2700気動車。台北から高雄まで最速4時間40分で走りました。
+看實車　DR3100 柴油自強號|See the DR3100|DR3100を見る
+臺鐵｜光華號與電氣化|TRA · Kuang-Hua and electrification|台鉄・光華号と電化
+鐵道局｜柴油聯車的編組與座位|IOT · Diesel train seating|運輸研究所・気動車の編成と座席
+車窗關了，風景卻更寬了|Closed windows, a wider view|閉じた窓に広がる景色
+1970 年登場的莒光號，把冷氣、能調整的絨布座椅和寬大的密閉車窗放進同一節客車。若要找一個地方想像當年的長途旅行，試著從一個靠窗座位開始。車外是島嶼的風景，車內則有一顆呼叫服務人員的按鈴。|Imagine a window seat on the first Chu-Kuang Express in 1970. Air conditioning, upholstered reclining seats and wide sealed windows changed long-distance travel.|1970年の莒光号の窓側席を想像してみてください。冷房、布張りのリクライニングシート、広い固定窓が長距離の旅を変えました。
+看實車　莒光號 機車牽引客車|See the Chu-Kuang coaches|莒光号の客車を見る
+臺鐵｜莒光號的誕生|TRA · Birth of the Chu-Kuang|台鉄・莒光号の誕生
+基隆到高雄，電車線接通|Wires from Keelung to Kaohsiung|基隆から高雄まで電化
+1978 年，英國製的 EMU100 以自強號之名開始載客。隔年西部幹線全線電氣化，電力由變電設備送進架空線，再經車頂的集電弓進入列車。沿著今天的西部幹線看，那一排排架線的支柱就是這種改變留下的風景。|British-built EMU100 trains entered Tze-Chiang service in 1978. The western trunk line was electrified the following year. Roof-mounted pantographs collected power from the overhead wires.|1978年、英国製EMU100が自強号としてデビュー。翌年に西部幹線の全線が電化されました。屋根のパンタグラフを通して架線から電力を受け取ります。
+國家檔案局｜鐵路建設|National Archives · Railway construction|国家档案局・鉄道建設
+鑿穿山海之間的北迴線|Through the cliffs of the North Link|山と海の間を貫く北廻線
+在地圖上，蘇澳與花蓮很近，實際上卻隔著山壁和海。1980 年，北迴線從蘇澳新站接到花蓮，北部和東部鐵路有了直接相連的通道。這一段路穿過許多隧道，車窗一亮，太平洋又回到眼前。|On a map, Su’ao and Hualien look close. Mountains and sea kept their railways apart until the North Link opened in 1980. Between tunnels the Pacific suddenly fills the windows.|地図では近い蘇澳と花蓮。山と海に隔てられた両地域を1980年に北廻線が結びました。トンネルを抜けるたび太平洋が窓いっぱいに広がります。
+臺鐵《鐵路橋梁》北迴與南迴|TRA · North and South Links|台鉄・北廻線と南廻線
+環島鐵路，最後一段接上了|The final stretch of track|環島鉄道がつながる
+從枋寮向南，再向東穿過中央山脈，列車抵達臺東，接上花東線。南迴線在 1991 年完工，1992 年正式通車。到這時，西部、北迴、花東和南迴的鋼軌，終於能在台灣本島繞成一圈。|From Fangliao the railway crosses the Central Range to Taitung. Completed in 1991 and officially opened in 1992, the South Link closed the loop around Taiwan.|枋寮から中央山脈を越えて台東へ。南廻線は1991年に完成し、1992年に正式開業。台湾を一周するレールがつながりました。
+國家檔案資訊網｜南迴鐵路通車|National Archives · South Link|国家档案・南廻鉄道
+到站後，換個方向就能走|Changing ends at the terminus|終点で向きを変える
+E1000 推拉式列車兩端各有一輛電力機車。火車進入終點站後，司機員換到另一端的駕駛室，就能帶著原來的客車反向出發。觀察自強號的尾端，開始和看車頭一樣有趣。|The E1000 has an electric locomotive at either end. The driver changes cabs and can take the same coaches back in the other direction.|E1000は両端に電気機関車を配置。運転士が反対側の運転台に移れば、同じ客車を連ねて折り返せます。
+看實車　E1000 推拉式自強號|See the E1000|E1000を見る
+臺鐵《北廠》電力車輛|TRA · Electric trains|台鉄・電気車両
+西部有高鐵，東部有傾斜式列車|High speed in the west, tilting trains in the east|西の高速鉄道、東の振り子式電車
+1 月，台灣高鐵在板橋與左營之間試營運，3 月向北延伸到臺北。5 月，臺鐵的太魯閣號開始載客。前者在專用的高速鐵路上行駛，後者用會傾斜的車體，改善旅客在既有彎道路線上的乘坐感受。|In January high speed trains began trial service between Banqiao and Zuoying, reaching Taipei in March. In May TRA introduced the Taroko Express, whose tilting body eased the ride on existing curves.|1月に板橋〜左営で高鉄の試験営業が始まり、3月に台北まで延伸。5月には台鉄が既存線のカーブで乗り心地を改善する振り子式の太魯閣号を導入しました。
+看實車　700T 台灣高鐵|See the 700T|700Tを見る
+看實車　太魯閣號|See the Taroko|太魯閣号を見る
+台灣高鐵｜通車歷程|THSR · Opening dates|台湾高鉄・開業の歩み
+電車沿花東縱谷向南|Electric trains in the East Rift Valley|花東縦谷を南へ走る電車
+花蓮到臺東之間的鐵路完成電氣化，普悠瑪號也能一路駛到臺東。想一想，列車早已能經由南迴線環島，為什麼電聯車還不能繞一圈？答案藏在軌道上方，那時仍有一段沒有電車線。|New wires let Puyuma trains run from Hualien to Taitung. The tracks already circled Taiwan, but one stretch still lacked overhead power.|花蓮から台東まで電化され、普悠瑪号が台東へ直通できるように。レールは島を一周していましたが、架線にはまだ空白区間がありました。
+看實車　TEMU2000 普悠瑪號|See the TEMU2000|TEMU2000を見る
+體驗花東線駕駛|Drive the East Rift Valley|花東線を運転
+運輸研究所｜花東鐵路電氣化|IOT · East line electrification|運輸研究所・花東線の電化
+補上最後一段電車線|The last wire goes up|最後の区間に架線が通る
+12 月 20 日，南迴鐵路電氣化通車。從 1991 年鋼軌接通到全島幹線都有電力，前後相隔近三十年。現在，電聯車也能沿著環島幹線走完全程。|Electric service on the South Link began on 20 December. Nearly thirty years after the rails joined, electric trains could travel the whole circuit.|12月20日、南廻線で電化開業。レールがつながってから約30年、ついに電車も環島幹線を一周できるようになりました。
+鐵道局｜南迴鐵路電氣化計畫|Railway Bureau · South Link project|鉄道局・南廻電化計画
+新的公司，熟悉的臺鐵|A new company, a familiar railway|新会社でもおなじみの台鉄
+2024 年 1 月 1 日，臺灣鐵路管理局轉型為國營臺灣鐵路股份有限公司。回到今天的月台，銀綠色的通勤電聯車進站，另一側是白色的新自強號。從基隆港旁那段鐵路開始的故事，還在下一張車票上繼續。|On 1 January 2024 the administration became the state-owned Taiwan Railway Corporation. Back on today’s platform, look for a green and silver commuter train beside a white Tze-Chiang.|2024年1月1日に台湾鉄路管理局は国営台湾鉄路股份有限公司へ移行しました。今のホームには銀と緑の通勤電車と白い自強号が並びます。
+看實車　EMU3000 新自強號|See the EMU3000|EMU3000を見る
+臺鐵｜EMU900 設計|TRA · EMU900 design|台鉄・EMU900のデザイン
+立法院公報｜EMU3000 投入服務|Legislative Yuan · EMU3000|立法院・EMU3000
+下一站，回到月台|Back to the platform|ホームに戻る
+在車頭找出不同年代的設計，或在即時地圖上沿著今天的鐵路走一趟。|Compare the faces of trains from different eras.|時代ごとに異なる列車の顔を比べてみましょう。
+回到展覽起點|Back to the start|展示の最初へ
+/　台灣高鐵|/ THSR|/ 台湾高鉄
+開啟700T完整照片|Enlarge 700T photo|700Tの写真を拡大
+看車窗下方那條橘帶，一路往前接到低低的鼻尖。700T 的駕駛窗在鼻尖後上方，從月台側面最容易看清車頭的長度。|Follow the orange stripe below the windows to the low nose. The cab sits high behind it, easiest to spot from the side.|窓下のオレンジの帯は低い鼻先まで続きます。後方の高い位置にある運転台は横からよく見えます。
+進出隧道時，車頭在做什麼？|Why the long nose?|長い先頭部の役割は？
+列車高速進入隧道，前方的空氣受到擠壓。由細到寬的車頭能讓空氣逐步往兩側流動。700T 的最高營運速度為每小時 300 公里，一列有 12 節車廂。|A train entering a tunnel compresses the air ahead of it. The tapered nose gradually diverts the air to either side.|トンネルに入ると前方の空気が圧縮されます。細い先端から徐々に広がる形が空気を両側へ逃がします。
+認車筆記|Spotting tip|見分け方
+高鐵和 EMU3000 都有 12 輛。只看車廂數分不出兩者，從鼻尖到駕駛窗的距離就很不一樣。|Both the 700T and EMU3000 have 12 cars. Compare the distance from the nose to the windscreen.|700TとEMU3000はともに12両。先端から運転台の窓までの長さを比べてください。
+延伸閱讀|Further reading|参考資料
+台灣高鐵｜營運概況|THSR operations|台湾高鉄・運行概要
+台灣高鐵｜車廂配置|THSR layout|台湾高鉄・車内配置
+車輛小檔案|Train data|基本情報
+營運單位|Operator|運行会社
+車種|Type|種別
+高速電聯車|High-speed EMU|高速電車
+編組|Formation|編成
+12 輛|12 cars|12両
+與 EMU3000 比較|Compare with EMU3000|EMU3000と比較
+查台北站班次|Taipei departures|台北駅の列車
+實車照片供辨識參考，當日用車以現場為準。|Reference photo. Train assignments may vary.|写真は形式の参考です。当日の運用は異なる場合があります。
+回到圖鑑|All trains|図鑑に戻る
+接著看　EMU3000|Next · EMU3000|次はEMU3000
+/　台北捷運|/ Taipei Metro|/ 台北MRT
+開啟C371完整照片|Enlarge C371 photo|C371の写真を拡大
+一排銀色車門，藍色橫帶沿車窗下方延伸。看起來很熟悉的台北捷運，車頭和車側其實有好幾個世代。|Silver doors and a blue band below the windows span several generations of Taipei Metro trains.|銀色のドアと窓下の青い帯は台北MRTの数世代に共通するデザインです。
+六節列車怎麼組在一起？|How do six cars fit together?|6両の組み合わせは？
+台北捷運高運量列車常以三輛為一組，兩組合成一列。從月台中段看，第三節和第四節相接的地方正好就在兩組車的交界。|Two three-car units form a train. From the middle of the platform, look for the coupling between cars three and four.|3両ずつ2組をつないだ編成です。ホームの中央から3両目と4両目の連結部を探してみましょう。
+搭車時記下車廂編號，再對照車頭燈和窗框的輪廓。只看腰帶顏色很難分辨 C371 和 C381。|Compare car numbers, headlights and window frames to tell the C371 and C381 apart.|C371とC381は車番や前照灯、窓枠の形で見分けます。
+鐵道局｜車輛設計比較|Railway Bureau · Train design|鉄道局・車両設計比較
+運輸研究所｜臺灣鐵道容量手冊|IOT · Rail capacity|運輸研究所・鉄道容量
+高運量捷運電聯車|Heavy metro train|大型MRT電車
+6 輛|6 cars|6両
+與 C381 比較|Compare with C381|C381と比較
+看台北捷運地圖|Taipei Metro map|台北MRTの地図
+接著看　C381|Next · C381|次はC381
+開啟C381完整照片|Enlarge C381 photo|C381の写真を拡大
+高運量列車進站，先看駕駛窗，再看左右燈組的輪廓。把 C381 和 C371 的車頭並排，會比從車側的大面積銀色車身好認。|Look at the cab glass and the lamps on both sides. Put the C381 and C371 side by side to see the difference.|運転台のガラスと左右の灯具に注目。C381とC371の前面を並べると違いがわかります。
+車型和路線為什麼不能畫上等號？|Does the route colour identify the train?|路線の色で車種はわかる？
+路線顏色用來辨認行駛方向和轉乘站，車型編號則用來辨認車輛設計。C381 和 C371 都屬高運量列車，採六輛編組。要辨認遇到的車，還得回到實車上的編號與外觀。|Colours identify lines and transfers. Model numbers distinguish the designs of high-capacity trains such as the C381 and C371.|路線の色は方面や乗り換えの目印。C381やC371といった車両形式は車両設計を区別する番号です。
+把車頭照片放大，看看深色窗框在兩側收尾的位置，再比較另一款車的燈具。|Zoom in on the dark frame around the cab windows.|前面窓を拡大して黒い縁を見てみましょう。
+與 C371 比較|Compare with C371|C371と比較
+接著看　C371|Next · C371|次はC371
+/　臺鐵|/ TRA|/ 台鉄
+開啟莒光號完整照片|Enlarge Chu-Kuang photo|莒光号の写真を拡大
+一格一格的大車窗，橘色塗裝，再往前看還有一輛機車。莒光號是列車的服務名稱，長年來有不同型式的客車與機車搭配。|Large windows, orange paint and a locomotive up front. Several coach designs have carried the Chu-Kuang service name.|大きな窓、オレンジ色の車体と機関車。莒光号は列車名で、時代ごとに異なる客車が使われました。
+1970 年的旅客，為什麼記得這扇窗？|What changed in 1970?|1970年に何が変わった？
+第一代莒光號在 1970 年登場，車廂有冷氣、寬大的密閉窗和能調整的座椅。把窗關起來，乘客可以在涼爽的車廂裡看田野和聚落一格一格退到身後。|The first Chu-Kuang coaches offered air conditioning, large sealed windows and reclining seats.|初代莒光号の客車は冷房、大きな固定窓、リクライニングシートを備えていました。
+分開觀察車頭和客車。照片只是一種搭配，車頭的機車型號不等於後面整列車的名稱。|Study the locomotive and coaches separately. The same service can have different formations.|機関車と客車を別々に見てみましょう。同じ列車名でも編成はさまざまです。
+對號客車列車|Reserved-seat coaches|指定席客車
+依班次調整|Varies by service|列車により異なる
+與 E1000 比較|Compare with E1000|E1000と比較
+接著看　E1000|Next · E1000|次はE1000
+開啟DR3100完整照片|Enlarge DR3100 photo|DR3100の写真を拡大
+看著橘色車頭往上找，這列車不必升起集電弓。它帶著自己的柴油引擎，在沒有架空電車線的地方也能前進。|Look up from the orange cab. The train carries its own diesel engines and can run without overhead wires.|オレンジの先頭部から屋根を見上げてください。ディーゼルエンジンで走るので架線は不要です。
+三輛車如何分工？|What do the three cars do?|3両の役割は？
+DR3100 的基本單位是三輛。兩端是帶駕駛室的動力車，中間的電源車負責車廂裡的照明和空調。需要更多座位時，可以把幾組接起來行駛。這種編組曾讓自強號跑進還沒電氣化的路段。|Driving motor cars sit at both ends. The middle generator car supplies lighting and air conditioning.|両端は運転台のある動力車。中央の電源車が照明と空調に電力を供給します。
+遇上兩組連掛，列車中間也會看到相對的駕駛室。圖中的三輛代表一個基本單位。|When two sets are joined, look for cabs midway along the train.|2組を連結した列車では中間にも運転台があります。
+柴油聯車|Diesel multiple unit|気動車
+3 輛一組|3-car unit|3両単位
+開啟E1000完整照片|Enlarge E1000 photo|E1000の写真を拡大
+月台上先經過一輛橘色機車，中間是一長排有乘客窗的車廂，車尾又出現一輛機車。這就是大家常說的 PP 自強號。|An orange locomotive passes, followed by passenger coaches, then a second locomotive. This is a push-pull train.|オレンジ色の機関車、客車の列、そしてもう一度機関車。これがプッシュプル列車です。
+到了終點，誰來拉車？|Who pulls on the return trip?|折り返しではどちらが牽引する？
+臺鐵在 1996 年引進 E1000。推拉式列車把電力機車放在兩端，駕駛換到另一頭就能反向出發，省下把一輛機車從車頭移到車尾的過程。PP 來自英文 Push-Pull。|TRA introduced the E1000 in 1996. Locomotives at both ends let the driver reverse direction simply by changing cabs.|1996年に導入。両端に電気機関車があるため運転台を移るだけで折り返せます。
+仔細看機車側面的通風格柵。和後面客車一排排的玻璃窗相比，哪裡放機器、哪裡坐人，一眼就能分出來。|Compare the locomotive’s ventilation grilles with the rows of windows on the coaches.|機関車の通風口と客車に並ぶ窓を見比べてください。
+電力機車推拉列車|Electric push-pull|電気機関車プッシュプル
+兩端各一輛機車|One locomotive at each end|両端に機関車
+中間客車|Passenger coaches|中間客車
+與 莒光號 比較|Compare with Chu-Kuang|莒光号と比較
+接著看　莒光號|Next · Chu-Kuang|次は莒光号
+開啟EMU3000完整照片|Enlarge EMU3000 photo|EMU3000の写真を拡大
+一列白色的自強號進站，黑色車窗連成長帶，紅線沿著車身走。再看月台上的車廂號碼，大到 12 號，是辨認 EMU3000 的好線索。|A band of black windows and a thin red line run the length of the white train. The car numbers go up to twelve.|白い車体に黒い窓の帯と赤い線。号車番号は12まであります。
+同樣跑長途，為什麼列車有長有短？|Why do long-distance trains vary in length?|長距離列車に長さの違いがあるのは？
+EMU3000 一列有 12 輛，比 8 輛一組的太魯閣和普悠瑪多了 4 輛。這讓同一班次能提供更多座位，旅客在月台上也得留意自己的車廂停在哪一端。列車在 2021 年底投入服務，另設騰雲座艙。|With twelve cars, four more than the Taroko or Puyuma, the EMU3000 has room for more passengers on each run.|12両のEMU3000は太魯閣号や普悠瑪号より4両長く、一度に多くの乗客を運べます。
+把這列車和普悠瑪放在一起看。除了車頭紅色的面積，兩列車的長度也差了一截。|Compare its thin stripe with the much wider red curve on the Puyuma.|細い赤線と普悠瑪号の幅広い曲線を比較してみてください。
+立法院｜EMU3000 新車抵臺報導|Legislative Yuan · EMU3000|立法院・EMU3000
+城際電聯車|Intercity EMU|都市間電車
+與 TEMU2000 比較|Compare with TEMU2000|TEMU2000と比較
+接著看　TEMU2000|Next · TEMU2000|次はTEMU2000
+開啟EMU900完整照片|Enlarge EMU900 photo|EMU900の写真を拡大
+銀色車殼的前端是一大片黑色玻璃，綠色腰帶在車頭向上彎，像一個笑容。沿著月台看過去，車門有規律地排在車側。|The green band curves up beneath the black windscreen like a smile. The doors are evenly spaced down the silver body.|黒い前面窓の下で緑の帯が笑顔のように曲がります。銀色の車体には等間隔にドアが並びます。
+多停幾站，設計要跟著改嗎？|How do frequent stops affect design?|停車駅の多さは設計にどう影響する？
+通勤列車一路有人上車、下車。寬敞的車門區讓人能先往車廂內移動，也讓要下車的人有路可走。EMU900 採用 10 輛編組，通勤尖峰時能一次接走更多乘客。|Commuters board and leave throughout the journey. Wide door areas give them room to move past one another.|乗り降りの多い通勤列車ではドア付近を広く取り、すれ違いやすくしています。
+試著把同樣長度的車側分成幾段，數一數通勤列車和城際列車各有幾個出入口。|Compare the spacing of doors on a commuter and an intercity train.|通勤電車と長距離列車でドアの間隔を比較してください。
+臺鐵｜EMU900 車輛配置|TRA · EMU900|台鉄・EMU900
+10 輛|10 cars|10両
+開啟TEMU2000完整照片|Enlarge TEMU2000 photo|TEMU2000の写真を拡大
+先看車頭。普悠瑪用大面積的紅色包住前端，再把弧線帶回白色車身。這道弧和太魯閣的橘色線條，是兩款車最容易辨認的差別。|The Puyuma’s red nose sweeps back across the white body. Look for the contrasting orange stripes of the Taroko.|普悠瑪号の赤い先頭部から白い側面へ続く弧。太魯閣号はオレンジの線が目印です。
+車體為什麼會傾斜？|Why does the car lean?|車体が傾くのはなぜ？
+在彎道上，讓車體往彎道內側傾斜，可以減輕乘客感受到的側向力。這一列的 8 輛車中有 4 輛動力車，另外 4 輛沒有牽引馬達。列車的推進工作由多輛車一起分擔。|Leaning into curves reduces the sideways force felt by passengers. Four of the eight cars are powered.|カーブの内側へ車体を傾けて乗客が感じる横方向の力を抑えます。8両のうち4両が動力車です。
+找一張從側面拍的照片，沿著紅色圖案往後看，再試著找出每一節車的接縫。|Trace the red curve along the side of the train.|側面の赤い弧を目で追ってみましょう。
+臺鐵｜TEMU2000 車輛基本資料|TRA · TEMU2000|台鉄・TEMU2000
+傾斜式電聯車|Tilting EMU|振り子式電車
+8 輛|8 cars|8両
+與 TEMU1000 比較|Compare with TEMU1000|TEMU1000と比較
+接著看　TEMU1000|Next · TEMU1000|次はTEMU1000
+開啟TEMU1000完整照片|Enlarge TEMU1000 photo|TEMU1000の写真を拡大
+太魯閣號的白色車身配上深色窗帶和橘色線條。從正面看，留意駕駛窗下方的色帶如何繞向車側。|White sides, dark windows and orange lines. See how the band under the windscreen curves toward the sides.|白い車体に黒い窓とオレンジの線。運転台の窓下から側面への曲線を見てみましょう。
+一條多彎的路，怎麼坐得更舒服？|A smoother ride around curves|カーブの多い路線で乗り心地を改善
+2007 年 5 月，臺鐵第一款傾斜式列車以太魯閣號的名字投入營運。輪對仍沿著鋼軌前進，轉向架上方的車體則可以向彎道內側傾斜。旅客坐在車內，感受到的是過彎時身體較少往外偏。|In May 2007 the Taroko became TRA’s first tilting train. Its body leans into bends while the wheels follow the rails.|2007年5月、台鉄初の振り子式電車として太魯閣号が登場。車輪は線路に沿い、車体はカーブの内側に傾きます。
+和普悠瑪相同，太魯閣號也是 8 輛一列。分辨兩款車時，車頭的配色比數車廂更有用。|Both the Taroko and the Puyuma have eight cars. The colours are the easiest clue.|太魯閣号と普悠瑪号はともに8両。色が見分ける手がかりです。
+開啟VAL256完整照片|Enlarge VAL256 photo|VAL256の写真を拡大
+文湖線上，一列車從大樓之間轉進車站。馬特拉列車的車廂短，四節組成一列。月台長度和高運量捷運站也不一樣。|A Wenhu Line train threads between buildings. Each Matra set has four short cars and fits a shorter platform.|ビルの間を走る文湖線のマトラ車。短い車両の4両編成でホームも短めです。
+坐在車頭能看見什麼？|What can you see from the front?|先頭で見えるものは？
+文湖線採自動駕駛。站在前方的車窗邊，乘客能直接看見導軌和前面的彎道。列車由兩對車廂組成，每對各有兩節，與六節一列的高運量列車差異很明顯。|On the automated Wenhu Line you can watch the guideway curve ahead through the front window. Two pairs of cars form each train.|自動運転の文湖線では前面窓から案内軌道やカーブが見えます。2両ずつ2組で1編成です。
+看完馬特拉，再去比較高運量車輛的頭尾。相同的是車頭都有窗，窗後的空間卻有不同用途。|Compare the space behind the front windows on a Matra and on a heavy metro train.|マトラ車と大型電車で前面窓の後ろの使い方を比較してください。
+台北捷運｜文湖線介紹|Taipei Metro · Wenhu Line|台北MRT・文湖線
+台北捷運｜馬特拉列車|Taipei Metro · Matra trains|台北MRT・マトラ車両
+中運量捷運電聯車|Medium-capacity metro|中量輸送電車
+4 輛|4 cars|4両

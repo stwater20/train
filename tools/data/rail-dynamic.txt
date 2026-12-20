@@ -1,0 +1,390 @@
+即時|Live|現在
+已開啟的臺鐵和捷運圖層約每分鐘更新一次。|Active TRA and MRT layers refresh about once a minute.|表示中の台鉄・MRTは約1分ごとに更新します。
+公共運輸資料服務|Transit data|交通データ
+的呼叫次數暫時達到上限| rate limit reached|は利用上限に達しました
+你的網路好像斷了|You appear to be offline|オフラインです
+資料服務暫時沒有回應|Data service unavailable|応答がありません
+回放|Replay|再生
+時刻表回放|Timetable replay|ダイヤ再生
+現在看的是依當天時刻表回放，不含即時誤點。|Replaying the timetable without live delays.|時刻表の再生中は遅延情報が反映されません。
+時刻表讀取失敗|Timetable unavailable|時刻表取得失敗
+即時資料暫停|Live updates paused|更新一時停止
+流量上限|Rate limit|利用上限
+資料延遲|Stale data|更新遅延
+捷運資料暫停|MRT updates paused|MRT更新停止
+正在讀取即時資料。|Loading live data.|最新の情報を読み込んでいます。
+時刻表暫時讀不到，稍後會重試|Timetable unavailable. Retrying soon.|時刻表を再取得します。
+使用今天已儲存的時刻表|Using today’s saved timetable|保存済みの本日ダイヤを使用
+時刻表已恢復|Timetable restored|ダイヤ復旧
+即時資料已恢復|Live updates restored|更新再開
+即時資料暫停中|Live updates paused|更新停止中
+資料時間|Updated|更新
+即時資料的呼叫次數暫時達到上限，先依時刻表推算位置|Live feed limit reached. Using timetable estimates.|利用上限のため時刻表で推定します
+臺鐵即時資料暫時讀不到，先依時刻表推算位置|TRA updates unavailable. Using timetable estimates.|台鉄の更新停止中は時刻表で推定します
+正常|Normal|正常
+目前沒有這班捷運的進站預估，已停止追蹤|Tracking stopped. No metro arrival estimate.|到着予想がないため追跡を終了しました
+回到俯瞰|Overview|俯瞰に戻る
+沒有列車在跑|No trains running|運行中の列車なし
+現在|Now|現在
+，臺鐵與高鐵的末班車都已經到站| · TRA and THSR service has ended|・台鉄と高鉄は運行終了
+，台北捷運也已收班| · Taipei Metro has closed|・台北MRTも運行終了
+第一班車是|First departure|始発
+發車的|departure|発の
+進站中|Arriving|まもなく到着
+位置由各站進站倒數推算|Position estimated from arrival boards|到着予報から位置を推定
+停靠中|At platform|停車中
+停靠|Stop|停車
+開車|Departs|発車
+預計|Expected|予想
+到站|Arrival|到着
+已抵達終點|At terminus|終点に到着
+依時刻表推算|Timetable estimate|時刻表から推定
+高鐵未提供逐班即時位置|THSR has no live per-train positions|高鉄は列車別の位置情報なし
+尚無即時資料，依時刻表推算|No live report. Timetable estimate.|報告なし・時刻表から推定
+準點|On time|定刻
+估|Est.|予想
+分享下一站|Share next stop|次の駅を共有
+回放不含捷運列車|MRT unavailable in replay|再生時はMRTを除きます
+切換|Switch|切り替え
+南下|South|南行き
+北上|North|北行き
+已開走|Departed|出発済み
+已到站|Arrived|到着済み
+未發車|Scheduled|出発前
+高鐵時刻表|THSR timetable|高鉄時刻表
+小時內|hr window|時間以内
+班|trains|本
+晚|Late|遅れ
+無即時|No report|報告なし
+分後|min away|分後
+即將抵達|Arriving|まもなく到着
+即將開車|Departing|まもなく出発
+終點站|Terminus|終着駅
+接下來|Next|今後
+小時沒有符合條件的列車|h · no matching trains|時間以内に該当する列車なし
+正在讀取班次|Loading departures|列車を読み込み中
+時刻表暫時無法取得，稍後自動重試|Timetable unavailable. Retrying soon.|まもなくダイヤの取得を再試行します
+最近查過|Recent|最近の検索
+回到|Back to|戻る
+即時看板|Live board|発車案内
+看板|Board|案内
+展開面板|Expand panel|パネルを開く
+小時|h|時間
+時刻表載入中，請稍後再查。|Loading trains. Try again shortly.|読み込み後に再検索してください。
+找不到這個車站，可以從下拉選單挑。|Station not found. Choose a station from the list.|リストから駅を選んでください。
+請選同一鐵路系統內兩個不同的車站。|Choose two different stations on the same network.|同じ鉄道会社の異なる2駅を選んでください。
+小時沒有直達車。臺鐵、高鐵站名不同時|h · no direct service. TRA and THSR station names can differ|時間以内に直通なし。台鉄と高鉄の駅名が異なる場合
+例如高鐵台中在烏日|THSR Taichung is in Wuri|例・高鉄台中は烏日
+可以試試看|Try a station labelled|次の表記をお試しください
+開頭的站名。|.|。
+查價中|Checking fare|運賃確認中
+暫無票價|Fare unavailable|運賃未取得
+半票|Half|半額
+自由座|Non-res.|自由席
+商務|Business|ビジネス
+至|to|〜
+班次排序|Sort trains|並べ替え
+出發早|Earliest|出発順
+時間短|Fastest|所要時間
+票價低|Lowest fare|安い順
+起|and up|から
+正在查詢票價|Checking fares|運賃照会中
+部分票價尚未提供|Some fares unavailable|一部運賃なし
+成人全票|Adult fare|大人運賃
+已計入誤點|Includes delays|遅延反映済み
+分享路線|Share trip|経路を共有
+票價與時刻以營運單位公告為準。選取未發車的班次會進入時刻表回放。|Confirm fares and times with the operator. Selecting a future train starts a timetable replay.|運賃・時刻は公式案内をご確認ください。未発車の列車は時刻表で再生します。
+返回查詢結果|Back to results|検索結果に戻る
+返回誤點榜|Back to delays|遅延一覧に戻る
+已收藏|Saved|保存済み
+取消收藏|Unsave|保存解除
+無法儲存收藏，請允許瀏覽器儲存網站資料。|Allow site storage to save trains.|保存するにはブラウザのサイトデータ保存を許可してください。
+已加入|Saved|追加
+的收藏|to saved trains|を保存
+已從收藏移除|Removed|保存解除
+車站動態|Departures|駅の発車案内
+站名待更新|Station pending|駅名更新待ち
+已離站|Departed|発車済み
+已過站|Passed|通過済み
+回報|Reported|報告
+翌日|Next day|翌日
+發車|Departure|発車
+資料已過期|Report expired|有効期限切れ
+即時資料中斷|Live data interrupted|更新中断
+尚無近期車次回報|No recent reports|最近の報告なし
+正在讀取臺鐵列車動態|Loading TRA reports|台鉄の情報を読み込み中
+今日時刻表暫時無法取得，先顯示車次與回報站。|Timetable unavailable. Showing reported locations.|ダイヤ未取得のため報告された駅を表示します。
+無回報|No report|報告なし
+移除收藏|Unsave|保存解除
+收藏這班車|Save train|この列車を保存
+收藏車次|Saved trains|保存した列車
+車次查詢|Search results|検索結果
+點車次旁的書籤收藏。也能在地圖上選擇臺鐵列車，按|Tap a bookmark here or select a TRA train on the map and tap|しおりをタップするか地図で台鉄の列車を選択し
+目前沒有可用的回報，稍後會自動更新。|No recent reports. Updates resume automatically.|最新の報告がありません。自動で更新します。
+正在讀取車次|Loading services|列車を読み込み中
+沒有符合的車次，試試其他站名或縮短車號。|No match. Try another station or fewer digits.|駅名や列車番号の一部で再検索してください。
+目前有回報的車次都準點。|All reporting trains are on time.|報告のある列車は全て定刻です。
+目前沒有符合此條件的誤點車次。|No delayed trains match this filter.|条件に合う遅延列車はありません。
+資料服務暫時達到流量上限，稍後會自動重試。|Data limit reached. Retrying soon.|上限に達しました。後ほど自動で再試行します。
+暫時無法更新，僅保留五分鐘內的回報。|Updates unavailable. Showing only reports from the last five minutes.|更新停止中。直近5分以内の報告のみ表示します。
+已複製連結|Link copied|リンクをコピーしました
+長按複製連結|Hold to copy link|長押しでリンクをコピー
+共|Total|全
+款|models|車種
+沒有相符的車，試著輸入「自強」或「700T」。|No match. Try 700T.|該当なし。700Tなどでお試しください。
+次| |号
+分|min|分
+往|To|方面
+從|From|から
+約|≈|約
+元|NTD|元
+站|Station|駅
+誤點|Delayed|遅延
+分鐘|min|分
+電影視角|Cinema|シネマ
+重播台灣鐵道開場|Replay opening|オープニングを再生
+另開分頁|New tab|新しいタブ
+模式|mode|モード
+自動鏡位跟著重拍切鏡，列車與地圖隨音樂變化|Cut to the beat with music-reactive trains and map|拍に合わせてカメラ・列車・地図が変化
+選擇配樂|Choose music|曲を選ぶ
+離開|Exit|終了
+看|View|表示
+尖峰回放|Rush hour|ラッシュ再生
+重新載入班次|Retry|再取得
+返回地圖|Map|地図へ
+切換鏡位|Change view|視点切替
+自動鏡位|Auto camera|自動カメラ
+換一班車|Next train|次の列車
+跟車|Chase|追尾
+側拍|Side|側面
+俯瞰|Overhead|俯瞰
+前側|Front|前方
+範例回放|Sample replay|サンプル再生
+正在尋找行駛中的列車|Finding a train…|列車を検索中
+地圖或班次載入較久，可離開後再試|Taking longer than usual. You can exit and try again.|読み込みに時間がかかっています。戻って再度お試しください
+節拍運鏡|Beat sync|ビート連動
+，點按切換手動鏡位| · tap for manual camera|・タップで手動切替
+進站倒數推估|Arrival estimate|到着予報から推定
+即時誤點推估|Live delay estimate|遅延情報から推定
+時刻表推估|Timetable estimate|時刻表から推定
+抵達終點|At terminus|終点到着
+這個時段沒有行駛中的列車|No trains running at this time|この時間帯は列車がありません
+請先開啟臺鐵或高鐵圖層|Enable TRA or THSR first|台鉄か高鉄を表示してください
+暫時讀不到今天的班次|Today’s services are unavailable|本日のダイヤを取得できません
+正在載入尖峰回放|Loading rush hour|ラッシュを読み込み中
+正在重新載入班次|Reloading trains|再取得中
+單次定位。只在這個頁面保留定位點，以現有路網計算直線距離。|One location fix, kept on this page only. Distances are straight-line estimates.|今回のみ位置を取得し、このページ内で直線距離を計算します。
+定位並找附近車站|Find nearby stations|周辺駅を探す
+我的位置|Locate me|現在地
+定位找附近車站，或點列車追蹤|Find nearby stops or tap a train|現在地から駅を探すか列車をタップ
+關閉操作提示|Dismiss hint|ヒントを閉じる
+附近車站|Nearby stations|周辺の駅
+關閉附近車站|Close nearby stations|周辺駅を閉じる
+搜尋站名|Find station|駅名検索
+重新定位|Refresh location|再測位
+清除位置|Clear location|位置を消去
+這個瀏覽器無法定位，請直接輸入車站名稱。|Location unavailable. Type a station name.|位置情報非対応です。駅名で検索してください。
+可在瀏覽器允許定位，或直接搜尋站名。|Allow location access or search for a station.|位置情報を許可するか、駅名で検索してください。
+目前收不到位置訊號，請再試一次或直接搜尋站名。|No location signal. Retry or search by name.|測位できません。再試行または駅名検索をしてください。
+定位逾時，請再試一次或直接搜尋站名。|Location timed out. Retry or search by name.|時間切れです。再試行または駅名検索をしてください。
+尚未允許定位|Location permission needed|位置情報未許可
+無法取得位置|Location unavailable|位置を取得できません
+公尺|m|m
+公里|km|km
+公里內沒有收錄的車站，可改用站名搜尋。|km · no nearby stations. Search by name.|km以内に駅がありません。駅名で検索してください。
+看地圖|Map|地図
+查班次|Trains|時刻表
+正在定位|Locating…|測位中
+請允許瀏覽器使用這次位置，找出附近的車站。|Allow location once to find nearby stations.|付近の駅を探すため今回の位置情報を許可してください。
+越過山稜|Over the Ridge|稜線を越えて
+鋼琴與弦樂|Piano & strings|ピアノと弦
+站前午後|Station Afternoon|駅前の午後
+海線末班|Last Coastal Train|海線の終電
+夜曲|Nocturne|夜想曲
+配樂來源|Source|音源
+鐵道原聲|Soundtrack|オリジナル
+自動選曲|Auto|自動選曲
+依時段與地點|By time and place|時刻と場所
+配樂音量|Volume|音量
+音樂光效|Music effects|光の演出
+列車跟拍|Train lights|列車のライト
+列車與地圖跟拍，電影視角自動在重拍切鏡|Beat effects and automatic camera cuts|列車・地図とカメラがビートに連動
+暫停配樂|Pause music|音楽を停止
+開啟配樂|Enable music|音楽オン
+請按播放開啟配樂|Press play to start|再生を押してください
+配樂暫時無法播放，請重試或換一首|Can’t play. Retry or choose another track.|再生できません。別の曲をお試しください
+載入失敗，檢查網路或擋廣告外掛|Check your connection or content blocker|通信環境や広告ブロックをご確認ください
+看不懂這個連結，請貼|Paste a valid link from|正しいURLを入力してください
+影片網址|video URL|動画URL
+載入|Loading|読み込み中
+請點影片開始播放|Tap the video to play|動画をタップして再生
+暫時無法播放|Playback unavailable|再生できません
+，可換一支影片或選鐵道原聲| · try another video or the soundtrack|・ほかの動画や曲を選択
+播放中|Playing|再生中
+已暫停|Paused|停止中
+緩衝中|Buffering|読み込み中
+播完了|Ended|終了
+已依系統的減少動態效果設定關閉|Disabled by reduced motion|動きを減らす設定により無効
+追蹤列車或進入電影視角時，車燈隨音樂明暗變化|Follow a train or enter Cinema for lights in time with music|追跡・シネマ時にライトが音楽と連動
+連點|Tap|連続タップ
+對準節奏|to sync|拍に合わせる
+點選列車就能跟車|Tap a train to follow|列車をタップして追跡
+先播放音樂再跟拍|Play music first|先に曲を再生
+已對準|Synced|同期済み
+再點|Tap|あと
+下|times|回
+直接看地圖|Skip to map|地図へ
+封閉|Closed|通行止め
+順暢|Clear|順調
+車多|Busy|混雑
+壅塞|Slow|渋滞
+嚴重壅塞|Heavy|激しい渋滞
+東向|East|東行き
+西向|West|西行き
+圖層|Layers|レイヤー
+地圖圖層|Map layers|地図レイヤー
+關閉圖層面板|Close layers|レイヤーを閉じる
+回放期間暫停公車和國道路況|Buses and traffic pause in replay|再生中はバス・道路表示を停止
+市區公車、跨縣市客運|Local and intercity buses|市内・長距離バス
+公車服務區域|Bus region|運行地域
+路線或車牌|Route or plate|路線・車番
+篩選公車路線或車牌|Filter buses|バスを絞る
+高速公路路況|Freeway traffic|高速道路
+公車|Bus|バス
+達流量上限|Limit reached|上限到達
+暫時無法連線|Offline|接続できません
+更新失敗|Update failed|更新失敗
+部分來源中斷|Some feeds offline|一部更新停止
+無資料|No data|データなし
+暫無回應|No response|応答なし
+分鐘內重試|min until retry|分以内に再試行
+等待地圖|Loading map|地図読み込み中
+回放期間暫停|Paused in replay|再生中は停止
+網站與即時地圖|Website and map|サイトと地図
+臺鐵車次動態|TRA train reports|台鉄の列車動態
+北捷進站看板|MRT arrivals|MRT到着案内
+臺鐵每日時刻表|TRA daily timetable|台鉄のダイヤ
+高鐵每日時刻表|THSR timetable|高鉄のダイヤ
+臺鐵營運公告|TRA notices|台鉄のお知らせ
+高鐵營運公告|THSR notices|高鉄のお知らせ
+北捷營運公告|MRT notices|MRTのお知らせ
+讀取正常|Available|正常
+更新延遲|Delayed|更新遅延
+格式異常|Format issue|形式エラー
+流量受限|Rate limited|利用制限
+暫時無法讀取|Unavailable|取得不可
+暫無班次|No trains|列車なし
+待更新|Pending|更新待ち
+尚未取得|No data yet|未取得
+待確認|Unconfirmed|確認中
+營運公告|Notices|運行情報
+營運正常|Normal service|平常運転
+暫無公告|No alerts|お知らせなし
+先前紀錄|Previous checks|前回の記録
+檢查|Check|確認
+來源|Source|情報源
+稍後再查|Retry later|再試行
+查最新|Refresh|最新情報
+尚無近期公告資料|No recent alerts available|直近のお知らせなし
+最近檢查|Last check|最終確認
+班有回報，|reports ·|本の報告、
+班晚|trains delayed|本が遅れ
+分以上|min or more|分以上
+臺鐵誤點較多的車次|Longest TRA delays|台鉄の主な遅延
+分鐘以上，點車次可追蹤。|min or more. Tap to track.|分以上・タップで追跡
+誤點資料|Delays|遅延
+條路線，|lines ·|路線、
+筆進站預報|arrival estimates|件の到着予報
+筆|entries|件
+進站資料|Arrival data|到着案内
+高鐵提供全線公告與時刻表，無逐班即時誤點資料。|THSR provides network alerts and schedules. Per-train delays are unavailable.|高鉄は全線の情報と時刻表を提供。列車別の遅延情報はありません。
+查詢高鐵班次與票價|THSR times and fares|高鉄の時刻・運賃
+次讀取正常|successful checks|回正常
+含空班次|Includes empty services|空ダイヤを含む
+沒有檢查紀錄|No checks|記録なし
+近|Last|過去
+天|days|日
+筆樣本|samples|件
+天沒有樣本|days without samples|日間データなし
+首頁|Home|ホーム
+路網檔案|Network data|路線データ
+未通過|Failed|異常
+每日檢查|Daily checks|日別記録
+今天|Today|今日
+個系統有公告|systems with alerts|社にお知らせ
+曾有|Recorded|記録
+項資料異常|data issues|件の異常
+當日有|Total|当日
+項服務紀錄|service checks|件の確認
+這段時間還沒有檢查紀錄。|No records for this period.|この期間の記録はありません。
+最近|Last|直近
+天的紀錄|days of records|日間の記録
+只列出有檢查紀錄的日期，點開可看各項結果。|Select a date to see recorded checks.|記録のある日を選んで各項目を確認できます。
+項資料需要留意|feeds need attention|件の確認が必要
+服務檢查正常|All checks passed|正常稼働中
+部分服務等待更新|Updates pending|一部更新待ち
+項近期檢查正常。資料異常不代表列車停駛。|recent checks passed. Data issues do not imply suspended trains.|件正常。データの異常は運休を意味しません。
+個系統有營運公告|networks with alerts|社から運行情報
+部分營運資訊待確認|Some notices pending|一部情報を確認中
+目前沒有異常公告|No disruptions reported|異常のお知らせなし
+分鐘以上，資料時間|min or more · updated|分以上、更新
+仍可前往下方的官方網站。|See official links below.|下の公式情報をご覧ください。
+公告顯示全線狀況，個別車次仍可能誤點。|Network alerts may omit individual delays.|全線の案内です。個別の列車は遅れる場合があります。
+查最新臺鐵誤點|Check TRA delays|台鉄の遅延を確認
+摘要讀取|Last update|最終更新
+台灣時間|Taiwan time|台湾時間
+暫時無法取得摘要|Summary unavailable|集計取得不可
+部分歷史紀錄暫時無法讀取。|Some history is unavailable.|一部の履歴を取得できません。
+暫時連不上狀態服務。請稍後重新整理，或直接查看下方的官方資訊。|Service unavailable. Refresh later or check the official links below.|接続できません。後ほど再試行するか、下の公式サイトをご確認ください。
+查詢中|Checking|確認中
+暫時查不到，稍後可重新查詢。|Try again later.|後で再試行してください。
+回放不含即時誤點。|Replay excludes live delays.|再生中は遅れを反映しません。
+臺鐵圖層已關閉。|TRA layer is off.|台鉄レイヤーは非表示です。
+顯示臺鐵|Show TRA|台鉄を表示
+正在讀取臺鐵車次…|Loading trains…|台鉄を読み込み中…
+暫時無法更新，稍後會自動重試。|No update. Retrying soon.|後ほど自動更新します。
+資料已過期，等待更新中。|Waiting for fresh reports.|新しい報告を待っています。
+目前沒有可用的車次回報。|No train reports available.|現在報告はありません。
+上次回報，更新中斷|Last report. Updates paused.|更新中断・前回の報告
+班可追蹤|trains available|本追跡可能
+目前沒有行駛中的收藏車次。點臺鐵列車即可收藏。|No saved trains are running. Tap a TRA train to save it.|運行中の保存列車はありません。台鉄の列車をタップして保存できます。
+目前沒有符合條件的行駛中列車。|No running trains match.|該当する列車はありません。
+開|Dep.|発
+到|Arr.|着
+更新|Updated|更新
+台灣|Taiwan|台湾
+時刻表|Timetable|時刻表
+區間快|Fast Local|区間快
+同型車示意|Reference|同型車
+同型車|Same model|同型車
+同車種示意|Reference|同種の車両
+示意|Example|イメージ
+放大照片與查看授權，|View photo and license|写真とライセンスを表示
+實車照片|photograph|実車写真
+車種示意|Example|車種例
+認識|Explore|詳しく見る
+與車輛編組|and its formation|の編成
+文湖線|Wenhu Line|文湖線
+推拉式|Push-pull|プッシュプル
+定位|Location|位置
+高速公路局|Freeway Bureau|高速公路局
+資料來自|Data from|情報提供
+雙北公車|Taipei area buses|台北・新北バス
+定位時間|Last position|測位時刻
+高公局|Freeway Bureau|高速公路局
+路段|Section|区間
+方向|Direction|方面
+過站|Passed|通過
+下一班|Next train|次の列車
+查無車站|Station not found|駅が見つかりません
+找不到|Not found|見つかりません
+時刻|Time|時刻
+班次|Services|列車
+已加入「誤點榜」的收藏|Added to saved trains|列車を保存しました
+分鐘前，位置可能不準。|minutes ago. Positions may be inaccurate.|分前。位置は不正確な場合があります。
+臺鐵即時資料上次更新在|TRA last updated|台鉄の更新は
+。臺鐵列車先依時刻表推算位置，恢復後會自動更新。|. Using TRA timetable estimates until updates resume.|。復旧まで台鉄は時刻表で位置を推定します。
+，台北捷運列車先隱藏，臺鐵、高鐵不受影響。|. MRT hidden temporarily. TRA and THSR remain available.|。MRTを一時的に非表示にします。台鉄と高鉄は表示中です。
+，讀不到今天的時刻表，地圖上暫時沒有臺鐵與高鐵列車。會自動重試。|. Waiting for today’s TRA and THSR schedules. Retrying automatically.|。台鉄・高鉄の本日ダイヤを自動で再取得します。
+資料服務已達流量上限，|Request limit reached.|利用上限に到達。
+暫時讀不到班次，正在等待更新|Waiting for the next train update|列車情報の更新を待っています

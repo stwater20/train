@@ -1,0 +1,29 @@
+太魯閣號|Taroko|太魯閣号
+太魯閣|Taroko|太魯閣
+普悠瑪號|Puyuma|普悠瑪号
+普悠瑪|Puyuma|普悠瑪
+自強號|Tze-Chiang|自強号
+莒光號|Chu-Kuang|莒光号
+復興號|Fu-Hsing|復興号
+區間快車|Fast Local|区間快車
+區間車|Local|区間車
+普快車|Ordinary|普通列車
+普快|Ordinary|普通
+六家線|Liujia Line|六家線
+集集線|Jiji Line|集集線
+南迴線|South Link Line|南廻線
+西部幹線 (海線)|Western Line (Coast)|西部幹線（海線）
+蘇澳新-蘇澳|Su’aoxin–Su’ao|蘇澳新〜蘇澳
+西部幹線|Western Line|西部幹線
+平溪線|Pingxi Line|平渓線
+東部幹線|Eastern Line|東部幹線
+成追線|Chengzhui Line|成追線
+內灣線|Neiwan Line|内湾線
+深澳線|Shen’ao Line|深澳線
+沙崙線|Shalun Line|沙崙線
+臺鐵訂票|Book TRA|台鉄の予約
+高鐵訂票|Book THSR|高鉄の予約
+臺北-環島|Taipei loop|台北・環島
+環島|Island loop|環島
+火車|Train|列車
+台鐵列車|TRA train|台鉄の列車

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07121d">
+<title>Night Dispatch – a railway rhythm game</title>
+<meta name="description" content="Control switches above a harbor rail yard. Route trains to matching platforms and time your moves to the music.">
+<link rel="canonical" href="https://train.sectools.tw/en/dispatch/">
+<meta property="og:title" content="Night Dispatch – a railway rhythm game">
+<meta property="og:image" content="https://train.sectools.tw/og/dispatch.jpg">
+<meta property="og:url" content="https://train.sectools.tw/en/dispatch/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="Taiwan Rail"><meta property="og:locale" content="en_US">
+<meta property="og:type" content="website"><meta property="og:description" content="Control switches above a harbor rail yard. Route trains to matching platforms and time your moves to the music.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://train.sectools.tw/og/dispatch.jpg">
+<link rel="icon" href="/icons/icon.svg">
+<link rel="stylesheet" href="/dispatch/dispatch.css?v=2">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Night Dispatch – a railway rhythm game","url":"https://train.sectools.tw/en/dispatch/","description":"Control switches above a harbor rail yard. Route trains to matching platforms and time your moves to the music.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Taiwan Rail","url":"https://train.sectools.tw/en/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Taiwan Rail","item":"https://train.sectools.tw/en/"},{"@type":"ListItem","position":2,"name":"Night Dispatch – a railway rhythm game","item":"https://train.sectools.tw/en/dispatch/"}]}]}</script>
+<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/dispatch/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/dispatch/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/dispatch/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/dispatch/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/en/extra-labels.js?v=2026122101"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
+</head>
+<body>
+<div id="loading" role="status"><img src="/icons/icon.svg" width="60" height="60" alt="">Loading the rail yard</div>
+<main>
+<header>
+<a href="/en/" aria-label="Home" title="Home"><img src="/icons/icon.svg" alt="" width="39" height="39"></a>
+<div><small>NIGHT DISPATCH</small><h1>Night Dispatch</h1></div>
+<nav><!--LANG--><label class="rail-lang"><span aria-hidden="true">EN</span><select aria-label="Language"><option value="/dispatch/" lang="zh-Hant">繁體中文</option><option value="/en/dispatch/" lang="en" selected>English</option><option value="/ja/dispatch/" lang="ja">日本語</option></select></label><!--/LANG--><button id="help">Help</button><button id="sound" aria-pressed="true">Music on</button><button id="pause" disabled>Pause</button></nav>
+</header>
+<div class="tracks">
+<label>Music <select id="track"><option value="yt">Midnight Drift · SOUNDYXI (YouTube)</option><option value="local">Electronic soundtrack</option></select></label>
+<span id="trackState" role="status"></span>
+</div>
+<div class="workspace">
+<aside id="video" hidden></aside>
+<section class="board">
+<div class="bar">
+<div class="sector"><span>Harbor Line</span><small id="service"></small></div>
+<div><small>Arrivals</small><b id="arrived">0 / 10</b></div>
+<div><small>Streak</small><b id="chain">0</b></div>
+<div><small>Score</small><b id="score">00000</b></div>
+</div>
+<div id="city">
+<canvas id="map" aria-label="Harbor rail yard. Switch points to route trains from the depot to the right station."></canvas>
+<div id="stations"></div>
+<div id="points"></div>
+<div id="cue" role="status"></div>
+</div>
+<div class="transport">
+<div class="tempo"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M2 17h7l5-12 6 22 5-17 4 7h9" fill="none" stroke="currentColor" stroke-width="3"/></svg><strong id="bpm"></strong> BPM</div>
+<div id="beats" aria-hidden="true"></div>
+<div class="queue"><small>Ready</small><span id="queue"></span></div>
+</div>
+</section>
+</div>
+<section id="setup">
+<div class="choices" aria-label="Difficulty"><button>Local</button><button>Rush hour</button><button>Last train</button></div>
+<p id="record"></p><button class="start" id="play">Start shift</button>
+</section>
+<section id="run" hidden>
+<div id="switches"></div>
+<button id="hold" aria-pressed="false">Paused</button>
+</section>
+<footer><span id="tip">Match the letter on each train to its station. Switch on the beat for extra points.</span><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=en" target="_blank" rel="noopener">SecTools.tw</a></footer>
+</main>
+<dialog id="modal"><form method="dialog"><small id="eyebrow">NIGHT DISPATCH</small><h2 id="title"></h2><div id="summary"></div><div class="actions"><button id="exit" value="exit">Menu</button><button class="start" id="ok" value="resume">Resume</button></div></form></dialog>
+<script src="/dispatch/music.js?v=2"></script>
+<script src="/dispatch/youtube.js?v=2"></script>
+<script src="/dispatch/dispatch.js?v=3"></script>
+</body>
+</html>

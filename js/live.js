@@ -6,6 +6,8 @@
    - 台北捷運：各站進站倒數 → 往回推算列車在哪兩站之間 */
 'use strict';
 (() => {
+// A cached page may predate the language bundle. Keep its original controls usable.
+const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
 const {API, api, serviceDate, dailyRows, hm, toSec, tTra, readReports, rank, reportPlace, saveTrain, savedTrains, escapeText} = window.railData;
 const $ = id => document.getElementById(id);
 const cv = $('trains'), ctx = cv.getContext('2d');
@@ -94,7 +96,7 @@ function feedUI() {
   else if (show.tra && feed.tra === 'stale') { cls = 'warn'; txt = `資料延遲 ${feed.age} 分`; tip = `臺鐵即時資料上次更新在 ${feed.age} 分鐘前，位置可能不準。`; }
   else if (show.trtc && feed.metro === 'down') { cls = 'warn'; txt = '捷運資料暫停'; tip = why + '，台北捷運列車先隱藏，臺鐵、高鐵不受影響。'; }
   else if ((show.tra && feed.tra === 'wait') || (show.trtc && feed.metro === 'wait')) { cls = 'wait'; txt = '連線中'; tip = '正在讀取即時資料。'; }
-  el.className = 'feed ' + cls; el.querySelector('span').textContent = txt; el.title = tip; el.dataset.tip = tip; el.hidden = false;
+  el.className = 'feed ' + cls; el.querySelector('span').textContent = txt; el.title = tip; el.dataset.tip = railLocale.message?.(tip)||tip; el.hidden = false;
 }
 
 let ttTimer, ttBusy = false, example = null;
@@ -150,7 +152,7 @@ async function loadTimetables(ttTry = 0) {
   if (tp[0] && tp[1] && !location.hash) {
     const time = qs.get('depart');
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) $('tWhen').value = time;
-    $('tFrom').value = tp[0]; $('tTo').value = tp[1]; setTab('trip'); runTrip();
+    $('tFrom').value = railLocale.tr(tp[0]); $('tTo').value = railLocale.tr(tp[1]); setTab('trip'); runTrip();
 
   }
 }
@@ -306,7 +308,7 @@ function netGeo() {
     feats.push({ type: 'Feature', properties: { sys: 'trtc', c }, geometry: { type: 'MultiLineString', coordinates: line('trtc', i => net.sys.trtc.C[i] === id) } });
   const st = [];
   for (const key of ['tra', 'thsr', 'trtc']) for (const [id, v] of Object.entries(net.st[key]))
-    st.push({ type: 'Feature', properties: { sys: key, id, name: v[0] }, geometry: { type: 'Point', coordinates: [v[3], v[4]] } });
+    st.push({ type: 'Feature', properties: { sys: key, id, name: stationLabel(v) }, geometry: { type: 'Point', coordinates: [v[3], v[4]] } });
   return [{ type: 'FeatureCollection', features: feats }, { type: 'FeatureCollection', features: st }];
 }
 /* 底圖：自己配色的 OpenMapTiles 樣式（OpenFreeMap 向量圖磚，免金鑰）
@@ -323,7 +325,7 @@ const PAL = {
     rail: '#c9c2b5', city: '#1a1f26', town: '#39414b', vill: '#66707b', road: '#7a7f86', poi: '#8b6a2b', transit: '#b05f00',
     halo: '#fbf9f4', water_t: '#56778a', bound: '#b4ada0', sky: '#e7e9ea', horizon: '#f6f3ec' },
 };
-const NAME = ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name:nonlatin'], ['get', 'name']];
+const NAME = ['coalesce', ...(railLocale.lang==='en'?[['get','name:en'],['get','name:latin']]:railLocale.lang==='ja'?[['get','name:ja']]:[]), ['get', 'name:zh-Hant'], ['get', 'name:nonlatin'], ['get', 'name']];
 function mapStyle(t) {
   const P = PAL[t], src = 'omt', z = (...s) => ['interpolate', ['exponential', 1.5], ['zoom'], ...s];
   const sym = (id, layer, minzoom, filter, size, color, extra = {}) => ({ id, type: 'symbol', source: src, 'source-layer': layer, minzoom, ...(filter ? { filter } : {}),
@@ -652,7 +654,7 @@ function drawTrain(t, sel, filming) {
     ctx.fillStyle = sel ? '#fff' : lt ? '#1a1f26' : '#e2e6ec'; ctx.fillText(txt, lx, ly);
   }
 }
-const label = t => t.sys === 'tra' ? `${tTra(t)[1]} ${t.no}` : t.sys === 'thsr' ? `高鐵 ${t.no}` : `往${t.destName}`;
+const label = t => t.sys === 'tra' ? `${railLocale.tr(tTra(t)[1])} ${t.no}` : t.sys === 'thsr' ? railLocale.tr('高鐵')+' '+t.no : railLocale.tr('往')+' '+railLocale.tr(t.destName);
 
 /* 鏡頭：追蹤時每格把中心移向列車；追蹤視角再把地圖轉成列車朝上、傾斜、拉近 */
 const lerpDeg = (a, b, k) => { let d = ((b - a) % 360 + 540) % 360 - 180; return a + d * k; };
@@ -828,7 +830,7 @@ function panel() {
     $('fTitle').innerHTML = `<b class="dot" style="background:${net.metro.colors[t.line]}"></b>台北捷運　往${t.destName}`;
     $('fNext').textContent = t.eta <= 0 ? `${t.nextName} 進站中` : `下一站 ${t.nextName}・約 ${t.eta} 分鐘`;
     $('fDelay').textContent = '位置由各站進站倒數推算'; $('fStops').innerHTML = ''; $('fPlay').hidden = !/^R/.test(t.next || '');
-    $('fPlay').href = '/tamsui/';
+    $('fPlay').href = railLocale.path('/tamsui/');
     return;
   }
   const isTra = t.sys === 'tra', type = isTra ? tTra(t) : ['#ff9a3c', '高鐵'];
@@ -861,7 +863,7 @@ function panel() {
     // 在花東線花蓮—壽豐一帶的臺鐵列車，可以直接開遊戲那一段
     const ids = t.stops.map(s => s.id);
     $('fPlay').hidden = !(isTra && ids.includes('7000') && ids.some(x => ['7010', '7020', '7030', '7040', '7050', '7060', '7070', '7080'].includes(x)));
-    $('fPlay').href = '/hualien/';
+    $('fPlay').href = railLocale.path('/hualien/');
   }
 }
 function select(t) {
@@ -922,7 +924,8 @@ function fromHash() {
 
 /* ---------- 車站動態看板：接下來每班車的時間、誤點、現在到哪 ---------- */
 const board = { sys: null, id: null, kind: 'all', dir: 'all' };
-const norm = n => n.replace(/^台/, '臺').replace(/車?站$/, '');
+const norm = n => n.trim().toLowerCase().replace(/^台/, '臺').replace(/(?:車?站|駅|(?: main)? station)$/,'').replace(/[ ’'’-]/g,'');
+const stationLabel = v => railLocale.lang==='en' && v[1] ? v[1] : railLocale.lang==='ja'?v[0].replace(/^臺/,'台'):v[0];
 function openBoard(sys, id, restore = false) {
   if (!net?.st[sys]?.[id]) return;
   window.liveLocation?.close();
@@ -936,8 +939,8 @@ function openBoard(sys, id, restore = false) {
   board.sys = sys; board.id = id; boardT = 0;
   select(null);
   const v = net.st[sys][id];
-  input.value = sysLabel(sys) + ' ' + v[0];
-  $('bTitle').textContent = input.value + '站';
+  input.value = railLocale.tr(sysLabel(sys)) + ' ' + stationLabel(v);
+  $('bTitle').textContent = input.value + (railLocale.lang==='en'?' Station':railLocale.lang==='ja'?'駅':'站');
   if (!board.pin) {
     const label = document.createElement('span');
     label.className = 'station-pin';
@@ -1114,15 +1117,15 @@ async function fare(sys, a, b) {
 // 城市名對到臺鐵、高鐵站名不同的地方：高雄的高鐵站是左營，雲林的臺鐵大站是斗六
 const CITY_ST = { '高雄': { thsr: '左營' }, '雲林': { tra: '斗六' } };
 function stationIds(q) {
-  q = q.trim(); const hs = /^高鐵/.test(q), n = norm(q.replace(/^高鐵/, ''));
-  const pick = (sys, name = n) => Object.entries(net.st[sys]).find(([, v]) => norm(v[0]) === norm(name))?.[0];
-  const alias = CITY_ST[n] || {};
+  q = q.trim(); const hs = /^(高鐵|高鉄|台湾高鉄|thsr|hsr)/i.test(q), n = norm(q.replace(/^(高鐵|高鉄|台湾高鉄|thsr|hsr|tra)\s*/i,''));
+  const pick = (sys, name = n) => Object.entries(net.st[sys]).find(([, v]) => (norm(v[0]) === norm(name) || norm(v[1]||'') === norm(name)))?.[0];
+  const alias = CITY_ST[({kaohsiung:'高雄',yunlin:'雲林'})[n]||n] || {};
   return { tra: hs ? null : pick('tra') || (alias.tra && pick('tra', alias.tra)), thsr: pick('thsr') || (alias.thsr && pick('thsr', alias.thsr)) };
 }
 function fillStations() {
   const names = new Set();
-  for (const v of Object.values(net.st.tra)) names.add(v[0]);
-  for (const v of Object.values(net.st.thsr)) names.add('高鐵' + v[0]);
+  for (const v of Object.values(net.st.tra)) names.add(stationLabel(v));
+  for (const v of Object.values(net.st.thsr)) names.add(railLocale.tr('高鐵')+' '+stationLabel(v));
   $('stList').innerHTML = [...names].map(n => `<option value="${n}">`).join('');
 }
 function fitTrip(A, B) {
@@ -1279,7 +1282,7 @@ $('openLate').onclick=()=>{setTab('late');setRankMin('3');};
 function setRankMin(min) {
   lateMin=min;
   rankOptions.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.min===min)));
-  $('fullRank').href='/delays/'+(min==='1'?'':'#min='+min);
+  $('fullRank').href=railLocale.path('/delays/')+(min==='1'?'':'#min='+min);
   $('lateOut').closest('.pane').scrollTop=0;
   lateT=-Infinity;
   renderLate();
@@ -1403,8 +1406,8 @@ const sysLabel = sys => sys === 'thsr' ? '高鐵' : '臺鐵';
 const stripNo = no => String(no).replace(/^0+(?=\d)/, '');
 function candidates(raw) {
   if (!net) return [];
-  const sysOnly = /^高鐵/.test(raw) ? 'thsr' : /^[台臺]鐵/.test(raw) ? 'tra' : null;
-  const q = norm(raw.replace(/^(高鐵|[台臺]鐵)\s*/, '').replace(/次$/, ''));
+  const sysOnly = /^(高鐵|高鉄|台湾高鉄|thsr|hsr)/i.test(raw) ? 'thsr' : /^(?:[台臺][鐵鉄]|tra)/i.test(raw) ? 'tra' : null;
+  const q = norm(raw.replace(/^(高鐵|高鉄|台湾高鉄|thsr|hsr|tra|[台臺][鐵鉄])\s*/i, '').replace(/次$/, ''));
   const out = [];
   for (const sys of ['tra', 'thsr']) {
     if (sysOnly && sysOnly !== sys) continue;
@@ -1416,11 +1419,11 @@ function candidates(raw) {
           rank:stripNo(t.no) === number ? 0 : 1});
       }
     } else {
-      for (const [id, [name]] of Object.entries(net.st[sys])) {
-        const n = norm(name);
+      for (const [id, [name,eng]] of Object.entries(net.st[sys])) {
+        const n = q && /[a-z]/.test(q) ? norm(eng||'') : norm(name);
         if (!q && !['臺北','新竹','臺中','高雄','左營','花蓮'].includes(n)) continue;
         if (!n.includes(q)) continue;
-        out.push({sys, id, title:name, detail:'車站動態', rank:n === q ? 0 : n.startsWith(q) ? 1 : 2});
+        out.push({sys, id, title:stationLabel(net.st[sys][id]), detail:'車站動態', rank:n === q ? 0 : n.startsWith(q) ? 1 : 2});
       }
     }
   }
@@ -1494,7 +1497,7 @@ function findTrain(raw, sys) {
   const t = (sys !== 'thsr' && trains.tra.find(t => stripNo(t.no) === q)) || (sys !== 'tra' && trains.thsr.find(t => stripNo(t.no) === q));
   if (!t) return note('找不到 ' + q + ' 次（只列今天的車次）');
   closeBoard();
-  input.value = sysLabel(t.sys) + ' ' + t.no;
+  input.value = railLocale.tr(sysLabel(t.sys)) + ' ' + t.no;
   remember({ k: 'tr', sys:t.sys, no: t.no, label: (t.sys === 'tra' ? tTra(t)[1] : '高鐵') + ' ' + t.no });
   show[t.sys] = true; $('t-' + t.sys).checked = true; setVisible();
   if (!place(t, curSec())) {

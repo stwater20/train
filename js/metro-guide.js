@@ -1,5 +1,6 @@
 /* Progressive enhancement. All stops, directions and game links are in the HTML. */
 'use strict';
+const guideLanguage=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
 // 淺色／深色：跟首頁、即時地圖共用 localStorage theme
 (()=>{
   const b=document.querySelector('#themeBtn'); if(!b) return;
@@ -33,7 +34,7 @@
       if(!q) return;
       const score=row=>{
         if(normalize(row.name)===q||row.detail.split(/[ /]/).some(c=>normalize(c)===q)) return 0;
-        if(normalize(row.name+' '+row.detail).includes(q)) return 1;
+        if(normalize(row.name+' '+row.detail+' '+(METRO.aliases?.[row.name]||'')).includes(q)) return 1;
         if(row.spot && [row.spot.place,row.spot.title].some(t=>normalize(t).includes(q))) return 2;
         return 3;
       };
@@ -41,7 +42,7 @@
       const via=Object.entries(METRO.lines).find(([,line])=>line.services.some(path=>path.some(c=>normalize(c)===q)));
       for(const row of matches.sort((a,b)=>score(a)-score(b))){
         const link=document.createElement('a'), detail=document.createElement('small');
-        link.href=row.path+(via&&row.path.includes('/station/')?'#'+via[0]:'');
+        link.href=guideLanguage.path(row.path)+(via&&row.path.includes('/station/')?'#'+via[0]:'');
         link.textContent=row.name;
         detail.textContent=score(row)===2?row.spot.title:row.detail;
         link.append(detail);
@@ -119,8 +120,8 @@
     };
     form.onchange=()=>{
       const count=Math.abs(start.selectedIndex-end.selectedIndex);
-      end.setCustomValidity(count?'':'請選擇不同的起點和終點。');
-      form.querySelector('output').textContent=count?'行駛 '+count+' 站':'請選不同車站';
+      end.setCustomValidity(count?'':guideLanguage.tr('請選擇不同的起點和終點。'));
+      form.querySelector('output').textContent=count?({en:count+(count===1?' stop':' stops'),ja:count+'駅'}[guideLanguage.lang]||'行駛 '+count+' 站'):'請選不同車站';
     };
     form.onchange();
   }
@@ -183,7 +184,7 @@ function planMetro(graph,origin,destination){
     if(!graph.has(name)||code.startsWith('SB')) continue;
     if(!codes.has(name)) codes.set(name,[]);
     codes.get(name).push(code);
-    for(const alias of [name,code,name+'站']) aliases.set(norm(alias),name);
+    for(const alias of [name,code,name+'站',name+'駅',name.replace(/駅$/,'車站'),name+' Station',METRO.aliases?.[name]].filter(Boolean)) aliases.set(norm(alias),name);
   }
   for(const [name,ids] of codes){
     if(name!==origin) list.append(new Option(ids.join(' / '),name));
@@ -201,15 +202,15 @@ function planMetro(graph,origin,destination){
     for(const leg of trip){
       const row=document.createElement('div'), title=document.createElement('strong');
       const to=document.createElement('a');
-      to.href='/metro/station/'+METRO.stops[leg.to][1]+'/';
+      to.href=guideLanguage.path('/metro/station/')+METRO.stops[leg.to][1]+'/';
       to.textContent=leg.to+' '+leg.name;
       if(leg.key){
         const line=METRO.lines[leg.key], run=document.createElement('a');
-        title.textContent=line.name+'　往'+leg.terminal;
+        title.textContent=line.name+' · '+({en:'To '+leg.terminal,ja:leg.terminal+'方面'}[guideLanguage.lang]||'往'+leg.terminal);
         row.style.borderColor=line.color;
-        run.href='/metro/drive/?'+new URLSearchParams({line:leg.key,start:leg.from,end:leg.to});
+        run.href=guideLanguage.path('/metro/drive/?')+new URLSearchParams({line:leg.key,start:leg.from,end:leg.to});
         run.textContent='試駕這段';
-        row.append(title,leg.stops+' 站到 ',to,run);
+        row.append(title,leg.stops+({en:leg.stops===1?' stop to ':' stops to ',ja:'駅 → '}[guideLanguage.lang]||' 站到 '),to,run);
       }else{
         title.textContent='出站步行';
         row.append(title,'循指標前往 ',to);

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--ADS-->
+<script>window.ADS={client:"ca-pub-1946121873919285",slot:""};</script>
+<!--/ADS-->
+<title>Metro driving simulator</title>
+<meta name="robots" content="noindex,follow">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1016">
+<script>try{var t=localStorage.getItem("theme")||localStorage.getItem("live-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" as="script" id="engineSrc">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=Share+Tech+Mono&display=swap">
+<link rel="stylesheet" href="/css/style.css?v=2026121901">
+<link rel="stylesheet" href="/css/lobby.css?v=2026122031">
+<link rel="stylesheet" href="/css/trip.css?v=2026121609">
+<link rel="stylesheet" href="/css/desk.css?v=2026122017">
+<link rel="stylesheet" href="/css/metro.css?v=2026122101">
+<!--LOCALES--><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/en/metro-labels.js?v=2026122101"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
+</head>
+<body><template id="metro-lang"><label class="rail-lang"><span aria-hidden="true">EN</span><select aria-label="Language"><option value="/metro/drive/" lang="zh-Hant">繁體中文</option><option value="/en/metro/drive/" lang="en" selected>English</option><option value="/ja/metro/drive/" lang="ja">日本語</option></select></label></template>
+<template id="metro-scene"><svg class="city" viewBox="0 0 960 420" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="m-sky" x2="0" y2="1">
+      <stop stop-color="#152942"/><stop offset=".34" stop-color="#487797"/><stop offset=".58" stop-color="#ecaa88"/><stop offset=".74" stop-color="#ffc989"/>
+    </linearGradient>
+    <linearGradient id="m-water" x2="0" y2="1"><stop stop-color="#507995"/><stop offset="1" stop-color="#12243a"/></linearGradient>
+    <linearGradient id="m-paint" x2="0" y2="1"><stop stop-color="#fff6dc"/><stop offset=".28" stop-color="#e0e3da"/><stop offset=".64" stop-color="#c0ccd2"/><stop offset="1" stop-color="#758aa3"/></linearGradient>
+    <linearGradient id="m-glass" x2="0" y2="1"><stop stop-color="#102238"/><stop offset=".68" stop-color="#344c60"/><stop offset="1" stop-color="#161e31"/></linearGradient>
+    <radialGradient id="m-flare"><stop stop-color="#fff5bd" stop-opacity=".95"/><stop offset="1" stop-color="#ffc079" stop-opacity="0"/></radialGradient>
+    <pattern id="m-windows" width="21" height="27" patternUnits="userSpaceOnUse">
+      <path fill="#ffcd91" d="M1 2h4v3H1zm8 0h4v3H9zm1 10h3v3h-3zm7 9h3v3h-3z"/>
+      <path fill="#7c9ba6" d="M17 2h3v3h-3zM2 12h3v3H2zm8 9h3v3h-3zM1 21h4v3H1z"/>
+    </pattern>
+    <path id="m-town" d="M0 318V221h34v32h15v-48h20v15h20v18h7v-36h42v12h14v46h10v-84h23v72h11v-14h34v-18h14v-49h25v60h22v13h14v-40h30v45h18v-19h21v11h31v-45h16v58h8v-13h47v-12h20v-62h32v51h32v28h48v-29h25v-35h29v36h27v-42h38v61h11v-42h18v58h44v-96h47v41h13v-15h32v50h25v-81h29v18h20v52h18V318Z"/>
+    <g id="m-spire">
+      <path fill="#29405b" d="M-22 245l7-60h30l7 60zM-6 96V78h3v-6h6v6h3v18zM-1 73V48h2v25z"/>
+      <path fill="#afdcde" d="M-3 76h2v15h-2z"/><circle cx="0" cy="48" r="1.6" fill="#ff9068" class="beacon"/>
+      <g id="m-tier"><path fill="#24394e" d="M-22 90h44l-4 13h-36Z"/><path fill="#526c7f" d="M-22 90H4l-1 13h-21Z"/>
+      <path d="M-21 91H3m-22 5H3m-20 5H2" stroke="#b1dbd5"/><path d="M5 91h16M4 98h15" stroke="#8ca5b0"/></g>
+      <use href="#m-tier" y="13"/><use href="#m-tier" y="26"/><use href="#m-tier" y="39"/><use href="#m-tier" y="52"/><use href="#m-tier" y="65"/><use href="#m-tier" y="78"/><use href="#m-tier" y="91"/>
+    </g>
+    <g id="m-door">
+      <rect width="28" height="46" y="6" rx="1.5" fill="#9bafbd" stroke="#344a60" stroke-width="1"/>
+      <path d="M14 6v46" stroke="#243748"/><rect x="2" y="9" width="10" height="22" rx="2" fill="url(#m-glass)"/><rect x="16" y="9" width="10" height="22" rx="2" fill="url(#m-glass)"/>
+      <path d="M4 12h7m7 0h7" stroke="#fdd199" stroke-width="2"/>
+      <path d="M2 37h10m4 0h10" stroke="var(--route,#2c70a9)" stroke-width="5"/>
+    </g>
+    <g id="m-bay">
+      <use href="#m-door"/>
+      <rect x="33" y="10" width="45" height="21" rx="3" fill="url(#m-glass)" stroke="#526c80"/>
+      <path d="M36 13h39" stroke="#ffdfae" stroke-width="3"/>
+      <path d="M56 11v18m-14-7h28" stroke="#162b40" stroke-width="1.8"/>
+      <path fill="#dae7ed" opacity=".18" d="M44 11h12L44 30h-9zm23 0h8L63 30h-8z"/>
+    </g>
+    <g id="m-wheel" fill="#101b28">
+      <rect y="49" width="51" height="12" rx="2"/><circle cx="10" cy="60" r="7"/><circle cx="42" cy="60" r="7"/>
+      <g stroke="#46536b" stroke-width="2" fill="#253344"><circle cx="10" cy="60" r="4"/><circle cx="42" cy="60" r="4"/></g>
+    </g>
+    <g id="m-car">
+      <path d="M2 10H299v40H2z" fill="#2c3949"/><use href="#m-wheel" x="20"/><use href="#m-wheel" x="226"/>
+      <path fill="#445064" d="M85 45h127v14H85zM32 0l5-6h50l4 6M200 0l5-6h50l4 6"/>
+      <rect width="294" height="53" rx="4" fill="url(#m-paint)"/>
+      <path fill="var(--route,#2c70a9)" d="M0 34h294v6H0zM1 5h292v2H1z"/>
+      <path d="M2 46h290M2 49h290" stroke="#617586" stroke-width="1"/>
+      <use href="#m-bay" x="9"/><use href="#m-bay" x="92"/><use href="#m-bay" x="175"/><use href="#m-door" x="258"/>
+    </g>
+    <g id="m-post"><path d="M-28 0h56L12 25v95h-24V25Z" fill="#172638"/><path d="M-28 0h14l8 24v96h-6V25z" fill="#32465a"/></g>
+  </defs>
+  <path fill="url(#m-sky)" d="M0 0h960v420H0z"/>
+  <circle cx="418" cy="183" r="121" fill="url(#m-flare)" opacity=".52"/>
+  <circle cx="418" cy="183" r="41" fill="#ffdf9a"/>
+  <g fill="#f2be9f" opacity=".48" class="sky-trails">
+    <path d="M76 122l172-3 27-8 89 2 27 5 92 4zm242 49 84-3 47-7 114 5 54 6zm310-65 99-6 16-5 126 8z"/>
+    <path d="M494 83l39-4 26 2 64-1-6 3zm201 53 121-7 68 5 76-2v4zm-424 10 31-4 106 2-64 2z"/>
+  </g>
+  <g fill="#ffedd6"><circle cx="365" cy="55" r="1.2"/><circle cx="778" cy="46" r="1"/><circle cx="486" cy="99" r="1"/><circle cx="902" cy="82" r="1"/></g>
+  <path d="M0 235 135 170l23 5 67-32 74 36 21-2 46 13 59 19 15-6 36-5 44-13 75 21 92-22 80-36 40 16 38-6 115 31v92H0Z" fill="#67697f"/>
+  <path d="M0 248 76 213l52-10 29-16 107 18 32-11 85 36 41-3 52 13 78-37 87-12 32-20 37 7 51-21 7 12 104 39 101-32v114H0Z" fill="#3e566f"/>
+  <use href="#m-spire" x="578"/>
+  <use href="#m-town" fill="#2a4058"/><use href="#m-town" fill="url(#m-windows)" opacity=".68"/>
+  <path d="M0 286h960v134H0z" fill="url(#m-water)"/>
+  <path d="M4 307h902m-628 8h72m283 9h231m-503 8h218m-273 10h94m100 11h262m-666 9h413m214 5h103m-657 9h151m-211 15h322m83-43h119m-16 53h170" stroke="#edb78c" stroke-width="2" opacity=".46"/>
+  <g transform="translate(0 298) skewY(-2)">
+    <use href="#m-post" x="132" y="24"/><use href="#m-post" x="356" y="24"/><use href="#m-post" x="580" y="24"/><use href="#m-post" x="804" y="24"/>
+    <path d="M0 0h960v30H0z" fill="#182435"/><path d="M0 5h960v14H0z" fill="#475065"/><path d="M0 6h960" stroke="#ffd091" stroke-width="2"/>
+    <g class="arriving">
+      <g transform="translate(231 -67)">
+        <use href="#m-car" x="72"/><use href="#m-car" x="372"/><use href="#m-car" x="672"/>
+        <path fill="url(#m-paint)" d="M75 0H27Q11 0 8 13L0 43q-2 10 10 10h65Z"/>
+        <path d="M0 39 8 12Q12 3 26 3h8l-3 34-17 12H1z" fill="url(#m-glass)"/>
+        <path d="M3 34h27l4 3h40" stroke="var(--route,#2c70a9)" stroke-width="6" fill="none"/>
+        <path d="M9 30 15 12l14-1-2 18z" fill="#698492"/><path d="M17 7h12" stroke="#ffb664" stroke-width="3"/>
+        <path d="M3 45h22l-6 8h-9z" fill="#1c283f"/><path d="M7 39h10" stroke="#ffefb9" stroke-width="5"/>
+        <rect x="39" y="9" width="23" height="21" rx="3" fill="url(#m-glass)"/><path d="M38 2h27v49H38z" stroke="#506679" fill="none"/>
+        <path d="M31 58h68" stroke="#233145" stroke-width="6"/><circle cx="11" cy="40" r="26" fill="url(#m-flare)" opacity=".6"/>
+      </g>
+    </g>
+    <path d="M0-5h960" stroke="#252e40" stroke-width="5"/>
+    <path d="M0 0h960" stroke="#8491a2" stroke-width="2"/>
+  </g>
+  <path d="M0 407q19-19 47-15 7-12 28-10 36-26 69 2 25-9 52 10 18-10 46 11l72-4 68 19H0zm630 13 73-26 50 1 32-13 58 3 14-15q22-12 38-5 29-22 65-11v66z" fill="#0b1422"/>
+</svg>
+</template>
+
+<div id="loading" class="loading" role="status"><div class="ld-in"><img class="ld-logo" src="/icons/icon.svg" alt="" width="96" height="96"><p class="ld-title">Train Driving Simulator</p><div class="ld-bar"><i></i></div><p class="ld-tip" id="ldTip">Laying the track…</p></div></div>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1 id="hTitle">火車駕駛模擬器</h1>
+      <p id="hSub">花東線・阿里山小火車・台北捷運・機場捷運・江之電・京急・京葉線 3D 駕駛遊戲</p>
+    </div>
+    <div class="meters">
+      <button class="helpbtn" id="bRide" type="button" aria-label="Passenger view"></button>
+      <button class="helpbtn shotbtn" id="bShot" type="button" aria-label="Take a photo" title="Take a photo (K)"></button>
+      <button class="helpbtn mpause" id="bFull" type="button" aria-label="Full screen" hidden></button>
+      <button class="helpbtn mpause" id="bPause2" type="button" aria-label="Pause"></button>
+      <button class="helpbtn" id="bHelp" type="button" aria-label="How to drive"></button>
+      <div class="meter"><span class="lab">Time</span><b id="clock">08:12:00</b></div>
+      <div class="meter"><span class="lab">Score</span><b id="score">0</b></div>
+    </div>
+  </header>
+
+  <div class="stage">
+    <canvas id="view" aria-label="View from the cab"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <div id="seatBar" hidden></div>
+    <div id="doorChoice" hidden></div>
+    <div class="toast" id="toast" data-off role="status" aria-live="polite"></div>
+    <div class="hud" aria-hidden="true">
+      <div class="hud-row">
+        <div class="hud-spd"><b id="hSpd">0</b><small>km/h</small></div>
+        <div class="hud-lim" id="hLim">45</div>
+        <div class="hud-dist"><small id="hDistLab">To stop</small><b id="hDist">—</b></div>
+        <div class="hud-nl" id="hNL" hidden><span class="hud-lim sm" id="hNLv">60</span><b id="hNLd">—</b></div>
+        <div class="hud-notch" id="hNotch">B8</div>
+      </div>
+      <div class="hud-row hud-row2">
+        <div class="hud-next"><small id="hNextLab">Next stop</small><b id="hNext">—</b></div>
+        <div class="hud-eta"><small id="hEtaLab">Arrival</small><b id="hEta">—</b><small id="hSlack">&nbsp;</small></div>
+        <div class="hud-err" id="hErrBox"><div class="bar"><div class="tick"></div><div class="ptr pred" id="hPred" hidden></div><div class="ptr" id="hErr" hidden></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" id="tripStrip" hidden></button>
+  <div class="route" id="route" aria-label="Route progress">
+    <div class="rail"></div><div class="done" id="routeDone"></div>
+    <div class="trainmark" id="trainMark"></div>
+  </div>
+
+  <section class="console">
+    <div class="sec gaugebox">
+      <canvas id="gauge" aria-label="Speedometer"></canvas>
+      <div class="accbar">
+        <span class="lab">Acceleration m/s²</span>
+        <div class="track"><div class="fill" id="accFill"></div><div class="zero"></div></div>
+        <div class="scale"><span>−1.5</span><span>0</span><span>+1.0</span></div>
+      </div>
+    </div>
+
+    <div class="sec readouts">
+      <div class="ro span2"><span class="lab" id="roNextLab">Next stop</span><span class="name" id="roNext">Ji'an</span><span class="sub" id="roNextEn">Ji'an</span></div>
+      <div class="ro span2"><span class="lab">Distance to stop</span><span class="dig xl" id="roDist">1150 m</span><span class="sub" id="roDistSub">stop mark</span></div>
+      <div class="ro"><span class="lab">Speed limit</span><span class="dig" id="roLimit">45</span><span class="sub" id="roLimitSub">km/h</span></div>
+      <div class="ro"><span class="lab">Signal</span><span class="lamp" id="roSig"><i></i><span>—</span></span><span class="sub" id="roSigSub">&nbsp;</span></div>
+      <div class="ro span2"><span class="lab">Ahead</span><div class="ahead" id="roAhead"><div>—</div></div></div>
+      <div class="ro span2"><span class="lab">Scheduled arrival</span><span class="dig" id="roSched">08:13:35</span><span class="sub" id="roSlack">&nbsp;</span></div>
+      <div class="ro span2 stopscale"><span class="lab">Stop error <span id="roErr" class="errval">shown on approach</span></span>
+        <div class="bar"><div class="tick"></div><div class="ptr pred" id="predPtr" hidden></div><div class="ptr" id="errPtr" hidden></div></div>
+        <div class="lbls"><span>−15</span><span>−3</span><span>0</span><span>+3</span><span>+15 m</span></div>
+      </div>
+      <div class="ro full"><div class="pills"><span class="pill" id="pDoor">Doors closed</span><span class="pill" id="pAtp">ATP OK</span><span class="pill" id="pNotch">Controller B8</span><span class="pill" id="pBc">BC 440 kPa</span><span class="pill" id="pGrade">Grade 0‰</span><span class="pill" id="pSlip" hidden>Wheel slip</span></div></div>
+    </div>
+
+    <div class="sec controls">
+      <div class="lever" id="lever" aria-label="Master controller"></div>
+      <div class="btns">
+        <button class="btn power" id="bUp" type="button">▲ Power<kbd>W / ↑</kbd></button>
+        <button class="btn brake" id="bDown" type="button">▼ Brake<kbd>S / ↓</kbd></button>
+        <button class="btn door full" id="bDoor" type="button">Doors<kbd>Space</kbd></button>
+        <button class="btn eb" id="bEB" type="button">Emergency<kbd>E</kbd></button>
+        <button class="btn" id="bHorn" type="button">Horn<kbd>H</kbd></button>
+        <button class="btn" id="bPause" type="button">Pause<kbd>P</kbd></button>
+        <button class="btn" id="bN" type="button">Neutral<kbd>N</kbd></button>
+        <button class="btn call" id="bCall" type="button">Point & call<kbd>C</kbd></button>
+      </div>
+    </div>
+  </section>
+  <p class="keys">Keys: <kbd>W</kbd>/<kbd>↑</kbd> power　<kbd>S</kbd>/<kbd>↓</kbd> brake　<kbd>N</kbd> neutral　<kbd>E</kbd> emergency　<kbd>Space</kbd> doors　<kbd>H</kbd> horn　<kbd>C</kbd> point &amp; call　<kbd>K</kbd> photo　<kbd>P</kbd> pause　<kbd>?</kbd> help</p>
+  <p class="foot">Made and maintained by <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · source on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> (a ⭐ helps!) · distances and gradients are stylised</p>
+  <p class="foot"><a href="/en/metro/">Metro guide</a> · <a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=metro-drive" target="_blank" rel="noopener">SecTools.tw</a></p>
+</div>
+
+<div class="overlay" id="ov">
+  <div class="card" id="ovCard"></div>
+</div>
+
+
+
+<script>window.FORCE_LANG="en"</script><script src="/js/en/metro-network.js?v=2026122101"></script>
+<script src="/js/metro-run.js?v=2026122101"></script>
+<script src="/js/metro-platform.js?v=2026121706"></script>
+<script src="/js/metro-scene.js?v=2026121706"></script>
+<script src="/js/data.js?v=2026122101"></script>
+<script src="/js/help.js?v=2026121802"></script>
+<script src="/js/game.js?v=2026122015"></script>
+<script src="/js/extras.js?v=2026122015"></script>
+<script src="/js/share.js?v=2026122018"></script>
+<script src="/js/drive.js?v=2026121802"></script>
+<script src="/js/tour.js?v=2026121801"></script>
+<script src="/js/more.js?v=20261215121834"></script>
+<script src="/js/eggs.js?v=20261215121834"></script>
+<script src="/js/ads.js?v=20261215121834"></script>
+<script src="/js/site.js?v=2026121609"></script>
+<script src="/js/tutorial.js?v=2026121802"></script>
+<script src="/js/audio.js?v=20261215121834"></script>
+<script src="/js/platform.js?v=2026121704"></script>
+<script src="/js/rail-art.js?v=2026122019"></script>
+<script src="/js/render3d.js?v=2026122019"></script>
+<script src="/js/hud.js?v=2026122015"></script>
+<script src="/js/service.js?v=2026121802"></script>
+<script src="/js/rail-scene.js?v=2026122018"></script>
+<script src="/js/lobby.js?v=2026122101"></script>
+<script src="/js/passenger.js?v=2026121704"></script>
+<script src="/js/main.js?v=2026122019"></script>
+</body>
+</html>

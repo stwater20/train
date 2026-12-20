@@ -1,0 +1,25 @@
+看本站介紹|Station guide|駅ガイド
+重選區間|Change section|区間を変更
+發車設定|Departure settings|出発設定
+車門關妥即可起步。請依駕駛台的 ATP 速限行駛，顯示速度提高後再加速。|Depart once the doors close. Follow the ATP limit on the console and accelerate only after the limit increases.|ドアが閉まると発車できます。運転台のATP制限速度に従い、表示が上がってから加速してください。
+時段與天氣|Time and weather|時間帯と天候
+難度|Difficulty|難易度
+駕駛任務|Service|運転モード
+各站停靠|All stops|各駅停車
+終點站停車練習|Practice the final stop|終点の停車練習
+開始駕駛|Drive|運転開始
+乘客視角|Passenger view|乗客視点
+自動駕駛|Autopilot|自動運転
+操作說明|Controls|操作方法
+車輛性能|Train specs|車両性能
+此車型暫採同級車輛估算。|Estimated using similar trains.|同等車両に基づく推定値です。
+370 型車輛資料|Class 370 data|370型車両の資料
+鐵道局車輛規格表 2-6|Railway Bureau specs, table 2-6|鉄道局の車両仕様表2-6
+高速牽引力、制動反應時間及路線坡度為模擬值。|High-speed traction, brake response and gradients are simulated.|高速時の牽引力、ブレーキの応答時間、勾配はシミュレーション値です。
+沿途停靠|Stops|停車駅
+場景、時刻與站距為遊戲設定。|Scenery, times and distances are simulated.|風景・時刻・駅間距離はゲーム用の設定です。
+基隆捷運尚未通車，規劃站名可能調整。|Keelung Metro is not open yet. Names may change.|基隆MRTは未開業で駅名は変更される場合があります。
+查看完整站序|All stops|停車駅一覧
+找不到指定的直通區間，已改顯示預設班次。請確認或重選區間。|No direct service for this section. Check the default trip shown or select another.|直通できない区間です。表示中の標準区間を確認するか、区間を選び直してください。
+站 · 模擬|stops · simulated|駅・ゲーム内
+站|stops|駅

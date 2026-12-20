@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>台鉄の遅延ランキング・リアルタイム運行情報</title>
+<meta name="description" content="台湾鉄道の遅れを列車番号や停車駅から確認。定刻と到着予想時刻を比較し、よく乗る列車を端末に保存できます。">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#f8f8f5">
+<link rel="canonical" href="https://train.sectools.tw/ja/delays/"><link rel="icon" href="/icons/icon.svg">
+<meta property="og:title" content="台鉄の遅延ランキング・リアルタイム運行情報"><meta property="og:description" content="台湾鉄道の遅れを列車番号や停車駅から確認。定刻と到着予想時刻を比較し、よく乗る列車を端末に保存できます。">
+<meta property="og:url" content="https://train.sectools.tw/ja/delays/"><meta property="og:site_name" content="台湾鉄道">
+<meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://train.sectools.tw/og/live.jpg"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"台鉄の遅延ランキング・リアルタイム運行情報","url":"https://train.sectools.tw/ja/delays/","description":"台湾鉄道の遅れを列車番号や停車駅から確認。定刻と到着予想時刻を比較し、よく乗る列車を端末に保存できます。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"台湾鉄道","url":"https://train.sectools.tw/ja/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"台湾鉄道","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"台鉄の遅延ランキング・リアルタイム運行情報","item":"https://train.sectools.tw/ja/delays/"}]}]}</script>
+<link rel="stylesheet" href="/css/rail-share.css?v=2026122101">
+<link rel="stylesheet" href="/css/rail-pages.css?v=2026122101">
+<link rel="stylesheet" href="/css/rail-delays.css?v=2026122101">
+<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/delays/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/delays/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/delays/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/delays/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/ja/rail-labels.js?v=2026122101"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
+<script defer src="/js/rail-share.js?v=2026122101"></script><script defer src="/js/rail-data.js?v=2026122101"></script>
+<script defer src="/js/rail-delays.js?v=2026122101"></script>
+</head><body class="rail-delays">
+<header class="mast"><div>
+<a class="logo" href="/ja/" aria-label="台湾鉄道ホームへ"><img alt="" width="34" height="34" src="/icons/icon.svg">台湾鉄道</a>
+<nav aria-label="サイト案内"><a href="/ja/live/">列車マップ</a><a href="/ja/delays/" aria-current="page">遅延順</a><a href="/ja/status/">運行状況</a><a href="/ja/trains/">車両図鑑</a><a href="/ja/museum/">歴史館</a></nav>
+<!--LANG--><label class="rail-lang"><span aria-hidden="true">日本語</span><select aria-label="言語を選択"><option value="/delays/" lang="zh-Hant">繁體中文</option><option value="/en/delays/" lang="en">English</option><option value="/ja/delays/" lang="ja" selected>日本語</option></select></label><!--/LANG--><button type="button" id="sharePage" aria-label="リンクを共有"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg>共有</button></div></header>
+<main><header class="headline">
+      <div><div class="eyebrow">TAIWAN RAILWAY　/　LIVE</div>
+      <h1>台鉄の遅延ランキング</h1>
+      <p class="source">交通部TDXの台鉄運行データを約1分ごとに更新します。</p></div>
+      <aside class="ticket"><small>台湾時間</small><span id="boardTime" role="status">列車を読み込み中…</span></aside>
+    </header>
+    <div class="numbers" aria-label="遅延の集計">
+      <div>報告あり<output id="reported">—</output></div>
+      <div>3分以上<output id="over3">—</output></div>
+      <div>10分以上<output id="over10">—</output></div>
+      <div>最大遅延<output id="longest">—</output></div>
+    </div>
+    <p id="boardAlert" hidden role="status"></p>
+    <section class="board" aria-label="台鉄の列車を検索">
+      <div class="inputs">
+        <label class="filter"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12.5 12.5 6 6"/></svg><input id="findDelay" type="search" autocomplete="off" maxlength="30" aria-label="列車番号・種別・停車駅を検索" placeholder="列車番号・種別・停車駅"></label>
+        <div class="filters" role="group" aria-label="遅延時間">
+          <button data-min="1" aria-pressed="true">全遅延</button>
+          <button data-min="3" aria-pressed="false">3分〜</button>
+          <button data-min="10" aria-pressed="false">10分〜</button>
+          <button data-min="30" aria-pressed="false">30分〜</button>
+          <button data-min="saved" aria-pressed="false">保存</button>
+        </div>
+      </div>
+      <div class="board-head"><h2 id="resultCount" aria-live="polite">遅延中の列車</h2><a href="/ja/live/#delays">地図で見る</a></div>
+      <p id="boardEmpty" class="empty" role="status">更新を待っています…</p>
+      <ol id="delayList" aria-label="順位"></ol>
+      <noscript>JavaScriptを有効にするか、<a href="https://www.railway.gov.tw/">台鉄公式サイト</a>で運行情報をご確認ください。</noscript>
+    </section>
+    <p id="saveNote" role="status"></p>
+    <section class="explain"><h2>何分遅れていますか？</h2>
+      <p>定刻の列車も番号で検索できます。台北や花蓮などの駅名で絞り込み、予定と予想時刻を比較できます。列車を選んで<a href="/ja/live/">列車マップ</a>を開きます。お気に入りはこのブラウザに保存されます。</p>
+      <h3>順位と予想時刻について</h3>
+      <p>台鉄の最新報告を遅延分数順に表示。同じ遅れは同順位で、絞り込んでも全国順位は変わりません。5分を超えた報告や分数のない列車は除外します。高鉄とMRTは<a href="/ja/status/">運行状況</a>。</p>
+      <p>本日のダイヤに現在の遅れを加えた予想時刻です。実際の時刻は変動します。駅の案内を優先してください。出典は<a href="https://data.gov.tw/dataset/161161">交通部TDX台鉄列車動態</a>。</p>
+      <p><a href="/ja/live/route/">次の列車と運賃</a>　<a href="/ja/live/#refund">払い戻し案内</a>　<a href="/ja/status/#services">更新状況</a></p>
+    </section>
+    <script type="application/json" id="stationNames">{"0900":"基隆","0910":"三坑","0920":"八堵","0930":"七堵","0940":"百福","0950":"五堵","0960":"汐止","0970":"汐科","0980":"南港","0990":"松山","1000":"臺北","1001":"臺北-環島","1010":"萬華","1020":"板橋","1030":"浮洲","1040":"樹林","1050":"南樹林","1060":"山佳","1070":"鶯歌","1075":"鳳鳴","1080":"桃園","1090":"內壢","1100":"中壢","1105":"平鎮","1110":"埔心","1120":"楊梅","1130":"富岡","1140":"新富","1150":"北湖","1160":"湖口","1170":"新豐","1180":"竹北","1190":"北新竹","1191":"千甲","1192":"新莊","1193":"竹中","1194":"六家","1201":"上員","1202":"榮華","1203":"竹東","1204":"橫山","1205":"九讚頭","1206":"合興","1207":"富貴","1208":"內灣","1210":"新竹","1220":"三姓橋","1230":"香山","1240":"崎頂","1250":"竹南","2110":"談文","2120":"大山","2130":"後龍","2140":"龍港","2150":"白沙屯","2160":"新埔","2170":"通霄","2180":"苑裡","2190":"日南","2200":"大甲","2210":"臺中港","2220":"清水","2230":"沙鹿","2240":"龍井","2250":"大肚","2260":"追分","3140":"造橋","3150":"豐富","3160":"苗栗","3170":"南勢","3180":"銅鑼","3190":"三義","3210":"泰安","3220":"后里","3230":"豐原","3240":"栗林","3250":"潭子","3260":"頭家厝","3270":"松竹","3280":"太原","3290":"精武","3300":"臺中","3310":"五權","3320":"大慶","3330":"烏日","3340":"新烏日","3350":"成功","3360":"彰化","3370":"花壇","3380":"大村","3390":"員林","3400":"永靖","3410":"社頭","3420":"田中","3430":"二水","3431":"源泉","3432":"濁水","3433":"龍泉","3434":"集集","3435":"水里","3436":"車埕","3450":"林內","3460":"石榴","3470":"斗六","3480":"斗南","3490":"石龜","4050":"大林","4060":"民雄","4070":"嘉北","4080":"嘉義","4090":"水上","4100":"南靖","4110":"後壁","4120":"新營","4130":"柳營","4140":"林鳳營","4150":"隆田","4160":"拔林","4170":"善化","4180":"南科","4190":"新市","4200":"永康","4210":"大橋","4220":"臺南","4250":"保安","4260":"仁德","4270":"中洲","4271":"長榮大學","4272":"沙崙","4290":"大湖","4300":"路竹","4310":"岡山","4320":"橋頭","4330":"楠梓","4340":"新左營","4350":"左營","4360":"內惟","4370":"美術館","4380":"鼓山","4390":"三塊厝","4400":"高雄","4410":"民族","4420":"科工館","4430":"正義","4440":"鳳山","4450":"後庄","4460":"九曲堂","4470":"六塊厝","5000":"屏東","5010":"歸來","5020":"麟洛","5030":"西勢","5040":"竹田","5050":"潮州","5060":"崁頂","5070":"南州","5080":"鎮安","5090":"林邊","5100":"佳冬","5110":"東海","5120":"枋寮","5130":"加祿","5140":"內獅","5160":"枋山","5170":"枋野","5190":"大武","5200":"瀧溪","5210":"金崙","5220":"太麻里","5230":"知本","5240":"康樂","5998":"南方小站","5999":"潮州基地","6000":"臺東","6010":"山里","6020":"鹿野","6030":"瑞源","6040":"瑞和","6050":"關山","6060":"海端","6070":"池上","6080":"富里","6090":"東竹","6100":"東里","6110":"玉里","6120":"三民","6130":"瑞穗","6140":"富源","6150":"大富","6160":"光復","6170":"萬榮","6180":"鳳林","6190":"南平","6200":"林榮新光","6210":"豐田","6220":"壽豐","6230":"平和","6240":"志學","6250":"吉安","7000":"花蓮","7010":"北埔","7020":"景美","7030":"新城","7040":"崇德","7050":"和仁","7060":"和平","7070":"漢本","7080":"武塔","7090":"南澳","7100":"東澳","7110":"永樂","7120":"蘇澳","7130":"蘇澳新","7140":"新馬","7150":"冬山","7160":"羅東","7170":"中里","7180":"二結","7190":"宜蘭","7200":"四城","7210":"礁溪","7220":"頂埔","7230":"頭城","7240":"外澳","7250":"龜山","7260":"大溪","7270":"大里","7280":"石城","7290":"福隆","7300":"貢寮","7310":"雙溪","7320":"牡丹","7330":"三貂嶺","7331":"大華","7332":"十分","7333":"望古","7334":"嶺腳","7335":"平溪","7336":"菁桐","7350":"猴硐","7360":"瑞芳","7361":"海科館","7362":"八斗子","7380":"四腳亭","7390":"暖暖"}</script></main>
+<footer class="tail"><div><a href="/ja/">台湾鉄道ホーム</a><a href="/ja/live/">地図を開く</a><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=ja" target="_blank" rel="noopener">SecTools.tw</a></div></footer>
+</body></html>

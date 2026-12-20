@@ -1,0 +1,68 @@
+北北基捷運|Taipei Metro|台北・新北・基隆
+與桃園機場捷運|& Airport MRT|桃園空港線
+找車站、查轉乘，或選一段路自己開。|Find a station, plan a transfer or take the controls.|駅や乗り換えを調べて、好きな区間を運転しよう。
+回出發大廳|Home|ホーム
+搜尋站名、站碼、路線或景點|Search by station, code, line or landmark|駅名、駅番号、路線、観光地を検索
+站名、站碼、路線或景點|Station, code, line or landmark|駅名・駅番号・路線・観光地
+常用車站|Popular|主な駅
+路線一覽|All lines|路線一覧
+桃園機捷|Airport MRT|空港線
+桃園捷運|Taoyuan Metro|桃園MRT
+基隆市政府|Keelung City Government|基隆市政府
+規劃中|Planned|計画中
+（規劃中）|(planned)|（計画中）
+基隆捷運第一階段尚未通車，僅提供規劃資料與模擬試駕。實際班次、票價與營運異動請查閱各營運單位公告。|Keelung Metro Phase 1 is still in planning. Check each operator for current service and fares.|基隆MRTの第1期区間は未開業です。時刻・運賃・運行情報は各社の公式サイトでご確認ください。
+搭捷運出遊|Stops worth exploring|途中下車のおすすめ
+路網資料|Network data|路線データ
+區間駕駛|Drive a section|区間運転
+共線區間|Shared section|共通区間
+選擇駕駛區間|Choose a section|運転区間を選択
+對調起點與終點|Swap stations|出発と到着を入れ替える
+駕駛・乘客視角|Cab or passenger view|運転席・客室
+規劃路段模擬試駕|Simulate planned line|計画区間を試運転
+場景、站距與行車時間為遊戲設定。|Scenery, distances and times are simulated.|風景、駅間距離、所要時間はゲーム用の設定です。
+淡水信義線票價表與乘車時間|Red Line fares and travel times|淡水信義線の運賃・所要時間
+規劃站序|Planned stations|設置予定駅
+沿線車站|Stations|停車駅
+選擇站名查看轉乘與周邊|Select a stop for transfers and local sights.|駅を選ぶと乗り換え・周辺情報を表示
+試駕|Try|試運転
+開這段|Drive|運転
+全線站序|All stops|駅一覧
+本站特色|Around the station|駅周辺の見どころ
+查轉乘路線|Plan a trip|乗り換え案内
+輸入站名或站碼|Station or code|駅名・駅番号
+查詢搭法|Find route|経路を検索
+切換路線|Switch lines|路線を切り替える
+機捷|Airport|空港線
+模擬遊戲採用縮短的站距與示意場景。實際行程請以官方資訊為準。|The game uses shorter distances and illustrative scenery. Check the official timetable before travelling.|ゲームでは駅間を短縮し、風景を簡略化しています。実際のご旅行には公式情報をご利用ください。
+淡水信義線票價表|Red Line fares|淡水信義線の運賃表
+含新北投支線・29 站|29 stops including Xinbeitou|新北投支線を含む29駅
+點表格裡的金額，可以看那一段的搭法、優惠票價與乘車時間。表格是單程票全票票價，單位是元。|Select a fare to see directions, discounts and travel time. The table shows standard single fares in NT dollars.|金額を選ぶと経路、割引運賃、所要時間を確認できます。表は普通片道運賃（台湾ドル）です。
+依出發站查詢|Browse by departure station|出発駅から探す
+票價表|Fares|運賃表
+捷運票價與搭乘方式|Metro fares and directions|MRTの運賃と乗り方
+單程票（全票）|Single fare|片道普通運賃
+元|NTD|台湾ドル
+敬老・愛心・北北市兒童|Eligible concession fare|優待運賃
+乘車時間|Travel time|所要時間
+站數・轉乘|Stops and changes|駅数・乗り換え
+站・北投轉乘|stops · change at Beitou|駅・北投で乗り換え
+站・不用轉乘|stops · direct|駅・直通
+怎麼搭|Directions|乗り方
+時間是列車行駛加上中間各站停站的時間，不含進出站與候車。|Includes time at stops. Allow extra time to get to the platform and wait for your train.|途中駅での停車時間を含みます。乗り場までの移動と待ち時間は別です。
+往淡水方向有些列車只開到北投，請看車頭顯示「淡水」再上車，或在北投換搭下一班。|Some trains terminate at Beitou. Look for a Tamsui train or change at Beitou.|北投止まりの列車があります。淡水行きを選ぶか、北投で次の列車に乗り換えてください。
+有些列車只開到大安，請搭往象山、廣慈/奉天宮的列車，或在大安換搭下一班。|Some trains terminate at Daan. Take a train for Xiangshan or Guangci/Fengtian Temple, or change at Daan.|大安止まりの列車があります。象山・廣慈/奉天宮方面の列車を選ぶか、大安で乗り換えてください。
+也可以開經典景觀版：北投到淡水，看關渡大橋和觀音山|Scenic drive from Beitou to Tamsui via Guandu Bridge and Guanyin Mountain|北投から淡水へ、関渡大橋と観音山を望む景観コース
+到|To|到着
+全票|Adult|普通
+優惠|Reduced|優待
+資料來源　臺北捷運公司開放資料（|Taipei Metro open data (|台北MRTオープンデータ（
+查無相符的站名、路線或景點。|No matching stations, lines or sights.|該当する駅・路線・観光地はありません。
+請選擇營運中的捷運站。|Select an open station.|営業中の駅を選んでください。
+起點與終點相同。|Choose a different destination.|出発駅と到着駅が同じです。
+請選不同車站|Choose different stations|別の駅を選択
+請選擇不同的起點和終點。|Choose different stations.|別の駅を選んでください。
+試駕這段|Drive this section|この区間を運転
+出站步行|Walk outside the gates|改札外を徒歩で移動
+循指標前往|Follow signs to|案内に従って
+依站數與轉乘次數推薦，機捷以普通車計算。實際行車時間與步行距離請查官方資訊。|Suggested by stop and transfer count using local Airport MRT trains. Check the operator for journey and walking times.|駅数と乗り換え回数を基に検索し、空港線は普通列車で計算します。所要時間や徒歩の距離は公式案内をご確認ください。

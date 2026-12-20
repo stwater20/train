@@ -1,0 +1,51 @@
+台灣鐵道|Taiwan Rail|台湾鉄道
+台灣鐵道首頁|Taiwan Rail home|台湾鉄道ホーム
+回台灣鐵道首頁|Taiwan Rail home|台湾鉄道ホームへ
+回首頁|Home|ホームへ
+網站導覽|Navigation|サイト案内
+火車駕駛模擬器|Train Simulator|鉄道運転シミュレーター
+列車即時地圖|Live train map|列車マップ
+列車即時動態|Live trains|列車の現在地
+列車動態|Train tracker|列車の現在地
+捷運導覽|Metro guide|MRTガイド
+公車位置|Bus tracker|バスの現在地
+即時地圖|Live map|列車マップ
+開啟即時地圖|Open live map|地図を開く
+誤點榜|Delays|遅延順
+營運狀態|Status|運行状況
+列車圖鑑|Trains|車両図鑑
+歷史館|History|歴史館
+鐵道歷史館|Railway museum|鉄道歴史館
+分享|Share|共有
+分享連結|Share link|リンクを共有
+台北捷運|Taipei Metro|台北MRT
+新北捷運|New Taipei Metro|新北MRT
+臺鐵|TRA|台鉄
+台鐵|TRA|台鉄
+台灣高鐵|Taiwan High Speed Rail|台湾高速鉄道
+高鐵|THSR|台湾高鉄
+全部|All|すべて
+起點|From|出発
+終點|To|到着
+切換淺色／深色|Toggle theme|配色を切り替え
+時間|Time|時間
+分鐘|min|分
+關閉|Close|閉じる
+載入中|Loading|読み込み中
+資料來源|Sources|出典
+搜尋|Search|検索
+重試|Retry|再試行
+查詢|Find|検索
+清除|Clear|クリア
+重設|Reset|リセット
+車站|Station|駅
+車次|Train|列車番号
+下一站|Next stop|次の駅
+目的地|Destination|目的地
+前往駕駛室|Enter cab|運転台へ
+播放|Play|再生
+暫停|Pause|一時停止
+繼續|Resume|再開
+返回|Back|戻る
+開啟|Open|開く
+取消|Cancel|キャンセル

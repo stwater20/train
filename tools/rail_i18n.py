@@ -1,0 +1,179 @@
+"""Localised railway information, built from the same timetable as the Chinese edition."""
+from i18n import compact,escape,read,write,render,json,re
+from live_page import st_path,load_stations
+from live_route import rt_path,load_od,summary,hm,TRA_BOOK,HSR_BOOK
+from metro import brand
+
+def a(url,text):
+    return f'<a href="{url}">{escape(text)}</a>'
+
+def links(items):
+    return '<p class="stlinks">'+''.join(items)+'</p>'
+
+def fields(rows):
+    return '<dl class="stinfo">'+''.join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k,v in rows if v)+'</dl>'
+
+class Rail:
+    def __init__(self,root,lang,common):
+        self.en=en=lang=='en'
+        self.lang=lang
+        self.st=st=load_stations(root)
+        self.od=od=load_od(root)
+        self.stops={st_path(k,v):(k,v) for k in ('tra','thsr') for v in st[k].values()}
+        self.routes={rt_path(key):key for key in od['pairs']}
+        self.words=t={**common,**read('live-ui',lang),**read('rail-terms',lang)}
+        for topic in ['rail-dynamic','guides','collection']:
+            t.update(read(topic,lang))
+        from rail_collection import FLEET,SYSTEMS
+        for _,sys,code,label,*_ in FLEET:
+            system=SYSTEMS[sys]
+            t[system+' · '+label]=t[system]+' · '+t[label]
+        self.extra={**common,**read('extra',lang)}
+        self.station={}
+        for sys in ('tra','thsr'):
+            for v in st[sys].values():
+                for name in (v['name'].replace('臺','台'),v['name'].replace('台','臺')):
+                    self.station[name]=v['en'] if en else name.replace('臺','台')
+        self.cities={k:self.station[v['name']] for k,v in od['nodes'].items()}
+        read_dynamic=read("rail-dynamic",lang)
+        runtime={**{k:v for k,v in t.items() if len(k)<50 or k in read_dynamic},**self.station}
+        for n,eng,*_ in json.loads((root/'live/net.json').read_text())['st']['trtc'].values():
+            runtime.setdefault(n,eng if en else n)
+        write(root/'js'/lang/'rail-labels.js','window.railLabels='+compact(runtime)+';\n')
+        write(root/'js'/lang/'extra-labels.js','window.railLabels='+compact(self.extra)+';\n')
+        self.shell=None
+        self.index={}
+        for key in od['nodes']:
+            self.index[key]=links(a(rt_path(k),self.cities[k.split('-')[1]]) for k in od['pairs'] if k.startswith(key+'-'))
+        self.sections={
+          '/live/':('Taiwan live train map – TRA, THSR and Taipei Metro','Search Taiwan Railway trains by number or station, check delays and estimated arrivals, and follow a train in cinema view. THSR positions are timetable estimates.','台湾の列車位置マップ・台鉄、高鉄、台北MRT','駅名・列車番号で台鉄の遅れや到着予想を検索。シネマビューで列車を追跡できます。台湾高鉄の位置は時刻表に基づく推定です。'),
+          '/live/route/':('Taiwan train routes, fares and timetables','Compare TRA and THSR direct trains, fares, first and last departures, travel times and actual boarding stations across Taiwan.','台湾鉄道の経路・運賃・時刻表','出発地から台鉄と台湾高鉄の直通列車を比較。運賃と所要時間、始発・最終、実際の乗車駅を確認できます。'),
+          '/live/bus/':('Taiwan bus tracker and route search','Find recent bus positions by city and route and open the live transport map.','台湾のバス現在地・路線検索','台湾の市や県と路線名からバスの位置情報と進行方向を検索して地図で確認できます。'),
+          '/live/freeway/':('Taiwan freeway traffic and speeds','View traffic conditions by freeway and direction, with speeds, time stamps and the traffic map.','台湾の高速道路・交通状況','台湾の国道を路線・方向別に確認。走行速度や更新時刻を地図と合わせて表示します。'),
+          '/delays/':('Taiwan Railway delay rankings – live TRA trains','See current TRA delays by train number or stop, compare scheduled and expected arrival times, and save regular trains on this device.','台鉄の遅延ランキング・リアルタイム運行情報','台湾鉄道の遅れを列車番号や停車駅から確認。定刻と到着予想時刻を比較し、よく乗る列車を端末に保存できます。'),
+          '/status/':('Taiwan rail alerts and service status','Check TRA, THSR and Taipei Metro alerts, train data availability, service checks and incident history.','台湾の鉄道運行情報とサービス稼働状況','台鉄・高鉄・台北MRTの運行情報、データの更新状況、過去の障害とサイトの稼働状況を確認。'),
+          '/trains/':('Taiwan train guide – TRA, THSR and MRT','Identify trains by photos and compare formations, top speeds and design details across Taiwan’s railways.','台湾の車両図鑑・台鉄、高鉄、MRT','台湾を走る鉄道車両の写真を見ながら、編成・速度・外観の特徴を比較できます。'),
+          '/museum/':('Taiwan railway history museum','Explore the railways of Taiwan through an illustrated timeline and maps showing how the network grew.','台湾鉄道歴史館','台湾の鉄道が島を一周するまでの歩みを、年表と時代別の路線図でたどります。'),
+          '/dispatch/':('Night Dispatch – a railway rhythm game','Control switches above a harbor rail yard. Route trains to matching platforms and time your moves to the music.','夜間指令室・鉄道リズムゲーム','港の線路を見渡しながらポイントを切り替え、音楽に合わせて列車を正しい駅へ導くゲームです。'),
+          '/thanks/':('A salute to my friend Tsai Tsung-lin','An illustrated letter of thanks to my friend from Zuoying, who helped shape the simulator and dreams of becoming a conductor in Japan.','友人の蔡宗霖へ、感謝を込めて','左営で出会い、運転シミュレーターにたくさんの助言をくれた友人へ。日本で車掌を目指す彼に贈るイラスト付きの手紙。')}
+
+    def l(self,en,ja):
+        return en if self.en else ja
+
+    def page(self,path,body):
+        en=self.en
+        if path in self.sections:
+            info=self.sections[path]
+            title,desc=info[:2] if en else info[2:]
+        if '<footer class="about">' in body and path.startswith('/live/'):
+            # All map controls are identical. Keep the station/route data attributes intact.
+            start,content=body.split('<header class="bar">',1)
+            shared=content.split('<footer class="about">')[0]
+            if not self.shell:
+                self.shell=render(re.sub('<h1>.*?</h1>','<h1>__HEADING__</h1>',shared),self.words.get)
+            if path in self.stops:
+                title,desc,h1,article=self.station_page(*self.stops[path])
+            elif path in self.routes:
+                title,desc,h1,article=self.route_page(self.routes[path])
+            elif path=='/live/route/':
+                h1=self.l('Train routes','乗車経路')
+                article=f'<h2>{title}</h2><p>{desc}</p>'+''.join(f'<h3>{self.l("From "+self.cities[k],self.cities[k]+"発")}</h3>'+p for k,p in self.index.items())
+            else:
+                assert path=='/live/'
+                h1=self.l('Taiwan live trains','台湾の列車マップ')
+                article=f'<h2>{title}</h2><p>{desc}</p>'+links(a(url,self.sections[url][0 if en else 2]) for url in ['/delays/','/live/route/','/status/','/live/bus/','/live/freeway/','/trains/','/museum/'])
+                article+=self.l('<h3>Where is my train?</h3><p>Enter a station name or a train number, such as 408. Pick a train to see its next stop and estimated arrival. Use Trips to compare fares and times between two stations.</p><h3>How accurate is the map?</h3><p>TRA reports are combined with the timetable to estimate positions between stops. Metro arrival boards and THSR schedules are not GPS tracks. Replay uses scheduled times without current delays.</p>','<h3>乗る列車は今どこ？</h3><p>駅名か列車番号（例 408）で検索し、列車を選ぶと次の停車駅や到着予想がわかります。「経路」で2駅間の運賃と時刻を比較できます。</p><h3>地図の精度について</h3><p>台鉄は時刻表と運行報告から駅間の位置を推定します。MRTの到着予報と高鉄の時刻表はGPS測位ではありません。再生時は現在の遅れを反映しません。</p>')
+                for k in ('thsr','tra'):
+                    article+='<h3>'+self.words['高鐵' if k=='thsr' else '臺鐵']+'</h3>'+links(a(st_path(k,v),self.station[v['name']]) for v in self.st[k].values())
+            footer=' · '.join([a('/live/',self.words['即時地圖']),a('/live/route/',self.l('Train routes','経路一覧')),a('/metro/',self.words['捷運導覽']),a('/',self.words['火車駕駛模擬器']),brand('live')])
+            if path in self.routes:
+                k1,k2=self.routes[path].split('-')
+                start=re.sub(r'data-trip="[^"]+"',lambda m:f'data-trip="{escape(self.cities[k1])}|{escape(self.cities[k2])}"',start)
+            body=start+'<header class="bar">'+self.shell.replace('__HEADING__',escape(h1))+'<footer class="about">'+article+'<p>'+footer+'</p></footer>\n</body></html>\n'
+        else:
+            standalone=path in ('/dispatch/','/thanks/')
+            if standalone:
+                body=re.sub(r'(src=")(?=[\w-]+\.(?:webp|js))',r'\1'+path,body)
+            if path.startswith('/trains/') and path!='/trains/':
+                from rail_collection import BY_KEY
+                key=path.split('/')[2]
+                model=self.words.get(BY_KEY[key][2],BY_KEY[key][2])
+                title=model+self.l(' – photos and specifications','の写真・車両データ')
+                desc=self.l(f'Explore the {model} in Taiwan. See photographs, identifying details and technical specifications, then compare with other trains.',f'台湾の{model}を写真で紹介。外観の特徴、編成や性能を確認し、ほかの列車と比較できます。')
+            body=render(body,(self.extra if standalone else self.words).get)
+            body=body.replace('utm_content=zh"',f'utm_content={self.lang}"')
+        return title,desc,body
+
+    def station_page(self,k,v):
+        L=self.l
+        st=self.st[k]
+        name=self.station[v['name']]
+        system=self.words['高鐵' if k=='thsr' else '臺鐵']
+        h1=system+' '+name+L(' Station','駅')
+        title=h1+L(' – departures and train tracker','の発車時刻・列車位置')
+        def trains(x):
+            return ' / '.join(f'{time} {self.words[t]} → {self.station.get(dest,dest)}' for time,t,dest in v[x])
+        lines=' / '.join(self.words[l] for l,ids in v['lines'])
+        desc=L(f'Check {h1} departures on the {lines}. Compare the first and last trains, nearby stations, destinations and train positions.',f'{h1}（{lines}）発の列車を検索。始発と最終列車、行き先、隣の駅や列車の位置を確認できます。')
+        if k=='thsr': desc+=L(' Positions are estimates from the timetable.','位置は時刻表からの推定です。')
+        nearby=[st[s] for _,ids in v['lines'] for s in ids if s in st]
+        body=f'<h2>{title}</h2><p>{desc}</p>'
+        body+=fields([(L('Station','駅名'),v['name']+' · '+v['en']),(L('Lines','路線'),lines),(L('Address','住所'),escape(v['addr'])),
+             (L('First','始発'),trains('first')),(L('Last','最終'),trains('last')),
+             (L('Services','列車種別'),' · '.join(self.words[t]+' × '+str(count) for t,count in v['types']))])
+        body+='<p class="bnote">'+L('Sample timetable for ','参考ダイヤ　')+self.st['v']+L('. Check today’s service on the station board.','。当日の運行状況は駅の発車案内をご確認ください。')+'</p>'
+        if nearby: body+='<h3>'+L('Adjacent stations','隣の駅')+'</h3>'+links(a(st_path(k,n),self.station[n['name']]) for n in nearby)
+        for key,node in self.od['nodes'].items():
+            if node.get(k) and node[k][0]==v['name']:
+                body+='<h3>'+L('Routes from '+name,name+'発の経路')+'</h3>'+self.index[key]
+        return title,desc,h1,body
+
+    def route_page(self,key):
+        L=self.l
+        r=summary(self.od,key)
+        x,y=self.cities[r['a']],self.cities[r['b']]
+        h1=x+' → '+y
+        title=L(f'{x} to {y} by train – fares and timetable',f'{x}から{y}への列車・運賃と時刻表')
+        cards=[]
+        overview=[]
+        for sys in ('thsr','tra'):
+            if not r.get(sys): continue
+            z=r[sys]
+            fast=z['fast']
+            hsr=sys=='thsr'
+            operator=self.words['高鐵' if hsr else '臺鐵']
+            def endpoint(n):
+                v=self.st[sys][r[n][sys][1]]
+                return a(st_path(sys,v),self.station[v['name']])
+            def duration(row):
+                return str(round((row[1]-row[0])/60))+L(' min','分')
+            speed=duration(fast)
+            cost=z['fare']['std'] if hsr else z['mainfare'][0] if z.get('mainfare') else None
+            faretype=L('Standard','普通車') if hsr else self.words.get(z['main'],'')
+            overview.append(f'{operator} {faretype} NT${cost} · '+L('fastest ','最速')+speed if cost else operator+' '+L('fastest ','最速')+speed)
+            fares=[]
+            if hsr:
+                for k,label in [('std',faretype),('free',L('Non-reserved','自由席')),('biz',L('Business','ビジネス')),('child',L('Child','子供'))]:
+                    if z['fare'].get(k): fares.append(label+' NT$'+str(z['fare'][k]))
+            else:
+                for g,data in z['groups'].items():
+                    if data.get('fare'): fares.append(self.words.get(g,g)+' NT$'+str(data['fare'][0]))
+            info=fields([(L('Fare','運賃'),' · '.join(fares)),(L('Fastest','最速'),speed),(L('Departures','出発時刻'),hm(z['first'])+' – '+hm(z['last'])),(L('Trains','本数'),str(z['n']))])
+            headers=L(['Dept.','Arr.','Duration','Train','Destination'],['発','着','所要時間','列車','行き先'])
+            if self.od.get('general'): headers.append(L('Days','運転日'))
+            head=''.join('<th>'+n+'</th>' for n in headers)
+            rows=[]
+            for row in z['rows']:
+                dep,arr,t,num,dest=row[:5]
+                values=[hm(dep),hm(arr),duration(row),(operator if hsr else self.words.get(self.od['types'].get(t),operator))+' '+num,self.station.get(dest,self.words.get(dest,dest))]
+                if self.od.get('general'):
+                    values.append(' '.join(n for n,b in zip(L('Mo Tu We Th Fr Sa Su'.split(),'月火水木金土日'),row[5] if len(row)>5 else '1111111') if b=='1'))
+                rows.append('<tr>'+''.join('<td>'+escape(v)+'</td>' for v in values)+'</tr>')
+            table='<div class="ttwrap"><table class="tt"><thead><tr>'+head+'</tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>'
+            book=render(HSR_BOOK if hsr else TRA_BOOK,self.words.get)
+            cards.append(f'<section class="rcard"><h2>{operator} · {endpoint("A")} → {endpoint("B")}</h2>{info}<details><summary>'+L('Direct trains','直通列車の時刻表')+'</summary>'+table+'</details><p>'+book+'</p></section>')
+        desc=title+'. '+' / '.join(overview)+'.' if self.en else title+'。'+'、'.join(overview)+'。'
+        body='<h2>'+title+'</h2><p>'+L('Timetable reference date ','ダイヤの基準日　')+self.od['v']+L('. Service varies by day. Confirm times and prices with the operator before booking.','。曜日により運行が異なります。ご予約の際は公式サイトで時刻と運賃をご確認ください。')+'</p>'+''.join(cards)
+        reverse=r['b']+'-'+r['a']
+        if reverse in self.od['pairs']: body+=links([a(rt_path(reverse),L('Return trip','帰りの経路')+' · '+y+' → '+x)])
+        return title,desc,h1,body+'<h3>'+L('More routes from '+x,x+'発のほかの経路')+'</h3>'+self.index[r['a']]

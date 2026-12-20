@@ -1,6 +1,8 @@
 /* 台鐵誤點排行榜。只讀列車動態與今天的臺鐵時刻表。 */
 'use strict';
 (() => {
+// A cached page may predate the language bundle. Keep its original controls usable.
+const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
   const $=id=>document.getElementById(id);
   const {readReports,dailyRows,unpack,tTra,escapeText:esc,reportPlace,localTime,hm,
     savedTrains,saveTrain,listKey,serviceDate,rank,fresh}=window.railData;
@@ -29,7 +31,10 @@
   function nextTime(t,r,stop){
     if (!t||!r) return '';
     const at=t.stops.findIndex(s=>s.id===r.at);
-    const idx=stop>=0?stop:at>=0?at+1:-1;
+    // A passing report can be for a station skipped by an express.
+    let clock=(Math.floor(r.time/1000)+28800)%86400;
+    if(t.stops.at(-1).arr>=86400 && clock<t.stops[0].dep-43200)clock+=86400;
+    const idx=stop>=0?stop:at>=0?at+1:t.stops.findIndex(s=>s.arr+r.delay*60>=clock);
     const s=t.stops[idx];
     if (!s) return '';
     const departure=idx===0;
@@ -65,8 +70,9 @@
     const html=[];
     for(const r of visible){
       const t=schedule.get(r.no), type=tTra(t||r)[1]||'臺鐵', on=saved.has(r.no);
-      const stop=q&&t?t.stops.findIndex(s=>normalize(s.name)===q):-1;
-      if(q && !(byNo?r.no.includes(q):stop>=0 || [type,t?.detail,t?.from,t?.head,r.atName].some(s=>s && normalize(s).includes(q)) || t?.stops.some(s=>normalize(s.name).includes(q))))continue;
+      const matches=(s,exact=false)=>s && [s,railLocale.tr(s)].some(v=>exact?normalize(v)===q:normalize(v).includes(q));
+      const stop=q&&t?t.stops.findIndex(s=>matches(s.name,true)):-1;
+      if(q && !(byNo?r.no.includes(q):stop>=0 || [type,t?.detail,t?.from,t?.head,!t&&r.atName].some(s=>matches(s)) || t?.stops.some(s=>matches(s.name))))continue;
       const reported=r.delay!=null;
       const estimate=reported?nextTime(t,r,stop):'';
       const info=(t?esc(t.from)+' 至 '+esc(t.head):'') || (reported?esc(reportPlace(r)):'');

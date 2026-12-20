@@ -38,15 +38,34 @@ def main():
     live_rt = {'/live/route/'} | {rt_path(k) for k in od['pairs']}
     pages.update(dict.fromkeys(live_rt, 'zh'))
     pages['/thanks/']='zh'
+    localized=[p for p in pages if p.startswith(('/metro/','/live/','/delays/','/status/','/trains/','/museum/','/dispatch/','/thanks/'))]
+    editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
+    for lang in ('en','ja'):
+        pages.update({f'/{lang}'+path:lang for path in localized})
     sitemap = ElementTree.parse(root/'sitemap.xml')
     urls = [loc.text for loc in sitemap.findall('{*}url/{*}loc')]
     assert len(urls)==len(pages) and set(urls)=={SITE+path for path in pages}
+    for node in sitemap.findall('{*}url'):
+        url=node.find('{*}loc').text
+        key=re.sub('^/(en|ja)/','/',url[len(SITE):])
+        assert {n.get('hreflang'):n.get('href') for n in node.findall('{*}link')}=={hl:SITE+prefix+key for hl,prefix in editions.items()},url
     titles, descriptions, links = set(), set(), {}
     drives = 0
     for path,lang in pages.items():
         html = (root/path.strip('/')/'index.html').read_text(encoding='utf-8')
-        credit = brand("metro", path.strip("/")) if path in guide else brand("live") if path.startswith("/live/") else brand("guide", lang)
+        key=re.sub('^/(en|ja)/','/',path)
+        assert f'<html lang="{("zh-Hant" if lang=="zh" else lang)}"' in html,path
+        for hl,prefix in editions.items():
+            assert f'hreflang="{hl}" href="{SITE}{prefix}{key}"' in html, (path,hl)
+        credit = brand("metro", key.strip("/")) if key in guide else brand("live") if key.startswith("/live/") else brand("guide", lang)
         assert credit in html and f'rel="canonical" href="{SITE}{path}"' in html, path
+        if key in localized:
+            for code,prefix in list(editions.items())[:3]:
+                assert f'value="{prefix+key}" lang="{code}"' in html,path
+            if lang!='zh':
+                for url in re.findall('<(?:a|form) [^>]*(?:action|href)="(/[^"]*)"',html):
+                    if urlparse(url).path.endswith('/'):
+                        assert url.startswith('/'+lang+'/'),(path,url)
         assert html.count('<h1')==1 and 'noindex' not in html, path
         assert html.count('rel="canonical"') == 1 and 'max-image-preview:large' in html, path
         assert f'property="og:url" content="{SITE}{path}"' in html and 'name="twitter:card"' in html, path
@@ -62,7 +81,7 @@ def main():
         links[path] = set()
         for link in re.findall(r'<a [^>]*href="(/[^"]*)"',html):
             url = urlparse(unescape(link))
-            if url.path=='/metro/drive/':
+            if url.path.endswith('/metro/drive/'):
                 params = parse_qs(url.query)
                 line = LINES[params['line'][0]]
                 a,b = params['start'][0],params['end'][0]

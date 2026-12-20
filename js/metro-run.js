@@ -44,38 +44,38 @@ function metroRoute(base,search){
       pos+=distance;
       leg=Math.round(distance*3.6/lineMax+lineMax/3.6+12+(seed===4?6:0));
     }
-    return {name,code,slug,en:code,ja:name,pos,leg,underground,note:METRO.notes[name],
+    return {name,code,slug,en:METRO.aliases?name:code,ja:name,pos,leg,underground,note:METRO.notes[name],
       spot:line.planned?null:METRO.spots[name],transfer:interchanges.get(name)?.join('、')};
   });
   const params=new URLSearchParams({line:key,start:codes[0],end:codes.at(-1)});
-  const title=line.planned?'規劃路段試駕':'捷運駕駛室';
+  const title=line.planned?L('規劃路段試駕','Planned line','計画区間'):L('捷運駕駛室','Metro cab','MRT運転台');
   return {...base,key:'metro-'+key+'-'+[codes[0],codes.at(-1)].join('-').replaceAll('/','_'),
     metro:key,badge:line.badge,planned:line.planned,invalid,color:line.color,name:line.name,title,
-    url:'/metro/drive/?'+params,desc:line.alias,train:light?'低地板輕軌':airport?'機捷普通車':'捷運電聯車',
+    url:LANG_PATH[LANG]+'metro/drive/?'+params,desc:line.alias,train:light?L('低地板輕軌','Low-floor tram','低床電車'):airport?L('機捷普通車','Airport local','空港線普通車'):L('捷運電聯車','Metro EMU','MRT電車'),
     cars,trainLen,lineMax,platLen:Math.max(85,trainLen+34),envs:['morning','dusk','night','rain'],
     visElevate:true,stations,curves,grades,limits};
 }
 
 function stationFeature(st){
-  return `<a class="station-feature" href="/metro/station/${st.slug}/#${ROUTE.metro}" target="_blank" rel="noopener">
+  return `<a class="station-feature" href="${LANG_PATH[LANG]}metro/station/${st.slug}/#${ROUTE.metro}" target="_blank" rel="noopener">
     <img width="100" height="75" src="/art/stops/${st.spot.art}.svg" alt="">
     <span><small>${st.code}　${st.name}</small><b>${st.spot.title}</b><span>看本站介紹</span></span></a>`;
 }
 
 function showMetroLobby(){
-  const first=STATIONS[0],last=STATIONS.at(-1), url='/metro/'+ROUTE.metro+'/';
+  const first=STATIONS[0],last=STATIONS.at(-1), url=LANG_PATH[LANG]+'metro/'+ROUTE.metro+'/';
   const choices=(items,current)=>items.map(item=>'<option value="'+item.key+'"'+(item===current?' selected':'')+'>'+item.name+'</option>').join('');
-  const heading=first.name+' 至 '+last.name;
+  const heading=first.name+L(' 至 ',' → ',' → ')+last.name;
   document.title=heading+'｜'+ROUTE.name+'・'+ROUTE.title;
   ov.scrollTop=0;
   ovCard.className='lobby metro-gate';
   ovCard.style.setProperty('--route',ROUTE.color);
   ovCard.innerHTML=`
-    <nav class="platform"><a href="/" aria-label="回首頁" style="width:34px">${trainLogo}</a><a href="${url}">${ROUTE.name}・重選區間</a><a href="/metro/">捷運導覽</a></nav>
+    <nav class="platform"><a href="${LANG_PATH[LANG]}" aria-label="回首頁" style="width:34px">${trainLogo}</a><a href="${url}">${ROUTE.name}・${L('重選區間','Change section','区間を変更')}</a><a href="${LANG_PATH[LANG]}metro/">捷運導覽</a>${document.getElementById('metro-lang')?.innerHTML||''}</nav>
     <div class="gate-art"><div class="scene">${$('metro-scene').innerHTML}</div><div class="platform">
       <div class="kicker">${ROUTE.name}　/　${ROUTE.desc}</div>
       <div class="heading"><b class="badge" style="--route:${ROUTE.color}">${ROUTE.badge}</b><h1>${heading}</h1></div>
-      <p>${TRAIN.name} · ${STATIONS.length} 站 · 模擬 ${(END/1000).toFixed(1)} km</p>
+      <p>${TRAIN.name} · ${STATIONS.length} ${L('站 · 模擬','stops · simulated','駅・ゲーム内')} ${(END/1000).toFixed(1)} km</p>
     </div></div>
     <main class="platform dispatch">
       ${ROUTE.invalid?'<p role="alert">找不到指定的直通區間，已改顯示預設班次。請確認或重選區間。</p>':''}
@@ -95,10 +95,10 @@ function showMetroLobby(){
         <p>${specText(TRAIN)}</p>
         <p>${TRAIN.est?'此車型暫採同級車輛估算。':TRAIN.key==='c370'?'<a href="https://2427junction.com/taiwantaipeicarbt.html" target="_blank" rel="noopener">370 型車輛資料</a>':'<a href="'+railReport+'" target="_blank" rel="noopener">鐵道局車輛規格表 2-6</a>'}　高速牽引力、制動反應時間及路線坡度為模擬值。</p>
       </details>
-      <details><summary>沿途停靠　${STATIONS.length} 站</summary><ol>${STATIONS.map(st=>'<li><a href="/metro/station/'+st.slug+'/#'+ROUTE.metro+'"><small>'+st.code+'</small>'+st.name+'</a></li>').join('')}</ol></details>
+      <details><summary>沿途停靠　${STATIONS.length} 站</summary><ol>${STATIONS.map(st=>'<li><a href="'+LANG_PATH[LANG]+'metro/station/'+st.slug+'/#'+ROUTE.metro+'"><small>'+st.code+'</small>'+st.name+'</a></li>').join('')}</ol></details>
       ${first.spot?stationFeature(first):''}
       <p>${ROUTE.planned?'基隆捷運尚未通車，規劃站名可能調整。':''}場景、時刻與站距為遊戲設定。</p>
-    </main><footer class="platform"><a href="/">火車駕駛模擬器</a><a href="${url}">查看完整站序</a><a class="site-credit" href="${stUrl('metro-drive')}" target="_blank" rel="noopener">SecTools.tw</a></footer>`;
+    </main><footer class="platform"><a href="${LANG_PATH[LANG]}">火車駕駛模擬器</a><a href="${url}">查看完整站序</a><a class="site-credit" href="${stUrl('metro-drive')}" target="_blank" rel="noopener">SecTools.tw</a></footer>`;
   $('metroEnv').onchange=e=>setEnv(e.target.value);
   $('metroDiff').onchange=e=>setDiff(e.target.value);
   $('ovGo').onclick=()=>startGame(false,{mode:$('metroDuty').value,stop:STATIONS.length-1});

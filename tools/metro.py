@@ -9,9 +9,9 @@ from metro_data import STATIONS, LINES, NOTES, WALK
 from metro_spots import SPOTS
 from metro_fares import build_fares, ORDER as FARE_STOPS
 
-VERSION = '2026122001'
+VERSION = '2026122101'
 SCENE_VERSION = '2026121706'
-GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator (Chinese)', 'ja':'台北・新北・基隆・桃園のMRT路線案内（中国語）'}
+GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator', 'ja':'台北・新北・基隆・桃園のMRT路線案内'}
 BY_NAME = {n:[] for n in NOTES}
 for key, line in LINES.items():
     for code in line['codes']:
@@ -346,7 +346,7 @@ def build_metro(root, site, src):
     driver = re.sub(r'<script src="js/rail-map.js[^"]*"></script>\n', '', driver)
     driver = driver.replace('<!--FORCE-->',f'''
 <script src="/js/metro-network.js?v={VERSION}"></script>
-<script src="/js/metro-run.js?v=2026121802"></script>
+<script src="/js/metro-run.js?v=2026122101"></script>
 <script src="/js/metro-platform.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-scene.js?v={SCENE_VERSION}"></script>''')
     driver = driver.replace('<body>',f'<body>\n<template id="metro-scene">{ART}</template>')

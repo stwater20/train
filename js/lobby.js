@@ -218,7 +218,7 @@ function updateDeparture(){
     '花蓮 0.0 km・吉安 3.4・志学 12.4・平和 15.3・寿豊 17.2。吉安を出ると上り坂。木瓜渓の手前で80 km/hに減速し、志学までの下り坂では惰行中の速度に注意。'
   )}</p><a class="full-line" href="https://www.ey.gov.tw/File/96FF49170F750F87#page=175" target="_blank" rel="noopener">${L('參考運轉圖 4.2-4 · 坡度與限速區間為模擬估算','Reference chart 4.2-4 · Grades and restriction boundaries are approximate','参考運転曲線 4.2-4・勾配と制限区間は推定')}</a>`);
   const guide={airport:'a',tamsui:'r'}[ROUTE.key];
-  if(guide) $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="/metro/${guide}/">${L('查看全線站序與區間駕駛','Full line & section simulator (中文)','全駅の案内と区間運転（中国語）')}</a>`);
+  if(guide) $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="${LANG_PATH[LANG]}metro/${guide}/">${L('查看全線站序與區間駕駛','Full line & section simulator','全駅の案内と区間運転')}</a>`);
 }
 function syncSound(){
   const b=$('trainSound');
@@ -358,7 +358,7 @@ function showLobby(){
       ${heroHTML()}
       <div class="prepare"><div id="cabPicks" class="platform"></div></div>
       <div class="platform lobby-entries">
-        <a class="live-entry" href="/live/">
+        <a class="live-entry" href="${LANG_PATH[LANG]}live/">
           <svg viewBox="0 0 52 40" width="48" aria-hidden="true" fill="none" stroke-width="3">
             <path stroke="#8796a5" d="M30 3c-6 6-14 8-15 16s9 10 8 18"/>
             <path stroke="#f08a2e" d="M37 4c-5 8-12 9-12 17s7 9 6 16" opacity=".8"/>
@@ -367,7 +367,7 @@ function showLobby(){
             <circle cx="21" cy="14" r="10" stroke="#e0603a" stroke-width="1.5" opacity=".45"/>
           </svg>
           <span><strong>${L('台灣列車即時動態','Live Taiwan train map','台湾の列車リアルタイム地図')}</strong>
-          <small>${L('查臺鐵、高鐵班次與票價，點列車看實車照和行駛進度','Find departures and follow trains · 中文','台湾鉄道・高鉄の時刻と運賃・中国語')}</small></span>
+          <small>${L('查臺鐵、高鐵班次與票價，點列車看實車照和行駛進度','Find departures and follow trains','台湾鉄道・高鉄の時刻と運賃')}</small></span>
           <svg class="live-preview" viewBox="0 0 252 84" aria-hidden="true" fill="none">
             <path d="M9 76L56 29 115 57 148 38 187 61 229 21M72 0l48 84m82 0L158 0M43 0l51 84M139 84L92 0" stroke="currentColor" stroke-width=".9" opacity=".23"/>
             <path d="M0 15h45q10 0 17 7l28 28q7 7 18 7h53q10 0 17 7l23 23" stroke="#279881" stroke-width="3"/>
@@ -377,7 +377,7 @@ function showLobby(){
           </svg>
           <b>${L('看地圖','Open map','地図を見る')}</b>
         </a>
-        <a class="dispatch-entry" href="/dispatch/">
+        <a class="dispatch-entry" href="${LANG_PATH[LANG]}dispatch/">
           <svg viewBox="0 0 52 40" width="48" aria-hidden="true" fill="none" stroke-width="3">
             <path stroke="#65eade" d="M3 20h11C26 20 22 7 35 7h12"/>
             <path stroke="#ffba54" d="M14 20c12 0 8 13 21 13h12"/>
@@ -385,21 +385,21 @@ function showLobby(){
             <circle cx="46" cy="7" r="4" fill="#65eade"/><circle cx="46" cy="33" r="4" fill="#ffba54"/>
           </svg>
           <span><strong>${L('夜班調度室','Night Dispatch','夜の運行指令室')}</strong>
-          <small>${L('俯視港都路網，跟著節拍切換道岔','Route trains to the beat · 中文','リズムに合わせて進路を切替・中国語')}</small></span>
+          <small>${L('俯視港都路網，跟著節拍切換道岔','Route trains to the beat','リズムに合わせて進路を切替')}</small></span>
           <b>${L('開始調度','Play','プレイ')}</b>
         </a>
-        <div class="metro-entry"><a href="/metro/">
+        <div class="metro-entry"><a href="${LANG_PATH[LANG]}metro/">
           <span class="route-bars" aria-hidden="true"><i></i><i></i><i></i></span>
           <span><strong>${L('北北基捷運・桃園機捷','Metro lines & stations','台北・新北・基隆・桃園の路線案内')}</strong>
-          <small>${L('查站名、找轉乘，選一段自己開','Choose a section to drive · Guide in Chinese','駅・乗換検索と区間運転（中国語）')}</small></span>
+          <small>${L('查站名、找轉乘，選一段自己開','Choose a section to drive','駅・乗換検索と区間運転')}</small></span>
           <b>${L('捷運導覽','Explore','路線一覧')}</b>
         </a></div>
       </div>
       <nav class="platform rail-pages">
-        <a href="/delays/" hreflang="zh-Hant">${L('誤點榜','Delays','遅延情報')}</a>
-        <a href="/status/" hreflang="zh-Hant">${L('營運狀態','Status','運行状況')}</a>
-        <a href="/trains/" hreflang="zh-Hant">${L('列車圖鑑','Train guide','車両図鑑')}</a>
-        <a href="/museum/" hreflang="zh-Hant">${L('鐵道歷史館','History','鉄道の歴史')}</a>
+        <a href="${LANG_PATH[LANG]}delays/">${L('誤點榜','Delays','遅延情報')}</a>
+        <a href="${LANG_PATH[LANG]}status/">${L('營運狀態','Status','運行状況')}</a>
+        <a href="${LANG_PATH[LANG]}trains/">${L('列車圖鑑','Train guide','車両図鑑')}</a>
+        <a href="${LANG_PATH[LANG]}museum/">${L('鐵道歷史館','History','鉄道の歴史')}</a>
       </nav>
       ${catalogueHTML()}
       <section class="platform route-guide"><h2>${LINE_NAME} · ${lobbyLabel.stops}</h2><div id="lineNotes"></div></section>
@@ -408,7 +408,7 @@ function showLobby(){
       <button data-dialog="about" type="button">${lobbyLabel.about}</button>
       <a href="${GH_URL}" rel="noopener" target="_blank">${SICON.gh} GitHub</a>
       <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
-      <a href="/thanks/">${L('特別致謝','Special thanks','スペシャルサンクス')}</a>
+      <a href="${LANG_PATH[LANG]}thanks/">${L('特別致謝','Special thanks','スペシャルサンクス')}</a>
       <a class="site-credit" href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>
     </footer>
     <dialog id="lobbyDialog" aria-labelledby="lobbyHeading">

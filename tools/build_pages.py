@@ -292,8 +292,12 @@ def page_path(lang, route=None):
 
 def nav_html(lang):
     items = ''.join(f'<li><a href="{page_path(lang, r)}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
-    extra = {'zh': ('列車即時動態', '夜班調度室', '特別致謝'), 'en': ('Live Taiwan train map (Chinese)', 'Night dispatch (Chinese)', 'Thanks (Chinese)'), 'ja': ('台湾の列車リアルタイム地図（中国語）', '夜間指令室（中国語）', 'スペシャルサンクス（中国語）')}[lang]
-    items += f'<li><a href="/live/" hreflang="zh-Hant">{extra[0]}</a></li><li><a href="/dispatch/" hreflang="zh-Hant">{extra[1]}</a></li><li><a href="/thanks/" hreflang="zh-Hant">{extra[2]}</a></li>'
+    extra = {'zh': ('列車即時動態', '夜班調度室', '特別致謝'), 'en': ('Live Taiwan train map', 'Night dispatch', 'Thanks'), 'ja': ('台湾の列車リアルタイム地図', '夜間指令室', 'スペシャルサンクス')}[lang]
+    more={'zh':['臺鐵誤點排行榜','搭車路線','營運狀態','列車圖鑑','鐵道歷史館'],
+          'en':['TRA delay rankings','Train routes','Service status','Train guide','Railway history'],
+          'ja':['台鉄の遅延ランキング','経路と運賃','運行状況','車両図鑑','鉄道歴史館']}[lang]
+    items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{label}</a></li>'
+        for slug,label in zip(['live','dispatch','thanks','delays','live/route','status','trains','museum'],[*extra,*more]))
     langs = ''.join(f'<li><a href="{page_path(l)}" hreflang="{HTML_LANG[l]}">{n}</a></li>' for l, n in (('zh','中文'),('en','English'),('ja','日本語')))
     return f'<nav class="seolinks" aria-label="{NAV_LABEL[lang]}"><ul>{items}</ul><ul>{langs}</ul></nav>'
 
@@ -432,9 +436,11 @@ li a:hover{background:rgba(255,255,255,.12)}
 <main class="card">
   <div class="head"><img src="/icons/icon.svg" alt="" width="64" height="64"><div><h1>這班車開錯路了</h1><p>Page not found · ページが見つかりません</p></div></div>
   <p>你要找的頁面不存在，可能是網址打錯或已經搬家。從下面選一條路線重新發車吧！</p>
+  <p lang="en">Choose a route below to start a new trip.</p>
+  <p lang="ja">下から路線を選んで運転を始めてください。</p>
   <a class="go" href="/">回到首頁・開始駕駛</a>
   __LINKS__
-  <a href="/metro/">捷運導覽</a> · __BRAND__
+  <ul><li><a href="/metro/">捷運導覽</a></li><li><a href="/en/metro/">Metro guide</a></li><li><a href="/ja/metro/">MRTガイド</a></li></ul>__BRAND__
 </main>
 </body>
 </html>
@@ -469,7 +475,7 @@ def main():
             about = route_about(lang, route) if route else TEXT[lang]['about']
             if not route and FAQ[lang]:
                 about = about.replace('<p class="about-links">', faq_html(lang) + '\n    <p class="about-links">', 1)
-            credit = f'<p class="foot"><a href="/metro/" hreflang="zh-Hant">{escape(GUIDE[lang])}</a> · {brand("guide", lang)}</p>'
+            credit = f'<p class="foot"><a href="{page_path(lang)}metro/" hreflang="{HTML_LANG[lang]}">{escape(GUIDE[lang])}</a> · {brand("guide", lang)}</p>'
             if not route:
                 credit += '\n  ' + SUPPORT.format(support_url="https://sectools.tw/en/support" if lang == "en" else "https://sectools.tw/support", label=SUPPORT_LABELS[lang])
             s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang) + '\n  ' + credit + '\n  <!--/ABOUT-->')
@@ -505,12 +511,12 @@ def main():
     live_paths.append(rail_pages.delays(ROOT, SITE, brand))
     live_paths.extend(collection(ROOT, SITE, brand))
     live_paths.append(museum(ROOT, SITE, brand))
-    for path in [*guide_paths, *live_paths, '/dispatch/', '/thanks/']:
-        urls += f'\n  <url><loc>{SITE}{path}</loc></url>'
+    from i18n import generate
+    urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">{urls}\n</urlset>\n')
     io.open(os.path.join(ROOT, 'robots.txt'), 'w', encoding='utf-8').write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
-    print(f'built {len(pages)} game pages, {len(guide_paths)} metro pages, metro simulator, 404.html, sitemap.xml, robots.txt')
+    print(urls.count("<loc>"), "indexed pages in three languages, plus metro simulators, 404, sitemap and robots")
 
 if __name__ == '__main__':
     main()

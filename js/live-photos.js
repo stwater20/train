@@ -1,6 +1,8 @@
 // Wikimedia Commons photographs. Retain individual attribution, source and license when redistributing.
 'use strict';
 (() => {
+// A cached page may predate the language bundle. Keep its original controls usable.
+const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
 const photos = {
   "700t": {"label": "700T", "author": "Rsa", "cc": "by-sa/3.0", "y": 78, "source": "https://commons.wikimedia.org/wiki/File:THSR_700T_TR17_20130907.jpg"},
   "taroko": {"label": "TEMU1000", "author": "billy1125 from Hualien, Taiwan", "cc": "by/2.0", "y": 72, "source": "https://commons.wikimedia.org/wiki/File:%E8%B1%90%E6%9D%91%E5%B9%B3%E4%BA%A4%E9%81%93_(32736588913).jpg"},
@@ -47,7 +49,7 @@ window.setLivePhoto = t => {
     el('fullPhoto').src = img.src;
     el('fullPhoto').alt = img.alt;
     el('photoTitle').textContent = p.label + ' · ' + hint;
-    el('photoGuide').href='/trains/'+key+'/';
+    el('photoGuide').href=railLocale.path('/trains/')+key+'/';
     el('photoGuide').textContent='認識 '+p.label+' 與車輛編組';
     el('photoBy').textContent = p.author;
     el('photoBy').href = p.source;

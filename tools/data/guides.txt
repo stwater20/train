@@ -1,0 +1,103 @@
+/ 交通圖層|/ Transport layers|/ 交通レイヤー
+公車即時位置查詢|Live bus map|バスの現在地
+選擇縣市、輸入公車路線，查看車輛最近一次定位、行駛方向與回報時間。也可以切換公路客運，和臺鐵、高鐵、捷運一起看。|Choose a region and enter a route to see reported bus locations and direction.|地域と路線を選ぶと直近の位置と方向を確認できます。
+營運地區|Region|運行地域
+雙北市|Greater Taipei|台北・新北
+台北市|Taipei|台北市
+新北市|New Taipei|新北市
+基隆市|Keelung|基隆市
+桃園市|Taoyuan|桃園市
+新竹市|Hsinchu City|新竹市
+新竹縣|Hsinchu County|新竹県
+苗栗縣|Miaoli|苗栗県
+台中市|Taichung|台中市
+彰化縣|Changhua|彰化県
+南投縣|Nantou|南投県
+雲林縣|Yunlin|雲林県
+嘉義市|Chiayi City|嘉義市
+嘉義縣|Chiayi County|嘉義県
+台南市|Tainan|台南市
+高雄市|Kaohsiung|高雄市
+屏東縣|Pingtung|屏東県
+宜蘭縣|Yilan|宜蘭県
+花蓮縣|Hualien|花蓮県
+台東縣|Taitung|台東県
+澎湖縣|Penghu|澎湖県
+金門縣|Kinmen|金門県
+連江縣|Lienchiang|連江県
+公路客運（全台）|Intercity buses|台湾全域の長距離バス
+公車路線|Bus route|バス路線
+例如 652、紅5、忠孝幹線|e.g. 652 or 紅5|例 652、紅5、忠孝幹線
+在地圖上查看|View on map|地図で見る
+公車位置以最近一次定位為準，未提供到站倒數。|Bus icons show the last reported positions. Some buses may be missing.|直近の位置情報を表示します。報告のない車両は表示されません。
+公車即時位置查詢地圖操作示意|Bus map example|バス地図の表示例
+操作畫面擷取，請開啟地圖查看最新資料。|Example only. Open the map for current data.|画面例です。最新の情報は地図をご確認ください。
+雙北公車路線|Greater Taipei routes|台北・新北のバス
+選一條路線看目前回報位置的公車。兩端站名用來辨認方向，實際停靠站依營運單位公告。|Select a route to see buses reporting their positions.|路線を選んで現在報告中のバスを表示します。
+東昇公園|Dongsheng Park|東昇公園
+往返|↔|↔
+捷運北門站|MRT Beimen|MRT北門駅
+新莊|Xinzhuang|新荘
+內湖|Neihu|内湖
+華亞園區|Hwaya Park|華亜園区
+忠孝幹線|Zhongxiao Line|忠孝幹線
+蘆洲|Luzhou|蘆洲
+松山車站|Songshan Station|松山駅
+紅5|Red 5|紅5
+陽明山|Yangmingshan|陽明山
+捷運劍潭站|MRT Jiantan|MRT剣潭駅
+藍38|Blue 38|藍38
+樹林|Shulin|樹林
+板橋公車站|Banqiao Bus Station|板橋バスターミナル
+怎麼找到要搭的那一班？|Which bus should I take?|どのバスに乗ればいい？
+同一路線常有兩個方向。以紅5為例，在劍潭要上山就找往陽明山的車。點選一輛公車，核對行駛方向、車牌和定位時間。地圖縮得比較小時，數字代表附近有幾輛公車，點一下就能放大。|Check the direction as well as the number. Red 5 runs between Yangmingshan and MRT Jiantan.|番号と進行方向をご確認ください。紅5は陽明山とMRT剣潭駅を結びます。
+找不到公車時|No bus showing?|バスが見つからないとき
+先清除路線名稱，確認有沒有選對營運地區。跨縣市的班車也可以改選「公路客運」。車輛超過三分鐘沒有定位就會隱藏，地圖上沒有車不代表已經收班。|Clear the route field, check the region and try the route number.|路線を消して地域を確認し、路線番号を入力してください。
+雙北資料來自|Greater Taipei data comes from the |台北・新北の情報は
+臺北市資料大平臺|Taipei open data portal|台北市オープンデータ
+與新北市公車動態系統，其他縣市及公路客運來自| and New Taipei’s bus system. Other regions and intercity services use |と新北市のバス情報、その他の地域と長距離バスは
+交通部 TDX|TDX|交通部TDX
+。各地區回報範圍和頻率不同。|. Coverage and update intervals vary.|を使用。範囲や頻度は地域により異なります。
+公車即時位置|Live buses|バスの現在地
+國道路況|Freeway traffic|高速道路の交通状況
+高速公路即時路況|Taiwan freeway traffic|高速道路の交通状況
+選國道、方向或輸入交流道，查看路段平均車速與壅塞程度。查國道 1 號、3 號或 5 號等路線，也能比較相鄰路段的車流。|Choose a freeway and direction or enter an interchange to check section speeds.|国道や方向、インターチェンジを選んで区間速度を確認します。
+道路|Road|道路
+全部道路|All roads|全道路
+國道1號|Freeway 1|国道1号
+高港高架|Kaohsiung Port Viaduct|高港高架
+國道1號汐止五股高架道路|Freeway 1 Xizhi–Wugu Viaduct|国道1号汐止五股高架道路
+國道2號|Freeway 2|国道2号
+國道2甲|Freeway 2A|国道2甲
+國道3號|Freeway 3|国道3号
+國道3甲|Freeway 3A|国道3甲
+港西連外道路|West Port Access|港西連絡道路
+南港聯絡道|Nangang Connector|南港連絡道
+國道4號|Freeway 4|国道4号
+國道5號|Freeway 5|国道5号
+國道6號|Freeway 6|国道6号
+國道8號|Freeway 8|国道8号
+國道10號|Freeway 10|国道10号
+行車方向|Direction|進行方向
+雙向|Both|両方向
+北上／西向|North / West|北行き・西行き
+南下／東向|South / East|南行き・東行き
+交流道或路段|Interchange or section|ICまたは区間
+例如 汐止、頭城、竹北|e.g. 汐止 or 頭城|例 汐止、頭城、竹北
+路段顏色表示車流狀況，實際速限以現場標誌為準。|Colors show traffic flow. Follow posted speed limits.|色は混雑状況を表します。制限速度は現地の標識をご確認ください。
+高速公路即時路況地圖操作示意|Freeway map example|交通地図の表示例
+常用國道路段|Popular sections|よく利用される区間
+點選國道查看雙向車速。想只看單一方向，可以在圖層中再篩選。|Choose a road for speeds in both directions. Use the direction filter for one side.|国道を選ぶと両方向の速度を表示します。方向の絞り込みもできます。
+基隆、汐止、五股|Keelung, Xizhi, Wugu|基隆・汐止・五股
+桃園機場、大園|Taoyuan Airport, Dayuan|桃園空港・大園
+南港、土城、三鶯|Nangang, Tucheng, Sanying|南港・土城・三鶯
+石碇、頭城、宜蘭|Shiding, Toucheng, Yilan|石碇・頭城・宜蘭
+草屯、埔里|Caotun, Puli|草屯・埔里
+仁武、旗山|Renwu, Qishan|仁武・旗山
+國道顏色怎麼看？|What do the colors mean?|色の意味は？
+綠色代表順暢。黃色和橘色代表車速開始下降，紅色與深紅色代表壅塞程度較高。點選線段可以核對起訖點、方向、公里時速與更新時間。|Green means free flow. Yellow and orange show slower traffic, and red indicates congestion.|緑は順調、黄とオレンジは速度低下、赤は渋滞を表します。
+從台北往宜蘭，該查哪一段？|Driving from Taipei to Yilan?|台北から宜蘭に向かうとき
+選「國道5號」和「南下／東向」，輸入「頭城」，就能比較坪林交控到頭城、頭城到宜蘭兩段的車速。回程換成「北上／西向」，同一條路的另一側可能完全不同。|Select Freeway 5 and South / East.|国道5号と南行き・東行きを選択してください。
+路況來自|Traffic data from the |交通情報は
+交通部高速公路局|Freeway Bureau|交通部高速公路局
+。超過五分鐘未更新的資料會隱藏。缺少對應地圖線條的路段仍可在清單查車速。|. Readings older than five minutes are hidden.|を使用。5分を過ぎた情報は非表示です。

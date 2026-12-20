@@ -6,7 +6,7 @@ from html import escape
 from pathlib import Path
 from live_guides import AREAS, LINKS, guide
 
-VERSION = '2026122032'
+VERSION = '2026122101'
 TITLE = '台鐵列車動態查詢｜火車即時位置、誤點與到站時間地圖'
 DESC = ('火車到哪了？輸入台鐵車次或站名，查即時誤點、下一站與預計到站時間，收藏常搭班次。'
         '地圖也顯示高鐵時刻表推估位置與台北捷運進站動態，可切換電影視角跟車。')

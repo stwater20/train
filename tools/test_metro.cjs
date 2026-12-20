@@ -15,7 +15,7 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
       const credit=page.locator('.lobby footer .site-credit:last-child');
       assert.equal(await credit.textContent({timeout:6000}),'SecTools.tw');
       assert.match(await credit.getAttribute('href'),/^https:\/\/sectools\.tw\/\?.*utm_campaign=lobby/);
-      assert.equal(await page.locator('.metro-entry a').getAttribute('href'),'/metro/');
+      assert.equal(await page.locator('.metro-entry a').getAttribute('href'),path.split('?')[0]+'metro/');
     }
     await go('/metro/');
     const lines=await page.evaluate(()=>METRO.lines);

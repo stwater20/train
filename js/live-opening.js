@@ -1,6 +1,8 @@
 /* /live/ 的片頭。先畫本機的地形與路網，底下的互動地圖可同時載入。 */
 'use strict';
 (() => {
+// A cached page may predate the language bundle. Keep its original controls usable.
+const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
   const query = new URLSearchParams(location.search);
   const key = 'live-opening-seen';
   const manual = query.get('intro') === '1';
@@ -141,7 +143,7 @@
     }
     const hubs = [1000,1210,7190,3300,7000,4080,6000,4400].map(id => {
       const [name,,,lon,lat] = net.st.tra[id];
-      return [name, ...pixel([lon,lat]), lon > 121 || id === 6000 ? 1 : -1];
+      return [railLocale.tr(name), ...pixel([lon,lat]), lon > 121 || id === 6000 ? 1 : -1];
     });
     const start = performance.now();
     let last = 0;

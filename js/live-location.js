@@ -158,7 +158,7 @@
       map = m; stations = st; visit = onVisit;
       locate.disabled = false;
       const qs = new URLSearchParams(location.search);
-      if (location.pathname !== '/live/' || location.hash || window.liveFilm?.active ||
+      if (!/^\/(?:en\/|ja\/)?live\/$/.test(location.pathname) || location.hash || window.liveFilm?.active ||
           ['t','layer','from','to','3d'].some(k=>qs.has(k))) return;
       try { if (sessionStorage.getItem(key)) return; } catch {}
       hint.hidden = false;

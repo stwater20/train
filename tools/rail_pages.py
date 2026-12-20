@@ -3,7 +3,7 @@ from pathlib import Path
 from html import escape as esc
 import json
 
-REV = '2026122032'
+REV = '2026122101'
 SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg>'
 
 def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.jpg',schema=None):

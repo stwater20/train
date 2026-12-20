@@ -3,6 +3,8 @@
 window.railShare = async (title, path) => {
   const link = new URL(path,location.origin);
   if (link.origin !== location.origin) return;
+  if (/^\/(?:live|delays|trains|museum|status)\//.test(link.pathname) && window.railLocale) link.pathname=railLocale.path(link.pathname);
+  if(window.railLocale?.message) title=railLocale.message(title);
   const url = link.href;
   if (navigator.share) {
     try { await navigator.share({title,url}); return; }

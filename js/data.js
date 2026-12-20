@@ -3,7 +3,7 @@
 
 /* ---------- 語言：?lang=zh|en|ja，其次是上次選擇，再其次看瀏覽器語言 ---------- */
 const LANGS={zh:'中文',en:'English',ja:'日本語'};
-const LANG=(()=>{ if(typeof METRO!=='undefined') return 'zh';
+const LANG=(()=>{ if(typeof METRO!=='undefined') return window.FORCE_LANG||'zh';
   try{ if(LANGS[window.FORCE_LANG]){ localStorage.setItem('cabLang',window.FORCE_LANG); return window.FORCE_LANG; }
   const q=new URLSearchParams(location.search).get('lang'); if(LANGS[q]){ localStorage.setItem('cabLang',q); return q; }
   const s=localStorage.getItem('cabLang'); if(LANGS[s]) return s; }catch(e){}
@@ -362,7 +362,8 @@ if(ROUTE.metro){
   };
   const [key,name]=fleet[ROUTE.metro]||['medium',ROUTE.train];
   const model=[...TRAINS.airport,...TRAINS.tamsui].find(t=>t.key===key);
-  TRAINS[ROUTE.key]=[{...(model||TRAINS.tamsui[0]),key,name}];
+  const localized=model?.name||({ap1000:ROUTE.train,danhai:ROUTE.name,ankeng:ROUTE.name,c370:L(name,'Wenhu 370','文湖線370形'),medium:L(name,'Medium-capacity EMU','中量電車')})[key]||key.toUpperCase();
+  TRAINS[ROUTE.key]=[{...(model||TRAINS.tamsui[0]),key,name:LANG==='zh'?name:localized}];
 }
 Object.values(TRAINS).flat().forEach(t=>{ const sp=SPECS[t.key];
   if(sp){ [t.acc,t.vb,t.svc,t.eb]=sp; t.est=!!sp[4]; t.power=t.acc; t.brakeStep=t.svc/8; t.ebDecel=t.eb; }
