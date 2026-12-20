@@ -19,7 +19,7 @@ globalThis.fetch = async url => {
     '<UpdateTime>' + date + '</UpdateTime><LiveTraffic><SectionID>0001</SectionID><TravelSpeed>0</TravelSpeed><CongestionLevel>5</CongestionLevel></LiveTraffic>');
   if (url.includes('GetBusData')) return new Response(fixture ? readFileSync(fixture + '/GetBusData.gz-blobbus') :
     gzipSync(JSON.stringify({EssentialInfo:{UpdateTime:date}, BusInfo:[
-      {RouteID:'123',BusID:'A-123',DutyStatus:'1',Longitude:'121.43',Latitude:'24.82',Speed:'0',DataTime:'2026-12-20 12:00:00'},
+      {RouteID:'123',BusID:'A-123',GoBack:'0',DutyStatus:'1',Longitude:'121.43',Latitude:'24.82',Speed:'0',DataTime:'2026-12-20 12:00:00'},
       {RouteID:'123',BusID:'B-123',DutyStatus:'2',Longitude:'121.43',Latitude:'24.82',DataTime:date}
     ]})));
   if (url.includes('/City/Taichung')) return Response.json([{RouteID:'42',RouteName:{Zh_tw:'42路'},PlateNumb:'C-123',GPSTime:date,BusPosition:{PositionLat:24.1,PositionLon:120.6},Speed:20}]);
@@ -43,6 +43,7 @@ if (fixture) {
   assert.equal(bus.items.length,1);
   assert.equal(bus.items[0].at,Date.parse(date));
   assert.equal(bus.items[0].speed,0);
+  assert.equal(bus.items[0].dir,0);
   assert.equal(freeway.items[0].speed,0);
 }
 assert.equal((await (await get('layers/bus/Taichung')).json()).items[0].line,'42路');

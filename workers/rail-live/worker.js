@@ -94,7 +94,8 @@ function time(value) {
 }
 
 async function getData(url, auth) {
-  const res = await fetch(url, { headers:auth ? { authorization:'Bearer ' + auth } : {},
+  // 上游 .gz 也可能被 CDN 長時間快取。時效只由下方共用的圖層快取控制。
+  const res = await fetch(url, { cache:'no-store', headers:auth ? { authorization:'Bearer ' + auth } : {},
     signal:AbortSignal.timeout(10500) });
   if (!res.ok) throw new Error(String(res.status));
   return res;
@@ -131,7 +132,7 @@ async function busFeed(city, env, ctx) {
     const id = local ? b.BusID : b.PlateNumb;
     if (!id || !b.RouteID || b.RouteID === '0') continue;
     items.push({ id, route:String(b.RouteID), line:b.RouteName?.Zh_tw || '',
-      dir:local ? +b.GoBack - 1 : num(b.Direction), lon, lat, az:num(b.Azimuth), speed:num(b.Speed), at });
+      dir:num(local ? b.GoBack : b.Direction), lon, lat, az:num(b.Azimuth), speed:num(b.Speed), at });
   }
   return { source, updated:updated || null, items };
 }
@@ -158,7 +159,7 @@ async function layer(url, env, ctx, head) {
   const city = url.pathname.match(/^\/layers\/bus\/([A-Za-z]+)$/)?.[1];
   if (!freeway && !CITIES.has(city)) return new Response('not found', {status:404, headers:head});
   const ttl = freeway ? 55 : 30;
-  const key = new Request(url.origin + url.pathname);
+  const key = new Request(url.origin + url.pathname + '?v=2');
   const cache = caches.default;
   let hit = await cache.match(key);
   if (!hit) {
@@ -166,7 +167,7 @@ async function layer(url, env, ctx, head) {
       const request = (freeway ? freewayFeed() : busFeed(city, env, ctx))
         .then(data => Response.json(data, {headers:{'Cache-Control':'public, max-age=' + ttl}}))
         .catch(error => Response.json({error:'upstream', status:Number(error.message) || 502},
-          {status:503, headers:{'Cache-Control':'public, max-age=15'}}))
+          {status:503, headers:{'Cache-Control':'public, max-age=' + (error.message === '429' ? 90 : 15)}}))
         .then(r => { ctx.waitUntil(cache.put(key, r.clone())); return r; })
         .finally(() => pending.delete(key.url));
       pending.set(key.url, request);
