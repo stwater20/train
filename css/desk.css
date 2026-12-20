@@ -84,3 +84,39 @@ body.playing{background:#0a1116;--line:#33434b;--muted:#9eafb7;--amber:#ffc368;-
 .cab-signal .hud #hLim:before{content:'ATP';font:700 9px/1 monospace;letter-spacing:.07em}
 .cab-signal .hud #hNLv{color:#ffcf88;border-color:#a47d48}
 .cab-signal #roLimit:not(.warn){color:#91f9cc}
+
+.lobby .lobby-entries .live-preview{display:block;width:clamp(160px,22vw,280px);margin:-19px 0 -19px auto;color:var(--muted);mask-image:linear-gradient(90deg,transparent,#000 20% 80%,transparent)}
+.live-preview .preview-train{offset-path:path("M17 87L39 65Q47 57 59 57H108Q119 57 128 48L146 30Q154 22 165 22H253");offset-distance:40%;offset-anchor:50% 50%;animation:departLive 8s -3s linear infinite}
+@keyframes departLive{from{offset-distance:0}to{offset-distance:100%}}
+.lobby.motion-off .preview-train,.lobby.motion-off .live-entry:before{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.preview-train{animation:none!important}}
+@media(max-width:920px){.lobby .lobby-entries .live-preview{display:none}}
+@media(min-width:921px){
+ .lobby .platform.lobby-entries{margin-top:24px}
+ .lobby .platform.lobby-entries a{margin-top:0;height:100%}
+ .lobby .platform.lobby-entries .live-entry{min-height:92px}
+ .lobby .platform.lobby-entries .live-entry b{margin-left:10px}
+}
+
+/* The door key should light up only inside the actual stop tolerance. */
+body.playing #bDoor:not(.ready){background:linear-gradient(#41494d,#30383e);border-color:#566169;color:#f9dca1}
+body.playing #bDoor:not(.ready) kbd{color:#e4c490}
+body.playing #bDoor.ready{background:linear-gradient(#ffd487,#ffb541);color:#241602;border-color:#ffe1a0;box-shadow:inset 0 1px #fff8,0 0 11px #ffb23e33}
+body.playing #bDoor.boarding{background:#17493e;border-color:#4aa389;color:#c9ffec}
+body.playing #bDoor.boarding kbd{display:none}
+.playing .hud-err:not(.on){opacity:1}
+.playing .hud-err:not(.on) .bar{display:none}
+.playing .hud-err:not(.on):after{content:attr(data-info);display:block;font-size:12px;font-weight:600;text-align:center;line-height:1.28;color:#bed5df}
+.playing .hud-err[data-wait]:after{color:#ffcb72}
+.playing .hud .hud-dist .warn{color:#ff9285}
+.playing .hud #hNextLab,.playing .hud #hDistLab,.playing .hud #hEtaLab{color:#b7cbd4}
+@media(max-width:360px){.playing .hud-err:not(.on):after{font-size:10px}}
+
+/* 顯示停車成績時，等成績淡出再顯示當站介紹。 */
+.playing .stage:has(.stopfx) .fact{visibility:hidden}
+.playing .stage .stopfx{width:max-content;max-width:94%;text-align:center}
+.playing .stage .stopfx span{font-size:clamp(12px,3.3vw,15px);padding:5px 12px}
+.playing:lang(en) .stage .stopfx small{display:none}
+@media(max-width:640px){
+ .playing .stage .fact{max-height:42%;overflow:auto;overscroll-behavior:contain}
+}

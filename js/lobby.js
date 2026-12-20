@@ -131,7 +131,9 @@ function heroHTML(){
   return `<section class="journey" data-line="${ROUTE.key}" data-env="${ENV.key}">
     ${scenery()}
     <div class="platform"><div class="journey-copy">
-      <div class="line-code"><b>${REGION} ${LINE_NO}</b>${regionName(REGION)}<span></span>${LINE_AREA}</div>
+      <div class="line-code"><b>${REGION} ${LINE_NO}</b>${regionName(REGION)}<span></span>${LINE_AREA}
+        <button type="button" data-dialog="lines" class="pick-line" aria-haspopup="dialog">${L('換路線','Routes','路線変更')}${liIcon('down')}</button>
+      </div>
       <div class="line-title"><h1>${LINE_NAME}</h1>${postmark()}</div>
       <div class="termini"><span>${stName(STATIONS[0])}</span><small>${L('至','to','〜')}</small><span>${stName(STATIONS.at(-1))}</span></div>
       <div class="line-stats">
@@ -314,6 +316,16 @@ function openLobbyDialog(kind){
   const dialog=$('lobbyDialog'), area=$('lobbyPanel');
   const panels={
     duties:dutiesHTML,practice:practiceHTML,
+    lines:()=>`<nav class="pick-list">${['TW','JP'].map(region=>`
+      <h3>${regionName(region)}</h3>
+      ${Object.entries(LINES).filter(([,v])=>v[0]===region).map(([key,[,no,,name]])=>{
+        const stops=ROUTES[key].stations;
+        return `<a href="${lobbyURL(LANG,key)}" ${key===ROUTE.key?'aria-current="page"':''}>
+          <img alt="" width="80" height="48" src="${painting(key)}">
+          <span><b>${name}</b><small>${stName(stops[0])} ${L('至','to','〜')} ${stName(stops.at(-1))}</small></span>
+          ${key===ROUTE.key?liIcon('check'):'<em>'+region+' '+no+'</em>'}
+        </a>`;
+      }).join('')}`).join('')}</nav>`,
     settings:()=>settingsHTML()+adHTML('settings'),
     collect:()=>collectHTML()+adHTML('collect'),
     about:aboutHTML,
@@ -330,6 +342,8 @@ function openLobbyDialog(kind){
   area.innerHTML=panels[kind]?panels[kind]():optionsHTML(kind);
   if(!dialog.open) dialog.showModal();
   dialog.scrollTop=0;
+  area.scrollTop=0;
+  if(kind==='lines') area.querySelector('[aria-current]')?.addEventListener('click',e=>{e.preventDefault();dialog.close();});
   if(kind==='duties'||kind==='practice') bindServiceDialog(area,dialog);
   if(kind==='settings'){
     $('sfxTog').onchange=e=>{ setSfx(e.target.checked); syncSound(); };
@@ -376,7 +390,14 @@ function showLobby(){
             <circle cx="21" cy="14" r="10" stroke="#e0603a" stroke-width="1.5" opacity=".45"/>
           </svg>
           <span><strong>${L('台灣列車即時動態','Live Taiwan train map','台湾の列車リアルタイム地図')}</strong>
-          <small>${L('看全台臺鐵、高鐵、北捷現在跑到哪，查車站動態、點車追蹤','Where every TRA, HSR and Taipei Metro train is right now · 中文','台湾鉄道・高鉄・台北MRTの現在位置・中国語')}</small></span>
+          <small>${L('查臺鐵、高鐵班次與票價，點列車看實車照和行駛進度','Find departures and follow trains · 中文','台湾鉄道・高鉄の時刻と運賃・中国語')}</small></span>
+          <svg class="live-preview" viewBox="0 0 252 84" aria-hidden="true" fill="none">
+            <path d="M9 76L56 29 115 57 148 38 187 61 229 21M72 0l48 84m82 0L158 0M43 0l51 84M139 84L92 0" stroke="currentColor" stroke-width=".9" opacity=".23"/>
+            <path d="M0 15h45q10 0 17 7l28 28q7 7 18 7h53q10 0 17 7l23 23" stroke="#279881" stroke-width="3"/>
+            <path d="M17 87l21-22q8-8 21-8h49q11 0 20-9l18-18q8-8 19-8h88" stroke="#db8741" stroke-width="4"/>
+            <g fill="var(--panel)" stroke="#db8741" stroke-width="3"><circle cx="54" cy="57" r="5"/><circle cx="107" cy="57" r="6"/><circle cx="169" cy="22" r="5"/><circle cx="226" cy="22" r="5"/></g>
+            <g class="preview-train"><rect x="0" y="-6" width="32" height="12" rx="6" fill="#fff8ee" stroke="#162d42" stroke-width="1.6"/><rect x="4" y="-3" width="21" height="6" rx="2" fill="#e98932"/><path d="M22-4v8M11-5V5" stroke="#162d42" stroke-width="2"/></g>
+          </svg>
           <b>${L('看地圖','Open map','地図を見る')}</b>
         </a>
         <a class="dispatch-entry" href="/dispatch/">

@@ -257,6 +257,60 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK}){
       box(s,x,roof-.25,span-.13,.22,.32,frame);
       for(const dx of [-1,1])box(s,x+dx*.67,roof-.62,1.62,.17,.25,frame,dx*.53);
     }
+    // Keep the tactile strip and the sightline between the cab and the stop board clear.
+    const wood = AL || JP, shade = [0x546e77,0x516875,0x6c8186][index%3];
+    const seat = wood ? 0xb67a43 : tone;
+    const seating = (s,lat,facing) => {
+      for (const z of [-.78,.78]) {
+        box(s+z,lat,PT+.21,.12,.42,.12,frame);
+        box(s+z,lat,PT+.04,.5,.08,.2,frame);
+      }
+      box(s,lat,PT+.37,.23,.12,2.34,frame);
+      for (const z of [-.9,-.3,.3,.9]) {
+        box(s+z,lat,PT+.48,.5,.1,.56,seat);
+        box(s+z,lat-facing*.24,PT+.72,.09,.48,.56,seat,facing*.14);
+        box(s+z,lat-facing*.225,PT+.93,.1,.04,.55,wood?0xe7bd89:0xb9c9cd);
+      }
+      for (const z of [-1.16,0,1.16]) {
+        box(s+z,lat+.09*facing,PT+.56,.045,.26,.05,shade);
+        box(s+z,lat,PT+.69,.42,.045,.05,shade);
+      }
+    };
+    seating(st.pos+7.6,x+side*.5,-side);
+    if (!island) {
+      // End fence, inset in the concrete edge. The open middle keeps the tracks in view.
+      const fence = (l,r,z) => {
+        for(const y of [.22,.63,1.08]) box(z,(l+r)/2,PT+y,r-l,.055,.065,frame);
+        for(let i=0;i<=5;i++)box(z,l+(r-l)*i/5,PT+.54,.075,1.08,.075,frame);
+        for(const lat of [l,r]) {
+          box(z,lat,PT+.91,.085,.16,.085,0xffbc38);
+          lamp(z,lat,PT+1.115,.09,.045,.09,0xfbd07b);
+        }
+      };
+      fence(-8.8,-2.36,st.pos+24.5);
+      if (ROUTE.double&&!st.overtake) {
+        seating(st.pos+10,LOOP_LAT+5.85,-1);
+        fence(LOOP_LAT+2.36,LOOP_LAT+8.8,st.pos+24.5);
+      }
+    }
+    // Riveted edge beams, gutter and illuminated service-line band.
+    strip(side*2.29,roof-.12,.095,.085,frame);
+    strip(side*2.27,roof+.27,.16,.055,0xb5c0c1);
+    for (const z of [0,12]) {
+      box(st.pos+z,x,roof-.21,span-.12,.13,.18,frame);
+      box(st.pos+z,x+side*.82,roof-.31,.22,.085,.48,0xb0bcbf);
+    }
+    if (valley || wood) {
+      const lat=x+side*.35;
+      for(const z of [14.65,19.4]) {
+        box(st.pos+z,lat,PT+.28,.76,.56,1.65,wood?0x72472e:0x919b9c);
+        box(st.pos+z,lat,PT+.55,.82,.085,1.72,0xccb493);
+        for(let k=0;k<6;k++){
+          const h=.25+.17*rnd(k+index);
+          box(st.pos+z-.65+k*.26,lat,PT+.57+h/2,.64,h,.32,green[(k+index)%5]);
+        }
+      }
+    }
     // Local tourism display at the departure end, using the same art as the side poster.
     const group=new T.Group(),w=island?4.4:3.6,h=w/2.4;
     function part(geo,mat,px,py,pz){

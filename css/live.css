@@ -496,10 +496,12 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 }
 @media(max-width:760px),(max-height:690px){
   .live .focusCard{align-items:center;flex-direction:row;gap:12px;margin:7px 0}
-  .live #photoButton{width:38%;height:100px;flex:none}
-  .live #photoButton span,.live #photoButton small{left:7px;right:auto;font-size:12px;bottom:19px}
-  .live #photoButton small{bottom:3px;font-size:11px}
-  .live #photoButton:after{background:linear-gradient(transparent 28%,#010612ef)}
+  .live #photoButton{width:38%;height:auto;flex:none;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 5px;padding-bottom:3px;border:1px solid var(--stroke)}
+  .live #photoButton #fPhoto{height:auto;aspect-ratio:1.77;flex:none;margin-bottom:2px}
+  .live #photoButton:hover #fPhoto{transform:none}
+  .live #photoButton span,.live #photoButton small{position:static;font-size:12px;line-height:1.3;color:var(--ink);text-shadow:none}
+  .live #photoButton small{font-size:11px;color:var(--muted)}
+  .live #photoButton:after{display:none}
   .live #photoButton svg{right:5px;top:5px}
   .live #fNext{font-size:16px}
   .live #fDelay{font-size:12px}
@@ -552,5 +554,4 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 @media(max-width:359px){
   .live .sortbar>*{padding:0 2px;font-size:11px}
   .live #trip .when button{padding-inline:12px}
-  .live #photoButton{height:85px}
 }

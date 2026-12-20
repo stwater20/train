@@ -88,6 +88,8 @@ function hud(now){
     el.dist.textContent=txt; el.dist.classList.toggle('warn',dist<0);
     el.distSub.textContent= dist<0 ? L('已超過停車位置','Past the stop mark','停止位置を超過') : dist<300 ? L('藍色「'+CARS()+'」停車位置標','Blue “'+CARS()+'” stop board','青い「'+CARS()+'」停止位置目標') : (STATIONS[S.next]&&STATIONS[S.next].plat==='I'?L('月台在右側（島式）','Platform on the right (island)','ホームは右側（島式）'):L('月台在左側','Platform on the left','ホームは左側'));
     el.hDist.textContent=txt;
+    el.hDist.classList.toggle('warn',dist<0);
+    el.hDistLab.textContent=dist < 0 ? L('超過停車點','Overshoot','行き過ぎ') : L('距停車點','To stop','停止位置');
     const err=-dist;
     if(dist<DIFF.gauge && dist>-30){ el.ptr.hidden=false; el.ptr.style.left=((clamp(err,-15,15)+15)/30*100)+'%'; el.err.textContent=fmtErr(err); el.err.classList.add('num'); }
     else { el.ptr.hidden=true; el.err.textContent=DIFF.gauge<80?L('最後 20 m 顯示','shown in the last 20 m','残り 20 m で表示'):L('接近時顯示','shown near the mark','接近時に表示'); el.err.classList.remove('num'); }
@@ -145,9 +147,21 @@ function hud(now){
   if(st){ el.hNext.textContent=stName(st); el.hNextLab.textContent=S.doors?L('停車中','Stopped','停車中'):L('下一站','Next','次駅'); }
   el.hNotch.textContent=nLabel(S.eff); el.hNotch.className='hud-notch '+(S.eff>0?'p':S.eff<0?(S.eff===-9?'e':'b'):'n');
   el.hErr.hidden=el.ptr.hidden; el.hErr.style.left=el.ptr.style.left; el.hPred.hidden=el.pred.hidden; el.hPred.style.left=el.pred.style.left;
-  el.hErrBox.classList.toggle('on',!el.ptr.hidden || !el.pred.hidden);
-  el.bDoor.classList.toggle("ready",S.doors||S.v<.1&&Math.abs(dist)<15);
-  el.bDoor.firstChild.textContent = S.doors ? L('上下車中','Boarding','乗降中') : L('開門','Doors','ドア開');
+  const canOpen=!!st && readyForDoors();
+  const waiting=!S.depOK && !S.doors && S.v<.01 && !ROUTE.mrt && !S.tour;
+  const platform=st ? platformName(st) : '';
+  el.hErrBox.classList.toggle('on',!S.doors && !canOpen && (!el.ptr.hidden || !el.pred.hidden));
+  el.hErrBox.toggleAttribute('data-wait',waiting || canOpen);
+  el.hErrBox.dataset.info=S.doors ? L('上下車中','Boarding','乗降中') : waiting ? L('等發車信號','Wait for signal','合図待ち') : canOpen ? L('可開門','Open doors','開扉可') : platform;
+  el.bDoor.classList.toggle('ready',canOpen);
+  el.bDoor.classList.toggle('boarding',S.doors);
+  el.bDoor.firstChild.textContent = S.doors ? L('關門倒數 ','Closing in ','閉扉まで ')+Math.ceil(S.dwell)+' s' : L('開門','Doors','ドア開');
+  if(S.doors){
+    el.hEtaLab.textContent=L('關門倒數','Closing','閉扉まで');
+    el.hEta.textContent=Math.ceil(S.dwell)+' s';
+    el.hSlack.textContent=st?.plat==='I' ? L('右側月台','Right side','右ホーム') : L('左側月台','Left side','左ホーム');
+    el.hSlack.classList.remove('warn');
+  }
   renderLever();
 }
 

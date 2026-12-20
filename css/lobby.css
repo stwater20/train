@@ -515,3 +515,26 @@ html[data-theme=light] body:not(.playing) .lobby .lobby-entries .dispatch-entry{
   html[data-theme=light] body:not(.playing) .journey-copy .line-code{background:#ffffffeb}
 }
 html[data-theme=light] body:not(.playing) .lobby .dispatch-entry b{color:#0f8c80}
+
+/* 首屏可換線。使用同一組路線封面及語言，不必先找到下方的路線架。 */
+.lobby .line-code button.pick-line{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;min-height:32px;border:1px solid var(--line);border-radius:5px;padding:4px 10px;background:var(--panel-2);color:var(--ink)}
+.lobby .line-code .pick-line svg{width:15px;height:15px}
+.lobby .line-code .pick-line:hover{border-color:var(--amber);color:var(--amber)}
+.lobby #lobbyDialog[data-kind=lines]{width:min(94vw,690px)}
+.pick-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
+.pick-list h3{grid-column:1/-1;margin:9px 0 2px;font-size:14px;letter-spacing:.1em;color:var(--muted)}
+.pick-list h3:first-child{margin-top:0}
+.lobby .pick-list a{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:7px;padding:7px;background:var(--panel)}
+.lobby .pick-list a:hover,.lobby .pick-list a[aria-current]{border-color:var(--amber);background:var(--selected)}
+.pick-list img{border-radius:4px;width:72px;height:47px;object-fit:cover;object-position:75% 50%}
+.pick-list span{flex:1;line-height:1.35}
+.pick-list b{display:block;font-size:15px;font-weight:700}
+.pick-list small,.pick-list em{font-size:12px;color:var(--muted);font-style:normal}
+.pick-list svg{width:18px;color:var(--amber)}
+.pick-list em{font:600 11px monospace;white-space:nowrap}
+.pick-list em,.pick-list svg{margin-right:4px}
+@media(max-width:650px){
+  .pick-list{grid-template-columns:minmax(0,1fr)}
+  .lobby .journey-copy .line-code{padding-right:0}
+  .lobby .journey-copy .line-code button.pick-line{min-height:36px;padding-inline:8px}
+}

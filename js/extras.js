@@ -202,6 +202,8 @@ function chime(){
 
 /* ---------- game hooks (game.js 會呼叫) ---------- */
 function extrasStart(){
+  clearTimeout(factTimer);
+  factEl.hidden=true;
   lastNew=[];
 
 }
@@ -215,7 +217,7 @@ function extrasStop(st,err){
   if(!S.passenger||st.spot) showFact(st);
 }
 function extrasDepart(){
-  if(ROUTE.metro) factEl.hidden=true;
+  factEl.hidden=true;
   const st=STATIONS[S.next]; if(!st) return;
   const last=S.next===STATIONS.length-1, A=S.ann||{};
   annSay(ANN.next(st,last));
