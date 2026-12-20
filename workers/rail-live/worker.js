@@ -81,12 +81,110 @@ async function token(env, ctx) {
   return data.access_token;
 }
 
+// 地圖圖層使用固定來源、固定欄位。查詢字串不會建立新的上游請求。
+const CITIES = new Set(('Taipei NewTaipei Taoyuan Taichung Tainan Kaohsiung Keelung Hsinchu HsinchuCounty ' +
+  'MiaoliCounty ChanghuaCounty NantouCounty YunlinCounty Chiayi ChiayiCounty PingtungCounty ' +
+  'YilanCounty HualienCounty TaitungCounty PenghuCounty KinmenCounty LienchiangCounty InterCity').split(' '));
+const pending = new Map();
+const num = x => x == null || x === '' || !Number.isFinite(+x) ? null : +x;
+function time(value) {
+  if (!value) return null;
+  const s = String(value).replaceAll('/', '-').replace(' ', 'T');
+  return Date.parse(/[Zz]|[+-]\d\d:?\d\d$/.test(s) ? s : s + '+08:00') || null;
+}
+
+async function getData(url, auth) {
+  const res = await fetch(url, { headers:auth ? { authorization:'Bearer ' + auth } : {},
+    signal:AbortSignal.timeout(10500) });
+  if (!res.ok) throw new Error(String(res.status));
+  return res;
+}
+
+async function busFeed(city, env, ctx) {
+  const local = city === 'Taipei' || city === 'NewTaipei';
+  let data, updated, source;
+  if (local) {
+    const bucket = city === 'Taipei' ? 'blobbus' : 'ntpcbus';
+    const r = await getData('https://tcgbusfs.blob.core.windows.net/' + bucket + '/GetBusData.gz');
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    const body = new Response(bytes);
+    const d = bytes[0] === 31 && bytes[1] === 139
+      ? await new Response(body.body.pipeThrough(new DecompressionStream('gzip'))).json() : await body.json();
+    data = d.BusInfo;
+    updated = time(d.EssentialInfo?.UpdateTime);
+    source = 'TaipeiBus';
+  } else {
+    const path = city === 'InterCity' ? 'InterCity' : 'City/' + city;
+    const url = TDX + '/api/basic/v2/Bus/RealTimeByFrequency/' + path + '?$format=JSON';
+    data = await (await getData(url, await token(env, ctx))).json();
+    source = 'TDX';
+  }
+  if (!Array.isArray(data)) throw new Error('invalid bus feed');
+  const items = [];
+  for (const b of data) {
+    const at = time(local ? b.DataTime : b.GPSTime);
+    if (!local) updated = Math.max(updated || 0, time(b.UpdateTime) || at || 0);
+    const lon = num(local ? b.Longitude : b.BusPosition?.PositionLon);
+    const lat = num(local ? b.Latitude : b.BusPosition?.PositionLat);
+    if (!at || !(lon >= 118 && lon <= 123 && lat >= 21 && lat <= 27)) continue;
+    if (b.DutyStatus != null && +b.DutyStatus !== 1 || +b.BusStatus === 99) continue;
+    const id = local ? b.BusID : b.PlateNumb;
+    if (!id || !b.RouteID || b.RouteID === '0') continue;
+    items.push({ id, route:String(b.RouteID), line:b.RouteName?.Zh_tw || '',
+      dir:local ? +b.GoBack - 1 : num(b.Direction), lon, lat, az:num(b.Azimuth), speed:num(b.Speed), at });
+  }
+  return { source, updated:updated || null, items };
+}
+
+async function freewayFeed() {
+  const xml = await (await getData('https://tisvcloud.freeway.gov.tw/history/motc20/LiveTraffic.xml')).text();
+  // 高公局標準 XML。只接受路段編號與數字欄位，不轉送標記。
+  const updated = time(xml.match(/<UpdateTime>([^<]+)<\/UpdateTime>/)?.[1]);
+  const items = [];
+  for (const [,row] of xml.matchAll(/<LiveTraffic>([\s\S]*?)<\/LiveTraffic>/g)) {
+    const id = row.match(/<SectionID>(\d+)<\/SectionID>/)?.[1];
+    const speed = num(row.match(/<TravelSpeed>(-?\d+)<\/TravelSpeed>/)?.[1]);
+    const level = num(row.match(/<CongestionLevel>(-?\d+)<\/CongestionLevel>/)?.[1]);
+    const seconds = num(row.match(/<TravelTime>(-?\d+)<\/TravelTime>/)?.[1]);
+    const at = time(row.match(/<DataCollectTime>([^<]+)<\/DataCollectTime>/)?.[1]) || updated;
+    if (id && level != null) items.push({ id, speed, level, seconds, at });
+  }
+  if (!updated || !items.length) throw new Error('invalid traffic feed');
+  return { source:'NFB', updated, items };
+}
+
+async function layer(url, env, ctx, head) {
+  const freeway = url.pathname === '/layers/freeway';
+  const city = url.pathname.match(/^\/layers\/bus\/([A-Za-z]+)$/)?.[1];
+  if (!freeway && !CITIES.has(city)) return new Response('not found', {status:404, headers:head});
+  const ttl = freeway ? 55 : 30;
+  const key = new Request(url.origin + url.pathname);
+  const cache = caches.default;
+  let hit = await cache.match(key);
+  if (!hit) {
+    if (!pending.has(key.url)) {
+      const request = (freeway ? freewayFeed() : busFeed(city, env, ctx))
+        .then(data => Response.json(data, {headers:{'Cache-Control':'public, max-age=' + ttl}}))
+        .catch(error => Response.json({error:'upstream', status:Number(error.message) || 502},
+          {status:503, headers:{'Cache-Control':'public, max-age=15'}}))
+        .then(r => { ctx.waitUntil(cache.put(key, r.clone())); return r; })
+        .finally(() => pending.delete(key.url));
+      pending.set(key.url, request);
+    }
+    hit = (await pending.get(key.url)).clone();
+  }
+  const response = new Response(hit.body, hit);
+  for (const [k,v] of Object.entries(head)) response.headers.set(k,v);
+  response.headers.set('Cache-Control','no-store');
+  return response;
+}
 export default {
   async fetch(req, env, ctx) {
     const head = cors(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { headers: head });
     if (req.method !== 'GET') return new Response('method not allowed', { status: 405, headers: head });
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/layers/')) return layer(url, env, ctx, head);
     if (url.pathname === '/health') {
       return Response.json({ ok: true, configured: !!(env.TDX_CLIENT_ID && env.TDX_CLIENT_SECRET) }, { headers: head });
     }
