@@ -1,7 +1,7 @@
 /* 即時地圖的配樂視窗：貼上 YouTube 連結在畫面上的小視窗播放，列車跟著節拍閃光。
    YouTube 的聲音在對方的 iframe 裡，網頁讀不到波形，所以節拍用「影片播放時間 × BPM」推算；
    BPM 可以手動調，或在拍點上連點「跟拍」幾下自動算出 BPM 和起拍位置（每支影片各自記住）。
-   對外只提供 window.liveBeat：{ on, phase(0–1，拍點=0), index(第幾拍) }，由 live.js 畫特效。 */
+   window.liveBeat 提供跟拍資訊給地圖，window.liveScore 負責電影視角的配樂。 */
 'use strict';
 (() => {
   const $ = id => document.getElementById(id);
@@ -14,6 +14,144 @@
   let player = null, ready = false, playing = false, vid = '', bpm = 120, offset = 0, taps = [];
   let clock = { t: 0, at: 0 }, lastFollow;   // 最近一次讀到的影片時間，與讀取當下的 performance.now()
 
+  // 本機配樂只在按下播放或進入電影視角後載入，與 YouTube 共用一個播放狀態。
+  const tracks = [
+    { id:'hills', name:'越過山稜', genre:'鋼琴與弦樂' },
+    { id:'city', name:'站前午後', genre:'Lo-fi' },
+    { id:'coast', name:'海線末班', genre:'夜曲' },
+  ];
+  win.querySelector('.mhead').insertAdjacentHTML('afterend', `
+    <div class="score">
+      <div class="scoreHead"><b>鐵道原聲</b><button id="scoreAuto">自動選曲</button></div>
+      ${tracks.map((t,i) => `<button data-track="${i}"><span>0${i+1}</span>${t.name}<small>${t.genre}</small></button>`).join('')}
+      <div class="scoreVolume"><button id="scorePlay">播放</button>
+        <input id="scoreVolume" type="range" min="0" max="100" aria-label="配樂音量">
+        <output id="scoreLevel" for="scoreVolume"></output></div>
+    </div>`);
+  const audio = new Audio();
+  audio.id = 'liveAudio'; audio.loop = true; audio.preload = 'none';
+  win.append(audio);
+  let index = tracks.findIndex(t => t.id === store.score);
+  let auto = index === -1, suggested = 0, filmSession = null, request = 0;
+  if (auto) index = 0;
+  const volume = $('scoreVolume');
+  volume.value = store.volume ?? 45;
+  let fading;
+  function setVolume() {
+    cancelAnimationFrame(fading);
+    audio.volume = Number(volume.value) / 100;
+    $('scoreLevel').textContent = volume.value + '%';
+  }
+  setVolume();
+  volume.oninput = () => {
+    setVolume();
+    if (!audio.paused && audio.dataset.track !== tracks[index].id) resume();
+  };
+  volume.onchange = () => { store.volume = +volume.value; save(); };
+  function sync() {
+    const on = !audio.paused;
+    const intro = $('openingAudio');
+    if (intro) {
+      intro.setAttribute('aria-pressed', on);
+      intro.querySelector('span').textContent = on ? '暫停配樂' : '開啟配樂';
+    }
+    $('scoreAuto').setAttribute('aria-pressed', auto);
+    $('scorePlay').textContent = on ? '暫停' : '播放';
+    win.querySelectorAll('[data-track]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.track === index && !vid));
+    win.querySelector('.mhead b').textContent = on ? tracks[index].name : '配樂';
+    $('musicBtn').classList.toggle('sounding', on || playing);
+    const status = $('filmSoundText');
+    if (status) status.textContent = vid ? 'YouTube' : on ? tracks[index].name : '配樂';
+  }
+  function stopVideo() {
+    request++;
+    if (player?.destroy) player.destroy();
+    player = null; playing = ready = false; vid = '';
+    win.classList.remove('has-video');
+    $('mVideo').replaceChildren();
+    label('');
+  }
+  function resume(fadeIn = false) {
+    setVolume();
+    if (fadeIn) audio.volume = 0;
+    if (vid) stopVideo();
+    label('');
+    const id = tracks[index].id;
+    if (audio.dataset.track !== id) {
+      audio.dataset.track = id;
+      audio.src = '/live/music/' + id + '.mp3';
+    }
+    const playback = audio.play();
+    if (fadeIn) fade(0, +volume.value / 100, 780);
+    playback.catch(err => {
+      if (err.name === 'AbortError' || vid || audio.dataset.track !== id) return;
+      label(err.name === 'NotAllowedError' ? '請按播放開啟配樂' : '配樂暫時無法播放，請重試或換一首');
+      sync();
+    });
+  }
+  // 同一個播放器先淡出再換曲，避免行經城市邊界時突然切歌。
+  function fade(from, to, duration, done) {
+    cancelAnimationFrame(fading);
+    const start = performance.now();
+    function step(ts) {
+      const ratio = Math.min(1, Math.max(0, (ts - start) / duration));
+      audio.volume = from + (to - from) * ratio;
+      if (ratio < 1) fading = requestAnimationFrame(step);
+      else done?.();
+    }
+    fading = requestAnimationFrame(step);
+  }
+  function selectTrack(i) {
+    auto = i === -1;
+    index = auto ? suggested : i;
+    store.score = auto ? '' : tracks[i].id; store.quiet = false; save();
+    resume(); sync();
+  }
+  win.querySelectorAll('[data-track]').forEach(b => b.onclick = () => selectTrack(+b.dataset.track));
+  $('scoreAuto').onclick = () => selectTrack(auto && !audio.paused ? index : -1);
+  $('scorePlay').onclick = () => {
+    store.quiet = !audio.paused; save();
+    if (audio.paused) resume(); else audio.pause();
+  };
+  for (const event of ['play','pause','playing','error']) audio.addEventListener(event, sync);
+  audio.addEventListener('pause', () => { if (audio.paused) setVolume(); });
+  function scene(lon, lat, sec, metro) {
+    const night = sec < 6 * 3600 || sec >= 19 * 3600;
+    const city = metro || [[121.52,25.04],[120.68,24.15],[120.3,22.64],[120.21,23],[120.96,24.8]]
+      .some(([x,y]) => Math.hypot(x - lon, y - lat) < .135);
+    suggested = night ? 2 : city ? 1 : 0;
+    if (!auto || vid || suggested === index) return;
+    index = suggested;
+    if (!audio.paused) fade(audio.volume, 0, 480, () => {
+      if (!audio.paused && !vid && auto) resume(true);
+    });
+    sync();
+  }
+  window.liveScore = {
+    scene,
+    enter() {
+      filmSession = { running: !audio.paused, hidden: win.hidden, mini: win.classList.contains('mini'), video:vid };
+      if (!vid && audio.paused && !store.quiet) resume();
+      if (!vid) { win.hidden = true; win.classList.remove('mini'); }
+      sync();
+    },
+    leave() {
+      if (!filmSession) return;
+      if (!filmSession.running) audio.pause();
+      if (vid && vid !== filmSession.video) stopVideo();
+      win.hidden = filmSession.hidden;
+      win.classList.toggle('mini', filmSession.mini);
+      $('musicBtn').setAttribute('aria-expanded', String(!win.hidden));
+      filmSession = null; sync();
+    },
+    toggle() {
+      if (win.classList.contains('mini')) win.classList.remove('mini');
+      else win.hidden = !win.hidden;
+      if (vid && win.hidden) player?.pauseVideo?.();
+      sync();
+    },
+  };
+  sync();
   function parse(text) {
     text = (text || '').trim();
     if (/^[\w-]{11}$/.test(text)) return { id: text, start: 0 };
@@ -44,21 +182,26 @@
   function play(text) {
     const v = parse(text);
     if (!v) { label('看不懂這個連結，請貼 YouTube 影片網址'); return; }
-    taps = []; vid = v.id; store.last = text; save();
+    audio.pause();
+    const token = ++request;
+    taps = []; vid = v.id; store.last = text; save(); sync();
     const saved = store.bpm[vid]; bpm = saved ? saved[0] : 120; offset = saved ? saved[1] : 0; showBpm();
     win.classList.add('has-video'); label('載入 YouTube…', true);
     loadApi(() => {
-      if (player) { player.loadVideoById({ videoId: vid, startSeconds: v.start }); return; }
+      if (token !== request || win.hidden) return;
+      if (player && ready) { player.loadVideoById({ videoId: vid, startSeconds: v.start }); return; }
+      player?.destroy?.();
       const mount = document.createElement('div'); $('mVideo').replaceChildren(mount);
       player = new YT.Player(mount, {
         videoId: vid, width: '100%', height: '100%',
         playerVars: { autoplay: 1, playsinline: 1, rel: 0, start: v.start, origin: location.origin, mute: store.muted ? 1 : 0 },
         events: {
-          onReady() { ready = true; player.playVideo(); },
+          onReady({target}) { if (target !== player || win.hidden) return; ready = true; player.playVideo(); },
           onAutoplayBlocked() { label('請點影片開始播放'); },
           onError() { label('這支影片不能嵌入播放，換一支試試'); },
-          onStateChange({ data }) {
-            playing = data === 1;
+          onStateChange({ data, target }) {
+            if (target !== player) return;
+            playing = data === 1; sync();
             if (data === 1) { label(beat.following ? '播放中・在拍點上連點「跟拍」對準節奏' : '播放中・點地圖上一班車追蹤，它會跟著節奏閃'); tick(true); }
             else if (data === 2) label('已暫停');
             else if (data === 3) label('緩衝中…', true);
@@ -108,12 +251,17 @@
   const DEMO = 'https://www.youtube.com/watch?v=cg827JeX9ws';
   $('mDemo').onclick = () => { if (!store.bpm.cg827JeX9ws) store.bpm.cg827JeX9ws = [100, 0]; $('mUrl').value = DEMO; play(DEMO); };
   $('mForm').onsubmit = e => { e.preventDefault(); play($('mUrl').value); };
-  $('mClose').onclick = () => { win.hidden = true; $('musicBtn').setAttribute('aria-expanded', 'false'); if (player && player.pauseVideo) player.pauseVideo(); };
+  $('mClose').onclick = () => {
+    win.hidden = true; $('musicBtn').setAttribute('aria-expanded', 'false');
+    if (vid) stopVideo();
+    audio.pause(); sync();
+  };
   $('mMin').onclick = () => win.classList.toggle('mini');
   $('musicBtn').onclick = () => {
     win.hidden = !win.hidden; $('musicBtn').setAttribute('aria-expanded', String(!win.hidden));
     if (!win.hidden) win.classList.remove('mini');
-    if (!win.hidden && !vid) { $('mUrl').value = store.last || ''; $('mUrl').focus(); }
+    if (win.hidden && vid) player?.pauseVideo?.();
+    if (!win.hidden && !vid && !$('mUrl').value) $('mUrl').value = store.last || '';
   };
   // 拖曳標題列移動視窗，位置記住
   const head = win.querySelector('.mhead');
@@ -123,7 +271,7 @@
     return [x, y];
   };
   head.addEventListener('pointerdown', e => {
-    if (e.target.closest('button') || innerWidth <= 760) return;
+    if (filmSession || e.target.closest('button') || innerWidth <= 760) return;
     const r = win.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
     head.setPointerCapture(e.pointerId);
     const move = ev => { store.pos = place(ev.clientX - dx, ev.clientY - dy); };

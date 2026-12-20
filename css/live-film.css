@@ -1,0 +1,156 @@
+/* 鐵道片頭 */
+.live #railOpening{
+  position:fixed;inset:0;padding:0;border:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
+  color:#f9f8f0;overflow:hidden;isolation:isolate;
+  background:radial-gradient(ellipse 48% 92% at 72% 40%,#0c626b63,transparent 83%),
+    radial-gradient(ellipse 64% 23% at 20% 86%,#ffb27d82,transparent 76%),
+    linear-gradient(177deg,#030e20 2%,#071d32 54%,#123552 75%,#cb9c84 88%,#17283d 95%)
+}
+#railOpening::backdrop{background:#041222}
+#railOpening .sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#railOpening .island{position:absolute;top:46%;left:71%;transform:translate(-50%,-50%);width:min(52vw,53dvh);aspect-ratio:4/7;animation:island-pan 8s cubic-bezier(.2,.55,.4,1) both}
+#railOpening .island :is(canvas,img){position:absolute;width:100%;height:100%;inset:0}
+#railOpening .island img{filter:drop-shadow(0 1px 14px #70cfea26)}
+#railOpening .openingTop{position:absolute;top:max(4.5%,env(safe-area-inset-top));left:5%;right:5%;display:flex;align-items:center;justify-content:space-between}
+#railOpening .openingTop a{display:flex;align-items:center;gap:10px;color:#e8eef4;font-weight:650;letter-spacing:.03em;text-decoration:none}
+#railOpening time{font:500 12px ui-monospace,monospace;letter-spacing:.12em;color:#cfdfec;white-space:pre;margin-right:auto;margin-left:24px}
+#railOpening #openingName{outline:0}
+#railOpening #openingAudio{display:flex;align-items:center;gap:7px;min-height:40px;font-size:13px;font-weight:500;padding:0 16px;background:#05142aaa;border:1px solid #ffffff42;border-radius:99px}
+#railOpening #openingAudio[aria-pressed=true],#railOpening #openingAudio:hover{color:#ffda98;border-color:#ffda9888}
+#railOpening .island img{mask-image:linear-gradient(to bottom,transparent 4%,black 11%)}
+@media(max-width:900px){#railOpening time{display:none}}
+#railOpening .openingCopy{position:absolute;top:44%;transform:translateY(-50%);left:11%;animation:opening-fade .95s ease-out both}
+.live .filmKicker{color:#f3c37f;font:600 clamp(10px,1vw,14px)/1.4 system-ui,sans-serif;letter-spacing:.34em;display:flex;align-items:center;gap:15px}
+.live .filmKicker::before{content:"";height:1px;width:42px;background:currentColor}
+#railOpening h2{font:700 min(6.4vw,11dvh)/1.22 "Songti TC","Noto Serif TC","PMingLiU",serif;letter-spacing:.11em;margin:.27em 0;color:#fffcf2;text-shadow:0 2px 30px #09192c}
+#railOpening p{margin:0;display:flex;align-items:center;gap:1em;color:#caddea;letter-spacing:.24em;font-weight:500;font-size:clamp(14px,1.26vw,21px)}
+#railOpening p span{width:3px;height:3px;border-radius:50%;background:#e6bb80}
+#railOpening .openingActions{display:flex;align-items:center;gap:24px;margin-top:clamp(16px,5.4dvh,62px)}
+#railOpening button{background:none;border:0;padding:0;min-height:46px;color:#eff6ff;letter-spacing:.07em;font-weight:600;font-size:15px}
+#railOpening #watchFilm{display:flex;align-items:center;gap:10px;background:#ffda98;color:#111c2c;padding:0 24px;font-weight:700;border-radius:99px;box-shadow:0 5px 32px #ea9d522c}
+#railOpening #watchFilm:hover{background:#ffe7bd}
+#railOpening #skipOpening:hover{color:#ffda98}
+#railOpening .reliefSource{position:absolute;right:2%;bottom:1%;font-size:10px;letter-spacing:.05em;color:#bacada;text-decoration:none}
+#railOpening .viaduct{position:absolute;top:93%;left:0;width:clamp(355px,44vw,820px);transform:translate(-9%,-98%);animation:rail-pass 11s linear infinite}
+#railOpening .viaduct svg{width:100%;display:block}
+#railOpening .viaduct::after{content:"";position:absolute;left:92.5%;top:66%;width:1%;height:13%;background:#fffbe6;box-shadow:1px 0 10px 4px #fcc16a,9px 0 15px 4px #ffc45e90;border-radius:50%}
+@keyframes rail-pass{from{transform:translate(-98%,-98%)}to{transform:translate(104vw,-98%)}}
+@keyframes island-pan{from{transform:translate(-50%,-50%) scale(.91);opacity:.12}22%{opacity:1}to{transform:translate(-50%,-50%) scale(1.025)}}
+@keyframes opening-fade{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+@media(max-aspect-ratio:1/1){
+  #railOpening .island{left:50%;top:33%;width:min(79vw,36dvh)}
+  #railOpening .openingCopy{left:50%;top:69.5%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+  #railOpening h2{font-size:min(11.8vw,6.4dvh);margin:.22em 0}
+  #railOpening .filmKicker,#railOpening p,#railOpening .openingActions{justify-content:center}
+  #railOpening .filmKicker::before{display:none}
+  #railOpening .openingActions{margin-top:2.6dvh}
+  #railOpening .openingTop{top:max(14px,env(safe-area-inset-top))}
+  #railOpening p{font-size:13px}
+  #railOpening .viaduct{animation-duration:9s}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #railOpening .openingCopy{left:6%;top:48%}
+  #railOpening .island{left:75%;width:50dvh;top:48%}
+  #railOpening .openingTop{top:2%}
+  #railOpening .openingActions{margin-top:12px;gap:16px}
+  #railOpening #watchFilm{padding-inline:14px}
+  #railOpening button{font-size:13px;min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){
+  #railOpening *{animation:none!important}
+}
+
+/* 地圖入口和配樂 */
+.live #loading{align-content:center;gap:12px}
+.live #loading::before{content:"";width:38px;height:38px;background:url(/icons/icon.svg) center/contain no-repeat}
+.live #filmStart{position:absolute;z-index:4;right:14px;top:86px;display:flex;gap:8px;align-items:center;
+  padding:0 17px;height:42px;border-radius:99px;color:var(--ink);background:var(--glass-2);box-shadow:var(--shadow);
+  border:1px solid var(--stroke-2);backdrop-filter:var(--blur);font-size:14px;font-weight:650}
+.live #filmStart svg,.live #follow .fact #fMovie,.live #musicBtn.sounding{color:var(--accent)}
+.live #filmStart:hover,.live #follow .fact #fMovie:hover{background:var(--accent);color:var(--accent-ink)}
+.live #filmStart:hover svg{color:inherit}
+.live main:is(.following,.boarding) #filmStart{display:none}
+.live #follow .fact>*{justify-content:center}
+.live #follow .fact button{padding-inline:5px}
+.live #follow .fact #fMovie{border-color:var(--accent)}
+.live .music{max-height:calc(100% - 100px);overflow:auto;overscroll-behavior:contain}
+.live .music.mini .score,.live .music:not(.has-video) :is(.mvideo,.mbpm,#mTap),.live #mState:empty{display:none}
+.live .score{padding:0 2px 8px;border-bottom:1px solid var(--stroke-2)}
+.live .scoreHead,.live .scoreVolume{display:flex;align-items:center;gap:8px;padding:3px 4px;font-size:13px}
+.live .scoreHead{justify-content:space-between}
+.live .score button{display:flex;padding:0 10px;align-items:center;font-size:13px;height:34px;background:var(--glass-3);border:1px solid var(--stroke);border-radius:10px}
+.live .score [data-track]{width:100%;gap:9px;text-align:left;margin:4px 0;height:40px;font-size:14px;border-color:transparent}
+.live .score [data-track] small{margin-left:auto}
+.live .score [data-track] span,.live .score [data-track] small,.live .score output{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.live .score [aria-pressed=true]{color:var(--accent);background:var(--accent-soft);border-color:currentColor}
+.live .score button:hover{border-color:currentColor}
+.live .score input{accent-color:var(--accent);flex:1;min-width:50px}
+.live .score output{min-width:4ch;text-align:right}
+.live .score #scorePlay{background:var(--accent);color:var(--accent-ink);font-weight:650}
+.live .tpanel .tgame + .tgame{margin-top:6px;background:var(--glass-3)}
+.live .tpanel{max-height:calc(100dvh - 120px);overflow:auto}
+@media(max-width:760px){
+  .live #filmStart{left:10px;right:auto;top:auto;bottom:calc(78px + env(safe-area-inset-bottom))}
+  .live main:has(#empty:not([hidden])) .zoom{display:none}
+  .live main #empty{top:calc(50% + 18px - env(safe-area-inset-bottom)/2);padding:16px;
+    max-height:calc(100% - 320px - env(safe-area-inset-bottom));overflow:auto}
+  .live #empty p{font-size:14px;margin-bottom:10px}
+  .live main:has(.music:not([hidden])) #filmStart{display:none}
+  .live #follow .fact{gap:5px}
+  .live #follow .fact button{padding-inline:2px}
+}
+
+/* 電影視角保留底圖與出處，其餘面板暫時收起。 */
+.live.is-film .bar,.live.is-film main>:not(#map,#trains,#film,#music){visibility:hidden!important}
+.live.is-film main{min-height:0;height:100dvh}
+.live.is-film #map .maplibregl-canvas-container{pointer-events:none}
+.live.is-film .maplibregl-ctrl-bottom-right{z-index:4}
+.live #film{position:absolute;inset:0;z-index:3;color:#fffaf0;pointer-events:none;
+  background:linear-gradient(180deg,#040d1aeb 0%,#04112073 11%,transparent 27% 62%,#05101c8c 78%,#020914f5 97%),
+  radial-gradient(ellipse at center,transparent 40%,#050f2150 94%)}
+#film button,#film a{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  height:44px;white-space:nowrap;text-decoration:none;color:#fcfcff;line-height:1.25;font-size:14px;font-weight:600}
+#film button{border:1px solid #eef2ff47;background:#07132086;border-radius:40px;padding:0 19px;backdrop-filter:blur(15px)}
+#film button:hover,#film button[aria-expanded=true]{background:#f6e0ba;color:#081220}
+#film button:disabled{opacity:.48;cursor:default}
+#film .filmTop,#film .filmFoot{position:absolute;left:5%;right:5%;display:flex;align-items:center;gap:14px}
+#film .filmTop{top:max(4%,env(safe-area-inset-top))}
+#film .filmTop a{margin-right:auto;font-weight:700;font-size:16px;letter-spacing:.08em}
+#film #filmSound{color:#ffda9e}
+#film #filmSound:hover,#film #filmSound[aria-expanded=true]{color:#071323}
+#film .filmFoot{bottom:max(7%,42px);justify-content:space-between;align-items:flex-end;gap:22px}
+#film .filmCaption{text-shadow:0 1px 9px #060d1cd1}
+#film .filmKicker{letter-spacing:.11em;font-size:13px;font-weight:650;color:#ffd690;font-variant-numeric:tabular-nums}
+#film .filmKicker::before{width:28px}
+#film h2{font:700 clamp(34px,4vw,68px)/1.32 "Songti TC","Noto Serif TC",serif;margin:.16em 0;letter-spacing:.045em;color:inherit}
+#film .filmCaption p{margin:0;letter-spacing:.1em;font-size:clamp(15px,1.3vw,20px);font-weight:500}
+#film .filmControls{display:flex;gap:12px}
+#film .filmWait{display:flex;align-items:center;gap:16px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  padding:24px;width:max-content;max-width:92vw;text-align:center;border-radius:18px;background:#071728d9;flex-direction:column}
+#film .filmWait.busy i{height:26px;width:26px;border:2px solid #ffffff50;border-top-color:#ffce7c;border-radius:50%;animation:spin 1s linear infinite}
+.live.is-film main #music:not([hidden]){left:auto!important;right:5%!important;top:max(12%,85px)!important;bottom:auto!important;
+  max-height:calc(100% - 114px);width:min(90vw,316px);overflow:auto}
+.live.is-film .mhead{cursor:default}
+@media(max-width:760px){
+  #film .filmFoot{align-items:flex-start;flex-direction:column;gap:18px;bottom:max(42px,env(safe-area-inset-bottom))}
+  html[data-theme=light] .live #film{background:linear-gradient(180deg,#040d1af5,transparent 25% 58%,#071121bd 74%,#040c19 100%)}
+  #film .filmTop{gap:7px;top:max(16px,env(safe-area-inset-top))}
+  #film .filmTop a{letter-spacing:.02em;font-size:14px;gap:6px}
+  #film button{padding:0 13px;gap:6px;height:41px;font-size:13px}
+  #film .filmKicker{font-size:12px;gap:9px}
+  #film .filmControls{gap:9px}
+  #film .filmCaption p{letter-spacing:.02em;font-size:14px}
+  #film h2{font-size:clamp(26px,7.8vw,36px)}
+  .live.is-film main #music:not([hidden]){top:74px!important;max-height:calc(100% - 92px)}
+}
+@media(max-width:380px){
+  #film .filmFoot{bottom:max(64px,env(safe-area-inset-bottom));gap:12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #film .filmFoot{flex-direction:row;align-items:flex-end;bottom:40px}
+  #film .filmTop{top:8px}
+  #film h2{font-size:24px;margin:0}
+  #film .filmControls{gap:4px}
+  #film .filmControls button{padding-inline:9px;height:36px}
+}
+@media(prefers-reduced-motion:reduce){#film .filmWait.busy i{animation:none}}

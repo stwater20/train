@@ -4,7 +4,7 @@ import re
 from html import escape
 from pathlib import Path
 
-VERSION = '2026122015'
+VERSION = '2026122020'
 TITLE = '台鐵列車動態地圖｜臺鐵、高鐵、捷運列車即時位置與誤點查詢'
 DESC = ('在台灣地圖上即時看臺鐵、高鐵、台北捷運列車跑到哪：每班車的下一站、預計到站時間與誤點分鐘。'
         '查車站動態看接下來每班車，點列車就能追蹤，深夜也能回放任何時段。資料來自交通部 TDX。')
@@ -20,7 +20,8 @@ FAQ = [
     ('資料從哪裡來？', '列車時刻、即時誤點、捷運進站倒數、軌道形狀與車站位置都來自交通部 TDX 運輸資料流通服務；底圖來自 OpenFreeMap 與 OpenStreetMap。'),
     ('台北到高雄火車多少錢、要多久？', '每條熱門路線都有自己的頁面，例如「台北到高雄火車」會並列高鐵與台鐵的票價、最快與一般行車時間、首末班和直達時刻表；其他兩站可以用左側「查路線」查接下來的班次與票價。'),
     ('可以看 3D 地形嗎？', '可以。按右下角的「3D」會打開真實地形與山體陰影並把地圖傾斜，看得到中央山脈，列車沿著山谷、海岸跑；網址加上 ?3d=1 可以直接分享 3D 畫面。'),
-    ('可以邊聽音樂邊追蹤列車嗎？', '可以。按右上「配樂」貼上 YouTube 影片網址，會在小視窗播放；追蹤一班車時，列車會跟著節拍發光、擴散光環、車頭燈往前打。在拍點上連點「跟拍」就能對準節奏。'),
+    ('電影視角怎麼看？', '按「電影視角」跟著一班列車看沿線地圖，也能先搜尋車次再進入。鏡頭會自動切換，按「鏡位」可以固定視角。按「離開」就會回到原本的地圖。'),
+    ('可以邊聽音樂邊追蹤列車嗎？', '可以。按「配樂」選擇三首原創曲或貼上 YouTube 影片網址。電影視角會依列車所在地與時段選曲，也可以手動切換或關閉。'),
 ]
 
 
@@ -28,6 +29,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     net = (Path(root) / 'live' / 'net.json')
     netv = json.loads(net.read_text(encoding='utf-8')).get('v', '') if net.exists() else ''
     st_attr = (f' data-st="{st}"' if st else '') + (f' data-trip="{escape(trip)}"' if trip else '')
+    opening = f'<script defer src="/js/live-opening.js?v={VERSION}"></script>' if path == '/live/' else ''
     html = f'''<!doctype html>
 <html lang="zh-Hant" data-net="{netv}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -44,11 +46,13 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="/css/live.css?v={VERSION}">
+<link rel="stylesheet" href="/css/live-film.css?v={VERSION}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+<script defer src="/js/live-music.js?v={VERSION}"></script>
+<script defer src="/js/live-film.js?v={VERSION}"></script>{opening}
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/js/live-photos.js?v={VERSION}"></script>
 <script defer src="/js/live.js?v={VERSION}"></script>
-<script defer src="/js/live-music.js?v={VERSION}"></script>
 </head><body class="live"{st_attr}>
 <header class="bar">
   <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
@@ -60,7 +64,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     <div id="matches" role="listbox" aria-label="車站與車次" hidden></div>
   </form>
   <button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式">◐</button>
-<button id="musicBtn" class="pill" type="button" aria-expanded="false" aria-controls="music" title="配樂：貼上 YouTube，追蹤的列車跟著節奏閃"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V8.3l-7 1.7v7.5a3 3 0 1 1-2-2.83z"/></svg><span>配樂</span></button>
+<button id="musicBtn" class="pill" type="button" aria-expanded="false" aria-controls="music" title="原創配樂與 YouTube"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V8.3l-7 1.7v7.5a3 3 0 1 1-2-2.83z"/></svg><span>配樂</span></button>
   <div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
   <div id="toolsPanel" class="tpanel" hidden>
     <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>火車駕駛模擬器</b><small>自己開一班車：花東線、阿里山、捷運、江之電</small></span></a>
@@ -166,7 +170,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
       <button id="mMin" type="button" aria-label="縮小／展開配樂視窗" title="縮小／展開">▾</button><button id="mClose" type="button" aria-label="關閉配樂">×</button></div>
     <div id="mVideo" class="mvideo"><p>貼上一首歌的 YouTube 網址，追蹤一班車，它就會跟著節奏閃光。</p></div>
     <form id="mForm" class="mform"><input id="mUrl" type="text" inputmode="url" autocomplete="off" placeholder="貼上 YouTube 影片網址" aria-label="YouTube 影片網址"><button type="submit">播放</button></form>
-    <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 3 下，對準節奏">跟拍</button><button id="mDemo" type="button">試聽範例</button><small id="mState">在拍點上連點「跟拍」就能對準節奏</small></div>
+    <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 3 下，對準節奏">跟拍</button><button id="mDemo" type="button">Midnight Drift</button><small id="mState" role="status"></small></div>
   </section>
   <section id="follow" class="follow" hidden aria-labelledby="fTitle">
     <button type="button" id="backBoard" hidden></button>

@@ -6,7 +6,8 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET') return;
+  // 串流播放由瀏覽器處理 Range，避免把一段音訊當成完整檔案存進快取。
+  if (req.method !== 'GET' || req.headers.has('range')) return;
   const url = new URL(req.url);
   const cacheable = url.origin === location.origin || /cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.host);
   if (!cacheable) return;

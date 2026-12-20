@@ -251,17 +251,21 @@ function metroTrains() {
     if (!r) continue;
     let rem = b.EstimateTime * 60 + 30 - el, i = r.stops.indexOf(k);
     if (rem < 0) rem = 0;
-    let pos = null;
+    let pos = null, curve, fraction;
     while (i > 0) {
       const run = r.run[i - 1];
-      if (rem <= run) { pos = along(path('trtc', r.stops[i - 1], r.stops[i]), ease(1 - rem / run)); break; }
+      if (rem <= run) {
+        curve = path('trtc', r.stops[i - 1], r.stops[i]);
+        fraction = ease(1 - rem / run);
+        pos = along(curve, fraction); break;
+      }
       rem -= run;
       const dw = r.dwell[i - 1] || 25;
       if (rem <= dw) { const q = stPos('trtc', r.stops[i - 1]); pos = q && { x: q[0], y: q[1], ang: 0 }; i--; break; }
       rem -= dw; i--;
     }
     if (!pos) continue;
-    out.push({ sys: 'trtc', line, dest: d, destName: b.DestinationStationName.Zh_tw, next: k, nextName: b.StationName.Zh_tw, eta: b.EstimateTime, x: pos.x, y: pos.y, ang: pos.ang, id: line + d });
+    out.push({ sys: 'trtc', line, dest: d, destName: b.DestinationStationName.Zh_tw, next: k, nextName: b.StationName.Zh_tw, eta: b.EstimateTime, x: pos.x, y: pos.y, ang: pos.ang, id: line + d, curve, fraction });
   }
   // 同一班車會出現在好幾站的看板上：同線同目的地、相距很近的合成一班（留下最接近的那筆）
   const keep = [];
@@ -456,6 +460,7 @@ function livery(t) {
 // 配樂節拍特效（live-music.js 提供 window.liveBeat）：被追蹤的列車跟著拍子
 // 發光、擴散光環、車頭燈往前打；每小節第一拍更亮、多一圈白光。r 是車身半長，nose 是車頭位置。
 function beatFx(r, nose, col, ang) {
+  if (window.liveFilm?.active) return false;
   const B = window.liveBeat; if (!B || !B.on) return 0;
   const ph = B.phase, k = Math.exp(-ph * 5), down = ((B.index % 4) + 4) % 4 === 0, lt = theme() === 'light';
   ctx.save();
@@ -485,13 +490,35 @@ function beatVignette(col) {
   g.addColorStop(0, col + '00'); g.addColorStop(1, col + Math.round((theme() === 'light' ? 40 : 70) * k).toString(16).padStart(2, '0'));
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
-function drawTrain(t) {
+// 由列車所在里程向前、向後取樣，供電影視角逐節投影。端點外沿切線延伸。
+function filmTrack(t, scale) {
+  let {curve, fraction} = t;
+  if (t.stops) {
+    const i = Math.min(t.pr.i, t.stops.length - 2);
+    curve = path(t.sys, t.stops[i].id, t.stops[i + 1].id);
+    fraction = t.pr.i > i ? 1 : t.moving ? ease(t.pr.f) : 0;
+  }
+  return offset => {
+    let p = t, d = offset * KX / scale;
+    if (curve?.len) {
+      const pos = fraction * curve.len + d;
+      p = along(curve, pos / curve.len);
+      d = pos - clamp(pos, 0, curve.len);
+    }
+    return toScreen(p.x + d * Math.cos(p.ang), p.y + d * Math.sin(p.ang));
+  };
+}
+function drawTrain(t, sel, filming) {
   const [x, y] = toScreen(t.x, t.y);
   if (x < -60 || y < -60 || x > W + 60 || y > H + 60) return;
   // 畫面上的行進方向：投影一個前方一點點的位置（地圖旋轉、傾斜都算進去）
   const [x2, y2] = toScreen(t.x + Math.cos(t.ang || 0) * 1e-4, t.y + Math.sin(t.ang || 0) * 1e-4);
   const ang = Math.atan2(y2 - y, x2 - x);
-  const s = pxPerDeg(), metro = t.sys === 'trtc', col = trainColor(t), sel = follow === t;
+  const s = pxPerDeg(), metro = t.sys === 'trtc', col = trainColor(t);
+  if (filming && sel && s > 9000) {
+    window.liveFilm.drawConsist(ctx, t, livery(t), filmTrack(t, s), map.getZoom(), map.getPitch(), W);
+    return;
+  }
   const late = t.sys === 'tra' && t.live && t.delay >= 3 ? (t.delay >= 10 ? '#ff4d4d' : '#ffb23e') : null;
   const guess = !sim.on && t.sys === 'tra' && !t.live;
   ctx.save(); ctx.translate(x, y);
@@ -543,7 +570,7 @@ function drawTrain(t) {
     }
   }
   ctx.restore();
-  if (sel || hover === t || (!follow && s > (metro ? 9000 : 3200))) {
+  if (!filming && (sel || hover === t || (!follow && s > (metro ? 9000 : 3200)))) {
     ctx.font = (sel ? '700 ' : '600 ') + '12px -apple-system,"PingFang TC",sans-serif'; ctx.textBaseline = 'middle';
     const txt = label(t), tw = ctx.measureText(txt).width, lx = x + 14, ly = y - 16;
     const lt = theme() === 'light';
@@ -591,18 +618,25 @@ function frame(ts) {
     note('目前沒有這班捷運的進站預估，已停止追蹤');
   }
   if (!follow && chase) leaveChase();
-  camera();
+  const filming = window.liveFilm?.active;
+  if (filming) window.liveFilm.frame(ts, shown, now, sim, feed.tt);
+  else camera();
   document.querySelector('main').classList.toggle('following', !!follow);
   $('fCam').classList.toggle('on', chase);
   $('fCam').textContent = chase ? '回到俯瞰' : '追蹤視角';
   ctx.setTransform(DPR(), 0, 0, DPR(), 0, 0);
   ctx.clearRect(0, 0, W, H);
-  stationGlow(ts);
-  if (follow) ctx.globalAlpha = .54;
-  for (const t of shown) if (t !== follow) drawTrain(t);
+  const focus = filming ? window.liveFilm.target : follow;
+  if (!filming) stationGlow(ts);
+  if (focus) ctx.globalAlpha = filming ? .22 : .54;
+  for (const t of shown) if (t !== focus) drawTrain(t, false, filming);
   ctx.globalAlpha = 1;
-  if (follow && shown.includes(follow)) { beatVignette(trainColor(follow)); drawTrain(follow); }
-  if (window.liveBeat) window.liveBeat.following = !!follow;
+  if (focus && shown.includes(focus)) {
+    if (!filming) beatVignette(trainColor(focus));
+    drawTrain(focus, true, filming);
+  }
+  if (window.liveBeat) window.liveBeat.following = !!follow && !filming;
+  if (filming) return;
   stats(); panel(); renderBoard(); renderLate();
 }
 // 有列車停靠的車站亮起來：一圈慢慢擴散的光
@@ -647,6 +681,8 @@ function stats() {
   $('sTra').textContent = tra.length; $('sLate').textContent = sim.on || feed.tra === 'down' ? '—' : late.length;
   $('sThsr').textContent = shown.filter(t => t.sys === 'thsr').length;
   $('sTrtc').textContent = sim.on ? '—' : shown.filter(t => t.sys === 'trtc').length;
+  const [lon,lat] = follow ? unproj(follow.x, follow.y) : map.getCenter().toArray();
+  window.liveScore?.scene(lon, lat, curSec(), follow?.sys === 'trtc');
   timeUI();
   emptyState();
 }
@@ -692,6 +728,7 @@ function panel() {
   if (performance.now() - panelT < 500) return; panelT = performance.now();
   el.hidden = false;
   const t = follow;
+  if ($('fMovie')) $('fMovie').hidden = !shown.includes(t);
   $('stageTrack').hidden = true;
   if (t.sys === 'trtc') {
     $('fRefund').hidden = true;
@@ -1305,6 +1342,15 @@ $('randomF').onclick = () => {
     localIdeographFontFamily: '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',
   });
   resize(); map.on('resize', resize); map.on('zoomend', retuneTerrain);
+  window.liveFilm?.attach({
+    map, hm, label, paint:paintJourney, coords:t => unproj(t.x, t.y), follow:() => follow,
+    canReplay:() => show.tra || show.thsr,
+    preview() {
+      const previous = {...sim};
+      setSim(7.5 * 3600, 10);
+      return () => { Object.assign(sim, previous); statT = boardT = 0; feedUI(); };
+    },
+  });
   // 使用者自己拖曳地圖就放開追蹤
   map.on('dragstart', e => { if (e.originalEvent && follow) select(null); });
   map.on('click', e => {
@@ -1316,7 +1362,8 @@ $('randomF').onclick = () => {
   });
   map.on('mousemove', e => { hover = hit(e.point.x, e.point.y); map.getCanvas().style.cursor = hover ? 'pointer' : ''; });
   requestAnimationFrame(frame);
-  const [n] = await Promise.all([fetch('/live/net.json?v=' + (document.documentElement.dataset.net || '')).then(r => r.json()), new Promise(r => map.on('load', r))]);
+  const network = window.liveNetwork || fetch('/live/net.json?v=' + (document.documentElement.dataset.net || '')).then(r => r.json());
+  const [n] = await Promise.all([network, new Promise(r => map.on('load', r))]);
   net = n;
   for (const k of ['tra', 'thsr', 'trtc']) buildGraph(k);
   metroSetup();
