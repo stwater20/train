@@ -204,8 +204,137 @@ async function railData(key, upstream, ttl, env, ctx) {
   ctx.waitUntil(caches.default.put(key, new Response(body || '',{headers})));
   return {body, error, exp, state:'MISS'};
 }
+// 狀態頁沿用地圖的回應。只記固定路徑的公開摘要，不儲存查詢、訪客資料或回應原文。
+const sources = {
+  delay:['/v3/Rail/TRA/TrainLiveBoard',10],
+  arrivals:['/v2/Rail/Metro/LiveBoard/TRTC',10],
+  tra:['/v3/Rail/TRA/Alert',20],
+  thsr:['/v2/Rail/THSR/AlertInfo',20],
+  trtc:['/v2/Rail/Metro/Alert/TRTC',20],
+  traDay:['/v3/Rail/TRA/DailyTrainTimetable/Today',30],
+  thsrDay:['/v2/Rail/THSR/DailyTimetable/Today',30],
+};
+const sourceNames = new Map(Object.entries(sources).map(([id,[path]])=>[path,id]));
+const recent = new Map(), due = new Map(), reports = new Map();
+const dayTW = at => new Date(at+28800000).toISOString().slice(0,10);
+const safeLabel = s => typeof s === 'string' ? s.replace(/<[^>]*>/g,'').trim().slice(0,180) : '';
+const recordKey = id => 'summary-v1-'+id;
+function measure(id, result, at) {
+  if (result.error) return {state:result.error===429?'limit':result.body?'stale':'down'};
+  if (id.endsWith('Day')) {
+    // 全日時刻表可能有數 MB，僅檢查服務日期與停靠資料，避免在免費 Worker 解開整份 JSON。
+    const date = result.body.match(/"TrainDate"\s*:\s*"(\d{4}-\d\d-\d\d)"/)?.[1];
+    if (!date || !/"StopTimes"\s*:\s*\[\s*\{/.test(result.body)) return {state:'invalid'};
+    return {state:date===dayTW(at)?'ok':'stale',date};
+  }
+  const data = JSON.parse(result.body);
+  if (id==='delay' || id==='arrivals') {
+    const tra = id==='delay', rows = tra ? data.TrainLiveBoards : data;
+    if (!Array.isArray(rows)) return {state:'invalid'};
+    if (!rows.length) return {state:'empty'};
+    const timeAt = time(tra ? data.UpdateTime : rows[0].UpdateTime);
+    if (!timeAt || at-timeAt > (tra?5:3)*60000 || timeAt>at+120000) return {state:'stale',timeAt};
+    if (!tra) {
+      const counts = {};
+      for (const r of rows) {
+        const name = safeLabel(r.LineName?.Zh_tw);
+        if (name && !Object.hasOwn(Object.prototype,name) && num(r.EstimateTime)!=null && +r.EstimateTime>=0)
+          counts[name]=(counts[name]||0)+1;
+      }
+      const total = Object.values(counts).reduce((a,b)=>a+b,0);
+      return {state:total?'ok':'empty',total,timeAt,counts};
+    }
+    const trains = new Map();
+    for (const r of rows) {
+      if (/^\d{1,6}$/.test(r.TrainNo) && num(r.DelayTime)!=null && +r.DelayTime>=0)
+        trains.set(r.TrainNo,{no:String(r.TrainNo),min:+r.DelayTime,station:safeLabel(r.StationName?.Zh_tw)});
+    }
+    const late=[...trains.values()].filter(t=>t.min>=3).sort((a,b)=>b.min-a.min);
+    return {state:trains.size?'ok':'empty',timeAt,total:trains.size,late:late.length,
+      major:late.filter(t=>t.min>=10).length,top:late.slice(0,6)};
+  }
+  const alerts = id==='tra'?data.Alerts:data;
+  if (!Array.isArray(alerts)) return {state:'invalid'};
+  // 通阻資料的發佈日可能早於今天。只排除已結束、尚未開始及明確寫明正常的公告。
+  const active=alerts.filter(r=>!(time(r.StartTime)>at) && !(time(r.EndTime)>0 && time(r.EndTime)<at));
+  const titles=active.map(r=>safeLabel(r.Title||r.Description)).filter(Boolean);
+  if (active.length && !titles.length) return {state:'invalid'};
+  const notices=titles.filter(s=>!/(?:^|全線|目前|系統|各線)(?:列車)?(?:營運|運行|行車|運轉)?正常[。！!\s]*(?:[（(]Normal[）)])?$/i.test(s));
+  return {state:'ok',notices:[...new Set(notices)].slice(0,6),normal:titles.length>0&&!notices.length,
+    timeAt:time(data.UpdateTime||active[0]?.PublishTime||active[0]?.UpdateTime)};
+}
+async function archive(kv,id,now,period) {
+  const key = recordKey(id);
+  const prev = await kv.get(key,'json');
+  const bucket = t => Math.floor(t / (period*60000));
+  if (prev?.now && bucket(prev.now.at)>=bucket(now.at)) return;
+  const today=dayTW(now.at), cutoff=dayTW(now.at-89*86400000);
+  const days=prev?.days || {};
+  for (const date of Object.keys(days)) if (date < cutoff) delete days[date];
+  const d=days[today] ||= {n:0,ok:0};
+  d.n++;
+  if (now.state==='ok') d.ok++;
+  else if (now.state!=='empty') d.issue=now.state;
+  if (now.notices?.length) d.notice=now.notices[0];
+  if (now.major) d.major=Math.max(d.major||0,now.major);
+  const data={now,days};
+  await kv.put(key,JSON.stringify(data),{expirationTtl:91*86400});
+  reports.set(id,{at:Date.now(),data});
+}
+function observe(id,result,env,ctx) {
+  const at=Date.now(), period=sources[id][1];
+  let item;
+  try { item=measure(id,result,at); } catch { item={state:'invalid'}; }
+  const now={...item,at};
+  recent.set(id,now);
+  if (!env.RAIL_STATUS || due.get(id)>at) return;
+  due.set(id,at+period*60000);
+  ctx.waitUntil(archive(env.RAIL_STATUS,id,now,period).catch(()=>{due.set(id,at+120000);}));
+}
+async function checkSite(env) {
+  const at=Date.now();
+  const pages=[['home','/','<h1'],['map','/live/','id="map"'],['net','/live/net.json','"st"']];
+  const pairs=await Promise.all(pages.map(async ([id,path,needle])=>{
+    try {
+      const r=await getData('https://train.sectools.tw'+path);
+      return [id,(await r.text()).includes(needle)];
+    } catch { return [id,false]; }
+  }));
+  const checks=Object.fromEntries(pairs);
+  const now={at,checks,state:pairs.every(p=>p[1])?'ok':'down'};
+  recent.set('site',now);
+  if (env.RAIL_STATUS) await archive(env.RAIL_STATUS,'site',now,30);
+  return now;
+}
+async function readStatus(env,head) {
+  const at=Date.now(), kv=env.RAIL_STATUS;
+  let missing=!kv;
+  const items=await Promise.all(['site',...Object.keys(sources)].map(async id=>{
+    let r=reports.get(id);
+    if (kv && (!r || at-r.at>90000)) {
+      try {
+        r={at,data:await kv.get(recordKey(id),'json')};
+        reports.set(id,r);
+      } catch { missing=true; }
+    }
+    const data=r?.data||{}, local=recent.get(id);
+    const now=local && local.at>(data.now?.at||0) ? local : data.now;
+    return [id,{now,days:data.days||{}}];
+  }));
+  const rows=Object.fromEntries(items);
+  if (!rows.site.now || at-rows.site.now.at>35*60000) {
+    if (!pending.has('site')) pending.set('site',checkSite(env).catch(()=>recent.get('site')).finally(()=>pending.delete('site')));
+    rows.site.now=await pending.get('site');
+    rows.site.days=reports.get('site')?.data?.days||rows.site.days;
+  }
+  return Response.json({at,missing,rows},{headers:{...head,'Cache-Control':'private, max-age=45'}});
+}
 export default {
-  async fetch(req, env, ctx) {
+  // 排程只檢查本站靜態頁與路網，不消耗交通 API。沒有訪客查詢的來源保持空白。
+  async scheduled(event,env) { await checkSite(env); },
+  async fetch(req,env,ctx) { return handle(req,env,ctx); }
+};
+async function handle(req, env, ctx) {
     const head = cors(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { headers: head });
     if (req.method !== 'GET') return new Response('method not allowed', { status: 405, headers: head });
@@ -213,6 +342,14 @@ export default {
     if (url.pathname.startsWith('/layers/')) return layer(url, env, ctx, head);
     if (url.pathname === '/health') {
       return Response.json({ ok: true, configured: !!(env.TDX_CLIENT_ID && env.TDX_CLIENT_SECRET) }, { headers: head });
+    }
+    if (url.pathname === '/status') return readStatus(env,head);
+    // 只有訪客明確查詢單項服務才要求更新，沿用一般地圖的快取與限流。
+    const detail=url.pathname.match(/^\/status\/([a-zA-Z]+)$/)?.[1];
+    if (detail && Object.hasOwn(sources,detail)) {
+      const response=await handle(new Request(url.origin+sources[detail][0]),env,ctx);
+      await response.body?.cancel();
+      return Response.json(recent.get(detail),{headers:{...head,'Cache-Control':'private, max-age=45'}});
     }
     const route = ROUTES.find(([re]) => re.test(url.pathname));
     if (!route) return new Response('not found', { status: 404, headers: head });
@@ -239,6 +376,8 @@ export default {
       result = await pending.get(key.url);
       state = result.state;
     }
+    const source = !url.search && sourceNames.get(url.pathname);
+    if (source && (state!=='MEM' || !recent.has(source))) observe(source,result,env,ctx);
     const {body,error} = result;
     if (error && !body) {
       return Response.json({error:'upstream',status:error}, {status:502, headers:{
@@ -252,5 +391,4 @@ export default {
     out.headers.set('Cache-Control', error ? 'no-store' : 'private, max-age=' + Math.min(remaining, 60));
     out.headers.set('X-Cache', state);
     return out;
-  },
-};
+}
