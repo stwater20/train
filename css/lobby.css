@@ -524,8 +524,8 @@ html[data-theme=light] body:not(.playing) .lobby .dispatch-entry b{color:#0f8c80
 .pick-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
 .pick-list h3{grid-column:1/-1;margin:9px 0 2px;font-size:14px;letter-spacing:.1em;color:var(--muted)}
 .pick-list h3:first-child{margin-top:0}
-.lobby .pick-list a{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:7px;padding:7px;background:var(--panel)}
-.lobby .pick-list a:hover,.lobby .pick-list a[aria-current]{border-color:var(--amber);background:var(--selected)}
+.lobby .pick-list :is(a,button){display:flex;text-align:left;color:var(--ink);align-items:center;gap:11px;border:1px solid var(--line);border-radius:7px;padding:7px;background:var(--panel)}
+.lobby .pick-list a:hover,.lobby .pick-list button[aria-current]{border-color:var(--amber);background:var(--selected)}
 .pick-list img{border-radius:4px;width:72px;height:47px;object-fit:cover;object-position:75% 50%}
 .pick-list span{flex:1;line-height:1.35}
 .pick-list b{display:block;font-size:15px;font-weight:700}

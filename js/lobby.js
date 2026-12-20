@@ -320,11 +320,13 @@ function openLobbyDialog(kind){
       <h3>${regionName(region)}</h3>
       ${Object.entries(LINES).filter(([,v])=>v[0]===region).map(([key,[,no,,name]])=>{
         const stops=ROUTES[key].stations;
-        return `<a href="${lobbyURL(LANG,key)}" ${key===ROUTE.key?'aria-current="page"':''}>
+        const current=key===ROUTE.key;
+        const tag=current?'button':'a';
+        return `<${tag} ${current?'type="button" aria-current="page"':'href="'+lobbyURL(LANG,key)+'"'}>
           <img alt="" width="80" height="48" src="${painting(key)}">
           <span><b>${name}</b><small>${stName(stops[0])} ${L('至','to','〜')} ${stName(stops.at(-1))}</small></span>
-          ${key===ROUTE.key?liIcon('check'):'<em>'+region+' '+no+'</em>'}
-        </a>`;
+          ${current?liIcon('check'):'<em>'+region+' '+no+'</em>'}
+        </${tag}>`;
       }).join('')}`).join('')}</nav>`,
     settings:()=>settingsHTML()+adHTML('settings'),
     collect:()=>collectHTML()+adHTML('collect'),
