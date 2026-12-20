@@ -10,7 +10,8 @@ function railArtwork(image,key){
   const cycle=(x,n)=>x-n*Math.floor(x/n);
   const fade=x=>Math.min(1,Math.max(0,x));
   const ease=x=>1-(1-fade(x))**3;
-  const vector=key==='shinkansen'||key==='haneda';
+  const city=key==='yamanote'||key==='chuo';
+  const vector=city||key==='shinkansen'||key==='haneda';
   // panes 每列是車窗帶左右端的 x、上緣 y、下緣 y、立柱傾斜量及各扇玻璃的左右界。
   // 車身、玻璃與燈具共用軌道消失點。電桿與花叢不隨車身位移。
   const masks={
@@ -779,17 +780,18 @@ function railArtwork(image,key){
           box('#626c75',i,-12,75,8,2);
           for(let j=0;j<10;j++)box('#9b9f9e',i+3+j*7,-10,4,4);
         }
-        box('#af2836',0,0,1000,99,7);
-        box('#faefcf',0,22,1000,40);
-        box('#862234',0,90,1000,9);
-        box('#dc393c',0,0,167,99,10);
+        const lineColor=key==='chuo'?'#ef691e':'#8abd36';
+        box(city?metal:'#af2836',0,0,1000,99,7);
+        box(city?lineColor:'#faefcf',0,city?58:22,1000,city?13:40);
+        box(city?'#50626d':'#862234',0,90,1000,9);
+        box(city?lineColor:'#dc393c',0,0,167,99,10);
         box(shadow,9,7,148,63,10);
         box(glass,12,10,142,57,9);
         fill('#57758a','M16 14H69L16 57ZM76 14H87L32 63H18Z');
         box('#e8a655',66,13,39,4);
         box('#162332',74,24,3,43);
         for(const x of [17,119]){
-          box('#772637',x,74,31,12,3);box('#fff7d0',x+2,76,27,7,2);
+          box(city?shadow:'#772637',x,74,31,12,3);box('#fff7d0',x+2,76,27,7,2);
         }
         box('#242e3f',66,92,33,19,3);
       }else{
@@ -810,7 +812,7 @@ function railArtwork(image,key){
         for(let j=0;j<10;j++){
           const x=i+12+30*j;
           if(j===0||j===9){
-            c.strokeStyle=air?'#762332':'#6f899d';c.lineWidth=1.6;c.strokeRect(x-3,12,27,79);
+            c.strokeStyle=city?'#56676c':air?'#762332':'#6f899d';c.lineWidth=1.6;c.strokeRect(x-3,12,27,79);
           }
           box(night?warm:glass,x,air?26:21,21,air?30:26,5);
           if(air||night)box('#fff1b6',x+3,air?29:25,14,2);
@@ -827,7 +829,7 @@ function railArtwork(image,key){
     rain:['#466380','#bdd2db']
   };
   function express(t){
-    const air=key==='haneda',speed=air?116:212;
+    const air=city||key==='haneda',speed=city?(key==='yamanote'?91:132):air?116:212;
     const night=weather==='night',lit=night||weather==='first';
     const [top,horizon,glow,disk,r,y]=skies[weather]||
       (air?['#57728b','#f9bfa0','#ffc38a','#ffe190',102,174]:['#32678d','#badae1','#ffe7ae','#f9ecbf',102,174]);
@@ -847,12 +849,25 @@ function railArtwork(image,key){
       paint('M0 0l213 -9 34 -7 155 -3 77 5 -188 4 -57 9Z',lit?'#9ab6f135':'#fff7e46e');
       ctx.restore();
     }
-    if(air){
+    if(key==='haneda'){
       const p=cycle(t+8,20)/20;
       ctx.save();ctx.translate(60+1510*p,163-144*p);ctx.rotate(-.18);
       paint('M0 5l4 -3 39 4 16 -3 -49 -33 13 -1L88 1l41 -1q25 3 17 8l-62 5 -65 24 -9 -1 47 -24 -45 -2 -21 -21 8 -1 17 15ZM53 -8h16v6H53zM53 20h16v5H53z','#203749');ctx.restore();
     }
-    skyline(t,air,speed);
+    skyline(t,key==='haneda',speed);
+    if(city){
+      ctx.fillStyle=night?'#081d2a':key==='chuo'?'#416853':'#32485a';
+      for(let i=0;i<40;i++){
+        const x=cycle(t*speed*.39+53*i,1900)-150;
+        if(key==='chuo'){ctx.beginPath();ctx.arc(x,316+rand(i)*40,42+rand(i+11)*26,0,tau);ctx.fill();}
+        else{ctx.fillRect(x,276+rand(i+3)*26,48,93);ctx.fillStyle=night?'#fdb675':'#e3d5ad';ctx.fillRect(x+3,309,32,5);ctx.fillStyle=night?'#081d2a':'#32485a';}
+      }
+      ctx.strokeStyle=night?'#192538':'#405667';ctx.lineWidth=2;
+      for(let x=cycle(t*speed*.79,505)-505;x<w;x+=505){
+        ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(x,65,10,300);ctx.fillRect(x-46,96,141,6);
+        ctx.beginPath();ctx.moveTo(x,96);ctx.quadraticCurveTo(x+250,138,x+505,96);ctx.stroke();
+      }
+    }
     ctx.save();
     const dx=(air?170:245)*(1-ease(t/7));
     const cab=air?568:538;
@@ -898,7 +913,7 @@ function railArtwork(image,key){
   if(line?.sky)sky=skyLayer(line.sky);
   if(vector){
     scenery=buildings(key==='haneda');
-    cars=expressCars(key==='haneda');
+    cars=expressCars(city||key==='haneda');
   }else trees=treeLine();
   if(key==='airport')scenery=prepareAirport();
   if(key==='enoden')flowers=blossom('blue');

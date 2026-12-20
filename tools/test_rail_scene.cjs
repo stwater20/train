@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8128';
-const lines=['enoden','hualien','keikyu','tamsui','airport','alishan','keiyo','haneda','shinkansen'];
+const lines=['enoden','hualien','keikyu','tamsui','airport','alishan','keiyo','haneda','shinkansen','yamanote','chuo'];
 async function run(){
   const browser=await chromium.launch({channel:'chrome'});
   try{

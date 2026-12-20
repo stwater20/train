@@ -11,6 +11,8 @@ const LINES={
   haneda:['JP','03','HANEDA',ROUTES.haneda.name,L('羽田機場','Haneda','羽田空港')],
   shinkansen:['JP','04','TOKAIDO',ROUTES.shinkansen.name,L('東京','Tokyo','東京')],
   keikyu:['JP','05','KEIKYU',ROUTES.keikyu.name,L('東京','Tokyo','東京')],
+  yamanote:['JP','06','YAMANOTE',ROUTES.yamanote.name,L('東京','Tokyo','東京')],
+  chuo:['JP','07','CHUO',ROUTES.chuo.name,L('東京','Tokyo','東京')],
 };
 const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badge,'METRO',ROUTE.name,'北北基桃']:LINES[ROUTE.key];
 const regionName=k=>k==='TW'?L('台灣','Taiwan','台湾'):L('日本','Japan','日本');
@@ -60,15 +62,9 @@ function liIcon(key){
 }
 // 使用與腳本相同的版本，避免部署期間 CDN 暫存舊圖或 404。
 const artVersion=new URL(document.currentScript.src).search;
-const painting=k=>new URL('art/'+k+(['haneda','shinkansen'].includes(k)?'.svg':'.webp')+artVersion,siteRoot).href;
+const painting=k=>new URL('art/'+k+(['haneda','shinkansen','yamanote','chuo'].includes(k)?'.svg':'.webp')+artVersion,siteRoot).href;
 
-const trainLogo=`<svg viewBox="0 0 54 48" aria-hidden="true">
-        <path fill="var(--amber)" d="M4 13h13l-1 4H3zM1 20h14l-1 4H0zm4 7h8l-1 4H4z"/>
-        <path fill="currentColor" d="M20 10q1-7 9-7h13q7 0 7 8v20q0 6-6 6H20q-6 0-5-6zM21 38h6l-6 7h-7zm16 0h6l6 7h-7zM21 40h22v3H21z"/>
-        <path fill="var(--bg)" d="M25 12h18q2 0 2 2v7q0 2-2 2H23q-2 0-1.5-2l1.5-7q.4-2 2-2ZM31 6h9v3h-9z"/>
-        <path fill="var(--amber)" d="M19 25q13 5 27 0l-.3 3Q32 33 18.5 28z"/>
-        <g fill="var(--bg)"><circle cx="23" cy="32" r="2"/><circle cx="41" cy="32" r="2"/></g>
-      </svg>`;
+const trainLogo=`<svg viewBox="0 0 64 64" aria-hidden="true"><image width="64" height="64" href="/icons/icon.svg?v=2026122102"/></svg>`;
 
 const homeLabel=L('回首頁','Home','ホームに戻る');
 function lobbyHeader(){
@@ -102,6 +98,8 @@ function postmark(){
     keiyo:'M57 57a16 16 0 1 1 8 0M61 26v32M45 42h32M50 31l22 22m0-22L50 53M52 57l9-15 9 15M21 51h13V40h6v11h7',
     haneda:'M22 53h56M35 52l3-14h12l3 14M33 38l-3-8h28l-3 8zM44 30v-6M59 39l17-8m-9 4-6-5m9 4-2 6',
     shinkansen:'M20 51h58L60 37q-5-4-11-4H22m0 9h39l-8-6H39v6m-15 5h46M30 55h43',
+    yamanote:'M51 23C75 24 75 54 51 55C23 55 24 23 51 23ZM38 26l5 6m15-8-3 8M35 48l7-6m21 6-7-6',
+    chuo:'M21 49h58M24 48v-8h52v8M30 58q3-22 20-22t20 22M34 37V25h30v12M41 27v7m9-7v7m8-7v7',
     keikyu:'M21 51h58M24 52V41l10-7h32l10 7v11M26 41h48M26 51l9-11 10 11 10-11 10 11 9-10M32 52v7m36-7v7',
   };
 
@@ -217,6 +215,10 @@ function updateDeparture(){
     'Hualien 0.0 km · Ji’an 3.4 · Zhixue 12.4 · Pinghe 15.3 · Shoufeng 17.2. Climb out of Ji’an, slow to 80 km/h before the Mugua River and watch your coasting speed downhill to Zhixue.',
     '花蓮 0.0 km・吉安 3.4・志学 12.4・平和 15.3・寿豊 17.2。吉安を出ると上り坂。木瓜渓の手前で80 km/hに減速し、志学までの下り坂では惰行中の速度に注意。'
   )}</p><a class="full-line" href="https://www.ey.gov.tw/File/96FF49170F750F87#page=175" target="_blank" rel="noopener">${L('參考運轉圖 4.2-4 · 坡度與限速區間為模擬估算','Reference chart 4.2-4 · Grades and restriction boundaries are approximate','参考運転曲線 4.2-4・勾配と制限区間は推定')}</a>`);
+  if(REGION==='JP'){
+    $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="${LANG_PATH[LANG]}japan/line/${ROUTE.key}/">${L('日本路網圖、各站與轉乘','Japan map, stations & transfers','路線図・駅・乗換案内')}</a>`);
+    if(ROUTE.tokyoJR)$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L('彎道依日本國土交通省公開圖資調整。坡度、速限、性能、時刻與沿線景觀為模擬設定。','Curves follow the published alignment. Grades, speed limits, train performance, timings and scenery are simulated.','線形は公開データをもとに調整。勾配・制限速度・車両性能・時刻・沿線風景はゲーム用の設定です。')} <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html">国土交通省 N02-25</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>`);
+  }
   const guide={airport:'a',tamsui:'r'}[ROUTE.key];
   if(guide) $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="${LANG_PATH[LANG]}metro/${guide}/">${L('查看全線站序與區間駕駛','Full line & section simulator','全駅の案内と区間運転')}</a>`);
 }
@@ -366,7 +368,7 @@ function showLobby(){
             <circle cx="27" cy="29" r="5" fill="#4f8fe6" stroke="#f3f5ec" stroke-width="2"/>
             <circle cx="21" cy="14" r="10" stroke="#e0603a" stroke-width="1.5" opacity=".45"/>
           </svg>
-          <span><strong>${L('台灣列車即時動態','Live Taiwan train map','台湾の列車リアルタイム地図')}</strong>
+          <span><strong>${L('台灣列車即時動態','Live Taiwan train map','台湾の列車マップ')}</strong>
           <small>${L('查臺鐵、高鐵班次與票價，點列車看實車照和行駛進度','Find departures and follow trains','台湾鉄道・高鉄の時刻と運賃')}</small></span>
           <svg class="live-preview" viewBox="0 0 252 84" aria-hidden="true" fill="none">
             <path d="M9 76L56 29 115 57 148 38 187 61 229 21M72 0l48 84m82 0L158 0M43 0l51 84M139 84L92 0" stroke="currentColor" stroke-width=".9" opacity=".23"/>
@@ -376,6 +378,16 @@ function showLobby(){
             <g transform="translate(85 57)"><rect x="0" y="-6" width="32" height="12" rx="6" fill="#fff8ee" stroke="#162d42" stroke-width="1.6"/><rect x="4" y="-3" width="21" height="6" rx="2" fill="#e98932"/><path d="M22-4v8M11-5V5" stroke="#162d42" stroke-width="2"/></g>
           </svg>
           <b>${L('看地圖','Open map','地図を見る')}</b>
+        </a>
+        <a class="japan-entry" href="${LANG_PATH[LANG]}japan/">
+          <svg viewBox="0 0 52 44" width="48" aria-hidden="true" fill="none" stroke-width="3.5">
+            <path stroke="#83b339" d="M11 25C11 14 18 5 28 5s14 8 14 16-5 18-17 18S11 33 11 25Z"/>
+            <path stroke="#dc6b24" d="M2 22h23l9-8h16"/>
+            <g fill="var(--panel)" stroke="currentColor" stroke-width="2"><circle cx="11" cy="22" r="4"/><circle cx="41" cy="14" r="4"/><circle cx="25" cy="39" r="3.5"/></g>
+          </svg>
+          <span><strong>${L('日本鐵道路網','Japan rail map','日本の鉄道路線図')}</strong>
+          <small>${L('查東京圈轉乘與機場路線，試開山手線和中央線','Tokyo transfers, airports and 3D routes','首都圏の乗換・空港アクセスと3D運転')}</small></span>
+          <b>${L('查轉乘','Explore','乗換案内')}</b>
         </a>
         <a class="dispatch-entry" href="${LANG_PATH[LANG]}dispatch/">
           <svg viewBox="0 0 52 40" width="48" aria-hidden="true" fill="none" stroke-width="3">
@@ -390,7 +402,7 @@ function showLobby(){
         </a>
         <div class="metro-entry"><a href="${LANG_PATH[LANG]}metro/">
           <span class="route-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span><strong>${L('北北基捷運・桃園機捷','Metro lines & stations','台北・新北・基隆・桃園の路線案内')}</strong>
+          <span><strong>${L('北北基捷運・桃園機捷','Metro lines & stations','北台湾のMRT案内')}</strong>
           <small>${L('查站名、找轉乘，選一段自己開','Choose a section to drive','駅・乗換検索と区間運転')}</small></span>
           <b>${L('捷運導覽','Explore','路線一覧')}</b>
         </a></div>
@@ -447,7 +459,11 @@ function showLobby(){
 function routeNotesHTML(){
     const AL=ROUTE.key==='alishan', first=stName(STATIONS[0]), last=stName(STATIONS[STATIONS.length-1]), mids=STATIONS.slice(1,-1).map(stName).join(L('、',', ','、')), hhmm=fmtClock(BASE_CLOCK).slice(0,5);
     const JP=!!ROUTE.japan, TS=ROUTE.key==='tamsui', KY=ROUTE.key==='keiyo', KK=ROUTE.key==='keikyu', AP=ROUTE.key==='airport';
-    const story = ROUTE.key==='haneda'
+    const story = ROUTE.key==='yamanote'
+      ? L('從東京開往上野方向。秋葉原上方是總武線的鋼橋，御徒町出站便要準備為上野煞車。出站後看左邊，公園樹影一路延伸到鶯谷。','Head north from Tokyo under the Sobu tracks at Akihabara. Start preparing for Ueno as you leave Okachimachi. The park is on your left towards Uguisudani.','東京から内回りで秋葉原の総武線高架下へ。御徒町を出たらすぐ上野停車の準備を。上野から鶯谷にかけて左手に公園の緑が続きます。')
+      : ROUTE.key==='chuo'
+      ? L('駕駛橘帶快速列車。神田後向左轉彎，沿神田川抵達御茶之水。接著沿外濠前進，停靠四谷後開往新宿。','Take the orange-striped Rapid around the left bend after Kanda. Follow the river to Ochanomizu and the outer moat towards Yotsuya, then head to Shinjuku.','オレンジ帯の快速で神田を出ると左カーブ。神田川沿いの御茶ノ水から外濠をたどり、四ツ谷に停車して新宿を目指します。')
+      : ROUTE.key==='haneda'
       ? L('從京急蒲田的高架月台出發。過糀谷後收電下坡，停靠地下的大鳥居，再回到地面。離開穴守稻荷後，經天空橋進入羽田機場，先停第三航廈。','Leave Keikyū Kamata on the viaduct. Descend to Ōtorii, resurface at Anamori-inari and head underground for Tenkūbashi and the airport. Terminal 3 comes first.','京急蒲田の高架を出発。糀谷の先で下り坂に入り、地下の大鳥居に停車。穴守稲荷で地上に戻り、天空橋から羽田空港へ向かいます。')
       : ROUTE.key==='shinkansen'
       ? L('駕駛 16 輛編組的 N700S，從東京開往品川。這一段是市區慢行區間，留意沿線限速，提早為 400 公尺長的列車減速。','Take a 16-car N700S from Tokyo to Shinagawa. Follow the urban speed limits and leave enough braking distance for the 400 m train.','16両編成のN700Sで東京から品川へ。都心区間の速度制限を守り、全長400メートルの列車を早めに減速しましょう。')
@@ -481,7 +497,7 @@ function routeNotesHTML(){
     return `<p class="story">${story}</p><details class="howto-box"><summary>${L('駕駛重點','Driving tips','運転のポイント')}</summary><ul class="howto">
         <li>${L('<kbd>W</kbd> <kbd>↑</kbd> 推向動力檔 P1–P5，<kbd>S</kbd> <kbd>↓</kbd> 拉向煞車檔 B1–B8','<kbd>W</kbd> <kbd>↑</kbd> toward power P1–P5, <kbd>S</kbd> <kbd>↓</kbd> toward brake B1–B8','<kbd>W</kbd> <kbd>↑</kbd> で力行 P1–P5、<kbd>S</kbd> <kbd>↓</kbd> でブレーキ B1–B8')}</li>
         <li>${ROUTE.mrt?L('依駕駛台 ATP 速限行駛，顯示速度提高後即可加速。','Follow the ATP speed in the cab. Accelerate when the displayed limit rises.','運転台のATP制限速度に従い、表示が上がってから加速します。'):L(`速限要等整列車尾端通過限速區才解除（列車長 ${TRAIN_LEN} m）`,`A limit ends only when the rear of the train (${TRAIN_LEN} m) has passed`,`制限は最後尾（列車長 ${TRAIN_LEN} m）が抜けるまで続きます`)}</li>
-        <li>${KK ? L('品川出站急彎限速 45 km/h，北品川一帶是地面區間有平交道；鮫洲停車時會有快特從右邊超車','45 km/h on the sharp curve out of Shinagawa, level crossings at street level around Kita-shinagawa, and an express overtakes you at Samezu','品川を出てすぐの急カーブは 45 km/h、北品川付近は地上区間で踏切あり。鮫洲では快特が右側を追い抜きます')
+        <li>${ROUTE.tokyoJR?L('黃燈前提早收電，進站時注意停車位置和整列車的長度。','Coast early and allow enough braking distance for the full train.','早めに惰行に移り、編成の長さに合わせて停止位置を確認しましょう。'):KK ? L('品川出站急彎限速 45 km/h，北品川一帶是地面區間有平交道；鮫洲停車時會有快特從右邊超車','45 km/h on the sharp curve out of Shinagawa, level crossings at street level around Kita-shinagawa, and an express overtakes you at Samezu','品川を出てすぐの急カーブは 45 km/h、北品川付近は地上区間で踏切あり。鮫洲では快特が右側を追い抜きます')
              : AP ? L('最高 100 km/h；林口台地下坡最陡 40‰，放 N 也會一直加速，要用煞車控速；終點前進入隧道，限速 60 km/h','Top speed 100 km/h; the descent off the Linkou plateau is up to 40‰, so you speed up even in N — hold your speed with the brake; 60 km/h into the tunnel before the end','最高 100 km/h。林口台地の下りは最急 40‰ で、N でも加速するのでブレーキで抑速を。終点手前のトンネルは 60 km/h')
              : KY ? L('最高 100 km/h，高架雙線沒有平交道；10 輛編成長 200 m，月台很長','Top speed 100 km/h on elevated double track with no level crossings; 10 cars, 200 m long','最高 100 km/h、踏切のない高架複線。10両・全長 200 m')
              : TS ? L('最高 80 km/h，雙線區間沒有平交道；淡水站前限速 35 km/h','Top speed 80 km/h, double track with no level crossings; 35 km/h into Tamsui','最高 80 km/h、複線で踏切なし。淡水駅手前は 35 km/h')

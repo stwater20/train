@@ -56,6 +56,11 @@ function applyStaticText(){
 }
 function boot(data){
   applyStaticText();
+  if(ROUTE.tokyoJR){
+    const source=document.querySelector('.rail-source');
+    source.href='https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html';
+    source.textContent='MLIT N02-25 · CC BY 4.0';
+  }
   if(ROUTE.mrt){
     document.body.classList.add('cab-signal');
     $('roSig').previousElementSibling.textContent=L('車門連鎖','Door interlock','ドア連動');

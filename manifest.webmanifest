@@ -1,7 +1,7 @@
 {
   "name": "火車駕駛模擬器 Train Driving Simulator",
   "short_name": "火車駕駛",
-  "description": "免安裝的 3D 駕駛室視角火車駕駛遊戲：花東線、阿里山小火車、台北捷運淡水線、桃園機場捷運，以及日本江之電、京急本線、JR 京葉線。",
+  "description": "台灣與日本鐵道。開火車、查車站與轉乘，探索東京圈路網、東海道新幹線與台灣列車即時地圖。",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -11,17 +11,17 @@
   "lang": "zh-Hant",
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "/icons/icon-192.png?v=2026122102",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icons/icon-512.png?v=2026122102",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "/icons/icon-maskable-512.png",
+      "src": "/icons/icon-maskable-512.png?v=2026122102",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

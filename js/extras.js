@@ -115,6 +115,8 @@ const nm = st => ({zh:st.name, en:st.en, ja:st.ja||st.name});
 const ANN = {
   welcome(){ const n=nm(STATIONS[1]), t=ROUTE.dest?{zh:ROUTE.dest.name,ja:ROUTE.dest.ja,en:ROUTE.dest.en}:nm(STATIONS[STATIONS.length-1]);
     if(ROUTE.metro) return {zh:`歡迎搭乘${ROUTE.name}${ROUTE.planned?'模擬列車':''}，開往${t.zh}，下一站${n.zh}。`};
+    if(ROUTE.key==='yamanote')return {ja:'山手線内回り、上野・池袋方面行きです。次は神田です。',en:'Yamanote Line inner loop for Ueno and Ikebukuro. Next stop, Kanda.',zh:'山手線內環，往上野、池袋方向。下一站，神田。'};
+    if(ROUTE.key==='chuo')return {ja:'中央線快速、高尾行きです。次は神田です。',en:'Chuo Line Rapid for Takao. Next stop, Kanda.',zh:'中央線快速，開往高尾。下一站，神田。'};
     if(ROUTE.key==='haneda'||ROUTE.key==='shinkansen') return {ja:`${ROUTE.name}、${t.ja}行きです。次は${n.ja}です。`,en:`This train is bound for ${t.en}. Next stop, ${n.en}.`,zh:`本列車開往${t.zh}，下一站，${n.zh}。`};
     if(ROUTE.japan) return {ja:`本日も江ノ電をご利用いただきまして、ありがとうございます。この電車は${t.ja}行きです。次は${n.ja}です。`, en:`Thank you for riding the Enoden. This train is bound for ${t.en}. The next station is ${n.en}.`, zh:`感謝您今天搭乘江之電。本列車開往${t.zh}，下一站${n.zh}。`};
     if(ROUTE.key==='keikyu') return {ja:`本日も京急線をご利用いただきまして、ありがとうございます。この電車は普通、浦賀行きです。次は${n.ja}です。`, en:`This is a local train bound for Uraga. The next station is ${n.en}, station number ${STATIONS[1].no}.`, zh:`感謝搭乘京急線。本列車為普通車，開往浦賀，下一站${n.zh}。`};
@@ -131,7 +133,7 @@ const ANN = {
     return {zh:`下一站，${n.zh}${last?'，本列車終點站':''}。`, en:`The next station is ${n.en}${last?', the terminal station':''}.`, ja:`次は${last?'終点、':''}${n.ja}です。`}; },
   approach(st,last){ const n=nm(st);
     if(ROUTE.metro) return {zh:`即將抵達${last?'終點站':''}${n.zh}，下車時請小心月台間隙。`};
-    if(ROUTE.key==='shinkansen'||ROUTE.key==='haneda') return {ja:`まもなく、${last&&!ROUTE.continues?'終点、':''}${n.ja}です。`,en:`Approaching ${n.en}.`,zh:`即將抵達${n.zh}。`};
+    if(ROUTE.tokyoJR||ROUTE.key==='shinkansen'||ROUTE.key==='haneda') return {ja:`まもなく、${last&&!ROUTE.continues?'終点、':''}${n.ja}です。`,en:`Approaching ${n.en}.`,zh:`即將抵達${n.zh}。`};
     if(ROUTE.key==='keikyu') return st.overtake
       ? {ja:`まもなく${n.ja}です。この電車は、快特の待ち合わせのため、しばらく停車いたします。`, en:`We will soon arrive at ${n.en}. This train will wait here for a limited express to pass.`, zh:`即將抵達${n.zh}。本列車在此等候快特通過，將停車一段時間。`}
       : {ja:`まもなく${n.ja}、${n.ja}です。`, en:`We will soon arrive at ${n.en}.`, zh:`即將抵達${n.zh}。`};
@@ -375,6 +377,7 @@ function rideRealHTML(){
     const last=STATIONS.at(-1);
     return `${last.spot?stationFeature(last):''}<p><a href="/metro/${ROUTE.metro}/">${ROUTE.name}・${ROUTE.planned?'規劃站點':'沿線車站與轉乘'}</a></p>`;
   }
+  if(ROUTE.tokyoJR)return `<a class="promo ride" href="${LANG_PATH[LANG]}japan/line/${ROUTE.key}/">${ROUTE.name} · ${L('路線圖與轉乘','Map and transfers','路線図・乗換案内')}</a>`;
   if(['haneda','shinkansen'].includes(ROUTE.key)){
     const site=ROUTE.key==='haneda'?'https://www.keikyu.co.jp/ride/kakueki/':'https://global.jr-central.co.jp/en/';
     return `<a class="promo ride" href="${site}" target="_blank" rel="noopener">${ROUTE.name} · ${L('官方網站','Official website','公式サイト')}</a>`;

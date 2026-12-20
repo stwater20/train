@@ -25,6 +25,8 @@ const workZones=ROUTE.metro ? STATIONS.slice(1).filter((_,i)=>i%4===0).map(st=>(
   haneda:[[520,665,45],[3600,3810,40]],
   shinkansen:[[1680,1980,65],[4780,5020,70]],
   keikyu:[[1010,1130,35],[1670,1840,40]],
+  yamanote:[[510,690,35],[3900,4160,40]],
+  chuo:[[1720,1980,35],[7250,7480,55]],
   keiyo:[[880,1120,45],[3310,3540,50]],
 }[ROUTE.key].map(([s,e,v])=>({s,e,v,work:true}));
 const ecoPct=ROUTE.key==='alishan'?8:25;

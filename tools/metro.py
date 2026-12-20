@@ -299,7 +299,7 @@ def build_metro(root, site, src):
 <script type="application/ld+json">{data}</script>
 <script defer src="/js/metro-network.js?v={VERSION}"></script><script defer src="/js/metro-guide.js?v={VERSION}"></script>
 </head><body class="guide">
-<header><nav class="wrap"><a href="/" class="brand">{icon('train')}<span>火車駕駛模擬器</span></a>
+<header><nav class="wrap"><a href="/" class="brand"><img src="/icons/icon.svg" width="31" height="31" alt=""><span>火車駕駛模擬器</span></a>
 <a class="section-name" href="/metro/">捷運導覽</a>{nav}<button class="theme-btn" id="themeBtn" type="button" aria-label="切換淺色／深色" title="切換淺色／深色"></button></nav></header>
 <main>{body}</main>
 <footer class="wrap"><a href="/">火車駕駛模擬器</a><a href="/metro/">捷運導覽</a><a href="/live/">列車動態</a><a href="/live/bus/">公車位置</a>{brand('metro', path.strip('/'))}</footer>

@@ -11,9 +11,10 @@ const PMIN=-700, PMAX=END+1000, PN=PMAX-PMIN+1;
 const PXa=new Float64Array(PN), PZa=new Float64Array(PN), PTa=new Float64Array(PN), PYa=new Float64Array(PN);
 const R3x={};
 const VALLEY=ROUTE.key==='hualien';
+const JR_CITY=!!ROUTE.tokyoJR;
 const HANEDA=ROUTE.key==='haneda', BULLET=ROUTE.key==='shinkansen';
 const airportTunnel=s=>HANEDA&&((s>=1730&&s<2140)||s>=2760);
-const AL = ROUTE.key==='alishan', JP = !!ROUTE.japan, TS = ROUTE.key==='tamsui', KY = ROUTE.key==='keiyo', KK = ROUTE.key==='keikyu'||HANEDA||BULLET, AP = ROUTE.key==='airport', PL = ROUTE.platLen||215;
+const AL = ROUTE.key==='alishan', JP = !!ROUTE.japan, TS = ROUTE.key==='tamsui', KY = ROUTE.key==='keiyo', KK = ROUTE.key==='keikyu'||HANEDA||BULLET||JR_CITY, AP = ROUTE.key==='airport', PL = ROUTE.platLen||215;
 const signName = st => (JP||ROUTE.jpSign) ? st.ja : st.name;
 /* 會車用的側線：在右側 4.2 m，兩端 45 m 漸漸併回主線 */
 const LOOP_LAT=4.2;
@@ -230,7 +231,7 @@ function init3D(buildValley){
   /* geometry helpers */
   const valleyChunks=[];
   function ribbon(s0,s1,step,prof,mat,o){
-    if((ROUTE.metro||VALLEY) && s1-s0>1100){
+    if((ROUTE.metro||VALLEY||JR_CITY) && s1-s0>1100 && !HANEDA){
       for(let s=s0;s<s1;s+=450) ribbon(s,Math.min(s1,s+450),step,prof,mat,o);
       return;
     }
@@ -778,7 +779,7 @@ function init3D(buildValley){
   else if(JP){ buildJapan(); }
   else if(TS){ buildTamsui(); }
   else if(KY){ buildKeiyo(); }
-  else if(HANEDA||BULLET){ classic.tokyo(S0,S1); }
+  else if(HANEDA||BULLET||JR_CITY){ classic.tokyo(S0,S1); }
   else if(KK){ buildKeikyu(); }
   else if(AP){ buildAirport(); }
   else if(!AL){
@@ -1107,14 +1108,14 @@ function init3D(buildValley){
     const bx=new T.Mesh(new T.BoxGeometry(9,5,24),M.building); bx.position.y=2.5; bx.castShadow=bx.receiveShadow=true; bld.add(bx);
     const rf=new T.Mesh(roofG,M.tileRoof); rf.scale.set(10.4,2.6,25.5); rf.position.y=5; rf.castShadow=true; bld.add(rf);
     for(let k=-2;k<=2;k++){ const wdw=new T.Mesh(new T.PlaneGeometry(1.6,1.6),M.win); wdw.rotation.y=Math.PI/2; wdw.position.set(4.52,2.6,k*4.4); bld.add(wdw); }
-    const bsign=board(0.1,1.0,4.6,null); bsign.material[0]=new T.MeshStandardMaterial({map:signTex(512,112,(x,w,h)=>{ x.fillStyle=AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':BULLET?'#155595':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='700 76px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(signName(st)+((JP||ROUTE.jpSign)?'駅':TS?'站':'車站'),w/2,h/2+4); }),roughness:0.6});
+    const bsign=board(0.1,1.0,4.6,null); bsign.material[0]=new T.MeshStandardMaterial({map:signTex(512,112,(x,w,h)=>{ x.fillStyle=JR_CITY?ROUTE.color:AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':BULLET?'#155595':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='700 76px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(signName(st)+((JP||ROUTE.jpSign)?'駅':TS?'站':'車站'),w/2,h/2+4); }),roughness:0.6});
     bsign.material[0].map.center.set(0.5,0.5); bsign.position.set(4.56,4.1,0); bld.add(bsign);
     if(KY||KK||AP||TS||VALLEY&&[0,3,4].includes(i)) bld.visible=false;
     place(bld,st.pos-PL*0.44,JP?-12:-17,0); if(JP) bld.scale.set(0.6,0.75,0.45); scene.add(bld);
     // name board
     const prev=STATIONS[i-1], nxt=STATIONS[i+1];
-    const nb=signTex(760,230,(x,w,h)=>{ x.fillStyle=AL?'#f3e6cf':'#f5f4ef'; x.fillRect(0,0,w,h); x.fillStyle=AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,h-62,w,62);
-      if(st.no){ x.fillStyle=KK?'#c8222c':'#333'; x.beginPath(); x.roundRect? x.roundRect(18,18,118,62,12) : x.rect(18,18,118,62); x.fill(); x.fillStyle='#fff'; x.font='700 34px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(st.no,77,50); }
+    const nb=signTex(760,230,(x,w,h)=>{ x.fillStyle=AL?'#f3e6cf':'#f5f4ef'; x.fillRect(0,0,w,h); x.fillStyle=JR_CITY?ROUTE.color:AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,h-62,w,62);
+      if(st.no){ x.fillStyle=JR_CITY?ROUTE.color:KK?'#c8222c':'#333'; x.beginPath(); x.roundRect? x.roundRect(18,18,118,62,12) : x.rect(18,18,118,62); x.fill(); x.fillStyle='#fff'; x.font='700 34px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(st.no,77,50); }
       x.fillStyle='#141414'; x.textAlign='center'; x.textBaseline='middle'; x.font=(signName(st).length>4?'700 76px ':'700 104px ')+FONT; x.fillText(signName(st),st.no?450:w/2,70,st.no?584:710); x.font='500 30px '+FONT; x.fillStyle='#3a3a3a'; x.fillText(st.en,w/2,138);
       x.fillStyle='#fff'; x.font='500 32px '+FONT; if(prev){ x.textAlign='left'; x.fillText('◀ '+signName(prev),22,h-31,346); } if(nxt){ x.textAlign='right'; x.fillText(signName(nxt)+' ▶',w-22,h-31,346); } });
     const ng=new T.Group(); [-1.5,1.5].forEach(dx=>{ const p=postMesh(1.0,0.05); p.position.x=dx; ng.add(p); }); const nbm=board(3.8,1.15,0.06,nb); nbm.position.y=1.0+0.575; nbm.castShadow=true; ng.add(nbm);
@@ -1134,7 +1135,7 @@ function init3D(buildValley){
       // LED 列車資訊看板（掛在雨棚下）
       const nextSt=STATIONS[Math.min(i+1,STATIONS.length-1)], dest=STATIONS[STATIONS.length-1];
       const ledT=signTex(512,96,(x,w,h)=>{ x.fillStyle='#0b0b0b'; x.fillRect(0,0,w,h); x.fillStyle='#ffa31a'; x.font='700 40px '+FONT; x.textBaseline='middle';
-        x.textAlign='left'; x.fillText((BULLET?'のぞみ ':KK?'普通 ':(JP||ROUTE.jpSign)?'各停 ':TS?'往 ':AP?'普通車 往 ':'區間 ')+(ROUTE.dest?((JP||ROUTE.jpSign)?ROUTE.dest.ja:ROUTE.dest.name):signName(dest))+((JP||ROUTE.jpSign)?' 行':''),14,h/2+2); x.textAlign='right'; x.fillStyle='#7dff7a'; x.font='700 30px '+FONT; x.fillText((JP||ROUTE.jpSign)?'まもなく':TS?'即將進站':L('即將進站','Arriving','まもなく'),w-14,h/2+2); });
+        x.textAlign='left'; x.fillText((JR_CITY?(ROUTE.key==='chuo'?'快速 ':'内回り '):BULLET?'のぞみ ':KK?'普通 ':(JP||ROUTE.jpSign)?'各停 ':TS?'往 ':AP?'普通車 往 ':'區間 ')+(ROUTE.dest?((JP||ROUTE.jpSign)?ROUTE.dest.ja:ROUTE.dest.name):signName(dest))+((JP||ROUTE.jpSign)?' 行':''),14,h/2+2); x.textAlign='right'; x.fillStyle='#7dff7a'; x.font='700 30px '+FONT; x.fillText((JP||ROUTE.jpSign)?'まもなく':TS?'即將進站':L('即將進站','Arriving','まもなく'),w-14,h/2+2); });
       const led=board(0.08,0.42,2.3,null,M.dark); led.material[0]=new T.MeshBasicMaterial({map:ledT}); led.material[1]=led.material[0];
       const lg=new T.Group(); led.position.y=PT+2.65; lg.add(led); [-0.9,0.9].forEach(z=>{ const r=new T.Mesh(new T.BoxGeometry(0.03,0.55,0.03),M.post); r.position.set(0,PT+3.1,z); lg.add(r); });
       place(lg,st.pos-PL*0.55,m(-4.1),0,rr); scene.add(lg);
@@ -1230,7 +1231,7 @@ function init3D(buildValley){
   }
 
   /* 對向列車：每條路線不同塗裝 */
-  const LIVERY = ROUTE.metro ? {body:'#e2e6e9',top:'#e2e6e9',stripe:ROUTE.color,cars:ROUTE.cars,len:TRAIN_LEN/ROUTE.cars,w:2.9,h:3.2}
+  const LIVERY = ROUTE.metro||JR_CITY ? {body:'#e2e6e9',top:'#e2e6e9',stripe:ROUTE.color,cars:ROUTE.cars,len:TRAIN_LEN/ROUTE.cars,w:2.9,h:3.2}
                : AL ? {body:'#b3262b', top:'#b3262b', stripe:'#f2e6c8', cars:4, len:13, w:2.3, h:2.7}
                : JP ? {body:'#2f7d4f', top:'#efe6c6', stripe:'#2f7d4f', cars:2, len:12.6, w:2.5, h:3.0}
                : ROUTE.key==='tamsui' ? {body:'#c9cfd4', top:'#c9cfd4', stripe:'#2457a6', cars:6, len:23.5, w:3.1, h:3.3}
@@ -1244,6 +1245,14 @@ function init3D(buildValley){
     x.fillStyle='rgba(0,0,0,.28)'; [w*0.22,w*0.62].forEach(dx=>x.fillRect(dx,h*0.15,40,h*0.8)); x.fillStyle='rgba(0,0,0,.25)'; x.fillRect(0,h-6,w,6); });
   const frontTex=tex(256,256,(x,w,h)=>{ x.fillStyle=LIVERY.top; x.fillRect(0,0,w,h*0.55); x.fillStyle=LIVERY.body; x.fillRect(0,h*0.55,w,h*0.45); x.fillStyle=LIVERY.stripe; x.fillRect(0,h*0.6,w,h*0.07);
     x.fillStyle='#1b2329'; x.fillRect(w*0.1,h*0.14,w*0.8,h*0.34); x.fillStyle='#111'; x.fillRect(w*0.3,h*0.04,w*0.4,h*0.08); x.fillStyle='#ffa31a'; x.font='700 22px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(ROUTE.oppDest||signName(STATIONS[0]),w/2,h*0.08);
+    if(JR_CITY){
+      x.fillStyle=LIVERY.stripe;x.fillRect(0,0,22,h*.89);x.fillRect(w-22,0,22,h*.89);
+      x.fillStyle='#182c39';x.fillRect(20,29,w-40,106);
+      x.fillStyle='#344f5e';x.fillRect(26,34,w-52,90);
+      x.fillStyle='#132331';x.fillRect(w*.5,29,6,106);
+      x.fillStyle='#fffde2';for(const u of [32,190])x.fillRect(u,143,34,9);
+      return;
+    }
     x.fillStyle='#f6f2df'; [[0.2,0.78],[0.8,0.78]].forEach(([a,b])=>{ x.beginPath(); x.arc(w*a,h*b,12,0,7); x.fill(); }); });
   const trainMats=[std({map:sideTex,roughness:0.45,metalness:0.2}),std({map:sideTex,roughness:0.45,metalness:0.2}),std({color:0x9aa1a6,roughness:0.6}),std({color:0x22272b}),std({color:new T.Color(LIVERY.body).getHex()}),std({map:frontTex,roughness:0.4})];
   const trainRoofM=std({color:0x8c9297,roughness:0.55,metalness:0.3});
@@ -1426,7 +1435,7 @@ function init3D(buildValley){
   mon.position.set(0,-0.625,-1.2); mon.rotation.x=-0.25; cab.add(mon);
   const bezel=new T.Mesh(new T.BoxGeometry(0.37,0.225,0.02),trimM); bezel.position.set(0,-0.627,-1.212); bezel.rotation.x=-0.25; cab.add(bezel);
   const LINEC=LINE_COLOR[ROUTE.key]||{airport:'#8246af',hualien:'#2f6fb6',alishan:'#b3262b',tamsui:'#d9282f',keiyo:'#c9252f',keikyu:'#c8222c',enoden:'#2f7d4f'}[ROUTE.key]||'#2f6fb6';
-  const KIND=ROUTE.metro?(ROUTE.planned?"試駕":ROUTE.badge):{shinkansen:L('希望號','Nozomi','のぞみ'),haneda:L('普通','Local','普通'),airport:L('普通車','Commuter','普通車'),hualien:L('區間車','Local','区間車'),alishan:L('祝山線','Zhushan Line','祝山線'),tamsui:L('淡水信義線','Tamsui–Xinyi','淡水信義線'),keiyo:L('各站停車','Local','各駅停車'),keikyu:L('普通','Local','普通'),enoden:L('普通','Local','普通')}[ROUTE.key]||'';
+  const KIND=ROUTE.metro?(ROUTE.planned?"試駕":ROUTE.badge):{yamanote:L('內環','Inner loop','内回り'),chuo:L('快速','Rapid','快速'),shinkansen:L('希望號','Nozomi','のぞみ'),haneda:L('普通','Local','普通'),airport:L('普通車','Commuter','普通車'),hualien:L('區間車','Local','区間車'),alishan:L('祝山線','Zhushan Line','祝山線'),tamsui:L('淡水信義線','Tamsui–Xinyi','淡水信義線'),keiyo:L('各站停車','Local','各駅停車'),keikyu:L('普通','Local','普通'),enoden:L('普通','Local','普通')}[ROUTE.key]||'';
   function drawMon(){ const x=monCv.getContext('2d'), w=384, h=224, J=ROUTE.japan||ROUTE.jpSign;
     if(window.HACK && typeof drawHackMon==='function'){ drawHackMon(x,w,h); monTex.needsUpdate=true; return; }
     x.fillStyle='#05090c'; x.fillRect(0,0,w,h);

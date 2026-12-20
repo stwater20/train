@@ -14,7 +14,7 @@
     try{localStorage.setItem('cabLang',url.pathname.match(/^\/(en|ja)\//)?.[1]||'zh');}catch{}
     location.assign(url);
   });
-  if(!prefix)return;
+  if(!prefix||!window.railLabels)return;
 
   // Map, music and service widgets create short labels after the initial page loads.
   // Only touch newly rendered text, never source data, form values, map tiles or shared URLs.

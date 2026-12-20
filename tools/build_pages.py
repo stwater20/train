@@ -11,6 +11,7 @@ from html import escape
 from metro import build_metro, brand, GUIDE
 from live_page import live_page
 import rail_pages
+import japan
 from rail_collection import collection, museum
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -105,7 +106,7 @@ TEXT = {
   },
 }
 
-ROUTE_KEYS = ['hualien', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'keikyu', 'haneda', 'shinkansen']
+ROUTE_KEYS = ['hualien', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'keikyu', 'haneda', 'shinkansen', 'yamanote', 'chuo']
 ROUTE_TEXT = {
   'zh': {
     'hualien': ('花東線區間車駕駛模擬｜花蓮到壽豐 3D 火車駕駛遊戲', '開臺鐵區間車從花蓮到壽豐，停吉安、志學、平和，學會看限速、號誌與進站停車。附新手教學，免安裝、瀏覽器直接玩。', '花東線'),
@@ -182,6 +183,19 @@ STATIONS = {
   'shinkansen': [('東京', 'Tokyo', '東京'), ('品川', 'Shinagawa', '品川')],
   'keikyu':  [('品川','Shinagawa','品川'),('北品川','Kita-shinagawa','北品川'),('新馬場','Shimbamba','新馬場'),('青物橫丁','Aomono-yokochō','青物横丁'),('鮫洲','Samezu','鮫洲'),('立會川','Tachiaigawa','立会川')],
 }
+for key in japan.CAB_MARKS:
+    STATIONS[key]=[japan.STATIONS[n]['names'] for n in japan.cab_stops(key)]
+CAB_TITLE.update(yamanote=('山手線駕駛室','Yamanote Line Cab','山手線運転台'),chuo=('中央線快速駕駛室','Chuo Rapid Cab','中央線快速運転台'))
+CAB_DESC.update(yamanote=('內環・上野方向','Inner loop via Ueno','内回り・上野方面'),chuo=('御茶之水・四谷停車','Via Ochanomizu and Yotsuya','御茶ノ水・四ツ谷停車'))
+ROUTE_TEXT['zh'].update(
+    yamanote=('JR 山手線駕駛模擬｜東京經上野到日暮里','駕駛 11 輛 E235 系內環列車，在秋葉原穿過總武線高架，沿上野公園開往日暮里。可切換乘客視角與觀光自動駕駛。','山手線'),
+    chuo=('JR 中央線快速駕駛模擬｜東京到新宿','從東京開出 12 輛 E233 系快速列車，挑戰神田彎道、御茶之水和四谷停車，沿外濠前進新宿。','中央線快速'))
+ROUTE_TEXT['en'].update(
+    yamanote=('Yamanote Line train simulator | Tokyo to Nippori','Drive an 11-car E235 on the inner loop via Akihabara and Ueno. Switch to the passenger seat or ride the guided tour to Nippori.','Yamanote Line'),
+    chuo=('Chuo Rapid train simulator | Tokyo to Shinjuku','Drive a 12-car E233 out of Tokyo. Take the bend at Kanda, stop at Ochanomizu and Yotsuya, then approach Shinjuku.','Chuo Rapid'))
+ROUTE_TEXT['ja'].update(
+    yamanote=('山手線内回り 運転シミュレーター｜東京から日暮里','11両のE235系で東京から秋葉原・上野を経て日暮里へ。乗客視点や自動運転の沿線ガイドも楽しめます。','山手線'),
+    chuo=('中央線快速 運転シミュレーター｜東京から新宿','12両のE233系で東京から神田のカーブを抜け、御茶ノ水と四ツ谷に停車。外濠沿いを走り新宿へ向かいます。','中央線快速'))
 LI = {'zh': 0, 'en': 1, 'ja': 2}
 ABOUT_LABEL = {
   'zh': {'stations': '沿途車站', 'howto': '怎麼玩', 'shot': '{}駕駛模擬的遊戲畫面'},
@@ -292,6 +306,8 @@ def page_path(lang, route=None):
 
 def nav_html(lang):
     items = ''.join(f'<li><a href="{page_path(lang, r)}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
+    jp_title={'zh':'日本鐵道路網','en':'Japan rail map','ja':'日本の鉄道路線図'}[lang]
+    items+=f'<li><a href="{page_path(lang)}japan/">{jp_title}</a></li>'
     extra = {'zh': ('列車即時動態', '夜班調度室', '特別致謝'), 'en': ('Live Taiwan train map', 'Night dispatch', 'Thanks'), 'ja': ('台湾の列車リアルタイム地図', '夜間指令室', 'スペシャルサンクス')}[lang]
     more={'zh':['臺鐵誤點排行榜','搭車路線','營運狀態','列車圖鑑','鐵道歷史館'],
           'en':['TRA delay rankings','Train routes','Service status','Train guide','Railway history'],
@@ -511,6 +527,7 @@ def main():
     live_paths.append(rail_pages.delays(ROOT, SITE, brand))
     live_paths.extend(collection(ROOT, SITE, brand))
     live_paths.append(museum(ROOT, SITE, brand))
+    urls += japan.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(

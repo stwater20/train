@@ -5,6 +5,8 @@ window.railShare = async (title, path) => {
   if (link.origin !== location.origin) return;
   if (/^\/(?:live|delays|trains|museum|status)\//.test(link.pathname) && window.railLocale) link.pathname=railLocale.path(link.pathname);
   if(window.railLocale?.message) title=railLocale.message(title);
+  const lang=document.documentElement.lang;
+  const label=(zh,en,ja)=>lang==='ja'?ja:lang==='en'?en:zh;
   const url = link.href;
   if (navigator.share) {
     try { await navigator.share({title,url}); return; }
@@ -19,7 +21,7 @@ window.railShare = async (title, path) => {
       toast.setAttribute('role','status');
       document.body.append(toast);
     }
-    toast.textContent='已複製連結';
+    toast.textContent=label('已複製連結','Link copied','リンクをコピーしました');
     toast.hidden=false;
     clearTimeout(toast.timer);
     toast.timer=setTimeout(()=>{toast.hidden=true},2600);
@@ -27,7 +29,7 @@ window.railShare = async (title, path) => {
     // 非安全來源、App 內建瀏覽器或剪貼簿權限關閉時仍可長按複製。
     const box=document.createElement('dialog');
     box.id='railShareBox';
-    box.innerHTML='<form method="dialog"><label>長按複製連結<input readonly></label><button>關閉</button></form>';
+    box.innerHTML='<form method="dialog"><label>'+label('長按複製連結','Press and hold to copy','長押しでコピー')+'<input readonly></label><button>'+label('關閉','Close','閉じる')+'</button></form>';
     document.body.append(box);
     const input=box.querySelector('input');
     input.value=url;

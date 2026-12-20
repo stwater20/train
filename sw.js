@@ -1,5 +1,5 @@
 /* sw.js — 離線快取：網頁用「網路優先」，其他靜態檔用「快取優先、背景更新」 */
-const CACHE = 'train-v1';
+const CACHE = 'train-v2';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

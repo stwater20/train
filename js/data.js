@@ -183,12 +183,12 @@ const ROUTES = {
     power:1.05, ebDecel:1.45, brakeStep:0.14,
     envs:['morning','dusk','night','rain'],
     stations:[
-      {name:'品川',   en:'Shinagawa',      ja:'品川',   no:'KK02', pos:0},
-      {name:'北品川', en:'Kita-shinagawa', ja:'北品川', no:'KK03', pos:700,  leg:87},
-      {name:'新馬場', en:'Shimbamba',      ja:'新馬場', no:'KK04', pos:1400, leg:73},
-      {name:'青物橫丁', en:'Aomono-yokochō', ja:'青物横丁', no:'KK05', pos:2200, leg:75},
-      {name:'鮫洲',   en:'Samezu',         ja:'鮫洲',   no:'KK06', pos:2800, leg:63, overtake:true, plat:'I'},
-      {name:'立會川', en:'Tachiaigawa',    ja:'立会川', no:'KK07', pos:3600, leg:85},
+      {name:'品川',   en:'Shinagawa',      ja:'品川',   no:'KK01', pos:0},
+      {name:'北品川', en:'Kita-shinagawa', ja:'北品川', no:'KK02', pos:700,  leg:87},
+      {name:'新馬場', en:'Shimbamba',      ja:'新馬場', no:'KK03', pos:1400, leg:73},
+      {name:'青物橫丁', en:'Aomono-yokochō', ja:'青物横丁', no:'KK04', pos:2200, leg:75},
+      {name:'鮫洲',   en:'Samezu',         ja:'鮫洲',   no:'KK05', pos:2800, leg:63, overtake:true, plat:'I'},
+      {name:'立會川', en:'Tachiaigawa',    ja:'立会川', no:'KK06', pos:3600, leg:85},
     ],
     limits:[ {s:0,e:420,v:45}, {s:560,e:880,v:55}, {s:1640,e:1880,v:70}, {s:3080,e:3320,v:70} ],
     curves:[ {s:120,e:380,k:0.0048}, {s:1640,e:1880,k:-0.0022}, {s:3080,e:3320,k:0.0022} ],
@@ -197,6 +197,32 @@ const ROUTES = {
     grades:[ {s:-800,e:150,g:0}, {s:150,e:520,g:-21.6}, {s:520,e:860,g:0}, {s:860,e:1260,g:20}, {s:1260,e:99999,g:0} ],
   },
 };
+// The two Tokyo runs use the same station records and centre lines as /japan/.
+// Timings, grades, speed boards and rolling-stock performance are gameplay estimates.
+for(const key of ['yamanote','chuo']){
+  const loop=key==='yamanote',cars=loop?11:12;
+  const legs=loop?[0,104,77,87,68,95,93]:[0,104,117,233,214];
+  ROUTES[key]={
+    key,cars,tokyoJR:true,jpSign:true,continues:true,double:true,electric:true,elevated:true,visElevate:true,
+    color:loop?'#76ac29':'#e35c19',
+    name:loop?L('JR 山手線','JR Yamanote Line','JR山手線'):L('JR 中央線快速','JR Chuo Rapid','JR中央線快速'),
+    title:loop?L('山手線駕駛室','Yamanote Line Cab','山手線運転台'):L('中央線快速駕駛室','Chuo Rapid Cab','中央線快速運転台'),
+    desc:loop?L('內環・上野方向','Inner loop via Ueno','内回り・上野方面'):L('御茶之水・四谷停車','Via Ochanomizu and Yotsuya','御茶ノ水・四ツ谷停車'),
+    train:loop?L('E235 系 11 輛','11-car E235','E235系 11両'):L('E233 系 12 輛','12-car E233','E233系 12両'),
+    dest:loop?{name:'上野・池袋方向',ja:'上野・池袋方面',en:'Ueno and Ikebukuro'}:{name:'高尾',ja:'高尾',en:'Takao'},
+    oppDest:loop?'東京・品川方面':'東京',
+    trainLen:20*cars,platLen:20*cars+21,gauge:1.067,lineMax:loop?80:95,railLen:100,
+    sunMap:'east',elev0:11,elevScale:1,envs:['morning','dusk','night','rain'],
+    stations:TOKYO_TRACK[key].rows.map(([name,en,ja,no,pos],i)=>({name,en,ja,no,pos,leg:legs[i],plat:'I'})),
+    limits:(loop?[[0,350,45],[1380,1780,65],[3080,3710,55],[4090,4570,60],[5400,5900,55]]:
+      [[0,350,45],[1300,2230,50],[2640,3290,75],[3960,4820,60],[5960,7180,65],[8920,9740,55],[9740,10500,65]])
+      .map(([s,e,v])=>({s,e,v})),
+    grades:(loop?[[280,820,-5],[2110,2530,6],[3760,4230,-8],[4880,5300,7]]:
+      [[100,880,-9],[1540,2150,8],[2720,3700,-6],[4350,5510,8],[6940,7660,9],[8060,8990,-7],[9200,9830,6]])
+      .map(([s,e,g])=>({s,e,g})),
+    crossings:[],curves:[],signal:null
+  };
+}
 let ROUTE = LANG==='ja' ? ROUTES.enoden : ROUTES.hualien; // 日文版預設先開江之電
 try{ const k=JSON.parse(localStorage.getItem('cabRoute')); if(ROUTES[k]) ROUTE=ROUTES[k]; }catch(e){}
 /* 路線專屬網頁（例如 /ja/enoden/）會指定路線 */
@@ -351,6 +377,8 @@ const SPECS={
   kk1000:[3.5/3.6,11,4.0/3.6,4.5/3.6,1], kk2100:[3.5/3.6,11,4.0/3.6,4.5/3.6,1], kk800:[3.5/3.6,10,4.0/3.6,4.5/3.6,1], kk600:[3.5/3.6,11,4.0/3.6,4.5/3.6,1],
   e1000:[2.0/3.6,8,3.5/3.6,4.0/3.6,1], e10:[2.0/3.6,8,3.5/3.6,4.0/3.6,1], e300:[2.0/3.6,8,3.5/3.6,4.0/3.6,1], e500:[2.0/3.6,8,3.5/3.6,4.0/3.6,1],
 };
+TRAINS.yamanote=[{key:'e235',name:L('E235 系 0 番台','E235-0 series','E235系0番台'),power:.83,brakeStep:.145,ebDecel:1.4,sound:'vvvf',pitch:1.14,frame:'#14231f'}];
+TRAINS.chuo=[{key:'e233chuo',name:L('E233 系 0 番台','E233-0 series','E233系0番台'),power:.83,brakeStep:.139,ebDecel:1.35,sound:'vvvf',pitch:1.02,frame:'#20222a'}];
 TRAINS.haneda=[{...TRAINS.keikyu[0]}];
 TRAINS.shinkansen=[{key:'n700s',name:'N700S',power:.72,brakeStep:.105,ebDecel:1.05,sound:'vvvf',pitch:.82,frame:'#102637'}];
 if(ROUTE.metro){
@@ -386,7 +414,29 @@ const SIGHTS = {
 let BASE_CLOCK = ENV.clock;
 
 // Every route retains its own stop chainages. The survey is already resampled to them.
-const corridor=ROUTE.metro?null:RAIL_MAP[ROUTE.key];
+// Zoning for the game. The centreline is based on N02, the plots are illustrative.
+function tokyoCorridor(track){
+  const {bearing}=track,loop=ROUTE.key==='yamanote',lots=[];
+  const rnd=n=>{const v=Math.sin(n*71.41)*589.23;return v-Math.floor(v);};
+  const left=bearing.map((_,i)=>(loop?i>336&&i<525:i>762&&i<889)?'T':'B').join('');
+  const right=bearing.map((_,i)=>!loop&&(i>191&&i<364||i>428&&i<648)?'~':'B').join('');
+  for(let s=0;s<END-6;s+=19){
+    const office=s<880||!loop&&s>9350;
+    const index=Math.floor(s/10);
+    for(const side of [-1,1]){
+      const open=(side>0?right:left)[index]!=='B';
+      for(let j=0;j<3;j++){
+        const k=s+side*107+j*49;
+        if(open&&j<2||rnd(k)<.16)continue;
+        const x=side*([side>0||!loop?42:29,84,151][j]+rnd(k+23)*14);
+        if(x*(bearing[index+1]-bearing[index])>5300)continue;
+        lots.push([s+rnd(k+32)*6,x,office?38+rnd(k+9)*98:13+rnd(k+49)*(j===2?61:24),13+9*rnd(k+11)]);
+      }
+    }
+  }
+  return {bearing,left,right,lots};
+}
+const corridor=ROUTE.metro?null:ROUTE.tokyoJR?tokyoCorridor(TOKYO_TRACK[ROUTE.key]):RAIL_MAP[ROUTE.key];
 function kAt(p){
   if(corridor){
     const i=Math.floor(p/10), angles=corridor.bearing;

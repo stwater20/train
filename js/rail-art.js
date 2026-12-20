@@ -253,7 +253,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
   // Keep station furniture on the existing deck and outside the door and signal clearance.
   function platform(st,index){
     const island=st.plat==='I',side=island?1:-1;
-    const tone=AL?0x663a25:JP?0x1a4938:TS?0x9f1726:AP?0x683d86:KY?0x9a2440:BULLET?0x154e88:KK?0x9b1c1d:0x205467;
+    const tone=JR_CITY?parseInt(ROUTE.color.slice(1),16):AL?0x663a25:JP?0x1a4938:TS?0x9f1726:AP?0x683d86:KY?0x9a2440:BULLET?0x154e88:KK?0x9b1c1d:0x205467;
     const frame=AL?0x4a2919:JP?0x2e423d:0x344451;
     const roof=PT+(island?3.55:3.32);
     const span=island?8.8:AP&&index===4?3.8:6.4;
@@ -571,6 +571,109 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
       }
     }
   }
+  // The inner loop and Chuo Rapid share the approach to Kanda. From there
+  // one follows the Ueno viaduct and the other the Kanda River and moat.
+  function commuter(a,b){
+    const loop=ROUTE.key==='yamanote';
+    // Local tracks and their gantries alongside the rapid line.
+    const pairs=loop?[[a,b,1]]:[[a,1530,1],[2180,b,-1]];
+    for(const [start,end,side] of pairs){
+      for(const x of [22*side,26.3*side]){
+        ribbon(start,end,4,[[x-2.2,-1.12],[x+2.2,-1.12]],M.ballast,{u:.4,v:.18});
+        for(const d of [-.55,.55])ribbon(start,end,4,[[x+d,-1],[x+d+.12,-1]],M.steel);
+      }
+      for(let s=start;s<end;s+=31){
+        for(const x of [19,29])box(s,side*x,2.6,.19,7.8,.19,0x596970);
+        box(s,side*24,6.4,10.3,.32,.21,0x768489);
+        for(const x of [22,26.3])box(s,side*x,5,.04,2.63,.04,0x3f4948);
+      }
+    }
+    for(const side of [-1,1]){
+      for(let s=a;s<b;s+=24){
+        const x=side<0?-3:loopLat(s)+3;
+        if(atStation(s))continue;
+        box(s,x,1.54,.13,.86,.16,0x48545d);
+        lamp(s,x,1.56,.16,.19,.17,0xfff3ca);
+        if(s%3===0)box(s,x,.69,.4,1.18,1.6,0x788785);
+      }
+    }
+    // Steel spans over the railway, with the edge trough and handrail.
+    function overpass(s,tone,depth,rail=false){
+      box(s,1,9.55,109,1.17,depth,tone);
+      for(const side of [-1,1]){
+        const z=s+side*depth/2;
+        box(z,1,11.31,109,.15,.18,0x869695);
+        box(z,1,9.88,109,.16,.23,0xd8d4c4);
+        for(let x=-51;x<55;x+=3){
+          box(z,x,10.65,.13,1.43,.16,0x576673);
+          box(z,x,9.55,.24,1.25,.21,tone);
+        }
+      }
+      for(const x of [-14,16])box(s,x,1.2,1.46,15.9,depth*.81,0xaaa99a);
+      if(rail){
+        for(let x=-41;x<=46;x+=21){
+          box(s,x,13.35,.21,6.6,.24,0x516062);
+          box(s,x,16.4,.21,.32,depth,0x516062);
+        }
+        for(const d of [-2.3,2.3])box(s+d,1,15,104,.046,.046,0x344344);
+      }
+    }
+    if(loop){
+      // Sobu Line crossing and luminous signs in Akihabara.
+      overpass(1930,0x387263,10,true);
+      for(let j=0;j<15;j++){
+        const s=1570+j*38,x=-17-rnd(j)*4,h=14+rnd(j+1)*13;
+        box(s,x,h/2-6,8,h,12,0x78919c);
+        for(let z=-2;z<h-7;z+=3.2){
+          box(s-6.03,x,z,7.4,1.75,.11,0x3e5766);
+          box(s,x+4.05,z,.12,1.74,11.8,0x244050);
+        }
+        const tint=[0x0470ad,0xbf2633,0x1f8173,0xe97a1c][j%4];
+        box(s,x+4.1,4,1.1,13,2.1,tint);
+        for(let k=0;k<5;k++)lamp(s-.02,x+4.7,k*2.3-.3,.2,1.35,1.52,k===0?tint:0xffeed8);
+        box(s,x+1,h-4,4.7,3.6,.38,tint);
+        lamp(s-.21,x+1,h-4,3.9,.36,.09,0xffffec);
+      }
+      // Ameyoko market awnings, then the wooded west side of Ueno.
+      ribbon(2850,3530,5,[[-18,-7.7],[-5,-7.7]],M.road,{u:1/12,v:1/15});
+      for(let s=2890;s<3420;s+=7){
+        box(s,-15,-3.57,5,1.3,6.95,rnd(s)>.44?0xb84235:0x247369);
+        lamp(s,-12.5,-4.06,.31,.22,6.9,0xffc170);
+      }
+      for(let s=3480;s<5210;s+=7){
+        box(s,-35,-4.29,39,9,8.1,0x425b45);
+        tree(s,-18-rnd(s)*28,-.4,6+rnd(s+2)*8,s);
+      }
+      overpass(3920,0x53755a,8);
+      overpass(4920,0x596d72,9);
+    }else{
+      const waterTex=tex(256,256,(x,w,h)=>{
+        x.fillStyle='#37757a';x.fillRect(0,0,w,h);
+        for(let j=0;j<300;j++){
+          x.fillStyle=j%3?'#88c3bb65':'#2559688f';
+          x.fillRect(w*rnd(j),h*rnd(j+23),1.8,2+rnd(j+35)*18);
+        }
+      },true);
+      const water=new T.MeshBasicMaterial({map:waterTex});
+      // The Kanda River at Ochanomizu and the outer moat beyond Iidabashi.
+      for(const [start,end,w] of [[1990,3610,47],[4350,6280,73]]){
+        ribbon(start,end,5,[[10,-6.52],[w,-6.52]],water,{u:1/24,v:1/36});
+        ribbon(start,end,5,[[9,-.62],[10,-7],[w,-7],[w+2,-1.8]],M.concrete);
+        for(let s=start;s<end;s+=8){
+          box(s,w+8,-4,13,6.5,8.4,0x53674a);
+          tree(s,w+4+rnd(s)*6,-1,6+rnd(s+32)*7,s);
+          if(start>4000&&rnd(s)>.32)trees.push({s,lat:w+4,h:6,sx:3,sy:3,sz:4,c:0xf6c6c4});
+        }
+      }
+      overpass(2350,0xa19880,12);
+      overpass(2810,0x45807b,10);
+      overpass(4360,0x72898a,13);
+      overpass(5570,0x517b6c,10);
+      overpass(7020,0x797f7d,16);
+      overpass(9820,0x68727e,18);
+      for(let s=7470;s<8920;s+=9)tree(s,-39-rnd(s)*32,-5,11+rnd(s+18)*7,s);
+    }
+  }
   function tokyo(a,b){
     // Paving blocks and lane markings break up the view down from the viaduct.
     const blocks=tex(512,512,(x,w,h)=>{
@@ -606,6 +709,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
         }
       }
     }
+    if(JR_CITY){commuter(a,b);return;}
     // Utility masts, fencing and the narrow service road under the city viaduct.
     const edge=HANEDA?1120:b,y=HANEDA?-12:-8;
     ribbon(a,edge,4,[[-15,y+.15],[-6,y+.15]],M.road,{u:1/9,v:1/12});
@@ -684,7 +788,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
     }
   }
   function finish(){
-    if(!BULLET&&!HANEDA)streets();
+    if(!BULLET&&!HANEDA&&!JR_CITY)streets();
     town();
     if(valley)valleyLine();
     if(TS)riverside();
@@ -712,7 +816,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
         }
       }
     }
-    if(!AL&&!BULLET&&!HANEDA)for(let s=4;s<END;s+=9)for(const side of [-1,1]){
+    if(!AL&&!BULLET&&!HANEDA&&!JR_CITY)for(let s=4;s<END;s+=9)for(const side of [-1,1]){
       if(atStation(s)||river(s)||crossing(s)||AP&&s>4350||JP&&side<0||KK&&s<550)continue;
       const ground=KK?-8-elevAt(s):KY?-12:AP?-9:0;
       const land=cover(s,side);

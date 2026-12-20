@@ -42,6 +42,17 @@ const TOUR_POI={
     [4330,'L',L('桃園國際機場','Taoyuan International Airport','桃園国際空港'),L('即將進入機場地下段，留意窗外進場的飛機。','Look for arriving planes before the track descends into the airport tunnel.','空港の地下区間に入る前に、着陸する飛行機を探してみましょう。')],
     [4580,'F',L('進入地下','Going underground','地下へ'),L('列車鑽進隧道，第一航廈站就在航廈正下方。','The train dives into the tunnel — Terminal 1 station is right under the terminal.','トンネルに入ります。第一ターミナル駅はターミナルの真下です。')],
   ],
+  yamanote:[
+    [1560,'L',L('秋葉原電器街','Akihabara','秋葉原電気街'),L('左手招牌漸漸密集，前面是總武線的跨線橋。','Look left for the Electric Town signs and ahead for the Sobu crossing.','左手に電気街の看板、正面に総武線の高架が見えます。')],
+    [3070,'L',L('阿美橫町','Ameyoko','アメ横'),L('御徒町和上野之間，商店沿著高架延伸。','The market runs beside the viaduct from Okachimachi to Ueno.','御徒町から上野の高架沿いには商店が並びます。')],
+    [4080,'L',L('上野公園','Ueno Park','上野公園'),L('車窗外的商店街換成了上野的綠蔭。','The shops give way to the tree canopy of Ueno.','商店街を抜けると、上野の森が顔を出します。')]
+  ],
+  chuo:[
+    [1850,'F',L('神田彎道','Kanda curve','神田のカーブ'),L('快速在這裡轉往西邊，離開山手線。','The Rapid swings west away from the Yamanote tracks.','ここで山手線から離れ、西へ向かいます。')],
+    [2610,'R',L('御茶之水','Ochanomizu','御茶ノ水'),L('右側水面是神田川。','The Kanda River runs beside the right-hand windows.','右手の水面は神田川です。')],
+    [5320,'R',L('外濠','Outer moat','外濠'),L('往四谷的路上，沿著江戶城外濠前進。','The tracks follow the outer moat of Edo Castle towards Yotsuya.','江戸城の外濠に沿って四ツ谷へ進みます。')],
+    [9580,'F',L('新宿','Shinjuku','新宿'),L('路線轉向北方，高樓從前方浮現。','The rails turn north into the Shinjuku skyline.','線路は北へ向きを変え、新宿のビル街が近づきます。')]
+  ],
   keiyo:[
     [965,'R',L('荒川','Arakawa River','荒川'),L('跨越荒川河口，右邊就是東京灣。','Crossing the mouth of the Arakawa, with Tokyo Bay on your right.','荒川の河口を渡ります。右手は東京湾。')],
     [1600,'R',L('葛西臨海公園摩天輪','Kasai Rinkai Park Ferris wheel','葛西臨海公園の大観覧車'),L('日本最大級的摩天輪之一，晚上會點燈。','One of Japan’s biggest Ferris wheels, lit up at night.','日本最大級の観覧車。夜はライトアップされます。')],
