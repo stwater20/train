@@ -153,7 +153,7 @@
     map.jumpTo(opts);
   }
   // 每節車的前後端各自投影，依遠近畫側板、端面和車頂。長度是地圖示意比例。
-  function drawConsist(c, t, paint, track, zoom, pitch, width, rhythmTrain) {
+  function drawConsist(c, t, paint, track, zoom, pitch, width, djHeadlamp) {
     const count = t.sys === 'trtc' ? 4 : t.sys === 'thsr' ? 7 : 6;
     const length = Math.min(width * .78 / count, 56, 36 * 2 ** ((zoom - 15) * .57));
     const tilt = pitch * Math.PI / 180, cos = Math.cos(tilt);
@@ -161,22 +161,10 @@
     const music = window.liveBeat;
     const strength = music?.on ? music.strength : 0;
     const dj = music?.on && music.dj;
-    if (music?.on) rhythmTrain(c,track,length*count/2,Math.max(6,length*.24));
-    // 琥珀色的反光沿實際曲線掠過車廂，每小節一次，前後兩端漸淡。
+    if (dj) djHeadlamp(c,joints[count],Math.max(6,length*.24));
+    // 光色只在車身表面移動，不遮住軌道路線。
     const glint = music?.on ? music.bar * (count + 3) - 1.5 : -10;
-    if (strength > .01) {
-      const [x,y] = track((glint - count/2) * length);
-      const glow = c.createRadialGradient(x,y,0,x,y,length * 1.65);
-      glow.addColorStop(0,'#fff9d0'); glow.addColorStop(.35,'#ffc167aa'); glow.addColorStop(1,'#ffa85300');
-      c.save();
-      c.globalAlpha = strength * Math.sin(Math.PI * music.bar);
-      c.strokeStyle = glow; c.lineWidth = length * .46; c.lineCap = 'round';
-      c.shadowColor = '#ffb555'; c.shadowBlur = length * .38;
-      c.beginPath();
-      for (const [px,py] of joints) c.lineTo(px,py);
-      c.stroke();
-      c.restore();
-    }
+    // 車身、窗戶和頭燈分別依播放進度調光。
     c.save();
     c.beginPath();
     for (const [x,y] of joints) c.lineTo(x, y);
@@ -202,10 +190,13 @@
       rect(paint.s1,1,6,52,3);
       if (paint.s2) rect(paint.s2,1,8,52,1.3);
       rect(paint.cab,1,1.5,52,4.7);
-      if (sheen > .04) { c.shadowBlur = 10 * sheen; c.shadowColor = '#ffca75'; }
+      if (sheen > .04) { c.shadowBlur = (dj ? 12 : 6) * sheen; c.shadowColor = dj ? '#bdfbff' : '#ffca75'; }
       for (let k = 4; k <= 46; k += 5) {
         if ((front && k > 40) || (tail && k < 10)) continue;
-        rect(dj ? (sheen>.16 ? '#fff' : (i%2 ? '#fe8aef' : '#48edff')) : k % 2 ? '#ffd294' : '#fff1bd',k,2,3.7,3.3);
+        rect(dj ? (i%2 ? '#ec98ed' : '#7ae6ff') : k % 2 ? '#ffd294' : '#fff1bd',k,2,3.7,3.3);
+        c.globalAlpha = Math.min(1,sheen * (dj ? 2 : .5));
+        rect('#ffffff',k,2,3.7,3.3);
+        c.globalAlpha = 1;
       }
       c.shadowBlur = 0;
       for (const door of [10,39]) {
@@ -234,9 +225,10 @@
       rect(paint.s1,1,4.8,52,1.2); rect(paint.s1,1,-6,52,1.2);
       if (dj) {
         c.save();
-        c.globalAlpha=.4+music.pulse*.54;
-        c.shadowBlur=6; c.shadowColor= i%2 ? '#f827ff' : '#00ccff';
-        rect(c.shadowColor,1,-6,52,1.8); rect(c.shadowColor,1,4.2,52,1.8);
+        c.globalAlpha = Math.min(.83,.13 + sheen * 1.23 + music.pulse*.12);
+        const hue = 196 + 100 * (.5+.5*Math.sin((music.bar-i/count)*2*Math.PI));
+        const tint = 'hsl(' + hue + ',92%,69%)';
+        rect(tint,1,-5.6,52,11.2);
         c.restore();
       }
       for (const hatch of [13,30]) {
@@ -250,7 +242,7 @@
         rect('#58748e',49 - nose,-4,1.8,8);
         rect(paint.body,54 - nose,-5,nose,10);
         if (front && t.moving !== false) {
-          const reach = 50 + 38 * strength;
+          const reach = 50 + (dj ? 38 : 17) * strength;
           const beam = c.createRadialGradient(55,0,2,55,0,reach);
           beam.addColorStop(0,'#fff9cecc'); beam.addColorStop(1,'#ffce8000');
           c.fillStyle = beam; c.beginPath(); c.moveTo(53,-4); c.lineTo(55+reach,-.44*reach);

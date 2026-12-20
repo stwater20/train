@@ -568,65 +568,23 @@ function rhythmMap(m, focus, filming) {
   ctx.restore();
 }
 
-// 循著車身的實際投影畫出雙側光軌。縮小成列車圖示時以行進切線描繪。
-function rhythmTrain(c, track, half, gap) {
+// DJ 模式的粒子只從車頭向外散開，沿線保留原本的路線顏色。
+function djHeadlamp(c, pos, gap) {
   const m = window.liveBeat;
-  if (!m?.on) return;
-  const dj = m.dj, light = theme() === 'light', pulse = m.pulse;
-  const end = half + gap * (dj ? 6 : 2.8), parts = dj ? 30 : 18;
-  const rail = [];
-  let prev = track(-end), p = track(-end + 1);
-  for (let j=0;j<=parts;j++) {
-    const next = track(-end + 2*end*(j+1)/parts);
-    const dx = next[0]-prev[0], dy = next[1]-prev[1], length = Math.hypot(dx,dy) || 1;
-    rail.push([p[0],p[1],-dy/length,dx/length]);
-    prev=p; p=next;
-  }
-  c.save(); c.lineCap='round'; c.lineJoin='round';
-  const colors = dj ? ['#00efff','#ff61d7'] : light ? ['#d46200','#e88609'] : ['#ffc363','#ffe6a3'];
-  for (let side=0;side<2;side++) {
-    const dir = side?1:-1;
-    const color = colors[side], offset = (gap + (dj?6:2) + pulse*(dj?6:2.5)) * dir;
-    c.strokeStyle = c.shadowColor = color;
-    c.shadowBlur = (dj?14:7) + pulse*5;
-    c.lineWidth = (dj ? 2.4 : 1.35) + pulse * 1.5;
-    const path = new Path2D();
-    for (const [x,y,nx,ny] of rail) path.lineTo(x+nx*offset, y+ny*offset);
-    c.globalAlpha = (dj ? .47 : .17) + m.strength * .47;
-    c.stroke(path);
-    // 每拍有前後兩束光滑過，一小節走完整列車。
-    const steps = dj?4:2;
-    for (let i=0;i<steps;i++) {
-      const pos = (m.bar + i/steps + side*.06)%1;
-      const index = pos*parts, j = Math.floor(index), a = rail[j], b = rail[j+1], f = index-j;
-      const dx = b[0]-a[0], dy = b[1]-a[1];
-      const x = a[0]+dx*f+(a[2]+(b[2]-a[2])*f)*offset;
-      const y = a[1]+dy*f+(a[3]+(b[3]-a[3])*f)*offset;
-      const len = Math.max(1,Math.hypot(dx,dy));
-      const size = Math.min(half*.35, (dj ? 16 : 9)+pulse*9);
-      c.globalAlpha = Math.min(1, Math.sin(pos*Math.PI)*1.7) * (.54+.45*pulse);
-      c.strokeStyle = dj || !light ? '#fffaf1' : '#b74705';
-      c.lineWidth = (dj ? 3.6 : 2.3) + pulse;
-      c.beginPath(); c.moveTo(x,y); c.lineTo(x-dx/len*size,y-dy/len*size); c.stroke();
-    }
-  }
-  c.shadowBlur=0;
-  const [hx,hy] = track(half);
-  const radius = Math.min(65, gap*(1.7 + m.strength*1.4) + (dj?20:12)*pulse);
+  if (!m?.on || !m.dj) return;
+  const [hx,hy] = pos;
+  const radius = Math.min(58, gap*(1.8 + m.strength*1.3) + 15*m.pulse);
+  c.save();
   const lamp = c.createRadialGradient(hx,hy,0,hx,hy,radius);
-  lamp.addColorStop(0,'#fffde5'); lamp.addColorStop(.25,dj?'#8effff':'#ffd65c');
-  lamp.addColorStop(1,dj?'#099dff00':'#ef740000');
-  c.globalAlpha = .44 + pulse*.5; c.fillStyle=lamp;
+  lamp.addColorStop(0,'#fffde5'); lamp.addColorStop(.25,'#8effff'); lamp.addColorStop(1,'#099dff00');
+  c.globalAlpha = .42 + m.pulse*.48; c.fillStyle=lamp;
   c.fillRect(hx-radius,hy-radius,2*radius,2*radius);
-  if (dj) {
-    // 車頭散出的碎光，方位和生命週期都綁定樂句，回捲時可重現。
-    for (let i=0;i<28;i++) {
-      const q = (m.bar*2 + i*.618)%1, a = i*2.4 + m.phrase*tau;
-      const r = (1+q*6)*gap, v = r + (1-q)*(5+10*pulse);
-      c.lineWidth=1+2*(1-q); c.globalAlpha=(1-q)*.83;
-      c.strokeStyle = colors[i%2]; c.beginPath();
-      c.moveTo(hx+r*Math.cos(a),hy+r*Math.sin(a)); c.lineTo(hx+v*Math.cos(a),hy+v*Math.sin(a)); c.stroke();
-    }
+  for (let i=0;i<24;i++) {
+    const q = (m.bar*2 + i*.618)%1, a = i*2.4 + m.phrase*tau;
+    const r = (1+q*5)*gap;
+    c.globalAlpha=(1-q)*.9;
+    c.fillStyle = i%2 ? '#ff87ca' : '#72f4ff';
+    c.beginPath(); c.arc(hx+r*Math.cos(a),hy+r*Math.sin(a),(1.5+1.8*m.pulse)*(1-q),0,tau); c.fill();
   }
   c.restore();
 }
@@ -634,10 +592,10 @@ function rhythmTrain(c, track, half, gap) {
 function beatFx(r, nose, col, ang) {
   const music = window.liveBeat;
   if (!music?.on) return false;
-  const k = music.strength, size = Math.min(16, r);
+  const k = music.strength * (music.dj ? 1 : .4), size = Math.min(16, r);
   ctx.save();
   ctx.rotate(ang);
-  rhythmTrain(ctx,x=>[x,0],r,Math.min(14,Math.max(7,r*.34)));
+  if (music.dj) djHeadlamp(ctx,[nose,0],Math.min(14,Math.max(7,r*.34)));
   const R = size * (3.2 + k);
   const g = ctx.createRadialGradient(0, 0, size * .5, 0, 0, R);
   g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00');
@@ -678,7 +636,7 @@ function drawTrain(t, sel, filming) {
   const ang = Math.atan2(y2 - y, x2 - x);
   const s = pxPerDeg(), metro = t.sys === 'trtc', col = trainColor(t);
   if (filming && sel && s > 9000) {
-    window.liveFilm.drawConsist(ctx, t, livery(t), filmTrack(t, s), map.getZoom(), map.getPitch(), W, rhythmTrain);
+    window.liveFilm.drawConsist(ctx, t, livery(t), filmTrack(t, s), map.getZoom(), map.getPitch(), W, djHeadlamp);
     return;
   }
   const late = t.sys === 'tra' && t.live && t.delay >= 3 ? (t.delay >= 10 ? '#ff4d4d' : '#ffb23e') : null;
