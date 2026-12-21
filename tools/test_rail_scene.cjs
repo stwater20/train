@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8128';
-const lines=['enoden','hualien','keikyu','tamsui','airport','alishan','keiyo','haneda','shinkansen','yamanote','chuo'];
+const lines=['enoden','hualien','keikyu','tamsui','airport','alishan','keiyo','haneda','shinkansen','yamanote','chuo','thsr'];
 async function run(){
   const browser=await chromium.launch({channel:'chrome'});
   try{
@@ -72,7 +72,11 @@ async function run(){
       assert.equal(await options.count(),count);
       assert.equal(await options.evaluateAll(els=>new Set(els.filter(el=>!el.hidden)
         .map(el=>el.toDataURL())).size),count,'Missing or duplicate weather previews on '+line);
-      assert.ok(await page.locator('#lobbyPanel [data-env=golden]').isDisabled());
+      const locked=page.locator('#lobbyPanel [data-env=golden]');
+      assert.equal(await locked.getAttribute('data-locked'),'true');
+      await locked.click();
+      assert.equal(await locked.getAttribute('aria-expanded'),'true');
+      assert(await page.locator('.lock-details:visible progress').isVisible());
       assert.equal(await pixels(),still,'Preview changed the live artwork');
       await select(line==='alishan'?'mist':'night');
       await changed(still,true);

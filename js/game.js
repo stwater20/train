@@ -42,6 +42,7 @@ function advanceTraffic(dt){
   }
   S.sig=next;
 }
+const GRADE_A=.72,tripPoints=stationCount=>(stationCount-1)*140;
 function fresh(){
   const lead=newTraffic();
   return {phase:'title', paused:false, t:0, pos:0, v:0, acc:0, curF:0, notch:-8, eff:-8,
@@ -61,8 +62,8 @@ function penal(p,key,msg){ if(S.tour) return; p=Math.round(p*DIFF.penK); S.score
 
 /* ---------- simulation ---------- */
 // In cab-signalled gameplay, speed codes change at the section boundary.
-const limitEnd=zone=>zone.e+(ROUTE.mrt?0:TRAIN_LEN);
-const inSpeedZone=(zone,p)=>p>=zone.s&&(ROUTE.mrt?p<zone.e:p<=limitEnd(zone));
+const limitEnd=zone=>zone.e+(CAB_SIGNAL?0:TRAIN_LEN);
+const inSpeedZone=(zone,p)=>p>=zone.s&&(CAB_SIGNAL?p<zone.e:p<=limitEnd(zone));
 function currentLimit(p=S.pos){
   let lim=LINE_MAX;
   for(const L of activeLimits()) if(inSpeedZone(L,p)) lim=Math.min(lim,L.v);
@@ -77,6 +78,7 @@ function brakingAt(t,n,rain){
   return (n===9?t.eb:t.svc*n/8)*(1-.15*Number(rain||0));
 }
 function resistanceAt(v){
+  if(THSR)return v>.01 ? .01+.00014*v+.000010*v*v : 0;
   return v>.01 ? .015+.0005*v+.00009*v*v:0;
 }
 // Positive grade assists braking. Leave time for the brake to build up.
@@ -87,6 +89,7 @@ function brakeDistance(n,to=0){
 }
 function step(dt){
   S.t+=dt;
+  if(ENV.rain)S.ranInRain=true;
   if(BLOCKS.length) advanceTraffic(dt);
   const prev=S.pos, sg=S.sig, dSig=sg.pos-prev;
   if(sg.aspect==='Y' && S.warnedSignal!==sg.pos && dSig<Math.max(720,brakeDistance(4,45/3.6)+100)){
@@ -170,7 +173,7 @@ function step(dt){
   serviceStep(prev);
   if(typeof driveStep==='function'){ driveStep(dt,prev); if(S.phase!=='run') return; }
   // 新手模式：前方有較低速限、該開始減速時提醒一次
-  if(DIFF.guide && !S.tour && S.phase==='run'){ const lim=currentLimit(); const Lm=activeLimits().find(x=>x.s>S.pos && x.v<lim && x.s-S.pos<1200); S.limCue=S.limCue||{};
+  if(DIFF.guide && !S.tour && S.phase==='run'){ const lim=currentLimit(); const Lm=activeLimits().find(x=>x.s>S.pos && x.v<lim && x.s-S.pos<(THSR?10000:1200)); S.limCue=S.limCue||{};
     if(Lm && !S.limCue[Lm.s]){ const vL=Lm.v/3.6, d=Lm.s-S.pos; if(S.v>vL+0.6 && d < brakeDistance(4,vL)+40){ S.limCue[Lm.s]=true; toast(L('🔰 前方限速 '+Lm.v+'，現在開始減速','🔰 Limit '+Lm.v+' ahead — start slowing down','🔰 この先 制限 '+Lm.v+'、減速を開始'),'good'); } } }
   // 新手模式：該開始煞車時提醒一次
   if(DIFF.guide && !S.tour && !S.doors && S.phase==='run'){ const st=STATIONS[S.next]; if(st && S.cueAt!==S.next){ const d=st.pos-S.pos, need=brakeDistance(4)+25;
@@ -232,6 +235,11 @@ function action(side=0){
   if(S.practice){endPractice();return;}
   if(typeof driveDoorsOpen==='function') driveDoorsOpen();
   S.doors=true; doorSound(true); S.dwell = S.next>=STATIONS.length-1 ? 3 : st.overtake ? 16 : 7.5; S.boarded[S.next]=S.t;
+  // Regulate early running at intermediate stops. Include the buzzer in the
+  // measured leg, not the dwell. Late trains can still recover at the next stop.
+  if(timedRoute&&!DIFF.guide&&S.next<STATIONS.length-1){
+    S.dwell=Math.max(S.dwell,Math.min(32,st.dep-S.t));
+  }
   serviceStop();
   if(S.notch>=0) S.notch=-4;
   renderLever(); extrasStop(st,err);
@@ -264,6 +272,7 @@ function whistle(){
   }catch(e){}
 }
 function togglePause(){
+  if(S.film){scenic.pause();return;}
   if(S.phase!=='run') return;
   if(curOv==='help'){ closeHelp(); return; }
   S.paused=!S.paused;
@@ -278,7 +287,7 @@ async function startGame(tut=false,options={}){
   S=fresh(); S.phase='run'; S.tut=tut===true; S.tour=options.mode==='tour';
   hideOverlay(); beginService(options); if(ENV.key==='showers')applyEnv(); renderLever(); setPlaying(true);
   extrasStart(); if(typeof driveStart==='function') driveStart(); if(typeof eggStart==='function') eggStart();
-  if(S.tour) tourBegin(options.ride);
+  if(S.tour){ tourBegin(options.ride); if(options.film)scenic.begin(); }
   else if(S.practice) toast(stName(STATIONS[S.next])+' · '+L('停穩後按開門','Open doors after stopping','停車後にドア開'));
   else if(jobText[S.job.mode]) toast(jobText[S.job.mode]);
   else if(S.tut) tutStart();
@@ -356,7 +365,7 @@ const HELP_ZH=`<div class="helphead"><div><p class="eyebrow">區間車司機手�
   <p>停車誤差在 0.5 m 內 <b>+100</b>，1 m 內 +80，3 m 內 +55，8 m 內 +25，15 m 內 +5。衝過停車位置 15 m 以上算<b>過站，−60</b>。停太前面（還差 15 m 以上）則不能開門，要再慢慢往前移。</p></section>
 <section><h3>速限</h3>
   <ul>
-    ${ROUTE.mrt?'<li>確認車門關妥即可起步。以駕駛台的 <b>ATP 速限</b>為準，看到速限提高後再加速。</li>':`<li>路旁白底黑字的數字牌是<b>限速標</b>，畫斜線的牌子是<b>解除標</b>。本線沒有其他限制時為 ${LINE_MAX} km/h。</li>
+    ${ATC?'<li>請依車內 ATC 速限行駛，留意下一段限速與煞車距離。</li>':ROUTE.mrt?'<li>確認車門關妥即可起步。以駕駛台的 <b>ATP 速限</b>為準，看到速限提高後再加速。</li>':`<li>路旁白底黑字的數字牌是<b>限速標</b>，畫斜線的牌子是<b>解除標</b>。本線沒有其他限制時為 ${LINE_MAX} km/h。</li>
     <li>過了解除標還不能馬上加速：要等<b>整列車尾端</b>也通過才解除，列車長 ${TRAIN_LEN} m。「目前限速」下方會顯示還剩幾公尺。</li>`}
     <li>超速 1 km/h 以上，每秒扣 2 分。超速 5 km/h 以上，<b>ATP 會強制煞車並扣 30 分</b>，降到限速以下才會交還控制。</li>
   </ul></section>
@@ -366,7 +375,7 @@ const HELP_ZH=`<div class="helphead"><div><p class="eyebrow">區間車司機手�
     <li><b>黃燈</b>：注意運轉，通過前減至 45 km/h，維持到下一架號誌，再依燈號行駛。</li>
     <li><b>紅燈</b>：前方有列車，必須在號誌前停車等待，燈號會轉黃。衝太快時 ATP 會緊急煞車並扣 30 分，闖過紅燈扣 150 分。</li>
   </ul>
-  <p>花東線的閉塞號誌依前車位置顯示。前車車尾出清後，紅燈轉黃，下一區間也出清後才轉綠。號誌位置與編號為遊戲設定。</p><p>花蓮站等左前方月台末端的開車燈亮起，其他站等車長哨音。按 <kbd>C</kbd> 或點提示喚呼「出發 All Right！」。</p></section>
+  <p>花東線的閉塞號誌依前車位置顯示。前車車尾出清後，紅燈轉黃，下一區間也出清後才轉綠。綠、黃、紅燈依序喚呼「閉塞 All Right」、「閉塞注意」、「閉塞險阻」。各停車點前 500 公尺左側有白底藍字「五百米」牌，提示距離。號誌位置與編號為遊戲設定。</p><p>花蓮站等左前方月台末端的開車燈亮起，其他站等車長哨音。按 <kbd>C</kbd> 或點提示喚呼「出發 All Right！」。</p></section>
 <section><h3>京急本線</h3>
   <ul>
     <li>品川往立會川。品川是高架車站，出站後是急彎（限速 45 km/h），接著下到地面經過北品川的平交道，再爬上高架。</li>
@@ -453,8 +462,8 @@ function showOverlay(kind){
     document.getElementById('ovHelp').addEventListener('click',openHelp);
   } else {
     ovCard.className='card';
-    const max=(STATIONS.length-1)*140;
-    const sc=S.score, g = sc>=max*0.86?'S':sc>=max*0.72?'A':sc>=max*0.54?'B':sc>=max*0.32?'C':'D';
+    const max=tripPoints(STATIONS.length);
+    const sc=S.score, g = sc>=max*0.86?'S':sc>=max*GRADE_A?'A':sc>=max*0.54?'B':sc>=max*0.32?'C':'D';
     const rows=S.log.map(r=> r.miss
       ? `<tr><td>${nameOf(r.name)}</td><td class="num">${L('過站','Overran','通過')}</td><td>—</td><td>—</td><td class="num">${r.total}</td></tr>`
       : `<tr><td>${nameOf(r.name)}</td><td class="num">${fmtErr(r.err)}</td><td>${trWord(r.rank)}</td><td>${trWord(r.trank)} ${r.late>0?'+':'−'}${fmtDur(r.late)}</td><td class="num">+${r.total}</td></tr>`).join('');

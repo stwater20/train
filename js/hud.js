@@ -3,13 +3,13 @@
 
 /* ---------- gauge ---------- */
 const gcv=document.getElementById('gauge'), g=gcv.getContext('2d');
-const gaugeMax=ROUTE.lineMax<=40?40:ROUTE.lineMax<=60?60:120;
+const gaugeMax=THSR?350:ROUTE.lineMax<=40?40:ROUTE.lineMax<=60?60:120;
 const dialStart=Math.PI*.75, dialEnd=Math.PI*2.25;
 const dialAngle=v=>dialStart+(dialEnd-dialStart)*clamp(v/gaugeMax,0,1);
 
 // 3D 駕駛台和螢幕儀表共用刻度。靜態錶面只需在尺寸改變時重畫。
 function paintDialFace(ctx,size){
-  const r=size/2, step=gaugeMax===40?1:5, major=gaugeMax===40?5:10;
+  const r=size/2, step=gaugeMax===40?1:5, major=THSR?50:gaugeMax===40?5:10;
   ctx.save();
   ctx.translate(r,r);
   ctx.scale(r/100,r/100);
@@ -30,7 +30,7 @@ function paintDialFace(ctx,size){
     const angle=dialAngle(v), x=Math.cos(angle), y=Math.sin(angle), long=v%major===0;
     ctx.strokeStyle=long?'#f0f4f6':'#8ea4b4'; ctx.lineWidth=long?1.8:1;
     ctx.beginPath(); ctx.moveTo(x*86,y*86); ctx.lineTo(x*(long?75:81),y*(long?75:81)); ctx.stroke();
-    if(v%(gaugeMax===120?20:10)===0){
+    if(v%(THSR?50:gaugeMax===120?20:10)===0){
       ctx.fillStyle='#d5dfe7'; ctx.fillText(v,x*61,y*61);
     }
   }
@@ -104,13 +104,13 @@ function hud(now){
     el.slack.classList.toggle('warn',slack<0);
   }
   el.limit.textContent=lim; el.hLim.textContent=lim;
-  let sub=ROUTE.mrt?'ATP · km/h':'km/h'; const p=S.pos;
-  if(!ROUTE.mrt)for(const Lm of activeLimits()) if(p>Lm.e && p<=Lm.e+TRAIN_LEN && Lm.v===lim){ sub=L('尾端通過還需 ','Rear clears in ','最後尾通過まで ')+Math.ceil(Lm.e+TRAIN_LEN-p)+' m'; }
+  let sub=ATC?'ATC · km/h':ROUTE.mrt?'ATP · km/h':'km/h'; const p=S.pos;
+  if(!CAB_SIGNAL)for(const Lm of activeLimits()) if(p>Lm.e && p<=Lm.e+TRAIN_LEN && Lm.v===lim){ sub=L('尾端通過還需 ','Rear clears in ','最後尾通過まで ')+Math.ceil(Lm.e+TRAIN_LEN-p)+' m'; }
   if(S.yellowUntil>0 && p<S.yellowUntil && lim===45) sub=L('黃燈注意運轉','Yellow: caution','注意運転');
   el.limitSub.textContent=sub;
   el.limit.classList.toggle('warn',S.v*3.6>lim+1);
   const dSig=S.sig.pos-p;
-  if(ROUTE.mrt){
+  if(CAB_SIGNAL){
     el.sig.className='lamp '+(S.doors?'Y':'G');
     el.sig.lastChild.textContent=S.doors?L('開門','Open','開扉'):L('關妥','Closed','閉扉');
     el.sigSub.textContent=S.doors?L('動力鎖定','Power locked','力行不可'):L('動力允許','Power enabled','力行可');
@@ -136,7 +136,7 @@ function hud(now){
   items.sort((a,b)=>a[0]-b[0]);
   el.ahead.innerHTML = items.length ? items.slice(0,2).map(([d,t])=>'<div>'+t+' · <span>'+Math.round(d)+' m</span></div>').join('') : '<div>'+L('線路淨空','Line clear','前方異常なし')+'</div>';
   el.door.textContent=L('車門 ','Doors ','ドア ')+(S.doors?L('開','open','開'):L('關','closed','閉')); el.door.classList.toggle('on',S.doors);
-  const atp=S.atpOver||S.atpSig||S.spad; el.atp.textContent= atp ? L('ATP 介入','ATP active','ATP作動') : L('ATP 正常','ATP normal','ATP正常'); el.atp.classList.toggle('alert',atp);
+  const atp=S.atpOver||S.atpSig||S.spad; el.atp.textContent= ATC?(atp?L('ATC 介入','ATC active','ATC作動'):L('ATC 正常','ATC normal','ATC正常')):atp ? L('ATP 介入','ATP active','ATP作動') : L('ATP 正常','ATP normal','ATP正常'); el.atp.classList.toggle('alert',atp);
   const bc=brakePressure(); el.bc.textContent='BC '+bc+' kPa'; el.bc.classList.toggle('on',bc>20);
   const gr=gradeAt(p); el.grade.textContent=L('坡度 ','Grade ','勾配 ')+(gr>0?'+':'')+gr+'‰'+(ROUTE.key==='alishan'?L(' · 海拔 ',' · alt. ',' · 標高 ')+altitude(p).toLocaleString()+' m':''); el.grade.classList.toggle('on',gr!==0);
   el.slip.hidden=!S.slip; el.slip.classList.toggle('alert',!!S.slip);

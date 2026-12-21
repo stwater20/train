@@ -60,7 +60,7 @@ async function main(){
           driveStart();
         }
         for(const train of TRAINS[ROUTE.key]){
-          pickTrain(train);
+          configureTrain(train); // exercise physics for locked stock too
           if(ROUTE.key==='hualien'){
             const table={emu500:[2.88,2.84,3.12],emu800:[2.52,4.32,4.68],emu900:[2.52,4.32,4.68],emu3000:[2.52,3.6,4.32]};
             const rates=[tractionAt(TRAIN,1),brakingAt(TRAIN,8,false),brakingAt(TRAIN,9,false)];
@@ -73,11 +73,14 @@ async function main(){
           }
           for(const weather of ['morning','rain']){
             ENV=ENVS[weather];
-            setDiff(weather==='rain'?'pro':'easy');
+            setDiff(weather==='rain'||DJP||THSR?'pro':'easy');
             start('tour');
-            for(let frame=0;frame<1800*60&&S.phase==='run';frame++){
+            for(let frame=0;frame<(THSR?12000:1800)*60&&S.phase==='run';frame++){
               tourDrive();
               step(1/60);
+            }
+            if((DJP||THSR)&&S.log.some(r=>r.trank==='延誤')){
+              throw Error('Unreachable timetable '+train.key+'/'+weather+' '+JSON.stringify(S.log.map(r=>[r.name,Math.round(r.late)])));
             }
             const ok=S.phase==='end'&&S.log.length===stopCount&&
               S.log.every(r=>!r.miss&&Math.abs(r.err)<=1.5);
@@ -108,6 +111,7 @@ async function main(){
           if(currentLimit(z.e-.1)!==z.v||currentLimit(z.e)!==LINE_MAX)throw Error('Metro work zone limit');
         }else if(ROUTE.key==='hualien'){
           start('regular');
+          if(['G','Y','R'].map(aspect=>CALLS.sig(aspect).zh).join('/')!=='閉塞 All Right！/閉塞注意！/閉塞險阻！')throw Error('Block call mismatch');
           if(S.depOK||!inSpeedZone(LIMITS[0],LIMITS[0].e+1))throw Error('Railway departure or rear clearance');
         }
 

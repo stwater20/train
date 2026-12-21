@@ -151,6 +151,25 @@ const ROUTES = {
     signal:null,
     grades:[ {s:-800,e:300,g:0}, {s:300,e:650,g:6}, {s:650,e:1050,g:0}, {s:1050,e:1450,g:-6}, {s:1450,e:2050,g:0}, {s:2050,e:2350,g:5}, {s:2350,e:2650,g:-5}, {s:2650,e:99999,g:0} ],
   },
+  thsr:{
+    key:'thsr',cars:12,cabSignal:true,name:L('台灣高鐵','Taiwan High Speed Rail','台湾高鉄'),
+    title:L('台灣高鐵駕駛室','THSR cab','台湾高鉄の運転台'),
+    train:L('700T 型 12 輛','12-car 700T','700T型 12両'),
+    desc:L('南港至左營・各站停靠','Nangang to Zuoying · All stops','南港から左営・各駅停車'),
+    trainLen:304,lineMax:300,gauge:1.435,electric:true,double:true,elevated:true,visElevate:true,
+    elev0:0,elevScale:1,platLen:345,railLen:50,sunMap:'south',oppDest:'南港',
+    power:.56,ebDecel:1,brakeStep:.098,envs:['morning','dusk','night','rain'],
+    stations:THSR_STOPS,curves:[],crossings:[],signal:null,
+    // Simplified cab codes, neutral station sections and representative grades for the game.
+    limits:[[0,1600,70],[1600,6900,120],[6900,11600,80],[11600,14900,110],[14900,18300,80],
+      [18300,21600,160],[21600,28900,230],[339000,344000,230],[344000,346800,160],[346800,349000,80],
+      ...THSR_STOPS.slice(3,-1).flatMap(s=>[[s.pos-4700,s.pos-1700,220],[s.pos-1700,s.pos+1300,125]])]
+      .sort((a,b)=>a[0]-b[0]).map(([s,e,v])=>({s,e,v})),
+    grades:[[18000,20900,10],[21600,27100,13],[30900,37900,-7],[49300,55000,6],[66500,71000,-10],
+      [84500,90800,10],[93800,99200,-11],[113000,120000,9],[131000,138000,-8],[144000,152000,8],
+      [154000,162000,-8],[171000,180000,-6],[187000,192000,6],[201000,206000,-6],[260000,264000,3],
+      [272000,276000,-3],[326000,332000,4],[336000,342000,-4]].map(([s,e,g])=>({s,e,g}))
+  },
   haneda:{
     key:'haneda', cars:6, name:L('京急空港線','Keikyū Airport Line','京急空港線'), title:L('羽田機場線駕駛室','Haneda Airport Cab','京急空港線運転台'),
     train:L('京急 1000 形 6 輛','6-car Keikyū 1000','京急1000形 6両'), desc:L('京急蒲田出發・羽田機場各航廈','Keikyū Kamata to Haneda Airport','京急蒲田発・羽田空港へ'),
@@ -170,7 +189,7 @@ const ROUTES = {
     grades:[{s:975,e:1720,g:-27},{s:2030,e:2430,g:20},{s:2640,e:3070,g:-25}],
   },
   shinkansen:{
-    key:'shinkansen',cars:16,name:L('東海道新幹線','Tokaido Shinkansen','東海道新幹線'),title:L('新幹線駕駛室','Shinkansen Cab','新幹線運転台'),
+    key:'shinkansen',cabSignal:true,cars:16,name:L('東海道新幹線','Tokaido Shinkansen','東海道新幹線'),title:L('新幹線駕駛室','Shinkansen Cab','新幹線運転台'),
     train:L('N700S 16 輛','16-car N700S','N700S 16両'),desc:L('東京出發・品川停車','Tokyo to Shinagawa','東京発・品川停車'),
     trainLen:400,lineMax:110,gauge:1.435,electric:true,double:true,elevated:true,jpSign:true,oppDest:'東京',continues:true,dest:{name:'新大阪',en:'Shin-Osaka',ja:'新大阪'},
     elev0:10,elevScale:1,railLen:100,platLen:435,sunMap:'south',envs:['morning','dusk','night','rain'],
@@ -205,7 +224,7 @@ for(const key of ['yamanote','chuo']){
   const loop=key==='yamanote',cars=loop?11:12;
   const legs=loop?[0,104,77,87,68,95,93]:[0,104,117,233,214];
   ROUTES[key]={
-    key,cars,tokyoJR:true,jpSign:true,continues:true,double:true,electric:true,elevated:true,visElevate:true,
+    key,cars,cabSignal:loop,tokyoJR:true,jpSign:true,continues:true,double:true,electric:true,elevated:true,visElevate:true,
     color:loop?'#76ac29':'#e35c19',
     name:loop?L('JR 山手線','JR Yamanote Line','JR山手線'):L('JR 中央線快速','JR Chuo Rapid','JR中央線快速'),
     title:loop?L('山手線駕駛室','Yamanote Line Cab','山手線運転台'):L('中央線快速駕駛室','Chuo Rapid Cab','中央線快速運転台'),
@@ -226,9 +245,9 @@ for(const key of ['yamanote','chuo']){
   };
 }
 let ROUTE = LANG==='ja' ? ROUTES.enoden : ROUTES.hualien; // 日文版預設先開江之電
-try{ const k=JSON.parse(localStorage.getItem('cabRoute')); if(ROUTES[k]) ROUTE=ROUTES[k]; }catch(e){}
+try{ const k=JSON.parse(localStorage.getItem('cabRoute')); if(Object.hasOwn(ROUTES,k)) ROUTE=ROUTES[k]; }catch(e){}
 /* 路線專屬網頁（例如 /ja/enoden/）會指定路線 */
-if(ROUTES[window.FORCE_ROUTE]){ ROUTE=ROUTES[window.FORCE_ROUTE]; try{ localStorage.setItem('cabRoute',JSON.stringify(ROUTE.key)); }catch(e){} }
+if(Object.hasOwn(ROUTES,window.FORCE_ROUTE)){ ROUTE=ROUTES[window.FORCE_ROUTE]; try{ localStorage.setItem('cabRoute',JSON.stringify(ROUTE.key)); }catch(e){} }
 // A custom interval is not one of the permanent routes in the achievement book.
 if(typeof metroRoute==='function') ROUTE=metroRoute(ROUTES.tamsui,location.search);
 function pagePath(lang,route){ return (lang==='zh'?'/':'/'+lang+'/')+(route?route+'/':''); }
@@ -241,14 +260,47 @@ function lobbyURL(lang,route){
 let TRAIN_LEN = ROUTE.trainLen;
 const STATIONS = ROUTE.stations;
 /* 時刻表：依難度模式放寬或收緊 */
-function buildSchedule(k){ let t=0; STATIONS[0].dep=0; for(let i=1;i<STATIONS.length;i++){ t+=Math.round(STATIONS[i].leg*k); STATIONS[i].arr=t; t+=15; STATIONS[i].dep=t; } }
-buildSchedule(1);
+// Per-leg running seconds measured in the simulator. Include the departure signal,
+// braking and the full train clearing speed boards. Dwell is budgeted separately.
+const timedRuns={
+  yamanote:[[119,72,86,69,100,95],[125,79,93,74,106,102]],
+  chuo:[[120,127,256,243],[126,131,264,250]],
+  keiyo:[[130,92,96,92],[137,101,104,100]],
+  haneda:[[104,92,71,78,91,131],[109,98,76,84,98,137]],
+  keikyu:[[81,73,76,64,75],[86,79,81,71,82]],
+  enoden:[[149,111,124,172],[155,116,129,175]],
+  shinkansen:[[392],[398]],
+  thsr:[[420,355,654,641,556,956,554,507,612,971,631],[431,366,681,668,583,982,582,535,639,998,644]]
+};
+const timedRoute=timedRuns[ROUTE.key];
+function buildSchedule(k,train,weather,mode){
+  let t=0;
+  STATIONS[0].dep=0;
+  const wet=!!(weather?.rain||weather?.key==='showers');
+  const older=ROUTE.key==='keiyo'&&train&&train.key!=='e233';
+  for(let i=1;i<STATIONS.length;i++){
+    const st=STATIONS[i];
+    let run=st.leg*k;
+    if(timedRoute){
+      const measured=timedRoute[+wet][i-1]+(older?(wet?6:5):0);
+      const margin=THSR?12:Math.min(12,Math.max(6,Math.ceil(measured*.055)));
+      const extra=mode==='works'? (THSR?30:12) : mode==='peak'? (THSR?18:5) : 0;
+      run=measured+margin+extra+(k>1?Math.min(THSR?55:32,measured*(k-1)):0);
+    }
+    t+=Math.round(run);
+    st.arr=t;
+    t+=st.overtake?21:mode==='peak'?21:15;
+    st.dep=t;
+  }
+}
 const END = STATIONS[STATIONS.length-1].pos;
 const LINE_MAX = ROUTE.lineMax;
 const LIMITS = ROUTE.limits;
 const CURVES = ROUTE.curves;
 const CROSSINGS = ROUTE.crossings;
+const THSR=ROUTE.key==='thsr', CAB_SIGNAL=!!(ROUTE.mrt||ROUTE.cabSignal);
 const TRA_LINE=ROUTE.key==='hualien';
+const ATC=!!ROUTE.cabSignal;
 const BLOCKS=(ROUTE.blocks||[]).map((pos,i)=>({pos,number:12+i*2,end:ROUTE.blocks[i+1]??END+300}));
 /* 鳴笛標：平交道前 300 m；如果落在月台上，就移到月台開始之前 */
 const WHISTLES = CROSSINGS.map(c=>{ const PLx=ROUTE.platLen||215; let ws=c-300; const st=STATIONS.find(x=>ws>x.pos-PLx-10 && ws<x.pos+35); if(st) ws=st.pos-PLx-12; return ws; });
@@ -306,13 +358,12 @@ function setStyle(k){
 const DIFFS = {
   easy:{key:'easy', icon:'🔰', name:L('新手','Beginner','初心者'), desc:L('時刻表寬鬆、扣分減半、提示煞車點與預計停車位置，不會空轉','Relaxed timetable, half penalties, braking cues and predicted stop point, no wheel slip','ゆとりダイヤ・減点半分・ブレーキ開始の合図と停止予測あり・空転なし'),
         timeK:1.15, penK:0.5, atp:5, guide:true, gauge:80, slip:false},
-  pro: {key:'pro', icon:'🎯', name:L('專業','Pro','上級'), desc:L('實際時刻表、扣分加重、ATP 超速 3 km/h 就介入，停車誤差尺只在最後 20 m 出現','Real timetable, heavier penalties, ATP at +3 km/h, stop gauge only in the last 20 m','実ダイヤ・減点増・ATP は +3 km/h で作動・停止誤差ゲージは最後の 20 m だけ'),
+  pro: {key:'pro', icon:'🎯', name:L('專業','Pro','上級'), desc:L('模擬時刻表、扣分加重、ATP 超速 3 km/h 就介入，停車誤差尺只在最後 20 m 出現','Simulated timetable, heavier penalties, ATP at +3 km/h, stop gauge only in the last 20 m','模擬ダイヤ・減点増・ATP は +3 km/h で作動・停止誤差ゲージは最後の 20 m だけ'),
         timeK:1.0, penK:1.5, atp:3, guide:false, gauge:20, slip:true},
 };
 let DIFF = DIFFS.easy;
-try{ const k=JSON.parse(localStorage.getItem('cabDiff')); if(DIFFS[k]) DIFF=DIFFS[k]; }catch(e){}
-function setDiff(k){ DIFF=DIFFS[k]||DIFFS.easy; try{ localStorage.setItem('cabDiff',JSON.stringify(DIFF.key)); }catch(e){} buildSchedule(DIFF.timeK); }
-buildSchedule(DIFF.timeK);
+try{ const k=JSON.parse(localStorage.getItem('cabDiff')); if(Object.hasOwn(DIFFS,k)) DIFF=DIFFS[k]; }catch(e){}
+function setDiff(k){ DIFF=Object.hasOwn(DIFFS,k)?DIFFS[k]:DIFFS.easy; try{ localStorage.setItem('cabDiff',JSON.stringify(DIFF.key)); }catch(e){} buildSchedule(DIFF.timeK,TRAIN,ENV); }
 
 /* ---------- 車種：每條路線一輛預設、一輛靠成就解鎖 ---------- */
 // Consist lengths (m), 中華技術 152「多車種、車型」表 1, coupler to coupler.
@@ -380,6 +431,7 @@ const TRAINS = {
 const railReport='https://www.rb.gov.tw/public/upimgs/A00/112/7-鐵道車輛整車設計自主提升計畫先期研析與規劃全期成果報告.pdf#page=30';
 const rates=(acc,vb,svc,eb)=>[acc/3.6,vb,svc/3.6,eb/3.6,0];
 const SPECS={
+  t700:[.56,32,.78,1,1],
   n700s:[.72,24,.84,1.05,1],
   emu800:rates(2.52,13.9,4.32,4.68), emu900:rates(2.52,13.9,4.32,4.68),
   emu500:rates(2.88,11,2.84,3.12), emu3000:rates(2.52,8.3,3.6,4.32),
@@ -396,6 +448,7 @@ const SPECS={
 TRAINS.yamanote=[{key:'e235',name:L('E235 系 0 番台','E235-0 series','E235系0番台'),power:.83,brakeStep:.145,ebDecel:1.4,sound:'vvvf',pitch:1.14,frame:'#14231f'}];
 TRAINS.chuo=[{key:'e233chuo',name:L('E233 系 0 番台','E233-0 series','E233系0番台'),power:.83,brakeStep:.139,ebDecel:1.35,sound:'vvvf',pitch:1.02,frame:'#20222a'}];
 TRAINS.haneda=[{...TRAINS.keikyu[0]}];
+TRAINS.thsr=[{key:'t700',name:'700T',sound:'vvvf',pitch:.76,frame:'#2a3034'}];
 TRAINS.shinkansen=[{key:'n700s',name:'N700S',power:.72,brakeStep:.105,ebDecel:1.05,sound:'vvvf',pitch:.82,frame:'#102637'}];
 if(ROUTE.metro){
   const fleet={
@@ -422,6 +475,7 @@ function formationText(t){
 }
 function configureTrain(t){
   TRAIN=t;
+  buildSchedule(DIFF.timeK,t,ENV);
   Object.assign(ROUTE,{power:t.power, brakeStep:t.brakeStep, ebDecel:t.ebDecel});
   if(TRA_LINE){
     TRAIN_LEN=t.length;
@@ -463,7 +517,19 @@ function tokyoCorridor(track){
   }
   return {bearing,left,right,lots};
 }
-const corridor=ROUTE.metro?null:ROUTE.tokyoJR?tokyoCorridor(TOKYO_TRACK[ROUTE.key]):RAIL_MAP[ROUTE.key];
+function highSpeedCorridor(){
+  const n=1+END/10, bearing=new Float64Array(n);
+  let cover='';
+  for(let i=0;i<n;i++){
+    const k=Math.floor(i/10), t=(i%10)/10;
+    bearing[i]=(THSR_HEAD[k]-THSR_HEAD[0]+((THSR_HEAD[k+1]??THSR_HEAD[k])-THSR_HEAD[k])*t)/10;
+    const s=i*10;
+    cover+=s<23000||s>341000||STATIONS.some(st=>Math.abs(st.pos-s)<1700)?'U':
+      s>85000&&s<162000?'T':'F';
+  }
+  return {bearing,left:cover,right:cover,lots:[]};
+}
+const corridor=THSR?highSpeedCorridor():ROUTE.metro?null:ROUTE.tokyoJR?tokyoCorridor(TOKYO_TRACK[ROUTE.key]):RAIL_MAP[ROUTE.key];
 function kAt(p){
   if(corridor){
     const i=Math.floor(p/10), angles=corridor.bearing;

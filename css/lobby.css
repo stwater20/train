@@ -17,15 +17,12 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .lobby .platform{width:min(1280px,100% - 2 * var(--gutter));margin-inline:auto}
 .li-icon{display:block;width:20px;height:20px;flex:none}
 .lobby-head{background:var(--bg);padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--line)}
-.lobby-head .platform,.lobby-logo,.lobby-nav,.lobby-nav button,.lobby-tools,.lobby-tools label,.lobby-tools button{display:flex;align-items:center}
+.lobby-head .platform,.lobby-logo,.lobby-tools,.lobby-tools label,.lobby-tools button{display:flex;align-items:center}
 .lobby-head .platform{height:78px;justify-content:space-between;gap:24px}
 .lobby-logo{gap:9px;line-height:1.18;font-size:21px;letter-spacing:.04em;font-weight:900;white-space:nowrap}
 .lobby-logo svg{width:49px;height:46px}
 .lobby-logo small{display:block;font:700 10px/1 Arial,sans-serif;letter-spacing:.2em;margin-top:6px}
-.lobby-nav{height:100%;gap:clamp(22px,3vw,50px)}
-.lobby-nav button{gap:8px;height:100%;font-weight:700;position:relative;white-space:nowrap}
-.lobby .lobby-nav [aria-current],.lobby .lobby-nav button:hover,.lobby .lobby-tools button:hover,.lobby-tools label:hover{color:var(--amber)}
-.lobby-nav [aria-current]:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--amber);border-radius:4px}
+.lobby .lobby-tools button:hover,.lobby-tools label:hover{color:var(--amber)}
 .lobby-tools{gap:4px;font-weight:600}
 .lobby-tools button{justify-content:center;width:40px;height:44px}
 .lobby-tools .li-icon{width:22px;height:22px}
@@ -233,8 +230,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 @media(max-width:1180px){
   .lobby{--gutter:max(4vw,env(safe-area-inset-left),env(safe-area-inset-right))}
   .lobby-head .platform{height:70px;gap:12px}
-  .lobby-nav{gap:20px}
-  .lobby-nav button{font-size:14px;gap:6px}
   .lobby-tools{gap:0;font-size:14px}
   .lobby-tools label{padding-left:16px;margin-left:4px}
   .lobby-tools .li-icon{width:20px}
@@ -248,7 +243,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   :lang(en) .journey .line-title h1{font-size:4.3vw}
 }
 @media(max-width:1040px){
-  .lobby-nav button svg{display:none}
   .lobby .depart-buttons button:is(#ovGo,#ovRide){min-width:0;padding-inline:23px;font-size:16px}
   .depart-buttons{gap:12px}
   #cabPicks small{font-size:12px}
@@ -275,8 +269,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .lobby-logo{font-size:18px}
   .lobby-logo svg{width:42px}
   .lobby-logo small{font-size:9px;letter-spacing:.18em;margin-top:4px}
-  .lobby-nav{order:3;grid-column:1/-1;justify-content:space-around;gap:2px;height:46px;border-top:1px solid var(--line)}
-  .lobby-nav button svg{display:block;width:18px}
   .lobby .depart-buttons button:is(#ovGo,#ovRide){padding-inline:17px;font-size:15px;gap:7px;min-height:48px}
   .line-stats>*+*:before{margin:0 4px 0 10px}
   .line-stats{font-size:13px}
@@ -347,7 +339,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   :lang(en) .lobby .journey .line-title h1{font-size:32px}
   :lang(en) .termini{font-size:17px}
   :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovRide){font-size:14px}
-  :lang(en) .lobby-nav button svg,:lang(ja) .lobby-nav button svg{display:none}
   :lang(en) .lobby .line-tools,:lang(ja) .lobby .line-tools{display:grid;grid-template-columns:1fr auto;gap:10px}
   :lang(en) .countries,:lang(ja) .countries{grid-row:2}
 }
@@ -361,9 +352,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .lobby-tools{gap:0}
   .lobby-tools label{margin-left:2px;padding-left:12px}
   .lobby-tools label .li-icon:last-of-type{width:12px}
-  .lobby-nav{justify-content:space-between}
-  .lobby-nav button{font-size:13px;gap:4px}
-  .lobby-nav button svg{width:16px}
   .lobby #cabPicks button{padding:10px 13px;gap:9px}
   #cabPicks svg:first-child{width:21px;height:23px}
   #cabPicks svg:last-child{width:14px}
@@ -382,7 +370,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   #lobbyPanel{padding:16px}
   :lang(en) .lobby-logo{font-size:16px}
   :lang(ja) .lobby-logo{font-size:14px}
-  :lang(ja) .lobby-nav button{font-size:12px}
 }
 @media(max-width:450px){
   :lang(ja) .lobby-tools label span,:lang(en) .lobby-tools label span{display:none}
@@ -396,19 +383,17 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .lobby .countries button{padding-inline:10px}
   .lobby .line-tools{gap:9px}
   .lobby .journey .postmark{width:35px}
-  .lobby-nav button{font-size:12px}
   :lang(ja) .lobby-logo{font-size:12px}
   :lang(ja) .lobby-logo svg{width:30px}
   :lang(ja) .lobby-tools label span{display:none}
 }
 @media(max-width:360px){
-  .lobby-tools label span,.lobby-nav button svg,.lobby .journey .postmark{display:none}
+  .lobby-tools label span,.lobby .journey .postmark{display:none}
   .lobby-tools button{width:31px}
   .lobby-tools label{padding-left:5px}
   .lobby-logo{gap:4px}
   :lang(ja) .lobby-logo{letter-spacing:-.025em}
   :lang(en) .journey .journey-copy .termini,:lang(ja) .journey .journey-copy .termini{font-size:14px;gap:8px}
-  .lobby-nav button{font-size:11px}
   .line-stats{gap:0;font-size:13px}
   .line-stats>*+*:before{margin:0 2px 0 8px}
   .lobby .countries button{padding-inline:7px;font-size:12px}
@@ -527,4 +512,160 @@ html[data-theme=light] body:not(.playing) .lobby .japan-entry b{color:#28664f}
   .lobby footer .project-gift{margin-left:34px}
   .lobby footer .project-support{gap:10px;margin-bottom:8px}
   .lobby footer .project-star{align-items:flex-start;font-size:14px}
+}
+
+/* Main navigation. The station sign stays legible on either theme. */
+.lobby-head{position:relative;z-index:6;background:var(--panel);box-shadow:0 1px 4px #071c2810}
+.lobby-head .platform{height:76px;gap:18px}
+.lobby .lobby-logo{color:var(--ink);gap:12px;font-size:20px;letter-spacing:.035em}
+.lobby-logo .rail-symbol{width:49px;height:46px;--sun:#ffb644;flex:none}
+html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
+.lobby .lobby-logo small{color:var(--muted);font-weight:700;letter-spacing:.22em}
+.station-nav,.station-nav>:is(a,button),.guide-group>button{display:flex;align-items:center}
+.station-nav{font-size:15px;gap:clamp(8px,1.55vw,25px)}
+.lobby .station-nav>:is(a,button),.lobby .guide-group>button{gap:7px;min-height:44px;font-weight:680;white-space:nowrap;padding-inline:6px;border-radius:6px}
+.station-nav .li-icon{width:14px;height:14px;transition:transform .2s ease}
+.station-nav [aria-expanded=true] .li-icon{transform:rotate(180deg)}
+.lobby .station-nav :is(button,a):is(:hover,:focus-visible,[aria-expanded=true]){color:var(--amber);background:var(--selected)}
+.nav-map::before{content:"";width:7px;height:7px;border-radius:50%;background:#3ba47b;box-shadow:0 0 0 3px #39a6781c}
+.career-link b{padding:3px 6px;background:var(--selected);color:var(--amber);font:700 12px/1.3 var(--f-body);border-radius:4px;font-variant-numeric:tabular-nums}
+.lobby .menu-toggle,#guideLinks,.lobby .station-nav [hidden]{display:none}
+.guide-group{position:relative}
+#guideToggle[aria-expanded=true]+#guideLinks{display:grid}
+#guideLinks{position:absolute;z-index:4;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(460px,88vw);padding:22px;grid-template-columns:1fr 1fr;gap:24px;
+  border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 16px 42px #00162526}
+#guideLinks section+section{border-left:1px solid var(--line);padding-left:18px}
+#guideLinks h2{font-size:12px;letter-spacing:.07em;color:var(--muted);padding:0 9px 9px}
+#guideLinks :is(a,button){display:flex;align-items:center;width:100%;text-align:left;min-height:42px;padding:6px 9px;line-height:1.35;border-radius:5px;font-size:15px;font-weight:600}
+.lobby .lobby-tools button{border-radius:50%}
+.lobby-tools button:hover{background:var(--selected)}
+.lobby .rail-pages{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding-block:5px}
+.lobby .rail-pages a{border-radius:6px;padding:5px 4px;text-align:center;text-decoration:none;line-height:1.4;color:var(--subtle);min-height:44px;max-width:none}
+.lobby .rail-pages a:is(:hover,:focus-visible){color:var(--amber);background:var(--selected)}
+@media(max-width:1120px){
+  .lobby-head .platform{gap:8px;--gutter:3vw}
+  .station-nav{font-size:14px;gap:4px}
+  .lobby .lobby-logo{font-size:17px;gap:8px}
+  .lobby-logo .rail-symbol{width:41px;height:40px}
+  .lobby-tools label{padding-left:11px;margin-left:2px}
+}
+@media(max-width:960px){
+  .lobby .lobby-tools label span,.lobby-tools label .li-icon:last-of-type{display:none}
+  .lobby-tools button{width:35px}
+  .lobby .station-nav>:is(a,button),.lobby .guide-group>button{padding-inline:3px;gap:5px}
+  .lobby .lobby-logo{font-size:15px}
+  .lobby .rail-pages{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:840px){
+  .lobby-head .platform{display:flex;justify-content:flex-start;height:66px;gap:8px;width:100%;padding-inline:var(--gutter)}
+  .lobby .lobby-logo{margin-right:auto}
+  .lobby .menu-toggle{display:flex;align-items:center;gap:9px;font-weight:650;order:4;min-height:44px;font-size:14px;padding:0 6px}
+  .menu-toggle i{width:18px;height:12px;display:block;position:relative}
+  .menu-toggle i:before,.menu-toggle i:after{position:absolute;content:"";height:2px;width:100%;background:currentColor;left:0;top:1px;border-radius:2px}
+  .menu-toggle i:after{top:9px}
+  .menu-toggle[aria-expanded=true] i:before{transform:translateY(4px) rotate(45deg)}
+  .menu-toggle[aria-expanded=true] i:after{transform:translateY(-4px) rotate(-45deg)}
+  .station-nav{display:none;position:absolute;left:0;right:0;top:100%;border-top:1px solid var(--line);padding:12px var(--gutter) 20px;
+    grid-template-columns:1fr 1fr;align-items:stretch;gap:8px 12px;background:var(--panel);box-shadow:0 18px 36px #01182638;overflow:auto;overscroll-behavior:contain;max-height:calc(100dvh - 78px - env(safe-area-inset-top))}
+  #navToggle[aria-expanded=true]+.station-nav{display:grid}
+  .lobby .station-nav>:is(button,a){justify-content:center;white-space:normal;line-height:1.35;background:var(--panel-3);border:1px solid var(--line)}
+  .lobby .station-nav .career-link{grid-column:1/-1}
+  .guide-group{grid-column:1/-1;grid-row:3}
+  #guideLinks{display:grid;width:100%;padding:12px 0 0;position:static;transform:none;gap:10px;box-shadow:none;border:none}
+  #guideLinks section+section{padding-left:10px}
+  #guideLinks :is(button,a){font-size:14px;min-height:44px;padding:5px 6px}
+  #guideLinks h2{padding-inline:6px}
+}
+@media(max-width:540px){
+  .lobby-head .platform{--gutter:4vw;gap:4px;height:62px}
+  .lobby .menu-toggle{font-size:0;gap:0;width:38px;justify-content:center}
+  .lobby-logo .rail-symbol{width:36px;height:36px}
+  .lobby .lobby-logo{font-size:16px;gap:6px}
+  .lobby .lobby-logo small{font-size:8px}
+  :lang(ja) .lobby .lobby-logo{font-size:13px}
+  .lobby .rail-pages{grid-template-columns:repeat(4,1fr);gap:3px}
+  .lobby .rail-pages a{font-size:13px}
+}
+@media(max-width:410px){
+  .lobby .lobby-tools label{padding-left:0;margin:0;min-width:28px;justify-content:center}
+  .lobby .lobby-tools label:before{display:none}
+  .lobby .lobby-logo{font-size:15px}
+  .lobby-tools button{width:33px}
+}
+@media(max-width:360px){
+  .lobby .lobby-logo{font-size:14px}
+  :lang(ja) .lobby .lobby-logo{font-size:11px}
+  .lobby .lobby-logo small{font-size:7px}
+  .lobby-head .platform{--gutter:3vw}
+  .lobby-tools button{width:31px}
+  .lobby .rail-pages{grid-template-columns:repeat(3,1fr)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .station-nav :is(button,a),.lobby .rail-pages a,.lobby .lobby-entries a{transition:box-shadow .2s,border-color .2s,color .2s,background-color .2s,transform .2s}
+  .lobby .lobby-entries a:is(:hover,:focus-visible){transform:translateY(-3px);box-shadow:0 8px 17px #0a20351a}
+  .lobby .lobby-entries a:active{transform:translateY(0)}
+  .live-entry:is(:hover,:focus-visible) .moving-train{animation:train-hop .94s ease-in-out both}
+  .live-entry:is(:hover,:focus-visible)>svg:first-child,.japan-entry:is(:hover,:focus-visible) circle{transform-box:fill-box;transform-origin:center;animation:stop-zoom .6s ease-out}
+  .japan-entry:is(:hover,:focus-visible) circle:nth-child(2){animation-delay:.11s}
+  .japan-entry:is(:hover,:focus-visible) circle:nth-child(3){animation-delay:.22s}
+  .dispatch-entry:is(:hover,:focus-visible) circle:first-of-type{animation:dispatch-hop .84s ease-in-out}
+  .metro-entry a:is(:hover,:focus-visible) i{animation:metro-slide .54s ease-in-out}
+  .metro-entry a:is(:hover,:focus-visible) i:nth-child(2){animation-delay:.08s}
+  .metro-entry a:is(:hover,:focus-visible) i:nth-child(3){animation-delay:.16s}
+  .station-nav :is(a,button):hover,.lobby .rail-pages a:hover{transform:translateY(-1px)}
+  @keyframes train-hop{0%,100%{transform:translate(85px,57px)}40%,60%{transform:translate(125px,44px) rotate(-28deg)}}
+  @keyframes stop-zoom{45%{transform:scale(1.22)}}
+  @keyframes dispatch-hop{45%,58%{transform:translate(30px,-13px)}}
+  @keyframes metro-slide{45%{translate:6px 0}}
+}
+
+/* Driver logbook and progress */
+.lobby :is(.logbook,.lock-details)[hidden],.lobby .logbook [hidden]{display:none!important}
+.lobby .unlock-intro{font-size:14px;color:var(--subtle);line-height:1.6;margin:2px 4px 12px}
+.lobby .unlock-intro button,.lobby .guide-ref{font-weight:700;color:var(--amber);text-decoration:underline;text-underline-offset:4px;margin-bottom:8px}
+.lobby .lobby-choice .unlock-hint{font-weight:650;color:var(--amber)}
+.lobby #lobbyPanel .lobby-choice[data-locked=true]{background:var(--panel-3)}
+.lobby #lobbyPanel .lobby-choice[aria-expanded=true]{border-color:var(--amber);border-radius:8px 8px 0 0}
+.lobby .lock-details{margin-top:-9px}
+.unlock-note{padding:14px 17px;border:1px solid var(--amber);border-top:0;border-radius:0 0 8px 8px;font-size:14px}
+.unlock-note progress{display:block;width:100%;height:9px;margin:12px 0 6px;accent-color:var(--amber)}
+.unlock-note div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.unlock-note p,.save-panel p{color:var(--subtle);line-height:1.7;margin-block:9px}
+.lobby .take-duty,.lobby .save-panel button{display:block;min-height:42px;font-size:14px;font-weight:700;border:1px solid var(--line);padding:8px 17px;border-radius:7px;margin-top:10px}
+.lobby .take-duty,.lobby .save-panel :is(.save-out,.save-confirm){background:var(--amber);color:var(--amber-ink)}
+.logbook{font-size:14px;color:var(--ink)}
+.logbook .rank{background:#102e40;color:#fff;border:0;padding:20px;border-radius:10px;margin-bottom:14px}
+.logbook .rank .rt small{color:#c9dce8}
+.logbook .rank .ri,.logbook .rank .rt b{color:#ffd68e}
+.logbook .rank .rbar i{background:#ffb84b}
+.logbook .rank .rbar{background:#ffffff33;height:8px}
+.log-tabs,.badge-filter{display:flex;gap:5px;align-items:stretch;padding:4px;border-radius:9px;background:var(--panel-3);margin-bottom:18px}
+.lobby :is(.log-tabs,.badge-filter) button{flex:1;min-height:40px;padding:6px 4px;border-radius:6px;font-size:14px;font-weight:600}
+.lobby :is(.log-tabs,.badge-filter) [aria-pressed=true]{background:var(--panel);box-shadow:0 1px 4px #04172720;color:var(--amber)}
+.logbook .badge-filter{margin-top:8px;background:none}
+.lobby .badge-filter [aria-pressed=true]{background:var(--selected)}
+.lobby .logbook .earned{margin:8px 0;line-height:1.8}
+.career-path{list-style:none;padding:0;margin:20px 0}
+.career-path li{display:flex;gap:14px;position:relative;padding-bottom:20px}
+.career-path li:not(:last-child):before{content:"";position:absolute;top:18px;bottom:-18px;left:16px;width:2px;background:var(--line)}
+.career-path li.past:before{background:var(--amber)}
+.career-path li i{display:grid;place-items:center;font-weight:800;font-style:normal;position:relative;background:var(--panel-3);color:var(--muted);border:2px solid var(--line);width:34px;height:34px;flex:none;border-radius:50%}
+.career-path .past i,.career-path .now i{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+.career-path .now i{outline:3px solid var(--selected);outline-offset:2px}
+.career-path li strong{font-size:16px}
+.career-path .now strong{color:var(--amber)}
+.career-path small{margin-inline-start:6px;color:var(--muted);font-size:13px}
+.lobby .career-path p{margin-top:4px;color:var(--subtle);font-size:13px;line-height:1.8}
+.career-path a:hover{text-decoration:underline}
+.save-panel{font-size:14px;line-height:1.65;padding-bottom:10px}
+.save-panel label,.save-panel input:not([type=checkbox]){display:block;width:100%;margin:8px 0;font:inherit}
+.save-panel input:not([type=checkbox]){background:var(--panel);color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:6px;min-width:0;font-size:16px}
+.save-panel .save-file{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+.save-status,.verify-save{white-space:pre-line;overflow-wrap:anywhere}
+.verify-save{background:var(--panel-3);border-radius:10px;padding:12px 18px}
+@media(max-width:520px){
+ .lobby :is(.log-tabs,.badge-filter) button{font-size:12px;line-height:1.35}
+ .logbook .rank{padding:14px}
+ .logbook .rank .rt .rn{width:100%}
+ .log-tabs{gap:1px}
 }

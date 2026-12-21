@@ -1,0 +1,166 @@
+"""Short, source-linked field guides. All text is available without client rendering."""
+from html import escape
+from pathlib import Path
+from i18n import LANG, local, alternatives, compact, switch, write
+from metro import brand
+
+TITLES = {
+    'report': ('問題回報','Report an issue','不具合の報告'),
+    'cab': ('駕駛設備圖解', 'Inside the cab', '運転台のしくみ'),
+    'etiquette': ('台日乘車禮儀', 'Train etiquette in Taiwan and Japan', '台湾と日本の乗車マナー'),
+    'careers': ('鐵路職務與職級', 'Railway jobs and ranks', '鉄道の仕事と職階'),
+}
+LEADS = {
+    'report': ('哪一站出了問題？填好後先預覽，再前往 GitHub 確認送出。回報會公開，請勿貼上密碼、定位、備份檔或私人資料。','Which stop or page gave you trouble? Preview your report before opening GitHub. Issues are public. Keep passwords, location, backups and personal details private.','気になる駅や画面を教えてください。プレビュー後、GitHubで送信します。公開されるため、パスワード、位置情報、バックアップや個人情報は記載しないでください。'),
+    'cab': ('先關車門，推動主控制器。試著在時速 40 公里時回到空檔，再用煞車讓列車停穩。', 'Close the doors and apply power. Coast at 40 km/h, then bring the train to a gentle stop.', 'ドアを閉めてマスコンを動かしましょう。時速40キロで惰行に切り替え、ブレーキでゆっくり停車してみましょう。'),
+    'etiquette': ('在台北捷運能喝水嗎？帶大行李上新幹線要先預約嗎？依搭乘的公司和車種，分清規定與禮貌。', 'Can you drink water on Taipei Metro? Does a suitcase need a reservation on the Shinkansen? Check the rules and advice for your train.', '台北の地下鉄で水は飲める？ 新幹線の大型荷物は予約が必要？ 鉄道会社ごとにルールとマナーを見てみましょう。'),
+    'careers': ('司機員負責駕駛，列車長照顧車上旅客。一趟車有哪些人一起工作？從台灣與日本鐵路的實例看分工，再看看遊戲如何升級。', 'Who drives the train, looks after passengers and coordinates services? Explore jobs in Taiwan and Japan, then check your simulator rank.', '運転、車内での案内、運行の調整は誰の仕事？ 台湾と日本の鉄道を例に、現場の役割とゲーム内のランクを別々に紹介します。'),
+}
+
+def label(key, lang):
+    return TITLES[key][list(LANG).index(lang)]
+
+def guide_body(key, t, routes):
+    def card(title, body, *sources):
+        links = ''.join(f'<a href="{escape(url)}">{name}</a>' for name,url in sources)
+        return f'<article><h3>{title}</h3><p>{body}</p><div class="refs">{links}</div></article>'
+    def pair(i, heading, left, right):
+        return f'<section><h2><span>{i:02}</span>{heading}</h2><div class="pair">{left}{right}</div></section>'
+
+    if key == 'report':
+        fields=[
+            ('title',t('一句話說明問題','Issue title','タイトル'),t('例如：山手線在神田站晚到','Example — Late at Kanda on the Yamanote Line','例　山手線の神田駅で遅れる'),True),
+            ('steps',t('如何重現','Steps to reproduce','再現手順'),t('車站、車型、天氣、難度和操作順序','Station, train, weather, difficulty and actions','駅・車種・天候・難易度と操作の順番'),True),
+            ('actual',t('實際發生的狀況','What happened','実際の動作'),'',True),
+            ('expected',t('預期結果','Expected result','期待した動作'),'',False),
+            ('device',t('裝置與瀏覽器（選填）','Device and browser (optional)','端末とブラウザ（任意）'),'iPhone · Safari',False)]
+        controls=''
+        for name,text,hint,required in fields:
+            tag='input' if name in ('title','device') else 'textarea'
+            controls+=f'<label><span>{text}</span><{tag} name="{name}" placeholder="{hint}" maxlength="{90 if tag=="input" else 600}" {"required" if required else ""}>'
+            controls+=('</textarea>' if tag=='textarea' else '')+'</label>'
+        groups=[('general',t('其他或建議','Other or suggestion','その他・要望')),('live',t('即時地圖','Live map','リアルタイム地図')),('metro',t('捷運','Metro','地下鉄')),('dispatch',t('夜班調度室','Dispatch','指令室')),('guide',t('鐵道指南','Rail guides','鉄道ガイド'))]
+        opts=''.join(f'<option value="{k}">{n}</option>' for k,n in groups+[(k,route[2]) for k,route in routes.items()])
+        repo='https://github.com/stwater20/train/issues'
+        return f"""<section class="report"><form id="issue" autocomplete="off"><h2>{t('問題詳情','Issue details','報告内容')}</h2>
+        <label><span>{t('路線或功能','Route or feature','路線・機能')}</span><select name="route">{opts}</select></label>{controls}
+        <button class="depart" type="submit">{t('前往 GitHub 開 Issue','Open issue on GitHub','GitHub で Issue を作成')}</button><p role="status"></p></form>
+        <aside><h2>{t('公開內容預覽','Public preview','公開内容の確認')}</h2><pre id="draft"></pre>
+        <button id="copyIssue" type="button">{t('複製回報','Copy report','内容をコピー')}</button>
+        <p>{t('需要 GitHub 帳號。可在 GitHub 補上截圖，確認後再送出。過長的內容請先複製再貼上。','Sign in to GitHub to submit. You can attach a screenshot there. For long reports, copy and paste the text.','送信にはGitHubアカウントが必要です。画像はGitHubで添付できます。長文はコピーして貼り付けてください。')}</p>
+        <div class="refs"><a href="{repo}" rel="noreferrer">{t('查看現有問題','Browse issues','既存の報告を見る')}</a></div></aside></section>
+        <script defer src="/js/feedback.js?v=1"></script>"""
+    if key == 'etiquette':
+        return pair(1,t('在捷運上喝水','Water on the metro','地下鉄での水分補給'),
+          card(t('台北捷運、桃捷 · 規定','Taipei & Taoyuan Metro · Rule','台北・桃園メトロ ｜ 規則'),
+               t('進入禁止飲食區前先喝完水。台北捷運黃線內連喝水、嚼口香糖也禁止，若因身體不適需要協助，請找站務人員。機捷也有禁飲食區，請看現場標示。','Finish your drink before the no-food zone. Even water and gum are prohibited inside the yellow boundary on Taipei Metro. Ask staff if you feel unwell. Check the signs on Taoyuan Airport MRT too.','台北では黄色い線の内側は水やガムも禁止。体調が悪い場合は駅員に相談を。桃園空港線にも飲食禁止エリアがあるので表示を確認しましょう。'),
+               ('台北捷運','https://www.metro.taipei/News_Content.aspx?n=30CCEFD2A45592BF&s=778D785AFF4C4044'),('桃園捷運','https://www.tymetro.com.tw/tymetro-new/tw/_pages/travel-guide/notice.html')),
+          card(t('東京 Metro · 禮貌','Tokyo Metro · Courtesy','東京メトロ ｜ マナー'),
+               t('東京 Metro 沒有全面禁止車內飲食，仍請留意氣味和周遭乘客。人多時先把餐點收好，等下車再吃。','Tokyo Metro has no blanket ban on eating and drinking. Consider smells and spills. Save a meal for after your ride if the train is crowded.','東京メトロでは車内の飲食を一律には禁止していません。においや食べこぼしに気を配り、混雑時は降りてから食べましょう。'),
+               ('東京メトロ FAQ','https://ssl.tokyometro.jp/support/faq_answer?faqno=OpenFAQ-000176&lang=ja'))) + pair(2,t('手機響了怎麼辦','When the phone rings','着信があったら'),
+          card(t('台鐵、高鐵 · 寧靜乘車','TRA & THSR · Quiet travel','台湾鉄路・台湾高鉄 ｜ 静かな車内'),
+               t('手機調靜音，看影片戴耳機。台鐵建議輕聲接聽或到車廂間通道，台灣高鐵請旅客移到車廂玄關通話。','Silence alerts and use headphones. TRA suggests keeping calls quiet or moving between cars. On Taiwan High Speed Rail, take calls in the vestibule.','携帯はマナーモード、動画にはイヤホンを。台湾鉄路では小声か車両の連結部で、台湾高鉄ではデッキで通話しましょう。'),
+               ('台鐵','https://tip.railway.gov.tw/tra-tip-web/tip/tip009/tip911/newsDtl?newsNo=8ae4cac3870fda0c0187178a46f006ed'),('台灣高鐵','https://www.thsrc.com.tw/ArticleContent/55b88034-386c-4044-82d1-ec4b5c665d6a')),
+          card(t('東京 Metro · 優先席附近','Tokyo Metro · Priority seating','東京メトロ ｜ 優先席付近'),
+               t('切成靜音，車內避免通話。優先席附近若人多到身體會碰觸，東京 Metro 請乘客關掉手機電源。','Use silent mode and avoid calls. Near priority seats, Tokyo Metro asks you to turn off your phone when people are packed close enough to touch.','車内ではマナーモードに設定し通話は控えましょう。優先席付近では体が触れ合うほどの混雑時に電源を切ってください。'),
+               ('東京メトロ','https://www.tokyometro.jp/safety/attention/index.html'))) + pair(3,t('帶大型行李箱','Travelling with a suitcase','大きなスーツケース'),
+          card(t('台灣高鐵 · 一般行李','THSR · Ordinary luggage','台湾高鉄 ｜ 一般の手荷物'),
+               t('單件最長邊不超過 150 公分，長寬高合計不超過 220 公分。每位旅客攜帶的行李總重上限為 40 公斤。','Each piece must measure at most 150 cm on its longest side and 220 cm across all three dimensions combined. Total weight per person is limited to 40 kg.','1個につき最長辺150cm以内、3辺の合計220cm以内。1人あたりの合計重量は40kgまでです。'),
+               ('台灣高鐵','https://www.thsrc.com.tw/ArticleContent/2f73bfbb-d9bb-400e-b806-f6c5ba539368')),
+          card(t('東海道、山陽、九州新幹線 · 預約','Tokaido, Sanyo & Kyushu Shinkansen · Reservations','東海道・山陽・九州新幹線 ｜ 予約'),
+               t('一般行李箱三邊合計超過 160 至 250 公分，先訂附特大行李空間的座位。超過 250 公分不能攜帶。嬰兒車等另有規定。','For a suitcase over 160 cm and up to 250 cm in combined dimensions, book a seat with oversized baggage space. Above 250 cm is not allowed. Strollers have separate rules.','3辺合計が160cmを超え250cm以下の一般の荷物は特大荷物スペース付き座席などを予約。250cmを超えるものは持ち込めません。ベビーカーなどは別扱いです。'),
+               ('JR Central','https://global.jr-central.co.jp/en/info/oversized-baggage/'))) + pair(4,t('月台與車門','On the platform','ホームと乗降口'),
+          card(t('台北捷運 · 先下後上','Taipei Metro · Let people off first','台北メトロ ｜ 降車優先'),
+               t('依月台排隊線候車，空出下車動線。看到有需要的人請主動讓座，別只從外表判斷。','Queue beside the doors and leave room to exit. Offer your seat when someone needs it. Some needs are invisible.','整列位置で待ち、降りる人の通り道を空けましょう。外見だけで判断せず、必要な人に席を譲りましょう。'),
+               ('台北捷運','https://web.metro.taipei/QRCode/TaipeiMetroGuides/TaipeiMetroGuide_Chinese.pdf?t=20211009#page=1')),
+          card(t('江之電 · 拍照位置','Enoden · Photos','江ノ電 ｜ 撮影場所'),
+               t('拍攝列車時留在點字磚內側，不對列車或工作人員開閃光燈。到平交道取景也要讓出道路，別闖入軌道或住宅。','Stay behind the tactile strip and avoid flash towards trains and staff. Keep roads clear at crossings and stay off the tracks and private property.','点字ブロックの内側で撮影し、列車や係員へのフラッシュは控えましょう。踏切付近の道路をふさがず、線路や私有地に入らないでください。'),
+               ('江ノ電','https://www.enoden.co.jp/train/faq/'),('鎌倉市','https://www.city.kamakura.kanagawa.jp/kankou/documents/manner.pdf#page=1')))
+
+    if key == 'careers':
+        tw = t('台鐵 115 年甄試 · 職階舉例','TRA 2026 recruitment · Sample grades','台湾鉄路の2026年採用例')
+        table = ''.join(f'<li><strong>{i}</strong>{v}</li>' for i,v in enumerate([
+            t('管理師','Administrator','管理師'),
+            t('助理工程師、助理管理師、助理研究員','Assistant engineer, administrator or researcher','助理工程師・助理管理師・助理研究員'),
+            t('技術員、事務員、司機員、站務員','Technician, clerk, driver or station staff','技術員・事務員・司機員・站務員'),
+            t('助理技術員、助理事務員、助理站務員','Assistant technician, clerk or station staff','助理技術員・助理事務員・助理站務員'),
+            t('服務員','Service staff','服務員')],7))
+        jobs = pair(1,t('現實中的台灣鐵路','Taiwan · On the job','台湾の鉄道の現場'),
+          card(tw,t('數字代表這期簡章的招考職階。各類有不同報考條件，同一階也可能分屬不同職系。','These are entry grades in one recruitment notice. Roles at the same grade can have different eligibility requirements.','数字はこの募集要項の職階です。同じ職階でも職種や応募条件が異なります。')+f'<ul>{table}</ul>',
+               ('台鐵 115','https://tip.railway.gov.tw/tra-tip-web/tip/file/828d7fe6-bf71-4c98-bfb0-4f616b0892aa#page=1')),
+          card(t('台灣高鐵 · 列車長與駕駛','Taiwan High Speed Rail · On board','台湾高鉄 ｜ 車掌と運転士'),
+               t('列車長在車上查驗車票、協助旅客，也負責行車安全相關工作。駕駛負責操控列車。兩個職務各有專業，不能從台鐵招考職階推算高鐵職級。','Conductors check tickets, assist passengers and handle safety duties. Drivers operate the train. THSR has its own roles, separate from TRA recruitment grades.','車掌は車内改札や乗客への対応、安全に関わる業務を担当し、運転士は列車を運転します。台湾鉄路の募集職階を台湾高鉄には適用できません。'),
+               ('台灣高鐵','https://www.thsrc.com.tw/Corp/e5d9a893-ea05-4ff7-80e6-cc71c46d2fb4/assets/a66946f2-0270-4eb9-81e7-22d97a345703.pdf#page=168')))
+        jobs += pair(2,t('現實中的日本鐵路','Japan · On the job','日本の鉄道の現場'),
+          card(t('JR 東日本 · 車掌做什麼？','JR East · What does a conductor do?','JR東日本 ｜ 車掌の仕事'),
+               t('在日本查列車長的工作，可以搜尋「車掌」。車掌負責車內廣播、旅客服務與乘降安全。運転士駕駛列車，駅係員協助站內旅客，指令員在班次受影響時協調運轉。','Look for 車掌 (conductor) for announcements, passenger service and safe boarding. 運転士 drive, 駅係員 assist at stations and 指令員 coordinate service during disruptions.','車掌は車内放送、案内や乗降時の安全確認を行います。運転士は列車を運転し、駅係員は駅で接客を担当。ダイヤが乱れた時は指令員が運転を調整します。'),
+               ('JR東日本','https://recruit.jreast.co.jp/positions/train_staff/')),
+          card(t('品川站 · 站內職稱的例子','Shinagawa · A historical example','品川駅 ｜ 駅の役職の例'),
+               t('JR 東日本 2006 年的品川站資料列出駅長、副駅長、助役等職稱。這是當時單一車站的例子。日本各公司招募分類、訓練及晉升辦法各異，應查當期簡章。','A 2006 JR East profile of Shinagawa mentions stationmaster, deputy stationmaster and assistant stationmaster. Titles and career paths vary by company and period. Check current vacancies for requirements.','JR東日本の2006年の資料には品川駅の駅長、副駅長、助役が登場します。当時の一例です。職種や昇進の仕組みは会社によって異なるので、最新の募集要項を確認しましょう。'),
+               ('品川 2006','https://www.jreast.co.jp/eco/pdf/pdf_2006/p32.pdf#page=1'),('JR東日本 FAQ','https://recruit.jreast.co.jp/faq/')))
+        names = t(['見習司機員','司機員','資深司機員','主任司機員','傳奇司機員'],['Trainee','Driver','Senior driver','Chief driver','Legendary driver'],['見習い運転士','運転士','ベテラン運転士','主任運転士','伝説の運転士'])
+        ranks=''.join(f'<li><small>Lv. {i+1}</small><b>{n}</b>{x:,} XP</li>' for i,(n,x) in enumerate(zip(names,(0,1500,5000,12000,25000))))
+        return jobs+f"""<section class="ranks"><h2><span>03</span>{t('遊戲限定 · 司機手帳','In the simulator · Driver log','ゲーム限定 ｜ 運転士手帳')}</h2>
+        <p>{t('完成正式班次至少獲得 20 XP，專業模式以得分的 1.3 倍計算，每顆任務新星另加 60 XP。單站練習與觀光不計。下列稱號只用來記錄遊戲進度，與現實職等、證照無關。','Earn at least 20 XP per scored run. Pro multiplies the score by 1.3. Each new mission star adds 60 XP. Practice and sightseeing do not count. These titles have no professional or licensing status.','本運転は最低20 XP。プロは得点の1.3倍で計算し、ミッションの新しい星1つにつき60 XPを加算。練習と観光は対象外です。称号はゲームの進行専用で、実際の職階や免許とは無関係です。')}</p><ol>{ranks}</ol></section>"""
+
+    ticks = ''.join(f'<path d="M140 21v{13 if v%20==0 else 6}" transform="rotate({2*v-120} 140 140)"/>' for v in range(0,121,5))
+    nums = ''.join(f'<text transform="rotate({2*v-120} 140 140) translate(140 52) rotate({120-2*v})">{v}</text>' for v in range(0,121,20))
+    cab = f"""<section class="desk">
+      <div class="meter"><svg viewBox="0 0 280 246" aria-hidden="true"><g stroke="#e5efef" stroke-width="2">{ticks}</g>{nums}
+      <path id="needle" fill="#ffad45" d="M138 158l1-129h2l2 129Z" transform="rotate(-120 140 140)"/><circle cx="140" cy="140" r="10" fill="#8c999d"/>
+      <text x="140" y="199" id="speed">0</text><text x="140" y="220">km/h</text></svg></div>
+      <div class="control"><strong id="atp">ATP · 60 km/h</strong><div class="switches"><button id="door">{t('關門','Close doors','ドアを閉める')}</button><button id="restart">{t('重設','Reset','リセット')}</button></div>
+      <label for="handle">{t('主控制器','Master controller','マスコン')} <output id="notch">N</output></label>
+      <input type="range" min="-8" max="5" value="0" id="handle">
+      <div class="switches"><button data-step="-1">{t('煞車','Brake','制動')} −</button><button data-step="0">N</button><button data-step="1">{t('動力','Power','力行')} +</button></div>
+      <p id="readout" role="status"></p></div></section><script defer src="/js/rail-guides.js?v=1"></script>"""
+    return cab+pair(1,t('駕駛台上的手與眼','Hands and eyes','運転台の操作と確認'),
+      card(t('主控制器','Master controller','マスコン'),
+        t('往 P 推，數字越大加速越快。回到 N 會靠慣性滑行。拉到 B 區可以減速。試試 B2 和 B6，看看指針落下的速度差多少。','Higher P notches give more power. N lets the train coast. In the B range, compare how fast the needle falls at B2 and B6.','Pの数字が大きいほど加速します。Nは惰行、Bはブレーキ。B2とB6で針の下がる速さを比べましょう。')),
+      card(t('速度表與 ATP','Speedometer and ATP','速度計とATP'),
+        t('指針表示目前速度。上方 60 是這次練習的限速。超過時，列車自動防護系統會介入煞車。把控制器推回 N，觀察提示如何改變。','The needle shows speed. This exercise sets a 60 km/h limit. Automatic Train Protection applies the brake above it. Return to N and watch the indication change.','針は現在の速度を示します。練習の制限速度は60km/h。超えると列車自動防護装置がブレーキをかけます。Nに戻して表示を確認しましょう。'))) + pair(2,t('停靠與發車','Stopping and starting','停車と発車'),
+      card(t('車門連鎖','Door interlock','ドアインターロック'),
+        t('這座練習台開著門就無法送出動力，行進間也無法開門。停穩後把手把回到 N，再試試開門。','This panel prevents power with the doors open and keeps them locked in motion. Stop, select N and try opening them.','この練習台はドアが開いていると力行できず、走行中は開扉できません。停車後にNに戻してドアを開けてみましょう。')),
+      card(t('指差喚呼','Point and call','指差喚呼'),
+        t('在花東線按 C 或點提示，依號誌喊「閉塞 All Right」、「閉塞注意」或「閉塞險阻」。這是遊戲簡化示範，實車設備與程序依車型和營運單位而異。','On the Hualien route, press C or tap the prompt to call the block signal. These simplified game controls are for play only. Real equipment and procedures vary by operator and train.','花東線ではCキーか表示をタップして閉そく信号を喚呼します。練習台はゲーム用の簡略版です。実車の装置や手順は車種・会社で異なります。'),
+        ('リニア・鉄道館','https://museum.jr-central.co.jp/materials/_pdf/job_01_a.pdf#page=3')))
+
+def generate(root,site,route_text):
+    urls=[]
+    for lang in LANG:
+        def t(*v):
+            return v[list(LANG).index(lang)]
+        home=local(lang,'/')
+        for i,key in enumerate(('cab','etiquette','careers','report')):
+            p=f'/{key}/'
+            path=local(lang,p)
+            url=site+path
+            title=label(key,lang)
+            desc=t(*LEADS[key])
+            photo=site+'/art/cards/'+('shinkansen','yamanote','haneda','chuo')[i]+'.webp'
+            nav=''
+            for k in TITLES:
+                current=' aria-current="page"' if k==key else ''
+                nav+=f'<a href="{home}{k}/"{current}>{label(k,lang)}</a>'
+            schema=compact({'@context':'https://schema.org','@graph':[{'@type':'Article','headline':title,'url':url,'inLanguage':LANG[lang],'description':desc,'image':photo}]})
+            tags=alternatives(site,p)
+            xhtml=tags.replace('<link','<xhtml:link').replace('>','/>')
+            urls.append(f'\n  <url><loc>{url}</loc>{xhtml}</url>')
+            heading=t('列車駕駛模擬器','Train Simulator','列車運転シミュレーター')
+            write(Path(root)/path.strip('/')/'index.html',f"""<!DOCTYPE html>
+<html lang="{LANG[lang]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}｜{heading} | SecTools.tw</title>
+<meta name="description" content="{desc}"><meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="{url}">{tags}
+<meta property="og:url" content="{url}"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
+<meta property="og:image" content="{photo}"><meta property="og:type" content="article"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v=1">
+<script defer src="/js/locale.js"></script><script type="application/ld+json">{schema}</script></head>
+<body><header><a class="brand" href="{home}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>{heading}</a>{switch(lang,p)}</header>
+<nav>{nav}</nav>
+<main><div class="intro"><div><b>RAIL GUIDE　/　0{i+1}</b><h1>{title}</h1><p>{desc}</p></div><img src="{photo[len(site):]}" width="500" height="250" alt=""></div>
+{guide_body(key,t,route_text[lang])}
+<a class="depart" href="{home}{'hualien/' if key=='cab' else ''}">{t('試駕花東線','Drive the Hualien line','花東線を運転') if key=='cab' else t('回到出發大廳','Return to the lobby','ロビーへ戻る')}</a></main>
+<footer>{brand('guide',lang)}</footer></body></html>
+""")
+    return ''.join(urls)

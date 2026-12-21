@@ -43,7 +43,7 @@ const HELP_EN=`<div class="helphead"><div><p class="eyebrow">Driver's handbook</
   <p>Stop within 0.5 m for <b>+100</b>, 1 m +80, 3 m +55, 8 m +25, 15 m +5. Running more than 15 m past the mark is an <b>overrun, −60</b>. Stopping more than 15 m short means the doors won't open; creep forward.</p></section>
 <section><h3>Speed limits</h3>
   <ul>
-    ${ROUTE.mrt?'<li>Depart as soon as the doors close. Follow the <b>ATP speed limit</b> in the cab and accelerate only once it rises.</li>':`<li>White boards with black numbers are <b>speed limits</b>; boards with a diagonal stripe <b>end the limit</b>. Unmarked track allows the line maximum.</li>
+    ${ATC?'<li>Follow the ATC speed limit in the cab. Accelerate once the limit rises.</li>':ROUTE.mrt?'<li>Depart as soon as the doors close. Follow the <b>ATP speed limit</b> in the cab and accelerate only once it rises.</li>':`<li>White boards with black numbers are <b>speed limits</b>; boards with a diagonal stripe <b>end the limit</b>. Unmarked track allows the line maximum.</li>
     <li>A limit only ends once the <b>rear of the whole train</b> has passed the end board. The panel counts down the remaining metres.</li>`}
     <li>More than 1 km/h over costs 2 points per second. More than 5 km/h over and the <b>ATP brakes for you and takes 30 points</b>.</li>
   </ul></section>
@@ -148,7 +148,7 @@ const HELP_JA=`<div class="helphead"><div><p class="eyebrow">運転士ハンド�
   <p>誤差 0.5 m 以内 <b>+100</b>、1 m 以内 +80、3 m 以内 +55、8 m 以内 +25、15 m 以内 +5。15 m 以上行き過ぎると<b>通過扱いで −60</b>。15 m 以上手前ではドアが開かないので、少しずつ前進してください。</p></section>
 <section><h3>速度制限</h3>
   <ul>
-    ${ROUTE.mrt?'<li>ドアが閉まれば発車できます。運転台の<b>ATP制限速度</b>を確認し、表示が上がってから加速します。</li>':`<li>白地に黒数字の標識が<b>速度制限</b>、斜線入りが<b>制限解除</b>です。標識のない区間は線区の最高速度。</li>
+    ${ATC?'<li>車内のATC表示を確認し、制限速度が上がってから加速します。</li>':ROUTE.mrt?'<li>ドアが閉まれば発車できます。運転台の<b>ATP制限速度</b>を確認し、表示が上がってから加速します。</li>':`<li>白地に黒数字の標識が<b>速度制限</b>、斜線入りが<b>制限解除</b>です。標識のない区間は線区の最高速度。</li>
     <li>制限は<b>列車の最後尾</b>が解除標識を過ぎるまで続きます。残り距離はパネルに表示されます。</li>`}
     <li>1 km/h 超過で毎秒 −2 点。5 km/h 以上超過すると <b>ATP が自動でブレーキをかけ −30 点</b>。</li>
   </ul></section>

@@ -12,6 +12,8 @@ from metro import build_metro, brand, GUIDE
 from live_page import live_page
 import rail_pages
 import japan
+import rail_guides
+import thsr
 from rail_collection import collection, museum
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -32,12 +34,12 @@ ADSENSE_SLOT = ''
 
 TEXT = {
   'zh': {
-    'title': '火車駕駛模擬器｜台鐵、捷運、江之電與新幹線',
-    'desc': '免費在手機或電腦體驗台日 11 條鐵道路線。從花東線、台北捷運到日本江之電、山手線與東海道新幹線，能練習煞車進站，也能坐在窗邊看風景。另提供台鐵即時動態地圖與誤點排行。',
-    'name': '火車駕駛模擬器',
+    'title': '列車駕駛模擬器｜台鐵、捷運、江之電與新幹線',
+    'desc': '在手機或電腦免費玩 3D 火車駕駛遊戲，體驗台日 12 條鐵道路線。從台灣高鐵、花東線、台北捷運到日本江之電、山手線與東海道新幹線，能練習煞車進站，也能坐在窗邊看風景。另提供台鐵即時動態地圖與誤點排行。',
+    'name': '列車駕駛模擬器',
     'about': '''<section class="about">
-    <h2>瀏覽器就能玩的火車駕駛模擬器</h2>
-    <img class="about-shot" src="/og/zh-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="火車駕駛模擬器的遊戲畫面">
+    <h2>瀏覽器就能玩的列車駕駛模擬器</h2>
+    <img class="about-shot" src="/og/zh-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="列車駕駛模擬器的遊戲畫面">
     <p>第一次開火車，可以從<a href="/tamsui/">台北捷運淡水線駕駛</a>的單站練習開始。從駕駛室看著月台靠近，逐格加重煞車，讓車頭對準停車位置標。想開台鐵，試試<a href="/hualien/">花東線花蓮到壽豐</a>，或切換乘客視角，坐在車廂裡看山景。免安裝，手機也能玩。</p>
     <p>到<a href="/trains/">台灣列車圖鑑</a>看實車照片、比較車型，或走進<a href="/museum/">鐵道歷史館</a>，看台灣鐵路怎麼連成一圈。</p>
     <h2>台鐵即時動態與時刻表查詢</h2>
@@ -60,7 +62,7 @@ TEXT = {
   },
   'en': {
     'title': 'Train Simulator | Drive trains in Taiwan and Japan',
-    'desc': 'Drive 11 routes in this free 3D browser game. Take the Enoden along the coast, stop a Shinkansen at Shinagawa or cross the Hualien valley. Explore the live Taiwan train map, too.',
+    'desc': 'Drive 12 routes in this free 3D browser game. Take the Enoden along the coast, stop a Shinkansen at Shinagawa or cross the Hualien valley. Explore the live Taiwan train map, too.',
     'name': 'Train Driving Simulator',
     'about': '''<section class="about">
     <h2>A train driving simulator that runs in your browser</h2>
@@ -83,7 +85,7 @@ TEXT = {
   },
   'ja': {
     'title': '電車運転シミュレーター｜江ノ電・新幹線・台湾の鉄道',
-    'desc': 'スマホやパソコンのブラウザで遊べる無料の3D運転ゲーム。江ノ電や山手線、台湾の花東線など全11路線で運転や車窓を楽しめます。台湾の列車位置や遅延情報も地図で確認できます。',
+    'desc': 'スマホやパソコンのブラウザで遊べる無料の3D運転ゲーム。江ノ電や山手線、台湾の花東線など全12路線で運転や車窓を楽しめます。台湾の列車位置や遅延情報も地図で確認できます。',
     'name': '電車運転シミュレーター',
     'about': '''<section class="about">
     <h2>ブラウザで遊べる電車運転シミュレーター</h2>
@@ -106,7 +108,7 @@ TEXT = {
   },
 }
 
-ROUTE_KEYS = ['hualien', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'keikyu', 'haneda', 'shinkansen', 'yamanote', 'chuo']
+ROUTE_KEYS = ['hualien', 'thsr', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'keikyu', 'haneda', 'shinkansen', 'yamanote', 'chuo']
 ROUTE_TEXT = {
   'zh': {
     'hualien': ('花東線區間車駕駛模擬｜花蓮到壽豐 3D 火車駕駛遊戲', '開臺鐵區間車從花蓮到壽豐，停吉安、志學、平和，學會看限速、號誌與進站停車。附新手教學，免安裝、瀏覽器直接玩。', '花東線'),
@@ -158,6 +160,7 @@ CAB_TITLE = {
   'airport': ('機場捷運駕駛室', 'Airport MRT Cab', '空港MRT運転台'),
   'keiyo':   ('京葉線駕駛室', 'Keiyō Line Cab', '京葉線運転台'),
   'haneda': ('羽田機場線駕駛室', 'Haneda Airport Cab', '京急空港線運転台'),
+  'thsr': ('台灣高鐵駕駛室','THSR cab','台湾高鉄の運転台'),
   'shinkansen': ('新幹線駕駛室', 'Shinkansen Cab', '新幹線運転台'),
   'keikyu':  ('京急線駕駛室', 'Keikyū Line Cab', '京急線運転台'),
 }
@@ -169,6 +172,7 @@ CAB_DESC = {
   'airport': ('林口台地下坡・高架雙線・第三軌', 'down the Linkou plateau, elevated double track, third rail', '林口台地の下り勾配・高架複線・第三軌条'),
   'keiyo':   ('高架雙線・沿東京灣', 'elevated double track along Tokyo Bay', '高架複線・東京湾沿い'),
   'haneda': ('羽田機場各航廈', 'Airport terminals', '羽田空港へ'),
+  'thsr': ('西部走廊','Western corridor','西部縦貫'),
   'shinkansen': ('市區高架', 'Urban viaduct', '都心の高架'),
   'keikyu':  ('品川出發・高架與平交道', 'from Shinagawa, viaducts and level crossings', '品川発・高架と踏切'),
 }
@@ -183,6 +187,10 @@ STATIONS = {
   'shinkansen': [('東京', 'Tokyo', '東京'), ('品川', 'Shinagawa', '品川')],
   'keikyu':  [('品川','Shinagawa','品川'),('北品川','Kita-shinagawa','北品川'),('新馬場','Shimbamba','新馬場'),('青物橫丁','Aomono-yokochō','青物横丁'),('鮫洲','Samezu','鮫洲'),('立會川','Tachiaigawa','立会川')],
 }
+STATIONS['thsr']=thsr.track(ROOT)
+ROUTE_TEXT['zh']['thsr']=('台灣高鐵駕駛模擬｜700T 南港到左營','免費駕駛 12 輛編組的 700T，從南港到左營停靠全線 12 站。穿越台北地下段、苗栗丘陵和嘉南平原，挑戰時速 300 公里與車內限速。','台灣高鐵')
+ROUTE_TEXT['en']['thsr']=('Taiwan High Speed Rail simulator | 700T to Zuoying','Drive a 12-car 700T from Nangang to Zuoying, calling at all 12 stations. Follow cab speed limits up to 300 km/h over the western plains.','Taiwan High Speed Rail')
+ROUTE_TEXT['ja']['thsr']=('台湾高鉄 運転シミュレーター｜700T型で南港から左営へ','台湾高速鉄道の700T型12両編成で南港から左営まで全12駅に停車。台北の地下区間から嘉南平原へ、最高時速300kmの運転を体験できます。','台湾高鉄')
 for key in japan.CAB_MARKS:
     STATIONS[key]=[japan.STATIONS[n]['names'] for n in japan.cab_stops(key)]
 CAB_TITLE.update(yamanote=('山手線駕駛室','Yamanote Line Cab','山手線運転台'),chuo=('中央線快速駕駛室','Chuo Rapid Cab','中央線快速運転台'))
@@ -205,19 +213,19 @@ ABOUT_LABEL = {
 HOWTO = {
   'zh': ['把主控制器推向動力檔（W／↑）加速、拉向煞車檔（S／↓）減速，守住限速與號誌。',
          '進站前提早煞車，把車頭停在月台的停車位置標上：誤差越小分數越高，也要趕上時刻表。',
-         '新手模式有教學與煞車提示，專業模式用實際時刻表；也可以選觀光模式，讓列車自動行駛、聽沿線景點解說。'],
+         '新手模式有教學與煞車提示，專業模式使用較緊湊的模擬時刻表。選電影模式可以讓列車自動行駛，沿途欣賞風景。'],
   'en': ['Push the master controller into power (W / ↑) to accelerate and pull it into brake (S / ↓) to slow down, keeping to the speed limits and signals.',
          'Brake early and stop the front of the train on the platform stop mark: the smaller the error, the higher the score — and keep to the timetable.',
-         'Beginner mode has a tutorial and braking cues, Pro mode uses the real timetable, and sightseeing mode drives for you with notes on the landmarks along the line.'],
+         'Beginner mode has a tutorial and braking cues, Pro uses a tighter simulated timetable, and Cinema lets you watch the scenery while the train drives itself.'],
   'ja': ['マスコンを力行（W／↑）に入れて加速、ブレーキ（S／↓）で減速し、制限速度と信号を守ります。',
          '早めにブレーキをかけ、ホームの停止位置目標に先頭を合わせて停車。誤差が小さいほど高得点、時刻表も守りましょう。',
-         '初心者モードはチュートリアルとブレーキの目安付き、上級モードは実際の時刻表。観光モードなら自動運転で沿線の見どころを案内します。'],
+         '初心者モードはチュートリアルとブレーキの目安付き、上級モードは余裕の少ない模擬ダイヤです。シネマでは自動運転で沿線の風景を楽しめます。'],
 }
 
 # 英日文頁面原始 HTML 裡的介面文字（JS 載入後 main.js 的 STATIC_TEXT 也會再套一次）。
 # 先翻好，搜尋引擎和社群預覽在執行 JS 前讀到的就是正確語言，不會中英日混雜。
 UI_TEXT = [
-  ('<p class="ld-title">火車駕駛模擬器</p>', '<p class="ld-title">Train Driving Simulator</p>', '<p class="ld-title">電車運転シミュレーター</p>'),
+  ('<p class="ld-title">列車駕駛模擬器</p>', '<p class="ld-title">Train Driving Simulator</p>', '<p class="ld-title">電車運転シミュレーター</p>'),
   ('正在鋪設軌道…', 'Laying the track…', '線路を敷いています…'),
   ('aria-label="乘客視角"', 'aria-label="Passenger view"', 'aria-label="乗客視点"'),
   ('aria-label="拍照分享" title="拍照分享（K）"', 'aria-label="Take a photo" title="Take a photo (K)"', 'aria-label="写真を撮る" title="写真を撮る（K）"'),
@@ -306,6 +314,7 @@ def page_path(lang, route=None):
 
 def nav_html(lang):
     items = ''.join(f'<li><a href="{page_path(lang, r)}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
+    items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{rail_guides.label(slug,lang)}</a></li>' for slug in rail_guides.TITLES)
     jp_title={'zh':'日本鐵道路網','en':'Japan rail map','ja':'日本の鉄道路線図'}[lang]
     items+=f'<li><a href="{page_path(lang)}japan/">{jp_title}</a></li>'
     extra = {'zh': ('列車即時動態', '夜班調度室', '特別致謝'), 'en': ('Live Taiwan train map', 'Night dispatch', 'Thanks'), 'ja': ('台湾の列車リアルタイム地図', '夜間指令室', 'スペシャルサンクス')}[lang]
@@ -325,7 +334,7 @@ def seo_block(lang, route=None):
     t['title'] += ' | SecTools.tw'
     url = SITE + page_path(lang, route)
     og_file = f'og/{lang}-{route or "home"}.jpg'
-    og = SITE + '/' + og_file if os.path.exists(os.path.join(ROOT, og_file)) else OG_IMAGE
+    og = SITE + '/' + og_file if os.path.exists(os.path.join(ROOT, og_file)) else SITE+'/art/thsr.webp' if route=='thsr' else OG_IMAGE
     alts = '\n'.join(f'<link rel="alternate" hreflang="{HTML_LANG[l]}" href="{SITE+page_path(l, route)}">' for l in PATHS)
     org = {'@type': 'Organization', '@id': 'https://sectools.tw/#org', 'name': 'SecTools.tw', 'url': 'https://sectools.tw/', 'logo': SITE + '/icons/icon-512.png'}
     site = {'@type': 'WebSite', '@id': SITE + '/#website', 'url': SITE + '/', 'name': '台灣鐵道',
@@ -390,6 +399,12 @@ def route_note(lang, route):
             'Practise a single stop on the <a href="/en/tamsui/">Tamsui Line</a>. For a sea view, ride the <a href="/en/enoden/">Enoden</a> and look out the left window. For a challenge, bring a 16-car <a href="/en/shinkansen/">Tokaido Shinkansen</a> to a precise stop at Shinagawa.',
             '停車の練習には<a href="/ja/tamsui/">淡水線</a>の一駅練習がおすすめです。海を見たいときは<a href="/ja/enoden/">江ノ電</a>の乗客視点で左の窓へ。慣れたら、16両の<a href="/ja/shinkansen/">東海道新幹線</a>で品川駅の定位置停車に挑戦してみてください。'
         )[i]
+    elif route == 'thsr':
+        title=('700T 從南港到左營，怎麼看沿途風景？','Where can I start the 700T scenic ride?','台湾高鉄の車窓を途中から楽しむには？')[i]
+        body=(
+            '選「電影模式」，由右上角車站選單跳到嘉義，往台南看嘉南平原。全程各站停靠約 348 公里，駕駛時依車內 ATC 顯示提前減速。線形與站距參考路網，地景、坡度、限速與時刻為模擬設定。也能查<a href="/live/">高鐵即時動態</a>。',
+            'Choose Cinema and start from Chiayi to see the Chianan Plain towards Tainan. This all-stops route covers about 348 km. Track and distances are approximate. Scenery, speed codes, grades and times are simulated. See the <a href="/en/live/">live rail map</a>.',
+            'シネマで嘉義を選ぶと台南に向かう嘉南平原の車窓から楽しめます。全駅停車で約348km。線形と駅間距離は概算で、風景・勾配・速度・時刻はゲーム用です。<a href="/ja/live/">列車マップ</a>もご覧ください。')[i]
     elif route == 'enoden':
         title = ('江之電沿線，哪裡看海、哪裡要減速？','Where to see the bay and slow down on the Enoden','江ノ電の海が見える区間と減速の目安')[i]
         body = (
@@ -400,7 +415,7 @@ def route_note(lang, route):
     else:
         return ''
     url = 'https://sectools.tw/archives/2043'
-    label = ('SecTools.tw 的台日 11 條鐵道玩法介紹','A guide to all 11 lines on SecTools.tw (Chinese)','全11路線の遊び方を SecTools.tw で読む（中国語）')[i]
+    label = ('SecTools.tw 的台日鐵道玩法介紹','Railway game guide on SecTools.tw (Chinese)','台日路線の遊び方を SecTools.tw で読む（中国語）')[i]
     return f'<aside class="route-note"><h2>{title}</h2><p>{body}</p><a href="{url}" target="_blank" rel="noopener">{label}</a></aside>'
 
 def route_about(lang, route):
@@ -436,7 +451,7 @@ NOT_FOUND = '''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>找不到這一頁｜火車駕駛模擬器 · Page not found</title>
+<title>找不到這一頁｜列車駕駛模擬器 · Page not found</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -539,6 +554,7 @@ def main():
     live_paths.extend(collection(ROOT, SITE, brand))
     live_paths.append(museum(ROOT, SITE, brand))
     urls += japan.generate(ROOT,SITE)
+    urls += rail_guides.generate(ROOT,SITE,ROUTE_TEXT)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(

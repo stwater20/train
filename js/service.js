@@ -23,6 +23,7 @@ const workZones=ROUTE.metro ? STATIONS.slice(1).filter((_,i)=>i%4===0).map(st=>(
   airport:[[720,960,45],[3380,3640,50]],
   enoden:[[640,750,20],[1570,1720,20]],
   haneda:[[520,665,45],[3600,3810,40]],
+  thsr:[[38800,39400,170],[104500,105050,150],[214500,215400,185],[293400,294000,155]],
   shinkansen:[[1680,1980,65],[4780,5020,70]],
   keikyu:[[1010,1130,35],[1670,1840,40]],
   yamanote:[[510,690,35],[3900,4160,40]],
@@ -38,7 +39,7 @@ const activeLimits=()=>S.job?.limits||LIMITS;
 const jobText={
   peak:L('載重會影響加速。停妥後依月台方向開門，每站第一次都要選對。','Extra weight changes acceleration. Choose the platform side correctly on your first try at every stop.','乗客の重さで加速が変わります。全駅で最初から正しい側のドアを開けましょう。'),
   eco:L(`加速後回 N 檔，累積滑行 ${coastTarget} m（全程 ${ecoPct}%）。`,`Coast in neutral for ${coastTarget} m (${ecoPct}% of the route).`,`加速したら N に戻し、合計 ${coastTarget} m（全線の ${ecoPct}%）を惰行。`),
-  works:ROUTE.mrt?L('依車內 ATP 速限通過施工區，看到速限提高後再加速。','Follow the temporary ATP limit in the cab. Accelerate only when it rises.','工事区間では車内のATP制限速度に従い、表示が上がってから加速します。'):L('遵守兩段橘色臨時速限，車尾通過解除牌後才可加速。','Observe both orange limits until the rear of the train clears each end board.','オレンジ色の徐行区間が2か所。最後尾が解除標を通過するまで制限を守りましょう。'),
+  works:ATC?L('施工區依車內 ATC 速限行車。','Follow cab ATC limits through work zones.','工事区間では車内のATCを確認。'):ROUTE.mrt?L('依車內 ATP 速限通過施工區，看到速限提高後再加速。','Follow the temporary ATP limit in the cab. Accelerate only when it rises.','工事区間では車内のATP制限速度に従い、表示が上がってから加速します。'):L('遵守兩段橘色臨時速限，車尾通過解除牌後才可加速。','Observe both orange limits until the rear of the train clears each end board.','オレンジ色の徐行区間が2か所。最後尾が解除標を通過するまで制限を守りましょう。'),
 };
 function jobStars(n){
   return `<span class="job-stars" aria-label="${n} / 3"><b>${'★'.repeat(n)}</b>${'☆'.repeat(3-n)}</span>`;
@@ -84,6 +85,7 @@ function approachDistance(i){return Math.min(ROUTE.key==='alishan'?120:280,Math.
 function platformName(st){return st.plat==='I'?L('右側月台','Right platform','右側ホーム'):L('左側月台','Left platform','左側ホーム');}
 function beginService(options){
   const mode=options.mode||'regular';
+  buildSchedule(DIFF.timeK,TRAIN,ENV,mode);
   const capacity=ROUTE.cars*(ROUTE.mrt?150:ROUTE.key==='alishan'?42:100);
   S.job={mode,ride:options.ride,capacity,load:Math.round(capacity*(mode==='peak' ? .87 : .38)),coast:0,alighted:0,
     violations:[],wrong:[],confirmed:0,brakeAt:null,limits:mode==='works'?[...LIMITS,...workZones].sort((a,b)=>a.s-b.s):LIMITS};
@@ -102,7 +104,7 @@ function beginService(options){
   $('doorChoice').hidden=true;
   $('tripStrip').hidden=S.tour;
   if(R3?.workSigns) R3.workSigns.visible=mode==='works';
-  if(!ROUTE.mrt && mode==='works' && !R3.workSigns) buildWorkSigns();
+  if(!CAB_SIGNAL && mode==='works' && !R3.workSigns) buildWorkSigns();
   serviceHud();
 }
 function serviceStep(prev){
@@ -114,7 +116,7 @@ function serviceStep(prev){
     workZones.forEach((z,i)=>{
       if(prev<z.s-400&&S.pos>=z.s-400) toast(L('前方施工，限速 ','Track work ahead · ','この先徐行 ')+z.v+' km/h');
       if(inSpeedZone(z,S.pos)&&S.v*3.6>z.v+1) j.violations[i]=true;
-      if(prev<limitEnd(z)&&S.pos>=limitEnd(z)) toast(ROUTE.mrt?'ATP · '+currentLimit()+' km/h':L('車尾通過，臨時速限解除','Rear clear. Temporary limit lifted.','最後尾通過、徐行解除'));
+      if(prev<limitEnd(z)&&S.pos>=limitEnd(z)) toast(CAB_SIGNAL?(THSR?'ATC · ':'ATP · ')+currentLimit()+' km/h':L('車尾通過，臨時速限解除','Rear clear. Temporary limit lifted.','最後尾通過、徐行解除'));
     });
   }
   if(!S.doors && j.mode==='peak' && !readyForDoors()) $('doorChoice').hidden=true;

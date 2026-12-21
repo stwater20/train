@@ -27,8 +27,12 @@ function buildTut(){
           `Leaving the station the <b>limit is ${lim0} km/h</b> — see the “Speed limit” box; the red arc on the speedometer is overspeed. Near ${coastAt} km/h press <kbd>N</kbd> (or “Neutral”) and coast.${AL?' This is uphill, so you’ll slow quickly in N — add a little power if you drop too much.':''}`,
           `駅を出てすぐは<b>制限 ${lim0} km/h</b>。「制限速度」欄を確認し、速度計の赤い範囲は超過域です。${coastAt} km/h 近くで <kbd>N</kbd>（「N に戻す」）を押して惰行します。${AL?'上り坂なので N ではすぐ減速します。落ちすぎたら少し力行を。':''}`),
    doing:()=>L('目前 '+Math.round(kmhNow())+' km/h，接近 '+coastAt+' 時按 N','Now '+Math.round(kmhNow())+' km/h — press N near '+coastAt,'現在 '+Math.round(kmhNow())+' km/h、'+coastAt+' 付近で N'),
-   cond:()=>(S.notch===0 && kmhNow()>=lim0*0.35) || S.pos>e0+(ROUTE.mrt?0:TRAIN_LEN)},
-  ROUTE.mrt?{
+   cond:()=>(S.notch===0 && kmhNow()>=lim0*0.35) || S.pos>e0+(CAB_SIGNAL?0:TRAIN_LEN)},
+  ATC?{
+    title:L('確認 ATC 速限','Check the ATC limit','ATC速度を確認'),hi:['#roLimit','#hLim'],when:()=>S.pos>=e0-10,
+    text:L('本線用車內 ATC 顯示限速。等數字提高再加速，進站前先預留煞車距離。','Follow the ATC indication in the cab. Wait for a higher code before accelerating.','車内のATC表示を確認し、制限速度が上がってから加速しましょう。'),
+    doing:()=>L('查看車內限速','Read the cab speed limit','車内の制限速度を確認'),cond:()=>S.pos>=e0&&S.notch>0
+  }:ROUTE.mrt?{
     title:L('看車內 ATP 速限','Watch the ATP limit','車内のATP制限速度'),hi:['#roLimit','#hLim'],when:()=>S.pos>=e0-10,
     text:L('以車內顯示的速限為準。數字提高後再推動力檔。停站時車門關妥就可以出發。','Use the speed shown in the cab. Add power once the limit rises. You can depart as soon as the doors close.','車内の制限速度が上がってから力行しましょう。停車後はドアが閉まれば発車できます。'),
     doing:()=>currentLimit()<=lim0?L('保持目前速度','Hold speed','速度を維持'):L('速限提高，可以加速','Limit raised — apply power','制限速度上昇、力行へ'),
@@ -66,7 +70,7 @@ function buildTut(){
    doing:()=>L('按空白鍵開門','Press Space to open the doors','Space でドア開'),
    cond:()=>S.doors || S.next>1},
   {title:L('新手教學完成 🎉','Tutorial complete 🎉','チュートリアル完了 🎉'), hi:[],
-   text: ROUTE.key==='shinkansen' ? L('已到品川。這一段的重點是等 400 公尺的車尾通過解除標，再依下一段限速加速。','You reached Shinagawa. Wait for the full 400 m train to clear each limit before accelerating.','品川に到着しました。全長400メートルの最後尾が制限解除標を過ぎてから加速します。')
+   text: ROUTE.key==='shinkansen' ? L('抵達品川。這趟練習了看車內 ATC 限速和長編組的定點停車。','At Shinagawa you have practised cab ATC and precision stopping with a long train.','品川に到着。車内のATC表示と長編成の定位置停止を練習しました。')
         : ROUTE.key==='haneda' ? L('離開糀谷後注意下坡，進入機場後先停第三航廈，再到第一、第二航廈。','Watch the descent after Kōjiya. Serve Terminal 3 before Terminals 1 and 2.','糀谷から先は下り坂です。第3ターミナルの次が第1・第2ターミナルです。')
         : ROUTE.key==='keikyu' ? L(`接下來自己開到<b>${sEnd}</b>換手吧。北品川一帶是地面區間、平交道很多；鮫洲停車時會等快特從右邊超車。想複習隨時按 <kbd>?</kbd>。`,
                 `Drive on to <b>${sEnd}</b>, where your shift hands over. Around Kita-shinagawa you run at street level over many level crossings, and at Samezu you wait while an express overtakes on the right. Press <kbd>?</kbd> any time for the handbook.`,

@@ -768,6 +768,30 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       }
       return;
     }
+    // Keikyu Kamata and Kojiya have an open strip of daylight between the platforms.
+    for(const stop of STATIONS.slice(0,2)){
+      const lo=stop.pos-PL+25, hi=stop.pos+16;
+      for(let s=lo;s<hi;s+=6){
+        const mid=loopLat(s)/2;
+        box(s,mid,7.53,18.8,.26,.3,0xb4bdbe);
+        box(s,mid,7.3,13.6,.17,.16,0x717e84);
+        for(const d of [-1,1]){
+          const x=mid+d*5.9;
+          box(s,x,6.72,5.16,.18,6.1,0xa2a8a6,d*.18);
+          box(s,x-d*2.53,6.49,.2,.81,.24,0xe8eeec);
+          box(s,x+d*1.7,4.09,.3,5.65,.27,0x687782);
+          lamp(s,x-d*1.77,6.1,.21,.11,5.81,0xfff5dc);
+          box(s,x-d*.87,2.22,.14,.96,5.84,0xafb8c0);
+          box(s,x-d*.87,2.74,.15,.11,5.84,0xdcdad6);
+        }
+      }
+    }
+    for(const [s0,s1] of [[1320,1730],[2140,2350],[2650,2760]]){
+      for(const x of [-3.95,8.15]){
+        for(const h of [.86,1.14,1.33])ribbon(s0,s1,3,[[x,h],[x,h+.083]],M.dark);
+        for(let s=s0;s<s1;s+=6)box(s,x,1.2,.16,.92,.11,0x505966);
+      }
+    }
     const shell=new T.MeshBasicMaterial({color:0x252d34});
     for(const [start,end] of [[1730,2140],[2760,b]]){
       const width=12;

@@ -91,3 +91,37 @@
 .tourcap small button:hover{text-decoration:underline}
 :lang(ja) .hud-eta{padding-bottom:2px}
 #seatBar button.platform-door:not(.on),.tourbar .platform-door:not(.on){color:var(--go);box-shadow:inset 0 0 0 1px currentColor}
+/* A clean full-viewport screening, including when the Fullscreen API is unavailable. */
+.lobby .more-rides{flex-wrap:wrap;column-gap:clamp(12px,1.4vw,22px)}
+.lobby .more-rides button{white-space:nowrap}
+@media(max-width:650px){
+  .lobby .more-rides{display:grid;grid-template-columns:repeat(4,auto);gap:4px}
+  .lobby .more-rides button{font-size:12px;justify-content:center;min-height:40px;gap:4px}
+  .lobby .more-rides .li-icon{width:15px}
+  html[lang=en] .lobby .more-rides{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:359px){.lobby .more-rides{grid-template-columns:repeat(2,1fr)}}
+body.screening{background:#070d12;overflow:hidden}
+body.playing.screening .app{display:block;width:100%;height:100dvh;padding:0;margin:0}
+body.screening .app>:not(.stage),body.screening .stage>:not(#view,#fx,.scenic,.rail-source){display:none!important}
+body.playing.screening .stage{position:fixed;inset:0;width:100%;height:100%;border-radius:0;z-index:48;max-height:none}
+body.playing.screening .stage :is(#view,#fx){width:100%;height:100%;inset:0}
+body.screening .rail-source{z-index:55}
+.scenic{position:absolute;inset:0;color:white;z-index:50;text-shadow:0 1px 7px #001015cc;background:linear-gradient(#06152196,transparent 13%,transparent 82%,#06152199);touch-action:manipulation}
+.film-mark,.film-ctrl,.film-info{position:absolute;display:flex;align-items:center;gap:9px}
+.film-mark{top:max(22px,env(safe-area-inset-top));left:max(4vw,env(safe-area-inset-left));height:40px;font-weight:800;color:#fff;text-decoration:none;letter-spacing:.04em}
+.film-ctrl{top:max(22px,env(safe-area-inset-top));right:max(4vw,env(safe-area-inset-right));flex-wrap:wrap;justify-content:flex-end}
+.film-ctrl :is(button,select){color:#fff;background:#0e1c27ba;font:600 14px/1.35 system-ui;min-height:44px;min-width:44px;padding:8px 15px;border:1px solid #fff5;border-radius:22px;cursor:pointer}
+.film-ctrl option{color:#192934;background:white}
+.film-ctrl :is(button,select):is(:hover,:focus-visible){background:#f7e3bf;color:#152430}
+.film-info{left:max(4vw,env(safe-area-inset-left));bottom:max(46px,env(safe-area-inset-bottom));display:grid;line-height:1.35}
+.film-info b{font-size:clamp(23px,3.1vw,46px);font-family:Georgia,"Songti TC","Yu Mincho",serif;letter-spacing:.05em}
+.film-info span{font-size:clamp(15px,1.25vw,20px);letter-spacing:.05em}
+.scenic.quiet .film-ctrl,.scenic.quiet .film-info{opacity:0;pointer-events:none}
+.scenic.quiet .film-mark{opacity:.8}
+@media(prefers-reduced-motion:no-preference){.film-ctrl,.film-info,.film-mark{transition:opacity .36s}}
+@media(max-width:720px){
+  .film-ctrl{top:auto;left:10px;right:10px;bottom:max(35px,env(safe-area-inset-bottom));gap:5px;justify-content:center}
+  .film-ctrl :is(button,select){padding:7px 10px;font-size:13px;max-width:126px}
+  .film-info{top:max(78px,calc(50px + env(safe-area-inset-top)));bottom:auto}
+}

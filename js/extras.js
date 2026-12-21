@@ -2,7 +2,12 @@
 'use strict';
 
 /* ---------- storage ---------- */
-function load(key,def){ try{ const v=localStorage.getItem(key); return v==null?def:JSON.parse(v); }catch(e){ return def; } }
+function load(key,def){ try{ const v=localStorage.getItem(key); if(v==null) return def;
+    const d=JSON.parse(v);
+    if(key.startsWith('cabBest')&&(!Number.isSafeInteger(d?.score)||!['S','A','B','C','D'].includes(d.grade)))return def;
+    if(typeof def==='number' && (!Number.isFinite(d)||Math.abs(d)>Number.MAX_SAFE_INTEGER))return def;
+    if(def && typeof def==='object' && (!d||typeof d!=='object'||Array.isArray(d)!==Array.isArray(def)))return def;
+    return d; }catch(e){ return def; } }
 function save(key,v){ try{ localStorage.setItem(key,JSON.stringify(v)); }catch(e){} }
 
 /* ---------- achievements ---------- */
@@ -15,6 +20,8 @@ const ACHS=[
   {id:'airport', icon:'✈️', name:L('飛向機場','Off to the airport','空港へ'), desc:L('把機場捷運開到機場第一航廈','Drive the Airport MRT to Terminal 1','空港MRTで第一ターミナルまで')},
   {id:'keiyo', icon:'🎡', name:L('灣岸通勤','Bayside commuter','ベイエリア通勤'), desc:L('把京葉線開到市川鹽濱','Drive the Keiyō Line to Ichikawashiohama','京葉線で市川塩浜まで走り切る')},
   {id:'keikyu', icon:'🔴', name:L('紅色電車','The red train','赤い電車'), desc:L('把京急線開到立會川','Drive the Keikyū line to Tachiaigawa','京急線で立会川まで走り切る')},
+  ...['haneda','yamanote','chuo','shinkansen','thsr'].map(id=>({id, icon:'🚆', name:ROUTES[id].name,
+    desc:L('完成全程，抵達','Complete a run to ','完走して到着・')+stName(ROUTES[id].stations.at(-1))})),
   {id:'sunrise', icon:'🌄', name:L('祝山看日出','Sunrise at Zhushan','祝山のご来光'), desc:L('開日出列車準點抵達祝山','Reach Zhushan on time with the sunrise train','ご来光列車で祝山に定時到着')},
   {id:'perfect', icon:'🎯', name:L('一公分都不差','Spot on','ピタ止め'), desc:L('任一站停車誤差 0.5 m 以內','Stop within 0.5 m at any station','どこかの駅で誤差 0.5 m 以内')},
   {id:'sniper',  icon:'📏', name:L('人體尺規','Human ruler','人間定規'),   desc:L('每一站停車誤差都在 1 m 以內','Stop within 1 m at every station','全駅で誤差 1 m 以内')},
@@ -121,6 +128,7 @@ const ANN = {
     if(ROUTE.japan) return {ja:`本日も江ノ電をご利用いただきまして、ありがとうございます。この電車は${t.ja}行きです。次は${n.ja}です。`, en:`Thank you for riding the Enoden. This train is bound for ${t.en}. The next station is ${n.en}.`, zh:`感謝您今天搭乘江之電。本列車開往${t.zh}，下一站${n.zh}。`};
     if(ROUTE.key==='keikyu') return {ja:`本日も京急線をご利用いただきまして、ありがとうございます。この電車は普通、浦賀行きです。次は${n.ja}です。`, en:`This is a local train bound for Uraga. The next station is ${n.en}, station number ${STATIONS[1].no}.`, zh:`感謝搭乘京急線。本列車為普通車，開往浦賀，下一站${n.zh}。`};
     if(ROUTE.key==='keiyo') return {ja:`本日もJR東日本をご利用いただきまして、ありがとうございます。この電車は京葉線、各駅停車、蘇我行きです。次は${n.ja}です。`, en:`This is the Keiyō Line local train bound for Soga. The next station is ${n.en}.`, zh:`感謝搭乘 JR 東日本。本列車為京葉線各站停車，開往蘇我，下一站${n.zh}。`};
+    if(THSR) return {zh:`歡迎搭乘台灣高鐵。本班列車開往左營，下一站，${n.zh}。`,en:`Welcome aboard Taiwan High Speed Rail to Zuoying. The next stop is ${n.en}.`,ja:`台湾高鉄、左営行きです。次は${n.ja}です。`};
     if(ROUTE.key==='airport') return {zh:`歡迎搭乘桃園機場捷運，本列車為普通車，開往${t.zh}，下一站${n.zh}。`, en:`Welcome aboard the Taoyuan Airport MRT. This commuter train is bound for ${t.en}. The next station is ${n.en}.`, ja:`桃園空港MRTをご利用いただきありがとうございます。この電車は普通車、${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='tamsui') return {zh:`歡迎搭乘台北捷運，本列車開往${t.zh}，下一站${n.zh}。`, en:`Welcome aboard the Taipei Metro. This train is bound for ${t.en}. The next station is ${n.en}.`, ja:`台北MRTをご利用いただきありがとうございます。この電車は${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='alishan') return {zh:`歡迎搭乘阿里山林業鐵路祝山線${ENV.key==='dawn'?'日出列車':''}。沿途坡陡彎多，請坐穩扶好；山上氣溫低，請注意保暖。下一站${n.zh}。`, en:`Welcome aboard the Alishan Forest Railway Zhushan Line. The line is steep and curvy, so please stay seated, and keep warm in the mountain air. The next station is ${n.en}.`, ja:`阿里山森林鉄道 祝山線にご乗車ありがとうございます。急勾配と急カーブが続きますので、お席にお掛けください。山の上は冷えますので暖かくしてお過ごしください。次は${n.ja}です。`};
@@ -239,7 +247,8 @@ function extrasEnd(grade){
   if(ROUTE.key==='tamsui'){ unlockAch('tamsui'); if(grade==='S'||grade==='A') setFlag('gradeA_tamsui'); }
   if(ROUTE.japan) unlockAch('enoshima');
   else if(ROUTE.key==='alishan'){ unlockAch('zhushan'); const z=stopsAll.find(r=>r.name==='祝山'); if(ENV.key==='dawn' && z && z.trank!=='延誤') unlockAch('sunrise'); }
-  else if(!ROUTE.metro) unlockAch('first');
+  else if(ROUTE.key==='hualien') unlockAch('first');
+  if(['haneda','yamanote','chuo','shinkansen','thsr'].includes(ROUTE.key))unlockAch(ROUTE.key);
   const stops=log.filter(r=>!r.miss);
   if(stops.length===STATIONS.length-1 && stops.every(r=>Math.abs(r.err)<=1)) unlockAch('sniper');
   if(stops.length===STATIONS.length-1 && stops.every(r=>r.trank==='準點')) unlockAch('ontime');
@@ -253,7 +262,7 @@ function extrasEnd(grade){
   if(DIFF.key==='pro' && grade==='S') unlockAch('proS');
   setFlag('done_'+ROUTE.key); if(DIFF.key==='pro') setFlag('pro_'+ROUTE.key);
   if(ENV.key==='night') unlockAch('night');
-  if(ENV.rain && 'SAB'.includes(grade)) unlockAch('rain');
+  if((ENV.key==='rain'||S.ranInRain) && 'SAB'.includes(grade)) unlockAch('rain');
   if(ROUTE.key==='keikyu'){ const sm=stopsAll.find(r=>r.name==='鮫洲'); if(sm && sm.trank==='準點') unlockAch('overtake'); }
   if(ROUTE_KEYS.every(k=>FLAGS['done_'+k])) unlockAch('allroutes');
   if(ROUTE_KEYS.every(k=>FLAGS['pro_'+k])) unlockAch('proall');
@@ -381,6 +390,7 @@ function rideRealHTML(){
     return `${last.spot?stationFeature(last):''}<p><a href="/metro/${ROUTE.metro}/">${ROUTE.name}・${ROUTE.planned?'規劃站點':'沿線車站與轉乘'}</a></p>`;
   }
   if(ROUTE.tokyoJR)return `<a class="promo ride" href="${LANG_PATH[LANG]}japan/line/${ROUTE.key}/">${ROUTE.name} · ${L('路線圖與轉乘','Map and transfers','路線図・乗換案内')}</a>`;
+  if(THSR)return `<a class="promo ride" href="https://www.thsrc.com.tw/" target="_blank" rel="noopener">700T · ${L('台灣高鐵官網','Taiwan High Speed Rail','台湾高鉄公式サイト')}</a>`;
   if(['haneda','shinkansen'].includes(ROUTE.key)){
     const site=ROUTE.key==='haneda'?'https://www.keikyu.co.jp/ride/kakueki/':'https://global.jr-central.co.jp/en/';
     return `<a class="promo ride" href="${site}" target="_blank" rel="noopener">${ROUTE.name} · ${L('官方網站','Official website','公式サイト')}</a>`;
@@ -391,19 +401,6 @@ function rideRealHTML(){
 }
 
 /* ---------- overlay fragments ---------- */
-function collectHTML(){
-  const best=load(bestKey(),null), runs=load('cabRuns',0), n=ACHS.filter(a=>ACH[a.id]).length, all=allStations(), ns=all.filter(x=>STAMPS[x.st.name]).length;
-  return `${rankHTML(load('cabXP',0))}<div class="statgrid">
-      <div><small>${L('最佳紀錄','Best','ベスト')}</small><b>${best?best.score:'—'}</b><span>${best?best.grade:''}</span></div>
-      <div><small>${L('開過的班次','Runs','運転回数')}</small><b>${runs}</b></div>
-      <div><small>${L('成就','Achievements','実績')}</small><b>${n}<i>/${ACHS.length}</i></b></div>
-      <div><small>${L('紀念章','Stamps','スタンプ')}</small><b>${ns}<i>/${all.length}</i></b></div>
-    </div>
-    ${dutiesCollection()}
-    <h3 class="sect">${L('成就徽章','Achievement badges','実績バッジ')}</h3>${achGridHTML()}
-    <h3 class="sect">${L('車站紀念章','Station stamps','駅スタンプ帳')}</h3>${Object.values(ROUTES).map(r=>`<p class="eyebrow">${r.name}</p><div class="stampgrid">${r.stations.map(stampHTML).join('')}</div>`).join('')}
-    ${sightsHTML()}`;
-}
 function settingsHTML(){
   return `<div class="pickrow"><span class="lab">${L('聲音','Sound','サウンド')}</span><div class="toggles"><label class="toggle"><input type="checkbox" id="sfxTog"${sfxOn?' checked':''}> ${L('列車音效','Train sounds','走行音')}</label>
     <label class="toggle"><input type="checkbox" id="voiceTog"${voiceOn?' checked':''}> ${L('車內語音廣播','Onboard announcements','車内放送')}</label>
@@ -418,7 +415,7 @@ function endExtrasHTML(info,grade){
     ${info.xp1!=null?rankHTML(info.xp1,info.gain):''}
     ${typeof newEnvHTML==='function'?newEnvHTML():''}
     ${info.rankUp?`<div class="unlock rankup">${info.rankUp.icon} ${L('升級！','Promoted! ','昇格！')}<b>${info.rankUp.name}</b><small>${L('更高的等級會解鎖更多車種','Higher ranks unlock more trains','ランクが上がると車両が増えます')}</small></div>`:''}
-    ${(info.newTrains||[]).length?`<div class="unlock">🎉 ${L('解鎖新列車','New trains unlocked','新しい車両を解除')}<b>${info.newTrains.map(t=>t.name).join('、')}</b><small>${L('回標題畫面的「出發」頁就能選（各路線分開）','Pick them under Depart on the title screen of each line','各路線のタイトル画面「出発」で選べます')}</small></div>`:''}
+    ${(info.newTrains||[]).length?`<div class="unlock">🎉 ${L('解鎖新列車','New trains unlocked','新しい車両を解除')}<b>${info.newTrains.map(t=>t.name).join('、')}</b><small>${L('回到該路線，在「列車車種」選擇新列車。','Open Train on the relevant line to select it.','該当する路線の「車両」から選べます。')}</small></div>`:''}
     ${got.length?`<div class="newach"><p class="eyebrow">${L('本班解鎖成就','Unlocked this run','今回解除した実績')}</p>${achGridHTML(lastNew).replace('class="achs"','class="achs only-new"')}</div>`:''}
     ${rideRealHTML()}
     ${typeof ghPromoHTML==='function'?ghPromoHTML('end'):''}
@@ -454,9 +451,21 @@ function promoHTML(after){
 
 /* ---------- 解鎖旗標與車種 ---------- */
 let FLAGS=load('cabFlags',{});
+// Give returning players the badges for routes completed before the logbook launched.
+for(const id of ['haneda','chuo','yamanote','shinkansen']){
+  if(!ACH[id]&&Number.isSafeInteger(FLAGS['done_'+id])){
+    ACH[id]=FLAGS['done_'+id];save('cabAch',ACH);
+  }
+}
 function setFlag(k){ if(!FLAGS[k]){ FLAGS[k]=Date.now(); save('cabFlags',FLAGS); } }
-function trainUnlocked(t){ return !t.req || !!FLAGS[t.req] || !!ACH[t.req] || (/^rank\d$/.test(t.req) && rankOf(load('cabXP',0))+1>=+t.req.slice(4)); }
+function trainUnlocked(t){
+  if(!t.req)return true;
+  if(/^rank\d$/.test(t.req))return rankOf(load('cabXP',0))+1>=+t.req.slice(4);
+  return !!FLAGS[t.req]||!!ACH[t.req];
+}
+if(!trainUnlocked(TRAIN))configureTrain(TRAINS[ROUTE.key][0]);
 function pickTrain(t){
+  if(!trainUnlocked(t))return;
   configureTrain(t);
   const hs=document.getElementById('hSub');
   if(hs) hs.textContent=(TRA_LINE?ROUTE.train:t.name)+' · '+stName(STATIONS[0])+' → '+stName(STATIONS.at(-1))+' · '+ROUTE.desc;

@@ -61,7 +61,7 @@ function boot(data){
     source.href='https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html';
     source.textContent='MLIT N02-25 · CC BY 4.0';
   }
-  if(ROUTE.mrt){
+  if(CAB_SIGNAL){
     document.body.classList.add('cab-signal');
     $('roSig').previousElementSibling.textContent=L('車門連鎖','Door interlock','ドア連動');
   }
@@ -111,7 +111,7 @@ let loadingCab=false, engineReady=loadEngine();
 async function prepareCab(){
   loadingCab=true;
   const TIPS=[L('停車誤差 3 m 內可以蓋到車站紀念章','Stop within 3 m to collect the station stamp','誤差 3 m 以内で駅スタンプ獲得'),
-    ROUTE.mrt?L('確認車門關閉即可起步，行駛時看車內 ATP 速限','Depart once the doors close. Follow the ATP speed in the cab.','ドアが閉まれば発車できます。車内のATP制限速度に従いましょう。'):L('速限要等整列車尾端通過才解除','A limit ends only when the rear of the train has passed','制限は最後尾が抜けるまで続きます'),
+    ATC?L('看車內 ATC 速限，顯示提高後再加速','Accelerate only when the cab ATC limit rises.','車内のATC速度が上がってから加速します。'):ROUTE.mrt?L('確認車門關閉即可起步，行駛時看車內 ATP 速限','Depart once the doors close. Follow the ATP speed in the cab.','ドアが閉まれば発車できます。車内のATP制限速度に従いましょう。'):L('速限要等整列車尾端通過才解除','A limit ends only when the rear of the train has passed','制限は最後尾が抜けるまで続きます'),
     L('雨天軌道濕滑，起步用 P2–P3 比較不會空轉','On wet rails, start with P2–P3 to avoid wheel slip','雨の日は P2–P3 で起動すると空転しにくい'),
     ROUTE.mrt?L('車內速限提高後再加速','Wait for the cab limit to rise before accelerating.','車内の制限速度が上がってから加速しましょう。'):L('平交道前的鳴笛標過後按 H 鳴笛有加分','Sound the horn after the whistle board for a bonus','汽笛標識の後で警笛を鳴らすと加点'),
     L('專業模式拿到好成績可以解鎖新車種','Good results in Pro mode unlock new trains','上級モードの好成績で新車両が解除されます')];
@@ -125,8 +125,8 @@ async function prepareCab(){
   try{
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
-    const modulePath=VALLEY?'./hualien.js?v=2026122105':
-      HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122105':null;
+    const modulePath=VALLEY||THSR?'./hualien.js?v=2026122113':
+      HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122113':null;
     const artReady=modulePath&&STYLE==='smooth' ? Promise.race([
       import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),
       new Promise(resolve=>setTimeout(resolve,6000))

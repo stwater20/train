@@ -35,13 +35,13 @@ const starCount='<i class="ghn" data-ghstars hidden></i>';
 /* ---------- 主選單「關於」分頁 ---------- */
 function aboutHTML(){
   const feats=[
-    [L('11 條路線','11 lines','11 路線'), L('台灣有花東線、阿里山祝山線、捷運淡水線與桃園機捷。日本可開江之電、京急本線與空港線、京葉線、山手線、中央線快速及東海道新幹線。','Drive four lines in Taiwan and seven in Japan, from the Hualien valley and the Alishan mountain railway to the Enoden and Tokaido Shinkansen.','台湾は花東線・阿里山祝山線・淡水線・桃園空港MRTの4路線。日本は江ノ電・京急本線と空港線・京葉線・山手線・中央線快速・東海道新幹線の7路線です。')],
+    [L('12 條路線','12 lines','12 路線'), L('台灣有高鐵、花東線、阿里山祝山線、捷運淡水線與桃園機捷。日本可開江之電、京急本線與空港線、京葉線、山手線、中央線快速及東海道新幹線。','Drive five lines in Taiwan and seven in Japan, from the Hualien valley and the Alishan mountain railway to the Enoden and Tokaido Shinkansen.','台湾は台湾高鉄・花東線・阿里山祝山線・淡水線・桃園空港MRTの5路線。日本は江ノ電・京急本線と空港線・京葉線・山手線・中央線快速・東海道新幹線の7路線です。')],
     [L('貼近真實','True to life','リアルな運転'), L('真實車種性能、號誌與 ATP、車掌發車信號、指差喚呼、車內廣播。','Real train performance, signals and ATP, the conductor’s go signal, point-and-call, onboard announcements.','実車に近い性能、信号と ATP、車掌の発車合図、指差喚呼、車内放送。')],
     [L('輕鬆上手','Easy to start','気軽に遊べる'), L('新手教學一步步帶你開；觀光模式自動駕駛、解說沿線景點；隨時拍照分享。','A step-by-step tutorial, a sightseeing mode that drives for you with landmark notes, and photos to share.','ステップごとのチュートリアル、自動運転で沿線を案内する観光モード、写真の共有。')],
     [L('哪裡都能玩','Plays anywhere','どこでも'), L('手機、平板、電腦都能玩，可安裝成 App；支援中文、English、日本語。','Phones, tablets and computers, installable as an app; Chinese, English and Japanese.','スマホ・タブレット・PC 対応、アプリとして追加可能。中文・English・日本語。')],
   ];
   return `<div class="aboutpane">
-    <div class="ab-hero"><img src="${ICON_SRC}" alt="" width="64" height="64"><div><b>${L('火車駕駛模擬器','Train Driving Simulator','電車運転シミュレーター')}</b><small>${L('免安裝・免費・開源的 3D 火車駕駛遊戲','A free, open-source 3D train driving game','無料・オープンソースの3D電車運転ゲーム')}</small></div></div>
+    <div class="ab-hero"><img src="${ICON_SRC}" alt="" width="64" height="64"><div><b>${L('列車駕駛模擬器','Train Driving Simulator','電車運転シミュレーター')}</b><small>${L('免安裝・免費・開源的 3D 火車駕駛遊戲','A free, open-source 3D train driving game','無料・オープンソースの3D電車運転ゲーム')}</small></div></div>
     <p class="story">${L('從駕駛室的視角操作主控制器與煞車，守速限、看號誌、趕上時刻表，把車頭停在月台的停車位置標上。停得越準、越準點，分數越高。',
                          'Drive from the cab: work the master controller and brake, keep to the limits, read the signals, run to time and stop the front of the train on the platform mark. The closer and the more punctual, the higher your score.',
                          '運転台からマスコンとブレーキを操作し、制限速度と信号を守り、時刻表どおりに走って停止位置目標に先頭を合わせて止めよう。正確で定時なほど高得点。')}</p>
@@ -49,10 +49,10 @@ function aboutHTML(){
     <p class="story">${L('共同作者','Created by','共同制作')} · ${L('陳勝舢','Sheng-Shan Chen','陳勝舢')}、蔡宗霖</p>
     <a class="ghcard" href="${GH_URL}" target="_blank" rel="noopener"><span class="ghicon">${SICON.gh}</span><span><b>GitHub</b><small>${starThanks}</small></span><span class="ghstar" data-ghstars hidden></span></a>
     <details class="howto-box"><summary>${L('資料與隱私','Data and privacy','データとプライバシー')}</summary>
-      <p class="story">${L('遊戲進度、偏好設定與查車紀錄會儲存在這台裝置的瀏覽器，清除網站資料也會移除這些紀錄。即時地圖的「定位」會透過瀏覽器取得當次位置，在裝置上比對附近車站。地圖、GitHub 星數與 YouTube 播放器會向各服務供應商發出連線請求。','Progress, preferences and recent train searches are saved in this browser. Clearing site data removes them. Locate requests a single position through the browser and matches nearby stations on this device. Maps, GitHub star counts and the YouTube player make requests to their respective providers.','進行状況や設定、列車の検索履歴はこのブラウザに保存され、サイトデータの消去で削除されます。現在地機能はブラウザから一度だけ位置を取得し、端末上で最寄り駅を探します。地図、GitHub のスター数、YouTube の再生には各提供元への通信が発生します。')}</p>
+      <p class="story">${L('遊戲進度、偏好設定與查車紀錄會儲存在這台裝置的瀏覽器，清除網站資料也會移除這些紀錄。即時地圖的「定位」會透過瀏覽器取得當次位置，在裝置上比對附近車站。備份在本機加密與還原，GitHub Issue 回報會公開。地圖、GitHub 星數與 YouTube 播放器會向各服務供應商發出連線請求。','Progress, preferences and recent train searches are saved in this browser. Clearing site data removes them. Locate requests a single position through the browser and matches nearby stations on this device. Maps, GitHub star counts and the YouTube player make requests to their respective providers.','進行状況や設定、列車の検索履歴はこのブラウザに保存され、サイトデータの消去で削除されます。現在地機能はブラウザから一度だけ位置を取得し、端末上で最寄り駅を探します。地図、GitHub のスター数、YouTube の再生には各提供元への通信が発生します。')}</p>
       <a href="${projectHost}/privacy-policy" target="_blank" rel="noopener">SecTools.tw · ${L('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
     </details>
-    <a class="ab-link" href="${GH_URL}/issues" target="_blank" rel="noopener">${L('回報問題・許願新路線','Report a bug or request a line','不具合の報告・路線のリクエスト')}</a>
+    <a class="ab-link" href="${LANG_PATH[LANG]}report/?route=${ROUTE.metro?'metro':ROUTE.key}" target="_blank" rel="noopener">${L('回報問題・許願新路線','Report a bug or request a line','不具合の報告・路線のリクエスト')}</a>
     ${typeof promoHTML==='function'?promoHTML():''}
   </div>`;
 }

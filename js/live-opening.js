@@ -45,7 +45,7 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
       </svg>
     </div>
     <div class="openingTop">
-      <a href="/" aria-label="回火車駕駛模擬器首頁"><img width="30" height="30" src="/icons/icon.svg" alt="">SecTools.tw</a>
+      <a href="/" aria-label="回列車駕駛模擬器首頁"><img width="30" height="30" src="/icons/icon.svg" alt="">SecTools.tw</a>
       <time></time>
       <button id="openingAudio" aria-pressed="false">
         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7v4M6 4v10M10 2v14M14 6v6"/></svg>

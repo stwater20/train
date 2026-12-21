@@ -358,6 +358,17 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
         box(s,x,7.14,.48,.43,.44,0x374b56);
         box(s,x-d*.75,6.85,.13,2.08,.17,0x566875,-d*.84);
       }
+      if(HANEDA){
+        // White tubular portals on the open airport branch, with conductor hangers.
+        box(s,offset/2,7.87,span+.2,.18,.2,0xc5cbcb);
+        for(const x of [0,offset]){
+          box(s,x,6.93,.08,1.92,.08,0x526269);
+          box(s,x+.52,7.49,.062,1.16,.062,0x76888a,-.94);
+          box(s,x,8.46,.065,1.18,.072,0x818e8e);
+          for(let i=0;i<4;i++)box(s,x,6.36-i*.082,.175,.051,.18,0xe6e4d7);
+        }
+        continue;
+      }
       for(const y of [7.31,7.97])box(s,offset/2,y,span+.5,.115,.18,0x415565);
       const count=Math.ceil(span/.85);
       for(let i=0;i<count;i++)braces.push({s,lat:-3.31+(i+.5)*span/count,h:7.64,
@@ -368,7 +379,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
         for(let i=1;i<4;i++)box(s+i*10.5,x,RT+5.875,.026,.87,.026,0x354452);
       }
     }
-    batch(new T.CylinderGeometry(.119,.16,8.2,8),color(0x617385),posts,690,true);
+    batch(new T.CylinderGeometry(.119,.16,8.2,8),color(HANEDA?0xb2babd:0x617385),posts,690,true);
     batch(new T.BoxGeometry(1,1,1),color(0x4c5f6c),braces,480);
     if(BULLET||loop)tower(BULLET);
     if(HANEDA){
@@ -421,7 +432,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
   const cladding=tex(256,512,(ctx,w,h)=>{
     ctx.fillStyle='#64717a';ctx.fillRect(0,0,w,h);
     for(let i=0;i<6;i++)for(let j=0;j<4;j++){
-      ctx.fillStyle=['#586675','#536071','#576777'][(j*3+i)%3];
+      ctx.fillStyle=['#746a61','#6d645d','#766b61'][(j*3+i)%3];
       ctx.fillRect(i*w/6+1,j*h/4+1,w/6-2,h/4-2);
       for(const dy of [6,120]){
         ctx.fillStyle='#2e3e48';ctx.fillRect(i*w/6+6,j*h/4+dy,4,3);
@@ -429,7 +440,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       }
     }
     const gradient=ctx.createLinearGradient(0,0,w,0);
-    gradient.addColorStop(0,'#051120d6');gradient.addColorStop(.53,'#12243350');
+    gradient.addColorStop(0,'#201911d6');gradient.addColorStop(.53,'#372d2250');
     gradient.addColorStop(.72,'#ffedc950');gradient.addColorStop(1,'#071421ab');
     ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
   },true);
@@ -450,10 +461,10 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
           const X=x+d*.32;
           ribbon(a,b,4,[[X,y],[X+d*.084,y+.064],[X,y+.135]],y===3.18?M.mast:M.steel);
         }
-        for(let s=a+2;s<b-1;s+=10){
+        for(let s=a+2;s<b-1;s+=15){
           box(s,x+d*.32,3.16,.22,6.47,.18,0x263544);
           box(s,x+d*.4,4.73,.47,.47,3.45,0x202f38);
-          lamp(s,x+d*.66,4.68,.1,.21,3.11,d===1?0xffe2ac:0xd0efff);
+          lamp(s,x+d*.66,4.68,.1,.21,3.11,d===1?0xffe2ac:0xffeed4);
           if(s+5<b)lamp(s+4.98,x+d*.48,1.02,.055,.088,8.12,0x96afaf);
         }
         for(let s=a+16;s<b-5;s+=80){

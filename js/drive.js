@@ -9,7 +9,7 @@ const DUI = (()=>{ const b=document.createElement('button'); b.type='button'; b.
 const CALLS={
   dep:  ()=>TRA_LINE?{zh:'出發 All Right！',ja:'出発 All Right！',en:'Departure, all right!',pts:5}:({zh:'出發 進行！', ja:'出発進行！', en:'Departure — proceed!', pts:5}),
   lim:  v=>({zh:`限速 ${v}！`, ja:`制限 ${v}！`, en:`Limit ${v}!`, pts:3}),
-  sig:  a=>({zh:{G:'號誌 綠燈 進行！',Y:'號誌 黃燈 注意！',R:'號誌 紅燈 停車！'}[a], ja:{G:'進行！',Y:'注意！',R:'停止！'}[a], en:{G:'Signal green — proceed!',Y:'Signal yellow — caution!',R:'Signal red — stop!'}[a], pts:5}),
+  sig:  a=>TRA_LINE?{zh:{G:'閉塞 All Right！',Y:'閉塞注意！',R:'閉塞險阻！'}[a],ja:{G:'閉そく進行！',Y:'閉そく注意！',R:'閉そく停止！'}[a],en:{G:'Block clear, all right!',Y:'Block caution!',R:'Block stop!'}[a],pts:5}:({zh:{G:'號誌 綠燈 進行！',Y:'號誌 黃燈 注意！',R:'號誌 紅燈 停車！'}[a], ja:{G:'進行！',Y:'注意！',R:'停止！'}[a], en:{G:'Signal green — proceed!',Y:'Signal yellow — caution!',R:'Signal red — stop!'}[a], pts:5}),
   stop: ()=>({zh:'停車位置 好！', ja:'停止位置よし！', en:'Stop position — OK!', pts:3}),
   obs:  ()=>({zh:'障礙物 停車！', ja:'特発 停止！', en:'Obstruction — stop!', pts:5}),
 };
@@ -73,7 +73,7 @@ function driveCanPower(){
 }
 function driveDoorsClosed(){
   S.depOK=!!ROUTE.mrt;
-  S.depHold=S.depOK?0:1.8+Math.random()*1.4;
+  S.depHold=S.depOK?0:DJP?2.5:1.8+Math.random()*1.4;
   S.depPen=false;
 }
 function departSignal(){

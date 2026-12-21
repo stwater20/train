@@ -67,6 +67,14 @@ const TOUR_POI={
     [3410,'F',L('天空橋','Tenkūbashi','天空橋'),L('在這裡可以轉乘東京單軌電車。','Change here for the Tokyo Monorail.','東京モノレールへの乗換駅です。')],
     [4650,'F',L('羽田機場','Haneda Airport','羽田空港'),L('先停第三航廈，再到第一、第二航廈共用的終點站。','Terminal 3 comes first. Terminals 1 and 2 share the final stop.','第3ターミナルの次は、第1・第2ターミナルです。')],
   ],
+  thsr:[
+    [140,'L',L('台北地下段','Beneath Taipei','台北地下区間'),L('穿過台北盆地，南港、台北和板橋都在地下。','Nangang, Taipei and Banqiao are all underground.','南港、台北、板橋は地下駅です。')],
+    [38800,'R',L('桃園台地','Taoyuan Plateau','桃園台地'),L('在農田之間找找反光的埤塘。','Look for ponds between fields.','田畑に点在するため池を探しましょう。')],
+    [98000,'L',L('苗栗丘陵','Miaoli Hills','苗栗の丘陵'),L('西部平原在這一帶收窄，路線穿過丘陵。','The coastal plain narrows as we pass through the hills.','平野が狭まり丘陵地帯を抜けます。')],
+    [219000,'R',L('雲林虎尾','Huwei, Yunlin','雲林・虎尾'),L('沿著高架向南，窗外是田埂分隔的田地。','Look across the patchwork of fields from the viaduct.','高架の下には田園が広がります。')],
+    [272000,'L',L('嘉南平原','Chianan Plain','嘉南平原'),L('高鐵沿嘉南平原南下，遠處是山麓。','The tracks run south across the plain with hills in the distance.','遠くに山並みを眺めながら平野を南下します。')],
+    [344000,'R',L('高雄左營','Zuoying, Kaohsiung','高雄・左営'),L('左營是這趟旅程的終點。','Our journey ends at Zuoying.','まもなく終点の左営です。')]
+  ],
   shinkansen:[
     [840,'F',L('有樂町','Yūrakuchō','有楽町'),L('新幹線駛過有樂町一帶，這裡只有在來線停靠。','Local trains serve Yūrakuchō as we pass through.','在来線が停車する有楽町付近を通過します。')],
     [3120,'F',L('濱松町','Hamamatsuchō','浜松町'),L('濱松町是東京單軌電車前往羽田機場的起點。','The Tokyo Monorail departs here for Haneda.','羽田空港へ向かう東京モノレールの始発駅です。')],
@@ -105,9 +113,9 @@ function tourLook(d){
   });
 }
 
-function startTour(ride=false){
+function startTour(ride=false,film=false){
   tourSpeed=1; tourSeen={};
-  return startGame(false,{mode:'tour',ride});
+  return startGame(false,{mode:'tour',ride,film});
 }
 function tourBegin(ride){
   tourUI(); document.body.classList.add('tour'); tourBar.hidden=false; tourLook(0);
@@ -116,7 +124,7 @@ function tourBegin(ride){
   toast(L('自動駕駛中，可切換左右視角','Driving automatically. Look left or right to enjoy the view.','自動運転中。左右の景色もご覧ください。'));
   if(typeof unlockAch==='function') unlockAch('tourist');
 }
-function tourStop(){ clearTimeout(tourCapTimer); document.body.classList.remove('tour'); if(tourBar) tourBar.hidden=true; if(tourCapEl) tourCapEl.hidden=true; R3x.yawT=0; }
+function tourStop(){ scenic.end(); clearTimeout(tourCapTimer); document.body.classList.remove('tour'); if(tourBar) tourBar.hidden=true; if(tourCapEl) tourCapEl.hidden=true; R3x.yawT=0; }
 
 /* 自動駕駛：照速限跑，提早煞車，準確停在停車位置 */
 function tourDrive(){
@@ -173,7 +181,7 @@ function tourEnd(){
   tourStop(); setPlaying(false); S.phase='end'; S.doors=false;
   ov.hidden=false; curOv='tourend'; ov.classList.remove('is-title'); document.body.classList.remove('menu');
   const seen=S.tourSeenN||0, all=(TOUR_POI[ROUTE.key]||[]).length;
-  const done=load('cabTours',{}); done[ROUTE.key]=Date.now(); save('cabTours',done);
+  const done=load('cabTours',{}); if(!S.excerpt){done[ROUTE.key]=Date.now(); save('cabTours',done);}
   if(ROUTE_KEYS.every(k=>done[k]) && typeof unlockAch==='function') unlockAch('tourall');
   ovCard.className='card';
   ovCard.innerHTML=`<p class="eyebrow">${L('觀光行程結束','Sightseeing trip complete','観光ルート終了')}</p><h2>🌄 ${ROUTE.name}</h2>

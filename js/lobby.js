@@ -5,6 +5,7 @@ const LINES={
   hualien:['TW','01','HUALIEN',L('花東線','Hualien Line','花東線'),L('花蓮','Hualien','花蓮')],
   alishan:['TW','02','ALISHAN',L('阿里山祝山線','Alishan Line','阿里山祝山線'),L('嘉義','Chiayi','嘉義')],
   tamsui:['TW','03','TAMSUI',L('捷運淡水線','Tamsui Line','淡水線'),L('台北','Taipei','台北')],
+  thsr:['TW','05','THSR',L('台灣高鐵','Taiwan HSR','台湾高鉄'),L('西部走廊','West coast','西部縦貫')],
   airport:['TW','04','TAOYUAN',L('桃園機場捷運','Airport MRT','桃園空港MRT'),L('桃園','Taoyuan','桃園')],
   enoden:['JP','01','ENODEN',ROUTES.enoden.name,L('鎌倉','Kamakura','鎌倉')],
   keiyo:['JP','02','KEIYO',ROUTES.keiyo.name,L('東京灣','Tokyo Bay','東京湾')],
@@ -18,7 +19,7 @@ const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badg
 const regionName=k=>k==='TW'?L('台灣','Taiwan','台湾'):L('日本','Japan','日本');
 const lobbyLabel={
   duties:serviceLabels.duties,practice:serviceLabels.practice,
-  go:L('出發大廳','Departures','出発ロビー'),collect:L('我的收藏','Collection','コレクション'),
+  go:L('出發大廳','Departures','出発ロビー'),collect:L('司機手帳','Driver logbook','乗務手帳'),
   tutorial:L('新手教學','Tutorial','入門ガイド'),help:L('操作說明','How to play','操作説明'),
   settings:L('設定','Settings','設定'),about:L('關於遊戲','About','ゲーム概要'),
   train:L('列車車種','Train','車両'),env:L('天氣與時段','Weather & time','天気と時間帯'),
@@ -45,6 +46,7 @@ const lobbyPaths={
   station:'M4 19V8l8-5 8 5v11M2 20h20M8 20v-5h8v5M14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
   clock:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM12 6v6l4 2',
   play:'M6 4Q6 2 8 3l13 8q1.5 1 0 2L8 21q-2 1-2-1Z',pause:'M6 5h3v14H6zM15 5h3v14h-3z',
+  film:'M2 5h14v14H2z M16 10l6-4v12l-6-4z',
   tour:'M1.8 15.8l2.6-9A2 2 0 0 1 6.5 5H9a1 1 0 0 1 1 1v10m4 0V6a1 1 0 0 1 1-1h2.5a2 2 0 0 1 2.1 1.8l2.6 9M10 16a4.1 4.1 0 1 1-8.2 0 4.1 4.1 0 0 1 8.2 0Zm12.2 0a4.1 4.1 0 1 1-8.2 0 4.1 4.1 0 0 1 8.2 0ZM10 9h4m-4 4h4M6 5V3m12 0v2',
   diff:'M3 18a10 10 0 1 1 18 0H3ZM12 14l4-5M5 13h1m1-5 1 1m4-4v1m7 7h-1M13 14a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',
   style:'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
@@ -66,17 +68,45 @@ const painting=k=>new URL('art/'+k+'.webp'+artVersion,siteRoot).href;
 // 已載入的主圖直接共用，其他高解析圖只在進入該路線時下載。
 const cardPainting=k=>painting(k!==ROUTE.key&&['haneda','yamanote','chuo','shinkansen'].includes(k)?'cards/'+k:k);
 
-const trainLogo=`<svg viewBox="0 0 64 64" aria-hidden="true"><image width="64" height="64" href="/icons/icon.svg?v=2026122102"/></svg>`;
+const trainLogo=`<svg viewBox="0 0 64 64" aria-hidden="true"><image width="64" height="64" href="/icons/icon.svg?v=2026122106"/></svg>`;
 
 const homeLabel=L('回首頁','Home','ホームに戻る');
 function lobbyHeader(){
-  const brand=L('火車駕駛模擬器','Train Simulator','電車運転シミュレーター');
+  const brand=L('列車駕駛模擬器','Train Simulator','電車運転シミュレーター');
+  const root=LANG_PATH[LANG];
+  const item=(url,label)=>`<a href="${root}${url}/">${label}</a>`;
+  const menu=L('選單','Menu','メニュー'), guide=L('駕駛指南','Learn','運転ガイド');
   return `<header class="lobby-head"><div class="platform">
     <a class="lobby-logo" href="${lobbyURL(LANG)}" aria-label="${homeLabel}" title="${homeLabel}">
-      ${trainLogo}
+      <svg class="rail-symbol" aria-hidden="true" viewBox="0 0 64 60"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>
       <div>${brand}<small>${LANG==='en'?'TAIWAN & JAPAN':'TRAIN SIMULATOR'}</small></div>
     </a>
-    <nav class="lobby-nav">${['go','collect','tutorial','help'].map(k=>`<button type="button" ${k==='go'?'aria-current="page"':k==='tutorial'?'id="ovTut"':'data-dialog="'+k+'"'}>${liIcon(k)}${lobbyLabel[k]}</button>`).join('')}</nav>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="lobbyLinks" id="navToggle"><i></i>${menu}</button>
+    <nav class="station-nav" id="lobbyLinks" aria-label="${menu}">
+      <button type="button" data-dialog="lines">${lobbyLabel.lines}${liIcon('down')}</button>
+      <a href="${root}live/" class="nav-map">${L('即時地圖','Live map','列車マップ')}</a>
+      <div class="guide-group">
+        <button id="guideToggle" type="button" aria-controls="guideLinks" aria-expanded="false">${guide}${liIcon('down')}</button>
+        <div id="guideLinks">
+          <section>
+            <h2>${guide}</h2>
+            <button type="button" id="ovTut">${lobbyLabel.tutorial}</button>
+            <button type="button" data-dialog="help">${lobbyLabel.help}</button>
+            ${item('cab',L('駕駛設備介紹','Inside the cab','運転台の機器'))}
+            <a href="${root}report/?route=${ROUTE.metro?'metro':ROUTE.key}">${L('問題回報','Report an issue','不具合の報告')}</a>
+          </section>
+          <section>
+            <h2>${L('鐵道知識','Rail guides','鉄道ガイド')}</h2>
+            ${item('etiquette',L('台日乘車禮儀','Train etiquette','乗車マナー'))}
+            ${item('careers',L('鐵路職務與職級','Railway careers','鉄道の仕事'))}
+            ${item('trains',L('列車圖鑑','Train guide','車両図鑑'))}
+            ${item('museum',L('鐵道歷史館','History','鉄道の歴史'))}
+          </section>
+        </div>
+      </div>
+      <button type="button" class="career-link" data-dialog="collect"><span>${L('司機手帳','Logbook','乗務手帳')}</span><b>Lv.${rankOf(load('cabXP',0))+1}</b></button>
+    </nav>
+
     <div class="lobby-tools">
       <button id="siteTheme" type="button" aria-label="${L('切換淺色／深色','Light / dark mode','ライト／ダーク')}" title="${L('切換淺色／深色','Light / dark mode','ライト／ダーク')}"></button>
       <button id="trainSound" type="button" aria-label="${L('列車音效','Train sounds','走行音')}"></button>
@@ -99,6 +129,7 @@ function postmark(){
     enoden:'M20 53l13-6 13-17h8l13 17 13 6M36 44l6-1 4-5 5 3 4-2 7 3M26 37h11m24-4h10',
     keiyo:'M57 57a16 16 0 1 1 8 0M61 26v32M45 42h32M50 31l22 22m0-22L50 53M52 57l9-15 9 15M21 51h13V40h6v11h7',
     haneda:'M22 53h56M35 52l3-14h12l3 14M33 38l-3-8h28l-3 8zM44 30v-6M59 39l17-8m-9 4-6-5m9 4-2 6',
+    thsr:'M14 48L27 40Q35 34 43 34H75M23 47H75M14 48Q13 52 29 52H75M29 42H44L49 35M53 41H75M22 56H74',
     shinkansen:'M20 51h58L60 37q-5-4-11-4H22m0 9h39l-8-6H39v6m-15 5h46M30 55h43',
     yamanote:'M51 23C75 24 75 54 51 55C23 55 24 23 51 23ZM38 26l5 6m15-8-3 8M35 48l7-6m21 6-7-6',
     chuo:'M21 49h58M24 48v-8h52v8M30 58q3-22 20-22t20 22M34 37V25h30v12M41 27v7m9-7v7m8-7v7',
@@ -146,6 +177,7 @@ function heroHTML(){
       <div class="more-rides">
         <button type="button" data-dialog="duties">${liIcon('duty')}${lobbyLabel.duties}</button>
         <button type="button" data-dialog="practice">${liIcon('practice')}${lobbyLabel.practice}</button>
+        <button type="button" id="ovFilm" title="${L('全景自動放映','Watch the scenery','車窓を楽しむ')}">${liIcon('film')}${L('電影模式','Cinema','シネマ')}</button>
         <button type="button" id="ovTour" title="${L('自動駕駛，沿途欣賞風景','Ride along with automatic driving','自動運転で沿線の景色を楽しめます')}">${liIcon('tour')}${L('觀光模式','Sightseeing','観光モード')}</button>
       </div>
       <p id="cabError" role="alert" hidden></p>
@@ -170,13 +202,15 @@ function picksHTML(){
 function optionsHTML(kind){
   const options={train:TRAINS[ROUTE.key],env:ROUTE.envs.map(k=>ENVS[k]),diff:Object.values(DIFFS),style:visualStyles};
   const selected=currentPicks()[kind];
-  return options[kind].map(v=>{
+  return lockedIntro(kind)+options[kind].map((v,index)=>{
     const locked=kind==='train'?!trainUnlocked(v):kind==='env'?!envUnlocked(v):false;
     const detail=kind==='train'?specText(v):kind==='env'?v.key==='showers'?L('晴 → 雨 → 放晴','Sun → rain → sun','晴れ → 雨 → 晴れ'):fmtClock(v.clock).slice(0,5):v.desc;
-    return `<button type="button" data-${kind}="${v.key}" class="lobby-choice" aria-pressed="${v===selected}" ${locked?'disabled':''}>
+    const badge=locked?unlockPlan(v):null;
+    const row=`<button type="button" data-${kind}="${v.key}" class="lobby-choice" aria-pressed="${v===selected}" ${locked?'aria-expanded="false" aria-controls="unlock-'+index+'" data-locked="true"':''}>
       ${kind==='env'&&routeScene?'<canvas width="280" height="144" aria-hidden="true" hidden></canvas>':''}
-      <span><b>${v.name}</b><small>${detail}</small>${locked?'<small>'+v.reqText+'</small>':''}</span>${locked?liIcon('lock'):v===selected?liIcon('check'):''}
+      <span><b>${v.name}</b><small>${detail}</small>${locked?'<small class="unlock-hint">'+(badge.label||v.reqText)+' · '+L('如何解鎖？','How to unlock','解除方法')+'</small>':''}</span>${locked?liIcon('lock'):v===selected?liIcon('check'):''}
     </button>`;
+    return locked?row+'<div class="lock-details" hidden id="unlock-'+index+'">'+unlockNote(v)+'</div>':row;
   }).join('');
 }
 
@@ -297,7 +331,7 @@ function openLobbyDialog(kind){
         </${tag}>`;
       }).join('')}`).join('')}</nav>`,
     settings:()=>settingsHTML()+adHTML('settings'),
-    collect:()=>collectHTML()+adHTML('collect'),
+    collect:()=>careerHTML()+adHTML('collect'),
     about:aboutHTML,
     stops:()=>stopListHTML()+routeNotesHTML()+sightsHTML(),
     help:()=>{
@@ -329,7 +363,27 @@ function openLobbyDialog(kind){
     }
   }
   if(kind==='about') paintStars();
+  if(kind==='collect')bindCareer(area,dialog);
+  for(const b of area.querySelectorAll('[data-challenge]'))b.onclick=()=>{
+    const req=b.dataset.challenge;
+    if(req==='night')setEnv('night');
+    if(req==='sunrise')setEnv('dawn');
+    if(req==='pro_enoden')setDiff('pro');
+    dialog.close();
+    updateDeparture();
+    startGame(false,{mode:'regular'});
+  };
   area.querySelectorAll('.lobby-choice').forEach(b=>b.onclick=()=>{
+    if(b.hasAttribute('data-locked')){
+      const detail=$(b.getAttribute('aria-controls')),show=detail.hidden;
+      for(const locked of area.querySelectorAll('[data-locked]')){
+        $(locked.getAttribute('aria-controls')).hidden=true;
+        locked.setAttribute('aria-expanded','false');
+      }
+      detail.hidden=!show;b.setAttribute('aria-expanded',String(show));
+      if(show)detail.scrollIntoView({block:'nearest'});
+      return;
+    }
     const k=b.dataset[kind];
     if(kind==='diff') setDiff(k);
     if(kind==='env'){
@@ -351,6 +405,7 @@ function openLobbyDialog(kind){
 }
 
 function showLobby(){
+  buildSchedule(DIFF.timeK,TRAIN,ENV);
   routeScene?.dispose();
   routeScene=null;
   if(ROUTE.metro) return showMetroLobby();
@@ -377,7 +432,7 @@ function showLobby(){
             <path d="M0 15h45q10 0 17 7l28 28q7 7 18 7h53q10 0 17 7l23 23" stroke="#279881" stroke-width="3"/>
             <path d="M17 87l21-22q8-8 21-8h49q11 0 20-9l18-18q8-8 19-8h88" stroke="#db8741" stroke-width="4"/>
             <g fill="var(--panel)" stroke="#db8741" stroke-width="3"><circle cx="54" cy="57" r="5"/><circle cx="107" cy="57" r="6"/><circle cx="169" cy="22" r="5"/><circle cx="226" cy="22" r="5"/></g>
-            <g transform="translate(85 57)"><rect x="0" y="-6" width="32" height="12" rx="6" fill="#fff8ee" stroke="#162d42" stroke-width="1.6"/><rect x="4" y="-3" width="21" height="6" rx="2" fill="#e98932"/><path d="M22-4v8M11-5V5" stroke="#162d42" stroke-width="2"/></g>
+            <g class="moving-train" transform="translate(85 57)"><rect x="0" y="-6" width="32" height="12" rx="6" fill="#fff8ee" stroke="#162d42" stroke-width="1.6"/><rect x="4" y="-3" width="21" height="6" rx="2" fill="#e98932"/><path d="M22-4v8M11-5V5" stroke="#162d42" stroke-width="2"/></g>
           </svg>
           <b>${L('看地圖','Open map','地図を見る')}</b>
         </a>
@@ -414,6 +469,9 @@ function showLobby(){
         <a href="${LANG_PATH[LANG]}status/">${L('營運狀態','Status','運行状況')}</a>
         <a href="${LANG_PATH[LANG]}trains/">${L('列車圖鑑','Train guide','車両図鑑')}</a>
         <a href="${LANG_PATH[LANG]}museum/">${L('鐵道歷史館','History','鉄道の歴史')}</a>
+        <a href="${LANG_PATH[LANG]}cab/">${L('駕駛設備','Cab controls','運転台')}</a>
+        <a href="${LANG_PATH[LANG]}etiquette/">${L('乘車禮儀','Etiquette','乗車マナー')}</a>
+        <a href="${LANG_PATH[LANG]}careers/">${L('鐵路職務','Careers','鉄道の仕事')}</a>
       </nav>
       ${catalogueHTML()}
       <section class="platform route-guide"><h2>${LINE_NAME} · ${lobbyLabel.stops}</h2><div id="lineNotes"></div></section>
@@ -430,6 +488,7 @@ function showLobby(){
       </div>
       <button data-dialog="about" type="button">${lobbyLabel.about}</button>
       <a href="${projectHost}/privacy-policy" target="_blank" rel="noopener">${L('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
+      <a href="${LANG_PATH[LANG]}report/?route=${ROUTE.metro?'metro':ROUTE.key}">${L('問題回報','Report an issue','不具合の報告')}</a>
       <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
       <a href="${LANG_PATH[LANG]}thanks/">${L('特別致謝','Special thanks','スペシャルサンクス')}</a>
       <a class="site-credit" href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>
@@ -453,7 +512,7 @@ function showLobby(){
   };
   $('trainSound').onclick=()=>{ setSfx(!sfxOn); syncSound(); };
   $('lobbyLang').onchange=e=>setLang(e.target.value);
-  ovCard.querySelector('.lobby-nav [aria-current]').onclick=()=>ov.scrollTo({top:0,behavior:reduceMotion.matches?'instant':'smooth'});
+  bindNavigation();
   const dialog=$('lobbyDialog');
   dialog.querySelector('header button').onclick=()=>dialog.close();
   dialog.onclick=e=>{ if(e.target===dialog) dialog.close(); };
@@ -464,6 +523,7 @@ function showLobby(){
   $('ovGo').onclick=()=>startGame();
   $('ovTut').onclick=startTutorial;
   $('ovTour').onclick=()=>startTour();
+  $('ovFilm').onclick=()=>startTour(false,true);
   $('ovRide').onclick=()=>startTour(true);
   bindShareTitle();
   if(AU.ready) audioTick(0);
@@ -476,6 +536,10 @@ function routeNotesHTML(){
       ? L('從東京開往上野方向。秋葉原上方是總武線的鋼橋，御徒町出站便要準備為上野煞車。出站後看左邊，公園樹影一路延伸到鶯谷。','Head north from Tokyo under the Sobu tracks at Akihabara. Start preparing for Ueno as you leave Okachimachi. The park is on your left towards Uguisudani.','東京から内回りで秋葉原の総武線高架下へ。御徒町を出たらすぐ上野停車の準備を。上野から鶯谷にかけて左手に公園の緑が続きます。')
       : ROUTE.key==='chuo'
       ? L('駕駛橘帶快速列車。神田後向左轉彎，沿神田川抵達御茶之水。接著沿外濠前進，停靠四谷後開往新宿。','Take the orange-striped Rapid around the left bend after Kanda. Follow the river to Ochanomizu and the outer moat towards Yotsuya, then head to Shinjuku.','オレンジ帯の快速で神田を出ると左カーブ。神田川沿いの御茶ノ水から外濠をたどり、四ツ谷に停車して新宿を目指します。')
+      : THSR
+      ? L('駕駛 700T 從南港南下，沿台北地下段、苗栗丘陵與嘉南平原開往左營。全程約 348 公里，各站停靠。請看車內 ATC 限速，高速時預留數公里煞車。站距及線形依路網近似，坡度、速限及時刻為遊戲設定。',
+        'Drive the 700T south from Nangang to Zuoying via the tunnels of Taipei and the Chianan Plain. All stops, about 348 km. Follow cab ATC and brake several kilometres ahead. Alignment is approximate. Grades, speed codes and times are simulated.',
+        '南港から左営まで約348km、700T型で全駅に停車します。車内のATCを確認し、数キロ手前から減速しましょう。線形と駅間距離は概算、勾配・速度制限・時刻はゲーム用です。')
       : ROUTE.key==='haneda'
       ? L('從京急蒲田的高架月台出發。過糀谷後收電下坡，停靠地下的大鳥居，再回到地面。離開穴守稻荷後，經天空橋進入羽田機場，先停第三航廈。','Leave Keikyū Kamata on the viaduct. Descend to Ōtorii, resurface at Anamori-inari and head underground for Tenkūbashi and the airport. Terminal 3 comes first.','京急蒲田の高架を出発。糀谷の先で下り坂に入り、地下の大鳥居に停車。穴守稲荷で地上に戻り、天空橋から羽田空港へ向かいます。')
       : ROUTE.key==='shinkansen'
@@ -509,7 +573,7 @@ function routeNotesHTML(){
           `${ENV.word} ${hhmm} ${first}発 玉里行きの区間車の運転士です。${mids}に停車し、${last}で乗務員交代。ホームの青い「${CARS()}」停止位置目標に先頭を合わせて止めるほど高得点。時刻表も守りましょう。`);
     return `<p class="story">${story}</p><details class="howto-box"><summary>${L('駕駛重點','Driving tips','運転のポイント')}</summary><ul class="howto">
         <li>${L('<kbd>W</kbd> <kbd>↑</kbd> 推向動力檔 P1–P5，<kbd>S</kbd> <kbd>↓</kbd> 拉向煞車檔 B1–B8','<kbd>W</kbd> <kbd>↑</kbd> toward power P1–P5, <kbd>S</kbd> <kbd>↓</kbd> toward brake B1–B8','<kbd>W</kbd> <kbd>↑</kbd> で力行 P1–P5、<kbd>S</kbd> <kbd>↓</kbd> でブレーキ B1–B8')}</li>
-        <li>${ROUTE.mrt?L('依駕駛台 ATP 速限行駛，顯示速度提高後即可加速。','Follow the ATP speed in the cab. Accelerate when the displayed limit rises.','運転台のATP制限速度に従い、表示が上がってから加速します。'):L(`速限要等整列車尾端通過限速區才解除（列車長 ${TRAIN_LEN} m）`,`A limit ends only when the rear of the train (${TRAIN_LEN} m) has passed`,`制限は最後尾（列車長 ${TRAIN_LEN} m）が抜けるまで続きます`)}</li>
+        <li>${ATC?L('看車內 ATC 限速，顯示提高後再加速。','Follow the ATC indication in the cab.','車内のATC速度を確認します。'):ROUTE.mrt?L('依駕駛台 ATP 速限行駛，顯示速度提高後即可加速。','Follow the ATP speed in the cab. Accelerate when the displayed limit rises.','運転台のATP制限速度に従い、表示が上がってから加速します。'):L(`速限要等整列車尾端通過限速區才解除（列車長 ${TRAIN_LEN} m）`,`A limit ends only when the rear of the train (${TRAIN_LEN} m) has passed`,`制限は最後尾（列車長 ${TRAIN_LEN} m）が抜けるまで続きます`)}</li>
         <li>${TRA_LINE?L('留意沿線閉塞號誌。前車占用區間時，黃燈前減至 45 km/h，紅燈前停車等候。','Watch the block signals. Slow to 45 km/h by yellow. Stop before red and wait for the block to clear.','先行列車に注意。閉塞信号機の黄は 45 km/h 以下、赤は手前で停車。'):ROUTE.tokyoJR?L('黃燈前提早收電，進站時注意停車位置和整列車的長度。','Coast early and allow enough braking distance for the full train.','早めに惰行に移り、編成の長さに合わせて停止位置を確認しましょう。'):KK ? L('品川出站急彎限速 45 km/h，北品川一帶是地面區間有平交道；鮫洲停車時會有快特從右邊超車','45 km/h on the sharp curve out of Shinagawa, level crossings at street level around Kita-shinagawa, and an express overtakes you at Samezu','品川を出てすぐの急カーブは 45 km/h、北品川付近は地上区間で踏切あり。鮫洲では快特が右側を追い抜きます')
              : AP ? L('最高 100 km/h；林口台地下坡最陡 40‰，放 N 也會一直加速，要用煞車控速；終點前進入隧道，限速 60 km/h','Top speed 100 km/h; the descent off the Linkou plateau is up to 40‰, so you speed up even in N — hold your speed with the brake; 60 km/h into the tunnel before the end','最高 100 km/h。林口台地の下りは最急 40‰ で、N でも加速するのでブレーキで抑速を。終点手前のトンネルは 60 km/h')
              : KY ? L('最高 100 km/h，高架雙線沒有平交道；10 輛編成長 200 m，月台很長','Top speed 100 km/h on elevated double track with no level crossings; 10 cars, 200 m long','最高 100 km/h、踏切のない高架複線。10両・全長 200 m')
@@ -521,3 +585,37 @@ function routeNotesHTML(){
         <li>${TRA_LINE?L('花蓮站等左前方開車燈亮起，其餘站等車長吹哨。按 <kbd>C</kbd> 或點提示喚呼「出發 All Right！」。','Wait for the lamp on the left at Hualien and the whistle at other stops. Press <kbd>C</kbd> or tap the prompt to call out.','花蓮駅では左前方の発車合図灯、途中駅では車掌の笛を確認。<kbd>C</kbd> または画面のボタンで喚呼します。'):ROUTE.mrt?L('確認車門關妥即可起步。進站前逐步減少煞車力，讓列車平穩停靠。','Depart once the doors close. Ease off the brakes for a smooth stop.','ドアが閉まれば発車できます。停車直前にブレーキを緩めましょう。'):L('關門後等車掌發車信號再起步；出現「👉 指差喚呼」提示時按 <kbd>C</kbd> 加分；煞車放輕、停下前放到 B3 以下，乘客比較舒服','After the doors close, wait for the conductor’s signal; press <kbd>C</kbd> when a “👉 Point & call” cue appears; brake gently and ease to B3 or less just before stopping for a smoother ride','ドア閉後は車掌の発車合図を待って起動。「👉 指差喚呼」が出たら <kbd>C</kbd> で加点。停止直前は B3 以下に緩めると乗り心地が良くなります')}</li>
       </ul></details>`;
 }
+
+function bindNavigation(){
+  const menu=$('navToggle'), guide=$('guideToggle'), head=menu.closest('header');
+  const narrow=matchMedia('(max-width: 840px)');
+  const expanded=b=>b.getAttribute('aria-expanded')==='true';
+  function close(focus=false){
+    const target=expanded(menu)?menu:expanded(guide)?guide:null;
+    for(const b of [menu,guide])b.setAttribute('aria-expanded','false');
+    if(focus&&target)target.focus({preventScroll:true});
+  }
+  for(const b of [menu,guide])b.onclick=()=>{
+    const show=!expanded(b);close();
+    b.setAttribute('aria-expanded',String(show));
+    if(show&&b===menu)$('lobbyLinks').scrollTop=0;
+  };
+  head.onkeydown=e=>{
+    if(e.key==='Escape'&&(expanded(menu)||expanded(guide))){
+      e.preventDefault();e.stopPropagation();close(true);
+    }
+  };
+  head.onfocusout=e=>{if(e.relatedTarget&&!head.contains(e.relatedTarget))close();};
+  ovCard.onpointerdown=e=>{if(!head.contains(e.target))close();};
+  head.addEventListener('click',e=>{
+    const control=e.target.closest('a,button,label');
+    if(control&&control!==menu&&control!==guide)close(control.hasAttribute('data-dialog'));
+  },true);
+  const sync=()=>{close();guide.hidden=narrow.matches;};
+  sync();
+  // The old header is discarded on return from a trip.
+  lobbyResize?.abort();
+  lobbyResize=new AbortController();
+  narrow.addEventListener('change',sync,{signal:lobbyResize.signal});
+}
+let lobbyResize;

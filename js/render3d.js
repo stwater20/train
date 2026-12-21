@@ -67,6 +67,7 @@ new ResizeObserver(resize).observe(cv);
 
 function drawFrame(){
   fctx.clearRect(0,0,W,H);
+  if(S?.film)return;
   // Recessed windscreen, seal, brushed pillars and retaining screws.
   const x=Math.min(W*.046,H*.135),top=Math.max(6,H*.03);
   const shell=(inset,c)=>{
@@ -229,7 +230,7 @@ function init3D(buildArt){
   if(AL){ M.trunk.color.setHex(0x463225); M.building.color.setHex(0x8a5f3c); M.tileRoof.color.setHex(0x3e4a44); M.roof.color.setHex(0x4a3a2c); M.concrete.color.setHex(0x8f8a80); }
 
   /* geometry helpers */
-  const localChunks=[],chunked=VALLEY||!!buildArt;
+  const localChunks=[],chunked=THSR||VALLEY||!!buildArt;
   function ribbon(s0,s1,step,prof,mat,o){
     if((ROUTE.metro||chunked||JR_CITY) && s1-s0>1100 && !(HANEDA&&o?.continuous)){
       for(let s=s0;s<s1;s+=450) ribbon(s,Math.min(s1,s+450),step,prof,mat,o);
@@ -248,7 +249,7 @@ function init3D(buildArt){
     if(o.caps){ for(const s of [s0,s1]){ const f=fr(s), base=vi; for(const p of prof){ pos.push(f.x+f.rx*p[0],p[1]+f.y,f.z+f.rz*p[0]); uv.push(0,0); vi++; } for(let j=1;j<np-1;j++) idx.push(base,base+j,base+j+1); } }
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
     if(!mat.side || mat.side===T.FrontSide){ mat.side=T.DoubleSide; }
-    const m=new T.Mesh(g,mat); m.receiveShadow=o.receive!==false; m.castShadow=!!o.cast; scene.add(m); if(chunked)localChunks.push([m,s0,s1]); return m;
+    const m=new T.Mesh(g,mat); m.receiveShadow=o.receive!==false; m.castShadow=!!o.cast; scene.add(m); if(chunked&&!o.managed)localChunks.push([m,s0,s1]); return m;
   }
   const dummy=new T.Object3D(), tmpC=new T.Color();
   function inst(geo,mat,list,o){
@@ -685,7 +686,8 @@ function init3D(buildArt){
   });
   const sky=new T.Mesh(new T.SphereGeometry(11000,32,16),skyMat); sky.renderOrder=-10; scene.add(sky);
   const artwork=buildArt?.({T,scene,M,tex,inst,ribbon,skyMat,ANISO});
-  const valleyArt=VALLEY?artwork:null, tokyoArt=VALLEY?null:artwork;
+  const valleyArt=VALLEY?artwork:null, tokyoArt=VALLEY||THSR?null:artwork;
+  R3x.plainsArt=THSR?artwork:null;
   R3x.tokyoArt=tokyoArt;
   R3x.valleyArt=valleyArt;
 
@@ -779,7 +781,8 @@ function init3D(buildArt){
   const prints=makePlatformPrints(T,tex,FONT);
   const classic=ROUTE.metro?null:classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoArt});
   if(classic) R3x.classic=classic;
-  if(ROUTE.metro){ buildMetroScene({T,scene,ribbon,inst,M,tex,prints,S0,S1,BLOCK,FONT}); }
+  if(THSR) R3x.highSpeed=buildHighSpeed({T,M,scene,tex,ribbon,inst,nature:artwork});
+  else if(ROUTE.metro){ buildMetroScene({T,scene,ribbon,inst,M,tex,prints,S0,S1,BLOCK,FONT}); }
   else if(JP){ buildJapan(); }
   else if(TS){ buildTamsui(); }
   else if(KY){ buildKeiyo(); }
@@ -834,6 +837,9 @@ function init3D(buildArt){
   }
 
   /* track */
+  const roofG=new T.BufferGeometry(); { const v=[-0.5,0,-0.5, 0.5,0,-0.5, 0,1,-0.5, -0.5,0,0.5, 0.5,0,0.5, 0,1,0.5];
+    const ix=[0,2,1, 3,4,5, 0,3,5, 0,5,2, 1,2,5, 1,5,4]; roofG.setAttribute('position',new T.Float32BufferAttribute(v,3)); roofG.setIndex(ix); const ng=roofG.toNonIndexed(); ng.computeVertexNormals(); roofG.copy(ng); }
+  if(!THSR){
   const BW=AL?0.72:1; ribbon(S0,S1,1,[[-2.8*BW,0.0],[-1.9*BW,0.3],[1.9*BW,0.3],[2.8*BW,0.0]],M.ballast,{u:0.6,v:0.6});
   const sl=[]; for(let k=Math.ceil(S0/0.6); k*0.6<S1; k++){ const s=k*0.6; if(CROSSINGS.some(c=>Math.abs(c-s)<4.3)) continue; sl.push({s,lat:0,h:0.34,c:(rnd(k)>0.5?0xb8b6af:0xaba9a2)}); }
   if(AL) sl.forEach((it,k)=>it.c=[0x5a4636,0x4e3d2f,0x63503d][k%3]);
@@ -972,8 +978,6 @@ function init3D(buildArt){
   const houseG=new T.BoxGeometry(1,1,1); houseG.translate(0,0.5,0);
   if(houses.length) classic.homes(houses);
   inst(houseG,M.wall,houses,{cast:true,receive:true});
-  const roofG=new T.BufferGeometry(); { const v=[-0.5,0,-0.5, 0.5,0,-0.5, 0,1,-0.5, -0.5,0,0.5, 0.5,0,0.5, 0,1,0.5];
-    const ix=[0,2,1, 3,4,5, 0,3,5, 0,5,2, 1,2,5, 1,5,4]; roofG.setAttribute('position',new T.Float32BufferAttribute(v,3)); roofG.setIndex(ix); const ng=roofG.toNonIndexed(); ng.computeVertexNormals(); roofG.copy(ng); }
   const roofMat=M.metalRoof.clone(); roofMat.side=T.DoubleSide;
   if(valleyArt)valleyArt.roof(roofG,roofMat);
   inst(roofG,roofMat,roofs,{cast:true});
@@ -1003,15 +1007,16 @@ function init3D(buildArt){
     if(bloom.length) inst(M.canopy||new T.BoxGeometry(1.2,1.2,1.2),M.leaves||M.crown,bloom,{});
   }
 
+  } // THSR builds track with its streamed scenery
   /* signs */
   const numTex=(txt,bg,fg,border)=>signTex(256,200,(x,w,h)=>{ x.fillStyle=border||bg; x.fillRect(0,0,w,h); x.fillStyle=bg; x.fillRect(14,14,w-28,h-28); x.fillStyle=fg; x.font='700 128px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,w/2,h/2+8); });
   function signAt(s,lat,hBoard,w,h,map){ const g=new T.Group(); g.add(postMesh(hBoard,0.045)); const b=board(w,h,0.05,map); b.position.y=hBoard+h/2; b.castShadow=true; g.add(b); place(g,s,lat,0); scene.add(g); if(chunked)localChunks.push([g,s,s]); return g; }
-  if(!ROUTE.mrt) LIMITS.forEach(Lm=>{ if(Lm.s>0) signAt(Lm.s,-2.5,2.4,0.8,0.62,numTex(String(Lm.v),'#fbfbf6','#151515','#151515'));
+  if(!CAB_SIGNAL) LIMITS.forEach(Lm=>{ if(Lm.s>0) signAt(Lm.s,-2.5,2.4,0.8,0.62,numTex(String(Lm.v),'#fbfbf6','#151515','#151515'));
     signAt(Lm.e,-2.5,2.4,0.62,0.62,signTex(128,128,(x,w,h)=>{ x.fillStyle='#fbfbf6'; x.fillRect(0,0,w,h); x.strokeStyle='#151515'; x.lineWidth=18; x.beginPath(); x.moveTo(0,h); x.lineTo(w,0); x.stroke(); x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); })); });
   const whistle=signTex(128,128,(x,w,h)=>{ x.fillStyle='#fbfbf6'; x.fillRect(0,0,w,h); x.strokeStyle='#151515'; x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); x.fillStyle='#151515'; x.font='700 88px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText((JP||ROUTE.jpSign)?'笛':'鳴',w/2,h/2+6); });
   // 鳴笛標放在平交道前 300 m；如果剛好落在月台上，就往前移到月台開始之前
   WHISTLES.forEach(ws=>signAt(ws,-2.5,2.1,0.6,0.6,whistle));
-  for(let s=100; s<END+700; s+=100){ const t=signTex(128,88,(x,w,h)=>{ x.fillStyle='#f6f6f0'; x.fillRect(0,0,w,h); x.fillStyle='#151515'; x.font='700 60px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText((s/1000).toFixed(1),w/2,h/2+4); });
+  if(!THSR)for(let s=100; s<END+700; s+=100){ const t=signTex(128,88,(x,w,h)=>{ x.fillStyle='#f6f6f0'; x.fillRect(0,0,w,h); x.fillStyle='#151515'; x.font='700 60px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText((s/1000).toFixed(1),w/2,h/2+4); });
     signAt(s,2.3,0.55,0.42,0.29,t); }
   /* 坡度標：坡度改變處，右側，寫千分比與坡向 */
   GRADES.forEach((G,k)=>{ if(k===0 || G.s<0 || G.s>END+300 || GRADES[k-1].g===G.g) return;
@@ -1019,6 +1024,20 @@ function init3D(buildArt){
       x.lineWidth=7; x.beginPath(); const y0=G.g>0?h*0.62:G.g<0?h*0.32:h*0.47, y1=G.g>0?h*0.32:G.g<0?h*0.62:h*0.47; x.moveTo(14,y0); x.lineTo(w-14,y1); x.stroke();
       x.fillStyle='#151515'; x.font='700 38px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(G.g===0?'L':Math.abs(G.g)+'‰',w/2,G.g>0?h*0.8:h*0.18+4); });
     signAt(G.s,2.6,1.2,0.6,0.45,t); });
+
+  // Distance board measured from each scheduled stopping point on the TRA route.
+  if(TRA_LINE){
+    const marker=signTex(96,384,(x,w,h)=>{
+      x.fillStyle='#f8f8f3';x.fillRect(0,0,w,h);
+      x.strokeStyle='#a7b2c0';x.lineWidth=4;x.strokeRect(2,2,w-4,h-4);
+      x.fillStyle='#233f94';x.font='900 86px '+FONT;x.textAlign='center';x.textBaseline='middle';
+      [...'五百米'].forEach((v,i)=>x.fillText(v,w/2,78+i*118));
+    });
+    STATIONS.slice(1).forEach(st=>{
+      const sign=signAt(st.pos-500,-2.67,1.42,.4,1.6,marker);
+      sign.name='tra-500m';
+    });
+  }
 
   // Each head protects one block. Culling matches the other trackside furniture.
   const signals=BLOCKS.map(({pos,number})=>{
@@ -1197,7 +1216,7 @@ function init3D(buildArt){
     if(chunked)for(const obj of scene.children.slice(stationStart))if(obj.isGroup&&obj.visible)localChunks.push([obj,st.pos-PL,st.pos+30]);
   });
 
-  if(classic) classic.finish();
+  if(classic&&!THSR) classic.finish();
   if(valleyArt)valleyArt.finish(classic);
   if(ROUTE.metro) R3x.showNearby=metroVisibility(T,scene.children.slice(sceneryStart));
 
@@ -1273,7 +1292,8 @@ function init3D(buildArt){
   }
 
   /* 對向列車：每條路線不同塗裝 */
-  const LIVERY = ROUTE.metro||JR_CITY ? {body:'#e2e6e9',top:'#e2e6e9',stripe:ROUTE.color,cars:ROUTE.cars,len:TRAIN_LEN/ROUTE.cars,w:2.9,h:3.2}
+  const LIVERY = THSR ? {body:'#fffdfa',top:'#f3f1e9',stripe:'#eb721f',cars:12,len:25.33,w:3.38,h:3.38}
+               : ROUTE.metro||JR_CITY ? {body:'#e2e6e9',top:'#e2e6e9',stripe:ROUTE.color,cars:ROUTE.cars,len:TRAIN_LEN/ROUTE.cars,w:2.9,h:3.2}
                : AL ? {body:'#b3262b', top:'#b3262b', stripe:'#f2e6c8', cars:4, len:13, w:2.3, h:2.7}
                : JP ? {body:'#2f7d4f', top:'#efe6c6', stripe:'#2f7d4f', cars:2, len:12.6, w:2.5, h:3.0}
                : ROUTE.key==='tamsui' ? {body:'#c9cfd4', top:'#c9cfd4', stripe:'#2457a6', cars:6, len:23.5, w:3.1, h:3.3}
@@ -1364,7 +1384,7 @@ function init3D(buildArt){
     b.scale.z=13/24.3; b.position.z=-side*5.65;
     b.material=[...trainMats];b.material[5]=trainMats[4];
     const nose=new T.Group();nose.rotation.y=side<0?0:Math.PI;g.add(nose);
-    const sections=[[.84,1.66,3.37],[3,1.64,3.36],[4.8,1.58,3.22],[6,1.51,2.72],[7.8,1.39,2.03],[10,1.21,1.46],[11.5,.98,1.19],[12.1,.62,.96],[12.24,0,.69]];
+    const sections=THSR?[[.84,1.67,3.38],[2.7,1.65,3.37],[4.1,1.62,3.21],[5.7,1.54,2.9],[7.5,1.49,2.1],[9.8,1.38,1.68],[11.4,1.12,1.45],[12.16,.65,1.28],[12.28,0,.82]]:[[.84,1.66,3.37],[3,1.64,3.36],[4.8,1.58,3.22],[6,1.51,2.72],[7.8,1.39,2.03],[10,1.21,1.46],[11.5,.98,1.19],[12.1,.62,.96],[12.24,0,.69]];
     const vertices=[],indices=[];
     sections.forEach(([z,w,h],i)=>{
       for(let j=0;j<24;j++){
@@ -1377,28 +1397,32 @@ function init3D(buildArt){
     shell.setAttribute('position',new T.Float32BufferAttribute(vertices,3));shell.setIndex(indices);shell.computeVertexNormals();
     nose.add(new T.Mesh(shell,std({color:0xf3f7ff,side:T.DoubleSide})));
     const glass=new T.Mesh(new T.SphereGeometry(1,24,12),std({color:0x172d40,roughness:.18}));
-    glass.scale.set(1.14,.43,1.9);glass.position.set(0,RT+3.04,-5.95);glass.rotation.x=-.38;nose.add(glass);
+    glass.scale.set(THSR?1.29:1.14,.49,2.08);glass.position.set(0,RT+3.04,-5.95);glass.rotation.x=-.38;nose.add(glass);
     for(const d of [-1,1]){
-      const line=new T.Mesh(new T.BoxGeometry(.05,.22,4.8),std({color:0x164889}));
+      if(THSR){
+        const headlamp=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:side<0?0xfff5d0:0xc6362b}));
+        headlamp.position.set(d*.83,RT+2.12,-8.33);headlamp.scale.set(.29,.095,.24);nose.add(headlamp);
+      }
+      const line=new T.Mesh(new T.BoxGeometry(.05,.22,4.8),std({color:THSR?0xeb721f:0x164889}));
       line.position.set(d*1.62,RT+1.68,-3.25);line.rotation.y=d*.042;nose.add(line);
     }
   }
   function makeTrain(){
     const cars=[];
     for(let k=0;k<LIVERY.cars;k++){ const g=new T.Group(); const b=new T.Mesh(new T.BoxGeometry(LIVERY.w,LIVERY.h,LIVERY.len-0.7),trainMats); b.position.y=RT+0.35+LIVERY.h/2; b.castShadow=true; g.add(b);
-      const endCar=BULLET&&(k===0||k===15);
+      const endCar=(BULLET||THSR)&&(k===0||k===LIVERY.cars-1);
       if(commuter && k===LIVERY.cars-1){ b.material=[...trainMats];b.material[4]=rearMat; }
       if(endCar)expressEnd(g,b,k===0?-1:1);
       const bg=new T.Mesh(new T.BoxGeometry(LIVERY.w*0.8,0.5,2.4),M.dark); [-1,1].forEach(z=>{ const c=bg.clone(); c.position.set(0,RT+0.25,z*(LIVERY.len/2-2.4)); g.add(c); });
       // 車頂：冷氣機組；有架空線的路線加上集電弓；車廂之間的貫通道
       const roofY=RT+0.35+LIVERY.h;
-      if(!AL&&!endCar){ const ac=new T.Mesh(new T.BoxGeometry(LIVERY.w*0.55,0.32,LIVERY.len*0.18),trainRoofM); [-1,1].forEach(z=>{ const a=ac.clone(); a.position.set(0,roofY+0.16,z*LIVERY.len*0.22); g.add(a); }); }
-      if(ROUTE.electric && !ROUTE.thirdRail && (BULLET?k===4||k===11:k%2===0)){ const pan=new T.Group(); const arm1=new T.Mesh(new T.BoxGeometry(0.06,0.06,1.5),M.dark); arm1.position.set(0,0.45,0.35); arm1.rotation.x=0.65; pan.add(arm1);
+      if(!THSR&&!AL&&!endCar){ const ac=new T.Mesh(new T.BoxGeometry(LIVERY.w*0.55,0.32,LIVERY.len*0.18),trainRoofM); [-1,1].forEach(z=>{ const a=ac.clone(); a.position.set(0,roofY+0.16,z*LIVERY.len*0.22); g.add(a); }); }
+      if(ROUTE.electric && !ROUTE.thirdRail && (THSR?k===2||k===9:BULLET?k===4||k===11:k%2===0)){ const pan=new T.Group(); const arm1=new T.Mesh(new T.BoxGeometry(0.06,0.06,1.5),M.dark); arm1.position.set(0,0.45,0.35); arm1.rotation.x=0.65; pan.add(arm1);
         const arm2=arm1.clone(); arm2.position.set(0,0.45,-0.35); arm2.rotation.x=-0.65; pan.add(arm2); const shoe=new T.Mesh(new T.BoxGeometry(1.6,0.05,0.12),M.dark); shoe.position.y=0.92; pan.add(shoe);
         const bse=new T.Mesh(new T.BoxGeometry(1.0,0.12,1.2),trainRoofM); bse.position.y=0.06; pan.add(bse); pan.position.set(0,roofY,-LIVERY.len*0.34); g.add(pan); }
       if(k<LIVERY.cars-1){ const gw=new T.Mesh(new T.BoxGeometry(LIVERY.w*0.62,LIVERY.h*0.78,0.9),M.dark); gw.position.set(0,RT+0.35+LIVERY.h*0.45,LIVERY.len/2-0.2); g.add(gw); }
-      if(k===0){ [-0.85,0.85].forEach(xx=>{ const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xfff6d8,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(xx*LIVERY.w/2.9,RT+(commuter?3.17:1.1),-(LIVERY.len-0.7)/2-0.1); gl.scale.set(1.8,1.8,1); g.add(gl); }); }
-      if(k===LIVERY.cars-1){ [-0.85,0.85].forEach(xx=>{ const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff3020,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(xx*LIVERY.w/2.9,RT+(commuter?1.18:1.1),(LIVERY.len-0.7)/2+0.1); gl.scale.set(0.9,0.9,1); g.add(gl); }); }
+      if(!endCar&&k===0){ [-0.85,0.85].forEach(xx=>{ const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xfff6d8,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(xx*LIVERY.w/2.9,RT+(commuter?3.17:1.1),-(LIVERY.len-0.7)/2-0.1); gl.scale.set(1.8,1.8,1); g.add(gl); }); }
+      if(!endCar&&k===LIVERY.cars-1){ [-0.85,0.85].forEach(xx=>{ const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff3020,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(xx*LIVERY.w/2.9,RT+(commuter?1.18:1.1),(LIVERY.len-0.7)/2+0.1); gl.scale.set(0.9,0.9,1); g.add(gl); }); }
       g.visible=false; scene.add(g); cars.push(g); }
     return cars;
   }
@@ -1540,7 +1564,7 @@ function init3D(buildArt){
   mon.position.set(0,-0.625,-1.2); mon.rotation.x=-0.25; cab.add(mon);
   const bezel=new T.Mesh(new T.BoxGeometry(0.37,0.225,0.02),trimM); bezel.position.set(0,-0.627,-1.212); bezel.rotation.x=-0.25; cab.add(bezel);
   const LINEC=LINE_COLOR[ROUTE.key]||{airport:'#8246af',hualien:'#2f6fb6',alishan:'#b3262b',tamsui:'#d9282f',keiyo:'#c9252f',keikyu:'#c8222c',enoden:'#2f7d4f'}[ROUTE.key]||'#2f6fb6';
-  const KIND=ROUTE.metro?(ROUTE.planned?"試駕":ROUTE.badge):{yamanote:L('內環','Inner loop','内回り'),chuo:L('快速','Rapid','快速'),shinkansen:L('希望號','Nozomi','のぞみ'),haneda:L('普通','Local','普通'),airport:L('普通車','Commuter','普通車'),hualien:L('區間車','Local','区間車'),alishan:L('祝山線','Zhushan Line','祝山線'),tamsui:L('淡水信義線','Tamsui–Xinyi','淡水信義線'),keiyo:L('各站停車','Local','各駅停車'),keikyu:L('普通','Local','普通'),enoden:L('普通','Local','普通')}[ROUTE.key]||'';
+  const KIND=THSR?'700T':ROUTE.metro?(ROUTE.planned?"試駕":ROUTE.badge):{yamanote:L('內環','Inner loop','内回り'),chuo:L('快速','Rapid','快速'),shinkansen:L('希望號','Nozomi','のぞみ'),haneda:L('普通','Local','普通'),airport:L('普通車','Commuter','普通車'),hualien:L('區間車','Local','区間車'),alishan:L('祝山線','Zhushan Line','祝山線'),tamsui:L('淡水信義線','Tamsui–Xinyi','淡水信義線'),keiyo:L('各站停車','Local','各駅停車'),keikyu:L('普通','Local','普通'),enoden:L('普通','Local','普通')}[ROUTE.key]||'';
   function drawMon(){ const x=monCv.getContext('2d'), w=384, h=224, J=ROUTE.japan||ROUTE.jpSign;
     if(window.HACK && typeof drawHackMon==='function'){ drawHackMon(x,w,h); monTex.needsUpdate=true; return; }
     x.fillStyle='#05090c'; x.fillRect(0,0,w,h);
@@ -1548,10 +1572,10 @@ function init3D(buildArt){
     const dst=ROUTE.dest?(J?ROUTE.dest.ja:LANG==='en'?ROUTE.dest.en:ROUTE.dest.name):signName(STATIONS[STATIONS.length-1]);
     x.fillStyle='#fff'; x.textBaseline='middle'; x.textAlign='left'; x.font='700 26px '+FONT; x.fillText(KIND,14,27,106);
     x.textAlign='right'; x.font='700 28px '+FONT; x.fillText(J?dst+' 行':LANG==='en'?'for '+dst:'往 '+dst,w-14,27,244);
-    if(ROUTE.mrt){
+    if(CAB_SIGNAL){
       const limit=currentLimit(), alert=S.atpOver||S.v*3.6>limit+1;
       x.textAlign='left'; x.font='bold 36px '+FONT;
-      x.fillStyle=alert?'#ff7769':'#85f4c5'; x.fillText('ATP',13,104);
+      x.fillStyle=alert?'#ff7769':'#85f4c5'; x.fillText(ATC?'ATC':'ATP',13,104);
       x.textAlign='right'; x.font='bold 83px monospace'; x.fillText(limit,256,105);
       x.font='bold 29px '+FONT; x.fillText('km/h',366,112);
     }else{
@@ -1570,7 +1594,7 @@ function init3D(buildArt){
     x.fillStyle='#172027'; x.fillRect(0,0,w,h);
     x.strokeStyle='#465660'; x.lineWidth=5; x.strokeRect(2,2,w-4,h-4);
     x.fillStyle='#cbd5dc'; x.textAlign='center'; x.font='bold 28px Arial';
-    x.fillText('DOOR',69,36); x.fillText('ATP',186,36);
+    x.fillText('DOOR',69,36); x.fillText(ATC?'ATC':'ATP',186,36);
     for(const cx of [69,186]){
       x.fillStyle='#060b0f'; x.beginPath(); x.arc(cx,78,32,0,Math.PI*2); x.fill();
     }
@@ -1608,7 +1632,7 @@ function init3D(buildArt){
         gl_FragColor=vec4(clamp(c,0.0,1.0),1.0); }`});
   const blitScene=new T.Scene(), blitCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const bq=new T.Mesh(new T.PlaneGeometry(2,2),blitMat); bq.frustumCulled=false; blitScene.add(bq);
-  R3={renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
+  R3={makeTrain,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
     hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,sea,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI:{group:cab,drawMon,drawNotch,updateMeters,monKey:'',mcPivot,needle,doorLamp,atpLamp,drawCard,cardKey:''}};
   applyEnv(); resize();
 }
@@ -1626,7 +1650,7 @@ const LOOKS={
   rain:   {top:0x6d7780,mid:0x8c959c,hor:0xa9b2b8,sunK:[0,0,0],sunDir:[-0.5,0.8,-0.2],sunC:0xdfe6ec,sunI:0.32,hs:0xc8d0d8,hg:0x4a5040,hI:0.9,fog:[0xa3acb2,30,650],mt:0x9aa4aa,mtO:0.25,cl:0x8d949a,clO:1,head:0.8,lamps:0.3,stars:false,rain:true},
 };
 function setEnv(key){
-  ENV=ENVS[key]||ENVS[ROUTE.envs[0]]; BASE_CLOCK=ENV.clock; try{ localStorage.setItem('cabEnv_'+ROUTE.key,JSON.stringify(ENV.key)); }catch(e){}
+  ENV=ENVS[key]||ENVS[ROUTE.envs[0]]; buildSchedule(DIFF.timeK,TRAIN,ENV); BASE_CLOCK=ENV.clock; try{ localStorage.setItem('cabEnv_'+ROUTE.key,JSON.stringify(ENV.key)); }catch(e){}
   applyEnv(); drawFrame();
 }
 /* 兩組外觀之間插值（日出列車用：天色隨行車時間從藍調變成日出） */
@@ -1668,6 +1692,7 @@ function applyEnv(){
   if(ROUTE.metro) for(const m of R3x.facades) m.emissive.setHex(L.lamps>.5?0xfff9f2:0);
   R3x.classic?.lighting(L.lamps>.5);
   R3x.valleyArt?.lighting(ENV.key,L);
+  R3x.plainsArt?.lighting(ENV.key,L);
   if(R3.M.wheel) R3.M.wheel.emissive.setHex(L.lamps>0.5?0xff5fa8:0);
   if(R3.jpFar) R3.jpFar.forEach(m=>{ if(m.userData.base==null) m.userData.base=m.color.getHex(); m.color.setHex(m.userData.base).multiply(new T.Color(L.mt)); if(L.mtO<1) m.color.lerp(new T.Color(L.fog[0]),0.8); });
   if(R3.M.sea) R3.M.sea.color.setHex(ENV.key==='night'?0x223344:ENV.key==='dusk'?0xd8b8a0:ENV.key==='rain'?0x9aa4aa:0xffffff);
@@ -1686,7 +1711,7 @@ function applyEnv(){
   if(!allowed(k)){
     try{ k=JSON.parse(localStorage.getItem('cabEnv_'+ROUTE.key)); }catch(e){}
   }
-  if(allowed(k)){ ENV=ENVS[k]; BASE_CLOCK=ENV.clock; }
+  if(allowed(k)){ ENV=ENVS[k]; buildSchedule(DIFF.timeK,TRAIN,ENV); BASE_CLOCK=ENV.clock; }
 }
 
 /* ---------- 擋風玻璃雨滴與雨刷 ---------- */
@@ -1731,9 +1756,11 @@ function drawSteam(dt){
 function render(dt){
   if(!R3){ return; }
   const {renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,xings,cars}=R3;
+  R3x.highSpeed?.tick(S.pos);
   R3x.classic?.nearby(S.pos);
   R3x.localNearby?.(S.pos);
   R3x.valleyArt?.tick(S.pos,S.t);
+  R3x.plainsArt?.tick(S.pos,S.t);
   const f=fr(S.pos), th=f.th, dx=f.dx, dz=f.dz, cx=f.x+f.rx*CAMX, cz=f.z+f.rz*CAMX;
   const vibA=Math.min(1,S.v/18), bob=S.v>0.3?(Math.sin(S.t*31)*0.006+Math.sin(S.t*9.7)*0.012)*vibA:0;
   let jolt=0; for(const o of [0,2.1]){ const d=((S.pos-o)%25+25)%25; if(d<0.35) jolt+=(1-d/0.35)*0.012*vibA; }
@@ -1802,8 +1829,8 @@ function render(dt){
     C.doorLamp.material.color.setHex(S.doors?0x46ff8a:0x163a22); C.atpLamp.material.color.setHex((S.atpOver||S.atpSig||S.spad)?0xff4a3d:0x3a1614);
     const key=DIFF.key+ENV.key+LANG; if(C.cardKey!==key){ C.cardKey=key; C.drawCard(); }
     if(C.group.visible){
-      const limit=ROUTE.mrt?currentLimit():null;
-      const display=ROUTE.mrt?limit+'|'+(S.atpOver||S.v*3.6>limit+1):Math.floor(S.t||0);
+      const limit=CAB_SIGNAL?currentLimit():null;
+      const display=CAB_SIGNAL?limit+'|'+(S.atpOver||S.v*3.6>limit+1):Math.floor(S.t||0);
       const mk=display+'|'+S.next+'|'+LANG+'|'+TRAIN.key+(window.HACK?'|h'+speed:'');
       if(C.monKey!==mk){ C.monKey=mk; C.drawMon(); }
     }
@@ -1815,8 +1842,8 @@ function render(dt){
   // 櫻花瓣：只在阿里山車站附近飄
   if(R3.petals){ let near=false; for(const st of STATIONS){ if(Math.abs(S.pos-st.pos+PL*0.4)<PL*0.8+60) near=true; } R3.petals.visible=near && ENV.key!=='mist';
     if(R3.petals.visible){ const P=R3.petals.geometry.attributes.position.array; for(let i=0;i<P.length;i+=3){ P[i+1]-=dt*0.9; P[i]+=Math.sin(S.t*1.3+i)*dt*0.6; P[i+2]+=S.v*dt*0.6; if(P[i+1]<-4||P[i+2]>-1){ P[i]=(Math.random()-0.5)*30; P[i+1]=8+Math.random()*4; P[i+2]=-2-Math.random()*30; } } R3.petals.geometry.attributes.position.needsUpdate=true; } }
-  if(HANEDA||AP){
-    const inside=HANEDA?airportTunnel(S.pos):S.pos>=4580;
+  if(HANEDA||AP||THSR){
+    const inside=THSR?R3x.highSpeed.inside(S.pos):HANEDA?airportTunnel(S.pos):S.pos>=4580;
     R3.rain.visible=!!ENV.rain&&!inside;
     if(inside)R3.glare.visible=false;
   }
@@ -1874,6 +1901,7 @@ function render(dt){
   if(typeof driveRender==='function') driveRender(dt);
   if(typeof eggTick==='function') eggTick(dt);
   passengerCamera(dt);
+  if(S.film)scenic.view(dt);
   if(MODE==='hq'){ renderer.setRenderTarget(null); renderer.render(scene,cam); }
   else { R3.blitMat.uniforms.levels.value = MODE==='chunky'?5:7; renderer.setRenderTarget(R3.rt); renderer.render(scene,cam); renderer.setRenderTarget(null); renderer.render(R3.blitScene,R3.blitCam); }
 }

@@ -1,7 +1,8 @@
 /* 花蓮 → 壽豐。軌道座標、河川區間及地形來自同一條線，不另建行車模型。 */
 export async function prepare(){
   const images={};
-  await Promise.all(['sky','forest','trees','verge','hedge','rice'].map(async name=>{
+  const layers=THSR?['sky','forest','trees','rice']:['sky','forest','trees','verge','hedge','rice'];
+  await Promise.all(layers.map(async name=>{
     const image=new Image();
     image.src=new URL('../art/hualien/'+name+'.webp',import.meta.url);
     await image.decode();
@@ -119,6 +120,15 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   Object.assign(skyMat.uniforms,weather,{panorama:{value:map(images.sky,true)}});
   skyMat.fragmentShader=skyFragment;
   skyMat.toneMapped=false;
+  if(THSR){
+    const nature={lighting,tick(s,t){weather.time.value=t;}};
+    for(const key of ['trees','rice','forest']){
+      const m=map(images[key],key!=='trees');
+      m.encoding=T.sRGBEncoding;
+      nature[key]=m;
+    }
+    return nature;
+  }
   const forest=map(images.forest,true);
   function mountains(g,cols){
     // 在原本 200 m 方格之間加中點。原始樣本保持不動，山腳不加起伏。

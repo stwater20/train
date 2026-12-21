@@ -1,13 +1,6 @@
 # 台灣與日本鐵道・列車駕駛模擬器
 
-## 授權 / License
-
-本專案自有的程式碼（含遊戲、網頁、工具及 Worker）與隨附的程式文件採用 [MIT License](LICENSE)，共同作者與著作權人為陳勝舢（Sheng-Shan Chen）與蔡宗霖。可以修改、散布及商用，請在所有副本或包含實質部分的副本中保留完整的著作權與授權聲明。
-
-- 插畫、場景貼圖、照片、影音素材及 SecTools.tw 品牌與標誌另計。若要沿用，請依各素材標示的授權辦理，未標明時請先取得權利人同意。
-- 第三方程式庫、路網、地圖、時刻表與即時資料依各自的授權及服務條款使用。下文有 OpenStreetMap、日本國土數值情報與交通資料來源說明，個別列車照片的出處與授權見 [照片資料](js/live-photos.js)。
-
-Original code and its accompanying software documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notices when redistributing copies or substantial portions. Artwork, textures, photos, media, branding and logos are outside this grant. Third-party software, data and services remain subject to their own terms.
+[問題回報專區](https://train.sectools.tw/report/) 可預覽內容並前往 [GitHub Issues](https://github.com/stwater20/train/issues) 送出。請勿在公開回報附加密碼、進度備份或聯絡資料。
 
 ## 遊戲與路線
 
@@ -18,6 +11,7 @@ Original code and its accompanying software documentation are available under th
 
 3D 駕駛室視角的台灣與日本火車駕駛遊戲，比停車精準度、準點與遵守號誌速限。標題畫面可以選路線：
 
+- **[台灣高鐵 700T](https://train.sectools.tw/thsr/)** 從南港到左營約 348 公里，共 12 站。依 [鐵道局路線資料](https://www.rb.gov.tw/zh-TW/main/main_28/20250505_152320/20251104_134001/20250505_180533/) 和即時地圖路網製作，站距和線形為近似值。坡度、車輛性能、ATC 速限、景物、隧道位置與停站時刻皆為遊戲設定。建置時由 `tools/thsr.py` 將 `live/net.json` 轉成曲線方位，執行期間只繪製列車附近的軌道與地景。
 - **花東線**：區間車從花蓮開到壽豐，沿途停靠吉安、志學、平和。
 - **台北捷運淡水信義線**：北投往淡水，雙線區間、第三軌供電，對向列車不斷從右邊開過。沿途看得到關渡平原、紅色的關渡大橋、淡水河紅樹林、觀音山和大屯山，車站是捷運風格的紅色站名牌與 LED 看板。
 - **桃園機場捷運**：普通車從長庚醫院（A8）經林口（A9）、山鼻（A10）、坑口（A11）開到機場第一航廈（A12），列車開往老街溪、你的班在第一航廈換手。林口台地上是新市鎮的高樓、長庚紀念醫院、三井 OUTLET 和交會的國道一號；接著是最陡 40‰ 的長下坡（放 N 也會加速，要用煞車控速），兩側是森林，左邊看得到桃園平原的埤塘、工廠和機場跑道（每隔一段時間有飛機降落）；最後經過路塹進入隧道，停進有全高月台門的地下站。高架站是半高月台門。第三軌供電、最高 100 km/h，站名牌是機場線的紫色並標示站號。
@@ -79,6 +73,10 @@ Original code and its accompanying software documentation are available under th
 - **節能滑行**要求在 N 檔滑行全程的 25%。阿里山祝山線坡度較陡，目標為 8%。行車資訊列會顯示已滑行的公尺數。
 - **臨時慢行**在每條路線安排兩段施工區間。依橘色標誌降速，等最後一節車廂通過解除牌再加速。
 - **單站練習**可指定到站，從進站前開始。停妥後開門查看首次煞車距離和停車誤差，再選重練或前往下一站。最佳誤差按路線、站別、車種、天氣和難度分開儲存。練習不計正式班次、積分或經驗值。
+
+## 電影模式
+
+按「電影模式」自動行駛，移動滑鼠或輕觸螢幕叫回播放列。可以切換前方、左右車窗、自動運鏡和 1、2、4 倍速。方向鍵切換視角，A 回自動運鏡，空白鍵暫停，Esc 回大廳。高鐵可從中途站開始放映，跳站不計入全程觀光成就。
 
 ## 乘客視角與觀光模式
 
@@ -209,7 +207,16 @@ python3 -m http.server 8000
 
 然後打開 http://localhost:8000 。
 
+## 日本線與台鐵的遊戲設定
+
+日本七線以遊戲車型、區間限速、車長、晴雨天制動和停站時間校準模擬班表。山手線和東海道新幹線採車內 ATC 顯示，發車流程保留日語喚呼。駕駛提示只用於遊戲。參考 [JR 東日本](https://www.jreast.co.jp/press/2002_1/20020410/index.html) 與 [JR 東海](https://jr-central.co.jp/news/release/nws001580.html)。
+
+花東線進站前 500 公尺設置白底藍字預告牌。按 C 或點提示確認閉塞號誌，綠、黃、紅依次喚呼「閉塞 All Right」、「閉塞注意」、「閉塞險阻」。位置與用語是玩家建議的模擬設定。
+
 ## 行車測試
+
+`node tools/test_career.cjs http://127.0.0.1:8128` 測試職級解鎖、備份驗證、還原及三語設備頁。以本機伺服器及 Playwright 的隔離瀏覽器執行。
+
 
 已安裝 Node.js、Playwright 與 Chrome 時，啟動本機網站後可執行 `node tools/test_trips.cjs 8000`。測試會逐線跑完所有車種的晴天與雨天班次，並檢查開門方向、星等獎勵和練習紀錄。測試使用獨立的瀏覽器環境。
 
@@ -382,3 +389,21 @@ DJ 開啟時，電影自動鏡位及選車後的追蹤視角會在小節起拍�
 ## 列車圖鑑與臺鐵歷史館
 
 `python3 -B tools/build_pages.py` 一起建立狀態頁、`/trains/` 圖鑑、各車型頁和 `/museum/`。展覽內容在 `tools/rail_collection.py`，史料與技術文件網址在 `tools/data/rail_sources.json`。圖鑑沿用即時地圖在 `js/live-photos.js` 中記載的 Wikimedia Commons 攝影者、來源及個別授權。蒸汽機車與建設路網為本站繪製的示意插圖。圖鑑和歷史館可透過網址分享當下的比較組合與路網年代。執行 `node tools/test_collection.cjs http://127.0.0.1:8128` 和 `python3 -B tools/test_pages.py` 檢查版面、互動及搜尋索引。
+
+## 司機手帳與備份
+
+大廳的「司機手帳」會顯示職級、還差多少 XP、成就與紀念章。點選上鎖的列車可以讀取條件、進度與挑戰方式。遊戲中的職級只用於解鎖，現實的職務分工見[鐵路職務](https://train.sectools.tw/careers/)。
+
+從「司機手帳 → 備份」設定至少 10 字元的密碼，下載 `.railpass` 檔。換裝置後選檔輸入密碼，核對進度再確認覆蓋。請另存原進度，密碼無法找回。備份流程在瀏覽器本機執行，網站不接收檔案或密碼。
+
+- 使用 Web Crypto 的 PBKDF2-SHA-256（600,000 次、隨機鹽）與 AES-256-GCM（每次隨機 IV）加密及驗證檔案。限制大小並逐欄檢查，只允許進度欄位，不匯入偏好、程式或 HTML。
+- 檔案驗證可偵測毀損或未知密碼者的修改。瀏覽器儲存空間由玩家控制，知道密碼也能重新產生備份。進度僅供個人遊戲使用，無法證明成績真實性。
+
+## 授權 / License
+
+本專案自有的程式碼（含遊戲、網頁、工具及 Worker）與隨附的程式文件採用 [MIT License](LICENSE)，共同作者與著作權人為陳勝舢（Sheng-Shan Chen）與蔡宗霖。可以修改、散布及商用，請在所有副本或包含實質部分的副本中保留完整的著作權與授權聲明。
+
+- 插畫、場景貼圖、照片、影音素材及 SecTools.tw 品牌與標誌另計。若要沿用，請依各素材標示的授權辦理，未標明時請先取得權利人同意。
+- 第三方程式庫、路網、地圖、時刻表與即時資料依各自的授權及服務條款使用。上文有 OpenStreetMap、日本國土數值情報與交通資料來源說明，個別列車照片的出處與授權見 [照片資料](js/live-photos.js)。
+
+Original code and its accompanying software documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notices when redistributing copies or substantial portions. Artwork, textures, photos, media, branding and logos are outside this grant. Third-party software, data and services remain subject to their own terms.
