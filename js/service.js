@@ -57,17 +57,31 @@ function dutiesHTML(){
     }).join('')}`;
 }
 
+const traBoardTip=L(
+  '進站前看左側白底藍字的站名牌。「5 吉安」表示距吉安站月台尾 500 公尺，每隔 100 公尺倒數到 1。駕駛台顯示的是到停車位置的距離。',
+  'Read the blue numbers on the white boards to your left. “5 吉安” means 500 m to the near end of the Ji’an platform. The numbers count down to 1 every 100 m. The cab shows the distance to the stopping mark.',
+  '進入時は左側の白地に青字の駅名標に注目。「5 吉安」は吉安駅のホーム手前端まであと500 m。100 mごとに1まで数字が減ります。運転台には停止位置までの距離が表示されます。');
+let practiceFromBoards=TRA_LINE;
 function practiceHTML(){
   const best=load('cabPractice',{})||{};
+  const distanceLabel=TRA_LINE?L('距停車點 ','To stop mark · ','停止位置まで '):'';
   return `<p>${L('選一座車站，直接從進站前開始。停妥後按開門，查看煞車點、誤差和個人紀錄。練習不計入正式成績。','Choose a station to start on approach. Open the doors after stopping to review your braking point, error and best. Practice is scored separately.','駅を選ぶと手前から練習開始。停車後にドアを開けて、ブレーキ開始位置、誤差とベストを確認。通常の成績には含まれません。')}</p>
+    ${TRA_LINE?`<label class="toggle"><input type="checkbox" id="practiceFromBoards"${practiceFromBoards?' checked':''}> ${L('從「5」號牌前開始練習','Start before the “5” board','「5」の標識の手前から練習する')}</label>`:''}
     ${STATIONS.slice(1).map((st,i)=>{
       const pb=best[practiceKey(i+1)];
       return `<button type="button" class="service-choice" data-practice="${i+1}"><span>
-        <b>${stName(st)}</b><small>${approachDistance(i+1)} m · ${platformName(st)}
+        <b>${stName(st)}</b><small>${distanceLabel}<span data-distance>${approachDistance(i+1)}</span> m · ${platformName(st)}
         ${pb!=null?' · '+L('最佳 ','Best ','ベスト ')+pb.toFixed(2)+' m':''}</small></span>${liIcon('play')}</button>`;
     }).join('')}`;
 }
 function bindServiceDialog(area,dialog){
+  const boards=area.querySelector('#practiceFromBoards');
+  if(boards)boards.onchange=()=>{
+    practiceFromBoards=boards.checked;
+    area.querySelectorAll('[data-practice]').forEach(b=>{
+      b.querySelector('[data-distance]').textContent=approachDistance(Number(b.dataset.practice));
+    });
+  };
   area.querySelectorAll('[data-duty],[data-practice]').forEach(b=>b.onclick=()=>{
     const mode=b.dataset.duty||'practice';
     dialog.close();
@@ -81,7 +95,11 @@ function dutiesCollection(){
     <div class="job-book">${ROUTE_KEYS.map(key=>`<div><span>${LINES[key][3]}</span><b>${sum(key+'/')} / 18</b></div>`).join('')}</div>`;
 }
 function practiceKey(i){ return [ROUTE.key,TRAIN.key,DIFF.key,ENV.key,i].join('/'); }
-function approachDistance(i){return Math.min(ROUTE.key==='alishan'?120:280,Math.floor((STATIONS[i].pos-STATIONS[i-1].pos)*.6));}
+function approachDistance(i){
+  const st=STATIONS[i];
+  const distance=practiceFromBoards?st.pos-traBoardPosition(st,5)+45:ROUTE.key==='alishan'?120:280;
+  return Math.min(distance,Math.floor((st.pos-STATIONS[i-1].pos)*.6));
+}
 function platformName(st){return st.plat==='I'?L('右側月台','Right platform','右側ホーム'):L('左側月台','Left platform','左側ホーム');}
 function beginService(options){
   const mode=options.mode||'regular';
@@ -254,6 +272,7 @@ function drivingManual(){
      '左右にドラッグするか、A・F・D で左窓・通路・右窓を見ます。',
      '運転ミッションで星を集めましょう。ラッシュ輸送では停車後にホーム側を選択。J で左、L で右のドアを開けます。',
      '停車練習では駅の手前から開始。停車してドアを開けると誤差を確認できます。一時停止からやり直せます。']);
+  if(TRA_LINE)tips.push(traBoardTip);
   const section='<section><h3>'+rideLabel+' · '+serviceLabels.duties+'</h3><ul>'+tips.map(t=>'<li>'+t+'</li>').join('')+'</ul></section>';
   return L(HELP_ZH,HELP_EN,HELP_JA).replace('<div class="help">',m=>m+section);
 }

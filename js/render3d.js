@@ -16,6 +16,10 @@ const HANEDA=ROUTE.key==='haneda', BULLET=ROUTE.key==='shinkansen';
 const airportTunnel=s=>HANEDA&&((s>=1730&&s<2140)||s>=2760);
 const AL = ROUTE.key==='alishan', JP = !!ROUTE.japan, TS = ROUTE.key==='tamsui', KY = ROUTE.key==='keiyo', KK = ROUTE.key==='keikyu'||HANEDA||BULLET||JR_CITY, AP = ROUTE.key==='airport', PL = ROUTE.platLen||215;
 const signName = st => (JP||ROUTE.jpSign) ? st.ja : st.name;
+// Stop marks are 25 m short of the far end. The approach boards count to the near end.
+const platformEnd = st => st.pos+25;
+const platformEntry = st => platformEnd(st)-PL;
+const traBoardPosition = (st,n) => platformEntry(st)-100*n;
 /* 會車用的側線：在右側 4.2 m，兩端 45 m 漸漸併回主線 */
 const LOOP_LAT=4.2;
 const ISL_W=9.2, ISLANDS=STATIONS.filter(x=>x.plat==='I');
@@ -1011,7 +1015,21 @@ function init3D(buildArt,fleet){
   } // THSR builds track with its streamed scenery
   /* signs */
   const numTex=(txt,bg,fg,border)=>signTex(256,200,(x,w,h)=>{ x.fillStyle=border||bg; x.fillRect(0,0,w,h); x.fillStyle=bg; x.fillRect(14,14,w-28,h-28); x.fillStyle=fg; x.font='700 128px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,w/2,h/2+8); });
-  function signAt(s,lat,hBoard,w,h,map){ const g=new T.Group(); g.add(postMesh(hBoard,0.045)); const b=board(w,h,0.05,map); b.position.y=hBoard+h/2; b.castShadow=true; g.add(b); place(g,s,lat,0); scene.add(g); if(chunked)localChunks.push([g,s,s]); return g; }
+  function signAt(s,lat,hBoard,w,h,map,reflective=false){
+    const g=new T.Group();
+    g.add(postMesh(hBoard,0.045));
+    const b=board(w,h,0.05,map);
+    // Hold contrast when the board leaves the narrow headlight beam at close range.
+    if(reflective){
+      const face=b.material[4];
+      face.emissiveMap=map;
+      face.emissive.setScalar(.16);
+    }
+    b.position.y=hBoard+h/2;b.castShadow=true;g.add(b);
+    place(g,s,lat,0);scene.add(g);
+    if(chunked)localChunks.push([g,s,s]);
+    return g;
+  }
   if(!CAB_SIGNAL) LIMITS.forEach(Lm=>{ if(Lm.s>0) signAt(Lm.s,-2.5,2.4,0.8,0.62,numTex(String(Lm.v),'#fbfbf6','#151515','#151515'));
     signAt(Lm.e,-2.5,2.4,0.62,0.62,signTex(128,128,(x,w,h)=>{ x.fillStyle='#fbfbf6'; x.fillRect(0,0,w,h); x.strokeStyle='#151515'; x.lineWidth=18; x.beginPath(); x.moveTo(0,h); x.lineTo(w,0); x.stroke(); x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); })); });
   const whistle=signTex(128,128,(x,w,h)=>{ x.fillStyle='#fbfbf6'; x.fillRect(0,0,w,h); x.strokeStyle='#151515'; x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); x.fillStyle='#151515'; x.font='700 88px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText((JP||ROUTE.jpSign)?'笛':'鳴',w/2,h/2+6); });
@@ -1026,18 +1044,28 @@ function init3D(buildArt,fleet){
       x.fillStyle='#151515'; x.font='700 38px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(G.g===0?'L':Math.abs(G.g)+'‰',w/2,G.g>0?h*0.8:h*0.18+4); });
     signAt(G.s,2.6,1.2,0.6,0.45,t); });
 
-  // Distance board measured from each scheduled stopping point on the TRA route.
-  if(TRA_LINE){
-    const marker=signTex(96,384,(x,w,h)=>{
-      x.fillStyle='#f8f8f3';x.fillRect(0,0,w,h);
-      x.strokeStyle='#a7b2c0';x.lineWidth=4;x.strokeRect(2,2,w-4,h-4);
-      x.fillStyle='#233f94';x.font='900 86px '+FONT;x.textAlign='center';x.textBaseline='middle';
-      [...'五百米'].forEach((v,i)=>x.fillText(v,w/2,78+i*118));
-    });
-    STATIONS.slice(1).forEach(st=>{
-      const sign=signAt(st.pos-500,-2.67,1.42,.4,1.6,marker);
-      sign.name='tra-500m';
-    });
+  // 台鐵月台尾預告牌。各語言皆保留現地繁體字，數字以百公尺為單位。
+  if(TRA_LINE) for(const st of STATIONS.slice(1)){
+    const letters=[...signName(st)];
+    for(let n=5;n>=1;n--){
+      const h=176+128*letters.length;
+      const marker=signTex(128,h,(x,w,h)=>{
+        x.fillStyle='#a5adb0';x.fillRect(0,0,w,h);
+        x.fillStyle='#fffef8';x.fillRect(2,2,w-4,h-4);
+        for(const y of [10,h-10]){
+          x.fillStyle='#869097';x.beginPath();x.arc(w/2,y,3,0,2*Math.PI);x.fill();
+          x.fillStyle='#dce0dd';x.fillRect(w/2-2,y-2,4,2);
+        }
+        x.fillStyle='#203c92';x.textAlign='center';x.textBaseline='middle';
+        x.font='bold 176px Arial, sans-serif';
+        x.fillText(String(n),w/2,94,w-14);
+        x.font='900 112px '+FONT;
+        letters.forEach((ch,i)=>x.fillText(ch,w/2,218+i*128,w-12));
+      });
+      // Inboard of the signal at Ji'an and the viaduct parapet at Shoufeng.
+      const sign=signAt(traBoardPosition(st,n),-2.22,2.36,.5,h/256,marker,true);
+      sign.name='tra-approach-'+st.name+'-'+n;
+    }
   }
 
   // Each head protects one block. Culling matches the other trackside furniture.
@@ -1045,7 +1073,7 @@ function init3D(buildArt,fleet){
     const sig={lamps:{},glows:{}};
     const g=new T.Group(); g.add(postMesh(4.3,0.09,M.mast));
     const head=new T.Mesh(new T.BoxGeometry(0.52,1.45,0.34),M.dark); head.position.y=4.45; head.castShadow=true; g.add(head);
-    const plate=board(0.38,0.38,0.04,numTex(String(number),'#f4f4ee','#151515','#151515')); plate.position.y=3.45; g.add(plate);
+    const plate=board(0.38,0.38,0.04,numTex(String(number),'#f4f4ee','#151515','#151515')); plate.position.set(0,3.45,.105); g.add(plate);
     [['G',4.9,0x4dff9a],['Y',4.45,0xffd23a],['R',4.0,0xff3b2f]].forEach(([k,y,col])=>{
       const l=new T.Mesh(new T.SphereGeometry(0.13,16,10),new T.MeshBasicMaterial({color:0x2b2f30})); l.position.set(0,y,0.15); g.add(l);
       const hood=new T.Mesh(new T.CylinderGeometry(0.17,0.17,0.22,16,1,true,0,Math.PI),M.dark); hood.rotation.x=Math.PI/2; hood.rotation.y=Math.PI; hood.position.set(0,y+0.02,0.25); g.add(hood);
@@ -1104,7 +1132,7 @@ function init3D(buildArt,fleet){
   }
   STATIONS.forEach((st,i)=>{
     const stationStart=scene.children.length;
-    const a=st.pos-(PL-25), b=st.pos+25, IS=st.plat==='I', m=v=>IS?-v:v, rr=IS?Math.PI:0;
+    const a=platformEntry(st), b=platformEnd(st), IS=st.plat==='I', m=v=>IS?-v:v, rr=IS?Math.PI:0;
     // 停車位置牌：數字是這班車的輛數
     const sm=new T.Group(); sm.add(postMesh(1.3,0.035,M.white)); const smb=board(0.55,0.55,0.04,stopMap); stopBoards.push(smb); smb.position.y=1.3+0.275; sm.add(smb);
     place(sm,st.pos,m(-2.05),PT,rr); scene.add(sm);

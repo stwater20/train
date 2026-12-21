@@ -19,6 +19,15 @@ async function run(){
     };
     await load('hualien');
     await page.setViewportSize({width:390,height:844});
+    await page.click('[data-dialog=practice]');
+    const boardStart=page.locator('#practiceFromBoards');
+    const distances=page.locator('[data-practice] [data-distance]');
+    assert.ok(await boardStart.isChecked());
+    assert.deepEqual(await distances.allTextContents(),Array(4).fill('800'));
+    await boardStart.uncheck();
+    assert.deepEqual(await distances.allTextContents(),Array(4).fill('280'));
+    await boardStart.check();
+    await page.keyboard.press('Escape');
     await page.evaluate(async()=>{
       frame=()=>{};sfxOn=false;voiceOn=false;
       await startGame(true);resize();
@@ -38,6 +47,23 @@ async function run(){
       const check=(ok,message)=>{if(!ok) throw Error(message);};
       setDiff('easy');
       await startGame(false,{mode:'regular'});
+      // Independently check each post in world space, including the curve at Zhixue.
+      // The near platform edge is 255 m short of the stop mark on this route.
+      const boards=R3.scene.children.filter(o=>o.name.startsWith('tra-approach-'));
+      check(boards.length===20&&!R3.scene.getObjectByName('tra-500m'),'four sets of five countdown boards');
+      for(const [i,entry] of [3145,12145,15045,16945].entries()){
+        const st=STATIONS[i+1];
+        check(st.pos-approachDistance(i+1)===entry-545,'practice before first board '+st.name);
+        for(let n=5;n>=1;n--){
+          const name='tra-approach-'+st.name+'-'+n;
+          const b=boards.find(o=>o.name===name);
+          check(b,'missing '+name);
+          const f=fr(entry-100*n), x=b.position.x-f.x,z=b.position.z-f.z;
+          const lat=x*f.rx+z*f.rz;
+          check(Math.abs(x*f.dx+z*f.dz)<1e-6 && Math.abs(b.position.y-f.y)<1e-6,name+' chainage');
+          check(lat< -2 && lat> -2.6 && Math.abs(b.rotation.y+f.th)<1e-6,name+' clearance and facing');
+        }
+      }
       S.obs=null;
       const tick=n=>{for(let i=0;i<n;i++)step(1/60);};
       const lamp=()=>{
@@ -56,6 +82,9 @@ async function run(){
       check(!S.depOK && !usesDispatchLamp() && departureWait().includes('哨音'),'whistle stop');
       tick(210);
       check(S.depOK && driveCall()==='dep2','second release');
+      // Use the game's normal unlock conditions in this isolated test profile.
+      setFlag('gradeA_hualien');
+      save('cabXP',RANKS[3].xp);
       const seen=[];
       for(const t of TRAINS.hualien){
         const old=R3.stopBoards[0].material[4].map;
@@ -87,11 +116,11 @@ async function run(){
       S.pos=14875;S.v=0;tick(1);render(1/30);
       check(R3.signals.map(s=>s.aspect).join('')===colors(),'all 3D heads match occupancy');
       check(R3.leadCars.length===8&&R3.leadCars.every(c=>c.visible),'preceding consist');
-      check(S.cue.c.zh.includes('紅燈'),'stop call');
+      check(S.cue.c.zh==='閉塞險阻！','stop call');
       S.lead.front=S.sig.end+S.lead.length-.1;tick(1);
       check(S.sig.aspect==='R','rear still in block');
       S.lead.front+=.2;tick(1);
-      check(S.sig.aspect==='Y' && S.cue.c.zh.includes('黃燈'),'release and fresh call');
+      check(S.sig.aspect==='Y' && S.cue.c.zh==='閉塞注意！','release and fresh call');
       S.lead.front+=1200;tick(1);
       check(S.sig.aspect==='G' && currentLimit()===45,'hold restriction to next signal');
       S.lead=newTraffic();S.v=11;tick(1);
@@ -104,6 +133,7 @@ async function run(){
       check(!S.spad && currentLimit()===45,'protected recovery');
       S=fresh();beginService({mode:'practice',stop:3});
       check(!S.lead && currentLimit()===110,'no artificial traffic in stopping practice');
+      check(S.pos===14500,'start before the first Pinghe board');
       return seen;
     });
     assert.deepEqual(result.map(r=>r[1]),['8','10','12','4']);
@@ -113,8 +143,10 @@ async function run(){
     for(const lang of ['en','ja']){
       await load(lang+'/hualien');
       assert.equal(await page.evaluate(()=>CALLS.dep().zh),'出發 All Right！');
+      assert.ok(await page.evaluate(()=>drivingManual().includes('5 吉安')&&signName(STATIONS[2])==='志學'));
     }
     await load('haneda');
+    assert.equal(await page.evaluate(()=>practiceHTML().includes('practiceFromBoards')||approachDistance(1)!==280),false);
     assert.deepEqual(await page.evaluate(()=>[DJP,CALLS.dep().ja,BLOCKS.length]),[true,'出発進行！',0]);
     await load('tamsui');
     assert.deepEqual(await page.evaluate(()=>{driveStart();return [S.depOK,BLOCKS.length];}),[true,0]);
