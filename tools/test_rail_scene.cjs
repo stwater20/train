@@ -36,6 +36,31 @@ async function run(){
       assert.equal(await footer.locator('a[href$="/privacy-policy"]').count(),1);
       assert.equal(await page.title().then(t=>t.endsWith('SecTools.tw')),true);
       if(line==='enoden')await page.locator('.lobby-note .route-note a').waitFor();
+      if(line==='thsr'){
+        // 700T has a curved windshield. Neither reflections nor the second pair
+        // of headlights should land on the white panel beside the cab.
+        const sample=await canvas.evaluate(c=>{
+          const img=c.parentNode.querySelector('img');
+          const out=document.createElement('canvas');
+          out.width=img.naturalWidth;out.height=img.naturalHeight;
+          const g=out.getContext('2d',{willReadFrequently:true});
+          const draw=railArtwork(img,'thsr');
+          draw(g,'night',0);
+          const lamp=(x,y)=>g.getImageData(x,y,1,1).data[0];
+          const lights=[[957,449],[972,453],[1111,455],[1135,451]].map(p=>lamp(...p));
+          const paint=lamp(1256,460);
+          // The camera has settled and the shadow is past the cab at both times.
+          const area=(x,y,w,h)=>g.getImageData(x,y,w,h).data;
+          draw(g,'morning',7);
+          const panel=area(1240,380,55,50),glass=area(1100,350,72,40);
+          draw(g,'morning',9.7);
+          const delta=(a,b)=>a.reduce((m,v,i)=>Math.max(m,Math.abs(v-b[i])),0);
+          return {size:[out.width,out.height],lights,paint,body:delta(panel,area(1240,380,55,50)),glass:delta(glass,area(1100,350,72,40))};
+        });
+        assert.deepEqual(sample.size,[1672,941]);
+        assert.ok(Math.min(...sample.lights)>sample.paint+60,'Headlights displaced from 700T lamp housings');
+        assert.ok(sample.body<=1&&sample.glass>1&&sample.glass<25,'Unmasked or harsh 700T reflection '+JSON.stringify(sample));
+      }
       if(['haneda','chuo','yamanote','shinkansen'].includes(line)){
         // The scene used to paint a different, schematic train over the poster when motion started.
         const delta=await canvas.evaluate(c=>{

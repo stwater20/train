@@ -27,11 +27,16 @@ function railArtwork(image,key){
       sky:[0,505,122]
     },
     thsr:{
-      rail:[2020,395,.042],windshield:[973,296,370,160],moon:[427,111],sky:[0,535,192],
-      lamps:[[967,455,13],[1003,456,12],[1225,461,12],[1256,460,13]],
-      panes:[[1378,1672,390,372,452,413,0,[1378,1409,1419,1447,1454,1477,1484,1507,1520,1540,1551,1569,1580,1594,1603,1617,1624,1637,1646,1659,1664,1672]]],
-      body:'M861 574Q864 536 959 416Q1032 296 1131 280Q1235 261 1324 291L1672 348V465L1204 642Q932 728 869 599Z',
-      glass:'M974 416Q1010 331 1120 326L1225 319L1164 414Z M1250 316H1340Q1326 369 1270 414H1198Z'
+      // 1672 × 941。車尾延伸到畫面右緣，整幅緩推，避免平移車體時露出第二層車窗。
+      camera:[1120,441,.018],windshield:[966,320,273,89],moon:[427,111],sky:[0,535,192],
+      lamps:[[957,449,7],[972,453,7],[1111,455,8],[1135,451,8]],
+      panes:[
+        [1337,1439,388,396,441,430,1,[1337,1343,1353,1366,1373,1384,1391,1401,1407,1414,1420,1426,1432,1438]],
+        [1470,1524,398,402,428,424,.5,[1471,1473,1477,1481,1485,1488,1491,1495,1498,1501,1504,1506,1509,1513,1515,1518,1520,1523]],
+        [1540,1575,405,407,422,420,0,[1540,1542,1544,1546,1548,1550,1552,1554,1555,1557,1558,1560,1561,1563,1565,1567,1569,1571,1572,1574]]
+      ],
+      body:'M862 573Q863 540 898 492Q959 363 1036 306Q1120 254 1256 287L1672 401V447L1235 635Q1145 688 917 655Q864 646 862 573Z',
+      glass:'M970 402Q989 366 1019 335C1040 319 1172 318 1216 337L1189 398Q1166 412 979 405Z M1199 395L1222 341Q1234 349 1236 359Q1217 385 1199 395Z'
     },
     hualien:{
       rail:[2120,417,.063], windshield:[1220,221,310,122],
@@ -246,7 +251,8 @@ function railArtwork(image,key){
     for(let i=0;i<edges.length;i+=2){
       const x=edges[i]-left, width=edges[i+1]-edges[i];
       const height=bottom-top+(low-end-bottom+top)*(x+width/2)/(right-left);
-      panes.rect(x,0,width,height);
+      if(key==='thsr'&&panes.roundRect)panes.roundRect(x,0,width,height,width*.45);
+      else panes.rect(x,0,width,height);
     }
     return {left,top,width:right-left,height:bottom-top,slope,skew,panes};
   });
@@ -263,7 +269,7 @@ function railArtwork(image,key){
         ctx.fillStyle='#461e284f';
         for(let j=9;j<width;j+=17)ctx.fillRect(j,8,2,height);
       }
-      ctx.globalAlpha=.18-.1*strength;
+      ctx.globalAlpha=(.18-.1*strength)*(key==='thsr' ? .35 : 1);
       ctx.transform(1,0,-.44,1,cycle(t*53,165),0);
       for(let j=-165;j<width+70;j+=165){
         ctx.fillStyle='#e3f8ff';ctx.fillRect(j,0,27,120);ctx.fillRect(j+33,0,6,120);
@@ -277,7 +283,7 @@ function railArtwork(image,key){
     ctx.save();
     if(behindPoles)ctx.clip(behindPoles,'evenodd');
     followTrain(t);
-    windows(t,strength);
+    windows(t,key==='thsr'?strength*.55:strength);
     if(weather==='rain'){
       ctx.save();ctx.clip(path(line.glass));
       const box=line.windshield||[458,68,298,148];
@@ -291,7 +297,8 @@ function railArtwork(image,key){
         ctx.drawImage(image,0,0);
         ctx.restore();
       }
-      ctx.globalCompositeOperation='screen';ctx.globalAlpha=Math.min(1,strength+.35);
+      ctx.globalCompositeOperation='screen';
+      ctx.globalAlpha=key==='thsr'?strength*.64:Math.min(1,strength+.35);
       for(const [x,y,r,stretch=1,angle=0] of line.lamps){
         ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(stretch,1);
         lamp(0,0,r);ctx.restore();
@@ -334,6 +341,7 @@ function railArtwork(image,key){
   }
   // 近景跟車。列車沿各線透視軸靠近後，鏡頭跟上車頭。玻璃裡的遠山、樹梢和電桿以不同速度經過。
   function followTrain(t){
+    if(!line.rail)return;
     const [vx,vy,advance]=line.rail;
     const zoom=1+advance*ease(t/7);
     const suspension=ease(t/3)*(sin(t*2.54)*.64+sin(t*5.3)*.31);
@@ -353,20 +361,35 @@ function railArtwork(image,key){
     }
     ctx.save();followTrain(t);
     ctx.clip(path(line.body));
-    ctx.drawImage(image,0,0);
+    if(line.rail)ctx.drawImage(image,0,0);
     if(key==='keiyo'){
       // 把立在高架橋邊的電桿留在固定圖層。
       ctx.drawImage(image,1039,154,10,127,1049,156,14,127);
       ctx.drawImage(image,1128,174,6,94,1134,175,8,94);
     }
     // 過樹蔭時，陰影由車頭移向後方車廂。邊緣很寬，避免產生閃光。
-    if(['morning','clear','golden','dusk'].includes(weather)){
+    const daylight=['morning','clear','golden','dusk'].includes(weather);
+    if(daylight){
       const span=w*.23, x=w*(.22+cycle(t*.093,1)*1.12);
       const shade=ctx.createLinearGradient(x,0,x+span,span*.33);
       for(const [p,a] of [[0,0],[.24,.12],[.3,.16],[.53,.09],[.69,.14],[1,0]]){
         shade.addColorStop(p,'rgba(10,38,68,'+a+')');
       }
+      if(key==='thsr')ctx.globalAlpha=.3;
       ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+    }
+    // 高鐵原畫已有天空與日光倒影，只讓一道柔光沿著弧形前窗移動。
+    if(key==='thsr'){
+      if(daylight){
+        ctx.clip(path(line.glass));
+        const x=835+cycle(t*39,540);
+        const reflection=ctx.createLinearGradient(x,320,x+92,378);
+        reflection.addColorStop(0,'#e8f7ff00');reflection.addColorStop(.5,'#e8f7ff');reflection.addColorStop(1,'#e8f7ff00');
+        ctx.globalAlpha=.07;
+        ctx.fillStyle=reflection;ctx.fillRect(...line.windshield);
+      }
+      ctx.restore();
+      return;
     }
     ctx.save();
     ctx.clip(path(line.glass));
@@ -816,7 +839,7 @@ function railArtwork(image,key){
     if(key==='alishan'||key==='keikyu'||key==='chuo'){
       if(key==='alishan')blossoms(t,[[1016,393,40,.48],[1091,379,42,-.24],[1163,357,47,.32]]);
       inWind(t,true);
-    }else if(key!=='keiyo') inWind(t,false);
+    }else if(key!=='keiyo'&&key!=='thsr') inWind(t,false);
   }
 
   function rain(t){
@@ -832,7 +855,7 @@ function railArtwork(image,key){
     ctx.stroke();ctx.restore();
   }
 
-  const trees=treeLine();
+  const trees=key==='thsr'?null:treeLine();
   if(line.sky)sky=skyLayer(line.sky);
   if(key==='airport'||key==='haneda')scenery=prepareAirport();
   if(key==='enoden')flowers=blossom('blue');
@@ -841,6 +864,11 @@ function railArtwork(image,key){
   return function draw(target,env,time){
     ctx=target;
     weather=env;
+    if(line.camera){
+      const [x,y,zoom]=line.camera, d=zoom*ease(time/7);
+      ctx.save();
+      ctx.transform(1+d,0,0,1+d,-x*d,-y*d);
+    }
     landscape(time);
     atmosphere();
     localLights(time);
@@ -855,6 +883,7 @@ function railArtwork(image,key){
       rain(time);
       ctx.restore();
     }
+    if(line.camera)ctx.restore();
     ctx=null;
   };
 }
