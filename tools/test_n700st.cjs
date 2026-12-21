@@ -111,8 +111,9 @@ async function test(){
     assert.deepEqual(train,[13.5,39.5,64.5,89.5,114.5,139.5,164.5,189.5,214.5,239.5,264.5,290.5]);
     await snap('exterior');
     await page.setViewportSize(mobile);
+    // ResizeObserver sets the aspect ratio before the next film frame reframes the train.
+    await page.waitForFunction(()=>W<=390&&R3.cam.aspect<1&&R3.cam.zoom>1);
     await snap('exterior-mobile');
-    assert.ok(await page.evaluate(()=>R3.cam.zoom>1));
     await click('#filmAngle');
     await page.waitForFunction(()=>!R3.scene.children.some(o=>o.visible&&o.name.startsWith('N700ST-')));
     assert.equal(await page.evaluate(()=>R3.cam.zoom),1);
