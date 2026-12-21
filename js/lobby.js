@@ -63,6 +63,8 @@ function liIcon(key){
 // 使用與腳本相同的版本，避免部署期間 CDN 暫存舊圖或 404。
 const artVersion=new URL(document.currentScript.src).search;
 const painting=k=>new URL('art/'+k+'.webp'+artVersion,siteRoot).href;
+// 已載入的主圖直接共用，其他高解析圖只在進入該路線時下載。
+const cardPainting=k=>painting(k!==ROUTE.key&&['haneda','yamanote','chuo','shinkansen'].includes(k)?'cards/'+k:k);
 
 const trainLogo=`<svg viewBox="0 0 64 64" aria-hidden="true"><image width="64" height="64" href="/icons/icon.svg?v=2026122102"/></svg>`;
 
@@ -192,7 +194,7 @@ function catalogueHTML(){
       ${Object.entries(LINES).map(([key,[region,n,,name]])=>{
         const stations=ROUTES[key].stations, active=key===ROUTE.key;
         return `<a class="line-card" href="${lobbyURL(LANG,key)}" data-route="${key}" data-region="${region}" ${active?'aria-current="page"':''}>
-          <div class="line-illustration"><img alt="" src="${painting(key)}" loading="lazy">
+          <div class="line-illustration"><img alt="" src="${cardPainting(key)}" loading="lazy">
             <span>${region} ${n}</span>${active?'<i>'+liIcon('check')+'</i>':''}
           </div>
           <div class="line-caption"><b>${name}</b><small>${stName(stations[0])} ${L('至','to','〜')} ${stName(stations.at(-1))}</small></div>
@@ -289,7 +291,7 @@ function openLobbyDialog(kind){
         const current=key===ROUTE.key;
         const tag=current?'button':'a';
         return `<${tag} ${current?'type="button" aria-current="page"':'href="'+lobbyURL(LANG,key)+'"'}>
-          <img alt="" width="80" height="48" src="${painting(key)}">
+          <img alt="" width="80" height="48" src="${cardPainting(key)}">
           <span><b>${name}</b><small>${stName(stops[0])} ${L('至','to','〜')} ${stName(stops.at(-1))}</small></span>
           ${current?liIcon('check'):'<em>'+region+' '+no+'</em>'}
         </${tag}>`;

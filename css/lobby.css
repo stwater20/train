@@ -41,10 +41,10 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .journey{isolation:isolate;position:relative;overflow:hidden;background:var(--panel-3)}
 .journey .platform{display:flex;align-items:center;min-height:clamp(385px,30.5vw,535px);padding-block:36px}
 .landscape,.landscape:after,.sky-light{position:absolute;inset:0;pointer-events:none}
-.landscape{z-index:-1;left:16%;overflow:hidden;--xpos:45%;--ypos:50%}
+.landscape{z-index:-1;left:16%;--xpos:45%;--ypos:50%}
 .landscape canvas{position:absolute;inset:0}
 .landscape :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover;object-position:var(--xpos) var(--ypos)}
-.landscape:after{content:"";background:linear-gradient(90deg,var(--panel-3),#101920ed 11%,#101920ac 22%,transparent 40%)}
+.landscape:after{content:"";inset:-1px;background:linear-gradient(90deg,var(--panel-3),#101920ed 11%,#101920ac 22%,transparent 40%)}
 [data-line="hualien"] .landscape{left:0;--xpos:57%;--ypos:57%}
 [data-line="hualien"] .landscape:after{background:linear-gradient(90deg,var(--panel-3),#101920f5 15%,#101920c9 27%,#10192061 40%,transparent 56%)}
 .journey-copy{position:relative;max-width:49%}
@@ -208,13 +208,24 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   :lang(en) .journey[data-line="airport"] .termini span:first-child{max-width:11em}
   :lang(ja) .journey[data-line="airport"] .termini{font-size:clamp(17px,2.05vw,28px)}
   .termini span{min-width:0}
+  :lang(ja) .journey[data-line="haneda"] .termini{font-size:clamp(15px,1.78vw,26px);gap:.65em}
+  :lang(ja) .journey[data-line="haneda"] .termini span:first-child{flex-shrink:0}
   :lang(en) .journey[data-line="keikyu"] h1{font-size:min(4vw,63px)}
+  :lang(en) .journey[data-line="shinkansen"] .line-title h1{font-size:min(3.7vw,62px)}
 }
 @media(min-width:1600px){
   .journey:not([data-line="hualien"]) .landscape{left:calc(50% - 600px);max-width:1640px}
   .journey .platform{min-height:clamp(490px,29.5vw,600px)}
   .journey .journey-copy{max-width:44%}
   .journey[data-line="airport"] .line-title h1:lang(ja){font-size:58px}
+}
+/* 新幹線較長的車鼻與東京鐵塔，避開左側標題和操作區。 */
+@media(min-width:721px) and (max-width:2099px){
+  .journey[data-line="shinkansen"] .landscape{left:calc(50% - min(27vw,465px));--xpos:13%}
+}
+@media(min-width:721px) and (max-width:900px){
+  .journey[data-line="shinkansen"] .landscape{--xpos:29%}
+  .journey[data-line="shinkansen"] .postmark{display:none}
 }
 @media(min-width:2100px){
   .journey .landscape{width:2050px;left:calc(50% - 1025px);mask-image:linear-gradient(90deg,transparent,black 15%,black 85%,transparent)}

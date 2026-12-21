@@ -30,6 +30,23 @@ async function run(){
       await page.goto(base+'/'+line+'/',{waitUntil:'domcontentloaded'});
       await canvas.waitFor();
       assert.equal(await hero.getAttribute('data-line'),line);
+      if(['haneda','chuo','yamanote','shinkansen'].includes(line)){
+        // The scene used to paint a different, schematic train over the poster when motion started.
+        const delta=await canvas.evaluate(c=>{
+          const img=c.parentNode.querySelector('img');
+          if(img.naturalWidth!==2172||img.naturalHeight!==724)throw Error('Artwork no longer fits the masks');
+          const thumb=document.createElement('canvas');
+          thumb.width=180;thumb.height=60;
+          const g=thumb.getContext('2d',{willReadFrequently:true});
+          const sample=source=>{
+            g.drawImage(source,0,0,180,60);
+            return g.getImageData(0,0,180,60).data;
+          };
+          const art=sample(img),frame=sample(c);
+          return art.reduce((total,v,i)=>total+Math.abs(v-frame[i]),0)/art.length;
+        });
+        assert.ok(delta<15,line+' initial frame differs from the lobby illustration: '+delta);
+      }
       await changed(await pixels(),true);
       const loops=await page.locator('.lobby').evaluate(n=>n.getAnimations({subtree:true})
         .filter(a=>a.playState==='running'&&a.effect.getTiming().iterations===Infinity).length);
