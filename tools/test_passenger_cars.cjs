@@ -9,7 +9,7 @@ const [origin='http://127.0.0.1:8128',folder,scope]=process.argv.slice(2);
   try{
     const page=await browser.newPage({locale:'zh-TW',viewport:{width:1366,height:880},serviceWorkers:'block'});
     const errors=[];
-    page.on('pageerror',e=>errors.push(e.message));
+    page.on('pageerror',e=>errors.push(page.url()+' '+e.stack));
     page.on('console',msg=>{if(msg.type()==='error'&&!msg.text().includes('Failed to load resource'))console.log(msg.text().slice(0,200));});
     await page.route('**/*',r=>r.request().url().startsWith(origin+'/')||r.request().url().includes('three@')?r.continue():r.abort());
     const visit=async line=>{
@@ -77,8 +77,11 @@ const [origin='http://127.0.0.1:8128',folder,scope]=process.argv.slice(2);
         if(route!=='hualien')await visit(route);
         const keys=await page.evaluate(async()=>{
           await loadCoaches();
+          // The page can resize as fonts and artwork arrive. Never expose
+          // a scene without a renderer outside this synchronous geometry check.
+          const previous=R3;
           R3={scene:new THREE.Scene()};
-          return TRAINS[ROUTE.key].map(t=>{
+          const models=TRAINS[ROUTE.key].map(t=>{
             configureTrain(t);
             const car=buildCarriage(),layout=car.layout;
             const bounds=new THREE.Box3().setFromObject(car.group);
@@ -88,11 +91,12 @@ const [origin='http://127.0.0.1:8128',folder,scope]=process.argv.slice(2);
             if(!vehicleSource(t)?.url?.startsWith('https://'))throw Error(t.key+' source');
             return t.key;
           });
+          R3=previous;
+          return models;
         });
         console.log(route,keys.join(' '));
         if(route==='shinkansen'){
           const cars=await page.evaluate(async()=>{
-            R3=null;
             await startTour(true);
             await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
             selectSeat(2);toastEl.setAttribute('data-off','');
