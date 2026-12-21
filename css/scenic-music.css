@@ -1,0 +1,83 @@
+/* Music stays outside the auto-hiding caption and control layers. */
+.scenic{--music-w:clamp(300px,27vw,392px);--music-edge:max(4vw,env(safe-area-inset-right))}
+.scenic #filmMusic{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.scenic #filmMusic::before{content:"";width:14px;height:15px;background:currentColor;clip-path:polygon(30% 8%,100% 0,100% 77%,93% 86%,78% 89%,67% 83%,67% 70%,76% 63%,88% 61%,88% 23%,42% 30%,42% 85%,34% 96%,18% 100%,7% 94%,7% 81%,16% 73%,30% 71%)}
+.scenic #filmMusic[aria-expanded=true],.scenic.music-playing #filmMusic{background:#f7e3bf;color:#132532}
+.scenic .film-music[hidden],.film-music [hidden]{display:none!important}
+.film-music{
+  box-sizing:border-box;position:absolute;right:var(--music-edge);bottom:max(34px,env(safe-area-inset-bottom));
+  width:var(--music-w);padding:8px 10px 10px;border:1px solid #fff3;border-radius:14px;
+  background:#0c1b27f5;box-shadow:0 8px 25px #0003;color:#f4f5f6;text-shadow:none;
+  font:500 14px/1.45 system-ui,sans-serif;letter-spacing:normal;
+}
+.film-music *{box-sizing:border-box}
+.film-music :is(button,input){font:inherit;color:inherit;border-radius:7px;min-height:38px;border:1px solid #ffffff38;background:#ffffff0a;box-shadow:none}
+.film-music button{padding:6px 10px;cursor:pointer;white-space:nowrap;font-weight:600}
+.film-music button:hover{background:#fff2}
+.film-music :is(button,input):focus-visible{outline:2px solid #ffd392;outline-offset:1px}
+.film-music-heading,.film-music-request{display:flex;align-items:center;gap:6px}
+.film-music-heading{min-height:36px;margin-bottom:6px}
+.film-music-heading b{margin-right:auto;padding-left:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.film-music-heading button{min-height:36px;font-size:13px;padding:4px 9px}
+.film-music #filmMusicClose{font-size:21px;line-height:1;min-width:36px;border-color:transparent;background:transparent}
+.film-music #filmMusicClose:hover{background:#fff2}
+.film-music #filmMusicEditor{display:grid;gap:8px;margin:0}
+.film-music #filmMusicUrl{flex:1;width:0;min-width:0;padding:6px 9px;background:#050e16;font-size:16px}
+.film-music #filmMusicUrl::placeholder{color:#adbcc9;font-size:13px}
+.film-music #filmMusicUrl[aria-invalid=true]{border-color:#ffb9a4}
+.film-music #filmMusicPlay{background:#f3d6a5;color:#132532}
+.film-music #filmMusicPlay:hover{background:#ffe5b5}
+.film-music #filmMusicDemo{display:flex;gap:10px;align-items:center;text-align:left;color:#ffe5b5}
+.film-music #filmMusicDemo span{font-size:12px;font-weight:500;color:#d7e3eb}
+.film-music small,.film-music-state{font-size:12px;color:#b8c9d6}
+.film-music-state:not(:empty){padding:7px 3px 1px;color:#ffdda2}
+.film-music #filmMusicPlayer{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;background:#040709}
+.film-music #filmMusicPlayer iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100%}
+.film-music #filmMusicEditor:not([hidden])+#filmMusicPlayer{margin-top:8px}
+.scenic.music-open .film-info{max-width:calc(88% - var(--music-w))}
+/* Keep the foreground train nose visible during the exterior shot. */
+@media(min-width:921px) and (min-height:640px){
+  .scenic .film-music{top:max(82px,calc(env(safe-area-inset-top) + 60px));bottom:auto}
+}
+@media(min-width:721px) and (max-width:920px){
+  .scenic .film-ctrl{max-width:calc(90% - 118px);gap:6px}
+  .scenic .film-ctrl :is(button,select){font-size:13px;padding:7px 10px}
+}
+@media(max-width:720px){
+  .scenic{--music-w:min(320px,calc(100% - 24px));--music-edge:max(12px,env(safe-area-inset-right))}
+  .scenic .film-ctrl{bottom:max(24px,env(safe-area-inset-bottom));gap:5px}
+  .scenic .film-ctrl :is(button,select){padding-inline:9px}
+  .scenic .film-music{bottom:max(128px,calc(106px + env(safe-area-inset-bottom)))}
+  .scenic.music-open .film-info{max-width:92%}
+}
+@media(max-width:720px) and (max-height:720px){
+  .scenic.music-open .film-info{display:none}
+  .scenic.music-open .film-music{max-height:calc(100dvh - 152px);overflow-y:auto}
+}
+/* Short landscape screens keep the player beside the controls. */
+@media(min-width:520px) and (max-height:560px){
+  .scenic.music-open{--music-w:clamp(245px,43vw,336px);--music-edge:max(10px,env(safe-area-inset-right))}
+  .scenic.music-open .film-music{top:max(8px,env(safe-area-inset-top));bottom:auto;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto}
+  .scenic.music-open .film-ctrl{
+    top:auto;bottom:max(25px,env(safe-area-inset-bottom));right:calc(var(--music-w) + var(--music-edge) + 10px);
+    left:max(14px,env(safe-area-inset-left));max-width:none;gap:5px;justify-content:flex-start
+  }
+  .scenic.music-open .film-ctrl :is(button,select){font-size:13px;padding:6px 9px}
+  .scenic.music-open .film-info{display:none}
+  .film-music small{display:none}
+}
+@media(max-height:520px){
+  .scenic.music-playing .film-music #filmMusicEditor:not([hidden]){margin-bottom:6px}
+  .scenic.music-playing .film-music{display:flex;flex-direction:column}
+  .scenic.music-playing .film-music #filmMusicPlayer{order:-1;flex:none;margin:0 0 6px}
+  .scenic.music-playing .film-music-heading{margin:0;flex:none}
+}
+.scenic #filmMusic.soundtrack{color:#ffe2b0}
+.scenic #filmMusic.soundtrack:is(:hover,:focus-visible,[aria-expanded=true]){color:#142536}
+.film-music-state a{color:#fff;text-underline-offset:3px}
+.film-scores{padding-top:8px;border-top:1px solid #fff2;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.film-scores :is(small,input){grid-column:1/-1}
+.film-scores input{width:100%;margin:0;accent-color:#ffce87}
+.film-scores [data-score]{padding:5px 2px;font-size:13px;white-space:normal}
+.film-scores [aria-pressed=true]{color:#ffda99;border-color:currentColor}
+@media(max-height:720px){.scenic.music-playing .film-scores{display:none}}

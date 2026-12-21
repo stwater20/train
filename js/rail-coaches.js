@@ -1,0 +1,316 @@
+/* Independent passenger interiors. Local -Z points toward the front of the train. */
+'use strict';
+
+export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rubber,doors}){
+  const highSpeed=ROUTE.key==='shinkansen';
+  const cypress=!highSpeed&&TRAIN.key!=='dl';
+  const panel=highSpeed?0xf2f0e9:cypress?0xe2b07a:0xeaeae1;
+  const edge=cypress?0x844823:0x98a5ac;
+  const X=highSpeed?1.64:1.41;
+  const doorZ=highSpeed?8.81:8.36;
+  const trim=0x525e67;
+
+  // Single sliding leaf on the Shinkansen, paired hinged leaves on the mountain railway.
+  function entrance(side,end){
+    const z=end*doorZ, w=highSpeed?.94:1.6;
+    const jamb=highSpeed?panel:edge;
+    box(jamb,side*X,2.18,z,.12,.46,w);
+    box(highSpeed?0xffbd36:0xe6a93c,side*(X-.125),.018,z,.14,.02,w);
+    for(const d of [-1,1]){
+      const jambZ=z+d*(w/2+.02),handleZ=jambZ+d*.083;
+      box(edge,side*X,.98,jambZ,.115,1.96,.046);
+      box(trim,side*(X-.053),.98,jambZ-d*.017,.025,1.96,.012);
+      tube(cypress?0xad8552:steel,side*(X-.144),1.239,handleZ,.017,.946);
+      for(const sign of [-1,1]){
+        const y=1.239+sign*.466;
+        tube(edge,side*(X-.101),y,handleZ,.017,.093,0,Math.PI/2);
+        box(trim,side*(X-.072),y,handleZ,.014,.054,.055);
+      }
+      box(0x758390,side*(X-.067),.088,jambZ+d*.107,.022,.167,.171);
+    }
+    box(trim,side*(X-.073),1.955,z,.03,.029,w+.082);
+    const slide=new T.Group();
+    slide.position.set(side*X,0,z);
+    group.add(slide);
+    const leaf=(holder,width,dz)=>{
+      const a=batch(holder),skin=cypress?0xb97b45:steel;
+      a.box(skin,0,.41,dz,.074,.82,width);
+      a.box(skin,0,1.827,dz,.074,.246,width);
+      for(const d of [-1,1]){
+        a.box(skin,0,1.26,dz+d*(width/2-.082),.074,.89,.164);
+        a.box(trim,-side*.031,1.26,dz+d*(width/2-.173),.027,.89,.025);
+        a.box(trim,-side*.031,1.26+d*.433,dz,.027,.023,width-.335);
+      }
+      a.box(rubber,0,.975,dz+width/2-.011,.08,1.95,.021);
+      a.finish();
+    };
+    if(highSpeed){
+      leaf(slide,w,0);
+      doors.push({side,slide,base:z,leaf:-end,travel:w});
+      return;
+    }
+    const fold=new T.Group();
+    slide.position.z=z-end*w/2;
+    slide.add(fold);
+    fold.position.z=end*w/2;
+    leaf(slide,w/2,end*w/4);
+    leaf(fold,w/2,end*w/4);
+    doors.push({side,slide,base:slide.position.z,leaf:end,travel:0,setOpen(fraction){
+      const a=-side*end*fraction*1.50;
+      slide.rotation.y=a;
+      fold.rotation.y=-2*a;
+    }});
+  }
+
+  if(highSpeed){
+    // Ordinary class, Tokyo to Shinagawa: ocean-side ABC, mountain-side DE.
+    // A reusable row and 1.04 m pitch keep the texture and draw cost independent of seat count.
+    const pitch=1.04,row=batch(group),seatX=[-1.285,-.777,-.269,1.285,.777];
+    // Keep the near shoulder behind the edge of the window, even while looking sideways.
+    const rowZ=j=>(j-7)*pitch+.11;
+    const back=new T.BoxGeometry(1,1,1,12,14,6);
+    const pos=back.attributes.position,uv=back.attributes.uv;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+      const ax=Math.max(-.37,Math.min(.37,x)),ay=Math.max(-.423,Math.min(.423,y)),az=Math.max(-.21,Math.min(.21,z));
+      const k=Math.hypot((x-ax)/.13,(y-ay)/.077,(z-az)/.29)||1;
+      const u=ax+(x-ax)/k;
+      pos.setXYZ(i,u*(1-.05*Math.cos(y*7)),ay+(y-ay)/k,az+(z-az)/k-.61*u*u-.18*Math.cos(y*9+2));
+      // Unwrap the cloth across the top edge so it follows the foam instead of floating over it.
+      const coverFace=!back.attributes.normal.getX(i)&&back.attributes.normal.getY(i)>=0;
+      const t=y===.5?.5+(z+.5)*.17:z<0?y:.67+(.5-y);
+      if(coverFace)uv.setXY(i,.75+x*.497,(t+.5)/2.17);
+      else uv.setX(i,uv.getX(i)*.496);
+    }
+    back.computeVertexNormals();
+    // The blue moquette continues around the curved back. A white cloth only
+    // covers the upper front, with a short return over the top.
+    const fabric=document.createElement('canvas');
+    fabric.width=256;fabric.height=512;
+    const ctx=fabric.getContext('2d');
+    ctx.fillStyle='#215098';ctx.fillRect(0,0,256,512);
+    for(let y=0;y<512;y+=4)for(let x=0;x<256;x+=5){
+      const tone=Math.sin((x+2*y)/25)+Math.sin((x-y)/16);
+      ctx.fillStyle=tone>.7?'#5386bb':tone<-.55?'#1a4279':'#2a5ba3';
+      ctx.fillRect(x+(y%8)/2,y,2,3);
+    }
+    ctx.fillStyle='#163a73';ctx.fillRect(147,219,90,121);
+    ctx.fillStyle='#f8f8f5';ctx.fillRect(148,222,88,114);
+    ctx.fillStyle='#d2d8dd';ctx.fillRect(148,330,88,1);
+    const tex=new T.CanvasTexture(fabric);tex.encoding=T.sRGBEncoding;
+    const shade=[],v=new T.Vector3();
+    for(let i=0;i<pos.count;i++){
+      v.fromBufferAttribute(back.attributes.normal,i);
+      const light=.73+.1*v.y+.09*v.z+pos.getY(i)*.26;
+      shade.push(light,light,light);
+    }
+    back.setAttribute('color',new T.Float32BufferAttribute(shade,3));
+    const upholstery=new T.InstancedMesh(back,new T.MeshBasicMaterial({
+      map:tex,vertexColors:true,toneMapped:false,fog:false
+    }),75);
+    // The cushion shares the blue fabric atlas, without the strip used for the head cover.
+    const cushion=new T.BoxGeometry(1,1,1,6,4,6);
+    const cushionPos=cushion.attributes.position,cushionShades=[];
+    for(let i=0;i<cushionPos.count;i++){
+      v.fromBufferAttribute(cushionPos,i);
+      const dx=v.x-Math.min(.424,Math.max(-.424,v.x));
+      const dy=v.y-Math.min(.287,Math.max(-.287,v.y));
+      const dz=v.z-Math.min(.417,Math.max(-.417,v.z));
+      const k=1/(Math.hypot(dx/.076,dy/.213,dz/.083)||1)-1;
+      v.x+=dx*k;v.y+=dy*k;v.z+=dz*k;
+      const b=.61+.45*v.y-v.z*.21;
+      cushionShades.push(b,b,b);
+      cushionPos.setXYZ(i,v.x,v.y+Math.abs(v.x)*.118,v.z);
+      cushion.attributes.uv.setXY(i,.25+v.x*.484,.5+v.z*.45+v.y*.14);
+    }
+    cushion.setAttribute('color',new T.Float32BufferAttribute(cushionShades,3));
+    const seatsBase=new T.InstancedMesh(cushion,upholstery.material,75);
+    const seat=new T.Object3D();
+    for(let i=0;i<75;i++){
+      seat.position.set(seatX[i%5],.877,.202+rowZ(Math.floor(i/5)));
+      seat.rotation.x=.148;
+      seat.scale.set(i%5===1?.501:.491,.856,.149);
+      seat.updateMatrix();upholstery.setMatrixAt(i,seat.matrix);
+      seat.position.set(seatX[i%5],.443,rowZ(Math.floor(i/5))-.045);
+      seat.rotation.x=.045;seat.scale.set(i%5===1?.501:.491,.14,.502);
+      seat.updateMatrix();seatsBase.setMatrixAt(i,seat.matrix);
+    }
+    group.add(upholstery,seatsBase);
+    const shell=0xdadedd;
+    const mould=new T.BoxGeometry(1,1,1,4,4,4);
+    for(let i=0;i<mould.attributes.position.count;i++){
+      v.fromBufferAttribute(mould.attributes.position,i);
+      const inner=v.clone().clampScalar(-.375,.375);
+      v.sub(inner).normalize().multiplyScalar(.125).add(inner);
+      mould.attributes.position.setXYZ(i,v.x,v.y,v.z);
+    }
+    mould.computeVertexNormals();
+    const cap=new T.SphereGeometry(1,10,6);
+    for(const side of [-1,1]){
+      const seats=side<0?seatX.slice(0,3):seatX.slice(3);
+      const mid=(seats[0]+seats.at(-1))/2;
+      row.box(0x3e4d59,mid,.34,.04,.49*seats.length,.069,.42);
+      for(const d of [-1,1]){
+        const leg=mid+d*(seats.length*.25-.16);
+        row.box(trim,leg,.19,.06,.062,.30,.24);
+        row.box(0x353f48,leg,.045,.01,.09,.08,.43);
+      }
+      for(const x of seats){
+        row.shape(mould,0x838f97,x,.869,.296,.394,.355,.044,.148);
+        row.shape(mould,shell,x,.868,.32,.372,.332,.02,.148);
+        row.box(0x616c73,x,1.035,.358,.075,.032,.022);
+        row.box(0x3977b0,x,.900,.337,.288,.021,.004,.148);
+        for(let i=0;i<11;i++)row.box(0xf3f2eb,x-.123+i*.024,.9,.34,.019,.012,.004,.148);
+        row.box(0x334962,x,.548,.28,.35,.202,.021,.127);
+        row.box(0x60788b,x,.637,.296,.36,.017,.035);
+        for(const d of [-1,1]){
+          row.box(0x71808c,x+d*.175,1.081,.301,.024,.049,.029,.13);
+          row.box(0xbdc4ca,x+d*.175,1.072,.322,.024,.023,.026,.13);
+        }
+        row.box(0x737d87,x-side*.25,.57,.097,.043,.21,.10,.29);
+        row.shape(mould,0x657382,x-side*.25,.645,-.033,.057,.067,.423);
+        row.shape(mould,0xaab6bc,x-side*.25,.68,-.033,.056,.014,.407);
+        row.box(0xe2e3db,x-side*.25,.637,-.248,.046,.035,.008);
+        for(const d of [-1,1])row.box(trim,x-side*.25+d*.009,.637,-.254,.004,.016,.004);
+      }
+      row.shape(mould,0x77838b,side*1.53,.647,-.034,.048,.068,.405);
+      row.box(0x868e97,side*1.546,.647,.088,.078,.049,.077);
+      row.tube(0x8094a2,seats.at(-1)-side*.181,1.298,.24,.018,.029);
+      row.shape(cap,0xb6c6d4,seats.at(-1)-side*.181,1.317,.24,.025,.022,.025);
+    }
+    mould.dispose();cap.dispose();
+    const seating=row.finish(15);
+    seating.name='n700s-standard-abc-de';
+    const matrix=new T.Matrix4();
+    for(let j=0;j<15;j++)seating.setMatrixAt(j,matrix.makeTranslation(0,0,rowZ(j)));
+
+    // Extruded reveal around a real opening, not an opaque window decal.
+    const rounded=(path,w,h,r)=>{
+      path.moveTo(-w+r,-h);path.lineTo(w-r,-h);path.quadraticCurveTo(w,-h,w,-h+r);
+      path.lineTo(w,h-r);path.quadraticCurveTo(w,h,w-r,h);
+      path.lineTo(-w+r,h);path.quadraticCurveTo(-w,h,-w,h-r);
+      path.lineTo(-w,-h+r);path.quadraticCurveTo(-w,-h,-w+r,-h);
+      return path;
+    };
+    function frame(w,h,r,a,b,c){
+      const ring=rounded(new T.Shape(),w,h,r);
+      ring.holes.push(rounded(new T.Path(),a,b,c));
+      return new T.ExtrudeGeometry(ring,{depth:.032,bevelEnabled:false,curveSegments:5});
+    }
+    const outer=frame(.52,.47,.001,.305,.333,.142),lip=frame(.309,.336,.143,.269,.29,.112),seal=frame(.273,.294,.116,.257,.277,.102);
+    for(const side of [-1,1]){
+      const x=side*X;
+      for(const end of [-1,1]){
+        entrance(side,end);
+        box(panel,x,1.2,end*8.07,.12,2.4,.54);
+        box(panel,x,1.2,end*9.44,.12,2.4,.32);
+        // Leave the forward vestibule open for the reverse-facing seat preview.
+        if(end===1){
+          const inner=.254+side*.42,center=(side*1.58+inner)/2,width=1.58-side*inner;
+          box(panel,center,1.06,7.93,width,2.12,.054);
+          box(edge,inner,1.06,7.93,.043,2.12,.066);
+          box(0x72818f,center,.076,7.93,width,.15,.063);
+        }
+      }
+      box(panel,x,.414,0,.12,.83,15.6);
+      box(panel,x,2.08,0,.12,.68,15.6);
+      strip(0xd3d7d7,side*1.23,1.95,.71,.077);
+      strip(0x606f7d,side*.88,1.973,.042,.077);
+      strip(0xc5ced4,side*.89,2.002,.053,.04);
+      strip(0xe0e4e4,side*1.26,2.346,.77,.109);
+      strip(0xfff4d9,side*.91,2.317,.092,.055);
+      strip(0xfffbea,side*.81,2.352,.143,.027);
+      for(let j=-7;j<=7;j++){
+        const z=pitch*j;
+        for(const [geo,col,offset] of [[outer,panel,.056],[lip,0xd6dce0,.031],[seal,0x485966,.005]]){
+          shape(geo,col,x-side*offset,1.286,z,1,1,1,0,side*Math.PI/2);
+        }
+        box(0xc9d0d1,side*1.571,1.3,z+.52,.012,1.2,.005);
+        box(0xe3e5e5,side*1.606,1.557,z,.033,.045,.396);
+        box(0x7d959f,side*1.60,1.535,z,.021,.011,.38);
+        box(0x809199,side*1.57,1.72,z,.009,.037,.118);
+        box(0xb0b7bc,side*1.565,1.607,z+.454,.024,.067,.022);
+      }
+    }
+    for(const g of [outer,lip,seal])g.dispose();
+    return {doorZ,seatZ:4*pitch,eyeX:1.145,eyeY:1.277,aisleX:.254,doorEyeX:.66,doorAngle:Math.PI/2};
+  }
+
+  // Zhushan cars have seven high windows with sliding top lights, facing benches and end doors.
+  // The cypress variant models the heritage bench coaches, not the Formosensis dining train.
+  const pitch=2.08;
+  box(cypress?0x99623e:0x87bcca,0,-.03,0,2.84,.07,19.2);
+  if(cypress)for(let j=-9;j<=9;j++)strip(0x5c3722,j*.14,.006,.008,.004);
+  for(const end of [-1,1]){
+    box(panel,0,1.196,end*9.55,2.85,2.398,.096);
+    box(edge,0,.995,end*9.483,1.035,1.992,.059);
+    box(cypress?0xb77b4b:0xc4cdd0,0,.99,end*9.443,.959,1.965,.036);
+    box(rubber,0,1.316,end*9.418,.697,.912,.021);
+    box(0x424e59,0,1.316,end*9.394,.63,.842,.016);
+    box(0x756757,.394,.964,end*9.395,.056,.244,.035);
+  }
+  strip(cypress?0xe0ae78:0xe6e5db,0,2.365,2.85,.05);
+  for(const side of [-1,1]){
+    const x=side*X;
+    strip(panel,x,2.171,.14,.438);
+    strip(cypress?0x996336:0xcbd3d0,side*1.197,2.24,.47,.059);
+    for(const end of [-1,1]){
+      entrance(side,end);
+      box(panel,x,.995,end*7.42,.136,2.01,.28);
+      box(panel,x,.995,end*9.38,.136,2.01,.44);
+    }
+    for(let j=-3;j<=3;j++){
+      const z=j*pitch;
+      box(panel,x,.43,z,.14,.86,pitch);
+      box(panel,x,1.932,z,.14,.134,pitch);
+      for(const d of [-1,1]){
+        box(panel,x,1.359,z+d*.968,.14,1.027,.144);
+        box(edge,side*1.329,1.36,z+d*.885,.067,1.047,.056);
+        box(rubber,side*1.365,1.36,z+d*.846,.025,.962,.02);
+        box(edge,side*1.328,1.365+d*.496,z,.065,.06,1.8);
+        box(edge,side*1.32,1.644,z+d*.065,.026,.074,.054);
+        box(cypress?0xe0af68:0xd0d6d7,side*1.298,1.635,z+d*.065,.035,.022,.067);
+      }
+      box(edge,side*1.327,1.59,z,.084,.048,1.75);
+      box(edge,side*1.337,1.71,z,.044,.24,.046);
+      box(cypress?0xedc599:0xe2e4e3,side*1.271,.836,z,.159,.038,2.07);
+      if(cypress){
+        for(let k=0;k<5;k++){
+          const tone=[0xd99350,0xe6aa68,0xdc9d57][(k+j+3)%3];
+          box(tone,side*(.756+.115*k),.435,z,.108,.076,pitch-.01);
+          box(tone,side*(1.24+k*.016),.49+.072*k,z,.062,.067,pitch-.01);
+        }
+        for(const d of [-1,1])box(edge,side*.97,.2,z+d*.819,.48,.4,.067);
+        tube(0x6d472f,side*.909,1.97,z,.026,pitch,Math.PI/2);
+        box(edge,side*1.131,1.979,z+.925,.464,.049,.048);
+        for(let k=0;k<13;k++)box(0xb38c5e,side*1.135,1.973,z-.96+k*.16,.464,.015,.025);
+        for(let k=0;k<5;k++)box(0xbd9668,side*(.97+.077*k),1.966,z,.017,.017,pitch);
+      }else{
+        const color=j===-3?0x986548:0x82b79a;
+        box(0x708984,side*1.029,.201,z,.544,.396,pitch);
+        pad(color,side*1.012,.423,z,.632,.113,pitch+.003);
+        pad(color,side*1.27,.629,z,.122,.369,pitch+.003,0,0,-side*.165);
+        box(0x6f847d,side*.758,.095,z,.022,.137,pitch);
+        for(let k=-4;k<=4;k++)box(0x455b59,side*.754,.27,z+k*.059,.009,.04,.026);
+        if(j%2===0){
+          tube(steel,side*.713,1.082,z+.995,.022,2.146);
+          tube(trim,side*.713,2.15,z+.995,.035,.059);
+          tube(edge,side*.713,.036,z+.995,.049,.059);
+        }
+      }
+      if(side<0)box(cypress?0xa36a3e:0xb2bcba,0,2.323,z+.981,2.65,.037,.055);
+      box(cypress?0x865731:0xbac1bf,side*.628,2.317,z,.208,.063,1.79);
+      box(0xfff3ce,side*.628,2.278,z,.151,.028,1.71);
+    }
+    if(!cypress){
+      tube(steel,side*.713,2.151,0,.023,14.55,Math.PI/2);
+      for(let j=-3;j<=3;j+=2)tube(steel,side*.713,2.231,j*pitch,.019,.21);
+    }
+    for(const end of [-1,1]){
+      tube(edge,side*.715,1.065,end*7.243,.033,2.108);
+      box(edge,side*1.028,.552,end*7.233,.624,.712,.045);
+      box(panel,side*1.028,.549,end*7.261,.57,.65,.024);
+    }
+  }
+  return {doorZ,seatZ:pitch*2,eyeX:.392,eyeY:1.325,aisleX:0,doorEyeX:.15,doorAngle:Math.PI/2};
+}

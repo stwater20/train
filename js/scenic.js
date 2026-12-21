@@ -5,7 +5,7 @@ const scenic=(()=>{
   const labels=[L('自動運鏡','Auto','自動'),L('前方','Ahead','前方'),L('左窗','Left','左窓'),L('右窗','Right','右窓')];
   if(THSR)labels.push(L('車外','Exterior','車外'));
   const angles=THSR?[0,4,1,2,3]:[0,1,2,3],players=new Map();
-  let overlay,controls,mode=0,sleep,elapsed=0,player=null;
+  let overlay,controls,music,mode=0,sleep,elapsed=0,player=null;
   let opening=false;
   const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   function show(){
@@ -14,13 +14,14 @@ const scenic=(()=>{
     clearTimeout(sleep);
     if(S.paused)return;
     sleep=setTimeout(()=>{
-      if(document.activeElement?.tagName==='SELECT')return;
+      if(music.isEditing()||document.activeElement?.tagName==='SELECT')return;
       if(controls.matches(':focus-within')&&controls.querySelector(':focus-visible'))return;
       overlay.classList.add('quiet');
     },3400);
   }
   function pause(){
     S.paused=!S.paused;
+    music.pause(S.paused);
     $('filmPause').textContent=S.paused?L('播放','Play','再生'):L('暫停','Pause','一時停止');
     show();
   }
@@ -46,6 +47,7 @@ const scenic=(()=>{
       <div class="film-info"><b>${ROUTE.name}</b><span id="filmTo"></span></div>`;
     stage.append(overlay);
     controls=overlay.querySelector('.film-ctrl');
+    music=createScenicMusic(overlay,controls,show);
     $('filmPause').onclick=pause;
     $('filmRate').onclick=()=>{
       tourSpeed=tourSpeed===1?2:tourSpeed===2?4:1;
@@ -62,7 +64,7 @@ const scenic=(()=>{
         const i=+select.value,st=STATIONS[i];
         S=fresh();Object.assign(S,{film:true,excerpt:true,phase:'run',tour:true,next:i+1,t:st.dep,pos:st.pos});
         tourSeen={};beginService({mode:'tour'});driveStart();extrasStart();
-        elapsed=0;
+        elapsed=0;music.pause(false);
         $('filmPause').textContent=L('暫停','Pause','一時停止');
         show();
       };
@@ -76,6 +78,8 @@ const scenic=(()=>{
       if(!S.film||e.ctrlKey||e.metaKey||e.altKey)return;
       e.stopImmediatePropagation();
       show();
+      if(e.key==='Escape'&&music.dismiss()){e.preventDefault();return;}
+      if(e.target.closest('input,textarea'))return;
       if(e.key==='Tab'||e.target.tagName==='SELECT'||(e.target.closest('button,a')&&['Enter',' '].includes(e.key)))return;
       e.preventDefault();
       if(e.repeat)return;
@@ -107,6 +111,7 @@ const scenic=(()=>{
   }
   function end(){
     if(!overlay||overlay.hidden)return;
+    music.end();
     overlay.hidden=true;clearTimeout(sleep);
     document.body.classList.remove('screening');
     document.querySelectorAll('.app > [data-film-inert]').forEach(x=>{x.inert=false;delete x.dataset.filmInert;});

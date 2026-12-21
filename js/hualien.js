@@ -46,7 +46,8 @@ const skyFragment=weatherGLSL+`
   void main(){
     vec3 d=normalize(vW);
     float a=atan(d.x,-d.z), h=max(d.y,0.);
-    float u=.49+a*.47746483+time*.00022;
+    // Four mirrored tiles close the panorama at the rear of the train.
+    float u=.49+a*.63661977+time*.00022;
     vec3 paint=texture2D(panorama,vec2(u,.016+h*2.12)).rgb;
     float cloud=smoothstep(.25,1.,paint.r);
     vec3 c=mix(paint,vec3(.09,.32,.72),smoothstep(.34,.51,h));
@@ -61,6 +62,12 @@ const skyFragment=weatherGLSL+`
       float farRidge=.023+.083*crest(a*7.+20.);
       float nearRidge=.006+.069*crest(a*10.+61.);
       float shade=valueNoise(vec2(a*92.+h*92.,h*68.));
+      if(a>2.75){
+        float wrapped=a-6.2831853, fade=smoothstep(2.75,3.14159,a);
+        farRidge=mix(farRidge,.023+.083*crest(wrapped*7.+20.),fade);
+        nearRidge=mix(nearRidge,.006+.069*crest(wrapped*10.+61.),fade);
+        shade=mix(shade,valueNoise(vec2(wrapped*92.+h*92.,h*68.)),fade);
+      }
       vec3 blue=lightAt(vec3(.28,.52,.70)+shade*.068);
       c=mix(c,mix(blue,air,.55+.29*(1.-smoothstep(.00,.08,h))),1.-smoothstep(farRidge-.002,farRidge,h));
       c=mix(c,mix(blue,air,.26+.36*(1.-smoothstep(.0,.05,h))),1.-smoothstep(nearRidge-.001,nearRidge,h));

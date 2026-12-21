@@ -91,6 +91,7 @@ function showMetroLobby(){
       <button class="btn" id="ovRide">${liIcon('seat')}乘客視角</button><button class="btn" id="ovTour">${liIcon('tour')}自動駕駛</button>
       <button class="btn" id="ovHelp">${liIcon('help')}操作說明</button></div>
       <p id="cabError" role="alert" hidden></p>
+      ${vehicleLinks()}
       <details><summary>車輛性能　${TRAIN.name}</summary>
         <p>${specText(TRAIN)}</p>
         <p>${TRAIN.est?'此車型暫採同級車輛估算。':TRAIN.key==='c370'?'<a href="https://2427junction.com/taiwantaipeicarbt.html" target="_blank" rel="noopener">370 型車輛資料</a>':'<a href="'+railReport+'" target="_blank" rel="noopener">鐵道局車輛規格表 2-6</a>'}　高速牽引力、制動反應時間及路線坡度為模擬值。</p>

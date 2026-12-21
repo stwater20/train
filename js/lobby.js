@@ -204,6 +204,17 @@ function picksHTML(){
     <span><small>${lobbyLabel[k]}${k==='train'&&trainHint?' · '+trainHint:''}</small><b>${v.name}${k==='env'?' <time>'+fmtClock(BASE_CLOCK).slice(0,5)+'</time>':''}</b></span>
     ${liIcon('down')}</button>`).join('');
 }
+function vehicleLinks(train=TRAIN,compact=false){
+  const source=vehicleSource(train);
+  if(!source)return '';
+  const link=(url,label)=>url?`<a href="${url.replaceAll('&','&amp;')}" target="_blank" rel="noopener noreferrer" aria-label="${train.name} · ${label}">${label}</a>`:'';
+  return `<section class="stock-links" data-stock="${train.key}">
+    ${compact?'':'<p>'+source.note+'</p>'}
+    <span>${source.title}</span>
+    ${link(source.url,L('看實車','Real train','実車を見る'))}
+    ${link(source.interior,L('車廂照片','Interior','車内写真'))}
+  </section>`;
+}
 function optionsHTML(kind){
   const options={train:TRAINS[ROUTE.key],env:ROUTE.envs.map(k=>ENVS[k]),diff:Object.values(DIFFS),style:visualStyles};
   const selected=currentPicks()[kind];
@@ -215,7 +226,7 @@ function optionsHTML(kind){
         <img alt="" src="${painting(st?v.key:'thsr')}">
         <span><b>${v.name}</b><small>${features}</small><small>${formationText(v)}</small></span>
         ${v===selected?liIcon('check'):''}
-      </button>`;
+      </button>${vehicleLinks(v,true)}`;
     });
     return choices.join('')+`<p class="hsr-note">${L('最高營運時速皆為 300 公里。','Both trains have a top service speed of 300 km/h.','どちらも営業最高速度は300km/hです。')} ${TRAINS.thsr[1].note}</p>`;
   }
@@ -227,7 +238,8 @@ function optionsHTML(kind){
       ${kind==='env'&&routeScene?'<canvas width="280" height="144" aria-hidden="true" hidden></canvas>':''}
       <span><b>${v.name}</b><small>${detail}</small>${locked?'<small class="unlock-hint">'+(badge.label||v.reqText)+' · '+L('如何解鎖？','How to unlock','解除方法')+'</small>':''}</span>${locked?liIcon('lock'):v===selected?liIcon('check'):''}
     </button>`;
-    return locked?row+'<div class="lock-details" hidden id="unlock-'+index+'">'+unlockNote(v)+'</div>':row;
+    const details=locked?'<div class="lock-details" hidden id="unlock-'+index+'">'+unlockNote(v)+'</div>':'';
+    return row+details+(kind==='train'?vehicleLinks(v,true):'');
   }).join('');
 }
 
@@ -601,7 +613,7 @@ function routeNotesHTML(){
       : L(`你是${ENV.word} ${hhmm} 從${first}開往玉里的區間車司機，你的班開到${last}換手。沿途停靠${mids}。把車頭停在月台上藍色「${CARS()}」停車位置標前面，誤差越小分數越高，也別忘了趕上時刻表。`,
           `You're the driver of the ${hhmm} local train from ${first} ${ENV.word}, bound for Yuli, calling at ${mids}; your shift hands over at ${last}. Stop the front of the train at the blue “${CARS()}” board on each platform — the closer, the higher your score — and keep to the timetable.`,
           `${ENV.word} ${hhmm} ${first}発 玉里行きの区間車の運転士です。${mids}に停車し、${last}で乗務員交代。ホームの青い「${CARS()}」停止位置目標に先頭を合わせて止めるほど高得点。時刻表も守りましょう。`);
-    return `<p class="story">${story}</p><details class="howto-box"><summary>${L('駕駛重點','Driving tips','運転のポイント')}</summary><ul class="howto">
+    return `<p class="story">${story}</p>${vehicleLinks()}<details class="howto-box"><summary>${L('駕駛重點','Driving tips','運転のポイント')}</summary><ul class="howto">
         <li>${L('<kbd>W</kbd> <kbd>↑</kbd> 推向動力檔 P1–P5，<kbd>S</kbd> <kbd>↓</kbd> 拉向煞車檔 B1–B8','<kbd>W</kbd> <kbd>↑</kbd> toward power P1–P5, <kbd>S</kbd> <kbd>↓</kbd> toward brake B1–B8','<kbd>W</kbd> <kbd>↑</kbd> で力行 P1–P5、<kbd>S</kbd> <kbd>↓</kbd> でブレーキ B1–B8')}</li>
         <li>${ATC?L('看車內 ATC 限速，顯示提高後再加速。','Follow the ATC indication in the cab.','車内のATC速度を確認します。'):ROUTE.mrt?L('依駕駛台 ATP 速限行駛，顯示速度提高後即可加速。','Follow the ATP speed in the cab. Accelerate when the displayed limit rises.','運転台のATP制限速度に従い、表示が上がってから加速します。'):L(`速限要等整列車尾端通過限速區才解除（列車長 ${TRAIN_LEN} m）`,`A limit ends only when the rear of the train (${TRAIN_LEN} m) has passed`,`制限は最後尾（列車長 ${TRAIN_LEN} m）が抜けるまで続きます`)}</li>
         ${TRA_LINE?`<li>${traBoardTip}</li>`:''}

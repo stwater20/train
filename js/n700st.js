@@ -1,7 +1,10 @@
-/* Taiwan HSR N700ST. Coordinates in metres from the nose and rail head.
+/* Taiwan HSR 700T, N700ST and Tokaido N700S. Metres from the nose and rail.
+ * 700T: https://commons.wikimedia.org/wiki/File:THSR_700T_TR17_20130907.jpg
+ * N700S: https://commons.wikimedia.org/wiki/Category:Shinkansen_N700S-0
  * Shape and paint reference: https://www.thsrc.com.tw/event/thsr20/n700st/index.html
  * The sections below are fitted by eye, not manufacturer drawings. */
-export function n700st({T,tex,scene,cam,rail}){
+export function highSpeedTrain({T,tex,scene,cam,rail},model){
+  const classic=model==='t700',japan=model==='n700s';
   const satin=(color,props={})=>new T.MeshStandardMaterial({color,roughness:.43,...props});
   const ink=color=>new T.MeshBasicMaterial({color,toneMapped:false});
   const mesh=(parent,geometry,material,x=0,y=0,z=0)=>{
@@ -49,7 +52,16 @@ export function n700st({T,tex,scene,cam,rail}){
     return mesh(parent,g,mat);
   }
   // Distance, half breadth, spine, shoulder, corner radius and skirt height.
-  const ribs=[
+  // The shorter 700T has a raised cab above a much lower pair of shoulders.
+  const ribs=classic?[
+    [0,0,1.05,1.05,0,.23],[.032,.46,1.11,1.09,.084,.22],
+    [.14,.87,1.21,1.16,.16,.21],[.43,1.21,1.36,1.23,.26,.2],
+    [1,1.38,1.57,1.34,.36,.2],[1.7,1.46,1.92,1.48,.44,.2],
+    [2.45,1.515,2.34,1.62,.49,.2],[3.4,1.56,2.87,1.82,.54,.2],
+    [4.4,1.605,3.31,2.17,.58,.2],[5.3,1.638,3.53,2.62,.6,.2],
+    [6.4,1.666,3.59,3.15,.6,.2],[7.8,1.685,3.6,3.49,.61,.21],
+    [10,1.69,3.6,3.55,.61,.21],[27,1.69,3.6,3.55,.61,.21]
+  ]:[
     [0,0,1.04,1.04,0,.21],[.045,.38,1.24,1.23,.19,.21],
     [.20,.77,1.37,1.35,.29,.21],[.53,1.08,1.45,1.44,.35,.21],
     [1.15,1.32,1.54,1.59,.36,.21],[2.4,1.49,1.71,1.81,.45,.21],
@@ -74,7 +86,7 @@ export function n700st({T,tex,scene,cam,rail}){
   function top(r,u){
     const [,,spine,shoulder,roll]=r;
     const edge=clamp((Math.abs(u)-.72)/.28,0,1);
-    const shoulderMix=smooth(.08,.88,Math.abs(u));
+    const shoulderMix=classic?smooth(.27,.98,Math.abs(u)):smooth(.08,.88,Math.abs(u));
     return spine+(shoulder-spine)*shoulderMix-roll*(1-Math.sqrt(1-edge*edge));
   }
   function flank(end,length){
@@ -88,7 +100,34 @@ export function n700st({T,tex,scene,cam,rail}){
         for(const dx of [.07,1.54])rect(x,'#374653',i+dx,2.9,.035,.025);
         if(i%5<1.6)for(let j=0;j<8;j++)rect(x,'#4a5660',i+.32,3.04+j*.051,1,.023);
       }
-      if(end){
+      if(classic){
+        x.fillStyle='#ee6716';x.beginPath();
+        x.moveTo(0,end?2.58:2.02);
+        if(end)x.bezierCurveTo(1.65,2.51,2.39,2.02,7.7,2.02);
+        x.lineTo(length,2.02);x.lineTo(length,2.32);
+        if(end){
+          x.lineTo(10.5,2.32);x.bezierCurveTo(8.92,2.32,9.52,2.75,8.04,2.75);
+          x.lineTo(0,2.77);
+        }else x.lineTo(0,2.32);
+        x.fill();
+        x.fillStyle='#30343a';x.beginPath();
+        if(end){x.moveTo(9.29,2.02);x.quadraticCurveTo(9.66,1.9,10.32,1.9);}
+        else x.moveTo(0,1.9);
+        x.lineTo(length,1.9);x.lineTo(length,2.02);x.lineTo(0,2.02);x.fill();
+        if(end){
+          rect(x,'#858784',1.04,2.12,.012,1.42);
+          rect(x,'#88909a',7.92,1.04,.015,2.46);
+        }
+      }else if(japan){
+        const start=end?9.84:0;
+        rect(x,'#154286',start,1.92,length-start,.078);
+        rect(x,'#154286',start,2.09,length-start,.24);
+        if(end){
+          x.fillStyle='#154286';x.beginPath();
+          x.moveTo(start,2.09);x.bezierCurveTo(7.4,2.1,5.8,2.6,3,2.76);
+          x.bezierCurveTo(5.6,2.75,7.47,2.33,start,2.33);x.fill();
+        }
+      }else if(end){
         x.fillStyle='#ff7412';x.beginPath();
         x.moveTo(8.2,2.76);x.bezierCurveTo(9.25,2.74,10.4,2.02,12.13,2.02);
         x.lineTo(length,2.02);x.lineTo(length,2.26);x.lineTo(15,2.26);
@@ -122,12 +161,13 @@ export function n700st({T,tex,scene,cam,rail}){
         rect(x,'#aab2b3',cx+w*.3,1.82,.023,.127);
         rect(x,'#424c51',cx-.41,2.77,.84,.048);
       }
-      if(end){door(12.53,true);door(13.65,false);}
+      if(end&&classic){door(8.45,true);door(9.55,false);}
+      else if(end){door(12.53,true);door(13.65,false);}
       else door(1.45,false);
       door(length-1.43,false);
-      const n=end?10:20,first=end?14.99:2.56;
-      for(let i=0;i<n;i++)windowAt(first+i*1.035,1.07,.535,.545);
-      const display=end?14.55:2.15;
+      const n=end?(classic?14:10):20,first=end?(classic?10.87:14.99):2.56;
+      for(let i=0;i<n;i++)windowAt(first+i*1.035,classic?1.01:1.07,classic?.70:.535,classic?.59:.545);
+      const display=first-.44;
       rect(x,'#131d24',display,.54,1.11,.31,.041);
       for(let i=0;i<9;i++)rect(x,i<3?'#7ccccc':'#eeb766',display+.062+.115*i,.633,.071,.119);
       rect(x,'#434d57',display-.31,.55,.24,.27,.033);
@@ -176,7 +216,7 @@ export function n700st({T,tex,scene,cam,rail}){
 
   // Rounded single canopy, split side glazing, reflected sky and wiper arms.
   function canopy(parent,length){
-    const front=7.42,rear=11.33;
+    const front=classic?2.04:7.42,rear=classic?5.32:11.33;
     const map=tex(768,768,(x,w,h)=>{
       rect(x,gradient(x,0,h,[[0,'#0f1e2e'],[.18,'#40678a'],[.31,'#81a3b8'],[.35,'#537487'],[.7,'#253c52'],[1,'#101b25']]),0,0,w,h);
       x.fillStyle='#d0eaff33';x.beginPath();x.moveTo(140,0);x.lineTo(282,0);x.lineTo(116,h);x.lineTo(44,h);x.fill();
@@ -193,13 +233,14 @@ export function n700st({T,tex,scene,cam,rail}){
         x.restore();
       }
       for(const y of [0,h-27])rect(x,'#12202d',0,y,w,27);
+      if(classic)rect(x,'#1a2938',0,h*.75,w,h*.25);
     });
     const mat=paint(map);
     mat.roughness=.19;
     patch(parent,mat,48,50,1,(u,v)=>{
       const f=2*u-1,e=Math.abs(f)**3;
-      const s=front+.81*e+(rear-front-1.24*e)*v;
-      const r=section(s),w=f*(.858+.315*Math.sin(v*2.75));
+      const s=classic?front+.31*e+(rear-front-.82*e)*v:front+.81*e+(rear-front-1.24*e)*v;
+      const r=section(s),w=f*(classic?.957+.178*Math.sin(v*2.94):.858+.315*Math.sin(v*2.75));
       return [w,top(r,w/r[1])+.014,s-length/2];
     });
   }
@@ -219,6 +260,15 @@ export function n700st({T,tex,scene,cam,rail}){
     }),true);
   }
   function headlights(parent,length,mat){
+    if(classic){
+      // Two pairs of lights in the black apron directly under the windshield.
+      for(const d of [-1,1])patch(parent,mat,22,12,d,(u,v)=>{
+        const s=2.17+.49*v+.084*u,r=section(s);
+        const x=.18+.576*u+.03*v;
+        return [x,top(r,x/r[1])+.031,s-length/2];
+      });
+      return;
+    }
     for(const d of [-1,1])patch(parent,mat,24,16,d,(u,v)=>{
       const t=2*v-1,w=(u-.5)*Math.sqrt(1-t*t*.94);
       const s=2.05+v*1.33+.41*w;
@@ -240,7 +290,7 @@ export function n700st({T,tex,scene,cam,rail}){
   let templates;
   function cars(){
     // 27 + 10 × 25 + 27 m within the simulator's existing 304 m stopping envelope.
-    const pair=flank(true,27),middle=flank(false,25);
+    const pair=flank(true,endLength),middle=flank(false,25);
     const shade=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:tex(64,32,(x,w,h)=>{
       const g=x.createLinearGradient(0,0,w,0);
       for(const [a,c] of [[0,'#14172600'],[.25,'#1517267c'],[.5,'#121727ae'],[.75,'#1517267c'],[1,'#14172600']])g.addColorStop(a,c);
@@ -251,7 +301,7 @@ export function n700st({T,tex,scene,cam,rail}){
     box(trucks,graphite,0,.44,0,2.44,.38,3.62);
     for(const a of [-1,1])mesh(trucks,wheel,graphite,0,.42,a*1.21).rotation.z=Math.PI/2;
     function make(end,tail=false){
-      const g=new T.Group(),len=end?27:25;
+      const g=new T.Group(),len=end?endLength:25;
       body(g,end,len,end?pair:middle);
       mesh(g,new T.PlaneGeometry(3.6,end?25:25.02),shade,0,-.117,end?1:0).rotation.x=-Math.PI/2;
       for(const z of [end?-6.1:-8.71,len/2-3.79]){
@@ -269,16 +319,18 @@ export function n700st({T,tex,scene,cam,rail}){
     }
     const mid=make(false),collector=mid.clone();pantograph(collector);
     const first=make(true),last=make(true,true);
-    return [first,mid,collector,mid,mid,mid,mid,mid,mid,collector,mid,last];
+    return japan?[first,mid,mid,mid,collector,mid,mid,mid,mid,mid,mid,collector,mid,mid,mid,last]:
+      [first,mid,collector,mid,mid,mid,mid,mid,mid,collector,mid,last];
   }
+  const endLength=japan?27.35:27;
   function consist(){
     templates??=cars();
     let distance=0;
     return templates.map((template,i)=>{
-      const g=new T.Group(),model=template.clone(),len=i===0||i===11?27:25;
-      g.name='N700ST-'+(i+1);
-      model.position.y=rail;
-      g.add(model);g.userData.center=distance+len/2;
+      const g=new T.Group(),car=template.clone(),len=i===0||i===templates.length-1?endLength:25;
+      g.name=(japan?'N700S':classic?'700T':'N700ST')+'-'+(i+1);
+      car.position.y=rail;
+      g.add(car);g.userData.center=distance+len/2;
       distance+=len;
       g.visible=false;scene.add(g);return g;
     });

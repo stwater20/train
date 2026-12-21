@@ -1332,7 +1332,7 @@ function init3D(buildArt,fleet){
                : AP ? {body:'#eef0f2', top:'#eef0f2', stripe:'#2a62b8', cars:4, len:21.5, w:3.0, h:3.4}
                : {body:'#d1d7de', top:'#e6e9ec', stripe:'#2f6fb6', cars:TRAINS.hualien[0].cars, len:TRAINS.hualien[0].length/TRAINS.hualien[0].cars, w:2.9, h:3.2};
   const keikyu=HANEDA||ROUTE.key==='keikyu', yamanote=ROUTE.key==='yamanote';
-  const commuter=VALLEY||JR_CITY||keikyu;
+  const commuter=VALLEY||JR_CITY||KY||keikyu;
   const sideTex=tex(512,128,(x,w,h)=>{
     if(commuter){
       const panel=(ink,u,v,a,b)=>{x.fillStyle=ink;x.fillRect(u,v,a,b);};
@@ -1348,7 +1348,7 @@ function init3D(buildArt,fleet){
         panel(LIVERY.stripe,0,9,w,7);
         if(!yamanote)panel(LIVERY.stripe,0,76,w,15);
       }
-      const count=JR_CITY?4:3,span=w/count;
+      const count=JR_CITY||KY?4:3,span=w/count;
       for(let i=0;i<count;i++){
         const d=Math.round((i+.5)*span);
         panel('#52606b',d-19,23,38,95);
@@ -1408,52 +1408,24 @@ function init3D(buildArt,fleet){
     for(const u of [40,216]){x.fillStyle='#fb2624';x.fillRect(u-10,185,20,10);}
   }),roughness:.45}):null;
   const trainRoofM=std({color:0x8c9297,roughness:0.55,metalness:0.3});
-  // Taper both ends of the 16-car train, keeping the coupler end square.
-  function expressEnd(g,b,side){
-    b.scale.z=13/24.3; b.position.z=-side*5.65;
-    b.material=[...trainMats];b.material[5]=trainMats[4];
-    const nose=new T.Group();nose.rotation.y=side<0?0:Math.PI;g.add(nose);
-    const sections=THSR?[[.84,1.67,3.38],[2.7,1.65,3.37],[4.1,1.62,3.21],[5.7,1.54,2.9],[7.5,1.49,2.1],[9.8,1.38,1.68],[11.4,1.12,1.45],[12.16,.65,1.28],[12.28,0,.82]]:[[.84,1.66,3.37],[3,1.64,3.36],[4.8,1.58,3.22],[6,1.51,2.72],[7.8,1.39,2.03],[10,1.21,1.46],[11.5,.98,1.19],[12.1,.62,.96],[12.24,0,.69]];
-    const vertices=[],indices=[];
-    sections.forEach(([z,w,h],i)=>{
-      for(let j=0;j<24;j++){
-        const t=j*Math.PI/12,u=Math.cos(t),v=Math.sin(t);
-        vertices.push(w*Math.sign(u)*Math.pow(Math.abs(u),.65),RT+.35+h*(.5+.5*Math.sign(v)*Math.pow(Math.abs(v),.65)),-z);
-        if(i){const a=i*24+j,c=i*24+(j+1)%24;indices.push(a,c,c-24,a,c-24,a-24);}
-      }
-    });
-    const shell=new T.BufferGeometry();
-    shell.setAttribute('position',new T.Float32BufferAttribute(vertices,3));shell.setIndex(indices);shell.computeVertexNormals();
-    nose.add(new T.Mesh(shell,std({color:0xf3f7ff,side:T.DoubleSide})));
-    const glass=new T.Mesh(new T.SphereGeometry(1,24,12),std({color:0x172d40,roughness:.18}));
-    glass.scale.set(THSR?1.29:1.14,.49,2.08);glass.position.set(0,RT+3.04,-5.95);glass.rotation.x=-.38;nose.add(glass);
-    for(const d of [-1,1]){
-      if(THSR){
-        const headlamp=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:side<0?0xfff5d0:0xc6362b}));
-        headlamp.position.set(d*.83,RT+2.12,-8.33);headlamp.scale.set(.29,.095,.24);nose.add(headlamp);
-      }
-      const line=new T.Mesh(new T.BoxGeometry(.05,.22,4.8),std({color:THSR?0xeb721f:0x164889}));
-      line.position.set(d*1.62,RT+1.68,-3.25);line.rotation.y=d*.042;nose.add(line);
-    }
-  }
-  const stModel=fleet?.n700st({T,tex,scene,cam,rail:RT});
+  const modelOptions={T,tex,scene,cam,rail:RT};
+  const stModel=THSR?fleet.highSpeedTrain(modelOptions,'n700st'):null;
+  const regularModel=fleet?.highSpeedTrain(modelOptions,THSR?'t700':'n700s');
   function makeTrain(model){
-    if(model==='n700st'&&stModel)return stModel.consist();
+    if(regularModel)return (model==='n700st'?stModel:regularModel).consist();
     const cars=[];
     for(let k=0;k<LIVERY.cars;k++){ const g=new T.Group(); const b=new T.Mesh(new T.BoxGeometry(LIVERY.w,LIVERY.h,LIVERY.len-0.7),trainMats); b.position.y=RT+0.35+LIVERY.h/2; b.castShadow=true; g.add(b);
-      const endCar=(BULLET||THSR)&&(k===0||k===LIVERY.cars-1);
       if(commuter && k===LIVERY.cars-1){ b.material=[...trainMats];b.material[4]=rearMat; }
-      if(endCar)expressEnd(g,b,k===0?-1:1);
       const bg=new T.Mesh(new T.BoxGeometry(LIVERY.w*0.8,0.5,2.4),M.dark); [-1,1].forEach(z=>{ const c=bg.clone(); c.position.set(0,RT+0.25,z*(LIVERY.len/2-2.4)); g.add(c); });
       // 車頂：冷氣機組；有架空線的路線加上集電弓；車廂之間的貫通道
       const roofY=RT+0.35+LIVERY.h;
-      if(!THSR&&!AL&&!endCar){ const ac=new T.Mesh(new T.BoxGeometry(LIVERY.w*0.55,0.32,LIVERY.len*0.18),trainRoofM); [-1,1].forEach(z=>{ const a=ac.clone(); a.position.set(0,roofY+0.16,z*LIVERY.len*0.22); g.add(a); }); }
-      if(ROUTE.electric && !ROUTE.thirdRail && (THSR?k===2||k===9:BULLET?k===4||k===11:k%2===0)){ const pan=new T.Group(); const arm1=new T.Mesh(new T.BoxGeometry(0.06,0.06,1.5),M.dark); arm1.position.set(0,0.45,0.35); arm1.rotation.x=0.65; pan.add(arm1);
+      if(!AL){ const ac=new T.Mesh(new T.BoxGeometry(LIVERY.w*0.55,0.32,LIVERY.len*0.18),trainRoofM); [-1,1].forEach(z=>{ const a=ac.clone(); a.position.set(0,roofY+0.16,z*LIVERY.len*0.22); g.add(a); }); }
+      if(ROUTE.electric && !ROUTE.thirdRail && (k%2===0)){ const pan=new T.Group(); const arm1=new T.Mesh(new T.BoxGeometry(0.06,0.06,1.5),M.dark); arm1.position.set(0,0.45,0.35); arm1.rotation.x=0.65; pan.add(arm1);
         const arm2=arm1.clone(); arm2.position.set(0,0.45,-0.35); arm2.rotation.x=-0.65; pan.add(arm2); const shoe=new T.Mesh(new T.BoxGeometry(1.6,0.05,0.12),M.dark); shoe.position.y=0.92; pan.add(shoe);
         const bse=new T.Mesh(new T.BoxGeometry(1.0,0.12,1.2),trainRoofM); bse.position.y=0.06; pan.add(bse); pan.position.set(0,roofY,-LIVERY.len*0.34); g.add(pan); }
       if(k<LIVERY.cars-1){ const gw=new T.Mesh(new T.BoxGeometry(LIVERY.w*0.62,LIVERY.h*0.78,0.9),M.dark); gw.position.set(0,RT+0.35+LIVERY.h*0.45,LIVERY.len/2-0.2); g.add(gw); }
-      if(!endCar&&k===0){ [-0.85,0.85].forEach(xx=>{ const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xfff6d8,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(xx*LIVERY.w/2.9,RT+(commuter?3.17:1.1),-(LIVERY.len-0.7)/2-0.1); gl.scale.set(1.8,1.8,1); g.add(gl); }); }
-      if(!endCar&&k===LIVERY.cars-1){ [-0.85,0.85].forEach(xx=>{ const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff3020,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(xx*LIVERY.w/2.9,RT+(commuter?1.18:1.1),(LIVERY.len-0.7)/2+0.1); gl.scale.set(0.9,0.9,1); g.add(gl); }); }
+      if(k===0){ [-0.85,0.85].forEach(xx=>{ const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xfff6d8,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(xx*LIVERY.w/2.9,RT+(commuter?3.17:1.1),-(LIVERY.len-0.7)/2-0.1); gl.scale.set(1.8,1.8,1); g.add(gl); }); }
+      if(k===LIVERY.cars-1){ [-0.85,0.85].forEach(xx=>{ const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff3020,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(xx*LIVERY.w/2.9,RT+(commuter?1.18:1.1),(LIVERY.len-0.7)/2+0.1); gl.scale.set(0.9,0.9,1); g.add(gl); }); }
       g.visible=false; scene.add(g); cars.push(g); }
     return cars;
   }

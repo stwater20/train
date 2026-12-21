@@ -125,7 +125,7 @@ async function prepareCab(){
   try{
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
-    const modulePath=VALLEY||THSR?'./hualien.js?v=2026122113':
+    const modulePath=VALLEY||THSR?'./hualien.js?v=2026122201':
       HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122113':null;
     const artReady=modulePath&&STYLE==='smooth' ? Promise.race([
       import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),
@@ -133,7 +133,8 @@ async function prepareCab(){
     ]) : null;
     const [[,,buildArt],fleet]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
-      THSR?import('./n700st.js?v=2026122115'):null
+      THSR||BULLET?import('./n700st.js?v=2026122201'):null,
+      loadCoaches()
     ]);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     if(window.THREE) init3D(buildArt,fleet);
