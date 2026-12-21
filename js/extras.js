@@ -177,7 +177,10 @@ function extrasTick(dt){
   const st=STATIONS[S.next];
   if(st && !S.doors && !A.appr[S.next]){ const d=st.pos-S.pos; if(S.v>1 && d>0 && d<Math.max(150,S.v*22)){ A.appr[S.next]=true; annSay(ANN.approach(st, S.next===STATIONS.length-1)); } }
   if(ROUTE.key==='alishan') [2300,2400].forEach(m=>{ if(!A.alt[m] && altitude(S.pos)>=m){ A.alt[m]=true; annSay(ANN.altitude(m)); } });
-  if(ROUTE.signal!=null && S.sig.phase===1 && A.sig===0){ A.sig=1; annSay({zh:'【行車調度】32 號號誌前方區間還有列車沒有出清，請在號誌前停車等候。',en:'[Dispatcher] The block beyond signal 32 is still occupied. Stop before the signal and wait.',ja:'【指令】32号信号機の先に列車が在線しています。信号の手前で停車して待機してください。'},true); }
+  if(S.sig.aspect==='R' && S.sig.pos-S.pos<1200 && A.sig!==S.sig.number){
+    const n=A.sig=S.sig.number;
+    annSay({zh:'【行車調度】前車尚未出清，請在第 '+n+' 號閉塞號誌前停車等候。',en:'[Dispatcher] Block occupied. Stop before signal '+n+' and wait.',ja:'【指令】先行列車が在線中です。第'+n+'号閉塞信号機の手前で停止してください。'});
+  }
   // 關門前 3 秒：關門廣播
   if(S.doors && S.dwell<3.4 && A.doorAt!==S.next && S.next<STATIONS.length-1){ A.doorAt=S.next; annSay(ANN.doors()); }
   // 發車後一陣子：車內禮儀／安全廣播（每班兩次）
@@ -453,7 +456,15 @@ function promoHTML(after){
 let FLAGS=load('cabFlags',{});
 function setFlag(k){ if(!FLAGS[k]){ FLAGS[k]=Date.now(); save('cabFlags',FLAGS); } }
 function trainUnlocked(t){ return !t.req || !!FLAGS[t.req] || !!ACH[t.req] || (/^rank\d$/.test(t.req) && rankOf(load('cabXP',0))+1>=+t.req.slice(4)); }
-function pickTrain(t){ TRAIN=t; const hs=document.getElementById('hSub'); if(hs) hs.textContent=t.name+' · '+stName(STATIONS[0])+' → '+stName(STATIONS[STATIONS.length-1])+' · '+ROUTE.desc; Object.assign(ROUTE,{power:t.power, brakeStep:t.brakeStep, ebDecel:t.ebDecel}); save('cabTrain_'+ROUTE.key,t.key); if(typeof drawFrame==='function') drawFrame(); if(typeof auRetune==='function') auRetune(); }
+function pickTrain(t){
+  configureTrain(t);
+  const hs=document.getElementById('hSub');
+  if(hs) hs.textContent=(TRA_LINE?ROUTE.train:t.name)+' · '+stName(STATIONS[0])+' → '+stName(STATIONS.at(-1))+' · '+ROUTE.desc;
+  if(TRA_LINE && typeof R3!=='undefined' && R3) R3.updateStopBoards();
+  save('cabTrain_'+ROUTE.key,t.key);
+  if(typeof drawFrame==='function') drawFrame();
+  if(typeof auRetune==='function') auRetune();
+}
 /* ---------- 車站紀念章（在地特色） ---------- */
 const STAMP_ART={'長庚醫院':'🏥','林口':'🏙️','山鼻':'⛰️','坑口':'🌾','機場第一航廈':'✈️','品川':'🚉','北品川':'🏯','新馬場':'⛩️','青物橫丁':'🥬','鮫洲':'🚗','立會川':'⚓','新木場':'🪵','葛西臨海公園':'🎡','舞濱':'🎢','新浦安':'🏙️','市川鹽濱':'⚓','北投':'♨️','復興崗':'🎖️','忠義':'⛰️','關渡':'🌉','竹圍':'🚲','紅樹林':'🌿','淡水':'🌇','花蓮':'🏞️','吉安':'⛩️','志學':'🎓','平和':'🌾','壽豐':'🐚','阿里山':'🌸','對高岳':'🌲','祝山':'🌄','稻村崎':'🌅','七里濱':'🏄','鎌倉高校前':'🏀','腰越':'🐟','江之島':'🗼'};
 let STAMPS=load('cabStamps',{});

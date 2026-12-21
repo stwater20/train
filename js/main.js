@@ -86,7 +86,7 @@ function boot(data){
   document.querySelector('.ld-logo').outerHTML=trainLogo.replace('<svg ','<svg class="ld-logo" ');
   if(data && data.S && typeof data.S==='object'){ S=Object.assign(fresh(),data.S); }
   $('hTitle').innerHTML=`<span>${ROUTE.title}</span><span>${LINE_NAME}</span><span>${REGION} ${LINE_NO}</span>`;
-  document.getElementById('hSub').textContent=TRAIN.name+' · '+stName(STATIONS[0])+' → '+stName(STATIONS[STATIONS.length-1])+' · '+ROUTE.desc;
+  document.getElementById('hSub').textContent=(TRA_LINE?ROUTE.train:TRAIN.name)+' · '+stName(STATIONS[0])+' → '+stName(STATIONS[STATIONS.length-1])+' · '+ROUTE.desc;
   let autoTut=false; try{ autoTut=localStorage.getItem('cabAutoTut')==='1'; localStorage.removeItem('cabAutoTut'); }catch(e){}
   if(S.phase==='title') showOverlay('title');
   else if(S.phase==='end') showOverlay('end');
@@ -120,7 +120,7 @@ async function prepareCab(){
   ld.hidden=false;
   if(curOv==='title') ov.inert=true;
   // 3D 招牌是畫在 canvas 上的，要先把會用到的中文字形載入，不然會用到系統字型而跑版
-  const glyphs=STATIONS.map(s=>s.name+s.en).join('')+Object.values(SIGHTS).flat().join('')+'車站鳴◀▶→‰L0123456789.';
+  const glyphs=STATIONS.map(s=>s.name+s.en).join('')+Object.values(SIGHTS).flat().join('')+'開車站鳴◀▶→‰L0123456789.';
   const fl=document.fonts ? Promise.all(['700 100px "Noto Sans TC"','500 30px "Noto Sans TC"'].map(f=>document.fonts.load(f,glyphs))).then(()=>document.fonts.ready) : Promise.resolve();
   try{
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);

@@ -50,10 +50,10 @@ const HELP_EN=`<div class="helphead"><div><p class="eyebrow">Driver's handbook</
 <section><h3>Signals</h3>
   <ul>
     <li><b>Green</b>: proceed normally.</li>
-    <li><b>Yellow</b>: caution, 45 km/h until Pinghe.</li>
+    <li><b>Yellow</b>: slow to 45 km/h before the signal. Hold that limit to the next signal and follow its aspect.</li>
     <li><b>Red</b>: a train is ahead. Stop before the signal and wait for it to change. Approaching too fast triggers ATP (−30); passing it costs 150.</li>
   </ul>
-  <p>On the Hualien line there is block signal No. 32 between Zhixue and Pinghe. The Alishan line has no signal.</p></section>
+  <p>On the Hualien line the leading train’s rear clears one block at a time. Red changes to yellow, then green. Signal locations and numbers are simulated.</p><p>Wait for the lamp at the end of the left platform in Hualien or the conductor’s whistle at later stops. Press <kbd>C</kbd> or tap the prompt to call “Departure, all right!”</p></section>
 <section><h3>Keikyū Main Line</h3>
   <ul>
     <li>Shinagawa to Tachiaigawa. Shinagawa is elevated, followed by a sharp 45 km/h curve; the line then drops to street level past the Kita-shinagawa level crossings and climbs back onto the viaduct.</li>
@@ -155,10 +155,10 @@ const HELP_JA=`<div class="helphead"><div><p class="eyebrow">運転士ハンド�
 <section><h3>信号</h3>
   <ul>
     <li><b>青（進行）</b>：通常どおり運転。</li>
-    <li><b>黄（注意）</b>：平和駅まで 45 km/h 以下。</li>
+    <li><b>黄（注意）</b>：信号機までに 45 km/h 以下に減速し、次の信号機まで守ります。</li>
     <li><b>赤（停止）</b>：前方に列車あり。信号の手前で停車して変わるのを待ちます。速すぎると ATP 作動（−30）、冒進は −150。</li>
   </ul>
-  <p>花東線の志学〜平和間に第32号閉塞信号機があります。阿里山線には信号機はありません。</p></section>
+  <p>花東線では先行列車の最後尾が閉塞区間を抜けるたびに、赤から黄、黄から青へと変わります。位置と番号はゲーム上の設定です。</p><p>花蓮駅では左ホーム端の発車合図灯、途中駅では車掌の笛を確認。<kbd>C</kbd> または画面のボタンで「出発 All Right！」と喚呼します。</p></section>
 <section><h3>京急本線</h3>
   <ul>
     <li>品川から立会川へ。高架の品川を出るとすぐ急カーブ（45 km/h）、地上に下りて北品川の踏切を抜け、再び高架へ。</li>

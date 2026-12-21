@@ -2,11 +2,52 @@
 'use strict';
 
 /* ---------- state ---------- */
+// Three-aspect block working. The occupied interval spans the full leading
+// consist. Its nose can enter a new block before its tail clears the last one.
+function newTraffic(){
+  if(!ROUTE.lead) return null;
+  const {stop,dwell}=ROUTE.lead;
+  return {front:STATIONS[stop].pos, length:TRAINS.hualien[0].length, v:0, dwell};
+}
+function blockAspect(i,lead=S.lead){
+  if(!lead) return 'G';
+  const block=BLOCKS[i], rear=lead.front-lead.length;
+  if(lead.front<block.pos) return 'G';
+  if(rear<block.end) return 'R';
+  return rear<(BLOCKS[i+1]?.end??block.end+1000)?'Y':'G';
+}
+function signalAhead(p,lead){
+  const i=BLOCKS.findIndex(b=>b.pos>p);
+  if(i<0) return {pos:Infinity,aspect:null};
+  return {...BLOCKS[i],aspect:blockAspect(i,lead)};
+}
+function advanceTraffic(dt){
+  const lead=S.lead;
+  if(lead && S.pos>=ROUTE.lead.releaseAfter){
+    // This run meets a delayed local at Pinghe. Once dispatched it accelerates
+    // independently. Only its physical rear position can release a block.
+    if(lead.dwell>0) lead.dwell-=dt;
+    else if(lead.front<END+2000){
+      lead.v=Math.min(26,lead.v+tractionAt(TRAINS.hualien[0],lead.v)*dt);
+      lead.front+=lead.v*dt;
+    }
+  }
+  // Retain a stop indication after an overrun until the entire protected
+  // block is clear. Never offer a green for the next block during recovery.
+  if(S.spad) return;
+  const next=signalAhead(S.pos,lead);
+  if(next.pos===S.sig.pos && S.sig.aspect==='R' && next.aspect==='Y'){
+    S.warnedSignal=next.pos;
+    toast(L('前車已出清，黃燈注意，限速 45 km/h','Block clear. Yellow ahead, 45 km/h.','前方開通。注意現示、制限 45 km/h。'),'good');
+  }
+  S.sig=next;
+}
 function fresh(){
+  const lead=newTraffic();
   return {phase:'title', paused:false, t:0, pos:0, v:0, acc:0, curF:0, notch:-8, eff:-8,
     next:1, doors:false, dwell:0, score:0, log:[], pens:{over:0,atp:0,spad:0,eb:0,miss:0}, bonus:0,
     overT:0, overOn:false, atpOver:false, atpSig:false, spad:false,
-    sig:{aspect:'R', phase:0, timer:0}, yellowUntil:-1, hornPos:-9999, crossDone:[], boarded:{}, tut:false, coachHold:false};
+    lead, sig:signalAhead(0,lead), yellowUntil:-1, hornPos:-9999, crossDone:[], boarded:{}, tut:false, coachHold:false};
 }
 let S = fresh();
 
@@ -46,15 +87,23 @@ function brakeDistance(n,to=0){
 }
 function step(dt){
   S.t+=dt;
-  const prev=S.pos, sg=S.sig, dSig=SIGNAL_POS-S.pos;
-  // block signal: a preceding train is still clearing the block toward 平和
-  if(sg.phase===0 && dSig>0 && dSig<700 && (dSig<280 || (S.v<0.1 && S.pos>2700))){ sg.phase=1; sg.timer=12; }
-  else if(sg.phase===1){ sg.timer-=dt; if(sg.timer<=0){ sg.aspect='Y'; sg.phase=2; sg.timer=18; toast(L('號誌轉為黃燈：注意運轉，限速 45 km/h','Signal turned yellow: caution, limit 45 km/h','信号が注意現示に：制限 45 km/h')); } }
-  else if(sg.phase===2){ sg.timer-=dt; if(sg.timer<=0){ sg.aspect='G'; sg.phase=3; } }
-
+  if(BLOCKS.length) advanceTraffic(dt);
+  const prev=S.pos, sg=S.sig, dSig=sg.pos-prev;
+  if(sg.aspect==='Y' && S.warnedSignal!==sg.pos && dSig<Math.max(720,brakeDistance(4,45/3.6)+100)){
+    S.warnedSignal=sg.pos;
+    toast(L('前方黃燈，請在通過號誌前減至 45 km/h','Yellow ahead. Slow to 45 km/h before the signal.','前方は注意。信号機までに 45 km/h 以下に減速。'));
+  }
   const lim=currentLimit(), kmh=S.v*3.6;
   let forced=0;
-  if(S.spad){ forced=-9; if(S.v<0.01) S.spad=false; }
+  if(S.spad){
+    forced=-9;
+    if(S.v<.01 && (!S.lead || S.lead.front-S.lead.length>=S.redEnd)){
+      S.spad=false;
+      S.sig=signalAhead(S.pos,S.lead);
+      S.yellowUntil=S.redEnd;
+      toast(L('前車已出清，請以 45 km/h 以下起步','Block cleared. Proceed at up to 45 km/h.','前方開通。45 km/h 以下で発車。'));
+    }
+  }
   else{
     if(!S.atpOver && kmh>lim+DIFF.atp){ S.atpOver=true; penal(30,'atp',L('ATP 介入：超過限速','ATP braking: overspeed','ATP作動：速度超過')); }
     if(S.atpOver){ if(kmh<=lim-1){ S.atpOver=false; toast(L('ATP 解除，恢復手動','ATP released, manual control restored','ATP解除、手動に復帰')); } else forced=-8; }
@@ -62,7 +111,12 @@ function step(dt){
 
       if(!S.atpSig && S.v>.6 && brakeDistance(9)>=dSig-10){ S.atpSig=true; penal(30,'atp',L('ATP 介入：前方紅燈','ATP braking: red signal ahead','ATP作動：前方停止信号')); }
     }
-    if(S.atpSig){ if(S.v<0.01 || sg.aspect!=='R') S.atpSig=false; else forced=-9; }
+    if(S.atpSig){
+      if(S.v<.01){
+        S.atpSig=false;S.notch=-8;renderLever();
+      }else if(sg.aspect!=='R') S.atpSig=false;
+      else forced=-9;
+    }
   }
   if(kmh>lim+1){ if(!S.overOn){ S.overOn=true; if(!S.atpOver) toast(L('超過限速 ','Over the limit of ','制限速度超過 ')+lim+' km/h','bad'); } S.overT+=dt; while(S.overT>=1){ S.overT-=1; if(S.tour) continue; const q=2*DIFF.penK; S.score-=q; S.pens.over+=q; } }
   else S.overOn=false;
@@ -93,9 +147,17 @@ function step(dt){
   if(S.v===0 && a<0) a=0;
   S.acc=a; S.pos+=S.v*dt;
 
-  if(prev<SIGNAL_POS && S.pos>=SIGNAL_POS){
-    if(sg.aspect==='R'){ S.spad=true; penal(150,'spad',L('冒進號誌！緊急停車','Passed a red signal! Emergency stop','信号冒進！非常停止')); }
-    else if(sg.aspect==='Y'){ S.yellowUntil=SIGNAL_POS+400; }
+  if(prev<sg.pos && S.pos>=sg.pos){
+    S.yellowUntil=sg.aspect==='Y'?sg.end:-1;
+    if(sg.aspect==='R'){
+      S.spad=true;
+      S.atpSig=false;
+      S.redEnd=sg.end;
+      S.notch=-8;
+      renderLever();
+      penal(150,'spad',L('冒進號誌！緊急停車','Passed a red signal! Emergency stop','信号冒進！非常停止'));
+    }
+    if(!S.spad) S.sig=signalAhead(S.pos,S.lead);
   }
   if(!S.practice&&!S.tour) CROSSINGS.forEach((c,i)=>{
     if(prev<c && S.pos>=c && !S.crossDone[i]){
@@ -120,7 +182,7 @@ function step(dt){
       if(S.next>=STATIONS.length-1){ endGame(); return; }
       S.next++;
       driveDoorsClosed();
-      if(!ROUTE.mrt) toast(L('車門關閉，等待車掌發車信號','Doors closed — wait for the conductor’s signal','ドア閉、車掌の発車合図を待つ'));
+      if(!ROUTE.mrt) toast(L('車門關閉，','Doors closed. ','ドア閉。')+departureWait());
       else toast(L('車門關閉，可以發車','Doors closed, ready to depart','ドア閉、発車できます'),'good');
       extrasDepart();
     }
@@ -142,6 +204,10 @@ function step(dt){
 function setNotch(n){
   if(S.phase!=='run' || S.paused) return;
   n=clamp(n,-9,5);
+  if(n>0 && (S.spad || (S.sig.aspect==='R' && S.v<.01 && S.sig.pos-S.pos<30))){
+    toast(L('等待前車出清','Wait for the block to clear','先行列車の通過待ち'));
+    return;
+  }
   if(n>0 && S.doors){ toast(L('車門開啟中，無法加速','Doors are open, cannot power','ドア開扉中は力行できません')); return; }
   if(n>0 && S.notch<=0 && typeof driveCanPower==='function' && !driveCanPower()) return;
   if(n===-9 && S.notch!==-9 && S.v>2){ penal(10,'eb',L('使用緊急煞車','Emergency brake used','非常ブレーキ使用')); const sg=document.querySelector('.stage'); sg.classList.remove('shake'); void sg.offsetWidth; sg.classList.add('shake'); }
@@ -216,7 +282,7 @@ async function startGame(tut=false,options={}){
   else if(S.practice) toast(stName(STATIONS[S.next])+' · '+L('停穩後按開門','Open doors after stopping','停車後にドア開'));
   else if(jobText[S.job.mode]) toast(jobText[S.job.mode]);
   else if(S.tut) tutStart();
-  else if(!S.depOK) toast(stName(STATIONS[0])+' · '+L('等待車掌發車信號','Wait for the departure signal','車掌の発車合図をお待ちください'));
+  else if(!S.depOK) toast(stName(STATIONS[0])+' · '+departureWait());
   else toast(fmtClock(BASE_CLOCK)+' '+L(STATIONS[0].name+'發車。把主控制器推到動力檔（W / ↑）','Departing '+stName(STATIONS[0])+'. Push the master controller into power (W / ↑)',stName(STATIONS[0])+'発車。マスコンを力行へ（W / ↑）'));
 }
 const startTutorial=()=>startGame(true);
@@ -297,10 +363,10 @@ const HELP_ZH=`<div class="helphead"><div><p class="eyebrow">區間車司機手�
 <section><h3>號誌</h3>
   <ul>
     <li><b>綠燈</b>：正常行駛。</li>
-    <li><b>黃燈</b>：注意運轉，通過後限速 45 km/h，一直到平和站。</li>
+    <li><b>黃燈</b>：注意運轉，通過前減至 45 km/h，維持到下一架號誌，再依燈號行駛。</li>
     <li><b>紅燈</b>：前方有列車，必須在號誌前停車等待，燈號會轉黃。衝太快時 ATP 會緊急煞車並扣 30 分，闖過紅燈扣 150 分。</li>
   </ul>
-  <p>花東線志學到平和之間有一架第 32 號閉塞號誌，靠近時記得先減速。阿里山祝山線沒有這架號誌。</p></section>
+  <p>花東線的閉塞號誌依前車位置顯示。前車車尾出清後，紅燈轉黃，下一區間也出清後才轉綠。號誌位置與編號為遊戲設定。</p><p>花蓮站等左前方月台末端的開車燈亮起，其他站等車長哨音。按 <kbd>C</kbd> 或點提示喚呼「出發 All Right！」。</p></section>
 <section><h3>京急本線</h3>
   <ul>
     <li>品川往立會川。品川是高架車站，出站後是急彎（限速 45 km/h），接著下到地面經過北品川的平交道，再爬上高架。</li>

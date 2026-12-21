@@ -28,12 +28,12 @@ const CARS = () => String(ROUTE.cars||4);
 /* 兩條路線：花東線區間車、阿里山林業鐵路祝山線。用 localStorage 記住選擇，切換時重新載入頁面 */
 const ROUTES = {
   hualien:{
-    key:'hualien', cars:4, continues:true, dest:{ja:'玉里',name:'玉里',en:'Yuli'}, name:L('花東線','Hualien–Taitung Line','花東線'), title:L('花東線駕駛室','Hualien Line Cab','花東線運転台'), train:L('區間車 4 輛編成','4-car local EMU','区間車 4両編成'), desc:L('花蓮至壽豐 · 17.2 km','Hualien to Shoufeng · 17.2 km','花蓮〜寿豊 · 17.2 km'),
-    trainLen:80, lineMax:110, gauge:1.067, electric:true, visElevate:true, elev0:14, elevScale:1, railLen:25,
+    key:'hualien', cars:8, continues:true, dest:{ja:'玉里',name:'玉里',en:'Yuli'}, name:L('花東線','Hualien–Taitung Line','花東線'), title:L('花東線駕駛室','Hualien Line Cab','花東線運転台'), train:L('區間車 8 輛編成','8-car local EMU','区間車 8両編成'), desc:L('花蓮至壽豐 · 17.2 km','Hualien to Shoufeng · 17.2 km','花蓮〜寿豊 · 17.2 km'),
+    trainLen:164.3, platLen:280, lineMax:110, gauge:1.067, electric:true, visElevate:true, elev0:14, elevScale:1, railLen:25,
     power:0.95, ebDecel:1.45, brakeStep:0.13,
     envs:['morning','dusk','night','rain'],
     stations:[
-      {name:'花蓮', en:'Hualien', ja:'花蓮', pos:0},
+      {name:'花蓮', en:'Hualien', ja:'花蓮', pos:0, dispatchLamp:true},
       {name:'吉安', en:"Ji'an", ja:'吉安', pos:3400, leg:300},
       {name:'志學', en:'Zhixue', ja:'志学', pos:12400, leg:480},
       {name:'平和', en:'Pinghe', ja:'平和', pos:15300, leg:210},
@@ -44,7 +44,9 @@ const ROUTES = {
     curves:[], // 10 m bearings from the mapped railway, via kAt.
     crossings:[992,2248,3063,4269,5063,5870,6352,11306,15164],
     loops:[{s:3100,e:3600,st:1},{s:12040,e:12610,st:2}],
-    signal:14900,
+    // Gameplay blocks, not surveyed signal locations or identifiers.
+    blocks:[1190,2640,3910,5360,6760,8110,9620,11040,12830,13840,14900,15570,16630],
+    lead:{stop:3, releaseAfter:12830, dwell:125},
     // Estimate from the longitudinal profile and filtered terrain heights. Level platforms.
     grades:[
       {s:-800,e:200,g:0},{s:200,e:1150,g:3},{s:1150,e:2200,g:4},{s:2200,e:3200,g:6},
@@ -236,7 +238,7 @@ function lobbyURL(lang,route){
   return location.protocol==='file:'?new URL(path.slice(1)+'index.html',siteRoot).href:path;
 }
 
-const TRAIN_LEN = ROUTE.trainLen;
+let TRAIN_LEN = ROUTE.trainLen;
 const STATIONS = ROUTE.stations;
 /* 時刻表：依難度模式放寬或收緊 */
 function buildSchedule(k){ let t=0; STATIONS[0].dep=0; for(let i=1;i<STATIONS.length;i++){ t+=Math.round(STATIONS[i].leg*k); STATIONS[i].arr=t; t+=15; STATIONS[i].dep=t; } }
@@ -246,7 +248,8 @@ const LINE_MAX = ROUTE.lineMax;
 const LIMITS = ROUTE.limits;
 const CURVES = ROUTE.curves;
 const CROSSINGS = ROUTE.crossings;
-const SIGNAL_POS = ROUTE.signal==null ? 1e9 : ROUTE.signal;
+const TRA_LINE=ROUTE.key==='hualien';
+const BLOCKS=(ROUTE.blocks||[]).map((pos,i)=>({pos,number:12+i*2,end:ROUTE.blocks[i+1]??END+300}));
 /* 鳴笛標：平交道前 300 m；如果落在月台上，就移到月台開始之前 */
 const WHISTLES = CROSSINGS.map(c=>{ const PLx=ROUTE.platLen||215; let ws=c-300; const st=STATIONS.find(x=>ws>x.pos-PLx-10 && ws<x.pos+35); if(st) ws=st.pos-PLx-12; return ws; });
 /* 坡度（‰，正值為上坡）。車站一帶保持水平 */
@@ -300,14 +303,15 @@ function setDiff(k){ DIFF=DIFFS[k]||DIFFS.easy; try{ localStorage.setItem('cabDi
 buildSchedule(DIFF.timeK);
 
 /* ---------- 車種：每條路線一輛預設、一輛靠成就解鎖 ---------- */
+// Consist lengths (m), 中華技術 152「多車種、車型」表 1, coupler to coupler.
 const TRAINS = {
   hualien:[
-    {key:'emu800', name:L('EMU800 型區間車','EMU800 local train','EMU800形 区間車'), power:0.95, brakeStep:0.13, ebDecel:1.45, sound:'vvvf', pitch:1.0, frame:'#0d1215'},
-    {key:'emu900', name:L('EMU900 型區間車','EMU900 local train','EMU900形 区間車'), power:1.12, brakeStep:0.145, ebDecel:1.55, sound:'vvvf', pitch:1.25, frame:'#10161c',
+    {key:'emu800', cars:8, length:164.3, name:L('EMU800 型區間車','EMU800 local train','EMU800形 区間車'), power:0.95, brakeStep:0.13, ebDecel:1.45, sound:'vvvf', pitch:1.0, frame:'#0d1215'},
+    {key:'emu900', cars:10, length:205.5, name:L('EMU900 型區間車','EMU900 local train','EMU900形 区間車'), power:1.12, brakeStep:0.145, ebDecel:1.55, sound:'vvvf', pitch:1.25, frame:'#10161c',
      req:'gradeA_hualien', reqText:L('花東線拿到 A 以上評價','Get an A or better on the Hualien line','花東線で A 以上の評価')},
-    {key:'emu3000', name:L('EMU3000 型自強號','EMU3000 Tze-Chiang express','EMU3000形 自強号'), power:1.25, brakeStep:0.15, ebDecel:1.55, sound:'vvvf', pitch:1.4, frame:'#0f1418',
+    {key:'emu3000', cars:12, length:245.7, name:L('EMU3000 型自強號','EMU3000 Tze-Chiang express','EMU3000形 自強号'), power:1.25, brakeStep:0.15, ebDecel:1.55, sound:'vvvf', pitch:1.4, frame:'#0f1418',
      req:'rank4', reqText:L('司機員等級達到「主任司機員」','Reach driver rank “Chief driver”','運転士ランク「主任運転士」に到達')},
-    {key:'emu500', name:L('EMU500 型區間車','EMU500 local train','EMU500形 区間車'), power:0.86, brakeStep:0.125, ebDecel:1.4, sound:'vvvf', pitch:0.82, frame:'#141a1f',
+    {key:'emu500', cars:4, length:81.3, name:L('EMU500 型區間車','EMU500 local train','EMU500形 区間車'), power:0.86, brakeStep:0.125, ebDecel:1.4, sound:'vvvf', pitch:0.82, frame:'#141a1f',
      req:'rank2', reqText:L('司機員等級達到「司機員」','Reach driver rank “Driver”','運転士ランク「運転士」に到達')},
   ],
   alishan:[
@@ -398,10 +402,21 @@ Object.values(TRAINS).flat().forEach(t=>{ const sp=SPECS[t.key];
   else { t.acc=t.power; t.vb=9; t.svc=t.brakeStep*8; t.eb=t.ebDecel; t.est=true; } });
 const specText=t=>{ const J=ROUTES[Object.keys(TRAINS).find(k=>TRAINS[k].includes(t))]; const kmh=J&&(J.japan||J.jpSign);
   const f=v=>kmh?(v*3.6).toFixed(1):v.toFixed(2), u=kmh?' km/h/s':' m/s²';
-  return L(`起動 ${f(t.acc)}・常用 ${f(t.svc)}・緊急 ${f(t.eb)}${u}${t.est?'（估計）':''}`,`Start ${f(t.acc)} · service ${f(t.svc)} · emergency ${f(t.eb)}${u}${t.est?' (est.)':''}`,`起動 ${f(t.acc)}・常用 ${f(t.svc)}・非常 ${f(t.eb)}${u}${t.est?'（推定）':''}`); };
+  return (t.cars?formationText(t)+' · ':'')+L(`起動 ${f(t.acc)}・常用 ${f(t.svc)}・緊急 ${f(t.eb)}${u}${t.est?'（估計）':''}`,`Start ${f(t.acc)} · service ${f(t.svc)} · emergency ${f(t.eb)}${u}${t.est?' (est.)':''}`,`起動 ${f(t.acc)}・常用 ${f(t.svc)}・非常 ${f(t.eb)}${u}${t.est?'（推定）':''}`); };
 let TRAIN = TRAINS[ROUTE.key][0];
 try{ const k=JSON.parse(localStorage.getItem('cabTrain_'+ROUTE.key)); const t=TRAINS[ROUTE.key].find(x=>x.key===k); if(t) TRAIN=t; }catch(e){}
-Object.assign(ROUTE,{power:TRAIN.power, brakeStep:TRAIN.brakeStep, ebDecel:TRAIN.ebDecel});
+function formationText(t){
+  return L(t.cars+' 輛',t.cars+' cars',t.cars+'両')+' · '+t.length+' m';
+}
+function configureTrain(t){
+  TRAIN=t;
+  Object.assign(ROUTE,{power:t.power, brakeStep:t.brakeStep, ebDecel:t.ebDecel});
+  if(TRA_LINE){
+    TRAIN_LEN=t.length;
+    Object.assign(ROUTE,{cars:t.cars,trainLen:t.length,train:t.name+' · '+formationText(t)});
+  }
+}
+configureTrain(TRAIN);
 /* 車站附近的觀光景點指示牌 */
 const SIGHTS = {
   '林口':['三井 OUTLET →'], '長庚醫院':['長庚醫院 ←'], '機場第一航廈':['出境大廳 →'],

@@ -87,10 +87,18 @@ function buildTut(){
         : AL ? L(`接下來自己開到終點<b>${sEnd}</b>吧。全線都是上坡：停在半路要用 <b>P3 以上</b>才爬得動；急彎會聽到車輪摩擦的尖聲。想複習隨時按 <kbd>?</kbd>。`,
                 `Drive on to <b>${sEnd}</b>. It’s uphill all the way: restarting on the slope needs <b>P3 or more</b>, and you’ll hear the wheels squeal on tight curves. Press <kbd>?</kbd> any time for the handbook.`,
                 `このまま終点の<b>${sEnd}</b>へ。ずっと上り勾配なので、坂の途中から発車するには <b>P3 以上</b>が必要。急カーブではフランジのきしみ音がします。<kbd>?</kbd> でいつでも操作説明を。`)
-        : L(`接下來自己開到<b>${sEnd}</b>換手吧。提醒：志學到平和之間有一架<b>閉塞號誌</b>，紅燈一定要停。想複習隨時按 <kbd>?</kbd> 看操作說明。`,
-            `Drive on to <b>${sEnd}</b>, where your shift hands over. Note: there is a <b>block signal</b> between Zhixue and Pinghe — always stop at red. Press <kbd>?</kbd> any time for the handbook.`,
-            `このまま<b>${sEnd}</b>まで運転して交代です。志学〜平和間には<b>閉塞信号機</b>があり、赤なら必ず停車。<kbd>?</kbd> でいつでも操作説明を開けます。`),
+        : L(`接下來自己開到<b>${sEnd}</b>換手吧。沿線<b>閉塞號誌</b>會隨前車移動。遇黃燈要先減至 45 km/h，紅燈前停車等候。想複習隨時按 <kbd>?</kbd> 看操作說明。`,
+            `Drive on to <b>${sEnd}</b>, where your shift hands over. Watch the <b>block signals</b>. Slow to 45 km/h by yellow and stop short of red. Press <kbd>?</kbd> any time for the handbook.`,
+            `このまま<b>${sEnd}</b>まで運転して交代です。沿線の<b>閉塞信号機</b>に注意。黄は 45 km/h 以下、赤は手前で停車。<kbd>?</kbd> でいつでも操作説明を開けます。`),
    cond:()=>true, last:true});
+  if(TRA_LINE) steps.splice(1,0,{
+    title:L('花蓮站開車燈','Hualien departure lamp','花蓮駅の発車合図灯'),hi:['#roSig'],
+    text:L('看左前方月台末端的「開車」燈。按「繼續」後等它亮起，再按 <kbd>C</kbd> 或點喚呼提示，確認「出發 All Right！」。沿途其他站等車長吹哨。',
+      'After Continue, wait for the lamp marked 開車 on the left platform. Press <kbd>C</kbd> or tap the call to confirm departure. At the other stops listen for the whistle.',
+      '左前方、ホーム端の「開車」灯に注目。「続ける」を押し、点灯したら <kbd>C</kbd> または喚呼ボタンで確認。途中駅では車掌の笛を待ちます。'),
+    doing:()=>S.depOK?L('按 C 或點喚呼提示','Press C or tap the call','C または喚呼ボタン'):departureWait(),
+    cond:()=>S.depOK && !S.cue
+  });
   return steps;
 }
 
@@ -133,10 +141,11 @@ function tutTick(){
   if(T_.state==='wait'){ if(!st.when || st.when()) tutShowHold(); return; }
   if(T_.state==='hold') return;
   if(st.cond()){ T_.i++; T_.state='wait'; tutHi([]); coachEl.hidden=true; tutTick(); return; }
+  if(S.cue?.key==='dep1'){ coachEl.hidden=true; return; }
   const msg=st.doing ? st.doing() : st.title;
   if(coachEl.dataset.msg!==msg){ coachEl.dataset.msg=msg; coachEl.hidden=false; coachEl.innerHTML=`<span class="eyebrow">${L('教學','Tutorial','チュートリアル')} ${T_.i+1}/${TUT_STEPS.length}</span><b>${msg}</b>`; }
 }
 
 /* 每條路線的教學看過（或跳過）一次之後，新手模式就不再自動開始 */
-function tutMarkDone(){ try{ localStorage.setItem('cabTut_'+ROUTE.key,'1'); }catch(e){} }
+function tutMarkDone(){ if(TRA_LINE) S.tut=false; try{ localStorage.setItem('cabTut_'+ROUTE.key,'1'); }catch(e){} }
 function tutSeen(){ try{ return localStorage.getItem('cabTut_'+ROUTE.key)==='1'; }catch(e){ return true; } }

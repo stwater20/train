@@ -93,7 +93,8 @@ function beginService(options){
     S.next=options.stop;
     const st=STATIONS[S.next];
     S.pos=st.pos-d; S.notch=S.eff=0;
-    S.sig={phase:3,aspect:'G',timer:0};
+    S.lead=null;
+    S.sig=signalAhead(S.pos,null);
     const minLimit=LIMITS.reduce((v,l)=>limitEnd(l)>S.pos&&l.s<=st.pos?Math.min(v,l.v):v,LINE_MAX);
     S.v=Math.min(48,minLimit*.88)/3.6;
     S.t=Math.max(0,st.arr-d/S.v-S.v/1.1);

@@ -124,7 +124,12 @@ function tourDrive(){
   const st=STATIONS[S.next], d=st?st.pos-S.pos:1e9, lim=currentLimit()/3.6;
   let vt=lim-1.2;
   for(const Lm of LIMITS){ if(Lm.s>S.pos){ const dd=Lm.s-S.pos; vt=Math.min(vt,Math.sqrt(Math.max(0,(Lm.v/3.6-1.2))**2+2*0.5*Math.max(0,dd-25))); } }
-  if(SIGNAL_POS<1e8 && S.sig.aspect==='R' && SIGNAL_POS>S.pos) vt=Math.min(vt,Math.sqrt(2*0.5*Math.max(0,SIGNAL_POS-S.pos-25)));
+  const sg=S.sig;
+  if(sg.aspect==='R'||sg.aspect==='Y'){
+    const target=sg.aspect==='R'?0:45/3.6-1.2;
+    const brake=Math.min(.48,brakingAt(TRAIN,8,ENV.rain)*.46);
+    vt=Math.min(vt,Math.sqrt(target*target+2*brake*Math.max(0,sg.pos-S.pos-25)));
+  }
   // 進站時用剩餘距離推算目標車速，按坡度、車型及雨天制動力換算檔位。
   const decel=Math.min(.52,brakingAt(TRAIN,8,ENV.rain)*.46);
   const approach=Math.sqrt(2*decel*Math.max(0,d));
@@ -132,7 +137,7 @@ function tourDrive(){
   vt=Math.min(vt,approach);
   let n;
   if(S.doors || !S.depOK) n=-4;
-  else if(d<.45) n=-4;
+  else if(d<.45 || (sg.aspect==='R' && sg.pos-S.pos<=25)) n=-4;
   else if(S.t<(S.autoNext||0)) n=S.notch;
   else {
     S.autoNext=S.t+.2;

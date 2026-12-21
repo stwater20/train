@@ -109,13 +109,25 @@ function hud(now){
   if(S.yellowUntil>0 && p<S.yellowUntil && lim===45) sub=L('黃燈注意運轉','Yellow: caution','注意運転');
   el.limitSub.textContent=sub;
   el.limit.classList.toggle('warn',S.v*3.6>lim+1);
-  const dSig=SIGNAL_POS-p;
+  const dSig=S.sig.pos-p;
   if(ROUTE.mrt){
     el.sig.className='lamp '+(S.doors?'Y':'G');
     el.sig.lastChild.textContent=S.doors?L('開門','Open','開扉'):L('關妥','Closed','閉扉');
     el.sigSub.textContent=S.doors?L('動力鎖定','Power locked','力行不可'):L('動力允許','Power enabled','力行可');
-  }else if(dSig>0 && dSig<1600){ el.sig.className='lamp '+S.sig.aspect; el.sig.lastChild.textContent=SIGNAME[S.sig.aspect]; el.sigSub.textContent=L('第 32 號閉塞號誌 · ','Block signal 32 · ','第32号閉塞信号 · ')+Math.round(dSig)+' m'; }
-  else { el.sig.className='lamp'; el.sig.lastChild.textContent='—'; el.sigSub.textContent= dSig<=0 ? L('已通過','Passed','通過済み') : L('前方無號誌','No signal ahead','前方に信号なし'); }
+  }else if(usesDispatchLamp() && !S.practice && !S.depPen && p<STATIONS[S.next-1].pos+18){
+    el.sig.className='lamp'+(dispatchLit()?' G':'');
+    el.sig.lastChild.textContent=L('開車燈','Dispatch','発車灯');
+    el.sigSub.textContent=dispatchLit()?L('亮燈，可發車','Clear to depart','点灯・発車可'):L('等待亮燈','Wait for light','点灯待ち');
+  }else if(S.sig.aspect){
+    const n=S.sig.number;
+    el.sig.className='lamp '+S.sig.aspect;
+    el.sig.lastChild.textContent=SIGNAME[S.sig.aspect];
+    el.sigSub.textContent=S.spad?L('等待出清','Block occupied','開通待ち'):L('閉塞 '+n,'Block '+n,'第'+n+'閉塞')+' · '+Math.ceil(dSig)+' m';
+  }else{
+    el.sig.className='lamp';
+    el.sig.lastChild.textContent='—';
+    el.sigSub.textContent=BLOCKS.length?L('已通過','Passed','通過済み'):L('前方無號誌','No signal ahead','前方に信号なし');
+  }
   const items=[];
   activeLimits().forEach(Lm=>{ const d=Lm.s-p; if(Lm.s>0 && d>0 && d<900) items.push([d,L('限速 ','Limit ','制限 ')+Lm.v]); });
   if(dSig>0 && dSig<900) items.push([dSig,L('號誌 ','Signal ','信号 ')+SIGNAME[S.sig.aspect]]);
@@ -139,7 +151,8 @@ function hud(now){
   el.hSpd.textContent=Math.round(S.v*3.6);
   el.hSpd.classList.toggle('warn',S.v*3.6>lim+1);
   // 下一個（比現在低的）速限與距離
-  const nl=activeLimits().filter(Lm=>Lm.s>p && Lm.s-p<1200 && Lm.v<lim).sort((a,b)=>a.s-b.s)[0];
+  let nl=activeLimits().filter(Lm=>Lm.s>p && Lm.s-p<1200 && Lm.v<lim).sort((a,b)=>a.s-b.s)[0];
+  if(S.sig.aspect==='Y' && dSig<1200 && lim>45 && (!nl || S.sig.pos<nl.s)) nl={s:S.sig.pos,v:45};
   el.hNL.hidden=!nl; if(nl){ el.hNLv.textContent=nl.v; el.hNLd.textContent=Math.round(nl.s-p)+' m'; }
   // 手機版畫面上的小儀表：下一站、檔位、停車誤差
   if(st){ el.hEta.textContent=fmtClock(BASE_CLOCK+st.arr).slice(0,5); el.hEtaLab.textContent=L('預定到達','Due','到着予定'); const sl=st.arr-S.t;
@@ -151,8 +164,15 @@ function hud(now){
   const waiting=!S.depOK && !S.doors && S.v<.01 && !ROUTE.mrt && !S.tour;
   const platform=st ? platformName(st) : '';
   el.hErrBox.classList.toggle('on',!S.doors && !canOpen && (!el.ptr.hidden || !el.pred.hidden));
+  // Small screens hide the desktop signal card. Use the space beside the ETA
+  // until the station stopping gauge takes over.
+  const aspect=dispatchLit()?'G':(dSig<900 && (!st || st.pos>p+dSig))?S.sig.aspect:null;
+  const signalInfo=S.spad?L('等待出清','Occupied','開通待ち'):dispatchLit()?L('開車燈亮','Lamp lit','合図灯点灯'):aspect?SIGNAME[aspect]+' '+Math.ceil(dSig)+' m':platform;
   el.hErrBox.toggleAttribute('data-wait',waiting || canOpen);
-  el.hErrBox.dataset.info=S.doors ? L('上下車中','Boarding','乗降中') : waiting ? L('等發車信號','Wait for signal','合図待ち') : canOpen ? L('可開門','Open doors','開扉可') : platform;
+  el.hErrBox.dataset.aspect=(!S.doors && !waiting && !canOpen && aspect)||'';
+  el.hErrBox.dataset.info=S.doors ? L('上下車中','Boarding','乗降中') :
+    waiting ? (usesDispatchLamp()?L('等開車燈','Wait for lamp','点灯待ち'):L('等發車信號','Wait for signal','合図待ち')) :
+    canOpen ? L('可開門','Open doors','開扉可') : signalInfo;
   el.bDoor.classList.toggle('ready',canOpen);
   el.bDoor.classList.toggle('boarding',S.doors);
   el.bDoor.firstChild.textContent = S.doors ? L('關門倒數 ','Closing in ','閉扉まで ')+Math.ceil(S.dwell)+' s' : L('開門','Doors','ドア開');

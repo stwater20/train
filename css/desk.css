@@ -103,7 +103,9 @@ body.playing #bDoor.boarding kbd{display:none}
 .playing .hud-err:not(.on){opacity:1}
 .playing .hud-err:not(.on) .bar{display:none}
 .playing .hud-err:not(.on):after{content:attr(data-info);display:block;font-size:12px;font-weight:600;text-align:center;line-height:1.28;color:#bed5df}
-.playing .hud-err[data-wait]:after{color:#ffcb72}
+.playing .hud-err[data-wait]:after,.playing .hud-err[data-aspect="Y"]:after{color:#ffcb72}
+.playing .hud-err[data-aspect="R"]:after{color:#ff998c}
+.playing .hud-err[data-aspect="G"]:after{color:#79e8b3}
 .playing .hud .hud-dist .warn{color:#ff9285}
 .playing .hud #hNextLab,.playing .hud #hDistLab,.playing .hud #hEtaLab{color:#b7cbd4}
 @media(max-width:360px){.playing .hud-err:not(.on):after{font-size:10px}}

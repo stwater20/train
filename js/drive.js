@@ -7,7 +7,7 @@ const DUI = (()=>{ const b=document.createElement('button'); b.type='button'; b.
 
 /* 喚呼的內容（播出語言照路線：日本線日語，台灣線國語） */
 const CALLS={
-  dep:  ()=>({zh:'出發 進行！', ja:'出発進行！', en:'Departure — proceed!', pts:5}),
+  dep:  ()=>TRA_LINE?{zh:'出發 All Right！',ja:'出発 All Right！',en:'Departure, all right!',pts:5}:({zh:'出發 進行！', ja:'出発進行！', en:'Departure — proceed!', pts:5}),
   lim:  v=>({zh:`限速 ${v}！`, ja:`制限 ${v}！`, en:`Limit ${v}!`, pts:3}),
   sig:  a=>({zh:{G:'號誌 綠燈 進行！',Y:'號誌 黃燈 注意！',R:'號誌 紅燈 停車！'}[a], ja:{G:'進行！',Y:'注意！',R:'停止！'}[a], en:{G:'Signal green — proceed!',Y:'Signal yellow — caution!',R:'Signal red — stop!'}[a], pts:5}),
   stop: ()=>({zh:'停車位置 好！', ja:'停止位置よし！', en:'Stop position — OK!', pts:3}),
@@ -16,7 +16,7 @@ const CALLS={
 const callText=c=> DJP ? (LANG==='en'?c.en:c.ja) : (LANG==='en'?c.en:LANG==='ja'?c.ja:c.zh);
 
 function driveStart(){
-  S.depOK = !!(ROUTE.mrt||S.practice||S.tut); S.depHold = S.depOK?0:1.6; S.depPen=false;
+  S.depOK = !!(ROUTE.mrt||S.practice||(S.tut&&!TRA_LINE)); S.depHold = S.depOK?0:1.6; S.depPen=false;
   S.calls={ok:0,tot:0}; S.cue=null; S.cueSeen={};
   S.comfort=100; S.cmfNote=0; S._pa=0; S._pv=0; S.ebSeen=false;
   S.obs=null;
@@ -29,7 +29,9 @@ function driveStart(){
 
 /* 指差喚呼：顯示提示，在時間內按 C（或點提示）就加分 */
 function cueShow(key,c,until){
-  if(S.practice || S.tut || S.tour || S.cueSeen[key]) return; S.cueSeen[key]=true;
+  if(S.practice || S.tour || S.cueSeen[key]) return;
+  if(S.tut && !(TRA_LINE && key==='dep1')) return;
+  S.cueSeen[key]=true;
   S.cue={key,c,until}; S.calls.tot++;
   DUI.innerHTML=`<span class="ci">👉</span><span class="ct"><small>${L('指差喚呼','Point & call','指差喚呼')}</small><b>${callText(c)}</b></span><kbd>C</kbd>`;
   DUI.hidden=false; DUI.classList.remove('done');
@@ -42,15 +44,30 @@ function driveCall(){
   DUI.classList.add('done'); DUI.querySelector('kbd').textContent='+'+c.pts;
   if(typeof voiceOn!=='undefined' && voiceOn && 'speechSynthesis' in window){ try{ speak(DJP?c.ja:c.zh, DJP?'ja-JP':'zh-TW'); }catch(e){} }
   if(typeof camClick==='function') try{ camClick(); }catch(e){}
-  const k=S.cue.key; S.cue=null; setTimeout(()=>{ if(!S.cue) DUI.hidden=true; },900);
+  const k=S.cue.key; S.cue=null;
+  if(S.tut) DUI.hidden=true;
+  else setTimeout(()=>{ if(!S.cue) DUI.hidden=true; },900);
   if(S.calls.ok===S.calls.tot && S.calls.tot>=6 && typeof unlockAch==='function') unlockAch('calls');
   return k;
 }
 
-/* 發車：關門後要等車掌的發車信號（日本：發車蜂鳴器；台灣：車掌哨音） */
+// The platform dispatch indicator is independent of the main-line signals.
+function usesDispatchLamp(){
+  return !!STATIONS[S.next-1]?.dispatchLamp;
+}
+function dispatchLit(){
+  return usesDispatchLamp() && !S.doors && S.depOK && !S.depPen && !S.practice &&
+    S.phase==='run' && S.pos<STATIONS[S.next-1].pos+18;
+}
+function departureWait(){
+  if(usesDispatchLamp()) return L('等待月台末端開車燈亮起','Wait for the platform departure lamp','ホーム端の発車合図灯の点灯を待つ');
+  if(TRA_LINE) return L('等待車長哨音','Wait for the conductor’s whistle','車掌の笛を待つ');
+  return L('等待車掌發車信號','Wait for the departure signal','車掌の発車合図をお待ちください');
+}
 function driveCanPower(){
+  if(TRA_LINE && S.tut && S.cue?.key==='dep1') return false;
   if(S.tour || S.depOK || S.v>1) return true;
-  if(DIFF.guide){ toast(L('🔰 等車掌的發車信號再起步','🔰 Wait for the conductor’s departure signal','🔰 車掌の発車合図を待ちましょう')); return false; }
+  if(DIFF.guide || (TRA_LINE && S.tut)){ toast(departureWait()); return false; }
   if(!S.depPen){ S.depPen=true; penal(15,'dep',L('未等發車信號就起步','Moved off before the departure signal','発車合図の前に起動')); }
   S.depOK=true; return true;
 }
@@ -61,8 +78,9 @@ function driveDoorsClosed(){
 }
 function departSignal(){
   S.depOK=true;
-  toast(DJP?L('車掌發車信號（蜂鳴器）：可以發車','Conductor’s buzzer: clear to depart','車掌から発車合図（ブザー）'):L('車掌吹哨：可以發車','Conductor’s whistle: clear to depart','車掌の笛：発車できます'),'good');
-  if(typeof sfxOn!=='undefined' && sfxOn){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const t=actx.currentTime, g=actx.createGain(); g.connect(actx.destination);
+  const lamp=usesDispatchLamp();
+  toast(lamp?L('開車燈亮，可以發車','Departure lamp lit. Clear to depart.','発車合図灯が点灯、発車できます'):DJP?L('車掌發車信號（蜂鳴器）：可以發車','Conductor’s buzzer: clear to depart','車掌から発車合図（ブザー）'):L(TRA_LINE?'車長吹哨，可以發車':'車掌吹哨：可以發車','Conductor’s whistle: clear to depart','車掌の笛：発車できます'),'good');
+  if(!lamp && typeof sfxOn!=='undefined' && sfxOn){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const t=actx.currentTime, g=actx.createGain(); g.connect(actx.destination);
     if(DJP){ [0,0.32].forEach(d=>{ const o=actx.createOscillator(); o.type='square'; o.frequency.value=330; const og=actx.createGain(); og.gain.setValueAtTime(0,t+d); og.gain.linearRampToValueAtTime(0.035,t+d+0.01); og.gain.setValueAtTime(0.035,t+d+0.2); og.gain.linearRampToValueAtTime(0,t+d+0.22); o.connect(og); og.connect(g); o.start(t+d); o.stop(t+d+0.25); }); }
     else { const o=actx.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(2900,t); const lfo=actx.createOscillator(), ld=actx.createGain(); lfo.frequency.value=28; ld.gain.value=140; lfo.connect(ld); ld.connect(o.frequency);
       g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.05,t+0.03); g.gain.setValueAtTime(0.05,t+0.55); g.gain.linearRampToValueAtTime(0,t+0.62); o.connect(g); o.start(t); lfo.start(t); o.stop(t+0.65); lfo.stop(t+0.65); } }catch(e){} }
@@ -77,13 +95,17 @@ function driveStep(dt,prev){
   // 發車信號
   if(!ROUTE.mrt && !S.depOK && !S.doors){ S.depHold-=dt; if(S.depHold<=0) departSignal(); }
   // 喚呼提示：過期就收起來
-  if(S.cue){ const u=S.cue.until; if((u.t && S.t>u.t) || (u.pos && S.pos>u.pos) || (u.fn && u.fn())) cueClear(); }
+  if(S.cue){ const u=S.cue.until; if((u.aspect && (S.sig.aspect!==u.aspect || S.sig.pos!==u.pos)) || (u.t && S.t>u.t) || (u.pos && S.pos>u.pos) || (u.fn && u.fn())) cueClear(); }
   if(!S.cue && !S.doors){
     // 速限標
     const lim=currentLimit(); const Lm=activeLimits().find(x=>x.s>S.pos && x.s-S.pos<220 && x.s-S.pos>25 && x.v<lim);
     if(Lm) cueShow('lim'+Lm.s, CALLS.lim(Lm.v), {pos:Lm.s});
     // 號誌（花東線閉塞號誌）
-    else if(SIGNAL_POS<1e8 && SIGNAL_POS-S.pos<450 && SIGNAL_POS-S.pos>30) cueShow('sig', CALLS.sig(S.sig.aspect), {pos:SIGNAL_POS});
+    else if(S.depOK && S.sig.aspect && S.sig.pos<STATIONS[S.next]?.pos &&
+            S.sig.pos-S.pos<(S.sig.aspect==='G'?420:760) && S.sig.pos>S.pos){
+      const {pos,aspect}=S.sig;
+      cueShow('sig'+pos+aspect, CALLS.sig(aspect), {pos,aspect});
+    }
     // 停車後
     else { const st=STATIONS[S.next]; if(st && S.v<0.01 && Math.abs(S.pos-st.pos)<15 && S.depOK) cueShow('stop'+S.next, CALLS.stop(), {fn:()=>S.doors}); }
   }
