@@ -65,6 +65,7 @@ function careerHTML(){
       <p class="earned">${L('已完成 '+load('cabRuns',0)+' 班。每趟正式班次至少可得 20 XP，專業模式的分數乘 1.3 再取整數。行車任務每新增一顆星，再得 60 XP。',load('cabRuns',0)+' runs completed. Earn at least 20 XP per scored run. Pro multiplies the score by 1.3 before rounding. Each new mission star adds 60 XP.',load('cabRuns',0)+' 回完走。通常乗務は最低20 XP。上級は得点を1.3倍し四捨五入します。ミッションの新しい星ごとに60 XPを加算します。')}</p>
       <a class="guide-ref" href="${LANG_PATH[LANG]}careers/">${L('遊戲職級與台日鐵路實際職務有何不同？','Compare game levels with real railway jobs','ゲームのランクと実際の鉄道の仕事を比較')}</a>
       <ol class="career-path">${ladder}</ol>
+      <button type="button" class="book-go" data-dialog="book">${L('每日勤務','Daily duty','本日の乗務')} · ${runBook.streak()} ${L('天','days','日')}</button>
       ${dutiesCollection()}
     </section>
     <section data-page="1" hidden>
@@ -87,7 +88,7 @@ function bindCareer(area,dialog){
     if(b.dataset.log==='3'&&!panel.dataset.loaded){
       panel.textContent=L('載入中…','Loading…','読込中…');
       try{
-        const m=await import('./progress-backup.js?v=2026122113');
+        const m=await import('./progress-backup.js?v=2026122203');
         if(dialog.open&&panel.isConnected&&!panel.dataset.loaded){m.mount(panel,dialog);panel.dataset.loaded='1';}
       }catch{panel.textContent=L('備份工具載入失敗，請確認連線再試。','Check your connection and try again.','通信環境をご確認のうえ、再度お試しください。');}
     }

@@ -104,8 +104,9 @@ function platformName(st){return st.plat==='I'?L('右側月台','Right platform'
 function beginService(options){
   const mode=options.mode||'regular';
   buildSchedule(DIFF.timeK,TRAIN,ENV,mode);
-  const capacity=ROUTE.cars*(ROUTE.mrt?150:ROUTE.key==='alishan'?42:100);
-  S.job={mode,ride:options.ride,capacity,load:Math.round(capacity*(mode==='peak' ? .87 : .38)),coast:0,alighted:0,
+  const passengerCars=TRAIN.key==='ap2000'?4:ROUTE.cars;
+  const capacity=passengerCars*(ROUTE.mrt?150:ROUTE.key==='alishan'?42:100);
+  S.job={mode,ride:options.ride,capacity,passengerCars,load:Math.round(capacity*(mode==='peak' ? .87 : .38)),coast:0,alighted:0,
     violations:[],wrong:[],confirmed:0,brakeAt:null,limits:mode==='works'?[...LIMITS,...workZones].sort((a,b)=>a.s-b.s):LIMITS};
   S.practice=mode==='practice';
   if(S.practice){
@@ -163,7 +164,7 @@ function serviceStop(){
   const off=last?j.load:Math.round(j.load*(.18+.12*(S.next%3)));
   const waiting=last?0:Math.round(j.capacity*(j.mode==='peak' ? .36 : .21)*(1+.22*Math.sin(S.next*3.7)));
   const on=Math.min(waiting,j.capacity-j.load+off);
-  if(j.mode==='peak') S.dwell=Math.max(S.dwell,Math.min(20,5+Math.ceil((off+on)/ROUTE.cars/7)));
+  if(j.mode==='peak') S.dwell=Math.max(S.dwell,Math.min(20,5+Math.ceil((off+on)/j.passengerCars/7)));
   j.exchange={off,on,from:j.load,duration:S.dwell};
   j.load+=on-off; j.alighted+=off;
   Object.assign(S.log.at(-1),{off,on,brakeAt:j.brakeAt});
@@ -194,8 +195,8 @@ function serviceProgress(){
 function serviceHud(){
   const j=S.job;
   if(!j || S.tour || S.phase!=='run') return;
-  const label=serviceLabels[j.mode]||L('一般班次','Local','通常運転');
-  const status=S.doors?'−'+j.exchange.off+' / +'+j.exchange.on+' · '+Math.ceil(S.dwell)+' s':serviceProgress();
+  const label=S.incident?runBook.names[S.incident.event]:serviceLabels[j.mode]||L('一般班次','Local','通常運転');
+  const status=S.doors?'−'+j.exchange.off+' / +'+j.exchange.on+' · '+Math.ceil(S.dwell)+' s':S.incident?runBook.status():serviceProgress();
   const comfort=serviceLabels.comfort+' '+Math.round(S.comfort??100);
   const loadText=serviceLabels.aboard+' '+onboard();
   const strip=$('tripStrip');

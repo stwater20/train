@@ -8,7 +8,12 @@ function load(key,def){ try{ const v=localStorage.getItem(key); if(v==null) retu
     if(typeof def==='number' && (!Number.isFinite(d)||Math.abs(d)>Number.MAX_SAFE_INTEGER))return def;
     if(def && typeof def==='object' && (!d||typeof d!=='object'||Array.isArray(d)!==Array.isArray(def)))return def;
     return d; }catch(e){ return def; } }
-function save(key,v){ try{ localStorage.setItem(key,JSON.stringify(v)); }catch(e){} }
+// Watching another run may change the viewer's settings, never their record.
+function observingRun(){ return !!(S?.liveLink||S?.replay); }
+function save(key,v){
+  if(/^cab(?:Ach|Flags|Stamps|Best|XP|Runs|TrainSeen|Streak|EnvDone|EnvSeen|Tours|Duties|Practice)/.test(key)&&observingRun())return;
+  try{ localStorage.setItem(key,JSON.stringify(v)); }catch(e){}
+}
 
 /* ---------- achievements ---------- */
 const ACHS=[
@@ -62,7 +67,7 @@ function rankHTML(xp,gain){
 let ACH=load('cabAch',{});
 let lastNew=[];
 function unlockAch(id){
-  if(S.practice) return false;
+  if(S.practice||observingRun()) return false;
   if(ACH[id]) return false;
   ACH[id]=Date.now(); save('cabAch',ACH); lastNew.push(id);
   const a=ACHS.find(x=>x.id===id);
@@ -96,10 +101,15 @@ function caption(icon,text){
 /* m = {zh, en, ja}；radio=true 表示行車調度無線電，只出字幕不播語音 */
 /* cap=false：只播語音、不上字幕（歡迎詞、禮儀這類比較長的廣播） */
 function annSay(m, radio, cap){
-  if(cap!==false) caption(radio?'📻':'📢', (LANG==='en'?m.en : LANG==='ja'?(m.ja||m.en) : m.zh).replace(/^【[^】]*】/,''));
+  if(cap!==false) caption(radio?'📻':'📢', (m[LANG]||m.zh||m.en||m.ja||'').replace(/^【[^】]*】/,''));
   if(radio || !voiceOn || !('speechSynthesis' in window)) return;
-  // 台灣路線：國語＋英語；日本路線：只播日語
-  try{ speechSynthesis.cancel(); if(NATIVE==='ja') speak(m.ja,'ja-JP'); else { speak(m.zh,'zh-TW'); if(m.en) speak(m.en,'en-US'); } }catch(e){}
+  // Keep the route's own PA first, then a translation when appropriate.
+  try{
+    speechSynthesis.cancel();
+    speak(m[NATIVE],NATIVE==='ja'?'ja-JP':'zh-TW');
+    const second=LANG!==NATIVE?LANG:NATIVE==='zh'?'en':null;
+    if(second&&m[second]&&m[second]!==m[NATIVE])speak(m[second],second==='en'?'en-US':second==='ja'?'ja-JP':'zh-TW');
+  }catch(e){}
 }
 /* 語音：挑對的聲音（中文優先台灣國語），手機第一次要在點擊時先「暖機」才會出聲 */
 let VOICES=[];
@@ -118,29 +128,28 @@ function pickVoice(lang){
 }
 function speak(txt,lang){ if(!txt) return; const u=new SpeechSynthesisUtterance(txt); u.lang=lang; const v=pickVoice(lang); if(v) u.voice=v; u.rate=lang.startsWith('ja')?1.0:0.95; speechSynthesis.speak(u); }
 function unlockSpeech(){ if(!voiceOn || !('speechSynthesis' in window)) return; try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){} }
-const nm = st => ({zh:st.name, en:st.en, ja:st.ja||st.name});
+const nm = st => ({zh:st.name, en:st.en||st.code||st.name, ja:st.ja||st.name});
 const ANN = {
   welcome(){ const n=nm(STATIONS[1]), t=ROUTE.dest?{zh:ROUTE.dest.name,ja:ROUTE.dest.ja,en:ROUTE.dest.en}:nm(STATIONS[STATIONS.length-1]);
-    if(ROUTE.metro) return {zh:`歡迎搭乘${ROUTE.name}${ROUTE.planned?'模擬列車':''}，開往${t.zh}，下一站${n.zh}。`};
+    if(ROUTE.metro) return {zh:`歡迎搭乘${ROUTE.name}${ROUTE.planned?'模擬列車':''}，開往${t.zh}，下一站${n.zh}。`,en:`This train is bound for ${t.en}. The next stop is ${n.en}.`,ja:`${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='yamanote')return {ja:'山手線内回り、上野・池袋方面行きです。次は神田です。',en:'Yamanote Line inner loop for Ueno and Ikebukuro. Next stop, Kanda.',zh:'山手線內環，往上野、池袋方向。下一站，神田。'};
     if(ROUTE.key==='chuo')return {ja:'中央線快速、高尾行きです。次は神田です。',en:'Chuo Line Rapid for Takao. Next stop, Kanda.',zh:'中央線快速，開往高尾。下一站，神田。'};
-    if(ROUTE.key==='haneda'||ROUTE.key==='shinkansen') return {ja:`${ROUTE.name}、${t.ja}行きです。次は${n.ja}です。`,en:`This train is bound for ${t.en}. Next stop, ${n.en}.`,zh:`本列車開往${t.zh}，下一站，${n.zh}。`};
+    if(ROUTE.key==='haneda'||ROUTE.key==='shinkansen') return {ja:`${ROUTE.key==='haneda'?'京急空港線':'東海道新幹線'}、${t.ja}行きです。次は${n.ja}です。`,en:`This train is bound for ${t.en}. Next stop, ${n.en}.`,zh:`本列車開往${t.zh}，下一站，${n.zh}。`};
     if(ROUTE.japan) return {ja:`本日も江ノ電をご利用いただきまして、ありがとうございます。この電車は${t.ja}行きです。次は${n.ja}です。`, en:`Thank you for riding the Enoden. This train is bound for ${t.en}. The next station is ${n.en}.`, zh:`感謝您今天搭乘江之電。本列車開往${t.zh}，下一站${n.zh}。`};
     if(ROUTE.key==='keikyu') return {ja:`本日も京急線をご利用いただきまして、ありがとうございます。この電車は普通、浦賀行きです。次は${n.ja}です。`, en:`This is a local train bound for Uraga. The next station is ${n.en}, station number ${STATIONS[1].no}.`, zh:`感謝搭乘京急線。本列車為普通車，開往浦賀，下一站${n.zh}。`};
     if(ROUTE.key==='keiyo') return {ja:`本日もJR東日本をご利用いただきまして、ありがとうございます。この電車は京葉線、各駅停車、蘇我行きです。次は${n.ja}です。`, en:`This is the Keiyō Line local train bound for Soga. The next station is ${n.en}.`, zh:`感謝搭乘 JR 東日本。本列車為京葉線各站停車，開往蘇我，下一站${n.zh}。`};
     if(THSR) return {zh:`歡迎搭乘台灣高鐵。本班列車開往左營，下一站，${n.zh}。`,en:`Welcome aboard Taiwan High Speed Rail to Zuoying. The next stop is ${n.en}.`,ja:`台湾高鉄、左営行きです。次は${n.ja}です。`};
+    if(TRAIN.key==='emu3000') return {zh:`歡迎搭乘臺鐵自強號，本列車開往${t.zh}，下一站，${n.zh}。`,en:`Welcome aboard the Tze-Chiang Express to ${t.en}. Next stop, ${n.en}.`,ja:`自強号、${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='airport') return {zh:`歡迎搭乘桃園機場捷運，本列車為普通車，開往${t.zh}，下一站${n.zh}。`, en:`Welcome aboard the Taoyuan Airport MRT. This commuter train is bound for ${t.en}. The next station is ${n.en}.`, ja:`桃園空港MRTをご利用いただきありがとうございます。この電車は普通車、${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='tamsui') return {zh:`歡迎搭乘台北捷運，本列車開往${t.zh}，下一站${n.zh}。`, en:`Welcome aboard the Taipei Metro. This train is bound for ${t.en}. The next station is ${n.en}.`, ja:`台北MRTをご利用いただきありがとうございます。この電車は${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='alishan') return {zh:`歡迎搭乘阿里山林業鐵路祝山線${ENV.key==='dawn'?'日出列車':''}。沿途坡陡彎多，請坐穩扶好；山上氣溫低，請注意保暖。下一站${n.zh}。`, en:`Welcome aboard the Alishan Forest Railway Zhushan Line. The line is steep and curvy, so please stay seated, and keep warm in the mountain air. The next station is ${n.en}.`, ja:`阿里山森林鉄道 祝山線にご乗車ありがとうございます。急勾配と急カーブが続きますので、お席にお掛けください。山の上は冷えますので暖かくしてお過ごしください。次は${n.ja}です。`};
     return {zh:`各位旅客您好，歡迎搭乘臺鐵區間車。本列車開往${t.zh}，下一站${n.zh}。車門關閉時請勿強行上下車。`, en:`Welcome aboard this Taiwan Railway local train to ${t.en}. The next station is ${n.en}.`, ja:`台湾鉄道の区間車をご利用いただきありがとうございます。この列車は${t.ja}行きです。次は${n.ja}です。`}; },
   next(st,last){ const n=nm(st); if(ROUTE.continues) last=false;
-    if(ROUTE.metro) return {zh:`下一站，${last?'終點站':''}${n.zh}。`};
     if(ROUTE.key==='keikyu') return {ja:`次は${n.ja}、${n.ja}。`, en:`The next station is ${n.en}, station number ${st.no}.`, zh:`下一站，${n.zh}。`};
     if(ROUTE.key==='keiyo') return {ja:`次は${n.ja}、${n.ja}。`, en:`The next station is ${n.en}.`, zh:`下一站，${n.zh}。`};
-    if(ROUTE.japan) return {ja:`次は${last?'終点、':''}${n.ja}です。`, en:`The next station is ${n.en}${last?', the last stop':''}.`, zh:`下一站，${last?'終點':''}${n.zh}。`};
+    if(ROUTE.japan||ROUTE.jpSign) return {ja:`次は${last?'終点、':''}${n.ja}です。`, en:`The next station is ${n.en}${last?', the last stop':''}.`, zh:`下一站，${last?'終點':''}${n.zh}。`};
     return {zh:`下一站，${n.zh}${last?'，本列車終點站':''}。`, en:`The next station is ${n.en}${last?', the terminal station':''}.`, ja:`次は${last?'終点、':''}${n.ja}です。`}; },
   approach(st,last){ const n=nm(st);
-    if(ROUTE.metro) return {zh:`即將抵達${last?'終點站':''}${n.zh}，下車時請小心月台間隙。`};
     if(ROUTE.tokyoJR||ROUTE.key==='shinkansen'||ROUTE.key==='haneda') return {ja:`まもなく、${last&&!ROUTE.continues?'終点、':''}${n.ja}です。`,en:`Approaching ${n.en}.`,zh:`即將抵達${n.zh}。`};
     if(ROUTE.key==='keikyu') return st.overtake
       ? {ja:`まもなく${n.ja}です。この電車は、快特の待ち合わせのため、しばらく停車いたします。`, en:`We will soon arrive at ${n.en}. This train will wait here for a limited express to pass.`, zh:`即將抵達${n.zh}。本列車在此等候快特通過，將停車一段時間。`}
@@ -167,7 +176,7 @@ const ANN = {
     if(ROUTE.key==='alishan') return {zh:'沿途彎道多，請勿將頭手伸出窗外，也請小心不要讓物品掉出車外。', en:'There are many curves ahead. Please keep your head and hands inside the windows and take care not to drop anything outside.', ja:'カーブが続きます。窓から顔や手を出さないでください。物を落とさないようご注意ください。'};
     return {zh:'為了您的安全，行車中請勿倚靠車門，並請照顧好身邊的小朋友。', en:'For your safety, please do not lean against the doors while the train is moving, and keep an eye on young children.', ja:'安全のため、走行中はドアに寄りかからないでください。お子様から目を離さないようお願いします。'}; },
   transfer(st){
-    if(st.transfer&&!ROUTE.planned) return {zh:`轉乘${st.transfer}的旅客請在本站下車。`};
+    if(st.transfer&&!ROUTE.planned) return {zh:`轉乘${st.transfer}的旅客請在本站下車。`,en:`Change here for ${st.transfer}.`,ja:`${st.transfer}はお乗り換えです。`};
     const T={ '機場第一航廈':{zh:'前往第一航廈的旅客請在本站下車，搭乘飛機的旅客請預留報到時間。',en:'Passengers for Terminal 1, please get off here. If you are flying today, please allow time to check in.',ja:'第一ターミナルをご利用のお客様はお降りください。ご搭乗のお客様はお早めに手続きを。'},
               '江之島':{ja:'湘南モノレールはお乗り換えです。',en:'Please change here for the Shonan Monorail.',zh:'轉乘湘南單軌電車的旅客請在本站下車。'},
               '舞濱':{ja:'ディズニーリゾートラインはお乗り換えです。',en:'Please change here for the Disney Resort Line.',zh:'轉乘迪士尼度假區線的旅客請在本站下車。'},
@@ -181,8 +190,21 @@ function extrasTick(dt){
   if(S.phase!=='run' || S.paused || S.coachHold) return;
   const A=S.ann||(S.ann={t:0, welcomed:false, appr:{}, alt:{}, lateSaid:-999, sig:0, street:false});
   A.t+=dt;
-  if(!S.practice && !A.welcomed && A.t>4){ A.welcomed=true; annSay(ANN.welcome(),false,false); }
+  // Original short departure cues. Avoid competing with the door warning.
+  if(!S.practice && A.departAt===undefined){
+    A.departAt=0;
+    if(!S.doors&&S.next===1&&S.pos<20)platformChime(true);
+  }
+  if(S.doors&&S.next<STATIONS.length-1&&S.dwell<5.7&&A.departAt!==S.next){
+    A.departAt=S.next;
+    if(S.dwell>3.5)platformChime(true);
+  }
+  if(!S.practice && !A.welcomed && A.t>4 && S.next===1 && !S.doors&&!A.appr[1]){ A.welcomed=true; annSay(ANN.welcome(),false,false); }
   const st=STATIONS[S.next];
+  if(A.lateMinutes&&S.t-A.lateSaid>7){
+    if(!S.doors&&!A.appr[S.next])annSay(ANN.late(A.lateMinutes));
+    A.lateMinutes=0;
+  }
   if(st && !S.doors && !A.appr[S.next]){ const d=st.pos-S.pos; if(S.v>1 && d>0 && d<Math.max(150,S.v*22)){ A.appr[S.next]=true; annSay(ANN.approach(st, S.next===STATIONS.length-1)); } }
   if(ROUTE.key==='alishan') [2300,2400].forEach(m=>{ if(!A.alt[m] && altitude(S.pos)>=m){ A.alt[m]=true; annSay(ANN.altitude(m)); } });
   if(S.sig.aspect==='R' && S.sig.pos-S.pos<1200 && A.sig!==S.sig.number){
@@ -192,27 +214,13 @@ function extrasTick(dt){
   // 關門前 3 秒：關門廣播
   if(S.doors && S.dwell<3.4 && A.doorAt!==S.next && S.next<STATIONS.length-1){ A.doorAt=S.next; annSay(ANN.doors()); }
   // 發車後一陣子：車內禮儀／安全廣播（每班兩次）
-  if(!S.doors && S.v>4){ A.runT=(A.runT||0)+dt; if(A.runT>22 && (A.manners||0)<2 && A.lastMan!==S.next){ A.lastMan=S.next; A.manners=(A.manners||0)+1; A.runT=0; annSay(ANN.manners(),false,false); } } else A.runT=0;
+  if(!S.doors && S.v>4 && !A.appr[S.next] && st && st.pos-S.pos>Math.max(300,S.v*35)){ A.runT=(A.runT||0)+dt; if(A.runT>22 && (A.manners||0)<2 && A.lastMan!==S.next){ A.lastMan=S.next; A.manners=(A.manners||0)+1; A.runT=0; annSay(ANN.manners(),false,false); } } else A.runT=0;
   // 轉乘資訊（接近時）
   if(st && !S.doors && A.appr[S.next] && !A.xfer?.[S.next]){ const t=ANN.transfer(st); A.xfer=A.xfer||{}; if(t){ const d=st.pos-S.pos; if(d<Math.max(60,S.v*8)){ A.xfer[S.next]=true; annSay(t); } } }
   // 換手前的無線電（列車還要繼續開的路線）
   if(ROUTE.continues && S.next===STATIONS.length-1 && !A.hand && !S.doors && STATIONS[S.next].pos-S.pos<600){ A.hand=true; annSay(ANN.handover(STATIONS[S.next]),true); }
   if(ROUTE.street && !A.street && S.pos>ROUTE.street.s-250){ A.street=true; annSay({zh:'【司機提醒】前方進入路面併用軌道，和汽車共用道路，限速 25 km/h，注意行人。',en:'[Driver note] Street running ahead: sharing the road with cars at 25 km/h. Watch for pedestrians.',ja:'【運転メモ】この先は併用軌道。車と道路を共有し 25 km/h、歩行者に注意。'},true); }
 }
-function chime(){
-  if(!sfxOn) return;
-  try{
-    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
-    const t0=actx.currentTime;
-    [[659,0],[523,0.38]].forEach(([fr,dt])=>{
-      const o=actx.createOscillator(), g=actx.createGain(); o.type='sine'; o.frequency.value=fr;
-      o.connect(g); g.connect(actx.destination);
-      g.gain.setValueAtTime(0,t0+dt); g.gain.linearRampToValueAtTime(0.12,t0+dt+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+dt+0.9);
-      o.start(t0+dt); o.stop(t0+dt+1);
-    });
-  }catch(e){}
-}
-
 /* ---------- game hooks (game.js 會呼叫) ---------- */
 function extrasStart(){
   clearTimeout(factTimer);
@@ -221,12 +229,13 @@ function extrasStart(){
 
 }
 function extrasStop(st,err){
-  chime();
+  platformChime(false);
   if(!S.tour && Math.abs(err)<=0.5) unlockAch('perfect');
-  if(!S.tour && typeof eggStop==='function') eggStop(err);
+  if(!observingRun() && !S.tour && typeof eggStop==='function') eggStop(err);
   if(!S.tour && Math.abs(err)<=3) giveStamp(st);
-  const last=S.next>=STATIONS.length-1;
-  if(voiceOn && 'speechSynthesis' in window) try{ speechSynthesis.cancel(); }catch(e){}
+  // A short station ID fits even the shortest stop, before the door warning.
+  const n=nm(st);
+  annSay({zh:`${n.zh}。`,en:`This is ${n.en}.`,ja:`${n.ja}です。`},false,false);
   if(!S.passenger||st.spot) showFact(st);
 }
 function extrasDepart(){
@@ -235,9 +244,10 @@ function extrasDepart(){
   const last=S.next===STATIONS.length-1, A=S.ann||{};
   annSay(ANN.next(st,last));
   const prev=STATIONS[S.next-1], late=S.t-(prev?prev.dep:0);
-  if(late>60 && S.t-(A.lateSaid||-999)>150){ A.lateSaid=S.t; setTimeout(()=>{ if(S.phase==='run') annSay(ANN.late(Math.max(1,Math.round(late/60)))); },7000); }
+  if(late>60 && S.t-(A.lateSaid||-999)>150){ A.lateSaid=S.t; A.lateMinutes=Math.max(1,Math.round(late/60)); }
 }
 function extrasEnd(grade){
+  if(observingRun())return {observer:true};
   const log=S.log, P=S.pens;
   const stopsAll=S.log.filter(r=>!r.miss);
   giveStamp(STATIONS[0]);
@@ -409,6 +419,7 @@ function settingsHTML(){
     <div class="pickrow"><span class="lab">${L('其他','More','その他')}</span><div class="btnrow"><button class="btn" id="ovHelp2" type="button">${L('操作說明','How to drive','操作説明')}</button>${('standalone' in navigator || window.matchMedia)?`<button class="btn" id="ovInstall" type="button" hidden>${L('📲 安裝到主畫面','📲 Install app','📲 ホーム画面に追加')}</button>`:''}</div></div>`;
 }
 function endExtrasHTML(info,grade){
+  if(info.observer)return '<p>'+L('觀賞模式不計入駕駛紀錄。','Viewing does not affect your driving record.','観覧中は運転記録に反映されません。')+'</p>';
   const got=lastNew.map(id=>ACHS.find(a=>a.id===id)).filter(Boolean);
   return `${passengerSays(grade)}
     <div class="recs">${info.isBest?`<span class="nb">🎉 ${L('新紀錄！','New best!','自己ベスト更新！')}</span>`:`<span>${L('最佳紀錄','Best','ベスト')} <b>${info.best.score}${L(' 分（',' pts (',' 点（')}${info.best.grade}${L('）',')','）')}</b></span>`}<span>${L('第 ','Run #','')}<b>${info.runs}</b>${L(' 班','',' 回目')}</span></div>
@@ -457,7 +468,7 @@ for(const id of ['haneda','chuo','yamanote','shinkansen']){
     ACH[id]=FLAGS['done_'+id];save('cabAch',ACH);
   }
 }
-function setFlag(k){ if(!FLAGS[k]){ FLAGS[k]=Date.now(); save('cabFlags',FLAGS); } }
+function setFlag(k){ if(!observingRun()&&!FLAGS[k]){ FLAGS[k]=Date.now(); save('cabFlags',FLAGS); } }
 function trainUnlocked(t){
   if(!t.req)return true;
   if(/^rank\d$/.test(t.req))return rankOf(load('cabXP',0))+1>=+t.req.slice(4);
@@ -469,7 +480,7 @@ function pickTrain(t){
   configureTrain(t);
   const hs=document.getElementById('hSub');
   if(hs) hs.textContent=(TRA_LINE?ROUTE.train:t.name)+' · '+stName(STATIONS[0])+' → '+stName(STATIONS.at(-1))+' · '+ROUTE.desc;
-  if(TRA_LINE && typeof R3!=='undefined' && R3) R3.updateStopBoards();
+  if(typeof R3!=='undefined' && R3) R3.updateStopBoards();
   save('cabTrain_'+ROUTE.key,t.key);
   if(THSR){
     const url=new URL(location.href);
@@ -484,7 +495,7 @@ const STAMP_ART={'長庚醫院':'🏥','林口':'🏙️','山鼻':'⛰️','坑
 let STAMPS=load('cabStamps',{});
 function allStations(){ return Object.values(ROUTES).flatMap(r=>r.stations.map(st=>({st,route:r}))); }
 function giveStamp(st){
-  if(STAMPS[st.name]) return false;
+  if(observingRun()||STAMPS[st.name]) return false;
   STAMPS[st.name]=Date.now(); save('cabStamps',STAMPS);
   toast(L('📮 蓋到「','📮 Stamp collected: ','📮 スタンプ獲得：「')+stName(st)+L('」車站紀念章！','','」'),'good');
   if(allStations().every(x=>STAMPS[x.st.name])) unlockAch('stamps');

@@ -23,7 +23,7 @@ const [origin='http://127.0.0.1:8128',folder,scope]=process.argv.slice(2);
           const row=panel.querySelector('[data-stock="'+t.key+'"]');
           if(!row||row.closest('button'))return false;
           const links=Array.from(row.querySelectorAll('a'));
-          return links.length===(vehicleSource(t).interior?2:1)&&links.every(a=>a.protocol==='https:'&&
+          return links.length===(vehicleSource(t).interior?2:1)+(vehicleSource(t).cab?1:0)&&links.every(a=>a.protocol==='https:'&&
             a.target==='_blank'&&a.relList.contains('noopener')&&a.relList.contains('noreferrer')&&a.textContent.trim());
         });
         document.querySelector('#lobbyDialog').close();

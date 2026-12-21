@@ -242,7 +242,7 @@ function buildCarriage(){
   let poster;
   if(hasPosters){
     poster=stationPoster();
-    board(1.036,1.205,dividerZ+.04,0,.43,.645,poster.material);
+    if(Number.isFinite(dividerZ))board(1.036,1.205,dividerZ+.04,0,.43,.645,poster.material);
     board(.905,1.35,-9.52,0,.56,.84,poster.material);
     board(-.905,1.35,9.52,Math.PI,.56,.84,poster.material);
   }
@@ -279,7 +279,73 @@ function buildCarriage(){
     arrival=dist=>light.color.lerpColors(cruising,approach,1-smooth(100,1100,dist));
   }
   R3.scene.add(group);
-  return {group,doors,straps,swing,updateSign,arrival,layout};
+  const glass=passengerGlass(group,layout,express,wide);
+  return {group,doors,straps,swing,updateSign,arrival,layout,glass};
+}
+
+// Two clipped panes behind the actual frames. Avoid a second rendering of the
+// full interior on phones: a small drawing suggests the reflected lights, grab
+// handles or seat backs. The view angle shifts the reflection, never the rain.
+function passengerGlass(group,layout,express,wide){
+  const T=THREE, planes=[],distance=wide?1.692:1.51;
+  let reflection,water;
+  function build(droplets){
+    const canvas=document.createElement('canvas');
+    canvas.width=512;canvas.height=256;
+    const c=canvas.getContext('2d');
+    if(droplets){
+      for(let i=0;i<365;i++){
+        const x=rnd(i)*512,y=rnd(i+443)*256,r=.6+2.2*rnd(i+117)**2;
+        c.fillStyle='#0f22334a';c.beginPath();c.ellipse(x,y,r,r*1.32,0,0,7);c.fill();
+        c.fillStyle='#e1f7ffae';c.beginPath();c.arc(x-r*.25,y-r*.38,r*.53,0,7);c.fill();
+      }
+    }else{
+      const fill=c.createLinearGradient(0,0,0,256);
+      fill.addColorStop(0,'#def2ffa1');fill.addColorStop(.56,'#c6e5fe16');fill.addColorStop(1,'#9fc1cf49');
+      c.fillStyle=fill;c.fillRect(0,0,512,256);
+      c.shadowColor='#e6f5ff';c.shadowBlur=9;
+      c.fillStyle='#fffce2b9';c.fillRect(7,66,497,6);c.fillRect(7,80,497,1);
+      c.shadowBlur=0;
+      if(express&&!AL){
+        for(let x=45;x<512;x+=256){
+          c.fillStyle=THSR?'#e4d5c488':'#748fb799';
+          c.beginPath();c.moveTo(x-24,256);c.quadraticCurveTo(x-8,166,x+18,168);c.lineTo(x+85,168);
+          c.quadraticCurveTo(x+111,166,x+103,256);c.fill();
+          c.fillStyle='#fffdfb92';c.fillRect(x+16,165,60,26);
+        }
+      }else{
+        c.fillStyle='#cddcef70';c.fillRect(0,94,512,3);c.fillRect(384,84,4,172);
+        if(!AL)for(let x=65;x<512;x+=123){
+          c.fillRect(x,97,3,25);c.strokeStyle='#f6efc5a8';c.lineWidth=4;
+          c.beginPath();c.arc(x+1,133,11,0,7);c.stroke();
+        }
+      }
+    }
+    const tex=new T.CanvasTexture(canvas);
+    tex.wrapS=T.RepeatWrapping;tex.repeat.x=3.5;tex.encoding=T.sRGBEncoding;
+    const material=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:tex,toneMapped:false,fog:false});
+    const geo=new T.PlaneGeometry(7.2,1.28);
+    for(const side of [-1,1]){
+      const glass=new T.Mesh(geo,material);
+      glass.name=droplets?'window-rain':'window-reflection';
+      glass.rotation.y=-side*Math.PI/2;
+      glass.position.set(side*(distance+(droplets?.004:0)),express?1.22:1.4,layout.seatZ);
+      group.add(glass);planes.push({side,glass});
+    }
+    return material;
+  }
+  return (shade,wet)=>{
+    const visible=Math.abs(Math.sin(S.lookNow))>.34&&!S.lookingAtDoor&&!S.film;
+    if(visible&&shade>.05&&!reflection)reflection=build(false);
+    if(visible&&wet>.05&&!water)water=build(true);
+    if(reflection){
+      reflection.opacity=.183*shade;
+      reflection.map.offset.x=.13*Math.sin(2*S.lookNow);
+    }
+    if(water)water.opacity=.72*wet;
+    for(const {side,glass} of planes)glass.visible=visible&&side*Math.sin(S.lookNow)>0&&glass.material.opacity>.005&&!(S.doors&&seatSide()===side);
+  };
+
 }
 
 // 共用一張畫布。只在站點改變時更新，避免慢載入的上一張圖蓋住新站名。

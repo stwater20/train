@@ -271,7 +271,9 @@ function metroTrains() {
       rem -= dw; i--;
     }
     if (!pos) continue;
-    out.push({ sys: 'trtc', line, dest: d, destName: b.DestinationStationName.Zh_tw, next: k, nextName: b.StationName.Zh_tw, eta: b.EstimateTime, x: pos.x, y: pos.y, ang: pos.ang, id: line + d, curve, fraction });
+    const leg = curve ? i-1 : i;
+    const segment = r.stops.indexOf(d)>leg ? r.stops.slice(leg,leg+2) : null;
+    out.push({ sys: 'trtc', line, dest: d, destName: b.DestinationStationName.Zh_tw, next: k, nextName: b.StationName.Zh_tw, eta: b.EstimateTime, x: pos.x, y: pos.y, ang: pos.ang, id: line + d, curve, fraction, segment });
   }
   // 同一班車會出現在好幾站的看板上：同線同目的地、相距很近的合成一班（留下最接近的那筆）
   const keep = [];
@@ -816,6 +818,73 @@ function goLive() {
   $('bList').scrollTop = 0;
   feedUI();
 }
+// Pick the actual simulated leg, including stations skipped by express trains.
+// TRA station numbers decrease south of Hualien. Never map a northbound
+// service onto southbound game geometry.
+const gameStops = {
+  tra: ['7000','6250','6240','6230','6220','6210'],
+  thsr: ['0990','1000','1010','1020','1030','1035','1040','1043','1047','1050','1060','1070']
+};
+const mapText=(zh,en,ja)=>railLocale.lang==='en'?en:railLocale.lang==='ja'?ja:zh;
+function gameLeg(t) {
+  if(t.sys==='trtc'){
+    if(t.segment?.length!==2 || !/^(R|G|BL|BR|O)$/.test(t.line))return null;
+    const [from,to]=t.segment;
+    const branch=[from,to].find(code=>code==='G03A'||code==='R22A');
+    return {from,to,part:t.fraction||0,line:(branch||t.line).toLowerCase()};
+  }
+  const stops=gameStops[t.sys], pr=t.pr;
+  if(!pr || pr.i+1>=t.stops.length)return null;
+  const a=t.stops[pr.i].id, b=t.stops[pr.i+1].id;
+  const start=stops.indexOf(a), end=stops.indexOf(b);
+  if(start<0)return null;
+  // A train bound for a station south of Fengtian can still be on the modelled section.
+  const beyond=t.sys==='tra' && /^6\d{3}$/.test(b) && +b<6210;
+  if(end<=start&&!beyond)return end>=0 ? {reverse:true}:null;
+  let distance=pr.f<0 ? 0 : path(t.sys,a,b)?.len*ease(pr.f);
+  if(!Number.isFinite(distance))return null;
+  for(let i=start;i<(beyond?stops.length-1:end);i++){
+    const from=stops[i],to=stops[i+1];
+    const len=path(t.sys,from,to)?.len;
+    if(!len)break;
+    if(distance<len)return {from,to,part:distance/len};
+    distance-=len;
+  }
+  return null;
+}
+function gameLinks(t,running){
+  const container=$('mapSim');
+  if(!container)return;
+  const seg=running&&gameLeg(t), modes=$('mapSimModes'), info=$('mapSimInfo');
+  container.hidden=false;
+  modes.hidden=!seg||!!seg.reverse;
+  if(modes.hidden){
+    info.textContent=seg?.reverse
+      ?mapText('模擬器目前只開放南下方向','Only southbound runs are modelled.','シミュレーターは現在、南行きのみ対応しています。')
+      :mapText('此區間目前無法進入模擬器','No simulation for this section.','この区間はシミュレーターの対象外です。');
+    return;
+  }
+  const metro=t.sys==='trtc';
+  const name=id=>stationLabel(net.st[t.sys][id]);
+  const headline=mapText('模擬體驗','Simulator','シミュレーター')+' · '+name(seg.from)+' → '+name(seg.to);
+  if(info.textContent!==headline)info.textContent=headline;
+  const params=new URLSearchParams({
+    src:t.sys,run:metro?t.line:t.no,from:seg.from,to:seg.to,
+    part:Math.min(999,Math.round(seg.part*1000)),at:Math.floor(curSec()),replay:sim.on?'1':'0'
+  });
+  if(t.sys==='tra'&&seg.to==='6210')params.set('extended','1');
+  if(metro){
+    params.set('line',seg.line);
+    params.set('start',seg.from);
+    params.set('end',t.dest);
+  }
+  const url=railLocale.path(metro?'/metro/drive/':t.sys==='thsr'?'/thsr/':'/hualien/');
+  const labels=[mapText('駕駛','Drive','運転'),mapText('搭乘','Ride','乗車'),mapText('電影','Cinema','シネマ')];
+  modes.querySelectorAll('a').forEach((link,i)=>{
+    if(link.textContent!==labels[i])link.textContent=labels[i];
+    link.href=url+'?'+params+'&live='+link.dataset.mode;
+  });
+}
 let panelT = 0, panelKey = '';
 function panel() {
   const el = $('follow');
@@ -823,14 +892,14 @@ function panel() {
   if (performance.now() - panelT < 500) return; panelT = performance.now();
   el.hidden = false;
   const t = follow;
+  gameLinks(t,shown.includes(t));
   if ($('fMovie')) $('fMovie').hidden = !shown.includes(t);
   $('stageTrack').hidden = true;
   if (t.sys === 'trtc') {
     $('fRefund').hidden = true;
     $('fTitle').innerHTML = `<b class="dot" style="background:${net.metro.colors[t.line]}"></b>台北捷運　往${t.destName}`;
     $('fNext').textContent = t.eta <= 0 ? `${t.nextName} 進站中` : `下一站 ${t.nextName}・約 ${t.eta} 分鐘`;
-    $('fDelay').textContent = '位置由各站進站倒數推算'; $('fStops').innerHTML = ''; $('fPlay').hidden = !/^R/.test(t.next || '');
-    $('fPlay').href = railLocale.path('/tamsui/');
+    $('fDelay').textContent = '位置由各站進站倒數推算'; $('fStops').innerHTML = '';
     return;
   }
   const isTra = t.sys === 'tra', type = isTra ? tTra(t) : ['#ff9a3c', '高鐵'];
@@ -860,10 +929,6 @@ function panel() {
       return `<li class="${past ? 'past' : ''}${cur ? ' cur' : ''}"><span>${s.name}</span><time>${hm(time)}</time>${est}</li>`;
     }).join('');
     const list = $('fStops'), cur = list.querySelector('.cur'); if (cur) list.scrollTop = cur.offsetTop - list.clientHeight / 2;
-    // 在花東線花蓮—壽豐一帶的臺鐵列車，可以直接開遊戲那一段
-    const ids = t.stops.map(s => s.id);
-    $('fPlay').hidden = !(isTra && ids.includes('7000') && ids.some(x => ['7010', '7020', '7030', '7040', '7050', '7060', '7070', '7080'].includes(x)));
-    $('fPlay').href = railLocale.path('/hualien/');
   }
 }
 function select(t) {

@@ -38,6 +38,8 @@ def generate(root,site):
                  trips=[list(map(sid,t)) for t in TRIPS],drives={k:list(map(sid,v)) for k,v in DRIVES.items()})
     write(root/'japan/network.json',compact(network)+'\n')
     tracks={k:cab_track(k,data) for k in CAB_MARKS}
+    # Optional inner-loop through service. Keep the short working intact.
+    tracks['komagome']=cab_track('yamanote',data,CAB_MARKS['yamanote']+[6300,7100,8700])
     write(root/'js/tokyo-track.js','/* Track bearings adapted from MLIT N02-25, CC BY 4.0. See tools/japan.py and /japan/ */\nconst TOKYO_TRACK='+compact(tracks)+';\n')
     items=[]
     for a,b in entries():
@@ -219,16 +221,17 @@ CAB_MARKS={'yamanote':[0,1300,2000,3000,3600,4700,5800],
 def cab_stops(key):
     return LINES[key]['stops'][:len(CAB_MARKS[key])]
 
-def cab_track(key,data):
+def cab_track(key,data,marks=None):
     from math import atan2,dist,pi
     from bisect import bisect
-    stops=cab_stops(key)
+    marks=marks or CAB_MARKS[key]
+    stops=LINES[key]['stops'][:len(marks)]
     points=[]
     rows=[]
     for i,n in enumerate(stops):
-        rows.append([*STATIONS[n]['names'],STATIONS[n]['codes'][key],CAB_MARKS[key][i]])
+        rows.append([*STATIONS[n]['names'],STATIONS[n]['codes'][key],marks[i]])
         if i==0: continue
-        start,end=CAB_MARKS[key][i-1:i+1]
+        start,end=marks[i-1:i+1]
         a=data['positions'][stops[i-1]]
         b=data['positions'][n]
         vertices=[a]+[p for p in data['paths'][key][i-1] if min(dist(p,a),dist(p,b))>55]+[b]

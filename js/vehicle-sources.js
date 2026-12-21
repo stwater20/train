@@ -70,6 +70,25 @@ const vehicleSource=(()=>{
   const cabin=gallery('Taipei_Metro_C610_Interiors');
   fleet.y=source(commons,circular,L('環狀線中運量列車的外觀與車廂。','Circular Line medium-capacity train exterior and interior.','環状線の中量電車の外観と車内。'),cabin);
   fleet.medium=source(commons,circular,L('規劃路線以環狀線列車作同級參考，實際車型以營運單位公告為準。','The planned line uses the Circular Line train as a comparison. Final rolling stock may differ.','計画路線の参考例として環状線の車両を掲載。実際の車種は異なる場合があります。'),cabin);
+  // References for the desk only. Different batches and heritage vehicles
+  // have different equipment. No source image is downloaded by the simulator.
+  const forest='https://www.iot.gov.tw/uploads/asset/data/66197f2a367376304acd4ea3/鐵路危害防制實務作業之研析與精進策略.pdf#page=107';
+  const cabs={
+    emu800:photo('TRA_EMU800_Chauffeur_Room_20150101.jpg'),
+    emu900:photo("TR_ED9482_driver's_cab_20240825.jpg"),
+    t700:'https://tlife.thsrc.com.tw/tw/article/1274',
+    n700s:'https://toyokeizai.net/articles/slideshow-fullscreen/311142',
+    e235:photo('E235系運転席.jpg'),
+    e233:photo("Driver's_cabs_of_JR_East_E233_series_EMU-KuHa_E232-506-P1000720.JPG"),
+    e300:'https://odapedia.org/archives/2051075.html',
+    kk1000:photo('KeikyuN1000untendai.jpg'),
+    kk2100:photo('Keikyu_Series2100-2109_Cab.jpg'),
+    kk800:photo('Drivers_cab_Keikyu_800.JPG'),
+    dl:forest,hinoki:forest,
+    danhai:photo("Driver's_cab_of_Danhai_LRT_tram_01.jpg"),
+    ap1000:photo('桃園捷運駕駛室.jpg')
+  };
+  for(const [key,cab] of Object.entries(cabs))fleet[key].cab=cab;
   return (train=TRAIN)=>{
     const key=train.key==='medium'&&['y','lb'].includes(ROUTE.metro)?ROUTE.metro:train.key;
     return Object.hasOwn(fleet,key)?fleet[key]:null;

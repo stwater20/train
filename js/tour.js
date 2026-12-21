@@ -90,6 +90,10 @@ const TOUR_POI={
   ],
 };
 
+if(ROUTE.extended){
+  if(TRA_LINE)TOUR_POI.hualien.push([18800,'R',L('豐田田野','Fengtian fields','豊田の田園'),L('壽豐以南，田野一路延伸到豐田站。','South of Shoufeng, the fields stretch towards Fengtian.','寿豊から豊田まで田園が広がります。')]);
+  else TOUR_POI.yamanote.push([6940,'R',L('田端站場','Tabata rail yard','田端の車両基地'),L('山手線在田端轉向駒込。','The line turns toward Komagome at Tabata.','田端から駒込方面へカーブします。')]);
+}
 if(ROUTE.metro) TOUR_POI[ROUTE.key]=STATIONS.slice(1).map(st=>[st.pos,'F',st.code+' '+st.name,st.note]);
 let tourSpeed=1, tourSeen={}, tourCapEl=null, tourBar=null;
 function tourUI(){
@@ -141,6 +145,14 @@ function tourDrive(){
   }
   // 進站時用剩餘距離推算目標車速，按坡度、車型及雨天制動力換算檔位。
   const decel=Math.min(.52,brakingAt(TRAIN,8,rainLevel())*.46);
+  // Use the time available on the valley line. Reserve the final braking
+  // distance, and coast between stations instead of arriving minutes early.
+  const behindLocal=S.lead&&S.next===ROUTE.lead.stop&&S.pos<st.pos-400;
+  if(TRA_LINE&&st&&!S.liveLink&&!behindLocal&&d>24){
+    const time=st.arr-S.t-1.5;
+    const spare=time*time-2*d/decel;
+    if(time>0&&spare>0)vt=Math.min(vt,Math.max(3,2*d/(time+Math.sqrt(spare))));
+  }
   const approach=Math.sqrt(2*decel*Math.max(0,d));
   const stopping=approach<=vt;
   vt=Math.min(vt,approach);
@@ -179,11 +191,12 @@ function tourCaption([s,side,name,desc]){
 }
 /* 結束畫面 */
 function tourEnd(){
+  const done=load('cabTours',{}); if(!S.excerpt){done[ROUTE.key]=Date.now(); save('cabTours',done);}
+  if(ROUTE_KEYS.every(k=>done[k]) && typeof unlockAch==='function') unlockAch('tourall');
+  if(S.film&&scenic.advance?.())return;
   tourStop(); setPlaying(false); S.phase='end'; S.doors=false;
   ov.hidden=false; curOv='tourend'; ov.classList.remove('is-title'); document.body.classList.remove('menu');
   const seen=S.tourSeenN||0, all=(TOUR_POI[ROUTE.key]||[]).length;
-  const done=load('cabTours',{}); if(!S.excerpt){done[ROUTE.key]=Date.now(); save('cabTours',done);}
-  if(ROUTE_KEYS.every(k=>done[k]) && typeof unlockAch==='function') unlockAch('tourall');
   ovCard.className='card';
   ovCard.innerHTML=`<p class="eyebrow">${L('觀光行程結束','Sightseeing trip complete','観光ルート終了')}</p><h2>🌄 ${ROUTE.name}</h2>
     <p>${L(`從${stName(STATIONS[0])}到${stName(STATIONS[STATIONS.length-1])}，一路看了 ${seen}/${all} 個景點。`,`From ${stName(STATIONS[0])} to ${stName(STATIONS[STATIONS.length-1])}, you saw ${seen} of ${all} sights.`,`${stName(STATIONS[0])}から${stName(STATIONS[STATIONS.length-1])}まで、${all} か所中 ${seen} か所の名所を見ました。`)}</p>

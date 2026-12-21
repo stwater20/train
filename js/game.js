@@ -96,6 +96,7 @@ function step(dt){
     S.warnedSignal=sg.pos;
     toast(L('前方黃燈，請在通過號誌前減至 45 km/h','Yellow ahead. Slow to 45 km/h before the signal.','前方は注意。信号機までに 45 km/h 以下に減速。'));
   }
+  if(S.incident)runBook.incident(dt);
   const lim=currentLimit(), kmh=S.v*3.6;
   let forced=0;
   if(S.spad){
@@ -285,9 +286,12 @@ async function startGame(tut=false,options={}){
   tutStop();
   if(!ROUTE.metro && tut!==true && DIFF.guide && !tutSeen() && !options.mode) tut=true; // 新手模式：這條路線第一次開會自動帶教學
   S=fresh(); S.phase='run'; S.tut=tut===true; S.tour=options.mode==='tour';
+  S.liveLink=!!options.liveLink; S.excerpt=S.liveLink;
   hideOverlay(); beginService(options); if(ENV.key==='showers')applyEnv(); renderLever(); setPlaying(true);
   extrasStart(); if(typeof driveStart==='function') driveStart(); if(typeof eggStart==='function') eggStart();
-  if(S.tour){ tourBegin(options.ride); if(options.film)scenic.begin(); }
+  runBook.start(options);
+  if(S.incident)toast(runBook.names[S.incident.event]);
+  else if(S.tour){ tourBegin(options.ride); if(options.film)scenic.begin(); }
   else if(S.practice) toast(stName(STATIONS[S.next])+' · '+L('停穩後按開門','Open doors after stopping','停車後にドア開'));
   else if(jobText[S.job.mode]) toast(jobText[S.job.mode]);
   else if(S.tut) tutStart();
@@ -305,7 +309,7 @@ function setPlaying(on){
     if(R3?.workSigns) R3.workSigns.visible=false;
   }
 }
-function endGame(){ if(S.tour){ tutStop(); tourEnd(); return; } tutStop(); setPlaying(false); S.phase='end'; S.doors=false; if(typeof driveEnd==='function') driveEnd(); finishService(); showOverlay('end'); }
+function endGame(){ if(S.liveLink)return finishLiveLink(); if(S.tour){ tutStop(); tourEnd(); return; } tutStop(); setPlaying(false); S.phase='end'; S.doors=false; if(typeof driveEnd==='function') driveEnd(); finishService(); runBook.finish(); showOverlay('end'); }
 
 /* ---------- overlay ---------- */
 const ov=document.getElementById('ov'), ovCard=document.getElementById('ovCard');
@@ -448,6 +452,7 @@ function showOverlay(kind){
     ovCard.className='card';
     ovCard.innerHTML=`<p class="eyebrow">${L('暫停中','Paused','一時停止中')}</p><h2>${L('列車暫停','Train paused','列車停止中')}</h2><p>${L('時刻表也一起停住了。','The timetable is paused too.','時刻表も止まっています。')}</p><div class="btnrow"><button class="btn big" id="ovHelp" type="button">${L('操作說明','How to drive','操作説明')}</button><button class="btn door big" id="ovGo" type="button">${L('繼續駕駛','Resume','運転再開')}</button></div>`;
     ovCard.querySelector('h2').insertAdjacentHTML('afterend',serviceSummary());
+    runBook.pause(ovCard);
     if(S.practice){
       ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="resetPractice">${L('重新練習','Restart approach','練習をやり直す')}</button>`);
       $('resetPractice').onclick=()=>startGame(false,{mode:'practice',stop:S.next});
@@ -474,13 +479,15 @@ function showOverlay(kind){
       <div class="tbl"><table><thead><tr><th>${L('站名','Station','駅')}</th><th class="num">${L('停車誤差','Stop error','停止誤差')}</th><th>${L('停車評價','Stop','停止評価')}</th><th>${L('時刻','Time','時刻')}</th><th class="num">${L('得分','Points','得点')}</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="pen"><span>${L('超速','Overspeed','速度超過')} <b>−${P.over}</b></span><span>${L('ATP 介入','ATP','ATP作動')} <b>−${P.atp}</b></span><span>${L('冒進號誌','Red signal','信号冒進')} <b>−${P.spad}</b></span><span>${L('緊急煞車','Emergency brake','非常ブレーキ')} <b>−${P.eb}</b></span><span>${L('加分（鳴笛・喚呼・舒適度）','Bonuses (horn, calls, comfort)','加点（警笛・喚呼・乗り心地）')} <b>+${S.bonus}</b></span>${P.side?`<span>${L('月台方向','Door side','開扉方向')} <b>−${P.side}</b></span>`:''}${S.pens.dep?`<span>${L('未等發車信號','Early departure','合図前の発車')} <b>−${S.pens.dep}</b></span>`:''}${S.pens.obs?`<span>${L('平交道事故','Crossing accident','踏切事故')} <b>−${S.pens.obs}</b></span>`:''}</div>${typeof driveEndHTML==='function'?driveEndHTML():''}
       <p>${L(`滿分約 ${max} 分（每站停車 100 + 準點 40），另有平交道鳴笛加分。`,`A perfect run is about ${max} points (100 for the stop + 40 for timing at each station), plus horn bonuses.`,`満点は約 ${max} 点（各駅 停止 100 ＋ 定時 40）、ほかに踏切警笛のボーナス。`)}</p>
+      ${runBook.summary()}
       ${endExtrasHTML(info,g)}
       <div class="btnrow"><button class="btn big sharebig" id="ovShare" type="button">📣 ${L('分享・挑戰朋友','Share & challenge','シェアして挑戦')}</button><button class="btn door big" id="ovGo" type="button">${L('再開一班','Drive again','もう一度運転')}</button></div>
       ${typeof sharePanelHTML==='function'?sharePanelHTML():''}
       <button class="btn" id="ovTitle" type="button">${homeLabel}</button>
       ${typeof adHTML==='function'?adHTML('end'):''}`;
-    document.getElementById('ovGo').addEventListener('click',()=>startGame(false,jobText[S.job?.mode]?{mode:S.job.mode}:{}));
+    document.getElementById('ovGo').addEventListener('click',()=>startGame(false,S.incident?{mode:"regular",incident:S.incident.event,day:S.day}:jobText[S.job?.mode]?{mode:S.job.mode}:{}));
     document.getElementById('ovTitle').addEventListener('click',()=>location.assign(lobbyURL(LANG)));
+    if($('watchRun'))$('watchRun').onclick=runBook.replay;
     bindEndExtras(g); paintStars(); if(typeof adFill==='function') setTimeout(adFill,400);
     if(typeof endFX==='function') endFX(g,Math.round(sc));
   }
@@ -518,6 +525,10 @@ window.addEventListener('keyup',e=>{
 });
 window.addEventListener('blur',()=>document.querySelectorAll('.controls .held').forEach(b=>b.classList.remove('held')));
 window.addEventListener('keydown',e=>{
+  if($('photoModal')){
+    if(e.key==='Escape'){ e.preventDefault(); $('pmClose').click(); }
+    return;
+  }
   if(e.metaKey||e.ctrlKey||e.altKey || loadingCab || document.querySelector('.lobby dialog[open]')) return;
   const k=e.key.toLowerCase();
   if(k==='?'||e.key==='F1'){ e.preventDefault(); if(curOv==='help') closeHelp(); else openHelp(); return; }

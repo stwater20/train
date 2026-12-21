@@ -12,11 +12,16 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
  page.setDefaultTimeout(6000);
  await page.route('**/*',r=>r.request().url().startsWith(base)||r.request().url().includes('cdn.jsdelivr.net/npm/three@')?r.continue():r.abort());
  for(const lang of ['','/en','/ja']){
-   for(const key of ['cab','careers','etiquette']){
+   for(const key of ['cab','careers','etiquette','privacy']){
      await page.goto(base+lang+'/'+key+'/',{waitUntil:'domcontentloaded'});
      for(const width of [375,1190]){
        await page.setViewportSize({width,height:780});
        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),key+' overflow '+lang);
+     }
+     if(key==='privacy'){
+       assert.equal(await page.locator('article').count(),6);
+       assert.match(await page.innerText('main'),/MET Norway/);
+       assert.equal(await page.locator('a[href$="privacy-policy"]').count(),1);
      }
      if(key!=='cab')continue;
      const plus=page.locator('[data-step="1"]');
@@ -52,6 +57,15 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
    save('cabAch',{[ACHS[0].id]:Date.now()});
    save('cabFlags',{rank2:Date.now()});save('cabBest',{score:250,grade:'B',at:Date.now()});
    save('cabStamps',{'花蓮':Date.now()});
+   const day=Math.floor((Date.now()+28800000)/86400000);
+   save('cabDutyDays',[day-2,day-1,day]);
+   save('cabPrecision_hualien+_pro',[
+     {train:'emu800',day:day-1,error:.5,comfort:95},
+     {train:'emu900',day,error:.5,comfort:80}]);
+   save('cabPrecision_thsr_easy',[{train:'t700',day,error:2.5,comfort:100}]);
+   localStorage.setItem('railTape_hualien+','source-tape');
+   localStorage.setItem('railView_hualien_100','source-thumbnail');
+   localStorage.setItem('railRain:25.04,121.52','source-weather');
  });
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForSelector('.career-link');
@@ -63,11 +77,38 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
  await page.click('.career-link');await page.click('[data-log="3"]');
  const passwd='test-only-0000',pass=page.locator('.save-pass');
  await pass.fill(passwd);
+ assert.equal(await page.getAttribute('.save-panel a.guide-ref','href'),'/privacy/');
+ assert.match(await page.innerText('.save-panel'),/行車回放與攝影圖鑑縮圖/);
+ // Reject invalid local data before it can be exported. The same validation
+ // runs after decryption and again before storage replacement.
+ for(const bad of ['future','duplicate','tooManyDays','wrongTrain','comfort','error','ranking','extra','tooManyScores']){
+   await page.evaluate(bad=>{
+     const days=load('cabDutyDays',[]),key='cabPrecision_hualien+_pro',rows=load(key,[]);
+     const today=days.at(-1);
+     window.restoreFixture=()=>{save('cabDutyDays',days);save(key,rows);};
+     if(bad==='future')save('cabDutyDays',[today+1]);
+     if(bad==='duplicate')save('cabDutyDays',[today,today]);
+     if(bad==='tooManyDays')save('cabDutyDays',Array.from({length:367},(_,i)=>today-366+i));
+     if(bad==='ranking')save(key,[...rows].reverse());
+     if(bad==='tooManyScores')save(key,Array(11).fill(rows[0]));
+     const patch={wrongTrain:{train:'t700'},comfort:{comfort:101},error:{error:-1},extra:{other:1}}[bad];
+     if(patch)save(key,[{...rows[0],...patch}]);
+   },bad);
+   await page.click('.save-out');
+   await page.waitForFunction(()=>!document.querySelector('.save-out').disabled);
+   assert.match(await page.innerText('.save-status'),/無法建立備份/,bad);
+   await page.evaluate(()=>window.restoreFixture());
+ }
  const [download]=await Promise.all([page.waitForEvent('download'),page.click('.save-out')]);
  const bytes=fs.readFileSync(await download.path());
  assert(!bytes.includes(Buffer.from('cabXP')));
  const corrupt=Buffer.from(bytes);corrupt[corrupt.length-5]^=1;
- await page.evaluate(()=>{localStorage.clear();save('cabXP',17);save('cabSfx',false)});
+ await page.evaluate(()=>{
+   localStorage.clear();save('cabXP',17);save('cabSfx',false);
+   localStorage.setItem('railTape_hualien+','destination-tape');
+   localStorage.setItem('railView_hualien_100','destination-thumbnail');
+   localStorage.setItem('railRain:25.04,121.52','destination-weather');
+ });
  async function check(data,pwd,ok){
    await pass.fill(pwd);
    await page.setInputFiles('.save-file input',{name:'test.railpass',mimeType:'application/octet-stream',buffer:data});
@@ -80,6 +121,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
  await check(corrupt,passwd,false);
  await check(bytes,passwd+'x',false);
  await check(bytes,passwd,true);
+ assert.match(await page.innerText('.verify-save p'),/3 天勤務 · 3 筆停車榜紀錄/);
  await page.click('.save-cancel');
  assert.equal(await page.evaluate(()=>load('cabXP',0)),17);
  await check(bytes,passwd,true);
@@ -87,10 +129,31 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
  await page.click('.save-confirm');
  assert.equal(await page.evaluate(()=>load('cabXP',0)),19);
  await check(bytes,passwd,true);
+ await page.evaluate(()=>save('cabDutyDays',[1]));
+ await page.click('.save-confirm');
+ assert.deepEqual(await page.evaluate(()=>load('cabDutyDays',[])),[1]);
+ await check(bytes,passwd,true);
+ await page.evaluate(()=>{
+   const set=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(k,v){
+     if(k==='cabPrecision_thsr_easy'){
+       Storage.prototype.setItem=set;
+       throw new DOMException('full','QuotaExceededError');
+     }
+     return set.call(this,k,v);
+   };
+ });
+ await page.click('.save-confirm');
+ assert.deepEqual(await page.evaluate(()=>[load('cabXP',0),load('cabDutyDays',[]),localStorage.getItem('cabPrecision_hualien+_pro')]),[19,[1],null]);
+ await check(bytes,passwd,true);
  await Promise.all([page.waitForEvent('domcontentloaded'),page.click('.save-confirm')]);
  await page.waitForSelector('.career-link');
  assert(await page.evaluate(()=>load('cabXP',0)===1500&&load('cabRuns',0)===2&&load('cabTours',{}).haneda&&!load('cabSfx',true)));
+ assert.deepEqual(await page.evaluate(()=>[
+   runBook.streak(),load('cabPrecision_hualien+_pro',[]).map(r=>r.train),load('cabPrecision_thsr_easy',[])[0]?.error,
+   localStorage.getItem('railTape_hualien+'),localStorage.getItem('railView_hualien_100'),localStorage.getItem('railRain:25.04,121.52')
+ ]),[3,['emu800','emu900'],2.5,'destination-tape','destination-thumbnail','destination-weather']);
  assert.deepEqual(errors,[]);
- console.log('Guide layouts, cab exercise, locks, encrypted file, wrong password, corruption, cancel, race and restore passed');
+ console.log('Guide layouts, cab exercise, locks, daily duty and precision validation, wrong password, corruption, cancel, race, rollback and restore passed');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

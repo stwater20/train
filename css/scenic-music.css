@@ -81,3 +81,63 @@
 .film-scores [data-score]{padding:5px 2px;font-size:13px;white-space:normal}
 .film-scores [aria-pressed=true]{color:#ffda99;border-color:currentColor}
 @media(max-height:720px){.scenic.music-playing .film-scores{display:none}}
+
+/* The camera desk and music editor are mutually exclusive. A playing YouTube
+   frame keeps its own area even with the controls open. */
+.scenic #filmPhoto{display:inline-grid;place-items:center;padding-inline:10px}
+.scenic #filmSettings[aria-expanded=true]{background:#f7e3bf;color:#132532}
+.scenic .film-director[hidden],.film-director [hidden],.scenic .film-ctrl [hidden]{display:none!important}
+.scenic .film-director{
+  position:absolute;left:max(4vw,env(safe-area-inset-left));top:max(82px,calc(env(safe-area-inset-top) + 60px));
+  width:min(328px,92%);max-height:calc(100% - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  background:#0c1b27f5;border:1px solid #fff3;border-radius:14px;box-shadow:0 8px 25px #0003;
+  color:#f4f5f6;font:500 14px/1.45 system-ui,sans-serif;letter-spacing:normal;text-shadow:none;
+  padding:0 14px 12px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;color-scheme:dark;
+}
+.film-director,.film-director *{box-sizing:border-box}
+.film-director-title,.film-director label,#filmTempo{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.film-director-title{position:sticky;top:0;z-index:1;padding:8px 0;margin-bottom:5px;background:#0d1c28;border-bottom:1px solid #fff2}
+.film-director-title b{font-size:16px}
+.film-director :is(input,select,button){margin:0;font:inherit;color:inherit;accent-color:#f7d294}
+.film-director :is(select,button,input[type=number]){min-height:37px;max-width:58%;border-radius:7px;padding:6px 8px;border:1px solid #ffffff38;background:#172b3a}
+.film-director select{width:58%;text-overflow:ellipsis}
+.film-director input[type=number]{width:70px}
+.film-director :is(select,button,input){cursor:pointer}
+.film-director :is(select,button,input):focus-visible{outline:2px solid #ffda99}
+.film-director button{color:#ffda99;font-weight:600}
+.film-director button:hover{background:#273e4d}
+.film-director label:has(input[type=checkbox]){justify-content:flex-start;cursor:pointer}
+.film-director input[type=checkbox]{width:18px;height:18px}
+.film-director small:not(:empty){display:block;color:#bacdd9;font-size:12px;padding:3px 0}
+#filmTrip{border-top:1px solid #fff2;padding-top:7px;margin-top:7px}
+#filmSkip{margin-top:5px;max-width:none;width:100%}
+#filmLens input{flex:1;min-width:0}
+#filmLens output{text-align:right;min-width:47px;color:#ffda99;font-variant-numeric:tabular-nums}
+.scenic.film-edit .film-info{display:none}
+.scenic .film-ctrl{max-width:calc(92% - 125px);gap:6px}
+.scenic .film-ctrl :is(button,select){padding-inline:12px}
+.scenic .film-ctrl #filmStation{max-width:130px}
+@media(max-width:990px){
+  .scenic .film-ctrl :is(button,select){font-size:13px;padding-inline:8px}
+  .scenic .film-ctrl #filmStation{max-width:90px}
+}
+@media(max-width:720px){
+  .scenic .film-ctrl{max-width:none;gap:5px}
+  .scenic .film-director{left:auto;right:var(--music-edge);top:auto;bottom:max(128px,calc(106px + env(safe-area-inset-bottom)));
+    max-height:calc(100% - 203px - env(safe-area-inset-top) - env(safe-area-inset-bottom));width:var(--music-w)}
+  .scenic.music-playing.film-edit .film-director{top:max(70px,calc(50px + env(safe-area-inset-top)));bottom:auto;
+    max-height:calc(100% - 476px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+@media(max-width:519px) and (max-height:670px){
+  .scenic.music-playing.film-edit .film-director{top:6px;max-height:calc(100% - 410px - env(safe-area-inset-bottom))}
+  .scenic.music-playing.film-edit .film-mark{visibility:hidden}
+  .scenic.music-playing.film-edit .film-music-state{display:none}
+}
+@media(min-width:520px) and (max-height:560px){
+  .scenic .film-director{top:8px;bottom:auto;left:max(14px,env(safe-area-inset-left));right:auto;
+    max-height:calc(100% - 155px - env(safe-area-inset-bottom));width:min(320px,52%)}
+  .scenic.music-playing.film-edit .film-director{top:8px;width:calc(100% - var(--music-w) - var(--music-edge) - 28px);
+    max-height:calc(100% - 155px - env(safe-area-inset-bottom))}
+  .scenic.film-edit .film-mark{visibility:hidden}
+  .scenic.film-edit .film-ctrl{top:auto;left:max(14px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));justify-content:flex-start}
+}

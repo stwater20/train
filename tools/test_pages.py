@@ -39,9 +39,9 @@ def main():
     live_rt = {'/live/route/'} | {rt_path(k) for k in od['pairs']}
     pages.update(dict.fromkeys(live_rt, 'zh'))
     pages['/thanks/']='zh'
-    pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/'),'zh'))
+    pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/'),'zh'))
     pages.update(dict.fromkeys(japan.paths(), "zh"))
-    localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/dispatch/','/thanks/','/cab/','/careers/','/etiquette/','/report/'))]
+    localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/dispatch/','/thanks/','/cab/','/careers/','/etiquette/','/report/','/privacy/'))]
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
         pages.update({f'/{lang}'+path:lang for path in localized})
@@ -64,10 +64,13 @@ def main():
         assert credit in html and f'rel="canonical" href="{SITE}{path}"' in html, path
         if key in {page_path('zh',k) for k in [None]+ROUTE_KEYS}:
             assert ' | SecTools.tw</title>' in html, path
+            assert f'href="{page_path(lang)}privacy/"' in html, path
             assert '/privacy-policy"' in html and '/support"' in html, path
             graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',html).group(1))
             game = next(node for node in graph['@graph'] if node['@type']=='VideoGame')
             assert {p['name'] for p in game['author']} == {'陳勝舢','蔡宗霖'},path
+        if key=='/privacy/':
+            assert 'MET Norway' in html and 'privacy-policy"' in html and '366' in html and '15' in html, path
         if key in localized:
             for code,prefix in list(editions.items())[:3]:
                 assert f'value="{prefix+key}" lang="{code}"' in html,path

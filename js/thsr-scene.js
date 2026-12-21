@@ -228,5 +228,5 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
     }
     for(let i=k-2;i<=k+3;i++)if(!chunks.has(i))create(i);
   }
-  return {tick,inside};
+  return {tick,inside,city};
 }

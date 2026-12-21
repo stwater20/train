@@ -15,6 +15,7 @@ function createScenicMusic(overlay,controls,show){
   toggle.setAttribute('aria-controls','filmMusicEditor');
   toggle.setAttribute('aria-expanded','false');
   toggle.title=L('選擇 YouTube 配樂','Choose a YouTube soundtrack','YouTube の曲を選ぶ');
+  toggle.setAttribute('aria-label',toggle.title);
   controls.querySelector('#filmExit').before(toggle);
   const dock=document.createElement('aside');
   dock.className='film-music';dock.hidden=true;dock.setAttribute('aria-label',toggle.title);
@@ -49,7 +50,7 @@ function createScenicMusic(overlay,controls,show){
   const volume=dock.querySelector('#filmScoreVolume');
   const presets=dock.querySelectorAll('[data-score]');
   volume.oninput=()=>{audio.volume=Number(volume.value)/100;};
-  let score='';
+  let score='',videoId='';
   let api,player,request=0,watchdog,ready=false,paused=false,resume=false;
   function sync(){
     dock.hidden=video.hidden&&editor.hidden;
@@ -121,7 +122,7 @@ function createScenicMusic(overlay,controls,show){
   }
   function dispose(){
     request++;clearTimeout(watchdog);
-    ready=resume=false;
+    ready=resume=false;videoId='';
     player?.destroy?.();player=null;
     if(score){
       audio.pause();audio.removeAttribute('src');audio.load();
@@ -166,6 +167,7 @@ function createScenicMusic(overlay,controls,show){
     }
     dispose();
     const token=request;
+    videoId=song.id;
     title.textContent=song.id===demo?'Midnight Drift':'YouTube';
     label.textContent=L('正在載入 YouTube…','Loading YouTube…','YouTube を読み込み中…');
     editor.hidden=true;video.hidden=false;sync();toggle.focus({preventScroll:true});
@@ -215,5 +217,31 @@ function createScenicMusic(overlay,controls,show){
       if(resume)player.pauseVideo();
     }else if(resume){resume=false;player.playVideo();}
   }
-  return {end,pause,isEditing:()=>!editor.hidden,dismiss};
+  // Use media time (including pauses and seeks), never the simulation clock.
+  // The YouTube iframe exposes playback time only, not waveform data.
+  function clock(){
+    if(paused)return null;
+    if(score&&!audio.paused)return {id:score,time:audio.currentTime,bpm:{hills:82,city:94,coast:68}[score]};
+    if(ready&&player.getPlayerState()===1){
+      const time=player.getCurrentTime?.();
+      if(Number.isFinite(time))return {id:videoId,time,bpm:videoId===demo?100:120};
+    }
+    return null;
+  }
+  // Only local music can continue between routes. Never trigger a third-party
+  // request from query parameters or stored state.
+  function snapshot(){
+    return score?{score,volume:audio.volume,time:audio.currentTime}:null;
+  }
+  function restore(state){
+    const track=[...presets].find(b=>b.dataset.score===state?.score);
+    if(!track)return;
+    volume.value=Number.isFinite(state.volume)?Math.round(state.volume*100):45;
+    volume.oninput();track.click();
+    if(Number.isFinite(state.time)&&state.time>=0)audio.currentTime=state.time;
+  }
+  function active(){
+    return !!score||!!(videoId&&(!ready||player.getPlayerState()!==0));
+  }
+  return {end,pause,clock,active,snapshot,restore,isEditing:()=>!editor.hidden,dismiss};
 }

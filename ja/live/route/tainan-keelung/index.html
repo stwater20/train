@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="/css/rail-share.css?v=2026122101">
-<link rel="stylesheet" href="/css/live.css?v=2026122101">
+<link rel="stylesheet" href="/css/live.css?v=2026122202">
 <link rel="stylesheet" href="/css/live-film.css?v=2026122101">
 <link rel="stylesheet" href="/css/live-traffic.css?v=2026122101">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"台南から基隆への列車・運賃と時刻表","url":"https://train.sectools.tw/ja/live/route/tainan-keelung/","description":"台南から基隆への列車・運賃と時刻表。台鉄 自強号 NT$954 · 最速288分。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"台湾鉄道","url":"https://train.sectools.tw/ja/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"台湾鉄道","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"台南から基隆への列車・運賃と時刻表","item":"https://train.sectools.tw/ja/live/route/tainan-keelung/"}]}]}</script>
@@ -32,7 +32,7 @@
 <script type="application/json" id="busAreas">{"Twin": "雙北市", "Taipei": "台北市", "NewTaipei": "新北市", "Keelung": "基隆市", "Taoyuan": "桃園市", "Hsinchu": "新竹市", "HsinchuCounty": "新竹縣", "MiaoliCounty": "苗栗縣", "Taichung": "台中市", "ChanghuaCounty": "彰化縣", "NantouCounty": "南投縣", "YunlinCounty": "雲林縣", "Chiayi": "嘉義市", "ChiayiCounty": "嘉義縣", "Tainan": "台南市", "Kaohsiung": "高雄市", "PingtungCounty": "屏東縣", "YilanCounty": "宜蘭縣", "HualienCounty": "花蓮縣", "TaitungCounty": "台東縣", "PenghuCounty": "澎湖縣", "KinmenCounty": "金門縣", "LienchiangCounty": "連江縣", "InterCity": "公路客運（全台）"}</script>
 <script defer src="/js/live-traffic.js?v=2026122101"></script>
 <script defer src="/js/live-location.js?v=2026122101"></script>
-<script defer src="/js/live.js?v=2026122101"></script>
+<script defer src="/js/live.js?v=2026122202"></script>
 </head><body class="live" data-trip="台南|基隆">
 <header class="bar">
   <a class="rail-home" href="/ja/" aria-label="シミュレーターのホームへ"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
@@ -172,7 +172,11 @@
     <div id="stageTrack" hidden><span></span><i><b></b></i><span></span></div>
     <button id="fRefund" class="frefund" hidden>45分以上の遅延・払い戻しを確認 →</button>
     <ol id="fStops" class="fstops"></ol>
-    <div class="fact"><button id="fCam">追跡</button><button id="fShare">列車を共有</button><a id="fPlay" href="/ja/hualien/" hidden>この区間を運転</a></div>
+    <div class="map-sim" id="mapSim" hidden>
+      <small id="mapSimInfo"></small>
+      <div id="mapSimModes" hidden><a id="fPlay" data-mode="drive">駕駛</a><a data-mode="ride">搭乘</a><a data-mode="film">電影</a></div>
+    </div>
+    <div class="fact"><button id="fCam">追跡</button><button id="fShare">列車を共有</button></div>
   </section>
 </main>
 <dialog id="photoDialog" aria-labelledby="photoTitle">

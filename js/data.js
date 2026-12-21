@@ -19,6 +19,7 @@ function setLang(l){
   const challenge=new URLSearchParams(location.search).get('vs');
   if(challenge) url.searchParams.set('vs',challenge);
   if(THSR) url.searchParams.set('train',TRAIN.key);
+  if(ROUTE.extended)url.searchParams.set('extended','1');
   location.href=url.href;
 }
 const stName = st => L(st.name, st.en, st.ja||st.name);
@@ -117,7 +118,7 @@ const ROUTES = {
   },
   airport:{
     key:'airport', cars:4, mrt:true, name:L('桃園機場捷運','Taoyuan Airport MRT','桃園空港MRT'), title:L('機場捷運駕駛室','Airport MRT Cab','空港MRT運転台'), train:L('機場捷運普通車 4 節','4-car Airport MRT commuter','空港MRT 普通車 4両'), desc:L('林口台地下坡・高架雙線・第三軌','down the Linkou plateau, elevated double track, third rail','林口台地の下り勾配・高架複線・第三軌条'),
-    trainLen:86, lineMax:100, gauge:1.435, electric:true, thirdRail:true, double:true, elevated:true, visElevate:true, elev0:240, elevScale:2.8, railLen:120, platLen:110,
+    trainLen:82, lineMax:100, gauge:1.435, electric:true, thirdRail:true, double:true, elevated:true, visElevate:true, elev0:240, elevScale:2.8, railLen:120, platLen:130,
     continues:true, dest:{ja:'老街渓',name:'老街溪',en:'Laojie River'}, oppDest:'台北車站', sunFlip:true,
     power:1.12, ebDecel:1.45, brakeStep:0.14,
     envs:['morning','dusk','night','rain'],
@@ -201,7 +202,7 @@ const ROUTES = {
   keikyu:{
     key:'keikyu', cars:6, name:L('京急本線','Keikyū Main Line','京急本線'), title:L('京急線駕駛室','Keikyū Line Cab','京急線運転台'), train:L('京急 1000 形 6 輛','6-car Keikyū 1000','京急1000形 6両'), desc:L('品川出發・高架與平交道','from Shinagawa, viaducts and level crossings','品川発・高架と踏切'),
     trainLen:108, lineMax:90, gauge:1.435, electric:true, double:true, elevated:true, visElevate:true, jpSign:true, continues:true, dest:{ja:'浦賀',name:'浦賀',en:'Uraga'}, oppDest:'品川',
-    elev0:8, elevScale:1, railLen:25, platLen:125, sunMap:'south',
+    elev0:8, elevScale:1, railLen:25, platLen:170, sunMap:'south',
     power:1.05, ebDecel:1.45, brakeStep:0.14,
     envs:['morning','dusk','night','rain'],
     stations:[
@@ -251,6 +252,36 @@ try{ const k=JSON.parse(localStorage.getItem('cabRoute')); if(Object.hasOwn(ROUT
 if(Object.hasOwn(ROUTES,window.FORCE_ROUTE)){ ROUTE=ROUTES[window.FORCE_ROUTE]; try{ localStorage.setItem('cabRoute',JSON.stringify(ROUTE.key)); }catch(e){} }
 // A custom interval is not one of the permanent routes in the achievement book.
 if(typeof metroRoute==='function') ROUTE=metroRoute(ROUTES.tamsui,location.search);
+// Through services use the same trains, scenery and game progression. Only
+// the selected route is extended. The standard timetable stays available.
+if(!ROUTE.metro&&new URLSearchParams(location.search).get('extended')==='1'){
+  if(ROUTE.key==='yamanote'){
+    ROUTE.extended=true;
+    const legs=[73,91,133];
+    for(const [i,row] of TOKYO_TRACK.komagome.rows.slice(7).entries()){
+      const [name,en,ja,no,pos]=row;
+      ROUTE.stations.push({name,en,ja,no,pos,leg:legs[i],plat:'I'});
+    }
+    ROUTE.limits.push({s:6950,e:7790,v:55});
+    ROUTE.grades.push({s:6020,e:6180,g:3},{s:6520,e:6900,g:6},{s:7370,e:8110,g:10});
+  }
+  if(ROUTE.key==='hualien'){
+    ROUTE.extended=true;
+    ROUTE.stations.push({name:'豐田',ja:'豊田',en:'Fengtian',pos:19900,leg:195});
+    ROUTE.blocks.push(17760,19000);
+    ROUTE.grades.pop();
+    ROUTE.grades.push({s:17500,e:18540,g:4},{s:18600,e:19600,g:2});
+    // Approximate the southwest tangent between Shoufeng and Fengtian
+    // from vertices 886–890 of live/net.json. Zoning and grades are illustrative.
+    const m=RAIL_MAP.hualien;
+    for(let i=1;i<=270;i++){
+      const town=i<46||i>225;
+      m.bearing.push(158+Math.round(73*(1-Math.cos(Math.PI*Math.min(1,i/50)))/2));
+      m.left+=town?'B':'F';m.right+=town?'B':'F';
+      if(town&&i%4===0)m.lots.push([17200+i*10,i%8?34:-45,7+i%13,12]);
+    }
+  }
+}
 function pagePath(lang,route){ return (lang==='zh'?'/':'/'+lang+'/')+(route?route+'/':''); }
 const siteRoot=new URL('../',document.currentScript.src);
 function lobbyURL(lang,route){
@@ -273,6 +304,10 @@ const timedRuns={
   shinkansen:[[392],[398]],
   thsr:[[420,355,654,641,556,956,554,507,612,971,631],[431,366,681,668,583,982,582,535,639,998,644]]
 };
+if(ROUTE.extended&&ROUTE.key==='yamanote'){
+  timedRuns.yamanote[0].push(64,76,122);
+  timedRuns.yamanote[1].push(69,81,128);
+}
 const timedRoute=timedRuns[ROUTE.key];
 function buildSchedule(k,train,weather,mode){
   let t=0;
@@ -282,6 +317,9 @@ function buildSchedule(k,train,weather,mode){
   for(let i=1;i<STATIONS.length;i++){
     const st=STATIONS[i];
     let run=st.leg*k;
+    // Allow the sightseeing train time for the delayed local to leave
+    // Pinghe, clear the block and release the following train from rest.
+    if(mode==='tour'&&i===ROUTE.lead?.stop)run=265;
     if(timedRoute){
       const measured=timedRoute[+wet][i-1]+(older?(wet?6:5):0);
       const margin=THSR?12:Math.min(12,Math.max(6,Math.ceil(measured*.055)));
@@ -395,8 +433,8 @@ const TRAINS = {
      req:'rank2', reqText:L('司機員等級達到「司機員」','Reach driver rank “Driver”','運転士ランク「運転士」に到達')},
   ],
   airport:[
-    {key:'ap1000', name:L('機場捷運 1000 型（普通車）','Airport MRT 1000 series (commuter)','空港MRT 1000形（普通車）'), power:1.12, brakeStep:0.14, ebDecel:1.45, sound:'vvvf', pitch:1.15, frame:'#0d1215'},
-    {key:'ap2000', name:L('機場捷運 2000 型（直達車車型）','Airport MRT 2000 series (express stock)','空港MRT 2000形（直達車の車両）'), power:1.2, brakeStep:0.145, ebDecel:1.5, sound:'vvvf', pitch:1.32, frame:'#140f1c',
+    {key:'ap1000', cars:4, length:82, name:L('機場捷運 1000 型（普通車）','Airport MRT 1000 series (commuter)','空港MRT 1000形（普通車）'), power:1.12, brakeStep:0.14, ebDecel:1.45, sound:'vvvf', pitch:1.15, frame:'#0d1215'},
+    {key:'ap2000', cars:5, length:102, name:L('機場捷運 2000 型（直達車車型）','Airport MRT 2000 series (express stock)','空港MRT 2000形（直達車の車両）'), power:1.2, brakeStep:0.145, ebDecel:1.5, sound:'vvvf', pitch:1.32, frame:'#140f1c',
      req:'gradeA_airport', reqText:L('機場捷運拿到 A 以上評價','Get an A or better on the Airport MRT','空港MRTで A 以上の評価')},
   ],
   keiyo:[
@@ -409,12 +447,12 @@ const TRAINS = {
      req:'rank3', reqText:L('司機員等級達到「資深司機員」','Reach driver rank “Senior driver”','運転士ランク「ベテラン運転士」に到達')},
   ],
   keikyu:[
-    {key:'kk1000', name:L('京急 1000 形','Keikyū 1000 series','京急1000形'), power:1.05, brakeStep:0.14, ebDecel:1.45, sound:'vvvf', pitch:1.05, frame:'#0d1215'},
-    {key:'kk2100', name:L('京急 2100 形「唱歌的電車」','Keikyū 2100 “singing train”','京急2100形「歌う電車」'), power:1.1, brakeStep:0.14, ebDecel:1.45, sound:'doremi', pitch:1.0, frame:'#1a1012',
+    {key:'kk1000', cars:6, length:108, name:L('京急 1000 形','Keikyū 1000 series','京急1000形'), power:1.05, brakeStep:0.14, ebDecel:1.45, sound:'vvvf', pitch:1.05, frame:'#0d1215'},
+    {key:'kk2100', cars:8, length:144, name:L('京急 2100 形「唱歌的電車」','Keikyū 2100 “singing train”','京急2100形「歌う電車」'), power:1.1, brakeStep:0.14, ebDecel:1.45, sound:'doremi', pitch:1.0, frame:'#1a1012',
      req:'gradeA_keikyu', reqText:L('京急線拿到 A 以上評價','Get an A or better on the Keikyū line','京急線で A 以上の評価')},
-    {key:'kk600', name:L('京急 600 形','Keikyū 600 series','京急600形'), power:1.02, brakeStep:0.14, ebDecel:1.45, sound:'vvvf', pitch:0.95, frame:'#1c1012',
+    {key:'kk600', cars:8, length:144, name:L('京急 600 形','Keikyū 600 series','京急600形'), power:1.02, brakeStep:0.14, ebDecel:1.45, sound:'vvvf', pitch:0.95, frame:'#1c1012',
      req:'rank4', reqText:L('司機員等級達到「主任司機員」','Reach driver rank “Chief driver”','運転士ランク「主任運転士」に到達')},
-    {key:'kk800', name:L('京急 800 形（普通車專用）','Keikyū 800 series (local service)','京急800形（普通専用）'), power:1.0, brakeStep:0.14, ebDecel:1.45, sound:'resistor', pitch:0.95, frame:'#1c1012',
+    {key:'kk800', cars:6, length:108, name:L('京急 800 形（普通車專用）','Keikyū 800 series (local service)','京急800形（普通専用）'), power:1.0, brakeStep:0.14, ebDecel:1.45, sound:'resistor', pitch:0.95, frame:'#1c1012',
      req:'rank3', reqText:L('司機員等級達到「資深司機員」','Reach driver rank “Senior driver”','運転士ランク「ベテラン運転士」に到達')},
   ],
   enoden:[
@@ -491,7 +529,7 @@ function configureTrain(t){
   TRAIN=t;
   buildSchedule(DIFF.timeK,t,ENV);
   Object.assign(ROUTE,{power:t.power, brakeStep:t.brakeStep, ebDecel:t.ebDecel});
-  if(TRA_LINE||THSR){
+  if(t.cars&&t.length){
     TRAIN_LEN=t.length;
     Object.assign(ROUTE,{cars:t.cars,trainLen:t.length,train:t.name+' · '+formationText(t)});
   }
@@ -500,7 +538,8 @@ configureTrain(TRAIN);
 /* 車站附近的觀光景點指示牌 */
 const SIGHTS = {
   '林口':['三井 OUTLET →'], '長庚醫院':['長庚醫院 ←'], '機場第一航廈':['出境大廳 →'],
-  '吉安':['慶修院 →'], '志學':['東華大學 ←'], '壽豐':['鯉魚潭 →','雲山水 →'],
+  '吉安':['慶修院 →'], '志學':['東華大學 ←'], '壽豐':['鯉魚潭 →','雲山水 →'],'豐田':['豐田移民村'],
+  '西日暮里':['諏方神社'],'田端':['田端文士村'],'駒込':['六義園'],
   '阿里山':['神木群 →'], '祝山':['觀日平台 →'],
   '北投':['北投溫泉 →'], '關渡':['關渡宮 →','關渡自然公園 →'], '紅樹林':['紅樹林保護區 →'], '淡水':['淡水老街 →','漁人碼頭 →'],
   '北品川':['旧東海道 品川宿 →'],
@@ -543,7 +582,7 @@ function highSpeedCorridor(){
   }
   return {bearing,left:cover,right:cover,lots:[]};
 }
-const corridor=THSR?highSpeedCorridor():ROUTE.metro?null:ROUTE.tokyoJR?tokyoCorridor(TOKYO_TRACK[ROUTE.key]):RAIL_MAP[ROUTE.key];
+const corridor=THSR?highSpeedCorridor():ROUTE.metro?null:ROUTE.tokyoJR?tokyoCorridor(TOKYO_TRACK[ROUTE.extended?'komagome':ROUTE.key]):RAIL_MAP[ROUTE.key];
 function kAt(p){
   if(corridor){
     const i=Math.floor(p/10), angles=corridor.bearing;

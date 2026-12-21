@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="/css/rail-share.css?v=2026122101">
-<link rel="stylesheet" href="/css/live.css?v=2026122101">
+<link rel="stylesheet" href="/css/live.css?v=2026122202">
 <link rel="stylesheet" href="/css/live-film.css?v=2026122101">
 <link rel="stylesheet" href="/css/live-traffic.css?v=2026122101">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "熱門路線", "item": "https://train.sectools.tw/live/route/"}, {"@type": "ListItem", "position": 4, "name": "嘉義到桃園火車", "item": "https://train.sectools.tw/live/route/chiayi-taoyuan/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "嘉義到桃園火車票多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "高鐵嘉義到桃園標準車廂 920 元、自由座 890 元、商務車廂 1580 元、孩童、敬老、愛心 460 元；台鐵嘉義到桃園自強號 681 元（孩童、敬老 341 元）、莒光號 525 元（孩童、敬老 263 元）、區間快車 438 元（孩童、敬老 219 元）、區間車 438 元（孩童、敬老 219 元），距離 234 公里。以上為單程全票，早鳥、學生、回數票等優惠以訂票系統為準。"}}, {"@type": "Question", "name": "嘉義到桃園要多久？", "acceptedAnswer": {"@type": "Answer", "text": "高鐵最快 1 小時 1 分（0610 次，08:08 開），一般約 1 小時 4 分；台鐵最快 2 小時 23 分（自強號 136 次，17:03 開），自強號一般約 3 小時 3 分；區間車約 4 小時 38 分。"}}, {"@type": "Question", "name": "嘉義到桃園一天有幾班車？首班、末班幾點？", "acceptedAnswer": {"@type": "Answer", "text": "高鐵平日約 56 班直達，平日首班 06:21、末班 22:32；台鐵平日約 36 班直達（自強號約 25 班、區間車約 7 班、區間快車約 2 班、普悠瑪號約 1 班、莒光號約 1 班），平日首班 05:34、末班 20:28。週五、週日與連假常有加開或停駛，以當天時刻表為準。"}}, {"@type": "Question", "name": "嘉義到桃園搭高鐵還是台鐵好？", "acceptedAnswer": {"@type": "Answer", "text": "高鐵比台鐵最快的車再快約 1 小時 22 分，票價多 239 元（高鐵標準車廂 920 元、台鐵自強號 681 元）。趕時間選高鐵，想省錢或要到市中心車站選台鐵。"}}, {"@type": "Question", "name": "可以看列車現在跑到哪、有沒有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。上方地圖已經查好嘉義到桃園接下來 6 小時的班次，點一班車會在地圖上追蹤它；臺鐵每 30 秒更新誤點與位置，高鐵依時刻表推算。"}}]}, {"@type": "WebPage", "@id": "https://train.sectools.tw/live/route/chiayi-taoyuan/#page", "url": "https://train.sectools.tw/live/route/chiayi-taoyuan/", "name": "嘉義到桃園火車：高鐵 920 元最快1小時1分、台鐵 681 元最快2小時23分｜票價時刻表", "description": "嘉義到桃園：搭高鐵（嘉義→桃園）最快 1 小時 1 分、標準車廂 920 元、自由座 890 元，平日約 56 班；搭台鐵（嘉義→桃園）自強號 681 元、最快 2 小時 23 分，平日約 36 班直達。班次依 2026-12-08（週二）的時刻表整理，週末與連假會加開或停駛，當天班次與誤點看地圖。", "inLanguage": "zh-Hant", "image": "https://train.sectools.tw/og/live.jpg", "isPartOf": {"@id": "https://train.sectools.tw/#website"}}]}</script>
@@ -32,7 +32,7 @@
 <script type="application/json" id="busAreas">{"Twin": "雙北市", "Taipei": "台北市", "NewTaipei": "新北市", "Keelung": "基隆市", "Taoyuan": "桃園市", "Hsinchu": "新竹市", "HsinchuCounty": "新竹縣", "MiaoliCounty": "苗栗縣", "Taichung": "台中市", "ChanghuaCounty": "彰化縣", "NantouCounty": "南投縣", "YunlinCounty": "雲林縣", "Chiayi": "嘉義市", "ChiayiCounty": "嘉義縣", "Tainan": "台南市", "Kaohsiung": "高雄市", "PingtungCounty": "屏東縣", "YilanCounty": "宜蘭縣", "HualienCounty": "花蓮縣", "TaitungCounty": "台東縣", "PenghuCounty": "澎湖縣", "KinmenCounty": "金門縣", "LienchiangCounty": "連江縣", "InterCity": "公路客運（全台）"}</script>
 <script defer src="/js/live-traffic.js?v=2026122101"></script>
 <script defer src="/js/live-location.js?v=2026122101"></script>
-<script defer src="/js/live.js?v=2026122101"></script>
+<script defer src="/js/live.js?v=2026122202"></script>
 </head><body class="live" data-trip="嘉義|桃園">
 <header class="bar">
   <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
@@ -172,7 +172,11 @@
     <div id="stageTrack" hidden><span></span><i><b></b></i><span></span></div>
     <button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
     <ol id="fStops" class="fstops"></ol>
-    <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
+    <div class="map-sim" id="mapSim" hidden>
+      <small id="mapSimInfo"></small>
+      <div id="mapSimModes" hidden><a id="fPlay" data-mode="drive">駕駛</a><a data-mode="ride">搭乘</a><a data-mode="film">電影</a></div>
+    </div>
+    <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button></div>
   </section>
 </main>
 <dialog id="photoDialog" aria-labelledby="photoTitle">

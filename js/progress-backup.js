@@ -1,13 +1,22 @@
 /* Local, portable progress only. The encrypted payload has a fixed format.
    Never import arbitrary origin storage, HTML, account data or settings. */
 const encoder=new TextEncoder(), header=encoder.encode('TRAIN-SAVE/v1\n');
-const limit=1024*1024,keys=['cabXP','cabRuns','cabStreak','cabAch','cabTours','cabStamps','cabFlags','cabEnvDone','cabDuties','cabPractice'];
+const limit=1024*1024,keys=['cabXP','cabRuns','cabStreak','cabAch','cabTours','cabStamps','cabFlags','cabEnvDone','cabDuties','cabPractice','cabDutyDays'];
+// Match the route variants recorded by runBook. Replays, photos, map queries
+// and the optional weather cache stay outside the portable progress set.
+function precisionRoute(key){
+  const m=/^cabPrecision_([a-z0-9]+)(\+?)_([a-z]+)$/.exec(key);
+  if(!m||!ROUTE_KEYS.includes(m[1])||!Object.hasOwn(DIFFS,m[3]))return null;
+  if(m[2]&&!['hualien','yamanote'].includes(m[1]))return null;
+  return m[1];
+}
 const isRoute=s=>ROUTE_KEYS.includes(s)||/^metro-[a-z0-9]+-[A-Za-z0-9_]+-[A-Za-z0-9_]+$/.test(s);
-const allowed=k=>keys.includes(k)||k==='cabBest'||k.startsWith('cabBest_')&&isRoute(k.slice(8))||
+const allowed=k=>keys.includes(k)||!!precisionRoute(k)||k==='cabBest'||k.startsWith('cabBest_')&&isRoute(k.slice(8))||
   k.startsWith('cabTut_')&&isRoute(k.slice(7))||/^cab(?:Train|Env)Seen_[a-zA-Z0-9_-]{1,48}$/.test(k);
 const requireValid=x=>{if(!x)throw Error('Invalid progress');};
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
 const integer=(n,max=1e10)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
+const dutyDay=n=>n>0&&integer(n,Math.floor((Date.now()+8*3600000)/86400000));
 const timestamp=n=>integer(n,8640000000000000);
 const score=n=>Number.isSafeInteger(n)&&Math.abs(n)<=1e7;
 function entries(o,valid){
@@ -19,6 +28,12 @@ function entries(o,valid){
 }
 function check(key,v){
   if(!allowed(key))return false;
+  if(key==='cabDutyDays')return Array.isArray(v)&&v.length<=366&&v.every((day,i)=>dutyDay(day)&&(!i||day>v[i-1]));
+  const route=precisionRoute(key);
+  if(route)return Array.isArray(v)&&v.length<=10&&v.every((r,i)=>
+    record(r)&&Object.keys(r).length===4&&dutyDay(r.day)&&TRAINS[route].some(t=>t.key===r.train)&&
+    integer(r.comfort,100)&&Number.isFinite(r.error)&&r.error>=0&&r.error<=15&&
+    (!i||v[i-1].error<r.error||v[i-1].error===r.error&&v[i-1].comfort>=r.comfort));
   if(key==='cabXP'||key==='cabStreak'||key==='cabRuns')return integer(v);
   if(key.startsWith('cabTut_'))return v===1;
   if(key.includes('Seen_'))return v===true;
@@ -91,7 +106,8 @@ export function mount(panel,dialog){
   }
   panel.innerHTML=`<div class="save-panel">
     <h3>${L('備份與還原','Back up and restore','バックアップと復元')}</h3>
-    <p>${L('備份本機的職級、解鎖、成就、紀念章、任務及行車紀錄。在另一台裝置選取檔案，輸入原密碼即可還原。','Move ranks, unlocks, achievements, stamps, missions and scores to another device with an encrypted file and your password.','ランク、解放状況、実績、スタンプ、ミッション、乗務記録を暗号化したファイルで他の端末に移せます。')}</p>
+    <p>${L('備份職級、解鎖、成就、紀念章、任務、成績、每日勤務完成日與個人停車榜。行車回放與攝影圖鑑縮圖只留在這台裝置，還原時也會保留。','Back up ranks, unlocks, achievements, stamps, missions, scores, daily duty dates and personal precision rankings. Replays and photo thumbnails stay on this device and survive a restore.','ランク、解放状況、実績、スタンプ、ミッション、成績、乗務達成日と個人の停止精度ランキングを保存します。運転記録の再生データと写真のサムネイルは端末に残り、復元時にも上書きされません。')}</p>
+    <a class="guide-ref" href="${LANG_PATH[LANG]}privacy/" target="_blank" rel="noopener">${L('遊戲資料與隱私','Game data and privacy','ゲームデータとプライバシー')}</a>
     <p>${L('密碼只在此裝置使用，遺失無法找回。檔案不會上傳。','The file stays on this device. A lost password cannot be recovered.','ファイルは送信されません。パスワードを忘れると復元できません。')}</p>
     <label>${L('備份密碼（至少 10 個字元）','Backup password (10+ characters)','パスワード（10文字以上）')}<input class="save-pass" type="password" autocomplete="new-password" maxlength="128"></label>
     <label class="show-pass"><input type="checkbox"> ${L('顯示密碼','Show password','表示する')}</label>
@@ -133,7 +149,12 @@ export function mount(panel,dialog){
         if(!dialog.open||!panel.isConnected)return;
         pending=result.progress;
         before=JSON.stringify([...storage()]);
-        const summary=d=>xpNumber(d.cabXP||0)+' XP · '+(d.cabRuns||0)+L(' 班',' trips',' 乗務')+' · '+Object.keys(d.cabAch||{}).length+L(' 項成就',' badges',' 実績');
+        const summary=d=>{
+          const ranks=Object.keys(d).reduce((n,k)=>n+(precisionRoute(k)?d[k].length:0),0);
+          return xpNumber(d.cabXP||0)+' XP · '+(d.cabRuns||0)+L(' 班',' trips',' 乗務')+' · '+
+            Object.keys(d.cabAch||{}).length+L(' 項成就',' badges',' 実績')+' · '+
+            (d.cabDutyDays?.length||0)+L(' 天勤務',' duty days',' 乗務日')+' · '+ranks+L(' 筆停車榜紀錄',' precision entries',' 件の停止記録');
+        };
         msg.textContent=L('驗證通過','Verified','検証済み')+' · '+new Date(result.created).toLocaleString();
         let local;
         try{local=summary(readProgress());}

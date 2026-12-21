@@ -50,6 +50,7 @@ function aboutHTML(){
     <a class="ghcard" href="${GH_URL}" target="_blank" rel="noopener"><span class="ghicon">${SICON.gh}</span><span><b>GitHub</b><small>${starThanks}</small></span><span class="ghstar" data-ghstars hidden></span></a>
     <details class="howto-box"><summary>${L('資料與隱私','Data and privacy','データとプライバシー')}</summary>
       <p class="story">${L('遊戲進度、偏好設定與查車紀錄會儲存在這台裝置的瀏覽器，清除網站資料也會移除這些紀錄。即時地圖的「定位」會透過瀏覽器取得當次位置，在裝置上比對附近車站。備份在本機加密與還原，GitHub Issue 回報會公開。地圖、GitHub 星數與 YouTube 播放器會向各服務供應商發出連線請求。','Progress, preferences and recent train searches are saved in this browser. Clearing site data removes them. Locate requests a single position through the browser and matches nearby stations on this device. Maps, GitHub star counts and the YouTube player make requests to their respective providers.','進行状況や設定、列車の検索履歴はこのブラウザに保存され、サイトデータの消去で削除されます。現在地機能はブラウザから一度だけ位置を取得し、端末上で最寄り駅を探します。地図、GitHub のスター数、YouTube の再生には各提供元への通信が発生します。')}</p>
+      <a href="${LANG_PATH[LANG]}privacy/">${L('遊戲資料與隱私','Game data & privacy','ゲームデータとプライバシー')}</a>
       <a href="${projectHost}/privacy-policy" target="_blank" rel="noopener">SecTools.tw · ${L('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
     </details>
     <a class="ab-link" href="${LANG_PATH[LANG]}report/?route=${ROUTE.metro?'metro':ROUTE.key}" target="_blank" rel="noopener">${L('回報問題・許願新路線','Report a bug or request a line','不具合の報告・路線のリクエスト')}</a>

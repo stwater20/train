@@ -404,11 +404,18 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       for(let s=a+9;s<b;s+=26)box(s,-80,-4.2,6.4,6,2.1,0x767a76);
     }
     // Shoufeng viaduct and the canopies of the two larger stations.
+    const shoufeng=STATIONS[4].pos;
     for(const side of [-1,1]){
-      ribbon(16220,side<0?END-PL:END+200,6,[[side*2.6,0],[side*2.76,0],[side*2.76,1.18],[side*2.6,1.18]],M.concrete);
-      for(let s=16224;s<END-200;s+=4)box(s,side*2.64,.57,.06,1.12,.13,0x778686);
+      // Keep the platform edge clear when running through to Fengtian.
+      const walls=side>0?[[16220,END+200]]:[[16220,shoufeng-PL]];
+      if(side<0&&END>shoufeng)walls.push([shoufeng+56,END-PL]);
+      for(const [a,b] of walls)ribbon(a,b,6,[[side*2.6,0],[side*2.76,0],[side*2.76,1.18],[side*2.6,1.18]],M.concrete);
+      for(let s=16224;s<END-PL;s+=4){
+        if(s>shoufeng-PL&&s<shoufeng+56)continue;
+        box(s,side*2.64,.57,.06,1.12,.13,0x778686);
+      }
     }
-    for(const [station,width] of [[0,34],[END,20]]){
+    for(const [station,width] of [[0,34],[shoufeng,20]]){
       for(let s=station-174;s<=station+42;s+=12){
         const rise=station===0?Math.sin((s+174)*.055)*.75:0;
         box(s,0,10+rise,width,.32,12.2,station?0xbabebe:0xe1ded3);

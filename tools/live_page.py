@@ -7,6 +7,7 @@ from pathlib import Path
 from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122101'
+MAP_VERSION = '2026122202'
 TITLE = '台鐵即時動態地圖｜查火車位置、誤點與到站時間 | SecTools.tw'
 DESC = ('火車到哪了？輸入台鐵車次或站名，查即時誤點、下一站與預計到站時間，收藏常搭班次。'
         '地圖也顯示高鐵時刻表推估位置與台北捷運進站動態，可切換電影視角跟車。')
@@ -68,7 +69,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="/css/rail-share.css?v={VERSION}">
-<link rel="stylesheet" href="/css/live.css?v={VERSION}">
+<link rel="stylesheet" href="/css/live.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-film.css?v={VERSION}">
 <link rel="stylesheet" href="/css/live-traffic.css?v={VERSION}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
@@ -81,7 +82,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <script type="application/json" id="busAreas">{json.dumps(AREAS, ensure_ascii=False)}</script>
 <script defer src="/js/live-traffic.js?v={VERSION}"></script>
 <script defer src="/js/live-location.js?v={VERSION}"></script>
-<script defer src="/js/live.js?v={VERSION}"></script>
+<script defer src="/js/live.js?v={MAP_VERSION}"></script>
 </head><body class="live"{st_attr}>
 <header class="bar">
   <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
@@ -221,7 +222,11 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     <div id="stageTrack" hidden><span></span><i><b></b></i><span></span></div>
     <button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
     <ol id="fStops" class="fstops"></ol>
-    <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
+    <div class="map-sim" id="mapSim" hidden>
+      <small id="mapSimInfo"></small>
+      <div id="mapSimModes" hidden><a id="fPlay" data-mode="drive">駕駛</a><a data-mode="ride">搭乘</a><a data-mode="film">電影</a></div>
+    </div>
+    <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button></div>
   </section>
 </main>
 <dialog id="photoDialog" aria-labelledby="photoTitle">

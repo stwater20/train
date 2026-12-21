@@ -10,8 +10,12 @@ TITLES = {
     'cab': ('駕駛設備圖解', 'Inside the cab', '運転台のしくみ'),
     'etiquette': ('台日乘車禮儀', 'Train etiquette in Taiwan and Japan', '台湾と日本の乗車マナー'),
     'careers': ('鐵路職務與職級', 'Railway jobs and ranks', '鉄道の仕事と職階'),
+    'privacy': ('遊戲資料與隱私','Game data and privacy','ゲームデータとプライバシー'),
 }
 LEADS = {
+    'privacy': ('查看駕駛日誌和地圖在瀏覽器保存的資料、備份範圍，以及定位或沿線降雨預報會用到的資訊。',
+                'Learn what the simulator and live map save in your browser, what travels with a backup and how location and weather requests work.',
+                '乗務日誌と地図がブラウザに保存するデータ、バックアップの対象、位置情報や沿線の降雨予報の扱いをご案内します。'),
     'report': ('哪一站出了問題？填好後先預覽，再前往 GitHub 確認送出。回報會公開，請勿貼上密碼、定位、備份檔或私人資料。','Which stop or page gave you trouble? Preview your report before opening GitHub. Issues are public. Keep passwords, location, backups and personal details private.','気になる駅や画面を教えてください。プレビュー後、GitHubで送信します。公開されるため、パスワード、位置情報、バックアップや個人情報は記載しないでください。'),
     'cab': ('點選駕駛室裡的編號，認識 8 項設備。切換檔位、看懂儀表，再到練習台試著停車。','Select a number to explore eight parts of the cab. Read the instruments, change notches and practise a stop.','全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。'),
     'etiquette': ('在台北捷運能喝水嗎？帶大行李上新幹線要先預約嗎？依搭乘的公司和車種，分清規定與禮貌。', 'Can you drink water on Taipei Metro? Does a suitcase need a reservation on the Shinkansen? Check the rules and advice for your train.', '台北の地下鉄で水は飲める？ 新幹線の大型荷物は予約が必要？ 鉄道会社ごとにルールとマナーを見てみましょう。'),
@@ -28,6 +32,35 @@ def guide_body(key, t, routes):
     def pair(i, heading, left, right):
         return f'<section><h2><span>{i:02}</span>{heading}</h2><div class="pair">{left}{right}</div></section>'
 
+    if key == 'privacy':
+        policy=t('https://sectools.tw/privacy-policy','https://sectools.tw/en/privacy-policy','https://sectools.tw/privacy-policy')
+        return pair(1,t('駕駛日誌','Driver log','乗務日誌'),
+          card(t('本機成績','Local records','端末の成績'),t(
+            '職級、成就、紀念章與任務進度儲存在這個瀏覽器。每日勤務依台灣時間計算，保留最近 366 個完成日。個人停車榜按路線、長短程與難度各保留前十名，記錄日期、車型、平均停車誤差與舒適度。成績不會公開排名。',
+            'This browser stores ranks, badges, stamps and missions. The log keeps the last 366 completed duty dates in Taiwan time. Each route variant and difficulty has a personal top ten with date, train type, mean stopping error and comfort. Your scores stay off public leaderboards.',
+            '職階、実績、スタンプ、ミッションの進行状況はこのブラウザに保存します。台湾時間で直近366日分の乗務達成日を保持します。個人の停止精度ランキングには区間と難易度別に上位10件の日付、車種、平均停止誤差、快適度が残り、外部には公開されません。')),
+          card(t('回放與照片','Replays and photos','リプレイと写真'),t(
+            '手動駕駛完成或暫停時自行儲存，會更新該路線最近一趟回放。內容包括模擬時間、列車位置、速度、檔位和停站狀態。攝影圖鑑的縮圖也留在本機。儲存空間不足時，新紀錄可能無法寫入。',
+            'Finishing a manual run or saving while paused updates the latest replay for that route. It records simulation time, train position, speed, controls and stops. Photo thumbnails stay in this browser too. Low storage space may prevent new saves.',
+            '手動運転の終了時や一時停止中の保存操作で、路線ごとの最新リプレイを更新します。ゲーム内の時刻、列車位置、速度、ノッチ、停車状況などを記録します。写真帳のサムネイルも端末に残ります。空き容量が少ないと保存できない場合があります。'))) + pair(2,t('即時地圖與天氣','Live map and weather','地図と天気'),
+          card(t('我的位置','My location','現在地'),t(
+            '按下定位並同意後，瀏覽器會取得一次座標。附近車站的距離在裝置上計算，定位點只留在本頁。移動地圖時，底圖服務會收到顯示範圍的圖磚請求。近期搜尋、收藏與班表快取會留在瀏覽器。',
+            'Using Locate with permission requests a single position. Nearby station distances are calculated on your device. The position stays in page memory. Map providers receive tile requests for the visible area. Recent searches, favourites and cached timetables stay in this browser.',
+            '現在地ボタンを押して許可すると、位置を一度だけ取得します。最寄り駅までの距離は端末で計算し、現在地はページ内だけで保持します。地図提供元には表示範囲のタイルを要求します。検索履歴、お気に入り、時刻表のキャッシュはブラウザに残ります。')),
+          card(t('沿線降雨預報','Regional rain forecast','沿線の降雨予報'),t(
+            '從即時地圖進入模擬器後，可自行勾選降雨預報，預設關閉。查詢時 MET Norway 會收到網路 IP 與沿線城市的固定座標。遊戲不會傳送你的定位、車次或行程時間。本機會快取該區雨勢結果至少一小時，查詢失敗則暫停重試 15 分鐘，依遊戲時段呈現天色。',
+            'The rain forecast is off by default when entering the simulator from the live map. If enabled, MET Norway receives your IP and fixed coordinates for a city along the line. Your GPS position, train number and trip time are excluded. Rain results are cached locally for at least an hour. If the request fails, the simulator uses the time of day and skips new requests for 15 minutes.',
+            '地図からシミュレーターに移る際、降雨予報は初期設定でオフです。選ぶとMET NorwayにIPアドレスと沿線都市の固定座標が伝わります。現在地、列車番号、乗車時刻は送信しません。結果は端末に最低1時間保存します。取得に失敗した場合はゲーム内の時間帯を反映し、15分間再取得を控えます。'),
+            ('MET Norway','https://api.met.no/doc/TermsOfService'),('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'))) + pair(3,t('管理資料','Managing your data','データの管理'),
+          card(t('備份與還原','Backups and restores','バックアップと復元'),t(
+            '在「我的收藏」的備份分頁，可用密碼在本機加密下載進度，包含每日勤務完成日和停車榜。密碼與檔案不會上傳。還原前可預覽，確認後會取代進度。回放、縮圖、查車與天氣快取都不在備份內，還原也不會刪除它們。',
+            'Use the Backup tab in your collection to encrypt and download progress, including completed duty dates and precision rankings. Passwords and files stay local. Confirming a restore replaces progress after preview. Replays, thumbnails, searches and weather caches are excluded and remain untouched.',
+            'コレクションの保存タブから、達成日や停止精度ランキングを含む進行状況を端末上で暗号化して保存できます。ファイルとパスワードは送信しません。復元はプレビュー後の確認で進行状況を上書きします。リプレイ、サムネイル、検索履歴、予報のキャッシュは対象外で、復元後も残ります。')),
+          card(t('清除與分享','Clearing and sharing','削除と共有'),t(
+            '清除本站的瀏覽器資料會一併移除本機紀錄，請先下載要保留的進度與照片。從地圖開啟的模擬連結會帶入班次或路線、時間與推估區間。分享前請先確認網址。GitHub 問題回報會公開，請勿附上密碼或備份檔。其他服務請參閱主站政策。',
+            'Clear site data in your browser to remove local records. Download any progress and photos you want to keep first. Simulator links from the map include a service or line, time and estimated leg. Check the URL before sharing. GitHub issues are public. Keep passwords and backups private. See the main policy for other services.',
+            'ブラウザのサイトデータを消去すると記録も消えます。残したい進行状況や写真は先に保存してください。地図から開くURLには列車番号または路線、時刻、推定区間が含まれるため、共有前にご確認ください。GitHubの報告は公開されます。パスワードやバックアップは添付しないでください。その他のサービスは本サイトの方針をご覧ください。'),
+            (t('SecTools.tw 隱私權政策','SecTools.tw privacy policy','SecTools.tw プライバシーポリシー'),policy)))
     if key == 'report':
         fields=[
             ('title',t('一句話說明問題','Issue title','タイトル'),t('例如：山手線在神田站晚到','Example — Late at Kanda on the Yamanote Line','例　山手線の神田駅で遅れる'),True),
@@ -130,13 +163,13 @@ def generate(root,site,route_text):
         def t(*v):
             return v[list(LANG).index(lang)]
         home=local(lang,'/')
-        for i,key in enumerate(('cab','etiquette','careers','report')):
+        for i,key in enumerate(('cab','etiquette','careers','report','privacy')):
             p=f'/{key}/'
             path=local(lang,p)
             url=site+path
             title=label(key,lang)
             desc=t(*LEADS[key])
-            photo=site+'/art/cards/'+('shinkansen','yamanote','haneda','chuo')[i]+'.webp'
+            photo=site+'/art/cards/'+('shinkansen','yamanote','haneda','chuo','haneda')[i]+'.webp'
             intro=f'<img src="{photo[len(site):]}" width="500" height="250" alt="">'
             extra=''
             if key=='cab':

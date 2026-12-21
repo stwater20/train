@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="/css/rail-share.css?v=2026122101">
-<link rel="stylesheet" href="/css/live.css?v=2026122101">
+<link rel="stylesheet" href="/css/live.css?v=2026122202">
 <link rel="stylesheet" href="/css/live-film.css?v=2026122101">
 <link rel="stylesheet" href="/css/live-traffic.css?v=2026122101">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "列車即時動態", "item": "https://train.sectools.tw/live/"}, {"@type": "ListItem", "position": 3, "name": "社頭車站列車動態", "item": "https://train.sectools.tw/live/tra/shetou/"}]}, {"@type": "TrainStation", "name": "社頭車站", "alternateName": "Shetou Station", "address": "彰化縣社頭鄉廣興村社站路 10 號", "url": "https://train.sectools.tw/live/tra/shetou/", "geo": {"@type": "GeoCoordinates", "latitude": 23.89573, "longitude": 120.58077}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "社頭車站現在有誤點嗎？", "acceptedAnswer": {"@type": "Answer", "text": "打開這頁會列出社頭車站接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，臺鐵約每分鐘更新一次。"}}, {"@type": "Question", "name": "社頭車站首班車、末班車是幾點？", "acceptedAnswer": {"@type": "Answer", "text": "依時刻表，首班車 00:07 區間 往二水、05:23 區間 往北湖；末班車 23:12 區間 往嘉義、23:23 區間 往彰化。平日與假日略有不同，以當天時刻表為準。"}}, {"@type": "Question", "name": "社頭車站一天有幾班車？", "acceptedAnswer": {"@type": "Answer", "text": "一天約 86 班從社頭車站出發，其中區間 76 班、區間快 9 班、自強 1 班。"}}, {"@type": "Question", "name": "從社頭車站出發要多久、多少錢？", "acceptedAnswer": {"@type": "Answer", "text": "在上方「查路線」輸入社頭和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。"}}, {"@type": "Question", "name": "列車誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。"}}]}, {"@type": "WebPage", "@id": "https://train.sectools.tw/live/tra/shetou/#page", "url": "https://train.sectools.tw/live/tra/shetou/", "name": "社頭車站列車動態｜臺鐵社頭站即時到離站、誤點與時刻", "description": "社頭車站（臺鐵，彰化縣）接下來每班車的開車時間、誤點與列車現在跑到哪。一天約 86 班從這站出發（區間 76 班、區間快 9 班、自強 1 班），首班 00:07、末班 23:23，點列車就能在地圖上追蹤。", "inLanguage": "zh-Hant", "image": "https://train.sectools.tw/og/live.jpg", "isPartOf": {"@id": "https://train.sectools.tw/#website"}}]}</script>
@@ -32,7 +32,7 @@
 <script type="application/json" id="busAreas">{"Twin": "雙北市", "Taipei": "台北市", "NewTaipei": "新北市", "Keelung": "基隆市", "Taoyuan": "桃園市", "Hsinchu": "新竹市", "HsinchuCounty": "新竹縣", "MiaoliCounty": "苗栗縣", "Taichung": "台中市", "ChanghuaCounty": "彰化縣", "NantouCounty": "南投縣", "YunlinCounty": "雲林縣", "Chiayi": "嘉義市", "ChiayiCounty": "嘉義縣", "Tainan": "台南市", "Kaohsiung": "高雄市", "PingtungCounty": "屏東縣", "YilanCounty": "宜蘭縣", "HualienCounty": "花蓮縣", "TaitungCounty": "台東縣", "PenghuCounty": "澎湖縣", "KinmenCounty": "金門縣", "LienchiangCounty": "連江縣", "InterCity": "公路客運（全台）"}</script>
 <script defer src="/js/live-traffic.js?v=2026122101"></script>
 <script defer src="/js/live-location.js?v=2026122101"></script>
-<script defer src="/js/live.js?v=2026122101"></script>
+<script defer src="/js/live.js?v=2026122202"></script>
 </head><body class="live" data-st="tra-3410">
 <header class="bar">
   <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
@@ -172,7 +172,11 @@
     <div id="stageTrack" hidden><span></span><i><b></b></i><span></span></div>
     <button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
     <ol id="fStops" class="fstops"></ol>
-    <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button><a id="fPlay" href="/hualien/" hidden>在遊戲裡開這一段</a></div>
+    <div class="map-sim" id="mapSim" hidden>
+      <small id="mapSimInfo"></small>
+      <div id="mapSimModes" hidden><a id="fPlay" data-mode="drive">駕駛</a><a data-mode="ride">搭乘</a><a data-mode="film">電影</a></div>
+    </div>
+    <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button></div>
   </section>
 </main>
 <dialog id="photoDialog" aria-labelledby="photoTitle">

@@ -566,7 +566,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   }
 
   function viaduct(box,lamp){
-    const a=END-PL+25,b=END+56;
+    const station=STATIONS[4].pos,a=station-PL+25,b=station+56;
     // 高架站橋面、月台下的橫梁和站外格柵。橋下另留一條聯絡道。
     for(const side of [-1,1]){
       const x=side*8.79;
@@ -590,7 +590,8 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
       }
     }
     ribbon(16220,END+200,6,[[-13.61,-6.92],[-6.23,-6.92]],M.road,{u:.13,v:.08});
-    for(let s=16225;s<a;s+=12){
+    for(let s=16225;s<END-PL+25;s+=12){
+      if(s>=a&&s<b)continue;
       for(const side of [-1,1]){
         box(s,side*2.7,1.21,.32,.11,12.04,0x445967);
         box(s,side*2.58,.8,.07,.15,12.06,0x8a9b9e);

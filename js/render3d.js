@@ -1413,6 +1413,7 @@ function init3D(buildArt,fleet){
   const regularModel=fleet?.highSpeedTrain(modelOptions,THSR?'t700':'n700s');
   function makeTrain(model){
     if(regularModel)return (model==='n700st'?stModel:regularModel).consist();
+    if(model===TRAIN.key)return buildPictureTrain(modelOptions,TRAIN,LIVERY);
     const cars=[];
     for(let k=0;k<LIVERY.cars;k++){ const g=new T.Group(); const b=new T.Mesh(new T.BoxGeometry(LIVERY.w,LIVERY.h,LIVERY.len-0.7),trainMats); b.position.y=RT+0.35+LIVERY.h/2; b.castShadow=true; g.add(b);
       if(commuter && k===LIVERY.cars-1){ b.material=[...trainMats];b.material[4]=rearMat; }
@@ -1469,155 +1470,7 @@ function init3D(buildArt,fleet){
   const rain=new T.LineSegments(rainG,new T.LineBasicMaterial({color:0xc4ccd2,transparent:true,opacity:0.35,fog:false,depthWrite:false})); rain.frustumCulled=false; rain.visible=false;
   cam.add(rain); scene.add(cam);
   /* ---------- 駕駛台：主控制器手把、速度表、指示燈、時刻表卡 ---------- */
-  const cab=new T.Group(); cab.position.y=0.33; cam.add(cab);
-  const deskM=std({color:0x23313a,roughness:0.85}), trimM=std({color:0x1a1e21,roughness:0.6}), metalM=std({color:0x9aa2a8,roughness:0.35,metalness:0.6});
-  const desk=new T.Mesh(new T.BoxGeometry(2.6,0.08,0.7),deskM); desk.position.set(0,-0.78,-1.05); desk.rotation.x=0.32; cab.add(desk);
-  const lip=new T.Mesh(new T.BoxGeometry(2.6,0.06,0.06),trimM); lip.position.set(0,-0.69,-1.36); cab.add(lip);
-  // 主控制器（左手邊，T 字形手把，前推是動力、後拉是煞車）
-  const mcBase=new T.Mesh(new T.BoxGeometry(0.11,0.05,0.24),trimM); mcBase.position.set(-0.62,-0.72,-1.0); mcBase.rotation.x=0.32; cab.add(mcBase);
-  const mcPivot=new T.Group(); mcPivot.position.set(-0.62,-0.70,-1.0); mcPivot.rotation.x=0.32; cab.add(mcPivot);
-  const mcArm=new T.Mesh(new T.BoxGeometry(0.022,0.13,0.022),metalM); mcArm.position.y=0.065; mcPivot.add(mcArm);
-  const mcGrip=new T.Mesh(BLOCK?new T.BoxGeometry(0.11,0.03,0.03):new T.CylinderGeometry(0.017,0.017,0.11,10),std({color:0x1d2228,roughness:0.5})); if(!BLOCK) mcGrip.rotation.z=Math.PI/2; mcGrip.position.y=0.13; mcPivot.add(mcGrip);
-  // 時刻顯示器左方的機械速度表
-  // The brow and fascia sit behind the live instruments. One atlas covers both wings.
-  const fascia=tex(2048,320,(x,w,h)=>{
-    const g=x.createLinearGradient(0,0,0,h);
-    const enamel=AL||JP?'#62554a':TS||ROUTE.metro?'#416365':BULLET?'#415a76':'#3b4d58';
-    for(const [y,c] of [[0,'#91a0a2'],[.024,'#18262d'],[.075,enamel],[.64,'#203039'],[1,'#11181c']])g.addColorStop(y,c);
-    x.fillStyle=g;x.fillRect(0,0,w,h);
-    for(const u of [24,343,739,1310,1615,2026]){
-      x.fillStyle='#0d1618';x.fillRect(u,0,3,h);x.fillStyle='#677479';x.fillRect(u+3,0,2,h);
-      for(const v of [30,269]){
-        x.fillStyle='#0a0c0e';x.beginPath();x.arc(u-14,v,9,0,7);x.fill();
-        x.fillStyle='#95a2a0';x.beginPath();x.arc(u-14,v,6,0,7);x.fill();
-        x.fillStyle='#313d40';x.fillRect(u-19,v-2,10,3);
-      }
-    }
-    x.fillStyle='#0c161e';x.fillRect(386,56,297,240);
-    x.fillStyle='#a8b3ad';x.fillRect(68,54,217,46);
-    x.fillStyle='#162531';x.font='bold 27px monospace';x.fillText(TRAIN.key.toUpperCase(),89,87,171);
-    for(let j=0;j<10;j++){
-      x.fillStyle='#65737a';x.fillRect(71,129+j*12,206,7);
-      x.fillStyle='#0f171c';x.fillRect(71,128+j*12,206,6);
-    }
-    x.textAlign='center';x.fillStyle='#111b21';x.fillRect(1659,50,312,202);
-  });
-  const pressure=tex(256,160,()=>{});
-  const bcFace=new T.Mesh(new T.PlaneGeometry(.196,.149),new T.MeshBasicMaterial({map:pressure,toneMapped:false}));
-  function updateMeters(speed,bc){
-    const x=pressure.image.getContext('2d');
-    x.fillStyle='#08151e';x.fillRect(0,0,256,160);
-    x.fillStyle='#bed4da';x.font='bold 30px monospace';x.fillText('BC    kPa',20,44);
-    x.fillStyle='#f5cf84';x.font='bold 52px monospace';x.fillText(bc,20,102);
-    for(let j=0;j<16;j++){
-      x.fillStyle=bc>j*27.5?(j<12?'#69c9c6':'#f5bd69'):'#253944';
-      x.fillRect(20+j*13.5,119,10,19);
-    }
-    pressure.needsUpdate=true;
-    const dialMap=face.material.map,dx=dialMap.image.getContext('2d');
-    dx.fillStyle='#060e12';dx.fillRect(130,239,124,66);
-    dx.textBaseline='middle';dx.textAlign='center';dx.fillStyle='#ffca66';dx.font='bold 56px monospace';
-    dx.fillText(speed,192,274);dialMap.needsUpdate=true;
-  }
-  const panel=new T.Group();panel.position.set(0,-.647,-1.258);panel.rotation.x=-.25;cab.add(panel);
-  bcFace.position.set(.52,.002,.002);panel.add(bcFace);
-  const housing=new T.Mesh(new T.BoxGeometry(1.36,.267,.055),trimM);housing.position.z=-.033;panel.add(housing);
-  const skin=new T.Mesh(new T.PlaneGeometry(1.35,.258),new T.MeshBasicMaterial({map:fascia,toneMapped:false}));
-  skin.position.z=-.004;panel.add(skin);
-  for(const d of [-1,1]){
-    const hood=new T.Mesh(new T.BoxGeometry(.54,.062,.31),deskM);
-    hood.position.set(d*.91,-.714,-1.232);hood.rotation.x=.21;cab.add(hood);
-    const strip=new T.Mesh(new T.BoxGeometry(.51,.014,.026),metalM);
-    strip.position.set(d*.935,-.682,-1.316);cab.add(strip);
-    const grip=new T.Mesh(new T.CylinderGeometry(.019,.019,.015,18),metalM);
-    grip.rotation.z=Math.PI/2;grip.position.set(d*.051,.13,0);mcPivot.add(grip);
-  }
-  const handlePanel=new T.Mesh(new T.PlaneGeometry(.17,.07),new T.MeshBasicMaterial({color:0x050b11}));
-  handlePanel.position.set(.28,-.575,-1.199);handlePanel.rotation.x=-.25;cab.add(handlePanel);
-  const notchTex=tex(192,72,()=>{});
-  const notchLCD=new T.Mesh(new T.PlaneGeometry(.158,.058),new T.MeshBasicMaterial({map:notchTex,toneMapped:false}));
-  notchLCD.position.set(.28,-.575,-1.196);notchLCD.rotation.x=-.25;cab.add(notchLCD);
-  function drawNotch(n){
-    const x=notchTex.image.getContext('2d');
-    x.fillStyle='#091215';x.fillRect(0,0,192,72);
-    x.font='bold 50px monospace';x.textBaseline='middle';x.fillStyle=n<0?'#ffb17d':n?'#86e9ff':'#decfaf';
-    x.fillText(nLabel(n),12,37,79);
-    for(let j=0;j<9;j++){
-      if(j===Math.abs(n))x.fillStyle='#29353a';
-      x.fillRect(96+j*10,53-j*4,7,7+j*4);
-    }
-    notchTex.needsUpdate=true;
-  }
-  const dial=new T.Group(); dial.position.set(-0.31,-0.614,-1.2); dial.rotation.x=-0.25; cab.add(dial);
-  const rim=new T.Mesh(new T.CylinderGeometry(0.096,0.1,0.025,40),trimM);
-  rim.rotation.x=Math.PI/2; rim.position.z=-0.014; dial.add(rim);
-  const trimRing=new T.Mesh(new T.TorusGeometry(.093,.0035,8,56),metalM);
-  dial.add(trimRing);
-  const face=new T.Mesh(new T.CircleGeometry(0.09,48),new T.MeshBasicMaterial({
-    map:tex(384,384,paintDialFace),toneMapped:false
-  }));
-  dial.add(face);
-  const needle=new T.Group(); needle.position.z=0.002; dial.add(needle);
-  const needleMat=new T.MeshBasicMaterial({color:0xffb23e,toneMapped:false});
-  const pointer=new T.Mesh(new T.PlaneGeometry(0.0035,0.085),needleMat);
-  pointer.position.y=0.033; needle.add(pointer);
-  needle.add(new T.Mesh(new T.CircleGeometry(0.006,16),needleMat));
-  const monCv=document.createElement('canvas'); monCv.width=384; monCv.height=224; const monTex=new T.CanvasTexture(monCv); monTex.encoding=T.sRGBEncoding; monTex.anisotropy=ANISO;
-  const mon=new T.Mesh(new T.PlaneGeometry(0.34,0.198),new T.MeshBasicMaterial({map:monTex,toneMapped:false}));
-  mon.position.set(0,-0.625,-1.2); mon.rotation.x=-0.25; cab.add(mon);
-  const bezel=new T.Mesh(new T.BoxGeometry(0.37,0.225,0.02),trimM); bezel.position.set(0,-0.627,-1.212); bezel.rotation.x=-0.25; cab.add(bezel);
-  const LINEC=LINE_COLOR[ROUTE.key]||{airport:'#8246af',hualien:'#2f6fb6',alishan:'#b3262b',tamsui:'#d9282f',keiyo:'#c9252f',keikyu:'#c8222c',enoden:'#2f7d4f'}[ROUTE.key]||'#2f6fb6';
-  const KIND=THSR?'700T':ROUTE.metro?(ROUTE.planned?"試駕":ROUTE.badge):{yamanote:L('內環','Inner loop','内回り'),chuo:L('快速','Rapid','快速'),shinkansen:L('希望號','Nozomi','のぞみ'),haneda:L('普通','Local','普通'),airport:L('普通車','Commuter','普通車'),hualien:L('區間車','Local','区間車'),alishan:L('祝山線','Zhushan Line','祝山線'),tamsui:L('淡水信義線','Tamsui–Xinyi','淡水信義線'),keiyo:L('各站停車','Local','各駅停車'),keikyu:L('普通','Local','普通'),enoden:L('普通','Local','普通')}[ROUTE.key]||'';
-  function drawMon(){ const x=monCv.getContext('2d'), w=384, h=224, J=ROUTE.japan||ROUTE.jpSign;
-    if(window.HACK && typeof drawHackMon==='function'){ drawHackMon(x,w,h); monTex.needsUpdate=true; return; }
-    x.fillStyle='#05090c'; x.fillRect(0,0,w,h);
-    x.fillStyle=LINEC; x.fillRect(0,0,w,52);
-    const dst=ROUTE.dest?(J?ROUTE.dest.ja:LANG==='en'?ROUTE.dest.en:ROUTE.dest.name):signName(STATIONS[STATIONS.length-1]);
-    x.fillStyle='#fff'; x.textBaseline='middle'; x.textAlign='left'; x.font='700 26px '+FONT; x.fillText(KIND,14,27,106);
-    x.textAlign='right'; x.font='700 28px '+FONT; x.fillText(J?dst+' 行':LANG==='en'?'for '+dst:'往 '+dst,w-14,27,244);
-    if(CAB_SIGNAL){
-      const limit=currentLimit(), alert=S.atpOver||S.v*3.6>limit+1;
-      x.textAlign='left'; x.font='bold 36px '+FONT;
-      x.fillStyle=alert?'#ff7769':'#85f4c5'; x.fillText(ATC?'ATC':'ATP',13,104);
-      x.textAlign='right'; x.font='bold 83px monospace'; x.fillText(limit,256,105);
-      x.font='bold 29px '+FONT; x.fillText('km/h',366,112);
-    }else{
-      x.textAlign='left'; x.fillStyle='#7fe0a0'; x.font='600 54px ui-monospace,Menlo,monospace'; x.fillText(fmtClock(BASE_CLOCK+(S.t||0)),14,106);
-    }
-    x.textAlign='left';
-    const nx=STATIONS[S.next]; x.fillStyle='#9fb0b8'; x.font='22px '+FONT; x.fillText(J?'次':L('下一站','Next','次'),14,166);
-    x.fillStyle='#ffd27a'; x.font='700 34px '+FONT; x.fillText(nx?signName(nx):'—',J?54:LANG==='en'?72:96,166,192);
-    if(nx){ x.textAlign='right'; x.fillStyle='#9fb0b8'; x.font='20px '+FONT; x.fillText(fmtClock(BASE_CLOCK+nx.arr).slice(0,5),w-14,166); }
-    x.fillStyle='#1c262c'; x.fillRect(0,h-26,w,26); x.fillStyle='#6f8590'; x.font='16px '+FONT; x.textAlign='left'; x.fillText(TRAIN.name,14,h-13);
-    monTex.needsUpdate=true; }
-  drawMon();
-  // 指示燈：車門（綠）、ATP（紅）
-  const lampG=new T.CircleGeometry(0.015,20);
-  const lampPlate=tex(256,128,(x,w,h)=>{
-    x.fillStyle='#172027'; x.fillRect(0,0,w,h);
-    x.strokeStyle='#465660'; x.lineWidth=5; x.strokeRect(2,2,w-4,h-4);
-    x.fillStyle='#cbd5dc'; x.textAlign='center'; x.font='bold 28px Arial';
-    x.fillText('DOOR',69,36); x.fillText(ATC?'ATC':'ATP',186,36);
-    for(const cx of [69,186]){
-      x.fillStyle='#060b0f'; x.beginPath(); x.arc(cx,78,32,0,Math.PI*2); x.fill();
-    }
-  });
-  const plate=new T.Mesh(new T.PlaneGeometry(0.16,0.08),new T.MeshBasicMaterial({map:lampPlate,toneMapped:false}));
-  plate.position.set(0.275,-0.651,-1.165); plate.rotation.x=-0.25; cab.add(plate);
-  const doorLamp=new T.Mesh(lampG,new T.MeshBasicMaterial({color:0x163a22})), atpLamp=new T.Mesh(lampG,new T.MeshBasicMaterial({color:0x3a1614}));
-  doorLamp.position.set(0.24,-0.66,-1.16); atpLamp.position.set(0.31,-0.66,-1.16); [doorLamp,atpLamp].forEach(l=>{ l.rotation.x=-0.25; cab.add(l); });
-  // 時刻表卡（夾在右手邊）
-  const cardCv=document.createElement('canvas'); cardCv.width=256; cardCv.height=320; const cardTex=new T.CanvasTexture(cardCv); cardTex.encoding=T.sRGBEncoding; cardTex.anisotropy=ANISO;
-  const card=new T.Mesh(new T.PlaneGeometry(0.26,0.325),new T.MeshStandardMaterial({map:cardTex,roughness:0.9})); card.position.set(0.66,-0.70,-1.02); card.rotation.x=-1.25; card.rotation.z=0.12; cab.add(card);
-  const clip=new T.Mesh(new T.BoxGeometry(0.1,0.02,0.03),metalM); clip.position.set(0.668,-0.655,-1.15); clip.rotation.x=-1.25; cab.add(clip);
-  function drawCard(){ const x=cardCv.getContext('2d'), w=256, h=320; x.fillStyle='#f4f1e6'; x.fillRect(0,0,w,h); x.fillStyle='#1d2a33'; x.fillRect(0,0,w,42);
-    x.fillStyle='#fff'; x.font='700 20px '+FONT; x.textAlign='left'; x.textBaseline='middle'; x.fillText(ROUTE.title,10,22);
-    x.fillStyle='#333'; x.font='15px '+FONT; const rowH=Math.min(34,(h-56)/STATIONS.length);
-    STATIONS.forEach((st,i)=>{ const y=56+i*rowH+rowH/2; x.fillStyle=i%2?'#ebe6d6':'#f4f1e6'; x.fillRect(0,y-rowH/2,w,rowH); x.fillStyle='#1d2a33'; x.font='700 17px '+FONT; x.textAlign='left'; x.fillText(signName(st),10,y);
-      x.font='16px '+FONT; x.textAlign='right'; x.fillStyle='#8a2b22'; x.fillText(i===0?L('發','dep','発')+' '+fmtClock(BASE_CLOCK).slice(0,5):fmtClock(BASE_CLOCK+st.arr).slice(0,8),w-10,y); });
-    cardTex.needsUpdate=true; }
-  drawCard();
-  cab.traverse(o=>{ if(o.isMesh){ o.castShadow=false; o.receiveShadow=false; o.renderOrder=3; } });
+  const cabUI=buildCabDesk({T,tex,cam,FONT});
 
   const makeRT=(w,h)=>{ const r=new T.WebGLRenderTarget(w,h,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true}); r.depthTexture=new T.DepthTexture(w,h); r.depthTexture.type=T.UnsignedIntType; return r; };
   const rt=makeRT(4,4);
@@ -1636,7 +1489,7 @@ function init3D(buildArt,fleet){
   const blitScene=new T.Scene(), blitCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const bq=new T.Mesh(new T.PlaneGeometry(2,2),blitMat); bq.frustumCulled=false; blitScene.add(bq);
   R3={makeTrain,stModel,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
-    hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,sea,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI:{group:cab,drawMon,drawNotch,updateMeters,monKey:'',mcPivot,needle,doorLamp,atpLamp,drawCard,cardKey:''}};
+    hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,sea,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI};
   applyEnv(); resize();
 }
 
@@ -1720,31 +1573,7 @@ function applyEnv(){
 /* ---------- 擋風玻璃雨滴與雨刷 ---------- */
 const DROPS=[]; const WIPE={ph:0, a:[Math.PI,Math.PI]};
 function wiperAngle(ph){ const k=(1-Math.cos(ph))/2; return Math.PI-k*(Math.PI-0.25); }
-function drawRain(dt){
-  if(!ENV.rain) return;
-  const glassH=H*0.915;
-  const rate=rainLevel()*(30+S.v*4)*dt*(W/900);
-  for(let n=rate+Math.random(); n>=1; n--) DROPS.push({x:W*0.03+Math.random()*W*0.94, y:Math.random()*glassH, r:(1.2+Math.random()*3)*Math.max(1,W/900), vy:0});
-  WIPE.ph+=dt*(Math.PI*2/(4.5-1.9*rainLevel()));
-  const piv=[[W*0.27,glassH],[W*0.69,glassH]], len=Math.min(W*0.4,H*0.9);
-  const a1=wiperAngle(WIPE.ph);
-  for(let i=DROPS.length-1;i>=0;i--){ const d=DROPS[i];
-    if(d.r>3.4*Math.max(1,W/900)){ d.vy+=dt*25; d.y+=d.vy*dt; } d.x-= S.v*0.02*(d.x-W/2)/W*dt*60*0.15;
-    let gone=d.y>glassH;
-    for(let k=0;k<2 && !gone;k++){ const dx=d.x-piv[k][0], dy=piv[k][1]-d.y; if(Math.hypot(dx,dy)<len){ const ad=Math.atan2(dy,dx), lo=Math.min(WIPE.a[k],a1), hi=Math.max(WIPE.a[k],a1); if(ad>=lo-0.03 && ad<=hi+0.03) gone=true; } }
-    if(gone) DROPS.splice(i,1);
-  }
-  WIPE.a=[a1,a1];
-  if(DROPS.length>900) DROPS.splice(0,DROPS.length-900);
-  fctx.save();
-  for(const d of DROPS){ fctx.fillStyle='rgba(40,52,60,0.32)'; fctx.beginPath(); fctx.arc(d.x,d.y+d.r*0.25,d.r,0,7); fctx.fill(); fctx.fillStyle='rgba(225,235,240,0.42)'; fctx.beginPath(); fctx.arc(d.x,d.y,d.r*0.85,0,7); fctx.fill();
-    fctx.fillStyle='rgba(255,255,255,0.45)'; fctx.beginPath(); fctx.arc(d.x-d.r*0.3,d.y-d.r*0.3,d.r*0.35,0,7); fctx.fill(); }
-  fctx.strokeStyle='#0d1215'; fctx.lineCap='round';
-  for(const [px,py] of piv){ fctx.lineWidth=Math.max(3,W*0.006); fctx.beginPath(); fctx.moveTo(px,py); fctx.lineTo(px+Math.cos(a1)*len,py-Math.sin(a1)*len); fctx.stroke(); }
-  fctx.restore();
-}
-
-/* ---------- 蒸汽機車的煙：從前方煙囪冒出，往後飄過駕駛室上方 ---------- */
+function drawRain(dt){ railAtmosphere.rain(dt); }
 const PUFFS=[]; let puffT=0;
 function drawSteam(dt){
   const run=S.phase==='run' && !S.paused && !S.coachHold;
@@ -1758,6 +1587,9 @@ function drawSteam(dt){
 
 function render(dt){
   if(!R3){ return; }
+  // Control handles follow input even while the simulation clock is frozen.
+  const controlDt=dt;
+  if(S.paused||S.coachHold)dt=0;
   const {renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,xings,cars}=R3;
   R3x.highSpeed?.tick(S.pos);
   R3x.classic?.nearby(S.pos);
@@ -1788,7 +1620,7 @@ function render(dt){
     if(m.state==='wait'){ const arrived=S.boarded[m.st]!==undefined && S.t-S.boarded[m.st]>3, passed=S.pos>st.pos+25 || S.next>m.st+1 || S.phase==='end';
       if((arrived||passed) && S.phase!=='title'){ m.state='go'; if(typeof passToot==='function') passToot(); } }
     else if(m.state==='go'){ m.v=Math.min(13,m.v+0.75*dt); const prev=m.front; m.front-=m.v*dt;
-      const mid=m.front+R3.LIVERY.len*R3.LIVERY.cars/2; if(!m.passed && prev>S.pos-10 && m.front<=S.pos-10){ m.passed=true; if(typeof whoosh==='function') whoosh(Math.min(1,(m.v+S.v)/20)); }
+      const mid=m.front+R3.LIVERY.len*R3.LIVERY.cars/2; if(!m.passed && prev>S.pos-10 && m.front<=S.pos-10){ m.passed=true; }
       if(m.front<m.L.s-500) m.state='gone'; }
     if(S.phase==='title'){ m.state='wait'; m.front=st.pos-15; m.v=0; m.passed=false; }
     if(m.state==='gone'){ m.cars.forEach(g=>g.visible=false); return; }
@@ -1799,7 +1631,7 @@ function render(dt){
   if(OT){ const st=STATIONS[OT.idx];
     if(S.phase!=='run'){ OT.state='wait'; OT.cars.forEach(g=>g.visible=false); }
     else if(OT.state==='wait' && S.boarded[OT.idx]!==undefined && S.t-S.boarded[OT.idx]>4){ OT.state='go'; OT.front=st.pos-350; OT.v=28; OT.passed=false; }
-    if(OT.state==='go'){ const prev=OT.front; OT.front+=OT.v*dt; if(!OT.passed && prev<S.pos && OT.front>=S.pos){ OT.passed=true; if(typeof whoosh==='function') whoosh(0.9); }
+    if(OT.state==='go'){ const prev=OT.front; OT.front+=OT.v*dt; if(!OT.passed && prev<S.pos && OT.front>=S.pos){ OT.passed=true; }
       OT.cars.forEach((g,k)=>{ const sc=OT.front-k*R3.LIVERY.len-R3.LIVERY.len/2; g.visible=sc>S.pos-600 && sc<S.pos+1600; if(g.visible) place(g,sc,passLat(sc),0,0); });
       if(OT.front-R3.LIVERY.len*R3.LIVERY.cars>S.pos+1600) { OT.state='done'; OT.cars.forEach(g=>g.visible=false); } } }
   R3.streams.forEach((t,i)=>{
@@ -1811,7 +1643,7 @@ function render(dt){
     // 接近對面月台時減速（看起來像要進站）
     let target=19; for(const st of STATIONS){ const d=t.front-(st.pos-PL+20); if(d>-40 && d<220) target=Math.min(target,Math.max(8,d*0.08+8)); }
     t.v+=(target-t.v)*Math.min(1,dt*0.6); const prev=t.front; t.front-=t.v*dt;
-    if(!t.passed && prev>S.pos-10 && t.front<=S.pos-10){ t.passed=true; if(typeof whoosh==='function') whoosh(Math.min(1,(t.v+S.v)/22)); }
+    if(!t.passed && prev>S.pos-10 && t.front<=S.pos-10){ t.passed=true; }
     if(t.front<S.pos-700){ t.wait=25+Math.random()*30; }
     placeTrain(t.cars,t.front);
   });
@@ -1822,22 +1654,8 @@ function render(dt){
   R3.cabUI.group.position.y=.324*consoleScale-.37*(viewFactor-consoleScale);
   const showCab=!((typeof OG_MODE!=='undefined' && OG_MODE) || window.__snap || S.passenger || S.tour);
   R3.cabUI.group.visible=showCab&&!isN700ST();
-  R3.stModel?.cab(showCab&&isN700ST(),dt,viewFactor);
-  if(R3.cabUI.group.visible){ const C=R3.cabUI, n=S.phase==='run'?S.notch:-8; const target= n>0 ? -0.12*n : n===0 ? 0 : n===-9 ? 0.85 : 0.07*(-n);
-    const speed=Math.round(S.v*3.6),bc=brakePressure();
-    if(speed!==C.speed||bc!==C.bc){
-      C.updateMeters(speed,bc);C.speed=speed;C.bc=bc;
-    }
-    if(C.lastNotch!==n){C.lastNotch=n;C.drawNotch(n);}
-    C.mcPivot.rotation.x += ((0.32+target)-C.mcPivot.rotation.x)*Math.min(1,dt*12);
-    C.needle.rotation.z=-(dialAngle(S.v*3.6)+Math.PI/2);
-    C.doorLamp.material.color.setHex(S.doors?0x46ff8a:0x163a22); C.atpLamp.material.color.setHex((S.atpOver||S.atpSig||S.spad)?0xff4a3d:0x3a1614);
-    const key=DIFF.key+ENV.key+LANG; if(C.cardKey!==key){ C.cardKey=key; C.drawCard(); }
-    const limit=CAB_SIGNAL?currentLimit():null;
-    const display=CAB_SIGNAL?limit+'|'+(S.atpOver||S.v*3.6>limit+1):Math.floor(S.t||0);
-    const mk=display+'|'+S.next+'|'+LANG+'|'+TRAIN.key+(window.HACK?'|h'+speed:'');
-    if(C.monKey!==mk){ C.monKey=mk; C.drawMon(); }
-  }
+  R3.stModel?.cab(showCab&&isN700ST(),controlDt,viewFactor);
+  if(R3.cabUI.group.visible)R3.cabUI.update(controlDt);
   // 鳥群飛行與拍翅
   R3.birds.forEach(g=>{ const u=g.userData; g.position.x+=u.vx*dt; g.position.z+=u.vz*dt; g.rotation.y=Math.atan2(u.vx,u.vz); u.ph+=dt*7; g.children.forEach((l,k)=>{ l.scale.y=0.4+Math.abs(Math.sin(u.ph+k*0.6)); }); });
   // 太陽光暈：只在太陽夠亮、在地平線上時出現
@@ -1905,6 +1723,7 @@ function render(dt){
   if(typeof eggTick==='function') eggTick(dt);
   passengerCamera(dt);
   if(S.film)scenic.view(dt);
+  if(typeof railAtmosphere!=='undefined')railAtmosphere.tick(dt);
   if(MODE==='hq'){ renderer.setRenderTarget(null); renderer.render(scene,cam); }
   else { R3.blitMat.uniforms.levels.value = MODE==='chunky'?5:7; renderer.setRenderTarget(R3.rt); renderer.render(scene,cam); renderer.setRenderTarget(null); renderer.render(R3.blitScene,R3.blitCam); }
 }

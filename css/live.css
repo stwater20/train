@@ -499,6 +499,13 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 .live #follow .fact button,.live #follow .fact a{font-size:13px;padding:0 12px;flex:1;white-space:nowrap}
 .live #fCam{border-radius:10px}
 .live #follow .fact>*{border-radius:10px}
+.live .map-sim{flex:none;margin:0 0 10px}
+.live .map-sim small{display:block;line-height:1.4;color:var(--muted);font-size:12px}
+.live #mapSimModes:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
+.live #mapSimModes a{display:grid;place-items:center;min-height:44px;padding:2px 4px;font-weight:700;font-size:14px;border:1px solid var(--stroke-2);border-radius:10px;text-decoration:none;background:var(--glass-3);color:var(--ink)}
+.live #mapSimModes a:first-child{background:var(--accent-soft);color:var(--warm)}
+.live #mapSimModes a:is(:hover,:focus-visible){border-color:var(--accent);color:var(--accent)}
+.live #fStops:empty{display:none}
 @media(min-width:761px){
   .live #follow{max-height:calc(100% - 170px)}
   .live main.following .zoom{right:375px;bottom:90px}

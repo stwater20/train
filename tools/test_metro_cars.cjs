@@ -43,7 +43,7 @@ const routes={
           const section=area.querySelector('.stock-links[data-stock="'+t.key+'"]');
           check(section&&section.textContent.includes(src.title),'vehicle links missing');
           const links=[...section.querySelectorAll('a')];
-          const urls=[src.url,src.interior].filter(Boolean);
+          const urls=[src.url,src.interior,src.cab].filter(Boolean);
           check(links.length===urls.length&&links.every((a,i)=>a.href===new URL(urls[i]).href&&
             a.target==='_blank'&&a.relList.contains('noopener')),'wrong reference destination');
           selectSeat(0);S.lookNow=S.look;passengerCamera(.02);

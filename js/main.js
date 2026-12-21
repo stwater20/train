@@ -19,8 +19,10 @@ function frame(now){
     return;
   }
   if(routeScene){ routeScene.dispose(); routeScene=null; }
+  if(S.replay){runBook.tick(dt);audioTick(dt);render(dt);requestAnimationFrame(frame);return;}
   if(S.phase==='run' && !S.paused && !S.coachHold){ accum+=dt*(S.tour&&typeof tourSpeed!=='undefined'?tourSpeed:1); while(accum>=1/60){ if(S.tour) tourDrive(); step(1/60); accum-=1/60; if(S.phase!=='run') break; } }
   else accum=0;
+  if(S.phase==='run'&&!S.tour&&!S.paused)runBook.sample();
   if(typeof ogTick==='function') ogTick();
   if(S.tour && typeof tourTickPOI==='function') tourTickPOI();
   tutTick(); extrasTick(dt); audioTick(dt); render(dt); hud(now);
@@ -125,7 +127,7 @@ async function prepareCab(){
   try{
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
-    const modulePath=VALLEY||THSR?'./hualien.js?v=2026122201':
+    const modulePath=VALLEY||THSR?'./hualien.js?v=2026122203':
       HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122113':null;
     const artReady=modulePath&&STYLE==='smooth' ? Promise.race([
       import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),
@@ -153,6 +155,8 @@ async function prepareCab(){
   return !!R3;
 }
 boot({});
+if(!ROUTE.metro&&new URLSearchParams(location.search).get('duty')==='today')openLobbyDialog('book');
+if(typeof startLiveLink==='function')startLiveLink();
 
 /* 安裝成 App（PWA）與全螢幕 */
 if('serviceWorker' in navigator && location.protocol==='https:') window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));

@@ -18,6 +18,7 @@ const LINES={
 const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badge,'METRO',ROUTE.name,'北北基桃']:LINES[ROUTE.key];
 const regionName=k=>k==='TW'?L('台灣','Taiwan','台湾'):L('日本','Japan','日本');
 const lobbyLabel={
+  book:L('乘務中心','Duty desk','乗務センター'),
   duties:serviceLabels.duties,practice:serviceLabels.practice,
   go:L('出發大廳','Departures','出発ロビー'),collect:L('司機手帳','Driver logbook','乗務手帳'),
   tutorial:L('新手教學','Tutorial','入門ガイド'),help:L('操作說明','How to play','操作説明'),
@@ -213,6 +214,7 @@ function vehicleLinks(train=TRAIN,compact=false){
     <span>${source.title}</span>
     ${link(source.url,L('看實車','Real train','実車を見る'))}
     ${link(source.interior,L('車廂照片','Interior','車内写真'))}
+    ${link(source.cab,L('駕駛台','Cab','運転台'))}
   </section>`;
 }
 function optionsHTML(kind){
@@ -277,9 +279,9 @@ function updateDeparture(){
   $('lineNotes').innerHTML=stopListHTML()+routeNotesHTML();
   if(isN700ST())$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${TRAIN.note}</p><a class="full-line" href="https://www.thsrc.com.tw/event/thsr20/n700st/index.html" target="_blank" rel="noopener">${L('看台灣高鐵 N700ST 實車','See the real THSR N700ST','台湾高鉄 N700ST の実車を見る')}</a>`);
   if(ROUTE.key==='hualien')$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
-    '花蓮 0.0 km　吉安 3.4 km　志學 12.4 km　平和 15.3 km　壽豐 17.2 km。吉安出站後持續爬坡，木瓜溪橋前減速至 80 km/h。過橋後往志學下坡，注意惰行時的速度。',
-    'Hualien 0.0 km · Ji’an 3.4 · Zhixue 12.4 · Pinghe 15.3 · Shoufeng 17.2. Climb out of Ji’an, slow to 80 km/h before the Mugua River and watch your coasting speed downhill to Zhixue.',
-    '花蓮 0.0 km・吉安 3.4・志学 12.4・平和 15.3・寿豊 17.2。吉安を出ると上り坂。木瓜渓の手前で80 km/hに減速し、志学までの下り坂では惰行中の速度に注意。'
+    '花蓮 0.0 km　吉安 3.4 km　志學 12.4 km　平和 15.3 km　壽豐 17.2 km'+(ROUTE.extended?'　豐田 19.9 km':'')+'。吉安出站後持續爬坡，木瓜溪橋前減速至 80 km/h。過橋後往志學下坡，注意惰行時的速度。',
+    'Hualien 0.0 km · Ji’an 3.4 · Zhixue 12.4 · Pinghe 15.3 · Shoufeng 17.2'+(ROUTE.extended?' · Fengtian 19.9':'')+'. Climb out of Ji’an, slow to 80 km/h before the Mugua River and watch your coasting speed downhill to Zhixue.',
+    '花蓮 0.0 km・吉安 3.4・志学 12.4・平和 15.3・寿豊 17.2'+(ROUTE.extended?'・豊田 19.9':'')+'。吉安を出ると上り坂。木瓜渓の手前で80 km/hに減速し、志学までの下り坂では惰行中の速度に注意。'
   )}</p><a class="full-line" href="https://www.ey.gov.tw/File/96FF49170F750F87#page=175" target="_blank" rel="noopener">${L('參考運轉圖 4.2-4 · 坡度、限速與號誌配置為模擬估算','Reference chart 4.2-4 · Grades, limits and signals are simulated','参考運転曲線 4.2-4・勾配・制限区間・信号の配置は推定')}</a>`);
   if(REGION==='JP'){
     $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="${LANG_PATH[LANG]}japan/line/${ROUTE.key}/">${L('日本路網圖、各站與轉乘','Japan map, stations & transfers','路線図・駅・乗換案内')}</a>`);
@@ -344,9 +346,10 @@ function motionState(paused){
 }
 reduceMotion.addEventListener('change',()=>{ if(curOv==='title' && $('sceneMotion')) motionState(reduceMotion.matches || load('cabStill',false)); });
 
-function openLobbyDialog(kind){
+function openLobbyDialog(kind,tab=0){
   const dialog=$('lobbyDialog'), area=$('lobbyPanel');
   const panels={
+    book:()=>'',
     duties:dutiesHTML,practice:practiceHTML,
     lines:()=>`<nav class="pick-list">${['TW','JP'].map(region=>`
       <h3>${regionName(region)}</h3>
@@ -374,6 +377,7 @@ function openLobbyDialog(kind){
   dialog.dataset.kind=kind;
   $('lobbyHeading').textContent=lobbyLabel[kind];
   area.innerHTML=panels[kind]?panels[kind]():optionsHTML(kind);
+  if(kind==='book')runBook.bind(area,dialog,tab);
   if(kind==='env') routeScene?.previews(area);
   if(!dialog.open) dialog.showModal();
   dialog.scrollTop=0;
@@ -458,6 +462,7 @@ function showLobby(){
       ${challengeHTML()}
       ${heroHTML()}
       <div class="prepare"><div id="cabPicks" class="platform"></div></div>
+      ${runBook.desk()}
       <div class="platform lobby-entries">
         <a class="live-entry" href="${LANG_PATH[LANG]}live/">
           <svg viewBox="0 0 52 40" width="48" aria-hidden="true" fill="none" stroke-width="3">
@@ -529,6 +534,7 @@ function showLobby(){
         </a>
       </div>
       <button data-dialog="about" type="button">${lobbyLabel.about}</button>
+      <a href="${LANG_PATH[LANG]}privacy/">${L('遊戲資料與隱私','Game data & privacy','ゲームデータとプライバシー')}</a>
       <a href="${projectHost}/privacy-policy" target="_blank" rel="noopener">${L('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
       <a href="${LANG_PATH[LANG]}report/?route=${ROUTE.metro?'metro':ROUTE.key}">${L('問題回報','Report an issue','不具合の報告')}</a>
       <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
@@ -560,7 +566,7 @@ function showLobby(){
   dialog.onclick=e=>{ if(e.target===dialog) dialog.close(); };
   ovCard.onclick=e=>{
     const b=e.target.closest('[data-dialog]');
-    if(b) openLobbyDialog(b.dataset.dialog);
+    if(b) openLobbyDialog(b.dataset.dialog,Number(b.dataset.tab)||0);
   };
   $('ovGo').onclick=()=>startGame();
   $('ovTut').onclick=startTutorial;

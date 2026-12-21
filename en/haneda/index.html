@@ -50,8 +50,9 @@
 <link rel="stylesheet" href="../../css/style.css?v=2026122113">
 <link rel="stylesheet" href="../../css/lobby.css?v=2026122201">
 <link rel="stylesheet" href="../../css/trip.css?v=2026122201">
-<link rel="stylesheet" href="../../css/scenic-music.css?v=2026122201">
+<link rel="stylesheet" href="../../css/scenic-music.css?v=2026122203">
 <link rel="stylesheet" href="../../css/desk.css?v=2026122113">
+<link rel="stylesheet" href="../../css/logbook.css?v=2026122203">
 </head>
 <body>
 
@@ -153,7 +154,7 @@
     <ul><li>Push the master controller into power (W / ↑) to accelerate and pull it into brake (S / ↓) to slow down, keeping to the speed limits and signals.</li><li>Brake early and stop the front of the train on the platform stop mark: the smaller the error, the higher the score — and keep to the timetable.</li><li>Beginner mode has a tutorial and braking cues, Pro uses a tighter simulated timetable, and Cinema lets you watch the scenery while the train drives itself.</li></ul>
     <p class="about-links">The source code is on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>. If you enjoy the project, we’d appreciate a star. Thank you! Made and maintained by <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a>; have a look at our <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">free online security tools</a> too.</p>
   </section>
-  <nav class="seolinks" aria-label="All routes"><ul><li><a href="/en/hualien/">Hualien Line</a></li><li><a href="/en/thsr/">Taiwan High Speed Rail</a></li><li><a href="/en/alishan/">Alishan Forest Railway</a></li><li><a href="/en/enoden/">Enoden</a></li><li><a href="/en/tamsui/">Taipei Metro Tamsui Line</a></li><li><a href="/en/airport/">Airport MRT</a></li><li><a href="/en/keiyo/">JR Keiyo Line</a></li><li><a href="/en/keikyu/">Keikyu Line</a></li><li><a href="/en/haneda/">Keikyu Airport Line</a></li><li><a href="/en/shinkansen/">Tokaido Shinkansen</a></li><li><a href="/en/yamanote/">Yamanote Line</a></li><li><a href="/en/chuo/">Chuo Rapid</a></li><li><a href="/en/report/">Report an issue</a></li><li><a href="/en/cab/">Inside the cab</a></li><li><a href="/en/etiquette/">Train etiquette in Taiwan and Japan</a></li><li><a href="/en/careers/">Railway jobs and ranks</a></li><li><a href="/en/japan/">Japan rail map</a></li><li><a href="/en/live/">Live Taiwan train map</a></li><li><a href="/en/dispatch/">Night dispatch</a></li><li><a href="/en/thanks/">Thanks</a></li><li><a href="/en/delays/">TRA delay rankings</a></li><li><a href="/en/live/route/">Train routes</a></li><li><a href="/en/status/">Service status</a></li><li><a href="/en/trains/">Train guide</a></li><li><a href="/en/museum/">Railway history</a></li></ul><ul><li><a href="/" hreflang="zh-Hant">中文</a></li><li><a href="/en/" hreflang="en">English</a></li><li><a href="/ja/" hreflang="ja">日本語</a></li></ul></nav>
+  <nav class="seolinks" aria-label="All routes"><ul><li><a href="/en/hualien/">Hualien Line</a></li><li><a href="/en/thsr/">Taiwan High Speed Rail</a></li><li><a href="/en/alishan/">Alishan Forest Railway</a></li><li><a href="/en/enoden/">Enoden</a></li><li><a href="/en/tamsui/">Taipei Metro Tamsui Line</a></li><li><a href="/en/airport/">Airport MRT</a></li><li><a href="/en/keiyo/">JR Keiyo Line</a></li><li><a href="/en/keikyu/">Keikyu Line</a></li><li><a href="/en/haneda/">Keikyu Airport Line</a></li><li><a href="/en/shinkansen/">Tokaido Shinkansen</a></li><li><a href="/en/yamanote/">Yamanote Line</a></li><li><a href="/en/chuo/">Chuo Rapid</a></li><li><a href="/en/report/">Report an issue</a></li><li><a href="/en/cab/">Inside the cab</a></li><li><a href="/en/etiquette/">Train etiquette in Taiwan and Japan</a></li><li><a href="/en/careers/">Railway jobs and ranks</a></li><li><a href="/en/privacy/">Game data and privacy</a></li><li><a href="/en/japan/">Japan rail map</a></li><li><a href="/en/live/">Live Taiwan train map</a></li><li><a href="/en/dispatch/">Night dispatch</a></li><li><a href="/en/thanks/">Thanks</a></li><li><a href="/en/delays/">TRA delay rankings</a></li><li><a href="/en/live/route/">Train routes</a></li><li><a href="/en/status/">Service status</a></li><li><a href="/en/trains/">Train guide</a></li><li><a href="/en/museum/">Railway history</a></li></ul><ul><li><a href="/" hreflang="zh-Hant">中文</a></li><li><a href="/en/" hreflang="en">English</a></li><li><a href="/ja/" hreflang="ja">日本語</a></li></ul></nav>
   <p class="foot"><a href="/en/metro/" hreflang="en">Taipei metro guide &amp; simulator</a> · <a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=en" target="_blank" rel="noopener">SecTools.tw</a></p>
   <p class="foot"><a href="https://sectools.tw/en/support" target="_blank" rel="noopener noreferrer">Donate</a> · <a href="https://sectools.tw/en/privacy-policy" target="_blank" rel="noopener">Privacy policy</a></p>
   <!--/ABOUT-->
@@ -168,34 +169,39 @@
 <script>window.FORCE_LANG="en";</script>
 <script>window.FORCE_ROUTE="haneda";</script>
 <script src="../../js/rail-map.js?v=2026122113"></script>
-<script src="../../js/tokyo-track.js?v=2026122113"></script>
+<script src="../../js/tokyo-track.js?v=2026122203"></script>
 <script src="../../js/thsr-track.js?v=2026122113"></script>
-<script src="../../js/data.js?v=2026122115"></script>
-<script src="../../js/vehicle-sources.js?v=2026122201"></script>
+<script src="../../js/data.js?v=2026122203"></script>
+<script src="../../js/vehicle-sources.js?v=2026122203"></script>
 <script src="../../js/help.js?v=2026122113"></script>
-<script src="../../js/game.js?v=2026122116"></script>
-<script src="../../js/extras.js?v=2026122115"></script>
-<script src="../../js/share.js?v=2026122115"></script>
-<script src="../../js/drive.js?v=2026122113"></script>
-<script src="../../js/scenic-music.js?v=2026122201"></script>
-<script src="../../js/scenic.js?v=2026122201"></script>
-<script src="../../js/tour.js?v=2026122201"></script>
+<script src="../../js/game.js?v=2026122203"></script>
+<script src="../../js/extras.js?v=2026122203"></script>
+<script src="../../js/share.js?v=2026122203"></script>
+<script src="../../js/drive.js?v=2026122203"></script>
+<script src="../../js/scenic-music.js?v=2026122203"></script>
+<script src="../../js/scenic.js?v=2026122203"></script>
+<script src="../../js/tour.js?v=2026122203"></script>
 <script src="../../js/more.js?v=2026122113"></script>
 <script src="../../js/eggs.js?v=2026122113"></script>
 <script src="../../js/ads.js?v=2026122113"></script>
-<script src="../../js/site.js?v=2026122113"></script>
+<script src="../../js/site.js?v=2026122203"></script>
 <script src="../../js/tutorial.js?v=2026122113"></script>
-<script src="../../js/audio.js?v=2026122113"></script>
-<script src="../../js/platform.js?v=2026122113"></script>
-<script src="../../js/rail-art.js?v=2026122113"></script>
-<script src="../../js/thsr-scene.js?v=2026122113"></script>
-<script src="../../js/render3d.js?v=2026122201"></script>
+<script src="../../js/audio.js?v=2026122203"></script>
+<script src="../../js/platform.js?v=2026122203"></script>
+<script src="../../js/rail-art.js?v=2026122203"></script>
+<script src="../../js/thsr-scene.js?v=2026122203"></script>
+<script src="../../js/cab-styles.js?v=2026122203"></script>
+<script src="../../js/picture-train.js?v=2026122203"></script>
+<script src="../../js/render3d.js?v=2026122203"></script>
 <script src="../../js/hud.js?v=2026122113"></script>
-<script src="../../js/service.js?v=2026122116"></script>
+<script src="../../js/service.js?v=2026122203"></script>
 <script src="../../js/rail-scene.js?v=2026122115"></script>
-<script src="../../js/career.js?v=2026122113"></script>
-<script src="../../js/lobby.js?v=2026122201"></script>
-<script src="../../js/passenger.js?v=2026122201"></script>
-<script src="../../js/main.js?v=2026122201"></script>
+<script src="../../js/career.js?v=2026122203"></script>
+<script src="../../js/lobby.js?v=2026122203"></script>
+<script src="../../js/passenger.js?v=2026122203"></script>
+<script src="../../js/atmosphere.js?v=2026122203"></script>
+<script src="../../js/live-link.js?v=2026122203"></script>
+<script src="../../js/logbook.js?v=2026122203"></script>
+<script src="../../js/main.js?v=2026122203"></script>
 </body>
 </html>
