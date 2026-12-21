@@ -74,7 +74,7 @@ function tractionAt(t,v,mass=1){
   return t.acc*Math.min(1,t.vb/Math.max(v,.01))/mass;
 }
 function brakingAt(t,n,rain){
-  return (n===9?t.eb:t.svc*n/8)*(rain ? .85 : 1);
+  return (n===9?t.eb:t.svc*n/8)*(1-.15*Number(rain||0));
 }
 function resistanceAt(v){
   return v>.01 ? .015+.0005*v+.00009*v*v:0;
@@ -82,7 +82,7 @@ function resistanceAt(v){
 // Positive grade assists braking. Leave time for the brake to build up.
 function brakeDistance(n,to=0){
   if(S.v<=to)return 0;
-  const net=brakingAt(TRAIN,n,ENV.rain)+9.81*trainGrade(S.pos)/1000;
+  const net=brakingAt(TRAIN,n,rainLevel())+9.81*trainGrade(S.pos)/1000;
   return S.v*.65+(S.v*S.v-to*to)/(2*Math.max(.1,net));
 }
 function step(dt){
@@ -128,13 +128,13 @@ function step(dt){
   let target; S.slip=false;
   if(n>0){ const mass=S.job?.mode==='peak'?1+.17*S.job.load/S.job.capacity:1; target=tractionAt(TRAIN,S.v,mass)*n/5;
     // 雨天軌面濕滑：低速大檔位容易空轉
-    if(ENV.rain && DIFF.slip && n>=4 && S.v<12){
+    if(rainLevel()>.5 && DIFF.slip && n>=4 && S.v<12){
       S.slip = Math.sin(S.t*5.3)+Math.sin(S.t*2.1)>0.6;
       // 山線保留爬坡牽引力，滿載時仍能從 62‰ 的坡段起步。
       target*=ROUTE.key==='alishan'?(S.slip ? .85 : .96):(S.slip ? .55 : .8);
     } }
   else if(n===0) target=0;
-  else target=-brakingAt(TRAIN,-n,ENV.rain);
+  else target=-brakingAt(TRAIN,-n,rainLevel());
   S.curF += (target-S.curF)*Math.min(1, dt/(target<S.curF?0.45:0.7));
   const res = n===0 ? resistanceAt(S.v) : 0;
   S.grade=trainGrade(S.pos);
@@ -276,7 +276,7 @@ async function startGame(tut=false,options={}){
   tutStop();
   if(!ROUTE.metro && tut!==true && DIFF.guide && !tutSeen() && !options.mode) tut=true; // 新手模式：這條路線第一次開會自動帶教學
   S=fresh(); S.phase='run'; S.tut=tut===true; S.tour=options.mode==='tour';
-  hideOverlay(); beginService(options); renderLever(); setPlaying(true);
+  hideOverlay(); beginService(options); if(ENV.key==='showers')applyEnv(); renderLever(); setPlaying(true);
   extrasStart(); if(typeof driveStart==='function') driveStart(); if(typeof eggStart==='function') eggStart();
   if(S.tour) tourBegin(options.ride);
   else if(S.practice) toast(stName(STATIONS[S.next])+' · '+L('停穩後按開門','Open doors after stopping','停車後にドア開'));

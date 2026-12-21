@@ -508,3 +508,23 @@ html[data-theme=light] body:not(.playing) .lobby .japan-entry b{color:#28664f}
 .lobby .lobby-entries a.japan-entry:hover{border-color:#639154}
 .lobby .lobby-entries .live-entry .live-preview{display:none}
 @media(min-width:1260px){.lobby .lobby-entries .live-entry .live-preview{display:block;width:126px}}
+
+/* 站尾資訊以文字連結呈現，和操作按鈕分開。 */
+.lobby .lobby-note:empty{display:none}
+.lobby .route-note{border-top:1px solid var(--line);padding:25px 0 32px}
+.lobby .route-note h2{font-size:18px;line-height:1.55}
+.lobby .route-note p{font-size:15px;line-height:1.9;color:var(--subtle);max-width:84ch;margin:10px 0}
+.lobby .route-note a{font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+.lobby footer .project-support{flex:1 0 100%;display:flex;align-items:center;gap:15px 36px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:17px}
+.lobby footer .project-star{gap:12px;line-height:1.7;max-width:76ch;color:var(--subtle)}
+.lobby footer .project-star svg{flex:none;width:22px;height:22px;color:var(--ink)}
+.lobby footer .project-gift{min-height:40px;padding-inline:16px;border:1px solid var(--line);border-radius:6px;color:var(--ink);margin-left:auto}
+.lobby footer .project-gift:hover{border-color:currentColor}
+.lobby footer :is(a,button):focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+@media(max-width:700px){
+  .lobby footer{row-gap:6px}
+  .lobby footer :is(a,button){min-height:44px}
+  .lobby footer .project-gift{margin-left:34px}
+  .lobby footer .project-support{gap:10px;margin-bottom:8px}
+  .lobby footer .project-star{align-items:flex-start;font-size:14px}
+}

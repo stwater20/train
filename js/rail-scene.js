@@ -175,6 +175,7 @@ function railArtwork(image,key){
     first: ['#3d4676','#e9a09e','#494372','#1a1d5d88','#f97c774d','#192d5366',.8],
     dawn:  ['#45477e','#fda065','#434968','#2d1d6266','#ff914b40','#261c434d',.8],
     mist:  ['#abbfc4','#cedcd8','#8ca2a4','#a4b6c670','#dae6e77a','#73a4ae50',.3],
+    showers:['#75abcf','#c2d8dc','#84a9ce','#4975972d','#f8c88a23','#175a8726',.19],
     rain:  ['#758fa1','#acc5d5','#567391','#3d627e63','#aec8cd4d','#0f354b40',.44]
   };
   function atmosphere(){
@@ -837,6 +838,15 @@ function railArtwork(image,key){
     localLights(time);
     coachLight(time);
     if(weather==='rain') rain(time);
+    if(weather==='showers'){
+      ctx.save();
+      const shade=ctx.createLinearGradient(0,0,image.naturalWidth,0);
+      shade.addColorStop(0,'#ffe6a94a');shade.addColorStop(1,'#364c6345');
+      ctx.fillStyle=shade;ctx.fillRect(0,0,image.naturalWidth,image.naturalHeight);
+      ctx.globalAlpha=.46;
+      rain(time);
+      ctx.restore();
+    }
     ctx=null;
   };
 }

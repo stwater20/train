@@ -153,7 +153,7 @@ function heroHTML(){
     <button type="button" id="sceneMotion"></button>
   </section>`;
 }
-const envIcon=key=>({dawn:'dusk',golden:'dusk',first:'dusk',clear:'sun',morning:'sun'})[key]||key;
+const envIcon=key=>({showers:'rain',dawn:'dusk',golden:'dusk',first:'dusk',clear:'sun',morning:'sun'})[key]||key;
 const visualStyles=[
   {key:'block',name:L('方塊','Blocky','ブロック'),desc:L('像積木一樣的方塊世界','A world built from blocks','積み木のようなブロックの世界')},
   {key:'smooth',name:L('寫實','Realistic','リアル'),desc:L('山丘和樹木的輪廓更自然','Smoother hills and trees','なめらかな山や木')},
@@ -172,7 +172,7 @@ function optionsHTML(kind){
   const selected=currentPicks()[kind];
   return options[kind].map(v=>{
     const locked=kind==='train'?!trainUnlocked(v):kind==='env'?!envUnlocked(v):false;
-    const detail=kind==='train'?specText(v):kind==='env'?fmtClock(v.clock).slice(0,5):v.desc;
+    const detail=kind==='train'?specText(v):kind==='env'?v.key==='showers'?L('晴 → 雨 → 放晴','Sun → rain → sun','晴れ → 雨 → 晴れ'):fmtClock(v.clock).slice(0,5):v.desc;
     return `<button type="button" data-${kind}="${v.key}" class="lobby-choice" aria-pressed="${v===selected}" ${locked?'disabled':''}>
       ${kind==='env'&&routeScene?'<canvas width="280" height="144" aria-hidden="true" hidden></canvas>':''}
       <span><b>${v.name}</b><small>${detail}</small>${locked?'<small>'+v.reqText+'</small>':''}</span>${locked?liIcon('lock'):v===selected?liIcon('check'):''}
@@ -417,10 +417,19 @@ function showLobby(){
       </nav>
       ${catalogueHTML()}
       <section class="platform route-guide"><h2>${LINE_NAME} · ${lobbyLabel.stops}</h2><div id="lineNotes"></div></section>
+      <div class="platform lobby-note"></div>
     </main>
     <footer class="platform">
+      <div class="project-support">
+        <a href="${GH_URL}" class="project-star" rel="noopener" target="_blank">
+          ${SICON.gh}<span>${starThanks}</span>
+        </a>
+        <a href="${projectHost}/support" class="project-gift" rel="noopener noreferrer" target="_blank">
+          ${L('小額贊助','Make a small donation','少額で応援')}
+        </a>
+      </div>
       <button data-dialog="about" type="button">${lobbyLabel.about}</button>
-      <a href="${GH_URL}" rel="noopener" target="_blank">${SICON.gh} GitHub</a>
+      <a href="${projectHost}/privacy-policy" target="_blank" rel="noopener">${L('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
       <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
       <a href="${LANG_PATH[LANG]}thanks/">${L('特別致謝','Special thanks','スペシャルサンクス')}</a>
       <a class="site-credit" href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>
@@ -429,6 +438,8 @@ function showLobby(){
       <header><h2 id="lobbyHeading"></h2><button type="button" aria-label="${L('關閉','Close','閉じる')}">${SICON.close}</button></header>
       <div id="lobbyPanel"></div>
     </dialog>`;
+  const note=document.querySelector('.app .route-note');
+  if(note)ovCard.querySelector('.lobby-note').append(note.cloneNode(true));
   updateDeparture();
   bindCatalogue();
   syncSound();

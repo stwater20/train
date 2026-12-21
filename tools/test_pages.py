@@ -61,6 +61,12 @@ def main():
             assert f'hreflang="{hl}" href="{SITE}{prefix}{key}"' in html, (path,hl)
         credit = brand("metro", key.strip("/")) if key in guide else brand("live") if key.startswith("/live/") else brand("guide", lang)
         assert credit in html and f'rel="canonical" href="{SITE}{path}"' in html, path
+        if key in {page_path('zh',k) for k in [None]+ROUTE_KEYS}:
+            assert ' | SecTools.tw</title>' in html, path
+            assert '/privacy-policy"' in html and '/support"' in html, path
+            graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',html).group(1))
+            game = next(node for node in graph['@graph'] if node['@type']=='VideoGame')
+            assert {p['name'] for p in game['author']} == {'陳勝舢','蔡宗霖'},path
         if key in localized:
             for code,prefix in list(editions.items())[:3]:
                 assert f'value="{prefix+key}" lang="{code}"' in html,path

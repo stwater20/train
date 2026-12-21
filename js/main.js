@@ -41,8 +41,8 @@ const STATIC_TEXT=[
   ['#bHorn','html','Horn<kbd>H</kbd>','警笛<kbd>H</kbd>'], ['#bCall','html','Point & call<kbd>C</kbd>','指差喚呼<kbd>C</kbd>'], ['#bPause','html','Pause<kbd>P</kbd>','一時停止<kbd>P</kbd>'], ['#bN','html','Neutral<kbd>N</kbd>','N に戻す<kbd>N</kbd>'],
   ['.keys','html','Keys: <kbd>W</kbd>/<kbd>↑</kbd> power　<kbd>S</kbd>/<kbd>↓</kbd> brake　<kbd>N</kbd> neutral　<kbd>E</kbd> emergency　<kbd>Space</kbd> doors　<kbd>H</kbd> horn　<kbd>C</kbd> point & call　<kbd>K</kbd> photo　<kbd>P</kbd> pause　<kbd>?</kbd> help',
                    'キー：<kbd>W</kbd>/<kbd>↑</kbd> 力行　<kbd>S</kbd>/<kbd>↓</kbd> ブレーキ　<kbd>N</kbd> 中立　<kbd>E</kbd> 非常　<kbd>Space</kbd> ドア　<kbd>H</kbd> 警笛　<kbd>C</kbd> 指差喚呼　<kbd>K</kbd> 撮影　<kbd>P</kbd> 一時停止　<kbd>?</kbd> 説明'],
-  ['.foot','html','Made and maintained by <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · source on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> (a ⭐ helps!) · distances and gradients are stylised',
-                   '制作・運営：<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · ソースは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>（⭐ で応援を） · 距離と勾配はゲーム用に簡略化しています'],
+  ['.foot','html','Made and maintained by <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · source on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> · distances and gradients are stylised',
+                   '制作・運営：<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · ソースは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> · 距離と勾配はゲーム用に簡略化しています'],
 ];
 function applyStaticText(){
   if(LANG==='zh') return;
@@ -124,14 +124,16 @@ async function prepareCab(){
   const fl=document.fonts ? Promise.all(['700 100px "Noto Sans TC"','500 30px "Noto Sans TC"'].map(f=>document.fonts.load(f,glyphs))).then(()=>document.fonts.ready) : Promise.resolve();
   try{
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
-    // 進入花東線時才載入山林貼圖。離線或下載不及時仍可用內建地景發車。
-    const artReady=VALLEY&&STYLE==='smooth' ? Promise.race([
-      import('./hualien.js?v=2026122019').then(m=>m.prepare()).catch(err=>console.warn('Valley artwork unavailable',err)),
+    // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
+    const modulePath=VALLEY?'./hualien.js?v=2026122105':
+      HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122105':null;
+    const artReady=modulePath&&STYLE==='smooth' ? Promise.race([
+      import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),
       new Promise(resolve=>setTimeout(resolve,6000))
     ]) : null;
-    const [,,buildValley]=await Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]);
+    const [,,buildArt]=await Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    if(window.THREE) init3D(buildValley);
+    if(window.THREE) init3D(buildArt);
   }catch(err){ console.error(err); R3=null; }
   loadingCab=false;
   ov.inert=false;

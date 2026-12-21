@@ -127,11 +127,11 @@ function tourDrive(){
   const sg=S.sig;
   if(sg.aspect==='R'||sg.aspect==='Y'){
     const target=sg.aspect==='R'?0:45/3.6-1.2;
-    const brake=Math.min(.48,brakingAt(TRAIN,8,ENV.rain)*.46);
+    const brake=Math.min(.48,brakingAt(TRAIN,8,rainLevel())*.46);
     vt=Math.min(vt,Math.sqrt(target*target+2*brake*Math.max(0,sg.pos-S.pos-25)));
   }
   // 進站時用剩餘距離推算目標車速，按坡度、車型及雨天制動力換算檔位。
-  const decel=Math.min(.52,brakingAt(TRAIN,8,ENV.rain)*.46);
+  const decel=Math.min(.52,brakingAt(TRAIN,8,rainLevel())*.46);
   const approach=Math.sqrt(2*decel*Math.max(0,d));
   const stopping=approach<=vt;
   vt=Math.min(vt,approach);

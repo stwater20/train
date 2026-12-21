@@ -46,7 +46,7 @@ class Rail:
         for key in od['nodes']:
             self.index[key]=links(a(rt_path(k),self.cities[k.split('-')[1]]) for k in od['pairs'] if k.startswith(key+'-'))
         self.sections={
-          '/live/':('Taiwan live train map – TRA, THSR and Taipei Metro','Search Taiwan Railway trains by number or station, check delays and estimated arrivals, and follow a train in cinema view. THSR positions are timetable estimates.','台湾の列車位置マップ・台鉄、高鉄、台北MRT','駅名・列車番号で台鉄の遅れや到着予想を検索。シネマビューで列車を追跡できます。台湾高鉄の位置は時刻表に基づく推定です。'),
+          '/live/':('Taiwan live train map – TRA, THSR and Taipei Metro | SecTools.tw','Search Taiwan Railway trains by number or station, check delays and estimated arrivals, and follow a train in cinema view. THSR positions are timetable estimates.','台湾の列車位置マップ・台鉄、高鉄、台北MRT | SecTools.tw','駅名・列車番号で台鉄の遅れや到着予想を検索。シネマビューで列車を追跡できます。台湾高鉄の位置は時刻表に基づく推定です。'),
           '/live/route/':('Taiwan train routes, fares and timetables','Compare TRA and THSR direct trains, fares, first and last departures, travel times and actual boarding stations across Taiwan.','台湾鉄道の経路・運賃・時刻表','出発地から台鉄と台湾高鉄の直通列車を比較。運賃と所要時間、始発・最終、実際の乗車駅を確認できます。'),
           '/live/bus/':('Taiwan bus tracker and route search','Find recent bus positions by city and route and open the live transport map.','台湾のバス現在地・路線検索','台湾の市や県と路線名からバスの位置情報と進行方向を検索して地図で確認できます。'),
           '/live/freeway/':('Taiwan freeway traffic and speeds','View traffic conditions by freeway and direction, with speeds, time stamps and the traffic map.','台湾の高速道路・交通状況','台湾の国道を路線・方向別に確認。走行速度や更新時刻を地図と合わせて表示します。'),
@@ -86,6 +86,9 @@ class Rail:
                 for k in ('thsr','tra'):
                     article+='<h3>'+self.words['高鐵' if k=='thsr' else '臺鐵']+'</h3>'+links(a(st_path(k,v),self.station[v['name']]) for v in self.st[k].values())
             footer=' · '.join([a('/live/',self.words['即時地圖']),a('/live/route/',self.l('Train routes','経路一覧')),a('/metro/',self.words['捷運導覽']),a('/',self.words['火車駕駛模擬器']),brand('live')])
+            if path=='/live/':
+                host='https://sectools.tw/en' if en else 'https://sectools.tw'
+                footer+=' · '+a(host+'/support',self.l('Donate','少額で応援'))+' · '+a(host+'/privacy-policy',self.l('Privacy policy','プライバシーポリシー'))
             if path in self.routes:
                 k1,k2=self.routes[path].split('-')
                 start=re.sub(r'data-trip="[^"]+"',lambda m:f'data-trip="{escape(self.cities[k1])}|{escape(self.cities[k2])}"',start)

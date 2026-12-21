@@ -4,6 +4,10 @@
 
 const GH_REPO='stwater20/train', GH_URL='https://github.com/'+GH_REPO;
 const stUrl=(campaign,path='')=>'https://sectools.tw/'+path+'?utm_source=train-game&utm_medium=referral&utm_campaign='+campaign;
+const projectHost=LANG==='en'?'https://sectools.tw/en':'https://sectools.tw';
+const starThanks=L('如果喜歡這個專案，歡迎到 GitHub 給我們一顆星，謝謝你的支持。',
+  'If you enjoy this project, we’d appreciate a star on GitHub. Thank you for your support!',
+  '気に入っていただけたら、GitHub でスターを付けていただけるとうれしいです。応援ありがとうございます。');
 const SICON={
   gh:'<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>',
   star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36 6.3 20.36l1.09-6.35-4.62-4.5 6.38-.93z"/></svg>',
@@ -31,7 +35,7 @@ const starCount='<i class="ghn" data-ghstars hidden></i>';
 /* ---------- 主選單「關於」分頁 ---------- */
 function aboutHTML(){
   const feats=[
-    [L('7 條路線','7 lines','7 路線'), L('台灣：花東線、阿里山祝山線、台北捷運淡水線、桃園機場捷運。日本：江之電、京急本線、JR 京葉線。','Taiwan: Hualien Line, Alishan Zhushan Line, Taipei Metro Tamsui Line, Taoyuan Airport MRT. Japan: Enoden, Keikyū Main Line, JR Keiyō Line.','台湾：花東線・阿里山祝山線・台北MRT淡水線・桃園空港MRT。日本：江ノ電・京急本線・JR京葉線。')],
+    [L('11 條路線','11 lines','11 路線'), L('台灣有花東線、阿里山祝山線、捷運淡水線與桃園機捷。日本可開江之電、京急本線與空港線、京葉線、山手線、中央線快速及東海道新幹線。','Drive four lines in Taiwan and seven in Japan, from the Hualien valley and the Alishan mountain railway to the Enoden and Tokaido Shinkansen.','台湾は花東線・阿里山祝山線・淡水線・桃園空港MRTの4路線。日本は江ノ電・京急本線と空港線・京葉線・山手線・中央線快速・東海道新幹線の7路線です。')],
     [L('貼近真實','True to life','リアルな運転'), L('真實車種性能、號誌與 ATP、車掌發車信號、指差喚呼、車內廣播。','Real train performance, signals and ATP, the conductor’s go signal, point-and-call, onboard announcements.','実車に近い性能、信号と ATP、車掌の発車合図、指差喚呼、車内放送。')],
     [L('輕鬆上手','Easy to start','気軽に遊べる'), L('新手教學一步步帶你開；觀光模式自動駕駛、解說沿線景點；隨時拍照分享。','A step-by-step tutorial, a sightseeing mode that drives for you with landmark notes, and photos to share.','ステップごとのチュートリアル、自動運転で沿線を案内する観光モード、写真の共有。')],
     [L('哪裡都能玩','Plays anywhere','どこでも'), L('手機、平板、電腦都能玩，可安裝成 App；支援中文、English、日本語。','Phones, tablets and computers, installable as an app; Chinese, English and Japanese.','スマホ・タブレット・PC 対応、アプリとして追加可能。中文・English・日本語。')],
@@ -42,7 +46,12 @@ function aboutHTML(){
                          'Drive from the cab: work the master controller and brake, keep to the limits, read the signals, run to time and stop the front of the train on the platform mark. The closer and the more punctual, the higher your score.',
                          '運転台からマスコンとブレーキを操作し、制限速度と信号を守り、時刻表どおりに走って停止位置目標に先頭を合わせて止めよう。正確で定時なほど高得点。')}</p>
     <ul class="ab-feats">${feats.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('')}</ul>
-    <a class="ghcard" href="${GH_URL}" target="_blank" rel="noopener"><span class="ghicon">${SICON.gh}</span><span><b>${L('在 GitHub 給我們一顆星','Give us a star on GitHub','GitHub でスターをお願いします')}</b><small>${L('原始碼公開。喜歡的話按個 ⭐，是我們繼續加新路線的最大動力！','The code is open. A ⭐ is what keeps new lines coming!','ソースコード公開中。⭐ が新路線追加のいちばんの励みです！')}</small></span><span class="ghstar">${SICON.star}${starCount}</span></a>
+    <p class="story">${L('共同作者','Created by','共同制作')} · ${L('陳勝舢','Sheng-Shan Chen','陳勝舢')}、蔡宗霖</p>
+    <a class="ghcard" href="${GH_URL}" target="_blank" rel="noopener"><span class="ghicon">${SICON.gh}</span><span><b>GitHub</b><small>${starThanks}</small></span><span class="ghstar" data-ghstars hidden></span></a>
+    <details class="howto-box"><summary>${L('資料與隱私','Data and privacy','データとプライバシー')}</summary>
+      <p class="story">${L('遊戲進度、偏好設定與查車紀錄會儲存在這台裝置的瀏覽器，清除網站資料也會移除這些紀錄。即時地圖的「定位」會透過瀏覽器取得當次位置，在裝置上比對附近車站。地圖、GitHub 星數與 YouTube 播放器會向各服務供應商發出連線請求。','Progress, preferences and recent train searches are saved in this browser. Clearing site data removes them. Locate requests a single position through the browser and matches nearby stations on this device. Maps, GitHub star counts and the YouTube player make requests to their respective providers.','進行状況や設定、列車の検索履歴はこのブラウザに保存され、サイトデータの消去で削除されます。現在地機能はブラウザから一度だけ位置を取得し、端末上で最寄り駅を探します。地図、GitHub のスター数、YouTube の再生には各提供元への通信が発生します。')}</p>
+      <a href="${projectHost}/privacy-policy" target="_blank" rel="noopener">SecTools.tw · ${L('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
+    </details>
     <a class="ab-link" href="${GH_URL}/issues" target="_blank" rel="noopener">${L('回報問題・許願新路線','Report a bug or request a line','不具合の報告・路線のリクエスト')}</a>
     ${typeof promoHTML==='function'?promoHTML():''}
   </div>`;
@@ -51,5 +60,5 @@ function aboutHTML(){
 /* ---------- 結算畫面：請玩家按星星 ---------- */
 function ghPromoHTML(where){
   return `<a class="promo gh" href="${GH_URL}" target="_blank" rel="noopener" data-where="${where||''}"><span class="ghicon">${SICON.star}</span>
-    <span><b>${L('喜歡這個遊戲嗎？','Enjoying the game?','楽しめましたか？')}</b><small>${L('到 GitHub 給顆星，讓更多人看到','Star it on GitHub so more people find it','GitHub でスターを付けて応援してください')}</small></span><span class="ghstar">${SICON.gh}${starCount}</span></a>`;
+    <span><b>${L('喜歡這個遊戲嗎？','Enjoying the game?','楽しめましたか？')}</b><small>${L('歡迎在 GitHub 給我們一顆星，謝謝你的支持。','We’d appreciate a star on GitHub. Thank you!','GitHub のスターで応援していただけるとうれしいです。')}</small></span><span class="ghstar">${SICON.gh}${starCount}</span></a>`;
 }

@@ -32,8 +32,8 @@ ADSENSE_SLOT = ''
 
 TEXT = {
   'zh': {
-    'title': '台灣火車駕駛模擬器｜免費 3D 台鐵、捷運與日本電車遊戲',
-    'desc': '在瀏覽器開台鐵花東線、阿里山小火車、台北捷運和日本新幹線。用手機或電腦練習煞車、進站停車，切到乘客視角看風景。也可查台鐵即時列車動態與誤點排行。',
+    'title': '火車駕駛模擬器｜台鐵、捷運、江之電與新幹線',
+    'desc': '免費在手機或電腦體驗台日 11 條鐵道路線。從花東線、台北捷運到日本江之電、山手線與東海道新幹線，能練習煞車進站，也能坐在窗邊看風景。另提供台鐵即時動態地圖與誤點排行。',
     'name': '火車駕駛模擬器',
     'about': '''<section class="about">
     <h2>瀏覽器就能玩的火車駕駛模擬器</h2>
@@ -55,12 +55,12 @@ TEXT = {
       <li><b>日本江之電</b>（稻村崎 → 七里濱 → 鎌倉高校前 → 腰越 → 江之島）：相模灣、富士山、江之島、鎌倉高校前平交道，以及腰越到江之島的路面電車區間。</li>
     </ul>
     <p>可以選晴天、黃昏、夜間或雨天，有行車音效、車內廣播與成就徽章。</p>
-    <p class="about-links">原始碼公開在 <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>，喜歡的話請給顆 ⭐！本遊戲由 <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a> 製作與維護，也歡迎看看我們的<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">免費線上資安工具</a>。</p>
+    <p class="about-links">原始碼公開在 <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>。如果喜歡這個專案，歡迎給我們一顆星，謝謝你的支持。本遊戲由 <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a> 製作與維護，也歡迎看看我們的<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">免費線上資安工具</a>。</p>
   </section>''',
   },
   'en': {
-    'title': 'Train Driving Simulator | Free Online 3D Train Game',
-    'desc': 'Free 3D cab-view train driving game in your browser, no download: drive the Tokaido Shinkansen, Keikyu, JR Keiyo Line and Enoden in Japan, or Taipei Metro, Alishan and the Hualien Line in Taiwan.',
+    'title': 'Train Simulator | Drive trains in Taiwan and Japan',
+    'desc': 'Drive 11 routes in this free 3D browser game. Take the Enoden along the coast, stop a Shinkansen at Shinagawa or cross the Hualien valley. Explore the live Taiwan train map, too.',
     'name': 'Train Driving Simulator',
     'about': '''<section class="about">
     <h2>A train driving simulator that runs in your browser</h2>
@@ -78,12 +78,12 @@ TEXT = {
       <li><b>Enoden, Japan</b> (Inamuragasaki → Shichirigahama → Kamakura-Kōkōmae → Koshigoe → Enoshima): Sagami Bay, Mt Fuji, Enoshima, the famous Kamakura-Kōkōmae crossing and street running into Enoshima.</li>
     </ul>
     <p>Choose sunny, dusk, night or rain, with train sounds, onboard announcements and achievement badges.</p>
-    <p class="about-links">The source code is on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> — a ⭐ helps a lot! Made and maintained by <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a>; have a look at our <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">free online security tools</a> too.</p>
+    <p class="about-links">The source code is on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>. If you enjoy the project, we’d appreciate a star. Thank you! Made and maintained by <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a>; have a look at our <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">free online security tools</a> too.</p>
   </section>''',
   },
   'ja': {
-    'title': '電車運転シミュレーター｜無料ブラウザ電車運転ゲーム 新幹線・京急・江ノ電・京葉線・台湾',
-    'desc': 'インストール不要、ブラウザで遊べる無料の3D電車運転ゲーム。東海道新幹線N700S、京急本線・空港線、JR京葉線、江ノ電、台北メトロや阿里山森林鉄道を運転台視点で。スマホ対応、停止位置ピタ止めと定時運転を目指そう。',
+    'title': '電車運転シミュレーター｜江ノ電・新幹線・台湾の鉄道',
+    'desc': 'スマホやパソコンのブラウザで遊べる無料の3D運転ゲーム。江ノ電や山手線、台湾の花東線など全11路線で運転や車窓を楽しめます。台湾の列車位置や遅延情報も地図で確認できます。',
     'name': '電車運転シミュレーター',
     'about': '''<section class="about">
     <h2>ブラウザで遊べる電車運転シミュレーター</h2>
@@ -101,7 +101,7 @@ TEXT = {
       <li><b>台湾 花東線</b>（花蓮 → 吉安 → 志学 → 平和 → 寿豊）：区間車で田園と中央山脈のあいだを走ります。チュートリアル付き。</li>
     </ul>
     <p>晴れ・夕暮れ・夜・雨を選べて、走行音や車内放送、実績バッジもあります。</p>
-    <p class="about-links">ソースコードは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> で公開中。気に入ったら ⭐ をお願いします！制作・運営は <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a>。<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">無料のオンラインセキュリティツール</a>もどうぞ。</p>
+    <p class="about-links">ソースコードは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> で公開しています。気に入っていただけたら、スターで応援していただけるとうれしいです。制作・運営は <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a>。<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">無料のオンラインセキュリティツール</a>もどうぞ。</p>
   </section>''',
   },
 }
@@ -117,7 +117,7 @@ ROUTE_TEXT = {
     'shinkansen': ('東海道新幹線駕駛模擬｜東京到品川', '駕駛 16 輛編組 N700S 沿東京市區高架前往品川，挑戰分段限速與精準停車。', '東海道新幹線'),
     'keikyu':  ('京急線駕駛模擬｜品川到立會川・紅色電車 3D 遊戲', '開京急本線的紅色電車從品川出發，經過八ツ山橋、北品川的平交道與品川宿，在鮫洲等快特超車，到立會川換手。還能解鎖會唱歌的 2100 形。', '京急線'),
     'keiyo':   ('JR 京葉線駕駛模擬｜新木場到舞濱・東京灣高架 3D 電車遊戲', '開 JR 京葉線 E233 系從新木場出發，沿著東京灣的高架雙線，經過葛西臨海公園的摩天輪、舞濱與新浦安，到市川鹽濱換手。', 'JR 京葉線'),
-    'enoden':  ('江之電駕駛模擬｜鎌倉高校前・江之島 3D 電車遊戲', '開日本江之電從稻村崎到江之島，沿著相模灣海岸，經過《灌籃高手》的鎌倉高校前平交道與路面電車區間，遠方就是富士山。', '江之電'),
+    'enoden':  ('江之電駕駛模擬｜從稻村崎經鎌倉高校前到江之島', '免費的江之電（江之島電鐵、江ノ電）3D 駕駛遊戲。從稻村崎沿相模灣開往江之島，停靠七里濱、鎌倉高校前與腰越，挑戰路面電車區間。也能切到乘客視角看海。', '江之電'),
   },
   'en': {
     'hualien': ('Hualien Line Train Simulator | Drive a Taiwan Railway local train', 'Drive a Taiwan Railway local train from Hualien to Shoufeng, calling at Ji’an, Zhixue and Pinghe. Learn speed limits, signals and precise station stops. Free in your browser, tutorial included.', 'Hualien Line'),
@@ -128,7 +128,7 @@ ROUTE_TEXT = {
     'shinkansen': ('Tokaido Shinkansen Simulator | Drive the N700S from Tokyo to Shinagawa', 'Drive a 16-car N700S Shinkansen from Tokyo Station through central Tokyo, keep to the speed limits and brake to a precise stop at Shinagawa. Free 3D train game in your browser.', 'Tokaido Shinkansen'),
     'keikyu':  ('Keikyu Line Simulator | Drive the red train from Shinagawa', 'Drive a red Keikyu train from Shinagawa over the Yatsuyama bridge and the Kita-shinagawa crossings, let an express overtake at Samezu, and unlock the singing 2100.', 'Keikyu Line'),
     'keiyo':   ('JR Keiyo Line Simulator | Drive along Tokyo Bay from Shin-Kiba to Maihama', 'Drive a JR Keiyo Line E233 on elevated double track along Tokyo Bay, past the Kasai Rinkai Park Ferris wheel, Maihama and Shin-Urayasu to Ichikawashiohama.', 'JR Keiyo Line'),
-    'enoden':  ('Enoden Train Simulator | Drive along the Kamakura coast to Enoshima', 'Drive Japan’s Enoden from Inamuragasaki to Enoshima along Sagami Bay, past the famous Kamakura-Kokomae crossing and through the street-running section, with Mt Fuji ahead.', 'Enoden'),
+    'enoden':  ('Enoden Train Simulator | Kamakura to Enoshima', 'Drive Japan’s Enoden from Inamuragasaki to Enoshima along Sagami Bay, past the famous Kamakura-Kokomae crossing and through the street-running section, with Mt Fuji ahead.', 'Enoden'),
   },
   'ja': {
     'hualien': ('台湾・花東線 運転シミュレーター｜台湾鉄道の区間車を運転', '台湾鉄道の区間車で花蓮から寿豊まで。吉安・志学・平和に停車しながら、速度制限・信号・停止位置ピタ止めを学べます。インストール不要の無料ブラウザゲーム。', '台湾・花東線'),
@@ -139,7 +139,7 @@ ROUTE_TEXT = {
     'shinkansen': ('東海道新幹線 運転シミュレーター｜東京から品川へ', '16両編成のN700Sを運転。都心を走る東海道新幹線の速度制限を守り、品川で定位置停止を目指そう。', '東海道新幹線'),
     'keikyu':  ('京急線 運転シミュレーター｜品川から赤い電車をブラウザで運転', '京急本線の赤い電車で品川を出発し、八ツ山橋、北品川の踏切と品川宿を抜け、鮫洲で快特の通過待ち、立会川で乗務員交代。歌う電車2100形も解除できます。無料ブラウザゲーム。', '京急線'),
     'keiyo':   ('京葉線 運転シミュレーター｜新木場から舞浜・東京湾沿いの高架をブラウザで運転', 'JR京葉線のE233系で新木場から東京湾沿いの高架複線を走り、葛西臨海公園の観覧車、舞浜、新浦安を経て市川塩浜まで。インストール不要の無料ブラウザゲーム。', 'JR京葉線'),
-    'enoden':  ('江ノ電 運転シミュレーター｜鎌倉高校前・江ノ島までブラウザで運転', '江ノ電を稲村ヶ崎から江ノ島まで運転。相模湾の海沿い、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道、富士山と江の島の眺め。インストール不要の無料ブラウザゲーム。', '江ノ電'),
+    'enoden':  ('江ノ電運転シミュレーター｜稲村ヶ崎から江ノ島へ', '江ノ電を稲村ヶ崎から江ノ島まで運転。相模湾の海沿い、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道、富士山と江の島の眺め。インストール不要の無料ブラウザゲーム。', '江ノ電'),
   },
 }
 NAV_LABEL = {'zh': '所有路線', 'en': 'All routes', 'ja': 'すべての路線'}
@@ -263,8 +263,8 @@ KEYS = {
   'ja': '<p class="keys">キー：<kbd>W</kbd>/<kbd>↑</kbd> 力行　<kbd>S</kbd>/<kbd>↓</kbd> ブレーキ　<kbd>N</kbd> 中立　<kbd>E</kbd> 非常　<kbd>Space</kbd> ドア　<kbd>H</kbd> 警笛　<kbd>C</kbd> 指差喚呼　<kbd>K</kbd> 撮影　<kbd>P</kbd> 一時停止　<kbd>?</kbd> 説明</p>',
 }
 FOOT = {
-  'en': '<p class="foot">Made and maintained by <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · source on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> (a ⭐ helps!) · distances and gradients are stylised</p>',
-  'ja': '<p class="foot">制作・運営：<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · ソースは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>（⭐ で応援を） · 距離と勾配はゲーム用に簡略化しています</p>',
+  'en': '<p class="foot">Made and maintained by <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · source on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> · distances and gradients are stylised</p>',
+  'ja': '<p class="foot">制作・運営：<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · ソースは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> · 距離と勾配はゲーム用に簡略化しています</p>',
 }
 
 def localize_ui(s, lang):
@@ -317,29 +317,12 @@ def nav_html(lang):
     langs = ''.join(f'<li><a href="{page_path(l)}" hreflang="{HTML_LANG[l]}">{n}</a></li>' for l, n in (('zh','中文'),('en','English'),('ja','日本語')))
     return f'<nav class="seolinks" aria-label="{NAV_LABEL[lang]}"><ul>{items}</ul><ul>{langs}</ul></nav>'
 
-SUPPORT_STYLE = """<style>
-/* SecTools.tw support */
-.st-support { display: flex; justify-content: center; align-items: center; box-sizing: border-box; width: 100%; padding: 8px 0 20px; }
-body.playing .st-support { display: none; }
-.st-support a.st-coffee {
-  display: inline-flex; align-items: center; justify-content: center;
-  box-sizing: border-box; max-width: 100%; width: fit-content; min-height: 44px;
-  padding: 8px; gap: 6px; border: 0; border-radius: 4px;
-  background: transparent; color: inherit; text-decoration: none; text-transform: none;
-  font: 500 14px/1.4 system-ui, sans-serif; letter-spacing: normal; white-space: nowrap;
-}
-.st-support a.st-coffee svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; }
-.st-support a.st-coffee span { font: inherit; color: inherit; letter-spacing: inherit; }
-.st-support a.st-coffee:hover { background: transparent; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.st-support a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-@media print { .st-support, a.st-coffee { display: none; } }
-</style>"""
 SUPPORT_LABELS = {"zh": "小額贊助", "en": "Donate", "ja": "少額で応援"}
-SUPPORT = '<div class="st-support"><a class="st-coffee" href="{support_url}" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3m4 2V2m4 3V3"/></svg><span>{label}</span></a></div>'
 
 def seo_block(lang, route=None):
     t = dict(TEXT[lang])
     if route: t['title'], t['desc'], t['name'] = ROUTE_TEXT[lang][route][0], ROUTE_TEXT[lang][route][1], ROUTE_TEXT[lang][route][0].split('｜')[0].split(' | ')[0]
+    t['title'] += ' | SecTools.tw'
     url = SITE + page_path(lang, route)
     og_file = f'og/{lang}-{route or "home"}.jpg'
     og = SITE + '/' + og_file if os.path.exists(os.path.join(ROOT, og_file)) else OG_IMAGE
@@ -353,7 +336,9 @@ def seo_block(lang, route=None):
         'genre': ['Simulation', 'Train simulator'], 'gamePlatform': ['Web browser', 'PC', 'Mobile'], 'applicationCategory': 'GameApplication', 'operatingSystem': 'Any',
         'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'datePublished': DATE_PUBLISHED,
         'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
-        'author': {'@id': org['@id']}, 'publisher': {'@id': org['@id']}, 'isPartOf': {'@id': site['@id']},
+        'author': [{'@type':'Person','name':'陳勝舢','alternateName':'Sheng-Shan Chen'},
+                   {'@type':'Person','name':'蔡宗霖'}],
+        'publisher': {'@id': org['@id']}, 'isPartOf': {'@id': site['@id']},
         'sameAs': [GITHUB],
     }
     graph = [org, site, game]
@@ -389,11 +374,34 @@ def seo_block(lang, route=None):
 <meta name="twitter:description" content="{t['desc']}">
 <meta name="twitter:image" content="{og}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
-{SUPPORT_STYLE if not route else ''}<!--/SEO-->'''
+<!--/SEO-->'''
 
 def links_p(lang):
     m = re.search(r'<p class="about-links">.*?</p>', TEXT[lang]['about'], re.S)
     return m.group(0) if m else ''
+
+def route_note(lang, route):
+    """A short driving tip with links, also used in the interactive lobby."""
+    i = LI[lang]
+    if not route:
+        title = ('第一次開火車，哪條路線適合我？','Which line should I drive first?','最初に運転するなら？')[i]
+        body = (
+            '想練定點停車，可以先試<a href="/tamsui/">捷運淡水線</a>的單站練習。想看海，選<a href="/enoden/">江之電</a>的乘客視角，坐左邊看相模灣。喜歡長編組，可以挑戰把 16 輛的<a href="/shinkansen/">東海道新幹線</a>停準在品川站。',
+            'Practise a single stop on the <a href="/en/tamsui/">Tamsui Line</a>. For a sea view, ride the <a href="/en/enoden/">Enoden</a> and look out the left window. For a challenge, bring a 16-car <a href="/en/shinkansen/">Tokaido Shinkansen</a> to a precise stop at Shinagawa.',
+            '停車の練習には<a href="/ja/tamsui/">淡水線</a>の一駅練習がおすすめです。海を見たいときは<a href="/ja/enoden/">江ノ電</a>の乗客視点で左の窓へ。慣れたら、16両の<a href="/ja/shinkansen/">東海道新幹線</a>で品川駅の定位置停車に挑戦してみてください。'
+        )[i]
+    elif route == 'enoden':
+        title = ('江之電沿線，哪裡看海、哪裡要減速？','Where to see the bay and slow down on the Enoden','江ノ電の海が見える区間と減速の目安')[i]
+        body = (
+            '江之島電鐵（江ノ電，Enoden）這段全長 3.75 公里，沿途共 5 站。稻村崎出發後，從左窗看相模灣。過七里濱後，留意鎌倉高校前的平交道。遊戲中，腰越出站後的路面區間限速 25 km/h，進入江之島前的彎道要再降到 15 km/h。',
+            'The 3.75 km drive on the Enoshima Electric Railway (Enoden) covers five stations. Look left for Sagami Bay after leaving Inamuragasaki. Past Shichirigahama, watch for the Kamakura-Kōkōmae crossing. In the simulator, slow to 25 km/h on the street after Koshigoe and 15 km/h on the final bend into Enoshima.',
+            '江ノ島電鉄（江ノ電）の稲村ヶ崎から江ノ島までは、ゲーム内で3.75 km、全5駅。稲村ヶ崎を出ると左に相模湾が広がり、七里ヶ浜の先には鎌倉高校前の踏切が見えてきます。ゲームでは腰越の先の併用軌道で25 km/h、江ノ島手前のカーブで15 km/hまで減速します。'
+        )[i]
+    else:
+        return ''
+    url = 'https://sectools.tw/archives/2043'
+    label = ('SecTools.tw 的台日 11 條鐵道玩法介紹','A guide to all 11 lines on SecTools.tw (Chinese)','全11路線の遊び方を SecTools.tw で読む（中国語）')[i]
+    return f'<aside class="route-note"><h2>{title}</h2><p>{body}</p><a href="{url}" target="_blank" rel="noopener">{label}</a></aside>'
 
 def route_about(lang, route):
     title, desc, short = ROUTE_TEXT[lang][route]
@@ -489,11 +497,14 @@ def main():
             s = between(s, 'SEO', seo_block(lang, route))
             s = between(s, 'ADS', ads_block())
             about = route_about(lang, route) if route else TEXT[lang]['about']
+            about = about.replace('<p class="about-links">', route_note(lang, route) + '<p class="about-links">', 1)
             if not route and FAQ[lang]:
                 about = about.replace('<p class="about-links">', faq_html(lang) + '\n    <p class="about-links">', 1)
             credit = f'<p class="foot"><a href="{page_path(lang)}metro/" hreflang="{HTML_LANG[lang]}">{escape(GUIDE[lang])}</a> · {brand("guide", lang)}</p>'
-            if not route:
-                credit += '\n  ' + SUPPORT.format(support_url="https://sectools.tw/en/support" if lang == "en" else "https://sectools.tw/support", label=SUPPORT_LABELS[lang])
+            host = 'https://sectools.tw/en' if lang == 'en' else 'https://sectools.tw'
+            policy = ('隱私權政策', 'Privacy policy', 'プライバシーポリシー')[LI[lang]]
+            credit += (f'\n  <p class="foot"><a href="{host}/support" target="_blank" rel="noopener noreferrer">{SUPPORT_LABELS[lang]}</a>'
+                       f' · <a href="{host}/privacy-policy" target="_blank" rel="noopener">{policy}</a></p>')
             s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang) + '\n  ' + credit + '\n  <!--/ABOUT-->')
             s = header_block(s, lang, route)
             s = localize_ui(s, lang)

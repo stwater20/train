@@ -1,5 +1,19 @@
 # 台灣與日本鐵道・列車駕駛模擬器
 
+## 授權 / License
+
+本專案自有的程式碼（含遊戲、網頁、工具及 Worker）與隨附的程式文件採用 [MIT License](LICENSE)，共同作者與著作權人為陳勝舢（Sheng-Shan Chen）與蔡宗霖。可以修改、散布及商用，請在所有副本或包含實質部分的副本中保留完整的著作權與授權聲明。
+
+- 插畫、場景貼圖、照片、影音素材及 SecTools.tw 品牌與標誌另計。若要沿用，請依各素材標示的授權辦理，未標明時請先取得權利人同意。
+- 第三方程式庫、路網、地圖、時刻表與即時資料依各自的授權及服務條款使用。下文有 OpenStreetMap、日本國土數值情報與交通資料來源說明，個別列車照片的出處與授權見 [照片資料](js/live-photos.js)。
+
+Original code and its accompanying software documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notices when redistributing copies or substantial portions. Artwork, textures, photos, media, branding and logos are outside this grant. Third-party software, data and services remain subject to their own terms.
+
+## 遊戲與路線
+
+「天氣與時段」可選「晴時陣雨」。雲量、視程、雨量、雨刷與雨聲隨模擬時間變化，暫停時同步停止。可用 [江之電陣雨班次](https://train.sectools.tw/enoden/?weather=showers) 體驗。這是本機模擬，無須定位或氣象 API。
+
+高畫質的山手線、中央線快速、東海道新幹線和京急空港線在進入駕駛室時才載入 [東京場景](js/tokyo-scene.js) 與 [插畫貼圖](art/tokyo/)。建築、植栽與地標位置經過美術取捨，並非實景測繪。載入失敗時仍可使用內建地景。
 [夜班調度室](https://train.sectools.tw/dispatch/) 是獨立的俯視調度遊戲。在虛構的港都線按 1、2、3 切換道岔，將列車送到字母相同的車站。空白鍵控制發車，P 暫停全局。預設開局時載入 YouTube 的 Midnight Drift（SOUNDYXI，100 BPM），三種班次有不同班距。可切換至 Web Audio 內建配樂，依難度改變拍速。紀錄存於本機。測試請先啟動本機靜態站，再用安裝 Playwright 的環境執行 `node tools/test_dispatch.cjs http://127.0.0.1:8119`，網址依實際連接埠調整。
 
 3D 駕駛室視角的台灣與日本火車駕駛遊戲，比停車精準度、準點與遵守號誌速限。標題畫面可以選路線：

@@ -120,7 +120,9 @@ function audioTick(dt){
   ramp(AU.sing.g.gain, v>4 ? 0.012+0.035*k : 0, 0.4); ramp(AU.sing2.g.gain, v>8 ? 0.02*k : 0, 0.4);
   AU.flutLfo.frequency.value=Math.max(0.3, v/2.7);           // 車輪轉一圈的週期（輪徑約 0.86 m）
   ramp(AU.wind.g.gain, Math.min(0.08,k*k*0.08), 0.3);
-  ramp(AU.rain.g.gain, (ENV.rain? (run?0.04+k*0.05:0.03) : 0), 0.4);
+  const sheltered=airportTunnel(S.pos)||(AP&&S.pos>=4580)||
+    (ROUTE.metro&&R3x.tubes?.some(([lo,hi])=>S.pos>=lo&&S.pos<=hi));
+  ramp(AU.rain.g.gain, sheltered?0:rainLevel()*(run?0.04+k*0.05:0.03), 0.4);
   // 車內環境：冷氣一直在、空壓機每隔一陣子打一下（停車時最明顯）
   const elec=!DIESEL && !STEAM;
   ramp(AU.cab.g.gain, run&&elec ? 0.03 : 0, 0.6);

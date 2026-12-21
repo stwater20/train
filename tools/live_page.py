@@ -7,7 +7,7 @@ from pathlib import Path
 from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122101'
-TITLE = '台鐵列車動態查詢｜火車即時位置、誤點與到站時間地圖'
+TITLE = '台鐵即時動態地圖｜查火車位置、誤點與到站時間 | SecTools.tw'
 DESC = ('火車到哪了？輸入台鐵車次或站名，查即時誤點、下一站與預計到站時間，收藏常搭班次。'
         '地圖也顯示高鐵時刻表推估位置與台北捷運進站動態，可切換電影視角跟車。')
 FAQ = [
@@ -269,7 +269,7 @@ def main_page(root, site, brand, stations, routes=''):
   {routes}
   {station_index(stations)}
 
-  <p><a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · <a href="/metro/fare/">淡水信義線票價表</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand('live')}</p>
+  <p><a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · <a href="/metro/fare/">淡水信義線票價表</a> · <a href="https://sectools.tw/support" rel="noopener">小額贊助</a> · <a href="https://sectools.tw/privacy-policy">隱私權政策</a> · {brand('live')}</p>
 </footer>'''
     return render(root, site, brand, path, TITLE, DESC, '台灣列車即時動態', ld, about)
 

@@ -51,7 +51,7 @@ function railFacade(T,tex,floors,office){
 
 
 // Locations are measured along the simulation centreline. Negative offsets face the left window.
-function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
+function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoArt}){
   const valley=ROUTE.key==='hualien', boxes=[],lights=[],trees=[],roofs=[],batches=[];
   const cube=new T.BoxGeometry(1,1,1), plain=new T.MeshLambertMaterial();
   const green=[0x325d42,0x49723b,0x6c8745,0x214f41,0x516f35];
@@ -96,6 +96,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
   }
   function tree(s,x,y,h,k){
     if(valleyArt){valleyArt.tree(s,x,y,h,k);return;}
+    if(tokyoArt){tokyoArt.tree(s,x,y,h,k,ROUTE.key==='chuo'&&s>4350&&s<6280&&rnd(k)>.2);return;}
     box(s,x,y+h*.3,.26,h*.61,.26,0x594937);
     for(let j=-1;j<=1;j++)shrub(s+j*h*.19,x+h*(rnd(k+j)-.5)*.28,y+h*.39,h*.31,h*(j?.44:.65),k+j);
   }
@@ -112,6 +113,12 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
       if(JP&&((side<0&&s>480&&s<900&&d>48)||(side<0&&s>1460&&s<2640&&d>35)||s>3070&&d<18))continue;
       if(TS&&side<0&&s>2820&&d>55)continue;
       if(valley&&s>8750&&s<15100&&side<0&&d>=64&&d<96)continue;
+      if(tokyoArt){
+        if(ROUTE.key==='chuo'&&((offset>0&&((s>1980&&s<3620&&d<62)||(s>4340&&s<6290&&d<88)))||
+          s>2170&&side<0&&d<39))continue;
+        if(ROUTE.key==='yamanote'&&(side>0&&d<40||side<0&&((s>1540&&s<2140)||(s>3400&&s<5200))&&d<46))continue;
+        if(BULLET&&side<0&&s>2050&&s<3540&&d<44)continue;
+      }
       const width=clamp(size*(BULLET?1.32:KY||KK?1.14:.92),6,BULLET?42:21);
       const depth=Math.min(width+2,BULLET?30:JP||KK?11:17);
       if(KY&&s<3020&&Math.abs(offset+49)<12+width/2)continue;
@@ -119,17 +126,17 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
       if(d-width*.5<(atStation(s)?19:side>0&&ROUTE.double?10:6))continue;
       if(BULLET&&side<0&&d-width*.5<15||TS&&side>0&&d<27)continue;
       const x=offset, ground=valley&&s>=16220?-7:HANEDA?-12-elevAt(s):KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
-      const h=Math.max(3.6,height),top=ground+h;
+      const h=Math.max(3.6,tokyoArt?tokyoArt.heightAt(s,x,height):height),top=ground+h;
       const glass=height>32&&(KK||AP||KY)&&rnd(k)>.36;
       const floors=h<7?2:h<13?3:h<22?5:h<37?9:h<62?15:24;
-      const mat=facade(floors,glass);
+      const mat=tokyoArt?tokyoArt.facades[h>19?1:0]:facade(floors,glass);
       if(!groups.has(mat))groups.set(mat,[]);
       const tint=[0xfff4da,0xe3d1bd,0xd9e4e4,0xc7c1b4,0xe6dacd,0xf3f1e8,0xa8bfc5][Math.floor(rnd(k+2)*7)];
       groups.get(mat).push({s,lat:x,h:ground+h/2,sx:width,sy:h,sz:depth,c:glass?0xcce2f1:tint});
       // Pavement and retaining walls keep urban lots out of the grass.
       if(d<140||h>15)box(s,x,ground+.066,width+2.5,.18,depth+2.6,0x686b65);
-      if(h<10&&(JP||KK||valley)&&rnd(k+85)>(valley?.78:.25)){
-        roofs.push({s,lat:x,h:top+.78,sx:width+.8,sy:1.6,sz:depth+.8,c:valley?rnd(k)>.5?0x794138:0x355b66:0x303947});
+      if(h<10&&(JP||KK||valley)&&rnd(k+85)>(valley?.78:tokyoArt ? .48 : .25)){
+        roofs.push({s,lat:x,h:top+.78,sx:width+.8,sy:1.6,sz:depth+.8,c:valley?rnd(k)>.5?0x794138:0x355b66:tokyoArt?[0x44596c,0x924f3f,0x2a525a,0x51536c][Math.floor(rnd(k+31)*4)]:0x303947});
         if(d<36){
           box(s,x-side*(width*.5+.54),ground+2.5,1.22,.15,depth*.88,rnd(k)>.7?0x913f30:0x264e50);
           box(s,x-side*(width*.5+.13),ground+1,.36,2,1.33,0x4b3731);
@@ -146,7 +153,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
           }
           box(s,x-side*(width/2+.41),ground+2.94,1.16,.22,depth*.85,rnd(k+91)>.5?0x315763:0xa74f3a);
         }
-        if(h>14){
+        if(h>14&&!tokyoArt){
           box(s,x-side*width*.48,ground+h*.5,width*.08,h,depth*.21,glass?0x293f52:0x72665a);
           if(d<85)for(let j=1;j<floors;j++)box(s,x-side*width*.52,ground+j*h/floors,1.26,.21,depth*.91,0xa9a596);
         }
@@ -165,9 +172,10 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
       }
       if(!clear)continue;
       const base=KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
-      skyline.push({s,lat:x,h:base+h*.5-1.5,sx:Math.max(14,w),sz:Math.max(14,w),sy:h+3,c:0xbac8cb});
+      const towerHeight=tokyoArt?tokyoArt.heightAt(s,x,h):h;
+      skyline.push({s,lat:x,h:base+towerHeight*.5-1.5,sx:Math.max(14,w),sz:Math.max(14,w),sy:towerHeight+3,c:0xbac8cb});
     }
-    if(skyline.length)batch(cube,facade(12),skyline,1800);
+    if(skyline.length)batch(cube,tokyoArt?.facades[1]||facade(12),skyline,1800);
     for(const [mat,items] of groups)batch(cube,mat,items,1050,true);
   }
   function homes(list){
@@ -621,8 +629,14 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
     if(loop){
       // Sobu Line crossing and luminous signs in Akihabara.
       overpass(1930,0x387263,10,true);
+      const stores=[];
       for(let j=0;j<15;j++){
         const s=1570+j*38,x=-17-rnd(j)*4,h=14+rnd(j+1)*13;
+        if(tokyoArt){
+          stores.push({s,lat:x,h:h/2-6,sx:8,sy:h,sz:12,c:0xfff3e6});
+          tokyoArt.shop(j,s,x,h,box,lamp);
+          continue;
+        }
         box(s,x,h/2-6,8,h,12,0x78919c);
         for(let z=-2;z<h-7;z+=3.2){
           box(s-6.03,x,z,7.4,1.75,.11,0x3e5766);
@@ -634,6 +648,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
         box(s,x+1,h-4,4.7,3.6,.38,tint);
         lamp(s-.21,x+1,h-4,3.9,.36,.09,0xffffec);
       }
+      if(tokyoArt)batch(cube,tokyoArt.facades[0],stores,680);
       // Ameyoko market awnings, then the wooded west side of Ueno.
       ribbon(2850,3530,5,[[-18,-7.7],[-5,-7.7]],M.road,{u:1/12,v:1/15});
       for(let s=2890;s<3420;s+=7){
@@ -657,12 +672,13 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
       const water=new T.MeshBasicMaterial({map:waterTex});
       // The Kanda River at Ochanomizu and the outer moat beyond Iidabashi.
       for(const [start,end,w] of [[1990,3610,47],[4350,6280,73]]){
-        ribbon(start,end,5,[[10,-6.52],[w,-6.52]],water,{u:1/24,v:1/36});
-        ribbon(start,end,5,[[9,-.62],[10,-7],[w,-7],[w+2,-1.8]],M.concrete);
+        ribbon(start,end,5,[[10,-6.52],[w,-6.52]],tokyoArt?.water||water,tokyoArt?{u:1/(w-10),v:1}:{u:1/24,v:1/36});
+        if(tokyoArt)tokyoArt.bank(start,end,w,box);
+        else ribbon(start,end,5,[[9,-.62],[10,-7],[w,-7],[w+2,-1.8]],M.concrete);
         for(let s=start;s<end;s+=8){
-          box(s,w+8,-4,13,6.5,8.4,0x53674a);
-          tree(s,w+4+rnd(s)*6,-1,6+rnd(s+32)*7,s);
-          if(start>4000&&rnd(s)>.32)trees.push({s,lat:w+4,h:6,sx:3,sy:3,sz:4,c:0xf6c6c4});
+          if(!tokyoArt)box(s,w+8,-4,13,6.5,8.4,0x53674a);
+          tree(s,w+4+rnd(s)*6,-1,(tokyoArt?8:6)+rnd(s+32)*7,s);
+          if(!tokyoArt&&start>4000&&rnd(s)>.32)trees.push({s,lat:w+4,h:6,sx:3,sy:3,sz:4,c:0xf6c6c4});
         }
       }
       overpass(2350,0xa19880,12);
@@ -675,6 +691,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
     }
   }
   function tokyo(a,b){
+    tokyoArt?.alongLine(a,b,box,lamp,atStation,batch);
     // Paving blocks and lane markings break up the view down from the viaduct.
     const blocks=tex(512,512,(x,w,h)=>{
       x.fillStyle='#49545b';x.fillRect(0,0,w,h);
@@ -688,7 +705,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
       }
     },true);
     const floor=new T.MeshBasicMaterial({map:blocks});
-    const ground=ribbon(a,b,6,[[-510,-8],[510,-8]],floor,{u:1/156,v:1/156});
+    const ground=ribbon(a,b,6,[[-510,-8],[510,-8]],floor,{u:1/156,v:1/156,continuous:HANEDA});
     if(HANEDA){
       const p=ground.geometry.attributes.position;
       for(let i=0;i<p.count;i++){
@@ -701,6 +718,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
       if(airportTunnel(s)||atStation(s))continue;
       for(const d of [-1,1]){
         const x=d<0?-3.35:loopLat(s)+3.35;
+        if(tokyoArt){tokyoArt.edge(s,x,d,box);continue;}
         box(s,x,.52,.3,1.48,4.12,0x9da7a6);
         box(s,x,1.26,.34,.1,4.12,0x616c72);
         if(BULLET){
@@ -755,6 +773,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
       const width=12;
       ribbon(start,end,4,[[-width,-.45],[-width,7.25],[20,7.25],[20,-.45]],shell);
       const stops=STATIONS.filter(st=>st.pos>start&&st.pos<end);
+      tokyoArt?.bore(start,end,stops,box,lamp);
       for(let s=start;s<end;s+=5){
         const stop=stops.find(st=>s>=st.pos-151&&s<=st.pos+54);
         const x1=stop?-10.2:-4.6,x2=stop?18.2:loopLat(s)+4.6;
@@ -827,6 +846,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt}){
         shrub(s,x,ground,2,1.2+rnd(s)*1.45,s);
       }
     }
+    tokyoArt?.finish(batch);
     batch(cube,plain,boxes,740,true);
     batch(cube,new T.MeshBasicMaterial({toneMapped:false}),lights,720);
     batch(M.canopy||cube,M.leaves||M.crown,trees,620,true);

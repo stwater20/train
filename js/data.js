@@ -1,13 +1,13 @@
 /* data.js — 路線資料（車站、速限、曲線、平交道、號誌）與共用小工具 */
 'use strict';
 
-/* ---------- 語言：?lang=zh|en|ja，其次是上次選擇，再其次看瀏覽器語言 ---------- */
+/* 與各語言獨立網址的標題、靜態內文保持一致，兼容舊版語言分享連結。 */
 const LANGS={zh:'中文',en:'English',ja:'日本語'};
-const LANG=(()=>{ if(typeof METRO!=='undefined') return window.FORCE_LANG||'zh';
-  try{ if(LANGS[window.FORCE_LANG]){ localStorage.setItem('cabLang',window.FORCE_LANG); return window.FORCE_LANG; }
-  const q=new URLSearchParams(location.search).get('lang'); if(LANGS[q]){ localStorage.setItem('cabLang',q); return q; }
-  const s=localStorage.getItem('cabLang'); if(LANGS[s]) return s; }catch(e){}
-  const n=(navigator.language||'zh').toLowerCase(); return n.startsWith('ja')?'ja' : n.startsWith('zh')?'zh' : 'en'; })();
+const LANG=(()=>{
+  const query=new URLSearchParams(location.search).get('lang');
+  const requested=window.FORCE_LANG||(typeof METRO==='undefined'&&query);
+  return Object.hasOwn(LANGS,requested)?requested:'zh';
+})();
 document.documentElement.lang = LANG==='zh'?'zh-Hant':LANG;
 /* 依語言挑字串：L('中文','English','日本語') */
 const L=(zh,en,ja)=> LANG==='en'?en : LANG==='ja'?(ja??en) : zh;
@@ -266,6 +266,15 @@ const visElev = p => (ROUTE.key==='alishan'||ROUTE.visElevate) ? elevAt(p) : 0;
 const altitude = p => Math.round(ROUTE.elev0 + elevAt(p)*ROUTE.elevScale);
 
 /* 天氣與時段 */
+// Weather follows the simulation clock. Pausing freezes the fronts and a replay
+// has the same wet sections at the same times, even without a network connection.
+function cloudCover(t){
+  const phase=t%180;
+  return smooth(12,56,phase)*(1-smooth(83,145,phase));
+}
+function rainLevel(){
+  return ENV.key==='showers'?smooth(.46,.95,cloudCover(S.t)):ENV.rain?1:0;
+}
 const ENVS = {
   morning:{key:'morning', name:L('晴天早晨','Sunny morning','晴れの朝'), icon:'☀️', clock:8*3600+12*60,  word:L('今天早上','this morning','今朝')},
   dusk:   {key:'dusk',    name:L('黃昏','Dusk','夕暮れ'), icon:'🌇', clock:17*3600+32*60, word:L('傍晚','this evening','夕方')},
@@ -273,12 +282,15 @@ const ENVS = {
   rain:   {key:'rain',    name:L('雨天','Rain','雨'), icon:'🌧️', clock:8*3600+12*60,  word:L('下雨的早上','on a rainy morning','雨の朝'), rain:true},
   dawn:   {key:'dawn',    name:L('日出列車','Sunrise train','ご来光列車'), icon:'🌄', clock:4*3600+50*60,  word:L('清晨','before dawn','早朝'), night:true},
   clear:  {key:'clear',   name:L('晴朗','Clear','快晴'), icon:'🌲', clock:9*3600+30*60,  word:L('早上','this morning','朝')},
+  showers:{key:'showers', name:L('晴時陣雨','Passing showers','晴れ時々雨'), icon:'🌦️', clock:8*3600+12*60,
+    word:L('晴時有雨的早上','on a morning with passing showers','晴れ間と雨が交互に訪れる朝'),
+    get rain(){return cloudCover(S.t)>.46;}},
   golden: {key:'golden',  name:L('黃金時刻','Golden hour','ゴールデンアワー'), icon:'🌅', clock:17*3600+5*60, word:L('夕陽斜照的傍晚','in the golden evening light','夕日の差す夕方'), req:'rank4', reqText:L('司機員等級達到「主任司機員」','Reach the Chief driver rank','ランク「主任運転士」で解除')},
   first:  {key:'first',   name:L('首班車','First train','始発'), icon:'🌄', clock:5*3600+5*60, word:L('天剛亮的清晨','at first light','夜明けの早朝'), night:true, req:'night', reqText:L('解鎖成就「夜班司機」','Unlock “Night shift”','実績「夜勤」で解除')},
   mist:   {key:'mist',    name:L('雲霧','Mist','霧'), icon:'🌫️', clock:14*3600+10*60, word:L('起霧的午後','on a misty afternoon','霧の午後')},
 };
-Object.values(ROUTES).forEach(r=>{ r.envs.push('golden'); if(!r.envs.includes('dawn')) r.envs.push('first'); });
-if(ROUTE.metro) ROUTE.envs.push('golden','first');
+Object.values(ROUTES).forEach(r=>{ r.envs.push('showers','golden'); if(!r.envs.includes('dawn')) r.envs.push('first'); });
+if(ROUTE.metro) ROUTE.envs.push('showers','golden','first');
 let ENV = ENVS[ROUTE.envs[0]];
 
 /* ---------- 畫面風格：方塊或寫實（預設） ---------- */

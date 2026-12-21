@@ -669,7 +669,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     const sunrise=key==='first'||key==='dawn';
     weather.night.value=key==='night'?1:sunrise?1-dawnK():0;
     weather.sunset.value=key==='dusk' ? 1 : key==='golden' ? .46 : sunrise ? .66 : 0;
-    weather.rain.value=key==='rain'?1:0;
+    weather.rain.value=key==='showers'?cloudCover(S.t):key==='rain'?1:0;
     const c=weather.air.value;
     c.set(((L.fog[0]>>16)&255)/255,((L.fog[0]>>8)&255)/255,(L.fog[0]&255)/255);
   }

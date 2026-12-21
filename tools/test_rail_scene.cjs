@@ -30,6 +30,12 @@ async function run(){
       await page.goto(base+'/'+line+'/',{waitUntil:'domcontentloaded'});
       await canvas.waitFor();
       assert.equal(await hero.getAttribute('data-line'),line);
+      const footer=page.locator('.lobby footer');
+      assert.equal(await footer.locator('.project-star').getAttribute('href'),'https://github.com/stwater20/train');
+      assert.equal(await footer.locator('.project-gift').getAttribute('href'),'https://sectools.tw/support');
+      assert.equal(await footer.locator('a[href$="/privacy-policy"]').count(),1);
+      assert.equal(await page.title().then(t=>t.endsWith('SecTools.tw')),true);
+      if(line==='enoden')await page.locator('.lobby-note .route-note a').waitFor();
       if(['haneda','chuo','yamanote','shinkansen'].includes(line)){
         // The scene used to paint a different, schematic train over the poster when motion started.
         const delta=await canvas.evaluate(c=>{
@@ -62,7 +68,7 @@ async function run(){
       const still=await pixels();
       await weather.click();
       const options=page.locator('#lobbyPanel [data-env] canvas');
-      const count=line==='alishan'?4:6;
+      const count=line==='alishan'?5:7;
       assert.equal(await options.count(),count);
       assert.equal(await options.evaluateAll(els=>new Set(els.filter(el=>!el.hidden)
         .map(el=>el.toDataURL())).size),count,'Missing or duplicate weather previews on '+line);
