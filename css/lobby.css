@@ -172,6 +172,11 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .lobby #lobbyPanel .lobby-choice[data-env]{padding:8px 14px 8px 8px;gap:clamp(9px,3vw,16px)}
 .lobby-choice[data-env] span{flex:1}
 .lobby-choice canvas{width:clamp(84px,26vw,118px);height:auto;border-radius:3px}
+.lobby #lobbyPanel .hsr-choice{gap:12px;padding:10px;justify-content:flex-start}
+.hsr-choice img{width:clamp(78px,23vw,130px);height:78px;object-fit:cover;object-position:88% center;border-radius:4px}
+.hsr-choice span{flex:1}
+.hsr-choice small{line-height:1.5}
+.lobby .hsr-note{margin:0;font-size:13px;color:var(--muted);line-height:1.65}
 .lobby-choice[data-env] small{line-height:1.35;font-variant-numeric:tabular-nums}
 .lobby-choice[data-env]:disabled canvas{opacity:.7}
 .lobby .pickrow{gap:10px}

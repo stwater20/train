@@ -390,7 +390,7 @@ function rideRealHTML(){
     return `${last.spot?stationFeature(last):''}<p><a href="/metro/${ROUTE.metro}/">${ROUTE.name}・${ROUTE.planned?'規劃站點':'沿線車站與轉乘'}</a></p>`;
   }
   if(ROUTE.tokyoJR)return `<a class="promo ride" href="${LANG_PATH[LANG]}japan/line/${ROUTE.key}/">${ROUTE.name} · ${L('路線圖與轉乘','Map and transfers','路線図・乗換案内')}</a>`;
-  if(THSR)return `<a class="promo ride" href="https://www.thsrc.com.tw/" target="_blank" rel="noopener">700T · ${L('台灣高鐵官網','Taiwan High Speed Rail','台湾高鉄公式サイト')}</a>`;
+  if(THSR)return `<a class="promo ride" href="https://www.thsrc.com.tw/" target="_blank" rel="noopener">${TRAIN.name} · ${L('台灣高鐵官網','Taiwan High Speed Rail','台湾高鉄公式サイト')}</a>`;
   if(['haneda','shinkansen'].includes(ROUTE.key)){
     const site=ROUTE.key==='haneda'?'https://www.keikyu.co.jp/ride/kakueki/':'https://global.jr-central.co.jp/en/';
     return `<a class="promo ride" href="${site}" target="_blank" rel="noopener">${ROUTE.name} · ${L('官方網站','Official website','公式サイト')}</a>`;
@@ -471,6 +471,11 @@ function pickTrain(t){
   if(hs) hs.textContent=(TRA_LINE?ROUTE.train:t.name)+' · '+stName(STATIONS[0])+' → '+stName(STATIONS.at(-1))+' · '+ROUTE.desc;
   if(TRA_LINE && typeof R3!=='undefined' && R3) R3.updateStopBoards();
   save('cabTrain_'+ROUTE.key,t.key);
+  if(THSR){
+    const url=new URL(location.href);
+    url.searchParams.set('train',t.key);
+    history.replaceState(history.state,'',url);
+  }
   if(typeof drawFrame==='function') drawFrame();
   if(typeof auRetune==='function') auRetune();
 }

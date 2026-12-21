@@ -3,7 +3,10 @@
 const scenic=(()=>{
   const stage=document.querySelector('.stage');
   const labels=[L('自動運鏡','Auto','自動'),L('前方','Ahead','前方'),L('左窗','Left','左窓'),L('右窗','Right','右窓')];
+  if(THSR)labels.push(L('車外','Exterior','車外'));
+  const angles=THSR?[0,4,1,2,3]:[0,1,2,3],players=new Map();
   let overlay,controls,mode=0,sleep,elapsed=0,player=null;
+  let opening=false;
   const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   function show(){
     if(!S.film)return;
@@ -49,7 +52,7 @@ const scenic=(()=>{
       $('filmRate').textContent=tourSpeed+'×';
     };
     $('filmExit').onclick=exit;
-    $('filmAngle').onclick=()=>angle((mode+1)%labels.length);
+    $('filmAngle').onclick=()=>angle(angles[(angles.indexOf(mode)+1)%angles.length]);
     if(THSR){
       const select=document.createElement('select');
       select.id='filmStation';select.setAttribute('aria-label',L('從哪站觀賞','Start from station','開始駅'));
@@ -81,17 +84,23 @@ const scenic=(()=>{
       if(e.key==='ArrowLeft')angle(2);
       if(e.key==='ArrowRight')angle(3);
       if(e.key==='ArrowUp')angle(1);
+      if(THSR&&e.key==='ArrowDown')angle(4);
       if(e.key.toLowerCase()==='a')angle(0);
     },true);
   }
   function begin(){
     if(!overlay)init();
     S.film=true;
+    opening=true;
     document.body.classList.add('screening');
     overlay.hidden=false;
     $('filmRate').textContent='1×';
     $('filmPause').textContent=L('暫停','Pause','一時停止');
-    if(THSR)$('filmStation').value='0';
+    if(THSR){
+      $('filmStation').value='0';
+      overlay.querySelector('.film-info b').textContent=ROUTE.name+' · '+TRAIN.name;
+      player=players.get(TRAIN.key);
+    }
     for(const child of document.querySelector('.app').children)if(child!==stage&&!child.inert){child.inert=true;child.dataset.filmInert='';}
     angle(quiet()?1:0);
     resize();
@@ -102,27 +111,53 @@ const scenic=(()=>{
     document.body.classList.remove('screening');
     document.querySelectorAll('.app > [data-film-inert]').forEach(x=>{x.inert=false;delete x.dataset.filmInert;});
     S.film=false;S.paused=false;
+    R3.cam.zoom=1;
     if(player)player.forEach(g=>g.visible=false);
+    if(THSR)for(const board of R3.stopBoards)for(const child of board.parent.children)child.visible=true;
     R3x.yaw=R3x.yawT=0;
     resize();
   }
   function view(dt){
     if(!S.film)return;
     const camera=R3.cam;
+    // Start the idle timer once a slow device has drawn the first frame.
+    if(opening){opening=false;requestAnimationFrame(show);}
     if(!S.paused)elapsed+=Math.min(dt||0,.1);
     const period=elapsed%58;
     const atStation=S.doors||S.v<4||STATIONS[S.next]?.pos-S.pos<130;
     const underground=THSR?R3x.highSpeed.inside(S.pos):HANEDA?airportTunnel(S.pos):AP?S.pos>4500:ROUTE.metro&&metroExposure(S.pos);
     const flying=THSR&&!mode&&!quiet()&&period>37&&period<49&&!atStation&&!underground&&
       !R3x.highSpeed.inside(S.pos+470)&&!R3x.highSpeed.inside(S.pos-500)&&!STATIONS.some(s=>Math.abs(S.pos-s.pos)<580);
-    if(flying){
-      if(!player)player=R3.makeTrain();
-      const center={...fr(S.pos+60)},target=fr(S.pos-42);
-      const distance=36+(period-37)*1.3;
-      camera.position.set(center.x-center.rx*distance,center.y+21,center.z-center.rz*distance);
-      camera.lookAt(target.x,target.y+3,target.z);
+    const close=THSR&&(mode===4||!mode&&isN700ST()&&!quiet()&&elapsed<11);
+    const zoom=close?1+clamp((1.34-camera.aspect)*.39,0,.29):1;
+    if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix();}
+    // The back of a driving marker can sit directly between lens and nose.
+    if(THSR)R3.stopBoards.forEach((board,i)=>{
+      const show=!close||Math.abs(STATIONS[i].pos-S.pos)>24;
+      for(const child of board.parent.children)child.visible=show;
+    });
+    if(flying||close){
+      if(!player){player=R3.makeTrain(TRAIN.key);players.set(TRAIN.key,player);}
+      // On open viaducts frame the orange and black stripes from across
+      // the tracks. Cut back inside the near catenary before a train passes.
+      const across=close&&!quiet()&&!underground&&!R3x.highSpeed.inside(S.pos+160)&&
+        !R3x.highSpeed.inside(S.pos-160)&&!STATIONS.some(st=>Math.abs(st.pos-S.pos)<480)&&
+        !R3.streams.some(t=>t.front>S.pos-440&&t.front<S.pos+190);
+      let lateral=-(36+(period-37)*1.3),advance=60,behind=42,height=21,aim=3;
+      if(across){
+        lateral=6.82;advance=6.7;behind=7.2;height=3.7;aim=2.25;
+      }else if(close){
+        const platform=quiet()?0:1-smooth(6,22,Math.min(...STATIONS.map(st=>Math.abs(st.pos-S.pos))));
+        lateral=-2.8-platform*2.15;advance=5.3;behind=6.1;height=3.27;aim=2.36;
+      }
+      const center={...fr(S.pos+advance)},target=fr(S.pos-behind);
+      camera.position.set(center.x+center.rx*lateral,center.y+height,center.z+center.rz*lateral);
+      camera.lookAt(target.x,target.y+aim,target.z);
       player.forEach((g,i)=>{
-        g.visible=true;place(g,S.pos-(i+.5)*R3.LIVERY.len,0,0);
+        const s=S.pos-(g.userData.center??(i+.5)*R3.LIVERY.len);
+        g.visible=true;place(g,s,0,0);
+        g.rotation.order='YXZ';
+        g.rotation.x=Math.atan2(visElev(s+10)-visElev(s-10),20);
       });
       R3.glare.visible=false;
     }else if(player&&player[0].visible)player.forEach(g=>g.visible=false);

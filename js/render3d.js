@@ -74,11 +74,12 @@ function drawFrame(){
     fctx.fillStyle=c;
     fctx.beginPath();fctx.rect(0,0,W,H);
     const t=top+inset,l=x+inset,b=H-top*.78-inset;
-    fctx.moveTo(l+14,t);fctx.lineTo(W-l-14,t);
-    fctx.quadraticCurveTo(W-l,t,W-l,t+14);fctx.lineTo(W-l*.56,b-10);
+    const arch=isN700ST()?Math.min(W*.15,H*.25):14,rise=isN700ST()?arch*.86:14;
+    fctx.moveTo(l+arch,t);fctx.lineTo(W-l-arch,t);
+    fctx.quadraticCurveTo(W-l,t,W-l,t+rise);fctx.lineTo(W-l*.56,b-10);
     fctx.quadraticCurveTo(W-l*.56,b,W-l*.56-12,b);fctx.lineTo(l*.56+12,b);
-    fctx.quadraticCurveTo(l*.56,b,l*.56,b-10);fctx.lineTo(l,t+14);
-    fctx.quadraticCurveTo(l,t,l+14,t);fctx.fill('evenodd');
+    fctx.quadraticCurveTo(l*.56,b,l*.56,b-10);fctx.lineTo(l,t+rise);
+    fctx.quadraticCurveTo(l,t,l+arch,t);fctx.fill('evenodd');
   };
   shell(5,'#0b1217');shell(2,'#53616a');shell(1,'#12191d');
   const edge=fctx.createLinearGradient(0,0,W,0);
@@ -100,7 +101,7 @@ function drawFrame(){
   fctx.fillStyle=vg; fctx.fillRect(0,0,W,H);
 }
 
-function init3D(buildArt){
+function init3D(buildArt,fleet){
   const BLOCK = STYLE==='block';
   if(!window.THREE){ toast(L('3D 引擎載入失敗，請重新整理頁面','3D engine failed to load, please reload','3Dエンジンを読み込めません。再読み込みしてください'),'bad'); return; }
   const T=THREE;
@@ -1407,7 +1408,9 @@ function init3D(buildArt){
       line.position.set(d*1.62,RT+1.68,-3.25);line.rotation.y=d*.042;nose.add(line);
     }
   }
-  function makeTrain(){
+  const stModel=fleet?.n700st({T,tex,scene,cam,rail:RT});
+  function makeTrain(model){
+    if(model==='n700st'&&stModel)return stModel.consist();
     const cars=[];
     for(let k=0;k<LIVERY.cars;k++){ const g=new T.Group(); const b=new T.Mesh(new T.BoxGeometry(LIVERY.w,LIVERY.h,LIVERY.len-0.7),trainMats); b.position.y=RT+0.35+LIVERY.h/2; b.castShadow=true; g.add(b);
       const endCar=(BULLET||THSR)&&(k===0||k===LIVERY.cars-1);
@@ -1430,7 +1433,7 @@ function init3D(buildArt){
   const leadCars=VALLEY?makeTrain():[];
   const meets=(ROUTE.loops||[]).map(L=>({L, cars:makeTrain(), front:STATIONS[L.st].pos-15, v:0, state:'wait', st:L.st, tooted:false, passed:false}));
   /* 雙線：對向列車一班接一班從對面開過來 */
-  const streams = ROUTE.double ? [0,1].map(()=>({cars:makeTrain(), front:1e9, v:0, wait:0})) : [];
+  const streams = ROUTE.double ? [0,1].map(i=>({cars:makeTrain(THSR&&i===1?'n700st':null), front:1e9, v:0, wait:0})) : [];
   /* 京急鮫洲：停車等快特從右邊超車（同方向） */
   const otIdx=STATIONS.findIndex(x=>x.overtake), overtake = otIdx>0 ? {cars:makeTrain(), idx:otIdx, state:'wait', front:0, v:0, passed:false} : null;
 
@@ -1632,7 +1635,7 @@ function init3D(buildArt){
         gl_FragColor=vec4(clamp(c,0.0,1.0),1.0); }`});
   const blitScene=new T.Scene(), blitCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const bq=new T.Mesh(new T.PlaneGeometry(2,2),blitMat); bq.frustumCulled=false; blitScene.add(bq);
-  R3={makeTrain,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
+  R3={makeTrain,stModel,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
     hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,sea,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI:{group:cab,drawMon,drawNotch,updateMeters,monKey:'',mcPivot,needle,doorLamp,atpLamp,drawCard,cardKey:''}};
   applyEnv(); resize();
 }
@@ -1779,7 +1782,7 @@ function render(dt){
     if(car.visible) place(car,s,0,0);
   });
   // 對向列車
-  const placeTrain=(cars,front)=>{ cars.forEach((g,k)=>{ const sc=front+k*R3.LIVERY.len+R3.LIVERY.len/2; g.visible=sc>S.pos-600 && sc<S.pos+1600; if(g.visible) place(g,sc,loopLat(sc),0,Math.PI); }); };
+  const placeTrain=(cars,front)=>{ cars.forEach((g,k)=>{ const sc=front+(g.userData.center??(k+.5)*R3.LIVERY.len); g.visible=sc>S.pos-600 && sc<S.pos+1600; if(g.visible) place(g,sc,loopLat(sc),0,Math.PI); }); };
   R3.meets.forEach(m=>{
     const st=STATIONS[m.st];
     if(m.state==='wait'){ const arrived=S.boarded[m.st]!==undefined && S.t-S.boarded[m.st]>3, passed=S.pos>st.pos+25 || S.next>m.st+1 || S.phase==='end';
@@ -1817,10 +1820,12 @@ function render(dt){
   const consoleScale=Math.min(1.25,viewFactor);
   R3.cabUI.group.scale.set(1,consoleScale,1);
   R3.cabUI.group.position.y=.324*consoleScale-.37*(viewFactor-consoleScale);
-  R3.cabUI.group.visible = !((typeof OG_MODE!=='undefined' && OG_MODE) || window.__snap || S.passenger || S.tour );
-  { const C=R3.cabUI, n=S.phase==='run'?S.notch:-8; const target= n>0 ? -0.12*n : n===0 ? 0 : n===-9 ? 0.85 : 0.07*(-n);
+  const showCab=!((typeof OG_MODE!=='undefined' && OG_MODE) || window.__snap || S.passenger || S.tour);
+  R3.cabUI.group.visible=showCab&&!isN700ST();
+  R3.stModel?.cab(showCab&&isN700ST(),dt,viewFactor);
+  if(R3.cabUI.group.visible){ const C=R3.cabUI, n=S.phase==='run'?S.notch:-8; const target= n>0 ? -0.12*n : n===0 ? 0 : n===-9 ? 0.85 : 0.07*(-n);
     const speed=Math.round(S.v*3.6),bc=brakePressure();
-    if(C.group.visible&&(speed!==C.speed||bc!==C.bc)){
+    if(speed!==C.speed||bc!==C.bc){
       C.updateMeters(speed,bc);C.speed=speed;C.bc=bc;
     }
     if(C.lastNotch!==n){C.lastNotch=n;C.drawNotch(n);}
@@ -1828,12 +1833,10 @@ function render(dt){
     C.needle.rotation.z=-(dialAngle(S.v*3.6)+Math.PI/2);
     C.doorLamp.material.color.setHex(S.doors?0x46ff8a:0x163a22); C.atpLamp.material.color.setHex((S.atpOver||S.atpSig||S.spad)?0xff4a3d:0x3a1614);
     const key=DIFF.key+ENV.key+LANG; if(C.cardKey!==key){ C.cardKey=key; C.drawCard(); }
-    if(C.group.visible){
-      const limit=CAB_SIGNAL?currentLimit():null;
-      const display=CAB_SIGNAL?limit+'|'+(S.atpOver||S.v*3.6>limit+1):Math.floor(S.t||0);
-      const mk=display+'|'+S.next+'|'+LANG+'|'+TRAIN.key+(window.HACK?'|h'+speed:'');
-      if(C.monKey!==mk){ C.monKey=mk; C.drawMon(); }
-    }
+    const limit=CAB_SIGNAL?currentLimit():null;
+    const display=CAB_SIGNAL?limit+'|'+(S.atpOver||S.v*3.6>limit+1):Math.floor(S.t||0);
+    const mk=display+'|'+S.next+'|'+LANG+'|'+TRAIN.key+(window.HACK?'|h'+speed:'');
+    if(C.monKey!==mk){ C.monKey=mk; C.drawMon(); }
   }
   // 鳥群飛行與拍翅
   R3.birds.forEach(g=>{ const u=g.userData; g.position.x+=u.vx*dt; g.position.z+=u.vz*dt; g.rotation.y=Math.atan2(u.vx,u.vz); u.ph+=dt*7; g.children.forEach((l,k)=>{ l.scale.y=0.4+Math.abs(Math.sin(u.ph+k*0.6)); }); });

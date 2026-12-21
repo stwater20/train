@@ -188,9 +188,9 @@ STATIONS = {
   'keikyu':  [('品川','Shinagawa','品川'),('北品川','Kita-shinagawa','北品川'),('新馬場','Shimbamba','新馬場'),('青物橫丁','Aomono-yokochō','青物横丁'),('鮫洲','Samezu','鮫洲'),('立會川','Tachiaigawa','立会川')],
 }
 STATIONS['thsr']=thsr.track(ROOT)
-ROUTE_TEXT['zh']['thsr']=('台灣高鐵駕駛模擬｜700T 南港到左營','免費駕駛 12 輛編組的 700T，從南港到左營停靠全線 12 站。穿越台北地下段、苗栗丘陵和嘉南平原，挑戰時速 300 公里與車內限速。','台灣高鐵')
-ROUTE_TEXT['en']['thsr']=('Taiwan High Speed Rail simulator | 700T to Zuoying','Drive a 12-car 700T from Nangang to Zuoying, calling at all 12 stations. Follow cab speed limits up to 300 km/h over the western plains.','Taiwan High Speed Rail')
-ROUTE_TEXT['ja']['thsr']=('台湾高鉄 運転シミュレーター｜700T型で南港から左営へ','台湾高速鉄道の700T型12両編成で南港から左営まで全12駅に停車。台北の地下区間から嘉南平原へ、最高時速300kmの運転を体験できます。','台湾高鉄')
+ROUTE_TEXT['zh']['thsr']=('台灣高鐵駕駛模擬｜700T、N700ST 南港到左營','免費駕駛 12 輛編組的 700T 或試駕 N700ST，從南港到左營停靠全線 12 站。穿越台北地下段、苗栗丘陵和嘉南平原，挑戰時速 300 公里與車內限速。','台灣高鐵')
+ROUTE_TEXT['en']['thsr']=('Taiwan High Speed Rail simulator | 700T & N700ST','Drive a 12-car 700T or preview the N700ST from Nangang to Zuoying, calling at all 12 stations. Follow cab speed limits up to 300 km/h over the western plains.','Taiwan High Speed Rail')
+ROUTE_TEXT['ja']['thsr']=('台湾高鉄 運転シミュレーター｜700T・N700ST','台湾高速鉄道の700T型とN700ST型で南港から左営まで全12駅に停車。台北の地下区間から嘉南平原へ、最高時速300kmの運転を体験できます。','台湾高鉄')
 for key in japan.CAB_MARKS:
     STATIONS[key]=[japan.STATIONS[n]['names'] for n in japan.cab_stops(key)]
 CAB_TITLE.update(yamanote=('山手線駕駛室','Yamanote Line Cab','山手線運転台'),chuo=('中央線快速駕駛室','Chuo Rapid Cab','中央線快速運転台'))
@@ -400,11 +400,11 @@ def route_note(lang, route):
             '停車の練習には<a href="/ja/tamsui/">淡水線</a>の一駅練習がおすすめです。海を見たいときは<a href="/ja/enoden/">江ノ電</a>の乗客視点で左の窓へ。慣れたら、16両の<a href="/ja/shinkansen/">東海道新幹線</a>で品川駅の定位置停車に挑戦してみてください。'
         )[i]
     elif route == 'thsr':
-        title=('700T 從南港到左營，怎麼看沿途風景？','Where can I start the 700T scenic ride?','台湾高鉄の車窓を途中から楽しむには？')[i]
+        title=('怎麼試駕 N700ST、從車外看高鐵？','How can I try the N700ST and see it from outside?','N700STの運転と車外からの眺めを楽しむには？')[i]
         body=(
-            '選「電影模式」，由右上角車站選單跳到嘉義，往台南看嘉南平原。全程各站停靠約 348 公里，駕駛時依車內 ATC 顯示提前減速。線形與站距參考路網，地景、坡度、限速與時刻為模擬設定。也能查<a href="/live/">高鐵即時動態</a>。',
-            'Choose Cinema and start from Chiayi to see the Chianan Plain towards Tainan. This all-stops route covers about 348 km. Track and distances are approximate. Scenery, speed codes, grades and times are simulated. See the <a href="/en/live/">live rail map</a>.',
-            'シネマで嘉義を選ぶと台南に向かう嘉南平原の車窓から楽しめます。全駅停車で約348km。線形と駅間距離は概算で、風景・勾配・速度・時刻はゲーム用です。<a href="/ja/live/">列車マップ</a>もご覧ください。')[i]
+            '在「列車車種」選擇 <a href="/thsr/?train=n700st">N700ST</a>，或到<a href="/trains/n700st/">圖鑑比較兩代車頭</a>。進入「電影模式」後點「自動運鏡」切到車外，選嘉義站出發看嘉南平原。全程各站停靠約 348 公里，駕駛時依車內 ATC 顯示提前減速。線形與站距參考路網，地景、坡度、限速與時刻為模擬設定。也能查<a href="/live/">高鐵即時動態</a>。',
+            'Select the <a href="/en/thsr/?train=n700st">N700ST</a> or <a href="/en/trains/n700st/">compare it with the 700T</a>. In Cinema, tap Auto for the exterior view and start from Chiayi to see the Chianan Plain. This all-stops route covers about 348 km. Track and distances are approximate. Scenery, speed codes, grades and times are simulated. See the <a href="/en/live/">live rail map</a>.',
+            '「車両」で<a href="/ja/thsr/?train=n700st">N700ST</a>を選び、シネマで「自動」を押すと車外に切り替わります。嘉義からは嘉南平原が広がります。<a href="/ja/trains/n700st/">700Tとの比較はこちら</a>。全駅停車で約348km。線形と駅間距離は概算で、風景・勾配・速度・時刻はゲーム用です。<a href="/ja/live/">列車マップ</a>もご覧ください。')[i]
     elif route == 'enoden':
         title = ('江之電沿線，哪裡看海、哪裡要減速？','Where to see the bay and slow down on the Enoden','江ノ電の海が見える区間と減速の目安')[i]
         body = (

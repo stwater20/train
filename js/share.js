@@ -11,6 +11,7 @@ const ROUTE_ICON={thsr:'🚄',yamanote:'🚃',chuo:'🚃',haneda:'✈️',shinka
 /* ---------- 連結 ---------- */
 function shareUrl(params){
   const u=new URL(SITE_URL+(ROUTE.url||pagePath(LANG,ROUTE.key)));
+  if(THSR)u.searchParams.set('train',TRAIN.key);
   Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
   return u.toString();
 }

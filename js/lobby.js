@@ -66,7 +66,10 @@ function liIcon(key){
 const artVersion=new URL(document.currentScript.src).search;
 const painting=k=>new URL('art/'+k+'.webp'+artVersion,siteRoot).href;
 // 已載入的主圖直接共用，其他高解析圖只在進入該路線時下載。
-const cardPainting=k=>painting(k!==ROUTE.key&&['haneda','yamanote','chuo','shinkansen'].includes(k)?'cards/'+k:k);
+function cardPainting(k){
+  if(k==='thsr'&&isN700ST())return painting('n700st');
+  return painting(k!==ROUTE.key&&['haneda','yamanote','chuo','shinkansen'].includes(k)?'cards/'+k:k);
+}
 
 const trainLogo=`<svg viewBox="0 0 64 64" aria-hidden="true"><image width="64" height="64" href="/icons/icon.svg?v=2026122106"/></svg>`;
 
@@ -149,8 +152,8 @@ function postmark(){
 
 let routeScene;
 function scenery(){
-  return `<div class="landscape" aria-hidden="true">
-    <img fetchpriority="high" src="${painting(ROUTE.key)}" alt="">
+  return `<div class="landscape" data-train="${TRAIN.key}" aria-hidden="true">
+    <img fetchpriority="high" src="${painting(isN700ST()?'n700st':ROUTE.key)}" alt="">
     <canvas hidden></canvas>
     <div class="sky-light"></div>
   </div>`;
@@ -194,14 +197,28 @@ function currentPicks(){
   return {train:TRAIN,env:ENV,diff:DIFF,style:visualStyles.find(v=>v.key===STYLE)};
 }
 function picksHTML(){
+  const trainHint=THSR&&!isN700ST()?L('可選 N700ST','Try N700ST','N700ST も選択可'):
+    TRAIN.cars?L(TRAIN.cars+' 輛',TRAIN.cars+' cars',TRAIN.cars+'両'):'';
   return Object.entries(currentPicks()).map(([k,v])=>`<button type="button" data-dialog="${k}" aria-haspopup="dialog">
     ${liIcon(k==='train'?'go':k==='env'?envIcon(v.key):k)}
-    <span><small>${lobbyLabel[k]}${k==='train'&&v.cars?' · '+L(v.cars+' 輛',v.cars+' cars',v.cars+'両'):''}</small><b>${v.name}${k==='env'?' <time>'+fmtClock(BASE_CLOCK).slice(0,5)+'</time>':''}</b></span>
+    <span><small>${lobbyLabel[k]}${k==='train'&&trainHint?' · '+trainHint:''}</small><b>${v.name}${k==='env'?' <time>'+fmtClock(BASE_CLOCK).slice(0,5)+'</time>':''}</b></span>
     ${liIcon('down')}</button>`).join('');
 }
 function optionsHTML(kind){
   const options={train:TRAINS[ROUTE.key],env:ROUTE.envs.map(k=>ENVS[k]),diff:Object.values(DIFFS),style:visualStyles};
   const selected=currentPicks()[kind];
+  if(kind==='train'&&THSR){
+    const choices=TRAINS.thsr.map(v=>{
+      const st=v.key==='n700st';
+      const features=st?L('扁平長車鼻、橘黑雙線','Low nose, orange and black stripes','低い先頭部とオレンジ・黒の帯'):L('橘色腰帶繞過鼻尖','Orange band around the nose','先端を回り込むオレンジの帯');
+      return `<button type="button" data-train="${v.key}" class="lobby-choice hsr-choice" aria-pressed="${v===selected}">
+        <img alt="" src="${painting(st?v.key:'thsr')}">
+        <span><b>${v.name}</b><small>${features}</small><small>${formationText(v)}</small></span>
+        ${v===selected?liIcon('check'):''}
+      </button>`;
+    });
+    return choices.join('')+`<p class="hsr-note">${L('最高營運時速皆為 300 公里。','Both trains have a top service speed of 300 km/h.','どちらも営業最高速度は300km/hです。')} ${TRAINS.thsr[1].note}</p>`;
+  }
   return lockedIntro(kind)+options[kind].map((v,index)=>{
     const locked=kind==='train'?!trainUnlocked(v):kind==='env'?!envUnlocked(v):false;
     const detail=kind==='train'?specText(v):kind==='env'?v.key==='showers'?L('晴 → 雨 → 放晴','Sun → rain → sun','晴れ → 雨 → 晴れ'):fmtClock(v.clock).slice(0,5):v.desc;
@@ -246,6 +263,7 @@ function updateDeparture(){
   ovCard.querySelector('.journey').dataset.env=ENV.key;
   $('cabPicks').innerHTML=picksHTML();
   $('lineNotes').innerHTML=stopListHTML()+routeNotesHTML();
+  if(isN700ST())$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${TRAIN.note}</p><a class="full-line" href="https://www.thsrc.com.tw/event/thsr20/n700st/index.html" target="_blank" rel="noopener">${L('看台灣高鐵 N700ST 實車','See the real THSR N700ST','台湾高鉄 N700ST の実車を見る')}</a>`);
   if(ROUTE.key==='hualien')$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
     '花蓮 0.0 km　吉安 3.4 km　志學 12.4 km　平和 15.3 km　壽豐 17.2 km。吉安出站後持續爬坡，木瓜溪橋前減速至 80 km/h。過橋後往志學下坡，注意惰行時的速度。',
     'Hualien 0.0 km · Ji’an 3.4 · Zhixue 12.4 · Pinghe 15.3 · Shoufeng 17.2. Climb out of Ji’an, slow to 80 km/h before the Mugua River and watch your coasting speed downhill to Zhixue.',
@@ -395,7 +413,19 @@ function openLobbyDialog(kind){
         history.replaceState(history.state,'',url);
       }
     }
-    if(kind==='train') pickTrain(TRAINS[ROUTE.key].find(t=>t.key===k));
+    if(kind==='train'){
+      pickTrain(TRAINS[ROUTE.key].find(t=>t.key===k));
+      const landscape=ovCard.querySelector('.landscape');
+      if(THSR&&landscape.dataset.train!==TRAIN.key){
+        routeScene?.dispose();
+        landscape.outerHTML=scenery();
+        const next=ovCard.querySelector('.landscape');
+        ovCard.querySelector('.line-card[aria-current] img').src=next.querySelector('img').src;
+        routeScene=createRailScene(next,ROUTE.key);
+        $('sceneMotion').hidden=!routeScene;
+        motionState(ovCard.classList.contains('motion-off'));
+      }
+    }
     if(kind==='style' && k!==STYLE) setStyle(k);
     dialog.close();
     updateDeparture();
@@ -537,9 +567,9 @@ function routeNotesHTML(){
       : ROUTE.key==='chuo'
       ? L('駕駛橘帶快速列車。神田後向左轉彎，沿神田川抵達御茶之水。接著沿外濠前進，停靠四谷後開往新宿。','Take the orange-striped Rapid around the left bend after Kanda. Follow the river to Ochanomizu and the outer moat towards Yotsuya, then head to Shinjuku.','オレンジ帯の快速で神田を出ると左カーブ。神田川沿いの御茶ノ水から外濠をたどり、四ツ谷に停車して新宿を目指します。')
       : THSR
-      ? L('駕駛 700T 從南港南下，沿台北地下段、苗栗丘陵與嘉南平原開往左營。全程約 348 公里，各站停靠。請看車內 ATC 限速，高速時預留數公里煞車。站距及線形依路網近似，坡度、速限及時刻為遊戲設定。',
-        'Drive the 700T south from Nangang to Zuoying via the tunnels of Taipei and the Chianan Plain. All stops, about 348 km. Follow cab ATC and brake several kilometres ahead. Alignment is approximate. Grades, speed codes and times are simulated.',
-        '南港から左営まで約348km、700T型で全駅に停車します。車内のATCを確認し、数キロ手前から減速しましょう。線形と駅間距離は概算、勾配・速度制限・時刻はゲーム用です。')
+      ? L(`駕駛 ${TRAIN.name} 從南港南下，沿台北地下段、苗栗丘陵與嘉南平原開往左營。全程約 348 公里，各站停靠。請看車內 ATC 限速，高速時預留數公里煞車。站距及線形依路網近似，坡度、速限及時刻為遊戲設定。`,
+        `Drive the ${TRAIN.name} south from Nangang to Zuoying via the tunnels of Taipei and the Chianan Plain. All stops, about 348 km. Follow cab ATC and brake several kilometres ahead. Alignment is approximate. Grades, speed codes and times are simulated.`,
+        `南港から左営まで約348km、${TRAIN.name}型で全駅に停車します。車内のATCを確認し、数キロ手前から減速しましょう。線形と駅間距離は概算、勾配・速度制限・時刻はゲーム用です。`)
       : ROUTE.key==='haneda'
       ? L('從京急蒲田的高架月台出發。過糀谷後收電下坡，停靠地下的大鳥居，再回到地面。離開穴守稻荷後，經天空橋進入羽田機場，先停第三航廈。','Leave Keikyū Kamata on the viaduct. Descend to Ōtorii, resurface at Anamori-inari and head underground for Tenkūbashi and the airport. Terminal 3 comes first.','京急蒲田の高架を出発。糀谷の先で下り坂に入り、地下の大鳥居に停車。穴守稲荷で地上に戻り、天空橋から羽田空港へ向かいます。')
       : ROUTE.key==='shinkansen'

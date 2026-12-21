@@ -2,7 +2,7 @@
 'use strict';
 
 // 主圖和天氣選單的縮圖共用畫稿。繪製不推進時間，以便暫停和靜態預覽。
-function railArtwork(image,key){
+function railArtwork(image,key,variant){
   const w=image.naturalWidth,h=image.naturalHeight;
   let ctx;
   const {sin,cos,PI}=Math, tau=2*PI;
@@ -25,6 +25,16 @@ function railArtwork(image,key){
       glass:'M521 121L562 115L557 214L516 216Z M578 114L662 106L659 209L573 213Z M682 107L757 104V209L681 210Z',
       front:'M890 414L928 375L976 361L1000 327L1020 318L1045 309L1057 283L1086 268L1175 233V414Z',
       sky:[0,505,122]
+    },
+    n700st:{
+      camera:[1100,456,.018],windshield:[1039,345,211,92],moon:[427,111],sky:[0,535,192],
+      lamps:[[870,506,6,1.32,-.4],[888,499,6,1.32,-.4],[1095,510,7,1.28,-.3],[1119,503,7,1.28,-.3]],
+      panes:[
+        [1345,1478,401,405,436,427,0,[1345,1353,1364,1373,1382,1389,1397,1403,1410,1416,1421,1427,1433,1438,1443,1447,1452,1456,1460,1464,1468,1471,1475,1478]],
+        [1506,1577,405,406,425,420,0,[1506,1509,1512,1515,1518,1521,1523,1526,1528,1531,1533,1536,1538,1541,1542,1545,1547,1550,1551,1554,1556,1558,1560,1562,1564,1566,1568,1570,1572,1574]]
+      ],
+      body:'M745 608Q745 556 854 504L1002 443Q1040 423 1089 377Q1154 319 1308 344L1672 401V435L1270 580Q1073 692 913 690Q747 691 745 608Z',
+      glass:'M1040 428Q1074 392 1113 365C1147 341 1230 340 1247 376Q1191 441 1047 432Z'
     },
     thsr:{
       // 1672 × 941。車尾延伸到畫面右緣，整幅緩推，避免平移車體時露出第二層車窗。
@@ -153,7 +163,7 @@ function railArtwork(image,key){
       sky:[194,453,71]
     }
   };
-  const line=masks[key];
+  const line=masks[key==='thsr'&&variant==='n700st'?variant:key];
   if(!line) return null;
   let sky,scenery,flowers,weather;
   const cache=new Map();
@@ -901,7 +911,7 @@ function createRailScene(root,key){
     const env=root.parentNode.dataset.env;
     if(paused&&painted===env) return;
     if(!draw){
-      draw=railArtwork(image,key);
+      draw=railArtwork(image,key,root.dataset.train);
       if(!draw){visible.disconnect();return;}
       canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
     }
@@ -922,7 +932,7 @@ function createRailScene(root,key){
     const cards=panel.querySelectorAll('[data-env] canvas');
     if(!cards.length)return;
     try{
-      const render=draw||railArtwork(image,key);
+      const render=draw||railArtwork(image,key,root.dataset.train);
       if(!render)return;
       for(const card of cards){
         const c=card.getContext('2d',{alpha:false});

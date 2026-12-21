@@ -131,9 +131,12 @@ async function prepareCab(){
       import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),
       new Promise(resolve=>setTimeout(resolve,6000))
     ]) : null;
-    const [,,buildArt]=await Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]);
+    const [[,,buildArt],fleet]=await Promise.all([
+      Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
+      THSR?import('./n700st.js?v=2026122115'):null
+    ]);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    if(window.THREE) init3D(buildArt);
+    if(window.THREE) init3D(buildArt,fleet);
   }catch(err){ console.error(err); R3=null; }
   loadingCab=false;
   ov.inert=false;

@@ -53,6 +53,10 @@ FLEET=[
   '高運量列車進站，先看駕駛窗，再看左右燈組的輪廓。把 C381 和 C371 的車頭並排，會比從車側的大面積銀色車身好認。',
   '車型和路線為什麼不能畫上等號？','路線顏色用來辨認行駛方向和轉乘站，車型編號則用來辨認車輛設計。C381 和 C371 都屬高運量列車，採六輛編組。要辨認遇到的車，還得回到實車上的編號與外觀。',
   '把車頭照片放大，看看深色窗框在兩側收尾的位置，再比較另一款車的燈具。','metro capacity','c371'),
+ ('n700st','thsr','N700ST','台灣高鐵','高速電聯車',12,'#b94d15','橘線和黑線在哪裡交會？',
+  '沿著車窗下方的兩條色帶往車頭看。橘線和黑線在車門下方交錯，前方留出一整片白色。再往前，扁平的車鼻兩側各有一組車燈。',
+  '坐進標準車廂，抬頭會看到什麼？','先看座位上方的雙層行李架，再看車廂端部的彩色資訊螢幕。接近車站時，車內燈光也會提醒乘客準備下車。灰色和青色的座椅旁設有充電插座。',
+  'N700ST 以日本 N700S 為基礎。和台灣的 700T 一樣，一列有 12 輛，最高營運時速為 300 公里。想分辨兩款車，先看橘線有沒有繞過鼻尖。','stDesign stDelivery stTest','700t'),
 ]
 BY_KEY={r[0]:r for r in FLEET}
 
@@ -70,9 +74,13 @@ def formation(k,n):
 def img(key,photo,lazy=True):
     code,label=BY_KEY[key][2:4]
     load='loading="lazy"' if lazy else 'fetchpriority="high"'
+    if photo.get('illustration'):
+        return f'<img src="{photo["illustration"]}" alt="{code} 列車插畫" {load} style="object-position:80% center">'
     return f'<img src="/art/rolling-stock/{key}.webp" alt="{code} {label}實車" {load} style="object-position:50% {photo["y"]}%">'
 
 def credit(p):
+    if p.get('illustration'):
+        return f'<span class="photo-credit">遊戲插畫 · SecTools.tw　<a href="{p["source"]}" target="_blank" rel="noopener">看高鐵官方實車照片</a></span>'
     license=p["cc"].replace('/',' ').upper()
     return f'<span class="photo-credit">攝影 <a rel="noopener" href="{esc(p["source"])}">{esc(p["author"])}</a> · <a rel="license noopener" href="https://creativecommons.org/licenses/{p["cc"]}/">CC {license}</a> · 照片已縮放轉檔</span>'
 
@@ -93,6 +101,8 @@ def compare(lookup):
 
 def collection(root,site,brand):
     pictures=photos(root)
+    # Keep the simulator illustration out of the live train photo catalogue.
+    pictures['n700st']={'illustration':'/art/n700st.webp','source':SOURCES['stDesign'][1]}
     assert set(BY_KEY)<=set(pictures)
     paths=[]
     cards=''.join(card(k,pictures[k],i>1) for i,k in enumerate(BY_KEY))
@@ -107,14 +117,14 @@ def collection(root,site,brand):
       <a href="#compare" class="ink-btn">比較兩款列車</a></div>
       <figure><a href="/trains/700t/">{img('700t',pictures['700t'],False)}<span>700T　台灣高鐵</span></a><figcaption>{credit(pictures['700t'])}</figcaption></figure>
     </section>
-    <section id="fleet"><h2>實車檔案</h2><div class="filters"><div role="group" aria-label="篩選營運單位"><button data-group="all" aria-pressed="true">全部</button>{filters}</div>
+    <section id="fleet"><h2>列車檔案</h2><div class="filters"><div role="group" aria-label="篩選營運單位"><button data-group="all" aria-pressed="true">全部</button>{filters}</div>
       <input type="search" id="filter" aria-label="搜尋列車" placeholder="車型、暱稱或車種"></div>
       <p id="total" role="status"></p><div class="catalog">{cards}</div></section>
     {compare(['emu3000','700t'])}{templates}
     <a class="exhibit" href="/museum/">鐵道歷史館　從第一段鐵路，看見環島路網</a>'''
     schema={'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':i,'name':r[2]+' '+r[3],'url':site+'/trains/'+r[0]+'/'} for i,r in enumerate(FLEET,1)]}
-    paths.append(page(root,site,brand,'/trains/','台灣列車圖鑑','台灣列車圖鑑｜臺鐵自強號、區間車、高鐵 700T 與台北捷運',
-      '用實車照片辨認台鐵 EMU3000、普悠瑪、太魯閣、台灣高鐵 700T 和北捷列車。並排比較車頭、動力方式與常見編組，認識不同世代的台灣列車。',body,'rail-fleet','/art/rolling-stock/700t.webp',schema))
+    paths.append(page(root,site,brand,'/trains/','台灣列車圖鑑','台灣列車圖鑑｜臺鐵自強號、區間車、高鐵 700T、N700ST 與台北捷運',
+      '用照片與插畫辨認台鐵 EMU3000、普悠瑪、太魯閣、台灣高鐵 700T、N700ST 和北捷列車。並排比較車頭、動力方式與常見編組，認識不同世代的台灣列車。',body,'rail-fleet','/art/rolling-stock/700t.webp',schema))
     for index,row in enumerate(FLEET,1):
         k,sys,code,label,kind,n,col,title,intro,question,story,tip,keys,other=row
         desc=formation(k,n)
@@ -127,10 +137,17 @@ def collection(root,site,brand):
             diagram='<div class="cars locos" aria-hidden="true"><span></span><em>中間客車</em><span></span></div>'
         route='/live/#taipei' if sys=='trtc' else '/live/thsr/taipei/' if sys=='thsr' else '/live/tra/taipei/'
         action='看台北捷運地圖' if sys=='trtc' else '查台北站班次'
+        art=pictures[k].get('illustration')
+        image=art or f'/art/rolling-stock/{k}.webp'
+        media='插畫' if art else '照片'
+        note='實車照片供辨識參考，當日用車以現場為準。'
+        if k=='n700st':
+            route,action='/thsr/?train=n700st','試駕 N700ST'
+            note='遊戲的駕駛台參考 N700S 與台灣高鐵模擬機。儀表配置和加減速性能為推估。'
         body=f'''<article class="record" style="--livery:{col}">
           <a class="crumb" href="/trains/">列車圖鑑</a>　/　{SYSTEMS[sys]}
           <div class="spec-title"><h1>{code}<small>{label}</small></h1><span>NO. {index:02}</span></div>
-          <figure class="real"><a href="/art/rolling-stock/{k}.webp" aria-label="開啟{code}完整照片">{img(k,pictures[k],False)}</a>
+          <figure class="real"><a href="{image}" aria-label="開啟{code}完整{media}">{img(k,pictures[k],False)}</a>
           <figcaption>{credit(pictures[k])}</figcaption></figure>
           <div class="sheet"><div class="story"><h2>{title}</h2><p>{intro}</p>
           <h2>{question}</h2><p>{story}</p><aside><b>認車筆記</b><p>{tip}</p></aside>
@@ -138,11 +155,15 @@ def collection(root,site,brand):
           <aside class="specs"><div class="eyebrow">TECHNICAL NOTES</div><h2>車輛小檔案</h2>
           <dl><div><dt>營運單位</dt><dd>{SYSTEMS[sys]}</dd></div><div><dt>車種</dt><dd>{kind}</dd></div><div><dt>編組</dt><dd>{desc}</dd></div></dl>{diagram}
           <a class="ink-btn" href="/trains/#compare-{k}-{other}">與 {sibling} 比較</a><a href="{route}">{action}</a>
-          <p>實車照片供辨識參考，當日用車以現場為準。</p></aside></div>
+          <p>{note}</p></aside></div>
           <div class="next"><a href="/trains/">回到圖鑑</a><a href="/trains/{other}/">接著看　{sibling}</a></div>
         </article>'''
-        paths.append(page(root,site,brand,f'/trains/{k}/',code+' '+label,f'{code} {label}｜{SYSTEMS[sys]}實車照片、編組與辨識重點',
-          f'{SYSTEMS[sys]} {code} {label}的實車圖鑑。{intro}了解{kind}的特色，對照 {sibling} 的車頭與編組。',body,'rail-fleet',f'/art/rolling-stock/{k}.webp'))
+        heading=f'{code} {label}｜{SYSTEMS[sys]}實車照片、編組與辨識重點'
+        description=f'{SYSTEMS[sys]} {code} {label}的實車圖鑑。{intro}了解{kind}的特色，對照 {sibling} 的車頭與編組。'
+        if art:
+            heading=f'{code} {label}｜車頭設計、編組與模擬試駕'
+            description=f'{intro}對照 {sibling} 的車頭與編組，試駕 {code} 從南港到左營。'
+        paths.append(page(root,site,brand,f'/trains/{k}/',code+' '+label,heading,description,body,'rail-fleet',image))
     return paths
 
 # 年份、標題、內文、對應列車或展覽、資料來源。

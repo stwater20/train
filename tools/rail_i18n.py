@@ -103,6 +103,9 @@ class Rail:
                 model=self.words.get(BY_KEY[key][2],BY_KEY[key][2])
                 title=model+self.l(' – photos and specifications','の写真・車両データ')
                 desc=self.l(f'Explore the {model} in Taiwan. See photographs, identifying details and technical specifications, then compare with other trains.',f'台湾の{model}を写真で紹介。外観の特徴、編成や性能を確認し、ほかの列車と比較できます。')
+                if key=='n700st':
+                    title=self.l('THSR N700ST – design, formation and driving simulator','台湾高鉄N700STの外観・編成・運転体験')
+                    desc=self.l('Compare the N700ST and 700T noses, explore standard class and try the 12-car N700ST in the Taiwan high-speed rail simulator.','台湾高鉄のN700STと700Tの先頭形状を比較。普通車の設備を知り、12両編成のN700STをシミュレーターで運転できます。')
             body=render(body,(self.extra if standalone else self.words).get)
             body=body.replace('utm_content=zh"',f'utm_content={self.lang}"')
         return title,desc,body

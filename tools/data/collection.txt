@@ -254,3 +254,20 @@ EMU3000 一列有 12 輛，比 8 輛一組的太魯閣和普悠瑪多了 4 輛�
 台北捷運｜馬特拉列車|Taipei Metro · Matra trains|台北MRT・マトラ車両
 中運量捷運電聯車|Medium-capacity metro|中量輸送電車
 4 輛|4 cars|4両
+列車檔案|Train profiles|車両データ
+N700ST 列車插畫|Illustration of the N700ST|N700STのイラスト
+遊戲插畫 · SecTools.tw|Game illustration · SecTools.tw|ゲーム用イラスト · SecTools.tw
+看高鐵官方實車照片|Official THSR photos|台湾高鉄の公式写真
+橘線和黑線在哪裡交會？|Where do the orange and black stripes cross?|オレンジと黒の帯はどこで交わる？
+沿著車窗下方的兩條色帶往車頭看。橘線和黑線在車門下方交錯，前方留出一整片白色。再往前，扁平的車鼻兩側各有一組車燈。|Trace the two stripes under the windows towards the front. They cross beneath the doors, leaving a long white nose with a bank of lights on each shoulder.|窓の下の帯を前方にたどると、ドアの下でオレンジと黒が交わります。その先は白一色で、平たい先頭部の両側にライトが並びます。
+坐進標準車廂，抬頭會看到什麼？|What’s above your seat in standard class?|普通車の席から見上げると？
+先看座位上方的雙層行李架，再看車廂端部的彩色資訊螢幕。接近車站時，車內燈光也會提醒乘客準備下車。灰色和青色的座椅旁設有充電插座。|Look up at the two-tier luggage racks and the colour display at the end of the car. Lighting cues announce approaching stops. The grey and teal seats have power outlets.|頭上には2段式の荷物棚、車端にはカラーの案内表示器があります。駅が近づくと照明でも到着を知らせます。グレーと青緑の座席には電源コンセントがあります。
+N700ST 以日本 N700S 為基礎。和台灣的 700T 一樣，一列有 12 輛，最高營運時速為 300 公里。想分辨兩款車，先看橘線有沒有繞過鼻尖。|The N700ST is based on Japan’s N700S. Like Taiwan’s 700T, it has 12 cars and a maximum operating speed of 300 km/h. To tell them apart, check whether the orange stripe wraps around the nose.|N700STは日本のN700Sをベースとし、台湾の700Tと同じ12両編成で、営業最高速度は300km/hです。両形式を見分けるには、オレンジの帯が先端まで続いているかを見てみましょう。
+開啟N700ST完整插畫|Enlarge the N700ST illustration|N700STのイラストを拡大
+台灣高鐵｜N700ST 新世代列車|THSR · The new N700ST|台湾高鉄・新型車両N700ST
+台灣高鐵｜新車出廠與外觀設計|THSR · Rollout and exterior design|台湾高鉄・出荷と外観デザイン
+台灣高鐵｜時速 300 公里測試|THSR · 300 km/h test run|台湾高鉄・時速300kmの走行試験
+與 700T 比較|Compare with 700T|700Tと比較
+接著看　700T|Next · 700T|次は700T
+試駕 N700ST|Drive the N700ST|N700STを運転
+遊戲的駕駛台參考 N700S 與台灣高鐵模擬機。儀表配置和加減速性能為推估。|The simulated cab draws on the N700S and the THSR simulator. Instrument layout, acceleration and braking are approximate.|運転台はN700Sと台湾高鉄のシミュレーターを参考にしています。計器配置と加減速性能は推定です。

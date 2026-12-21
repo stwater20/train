@@ -50,7 +50,7 @@ function updateDoorView(){
 function selectSeat(side){
   S.seat=side;
   S.lookingAtDoor=S.doors&&side===seatSide();
-  S.look=side*(S.lookingAtDoor&&!BULLET?2.62:Math.PI/2);
+  S.look=side*(S.lookingAtDoor&&!BULLET&&!isN700ST()?2.62:Math.PI/2);
   document.querySelectorAll('[data-seat],.tourbar [data-yaw]').forEach(b=>{
     const active=+(b.dataset.seat??b.dataset.yaw)===side;
     b.setAttribute('aria-pressed',active);
@@ -84,10 +84,12 @@ function setPassenger(on,side=defaultSide()){
 
 function buildCarriage(){
   const T=THREE, group=new T.Group(), doors=[], straps=[];
+  const st=isN700ST(),express=st||BULLET;
+  group.name='interior-'+TRAIN.key;
   const wood=ROUTE.key==='alishan'||ROUTE.key==='enoden';
   const accent=LINE_COLOR[ROUTE.key];
   const upholstery={hualien:0x286d94,alishan:0xa44c37,enoden:0x317764,tamsui:0x2787ad,
-    thsr:0xce6929,haneda:0x973855,shinkansen:0x294b72,keikyu:0xa94a57,keiyo:0x447e9d,airport:0x645991}[ROUTE.key]||accent;
+    thsr:st?0x218391:0xce6929,haneda:0x973855,shinkansen:0x294b72,keikyu:0xa94a57,keiyo:0x447e9d,airport:0x645991}[ROUTE.key]||accent;
   const wall=wood?0xe5cfa9:0xe5e8e5, edge=wood?0x956744:0xb4c0c4;
   const steel=0xb5c1c4, rubber=0x213039, warm=0xfff5d5;
   const boxGeo=new T.BoxGeometry(), tubeGeo=new T.CylinderGeometry(1,1,1,14);
@@ -137,8 +139,8 @@ function buildCarriage(){
   const pad=(...args)=>shape(padGeo,...args);
   const floor=document.createElement('canvas');floor.width=256;floor.height=512;
   const fc=floor.getContext('2d'),shadow=fc.createLinearGradient(0,0,256,0);
-  const base=wood?'#86715e':BULLET?'#3c556d':'#75848a';
-  for(const [t,c] of [[0,'#172830'],[.24,'#344651'],[.34,base],[.5,wood?'#aa9380':BULLET?'#526c84':'#95a3a4'],[.66,base],[.76,'#344651'],[1,'#172830']])shadow.addColorStop(t,c);
+  const base=wood?'#86715e':express?'#3c556d':'#75848a';
+  for(const [t,c] of [[0,'#172830'],[.24,'#344651'],[.34,base],[.5,wood?'#aa9380':express?'#526c84':'#95a3a4'],[.66,base],[.76,'#344651'],[1,'#172830']])shadow.addColorStop(t,c);
   fc.fillStyle=shadow;fc.fillRect(0,0,256,512);
   for(let i=0;i<12500;i++){
     fc.fillStyle=i%2?'#ffffff28':'#070d1b30';fc.fillRect(rnd(i)*256,rnd(i+173)*512,1,wood?15:1.4);
@@ -167,11 +169,16 @@ function buildCarriage(){
     for(let i=0;i<5;i++) strip(0x939d9c,side*(.22+.042*i),2.388,.018,.008);
     strip(0xfffbe8,side*.76,2.277,.12,.01);
     for(let j=-7;j<=7;j++)box(edge,side*.76,2.28,j*1.22,.18,.022,.024);
-    if(BULLET){
+    if(express){
       // Wider luggage racks and smaller windows with individual blinds.
       strip(0xc2cbd0,side*1.12,1.95,.5,.06);
       strip(0x84929a,side*.86,1.99,.036,.1);
       strip(0xfff4cf,side*.91,1.91,.038,.015);
+      if(st){
+        strip(0xd7dee1,side*1.135,2.156,.46,.032);
+        strip(0x738492,side*.89,2.165,.03,.06);
+        strip(0x71838b,side*1.28,.88,.052,.046);
+      }
       box(wall,x,.47,-.61,.15,.94,17.98);
       box(wall,x,1.94,-.61,.15,.38,17.98);
       box(wall,x,1.33,-9.2,.15,.9,.85);
@@ -182,7 +189,7 @@ function buildCarriage(){
       door.box(edge,0,.45,0,.09,.9,1.03);
       door.box(edge,0,1.84,0,.09,.24,1.03);
       for(const d of [-1,1])door.box(edge,0,1.31,d*.425,.09,.85,.18);
-      door.box(accent,0,.73,0,.095,.068,1.03);
+      door.box(st?steel:accent,0,.73,0,.095,.068,1.03);
       door.finish();slide.position.set(x,0,8.93);group.add(slide);
       doors.push({slide,side,leaf:-1,base:8.93,travel:1.04});
       box(0xf5b735,side*1.305,.01,8.93,.15,.015,1.05);
@@ -197,6 +204,29 @@ function buildCarriage(){
         const blind=j%4===1?.21:.073;
         box(0xc4beb1,side*1.306,1.74-blind/2,z,.018,blind,.61);
         box(steel,side*1.04,2.11,z,.026,.32,.038);
+        // ST standard class has an offset aisle between a pair and a triple.
+        if(st){
+          const count=side<0?3:2;
+          for(let k=0;k<count;k++){
+            const sx=side*(1.09-.431*k);
+            box(0x343f47,sx,.255,z,.275,.41,.25);
+            pad(upholstery,sx,.48,z,.419,.126,.54);
+            pad(upholstery,sx,.895,z+.237,.422,.884,.176,.128);
+            pad(0x326073,sx,1.239,z+.29,.415,.23,.203,.124);
+            pad(0xe6eceb,sx,1.27,z+.29,.295,.181,.222,.124);
+            pad(0x57626b,sx,.855,z+.34,.365,.439,.042,.124);
+            pad(0xc9d0d0,sx,.869,z+.36,.33,.362,.031,.124);
+            box(0x394956,sx,1.034,z+.399,.081,.037,.019);
+            box(0x9aa5ae,sx,.68,z+.374,.32,.07,.025);
+            box(0x27343e,sx-.113,.68,z+.39,.06,.048,.014);
+            for(const p of [-1,1]){
+              box(0xe5e7d5,sx-.113+p*.01,.68,z+.399,.006,.021,.008);
+              box(0x47a7ac,sx+p*.143,1.115,z+.367,.075,.024,.014,.12,0,p*.39);
+            }
+            pad(0x434f59,sx-side*.201,.665,z+.032,.057,.082,.49);
+          }
+          continue;
+        }
         for(let k=0;k<2;k++){
           const sx=side*(.53+.535*k);
           box(0x29323a,sx,.235,z,.28,.46,.26);
@@ -288,7 +318,7 @@ function buildCarriage(){
     box(0xc6cfcf,0,1.035,face-Math.sign(z)*.035,.94,2.03,.04);
     box(rubber,0,1.342,face-Math.sign(z)*.06,.695,.88,.03);
     box(0x40505b,0,1.348,face-Math.sign(z)*.08,.61,.81,.012);
-    box(accent,0,.795,face-Math.sign(z)*.08,.925,.064,.018);
+    box(st?steel:accent,0,.795,face-Math.sign(z)*.08,.925,.064,.018);
   }
   // 近端海報嵌在右側座椅隔板，靠走道的一邊與立桿相接。
   const dividerZ=4.8-1.488;
@@ -298,7 +328,7 @@ function buildCarriage(){
   padGeo.dispose();
   const ring=new T.TorusGeometry(.064,.012,7,20);
   for(const side of [-1,1]){
-    if(BULLET)break;
+    if(express)break;
     const row=new T.Group();
     row.position.set(side*railX,railY,0);
     for(const priority of [false,true]){
@@ -333,7 +363,7 @@ function buildCarriage(){
     const plane=new T.Mesh(new T.PlaneGeometry(w,h),material);
     plane.position.set(x,y,z); plane.rotation.y=yaw; group.add(plane);
   };
-  if(!BULLET)for(const side of [-1,1]) for(const z of [-7.2,-2.4,2.4,7.2]) board(side*1.304,2.231,z,-side*Math.PI/2,1.35,.212);
+  if(!express)for(const side of [-1,1]) for(const z of [-7.2,-2.4,2.4,7.2]) board(side*1.304,2.231,z,-side*Math.PI/2,1.35,.212);
   const caseBox=new T.Mesh(new T.BoxGeometry(1.49,.33,.145),new T.MeshBasicMaterial({color:rubber}));
   caseBox.position.set(0,2.217,0); group.add(caseBox); board(0,2.218,.077,0,1.43,.243);
   let poster;
@@ -362,8 +392,21 @@ function buildCarriage(){
     });
     tex.needsUpdate=true;
   }
+  // A steady change of colour above the racks cues the approach to a stop.
+  let arrival;
+  if(st){
+    const light=new T.MeshBasicMaterial({color:0xfff4cf,toneMapped:false});
+    const strip=new T.BoxGeometry(.036,.018,17.61);
+    for(const d of [-1,1]){
+      const lamp=new T.Mesh(strip,light);
+      lamp.position.set(d*.878,1.896,-.47);
+      group.add(lamp);
+    }
+    const cruising=new T.Color(0xfff4cf),approach=new T.Color(0x80dde2);
+    arrival=dist=>light.color.lerpColors(cruising,approach,1-smooth(100,1100,dist));
+  }
   R3.scene.add(group);
-  return {group,doors,straps,swing,updateSign};
+  return {group,doors,straps,swing,updateSign,arrival};
 }
 
 // 共用一張畫布。只在站點改變時更新，避免慢載入的上一張圖蓋住新站名。
@@ -405,9 +448,15 @@ function passengerCamera(dt){
     }
     return;
   }
-  const car=R3.carriage||(R3.carriage=buildCarriage());
+  // A high-speed train can be changed in the lobby without rebuilding the scene.
+  const st=isN700ST(),express=st||BULLET;
+  const slot=st?'stCarriage':'baseCarriage';
+  const car=R3[slot]??=buildCarriage();
+  if(R3.carriage&&R3.carriage!==car)R3.carriage.group.visible=false;
+  R3.carriage=car;
   updateDoorView();
   car.group.visible=true;
+  car.arrival?.((STATIONS[S.next]?.pos??END)-S.pos);
   R3.glare.visible=false;
   const key=S.next+'-'+S.doors;
   if(car.key!==key){ car.key=key; car.updateSign(); }
@@ -427,10 +476,10 @@ function passengerCamera(dt){
   const fov=Math.min(94,Math.max(66,2*Math.atan(1.27/aspect)*180/Math.PI))-(ROUTE.metro?2:19)*portrait;
   if(cam.near!==.08||cam.fov!==fov){cam.near=.08; cam.fov=fov; cam.updateProjectionMatrix();}
   // 坐著看窗外，轉向走道時略微抬高視線。
-  const vestibule=BULLET&&S.lookingAtDoor&&S.doors;
-  const sx=vestibule?.28:BULLET?1.12+.06*portrait:.08+.39*portrait;
-  const sz=vestibule?8.93:BULLET?4.65-.41*across:4.8-.24*across;
-  cam.position.set(side*sx,1.5-.135*across+bob,sz).applyQuaternion(car.group.quaternion).add(car.group.position);
+  const vestibule=express&&S.lookingAtDoor&&S.doors;
+  const sx=vestibule?.28:express?1.12+.06*portrait:.08+.39*portrait;
+  const sz=vestibule?8.93:express?4.65-.41*across:4.8-.24*across;
+  cam.position.set(side*sx+(st?.21*(1-across):0),1.5-.135*across+bob,sz).applyQuaternion(car.group.quaternion).add(car.group.position);
   cam.rotation.set(pitch,-f.th-S.lookNow,quiet?0:.0025*moving*Math.sin(t*2),'YXZ');
   R3.sky.position.copy(cam.position); R3.stars.position.copy(cam.position);
 }

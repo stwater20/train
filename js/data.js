@@ -18,6 +18,7 @@ function setLang(l){
   const url=new URL(lobbyURL(l,window.FORCE_ROUTE||null),location.href);
   const challenge=new URLSearchParams(location.search).get('vs');
   if(challenge) url.searchParams.set('vs',challenge);
+  if(THSR) url.searchParams.set('train',TRAIN.key);
   location.href=url.href;
 }
 const stName = st => L(st.name, st.en, st.ja||st.name);
@@ -448,7 +449,14 @@ const SPECS={
 TRAINS.yamanote=[{key:'e235',name:L('E235 系 0 番台','E235-0 series','E235系0番台'),power:.83,brakeStep:.145,ebDecel:1.4,sound:'vvvf',pitch:1.14,frame:'#14231f'}];
 TRAINS.chuo=[{key:'e233chuo',name:L('E233 系 0 番台','E233-0 series','E233系0番台'),power:.83,brakeStep:.139,ebDecel:1.35,sound:'vvvf',pitch:1.02,frame:'#20222a'}];
 TRAINS.haneda=[{...TRAINS.keikyu[0]}];
-TRAINS.thsr=[{key:'t700',name:'700T',sound:'vvvf',pitch:.76,frame:'#2a3034'}];
+// The published ST figures cover formation and line speed. Keep the estimated
+// THSR performance curve and platform length until specific values are available.
+SPECS.n700st=SPECS.t700;
+TRAINS.thsr=[
+  {key:'t700',name:'700T',cars:12,length:304,sound:'vvvf',pitch:.76,frame:'#2a3034'},
+  {key:'n700st',name:'N700ST',cars:12,length:304,sound:'vvvf',pitch:.82,frame:'#39424b',
+    note:L('N700ST 試駕版的駕駛台參考 N700S 與台灣高鐵模擬機，儀表配置與加減速為推估。','The N700ST preview uses the N700S and THSR simulator as references. Cab layout, acceleration and braking are approximate.','N700STの運転台はN700Sと台湾高鉄のシミュレーターを参考にしています。計器配置と加減速性能は推定です。')}
+];
 TRAINS.shinkansen=[{key:'n700s',name:'N700S',power:.72,brakeStep:.105,ebDecel:1.05,sound:'vvvf',pitch:.82,frame:'#102637'}];
 if(ROUTE.metro){
   const fleet={
@@ -470,14 +478,20 @@ const specText=t=>{ const J=ROUTES[Object.keys(TRAINS).find(k=>TRAINS[k].include
   return (t.cars?formationText(t)+' · ':'')+L(`起動 ${f(t.acc)}・常用 ${f(t.svc)}・緊急 ${f(t.eb)}${u}${t.est?'（估計）':''}`,`Start ${f(t.acc)} · service ${f(t.svc)} · emergency ${f(t.eb)}${u}${t.est?' (est.)':''}`,`起動 ${f(t.acc)}・常用 ${f(t.svc)}・非常 ${f(t.eb)}${u}${t.est?'（推定）':''}`); };
 let TRAIN = TRAINS[ROUTE.key][0];
 try{ const k=JSON.parse(localStorage.getItem('cabTrain_'+ROUTE.key)); const t=TRAINS[ROUTE.key].find(x=>x.key===k); if(t) TRAIN=t; }catch(e){}
+if(THSR){
+  const key=new URLSearchParams(location.search).get('train')?.toLowerCase();
+  TRAIN=TRAINS.thsr.find(t=>t.key===key||t.name.toLowerCase()===key)||TRAIN;
+}
+const isN700ST=()=>THSR&&TRAIN.key==='n700st';
 function formationText(t){
+  if(t.key==='n700st')return L('12 輛 · 約 300 m','12 cars · ~300 m','12両 · 約300 m');
   return L(t.cars+' 輛',t.cars+' cars',t.cars+'両')+' · '+t.length+' m';
 }
 function configureTrain(t){
   TRAIN=t;
   buildSchedule(DIFF.timeK,t,ENV);
   Object.assign(ROUTE,{power:t.power, brakeStep:t.brakeStep, ebDecel:t.ebDecel});
-  if(TRA_LINE){
+  if(TRA_LINE||THSR){
     TRAIN_LEN=t.length;
     Object.assign(ROUTE,{cars:t.cars,trainLen:t.length,train:t.name+' · '+formationText(t)});
   }

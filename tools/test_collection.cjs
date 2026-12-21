@@ -19,9 +19,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     await go('/trains/');
     await el('.collection-top img').evaluate(a=>a.decode());
     const paths=await el('.vehicle>a').evaluateAll(a=>a.map(x=>x.pathname));
-    assert.equal(paths.length,11);
+    assert.equal(paths.length,12);
     await snap('catalog');
-    await el('[data-group="thsr"]').tap();assert.equal(await el('.vehicle:visible').count(),1);
+    await el('[data-group="thsr"]').tap();assert.equal(await el('.vehicle:visible').count(),2);
     await el('[data-group="all"]').tap();await el('#filter').fill('普悠瑪');assert.equal(await el('.vehicle:visible').count(),1);
     await el('#filter').fill('');
     await el('a[href="#compare"]').tap();
@@ -36,7 +36,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     for (const path of paths){
       await go(path);
       await el('figure img').evaluate(i=>i.decode());
-      assert.ok(await el('figure [rel*=license]').count());
+      if(path==='/trains/n700st/'){
+        assert.equal(await el('figure img').getAttribute('src'),'/art/n700st.webp');
+        assert.match(await el('figcaption').innerText(),/遊戲插畫/);
+        assert.equal(await el('a[href="/thsr/?train=n700st"]').count(),1);
+      }else assert.ok(await el('figure [rel*=license]').count());
       assert.ok(await el('.refs a').count());
       await check(path);
       if (path.includes('700t'))await snap('spec');
@@ -66,7 +70,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
     await go('/museum/#year-1979');await snap('historical-dark');
     assert.deepEqual(errors,[]);
-    console.log('11 verified vehicle pages, shareable comparison, museum timeline, maps, 5 viewport sizes OK');
+    console.log('12 verified vehicle pages, shareable comparison, museum timeline, maps, 5 viewport sizes OK');
   } catch(e){await snap('gallery-fail');throw e}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
