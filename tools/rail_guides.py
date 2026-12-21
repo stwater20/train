@@ -3,6 +3,7 @@ from html import escape
 from pathlib import Path
 from i18n import LANG, local, alternatives, compact, switch, write
 from metro import brand
+import cab_guide
 
 TITLES = {
     'report': ('問題回報','Report an issue','不具合の報告'),
@@ -12,7 +13,7 @@ TITLES = {
 }
 LEADS = {
     'report': ('哪一站出了問題？填好後先預覽，再前往 GitHub 確認送出。回報會公開，請勿貼上密碼、定位、備份檔或私人資料。','Which stop or page gave you trouble? Preview your report before opening GitHub. Issues are public. Keep passwords, location, backups and personal details private.','気になる駅や画面を教えてください。プレビュー後、GitHubで送信します。公開されるため、パスワード、位置情報、バックアップや個人情報は記載しないでください。'),
-    'cab': ('先關車門，推動主控制器。試著在時速 40 公里時回到空檔，再用煞車讓列車停穩。', 'Close the doors and apply power. Coast at 40 km/h, then bring the train to a gentle stop.', 'ドアを閉めてマスコンを動かしましょう。時速40キロで惰行に切り替え、ブレーキでゆっくり停車してみましょう。'),
+    'cab': ('點選駕駛室裡的編號，認識 8 項設備。切換檔位、看懂儀表，再到練習台試著停車。','Select a number to explore eight parts of the cab. Read the instruments, change notches and practise a stop.','全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。'),
     'etiquette': ('在台北捷運能喝水嗎？帶大行李上新幹線要先預約嗎？依搭乘的公司和車種，分清規定與禮貌。', 'Can you drink water on Taipei Metro? Does a suitcase need a reservation on the Shinkansen? Check the rules and advice for your train.', '台北の地下鉄で水は飲める？ 新幹線の大型荷物は予約が必要？ 鉄道会社ごとにルールとマナーを見てみましょう。'),
     'careers': ('司機員負責駕駛，列車長照顧車上旅客。一趟車有哪些人一起工作？從台灣與日本鐵路的實例看分工，再看看遊戲如何升級。', 'Who drives the train, looks after passengers and coordinates services? Explore jobs in Taiwan and Japan, then check your simulator rank.', '運転、車内での案内、運行の調整は誰の仕事？ 台湾と日本の鉄道を例に、現場の役割とゲーム内のランクを別々に紹介します。'),
 }
@@ -106,24 +107,22 @@ def guide_body(key, t, routes):
     ticks = ''.join(f'<path d="M140 21v{13 if v%20==0 else 6}" transform="rotate({2*v-120} 140 140)"/>' for v in range(0,121,5))
     nums = ''.join(f'<text transform="rotate({2*v-120} 140 140) translate(140 52) rotate({120-2*v})">{v}</text>' for v in range(0,121,20))
     cab = f"""<section class="desk">
-      <div class="meter"><svg viewBox="0 0 280 246" aria-hidden="true"><g stroke="#e5efef" stroke-width="2">{ticks}</g>{nums}
+      <div class="meter" role="meter" aria-label="{t('車速','Speed','速度')} (km/h)" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0">
+      <svg viewBox="0 0 280 280" aria-hidden="true">
+      <circle cx="140" cy="140" r="137" stroke="#0d1923" stroke-width="3" fill="url(#cab-metal)"/>
+      <circle cx="140" cy="140" r="129" stroke="#415661" stroke-width="3" fill="#11222b"/>
+      <path d="M140 15A125 125 0 0 1 248.25 202.5" fill="none" stroke="#de7951" stroke-width="4"/>
+      <g stroke="#e5efef" stroke-width="2">{ticks}</g>
       <path id="needle" fill="#ffad45" d="M138 158l1-129h2l2 129Z" transform="rotate(-120 140 140)"/><circle cx="140" cy="140" r="10" fill="#8c999d"/>
+      <g stroke="#11222b" stroke-width="3" paint-order="stroke">{nums}</g>
       <text x="140" y="199" id="speed">0</text><text x="140" y="220">km/h</text></svg></div>
-      <div class="control"><strong id="atp">ATP · 60 km/h</strong><div class="switches"><button id="door">{t('關門','Close doors','ドアを閉める')}</button><button id="restart">{t('重設','Reset','リセット')}</button></div>
+      <div class="control"><div class="desk-status"><strong id="atp">ATP · 60 km/h</strong><span id="closed">DOOR</span><span id="bc">BC 0 kPa</span></div><div class="switches"><button id="door">{t('關門','Close doors','ドアを閉める')}</button><button id="restart">{t('重設','Reset','リセット')}</button></div>
       <label for="handle">{t('主控制器','Master controller','マスコン')} <output id="notch">N</output></label>
       <input type="range" min="-8" max="5" value="0" id="handle">
       <div class="switches"><button data-step="-1">{t('煞車','Brake','制動')} −</button><button data-step="0">N</button><button data-step="1">{t('動力','Power','力行')} +</button></div>
-      <p id="readout" role="status"></p></div></section><script defer src="/js/rail-guides.js?v=1"></script>"""
-    return cab+pair(1,t('駕駛台上的手與眼','Hands and eyes','運転台の操作と確認'),
-      card(t('主控制器','Master controller','マスコン'),
-        t('往 P 推，數字越大加速越快。回到 N 會靠慣性滑行。拉到 B 區可以減速。試試 B2 和 B6，看看指針落下的速度差多少。','Higher P notches give more power. N lets the train coast. In the B range, compare how fast the needle falls at B2 and B6.','Pの数字が大きいほど加速します。Nは惰行、Bはブレーキ。B2とB6で針の下がる速さを比べましょう。')),
-      card(t('速度表與 ATP','Speedometer and ATP','速度計とATP'),
-        t('指針表示目前速度。上方 60 是這次練習的限速。超過時，列車自動防護系統會介入煞車。把控制器推回 N，觀察提示如何改變。','The needle shows speed. This exercise sets a 60 km/h limit. Automatic Train Protection applies the brake above it. Return to N and watch the indication change.','針は現在の速度を示します。練習の制限速度は60km/h。超えると列車自動防護装置がブレーキをかけます。Nに戻して表示を確認しましょう。'))) + pair(2,t('停靠與發車','Stopping and starting','停車と発車'),
-      card(t('車門連鎖','Door interlock','ドアインターロック'),
-        t('這座練習台開著門就無法送出動力，行進間也無法開門。停穩後把手把回到 N，再試試開門。','This panel prevents power with the doors open and keeps them locked in motion. Stop, select N and try opening them.','この練習台はドアが開いていると力行できず、走行中は開扉できません。停車後にNに戻してドアを開けてみましょう。')),
-      card(t('指差喚呼','Point and call','指差喚呼'),
-        t('在花東線按 C 或點提示，依號誌喊「閉塞 All Right」、「閉塞注意」或「閉塞險阻」。這是遊戲簡化示範，實車設備與程序依車型和營運單位而異。','On the Hualien route, press C or tap the prompt to call the block signal. These simplified game controls are for play only. Real equipment and procedures vary by operator and train.','花東線ではCキーか表示をタップして閉そく信号を喚呼します。練習台はゲーム用の簡略版です。実車の装置や手順は車種・会社で異なります。'),
-        ('リニア・鉄道館','https://museum.jr-central.co.jp/materials/_pdf/job_01_a.pdf#page=3')))
+      <button type="button" id="eb">EB · {t('緊急煞車','Emergency brake','非常ブレーキ')}</button>
+      <p id="readout" role="status"></p></div></section><script defer src="/js/rail-guides.js?v=2"></script>"""
+    return cab_guide.atlas(t)+cab+cab_guide.references(t)
 
 def generate(root,site,route_text):
     urls=[]
@@ -138,6 +137,12 @@ def generate(root,site,route_text):
             title=label(key,lang)
             desc=t(*LEADS[key])
             photo=site+'/art/cards/'+('shinkansen','yamanote','haneda','chuo')[i]+'.webp'
+            intro=f'<img src="{photo[len(site):]}" width="500" height="250" alt="">'
+            extra=''
+            if key=='cab':
+                photo=site+'/art/cab-guide.webp'
+                intro=f'<a class="depart" href="#practice">{t("操作練習","Try the controls","運転体験")}</a>'
+                extra='<link rel="stylesheet" href="/css/cab-guide.css?v=1">'
             nav=''
             for k in TITLES:
                 current=' aria-current="page"' if k==key else ''
@@ -154,11 +159,11 @@ def generate(root,site,route_text):
 <link rel="canonical" href="{url}">{tags}
 <meta property="og:url" content="{url}"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
 <meta property="og:image" content="{photo}"><meta property="og:type" content="article"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v=1">
+<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v=1">{extra}
 <script defer src="/js/locale.js"></script><script type="application/ld+json">{schema}</script></head>
 <body><header><a class="brand" href="{home}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>{heading}</a>{switch(lang,p)}</header>
 <nav>{nav}</nav>
-<main><div class="intro"><div><b>RAIL GUIDE　/　0{i+1}</b><h1>{title}</h1><p>{desc}</p></div><img src="{photo[len(site):]}" width="500" height="250" alt=""></div>
+<main><div class="intro"><div><b>RAIL GUIDE　/　0{i+1}</b><h1>{title}</h1><p>{desc}</p></div>{intro}</div>
 {guide_body(key,t,route_text[lang])}
 <a class="depart" href="{home}{'hualien/' if key=='cab' else ''}">{t('試駕花東線','Drive the Hualien line','花東線を運転') if key=='cab' else t('回到出發大廳','Return to the lobby','ロビーへ戻る')}</a></main>
 <footer>{brand('guide',lang)}</footer></body></html>

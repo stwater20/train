@@ -215,6 +215,8 @@ python3 -m http.server 8000
 
 ## 行車測試
 
+`node tools/test_cab.cjs http://127.0.0.1:8128` 檢查[駕駛設備圖解](https://train.sectools.tw/cab/)三語頁的全景標記、八張互動圖與練習台。圖解文字與標記座標在 `tools/cab_guide.py`，SVG 繪圖在 `tools/cab_art.py`。若調整練習台的制動力，也要更新 40 km/h 煞停時間示例。練習台使用縮短的遊戲時間，實車請以營運單位資料為準。
+
 `node tools/test_career.cjs http://127.0.0.1:8128` 測試職級解鎖、備份驗證、還原及三語設備頁。以本機伺服器及 Playwright 的隔離瀏覽器執行。
 
 
