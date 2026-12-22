@@ -9,9 +9,10 @@ HISTORY = MLIT + 'common/000227427.pdf#page='
 TOKAIDO = 'https://recommend.jr-central.co.jp/gooddayexpress/history/'
 
 # year, short label, title, story, caption, references
+# The | in a heading marks a natural wrap point in narrow columns.
 STOPS = [
     (1872, ('開業', 'Opening', '開業'),
-     ('新橋到橫濱，最初的 29 公里', 'The first 29 kilometres', '新橋から横浜へ、最初の29キロ'),
+     ('新橋到橫濱，|最初的 29 公里', 'The first 29 kilometres', '新橋から横浜へ、|最初の29キロ'),
      ('1872 年 10 月 14 日，新橋與橫濱之間舉行鐵路開業典禮。翻開明治初年的年表，卻會看到「九月十二日」。兩個日期指的是同一天，前者用陽曆，後者用當時日本通行的舊曆。今天日本在 10 月 14 日慶祝「鐵道之日」。',
       'Japan celebrated the opening of the railway from Shimbashi to Yokohama on 14 October 1872. A contemporary record might say the twelfth day of the ninth month. Both dates mark the same ceremony, one in the Gregorian calendar and one in the calendar Japan used at the time. Japan still marks Railway Day on 14 October.',
       '1872年10月14日、新橋と横浜を結ぶ鉄道の開業式が行われました。当時の記録にある日付は明治5年9月12日。これを太陽暦に直すと10月14日になります。今もこの日は「鉄道の日」として親しまれています。'),
@@ -33,7 +34,7 @@ STOPS = [
      ('今日的山手線', 'The Yamanote Line today', '現在の山手線'),
      [(EAST+'tokyomovinground/exhibition/yamafes/pdf/yamafes2025leaflet.pdf#page=1', ('JR 東日本・環狀運轉百年', 'JR East · A century of the loop', 'JR東日本・環状運転100周年'))]),
     (1949, ('國鐵', 'JNR', '国鉄'),
-     ('國有化與國鐵，隔了 43 年', 'Two dates for a national railway', '鉄道国有法から国鉄発足までの43年'),
+     ('國有化與國鐵，|隔了 43 年', 'Two dates for a national railway', '鉄道国有法から|国鉄発足までの43年'),
      ('1906 年《鐵道國有法》公布後，政府陸續買下 17 家主要私鐵。到了 1949 年 6 月 1 日，經營國營鐵路的責任才交給新成立的公共企業體「日本國有鐵道」，簡稱國鐵（JNR）。同年 9 月，東京與大阪之間恢復特急服務，車名叫「平和」，後來改稱「燕」。',
       'The Railway Nationalization Act of 1906 led the government to acquire 17 major private railways. It took another 43 years for Japanese National Railways (JNR) to take over the state railways as a public corporation on 1 June 1949. That September the Heiwa restored limited express service between Tokyo and Osaka. It was later renamed Tsubame, the swallow.',
       '1906年の鉄道国有法公布後、国は主要私鉄17社を買収しました。そこから43年後の1949年6月1日、国の鉄道事業を受け継ぐ公共企業体「日本国有鉄道」（国鉄）が発足。同じ年の9月には東京と大阪を結ぶ特急「へいわ」が復活し、のちに「つばめ」と名を変えました。'),
@@ -41,14 +42,14 @@ STOPS = [
      [(HISTORY+'3', ('國土交通省・國有化', 'MLIT · Nationalization', '国土交通省・鉄道国有法')),
       (HISTORY+'7', ('國鐵成立與特急復駛', 'JNR and the Heiwa', '国鉄発足と特急復活'))]),
     (1964, ('新幹線', 'Shinkansen', '新幹線'),
-     ('往返東京和新大阪，省下 100 分鐘', 'A round trip gets 100 minutes shorter', '東京と新大阪の往復で100分の短縮'),
+     ('往返東京和新大阪，|省下 100 分鐘', 'A round trip gets 100 minutes shorter', '東京と新大阪の往復で|100分の短縮'),
      ('東海道新幹線開業時，圓鼻的 0 系從東京跑到新大阪，最快要 4 小時。隔年單程縮短為 3 小時 10 分。搭最快的班次來回，旅客就多出 1 小時 40 分鐘，足夠在回程前慢慢吃一頓晚餐。',
       'When the Tokaido Shinkansen opened, the fastest trip from Tokyo to Shin-Osaka took four hours on a round-nosed Series 0. A year later it took three hours and ten minutes. On a return trip, those two savings of 50 minutes left time for a leisurely dinner before heading home.',
       '東海道新幹線の開業当時、丸い鼻の0系が東京と新大阪を最速4時間で結びました。翌年には片道3時間10分に。往復で浮いた1時間40分があれば、帰りの列車に乗る前にゆっくり夕食を楽しめます。'),
      ('東京至新大阪，歷年最快單程所需時間', 'Fastest one-way journey from Tokyo to Shin-Osaka', '東京から新大阪までの片道最短所要時間'),
      [(TOKAIDO, ('JR 東海・新幹線的歷程', 'JR Central · Shinkansen history', 'JR東海・新幹線の歩み'))]),
     (1987, ('JR', 'JR', 'JR'),
-     ('車票上的 JR 是哪一家公司？', 'Which JR is on your ticket?', 'きっぷに書かれたJRはどの会社？'),
+     ('車票上的 JR |是哪一家公司？', 'Which JR is on your ticket?', 'きっぷに書かれた|JRはどの会社？'),
      ('1987 年 4 月 1 日，國鐵分割民營化。客運按地區分給六家公司，貨運則由 JR 貨物接手。一趟從東京搭新幹線到新大阪的旅行，出發前搭的山手線屬於 JR 東日本，換乘的東海道新幹線由 JR 東海經營。',
       'On 1 April 1987 JNR was split up and privatized. Six regional companies took over passenger services, while JR Freight took over freight trains. If you ride the Yamanote Line to Tokyo Station and change to the Tokaido Shinkansen for Shin-Osaka, you switch from JR East to JR Central right there in the station.',
       '1987年4月1日、国鉄が分割民営化され、旅客輸送を地域別の6社が、貨物輸送をJR貨物が引き継ぎました。山手線で東京駅に着き、新大阪行きの東海道新幹線に乗り換えると、同じ東京駅の中でJR東日本からJR東海へと利用する会社が変わります。'),
@@ -63,7 +64,7 @@ STOPS = [
      ('非接觸式 IC 卡與感應區示意', 'Contactless fare card and reader, illustrated', '非接触ICカードと読み取り部のイメージ'),
      [(EAST+'press/2001_1/20010904/index.html', ('JR 東日本・Suica 啟用公告', 'JR East · Suica launch notice', 'JR東日本・Suica導入発表'))]),
     (2020, ('N700S', 'N700S', 'N700S'),
-     ('停電時，新幹線怎麼移動？', 'How can a train move in a blackout?', '停電したら新幹線はどう動く？'),
+     ('停電時，|新幹線怎麼移動？', 'How can a train move in a blackout?', '停電したら|新幹線はどう動く？'),
      ('2020 年投入營運的 N700S 有一項從月台看不見的設計。遇上長時間停電，車載電池能供電給馬達，讓列車低速駛離隧道或橋梁，移到旅客比較容易疏散的地方。這套系統的本領，在慢速行駛時才顯現。',
       'The N700S entered service in 2020 with a feature you can hardly see from the platform. During a prolonged power outage, onboard batteries can feed the motors. The train can then move slowly out of a tunnel or off a bridge to a place where passengers can leave more easily.',
       '2020年に営業運転を始めたN700Sには、ホームからは見えにくい工夫があります。長時間の停電が起きたとき、車載バッテリーからモーターに電気を送って低速で走行できます。トンネルや橋を抜け、乗客が避難しやすい場所まで移動するための仕組みです。'),
@@ -166,17 +167,18 @@ def render(lang):
     description = tr(('從 1872 年新橋與橫濱間的開業典禮，到搭載電池的 N700S。透過八段故事與圖解，認識江之電、山手線、國鐵、東海道新幹線、JR 與 Suica 的歷史。',
                       'Explore eight moments in Japanese railway history, from the 1872 opening to the N700S, with Enoden, the Yamanote Line, JNR, JR and Suica.',
                       '1872年の新橋・横浜間開業からN700Sまで。江ノ電の急カーブ、山手線の環状運転、国鉄とJR、東海道新幹線、Suicaの歴史を8つの物語と図解でたどります。'))
-    intro = tr(('為什麼山手線繞成一圈，得等到 1925 年？沿著八個年代，從明治的開業典禮走到新幹線的車廂。',
-                'Why did it take until 1925 for the Yamanote Line to run in a circle? Explore eight moments from the first railway to the N700S.',
-                '山手線が一周できるようになったのは、なぜ1925年？ 明治の開業式から新幹線の車内まで、8つの時代をたどります。'))
+    intro = tr(('山手線為什麼要到 1925 年才繞成一圈？從明治時代的第一段鐵路，到會用電池行駛的新幹線，沿著年表讀八個故事。',
+                'Why did the Yamanote loop take until 1925 to close? Follow eight stories from Japan’s first railway to the N700S.',
+                '山手線が輪になったのは、なぜ1925年？ 明治の鉄道開業から新幹線まで、8つの物語をたどります。'))
     nav = tr(('選擇年代', 'Choose a year', '年代を選ぶ'))
     sources = tr(('資料來源', 'Sources', '出典'))
     game = tr(('遊戲插畫', 'Game illustration', 'ゲームイラスト'))
     models = tr(('相關車型', 'Related trains', '関連車両'))
+    back = tr(('回到年表', 'Back to timeline', '年表に戻る'))
     links, exhibits = [], []
     for year, label, name, story, caption, refs in STOPS:
         links.append(f'<a href="#year-{year}"><b>{year}</b><span>{tr(label)}</span></a>')
-        citations = ''.join(f'<a href="{escape(url)}">{escape(tr(text))}{" (PDF)" if ".pdf" in url else ""}</a>'
+        citations = ''.join(f'<a href="{escape(url)}">{escape(tr(text))}{"&nbsp;(PDF)" if ".pdf" in url else ""}</a>'
                             for url, text in refs)
         figure = exhibit(year, tr)
         note = (game + ' · ' if year in ART else '') + tr(caption)
@@ -190,19 +192,24 @@ def render(lang):
                     number = number.replace('系',' Series').replace('中央線','Chuo').replace('京葉線','Keiyo')
                 train_links.append(f'<a href="{prefix}/trains/{slug}/">{number}</a>')
             related = f'<div class="jm-models"><b>{models}</b>{"".join(train_links)}</div>'
+        headline = escape(tr(name))
+        if '|' in headline:
+            headline = ''.join(f'<span>{part}</span>' for part in headline.split('|'))
         exhibits.append(f'''<article id="year-{year}" class="jm-stop" aria-labelledby="name-{year}">
-          <div class="jm-copy"><h2 id="name-{year}"><time>{year}</time>{escape(tr(name))}</h2>
-            <p>{escape(tr(story))}</p>{related}
-            <div class="jm-refs"><b>{sources}</b>{citations}</div>
-          </div>
+          <div class="jm-copy"><h2 id="name-{year}"><time datetime="{year}">{year}</time>{headline}</h2>
+            <p>{escape(tr(story))}</p></div>
           <figure><div class="jm-frame">{figure}</div><figcaption>{escape(note)}</figcaption></figure>
+          <div class="jm-notes">{related}
+            <div class="jm-actions"><details class="jm-refs">
+              <summary aria-label="{year} · {sources}">{sources}</summary>{citations}
+            </details><a href="#years">{back}</a></div>
+          </div>
         </article>''')
     more = tr(('繼續參觀', 'Continue exploring', '次の展示へ'))
     destinations = [('/trains/japan/', ('日本列車圖鑑', 'Japanese train guide', '日本の車両図鑑')),
                     ('/japan/', ('日本鐵道路線', 'Japan rail routes', '日本の鉄道路線')),
-                    ('/museum/', ('台灣鐵道歷史館', 'Taiwan railway history', '台湾鉄道歴史館')),
-                    ('#years', ('回到年表', 'Back to timeline', '年表に戻る'))]
-    onward = ''.join(f'<a href="{prefix if path.startswith("/") else ""}{path}">{tr(text)}</a>'
+                    ('/museum/', ('台灣鐵道歷史館', 'Taiwan railway history', '台湾鉄道歴史館'))]
+    onward = ''.join(f'<a href="{prefix}{path}">{tr(text)}</a>'
                      for path, text in destinations)
     body = f'''<header class="jm-hero">
       <div><div class="eyebrow">JAPAN　/　1872 — 2020</div>

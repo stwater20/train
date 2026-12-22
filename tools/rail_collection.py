@@ -110,8 +110,9 @@ def collection(root,site,brand):
     templates=''
     for k,row in BY_KEY.items():
         system,code,label,kind,n=row[1:6]
+        display = SYSTEMS[system] if SYSTEMS[system]==label else f'{SYSTEMS[system]} · {label}'
         templates+=f'''<template id="spec-{k}"><div><a href="/trains/{k}/">{img(k,pictures[k])}<b>{code}</b></a>
-        <div>{SYSTEMS[system]} · {label}</div><div>{kind}</div><div>{formation(k,n)}</div><div>{row[7]}</div>{credit(pictures[k])}</div></template>'''
+        <div>{display}</div><div>{kind}</div><div>{formation(k,n)}</div><div>{row[7]}</div>{credit(pictures[k])}</div></template>'''
     body=f'''<section class="collection-top"><div><div class="eyebrow">ROLLING STOCK　/　01—{len(BY_KEY)}</div>
       <h1>台灣列車圖鑑</h1><p>從一張車頭照，認出你搭的那班車。</p>
       <a href="#compare" class="ink-btn">比較兩款列車</a></div>

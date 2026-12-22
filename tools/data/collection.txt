@@ -68,13 +68,13 @@ C381 高運量捷運列車實車|C381 metro train|C381 大型電車
 上一個年代|Previous era|前の時代
 上一步|Back|前へ
 選擇路網年代|Choose an era|時代を選ぶ
-1893　北部第一段幹線|1893　The first northern line|1893　北部の最初の幹線
-1908　縱貫線通車|1908　Western trunk line opens|1908　縦貫線開業
-1922　沿海多了一個選擇|1922　A coastal alternative|1922　海沿いの新ルート
-1980　北迴線接上花蓮|1980　The North Link reaches Hualien|1980　北廻線が花蓮に到達
-1991　南迴線完工|1991　South Link completed|1991　南廻線完成
-2014　花東鐵路電氣化|2014　East Rift Valley electrified|2014　花東線の電化
-2020　環島幹線完成電氣化|2020　A fully electrified circuit|2020　環島幹線の電化が完了
+1893　北部第一段幹線|1893　Northern line|1893　北部の最初の幹線
+1908　縱貫線通車|1908　Western trunk line|1908　縦貫線開業
+1922　沿海多了一個選擇|1922　Coast Line|1922　海沿いの新ルート
+1980　北迴線接上花蓮|1980　North Link|1980　北廻線が花蓮に到達
+1991　南迴線完工|1991　South Link|1991　南廻線完成
+2014　花東鐵路電氣化|2014　East line electrified|2014　花東線の電化
+2020　環島幹線完成電氣化|2020　Full electrification|2020　環島幹線の電化が完了
 下一個年代|Next era|次の時代
 下一步|Next|次へ
 橘線標出本期路段。圖上僅選錄主要工程，線形與站距經簡化。|Orange highlights the section added in each era. Only selected main lines are shown.|オレンジ色はその時代の区間です。主な幹線のみを示しています。

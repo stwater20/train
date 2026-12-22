@@ -5,12 +5,11 @@ from pathlib import Path
 from urllib.parse import quote
 import re
 from i18n import LANG, local, alternatives, compact, switch, write
-from rail_pages import countries, SHARE
+from rail_pages import countries, SHARE, COLLECTION_REV as REV
 from metro import brand
 from japan_stock import read, DRIVES, NAMES, ROUTES, ALIASES, KINDS, SHELVES, shelf
 import japan_museum
 
-REV='2026122207'
 INDEX='/trains/japan/'
 MUSEUM='/museum/japan/'
 def feature_path(key):
@@ -116,17 +115,22 @@ class Library:
         opt=''.join(f'<option value="{k}"{" selected" if current==k else ""}>{v}</option>' for k,v in self.titles.items())
         kinds=''.join(f'<option value="{k}">{v}</option>' for k,v in self.kinds.items())
         hint=tr('搜尋車型、車名、公司或製造商','Search trains or builders','形式・愛称・会社名・メーカーで検索')
+        example=tr('車型、車名或公司','Find a train','形式・愛称・会社名')
         periods=[('past',tr('1949 以前','Before 1950','1949年以前'))]+[(y,tr(f'{y} 年代',f'{y}s',f'{y}年代')) for y in range(1950,2030,10)]
         era=''.join(f'<option value="{v}">{label}</option>' for v,label in periods)
         return f'''<form class="library-search" id="finder" role="search" hidden>
           <label><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-          <input type="search" id="stockQuery" placeholder="{hint}" aria-label="{hint}" autocomplete="off" maxlength="90"></label>
-          <select id="shelf" aria-label="{tr('分類','Collection','分類')}"><option value="">{tr('全部分類','Group','全分類')}</option>{opt}</select>
+          <input type="search" id="stockQuery" placeholder="{example}" aria-label="{hint}" autocomplete="off" maxlength="90"></label>
+          <button type="button" id="filterToggle" aria-expanded="false" aria-controls="filterPanel">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg>
+            {tr('篩選','Filters','絞り込み')}<span hidden></span></button>
+          <div id="filterPanel" hidden>
+          <select id="shelf" aria-label="{tr('分類','Collection','分類')}"><option value="">{tr('全部分類','All collections','全分類')}</option>{opt}</select>
           <select id="kind" aria-label="{tr('車種','Type','車種')}"><option value="">{tr('全部車種','All types','全車種')}</option>{kinds}</select>
-          <select id="era" aria-label="{tr('製造年代','Decade built','製造年代')}"><option value="">{tr('製造年代','Decade','製造年代')}</option>{era}</select>
+          <select id="era" aria-label="{tr('製造年代','Decade built','製造年代')}"><option value="">{tr('製造年代','Decade built','製造年代')}</option>{era}</select>
           <div><button type="button" id="pictures" aria-pressed="false">{tr('有實車照','With photos','写真あり')}</button>
           <button type="button" id="playable" aria-pressed="false">{tr('遊戲可駕駛','In simulator','運転できる車両')}</button>
-          <button type="reset">{tr('重設','Reset','リセット')}</button></div>
+          <button type="reset">{tr('重設','Reset','リセット')}</button></div></div>
         </form><section id="matches" hidden><h2 tabindex="-1" aria-live="polite"></h2><div></div>
         <button type="button" class="more">{tr('顯示更多','Show more','もっと見る')}</button></section>'''
 
@@ -149,13 +153,13 @@ class Library:
         categories=''.join(f'<a href="{self.url(INDEX+g+"/")}">{label}<small>{len(self.groups[g])}</small></a>' for g,label in self.titles.items())
         story=tr('從蒸汽機車到磁浮列車，查照片、比規格，找出你在日本搭過的那班車。','Find a train by name and compare designs from the steam era to maglev.','蒸気機関車からリニアまで。形式や愛称で探し、時代を超えて車両の違いを見比べます。')
         metrics=[(num,tr('車型索引','Records','形式索引')),(count,tr('附實車照','Photo entries','写真付き')),(len(self.articles),tr('精選專文','Features','特集'))]
-        body=f'''<header class="library-cover"><div><p class="eyebrow">JAPAN　/　ROLLING STOCK</p>
+        body=f'''<header class="library-cover"><div>
           <h1>{self.library}</h1><p>{story}</p>
           <dl>{''.join(f'<div><dt>{k}</dt><dd>{n:,}</dd></div>' for n,k in metrics)}</dl>
-          <nav><a href="#shelves">{tr('全部分類','Collections','分類一覧')}</a><a href="#features">{tr('精選車型','Featured','特集')}</a><a href="{self.url(MUSEUM)}">{self.museum}</a></nav></div>
+          </div>
           <figure><a href="{self.url(feature_path("1694384"))}">{self.icon('1694384',caption,False)}<strong>{caption}</strong></a>
           <figcaption>{self.credit('1694384')}</figcaption></figure></header>
-          {self.form()}<div id="browse"><section id="features"><h2>{tr('精選車型','Featured trains','車両特集')}</h2>
+          {self.form()}<div id="browse"><section id="features"><header><h2>{tr('精選車型','Featured trains','車両特集')}</h2><a href="#shelves">{tr('全部分類','Collections','分類一覧')}</a></header>
           <div class="portraits">{''.join(map(self.card,self.profile_order[:6]))}</div></section>
           <section id="shelves"><h2>{tr('依鐵道公司與車種瀏覽','Browse by railway and type','鉄道会社・車種から探す')}</h2><div class="stacks">{categories}</div></section>
           <section><h2>{tr('更多列車故事','More train stories','もっと詳しく')}</h2><div class="portraits">{''.join(map(self.card,self.profile_order[6:]))}</div></section></div>'''
@@ -220,10 +224,10 @@ class Library:
         related+=[k for k in self.profile_order if k!=key and k not in related]
         year=tr('京葉線登場','Keiyō debut','京葉線登場') if key in ('k201','k205','k209') else tr('登場年份','Debut','登場年')
         body=f'''<nav class="series-nav"><a href="{self.url(INDEX)}">{self.library}</a> / <a href="{self.url(INDEX+group+"/")}">{self.titles[group]}</a></nav>
-          <article class="profile"><header><div class="eyebrow">{self.kinds[kind]}　/　{item['year']}</div><h1>{esc(name)}</h1>
+          <article class="profile"><header><h1>{esc(name)}</h1>
           <p>{esc(spot)}</p></header><figure><a href="{self.photos[key]['src']}">{self.icon(key,name,False)}</a>
           <figcaption>{self.credit(key)}</figcaption></figure>
-          <aside><dl><div><dt>{year}</dt><dd>{item['year']}</dd></div>
+          <aside><dl><div><dt>{tr('車種','Type','車種')}</dt><dd>{self.kinds[kind]}</dd></div><div><dt>{year}</dt><dd>{item['year']}</dd></div>
           <div><dt>{tr('實車編組','Formation','編成')}</dt><dd>{esc(formation)}</dd></div></dl>
           <a href="{self.url(self.loc(pid))}">{tr('看系列資料與比較','Series data and comparison','系列のデータと比較')}</a>
           {drives}</aside></article>
@@ -261,7 +265,12 @@ class Library:
                 {'@type':'ListItem','position':i,'name':n,'url':self.site+self.url(p)} for i,(n,p) in enumerate(items,1)]}
         nav=[('/japan/',tr('日本路網','Japan map','路線図')),(INDEX,tr('列車圖鑑','Trains','車両図鑑')),
              (MUSEUM,tr('歷史館','History','歴史館')),('/live/',tr('台灣即時','Taiwan live','台湾の運行'))]
-        menu=''.join(f'<a href="{self.url(p)}"'+(' aria-current="page"' if p==(MUSEUM if museum else INDEX) else '')+f'>{n}</a>' for p,n in nav)
+        menu=''
+        for p,n in nav:
+            secondary=' class="other-section"' if p not in (MUSEUM,INDEX) else ''
+            current=' aria-current="page"' if p==(MUSEUM if museum else INDEX) else ''
+            menu+=f'<a href="{self.url(p)}"{secondary}{current}>{n}</a>'
+        extras=''.join(f'<a href="{self.url(p)}">{n}</a>' for p,n in nav if p not in (MUSEUM,INDEX))
         script=''
         if not museum and not article:
             script=f'<script defer src="/js/japan-fleet.js?v={REV}"></script>'
@@ -286,11 +295,11 @@ class Library:
 <link rel="stylesheet" href="/css/rail-share.css?v={REV}"><link rel="stylesheet" href="/css/{kind}.css?v={REV}">
 <script defer src="/js/locale.js?v={REV}"></script><script defer src="/js/rail-share.js?v={REV}"></script>{script}
 </head><body class="{kind}">
-<header class="mast"><div><a class="logo" href="{self.url('/')}"><img alt="" width="34" height="34" src="/icons/icon.svg">{tr('台日鐵道','Railways','日台鉄道')}</a>
-<nav>{menu}</nav>{switch(self.lang,path)}
-<button type="button" id="sharePage">{SHARE}{tr('分享','Share','共有')}</button></div></header>
-<main>{countries('museum' if museum else 'trains',self.lang,True)}{body}</main>
+<header class="mast collection-mast"><div><a class="logo" href="{self.url('/')}"><img alt="" width="34" height="34" src="/icons/icon.svg">{tr('台日鐵道','Railways','日台鉄道')}</a>
+<nav aria-label="{tr('網站導覽','Navigation','ナビゲーション')}">{menu}</nav>{countries('museum' if museum else 'trains',self.lang,True)}{switch(self.lang,path)}
+<button type="button" id="sharePage" aria-label="{tr('分享連結','Share link','リンクを共有')}">{SHARE}{tr('分享','Share','共有')}</button></div></header>
+<main>{body}</main>
 <footer class="tail"><div><a href="{self.url('/')}">{site_name}</a><a href="{self.url(INDEX)}">{self.library}</a>
-<a href="{self.url(MUSEUM)}">{self.museum}</a>{brand('guide',self.lang)}</div></footer>
+<a href="{self.url(MUSEUM)}">{self.museum}</a>{extras}{brand('guide',self.lang)}</div></footer>
 </body></html>
 '''

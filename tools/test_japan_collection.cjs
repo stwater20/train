@@ -3,7 +3,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8239', shots=process.argv[3];
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
- const page=await browser.newPage({viewport:{width:390,height:844},colorScheme:'light',locale:'zh-TW',serviceWorkers:'block'});
+ const page=await browser.newPage({viewport:{width:390,height:844},colorScheme:'light',locale:'zh-TW',hasTouch:true,serviceWorkers:'block'});
  const errors=[], failed=[];
  page.setDefaultTimeout(8000);
  await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
@@ -23,13 +23,43 @@ const base=process.argv[2]||'http://127.0.0.1:8239', shots=process.argv[3];
        await shot((lang||'zh').replace('/','')+'-'+width+'-'+path.split('/').filter(Boolean).join('-'));
      }
    }
+   await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+   for(const [lang,width] of [['en/',320],['ja/',360],['',390],['en/',428]]){
+     await page.setViewportSize({width,height:812});
+     for(const path of ['trains/','trains/700t/','museum/','trains/japan/','trains/e233chuo/','museum/japan/']){
+       await go('/'+lang+path);
+       const label=(lang||'zh').replace('/','')+'-dark-'+width+'-'+path.split('/').filter(Boolean).join('-');
+       const nav=await page.evaluate(()=>{
+         const menu=document.querySelector('.mast nav'), region=document.querySelector('.rail-countries');
+         return {separate:menu.getBoundingClientRect().right<=region.getBoundingClientRect().left,
+           readable:parseFloat(getComputedStyle(menu).fontSize)>=14,
+           controls:[...document.querySelectorAll('.mast a,.mast button,.mast .rail-lang')].every(a=>!a.offsetWidth||a.offsetHeight>=44),
+           fits:document.documentElement.scrollWidth<=innerWidth};
+       });
+       assert.deepEqual(nav,{separate:true,readable:true,controls:true,fits:true},label);
+       if(path==='trains/japan/'){
+         await el('#filterToggle').tap();
+         await el('#pictures').tap();
+         await el('#matches .record img').first().waitFor();
+         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label);
+       }
+       await shot(label);
+     }
+   }
+   await page.emulateMedia({colorScheme:'light',reducedMotion:'no-preference'});
    await page.setViewportSize({width:375,height:812});
    await go('/trains/japan/');
    assert.equal(await el('.profile-card').count(),27);
    assert.equal(await el('.stacks a').count(),36);
+   assert.equal(await el('#filterPanel').isVisible(),false);
+   await el('#filterToggle').click();
    await el('#era').selectOption('1960');
    await el('#matches .record').first().waitFor();
+   assert.equal(await el('#filterToggle span').innerText(),'1');
+   await el('#era').press('Escape');
+   assert.equal(await el('#filterPanel').isVisible(),false);
    assert.match(await el('#matches .record').first().innerText(),/196[0-9]/);
+   await el('#filterToggle').click();
    await el('#era').selectOption('');
    await el('#stockQuery').fill('Ｅ５ 系');
    await el('#matches .record a[href="/trains/japan/class-1694384/"]').waitFor();
@@ -37,6 +67,7 @@ const base=process.argv[2]||'http://127.0.0.1:8239', shots=process.argv[3];
    await el('#matches .record a[href*="v2477461"]').first().waitFor();
    await el('#stockQuery').fill('unmatched-0000'); await el('#matches h2').filter({hasText:'沒有符合'}).waitFor();
    await el('#finder button[type=reset]').click();
+   await el('#filterToggle span').waitFor({state:'hidden'});
    await el('#playable').click();
    await el('#matches h2').filter({hasText:'14 筆'}).waitFor();
    await el('#matches [data-compare="338723"]').click();
@@ -51,6 +82,7 @@ const base=process.argv[2]||'http://127.0.0.1:8239', shots=process.argv[3];
    await el('#tray button').last().click();
    await el('.rail-lang select').selectOption('/ja/trains/japan/');
    await page.waitForURL('**/ja/trains/japan/');
+   await el('#filterToggle').click();
    await el('#shelf').selectOption('shinkansen');await el('#matches .record').first().waitFor();
    await el('#pictures').click();await el('#matches .record img').first().waitFor();
    await el('#matches .record h3 a').first().click();

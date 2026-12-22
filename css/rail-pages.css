@@ -48,7 +48,45 @@ main,.mast>div,.tail>div{width:min(var(--width),100% - 2 * var(--edge));margin-i
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 @media(max-width:350px){.mast nav{font-size:13px;gap:3px}}
 .share-here{display:flex;align-items:center;justify-content:center;margin:16px 0 0;border-radius:7px;border:1px solid currentColor;min-height:44px;font-size:14px;font-weight:620;padding:6px 17px}
-.rail-countries{display:flex;gap:3px;background:var(--soft);border:1px solid var(--rule);padding:3px;width:fit-content;border-radius:9px;margin:22px 0 0}
-.rail-countries a{display:grid;place-items:center;padding:6px 23px;min-height:38px;font-weight:680;font-size:15px;text-decoration:none;border-radius:6px;color:var(--dim)}
-.rail-countries a:hover{color:var(--ink)}
-.rail-countries [aria-current]{background:var(--page);color:var(--ink);box-shadow:0 1px 4px #182b3b25}
+/* Shared by the Taiwan and Japan collections, leaving the operations pages unchanged. */
+:is(.rail-fleet,.rail-museum,.japan-fleet,.japan-museum){
+ --paper:#f5f7f8;--panel:#fff;--ink:#192e3c;--muted:#526573;--accent:#096b67;--action:#096b67;
+ --rule:#dbe3e7;--soft:#eaf0f2;--tint:#dfeeea;--bg:var(--paper);--page:var(--panel);--dim:var(--muted);--link:var(--accent);
+ --library-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Hiragino Sans","Noto Sans TC",sans-serif;
+ font-family:var(--library-font);line-height:1.7
+}
+@media(prefers-color-scheme:dark){
+ :is(.rail-fleet,.rail-museum,.japan-fleet,.japan-museum){
+  --paper:#101b23;--panel:#192831;--ink:#edf3f5;--muted:#b4c5ce;--accent:#81d6c9;--rule:#354953;--soft:#22353f;--tint:#203e3e
+ }
+}
+.mast.collection-mast>div{min-height:70px;column-gap:clamp(12px,1.6vw,24px)}
+.collection-mast .logo{font-weight:660;font-size:18px}
+.collection-mast nav{gap:clamp(14px,1.7vw,24px);font-weight:540}
+.collection-mast nav a{height:70px}
+.mast.collection-mast nav [aria-current]{color:var(--accent);font-weight:650}
+.collection-mast nav [aria-current]:after{height:2px;background:var(--accent)}
+.mast.collection-mast .rail-lang,.mast.collection-mast button#sharePage{background:none;border:none;min-height:44px;min-width:44px;padding:0 10px;font-weight:550;border-radius:8px}
+.collection-mast .rail-lang:hover,.mast.collection-mast button#sharePage:hover{background:var(--soft)}
+.rail-countries{display:flex;align-items:center;gap:2px;border-radius:9px;background:var(--soft);padding-inline:3px}
+.rail-countries a{justify-content:center;position:relative;min-width:52px;padding-inline:11px;font-size:14px;font-weight:550;white-space:nowrap;color:var(--dim)}
+.rail-countries a:hover,.rail-countries a[aria-current]{color:var(--accent)}
+.rail-countries a[aria-current]{font-weight:650;isolation:isolate}
+.rail-countries [aria-current]::before{content:"";position:absolute;inset:3px 0;z-index:-1;border-radius:7px;background:var(--panel);box-shadow:0 1px 3px #0b24331f}
+@media(max-width:1020px){
+ .mast.collection-mast>div{display:grid;grid-template-columns:1fr auto auto;gap:0 4px;grid-template-rows:54px 52px}
+ .mast.collection-mast .logo{height:100%;justify-self:start;font-size:17px;gap:8px}
+ .mast.collection-mast img{width:30px;height:30px}
+ .mast.collection-mast .rail-lang{margin:0}
+ .mast.collection-mast button#sharePage{margin:0;justify-content:center;font-size:0;gap:0;width:44px;padding:0}
+ .mast.collection-mast .rail-lang select{font-size:16px}
+ .mast.collection-mast nav,.collection-mast .rail-countries{grid-area:2 / 1 / 3 / 4}
+ html body .mast.collection-mast nav{margin:0;width:auto;justify-self:start;gap:clamp(16px,6vw,30px);overflow:visible;font-size:15px}
+ .mast.collection-mast nav a{min-width:44px;height:52px}
+ .mast.collection-mast nav .other-section{display:none}
+ .collection-mast .rail-countries{justify-self:end}
+}
+@media(max-width:370px){
+ html body .mast.collection-mast nav{gap:12px;font-size:14px}
+ .rail-countries a{padding-inline:6px;min-width:46px;font-size:14px}
+}

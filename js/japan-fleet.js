@@ -11,6 +11,15 @@
   const base = prefix + '/trains/japan/';
   const initial = shelf.value;
   const filters = [get('pictures'),get('playable')];
+  const toggle=get('filterToggle'), panel=get('filterPanel'), count=toggle.querySelector('span');
+  function expand(open){
+    panel.hidden=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+  }
+  toggle.onclick=()=>expand(panel.hidden);
+  panel.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){ expand(false); toggle.focus(); }
+  });
   const labels = [t('製造起年','Built from','製造開始'),t('開始營運','In service from','運用開始'),
     t('營運最高速','Top service speed','最高運転速度'),t('軌距','Gauge','軌間')];
   const names = s => Object.fromEntries([...s.options].map(o=>[o.value,o.textContent]));
@@ -89,6 +98,9 @@
     const token=++revision;
     const terms=query.value.trim().split(/\s+/u).map(normalize).filter(Boolean);
     const g=shelf.value, k=kind.value, decade=era.value, [pictures,game]=filters.map(pressed);
+    const active=[g!==initial,k,decade,pictures,game].filter(Boolean).length;
+    count.hidden=!active;
+    count.textContent=String(active);
     if(!terms.length&&!pictures&&!game&&g===initial&&!k&&!decade){
       results.hidden=true; browse.hidden=false; list.replaceChildren(); return;
     }
@@ -135,7 +147,15 @@
       for(const x of values){const td=node(key?'th':'td'); td.append(x||'—'); tr.append(td);}
       table.append(tr);
     };
-    row(t('車型','Class','形式'),selected.map(r=>link(r.title,r.url)),true);
+    row(t('車型','Class','形式'),selected.map(r=>{
+      const title=link(r.title,r.url);
+      if(r.pic){
+        const img=node('img');
+        img.src=r.pic[0]; img.alt='';
+        title.prepend(img);
+      }
+      return title;
+    }),true);
     row(t('分類','Collection','分類'),selected.map(r=>groups[r.g]));
     row(t('車種','Type','車種'),selected.map(r=>kinds[r.k]));
     labels.forEach((label,i)=>row(label,selected.map(r=>String(r.specs[i]||'—'))));
@@ -175,7 +195,7 @@
   for(const b of filters)b.onclick=()=>{b.setAttribute('aria-pressed',String(!pressed(b)));search();};
   more.onclick=showBatch;
   form.oninput=search;
-  form.onsubmit=e=>{e.preventDefault();search();};
+  form.onsubmit=e=>{e.preventDefault();expand(false);query.blur();search();};
   form.onreset=()=>{for(const b of filters)b.setAttribute('aria-pressed','false');setTimeout(search,0);};
   form.hidden=false;highlight();
   addEventListener('hashchange',fromHash);

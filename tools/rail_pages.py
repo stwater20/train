@@ -5,6 +5,7 @@ from live_page import timetable_attr
 import json
 
 REV = '2026122206'
+COLLECTION_REV = '2026122208'
 SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg>'
 
 def countries(section,lang='zh',jp=False):
@@ -12,14 +13,16 @@ def countries(section,lang='zh',jp=False):
     label,tw,japan={'zh':('選擇地區','台灣','日本'),'en':('Region','Taiwan','Japan'),'ja':('地域','台湾','日本')}[lang]
     base=f'{prefix}/{section}/'
     current=' aria-current="page"'
-    return (f'<nav class="rail-countries" aria-label="{label}">'
+    return (f'<div class="rail-countries" role="navigation" aria-label="{label}">'
             f'<a href="{base}"{"" if jp else current}>{tw}</a>'
-            f'<a href="{base}japan/"{current if jp else ""}>{japan}</a></nav>')
+            f'<a href="{base}japan/"{current if jp else ""}>{japan}</a></div>')
 
 
 def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.jpg',schema=None):
-    if kind in ('rail-fleet','rail-museum'):
-        body = countries(path.split('/')[1])+body
+    collection = kind in ('rail-fleet','rail-museum')
+    style_rev = COLLECTION_REV if collection else REV
+    regions = countries(path.split('/')[1]) if collection else ''
+    extras = '<a href="/delays/">誤點榜</a><a href="/status/">營運狀態</a>' if collection else ''
     url=site+path
     crumbs=[('台灣鐵道','/')]
     if path.startswith('/trains/') and path!='/trains/':
@@ -33,7 +36,8 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
     nav=''
     for slug,name in [('live','即時地圖'),('delays','誤點榜'),('status','營運狀態'),('trains','列車圖鑑'),('museum','歷史館')]:
         current=' aria-current="page"' if path.startswith('/'+slug+'/') else ''
-        nav+=f'<a href="/{slug}/"{current}>{name}</a>'
+        secondary=' class="other-section"' if collection and slug not in ('trains','museum') else ''
+        nav+=f'<a href="/{slug}/"{secondary}{current}>{name}</a>'
     data_js=f'<script defer src="/js/rail-data.js?v={REV}"></script>' if kind=='rail-delays' else ''
     html=f'''<!doctype html>
 <html lang="zh-Hant"{timetable_attr(root) if kind=='rail-delays' else ''}><head>
@@ -49,17 +53,17 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
 <meta property="og:image" content="{site+image}"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{ld}</script>
 <link rel="stylesheet" href="/css/rail-share.css?v={REV}">
-<link rel="stylesheet" href="/css/rail-pages.css?v={REV}">
-<link rel="stylesheet" href="/css/{kind}.css?v={REV}">
+<link rel="stylesheet" href="/css/rail-pages.css?v={style_rev}">
+<link rel="stylesheet" href="/css/{kind}.css?v={style_rev}">
 <script defer src="/js/rail-share.js?v={REV}"></script>{data_js}
 <script defer src="/js/{kind}.js?v={REV}"></script>
 </head><body class="{kind}">
-<header class="mast"><div>
+<header class="mast{" collection-mast" if collection else ""}"><div>
 <a class="logo" href="/" aria-label="回台灣鐵道首頁"><img alt="" width="34" height="34" src="/icons/icon.svg">台灣鐵道</a>
-<nav aria-label="網站導覽">{nav}</nav>
+<nav aria-label="網站導覽">{nav}</nav>{regions}
 <button type="button" id="sharePage" aria-label="分享連結">{SHARE}分享</button></div></header>
 <main>{body}</main>
-<footer class="tail"><div><a href="/">台灣鐵道首頁</a><a href="/live/">開啟即時地圖</a>{brand('guide','zh')}</div></footer>
+<footer class="tail"><div><a href="/">台灣鐵道首頁</a><a href="/live/">開啟即時地圖</a>{extras}{brand('guide','zh')}</div></footer>
 </body></html>
 '''
     output=Path(root)/path.lstrip('/')/'index.html'
