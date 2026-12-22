@@ -500,28 +500,7 @@ function init3D(buildArt,fleet){
     const tl=new T.MeshBasicMaterial({color:0xfff3d6});
     ribbon(TUN0+10,S1,4,[[-6.15,4.6],[-6.15,4.85]],tl,{}); ribbon(TUN0+10,S1,4,[[RL+6.15,4.85],[RL+6.15,4.6]],tl,{});
     { const f=fr(TUN0); const hw=new T.Mesh(new T.BoxGeometry(RL+30,4,1.6),std({color:0xc8c3b8})); hw.position.set(f.x+f.rx*(RL/2),f.y+8.2,f.z+f.rz*(RL/2)); hw.rotation.y=-f.th; hw.castShadow=true; scene.add(hw);
-      // Powder-coated instrument panel with a recessed grille and captive screws.
-  const panelTex=tex(1024,256,(x,w,h)=>{
-    const g=x.createLinearGradient(0,0,0,h);
-    g.addColorStop(0,BULLET?'#526777':'#45555d');g.addColorStop(.38,'#26363f');g.addColorStop(1,'#151e26');
-    x.fillStyle=g;x.fillRect(0,0,w,h);
-    for(let i=0;i<15000;i++){x.fillStyle=i%2?'#0000001a':'#ffffff10';x.fillRect(rnd(i)*w,rnd(i+627)*h,1,1);}
-    for(const u of [132,298,721,903]){
-      x.fillStyle='#131d22';x.fillRect(u,0,2,h);x.fillStyle='#51616a';x.fillRect(u+2,0,1,h);
-      for(const v of [16,221]){
-        x.fillStyle='#9ca4a4';x.beginPath();x.arc(u-11,v,4,0,7);x.fill();
-        x.fillStyle='#273137';x.fillRect(u-14,v-1,6,2);
-      }
-    }
-    for(let i=0;i<10;i++){
-      x.fillStyle='#53646e';x.fillRect(743,15+8*i,84,5);
-      x.fillStyle='#101b22';x.fillRect(743,15+8*i,84,4);
-    }
-    x.fillStyle='#c2cac6';x.fillRect(182,14,74,27);x.fillStyle='#0e1b23';
-    x.font='bold 16px monospace';x.fillText(TRAIN.key.toUpperCase(),187,33,65);
-  });
-  deskM.map=panelTex;deskM.color.setHex(0xffffff);
-  const lip=new T.Mesh(new T.BoxGeometry(RL+13,1.4,1.8),std({color:0x8246af})); lip.position.set(f.x+f.rx*(RL/2),f.y+7.0,f.z+f.rz*(RL/2)); lip.rotation.y=-f.th; scene.add(lip); }
+      const lip=new T.Mesh(new T.BoxGeometry(RL+13,1.4,1.8),std({color:0x8246af})); lip.position.set(f.x+f.rx*(RL/2),f.y+7.0,f.z+f.rz*(RL/2)); lip.rotation.y=-f.th; scene.add(lip); }
     // 洞口兩側的混凝土翼牆。上方覆土延伸到路塹，避免看穿端牆。
     for(const side of [-1,1]){
       const x=RL/2+side*(RL/2+6.2);
@@ -1722,13 +1701,10 @@ function render(dt){
   });
   // Keep the instruments at the base of the windscreen across aspect ratios.
   const viewFactor=Math.tan(cam.fov*Math.PI/360)/Math.tan(Math.PI/9);
-  const consoleScale=Math.min(1.25,viewFactor);
-  R3.cabUI.group.scale.set(1,consoleScale,1);
-  R3.cabUI.group.position.y=.324*consoleScale-.37*(viewFactor-consoleScale);
   const showCab=!((typeof OG_MODE!=='undefined' && OG_MODE) || window.__snap || S.passenger || S.tour);
   R3.cabUI.group.visible=showCab&&!isN700ST();
   R3.stModel?.cab(showCab&&isN700ST(),controlDt,viewFactor);
-  if(R3.cabUI.group.visible)R3.cabUI.update(controlDt);
+  if(R3.cabUI.group.visible)R3.cabUI.update(controlDt,viewFactor);
   // 鳥群飛行與拍翅
   R3.birds.forEach(g=>{ const u=g.userData; g.position.x+=u.vx*dt; g.position.z+=u.vz*dt; g.rotation.y=Math.atan2(u.vx,u.vz); u.ph+=dt*7; g.children.forEach((l,k)=>{ l.scale.y=0.4+Math.abs(Math.sin(u.ph+k*0.6)); }); });
   // 太陽光暈：只在太陽夠亮、在地平線上時出現

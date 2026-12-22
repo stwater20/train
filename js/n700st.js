@@ -359,7 +359,9 @@ export function highSpeedTrain({T,tex,scene,cam,rail},model){
       for(let i=0;i<30000;i++)rect(x,i%2?'#ffffff17':'#00000010',rnd(i)*w,rnd(i+203)*h,1,1);
     }),true);
     box(panel,fascia,0,0,-.048,3.6,.312,.08);
-    box(panel,hood,0,.16,.008,3.64,.043,.19);
+    // End the lip at the screen glass so it cannot hide the top scale when
+    // looking down at the desk on a portrait phone.
+    box(panel,hood,0,.16,-.03,3.64,.043,.114);
     box(panel,rubber,0,-.149,.01,3.58,.017,.054);
     const table=plate(desk,worktop,0,-.46,-1.066,3.5,.77);
     table.rotation.x=-1.47;
@@ -375,8 +377,8 @@ export function highSpeedTrain({T,tex,scene,cam,rail},model){
     function screen(cx,width,height=.23){
       frame(cx,width,height);
       const map=tex(640,384,()=>{});
-      map.generateMipmaps=false;map.minFilter=T.LinearFilter;
-      plate(panel,paint(map,true),cx,.002,.027,width,height);
+      // Keep circular scales round even in the narrow route and brake bezels.
+      plate(panel,paint(map,true),cx,.002,.027,width,Math.min(height,width*384/640));
       return {x:map.image.getContext('2d'),map};
     }
     const main=screen(0,.408,.248),status=screen(.557,.366),route=screen(.963,.322),brakes=screen(-.613,.356);
@@ -551,20 +553,23 @@ export function highSpeedTrain({T,tex,scene,cam,rail},model){
         route.map.needsUpdate=true;
       }
     }
-    return {desk,update};
+    return {desk,panel,update};
   }
   let consoleST;
   function cab(visible,dt,factor){
     if(!visible&&!consoleST)return;
     consoleST??=buildDesk();
-    const {desk,update}=consoleST;
+    const {desk,panel,update}=consoleST;
     desk.visible=visible;
     if(!visible)return;
-    // At narrow aspect ratios the cab camera has a much wider vertical FOV.
-    // Drop the whole console towards the sill instead of stretching the dials.
-    const scale=Math.min(1.37,factor);
+    // The brake and route screens span x = -.791 … 1.124. Centre their
+    // combined footprint on a narrow windscreen, leaving space for the seal.
+    const compact=clamp((2.6-cam.aspect)/.6,0,1);
+    const scale=1-.045*compact;
     desk.scale.set(scale,scale,1);
+    desk.position.x=-.1665*scale*compact;
     desk.position.y=-.44*(factor-scale);
+    panel.rotation.x=-.24/(factor*factor);
     update(dt);
   }
   return {consist,cab};

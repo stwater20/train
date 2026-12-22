@@ -260,6 +260,8 @@ python3 -m http.server 8000
 
 ## 行車測試
 
+`node tools/test_mobile_cabs.cjs http://127.0.0.1:8128` 用 Playwright 和 Chrome 載入每條主線的所有車種及捷運區間試駕，在五種直橫向手機尺寸檢查儀表投影比例、遮擋、車窗和觸控按鈕。鎖定車種只在測試記憶體中切換。網址後可加截圖目錄與路線代碼，例如 `node tools/test_mobile_cabs.cjs http://127.0.0.1:8128 /tmp/cabs hualien thsr metro-br`。每個尺寸保留該路線最後一種車的畫面。
+
 `node tools/test_tra.cjs http://127.0.0.1:8128` 檢查台鐵四種車長、車尾通過瞬間、重疊限速、閉塞號誌、手機喚呼、三語手冊與江之電解除標。
 
 `node tools/test_cab.cjs http://127.0.0.1:8128` 檢查[駕駛設備圖解](https://train.sectools.tw/cab/)三語頁的全景標記、八張互動圖與練習台。圖解文字與標記座標在 `tools/cab_guide.py`，SVG 繪圖在 `tools/cab_art.py`。若調整練習台的制動力，也要更新 40 km/h 煞停時間示例。練習台使用縮短的遊戲時間，實車請以營運單位資料為準。

@@ -246,10 +246,17 @@ function buildCabDesk({T,tex,cam,FONT}){
     face.texture.needsUpdate=true;
   }
   const ui={group,monKey:'',mcPivot:handles[0].pivot};
-  ui.update=dt=>{
+  ui.update=(dt,viewFactor=1)=>{
     if(profile?.key!==TRAIN.key)switchDesk();
-    const narrow=clamp((2.3-cam.aspect)/.6,0,1);
-    group.scale.x=1-.22*narrow;
+    // Anchor the lower edge to the sill without changing the monitor aspect.
+    // A low panel seen through a wide vertical FOV needs less tilt: otherwise
+    // perspective alone stretches its dials, even with equal X/Y scales.
+    // In a short landscape window leave the lower border clear for attribution.
+    const lift=clamp((210-H)/80,0,1)*.028;
+    group.position.y=.324-.4*(viewFactor-1)+lift;
+    panel.rotation.x=-.225/(viewFactor*viewFactor);
+    const inset=clamp((2.45-cam.aspect)/.45,0,1);
+    for(const {base} of handles)base.position.z=-.993-.15*inset;
     const n=S.phase==='run'?S.notch:-8,limit=currentLimit(),speed=Math.round(S.v*3.6);
     const bc=brakePressure(),alert=S.atpOver||S.atpSig||S.spad||speed>limit+1;
     const station=STATIONS[S.next],clock=fmtClock(BASE_CLOCK+(S.t||0));

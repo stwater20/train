@@ -144,7 +144,7 @@ async function prepareCab(){
     ]) : null;
     const [[,,buildArt],fleet]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
-      THSR||BULLET?import('./n700st.js?v=2026122201'):null,
+      THSR||BULLET?import('./n700st.js?v=2026122212'):null,
       loadCoaches()
     ]);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
