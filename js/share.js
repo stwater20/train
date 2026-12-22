@@ -167,9 +167,9 @@ function makePhoto(){
 }
 async function openPhoto(){
   if(!R3||$('photoModal')) return;
-  const c=makePhoto();
+  const c=makePhoto(),captureState=S;
   const resume=S.phase==='run'&&!S.paused;
-  if(resume){ if(S.film)scenic.pause(); else S.paused=true; }
+  if(resume){ if(S.film)scenic.pause(); else { S.paused=true; if(S.express)zeroTrain.pauseMusic(true); } }
   const m=document.createElement('div'); m.id='photoModal'; m.className='photomodal';
   const url=shareUrl({utm_source:'photo',utm_medium:'social'}), msg=L(`在「${RNAME()}」駕駛室拍的照片 📷 免安裝、瀏覽器就能開的 3D 火車駕駛遊戲`,`Snapped from the cab of the ${RNAME()} 📷 A free 3D train driving game in your browser`,`「${RNAME()}」の運転台から 📷 ブラウザで遊べる無料 3D 電車運転ゲーム`), enc=encodeURIComponent;
   m.innerHTML=`<div class="pm-card"><div class="pm-head"><b>📷 ${L('駕駛室照片','Cab photo','運転台フォト')}</b><button class="btn" id="pmClose" type="button">${L('繼續駕駛','Back to driving','運転に戻る')}</button></div>
@@ -182,7 +182,7 @@ async function openPhoto(){
   document.body.appendChild(m);
   const close=()=>{
     m.remove();
-    if(resume&&S.phase==='run'&&S.paused){ if(S.film)scenic.pause(); else S.paused=false; }
+    if(resume&&S.phase==='run'&&S.paused){ if(S.film)scenic.pause(); else { S.paused=false; if(S.express)zeroTrain.pauseMusic(false); } }
   };
   m.querySelector('#pmClose').onclick=close;
   m.addEventListener('click',e=>{ if(e.target===m) close(); });
@@ -195,7 +195,7 @@ async function openPhoto(){
   sb.onclick=async()=>{ try{ if(file && navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({files:[file],text:msg+'\n'+url}); else await navigator.share({text:msg,url}); }catch(e){} };
   m.querySelector('#pmSave').onclick=()=>{ if(!blob) return; const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=file.name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); };
 
-  if(!S.replay&&!S.liveLink&&typeof unlockAch==='function') unlockAch('photo');
+  if(S===captureState&&!observingRun()&&typeof unlockAch==='function') unlockAch('photo');
 }
 if(typeof ACHS!=='undefined') ACHS.push({id:'photo', icon:'📷', name:L('鐵道攝影師','Rail photographer','鉄道カメラマン'), desc:L('在駕駛室拍一張照片','Take a photo from the cab','運転台から写真を撮る')});
 document.addEventListener('DOMContentLoaded',()=>{ const b=document.getElementById('bShot'); if(b) b.addEventListener('click',openPhoto); });

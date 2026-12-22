@@ -1,0 +1,213 @@
+/* No. 00 — a night service ticket, in both lobby themes. */
+.lobby #ovExpress,.metro-gate #ovExpress{
+ grid-column:1/-1;display:flex;align-items:center;justify-content:flex-start;gap:10px;
+ width:min(100%,365px);min-height:42px;padding:0 12px 0 6px;margin:8px 0 0;overflow:hidden;
+ border:1px solid #2b5963;border-radius:6px;background:linear-gradient(110deg,#112533,#143842);
+ color:#fff5df;box-shadow:inset 0 1px #ffffff16;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;
+ font:600 14px/1.3 var(--f-body);letter-spacing:.02em
+}
+#ovExpress svg{flex:0 1 88px;min-width:44px;max-width:88px;height:34px;transition:transform .32s ease}
+#ovExpress span{color:#b9d7d7;font-size:12px;font-weight:500}
+#ovExpress strong{margin-left:auto;padding:3px 0 3px 12px;color:#7ff5e4;font:italic 800 19px/1.2 system-ui;border-left:1px dashed #739999}
+.lobby #ovExpress:hover{background:#174959;border-color:#23a997}
+#ovExpress:hover svg{transform:translateX(6px)}
+.lobby #ovExpress:active{background:#18636a}
+@media(max-width:720px){
+ .lobby #ovExpress{margin:0;width:100%;min-height:44px}
+}
+@media(max-width:370px){
+ .lobby #ovExpress,.metro-gate #ovExpress{gap:6px;padding-right:8px;font-size:13px}
+ #ovExpress span{font-size:11px}
+ #ovExpress strong{font-size:16px;padding-left:8px}
+}
+#zeroPass,.overlay .zero-card{
+ width:min(428px,100% - 24px);max-width:none;max-height:calc(100dvh - 32px);padding:0;
+ color:#172c34;background:#faf4e6;border:0;border-radius:12px;overflow:auto;text-align:left;
+ box-shadow:0 24px 60px #0006;line-height:1.5;font-family:var(--f-body);letter-spacing:0
+}
+#zeroPass{position:fixed;inset:0;margin:auto}
+#zeroPass::backdrop{background:#071419bb;backdrop-filter:blur(5px)}
+.zero-cover{display:flex;align-items:center;justify-content:space-between;gap:10px;
+ background:linear-gradient(120deg,#0b1b2b 30%,#134854);padding:20px 22px;color:#ffe8b9}
+.zero-cover svg{flex:0 1 48%;min-width:0;max-width:175px}
+.zero-cover div{flex:none}
+.zero-cover small{color:#83e4d5;font:700 12px monospace;letter-spacing:.08em}
+.zero-card #zeroName{font:900 clamp(22px,5vw,30px)/1.3 var(--f-body);letter-spacing:.025em;color:#fff4d6;margin:4px 0 0}
+.zero-body{padding:18px 22px 22px}
+.zero-path,.zero-spec,.zero-buttons,.zero-record{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.zero-path{font-size:clamp(17px,4.5vw,22px);font-weight:800;line-height:1.25}
+.zero-path span{overflow-wrap:anywhere}
+.zero-path span:last-child{text-align:right}
+.zero-path i{flex:1;border-top:2px solid #17746f;position:relative;min-width:22px}
+.zero-path i:after,.zero-path i:before{content:"";position:absolute;width:6px;height:6px;border:2px solid #17746f;background:#faf4e6;border-radius:50%;top:-6px}
+.zero-path i:after{right:0}
+.zero-spec{color:#45606a;font-size:14px;margin-top:10px}
+.zero-spec b{font:700 16px monospace;color:#116163;white-space:nowrap}
+.overlay .zero-body p{font-size:15px;line-height:1.6;margin:14px 0 0;color:#172c34}
+.overlay .zero-body .zero-note{font-size:13px;color:#505f62;margin-top:8px}
+.zero-record{padding:14px 0;border-block:1px solid #bdc5ba;margin:16px 0 0;font-size:12px;font-weight:600}
+.zero-record div+div{text-align:right}
+.zero-record b{display:block;font:800 clamp(20px,6vw,30px) monospace;letter-spacing:-.04em}
+.zero-card .zero-buttons{border-top:1px dashed #8e998d;padding-top:16px;margin-top:18px;gap:8px;flex-wrap:wrap}
+.zero-card .zero-buttons button{flex:1 1 auto;font:700 14px var(--f-body);min-height:44px;padding:6px 8px;background:none;color:#1b3944;border:1px solid #9baba4;border-radius:6px;cursor:pointer}
+.zero-card .zero-buttons .zero-go{background:#153845;color:#fef9ed;border-color:#153845}
+.zero-buttons button:hover,.zero-buttons button:focus-visible{outline:2px solid #14857e;outline-offset:1px}
+.zero-card .zero-buttons button[aria-pressed=true]{color:#155c55;background:#d5ece3;border-color:#89b0a2}
+body.zero-run #tripStrip{background:var(--z-ink);border-left-color:var(--z-hot);color:var(--z-hot);gap:10px}
+body.zero-run #tripStrip #zeroStatus{flex:none;color:#e0fbf6;font-variant-numeric:tabular-nums}
+#zeroBar{display:block;flex:1;height:7px;background:linear-gradient(90deg,var(--z-hot) var(--charge),#524948 var(--charge));mask:repeating-linear-gradient(110deg,black 0 6px,transparent 6px 8px)}
+body.zero-run .hud .hud-lim{border:1px solid #6fdfcf;min-width:55px;border-radius:5px;color:#91f7e4;background:#0b252f;font:bold 14px monospace}
+body.zero-run .hud-lim:before{display:none}
+body.zero-run .stopscale .lbls,body.zero-run .accbar .scale{display:none}
+body.zero-run .stopscale .bar{background:#214b52}
+body.zero-run .stopscale .ptr{border-top-color:#69eed6}
+body.zero-run .hud-spd b{font-size:clamp(17px,5vw,22px)}
+body.zero-run .hud-dist b{font-size:16px}
+body.zero-run .hud-row:first-child{gap:6px}
+@media(prefers-reduced-motion:reduce){#ovExpress:hover svg{transform:none}}
+
+/* Power selection and the conductor's stamp on a completed ticket. */
+#zeroPass .zero-options{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:7px;margin:14px 0}
+#zeroPass .zero-options button{
+ background:transparent;color:#25474f;border:1px solid #9baba4;border-radius:5px;min-height:42px;
+ padding:4px 12px;font:800 18px/1.1 system-ui;cursor:pointer
+}
+#zeroPass .zero-options [aria-pressed=true]{background:#153845;color:#bff8e6;border-color:#153845}
+#zeroPass .zero-options [data-power="100"][aria-pressed=true]{background:#392749;color:#ffe1a0;border-color:#392749}
+#zeroPass .zero-options [disabled]{cursor:default;border-style:dashed;color:#686860;opacity:1}
+#zeroPass .zero-options small{font-size:13px;color:#685334;text-wrap:balance;line-height:1.4;padding-left:4px}
+#zeroPass .zero-song{
+ display:flex;align-items:center;gap:12px;border-block:1px solid #c8cdc3;
+ padding:10px 0;color:#192e36;font-size:14px
+}
+#zeroPass .zero-song label{display:grid;min-width:0;cursor:pointer}
+#zeroPass .zero-song a{margin-left:auto;white-space:nowrap;color:#0d6863;font-size:13px;font-weight:600;padding:10px 0;text-decoration:underline}
+#zeroPass .zero-song input{margin:0;width:19px;height:19px;flex:none;accent-color:#11736b}
+#zeroPass .zero-song small{color:#52676a;font-size:12px}
+.zero-awards{margin-top:14px;border-block:2px solid #aa471b;padding:8px 0;color:#933810;font-size:14px;font-weight:600}
+.zero-awards span{text-wrap:balance}
+.zero-awards strong{display:block;letter-spacing:.04em;font:900 22px/1.4 var(--f-body)}
+@media(max-width:380px),(max-height:640px){
+ .zero-card .zero-body,.zero-card .zero-cover{padding:12px 14px}
+ #zeroPass .zero-options button{padding:4px 8px}
+ #zeroPass .zero-options small{font-size:12px}
+ .zero-card .zero-buttons{gap:5px;margin-top:10px;padding-top:10px}
+ .zero-card .zero-buttons button{font-size:13px;padding-inline:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .zero-awards{animation:zeroStamp .34s cubic-bezier(.33,.84,.35,1.2) both}
+}
+@keyframes zeroStamp{from{opacity:0;transform:scale(1.15) rotate(-4deg)}}
+
+/* Two slip doors, a route stencil and a traction test. The sequence only
+   covers the glass. The real controls remain available throughout. */
+body.zero-run{--z-ink:#0e0c0c;--z-hot:#ff5027;--z-paper:#ffe6bd;--z-console:#91f6cf}
+body.zero-century{--z-ink:#120e1c;--z-hot:#ffbe51;--z-paper:#fff2ce;--z-console:#d5bdff}
+#zeroLaunch{
+ position:absolute;inset:0;grid-area:1/1/2/2;z-index:9;width:100%;height:100%;
+ display:flex;flex-direction:column;justify-content:center;align-items:stretch;
+ color:var(--z-hot);background:var(--z-ink);padding:0 6%;margin:0;border:none;overflow:hidden;
+ border-radius:0;cursor:pointer;container-type:size;letter-spacing:normal;
+ animation:zeroIgnition 2.25s both;isolation:isolate
+}
+#zeroLaunch::before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:repeating-linear-gradient(0deg,#0000 0 3px,#ffffff09 3px 4px),linear-gradient(104deg,#0000 72%,#ffffff07 72%);
+}
+#zeroLaunch .zero-fence{
+ position:absolute;inset:4% 0 auto;height:8%;border-block:1px solid var(--z-hot);padding-block:.75cqh;
+ background:repeating-linear-gradient(118deg,var(--z-hot) 0 3cqh,transparent 3cqh 5cqh) content-box;
+ animation:zeroSlide .45s cubic-bezier(.15,.92,.27,1) both
+}
+#zeroLaunch .zero-fence:last-child{top:auto;bottom:4%;transform:rotate(180deg);animation-name:zeroReverse}
+#zeroLaunch .zero-sys,#zeroLaunch .zero-ready{
+ display:flex;align-items:center;justify-content:space-between;gap:2cqw;
+ font:bold clamp(9px,min(3.6cqw,4.8cqh),24px)/1.2 "SFMono-Regular",Consolas,monospace;
+ letter-spacing:.06em;white-space:nowrap
+}
+#zeroLaunch .zero-sys{animation:zeroCut .28s .13s steps(7) both}
+#zeroLaunch .zero-sys i{font:inherit;color:var(--z-paper);letter-spacing:.14em}
+#zeroLaunch .zero-code{
+ display:flex;justify-content:space-between;align-items:stretch;white-space:nowrap;gap:2cqw;
+ margin:3cqh 0;line-height:1
+}
+#zeroLaunch .zero-code b{
+ display:flex;align-items:center;justify-content:center;flex:1;
+ font:900 min(16.4cqw,32cqh)/1.2 "Songti TC","Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK TC",serif;
+ letter-spacing:-.04em;-webkit-text-stroke:.012em;transform:scaleY(1.18);
+ animation:zeroCut .34s .25s cubic-bezier(.48,.02,.39,1) both
+}
+:lang(en) #zeroLaunch .zero-code b{font:900 min(8.4cqw,17cqh)/1.1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.03em;word-spacing:.08em;transform:scaleY(1.6)}
+#zeroLaunch .zero-code strong{
+ display:flex;justify-content:center;align-items:center;width:32%;color:var(--z-ink);
+ background:var(--z-hot);font:1000 min(12.5cqw,26cqh)/1.35 Impact,"Arial Narrow",system-ui;
+ letter-spacing:.01em;padding-right:.01em;animation:zeroLock .27s .6s cubic-bezier(.23,1,.32,1) both
+}
+.zero-century #zeroLaunch .zero-code strong{font-size:min(10.5cqw,21cqh)}
+#zeroLaunch .zero-ready{color:var(--z-console);animation:zeroCut .32s .79s steps(8) both}
+#zeroLaunch .zero-ready i{
+ flex:1;height:min(3.6cqw,4.6cqh);
+ background:linear-gradient(90deg,var(--z-console) 50%,#ffffff21 50%) 100% 0/200% 100%;
+ mask:repeating-linear-gradient(90deg,#000 0 3%,transparent 3% 4%);
+ animation:zeroCharge .5s .87s steps(25) both
+}
+@container (aspect-ratio < 6/5){
+ #zeroLaunch .zero-code{flex-direction:column;align-items:stretch;margin:5cqh 0;gap:4cqh}
+ #zeroLaunch .zero-code b{font-size:min(25cqw,21cqh)}
+ :lang(en) #zeroLaunch .zero-code b{font-size:min(13.3cqw,12cqh);margin-block:4cqh}
+ #zeroLaunch .zero-code strong,.zero-century #zeroLaunch .zero-code strong{width:100%;font-size:min(23cqw,14cqh);line-height:1.1}
+ #zeroLaunch .zero-fence{height:6%}
+}
+@keyframes zeroSlide{from{translate:-45% 0}}
+@keyframes zeroReverse{from{translate:45% 0}}
+@keyframes zeroCut{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(-10% 0)}}
+@keyframes zeroLock{from{opacity:0;transform:scale(1.4)}}
+@keyframes zeroCharge{to{background-position:0 0}}
+@keyframes zeroIgnition{
+ 0%{clip-path:inset(46% 0)}
+ 8%,83%{clip-path:inset(0)}
+ 100%{clip-path:inset(50% 0)}
+}
+body.zero-run #tripStrip b{color:var(--z-paper)}
+body.zero-run #tripStrip #zeroStatus.sonic{color:var(--z-ink);background:var(--z-console);padding:0 5px;font-weight:800}
+body.playing.zero-run #bDoor:not(.ready){
+ color:var(--z-ink);border-color:var(--z-paper);
+ background:linear-gradient(110deg,transparent 93%,#0002 93% 95%,transparent 95% 97%,#0002 97%),var(--z-hot)
+}
+body.playing.zero-run #bDoor:not(.ready) kbd{color:var(--z-ink)}
+body.playing.zero-run #bDoor:not(.ready):active{background:var(--z-paper)}
+@media(prefers-reduced-motion:reduce){#zeroLaunch{display:none}}
+
+
+/* The intrusion is a simulator cue, confined to the windscreen. */
+#zeroAlert{
+ position:absolute;inset:0;grid-area:1/1/2/2;z-index:8;container-type:size;
+ pointer-events:none;display:flex;justify-content:center;align-items:flex-start;
+ --alert:#ff8052
+}
+#zeroAlert.isolated{--alert:#78f8cb}
+#zeroAlert .zero-alarm{
+ pointer-events:auto;position:relative;display:grid;align-items:center;
+ grid-template-columns:auto 1fr auto;column-gap:12px;row-gap:5px;
+ color:#fff4da;background:#100f15f7;border:1px solid var(--alert);
+ margin-top:clamp(2px,6cqh,52px);width:min(96%,520px);padding:10px 14px 13px;
+ box-shadow:0 5px 17px #0005;text-align:left;line-height:1.3
+}
+.zero-alarm span,.zero-alarm time{color:var(--alert);font:700 clamp(12px,3.5cqw,16px)/1.1 monospace}
+.zero-alarm time{text-align:right}
+.zero-alarm strong{font:900 clamp(16px,4.8cqw,24px)/1.25 var(--f-body);color:var(--alert)}
+.zero-alarm small{grid-column:1/3;font:600 clamp(12px,3.5cqw,16px)/1.3 var(--f-body)}
+.zero-alarm .zero-reclaim{
+ min-height:42px;padding:5px 12px;background:var(--alert);color:#121117;
+ cursor:pointer;border:0;white-space:nowrap;font:800 15px/1.2 var(--f-body)
+}
+.zero-alarm i{
+ position:absolute;inset:auto 0 0;height:5px;background:var(--alert);
+ transform-origin:left;transform:scaleX(var(--remaining,1))
+}
+@container (width < 450px) or (height < 165px){
+ #zeroAlert .zero-alarm{column-gap:6px;row-gap:2px;padding:5px 9px 9px}
+ .zero-alarm strong{grid-column:1/3}
+ .zero-alarm span{display:none}
+ .zero-alarm .zero-reclaim{padding-inline:8px;font-size:14px}
+}

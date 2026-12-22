@@ -140,7 +140,7 @@ function resistorMotor(kmh,eff,braking){
 function audioTick(dt){
   if(!AU.ready || !sfxOn) return;
   if(AU.stock!==TRAIN)auRetune();
-  const run=S.phase==='run' && !S.paused && !S.coachHold, v=run?S.v:0, kmh=v*3.6, eff=run?S.eff:0;
+  const run=S.phase==='run' && !S.paused && !S.coachHold, v=run?(S.express?zeroTrain.sensorySpeed():S.v):0, kmh=v*3.6, eff=run?S.eff:0;
   const sheltered=railAtmosphere.inside(S.pos-(S.passenger?14:0));
   const wet=sheltered?0:rainLevel();
   const pass=railAtmosphere.passing();

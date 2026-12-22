@@ -26,7 +26,7 @@ button{font:inherit;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 20px;flex-wrap:wrap}
-.brand h1{font-family:var(--f-display);font-weight:400;font-size:clamp(22px,3vw,30px);margin:0;letter-spacing:.06em;line-height:1.1;text-wrap:balance}
+.brand :is(h1,.cab-title){font-family:var(--f-display);font-weight:400;font-size:clamp(22px,3vw,30px);margin:0;letter-spacing:.06em;line-height:1.1;text-wrap:balance}
 .brand p{margin:2px 0 0;color:var(--muted);font-size:13px;text-wrap:balance}
 .meters{display:flex;gap:22px}
 .meter{display:grid;gap:0}
@@ -319,7 +319,7 @@ html[lang="ja"] .btns .btn{white-space:nowrap;font-size:13.5px}
   body.playing .app{height:calc(100dvh - 12px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));grid-template-rows:auto minmax(0,1fr) auto auto;gap:6px}
   body.playing .top{flex-wrap:nowrap;align-items:center;gap:8px}
   body.playing .brand p{display:none}
-  body.playing .brand h1{font-size:16px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.playing .brand :is(h1,.cab-title){font-size:16px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body.playing .brand{min-width:0}
   body.playing .meters{gap:5px;align-items:center;flex:none}
   body.playing .meter .lab{font-size:10px;line-height:1.25}
@@ -364,7 +364,7 @@ html[lang="ja"] .btns .btn{white-space:nowrap;font-size:13.5px}
   body.playing .app{max-width:none;height:calc(100dvh - 12px - env(safe-area-inset-bottom) - env(safe-area-inset-top));grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top" "stage ctrl" "route ctrl";gap:6px 10px}
   body.playing .top{grid-area:top;flex-wrap:nowrap;align-items:center}
   body.playing .brand p{display:none}
-  body.playing .brand h1{font-size:16px}
+  body.playing .brand :is(h1,.cab-title){font-size:16px}
   body.playing .meter b{font-size:15px}
   body.playing #bPause2{display:inline-flex;align-items:center;justify-content:center;min-width:34px}
   body.playing .stage{grid-area:stage;min-height:0;height:100%}
@@ -665,8 +665,8 @@ body.hack .meter b{color:#3dff7a;text-shadow:0 0 8px rgba(61,255,122,.5)}
 .brand svg{grid-row:1/3;width:44px}
 #hTitle span:not(:first-child){display:none}
 .hud-spd .warn{color:var(--brake)}
-.brand h1,.brand p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand h1{font:750 20px/1.3 var(--f-body);letter-spacing:.02em}
+.brand :is(h1,.cab-title),.brand p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand :is(h1,.cab-title){font:750 20px/1.3 var(--f-body);letter-spacing:.02em}
 .brand p{line-height:1.25}
 .meters{align-items:center;gap:8px;flex:none}
 .helpbtn{display:inline-flex;align-items:center;justify-content:center;align-self:center;min-width:36px;gap:7px;padding:5px;border-radius:5px;background:none}
@@ -787,7 +787,7 @@ body.tour .hud-next{max-width:none}
 }
 @media(max-width:640px) and (orientation:portrait){
   body.playing .route{margin-inline:6%;height:33px}
-  body.playing .brand h1{font-size:14px;text-wrap:balance;white-space:normal;line-height:1.15}
+  body.playing .brand :is(h1,.cab-title){font-size:14px;text-wrap:balance;white-space:normal;line-height:1.15}
   #hTitle span:first-child{display:none}
   #hTitle span:nth-child(2){display:inline}
   body.playing .btns{grid-template-rows:repeat(3,clamp(38px,5.5dvh,50px))}
@@ -826,4 +826,4 @@ body.tour .hud-next{max-width:none}
   body.playing .brand{display:flex;align-items:center;gap:5px}
   #cabHome svg{width:32px}
 }
-@media(max-width:460px){body.playing .brand h1{display:none}}
+@media(max-width:460px){body.playing .brand :is(h1,.cab-title){display:none}}

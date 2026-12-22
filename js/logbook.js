@@ -166,7 +166,7 @@ const runBook=(()=>{
   }
   function start(options){
     record=null;
-    if(S.tour||S.tut||S.practice||S.liveLink||ROUTE.metro)return;
+    if(S.express||S.tour||S.tut||S.practice||S.liveLink||ROUTE.metro)return;
     plan(options);
     record={version:1,route:routeId(),env:ENV.key,train:TRAIN.key,samples:[],interval:.5,completed:false};
     sample(true);
@@ -271,7 +271,7 @@ const runBook=(()=>{
       }).join('')}</div>`;
   }
   function photo(canvas){
-    if(S.phase!=='run'||S.replay||ROUTE.metro||S.liveLink)return '';
+    if(S.phase!=='run'||S.express||S.replay||ROUTE.metro||S.liveLink)return '';
     const stop=[...spots()].sort((a,b)=>Math.abs(a[0]-S.pos)-Math.abs(b[0]-S.pos))[0];
     if(!stop)return '';
     const delta=Math.round(Math.abs(stop[0]-S.pos));

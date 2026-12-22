@@ -5,11 +5,19 @@
 const gcv=document.getElementById('gauge'), g=gcv.getContext('2d');
 const gaugeMax=THSR?350:ROUTE.lineMax<=40?40:ROUTE.lineMax<=60?60:120;
 const dialStart=Math.PI*.75, dialEnd=Math.PI*2.25;
-const dialAngle=v=>dialStart+(dialEnd-dialStart)*clamp(v/gaugeMax,0,1);
+const dialAngle=(v,max)=>dialStart+(dialEnd-dialStart)*clamp(v/max,0,1);
+// 共用的高速刻度留一段紅區，速度數字仍以實際 km/h 顯示。
+function expressScale(limit){
+  const major=limit<=3000?500:limit<=7000?1000:limit<=16000?2000:5000;
+  return {major,max:(Math.floor(limit/major)+1)*major};
+}
 
-// 3D 駕駛台和螢幕儀表共用刻度。靜態錶面只需在尺寸改變時重畫。
-function paintDialFace(ctx,size){
-  const r=size/2, step=gaugeMax===40?1:5, major=THSR?50:gaugeMax===40?5:10;
+// 靜態錶面只需在尺寸或量程改變時重畫。
+function paintDialFace(ctx,size,scale){
+  const r=size/2, max=scale?.max??gaugeMax;
+  const major=scale?.major??(THSR?50:max===40?5:10);
+  const step=scale?major/5:max===40?1:5;
+  const interval=scale?major:THSR?50:max===120?20:10;
   ctx.save();
   ctx.translate(r,r);
   ctx.scale(r/100,r/100);
@@ -26,30 +34,34 @@ function paintDialFace(ctx,size){
   ctx.beginPath(); ctx.arc(0,0,90,dialStart,dialEnd); ctx.stroke();
   ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.font='bold 11px Arial, sans-serif';
-  for(let v=0;v<=gaugeMax;v+=step){
-    const angle=dialAngle(v), x=Math.cos(angle), y=Math.sin(angle), long=v%major===0;
+  for(let v=0;v<=max;v+=step){
+    const angle=dialAngle(v,max), x=Math.cos(angle), y=Math.sin(angle), long=v%major===0;
     ctx.strokeStyle=long?'#f0f4f6':'#8ea4b4'; ctx.lineWidth=long?1.8:1;
     ctx.beginPath(); ctx.moveTo(x*86,y*86); ctx.lineTo(x*(long?75:81),y*(long?75:81)); ctx.stroke();
-    if(v%(THSR?50:gaugeMax===120?20:10)===0){
-      ctx.fillStyle='#d5dfe7'; ctx.fillText(v,x*61,y*61);
+    if(v%interval===0){
+      ctx.fillStyle='#d5dfe7'; ctx.fillText(scale?v/1000:v,x*61,y*61);
     }
   }
+  if(scale)ctx.fillText('×1000',0,-27);
   ctx.fillStyle='#060e12';ctx.fillRect(-34,24,68,36);
   ctx.strokeStyle='#324550';ctx.strokeRect(-34,24,68,36);
   ctx.fillStyle='#aabcca'; ctx.font='11px Arial, sans-serif'; ctx.fillText('km/h',0,74);
   ctx.restore();
 }
 const dialFace=document.createElement('canvas');
+let dialFaceMax;
 function brakePressure(){return S.phase==='run'? Math.round(Math.max(0,-S.curF)/ROUTE.ebDecel*440) : 440;}
 function drawGauge(lim){
   const width=gcv.clientWidth;
   if(!width) return;
   const size=Math.round(width*Math.min(2,window.devicePixelRatio||1));
-  if(dialFace.width!==size||dialFace.height!==size){
+  const scale=S.express?expressScale(lim):null, max=scale?.max??gaugeMax;
+  if(dialFace.width!==size||dialFace.height!==size||dialFaceMax!==max){
     gcv.width=gcv.height=dialFace.width=dialFace.height=size;
-    paintDialFace(dialFace.getContext('2d'),size);
+    paintDialFace(dialFace.getContext('2d'),size,scale);
+    dialFaceMax=max;
   }
-  const kmh=S.v*3.6, a=dialAngle(kmh), limit=dialAngle(lim);
+  const kmh=S.v*3.6, a=dialAngle(kmh,max), limit=dialAngle(lim,max);
   const color=kmh>lim+1?'#ff765d':'#ffb23e';
   g.clearRect(0,0,size,size); g.drawImage(dialFace,0,0);
   g.save(); g.translate(size/2,size/2); g.scale(size/200,size/200);
@@ -57,7 +69,9 @@ function drawGauge(lim){
   g.strokeStyle='#cf5042'; g.beginPath(); g.arc(0,0,90,limit,dialEnd); g.stroke();
   g.strokeStyle=color; g.beginPath(); g.arc(0,0,90,dialStart,a); g.stroke();
   g.fillStyle=color; g.textAlign='center'; g.textBaseline='middle';
-  g.font='bold 33px "Share Tech Mono",monospace'; g.fillText(Math.round(kmh),0,42);
+  const speed=Math.round(kmh);
+  g.font='bold '+(speed>=10000?21:speed>=1000?26:33)+'px "Share Tech Mono",monospace';
+  g.fillText(speed,0,42,63);
   g.rotate(a); g.beginPath(); g.moveTo(86,0); g.lineTo(-11,3); g.lineTo(-11,-3); g.closePath(); g.fill();
   g.beginPath(); g.arc(0,0,6,0,Math.PI*2); g.fill();
   g.fillStyle='#18232e'; g.beginPath(); g.arc(0,0,3,0,Math.PI*2); g.fill();
@@ -76,6 +90,7 @@ function hud(now){
   const lim=currentLimit();
   drawGauge(lim);
   if(now-lastHud<90) return; lastHud=now;
+  if(S.express){if(S.phase==='run')zeroTrain.hud();return;}
   const note=traLimitNotice(lim);
   serviceHud(note);
   el.clock.textContent=fmtClock(BASE_CLOCK+S.t);

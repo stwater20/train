@@ -83,7 +83,7 @@ function lobbyHeader(){
   return `<header class="lobby-head"><div class="platform">
     <a class="lobby-logo" href="${lobbyURL(LANG)}" aria-label="${homeLabel}" title="${homeLabel}">
       <svg class="rail-symbol" aria-hidden="true" viewBox="0 0 64 60"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>
-      <div>${brand}<small>${LANG==='en'?'TAIWAN & JAPAN':'TRAIN SIMULATOR'}</small></div>
+      <div>${window.FORCE_ROUTE||ROUTE.metro?brand:`<h1>${brand}</h1>`}<small>${LANG==='en'?'TAIWAN & JAPAN':'TRAIN SIMULATOR'}</small></div>
     </a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="lobbyLinks" id="navToggle"><i></i>${menu}</button>
     <nav class="station-nav" id="lobbyLinks" aria-label="${menu}">
@@ -161,13 +161,14 @@ function scenery(){
 }
 
 function heroHTML(){
+  const heading=window.FORCE_ROUTE?'h1':'h2';
   return `<section class="journey" data-line="${ROUTE.key}" data-env="${ENV.key}">
     ${scenery()}
     <div class="platform"><div class="journey-copy">
       <div class="line-code"><b>${REGION} ${LINE_NO}</b>${regionName(REGION)}<span></span>${LINE_AREA}
         <button type="button" data-dialog="lines" class="pick-line" aria-haspopup="dialog">${L('換路線','Routes','路線変更')}${liIcon('down')}</button>
       </div>
-      <div class="line-title"><h1>${LINE_NAME}</h1>${postmark()}</div>
+      <div class="line-title"><${heading}>${LINE_NAME}</${heading}>${postmark()}</div>
       <div class="termini"><span>${stName(STATIONS[0])}</span><small>${L('至','to','〜')}</small><span>${stName(STATIONS.at(-1))}</span></div>
       <div class="line-stats">
         <button type="button" data-dialog="stops" title="${lobbyLabel.stops}">${liIcon('station')}${STATIONS.length} ${L('站','stations','駅')}</button>
@@ -184,6 +185,7 @@ function heroHTML(){
         <button type="button" id="ovFilm" title="${L('全景自動放映','Watch the scenery','車窓を楽しむ')}">${liIcon('film')}${L('電影模式','Cinema','シネマ')}</button>
         <button type="button" id="ovTour" title="${L('自動駕駛，沿途欣賞風景','Ride along with automatic driving','自動運転で沿線の景色を楽しめます')}">${liIcon('tour')}${L('觀光模式','Sightseeing','観光モード')}</button>
       </div>
+      ${zeroTrain.button()}
       <p id="cabError" role="alert" hidden></p>
     </div></div>
     <button type="button" id="sceneMotion"></button>
@@ -540,6 +542,7 @@ function showLobby(){
           ${L('小額贊助','Make a small donation','少額で応援')}
         </a>
       </div>
+      <nav class="edition-links" aria-label="Language"></nav>
       <button data-dialog="about" type="button">${lobbyLabel.about}</button>
       <a href="${LANG_PATH[LANG]}privacy/">${L('遊戲資料與隱私','Game data & privacy','ゲームデータとプライバシー')}</a>
       <a href="${projectHost}/privacy-policy" target="_blank" rel="noopener">${L('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
@@ -552,8 +555,38 @@ function showLobby(){
       <header><h2 id="lobbyHeading"></h2><button type="button" aria-label="${L('關閉','Close','閉じる')}">${SICON.close}</button></header>
       <div id="lobbyPanel"></div>
     </dialog>`;
-  const note=document.querySelector('.app .route-note');
-  if(note)ovCard.querySelector('.lobby-note').append(note.cloneNode(true));
+  // Reuse the localized HTML so the lobby and the no-script edition
+  // show the same route information and answer the same questions.
+  const intro=ovCard.querySelector('.lobby-note');
+  const about=document.querySelector('.app .about');
+  if(about){
+    const guide=document.createElement('section');
+    guide.className='line-intro';
+    for(const node of about.querySelectorAll(':scope > h2:first-child, :scope > p:first-of-type'))guide.append(node.cloneNode(true));
+    intro.append(guide);
+    const note=about.querySelector('.route-note');
+    if(note)intro.append(note.cloneNode(true));
+    const faq=about.querySelector('.faq');
+    if(faq){
+      const list=document.createElement('section');
+      list.className='lobby-faq';
+      const title=document.createElement('h2');
+      title.textContent=faq.previousElementSibling.textContent;
+      list.append(title);
+      for(const question of faq.querySelectorAll('dt')){
+        const item=document.createElement('details'),label=document.createElement('summary'),answer=document.createElement('p');
+        label.textContent=question.textContent;
+        answer.textContent=question.nextElementSibling.textContent;
+        item.append(label,answer);list.append(item);
+      }
+      intro.append(list);
+    }
+  }
+  for(const link of document.querySelectorAll('.app .seolinks a[hreflang]')){
+    const a=link.cloneNode(true);
+    if(a.hreflang===document.documentElement.lang)a.setAttribute('aria-current','page');
+    ovCard.querySelector('.edition-links').append(a);
+  }
   updateDeparture();
   bindCatalogue();
   syncSound();
@@ -579,6 +612,7 @@ function showLobby(){
   $('ovTut').onclick=startTutorial;
   $('ovTour').onclick=()=>startTour();
   $('ovFilm').onclick=()=>startTour(false,true);
+  $('ovExpress').onclick=zeroTrain.open;
   $('ovRide').onclick=()=>startTour(true);
   if(request && !trainUnlocked(request)){
     openLobbyDialog('train');

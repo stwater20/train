@@ -22,12 +22,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=Share+Tech+Mono&display=swap">
-<link rel="stylesheet" href="/css/style.css?v=2026122113">
-<link rel="stylesheet" href="/css/lobby.css?v=2026122204">
+<link rel="stylesheet" href="/css/style.css?v=2026122213">
+<link rel="stylesheet" href="/css/lobby.css?v=2026122213">
 <link rel="stylesheet" href="/css/trip.css?v=2026122201">
 <link rel="stylesheet" href="/css/scenic-music.css?v=2026122203">
-<link rel="stylesheet" href="/css/desk.css?v=2026122212">
+<link rel="stylesheet" href="/css/desk.css?v=2026122213">
+<link rel="stylesheet" href="/css/express.css?v=2026122213">
+<link rel="stylesheet" href="/css/zero-player.css?v=2026122213">
 <link rel="stylesheet" href="/css/logbook.css?v=2026122203">
+<noscript><style>
+#loading,#ov,.app>.top .meters,.app>:not(.top,.about,.seolinks,.foot){display:none!important}
+body{height:auto;overflow:auto}
+.app>.top,.app>.top .brand{display:block;height:auto}
+.app>.about{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.app>.about>*{min-width:0}
+.app>.seolinks ul{min-width:0}
+.app>.top .brand :is(h1,p){display:block;white-space:normal}
+</style></noscript>
 <link rel="stylesheet" href="/css/metro.css?v=2026122101">
 <!--LOCALES--><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/ja/metro-labels.js?v=2026122101"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
 </head>
@@ -121,7 +132,7 @@
   <header class="top">
     <div class="brand">
       <h1 id="hTitle">列車駕駛模擬器</h1>
-      <p id="hSub">花東線・阿里山小火車・台北捷運・機場捷運・江之電・京急・京葉線 3D 駕駛遊戲</p>
+      <p id="hSub">台鐵、台灣高鐵、捷運、江之電與新幹線等 12 條台日路線的 3D 駕駛遊戲</p>
     </div>
     <div class="meters">
       <button class="helpbtn" id="bRide" type="button" aria-label="乗客視点"></button>
@@ -213,19 +224,19 @@
 
 
 <script>window.FORCE_LANG="ja"</script><script src="/js/ja/metro-network.js?v=2026122101"></script>
-<script src="/js/metro-run.js?v=2026122201"></script>
+<script src="/js/metro-run.js?v=2026122213"></script>
 <script src="/js/metro-platform.js?v=2026121706"></script>
 <script src="/js/metro-scene.js?v=2026121706"></script>
 <script src="/js/tokyo-track.js?v=2026122203"></script>
 <script src="/js/thsr-track.js?v=2026122113"></script>
-<script src="/js/data.js?v=2026122203"></script>
+<script src="/js/data.js?v=2026122213"></script>
 <script src="/js/vehicle-sources.js?v=2026122203"></script>
-<script src="/js/help.js?v=2026122211"></script>
-<script src="/js/game.js?v=2026122211"></script>
-<script src="/js/extras.js?v=2026122206"></script>
-<script src="/js/share.js?v=2026122203"></script>
+<script src="/js/help.js?v=2026122213"></script>
+<script src="/js/game.js?v=2026122213"></script>
+<script src="/js/extras.js?v=2026122213"></script>
+<script src="/js/share.js?v=2026122213"></script>
 <script src="/js/drive.js?v=2026122211"></script>
-<script src="/js/scenic-music.js?v=2026122203"></script>
+<script src="/js/scenic-music.js?v=2026122213"></script>
 <script src="/js/scenic.js?v=2026122203"></script>
 <script src="/js/tour.js?v=2026122203"></script>
 <script src="/js/more.js?v=2026122113"></script>
@@ -233,22 +244,23 @@
 <script src="/js/ads.js?v=2026122113"></script>
 <script src="/js/site.js?v=2026122203"></script>
 <script src="/js/tutorial.js?v=2026122211"></script>
-<script src="/js/audio.js?v=2026122203"></script>
+<script src="/js/audio.js?v=2026122213"></script>
 <script src="/js/platform.js?v=2026122203"></script>
 <script src="/js/rail-art.js?v=2026122203"></script>
 <script src="/js/thsr-scene.js?v=2026122203"></script>
-<script src="/js/cab-styles.js?v=2026122212"></script>
+<script src="/js/cab-styles.js?v=2026122213"></script>
 <script src="/js/picture-train.js?v=2026122203"></script>
-<script src="/js/render3d.js?v=2026122212"></script>
-<script src="/js/hud.js?v=2026122211"></script>
-<script src="/js/service.js?v=2026122211"></script>
+<script src="/js/render3d.js?v=2026122213"></script>
+<script src="/js/hud.js?v=2026122213"></script>
+<script src="/js/service.js?v=2026122213"></script>
 <script src="/js/rail-scene.js?v=2026122115"></script>
 <script src="/js/career.js?v=2026122203"></script>
-<script src="/js/lobby.js?v=2026122206"></script>
-<script src="/js/passenger.js?v=2026122203"></script>
-<script src="/js/atmosphere.js?v=2026122203"></script>
+<script src="/js/lobby.js?v=2026122213"></script>
+<script src="/js/passenger.js?v=2026122213"></script>
+<script src="/js/atmosphere.js?v=2026122213"></script>
 <script src="/js/live-link.js?v=2026122204"></script>
-<script src="/js/logbook.js?v=2026122211"></script>
-<script src="/js/main.js?v=2026122212"></script>
+<script src="/js/logbook.js?v=2026122213"></script>
+<script src="/js/express.js?v=2026122213"></script>
+<script src="/js/main.js?v=2026122213"></script>
 </body>
 </html>

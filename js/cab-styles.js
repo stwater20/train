@@ -129,24 +129,37 @@ function buildCabDesk({T,tex,cam,FONT}){
     group.name='driver-'+TRAIN.key;
     profile={key:TRAIN.key,family,dual,classic,steam};
   }
-  function dial(c,value,max,ivory,pressure){
-    const x=192,y=112;
+  function dial(c,value,ivory,pressure,limit){
+    const scale=S.express&&!pressure?expressScale(limit):null;
+    const max=pressure?600:scale?.max??gaugeMax;
+    const ticks=scale?5*max/scale.major:40;
+    const x=scale?117:192,y=112;
     rect(c,0,0,384,224,profile.steam?'#2e2721':'#263236');
     const light=profile.steam?'#ba945e':'#879596';
     const bg=ivory?'#f2e9cf':'#0e171d',fg=ivory?'#2b3233':'#f7fcf9';
     dot(c,x,y,111,'#080e10');dot(c,x,y,106,light);dot(c,x,y,100,bg);
-    for(let i=0;i<=40;i++){
-      const a=Math.PI*(.75+1.5*i/40),u=Math.cos(a),v=Math.sin(a);
+    for(let i=0;i<=ticks;i++){
+      const a=Math.PI*(.75+1.5*i/ticks),u=Math.cos(a),v=Math.sin(a);
       c.strokeStyle=fg;c.lineWidth=i%5?1.6:3;c.beginPath();c.moveTo(x+95*u,y+95*v);
       c.lineTo(x+(i%5?87:81)*u,y+(i%5?87:81)*v);c.stroke();
-      if(!(i%5))label(c,Math.round(max*i/40),x+68*u,y+68*v,15,fg,35);
+      if(!(i%5))label(c,scale?max*i/ticks/1000:Math.round(max*i/ticks),x+68*u,y+68*v,15,fg,35);
     }
-    const angle=Math.PI*(.75+1.5*clamp(value/max,0,1));
+    if(scale){
+      const a=dialAngle(limit,max);
+      dot(c,x+92*Math.cos(a),y+92*Math.sin(a),5,'#ef6942');
+    }
+    const angle=dialAngle(value,max);
     c.save();c.translate(x,y);c.rotate(angle);
     c.fillStyle=ivory?'#962f22':'#ffb448';c.beginPath();c.moveTo(-16,-5);c.lineTo(93,0);c.lineTo(-16,5);c.fill();
     dot(c,0,0,8,light);dot(c,0,0,4,'#212321');c.restore();
-    label(c,value,x,150,33,fg,80);
-    label(c,pressure?'BC kPa':'km/h',x,190,17,fg);
+    if(scale){
+      label(c,'×1000',x,181,20,fg,85);
+      label(c,value,304,102,51,'#fff4da',145);
+      label(c,'km/h',304,156,23,light,95);
+    }else{
+      label(c,value,x,150,33,fg,80);
+      label(c,pressure?'BC kPa':'km/h',x,190,17,fg);
+    }
     for(const u of [20,364])for(const v of [20,204])dot(c,u,v,5,light);
   }
   const signal=ATC?'ATC':'ATP';
@@ -157,7 +170,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     const next=station?stName(station):'—',dist=station?Math.max(0,Math.round(station.pos-S.pos)):0;
     const ts=station?fmtClock(BASE_CLOCK+station.arr):'—';
     const note=kind==='atp'||(profile.key==='emu500' && kind==='snd')?notice:'';
-    const key=kind+'|'+note+'|'+(kind==='pressure'?[bc,n,S.doors,alert].join('/'):kind==='dial'||kind==='ivory'?speed:
+    const key=kind+'|'+note+'|'+(kind==='pressure'?[bc,n,S.doors,alert].join('/'):kind==='dial'||kind==='ivory'?speed+'/'+(S.express?limit:0):
       kind==='bar'||kind==='atp'?[speed,n,limit,alert,Math.floor(dist/10)].join('/') :
       kind==='cars'||kind==='switches'?[S.doors,alert,n,Math.round(bc/5)].join('/') :
       kind==='paper'||kind==='timetable'?[S.next,ts].join('/'):[clock,S.next,n,limit,alert,S.doors,Math.floor(dist/10)].join('/'));
@@ -170,24 +183,26 @@ function buildCabDesk({T,tex,cam,FONT}){
     const alarm=alert?'#ff6d4b':green;
     if(kind==='hack')drawHackMon(c,384,224);
     else if(kind==='pressure'){
-      dial(c,bc,600,true,true);
+      dial(c,bc,true,true);
       label(c,nLabel(n),42,106,33,amber,60);
       label(c,'DOOR',342,69,17,white,65);
       dot(c,342,100,12,S.doors?'#6dff84':'#1a4730');
       dot(c,342,141,12,alert?'#f45743':'#562b25');
     }
-    else if(kind==='dial'||kind==='ivory')dial(c,speed,gaugeMax,kind==='ivory',false);
+    else if(kind==='dial'||kind==='ivory')dial(c,speed,kind==='ivory',false,limit);
     else if(kind==='bar'||kind==='atp'){
-      const fast=kind==='bar',top=fast?350:gaugeMax;
+      const fast=kind==='bar';
       rect(c,0,0,384,55,fast?'#1c2c47':'#132c39');
       label(c,signal,52,27,29,aqua);
       label(c,limit,172,27,44,alarm);
       label(c,nLabel(n),323,27,39,n<0?amber:green);
       if(fast){
+        const scale=S.express?expressScale(limit):null;
+        const top=scale?.max??350,ticks=scale?5*top/scale.major:35;
         rect(c,19,84,346,19,'#303c50');
         rect(c,19,84,346*clamp(speed/top,0,1),19,white);
-        for(let i=0;i<=35;i++)rect(c,19+i*9.89,69,2,i%5?6:13,'#c2d7df');
-        rect(c,19+346*limit/top,66,4,45,amber);
+        for(let i=0;i<=ticks;i++)rect(c,19+i*346/ticks,69,2,i%5?6:13,'#c2d7df');
+        rect(c,19+346*clamp(limit/top,0,1),66,4,45,amber);
       }
       label(c,speed,147,fast?155:116,fast?87:96,white,229);
       label(c,'km/h',309,fast?170:139,30,'#afc4cf');

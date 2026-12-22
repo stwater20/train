@@ -65,6 +65,7 @@ function penal(p,key,msg){ if(S.tour) return; p=Math.round(p*DIFF.penK); S.score
 const limitEnd=zone=>zone.e+(CAB_SIGNAL?0:TRAIN_LEN);
 const inSpeedZone=(zone,p)=>p>=zone.s && p<limitEnd(zone);
 function currentLimit(p=S.pos){
+  if(S.express)return LINE_MAX*S.multiplier;
   let lim=LINE_MAX;
   for(const L of activeLimits()) if(inSpeedZone(L,p)) lim=Math.min(lim,L.v);
   if(S.yellowUntil>0 && p<S.yellowUntil) lim=Math.min(lim,45);
@@ -124,6 +125,7 @@ function brakeDistance(n,to=0){
   return S.v*.65+(S.v*S.v-to*to)/(2*Math.max(.1,net));
 }
 function step(dt){
+  if(S.express)return zeroTrain.step(dt);
   S.t+=dt;
   if(ENV.rain)S.ranInRain=true;
   if(BLOCKS.length) advanceTraffic(dt);
@@ -252,12 +254,14 @@ function setNotch(n){
   }
   if(n>0 && S.doors){ toast(L('車門開啟中，無法加速','Doors are open, cannot power','ドア開扉中は力行できません')); return; }
   if(n>0 && S.notch<=0 && typeof driveCanPower==='function' && !driveCanPower()) return;
-  if(n===-9 && S.notch!==-9 && S.v>2){ penal(10,'eb',L('使用緊急煞車','Emergency brake used','非常ブレーキ使用')); const sg=document.querySelector('.stage'); sg.classList.remove('shake'); void sg.offsetWidth; sg.classList.add('shake'); }
+  if(!S.express && n===-9 && S.notch!==-9 && S.v>2){ penal(10,'eb',L('使用緊急煞車','Emergency brake used','非常ブレーキ使用')); const sg=document.querySelector('.stage'); sg.classList.remove('shake'); void sg.offsetWidth; sg.classList.add('shake'); }
+  if(S.express)zeroTrain.handleNotch(n);
   S.notch=n; renderLever();
 }
 function action(side=0){
   if(S.phase==='title'){ startGame(); return; }
   if(S.phase!=='run' || S.paused) return;
+  if(S.express)return zeroTrain.boost();
   if(S.doors){ toast(L('旅客上下車中…','Passengers boarding…','乗降中…')); return; }
   const st=STATIONS[S.next]; if(!st) return;
   const err=S.pos-st.pos;
@@ -288,7 +292,7 @@ function action(side=0){
 let actx=null;
 function horn(){
   if(S.phase==='run') S.hornPos=S.pos;
-  if(typeof eggHorn==='function') eggHorn();
+  if(!S.express && typeof eggHorn==='function') eggHorn();
   if(!sfxOn) return;
   if(TRAIN.sound==='steam'){ whistle(); return; }
   try{
@@ -315,6 +319,7 @@ function togglePause(){
   if(S.phase!=='run') return;
   if(curOv==='help'){ closeHelp(); return; }
   S.paused=!S.paused;
+  if(S.express)zeroTrain.pauseMusic(S.paused);
   if(S.paused) showOverlay('pause'); else hideOverlay();
 }
 async function startGame(tut=false,options={}){
@@ -324,11 +329,14 @@ async function startGame(tut=false,options={}){
   tutStop();
   if(!ROUTE.metro && tut!==true && DIFF.guide && !tutSeen() && !options.mode) tut=true; // 新手模式：這條路線第一次開會自動帶教學
   S=fresh(); S.phase='run'; S.tut=tut===true; S.tour=options.mode==='tour';
+  S.express=options.mode==='express';
+  if(S.express)S.multiplier=options.multiplier===100&&ACH.zeroPass?100:50;
   S.liveLink=!!options.liveLink; S.excerpt=S.liveLink;
   hideOverlay(); beginService(options); if(ENV.key==='showers')applyEnv(); renderLever(); setPlaying(true);
   extrasStart(); if(typeof driveStart==='function') driveStart(); if(typeof eggStart==='function') eggStart();
   runBook.start(options);
-  if(S.incident)toast(runBook.names[S.incident.event]);
+  if(S.express)zeroTrain.start();
+  else if(S.incident)toast(runBook.names[S.incident.event]);
   else if(S.tour){ tourBegin(options.ride); if(options.film)scenic.begin(); }
   else if(S.practice) toast(stName(STATIONS[S.next])+' · '+L('停穩後按開門','Open doors after stopping','停車後にドア開'));
   else if(jobText[S.job.mode]) toast(jobText[S.job.mode]);
@@ -340,6 +348,7 @@ const startTutorial=()=>startGame(true);
 /* 駕駛中把視角與控制器切回畫面頂端。 */
 function setPlaying(on){
   setPassenger(false); document.body.classList.toggle('playing',on);
+  zeroTrain.display(on && S.express);
   if(on){ window.scrollTo(0,0); fitStopNames(); }
   else {
     $('tripStrip').hidden=$('doorChoice').hidden=true;
@@ -354,7 +363,8 @@ const ov=document.getElementById('ov'), ovCard=document.getElementById('ovCard')
 let curOv=null, helpReturn=null;
 function hideOverlay(){ ov.hidden=true; curOv=null; document.body.classList.remove('menu'); }
 function openHelp(){
-  if(curOv==='practiceEnd'||curOv==='tourend') return;
+  if(curOv==='practiceEnd'||curOv==='tourend'||curOv==='expressEnd') return;
+  if(S.express && S.phase==='run'){ if(!S.paused)togglePause(); return; }
   if(curOv==='title'&&!ROUTE.metro){ openLobbyDialog('help'); return; }
   if(curOv==='help') return;
   if(S.phase==='run'){ helpReturn = S.paused ? 'pause' : 'run'; S.paused=true; }
@@ -485,6 +495,8 @@ function showOverlay(kind){
   } else if(kind==='title'){
     showLobby();
     return;
+  } else if(kind==='pause' && S.express){
+    zeroTrain.pause();
   } else if(kind==='pause'){
     ovCard.className='card';
     ovCard.innerHTML=`<p class="eyebrow">${L('暫停中','Paused','一時停止中')}</p><h2>${L('列車暫停','Train paused','列車停止中')}</h2><p>${L('時刻表也一起停住了。','The timetable is paused too.','時刻表も止まっています。')}</p><div class="btnrow"><button class="btn big" id="ovHelp" type="button">${L('操作說明','How to drive','操作説明')}</button><button class="btn door big" id="ovGo" type="button">${L('繼續駕駛','Resume','運転再開')}</button></div>`;
@@ -550,7 +562,7 @@ document.getElementById('bDown').addEventListener('click',notchDown);
 document.getElementById('bDoor').addEventListener('click',()=>action());
 document.getElementById('bEB').addEventListener('click',()=>setNotch(-9));
 document.getElementById('bHorn').addEventListener('click',horn);
-{ const bc=document.getElementById('bCall'); if(bc) bc.addEventListener('click',()=>{ if(typeof driveCall==='function') driveCall(); }); }
+{ const bc=document.getElementById('bCall'); if(bc) bc.addEventListener('click',()=>{ if(S.express)zeroTrain.toggleFX(); else if(typeof driveCall==='function') driveCall(); }); }
 document.getElementById('bPause').addEventListener('click',togglePause);
 document.getElementById('bPause2').addEventListener('click',togglePause);
 document.getElementById('bN').addEventListener('click',()=>setNotch(0));
@@ -593,7 +605,7 @@ window.addEventListener('keydown',e=>{
   else if(k==='n'){ e.preventDefault(); setNotch(0); }
   else if(k===' '||k==='enter'){ e.preventDefault(); if(!e.repeat) action(); }
   else if(k==='h'){ e.preventDefault(); if(!e.repeat) horn(); }
-  else if(k==='c'){ e.preventDefault(); if(!e.repeat && typeof driveCall==='function') driveCall(); }
+  else if(k==='c'){ e.preventDefault(); if(!e.repeat) $('bCall').click(); }
 });
 
 /* ---------- route strip ---------- */

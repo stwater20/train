@@ -96,7 +96,12 @@ function boot(data){
     <path d="M3 11h5v2H3zm15 0h5v2h-5z"/></svg>`;
   document.querySelector('.ld-logo').outerHTML=trainLogo.replace('<svg ','<svg class="ld-logo" ');
   if(data && data.S && typeof data.S==='object'){ S=Object.assign(fresh(),data.S); }
-  $('hTitle').innerHTML=`<span>${ROUTE.title}</span><span>${LINE_NAME}</span><span>${REGION} ${LINE_NO}</span>`;
+  // The static H1 describes the landing page. The in-game readout is
+  // only a label and must not replace it with the last visited route.
+  const cabLabel=document.createElement('div');
+  cabLabel.id='hTitle';cabLabel.className='cab-title';
+  $('hTitle').replaceWith(cabLabel);
+  cabLabel.innerHTML=`<span>${ROUTE.title}</span><span>${LINE_NAME}</span><span>${REGION} ${LINE_NO}</span>`;
   setCabDescription();
   let autoTut=false; try{ autoTut=localStorage.getItem('cabAutoTut')==='1'; localStorage.removeItem('cabAutoTut'); }catch(e){}
   if(S.phase==='title') showOverlay('title');
@@ -144,7 +149,7 @@ async function prepareCab(){
     ]) : null;
     const [[,,buildArt],fleet]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
-      THSR||BULLET?import('./n700st.js?v=2026122212'):null,
+      THSR||BULLET?import('./n700st.js?v=2026122213'):null,
       loadCoaches()
     ]);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));

@@ -25,6 +25,7 @@ HTML_LANG = {'zh': 'zh-Hant', 'en': 'en', 'ja': 'ja'}
 OG_LOCALE = {'zh': 'zh_TW', 'en': 'en_US', 'ja': 'ja_JP'}
 OG_IMAGE = SITE + '/og.jpg'
 GITHUB = 'https://github.com/stwater20/train'
+SIM_UPDATED = '2026-12-22'  # Last substantive simulator/content change, not the build date.
 DATE_PUBLISHED = '2026-10-23'   # 第一個 commit 的日期
 # Google AdSense
 # ADSENSE_CLIENT：發布商 ID，用來產生 ads.txt 和手動廣告版位。
@@ -37,12 +38,12 @@ ADSENSE_SLOT = ''
 TEXT = {
   'zh': {
     'title': '列車駕駛模擬器｜台鐵、捷運、江之電與新幹線',
-    'desc': '在手機或電腦免費玩 3D 火車駕駛遊戲，體驗台日 12 條鐵道路線。從台灣高鐵、花東線、台北捷運到日本江之電、山手線與東海道新幹線，能練習煞車進站，也能坐在窗邊看風景。也能查台鐵即時動態、高鐵時刻與火車誤點。',
+    'desc': '在手機或電腦免費玩 3D 火車駕駛遊戲，體驗台日 12 條鐵道路線。從台灣高鐵、花東線、台北捷運到日本江之電、山手線與東海道新幹線，能練習煞車進站，也能從車窗看風景。搭車前可查台鐵即時動態、高鐵時刻與火車誤點。',
     'name': '列車駕駛模擬器',
     'about': '''<section class="about">
     <h2>瀏覽器就能玩的列車駕駛模擬器</h2>
     <img class="about-shot" src="/og/zh-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="列車駕駛模擬器的遊戲畫面">
-    <p>第一次開火車，可以從<a href="/tamsui/">台北捷運淡水線駕駛</a>的單站練習開始。從駕駛室看著月台靠近，逐格加重煞車，讓車頭對準停車位置標。想開台鐵，試試<a href="/hualien/">花東線花蓮到壽豐</a>，或切換乘客視角，坐在車廂裡看山景。免安裝，手機也能玩。</p>
+    <p>從<a href="/hualien/">台鐵花東線</a>的區間車，到<a href="/thsr/">台灣高鐵</a>的 700T 和 N700ST，手機或電腦都能直接試駕。想沿途看風景，可以換到靠窗座位，或讓電影模式自動切換車內外鏡頭。</p>
     <p>到<a href="/trains/">台灣列車圖鑑</a>看實車照片、比較車型，或走進<a href="/museum/">鐵道歷史館</a>，看台灣鐵路怎麼連成一圈。</p>
     <p>喜歡日本鐵道？在<a href="/trains/japan/">日本列車圖鑑</a>查車型、比對實車照片，也能到<a href="/museum/japan/">日本鐵道歷史館</a>，看山手線怎麼連成一圈。</p>
     <h2>台灣鐵路即時動態與時刻表</h2>
@@ -151,7 +152,7 @@ ROUTE_TEXT = {
 NAV_LABEL = {'zh': '所有路線', 'en': 'All routes', 'ja': 'すべての路線'}
 # 首頁靜態 <h1> 下面那行（JS 載入後會換成目前路線的資訊）
 HOME_SUB = {
-  'zh': '花東線・阿里山小火車・台北捷運・機場捷運・江之電・京急・京葉線 3D 駕駛遊戲',
+  'zh': '台鐵、台灣高鐵、捷運、江之電與新幹線等 12 條台日路線的 3D 駕駛遊戲',
   'en': '3D cab-view train driving in Japan and Taiwan: Shinkansen, Keikyu, Keiyo, Enoden, Taipei Metro, Airport MRT, Alishan, Hualien',
   'ja': '新幹線・京急・京葉線・江ノ電と台湾の路線を運転台視点で走る3D電車運転ゲーム',
 }
@@ -289,20 +290,27 @@ def localize_ui(s, lang):
     s = KEYS_RE.sub(lambda m: KEYS[lang], s, count=1)
     return FOOT_RE.sub(lambda m: FOOT[lang], s, count=1)
 
-# 英日文版的常見問題（頁面上看得到，也寫進 FAQPage 結構化資料）
+# 三語首頁與 FAQPage 共用相同問答。
 FAQ = {
-  'zh': [],
+  'zh': [
+    ('手機可以直接開火車嗎？', '可以。選好路線後點「開始駕駛」，用「動力」加速、「煞車」減速。想先練習進站，可以從「單站練習」選一座車站。'),
+    ('台灣和日本有哪些路線可以開？', '台灣有花東線、台灣高鐵、阿里山小火車、台北捷運淡水線和桃園機場捷運。日本有江之電、京急本線與空港線、JR 京葉線、山手線、中央線和東海道新幹線。'),
+    ('零號列車的 100 倍怎麼解鎖？', '選「零號列車」跑完一趟 50 倍模式，就能用同一個瀏覽器在其他路線開啟 100 倍。這個模式只計專屬成就。'),
+    ('遊戲時間跟真實列車班次一樣嗎？', '遊戲用模擬時刻表。要查今天的台鐵車次、誤點和高鐵預估位置，請開啟「台灣列車即時動態」。'),
+  ],
   'en': [
     ('Is it free?', 'Yes. The game is free and runs in your browser, with nothing to install or sign up for.'),
     ('Does it work on a phone?', 'Yes. It works on phones and tablets with touch controls; on a computer you can use the keyboard (W/S or the arrow keys).'),
     ('How realistic is it?', 'Each train uses published acceleration and braking figures where available, with real station names and stop patterns. Distances and gradients are shortened and stylised so a run takes a few minutes.'),
-    ('Which lines can I drive?', 'In Japan: the Tokaido Shinkansen, the Keikyu Main and Airport lines, the JR Keiyo Line and the Enoden. In Taiwan: the Hualien Line, the Alishan Forest Railway, the Taipei Metro Tamsui Line and the Taoyuan Airport MRT.'),
+    ('Which lines can I drive?', 'Try the Hualien Line, Taiwan High Speed Rail, Alishan Forest Railway, Taipei Metro or Taoyuan Airport MRT in Taiwan. In Japan, choose the Enoden, Keikyu Main or Airport line, JR Keiyo, Yamanote or Chuo line, or the Tokaido Shinkansen.'),
+    ('How do I unlock ×100?', 'Finish a full Train Zero run at ×50. The pass works across routes in this browser. Train Zero earns separate badges.'),
   ],
   'ja': [
     ('無料で遊べますか？', 'はい。ブラウザで遊べる無料ゲームで、インストールや登録は不要です。'),
     ('スマホでも遊べますか？', 'はい。スマホやタブレットではタッチ操作、パソコンではキーボード（W/S または矢印キー）で運転できます。'),
     ('どのくらいリアルですか？', '車両ごとに公表されている加速度・減速度を参考にし、駅名や停車駅は実際の路線に合わせています。駅間距離や勾配は数分で遊べるように短縮・簡略化しています。'),
-    ('どの路線を運転できますか？', '日本は東海道新幹線、京急本線・空港線、JR京葉線、江ノ電。台湾は花東線、阿里山森林鉄道、台北MRT（台北メトロ）淡水線、桃園空港MRTです。'),
+    ('どの路線を運転できますか？', '日本では東海道新幹線、京急本線と空港線、JR京葉線、山手線、中央線、江ノ電。台湾では花東線、台湾高鉄、阿里山森林鉄道、台北MRT淡水線、桃園空港MRTを運転できます。'),
+    ('零号列車の100倍モードを解放するには？', '50倍モードで一度完走すると、同じブラウザですべての路線の100倍モードを選べます。零号列車には専用の実績があります。'),
   ],
 }
 FAQ_LABEL = {'zh': '常見問題', 'en': 'FAQ', 'ja': 'よくある質問'}
@@ -316,7 +324,7 @@ def faq_html(lang):
 def page_path(lang, route=None):
     return ('/' if lang == 'zh' else f'/{lang}/') + (f'{route}/' if route else '')
 
-def nav_html(lang):
+def nav_html(lang, route=None):
     items = ''.join(f'<li><a href="{page_path(lang, r)}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{rail_guides.label(slug,lang)}</a></li>' for slug in rail_guides.TITLES)
     jp_title={'zh':'日本鐵道路網','en':'Japan rail map','ja':'日本の鉄道路線図'}[lang]
@@ -332,7 +340,7 @@ def nav_html(lang):
                    ('live/tra','台鐵即時動態','TRA train tracker','台鉄の運行情報'),
                    ('live/thsr','高鐵即時動態','THSR train tracker','台湾高鉄の運行情報')]
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{labels[LI[lang]]}</a></li>' for slug,*labels in directories)
-    langs = ''.join(f'<li><a href="{page_path(l)}" hreflang="{HTML_LANG[l]}">{n}</a></li>' for l, n in (('zh','中文'),('en','English'),('ja','日本語')))
+    langs = ''.join(f'<li><a href="{page_path(l, route)}" hreflang="{HTML_LANG[l]}" lang="{HTML_LANG[l]}">{n}</a></li>' for l, n in (('zh','中文'),('en','English'),('ja','日本語')))
     return f'<nav class="seolinks" aria-label="{NAV_LABEL[lang]}"><ul>{items}</ul><ul>{langs}</ul></nav>'
 
 SUPPORT_LABELS = {"zh": "小額贊助", "en": "Donate", "ja": "少額で応援"}
@@ -359,6 +367,7 @@ def seo_block(lang, route=None):
         'publisher': {'@id': org['@id']}, 'isPartOf': {'@id': site['@id']},
         'sameAs': [GITHUB],
     }
+    game['dateModified'] = SIM_UPDATED
     graph = [org, site, game]
     if not route and FAQ[lang]:
         graph.append({'@type': 'FAQPage', '@id': url + '#faq', 'inLanguage': HTML_LANG[lang], 'mainEntity': [
@@ -407,6 +416,13 @@ def route_note(lang, route):
             '想練定點停車，可以先試<a href="/tamsui/">捷運淡水線</a>的單站練習。想看海，選<a href="/enoden/">江之電</a>的乘客視角，坐左邊看相模灣。喜歡長編組，可以挑戰把 16 輛的<a href="/shinkansen/">東海道新幹線</a>停準在品川站。',
             'Practise a single stop on the <a href="/en/tamsui/">Tamsui Line</a>. For a sea view, ride the <a href="/en/enoden/">Enoden</a> and look out the left window. For a challenge, bring a 16-car <a href="/en/shinkansen/">Tokaido Shinkansen</a> to a precise stop at Shinagawa.',
             '停車の練習には<a href="/ja/tamsui/">淡水線</a>の一駅練習がおすすめです。海を見たいときは<a href="/ja/enoden/">江ノ電</a>の乗客視点で左の窓へ。慣れたら、16両の<a href="/ja/shinkansen/">東海道新幹線</a>で品川駅の定位置停車に挑戦してみてください。'
+        )[i]
+    elif route == 'hualien':
+        title = ('花蓮到壽豐，怎麼抓進站煞車點？','Where should I start braking on the Hualien Line?','花蓮から寿豊へ、ブレーキの目安は？')[i]
+        body = (
+            '從花蓮開往吉安，先看左側白底藍字的「5 吉安」。它表示離月台起點還有 500 公尺，之後每 100 公尺倒數一面。進站後改看儀表的剩餘距離，把車頭停在這班車的停車位置標。想重練這一段，可以選「單站練習」的吉安站。',
+            'Leaving Hualien, look for a blue 5 above 吉安 on the left. The platform begins 500 metres ahead. The numbers count down every 100 metres. Once alongside the platform, watch the remaining distance on the cab display to stop at the marker for your train length.',
+            '花蓮を出ると左側に青字の「5 吉安」が見えます。ホームの手前500 mを示す標識で、以降は100 mごとに数字が減ります。ホームに入ったら運転台の残り距離を確認し、編成両数に合った停止位置に合わせてください。'
         )[i]
     elif route == 'thsr':
         title=('怎麼試駕 N700ST、從車外看高鐵？','How can I try the N700ST and see it from outside?','N700STの運転と車外からの眺めを楽しむには？')[i]
@@ -529,7 +545,7 @@ def main():
             policy = ('隱私權政策', 'Privacy policy', 'プライバシーポリシー')[LI[lang]]
             credit += (f'\n  <p class="foot"><a href="{host}/support" target="_blank" rel="noopener noreferrer">{SUPPORT_LABELS[lang]}</a>'
                        f' · <a href="{host}/privacy-policy" target="_blank" rel="noopener">{policy}</a></p>')
-            s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang) + '\n  ' + credit + '\n  <!--/ABOUT-->')
+            s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang, route) + '\n  ' + credit + '\n  <!--/ABOUT-->')
             s = header_block(s, lang, route)
             s = localize_ui(s, lang)
             force = ''
@@ -555,7 +571,7 @@ def main():
         for l in PATHS:
             og_file = f'og/{l}-{route or "home"}.jpg'
             img = f'\n    <image:image><image:loc>{SITE}/{og_file}</image:loc></image:image>' if os.path.exists(os.path.join(ROOT, og_file)) else ''
-            urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>{links}{img}\n  </url>'
+            urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>\n    <lastmod>{SIM_UPDATED}</lastmod>{links}{img}\n  </url>'
     guide_paths = build_metro(ROOT, SITE, src_out)
     live_paths = live_page(ROOT, SITE, brand)
     live_paths.append(rail_pages.status(ROOT, SITE, brand))
@@ -571,7 +587,7 @@ def main():
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">{urls}\n</urlset>\n')
     io.open(os.path.join(ROOT, 'robots.txt'), 'w', encoding='utf-8').write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
-    print(urls.count("<loc>"), "indexed pages in three languages, plus metro simulators, 404, sitemap and robots")
+    print(urls.count("<loc>"), "sitemap URLs in three languages, plus metro simulators, 404, sitemap and robots")
 
 if __name__ == '__main__':
     main()

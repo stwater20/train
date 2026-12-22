@@ -1,6 +1,30 @@
 /* The YouTube API and player are only requested after a valid song selection. */
 'use strict';
 
+let trainYoutubeApi;
+function loadTrainYouTube(){
+  if(window.YT?.Player)return Promise.resolve();
+  if(trainYoutubeApi)return trainYoutubeApi;
+  trainYoutubeApi=new Promise((resolve,reject)=>{
+    const script=document.createElement('script'),prior=window.onYouTubeIframeAPIReady;
+    const timer=setTimeout(fail,15000);
+    function finish(){
+      clearTimeout(timer);script.onerror=null;
+      if(window.onYouTubeIframeAPIReady===complete)window.onYouTubeIframeAPIReady=prior;
+    }
+    function complete(){
+      finish();resolve();
+      if(typeof prior==='function')prior();
+    }
+    function fail(){
+      finish();script.remove();trainYoutubeApi=null;reject(new Error('YouTube unavailable'));
+    }
+    window.onYouTubeIframeAPIReady=complete;
+    script.onerror=fail;script.src='https://www.youtube.com/iframe_api';document.head.append(script);
+  });
+  return trainYoutubeApi;
+}
+
 function createScenicMusic(overlay,controls,show){
   const demo='cg827JeX9ws';
   const scores=[
@@ -51,7 +75,7 @@ function createScenicMusic(overlay,controls,show){
   const presets=dock.querySelectorAll('[data-score]');
   volume.oninput=()=>{audio.volume=Number(volume.value)/100;};
   let score='',videoId='';
-  let api,player,request=0,watchdog,ready=false,paused=false,resume=false;
+  let player,request=0,watchdog,ready=false,paused=false,resume=false;
   function sync(){
     dock.hidden=video.hidden&&editor.hidden;
     close.hidden=editor.hidden;
@@ -97,28 +121,6 @@ function createScenicMusic(overlay,controls,show){
     const m=time.match(/^(?:(\d{1,3})h)?(?:(\d{1,5})m)?(?:(\d{1,7})s?)?$/);
     const start=m?Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0):0;
     return {id,start};
-  }
-  function loadApi(){
-    if(window.YT?.Player)return Promise.resolve();
-    if(api)return api;
-    api=new Promise((resolve,reject)=>{
-      const script=document.createElement('script'),prior=window.onYouTubeIframeAPIReady;
-      const timer=setTimeout(fail,15000);
-      function finish(){
-        clearTimeout(timer);script.onerror=null;
-        if(window.onYouTubeIframeAPIReady===complete)window.onYouTubeIframeAPIReady=prior;
-      }
-      function complete(){
-        finish();resolve();
-        if(typeof prior==='function')prior();
-      }
-      function fail(){
-        finish();script.remove();api=null;reject(new Error('YouTube unavailable'));
-      }
-      window.onYouTubeIframeAPIReady=complete;
-      script.onerror=fail;script.src='https://www.youtube.com/iframe_api';document.head.append(script);
-    });
-    return api;
   }
   function dispose(){
     request++;clearTimeout(watchdog);
@@ -173,7 +175,7 @@ function createScenicMusic(overlay,controls,show){
     editor.hidden=true;video.hidden=false;sync();toggle.focus({preventScroll:true});
     const unavailable=L('無法載入 YouTube，請檢查連線再試。','YouTube could not load. Check your connection and retry.','YouTube を読み込めません。接続をご確認ください。');
     try{
-      await loadApi();
+      await loadTrainYouTube();
       if(token!==request)return;
       const mount=document.createElement('div');video.append(mount);
       watchdog=setTimeout(()=>{if(token===request)fail(unavailable,song);},16000);

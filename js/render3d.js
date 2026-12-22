@@ -22,35 +22,44 @@ const platformEntry = st => platformEnd(st)-PL;
 const traBoardPosition = (st,n) => platformEntry(st)-100*n;
 // TRA conventional speed board and temporary slow-order discs. White triangle
 // on the entry post denotes a slow order applying to the whole consist.
-function traSpeedPost(s,kind,limit){
+function traSpeedPost(s,kind,limit,tiltLimit){
   const T=THREE, g=new T.Group(), entry=kind==='slow', end=kind==='release';
   const y=entry?2.88:2.48, radius=kind==='limit' ? .4 : .43;
+  // Keep the playable limit above the console on short landscape displays.
+  const top=tiltLimit?y+2*radius+.11:y;
   const backing=new T.MeshStandardMaterial({color:0x727c7e,roughness:.74});
-  const post=new T.Mesh(new T.CylinderGeometry(.039,.045,y,10),new T.MeshStandardMaterial({color:0xe0e0d7}));
-  post.position.set(0,y/2,-.063);
-  const rim=new T.Mesh(new T.CylinderGeometry(radius+.009,radius+.009,.046,48),backing);
-  rim.rotation.x=Math.PI/2;rim.position.y=y;
-  g.add(post,rim);
-  const c=document.createElement('canvas');c.width=c.height=256;
-  const x=c.getContext('2d');
-  x.fillStyle='#fffef6';x.fillRect(0,0,256,256);
-  if(entry||end){
-    x.fillStyle=end?'#00804a':'#ffab12';
-    x.beginPath();x.arc(128,128,110,0,Math.PI*2);x.fill();
+  const pole=tiltLimit?new T.BoxGeometry(.135,top,.075):new T.CylinderGeometry(.039,.045,top,10);
+  const post=new T.Mesh(pole,new T.MeshStandardMaterial({color:0xe0e0d7}));
+  post.position.set(0,top/2,-.063);
+  g.add(post);
+  function disc(height,speed,tilting=false){
+    const rim=new T.Mesh(new T.CylinderGeometry(radius+.009,radius+.009,.046,48),backing);
+    rim.rotation.x=Math.PI/2;rim.position.y=height;
+    const c=document.createElement('canvas');c.width=c.height=256;
+    const x=c.getContext('2d');
+    x.fillStyle=tilting?'#e54a13':'#fffef6';x.fillRect(0,0,256,256);
+    if(tilting||entry||end){
+      x.fillStyle=tilting?'#fffef6':end?'#00804a':'#ffab12';
+      x.beginPath();x.arc(128,128,tilting?101:110,0,Math.PI*2);x.fill();
+    }
+    if(speed){
+      x.fillStyle='#11191c';x.textAlign='center';x.textBaseline='middle';
+      x.font=tilting?'bold 139px Arial, sans-serif':'bold 154px Arial, sans-serif';
+      x.fillText(String(speed),128,137,tilting?166:174);
+    }
+    for(const v of tiltLimit?[45,211]:[23,233]){
+      x.fillStyle='#515b5d';x.beginPath();x.arc(128,v,3.5,0,Math.PI*2);x.fill();
+      x.fillStyle='#ccd0ca';x.fillRect(126,v-2,4,2);
+    }
+    const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
+    const face=new T.Mesh(new T.CircleGeometry(radius,48),new T.MeshStandardMaterial({
+      map:tex,roughness:.69,emissiveMap:tex,emissive:0x888888
+    }));
+    if(speed)face.name=(tilting?'tilting-':'standard-')+speed;
+    face.position.set(0,height,.025);g.add(rim,face);
   }
-  if(limit){
-    x.fillStyle='#11191c';x.textAlign='center';x.textBaseline='middle';
-    x.font='bold 154px Arial, sans-serif';x.fillText(String(limit),128,137,174);
-  }
-  for(const v of [23,233]){
-    x.fillStyle='#515b5d';x.beginPath();x.arc(128,v,3.5,0,Math.PI*2);x.fill();
-    x.fillStyle='#ccd0ca';x.fillRect(126,v-2,4,2);
-  }
-  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
-  const face=new T.Mesh(new T.CircleGeometry(radius,48),new T.MeshStandardMaterial({
-    map:tex,roughness:.69,emissiveMap:tex,emissive:0x888888
-  }));
-  face.position.set(0,y,.025);g.add(face);
+  disc(y,limit);
+  if(tiltLimit)disc(top,tiltLimit,true);
   if(entry){
     const triangle=new T.Mesh(new T.CircleGeometry(.34,3,Math.PI/2),new T.MeshStandardMaterial({
       color:0xfffef6,emissive:0x888888,side:T.DoubleSide
@@ -1054,9 +1063,12 @@ function init3D(buildArt,fleet){
   if(TRA_LINE){
     // The first 300 m are a simulated slow order. On the two bends mark
     // the approach 160 m ahead, without inventing a permanent release sign.
+    // Upper discs are scenery for simulated tilting trains (TRA §5.1, pp. 76–77).
+    // The playable EMUs use the lower disc from LIMITS.
+    const tiltBoards={2090:115,8380:105};
     for(const z of LIMITS){
       const s=z.s===0?z.e:z.s-160;
-      const sign=z.s===0?traSpeedPost(s,'release'):traSpeedPost(s,'limit',z.v);
+      const sign=z.s===0?traSpeedPost(s,'release'):traSpeedPost(s,'limit',z.v,tiltBoards[z.s]);
       scene.add(sign);localChunks.push([sign,s,s]);
     }
   }else if(!CAB_SIGNAL){
@@ -1527,13 +1539,35 @@ function init3D(buildArt,fleet){
   const makeRT=(w,h)=>{ const r=new T.WebGLRenderTarget(w,h,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true}); r.depthTexture=new T.DepthTexture(w,h); r.depthTexture.type=T.UnsignedIntType; return r; };
   const rt=makeRT(4,4);
   const blitMat=new T.ShaderMaterial({depthTest:false,depthWrite:false,
-    uniforms:{tDiffuse:{value:rt.texture},res:{value:new T.Vector2(4,4)},levels:{value:7}},
-    vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }',
+    uniforms:{tDiffuse:{value:rt.texture},depthMap:{value:null},wave:{value:-1},res:{value:new T.Vector2(4,4)},levels:{value:7}},
+    vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.76,1.0); }',
     fragmentShader:`uniform sampler2D tDiffuse; uniform vec2 res; uniform float levels; varying vec2 vUv;
+      uniform float wave;
+      uniform sampler2D depthMap;
+      // Two short pressure fronts refract the actual landscape. The
+      // vanishing point stays sharp and there is no additive colour.
+      vec3 refractView(vec2 uv){
+        vec2 p=uv-vec2(.5,.535);
+        float side=abs(p.x)*1.86+0.48*p.y*p.y;
+        float front=side-(1.35*wave-.13);
+        float rise=exp(-64.*front*front);
+        float wake=exp(-104.*(front+.17)*(front+.17));
+        float strength=smoothstep(0.,.16,wave)*(1.-smoothstep(.69,1.,wave));
+        vec2 bend=vec2(p.x,p.y*.58)*strength;
+        vec2 q=uv-bend*(.085*rise-.032*wake);
+        vec2 d=bend*(.015*rise+.006*wake);
+        return texture2D(tDiffuse,q).rgb*.46+
+          (texture2D(tDiffuse,q+d).rgb+texture2D(tDiffuse,q-d).rgb)*.21+
+          (texture2D(tDiffuse,q+2.*d).rgb+texture2D(tDiffuse,q-2.*d).rgb)*.06;
+      }
       float b2(vec2 a){ a=floor(a); return fract(a.x/2.0+a.y*a.y*0.75); }
       float b4(vec2 a){ return b2(0.5*a)*0.25+b2(a); }
       vec3 toS(vec3 c){ return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(0.0031308,c)); }
-      void main(){ vec3 c=toS(clamp(texture2D(tDiffuse,vUv).rgb,0.0,1.0));
+      void main(){
+        if(levels==0.){gl_FragColor=vec4(refractView(vUv),1.);return;}
+        vec3 c=(wave>=0. && texture2D(depthMap,vUv).r>.88)
+          ?refractView(vUv):texture2D(tDiffuse,vUv).rgb;
+        c=toS(clamp(c,0.0,1.0));
         float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(vec3(l),c,1.18);
         float d=b4(floor(vUv*res))-0.5;
         c=floor(clamp(c,0.0,1.0)*levels+0.5+d*0.85)/levels;
@@ -1649,13 +1683,14 @@ function render(dt){
   R3x.valleyArt?.tick(S.pos,S.t);
   R3x.plainsArt?.tick(S.pos,S.t);
   const f=fr(S.pos), th=f.th, dx=f.dx, dz=f.dz, cx=f.x+f.rx*CAMX, cz=f.z+f.rz*CAMX;
+  const viewSpeed=S.express?zeroTrain.sensorySpeed():S.v;
   const vibA=Math.min(1,S.v/18), bob=S.v>0.3?(Math.sin(S.t*31)*0.006+Math.sin(S.t*9.7)*0.012)*vibA:0;
   let jolt=0; for(const o of [0,2.1]){ const d=((S.pos-o)%25+25)%25; if(d<0.35) jolt+=(1-d/0.35)*0.012*vibA; }
   const cy=RT+CAMH+bob-jolt+f.y;
   cam.position.set(cx,cy,cz);
   R3x.yaw=(R3x.yaw||0)+((R3x.yawT||0)-(R3x.yaw||0))*Math.min(1,(dt||0.016)*3.5); const cyw=Math.cos(R3x.yaw), syw=Math.sin(R3x.yaw), lx=dx*cyw+f.rx*syw, lz=dz*cyw+f.rz*syw;
   cam.lookAt(cx+lx*20,cy-(S.tour?0.55:1.05)+(visElev(S.pos+20)-f.y)*cyw,cz+lz*20);
-  cam.rotateZ((Math.sin(S.t*1.7)*0.002+Math.sin(S.t*0.6)*0.0015)*vibA - kAt(S.pos)*S.v*S.v*0.002);
+  cam.rotateZ((Math.sin(S.t*1.7)*0.002+Math.sin(S.t*0.6)*0.0015)*vibA - kAt(S.pos)*viewSpeed*viewSpeed*0.002);
   sky.position.copy(cam.position); R3.stars.position.copy(cam.position);
   if(ENV.key==='dawn'||ENV.key==='first'||ENV.key==='showers'){ R3.envT=(R3.envT||0)+dt; if(R3.envT>0.3){ R3.envT=0; applyEnv(); } }
   R3x.tokyoArt?.tick(S.pos,S.t);
@@ -1711,7 +1746,7 @@ function render(dt){
   { const sunUp=R3.SUNDIR.y>-0.02 && R3.sun.intensity>0.6; R3.glare.visible=sunUp; if(sunUp){ R3.glare.position.copy(cam.position).addScaledVector(R3.SUNDIR,5000); R3.glare.material.color.copy(R3.sun.color); } }
   // 櫻花瓣：只在阿里山車站附近飄
   if(R3.petals){ let near=false; for(const st of STATIONS){ if(Math.abs(S.pos-st.pos+PL*0.4)<PL*0.8+60) near=true; } R3.petals.visible=near && ENV.key!=='mist';
-    if(R3.petals.visible){ const P=R3.petals.geometry.attributes.position.array; for(let i=0;i<P.length;i+=3){ P[i+1]-=dt*0.9; P[i]+=Math.sin(S.t*1.3+i)*dt*0.6; P[i+2]+=S.v*dt*0.6; if(P[i+1]<-4||P[i+2]>-1){ P[i]=(Math.random()-0.5)*30; P[i+1]=8+Math.random()*4; P[i+2]=-2-Math.random()*30; } } R3.petals.geometry.attributes.position.needsUpdate=true; } }
+    if(R3.petals.visible){ const P=R3.petals.geometry.attributes.position.array; for(let i=0;i<P.length;i+=3){ P[i+1]-=dt*0.9; P[i]+=Math.sin(S.t*1.3+i)*dt*0.6; P[i+2]+=viewSpeed*dt*0.6; if(P[i+1]<-4||P[i+2]>-1){ P[i]=(Math.random()-0.5)*30; P[i+1]=8+Math.random()*4; P[i+2]=-2-Math.random()*30; } } R3.petals.geometry.attributes.position.needsUpdate=true; } }
   if(HANEDA||AP||THSR){
     const inside=THSR?R3x.highSpeed.inside(S.pos):HANEDA?airportTunnel(S.pos):S.pos>=4580;
     R3.rain.visible=!!ENV.rain&&!inside;
@@ -1724,9 +1759,9 @@ function render(dt){
     if(inside) R3.glare.visible=false;
   }
   if(!R3.rain.visible&&DROPS.length)DROPS.length=0;
-  if(R3.rain.visible){ const P=R3.rain.geometry.attributes.position.array, Sd=R3.rainSeed, fall=13*dt, rush=S.v*dt;
+  if(R3.rain.visible){ const P=R3.rain.geometry.attributes.position.array, Sd=R3.rainSeed, fall=13*dt, rush=viewSpeed*dt;
     for(let i=0;i<Sd.length/3;i++){ let y=Sd[i*3+1]-fall, z=Sd[i*3+2]+rush; if(y<-8||z>-1.5){ y=14; z=-6-Math.random()*44; Sd[i*3]=(Math.random()-0.5)*36; } Sd[i*3+1]=y; Sd[i*3+2]=z;
-      const x=Sd[i*3], k=i*6; P[k]=x; P[k+1]=y; P[k+2]=z; P[k+3]=x; P[k+4]=y+0.55; P[k+5]=z-0.06-S.v*0.03; }
+      const x=Sd[i*3], k=i*6; P[k]=x; P[k+1]=y; P[k+2]=z; P[k+3]=x; P[k+4]=y+0.55; P[k+5]=z-0.06-viewSpeed*0.03; }
     R3.rain.geometry.attributes.position.needsUpdate=true; }
   const steam=TRAIN.sound==='steam';
   if(!S.passenger && (R3.rain.visible || steam)){ drawFrame(); if(R3.rain.visible) drawRain(dt); if(steam) drawSteam(dt); R3.fxDirty=true; }
@@ -1750,8 +1785,8 @@ function render(dt){
 
   const blink=Math.floor(S.t*2.6)%2;
   xings.forEach(X=>{
-    const active=S.pos>X.c-450 && S.pos<X.c+TRAIN_LEN+5;
-    const target=active?0:1.45; X.ang+=(target-X.ang)*Math.min(1,dt*1.6);
+    const active=S.express || S.pos>X.c-450 && S.pos<X.c+TRAIN_LEN+5;
+    const target=active?0:1.45; if(S.express)X.ang=0; X.ang+=(target-X.ang)*Math.min(1,dt*1.6);
     X.gates.forEach(p=>{ p.rotation.z=X.ang; });
     X.lamps.forEach((L,k)=>{ const on=active && (k%2)===blink; L.m.material.color.setHex(on?0xff3a2a:0x4a1c18); L.gl.visible=on; });
     X.car.visible=active;
@@ -1769,11 +1804,42 @@ function render(dt){
     const Lx=R3x.lander; if(Lx){ const ph=((S.t||0)+20)%75/75, fw=Lx.fw0+(Lx.fw1-Lx.fw0)*ph, td=0.62; const alt=ph<td?Math.max(0,260*(1-ph/td)):0;
       const F=Lx.F; Lx.g.position.set(F.x+F.rx*Lx.lat+F.dx*fw, Lx.PY+alt, F.z+F.rz*Lx.lat+F.dz*fw); Lx.g.rotation.set(ph<td?-0.05:0, -F.th, 0); Lx.light.visible=ph<td+0.1; } }
   if(typeof driveRender==='function') driveRender(dt);
-  if(typeof eggTick==='function') eggTick(dt);
+  if(!S.express && typeof eggTick==='function') eggTick(dt);
   passengerCamera(dt);
   if(S.film)scenic.view(dt);
   if(typeof railAtmosphere!=='undefined')railAtmosphere.tick(dt);
-  if(MODE==='hq'){ renderer.setRenderTarget(null); renderer.render(scene,cam); }
-  else { R3.blitMat.uniforms.levels.value = MODE==='chunky'?5:7; renderer.setRenderTarget(R3.rt); renderer.render(scene,cam); renderer.setRenderTarget(null); renderer.render(R3.blitScene,R3.blitCam); }
+  const wave=S.express?zeroTrain.wavePhase():-1;
+  const {blitMat,blitScene,blitCam,rt}=R3, uniforms=blitMat.uniforms;
+  uniforms.wave.value=wave;
+  if(MODE==='hq'){
+    renderer.setRenderTarget(null);renderer.render(scene,cam);
+    // Copy only during the pulse, after tone mapping and antialiasing.
+    // Draw at 5 m against the original depth buffer so cab dials and the
+    // whole N700ST desk remain untouched. Reuse the pixel-mode quad.
+    if(wave>=0){
+      const {width,height}=renderer.domElement;
+      if(R3.pressure?.image.width!==width || R3.pressure.image.height!==height){
+        R3.pressure?.dispose();
+        R3.pressure=new THREE.FramebufferTexture(width,height,THREE.RGBAFormat);
+        R3.pressure.minFilter=R3.pressure.magFilter=THREE.LinearFilter;
+      }
+      renderer.copyFramebufferToTexture(new THREE.Vector2(0,0),R3.pressure);
+      uniforms.tDiffuse.value=R3.pressure;
+      uniforms.levels.value=0;
+      blitMat.depthTest=true;
+      renderer.autoClear=false;
+      try{renderer.render(blitScene,blitCam);}
+      finally{renderer.autoClear=true;blitMat.depthTest=false;}
+    }
+  }else{
+    uniforms.levels.value=MODE==='chunky'?5:7;
+    uniforms.tDiffuse.value=rt.texture;
+    uniforms.depthMap.value=rt.depthTexture;
+    renderer.setRenderTarget(rt);renderer.render(scene,cam);
+    renderer.setRenderTarget(null);renderer.render(blitScene,blitCam);
+  }
+  if(R3.pressure && (wave<0 || MODE!=='hq')){
+    R3.pressure.dispose();R3.pressure=null;uniforms.tDiffuse.value=rt.texture;
+  }
 }
 

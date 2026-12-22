@@ -68,6 +68,36 @@ async function run(){
     await page.setViewportSize({width:390,height:844});
     await view(9200);
     console.log('Hualien stations, fields, bridges, passenger views, weather and narrow viewport OK');
+    // Compare the same frame at Mach 1 with and without the pressure pass.
+    const pulse=await page.evaluate(async()=>{
+      await startGame(false,{mode:'express'});resize();setNotch(5);
+      for(let i=0;i<600&&S.v<343;i++)step(1/60);
+      for(let i=0;i<20;i++)step(1/60);
+      const gl=R3.renderer.getContext();
+      function sample(y){
+        const data=new Uint8Array(64*24*4);
+        gl.readPixels(Math.floor(cv.width*.15),Math.floor(cv.height*y),64,24,gl.RGBA,gl.UNSIGNED_BYTE,data);
+        return data;
+      }
+      zeroTrain.toggleFX();render(0);
+      const scene=sample(.45),desk=sample(.08);
+      zeroTrain.toggleFX();render(0);
+      const wave=sample(.45),cab=sample(.08);
+      let disposed=false;
+      R3.pressure.addEventListener('dispose',()=>{disposed=true;});
+      for(let i=0;i<60;i++)step(1/60);
+      render(0);
+      return {error:gl.getError(),released:disposed&&!R3.pressure,
+        visible:wave.some((c,i)=>i%4!==3&&c>80),
+        changed:wave.filter((c,i)=>Math.abs(c-scene[i])>10).length,
+        stable:cab.every((c,i)=>c===desk[i])};
+    });
+    assert.deepEqual(errors,[]);
+    assert.equal(pulse.error,0);
+    assert.ok(pulse.visible&&pulse.changed>100,'No visible refraction in the landscape');
+    assert.ok(pulse.stable,'Pressure wave distorted the instruments');
+    assert.ok(pulse.released,'Pressure texture was not disposed');
+    console.log('Train Zero pressure wave, stable cab and GPU cleanup OK');
     broken=true;
     await load('hualien','smooth',false);
     await view(9660);

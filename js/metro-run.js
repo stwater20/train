@@ -90,6 +90,7 @@ function showMetroLobby(){
       <div><button id="ovGo" class="action">開始駕駛</button>
       <button class="btn" id="ovRide">${liIcon('seat')}乘客視角</button><button class="btn" id="ovTour">${liIcon('tour')}自動駕駛</button>
       <button class="btn" id="ovHelp">${liIcon('help')}操作說明</button></div>
+      ${zeroTrain.button()}
       <p id="cabError" role="alert" hidden></p>
       ${vehicleLinks()}
       <details><summary>車輛性能　${TRAIN.name}</summary>
@@ -103,6 +104,7 @@ function showMetroLobby(){
   $('metroEnv').onchange=e=>setEnv(e.target.value);
   $('metroDiff').onchange=e=>setDiff(e.target.value);
   $('ovGo').onclick=()=>startGame(false,{mode:$('metroDuty').value,stop:STATIONS.length-1});
+  $('ovExpress').onclick=zeroTrain.open;
   $('ovRide').onclick=()=>startTour(true);
   $('ovTour').onclick=()=>startTour();
   $('ovHelp').onclick=openHelp;

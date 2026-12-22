@@ -38,7 +38,7 @@ body.playing{background:#0a1116;--line:#33434b;--muted:#9eafb7;--amber:#ffc368;-
  body.playing .top{gap:10px}
  body.playing .top .brand{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:9px;row-gap:1px;flex:1}
  body.playing #cabHome svg{width:34px}
- body.playing .brand h1{font-size:18px}
+ body.playing .brand :is(h1,.cab-title){font-size:18px}
  body.playing #hSub{margin:0;font-size:12px}
  body.playing #hSub span{display:none}
  body.playing .meters{gap:6px}
@@ -102,7 +102,7 @@ body.playing{background:#0a1116;--line:#33434b;--muted:#9eafb7;--amber:#ffc368;-
 }
 @media(max-height:500px) and (orientation:landscape){
  body.playing .brand{display:flex;gap:8px;align-items:center}
- body.playing .brand h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.playing .brand :is(h1,.cab-title){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  body.playing .top{min-height:34px}
  body.playing .console{padding:5px}
  body.playing:not(.tour) .app{grid-template-columns:minmax(0,1fr) clamp(175px,29vw,230px)}

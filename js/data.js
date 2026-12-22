@@ -3,11 +3,18 @@
 
 /* 與各語言獨立網址的標題、靜態內文保持一致，兼容舊版語言分享連結。 */
 const LANGS={zh:'中文',en:'English',ja:'日本語'};
-const LANG=(()=>{
-  const query=new URLSearchParams(location.search).get('lang');
-  const requested=window.FORCE_LANG||(typeof METRO==='undefined'&&query);
-  return Object.hasOwn(LANGS,requested)?requested:'zh';
-})();
+const LANG=window.FORCE_LANG||'zh';
+// Old shared URLs used ?lang=en on the Chinese path. Keep the selected
+// language and other game options on that edition's canonical path.
+if(typeof METRO==='undefined' && location.protocol!=='file:'){
+  const legacyURL=new URL(location.href);
+  const choice=legacyURL.searchParams.get('lang');
+  if(Object.hasOwn(LANGS,choice)){
+    legacyURL.pathname=pagePath(window.FORCE_LANG||choice,window.FORCE_ROUTE);
+    legacyURL.searchParams.delete('lang');
+    location.replace(legacyURL.href);
+  }
+}
 document.documentElement.lang = LANG==='zh'?'zh-Hant':LANG;
 /* 依語言挑字串：L('中文','English','日本語') */
 const L=(zh,en,ja)=> LANG==='en'?en : LANG==='ja'?(ja??en) : zh;

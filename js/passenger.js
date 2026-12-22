@@ -96,7 +96,7 @@ function setPassenger(on,side=defaultSide()){
     if(!S.doors||!STATIONS[S.next]?.spot) factEl.hidden=true;
     selectSeat(side);
     S.lookNow=S.look;
-    if(!S.tour) toast(L('手動駕駛中，仍需控制車速與停站','Manual driving remains active. Watch your speed and stops.','手動運転中です。速度と停車位置にご注意ください。'));
+    if(!S.tour && !S.express) toast(L('手動駕駛中，仍需控制車速與停站','Manual driving remains active. Watch your speed and stops.','手動運転中です。速度と停車位置にご注意ください。'));
   }else{
     R3x.yaw=R3x.yawT=0;
     if(S.tour) tourLook(0);

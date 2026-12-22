@@ -33,7 +33,7 @@ const railAtmosphere=(()=>{
       gust.level=level;
       gust.pulse=(impulse(nose)-.74*impulse(tail))*side*k*k;
       gust.pan=side*.74*(S.passenger?Math.cos(S.lookNow):1);
-      gust.hz=(390+speed*7)*(1+.27*Math.tanh((length*.5-nose)/Math.max(1,length*.35)));
+      gust.hz=(390+Math.min(speed,200)*7)*(1+.27*Math.tanh((length*.5-nose)/Math.max(1,length*.35)));
     };
     for(const tr of R3.streams)measure(tr);
     for(const tr of R3.meets)if(tr.state!=='gone')measure(tr);
@@ -141,7 +141,8 @@ const railAtmosphere=(()=>{
     const quiet=reduceMotion.matches, single=W/H<1.3;
     const pivots=single?[W*.5]:[W*.27,W*.72];
     const len=Math.min(W*(single?.46:.29),h*.89);
-    const rate=wet*(35+S.v*2.8)*dt*scale;
+    const speed=S.express?zeroTrain.sensorySpeed():S.v;
+    const rate=wet*(35+speed*2.8)*dt*scale;
     for(let i=rate+Math.random();i>=1;i--){
       const size=(1+Math.random()**2*3.5)*scale;
       DROPS.push({x:W*(.055+.89*Math.random()),y:h*(.052+.948*Math.random()),r:size,vy:0,life:1.4+6*Math.random()});
@@ -158,7 +159,7 @@ const railAtmosphere=(()=>{
       if(!quiet){
         if(d.r>2.8*scale)d.vy+=dt*24;
         d.y+=dt*d.vy;
-        d.x+=dt*S.v*.15*(d.x/W-.5);
+        d.x+=dt*speed*.15*(d.x/W-.5);
       }
       if(d.y>h||d.life<=0||Math.abs(d.x-W*.5)>W*.47)continue;
       let wiped=false;

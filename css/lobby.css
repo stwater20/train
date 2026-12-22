@@ -50,8 +50,8 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .line-code b,.line-illustration span{font:700 13px/1 Arial,sans-serif;letter-spacing:.06em;color:var(--amber-ink);background:var(--amber);border-radius:3px;padding:6px 10px}
 .line-code span{background:#7a8791;width:4px;height:4px;border-radius:50%;margin:0 -4px}
 .line-title{gap:21px;margin:11px 0 10px -3px}
-.line-title h1{font-size:clamp(74px,6.4vw,104px);font-weight:900;line-height:1.17;letter-spacing:.035em}
-.journey:not([data-line="hualien"],[data-line="enoden"]) .line-title h1{font-size:clamp(46px,4.5vw,72px)}
+.line-title :is(h1,h2){font-size:clamp(74px,6.4vw,104px);font-weight:900;line-height:1.17;letter-spacing:.035em}
+.journey:not([data-line="hualien"],[data-line="enoden"]) .line-title :is(h1,h2){font-size:clamp(46px,4.5vw,72px)}
 .postmark{width:clamp(64px,5.6vw,86px);color:var(--amber);opacity:.85;flex:none}
 .postmark text{font:900 10.5px Arial,sans-serif;letter-spacing:.15em;text-anchor:middle}
 .termini{gap:16px;font-size:clamp(23px,1.95vw,31px);line-height:1.4;letter-spacing:.06em;font-weight:700}
@@ -74,7 +74,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 #sceneMotion svg{width:18px}
 :lang(en) .lobby-logo{font-size:20px;letter-spacing:-.025em}
 :lang(en) .lobby-logo small{letter-spacing:.28em}
-:lang(en) .journey .line-title h1{font-size:clamp(43px,4.5vw,75px);letter-spacing:-.045em;line-height:1.1;text-wrap:balance}
+:lang(en) .journey .line-title :is(h1,h2){font-size:clamp(43px,4.5vw,75px);letter-spacing:-.045em;line-height:1.1;text-wrap:balance}
 :lang(en) .journey .line-title{margin-block:18px;gap:14px}
 :lang(en) .termini{font-size:clamp(18px,1.6vw,26px);letter-spacing:-.01em;line-height:1.15}
 :lang(en) .depart-buttons button{letter-spacing:0;font-size:16px;padding-inline:22px}
@@ -212,14 +212,14 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .termini span{min-width:0}
   :lang(ja) .journey[data-line="haneda"] .termini{font-size:clamp(15px,1.78vw,26px);gap:.65em}
   :lang(ja) .journey[data-line="haneda"] .termini span:first-child{flex-shrink:0}
-  :lang(en) .journey[data-line="keikyu"] h1{font-size:min(4vw,63px)}
-  :lang(en) .journey[data-line="shinkansen"] .line-title h1{font-size:min(3.7vw,62px)}
+  :lang(en) .journey[data-line="keikyu"] :is(h1,h2){font-size:min(4vw,63px)}
+  :lang(en) .journey[data-line="shinkansen"] .line-title :is(h1,h2){font-size:min(3.7vw,62px)}
 }
 @media(min-width:1600px){
   .journey:not([data-line="hualien"]) .landscape{left:calc(50% - 600px);max-width:1640px}
   .journey .platform{min-height:clamp(490px,29.5vw,600px)}
   .journey .journey-copy{max-width:44%}
-  .journey[data-line="airport"] .line-title h1:lang(ja){font-size:58px}
+  .journey[data-line="airport"] .line-title :is(h1,h2):lang(ja){font-size:58px}
 }
 /* 新幹線較長的車鼻與東京鐵塔，避開左側標題和操作區。 */
 @media(min-width:721px) and (max-width:2099px){
@@ -245,7 +245,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .line-shelf{--gap:14px}
   .line-caption{padding-inline:12px}
   .line-caption b{font-size:16px}
-  :lang(en) .journey .line-title h1{font-size:4.3vw}
+  :lang(en) .journey .line-title :is(h1,h2){font-size:4.3vw}
 }
 @media(max-width:1040px){
   .lobby .depart-buttons button:is(#ovGo,#ovRide){min-width:0;padding-inline:23px;font-size:16px}
@@ -255,9 +255,9 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   #cabPicks b{font-size:14px;white-space:normal}
   .line-shelf{--count:4}
   .journey .platform{min-height:333px}
-  .line-title h1{font-size:65px}
+  .line-title :is(h1,h2){font-size:65px}
   .postmark{width:57px}
-  :lang(ja) .journey[data-line="airport"] .line-title h1{font-size:4.3vw}
+  :lang(ja) .journey[data-line="airport"] .line-title :is(h1,h2){font-size:4.3vw}
   .landscape{left:17%;--xpos:42%}
   .landscape:after{background:linear-gradient(90deg,var(--panel-3),#101920ee 15%,transparent 46%)}
   .line-code{font-size:13px}
@@ -285,7 +285,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   :lang(en) .journey[data-line="airport"] .termini span:first-child{flex-shrink:1}
   :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovRide){padding-inline:12px;font-size:14px;white-space:nowrap}
   .journey .line-title{gap:12px}
-  .journey:not([data-line="hualien"],[data-line="enoden"]) .line-title h1{font-size:4.7vw}
+  .journey:not([data-line="hualien"],[data-line="enoden"]) .line-title :is(h1,h2){font-size:4.7vw}
   .lobby .journey .postmark{width:46px}
   .lobby .journey .landscape:after{background:linear-gradient(90deg,var(--panel-3),#101920de 23%,transparent 53%)}
   .journey[data-line="hualien"] .landscape{--xpos:52%;--ypos:50%}
@@ -312,8 +312,8 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .journey-copy .line-code .pick-line{margin-left:auto}
   .journey-copy .line-code b{font-size:11px}
   .lobby .journey .line-title{gap:10px;margin:0}
-  .lobby .journey .line-title h1{font-size:clamp(33px,8.5vw,50px)}
-  .lobby .journey:not([data-line="hualien"],[data-line="enoden"]) .line-title h1{font-size:clamp(24px,6.05vw,42px)}
+  .lobby .journey .line-title :is(h1,h2){font-size:clamp(33px,8.5vw,50px)}
+  .lobby .journey:not([data-line="hualien"],[data-line="enoden"]) .line-title :is(h1,h2){font-size:clamp(24px,6.05vw,42px)}
   .lobby .journey .postmark{width:42px}
   .termini{justify-self:end;gap:10px;font-size:clamp(16px,4.5vw,22px);letter-spacing:.01em}
   .line-stats,.depart-buttons,#cabError{grid-column:1/-1;margin:0}
@@ -341,7 +341,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .route-guide{margin-top:6px;padding-block:20px}
   .lobby footer{gap:16px;font-size:13px}
   :lang(en) .journey-copy .line-title,:lang(en) .journey-copy .termini,.journey:is([data-line="airport"],[data-line="haneda"]) :is(.line-title,.termini){grid-column:1/-1;justify-self:start}
-  :lang(en) .lobby .journey .line-title h1{font-size:32px}
+  :lang(en) .lobby .journey .line-title :is(h1,h2){font-size:32px}
   :lang(en) .termini{font-size:17px}
   :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovRide){font-size:14px}
   :lang(en) .lobby .line-tools,:lang(ja) .lobby .line-tools{display:grid;grid-template-columns:1fr auto;gap:10px}
@@ -501,10 +501,23 @@ html[data-theme=light] body:not(.playing) .lobby .japan-entry b{color:#28664f}
 
 /* 站尾資訊以文字連結呈現，和操作按鈕分開。 */
 .lobby .lobby-note:empty{display:none}
-.lobby .route-note{border-top:1px solid var(--line);padding:25px 0 32px}
-.lobby .route-note h2{font-size:18px;line-height:1.55}
-.lobby .route-note p{font-size:15px;line-height:1.9;color:var(--subtle);max-width:84ch;margin:10px 0}
-.lobby .route-note a{font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+.lobby .lobby-logo h1{font:inherit;letter-spacing:inherit}
+.lobby .lobby-note{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:24px 48px;border-top:1px solid var(--line);padding:24px 0 32px}
+.lobby .lobby-note h2{font-size:18px;line-height:1.55}
+.lobby .lobby-note p{font-size:15px;line-height:1.85;color:var(--subtle);max-width:78ch;margin:8px 0}
+.lobby .lobby-note a{font-weight:650;text-decoration:underline;text-decoration-color:var(--amber);text-underline-offset:4px}
+.lobby .lobby-faq{grid-column:1/-1;display:grid;grid-template-columns:minmax(140px,22%) 1fr;border-top:1px solid var(--line);padding-top:12px}
+.lobby .lobby-faq h2{padding-top:11px}
+.lobby .lobby-faq details{grid-column:2;min-width:0;border-bottom:1px solid var(--line)}
+.lobby .lobby-faq summary{font-weight:650;font-size:15px;cursor:pointer;padding:12px 0}
+.lobby .lobby-faq details p{margin:0 0 14px}
+.lobby .edition-links{display:flex;gap:18px;align-items:center}
+.lobby .edition-links a{min-height:38px}
+.lobby .edition-links [aria-current]{color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--amber)}
+@media(max-width:700px){
+ .lobby .lobby-faq{display:block}
+ .lobby .edition-links{justify-content:center;width:100%}
+}
 .lobby footer .project-support{flex:1 0 100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;border-bottom:1px solid var(--line);padding-bottom:17px}
 .lobby footer .project-star{gap:12px;line-height:1.7;max-width:76ch;color:var(--subtle);justify-self:start;text-wrap:pretty}
 .lobby footer .project-star svg{flex:none;width:22px;height:22px;color:var(--ink)}

@@ -91,7 +91,17 @@ async function run(){
       const texture=disc.children.find(m=>m.material.map).material.map.image.getContext('2d');
       const [red,green]=texture.getImageData(128,128,1,1).data;
       check(green>red && texture.getImageData(6,128,1,1).data[0]>230,'green disc, white rim');
-      sign('tra-limit-1930',1930);sign('tra-limit-8220',8220);
+      const discs=post=>post.children.filter(m=>m.material.map);
+      check(discs(disc).length===1,'single release board');
+      for(const [s,regular,tilt] of [[1930,90,115],[8220,80,105]]){
+        const post=sign('tra-limit-'+s,s);
+        const [lower,upper]=discs(post).sort((a,b)=>a.position.y-b.position.y);
+        check(discs(post).length===2 && lower.name==='standard-'+regular && upper.name==='tilting-'+tilt,'paired curve limits '+s);
+        check(lower.position.y>=2.4 && upper.position.y-lower.position.y>upper.geometry.parameters.radius+lower.geometry.parameters.radius,'visible lower disc and separate upper disc '+s);
+        const pixel=(m,x)=>m.material.map.image.getContext('2d').getImageData(x,128,1,1).data;
+        const [r,g,b]=pixel(upper,12);
+        check(r>190 && g<110 && b<60 && pixel(upper,34)[2]>220 && pixel(lower,12)[2]>220,'orange-red rim only on upper disc '+s);
+      }
       const lamp=()=>{
         render(1/30);
         return R3.dispatchLamps[0].glow.visible;
@@ -121,6 +131,7 @@ async function run(){
         const end=LIMITS[0].e+t.length;
         check(currentLimit(end-.01)===45 && currentLimit(end)===110 && currentLimit(end+.01)===110,'rear clears '+t.key);
         S=fresh();S.phase='run';beginService({mode:'regular'});driveStart();
+        check(currentLimit(2090)===90 && currentLimit(8380)===80,'regular curve limits '+t.key);
         Object.assign(S,{depOK:true,pos:end-.01,notch:0,v:10,obs:null});
         hud(lastHud+100);
         check($('roLimitSub').textContent==='車尾 1 m' && !S.cue,'hold last metre '+t.key);
@@ -161,7 +172,9 @@ async function run(){
       check(!S.release && currentLimit()===35,'adjacent lower limit');
       approach(firstEnd-.01,'works');tick(1);
       check(S.cue?.c.zh==='限速 35！','imminent slow order wins');
-      for(const z of workZones){sign('tra-slow-'+z.s,z.s);sign('tra-release-'+z.e,z.e);}
+      for(const z of workZones){
+        check(discs(sign('tra-slow-'+z.s,z.s)).length===1 && discs(sign('tra-release-'+z.e,z.e)).length===1,'single temporary discs '+z.s);
+      }
       approach(1985,'works');tick(1);hud(lastHud+100);
       check(!S.cue && !$('roAhead').textContent.includes('90'),'no contradictory 90 call under 40 slow order');
       approach(limitEnd(workZones[1])-.01,'works');tick(1);

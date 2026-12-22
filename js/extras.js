@@ -9,14 +9,20 @@ function load(key,def){ try{ const v=localStorage.getItem(key); if(v==null) retu
     if(def && typeof def==='object' && (!d||typeof d!=='object'||Array.isArray(d)!==Array.isArray(def)))return def;
     return d; }catch(e){ return def; } }
 // Watching another run may change the viewer's settings, never their record.
-function observingRun(){ return !!(S?.liveLink||S?.replay); }
+function observingRun(){ return !!(S?.express||S?.liveLink||S?.replay); }
 function save(key,v){
-  if(/^cab(?:Ach|Flags|Stamps|Best|XP|Runs|TrainSeen|Streak|EnvDone|EnvSeen|Tours|Duties|Practice)/.test(key)&&observingRun())return;
+  if(/^cab(?:Ach|Flags|Stamps|Best|XP|Runs|TrainSeen|Streak|EnvDone|EnvSeen|Tours|Duties|Practice)/.test(key)&&observingRun()){
+    if(key!=='cabAch'||!S.express||S.phase!=='end')return;
+  }
   try{ localStorage.setItem(key,JSON.stringify(v)); }catch(e){}
 }
 
 /* ---------- achievements ---------- */
 const ACHS=[
+  {id:'zeroPass',zero:true,icon:'🎫',name:L('百倍通行證','Century Pass','百倍乗車券'),desc:L('零號列車以 50 倍模式完賽，解鎖 100 倍。','Finish Train Zero at ×50 to unlock ×100.','零号列車の50倍モードを完走し、100倍を解放。')},
+  {id:'zeroSonic',zero:true,icon:'⚡',name:L('突破音障','Sonic Boom','音速突破'),desc:L('駕駛零號列車突破音速並完賽。','Break the sound barrier and finish Train Zero.','零号列車で音速を超えて完走。')},
+  {id:'zeroCentury',zero:true,icon:'💯',name:L('時空旅人','Time Traveller','時空の旅人'),desc:L('零號列車達到 100 倍極速並完賽。','Reach the ×100 speed cap and finish Train Zero.','零号列車で100倍の最高速度に達して完走。')},
+  {id:'zeroOverride',zero:true,hidden:true,icon:'🛡️',name:L('最後一道防線','Last Line of Defence','最後の砦'),desc:L('零號列車遭遇駭客入侵，手動接管並完賽。','Recover control during a Train Zero intrusion and finish the run.','零号列車で信号の乗っ取りを阻止し、手動で復帰して完走。')},
   {id:'grad',    icon:'🎓', name:L('新手畢業','Graduate','卒業'),   desc:L('完成新手教學','Finish the tutorial','チュートリアルを完了')},
   {id:'first',   icon:'🚃', name:L('首航','Maiden run','初乗務'),       desc:L('第一次把花東線開到壽豐','Drive the Hualien line all the way to Shoufeng','花東線で寿豊まで走り切る')},
   {id:'zhushan', icon:'⛰️', name:L('登上祝山','Summit','祝山到達'),   desc:L('把阿里山小火車開到海拔 2,451 m 的祝山','Take the Alishan train up to Zhushan at 2,451 m','阿里山の列車で標高 2,451 m の祝山へ')},
@@ -67,10 +73,12 @@ function rankHTML(xp,gain){
 let ACH=load('cabAch',{});
 let lastNew=[];
 function unlockAch(id){
-  if(S.practice||observingRun()) return false;
+  const a=ACHS.find(x=>x.id===id);
+  if(a?.zero){
+    if(!S.express||S.phase!=='end'||S.pos!==END)return false;
+  }else if(S.practice||observingRun())return false;
   if(ACH[id]) return false;
   ACH[id]=Date.now(); save('cabAch',ACH); lastNew.push(id);
-  const a=ACHS.find(x=>x.id===id);
   if(a && S.phase==='run') toast(L('解鎖成就 · ','Achievement · ','実績解除 · ')+a.name,'good');
   return true;
 }
@@ -187,6 +195,7 @@ const ANN = {
 };
 /* 每個畫格呼叫：歡迎廣播、即將到站、延誤致歉、海拔、無線電 */
 function extrasTick(dt){
+  if(S.express)return;
   if(S.phase!=='run' || S.paused || S.coachHold) return;
   const A=S.ann||(S.ann={t:0, welcomed:false, appr:{}, alt:{}, lateSaid:-999, sig:0, street:false});
   A.t+=dt;
