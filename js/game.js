@@ -63,12 +63,48 @@ function penal(p,key,msg){ if(S.tour) return; p=Math.round(p*DIFF.penK); S.score
 /* ---------- simulation ---------- */
 // In cab-signalled gameplay, speed codes change at the section boundary.
 const limitEnd=zone=>zone.e+(CAB_SIGNAL?0:TRAIN_LEN);
-const inSpeedZone=(zone,p)=>p>=zone.s&&(CAB_SIGNAL?p<zone.e:p<=limitEnd(zone));
+const inSpeedZone=(zone,p)=>p>=zone.s && p<limitEnd(zone);
 function currentLimit(p=S.pos){
   let lim=LINE_MAX;
   for(const L of activeLimits()) if(inSpeedZone(L,p)) lim=Math.min(lim,L.v);
   if(S.yellowUntil>0 && p<S.yellowUntil) lim=Math.min(lim,45);
   return lim;
+}
+function traWarningActive(){
+  const {aspect,pos}=S.sig;
+  return S.spad || S.atpSig || S.atpOver || S.pos<S.yellowUntil ||
+    ((aspect==='Y'||aspect==='R') && pos-S.pos<760) ||
+    S.obs?.state==='active' || S.obs?.state==='stopped';
+}
+// Only a physical clearance that raises the effective limit merits a call.
+// A caution ending on its own is a signal change, not a speed-board release.
+function updateTraRelease(prev,oldLimit){
+  const r=S.release;
+  if(r && (S.t>=r.until || S.pos<r.end || currentLimit()!==r.limit)) S.release=null;
+  if(traWarningActive()){
+    S.release=null;
+    return;
+  }
+  const zone=activeLimits().find(z=>z.v===oldLimit && inSpeedZone(z,prev) && S.pos>=limitEnd(z));
+  if(!zone)return;
+  const limit=currentLimit();
+  if(limit<=oldLimit)return;
+  const end=limitEnd(zone);
+  S.release={end,limit,until:S.t+5,temporary:!!zone.work || S.incident?.limit===zone};
+}
+// Shared by the cab display and the compact phone readout. Round up so the
+// counter can never show zero while the last car is still in the zone.
+function traLimitNotice(limit){
+  if(!TRA_LINE || S.tour || traWarningActive())return '';
+  const r=S.release;
+  if(r && r.limit===limit && S.pos>=r.end && S.t<r.until)
+    return r.temporary?L('慢行解除','Order lifted','徐行解除'):L('速限解除','Limit lifted','制限解除');
+  const z=activeLimits().find(z=>z.v===limit && inSpeedZone(z,S.pos));
+  if(!z)return '';
+  if(S.pos>=z.e)return L('車尾 ','Rear ','最後尾 ')+Math.ceil(limitEnd(z)-S.pos)+' m';
+  if(z.e-S.pos>160)return '';
+  const label=z.work || z.s===0 ? L('綠牌','Board','緑標') : L('區間末','End','終端');
+  return label+' '+Math.ceil(z.e-S.pos)+' m';
 }
 // Flat-track rates are net values. Apply rolling resistance only while coasting.
 function tractionAt(t,v,mass=1){
@@ -96,7 +132,7 @@ function step(dt){
     S.warnedSignal=sg.pos;
     toast(L('前方黃燈，請在通過號誌前減至 45 km/h','Yellow ahead. Slow to 45 km/h before the signal.','前方は注意。信号機までに 45 km/h 以下に減速。'));
   }
-  if(S.incident)runBook.incident(dt);
+  if(S.incident && !S.incident.limit)runBook.incident(dt);
   const lim=currentLimit(), kmh=S.v*3.6;
   let forced=0;
   if(S.spad){
@@ -172,6 +208,8 @@ function step(dt){
   });
 
   serviceStep(prev);
+  if(S.incident?.limit)runBook.incident(dt);
+  if(TRA_LINE && !S.practice && !S.tour) updateTraRelease(prev,lim);
   if(typeof driveStep==='function'){ driveStep(dt,prev); if(S.phase!=='run') return; }
   // 新手模式：前方有較低速限、該開始減速時提醒一次
   if(DIFF.guide && !S.tour && S.phase==='run'){ const lim=currentLimit(); const Lm=activeLimits().find(x=>x.s>S.pos && x.v<lim && x.s-S.pos<(THSR?10000:1200)); S.limCue=S.limCue||{};
@@ -369,8 +407,7 @@ const HELP_ZH=`<div class="helphead"><div><p class="eyebrow">區間車司機手�
   <p>停車誤差在 0.5 m 內 <b>+100</b>，1 m 內 +80，3 m 內 +55，8 m 內 +25，15 m 內 +5。衝過停車位置 15 m 以上算<b>過站，−60</b>。停太前面（還差 15 m 以上）則不能開門，要再慢慢往前移。</p></section>
 <section><h3>速限</h3>
   <ul>
-    ${ATC?'<li>請依車內 ATC 速限行駛，留意下一段限速與煞車距離。</li>':ROUTE.mrt?'<li>確認車門關妥即可起步。以駕駛台的 <b>ATP 速限</b>為準，看到速限提高後再加速。</li>':`<li>路旁白底黑字的數字牌是<b>限速標</b>，畫斜線的牌子是<b>解除標</b>。本線沒有其他限制時為 ${LINE_MAX} km/h。</li>
-    <li>過了解除標還不能馬上加速：要等<b>整列車尾端</b>也通過才解除，列車長 ${TRAIN_LEN} m。「目前限速」下方會顯示還剩幾公尺。</li>`}
+    ${speedHelp}
     <li>超速 1 km/h 以上，每秒扣 2 分。超速 5 km/h 以上，<b>ATP 會強制煞車並扣 30 分</b>，降到限速以下才會交還控制。</li>
   </ul></section>
 <section><h3>號誌</h3>

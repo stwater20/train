@@ -1,6 +1,30 @@
 /* help.js — 操作說明的英文與日文版（中文版在 game.js） */
 'use strict';
 
+// The manual and tutorial share the same on-track landmark in every locale.
+const releaseMarker=TRA_LINE
+  ? L('白邊綠色圓牌','green disc with a white rim','白い縁の緑色の丸い標識')
+  : ROUTE.japan||ROUTE.jpSign
+  ? L('上下黑、左右白的四個三角形','black triangles above and below, white on both sides','上下が黒、左右が白の三角模様')
+  : L('黑色斜線牌','black diagonal stripe','黒い斜線の標識');
+const speedHelp=CAB_SIGNAL
+  ? L(ATC?'<li>請依車內 ATC 速限行駛，留意下一段限速與煞車距離。</li>':'<li>確認車門關妥即可起步。以駕駛台的 <b>ATP 速限</b>為準，看到速限提高後再加速。</li>',
+      ATC?'<li>Follow the ATC speed limit in the cab. Accelerate once the limit rises.</li>':'<li>Depart as soon as the doors close. Follow the <b>ATP speed limit</b> in the cab and accelerate only once it rises.</li>',
+      ATC?'<li>車内のATC表示を確認し、制限速度が上がってから加速します。</li>':'<li>ドアが閉まれば発車できます。運転台の<b>ATP制限速度</b>を確認し、表示が上がってから加速します。</li>')
+  : TRA_LINE
+  ? L(`<li>彎道前看白底黑字的圓形限速標。花蓮出站的教學慢行和施工區用<b>${releaseMarker}</b>標示慢行終點。</li>
+       <li>車頭通過後看「車尾」倒數。等全列通過，再確認新速限。遇到另一段限速或黃燈時，仍要遵守較低的速度。</li>
+       <li>遊戲出現「速限解除」時，按 <kbd>C</kbd> 或點提示喚呼。開啟語音可聽到國語讀出新速限。標誌位置和喚呼為遊戲模擬。</li>`,
+      `<li>Round white signs give the speed limit ahead of a bend. A <b>${releaseMarker}</b> marks the end of the training slow order out of Hualien and each work zone.</li>
+       <li>Watch the rear countdown. Once the last car clears, check the new cab limit. A lower restriction or caution still applies.</li>
+       <li>Press <kbd>C</kbd> or tap the release prompt. With voice on, you’ll hear the new limit in Mandarin. Locations and calls are simulated.</li>`,
+      `<li>曲線の手前に白地に黒い数字の丸い速度制限標があります。花蓮出発時の練習用徐行と工事区間では<b>${releaseMarker}</b>が徐行区間の終点です。</li>
+       <li>先頭が通過したら最後尾の残り距離を確認。最後尾が抜けても他の制限や注意信号があれば、低い方の速度を守ります。</li>
+       <li>解除の表示をタップするか <kbd>C</kbd> で喚呼。音声をオンにすると新しい制限速度を中国語で読み上げます。標識位置と喚呼はゲーム用の設定です。</li>`)
+  : L(`<li>白底黑字的數字牌是限速標。解除標的特徵是<b>${releaseMarker}</b>。</li><li>等車尾通過解除標，再看「目前限速」。下方會倒數剩餘距離。</li>`,
+      `<li>Black numbers on white boards show speed limits. Look for <b>${releaseMarker}</b> on the end board.</li><li>Wait for the rear of the train to pass, then check the new limit. The panel counts down the remaining metres.</li>`,
+      `<li>白地に黒い数字が速度制限標識です。解除標識は<b>${releaseMarker}</b>が目印です。</li><li>最後尾が通過したら制限速度を確認しましょう。残り距離はパネルに表示されます。</li>`);
+
 const HELP_EN=`<div class="helphead"><div><p class="eyebrow">Driver's handbook</p><h2>How to drive</h2></div><button class="btn" id="ovClose" type="button" aria-label="Close the handbook">Close</button></div>
 <div class="help">
 <section><h3>Difficulty, trains and stamps</h3>
@@ -43,8 +67,7 @@ const HELP_EN=`<div class="helphead"><div><p class="eyebrow">Driver's handbook</
   <p>Stop within 0.5 m for <b>+100</b>, 1 m +80, 3 m +55, 8 m +25, 15 m +5. Running more than 15 m past the mark is an <b>overrun, −60</b>. Stopping more than 15 m short means the doors won't open; creep forward.</p></section>
 <section><h3>Speed limits</h3>
   <ul>
-    ${ATC?'<li>Follow the ATC speed limit in the cab. Accelerate once the limit rises.</li>':ROUTE.mrt?'<li>Depart as soon as the doors close. Follow the <b>ATP speed limit</b> in the cab and accelerate only once it rises.</li>':`<li>White boards with black numbers are <b>speed limits</b>; boards with a diagonal stripe <b>end the limit</b>. Unmarked track allows the line maximum.</li>
-    <li>A limit only ends once the <b>rear of the whole train</b> has passed the end board. The panel counts down the remaining metres.</li>`}
+    ${speedHelp}
     <li>More than 1 km/h over costs 2 points per second. More than 5 km/h over and the <b>ATP brakes for you and takes 30 points</b>.</li>
   </ul></section>
 <section><h3>Signals</h3>
@@ -148,8 +171,7 @@ const HELP_JA=`<div class="helphead"><div><p class="eyebrow">運転士ハンド�
   <p>誤差 0.5 m 以内 <b>+100</b>、1 m 以内 +80、3 m 以内 +55、8 m 以内 +25、15 m 以内 +5。15 m 以上行き過ぎると<b>通過扱いで −60</b>。15 m 以上手前ではドアが開かないので、少しずつ前進してください。</p></section>
 <section><h3>速度制限</h3>
   <ul>
-    ${ATC?'<li>車内のATC表示を確認し、制限速度が上がってから加速します。</li>':ROUTE.mrt?'<li>ドアが閉まれば発車できます。運転台の<b>ATP制限速度</b>を確認し、表示が上がってから加速します。</li>':`<li>白地に黒数字の標識が<b>速度制限</b>、斜線入りが<b>制限解除</b>です。標識のない区間は線区の最高速度。</li>
-    <li>制限は<b>列車の最後尾</b>が解除標識を過ぎるまで続きます。残り距離はパネルに表示されます。</li>`}
+    ${speedHelp}
     <li>1 km/h 超過で毎秒 −2 点。5 km/h 以上超過すると <b>ATP が自動でブレーキをかけ −30 点</b>。</li>
   </ul></section>
 <section><h3>信号</h3>

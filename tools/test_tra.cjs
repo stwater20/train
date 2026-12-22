@@ -42,6 +42,20 @@ async function run(){
     assert.deepEqual(indication,[true,'開車燈亮']);
     await page.click('.callcue');
     assert.deepEqual(await page.evaluate(()=>{tutTick();return [S.calls.ok,T_.i];}),[1,2]);
+    // Skip the run-up, but use the actual simulation, HUD and touch handler.
+    assert.deepEqual(await page.evaluate(()=>{
+      tutContinue();setNotch(3);tutTick();
+      S.pos=180;S.v=10;tutTick();tutContinue();
+      setNotch(0);tutTick();S.pos=280;tutTick();
+      if(!S.coachHold || !coachEl.textContent.includes('白邊綠色圓牌'))throw Error('wrong tutorial landmark');
+      tutContinue();
+      Object.assign(S,{pos:limitEnd(LIMITS[0])-.01,v:10,notch:0});
+      step(1/60);tutTick();hud(lastHud+120);
+      const note=document.querySelector('#tripStrip .limit-note');
+      return [S.cue?.c.zh,note?.textContent,note?.offsetWidth>0,$('hLim').textContent];
+    }),['速限解除，限速 110！','速限解除',true,'110']);
+    await page.click('.callcue');
+    assert.equal(await page.evaluate(()=>S.calls.ok),2);
     await page.setViewportSize({width:1060,height:730});
     const result=await page.evaluate(async()=>{
       const check=(ok,message)=>{if(!ok) throw Error(message);};
@@ -66,6 +80,18 @@ async function run(){
       }
       S.obs=null;
       const tick=n=>{for(let i=0;i<n;i++)step(1/60);};
+      const sign=(name,s)=>{
+        const post=R3.scene.getObjectByName(name);
+        check(post,'missing '+name);
+        const f=fr(s),dx=post.position.x-f.x,dz=post.position.z-f.z;
+        check(Math.abs(dx*f.dx+dz*f.dz)<1e-6 && dx*f.rx+dz*f.rz< -2,name+' left of track at correct chainage');
+        return post;
+      };
+      const disc=sign('tra-release-300',300);
+      const texture=disc.children.find(m=>m.material.map).material.map.image.getContext('2d');
+      const [red,green]=texture.getImageData(128,128,1,1).data;
+      check(green>red && texture.getImageData(6,128,1,1).data[0]>230,'green disc, white rim');
+      sign('tra-limit-1930',1930);sign('tra-limit-8220',8220);
       const lamp=()=>{
         render(1/30);
         return R3.dispatchLamps[0].glow.visible;
@@ -93,7 +119,21 @@ async function run(){
         check(TRAIN_LEN===t.length && ROUTE.cars===t.cars,'formation '+t.key);
         check(!changed || R3.stopBoards.every(b=>b.material[4].map!==old),'stop boards '+t.key);
         const end=LIMITS[0].e+t.length;
-        check(currentLimit(end-.01)===45 && currentLimit(end+.01)===110,'rear clears '+t.key);
+        check(currentLimit(end-.01)===45 && currentLimit(end)===110 && currentLimit(end+.01)===110,'rear clears '+t.key);
+        S=fresh();S.phase='run';beginService({mode:'regular'});driveStart();
+        Object.assign(S,{depOK:true,pos:end-.01,notch:0,v:10,obs:null});
+        hud(lastHud+100);
+        check($('roLimitSub').textContent==='車尾 1 m' && !S.cue,'hold last metre '+t.key);
+        tick(1);hud(lastHud+100);
+        check(S.release.end===end && S.cue.c.zh==='速限解除，限速 110！' && $('roLimitSub').textContent==='速限解除','release '+t.key);
+        const spoken=[],originalSpeak=speak;
+        speak=(text,lang)=>spoken.push([text,lang]);voiceOn=t.key==='emu800';
+        driveCall();driveCall();tick(1);
+        check(S.score===3 && S.calls.ok===1 && S.calls.tot===1 && !S.cue,'one call per zone');
+        check(voiceOn?spoken.length===1 && spoken[0].join('/')==='速限解除，限速 110！/zh-TW':!spoken.length,'speech preference');
+        speak=originalSpeak;voiceOn=false;
+        tick(301);hud(lastHud+100);
+        check(!S.release && $('roLimitSub').textContent==='km/h','release expires');
         S=fresh();S.phase='run';S.tour=true;beginService({mode:'tour'});driveStart();
         let atRed=0,waiting=false,slow=false;
         endGame=()=>{S.phase='end';};
@@ -109,6 +149,33 @@ async function run(){
         seen.push([t.key,CARS(),Math.round(atRed/6)/10]);
       }
       pickTrain(TRAINS.hualien[0]);
+      const approach=(pos,mode='regular')=>{
+        S=fresh();S.phase='run';beginService({mode});driveStart();
+        Object.assign(S,{depOK:true,pos,v:8,notch:0,obs:null});
+      };
+      const firstEnd=limitEnd(LIMITS[0]);
+      approach(firstEnd-.01);S.yellowUntil=firstEnd+20;tick(1);
+      check(!S.release && !S.cue && currentLimit()===45,'caution overrides release');
+      tick(180);check(!S.release && currentLimit()===110,'no false board call after yellow');
+      approach(firstEnd-.01);S.job.limits=[...LIMITS,{s:firstEnd,e:700,v:35}];tick(1);
+      check(!S.release && currentLimit()===35,'adjacent lower limit');
+      approach(firstEnd-.01,'works');tick(1);
+      check(S.cue?.c.zh==='限速 35！','imminent slow order wins');
+      for(const z of workZones){sign('tra-slow-'+z.s,z.s);sign('tra-release-'+z.e,z.e);}
+      approach(1985,'works');tick(1);hud(lastHud+100);
+      check(!S.cue && !$('roAhead').textContent.includes('90'),'no contradictory 90 call under 40 slow order');
+      approach(limitEnd(workZones[1])-.01,'works');tick(1);
+      check(S.cue?.c.zh==='閉塞 All Right！' && currentLimit()===90,'block call first');
+      driveCall();tick(1);
+      check(S.cue?.c.zh==='慢行解除，限速 90！','work clears onto curve');
+      S.yellowUntil=S.pos+30;tick(1);
+      check(!S.cue && !S.release,'withdraw stale call');
+      approach(limitEnd(LIMITS[1])-.01);tick(1);
+      check(!R3.workSigns.visible && S.release?.limit===110,'normal curve release and work signs hidden');
+      approach(firstEnd-.01);S.obs={state:'active',c:650};tick(1);
+      check(!S.release && !S.cue,'no release during obstruction');
+      approach(firstEnd-.01);S.lead.front=1400;tick(1);
+      check(!S.release && S.cue?.c.zh==='閉塞險阻！','approaching a red takes precedence');
       S=fresh();S.phase='run';beginService({mode:'regular'});driveStart();S.depOK=true;S.obs=null;
       S.pos=13839.96;S.v=10;S.next=3;tick(1);
       const colors=()=>BLOCKS.map((b,i)=>blockAspect(i)).join('');
@@ -144,7 +211,21 @@ async function run(){
       await load(lang+'/hualien');
       assert.equal(await page.evaluate(()=>CALLS.dep().zh),'出發 All Right！');
       assert.ok(await page.evaluate(()=>drivingManual().includes('5 吉安')&&signName(STATIONS[2])==='志學'));
+      assert.ok(await page.evaluate(()=>drivingManual().includes(releaseMarker)&&buildTut().some(s=>s.text.includes(releaseMarker))));
     }
+    await load('enoden');
+    await page.evaluate(async()=>{
+      frame=()=>{};voiceOn=sfxOn=false;
+      await startGame(false,{mode:'regular'});
+      const post=R3.scene.getObjectByName('jp-release-160');
+      if(!post || R3.scene.getObjectByName('jp-release-3600'))throw Error('Enoden end board placement');
+      const tex=post.children[1].material[4].map.image.getContext('2d');
+      const white=(x,y)=>tex.getImageData(x,y,1,1).data[0]>200;
+      if(!white(25,100)||!white(215,100)||white(120,40)||white(120,160))throw Error('Japanese end board orientation');
+      if(!drivingManual().includes('上下黑、左右白'))throw Error('Japanese sign in manual');
+      S.pos=limitEnd(LIMITS[0])-.01;S.v=5;step(1/60);
+      if(S.release || currentLimit()!==LINE_MAX)throw Error('TRA prompt leaked onto Enoden');
+    });
     await load('haneda');
     assert.equal(await page.evaluate(()=>practiceHTML().includes('practiceFromBoards')||approachDistance(1)!==280),false);
     assert.deepEqual(await page.evaluate(()=>[DJP,CALLS.dep().ja,BLOCKS.length]),[true,'出発進行！',0]);

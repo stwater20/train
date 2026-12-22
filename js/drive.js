@@ -9,6 +9,11 @@ const DUI = (()=>{ const b=document.createElement('button'); b.type='button'; b.
 const CALLS={
   dep:  ()=>TRA_LINE?{zh:'出發 All Right！',ja:'出発 All Right！',en:'Departure, all right!',pts:5}:({zh:'出發 進行！', ja:'出発進行！', en:'Departure — proceed!', pts:5}),
   lim:  v=>({zh:`限速 ${v}！`, ja:`制限 ${v}！`, en:`Limit ${v}!`, pts:3}),
+  release: ({limit,temporary})=>({
+    zh:`${temporary?'慢行':'速限'}解除，限速 ${limit}！`,
+    ja:`${temporary?'徐行':'制限'}解除、制限 ${limit}！`,
+    en:`${temporary?'Slow order':'Restriction'} lifted. Limit ${limit}!`, pts:3
+  }),
   sig:  a=>TRA_LINE?{zh:{G:'閉塞 All Right！',Y:'閉塞注意！',R:'閉塞險阻！'}[a],ja:{G:'閉そく進行！',Y:'閉そく注意！',R:'閉そく停止！'}[a],en:{G:'Block clear, all right!',Y:'Block caution!',R:'Block stop!'}[a],pts:5}:({zh:{G:'號誌 綠燈 進行！',Y:'號誌 黃燈 注意！',R:'號誌 紅燈 停車！'}[a], ja:{G:'進行！',Y:'注意！',R:'停止！'}[a], en:{G:'Signal green — proceed!',Y:'Signal yellow — caution!',R:'Signal red — stop!'}[a], pts:5}),
   stop: ()=>({zh:'停車位置 好！', ja:'停止位置よし！', en:'Stop position — OK!', pts:3}),
   obs:  ()=>({zh:'障礙物 停車！', ja:'特発 停止！', en:'Obstruction — stop!', pts:5}),
@@ -30,7 +35,7 @@ function driveStart(){
 /* 指差喚呼：顯示提示，在時間內按 C（或點提示）就加分 */
 function cueShow(key,c,until){
   if(S.practice || S.tour || S.cueSeen[key]) return;
-  if(S.tut && !(TRA_LINE && key==='dep1')) return;
+  if(S.tut && !(TRA_LINE && (key==='dep1' || key.startsWith('release')))) return;
   S.cueSeen[key]=true;
   S.cue={key,c,until}; S.calls.tot++;
   DUI.innerHTML=`<span class="ci">👉</span><span class="ct"><small>${L('指差喚呼','Point & call','指差喚呼')}</small><b>${callText(c)}</b></span><kbd>C</kbd>`;
@@ -96,18 +101,31 @@ function driveStep(dt,prev){
   if(!ROUTE.mrt && !S.depOK && !S.doors){ S.depHold-=dt; if(S.depHold<=0) departSignal(); }
   // 喚呼提示：過期就收起來
   if(S.cue){ const u=S.cue.until; if((u.aspect && (S.sig.aspect!==u.aspect || S.sig.pos!==u.pos)) || (u.t && S.t>u.t) || (u.pos && S.pos>u.pos) || (u.fn && u.fn())) cueClear(); }
+  // A lower speed ahead or a signal always takes precedence over a release.
+  const release=S.release;
+  const signalDue=S.depOK && S.sig.aspect && S.sig.pos<STATIONS[S.next]?.pos &&
+    S.sig.pos-S.pos<(S.sig.aspect==='G'?420:760) && S.sig.pos>S.pos;
+  const signalPending=signalDue && !S.cueSeen['sig'+S.sig.pos+S.sig.aspect];
+  const releaseBlocked=release && (signalPending ||
+    activeLimits().some(z=>z.s>S.pos && z.s-S.pos<220 && z.v<release.limit));
+  if(S.cue?.key.startsWith('release') && (!release || releaseBlocked)) cueClear();
   if(!S.cue && !S.doors){
     // 速限標
-    const lim=currentLimit(); const Lm=activeLimits().find(x=>x.s>S.pos && x.s-S.pos<220 && x.s-S.pos>25 && x.v<lim);
+    const lim=currentLimit();
+    const Lm=activeLimits().find(x=>x.s-S.pos<220 && x.s-S.pos>25 && x.v<lim &&
+      (!TRA_LINE || x.v===currentLimit(x.s)) && !S.cueSeen['lim'+x.s]);
     if(Lm) cueShow('lim'+Lm.s, CALLS.lim(Lm.v), {pos:Lm.s});
     // 號誌（花東線閉塞號誌）
-    else if(S.depOK && S.sig.aspect && S.sig.pos<STATIONS[S.next]?.pos &&
-            S.sig.pos-S.pos<(S.sig.aspect==='G'?420:760) && S.sig.pos>S.pos){
+    else if(signalPending){
       const {pos,aspect}=S.sig;
       cueShow('sig'+pos+aspect, CALLS.sig(aspect), {pos,aspect});
     }
     // 停車後
-    else { const st=STATIONS[S.next]; if(st && S.v<0.01 && Math.abs(S.pos-st.pos)<15 && S.depOK) cueShow('stop'+S.next, CALLS.stop(), {fn:()=>S.doors}); }
+    else {
+      const st=STATIONS[S.next];
+      if(st && S.v<0.01 && Math.abs(S.pos-st.pos)<15 && S.depOK) cueShow('stop'+S.next, CALLS.stop(), {fn:()=>S.doors});
+      else if(release && !releaseBlocked && S.depOK) cueShow('release'+release.end,CALLS.release(release),{t:release.until});
+    }
   }
   // 乘車舒適度：急加減速、猛拉檔、停車衝擊都會扣
   if(S.v>0.3){ const jerk=Math.abs(S.acc-S._pa)/dt; if(jerk>1.6) S.comfort-=(jerk-1.6)*0.9*dt; if(S.acc<-1.12 && S.notch!==-9) S.comfort-=0.9*dt; }

@@ -8,6 +8,7 @@ let TUT_STEPS=[];
 function buildTut(){
   const s0=stName(STATIONS[0]), s1=stName(STATIONS[1]), sEnd=stName(STATIONS[STATIONS.length-1]);
   const L0=LIMITS.find(x=>x.s<=0), lim0=L0?L0.v:LINE_MAX, e0=L0?L0.e:0, coastAt=Math.max(10,lim0-5);
+  const clearAt=L0?limitEnd(L0):0;
   const c1=CROSSINGS.find(c=>c<STATIONS[1].pos), w1=c1!=null?WHISTLES[CROSSINGS.indexOf(c1)]:0, w=(ROUTE.japan||ROUTE.jpSign)?'笛':'鳴';
   const AL=ROUTE.key==='alishan', JP=!!ROUTE.japan;
   const steps=[
@@ -27,7 +28,7 @@ function buildTut(){
           `Leaving the station the <b>limit is ${lim0} km/h</b> — see the “Speed limit” box; the red arc on the speedometer is overspeed. Near ${coastAt} km/h press <kbd>N</kbd> (or “Neutral”) and coast.${AL?' This is uphill, so you’ll slow quickly in N — add a little power if you drop too much.':''}`,
           `駅を出てすぐは<b>制限 ${lim0} km/h</b>。「制限速度」欄を確認し、速度計の赤い範囲は超過域です。${coastAt} km/h 近くで <kbd>N</kbd>（「N に戻す」）を押して惰行します。${AL?'上り坂なので N ではすぐ減速します。落ちすぎたら少し力行を。':''}`),
    doing:()=>L('目前 '+Math.round(kmhNow())+' km/h，接近 '+coastAt+' 時按 N','Now '+Math.round(kmhNow())+' km/h — press N near '+coastAt,'現在 '+Math.round(kmhNow())+' km/h、'+coastAt+' 付近で N'),
-   cond:()=>(S.notch===0 && kmhNow()>=lim0*0.35) || S.pos>e0+(CAB_SIGNAL?0:TRAIN_LEN)},
+   cond:()=>(S.notch===0 && kmhNow()>=lim0*0.35) || S.pos>=clearAt},
   ATC?{
     title:L('確認 ATC 速限','Check the ATC limit','ATC速度を確認'),hi:['#roLimit','#hLim'],when:()=>S.pos>=e0-10,
     text:L('本線用車內 ATC 顯示限速。等數字提高再加速，進站前先預留煞車距離。','Follow the ATC indication in the cab. Wait for a higher code before accelerating.','車内のATC表示を確認し、制限速度が上がってから加速しましょう。'),
@@ -37,12 +38,13 @@ function buildTut(){
     text:L('以車內顯示的速限為準。數字提高後再推動力檔。停站時車門關妥就可以出發。','Use the speed shown in the cab. Add power once the limit rises. You can depart as soon as the doors close.','車内の制限速度が上がってから力行しましょう。停車後はドアが閉まれば発車できます。'),
     doing:()=>currentLimit()<=lim0?L('保持目前速度','Hold speed','速度を維持'):L('速限提高，可以加速','Limit raised — apply power','制限速度上昇、力行へ'),
     cond:()=>S.pos>=e0&&S.notch>0
-  }:{title:L('解除標：等車尾通過','End of limit: wait for the rear','解除標識：最後尾を待つ'), hi:['#roLimit'], when:()=>S.pos>=e0-10,
-   text:L(`路旁畫斜線的牌子是<b>解除標</b>。但列車有 ${TRAIN_LEN} m 長，要等<b>車尾</b>也通過才能加速，「目前限速」下面會倒數剩幾公尺。限速變高之後，再推動力檔加速。`,
-          `The board with a diagonal stripe <b>ends the limit</b>. But the train is ${TRAIN_LEN} m long, so wait until the <b>rear</b> has passed too — the countdown is under “Speed limit”. Once the limit goes up, apply power.`,
-          `斜線の標識が<b>制限解除</b>です。ただし列車は ${TRAIN_LEN} m あるので、<b>最後尾</b>が過ぎるまで加速は待ちます。残り距離は「制限速度」の下に表示。制限が上がったら力行へ。`),
-   doing:()=>currentLimit()<=lim0 && S.pos<=e0+TRAIN_LEN ? L('等車尾通過…','Waiting for the rear to clear…','最後尾の通過待ち…') : L('限速解除了！推動力檔加速','Limit lifted — apply power','制限解除！力行で加速'),
-   cond:()=>S.pos>e0+TRAIN_LEN && S.notch>0},
+  }:{title:L('解除標與車尾距離','Wait for the rear to clear','解除標識と最後尾'), hi:['#roLimit','#hLim'], when:()=>S.pos>=e0-20,
+   text:L(`看左側的<b>${releaseMarker}</b>。這班車長 ${TRAIN_LEN} m，車頭通過後仍要守住 ${lim0} km/h。等<b>車尾</b>通過、限速提高，再推動力檔。`,
+          `Look left for the <b>${releaseMarker}</b>. This train is ${TRAIN_LEN} m long. Hold ${lim0} km/h or less until the rear passes and the limit rises.`,
+          `左側の<b>${releaseMarker}</b>に注目。列車の長さは ${TRAIN_LEN} m です。最後尾が通過して制限速度が上がるまで ${lim0} km/h 以下を守りましょう。`)
+      +(TRA_LINE?L('出現「速限解除」時，按 <kbd>C</kbd> 或點提示喚呼。',' Press <kbd>C</kbd> or tap the release prompt to call out the new limit.','解除の表示が出たら <kbd>C</kbd> またはタップで喚呼できます。'):''),
+   doing:()=>S.pos<clearAt || currentLimit()<=lim0 ? L('保持目前限速，等車尾通過','Hold the limit until the rear clears','制限を守って最後尾の通過を待つ') : L('速限提高，可以加速','Limit raised — apply power','制限速度上昇、力行へ'),
+   cond:()=>S.pos>=clearAt && currentLimit()>lim0 && S.notch>0},
   ];
   if(c1!=null) steps.push(
   {title:L('平交道：記得鳴笛','Level crossing: sound the horn','踏切：警笛を鳴らす'), hi:['#bHorn','#roAhead'], when:()=>S.pos>=w1-10,
@@ -145,7 +147,7 @@ function tutTick(){
   if(T_.state==='wait'){ if(!st.when || st.when()) tutShowHold(); return; }
   if(T_.state==='hold') return;
   if(st.cond()){ T_.i++; T_.state='wait'; tutHi([]); coachEl.hidden=true; tutTick(); return; }
-  if(S.cue?.key==='dep1'){ coachEl.hidden=true; return; }
+  if(S.cue?.key==='dep1'||S.cue?.key.startsWith('release')){ coachEl.hidden=true; return; }
   const msg=st.doing ? st.doing() : st.title;
   if(coachEl.dataset.msg!==msg){ coachEl.dataset.msg=msg; coachEl.hidden=false; coachEl.innerHTML=`<span class="eyebrow">${L('教學','Tutorial','チュートリアル')} ${T_.i+1}/${TUT_STEPS.length}</span><b>${msg}</b>`; }
 }

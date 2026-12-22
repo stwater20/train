@@ -150,13 +150,14 @@ function buildCabDesk({T,tex,cam,FONT}){
     for(const u of [20,364])for(const v of [20,204])dot(c,u,v,5,light);
   }
   const signal=ATC?'ATC':'ATP';
-  function updateFace(face,speed,bc,n,limit,alert,station,clock){
+  function updateFace(face,speed,bc,n,limit,alert,station,clock,notice){
     let kind=face.kind;
     if(window.HACK&&face===faces[1])kind='hack';
     if(!kind)return;
     const next=station?stName(station):'—',dist=station?Math.max(0,Math.round(station.pos-S.pos)):0;
     const ts=station?fmtClock(BASE_CLOCK+station.arr):'—';
-    const key=kind+'|'+(kind==='pressure'?[bc,n,S.doors,alert].join('/'):kind==='dial'||kind==='ivory'?speed:
+    const note=kind==='atp'||(profile.key==='emu500' && kind==='snd')?notice:'';
+    const key=kind+'|'+note+'|'+(kind==='pressure'?[bc,n,S.doors,alert].join('/'):kind==='dial'||kind==='ivory'?speed:
       kind==='bar'||kind==='atp'?[speed,n,limit,alert,Math.floor(dist/10)].join('/') :
       kind==='cars'||kind==='switches'?[S.doors,alert,n,Math.round(bc/5)].join('/') :
       kind==='paper'||kind==='timetable'?[S.next,ts].join('/'):[clock,S.next,n,limit,alert,S.doors,Math.floor(dist/10)].join('/'));
@@ -237,6 +238,10 @@ function buildCabDesk({T,tex,cam,FONT}){
       label(c,nLabel(n),52,191,38,amber,85);
       label(c,CAB_SIGNAL?signal+' '+limit:ts,361,191,36,alarm,235,'right');
     }
+    if(note){
+      rect(c,0,175,384,49,'#13343b');
+      label(c,note,192,199,33,S.release?green:amber,365);
+    }
     c.restore();
     face.texture.needsUpdate=true;
   }
@@ -248,7 +253,8 @@ function buildCabDesk({T,tex,cam,FONT}){
     const n=S.phase==='run'?S.notch:-8,limit=currentLimit(),speed=Math.round(S.v*3.6);
     const bc=brakePressure(),alert=S.atpOver||S.atpSig||S.spad||speed>limit+1;
     const station=STATIONS[S.next],clock=fmtClock(BASE_CLOCK+(S.t||0));
-    for(const face of faces)updateFace(face,speed,bc,n,limit,alert,station,clock);
+    const notice=alert?'':traLimitNotice(limit);
+    for(const face of faces)updateFace(face,speed,bc,n,limit,alert,station,clock,notice);
     for(const [i,{pivot}] of handles.entries()){
       const angle=profile.dual?i?-.38+Math.max(0,n)*.167:-.42+Math.max(0,-n)*.105:
         n>0?-.13*n:-.077*n;

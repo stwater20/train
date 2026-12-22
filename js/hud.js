@@ -76,7 +76,8 @@ function hud(now){
   const lim=currentLimit();
   drawGauge(lim);
   if(now-lastHud<90) return; lastHud=now;
-  serviceHud();
+  const note=traLimitNotice(lim);
+  serviceHud(note);
   el.clock.textContent=fmtClock(BASE_CLOCK+S.t);
   el.score.textContent=Math.round(S.score);
   const st=STATIONS[S.next];
@@ -105,7 +106,11 @@ function hud(now){
   }
   el.limit.textContent=lim; el.hLim.textContent=lim;
   let sub=ATC?'ATC · km/h':ROUTE.mrt?'ATP · km/h':'km/h'; const p=S.pos;
-  if(!CAB_SIGNAL)for(const Lm of activeLimits()) if(p>Lm.e && p<=Lm.e+TRAIN_LEN && Lm.v===lim){ sub=L('尾端通過還需 ','Rear clears in ','最後尾通過まで ')+Math.ceil(Lm.e+TRAIN_LEN-p)+' m'; }
+  if(TRA_LINE){
+    if(note)sub=note;
+    el.limitSub.classList.toggle('cleared',!!note && !!S.release);
+    el.limitSub.classList.toggle('counting',!!note && !S.release);
+  }else if(!CAB_SIGNAL)for(const z of activeLimits()) if(p>=z.e && inSpeedZone(z,p) && z.v===lim){ sub=L('尾端通過還需 ','Rear clears in ','最後尾通過まで ')+Math.ceil(limitEnd(z)-p)+' m'; }
   if(S.yellowUntil>0 && p<S.yellowUntil && lim===45) sub=L('黃燈注意運轉','Yellow: caution','注意運転');
   el.limitSub.textContent=sub;
   el.limit.classList.toggle('warn',S.v*3.6>lim+1);
@@ -129,7 +134,7 @@ function hud(now){
     el.sigSub.textContent=BLOCKS.length?L('已通過','Passed','通過済み'):L('前方無號誌','No signal ahead','前方に信号なし');
   }
   const items=[];
-  activeLimits().forEach(Lm=>{ const d=Lm.s-p; if(Lm.s>0 && d>0 && d<900) items.push([d,L('限速 ','Limit ','制限 ')+Lm.v]); });
+  activeLimits().forEach(Lm=>{ const d=Lm.s-p; if(Lm.s>0 && d>0 && d<900 && (!TRA_LINE || Lm.v===currentLimit(Lm.s))) items.push([d,L('限速 ','Limit ','制限 ')+Lm.v]); });
   if(dSig>0 && dSig<900) items.push([dSig,L('號誌 ','Signal ','信号 ')+SIGNAME[S.sig.aspect]]);
   CROSSINGS.forEach(c=>{ const d=c-p; if(d>0 && d<700) items.push([d,L('平交道','Level crossing','踏切')]); const dw=WHISTLES[CROSSINGS.indexOf(c)]-p; if(dw>0&&dw<500) items.push([dw,L('鳴笛標','Whistle board','汽笛標識')]); });
   GRADES.forEach((G,k)=>{ const d=G.s-p, pg=GRADES[k-1]; if(k>0 && d>0 && d<900 && pg.g!==G.g) items.push([d, G.g>0?L('上坡 ','Up ','上り ')+G.g+'‰':G.g<0?L('下坡 ','Down ','下り ')+(-G.g)+'‰':L('坡度變水平','Level track','平坦')]); });

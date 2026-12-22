@@ -20,6 +20,47 @@ const signName = st => (JP||ROUTE.jpSign) ? st.ja : st.name;
 const platformEnd = st => st.pos+25;
 const platformEntry = st => platformEnd(st)-PL;
 const traBoardPosition = (st,n) => platformEntry(st)-100*n;
+// TRA conventional speed board and temporary slow-order discs. White triangle
+// on the entry post denotes a slow order applying to the whole consist.
+function traSpeedPost(s,kind,limit){
+  const T=THREE, g=new T.Group(), entry=kind==='slow', end=kind==='release';
+  const y=entry?2.88:2.48, radius=kind==='limit' ? .4 : .43;
+  const backing=new T.MeshStandardMaterial({color:0x727c7e,roughness:.74});
+  const post=new T.Mesh(new T.CylinderGeometry(.039,.045,y,10),new T.MeshStandardMaterial({color:0xe0e0d7}));
+  post.position.set(0,y/2,-.063);
+  const rim=new T.Mesh(new T.CylinderGeometry(radius+.009,radius+.009,.046,48),backing);
+  rim.rotation.x=Math.PI/2;rim.position.y=y;
+  g.add(post,rim);
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const x=c.getContext('2d');
+  x.fillStyle='#fffef6';x.fillRect(0,0,256,256);
+  if(entry||end){
+    x.fillStyle=end?'#00804a':'#ffab12';
+    x.beginPath();x.arc(128,128,110,0,Math.PI*2);x.fill();
+  }
+  if(limit){
+    x.fillStyle='#11191c';x.textAlign='center';x.textBaseline='middle';
+    x.font='bold 154px Arial, sans-serif';x.fillText(String(limit),128,137,174);
+  }
+  for(const v of [23,233]){
+    x.fillStyle='#515b5d';x.beginPath();x.arc(128,v,3.5,0,Math.PI*2);x.fill();
+    x.fillStyle='#ccd0ca';x.fillRect(126,v-2,4,2);
+  }
+  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
+  const face=new T.Mesh(new T.CircleGeometry(radius,48),new T.MeshStandardMaterial({
+    map:tex,roughness:.69,emissiveMap:tex,emissive:0x888888
+  }));
+  face.position.set(0,y,.025);g.add(face);
+  if(entry){
+    const triangle=new T.Mesh(new T.CircleGeometry(.34,3,Math.PI/2),new T.MeshStandardMaterial({
+      color:0xfffef6,emissive:0x888888,side:T.DoubleSide
+    }));
+    triangle.position.set(0,y-.84,.06);g.add(triangle);
+  }
+  g.name='tra-'+kind+'-'+s;
+  place(g,s,-2.26,0);
+  return g;
+}
 /* 會車用的側線：在右側 4.2 m，兩端 45 m 漸漸併回主線 */
 const LOOP_LAT=4.2;
 const ISL_W=9.2, ISLANDS=STATIONS.filter(x=>x.plat==='I');
@@ -289,7 +330,8 @@ function init3D(buildArt,fleet){
     // 海：一大片海面，陸地蓋在上面
     const waveTex=tex(256,256,(x,w,h)=>{ x.fillStyle='#3f7fa6'; x.fillRect(0,0,w,h); speck(x,w,h,2600,['#5592b8','#3a7398','#6aa3c4','#2f6a8f'],2,6); x.strokeStyle='rgba(255,255,255,.18)'; x.lineWidth=2; for(let i=0;i<14;i++){ const y=Math.random()*h; x.beginPath(); x.moveTo(0,y); x.bezierCurveTo(w*0.3,y-6,w*0.6,y+6,w,y); x.stroke(); } },true);
     waveTex.repeat.set(160,160); const seaM=std({map:waveTex,roughness:0.25,metalness:0.15}); M.sea=seaM;
-    const seaMesh=new T.Mesh(new T.PlaneGeometry(26000,26000),seaM); seaMesh.rotation.x=-Math.PI/2; seaMesh.position.set(mid.x,-0.35,mid.z); seaMesh.receiveShadow=true; scene.add(seaMesh);
+    // Avoid clipping a single 26 km triangle across the tracks on narrow views.
+    const seaMesh=new T.Mesh(new T.PlaneGeometry(26000,26000,48,48),seaM); seaMesh.rotation.x=-Math.PI/2; seaMesh.position.set(mid.x,-0.35,mid.z); seaMesh.receiveShadow=true; scene.add(seaMesh);
     // 陸地：右側（北）一路延伸，遠處是鎌倉的丘陵
     const landTex=tex(256,256,(x,w,h)=>{ x.fillStyle='#7d9a62'; x.fillRect(0,0,w,h); speck(x,w,h,4000,['#6f8d55','#8aa66c','#9a9a86','#7a8a68'],1,4); },true);
     const landM=std({map:landTex}); landM.side=T.DoubleSide;
@@ -1015,9 +1057,9 @@ function init3D(buildArt,fleet){
   } // THSR builds track with its streamed scenery
   /* signs */
   const numTex=(txt,bg,fg,border)=>signTex(256,200,(x,w,h)=>{ x.fillStyle=border||bg; x.fillRect(0,0,w,h); x.fillStyle=bg; x.fillRect(14,14,w-28,h-28); x.fillStyle=fg; x.font='700 128px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,w/2,h/2+8); });
-  function signAt(s,lat,hBoard,w,h,map,reflective=false){
+  function signAt(s,lat,hBoard,w,h,map,reflective=false,pole){
     const g=new T.Group();
-    g.add(postMesh(hBoard,0.045));
+    g.add(postMesh(hBoard,0.045,pole));
     const b=board(w,h,0.05,map);
     // Hold contrast when the board leaves the narrow headlight beam at close range.
     if(reflective){
@@ -1030,8 +1072,39 @@ function init3D(buildArt,fleet){
     if(chunked)localChunks.push([g,s,s]);
     return g;
   }
-  if(!CAB_SIGNAL) LIMITS.forEach(Lm=>{ if(Lm.s>0) signAt(Lm.s,-2.5,2.4,0.8,0.62,numTex(String(Lm.v),'#fbfbf6','#151515','#151515'));
-    signAt(Lm.e,-2.5,2.4,0.62,0.62,signTex(128,128,(x,w,h)=>{ x.fillStyle='#fbfbf6'; x.fillRect(0,0,w,h); x.strokeStyle='#151515'; x.lineWidth=18; x.beginPath(); x.moveTo(0,h); x.lineTo(w,0); x.stroke(); x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); })); });
+  if(TRA_LINE){
+    // The first 300 m are a simulated slow order. On the two bends mark
+    // the approach 160 m ahead, without inventing a permanent release sign.
+    for(const z of LIMITS){
+      const s=z.s===0?z.e:z.s-160;
+      const sign=z.s===0?traSpeedPost(s,'release'):traSpeedPost(s,'limit',z.v);
+      scene.add(sign);localChunks.push([sign,s,s]);
+    }
+  }else if(!CAB_SIGNAL){
+    const japanese=JP||ROUTE.jpSign;
+    const endTexture=signTex(240,200,(x,w,h)=>{
+      x.fillStyle='#f8f7ee';x.fillRect(0,0,w,h);
+      if(japanese){
+        // Opposing black triangles above/below, white wedges left/right.
+        x.fillStyle='#1d2023';x.beginPath();
+        x.moveTo(0,0);x.lineTo(w,0);x.lineTo(w/2,h/2);x.closePath();
+        x.moveTo(0,h);x.lineTo(w,h);x.lineTo(w/2,h/2);x.closePath();x.fill();
+        for(const y of [12,h-12]){
+          x.fillStyle='#777d7a';x.beginPath();x.arc(w/2,y,3,0,Math.PI*2);x.fill();
+        }
+      }else{
+        x.strokeStyle='#151515';x.lineWidth=30;x.beginPath();x.moveTo(0,h);x.lineTo(w,0);x.stroke();
+        x.lineWidth=12;x.strokeRect(6,6,w-12,h-12);
+      }
+    });
+    for(const z of LIMITS){
+      if(z.s>0)signAt(z.s,-2.5,2.4,.8,.62,numTex(String(z.v),'#fbfbf6','#151515','#151515'));
+      // At a common boundary (Enoden) the next number replaces the end board.
+      if(japanese && LIMITS.some(next=>next.s===z.e))continue;
+      if(japanese)signAt(z.e,-2.19,1.45,.78,.65,endTexture,true,M.white).name='jp-release-'+z.e;
+      else signAt(z.e,-2.5,2.4,.62,.62,endTexture);
+    }
+  }
   const whistle=signTex(128,128,(x,w,h)=>{ x.fillStyle='#fbfbf6'; x.fillRect(0,0,w,h); x.strokeStyle='#151515'; x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); x.fillStyle='#151515'; x.font='700 88px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText((JP||ROUTE.jpSign)?'笛':'鳴',w/2,h/2+6); });
   // 鳴笛標放在平交道前 300 m；如果剛好落在月台上，就往前移到月台開始之前
   WHISTLES.forEach(ws=>signAt(ws,-2.5,2.1,0.6,0.6,whistle));

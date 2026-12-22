@@ -95,7 +95,10 @@ const runBook=(()=>{
     const clear=()=>{a.done=true;toast(L('行控確認，恢復正常行車','Dispatch cleared. Resume normal operation.','運転再開。通常運転に戻ります。'),'good');};
     if(a.event===0){
       if(inSpeedZone(a.limit,S.pos)&&S.v*3.6>a.limit.v+1)a.failed=true;
-      if(S.pos>=limitEnd(a.limit))clear();
+      if(S.pos>=limitEnd(a.limit)){
+        if(TRA_LINE)a.done=true; // The cab shows the effective limit, including any remaining curve.
+        else clear();
+      }
     }else if(a.event===1){
       if(a.station&&S.next>a.station){if(a.until)clear();else a.failed=true;}
       else if(a.station&&S.next===a.station&&S.doors&&!a.until){
@@ -123,7 +126,7 @@ const runBook=(()=>{
     if(a.until)return L('等候 ','Wait ','待機 ')+Math.max(0,Math.ceil(a.until-S.t))+' s';
     if(a.event===1)return stName(STATIONS[a.station])+L(' 延長停靠',' extended stop',' 延長停車');
     const before=S.pos<a.start;
-    return (a.limit?a.limit.v+' km/h':L('臨停','Stop','停車'))+' · '+(before?L('前方 ','in ','あと '):L('剩餘 ','left ','残り '))+Math.max(0,Math.round((before?a.start:a.limit?limitEnd(a.limit):a.end)-S.pos))+' m';
+    return (a.limit?a.limit.v+' km/h':L('臨停','Stop','停車'))+' · '+(before?L('前方 ','in ','あと '):L('剩餘 ','left ','残り '))+Math.max(0,Math.ceil((before?a.start:a.limit?limitEnd(a.limit):a.end)-S.pos))+' m';
   }
 
   // The ranking is local, split by route variant and difficulty. Never present

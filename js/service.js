@@ -17,7 +17,8 @@ const jobKeys=['peak','eco','works'];
 const workZones=ROUTE.metro ? STATIONS.slice(1).filter((_,i)=>i%4===0).map(st=>({
   s:st.pos-320,e:st.pos-255,v:Math.min(40,LINE_MAX-15),work:true
 })) : {
-  hualien:[[510,660,35],[1950,2170,40]],
+  // Keep the second entry clear of the whistle board at 1948 m.
+  hualien:[[510,660,35],[2000,2170,40]],
   alishan:[[860,1040,15],[2700,2830,15]],
   tamsui:[[460,580,35],[2810,3030,40]],
   airport:[[720,960,45],[3380,3640,50]],
@@ -39,7 +40,8 @@ const activeLimits=()=>S.job?.limits||LIMITS;
 const jobText={
   peak:L('載重會影響加速。停妥後依月台方向開門，每站第一次都要選對。','Extra weight changes acceleration. Choose the platform side correctly on your first try at every stop.','乗客の重さで加速が変わります。全駅で最初から正しい側のドアを開けましょう。'),
   eco:L(`加速後回 N 檔，累積滑行 ${coastTarget} m（全程 ${ecoPct}%）。`,`Coast in neutral for ${coastTarget} m (${ecoPct}% of the route).`,`加速したら N に戻し、合計 ${coastTarget} m（全線の ${ecoPct}%）を惰行。`),
-  works:ATC?L('施工區依車內 ATC 速限行車。','Follow cab ATC limits through work zones.','工事区間では車内のATCを確認。'):ROUTE.mrt?L('依車內 ATP 速限通過施工區，看到速限提高後再加速。','Follow the temporary ATP limit in the cab. Accelerate only when it rises.','工事区間では車内のATP制限速度に従い、表示が上がってから加速します。'):L('遵守兩段橘色臨時速限，車尾通過解除牌後才可加速。','Observe both orange limits until the rear of the train clears each end board.','オレンジ色の徐行区間が2か所。最後尾が解除標を通過するまで制限を守りましょう。'),
+  works:TRA_LINE?L('橙黃圓牌下的白三角表示全列慢行。等車尾通過綠色圓牌，再看駕駛台限速。','A white triangle under the amber disc means the whole train must slow down. Check the cab limit once the rear clears the green disc.','橙色の丸い標識の下に白い三角板があれば全車両が徐行。最後尾が緑の丸い標識を通過したら運転台の制限速度を確認します。'):
+    ATC?L('施工區依車內 ATC 速限行車。','Follow cab ATC limits through work zones.','工事区間では車内のATCを確認。'):ROUTE.mrt?L('依車內 ATP 速限通過施工區，看到速限提高後再加速。','Follow the temporary ATP limit in the cab. Accelerate only when it rises.','工事区間では車内のATP制限速度に従い、表示が上がってから加速します。'):L('遵守兩段橘色臨時速限，車尾通過解除牌後才可加速。','Observe both orange limits until the rear of the train clears each end board.','オレンジ色の徐行区間が2か所。最後尾が解除標を通過するまで制限を守りましょう。'),
 };
 function jobStars(n){
   return `<span class="job-stars" aria-label="${n} / 3"><b>${'★'.repeat(n)}</b>${'☆'.repeat(3-n)}</span>`;
@@ -135,7 +137,7 @@ function serviceStep(prev){
     workZones.forEach((z,i)=>{
       if(prev<z.s-400&&S.pos>=z.s-400) toast(L('前方施工，限速 ','Track work ahead · ','この先徐行 ')+z.v+' km/h');
       if(inSpeedZone(z,S.pos)&&S.v*3.6>z.v+1) j.violations[i]=true;
-      if(prev<limitEnd(z)&&S.pos>=limitEnd(z)) toast(CAB_SIGNAL?(THSR?'ATC · ':'ATP · ')+currentLimit()+' km/h':L('車尾通過，臨時速限解除','Rear clear. Temporary limit lifted.','最後尾通過、徐行解除'));
+      if(!TRA_LINE && prev<limitEnd(z)&&S.pos>=limitEnd(z)) toast(CAB_SIGNAL?(THSR?'ATC · ':'ATP · ')+currentLimit()+' km/h':L('車尾通過，臨時速限解除','Rear clear. Temporary limit lifted.','最後尾通過、徐行解除'));
     });
   }
   if(!S.doors && j.mode==='peak' && !readyForDoors()) $('doorChoice').hidden=true;
@@ -192,7 +194,7 @@ function serviceProgress(){
     default:return serviceLabels.stops+' '+S.log.filter(r=>!r.miss).length+'/'+stopCount;
   }
 }
-function serviceHud(){
+function serviceHud(note=''){
   const j=S.job;
   if(!j || S.tour || S.phase!=='run') return;
   const label=S.incident?runBook.names[S.incident.event]:serviceLabels[j.mode]||L('一般班次','Local','通常運転');
@@ -200,10 +202,11 @@ function serviceHud(){
   const comfort=serviceLabels.comfort+' '+Math.round(S.comfort??100);
   const loadText=serviceLabels.aboard+' '+onboard();
   const strip=$('tripStrip');
-  const content=label+'|'+status+'|'+comfort+'|'+loadText;
+  const content=label+'|'+status+'|'+comfort+'|'+loadText+'|'+note;
   if(strip.dataset.value!==content){
     strip.dataset.value=content;
-    strip.innerHTML=`<b>${label}</b><span>${status}</span><span>${loadText}</span><span>${comfort}</span>${liIcon('right')}`;
+    const limitNote=note?`<span class="limit-note ${S.release?'cleared':'counting'}">${note}</span>`:'';
+    strip.innerHTML=`<b>${label}</b><span>${status}</span><span>${loadText}</span><span>${comfort}</span>${limitNote}${liIcon('right')}`;
   }
   strip.classList.toggle('active',j.mode==='eco'&&S.eff===0&&S.v>0);
 }
@@ -291,6 +294,10 @@ function serviceUI(){
 // 施工區間的兩端各有一面實體標牌，停用任務後整組隱藏。
 function buildWorkSigns(){
   const T=THREE, signs=new T.Group();
+  if(TRA_LINE){
+    for(const z of workZones)signs.add(traSpeedPost(z.s,'slow',z.v),traSpeedPost(z.e,'release'));
+    R3.scene.add(signs);R3.workSigns=signs;return;
+  }
   const pole=new T.BoxGeometry(.08,2.45,.08);
   const dark=new T.MeshStandardMaterial({color:0x414748});
   const board=new T.PlaneGeometry(1.05,1.26);
