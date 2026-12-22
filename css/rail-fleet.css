@@ -7,9 +7,12 @@
 figure img,.vehicle img,#pair img{display:block;width:100%;object-fit:cover}
 .collection-top figure>a{display:block;position:relative}
 .collection-top img{aspect-ratio:1.82;border-radius:4px}
-.collection-top figure span:not(.photo-credit),.frame span{position:absolute;bottom:12px;left:12px;background:#122b39e6;color:#fff;padding:4px 10px;font-size:14px;line-height:1.5;font-weight:550;border-radius:4px}
+.collection-top figure>a>span,.frame span{position:absolute;bottom:12px;left:12px;background:#122b39e6;color:#fff;padding:4px 10px;font-size:14px;line-height:1.5;font-weight:550;border-radius:4px}
 .photo-credit{color:var(--dim);font-size:13px;line-height:1.65;display:block;margin-top:7px;overflow-wrap:anywhere;text-wrap:pretty}
+.photo-credit cite{display:block;font-style:normal;font-weight:560}
 .photo-credit a{color:inherit;text-underline-offset:3px}
+.photo-credit a[rel~=license]{white-space:nowrap}
+.photo-terms{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px}
 #fleet,#compare{border-top:1px solid var(--rule);padding-top:30px;scroll-margin-top:16px}
 .filters,.filters div,.choices,.next,.spec-title,.specs dl div{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .filters{margin-top:16px;flex-wrap:wrap;gap:12px}
@@ -79,7 +82,6 @@ figure img,.vehicle img,#pair img{display:block;width:100%;object-fit:cover}
  #fleet .filters button{padding:7px 5px;font-size:15px;text-wrap:balance}
  .filters input{width:100%}
  .photo-credit{line-height:1.9}
- .photo-credit a[rel~=license]{white-space:nowrap}
  #compare{margin-top:36px}
  .choices,#pair{gap:12px}
  .choices select{padding-inline:9px}

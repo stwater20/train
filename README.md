@@ -467,6 +467,6 @@ DJ 開啟時，電影自動鏡位及選車後的追蹤視角會在小節起拍�
 本專案自有的程式碼（含遊戲、網頁、工具及 Worker）與隨附的程式文件採用 [MIT License](LICENSE)，共同作者與著作權人為陳勝舢（Sheng-Shan Chen）與蔡宗霖。可以修改、散布及商用，請在所有副本或包含實質部分的副本中保留完整的著作權與授權聲明。
 
 - 插畫、場景貼圖、照片、影音素材及 SecTools.tw 品牌與標誌另計。若要沿用，請依各素材標示的授權辦理，未標明時請先取得權利人同意。
-- 第三方程式庫、路網、地圖、時刻表與即時資料依各自的授權及服務條款使用。上文有 OpenStreetMap、日本國土數值情報與交通資料來源說明，個別列車照片的出處與授權見 [照片資料](js/live-photos.js)。
+- 第三方程式庫、路網、地圖、時刻表與即時資料依各自的授權及服務條款使用。上文有 OpenStreetMap、日本國土數值情報與交通資料來源說明，台日列車照片的作品名、原始檔案頁、作者與個別授權見[列車照片授權清單](art/rolling-stock/CREDITS.md)。照片已縮放並轉為 WebP，沿用原圖的授權或公眾領域狀態。
 
 Original code and its accompanying software documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notices when redistributing copies or substantial portions. Artwork, textures, photos, media, branding and logos are outside this grant. Third-party software, data and services remain subject to their own terms.

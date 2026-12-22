@@ -3,14 +3,13 @@
 比較兩款列車|Compare trains|2車種を比較
 700T 台灣高鐵實車|THSR 700T|台湾高鉄700T
 700T　台灣高鐵|700T · THSR|700T　台湾高鉄
-· 照片已縮放轉檔|· Resized image|・縮小画像
 實車檔案|Train profiles|車両データ
 篩選營運單位|Filter by operator|事業者で絞り込む
 搜尋列車|Find a train|車両を検索
 車型、暱稱或車種|Model, nickname or type|形式・愛称・種別
 EMU3000 新自強號實車|EMU3000 New Tze-Chiang|EMU3000 新自強号
 新自強號|New Tze-Chiang|新自強号
-從白色車身找出一條細紅線|A fine red stripe on a white body|白い車体に細い赤線
+鶯歌彎道上的白色車頭|A white nose on the curve at Yingge|鶯歌のカーブを走る白い先頭車
 橘色腰帶和長長的鼻尖|An orange band and a long nose|オレンジの帯と長い先頭部
 TEMU2000 普悠瑪號實車|TEMU2000 Puyuma|TEMU2000 普悠瑪号
 白底上一道寬紅弧|A broad red curve on white|白地に大きな赤い弧
@@ -215,10 +214,10 @@ DR3100 的基本單位是三輛。兩端是帶駕駛室的動力車，中間的�
 與 莒光號 比較|Compare with Chu-Kuang|莒光号と比較
 接著看　莒光號|Next · Chu-Kuang|次は莒光号
 開啟EMU3000完整照片|Enlarge EMU3000 photo|EMU3000の写真を拡大
-一列白色的自強號進站，黑色車窗連成長帶，紅線沿著車身走。再看月台上的車廂號碼，大到 12 號，是辨認 EMU3000 的好線索。|A band of black windows and a thin red line run the length of the white train. The car numbers go up to twelve.|白い車体に黒い窓の帯と赤い線。号車番号は12まであります。
+這是 2021 年 8 月在鶯歌站北側試運轉的 EMU3000。順著彎道看，深色駕駛窗包住白色車頭，兩側車窗連成長帶。這張照片拍在正式營運前，塗裝與後來上線的列車略有不同。|This EMU3000 was on a test run north of Yingge Station in August 2021. The dark windscreen wraps around the white nose. The livery changed slightly before regular service began.|2021年8月、鶯歌駅の北側で試運転中のEMU3000です。白い先頭部を包むように黒い運転台の窓が広がります。営業運転開始前のため、塗装はその後の姿と少し異なります。
 同樣跑長途，為什麼列車有長有短？|Why do long-distance trains vary in length?|長距離列車に長さの違いがあるのは？
 EMU3000 一列有 12 輛，比 8 輛一組的太魯閣和普悠瑪多了 4 輛。這讓同一班次能提供更多座位，旅客在月台上也得留意自己的車廂停在哪一端。列車在 2021 年底投入服務，另設騰雲座艙。|With twelve cars, four more than the Taroko or Puyuma, the EMU3000 has room for more passengers on each run.|12両のEMU3000は太魯閣号や普悠瑪号より4両長く、一度に多くの乗客を運べます。
-把這列車和普悠瑪放在一起看。除了車頭紅色的面積，兩列車的長度也差了一截。|Compare its thin stripe with the much wider red curve on the Puyuma.|細い赤線と普悠瑪号の幅広い曲線を比較してみてください。
+把這列試運轉的 EMU3000 和普悠瑪放在一起看。兩列車都是白色車身，普悠瑪的車頭多了一道寬紅弧。|Compare this EMU3000 on its test run with the Puyuma. Both have white bodies. Look for the broad red curve on the nose of the Puyuma.|試運転中のEMU3000と普悠瑪号を見比べてみましょう。どちらも白い車体ですが、普悠瑪号の先頭には幅広い赤い弧が描かれています。
 立法院｜EMU3000 新車抵臺報導|Legislative Yuan · EMU3000|立法院・EMU3000
 城際電聯車|Intercity EMU|都市間電車
 與 TEMU2000 比較|Compare with TEMU2000|TEMU2000と比較

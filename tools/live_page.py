@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122204'
-MAP_VERSION = '2026122205'
+MAP_VERSION = '2026122210'
 TITLE = '火車即時動態地圖｜台鐵誤點、高鐵位置與到站時間 | SecTools.tw'
 DESC = ('查詢台灣鐵路即時動態，輸入車次或站名，查看台鐵誤點、下一站與預計到站時間。'
         '高鐵位置依時刻表估算，也可查看台北捷運進站倒數，或用電影視角追蹤列車。')
@@ -137,7 +137,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <script defer src="/js/live-film.js?v={VERSION}"></script>
 <script defer src="/js/live-opening.js?v={VERSION}"></script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live-photos.js?v={VERSION}"></script>
+<script defer src="/js/live-photos.js?v={MAP_VERSION}"></script>
 <script type="application/json" id="busAreas">{json.dumps(AREAS, ensure_ascii=False)}</script>
 <script defer src="/js/live-traffic.js?v={VERSION}"></script>
 <script defer src="/js/live-location.js?v={VERSION}"></script>
@@ -272,8 +272,9 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     <button type="button" id="backBoard" hidden></button>
     <div class="fhead"><h2 id="fTitle"></h2><button id="fSave" type="button" aria-pressed="false" hidden>收藏</button><button id="fClose" aria-label="取消追蹤">×</button></div>
     <div class="focusCard">
-      <button type="button" id="photoButton" hidden aria-haspopup="dialog">
+      <button type="button" id="photoButton" hidden aria-haspopup="dialog" aria-controls="photoDialog">
         <img id="fPhoto" alt=""><span id="photoLabel"></span><small id="photoHint"></small>
+        <b class="photo-rights" aria-hidden="true">授權資訊</b>
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="white" stroke-width="2" d="M4 10V4H10M14 4H20V10M4 14V20H10M20 14V20H14"/></svg>
       </button>
       <div class="focusInfo"><p id="fNext" class="fnext" aria-live="polite"></p><p id="fDelay"></p></div>
@@ -295,7 +296,10 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     <figcaption><strong id="photoTitle"></strong>
       <p>這是實車資料照，當班列車的實際編組可能不同。</p>
       <a id="photoGuide" href="/trains/">查看列車圖鑑</a>
-      <small>攝影 <a id="photoBy" target="_blank" rel="noopener"></a> · Wikimedia Commons · <a id="photoLicense" target="_blank" rel="noopener"></a> · 已縮放轉成 WebP</small>
+      <small><cite id="photoWork" translate="no" data-original></cite>
+        攝影 <a id="photoBy" translate="no" data-original target="_blank" rel="noopener"></a> · Wikimedia Commons
+        <span class="photo-terms"><a id="photoLicense" target="_blank" rel="license noopener"></a><span>已縮放並轉為 WebP</span></span>
+      </small>
     </figcaption>
   </figure>
 </dialog>

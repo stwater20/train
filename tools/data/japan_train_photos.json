@@ -7,7 +7,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 60,
     "width": 1000,
-    "height": 667
+    "height": 667,
+    "title": "Series-E235-0 9"
   },
   "e233chuo": {
     "src": "/art/rolling-stock/e233chuo.webp",
@@ -17,7 +18,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 60,
     "width": 1000,
-    "height": 667
+    "height": 667,
+    "title": "JRE Series-E233-T4"
   },
   "e233keiyo": {
     "src": "/art/rolling-stock/e233keiyo.webp",
@@ -27,7 +29,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 60,
     "width": 1000,
-    "height": 668
+    "height": 668,
+    "title": "Series-E233-5000-502F"
   },
   "n700s": {
     "src": "/art/rolling-stock/n700s.webp",
@@ -37,7 +40,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 74,
     "width": 1000,
-    "height": 668
+    "height": 668,
+    "title": "Series-N700S-J2"
   },
   "kk1000": {
     "src": "/art/rolling-stock/kk1000.webp",
@@ -47,7 +51,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 60,
     "width": 1000,
-    "height": 667
+    "height": 667,
+    "title": "Keikyu-Type1000-501"
   },
   "kk2100": {
     "src": "/art/rolling-stock/kk2100.webp",
@@ -57,7 +62,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 1000,
-    "height": 667
+    "height": 667,
+    "title": "Keikyu-Type2100-73"
   },
   "kk600": {
     "src": "/art/rolling-stock/kk600.webp",
@@ -67,7 +73,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 60,
     "width": 1000,
-    "height": 667
+    "height": 667,
+    "title": "Keikyu-Type600-608-8"
   },
   "kk800": {
     "src": "/art/rolling-stock/kk800.webp",
@@ -77,7 +84,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 68,
     "width": 1000,
-    "height": 668
+    "height": 668,
+    "title": "Keikyu-Type800-820F-Lot1981-1"
   },
   "enoden1000": {
     "src": "/art/rolling-stock/enoden1000.webp",
@@ -87,7 +95,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 70,
     "width": 1000,
-    "height": 667
+    "height": 667,
+    "title": "Enoden-1001"
   },
   "enoden300": {
     "src": "/art/rolling-stock/enoden300.webp",
@@ -97,7 +106,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 68,
     "width": 1000,
-    "height": 667
+    "height": 667,
+    "title": "Enoden Koshigoe Series300"
   },
   "enoden10": {
     "src": "/art/rolling-stock/enoden10.webp",
@@ -107,16 +117,18 @@
     "license_url": "https://creativecommons.org/licenses/by/4.0/",
     "y": 70,
     "width": 1000,
-    "height": 666
+    "height": 666,
+    "title": "Enoden type 10"
   },
   "enoden500": {
-    "src": "/art/rolling-stock/enoden500.webp",
-    "author": "Rsa",
-    "source": "https://commons.wikimedia.org/wiki/File:20211021_Enoden_501_Kamakura-Koko-Mae_Station.jpg",
-    "license": "CC BY-SA 3.0",
-    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "y": 78,
-    "width": 1000,
-    "height": 795
+    "src": "/art/rolling-stock/enoden500-v2.webp",
+    "author": "Kirin7739",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%B1%9F%E3%83%8E%E9%9B%BB_501F_%E4%B8%83%E9%87%8C%E3%83%B6%E6%B5%9C%E3%83%BC%E7%A8%B2%E6%9D%91%E3%83%B6%E5%B4%8E.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "y": 55,
+    "title": "江ノ電 501F 七里ヶ浜ー稲村ヶ崎",
+    "width": 960,
+    "height": 666
   }
 }

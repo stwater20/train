@@ -30,6 +30,18 @@ PHOTO_OVERRIDES = {
     '43995': 'JRE201_K4_Shiomi_20110611.jpg',
     '1067092': 'JRE_205-KeiyouLine_Commuter_Special_Rapid.jpg',
 }
+# These Commons sources supersede the article lead or original gallery photo.
+# Preserve this selection and the new URL across refreshes and CDN caches.
+REPLACEMENTS = {
+    '112683': 'M250_Higashi-Totsuka_20030630.jpg',
+    '59865': 'TRT-1001-Tokyo-Metro-Museum.jpg',
+    '152819': 'JNR_Class_C61_2_Kyoto_Railway_Museum_Roundhouse.jpg',
+    'enoden500': '江ノ電_501F_七里ヶ浜ー稲村ヶ崎.jpg',
+}
+
+def filename(key):
+    return key + ('-v2.webp' if key in REPLACEMENTS else '.webp')
+
 # The lead images show the converted 925-10 and a later Okayama 3000 tram.
 OMIT = {'592558', '887612'}
 # Spread the initial sample across operators and vehicle families.
@@ -76,7 +88,7 @@ def commons(names):
     params = dict(action='query', format='json', formatversion=2,
                   titles='|'.join('File:' + name for name in names),
                   prop='imageinfo', iiprop='url|extmetadata|size', iiurlwidth=500,
-                  iiextmetadatafilter='Artist|Attribution|LicenseShortName|LicenseUrl|License')
+                  iiextmetadatafilter='ObjectName|Artist|Attribution|LicenseShortName|LicenseUrl|License|Restrictions')
     started = time.monotonic()
     result = json.loads(fetch('https://commons.wikimedia.org/w/api.php?' + urlencode(params)))
     time.sleep(5 if time.monotonic() - started > 1 else .5)
@@ -101,18 +113,20 @@ def photo(info, key):
         value = fields.get(name, {}).get('value', '')
         return ' '.join(html.unescape(re.sub('<[^>]+>', '', value)).split())
 
+    title = plain('ObjectName')
     author = plain('Attribution') or author_credit(plain('Artist'))
     source = info.get('descriptionurl', '').split('?')[0]
     license_name = plain('LicenseShortName')
     license_url = plain('LicenseUrl').replace('http://', 'https://')
-    if license_name == 'Public domain' and plain('License') == 'pd':
-        license_url = 'https://creativecommons.org/publicdomain/mark/1.0/'
-    if not (author and len(author) <= 120 and not re.search('[<>]', author)
+    # Public-domain claims and extra restrictions require individual review.
+    if 'Restrictions' not in fields or plain('Restrictions') or license_name == 'Public domain':
+        return None
+    if not (title and author and len(author) <= 120 and not re.search('[<>]', author)
             and source.startswith(SOURCE)
-            and re.fullmatch(r'CC BY(?:-SA)? \d\.\d(?: [A-Z]{2})?|CC0|Public domain', license_name)
+            and re.fullmatch(r'CC BY(?:-SA)? \d\.\d(?: [A-Z]{2})?|CC0', license_name)
             and CC_URL.fullmatch(license_url)):
         return None
-    return dict(src=f'/art/rolling-stock/archive/{key}.webp', author=author,
+    return dict(src='/art/rolling-stock/archive/'+filename(key), title=title, author=author,
                 source=source, license=license_name, license_url=license_url, y=55)
 
 
@@ -151,26 +165,27 @@ def validate(catalog, stock):
     profiles = set(read(INDEX.with_name('japan_train_specials.json'))) | set(PHOTO_OVERRIDES)
     if not fleet or not catalog or not stock:
         raise ValueError('Missing Japan photo index, fleet or rolling-stock catalog')
-    if set(catalog) != {p.stem for p in DEST.glob('*.webp')}:
+    if {filename(k) for k in catalog} != {p.name for p in DEST.glob('*.webp')}:
         raise ValueError('Local .webp list and photo index differ')
     if not profiles <= set(catalog):
         raise ValueError(f'Missing feature photos: {profiles - set(catalog)}')
     for key, record in [*fleet.items(), *catalog.items()]:
         archive = key in catalog
         prefix = '/art/rolling-stock/' + ('archive/' if archive else '')
-        if record['src'] != prefix + key + '.webp':
+        if record['src'] != prefix + filename(key):
             raise ValueError(f'{key}: unexpected path')
         size = dimensions((ROOT / record['src'][1:]).read_bytes())
         minimum = 960 if not archive or key in profiles else 400
         if size['width'] < minimum or size['height'] < 100 or any(record[k] != v for k, v in size.items()):
             raise ValueError(f'{key}: invalid dimensions, expected {size}')
-        if not (record['author'] and record['license'] and record['source'].startswith(SOURCE)
+        if not (record.get('title') and record['author'] and record['license'] and record['source'].startswith(SOURCE)
                 and CC_URL.fullmatch(record['license_url']) and 0 <= record['y'] <= 100):
             raise ValueError(f'{key}: missing attribution or invalid coordinates')
         if archive:
             if key not in stock or key in OMIT:
                 raise ValueError(f'{key}: not a supported class')
-            expected = PHOTO_OVERRIDES.get(key, stock[key][-1])
+        if archive or key in REPLACEMENTS:
+            expected = REPLACEMENTS[key] if key in REPLACEMENTS else PHOTO_OVERRIDES.get(key, stock[key][-1])
             if unquote(record['source'][len(SOURCE):]) != expected:
                 raise ValueError(f'{key}: image no longer matches {expected}')
     print(f'Validated {len(fleet)} fleet and {len(catalog)} archive photos')
@@ -195,10 +210,10 @@ def main():
     profiles = set(read(INDEX.with_name('japan_train_specials.json'))) | set(PHOTO_OVERRIDES)
     pages = {}
     for key, row in stock.items():
-        title, name = row[0], PHOTO_OVERRIDES.get(key, row[-1])
+        title, name = row[0], REPLACEMENTS.get(key, PHOTO_OVERRIDES.get(key, row[-1]))
         if key in OMIT or not key.isdigit() or not name.lower().endswith(('.jpg', '.jpeg')) or SKIP.match(title):
             continue
-        if key not in catalog or not (DEST / f'{key}.webp').is_file():
+        if key not in catalog or not (DEST / filename(key)).is_file():
             pages[key] = (name, title)
     ids = sorted(pages, key=lambda k: (k not in PHOTO_OVERRIDES, not FEATURED.search(pages[k][1]),
                                       not pages[k][1].startswith('JR'), int(k)))[:args.limit]
@@ -223,7 +238,7 @@ def main():
             if total > MAX_BYTES:
                 return
             record.update(dimensions(image))
-            (DEST / f'{k}.webp').write_bytes(image)
+            (DEST / filename(k)).write_bytes(image)
             catalog[k] = record
             save(INDEX, catalog)
         print(f'Checked {offset+len(batch)}/{len(ids)}, saved {len(catalog)}, {total/1e6:.1f} MB', flush=True)

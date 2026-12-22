@@ -9,10 +9,10 @@ SOURCES=json.loads(Path(__file__).with_name('data').joinpath('rail_sources.json'
 SYSTEMS={'tra':'臺鐵','thsr':'台灣高鐵','trtc':'台北捷運'}
 # 依圖庫鍵對照，照片沿用地圖原本的來源與授權。
 FLEET=[
- ('emu3000','tra','EMU3000','新自強號','城際電聯車',12,'#a23b27','從白色車身找出一條細紅線',
-  '一列白色的自強號進站，黑色車窗連成長帶，紅線沿著車身走。再看月台上的車廂號碼，大到 12 號，是辨認 EMU3000 的好線索。',
+ ('emu3000','tra','EMU3000','新自強號','城際電聯車',12,'#a23b27','鶯歌彎道上的白色車頭',
+  '這是 2021 年 8 月在鶯歌站北側試運轉的 EMU3000。順著彎道看，深色駕駛窗包住白色車頭，兩側車窗連成長帶。這張照片拍在正式營運前，塗裝與後來上線的列車略有不同。',
   '同樣跑長途，為什麼列車有長有短？','EMU3000 一列有 12 輛，比 8 輛一組的太魯閣和普悠瑪多了 4 輛。這讓同一班次能提供更多座位，旅客在月台上也得留意自己的車廂停在哪一端。列車在 2021 年底投入服務，另設騰雲座艙。',
-  '把這列車和普悠瑪放在一起看。除了車頭紅色的面積，兩列車的長度也差了一截。','emu emu2','puyuma'),
+  '把這列試運轉的 EMU3000 和普悠瑪放在一起看。兩列車都是白色車身，普悠瑪的車頭多了一道寬紅弧。','emu emu2','puyuma'),
  ('700t','thsr','700T','台灣高鐵','高速電聯車',12,'#bc5016','橘色腰帶和長長的鼻尖',
   '看車窗下方那條橘帶，一路往前接到低低的鼻尖。700T 的駕駛窗在鼻尖後上方，從月台側面最容易看清車頭的長度。',
   '進出隧道時，車頭在做什麼？','列車高速進入隧道，前方的空氣受到擠壓。由細到寬的車頭能讓空氣逐步往兩側流動。700T 的最高營運速度為每小時 300 公里，一列有 12 節車廂。',
@@ -76,13 +76,16 @@ def img(key,photo,lazy=True):
     load='loading="lazy"' if lazy else 'fetchpriority="high"'
     if photo.get('illustration'):
         return f'<img src="{photo["illustration"]}" alt="{code} 列車插畫" {load} style="object-position:80% center">'
-    return f'<img src="/art/rolling-stock/{key}.webp" alt="{code} {label}實車" {load} style="object-position:50% {photo["y"]}%">'
+    return f'<img src="{photo["src"]}" alt="{code} {label}實車" {load} style="object-position:50% {photo["y"]}%">'
 
 def credit(p):
     if p.get('illustration'):
         return f'<span class="photo-credit">遊戲插畫 · SecTools.tw　<a href="{p["source"]}" target="_blank" rel="noopener">看高鐵官方實車照片</a></span>'
     license=p["cc"].replace('/',' ').upper()
-    return f'<span class="photo-credit">攝影 <a rel="noopener" href="{esc(p["source"])}">{esc(p["author"])}</a> · <a rel="license noopener" href="https://creativecommons.org/licenses/{p["cc"]}/">CC {license}</a> · 照片已縮放轉檔</span>'
+    source=esc(p.get('commonsTitle',p['title']))
+    return f'''<span class="photo-credit"><cite translate="no" data-original>{esc(p["title"])}</cite>
+      攝影 <a href="{esc(p["source"])}" title="Wikimedia Commons · {source}" translate="no" data-original target="_blank" rel="noopener">{esc(p["author"])}</a>
+      <span class="photo-terms"><a rel="license noopener" target="_blank" href="https://creativecommons.org/licenses/{p["cc"]}/">CC {license}</a><span>已縮放並轉為 WebP</span></span></span>'''
 
 def card(key,p,lazy=True):
     k,sys,code,label,kind,n,col,title,*_=BY_KEY[key]
@@ -125,7 +128,7 @@ def collection(root,site,brand):
     <a class="exhibit" href="/museum/">鐵道歷史館　從第一段鐵路，看見環島路網</a>'''
     schema={'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':i,'name':r[2]+' '+r[3],'url':site+'/trains/'+r[0]+'/'} for i,r in enumerate(FLEET,1)]}
     paths.append(page(root,site,brand,'/trains/','台灣列車圖鑑','台灣列車圖鑑｜臺鐵自強號、區間車、高鐵 700T、N700ST 與台北捷運',
-      '用照片與插畫辨認台鐵 EMU3000、普悠瑪、太魯閣、台灣高鐵 700T、N700ST 和北捷列車。並排比較車頭、動力方式與常見編組，認識不同世代的台灣列車。',body,'rail-fleet','/art/rolling-stock/700t.webp',schema))
+      '用照片與插畫辨認台鐵 EMU3000、普悠瑪、太魯閣、台灣高鐵 700T、N700ST 和北捷列車。並排比較車頭、動力方式與常見編組，認識不同世代的台灣列車。',body,'rail-fleet','/art/thsr.webp',schema))
     for index,row in enumerate(FLEET,1):
         k,sys,code,label,kind,n,col,title,intro,question,story,tip,keys,other=row
         desc=formation(k,n)
@@ -139,7 +142,8 @@ def collection(root,site,brand):
         route='/live/#taipei' if sys=='trtc' else '/live/thsr/taipei/' if sys=='thsr' else '/live/tra/taipei/'
         action='看台北捷運地圖' if sys=='trtc' else '查台北站班次'
         art=pictures[k].get('illustration')
-        image=art or f'/art/rolling-stock/{k}.webp'
+        # Shared previews can be detached from the on-page credit. Use our illustrations.
+        image=art or '/art/'+{'tra':'hualien','thsr':'thsr','trtc':'tamsui'}[sys]+'.webp'
         media='插畫' if art else '照片'
         note='實車照片供辨識參考，當日用車以現場為準。'
         if k=='n700st':
@@ -148,7 +152,7 @@ def collection(root,site,brand):
         body=f'''<article class="record" style="--livery:{col}">
           <a class="crumb" href="/trains/">列車圖鑑</a>　/　{SYSTEMS[sys]}
           <div class="spec-title"><h1>{code}<small>{label}</small></h1><span>NO. {index:02}</span></div>
-          <figure class="real"><a href="{image}" aria-label="開啟{code}完整{media}">{img(k,pictures[k],False)}</a>
+          <figure class="real"><a href="{esc(art or pictures[k]['source'])}" aria-label="開啟{code}完整{media}">{img(k,pictures[k],False)}</a>
           <figcaption>{credit(pictures[k])}</figcaption></figure>
           <div class="sheet"><div class="story"><h2>{title}</h2><p>{intro}</p>
           <h2>{question}</h2><p>{story}</p><aside><b>認車筆記</b><p>{tip}</p></aside>
@@ -261,4 +265,4 @@ def museum(root,site,brand):
       <section class="finish"><h2>下一站，回到月台</h2><p>在車頭找出不同年代的設計，或在即時地圖上沿著今天的鐵路走一趟。</p>
       <div><a href="/trains/">列車圖鑑</a><a href="/live/">即時地圖</a><a href="#exhibition">回到展覽起點</a></div></section>'''
     return page(root,site,brand,'/museum/','鐵道歷史館','台灣鐵道歷史館｜1887 年到臺鐵公司化，從基隆到環島',
-        '從清代鐵路、縱貫線與海線到北迴、南迴和環島電氣化。沿著互動路網與十五段臺鐵歷史，認識光華號、莒光號、自強號到台灣高鐵的變化。',body,'rail-museum','/art/rolling-stock/chukuang.webp')
+        '從清代鐵路、縱貫線與海線到北迴、南迴和環島電氣化。沿著互動路網與十五段臺鐵歷史，認識光華號、莒光號、自強號到台灣高鐵的變化。',body,'rail-museum','/art/hualien.webp')

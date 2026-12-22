@@ -7,7 +7,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 72,
     "width": 960,
-    "height": 566
+    "height": 566,
+    "title": "JRW-500-nozomi"
   },
   "16513": {
     "src": "/art/rolling-stock/archive/16513.webp",
@@ -17,7 +18,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 61,
     "width": 960,
-    "height": 720
+    "height": 720,
+    "title": "D51498-080929"
   },
   "44992": {
     "src": "/art/rolling-stock/archive/44992.webp",
@@ -27,7 +29,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 65,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "Series285-0 I2"
   },
   "119845": {
     "src": "/art/rolling-stock/archive/119845.webp",
@@ -37,7 +40,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 57,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "L Kagoshima 883"
   },
   "1694384": {
     "src": "/art/rolling-stock/archive/1694384.webp",
@@ -47,7 +51,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 66,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "Series-E5-U15 Yamabiko-50"
   },
   "1739337": {
     "src": "/art/rolling-stock/archive/1739337.webp",
@@ -57,7 +62,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 58,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "Keisei-Type-AE"
   },
   "1807661": {
     "src": "/art/rolling-stock/archive/1807661.webp",
@@ -67,7 +73,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 67,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "Series-E6 Z14 Komachi"
   },
   "2571899": {
     "src": "/art/rolling-stock/archive/2571899.webp",
@@ -77,7 +84,8 @@
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
     "y": 66,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "Shinkansen 0-series"
   },
   "2904844": {
     "src": "/art/rolling-stock/archive/2904844.webp",
@@ -87,7 +95,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 68,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "Series-E7 F29 Tanigawa-410"
   },
   "3721262": {
     "src": "/art/rolling-stock/archive/3721262.webp",
@@ -97,7 +106,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "Odakyu-Series70000 GSE"
   },
   "4091027": {
     "src": "/art/rolling-stock/archive/4091027.webp",
@@ -107,7 +117,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 61,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "Series-E8 G1 Nasuno266"
   },
   "4486838": {
     "src": "/art/rolling-stock/archive/4486838.webp",
@@ -117,7 +128,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 66,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "Tobu Series-N100-N101"
   },
   "13466": {
     "src": "/art/rolling-stock/archive/13466.webp",
@@ -127,7 +139,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "L Nippo 885"
   },
   "62183": {
     "src": "/art/rolling-stock/archive/62183.webp",
@@ -137,7 +150,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 280
+    "height": 280,
+    "title": "JRkyusyu 787 tsubame 9cars kumoro"
   },
   "71125": {
     "src": "/art/rolling-stock/archive/71125.webp",
@@ -147,17 +161,19 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "Jreast 653"
   },
   "71168": {
     "src": "/art/rolling-stock/archive/71168.webp",
-    "author": "DD51612",
+    "author": "DD51612 at Japanese Wikipedia",
     "source": "https://commons.wikimedia.org/wiki/File:Sazusa.jpg",
     "license": "CC BY 3.0",
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
     "y": 55,
     "width": 400,
-    "height": 276
+    "height": 276,
+    "title": "Sazusa"
   },
   "85335": {
     "src": "/art/rolling-stock/archive/85335.webp",
@@ -167,7 +183,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series Kiha281 Hokuto-2"
   },
   "85340": {
     "src": "/art/rolling-stock/archive/85340.webp",
@@ -177,7 +194,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Kiha-283 Nemuro-Main-Line"
   },
   "117692": {
     "src": "/art/rolling-stock/archive/117692.webp",
@@ -187,7 +205,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series281 Hanwa Line"
   },
   "136114": {
     "src": "/art/rolling-stock/archive/136114.webp",
@@ -197,7 +216,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRW Series681-0 V12"
   },
   "143534": {
     "src": "/art/rolling-stock/archive/143534.webp",
@@ -207,7 +227,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRWest-683-0-front"
   },
   "150487": {
     "src": "/art/rolling-stock/archive/150487.webp",
@@ -217,7 +238,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "283系オーシャンアロー"
   },
   "1124765": {
     "src": "/art/rolling-stock/archive/1124765.webp",
@@ -227,7 +249,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JR-Series-E655"
   },
   "2249541": {
     "src": "/art/rolling-stock/archive/2249541.webp",
@@ -237,7 +260,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "E657系カツK15編成"
   },
   "26912": {
     "src": "/art/rolling-stock/archive/26912.webp",
@@ -247,7 +271,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 58,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "Series209-500-Keiyo-Line"
   },
   "43995": {
     "src": "/art/rolling-stock/archive/43995.webp",
@@ -257,7 +282,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 58,
     "width": 960,
-    "height": 624
+    "height": 624,
+    "title": "JRE201 K4 Shiomi 20110611"
   },
   "1067092": {
     "src": "/art/rolling-stock/archive/1067092.webp",
@@ -267,17 +293,19 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 58,
     "width": 960,
-    "height": 640
+    "height": 640,
+    "title": "JRE 205-KeiyouLine Commuter Special Rapid"
   },
   "15291": {
     "src": "/art/rolling-stock/archive/15291.webp",
-    "author": "Sui-setz",
+    "author": "I, Sui-setz",
     "source": "https://commons.wikimedia.org/wiki/File:Shinkansen100.jpg",
     "license": "CC BY-SA 3.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Shinkansen100"
   },
   "15294": {
     "src": "/art/rolling-stock/archive/15294.webp",
@@ -287,7 +315,8 @@
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JR Central Shinkansen 300"
   },
   "15299": {
     "src": "/art/rolling-stock/archive/15299.webp",
@@ -297,7 +326,8 @@
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
     "y": 55,
     "width": 400,
-    "height": 266
+    "height": 266,
+    "title": "JR Central Shinkansen 700"
   },
   "19183": {
     "src": "/art/rolling-stock/archive/19183.webp",
@@ -307,7 +337,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 268
+    "height": 268,
+    "title": "Series-E2-J12"
   },
   "43757": {
     "src": "/art/rolling-stock/archive/43757.webp",
@@ -317,7 +348,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "800 Series in Kagoshima-Chuo"
   },
   "68600": {
     "src": "/art/rolling-stock/archive/68600.webp",
@@ -327,7 +359,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "E3-Komachi-R20-131109"
   },
   "68780": {
     "src": "/art/rolling-stock/archive/68780.webp",
@@ -337,7 +370,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 288
+    "height": 288,
+    "title": "JR East shinkansen 400 tsubasa 6cars"
   },
   "68819": {
     "src": "/art/rolling-stock/archive/68819.webp",
@@ -347,7 +381,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "Shinkansen 200kei G45"
   },
   "68824": {
     "src": "/art/rolling-stock/archive/68824.webp",
@@ -357,7 +392,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Shinkansen-e1"
   },
   "68830": {
     "src": "/art/rolling-stock/archive/68830.webp",
@@ -367,27 +403,30 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JR East Shinkansen E4"
   },
   "90112": {
     "src": "/art/rolling-stock/archive/90112.webp",
-    "author": "TC411-507",
+    "author": "TC411-507 at Japanese Wikipedia",
     "source": "https://commons.wikimedia.org/wiki/File:Shinkansen_N700_z15.jpg",
     "license": "CC BY 3.0",
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
     "y": 55,
     "width": 400,
-    "height": 273
+    "height": 273,
+    "title": "Shinkansen N700 z15"
   },
   "1033160": {
     "src": "/art/rolling-stock/archive/1033160.webp",
-    "author": "Sonic",
+    "author": "Sonic at the Japanese language Wikipedia",
     "source": "https://commons.wikimedia.org/wiki/File:JRWest-500-906_(WIN350-6).jpg",
     "license": "CC BY-SA 3.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "JRWest-500-906 (WIN350-6)"
   },
   "167679": {
     "src": "/art/rolling-stock/archive/167679.webp",
@@ -397,7 +436,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "TypeE926"
   },
   "187447": {
     "src": "/art/rolling-stock/archive/187447.webp",
@@ -407,7 +447,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 278
+    "height": 278,
+    "title": "300X 955-1 Gifu-Hashima 19990714"
   },
   "210117": {
     "src": "/art/rolling-stock/archive/210117.webp",
@@ -417,7 +458,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 257
+    "height": 257,
+    "title": "911 dl"
   },
   "226481": {
     "src": "/art/rolling-stock/archive/226481.webp",
@@ -427,7 +469,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Shinkansen E954 (Fastech360S) at Sendai"
   },
   "226601": {
     "src": "/art/rolling-stock/archive/226601.webp",
@@ -437,7 +480,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "E955 Sendai General Shinkansen Depot 20080726"
   },
   "332948": {
     "src": "/art/rolling-stock/archive/332948.webp",
@@ -447,7 +491,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "951-1 Kokubunji Hikari Plaza 20210410"
   },
   "419993": {
     "src": "/art/rolling-stock/archive/419993.webp",
@@ -457,7 +502,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "STAR21 952-1 Maibara 20060727"
   },
   "450533": {
     "src": "/art/rolling-stock/archive/450533.webp",
@@ -467,7 +513,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Type923-T4"
   },
   "587828": {
     "src": "/art/rolling-stock/archive/587828.webp",
@@ -477,7 +524,8 @@
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
     "y": 55,
     "width": 400,
-    "height": 286
+    "height": 286,
+    "title": "JNR shinkansen 961 sendai"
   },
   "31365": {
     "src": "/art/rolling-stock/archive/31365.webp",
@@ -487,7 +535,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "C55 1 SL IMG 4380"
   },
   "31368": {
     "src": "/art/rolling-stock/archive/31368.webp",
@@ -497,7 +546,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 260
+    "height": 260,
+    "title": "Imgc571.1123"
   },
   "31575": {
     "src": "/art/rolling-stock/archive/31575.webp",
@@ -507,7 +557,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "C59-1 kyushu 1"
   },
   "33209": {
     "src": "/art/rolling-stock/archive/33209.webp",
@@ -517,7 +568,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "JRW-C56160"
   },
   "80725": {
     "src": "/art/rolling-stock/archive/80725.webp",
@@ -527,7 +579,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "SL-Steam-go"
   },
   "85261": {
     "src": "/art/rolling-stock/archive/85261.webp",
@@ -537,7 +590,8 @@
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "Japanese-national-railways-D52-235-20110123"
   },
   "128826": {
     "src": "/art/rolling-stock/archive/128826.webp",
@@ -547,7 +601,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 283
+    "height": 283,
+    "title": "JNR C58 363"
   },
   "128831": {
     "src": "/art/rolling-stock/archive/128831.webp",
@@ -557,17 +612,19 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "C60 1 Sendai 20180324"
   },
   "152819": {
-    "src": "/art/rolling-stock/archive/152819.webp",
-    "author": "Photo and",
-    "source": "https://commons.wikimedia.org/wiki/File:JNR-C61-2.jpg",
-    "license": "CC BY-SA 3.0",
-    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "y": 55,
+    "src": "/art/rolling-stock/archive/152819-v2.webp",
+    "author": "BWard 1997",
+    "source": "https://commons.wikimedia.org/wiki/File:JNR_Class_C61_2_Kyoto_Railway_Museum_Roundhouse.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "y": 50,
     "width": 400,
-    "height": 267
+    "height": 225,
+    "title": "JNR Class C61 2 Kyoto Railway Museum Roundhouse"
   },
   "2924414": {
     "src": "/art/rolling-stock/archive/2924414.webp",
@@ -577,7 +634,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series E353 S107"
   },
   "3787459": {
     "src": "/art/rolling-stock/archive/3787459.webp",
@@ -587,7 +645,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRE SeriesE261 RS2"
   },
   "31275": {
     "src": "/art/rolling-stock/archive/31275.webp",
@@ -597,7 +656,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series223-2000-V7"
   },
   "31404": {
     "src": "/art/rolling-stock/archive/31404.webp",
@@ -607,7 +667,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series813-R204"
   },
   "31786": {
     "src": "/art/rolling-stock/archive/31786.webp",
@@ -617,7 +678,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRW Series221 NB809"
   },
   "57769": {
     "src": "/art/rolling-stock/archive/57769.webp",
@@ -627,7 +689,8 @@
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "JR shikoku 8000 series shiokaze utazu"
   },
   "65370": {
     "src": "/art/rolling-stock/archive/65370.webp",
@@ -637,7 +700,8 @@
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
     "y": 55,
     "width": 400,
-    "height": 274
+    "height": 274,
+    "title": "JR East E257 Limited Express Azusa"
   },
   "105500": {
     "src": "/art/rolling-stock/archive/105500.webp",
@@ -647,7 +711,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 285
+    "height": 285,
+    "title": "Limited express super hakucho 789 kei"
   },
   "113555": {
     "src": "/art/rolling-stock/archive/113555.webp",
@@ -657,7 +722,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series313 Y110 Y6"
   },
   "155772": {
     "src": "/art/rolling-stock/archive/155772.webp",
@@ -667,7 +733,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRC Series383-A7 Shinano-1"
   },
   "1331197": {
     "src": "/art/rolling-stock/archive/1331197.webp",
@@ -677,7 +744,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series-E259 NE018"
   },
   "1881805": {
     "src": "/art/rolling-stock/archive/1881805.webp",
@@ -687,7 +755,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series225-0-I7-Rapid (2021-09-07)"
   },
   "2011894": {
     "src": "/art/rolling-stock/archive/2011894.webp",
@@ -697,7 +766,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRE Series-E231 B11"
   },
   "2422955": {
     "src": "/art/rolling-stock/archive/2422955.webp",
@@ -707,7 +777,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "HC603"
   },
   "2946674": {
     "src": "/art/rolling-stock/archive/2946674.webp",
@@ -717,7 +788,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 286
+    "height": 286,
+    "title": "JR shikoku 8600 series EMU 8602+8752 kanonji"
   },
   "3858489": {
     "src": "/art/rolling-stock/archive/3858489.webp",
@@ -727,7 +799,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 276
+    "height": 276,
+    "title": "JRS 2700 series 2710 Nanpu 20220102"
   },
   "3963496": {
     "src": "/art/rolling-stock/archive/3963496.webp",
@@ -737,7 +810,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRW271 Standard HARUKA"
   },
   "4062290": {
     "src": "/art/rolling-stock/archive/4062290.webp",
@@ -747,7 +821,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 246
+    "height": 246,
+    "title": "JR C HC85 D3 Nagoya 20220703"
   },
   "4538347": {
     "src": "/art/rolling-stock/archive/4538347.webp",
@@ -757,7 +832,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 272
+    "height": 272,
+    "title": "JRW EC 273 series Y2 20240410"
   },
   "14078": {
     "src": "/art/rolling-stock/archive/14078.webp",
@@ -767,7 +843,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Keio-Series9000-9701"
   },
   "20409": {
     "src": "/art/rolling-stock/archive/20409.webp",
@@ -777,7 +854,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 254
+    "height": 254,
+    "title": "JRWest 103Series 2017"
   },
   "20824": {
     "src": "/art/rolling-stock/archive/20824.webp",
@@ -787,7 +865,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Tobu100"
   },
   "28969": {
     "src": "/art/rolling-stock/archive/28969.webp",
@@ -797,7 +876,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Keikyu-Type1500-1725"
   },
   "33210": {
     "src": "/art/rolling-stock/archive/33210.webp",
@@ -807,7 +887,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "JNR C12 41"
   },
   "39910": {
     "src": "/art/rolling-stock/archive/39910.webp",
@@ -817,7 +898,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series21000 Nagoya"
   },
   "42542": {
     "src": "/art/rolling-stock/archive/42542.webp",
@@ -827,7 +909,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "C11325moka2014"
   },
   "56905": {
     "src": "/art/rolling-stock/archive/56905.webp",
@@ -837,17 +920,19 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Odakyu.type50000"
   },
   "59865": {
-    "src": "/art/rolling-stock/archive/59865.webp",
-    "author": "Shigenobu Usui",
-    "source": "https://commons.wikimedia.org/wiki/File:Eidan_type_1000_train.jpg",
-    "license": "Public domain",
-    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "src": "/art/rolling-stock/archive/59865-v2.webp",
+    "author": "Rs1421",
+    "source": "https://commons.wikimedia.org/wiki/File:TRT-1001-Tokyo-Metro-Museum.jpg",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 168
+    "height": 267,
+    "title": "TRT-1001-Tokyo-Metro-Museum"
   },
   "64619": {
     "src": "/art/rolling-stock/archive/64619.webp",
@@ -857,7 +942,8 @@
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Keisei Electric Railway AE100"
   },
   "84284": {
     "src": "/art/rolling-stock/archive/84284.webp",
@@ -867,7 +953,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 280
+    "height": 280,
+    "title": "JRC-EF58157"
   },
   "104446": {
     "src": "/art/rolling-stock/archive/104446.webp",
@@ -877,7 +964,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Hiroden Series5000-5011A Ekimae-route-HM"
   },
   "106915": {
     "src": "/art/rolling-stock/archive/106915.webp",
@@ -887,7 +975,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 268
+    "height": 268,
+    "title": "Nankai Series50000"
   },
   "112246": {
     "src": "/art/rolling-stock/archive/112246.webp",
@@ -897,7 +986,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series HK9300-9302"
   },
   "123121": {
     "src": "/art/rolling-stock/archive/123121.webp",
@@ -907,7 +997,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 291
+    "height": 291,
+    "title": "Hiroshima Electric Railway 650 series With A-Bomb Dome"
   },
   "126401": {
     "src": "/art/rolling-stock/archive/126401.webp",
@@ -917,7 +1008,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Keihan Series8000-8051"
   },
   "128293": {
     "src": "/art/rolling-stock/archive/128293.webp",
@@ -927,7 +1019,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Hanshin-Series9300-9501"
   },
   "136562": {
     "src": "/art/rolling-stock/archive/136562.webp",
@@ -937,7 +1030,8 @@
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
     "y": 55,
     "width": 400,
-    "height": 265
+    "height": 265,
+    "title": "Nagoya Railway 2000"
   },
   "241777": {
     "src": "/art/rolling-stock/archive/241777.webp",
@@ -947,17 +1041,19 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "Kumamoto9702AB 1"
   },
   "280784": {
     "src": "/art/rolling-stock/archive/280784.webp",
-    "author": "DD51612",
+    "author": "DD51612 at Japanese Wikipedia",
     "source": "https://commons.wikimedia.org/wiki/File:JNR_EF66_42_20050308.jpg",
     "license": "CC BY 3.0",
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
     "y": 55,
     "width": 400,
-    "height": 265
+    "height": 265,
+    "title": "JNR EF66 42 20050308"
   },
   "512831": {
     "src": "/art/rolling-stock/archive/512831.webp",
@@ -967,7 +1063,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Toden-9001-9002-00"
   },
   "547775": {
     "src": "/art/rolling-stock/archive/547775.webp",
@@ -977,7 +1074,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "Eiden 900 Series 01"
   },
   "557192": {
     "src": "/art/rolling-stock/archive/557192.webp",
@@ -987,7 +1085,8 @@
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "Toden-5501-PCC"
   },
   "876291": {
     "src": "/art/rolling-stock/archive/876291.webp",
@@ -997,7 +1096,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 281
+    "height": 281,
+    "title": "Hakodate Transportation Bureau type 9600 110826"
   },
   "2299891": {
     "src": "/art/rolling-stock/archive/2299891.webp",
@@ -1007,7 +1107,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Tokyo-Metro Series1000-1008 Marunouchi-Line"
   },
   "2686093": {
     "src": "/art/rolling-stock/archive/2686093.webp",
@@ -1017,7 +1118,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 257
+    "height": 257,
+    "title": "KINTETSU50000 20140121A"
   },
   "2749458": {
     "src": "/art/rolling-stock/archive/2749458.webp",
@@ -1027,7 +1129,8 @@
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
     "y": 55,
     "width": 400,
-    "height": 250
+    "height": 250,
+    "title": "Sapporo Street Car Type A1200 027"
   },
   "3386663": {
     "src": "/art/rolling-stock/archive/3386663.webp",
@@ -1037,7 +1140,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Sagami-Railway-21000-20103F"
   },
   "3529060": {
     "src": "/art/rolling-stock/archive/3529060.webp",
@@ -1047,7 +1151,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Toei-Type5522-1"
   },
   "3571957": {
     "src": "/art/rolling-stock/archive/3571957.webp",
@@ -1057,7 +1162,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Tokyu-Series2020-2141F"
   },
   "3619508": {
     "src": "/art/rolling-stock/archive/3619508.webp",
@@ -1067,7 +1173,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRE Series E956-1 S13"
   },
   "3767674": {
     "src": "/art/rolling-stock/archive/3767674.webp",
@@ -1077,7 +1184,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Tokyo-Metro Series2000-2026"
   },
   "3860072": {
     "src": "/art/rolling-stock/archive/3860072.webp",
@@ -1087,7 +1195,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Seibu Series001 Chichibu-20"
   },
   "3997704": {
     "src": "/art/rolling-stock/archive/3997704.webp",
@@ -1097,7 +1206,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "Kintetsu 80000 Series between Kasumigaura and Kintetsu-Tomida"
   },
   "5126400": {
     "src": "/art/rolling-stock/archive/5126400.webp",
@@ -1107,7 +1217,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Kuha481-100"
   },
   "15774": {
     "src": "/art/rolling-stock/archive/15774.webp",
@@ -1117,7 +1228,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "E501系水カツK704編成"
   },
   "17327": {
     "src": "/art/rolling-stock/archive/17327.webp",
@@ -1127,7 +1239,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "Jreast e993"
   },
   "17813": {
     "src": "/art/rolling-stock/archive/17813.webp",
@@ -1137,7 +1250,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series-E217 Y7"
   },
   "25091": {
     "src": "/art/rolling-stock/archive/25091.webp",
@@ -1147,7 +1261,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRC Series373-F10 Fujikawa-1"
   },
   "31353": {
     "src": "/art/rolling-stock/archive/31353.webp",
@@ -1157,7 +1272,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series-207-1000-S51 (2021-05-25)"
   },
   "31476": {
     "src": "/art/rolling-stock/archive/31476.webp",
@@ -1167,7 +1283,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRS 5000 series M3 20230120"
   },
   "31484": {
     "src": "/art/rolling-stock/archive/31484.webp",
@@ -1177,7 +1294,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRK Series815-N009"
   },
   "31802": {
     "src": "/art/rolling-stock/archive/31802.webp",
@@ -1187,7 +1305,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRK Series817-0 V019"
   },
   "42095": {
     "src": "/art/rolling-stock/archive/42095.webp",
@@ -1197,7 +1316,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "Jr-e-N107-0"
   },
   "44067": {
     "src": "/art/rolling-stock/archive/44067.webp",
@@ -1207,7 +1327,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JR East 215-OhayoLiner"
   },
   "44321": {
     "src": "/art/rolling-stock/archive/44321.webp",
@@ -1217,7 +1338,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "JRWest125Series01"
   },
   "44324": {
     "src": "/art/rolling-stock/archive/44324.webp",
@@ -1227,7 +1349,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRS Series6000-6001"
   },
   "44327": {
     "src": "/art/rolling-stock/archive/44327.webp",
@@ -1237,27 +1360,30 @@
     "license_url": "https://creativecommons.org/licenses/by/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "7000系 松山駅到着"
   },
   "44796": {
     "src": "/art/rolling-stock/archive/44796.webp",
-    "author": "Jet-0",
+    "author": "Jet-0 at Japanese Wikipedia",
     "source": "https://commons.wikimedia.org/wiki/File:JRE_EC719_nagamachi_sta_20081018.jpg",
     "license": "CC BY-SA 3.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRE EC719 nagamachi sta 20081018"
   },
   "54185": {
     "src": "/art/rolling-stock/archive/54185.webp",
-    "author": "Taisyo",
+    "author": "Taisyo at Japanese Wikipedia",
     "source": "https://commons.wikimedia.org/wiki/File:JR_Freight_EF500.jpg",
     "license": "CC BY 3.0",
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
     "y": 55,
     "width": 400,
-    "height": 301
+    "height": 301,
+    "title": "JR Freight EF500"
   },
   "54484": {
     "src": "/art/rolling-stock/archive/54484.webp",
@@ -1267,7 +1393,8 @@
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
     "y": 55,
     "width": 400,
-    "height": 244
+    "height": 244,
+    "title": "JR East E26 Suronefu-E26 side"
   },
   "55412": {
     "src": "/art/rolling-stock/archive/55412.webp",
@@ -1277,7 +1404,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 280
+    "height": 280,
+    "title": "JRE EF510-501 and JRF EF510-1 in Omiya 20100522"
   },
   "57623": {
     "src": "/art/rolling-stock/archive/57623.webp",
@@ -1287,7 +1415,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 268
+    "height": 268,
+    "title": "Series303-Chikuhi-Line"
   },
   "59582": {
     "src": "/art/rolling-stock/archive/59582.webp",
@@ -1297,7 +1426,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JR Shikoku Series 2000 Using Special express Nanpuu"
   },
   "60653": {
     "src": "/art/rolling-stock/archive/60653.webp",
@@ -1307,7 +1437,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 266
+    "height": 266,
+    "title": "Series-Kiha125"
   },
   "60836": {
     "src": "/art/rolling-stock/archive/60836.webp",
@@ -1317,7 +1448,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRE Kiha110-127"
   },
   "63467": {
     "src": "/art/rolling-stock/archive/63467.webp",
@@ -1327,7 +1459,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "253 series Ne202 NEX 19 Ikebukuro 20030822"
   },
   "67830": {
     "src": "/art/rolling-stock/archive/67830.webp",
@@ -1337,7 +1470,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 268
+    "height": 268,
+    "title": "JRE EC251"
   },
   "68209": {
     "src": "/art/rolling-stock/archive/68209.webp",
@@ -1347,7 +1481,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 268
+    "height": 268,
+    "title": "DC85 class Gifu"
   },
   "71303": {
     "src": "/art/rolling-stock/archive/71303.webp",
@@ -1357,7 +1492,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "673A0771"
   },
   "71332": {
     "src": "/art/rolling-stock/archive/71332.webp",
@@ -1367,7 +1503,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 220
+    "height": 220,
+    "title": "Koki200 nagoya ft"
   },
   "71705": {
     "src": "/art/rolling-stock/archive/71705.webp",
@@ -1377,7 +1514,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 266
+    "height": 266,
+    "title": "Series783-CM1"
   },
   "75805": {
     "src": "/art/rolling-stock/archive/75805.webp",
@@ -1387,7 +1525,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRW Kiha187-12 Super-Oki-3"
   },
   "78561": {
     "src": "/art/rolling-stock/archive/78561.webp",
@@ -1397,7 +1536,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 268
+    "height": 268,
+    "title": "The last run of the Super-Hitachi (651 serise EMUs)"
   },
   "79396": {
     "src": "/art/rolling-stock/archive/79396.webp",
@@ -1407,7 +1547,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "E491系 East i-E (マヤ50 1001連結)"
   },
   "81569": {
     "src": "/art/rolling-stock/archive/81569.webp",
@@ -1417,7 +1558,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series811-P9"
   },
   "83779": {
     "src": "/art/rolling-stock/archive/83779.webp",
@@ -1427,7 +1569,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 281
+    "height": 281,
+    "title": "JRF EF200-901 20120424"
   },
   "83799": {
     "src": "/art/rolling-stock/archive/83799.webp",
@@ -1437,7 +1580,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 257
+    "height": 257,
+    "title": "JRF EF210-4 20140517"
   },
   "83822": {
     "src": "/art/rolling-stock/archive/83822.webp",
@@ -1447,7 +1591,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "EH500-32"
   },
   "84272": {
     "src": "/art/rolling-stock/archive/84272.webp",
@@ -1457,7 +1602,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRF EH200-17"
   },
   "91479": {
     "src": "/art/rolling-stock/archive/91479.webp",
@@ -1467,7 +1613,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRH Kiha201 D102"
   },
   "93912": {
     "src": "/art/rolling-stock/archive/93912.webp",
@@ -1477,7 +1624,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "Taki1000"
   },
   "95170": {
     "src": "/art/rolling-stock/archive/95170.webp",
@@ -1487,7 +1635,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 219
+    "height": 219,
+    "title": "JR Hokkaido 731 series EMU 005"
   },
   "101716": {
     "src": "/art/rolling-stock/archive/101716.webp",
@@ -1497,7 +1646,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JR-Central-Kiha-75-Series-Rapid-Mie-Iseshi-20190503"
   },
   "104582": {
     "src": "/art/rolling-stock/archive/104582.webp",
@@ -1507,7 +1657,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "East i d0001"
   },
   "105194": {
     "src": "/art/rolling-stock/archive/105194.webp",
@@ -1517,7 +1668,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 212
+    "height": 212,
+    "title": "JR-HOKKAIDO SERIES785 NE-4"
   },
   "106609": {
     "src": "/art/rolling-stock/archive/106609.webp",
@@ -1527,17 +1679,19 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 226
+    "height": 226,
+    "title": "Jre E127 V1"
   },
   "112683": {
-    "src": "/art/rolling-stock/archive/112683.webp",
-    "author": "Lover of Romance",
-    "source": "https://commons.wikimedia.org/wiki/File:Model_M250_of_JR_Freight.jpg",
+    "src": "/art/rolling-stock/archive/112683-v2.webp",
+    "author": "© DAJF / Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:M250_Higashi-Totsuka_20030630.jpg",
     "license": "CC BY-SA 3.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "M250 Higashi-Totsuka 20030630"
   },
   "112979": {
     "src": "/art/rolling-stock/archive/112979.webp",
@@ -1547,7 +1701,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 274
+    "height": 274,
+    "title": "Kiha160 at Tomakomai Sta"
   },
   "112994": {
     "src": "/art/rolling-stock/archive/112994.webp",
@@ -1557,7 +1712,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Kiha-150-1"
   },
   "113146": {
     "src": "/art/rolling-stock/archive/113146.webp",
@@ -1567,7 +1723,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series701-N9"
   },
   "113365": {
     "src": "/art/rolling-stock/archive/113365.webp",
@@ -1577,7 +1734,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "JR-central-kiha11 111"
   },
   "113685": {
     "src": "/art/rolling-stock/archive/113685.webp",
@@ -1587,7 +1745,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series311-G5"
   },
   "120183": {
     "src": "/art/rolling-stock/archive/120183.webp",
@@ -1597,7 +1756,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series255 Shiosai-10"
   },
   "124933": {
     "src": "/art/rolling-stock/archive/124933.webp",
@@ -1607,7 +1767,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 298
+    "height": 298,
+    "title": "JRW DC kiha120-356"
   },
   "132018": {
     "src": "/art/rolling-stock/archive/132018.webp",
@@ -1617,7 +1778,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRH Series721 F4103"
   },
   "133366": {
     "src": "/art/rolling-stock/archive/133366.webp",
@@ -1627,7 +1789,8 @@
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
     "y": 55,
     "width": 400,
-    "height": 405
+    "height": 405,
+    "title": "JRKyushu Kiha200 1"
   },
   "135308": {
     "src": "/art/rolling-stock/archive/135308.webp",
@@ -1637,7 +1800,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Koki104-522"
   },
   "136745": {
     "src": "/art/rolling-stock/archive/136745.webp",
@@ -1647,7 +1811,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "JR Central 371 Series"
   },
   "137317": {
     "src": "/art/rolling-stock/archive/137317.webp",
@@ -1657,7 +1822,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Otoki25000-2"
   },
   "137676": {
     "src": "/art/rolling-stock/archive/137676.webp",
@@ -1667,7 +1833,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 232
+    "height": 232,
+    "title": "JR貨物 愛知／名古屋(タ) カートレイン----③"
   },
   "138258": {
     "src": "/art/rolling-stock/archive/138258.webp",
@@ -1677,7 +1844,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRF DF200-11"
   },
   "183667": {
     "src": "/art/rolling-stock/archive/183667.webp",
@@ -1687,7 +1855,8 @@
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
     "y": 55,
     "width": 400,
-    "height": 264
+    "height": 264,
+    "title": "JR-West Kiha33 DC"
   },
   "198607": {
     "src": "/art/rolling-stock/archive/198607.webp",
@@ -1697,7 +1866,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JR Hokkaido HTR-622"
   },
   "213824": {
     "src": "/art/rolling-stock/archive/213824.webp",
@@ -1707,7 +1877,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRW Kiha126-1001"
   },
   "252821": {
     "src": "/art/rolling-stock/archive/252821.webp",
@@ -1717,7 +1888,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRS Series1000-1004"
   },
   "337552": {
     "src": "/art/rolling-stock/archive/337552.webp",
@@ -1727,7 +1899,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRK Kiha72 Yufuin-no-mori"
   },
   "347690": {
     "src": "/art/rolling-stock/archive/347690.webp",
@@ -1737,7 +1910,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "E721&SAT721"
   },
   "421954": {
     "src": "/art/rolling-stock/archive/421954.webp",
@@ -1747,7 +1921,8 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRS Series1500-1508"
   },
   "428011": {
     "src": "/art/rolling-stock/archive/428011.webp",
@@ -1757,7 +1932,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "JRE-Kiha-E200-1-Yachiho-2"
   },
   "480183": {
     "src": "/art/rolling-stock/archive/480183.webp",
@@ -1767,7 +1943,8 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Kuha71-Kagoshima-Line"
   },
   "480330": {
     "src": "/art/rolling-stock/archive/480330.webp",
@@ -1777,17 +1954,19 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "y": 55,
     "width": 400,
-    "height": 267
+    "height": 267,
+    "title": "Series-KihaE130-E131"
   },
   "481145": {
     "src": "/art/rolling-stock/archive/481145.webp",
-    "author": "Ma4",
+    "author": "Ma4 at the Japanese language Wikipedia",
     "source": "https://commons.wikimedia.org/wiki/File:JREast-E331.jpg",
     "license": "CC BY-SA 3.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "y": 55,
     "width": 400,
-    "height": 300
+    "height": 300,
+    "title": "JREast-E331"
   },
   "562194": {
     "src": "/art/rolling-stock/archive/562194.webp",
@@ -1797,6 +1976,7 @@
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
     "y": 55,
     "width": 400,
-    "height": 276
+    "height": 276,
+    "title": "JR-West Kiya141-2"
   }
 }

@@ -37,17 +37,30 @@
   const button = (text,fn) => {
     const btn=node('button',text); btn.type='button'; btn.onclick=fn; return btn;
   };
+  function rights([,by,source,license,licenseURL,title]){
+    const details=node('details'), summary=node('summary'), credit=node('div'), terms=link(license,licenseURL);
+    details.className='photo-rights';
+    details.dataset.original='';
+    const line=node('span',t('攝影','Photo','撮影')+' '+by+' · '), label=node('span',license);
+    label.className='terms-name';
+    line.append(label);
+    summary.append(line);
+    terms.rel='license';
+    credit.append(link(title||t('原圖','Source','原典'),source),' · Wikimedia Commons',node('br'),terms,' · ',
+      t('縮放並轉為 WebP','Resized and converted to WebP','縮小・WebP 変換'));
+    details.append(summary,credit);
+    return details;
+  }
   function photo(p,ja) {
-    const [src,by,source,license,licenseURL]=p;
-    const fig=node('figure'), a=link(null,src), img=node('img'), cap=node('figcaption');
-    img.src=src; img.alt=ja; img.loading='lazy';
-    a.append(img); cap.append(link(by,source),' · ',link(license,licenseURL),' · WebP');
+    const fig=node('figure'), a=link(null,p[2]), img=node('img'), cap=node('figcaption');
+    img.src=p[0]; img.alt=ja; img.loading='lazy';
+    a.append(img); cap.append(rights(p));
     fig.append(a,cap); return fig;
   }
   let request, data, selected=[], matches=[], shown=0, revision=0;
   async function load() {
     if(data) return data;
-    if(!request) request=fetch('/trains/japan/stock.json?v=2026122207').then(r=>{
+    if(!request) request=fetch('/trains/japan/stock.json?v=2026122210').then(r=>{
       if(!r.ok) throw new Error('stock');
       return r.json();
     }).then(rows=>rows.map(([id,g,ja,en,k,built,entered,speed,gauge,aliases,profiles,pic,game,builders])=>{
@@ -159,9 +172,17 @@
     row(t('分類','Collection','分類'),selected.map(r=>groups[r.g]));
     row(t('車種','Type','車種'),selected.map(r=>kinds[r.k]));
     labels.forEach((label,i)=>row(label,selected.map(r=>String(r.specs[i]||'—'))));
+    const credits=node('div');
+    credits.className='compare-credits';
+    selected.forEach(r=>{
+      if(!r.pic)return;
+      const item=rights(r.pic);
+      item.querySelector('span').prepend(r.title+' · ');
+      credits.append(item);
+    });
     foot.append(button(t('分享比較','Share','共有'),()=>window.railShare(title.textContent,location.pathname+hash)),
       button(t('重新選擇','Start over','選び直す'),()=>{dialog.close();selected=[];update();}));
-    dialog.replaceChildren(header,table,node('p',t('— 表示規格有差異或缺資料。','A dash means variable or unavailable data.','— は仕様差または資料不足です。')),foot);
+    dialog.replaceChildren(header,table,node('p',t('— 表示規格有差異或缺資料。','A dash means variable or unavailable data.','— は仕様差または資料不足です。')),credits,foot);
     if(!dialog.open)dialog.showModal();
   }
   dialog.onclose=()=>{

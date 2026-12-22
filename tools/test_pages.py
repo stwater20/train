@@ -8,6 +8,7 @@ from xml.etree import ElementTree
 
 import japan
 import japan_collection
+import photo_credits
 from metro import BY_NAME, brand, LINES, station_path, slug
 from metro_fares import pairs, fare, trip, minutes
 from metro_spots import SPOTS
@@ -19,6 +20,9 @@ from live_route import load_od, rt_path
 
 def main():
     root = Path(ROOT)
+    credits={p['src']:p for group in photo_credits.inventory(root) for p in group}
+    assert (root/photo_credits.DIRECTORY/'CREDITS.md').read_text()==photo_credits.render(root)
+    credited={lang:set() for lang in PATHS}
     pages = {page_path(lang,key):lang for lang in PATHS for key in [None]+ROUTE_KEYS}
     guide = {'/metro/'} | {f'/metro/{key}/' for key in LINES} | {station_path(name) for name in BY_NAME}
     fares = {'/metro/fare/'} | {f'/metro/fare/{slug(a)}-{slug(b)}/' for a,b in pairs()}
@@ -85,6 +89,16 @@ def main():
         assert f'property="og:url" content="{SITE}{path}"' in html and 'name="twitter:card"' in html, path
         preview = re.search(r'<meta property="og:image" content="(.+?)">',html)[1]
         assert preview.startswith(SITE+'/') and (root / preview[len(SITE)+1:]).is_file(), (path,preview)
+        assert '/art/rolling-stock/' not in html.split('</head>',1)[0], ('uncaptioned preview',path)
+        # Check the credit next to each use, including related cards and comparison templates.
+        photos=re.split(r'<img\b[^>]*\bsrc="(/art/rolling-stock/[^"]+)"[^>]*>',html)
+        for src,body in zip(photos[1::2],photos[2::2]):
+            record=credits[src]
+            credit=unescape(body.split('</figure>',1)[0])
+            for field in ('title','author','source','license','license_url'):
+                assert record[field] in credit,(path,src,field)
+            assert 'WebP' in credit and 'rel="license' in credit,(path,src)
+            credited[lang].add(src)
         title = re.search(r'<title>(.+?)</title>',html).group(1)
         desc = re.search(r'<meta name="description" content="(.+?)">',html).group(1)
         assert title not in titles and desc not in descriptions, path
@@ -104,6 +118,7 @@ def main():
             elif url.path.endswith('/'):
                 assert url.path in pages, link
                 links[path].add(url.path)
+    assert all(files==set(credits) for files in credited.values())
     seen=set()
     todo={'/'}
     while todo:
@@ -127,6 +142,8 @@ def main():
                 assert prefix+link[1:] in pages
             if r[11]:
                 assert (root/r[11][0][1:]).is_file()
+                meta=credits[r[11][0]]
+                assert r[11]==[meta[k] for k in ('src','author','source','license','license_url','title')]
     for live_section,term in [('','火車即時動態'),('tra/','台鐵即時動態'),('thsr/','高鐵即時動態')]:
         body=(root/f'live/{live_section}index.html').read_text()
         assert '<title>'+term in body and term in re.search('<h1>(.*?)</h1>',body)[1]

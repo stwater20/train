@@ -13,6 +13,7 @@ from live_page import live_page
 import rail_pages
 import japan
 import japan_collection
+import photo_credits
 import rail_guides
 import thsr
 from rail_collection import collection, museum
@@ -562,6 +563,7 @@ def main():
     live_paths.extend(collection(ROOT, SITE, brand))
     live_paths.append(museum(ROOT, SITE, brand))
     urls += japan.generate(ROOT,SITE)
+    photo_credits.generate(ROOT)
     urls += japan_collection.generate(ROOT,SITE)
     urls += rail_guides.generate(ROOT,SITE,ROUTE_TEXT)
     from i18n import generate

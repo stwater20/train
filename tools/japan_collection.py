@@ -76,7 +76,7 @@ def generate(root,site):
             profiles=[(feature_path(k),articles[k]['name']) for k in details.get(pid,())]
             if pid in DRIVES:
                 aliases+=' '+' '.join(' '.join(ROUTES[r]) for _,_,r in DRIVES[pid])
-            photo=[photos[pid][k] for k in ('src','author','source','license','license_url')] if pid in photos else None
+            photo=[photos[pid][k] for k in ('src','author','source','license','license_url','title')] if pid in photos else None
             entries.append([pid,g,title,en,kind,built,first,speed,gauge,aliases,profiles,photo,pid in DRIVES,builders])
     write(root/'trains/japan/stock.json',compact(entries)+'\n')
     return ''.join(urls)
@@ -89,7 +89,6 @@ class Library:
         self.kinds={k:n[self.i] for k,n in KINDS.items()}
         self.library=self.tr('日本列車圖鑑','Japanese train guide','日本の車両図鑑')
         self.museum=self.tr('日本鐵道歷史館','Japan railway history','日本鉄道歴史館')
-        self.cover=self.photos['1694384']['src']
         self.profile_order=['15298','16513','e235','44992','4486838','enoden300','1694384','3721262','1739337','119845','2571899','n700s']
         self.profile_order+=[k for k in self.articles if k not in self.profile_order]
         self.labels=[self.tr('製造起年','Built from','製造開始'),self.tr('開始營運','In service from','運用開始'),self.tr('營運最高速','Top service speed','最高運転速度'),self.tr('軌距','Gauge','軌間')]
@@ -104,9 +103,11 @@ class Library:
 
     def credit(self,key):
         p=self.photos[key]
-        label=self.tr('縮放轉為 WebP','Resized to WebP','縮小・WebP変換')
-        return (f'<a href="{esc(p["source"])}">{esc(p["author"])}</a> · '
-                f'<a href="{esc(p["license_url"])}">{esc(p["license"])}</a> · {label}')
+        label=self.tr('縮放並轉為 WebP','Resized and converted to WebP','縮小・WebP 変換')
+        by=self.tr('攝影','Photo','撮影')
+        return (f'<details class="photo-rights" data-original><summary><span>{by} {esc(p["author"])} · <span class="terms-name">{esc(p["license"])}</span></span></summary>'
+                f'<div><a href="{esc(p["source"])}">{esc(p["title"])}</a> · Wikimedia Commons<br>'
+                f'<a rel="license" href="{esc(p["license_url"])}">{esc(p["license"])}</a> · {label}</div></details>')
 
     def source(self,pid):
         return f'https://ja.wikipedia.org/?curid={pid}'
@@ -137,9 +138,10 @@ class Library:
     def card(self,key):
         item=self.articles[key]
         name=item['name'][self.i]
-        return f'''<a class="profile-card" href="{self.url(feature_path(key))}">
+        return f'''<figure><a class="profile-card" href="{self.url(feature_path(key))}">
           <div>{self.icon(key,name)}</div><span><small>{item['year']}　/　{self.titles[shelf(self.stock[item['id']][0],self.stock[item['id']][2])]}</small>
-          <strong>{esc(name)}</strong>{esc(item['spot'][self.i])}</span></a>'''
+          <strong>{esc(name)}</strong>{esc(item['spot'][self.i])}</span></a>
+          <figcaption>{self.credit(key)}</figcaption></figure>'''
 
     def directory(self):
         num=len(self.stock)
@@ -164,7 +166,7 @@ class Library:
           <section id="shelves"><h2>{tr('依鐵道公司與車種瀏覽','Browse by railway and type','鉄道会社・車種から探す')}</h2><div class="stacks">{categories}</div></section>
           <section><h2>{tr('更多列車故事','More train stories','もっと詳しく')}</h2><div class="portraits">{''.join(map(self.card,self.profile_order[6:]))}</div></section></div>'''
         items=[(n,INDEX+g+'/') for g,n in self.titles.items()]
-        return title,desc,self.library,body,self.cover,items
+        return title,desc,self.library,body,'/art/shinkansen.webp',items
 
     def row(self,pid):
         ja,en,kind,built,first,speed,gauge,builders,file=self.stock[pid]
@@ -174,7 +176,7 @@ class Library:
         cards=''.join(f'<a href="{self.url(feature_path(k))}">{esc(self.articles[k]["name"][self.i])}</a>' for k in self.details.get(pid,()))
         img=''
         if pid in self.photos:
-            img=f'<figure><a href="{self.photos[pid]["src"]}">{self.icon(pid,ja)}</a><figcaption>{self.credit(pid)}</figcaption></figure>'
+            img=f'<figure><a href="{esc(self.photos[pid]["source"])}">{self.icon(pid,ja)}</a><figcaption>{self.credit(pid)}</figcaption></figure>'
         elif file and pid not in ('592558','887612'):
             href='https://ja.wikipedia.org/wiki/File:'+quote(file,safe='')
             cards+=f'<a href="{href}">{tr("查看原圖頁","Image source","画像ページ")}</a>'
@@ -200,8 +202,16 @@ class Library:
             note=f'<p>{esc(intro["intro"][self.i])} <a href="{esc(url)}">{esc(text)}</a></p>'
         body=f'''<header class="directory-head"><a href="{self.url(INDEX)}#shelves">{self.library}</a><h1>{h} <small>{len(rows)}</small></h1>{note}</header>
           {self.form(g)}<div id="browse" class="records">{''.join(map(self.row,rows))}</div>'''
-        image=next((self.photos[k]['src'] for k in rows if k in self.photos),self.cover)
+        image=self.illustration(g)
         return title,desc,h,body,image,[(self.stock[k][0],self.loc(k)) for k in rows]
+
+    def illustration(self,group,key=''):
+        # Keep third-party photos and their captions together on the page.
+        route={'shinkansen':'shinkansen','keikyu':'keikyu','jr-east':'yamanote',
+               'enoden':'enoden'}.get(group,'chuo')
+        if key in ('k201','k205','k209','e233keiyo'): route='keiyo'
+        if key=='e233chuo': route='chuo'
+        return f'/art/{route}.webp'
 
     def feature(self,key):
         tr=self.tr
@@ -225,7 +235,7 @@ class Library:
         year=tr('京葉線登場','Keiyō debut','京葉線登場') if key in ('k201','k205','k209') else tr('登場年份','Debut','登場年')
         body=f'''<nav class="series-nav"><a href="{self.url(INDEX)}">{self.library}</a> / <a href="{self.url(INDEX+group+"/")}">{self.titles[group]}</a></nav>
           <article class="profile"><header><h1>{esc(name)}</h1>
-          <p>{esc(spot)}</p></header><figure><a href="{self.photos[key]['src']}">{self.icon(key,name,False)}</a>
+          <p>{esc(spot)}</p></header><figure><a href="{esc(self.photos[key]['source'])}">{self.icon(key,name,False)}</a>
           <figcaption>{self.credit(key)}</figcaption></figure>
           <aside><dl><div><dt>{tr('車種','Type','車種')}</dt><dd>{self.kinds[kind]}</dd></div><div><dt>{year}</dt><dd>{item['year']}</dd></div>
           <div><dt>{tr('實車編組','Formation','編成')}</dt><dd>{esc(formation)}</dd></div></dl>
@@ -234,7 +244,7 @@ class Library:
           <div class="reading"><section><p>{esc(story)}</p><h2>{tr('看車小訣竅','What to look for','観察のポイント')}</h2>
           <p>{esc(look)}</p></section><section><h2>{tr('參考資料','References','参考資料')}</h2><ul>{sources}</ul></section></div>
           <h2>{tr('接著看','Explore more','こちらもおすすめ')}</h2><div class="portraits">{''.join(map(self.card,related[:3]))}</div>'''
-        return title,desc,name,body,self.photos[key]['src'],[]
+        return title,desc,name,body,self.illustration(group,key),[]
 
     def page(self,path):
         tr=self.tr
