@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""產生各語言的入口頁：/（中文）、/en/、/ja/，以及 sitemap.xml。
+"""產生各語言的入口頁：/（中文）、/en/、/ja/，以及 sitemap.xml 和繁中分區網站地圖。
 
 index.html 是遊戲共用版型，捷運導覽資料在 metro_data.py。這支程式會改 <!--SEO-->、<!--ABOUT-->、<!--FORCE--> 標記之間的內容，
 en/ 與 ja/ 底下的頁面會把 css/、js/ 路徑改成 ../。改完 index.html 之後執行：
@@ -8,6 +8,8 @@ en/ 與 ja/ 底下的頁面會把 css/、js/ 路徑改成 ../。改完 index.htm
 """
 import io, json, os, re
 from html import escape
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
 from metro import build_metro, brand, GUIDE
 from live_page import live_page
 import rail_pages
@@ -527,6 +529,41 @@ def ads_block():
 def between(s, tag, body):
     return re.sub(rf'<!--{tag}-->.*?<!--/{tag}-->', lambda m: body, s, flags=re.S)
 
+def write_zh_sitemaps():
+    """從主網站地圖分出繁中網址，保留來源的更新日期供各區分別追蹤。"""
+    namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+    index = ElementTree.Element('sitemapindex', xmlns=namespace)
+    groups = {key: ElementTree.Element('urlset', xmlns=namespace)
+              for key in ('main', 'metro', 'japan', 'live', 'routes')}
+    for entry in ElementTree.parse(os.path.join(ROOT, 'sitemap.xml')).getroot():
+        loc = entry.findtext('{*}loc')
+        if loc != entry.find('{*}link[@hreflang="zh-Hant"]').get('href'):
+            continue
+        path = urlsplit(loc).path
+        key = path.split('/')[1]
+        if path.startswith('/live/route/'):
+            key = 'routes'
+        elif key not in ('metro', 'japan', 'live'):
+            key = 'main'
+        page = ElementTree.SubElement(groups[key], 'url')
+        ElementTree.SubElement(page, 'loc').text = loc
+        lastmod = entry.findtext('{*}lastmod')
+        if lastmod:
+            ElementTree.SubElement(page, 'lastmod').text = lastmod
+
+    def write(name, tree):
+        ElementTree.indent(tree)
+        with open(os.path.join(ROOT, name), 'w', encoding='utf-8') as f:
+            f.write('<?xml version="1.0" encoding="UTF-8"?>\n')
+            f.write(ElementTree.tostring(tree, encoding='unicode') + '\n')
+
+    for key, tree in groups.items():
+        name = f'sitemap-zh-{key}.xml'
+        write(name, tree)
+        item = ElementTree.SubElement(index, 'sitemap')
+        ElementTree.SubElement(item, 'loc').text = f'{SITE}/{name}'
+    write('sitemap-zh.xml', index)
+
 def main():
     src = io.open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
     pages = []
@@ -586,6 +623,7 @@ def main():
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">{urls}\n</urlset>\n')
+    write_zh_sitemaps()
     io.open(os.path.join(ROOT, 'robots.txt'), 'w', encoding='utf-8').write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
     print(urls.count("<loc>"), "sitemap URLs in three languages, plus metro simulators, 404, sitemap and robots")
 

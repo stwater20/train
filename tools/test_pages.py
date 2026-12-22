@@ -18,6 +18,34 @@ from rail_collection import BY_KEY
 from live_route import load_od, rt_path
 
 
+def check_zh_sitemaps(root, primary, groups):
+    ns = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+    expected = {}
+    for entry in primary.getroot():
+        url = entry.findtext(ns+'loc')
+        if url == entry.find('{*}link[@hreflang="zh-Hant"]').get('href'):
+            expected[url] = entry.findtext(ns+'lastmod')
+    groups['main'] = {url[len(SITE):] for url in expected} - set().union(*groups.values())
+    index = ElementTree.parse(root/'sitemap-zh.xml').getroot()
+    assert index.tag == ns+'sitemapindex'
+    locations = [item.findtext(ns+'loc') for item in index.findall(ns+'sitemap')]
+    assert sorted(locations) == sorted(f'{SITE}/sitemap-zh-{key}.xml' for key in groups)
+    found = {}
+    for key, paths in groups.items():
+        doc = ElementTree.parse(root/f'sitemap-zh-{key}.xml').getroot()
+        assert doc.tag == ns+'urlset'
+        urls = set()
+        for entry in doc:
+            url = entry.findtext(ns+'loc')
+            assert entry.tag == ns+'url' and url in expected and url not in found, (key, url)
+            fields = [ns+'loc'] + ([ns+'lastmod'] if expected[url] else [])
+            assert [child.tag for child in entry] == fields, url
+            found[url] = entry.findtext(ns+'lastmod')
+            urls.add(url)
+        assert urls == {SITE+path for path in paths}, key
+    assert found == expected
+
+
 def main():
     root = Path(ROOT)
     credits={p['src']:p for group in photo_credits.inventory(root) for p in group}
@@ -54,6 +82,10 @@ def main():
     sitemap = ElementTree.parse(root/'sitemap.xml')
     urls = [loc.text for loc in sitemap.findall('{*}url/{*}loc')]
     assert len(urls)==len(pages) and set(urls)=={SITE+path for path in pages}
+    check_zh_sitemaps(root, sitemap, {
+        'metro': guide, 'japan': set(japan.paths()), 'routes': live_rt,
+        'live': live_st | {'/live/', '/live/tra/', '/live/thsr/', '/live/bus/', '/live/freeway/'},
+    })
     for node in sitemap.findall('{*}url'):
         url=node.find('{*}loc').text
         key=re.sub('^/(en|ja)/','/',url[len(SITE):])
