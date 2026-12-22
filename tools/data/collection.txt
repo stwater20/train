@@ -271,3 +271,6 @@ N700ST 以日本 N700S 為基礎。和台灣的 700T 一樣，一列有 12 輛�
 接著看　700T|Next · 700T|次は700T
 試駕 N700ST|Drive the N700ST|N700STを運転
 遊戲的駕駛台參考 N700S 與台灣高鐵模擬機。儀表配置和加減速性能為推估。|The simulated cab draws on the N700S and the THSR simulator. Instrument layout, acceleration and braking are approximate.|運転台はN700Sと台湾高鉄のシミュレーターを参考にしています。計器配置と加減速性能は推定です。
+選擇地區|Region|地域
+台灣|Taiwan|台湾
+日本|Japan|日本

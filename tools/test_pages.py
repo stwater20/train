@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlparse
 from xml.etree import ElementTree
 
 import japan
+import japan_collection
 from metro import BY_NAME, brand, LINES, station_path, slug
 from metro_fares import pairs, fare, trip, minutes
 from metro_spots import SPOTS
@@ -29,7 +30,8 @@ def main():
     pages['/museum/']='zh'
     pages['/trains/']='zh'
     pages.update({f'/trains/{key}/':'zh' for key in BY_KEY})
-    pages['/live/']='zh'
+    pages.update(dict.fromkeys(japan_collection.paths(), 'zh'))
+    pages.update(dict.fromkeys(('/live/', '/live/tra/', '/live/thsr/'), 'zh'))
     pages['/live/bus/']='zh'
     pages['/live/freeway/']='zh'
     stations = load_stations(ROOT)
@@ -111,6 +113,27 @@ def main():
     assert '/dispatch/' in seen and '/thanks/' in seen and '/live/' in seen
     assert guide <= seen, guide-seen
     assert set(pages) == seen, sorted(set(pages)-seen)[:10]
+    # Every search result must resolve to a public, localized record even without JavaScript.
+    rows=json.loads((root/'trains/japan/stock.json').read_text())
+    assert len(rows)==len({row[0] for row in rows})==len(japan_collection.read('stock'))
+    for lang in PATHS:
+        prefix=page_path(lang)
+        for group in japan_collection.SHELVES:
+            section=(root/f'{prefix[1:]}trains/japan/{group}/index.html').read_text()
+            ids=re.findall(r'<article id="v(\d+)"',section)
+            assert ids==[r[0] for r in rows if r[1]==group], (lang,group)
+        for r in rows:
+            for link,_ in r[10]:
+                assert prefix+link[1:] in pages
+            if r[11]:
+                assert (root/r[11][0][1:]).is_file()
+    for live_section,term in [('','火車即時動態'),('tra/','台鐵即時動態'),('thsr/','高鐵即時動態')]:
+        body=(root/f'live/{live_section}index.html').read_text()
+        assert '<title>'+term in body and term in re.search('<h1>(.*?)</h1>',body)[1]
+        if live_section:
+            assert 'rail-api.sectools.tw' not in body and '/js/live.js?' not in body
+        else:
+            assert '鐵路即時動態' in body and all(f'href="/live/{k}/"' in body for k in ('tra','thsr'))
     active = {n for n, pairs in BY_NAME.items() if any(not LINES[k]['planned'] for k,c in pairs)}
     assert set(SPOTS)==active, set(SPOTS)^active
     for name in BY_NAME:

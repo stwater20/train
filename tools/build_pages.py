@@ -12,6 +12,7 @@ from metro import build_metro, brand, GUIDE
 from live_page import live_page
 import rail_pages
 import japan
+import japan_collection
 import rail_guides
 import thsr
 from rail_collection import collection, museum
@@ -35,14 +36,16 @@ ADSENSE_SLOT = ''
 TEXT = {
   'zh': {
     'title': '列車駕駛模擬器｜台鐵、捷運、江之電與新幹線',
-    'desc': '在手機或電腦免費玩 3D 火車駕駛遊戲，體驗台日 12 條鐵道路線。從台灣高鐵、花東線、台北捷運到日本江之電、山手線與東海道新幹線，能練習煞車進站，也能坐在窗邊看風景。另提供台鐵即時動態地圖與誤點排行。',
+    'desc': '在手機或電腦免費玩 3D 火車駕駛遊戲，體驗台日 12 條鐵道路線。從台灣高鐵、花東線、台北捷運到日本江之電、山手線與東海道新幹線，能練習煞車進站，也能坐在窗邊看風景。也能查台鐵即時動態、高鐵時刻與火車誤點。',
     'name': '列車駕駛模擬器',
     'about': '''<section class="about">
     <h2>瀏覽器就能玩的列車駕駛模擬器</h2>
     <img class="about-shot" src="/og/zh-home.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="列車駕駛模擬器的遊戲畫面">
     <p>第一次開火車，可以從<a href="/tamsui/">台北捷運淡水線駕駛</a>的單站練習開始。從駕駛室看著月台靠近，逐格加重煞車，讓車頭對準停車位置標。想開台鐵，試試<a href="/hualien/">花東線花蓮到壽豐</a>，或切換乘客視角，坐在車廂裡看山景。免安裝，手機也能玩。</p>
     <p>到<a href="/trains/">台灣列車圖鑑</a>看實車照片、比較車型，或走進<a href="/museum/">鐵道歷史館</a>，看台灣鐵路怎麼連成一圈。</p>
-    <h2>台鐵即時動態與時刻表查詢</h2>
+    <p>喜歡日本鐵道？在<a href="/trains/japan/">日本列車圖鑑</a>查車型、比對實車照片，也能到<a href="/museum/japan/">日本鐵道歷史館</a>，看山手線怎麼連成一圈。</p>
+    <h2>台灣鐵路即時動態與時刻表</h2>
+    <p>在月台等車，可以用<a href="/live/tra/">台鐵即時動態</a>看誤點與預估到站時間。搭高鐵接駁，從<a href="/live/thsr/">高鐵即時動態</a>查下一班車和依時刻表推算的位置。</p>
     <p>準備出門搭車？在<a href="/live/">火車即時動態地圖</a>輸入車次，或用<a href="/delays/">台鐵誤點排行榜</a>查常搭班次晚幾分鐘。也能查看<a href="/status/">營運公告</a>、<a href="/live/route/">台鐵與高鐵票價和時刻表</a>、<a href="/live/bus/">公車即時位置</a>與<a href="/live/freeway/">高速公路路況</a>。</p>
     <h2>選一條路線開始駕駛</h2>
     <ul>
@@ -317,12 +320,17 @@ def nav_html(lang):
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{rail_guides.label(slug,lang)}</a></li>' for slug in rail_guides.TITLES)
     jp_title={'zh':'日本鐵道路網','en':'Japan rail map','ja':'日本の鉄道路線図'}[lang]
     items+=f'<li><a href="{page_path(lang)}japan/">{jp_title}</a></li>'
-    extra = {'zh': ('列車即時動態', '夜班調度室', '特別致謝'), 'en': ('Live Taiwan train map', 'Night dispatch', 'Thanks'), 'ja': ('台湾の列車リアルタイム地図', '夜間指令室', 'スペシャルサンクス')}[lang]
+    extra = {'zh': ('火車即時動態', '夜班調度室', '特別致謝'), 'en': ('Live Taiwan train map', 'Night dispatch', 'Thanks'), 'ja': ('台湾の列車リアルタイム地図', '夜間指令室', 'スペシャルサンクス')}[lang]
     more={'zh':['臺鐵誤點排行榜','搭車路線','營運狀態','列車圖鑑','鐵道歷史館'],
           'en':['TRA delay rankings','Train routes','Service status','Train guide','Railway history'],
           'ja':['台鉄の遅延ランキング','経路と運賃','運行状況','車両図鑑','鉄道歴史館']}[lang]
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{label}</a></li>'
         for slug,label in zip(['live','dispatch','thanks','delays','live/route','status','trains','museum'],[*extra,*more]))
+    directories = [('trains/japan','日本列車圖鑑','Japanese train guide','日本の車両図鑑'),
+                   ('museum/japan','日本鐵道歷史館','Japan railway history','日本鉄道歴史館'),
+                   ('live/tra','台鐵即時動態','TRA train tracker','台鉄の運行情報'),
+                   ('live/thsr','高鐵即時動態','THSR train tracker','台湾高鉄の運行情報')]
+    items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{labels[LI[lang]]}</a></li>' for slug,*labels in directories)
     langs = ''.join(f'<li><a href="{page_path(l)}" hreflang="{HTML_LANG[l]}">{n}</a></li>' for l, n in (('zh','中文'),('en','English'),('ja','日本語')))
     return f'<nav class="seolinks" aria-label="{NAV_LABEL[lang]}"><ul>{items}</ul><ul>{langs}</ul></nav>'
 
@@ -402,7 +410,7 @@ def route_note(lang, route):
     elif route == 'thsr':
         title=('怎麼試駕 N700ST、從車外看高鐵？','How can I try the N700ST and see it from outside?','N700STの運転と車外からの眺めを楽しむには？')[i]
         body=(
-            '在「列車車種」選擇 <a href="/thsr/?train=n700st">N700ST</a>，或到<a href="/trains/n700st/">圖鑑比較兩代車頭</a>。進入「電影模式」後點「自動運鏡」切到車外，選嘉義站出發看嘉南平原。全程各站停靠約 348 公里，駕駛時依車內 ATC 顯示提前減速。線形與站距參考路網，地景、坡度、限速與時刻為模擬設定。也能查<a href="/live/">高鐵即時動態</a>。',
+            '在「列車車種」選擇 <a href="/thsr/?train=n700st">N700ST</a>，或到<a href="/trains/n700st/">圖鑑比較兩代車頭</a>。進入「電影模式」後點「自動運鏡」切到車外，選嘉義站出發看嘉南平原。全程各站停靠約 348 公里，駕駛時依車內 ATC 顯示提前減速。線形與站距參考路網，地景、坡度、限速與時刻為模擬設定。也能查<a href="/live/thsr/">高鐵即時動態</a>。',
             'Select the <a href="/en/thsr/?train=n700st">N700ST</a> or <a href="/en/trains/n700st/">compare it with the 700T</a>. In Cinema, tap Auto for the exterior view and start from Chiayi to see the Chianan Plain. This all-stops route covers about 348 km. Track and distances are approximate. Scenery, speed codes, grades and times are simulated. See the <a href="/en/live/">live rail map</a>.',
             '「車両」で<a href="/ja/thsr/?train=n700st">N700ST</a>を選び、シネマで「自動」を押すと車外に切り替わります。嘉義からは嘉南平原が広がります。<a href="/ja/trains/n700st/">700Tとの比較はこちら</a>。全駅停車で約348km。線形と駅間距離は概算で、風景・勾配・速度・時刻はゲーム用です。<a href="/ja/live/">列車マップ</a>もご覧ください。')[i]
     elif route == 'enoden':
@@ -554,6 +562,7 @@ def main():
     live_paths.extend(collection(ROOT, SITE, brand))
     live_paths.append(museum(ROOT, SITE, brand))
     urls += japan.generate(ROOT,SITE)
+    urls += japan_collection.generate(ROOT,SITE)
     urls += rail_guides.generate(ROOT,SITE,ROUTE_TEXT)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)

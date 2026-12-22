@@ -4,10 +4,22 @@ from html import escape as esc
 from live_page import timetable_attr
 import json
 
-REV = '2026122204'
+REV = '2026122206'
 SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg>'
 
+def countries(section,lang='zh',jp=False):
+    prefix='' if lang=='zh' else '/'+lang
+    label,tw,japan={'zh':('選擇地區','台灣','日本'),'en':('Region','Taiwan','Japan'),'ja':('地域','台湾','日本')}[lang]
+    base=f'{prefix}/{section}/'
+    current=' aria-current="page"'
+    return (f'<nav class="rail-countries" aria-label="{label}">'
+            f'<a href="{base}"{"" if jp else current}>{tw}</a>'
+            f'<a href="{base}japan/"{current if jp else ""}>{japan}</a></nav>')
+
+
 def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.jpg',schema=None):
+    if kind in ('rail-fleet','rail-museum'):
+        body = countries(path.split('/')[1])+body
     url=site+path
     crumbs=[('台灣鐵道','/')]
     if path.startswith('/trains/') and path!='/trains/':

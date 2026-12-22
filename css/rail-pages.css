@@ -48,3 +48,7 @@ main,.mast>div,.tail>div{width:min(var(--width),100% - 2 * var(--edge));margin-i
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 @media(max-width:350px){.mast nav{font-size:13px;gap:3px}}
 .share-here{display:flex;align-items:center;justify-content:center;margin:16px 0 0;border-radius:7px;border:1px solid currentColor;min-height:44px;font-size:14px;font-weight:620;padding:6px 17px}
+.rail-countries{display:flex;gap:3px;background:var(--soft);border:1px solid var(--rule);padding:3px;width:fit-content;border-radius:9px;margin:22px 0 0}
+.rail-countries a{display:grid;place-items:center;padding:6px 23px;min-height:38px;font-weight:680;font-size:15px;text-decoration:none;border-radius:6px;color:var(--dim)}
+.rail-countries a:hover{color:var(--ink)}
+.rail-countries [aria-current]{background:var(--page);color:var(--ink);box-shadow:0 1px 4px #182b3b25}

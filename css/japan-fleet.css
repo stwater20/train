@@ -1,0 +1,151 @@
+.japan-fleet{--width:1140px;--accent:#126353;--tint:#e5efea;--serif:Georgia,"Yu Mincho","Songti TC","Noto Serif CJK TC",serif;overflow-wrap:anywhere}
+.japan-fleet main{min-height:65vh}
+.japan-fleet main .eyebrow{font-size:12px;color:var(--accent);letter-spacing:.14em}
+.japan-fleet main img{display:block;width:100%;height:100%;object-fit:cover}
+.japan-fleet figcaption{font-size:11px;line-height:1.5;color:var(--dim);margin-top:7px}
+.japan-fleet figcaption a{color:inherit}
+.japan-fleet h1{font:760 clamp(34px,4.2vw,60px)/1.22 var(--serif);letter-spacing:.025em;text-wrap:pretty}
+.library-cover{display:grid;grid-template-columns:1fr 1.27fr;align-items:center;gap:clamp(20px,4vw,53px);margin:22px 0 30px}
+.library-cover>div>p:not(.eyebrow),.directory-head p,.profile header p{line-height:1.85;color:var(--dim);margin-top:15px;max-width:48em}
+.library-cover figure>a{display:block;position:relative;aspect-ratio:1.97;overflow:hidden;border-radius:6px;background:var(--soft)}
+.library-cover figure strong{position:absolute;inset:auto 0 0;color:white;line-height:1.4;padding:56px 18px 16px;background:linear-gradient(transparent,#081622ca);font-size:14px}
+.library-cover nav,.library-cover dl,.library-search,.library-search>div,.record-links,.series-nav,.rail-game{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px}
+.library-cover nav,.series-nav{font-size:14px;font-weight:660}
+.library-cover nav a,.series-nav a,.directory-head>a{color:var(--accent);text-decoration-color:color-mix(in srgb,var(--accent) 38%,transparent)}
+.library-cover dl{margin:20px 0 18px;gap:0}
+.library-cover dl>div{display:flex;flex-direction:column-reverse;gap:1px;padding-right:clamp(14px,2vw,26px)}
+.library-cover dl>div+div{padding-left:clamp(14px,2vw,26px);border-left:1px solid var(--rule)}
+.library-cover dd{font:600 clamp(24px,2.5vw,35px)/1.12 var(--serif);font-variant-numeric:lining-nums tabular-nums}
+.japan-fleet dt,.record small,.record h3 span,.record figcaption,.japan-fleet aside small{color:var(--dim);font-size:13px;font-weight:480}
+.library-search{border-block:1px solid var(--rule);padding:16px 0;gap:10px;margin-bottom:26px}
+.library-search label,.library-search select{height:46px;background:var(--page);border:1px solid var(--rule);border-radius:7px;display:flex;align-items:center;gap:10px;min-width:0;padding:0 12px}
+.library-search label{flex:1 1 300px}
+.library-search svg{color:var(--dim);flex:none}
+.library-search label:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.library-search input{outline:none;border:none;background:transparent;min-width:0;width:100%;height:100%;padding:0}
+.library-search input::placeholder{color:var(--dim)}
+.library-search select{flex:0 1 152px;font-size:15px}
+.library-search div{gap:6px}
+.library-search button,.record-links button,#comparison button,.more,#tray button{padding:8px 13px;border-radius:6px;color:var(--accent);font-size:14px;font-weight:660;background:var(--tint);min-height:42px}
+.library-search button[type=reset]{color:var(--dim);background:transparent}
+.library-search button[aria-pressed=true],.record-links button[aria-pressed=true],.rail-game a{background:var(--accent);color:var(--page)}
+.japan-fleet main button:hover{outline:1px solid var(--accent)}
+.japan-fleet main section[id],.record{scroll-margin-top:20px}
+#browse section+section,.method{margin-top:46px}
+.japan-fleet h2{font:720 clamp(23px,2.5vw,30px)/1.35 var(--serif);margin-bottom:18px}
+.portraits,.stacks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 22px}
+.profile-card{display:block;text-decoration:none;color:inherit;line-height:1.65;font-size:14px}
+.profile-card>div{overflow:hidden;aspect-ratio:1.78;background:var(--soft);border-radius:5px}
+.profile-card img,.library-cover img{transition:transform .45s ease}
+.profile-card span{display:block;color:var(--dim);padding-top:12px}
+.profile-card strong{display:block;font-size:clamp(17px,1.6vw,21px);line-height:1.35;margin:5px 0;color:var(--ink)}
+.profile-card small{color:var(--accent);font-weight:670;font-size:12px;letter-spacing:.04em}
+.stacks{gap:0 30px}
+.stacks a{display:flex;justify-content:space-between;align-items:center;gap:9px;border-top:1px solid var(--rule);padding:12px 3px;text-decoration:none;color:inherit;font-weight:590}
+.stacks small{font-variant-numeric:tabular-nums;font-size:14px;color:var(--dim)}
+.method{padding:18px 0;border-top:1px solid var(--rule);font-size:14px;color:var(--dim)}
+@media(hover:hover){
+ .library-cover figure>a:hover img,.profile-card:hover img{transform:scale(1.035)}
+ .stacks a:hover,.profile-card:hover strong,.record h3 a:hover{color:var(--accent);text-decoration:underline}
+}
+.directory-head,.series-nav{margin:25px 0}
+.directory-head h1{margin-top:12px}
+.directory-head small{font:550 .48em system-ui;color:var(--dim)}
+.directory-head p a{font-size:14px}
+.records,#matches>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.record{border:1px solid var(--rule);background:var(--page);padding:19px;border-radius:8px;min-width:0;align-content:center}
+.record:target{outline:3px solid var(--accent);outline-offset:1px}
+.record.illustrated{display:grid;grid-template-columns:37% minmax(0,1fr);gap:16px;align-items:center}
+.record figure>a{display:block;aspect-ratio:1.43;overflow:hidden;border-radius:4px}
+.record figcaption{font-size:11px}
+.record h3{font-size:18px}
+.record h3 span{display:block;margin-top:5px}
+.record h3 a{color:inherit;text-decoration:none}
+.record dl{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:12px}
+.record dd{font-variant-numeric:tabular-nums;font-size:15px;font-weight:650}
+.record-links{gap:6px 14px;margin-top:12px;font-size:14px}
+.record-links a{display:inline-flex;min-height:38px;align-items:center}
+.record-links button{margin-left:auto;padding:6px 12px}
+.more{display:block;min-width:170px;margin:24px auto}
+.series-nav{gap:12px}
+.profile{display:grid;grid-template-columns:1.45fr 1fr;gap:24px 4%;align-items:start;border-bottom:1px solid var(--rule);padding-bottom:32px;margin-bottom:32px}
+.profile h1{font-size:clamp(32px,3.5vw,50px)}
+.profile figure{grid-column:1;grid-row:1/3}
+.profile figure img{height:auto!important;border-radius:6px}
+.profile aside{grid-column:2}
+.profile dl{margin-bottom:12px}
+.profile dl div{margin-bottom:8px}
+.profile dd{font-weight:665}
+.rail-game{margin:18px 0 8px}
+.rail-game a{display:inline-flex;text-decoration:none;padding:12px 18px;border-radius:6px;font-weight:650}
+.reading{display:grid;grid-template-columns:1.55fr 1fr;gap:6%;margin:32px 0 48px}
+.reading p{line-height:2;font-size:17px}
+.reading p+h2{margin-top:27px}
+.reading ul{padding-left:18px;font-size:15px}
+.reading li{margin-bottom:7px}
+#tray{position:sticky;bottom:14px;background:var(--ink);color:var(--page);padding:10px 16px;box-shadow:0 6px 25px #0002;border-radius:9px;display:flex;gap:12px;align-items:center;margin:20px auto;max-width:700px;font-size:14px}
+#tray span{flex:1}
+#tray button{white-space:nowrap}
+#comparison{max-width:min(680px,95vw);width:100%;max-height:90dvh;overflow:auto;border:none;background:var(--page);color:inherit;border-radius:12px;padding:22px}
+#comparison::backdrop{background:#061e31aa}
+#comparison header,#comparison footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#comparison h2{margin-bottom:0}
+#comparison table{table-layout:fixed;width:100%;border-collapse:collapse;margin:18px 0;font-size:15px}
+#comparison td,#comparison th{width:38%;text-align:start;padding:10px 7px;border-bottom:1px solid var(--rule)}
+#comparison th:first-child{width:24%;color:var(--dim);font-weight:520;font-size:14px}
+body:has(#comparison[open]){overflow:hidden}
+@media(max-width:980px){
+ .library-search div{flex-basis:100%}
+ .record.illustrated{display:block}
+ .record figure>a{aspect-ratio:2}
+ .record figcaption{margin-bottom:12px}
+ .portraits,.stacks{gap:20px 16px}
+ .stacks{row-gap:0}
+}
+@media(max-width:760px){
+ .library-cover,.reading,.profile{grid-template-columns:minmax(0,1fr);gap:18px}
+ .library-cover{margin:21px 0}
+ .library-cover figure>a{aspect-ratio:2.32}
+ .library-cover dl{margin:14px 0 12px}
+ .library-cover>div>p:not(.eyebrow),.profile header p{margin-top:9px;font-size:15px}
+ .library-search label{flex-basis:100%}
+ .library-search select{flex:1 1 40%}
+ .portraits,.stacks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .profile figure,.profile aside{grid-column:auto;grid-row:auto}
+ .profile,.reading{margin-bottom:24px;padding-bottom:18px}
+ .reading p{font-size:16px}
+ .rail-game{gap:8px}
+ .rail-game a{justify-content:center;flex:1 1 auto}
+}
+@media(max-width:600px){
+ .records,#matches>div{grid-template-columns:minmax(0,1fr)}
+ .record{padding:15px}
+ .record dl{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+ .library-search{gap:8px;padding-block:12px;margin-bottom:20px}
+ .library-search button{padding-inline:9px;font-size:13px}
+ .library-search select{font-size:14px;padding:0 7px}
+ .library-cover nav{gap:10px 16px}
+ .library-cover dl>div{padding-right:13px}
+ .library-cover dl>div+div{padding-left:13px}
+ .portraits{grid-template-columns:1fr}
+ .profile-card{display:grid;grid-template-columns:39% 1fr;gap:12px;font-size:13px}
+ .profile-card>div{aspect-ratio:1.26}
+ .profile-card span{padding:0}
+ .profile-card strong{font-size:16px}
+ .stacks a{font-size:14px}
+ #comparison{padding:14px}
+ #comparison td,#comparison th,#comparison th:first-child{padding:10px 3px;font-size:13px}
+ #tray{font-size:13px;padding:10px}
+}
+@media(prefers-color-scheme:dark){.japan-fleet{--accent:#89d9be;--tint:#203e38}}
+.library-cover dl{align-items:stretch}
+.library-cover dd{font-family:system-ui,sans-serif;font-size:clamp(23px,2.4vw,32px);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.library-cover>div>p:not(.eyebrow){text-wrap:pretty}
+.library-search #era{flex-basis:132px}
+.library-search select{flex-basis:132px}
+.library-search div{gap:5px}
+.library-search button{padding-inline:10px}
+.record .builder{display:block;margin-top:10px;line-height:1.6;font-size:12px}
+@media(min-width:761px) and (max-width:1130px){.library-search label{flex-basis:95%}.library-search select{flex:1}.library-search div{flex-basis:auto}}
+@media(max-width:760px){.library-search select,.library-search #era{flex:1 1 28%;padding-inline:4px;font-size:14px}}
+@media(max-width:480px){.library-cover>div>p:not(.eyebrow){display:none}.library-cover nav{gap:6px 11px}.library-cover figure>a{aspect-ratio:2.2}.library-cover{margin-block:16px;gap:14px}.library-cover dd{font-size:22px}.library-search select,.library-search #era{font-size:13px}.japan-fleet .rail-countries{margin-top:14px}}

@@ -1,0 +1,545 @@
+{
+  "e235": {
+    "year": 2015,
+    "formation": [
+      "山手線 11 輛固定編組",
+      "11-car fixed set on the Yamanote Line",
+      "山手線は11両固定編成"
+    ],
+    "spot": [
+      "整扇黃綠色車門，車頭下緣有漸層圓點",
+      "Lime-green doors and a dotted gradient below the windscreen",
+      "扉一面の黄緑色と前面下部のドット模様"
+    ],
+    "story": [
+      "山手線換上 E235 系時，部分舊車廂也跟著新車留在環線上。祕密就在第 10 車。多數編組把上一代 E231 系的無動力車廂改造後編入，外觀也換上新配色。從 2015 年首列載客，到 2017 年量產車加入，這節車廂串起兩代山手線電車的故事。",
+      "When the E235 arrived on the Yamanote Line, part of the previous fleet stayed on the loop. The clue is car 10. In most sets, the builder took an unpowered trailer from an E231 train, refitted it and gave it the new colours. From the first E235 to carry passengers in 2015 to the production trains that followed in 2017, that one car links two generations of Tokyo commuters.",
+      "山手線がE235系に代わっても、先代の車両の一部は環状線を走り続けました。鍵は10号車。多くの編成で、E231系のモーターを持たない車両を改造し、新しい装いで組み込んでいます。2015年に営業運転を始めた先行車から2017年に加わった量産車まで、10号車が山手線の二世代をつないでいます。"
+    ],
+    "look": [
+      "在月台上看車門上方，黃綠色逐漸散成圓點。量產車用了透明底膜，圓點間露出的銀色就是不鏽鋼車身。",
+      "Look above the doors. On production cars, clear film lets the stainless steel itself show between the green dots.",
+      "ホームから扉の上を見ると、黄緑色が細かなドットに変わります。量産車では透明なフィルムを使い、隙間からステンレスの地肌が見えます。"
+    ],
+    "sources": [
+      [
+        "JR東日本｜E235系",
+        "https://www.jreast.co.jp/train/local/e235.html"
+      ],
+      [
+        "総合車両製作所｜E235系量産車",
+        "https://www.j-trec.co.jp/company/070/06/jtr06_094-099.pdf"
+      ]
+    ]
+  },
+  "e233chuo": {
+    "year": 2006,
+    "formation": [
+      "中央線快速 12 輛，初期為 10 輛",
+      "12 cars on Chūō Rapid services, originally 10",
+      "中央線快速は12両、登場時は10両"
+    ],
+    "spot": [
+      "橘色車帶，第 4、5 車的雙層窗列",
+      "Orange stripes and two decks of windows on cars 4 and 5",
+      "オレンジの帯と4・5号車の上下に並ぶ窓"
+    ],
+    "story": [
+      "2006 年底，中央線快速迎來第一批 E233 系。開發團隊先問通勤旅客哪些設備用起來不順手，再調整優先席附近的吊環與行李架高度。看不見的地方也有變化，電氣和列車保安等關鍵設備設有備援，單一設備故障時，列車仍有機會繼續行駛。",
+      "The first E233 trains entered Chūō Rapid service in December 2006. Passenger surveys and interviews helped shape the interior, down to the lower hand straps and luggage racks near priority seats. Some of the most useful changes are hidden. Key electrical and train protection systems have backups so a train can keep moving through certain equipment failures.",
+      "2006年12月、中央線快速でE233系がデビューしました。利用者へのアンケートや聞き取りを踏まえ、優先席付近のつり手や荷棚を低くしています。見えないところでも、電気機器や保安装置などの主要機器を二重に備え、片方が故障しても運転を続けられるようにしました。"
+    ],
+    "look": [
+      "找找雙層綠色車廂的入口。這兩節加掛的車廂採用向左右分開的雙扇門，尖峰時間方便旅客上下車。",
+      "Watch the doors of the two double-deck Green Cars. Each pair slides apart from the centre to speed up boarding at busy stops.",
+      "増結された2階建てグリーン車の出入口に注目。混雑時でも乗り降りしやすいよう、中央から左右に開く両開き扉を採用しています。"
+    ],
+    "sources": [
+      [
+        "JR東日本｜E233系",
+        "https://www.jreast.co.jp/train/local/e233.html"
+      ],
+      [
+        "JREメディア｜豊田車両センター",
+        "https://media.jreast.co.jp/articles/1713"
+      ],
+      [
+        "JREメディア｜中央線の10両編成",
+        "https://media.jreast.co.jp/articles/3342"
+      ],
+      [
+        "JREメディア｜中央線グリーン車",
+        "https://media.jreast.co.jp/articles/2484"
+      ]
+    ]
+  },
+  "e233keiyo": {
+    "year": 2010,
+    "formation": [
+      "10 輛固定編組或 6＋4 輛",
+      "10-car fixed set or 6 + 4 cars",
+      "10両固定編成または6両＋4両"
+    ],
+    "spot": [
+      "酒紅色車帶，部分列車中段也有兩座駕駛室",
+      "Wine-red stripes, with two extra cabs mid-train on some sets",
+      "ワインレッドの帯と、分割編成の中ほどに向かい合う運転台"
+    ],
+    "story": [
+      "京葉線上，同樣是十輛一列的 E233 系，到了外房線的譽田站，卻有些能一分為二。為了接手前代 201 系的分合運轉，JR 東日本特別訂製可拆成六輛與四輛的編組。兩段車各有駕駛室，分開後就能一段往勝浦方向，另一段經東金線往成東。",
+      "Two ten-car E233 trains on the Keiyō Line may look much alike, yet only some can split at Honda on the Sotobō Line. To carry on a service worked by the older 201 series, JR East ordered pairs of six- and four-car units. Each has its own cabs. Once separated, one portion could head towards Katsuura, the other towards Narutō via the Tōgane Line.",
+      "京葉線のE233系は同じ10両でも、外房線の誉田駅で二手に分かれられる編成があります。先代の201系が担った分割・併合運転を引き継ぐため、6両と4両の両端にそれぞれ運転台を設置。切り離すと、一方は勝浦方面へ、もう一方は東金線を経て成東方面へと向かえます。"
+    ],
+    "look": [
+      "在月台上找第 6、7 車交界。若看見兩個車頭面對面，就碰上了能分段行駛的編組。",
+      "Check the gap between cars 6 and 7 from the platform. Two cab fronts facing each other give away the sets that can split.",
+      "ホームから6号車と7号車の境目を見てみましょう。運転台が向かい合っていれば、分割運転ができる編成です。"
+    ],
+    "sources": [
+      [
+        "鉄道ファン｜京葉線で営業運転開始",
+        "https://railf.jp/news/2010/07/02/093000.html"
+      ],
+      [
+        "鉄道ファン｜分割編成の登場",
+        "https://railf.jp/news/2010/11/30/091700.html"
+      ],
+      [
+        "I TRENI｜E233系5000番代",
+        "https://www.itreni.net/jnrkeishikipage/ec/ece233/jrece233_5000.html"
+      ]
+    ]
+  },
+  "n700s": {
+    "year": 2020,
+    "formation": [
+      "東海道、山陽新幹線 16 輛",
+      "16 cars on the Tōkaidō and San’yō Shinkansen",
+      "東海道・山陽新幹線は16両編成"
+    ],
+    "spot": [
+      "車鼻兩側有清楚的稜線，車身有金色 Supreme 標誌",
+      "Sharp ridges on either side of the nose and a gold Supreme emblem",
+      "先頭部の左右に立つエッジと金色のSupremeマーク"
+    ],
+    "story": [
+      "N700S 的車鼻要同時處理車頭和車尾的氣流。兩側凸起的稜線能減輕進入隧道時產生的微氣壓波，當這端變成車尾，還能減少末節車廂的晃動。列車也帶著備用電池，若長時間停電，可自行移動到較方便旅客疏散的地點。",
+      "The N700S nose has two jobs. At the front, its raised edges guide airflow to reduce the pressure pulse that travels through a tunnel as the train enters. At the back, the same shape helps steady the last car. A battery system also lets the train move under its own power to a better evacuation point during an extended power outage.",
+      "N700Sの先頭部は、進行方向が変わると役割も変わります。左右のエッジで気流を整え、先頭ではトンネル突入時の微気圧波を、最後尾では車体の揺れを抑えます。長時間の停電に備え、乗客が避難しやすい場所までバッテリーで自走できる仕組みも備えています。"
+    ],
+    "look": [
+      "普通車的走道座也有插座。試著把椅背稍微往後傾，會感覺坐墊跟著改變角度。",
+      "Even an aisle seat in an ordinary car has a power outlet. Recline a little and feel the seat cushion tilt with the backrest.",
+      "普通車の通路側にもコンセントがあります。背もたれを少し倒すと、座面の角度も一緒に変わります。"
+    ],
+    "sources": [
+      [
+        "JR東海｜N700Sのデザイン",
+        "https://jr-central.co.jp/news/release/_pdf/000034313.pdf"
+      ],
+      [
+        "JR東海｜N700Sのシンボルマーク",
+        "https://jr-central.co.jp/news/release/_pdf/000036551.pdf"
+      ],
+      [
+        "JR東海｜アニュアルレポート2020",
+        "https://company.jr-central.co.jp/ir/annualreport/_pdf/annualreport2020.pdf#page=20"
+      ]
+    ]
+  },
+  "kk1000": {
+    "year": 2002,
+    "formation": [
+      "4、6 或 8 輛編組",
+      "4-, 6- or 8-car sets",
+      "4両・6両・8両編成"
+    ],
+    "spot": [
+      "車頭大字「1000」，每側三扇客門",
+      "Large 1000 numerals on the front and three doors per side",
+      "前面に大きく入る「1000」と片側3か所の客扉"
+    ],
+    "story": [
+      "從羽田機場搭京急，可能遇到兩列外觀相差很大的新 1000 形。2002 年登場的第一批用鋁合金車身，門間設長椅，車端則保留橫排座椅。2007 年京急首次改用不鏽鋼，初期車側露出大片銀色金屬，車頭仍沿用熟悉的紅白塗裝。",
+      "Two New 1000s at Haneda Airport can look strikingly different. The first trains of 2002 had aluminium bodies, bench seats between the doors and transverse seating at the ends. In 2007 Keikyu introduced its first stainless steel cars. The early examples left broad areas of silver visible along the sides but kept the familiar red and white cab front.",
+      "羽田空港で見かける新1000形は、同じ形式でも外観がずいぶん違います。2002年登場のアルミ車は扉の間がロングシート、車端部がクロスシート。2007年には京急初のステンレス車が登場しました。初期のステンレス車は側面に広く銀色の地肌を見せ、前面にはおなじみの赤と白を残しています。"
+    ],
+    "look": [
+      "早期部分鋁合金車起步時也會「唱歌」。最後保有這段音階的 1033 編成，在 2021 年 7 月迎來設備更新。",
+      "Some early aluminium sets played a rising scale on departure. Set 1033 was the last to make that sound, in July 2021.",
+      "初期のアルミ車の一部は発車時に音階を奏でました。最後までその音を残した1033編成も、2021年7月に機器更新を迎えました。"
+    ],
+    "sources": [
+      [
+        "京浜急行電鉄｜京急の電車紹介",
+        "https://www.keikyu.co.jp/ride/train/"
+      ],
+      [
+        "乗りものニュース｜京急3形式の見分け方",
+        "https://trafficnews.jp/post/109147/2"
+      ],
+      [
+        "京浜急行電鉄｜最後の1033編成",
+        "https://www.keikyu.co.jp/report/2021/post_305.html"
+      ]
+    ]
+  },
+  "kk2100": {
+    "year": 1998,
+    "formation": [
+      "8 輛固定編組",
+      "8-car fixed set",
+      "8両固定編成"
+    ],
+    "spot": [
+      "車頭「2100」，每側兩扇客門，門間有一整排車窗",
+      "2100 on the nose and a long run of windows between two doors per side",
+      "前面に「2100」、片側2か所の扉の間に長く続く窓"
+    ],
+    "story": [
+      "京急 2100 形的老錄音裡，車輪才剛轉動，就有一串音階跟著往上爬。這段聲音來自控制牽引馬達的變頻器，製造商刻意把運轉時的電磁聲調成音階。鐵道迷替它取了「Do Re Mi Fa 變頻器」的綽號。後來京急逐步換裝日本製設備，這段發車聲也走入歷史。",
+      "In old recordings of a Keikyu 2100, a scale climbs just as the wheels start to turn. The manufacturer tuned the electromagnetic tones produced as the inverter controlled the traction motors. Fans nicknamed it the ‘Do-Re-Mi-Fa inverter’. The sound disappeared from the 2100 as Keikyu replaced the original equipment with Japanese-built units.",
+      "京急2100形の昔の録音を聴くと、車輪が回り始めると同時に音階が上がっていきます。モーターを制御するインバーターの磁励音を、メーカーが音階に聞こえるよう調整したものです。ファンが名付けた愛称は「ドレミファインバータ」。国産機器への交換が進み、2100形からこの発車音が消えました。"
+    ],
+    "look": [
+      "從側面長窗往裡看，兩扇門之間的座椅可以翻轉椅背、改變乘坐方向。這是京急首次採用這類座椅。",
+      "Look through the long row of windows. The seat backs between the doors can flip to reverse the seating direction, a first for Keikyu.",
+      "側面の窓から見える扉間の座席は、背もたれを動かして向きを変えられる転換クロスシート。京急では2100形が初採用でした。"
+    ],
+    "sources": [
+      [
+        "京浜急行電鉄｜京急の電車紹介",
+        "https://www.keikyu.co.jp/ride/train/"
+      ],
+      [
+        "京浜急行電鉄｜ドレミファインバータの仕組み",
+        "https://www.keikyu.co.jp/company/news/2021/20220328HP_21166IT.html"
+      ],
+      [
+        "乗りものニュース｜京急3形式の見分け方",
+        "https://trafficnews.jp/post/109147/2"
+      ]
+    ]
+  },
+  "kk600": {
+    "year": 1994,
+    "formation": [
+      "4 或 8 輛編組",
+      "4- or 8-car sets",
+      "4両・8両編成"
+    ],
+    "spot": [
+      "前窗下的「600」與圓角黑框側窗",
+      "600 below the windscreen and rounded black side-window frames",
+      "前面窓下の「600」と角の丸い黒枠の側窓"
+    ],
+    "story": [
+      "京急為了讓電車能一路開進都營淺草線、京成線和北總線，設計了這一代 600 形。它剛出廠時，每側有三扇車門，座位卻全都橫向排列。到了 2005 年，京急開始把車門之間的座位改成沿窗的長椅，讓尖峰時段的通勤旅客有更多空間站立和走動。",
+      "Keikyu designed this generation of the 600 for through running onto the Toei Asakusa, Keisei and Hokusō lines. It debuted with an unusual pairing for a commuter train. Each side had three doors, yet every seat faced along the train. From 2005 Keikyu replaced the seats between doors with benches along the windows, opening up more room for standing passengers at rush hour.",
+      "都営浅草線や京成線、北総線への乗り入れを考えて造られたのが、この世代の600形です。登場時は片側に3か所の扉を設けながら、座席はすべてクロスシートという珍しい組み合わせでした。2005年から扉間の座席を窓に沿ったロングシートに改め、混み合う時間帯に立ったり移動したりする空間を広げました。"
+    ],
+    "look": [
+      "只看到車側時，先數車門，再看窗角。600 形和新 1000 形都是三門車，600 形窗邊的黑框和圓角尤其顯眼。",
+      "If you only see the side, count the doors and check the windows. Both the 600 and New 1000 have three doors, but the 600 has distinct rounded black window frames.",
+      "横から見分けるなら扉の数と窓の角に注目。600形も新1000形も3扉ですが、600形は側窓の丸みを帯びた黒い縁が目立ちます。"
+    ],
+    "sources": [
+      [
+        "京浜急行電鉄｜京急の電車紹介",
+        "https://www.keikyu.co.jp/ride/train/"
+      ],
+      [
+        "乗りものニュース｜京急3形式の見分け方",
+        "https://trafficnews.jp/post/109147/2"
+      ]
+    ]
+  },
+  "kk800": {
+    "year": 1978,
+    "formation": [
+      "初期 3 輛，後期 6 輛",
+      "Originally 3 cars, later 6",
+      "登場時は3両、のちに6両編成"
+    ],
+    "spot": [
+      "車頭一盞頭燈，每側四道單扇滑門",
+      "One headlight and four single-leaf doors per side",
+      "前照灯は1灯、片側に4か所の片開き扉"
+    ],
+    "story": [
+      "有「達摩」暱稱的 800 形，讓京急司機第一次用右手的一支把手就能控制加速和煞車。減速時，牽引馬達還能變成發電機，把電力送回供電系統。這款車在 1979 年拿下京急首座桂冠獎，晚年常跑本線各站停車，直到 2019 年 6 月退役。",
+      "Nicknamed Daruma for its round face, the 800 gave Keikyu drivers their first right-hand lever combining power and braking. Under braking the motors could work as generators and feed electricity back into the supply. It earned Keikyu its first Laurel Prize in 1979 and spent its later years mainly on Main Line local services before retiring in June 2019.",
+      "丸い顔から「だるま」と呼ばれた800形。京急で初めて、右手のハンドル1本で加速とブレーキを扱えるようになりました。減速時にはモーターを発電機として使い、電気を架線に戻します。1979年に京急初のローレル賞を受賞し、晩年は主に本線の普通列車を受け持って2019年6月に引退しました。"
+    ],
+    "look": [
+      "看早年的進站影片，留意停穩後的車門。每道門的整片門扇都往同一側滑進車身，一節車廂就能看到四次。",
+      "In footage of an 800 arriving, watch the doors once it stops. Each doorway has a single panel sliding to one side, repeated four times along a car.",
+      "往年の映像では、停車してからの扉に注目。大きな扉が1枚まるごと片側に引き込まれる様子を、1両につき4か所で見られます。"
+    ],
+    "sources": [
+      [
+        "京浜急行電鉄｜さよなら800形",
+        "https://www.keikyu.co.jp/resource_pastnews/pdf/company/news/2018/20190329HP_18256EW.pdf"
+      ],
+      [
+        "東洋経済｜京急800形の特徴",
+        "https://toyokeizai.net/articles/-/246945"
+      ],
+      [
+        "KSWeb｜京急800形の営業運転終了",
+        "https://ksweb.org/article/2019/e002144.php"
+      ]
+    ]
+  },
+  "enoden1000": {
+    "year": 1979,
+    "formation": [
+      "2 輛鉸接編組",
+      "2-car articulated set",
+      "2両連接編成"
+    ],
+    "spot": [
+      "稜角分明的三片式前窗，中央玻璃上方是方向幕",
+      "A faceted three-pane front with a destination display behind the centre pane",
+      "折れ角のある3枚の前面窓と中央のガラス上部の行先表示"
+    ],
+    "story": [
+      "1979 年，江之電睽違 48 年終於迎來從頭打造的新車。當時沿線因電視劇《我們的早晨》受到矚目，設計團隊花了一年和製造商討論，如何讓新車融入鎌倉街景。最後選定大面積車窗，既讓旅客看海，也改善採光與通風。隔年，1000 形拿下鐵道友之會藍絲帶獎。",
+      "In 1979 Enoden welcomed its first entirely new trains in 48 years. The TV drama Ore-tachi no Asa had drawn attention to the railway. Enoden spent a year working with the builder on a design that would fit the streets of Kamakura. Large windows opened up the sea views and improved light and ventilation. The 1000 won the Japan Railfan Club’s Blue Ribbon Award the following year.",
+      "1979年、江ノ電に48年ぶりの完全新造車が登場しました。沿線を舞台にしたドラマ『俺たちの朝』が話題になったころです。鎌倉の街並みに合う姿を求めてメーカーと1年にわたり検討を重ね、海の眺めに加え採光や通風にも優れた大きな窓を採用。翌年、鉄道友の会のブルーリボン賞を受賞しました。"
+    ],
+    "look": [
+      "拿早期照片和後來的樣貌比一比。登場 25 週年時換上與 20 形相同的配色，車頂集電弓也在日後改成單臂式。",
+      "Compare early and later photos. Enoden adopted the 20 series colour scheme at the 25th anniversary and later fitted single-arm pantographs.",
+      "昔の写真と見比べると、登場25周年を機に20形と同じ配色になったことや、その後パンタグラフがシングルアーム式に変わったことが分かります。"
+    ],
+    "sources": [
+      [
+        "江ノ島電鉄｜1000形",
+        "https://www.enoden.co.jp/fan/museum/vehicle/1000/"
+      ],
+      [
+        "江ノ島電鉄｜1000形ものがたり",
+        "https://www.enoden.co.jp/fan/museum/memoirs/chapter-6/story-1/"
+      ]
+    ]
+  },
+  "enoden300": {
+    "year": 1960,
+    "formation": [
+      "2 輛鉸接編組，305＋355",
+      "2-car articulated set, 305 + 355",
+      "305号車と355号車の2両連接編成"
+    ],
+    "spot": [
+      "三片並排的前窗，車側保留上下兩段的「巴士窗」",
+      "Three front panes and two-part bus-style side windows",
+      "正面の3連窓と側面に並ぶ上下2段のバス窓"
+    ],
+    "story": [
+      "江之電 300 形的首批車在 1956 年登場，照片中常見的 305 編成則在 1960 年加入。它沿用了京王舊木造電車的底架，再裝上新製車體與轉向架。乘客腳下的木地板一直留著，車內則在 1989 年裝了冷氣，還在 1998 年換掉控制與煞車設備。",
+      "Enoden introduced the 300 series in 1956. The much photographed set 305 joined in 1960, pairing underframes from old wooden Keio trains with new bodies and bogies. Its wooden floor survived decades of change. Air conditioning arrived in 1989, followed by new control and braking equipment in 1998.",
+      "江ノ電300形の登場は1956年。写真でよく見かける305編成が仲間入りしたのは1960年です。京王の木造車の台枠を生かし、車体と台車を新しく造りました。足元に昔ながらの木の床を残しながら、1989年には冷房を取り付け、1998年には制御装置とブレーキ装置を更新しています。"
+    ],
+    "look": [
+      "看看座位旁的「巴士窗」。上半部玻璃固定在橡膠框裡，下半部可以開關，從車外看能清楚分辨兩層窗框。",
+      "Look at a bus-style window beside the seats. The upper pane is fixed in rubber, while the lower section opens. The two frames are easy to spot from outside.",
+      "座席の横の「バス窓」は、上段がゴムで固定されたガラス、下段が開閉できる窓です。外からは上下で異なる窓枠がよく見えます。"
+    ],
+    "sources": [
+      [
+        "江ノ島電鉄｜300形",
+        "https://www.enoden.co.jp/fan/museum/vehicle/300/"
+      ],
+      [
+        "江ノ島電鉄｜305号車の生い立ち",
+        "https://www.enoden.co.jp/fan/museum/memoirs/chapter-9/story-3/"
+      ],
+      [
+        "KATO｜江ノ電の顔、300形",
+        "https://www.kato-special.com/enoden-series300"
+      ]
+    ]
+  },
+  "enoden10": {
+    "year": 1997,
+    "formation": [
+      "2 輛鉸接編組，10＋50",
+      "2-car articulated set, 10 + 50",
+      "10号車と50号車の2両連接編成"
+    ],
+    "spot": [
+      "深藍配奶油色，車廂兩端分別寫著 10 和 50",
+      "Deep blue and cream, with 10 at one end and 50 at the other",
+      "濃い青とクリームの塗り分け、両端の車番は10と50"
+    ],
+    "story": [
+      "1997 年，江之電為了慶祝通車 95 週年，造了一列帶著歐洲夜車氣氛的電車。10 形從東方快車汲取靈感，車外選用藍色與奶油色，進門則換成深色木紋。兩節車廂的交接處還有面對面的座位，讓短短一段沿海旅程也有了圍坐聊天的地方。",
+      "For its 95th anniversary in 1997, Enoden brought a touch of European overnight travel to the coast. The Orient Express inspired the blue and cream exterior of the 10 series. Inside, dark wood grain sets the tone. Where the two cars meet, facing seats give travelling companions a place to sit together, even on a short hop along the shore.",
+      "1997年、江ノ電は開業95周年を記念して、ヨーロッパの夜行列車を思わせる電車を造りました。オリエント急行をイメージした青とクリーム色の車体に、落ち着いた木目調の内装。2両のつなぎ目には向かい合わせの席もあり、海沿いの短い旅でも仲間と顔を合わせて座れます。"
+    ],
+    "look": [
+      "同樣走復古風的 20 形採用江之電綠。遇見藍色車身時，再核對兩端的車號，就能認出唯一一組 10 形。",
+      "The related 20 series wears Enoden green. If the train is blue, check both end numbers to identify the only 10 series set built.",
+      "同じレトロ調でも20形は江ノ電グリーン。青い車体を見かけたら両端の番号を確かめると、1編成だけ造られた10形を見分けられます。"
+    ],
+    "sources": [
+      [
+        "江ノ島電鉄｜10形",
+        "https://www.enoden.co.jp/fan/museum/vehicle/10/"
+      ],
+      [
+        "江ノ島電鉄｜車両図鑑",
+        "https://www.enoden.co.jp/fan/museum/vehicle/"
+      ],
+      [
+        "日本大学理工学部鉄道研究会｜江ノ電の車両",
+        "https://nrtetsudouexp41.ojaru.jp/C/C-nakagawa.html"
+      ]
+    ]
+  },
+  "enoden500": {
+    "year": 2006,
+    "formation": [
+      "2 輛鉸接編組",
+      "2-car articulated set",
+      "2両連接編成"
+    ],
+    "spot": [
+      "圓弧車頭，車號為 501、551 或 502、552",
+      "Rounded cab ends numbered 501 and 551 or 502 and 552",
+      "丸みを帯びた前面、車番は501・551または502・552"
+    ],
+    "story": [
+      "江之電有兩代 500 形。第一代在 2003 年退役，三年後，熟悉的圓弧輪廓又出現在湘南海邊。第二代是江之電最早採用 VVVF 變頻控制的車種，能調整送往馬達的電壓和頻率，讓電車更省電。車內也裝上液晶螢幕，播放沿線景點的影像。",
+      "Enoden has had two generations of 500 series trains. Three years after the originals retired in 2003, their familiar rounded silhouette returned to the Shōnan coast. The second generation introduced variable-voltage, variable-frequency control to Enoden, adjusting the power supplied to the motors to save energy. Inside, LCD screens show sights along the line.",
+      "江ノ電には二世代の500形があります。初代が2003年に引退してから3年後、丸みのある姿が湘南の海辺に帰ってきました。2代目は江ノ電で初めてVVVFインバーターを採用。モーターに送る電圧と周波数を調整して省エネを図りました。車内の液晶画面には沿線の名所も映し出されます。"
+    ],
+    "look": [
+      "看編組兩端的號碼，501 搭配 551，502 搭配 552。若照片拍到車內的景點螢幕，也是辨認第二代的線索。",
+      "Match the numbers at opposite ends, 501 with 551 or 502 with 552. In an interior photo, the sightseeing screen is another clue to the second generation.",
+      "両端の車番は501と551、または502と552の組み合わせです。車内写真なら、名所を映す液晶画面も2代目を見分ける手掛かりになります。"
+    ],
+    "sources": [
+      [
+        "江ノ島電鉄｜500形",
+        "https://www.enoden.co.jp/fan/museum/vehicle/500/"
+      ],
+      [
+        "江ノ島電鉄｜初代500形の軌跡",
+        "https://www.enoden.co.jp/fan/museum/memoirs/chapter-4/story-2/"
+      ]
+    ]
+  },
+  "k201": {
+    "year": 2000,
+    "formation": [
+      "京葉線 10 輛，含可分為 4＋6 輛的編組",
+      "10 cars on the Keiyō Line, including 4 + 6 sets",
+      "京葉線は10両、4両＋6両の分割編成あり"
+    ],
+    "spot": [
+      "整列天藍色的鋼製車身，正面是一整片黑色窗框",
+      "A sky-blue steel body and a broad black surround on the cab front",
+      "スカイブルーの鋼製車体と前面窓を囲む黒い縁"
+    ],
+    "story": [
+      "2000 年 8 月，從中央、總武線各站停車調來的 201 系開始在京葉線載客。它接替 103 系，連天藍色車身也一併承襲。到了換車末期，剩下的四組藍色電車都能分段行駛，得等到能分成兩段的 E233 系到位才交棒。2011 年 6 月，京葉線的藍色 201 系正式告別。",
+      "The 201 series entered Keiyō Line service in August 2000 after moving from Chūō and Sōbu local duties. It inherited both the work and the sky-blue livery of the 103 series. The last four blue sets could each split into two trains, so they had to wait for E233s with matching capabilities. The final Keiyō 201 bowed out in June 2011.",
+      "2000年8月、中央・総武線各駅停車から移ってきた201系が京葉線で走り始めました。置き換えた103系からスカイブルーの塗装も引き継ぎました。最後に残った4編成はすべて分割運転に対応していたため、後継のE233系も分割編成がそろうのを待ち、2011年6月に京葉線を去りました。"
+    ],
+    "look": [
+      "找找告別運轉時的老照片。掛上紀念頭牌的是 K4＋54 編成，四輛與六輛的接合處還能看見兩個藍色車頭。",
+      "In farewell photos, look for the headboard on set K4 + 54. Two blue cabs meet where the four-car and six-car units join.",
+      "引退間近の写真でヘッドマークを掲げたのはK4＋54編成。4両と6両のつなぎ目でも、青い先頭車が向かい合っています。"
+    ],
+    "sources": [
+      [
+        "JR東日本千葉支社｜201系の記念ヘッドマーク",
+        "https://www.jreast.co.jp/chiba/news/pdf/20110526heddoma-ku201.pdf"
+      ],
+      [
+        "鉄道ホビダス｜京葉線の青い電車",
+        "https://rail.hobidas.com/feature/510749/"
+      ],
+      [
+        "TOMIX｜201系京葉線の編成",
+        "https://www.tomytec.co.jp/tomix/products/img/20220809-3.pdf"
+      ]
+    ]
+  },
+  "k205": {
+    "year": 1990,
+    "formation": [
+      "京葉線 10 輛編組",
+      "10 cars on the Keiyō Line",
+      "京葉線は10両編成"
+    ],
+    "spot": [
+      "銀色車身配酒紅色車帶，京葉線新造車有圓角黑色面板",
+      "Silver and wine red, with a rounded black face on purpose-built sets",
+      "銀色の車体にワインレッドの帯、京葉線向け新造車は丸みのある黒い前面"
+    ],
+    "story": [
+      "1990 年京葉線全線通車，205 系也在這一年加入東京往蘇我的行列。為京葉線新造的車頭換上圓潤的黑色面板，鐵道迷暱稱它「童話臉」。這批電車載過往舞濱遊玩的家庭，也送通勤族到海濱幕張。部分車輛離開東京灣後改成 600 番台，轉往日光線服務。",
+      "The 205 series joined the Keiyō Line in 1990 as the full route from Tokyo to Soga opened. Fans nicknamed the rounded black front on the new sets the ‘fairytale face’. These trains carried families to Maihama and commuters to Kaihin-Makuhari. Some cars later left Tokyo Bay, returning to service on the Nikkō Line after conversion to the 600 subseries.",
+      "1990年、京葉線の東京～蘇我間全線開業に合わせて205系が登場しました。京葉線向け新造車の丸みのある黒い前面は、ファンから「メルヘン顔」と呼ばれました。舞浜へ遊びに行く家族や海浜幕張へ通う人を運んだ車両の一部は、東京湾を離れた後、600番台に改造されて日光線で活躍しました。"
+    ],
+    "look": [
+      "如果兩列酒紅帶 205 系的車頭長得不同，可以比對前窗外緣。後來從山手線調來的車，保留了原本較方正的外形。",
+      "If two wine-red 205s look different, compare the windscreen outlines. Trains transferred later from the Yamanote Line retained the earlier, squarer front.",
+      "同じワインレッドの帯でも、前面窓の縁に注目。後に山手線から転入した編成には、従来の角張った顔が残っていました。"
+    ],
+    "sources": [
+      [
+        "JREメディア｜205系の前面デザイン",
+        "https://media.jreast.co.jp/articles/822"
+      ],
+      [
+        "JREメディア｜京葉線から日光線へ",
+        "https://media.jreast.co.jp/articles/37"
+      ],
+      [
+        "鉄道ホビダス｜京葉線の車両交代",
+        "https://rail.hobidas.com/feature/510749/"
+      ],
+      [
+        "Kano鉄道局｜205系の編成",
+        "https://kanorail.com/205/205kei.htm"
+      ]
+    ]
+  },
+  "k209": {
+    "year": 2008,
+    "formation": [
+      "京葉線 10 輛編組",
+      "10 cars on the Keiyō Line",
+      "京葉線は10両編成"
+    ],
+    "spot": [
+      "寬車體配酒紅帶，黑色前窗下方左右各有一組車燈",
+      "A wide body, wine-red stripe and low lamps flanking the black cab front",
+      "幅広の車体にワインレッドの帯、黒い前面窓の下に左右のライト"
+    ],
+    "story": [
+      "2008 年 12 月，209 系 500 番台首次在京葉線載客。這批車原先配屬中央、總武線，後來轉往京濱東北線，其中四組又陸續調到京葉線。E233 系加入後，三組縮短為八輛，轉往武藏野線。留下的「ケヨ34」編成則保有十輛車和京葉線的酒紅色帶。",
+      "The 209-500 entered Keiyō service in December 2008. The cars had first been assigned to Chūō and Sōbu local services before moving to the Keihin-Tōhoku Line. Four sets eventually transferred to the Keiyō Line. When the E233 arrived, three were shortened to eight cars for the Musashino Line. Set KeYo 34 kept all ten cars and its wine-red Keiyō stripe.",
+      "2008年12月、209系500番台が京葉線で営業運転を始めました。中央・総武線各駅停車に配置された後、京浜東北線を経て4編成が京葉線へ転入しました。E233系の登場で3編成は8両に短縮されて武蔵野線へ。残ったケヨ34編成は10両のまま京葉線のワインレッドの帯を保ちました。"
+    ],
+    "look": [
+      "在正面照找「34」編成牌，再對照車側的「クハ209-517」車號。這節先頭車的編號正好是 500 番台的最後一號。",
+      "Find the set number 34 in a front view, then look for クハ209-517 on the side. It is the last number in this batch of driving trailers.",
+      "正面の編成札「34」と、側面の車番「クハ209-517」を見比べてみましょう。クハ209形500番台の最後の番号です。"
+    ],
+    "sources": [
+      [
+        "鉄道ファン｜209系500番代の京葉線デビュー",
+        "https://railf.jp/news/2008/12/03/090500.html"
+      ],
+      [
+        "鉄道ホビダス｜209系500番代の転属の歴史",
+        "https://rail.hobidas.com/feature/451569/"
+      ]
+    ]
+  }
+}

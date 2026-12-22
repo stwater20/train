@@ -481,7 +481,7 @@ function pickTrain(t){
   setCabDescription();
   if(typeof R3!=='undefined' && R3) R3.updateStopBoards();
   save('cabTrain_'+ROUTE.key,t.key);
-  if(THSR){
+  if(THSR || new URLSearchParams(location.search).has('train')){
     const url=new URL(location.href);
     url.searchParams.set('train',t.key);
     history.replaceState(history.state,'',url);

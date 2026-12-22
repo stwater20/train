@@ -1,0 +1,398 @@
+{
+  "shinkansen": {
+    "intro": [
+      "從側面看 500 系，光是車鼻就占了先頭車的一半以上。京都鐵道博物館收藏的首輛 521 形全長 27 公尺，車鼻就有 15 公尺。",
+      "More than half of a Series 500 lead car is nose. On the first Class 521 car at Kyoto Railway Museum, the tapered front accounts for 15 of its 27 metres.",
+      "京都鉄道博物館の521形1号車を横から見ると、全長27メートルのうち、実に15メートルを長いノーズが占めています。"
+    ],
+    "source": [
+      "京都鉄道博物館・500系新幹線電車（PDF）",
+      "https://www.westjr.co.jp/press/article/items/250703_00_press_kyototeppaku.pdf#page=2"
+    ]
+  },
+  "jr-hokkaido": {
+    "intro": [
+      "1994 年登場的 KiHa 281 系在 2022 年告別定期班次。最後兩天掛回出道時的「超級北斗」車名，往返函館與札幌。",
+      "The KiHa 281 left regular service in 2022. For two days of farewell runs between Hakodate and Sapporo it carried its original 1994 name again, Super Hokuto.",
+      "1994年に登場したキハ281系。2022年の定期運行終了後、デビュー時の「スーパー北斗」の名で、函館と札幌の間を2日間だけ走りました。"
+    ],
+    "source": [
+      "JR北海道・キハ281系車両ラストラン（PDF）",
+      "https://www.jrhokkaido.co.jp/CM/Info/press/pdf/220713_KO_281.pdf#page=1"
+    ]
+  },
+  "jr-east": {
+    "intro": [
+      "搭 E261 系「藍寶石踊子」去伊豆，別只顧著看側窗。抬頭能看到天窗灑下的陽光，走到第 4 車還能找到列車上的咖啡廳。",
+      "On the E261 Saphir Odoriko to Izu, look up from the passing scenery to see sunlight pouring through the skylights. You’ll find the café in car 4.",
+      "伊豆へ向かうE261系「サフィール踊り子」。車窓を眺めたら、天窓から差し込む光にも目を向けてみてください。4号車にはカフェテリアがあります。"
+    ],
+    "source": [
+      "JR東日本・サフィール踊り子 車両設備",
+      "https://www.jreast.co.jp/saphir/cars/"
+    ]
+  },
+  "jr-central": {
+    "intro": [
+      "HC85 系的 HC 是 Hybrid Car 的縮寫。引擎發出的電和蓄電池儲存的電一起供給馬達，帶動列車前進。",
+      "The HC in HC85 stands for Hybrid Car. Its engine generates electricity, which combines with power from a battery to drive the train’s electric motors.",
+      "HC85系の「HC」はハイブリッド車を意味するHybrid Carの頭文字。エンジンで発電した電気と蓄電池の電気を組み合わせ、モーターを回します。"
+    ],
+    "source": [
+      "JR東海・HC85系の名称とシンボルマーク（PDF）",
+      "https://jr-central.co.jp/news/release/_pdf/000040122.pdf#page=1"
+    ]
+  },
+  "jr-west": {
+    "intro": [
+      "攤開 285 系「日出」號的車廂圖，看看第 4 車。樓上排了六間單人豪華寢室，樓下則是四間雙人寢室，同一節車有兩種過夜方式。",
+      "Find car 4 on a Series 285 Sunrise floor plan. Six Single Deluxe cabins fit upstairs, with four Sunrise Twin compartments on the lower level.",
+      "285系「サンライズ」の車内図で4号車に注目。2階には1人用のシングルデラックスが6室、1階には2人用のサンライズツインが4室並びます。"
+    ],
+    "source": [
+      "JR西日本・サンライズ瀬戸・出雲 車両案内",
+      "https://www.jr-odekake.net/railroad/train/sunriseseto_izumo/"
+    ]
+  },
+  "jr-shikoku": {
+    "intro": [
+      "快速「Marine Liner」往返岡山與高松。找兩排上下相疊的車窗，就能認出 5100 形。二樓的綠色車廂看得見瀨戶內海。",
+      "On the Marine Liner between Okayama and Takamatsu, two rows of windows give away the Class 5100. The upper deck has Green Car seating with views across the Seto Inland Sea.",
+      "岡山と高松を結ぶ快速「マリンライナー」。上下に窓が並ぶ先頭車が5000系の5100形です。2階のグリーン席からは瀬戸内海を見渡せます。"
+    ],
+    "source": [
+      "JR四国・マリンライナー",
+      "https://www.jr-shikoku.co.jp/01_trainbus/syaryou/marine.shtm"
+    ]
+  },
+  "jr-kyushu": {
+    "intro": [
+      "同樣叫「音速號」，塗裝卻大不相同。白色的 885 系在 2001 年加入，883 系則從 2005 年起換上東九州海水般的金屬藍。",
+      "Two colours tell the story of the Sonic. The white 885 arrived in 2001. In 2005 the 883 began sporting a metallic blue inspired by the sea off eastern Kyushu.",
+      "同じ「ソニック」でも色はさまざま。2001年に白い885系が登場し、883系は2005年から東九州の海をイメージした青いメタリック塗装に変わりました。"
+    ],
+    "source": [
+      "JR九州・特急ソニック30年の歩み",
+      "https://www.jrkyushu.co.jp/train/sonic30/"
+    ]
+  },
+  "jr-freight": {
+    "intro": [
+      "貨運也有電聯車。M250 系「Super Rail Cargo」把馬達分布在編組前後兩端，載著貨櫃能跑到時速 130 公里。",
+      "Even freight can travel by electric multiple unit. The M250 Super Rail Cargo has traction motors at both ends and carries containers at up to 130 km/h.",
+      "貨物列車にも電車があります。M250系「スーパーレールカーゴ」は編成の前後にモーターを分けて配置し、コンテナを載せて最高時速130キロで走ります。"
+    ],
+    "source": [
+      "JR貨物・車両の開発について",
+      "https://www.jrfreight.co.jp/service/improvement/development.html"
+    ]
+  },
+  "enoden": {
+    "intro": [
+      "江之電 10 形看來很有年紀，其實是 1997 年為通車 95 週年打造的紀念車。外觀取材自東方快車，走進車裡則滿是深色木紋。",
+      "The Enoden 10 looks older than it is. Built in 1997 for the line’s 95th anniversary, it pairs an Orient Express look with a richly wood-grained interior.",
+      "江ノ電10形は、1997年に開通95周年を記念して造られた車両です。オリエント急行を思わせる外観と、木目を生かした落ち着いた車内が特徴です。"
+    ],
+    "source": [
+      "江ノ電博物館・10形",
+      "https://www.enoden.co.jp/fan/museum/vehicle/10/"
+    ]
+  },
+  "keikyu": {
+    "intro": [
+      "認京急 2100 形，可以先數一側的車門，每節只有兩處。兩扇車門之間整排座椅能翻轉方向，這在 1998 年還是京急的首次嘗試。",
+      "Count the doors on a Keikyu 2100. There are just two per side. When the train debuted in 1998, it was the first on Keikyu with reversible seats between the doors.",
+      "京急2100形は片側に扉が2か所。扉と扉の間には座る向きを変えられる転換クロスシートが並びます。1998年の登場時、京急では初の採用でした。"
+    ],
+    "source": [
+      "京浜急行電鉄・京急の電車紹介",
+      "https://www.keikyu.co.jp/ride/train/"
+    ]
+  },
+  "odakyu": {
+    "intro": [
+      "小田急 GSE 的展望席前方是一整片大玻璃。從月台走到 70000 形的車身側面，還能看到一排高達一公尺的連續車窗。",
+      "A single pane stretches across the observation seats of Odakyu’s GSE. Walk alongside the Series 70000 and a continuous band of windows a metre high comes into view.",
+      "小田急ロマンスカー・GSE（70000形）の展望席には大きな一枚ガラス。ホームを歩いて側面に回ると、高さ1メートルの連続窓が続きます。"
+    ],
+    "source": [
+      "小田急電鉄・ロマンスカー GSE",
+      "https://www.odakyu.jp/romancecar/navi/train_gse/"
+    ]
+  },
+  "tobu": {
+    "intro": [
+      "東武 SPACIA X 把栃木的木工手藝藏進了座位。坐上標準座席時，留意扶手旁的小桌板，找找鹿沼組子的六角形圖案。",
+      "Tobu’s SPACIA X hides a reference to local woodwork in its standard seats. Look for the hexagon from Kanuma kumiko latticework on the small table beside the armrest.",
+      "東武のスペーシア Xでスタンダードシートに座ったら、肘掛けの脇にある小さなテーブルを見てください。鹿沼組子にちなんだ六角形が隠れています。"
+    ],
+    "source": [
+      "東武鉄道・スペーシア X 座席紹介",
+      "https://www.tobu.co.jp/spaciax/fun/seat/"
+    ]
+  },
+  "seibu": {
+    "intro": [
+      "站在月台上看西武特急 Laview，先量量車窗比例。大型側窗高 135 公分、寬 158 公分，從座位往外看像一幅橫向風景畫。",
+      "Study the proportions of a window on Seibu’s Laview. Each large side pane measures 135 cm high by 158 cm wide, framing a broad sweep of the landscape from your seat.",
+      "西武特急Laviewの大きな側窓は、縦135センチ、横158センチ。座席に腰を下ろすと、沿線の景色が横長の絵のように広がります。"
+    ],
+    "source": [
+      "西武鉄道・Laviewのデザイン",
+      "https://www.seiburailway.jp/railways/laview/design.html"
+    ]
+  },
+  "keisei": {
+    "intro": [
+      "第三代 Skyliner 的設計師是山本寬齋。車身線條取意於風，進到車廂，則能從白色、靛藍和市松格紋讀出他想呈現的日式美感。",
+      "Designer Kansai Yamamoto took the wind as his cue for the third Skyliner’s exterior. Inside, look for the Japanese checkerboard pattern and the pairing of indigo with white.",
+      "3代目スカイライナーのデザインを手がけたのは山本寛斎さん。外観のテーマは「風」。車内には白と藍の色づかいや市松模様が取り入れられています。"
+    ],
+    "source": [
+      "京成電鉄・車両紹介",
+      "https://www.keisei.co.jp/keisei/tetudou/accessj/sharyou.htm"
+    ]
+  },
+  "keio": {
+    "intro": [
+      "2017 年登場的京王 5000 系，一套座椅就有兩種排法。座椅可以沿車側排成長椅，也能轉向車頭或車尾，供指定席列車使用。",
+      "Keio’s 2017 Series 5000 has two layouts in one. The seats can line the walls like benches or turn to face along the train for reserved-seat services.",
+      "2017年に登場した京王5000系の座席は、窓に沿って並ぶロングシートから、進行方向に向くクロスシートに切り替えられます。座席指定列車にも使われる工夫です。"
+    ],
+    "source": [
+      "京王電鉄・現有車両ガイド",
+      "https://www.keio.co.jp/keiofan/museum/exist/"
+    ]
+  },
+  "tokyu": {
+    "intro": [
+      "銀色車身、車頭一道紅色橫帶，是東急 8500 系的經典模樣。2024 年東急宣布保留四輛，讓員工有機會繼續學習直流馬達技術。",
+      "A red stripe across the silver front is a classic Tokyu 8500 detail. In 2024 Tokyu announced plans to preserve four cars in working order so staff could pass on their knowledge of DC motors.",
+      "銀色の車体に赤い帯が映える東急8500系。2024年、東急は直流モーター車の技術を次の世代に伝えるため、4両編成での動態保存を発表しました。"
+    ],
+    "source": [
+      "東急電鉄・8500系の動態保存（PDF）",
+      "https://www.tokyu.co.jp/company/information/pdf/20240802-8500-d.pdf#page=1"
+    ]
+  },
+  "sotetsu": {
+    "intro": [
+      "相鐵 12000 系的深藍色取名自橫濱。再看車頭兩側的稜角，設計師從日本能劇的「獅子口」面具借來這張威風凜凜的臉。",
+      "Sotetsu calls the deep blue of its Series 12000 Yokohama Navyblue. Look at the bold contours of the front and you can trace the influence of the Shishiguchi mask from Noh theatre.",
+      "相鉄12000系の濃紺の車体色はヨコハマネイビーブルー。正面の力強い造形は、能面の「獅子口」をモチーフにしています。"
+    ],
+    "source": [
+      "相模鉄道・12000系の導入（PDF）",
+      "https://www.sotetsu.co.jp/media/2019/pressrelease/pdf/181003_01.pdf#page=1"
+    ]
+  },
+  "meitetsu": {
+    "intro": [
+      "名鐵鮮紅色的 7000 系「全景車」把駕駛室移到二樓，讓旅客坐在最前面看路線。這種駕駛和乘客上下分層的配置在日本開了先例。",
+      "Meitetsu put the driver upstairs on its scarlet 7000 Panorama Car, giving passengers the view straight down the track. It was Japan’s first train with this arrangement.",
+      "名鉄のスカーレットのパノラマカー7000系。運転台を2階に上げ、最前部を乗客の展望席にした、日本で初めての車両です。"
+    ],
+    "source": [
+      "名古屋鉄道・パノラマカーの概要",
+      "https://www.meitetsu.co.jp/library/panorama_car/outline/index.html"
+    ]
+  },
+  "kintetsu": {
+    "intro": [
+      "近鐵「火之鳥」的座椅背後有一道固定外殼。往後躺時，椅背在殼內移動，後座的空間不會縮小。一般席和豪華席都有這項設計。",
+      "Every seat on Kintetsu’s Hinotori has a rigid shell. The backrest reclines inside it, leaving the passenger behind just as much room. Both regular and premium seats have this feature.",
+      "近鉄特急「ひのとり」はレギュラー席にもプレミアム席にもバックシェルを備えています。背もたれを倒しても、後ろの席の空間が狭くなりません。"
+    ],
+    "source": [
+      "近畿日本鉄道・特急ひのとりの座席",
+      "https://www.kintetsu.co.jp/senden/hinotori/business/"
+    ]
+  },
+  "hankyu": {
+    "intro": [
+      "阪急車廂的木紋有一段故事。為了防火，內裝從木板改用鋼板後，阪急把木紋印回鋼板上，沿用了乘客熟悉的車廂風景。",
+      "Hankyu’s wood grain has a history. When the railway switched from timber to steel panels for fire protection, it printed the familiar grain onto the metal.",
+      "阪急電車の車内で目にする木目。内装を不燃化するために木材を鉄板に替えた後も、鉄板に木目を印刷して、それまでの車内の雰囲気を残しました。"
+    ],
+    "source": [
+      "阪急電鉄・車両まめ知識",
+      "https://www.hankyu.co.jp/railfan/maroon/mamechisiki/index.html"
+    ]
+  },
+  "hanshin": {
+    "intro": [
+      "阪神 5700 系延續普通車的藍色傳統，這一抹藍還有個名字叫 Kind Blue。進到車裡，可以留意為站立乘客增設的吊環和握桿。",
+      "Hanshin kept its traditional local-train blue for the 5700 and gave the shade a name, Kind Blue. Inside, extra straps and handrails give standing passengers more places to hold on.",
+      "阪神5700系は普通用車両の伝統を受け継ぐ「カインドブルー」が目印。車内では立って乗る人のために、つり手や握り棒を増やしています。"
+    ],
+    "source": [
+      "阪神電気鉄道・車両のご案内",
+      "https://www.hanshin.co.jp/fans/car/"
+    ]
+  },
+  "nankai": {
+    "intro": [
+      "南海機場特急 Rapi:t 的橢圓形車窗，靈感來自飛機舷窗。沿著車側看過去，這排圓潤的窗框一路呼應車頭的曲線。",
+      "The oval windows of Nankai’s Rapi:t airport express take their cue from aircraft windows. Follow the row along the train and the same curves reappear in the nose.",
+      "南海の空港特急ラピートの楕円形の窓は、飛行機をイメージしたもの。側面に並ぶ窓を目で追うと、先頭部の丸みを帯びた曲線にも気づきます。"
+    ],
+    "source": [
+      "南海電鉄・特急ラピート",
+      "https://www.nankai.co.jp/traffic/express/rapit.html"
+    ]
+  },
+  "keihan": {
+    "intro": [
+      "京阪 8000 系有兩節特別的車廂。第 4 車的窗戶分成上下兩層，第 6 車則是另外設計的 PREMIUM CAR。",
+      "Look for two distinctive cars in Keihan’s Series 8000 Liner. Car 4 has windows on two levels. Two cars farther along, car 6 is the Premium Car.",
+      "京阪8000系のライナーでは4号車と6号車に注目。上下に窓が並ぶ4号車はダブルデッカーで、6号車には特別車両のプレミアムカーを連結しています。"
+    ],
+    "source": [
+      "京阪電車・ライナー",
+      "https://www.keihan.co.jp/traffic/liner/"
+    ]
+  },
+  "nishitetsu": {
+    "intro": [
+      "西鐵首款不鏽鋼車輛 3000 形在 2006 年亮相。近看車側的金屬板，接縫平整，祕密在於用雷射焊接，減少了點焊留下的痕跡。",
+      "Nishitetsu introduced its first stainless steel train, the 3000, in 2006. Look closely at the smooth sides. Laser welding left fewer visible marks than conventional spot welding.",
+      "2006年に登場した西鉄初のステンレス車両、3000形。車体の外板に溶接の跡が目立たないのは、スポット溶接に代えてレーザー溶接を使ったためです。"
+    ],
+    "source": [
+      "西日本鉄道・3000形",
+      "https://nishitetsu.jp/train/sharyou/3000/"
+    ]
+  },
+  "metro": {
+    "intro": [
+      "東京銀座線的檸檬黃有兩個相近的車型名稱。早年跑在日本第一條地下鐵的是「1000 形」，後來沿用這身黃色的是「1000 系」。",
+      "Two names just a little different in Japanese share the Ginza Line’s lemon yellow. The original 1000-gata ran on Japan’s first subway. The later 1000-kei brought its colour back.",
+      "東京メトロ銀座線のレモンイエロー。日本初の地下鉄を走った「1000形」の車体色を、後の「1000系」が受け継いでいます。"
+    ],
+    "source": [
+      "東京メトロ・銀座線1000系",
+      "https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/ginza_1000/index.html"
+    ]
+  },
+  "monorail": {
+    "intro": [
+      "搭湘南單軌電車時，車輪在頭頂上方。5000 系的車廂懸掛在軌道下，每具轉向架有四個橡膠輪，還裝了空氣彈簧。",
+      "On the Shonan Monorail the wheels are overhead. Each Series 5000 car hangs below the guideway, with four rubber tyres and air springs on each bogie.",
+      "湘南モノレール5000系の車輪は乗客の頭上にあります。車体をつり下げる台車には、それぞれ4つのゴムタイヤと空気ばねを備えています。"
+    ],
+    "source": [
+      "湘南モノレール・5000系",
+      "https://www.shonan-monorail.co.jp/fun/monorail5000.html"
+    ]
+  },
+  "trams": {
+    "intro": [
+      "廣電從德國引進 5000 形後，又和三家日本廠商合作。2005 年登場的 5100 形把五段車體連在一起，全車採低地板設計。",
+      "After importing the 5000 from Germany, Hiroshima Electric Railway worked with three Japanese firms on the 5100. Introduced in 2005, it links five sections with a continuous low floor.",
+      "ドイツから5000形を導入した広島電鉄は、国内メーカー3社と次の車両を開発。2005年に登場した5100形は、5つの車体を段差のない低い床でつなぎます。"
+    ],
+    "source": [
+      "広島電鉄・5100形グリーンムーバーマックス",
+      "https://www.hiroden.co.jp/train/train-list/gm5100.html"
+    ]
+  },
+  "regional": {
+    "intro": [
+      "筑波快線的 TX-1000 系只跑秋葉原到守谷。繼續開往筑波就得切換到交流電，交直流兩用的 TX-2000 系能一路直達。",
+      "The Tsukuba Express TX-1000 runs on the DC section between Akihabara and Moriya. The TX-2000 can switch to AC power and continue all the way to Tsukuba.",
+      "つくばエクスプレスのTX-1000系は直流区間の秋葉原から守谷まで。直流と交流の両方に対応するTX-2000系なら、つくばまで走れます。"
+    ],
+    "source": [
+      "首都圏新都市鉄道・つくばエクスプレスの概要",
+      "https://www.mir.co.jp/feature/about_tx/"
+    ]
+  },
+  "railcars": {
+    "intro": [
+      "搭智頭急行「超級白兔」時，記得低頭看看腳邊。客室地板上的曲線取材自鳥取砂丘的風紋，還沒到鳥取就能看到砂丘的模樣。",
+      "Look down as you board Chizu Express’s Super Hakuto. The floor pattern echoes the ripples the wind draws on the Tottori Sand Dunes, a glimpse of the landscape before you arrive.",
+      "智頭急行の特急「スーパーはくと」に乗ったら、足元を見てください。客室の床には鳥取砂丘に風が描く模様、風紋を取り入れています。"
+    ],
+    "source": [
+      "智頭急行・特急スーパーはくと",
+      "https://www.chizukyu.co.jp/chizukyu/syaryou_eki/superhakuto/"
+    ]
+  },
+  "jnr-emu": {
+    "intro": [
+      "橘色的 103 系在 2017 年告別大阪環狀線。到京都鐵道博物館，還能看見這身橘色的 KuHa 103 形 1 號車。",
+      "The orange Series 103 was a familiar sight on the Osaka Loop Line until 2017. Kyoto Railway Museum preserves that colour on KuHa 103 car number 1.",
+      "大阪環状線を走ったオレンジ色の103系。2017年に環状線から引退しましたが、京都鉄道博物館のクハ103形1号車にその色が残っています。"
+    ],
+    "source": [
+      "京都鉄道博物館・大阪環状線の103系（PDF）",
+      "https://www.kyotorailwaymuseum.jp/news/sysimg/00765/link_iOPKL.pdf#page=1"
+    ]
+  },
+  "jnr-dmu": {
+    "intro": [
+      "KiHa 181 系最初以中央本線特急「信濃」登場。為了讓列車在坡道上也能跑得快，國鐵把大功率柴油引擎裝進了這款特急動車。",
+      "The KiHa 181 made its debut on the Chuo Main Line’s Shinano limited express. Powerful diesel engines helped it maintain speed on the steep sections.",
+      "キハ181系が最初に走ったのは中央本線の特急「しなの」。大出力のディーゼルエンジンを積み、勾配のある区間でも高速で走れるようにした特急気動車です。"
+    ],
+    "source": [
+      "リニア・鉄道館・展示車両案内（PDF）",
+      "https://museum.jr-central.co.jp/facilities/_pdf/booklet.pdf#page=2"
+    ]
+  },
+  "steam": {
+    "intro": [
+      "D51 498 是第 498 輛 D51，1940 年在神戶製成。這款牽引貨列的蒸汽機車前後共造了 1,115 輛。",
+      "The number plate on D51 498 tells you its place in the production run. Built in Kobe in 1940, it was the 498th of 1,115 D51 freight locomotives.",
+      "D51 498の「498」は製造された順番です。1940年に神戸の鷹取工場で誕生したこの機関車は、全部で1,115両造られたD51形の498両目でした。"
+    ],
+    "source": [
+      "JR東日本・SLぐんま",
+      "https://www.jreast.co.jp/train/fun/slgunma.html"
+    ]
+  },
+  "electric": {
+    "intro": [
+      "過去搭特急「淺間」翻越碓冰峠，列車會加掛 EF63 形電力機車。189 系電車能和機車協同運轉，最長以十二輛電車的編組越嶺。",
+      "Crossing Usui Pass, the Asama limited express coupled to EF63 electric locomotives. The Series 189 could work in tandem with them, taking up to twelve passenger cars over the pass.",
+      "かつて碓氷峠を越える特急「あさま」にはEF63形電気機関車を連結しました。189系電車は機関車と協調運転ができ、最長12両編成で峠を越えました。"
+    ],
+    "source": [
+      "碓氷峠鉄道文化むら・189系特急あさま号",
+      "https://www.usuitouge.com/bunkamura/installation/installation2/"
+    ]
+  },
+  "diesel": {
+    "intro": [
+      "京都鐵道博物館裡，1971 年製的 DD54 採用西德引擎，隔年製造的 DD51 則見證國鐵逐步淘汰蒸汽機車。",
+      "Two diesels at Kyoto Railway Museum were built a year apart. DD54 33 from 1971 has a West German engine. DD51 756 from 1972 belongs to the class that helped JNR phase out steam.",
+      "京都鉄道博物館のDD54形33号機は1971年製で、西ドイツ製のエンジンを搭載。翌年製造のDD51形756号機は、国鉄の無煙化を支えた形式の一両です。"
+    ],
+    "source": [
+      "京都鉄道博物館・展示車両一覧",
+      "https://www.kyotorailwaymuseum.jp/enjoying/watching/vehicle/list/"
+    ]
+  },
+  "coaches": {
+    "intro": [
+      "看寢台列車的客車，先找車號前的片假名。京都鐵道博物館展出的「スシ24 1」曾是「黃昏特快」的餐車，供乘客在車上用餐。",
+      "Read the katakana before the numbers on the Twilight Express coaches. The car marked スシ24 1 at Kyoto Railway Museum was the dining car, where passengers ate aboard the sleeper.",
+      "寝台特急「トワイライトエクスプレス」の客車は、車号の前のカタカナにも注目。京都鉄道博物館に残る「スシ24 1」は、列車での食事を支えた食堂車です。"
+    ],
+    "source": [
+      "京都鉄道博物館・トワイライトプラザ",
+      "https://www.kyotorailwaymuseum.jp/enjoying/watching/vehicle/twilight-plaza/"
+    ]
+  },
+  "wagons": {
+    "intro": [
+      "貨列裡有一種車是留給人的。運送變壓器或整輛鐵道車輛這類大型貨物時，隨車人員可以搭乘 Yo 8000 形的 8450 號車掌車。",
+      "One freight wagon is meant for people. When large loads such as transformers or railway vehicles need an escort, staff can travel in the Yo 8000 series guard’s van numbered 8450.",
+      "貨物列車には人が乗るための車両もあります。ヨ8000形の車掌車ヨ8450は、変圧器や鉄道車両といった大型貨物を運ぶときに係員が添乗するために使われます。"
+    ],
+    "source": [
+      "京都鉄道博物館・JR貨物の特別展示（PDF）",
+      "https://www.kyotorailwaymuseum.jp/news/sysimg/01182/link_C5Ldp.pdf#page=1"
+    ]
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "e235": {
+    "src": "/art/rolling-stock/e235.webp",
+    "author": "MaedaAkihiko",
+    "source": "https://commons.wikimedia.org/wiki/File:Series-E235-0_9.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "y": 60,
+    "width": 1000,
+    "height": 667
+  },
+  "e233chuo": {
+    "src": "/art/rolling-stock/e233chuo.webp",
+    "author": "MaedaAkihiko",
+    "source": "https://commons.wikimedia.org/wiki/File:JRE_Series-E233-T4.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "y": 60,
+    "width": 1000,
+    "height": 667
+  },
+  "e233keiyo": {
+    "src": "/art/rolling-stock/e233keiyo.webp",
+    "author": "MaedaAkihiko",
+    "source": "https://commons.wikimedia.org/wiki/File:Series-E233-5000-502F.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "y": 60,
+    "width": 1000,
+    "height": 668
+  },
+  "n700s": {
+    "src": "/art/rolling-stock/n700s.webp",
+    "author": "MaedaAkihiko",
+    "source": "https://commons.wikimedia.org/wiki/File:Series-N700S-J2.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "y": 74,
+    "width": 1000,
+    "height": 668
+  },
+  "kk1000": {
+    "src": "/art/rolling-stock/kk1000.webp",
+    "author": "MaedaAkihiko",
+    "source": "https://commons.wikimedia.org/wiki/File:Keikyu-Type1000-501.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "y": 60,
+    "width": 1000,
+    "height": 667
+  },
+  "kk2100": {
+    "src": "/art/rolling-stock/kk2100.webp",
+    "author": "MaedaAkihiko",
+    "source": "https://commons.wikimedia.org/wiki/File:Keikyu-Type2100-73.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "y": 55,
+    "width": 1000,
+    "height": 667
+  },
+  "kk600": {
+    "src": "/art/rolling-stock/kk600.webp",
+    "author": "MaedaAkihiko",
+    "source": "https://commons.wikimedia.org/wiki/File:Keikyu-Type600-608-8.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "y": 60,
+    "width": 1000,
+    "height": 667
+  },
+  "kk800": {
+    "src": "/art/rolling-stock/kk800.webp",
+    "author": "MaedaAkihiko",
+    "source": "https://commons.wikimedia.org/wiki/File:Keikyu-Type800-820F-Lot1981-1.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "y": 68,
+    "width": 1000,
+    "height": 668
+  },
+  "enoden1000": {
+    "src": "/art/rolling-stock/enoden1000.webp",
+    "author": "Nagara373",
+    "source": "https://commons.wikimedia.org/wiki/File:Enoden-1001.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "y": 70,
+    "width": 1000,
+    "height": 667
+  },
+  "enoden300": {
+    "src": "/art/rolling-stock/enoden300.webp",
+    "author": "MaedaAkihiko",
+    "source": "https://commons.wikimedia.org/wiki/File:Enoden_Koshigoe_Series300.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "y": 68,
+    "width": 1000,
+    "height": 667
+  },
+  "enoden10": {
+    "src": "/art/rolling-stock/enoden10.webp",
+    "author": "Kirin7739",
+    "source": "https://commons.wikimedia.org/wiki/File:Enoden_type_10.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "y": 70,
+    "width": 1000,
+    "height": 666
+  },
+  "enoden500": {
+    "src": "/art/rolling-stock/enoden500.webp",
+    "author": "Rsa",
+    "source": "https://commons.wikimedia.org/wiki/File:20211021_Enoden_501_Kamakura-Koko-Mae_Station.jpg",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "y": 78,
+    "width": 1000,
+    "height": 795
+  }
+}

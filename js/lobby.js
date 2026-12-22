@@ -450,7 +450,14 @@ function openLobbyDialog(kind,tab=0){
   if(adsOn()) setTimeout(adFill,60);
 }
 
+const japanRoute=['yamanote','chuo','keiyo','shinkansen','keikyu','haneda','enoden'].includes(ROUTE.key);
+const catalogueKey=japanRoute && new URLSearchParams(location.search).get('train');
+let requestedTrain=catalogueKey && TRAINS[ROUTE.key].find(t=>t.key===catalogueKey);
+
 function showLobby(){
+  const request=requestedTrain;
+  requestedTrain=null;
+  if(request && trainUnlocked(request))configureTrain(request);
   buildSchedule(DIFF.timeK,TRAIN,ENV);
   routeScene?.dispose();
   routeScene=null;
@@ -472,8 +479,8 @@ function showLobby(){
             <circle cx="27" cy="29" r="5" fill="#4f8fe6" stroke="#f3f5ec" stroke-width="2"/>
             <circle cx="21" cy="14" r="10" stroke="#e0603a" stroke-width="1.5" opacity=".45"/>
           </svg>
-          <span><strong>${L('台灣列車即時動態','Live Taiwan train map','台湾の列車マップ')}</strong>
-          <small>${L('查臺鐵、高鐵班次與票價，點列車看實車照和行駛進度','Find departures and follow trains','台湾鉄道・高鉄の時刻と運賃')}</small></span>
+          <span><strong>${L('台鐵・高鐵即時動態','Live Taiwan train map','台湾の列車マップ')}</strong>
+          <small>${L('查火車誤點、高鐵時刻與票價，在地圖上追蹤列車','Find departures and follow trains','台湾鉄道・高鉄の時刻と運賃')}</small></span>
           <svg class="live-preview" viewBox="0 0 252 84" aria-hidden="true" fill="none">
             <path d="M9 76L56 29 115 57 148 38 187 61 229 21M72 0l48 84m82 0L158 0M43 0l51 84M139 84L92 0" stroke="currentColor" stroke-width=".9" opacity=".23"/>
             <path d="M0 15h45q10 0 17 7l28 28q7 7 18 7h53q10 0 17 7l23 23" stroke="#279881" stroke-width="3"/>
@@ -514,8 +521,8 @@ function showLobby(){
       <nav class="platform rail-pages">
         <a href="${LANG_PATH[LANG]}delays/">${L('誤點榜','Delays','遅延情報')}</a>
         <a href="${LANG_PATH[LANG]}status/">${L('營運狀態','Status','運行状況')}</a>
-        <a href="${LANG_PATH[LANG]}trains/">${L('列車圖鑑','Train guide','車両図鑑')}</a>
-        <a href="${LANG_PATH[LANG]}museum/">${L('鐵道歷史館','History','鉄道の歴史')}</a>
+        <a href="${LANG_PATH[LANG]}trains/${japanRoute?'japan/':''}">${L('列車圖鑑','Train guide','車両図鑑')}</a>
+        <a href="${LANG_PATH[LANG]}museum/${japanRoute?'japan/':''}">${L('鐵道歷史館','History','鉄道の歴史')}</a>
         <a href="${LANG_PATH[LANG]}cab/">${L('駕駛設備','Cab controls','運転台')}</a>
         <a href="${LANG_PATH[LANG]}etiquette/">${L('乘車禮儀','Etiquette','乗車マナー')}</a>
         <a href="${LANG_PATH[LANG]}careers/">${L('鐵路職務','Careers','鉄道の仕事')}</a>
@@ -573,6 +580,10 @@ function showLobby(){
   $('ovTour').onclick=()=>startTour();
   $('ovFilm').onclick=()=>startTour(false,true);
   $('ovRide').onclick=()=>startTour(true);
+  if(request && !trainUnlocked(request)){
+    openLobbyDialog('train');
+    dialog.querySelector('[data-train="'+request.key+'"]')?.click();
+  }
   bindShareTitle();
   if(AU.ready) audioTick(0);
 }

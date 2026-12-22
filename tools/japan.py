@@ -204,6 +204,7 @@ def page(site,lang,a,b):
 </article>
 <p class="note">{tr('這是選錄路網。轉乘依站序計算，未含即時班次、票價和轉車時間。各列車停靠站與直通運轉請以營運單位為準。','Selected routes only. Connections use stop order and exclude timetables, fares and transfer times. Check operator information for through trains and stopping patterns.','掲載路線の駅順から経路を検索します。時刻・運賃・乗換時間は含みません。停車駅や直通運転は各社の案内でご確認ください。')}</p>
 <section class="band" id="drive"><h2>{drives}</h2><div class="drives">{''.join(ride(k) for k in DRIVES)}</div></section>
+<section class="band"><h2>{tr('認識日本列車','Explore Japanese trains','日本の鉄道を知る')}</h2><div class="chips"><a href="{local(lang,'/trains/japan/')}">{tr('日本列車圖鑑','Japanese train guide','日本の車両図鑑')}</a><a href="{local(lang,'/museum/japan/')}">{tr('日本鐵道歷史館','Japan railway history','日本鉄道歴史館')}</a></div></section>
 <section class="band" id="lines"><h2>{legend}</h2><div class="lines">{''.join(line_link(k) for k in LINES)}</div></section>
 <section class="band"><h2>{tr("搭車路線","Journey guides","区間別の案内")}</h2><div class="chips">{''.join(trip(*t) for t in TRIPS)}</div></section>
 </main>

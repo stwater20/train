@@ -690,3 +690,31 @@ html[data-theme=light] .rail-guide{--accent:#994d00}
  .live #bTitle{font-size:16px}
 }
 .live #photoGuide{display:flex;align-items:center;min-height:44px;color:var(--accent);font-weight:650;text-underline-offset:4px}
+
+/* Static operator directories. No map or data requests until a link is opened. */
+.op-index .op-lookup{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:10px 16px;background:var(--glass-3);border:1px solid var(--stroke-2);padding:16px;border-radius:14px;color:var(--ink)}
+.op-index .op-lookup label{font-size:16px;font-weight:650}
+.live .op-index input,.live .op-index button{height:46px;border-radius:9px;font-size:16px;padding-inline:14px}
+.live .op-index input{color:var(--ink);min-width:0;width:100%;border:1px solid var(--stroke-2);background:var(--bg)}
+.live .op-index input::placeholder{color:var(--muted);opacity:1}
+.live .op-index button{border:none;background:var(--accent);color:var(--accent-ink);font-weight:700}
+.op-index nav,.op-index .op-filter{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px}
+.op-index nav a{display:flex;align-items:center;min-height:44px;text-underline-offset:4px;font-weight:650}
+.op-index .op-note,.op-index .op-filter span,.op-index .op-filter+p{font-size:14px}
+.op-index .op-filter input{flex:1 1 170px}
+.op-index .op-filter b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.op-index .op-area{padding:4px 0 16px;border-bottom:1px solid var(--stroke-2)}
+.live .op-area h3{font-size:17px;margin:12px 0}
+.op-area ul{padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,224px),1fr));gap:9px;list-style:none}
+.op-area li{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--stroke-2);border-radius:10px;background:var(--glass-3)}
+.op-area li:hover,.op-area li:focus-within{background:var(--glass-4)}
+.live .op-area a{display:flex;align-items:center;text-decoration:none;min-height:44px;padding:7px 14px;font-size:14px;font-weight:670}
+.live .op-area a:hover{text-decoration:underline;text-underline-offset:4px}
+.live .op-area a:first-child{flex:1;min-width:0;align-items:start;flex-direction:column;color:var(--ink);font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.live .op-area a+a{border-left:1px solid var(--stroke-2)}
+.op-area small{color:var(--muted);font-size:13px;font-weight:450}
+@media(max-width:560px){
+  .op-index .op-lookup{grid-template-columns:minmax(0,1fr) auto;padding:12px;gap:8px}
+  .op-index .op-lookup label{grid-column:1/-1}
+  .live .rail-menu a{text-align:center;line-height:1.25;padding:5px}
+}

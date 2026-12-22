@@ -48,6 +48,15 @@
 - 車站和軌道路形改繪自日本國土交通省[國土數值情報「鐵道」N02-25](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html)，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權使用。海岸線來自 [Natural Earth](https://www.naturalearthdata.com/)。站點合併、路形簡化與曲率平滑用於地圖與遊戲。建築、速度、坡度、時刻及車輛性能為模擬設定。
 - 更新原始圖資時執行 `python3 tools/build_japan_map.py N02-25_GML.zip ne_10m_land.geojson`，再重建頁面。測試請使用 `python3 tools/test_pages.py` 和本機伺服器上的 `node tools/test_japan.cjs`、`node tools/test_tokyo.cjs`。
 
+## 日本列車圖鑑與歷史館
+
+[日本列車圖鑑](https://train.sectools.tw/trains/japan/)可依公司、車種、製造年代、照片與遊戲車種篩選，在同一頁選兩款車就能比較並分享網址。[日本鐵道歷史館](https://train.sectools.tw/museum/japan/)從 1872 年新橋與橫濱通車，沿著八個年代介紹日本鐵道，附原始史料與相關列車。
+
+- 車型索引以日文維基百科的車型條目為單位。同一條目包含多個番台或系列時只計一筆，部分車型另有多篇路線專文。收錄現役、試驗與退役車，製造年、營運年與編組會因批次而異。遊戲的解鎖條件和性能設定只適用於模擬駕駛。
+- 每筆資料可由日文維基百科頁面 ID 回查，格式為 `https://ja.wikipedia.org/?curid=頁面ID`。來源為[日文維基百科鐵道車輛條目及分類](https://ja.wikipedia.org/wiki/Category:日本の鉄道車両)及其貢獻者，整理後的[車型索引](tools/data/japan_stock.json)依 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供。欄位順序為日文名稱、英文別名、車種、製造起年、營運起年、營運最高速、軌距、製造單位與檔名。保留空值代表無法辨識單一規格。各篇專文的來源另列在頁尾。
+- [遊戲車型照片](tools/data/japan_train_photos.json)與[車型索引照片](tools/data/japan_index_photos.json)列出 Wikimedia Commons 原圖、作者、個別授權與尺寸。照片縮放並轉為 WebP，沿用各自的授權。重建車型資料可參考 `tools/index_japan_stock.py`，核對相片可用 `python3 tools/import_japan_photos.py --check`。
+- 執行 `python3 -B tools/build_pages.py` 離線產出三語頁面、搜尋索引和 sitemap。啟動本機預覽後執行 `node tools/test_japan_collection.cjs http://127.0.0.1:8239`，依預覽網址調整連接埠。
+
 ## 新手教學
 
 在出發大廳按「新手教學」，教練會一步步帶你從所選路線的起站開到下一站：起步、看限速、依路線練習辨識車內速限或等車尾通過解除標、平交道鳴笛、進站煞車、微調停車、開門。每出現新提示時間會先停住，對應的儀表或按鈕會閃框提示。
@@ -448,6 +457,10 @@ DJ 開啟時，電影自動鏡位及選車後的追蹤視角會在小節起拍�
 
 - 使用 Web Crypto 的 PBKDF2-SHA-256（600,000 次、隨機鹽）與 AES-256-GCM（每次隨機 IV）加密及驗證檔案。限制大小並逐欄檢查，只允許進度欄位，不匯入偏好、程式或 HTML。
 - 檔案驗證可偵測毀損或未知密碼者的修改。瀏覽器儲存空間由玩家控制，知道密碼也能重新產生備份。進度僅供個人遊戲使用，無法證明成績真實性。
+
+## 台灣鐵路即時動態查詢
+
+[火車即時動態地圖](https://train.sectools.tw/live/)可查車次與站名。[台鐵即時動態](https://train.sectools.tw/live/tra/)依時刻表和可用的誤點回報推算位置。[高鐵即時動態](https://train.sectools.tw/live/thsr/)依時刻表估算位置，沒有逐班 GPS 定位。兩個查詢入口可直接搜尋車站，開啟地圖才讀取即時資料。
 
 ## 授權 / License
 

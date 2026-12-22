@@ -1,6 +1,6 @@
 """Localised railway information, built from the same timetable as the Chinese edition."""
 from i18n import compact,escape,read,write,render,json,re
-from live_page import st_path,load_stations,guide_body
+from live_page import st_path,load_stations,guide_body,OPERATORS,OPERATOR_NAMES,operator_content
 from live_route import rt_path,load_od,summary,hm,trip_endpoint,TRA_BOOK,HSR_BOOK
 from metro import brand
 
@@ -22,6 +22,8 @@ class Rail:
         self.stops={st_path(k,v):(k,sid,v) for k in ('tra','thsr') for sid,v in st[k].items()}
         self.routes={rt_path(key):key for key in od['pairs']}
         self.words=t={**common,**read('live-ui',lang),**read('rail-terms',lang)}
+        for names in OPERATOR_NAMES.values():
+            t[names[0]]=names[1 if en else 2]
         for topic in ['rail-dynamic','guides','collection']:
             t.update(read(topic,lang))
         from rail_collection import FLEET,SYSTEMS
@@ -64,9 +66,11 @@ class Rail:
         if path in self.sections:
             info=self.sections[path]
             title,desc=info[:2] if en else info[2:]
-        if path in self.stops or path in self.routes or path in ('/live/','/live/route/'):
+        if path in self.stops or path in self.routes or path in OPERATORS or path in ('/live/','/live/route/'):
             st=trip=''
-            if path in self.stops:
+            if path in OPERATORS:
+                title,desc,h1,article=operator_content(OPERATORS[path],self.st,self.lang)
+            elif path in self.stops:
                 sys,sid,v=self.stops[path]
                 title,desc,h1,article=self.station_page(sys,v)
                 st=f'{sys}-{sid}'
@@ -79,7 +83,9 @@ class Rail:
             else:
                 assert path=='/live/'
                 h1=self.l('Taiwan live trains','台湾の列車マップ')
-                article=f'<h2>{title}</h2><p>{desc}</p>'+links(a(url,self.sections[url][0 if en else 2]) for url in ['/delays/','/live/route/','/status/','/live/bus/','/live/freeway/','/trains/','/museum/'])
+                article=f'<h2>{title}</h2><p>{desc}</p>'
+                article+=links(a(url,self.words[OPERATOR_NAMES[sys][0]]) for url,sys in OPERATORS.items())
+                article+=links(a(url,self.sections[url][0 if en else 2]) for url in ['/delays/','/live/route/','/status/','/live/bus/','/live/freeway/','/trains/','/museum/'])
                 article+=self.l('<h3>Where is my train?</h3><p>Enter a station name or a train number, such as 408. Pick a train to see its next stop and estimated arrival. Use Trips to compare fares and times between two stations.</p><h3>How accurate is the map?</h3><p>TRA reports are combined with the timetable to estimate positions between stops. Metro arrival boards and THSR schedules are not GPS tracks. Replay uses scheduled times without current delays.</p>','<h3>乗る列車は今どこ？</h3><p>駅名か列車番号（例 408）で検索し、列車を選ぶと次の停車駅や到着予想がわかります。「経路」で2駅間の運賃と時刻を比較できます。</p><h3>地図の精度について</h3><p>台鉄は時刻表と運行報告から駅間の位置を推定します。MRTの到着予報と高鉄の時刻表はGPS測位ではありません。再生時は現在の遅れを反映しません。</p>')
                 for k in ('thsr','tra'):
                     article+='<h3>'+self.words['高鐵' if k=='thsr' else '臺鐵']+'</h3>'+links(a(st_path(k,v),self.station[v['name']]) for v in self.st[k].values())
@@ -91,7 +97,7 @@ class Rail:
                 start=render(re.sub('<h1>.*?</h1>','<h1>__HEADING__</h1>',shared),self.words.get)
                 body=start.replace('__HEADING__',escape(h1))+'<footer class="about">'+article+'<p>'+footer+'</p></footer>\n</body></html>\n'
             else:
-                body=guide_body(h1,article+'<p>'+footer+'</p>',st,trip,self.lang)
+                body=guide_body(h1,article+'<p>'+footer+'</p>',st,trip,self.lang,operator=OPERATORS.get(path))
         else:
             standalone=path in ('/dispatch/','/thanks/')
             if standalone:
@@ -123,6 +129,7 @@ class Rail:
         if k=='thsr': desc+=L(' Positions are estimates from the timetable.','位置は時刻表からの推定です。')
         nearby=[st[s] for _,ids in v['lines'] for s in ids if s in st]
         body=f'<p>{desc}</p>'
+        body+=links([a(f'/live/{k}/',self.words[OPERATOR_NAMES[k][0]])])
         body+=fields([(L('Station','駅名'),v['name']+' · '+v['en']),(L('Lines','路線'),lines),(L('Address','住所'),escape(v['addr'])),
              (L('First','始発'),trains('first')),(L('Last','最終'),trains('last')),
              (L('Services','列車種別'),' · '.join(self.words[t]+' × '+str(count) for t,count in v['types']))])
