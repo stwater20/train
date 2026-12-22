@@ -6,10 +6,13 @@ globalThis.caches={default:{
   async match(r){return cache.get(r.url)?.clone()},
   async put(q,r){cache.set(q.url,r)}
 }};
-const env={TDX_CLIENT_ID:'test',TDX_CLIENT_SECRET:'test',RAIL_STATUS:{
+import {withGate} from './tdx_mock.mjs';
+let clock=Date.now();
+Date.now=()=>clock;
+const env=withGate({TDX_CLIENT_ID:'test',TDX_CLIENT_SECRET:'test',RAIL_STATUS:{
   async get(k){return JSON.parse(store.get(k)||'null')},
   async put(k,v){store.set(k,v)}
-}};
+}});
 const ctx={waitUntil(p){tasks.push(p)}};
 const call=async path=>{
   const r=await worker.fetch(new Request(origin+path,{headers:{Origin:website}}),env,ctx);
@@ -42,18 +45,20 @@ assert.equal((await read('/status')).rows.site.now.state,'ok');
 assert.equal((await call('/status/constructor')).status,404);
 assert.equal((await call('/status/unknown')).status,404);
 assert.equal(upstream,0,'status must not poll TDX');
-await read('/v3/Rail/TRA/TrainLiveBoard?$top=1');
+assert.equal((await call('/v3/Rail/TRA/TrainLiveBoard?$top=1')).status,400);
 assert.equal((await read('/status')).rows.delay.now,undefined);
 await read('/v3/Rail/TRA/TrainLiveBoard');
 const d=await read('/status/delay');
 assert.deepEqual([d.late,d.major,d.total,d.top[0].no],[2,1,3,'176']);
-assert.equal(upstream,3,'same cache as map');
+assert.equal(upstream,2,'same cache as map');
 assert.equal((await read('/status/traDay')).state,'stale');
-assert.equal((await read('/status/thsrDay')).state,'limit');
 assert.equal((await read('/status/trtc')).normal,true);
+clock+=61000;
 assert.equal((await read('/status/thsr')).normal,true);
 assert.deepEqual((await read('/status/tra')).notices,['行車不正常']);
 assert.equal((await read('/status/arrivals')).counts['板南線'],1);
+clock+=61000;
+assert.equal((await read('/status/thsrDay')).state,'limit');
 const n=upstream;
 const result=await read('/status');
 assert.equal(n,upstream);

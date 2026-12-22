@@ -4,10 +4,11 @@ import re
 from functools import lru_cache
 from html import escape
 from pathlib import Path
+from urllib.parse import urlencode
 from live_guides import AREAS, LINKS, guide
 
-VERSION = '2026122101'
-MAP_VERSION = '2026122202'
+VERSION = '2026122204'
+MAP_VERSION = '2026122204'
 TITLE = '台鐵即時動態地圖｜查火車位置、誤點與到站時間 | SecTools.tw'
 DESC = ('火車到哪了？輸入台鐵車次或站名，查即時誤點、下一站與預計到站時間，收藏常搭班次。'
         '地圖也顯示高鐵時刻表推估位置與台北捷運進站動態，可切換電影視角跟車。')
@@ -16,7 +17,7 @@ FAQ = [
     ('怎麼找離我最近的車站？', '按「我的位置」並允許這次定位，地圖會標出你的位置，依直線距離列出附近的臺鐵、高鐵和台北捷運站。點臺鐵或高鐵站能直接查班次。也可以不開定位，直接搜尋站名。'),
     ('怎麼查台鐵列車現在跑到哪？', '在上方輸入車次（例如 408），或直接點地圖上的列車，就會顯示下一站、預計到站時間與誤點分鐘，地圖會跟著列車移動；按「追蹤視角」會貼近列車一路跟著開。'),
     ('怎麼看某個車站接下來有哪些車？', '輸入車站名稱（例如 臺北、新竹）或點地圖上的車站，會列出接下來 4 小時每班車的開車時間、誤點和目前位置，可以篩對號、區間與順行、逆行。'),
-    ('高鐵和捷運的位置怎麼算的？', '臺鐵依當天時刻表加上即時誤點推算，約每分鐘更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。'),
+    ('高鐵和捷運的位置怎麼算的？', '臺鐵依當天時刻表加上即時誤點推算，約每分鐘更新。高鐵沒有提供逐班即時位置，依時刻表推算。在「圖層」勾選北捷或按「台北」，就能依各站的進站倒數推算捷運位置。'),
     ('為什麼深夜地圖上沒有車？', '臺鐵末班車大約凌晨 1 點前到站，首班車約 4 點半後發車，捷運也已收班。可以拖曳下方時間軸，依時刻表回放任何時段，或按「從首班車開始看」快轉。'),
     ('臺鐵誤點可以退費嗎？', '可以。還沒上車時誤點超過 10 分鐘可免手續費退票；已搭乘且原因歸責臺鐵、延誤 45 分鐘以上，指定車次對號票可全額退費或換一張同等級車票；不可歸責臺鐵的延誤要 120 分鐘以上。地圖的「退費」分頁有整理與官方條文連結。'),
     ('高鐵延誤怎麼退費？', '抵達目的地比時刻表晚 30 分鐘以上未滿 60 分鐘退還實收票價 50%，60 分鐘以上全額退還；天然災害造成的速限延誤不適用。'),
@@ -41,16 +42,54 @@ def non_passenger_stops(root):
     return ','.join(sid for sid, v in tra.items() if not v['n'])
 
 
+def timetable_attr(root):
+    file = Path(root) / 'live' / 'timetable.json'
+    if not file.exists():
+        return ''
+    return ' data-timetable="' + escape(json.loads(file.read_text(encoding='utf-8'))['date']) + '"'
+
+
+def guide_body(h1, article, st='', trip='', lang='zh'):
+    """車站及路線先提供可分享的靜態頁面。只有訪客打開地圖時才需要即時資料。"""
+    def label(zh, en, ja):
+        return {'zh': zh, 'en': en, 'ja': ja}[lang]
+    if st:
+        link = '#st-' + st
+        section = label('車站指南', 'Station guide', '駅案内')
+        action = label('看本站即時班次', 'Live departures', 'この駅の発車案内')
+    elif trip:
+        a, b = trip.split('|')
+        link = '?' + urlencode({'from': a, 'to': b})
+        section = label('直達班次與票價', 'Direct trains and fares', '直通列車と運賃')
+        action = label('查今天的班次', 'Today’s trains', '本日の列車を検索')
+    else:
+        link = '#trip'
+        section = label('路線指南', 'Route guide', '路線案内')
+        action = label('在地圖查路線', 'Plan a trip', '地図で経路を検索')
+    return f'''<body class="live rail-guide">
+<header class="guide-nav">
+  <a href="/" class="rail-home"><img src="/icons/icon.svg" width="34" height="34" alt="">{label('台灣鐵道','Taiwan Rail','台湾鉄道')}</a>
+  <button type="button" id="sharePage">{label('分享','Share','共有')}</button>
+</header>
+<main class="about">
+  <div class="guide-heading">
+    <div><span>{section}</span><h1>{escape(h1)}</h1></div>
+    <a href="/live/{escape(link)}" id="viewLive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" width="21" height="21"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>{action}</a>
+  </div>
+  {article}
+</main>
+</body></html>
+'''
+
+
 def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
-    net = (Path(root) / 'live' / 'net.json')
-    netv = json.loads(net.read_text(encoding='utf-8')).get('v', '') if net.exists() else ''
-    st_attr = (f' data-st="{st}"' if st else '') + (f' data-trip="{escape(trip)}"' if trip else '')
-    opening = f'<script defer src="/js/live-opening.js?v={VERSION}"></script>' if path == '/live/' else ''
+    net = Path(root) / 'live' / 'net.json'
+    netv = json.loads(net.read_text(encoding='utf-8')).get('v', '') if path == '/live/' and net.exists() else ''
     image = site + '/og/live.jpg'
     ld['@graph'].append({'@type':'WebPage','@id':site+path+'#page','url':site+path,'name':title,
                          'description':desc,'inLanguage':'zh-Hant','image':image,'isPartOf':{'@id':site+'/#website'}})
     html = f'''<!doctype html>
-<html lang="zh-Hant" data-net="{netv}"><head>
+<html lang="zh-Hant" data-net="{netv}"{timetable_attr(root) if path == '/live/' else ''}><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(desc)}">
@@ -65,25 +104,34 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0c1016">
 <script>try{{var t=localStorage.getItem('theme')||localStorage.getItem('live-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#f2efe8'}}catch(e){{}}</script>
 <link rel="icon" href="/icons/icon.svg">
+<link rel="stylesheet" href="/css/rail-share.css?v={VERSION}">
+<link rel="stylesheet" href="/css/live.css?v={MAP_VERSION}">
+<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+<script defer src="/js/rail-share.js?v={VERSION}"></script>
+'''
+    out = Path(root) / path.strip('/') / 'index.html'
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if path != '/live/':
+        html += '</head>' + guide_body(h1, about, st, trip)
+        out.write_text(html, encoding='utf-8')
+        return path
+    html += f'''
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/rail-share.css?v={VERSION}">
-<link rel="stylesheet" href="/css/live.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-film.css?v={VERSION}">
 <link rel="stylesheet" href="/css/live-traffic.css?v={VERSION}">
-<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
-<script defer src="/js/rail-share.js?v={VERSION}"></script>
 <script defer src="/js/rail-data.js?v={VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
-<script defer src="/js/live-film.js?v={VERSION}"></script>{opening}
+<script defer src="/js/live-film.js?v={VERSION}"></script>
+<script defer src="/js/live-opening.js?v={VERSION}"></script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/js/live-photos.js?v={VERSION}"></script>
 <script type="application/json" id="busAreas">{json.dumps(AREAS, ensure_ascii=False)}</script>
 <script defer src="/js/live-traffic.js?v={VERSION}"></script>
 <script defer src="/js/live-location.js?v={VERSION}"></script>
 <script defer src="/js/live.js?v={MAP_VERSION}"></script>
-</head><body class="live"{st_attr}>
+</head><body class="live">
 <header class="bar">
   <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
   <h1>{escape(h1)}</h1>
@@ -127,7 +175,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
       <div class="toggles">
         <label><input type="checkbox" id="t-tra" checked>臺鐵</label>
         <label><input type="checkbox" id="t-thsr" checked>高鐵</label>
-        <label><input type="checkbox" id="t-trtc" checked>台北捷運</label>
+        <label><input type="checkbox" id="t-trtc" autocomplete="off">台北捷運</label>
       </div>
       <ul class="legend">
         <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
@@ -243,8 +291,6 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 {about}
 </body></html>
 '''
-    out = Path(root) / path.strip('/') / 'index.html'
-    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding='utf-8')
     return path
 
@@ -346,12 +392,12 @@ def station_page(root, site, brand, stations, key, sid, coords, routes=''):
             other = ('thsr' if key == 'tra' else 'tra', w)
             break
     faq = [
-        (f'{full}現在有誤點嗎？', f'打開這頁會列出{full}接下來 4 小時的每班車，時間後面會標出誤點分鐘與預計時間，'
-                                + ('臺鐵約每分鐘更新一次。' if key == 'tra' else '高鐵依時刻表顯示，延誤以高鐵公告為準。')),
+        (f'{full}現在有誤點嗎？', f'按「看本站即時班次」可查{full}接下來 4 小時的列車。'
+                                + ('臺鐵有回報時會列出誤點分鐘與預計時間。' if key == 'tra' else '高鐵依時刻表顯示，延誤以高鐵公告為準。')),
         (f'{full}首班車、末班車是幾點？', (f'依時刻表，首班車 {first}；末班車 {last}。平日與假日略有不同，以當天時刻表為準。' if first else '以當天時刻表為準。')),
         (f'{full}一天有幾班車？', f'一天約 {v["n"]} 班從{full}出發' + (f'，其中{types}。' if key == 'tra' else '。')),
-        (f'從{full}出發要多久、多少錢？', f'在上方「查路線」輸入{name}和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。'),
-        ('列車誤點可以退費嗎？', '可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。左側「退費」分頁有完整說明與官方條文。'),
+        (f'從{full}出發要多久、多少錢？', f'在地圖的「查路線」輸入{name}和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。'),
+        ('列車誤點可以退費嗎？', '可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。地圖的「退費」分頁有完整說明與官方條文。'),
     ]
     lon, lat = coords.get(key, {}).get(sid, [None, None, None, None, None])[3:5]
     place = {'@type': 'TrainStation', 'name': full, 'alternateName': v['en'] + (' HSR Station' if key == 'thsr' else ' Station'),
@@ -370,10 +416,7 @@ def station_page(root, site, brand, stations, key, sid, coords, routes=''):
     if first:
         rows += [('首班車', escape(first)), ('末班車', escape(last))]
     info = ''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in rows)
-    about = f'''<footer class="about">
-  <nav class="crumbs"><a href="/live/">列車即時動態</a> › {escape(full)}</nav>
-  <h2>{escape(full)}列車動態</h2>
-  <p>上方地圖已經打開{escape(full)}的車站動態：接下來 4 小時每班車的開車時間、誤點分鐘與預計時間，還有列車現在跑到哪。點一班車就會在地圖上追蹤它，看下一站和預計到站時間；也可以用「查路線」查從{escape(name)}出發的班次、行車時間和票價。</p>
+    about = f'''<p>在地圖上查看{escape(full)}接下來 4 小時的列車，選一班車就能追蹤位置與預計到站時間。{'臺鐵有回報時會顯示誤點分鐘。' if key == 'tra' else '高鐵位置依時刻表推算。'}</p>
   <dl class="stinfo">{info}</dl>
   <p class="bnote">班次統計依 {stations['v']} 的時刻表，實際以當天時刻表與車站公告為準。</p>
   {f'<h2>相鄰車站</h2><ul class="nb">{"".join(nbs)}</ul>' if nbs else ''}
@@ -384,8 +427,8 @@ def station_page(root, site, brand, stations, key, sid, coords, routes=''):
   <dl class="faq">{''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in faq)}</dl>
 
   <p><a href="/live/">全台列車即時動態</a> · {LINKS} · <a href="/metro/">捷運導覽</a> · <a href="/">火車駕駛模擬器</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand('live')}</p>
-</footer>'''
-    return render(root, site, brand, path, title, desc, full + ' 列車動態', ld, about, st=f'{key}-{sid}')
+'''
+    return render(root, site, brand, path, title, desc, full, ld, about, st=f'{key}-{sid}')
 
 
 def live_page(root, site, brand):

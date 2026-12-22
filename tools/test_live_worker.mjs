@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import worker from '../workers/rail-live/worker.js';
 
+import {withGate} from './tdx_mock.mjs';
+const env=withGate({TDX_CLIENT_ID:'test',TDX_CLIENT_SECRET:'test'});
 const fixture = process.argv[2];
 const map = new Map();
 globalThis.caches = { default: {
@@ -29,7 +31,7 @@ globalThis.fetch = async url => {
   throw new Error('unexpected URL ' + url);
 };
 const get = (p,method='GET') => worker.fetch(new Request('https://rail-api.sectools.tw/' + p, {method, headers:{origin:'https://train.sectools.tw'}}),
-  {TDX_CLIENT_ID:'test',TDX_CLIENT_SECRET:'test'}, {waitUntil(){}});
+  env, {waitUntil(){}});
 assert.equal((await get('layers/bus/Nowhere')).status,404);
 assert.equal((await get('layers/bus/Taipei','POST')).status,405);
 const [a,b] = await Promise.all([get('layers/bus/Taipei'),get('layers/bus/Taipei?ignored=1')]);
@@ -48,16 +50,16 @@ if (fixture) {
   assert.equal(freeway.items[0].speed,0);
 }
 assert.equal((await (await get('layers/bus/Taichung')).json()).items[0].line,'42路');
-assert.equal((await (await get('layers/bus/InterCity')).json()).status,429);
 const before = calls;
 const [tra,second] = await Promise.all([get('v3/Rail/TRA/TrainLiveBoard'),get('v3/Rail/TRA/TrainLiveBoard')]);
 assert.ok((await tra.json()).TrainLiveBoards);
 assert.equal(second.status,200);
 assert.equal(calls,before+1);
 const limit = await get('v2/Rail/Metro/LiveBoard/TRTC');
-assert.equal(limit.status,502);
+assert.equal(limit.status,429);
 assert.equal((await limit.json()).status,429);
 assert.ok(+limit.headers.get('Retry-After') >= 119);
-assert.equal((await get('v2/Rail/Metro/LiveBoard/TRTC')).status,502);
+assert.equal((await get('v2/Rail/Metro/LiveBoard/TRTC')).status,429);
+assert.equal((await (await get('layers/bus/InterCity')).json()).status,429);
 assert.equal(calls,before+2,'a throttled feed must not be retried immediately');
 console.log('Worker tests OK. Buses:', bus.items.length, 'Freeway sections:',freeway.items.length);

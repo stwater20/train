@@ -313,6 +313,34 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 .live .nb li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
 .live .nb b{color:var(--muted);font-weight:600;font-size:13px;min-width:6em}
 
+/* 靜態車站、路線指南。主標與查詢入口在同一列，窄螢幕上先顯示站名。 */
+.rail-guide .guide-nav{display:flex;align-items:center;gap:10px;max-width:860px;margin:0 auto;padding:16px 20px}
+.rail-guide .guide-nav .rail-home{display:flex;align-items:center;gap:9px;margin-right:auto;color:var(--ink);font-size:17px;font-weight:750;text-decoration:none}
+.rail-guide #sharePage{border:1px solid var(--stroke-2);border-radius:9px;background:var(--glass-3);padding:0 12px;min-height:38px;font-size:14px;font-weight:600}
+.rail-guide #sharePage:hover{background:var(--glass-4)}
+.rail-guide main.about{height:auto;min-height:0;overflow:visible;padding-top:0;line-height:1.7}
+.rail-guide .guide-heading{display:flex;align-items:center;flex-wrap:wrap;gap:20px;justify-content:space-between;padding:30px 0;border-block:1px solid var(--stroke-2)}
+.rail-guide .guide-heading span{font-size:14px;letter-spacing:.06em;display:flex;align-items:center;gap:9px;font-weight:600}
+.rail-guide .guide-heading span:before{content:"";height:4px;width:32px;border-radius:3px;background:var(--accent)}
+.rail-guide h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:7px 0 0;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
+.rail-guide #viewLive{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:11px 20px;min-height:48px;background:var(--accent);color:var(--accent-ink);border-radius:12px;font-weight:750;text-decoration:none}
+html[data-theme=light] .rail-guide{--accent:#994d00}
+.rail-guide #viewLive:hover{box-shadow:0 0 0 4px var(--accent-soft)}
+.rail-guide .stinfo dt,.rail-guide .bnote,.rail-guide .tt th{color:var(--muted)}
+.rail-guide .rcard h2{flex-wrap:wrap}
+.rail-guide .rcard .stinfo>div:first-child:has(~div:nth-child(4):last-child){grid-column:1/-1}
+.rail-guide .rcard summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--ink)}
+.rail-guide .stlinks a{padding-block:4px}
+.rail-guide .about>p:last-child{margin-top:32px;padding-top:20px;border-top:1px solid var(--stroke-2);font-size:14px}
+@media(max-width:560px){
+  .rail-guide .guide-nav,.rail-guide main.about{padding-inline:16px}
+  .rail-guide .guide-heading{padding-block:22px}
+  .rail-guide #viewLive{width:100%}
+  .rail-guide .rcard{padding-inline:12px}
+  .rail-guide .rcard h2{gap:5px;font-size:18px}
+  .rail-guide .stinfo{grid-template-columns:1fr}
+}
+
 /* 手機 */
 /* 配樂視窗（YouTube）：預設在左下，標題列可拖曳 */
 .live .music{position:absolute;z-index:6;left:12px;bottom:16px;width:300px;padding:8px;border-radius:20px;background:var(--glass-2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--stroke);box-shadow:var(--shadow),var(--hi)}

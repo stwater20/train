@@ -1,19 +1,20 @@
 """產生「A 到 B 火車」路線頁用的資料 tools/live_od.json。
 
-以城市為單位（例如「高雄」= 臺鐵高雄站 + 高鐵左營站），從當天時刻表找出兩地之間每一班直達車
-（臺鐵、高鐵分開），算出最快、一般行車時間、首末班與班次數，再透過 rail-api.sectools.tw（TDX 唯讀代理）
-查兩站票價。票價來回相同，每一對只查一次，結果放在 tools/.cache/live/ 快取。
+以城市為單位，從定期或當天時刻表找出臺鐵、高鐵直達車。票價來回相同，每對只存一次。
+預設只把現有資料匯出成地圖用的 live/fares.json，不使用任何網路服務。
 
-    python3 tools/build_live_od.py          # 用快取
-    python3 tools/build_live_od.py --fresh  # 重新下載時刻表與票價
+    python3 tools/build_live_od.py                    # 離線匯出票價
+    python3 tools/build_live_od.py --fresh            # 更新班表，沿用既有票價
+    python3 tools/build_live_od.py --refresh-fares 3  # 最多另查 3 對，先補缺漏，再更新最久未查的區間
 """
-import json, re, sys, time, urllib.error, urllib.request
+import argparse, json, sys, urllib.error
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_live import API, CACHE, get  # noqa: E402
+from build_live import CACHE, get  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / 'live_od.json'
+FARES = OUT.parents[1] / 'live' / 'fares.json'
 
 # (網址代稱, 搜尋常用寫法, 臺鐵站名, 高鐵站名)
 NODES = [
@@ -38,45 +39,21 @@ def sec(t):
     return int(h) * 3600 + int(m) * 60
 
 
+def cache_file(path):
+    return CACHE / (path.strip('/').replace('/', '_') + '.json')
+
+
 def fetch(path):
-    """跟 build_live.get 同一份快取，但呼叫間隔短一點（票價要查幾百次）"""
-    f = CACHE / (path.strip('/').replace('/', '_') + '.json')
-    if f.exists() and '--fresh' not in sys.argv:
-        return json.loads(f.read_text(encoding='utf-8'))
-    for attempt in range(6):
-        try:
-            req = urllib.request.Request(API + path, headers={'User-Agent': 'train-sim-build', 'Origin': 'https://train.sectools.tw'})
-            raw = urllib.request.urlopen(req, timeout=60).read().decode('utf-8')
-            data = json.loads(raw)
-            f.write_text(raw, encoding='utf-8')
-            time.sleep(3.2)   # TDX 每分鐘呼叫次數有限制
-            return data
-        except Exception as e:
-            print('retry', path, e)
-            time.sleep(20 * (attempt + 1))
-    return None
+    return get(path, fresh=True)
 
 
-def try_get(path, fresh):
-    """Worker 白名單沒有這個路徑（404）就直接跳過，不要重試五次"""
-    f = CACHE / (path.strip('/').replace('/', '_') + '.json')
-    if not f.exists() or fresh:
-        try:
-            req = urllib.request.Request(API + path, headers={'User-Agent': 'train-sim-build', 'Origin': 'https://train.sectools.tw'})
-            raw = urllib.request.urlopen(req, timeout=120).read().decode('utf-8')
-            data = json.loads(raw)
-            f.write_text(raw, encoding='utf-8')
-            return data
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                print('skip', path, '（Worker 尚未開放）')
-                return None
-        except Exception:
-            pass
+def try_get(path):
+    """Worker 未開放定期時刻表時才改用當天時刻表。"""
     try:
-        return get(path, fresh)
-    except BaseException as e:   # build_live.get 失敗會 sys.exit
-        print('skip', path, e)
+        return fetch(path)
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
         return None
 
 
@@ -105,17 +82,16 @@ def trips(timetable, a, b):
     return sorted(rows)
 
 
-def main():
-    fresh = '--fresh' in sys.argv
-    tra_st = {s['StationName']['Zh_tw']: s['StationID'] for s in get('/v3/Rail/TRA/Station', fresh)['Stations']}
-    hsr_st = {s['StationName']['Zh_tw']: s['StationID'] for s in get('/v2/Rail/THSR/Station', fresh)}
+def schedule(fares):
+    tra_st = {s['StationName']['Zh_tw']: s['StationID'] for s in fetch('/v3/Rail/TRA/Station')['Stations']}
+    hsr_st = {s['StationName']['Zh_tw']: s['StationID'] for s in fetch('/v2/Rail/THSR/Station')}
     # 優先用定期時刻表（每班車有行駛日）；Worker 沒開放時退回當天時刻表
-    general = try_get('/v3/Rail/TRA/GeneralTrainTimetable', fresh)
-    hgeneral = try_get('/v2/Rail/THSR/GeneralTimetable', fresh)
-    tt = get('/v3/Rail/TRA/DailyTrainTimetable/Today', fresh)
+    general = try_get('/v3/Rail/TRA/GeneralTrainTimetable')
+    hgeneral = try_get('/v2/Rail/THSR/GeneralTimetable') if general else None
     use = bool(general and hgeneral)
+    tt = general if use else fetch('/v3/Rail/TRA/DailyTrainTimetable/Today')
     tra_tt = []
-    for t in (general['TrainTimetables'] if use else tt['TrainTimetables']):
+    for t in tt['TrainTimetables']:
         t = t.get('GeneralTimetable', t)
         info = t.get('TrainInfo') or t.get('GeneralTrainInfo')
         stops = [(s['StationID'], sec(s.get('ArrivalTime') or s['DepartureTime']), sec(s.get('DepartureTime') or s['ArrivalTime'])) for s in t['StopTimes']]
@@ -124,7 +100,7 @@ def main():
                 stops[i] = (stops[i][0], stops[i][1] + 86400, stops[i][2] + 86400)
         tra_tt.append((info['TrainNo'], str(info['TrainTypeCode']), info['EndingStationName']['Zh_tw'], stops, days(t) if use else None))
     hsr_tt = []
-    for t in (hgeneral if use else get('/v2/Rail/THSR/DailyTimetable/Today', fresh)):
+    for t in (hgeneral if use else fetch('/v2/Rail/THSR/DailyTimetable/Today')):
         t = t.get('GeneralTimetable', t)
         info = t.get('DailyTrainInfo') or t.get('GeneralTrainInfo')
         stops = [(s['StationID'], sec(s.get('ArrivalTime') or s['DepartureTime']), sec(s['DepartureTime'])) for s in t['StopTimes']]
@@ -138,7 +114,6 @@ def main():
         nodes[slug] = {'name': name, 'tra': [tra, tra_st[tra]] if tra else None, 'thsr': [hsr, hsr_st[hsr]] if hsr else None}
 
     pairs = {}
-    need = set()
     for a in nodes:
         for b in nodes:
             if a == b:
@@ -149,39 +124,93 @@ def main():
                 r = trips(tra_tt, A['tra'][1], B['tra'][1])
                 if r:
                     p['tra'] = r
-                    need.add(('tra', *sorted([A['tra'][1], B['tra'][1]])))
             if A['thsr'] and B['thsr']:
                 r = trips(hsr_tt, A['thsr'][1], B['thsr'][1])
                 if r:
                     p['thsr'] = r
-                    need.add(('thsr', *sorted([A['thsr'][1], B['thsr'][1]])))
             if p:
                 pairs[f'{a}-{b}'] = p
-    print(len(pairs), 'pairs,', len(need), 'fare lookups')
+    if not pairs:
+        raise SystemExit('沒有班次，保留原本的檔案。')
+    return {'v': (tt.get('UpdateTime') or '')[:10], 'general': use, 'types': TYPE,
+            'nodes': nodes, 'pairs': pairs, 'fares': fares}
 
-    fares = {}
-    for i, (sysk, x, y) in enumerate(sorted(need)):
-        if sysk == 'tra':
-            d = fetch(f'/v3/Rail/TRA/ODFare/{x}/to/{y}')
-            od = (d or {}).get('ODFares') or []
-            byt = {}
-            for o in sorted(od, key=lambda o: o.get('TravelDistance') or 0):
-                k = str(o['TrainType'])
-                if k in byt:
-                    continue
-                g = lambda fc: next((f['Price'] for f in o['Fares'] if f['TicketType'] == 1 and f['FareClass'] == fc), None)
-                byt[k] = [g(1), g(3), o.get('TravelDistance')]
-            fares[f'tra-{x}-{y}'] = byt
-        else:
-            d = fetch(f'/v2/Rail/THSR/ODFare/{x}/to/{y}')
-            o = (d or [{}])[0] if d else {}
-            g = lambda fc, cc: next((f['Price'] for f in o.get('Fares', []) if f['TicketType'] == 1 and f['FareClass'] == fc and f['CabinClass'] == cc), None)
-            fares[f'thsr-{x}-{y}'] = {'std': g(1, 1), 'biz': g(1, 2), 'free': g(1, 3), 'child': g(9, 1)}
-        if i % 25 == 0:
-            print(f'  fares {i}/{len(need)}')
-    out = {'v': ((general or {}).get('UpdateTime') if use else tt.get('UpdateTime', ''))[:10], 'general': use, 'types': TYPE, 'nodes': nodes, 'pairs': pairs, 'fares': fares}
-    OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    print(f'-> {OUT} ({OUT.stat().st_size // 1024} KB)')
+
+def fare_paths(od):
+    paths = {}
+    for pair, services in od['pairs'].items():
+        a, b = pair.split('-')
+        for system in services:
+            x, y = sorted(od['nodes'][n][system][1] for n in (a, b))
+            base = '/v3/Rail/TRA' if system == 'tra' else '/v2/Rail/THSR'
+            paths[f'{system}-{x}-{y}'] = f'{base}/ODFare/{x}/to/{y}'
+    return paths
+
+
+def parse_fare(key, data):
+    def price(row, fare_class, cabin=None):
+        return next((f['Price'] for f in row['Fares']
+                     if f['TicketType'] == 1 and f['FareClass'] == fare_class
+                     and (cabin is None or f['CabinClass'] == cabin)), None)
+
+    if key.startswith('tra-'):
+        fares = {}
+        for o in sorted(data['ODFares'], key=lambda o: o.get('TravelDistance') or 0):
+            k = str(o['TrainType'])
+            adult = price(o, 1)
+            if k not in fares and adult:
+                fares[k] = [adult, price(o, 3), o.get('TravelDistance')]
+        return fares
+    row = data[0]
+    adult = price(row, 1, 1)
+    if not adult:
+        return None
+    return {'std': adult, 'biz': price(row, 1, 2), 'free': price(row, 1, 3), 'child': price(row, 9, 1)}
+
+
+def refresh_fares(od, limit):
+    paths = fare_paths(od)
+    fares = od['fares']
+
+    def priority(key):
+        f = cache_file(paths[key])
+        return (bool(fares.get(key)), f.stat().st_mtime if f.exists() else 0, key)
+
+    for key in sorted(paths, key=priority)[:limit]:
+        try:
+            update = parse_fare(key, fetch(paths[key]))
+            if not update:
+                raise ValueError('票價空白')
+        except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
+            print(f'{key} 更新中止，保留原票價。{e}', file=sys.stderr)
+            return False
+        fares[key] = update
+    return True
+
+
+def write_json(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f'-> {path} ({path.stat().st_size // 1024} KB)')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--fresh', action='store_true', help='更新班表，沿用票價')
+    parser.add_argument('--refresh-fares', type=int, default=0, metavar='N', help='最多更新 N 對票價')
+    args = parser.parse_args()
+    if args.refresh_fares < 0:
+        parser.error('N 不可為負數')
+    if not OUT.exists() and not args.fresh:
+        parser.error('缺少 live_od.json，請先還原檔案或以 --fresh 更新班表')
+    od = json.loads(OUT.read_text(encoding='utf-8')) if OUT.exists() else {'fares': {}}
+    if args.fresh:
+        od = schedule(od['fares'])
+    complete = not args.refresh_fares or refresh_fares(od, args.refresh_fares)
+    if args.fresh or args.refresh_fares:
+        write_json(OUT, od)
+    write_json(FARES, od['fares'])
+    if not complete:
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

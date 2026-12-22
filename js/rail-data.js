@@ -21,14 +21,44 @@ function stopsOf(list) {   // 跨午夜的時間往後加一天
   });
 }
 
-// 資料服務失敗時帶上原因：TDX 流量上限（429，代理轉成 502 {status:429}）或其他錯誤
-async function api(p) {
+// 各來源按 Retry-After 冷卻。只在瀏覽器記錄屆期時間與原因，切頁或重整不會立即重送。
+const waits = new Map();
+const waitKey = p => 'rail-wait-' + p;
+function retryAt(r) {
+  const hint = r.headers.get('Retry-After')?.trim();
+  if (!hint) return 0;
+  const at = /^\d+$/.test(hint) ? Date.now() + Number(hint) * 1000 : Date.parse(hint);
+  return Number.isFinite(at) && at > Date.now() ? at : 0;
+}
+async function api(p, signal) {
+  // 票價路徑含起訖站，只在分頁記憶體內冷卻。
+  const persist = !p.includes('/ODFare/');
+  let wait = waits.get(p);
+  if (persist) try {
+    const saved = JSON.parse(localStorage.getItem(waitKey(p)));
+    if (saved?.retryAt > (wait?.retryAt || 0)) wait = saved;
+  } catch {}
+  if (wait?.retryAt > Date.now()) {
+    const err = new Error('retry later');
+    err.retryAt = wait.retryAt; err.limit = wait.limit; err.reason = wait.reason;
+    throw err;
+  }
+  if (wait) {
+    waits.delete(p);
+    if (persist) try { localStorage.removeItem(waitKey(p)); } catch {}
+  }
   let r;
-  try { r = await fetch(API + p, { signal:AbortSignal.timeout(12500) }); } catch (e) { const err = new Error('offline'); err.offline = !navigator.onLine; throw err; }
+  try { r = await fetch(API + p, { signal:signal || AbortSignal.timeout(12500) }); } catch (e) { const err = new Error('offline'); err.offline = !navigator.onLine; throw err; }
   if (r.ok) return r.json();
   const err = new Error(p + ' ' + r.status); err.status = r.status;
-  try { const b = await r.json(); if (b.status === 429) err.limit = true; } catch (e) {}
+  try { const b = await r.json(); err.reason = b.reason; if (b.status === 429) err.limit = true; } catch (e) {}
   if (r.status === 429) err.limit = true;
+  err.retryAt = retryAt(r);
+  if (err.retryAt) {
+    const next = {retryAt:err.retryAt, limit:!!err.limit, reason:err.reason};
+    waits.set(p, next);
+    if (persist) try { localStorage.setItem(waitKey(p), JSON.stringify(next)); } catch {}
+  }
   throw err;
 }
 const serviceDate = () => new Date(Date.now() + 28800000).toISOString().slice(0,10);
@@ -39,13 +69,24 @@ function unpack(sys, records, stationName) {
       ArrivalTime:arr, DepartureTime:dep }))),
   }));
 }
+let snapshot;
+function timetableSnapshot() {
+  // 日期不同的快照只供明確標上日期的電影範例回放。
+  if (!snapshot) snapshot = fetch('/live/timetable.json', {signal:AbortSignal.timeout(6000)})
+    .then(r => r.json()).catch(e => { snapshot = null; throw e; });
+  return snapshot;
+}
 async function dailyRows(sys) {
   const rail = sys === 'tra';
   try {
     const day = JSON.parse(localStorage.getItem('live-day-' + sys));
-    if (day?.date === serviceDate() && day.rows?.length && Date.now() - day.saved < 1800000) {
+    if (day?.date === serviceDate() && Array.isArray(day.rows) && day.rows.length) {
       return day.rows;
     }
+  } catch {}
+  if (document.documentElement.dataset.timetable === serviceDate()) try {
+    const file = await timetableSnapshot();
+    if (file.date === serviceDate() && file[sys]?.length) return file[sys];
   } catch {}
   const data = await api(rail ? '/v3/Rail/TRA/DailyTrainTimetable/Today' : '/v2/Rail/THSR/DailyTimetable/Today');
   const date = rail ? data.TrainDate : data[0]?.TrainDate;
@@ -114,5 +155,5 @@ function saveTrain(no){
   saved=list;
   return true;
 }
-return {API,api,serviceDate,dailyRows,unpack,hm,toSec,tTra,readReports,rank,reportPlace,saveTrain,savedTrains,escapeText,localTime,fresh,listKey};
+return {API,api,serviceDate,dailyRows,timetableSnapshot,unpack,hm,toSec,tTra,readReports,rank,reportPlace,saveTrain,savedTrains,escapeText,localTime,fresh,listKey,timestamp};
 })();

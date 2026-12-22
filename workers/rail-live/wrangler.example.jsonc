@@ -1,0 +1,22 @@
+{
+  "name": "rail-live",
+  "main": "worker.js",
+  "compatibility_date": "2026-04-01",
+  "keep_vars": true,
+  "vars": {
+    "TDX_MONTHLY_POINTS": "2.4",
+    "TDX_PARTIAL_MONTH": "2026-12",
+    "TDX_PARTIAL_POINTS": "0.4"
+  },
+  "kv_namespaces": [
+    { "binding": "RAIL_STATUS", "id": "REPLACE_WITH_EXISTING_TRAIN_SERVICE_STATUS_ID" }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "TDX_GATE", "class_name": "TdxGate" }]
+  },
+  "migrations": [
+    { "tag": "tdx-gate-v1", "new_sqlite_classes": ["TdxGate"] }
+  ],
+  "triggers": { "crons": ["*/30 * * * *"] },
+  "routes": [{ "pattern": "rail-api.sectools.tw", "custom_domain": true }]
+}

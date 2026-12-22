@@ -1,5 +1,5 @@
 """路線頁（/live/route/taipei-kaohsiung/）：A 到 B 的高鐵、臺鐵票價、行車時間與直達時刻表。
-資料是 tools/live_od.json（tools/build_live_od.py 產生）；頁面外框共用 live_page.render，打開就在地圖上查好這段。"""
+資料是 tools/live_od.json（tools/build_live_od.py 產生）；頁面外框共用 live_page.render，按鈕連接到已填妥起訖站的地圖。"""
 import json
 from html import escape
 from pathlib import Path
@@ -22,6 +22,12 @@ def load_od(root):
 
 def rt_path(key):
     return f'/live/route/{key}/'
+
+
+def trip_endpoint(node):
+    # 單一系統使用實際搭車站名，例如蘇澳市區的路線頁是以蘇澳新站整理。
+    # 雙系統維持城市別名，讓地圖同時找到高雄與左營、斗六與雲林。
+    return node['name'] if node['thsr'] else node['tra'][0].replace('臺', '台')
 
 
 def hm(t):
@@ -223,7 +229,7 @@ def route_page(root, site, brand, od, stations, key):
                     f'（高鐵標準車廂 {h["fare"]["std"]} 元、台鐵{t["main"]} {t["mainfare"][0]} 元）。'
                     + ('、'.join(note) + '，要把轉乘時間算進去。' if note else '') + '趕時間選高鐵，想省錢或要到市中心車站選台鐵。'))
     faq.append(('可以看列車現在跑到哪、有沒有誤點嗎？',
-                f'可以。上方地圖已經查好{an}到{bn}接下來 6 小時的班次，點一班車會在地圖上追蹤它；臺鐵每 30 秒更新誤點與位置，高鐵依時刻表推算。'))
+                f'可以。按「查今天的班次」看{an}到{bn}接下來 6 小時的直達車，選一班車就能在地圖上追蹤。臺鐵有回報時會顯示誤點，高鐵依時刻表推算位置。'))
 
     cards = []
     if h:
@@ -271,9 +277,6 @@ def route_page(root, site, brand, od, stations, key):
         {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]}
     faq_html = ''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in faq)
     about = '\n  '.join(x for x in [
-        '<footer class="about">',
-        f'<nav class="crumbs"><a href="/live/">列車即時動態</a> › <a href="/live/route/">熱門路線</a> › {escape(an)}到{escape(bn)}</nav>',
-        f'<h2>{escape(an)}到{escape(bn)}火車：高鐵、台鐵票價與時刻表</h2>',
         f'<p>{escape(desc)}</p>',
         ''.join(cards),
         f'<p class="bnote">{source(od)}，只列直達車；週五、週日、連假加開與臨時停駛以當天時刻表為準，票價以訂票系統為準。訂票：{book}</p>',
@@ -283,8 +286,9 @@ def route_page(root, site, brand, od, stations, key):
         f'<h3>到{escape(bn)}</h3><p class="stlinks">{links(to_b)}</p>' if to_b else '',
 
         f'<p><a href="/live/">全台列車即時動態</a> · <a href="/live/route/">熱門路線</a> · <a href="/">火車駕駛模擬器</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand("live")}</p>',
-        '</footer>'] if x)
-    return render(root, site, brand, path, title, desc, f'{an}到{bn}火車', ld, about, trip=f'{an}|{bn}')
+    ] if x)
+    return render(root, site, brand, path, title, desc, f'{an}到{bn}', ld, about,
+                  trip=f'{trip_endpoint(A)}|{trip_endpoint(B)}')
 
 
 def route_index(root, site, brand, od):
@@ -304,10 +308,8 @@ def route_index(root, site, brand, od):
             {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬器', 'item': site + '/'},
             {'@type': 'ListItem', 'position': 2, 'name': '列車即時動態', 'item': site + '/live/'},
             {'@type': 'ListItem', 'position': 3, 'name': '熱門路線', 'item': site + path}]}]}
-    about = (f'<footer class="about"><nav class="crumbs"><a href="/live/">列車即時動態</a> › 熱門路線</nav>'
-             f'<h2>台灣火車路線一覽</h2><p>{escape(desc)}其他車站可以用上方地圖的「查路線」查詢。</p>{popular(od, False)}{blocks}'
-
-             f'<p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand("live")}</p></footer>')
+    about = (f'<p>{escape(desc)}其他車站可以用地圖的「查路線」查詢。</p>{popular(od, False)}{blocks}'
+             f'<p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand("live")}</p>')
     return render(root, site, brand, path, title, desc, '台灣火車路線一覽', ld, about)
 
 

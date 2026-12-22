@@ -100,14 +100,14 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
   }
 
   async function timetable(){
-    if(schedulePending || Date.now()<nextDayTry || day===serviceDate())return;
+    if(document.hidden || schedulePending || Date.now()<nextDayTry || day===serviceDate())return;
     schedulePending=true;
     schedule.clear();
     try {
       const date=serviceDate(), packed=await dailyRows('tra');
       const trains=unpack('tra',packed,id=>names[id]||id);
       schedule=new Map(trains.map(t=>[t.no,t]));day=date;
-    } catch {nextDayTry=Date.now()+300000;}
+    } catch(e) {nextDayTry=Math.max(Date.now()+300000,e.retryAt||0);}
     finally {schedulePending=false;draw();}
   }
   function scheduleUpdate(){
@@ -117,7 +117,7 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
     // 即使暫時斷線或限流，也在舊回報失效時撤下數字。
     const now=Date.now();
     for(const r of board.rows.values()) if(r.time+300000>now) due=Math.min(due,r.time+300000);
-    timer=setTimeout(poll,Math.max(500,due-now));
+    timer=setTimeout(poll,Math.min(2147483647,Math.max(500,due-now)));
   }
   async function poll(){
     clearTimeout(timer);
@@ -125,16 +125,22 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
     if(day && day!==serviceDate()){day='';schedule.clear();}
     if(Date.now()<nextPoll){draw();scheduleUpdate();return;}
     requestPending=true;
+    let retryAt=0;
     try {
       if(!navigator.onLine)throw new Error('offline');
       board=await readReports();
       error='';failures=0;
       if(board.rows.size || savedTrains().length)timetable();
     } catch(e) {
-      error=e.limit?'資料服務暫時達到流量上限，稍後會自動重試。':'暫時無法更新，僅保留五分鐘內的回報。';
+      retryAt=e.retryAt||0;
+      error=e.reason==='budget' ? ({
+        en:'Live reports are paused to conserve the daily allowance. Updates will resume automatically.',
+        ja:'1日の利用枠を確保するため運行情報の更新を休止中です。自動的に再開します。'
+      }[railLocale.lang]||'本站已開啟省流模式，暫停讀取誤點回報，稍後將自動重試。')
+        :e.limit?'資料服務暫時達到流量上限，稍後會自動重試。':'暫時無法更新，僅保留五分鐘內的回報。';
       failures+=1;
     } finally {
-      nextPoll=Date.now()+Math.min(300000,60000*2**Math.min(failures,3));
+      nextPoll=Math.max(retryAt,Date.now()+Math.min(300000,60000*2**Math.min(failures,3)));
       requestPending=false;
       draw();scheduleUpdate();
     }

@@ -1,7 +1,7 @@
 """Localised railway information, built from the same timetable as the Chinese edition."""
 from i18n import compact,escape,read,write,render,json,re
-from live_page import st_path,load_stations
-from live_route import rt_path,load_od,summary,hm,TRA_BOOK,HSR_BOOK
+from live_page import st_path,load_stations,guide_body
+from live_route import rt_path,load_od,summary,hm,trip_endpoint,TRA_BOOK,HSR_BOOK
 from metro import brand
 
 def a(url,text):
@@ -19,7 +19,7 @@ class Rail:
         self.lang=lang
         self.st=st=load_stations(root)
         self.od=od=load_od(root)
-        self.stops={st_path(k,v):(k,v) for k in ('tra','thsr') for v in st[k].values()}
+        self.stops={st_path(k,v):(k,sid,v) for k in ('tra','thsr') for sid,v in st[k].items()}
         self.routes={rt_path(key):key for key in od['pairs']}
         self.words=t={**common,**read('live-ui',lang),**read('rail-terms',lang)}
         for topic in ['rail-dynamic','guides','collection']:
@@ -41,7 +41,6 @@ class Rail:
             runtime.setdefault(n,eng if en else n)
         write(root/'js'/lang/'rail-labels.js','window.railLabels='+compact(runtime)+';\n')
         write(root/'js'/lang/'extra-labels.js','window.railLabels='+compact(self.extra)+';\n')
-        self.shell=None
         self.index={}
         for key in od['nodes']:
             self.index[key]=links(a(rt_path(k),self.cities[k.split('-')[1]]) for k in od['pairs'] if k.startswith(key+'-'))
@@ -65,19 +64,18 @@ class Rail:
         if path in self.sections:
             info=self.sections[path]
             title,desc=info[:2] if en else info[2:]
-        if '<footer class="about">' in body and path.startswith('/live/'):
-            # All map controls are identical. Keep the station/route data attributes intact.
-            start,content=body.split('<header class="bar">',1)
-            shared=content.split('<footer class="about">')[0]
-            if not self.shell:
-                self.shell=render(re.sub('<h1>.*?</h1>','<h1>__HEADING__</h1>',shared),self.words.get)
+        if path in self.stops or path in self.routes or path in ('/live/','/live/route/'):
+            st=trip=''
             if path in self.stops:
-                title,desc,h1,article=self.station_page(*self.stops[path])
+                sys,sid,v=self.stops[path]
+                title,desc,h1,article=self.station_page(sys,v)
+                st=f'{sys}-{sid}'
             elif path in self.routes:
                 title,desc,h1,article=self.route_page(self.routes[path])
+                trip='|'.join(self.station[trip_endpoint(self.od['nodes'][k])] for k in self.routes[path].split('-'))
             elif path=='/live/route/':
                 h1=self.l('Train routes','乗車経路')
-                article=f'<h2>{title}</h2><p>{desc}</p>'+''.join(f'<h3>{self.l("From "+self.cities[k],self.cities[k]+"発")}</h3>'+p for k,p in self.index.items())
+                article=f'<p>{desc}</p>'+''.join(f'<h3>{self.l("From "+self.cities[k],self.cities[k]+"発")}</h3>'+p for k,p in self.index.items())
             else:
                 assert path=='/live/'
                 h1=self.l('Taiwan live trains','台湾の列車マップ')
@@ -89,10 +87,11 @@ class Rail:
             if path=='/live/':
                 host='https://sectools.tw/en' if en else 'https://sectools.tw'
                 footer+=' · '+a(host+'/support',self.l('Donate','少額で応援'))+' · '+a(host+'/privacy-policy',self.l('Privacy policy','プライバシーポリシー'))
-            if path in self.routes:
-                k1,k2=self.routes[path].split('-')
-                start=re.sub(r'data-trip="[^"]+"',lambda m:f'data-trip="{escape(self.cities[k1])}|{escape(self.cities[k2])}"',start)
-            body=start+'<header class="bar">'+self.shell.replace('__HEADING__',escape(h1))+'<footer class="about">'+article+'<p>'+footer+'</p></footer>\n</body></html>\n'
+                shared=body.split('<footer class="about">')[0]
+                start=render(re.sub('<h1>.*?</h1>','<h1>__HEADING__</h1>',shared),self.words.get)
+                body=start.replace('__HEADING__',escape(h1))+'<footer class="about">'+article+'<p>'+footer+'</p></footer>\n</body></html>\n'
+            else:
+                body=guide_body(h1,article+'<p>'+footer+'</p>',st,trip,self.lang)
         else:
             standalone=path in ('/dispatch/','/thanks/')
             if standalone:
@@ -123,7 +122,7 @@ class Rail:
         desc=L(f'Check {h1} departures on the {lines}. Compare the first and last trains, nearby stations, destinations and train positions.',f'{h1}（{lines}）発の列車を検索。始発と最終列車、行き先、隣の駅や列車の位置を確認できます。')
         if k=='thsr': desc+=L(' Positions are estimates from the timetable.','位置は時刻表からの推定です。')
         nearby=[st[s] for _,ids in v['lines'] for s in ids if s in st]
-        body=f'<h2>{title}</h2><p>{desc}</p>'
+        body=f'<p>{desc}</p>'
         body+=fields([(L('Station','駅名'),v['name']+' · '+v['en']),(L('Lines','路線'),lines),(L('Address','住所'),escape(v['addr'])),
              (L('First','始発'),trains('first')),(L('Last','最終'),trains('last')),
              (L('Services','列車種別'),' · '.join(self.words[t]+' × '+str(count) for t,count in v['types']))])
@@ -179,7 +178,7 @@ class Rail:
             book=render(HSR_BOOK if hsr else TRA_BOOK,self.words.get)
             cards.append(f'<section class="rcard"><h2>{operator} · {endpoint("A")} → {endpoint("B")}</h2>{info}<details><summary>'+L('Direct trains','直通列車の時刻表')+'</summary>'+table+'</details><p>'+book+'</p></section>')
         desc=title+'. '+' / '.join(overview)+'.' if self.en else title+'。'+'、'.join(overview)+'。'
-        body='<h2>'+title+'</h2><p>'+L('Timetable reference date ','ダイヤの基準日　')+self.od['v']+L('. Service varies by day. Confirm times and prices with the operator before booking.','。曜日により運行が異なります。ご予約の際は公式サイトで時刻と運賃をご確認ください。')+'</p>'+''.join(cards)
+        body='<p>'+L('Timetable reference date ','ダイヤの基準日　')+self.od['v']+L('. Service varies by day. Confirm times and prices with the operator before booking.','。曜日により運行が異なります。ご予約の際は公式サイトで時刻と運賃をご確認ください。')+'</p>'+''.join(cards)
         reverse=r['b']+'-'+r['a']
         if reverse in self.od['pairs']: body+=links([a(rt_path(reverse),L('Return trip','帰りの経路')+' · '+y+' → '+x)])
         return title,desc,h1,body+'<h3>'+L('More routes from '+x,x+'発のほかの経路')+'</h3>'+self.index[r['a']]

@@ -8,7 +8,8 @@
 (() => {
 // A cached page may predate the language bundle. Keep its original controls usable.
 const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
-const {API, api, serviceDate, dailyRows, hm, toSec, tTra, readReports, rank, reportPlace, saveTrain, savedTrains, escapeText} = window.railData;
+const mapText=(zh,en,ja)=>railLocale.lang==='en'?en:railLocale.lang==='ja'?ja:zh;
+const {api, serviceDate, dailyRows, timetableSnapshot, timestamp, hm, toSec, tTra, readReports, rank, reportPlace, saveTrain, savedTrains, escapeText} = window.railData;
 const $ = id => document.getElementById(id);
 const cv = $('trains'), ctx = cv.getContext('2d');
 const header = document.querySelector('.bar');
@@ -20,7 +21,8 @@ const unproj = (x, y) => [x / KX + LON0, LAT0 - y];
 const TW = [[119.95, 21.85], [122.05, 25.35]];
 let W = 0, H = 0, net = null, follow = null, hover = null, last = 0, map = null;
 let chase = false, zoomTo = 0;
-const show = { tra: true, thsr: true, trtc: true };
+const show = { tra: true, thsr: true, trtc: false };
+$('t-trtc').checked = false;
 /* ---------- 時間（台北時區，當天秒數） ---------- */
 const nowSec = () => ((Date.now() / 1000 + 8 * 3600) % 86400);
 // 回放：依時刻表看任何時段，可快轉（sim.on 時不套用即時誤點）
@@ -83,49 +85,67 @@ const stPos = (key, id) => { const s = net.st[key][id]; return s && proj(s[3], s
 
 /* ---------- 資料 ---------- */
 const trains = { tra: [], thsr: [], trtc: [] };
-const live = { tra: new Map(), traAt: 0, metro: [], metroAt: 0, alerts: [] };
+const live = { tra: new Map(), traAt: 0, metro: [], metroAt: 0, alerts: {} };
 /* 資料狀態燈：讓使用者知道現在看的是即時、延遲，還是暫時只能依時刻表推算 */
-const feed = { tra: 'wait', metro: 'wait', tt: 'wait', why: '', age: 0 };
+const feed = { tra: 'wait', metro: 'wait', tt: 'wait', age: 0 };
 function feedUI() {
   const el = $('feed'); if (!el) return;
   let cls = 'ok', txt = '即時', tip = '已開啟的臺鐵和捷運圖層約每分鐘更新一次。';
-  const why = feed.why === 'limit' ? '公共運輸資料服務（TDX）的呼叫次數暫時達到上限' : feed.why === 'offline' ? '你的網路好像斷了' : '資料服務暫時沒有回應';
+  const err = feed.tt === 'down' ? feed.ttError :
+    show.tra && feed.tra === 'down' ? feed.traError :
+    show.trtc && feed.metro === 'down' ? feed.metroError : null;
+  const why = err?.limit ? '資料服務的呼叫次數暫時達到上限' : err?.offline ? '你的網路好像斷了' : '資料服務暫時沒有回應';
   if (sim.on) { cls = 'sim'; txt = innerWidth < 360 ? '回放' : '時刻表回放'; tip = '現在看的是依當天時刻表回放，不含即時誤點。'; }
+  else if (err?.reason === 'budget') {
+    cls = 'warn';
+    txt = mapText('省流模式','Data saver','節約モード');
+    tip = mapText('為保留本站的每日查詢額度，部分更新已暫停。列車有時刻表時仍會顯示推算位置。','Some updates are paused to conserve the daily allowance. Available timetables still provide estimated positions.','1日の利用枠を確保するため、一部の更新を休止しています。時刻表がある列車は推定位置を表示します。');
+  }
   else if (feed.tt === 'down') { cls = 'bad'; txt = '時刻表讀取失敗'; tip = why + '，讀不到今天的時刻表，地圖上暫時沒有臺鐵與高鐵列車。會自動重試。'; }
-  else if (show.tra && feed.tra === 'down') { cls = 'bad'; txt = feed.why === 'limit' ? '即時資料暫停・流量上限' : '即時資料暫停'; tip = why + '。臺鐵列車先依時刻表推算位置，恢復後會自動更新。'; }
+  else if (show.tra && feed.tra === 'down') { cls = 'bad'; txt = err?.limit ? '即時資料暫停・流量上限' : '即時資料暫停'; tip = why + '。臺鐵列車先依時刻表推算位置，恢復後會自動更新。'; }
   else if (show.tra && feed.tra === 'stale') { cls = 'warn'; txt = `資料延遲 ${feed.age} 分`; tip = `臺鐵即時資料上次更新在 ${feed.age} 分鐘前，位置可能不準。`; }
   else if (show.trtc && feed.metro === 'down') { cls = 'warn'; txt = '捷運資料暫停'; tip = why + '，台北捷運列車先隱藏，臺鐵、高鐵不受影響。'; }
   else if ((show.tra && feed.tra === 'wait') || (show.trtc && feed.metro === 'wait')) { cls = 'wait'; txt = '連線中'; tip = '正在讀取即時資料。'; }
   el.className = 'feed ' + cls; el.querySelector('span').textContent = txt; el.title = tip; el.dataset.tip = railLocale.message?.(tip)||tip; el.hidden = false;
 }
 
-let ttTimer, ttBusy = false, example = null;
+let ttTimer, ttBusy = false, example = null, ttDay = serviceDate();
 const unpack = (sys,records) => window.railData.unpack(sys,records,id=>net.st[sys][id]?.[0] || id);
+function checkServiceDay() {
+  if (sim.on || ttBusy || ttDay === serviceDate()) return;
+  ttDay = serviceDate();
+  trains.tra = []; trains.thsr = [];
+  live.tra.clear(); live.traAt = 0;
+  if (follow && follow.sys !== 'trtc') select(null);
+  boardT = 0; lateT = -Infinity;
+  feed.tt = 'wait';
+  loadTimetables();
+}
 async function loadTimetables(ttTry = 0) {
   if (ttBusy) return;
-  if (ttTry && (document.hidden || sim.sample || !navigator.onLine)) {
+  if (document.hidden) {
+    document.addEventListener('visibilitychange', () => loadTimetables(ttTry), {once:true});
+    return;
+  }
+  if (ttTry && (sim.on || !navigator.onLine)) {
     ttTimer = setTimeout(() => loadTimetables(ttTry), 30000);
     return;
   }
   clearTimeout(ttTimer); ttBusy = true;
   if (feed.tt === 'down') feed.tt = 'wait';
-  const missing = ['tra','thsr'].filter(sys => !trains[sys].length);
+  const missing = ['tra','thsr'].filter(sys => show[sys] && !trains[sys].length);
   let fail;
+  const retries = {};
   try {
     await Promise.all(missing.map(async (sys,i) => {
       if (i) await new Promise(resolve => setTimeout(resolve,650));
+      if (!show[sys] || document.hidden) return;
       try { trains[sys] = unpack(sys,await dailyRows(sys)); }
-      catch (e) {
-        fail = e;
-        try {
-          const day = JSON.parse(localStorage.getItem('live-day-' + sys));
-          if (day?.date === serviceDate()) trains[sys] = unpack(sys,day.rows);
-        } catch {}
-      }
+      catch (e) { fail = e; retries[sys] = e.retryAt || 0; }
     }));
-    if (missing.some(sys => !trains[sys].length)) {
+    if (fail) {
       try {
-        if (!example) example = await (await fetch('/live/timetable.json', { signal:AbortSignal.timeout(6000) })).json();
+        example = await timetableSnapshot();
         if (example.date === serviceDate()) {
           for (const sys of missing) if (!trains[sys].length) trains[sys] = unpack(sys, example[sys]);
         }
@@ -133,42 +153,56 @@ async function loadTimetables(ttTry = 0) {
     }
   } finally { ttBusy = false; }
   feed.tt = trains.tra.length || trains.thsr.length ? 'ok' : 'down';
-  const absent = missing.filter(sys => !trains[sys].length);
+  const absent = ['tra','thsr'].filter(sys => show[sys] && !trains[sys].length);
+  if (absent.length && !fail) {
+    ttTimer = setTimeout(() => loadTimetables(ttTry),1000);
+    return;
+  }
   if (fail) {
-    feed.why = fail.limit ? 'limit' : fail.offline ? 'offline' : 'err';
+    feed.ttError = fail;
     if (absent.length) {
-      note((fail.limit ? '資料服務已達流量上限，' : '') + absent.map(sysLabel).join('、') + '時刻表暫時讀不到，稍後會重試');
-      ttTimer = setTimeout(() => loadTimetables(ttTry + 1), Math.min(300000, (fail.limit ? 120000 : 60000) * (ttTry + 1)));
+      note((fail.reason === 'budget' ? '省流模式，' : fail.limit ? '資料服務已達流量上限，' : '') + absent.map(sysLabel).join('、') + '時刻表暫時讀不到，稍後會重試');
+      const backoff = Math.min(300000, (fail.limit ? 120000 : 60000) * (ttTry + 1));
+      const retry = Math.min(...absent.map(sys => retries[sys] || 0)) - Date.now();
+      ttTimer = setTimeout(() => loadTimetables(ttTry + 1), Math.min(2147483647, Math.max(backoff,retry)));
     } else note('使用今天已儲存的時刻表');
   }
   feedUI();
-  if (feed.tt === 'down' || sim.sample) return;
+  if (sim.sample) return;
   if (ttTry && !fail) note('時刻表已恢復');
-  fromHash(); recentUI();
+  // 班表重試不可重開使用者已關閉的捷運圖層，或覆蓋手動調整的車站篩選。
+  if (!ttTry || /^#(?:tra|thsr)-\d+$/.test(location.hash) && !follow) fromHash();
+  else if (board.sys) { boardT = 0; renderBoard(); }
+  recentUI();
   if (document.activeElement === input) suggest();
   const qs = new URLSearchParams(location.search);
-  // 路線頁（/live/route/taipei-kaohsiung/）在 body 帶 data-trip="台北|高雄"，打開就查好這段
-  const tp = (qs.get('from') && qs.get('to')) ? [qs.get('from'), qs.get('to')] : (document.body.dataset.trip || '').split('|');
-  if (tp[0] && tp[1] && !location.hash) {
+  // 靜態路線頁的地圖連結與分享連結都使用同一組起訖站參數。
+  const tp = [qs.get('from'), qs.get('to')];
+  if (tp[0] && tp[1] && !location.hash && (!ttTry || tab === 'trip' &&
+      $('tFrom').value === railLocale.tr(tp[0]) && $('tTo').value === railLocale.tr(tp[1]))) {
     const time = qs.get('depart');
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) $('tWhen').value = time;
-    $('tFrom').value = railLocale.tr(tp[0]); $('tTo').value = railLocale.tr(tp[1]); setTab('trip'); runTrip();
-
+    $('tFrom').value = railLocale.tr(tp[0]); $('tTo').value = railLocale.tr(tp[1]); setTab('trip');
+    if (feed.tt === 'down') $('tripOut').textContent = mapText('今日時刻表暫時無法取得。','Today’s timetable is unavailable.','本日の時刻表を取得できません。');
+    else runTrip();
   }
 }
 async function pollTra() {
+  let retryAt = 0;
   try {
     const {stamp,rows,stale} = await readReports();
     live.tra = rows;
     live.traAt = stale ? 0 : stamp;
+    feed.traError = null;
     const was = feed.tra;
     feed.tra = !stamp ? 'down' : stale ? 'stale' : 'ok';
     feed.age = Math.max(0,Math.floor((Date.now()-stamp)/60000)) || 0;
     if (was === 'down' && feed.tra==='ok') note('即時資料已恢復');
     $('updated').textContent = !stamp?'即時資料暫停中':'資料時間 '+window.railData.localTime(stamp);
   } catch (e) {
-    if (feed.tra !== 'down') note(e.limit ? '即時資料的呼叫次數暫時達到上限，先依時刻表推算位置' : '臺鐵即時資料暫時讀不到，先依時刻表推算位置');
-    feed.tra = 'down'; feed.why = e.limit ? 'limit' : e.offline ? 'offline' : 'err';
+    retryAt = e.retryAt;
+    if (feed.tra !== 'down') note(e.limit && e.reason !== 'budget' ? '即時資料的呼叫次數暫時達到上限，先依時刻表推算位置' : '臺鐵即時資料暫時讀不到，先依時刻表推算位置');
+    feed.tra = 'down'; feed.traError = e;
     // 太久沒更新的誤點就不要再用，改回純時刻表推算
     if (Date.now() - live.traAt > 5 * 60e3) { live.tra = new Map(); live.traAt = 0; }
     $('updated').textContent = '即時資料暫停中';
@@ -176,26 +210,43 @@ async function pollTra() {
   lateT=-Infinity;
   feedUI();
   // 從榜單開啟晚點列車時，先取得回報再定位，避免因表訂已抵達而自動跳入回放。
-  if(!sim.on && !follow && /^#tra-\d+$/.test(location.hash)) fromHash();
+  if(!sim.on && !follow && !ttBusy && /^#tra-\d+$/.test(location.hash)) fromHash();
+  return retryAt;
 }
 async function pollMetro() {
+  let retryAt = 0;
   try {
     const metro = await api('/v2/Rail/Metro/LiveBoard/TRTC');
-    const at = Date.parse(metro[0]?.UpdateTime) || Date.now();
-    if (Date.now() - at > 180000) throw new Error('expired metro estimates');
-    live.metro = metro; live.metroAt = at; feed.metro = 'ok';
+    const now = Date.now();
+    const current = metro.filter(row => {
+      const at = row.reportedAt = timestamp(row.UpdateTime);
+      return at > now - 180000 && at <= now + 120000;
+    });
+    if (!current.length) throw new Error('expired metro estimates');
+    live.metro = current; live.metroAt = Math.max(...current.map(b => b.reportedAt)); feed.metro = 'ok';
+    feed.metroError = null;
   }
   catch (e) {
-    feed.metro = 'down'; feed.why = feed.why || (e.limit ? 'limit' : 'err');
+    retryAt = e.retryAt;
+    feed.metro = 'down'; feed.metroError = e;
     if (Date.now() - live.metroAt > 3 * 60e3) live.metro = [];   // 進站倒數過期就不畫捷運，免得亂跑
   }
   feedUI();
+  return retryAt;
 }
-async function pollAlerts() {
-  const msgs = [];
-  if (show.thsr) try { const a = await api('/v2/Rail/THSR/AlertInfo'); a.forEach(x => { if (x.Title && !/正常/.test(x.Title)) msgs.push('高鐵：' + x.Title); }); } catch (e) {}
-  if (show.tra && !sim.on && !document.hidden) try { const a = await api('/v3/Rail/TRA/Alert'); (a.Alerts || []).slice(0, 3).forEach(x => { if (x.Title && !/正常/.test(x.Title)) msgs.push('臺鐵：' + x.Title); }); } catch (e) {}
+function showAlerts() {
+  const msgs = sim.on ? [] : ['tra','thsr'].flatMap(sys => show[sys] && live.alerts[sys] || []);
   const el = $('alerts'); el.hidden = !msgs.length; el.textContent = msgs.join('　');
+}
+async function pollAlerts(sys) {
+  try {
+    const data = await api(sys === 'tra' ? '/v3/Rail/TRA/Alert' : '/v2/Rail/THSR/AlertInfo');
+    live.alerts[sys] = (data.Alerts || data).filter(x => x.Title && !/正常/.test(x.Title))
+      .slice(0,3).map(x => sysLabel(sys) + '：' + x.Title);
+  } catch (e) {
+    delete live.alerts[sys];
+    return e.retryAt;
+  } finally { showAlerts(); }
 }
 function note(t) { const el = $('note'); el.textContent = t; el.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => el.hidden = true, 6000); }
 
@@ -246,8 +297,10 @@ function metroSetup() {
 }
 function metroTrains() {
   const out = [], idx = id => (net.metro.lines[id.match(/^[A-Z]+/)[0]] || []).indexOf(id);
-  const el = (Date.now() - live.metroAt) / 1000;
+  const now = Date.now();
   for (const b of live.metro) {
+    const el = (now - b.reportedAt) / 1000;
+    if (el >= 180) continue;
     if (b.ServiceStatus !== 0 && b.ServiceStatus !== undefined) continue;
     const k = b.StationID, d = b.DestinationStationID || b.DestinationStaionID, line = b.LineID;
     if (!k || !d || k === d) continue;
@@ -691,12 +744,15 @@ function frame(ts) {
     live.tra.clear(); live.traAt = 0;
     if (feed.tra === 'ok') {feed.tra = 'stale'; feed.age=5;feedUI();}
   }
-  if (live.tra.size && ts >= expireAt) {
+  if (ts >= expireAt) {
     expireAt=ts+1000;
+    checkServiceDay();
     const clock=Date.now();
     for (const [no,r] of live.tra) if (!window.railData.fresh(r.time,clock)) live.tra.delete(no);
   }
-  if (live.metro.length && Date.now() - live.metroAt > 180000) live.metro = [];
+  if (live.metro.length && Date.now() - live.metroAt >= 180000) {
+    live.metro = []; feed.metro = 'down'; feedUI();
+  }
   const services = sim.sample || trains;
   if (show.tra) for (const t of services.tra) if ((t === follow || sim.on || live.tra.has(t.no) || live.traAt === 0 || withinWindow(t, now)) && place(t, now)) shown.push(t);
   if (show.thsr) for (const t of services.thsr) if (place(t, now)) shown.push(t);
@@ -777,7 +833,7 @@ function stats() {
   const tra = shown.filter(t => t.sys === 'tra'), late = tra.filter(t => t.live && t.delay >= 3);
   $('sTra').textContent = tra.length; $('sLate').textContent = sim.on || !show.tra || !live.tra.size ? '—' : late.length;
   $('sThsr').textContent = shown.filter(t => t.sys === 'thsr').length;
-  $('sTrtc').textContent = sim.on ? '—' : shown.filter(t => t.sys === 'trtc').length;
+  $('sTrtc').textContent = sim.on || !show.trtc || !live.metro.length ? '—' : shown.filter(t => t.sys === 'trtc').length;
   const [lon,lat] = follow ? unproj(follow.x, follow.y) : map.getCenter().toArray();
   window.liveScore?.scene(lon, lat, curSec(), follow?.sys === 'trtc');
   timeUI();
@@ -808,6 +864,7 @@ function timeUI() {
   $('tLive').textContent = sim.on ? '回到即時' : '● 即時';
   document.querySelectorAll('.speed button').forEach(b => b.classList.toggle('on', sim.on && +b.dataset.x === sim.x));
   document.body.classList.toggle('replay', sim.on);
+  if (sim.on && !$('alerts').hidden) showAlerts();
 }
 function setSim(sec, x = sim.x) { sim.on = true; sim.base = ((sec % 86400) + 86400) % 86400; sim.t0 = performance.now(); sim.x = x; boardT = 0; statT = 0; lateT=-Infinity; feedUI(); }
 function goLive() {
@@ -815,6 +872,7 @@ function goLive() {
   url.searchParams.delete('t'); url.searchParams.delete('x');
   history.replaceState(null, '', url);
   sim.on = false; sim.x = 1; boardT = 0; statT = 0; lateT=-Infinity;
+  checkServiceDay(); showAlerts();
   $('bList').scrollTop = 0;
   feedUI();
 }
@@ -825,7 +883,6 @@ const gameStops = {
   tra: ['7000','6250','6240','6230','6220','6210'],
   thsr: ['0990','1000','1010','1020','1030','1035','1040','1043','1047','1050','1060','1070']
 };
-const mapText=(zh,en,ja)=>railLocale.lang==='en'?en:railLocale.lang==='ja'?ja:zh;
 function gameLeg(t) {
   if(t.sys==='trtc'){
     if(t.segment?.length!==2 || !/^(R|G|BL|BR|O)$/.test(t.line))return null;
@@ -967,15 +1024,19 @@ function openMetro(id) {
   note('北捷 ' + name + ' · ' + id + (sim.on ? '（回放不含捷運列車）' : ''));
 }
 function fromHash() {
-  // 車站頁（/live/tra/hsinchu/）沒有指定 hash 時，直接打開那一站的動態
-  const hash = location.hash || (document.body.dataset.st ? '#st-' + document.body.dataset.st : '');
-  if (hash==='#delays' || hash==='#refund') {
+  const hash = location.hash;
+  if (hash==='#delays' || hash==='#refund' || hash==='#trip') {
     if (board.sys) closeBoard();
     if (follow) select(null);
-    setTab(hash==='#delays'?'late':'refund');
+    setTab(hash==='#delays'?'late':hash.slice(1));
     return;
   }
-  if (hash === '#taipei') { closeBoard(); select(null); map.flyTo({ center: [121.535, 25.05], zoom: 12.2, duration: 1200 }); return; }
+  if (hash === '#taipei') {
+    closeBoard(); select(null);
+    if (!show.trtc) $('t-trtc').click();
+    map.flyTo({ center: [121.535, 25.05], zoom: 12.2, duration: 1200 });
+    return;
+  }
   const metro = hash.match(/^#st-trtc-(\w+)$/);
   if (metro && net.st.trtc[metro[1]]) { openMetro(metro[1]); return; }
   const sm = hash.match(/^#st-(tra|thsr)-(\w+)$/);
@@ -1163,7 +1224,7 @@ function setTab(k) {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
   document.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.pane !== k);
   $('side').classList.toggle('wide', k !== 'info');
-  if (/^#(delays|refund)$/.test(location.hash) && k!==(location.hash==='#delays'?'late':'refund'))
+  if (/^#(delays|refund|trip)$/.test(location.hash) && k!==(location.hash==='#delays'?'late':location.hash.slice(1)))
     history.replaceState(null,'',location.pathname+location.search);
   if (k === 'late') { lateT = -Infinity; renderLate(); }
   if (innerWidth <= 760 && !$('music').hidden) $('music').classList.add('mini');
@@ -1173,11 +1234,47 @@ $('fRefund').onclick = () => { if (innerWidth <= 760) select(null); setTab('refu
 
 /* 查路線：兩站之間接下來的臺鐵、高鐵班次、時間、票價 */
 const mins = s => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} 小時 ${m % 60} 分` : `${m} 分`; };
+// 路線頁與查路線共用同一份參考票價，來回只存一筆。開啟分享連結不會自動補查票價。
+let fareIndex;
+const fareKey = ({sys,a,b}) => [sys,...[a,b].sort()].join('-');
 const fareCache = new Map();
-async function fare(sys, a, b) {
-  const k = sys + a + b;
-  if (!fareCache.has(k)) fareCache.set(k, api(sys === 'tra' ? `/v3/Rail/TRA/ODFare/${a}/to/${b}` : `/v2/Rail/THSR/ODFare/${a}/to/${b}`).then(d => sys === 'tra' ? d.ODFares : d).catch(() => { fareCache.delete(k); return null; }));
-  return fareCache.get(k);
+function referenceFare(index, row) {
+  const fare = index?.[fareKey(row)];
+  if (row.sys === 'thsr') return fare && {adult:fare.std, free:fare.free, biz:fare.biz};
+  const values = fare?.[row.t.code];
+  return values && {adult:values[0], half:values[1]};
+}
+// 只在按下查價按鈕時補查缺漏。重複查詢共用同一個 Promise，失敗時也保留冷卻期。
+function fetchFare(row, requested) {
+  const key = fareKey(row), saved = fareCache.get(key);
+  if (saved?.until > Date.now()) return saved.data;
+  if (!requested) return;
+  const [sys,a,b] = key.split('-');
+  const path = sys === 'tra' ? '/v3/Rail/TRA' : '/v2/Rail/THSR';
+  const entry = {until:Date.now()+120000};
+  entry.data = api(`${path}/ODFare/${a}/to/${b}`).then(data => {
+    const records = sys === 'tra' ? data?.ODFares : data;
+    if (!Array.isArray(records) || !records.length) return [];
+    entry.until = Date.now()+86400000;
+    return records;
+  }).catch(e => {
+    entry.until = Math.max(entry.until, e.retryAt || 0);
+    return [];
+  });
+  fareCache.set(key, entry);
+  return entry.data;
+}
+function ticketFare(records, row) {
+  if (row.sys === 'thsr') {
+    const g = c => records[0]?.Fares?.find(x => x.TicketType === 1 && x.FareClass === 1 && x.CabinClass === c)?.Price;
+    return {adult:g(1), free:g(3), biz:g(2)};
+  }
+  // 向 TDX 只查站碼較小到較大的方向，反向乘車時須對調順逆行。
+  const dir = row.a > row.b ? 1-row.t.dir : row.t.dir;
+  const options = records.filter(o => String(o.TrainType) === String(row.t.code)).sort((x,y) => x.TravelDistance-y.TravelDistance);
+  const match = options.find(o => o.Direction === dir) || options[0];
+  const g = k => match?.Fares?.find(x => x.TicketType === 1 && x.FareClass === k)?.Price;
+  return {adult:g(1), half:g(3)};
 }
 // 城市名對到臺鐵、高鐵站名不同的地方：高雄的高鐵站是左營，雲林的臺鐵大站是斗六
 const CITY_ST = { '高雄': { thsr: '左營' }, '雲林': { tra: '斗六' } };
@@ -1234,26 +1331,34 @@ async function runTrip() {
   const list = rows.filter(r => r.dur < Math.max(best[r.sys] * 2.5, best[r.sys] + 3600));
   if (!list.length) { out.innerHTML = `<p class="hint">接下來 6 小時沒有直達車。臺鐵、高鐵站名不同時（例如高鐵台中在烏日）可以試試看「高鐵」開頭的站名。</p>`; return; }
   remember({ k: 'trip', from: $('tFrom').value.trim(), to: $('tTo').value.trim(), label: `${$('tFrom').value.trim()}→${$('tTo').value.trim()}` });
-  const fares = {};
   const results = {rows:list, loading:true, route:{from:$('tFrom').value.trim(),to:$('tTo').value.trim(),depart:hm(from)}, source:(sim.on ? '回放 ' : '') + hm(from)};
   drawTrips(results, 'time', 'all');
   fitTrip(A, B);
-  await Promise.all([...new Set(list.map(r => r.sys))].map(async sys => {
-    fares[sys] = await fare(sys, A[sys], B[sys]);
-  }));
+  fareIndex ||= fetch('/live/fares.json', {signal:AbortSignal.timeout(6000)})
+    .then(r => r.ok ? r.json() : null).catch(() => null);
+  const index = await fareIndex;
   if (request !== tripRequest) return;
-  const price = r => {
-    const f = fares[r.sys]; if (!f) return null;
-    if (r.sys === 'thsr') { const o = f[0]; if (!o) return null; const g = c => o.Fares.find(x => x.TicketType === 1 && x.FareClass === 1 && x.CabinClass === c)?.Price; return { adult: g(1), free: g(3), biz: g(2) }; }
-    const c = f.filter(o => String(o.TrainType) === String(r.t.code) && o.Direction === r.t.dir).sort((x, y) => x.TravelDistance - y.TravelDistance)[0]
-      || f.filter(o => String(o.TrainType) === String(r.t.code)).sort((x, y) => x.TravelDistance - y.TravelDistance)[0];
-    if (!c) return null;
-    const g = k => c.Fares.find(x => x.TicketType === 1 && x.FareClass === k)?.Price;
-    return { adult: g(1), half: g(3), km: c.TravelDistance };
+  if (!index) fareIndex = null; // 暫時斷線時，下一次路線查詢再試一次靜態檔
+  for (const r of list) r.price = referenceFare(index, r);
+  const redraw = () => drawTrips(results, $('sortTrip')?.value || 'time', out.querySelector('[aria-pressed=true]')?.dataset.op || 'all');
+  results.lookup = async operator => {
+    results.loading = true;
+    if (operator) redraw();
+    const missing = list.filter(r => !Number.isFinite(r.price?.adult) && (!operator || operator === 'all' || r.sys === operator));
+    await Promise.all([...new Set(missing.map(r => r.sys))].map(async sys => {
+      const rows = missing.filter(r => r.sys === sys);
+      const records = await fetchFare(rows[0], !!operator);
+      if (!records) return;
+      for (const r of rows) {
+        r.price = ticketFare(records, r);
+        r.checked = true;
+      }
+    }));
+    if (request !== tripRequest) return;
+    results.loading = false;
+    redraw();
   };
-  list.forEach(r => r.price = price(r));
-  results.loading = false;
-  drawTrips(results, $('sortTrip')?.value || 'time', out.querySelector('[aria-pressed=true]')?.dataset.op || 'all');
+  await results.lookup(); // 初次顯示只套用已查過的票價
 }
 function drawTrips(results, sort, operator) {
   const {rows, loading, source} = results;
@@ -1269,7 +1374,7 @@ function drawTrips(results, sort, operator) {
   const cards = ordered.map(r => {
     const t = r.t, type = r.sys === 'tra' ? tTra(t) : ['#ff9a3c','高鐵'];
     const delay = r.delay > 0 ? `<strong class="journey-late">晚 ${r.delay} 分</strong>` : '';
-    const fareText = Number.isFinite(price(r)) ? `NT$ ${price(r).toLocaleString('en-US')}` : loading ? '查價中…' : '暫無票價';
+    const fareText = Number.isFinite(price(r)) ? `NT$ ${price(r).toLocaleString('en-US')}` : loading ? '查價中…' : r.checked ? '暫無票價' : '—';
     const alt = r.sys === 'tra' ? [['半票',r.price?.half]] : [['自由座',r.price?.free],['商務',r.price?.biz]];
     const fares = alt.filter(([,p])=>Number.isFinite(p)).map(([name,p]) => name+' '+p).join(' · ');
     const dep = r.dep + r.delay*60, arr = r.arr + r.delay*60;
@@ -1281,13 +1386,18 @@ function drawTrips(results, sort, operator) {
     </button></li>`;
   }).join('');
   const operators = [...new Set(rows.map(r => r.sys))];
+  const canCheck = !loading && filtered.some(r => !Number.isFinite(price(r)) && !r.checked);
+  const fareInfo = loading ? '正在查詢票價' : filtered.some(r => Number.isFinite(price(r)))
+    ? mapText('全票參考價','Indicative adult fares','大人運賃の目安') : canCheck ? '' : '暫無票價';
   $('tripOut').innerHTML = `<div class="sortbar">${controls}<select id="sortTrip" aria-label="班次排序">${ex('time','出發早')}${ex('fast','時間短')}${ex('fare','票價低')}</select></div>
-    <div class="trip-info"><p class="trip-source">${source}起 6 小時 · ${loading?'正在查詢票價':rows.some(r => !Number.isFinite(price(r)))?'部分票價尚未提供':'成人全票'}${rows.some(r => r.delay>0)?' · 已計入誤點':''}</p>
+    <div class="trip-info"><p class="trip-source">${source}起 6 小時${fareInfo?' · '+fareInfo:''}${rows.some(r => r.delay>0)?' · 已計入誤點':''}</p>
     <button type="button" id="tripShare">分享路線</button></div>
+    ${canCheck ? `<div class="sortbar"><button type="button" id="tripFare">${mapText('查詢未列出的票價','Look up missing fares','未表示の運賃を調べる')}</button></div>` : ''}
     <ol class="triplist">${cards}</ol>
     <p class="book">${operators.includes('tra') ? '<a href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip121/query" target="_blank" rel="noopener">臺鐵訂票</a>' : ''}${operators.includes('thsr') ? '<a href="https://irs.thsrc.com.tw/IMINT/" target="_blank" rel="noopener">高鐵訂票</a>' : ''}</p>
     <small class="bnote">票價與時刻以營運單位公告為準。選取未發車的班次會進入時刻表回放。</small>`;
   $('tripShare').onclick = () => shareMap(results.route.from + ' 至 ' + results.route.to, '', results.route);
+  if (canCheck) $('tripFare').onclick = () => results.lookup(operator);
   $('sortTrip').onchange = e => { drawTrips(results, e.target.value, operator); $('sortTrip').focus({preventScroll:true}); };
   document.querySelectorAll('#tripOut [data-op]').forEach(button => button.onclick = () => {
     drawTrips(results, sort, button.dataset.op);
@@ -1463,7 +1573,12 @@ $('mapShare').onclick = () => {
   if (stop && net?.st.trtc[stop]) return shareMap('北捷 '+net.st.trtc[stop][0],'st-trtc-'+stop);
   shareMap('列車即時地圖', location.hash==='#taipei'?'taipei':'');
 };
-for (const k of ['tra', 'thsr', 'trtc']) $('t-' + k).onchange = e => { show[k] = e.target.checked; setVisible(); if (follow && follow.sys === k && !show[k]) select(null); };
+for (const k of ['tra', 'thsr', 'trtc']) $('t-' + k).onchange = e => {
+  show[k] = e.target.checked;
+  setVisible(); showAlerts();
+  if (follow && follow.sys === k && !show[k]) select(null);
+  if (net && k !== 'trtc' && show[k] && !trains[k].length) loadTimetables();
+};
 /* 車站與車次共用搜尋。候選項保存系統別，避免同名站、同號車選錯。 */
 const input = $('q'), matches = $('matches');
 let choices = [], active = -1;
@@ -1630,29 +1745,35 @@ $('randomF').onclick = () => {
     if (sys !== 'trtc') return openBoard(sys,id);
     openMetro(id);
   });
-  window.liveTraffic?.attach(map, API, sim.on);
+  window.liveTraffic?.attach(map, sim.on);
   if (is3d) set3d(true);
   $('loading').hidden = true;
-  // 先載入班次，同一來源同時最多一筆請求。隱藏、離線和回放期間不輪詢。
-  await loadTimetables();
+  // 同一來源同時最多一筆請求。隱藏、離線和回放期間不輪詢。
   function schedule(fn, enabled, healthy, interval, initial) {
     let due = Date.now() + initial, busy = false, failures = 0;
     async function run() {
       if (busy || Date.now() < due || document.hidden || sim.on || !navigator.onLine || !enabled()) return;
       busy = true;
-      try { await fn(); }
+      let retryAt;
+      try { retryAt = await fn(); }
       finally {
         failures = healthy() ? 0 : failures + 1;
-        due = Date.now() + Math.min(interval * 2 ** Math.min(failures,3), Math.max(interval,300000));
+        due = Math.max(retryAt || 0,Date.now() + Math.min(interval * 2 ** Math.min(failures,3), Math.max(interval,300000)));
         busy = false;
       }
     }
     document.addEventListener('visibilitychange',run);
     window.addEventListener('online',run);
-    setTimeout(() => { run(); setInterval(run, 3000); }, initial);
+    if (!initial) run();
+    setInterval(run, 3000);
   }
-  schedule(pollTra, () => show.tra, () => feed.tra === 'ok', 60000, 350);
-  schedule(pollMetro, () => show.trtc, () => feed.metro === 'ok', 60000, 1150);
-  schedule(pollAlerts, () => (show.tra || show.thsr) && feed.tt === 'ok' && (!show.tra || feed.tra === 'ok'), () => true, 600000, 4500);
+  // 先讀臺鐵誤點。短暫查看地圖不查公告，北捷只在開啟圖層、定位到捷運站或選台北時更新。
+  schedule(pollTra, () => show.tra, () => feed.tra === 'ok', 60000, 0);
+  schedule(pollMetro, () => show.trtc, () => feed.metro === 'ok', 60000, 0);
+  for (const sys of ['tra','thsr']) {
+    schedule(() => pollAlerts(sys), () => show[sys] && feed.tt === 'ok' && (!show.tra || feed.tra === 'ok'),
+      () => true, 1800000, sys === 'tra' ? 75000 : 105000);
+  }
+  await loadTimetables();
 })();
 })();

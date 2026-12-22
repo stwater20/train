@@ -2,7 +2,7 @@
 
 透過 rail-api.sectools.tw（TDX 唯讀代理）抓臺鐵、高鐵的車站、路線站序與當天時刻表，
 整理成每站：中英文站名、地址、所在縣市、所屬路線與相鄰車站、一天停靠班數（分車種）、各方向首末班車。
-網頁本身仍即時讀資料；這份只是讓每個車站頁有自己的靜態內容（搜尋引擎看得到）。
+車站頁顯示靜態資訊，開啟地圖後才讀即時資料。
 
     python3 tools/build_live_stations.py          # 用快取（tools/.cache/live/）
     python3 tools/build_live_stations.py --fresh  # 重新下載

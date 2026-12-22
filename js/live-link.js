@@ -99,7 +99,7 @@ function startLiveLink(){
     const rain=forecast?await liveRain(trip):null;
     if(!dialog.open||S.phase!=='title'||loadingCab)return;
     dialog.close();
-    const previous=ENV, oldClock=BASE_CLOCK, oldSub=$('hSub').textContent;
+    const previous=ENV, oldClock=BASE_CLOCK;
     const time=at<5*3600||at>=19*3600?'night':at>=17*3600?'dusk':'morning';
     ENV=rain?ENVS.rain:ENVS[time];
     await startGame(false,{mode:auto?'tour':'regular',ride:mode==='ride',film:mode==='film',liveLink:true});
@@ -115,7 +115,7 @@ function startLiveLink(){
         BASE_CLOCK=oldClock;
         buildSchedule(DIFF.timeK,TRAIN,ENV);
         applyEnv();
-        $('hSub').textContent=oldSub;
+        setCabDescription();
       },{once:true,capture:true});
     }
     S.next=index+1;
@@ -142,7 +142,7 @@ function startLiveLink(){
       if($('filmLoop'))$('filmLoop').checked=false;
       document.querySelector('.scenic .film-info b').textContent=title+' · '+source;
     }
-    $('hSub').textContent=title+' · '+segment+' · '+source;
+    $('hSub').title=$('hSub').textContent=title+' · '+segment+' · '+source;
     const status=forecast&&rain===null?L('無法取得預報，依時段模擬','Forecast unavailable. Using time of day.','予報を取得できないため、時間帯を反映します。'):
       rain?L('預報有雨','Rain forecast','雨予報'):source;
     toast(title+' · '+status);

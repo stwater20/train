@@ -385,11 +385,15 @@ js/main.js        主迴圈與啟動
 `workers/rail-live/worker.js` 部署在 Cloudflare Worker `rail-live`，網址是 `https://rail-api.sectools.tw`。它是交通部 TDX 的唯讀代理：TDX 金鑰只存在 Worker 的密鑰（`TDX_CLIENT_ID`、`TDX_CLIENT_SECRET`），不會出現在網頁或 repo 裡。
 
 - 只轉送白名單裡的路徑，例如臺鐵 `/v3/Rail/TRA/TrainLiveBoard`（各車次目前所在車站與誤點）、捷運 `/v2/Rail/Metro/LiveBoard/TRTC`（各站進站倒數）、高鐵 `/v2/Rail/THSR/AlertInfo`，以及車站、路線形狀、每日時刻表等推算位置用的資料。
-- 臺鐵列車與北捷進站看板快取 60 秒，時刻表 30 分鐘，靜態路網一天。同一邊緣節點可共用快取，命中快取仍耗用 Worker 請求。TDX 回應 429 時該來源冷卻兩分鐘。上游失敗且有本機舊資料時會標記 `X-Cache: STALE`。
+- 臺鐵誤點和北捷進站看板各快取 60 秒。路網與單筆票價快取一天，臺鐵和高鐵的當日班表依台灣日期共用至午夜。無人使用時不抓班表。地圖和誤點榜優先使用瀏覽器或 `live/timetable.json` 中日期相符的班表。舊日期範例僅供標有日期的回放使用。日內臨時異動請以車站和官方公告為準。
+- 部署 `TdxGate` 後，各節點先查自己的快取，未命中時共用同一個 SQLite Durable Object。每個滾動 60 秒最多發出 5 筆資料請求，其中最後一筆保留給臺鐵誤點。上游回 429 時，所有 TDX 來源至少冷卻 120 秒，並遵守更長的 `Retry-After`。地圖、誤點榜和按需開啟的公車圖層會等到冷卻結束。雙北公車和國道使用獨立來源。
+- `/status/#services` 顯示當日各來源的次數與流量、本月合計與 80% 警示。依 [TDX 基礎服務](https://tdx.transportdata.tw/data-service/basic) 及[計費規則](https://tdx.transportdata.tw/pricing)估算每 1,500 次加上每 150 MB 各一點。優先採回應長度，缺少時採解壓後大小，失敗時仍計一次請求。只統計本站新代理送出的資料請求，與帳號實際餘額可能有差異。命中快取仍計入 Cloudflare Worker 請求數。
+- 完整月份的站內預算 `TDX_MONTHLY_POINTS` 預設 2.4 點。`TDX_PARTIAL_MONTH` 與 `TDX_PARTIAL_POINTS` 僅限制指定月份啟用後的額度。用當月剩餘預算按剩餘天數平均分配，每天台灣時間零時重算。先預留今日班表，再按小時逐步開放用量，避免清晨用完全天額度。高流量時地圖可能提早切換到時刻表推算。一般來源預留最後 20% 給臺鐵誤點與每日班表，預估不足時停止新查詢，仍可讀取有效快取。實際回應可能大於預估。
 - `/layers/freeway` 讀取高公局開放資料，`/layers/bus/<區域>` 讀取指定縣市或 `InterCity` 公路客運。區域採白名單。執行 `node tools/test_live_worker.mjs` 可離線檢查快取、合併請求、限流和資料解析。
 - 只允許 `https://train.sectools.tw` 與 localhost 跨站讀取；可用環境變數 `ALLOWED_ORIGINS`（逗號分隔）調整。
-- `GET /health` 回傳 `{"ok":true,"configured":true}` 表示金鑰已設定。
-- 改程式後，在 Cloudflare 後台 Workers 和 Pages → rail-live → 編輯程式碼，貼上新版再按部署。
+- `GET /health` 的 `configured` 表示兩項密鑰和共用物件均已設定，`shared` 表示已綁定物件。`GET /status` 只讀摘要，不會查 TDX。
+- GitHub Pages 與 Worker 分開部署。把 `workers/rail-live/wrangler.example.jsonc` 複製成同目錄的 `wrangler.jsonc`，填入既有 `train-service-status` 的 KV ID，確認現有網域、排程與預算設定。保留原有密鑰。首次部署使用 `new_sqlite_classes` 建立免費方案支援的 SQLite 物件。缺少綁定時代理會停止轉送 TDX 查詢。
+- 在該目錄先執行 `wrangler deploy --dry-run`，確認後以已登入的 Wrangler 執行 `wrangler deploy`。更新後檢查 `/health` 與 `/status` 的 `usage`。可在專案根目錄執行 `node tools/test_tdx_gate.mjs`、`node tools/test_status_worker.mjs` 進行離線驗證。
 
 ## 列車即時動態地圖 `/live/`
 
@@ -401,19 +405,20 @@ js/main.js        主迴圈與啟動
 - 追蹤：點一下列車就會跟著它（網址變成 `#tra-車次`，可以分享）；「追蹤視角」會把地圖轉成列車朝上、傾斜、拉近。「隨機跟一班車」挑一班來看。
 - 車站動態：搜尋車站名稱（或點地圖上的車站）列出接下來 4 小時每班車的開車時間、誤點、現在到哪，可篩對號／區間、順行／逆行；點一班車就在地圖上追蹤。網址 `#st-tra-1000`。最近查過的車站與車次存在 localStorage。
 - 時間軸：拖曳可依當天時刻表回放任何時段，1×／10×／60× 快轉（回放不含捷運）。深夜收班時會說明，並提供「從首班車開始看」「看早上 7:30 尖峰」。網址參數 `?t=07:30&x=10` 直接從那個時間回放。
-- 左側分頁：「查路線」輸入兩站列出接下來的臺鐵與高鐵直達班次、行車時間、票價（TDX ODFare，經 Worker 快取一天）與即時誤點，附訂票連結，網址 `?from=臺北&to=新竹`；「誤點榜」依即時誤點排序並估算準點率；「退費」整理臺鐵晚點賠償規約／基準表（2025 年 4 月備查版）與高鐵延誤退費規定，附官方條文連結。追蹤的臺鐵列車誤點 45 分以上會提示可能可退費。
+- 左側分頁：「查路線」輸入兩站列出接下來的臺鐵與高鐵直達班次、行車時間、參考票價（優先讀取靜態索引，缺價時按鈕補查）與即時誤點，附訂票連結，網址 `?from=臺北&to=新竹`；「誤點榜」依即時誤點排序並估算準點率；「退費」整理臺鐵晚點賠償規約／基準表（2025 年 4 月備查版）與高鐵延誤退費規定，附官方條文連結。追蹤的臺鐵列車誤點 45 分以上會提示可能可退費。
 - 右上角可切換淺色／深色（OpenFreeMap positron／dark），預設跟系統。
 - `#taipei` 直接看台北。
 
-- 路網：`python3 tools/build_live.py` 經上面的 Worker 抓臺鐵、高鐵、台北捷運的軌道形狀與車站，簡化成「頂點 + 邊」，車站貼到最近的頂點，產生 `live/net.json`（約 140 KB）。原始回應快取在 `tools/.cache/live/`（不進 repo），加 `--fresh` 重新下載。形狀資料在交會站斷開的地方（八堵、北新竹、竹中、臺東）會自動接起來。
+- 路網：`python3 tools/build_live.py --fresh` 經上面的 Worker 抓臺鐵、高鐵、台北捷運的軌道形狀與車站，簡化成「頂點 + 邊」，車站貼到最近的頂點，產生 `live/net.json`（約 140 KB）。原始回應快取在 `tools/.cache/live/`（不進 repo），省略 `--fresh` 時只讀快取。形狀資料在交會站斷開的地方（八堵、北新竹、竹中、臺東）會自動接起來。
 - 臺鐵：當天時刻表 + `TrainLiveBoard` 的誤點分鐘推算位置，約每分鐘更新。即時資料說已經通過的站，推算位置不會落在它之前。沒有即時資料的車次用虛線標示。
 - 高鐵：TDX 沒有逐班即時位置，只依當天時刻表推算。
 - 台北捷運：各站進站倒數往回推算（站間行駛與停站秒數來自 `S2STravelTime`），同一班車出現在多站看板上時合併成一班。
 - 頁面由 `tools/live_page.py` 產生（`build_pages.py` 會呼叫），地圖程式在 `js/live.js`、樣式在 `css/live.css`。
-- 車站頁：每個臺鐵、高鐵車站各有一頁（`/live/tra/hsinchu/`、`/live/thsr/hsinchu/`），打開就是同一張地圖並自動開啟那站的動態（`<body data-st="tra-1210">`），下方是該站的班次統計、首末班車、相鄰車站與常見問題。資料由 `python3 tools/build_live_stations.py`（加 `--fresh` 重抓）產生 `tools/live_stations.json`，要更新班次統計時再跑一次、再 `build_pages.py`。
-- 資料狀態燈：標題列的燈號顯示即時／延遲／暫停；TDX 呼叫次數達上限（Worker 回 502 `{status:429}`）時改用時刻表推算並自動重試，票價查不到也會提示。
+- 車站頁如 `/live/tra/hsinchu/`、`/live/thsr/hsinchu/` 只顯示班次統計、首末班、相鄰車站與常見問題。點選即時查詢才載入地圖並開啟該站看板。`python3 tools/build_live_stations.py --fresh` 更新 `tools/live_stations.json`，省略參數時只讀快取。
+- 地圖優先取得臺鐵誤點。選擇台北或開啟捷運圖層才載入北捷預報。兩種鐵路公告延後 75 秒和 105 秒讀取，之後每 30 分鐘更新。分頁隱藏或回放時暫停即時輪詢。狀態燈會提示延遲與限流，暫停時依當日班表推估。
 - 3D：右下「3D」切換真實地形（[AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) Terrarium 編碼，免金鑰）加山體陰影並傾斜地圖，遠看時地形加高才看得出中央山脈；網址 `?3d=1`。
-- 路線頁 `/live/route/<起>-<迄>/`（例如 `/live/route/taipei-kaohsiung/`）：以城市為單位（高雄＝臺鐵高雄站＋高鐵左營站、雲林＝臺鐵斗六站＋高鐵雲林站），並列高鐵、台鐵的票價、最快與一般行車時間、首末班、直達時刻表與 FAQ，標題直接帶票價和時間（搜尋「台北到高雄 火車／高鐵／台鐵」時看得到）；打開就在地圖「查路線」查好這段。資料 `tools/live_od.json` 由 `python3 tools/build_live_od.py` 產生（優先用定期時刻表標出每班車行駛日，Worker 沒開放 `GeneralTrainTimetable`／`GeneralTimetable` 時退回當天時刻表、文字改寫成「平日約」；票價每對查一次、每次間隔 3 秒），頁面在 `tools/live_route.py`。
+- 路線頁如 `/live/route/taipei-kaohsiung/` 直接顯示參考票價、行車時間、首末班與直達時刻表。點「查今天的班次」後，才開啟已填妥起訖站的即時地圖。
+- `python3 tools/build_live_od.py` 預設從 `tools/live_od.json` 離線產生雙向票價索引 `live/fares.json`。`--fresh` 更新班表並保留原價，`--refresh-fares 3` 最多補查三對票價。每次執行的下載間隔至少 15 秒，遇到錯誤即停止。最後執行 `python3 tools/build_pages.py` 重建三語頁面。
 - 地圖的「圖層」分開控制公車及國道路況，每次載入都從關閉開始。啟用後雙北公車優先直讀公開壓縮檔，無法解壓縮才交由 Worker。雙北與國道約每分鐘更新，其他地區透過 TDX 只讀取選定的一區，約每 90 秒更新。回放、電影視角和背景分頁暫停這兩個圖層。資料逾時會隱藏。國道路段未能對應官方線形時只顯示在清單。靜態索引的來源及產生方式見 `tools/build_live_traffic.py`。
 - 右上「配樂」可選三首原創曲或貼上 YouTube 連結。原創曲依音量和拍速控制車燈與沿線光暈，追蹤與電影視角皆可使用。「音樂光效」可獨立關閉，也遵循減少動態效果的系統設定。YouTube 以播放時間及 BPM 推算，可連點「跟拍」校正。原曲改版後執行 `python3 tools/live_dynamics.py` 從最終 MP3 產生音量資料，需有 ffmpeg 或 macOS afconvert。
 - 右上「工具」選單：火車駕駛模擬器與 SecTools.tw 的其他小工具（帶 utm），贊助連到 https://sectools.tw/support。

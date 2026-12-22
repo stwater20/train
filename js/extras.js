@@ -478,8 +478,7 @@ if(!trainUnlocked(TRAIN))configureTrain(TRAINS[ROUTE.key][0]);
 function pickTrain(t){
   if(!trainUnlocked(t))return;
   configureTrain(t);
-  const hs=document.getElementById('hSub');
-  if(hs) hs.textContent=(TRA_LINE?ROUTE.train:t.name)+' · '+stName(STATIONS[0])+' → '+stName(STATIONS.at(-1))+' · '+ROUTE.desc;
+  setCabDescription();
   if(typeof R3!=='undefined' && R3) R3.updateStopBoards();
   save('cabTrain_'+ROUTE.key,t.key);
   if(THSR){

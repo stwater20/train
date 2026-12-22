@@ -56,7 +56,7 @@
   const localFeeds = {Taipei:'blobbus', NewTaipei:'ntpcbus'};
   const snapshots = new Map(), failures = new Map();
   const source = k => 'traffic-' + k;
-  let map, api, freeways, routes, popup, replay = false, filming = false, enabled = false;
+  let map, freeways, routes, popup, replay = false, filming = false, enabled = false;
   const active = key => enabled && !replay && !filming && $('t-' + key).checked;
   const visible = key => active(key) && !document.hidden;
   function openPanel(open) {
@@ -274,14 +274,14 @@
     const recent = snapshots.get(id);
     if (recent?.until > Date.now()) return recent;
     const bucket = localFeeds[id], period = bucket || id === 'freeway' ? 60000 : 90000;
-    const path = api + '/layers/' + (id === 'freeway' ? id : 'bus/' + id);
+    const path = '/layers/' + (id === 'freeway' ? id : 'bus/' + id);
     try {
       let data;
       if (bucket && window.DecompressionStream) {
         try { data = await localBuses(bucket,signal); }
         catch (e) { if (signal.aborted || e.message === '達流量上限') throw e; }
       }
-      if (!data) data = await json(path,signal);
+      if (!data) data = await window.railData.api(path,signal);
       const value = {data,until:Date.now() + period};
       failures.delete(id);
       snapshots.delete(id);
@@ -290,7 +290,7 @@
       return value;
     } catch (error) {
       if (!signal.aborted) {
-        const until = Date.now() + (failed ? 300000 : 120000);
+        const until = Math.max(error.retryAt || 0, Date.now() + (failed ? 300000 : 120000));
         failures.set(id,{error,until});
       }
       throw error;
@@ -354,13 +354,13 @@
     } catch (e) {
       if (controller !== info.controller) return;
       const tdx = bus && !['Taipei','NewTaipei','Twin'].includes($('busArea').value);
-      info.issue = e.message === '達流量上限' ? e.message : tdx ? 'TDX 暫無回應' : '更新失敗';
+      info.issue = e.limit || e.message === '達流量上限' ? '達流量上限' : tdx ? 'TDX 暫無回應' : '更新失敗';
       if (info.data) render(key);
       else status(key,info.issue + '，' + Math.ceil(delay/60000) + ' 分鐘內重試');
     } finally {
       clearTimeout(timeout);
       if (controller === info.controller && visible(key)) {
-        info.next = setTimeout(()=>update(key),delay);
+        info.next = setTimeout(()=>update(key),Math.min(delay,2147483647));
         clearTimeout(info.expire);
         if (info.issue && info.matches?.length) {
           const expire = Math.max(...info.matches.map(r=>r.at)) + (bus ? 180000 : 300000);
@@ -461,8 +461,8 @@
   }
   window.liveTraffic = {
     dismiss() { openPanel(false); popup?.remove(); },
-    attach(m, base, sim) {
-      map = m; api = base; enabled = true; replay = sim; filming = !!window.liveFilm?.active;
+    attach(m, sim) {
+      map = m; enabled = true; replay = sim; filming = !!window.liveFilm?.active;
       // 只在使用者從查詢頁送出表單時開圖層。移除一次性條件，重新整理仍以鐵路為主。
       const url = new URL(location.href), q = url.searchParams, layer = q.get('layer');
       if (!sim && !filming && (layer === 'bus' || layer === 'freeway')) {

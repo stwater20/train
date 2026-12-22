@@ -30,6 +30,7 @@ function frame(now){
 }
 /* 頁面上固定的文字：[選擇器, 屬性, English, 日本語] */
 const STATIC_TEXT=[
+  ['#roSpeedLab','text','Speed','速度'],
   ['#bHelp','aria-label','How to drive','操作説明'], ['#bFull','aria-label','Full screen','全画面'],
   ['#clock','prev','Time','時刻'], ['#score','prev','Score','得点'],
   ['#view','aria-label','View from the cab','運転台からの前方視界'],
@@ -55,6 +56,14 @@ function applyStaticText(){
     else el.setAttribute(r[1],r[k]); });
   const err=document.getElementById('roErr'); if(err){ const lab=err.parentElement; lab.firstChild.textContent=L('','Stop error ','停止誤差 '); }
   // meta description 由 tools/build_pages.py 依語言與路線寫好，這裡不再改寫（以前會蓋成舊的通用文字）
+}
+function setCabDescription(){
+  const train=TRA_LINE?ROUTE.train:TRAIN.name;
+  const details=' · '+stName(STATIONS[0])+' → '+stName(STATIONS.at(-1))+' · '+ROUTE.desc;
+  const sub=$('hSub'), route=document.createElement('span');
+  route.textContent=details;
+  sub.replaceChildren(train,route);
+  sub.title=sub.textContent;
 }
 function boot(data){
   applyStaticText();
@@ -88,7 +97,7 @@ function boot(data){
   document.querySelector('.ld-logo').outerHTML=trainLogo.replace('<svg ','<svg class="ld-logo" ');
   if(data && data.S && typeof data.S==='object'){ S=Object.assign(fresh(),data.S); }
   $('hTitle').innerHTML=`<span>${ROUTE.title}</span><span>${LINE_NAME}</span><span>${REGION} ${LINE_NO}</span>`;
-  document.getElementById('hSub').textContent=(TRA_LINE?ROUTE.train:TRAIN.name)+' · '+stName(STATIONS[0])+' → '+stName(STATIONS[STATIONS.length-1])+' · '+ROUTE.desc;
+  setCabDescription();
   let autoTut=false; try{ autoTut=localStorage.getItem('cabAutoTut')==='1'; localStorage.removeItem('cabAutoTut'); }catch(e){}
   if(S.phase==='title') showOverlay('title');
   else if(S.phase==='end') showOverlay('end');

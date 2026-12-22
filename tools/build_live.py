@@ -23,23 +23,26 @@ SYSTEMS = {
 TRTC_COLORS = {'BL': '#0a6ebd', 'BR': '#c48c31', 'G': '#00845a', 'O': '#f5a818', 'R': '#e3002c'}
 
 
+next_call = 0
+
+
 def get(path, fresh=False):
-    CACHE.mkdir(parents=True, exist_ok=True)
+    """路網和車站工具預設離線。明確更新才上網，失敗立即停止。"""
+    global next_call
     f = CACHE / (path.strip('/').replace('/', '_') + '.json')
-    if f.exists() and not fresh:
+    if not fresh:
+        if not f.exists():
+            raise SystemExit(f'缺少快取 {f.name}。如需向 TDX 更新資料，請加 --fresh。')
         return json.loads(f.read_text(encoding='utf-8'))
-    for attempt in range(5):
-        try:
-            req = urllib.request.Request(API + path, headers={'User-Agent': 'train-sim-build', 'Origin': 'https://train.sectools.tw'})
-            raw = urllib.request.urlopen(req, timeout=90).read().decode('utf-8')
-            data = json.loads(raw)
-            f.write_text(raw, encoding='utf-8')
-            time.sleep(3)   # TDX 每秒呼叫次數有限制
-            return data
-        except Exception as e:
-            print('retry', path, e)
-            time.sleep(6 * (attempt + 1))
-    raise SystemExit('failed: ' + path)
+    time.sleep(max(0, next_call - time.monotonic()))
+    next_call = time.monotonic() + 15
+    req = urllib.request.Request(API + path, headers={'User-Agent': 'train-sim-build', 'Origin': 'https://train.sectools.tw'})
+    with urllib.request.urlopen(req, timeout=90) as response:
+        raw = response.read().decode('utf-8')
+    data = json.loads(raw)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    f.write_text(raw, encoding='utf-8')
+    return data
 
 
 def wkt(geom):

@@ -12,7 +12,8 @@
   const day=t=>dt(t).slice(0,10);
   const when=t=>t?dt(t).slice(5,16).replace('T',' ').replace('-','/'):'尚未取得';
   const recent={}, limit=new Map();
-  let rows={},checked=0,offline=false,tab='rail',busy=false;
+  let rows={},checked=0,offline=false,tab='rail',busy=false,usage,cooldown=0,unlockTimer;
+  const blocked=id=>Math.max(limit.get(id)||0,cooldown)>Date.now();
   const now=id=>rows[id]?.now;
   function state(id) {
     const s=now(id);
@@ -31,7 +32,7 @@
   }
   function inspect(id) {
     const s=now(id);
-    const disabled=(limit.get(id)||0)>Date.now();
+    const disabled=blocked(id);
     const stale=state(id)==='unknown'&&s;
     return '<div class="inspect"><span><b>'+names[id]+'</b> · '+(stale?'先前紀錄':labels[state(id)])+'<small>檢查 '+when(s?.at)+(s?.timeAt?'　來源 '+when(s.timeAt):'')+'</small></span>'+
       (id==='site'?'':'<button class="load" data-id="'+id+'" '+(disabled?'disabled':'')+'>'+(disabled?'稍後再查':'查最新')+'</button>')+'</div>';
@@ -70,6 +71,46 @@
   function color(d){return !d?'none':d.issue?tone(d.issue):d.ok===d.n?'good':'grey'}
   function metric(d){
     return d?d.ok+' / '+d.n+' 次讀取正常'+(d.issue?' · '+labels[d.issue]:d.n>d.ok?' · 含空班次':''):'沒有檢查紀錄';
+  }
+  // 用量只讀狀態摘要。舊版服務沒有此欄時，不顯示估算值。
+  const budget=document.createElement('div');
+  $('services').querySelector('.helper').before(budget);
+  const lang=document.documentElement.lang;
+  const local=(zh,en,ja)=>lang==='en'?en:lang==='ja'?ja:zh;
+  const amount=n=>n.toLocaleString(lang,{maximumFractionDigits:4});
+  const count=n=>Number.isFinite(n)&&n>=0;
+  function budgetView(u) {
+    if (!u || u.day!==day(Date.now()) || ![u.today,u.month].every(p=>count(p?.points)&&count(p.budget)&&count(p.calls)&&count(p.bytes))) return '';
+    const pct=p=>p.budget?Math.floor(100*p.points/p.budget+1e-9):null;
+    const warn=p=>!p.budget||pct(p)>=80;
+    const pause=u.mode==='paused'||u.cooldownUntil>Date.now();
+    const high=warn(u.today)||warn(u.month);
+    const label=pause?local('暫停更新','Updates paused','更新を一時停止中'):
+      u.mode==='saving'?local('省流模式','Saving data','通信量を節約中'):
+      high?local('用量偏高','High usage','使用量が多くなっています'):local('正常','Normal','通常');
+    const meter=(p,title)=>`<span class="budget-meter ${warn(p)?'amber':'good'}"><span>${title}</span><b>${p.budget?pct(p)+'%':'—'}</b>
+        <i aria-hidden="true" style="--used:${Math.min(100,pct(p)||0)}%"></i></span>`;
+    const title=local('TDX 站內預算','Site TDX budget','当サイトの TDX 利用枠');
+    const today=local('今天','Today','今日'), month=local('本月','Month','今月');
+    const units=local('點','pts','pt');
+    const volume=n=>n<1000?n+' B':n<1e6?amount(Math.round(n/10)/100)+' kB':amount(Math.round(n/1e4)/100)+' MB';
+    const traffic=p=>`<td>${amount(p.calls)}</td><td>${volume(p.bytes)}</td>`;
+    const row=(p,name)=>`<tr><th scope="row">${name}<small>${amount(p.points)} / ${amount(p.budget)} ${units}</small></th>${traffic(p)}</tr>`;
+    const extra={bus:local('公車','Buses','バス'),fare:local('票價','Fares','運賃'),other:local('其他','Other','その他')};
+    const sources=Object.entries(u.today.bySource||{}).filter(([k,p])=>(Object.hasOwn(names,k)||Object.hasOwn(extra,k))&&
+      count(p?.calls)&&p.calls&&count(p.bytes)).sort((a,b)=>b[1].calls-a[1].calls);
+    const since=Number.isFinite(u.since)&&u.since>0&&u.since<=Date.now()+60000?
+      local('統計起點','Tracking since','集計開始')+' '+dt(u.since).slice(0,16).replace('T',' ')+' UTC+8':'';
+    const note=local('僅估算本站查詢用量，實際餘額請以 TDX 會員中心為準。','Estimates cover requests from this site. Check TDX for the official balance.','当サイトの通信量に基づく推定値です。実際の残高は TDX 会員ページでご確認ください。');
+    return `<details class="box" id="tdx-budget" data-original>
+      <summary><span class="budget-heading"><b>${title}</b>${tag(pause||high||u.mode==='saving'?'amber':'good',label)}</span>
+        ${meter(u.today,today)}${meter(u.month,month)}${arrow}</summary>
+      <div class="budget-breakdown"><table>
+        <thead><tr><th>${local('估計用量／預算','Est. use / budget','推定使用量／利用枠')}</th><th>${local('請求次數','Requests','リクエスト数')}</th><th>${local('傳輸量','Data','通信量')}</th></tr></thead>
+        <tbody>${row(u.today,today)}${row(u.month,month)}</tbody>
+        ${sources.length?'<tbody><tr><th colspan="3">'+local('今天各來源用量','Today by source','今日の内訳')+'</th></tr>'+
+          sources.map(([k,p])=>'<tr><th scope="row">'+html(extra[k]||window.railLocale?.tr(names[k])||names[k])+'</th>'+traffic(p)+'</tr>').join('')+'</tbody>':''}
+      </table><p>${note}<span>${since}</span></p></div></details>`;
   }
   function source(id) {
     const s=state(id), d=rows[id]?.days||{}, dates=getDays(30);
@@ -123,15 +164,20 @@
       sub=state('delay')==='ok'?'臺鐵 '+d.major+' 班晚 10 分鐘以上，資料時間 '+when(d.timeAt)+'。':
         offline?'仍可前往下方的官方網站。':'公告顯示全線狀況，個別車次仍可能誤點。';
     }
-    const query=tab==='rail' && !offline && ['unknown','stale'].includes(state('delay')) && !(limit.get('delay')>Date.now())
+    const query=tab==='rail' && !offline && ['unknown','stale'].includes(state('delay')) && !blocked('delay')
       ? '<button class="quick" data-id="delay">查最新臺鐵誤點</button>' : '';
     $('overview').innerHTML='<div class="banner '+level+'"><div class="signal" aria-hidden="true"><i></i><i></i><i></i></div><div><strong>'+headline+'</strong><p>'+sub+'</p>'+query+'</div></div>';
     $('at').textContent=checked?'摘要讀取 '+when(checked)+' · 台灣時間':'暫時無法取得摘要';
     $('operators').innerHTML=Object.keys(operators).map(operator).join('');
+    budget.innerHTML=budgetView(usage);
     $('components').innerHTML=Object.keys(names).map(source).join('');
     history();
     for(const id of expanded) if($(id)) $(id).open=true;
     if (restore) document.querySelector('#'+restore)?.focus({preventScroll:true});
+    if(focus?.closest('#tdx-budget')) $('tdx-budget')?.querySelector('summary').focus({preventScroll:true});
+    clearTimeout(unlockTimer);
+    const waits=[...limit.values(),cooldown].filter(t=>t>Date.now());
+    if(waits.length) unlockTimer=setTimeout(render,Math.min(2147483647,Math.min(...waits)-Date.now()+1));
   }
   function change(){
     tab=['services','history'].includes(location.hash.slice(1))?location.hash.slice(1):'rail';
@@ -148,7 +194,10 @@
   }
   async function request(path){
     const r=await fetch(API+path,{signal:AbortSignal.timeout(13500)});
-    if(!r.ok) throw new Error('unavailable');
+    if(!r.ok) {
+      const data=await r.json().catch(()=>({}));
+      throw Object.assign(new Error('unavailable'),{retryAfter:data?.retryAfter||Number(r.headers.get('Retry-After'))});
+    }
     return r.json();
   }
   async function read(){
@@ -158,11 +207,12 @@
     try{
       const data=await request('');
       if (!data.rows?.site || !data.at) throw new Error('invalid summary');
-      rows=data.rows; checked=data.at; offline=false;
+      rows=data.rows; checked=data.at; offline=false; usage=data.usage;
+      if(count(usage?.cooldownUntil))cooldown=usage.cooldownUntil;
       for (const [id,s] of Object.entries(recent)) if (rows[id] && s.at>(now(id)?.at||0)) rows[id].now=s;
       showError(data.missing?'部分歷史紀錄暫時無法讀取。':'');
     }catch{
-      offline=true;showError('暫時連不上狀態服務。請稍後重新整理，或直接查看下方的官方資訊。');
+      offline=true;usage=undefined;showError('暫時連不上狀態服務。請稍後重新整理，或直接查看下方的官方資訊。');
     }finally{busy=false;$('refresh').disabled=false;render()}
   }
   document.addEventListener('click',async e=>{
@@ -170,24 +220,26 @@
     if(!b||b.disabled)return;
     const id=b.dataset.id;
     const openDelays=b.classList.contains('quick');
-    if(limit.get(id)>Date.now())return;
+    if(blocked(id))return;
     limit.set(id,Date.now()+60000);
     b.disabled=true;b.textContent='查詢中';
+    let retry;
     try{
       const s=await request('/'+id);
+      retry=s.retryAfter;
       if(!s.at||!labels[s.state])throw new Error();
       recent[id]=s;
       (rows[id]||={days:{}}).now=s;
       if(!offline)showError('');
-      if(s.state==='limit')limit.set(id,Date.now()+120000);
-    } catch { showError(names[id]+'暫時查不到，稍後可重新查詢。'); }
+      if(!retry&&s.state==='limit')retry=120;
+    } catch (e) { retry=e.retryAfter||retry;showError(names[id]+'暫時查不到，稍後可重新查詢。'); }
+    if(count(retry))limit.set(id,Math.max(limit.get(id),Date.now()+retry*1000));
     render();
     if (openDelays && tab==='rail') {
       $('op-tra').open=true;
       $('op-tra').scrollIntoView({block:'nearest'});
       $('op-tra').querySelector('summary').focus({preventScroll:true});
     }
-    setTimeout(()=>{document.querySelectorAll('button[data-id="'+id+'"]').forEach(el=>{el.disabled=false;el.textContent='查最新'})},Math.max(0,limit.get(id)-Date.now()));
   });
   function point(strip,i) {
     i=Math.max(0,Math.min(i,29));

@@ -18,8 +18,8 @@ body.playing{background:#0a1116;--line:#33434b;--muted:#9eafb7;--amber:#ffc368;-
  .playing #gauge{width:min(100%,var(--height) - 85px)}
  .playing .console .readouts{background:#283a44;grid-template-rows:1.13fr 1fr 1fr auto}
  .playing .ro{gap:1px;padding-block:3px;background:#0b171f}
- .playing .ro:nth-child(-n+2){background:#10242e}
- .playing .ro:first-child{border-left:3px solid #ffc368}
+ .playing .ro:nth-child(-n+3){background:#10242e}
+ .playing .ro:has(#roNext){border-left:3px solid #ffc368}
  .playing .ro .lab{font-weight:600;color:#afc1ca;font-size:12px;letter-spacing:.03em}
  .playing #roNext{font-size:clamp(18px,1.8vw,26px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .playing .ro .dig{font-size:22px;font-weight:600}
@@ -32,12 +32,49 @@ body.playing{background:#0a1116;--line:#33434b;--muted:#9eafb7;--amber:#ffc368;-
  .playing .notch{font-size:12px;font-weight:600}
  .playing .notch.on{background:#ffd184;color:#191404}
 }
+.readouts .speed-cell{display:none}
+/* 平板有完整的駕駛台，把時速放回控制台，保留整個前窗。 */
+@media(min-width:641px) and (max-width:1050px) and (min-height:501px){
+ body.playing .top{gap:10px}
+ body.playing .top .brand{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:9px;row-gap:1px;flex:1}
+ body.playing #cabHome svg{width:34px}
+ body.playing .brand h1{font-size:18px}
+ body.playing #hSub{margin:0;font-size:12px}
+ body.playing #hSub span{display:none}
+ body.playing .meters{gap:6px}
+ body.playing .meter{margin:0;padding-left:8px}
+ body.playing .meter b{font-size:19px}
+ body.playing #bHelp span{display:none}
+ body.playing #bHelp{padding-inline:7px}
+ body.playing:not(.tour) .stage .hud{display:none}
+ .playing .console .readouts{grid-template-columns:repeat(12,minmax(0,1fr))}
+ .playing .readouts .ro:not(.full){grid-column:span 3}
+ .playing .readouts .ro.span2{grid-column:span 6}
+ .playing .readouts .ro.speed-cell{display:grid;border-left:3px solid var(--amber)}
+ .playing .readouts #roSpeed{font-size:26px;line-height:1.03}
+ .playing .readouts .ro:has(#roNext){grid-column:span 5;border:0}
+ .playing .readouts .ro:has(#roDist){grid-column:span 4}
+ .playing .readouts .ro:has(#roSig){grid-column:span 4}
+ .playing .readouts .ro:has(#roAhead){grid-column:span 5}
+}
 @media(min-width:641px) and (max-width:940px) and (min-height:501px){
  .playing .ro .dig{font-size:18px}
  .playing .ro .lab,.playing .pill{font-size:10px}
  .playing .ro .ahead{font-size:11px}
 }
+@media(min-width:641px) and (max-width:725px) and (min-height:501px){
+ body.playing .console{grid-template-columns:minmax(0,1fr) 222px}
+ body.playing .controls{grid-template-columns:38px minmax(0,1fr);gap:5px}
+ body.playing .controls .btn{font-size:13px}
+ .playing .readouts .ro{padding-inline:4px}
+ .playing .readouts .lamp{font-size:15px;gap:4px}
+ .playing .readouts .ro .dig.xl{font-size:18px}
+}
 @media(max-width:640px) and (orientation:portrait){
+ body.playing .brand{flex:1;container-type:inline-size}
+ @container (min-width:90px){
+   body.playing .brand #hTitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ }
  body.playing:not(.tour) .stage{--hud-height:108px}
  body.playing:not(.tour) .stage :is(#view,#fx){height:calc(100% - var(--hud-height))}
  body.playing:not(.tour) .stage .hud{inset:auto 0 0;border-radius:0;height:var(--hud-height);justify-content:center;border-width:1px 0 0;padding:5px 11px}

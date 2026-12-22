@@ -1,9 +1,10 @@
 """Static railway reference pages. The status page also works without MapLibre."""
 from pathlib import Path
 from html import escape as esc
+from live_page import timetable_attr
 import json
 
-REV = '2026122101'
+REV = '2026122204'
 SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg>'
 
 def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.jpg',schema=None):
@@ -23,7 +24,7 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
         nav+=f'<a href="/{slug}/"{current}>{name}</a>'
     data_js=f'<script defer src="/js/rail-data.js?v={REV}"></script>' if kind=='rail-delays' else ''
     html=f'''<!doctype html>
-<html lang="zh-Hant"><head>
+<html lang="zh-Hant"{timetable_attr(root) if kind=='rail-delays' else ''}><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">

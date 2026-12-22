@@ -1,3 +1,6 @@
 .claude/
 .DS_Store
 tools/.cache/
+.wrangler/
+workers/rail-live/wrangler.jsonc
+workers/rail-live/.dev.vars*

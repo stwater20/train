@@ -1,17 +1,10 @@
-/* rail-live：TDX 運輸資料流通服務的唯讀代理（Cloudflare Worker）
- *
- * 金鑰不放在網頁裡。Worker 用環境變數 TDX_CLIENT_ID、TDX_CLIENT_SECRET（Cloudflare 後台設成「密鑰 Secret」）
- * 向 TDX 換 access token，再依白名單抓資料。快取由同一邊緣節點共用，
- * 命中快取仍會計入 Worker 請求。上游限流時暫停該來源，避免連續重送。
- *
- * 用法：GET https://<worker>/v3/Rail/TRA/TrainLiveBoard
- *      GET https://<worker>/v2/Rail/Metro/LiveBoard/TRTC
- *      GET https://<worker>/health
- * 只接受白名單裡的路徑；查詢參數只保留 $select、$filter、$top，其餘丟掉（避免被拿來繞快取）。
+/* rail-live: browser -> edge cache -> singleton TdxGate -> TDX.
+ * Taipei/New Taipei bus and freeway layers bypass TDX entirely.
+ * The public API accepts fixed datasets only. Never fall back to an
+ * unmetered upstream call if the binding is missing or unavailable.
  */
-
-const TDX = 'https://tdx.transportdata.tw';
-const TOKEN_URL = TDX + '/auth/realms/TDXConnect/protocol/openid-connect/token';
+import { sources, sourceNames, dayTW } from './tdx.js';
+export { TdxGate } from './tdx.js';
 const METRO = 'TRTC|KRTC|TYMC|KLRT|NTMC|NTALRT|NTDLRT|NTRT';
 
 // [路徑正規式, 快取秒數]
@@ -28,23 +21,23 @@ const ROUTES = [
   [/^\/v2\/Rail\/THSR\/AlertInfo$/, 600],
   [new RegExp(`^/v2/Rail/Metro/Alert/(${METRO})$`), 120],
   // 每日時刻表（推算位置用）
-  [/^\/v3\/Rail\/TRA\/DailyTrainTimetable\/Today$/, 1800],
-  [/^\/v2\/Rail\/THSR\/DailyTimetable\/Today$/, 1800],
+  [/^\/v3\/Rail\/TRA\/DailyTrainTimetable\/Today$/, 86400],
+  [/^\/v2\/Rail\/THSR\/DailyTimetable\/Today$/, 86400],
   // 定期時刻表（路線頁用：每班車的行駛日；只在產生網站時抓）
   [/^\/v3\/Rail\/TRA\/GeneralTrainTimetable$/, 86400],
   [/^\/v2\/Rail\/THSR\/GeneralTimetable$/, 86400],
   // 起訖站票價（查路線用）
-  [/^\/v3\/Rail\/TRA\/ODFare\/\w+\/to\/\w+$/, 86400],
-  [/^\/v2\/Rail\/THSR\/ODFare\/\w+\/to\/\w+$/, 86400],
+  [/^\/v3\/Rail\/TRA\/ODFare\/\d{4}\/to\/\d{4}$/, 86400],
+  [/^\/v2\/Rail\/THSR\/ODFare\/\d{4}\/to\/\d{4}$/, 86400],
   // 靜態：車站、路線形狀、站序、站間時間
   [/^\/v3\/Rail\/TRA\/(Station|Line|StationOfLine|Shape)$/, 86400],
   [/^\/v2\/Rail\/THSR\/(Station|Shape)$/, 86400],
   [new RegExp(`^/v2/Rail/Metro/(Station|Line|StationOfLine|Shape|S2STravelTime|Frequency)/(${METRO})$`), 86400],
 ];
-const KEEP = ['$select', '$filter', '$top'];
+
 // 第一層快取：同一個 isolate 的記憶體（workers.dev 上 Cache API 不作用，靠這層擋住重複呼叫）
 const MEM = new Map();
-let TOKEN = null;
+
 
 function cors(req, env) {
   const origin = req.headers.get('Origin') || '';
@@ -53,33 +46,23 @@ function cors(req, env) {
   return {
     'Access-Control-Allow-Origin': ok ? origin : allowed[0],
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Expose-Headers': 'Retry-After, X-Cache',
     'Vary': 'Origin',
   };
 }
 
-async function token(env, ctx) {
-  if (TOKEN && TOKEN.exp > Date.now()) return TOKEN.value;
-  const cache = caches.default;
-  const key = new Request('https://rail-live.internal/token');
-  const hit = await cache.match(key);
-  if (hit) {
-    const value = (await hit.json()).access_token;
-    TOKEN = { value, exp: Date.now() + 30 * 60e3 };
-    return value;
+function gate(env,path,ttl=0) {
+  const ns=env.TDX_GATE;
+  return ns.get(ns.idFromName('rail-live')).fetch('https://tdx.internal'+path+'?ttl='+ttl);
+}
+async function shared(env,path,ttl) {
+  const res=await gate(env,path,ttl);
+  if(!res.ok) {
+    const err=await res.json();
+    throw Object.assign(new Error('TDX unavailable'),{status:err.status,reason:err.reason,
+      retry:Number(res.headers.get('Retry-After'))||60});
   }
-  if (!env.TDX_CLIENT_ID || !env.TDX_CLIENT_SECRET) throw new Error('missing TDX_CLIENT_ID / TDX_CLIENT_SECRET');
-  const res = await fetch(TOKEN_URL, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: env.TDX_CLIENT_ID, client_secret: env.TDX_CLIENT_SECRET }),
-  });
-  if (!res.ok) throw new Error('token ' + res.status);
-  const data = await res.json();
-  // token 有效一天；提早 10 分鐘換新
-  const ttl = Math.max(60, (data.expires_in || 86400) - 600);
-  TOKEN = { value: data.access_token, exp: Date.now() + ttl * 1000 };
-  ctx.waitUntil(cache.put(key, new Response(JSON.stringify({ access_token: data.access_token }), { headers: { 'Cache-Control': `max-age=${ttl}` } })));
-  return data.access_token;
+  return res;
 }
 
 // 地圖圖層使用固定來源、固定欄位。查詢字串不會建立新的上游請求。
@@ -94,17 +77,17 @@ function time(value) {
   return Date.parse(/[Zz]|[+-]\d\d:?\d\d$/.test(s) ? s : s + '+08:00') || null;
 }
 
-async function getData(url, auth) {
+async function getData(url) {
   // 上游 .gz 也可能被 CDN 長時間快取。時效只由下方共用的圖層快取控制。
-  const res = await fetch(url, { cache:'no-store', headers:auth ? { authorization:'Bearer ' + auth } : {},
+  const res = await fetch(url, { cache:'no-store',
     signal:AbortSignal.timeout(10500) });
   if (!res.ok) throw new Error(String(res.status));
   return res;
 }
 
-async function busFeed(city, env, ctx) {
+async function busFeed(city, env, ttl) {
   const local = city === 'Taipei' || city === 'NewTaipei';
-  let data, updated, source;
+  let data, updated, source, expires;
   if (local) {
     const bucket = city === 'Taipei' ? 'blobbus' : 'ntpcbus';
     const r = await getData('https://tcgbusfs.blob.core.windows.net/' + bucket + '/GetBusData.gz');
@@ -117,8 +100,9 @@ async function busFeed(city, env, ctx) {
     source = 'TaipeiBus';
   } else {
     const path = city === 'InterCity' ? 'InterCity' : 'City/' + city;
-    const url = TDX + '/api/basic/v2/Bus/RealTimeByFrequency/' + path + '?$format=JSON';
-    data = await (await getData(url, await token(env, ctx))).json();
+    const response=await shared(env, '/v2/Bus/RealTimeByFrequency/'+path,ttl);
+    expires=Number(response.headers.get('X-Until'));
+    data=await response.json();
     source = 'TDX';
   }
   if (!Array.isArray(data)) throw new Error('invalid bus feed');
@@ -135,7 +119,7 @@ async function busFeed(city, env, ctx) {
     items.push({ id, route:String(b.RouteID), line:b.RouteName?.Zh_tw || '',
       dir:num(local ? b.GoBack : b.Direction), lon, lat, az:num(b.Azimuth), speed:num(b.Speed), at });
   }
-  return { source, updated:updated || null, items };
+  return { source, updated:updated || null, items, expires };
 }
 
 async function freewayFeed() {
@@ -160,15 +144,20 @@ async function layer(url, env, ctx, head) {
   const city = url.pathname.match(/^\/layers\/bus\/([A-Za-z]+)$/)?.[1];
   if (!freeway && !CITIES.has(city)) return new Response('not found', {status:404, headers:head});
   const ttl = freeway || city === 'Taipei' || city === 'NewTaipei' ? 55 : 85;
-  const key = new Request(url.origin + url.pathname + '?v=2');
+  const key = new Request(url.origin + url.pathname + '?v=3');
   const cache = caches.default;
   let hit = await cache.match(key);
-  if (!hit) {
+  if (!hit || +hit.headers.get('X-Until')<=Date.now()) {
     if (!pending.has(key.url)) {
-      const request = (freeway ? freewayFeed() : busFeed(city, env, ctx))
-        .then(data => Response.json(data, {headers:{'Cache-Control':'public, max-age=' + ttl}}))
-        .catch(error => Response.json({error:'upstream', status:Number(error.message) || 502},
-          {status:503, headers:{'Cache-Control':'public, max-age=' + (error.message === '429' ? 120 : 60)}}))
+      const request = (freeway ? freewayFeed() : busFeed(city, env, ttl))
+        .then(({expires=Date.now()+ttl*1000,...data}) => Response.json(data, {headers:{
+          'X-Until':String(expires),'Cache-Control':'public, max-age='+left(expires)}}))
+        .catch(error => {
+          const retry=error.retry||60;
+          return Response.json({error:'upstream',status:error.status||502,reason:error.reason||'upstream'},
+            {status:error.status===429?429:503,headers:{'Cache-Control':'public, max-age='+retry,
+              'X-Until':String(Date.now()+retry*1000)}});
+        })
         .then(r => { ctx.waitUntil(cache.put(key, r.clone())); return r; })
         .finally(() => pending.delete(key.url));
       pending.set(key.url, request);
@@ -177,46 +166,43 @@ async function layer(url, env, ctx, head) {
   }
   const response = new Response(hit.body, hit);
   for (const [k,v] of Object.entries(head)) response.headers.set(k,v);
-  response.headers.set('Cache-Control',hit.ok ? 'private, max-age=30' : 'no-store');
+  const age=Math.floor((Number(hit.headers.get('X-Until'))-Date.now())/1000);
+  response.headers.set('Cache-Control',hit.ok ? 'private, max-age='+Math.max(0,Math.min(30,age)) : 'no-store');
+  if(!hit.ok)response.headers.set('Retry-After',String(left(+hit.headers.get('X-Until'))));
   return response;
 }
+const left = exp => Math.max(1,Math.ceil((exp-Date.now())/1000));
 // 同一個 isolate 內只讓第一個訪客更新資料。其他訪客等同一份文字，避免共用串流。
-async function railData(key, upstream, ttl, env, ctx) {
-  let body, error = 0;
-  const hit = await caches.default.match(key);
-  if (hit) {
-    error = Number(hit.headers.get('X-Upstream-Error'));
-    if (!error) body = await hit.text();
-    const remaining = Math.max(0, Number(hit.headers.get('X-Until')) - Date.now());
-    return {body, error, exp:Date.now() + Math.min(remaining,ttl*1000), state:'HIT'};
+async function railData(key,path,ttl,env,ctx) {
+  let body,error=0,reason,exp;
+  const hit=await caches.default.match(key);
+  if(hit && Number(hit.headers.get('X-Until'))>Date.now()) {
+    exp=Number(hit.headers.get('X-Until'));
+    error=Number(hit.headers.get('X-Upstream-Error'));
+    reason=hit.headers.get('X-Reason');
+    if(!error)body=await hit.text();
+    return {body,error,reason,exp,state:'HIT'};
   }
   try {
-    const res = await getData(upstream, await token(env,ctx));
-    body = await res.text();
-  } catch (e) {
-    error = Number(e.message) || 502;
-    ttl = error === 429 ? 120 : 60;
+    const res=await shared(env,path,ttl);
+    exp=Number(res.headers.get('X-Until'));
+    body=await res.text();
+  }catch(e){
+    error=e.status||502;
+    reason=e.reason||'upstream';
+    exp=Date.now()+(e.retry||60)*1000;
   }
-  const exp = Date.now() + ttl * 1000;
-  // 負快取只存狀態碼。舊資料只能作為故障時的備援，不能更新其時間戳。
-  const headers = {'Cache-Control':'public, max-age=' + ttl,'X-Until':String(exp)};
-  if (error) headers['X-Upstream-Error'] = String(error);
-  ctx.waitUntil(caches.default.put(key, new Response(body || '',{headers})));
-  return {body, error, exp, state:'MISS'};
+  const headers={'Cache-Control':'public, max-age='+left(exp),'X-Until':String(exp)};
+  if(error){
+    headers['X-Upstream-Error']=String(error);
+    headers['X-Reason']=reason;
+  }
+  ctx.waitUntil(caches.default.put(key,new Response(body||'',{headers})));
+  return {body,error,reason,exp,state:'MISS'};
 }
 // 狀態頁沿用地圖的回應。只記固定路徑的公開摘要，不儲存查詢、訪客資料或回應原文。
-const sources = {
-  delay:['/v3/Rail/TRA/TrainLiveBoard',10],
-  arrivals:['/v2/Rail/Metro/LiveBoard/TRTC',10],
-  tra:['/v3/Rail/TRA/Alert',20],
-  thsr:['/v2/Rail/THSR/AlertInfo',20],
-  trtc:['/v2/Rail/Metro/Alert/TRTC',20],
-  traDay:['/v3/Rail/TRA/DailyTrainTimetable/Today',30],
-  thsrDay:['/v2/Rail/THSR/DailyTimetable/Today',30],
-};
-const sourceNames = new Map(Object.entries(sources).map(([id,[path]])=>[path,id]));
 const recent = new Map(), due = new Map(), reports = new Map();
-const dayTW = at => new Date(at+28800000).toISOString().slice(0,10);
+
 const safeLabel = s => typeof s === 'string' ? s.replace(/<[^>]*>/g,'').trim().slice(0,180) : '';
 const recordKey = id => 'summary-v1-'+id;
 function measure(id, result, at) {
@@ -286,6 +272,7 @@ function observe(id,result,env,ctx) {
   let item;
   try { item=measure(id,result,at); } catch { item={state:'invalid'}; }
   const now={...item,at};
+  if(result.error){now.retryUntil=result.exp;now.reason=result.reason;}
   recent.set(id,now);
   if (!env.RAIL_STATUS || due.get(id)>at) return;
   due.set(id,at+period*60000);
@@ -327,7 +314,12 @@ async function readStatus(env,head) {
     rows.site.now=await pending.get('site');
     rows.site.days=reports.get('site')?.data?.days||rows.site.days;
   }
-  return Response.json({at,missing,rows},{headers:{...head,'Cache-Control':'private, max-age=45'}});
+  let usage;
+  if(env.TDX_GATE)try{
+    const res=await gate(env,'/usage');
+    if(res.ok)usage=await res.json();
+  }catch{} // Keep service history available during a gate outage.
+  return Response.json({at,missing,rows,usage},{headers:{...head,'Cache-Control':'private, max-age=45'}});
 }
 export default {
   // 排程只檢查本站靜態頁與路網，不消耗交通 API。沒有訪客查詢的來源保持空白。
@@ -341,7 +333,7 @@ async function handle(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/layers/')) return layer(url, env, ctx, head);
     if (url.pathname === '/health') {
-      return Response.json({ ok: true, configured: !!(env.TDX_CLIENT_ID && env.TDX_CLIENT_SECRET) }, { headers: head });
+      return Response.json({ ok: true, configured: !!(env.TDX_CLIENT_ID && env.TDX_CLIENT_SECRET && env.TDX_GATE), shared:!!env.TDX_GATE }, { headers: head });
     }
     if (url.pathname === '/status') return readStatus(env,head);
     // 只有訪客明確查詢單項服務才要求更新，沿用一般地圖的快取與限流。
@@ -349,24 +341,26 @@ async function handle(req, env, ctx) {
     if (detail && Object.hasOwn(sources,detail)) {
       const response=await handle(new Request(url.origin+sources[detail][0]),env,ctx);
       await response.body?.cancel();
-      return Response.json(recent.get(detail),{headers:{...head,'Cache-Control':'private, max-age=45'}});
+      const row=recent.get(detail);
+      const retryAfter=row?.retryUntil>Date.now()?left(row.retryUntil):undefined;
+      return Response.json({...row,retryAfter},{headers:{...head,'Cache-Control':'private, max-age=45'}});
     }
     const route = ROUTES.find(([re]) => re.test(url.pathname));
     if (!route) return new Response('not found', { status: 404, headers: head });
     const ttl = route[1];
 
-    const q = new URLSearchParams({ $format: 'JSON' });
-    for (const k of KEEP) if (url.searchParams.has(k)) q.set(k, url.searchParams.get(k));
-    const upstream = `${TDX}/api/basic${url.pathname}?${q}`;
-    const day = url.pathname.endsWith('/Today') ? new Date(Date.now()+28800000).toISOString().slice(0,10) : '';
-    const key = new Request(url.origin + url.pathname + '?' + q + '&v=3&day=' + day);
+    if([...url.searchParams.keys()].some(k=>k.startsWith('$')&&k!=='$format'))
+      return Response.json({error:'unsupported query'},{status:400,headers:head});
+    const day = url.pathname.endsWith('/Today') ? dayTW(Date.now()) : '';
+    const key = new Request(url.origin + url.pathname + '?v=4&day=' + day);
     const old = MEM.get(key.url);
     let result = old, state = 'MEM';
     if (!old || old.exp <= Date.now()) {
       if (!pending.has(key.url)) {
-        pending.set(key.url,railData(key,upstream,ttl,env,ctx)
+        pending.set(key.url,railData(key,url.pathname,ttl,env,ctx)
           .then(data => {
-            if (data.error && old?.body) data.body = old.body;
+            if (data.error && data.error!==429 && old?.body && !old.error && Date.now()-old.exp<120000)
+              data.body = old.body;
             if (MEM.size >= 100 && !old) MEM.delete(MEM.keys().next().value);
             MEM.set(key.url,data);
             return data;
@@ -376,12 +370,12 @@ async function handle(req, env, ctx) {
       result = await pending.get(key.url);
       state = result.state;
     }
-    const source = !url.search && sourceNames.get(url.pathname);
+    const source = sourceNames.get(url.pathname);
     if (source && (state!=='MEM' || !recent.has(source))) observe(source,result,env,ctx);
     const {body,error} = result;
     if (error && !body) {
-      return Response.json({error:'upstream',status:error}, {status:502, headers:{
-        ...head,'Cache-Control':'no-store','Retry-After':String(Math.max(1, Math.ceil((result.exp - Date.now())/1000)))
+      return Response.json({error:'upstream',status:error,reason:result.reason}, {status:error===429?429:503, headers:{
+        ...head,'Cache-Control':'no-store','Retry-After':String(left(result.exp))
       }});
     }
     if (error) state = 'STALE';
