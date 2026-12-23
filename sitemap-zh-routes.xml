@@ -466,9 +466,6 @@
     <loc>https://train.sectools.tw/live/route/hsinchu-taitung/</loc>
   </url>
   <url>
-    <loc>https://train.sectools.tw/live/route/hsinchu-zhiben/</loc>
-  </url>
-  <url>
     <loc>https://train.sectools.tw/live/route/miaoli-taipei/</loc>
   </url>
   <url>
@@ -820,12 +817,6 @@
     <loc>https://train.sectools.tw/live/route/yunlin-hualien/</loc>
   </url>
   <url>
-    <loc>https://train.sectools.tw/live/route/yunlin-yuli/</loc>
-  </url>
-  <url>
-    <loc>https://train.sectools.tw/live/route/yunlin-chishang/</loc>
-  </url>
-  <url>
     <loc>https://train.sectools.tw/live/route/yunlin-taitung/</loc>
   </url>
   <url>
@@ -911,12 +902,6 @@
   </url>
   <url>
     <loc>https://train.sectools.tw/live/route/chiayi-hualien/</loc>
-  </url>
-  <url>
-    <loc>https://train.sectools.tw/live/route/chiayi-yuli/</loc>
-  </url>
-  <url>
-    <loc>https://train.sectools.tw/live/route/chiayi-chishang/</loc>
   </url>
   <url>
     <loc>https://train.sectools.tw/live/route/chiayi-taitung/</loc>
@@ -1007,9 +992,6 @@
   </url>
   <url>
     <loc>https://train.sectools.tw/live/route/tainan-yuli/</loc>
-  </url>
-  <url>
-    <loc>https://train.sectools.tw/live/route/tainan-chishang/</loc>
   </url>
   <url>
     <loc>https://train.sectools.tw/live/route/tainan-taitung/</loc>
@@ -2491,12 +2473,6 @@
     <loc>https://train.sectools.tw/live/route/yuli-changhua/</loc>
   </url>
   <url>
-    <loc>https://train.sectools.tw/live/route/yuli-yunlin/</loc>
-  </url>
-  <url>
-    <loc>https://train.sectools.tw/live/route/yuli-chiayi/</loc>
-  </url>
-  <url>
     <loc>https://train.sectools.tw/live/route/yuli-tainan/</loc>
   </url>
   <url>
@@ -2576,15 +2552,6 @@
   </url>
   <url>
     <loc>https://train.sectools.tw/live/route/chishang-changhua/</loc>
-  </url>
-  <url>
-    <loc>https://train.sectools.tw/live/route/chishang-yunlin/</loc>
-  </url>
-  <url>
-    <loc>https://train.sectools.tw/live/route/chishang-chiayi/</loc>
-  </url>
-  <url>
-    <loc>https://train.sectools.tw/live/route/chishang-tainan/</loc>
   </url>
   <url>
     <loc>https://train.sectools.tw/live/route/chishang-kaohsiung/</loc>
@@ -2735,9 +2702,6 @@
   </url>
   <url>
     <loc>https://train.sectools.tw/live/route/zhiben-banqiao/</loc>
-  </url>
-  <url>
-    <loc>https://train.sectools.tw/live/route/zhiben-taoyuan/</loc>
   </url>
   <url>
     <loc>https://train.sectools.tw/live/route/zhiben-hsinchu/</loc>

@@ -1,7 +1,8 @@
 """Localised railway information, built from the same timetable as the Chinese edition."""
 from i18n import compact,escape,read,write,render,json,re
 from live_page import st_path,load_stations,guide_body,OPERATORS,OPERATOR_NAMES,operator_content
-from live_route import rt_path,load_od,summary,hm,trip_endpoint,TRA_BOOK,HSR_BOOK
+from live_route import rt_path,load_od,summary,hm,trip_endpoint,daytxt,TRA_BOOK,HSR_BOOK
+from live_line import INDEX,LINES,content,index_content,links_block,ln_path,load_lines,station_links
 from metro import brand
 
 def a(url,text):
@@ -21,6 +22,9 @@ class Rail:
         self.od=od=load_od(root)
         self.stops={st_path(k,v):(k,sid,v) for k in ('tra','thsr') for sid,v in st[k].items()}
         self.routes={rt_path(key):key for key in od['pairs']}
+        self.lines=load_lines(root)
+        self.coords=json.loads((root/'live/net.json').read_text())['st']['tra']
+        self.line_paths={ln_path(l['slug']):l['slug'] for l in LINES}
         self.words=t={**common,**read('live-ui',lang),**read('rail-terms',lang)}
         for names in OPERATOR_NAMES.values():
             t[names[0]]=names[1 if en else 2]
@@ -66,8 +70,8 @@ class Rail:
         if path in self.sections:
             info=self.sections[path]
             title,desc=info[:2] if en else info[2:]
-        if path in self.stops or path in self.routes or path in OPERATORS or path in ('/live/','/live/route/'):
-            st=trip=''
+        if path in self.stops or path in self.routes or path in OPERATORS or path in self.line_paths or path in ('/live/','/live/route/',INDEX):
+            st=trip=line=''
             if path in OPERATORS:
                 title,desc,h1,article=operator_content(OPERATORS[path],self.st,self.lang)
             elif path in self.stops:
@@ -77,9 +81,13 @@ class Rail:
             elif path in self.routes:
                 title,desc,h1,article=self.route_page(self.routes[path])
                 trip='|'.join(self.station[trip_endpoint(self.od['nodes'][k])] for k in self.routes[path].split('-'))
+            elif path in self.line_paths:
+                title,desc,h1,article,line,_=content(self.lines,self.st,self.od,self.coords,self.line_paths[path],self.lang)
+            elif path==INDEX:
+                title,desc,h1,article=index_content(self.lines,self.st,self.lang)
             elif path=='/live/route/':
                 h1=self.l('Train routes','乗車経路')
-                article=f'<p>{desc}</p>'+''.join(f'<h3>{self.l("From "+self.cities[k],self.cities[k]+"発")}</h3>'+p for k,p in self.index.items())
+                article=f'<p>{desc}</p>'+links_block(self.lang)+''.join(f'<h3>{self.l("From "+self.cities[k],self.cities[k]+"発")}</h3>'+p for k,p in self.index.items())
             else:
                 assert path=='/live/'
                 h1=self.l('Taiwan live trains','台湾の列車マップ')
@@ -87,6 +95,7 @@ class Rail:
                 article+=links(a(url,self.words[OPERATOR_NAMES[sys][0]]) for url,sys in OPERATORS.items())
                 article+=links(a(url,self.sections[url][0 if en else 2]) for url in ['/delays/','/live/route/','/status/','/live/bus/','/live/freeway/','/trains/','/museum/'])
                 article+=self.l('<h3>Where is my train?</h3><p>Enter a station name or a train number, such as 408. Pick a train to see its next stop and estimated arrival. Use Trips to compare fares and times between two stations.</p><h3>How accurate is the map?</h3><p>TRA reports are combined with the timetable to estimate positions between stops. Metro arrival boards and THSR schedules are not GPS tracks. Replay uses scheduled times without current delays.</p>','<h3>乗る列車は今どこ？</h3><p>駅名か列車番号（例 408）で検索し、列車を選ぶと次の停車駅や到着予想がわかります。「経路」で2駅間の運賃と時刻を比較できます。</p><h3>地図の精度について</h3><p>台鉄は時刻表と運行報告から駅間の位置を推定します。MRTの到着予報と高鉄の時刻表はGPS測位ではありません。再生時は現在の遅れを反映しません。</p>')
+                article+=links_block(self.lang)
                 for k in ('thsr','tra'):
                     article+='<h3>'+self.words['高鐵' if k=='thsr' else '臺鐵']+'</h3>'+links(a(st_path(k,v),self.station[v['name']]) for v in self.st[k].values())
             footer=' · '.join([a('/live/',self.words['即時地圖']),a('/live/route/',self.l('Train routes','経路一覧')),a('/metro/',self.words['捷運導覽']),a('/',self.words['火車駕駛模擬器']),brand('live')])
@@ -97,7 +106,7 @@ class Rail:
                 start=render(re.sub('<h1>.*?</h1>','<h1>__HEADING__</h1>',shared),self.words.get)
                 body=start.replace('__HEADING__',escape(h1))+'<footer class="about">'+article+'<p>'+footer+'</p></footer>\n</body></html>\n'
             else:
-                body=guide_body(h1,article+'<p>'+footer+'</p>',st,trip,self.lang,operator=OPERATORS.get(path))
+                body=guide_body(h1,article+'<p>'+footer+'</p>',st,trip,self.lang,operator=OPERATORS.get(path),line=line)
         else:
             standalone=path in ('/dispatch/','/thanks/')
             if standalone:
@@ -135,6 +144,7 @@ class Rail:
              (L('Services','列車種別'),' · '.join(self.words[t]+' × '+str(count) for t,count in v['types']))])
         body+='<p class="bnote">'+L('Sample timetable for ','参考ダイヤ　')+self.st['v']+L('. Check today’s service on the station board.','。当日の運行状況は駅の発車案内をご確認ください。')+'</p>'
         if nearby: body+='<h3>'+L('Adjacent stations','隣の駅')+'</h3>'+links(a(st_path(k,n),self.station[n['name']]) for n in nearby)
+        if k=='tra': body+=station_links(self.lines,next(sid for sid,s in st.items() if s is v),self.lang)
         for key,node in self.od['nodes'].items():
             if node.get(k) and node[k][0]==v['name']:
                 body+='<h3>'+L('Routes from '+name,name+'発の経路')+'</h3>'+self.index[key]
@@ -145,9 +155,10 @@ class Rail:
         r=summary(self.od,key)
         x,y=self.cities[r['a']],self.cities[r['b']]
         h1=x+' → '+y
-        title=L(f'{x} to {y} by train – fares and timetable',f'{x}から{y}への列車・運賃と時刻表')
+        lead=L(f'{x} to {y} by train – fares and timetable',f'{x}から{y}への列車・運賃と時刻表')
         cards=[]
         overview=[]
+        prices=[]
         for sys in ('thsr','tra'):
             if not r.get(sys): continue
             z=r[sys]
@@ -158,11 +169,14 @@ class Rail:
                 v=self.st[sys][r[n][sys][1]]
                 return a(st_path(sys,v),self.station[v['name']])
             def duration(row):
-                return str(round((row[1]-row[0])/60))+L(' min','分')
+                h,m=divmod(round((row[1]-row[0])/60),60)
+                return ' '.join(x for x in ((f'{h} h' if h else ''),(f'{m} min' if m or not h else '')) if x) if self.en else (f'{h}時間' if h else '')+(f'{m}分' if m or not h else '')
             speed=duration(fast)
             cost=z['fare']['std'] if hsr else z['mainfare'][0] if z.get('mainfare') else None
             faretype=L('Standard','普通車') if hsr else self.words.get(z['main'],'')
             overview.append(f'{operator} {faretype} NT${cost} · '+L('fastest ','最速')+speed if cost else operator+' '+L('fastest ','最速')+speed)
+            if cost: prices.append(L(f'{operator} NT${cost}, {speed}',f'{operator}{cost}元・最速{speed}'))
+            note='' if len(fast)<6 or fast[5]=='1111111' else L(f' ({daytxt(fast[5],self.lang)})',f'（{daytxt(fast[5],self.lang)}運転）')
             fares=[]
             if hsr:
                 for k,label in [('std',faretype),('free',L('Non-reserved','自由席')),('biz',L('Business','ビジネス')),('child',L('Child','子供'))]:
@@ -170,7 +184,7 @@ class Rail:
             else:
                 for g,data in z['groups'].items():
                     if data.get('fare'): fares.append(self.words.get(g,g)+' NT$'+str(data['fare'][0]))
-            info=fields([(L('Fare','運賃'),' · '.join(fares)),(L('Fastest','最速'),speed),(L('Departures','出発時刻'),hm(z['first'])+' – '+hm(z['last'])),(L('Trains','本数'),str(z['n']))])
+            info=fields([(L('Fare','運賃'),' · '.join(fares)),(L('Fastest','最速'),speed+note),(L('Departures','出発時刻'),hm(z['first'])+' – '+hm(z['last'])),(L('Weekday trains','平日の本数'),str(z['n']))])
             headers=L(['Dept.','Arr.','Duration','Train','Destination'],['発','着','所要時間','列車','行き先'])
             if self.od.get('general'): headers.append(L('Days','運転日'))
             head=''.join('<th>'+n+'</th>' for n in headers)
@@ -179,12 +193,13 @@ class Rail:
                 dep,arr,t,num,dest=row[:5]
                 values=[hm(dep),hm(arr),duration(row),(operator if hsr else self.words.get(self.od['types'].get(t),operator))+' '+num,self.station.get(dest,self.words.get(dest,dest))]
                 if self.od.get('general'):
-                    values.append(' '.join(n for n,b in zip(L('Mo Tu We Th Fr Sa Su'.split(),'月火水木金土日'),row[5] if len(row)>5 else '1111111') if b=='1'))
+                    values.append(daytxt(row[5] if len(row)>5 else '',self.lang))
                 rows.append('<tr>'+''.join('<td>'+escape(v)+'</td>' for v in values)+'</tr>')
             table='<div class="ttwrap"><table class="tt"><thead><tr>'+head+'</tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>'
             book=render(HSR_BOOK if hsr else TRA_BOOK,self.words.get)
             cards.append(f'<section class="rcard"><h2>{operator} · {endpoint("A")} → {endpoint("B")}</h2>{info}<details><summary>'+L('Direct trains','直通列車の時刻表')+'</summary>'+table+'</details><p>'+book+'</p></section>')
-        desc=title+'. '+' / '.join(overview)+'.' if self.en else title+'。'+'、'.join(overview)+'。'
+        title=L(f'{x} to {y} train: ',f'{x}から{y}への列車｜')+L(' / ','、').join(prices) if prices else lead
+        desc=lead+'. '+' / '.join(overview)+'.' if self.en else lead+'。'+'、'.join(overview)+'。'
         body='<p>'+L('Timetable reference date ','ダイヤの基準日　')+self.od['v']+L('. Service varies by day. Confirm times and prices with the operator before booking.','。曜日により運行が異なります。ご予約の際は公式サイトで時刻と運賃をご確認ください。')+'</p>'+''.join(cards)
         reverse=r['b']+'-'+r['a']
         if reverse in self.od['pairs']: body+=links([a(rt_path(reverse),L('Return trip','帰りの経路')+' · '+y+' → '+x)])

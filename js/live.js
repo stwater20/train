@@ -1041,6 +1041,18 @@ function openMetro(id) {
   map.easeTo({center:[lon,lat],zoom:15,duration:650});
   note('北捷 ' + name + ' · ' + id + (sim.on ? '（回放不含捷運列車）' : ''));
 }
+// 線路頁帶來的範圍 #area-西,南,東,北。開啟時直接從那條線開始，不先載入全台底圖。
+let areaShown = '';
+function areaView() {
+  const m = location.hash.match(/^#area-([\d.]+),([\d.]+),([\d.]+),([\d.]+)$/);
+  if (!m) return null;
+  const [w,s,e,n] = m.slice(1).map(Number);
+  if (!(w>118 && s>21 && e<123 && n<26 && w<=e && s<=n)) return null;
+  const padding = overviewPadding();
+  if (innerWidth>760) padding.left = $('side').getBoundingClientRect().right + 40;   // 不讓側欄蓋住線路西端
+  padding.right += 40;
+  return {bounds:[[w,s],[e,n]], fit:{padding, maxZoom:14}};
+}
 function fromHash() {
   const hash = location.hash;
   if (hash==='#delays' || hash==='#refund' || hash==='#trip') {
@@ -1053,6 +1065,12 @@ function fromHash() {
     closeBoard(); select(null);
     if (!show.trtc) $('t-trtc').click();
     map.flyTo({ center: [121.535, 25.05], zoom: 12.2, duration: 1200 });
+    return;
+  }
+  if (hash.startsWith('#area-')) {
+    const view = hash !== areaShown && areaView();
+    areaShown = '';
+    if (view) { closeBoard(); select(null); map.fitBounds(view.bounds, {...view.fit, duration:900}); }
     return;
   }
   const metro = hash.match(/^#st-trtc-(\w+)$/);
@@ -1724,9 +1742,11 @@ $('randomF').onclick = () => {
   // ?t=07:30：直接從那個時間開始看時刻表回放（可分享尖峰時段的畫面）
   const qt = new URLSearchParams(location.search).get('t');
   if (qt && /^\d{1,2}:\d{2}$/.test(qt)) setSim(toSec(qt), +(new URLSearchParams(location.search).get('x')) || 1);
+  const start = areaView();
+  if (start) areaShown = location.hash;
   map = new maplibregl.Map({
-    container: 'map', style: mapStyle(theme()), bounds: TW,
-    fitBoundsOptions: {padding:overviewPadding()},
+    container: 'map', style: mapStyle(theme()), bounds: start ? start.bounds : TW,
+    fitBoundsOptions: start ? start.fit : {padding:overviewPadding()},
     maxPitch: 70, attributionControl: { compact: true },
     localIdeographFontFamily: '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',
   });

@@ -7,8 +7,8 @@ from pathlib import Path
 from urllib.parse import urlencode
 from live_guides import AREAS, LINKS, guide
 
-VERSION = '2026122204'
-MAP_VERSION = '2026122302'
+VERSION = '2026122401'
+MAP_VERSION = '2026122401'
 TITLE = '火車即時動態地圖｜台鐵誤點、高鐵位置與到站時間 | SecTools.tw'
 DESC = ('查詢台灣鐵路即時動態，輸入車次或站名，查看台鐵誤點、下一站與預計到站時間。'
         '高鐵位置依時刻表估算，也可查看台北捷運進站倒數，或用電影視角追蹤列車。')
@@ -54,7 +54,7 @@ def timetable_attr(root):
     return ' data-timetable="' + escape(json.loads(file.read_text(encoding='utf-8'))['date']) + '"'
 
 
-def guide_body(h1, article, st='', trip='', lang='zh', operator=''):
+def guide_body(h1, article, st='', trip='', lang='zh', operator='', line=''):
     """車站及路線先提供可分享的靜態頁面。只有訪客打開地圖時才需要即時資料。"""
     def label(zh, en, ja):
         return {'zh': zh, 'en': en, 'ja': ja}[lang]
@@ -71,6 +71,10 @@ def guide_body(h1, article, st='', trip='', lang='zh', operator=''):
         link = '?' + urlencode({'from': a, 'to': b})
         section = label('直達班次與票價', 'Direct trains and fares', '直通列車と運賃')
         action = label('查今天的班次', 'Today’s trains', '本日の列車を検索')
+    elif line:
+        link = line
+        section = label('台鐵路線', 'Railway line', '台鉄の路線')
+        action = label('在地圖看這條線', 'See this line on the map', '地図でこの路線を見る')
     else:
         link = '#trip'
         section = label('路線指南', 'Route guide', '路線案内')
@@ -91,7 +95,7 @@ def guide_body(h1, article, st='', trip='', lang='zh', operator=''):
 '''
 
 
-def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
+def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', line=''):
     net = Path(root) / 'live' / 'net.json'
     netv = json.loads(net.read_text(encoding='utf-8')).get('v', '') if path == '/live/' and net.exists() else ''
     image = site + '/og/live.jpg'
@@ -123,7 +127,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
     if path != '/live/':
         if path in OPERATORS:
             html += f'<script defer src="/js/live-operator.js?v={MAP_VERSION}"></script>'
-        html += '</head>' + guide_body(h1, about, st, trip, operator=OPERATORS.get(path))
+        html += '</head>' + guide_body(h1, about, st, trip, operator=OPERATORS.get(path), line=line)
         out.write_text(html, encoding='utf-8')
         return path
     html += f'''
@@ -477,7 +481,7 @@ def station_index(stations):
     return '\n  '.join(out)
 
 
-def station_page(root, site, brand, stations, key, sid, coords, routes=''):
+def station_page(root, site, brand, stations, key, sid, coords, routes='', lines=''):
     v = stations[key][sid]
     name, full = v['name'], st_title(key, v)
     path = st_path(key, v)
@@ -537,6 +541,7 @@ def station_page(root, site, brand, stations, key, sid, coords, routes=''):
   <dl class="stinfo">{info}</dl>
   <p class="bnote">班次統計依 {stations['v']} 的時刻表，實際以當天時刻表與車站公告為準。</p>
   {f'<h2>相鄰車站</h2><ul class="nb">{"".join(nbs)}</ul>' if nbs else ''}
+  {lines}
   {f'<p>同站名的{"高鐵" if other[0] == "thsr" else "臺鐵"}車站：<a href="{st_path(*other)}">{escape(st_title(*other))}列車動態</a></p>' if other else ''}
   {f'<h2>{escape(v["city"])}的臺鐵車站</h2><p class="stlinks">{same_html}</p>' if same_html else ''}
   {routes}
@@ -550,10 +555,12 @@ def station_page(root, site, brand, stations, key, sid, coords, routes=''):
 
 def live_page(root, site, brand):
     """產生 /live/ 與所有車站頁，回傳網址清單"""
-    import live_route as lr   # 路線頁（放在函式裡匯入，避免循環匯入）
+    import live_route as lr   # 路線頁、線路頁（放在函式裡匯入，避免循環匯入）
+    import live_line as ll
     stations = load_stations(root)
     od = lr.load_od(root)
-    paths = [main_page(root, site, brand, stations, lr.popular(od))]
+    lines = ll.load_lines(root)
+    paths = [main_page(root, site, brand, stations, ll.links_block() + lr.popular(od))]
     paths.extend(guide(root,site,brand,bus) for bus in (True,False))
     if stations:
         net = Path(root) / 'live' / 'net.json'
@@ -561,9 +568,22 @@ def live_page(root, site, brand):
         for key in ('tra', 'thsr'):
             paths.append(operator_page(root, site, brand, stations, key))
             for sid in stations[key]:
-                paths.append(station_page(root, site, brand, stations, key, sid, coords, lr.routes_from(od, key, sid)))
+                paths.append(station_page(root, site, brand, stations, key, sid, coords, lr.routes_from(od, key, sid),
+                                          ll.station_links(lines, sid) if key == 'tra' else ''))
+        paths.extend(ll.pages(root, site, brand, lines, stations, od, coords['tra']))
     if od:
         paths.append(lr.route_index(root, site, brand, od))
         for key in od['pairs']:
             paths.append(lr.route_page(root, site, brand, od, stations, key))
+        prune(root, 'live/route', od['pairs'])
     return paths
+
+
+def prune(root, base, keep):
+    """班表更新後沒有直達車的路線，三種語言的舊頁面一起移除"""
+    for lang in ('', 'en', 'ja'):
+        folder = Path(root) / lang / base
+        for d in folder.iterdir() if folder.is_dir() else ():
+            if d.is_dir() and d.name not in keep:
+                (d / 'index.html').unlink(missing_ok=True)
+                d.rmdir()

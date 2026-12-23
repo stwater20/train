@@ -47,22 +47,29 @@ def median(xs):
     return xs[len(xs) // 2]
 
 
-DAYS = '一二三四五六日'
-
-
 def runs(r, d):
     """這班車星期 d（0=週一）有沒有開；沒有行駛日資料就當每天都開"""
     return len(r) < 6 or r[5][d] == '1'
 
 
-def daytxt(m):
+DAY_NAMES = {'zh': '一二三四五六日', 'en': ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'), 'ja': '月火水木金土日'}
+
+
+def daytxt(m, lang='zh'):
+    """'1111001' → 週一至四、日"""
     if not m or m == '1111111':
-        return '每日'
-    if m == '1111100':
-        return '週一至五'
-    if m == '0000011':
-        return '週六、日'
-    return '週' + '、'.join(DAYS[i] for i, c in enumerate(m) if c == '1')
+        return {'zh': '每日', 'en': 'Daily', 'ja': '毎日'}[lang]
+    names, parts, i = DAY_NAMES[lang], [], 0
+    while i < 7:
+        if m[i] != '1':
+            i += 1
+            continue
+        j = i
+        while j < 6 and m[j + 1] == '1':
+            j += 1
+        parts += [names[i] + {'zh': '至', 'en': '–', 'ja': '〜'}[lang] + names[j]] if j - i >= 2 else [names[x] for x in range(i, j + 1)]
+        i = j + 1
+    return '週' + '、'.join(parts) if lang == 'zh' else (', ' if lang == 'en' else '・').join(parts)
 
 
 def service(rows):
@@ -76,7 +83,8 @@ def service(rows):
     elif end == n and min(sat, sun) == n:
         cnt = f'每天約 {n} 班'
     else:
-        cnt = f'平日約 {n} 班、週五週末約 {min(fri, sat, sun)}～{end} 班'
+        lo = min(fri, sat, sun)
+        cnt = f'平日約 {n} 班、週五週末約 {lo}～{end} 班' if lo != end else f'平日約 {n} 班、週五週末約 {end} 班'
     return {'n': n, 'cnt': cnt, 'first': wk[0][0], 'last': wk[-1][0], 'typ_rows': wk}
 
 
@@ -114,7 +122,8 @@ def summary(od, key):
         rows, groups = p['tra'], {}
         for r in rows:
             g = groups.setdefault(od['types'].get(r[2], '其他'), {'n': 0, 'durs': [], 'codes': set()})
-            g['n'] += 1
+            g['n'] += runs(r, 2)
+            g['all'] = g.get('all', 0) + 1
             g['durs'].append(r[1] - r[0])
             g['codes'].add(r[2])
         for g in groups.values():
@@ -140,6 +149,10 @@ def summary(od, key):
         R['thsr'] = {'rows': rows, **sv, 'fast': min(rows, key=lambda r: r[1] - r[0]),
                      'typ': median([r[1] - r[0] for r in sv['typ_rows']]), 'fare': od['fares'].get(f'thsr-{x}-{y}', {})}
     return R
+
+
+def gcount(g):
+    return f'約 {g["n"]} 班' if g['n'] else f'週末等 {g["all"]} 班'
 
 
 def fd(r, compact=False):
@@ -216,8 +229,8 @@ def route_page(root, site, brand, od, stations, key):
         long_.append(f'台鐵最快 {fd(t["fast"])}（{ty(t["fast"])} {t["fast"][3]} 次，{hm(t["fast"][0])} 開{fastnote(t["fast"])}），{t["main"]}一般約 {dur(t["typ"])}')
         if '區間車' in t['groups'] and t['main'] != '區間車':
             long_.append(f'區間車約 {dur(median(t["groups"]["區間車"]["durs"]))}')
-        kinds = '、'.join(f'{l}約 {g["n"]} 班' for l, g in sorted(t['groups'].items(), key=lambda kv: -kv[1]['n']))
-        cnt.append(f'台鐵{t["cnt"]}直達（{kinds}），平日首班 {hm(t["first"])}、末班 {hm(t["last"])}')
+        kinds = '、'.join(f'{l}{gcount(g)}' for l, g in sorted(t['groups'].items(), key=lambda kv: -kv[1]['n']))
+        cnt.append(f'台鐵{t["cnt"]}直達（平日{kinds}），平日首班 {hm(t["first"])}、末班 {hm(t["last"])}')
     faq.append((f'{an}到{bn}火車票多少錢？', '；'.join(price) + '。以上為單程全票，早鳥、學生、回數票等優惠以訂票系統為準。'))
     faq.append((f'{an}到{bn}要多久？', '；'.join(long_) + '。'))
     faq.append((f'{an}到{bn}一天有幾班車？首班、末班幾點？', '；'.join(cnt) + '。週五、週日與連假常有加開或停駛，以當天時刻表為準。'))
@@ -244,7 +257,7 @@ def route_page(root, site, brand, od, stations, key):
     if t:
         rows = ''.join(
             f'<div><dt>{escape(l)}</dt><dd>' + (f'<b>{g["fare"][0]}</b> 元・孩童 {g["fare"][1]} 元・' if g['fare'] and g['fare'][0] else '')
-            + f'約 {g["n"]} 班・約 {dur(median(g["durs"]))}</dd></div>'
+            + f'{gcount(g)}・約 {dur(median(g["durs"]))}</dd></div>'
             for l, g in sorted(t['groups'].items(), key=lambda kv: min(kv[1]['durs'])))
         km = f'・{round(t["km"])} 公里' if t['km'] else ''
         cards.append(
@@ -292,6 +305,7 @@ def route_page(root, site, brand, od, stations, key):
 
 
 def route_index(root, site, brand, od):
+    from live_line import links_block   # 避免循環匯入
     path = '/live/route/'
     groups = {}
     for k in od['pairs']:
@@ -308,7 +322,7 @@ def route_index(root, site, brand, od):
             {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬器', 'item': site + '/'},
             {'@type': 'ListItem', 'position': 2, 'name': '列車即時動態', 'item': site + '/live/'},
             {'@type': 'ListItem', 'position': 3, 'name': '熱門路線', 'item': site + path}]}]}
-    about = (f'<p>{escape(desc)}其他車站可以用地圖的「查路線」查詢。</p>{popular(od, False)}{blocks}'
+    about = (f'<p>{escape(desc)}其他車站可以用地圖的「查路線」查詢。</p>{popular(od, False)}{links_block()}{blocks}'
              f'<p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand("live")}</p>')
     return render(root, site, brand, path, title, desc, '台灣火車路線一覽', ld, about)
 

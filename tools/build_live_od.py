@@ -64,6 +64,20 @@ def days(t):
     return ''.join('1' if sd.get(n) else '0' for n in names) if sd else '1111111'
 
 
+def service_day(t):
+    """把秒數移到 04:00～隔天 04:00 之間：過了午夜的車算前一天的末班車（最早的車 4 點半後才發車）"""
+    return (t - 14400) % 86400 + 14400
+
+
+def tra_stops(t):
+    """臺鐵一班車的停靠站：[(車站代碼, 到站秒, 開車秒)]，跨午夜的時間往後加一天"""
+    stops = [(s['StationID'], sec(s.get('ArrivalTime') or s['DepartureTime']), sec(s.get('DepartureTime') or s['ArrivalTime'])) for s in t['StopTimes']]
+    for i in range(1, len(stops)):
+        while stops[i][1] < stops[i - 1][2] - 43200:
+            stops[i] = (stops[i][0], stops[i][1] + 86400, stops[i][2] + 86400)
+    return stops
+
+
 def trips(timetable, a, b):
     """所有先停 a 再停 b 的直達車：[(開車秒, 到達秒, 車種, 車次, 往哪)]"""
     rows = []
@@ -75,6 +89,7 @@ def trips(timetable, a, b):
         dep, arr = stops[ia][2], stops[ib][1]
         if arr < dep:
             arr += 86400
+        dep, arr = service_day(dep), arr + service_day(dep) - dep
         rows.append([dep, arr, code, no, head] + ([dd] if dd else []))
     if rows:   # 環島列車繞一大圈才到，比最快的慢很多就不算直達
         best = min(r[1] - r[0] for r in rows)
@@ -94,16 +109,12 @@ def schedule(fares):
     for t in tt['TrainTimetables']:
         t = t.get('GeneralTimetable', t)
         info = t.get('TrainInfo') or t.get('GeneralTrainInfo')
-        stops = [(s['StationID'], sec(s.get('ArrivalTime') or s['DepartureTime']), sec(s.get('DepartureTime') or s['ArrivalTime'])) for s in t['StopTimes']]
-        for i in range(1, len(stops)):   # 跨午夜
-            while stops[i][1] < stops[i - 1][2] - 43200:
-                stops[i] = (stops[i][0], stops[i][1] + 86400, stops[i][2] + 86400)
-        tra_tt.append((info['TrainNo'], str(info['TrainTypeCode']), info['EndingStationName']['Zh_tw'], stops, days(t) if use else None))
+        tra_tt.append((info['TrainNo'], str(info['TrainTypeCode']), info['EndingStationName']['Zh_tw'], tra_stops(t), days(t) if use else None))
     hsr_tt = []
     for t in (hgeneral if use else fetch('/v2/Rail/THSR/DailyTimetable/Today')):
         t = t.get('GeneralTimetable', t)
         info = t.get('DailyTrainInfo') or t.get('GeneralTrainInfo')
-        stops = [(s['StationID'], sec(s.get('ArrivalTime') or s['DepartureTime']), sec(s['DepartureTime'])) for s in t['StopTimes']]
+        stops = [(s['StationID'], sec(s.get('ArrivalTime') or s['DepartureTime']), sec(s.get('DepartureTime') or s['ArrivalTime'])) for s in t['StopTimes']]
         hsr_tt.append((info['TrainNo'], 'hsr', info['EndingStationName']['Zh_tw'], stops, days(t) if use else None))
     print('定期時刻表' if use else '當天時刻表（Worker 尚未開放定期時刻表）')
 

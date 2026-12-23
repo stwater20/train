@@ -465,7 +465,9 @@ js/main.js        主迴圈與啟動
 - 地圖優先取得臺鐵誤點。選擇台北或開啟捷運圖層才載入北捷預報。兩種鐵路公告延後 75 秒和 105 秒讀取，之後每 30 分鐘更新。分頁隱藏或回放時暫停即時輪詢。狀態燈會提示延遲與限流，暫停時依當日班表推估。
 - 3D：右下「3D」切換真實地形（[AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) Terrarium 編碼，免金鑰）加山體陰影並傾斜地圖，遠看時地形加高才看得出中央山脈；網址 `?3d=1`。
 - 路線頁如 `/live/route/taipei-kaohsiung/` 直接顯示參考票價、行車時間、首末班與直達時刻表。點「查今天的班次」後，才開啟已填妥起訖站的即時地圖。
-- `python3 tools/build_live_od.py` 預設從 `tools/live_od.json` 離線產生雙向票價索引 `live/fares.json`。`--fresh` 更新班表並保留原價，`--refresh-fares 3` 最多補查三對票價。每次執行的下載間隔至少 15 秒，遇到錯誤即停止。最後執行 `python3 tools/build_pages.py` 重建三語頁面。
+- `python3 tools/build_live_od.py` 預設從 `tools/live_od.json` 離線產生雙向票價索引 `live/fares.json`。`--fresh` 更新班表並保留原價，`--refresh-fares 3` 最多補查三對票價。每次執行的下載間隔至少 15 秒，遇到錯誤即停止。最後執行 `python3 tools/build_pages.py` 重建三語頁面。班表用臺鐵和高鐵的定期時刻表，每班車都有行駛日。班次數與首末班以週三代表平日，過了午夜的車算前一天的末班。更新後沒有直達車的路線，三種語言的頁面會一併移除。
+- 線路頁如 `/live/line/pingxi/` 依通用線名整理時刻表、首末班、停靠站與里程，總覽在 `/live/line/`。線名、切段、時刻表欄位和三語介紹都在 `tools/live_line.py` 的 `LINES`。TDX 的「東部幹線」是八堵到臺東、「南迴線」從屏東起算，所以另外切段。支線、北迴線、花東線和南迴線列出所有列車，其餘幹線只列對號列車。更新時先執行 `python3 tools/build_live_lines.py --fresh` 產生 `tools/live_lines.json`，再重建頁面。`python3 -B tools/test_live_od.py` 可離線檢查行駛日、午夜班次與各線時刻。
+- `/live/#area-西,南,東,北` 讓地圖直接從指定的經緯度範圍開始，線路頁的按鈕使用這種網址。
 - 地圖的「圖層」分開控制公車及國道路況，每次載入都從關閉開始。啟用後雙北公車優先直讀公開壓縮檔，無法解壓縮才交由 Worker。雙北與國道約每分鐘更新，其他地區透過 TDX 只讀取選定的一區，約每 90 秒更新。回放、電影視角和背景分頁暫停這兩個圖層。資料逾時會隱藏。國道路段未能對應官方線形時只顯示在清單。靜態索引的來源及產生方式見 `tools/build_live_traffic.py`。
 - 右上「配樂」可選三首原創曲或貼上 YouTube 連結。原創曲依音量和拍速控制車燈與沿線光暈，追蹤與電影視角皆可使用。「音樂光效」可獨立關閉，也遵循減少動態效果的系統設定。YouTube 以播放時間及 BPM 推算，可連點「跟拍」校正。原曲改版後執行 `python3 tools/live_dynamics.py` 從最終 MP3 產生音量資料，需有 ffmpeg 或 macOS afconvert。
 - 右上「工具」選單：火車駕駛模擬器與 SecTools.tw 的其他小工具（帶 utm），贊助連到 https://sectools.tw/support。

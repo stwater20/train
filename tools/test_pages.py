@@ -16,6 +16,7 @@ from build_pages import ROOT, SITE, PATHS, ROUTE_KEYS, page_path
 from live_page import load_stations, st_path
 from rail_collection import BY_KEY
 from live_route import load_od, rt_path
+from live_line import INDEX as LINE_INDEX, LINES as RAIL_LINES, load_lines, ln_path
 
 
 def check_zh_sitemaps(root, primary, groups):
@@ -72,6 +73,10 @@ def main():
     od = load_od(ROOT)
     live_rt = {'/live/route/'} | {rt_path(k) for k in od['pairs']}
     pages.update(dict.fromkeys(live_rt, 'zh'))
+    for base in ('', 'en', 'ja'):   # 停掉的路線不能留下孤兒頁
+        assert {d.name for d in (root/base/'live/route').iterdir() if d.is_dir()} == set(od['pairs']), base
+    live_ln = {LINE_INDEX} | {ln_path(l['slug']) for l in RAIL_LINES}
+    pages.update(dict.fromkeys(live_ln, 'zh'))
     pages['/thanks/']='zh'
     pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/'),'zh'))
     pages.update(dict.fromkeys(japan.paths(), "zh"))
@@ -84,7 +89,7 @@ def main():
     assert len(urls)==len(pages) and set(urls)=={SITE+path for path in pages}
     check_zh_sitemaps(root, sitemap, {
         'metro': guide, 'japan': set(japan.paths()), 'routes': live_rt,
-        'live': live_st | {'/live/', '/live/tra/', '/live/thsr/', '/live/bus/', '/live/freeway/'},
+        'live': live_st | live_ln | {'/live/', '/live/tra/', '/live/thsr/', '/live/bus/', '/live/freeway/'},
     })
     for node in sitemap.findall('{*}url'):
         url=node.find('{*}loc').text
@@ -183,6 +188,15 @@ def main():
             assert 'rail-api.sectools.tw' not in body and '/js/live.js?' not in body
         else:
             assert '鐵路即時動態' in body and all(f'href="/live/{k}/"' in body for k in ('tra','thsr'))
+    # 線路頁：每班車、每個車站都要在三種語言的頁面上，按鈕對準那條線
+    for l in RAIL_LINES:
+        d = load_lines(ROOT)['lines'][l['slug']]
+        for base in ('', 'en', 'ja'):
+            body = (root/base/ln_path(l['slug'])[1:]/'index.html').read_text(encoding='utf-8')
+            assert body.count('<th scope="row">') == sum(map(len, d['trains'].values())) > 0, (base, l['slug'])
+            assert re.search('<ol class="lnst">(.*?)</ol>', body)[1].count('<li>') == len(d['st']), (base, l['slug'])
+            assert re.search(r'/live/#area-1[12]\d\.\d+,2\d\.\d+,1[12]\d\.\d+,2\d\.\d+" id="viewLive"', body), (base, l['slug'])
+            assert '高雄市' not in body and 'None' not in body, (base, l['slug'])
     active = {n for n, pairs in BY_NAME.items() if any(not LINES[k]['planned'] for k,c in pairs)}
     assert set(SPOTS)==active, set(SPOTS)^active
     for name in BY_NAME:
