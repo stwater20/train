@@ -10,8 +10,9 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
   const chips=[...document.querySelectorAll('.filters button')];
   const input=$('findDelay');
   const normalize=s=>String(s).trim().replaceAll('臺','台').replace(/車?站$/,'').toLowerCase();
+  const say=(zh,en,ja)=>railLocale.lang==='en'?en:railLocale.lang==='ja'?ja:zh;
   const emptyBoard=()=>({rows:new Map(),stamp:0});
-  let filter='1', board=emptyBoard(), error='', schedule=new Map(), day='', schedulePending=false;
+  let filter='1', board=emptyBoard(), error='', quota=false, schedule=new Map(), day='', schedulePending=false;
   let nextPoll=0, nextDayTry=0, requestPending=false, timer, failures=0;
   const bookmark='<svg width="18" height="21" viewBox="0 0 18 21" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 2h12v17l-6-4-6 4z"/></svg>';
 
@@ -56,6 +57,12 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
       board.stale||board.stamp&&!valid?'資料已過期':error?'即時資料中斷':valid?'尚無近期車次回報':'正在讀取臺鐵列車動態…';
     const message=error||(!empty && !schedule.size && !schedulePending?'今日時刻表暫時無法取得，先顯示車次與回報站。':'');
     $('boardAlert').textContent=message;
+    if(error&&quota){
+      const a=document.createElement('a');
+      a.href='https://sectools.tw/support';a.target='_blank';a.rel='noopener';
+      a.textContent=say('小額贊助資料費用','Help fund the data','データ費用を少額で応援');
+      $('boardAlert').append(' ',a);
+    }
     $('boardAlert').hidden=!message;
     for (const [id,value,unit] of [['reported',rows.length,'班'],['over3',rows.filter(r=>r.delay>=3).length,'班'],
         ['over10',rows.filter(r=>r.delay>=10).length,'班'],['longest',rows[0]?.delay,'分']]) {
@@ -133,10 +140,8 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
       if(board.rows.size || savedTrains().length)timetable();
     } catch(e) {
       retryAt=e.retryAt||0;
-      error=e.reason==='budget' ? ({
-        en:'Live reports are paused to conserve the daily allowance. Updates will resume automatically.',
-        ja:'1日の利用枠を確保するため運行情報の更新を休止中です。自動的に再開します。'
-      }[railLocale.lang]||'本站已開啟省流模式，暫停讀取誤點回報，稍後將自動重試。')
+      quota=!!e.limit&&e.reason!=='rate';
+      error=quota?say('即時資料查詢量已達上限，誤點回報暫停更新，恢復後會自動重試。','Live data has reached its query limit. Delay reports will resume automatically.','運行データの利用上限に達したため、遅延情報の更新を休止しています。自動的に再開します。')
         :e.limit?'資料服務暫時達到流量上限，稍後會自動重試。':'暫時無法更新，僅保留五分鐘內的回報。';
       failures+=1;
     } finally {

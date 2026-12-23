@@ -73,43 +73,40 @@
     return d?d.ok+' / '+d.n+' 次讀取正常'+(d.issue?' · '+labels[d.issue]:d.n>d.ok?' · 含空班次':''):'沒有檢查紀錄';
   }
   // 用量只讀狀態摘要。舊版服務沒有此欄時，不顯示估算值。
-  const budget=document.createElement('div');
-  $('services').querySelector('.helper').before(budget);
+  const traffic=document.createElement('div'), quota=document.createElement('p');
+  $('services').querySelector('.helper').before(traffic);
+  quota.id='quota';quota.className='advice';quota.hidden=true;quota.setAttribute('role','status');quota.dataset.original='';
+  $('overview').before(quota);
   const lang=document.documentElement.lang;
   const local=(zh,en,ja)=>lang==='en'?en:lang==='ja'?ja:zh;
   const amount=n=>n.toLocaleString(lang,{maximumFractionDigits:4});
   const count=n=>Number.isFinite(n)&&n>=0;
-  function budgetView(u) {
-    if (!u || u.day!==day(Date.now()) || ![u.today,u.month].every(p=>count(p?.points)&&count(p.budget)&&count(p.calls)&&count(p.bytes))) return '';
-    const pct=p=>p.budget?Math.floor(100*p.points/p.budget+1e-9):null;
-    const warn=p=>!p.budget||pct(p)>=80;
-    const pause=u.mode==='paused'||u.cooldownUntil>Date.now();
-    const high=warn(u.today)||warn(u.month);
-    const label=pause?local('暫停更新','Updates paused','更新を一時停止中'):
-      u.mode==='saving'?local('省流模式','Saving data','通信量を節約中'):
-      high?local('用量偏高','High usage','使用量が多くなっています'):local('正常','Normal','通常');
-    const meter=(p,title)=>`<span class="budget-meter ${warn(p)?'amber':'good'}"><span>${title}</span><b>${p.budget?pct(p)+'%':'—'}</b>
-        <i aria-hidden="true" style="--used:${Math.min(100,pct(p)||0)}%"></i></span>`;
-    const title=local('TDX 站內預算','Site TDX budget','当サイトの TDX 利用枠');
-    const today=local('今天','Today','今日'), month=local('本月','Month','今月');
+  quota.innerHTML=local('TDX 查詢量已達上限，即時資料暫停更新。地圖先依時刻表推算列車位置，恢復後會自動更新。','TDX has reached its query limit, so live data is paused. The map estimates positions from the timetable until updates resume.','TDX の利用上限に達したため、運行データの更新を休止しています。地図は復旧まで時刻表から列車位置を推定します。')+
+    ' <a href="https://sectools.tw/support" target="_blank" rel="noopener">'+local('小額贊助資料費用','Help fund the data','データ費用を少額で応援')+'</a>';
+  function trafficView(u) {
+    if (!u || u.day!==day(Date.now()) || ![u.today,u.month].every(p=>count(p?.points)&&count(p.calls)&&count(p.bytes))) return '';
+    const paused=cooldown>Date.now();
     const units=local('點','pts','pt');
+    const total=(p,title)=>`<span class="usage-total"><span>${title}</span><b>${amount(p.points)} ${units}</b></span>`;
+    const title=local('TDX 查詢用量','TDX data usage','TDX データ使用量');
+    const today=local('今天','Today','今日'), month=local('本月','Month','今月');
     const volume=n=>n<1000?n+' B':n<1e6?amount(Math.round(n/10)/100)+' kB':amount(Math.round(n/1e4)/100)+' MB';
-    const traffic=p=>`<td>${amount(p.calls)}</td><td>${volume(p.bytes)}</td>`;
-    const row=(p,name)=>`<tr><th scope="row">${name}<small>${amount(p.points)} / ${amount(p.budget)} ${units}</small></th>${traffic(p)}</tr>`;
+    const cells=p=>`<td>${amount(p.calls)}</td><td>${volume(p.bytes)}</td>`;
+    const row=(p,name)=>`<tr><th scope="row">${name}</th>${cells(p)}</tr>`;
     const extra={bus:local('公車','Buses','バス'),fare:local('票價','Fares','運賃'),other:local('其他','Other','その他')};
     const sources=Object.entries(u.today.bySource||{}).filter(([k,p])=>(Object.hasOwn(names,k)||Object.hasOwn(extra,k))&&
       count(p?.calls)&&p.calls&&count(p.bytes)).sort((a,b)=>b[1].calls-a[1].calls);
     const since=Number.isFinite(u.since)&&u.since>0&&u.since<=Date.now()+60000?
       local('統計起點','Tracking since','集計開始')+' '+dt(u.since).slice(0,16).replace('T',' ')+' UTC+8':'';
-    const note=local('僅估算本站查詢用量，實際餘額請以 TDX 會員中心為準。','Estimates cover requests from this site. Check TDX for the official balance.','当サイトの通信量に基づく推定値です。実際の残高は TDX 会員ページでご確認ください。');
-    return `<details class="box" id="tdx-budget" data-original>
-      <summary><span class="budget-heading"><b>${title}</b>${tag(pause||high||u.mode==='saving'?'amber':'good',label)}</span>
-        ${meter(u.today,today)}${meter(u.month,month)}${arrow}</summary>
-      <div class="budget-breakdown"><table>
-        <thead><tr><th>${local('估計用量／預算','Est. use / budget','推定使用量／利用枠')}</th><th>${local('請求次數','Requests','リクエスト数')}</th><th>${local('傳輸量','Data','通信量')}</th></tr></thead>
+    const note=local('點數由本站查詢量估算，實際用量與餘額以 TDX 會員中心為準。','Points are estimated from this site’s requests. Check TDX for official usage and balance.','ポイントは当サイトの通信量に基づく推定値です。実際の使用量と残高は TDX 会員ページでご確認ください。');
+    return `<details class="box" id="tdx-usage" data-original>
+      <summary><span class="usage-heading"><b>${title}</b>${tag(paused?'amber':'good',paused?local('已達上限','Limit reached','上限に達しました'):local('正常','Normal','通常'))}</span>
+        ${total(u.today,today)}${total(u.month,month)}${arrow}</summary>
+      <div class="usage-breakdown"><table>
+        <thead><tr><th>${local('期間','Period','期間')}</th><th>${local('請求次數','Requests','リクエスト数')}</th><th>${local('傳輸量','Data','通信量')}</th></tr></thead>
         <tbody>${row(u.today,today)}${row(u.month,month)}</tbody>
         ${sources.length?'<tbody><tr><th colspan="3">'+local('今天各來源用量','Today by source','今日の内訳')+'</th></tr>'+
-          sources.map(([k,p])=>'<tr><th scope="row">'+html(extra[k]||window.railLocale?.tr(names[k])||names[k])+'</th>'+traffic(p)+'</tr>').join('')+'</tbody>':''}
+          sources.map(([k,p])=>'<tr><th scope="row">'+html(extra[k]||window.railLocale?.tr(names[k])||names[k])+'</th>'+cells(p)+'</tr>').join('')+'</tbody>':''}
       </table><p>${note}<span>${since}</span></p></div></details>`;
   }
   function source(id) {
@@ -169,12 +166,13 @@
     $('overview').innerHTML='<div class="banner '+level+'"><div class="signal" aria-hidden="true"><i></i><i></i><i></i></div><div><strong>'+headline+'</strong><p>'+sub+'</p>'+query+'</div></div>';
     $('at').textContent=checked?'摘要讀取 '+when(checked)+' · 台灣時間':'暫時無法取得摘要';
     $('operators').innerHTML=Object.keys(operators).map(operator).join('');
-    budget.innerHTML=budgetView(usage);
+    traffic.innerHTML=trafficView(usage);
+    quota.hidden=cooldown<=Date.now();
     $('components').innerHTML=Object.keys(names).map(source).join('');
     history();
     for(const id of expanded) if($(id)) $(id).open=true;
     if (restore) document.querySelector('#'+restore)?.focus({preventScroll:true});
-    if(focus?.closest('#tdx-budget')) $('tdx-budget')?.querySelector('summary').focus({preventScroll:true});
+    if(focus?.closest('#tdx-usage')) $('tdx-usage')?.querySelector('summary').focus({preventScroll:true});
     clearTimeout(unlockTimer);
     const waits=[...limit.values(),cooldown].filter(t=>t>Date.now());
     if(waits.length) unlockTimer=setTimeout(render,Math.min(2147483647,Math.min(...waits)-Date.now()+1));

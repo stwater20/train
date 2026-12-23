@@ -4,10 +4,10 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const origin=new URL(process.argv[2]||'http://127.0.0.1:8239').origin;
 const at=Date.parse('2026-12-22T13:00:00+08:00');
-const today={points:0.08,calls:93,bytes:2700000,budget:0.1,bySource:{
+const today={points:0.08,calls:93,bytes:2700000,bySource:{
   delay:{calls:92,bytes:2699999},fare:{calls:1,bytes:1},'<img>':{calls:1,bytes:1}}};
 const usage={day:'2026-12-22',since:at-86400000,mode:'normal',cooldownUntil:0,
-  today,month:{points:1.33,calls:1392,bytes:60000000,budget:2.4}};
+  today,month:{points:1.33,calls:1392,bytes:60000000}};
 const data={at,rows:{site:{now:{state:'ok',at},days:{}}},usage};
 (async()=>{
   const browser=await chromium.launch({channel:'chrome'});
@@ -26,35 +26,45 @@ const data={at,rows:{site:{now:{state:'ok',at},days:{}}},usage};
       if(url.pathname==='/status/tra')return route.fulfill({json:{at,state:'limit',retryAfter:300}});
       return route.fulfill({status:429,json:{retryAfter:301}});
     });
-    const budget=p.locator('#tdx-budget');
+    const panel=p.locator('#tdx-usage'), quota=p.locator('#quota');
     const go=async prefix=>{
       const url=origin+prefix+'/status/#services';
       if(p.url()===url)await p.reload();else await p.goto(url);
       await p.locator('#components article').first().waitFor();
     };
-    for(const [prefix,label,source] of [['','用量偏高','臺鐵車次動態'],['/en','High usage','TRA train reports'],['/ja','使用量が多く','台鉄の列車動態']]){
+    for(const [prefix,label,source] of [['','今天\n0.08 點','臺鐵車次動態'],['/en','0.08 pts','TRA train reports'],['/ja','0.08 pt','台鉄の列車動態']]){
       await go(prefix);
-      assert.ok((await budget.innerText()).includes(label));
-      assert.match(await budget.innerText(),/80%/);
-      await budget.locator('summary').click();
-      assert.ok((await budget.innerText()).includes(source));
-      assert.equal(await budget.locator('img').count(),0);
+      assert.ok((await panel.innerText()).includes(label));
+      assert.ok(await quota.isHidden(),'no donation prompt while live data works');
+      await panel.locator('summary').click();
+      assert.ok((await panel.innerText()).includes(source));
+      assert.equal(await panel.locator('img').count(),0);
       for(const width of [320,390,768,1280]) {
         await p.setViewportSize({width,height:900});
         await p.emulateMedia({colorScheme:width===390?'dark':'light'});
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),prefix+' overflow '+width);
-        if(process.argv[3])await budget.screenshot({path:process.argv[3]+'/budget-'+(prefix.slice(1)||'zh')+'-'+width+'.png'});
+        if(process.argv[3])await panel.screenshot({path:process.argv[3]+'/usage-'+(prefix.slice(1)||'zh')+'-'+width+'.png'});
       }
     }
     assert.deepEqual(requests,['/status','/status','/status'],'expanding the breakdown must not make any requests');
-    usage.mode='saving';
+    usage.mode='limited';
     usage.cooldownUntil=at+90000;
-    await go('');
+    for(const [prefix,label] of [['/en','query limit'],['/ja','利用上限'],['','查詢量已達上限']]){
+      await go(prefix);
+      assert.ok((await quota.innerText()).includes(label));
+      assert.equal(await quota.locator('a').getAttribute('href'),'https://sectools.tw/support');
+      for(const width of [320,1280]){
+        await p.setViewportSize({width,height:900});
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),prefix+' quota overflow '+width);
+        if(process.argv[3])await p.screenshot({path:process.argv[3]+'/quota-'+(prefix.slice(1)||'zh')+'-'+width+'.png'});
+      }
+    }
     const check=id=>p.locator('#components button[data-id="'+id+'"]');
     assert.ok(await check('tra').isDisabled());
-    assert.match(await budget.innerText(),/暫停更新/);
+    assert.match(await panel.innerText(),/已達上限/);
     await p.clock.fastForward(91000);
-    assert.match(await budget.innerText(),/省流模式/);
+    assert.match(await panel.innerText(),/正常/);
+    assert.ok(await quota.isHidden(),'prompt clears once the cooldown ends');
     await check('tra').click();
     await check('delay').click();
     await check('delay').filter({hasText:'稍後再查'}).waitFor();
@@ -67,9 +77,9 @@ const data={at,rows:{site:{now:{state:'ok',at},days:{}}},usage};
     for(const u of [undefined,{...usage,day:'2026-12-21'},{...usage,today:null}]) {
       data.usage=u;
       await go('');
-      assert.equal(await budget.count(),0);
+      assert.equal(await panel.count(),0);
     }
     assert.deepEqual(errors,[]);
-    console.log('Status budget, warning, three languages, responsive layout, expiry and retry windows OK');
+    console.log('Status usage, limit notice, donation link, three languages, responsive layout, expiry and retry windows OK');
   } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122204'
-MAP_VERSION = '2026122210'
+MAP_VERSION = '2026122302'
 TITLE = '火車即時動態地圖｜台鐵誤點、高鐵位置與到站時間 | SecTools.tw'
 DESC = ('查詢台灣鐵路即時動態，輸入車次或站名，查看台鐵誤點、下一站與預計到站時間。'
         '高鐵位置依時刻表估算，也可查看台北捷運進站倒數，或用電影視角追蹤列車。')
@@ -132,7 +132,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip=''):
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="/css/live-film.css?v={VERSION}">
 <link rel="stylesheet" href="/css/live-traffic.css?v={VERSION}">
-<script defer src="/js/rail-data.js?v={VERSION}"></script>
+<script defer src="/js/rail-data.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
 <script defer src="/js/live-film.js?v={VERSION}"></script>
 <script defer src="/js/live-opening.js?v={VERSION}"></script>

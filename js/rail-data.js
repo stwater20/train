@@ -36,7 +36,8 @@ async function api(p, signal) {
   let wait = waits.get(p);
   if (persist) try {
     const saved = JSON.parse(localStorage.getItem(waitKey(p)));
-    if (saved?.retryAt > (wait?.retryAt || 0)) wait = saved;
+    // 已取消站內額度，舊版留下的等待時間不再適用。
+    if (saved?.reason !== 'budget' && saved?.retryAt > (wait?.retryAt || 0)) wait = saved;
   } catch {}
   if (wait?.retryAt > Date.now()) {
     const err = new Error('retry later');

@@ -39,7 +39,7 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
       const {hostname,pathname}=new URL(r.request().url());
       if (hostname==='rail-api.sectools.tw') {
         calls.push(pathname);
-        if(limit)return r.fulfill({status:503,headers:{'Retry-After':'7200','Access-Control-Expose-Headers':'Retry-After'},json:{status:429,reason:'budget'}});
+        if(limit)return r.fulfill({status:503,headers:{'Retry-After':'7200','Access-Control-Expose-Headers':'Retry-After'},json:{status:429,reason:'upstream'}});
         if(pathname===delay)return r.fulfill({json:{UpdateTime:new Date(date).toISOString(),TrainLiveBoards:[{TrainNo:'176',DelayTime:5}]}});
         return r.fulfill({json:[]});
       }
@@ -95,11 +95,24 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
     await el('#viewLive').click();
     await el('#board').waitFor();
     assert.ok(p.url().endsWith('#st-tra-1000'));
-    assert.match(await el('#feed').innerText(),/節約モード/);
+    assert.match(await el('#feed').innerText(),/時刻表で推定/);
     assert.deepEqual(calls,[delay]);
+    await go('/ja/live/');
+    await el('#alerts .quota').waitFor();
+    assert.match(await el('#alerts .quota').innerText(),/利用上限/);
+    assert.equal(await el('#alerts .quota a').getAttribute('href'),'https://sectools.tw/support');
+    for(const width of [320,390,1280]){
+      await p.setViewportSize({width,height:844});
+      const box=await el('#alerts').boundingBox();
+      assert.ok(box&&box.x>=0&&box.x+box.width<=width,'limit notice fits '+width);
+      if(process.argv[2])await p.screenshot({path:join(process.argv[2],'quota-map-ja-'+width+'.png')});
+    }
+    await p.setViewportSize({width:390,height:844});
+    assert.deepEqual(calls,[delay],'the notice makes no extra requests');
     await go('/delays/');
     await el('#boardAlert').waitFor();
-    assert.match(await el('#boardAlert').innerText(),/省流模式/);
+    assert.match(await el('#boardAlert').innerText(),/查詢量已達上限/);
+    assert.equal(await el('#boardAlert a').getAttribute('href'),'https://sectools.tw/support');
     assert.deepEqual(calls,[delay],'the map and ranking share Retry-After across navigation');
     await advance(3600000);
     await p.waitForTimeout(100);
@@ -127,7 +140,7 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
     await p.evaluate(()=>localStorage.clear());
     await p.addInitScript(()=>{window.delta=86400000;});
     await go('/live/');
-    await el('#feed').filter({hasText:'省流模式'}).waitFor();
+    await el('#alerts .quota').filter({hasText:'部分列車暫時無法顯示'}).waitFor();
     await p.waitForFunction(()=>document.querySelector('#note').textContent.includes('時刻表暫時讀不到'));
     assert.deepEqual(calls,[delay,'/v3/Rail/TRA/DailyTrainTimetable/Today','/v2/Rail/THSR/DailyTimetable/Today']);
     await el('#feed').click();

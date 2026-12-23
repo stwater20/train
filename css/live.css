@@ -102,6 +102,9 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 /* 通告、提示 */
 .live .alerts,.live .note{position:absolute;left:50%;transform:translateX(-50%);margin:0;padding:9px 16px;border-radius:999px;font-size:14px;max-width:min(680px,92%);z-index:6;text-align:center}
 .live .alerts{top:84px;color:var(--warm)}
+.live .alerts:has(.quota){border-radius:16px;width:max-content;line-height:1.5}
+.live .alerts .quota{display:block}
+.live .alerts .quota a{font-weight:680;white-space:nowrap}
 .live .note{bottom:92px}
 
 /* 左側面板與分頁 */

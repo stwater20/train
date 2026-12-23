@@ -88,6 +88,10 @@ const trains = { tra: [], thsr: [], trtc: [] };
 const live = { tra: new Map(), traAt: 0, metro: [], metroAt: 0, alerts: {} };
 /* 資料狀態燈：讓使用者知道現在看的是即時、延遲，還是暫時只能依時刻表推算 */
 const feed = { tra: 'wait', metro: 'wait', tt: 'wait', age: 0 };
+// TDX 擋下查詢時才提示。本站每分鐘的次數保護很快解除，不算額度用完。
+const quotaLimited = () => !sim.on && [show.tra && feed.tra === 'down' && feed.traError,
+  show.trtc && feed.metro === 'down' && feed.metroError,
+  feed.tt === 'down' && feed.ttError].some(e => e?.limit && e.reason !== 'rate' && !(e.retryAt < Date.now()));
 function feedUI() {
   const el = $('feed'); if (!el) return;
   let cls = 'ok', txt = '即時', tip = '已開啟的臺鐵和捷運圖層約每分鐘更新一次。';
@@ -95,11 +99,12 @@ function feedUI() {
     show.tra && feed.tra === 'down' ? feed.traError :
     show.trtc && feed.metro === 'down' ? feed.metroError : null;
   const why = err?.limit ? '資料服務的呼叫次數暫時達到上限' : err?.offline ? '你的網路好像斷了' : '資料服務暫時沒有回應';
+  const quota = quotaLimited();
   if (sim.on) { cls = 'sim'; txt = innerWidth < 360 ? '回放' : '時刻表回放'; tip = '現在看的是依當天時刻表回放，不含即時誤點。'; }
-  else if (err?.reason === 'budget') {
+  else if (quota && feed.tra === 'down' && trains.tra.length) {
     cls = 'warn';
-    txt = mapText('省流模式','Data saver','節約モード');
-    tip = mapText('為保留本站的每日查詢額度，部分更新已暫停。列車有時刻表時仍會顯示推算位置。','Some updates are paused to conserve the daily allowance. Available timetables still provide estimated positions.','1日の利用枠を確保するため、一部の更新を休止しています。時刻表がある列車は推定位置を表示します。');
+    txt = mapText('時刻表推算','Estimated','時刻表で推定');
+    tip = mapText('即時資料查詢量已達上限，列車位置先依時刻表推算，恢復後會自動更新。','Live data has reached its query limit. Positions follow the timetable until updates resume.','運行データの利用上限に達したため、復旧まで時刻表から位置を推定します。');
   }
   else if (feed.tt === 'down') { cls = 'bad'; txt = '時刻表讀取失敗'; tip = why + '，讀不到今天的時刻表，地圖上暫時沒有臺鐵與高鐵列車。會自動重試。'; }
   else if (show.tra && feed.tra === 'down') { cls = 'bad'; txt = err?.limit ? '即時資料暫停・流量上限' : '即時資料暫停'; tip = why + '。臺鐵列車先依時刻表推算位置，恢復後會自動更新。'; }
@@ -107,6 +112,7 @@ function feedUI() {
   else if (show.trtc && feed.metro === 'down') { cls = 'warn'; txt = '捷運資料暫停'; tip = why + '，台北捷運列車先隱藏，臺鐵、高鐵不受影響。'; }
   else if ((show.tra && feed.tra === 'wait') || (show.trtc && feed.metro === 'wait')) { cls = 'wait'; txt = '連線中'; tip = '正在讀取即時資料。'; }
   el.className = 'feed ' + cls; el.querySelector('span').textContent = txt; el.title = tip; el.dataset.tip = railLocale.message?.(tip)||tip; el.hidden = false;
+  showAlerts();
 }
 
 let ttTimer, ttBusy = false, example = null, ttDay = serviceDate();
@@ -161,7 +167,7 @@ async function loadTimetables(ttTry = 0) {
   if (fail) {
     feed.ttError = fail;
     if (absent.length) {
-      note((fail.reason === 'budget' ? '省流模式，' : fail.limit ? '資料服務已達流量上限，' : '') + absent.map(sysLabel).join('、') + '時刻表暫時讀不到，稍後會重試');
+      note((fail.limit ? '資料服務已達流量上限，' : '') + absent.map(sysLabel).join('、') + '時刻表暫時讀不到，稍後會重試');
       const backoff = Math.min(300000, (fail.limit ? 120000 : 60000) * (ttTry + 1));
       const retry = Math.min(...absent.map(sys => retries[sys] || 0)) - Date.now();
       ttTimer = setTimeout(() => loadTimetables(ttTry + 1), Math.min(2147483647, Math.max(backoff,retry)));
@@ -201,7 +207,7 @@ async function pollTra() {
     $('updated').textContent = !stamp?'即時資料暫停中':'資料時間 '+window.railData.localTime(stamp);
   } catch (e) {
     retryAt = e.retryAt;
-    if (feed.tra !== 'down') note(e.limit && e.reason !== 'budget' ? '即時資料的呼叫次數暫時達到上限，先依時刻表推算位置' : '臺鐵即時資料暫時讀不到，先依時刻表推算位置');
+    if (feed.tra !== 'down') note(e.limit ? '即時資料的呼叫次數暫時達到上限，先依時刻表推算位置' : '臺鐵即時資料暫時讀不到，先依時刻表推算位置');
     feed.tra = 'down'; feed.traError = e;
     // 太久沒更新的誤點就不要再用，改回純時刻表推算
     if (Date.now() - live.traAt > 5 * 60e3) { live.tra = new Map(); live.traAt = 0; }
@@ -236,7 +242,19 @@ async function pollMetro() {
 }
 function showAlerts() {
   const msgs = sim.on ? [] : ['tra','thsr'].flatMap(sys => show[sys] && live.alerts[sys] || []);
-  const el = $('alerts'); el.hidden = !msgs.length; el.textContent = msgs.join('　');
+  const el = $('alerts'), quota = quotaLimited();
+  el.textContent = msgs.join('　');
+  if (quota) {
+    const p = document.createElement('span'), a = document.createElement('a');
+    p.className = 'quota';
+    p.append((feed.tra === 'down' && trains.tra.length ?
+      mapText('即時資料查詢量已達上限，目前依時刻表推算列車位置。','Live data has reached its query limit. Train positions are estimated from the timetable.','運行データの利用上限に達したため、時刻表から列車位置を推定しています。') :
+      mapText('即時資料查詢量已達上限，部分列車暫時無法顯示。','Live data has reached its query limit. Some trains cannot be shown for now.','運行データの利用上限に達したため、一部の列車を表示できません。')) + ' ', a);
+    a.href = 'https://sectools.tw/support'; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = mapText('小額贊助資料費用','Help fund the data','データ費用を少額で応援');
+    el.append(p);
+  }
+  el.hidden = !msgs.length && !quota;
 }
 async function pollAlerts(sys) {
   try {

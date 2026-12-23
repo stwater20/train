@@ -430,12 +430,12 @@ js/main.js        主迴圈與啟動
 - 只轉送白名單裡的路徑，例如臺鐵 `/v3/Rail/TRA/TrainLiveBoard`（各車次目前所在車站與誤點）、捷運 `/v2/Rail/Metro/LiveBoard/TRTC`（各站進站倒數）、高鐵 `/v2/Rail/THSR/AlertInfo`，以及車站、路線形狀、每日時刻表等推算位置用的資料。
 - 臺鐵誤點和北捷進站看板各快取 60 秒。路網與單筆票價快取一天，臺鐵和高鐵的當日班表依台灣日期共用至午夜。無人使用時不抓班表。地圖和誤點榜優先使用瀏覽器或 `live/timetable.json` 中日期相符的班表。舊日期範例僅供標有日期的回放使用。日內臨時異動請以車站和官方公告為準。
 - 部署 `TdxGate` 後，各節點先查自己的快取，未命中時共用同一個 SQLite Durable Object。每個滾動 60 秒最多發出 5 筆資料請求，其中最後一筆保留給臺鐵誤點。上游回 429 時，所有 TDX 來源至少冷卻 120 秒，並遵守更長的 `Retry-After`。地圖、誤點榜和按需開啟的公車圖層會等到冷卻結束。雙北公車和國道使用獨立來源。
-- `/status/#services` 顯示當日各來源的次數與流量、本月合計與 80% 警示。依 [TDX 基礎服務](https://tdx.transportdata.tw/data-service/basic) 及[計費規則](https://tdx.transportdata.tw/pricing)估算每 1,500 次加上每 150 MB 各一點。優先採回應長度，缺少時採解壓後大小，失敗時仍計一次請求。只統計本站新代理送出的資料請求，與帳號實際餘額可能有差異。命中快取仍計入 Cloudflare Worker 請求數。
-- 完整月份的站內預算 `TDX_MONTHLY_POINTS` 預設 2.4 點。`TDX_PARTIAL_MONTH` 與 `TDX_PARTIAL_POINTS` 僅限制指定月份啟用後的額度。用當月剩餘預算按剩餘天數平均分配，每天台灣時間零時重算。先預留今日班表，再按小時逐步開放用量，避免清晨用完全天額度。高流量時地圖可能提早切換到時刻表推算。一般來源預留最後 20% 給臺鐵誤點與每日班表，預估不足時停止新查詢，仍可讀取有效快取。實際回應可能大於預估。
+- `/status/#services` 顯示當日各來源的次數與流量，以及本月合計。點數以每 1,500 次加上每 150 MB 各一點估算，優先採回應長度，缺少時採解壓後大小，失敗時仍計一次請求。只統計本站代理送出的資料請求，實際用量與餘額以 TDX 會員中心為準。命中快取仍計入 Cloudflare Worker 請求數。
+- 站內不設每日或每月上限，用量完全取決於 TDX 帳號方案。TDX 回 429 時，地圖改依時刻表推算位置，地圖、誤點榜和狀態頁會顯示提示與[小額贊助](https://sectools.tw/support)連結，冷卻結束後自動恢復。本站每分鐘 5 次的保護不會觸發提示。
 - `/layers/freeway` 讀取高公局開放資料，`/layers/bus/<區域>` 讀取指定縣市或 `InterCity` 公路客運。區域採白名單。執行 `node tools/test_live_worker.mjs` 可離線檢查快取、合併請求、限流和資料解析。
 - 只允許 `https://train.sectools.tw` 與 localhost 跨站讀取；可用環境變數 `ALLOWED_ORIGINS`（逗號分隔）調整。
 - `GET /health` 的 `configured` 表示兩項密鑰和共用物件均已設定，`shared` 表示已綁定物件。`GET /status` 只讀摘要，不會查 TDX。
-- GitHub Pages 與 Worker 分開部署。把 `workers/rail-live/wrangler.example.jsonc` 複製成同目錄的 `wrangler.jsonc`，填入既有 `train-service-status` 的 KV ID，確認現有網域、排程與預算設定。保留原有密鑰。首次部署使用 `new_sqlite_classes` 建立免費方案支援的 SQLite 物件。缺少綁定時代理會停止轉送 TDX 查詢。
+- GitHub Pages 與 Worker 分開部署。把 `workers/rail-live/wrangler.example.jsonc` 複製成同目錄的 `wrangler.jsonc`，填入既有 `train-service-status` 的 KV ID，確認現有網域與排程設定。保留原有密鑰。首次部署使用 `new_sqlite_classes` 建立免費方案支援的 SQLite 物件。缺少綁定時代理會停止轉送 TDX 查詢。
 - 在該目錄先執行 `wrangler deploy --dry-run`，確認後以已登入的 Wrangler 執行 `wrangler deploy`。更新後檢查 `/health` 與 `/status` 的 `usage`。可在專案根目錄執行 `node tools/test_tdx_gate.mjs`、`node tools/test_status_worker.mjs` 進行離線驗證。
 
 ## 列車即時動態地圖 `/live/`

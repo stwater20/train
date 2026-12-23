@@ -12,6 +12,7 @@ body.rail-status{--width:910px;--green:#0d795c;--orange:#995000;--red:#bd3b3a;--
 .parts a{position:relative;text-decoration:none;color:var(--dim);font-weight:620;padding:12px 0}
 .parts a[aria-current]{color:var(--ink)}
 .parts a[aria-current]:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--gold)}
+#quota a{font-weight:680;color:inherit;white-space:nowrap}
 #warning,.advice{padding:12px 15px;border-radius:10px;background:color-mix(in srgb,var(--orange) 9%,var(--page));color:var(--orange);font-size:14px;margin-bottom:16px;overflow-wrap:anywhere}
 #overview{min-height:108px}
 .good{--tone:var(--green);--lit:#45dfab;--bar:#2aab85}
@@ -31,24 +32,23 @@ h2{font-size:22px}
 .helper{margin:5px 0 16px}
 .box{background:var(--page);border:1px solid var(--rule);border-radius:16px}
 .box>*+*,.inspect,.daily+.daily,.method{border-top:1px solid var(--rule)}
-#tdx-budget{margin:16px 0 22px}
-#tdx-budget summary{display:grid;grid-template-columns:minmax(230px,1.6fr) 1fr 1fr auto;gap:24px;padding:15px 24px;border-radius:inherit}
-.budget-heading,.budget-meter{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
-.budget-heading{line-height:1.35}
-.budget-heading .tag{font-size:13px}
-.budget-meter{gap:3px 6px;justify-content:space-between;font-size:13px;color:var(--dim)}
-.budget-meter b{color:var(--tone);font-size:14px}
-.budget-meter i{flex:0 0 100%;height:5px;border-radius:6px;background:linear-gradient(to right,var(--bar) var(--used),var(--rule) var(--used))}
-.budget-breakdown{padding:12px 24px 18px;color:var(--dim);font-size:13px}
-.budget-breakdown table{width:100%;border-collapse:collapse;text-align:right}
-.budget-breakdown th:first-child{text-align:left}
-.budget-breakdown th,.budget-breakdown td{padding:5px 0;font-weight:500}
-.budget-breakdown thead th,.budget-breakdown th[colspan]{font-weight:680;color:var(--ink)}
-.budget-breakdown th[colspan]{padding-top:14px;border-top:1px solid var(--rule)}
-.budget-breakdown td{padding-left:8px;white-space:nowrap}
-.budget-breakdown small{font:inherit;display:inline-block;margin-left:12px}
-.budget-breakdown p{margin-top:12px}
-.budget-breakdown p span{display:block}
+#tdx-usage{margin:16px 0 22px}
+#tdx-usage summary{display:grid;grid-template-columns:minmax(230px,1.6fr) 1fr 1fr auto;gap:24px;padding:15px 24px;border-radius:inherit}
+.usage-heading,.usage-total{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
+.usage-heading{line-height:1.35}
+.usage-heading .tag{font-size:13px}
+.usage-total{gap:3px 6px;justify-content:space-between;font-size:13px;color:var(--dim)}
+.usage-total b{color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.usage-breakdown{padding:12px 24px 18px;color:var(--dim);font-size:13px}
+.usage-breakdown table{width:100%;border-collapse:collapse;text-align:right}
+.usage-breakdown th:first-child{text-align:left}
+.usage-breakdown th,.usage-breakdown td{padding:5px 0;font-weight:500}
+.usage-breakdown thead th,.usage-breakdown th[colspan]{font-weight:680;color:var(--ink)}
+.usage-breakdown th[colspan]{padding-top:14px;border-top:1px solid var(--rule)}
+.usage-breakdown td{padding-left:8px;white-space:nowrap}
+.usage-breakdown small{font:inherit;display:inline-block;margin-left:12px}
+.usage-breakdown p{margin-top:12px}
+.usage-breakdown p span{display:block}
 summary{gap:15px;padding:21px 24px}
 summary:hover{background:color-mix(in srgb,var(--ink) 2%,transparent)}
 .name{margin-right:auto;font-size:19px;line-height:1.5;font-weight:720}
@@ -97,11 +97,11 @@ article{padding:24px}
  .banner{padding:16px 14px;gap:13px}
  .banner p,.helper,.inspect,.inspect small{font-size:13px}
  #rail,#services,#history{margin-top:25px}
- #tdx-budget summary{grid-template-columns:1fr 1fr;gap:8px 16px;padding:13px 14px}
- .budget-heading{grid-area:1/1/2/3;padding-right:14px;font-size:15px}
- #tdx-budget .chevron{grid-area:1/2;justify-self:end}
- .budget-breakdown{padding:9px 14px 14px;font-size:12px}
- .budget-breakdown small{display:block;margin-left:0}
+ #tdx-usage summary{grid-template-columns:1fr 1fr;gap:8px 16px;padding:13px 14px}
+ .usage-heading{grid-area:1/1/2/3;padding-right:14px;font-size:15px}
+ #tdx-usage .chevron{grid-area:1/2;justify-self:end}
+ .usage-breakdown{padding:9px 14px 14px;font-size:12px}
+ .usage-breakdown small{display:block;margin-left:0}
  h2{font-size:20px}
  summary{padding:16px 14px;gap:9px}
  #operators summary{display:grid;grid-template-columns:36px 1fr auto 9px;grid-template-rows:auto auto;row-gap:3px}
