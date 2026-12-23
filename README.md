@@ -293,6 +293,8 @@ python3 -m http.server 8000
 
 執行 `node tools/test_hualien.cjs http://127.0.0.1:8000` 可檢查花東線的 WebGL 畫面、乘客視角、天氣與窄螢幕，以及貼圖載入失敗時能否發車。測試也會確認方塊模式和江之電不載入花東線的風景貼圖。
 
+執行 `node tools/test_greetings.cjs http://127.0.0.1:8000` 可檢查節慶賀圖頁 `/greetings/`。網址加 `?card=xmas`、`?card=newyear` 或 `?card=lunar` 可直接打開指定的賀圖；沒有指定時依台灣日期挑最近的節慶。頁面由 `tools/greetings.py` 產生，插畫以 ComfyUI 的 FLUX.2 klein 4B（Apache 2.0）繪製，雪、燈光、波光、煙火與燈籠由 `js/greetings.js` 即時繪製。
+
 執行 `node tools/test_end_cards.cjs http://127.0.0.1:8000` 可檢查五種結算畫面的小額贊助提醒、重玩按鈕和文字對比。
 
 執行 `node tools/test_pingxi.cjs http://127.0.0.1:8000` 可檢查平溪線的地景、隧道、三種視角、天氣與方塊模式，以及自動駕駛能否準點跑完全程。

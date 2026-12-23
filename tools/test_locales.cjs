@@ -46,7 +46,7 @@ const assert=require('node:assert/strict');
       if(bad.length)overflow.push([name,width,bad]);
       if(width===390)await snap('locale-'+name);
     };
-    for(const slug of ['metro','metro/r','metro/station/r10','metro/fare/r28-r10','metro/fare','trains','museum','dispatch','thanks','live/bus','live/freeway','status','delays']){
+    for(const slug of ['metro','metro/r','metro/station/r10','metro/fare/r28-r10','metro/fare','trains','museum','dispatch','thanks','greetings','live/bus','live/freeway','status','delays']){
       await go('/en/'+slug+'/');
       for(const w of [320,390,768,1366])await layout(slug.replaceAll('/','-'),w);
     }

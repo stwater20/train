@@ -73,9 +73,9 @@ def main():
     live_rt = {'/live/route/'} | {rt_path(k) for k in od['pairs']}
     pages.update(dict.fromkeys(live_rt, 'zh'))
     pages['/thanks/']='zh'
-    pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/'),'zh'))
+    pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/'),'zh'))
     pages.update(dict.fromkeys(japan.paths(), "zh"))
-    localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/dispatch/','/thanks/','/cab/','/careers/','/etiquette/','/report/','/privacy/'))]
+    localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/dispatch/','/thanks/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/'))]
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
         pages.update({f'/{lang}'+path:lang for path in localized})

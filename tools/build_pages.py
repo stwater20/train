@@ -13,6 +13,7 @@ from xml.etree import ElementTree
 from metro import build_metro, brand, GUIDE
 from live_page import live_page
 import rail_pages
+import greetings
 import japan
 import japan_collection
 import photo_credits
@@ -339,6 +340,7 @@ def page_path(lang, route=None):
 def nav_html(lang, route=None):
     items = ''.join(f'<li><a href="{page_path(lang, r)}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{rail_guides.label(slug,lang)}</a></li>' for slug in rail_guides.TITLES)
+    items+=f'<li><a href="{page_path(lang)}greetings/">{greetings.label(lang)}</a></li>'
     jp_title={'zh':'日本鐵道路網','en':'Japan rail map','ja':'日本の鉄道路線図'}[lang]
     items+=f'<li><a href="{page_path(lang)}japan/">{jp_title}</a></li>'
     extra = {'zh': ('火車即時動態', '夜班調度室', '特別致謝'), 'en': ('Live Taiwan train map', 'Night dispatch', 'Thanks'), 'ja': ('台湾の列車リアルタイム地図', '夜間指令室', 'スペシャルサンクス')}[lang]
@@ -654,6 +656,7 @@ def main():
     photo_credits.generate(ROOT)
     urls += japan_collection.generate(ROOT,SITE)
     urls += rail_guides.generate(ROOT,SITE,ROUTE_TEXT)
+    urls += greetings.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(

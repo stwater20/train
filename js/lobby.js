@@ -557,6 +557,7 @@ function showLobby(){
       <a href="${LANG_PATH[LANG]}report/?route=${ROUTE.metro?'metro':ROUTE.key}">${L('問題回報','Report an issue','不具合の報告')}</a>
       <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
       <a href="${LANG_PATH[LANG]}thanks/">${L('特別致謝','Special thanks','スペシャルサンクス')}</a>
+      <a href="${LANG_PATH[LANG]}greetings/">${L('節慶賀圖','Holiday cards','グリーティングカード')}</a>
       <a class="site-credit" href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>
     </footer>
     <dialog id="lobbyDialog" aria-labelledby="lobbyHeading">
