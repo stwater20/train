@@ -13,7 +13,7 @@ export async function prepare(){
 
 // 自繪材質以插畫的 sRGB 色票調色，在輸出前轉回線性空間供 Three.js 合成。
 const weatherGLSL=`
-  uniform float time, rain, night, sunset;
+  uniform float time, rain, night, sunset, veil;
   uniform vec3 sunDir, air;
   float hash(vec2 p){
     vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
@@ -55,6 +55,7 @@ const skyFragment=weatherGLSL+`
     c=mix(c,vec3(.22,.32,.41)+vec3(.37,.38,.36)*cloud+vec3(.2)*(1.-smoothstep(0.,.27,h)),rain);
     c=mix(c,mix(vec3(.04,.09,.21),vec3(.11,.18,.32),cloud),night);
     c=mix(c,hor,.78*(1.-smoothstep(.0,.107,h)));
+    c=mix(c,air,veil*(1.-.35*smoothstep(.2,.9,h)));
     float sunny=max(dot(d,sunDir),0.);
     c+=sunK*(pow(sunny,630.)+pow(sunny,10.)*.13);
     // 高程網格以外的遠景。遠山只佔地平線附近的一窄帶。
@@ -71,16 +72,18 @@ const skyFragment=weatherGLSL+`
       vec3 blue=lightAt(vec3(.28,.52,.70)+shade*.068);
       c=mix(c,mix(blue,air,.55+.29*(1.-smoothstep(.00,.08,h))),1.-smoothstep(farRidge-.002,farRidge,h));
       c=mix(c,mix(blue,air,.26+.36*(1.-smoothstep(.0,.05,h))),1.-smoothstep(nearRidge-.001,nearRidge,h));
+      c=mix(c,air,veil);
     }
     gl_FragColor=outputColor(c);
     #include <encodings_fragment>
   }
 `;
 
-const ridgeFragment=weatherGLSL+`
+// 平溪線的山坡也用這一段，再疊上近處的草地與岩壁。
+const hillside=weatherGLSL+`
   uniform sampler2D forest;
   varying vec3 p, n;
-  void main(){
+  vec3 hillColor(){
     vec3 normal=normalize(n);
     float distanceToHill=length(cameraPosition-p);
     vec2 q=p.xz;
@@ -107,7 +110,12 @@ const ridgeFragment=weatherGLSL+`
     vec3 blue=lightAt(mix(vec3(.28,.49,.76),vec3(.55,.70,.83),depth));
     vec3 c=mix(lightAt(forestTone),blue,.18+depth*.64);
     c=mix(c,air,clamp(mist+.28*depth*depth+rain*.36,.0,.88));
-    gl_FragColor=outputColor(c);
+    return mix(c,air,veil*smoothstep(12.,290.,distanceToHill));
+  }
+`;
+const ridgeFragment=hillside+`
+  void main(){
+    gl_FragColor=outputColor(hillColor());
     #include <encodings_fragment>
   }
 `;
@@ -122,7 +130,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   }
   const weather={
     time:{value:0},sunDir:skyMat.uniforms.sunDir,air:{value:new T.Vector3()},
-    night:{value:0},rain:{value:0},sunset:{value:0}
+    night:{value:0},rain:{value:0},sunset:{value:0},veil:{value:0}
   };
   Object.assign(skyMat.uniforms,weather,{panorama:{value:map(images.sky,true)}});
   skyMat.fragmentShader=skyFragment;
@@ -273,7 +281,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
           #ifndef IS_TREE
             c*=.49+.54*smoothstep(.0,.50,vUV.y);
           #endif
-          float haze=smoothstep(0.,mix(1100.,500.,rain),dist);
+          float haze=smoothstep(0.,mix(mix(1100.,500.,rain),280.,veil),dist);
           gl_FragColor=outputColor(mix(lightAt(c),air,haze));
           #include <encodings_fragment>
         }
@@ -311,7 +319,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
         void main(){
           float d=length(cameraPosition-p);
           vec3 c=lightAt(surfaceColor(d));
-          gl_FragColor=outputColor(mix(c,air,smoothstep(20.,mix(1250.,550.,rain),d)));
+          gl_FragColor=outputColor(mix(c,air,smoothstep(20.,mix(mix(1250.,550.,rain),280.,veil),d)));
           #include <encodings_fragment>
         }`
     });
@@ -669,6 +677,10 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
         }
       }
     }
+    grow();
+  }
+  // 把排好的植物送上 GPU。
+  function grow(){
     plants(broadleaf,map(images.trees),890,true);
     plants(hedges,map(images.hedge),500);
     const meadow=map(images.verge);
@@ -687,7 +699,8 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     const sunrise=key==='first'||key==='dawn';
     weather.night.value=key==='night'?1:sunrise?1-dawnK():0;
     weather.sunset.value=key==='dusk' ? 1 : key==='golden' ? .46 : sunrise ? .66 : 0;
-    weather.rain.value=key==='showers'?cloudCover(S.t):key==='rain'?1:0;
+    weather.rain.value=key==='showers'?cloudCover(S.t):key==='rain'?1:key==='mist'?.7:0;
+    weather.veil.value=key==='mist'?1:0;
     const c=weather.air.value;
     c.set(((L.fog[0]>>16)&255)/255,((L.fog[0]>>8)&255)/255,(L.fog[0]&255)/255);
   }
@@ -698,5 +711,6 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     last=s;
     for(const {mesh,lo,hi} of batches)mesh.visible=s>lo&&s<hi;
   }
-  return {mountains,tree,shrub,paddy,riverbed,roof,station,viaduct,overhead,street,finish,lighting,tick};
+  return {mountains,tree,shrub,paddy,riverbed,roof,station,viaduct,overhead,street,finish,lighting,tick,
+    kit:{weather,weatherGLSL,hillside,forest,gravel,rice,map,images,surface,grass,grow,broadleaf,hedges,verge,understory}};
 }

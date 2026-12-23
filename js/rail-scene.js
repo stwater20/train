@@ -161,6 +161,14 @@ function railArtwork(image,key,variant){
       glass:'M478 94L542 89L537 187L478 190Z M556 89L731 82L727 185L555 192Z',
       front:'M1142 184H1192V285H1142Z',
       sky:[194,453,71]
+    },
+    pingxi:{
+      rail:[1276,440,.04], windshield:[1330,280,218,98],
+      moon:[1272,68], lamps:[[1345,269,9],[1535,265,9]],
+      panes:[[1281,1300,358,322,404,402,0,[1281,1289,1291,1300]]],
+      body:'M1278 452L1281 360L1313 236L1328 226V208H1343V226L1352 212L1511 208V222Q1555 222 1565 245L1571 480L1572 520L1566 532L1546 535L1541 562L1480 582H1370L1340 565L1312 525L1288 475Z',
+      glass:'M1334 282H1395V376H1334Z M1420 287H1459V372H1420Z M1482 282H1547V376H1482Z',
+      heavens:'M1166 0H1575L1518 90L1472 145L1400 165V205H1350L1312 230L1290 290L1278 305L1240 285L1200 240L1180 100Z'
     }
   };
   const line=masks[key==='thsr'&&variant==='n700st'?variant:key];
@@ -216,6 +224,7 @@ function railArtwork(image,key,variant){
     }
     const [x,y]=line.moon||[58,126];
     const scale=h/414;
+    if(line.heavens)ctx.clip(path(line.heavens));
     if(weather==='night'){
       ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
       wash(ctx,0,0,98,'#92bff58a');wash(ctx,0,0,34,'#fbdb9b72');
@@ -712,6 +721,22 @@ function railArtwork(image,key,variant){
     }
     ctx.restore();
   }
+  // 十分的天燈從屋簷間升起，越高越小。雨天不放。
+  function skyLanterns(t,lit){
+    ctx.save();ctx.clip(path(line.heavens));
+    for(let i=0;i<11;i++){
+      const k=cycle(t/(24+rand(i)*17)+rand(i+21),1);
+      const x=1206+rand(i+47)*245+15*sin(k*9+i),y=310-350*k,r=(15-8*k)*(.7+.5*rand(i+5));
+      if(lit)wash(ctx,x,y+r*.4,r*3.4,'#ff9a3f8f');
+      const paper=ctx.createLinearGradient(0,y+r*1.2,0,y-r*1.2);
+      paper.addColorStop(0,'#fff0b8');paper.addColorStop(.45,['#ff9d4d','#ff7a5a','#ffc061'][i%3]);paper.addColorStop(1,['#d9603a','#c94a48','#e08a3c'][i%3]);
+      ctx.fillStyle=paper;ctx.beginPath();
+      ctx.moveTo(x-r*.55,y+r*1.15);ctx.quadraticCurveTo(x-r*1.25,y-r*.5,x-r*.55,y-r*1.1);
+      ctx.quadraticCurveTo(x,y-r*1.45,x+r*.55,y-r*1.1);ctx.quadraticCurveTo(x+r*1.25,y-r*.5,x+r*.55,y+r*1.15);
+      ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
+  }
   function localLights(t){
     if(!['night','dusk','first','golden'].includes(weather))return;
     ctx.save();
@@ -721,7 +746,13 @@ function railArtwork(image,key,variant){
     ctx.setTransform(view);
     ctx.globalCompositeOperation='screen';
     ctx.globalAlpha=light[weather][6];
-    if(key==='enoden'){
+    if(key==='pingxi'){
+      for(const [x,y,r] of [[1000,520,190],[1110,480,120],[1660,500,130],[1840,530,190],[2090,600,190]])wash(ctx,x,y,r,'#ffb35780');
+      for(const [x,y,r] of [[962,358,46],[1068,374,32],[1113,382,24],[1142,387,18],[1165,392,14],[1225,259,8],[1263,260,8],
+        [1603,400,14],[1656,396,16],[1703,396,18],[1764,393,20],[1870,386,28],[2032,383,38]])wash(ctx,x,y,r*2.1,'#ff5428d9');
+      ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+      skyLanterns(t,true);
+    }else if(key==='enoden'){
       settlement(135,256,335,3,110);
       lamp(263,201,3.5);
       for(const x of [263,340,391,457]){
@@ -836,6 +867,7 @@ function railArtwork(image,key,variant){
         water(t,10,816,476,240);ctx.restore();
         break;
       case 'airport': jets(t);break;
+      case 'pingxi': if(!['rain','mist','showers'].includes(weather))skyLanterns(t,false);break;
       case 'thsr':
       case 'hualien': if(clear)gulls(t,false);break;
     }
@@ -938,7 +970,7 @@ function createRailScene(root,key){
         const c=card.getContext('2d',{alpha:false});
         if(!c)return;
         const scale=card.height/image.naturalHeight;
-        const center={hualien:.61,haneda:.57,chuo:.57,shinkansen:.55}[key]||.51;
+        const center={hualien:.61,haneda:.57,chuo:.57,shinkansen:.55,pingxi:.62}[key]||.51;
         c.setTransform(scale,0,0,scale,card.width/2-center*scale*image.naturalWidth,0);
         render(c,card.parentNode.dataset.env,5);
       }

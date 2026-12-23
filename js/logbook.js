@@ -34,7 +34,7 @@ const runBook=(()=>{
   function desk(){
     const a=assignment();
     const ext={hualien:L('豐田','Fengtian','豊田'),yamanote:L('駒込','Komagome','駒込')}[ROUTE.key];
-    const short=TRA_LINE?L('壽豐','Shoufeng','寿豊'):L('日暮里','Nippori','日暮里');
+    const short=ROUTE.key==='hualien'?L('壽豐','Shoufeng','寿豊'):L('日暮里','Nippori','日暮里');
     return `<nav class="duty-desk platform" aria-label="${lobbyLabel.book}">
       <button data-dialog="book" data-tab="0">${liIcon('duty')}<span><b>${tabs[0]}${done()?' ✓':''}</b><small>${a.route.name} · ${names[a.event]}</small></span></button>
       ${ext?`<a href="${href(ROUTE.key,!ROUTE.extended)}">${ROUTE.extended?L('短程至 ','Short run to ','短距離 ')+short:L('延駛至 ','Continue to ','延長運転 ')+ext}</a>`:''}
@@ -147,7 +147,7 @@ const runBook=(()=>{
       const entry={day:dayKey(),train:TRAIN.key,comfort:Math.round(S.comfort),error};
       const top=[...ranks(),entry].sort((a,b)=>a.error-b.error||b.comfort-a.comfort).slice(0,10);
       save(rankKey(),top);S.precision={error,rank:top.indexOf(entry)+1};
-      if(ROUTE.extended)unlockAch(TRA_LINE?'fengtian':'komagome');
+      if(ROUTE.extended)unlockAch(ROUTE.key==='hualien'?'fengtian':'komagome');
       if(S.day&&S.incident?.done&&!S.incident.failed){
         const days=[...new Set([...dayList(),S.day])].sort((a,b)=>a-b).slice(-366);
         save('cabDutyDays',days);S.dutyCompleted=true;

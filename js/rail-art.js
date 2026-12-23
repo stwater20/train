@@ -106,6 +106,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     for(const [s,offset,height,size] of corridor.lots){
       const side=Math.sign(offset),d=Math.abs(offset),k=s*673+offset;
       if((river(s)&&s<16220)||AL||crossing(s)&&d<52)continue;
+      if(PINGXI&&valleyArt?.blocked(s,offset))continue;
       if(AP&&(s>4420||(s<530&&offset<0&&d>150)||(s<1800&&side>0&&d<72)))continue;
       if(KY&&(s>718&&s<1200||s>2300&&s<2580||side>0&&s>1310&&s<2020&&d>90))continue;
       if(HANEDA&&airportTunnel(s)||BULLET&&offset>0&&d<42||HANEDA&&s<320&&d<30)continue;
@@ -119,24 +120,24 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
         if(ROUTE.key==='yamanote'&&(side>0&&d<40||side<0&&((s>1540&&s<2140)||(s>3400&&s<5200))&&d<46))continue;
         if(BULLET&&side<0&&s>2050&&s<3540&&d<44)continue;
       }
-      const width=clamp(size*(BULLET?1.32:KY||KK?1.14:.92),6,BULLET?42:21);
-      const depth=Math.min(width+2,BULLET?30:JP||KK?11:17);
+      const width=PINGXI?clamp(size*.62,5.2,9.5):clamp(size*(BULLET?1.32:KY||KK?1.14:.92),6,BULLET?42:21);
+      const depth=Math.min(width+2,BULLET?30:PINGXI?9.5:JP||KK?11:17);
       if(KY&&s<3020&&Math.abs(offset+49)<12+width/2)continue;
       if(AP&&s<1750&&Math.abs(offset-freeway(s))<13+width/2)continue;
-      if(d-width*.5<(atStation(s)?19:side>0&&ROUTE.double?10:6))continue;
+      if(d-width*.5<(atStation(s)?19:PINGXI?8.5:side>0&&ROUTE.double?10:6))continue;
       if(BULLET&&side<0&&d-width*.5<15||TS&&side>0&&d<27)continue;
-      const x=offset, ground=valley&&s>=16220?-7:HANEDA?-12-elevAt(s):KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
-      const h=Math.max(3.6,tokyoArt?tokyoArt.heightAt(s,x,height):height),top=ground+h;
+      const x=offset, sink=PINGXI?3:0, ground=PINGXI?(valleyArt?.groundAt(s,x)??0)-.2:valley&&s>=16220?-7:HANEDA?-12-elevAt(s):KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
+      const h=Math.max(3.6,tokyoArt?tokyoArt.heightAt(s,x,height):PINGXI?3.7+rnd(k+17)*(s>11150&&s<11520?6.6:3.2):height),top=ground+h;
       const glass=height>32&&(KK||AP||KY)&&rnd(k)>.36;
       const floors=h<7?2:h<13?3:h<22?5:h<37?9:h<62?15:24;
       const mat=tokyoArt?tokyoArt.facades[h>19?1:0]:facade(floors,glass);
       if(!groups.has(mat))groups.set(mat,[]);
       const tint=[0xfff4da,0xe3d1bd,0xd9e4e4,0xc7c1b4,0xe6dacd,0xf3f1e8,0xa8bfc5][Math.floor(rnd(k+2)*7)];
-      groups.get(mat).push({s,lat:x,h:ground+h/2,sx:width,sy:h,sz:depth,c:glass?0xcce2f1:tint});
+      groups.get(mat).push({s,lat:x,h:ground+(h-sink)/2,sx:width,sy:h+sink,sz:depth,c:glass?0xcce2f1:tint});
       // Pavement and retaining walls keep urban lots out of the grass.
-      if(d<140||h>15)box(s,x,ground+.066,width+2.5,.18,depth+2.6,0x686b65);
-      if(h<10&&(JP||KK||valley)&&rnd(k+85)>(valley?.78:tokyoArt ? .48 : .25)){
-        roofs.push({s,lat:x,h:top+.78,sx:width+.8,sy:1.6,sz:depth+.8,c:valley?rnd(k)>.5?0x794138:0x355b66:tokyoArt?[0x44596c,0x924f3f,0x2a525a,0x51536c][Math.floor(rnd(k+31)*4)]:0x303947});
+      if((d<140||h>15)&&!PINGXI)box(s,x,ground+.066,width+2.5,.18,depth+2.6,0x686b65);
+      if(h<10&&(JP||KK||valley||PINGXI)&&rnd(k+85)>(valley?.78:PINGXI?.3:tokyoArt ? .48 : .25)){
+        roofs.push({s,lat:x,h:top+.78,sx:width+.8,sy:1.6,sz:depth+.8,c:valley||PINGXI?rnd(k)>.5?0x794138:0x355b66:tokyoArt?[0x44596c,0x924f3f,0x2a525a,0x51536c][Math.floor(rnd(k+31)*4)]:0x303947});
         if(d<36){
           box(s,x-side*(width*.5+.54),ground+2.5,1.22,.15,depth*.88,rnd(k)>.7?0x913f30:0x264e50);
           box(s,x-side*(width*.5+.13),ground+1,.36,2,1.33,0x4b3731);
@@ -838,7 +839,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     }
   }
   function finish(){
-    if(!BULLET&&!HANEDA&&!JR_CITY)streets();
+    if(!BULLET&&!HANEDA&&!JR_CITY&&!PINGXI)streets();
     town();
     if(valley)valleyLine();
     if(TS)riverside();
@@ -866,7 +867,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
         }
       }
     }
-    if(!AL&&!BULLET&&!HANEDA&&!JR_CITY)for(let s=4;s<END;s+=9)for(const side of [-1,1]){
+    if(!AL&&!BULLET&&!HANEDA&&!JR_CITY&&!PINGXI)for(let s=4;s<END;s+=9)for(const side of [-1,1]){
       if(atStation(s)||river(s)||crossing(s)||AP&&s>4350||JP&&side<0||KK&&s<550)continue;
       const ground=KK?-8-elevAt(s):KY?-12:AP?-9:0;
       const land=cover(s,side);

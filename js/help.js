@@ -12,13 +12,13 @@ const speedHelp=CAB_SIGNAL
       ATC?'<li>Follow the ATC speed limit in the cab. Accelerate once the limit rises.</li>':'<li>Depart as soon as the doors close. Follow the <b>ATP speed limit</b> in the cab and accelerate only once it rises.</li>',
       ATC?'<li>車内のATC表示を確認し、制限速度が上がってから加速します。</li>':'<li>ドアが閉まれば発車できます。運転台の<b>ATP制限速度</b>を確認し、表示が上がってから加速します。</li>')
   : TRA_LINE
-  ? L(`<li>彎道前有兩面圓牌，上方紅框給傾斜式列車，下方白底黑字給一般列車。遊戲中花東線的車種都看下方的數字。花蓮出站的教學慢行和施工區用<b>${releaseMarker}</b>標示慢行終點。</li>
+  ? L(`<li>${ROUTE.key==='pingxi'?'彎道前的白底黑字圓牌就是速限。三貂嶺':'彎道前有兩面圓牌，上方紅框給傾斜式列車，下方白底黑字給一般列車。遊戲中花東線的車種都看下方的數字。花蓮'}出站的教學慢行和施工區用<b>${releaseMarker}</b>標示慢行終點。</li>
        <li>車頭通過後看「車尾」倒數。等全列通過，再確認新速限。遇到另一段限速或黃燈時，仍要遵守較低的速度。</li>
        <li>遊戲出現「速限解除」時，按 <kbd>C</kbd> 或點提示喚呼。開啟語音可聽到國語讀出新速限。標誌位置和喚呼為遊戲模擬。</li>`,
-      `<li>Before a curve the red-rimmed upper disc is for tilting trains. All Hualien trains in this game use the white disc below. A <b>${releaseMarker}</b> marks the end of the training slow order out of Hualien and each work zone.</li>
+      `<li>${ROUTE.key==='pingxi'?'White discs before the bends show the speed limit.':'Before a curve the red-rimmed upper disc is for tilting trains. All Hualien trains in this game use the white disc below.'} A <b>${releaseMarker}</b> marks the end of the training slow order out of ${stName(STATIONS[0])} and each work zone.</li>
        <li>Watch the rear countdown. Once the last car clears, check the new cab limit. A lower restriction or caution still applies.</li>
        <li>Press <kbd>C</kbd> or tap the release prompt. With voice on, you’ll hear the new limit in Mandarin. Locations and calls are simulated.</li>`,
-      `<li>曲線の手前では上段の赤枠が振り子式車両用、下段の白い標識が一般車両用です。ゲームの花東線は下段の数字に従います。花蓮出発時の練習用徐行と工事区間では<b>${releaseMarker}</b>が徐行区間の終点です。</li>
+      `<li>${ROUTE.key==='pingxi'?'曲線手前の白い丸い標識が制限速度です。三貂嶺':'曲線の手前では上段の赤枠が振り子式車両用、下段の白い標識が一般車両用です。ゲームの花東線は下段の数字に従います。花蓮'}出発時の練習用徐行と工事区間では<b>${releaseMarker}</b>が徐行区間の終点です。</li>
        <li>先頭が通過したら最後尾の残り距離を確認。最後尾が抜けても他の制限や注意信号があれば、低い方の速度を守ります。</li>
        <li>解除の表示をタップするか <kbd>C</kbd> で喚呼。音声をオンにすると新しい制限速度を中国語で読み上げます。標識位置と喚呼はゲーム用の設定です。</li>`)
   : L(`<li>白底黑字的數字牌是限速標。解除標的特徵是<b>${releaseMarker}</b>。</li><li>等車尾通過解除標，再看「目前限速」。下方會倒數剩餘距離。</li>`,

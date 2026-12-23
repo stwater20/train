@@ -27,7 +27,8 @@ HTML_LANG = {'zh': 'zh-Hant', 'en': 'en', 'ja': 'ja'}
 OG_LOCALE = {'zh': 'zh_TW', 'en': 'en_US', 'ja': 'ja_JP'}
 OG_IMAGE = SITE + '/og.jpg'
 GITHUB = 'https://github.com/stwater20/train'
-SIM_UPDATED = '2026-12-22'  # Last substantive simulator/content change, not the build date.
+SIM_UPDATED = '2026-12-23'  # Last substantive simulator/content change, not the build date.
+RAIL_MAP_VERSION = '2026122301'  # js/rail-map/ 的快取版本
 DATE_PUBLISHED = '2026-10-23'   # 第一個 commit 的日期
 # Google AdSense
 # ADSENSE_CLIENT：發布商 ID，用來產生 ads.txt 和手動廣告版位。
@@ -40,7 +41,7 @@ ADSENSE_SLOT = ''
 TEXT = {
   'zh': {
     'title': '列車駕駛模擬器｜台鐵、捷運、江之電與新幹線',
-    'desc': '在手機或電腦免費玩 3D 火車駕駛遊戲，體驗台日 12 條鐵道路線。從台灣高鐵、花東線、台北捷運到日本江之電、山手線與東海道新幹線，能練習煞車進站，也能從車窗看風景。搭車前可查台鐵即時動態、高鐵時刻與火車誤點。',
+    'desc': '在手機或電腦免費玩 3D 火車駕駛遊戲，體驗台日 13 條鐵道路線。從台灣高鐵、花東線、平溪線到日本江之電、山手線與東海道新幹線，能練習煞車進站，也能從車窗看風景。搭車前可查台鐵即時動態、高鐵時刻與火車誤點。',
     'name': '列車駕駛模擬器',
     'about': '''<section class="about">
     <h2>瀏覽器就能玩的列車駕駛模擬器</h2>
@@ -54,6 +55,7 @@ TEXT = {
     <h2>選一條路線開始駕駛</h2>
     <ul>
       <li><b>台灣花東線</b>（花蓮 → 吉安 → 志學 → 平和 → 壽豐）：區間車穿過稻田，西邊就是中央山脈。附新手教學。</li>
+      <li><b><a href="/pingxi/">台鐵平溪線</a></b>（三貂嶺 → 十分 → 平溪 → 菁桐）：沿基隆河谷鑽過隧道、跨上鐵橋，慢速穿越十分老街，夜裡看天燈升空。</li>
       <li><b>阿里山林業鐵路祝山線</b>（阿里山 → 對高岳 → 祝山）：762 mm 窄軌登山鐵道，最陡 62‰，搭日出列車看雲海日出。</li>
       <li><b>台北捷運淡水信義線</b>（北投 → 關渡 → 紅樹林 → 淡水）：雙線區間，看關渡大橋、淡水河紅樹林與觀音山。</li>
       <li><b>桃園機場捷運</b>（長庚醫院 → 林口 → 山鼻 → 坑口 → 機場第一航廈）：林口台地最陡 40‰ 的長下坡，看得到桃園平原的埤塘與機場跑道，最後進隧道停進地下站。</li>
@@ -69,7 +71,7 @@ TEXT = {
   },
   'en': {
     'title': 'Train Simulator | Drive trains in Taiwan and Japan',
-    'desc': 'Drive 12 routes in this free 3D browser game. Take the Enoden along the coast, stop a Shinkansen at Shinagawa or cross the Hualien valley. Explore the live Taiwan train map, too.',
+    'desc': 'Drive 13 routes in this free 3D browser game. Take the Enoden along the coast, stop a Shinkansen at Shinagawa or cross the Hualien valley. Explore the live Taiwan train map, too.',
     'name': 'Train Driving Simulator',
     'about': '''<section class="about">
     <h2>A train driving simulator that runs in your browser</h2>
@@ -77,6 +79,7 @@ TEXT = {
     <p>Drive from a 3D cab view: work the master controller and brake, and stop the front of the train right on the platform mark. No install needed, and it works on phones.</p>
     <ul>
       <li><b>Hualien Line, Taiwan</b> (Hualien → Ji’an → Zhixue → Pinghe → Shoufeng): a local EMU through rice paddies beside the Central Mountain Range. Includes a tutorial.</li>
+      <li><b><a href="/en/pingxi/">Pingxi Line, Taiwan</a></b> (Sandiaoling → Shifen → Pingxi → Jingtong): a diesel branch line up the Keelung River gorge, through tunnels and right down the middle of Shifen Old Street, with sky lanterns after dark.</li>
       <li><b>Alishan Forest Railway, Zhushan Line</b> (Alishan → Duigaoyue → Zhushan): 762 mm narrow-gauge mountain railway, grades up to 62‰, and a sunrise train above a sea of clouds.</li>
       <li><b>Taipei Metro Tamsui Line</b> (Beitou → Guandu → Hongshulin → Tamsui): double track past the Guandu Bridge, the Tamsui River mangroves and Guanyin Mountain.</li>
       <li><b>Taoyuan Airport MRT</b> (Chang Gung Memorial Hospital → Linkou → Shanbi → Kengkou → Airport Terminal 1): a 40‰ descent off the Linkou plateau past the ponds of the Taoyuan plain and the runways, ending in an underground station.</li>
@@ -92,7 +95,7 @@ TEXT = {
   },
   'ja': {
     'title': '電車運転シミュレーター｜江ノ電・新幹線・台湾の鉄道',
-    'desc': 'スマホやパソコンのブラウザで遊べる無料の3D運転ゲーム。江ノ電や山手線、台湾の花東線など全12路線で運転や車窓を楽しめます。台湾の列車位置や遅延情報も地図で確認できます。',
+    'desc': 'スマホやパソコンのブラウザで遊べる無料の3D運転ゲーム。江ノ電や山手線、台湾の花東線など全13路線で運転や車窓を楽しめます。台湾の列車位置や遅延情報も地図で確認できます。',
     'name': '電車運転シミュレーター',
     'about': '''<section class="about">
     <h2>ブラウザで遊べる電車運転シミュレーター</h2>
@@ -104,6 +107,7 @@ TEXT = {
       <li><b>京急本線</b>（品川 → 北品川 → 新馬場 → 青物横丁 → 鮫洲 → 立会川）：赤い電車、八ツ山橋、北品川の踏切、鮫洲での快特待避。</li>
       <li><b>JR京葉線</b>（新木場 → 葛西臨海公園 → 舞浜 → 新浦安 → 市川塩浜）：東京湾沿いの高架複線、観覧車と海の眺め。</li>
       <li><b>江ノ電</b>（稲村ヶ崎 → 七里ヶ浜 → 鎌倉高校前 → 腰越 → 江ノ島）：相模湾、富士山、江の島、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道。</li>
+      <li><b><a href="/ja/pingxi/">台湾鉄道 平渓線</a></b>（三貂嶺 → 十分 → 平渓 → 菁桐）：基隆河の渓谷をトンネルと鉄橋で抜け、十分老街の軒先をゆっくり走るローカル線。夜はランタンが空へ昇ります。</li>
       <li><b>阿里山森林鉄道 祝山線</b>（阿里山 → 対高岳 → 祝山）：軌間 762 mm の登山鉄道、最急 62‰。ご来光列車で雲海の日の出を。</li>
       <li><b>台北MRT 淡水信義線</b>（北投 → 関渡 → 紅樹林 → 淡水）：複線区間、関渡大橋や淡水河のマングローブ、観音山の眺め。</li>
       <li><b>桃園空港MRT</b>（長庚医院 → 林口 → 山鼻 → 坑口 → 空港第一ターミナル）：林口台地を最急 40‰ で下り、桃園平野のため池と空港の滑走路を眺めて地下駅へ。</li>
@@ -115,10 +119,11 @@ TEXT = {
   },
 }
 
-ROUTE_KEYS = ['hualien', 'thsr', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'keikyu', 'haneda', 'shinkansen', 'yamanote', 'chuo']
+ROUTE_KEYS = ['hualien', 'thsr', 'pingxi', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'keikyu', 'haneda', 'shinkansen', 'yamanote', 'chuo']
 ROUTE_TEXT = {
   'zh': {
     'hualien': ('花東線區間車駕駛模擬｜花蓮到壽豐 3D 火車駕駛遊戲', '開臺鐵區間車從花蓮到壽豐，停吉安、志學、平和，學會看限速、號誌與進站停車。附新手教學，免安裝、瀏覽器直接玩。', '花東線'),
+    'pingxi':  ('平溪線駕駛模擬｜三貂嶺經十分老街到菁桐 3D 火車遊戲', '開 DR1000 型柴油客車，從三貂嶺沿基隆河谷上行，鑽過隧道與鐵橋，慢速穿越十分老街，再到平溪與菁桐。夜間可看天燈升空，免安裝、瀏覽器直接玩。', '平溪線'),
     'alishan': ('阿里山小火車駕駛模擬器｜祝山線日出列車 3D 遊戲', '駕駛阿里山林業鐵路祝山線，從阿里山爬到海拔 2,451 公尺的祝山，搭日出列車看雲海與玉山日出，還能解鎖蒸汽機車 SL-31。', '阿里山小火車'),
     'tamsui':  ('台北捷運淡水信義線駕駛模擬｜北投到淡水 3D 捷運遊戲', '用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。', '捷運淡水線'),
     'airport': ('桃園機場捷運駕駛模擬｜林口台地下坡到機場第一航廈 3D 捷運遊戲', '開桃園機場捷運普通車從長庚醫院出發，經過林口、山鼻、坑口，沿著林口台地一路下坡，看桃園平原的埤塘與機場跑道，最後進隧道停進第一航廈地下站。', '機場捷運'),
@@ -130,6 +135,7 @@ ROUTE_TEXT = {
   },
   'en': {
     'hualien': ('Hualien Line Train Simulator | Drive a Taiwan Railway local train', 'Drive a Taiwan Railway local train from Hualien to Shoufeng, calling at Ji’an, Zhixue and Pinghe. Learn speed limits, signals and precise station stops. Free in your browser, tutorial included.', 'Hualien Line'),
+    'pingxi':  ('Pingxi Line Train Simulator | Drive through Shifen Old Street', 'Drive a DR1000 diesel railcar from Sandiaoling up the Keelung River gorge, through tunnels, over steel bridges and down the middle of Shifen Old Street to Jingtong. Watch sky lanterns rise at night. Free in your browser.', 'Pingxi Line'),
     'alishan': ('Alishan Forest Railway Simulator | Sunrise train to Zhushan', 'Drive the Alishan Forest Railway Zhushan Line up to Zhushan at 2,451 m, the highest station in Taiwan, and watch the sunrise over a sea of clouds. Unlock the SL-31 steam locomotive.', 'Alishan Forest Railway'),
     'tamsui':  ('Taipei Metro Simulator | Drive the Tamsui Line from Beitou to Tamsui', 'Drive a Taipei Metro train in manual mode from Beitou to Tamsui, past the Guandu plain, the red Guandu Bridge, the mangroves of the Tamsui River and Guanyin Mountain.', 'Taipei Metro Tamsui Line'),
     'airport': ('Taoyuan Airport MRT Simulator | Drive down the Linkou plateau to Terminal 1', 'Drive a Taoyuan Airport MRT train from Chang Gung Hospital down the 40‰ Linkou plateau, past the ponds and runways of the Taoyuan plain, into underground Terminal 1.', 'Airport MRT'),
@@ -141,6 +147,7 @@ ROUTE_TEXT = {
   },
   'ja': {
     'hualien': ('台湾・花東線 運転シミュレーター｜台湾鉄道の区間車を運転', '台湾鉄道の区間車で花蓮から寿豊まで。吉安・志学・平和に停車しながら、速度制限・信号・停止位置ピタ止めを学べます。インストール不要の無料ブラウザゲーム。', '台湾・花東線'),
+    'pingxi':  ('台湾・平渓線 運転シミュレーター｜十分老街を走るローカル線', 'DR1000形気動車で三貂嶺から基隆河の渓谷をさかのぼり、トンネルと鉄橋を越えて、軒先すれすれの十分老街を徐行。平渓を経て菁桐へ。夜はランタンが空に昇ります。インストール不要の無料ブラウザゲーム。', '台湾・平渓線'),
     'alishan': ('阿里山森林鉄道 運転シミュレーター｜祝山線ご来光列車', '阿里山森林鉄道 祝山線を運転して、台湾最高所の祝山駅（標高 2,451 m）へ。ご来光列車で雲海と玉山の日の出を。蒸気機関車 SL-31 も解除できます。', '阿里山森林鉄道'),
     'tamsui':  ('台北MRT 淡水線 運転シミュレーター｜北投から淡水へ', '台北MRT淡水信義線を手動運転で北投から淡水へ。関渡平原、赤い関渡大橋、淡水河のマングローブ、観音山の眺め。インストール不要の無料ブラウザゲーム。', '台北MRT淡水線'),
     'airport': ('桃園空港MRT 運転シミュレーター｜林口台地を下って空港第一ターミナルへ', '桃園空港MRTの普通車で長庚医院から林口・山鼻・坑口を経て、林口台地の下り勾配を走り、桃園平野のため池と空港の滑走路を眺めながら地下の第一ターミナル駅へ。', '桃園空港MRT'),
@@ -154,13 +161,14 @@ ROUTE_TEXT = {
 NAV_LABEL = {'zh': '所有路線', 'en': 'All routes', 'ja': 'すべての路線'}
 # 首頁靜態 <h1> 下面那行（JS 載入後會換成目前路線的資訊）
 HOME_SUB = {
-  'zh': '台鐵、台灣高鐵、捷運、江之電與新幹線等 12 條台日路線的 3D 駕駛遊戲',
+  'zh': '台鐵、台灣高鐵、捷運、江之電與新幹線等 13 條台日路線的 3D 駕駛遊戲',
   'en': '3D cab-view train driving in Japan and Taiwan: Shinkansen, Keikyu, Keiyo, Enoden, Taipei Metro, Airport MRT, Alishan, Hualien',
   'ja': '新幹線・京急・京葉線・江ノ電と台湾の路線を運転台視点で走る3D電車運転ゲーム',
 }
 # 路線頁的靜態 <h1>、副標（和 js/data.js 的 title、desc 一樣，JS 載入後不會跳動）
 CAB_TITLE = {
   'hualien': ('花東線駕駛室', 'Hualien Line Cab', '花東線運転台'),
+  'pingxi':  ('平溪線駕駛室', 'Pingxi Line Cab', '平渓線運転台'),
   'alishan': ('阿里山小火車', 'Alishan Forest Railway', '阿里山森林鉄道'),
   'enoden':  ('江之電駕駛室', 'Enoden Cab', '江ノ電運転台'),
   'tamsui':  ('台北捷運駕駛室', 'Taipei Metro Cab', '台北MRT運転台'),
@@ -173,6 +181,7 @@ CAB_TITLE = {
 }
 CAB_DESC = {
   'hualien': ('花蓮至壽豐 · 17.2 km', 'Hualien to Shoufeng · 17.2 km', '花蓮〜寿豊 · 17.2 km'),
+  'pingxi':  ('三貂嶺至菁桐 · 12.9 km', 'Sandiaoling to Jingtong · 12.9 km', '三貂嶺〜菁桐 · 12.9 km'),
   'alishan': ('762 mm 窄軌登山鐵道', '762 mm narrow-gauge mountain railway', '762 mm 軌間の登山鉄道'),
   'enoden':  ('沿海單線・路面併用軌道', 'coastal single track with street running', '海沿いの単線・併用軌道'),
   'tamsui':  ('雙線・第三軌供電', 'double track, third rail', '複線・第三軌条'),
@@ -185,6 +194,7 @@ CAB_DESC = {
 }
 STATIONS = {
   'hualien': [('花蓮','Hualien','花蓮'),('吉安',"Ji'an",'吉安'),('志學','Zhixue','志学'),('平和','Pinghe','平和'),('壽豐','Shoufeng','寿豊')],
+  'pingxi':  [('三貂嶺','Sandiaoling','三貂嶺'),('大華','Dahua','大華'),('十分','Shifen','十分'),('望古','Wanggu','望古'),('嶺腳','Lingjiao','嶺脚'),('平溪','Pingxi','平渓'),('菁桐','Jingtong','菁桐')],
   'alishan': [('阿里山','Alishan','阿里山'),('對高岳','Duigaoyue','対高岳'),('祝山','Zhushan','祝山')],
   'enoden':  [('稻村崎','Inamuragasaki','稲村ヶ崎'),('七里濱','Shichirigahama','七里ヶ浜'),('鎌倉高校前','Kamakura-Kōkōmae','鎌倉高校前'),('腰越','Koshigoe','腰越'),('江之島','Enoshima','江ノ島')],
   'tamsui':  [('北投','Beitou','北投'),('復興崗','Fuxinggang','復興崗'),('忠義','Zhongyi','忠義'),('關渡','Guandu','関渡'),('竹圍','Zhuwei','竹囲'),('紅樹林','Hongshulin','紅樹林'),('淡水','Tamsui','淡水')],
@@ -296,7 +306,7 @@ def localize_ui(s, lang):
 FAQ = {
   'zh': [
     ('手機可以直接開火車嗎？', '可以。選好路線後點「開始駕駛」，用「動力」加速、「煞車」減速。想先練習進站，可以從「單站練習」選一座車站。'),
-    ('台灣和日本有哪些路線可以開？', '台灣有花東線、台灣高鐵、阿里山小火車、台北捷運淡水線和桃園機場捷運。日本有江之電、京急本線與空港線、JR 京葉線、山手線、中央線和東海道新幹線。'),
+    ('台灣和日本有哪些路線可以開？', '台灣有花東線、平溪線、台灣高鐵、阿里山小火車、台北捷運淡水線和桃園機場捷運。日本有江之電、京急本線與空港線、JR 京葉線、山手線、中央線和東海道新幹線。'),
     ('零號列車的 100 倍怎麼解鎖？', '選「零號列車」跑完一趟 50 倍模式，就能用同一個瀏覽器在其他路線開啟 100 倍。這個模式只計專屬成就。'),
     ('遊戲時間跟真實列車班次一樣嗎？', '遊戲用模擬時刻表。要查今天的台鐵車次、誤點和高鐵預估位置，請開啟「台灣列車即時動態」。'),
   ],
@@ -304,14 +314,14 @@ FAQ = {
     ('Is it free?', 'Yes. The game is free and runs in your browser, with nothing to install or sign up for.'),
     ('Does it work on a phone?', 'Yes. It works on phones and tablets with touch controls; on a computer you can use the keyboard (W/S or the arrow keys).'),
     ('How realistic is it?', 'Each train uses published acceleration and braking figures where available, with real station names and stop patterns. Distances and gradients are shortened and stylised so a run takes a few minutes.'),
-    ('Which lines can I drive?', 'Try the Hualien Line, Taiwan High Speed Rail, Alishan Forest Railway, Taipei Metro or Taoyuan Airport MRT in Taiwan. In Japan, choose the Enoden, Keikyu Main or Airport line, JR Keiyo, Yamanote or Chuo line, or the Tokaido Shinkansen.'),
+    ('Which lines can I drive?', 'Try the Hualien Line, Pingxi Line, Taiwan High Speed Rail, Alishan Forest Railway, Taipei Metro or Taoyuan Airport MRT in Taiwan. In Japan, choose the Enoden, Keikyu Main or Airport line, JR Keiyo, Yamanote or Chuo line, or the Tokaido Shinkansen.'),
     ('How do I unlock ×100?', 'Finish a full Train Zero run at ×50. The pass works across routes in this browser. Train Zero earns separate badges.'),
   ],
   'ja': [
     ('無料で遊べますか？', 'はい。ブラウザで遊べる無料ゲームで、インストールや登録は不要です。'),
     ('スマホでも遊べますか？', 'はい。スマホやタブレットではタッチ操作、パソコンではキーボード（W/S または矢印キー）で運転できます。'),
     ('どのくらいリアルですか？', '車両ごとに公表されている加速度・減速度を参考にし、駅名や停車駅は実際の路線に合わせています。駅間距離や勾配は数分で遊べるように短縮・簡略化しています。'),
-    ('どの路線を運転できますか？', '日本では東海道新幹線、京急本線と空港線、JR京葉線、山手線、中央線、江ノ電。台湾では花東線、台湾高鉄、阿里山森林鉄道、台北MRT淡水線、桃園空港MRTを運転できます。'),
+    ('どの路線を運転できますか？', '日本では東海道新幹線、京急本線と空港線、JR京葉線、山手線、中央線、江ノ電。台湾では花東線、平渓線、台湾高鉄、阿里山森林鉄道、台北MRT淡水線、桃園空港MRTを運転できます。'),
     ('零号列車の100倍モードを解放するには？', '50倍モードで一度完走すると、同じブラウザですべての路線の100倍モードを選べます。零号列車には専用の実績があります。'),
   ],
 }
@@ -432,6 +442,13 @@ def route_note(lang, route):
             '在「列車車種」選擇 <a href="/thsr/?train=n700st">N700ST</a>，或到<a href="/trains/n700st/">圖鑑比較兩代車頭</a>。進入「電影模式」後點「自動運鏡」切到車外，選嘉義站出發看嘉南平原。全程各站停靠約 348 公里，駕駛時依車內 ATC 顯示提前減速。線形與站距參考路網，地景、坡度、限速與時刻為模擬設定。也能查<a href="/live/thsr/">高鐵即時動態</a>。',
             'Select the <a href="/en/thsr/?train=n700st">N700ST</a> or <a href="/en/trains/n700st/">compare it with the 700T</a>. In Cinema, tap Auto for the exterior view and start from Chiayi to see the Chianan Plain. This all-stops route covers about 348 km. Track and distances are approximate. Scenery, speed codes, grades and times are simulated. See the <a href="/en/live/">live rail map</a>.',
             '「車両」で<a href="/ja/thsr/?train=n700st">N700ST</a>を選び、シネマで「自動」を押すと車外に切り替わります。嘉義からは嘉南平原が広がります。<a href="/ja/trains/n700st/">700Tとの比較はこちら</a>。全駅停車で約348km。線形と駅間距離は概算で、風景・勾配・速度・時刻はゲーム用です。<a href="/ja/live/">列車マップ</a>もご覧ください。')[i]
+    elif route == 'pingxi':
+        title = ('平溪線哪裡要慢下來、哪裡風景最好？','Where to slow down and what to look for on the Pingxi Line','平渓線の徐行区間と見どころ')[i]
+        body = (
+            '三貂嶺出發後連過兩座隧道，右邊是基隆河谷。接近十分前，右側看得到十分瀑布，過平交道就進老街，店家緊貼軌道，遊戲中限速 25 km/h。選夜間出發，十分到菁桐會看到天燈升空。線形、橋梁、隧道與地形參考開放圖資，坡度、限速和時刻是遊戲估算值。想看另一種台鐵風景，可以改開<a href="/hualien/">花東線</a>。',
+            'Two tunnels follow Sandiaoling, with the Keelung River gorge on the right. Shifen Waterfall appears on the right before Shifen, then the line crosses a road and squeezes between the shops of the old street, where the simulator limits you to 25 km/h. Choose night to see sky lanterns. Track, bridges, tunnels and terrain follow open map data. Grades, speed limits and times are estimates. For open valley views, try the <a href="/en/hualien/">Hualien Line</a>.',
+            '三貂嶺を出るとトンネルが2本続き、右手に基隆河の渓谷が広がります。十分の手前では右に十分瀑布。踏切を渡ると軒先すれすれの老街に入り、ゲームでは25 km/hで徐行します。夜を選ぶとランタンが昇ります。線形・橋・トンネル・地形はオープンデータを参考にし、勾配・制限速度・時刻はゲーム用の推定値です。田園風景なら<a href="/ja/hualien/">花東線</a>もどうぞ。'
+        )[i]
     elif route == 'enoden':
         title = ('江之電沿線，哪裡看海、哪裡要減速？','Where to see the bay and slow down on the Enoden','江ノ電の海が見える区間と減速の目安')[i]
         body = (
@@ -526,6 +543,23 @@ def ads_block():
     tag = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADSENSE_CLIENT + '" crossorigin="anonymous"></script>\n') if ADSENSE_INJECT else ''
     return '<!--ADS-->\n' + tag + '<script>window.ADS={client:"' + ADSENSE_CLIENT + '",slot:"' + ADSENSE_SLOT + '"};</script>\n<!--/ADS-->'
 
+def rail_map_block(lang, route):
+    """沿線資料每條路線一個檔案，只載入這一頁會用到的那份。
+
+    首頁沿用上次選的路線，規則和 js/data.js 的 ROUTE 一致。高鐵、山手線與中央線另有軌道資料，沒有這個檔案。
+    """
+    maps = [r for r in ROUTE_KEYS if os.path.exists(os.path.join(ROOT, f'js/rail-map/{r}.js'))]
+    if route:
+        tag = f'<script src="js/rail-map/{route}.js?v={RAIL_MAP_VERSION}"></script>\n' if route in maps else ''
+    else:
+        first = 'enoden' if lang == 'ja' else 'hualien'
+        others = [r for r in ROUTE_KEYS if r not in maps]
+        tag = (f'<script>(function(){{var k="{first}";try{{var r=JSON.parse(localStorage.getItem("cabRoute"));'
+               f'if({json.dumps(maps + others, separators=(",", ":"))}.indexOf(r)>=0)k=r}}catch(e){{}}'
+               f'if({json.dumps(others, separators=(",", ":"))}.indexOf(k)<0)'
+               f"document.write('<script src=\"js/rail-map/'+k+'.js?v={RAIL_MAP_VERSION}\"><\\/script>')}})()</script>\n")
+    return '<!--RAILMAP-->\n' + tag + '<!--/RAILMAP-->'
+
 def between(s, tag, body):
     return re.sub(rf'<!--{tag}-->.*?<!--/{tag}-->', lambda m: body, s, flags=re.S)
 
@@ -573,6 +607,7 @@ def main():
             s = re.sub(r'<html lang="[^"]*">', f'<html lang="{HTML_LANG[lang]}">', s, count=1)
             s = between(s, 'SEO', seo_block(lang, route))
             s = between(s, 'ADS', ads_block())
+            s = between(s, 'RAILMAP', rail_map_block(lang, route))
             about = route_about(lang, route) if route else TEXT[lang]['about']
             about = about.replace('<p class="about-links">', route_note(lang, route) + '<p class="about-links">', 1)
             if not route and FAQ[lang]:

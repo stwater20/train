@@ -343,7 +343,7 @@ def build_metro(root, site, src):
     driver = re.sub(r'<!--ABOUT-->.*?<!--/ABOUT-->', f'<p class="foot"><a href="/metro/">捷運導覽</a> · {brand("metro-drive")}</p>',driver,flags=re.S)
     driver = driver.replace('</head>',f'<link rel="stylesheet" href="/css/metro.css?v={VERSION}">\n</head>')
     driver = re.sub(r'    <a class="rail-source".*?</a>\n', '', driver)
-    driver = re.sub(r'<script src="js/rail-map.js[^"]*"></script>\n', '', driver)
+    driver = re.sub(r'<!--RAILMAP-->.*?<!--/RAILMAP-->\n', '', driver, flags=re.S)
     driver = driver.replace('<!--FORCE-->',f'''
 <script src="/js/metro-network.js?v={VERSION}"></script>
 <script src="/js/metro-run.js?v=2026122213"></script>

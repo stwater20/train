@@ -6,16 +6,16 @@ function buildPictureTrain({T,tex,scene,rail},stock,livery){
   const key=stock.key,route=ROUTE.key;
   const mountain=route==='alishan',tram=route==='enoden',red=key.startsWith('kk');
   const jr=ROUTE.tokyoJR||route==='keiyo',loop=key==='e235',express=key==='emu3000';
-  const smile=key==='emu800',wood=key==='hinoki',old=key==='e300'||key==='e10';
+  const smile=key==='emu800',dmu=key==='dr1000',wood=key==='hinoki',old=key==='e300'||key==='e10';
   const silver='#c9d1d5',ivory='#fff3d5',green=key==='e10'?'#1b4d43':'#125b4c';
   const colour={
     emu800:'#164781',emu900:'#77b834',emu3000:'#bb303a',emu500:'#173b8b',
-    ap1000:'#1b71b3',ap2000:'#733895',c301:'#195590',c371:'#194990',c381:'#104c87',c321:'#164794',
+    dr1000:'#e8762c',ap1000:'#1b71b3',ap2000:'#733895',c301:'#195590',c371:'#194990',c381:'#104c87',c321:'#164794',
     k201:'#1688ad',e233:'#b82246',k205:'#ac223c',k209:'#bf1637',e233chuo:'#ee5e18',e235:'#92c739'
   }[key]||(mountain?'#a72724':red?'#bf1628':tram?green:ROUTE.color||'#3a657b');
   const paint=mountain&&wood?'#bf8044':mountain||red||tram||key==='k201'?colour:express?'#faf8f3':silver;
   const body=mountain||tram?ivory:red?'#fffbea':paint;
-  const doors=tram||mountain||express||key==='kk2100'?2:red&&key!=='kk800'||TRA_LINE||key==='ap1000'||key==='ap2000'?3:4;
+  const doors=tram||mountain||express||dmu||key==='kk2100'?2:red&&key!=='kk800'||TRA_LINE||key==='ap1000'||key==='ap2000'?3:4;
   const count=stock.cars||ROUTE.cars, len=(stock.length||TRAIN_LEN)/count;
   const w=livery.w,h=livery.h,bottom=rail+(mountain?.58:.83),roof=bottom+h;
   const half=(len-.52)/2, gauge=ROUTE.gauge||1.435;
@@ -51,6 +51,11 @@ function buildPictureTrain({T,tex,scene,rail},stock,livery){
         if(!wood)rect(x,paint,0,96,W,H-96);
         rect(x,paint,0,0,W,red?28:10);
         if(key==='e10'||wood)rect(x,'#d0a054',0,101,W,4);
+      }else if(dmu){
+        // 不鏽鋼車身：窗上細黃線，腰帶橘色。
+        rect(x,'#f2c230',0,19,W,5);
+        rect(x,colour,0,98,W,17);
+        rect(x,'#f2c230',0,115,W,4);
       }else if(!loop){
         rect(x,express?'#253440':colour,0,express?27:97,W,express?67:13);
         rect(x,smile?'#ffc23b':colour,0,express?95:114,W,5);
@@ -91,7 +96,7 @@ function buildPictureTrain({T,tex,scene,rail},stock,livery){
         }
         rect(x,alloy,a-D/2-3,149,D+6,4);
         if(i===n-1)break;
-        const area=interval-D-24,windows=twoDeck?9:express?10:tram||mountain?7:TRA_LINE||red?3:2;
+        const area=interval-D-24,windows=twoDeck?9:express?10:tram||mountain?7:dmu?8:TRA_LINE||red?3:2;
         for(let j=0;j<windows;j++){
           const m=a+D/2+12+j*area/windows,p=area/windows-(old?7:4);
           if(twoDeck){pane(x,m,14,p,42);pane(x,m,97,p,40);continue;}
@@ -107,6 +112,7 @@ function buildPictureTrain({T,tex,scene,rail},stock,livery){
   }
   function nose(){
     const map=tex(384,384,(x,W,H)=>{
+      if(dmu){diesel(x,W,H);return;}
       const band=tram||red||mountain?paint:colour;
       rect(x,tram||red||mountain||loop||smile?band:body,0,0,W,H);
       if(old||tram||red)rect(x,body,0,39,W,199);
@@ -153,6 +159,27 @@ function buildPictureTrain({T,tex,scene,rail},stock,livery){
     });
     return new T.MeshStandardMaterial({map,emissive:0x36332e,emissiveMap:map,roughness:.42,metalness:.12});
   }
+  // DR1000：黃色貫通門、黑框側窗、橘黃 V 形線條和警戒斜紋裙板。
+  function diesel(x,W,H){
+    const poly=(c,...p)=>{x.beginPath();p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle=c;x.fill();};
+    rect(x,colour,0,0,W,H);rect(x,silver,14,14,W-28,300,12);
+    for(const [d,c] of [[0,colour],[30,'#f2c230'],[46,silver]])poly(c,[0,196+d],[192,268+d],[W,196+d],[W,H],[0,H]);
+    for(const s of [0,1]){
+      x.save();if(s){x.translate(W,0);x.scale(-1,1);}
+      rect(x,graphite,20,52,112,142,10);pane(x,28,62,97,124,7);
+      rect(x,graphite,24,30,46,46,22);
+      x.beginPath();x.arc(47,53,16,0,7);x.fillStyle='#fff6d6';x.fill();
+      x.beginPath();x.arc(40,303,12,0,7);x.fillStyle='#b72e25';x.fill();
+      x.save();x.translate(84,190);x.rotate(-.42);rect(x,'#10181c',-2,-76,5,76);rect(x,'#10181c',-28,-78,60,4);x.restore();
+      x.restore();
+    }
+    rect(x,graphite,137,26,110,300,5);rect(x,'#f2c230',142,31,100,292,3);
+    pane(x,160,64,64,118,6);rect(x,alloy,150,214,6,34);
+    led(x,146,34,92,22);
+    x.font='bold 17px monospace';x.fillStyle=graphite;x.textAlign='center';x.fillText('DRC 1015',192,286,84);
+    rect(x,'#f2c230',0,336,W,48);
+    for(let i=-1;i<13;i++)poly(graphite,[i*34,336],[i*34+17,336],[i*34+41,H],[i*34+24,H]);
+  }
   // One batch of coloured hardware for a whole car. Reuse it across the consist.
   const box=new T.BoxGeometry(1,1,1).toNonIndexed(),cylinder=new T.CylinderGeometry(1,1,1,16).toNonIndexed();
   const partsMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.54,metalness:.26});
@@ -191,7 +218,7 @@ function buildPictureTrain({T,tex,scene,rail},stock,livery){
   shell.castShadow=true;shell.receiveShadow=true;
   const sideGeo=new T.PlaneGeometry(half*2-.22,h-.36);
   // Bow the cab in both axes. Older gangway doors stay closer to vertical.
-  const bow=express?.43:smile||key==='emu900'?.235:tram||red?.075:.115;
+  const bow=express?.43:smile||key==='emu900'?.235:tram||red?.075:dmu?.06:.115;
   const noseDepth=(u,v)=>.009+bow*(1-u**4)*(.56+.44*(1-v*v));
   const faceGeo=new T.PlaneGeometry(w,h-.17,32,16);
   const coords=faceGeo.attributes.position;
@@ -227,7 +254,13 @@ function buildPictureTrain({T,tex,scene,rail},stock,livery){
       const sides=new T.Mesh(sideGeo,prop('s'+cab+twoDeck+bags+mirror,()=>flank(cab,twoDeck,bags,mirror)));
       sides.rotation.y=d*Math.PI/2;sides.position.set(d*(a+.06),bottom+h/2-.077,0);
       g.add(sides);
-      if(!mountain){
+      if(dmu){
+        const z=d*len*.2;
+        part('#8b9295',0,roof+.17,z,w*.62,.34,len*.2);
+        part(graphite,0,roof+.36,z,w*.4,.05,len*.13);
+        for(let n=0;n<4;n++)part('#777f83',d*w*.24,roof+.11,(n-1.5)*len*.05,.3,.2,.42);
+        part(graphite,d*w*.36,roof+.3,-half*.8,.09,.62,.09,0,cylinder);
+      }else if(!mountain){
         const z=d*len*.211;
         part(alloy,0,roof+.18,z,w*.64,.265,len*.19);
         part(steel,0,roof+.32,z,w*.5,.036,len*.156);
@@ -270,6 +303,8 @@ function buildPictureTrain({T,tex,scene,rail},stock,livery){
       }
     }
     if(cab||tail){
+      // 駕駛室端的車頂斜罩。
+      if(dmu)part('#9aa1a4',0,roof+.1,face*half*.86,w*.66,.22,len*.1,-face*.07);
       if(!steam&&!diesel){
         const front=new T.Mesh(faceGeo,prop('f',nose));
         front.rotation.y=cab?Math.PI:0;
@@ -284,10 +319,10 @@ function buildPictureTrain({T,tex,scene,rail},stock,livery){
       }
       part(steel,0,bottom-.063,z+face*.1,.57,.28,.37);
       part(graphite,0,bottom-.08,z+face*.3,.36,.19,.23);
-      const high=loop||key==='e233'||key==='e233chuo'||key==='c381';
+      const high=loop||key==='e233'||key==='e233chuo'||key==='c381'||dmu;
       for(const s of [-1,1]){
-        const x=s*w*(high?.307:mountain?.189:.335),y=bottom+h*(high?.837:mountain&&cab?.42:.205);
-        const round=tram||mountain;
+        const x=s*w*(dmu?.378:high?.307:mountain?.189:.335),y=bottom+h*(dmu?.86:high?.837:mountain&&cab?.42:.205);
+        const round=tram||mountain||dmu;
         const depth=mountain&&cab?0:noseDepth(2*x/w,(y-bottom-h/2+.053)*2/(h-.17));
         const bezel=z+face*depth;
         part(graphite,x,y,bezel,.42,.23,.153);

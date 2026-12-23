@@ -3,6 +3,7 @@
 
 const LINES={
   hualien:['TW','01','HUALIEN',L('花東線','Hualien Line','花東線'),L('花蓮','Hualien','花蓮')],
+  pingxi:['TW','06','PINGXI',L('平溪線','Pingxi Line','平渓線'),L('新北','New Taipei','新北')],
   alishan:['TW','02','ALISHAN',L('阿里山祝山線','Alishan Line','阿里山祝山線'),L('嘉義','Chiayi','嘉義')],
   tamsui:['TW','03','TAMSUI',L('捷運淡水線','Tamsui Line','淡水線'),L('台北','Taipei','台北')],
   thsr:['TW','05','THSR',L('台灣高鐵','Taiwan HSR','台湾高鉄'),L('西部走廊','West coast','西部縦貫')],
@@ -127,6 +128,8 @@ function postmark(){
   // 各線的小圖依序是縱谷、林木與日出、關渡大橋、飛機、富士山、摩天輪、鋼橋。
   const landmark={
     hualien:'M20 53l19-21 14 14 12-6 15 14M29 43l8-2 3 4 5-5m2 13 7-8 M66 32a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
+    // 天燈與山稜
+    pingxi:'M20 53l15-14 9 8 7-6M66 41l14 12M50 47q-7-13-3-21q6-4 14-1q5 9-1 22zM50 47h10M54 51h3M34 34q-3-6-1-10 3-2 7 0 2 5-1 10zM70 33q-2-5-1-8 3-1 5 0 1 4-1 8z',
     alishan:'M22 51l8-14 8 14H22m8 0v5m5-9 9-18 8 16m-8-8v15m4 0 14-11 15 10M53 40a8 8 0 1 1 15-3M60 23v-3m10 8 5-3m-25 3-4-3',
     tamsui:'M20 52h60M22 51Q49 10 78 51M24 56V43h52v13M31 41v10m7-16v16m8-19v19m8-19v19m8-16v16m7-10v10',
     airport:'M24 42l4-2 10 3 9-5-12-9 6-2 17 6 9-4q10-2 5 4L60 40 51 52h-6l5-10-13 5h-6zM65 50h11M22 51h7',
@@ -285,6 +288,11 @@ function updateDeparture(){
     'Hualien 0.0 km · Ji’an 3.4 · Zhixue 12.4 · Pinghe 15.3 · Shoufeng 17.2'+(ROUTE.extended?' · Fengtian 19.9':'')+'. Climb out of Ji’an, slow to 80 km/h before the Mugua River and watch your coasting speed downhill to Zhixue.',
     '花蓮 0.0 km・吉安 3.4・志学 12.4・平和 15.3・寿豊 17.2'+(ROUTE.extended?'・豊田 19.9':'')+'。吉安を出ると上り坂。木瓜渓の手前で80 km/hに減速し、志学までの下り坂では惰行中の速度に注意。'
   )}</p><a class="full-line" href="https://www.ey.gov.tw/File/96FF49170F750F87#page=175" target="_blank" rel="noopener">${L('參考運轉圖 4.2-4 · 坡度、限速與號誌配置為模擬估算','Reference chart 4.2-4 · Grades, limits and signals are simulated','参考運転曲線 4.2-4・勾配・制限区間・信号の配置は推定')}</a>`);
+  if(ROUTE.key==='pingxi')$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
+    '路線、橋梁、隧道與河道取自 OpenStreetMap，地形取自公開的數值高程資料。坡度由高程估算，速限由彎道半徑估算。時刻、號誌與街景細節為遊戲設定。',
+    'Track, bridges, tunnels and river follow OpenStreetMap. The terrain comes from open elevation data. Grades are estimated from that data and speed limits from curve radius. Timings, signals and street details are simulated.',
+    '線路・橋・トンネル・川は OpenStreetMap、地形は公開標高データに基づきます。勾配は標高から、制限速度は曲線半径からの推定です。時刻・信号・街並みの細部はゲーム用の設定です。'
+  )} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a></p>`);
   if(REGION==='JP'){
     $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="${LANG_PATH[LANG]}japan/line/${ROUTE.key}/">${L('日本路網圖、各站與轉乘','Japan map, stations & transfers','路線図・駅・乗換案内')}</a>`);
     if(ROUTE.tokyoJR)$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L('彎道依日本國土交通省公開圖資調整。坡度、速限、性能、時刻與沿線景觀為模擬設定。','Curves follow the published alignment. Grades, speed limits, train performance, timings and scenery are simulated.','線形は公開データをもとに調整。勾配・制限速度・車両性能・時刻・沿線風景はゲーム用の設定です。')} <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html">国土交通省 N02-25</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>`);
@@ -627,6 +635,10 @@ function routeNotesHTML(){
     const JP=!!ROUTE.japan, TS=ROUTE.key==='tamsui', KY=ROUTE.key==='keiyo', KK=ROUTE.key==='keikyu', AP=ROUTE.key==='airport';
     const story = ROUTE.key==='yamanote'
       ? L('從東京開往上野方向。秋葉原上方是總武線的鋼橋，御徒町出站便要準備為上野煞車。出站後看左邊，公園樹影一路延伸到鶯谷。','Head north from Tokyo under the Sobu tracks at Akihabara. Start preparing for Ueno as you leave Okachimachi. The park is on your left towards Uguisudani.','東京から内回りで秋葉原の総武線高架下へ。御徒町を出たらすぐ上野停車の準備を。上野から鶯谷にかけて左手に公園の緑が続きます。')
+      : ROUTE.key==='pingxi'
+      ? L(`${ENV.word} ${hhmm}，從三貂嶺開出 ${CARS()} 輛編組的 DR1000 柴油客車，沿基隆河谷往菁桐爬升約 110 公尺。單線彎道一個接一個，途經${mids}。進十分站前，鐵軌會穿過老街，記得慢行、鳴笛。柴油車加速慢，上坡別太早收動力。`,
+          `Take the ${hhmm} ${CARS()}-car DR1000 diesel out of Sandiaoling ${ENV.word} and climb about 110 m up the Keelung River valley to Jingtong. The single track bends all the way via ${mids}. Before Shifen it runs right through the old street, so slow down and sound the horn. Diesels build speed slowly: keep the power on uphill.`,
+          `${ENV.word} ${hhmm}、${CARS()}両編成のDR1000形気動車で三貂嶺を出発。基隆河の谷に沿い、菁桐まで約110 m登ります。カーブの続く単線で${mids}に停車。十分駅の手前では線路が老街を通り抜けるので、徐行して警笛を。気動車は加速が緩やかなので、上り坂では早めにノッチを切らないようにしましょう。`)
       : ROUTE.key==='chuo'
       ? L('駕駛橘帶快速列車。神田後向左轉彎，沿神田川抵達御茶之水。接著沿外濠前進，停靠四谷後開往新宿。','Take the orange-striped Rapid around the left bend after Kanda. Follow the river to Ochanomizu and the outer moat towards Yotsuya, then head to Shinjuku.','オレンジ帯の快速で神田を出ると左カーブ。神田川沿いの御茶ノ水から外濠をたどり、四ツ谷に停車して新宿を目指します。')
       : THSR
@@ -668,7 +680,7 @@ function routeNotesHTML(){
         <li>${L('<kbd>W</kbd> <kbd>↑</kbd> 推向動力檔 P1–P5，<kbd>S</kbd> <kbd>↓</kbd> 拉向煞車檔 B1–B8','<kbd>W</kbd> <kbd>↑</kbd> toward power P1–P5, <kbd>S</kbd> <kbd>↓</kbd> toward brake B1–B8','<kbd>W</kbd> <kbd>↑</kbd> で力行 P1–P5、<kbd>S</kbd> <kbd>↓</kbd> でブレーキ B1–B8')}</li>
         <li>${ATC?L('看車內 ATC 限速，顯示提高後再加速。','Follow the ATC indication in the cab.','車内のATC速度を確認します。'):ROUTE.mrt?L('依駕駛台 ATP 速限行駛，顯示速度提高後即可加速。','Follow the ATP speed in the cab. Accelerate when the displayed limit rises.','運転台のATP制限速度に従い、表示が上がってから加速します。'):L(`速限要等整列車尾端通過限速區才解除（列車長 ${TRAIN_LEN} m）`,`A limit ends only when the rear of the train (${TRAIN_LEN} m) has passed`,`制限は最後尾（列車長 ${TRAIN_LEN} m）が抜けるまで続きます`)}</li>
         ${TRA_LINE?`<li>${traBoardTip}</li>`:''}
-        <li>${TRA_LINE?L('留意沿線閉塞號誌。前車占用區間時，黃燈前減至 45 km/h，紅燈前停車等候。','Watch the block signals. Slow to 45 km/h by yellow. Stop before red and wait for the block to clear.','先行列車に注意。閉塞信号機の黄は 45 km/h 以下、赤は手前で停車。'):ROUTE.tokyoJR?L('黃燈前提早收電，進站時注意停車位置和整列車的長度。','Coast early and allow enough braking distance for the full train.','早めに惰行に移り、編成の長さに合わせて停止位置を確認しましょう。'):KK ? L('品川出站急彎限速 45 km/h，北品川一帶是地面區間有平交道；鮫洲停車時會有快特從右邊超車','45 km/h on the sharp curve out of Shinagawa, level crossings at street level around Kita-shinagawa, and an express overtakes you at Samezu','品川を出てすぐの急カーブは 45 km/h、北品川付近は地上区間で踏切あり。鮫洲では快特が右側を追い抜きます')
+        <li>${ROUTE.key==='pingxi'?L('最高 50 km/h，急彎降到 30 km/h，十分老街 25 km/h。最陡 27‰，上坡保持動力。','Top speed 50 km/h, 30 km/h on the tightest bend and 25 km/h through Shifen Old Street. Keep power on for grades up to 27‰.','最高50 km/h、急カーブは30 km/h、十分老街は25 km/h。最急27‰の上り坂では力行を続けましょう。'):TRA_LINE?L('留意沿線閉塞號誌。前車占用區間時，黃燈前減至 45 km/h，紅燈前停車等候。','Watch the block signals. Slow to 45 km/h by yellow. Stop before red and wait for the block to clear.','先行列車に注意。閉塞信号機の黄は 45 km/h 以下、赤は手前で停車。'):ROUTE.tokyoJR?L('黃燈前提早收電，進站時注意停車位置和整列車的長度。','Coast early and allow enough braking distance for the full train.','早めに惰行に移り、編成の長さに合わせて停止位置を確認しましょう。'):KK ? L('品川出站急彎限速 45 km/h，北品川一帶是地面區間有平交道；鮫洲停車時會有快特從右邊超車','45 km/h on the sharp curve out of Shinagawa, level crossings at street level around Kita-shinagawa, and an express overtakes you at Samezu','品川を出てすぐの急カーブは 45 km/h、北品川付近は地上区間で踏切あり。鮫洲では快特が右側を追い抜きます')
              : AP ? L('最高 100 km/h；林口台地下坡最陡 40‰，放 N 也會一直加速，要用煞車控速；終點前進入隧道，限速 60 km/h','Top speed 100 km/h; the descent off the Linkou plateau is up to 40‰, so you speed up even in N — hold your speed with the brake; 60 km/h into the tunnel before the end','最高 100 km/h。林口台地の下りは最急 40‰ で、N でも加速するのでブレーキで抑速を。終点手前のトンネルは 60 km/h')
              : KY ? L('最高 100 km/h，高架雙線沒有平交道；10 輛編成長 200 m，月台很長','Top speed 100 km/h on elevated double track with no level crossings; 10 cars, 200 m long','最高 100 km/h、踏切のない高架複線。10両・全長 200 m')
              : TS ? L('最高 80 km/h，雙線區間沒有平交道；淡水站前限速 35 km/h','Top speed 80 km/h, double track with no level crossings; 35 km/h into Tamsui','最高 80 km/h、複線で踏切なし。淡水駅手前は 35 km/h')
@@ -676,7 +688,7 @@ function routeNotesHTML(){
              : AL ? L('全線上坡最陡 62‰，最高時速只有 30 km/h，超速 5 km/h 以上 ATP 會強制煞車','Uphill at up to 62‰ with a 30 km/h top speed; 5 km/h over and ATP brakes for you','最急 62‰ の上り勾配、最高 30 km/h。5 km/h 以上の超過で ATP が作動')
                  : L('紅燈前要停車，超速 5 km/h 以上 ATP 會強制煞車並扣分','Stop at red signals; 5 km/h over the limit and ATP brakes and deducts points','停止信号では停車。5 km/h 以上の超過で ATP が作動し減点')}</li>
         <li>${ROUTE.mrt?L('停妥後按 <kbd>空白鍵</kbd> 開門。','Press <kbd>Space</kbd> to open the doors at a stop.','停車後 <kbd>Space</kbd> でドアを開けます。'):(w=>L('停妥後按 <kbd>空白鍵</kbd> 開門；經過「'+w+'」標時按 <kbd>H</kbd> 鳴笛有加分','Press <kbd>Space</kbd> to open the doors once stopped; press <kbd>H</kbd> after a 「'+w+'」 board to sound the horn for a bonus','停車後 <kbd>Space</kbd> でドア開扉。「'+w+'」標識の後で <kbd>H</kbd> の警笛を鳴らすと加点'))((JP||ROUTE.jpSign)?'笛':'鳴')}</li>
-        <li>${TRA_LINE?L('花蓮站等左前方開車燈亮起，其餘站等車長吹哨。按 <kbd>C</kbd> 或點提示喚呼「出發 All Right！」。','Wait for the lamp on the left at Hualien and the whistle at other stops. Press <kbd>C</kbd> or tap the prompt to call out.','花蓮駅では左前方の発車合図灯、途中駅では車掌の笛を確認。<kbd>C</kbd> または画面のボタンで喚呼します。'):ROUTE.mrt?L('確認車門關妥即可起步。進站前逐步減少煞車力，讓列車平穩停靠。','Depart once the doors close. Ease off the brakes for a smooth stop.','ドアが閉まれば発車できます。停車直前にブレーキを緩めましょう。'):L('關門後等車掌發車信號再起步；出現「👉 指差喚呼」提示時按 <kbd>C</kbd> 加分；煞車放輕、停下前放到 B3 以下，乘客比較舒服','After the doors close, wait for the conductor’s signal; press <kbd>C</kbd> when a “👉 Point & call” cue appears; brake gently and ease to B3 or less just before stopping for a smoother ride','ドア閉後は車掌の発車合図を待って起動。「👉 指差喚呼」が出たら <kbd>C</kbd> で加点。停止直前は B3 以下に緩めると乗り心地が良くなります')}</li>
+        <li>${ROUTE.key==='pingxi'?L('關門後等車長吹哨。按 <kbd>C</kbd> 或點提示喚呼「出發 All Right！」。','After the doors close, wait for the conductor’s whistle. Press <kbd>C</kbd> or tap the prompt to call out.','ドアが閉まったら車掌の笛を待ち、<kbd>C</kbd> または画面のボタンで喚呼します。'):TRA_LINE?L('花蓮站等左前方開車燈亮起，其餘站等車長吹哨。按 <kbd>C</kbd> 或點提示喚呼「出發 All Right！」。','Wait for the lamp on the left at Hualien and the whistle at other stops. Press <kbd>C</kbd> or tap the prompt to call out.','花蓮駅では左前方の発車合図灯、途中駅では車掌の笛を確認。<kbd>C</kbd> または画面のボタンで喚呼します。'):ROUTE.mrt?L('確認車門關妥即可起步。進站前逐步減少煞車力，讓列車平穩停靠。','Depart once the doors close. Ease off the brakes for a smooth stop.','ドアが閉まれば発車できます。停車直前にブレーキを緩めましょう。'):L('關門後等車掌發車信號再起步；出現「👉 指差喚呼」提示時按 <kbd>C</kbd> 加分；煞車放輕、停下前放到 B3 以下，乘客比較舒服','After the doors close, wait for the conductor’s signal; press <kbd>C</kbd> when a “👉 Point & call” cue appears; brake gently and ease to B3 or less just before stopping for a smoother ride','ドア閉後は車掌の発車合図を待って起動。「👉 指差喚呼」が出たら <kbd>C</kbd> で加点。停止直前は B3 以下に緩めると乗り心地が良くなります')}</li>
       </ul></details>`;
 }
 

@@ -4,7 +4,7 @@
 
 export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,steel,rubber,warm,doors,hasPosters,anchors,railX,railY}){
   const key=TRAIN.key;
-  const tra=ROUTE.key==='hualien',airport=key==='ap1000';
+  const dmu=key==='dr1000',tra=ROUTE.key==='hualien'||dmu,airport=key==='ap1000';
   const jr=!!ROUTE.tokyoJR||ROUTE.key==='keiyo',keikyu=key.startsWith('kk'),enoden=ROUTE.key==='enoden';
   const vintage=key==='e300'||key==='e10',classic=key==='k201'||key==='k205'||key==='kk800';
   const light=key==='danhai'||key==='ankeng',wenhu=key==='c370',medium=key==='medium';
@@ -16,7 +16,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
   const mixed=key==='c301'||key==='c381';
   const [fabric,priority,trim]=({
     emu500:[0x347465,0x636ba1,0x476860], emu800:[0x3577b9,0x78568d,0x2b5e97],
-    emu900:[0x8bbcd2,0xe5a2b7,0x657884], ap1000:[0x3699ce,0x563b85,0x2075ab],
+    emu900:[0x8bbcd2,0xe5a2b7,0x657884],dr1000:[0x3f7f6d,0x6b6a9a,0x5d7a70], ap1000:[0x3699ce,0x563b85,0x2075ab],
     e235:[0x89b843,0xb75646,0x6eae30],e233chuo:[0xcf643c,0xa24f4e,0xd77333],
     e233:[0x304c8c,0xa3425a,0x436598],k209:[0x485d90,0xa04759,0x40678a],
     k201:[0x9e5054,0x50608c,0x9c7763],k205:[0x416998,0x98506c,0x668093],
@@ -31,12 +31,12 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
   const wall=vintage?0xe6d2a8:classic||enoden?0xefe3ce:tra?0xe6e6e2:0xeff1ee;
   const rim=vintage?0x936a47:0xa6b4bc;
   const pole=circular?0xedae19:steel,shade=0x58656e;
-  const signZs=enoden||wenhu?[-5.6,5.6]:tra||airport||medium||(keikyu&&!classic)?[-6.3,0,6.3]:[-7.2,-2.4,2.4,7.2];
+  const signZs=enoden||wenhu||dmu?[-5.6,5.6]:tra||airport||medium||(keikyu&&!classic)?[-6.3,0,6.3]:[-7.2,-2.4,2.4,7.2];
   const doorZ=signZs.at(-1);
   const singleLeaf=key==='kk800';
   const doorWidth=singleLeaf?1:tra?1.2:japan?1.3:1.44;
   // Frame the view between the grab poles, clear of the window mullions.
-  const seatZ=enoden?2.2:wenhu?2.18:signZs.length===3?3.15:mixed?4.8:jr?4.43:light?4.08:4.33;
+  const seatZ=enoden||dmu?2.2:wenhu?2.18:signZs.length===3?3.15:mixed?4.8:jr?4.43:light?4.08:4.33;
   const dividerZ=mixed?4.8-.752:signZs.at(-2)+doorWidth/2+.14;
   const sill=light?.83:jr?.99:.946,top=light?2.012:tra?1.815:1.91;
   const strapColor=circular?0xf9ca37:key==='e235'?0x5c6261:0xf1efe1;

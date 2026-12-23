@@ -19,6 +19,7 @@ const workZones=ROUTE.metro ? STATIONS.slice(1).filter((_,i)=>i%4===0).map(st=>(
 })) : {
   // Keep the second entry clear of the whistle board at 1948 m.
   hualien:[[510,660,35],[2000,2170,40]],
+  pingxi:[[3680,3840,30],[6900,7150,30]],
   alishan:[[860,1040,15],[2700,2830,15]],
   tamsui:[[460,580,35],[2810,3030,40]],
   airport:[[720,960,45],[3380,3640,50]],

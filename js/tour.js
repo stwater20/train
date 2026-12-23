@@ -11,6 +11,17 @@ const TOUR_POI={
     [12750,'L',L('東華大學方向','Towards Dong Hwa University','東華大学方面'),L('東華大學在志學站東側，從車站還要往東走一段路。','The university campus is east of Zhixue Station.','東華大学のキャンパスは志学駅から東に進んだ所にあります。')],
     [16200,'R',L('鯉魚潭方向','Towards Liyu Lake','鯉魚潭方面'),L('壽豐往西是鯉魚潭，花蓮最大的內陸湖。','West of Shoufeng is Liyu Lake, Hualien’s largest inland lake.','寿豊の西には花蓮最大の湖、鯉魚潭があります。')],
   ],
+  pingxi:[
+    [780,'R',L('三貂嶺瀑布群','Sandiaoling waterfalls','三貂嶺の滝めぐり'),L('步道從這附近上山，沿線有合谷、摩天和枇杷洞三座瀑布。','The trail climbs from near here past the Hegu, Motian and Pipa Cave falls.','この付近から合谷・摩天・枇杷洞の三つの滝を巡る遊歩道が延びています。')],
+    [2300,'F',L('隧道與鐵橋','Tunnel and bridge','トンネルと鉄橋'),L('列車過橋後馬上鑽進隧道。這一段彎道最急，圖資量到的半徑約 81 公尺。','The line crosses a bridge straight into a tunnel. The tightest bend here measures about 81 m in radius on the map data.','橋を渡るとすぐトンネル。この先が最も急なカーブで、地図データ上の半径は約81 mです。')],
+    [4740,'R',L('十分瀑布','Shifen Waterfall','十分瀑布'),L('基隆河在右側岩層落下，形成寬闊的簾幕式瀑布。','On the right the Keelung River drops over a rock ledge in a broad curtain.','右手では基隆河が岩棚を越え、幅広いカーテン状の滝になっています。')],
+    [5010,'R',L('眼鏡洞瀑布','Yanjing Cave Waterfall','眼鏡洞瀑布'),L('瀑布後方有兩個並排的岩洞，看起來像一副眼鏡。','Two hollows side by side behind the falls look like a pair of glasses.','滝の裏に並ぶ二つのくぼみが眼鏡のように見えます。')],
+    [5870,'F',L('十分老街','Shifen Old Street','十分老街'),L('鐵軌從兩排店家中間穿過。遊客常在這裡放天燈，列車進站前要慢行並鳴笛。','The track runs between two rows of shops where visitors release sky lanterns. Trains slow down and sound the horn.','線路は商店の間を通り抜けます。天灯を上げる観光客が多く、列車は警笛を鳴らして徐行します。')],
+    [6270,'L',L('靜安吊橋','Jing’an Suspension Bridge','静安吊橋'),L('十分車站旁的人行吊橋，早年用來運煤。','This footbridge beside Shifen Station once carried coal.','十分駅のそばの歩行者用吊橋。かつては石炭を運んでいました。')],
+    [9980,'L',L('嶺腳瀑布','Lingjiao Waterfall','嶺脚瀑布'),L('溪水在嶺腳站附近從岩壁落下，下方有一座深潭。','The stream falls over a cliff near Lingjiao Station into a deep pool.','嶺脚駅の近くで渓流が岩壁を落ち、深い滝つぼをつくっています。')],
+    [11290,'F',L('三坑溪橋','Sankeng Creek Bridge','三坑渓橋'),L('鐵橋從平溪老街上方跨過，橋下就是通往老街的路。','The bridge passes above Pingxi Old Street and the lane that leads into it.','鉄橋は平渓老街の上をまたぎ、下には老街へ続く道が通っています。')],
+    [12850,'R',L('石底大斜坑','Shidi inclined shaft','石底大斜坑'),L('菁桐站上方留有石底煤礦的坑口和選煤場遺跡。平溪線當初就是為了運煤而建。','Above Jingtong Station are the remains of the Shidi mine and its coal-washing plant. The line was built to carry this coal.','菁桐駅の上には石底炭鉱の坑口や選炭場の跡が残ります。平渓線は石炭輸送のために建設されました。')],
+  ],
   alishan:[
     [300,'R',L('檜木森林','Cypress forest','ヒノキの森'),L('阿里山的紅檜、扁柏林，日治時期就是靠這條鐵路運下山。','Alishan’s red cypress and hinoki forests were once hauled down the mountain by this railway.','阿里山のベニヒとヒノキ。かつてはこの鉄道で山から運ばれました。')],
     [700,'L',L('沼平','Zhaoping','沼平'),L('列車經過沼平，接著沿山坡往對高岳爬升。','The train passes Zhaoping before climbing to Duigaoyue.','沼平を通過し、山腹を対高岳へと登ります。')],
@@ -91,7 +102,7 @@ const TOUR_POI={
 };
 
 if(ROUTE.extended){
-  if(TRA_LINE)TOUR_POI.hualien.push([18800,'R',L('豐田田野','Fengtian fields','豊田の田園'),L('壽豐以南，田野一路延伸到豐田站。','South of Shoufeng, the fields stretch towards Fengtian.','寿豊から豊田まで田園が広がります。')]);
+  if(ROUTE.key==='hualien')TOUR_POI.hualien.push([18800,'R',L('豐田田野','Fengtian fields','豊田の田園'),L('壽豐以南，田野一路延伸到豐田站。','South of Shoufeng, the fields stretch towards Fengtian.','寿豊から豊田まで田園が広がります。')]);
   else TOUR_POI.yamanote.push([6940,'R',L('田端站場','Tabata rail yard','田端の車両基地'),L('山手線在田端轉向駒込。','The line turns toward Komagome at Tabata.','田端から駒込方面へカーブします。')]);
 }
 if(ROUTE.metro) TOUR_POI[ROUTE.key]=STATIONS.slice(1).map(st=>[st.pos,'F',st.code+' '+st.name,st.note]);
@@ -149,9 +160,20 @@ function tourDrive(){
   // distance, and coast between stations instead of arriving minutes early.
   const behindLocal=S.lead&&S.next===ROUTE.lead.stop&&S.pos<st.pos-400;
   if(TRA_LINE&&st&&!S.liveLink&&!behindLocal&&d>24){
-    const time=st.arr-S.t-1.5;
-    const spare=time*time-2*d/decel;
-    if(time>0&&spare>0)vt=Math.min(vt,Math.max(3,2*d/(time+Math.sqrt(spare))));
+    let time=st.arr-S.t-1.5,left=d;
+    const pace=()=>{
+      const spare=time*time-2*left/decel;
+      return time>0&&left>0&&spare>0?Math.max(3,2*left/(time+Math.sqrt(spare))):Infinity;
+    };
+    let even=pace();
+    // 前方慢行區另外計時，其餘路段才平均分配，進站前有長慢行時不會晚點。
+    for(const z of [...activeLimits()].sort((x,y)=>x.v-y.v)){
+      const slow=z.v/3.6-1.2,span=Math.min(st.pos,limitEnd(z))-Math.max(S.pos,z.s);
+      if(slow>=even)break;
+      if(span<=0)continue;
+      left-=span;time-=span/slow;even=pace();
+    }
+    vt=Math.min(vt,even);
   }
   const approach=Math.sqrt(2*decel*Math.max(0,d));
   const stopping=approach<=vt;

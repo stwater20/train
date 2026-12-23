@@ -25,6 +25,7 @@ const ACHS=[
   {id:'zeroOverride',zero:true,hidden:true,icon:'🛡️',name:L('最後一道防線','Last Line of Defence','最後の砦'),desc:L('零號列車遭遇駭客入侵，手動接管並完賽。','Recover control during a Train Zero intrusion and finish the run.','零号列車で信号の乗っ取りを阻止し、手動で復帰して完走。')},
   {id:'grad',    icon:'🎓', name:L('新手畢業','Graduate','卒業'),   desc:L('完成新手教學','Finish the tutorial','チュートリアルを完了')},
   {id:'first',   icon:'🚃', name:L('首航','Maiden run','初乗務'),       desc:L('第一次把花東線開到壽豐','Drive the Hualien line all the way to Shoufeng','花東線で寿豊まで走り切る')},
+  {id:'pingxi',  icon:'🏮', name:L('點亮天燈','Light the lantern','天灯をともす'), desc:L('把平溪線開到菁桐','Drive the Pingxi Line to Jingtong','平渓線で菁桐まで走り切る')},
   {id:'zhushan', icon:'⛰️', name:L('登上祝山','Summit','祝山到達'),   desc:L('把阿里山小火車開到海拔 2,451 m 的祝山','Take the Alishan train up to Zhushan at 2,451 m','阿里山の列車で標高 2,451 m の祝山へ')},
   {id:'enoshima', icon:'🌊', name:L('抵達江之島','Made it to Enoshima','江ノ島到着'), desc:L('把江之電開到江之島','Drive the Enoden all the way to Enoshima','江ノ電で江ノ島まで走り切る')},
   {id:'tamsui', icon:'🚇', name:L('抵達淡水','Made it to Tamsui','淡水到着'), desc:L('把捷運開到淡水','Drive the metro all the way to Tamsui','MRTで淡水まで走り切る')},
@@ -150,6 +151,7 @@ const ANN = {
     if(TRAIN.key==='emu3000') return {zh:`歡迎搭乘臺鐵自強號，本列車開往${t.zh}，下一站，${n.zh}。`,en:`Welcome aboard the Tze-Chiang Express to ${t.en}. Next stop, ${n.en}.`,ja:`自強号、${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='airport') return {zh:`歡迎搭乘桃園機場捷運，本列車為普通車，開往${t.zh}，下一站${n.zh}。`, en:`Welcome aboard the Taoyuan Airport MRT. This commuter train is bound for ${t.en}. The next station is ${n.en}.`, ja:`桃園空港MRTをご利用いただきありがとうございます。この電車は普通車、${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='tamsui') return {zh:`歡迎搭乘台北捷運，本列車開往${t.zh}，下一站${n.zh}。`, en:`Welcome aboard the Taipei Metro. This train is bound for ${t.en}. The next station is ${n.en}.`, ja:`台北MRTをご利用いただきありがとうございます。この電車は${t.ja}行きです。次は${n.ja}です。`};
+    if(ROUTE.key==='pingxi') return {zh:`歡迎搭乘臺鐵平溪線區間車，本列車開往${t.zh}，下一站，${n.zh}。沿途彎道多，請坐穩扶好。`, en:`Welcome aboard the Pingxi Line local train to ${t.en}. The next station is ${n.en}. There are many curves ahead, so please hold on.`, ja:`平渓線の区間車、${t.ja}行きです。次は${n.ja}です。カーブが続きますので、手すりにおつかまりください。`};
     if(ROUTE.key==='alishan') return {zh:`歡迎搭乘阿里山林業鐵路祝山線${ENV.key==='dawn'?'日出列車':''}。沿途坡陡彎多，請坐穩扶好；山上氣溫低，請注意保暖。下一站${n.zh}。`, en:`Welcome aboard the Alishan Forest Railway Zhushan Line. The line is steep and curvy, so please stay seated, and keep warm in the mountain air. The next station is ${n.en}.`, ja:`阿里山森林鉄道 祝山線にご乗車ありがとうございます。急勾配と急カーブが続きますので、お席にお掛けください。山の上は冷えますので暖かくしてお過ごしください。次は${n.ja}です。`};
     return {zh:`各位旅客您好，歡迎搭乘臺鐵區間車。本列車開往${t.zh}，下一站${n.zh}。車門關閉時請勿強行上下車。`, en:`Welcome aboard this Taiwan Railway local train to ${t.en}. The next station is ${n.en}.`, ja:`台湾鉄道の区間車をご利用いただきありがとうございます。この列車は${t.ja}行きです。次は${n.ja}です。`}; },
   next(st,last){ const n=nm(st); if(ROUTE.continues) last=false;
@@ -267,6 +269,7 @@ function extrasEnd(grade){
   if(ROUTE.japan) unlockAch('enoshima');
   else if(ROUTE.key==='alishan'){ unlockAch('zhushan'); const z=stopsAll.find(r=>r.name==='祝山'); if(ENV.key==='dawn' && z && z.trank!=='延誤') unlockAch('sunrise'); }
   else if(ROUTE.key==='hualien') unlockAch('first');
+  else if(ROUTE.key==='pingxi') unlockAch('pingxi');
   if(['haneda','yamanote','chuo','shinkansen','thsr'].includes(ROUTE.key))unlockAch(ROUTE.key);
   const stops=log.filter(r=>!r.miss);
   if(stops.length===STATIONS.length-1 && stops.every(r=>Math.abs(r.err)<=1)) unlockAch('sniper');
@@ -311,7 +314,7 @@ function passengerSays(grade){
     S:[L('「停得比我停機車還準，這司機是機器人吧？」','“Parks better than I park my scooter. Is the driver a robot?”','「バイクの駐輪より正確。運転士ってロボット？」'),L('通勤的高中生','commuting high-schooler','通学中の高校生')],
     A:[L('「很穩，連咖啡都沒晃到。」','“So smooth my coffee didn’t even ripple.”','「すごく滑らか。コーヒーも揺れなかった。」'),L('趕上班的工程師','engineer on the way to work','出勤中のエンジニア')],
     B:[L('「還可以啦，今天沒遲到就好。」','“Not bad. At least I’m not late today.”','「まあまあかな。遅刻しなかったし。」'),L('去市場的阿伯','uncle heading to the market','市場へ行くおじさん')],
-    C:[L('「有點晃，但風景很漂亮。」','“A bit bumpy, but what a view.”','「ちょっと揺れたけど、景色は最高。」'), AL?L('上山看日出的背包客','backpacker heading up for the sunrise','ご来光目当てのバックパッカー'):L('來花蓮玩的觀光客','tourist visiting Hualien','花蓮観光の旅行者')],
+    C:[L('「有點晃，但風景很漂亮。」','“A bit bumpy, but what a view.”','「ちょっと揺れたけど、景色は最高。」'), AL?L('上山看日出的背包客','backpacker heading up for the sunrise','ご来光目当てのバックパッカー'):ROUTE.key==='pingxi'?L('要去放天燈的情侶','couple off to release a sky lantern','天灯を上げに行くカップル'):L('來花蓮玩的觀光客','tourist visiting Hualien','花蓮観光の旅行者')],
     D:[L('「司機是不是第一天上班？」','“Is it the driver’s first day?”','「運転士さん、今日が初日？」'),L('抱著小孩的媽媽','mum holding a toddler','子連れのお母さん')],
   }[grade];
   out.push(ok);
@@ -349,6 +352,13 @@ const FACTS={
   '山鼻':{link:'taoyuan', t:L('從林口台地往下坡最陡約 49‰，天氣好時可以一路看到桃園平原和機場。','The descent off the Linkou plateau reaches about 49‰, and on a clear day you can see across the Taoyuan plain to the airport.','林口台地からの下り勾配は最大約 49‰。晴れた日は桃園の平野と空港まで見渡せます。')},
   '坑口':{link:'taoyuan', t:L('桃園有「千塘之鄉」之稱，平原上到處是灌溉用的埤塘。','Taoyuan is known as the “land of a thousand ponds” — irrigation ponds dot the plain.','桃園は「千の溜め池の郷」と呼ばれ、平野のあちこちに灌漑用のため池があります。')},
   '機場第一航廈':{link:'taoyuan', t:L('地下車站設有全高月台門，出站就是桃園國際機場第一航廈。','An underground station with full-height platform screen doors, right below Taoyuan International Airport Terminal 1.','全面ホームドアの地下駅。改札を出ると桃園国際空港 第一ターミナルです。')},
+  '三貂嶺':{link:'newtaipei', t:L('車站夾在山壁和基隆河之間，沒有公路可以直接開到站前。','The station sits between a cliff and the Keelung River, with no road to its door.','駅は山の斜面と基隆河に挟まれ、駅前まで車で入れる道路はありません。')},
+  '大華':{link:'newtaipei', t:L('大華站附近的溪床有許多壺穴，是河水帶著砂石旋轉磨出來的。','The riverbed near Dahua is dotted with potholes ground out by swirling stones.','大華駅付近の川床には、渦に巻かれた石が削った甌穴が数多く見られます。')},
+  '十分':{link:'newtaipei', t:L('十分是平溪線列車交會的車站。鐵軌穿過老街，步行可到靜安吊橋，往下游走則是十分瀑布。','Trains pass each other at Shifen. The track runs through the old street, with Jing’an Bridge nearby and Shifen Waterfall downstream.','十分は平渓線の列車が行き違う駅です。線路は老街を通り抜け、近くに静安吊橋、下流には十分瀑布があります。')},
+  '望古':{link:'newtaipei', t:L('望古站早年因煤礦而設，附近有望古瀑布步道。','Wanggu Station grew up around a coal mine. The Wanggu Waterfall trail is nearby.','望古駅は炭鉱とともに生まれた駅。近くに望古瀑布の遊歩道があります。')},
+  '嶺腳':{link:'newtaipei', t:L('嶺腳瀑布離車站步行約十多分鐘，瀑布下有一座深潭。','Lingjiao Waterfall and its deep pool are a short walk from the station.','駅から歩いて行ける嶺脚瀑布には、深い滝つぼがあります。')},
+  '平溪':{link:'newtaipei', t:L('平溪老街沿著坡地展開，鐵路橋從街屋上方通過。','Pingxi Old Street climbs the hillside, and the railway bridge passes above its houses.','平渓老街は坂に沿って延び、鉄道橋が家並みの上を渡ります。')},
+  '菁桐':{link:'newtaipei', t:L('平溪線的終點，留有日治時期的木造站房。遊客習慣把願望寫在竹筒上，掛在鐵道旁。','The end of the line still has its Japanese-era wooden station. Visitors write wishes on bamboo tubes and hang them beside the track.','平渓線の終点。日本統治時代の木造駅舎が残り、願い事を書いた竹筒が線路脇に吊るされています。')},
   '花蓮':{link:'hualien', t:L('花蓮的扁食、麻糬都是在地名產，從花蓮往北就是太魯閣。','Hualien is known for its wontons and mochi, and Taroko Gorge lies just to the north.','花蓮名物はワンタン（扁食）とお餅。北へ行けば太魯閣渓谷です。')},
   '吉安':{link:'hualien', t:L('吉安舊稱「七腳川」，日治時期在這裡設立吉野移民村。附近的慶修院是當年留下的日式佛寺。','Ji’an was once called Chikasuan. In the Japanese era the Yoshino immigrant village was founded here; nearby Qingxiu Temple is a Japanese-style temple from that time.','吉安は旧名を「七脚川」といい、日本統治時代に吉野移民村が置かれました。近くの慶修院は当時の日本式寺院です。')},
   '志學':{link:'ndhu', t:L('國立東華大學的校園就在志學一帶。','The campus of National Dong Hwa University is right around Zhixue.','志学駅の周辺には国立東華大学のキャンパスがあります。')},
@@ -443,7 +453,7 @@ function endExtrasHTML(info,grade){
 }
 function shareText(grade){
   const rows=S.log.map(r=>r.miss?`${nameOf(r.name)} ${L('過站','overran','通過')}`:`${nameOf(r.name)} ${fmtErr(r.err)} ${trWord(r.trank)}`).join('\n');
-  return `${ROUTE.key==='airport'?'✈️':ROUTE.key==='alishan'?'🌲':ROUTE.japan?'🌊':ROUTE.key==='tamsui'?'🚇':ROUTE.key==='keiyo'?'🎡':ROUTE.key==='keikyu'?'🔴':'🚃'} ${ROUTE.title}｜${stName(STATIONS[0])}→${stName(STATIONS[STATIONS.length-1])}（${ENV.name}）\n${L('評價','Grade','評価')} ${grade}・${Math.round(S.score)} ${L('分','pts','点')}\n${rows}\nhttps://train.sectools.tw${LANG_PATH[LANG]}`;
+  return `${ROUTE.key==='airport'?'✈️':ROUTE.key==='alishan'?'🌲':ROUTE.key==='pingxi'?'🏮':ROUTE.japan?'🌊':ROUTE.key==='tamsui'?'🚇':ROUTE.key==='keiyo'?'🎡':ROUTE.key==='keikyu'?'🔴':'🚃'} ${ROUTE.title}｜${stName(STATIONS[0])}→${stName(STATIONS[STATIONS.length-1])}（${ENV.name}）\n${L('評價','Grade','評価')} ${grade}・${Math.round(S.score)} ${L('分','pts','点')}\n${rows}\nhttps://train.sectools.tw${LANG_PATH[LANG]}`;
 }
 function bindEndExtras(grade){
   const b=document.getElementById('ovShare'); if(!b) return;
@@ -499,7 +509,7 @@ function pickTrain(t){
   if(typeof auRetune==='function') auRetune();
 }
 /* ---------- 車站紀念章（在地特色） ---------- */
-const STAMP_ART={'長庚醫院':'🏥','林口':'🏙️','山鼻':'⛰️','坑口':'🌾','機場第一航廈':'✈️','品川':'🚉','北品川':'🏯','新馬場':'⛩️','青物橫丁':'🥬','鮫洲':'🚗','立會川':'⚓','新木場':'🪵','葛西臨海公園':'🎡','舞濱':'🎢','新浦安':'🏙️','市川鹽濱':'⚓','北投':'♨️','復興崗':'🎖️','忠義':'⛰️','關渡':'🌉','竹圍':'🚲','紅樹林':'🌿','淡水':'🌇','花蓮':'🏞️','吉安':'⛩️','志學':'🎓','平和':'🌾','壽豐':'🐚','阿里山':'🌸','對高岳':'🌲','祝山':'🌄','稻村崎':'🌅','七里濱':'🏄','鎌倉高校前':'🏀','腰越':'🐟','江之島':'🗼'};
+const STAMP_ART={'長庚醫院':'🏥','林口':'🏙️','山鼻':'⛰️','坑口':'🌾','機場第一航廈':'✈️','品川':'🚉','北品川':'🏯','新馬場':'⛩️','青物橫丁':'🥬','鮫洲':'🚗','立會川':'⚓','新木場':'🪵','葛西臨海公園':'🎡','舞濱':'🎢','新浦安':'🏙️','市川鹽濱':'⚓','北投':'♨️','復興崗':'🎖️','忠義':'⛰️','關渡':'🌉','竹圍':'🚲','紅樹林':'🌿','淡水':'🌇','三貂嶺':'🥾','大華':'🪨','十分':'🏮','望古':'💧','嶺腳':'💦','平溪':'🌉','菁桐':'🎋','花蓮':'🏞️','吉安':'⛩️','志學':'🎓','平和':'🌾','壽豐':'🐚','阿里山':'🌸','對高岳':'🌲','祝山':'🌄','稻村崎':'🌅','七里濱':'🏄','鎌倉高校前':'🏀','腰越':'🐟','江之島':'🗼'};
 let STAMPS=load('cabStamps',{});
 function allStations(){ return Object.values(ROUTES).flatMap(r=>r.stations.map(st=>({st,route:r}))); }
 function giveStamp(st){

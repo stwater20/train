@@ -25,6 +25,9 @@ const vehicleSource=(()=>{
     gallery('Train_interiors_of_'+(series==='209'?'JR_East_209':'JNR_'+series+'_(JR_East)')));
   const fleet={
     emu500:tra('EMU500'),emu800:tra('EMU800'),emu900:tra('EMU900'),emu3000:tra('EMU3000'),
+    dr1000:source(commons,gallery('TRA_DR1000'),
+      L('DR1000 型柴油客車，也行駛集集線與內灣線。遊戲的駕駛台為示意。','DR1000 diesel railcars also run on the Jiji and Neiwan lines. The simulated cab is approximate.','DR1000形気動車。集集線と内湾線でも運行。ゲームの運転台はイメージです。'),
+      gallery('Train_interiors_of_TRA_DR1000')),
     t700:source(commons,photo('THSR_700T_TR17_20130907.jpg'),
       L('700T 的車頭與標準車廂座椅。部分列車已更換椅布。','700T nose and standard seats. Some sets have new upholstery.','700Tの先頭部と普通車の座席。座席の表地を更新した編成もあります。'),
       photo('THSR_700T_seat_2nd.jpg')),
@@ -76,6 +79,7 @@ const vehicleSource=(()=>{
   const cabs={
     emu800:photo('TRA_EMU800_Chauffeur_Room_20150101.jpg'),
     emu900:photo("TR_ED9482_driver's_cab_20240825.jpg"),
+    dr1000:photo('TRA_DRC1013_driving_cab_20201208.jpg'),
     t700:'https://tlife.thsrc.com.tw/tw/article/1274',
     n700s:'https://toyokeizai.net/articles/slideshow-fullscreen/311142',
     e235:photo('E235系運転席.jpg'),

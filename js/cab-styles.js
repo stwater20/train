@@ -62,6 +62,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     // enamel, desk, bezel, reference layout, independent controls
     train:['#6a8695',0x425867,0x24343e,['pressure','atp','snd','cars'],false],
     emu500:['#788577',0x43544c,0x252e29,['pressure','dial','snd','switches'],false],
+    dr1000:['#7b8784',0x4a5754,0x222b2b,['pressure','dial','snd','cars'],false],
     emu900:['#838e97',0x424f58,0x243239,['atp','dial','cars','timetable'],false],
     emu3000:['#8595a4',0x53626c,0x252e36,['cars','atp','route','timetable'],false],
     t700:['#828895',0x505b6b,0x222738,['pressure','bar','route','cars'],true],

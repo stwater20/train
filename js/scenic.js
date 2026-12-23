@@ -329,6 +329,7 @@ const scenic=(()=>{
   function inTunnel(pos){
     if(THSR)return R3x.highSpeed.inside(pos);
     if(HANEDA)return airportTunnel(pos);
+    if(PINGXI)return railTunnel(pos);
     if(AP)return pos>4500;
     return ROUTE.metro&&R3x.tubes.some(([a,b])=>pos>=a&&pos<=b);
   }

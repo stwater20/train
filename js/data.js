@@ -83,6 +83,37 @@ const ROUTES = {
     signal:null,
     grades:[ {s:-800,e:150,g:0}, {s:150,e:900,g:45}, {s:900,e:1500,g:60}, {s:1500,e:2300,g:50}, {s:2300,e:2600,g:0}, {s:2600,e:3400,g:62}, {s:3400,e:99999,g:0} ],
   },
+  pingxi:{
+    key:'pingxi', cars:4, name:L('平溪線','Pingxi Line','平渓線'), title:L('平溪線駕駛室','Pingxi Line Cab','平渓線運転台'), train:L('DR1000 型柴油客車 4 輛','4-car DR1000 diesel railcar','DR1000形気動車 4両'), desc:L('三貂嶺至菁桐 · 12.9 km','Sandiaoling to Jingtong · 12.9 km','三貂嶺〜菁桐 · 12.9 km'),
+    trainLen:79.1, platLen:110, lineMax:50, gauge:1.067, electric:false, visElevate:true, elev0:125, elevScale:1, railLen:12,
+    power:0.5, ebDecel:0.95, brakeStep:0.085,
+    envs:['morning','dusk','night','rain','mist'],
+    // 營業里程。站間秒數為遊戲時刻。
+    stations:[
+      {name:'三貂嶺', en:'Sandiaoling', ja:'三貂嶺', pos:0},
+      {name:'大華', en:'Dahua', ja:'大華', pos:3500, leg:368},
+      {name:'十分', en:'Shifen', ja:'十分', pos:6400, leg:351},
+      {name:'望古', en:'Wanggu', ja:'望古', pos:8200, leg:190},
+      {name:'嶺腳', en:'Lingjiao', ja:'嶺脚', pos:10200, leg:227},
+      {name:'平溪', en:'Pingxi', ja:'平渓', pos:11200, leg:139},
+      {name:'菁桐', en:'Jingtong', ja:'菁桐', pos:12900, leg:189},
+    ],
+    // 速限依圖資彎道半徑估算，不是臺鐵公告值。十分老街一段為遊戲設定。
+    limits:[{s:0,e:180,v:35},{s:930,e:2380,v:40},{s:2380,e:2540,v:30},{s:3880,e:5600,v:40},{s:5840,e:6330,v:25},
+      {s:6450,e:7950,v:45},{s:7950,e:10160,v:40},{s:10160,e:11080,v:35},{s:11730,e:12900,v:40}],
+    curves:[], // 10 m bearings, via kAt.
+    crossings:[5560],
+    loops:[{s:6290, e:6580, st:2}],
+    signal:null,
+    // 由 tools/build_pingxi_map.py 依數值高程估算，地形方格用同一組坡度。
+    grades:[
+      {s:-800,e:0,g:0},{s:0,e:500,g:2},{s:500,e:1050,g:11},{s:1050,e:1600,g:27},{s:1600,e:2150,g:2},{s:2150,e:2700,g:0},
+      {s:2700,e:3250,g:4},{s:3250,e:3390,g:7},{s:3390,e:3540,g:0},{s:3540,e:3800,g:16},{s:3800,e:4350,g:19},{s:4350,e:4900,g:15},
+      {s:4900,e:5450,g:4},{s:5450,e:6000,g:5},{s:6000,e:6290,g:1},{s:6290,e:7650,g:0},{s:7650,e:8090,g:4},{s:8090,e:8200,g:0},
+      {s:8200,e:9300,g:9},{s:9300,e:9850,g:11},{s:9850,e:10090,g:17},{s:10090,e:10240,g:0},{s:10240,e:10400,g:16},{s:10400,e:10950,g:11},
+      {s:10950,e:11090,g:1},{s:11090,e:11240,g:0},{s:11240,e:11500,g:8},{s:11500,e:12050,g:21},{s:12050,e:12600,g:15},{s:12600,e:12790,g:15},{s:12790,e:99999,g:0}
+    ],
+  },
   enoden:{
     key:'enoden', cars:4, continues:true, dest:{ja:'藤沢',name:'藤澤',en:'Fujisawa'}, oppDest:'鎌倉', name:L('江之電','Enoden','江ノ電'), title:L('江之電駕駛室','Enoden Cab','江ノ電運転台'), train:L('江之電 4 輛編成','4-car Enoden EMU','江ノ電 4両編成'), desc:L('沿海單線・路面併用軌道','coastal single track with street running','海沿いの単線・併用軌道'),
     trainLen:50, lineMax:45, gauge:1.067, electric:true, elev0:5, elevScale:1, railLen:25,
@@ -302,6 +333,7 @@ const STATIONS = ROUTE.stations;
 // Per-leg running seconds measured in the simulator. Include the departure signal,
 // braking and the full train clearing speed boards. Dwell is budgeted separately.
 const timedRuns={
+  pingxi:[[368,351,190,227,139,189],[372,353,192,230,142,192]],
   yamanote:[[119,72,86,69,100,95],[125,79,93,74,106,102]],
   chuo:[[120,127,256,243],[126,131,264,250]],
   keiyo:[[130,92,96,92],[137,101,104,100]],
@@ -345,7 +377,7 @@ const LIMITS = ROUTE.limits;
 const CURVES = ROUTE.curves;
 const CROSSINGS = ROUTE.crossings;
 const THSR=ROUTE.key==='thsr', CAB_SIGNAL=!!(ROUTE.mrt||ROUTE.cabSignal);
-const TRA_LINE=ROUTE.key==='hualien';
+const TRA_LINE=ROUTE.key==='hualien'||ROUTE.key==='pingxi';
 const ATC=!!ROUTE.cabSignal;
 const BLOCKS=(ROUTE.blocks||[]).map((pos,i)=>({pos,number:12+i*2,end:ROUTE.blocks[i+1]??END+300}));
 /* 鳴笛標：平交道前 300 m；如果落在月台上，就移到月台開始之前 */
@@ -430,6 +462,9 @@ const TRAINS = {
     {key:'hinoki', name:L('柴油機車＋檜木車廂（阿里山號）','Diesel with cypress coaches (Alishan)','ディーゼル＋ヒノキ客車（阿里山号）'), power:0.95, brakeStep:0.13, ebDecel:1.25, sound:'diesel', frame:'#2a1c12',
      req:'rank4', reqText:L('司機員等級達到「主任司機員」','Reach driver rank “Chief driver”','運転士ランク「主任運転士」に到達')},
   ],
+  pingxi:[
+    {key:'dr1000', cars:4, length:79.1, name:L('DR1000 型柴油客車','DR1000 diesel railcar','DR1000形 気動車'), power:0.5, brakeStep:0.085, ebDecel:0.95, sound:'diesel', frame:'#171a18'},
+  ],
   tamsui:[
     {key:'c381', name:L('C381 型電聯車','Type C381 train','C381形 電車'), power:1.1, brakeStep:0.14, ebDecel:1.4, sound:'vvvf', pitch:1.2, frame:'#0d1215'},
     {key:'c301', name:L('C301 型電聯車（第一代）','Type C301 train (first generation)','C301形 電車（初代）'), power:0.95, brakeStep:0.13, ebDecel:1.35, sound:'resistor', pitch:0.8, frame:'#141a20',
@@ -481,6 +516,8 @@ const SPECS={
   n700s:[.72,24,.84,1.05,1],
   emu800:rates(2.52,13.9,4.32,4.68), emu900:rates(2.52,13.9,4.32,4.68),
   emu500:rates(2.88,11,2.84,3.12), emu3000:rates(2.52,8.3,3.6,4.32),
+  // 常用減速度 2.448 km/h/s。起動加速度由 385 馬力與自重估算。
+  dr1000:[.5,9.5,2.448/3.6,.95,1],
   c381:rates(3.6,10,3.6,4.68), c301:rates(3.6,10,3.6,4.68),
   c321:rates(3.6,10,3.6,4.68), c371:rates(3.6,10,3.6,4.68),
   ap1000:rates(3.96,12,3.6,4.68), ap2000:rates(3.96,12,3.6,4.68),
@@ -547,6 +584,7 @@ const SIGHTS = {
   '林口':['三井 OUTLET →'], '長庚醫院':['長庚醫院 ←'], '機場第一航廈':['出境大廳 →'],
   '吉安':['慶修院 →'], '志學':['東華大學 ←'], '壽豐':['鯉魚潭 →','雲山水 →'],'豐田':['豐田移民村'],
   '西日暮里':['諏方神社'],'田端':['田端文士村'],'駒込':['六義園'],
+  '三貂嶺':['瀑布群步道'], '十分':['十分瀑布','十分老街'], '望古':['望古瀑布'], '嶺腳':['嶺腳瀑布'], '平溪':['平溪老街'], '菁桐':['菁桐老街','石底大斜坑'],
   '阿里山':['神木群 →'], '祝山':['觀日平台 →'],
   '北投':['北投溫泉 →'], '關渡':['關渡宮 →','關渡自然公園 →'], '紅樹林':['紅樹林保護區 →'], '淡水':['淡水老街 →','漁人碼頭 →'],
   '北品川':['旧東海道 品川宿 →'],

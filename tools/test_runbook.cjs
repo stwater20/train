@@ -9,7 +9,7 @@ const {mkdirSync}=require('node:fs');
 const base=(process.argv[2]||'http://127.0.0.1:8128').replace(/\/$/,'');
 const dir=process.argv[3];
 const mobile={width:390,height:844},desktop={width:1280,height:800};
-const day=20808; // 2026-12-21 in Taiwan. Hualien, rain restriction in the 12-route rotation.
+const day=20826; // 2027-01-08 in Taiwan. Hualien, rain restriction in the 13-route rotation.
 (async()=>{
   if(dir)mkdirSync(dir,{recursive:true});
   const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
@@ -56,7 +56,7 @@ const day=20808; // 2026-12-21 in Taiwan. Hualien, rain restriction in the 12-ro
     await open(0);
     await el('#lobbyDialog[open]').waitFor();
     assert.deepEqual(await el('.book-tabs button').allTextContents(),['每日勤務','停車榜','行車回放','攝影圖鑑']);
-    assert.match(await el('.daily-ticket').innerText(),/2026-12-21/);
+    assert.match(await el('.daily-ticket').innerText(),/2027-01-08/);
     assert.equal(await el('.daily-ticket h3').textContent(),'花東線');
     assert.match(await el('.daily-ticket').innerText(),/大雨慢行/);
     assert.equal(await el('#startDaily').textContent(),'前往發車站');

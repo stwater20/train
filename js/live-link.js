@@ -22,7 +22,7 @@ function liveSnapshot(search){
     index=0;
   }else{
     const stops=THSR&&src==='thsr'?['0990','1000','1010','1020','1030','1035','1040','1043','1047','1050','1060','1070']:
-      TRA_LINE&&src==='tra'?['7000','6250','6240','6230','6220',...(ROUTE.extended?['6210']:[])]:null;
+      ROUTE.key==='hualien'&&src==='tra'?['7000','6250','6240','6230','6220',...(ROUTE.extended?['6210']:[])]:null;
     if(!stops||!/^\d{1,6}$/.test(run))return null;
     index=stops.indexOf(from);
     if(index<0||stops[index+1]!==to||!STATIONS[index+1])return null;
@@ -33,7 +33,7 @@ function liveSnapshot(search){
 // Opt-in forecast for fixed rail regions, never the passenger's location. The
 // URL, train number and journey time are not sent. Cache failures too.
 async function liveRain(snapshot){
-  const city=TRA_LINE?'23.96,121.57':!THSR||snapshot.index<3?'25.04,121.52':
+  const city=PINGXI?'25.03,121.77':TRA_LINE?'23.96,121.57':!THSR||snapshot.index<3?'25.04,121.52':
     snapshot.index<5?'24.80,120.97':snapshot.index<8?'24.14,120.68':'22.99,120.21';
   const [lat,lon]=city.split(','), key='railRain:'+city, now=Date.now();
   try{

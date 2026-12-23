@@ -16,7 +16,7 @@ async function loadCoaches(){
   }
   await Promise.all([
     (THSR||VALLEY||AP||ROUTE.key==='keikyu')&&import('./standard-coach.js?v=2026122201').then(m=>coachBuilders.standard=m.buildStandardCoach),
-    !THSR&&import('./commuter.js?v=2026122201').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
+    !THSR&&import('./commuter.js?v=2026122301').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
 const defaultSide=()=>['enoden','tamsui'].includes(ROUTE.key)?-1:1;

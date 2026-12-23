@@ -3,10 +3,10 @@
 
 const SITE_URL='https://train.sectools.tw';
 const SHARE_FONT='"Noto Sans TC","PingFang TC","Hiragino Sans","Microsoft JhengHei",sans-serif';
-const LINE_COLOR={thsr:'#ee7424',yamanote:'#76ac29',chuo:'#e35c19',haneda:'#bf2238',shinkansen:'#155595',airport:'#8246af',hualien:'#2f6fb6',alishan:'#b3262b',tamsui:'#d9282f',keiyo:'#c9252f',keikyu:'#c8222c',enoden:'#2f7d4f'};
+const LINE_COLOR={thsr:'#ee7424',yamanote:'#76ac29',chuo:'#e35c19',haneda:'#bf2238',shinkansen:'#155595',airport:'#8246af',hualien:'#2f6fb6',pingxi:'#d9791f',alishan:'#b3262b',tamsui:'#d9282f',keiyo:'#c9252f',keikyu:'#c8222c',enoden:'#2f7d4f'};
 const RNAME=()=>ROUTE.name||ROUTE.title;
 if(ROUTE.metro) LINE_COLOR[ROUTE.key]=ROUTE.color;
-const ROUTE_ICON={thsr:'🚄',yamanote:'🚃',chuo:'🚃',haneda:'✈️',shinkansen:'🚅',airport:'✈️',hualien:'🚃',alishan:'🌲',tamsui:'🚇',keiyo:'🎡',keikyu:'🔴',enoden:'🌊'};
+const ROUTE_ICON={thsr:'🚄',yamanote:'🚃',chuo:'🚃',haneda:'✈️',shinkansen:'🚅',airport:'✈️',hualien:'🚃',pingxi:'🏮',alishan:'🌲',tamsui:'🚇',keiyo:'🎡',keikyu:'🔴',enoden:'🌊'};
 
 /* ---------- 連結 ---------- */
 function shareUrl(params){
@@ -126,7 +126,7 @@ function bindShareTitle(){
 
 /* ---------- 社群預覽圖（OG）截圖模式：?og=1 ---------- */
 const OG_MODE=(()=>{ try{ return new URLSearchParams(location.search).get('og')==='1'; }catch(e){ return false; } })();
-const OG_POS={thsr:233000,yamanote:1470,chuo:3120,haneda:550,shinkansen:1950,airport:2250,hualien:1500,alishan:900,enoden:2500,tamsui:2600,keiyo:1300,keikyu:560};
+const OG_POS={thsr:233000,yamanote:1470,chuo:3120,haneda:550,shinkansen:1950,airport:2250,hualien:1500,pingxi:5880,alishan:900,enoden:2500,tamsui:2600,keiyo:1300,keikyu:560};
 if(OG_MODE){
   document.documentElement.classList.add('og');
   const home=!window.FORCE_ROUTE;
@@ -134,7 +134,7 @@ if(OG_MODE){
     const t=document.title.split(/｜| \| /), d=document.createElement('div'); d.className='ogcard';
     d.innerHTML=`<img width="70" height="70" src="/icons/icon.svg" alt="" style="position:absolute;left:72px;top:56px"><i class="ogbar" style="background:${LINE_COLOR[ROUTE.key]}"></i><p class="ogeye">${L('免安裝・瀏覽器直接玩','FREE · PLAY IN YOUR BROWSER','インストール不要・ブラウザで遊べる')}</p>
       <h1>${home?L('列車駕駛模擬器','Train Driving Simulator','電車運転シミュレーター'):(t[0]||ROUTE.title)}</h1>
-      <p class="ogsub">${home?L('台灣與日本的 12 條駕駛路線','12 lines in Taiwan and Japan','台湾と日本の 12 路線'):(t[1]||'')}</p>
+      <p class="ogsub">${home?L('台灣與日本的 13 條駕駛路線','13 lines in Taiwan and Japan','台湾と日本の 13 路線'):(t[1]||'')}</p>
       <p class="ogurl">train.sectools.tw</p>`;
     document.body.appendChild(d);
     // 標題太長就縮小字，中日文維持一行、英文最多兩行

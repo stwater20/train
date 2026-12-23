@@ -5,6 +5,7 @@ const railAtmosphere=(()=>{
   function inside(s){
     if(THSR)return !!R3x.highSpeed?.inside(s);
     if(HANEDA)return airportTunnel(s);
+    if(PINGXI)return railTunnel(s);
     if(AP)return s>=4580;
     return !!(ROUTE.metro&&R3x.tubes?.some(([a,b])=>s>=a&&s<=b));
   }

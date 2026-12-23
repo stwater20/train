@@ -87,6 +87,9 @@ function buildTut(){
         : ROUTE.key==='tamsui' ? L(`接下來自己開到終點<b>${sEnd}</b>吧。這是雙線區間，對向列車會從右邊開過；捷運加速快，記得提早煞車，淡水站前限速 35 km/h。想複習隨時按 <kbd>?</kbd>。`,
                 `Drive on to <b>${sEnd}</b>. This is double track, so oncoming trains pass on your right. The metro accelerates quickly — brake early, and it’s 35 km/h into Tamsui. Press <kbd>?</kbd> any time for the handbook.`,
                 `このまま終点の<b>${sEnd}</b>へ。複線なので対向列車が右側を通過します。加速が良いので早めのブレーキを。淡水駅手前は 35 km/h。<kbd>?</kbd> でいつでも操作説明を。`)
+        : ROUTE.key==='pingxi' ? L(`接下來自己開到終點<b>${sEnd}</b>吧。過大華後一路爬坡，彎道速限要守住。十分站前的鐵軌會穿過<b>老街</b>，限速 25 km/h，記得鳴笛。想複習隨時按 <kbd>?</kbd>。`,
+                `Drive on to <b>${sEnd}</b>. The line climbs after Dahua, so watch the limits on the bends. Before Shifen the track runs through the <b>old street</b> at 25 km/h. Sound the horn. Press <kbd>?</kbd> any time for the handbook.`,
+                `このまま終点の<b>${sEnd}</b>へ。大華を過ぎると上り坂が続くので、カーブの制限速度を守りましょう。十分駅の手前では線路が<b>老街</b>を通り抜けます。25 km/h で警笛を。<kbd>?</kbd> でいつでも操作説明を。`)
         : JP ? L(`接下來自己開到<b>${sEnd}</b>換手吧。腰越之後是<b>路面併用軌道</b>：電車和汽車共用道路，限速 25 km/h，進江之島前的急彎只有 15 km/h。想複習隨時按 <kbd>?</kbd>。`,
                 `Drive on to <b>${sEnd}</b>, where your shift hands over. After Koshigoe comes <b>street running</b>: you share the road with cars at 25 km/h, and the sharp curve into Enoshima is 15 km/h. Press <kbd>?</kbd> any time for the handbook.`,
                 `このまま<b>${sEnd}</b>まで運転して交代です。腰越の先は<b>併用軌道</b>で、車と道路を共有し 25 km/h、江ノ島手前の急カーブは 15 km/h です。<kbd>?</kbd> でいつでも操作説明を。`)
@@ -97,9 +100,12 @@ function buildTut(){
             `Drive on to <b>${sEnd}</b>, where your shift hands over. Watch the <b>block signals</b>. Slow to 45 km/h by yellow and stop short of red. Press <kbd>?</kbd> any time for the handbook.`,
             `このまま<b>${sEnd}</b>まで運転して交代です。沿線の<b>閉塞信号機</b>に注意。黄は 45 km/h 以下、赤は手前で停車。<kbd>?</kbd> でいつでも操作説明を開けます。`),
    cond:()=>true, last:true});
+  const lampStart=!!STATIONS[0].dispatchLamp;
   if(TRA_LINE) steps.splice(1,0,{
-    title:L('花蓮站開車燈','Hualien departure lamp','花蓮駅の発車合図灯'),hi:['#roSig'],
-    text:L('看左前方月台末端的「開車」燈。按「繼續」後等它亮起，再按 <kbd>C</kbd> 或點喚呼提示，確認「出發 All Right！」。沿途其他站等車長吹哨。',
+    title:lampStart?L('花蓮站開車燈','Hualien departure lamp','花蓮駅の発車合図灯'):L('等車長吹哨','Wait for the whistle','車掌の笛を待つ'),hi:['#roSig'],
+    text:!lampStart?L('按「繼續」後，等車長吹哨。聽到哨音就按 <kbd>C</kbd> 或點喚呼提示，確認「出發 All Right！」再起步。',
+      'After Continue, wait for the conductor’s whistle. Then press <kbd>C</kbd> or tap the call to confirm departure.',
+      '「続ける」を押して車掌の笛を待ちます。笛が鳴ったら <kbd>C</kbd> または喚呼ボタンで確認し、発車します。'):L('看左前方月台末端的「開車」燈。按「繼續」後等它亮起，再按 <kbd>C</kbd> 或點喚呼提示，確認「出發 All Right！」。沿途其他站等車長吹哨。',
       'After Continue, wait for the lamp marked 開車 on the left platform. Press <kbd>C</kbd> or tap the call to confirm departure. At the other stops listen for the whistle.',
       '左前方、ホーム端の「開車」灯に注目。「続ける」を押し、点灯したら <kbd>C</kbd> または喚呼ボタンで確認。途中駅では車掌の笛を待ちます。'),
     doing:()=>S.depOK?L('按 C 或點喚呼提示','Press C or tap the call','C または喚呼ボタン'):departureWait(),

@@ -35,7 +35,7 @@ const starCount='<i class="ghn" data-ghstars hidden></i>';
 /* ---------- 主選單「關於」分頁 ---------- */
 function aboutHTML(){
   const feats=[
-    [L('12 條路線','12 lines','12 路線'), L('台灣有高鐵、花東線、阿里山祝山線、捷運淡水線與桃園機捷。日本可開江之電、京急本線與空港線、京葉線、山手線、中央線快速及東海道新幹線。','Drive five lines in Taiwan and seven in Japan, from the Hualien valley and the Alishan mountain railway to the Enoden and Tokaido Shinkansen.','台湾は台湾高鉄・花東線・阿里山祝山線・淡水線・桃園空港MRTの5路線。日本は江ノ電・京急本線と空港線・京葉線・山手線・中央線快速・東海道新幹線の7路線です。')],
+    [L('13 條路線','13 lines','13 路線'), L('台灣有高鐵、花東線、平溪線、阿里山祝山線、捷運淡水線與桃園機捷。日本可開江之電、京急本線與空港線、京葉線、山手線、中央線快速及東海道新幹線。','Drive six lines in Taiwan and seven in Japan, from the Hualien valley and Shifen Old Street to the Enoden and Tokaido Shinkansen.','台湾は台湾高鉄・花東線・平渓線・阿里山祝山線・淡水線・桃園空港MRTの6路線。日本は江ノ電・京急本線と空港線・京葉線・山手線・中央線快速・東海道新幹線の7路線です。')],
     [L('貼近真實','True to life','リアルな運転'), L('真實車種性能、號誌與 ATP、車掌發車信號、指差喚呼、車內廣播。','Real train performance, signals and ATP, the conductor’s go signal, point-and-call, onboard announcements.','実車に近い性能、信号と ATP、車掌の発車合図、指差喚呼、車内放送。')],
     [L('輕鬆上手','Easy to start','気軽に遊べる'), L('新手教學一步步帶你開；觀光模式自動駕駛、解說沿線景點；隨時拍照分享。','A step-by-step tutorial, a sightseeing mode that drives for you with landmark notes, and photos to share.','ステップごとのチュートリアル、自動運転で沿線を案内する観光モード、写真の共有。')],
     [L('哪裡都能玩','Plays anywhere','どこでも'), L('手機、平板、電腦都能玩，可安裝成 App；支援中文、English、日本語。','Phones, tablets and computers, installable as an app; Chinese, English and Japanese.','スマホ・タブレット・PC 対応、アプリとして追加可能。中文・English・日本語。')],

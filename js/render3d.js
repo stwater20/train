@@ -10,11 +10,13 @@ let W=0,H=0, R3=null;
 const PMIN=-700, PMAX=END+1000, PN=PMAX-PMIN+1;
 const PXa=new Float64Array(PN), PZa=new Float64Array(PN), PTa=new Float64Array(PN), PYa=new Float64Array(PN);
 const R3x={};
-const VALLEY=ROUTE.key==='hualien';
+const VALLEY=ROUTE.key==='hualien', PINGXI=ROUTE.key==='pingxi';
 const JR_CITY=!!ROUTE.tokyoJR;
 const HANEDA=ROUTE.key==='haneda', BULLET=ROUTE.key==='shinkansen';
 const airportTunnel=s=>HANEDA&&((s>=1730&&s<2140)||s>=2760);
 const AL = ROUTE.key==='alishan', JP = !!ROUTE.japan, TS = ROUTE.key==='tamsui', KY = ROUTE.key==='keiyo', KK = ROUTE.key==='keikyu'||HANEDA||BULLET||JR_CITY, AP = ROUTE.key==='airport', PL = ROUTE.platLen||215;
+// 平溪線的隧道區間來自 OpenStreetMap。
+const railTunnel=s=>PINGXI&&corridor.tunnels.some(([a,b])=>s>=a&&s<=b);
 const signName = st => (JP||ROUTE.jpSign) ? st.ja : st.name;
 // Stop marks are 25 m short of the far end. The approach boards count to the near end.
 const platformEnd = st => st.pos+25;
@@ -721,7 +723,7 @@ function init3D(buildArt,fleet){
   });
   const sky=new T.Mesh(new T.SphereGeometry(11000,32,16),skyMat); sky.renderOrder=-10; scene.add(sky);
   const artwork=buildArt?.({T,scene,M,tex,inst,ribbon,skyMat,ANISO});
-  const valleyArt=VALLEY?artwork:null, tokyoArt=VALLEY||THSR?null:artwork;
+  const valleyArt=VALLEY||PINGXI?artwork:null, tokyoArt=VALLEY||PINGXI||THSR?null:artwork;
   R3x.plainsArt=THSR?artwork:null;
   R3x.tokyoArt=tokyoArt;
   R3x.valleyArt=valleyArt;
@@ -824,6 +826,10 @@ function init3D(buildArt,fleet){
   else if(HANEDA||BULLET||JR_CITY){ classic.tokyo(S0,S1); }
   else if(KK){ buildKeikyu(); }
   else if(AP){ buildAirport(); }
+  else if(PINGXI){
+    // 場景模組載入失敗時仍有可行駛的草地。
+    if(!artwork)ribbon(S0,S1,8,[[-420,-.05],[-40,-.05],[40,-.05],[420,-.05]],M.grass,{u:.2,v:.2});
+  }
   else if(!AL){
   // Track-level ground follows the vertical profile, dropping under the bridges.
   const banks=[S0,2460,2540,8770,9130,9560,10000,15710,15860,16220,S1];
@@ -952,7 +958,7 @@ function init3D(buildArt,fleet){
   }
 
   /* provincial highway on the east side, with utility poles */
-  if(!AL && !JP && !TS && !KY && !KK && !AP && !ROUTE.metro){
+  if(VALLEY){
   ribbon(8770,15080,4,[[-86,0.05],[-74,0.05]],M.road,{u:1/8,v:1/12});
   const poles=[], parms=[];
   for(let s=10320; s<15080; s+=40){ poles.push({s,lat:-87.5,h:5}); parms.push({s,lat:-87.5,h:9.3}); }
@@ -984,7 +990,7 @@ function init3D(buildArt,fleet){
       ctrunks.push({s,lat,h:0,sx:R*0.076,sy:H*0.3,sz:R*0.076,terr:true});
     }
   }
-  if(!AL && !JP && !TS && !KY && !KK && !AP && !ROUTE.metro) for(let c=Math.floor(S0/14); c*14<S1; c++){
+  if(VALLEY) for(let c=Math.floor(S0/14); c*14<S1; c++){
     for(const sd of [-1,1]) for(const layer of [0,1]){
       const key=c*4+(sd>0?1:0)+layer*2; if(rnd(key)<(layer?0.55:0.3)) continue;
       const s=c*14+rnd(key*7+3)*14;
@@ -1156,7 +1162,7 @@ function init3D(buildArt,fleet){
   const armMat=new T.MeshStandardMaterial({map:armTex,roughness:0.6});
   CROSSINGS.forEach(c=>{
     const crossStart=scene.children.length;
-    const XW=AL?22:KK?40:160;
+    const XW=AL||PINGXI?22:KK?40:160;
     ribbon(c-4,c+4,0.5,[[-XW,0.06],[-2.8,0.06]],M.asphalt,{}); ribbon(c-4,c+4,0.5,[[2.8,0.06],[XW,0.06]],M.asphalt,{});
     ribbon(c-4,c+4,0.5,[[-2.8,0.06],[-2.8,RT-0.015],[2.8,RT-0.015],[2.8,0.06]],M.gray,{closed:true,caps:true});
     ribbon(c-0.12,c+0.12,0.24,[[-XW,0.07],[-7,0.07]],M.yellow,{}); ribbon(c-0.12,c+0.12,0.24,[[7,0.07],[XW,0.07]],M.yellow,{});
@@ -1265,6 +1271,11 @@ function init3D(buildArt,fleet){
     const bsign=board(0.1,1.0,4.6,null); bsign.material[0]=new T.MeshStandardMaterial({map:signTex(512,112,(x,w,h)=>{ x.fillStyle=JR_CITY?ROUTE.color:AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':BULLET?'#155595':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='700 76px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(signName(st)+((JP||ROUTE.jpSign)?'駅':TS?'站':'車站'),w/2,h/2+4); }),roughness:0.6});
     bsign.material[0].map.center.set(0.5,0.5); bsign.position.set(4.56,4.1,0); bld.add(bsign);
     if(KY||KK||AP||TS||VALLEY&&[0,3,4].includes(i)) bld.visible=false;
+    if(PINGXI){
+      // 菁桐保留木造站房，其餘小站的站房較矮。
+      bld.scale.set(.62,.72,.5);
+      if(i===STATIONS.length-1){bx.material=std({color:0x6b4a33});rf.material=std({color:0x3f4440});}
+    }
     place(bld,st.pos-PL*0.44,JP?-12:-17,0); if(JP) bld.scale.set(0.6,0.75,0.45); scene.add(bld);
     // name board
     const prev=STATIONS[i-1], nxt=STATIONS[i+1];
@@ -1315,7 +1326,7 @@ function init3D(buildArt,fleet){
 
   /* traffic on the highway */
   const cars=[]; const carCols=[0xf2f2f2,0x2c3e50,0xb33a2f,0x8a9aa6,0xe0b03a,0x355f4a];
-  for(let i=0;i<(AL||KK||ROUTE.metro?0:KY||AP?28:JP?14:10);i++){ const g=new T.Group(); const col=carCols[i%carCols.length];
+  for(let i=0;i<(AL||KK||PINGXI||ROUTE.metro?0:KY||AP?28:JP?14:10);i++){ const g=new T.Group(); const col=carCols[i%carCols.length];
     const big=i%4===0; const body=new T.Mesh(new T.BoxGeometry(1.8,big?2.2:0.8,big?7.5:4.3),std({color:col,roughness:0.35,metalness:0.3})); body.position.y=big?1.5:0.62; body.castShadow=true; g.add(body);
     if(!big){ const cb=new T.Mesh(new T.BoxGeometry(1.6,0.6,2.2),std({color:0x1f272b,roughness:0.15})); cb.position.set(0,1.3,0.1); g.add(cb); }
     scene.add(g);
@@ -1393,6 +1404,7 @@ function init3D(buildArt,fleet){
                : KY ? {body:'#d7dcdf', top:'#d7dcdf', stripe:'#a0233a', cars:10, len:20, w:2.95, h:3.3}
                : BULLET ? {body:'#ebf2f7',top:'#ffffff',stripe:'#164889',cars:16,len:25,w:3.34,h:3.37}
                : KK ? {body:'#c8222c', top:'#c8222c', stripe:'#f4f4f0', cars:6, len:18, w:2.8, h:3.2}
+               : PINGXI ? {body:'#c9ced0', top:'#d6dadb', stripe:'#e8762c', cars:TRAINS.pingxi[0].cars, len:TRAINS.pingxi[0].length/TRAINS.pingxi[0].cars, w:2.69, h:3.35}
                : AP ? {body:'#eef0f2', top:'#eef0f2', stripe:'#2a62b8', cars:4, len:21.5, w:3.0, h:3.4}
                : {body:'#d1d7de', top:'#e6e9ec', stripe:'#2f6fb6', cars:TRAINS.hualien[0].cars, len:TRAINS.hualien[0].length/TRAINS.hualien[0].cars, w:2.9, h:3.2};
   const keikyu=HANEDA||ROUTE.key==='keikyu', yamanote=ROUTE.key==='yamanote';
@@ -1477,7 +1489,7 @@ function init3D(buildArt,fleet){
   const regularModel=fleet?.highSpeedTrain(modelOptions,THSR?'t700':'n700s');
   function makeTrain(model){
     if(regularModel)return (model==='n700st'?stModel:regularModel).consist();
-    if(model===TRAIN.key)return buildPictureTrain(modelOptions,TRAIN,LIVERY);
+    if(model===TRAIN.key||PINGXI)return buildPictureTrain(modelOptions,TRAIN,LIVERY);
     const cars=[];
     for(let k=0;k<LIVERY.cars;k++){ const g=new T.Group(); const b=new T.Mesh(new T.BoxGeometry(LIVERY.w,LIVERY.h,LIVERY.len-0.7),trainMats); b.position.y=RT+0.35+LIVERY.h/2; b.castShadow=true; g.add(b);
       if(commuter && k===LIVERY.cars-1){ b.material=[...trainMats];b.material[4]=rearMat; }
@@ -1747,8 +1759,8 @@ function render(dt){
   // 櫻花瓣：只在阿里山車站附近飄
   if(R3.petals){ let near=false; for(const st of STATIONS){ if(Math.abs(S.pos-st.pos+PL*0.4)<PL*0.8+60) near=true; } R3.petals.visible=near && ENV.key!=='mist';
     if(R3.petals.visible){ const P=R3.petals.geometry.attributes.position.array; for(let i=0;i<P.length;i+=3){ P[i+1]-=dt*0.9; P[i]+=Math.sin(S.t*1.3+i)*dt*0.6; P[i+2]+=viewSpeed*dt*0.6; if(P[i+1]<-4||P[i+2]>-1){ P[i]=(Math.random()-0.5)*30; P[i+1]=8+Math.random()*4; P[i+2]=-2-Math.random()*30; } } R3.petals.geometry.attributes.position.needsUpdate=true; } }
-  if(HANEDA||AP||THSR){
-    const inside=THSR?R3x.highSpeed.inside(S.pos):HANEDA?airportTunnel(S.pos):S.pos>=4580;
+  if(HANEDA||AP||THSR||PINGXI){
+    const inside=THSR?R3x.highSpeed.inside(S.pos):PINGXI?railTunnel(S.pos):HANEDA?airportTunnel(S.pos):S.pos>=4580;
     R3.rain.visible=!!ENV.rain&&!inside;
     if(inside)R3.glare.visible=false;
   }

@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8128';
-const lines=['enoden','hualien','keikyu','tamsui','airport','alishan','keiyo','haneda','shinkansen','yamanote','chuo','thsr'];
+const lines=['enoden','hualien','pingxi','keikyu','tamsui','airport','alishan','keiyo','haneda','shinkansen','yamanote','chuo','thsr'];
 async function run(){
   const browser=await chromium.launch({channel:'chrome'});
   try{
@@ -93,7 +93,7 @@ async function run(){
       const still=await pixels();
       await weather.click();
       const options=page.locator('#lobbyPanel [data-env] canvas');
-      const count=line==='alishan'?5:7;
+      const count={alishan:5,pingxi:8}[line]||7;
       assert.equal(await options.count(),count);
       assert.equal(await options.evaluateAll(els=>new Set(els.filter(el=>!el.hidden)
         .map(el=>el.toDataURL())).size),count,'Missing or duplicate weather previews on '+line);
