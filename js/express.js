@@ -436,7 +436,7 @@ const zeroTrain=(()=>{
         <span>${L('解鎖成就','Badges earned','実績解除')} · ${earned.map(a=>a.name).join(' ／ ')}</span></div>`:''}
       <p class="zero-note">${unranked}</p>
       <div class="zero-buttons"><button id="ovTitle">${lobbyLabel.go}</button>
-      <button class="zero-go" id="ovGo">${L('再衝一趟','Ride again','もう一度')} ×${multiplier}</button></div></div>`;
+      <button class="zero-go" id="ovGo">${L('再衝一趟','Ride again','もう一度')} ×${multiplier}</button></div>${supportHTML()}</div>`;
     $('ovTitle').onclick=leave;$('ovGo').onclick=ride;$('ovGo').focus({preventScroll:true});
   }
   return {pauseMusic,button,open,display,start,step,hud,wavePhase,handleNotch,boost,toggleFX,pause,sensorySpeed};

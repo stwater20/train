@@ -30,6 +30,12 @@ function paintStars(){
   ghStars(n=>{ if(n<10) return; const s=n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'k':String(n);
     document.querySelectorAll('[data-ghstars]').forEach(el=>{ el.textContent=s; el.hidden=false; }); });
 }
+/* 每種結算畫面共用。放在主要按鈕之後，不影響重玩。 */
+function supportHTML(){
+  return `<a class="promo gift" href="${projectHost}/support" target="_blank" rel="noopener noreferrer">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>
+    <span><b>${L('小額贊助','Make a small donation','少額で応援')}</b><small>${L('喜歡這趟車嗎？歡迎支持網站維護與新路線。','Enjoyed the ride? Help keep the site running and add new lines.','楽しんでいただけたら、サイトの運営と新路線の追加を応援してください。')}</small></span></a>`;
+}
 const starCount='<i class="ghn" data-ghstars hidden></i>';
 
 /* ---------- 主選單「關於」分頁 ---------- */

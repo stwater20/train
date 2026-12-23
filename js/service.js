@@ -256,7 +256,8 @@ function endPractice(){
     <span>${L('最佳誤差','Best error','最小誤差')} <b>${book[key]==null?'—':book[key].toFixed(2)+' m'}</b></span></div></div>
     <button class="btn door big" id="repeatPractice">${L('再練一次','Retry','もう一度')}</button>
     ${i<stopCount?`<button class="btn" id="nextPractice">${L('下一站','Next','次の駅')} · ${stName(STATIONS[i+1])}</button>`:''}
-    <button class="btn" id="ovTitle">${lobbyLabel.go}</button>`;
+    <button class="btn" id="ovTitle">${lobbyLabel.go}</button>
+    ${supportHTML()}`;
   $('repeatPractice').onclick=()=>startGame(false,{mode:'practice',stop:i});
   if($('nextPractice')) $('nextPractice').onclick=()=>startGame(false,{mode:'practice',stop:i+1});
   $('ovTitle').onclick=()=>{ S=fresh(); showOverlay('title'); };

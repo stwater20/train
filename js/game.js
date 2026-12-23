@@ -531,6 +531,7 @@ function showOverlay(kind){
       ${runBook.summary()}
       ${endExtrasHTML(info,g)}
       <div class="btnrow"><button class="btn big sharebig" id="ovShare" type="button">📣 ${L('分享・挑戰朋友','Share & challenge','シェアして挑戦')}</button><button class="btn door big" id="ovGo" type="button">${L('再開一班','Drive again','もう一度運転')}</button></div>
+      ${supportHTML()}
       ${typeof sharePanelHTML==='function'?sharePanelHTML():''}
       <button class="btn" id="ovTitle" type="button">${homeLabel}</button>
       ${typeof adHTML==='function'?adHTML('end'):''}`;

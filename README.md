@@ -293,6 +293,8 @@ python3 -m http.server 8000
 
 執行 `node tools/test_hualien.cjs http://127.0.0.1:8000` 可檢查花東線的 WebGL 畫面、乘客視角、天氣與窄螢幕，以及貼圖載入失敗時能否發車。測試也會確認方塊模式和江之電不載入花東線的風景貼圖。
 
+執行 `node tools/test_end_cards.cjs http://127.0.0.1:8000` 可檢查五種結算畫面的小額贊助提醒、重玩按鈕和文字對比。
+
 執行 `node tools/test_pingxi.cjs http://127.0.0.1:8000` 可檢查平溪線的地景、隧道、三種視角、天氣與方塊模式，以及自動駕駛能否準點跑完全程。
 
 用 Playwright 和 Chrome 執行以下測試，可檢查乘客視角、實車連結、車門與電影配樂。配樂測試模擬 YouTube API，站內音檔則用靜音實際播放。

@@ -160,5 +160,6 @@ function finishLiveLink(){
     <h2>${L('模擬行程結束','Simulation complete','シミュレーション終了')}</h2>
     <p>${L('此段體驗不計入成績。','This run did not affect your career.','この体験は成績に反映されません。')}</p>
     <div class="btnrow"><a class="btn" href="${lobbyURL(LANG)}">${L('回首頁','Home','ホーム')}</a>
-    <a class="btn door" href="${S.liveTrip.map}">${L('回到地圖','Back to map','地図に戻る')}</a></div>`;
+    <a class="btn door" href="${S.liveTrip.map}">${L('回到地圖','Back to map','地図に戻る')}</a></div>
+    ${supportHTML()}`;
 }

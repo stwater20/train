@@ -450,6 +450,8 @@ html[data-theme=light] body:not(.playing) .journey:not([data-env=night]) .depart
   --panel-2:#17212b;--panel-3:#101920;--line:#465668;--ink:#f1f3f2;--muted:#a6b5c1;--subtle:#c6d1da;
   --key:#253341;--amber:#ffb23e;--amber-ink:#1b1305;color:var(--ink);
 }
+html[data-theme=light] body:not(.playing) .card p:not(.eyebrow,.zero-note){color:var(--muted)}
+html[data-theme=light] body:not(.playing) :is(.promo.gh b,.ghstar){color:var(--amber)}
 html[data-theme=light] body:not(.playing) .line-card:not([aria-current]) .line-illustration span{background:#ffffffe6}
 html[data-theme=light] body:not(.playing) .line-code span{background:#9aa7b0}
 html[data-theme=light] body:not(.playing) .lobby-stops:before{background:#c4cfd5}
