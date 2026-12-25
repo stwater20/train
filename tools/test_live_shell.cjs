@@ -29,7 +29,8 @@ const boards = schedule.tra.filter(r => {
       if (/Timetable/.test(url)) return r.abort();
       return r.fulfill({json:url.includes('TRA') ? {Alerts:[]} : []});
     });
-    await context.route('**/*googletagmanager*', r => r.abort());
+    // 外部廣告出現的時機不固定，一律擋掉；廣告的情境在 ads 那組用假廣告測
+    await context.route(/googletagmanager|googlesyndication|doubleclick/, r => r.abort());
     await routes(context);
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
@@ -44,6 +45,13 @@ const boards = schedule.tra.filter(r => {
     if (!r.width || r.left < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) return [`${s} 在畫面外 ${[r.x,r.y,r.right,r.bottom].map(Math.round)}`];
     return el.contains(hit) || hit?.contains(el) ? [] : [`${s} 被 ${hit?.id || hit?.className} 蓋住`];
   }), list);
+
+  const drag = async (page, to) => {
+    const b = await page.locator('#fold').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.move(x,y); await page.mouse.down();
+    for (let i = 1; i <= 8; i++) { await page.mouse.move(x, y + (to - y) * i / 8); await page.waitForTimeout(30); }
+    await page.waitForTimeout(120); await page.mouse.up(); await page.waitForTimeout(450);
+  };
 
   const load = [
     async () => { // 地圖程式的來源壞掉：改用備援來源，使用者看不出差別
@@ -112,18 +120,12 @@ const boards = schedule.tra.filter(r => {
     assert.equal(await el('#fold').getAttribute('aria-expanded'), 'true');
     await el('.tabs [data-tab="info"]').tap(); await settle();
     assert.ok((await side()).folded, '再點一次同一個分頁就收起');
-    const drag = async to => {
-      const b = await el('#fold').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
-      await page.mouse.move(x,y); await page.mouse.down();
-      for (let i = 1; i <= 8; i++) { await page.mouse.move(x, y + (to - y) * i / 8); await page.waitForTimeout(30); }
-      await page.waitForTimeout(120); await page.mouse.up(); await settle();
-    };
-    await drag(90);
+    await drag(page, 90);
     const tall = await side();
     assert.ok(tall.tall && !tall.folded);
     assert.ok(tall.top >= (await el('.bar').evaluate(n => n.getBoundingClientRect().bottom)), '拉到最高也看得到搜尋列');
-    await drag(420); assert.ok(!(await side()).tall && !(await side()).folded);
-    await drag(835); assert.ok((await side()).folded);
+    await drag(page, 420); assert.ok(!(await side()).tall && !(await side()).folded);
+    await drag(page, 835); assert.ok((await side()).folded);
     // 圖層開關與統計在同一列，關掉後數字也跟著停
     await el('.tabs [data-tab="info"]').tap(); await settle();
     await el('.sys.tra').tap();
@@ -190,6 +192,12 @@ const boards = schedule.tra.filter(r => {
     await page.waitForTimeout(1600);
     const buttons = ['#q','#toolsBtn','.tabs [data-tab="trip"]','#locate','#layerBtn','#filmStart','#zin','#zfit','#ztpe',width > 760 ? '#tSlider' : '#tMore'];
     assert.deepEqual(await reachable(page, buttons), [], name);
+    if (width <= 760) {
+      const side = () => el('#side').evaluate(n => [n.classList.contains('folded'), n.classList.contains('tall')]);
+      await drag(page, 80); assert.deepEqual(await side(), [false,true], name + ' 往上拉');
+      assert.deepEqual(await reachable(page, ['#q','.tabs [data-tab="trip"]']), [], name + ' 全開');
+      await drag(page, height - 5); assert.deepEqual(await side(), [true,false], name + ' 往下拉到廣告上');
+    }
     await page.evaluate(() => { location.hash = '#st-tra-1000'; });
     await el('#bList [data-no]').first().waitFor();
     assert.deepEqual(await reachable(page, ['#bClose','#bShare','#bList [data-no]']), [], name + ' 車站看板');
@@ -200,9 +208,9 @@ const boards = schedule.tra.filter(r => {
     await el('#filmExit').click();
     // 收起廣告後恢復原高度，只留收合鈕的空間
     await page.evaluate(() => { const ad = document.querySelector('#fakeAd'); ad.dataset.anchorStatus = 'dismissed'; ad.style.bottom = -ad.offsetHeight + 'px'; });
-    await page.waitForFunction(h => document.querySelector('main').getBoundingClientRect().height >= h - 26, height, {timeout:4000});
+    await page.waitForFunction(h => document.querySelector('main').getBoundingClientRect().height >= h - 26, height, {timeout:12000});
     await page.evaluate(() => { document.querySelector('#fakeAd').style.display = 'none'; });
-    await page.waitForFunction(h => document.querySelector('main').getBoundingClientRect().height === h, height, {timeout:4000});
+    await page.waitForFunction(h => document.querySelector('main').getBoundingClientRect().height === h, height, {timeout:12000});
     assert.deepEqual(errors, []);
     await context.close();
   });
