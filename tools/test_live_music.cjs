@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 (async()=>{
-  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+  const browser=await chromium.launch({channel:'chrome',args:['--disable-audio-output','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   const base = process.argv[2] || 'http://127.0.0.1:8128';
   const page=await browser.newPage({viewport:{width:1200,height:748},colorScheme:'light',locale:'zh-TW'});
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
@@ -24,7 +24,11 @@ const assert=require('node:assert/strict');
       const side=await el('.side').boundingBox(), player=await el('#music').boundingBox();
       assert.equal(await page.evaluate(()=>window.scrollY),0,'地圖應維持在頁首 '+width+'×'+height);
       assert.ok(await el('.score').isHidden());
-      assert.ok(await el('.side').isHidden() || side.y+side.height < player.y || side.x+side.width<player.x,JSON.stringify({width,height,side,player}));
+      // 播放器高度改變後，側欄在下一個畫格才讓位
+      await page.waitForFunction(()=>{
+        const side=document.querySelector('.side'), a=side.getBoundingClientRect(), b=document.querySelector('#music').getBoundingClientRect();
+        return getComputedStyle(side).visibility==='hidden' || !a.width || a.bottom<b.top || a.right<b.left;
+      },null,{timeout:2000}).catch(()=>assert.fail('側欄與播放器重疊 '+JSON.stringify({width,height,side,player})));
       assert.ok(player.y>=0 && player.y+player.height<=height && player.width<=width,JSON.stringify({width,height,player}));
       assert.ok(await el('#music').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
       if (width===1200 || width===390) await shot('yt-'+width);
@@ -64,7 +68,8 @@ const assert=require('node:assert/strict');
     });
     await page.click('#filmDJ');
     await page.waitForFunction(()=>liveBeat.dj && liveBeat.pulse>.6);
-    assert.match(await el('#filmAngle').innerText(),/節拍運鏡/);
+    // 鏡位名稱在下一個畫格更新
+    await page.waitForFunction(()=>/節拍運鏡/.test(document.querySelector('#filmAngle').innerText),null,{timeout:1500});
     await page.waitForFunction(()=>cuts.length>=2,null,{timeout:18000});
     const cuts=await page.evaluate(()=>window.cuts.slice(0,2));
     console.log('DJ cuts',cuts);

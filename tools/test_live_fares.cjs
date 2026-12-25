@@ -24,6 +24,7 @@ assert.deepEqual(require('../live/fares.json'), fares, 'Regenerate the static in
         localStorage.setItem('live-day-'+sys, JSON.stringify({date,rows,saved:Date.now()}));
       window.maplibregl = {Map:class {
         on(event,fn) { if (event === 'load') fn(); }
+        once(event,fn) { if (event === 'style.load') fn(); }
         getLayer() {} getSource() {} addSource() {} addLayer() {} fitBounds() {}
         getCenter() { return {toArray:()=>[120.92,23.75]}; }
         getZoom() { return 5; } project() { return {x:-100,y:-100}; }

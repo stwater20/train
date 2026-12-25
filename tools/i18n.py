@@ -1,6 +1,7 @@
 """Generate matching, independently crawlable language editions of railway pages."""
 import json
 import re
+from hashlib import md5
 from html import escape, unescape
 from pathlib import Path
 
@@ -35,6 +36,11 @@ def write(path,s):
     if not path.exists() or path.read_text()!=s:
         path.write_text(s,encoding='utf8')
 
+def labels(lang,scope):
+    # 版本號取自檔案內容，翻譯一更新，瀏覽器就會拿新檔
+    file=f'js/{lang}/{scope}-labels.js'
+    return f"/{file}?v={md5((DATA.parents[1]/file).read_bytes()).hexdigest()[:10]}"
+
 def alternatives(site,path):
     links=[(LANG[l],site+local(l,path)) for l in LANG]+[('x-default',site+path)]
     return ''.join(f'<link rel="alternate" hreflang="{hl}" href="{href}">' for hl,href in links)
@@ -50,7 +56,7 @@ def chrome(html,lang,site,path):
     block+=f'<link rel="stylesheet" href="/css/locale.css?v={REV}">'
     if lang!='zh':
         scope='metro' if path.startswith('/metro/') else 'extra' if path in ('/dispatch/','/thanks/') else 'rail'
-        block+=f'<script defer src="/js/{lang}/{scope}-labels.js?v={REV}"></script>'
+        block+=f'<script defer src="{labels(lang,scope)}"></script>'
     block+=f'<script defer src="/js/locale.js?v={REV}"></script>'
     anchor='<script defer' if '<script defer' in html else '</head>'
     html=html.replace(anchor,'<!--LOCALES-->'+block+'<!--/LOCALES-->\n'+anchor,1)

@@ -43,7 +43,9 @@ async function main() {
     assert.ok(Math.abs(await el('#bList').evaluate(n => n.scrollTop) - y) < 3);
     assert.match(page.url(),/#st-tra-/);
     await el('#bClose').tap();
-    await el('#theme').tap();
+    await el('#toolsBtn').tap();
+    await el('#quick #theme').tap();
+    await page.keyboard.press('Escape');
     await el('#fold').tap();
     for (const [width,height] of [[320,640],[768,900],[1366,840]]) {
       await page.setViewportSize({width,height});

@@ -118,8 +118,8 @@
     // 把藍點放在目前看得到的地圖中央，避開手機下方清單和桌機側欄。
     const side = $('side').getBoundingClientRect(), box = panel.getBoundingClientRect();
     const mobile = innerWidth <= 760 && innerHeight > 500;
-    const x = mobile ? 0 : ((side.width ? side.right : 0) + box.left - innerWidth) / 2;
-    const top = side.bottom || document.querySelector('.bar').getBoundingClientRect().bottom;
+    const x = mobile ? 0 : ((side.width && innerWidth > 760 ? side.right : 0) + box.left - innerWidth) / 2;
+    const top = document.querySelector('.bar').getBoundingClientRect().bottom + 50;
     const y = mobile ? (top + box.top - map.getContainer().clientHeight) / 2 : 0;
     const zoom = Math.max(9.5,Math.min(14.8, 14.2 - Math.log2(Math.max(350,rows[0]?.distance ?? 2000,accuracy || 0)/500)));
     map.stop().easeTo({center:point,zoom,offset:[x,y],duration:motion.matches?0:900});

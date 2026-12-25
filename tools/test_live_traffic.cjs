@@ -62,6 +62,7 @@ const assert = require('node:assert/strict');
     await click('#t-bus');
     assert.ok(await el('#t-road').isChecked());
     await click('#layerClose');
+    await click('#tMore');
     await click('.speed [data-x="10"]');
     await click('#layerBtn');
     await el('#layerReplay').waitFor();

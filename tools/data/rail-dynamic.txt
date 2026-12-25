@@ -70,7 +70,7 @@
 看板|Board|案内
 展開面板|Expand panel|パネルを開く
 小時|h|時間
-時刻表載入中，請稍後再查。|Loading trains. Try again shortly.|読み込み後に再検索してください。
+時刻表載入中，好了就會列出班次。|Loading trains. Results will appear shortly.|時刻表を読み込み中です。完了後に結果を表示します。
 找不到這個車站，可以從下拉選單挑。|Station not found. Choose a station from the list.|リストから駅を選んでください。
 請選同一鐵路系統內兩個不同的車站。|Choose two different stations on the same network.|同じ鉄道会社の異なる2駅を選んでください。
 小時沒有直達車。臺鐵、高鐵站名不同時|h · no direct service. TRA and THSR station names can differ|時間以内に直通なし。台鉄と高鉄の駅名が異なる場合

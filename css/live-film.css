@@ -67,7 +67,7 @@
   padding:0 17px;height:42px;border-radius:99px;color:var(--ink);background:var(--glass-2);box-shadow:var(--shadow);
   border:1px solid var(--stroke-2);backdrop-filter:var(--blur);font-size:14px;font-weight:650}
 .live #filmStart svg,.live #follow .fact #fMovie,.live #musicBtn.sounding{color:var(--accent)}
-.live #filmStart:hover,.live #follow .fact #fMovie:hover{background:var(--accent);color:var(--accent-ink)}
+.live #filmStart:hover,.live #follow .fact #fMovie:hover{background:var(--fill);color:var(--accent-ink)}
 .live #filmStart:hover svg{color:inherit}
 .live main:is(.following,.boarding) #filmStart{display:none}
 .live #follow .fact>*{justify-content:center}
@@ -119,9 +119,9 @@
 .live .score [data-track] span,.live .score [data-track] small,.live .score output{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .live .score [aria-pressed=true]{color:var(--accent);background:var(--accent-soft);border-color:currentColor}
 .live .score button:hover{border-color:currentColor}
-.live .score input{accent-color:var(--accent);flex:1;min-width:50px}
+.live .score input{accent-color:var(--fill);flex:1;min-width:50px}
 .live .score output{min-width:4ch;text-align:right}
-.live .score #scorePlay{background:var(--accent);color:var(--accent-ink);font-weight:650}
+.live .score #scorePlay{background:var(--fill);color:var(--accent-ink);font-weight:650}
 .live .tpanel .tgame + .tgame{margin-top:6px;background:var(--glass-3)}
 .live .tpanel{max-height:calc(100dvh - 120px);overflow:auto}
 @media(max-width:760px){

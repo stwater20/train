@@ -4,7 +4,7 @@
   height:42px;display:flex;align-items:center;gap:7px;padding:0 16px;font-size:14px;font-weight:650;backdrop-filter:var(--blur)}
 .live #layerBtn svg{color:var(--accent);width:18px;height:18px}
 .live #layerBtn[aria-expanded=true],.live #layerBtn:hover{border-color:var(--accent)}
-.live #layerBtn span{background:var(--accent);color:var(--accent-ink);border-radius:20px;min-width:19px;font-size:12px}
+.live #layerBtn span{background:var(--fill);color:var(--accent-ink);border-radius:20px;min-width:19px;font-size:12px}
 .live #layerPanel{position:absolute;top:50px;right:0;width:335px;padding:0 15px;max-height:calc(100dvh - 170px);
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--stroke-2);border-radius:20px;
   background:var(--glass-2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow);font-size:14px}
@@ -49,8 +49,8 @@ html[data-theme=light] .live .layerRow>label i{color:#006a60}
 .live .layerRail{padding:12px 0;justify-content:space-between;gap:6px}
 .live .layerRail b{margin-right:auto}
 .live .layerRail label{display:flex;align-items:center;gap:5px;cursor:pointer;padding:4px}
-.live .layerRail input{accent-color:var(--accent);margin:0;width:15px;height:15px}
-.live #layerPanel footer{font-size:11px;padding:10px 0;color:var(--muted)}
+.live .layerRail input{accent-color:var(--fill);margin:0;width:15px;height:15px}
+.live #layerPanel footer{font-size:12px;padding:10px 0;color:var(--muted)}
 .live #layerPanel footer a{color:inherit;text-underline-offset:2px}
 .live #layerReplay{font-size:13px;color:var(--warm);display:flex;align-items:center;justify-content:space-between;gap:3px;margin-bottom:12px}
 .live #layerReplay button{flex:none;margin:0}

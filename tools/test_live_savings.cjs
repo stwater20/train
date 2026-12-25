@@ -23,6 +23,7 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
       window.maplibregl={
         Map:class {
           on(event,fn){if(event==='load') fn();}
+          once(event,fn) { if (event === 'style.load') fn(); }
           getLayer(){} getSource(){} addSource(){} addLayer(){} fitBounds(){} easeTo(){} flyTo(){}
           getCenter(){return {toArray:()=>[120.92,23.75]};}
           getZoom(){return 5;} project(){return {x:-100,y:-100};}
@@ -85,6 +86,7 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
     await metroResponse;
     assert.deepEqual(calls,[delay,metro]);
     await advance(120000,true);
+    if(await el('#tMore').isVisible())await el('#tMore').click();
     await el('[data-x="10"]').click();
     await advance(180000);
     await p.waitForTimeout(100);

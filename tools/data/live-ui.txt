@@ -38,22 +38,38 @@ SecTools.tw 的其他小工具|More from SecTools.tw|SecTools.tw のツール
 查路線|Trips|経路
 退費|Refunds|払い戻し
 收合面板|Collapse panel|パネルを閉じる
-臺鐵行駛中|TRA running|台鉄運行中
 查看台鐵誤點排行榜|View TRA delays|台鉄の遅延一覧
-誤點 3 分+|3+ min late|3分以上遅延
 北捷|MRT|台北MRT
 太魯閣・普悠瑪|Taroko · Puyuma|太魯閣・普悠瑪
 自強|Tze-Chiang|自強
 莒光|Chu-Kuang|莒光
 區間|Local|区間
 區間快|Fast Local|区間快
-外圈：誤點 3–9 分（橘）、10 分以上（紅）；虛線＝尚無即時資料|Rings show delays of 3–9 min in orange and 10+ min in red. Dashed rings mean no live data.|遅れは橙が3〜9分、赤が10分以上。破線はリアルタイム情報なし。
+地圖上的列車|Trains on the map|地図上の列車
+時刻表加即時誤點|Timetable plus live delays|時刻表と遅延情報
+依時刻表推算|Timetable estimate|時刻表から推定
+依進站倒數推算|From arrival countdowns|到着予測から推定
+誤點 3 分以上|3+ min late|3分以上の遅延
+看完整誤點榜|See the full list|遅延一覧を見る
+最近查過|Recent|最近の検索
+常用車站|Stations|主な駅
+常查路線|Popular routes|よく検索される区間
+圖例|Legend|凡例
+誤點 3–9 分|3–9 min late|3〜9分遅れ
+無回報|No report|情報なし
+使用說明|About|使い方
+3D 駕駛模擬器|3D simulator|3D運転シミュレーター
+免費實用小工具|Free tools|無料ツール
+設定|Settings|設定
+調整面板高度|Resize panel|パネルの高さを変更
+展開時間軸|Open timeline|時間軸を開く
+依出發時間|By departure|出発時刻順
+最快|Fastest|最短
+無直達車|No direct train|直通なし
 隨機跟一班車|Follow a random train|おまかせ追跡
 讀取中|Loading|読み込み中
 營運與服務狀態|Service status|運行・サービス状況
 自己開一班車|Drive a train|列車を運転
-3D 火車駕駛模擬器：花東線、阿里山小火車、台北捷運、機場捷運、江之電|Try the East Coast, Alishan, Taipei MRT, Airport MRT and Enoden in 3D.|花東線、阿里山、台北MRT、空港線、江ノ電を3Dで運転
-更多免費實用小工具，都在 SecTools.tw|More free tools at SecTools.tw|SecTools.tw の無料ツール
 出發|From|出発
 例如 臺北|Taipei|台北
 交換起訖站|Swap stations|出発・到着を入れ替え

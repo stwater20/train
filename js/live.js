@@ -189,9 +189,10 @@ async function loadTimetables(ttTry = 0) {
     const time = qs.get('depart');
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) $('tWhen').value = time;
     $('tFrom').value = railLocale.tr(tp[0]); $('tTo').value = railLocale.tr(tp[1]); setTab('trip');
-    if (feed.tt === 'down') $('tripOut').textContent = mapText('今日時刻表暫時無法取得。','Today’s timetable is unavailable.','本日の時刻表を取得できません。');
+    if (feed.tt === 'down') $('tripOut').textContent = noTimetable();
     else runTrip();
   }
+  if (tripWaiting && tab === 'trip') runTrip();
 }
 async function pollTra() {
   let retryAt = 0;
@@ -363,8 +364,9 @@ function resize() {
   cv.width = W * DPR(); cv.height = H * DPR();
 }
 function overviewPadding() {
-  if (innerWidth > 760) return {top:innerWidth < 1180 && innerHeight > 550 ? 180 : 75,bottom:85,left:270,right:50};
-  return {top:innerWidth <= 580 ? 170 : 130, bottom:innerHeight > 500 ? 164 : 70, left:10, right:22};
+  if (innerWidth > 760) return {top:innerWidth < 1180 && innerHeight > 550 ? 180 : 100,bottom:85,left:$('side').offsetWidth + 24,right:60};
+  if (innerHeight <= 500) return {top:95, bottom:75, left:$('side').offsetWidth, right:115};
+  return {top:header.offsetHeight + 58, bottom:92, left:railLocale.lang === 'en' ? 54 : 18, right:44};
 }
 const fit = () => map.fitBounds(TW, {padding:overviewPadding(), duration:800});
 function netGeo() {
@@ -384,6 +386,14 @@ function netGeo() {
     st.push({ type: 'Feature', properties: { sys: key, id, name: stationLabel(v) }, geometry: { type: 'Point', coordinates: [v[3], v[4]] } });
   return [{ type: 'FeatureCollection', features: feats }, { type: 'FeatureCollection', features: st }];
 }
+// 看全台時只標主要車站，名字離開軌道與誤點圈：[站碼, 文字對齊的錨點, 橫移, 縱移, 開始顯示的縮放層級]
+const HUBS = [['1000','bottom',.4,-1.7,5],['1210','right',-1.7,-.2,5],['3300','right',-2.6,0,5],['4080','right',-2.2,0,5],['4220','right',-1.8,0,5],
+  ['4400','right',-1.8,.2,5],['6000','left',1.7,.2,5],['7000','left',1.7,0,5],['7190','left',1.7,0,5],['0900','bottom',.6,-1.4,8],['1080','right',-1.9,-.6,8],
+  ['3160','right',-1.9,0,8],['3360','right',-1.9,0,8],['3470','left',2,0,8],['5000','left',1.7,-.4,8],['6110','left',1.7,0,8],['5120','right',-1.7,0,8]];
+const hubGeo = () => ({type:'FeatureCollection', features:HUBS.filter(([id]) => net.st.tra[id]).map(([id,anchor,,,z]) => {
+  const v = net.st.tra[id];
+  return {type:'Feature', properties:{id, name:stationLabel(v), z, anchor}, geometry:{type:'Point', coordinates:[v[3],v[4]]}};
+})});
 /* 底圖：自己配色的 OpenMapTiles 樣式（OpenFreeMap 向量圖磚，免金鑰）
    深色走藍綠夜景、淺色走紙感；鐵道由我們自己的圖層畫在最上面 */
 const PAL = {
@@ -432,8 +442,8 @@ function mapStyle(t) {
       { ...sym('road-name', 'transportation_name', 13, ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'tertiary', 'trunk', 'motorway']]], 12, P.road), layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'symbol-placement': 'line', 'text-rotation-alignment': 'map' } },
       sym('poi', 'poi', 15, ['<=', ['get', 'rank'], 14], 11.5, P.poi, { layout: { 'text-anchor': 'left', 'text-offset': [0.6, 0], 'text-field': ['concat', '● ', NAME] } }),
       sym('village', 'place', 11, ['in', ['get', 'class'], ['literal', ['village', 'suburb', 'neighbourhood', 'quarter', 'hamlet']]], 12, P.vill),
-      sym('town', 'place', 8, ['==', ['get', 'class'], 'town'], z(8, 12, 14, 16), P.town),
-      sym('city', 'place', 5, ['==', ['get', 'class'], 'city'], z(5, 13, 12, 20), P.city, { layout: { 'text-font': ['Noto Sans Bold'] } }),
+      sym('town', 'place', 9, ['==', ['get', 'class'], 'town'], z(8, 12, 14, 16), P.town),
+      sym('city', 'place', 9.2, ['==', ['get', 'class'], 'city'], z(9, 15, 12, 20), P.city, { layout: { 'text-font': ['Noto Sans Bold'] } }),
     ],
   };
 }
@@ -454,6 +464,11 @@ function addNetLayers() {
   map.addLayer({ id: 'st-name', type: 'symbol', source: 'st',
     layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-offset': [0.8, 0], 'text-anchor': 'left', 'text-optional': true },
     paint: { 'text-color': L ? '#1a1f26' : '#f1f3f6', 'text-halo-color': L ? '#fbf9f4' : '#0c1016', 'text-halo-width': 1.6 } });
+  map.addSource('hubs', { type: 'geojson', data: hubGeo() });
+  map.addLayer({ id: 'hubs', type: 'symbol', source: 'hubs', maxzoom: 9.2, filter: ['<=', ['get', 'z'], ['zoom']],
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 12.5, 9, 15],
+      'text-anchor': ['get', 'anchor'], 'text-justify': 'auto', 'text-offset': ['match', ['get', 'id'], ...HUBS.flatMap(([id,,x,y]) => [id, ['literal', [x,y]]]), ['literal', [1.7,0]]], 'text-padding': 3 },
+    paint: { 'text-color': L ? '#1a1f26' : '#f1f3f6', 'text-halo-color': L ? '#fbf9f4' : '#0c1016', 'text-halo-width': 1.8 } });
   map.addSource('journey', {type:'geojson',data:{type:'FeatureCollection', features:[]}});
   for (const [id, color, width] of [['journey-outline', L ? '#ffffff' : '#151e2b', w(5,12)], ['journey-line', ['get','color'], w(2.5,7)]]) {
     map.addLayer({id,type:'line',source:'journey',layout:{'line-cap':'round','line-join':'round'},
@@ -734,7 +749,7 @@ const lerpDeg = (a, b, k) => { let d = ((b - a) % 360 + 540) % 360 - 180; return
 function camera(ts) {
   if (!follow || !shown.includes(follow)) return;
   const c = map.getCenter(), [lon, lat] = unproj(follow.x, follow.y), mobile = innerWidth <= 760;
-  const fp = $('follow'), bottom = mobile && !fp.hidden ? fp.offsetHeight : 0;
+  const fp = $('follow'), bottom = mobile && !fp.hidden ? Math.min(fp.offsetHeight, H * .62) : 0;
   const top = mobile ? header.offsetHeight + 8 : 0;
   const left = mobile || innerWidth <= 1030 ? 0 : $('side').offsetWidth + 24;
   const pad = { top: chase ? top + Math.max(0,H - bottom - top) * .38 : top, bottom, left, right: mobile ? 0 : 364 };
@@ -849,13 +864,28 @@ let statT = 0;
 function stats() {
   if (performance.now() - statT < 1000) return; statT = performance.now();
   const tra = shown.filter(t => t.sys === 'tra'), late = tra.filter(t => t.live && t.delay >= 3);
-  $('sTra').textContent = tra.length; $('sLate').textContent = sim.on || !show.tra || !live.tra.size ? '—' : late.length;
+  $('sTra').textContent = tra.length;
   $('sThsr').textContent = shown.filter(t => t.sys === 'thsr').length;
+  lateCard(sim.on || !show.tra || !live.tra.size ? null : tra, late);
   $('sTrtc').textContent = sim.on || !show.trtc || !live.metro.length ? '—' : shown.filter(t => t.sys === 'trtc').length;
   const [lon,lat] = follow ? unproj(follow.x, follow.y) : map.getCenter().toArray();
   window.liveScore?.scene(lon, lat, curSec(), follow?.sys === 'trtc');
   timeUI();
   emptyState();
+}
+// 誤點分布：三段長度依班數，顏色和地圖上的外圈一致
+function lateCard(tra, late) {
+  $('sLate').textContent = tra ? late.length : '—';
+  $('lateMix').hidden = !tra;
+  if (!tra) {
+    $('lateText').textContent = sim.on ? mapText('回放不含即時誤點','Replay has no live delays','再生中は遅延を表示しません')
+      : mapText('看完整誤點榜','See the full list','遅延一覧を見る');
+    return;
+  }
+  const known = tra.filter(t => t.live).length, hard = late.filter(t => t.delay >= 10).length;
+  [known - late.length, late.length - hard, hard].forEach((n,i) => $('lateMix').children[i].style.flexGrow = n);
+  $('lateText').textContent = mapText(`3–9 分 ${late.length - hard} 班・10 分以上 ${hard} 班・有回報 ${known} 班`,
+    `${late.length - hard} at 3–9 min · ${hard} at 10+ min · ${known} reporting`, `3〜9分 ${late.length - hard}本・10分以上 ${hard}本・報告あり ${known}本`);
 }
 function metroClosed() { return live.metro.length > 0 && live.metro.every(b => b.ServiceStatus === 3); }
 function emptyState() {
@@ -873,13 +903,30 @@ function emptyState() {
   $('eText').textContent = (sim.on ? '' : `現在 ${hm(now)}，臺鐵與高鐵的末班車都已經到站${metroClosed() ? '，台北捷運也已收班' : ''}。`) +
     (next ? `第一班車是 ${next.stops[0].name} ${hm(next.stops[0].dep)} 發車的${next.sys === 'tra' ? tTra(next)[1] : '高鐵'} ${next.no} 次。` : '');
 }
+// 時間軸上方的曲線：依今天的時刻表，每 10 分鐘有幾班車在路上
+let flowKey = '';
+function trainFlow() {
+  const all = [...trains.tra, ...trains.thsr], key = trains.tra.length + ':' + trains.thsr.length;
+  if (key === flowKey || !all.length) return;
+  flowKey = key;
+  const n = new Array(145).fill(0);
+  for (const t of all) {
+    const a = Math.ceil(t.stops[0].dep / 600), b = Math.floor(t.stops[t.stops.length - 1].arr / 600);
+    for (let i = a; i <= b; i++) n[i % 144]++;
+  }
+  n[144] = n[0];
+  const top = Math.max(...n);
+  $('tFlow').firstElementChild.setAttribute('d', 'M0 20' + n.map((v,i) => `L${i} ${(20 - 19 * v / top).toFixed(1)}`).join('') + 'L144 20Z');
+}
 let firstTrain = null, sliding = 0;
 function timeUI() {
   const now = curSec();
+  trainFlow();
   $('tClock').textContent = hm(now) + (sim.on ? '' : '');
   if (performance.now() - sliding > 800) $('tSlider').value = Math.floor(now);
   $('tLive').classList.toggle('on', !sim.on);
-  $('tLive').textContent = sim.on ? '回到即時' : '● 即時';
+  const liveText = sim.on ? '回到即時' : '● 即時';
+  if ($('tLive').dataset.text !== liveText) $('tLive').textContent = $('tLive').dataset.text = liveText;
   document.querySelectorAll('.speed button').forEach(b => b.classList.toggle('on', sim.on && +b.dataset.x === sim.x));
   document.body.classList.toggle('replay', sim.on);
   if (sim.on && !$('alerts').hidden) showAlerts();
@@ -1020,6 +1067,7 @@ function select(t) {
   if (t !== follow && chase) leaveChase();
   if (t !== follow) {
     if (t) {
+      panels.follow(1);
       window.setLivePhoto?.(t);
       $('follow').style.setProperty('--series',trainColor(t));
       $('fShare').textContent = t.sys === 'trtc' ? '分享下一站' : '分享這班車';
@@ -1092,6 +1140,7 @@ function openBoard(sys, id, restore = false) {
   if (!net?.st[sys]?.[id]) return;
   window.liveLocation?.close();
   if (!restore) {
+    panels.board(1);
     board.dir = board.kind = 'all';
     document.querySelectorAll('#board .seg button').forEach(b => b.classList.toggle('on', b.dataset.v === 'all'));
   }
@@ -1162,7 +1211,10 @@ function renderBoard() {
     if (on && t.next >= 0 && t.next > i) { status = '已開走'; cls = 'gone'; }
     else if (on && t.next < 0) { status = i === t.stops.length - 1 ? '已到站' : '已開走'; cls = 'gone'; }
     else if (on && t.next === i && t.pr.f < 0) { status = '停靠中'; cls = 'here'; }
-    else if (on) { status = `${t.stops[t.next].name}${t.pr.f < 0 ? '停靠中' : '前'}`; }
+    else if (on) {
+      const at = t.stops[t.next], name = stationLabel(net.st[t.sys][at.id] || [at.name]);
+      status = t.pr.f < 0 ? mapText(at.name + '停靠中', 'at ' + name, name + 'に停車中') : mapText(at.name + '前', 'before ' + name, name + 'の手前');
+    }
     else if (rel > 0) status = '未發車';
     else { status = '已開走'; cls = 'gone'; }
     if (status === '已開走' && rel < -60) continue;
@@ -1177,11 +1229,12 @@ function renderBoard() {
   const html = rows.map(r => {
     const t = r.t, type = t.sys === 'tra' ? tTra(t) : ['#ff9a3c', '高鐵'], last = r.i === t.stops.length - 1;
     const delay = r.L ? (r.d > 0 ? `<b class="late${r.d >= 10 ? ' hard' : ''}">晚 ${r.d} 分</b>` : '<b class="ok">準點</b>') : t.sys === 'thsr' || sim.on ? '' : '<b class="na">無即時</b>';
-    const mins = r.cls === 'gone' ? '' : r.rel > 60 ? Math.ceil(r.rel / 60) + ' 分後' : r.cls === 'here' ? '' : last ? '即將抵達' : '即將開車';
+    const wait = Math.ceil(r.rel / 60);
+    const mins = r.cls === 'gone' ? '' : r.rel > 60 ? mapText(wait + ' 分後', 'in ' + wait + ' min', wait + '分後') : r.cls === 'here' ? '' : last ? '即將抵達' : '即將開車';
     return `<li data-sys="${t.sys}" data-no="${t.no}" class="${r.cls}" role="button" tabindex="0">
       <time>${hm(r.dep + r.d * 60)}${r.d > 0 ? `<s>${hm(r.dep)}</s>` : ''}</time>
       <span class="bt"><i class="dot" style="background:${type[0]}"></i>${type[1]} <strong>${t.no}</strong><small>${last ? '終點站' : '往' + t.head}</small></span>
-      <span class="bs">${delay}<small>${mins ? mins + '・' : ''}${r.status}</small></span></li>`;
+      <span class="bs">${delay}<small>${mins ? mins + mapText('・',' · ','・') : ''}${r.status}</small></span></li>`;
   }).join('') || `<li class="none">${trains[board.sys].length ? '接下來 4 小時沒有符合條件的列車' : feed.tt === 'wait' ? '正在讀取班次…' : '時刻表暫時無法取得，稍後自動重試'}</li>`;
   if (html !== board.html) {
     board.html = html;
@@ -1202,21 +1255,33 @@ function remember(item) {
 function recentUI() {
   let list = [];
   try { list = JSON.parse(localStorage.getItem('live-recent') || '[]'); } catch (e) {}
-  const el = $('recent');
-  el.hidden = !list.length;
-  el.innerHTML = '<span>最近查過</span>';
-  list.forEach((x,i) => {
+  chips($('recent'), mapText('最近查過','Recent','最近の検索'), list.slice(0,4).map(x => [
+    x.k === 'st' ? sysLabel(x.sys) + ' ' + (net?.st[x.sys]?.[x.id] ? stationLabel(net.st[x.sys][x.id]) : x.name) : x.label, () => {
+      if (x.k === 'st') openBoard(x.sys, x.id);
+      else if (x.k === 'trip') planTrip(x.from, x.to);
+      else findTrain(x.no, x.sys);
+    }]));
+  const seen = new Set(list.slice(0,4).filter(x => x.sys === 'tra').map(x => x.id));
+  chips($('hubs'), mapText('常用車站','Stations','主な駅'), !net ? [] : ['1000','1020','3300','4220','4400','7000','1210','6000']
+    .filter(id => net.st.tra[id] && !seen.has(id)).slice(0,5).map(id => [stationLabel(net.st.tra[id]), () => openBoard('tra', id)]));
+}
+function chips(box, title, items) {
+  box.hidden = !items.length;
+  const head = document.createElement('span');
+  head.textContent = title;
+  box.replaceChildren(head, ...items.map(([text,open]) => {
     const button = document.createElement('button');
-    button.dataset.i = i;
-    button.textContent = x.k === 'st' ? sysLabel(x.sys) + ' ' + x.name : x.label;
-    el.append(button);
-  });
-  el.querySelectorAll('button').forEach(b => b.onclick = () => {
-    const x = list[+b.dataset.i];
-    if (x.k === 'st') openBoard(x.sys, x.id);
-    else if (x.k === 'trip') { $('tFrom').value = x.from; $('tTo').value = x.to; setTab('trip'); runTrip(); }
-    else findTrain(x.no, x.sys);
-  });
+    button.type = 'button'; button.textContent = text; button.onclick = open;
+    return button;
+  }));
+}
+function planTrip(from, to) { $('tFrom').value = from; $('tTo').value = to; setTab('trip'); runTrip(); }
+// 還沒查之前，先給幾條最常查的路線
+function tripPicks() {
+  const name = id => stationLabel(net.st.tra[id]);
+  const box = $('tripPicks');
+  if (box) chips(box, mapText('常查路線','Popular routes','よく検索される区間'), [['1000','4400'],['1000','7000'],['1000','3300'],['1000','1210'],['3300','4400'],['4400','6000']]
+    .map(([a,b]) => [name(a) + ' → ' + name(b), () => planTrip(name(a), name(b))]));
 }
 $('bList').onclick = e => {
   const li = e.target.closest('li[data-no]'); if (!li) return;
@@ -1249,23 +1314,71 @@ document.querySelectorAll('#board .seg button').forEach(b => b.onclick = () => {
 let tab = 'info';
 function foldSide(folded) {
   $('side').classList.toggle('folded', folded);
+  if (folded) $('side').classList.remove('tall');
   $('fold').setAttribute('aria-expanded', String(!folded));
   $('fold').setAttribute('aria-label', folded ? '展開面板' : '收合面板');
 }
-$('fold').onclick = () => foldSide(!$('side').classList.contains('folded'));
+/* 手機的面板從下方拉出。拖把手停在最近的高度，點一下則展開或收合 */
+const phone = matchMedia('(max-width:760px) and (min-height:501px)');
+function sheet(el, grip, {snaps, pick, tap}) {
+  let from = null, moved = false;
+  grip.addEventListener('pointerdown', e => {
+    if (!phone.matches || e.button) return;
+    from = {y:e.clientY, h:el.offsetHeight, at:e.timeStamp, last:e.clientY, v:0}; moved = false;
+    grip.setPointerCapture(e.pointerId);
+  });
+  grip.addEventListener('pointermove', e => {
+    if (!from) return;
+    if (!moved && Math.abs(e.clientY - from.y) < 6) return;
+    if (!moved) { moved = true; el.classList.add('dragging'); el.classList.remove('folded'); }
+    from.v = (e.clientY - from.last) / Math.max(1, e.timeStamp - from.at);
+    from.last = e.clientY; from.at = e.timeStamp;
+    const all = snaps();
+    el.style.height = clamp(from.h + from.y - e.clientY, Math.min(...all), Math.max(...all)) + 'px';
+  });
+  const end = () => {
+    if (!from) return;
+    if (moved) {
+      const goal = el.offsetHeight - from.v * 160, all = snaps();
+      el.classList.remove('dragging'); el.style.height = '';
+      pick(all.reduce((best,h,i) => Math.abs(h - goal) < Math.abs(all[best] - goal) ? i : best, 0));
+    }
+    from = null;
+  };
+  grip.addEventListener('pointerup', end);
+  grip.addEventListener('pointercancel', end);
+  grip.addEventListener('click', e => { if (moved) { moved = false; e.preventDefault(); return; } tap(); });
+}
+const roof = () => $('map').offsetHeight - header.offsetHeight - 20;   // 拉到最高也留下搜尋列
+sheet($('side'), $('fold'), {
+  snaps:() => [78, Math.min($('map').offsetHeight * .56, 520), roof()],
+  pick:i => { foldSide(i === 0); $('side').classList.toggle('tall', i === 2); },
+  tap:() => { $('side').classList.remove('tall'); foldSide(!$('side').classList.contains('folded')); },
+});
+const panels = {};
+for (const id of ['follow','board']) {
+  const el = $(id), grip = el.querySelector('.grip');
+  const size = i => { el.classList.toggle('low', i === 0); el.classList.toggle('tall', i === 2); grip.setAttribute('aria-expanded', String(i > 0)); };
+  sheet(el, grip, { snaps:() => [150, $('map').offsetHeight * .56, roof()], pick:size, tap:() => size(el.classList.contains('low') || el.classList.contains('tall') ? 1 : 2) });
+  panels[id] = size; size(1);
+}
 foldSide(innerWidth <= 760);
+phone.addEventListener('change', () => foldSide(innerWidth <= 760));   // 轉向或改變視窗大小時，別讓面板蓋住控制鈕
 function setTab(k) {
   tab = k;
   foldSide(false);
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
+  document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === k); b.setAttribute('aria-selected', String(b.dataset.tab === k)); });
   document.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.pane !== k);
-  $('side').classList.toggle('wide', k !== 'info');
   if (/^#(delays|refund|trip)$/.test(location.hash) && k!==(location.hash==='#delays'?'late':location.hash.slice(1)))
     history.replaceState(null,'',location.pathname+location.search);
   if (k === 'late') { lateT = -Infinity; renderLate(); }
   if (innerWidth <= 760 && !$('music').hidden) $('music').classList.add('mini');
 }
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+// 手機上再點一次目前的分頁就收起來
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  if (phone.matches && b.dataset.tab === tab && !$('side').classList.contains('folded')) foldSide(true);
+  else setTab(b.dataset.tab);
+});
 $('fRefund').onclick = () => { if (innerWidth <= 760) select(null); setTab('refund'); };
 
 /* 查路線：兩站之間接下來的臺鐵、高鐵班次、時間、票價 */
@@ -1333,15 +1446,21 @@ function fitTrip(A, B) {
   const bounds = new maplibregl.LngLatBounds();
   for (const station of coords) bounds.extend([station[3],station[4]]);
   const side = $('side').getBoundingClientRect();
-  const mobile = innerWidth <= 760;
-  const top = mobile ? Math.min(side.bottom + 18,H - 150) : 100;
-  map.fitBounds(bounds,{padding:{top,bottom:80,left:mobile ? 25 : side.right + 18,right:mobile ? 62 : 95},
+  const low = phone.matches;   // 面板在下面；其他版面都在左邊
+  const top = low ? header.offsetHeight + 56 : H < 420 ? 95 : 124;
+  const bottom = low ? Math.min(H - side.top + 20, H - top - 90) : 80;
+  map.fitBounds(bounds,{padding:{top,bottom,left:low ? 25 : side.right + 18,right:low ? 62 : 115},
     maxZoom:12,duration:400});
 }
 let tripRequest = 0;
+// 時刻表還沒到就按了查詢，載好後自動補查
+let tripWaiting = false;
+const noTimetable = () => mapText('今日時刻表暫時無法取得。','Today’s timetable is unavailable.','本日の時刻表を取得できません。');
 async function runTrip() {
   const request = ++tripRequest;
-  if (!net || feed.tt === 'wait') { $('tripOut').innerHTML = '<p class="hint">時刻表載入中，請稍後再查。</p>'; return; }
+  tripWaiting = !net || feed.tt === 'wait';
+  if (tripWaiting) { $('tripOut').innerHTML = '<p class="hint">時刻表載入中，好了就會列出班次。</p>'; return; }
+  if (feed.tt === 'down') { $('tripOut').innerHTML = '<p class="hint">' + noTimetable() + '</p>'; return; }
   const A = stationIds($('tFrom').value), B = stationIds($('tTo').value), out = $('tripOut');
   if ((!A.tra && !A.thsr) || (!B.tra && !B.thsr)) { out.innerHTML = '<p class="hint">找不到這個車站，可以從下拉選單挑。</p>'; return; }
   if (['tra','thsr'].every(k => !A[k] || !B[k] || A[k] === B[k])) {
@@ -1367,7 +1486,7 @@ async function runTrip() {
   const list = rows.filter(r => r.dur < Math.max(best[r.sys] * 2.5, best[r.sys] + 3600));
   if (!list.length) { out.innerHTML = `<p class="hint">接下來 6 小時沒有直達車。臺鐵、高鐵站名不同時（例如高鐵台中在烏日）可以試試看「高鐵」開頭的站名。</p>`; return; }
   remember({ k: 'trip', from: $('tFrom').value.trim(), to: $('tTo').value.trim(), label: `${$('tFrom').value.trim()}→${$('tTo').value.trim()}` });
-  const results = {rows:list, loading:true, route:{from:$('tFrom').value.trim(),to:$('tTo').value.trim(),depart:hm(from)}, source:(sim.on ? '回放 ' : '') + hm(from)};
+  const results = {rows:list, loading:true, route:{from:$('tFrom').value.trim(),to:$('tTo').value.trim(),depart:hm(from)}, source:(sim.on ? mapText('回放 ','replay ','再生 ') : '') + hm(from)};
   drawTrips(results, 'time', 'all');
   fitTrip(A, B);
   fareIndex ||= fetch('/live/fares.json', {signal:AbortSignal.timeout(6000)})
@@ -1404,8 +1523,10 @@ function drawTrips(results, sort, operator) {
     (sort === 'fare' ? price(a) - price(b) : sort === 'fast' ? a.dur - b.dur : 0) || a.rel - b.rel);
   const ex = (key, label) => `<option value="${key}" ${sort === key ? 'selected' : ''}>${label}</option>`;
   const controls = ['all','tra','thsr'].map(k => {
-    const n = k === 'all' ? rows.length : rows.filter(r => r.sys === k).length;
-    return `<button type="button" data-op="${k}" aria-pressed="${operator===k}" ${n ? '' : 'disabled'}>${k==='all'?'全部':sysLabel(k)} ${n}</button>`;
+    const own = k === 'all' ? rows : rows.filter(r => r.sys === k), low = Math.min(...own.map(price));
+    const facts = !own.length ? '無直達車' : k === 'all' ? '依出發時間' : '最快 <span>' + mins(Math.min(...own.map(r => r.dur))) + '</span>';
+    const fare = k !== 'all' && Number.isFinite(low) ? `<small>${mapText(`NT$ ${low.toLocaleString('en-US')} 起`,`NT$ ${low.toLocaleString('en-US')}+`,`NT$ ${low.toLocaleString('en-US')}〜`)}</small>` : '';
+    return `<button type="button" data-op="${k}" class="${k}" aria-pressed="${operator===k}" ${own.length ? '' : 'disabled'}><b>${k==='all'?'全部':sysLabel(k)}<em>${own.length}</em></b><small>${facts}</small>${fare}</button>`;
   }).join('');
   const cards = ordered.map(r => {
     const t = r.t, type = r.sys === 'tra' ? tTra(t) : ['#ff9a3c','高鐵'];
@@ -1425,8 +1546,9 @@ function drawTrips(results, sort, operator) {
   const canCheck = !loading && filtered.some(r => !Number.isFinite(price(r)) && !r.checked);
   const fareInfo = loading ? '正在查詢票價' : filtered.some(r => Number.isFinite(price(r)))
     ? mapText('全票參考價','Indicative adult fares','大人運賃の目安') : canCheck ? '' : '暫無票價';
-  $('tripOut').innerHTML = `<div class="sortbar">${controls}<select id="sortTrip" aria-label="班次排序">${ex('time','出發早')}${ex('fast','時間短')}${ex('fare','票價低')}</select></div>
-    <div class="trip-info"><p class="trip-source">${source}起 6 小時${fareInfo?' · '+fareInfo:''}${rows.some(r => r.delay>0)?' · 已計入誤點':''}</p>
+  $('tripOut').innerHTML = `<div class="compare" role="group" aria-label="${mapText('鐵路系統','Operator','鉄道会社')}">${controls}</div>
+    <div class="trip-info"><p class="trip-source">${mapText(`${source}起 6 小時`,`6 hours from ${source}`,`${source}から6時間`)}${fareInfo?' · '+fareInfo:''}${rows.some(r => r.delay>0)?' · 已計入誤點':''}</p>
+    <select id="sortTrip" aria-label="班次排序">${ex('time','出發早')}${ex('fast','時間短')}${ex('fare','票價低')}</select>
     <button type="button" id="tripShare">分享路線</button></div>
     ${canCheck ? `<div class="sortbar"><button type="button" id="tripFare">${mapText('查詢未列出的票價','Look up missing fares','未表示の運賃を調べる')}</button></div>` : ''}
     <ol class="triplist">${cards}</ol>
@@ -1559,7 +1681,25 @@ $('z3d').onclick = () => set3d(!is3d);
   btn.onclick = e => { e.stopPropagation(); panel.hidden = !panel.hidden; btn.setAttribute('aria-expanded', String(!panel.hidden)); };
   document.addEventListener('click', e => { if (!panel.hidden && !panel.contains(e.target)) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  // 手機的標題列只留搜尋、狀態與選單，語言、深淺色、配樂和贊助移到選單第一列
+  const slim = matchMedia('(max-width:580px)'), quick = $('quick');
+  const extras = [header.querySelector('.rail-lang'), $('theme'), $('musicBtn'), header.querySelector('.sponsor')].filter(Boolean);
+  const arrange = () => {
+    if (slim.matches) quick.append(...extras);
+    else { header.insertBefore(extras[0], btn.parentElement); for (const x of extras.slice(1)) header.insertBefore(x, x.matches('.sponsor') ? null : btn.parentElement); }
+    quick.hidden = !slim.matches;
+  };
+  slim.addEventListener('change', arrange); arrange();
+  quick.addEventListener('click', e => { if (e.target.closest('#musicBtn')) close(); });
 }
+// 手機的時間軸平常只留時刻，展開後才有拖曳與快轉
+function openTime(on) {
+  document.querySelector('.timebar').classList.toggle('open', on);
+  $('tMore').setAttribute('aria-expanded', String(on));
+  $('tMore').setAttribute('aria-label', on ? mapText('收合時間軸','Close timeline','時間軸を閉じる') : mapText('展開時間軸','Open timeline','時間軸を開く'));
+}
+$('tMore').onclick = () => openTime(!document.querySelector('.timebar').classList.contains('open'));
+$('tClock').onclick = () => { if (phone.matches) $('tMore').click(); };
 $('ztpe').onclick = () => { location.hash = 'taipei'; fromHash(); };
 $('fClose').onclick = () => select(null);
 $('feed').onclick = () => {
@@ -1580,7 +1720,8 @@ $('theme').onclick = () => {
   });
   map.setStyle(mapStyle(t), { diff: false });
 };
-const themeIcon = () => { $('theme').textContent = theme() === 'light' ? '☾' : '☀'; };
+const themeIcon = () => { $('theme').innerHTML = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
+  theme() === 'light' ? '<path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/>' : '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/>'}</svg>`; };
 themeIcon();
 $('fCam').onclick = () => chase ? leaveChase() : enterChase();
 function shareMap(title, hash='', query={}) {
@@ -1737,7 +1878,47 @@ $('randomF').onclick = () => {
 };
 
 /* ---------- 啟動 ---------- */
+// 地圖程式或路網沒載到時，先自動再試一次，仍失敗就說明原因並提供重新載入
+let ready = false;
+function loadTrouble(text) {
+  if (ready) return;
+  const box = $('loading'), message = document.createElement('p'), button = document.createElement('button');
+  message.textContent = text;
+  button.type = 'button';
+  button.textContent = mapText('重新載入','Reload','再読み込み');
+  button.onclick = () => location.reload();
+  box.classList.add('trouble');
+  box.replaceChildren(message, button);
+}
+const script = src => new Promise((ok,no) => {
+  const el = document.createElement('script');
+  el.src = src; el.onload = ok; el.onerror = () => no(new Error('failed ' + src));
+  document.head.append(el);
+});
+async function mapLibrary() {
+  if (window.maplibregl) return;
+  const file = 'maplibre-gl@4.7.1/dist/maplibre-gl.js';
+  await script('https://cdn.jsdelivr.net/npm/' + file).catch(() => script('https://unpkg.com/' + file + '?retry'));
+  if (!window.maplibregl) throw new Error('map library missing');
+  // 樣式和程式來自同一個來源，程式沒載到時樣式多半也沒有
+  const css = document.createElement('link');
+  css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+  document.head.prepend(css);
+}
+async function readNetwork() {
+  const url = '/live/net.json?v=' + (document.documentElement.dataset.net || '');
+  const read = async (address, options) => {
+    const r = await fetch(address, options);
+    if (!r.ok) throw new Error('network ' + r.status);
+    return r.json();
+  };
+  try { return await (window.liveNetwork || read(url)); }
+  catch { await new Promise(r => setTimeout(r, 1200)); return read(url + '&retry=1', {cache:'reload'}); }
+}
+const slow = setTimeout(() => loadTrouble(mapText('地圖載入得比較久，請檢查網路，或重新載入看看。',
+  'The map is taking a while. Check your connection or try reloading.', '読み込みに時間がかかっています。通信環境を確認するか、再読み込みしてください。')), 15000);
 (async () => {
+  await mapLibrary();
   // ?from=臺北&to=新竹：打開查路線
   // ?t=07:30：直接從那個時間開始看時刻表回放（可分享尖峰時段的畫面）
   const qt = new URLSearchParams(location.search).get('t');
@@ -1769,22 +1950,31 @@ $('randomF').onclick = () => {
     if (t) return select(t);
     const f = map.getLayer('st') && map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['st', 'st-name'] })[0];
     if (f && f.properties.sys !== 'trtc') return openBoard(f.properties.sys, String(f.properties.id));
+    if (phone.matches && !follow) foldSide(true);
     select(null);
   });
   map.on('mousemove', e => { hover = hit(e.point.x, e.point.y); map.getCanvas().style.cursor = hover ? 'pointer' : ''; });
+  // 底圖出處會被時間軸蓋住的寬度，先收成按鈕，點一下展開
+  if (innerWidth < 1400) map.on('sourcedata', function fold() {
+    const box = document.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact');
+    if (!box) return;
+    box.classList.remove('maplibregl-compact-show'); box.removeAttribute('open');
+    map.off('sourcedata', fold);
+  });
   requestAnimationFrame(frame);
-  const network = window.liveNetwork || fetch('/live/net.json?v=' + (document.documentElement.dataset.net || '')).then(r => r.json());
-  const [n] = await Promise.all([network, new Promise(r => map.on('load', r))]);
+  // 等樣式就緒就先畫路網，底圖圖磚慢或讀不到時仍看得到列車
+  const [n] = await Promise.all([readNetwork(), new Promise(r => map.once('style.load', r))]);
   net = n;
   for (const k of ['tra', 'thsr', 'trtc']) buildGraph(k);
   metroSetup();
-  addNetLayers(); fillStations();
+  addNetLayers(); fillStations(); tripPicks(); recentUI();
   window.liveLocation?.attach(map, net.st, (sys,id) => {
     if (sys !== 'trtc') return openBoard(sys,id);
     openMetro(id);
   });
   window.liveTraffic?.attach(map, sim.on);
   if (is3d) set3d(true);
+  ready = true; clearTimeout(slow);
   $('loading').hidden = true;
   // 同一來源同時最多一筆請求。隱藏、離線和回放期間不輪詢。
   function schedule(fn, enabled, healthy, interval, initial) {
@@ -1813,5 +2003,10 @@ $('randomF').onclick = () => {
       () => true, 1800000, sys === 'tra' ? 75000 : 105000);
   }
   await loadTimetables();
-})();
+})().catch(e => {
+  console.error(e);
+  loadTrouble(/webgl/i.test(e?.message) ? mapText('這個瀏覽器沒有開啟 WebGL，無法顯示地圖。請更新瀏覽器，或開啟硬體加速。','This browser cannot show the map because WebGL is off. Update it or turn on hardware acceleration.',
+    'WebGL が無効なため地図を表示できません。ブラウザを更新するか、ハードウェアアクセラレーションを有効にしてください。') : mapText('地圖沒有載入完成，可能是網路中斷或外部服務暫時無法連線。','The map could not be loaded. Your connection or an outside service may be down.',
+    '地図を読み込めませんでした。通信が途切れたか、外部サービスに接続できない可能性があります。'));
+});
 })();

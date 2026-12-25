@@ -7,8 +7,8 @@ from pathlib import Path
 from urllib.parse import urlencode
 from live_guides import AREAS, LINKS, guide
 
-VERSION = '2026122401'
-MAP_VERSION = '2026122401'
+VERSION = '2026122603'
+MAP_VERSION = '2026122603'
 TITLE = '火車即時動態地圖｜台鐵誤點、高鐵位置與到站時間 | SecTools.tw'
 DESC = ('查詢台灣鐵路即時動態，輸入車次或站名，查看台鐵誤點、下一站與預計到站時間。'
         '高鐵位置依時刻表估算，也可查看台北捷運進站倒數，或用電影視角追蹤列車。')
@@ -17,6 +17,17 @@ OPERATOR_NAMES = {
     'tra': ('台鐵即時動態', 'Taiwan Railway (TRA) train tracker', '台鉄の運行情報'),
     'thsr': ('高鐵即時動態', 'Taiwan High Speed Rail (THSR) train tracker', '台湾高鉄の運行情報'),
 }
+def icon(path, size=20):
+    return (f'<svg viewBox="0 0 24 24" width="{size}" height="{size}" fill="none" stroke="currentColor" stroke-width="1.9" '
+            f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{path}</svg>')
+
+
+TABS = [
+    ('info', '概況', '<path d="M4 20V11m5.3 9V5m5.4 15v-6M20 20V8"/>'),
+    ('trip', '查路線', '<circle cx="6" cy="18.5" r="2.4"/><circle cx="18" cy="5.5" r="2.4"/><path d="M8.6 18.5H15a3.3 3.3 0 0 0 0-6.6H9a3.2 3.2 0 0 1 0-6.4h6.4"/>'),
+    ('late', '誤點榜', '<circle cx="12" cy="13" r="8"/><path d="M12 8.6V13l2.8 1.9M9.5 2.5h5"/>'),
+    ('refund', '退費', '<path d="M4 7.5h16v3.2a2 2 0 0 0 0 3.9v2.9H4v-2.9a2 2 0 0 0 0-3.9zM10 7.5v10"/>'),
+]
 FAQ = [
     ('台鐵今天哪些車次誤點？', '打開「誤點榜」看目前延誤的臺鐵列車，點車次就能在地圖上追蹤。完整排行榜可查停靠站和收藏車次。時刻表回放不套用即時誤點。'),
     ('怎麼找離我最近的車站？', '按「我的位置」並允許這次定位，地圖會標出你的位置，依直線距離列出附近的臺鐵、高鐵和台北捷運站。點臺鐵或高鐵站能直接查班次。也可以不開定位，直接搜尋站名。'),
@@ -136,6 +147,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="/css/live-film.css?v={VERSION}">
 <link rel="stylesheet" href="/css/live-traffic.css?v={VERSION}">
+<link rel="stylesheet" href="/css/live-shell.css?v={MAP_VERSION}">
 <script defer src="/js/rail-data.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
 <script defer src="/js/live-film.js?v={VERSION}"></script>
@@ -156,10 +168,11 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
     <button>查詢</button>
     <div id="matches" role="listbox" aria-label="車站與車次" hidden></div>
   </form>
-  <button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式">◐</button>
+  <button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式"></button>
 <button id="musicBtn" class="pill" type="button" aria-expanded="false" aria-controls="music" title="原創配樂與 YouTube"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V8.3l-7 1.7v7.5a3 3 0 1 1-2-2.83z"/></svg><span>配樂</span></button>
   <div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
   <div id="toolsPanel" class="tpanel" hidden>
+    <div id="quick" class="quick" role="group" aria-label="設定"></div>
     <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>火車駕駛模擬器</b><small>自己開一班車：花東線、阿里山、捷運、江之電</small></span></a>
     <div class="rail-menu"><a href="/live/tra/">台鐵即時動態</a><a href="/live/thsr/">高鐵即時動態</a><a href="/status/">營運狀態</a><button id="mapShare" type="button">分享地圖</button><a href="/trains/">列車圖鑑</a><a href="/museum/">鐵道歷史館</a></div>
     <p class="thead">SecTools.tw 的其他小工具</p>
@@ -172,37 +185,39 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
   <div id="map" aria-label="台灣鐵道路網與即時列車位置"></div>
   <canvas id="trains" aria-hidden="true"></canvas>
   <div id="mapActions" data-skip="{non_passenger_stops(root)}" role="group" aria-label="地圖操作"></div>
-  <div id="loading" class="loading">正在鋪設全台軌道…</div>
+  <div id="loading" class="loading" role="status">正在鋪設全台軌道…</div>
   <p id="alerts" class="alerts" hidden></p>
   <p id="note" class="note" hidden></p>
   <aside class="side" id="side">
     <nav class="tabs" role="tablist" aria-label="功能">
-      <button role="tab" data-tab="info" class="on">概況</button><button role="tab" data-tab="trip">查路線</button><button role="tab" data-tab="late">誤點榜</button><button role="tab" data-tab="refund">退費</button>
+      {''.join(f'<button role="tab" type="button" data-tab="{k}" aria-selected="{str(k == "info").lower()}"{" class=on" if k == "info" else ""}>{icon(d, 21)}<span>{name}</span></button>' for k, name, d in TABS)}
     </nav>
     <button type="button" id="fold" aria-expanded="true" aria-label="收合面板"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2"/></svg></button>
     <section class="pane" data-pane="info">
-      <dl class="stats">
-        <div><dt>臺鐵行駛中</dt><dd id="sTra">—</dd></div>
-        <div><dt><button id="openLate" type="button" aria-label="查看台鐵誤點排行榜">誤點 3 分+</button></dt><dd id="sLate">—</dd></div>
-        <div><dt>高鐵</dt><dd id="sThsr">—</dd></div>
-        <div><dt>北捷</dt><dd id="sTrtc">—</dd></div>
-      </dl>
-      <div class="toggles">
-        <label><input type="checkbox" id="t-tra" checked>臺鐵</label>
-        <label><input type="checkbox" id="t-thsr" checked>高鐵</label>
-        <label><input type="checkbox" id="t-trtc" autocomplete="off">台北捷運</label>
+      <div class="stats" role="group" aria-label="地圖上的列車">
+        <label class="sys tra"><input type="checkbox" id="t-tra" checked><i aria-hidden="true"></i><span><b>臺鐵</b><small>時刻表加即時誤點</small></span><strong id="sTra">—</strong></label>
+        <label class="sys thsr"><input type="checkbox" id="t-thsr" checked><i aria-hidden="true"></i><span><b>高鐵</b><small>依時刻表推算</small></span><strong id="sThsr">—</strong></label>
+        <label class="sys trtc"><input type="checkbox" id="t-trtc" autocomplete="off"><i aria-hidden="true"></i><span><b>台北捷運</b><small>依進站倒數推算</small></span><strong id="sTrtc">—</strong></label>
       </div>
-      <ul class="legend">
-        <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
-        <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
-        <li><b class="ring"></b>外圈：誤點 3–9 分（橘）、10 分以上（紅）；虛線＝尚無即時資料</li>
-      </ul>
-      <p id="recent" class="recent" hidden></p>
-      <button id="randomF" class="random">隨機跟一班車</button>
-      <div class="update-row"><small id="updated">讀取中</small><a href="/status/">營運與服務狀態</a></div>
+      <button id="openLate" class="late-card" type="button" aria-label="查看台鐵誤點排行榜">
+        <span><b>誤點 3 分以上</b><strong id="sLate">—</strong></span>
+        <span class="mix" id="lateMix" aria-hidden="true" hidden><i></i><i></i><i></i></span>
+        <small id="lateText">看完整誤點榜</small>
+      </button>
+      <div id="recent" class="picks" role="group" aria-label="最近查過" hidden></div>
+      <div id="hubs" class="picks" role="group" aria-label="常用車站" hidden></div>
+      <button id="randomF" class="random" type="button">隨機跟一班車</button>
+      <details class="key" open><summary>圖例</summary>
+        <ul class="legend">
+          <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
+          <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
+          <li><b class="ring"></b>誤點 3–9 分</li><li><b class="ring hard"></b>10 分以上</li><li><b class="ring none"></b>無回報</li>
+        </ul>
+      </details>
+      <div class="update-row"><small id="updated">讀取中</small><a href="/status/">營運與服務狀態</a><a href="#about">使用說明</a></div>
       <div class="promo">
-        <a class="pgame" href="/"><b>自己開一班車</b><small>3D 火車駕駛模擬器：花東線、阿里山小火車、台北捷運、機場捷運、江之電</small></a>
-        <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>更多免費實用小工具，都在 SecTools.tw</small></a>
+        <a class="pgame" href="/"><b>自己開一班車</b><small>3D 駕駛模擬器</small></a>
+        <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>免費實用小工具</small></a>
       </div>
     </section>
     <section class="pane" data-pane="trip" hidden>
@@ -213,7 +228,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
         <div class="when"><label>出發時間<input id="tWhen" type="time"></label><button>查詢</button></div>
       </form>
       <datalist id="stList"></datalist>
-      <div id="tripOut" class="tripout"><p class="hint">輸入兩個車站，列出接下來的臺鐵和高鐵班次、要多久、多少錢，點一班就能在地圖上追蹤，也能直接去訂票。</p></div>
+      <div id="tripOut" class="tripout"><p class="hint">輸入兩個車站，列出接下來的臺鐵和高鐵班次、要多久、多少錢，點一班就能在地圖上追蹤，也能直接去訂票。</p><div class="picks" id="tripPicks" role="group" aria-label="常查路線"></div></div>
     </section>
     <section class="pane" data-pane="late" hidden>
       <div class="rank-head"><h2>台鐵誤點排行榜</h2><a href="/delays/" id="fullRank">完整榜單</a></div>
@@ -247,8 +262,9 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
   </div>
   <div class="timebar" role="group" aria-label="時間">
     <button id="tLive" class="on">● 即時</button>
-    <input type="range" id="tSlider" min="0" max="86340" step="60" aria-label="拖曳看其他時段的列車（依時刻表）">
+    <div class="rail"><svg id="tFlow" viewBox="0 0 144 20" preserveAspectRatio="none" aria-hidden="true"><path/></svg><input type="range" id="tSlider" min="0" max="86340" step="60" aria-label="拖曳看其他時段的列車（依時刻表）"></div>
     <output id="tClock">--:--</output>
+    <button id="tMore" type="button" aria-expanded="false" aria-label="展開時間軸">{icon('<path d="M6 14.5l6-6 6 6"/>', 18)}</button>
     <div class="speed"><button data-x="1">1×</button><button data-x="10">10×</button><button data-x="60">60×</button></div>
   </div>
   <div id="empty" class="empty" hidden>
@@ -257,9 +273,9 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
     <small>也可以拖曳下方時間軸，依時刻表看任何時段的列車。</small>
   </div>
   <section id="board" class="follow board" hidden aria-labelledby="bTitle">
+    <button type="button" class="grip" aria-label="調整面板高度" aria-expanded="false"></button>
     <div class="fhead"><h2 id="bTitle"></h2><button id="bSwap" type="button" hidden></button><button id="bShare" aria-label="分享車站" title="分享車站"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg></button><button id="bClose" aria-label="關閉車站動態">×</button></div>
-    <div class="seg" data-g="kind"><button data-v="all" class="on">全部</button><button data-v="res">對號</button><button data-v="local">區間</button></div>
-    <div class="seg" data-g="dir"><button data-v="all" class="on">全部方向</button><button data-v="0">順行</button><button data-v="1">逆行</button></div>
+    <div class="segs"><div class="seg" data-g="kind"><button data-v="all" class="on">全部</button><button data-v="res">對號</button><button data-v="local">區間</button></div><div class="seg" data-g="dir"><button data-v="all" class="on">全部方向</button><button data-v="0">順行</button><button data-v="1">逆行</button></div></div>
     <div class="bsummary"><span id="bSource"></span><button type="button" id="bLive" hidden>回到即時</button><span id="bCount"></span></div>
     <ol id="bList" class="blist"></ol>
     <small class="bnote">選擇班次可追蹤列車。劃線時間為原定時刻。</small>
@@ -273,6 +289,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
     <div class="mfoot"><button id="mTap" type="button" title="跟著音樂的拍子連點 3 下，對準節奏">跟拍</button><button id="mDemo" type="button">Midnight Drift</button><small id="mState" role="status"></small></div>
   </section>
   <section id="follow" class="follow" hidden aria-labelledby="fTitle">
+    <button type="button" class="grip" aria-label="調整面板高度" aria-expanded="false"></button>
     <button type="button" id="backBoard" hidden></button>
     <div class="fhead"><h2 id="fTitle"></h2><button id="fSave" type="button" aria-pressed="false" hidden>收藏</button><button id="fClose" aria-label="取消追蹤">×</button></div>
     <div class="focusCard">
@@ -327,7 +344,7 @@ def main_page(root, site, brand, stations, routes=''):
         {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in FAQ]}]}
     faq = ''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in FAQ)
     about = f'''<footer class="about">
-  <h2>火車到哪了？查台灣鐵路即時動態</h2>
+  <h2 id="about">火車到哪了？查台灣鐵路即時動態</h2>
   <p>要搭自強號或區間車，到<a href="/live/tra/">台鐵即時動態</a>查車次、車站和誤點回報。搭高鐵則可從<a href="/live/thsr/">高鐵即時動態</a>選站，查看班次與時刻表推估位置。</p>
   <p>輸入車次就能追蹤列車。想知道常搭的區間車或自強號今天晚幾分鐘，可以在<a href="/delays/">台鐵誤點排行榜</a>輸入站名，對照表訂與預估到站時間。若多班列車同時延誤，可查看<a href="/status/">營運公告與資料更新狀態</a>。</p>
   <p>前往車站接人，可以先查<a href="/live/tra/taipei/">臺北車站的臺鐵班次</a>或<a href="/live/thsr/taipei/">高鐵台北站時刻表</a>。如果只知道起訖站，可以從<a href="/live/route/">台鐵與高鐵路線票價、時刻表</a>找直達車。</p>

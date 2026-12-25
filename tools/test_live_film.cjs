@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 
 async function test() {
   const base = (process.argv[2] || 'http://127.0.0.1:8128') + '/live/';
-  const browser = await chromium.launch({channel:'chrome', args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+  const browser = await chromium.launch({channel:'chrome', args:['--disable-audio-output','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   const errors = [];
   try {
     const page = await browser.newPage({locale:'zh-TW',viewport:{width:1366,height:820}, colorScheme:'dark'});

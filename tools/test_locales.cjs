@@ -116,6 +116,7 @@ const assert=require('node:assert/strict');
     await el('#q').waitFor();
     await p.waitForTimeout(800);
     await layout('live');
+    await tap('#toolsBtn');
     await el('.bar .rail-lang select').selectOption('/ja/live/');
     await p.waitForURL('**/ja/live/');
     await p.waitForTimeout(450);

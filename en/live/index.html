@@ -14,27 +14,28 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0c1016">
 <script>try{var t=localStorage.getItem('theme')||localStorage.getItem('live-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#f2efe8'}catch(e){}</script>
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="/css/rail-share.css?v=2026122401">
-<link rel="stylesheet" href="/css/live.css?v=2026122401">
+<link rel="stylesheet" href="/css/rail-share.css?v=2026122603">
+<link rel="stylesheet" href="/css/live.css?v=2026122603">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Taiwan live train map – TRA, THSR and Taipei Metro | SecTools.tw","url":"https://train.sectools.tw/en/live/","description":"Search Taiwan Railway trains by number or station, check delays and estimated arrivals, and follow a train in cinema view. THSR positions are timetable estimates.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Taiwan Rail","url":"https://train.sectools.tw/en/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Taiwan Rail","item":"https://train.sectools.tw/en/"},{"@type":"ListItem","position":2,"name":"Taiwan live train map – TRA, THSR and Taipei Metro | SecTools.tw","item":"https://train.sectools.tw/en/live/"}]}]}</script>
-<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/live/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/live/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/live/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/live/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/en/rail-labels.js?v=2026122101"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
-<script defer src="/js/rail-share.js?v=2026122401"></script>
+<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/live/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/live/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/live/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/live/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/en/rail-labels.js?v=45f1ad2fe0"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
+<script defer src="/js/rail-share.js?v=2026122603"></script>
 
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live-film.css?v=2026122401">
-<link rel="stylesheet" href="/css/live-traffic.css?v=2026122401">
-<script defer src="/js/rail-data.js?v=2026122401"></script>
-<script defer src="/js/live-music.js?v=2026122401"></script>
-<script defer src="/js/live-film.js?v=2026122401"></script>
-<script defer src="/js/live-opening.js?v=2026122401"></script>
+<link rel="stylesheet" href="/css/live-film.css?v=2026122603">
+<link rel="stylesheet" href="/css/live-traffic.css?v=2026122603">
+<link rel="stylesheet" href="/css/live-shell.css?v=2026122603">
+<script defer src="/js/rail-data.js?v=2026122603"></script>
+<script defer src="/js/live-music.js?v=2026122603"></script>
+<script defer src="/js/live-film.js?v=2026122603"></script>
+<script defer src="/js/live-opening.js?v=2026122603"></script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="/js/live-photos.js?v=2026122401"></script>
+<script defer src="/js/live-photos.js?v=2026122603"></script>
 <script type="application/json" id="busAreas">{"Twin": "雙北市", "Taipei": "台北市", "NewTaipei": "新北市", "Keelung": "基隆市", "Taoyuan": "桃園市", "Hsinchu": "新竹市", "HsinchuCounty": "新竹縣", "MiaoliCounty": "苗栗縣", "Taichung": "台中市", "ChanghuaCounty": "彰化縣", "NantouCounty": "南投縣", "YunlinCounty": "雲林縣", "Chiayi": "嘉義市", "ChiayiCounty": "嘉義縣", "Tainan": "台南市", "Kaohsiung": "高雄市", "PingtungCounty": "屏東縣", "YilanCounty": "宜蘭縣", "HualienCounty": "花蓮縣", "TaitungCounty": "台東縣", "PenghuCounty": "澎湖縣", "KinmenCounty": "金門縣", "LienchiangCounty": "連江縣", "InterCity": "公路客運（全台）"}</script>
-<script defer src="/js/live-traffic.js?v=2026122401"></script>
-<script defer src="/js/live-location.js?v=2026122401"></script>
-<script defer src="/js/live.js?v=2026122401"></script>
+<script defer src="/js/live-traffic.js?v=2026122603"></script>
+<script defer src="/js/live-location.js?v=2026122603"></script>
+<script defer src="/js/live.js?v=2026122603"></script>
 </head><body class="live">
 <header class="bar">
   <a class="rail-home" href="/en/" aria-label="Train Simulator home"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
@@ -45,10 +46,11 @@
     <button>Find</button>
     <div id="matches" role="listbox" aria-label="Stations and trains" hidden></div>
   </form>
-  <!--LANG--><label class="rail-lang"><span aria-hidden="true">EN</span><select aria-label="Language"><option value="/live/" lang="zh-Hant">繁體中文</option><option value="/en/live/" lang="en" selected>English</option><option value="/ja/live/" lang="ja">日本語</option></select></label><!--/LANG--><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme">◐</button>
+  <!--LANG--><label class="rail-lang"><span aria-hidden="true">EN</span><select aria-label="Language"><option value="/live/" lang="zh-Hant">繁體中文</option><option value="/en/live/" lang="en" selected>English</option><option value="/ja/live/" lang="ja">日本語</option></select></label><!--/LANG--><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"></button>
 <button id="musicBtn" class="pill" type="button" aria-expanded="false" aria-controls="music" title="Original music and YouTube"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V8.3l-7 1.7v7.5a3 3 0 1 1-2-2.83z"/></svg><span>Music</span></button>
   <div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>Tools</span></button>
   <div id="toolsPanel" class="tpanel" hidden>
+    <div id="quick" class="quick" role="group" aria-label="Settings"></div>
     <a class="tgame" href="/en/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>Train Simulator</b><small>Drive in Hualien, Alishan, Taipei or Enoshima</small></span></a>
     <div class="rail-menu"><a href="/en/live/tra/">Taiwan Railway (TRA) train tracker</a><a href="/en/live/thsr/">Taiwan High Speed Rail (THSR) train tracker</a><a href="/en/status/">Status</a><button id="mapShare" type="button">Share map</button><a href="/en/trains/">Trains</a><a href="/en/museum/">Railway museum</a></div>
     <p class="thead">More from SecTools.tw</p>
@@ -61,37 +63,39 @@
   <div id="map" aria-label="Rail network and train positions in Taiwan"></div>
   <canvas id="trains" aria-hidden="true"></canvas>
   <div id="mapActions" data-skip="1001,5170,5998,5999,7140" role="group" aria-label="Map controls"></div>
-  <div id="loading" class="loading">Laying the tracks…</div>
+  <div id="loading" class="loading" role="status">Laying the tracks…</div>
   <p id="alerts" class="alerts" hidden></p>
   <p id="note" class="note" hidden></p>
   <aside class="side" id="side">
     <nav class="tabs" role="tablist" aria-label="Tools">
-      <button role="tab" data-tab="info" class="on">Overview</button><button role="tab" data-tab="trip">Trips</button><button role="tab" data-tab="late">Delays</button><button role="tab" data-tab="refund">Refunds</button>
+      <button role="tab" type="button" data-tab="info" aria-selected="true" class=on><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11m5.3 9V5m5.4 15v-6M20 20V8"/></svg><span>Overview</span></button><button role="tab" type="button" data-tab="trip" aria-selected="false"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18.5" r="2.4"/><circle cx="18" cy="5.5" r="2.4"/><path d="M8.6 18.5H15a3.3 3.3 0 0 0 0-6.6H9a3.2 3.2 0 0 1 0-6.4h6.4"/></svg><span>Trips</span></button><button role="tab" type="button" data-tab="late" aria-selected="false"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 8.6V13l2.8 1.9M9.5 2.5h5"/></svg><span>Delays</span></button><button role="tab" type="button" data-tab="refund" aria-selected="false"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16v3.2a2 2 0 0 0 0 3.9v2.9H4v-2.9a2 2 0 0 0 0-3.9zM10 7.5v10"/></svg><span>Refunds</span></button>
     </nav>
     <button type="button" id="fold" aria-expanded="true" aria-label="Collapse panel"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2"/></svg></button>
     <section class="pane" data-pane="info">
-      <dl class="stats">
-        <div><dt>TRA running</dt><dd id="sTra">—</dd></div>
-        <div><dt><button id="openLate" type="button" aria-label="View TRA delays">3+ min late</button></dt><dd id="sLate">—</dd></div>
-        <div><dt>THSR</dt><dd id="sThsr">—</dd></div>
-        <div><dt>MRT</dt><dd id="sTrtc">—</dd></div>
-      </dl>
-      <div class="toggles">
-        <label><input type="checkbox" id="t-tra" checked>TRA</label>
-        <label><input type="checkbox" id="t-thsr" checked>THSR</label>
-        <label><input type="checkbox" id="t-trtc" autocomplete="off">Taipei Metro</label>
+      <div class="stats" role="group" aria-label="Trains on the map">
+        <label class="sys tra"><input type="checkbox" id="t-tra" checked><i aria-hidden="true"></i><span><b>TRA</b><small>Timetable plus live delays</small></span><strong id="sTra">—</strong></label>
+        <label class="sys thsr"><input type="checkbox" id="t-thsr" checked><i aria-hidden="true"></i><span><b>THSR</b><small>Timetable estimate</small></span><strong id="sThsr">—</strong></label>
+        <label class="sys trtc"><input type="checkbox" id="t-trtc" autocomplete="off"><i aria-hidden="true"></i><span><b>Taipei Metro</b><small>From arrival countdowns</small></span><strong id="sTrtc">—</strong></label>
       </div>
-      <ul class="legend">
-        <li><i style="--c:#d33b3b"></i>Taroko · Puyuma</li><li><i style="--c:#e0603a"></i>Tze-Chiang</li><li><i style="--c:#f0a030"></i>Chu-Kuang</li>
-        <li><i style="--c:#4f8fe6"></i>Local</li><li><i style="--c:#3fb6c9"></i>Fast Local</li><li><i style="--c:#ff9a3c"></i>THSR</li>
-        <li><b class="ring"></b>Rings show delays of 3–9 min in orange and 10+ min in red. Dashed rings mean no live data.</li>
-      </ul>
-      <p id="recent" class="recent" hidden></p>
-      <button id="randomF" class="random">Follow a random train</button>
-      <div class="update-row"><small id="updated">Loading</small><a href="/en/status/">Service status</a></div>
+      <button id="openLate" class="late-card" type="button" aria-label="View TRA delays">
+        <span><b>3+ min late</b><strong id="sLate">—</strong></span>
+        <span class="mix" id="lateMix" aria-hidden="true" hidden><i></i><i></i><i></i></span>
+        <small id="lateText">See the full list</small>
+      </button>
+      <div id="recent" class="picks" role="group" aria-label="Recent" hidden></div>
+      <div id="hubs" class="picks" role="group" aria-label="Stations" hidden></div>
+      <button id="randomF" class="random" type="button">Follow a random train</button>
+      <details class="key" open><summary>Legend</summary>
+        <ul class="legend">
+          <li><i style="--c:#d33b3b"></i>Taroko · Puyuma</li><li><i style="--c:#e0603a"></i>Tze-Chiang</li><li><i style="--c:#f0a030"></i>Chu-Kuang</li>
+          <li><i style="--c:#4f8fe6"></i>Local</li><li><i style="--c:#3fb6c9"></i>Fast Local</li><li><i style="--c:#ff9a3c"></i>THSR</li>
+          <li><b class="ring"></b>3–9 min late</li><li><b class="ring hard"></b>10+ min</li><li><b class="ring none"></b>No report</li>
+        </ul>
+      </details>
+      <div class="update-row"><small id="updated">Loading</small><a href="/en/status/">Service status</a><a href="#about">About</a></div>
       <div class="promo">
-        <a class="pgame" href="/en/"><b>Drive a train</b><small>Try the East Coast, Alishan, Taipei MRT, Airport MRT and Enoden in 3D.</small></a>
-        <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>More free tools at SecTools.tw</small></a>
+        <a class="pgame" href="/en/"><b>Drive a train</b><small>3D simulator</small></a>
+        <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>Free tools</small></a>
       </div>
     </section>
     <section class="pane" data-pane="trip" hidden>
@@ -102,7 +106,7 @@
         <div class="when"><label>Depart at<input id="tWhen" type="time"></label><button>Find</button></div>
       </form>
       <datalist id="stList"></datalist>
-      <div id="tripOut" class="tripout"><p class="hint">Enter two stations to compare upcoming TRA and THSR trains, journey times and fares. Choose a train to track or book.</p></div>
+      <div id="tripOut" class="tripout"><p class="hint">Enter two stations to compare upcoming TRA and THSR trains, journey times and fares. Choose a train to track or book.</p><div class="picks" id="tripPicks" role="group" aria-label="Popular routes"></div></div>
     </section>
     <section class="pane" data-pane="late" hidden>
       <div class="rank-head"><h2>TRA delay rankings</h2><a href="/en/delays/" id="fullRank">Full list</a></div>
@@ -136,8 +140,9 @@
   </div>
   <div class="timebar" role="group" aria-label="Time">
     <button id="tLive" class="on">● Live</button>
-    <input type="range" id="tSlider" min="0" max="86340" step="60" aria-label="Drag to replay the timetable">
+    <div class="rail"><svg id="tFlow" viewBox="0 0 144 20" preserveAspectRatio="none" aria-hidden="true"><path/></svg><input type="range" id="tSlider" min="0" max="86340" step="60" aria-label="Drag to replay the timetable"></div>
     <output id="tClock">--:--</output>
+    <button id="tMore" type="button" aria-expanded="false" aria-label="Open timeline"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14.5l6-6 6 6"/></svg></button>
     <div class="speed"><button data-x="1">1×</button><button data-x="10">10×</button><button data-x="60">60×</button></div>
   </div>
   <div id="empty" class="empty" hidden>
@@ -146,9 +151,9 @@
     <small>Drag the timeline below to see scheduled trains at any time.</small>
   </div>
   <section id="board" class="follow board" hidden aria-labelledby="bTitle">
+    <button type="button" class="grip" aria-label="Resize panel" aria-expanded="false"></button>
     <div class="fhead"><h2 id="bTitle"></h2><button id="bSwap" type="button" hidden></button><button id="bShare" aria-label="Share station" title="Share station"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg></button><button id="bClose" aria-label="Close departures">×</button></div>
-    <div class="seg" data-g="kind"><button data-v="all" class="on">All</button><button data-v="res">Reserved</button><button data-v="local">Local</button></div>
-    <div class="seg" data-g="dir"><button data-v="all" class="on">All directions</button><button data-v="0">Clockwise</button><button data-v="1">Counterclockwise</button></div>
+    <div class="segs"><div class="seg" data-g="kind"><button data-v="all" class="on">All</button><button data-v="res">Reserved</button><button data-v="local">Local</button></div><div class="seg" data-g="dir"><button data-v="all" class="on">All directions</button><button data-v="0">Clockwise</button><button data-v="1">Counterclockwise</button></div></div>
     <div class="bsummary"><span id="bSource"></span><button type="button" id="bLive" hidden>Go live</button><span id="bCount"></span></div>
     <ol id="bList" class="blist"></ol>
     <small class="bnote">Select a train to follow it. Crossed-out times are scheduled times.</small>
@@ -162,6 +167,7 @@
     <div class="mfoot"><button id="mTap" type="button" title="Tap 3 times to the beat">Tap BPM</button><button id="mDemo" type="button">Midnight Drift</button><small id="mState" role="status"></small></div>
   </section>
   <section id="follow" class="follow" hidden aria-labelledby="fTitle">
+    <button type="button" class="grip" aria-label="Resize panel" aria-expanded="false"></button>
     <button type="button" id="backBoard" hidden></button>
     <div class="fhead"><h2 id="fTitle"></h2><button id="fSave" type="button" aria-pressed="false" hidden>Saved</button><button id="fClose" aria-label="Stop tracking">×</button></div>
     <div class="focusCard">

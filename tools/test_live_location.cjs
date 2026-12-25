@@ -56,7 +56,7 @@ const schedule = require('../live/timetable.json');
     await wait(1600);
     await snap('located');
     const pin=await el('.location-dot').boundingBox();
-    assert.ok(pin.y>=(await el('#side').boundingBox()).y+50 && pin.y+pin.height<(await el('#nearPanel').boundingBox()).y,JSON.stringify(pin));
+    assert.ok(pin.y>=(await el('.bar').boundingBox()).y+(await el('.bar').boundingBox()).height && pin.y+pin.height<(await el('#nearPanel').boundingBox()).y,JSON.stringify(pin));
     await tap('#nearList .tra');
     await el('#board').waitFor();
     assert.match(await el('#bTitle').innerText(),/臺鐵 臺北站/);
