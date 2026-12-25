@@ -403,6 +403,7 @@ const HELP_ZH=`<div class="helphead"><div><p class="eyebrow">區間車司機手�
     <tr><td>停妥後開門</td><td><kbd>空白鍵</kbd></td><td>開門</td></tr>
     <tr><td>鳴笛</td><td><kbd>H</kbd></td><td>鳴笛</td></tr>
     <tr><td>暫停</td><td><kbd>P</kbd></td><td>暫停</td></tr>
+    <tr><td>切換原版／沉浸式版面（電腦大視窗）</td><td><kbd>I</kbd></td><td>—</td></tr>
     <tr><td>打開這份說明</td><td><kbd>?</kbd></td><td>操作說明</td></tr>
   </tbody></table></div>
   <p>也可以直接點主控制器上的檔位，例如點 <b>B4</b> 就直接切到 B4。</p></section>

@@ -148,6 +148,13 @@ body.playing{background:#0a1116;--line:#33434b;--muted:#9eafb7;--amber:#ffc368;-
 #loading .ld-in:before{content:"";grid-area:1/1;width:94px;aspect-ratio:1;border:3px solid #3d5266;border-top-color:#ffb641;border-radius:50%;animation:loadRing .85s linear infinite}
 #loading .ld-logo{grid-area:1/1;align-self:center;width:64px}
 @keyframes loadRing{to{transform:rotate(360deg)}}
+/* 載入畫面固定深色底，淺色模式的文字也要維持淺色。 */
+#loading{--ink:#f1f3f2;--muted:#a6b5c1;--key:#253341;--key-hover:#324456}
+/* 有檔案沒載到時，改成說明與重新整理鈕。 */
+.ld-fail{display:grid;justify-items:center;gap:14px;max-width:320px;font-size:15px;color:var(--ink)}
+.ld-fail p{margin:0;text-wrap:balance}
+.ld-fail .btn{min-width:150px}
+.ld-fail[hidden],#loading.failed :is(.ld-bar,.ld-tip),#loading.failed .ld-in:before{display:none}
 @media(prefers-reduced-motion:reduce){#loading .ld-in:before{animation:none}}
 
 /* Cab speed commands, including the compact driving HUD. */

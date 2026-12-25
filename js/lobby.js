@@ -398,6 +398,7 @@ function openLobbyDialog(kind,tab=0){
     $('sfxTog').onchange=e=>{ setSfx(e.target.checked); syncSound(); };
     $('voiceTog').onchange=e=>setVoice(e.target.checked);
     $('subsTog').onchange=e=>setSubs(e.target.checked);
+    if(typeof bindLayoutPick==='function')bindLayoutPick();
     $('ovHelp2').onclick=()=>openLobbyDialog('help');
     area.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ if(b.dataset.lang!==LANG) setLang(b.dataset.lang); });
     const ib=$('ovInstall');

@@ -51,10 +51,11 @@
 <link rel="stylesheet" href="../css/lobby.css?v=2026122303">
 <link rel="stylesheet" href="../css/trip.css?v=2026122201">
 <link rel="stylesheet" href="../css/scenic-music.css?v=2026122203">
-<link rel="stylesheet" href="../css/desk.css?v=2026122213">
+<link rel="stylesheet" href="../css/desk.css?v=2026122601">
 <link rel="stylesheet" href="../css/express.css?v=2026122303">
 <link rel="stylesheet" href="../css/zero-player.css?v=2026122213">
 <link rel="stylesheet" href="../css/logbook.css?v=2026122203">
+<link rel="stylesheet" href="../css/immersive.css?v=2026122601">
 <noscript><style>
 #loading,#ov,.app>.top .meters,.app>:not(.top,.about,.seolinks,.foot){display:none!important}
 body{height:auto;overflow:auto}
@@ -67,7 +68,19 @@ body{height:auto;overflow:auto}
 </head>
 <body>
 
-<div id="loading" class="loading" role="status"><div class="ld-in"><img class="ld-logo" src="/icons/icon.svg?v=2026122106" alt="" width="96" height="96"><p class="ld-title">電車運転シミュレーター</p><div class="ld-bar"><i></i></div><p class="ld-tip" id="ldTip">線路を敷いています…</p></div></div>
+<div id="loading" class="loading" role="status"><div class="ld-in"><img class="ld-logo" src="/icons/icon.svg?v=2026122106" alt="" width="96" height="96"><p class="ld-title">電車運転シミュレーター</p><div class="ld-bar"><i></i></div><p class="ld-tip" id="ldTip">線路を敷いています…</p><div class="ld-fail" id="ldFail" hidden><p>一部のファイルを読み込めませんでした。通信状況をご確認ください。</p><button class="btn" type="button" onclick="location.reload()">再読み込み</button></div></div></div>
+<script>/* 有腳本沒載到時不停在載入畫面：先自動重試一次，還是不行就顯示重新整理鈕。main.js 啟動完成會設 cabBooted。 */
+(function(w,d){
+  var K='cabRetry';
+  function show(){ if(w.cabBooted) return; d.getElementById('loading').classList.add('failed'); d.getElementById('ldFail').hidden=false; }
+  var t=setTimeout(show,20000);
+  d.addEventListener('DOMContentLoaded',function(){
+    clearTimeout(t);
+    var again=false;
+    try{ if(w.cabBooted) sessionStorage.removeItem(K); else if(!sessionStorage.getItem(K)){ sessionStorage.setItem(K,'1'); again=true; } }catch(e){}
+    if(again) location.reload(); else show();
+  });
+})(window,document);</script>
 <div class="app">
   <header class="top">
     <div class="brand">
@@ -75,6 +88,7 @@ body{height:auto;overflow:auto}
       <p id="hSub">新幹線・京急・京葉線・江ノ電と台湾の路線を運転台視点で走る3D電車運転ゲーム</p>
     </div>
     <div class="meters">
+      <button class="helpbtn viewbtn" id="bView" type="button" aria-label="運転画面を切り替え" hidden><svg class="li-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 15h18"/></svg></button>
       <button class="helpbtn" id="bRide" type="button" aria-label="乗客視点"></button>
       <button class="helpbtn shotbtn" id="bShot" type="button" aria-label="写真を撮る" title="写真を撮る（K）"></button>
       <button class="helpbtn mpause" id="bFull" type="button" aria-label="全画面" hidden></button>
@@ -153,7 +167,7 @@ body{height:auto;overflow:auto}
       </div>
     </div>
   </section>
-  <p class="keys">キー：<kbd>W</kbd>/<kbd>↑</kbd> 力行　<kbd>S</kbd>/<kbd>↓</kbd> ブレーキ　<kbd>N</kbd> 中立　<kbd>E</kbd> 非常　<kbd>Space</kbd> ドア　<kbd>H</kbd> 警笛　<kbd>C</kbd> 指差喚呼　<kbd>K</kbd> 撮影　<kbd>P</kbd> 一時停止　<kbd>?</kbd> 説明</p>
+  <p class="keys">キー：<kbd>W</kbd>/<kbd>↑</kbd> 力行　<kbd>S</kbd>/<kbd>↓</kbd> ブレーキ　<kbd>N</kbd> 中立　<kbd>E</kbd> 非常　<kbd>Space</kbd> ドア　<kbd>H</kbd> 警笛　<kbd>C</kbd> 指差喚呼　<kbd>K</kbd> 撮影　<kbd>I</kbd> 画面切替　<kbd>P</kbd> 一時停止　<kbd>?</kbd> 説明</p>
   <p class="foot">制作・運営：<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · ソースは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> · 距離と勾配はゲーム用に簡略化しています</p>
   <!--ABOUT-->
   <section class="about">
@@ -197,9 +211,9 @@ body{height:auto;overflow:auto}
 <script src="../js/thsr-track.js?v=2026122113"></script>
 <script src="../js/data.js?v=2026122301"></script>
 <script src="../js/vehicle-sources.js?v=2026122301"></script>
-<script src="../js/help.js?v=2026122301"></script>
-<script src="../js/game.js?v=2026122303"></script>
-<script src="../js/extras.js?v=2026122301"></script>
+<script src="../js/help.js?v=2026122601"></script>
+<script src="../js/game.js?v=2026122601"></script>
+<script src="../js/extras.js?v=2026122601"></script>
 <script src="../js/share.js?v=2026122301"></script>
 <script src="../js/drive.js?v=2026122211"></script>
 <script src="../js/scenic-music.js?v=2026122213"></script>
@@ -216,17 +230,18 @@ body{height:auto;overflow:auto}
 <script src="../js/thsr-scene.js?v=2026122203"></script>
 <script src="../js/cab-styles.js?v=2026122301"></script>
 <script src="../js/picture-train.js?v=2026122301"></script>
-<script src="../js/render3d.js?v=2026122301"></script>
+<script src="../js/render3d.js?v=2026122601"></script>
 <script src="../js/hud.js?v=2026122301"></script>
 <script src="../js/service.js?v=2026122303"></script>
 <script src="../js/rail-scene.js?v=2026122301"></script>
 <script src="../js/career.js?v=2026122203"></script>
-<script src="../js/lobby.js?v=2026122401"></script>
+<script src="../js/lobby.js?v=2026122601"></script>
 <script src="../js/passenger.js?v=2026122301"></script>
 <script src="../js/atmosphere.js?v=2026122301"></script>
 <script src="../js/live-link.js?v=2026122303"></script>
 <script src="../js/logbook.js?v=2026122301"></script>
 <script src="../js/express.js?v=2026122303"></script>
-<script src="../js/main.js?v=2026122301"></script>
+<script src="../js/layout.js?v=2026122601"></script>
+<script src="../js/main.js?v=2026122601"></script>
 </body>
 </html>

@@ -42,8 +42,8 @@ const STATIC_TEXT=[
   ['#bUp','html','▲ Power<kbd>W / ↑</kbd>','▲ 力行<kbd>W / ↑</kbd>'], ['#bDown','html','▼ Brake<kbd>S / ↓</kbd>','▼ ブレーキ<kbd>S / ↓</kbd>'],
   ['#bDoor','html','Doors<kbd>Space</kbd>','ドア開<kbd>Space</kbd>'], ['#bEB','html','Emergency<kbd>E</kbd>','非常ブレーキ<kbd>E</kbd>'],
   ['#bHorn','html','Horn<kbd>H</kbd>','警笛<kbd>H</kbd>'], ['#bCall','html','Point & call<kbd>C</kbd>','指差喚呼<kbd>C</kbd>'], ['#bPause','html','Pause<kbd>P</kbd>','一時停止<kbd>P</kbd>'], ['#bN','html','Neutral<kbd>N</kbd>','N に戻す<kbd>N</kbd>'],
-  ['.keys','html','Keys: <kbd>W</kbd>/<kbd>↑</kbd> power　<kbd>S</kbd>/<kbd>↓</kbd> brake　<kbd>N</kbd> neutral　<kbd>E</kbd> emergency　<kbd>Space</kbd> doors　<kbd>H</kbd> horn　<kbd>C</kbd> point & call　<kbd>K</kbd> photo　<kbd>P</kbd> pause　<kbd>?</kbd> help',
-                   'キー：<kbd>W</kbd>/<kbd>↑</kbd> 力行　<kbd>S</kbd>/<kbd>↓</kbd> ブレーキ　<kbd>N</kbd> 中立　<kbd>E</kbd> 非常　<kbd>Space</kbd> ドア　<kbd>H</kbd> 警笛　<kbd>C</kbd> 指差喚呼　<kbd>K</kbd> 撮影　<kbd>P</kbd> 一時停止　<kbd>?</kbd> 説明'],
+  ['.keys','html','Keys: <kbd>W</kbd>/<kbd>↑</kbd> power　<kbd>S</kbd>/<kbd>↓</kbd> brake　<kbd>N</kbd> neutral　<kbd>E</kbd> emergency　<kbd>Space</kbd> doors　<kbd>H</kbd> horn　<kbd>C</kbd> point & call　<kbd>K</kbd> photo　<kbd>I</kbd> layout　<kbd>P</kbd> pause　<kbd>?</kbd> help',
+                   'キー：<kbd>W</kbd>/<kbd>↑</kbd> 力行　<kbd>S</kbd>/<kbd>↓</kbd> ブレーキ　<kbd>N</kbd> 中立　<kbd>E</kbd> 非常　<kbd>Space</kbd> ドア　<kbd>H</kbd> 警笛　<kbd>C</kbd> 指差喚呼　<kbd>K</kbd> 撮影　<kbd>I</kbd> 画面切替　<kbd>P</kbd> 一時停止　<kbd>?</kbd> 説明'],
   ['.foot','html','Made and maintained by <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · source on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> · distances and gradients are stylised',
                    '制作・運営：<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · ソースは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> · 距離と勾配はゲーム用に簡略化しています'],
 ];
@@ -109,6 +109,9 @@ function boot(data){
   else if(S.paused) showOverlay('pause');
   else hideOverlay();
   resize(); renderLever();
+  window.cabBooted=true; // index.html 的載入檢查用
+  document.getElementById('loading').classList.remove('failed');
+  document.getElementById('ldFail')?.setAttribute('hidden','');
   document.getElementById('loading').hidden=true;
   if(OG_MODE || S.phase!=='title') prepareCab();
   else if(autoTut && ROUTE.key==='hualien') startTutorial();
@@ -138,6 +141,9 @@ async function prepareCab(){
   // 3D 招牌是畫在 canvas 上的，要先把會用到的中文字形載入，不然會用到系統字型而跑版
   const glyphs=STATIONS.map(s=>s.name+s.en).join('')+Object.values(SIGHTS).flat().join('')+'開車站鳴◀▶→‰L0123456789.';
   const fl=document.fonts ? Promise.all(['700 100px "Noto Sans TC"','500 30px "Noto Sans TC"'].map(f=>document.fonts.load(f,glyphs))).then(()=>document.fonts.ready) : Promise.resolve();
+  let filesReady=false;
+  // 模型檔一直沒回應時也要結束等待，不能停在載入畫面
+  const inTime=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('Cab files timed out')),20000))]);
   try{
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
@@ -149,9 +155,10 @@ async function prepareCab(){
     ]) : null;
     const [[,,buildArt],fleet]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
-      THSR||BULLET?import('./n700st.js?v=2026122213'):null,
-      loadCoaches()
+      THSR||BULLET?inTime(import('./n700st.js?v=2026122213')):null,
+      inTime(loadCoaches())
     ]);
+    filesReady=true;
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     if(window.THREE) init3D(buildArt,fleet);
   }catch(err){ console.error(err); R3=null; }
@@ -159,7 +166,9 @@ async function prepareCab(){
   ov.inert=false;
   ld.hidden=true;
   if(!R3){
-    const msg=window.THREE
+    const msg=!filesReady
+      ? L('有檔案沒有載入，請確認網路後重新整理頁面。','Some files did not load. Check your connection and reload the page.','一部のファイルを読み込めませんでした。接続を確認して再読み込みしてください。')
+      : window.THREE
       ? L('無法啟動 3D 畫面，請確認瀏覽器支援 WebGL。','3D is unavailable. Check WebGL support in your browser.','3Dを起動できません。WebGL の設定をご確認ください。')
       : L('3D 引擎載入失敗，請確認網路後重試。','The 3D engine could not load. Check your connection and try again.','3Dエンジンを読み込めません。接続を確認して再試行してください。');
     const error=document.getElementById('cabError');

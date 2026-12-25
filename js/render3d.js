@@ -109,7 +109,9 @@ function pxSize(){ if(MODE==='hq') return 1; const b=Math.max(2,Math.round(W/300
 function setMode(m){ MODE=m; try{ localStorage.setItem('cabMode',m); }catch(e){} document.getElementById('modeLab').textContent=MODE_LAB[m]; resize(); }
 function resize(){
   W=cv.clientWidth; H=cv.clientHeight; if(!W||!H) return;
-  const dpr=Math.min(window.devicePixelRatio||1, W<700?1.5:2), px=pxSize(), pix=MODE!=='hq';
+  // 沉浸式的畫布是整個視窗，總像素壓在約 450 萬以內避免掉格；原版不受影響
+  const cap=typeof immOn==='function'&&immOn()?Math.max(1,Math.sqrt(4.5e6/(W*H))):2;
+  const dpr=Math.min(window.devicePixelRatio||1, W<700?1.5:2, cap), px=pxSize(), pix=MODE!=='hq';
   cv.classList.toggle('pix',pix); fx.classList.toggle('pix',pix);
   if(pix){ fx.width=Math.max(1,Math.round(W/px)); fx.height=Math.max(1,Math.round(H/px)); } else { fx.width=Math.round(W*dpr); fx.height=Math.round(H*dpr); }
   fctx.setTransform(fx.width/W,0,0,fx.height/H,0,0); fctx.imageSmoothingEnabled=!pix; drawFrame();
@@ -1752,6 +1754,7 @@ function render(dt){
   R3.cabUI.group.visible=showCab&&!isN700ST();
   R3.stModel?.cab(showCab&&isN700ST(),controlDt,viewFactor);
   if(R3.cabUI.group.visible)R3.cabUI.update(controlDt,viewFactor);
+  if(showCab&&typeof liftCab==='function')liftCab(cam);
   // 鳥群飛行與拍翅
   R3.birds.forEach(g=>{ const u=g.userData; g.position.x+=u.vx*dt; g.position.z+=u.vz*dt; g.rotation.y=Math.atan2(u.vx,u.vz); u.ph+=dt*7; g.children.forEach((l,k)=>{ l.scale.y=0.4+Math.abs(Math.sin(u.ph+k*0.6)); }); });
   // 太陽光暈：只在太陽夠亮、在地平線上時出現

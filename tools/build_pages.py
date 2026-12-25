@@ -245,6 +245,9 @@ HOWTO = {
 UI_TEXT = [
   ('<p class="ld-title">列車駕駛模擬器</p>', '<p class="ld-title">Train Driving Simulator</p>', '<p class="ld-title">電車運転シミュレーター</p>'),
   ('正在鋪設軌道…', 'Laying the track…', '線路を敷いています…'),
+  ('載入不順，可能是網路不穩或檔案沒有下載完整。', 'Some files did not load. Your connection may be unstable.', '一部のファイルを読み込めませんでした。通信状況をご確認ください。'),
+  ('location.reload()">重新整理</button>', 'location.reload()">Reload</button>', 'location.reload()">再読み込み</button>'),
+  ('aria-label="切換駕駛版面"', 'aria-label="Switch driving layout"', 'aria-label="運転画面を切り替え"'),
   ('aria-label="乘客視角"', 'aria-label="Passenger view"', 'aria-label="乗客視点"'),
   ('aria-label="拍照分享" title="拍照分享（K）"', 'aria-label="Take a photo" title="Take a photo (K)"', 'aria-label="写真を撮る" title="写真を撮る（K）"'),
   ('aria-label="全螢幕"', 'aria-label="Full screen"', 'aria-label="全画面"'),
@@ -285,8 +288,8 @@ UI_TEXT = [
 KEYS_RE = re.compile(r'<p class="keys">.*?</p>', re.S)
 FOOT_RE = re.compile(r'<p class="foot">由 .*?</p>', re.S)
 KEYS = {
-  'en': '<p class="keys">Keys: <kbd>W</kbd>/<kbd>↑</kbd> power　<kbd>S</kbd>/<kbd>↓</kbd> brake　<kbd>N</kbd> neutral　<kbd>E</kbd> emergency　<kbd>Space</kbd> doors　<kbd>H</kbd> horn　<kbd>C</kbd> point &amp; call　<kbd>K</kbd> photo　<kbd>P</kbd> pause　<kbd>?</kbd> help</p>',
-  'ja': '<p class="keys">キー：<kbd>W</kbd>/<kbd>↑</kbd> 力行　<kbd>S</kbd>/<kbd>↓</kbd> ブレーキ　<kbd>N</kbd> 中立　<kbd>E</kbd> 非常　<kbd>Space</kbd> ドア　<kbd>H</kbd> 警笛　<kbd>C</kbd> 指差喚呼　<kbd>K</kbd> 撮影　<kbd>P</kbd> 一時停止　<kbd>?</kbd> 説明</p>',
+  'en': '<p class="keys">Keys: <kbd>W</kbd>/<kbd>↑</kbd> power　<kbd>S</kbd>/<kbd>↓</kbd> brake　<kbd>N</kbd> neutral　<kbd>E</kbd> emergency　<kbd>Space</kbd> doors　<kbd>H</kbd> horn　<kbd>C</kbd> point &amp; call　<kbd>K</kbd> photo　<kbd>I</kbd> layout　<kbd>P</kbd> pause　<kbd>?</kbd> help</p>',
+  'ja': '<p class="keys">キー：<kbd>W</kbd>/<kbd>↑</kbd> 力行　<kbd>S</kbd>/<kbd>↓</kbd> ブレーキ　<kbd>N</kbd> 中立　<kbd>E</kbd> 非常　<kbd>Space</kbd> ドア　<kbd>H</kbd> 警笛　<kbd>C</kbd> 指差喚呼　<kbd>K</kbd> 撮影　<kbd>I</kbd> 画面切替　<kbd>P</kbd> 一時停止　<kbd>?</kbd> 説明</p>',
 }
 FOOT = {
   'en': '<p class="foot">Made and maintained by <a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral" target="_blank" rel="noopener">SecTools.tw</a> · source on <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> · distances and gradients are stylised</p>',

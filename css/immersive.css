@@ -1,0 +1,109 @@
+/* 沉浸式駕駛版面（選項，預設關閉）。js/layout.js 依設定與目前模式切換 body.imm，原版樣式不受影響。
+   前窗鋪滿整個視窗；左上是下一站資訊，上方中央是路線，右上是功能鍵，下緣是一條操作列。
+   --imm-desk 是 3D 駕駛台螢幕上緣離視窗底部的距離，由 js/layout.js 換算。 */
+.layoutnote{color:var(--muted);font-size:13px;line-height:1.5}
+@media not all and (min-width:1100px) and (min-height:600px){.lobby .layoutrow{display:none}}
+@media (min-width:1100px) and (min-height:600px){
+:root body.imm.playing{--edge:14px;--glass:rgba(13,20,27,.62);--rim:rgba(255,255,255,.16);--imm-top:72px;padding:0;overflow:hidden}
+:root body.imm.playing .app{display:block;height:100dvh;max-width:none;margin:0}
+:root body.imm.playing .stage{position:fixed;inset:0;height:100dvh;border-radius:0;box-shadow:none}
+:root body.imm.playing .stage :is(#view,#fx){height:100%}
+:root body.imm.playing .stage .hud,:root body.imm.playing .brand,:root body.imm.playing .gaugebox{display:none}
+
+/* 玻璃底。操作列與資訊卡的底放在 ::before，裡面的欄位才能各自定位到視窗上 */
+:root body.imm.playing :is(.meters,#tripStrip,.ro.stopscale,.callcue,#seatBar),:root body.imm.playing :is(.console,.route)::before,:root body.imm.playing .console .readouts::before{
+  background:var(--glass);border:1px solid var(--rim);box-shadow:inset 0 1px rgba(255,255,255,.14),0 10px 28px rgba(0,0,0,.32);
+  -webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+
+/* 右上：功能鍵、時刻、得分 */
+:root body.imm.playing .top{position:fixed;z-index:5;top:var(--edge);right:var(--edge);min-height:0;display:block}
+:root body.imm.playing .meters{gap:6px;padding:6px 14px 6px 7px;border-radius:16px}
+:root body.imm.playing .meters .helpbtn{min-width:36px;min-height:36px;padding:4px;border-radius:10px;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.1)}
+:root body.imm.playing .meters .helpbtn>span{display:none}
+:root body.imm.playing .meter{margin:0 0 0 4px;padding:0 0 0 10px;border-left:1px solid var(--rim)}
+:root body.imm.playing .meter .lab{font-size:10px}
+:root body.imm.playing .meter b{font-size:18px;line-height:1.2}
+
+/* 上方中央：路線進度，下面是班次狀態 */
+:root body.imm.playing .route{position:fixed;z-index:4;top:var(--edge);left:366px;right:480px;height:50px;margin:0}
+:root body.imm.playing .route::before{content:"";position:absolute;inset:0 -30px;border-radius:16px}
+:root body.imm.playing .route .rail,:root body.imm.playing #routeDone{top:17px}
+:root body.imm.playing .route .rail{background:rgba(255,255,255,.3)}
+:root body.imm.playing .stn{top:11px;font-size:12px;color:#c6d1d6}
+:root body.imm.playing .stn.done{color:var(--ink)}
+:root body.imm.playing .stn.next{color:var(--amber)}
+:root body.imm.playing .trainmark{top:3px}
+:root body.imm.playing #tripStrip{position:fixed;z-index:4;top:calc(var(--edge) + 57px);left:336px;right:450px;width:fit-content;max-width:calc(100vw - 786px);margin:0 auto;gap:14px;min-height:28px;padding:3px 13px;border-radius:999px;white-space:nowrap}
+:root body.imm.playing #tripStrip>span,:root body.imm.playing #tripStrip>span:first-of-type{flex:none}
+
+/* 左上：下一站、距離、到達時間、前方 */
+:root body.imm.playing .console{position:fixed;z-index:4;left:var(--edge);right:var(--edge);bottom:12px;height:72px;display:block;padding:0;border:0;background:none;box-shadow:none}
+:root body.imm.playing .console::before{content:"";position:absolute;inset:0;border-radius:18px}
+:root body.imm.playing .console .readouts{position:fixed;top:var(--edge);left:var(--edge);width:292px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:none;gap:9px 12px;padding:12px 15px;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+:root body.imm.playing .readouts::before{content:"";position:absolute;inset:0;border-radius:18px;z-index:-1}
+:root body.imm.playing .readouts .ro{grid-column:auto;padding:0;border:0;background:none;align-content:start;gap:0}
+:root body.imm.playing .readouts .ro .lab{font-size:11.5px;color:#b9c7ce;letter-spacing:.03em}
+:root body.imm.playing .readouts .ro .sub{font-size:12px;line-height:1.35;color:#b9c7ce;min-height:0}
+:root body.imm.playing .readouts .ro:is(:has(#roNext),:has(#roAhead),.full){grid-column:1/-1}
+:root body.imm.playing .readouts .ro:has(#roNext){order:1;border:0;background:none}
+:root body.imm.playing .readouts .ro:has(#roDist){order:2}
+:root body.imm.playing .readouts .ro:has(#roSched){order:3}
+:root body.imm.playing .readouts .ro:has(#roAhead){order:4;padding-top:7px;border-top:1px solid var(--rim)}
+:root body.imm.playing .readouts .ro.full{order:5}
+:root body.imm.playing .readouts #roNext{font-size:25px;line-height:1.2}
+:root body.imm.playing .readouts .ro .dig.xl,:root body.imm.playing .readouts .ro .dig{font-size:21px}
+:root body.imm.playing .readouts .ahead{font-size:13px;line-height:1.45}
+/* 平常狀態看駕駛台螢幕；只有警示時才在卡片上提醒 */
+:root body.imm.playing .readouts .pill:not(.on,.alert),:root body.imm.playing .readouts .ro.full:not(:has(.pill:is(.on,.alert):not([hidden]))){display:none}
+:root body.imm.playing .readouts .pills{justify-content:flex-start;gap:5px}
+:root body.imm.playing .readouts .pill{padding:2px 9px;border-radius:999px}
+
+/* 操作列左段：時速、限速、號誌 */
+:root body.imm.playing .readouts .ro:is(.speed-cell,:has(#roLimit),:has(#roSig)){position:fixed;bottom:12px;height:72px;display:grid;align-content:center;justify-items:start}
+:root body.imm.playing .readouts .ro.speed-cell{left:calc(var(--edge) + 18px);width:82px}
+:root body.imm.playing .readouts .ro:has(#roLimit){left:calc(var(--edge) + 106px);width:92px}
+:root body.imm.playing .readouts .ro:has(#roSig){left:calc(var(--edge) + 202px);width:112px}
+:root body.imm.playing .readouts #roSpeed{font-size:31px;line-height:1;color:var(--amber)}
+:root body.imm.playing .readouts #roLimit{font-size:25px;line-height:1.15}
+:root body.imm.playing .readouts .ro:is(.speed-cell,:has(#roLimit),:has(#roSig)) :is(.lab,.sub){font-size:11px;line-height:1.25;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+:root body.imm.playing .readouts .lamp{font-size:15px;line-height:1.5;white-space:nowrap}
+
+/* 操作列右段：煞車、橫放的主控制器（左煞車、右動力）、動力、開門、鳴笛、喚呼 */
+:root body.imm.playing .console .controls{position:absolute;inset:0 0 0 330px;display:grid;grid-template-columns:76px minmax(0,1fr) 76px 104px 68px 84px;grid-template-rows:minmax(0,1fr);gap:7px;padding:9px;background:none;border:0;box-shadow:none}
+:root body.imm.playing .controls .btns{display:contents}
+:root body.imm.playing .controls :is(#bEB,#bPause,#bN){display:none}
+:root body.imm.playing .controls .btn{grid-row:1;grid-column:auto;display:grid;align-content:center;gap:1px;min-width:0;min-height:0;padding:2px;font-size:13.5px;border-radius:11px}
+:root body.imm.playing .controls .btn kbd{font-size:10.5px}
+:root body.imm.playing .controls #bDown{grid-column:1}
+:root body.imm.playing .controls .lever{grid-column:2;grid-row:1;display:flex;flex-direction:row-reverse;gap:1px;padding:4px;border-radius:11px;min-width:0;background:rgba(5,10,14,.6)}
+:root body.imm.playing .controls #bUp{grid-column:3}
+:root body.imm.playing .controls #bDoor{grid-column:4}
+:root body.imm.playing .controls #bHorn{grid-column:5}
+:root body.imm.playing .controls #bCall{grid-column:6}
+:root body.imm.playing .lever .notch{flex:1 1 0;min-width:0;padding:0;font-size:12px;letter-spacing:-.02em;border-radius:6px;overflow:hidden}
+:root body.imm.playing .lever .notch.on:before{display:none}
+
+/* 停車誤差：接近停車位置才出現在駕駛台螢幕上方 */
+:root body.imm.playing .readouts .ro.stopscale{position:fixed;left:50%;bottom:calc(var(--imm-desk,300px) + 12px);width:420px;margin-left:-210px;padding:8px 15px;background:var(--glass);border:1px solid var(--rim);border-radius:14px;gap:4px;opacity:0;visibility:hidden;transition:opacity .2s}
+:root body.imm.playing .readouts .ro.stopscale:is(:has(#roErr.num,#predPtr:not([hidden])),.coach-hi){opacity:1;visibility:visible}
+
+/* 疊在前窗上的提示，避開四周的面板 */
+:root body.imm.playing .stage .ann{top:112px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100vw - 760px));border:1px solid rgba(255,178,62,.4);border-radius:999px;padding:4px 15px}
+:root body.imm.playing .stage .toast{top:150px;max-width:min(560px,calc(100vw - 760px))}
+:root body.imm.playing .stage .stopfx{top:40%}
+:root body.imm.playing .stage .callcue{top:auto;left:auto;right:var(--edge);bottom:calc(var(--imm-desk,300px) + 12px)}
+:root body.imm.playing .stage .coach{top:var(--imm-top);bottom:auto;right:var(--edge);max-width:min(380px,calc(50vw - 230px));max-height:calc(100dvh - 190px)}
+:root body.imm.playing .stage .fact{top:auto;left:var(--edge);bottom:calc(var(--imm-desk,300px) + 12px);max-width:292px;max-height:calc(100dvh - var(--imm-desk,300px) - 290px);overflow:auto}
+:root body.imm.playing .stage #seatBar{top:var(--imm-top);right:var(--edge);border-radius:12px}
+:root body.imm.playing .stage #doorChoice{bottom:calc(var(--imm-desk,300px) + 12px)}
+:root body.imm.playing .stage .rail-source{bottom:88px;left:var(--edge)}
+}
+@media (min-width:1100px) and (max-width:1300px) and (min-height:600px){
+:root body.imm.playing .route{right:450px}
+:root body.imm.playing #tripStrip>span:nth-of-type(3){display:none}
+:root body.imm.playing .console .controls{grid-template-columns:66px minmax(0,1fr) 66px 92px 60px 76px}
+}
+@media (prefers-reduced-transparency:reduce){
+:root body.imm.playing{--glass:#141d25}
+:root body.imm.playing :is(.meters,#tripStrip,.ro.stopscale,.callcue,#seatBar),:root body.imm.playing :is(.console,.route)::before,:root body.imm.playing .console .readouts::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+}

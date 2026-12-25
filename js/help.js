@@ -53,6 +53,7 @@ const HELP_EN=`<div class="helphead"><div><p class="eyebrow">Driver's handbook</
     <tr><td>Open doors once stopped</td><td><kbd>Space</kbd></td><td>Doors</td></tr>
     <tr><td>Horn</td><td><kbd>H</kbd></td><td>Horn</td></tr>
     <tr><td>Pause</td><td><kbd>P</kbd></td><td>Pause</td></tr>
+    <tr><td>Classic / immersive layout (large windows)</td><td><kbd>I</kbd></td><td>—</td></tr>
     <tr><td>Open this handbook</td><td><kbd>?</kbd></td><td>Help</td></tr>
   </tbody></table></div>
   <p>You can also tap a notch on the controller, e.g. tap <b>B4</b> to jump straight to B4.</p></section>
@@ -157,6 +158,7 @@ const HELP_JA=`<div class="helphead"><div><p class="eyebrow">運転士ハンド�
     <tr><td>停車後にドアを開ける</td><td><kbd>Space</kbd></td><td>ドア</td></tr>
     <tr><td>警笛</td><td><kbd>H</kbd></td><td>警笛</td></tr>
     <tr><td>一時停止</td><td><kbd>P</kbd></td><td>一時停止</td></tr>
+    <tr><td>標準／没入型の画面切替（大画面のみ）</td><td><kbd>I</kbd></td><td>—</td></tr>
     <tr><td>この説明を開く</td><td><kbd>?</kbd></td><td>操作説明</td></tr>
   </tbody></table></div>
   <p>マスコンの段を直接タップしても切り替えられます（例：<b>B4</b> をタップ）。</p></section>
