@@ -1,8 +1,10 @@
-// Usage: node tools/test_metro.cjs [port] with a local static server and Playwright.
+// Usage: node tools/test_metro.cjs [port] [line,line] with a local static server and Playwright.
+// 給路線代碼時只跑那幾條的行車，方便分組同時執行；不給就跑全部。
 'use strict';
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
+const only=process.argv[3]?.split(',');
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   try {
@@ -36,8 +38,8 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
     assert.equal(await page.locator('.directions:visible').count(),1);
     assert.match(await page.locator('.adjacent:visible').innerText(),/三重/);
     await page.fill('#destination','A12');
-    await page.click('#planner button');
-    assert.equal(await page.locator('#itinerary a').last().getAttribute('href'),'/metro/drive/?line=a&start=A1&end=A12');
+    await page.click('#planner .action');
+    assert.equal(await page.locator('#itinerary a.start').last().getAttribute('href'),'/metro/drive/?line=a&start=A1&end=A12');
     const planning=await page.evaluate(()=>{
       const network=routeGraph();
       const to=(a,b)=>planMetro(network,a,b)?.map(edge=>edge.to);
@@ -62,7 +64,9 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
     assert.equal(await page.evaluate(()=>metroRoute(ROUTES.tamsui,'?line=o&start=O54&end=O21').invalid),true);
     const designs=new Map();
     let trips=0;
+    if(only) assert.ok(only.every(key=>lines[key]),'unknown line: '+only);
     for(const [key,line] of Object.entries(lines)){
+      if(only&&!only.includes(key)) continue;
       for(const path of line.services){
         for(const codes of [path,[...path].reverse()]){
           const query=new URLSearchParams({line:key,start:codes[0],end:codes.at(-1)});
@@ -103,7 +107,7 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
       console.log(key+' OK');
     }
     assert.deepEqual(errors,[]);
-    assert.ok(new Set([...designs.values()].map(p=>p.form)).size>=7);
+    if(!only) assert.ok(new Set([...designs.values()].map(p=>p.form)).size>=7);
     console.log(designs.size+' line stops, '+trips+' full trips, including both directions');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e); process.exitCode=1;});

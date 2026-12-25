@@ -10,13 +10,15 @@
 <meta property="og:url" content="https://train.sectools.tw/ja/metro/"><meta property="og:type" content="website">
 <meta property="og:image" content="https://train.sectools.tw/og.jpg"><meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1016"><script>try{var t=localStorage.getItem("theme")||localStorage.getItem("live-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;if(t==="light")document.querySelector("meta[name=theme-color]").content="#f4f6f8"}catch(e){}</script>
-<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v=2026122101">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v=2026122602">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"台北・新北・桃園空港MRTの路線ガイド","url":"https://train.sectools.tw/ja/metro/","description":"駅名や駅番号から台北・新北・桃園空港線の駅、乗り換えや周辺情報を検索。好きな区間の運転や基隆MRTの計画路線も楽しめます。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"台湾鉄道","url":"https://train.sectools.tw/ja/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"台湾鉄道","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"台北・新北・桃園空港MRTの路線ガイド","item":"https://train.sectools.tw/ja/metro/"}]}]}</script>
 <!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/metro/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/metro/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/metro/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/metro/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/ja/metro-labels.js?v=2026122101"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
-<script defer src="/js/ja/metro-network.js?v=2026122101"></script><script defer src="/js/metro-guide.js?v=2026122101"></script>
+<script defer src="/js/ja/metro-network.js?v=2026122602"></script><script defer src="/js/metro-time.js?v=2026122602"></script><script defer src="/js/metro-map.js?v=2026122602"></script><script defer src="/js/metro-guide.js?v=2026122602"></script><script defer src="/js/metro-atlas.js?v=2026122602"></script>
 </head><body class="guide">
 <header><nav class="wrap"><a href="/ja/" class="brand"><img src="/icons/icon.svg" width="31" height="31" alt=""><span>鉄道運転シミュレーター</span></a>
-<a class="section-name" href="/ja/metro/">MRTガイド</a><a class="back" href="/ja/">ホーム</a><!--LANG--><label class="rail-lang"><span aria-hidden="true">日本語</span><select aria-label="言語を選択"><option value="/metro/" lang="zh-Hant">繁體中文</option><option value="/en/metro/" lang="en">English</option><option value="/ja/metro/" lang="ja" selected>日本語</option></select></label><!--/LANG--><button class="theme-btn" id="themeBtn" type="button" aria-label="配色を切り替え" title="配色を切り替え"></button></nav></header>
+<a class="section-name" href="/ja/metro/">MRTガイド</a><div class="lookup" hidden><label><svg aria-hidden="true" class="ico i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.5 5.5 5.5"/></svg>
+    <input id="lookup" type="search" aria-label="駅名、駅番号、路線、観光地を検索" autocomplete="off" placeholder="駅名・駅番号・路線・観光地" aria-controls="results">
+    <kbd>/</kbd></label><div id="results" hidden></div></div><!--LANG--><label class="rail-lang"><span aria-hidden="true">日本語</span><select aria-label="言語を選択"><option value="/metro/" lang="zh-Hant">繁體中文</option><option value="/en/metro/" lang="en">English</option><option value="/ja/metro/" lang="ja" selected>日本語</option></select></label><!--/LANG--><button class="theme-btn" id="themeBtn" type="button" aria-label="配色を切り替え" title="配色を切り替え"></button></nav></header>
 <main><section class="hero">
       <div class="scene"><svg class="city" viewBox="0 0 960 420" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
@@ -101,14 +103,22 @@
   <path d="M0 407q19-19 47-15 7-12 28-10 36-26 69 2 25-9 52 10 18-10 46 11l72-4 68 19H0zm630 13 73-26 50 1 32-13 58 3 14-15q22-12 38-5 29-22 65-11v66z" fill="#0b1422"/>
 </svg>
 </div>
-      <div class="wrap"><div class="kicker"><i></i> METRO GUIDE</div>
-      <h1>台北・新北・基隆<br>桃園空港線</h1>
-      <p>駅や乗り換えを調べて、好きな区間を運転しよう。</p><div class="lookup" hidden><label><svg aria-hidden="true" class="ico i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.5 5.5 5.5"/></svg>
-    <input id="lookup" type="search" aria-label="駅名、駅番号、路線、観光地を検索" autocomplete="off" placeholder="駅名・駅番号・路線・観光地" aria-controls="results">
-    <kbd>/</kbd></label><div id="results" hidden></div></div>
-      <div class="quick">主な駅<a href="/ja/metro/station/r10/">台北駅</a>
-      <a href="/ja/metro/station/bl07/">板橋</a><a href="/ja/metro/station/a12/">機場第一航廈</a></div></div></section>
-      <div class="wrap"><div class="headrow"><h2>路線一覧</h2><nav class="filters" hidden><button data-group="全部" aria-pressed="true">すべて</button><button data-group="台北捷運" aria-pressed="false">台北MRT</button><button data-group="新北捷運" aria-pressed="false">新北MRT</button><button data-group="桃園捷運" aria-pressed="false">空港線</button><button data-group="基隆市政府" aria-pressed="false">基隆MRT</button></nav></div>
+      <div class="wrap"><div class="hero-main"><h1>台北・新北・基隆<br>桃園空港線</h1>
+      <p>乗り方を調べる、路線図を見る、好きな区間を運転する。</p><form id="planner" class="plan" data-hub><div class="ports">
+        <label><span>出発</span><input id="origin" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="choices" placeholder="駅名・駅番号"></label>
+        <label><span>到着</span><input id="destination" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="choices" placeholder="駅名・駅番号"></label>
+        <button type="button" class="swap" aria-label="出発と到着を入れ替える" title="出発と到着を入れ替える"><svg aria-hidden="true" class="ico i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4L3 8m14-4v16l4-4"/></svg></button></div>
+        <ul id="choices" role="listbox" aria-label="駅の一覧" hidden></ul>
+        <div class="hints" role="group" aria-label="すぐに選ぶ" hidden></div>
+        <button class="action">経路を検索</button></form></div>
+      <div id="itinerary" aria-live="polite"></div></div></section>
+      <section class="wrap" id="map"><div class="headrow"><h2><svg aria-hidden="true" class="ico i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>路線図</h2><small>駅を押すと出発駅・到着駅に設定できます</small></div>
+      <div class="atlas-lines" role="group" aria-label="路線を強調表示"><button type="button" data-line="br" aria-pressed="false"><b class="badge" style="--route:#ae6d2b">BR</b><span>文湖線</span></button><button type="button" data-line="r" aria-pressed="false"><b class="badge" style="--route:#d32946">R</b><span>淡水信義線</span></button><button type="button" data-line="r22a" aria-pressed="false"><b class="badge" style="--route:#cc5371">R22A</b><span>新北投支線</span></button><button type="button" data-line="g" aria-pressed="false"><b class="badge" style="--route:#00865c">G</b><span>松山新店線</span></button><button type="button" data-line="g03a" aria-pressed="false"><b class="badge" style="--route:#619135">G03A</b><span>小碧潭支線</span></button><button type="button" data-line="o" aria-pressed="false"><b class="badge dark" style="--route:#e57b18">O</b><span>中和新蘆線</span></button><button type="button" data-line="bl" aria-pressed="false"><b class="badge" style="--route:#1673bd">BL</b><span>板南線</span></button><button type="button" data-line="y" aria-pressed="false"><b class="badge dark" style="--route:#e4b927">Y</b><span>環状線</span></button><button type="button" data-line="v" aria-pressed="false"><b class="badge" style="--route:#328ea9">V</b><span>淡海ライトレール</span></button><button type="button" data-line="k" aria-pressed="false"><b class="badge" style="--route:#827837">K</b><span>安坑ライトレール</span></button><button type="button" data-line="lb" aria-pressed="false"><b class="badge dark" style="--route:#409cdd">LB</b><span>三鶯線</span></button><button type="button" data-line="a" aria-pressed="false"><b class="badge" style="--route:#8653b3">A</b><span>桃園空港MRT</span></button><button type="button" data-line="sb" aria-pressed="false"><b class="badge" style="--route:#728598">SB</b><span>基隆MRT</span></button></div>
+      <div class="atlas" tabindex="0" role="group" aria-label="MRT路線図。矢印キーで移動、プラスとマイナスで拡大・縮小">
+        <svg></svg><div class="atlas-tools"><button type="button" data-zoom="in" aria-label="拡大" title="拡大"><svg aria-hidden="true" class="ico i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" data-zoom="out" aria-label="縮小" title="縮小"><svg aria-hidden="true" class="ico i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button type="button" data-zoom="all" aria-label="全体を表示" title="全体を表示"><svg aria-hidden="true" class="ico i-fit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" data-zoom="full" aria-label="全画面" title="全画面" aria-pressed="false"><svg aria-hidden="true" class="ico i-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>
+        <p class="atlas-tip" aria-hidden="true">Ctrl か ⌘ を押しながらスクロールで拡大・縮小</p><div class="atlas-card" aria-live="polite" hidden></div></div>
+      <p class="fine">略図のため、駅間距離と方角は実際と異なります。灰色の点線は改札外の徒歩連絡、基隆MRTは計画中です。</p></section>
+      <section class="wrap" id="lines"><div class="headrow"><h2><svg aria-hidden="true" class="ico i-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h11a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h11M6 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM22 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg>路線一覧</h2><nav class="filters" aria-label="運営会社" hidden><button type="button" data-group="全部" aria-pressed="true">すべて</button><button type="button" data-group="台北捷運" aria-pressed="false">台北MRT</button><button type="button" data-group="新北捷運" aria-pressed="false">新北MRT</button><button type="button" data-group="桃園捷運" aria-pressed="false">空港線</button><button type="button" data-group="基隆市政府" aria-pressed="false">基隆MRT</button></nav></div>
       <div class="boards"><a class="board" data-operator="台北捷運" href="/ja/metro/br/"><b class="badge" style="--route:#ae6d2b">BR</b>
         <span><strong>文湖線</strong><small>茶色の路線</small><em>動物園 → 南港展覽館</em></span>
         <span>24駅</span></a><a class="board" data-operator="台北捷運" href="/ja/metro/r/"><b class="badge" style="--route:#d32946">R</b>
@@ -119,29 +129,32 @@
         <span><strong>松山新店線</strong><small>グリーンライン</small><em>新店 → 松山</em></span>
         <span>19駅</span></a><a class="board" data-operator="台北捷運" href="/ja/metro/g03a/"><b class="badge" style="--route:#619135">G03A</b>
         <span><strong>小碧潭支線</strong><small>緑線の支線</small><em>七張 → 小碧潭</em></span>
-        <span>2駅</span></a><a class="board" data-operator="台北捷運" href="/ja/metro/o/"><b class="badge" style="--route:#e57b18">O</b>
+        <span>2駅</span></a><a class="board" data-operator="台北捷運" href="/ja/metro/o/"><b class="badge dark" style="--route:#e57b18">O</b>
         <span><strong>中和新蘆線</strong><small>オレンジライン</small><em>南勢角 → 迴龍 / 蘆洲</em></span>
         <span>26駅</span></a><a class="board" data-operator="台北捷運" href="/ja/metro/bl/"><b class="badge" style="--route:#1673bd">BL</b>
         <span><strong>板南線</strong><small>ブルーライン</small><em>頂埔 → 南港展覽館</em></span>
-        <span>23駅</span></a><a class="board" data-operator="新北捷運" href="/ja/metro/y/"><b class="badge" style="--route:#e4b927">Y</b>
+        <span>23駅</span></a><a class="board" data-operator="新北捷運" href="/ja/metro/y/"><b class="badge dark" style="--route:#e4b927">Y</b>
         <span><strong>環状線</strong><small>イエローライン</small><em>大坪林 → 新北產業園區</em></span>
         <span>14駅</span></a><a class="board" data-operator="新北捷運" href="/ja/metro/v/"><b class="badge" style="--route:#328ea9">V</b>
         <span><strong>淡海ライトレール</strong><small>緑山線・藍海線</small><em>紅樹林 → 崁頂 / 淡水漁人碼頭</em></span>
         <span>14駅</span></a><a class="board" data-operator="新北捷運" href="/ja/metro/k/"><b class="badge" style="--route:#827837">K</b>
         <span><strong>安坑ライトレール</strong><small>安坑線</small><em>雙城 → 十四張</em></span>
-        <span>9駅</span></a><a class="board" data-operator="新北捷運" href="/ja/metro/lb/"><b class="badge" style="--route:#409cdd">LB</b>
+        <span>9駅</span></a><a class="board" data-operator="新北捷運" href="/ja/metro/lb/"><b class="badge dark" style="--route:#409cdd">LB</b>
         <span><strong>三鶯線</strong><small>スカイブルーライン</small><em>頂埔 → 鶯桃福德</em></span>
         <span>12駅</span></a><a class="board" data-operator="桃園捷運" href="/ja/metro/a/"><b class="badge" style="--route:#8653b3">A</b>
         <span><strong>桃園空港MRT</strong><small>空港線・普通車</small><em>台北駅 → 老街溪</em></span>
         <span>22駅</span></a><a class="board" data-operator="基隆市政府" href="/ja/metro/sb/"><b class="badge" style="--route:#728598">SB</b>
         <span><strong>基隆MRT</strong><small>計画中</small><em>南港 → 八堵</em></span>
         <span>13駅</span></a></div>
-      <aside class="note"><svg aria-hidden="true" class="ico i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM12 11v5m0-9v.2"/></svg><span>基隆MRTの第1期区間は未開業です。時刻・運賃・運行情報は各社の公式サイトでご確認ください。</span></aside>
-      <section class="outings"><h2>途中下車のおすすめ</h2>
-      <a href="/ja/metro/station/r07/"><img src="/art/stops/market.svg" width="320" height="240" alt="">
-        <span><small>R07　東門駅</small><strong>永康街のカフェ巡り</strong></span></a><a href="/ja/metro/station/g03a/"><img src="/art/stops/river.svg" width="320" height="240" alt="">
-        <span><small>G03A　小碧潭駅</small><strong>新店渓に架かる陽光橋</strong></span></a><a href="/ja/metro/station/a13/"><img src="/art/stops/flight.svg" width="320" height="240" alt="">
-        <span><small>A13　機場第二航廈駅</small><strong>第2ターミナルの展望デッキ</strong></span></a></section>
-      <p class="sources">路線データ　<a href="https://web.metro.taipei/pages2026/WebRouteMap">台北MRT</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10138">新北MRT</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10136">新北MRT</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10137">新北MRT</a>　<a href="https://www.ntmetro.com.tw/basic/?node=10164">新北MRT</a>　<a href="https://www.tymetro.com.tw/tymetro-new/tw/_pages/travel-guide/A22">桃園MRT</a>　<a href="https://www.klcg.gov.tw/tw/tourism/2643.html">基隆市政府</a></p></div></main>
+      <aside class="note"><svg aria-hidden="true" class="ico i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM12 11v5m0-9v.2"/></svg><span>基隆MRTの第1期区間は未開業です。時刻・運賃・運行情報は各社の公式サイトでご確認ください。</span></aside></section>
+      <section class="wrap"><div class="headrow"><h2>途中下車のおすすめ</h2></div><div class="outings">
+      <a href="/ja/metro/station/r07/"><img src="/art/stops/market.svg" width="320" height="240" alt="" loading="lazy">
+        <span><small>R07　東門駅</small><strong>永康街のカフェ巡り</strong></span></a><a href="/ja/metro/station/g03a/"><img src="/art/stops/river.svg" width="320" height="240" alt="" loading="lazy">
+        <span><small>G03A　小碧潭駅</small><strong>新店渓に架かる陽光橋</strong></span></a><a href="/ja/metro/station/a13/"><img src="/art/stops/flight.svg" width="320" height="240" alt="" loading="lazy">
+        <span><small>A13　機場第二航廈駅</small><strong>第2ターミナルの展望デッキ</strong></span></a><a href="/ja/metro/station/r28/"><img src="/art/stops/river.svg" width="320" height="240" alt="" loading="lazy">
+        <span><small>R28　淡水駅</small><strong>淡水老街から眺める夕日</strong></span></a><a href="/ja/metro/station/br01/"><img src="/art/stops/park.svg" width="320" height="240" alt="" loading="lazy">
+        <span><small>BR01　動物園駅</small><strong>台北市立動物園</strong></span></a><a href="/ja/metro/station/r22a/"><img src="/art/stops/park.svg" width="320" height="240" alt="" loading="lazy">
+        <span><small>R22A　新北投駅</small><strong>北投の地熱谷と温泉街</strong></span></a></div>
+      <div class="sources"><span>路線データ</span><ul><li><a href="https://web.metro.taipei/pages2026/WebRouteMap">台北MRT</a></li><li><span>新北MRT</span><a href="https://www.ntmetro.com.tw/basic/?node=10138">環状線</a><a href="https://www.ntmetro.com.tw/basic/?node=10136">淡海ライトレール</a><a href="https://www.ntmetro.com.tw/basic/?node=10137">安坑ライトレール</a><a href="https://www.ntmetro.com.tw/basic/?node=10164">三鶯線</a></li><li><a href="https://www.tymetro.com.tw/tymetro-new/tw/_pages/travel-guide/A22">桃園MRT</a></li><li><a href="https://www.klcg.gov.tw/tw/tourism/2643.html">基隆市政府</a></li></ul></div></section></main>
 <footer class="wrap"><a href="/ja/">鉄道運転シミュレーター</a><a href="/ja/metro/">MRTガイド</a><a href="/ja/live/">列車の現在地</a><a href="/ja/live/bus/">バスの現在地</a><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=metro&amp;utm_content=metro" target="_blank" rel="noopener">SecTools.tw</a></footer>
 </body></html>

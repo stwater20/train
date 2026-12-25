@@ -10,10 +10,10 @@
 <meta property="og:url" content="https://train.sectools.tw/ja/metro/station/br15/"><meta property="og:type" content="website">
 <meta property="og:image" content="https://train.sectools.tw/og.jpg"><meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1016"><script>try{var t=localStorage.getItem("theme")||localStorage.getItem("live-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;if(t==="light")document.querySelector("meta[name=theme-color]").content="#f4f6f8"}catch(e){}</script>
-<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v=2026122101">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v=2026122602">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"劍南路駅 (BR15) – 文湖線","url":"https://train.sectools.tw/ja/metro/station/br15/","description":"美麗華の観覧車。劍南路駅で文湖線（BR15）の案内をご確認ください。駅からの道順は下の地図で確認できます。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"台湾鉄道","url":"https://train.sectools.tw/ja/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"台湾鉄道","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"劍南路駅 (BR15) – 文湖線","item":"https://train.sectools.tw/ja/metro/station/br15/"}]}]}</script>
 <!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/metro/station/br15/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/metro/station/br15/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/metro/station/br15/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/metro/station/br15/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/ja/metro-labels.js?v=2026122101"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
-<script defer src="/js/ja/metro-network.js?v=2026122101"></script><script defer src="/js/metro-guide.js?v=2026122101"></script>
+<script defer src="/js/ja/metro-network.js?v=2026122602"></script><script defer src="/js/metro-time.js?v=2026122602"></script><script defer src="/js/metro-guide.js?v=2026122602"></script>
 </head><body class="guide">
 <header><nav class="wrap"><a href="/ja/" class="brand"><img src="/icons/icon.svg" width="31" height="31" alt=""><span>鉄道運転シミュレーター</span></a>
 <a class="section-name" href="/ja/metro/">MRTガイド</a><div class="lookup" hidden><label><svg aria-hidden="true" class="ico i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.5 5.5 5.5"/></svg>
@@ -28,12 +28,13 @@
       <img src="/art/stops/city.svg" width="320" height="240" alt="">
       <div><small>駅周辺の見どころ</small><h2>美麗華の観覧車</h2></div>
       <p class="intro">劍南路駅で文湖線（BR15）の案内をご確認ください。駅からの道順は下の地図で確認できます。</p>
-      <a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%8F%B0%E7%81%A3+%E7%BE%8E%E9%BA%97%E8%8F%AF%E6%91%A9%E5%A4%A9%E8%BC%AA" target="_blank" rel="noopener">Google マップで見る</a></div></article><aside class="panel" hidden><form id="planner" data-origin="劍南路">
-        <h2><svg aria-hidden="true" class="ico i-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h11a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h11M6 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM22 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg>乗り換え案内</h2><div class="ports">
-        <div class="fixed"><span>出発</span><strong>劍南路</strong></div>
-        <label><span>到着</span><input type="search" required id="destination" placeholder="駅名・駅番号" list="destinations" autocomplete="off"></label></div>
-        <datalist id="destinations"></datalist>
-        <button class="action">経路を検索</button><div id="itinerary" aria-live="polite"></div></form></aside>
+      <a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%8F%B0%E7%81%A3+%E7%BE%8E%E9%BA%97%E8%8F%AF%E6%91%A9%E5%A4%A9%E8%BC%AA" target="_blank" rel="noopener">Google マップで見る</a></div><div class="ways"><button type="button" id="keep" data-station="br15" aria-pressed="false" hidden><svg aria-hidden="true" class="ico i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg><span>駅を保存</span></button><a href="/ja/metro/?at=br15#map"><svg aria-hidden="true" class="ico i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><span>路線図で見る</span></a></div></article><aside class="panel"><h2><svg aria-hidden="true" class="ico i-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h11a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h11M6 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM22 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg>乗り方と運賃</h2><form id="planner" class="plan" data-origin="劍南路"><div class="ports">
+        <label><span>出発</span><input id="origin" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="choices" placeholder="駅名・駅番号"></label>
+        <label><span>到着</span><input id="destination" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="choices" placeholder="駅名・駅番号"></label>
+        <button type="button" class="swap" aria-label="出発と到着を入れ替える" title="出発と到着を入れ替える"><svg aria-hidden="true" class="ico i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4L3 8m14-4v16l4-4"/></svg></button></div>
+        <ul id="choices" role="listbox" aria-label="駅の一覧" hidden></ul>
+        <div class="hints" role="group" aria-label="すぐに選ぶ" hidden></div>
+        <button class="action">経路を検索</button></form><div id="itinerary" aria-live="polite"></div></aside>
       <div class="stops"><section class="directions" id="line-br" style="--route:#ae6d2b">
       <div class="headrow"><h2><b class="badge" style="--route:#ae6d2b">BR</b>文湖線</h2>
       <a href="/ja/metro/br/">駅一覧</a></div>
@@ -43,6 +44,6 @@
              <small>次の駅　<a href="/ja/metro/station/br14/#br">大直</a>　 · 14駅</small></div>
              <a class="start" href="/ja/metro/drive/?line=br&amp;start=BR15&amp;end=BR01"><svg aria-hidden="true" class="ico i-train" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15V6q0-3 3-3h8q3 0 3 3v9q0 3-3 3H8q-3 0-3-3Zm0-4h14M9 18l-3 3m9-3 3 3M9 14h.1m5.9 0h.1M12 4v7"/></svg>運転</a></div><div class="note"><svg aria-hidden="true" class="ico i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM12 11v5m0-9v.2"/></svg><span>市内から南港へは忠孝復興で板南線に乗り換えると近道です。</span></div></section>
       <p>ゲームでは駅間を短縮し、風景を簡略化しています。実際のご旅行には公式情報をご利用ください。</p>
-      <p class="sources">路線データ　<a href="https://web.metro.taipei/pages2026/WebRouteMap">台北MRT</a></p></div></div></main>
+      <div class="sources"><span>路線データ</span><ul><li><a href="https://web.metro.taipei/pages2026/WebRouteMap">台北MRT</a></li></ul></div></div></div></main>
 <footer class="wrap"><a href="/ja/">鉄道運転シミュレーター</a><a href="/ja/metro/">MRTガイド</a><a href="/ja/live/">列車の現在地</a><a href="/ja/live/bus/">バスの現在地</a><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=metro&amp;utm_content=metro%2Fstation%2Fbr15" target="_blank" rel="noopener">SecTools.tw</a></footer>
 </body></html>

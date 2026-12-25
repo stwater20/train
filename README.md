@@ -423,13 +423,16 @@ js/main.js        主迴圈與啟動
 
 [捷運導覽](https://train.sectools.tw/metro/)以繁體中文提供路線介紹、車站轉乘、目的地查詢與雙向區間駕駛。機捷使用普通車的停靠順序。基隆捷運第一階段只供規劃預覽和模擬試駕，轉乘查詢會排除未通車路線。車站名稱與順序依各路線頁所列的官方資料，遊戲場景、速限、坡度和時間經過縮編。
 
+- 首頁的路線規劃與車站頁共用 `js/metro-guide.js`：依官方行車、停站與轉乘步行時間排出搭法，列出總時間、全票與優惠票價、每段方向與沿途車站，另有較少轉乘的選項。時間與票價來自 `tools/data/trtc.json`，涵蓋台北捷運全線（119 站的票價）與環狀線的時間。機捷、淡海與安坑輕軌、三鶯線沒有公開逐站時間，只列站數，不自行估算。網址 `/metro/?from=r10&to=bl18` 可以分享，切換語言會保留。
+- 路網圖由 `js/metro-atlas.js` 繪製，座標、站名方向與轉角寫在 `tools/metro_map.py`，新增車站時要補上位置，建置時會檢查站序與 `metro_data.py` 相符。可拖曳、縮放、全螢幕，點車站設起訖，查到的路線會標在圖上。`/metro/?line=bl#map` 標示一條線，`/metro/?at=r10#map` 移到一站。
+- 路線頁可選出發站，列出到同線各站的時間與票價。最近查過的路線與收藏的車站只存在瀏覽器（`localStorage` 的 `metroRecent`、`metroKept`）。
 - 在 `tools/metro_data.py` 編輯站序和筆記。共站依站名合併，分岔路線要分別列出每條直通路徑。站外步行連接列在 `WALK`。
 - 在 `tools/metro_spots.py` 編輯本站特色。每行依序填站名、海報標題及選填的地圖搜尋地標，沒填地標時地圖會搜尋車站。導覽和車站頁使用 `art/stops/` 的插畫。
 - 選「乘客視角」後切到「左窗」，停站時可同時看站名牌與在地旅行燈箱。車內和月台海報由 `js/platform.js` 依主題及地標選用 `art/*-prints.webp` 的插畫，再繪製站名和短文。規劃中的路線不放觀光海報。
 - `js/metro-platform.js` 依站名、主題與車站類型配置頂棚、建材和月台設施，往返方向沿用同一組設計。`js/metro-scene.js` 處理隧道、街區、河岸和沿線地標。景觀以在地印象為主，距離和相對位置依遊戲視角調整。
 - 執行 `python3 -B tools/build_pages.py` 更新 `metro/`、`js/metro-network.js` 和網站地圖。每條路線和每座車站各有固定網址，車站網址沿用最先登記的站碼。帶有起訖參數的遊戲頁設定為 `noindex`。
 - [淡水信義線票價表](https://train.sectools.tw/metro/fare/)：淡水信義線加新北投支線共 29 站，每兩站一頁（406 頁），寫出全票與敬老、愛心、北北市兒童優惠票價、距離、乘車時間、搭乘方向、經過車站，並連到模擬駕駛。資料來自臺北捷運公司在 data.taipei 的開放資料（政府資料開放授權條款）：票價與距離取自票價表；乘車時間是相鄰兩站的行駛秒數，加上中間各站的停站秒數；新北投的行程另加北投站的官方轉乘步行時間，不含候車。執行 `python3 tools/fetch_trtc.py` 會重新下載資料，存到 `tools/data/trtc.json`，票價調整後再建置一次即可。頁面由 `tools/metro_fares.py` 產生。
-- 執行 `python3 -B tools/test_pages.py` 檢查靜態頁、導覽連結及區間。啟動本機伺服器後，在有 Playwright 與 Chrome 的環境執行 `node tools/test_metro.cjs 8000` 測試查詢、分支和雙向停站。
+- 執行 `python3 -B tools/test_pages.py` 檢查靜態頁、導覽連結及區間。啟動本機伺服器後，在有 Playwright 與 Chrome 的環境執行 `node tools/test_metro.cjs 8000` 測試查詢、分支和雙向停站。`node tools/test_metro_ui.cjs http://127.0.0.1:8000` 比對全部票價與官方資料，並檢查規劃、路網圖、收藏、三種語言和手機版面。
 - 執行 `node tools/test_carriage.cjs 8000` 檢查月台燈箱貼圖、吊環支點、加減速、減少動態效果與開關門時的車站介紹。
 
 ## 即時列車動態 API（Cloudflare Worker）

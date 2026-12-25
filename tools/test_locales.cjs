@@ -1,11 +1,12 @@
-// node tools/test_locales.cjs [base URL] [screenshot directory/]
+// node tools/test_locales.cjs [base URL] [screenshot directory/] [layout|flow]
+// 最後一項可只跑版面或只跑操作流程，不給就兩段都跑。
 // Fixed, synthetic railway reports. No real TDX requests, browser location or actual shares.
 'use strict';
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 (async()=>{
   const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
-  const base=process.argv[2]||'http://127.0.0.1:8128';
+  const base=process.argv[2]||'http://127.0.0.1:8128', part=process.argv[4];
   const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,colorScheme:'light',locale:'zh-TW'});
   const errors=[],calls=[];
   p.setDefaultTimeout(9000);
@@ -47,11 +48,13 @@ const assert=require('node:assert/strict');
       if(width===390)await snap('locale-'+name);
     };
     for(const slug of ['metro','metro/r','metro/station/r10','metro/fare/r28-r10','metro/fare','trains','museum','dispatch','thanks','greetings','live/bus','live/freeway','status','delays']){
+      if(part==='flow') break;
       await go('/en/'+slug+'/');
       for(const w of [320,390,768,1366])await layout(slug.replaceAll('/','-'),w);
     }
     await p.setViewportSize({width:390,height:844});
     if(overflow.length)console.log(JSON.stringify(overflow));
+    if(part==='layout'){ assert.deepEqual(errors,[]); assert.deepEqual(overflow,[]); console.log('Multilingual layouts OK'); return; }
     await go('/en/metro/');
     await el('#lookup').fill('Taipei Main');
     await el('#results a[href*="station/r10/"]').first().click();
