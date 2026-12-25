@@ -1,4 +1,4 @@
-// node tools/test_live_shell.cjs <base URL> [load|sheet|phones|desktops]
+// node tools/test_live_shell.cjs <base URL> [load|sheet|ads|phones|desktops]
 // 版面、手機面板與載入失敗的處理。即時資料全部用假回應，不使用 API 配額。
 'use strict';
 const {chromium} = require('playwright');
@@ -173,8 +173,42 @@ const boards = schedule.tra.filter(r => {
   });
   const phones = layouts([[320,640],[360,780],[390,844],[844,390],[667,375]]), desktops = layouts([[768,1024],[1024,768],[1280,720],[1440,900],[1920,1080]]);
 
+  // 正式站的錨定廣告由外部程式插入，這裡用同樣屬性的假廣告
+  const ads = [[390,844,250],[360,740,100],[1280,800,245],[1440,900,154]].map(([width,height,size]) => async () => {
+    const {page, context, errors, el} = await open({width,height});
+    await running(page);
+    const mainHeight = () => el('main').evaluate(n => n.getBoundingClientRect().height);
+    assert.equal(await mainHeight(), height);
+    await page.evaluate(size => {
+      const ad = document.createElement('ins');
+      ad.id = 'fakeAd'; ad.className = 'adsbygoogle'; ad.dataset.anchorStatus = 'displayed';
+      ad.style.cssText = `display:block;position:fixed;left:0;right:0;bottom:0;height:${size}px;background:#888;z-index:2147483647;transition:bottom .3s`;
+      document.documentElement.append(ad);
+    }, size);
+    const name = `${width}x${height} 廣告 ${size}`;
+    await page.waitForFunction(limit => document.querySelector('main').getBoundingClientRect().height <= limit, height - size, {timeout:4000});
+    await page.waitForTimeout(1600);
+    const buttons = ['#q','#toolsBtn','.tabs [data-tab="trip"]','#locate','#layerBtn','#filmStart','#zin','#zfit','#ztpe',width > 760 ? '#tSlider' : '#tMore'];
+    assert.deepEqual(await reachable(page, buttons), [], name);
+    await page.evaluate(() => { location.hash = '#st-tra-1000'; });
+    await el('#bList [data-no]').first().waitFor();
+    assert.deepEqual(await reachable(page, ['#bClose','#bShare','#bList [data-no]']), [], name + ' 車站看板');
+    await el('#bClose').click();
+    await el('#filmStart').click();
+    await page.waitForFunction(() => window.liveFilm?.target);
+    assert.deepEqual(await reachable(page, ['#filmExit','#filmAngle','#filmNext']), [], name + ' 電影視角');
+    await el('#filmExit').click();
+    // 收起廣告後恢復原高度，只留收合鈕的空間
+    await page.evaluate(() => { const ad = document.querySelector('#fakeAd'); ad.dataset.anchorStatus = 'dismissed'; ad.style.bottom = -ad.offsetHeight + 'px'; });
+    await page.waitForFunction(h => document.querySelector('main').getBoundingClientRect().height >= h - 26, height, {timeout:4000});
+    await page.evaluate(() => { document.querySelector('#fakeAd').style.display = 'none'; });
+    await page.waitForFunction(h => document.querySelector('main').getBoundingClientRect().height === h, height, {timeout:4000});
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   try {
-    const jobs = Object.entries({load,sheet,phones,desktops}).filter(([k]) => !only || k === only).flatMap(([,v]) => v), failed = [];
+    const jobs = Object.entries({load,sheet,ads,phones,desktops}).filter(([k]) => !only || k === only).flatMap(([,v]) => v), failed = [];
     // 每次最多三頁，軟體繪圖才不會太慢
     await Promise.all([0,1,2].map(async () => { for (let job; job = jobs.shift();) await job().catch(e => failed.push(e)); }));
     if (failed.length) { for (const e of failed) console.error(e.stack.split('\n').slice(0,12).join('\n')); throw new Error(failed.length + ' failed'); }

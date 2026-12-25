@@ -369,6 +369,51 @@ function overviewPadding() {
   return {top:header.offsetHeight + 58, bottom:92, left:railLocale.lang === 'en' ? 54 : 18, right:44};
 }
 const fit = () => map.fitBounds(TW, {padding:overviewPadding(), duration:800});
+/* 錨定廣告會貼在螢幕上緣或下緣。地圖區跟著縮短，按鈕都留在廣告外面，收起廣告就恢復 */
+const AD_HANDLE = 26;   // 廣告上方收合鈕的高度
+function adSpace() {
+  let space = 0;
+  for (const ad of document.querySelectorAll('ins[data-anchor-status]')) {
+    const r = ad.getBoundingClientRect();
+    if (!r.width || !r.height || r.height > innerHeight * .8) continue;
+    const seen = r.top + r.height / 2 > innerHeight / 2 ? innerHeight - r.top : r.bottom;
+    if (seen > -4) space = Math.max(space, seen + AD_HANDLE);
+  }
+  return Math.round(space);
+}
+let adShown = 0;
+function yieldToAd() {
+  const space = adSpace();
+  if (space === adShown) return;
+  // 還停在全台畫面的人，縮短後重新對齊
+  const wide = map?.loaded && !follow && !board.sys && (() => {
+    const home = map.cameraForBounds(TW, {padding:overviewPadding()}), a = home && map.project(home.center), b = map.project(map.getCenter());
+    return a && Math.abs(home.zoom - map.getZoom()) < .1 && Math.hypot(a.x - b.x, a.y - b.y) < 30;
+  })();
+  adShown = space;
+  document.documentElement.style.setProperty('--ad', space + 'px');
+  document.body.classList.toggle('has-ad', space > 0);
+  if (!map) return;
+  map.resize();
+  if (wide) fit();
+}
+{
+  let timers = [];
+  const check = () => { timers.forEach(clearTimeout); timers = [0,350,900].map(ms => setTimeout(yieldToAd, ms)); };   // 廣告滑入滑出需要一點時間
+  const watched = new WeakSet();
+  const look = () => {
+    for (const ad of document.querySelectorAll('ins.adsbygoogle')) if (!watched.has(ad)) {
+      watched.add(ad);
+      new MutationObserver(check).observe(ad, {attributes:true, attributeFilter:['style','data-anchor-status']});
+      ad.addEventListener('transitionend', check);
+      check();
+    }
+  };
+  // 廣告程式把錨定廣告放在 html 或 body 底下
+  for (const root of [document.documentElement, document.body]) new MutationObserver(look).observe(root, {childList:true});
+  addEventListener('resize', check); look();
+  setInterval(() => { if (adShown) yieldToAd(); }, 1000);
+}
 function netGeo() {
   const line = (key, filter) => {
     const g = net.sys[key], f = [];
@@ -451,7 +496,8 @@ const theme = () => document.documentElement.dataset.theme === 'light' ? 'light'
 function addNetLayers() {
   const [lines, st] = netGeo(), L = theme() === 'light';
   if (L) for (const f of lines.features) if (f.properties.sys === 'tra') f.properties.c = '#3a414c';
-  map.addSource('rail', { type: 'geojson', data: lines });
+  // 路網由短線段組成，縮小地圖時不能讓引擎把短線段濾掉
+  map.addSource('rail', { type: 'geojson', data: lines, tolerance: 0 });
   map.addSource('st', { type: 'geojson', data: st });
   const w = (a, b) => ['interpolate', ['linear'], ['zoom'], 6, a, 14, b];
   map.addLayer({ id: 'rail-glow', type: 'line', source: 'rail', paint: { 'line-color': ['get', 'c'], 'line-width': w(3, 10), 'line-opacity': L ? 0.1 : 0.16, 'line-blur': 3 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
@@ -469,7 +515,7 @@ function addNetLayers() {
     layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 12.5, 9, 15],
       'text-anchor': ['get', 'anchor'], 'text-justify': 'auto', 'text-offset': ['match', ['get', 'id'], ...HUBS.flatMap(([id,,x,y]) => [id, ['literal', [x,y]]]), ['literal', [1.7,0]]], 'text-padding': 3 },
     paint: { 'text-color': L ? '#1a1f26' : '#f1f3f6', 'text-halo-color': L ? '#fbf9f4' : '#0c1016', 'text-halo-width': 1.8 } });
-  map.addSource('journey', {type:'geojson',data:{type:'FeatureCollection', features:[]}});
+  map.addSource('journey', {type:'geojson',tolerance:0,data:{type:'FeatureCollection', features:[]}});
   for (const [id, color, width] of [['journey-outline', L ? '#ffffff' : '#151e2b', w(5,12)], ['journey-line', ['get','color'], w(2.5,7)]]) {
     map.addLayer({id,type:'line',source:'journey',layout:{'line-cap':'round','line-join':'round'},
       paint:{'line-color':color,'line-width':width,'line-opacity':.94}}, 'st');

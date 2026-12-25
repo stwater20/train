@@ -231,3 +231,5 @@
   .live #mapActions{top:74px;right:64px;bottom:auto;left:auto;flex-direction:column;align-items:flex-end}
   .live .zoom,.live main:has(#nearPanel:not([hidden])) .zoom{top:74px;right:8px;bottom:auto}
 }
+/* 有錨定廣告時地圖區縮短，高度由 js/live.js 的 yieldToAd() 量 */
+.live.has-ad:not(.is-film) main{height:max(320px,calc(100svh - var(--ad)));min-height:0}

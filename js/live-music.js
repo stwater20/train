@@ -389,7 +389,7 @@
   }
   const head = win.querySelector('.mhead');
   const place = (x, y) => {
-    x = Math.max(4, Math.min(innerWidth - win.offsetWidth - 4, x)); y = Math.max(76, Math.min(innerHeight - win.offsetHeight - 6, y));
+    x = Math.max(4, Math.min(innerWidth - win.offsetWidth - 4, x)); y = Math.max(76, Math.min($('map').offsetHeight - win.offsetHeight - 6, y));
     Object.assign(win.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
     reserve();
     return [x, y];

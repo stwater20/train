@@ -525,7 +525,7 @@ html[data-theme=light] .rail-guide{--fill:#a35300}
   .live #fDelay{font-size:12px}
   .live #fStops{margin:6px 0}
   .live #backBoard{margin-bottom:3px;padding:5px 9px}
-  .live #follow{max-height:min(61svh,510px);padding:10px 13px max(10px,env(safe-area-inset-bottom))}
+  .live #follow{max-height:min(61svh,510px,calc(100% - 96px));padding:10px 13px max(10px,env(safe-area-inset-bottom))}
   .live #follow .fact{gap:5px}
 }
 @media(max-width:760px){
@@ -594,7 +594,7 @@ html[data-theme=light] .rail-guide{--fill:#a35300}
 .live #mapHint button,.live #nearClose{display:grid;place-items:center;border:none;border-radius:50%;color:var(--muted);
   font-size:21px;font-weight:400;line-height:1;width:33px;height:33px;background:transparent}
 .live #mapHint button:hover,.live #nearClose:hover{color:var(--ink);background:var(--glass-4)}
-.live #nearPanel{right:0;z-index:1;width:min(340px,calc(100vw - 20px));max-height:calc(100dvh - 220px);
+.live #nearPanel{right:0;z-index:1;width:min(340px,calc(100vw - 20px));max-height:calc(100dvh - var(--ad,0px) - 220px);
   padding:10px 14px 6px;border-radius:20px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .live #nearPanel header,.live #nearPanel footer{display:flex;align-items:center;justify-content:space-between}
 .live #nearTitle{margin:0;font-size:17px}
@@ -619,7 +619,7 @@ html[data-theme=light] .rail-guide{--fill:#a35300}
   .live #mapActions{top:auto;right:auto;left:10px;bottom:calc(76px + env(safe-area-inset-bottom));gap:7px}
   .live #mapActions :is(#locate,#filmStart,#layerBtn){padding:0 12px;gap:6px}
   .live #nearPanel,.live #mapHint{top:auto;bottom:calc(100% + 10px);left:0;right:auto}
-  .live #nearPanel{max-height:calc(100svh - 300px - env(safe-area-inset-bottom))}
+  .live #nearPanel{max-height:calc(100svh - var(--ad,0px) - 300px - env(safe-area-inset-bottom))}
   .live main:has(#nearPanel:not([hidden])) .zoom,.live main:has(.music:not([hidden])) #mapActions{display:none}
   .live main:has(#nearPanel:not([hidden])) .side:not(.folded){display:none}
   .live .zoom{bottom:calc(130px + env(safe-area-inset-bottom))}
@@ -638,7 +638,7 @@ html[data-theme=light] .rail-guide{--fill:#a35300}
 }
 @media(max-height:500px){
   .live #mapHint{display:none}
-  .live #nearPanel{position:fixed;left:auto;right:10px;top:78px;bottom:auto;width:min(310px,48vw);max-height:calc(100svh - 90px)}
+  .live #nearPanel{position:fixed;left:auto;right:10px;top:78px;bottom:auto;width:min(310px,48vw);max-height:calc(100svh - var(--ad,0px) - 90px)}
   .live main:has(#nearPanel:not([hidden])) :is(.side,.zoom,.timebar,#locate,#traffic,#filmStart){display:none}
   .live #layerPanel{z-index:1}
   .live #nearList button{gap:5px;min-height:38px}
@@ -646,7 +646,7 @@ html[data-theme=light] .rail-guide{--fill:#a35300}
 .live .update-row,.live .trip-info{display:flex;align-items:center;gap:7px;justify-content:space-between}
 .live .update-row a,.live #tripShare{font-size:13px;font-weight:650;text-decoration:none;color:var(--accent);white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;background:none;border:0;padding:0 3px}
 .live #bShare{border:0;border-radius:11px;width:42px;height:44px;color:var(--ink);display:grid;place-items:center;background:var(--glass-3);flex:none}
-.live .tpanel{max-height:calc(100dvh - 124px);overflow-y:auto;overscroll-behavior:contain;background:var(--bg)}
+.live .tpanel{max-height:calc(100dvh - var(--ad,0px) - 124px);overflow-y:auto;overscroll-behavior:contain;background:var(--bg)}
 .live .rail-menu{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .live .rail-menu>*{background:var(--glass-3);color:var(--ink);text-decoration:none;border:1px solid var(--stroke);border-radius:10px;font-size:14px;font-weight:650;display:grid;place-items:center;min-height:44px}
 .live .rail-menu>*:hover,.live #bShare:hover{background:var(--glass-4)}

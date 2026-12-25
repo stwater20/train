@@ -5,7 +5,7 @@
 .live #layerBtn svg{color:var(--accent);width:18px;height:18px}
 .live #layerBtn[aria-expanded=true],.live #layerBtn:hover{border-color:var(--accent)}
 .live #layerBtn span{background:var(--fill);color:var(--accent-ink);border-radius:20px;min-width:19px;font-size:12px}
-.live #layerPanel{position:absolute;top:50px;right:0;width:335px;padding:0 15px;max-height:calc(100dvh - 170px);
+.live #layerPanel{position:absolute;top:50px;right:0;width:335px;padding:0 15px;max-height:calc(100dvh - var(--ad,0px) - 170px);
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--stroke-2);border-radius:20px;
   background:var(--glass-2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow);font-size:14px}
 .live #layerPanel header,.live #layerPanel .layerRow>label,.live .layerRail,.live .layerFilter,.live .layerResults button{display:flex;align-items:center;gap:10px}
@@ -64,19 +64,19 @@ html[data-theme=light] .live .layerRow>label i{color:#006a60}
 .live .trafficInfo span{font-variant-numeric:tabular-nums;font-size:13px}
 .live #film .filmWait:not(.busy) i{display:none}
 .live main:has(#layerPanel:not([hidden])) .note{visibility:hidden}
-.live #layerPanel{max-height:calc(100dvh - 188px)}
+.live #layerPanel{max-height:calc(100dvh - var(--ad,0px) - 188px)}
 @media(max-width:760px){
   .live main:not(.following,.boarding) #note{bottom:calc(135px + env(safe-area-inset-bottom));pointer-events:none}
   .live #layerBtn{padding:0 12px;gap:6px}
   .live #layerPanel{position:fixed;top:auto;bottom:calc(129px + env(safe-area-inset-bottom));
-    width:min(355px,calc(100vw - 20px));max-height:calc(100dvh - 244px - env(safe-area-inset-bottom));right:auto;left:10px}
+    width:min(355px,calc(100vw - 20px));max-height:calc(100dvh - var(--ad,0px) - 244px - env(safe-area-inset-bottom));right:auto;left:10px}
   .live main:has(#layerPanel:not([hidden])) .side,.live main:has(#layerPanel:not([hidden])) #empty{visibility:hidden}
   .live .layerRow input[type=search]{font-size:16px}
   .live .layerRow input[type=search]::placeholder{font-size:13px}
   .live .layerRow>label{padding:10px 0}
 }
 @media(max-height:500px){
-  .live #layerPanel{inset:70px auto auto 10px;position:fixed;max-height:calc(100dvh - 80px)}
+  .live #layerPanel{inset:70px auto auto 10px;position:fixed;max-height:calc(100dvh - var(--ad,0px) - 80px)}
   .live main{min-height:0}
   .live #side{overflow:hidden}
   .live .music .mhead{position:sticky;top:0;z-index:1;background:var(--glass-2);border-radius:12px}

@@ -106,7 +106,7 @@
 }
 @media(max-width:760px){
   .live main:has(#music:not([hidden]):not(.mini),#music.mini.has-video:not([hidden])) :is(.side,.timebar,.zoom,.empty){visibility:hidden}
-  .live:not(.is-film) main #music:not([hidden]){max-height:calc(100dvh - 138px - env(safe-area-inset-bottom));bottom:calc(12px + env(safe-area-inset-bottom));top:auto}
+  .live:not(.is-film) main #music:not([hidden]){max-height:calc(100dvh - var(--ad,0px) - 138px - env(safe-area-inset-bottom));bottom:calc(12px + env(safe-area-inset-bottom));top:auto}
   .live main:is(.boarding,.following) #music.has-video.mini{top:112px!important;bottom:auto!important;width:min(245px,80vw)}
   .live .music .mform input{font-size:16px}
 }
@@ -123,7 +123,7 @@
 .live .score output{min-width:4ch;text-align:right}
 .live .score #scorePlay{background:var(--fill);color:var(--accent-ink);font-weight:650}
 .live .tpanel .tgame + .tgame{margin-top:6px;background:var(--glass-3)}
-.live .tpanel{max-height:calc(100dvh - 120px);overflow:auto}
+.live .tpanel{max-height:calc(100dvh - var(--ad,0px) - 120px);overflow:auto}
 @media(max-width:760px){
   .live main:has(#empty:not([hidden])) .zoom{display:none}
   .live main #empty{top:calc(50% + 18px - env(safe-area-inset-bottom)/2);padding:16px;
@@ -135,7 +135,7 @@
 
 /* 電影視角保留底圖與出處，其餘面板暫時收起。 */
 .live.is-film .bar,.live.is-film main>:not(#map,#trains,#film,#music){visibility:hidden!important}
-.live.is-film main{min-height:0;height:100dvh}
+.live.is-film main{min-height:0;height:max(300px,calc(100dvh - var(--ad,0px)))}
 .live.is-film #map .maplibregl-canvas-container{pointer-events:none}
 .live.is-film .maplibregl-ctrl-bottom-right{z-index:4}
 .live #film{position:absolute;inset:0;z-index:3;color:#fffaf0;pointer-events:none;
