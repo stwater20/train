@@ -82,6 +82,8 @@
   // 起點的牌子
   const pinText=make('text',{'text-anchor':'middle',y:4.6}), pinBox=make('rect',{y:-13,height:26,rx:8}), pin=make('g',{class:'pin'},pinBox,pinText);
   pinText.textContent=say('你在這裡','You are here','現在地');
+  // 查到搭法時，沿線跑到終點的光點
+  const runner=make('g',{class:'runner'},make('circle',{r:15,class:'glow'}),make('circle',{r:7}));
   svg.append(lines,trip,labels,marks,pin);
   const pinHalf=pinText.getComputedTextLength()/2+9;
   pinBox.setAttribute('x',-pinHalf); pinBox.setAttribute('width',pinHalf*2);
@@ -136,20 +138,41 @@
 
   // ---- 每站的數字：和面板裡查到的一樣，沒有官方資料的站不標 ----
   const countBox=frame.querySelector('.atlas-count'), countNote=countBox.querySelector('p');
-  let wish='fare', values=new Map(), from=null, far=null;
+  let wish='fare', values=new Map(), from=null, far=null, routes=new Map(), late=new Set(), hours='';
   try{ if(localStorage.getItem('metroCount')==='time') wish='time'; }catch{}
   const has=kind=>[...values.values()].some(v=>v[kind]!=null);
   const mode=()=>has(wish)?wish:wish==='fare'&&has('time')?'time':wish==='time'&&has('fare')?'fare':null;
   function count(place){
     from=place;
     values=new Map();
-    for(const [name,legs] of tripsFrom(metroNetwork(),place.name)){
+    routes=tripsFrom(metroNetwork(),place.name);
+    for(const [name,legs] of routes){
       if(!legs.length) continue;
       const facts=tripFacts(legs);
       values.set(name,{fare:facts.fare?.full,time:facts.minutes});
     }
+    curfew();
     dress();
   }
+  // 晚上：現在出發已經趕不上末班車的站變暗。換別的走法還到得了就不算
+  function curfew(){
+    const {at,eve}=taipeiNow(), known=[...routes].filter(([,legs])=>legs.length&&latestFor(legs)!=null);
+    late=new Set(); hours='';
+    if(eve||!known.length||at>=390&&at<1320) return;   // 最早的一段在 22:37 截止
+    const first=Math.min(...known.map(([,legs])=>legEnds(legs[0]).first));
+    if(at>=first) for(const [name,legs] of known) if(latestFor(legs)<at&&lastTrip(from.name,name).by<at) late.add(name);
+    if(at<first||late.size===known.length){
+      late.clear();
+      hours=at<first?say('還沒發車，這一站的首班車 '+clock(first)+'。','Not running yet. First train here '+clock(first)+'.','まだ運転前です。この駅の始発は '+clock(first)+'。')
+        :say('今天的末班車都開走了，首班車 '+clock(first)+'。','The last trains have gone. First train '+clock(first)+'.','本日の終電は終了しました。始発は '+clock(first)+'。');
+    }else if(late.size) hours=say('現在 '+clock(at)+'，變暗的站已經趕不上末班車。','It is '+clock(at)+'. You can no longer reach the dimmed stops tonight.','現在 '+clock(at)+'。暗い駅には終電が間に合いません。');
+  }
+  document.addEventListener('metro:clock',()=>{
+    if(!from) return;
+    const before=hours;
+    curfew();
+    if(hours!==before) dress();
+  });
   function dress(){
     const kind=mode(), sides=detour(node=>kind&&values.get(node.place.name)?.[kind]!=null?ROUND+1:node.hub?8.5:5.5);
     for(const node of nodes.values()){
@@ -157,16 +180,18 @@
       node.num.textContent=value??'';
       node.link.classList.toggle('count',big);
       node.link.classList.toggle('here',here);
+      node.link.classList.toggle('late',late.has(node.place.name));
       node.dot.setAttribute('r',big?ROUND:node.hub?8.5:5.5);
       if(here) label(node,ROUND,pinHalf,sides.get(node)); else label(node,big?ROUND+1:node.hub?8.5:5.5,undefined,sides.get(node));
-      node.link.setAttribute('aria-label',[node.place.name,node.place.codes.map(c=>c.code).join(' '),here?pinText.textContent:value==null?'':kind==='fare'?say(value+' 元','NT$'+value,value+'元'):minuteText(value)].filter(Boolean).join(' '));
+      node.link.setAttribute('aria-label',[node.place.name,node.place.codes.map(c=>c.code).join(' '),here?pinText.textContent:value==null?'':kind==='fare'?say(value+' 元','NT$'+value,value+'元'):minuteText(value),late.has(node.place.name)&&say('末班車已過','last train has gone','終電は終了')].filter(Boolean).join(' '));
     }
     if(from) pin.setAttribute('data-at',stops[from.id].slice(0,2));
     for(const b of countBox.querySelectorAll('button')){
       b.setAttribute('aria-pressed',b.dataset.count===kind);
       b.disabled=!has(b.dataset.count);
     }
-    countNote.textContent=kind==='fare'?say('全票，單位：元。沒標數字的站，票價請查營運單位。','Adult single fare in NT$. For stops without a number, check the operator.','大人片道運賃（元）。数字のない駅は運営会社でご確認ください。')
+    countNote.classList.toggle('now',!!hours);
+    countNote.textContent=hours?hours+(late.size?say('沒有官方時刻的路線請查營運單位。',' For lines without official times, check the operator.','時刻が非公開の路線は運営会社でご確認ください。'):''):kind==='fare'?say('全票，單位：元。沒標數字的站，票價請查營運單位。','Adult single fare in NT$. For stops without a number, check the operator.','大人片道運賃（元）。数字のない駅は運営会社でご確認ください。')
       :kind==='time'?say('約幾分鐘，不含候車。沒標數字的站，時間請查營運單位。','Approximate minutes, waiting not included. For stops without a number, check the operator.','おおよその所要時間（分）。待ち時間は含みません。数字のない駅は運営会社でご確認ください。')
       :say('從這站出發的票價與時間請查營運單位。點一站可以看搭法與站數。','Check the operator for fares and times from here. Tap a stop for directions.','この駅からの運賃と時間は運営会社でご確認ください。駅を押すと乗り方を表示します。');
     pinned();
@@ -405,18 +430,27 @@
     mark(new Set(codes.map(c=>METRO.stops[c][0])),key,new Set(METRO.lines[key].services.flatMap(p=>[p[0],p.at(-1)]).map(c=>METRO.stops[c][0])));
     return codes.map(spot);
   }
+  let strokes=[];   // 這段路每一截畫出來的線，動畫照這個順序點亮
   function showTrip(legs){
     const names=new Set(), points=[];
+    strokes=[];
     for(const leg of legs){
       if(!leg.key){
-        const row=[spot(leg.from),spot(leg.to)];
-        trip.append(make('path',{d:trace(row),class:'foot'}));
+        const row=[spot(leg.from),spot(leg.to)], path=make('path',{d:trace(row),class:'foot'});
+        trip.append(path);
+        strokes.push({leg,path,stops:[]});
         names.add(METRO.stops[leg.from][0]).add(leg.name); points.push(...row);
         continue;
       }
       const row=paths[leg.key][leg.service], i=row.indexOf(leg.from), j=row.indexOf(leg.to), part=row.slice(Math.min(i,j),Math.max(i,j)+1);
-      const d=trace(part);
-      trip.append(make('path',{d,class:'case'}),make('path',{d,style:'--route:'+METRO.lines[leg.key].color}));
+      if(i>j) part.reverse();   // 從上車站畫到下車站
+      const d=trace(part), rim=make('path',{d,class:'case'}), path=make('path',{d,style:'--route:'+METRO.lines[leg.key].color});
+      trip.append(rim,path);
+      // 各站在這一截的幾分之幾，光點經過才亮
+      let run=0;
+      const stops=part.map((token,n)=>{ if(n) run+=Math.hypot(point(token)[0]-point(part[n-1])[0],point(token)[1]-point(part[n-1])[1]); return [token,run]; })
+        .filter(([token])=>typeof token==='string').map(([token,at])=>({link:nodes.get(METRO.stops[token][0]).link,at:at/run}));
+      strokes.push({leg,path,rim,stops});
       for(const token of part) if(typeof token==='string') names.add(METRO.stops[token][0]);
       points.push(...part.map(point));
     }
@@ -424,6 +458,53 @@
     nodes.get(legs.at(-1).name).link.classList.add('goal');
     return points;
   }
+  // ---- 從起點一路亮到終點：光點沿線跑，轉乘時停一下，面板的分鐘數跟著跳到總時間。只跑一次，隨時可以再點別站 ----
+  let running, finish=null;
+  function ride(legs){
+    if(calm.matches) return;
+    const total=sheet.querySelector('.trip-total b'), minutes=total&&tripFacts(legs).minutes, stations=legs.reduce((n,l)=>n+(l.stops||0),0);
+    const steps=[], whole=strokes.reduce((n,s)=>n+(s.size=s.path.getTotalLength()),0), pace=Math.min(2200,700+70*stations)/whole;
+    let sec=0;
+    strokes.forEach((stroke,i)=>{
+      const {leg}=stroke, walk=i&&leg.key&&legs[i-1].key?(changeMinutes(METRO.stops[leg.from][0])||0)*60:0;
+      if(i) steps.push({stroke,ms:380,from:sec,to:sec+=walk});
+      steps.push({stroke,ms:Math.max(280,stroke.size*pace),from:sec,to:sec+=leg.key?leg.sec||0:(leg.walk||0)*60,go:true});
+      for(const p of [stroke.rim,stroke.path]) p?.style.setProperty('visibility','hidden');
+      for(const {link,at} of stroke.stops) if(i||at) link.classList.add('ahead');
+    });
+    svg.insertBefore(runner,pin);
+    if(minutes) total.dataset.now=0;
+    const start=performance.now();
+    finish=()=>{
+      finish=null;
+      cancelAnimationFrame(running);
+      runner.remove();
+      if(total) delete total.dataset.now;
+      for(const {path,rim,stops} of strokes){
+        for(const p of [rim,path]) if(p){ p.style.visibility=''; p.style.strokeDasharray=''; }
+        for(const {link} of stops) link.classList.remove('ahead');
+      }
+    };
+    // 走到 e（0 到 1）：線亮到這裡，經過的站也亮
+    const light=({path,rim,stops,size},e)=>{
+      for(const p of [rim,path]) if(p){ p.style.visibility=''; if(rim) p.style.strokeDasharray=e<1?size*e+' '+size*2:''; }
+      for(const {link,at} of stops) if(at<=e+.001) link.classList.remove('ahead');
+    };
+    const tick=now=>{
+      let left=now-start, i=0;
+      while(i<steps.length&&left>=steps[i].ms){ if(steps[i].go) light(steps[i].stroke,1); left-=steps[i++].ms; }
+      if(i===steps.length) return finish();
+      const {stroke,ms,from,to,go}=steps[i], t=Math.max(0,left/ms), e=go?t*t*(3-2*t):0, {x,y}=stroke.path.getPointAtLength(stroke.size*e);
+      if(go) light(stroke,e);
+      runner.style.setProperty('--route',stroke.leg.key?METRO.lines[stroke.leg.key].color:'var(--muted)');
+      // 停著轉乘時光暈放大一下，看得出在這裡換車
+      runner.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(Math.max(1,.75/view.k)*(go?1:1+.5*Math.sin(Math.PI*t))).toFixed(3)})`);
+      if(minutes) total.dataset.now=Math.min(minutes,Math.round((from+(to-from)*(go?e:t))/60));
+      running=requestAnimationFrame(tick);
+    };
+    tick(start);
+  }
+
   // 縮小看長途時，起訖與轉乘站若排在一起，後面那個名字改放線的另一側
   function untangle(legs){
     const k=goalK*Math.max(1,13/size/goalK), drawn=[];
@@ -436,6 +517,7 @@
   }
   function show(now){
     const {from:start,trip:legs,line,at}=window.metroView;
+    finish?.();
     const shifted=start&&start!==from;
     if(shifted) count(start);
     trip.replaceChildren();
@@ -443,7 +525,7 @@
     const points=legs?.length?showTrip(legs):line?showLine(line):null;
     if(points){
       if(line||now||!seen(points)){ settle=quick=>fit(points,quick); settle(now); }
-      if(legs) untangle(legs);
+      if(legs){ untangle(legs); ride(legs); }
       return;
     }
     mark(null);

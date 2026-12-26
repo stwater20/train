@@ -10,7 +10,7 @@ import japan
 import japan_collection
 import photo_credits
 from metro import BY_NAME, brand, LINES, station_path, slug
-from metro_fares import pairs, fare, trip, minutes
+from metro_fares import pairs, fare, trip, minutes, DATA as TRTC
 from metro_spots import SPOTS
 from build_pages import ROOT, SITE, PATHS, ROUTE_KEYS, page_path
 from live_page import load_stations, st_path
@@ -211,6 +211,12 @@ def main():
         assert f"<h2>{spot['title']}</h2>" in html, path
         target = re.search(r'href="(https://www.google.com/maps/search/[^"]+)"',html)
         assert target and (spot['place'] or name) in parse_qs(urlparse(unescape(target[1])).query)['query'][0], path
+        # 首末班車：有官方時刻的方向全部列出來，沒有的路線寫明去哪裡查
+        for key,code in BY_NAME[name]:
+            part=html.split(f'id="line-{key}"')[1].split('</section>')[0]
+            want=[t for e in {s[i] for s in LINES[key]['services'] if code in s for i in (0,-1)} for t in [TRTC['ends'].get(f'{code}|{e}')] if t]
+            assert sorted(re.findall(r'<span>首班 (.*?)</span><b>末班 (.*?)</b>',part))==sorted(map(tuple,want)), (path,key)
+            assert want or LINES[key]['planned'] or '首末班車時間請查<a href="http' in part, (path,key)
     # 票價頁：標題的金額與時間要和官方資料算出來的一致
     for a,b in pairs():
         html=(root/f'metro/fare/{slug(a)}-{slug(b)}/index.html').read_text(encoding='utf-8')

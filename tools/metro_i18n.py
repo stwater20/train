@@ -1,5 +1,5 @@
 """Metro place names, line guides and fare text. Keep the same network and prices."""
-from metro import BY_NAME, STATIONS, LINES, NOTES, SPOTS, station_title, station_path, slug, terminals
+from metro import BY_NAME, STATIONS, LINES, NOTES, SPOTS, station_title, station_path, slug, terminals, bounds
 from metro_fares import pairs, trip, minutes, fare, DATA as FARES
 from i18n import DATA, json, read, render, re, compact, write
 from functools import lru_cache
@@ -31,7 +31,7 @@ class Metro:
         labels=read('metro-highlights',lang)
         assert set(labels)=={slug(n) for n in SPOTS}
         self.pages={}
-        self.pages['/metro/']=('Taipei Metro map with fares and travel times','Tap a station to see how to get there, the fare and the minutes. One map for Taipei Metro, the Circular Line, light rail and Taoyuan Airport MRT, and you can drive every section in 3D.') if en else ('台北MRT路線図・運賃・所要時間','駅を押すだけで乗り方、運賃、所要時間がわかる路線図です。台北MRT、環状線、ライトレール、桃園空港線を一枚に収録。どの区間も3Dで運転できます。')
+        self.pages['/metro/']=('Taipei Metro map with fares and travel times','Tap a station to see how to get there, the fare, the minutes and the last train. One map for Taipei Metro, the Circular Line, light rail and Taoyuan Airport MRT, and you can drive every section in 3D.') if en else ('台北MRT路線図・運賃・所要時間','駅を押すだけで乗り方、運賃、所要時間、終電がわかる路線図です。台北MRT、環状線、ライトレール、桃園空港線を一枚に収録。どの区間も3Dで運転できます。')
         net=json.loads((root/'js/metro-network.js').read_text().split('const METRO = ')[1].rstrip(';\n'))
         net.update(notes={},spots={},aliases={})
         for row in (DATA/'metro-lines.txt').read_text().splitlines():
@@ -70,7 +70,9 @@ class Metro:
             else:
                 note=desc=f'{name} ({codes}) is a planned Keelung Metro station. It is not open to passengers. The station name and number may change.' if en else f'{station}（{codes}）は基隆MRTの計画駅です。未開業で、駅名や駅番号は変更される場合があります。'
             net['notes'][name]=t[NOTES[n]]=note
-            self.pages[station_path(n)]=(f'{station} ({codes}) – {lines}'+('' if active else ' · planned' if en else '・未開業'),desc)
+            ends=[f'{names[STATIONS[e]]} {last}' for k,c in active for e,first,last in bounds(k,c)]
+            if ends: desc=('Last trains: '+', '.join(ends)+'. ' if en else '終電：'+'、'.join(e.replace(' ','方面 ') for e in ends)+'。')+desc
+            self.pages[station_path(n)]=(f'{station} ({codes}) – {lines}'+((' · last trains' if en else '・始発と終電') if ends else '' if active else ' · planned' if en else '・未開業'),desc)
             for k,c in connections: t[c+'　'+station_title(n)]=c+'　'+station
             t['步行至'+station_title(n)]=f'Walk to {station}' if en else station+'まで徒歩'
             t[f'從{station_title(n)}到淡水信義線各站的票價與時間']=f'Red Line fares and journey times from {name}' if en else station+'発の淡水信義線運賃と所要時間'
@@ -99,6 +101,9 @@ class Metro:
         if s.startswith('從') and '的捷運距離' in s:
             km,f,d=re.search(r'距離 ([\d.]+) 公里，單程票 (\d+) 元，.*?為 (\d+) 元',s).groups()
             return f'This {km} km ride costs NT${f} each way. Eligible senior, disability, companion and Taipei or New Taipei child cards pay NT${d}.' if en else f'距離は{km}kmで、片道{f}台湾ドルです。対象の敬老・障害者・同伴者カードや台北市・新北市の児童割引は{d}台湾ドルです。逆方向も同額です。'
+        if s.startswith(('首班 ','末班 ')): return ({'首':'First ','末':'Last '} if en else {'首':'始発 ','末':'終電 '})[s[0]]+s[3:]
+        if s.startswith('（') and '更新），跨年夜' in s:
+            return f' (updated {s[1:11]}). Check official notices for New Year’s Eve and other extended service.' if en else f'（{s[1:11]}更新）。大晦日などの延長運転は公式のお知らせをご確認ください。'
         if s.startswith('），'):
             return f'), updated {s[2:12]}. Check Taipei Metro for changes.' if en else f'）、{s[2:12]}更新。最新の案内は台北MRTでご確認ください。'
         if s.startswith('約 '): return ('≈ '+s[2:].replace(' 分',' min')) if en else s.replace(' ','')

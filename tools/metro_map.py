@@ -2,7 +2,7 @@
 
 路網圖是示意圖，不照比例。每條線寫成一串：站碼，或 @x,y 的轉角。
 L 是每站的位置與站名方向（八方位）。站名文字由頁面依語言畫上去，這裡只放座標。
-時間、票價來自 tools/data/trtc.json（臺北捷運公司開放資料，環狀線也有逐站時間）；
+時間、票價、首末班車來自 tools/data/trtc.json（臺北捷運公司開放資料，環狀線也有逐站時間）；
 沒有逐站時間的路線不放數字，頁面只列站數，不自行估算。
 """
 import json
@@ -141,7 +141,34 @@ def timing(slug):
             assert full % 5 == 0 and 20 <= full <= 65 and half * 5 == full * 2, (a, b, full, half)
             fares += str(full // 5 - 4)
     return dict(updated=DATA['updated'], rides=rides, order=[slug(n) for n in order], fares=fares,
-                walk={slug(n): m for n, m in DATA['walk'].items()})
+                walk={slug(n): m for n, m in DATA['walk'].items()}, ends=ends())
+
+
+def ends():
+    """每條直通路徑各站的首班與末班（分鐘，過了午夜接著算）：[去程首班, 去程末班, 回程首班, 回程末班]。終點是 0。"""
+    def at(text):
+        h, m = map(int, text.split(':'))
+        return h * 60 + m + (1440 if h < 4 else 0)
+    out, used = {}, set()
+    for key, line in LINES.items():
+        rows = []
+        for service in line['services']:
+            row = []
+            for path in (service, service[::-1]):
+                keys = [f'{c}|{path[-1]}' for c in path[:-1]]
+                if not all(k in DATA['ends'] for k in keys):
+                    break
+                used |= set(keys)
+                first, last = ([at(DATA['ends'][k][i]) for k in keys] + [0] for i in (0, 1))
+                assert last[:-1] == sorted(last[:-1]) and all(1410 < t < 1530 for t in last[:-1]), (key, path[-1], last)
+                row += [r if path is service else r[::-1] for r in (first, last)]
+            if len(row) == 4:
+                rows.append(row)
+        assert len(rows) in (0, len(line['services'])), key
+        if rows:
+            out[key] = rows
+    assert used == set(DATA['ends']), set(DATA['ends']) - used
+    return out
 
 
 def scripts(root, slug):

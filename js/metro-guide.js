@@ -276,9 +276,113 @@ function tripFacts(trip){
     fare:trip.every(l=>TRTC.includes(l.key))?metroFare(METRO.stops[trip[0].from][0],trip.at(-1).name):null};
 }
 
-// ---- 路線規劃 ----
 let metroGraph;
 const metroNetwork=()=>metroGraph||=routeGraph();
+
+// ---- 首末班車：官方各站首末班時刻，轉乘時一段一段往回推。沒有公開時刻的路線不猜 ----
+const clock=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m)%60).padStart(2,'0');
+// 台灣現在幾點幾分，不管使用者在哪個時區。凌晨四點前接著前一天算，00:10 是 1450。
+// eve：跨年夜，12/31 早上六點到元旦早上六點整夜行駛，新北投與小碧潭支線除外
+function taipeiNow(){
+  const now=Date.now()+288e5, d=new Date(now), m=d.getUTCHours()*60+d.getUTCMinutes(), e=new Date(now-216e5);
+  return {at:m<240?m+1440:m,eve:e.getUTCMonth()===11&&e.getUTCDate()===31};
+}
+const allNight=trip=>taipeiNow().eve&&!trip.some(l=>['r22a','g03a'].includes(l.key));
+// 深夜的官方班距（分）：主線 12，新北投支線 15，小碧潭支線 20
+const LATE_GAP={r22a:15,g03a:20};
+const legHours=new Map();
+// 一段車的首班、末班，以及末班車最晚幾點到（末班車會在轉乘站等人，到站時間看前一站的末班）。
+// 共線區間兩個方向的車都能搭，取較早的首班與較晚的末班
+function legEnds(leg){
+  const id=leg.from+leg.to, rows=METRO_TIME.ends[leg.key];
+  if(!rows) return null;
+  if(legHours.has(id)) return legHours.get(id);
+  let best=null;
+  METRO.lines[leg.key].services.forEach((path,s)=>{
+    const i=path.indexOf(leg.from), j=path.indexOf(leg.to);
+    if(i<0||j<0) return;
+    const [first,last]=j>i?rows[s]:rows[s].slice(2), before=j>i?j-1:j+1, ride=rideSeconds(leg.key,s,i,j)/60;
+    const arrive=Math.max(last[i]+ride,last[before]+rideSeconds(leg.key,s,before,j)/60);
+    best={first:Math.min(first[i],best?.first??Infinity),...(best?.last>=last[i]?{last:best.last,arrive:best.arrive}:{last:last[i],arrive}),ride};
+  });
+  legHours.set(id,best);
+  return best;
+}
+// 要在 by 以前到下一段的月台，這一段最晚幾點要在月台上。趕不上末班車的那一班，就要多留一個班距
+function boardBy(leg,by){
+  const ends=legEnds(leg), gap=LATE_GAP[leg.key]||12;
+  return ends.arrive<=by?ends.last:Math.min(ends.last-gap,by-ends.ride-gap);
+}
+const changeGap=name=>changeMinutes(name)??5;
+function latestFor(trip){
+  let by=Infinity;
+  for(let i=trip.length-1;i>=0;i--){
+    if(!trip[i].key||!legEnds(trip[i])) return null;
+    by=boardBy(trip[i],by)-(i?changeGap(METRO.stops[trip[i].from][0]):0);
+  }
+  return by;
+}
+// 原本的搭法趕不上了，還有沒有別的走法：從終點往回找，每一站最晚還能上車的時間
+const lastRoutes=new Map();
+// 同一條線同方向下車再上車，坐的還是同一班，不算另一種走法
+const sameTrain=(a,b)=>a.key===b?.key&&METRO.lines[a.key].services.some(p=>(p.indexOf(a.to)-p.indexOf(a.from))*(p.indexOf(b.to)-p.indexOf(b.from))>0&&[a.from,a.to,b.to].every(c=>p.includes(c)));
+let ridesInto;
+function lastTrip(origin,destination){
+  if(!lastRoutes.has(destination)){
+    if(!ridesInto){
+      ridesInto=new Map();
+      for(const [start,edges] of metroNetwork()) for(const leg of edges) if(leg.key&&METRO_TIME.ends[leg.key]){
+        if(!ridesInto.has(leg.name)) ridesInto.set(leg.name,[]);
+        ridesInto.get(leg.name).push([start,leg]);
+      }
+    }
+    const found=new Map([[destination,{by:Infinity,trip:[]}]]), open=new Set([destination]);
+    const later=(a,b)=>!b||a.by>b.by||a.by===b.by&&a.trip.length<b.trip.length;
+    while(open.size){
+      let name;
+      for(const n of open) if(name===undefined||later(found.get(n),found.get(name))) name=n;
+      open.delete(name);
+      const {by,trip}=found.get(name), need=trip.length?by-changeGap(name):by;
+      for(const [start,leg] of ridesInto.get(name)||[]){
+        if(sameTrain(leg,trip[0])) continue;
+        const way={by:boardBy(leg,need),trip:[leg,...trip]};
+        if(later(way,found.get(start))){ found.set(start,way); open.add(start); }
+      }
+    }
+    lastRoutes.set(destination,found);
+  }
+  return lastRoutes.get(destination).get(origin);
+}
+// 晚上倒數，過了就直說，清晨改寫首班車。change：要轉乘，時間是往回推的
+function lastCall(by,first,change){
+  const {at}=taipeiNow(), left=Math.floor(by)-at;
+  if(at<first) return {state:'early',text:say('首班車 '+clock(first),'First train '+clock(first),'始発 '+clock(first))};
+  if(left<0) return {state:'gone',text:say('末班車已過','Last train has gone','終電は終了'),more:say('首班 '+clock(first),'First '+clock(first),'始発 '+clock(first))};
+  return {state:left<=60?'soon':'',text:change?say('最晚 '+clock(by)+' 上車','Board by '+clock(by),clock(by)+'までに乗車'):say('末班車 '+clock(by),'Last train '+clock(by),'終電 '+clock(by)),
+    more:left<=60?say('剩 '+left+' 分',left+' min left','あと'+left+'分'):null};
+}
+// 每分鐘報時一次，畫面上的末班車跟著更新
+let minute=taipeiNow().at;
+setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.dispatchEvent(new CustomEvent('metro:clock')); } },5000);
+
+// 車站頁：每個方向的末班車
+(()=>{
+  const rows=[...document.querySelectorAll('.ends[data-last]')];
+  if(!rows.length) return;
+  const show=()=>{
+    for(const row of rows){
+      const all=allNight([{key:row.dataset.key}]), {state,more}=all?{state:'soon',more:say('今晚整夜行駛','all night tonight','今夜は終夜運転')}:lastCall(Number(row.dataset.last),Number(row.dataset.first));
+      const live=state==='gone'||state==='soon';
+      row.className='ends'+(live?' '+state:'');
+      row.querySelector('i')?.remove();
+      if(live) row.append(el('i','',state==='gone'?say('已過','gone','終了'):more));
+    }
+  };
+  show();
+  document.addEventListener('metro:clock',show);
+})();
+
+// ---- 路線規劃 ----
 (()=>{
   const planner=document.querySelector('#planner');
   if(!planner) return;
@@ -386,8 +490,15 @@ const metroNetwork=()=>metroGraph||=routeGraph();
     if(a===b) return hub?about(a):message(say('起點與終點相同。','Start and destination are the same.','出発駅と到着駅が同じです。'));
     if(hub) start(a);
     const best=planMetro(metroNetwork(),a.name,b.name), direct=planMetro(metroNetwork(),a.name,b.name,2400);
-    const trips=[best];
-    if(direct.filter(l=>l.key).length<best.filter(l=>l.key).length) trips.push(direct);
+    const trips=[[say('建議','Suggested','おすすめ'),best]];
+    if(direct.filter(l=>l.key).length<best.filter(l=>l.key).length) trips.push([say('少轉乘','Fewer changes','乗換少なめ'),direct]);
+    // 夜深了：建議的搭法趕不上時，先給還到得了的走法
+    const {at}=taipeiNow(), usual=trips.map(([,t])=>latestFor(t));
+    if(usual[0]!=null&&usual[0]<at&&!allNight(best)){
+      const late=lastTrip(a.name,b.name);
+      if(usual[1]>=at) trips.reverse();
+      else if(late.by>=at) trips.unshift([say('還趕得上','Still running','まだ間に合う'),late.trip]);
+    }
     store.set('metroRecent',[[a.id,b.id],...store.get('metroRecent').filter(r=>r[0]!==a.id||r[1]!==b.id)].slice(0,5));
     result.classList.remove('open');
     draw(trips,0,a,b);
@@ -413,7 +524,7 @@ const metroNetwork=()=>metroGraph||=routeGraph();
   const stationPage=place=>anchor('plain',pageOf(place),say('車站頁','Station page','駅ページ'));
 
   function draw(trips,index,a,b){
-    const trip=trips[index], facts=tripFacts(trip), rides=trip.filter(l=>l.key);
+    const trip=trips[index][1], facts=tripFacts(trip), rides=trip.filter(l=>l.key);
     const total=el('div','trip-total');
     if(facts.minutes) total.append(...say(['約 ',el('b','',String(facts.minutes)),' 分鐘'],['about ',el('b','',String(facts.minutes)),' min'],['約',el('b','',String(facts.minutes)),'分']));
     else total.append(el('b','',stopText(facts.stops)));
@@ -421,12 +532,22 @@ const metroNetwork=()=>metroGraph||=routeGraph();
     if(facts.fare) chips.append(el('li','',say('全票 '+facts.fare.full+' 元','NT$'+facts.fare.full,facts.fare.full+'元'),el('small','',say('優惠 '+facts.fare.half+' 元','Concession NT$'+facts.fare.half,'割引 '+facts.fare.half+'元'))));
     if(facts.minutes&&facts.stops) chips.append(el('li','',stopText(facts.stops)));
     if(rides.length) chips.append(el('li','',changeText(facts.changes)));
+    const by=latestFor(trip), late=by!=null&&el('li','late');
+    if(late){
+      late.fill=()=>{
+        const {state,text,more}=allNight(trip)?{state:'',text:say('跨年夜整晚有車','Trains all night (New Year’s Eve)','大晦日は終夜運転')}:lastCall(by,legEnds(trip[0]).first,trip.length>1);
+        late.className='late '+state;
+        late.replaceChildren(...[text,more&&el('small','',more)].filter(Boolean));
+      };
+      late.fill();
+      chips.append(late);
+    }
     const go=rides[0]&&driveButton(rides.length>1?say('開第一段車','Drive first leg','最初の区間を運転'):say('開這段車','Drive this trip','この区間を運転'),driveTo(rides[0].key,rides[0].from,rides[0].to));
     const legs=el('ol','trip-legs');
     trip.forEach((leg,i)=>{
       const row=el('li',leg.key?'ride':'on-foot'), start=METRO.stops[leg.from][0];
       if(leg.key){
-        const line=METRO.lines[leg.key], codes=legCodes(leg);
+        const line=METRO.lines[leg.key], codes=legCodes(leg), ends=legEnds(leg);
         const change=i&&trip[i-1].key?changeMinutes(start):null;
         const known=change!=null&&METRO_TIME.rides[leg.key]&&METRO_TIME.rides[trip[i-1].key];
         row.style.setProperty('--route',line.color);
@@ -434,7 +555,8 @@ const metroNetwork=()=>metroGraph||=routeGraph();
           i>0&&trip[i-1].key&&el('small','',known?say('轉乘步行約 '+change+' 分','Change here, about '+change+' min on foot','乗換 徒歩約'+change+'分'):say('在這裡轉乘','Change here','ここで乗り換え'))));
         const more=el('details','',el('summary','',stopText(leg.stops)+(leg.sec!=null?say('，',', ','、')+minuteText(inMinutes(leg.sec)):'')),
           el('ol','',...codes.slice(1).map(c=>el('li','',el('small','',c),stationLink(c)))));
-        row.append(el('div','run',el('strong','',line.name),el('span','',say('往'+legBound(leg),'To '+legBound(leg),legBound(leg)+'方面')),more,
+        row.append(el('div','run',el('strong','',line.name),el('span','',say('往'+legBound(leg),'To '+legBound(leg),legBound(leg)+'方面')),
+          ends&&el('span','hours',say('首班 '+clock(ends.first)+'　末班 '+clock(ends.last),'First '+clock(ends.first)+' · last '+clock(ends.last),'始発 '+clock(ends.first)+'　終電 '+clock(ends.last))),more,
           leg!==rides[0]&&anchor('start',driveTo(leg.key,leg.from,leg.to),say('開這段','Drive this leg','この区間を運転'))));
       }else{
         row.append(el('div','halt',el('b','badge foot',leg.from),stationLink(leg.from),
@@ -445,8 +567,8 @@ const metroNetwork=()=>metroGraph||=routeGraph();
     const last=trip.at(-1), arrive=el('li','arrive',el('div','halt',last.key?lineBadge(last.key,last.to):el('b','badge foot',last.to),stationLink(last.to)));
     if(last.key) arrive.style.setProperty('--route',METRO.lines[last.key].color);
     legs.append(arrive);
-    const tabs=trips.length>1&&el('div','trip-tabs',...trips.map((t,i)=>{
-      const f=tripFacts(t), b1=button('',i?say('少轉乘','Fewer changes','乗換少なめ'):say('建議','Suggested','おすすめ'),()=>draw(trips,i,a,b));
+    const tabs=trips.length>1&&el('div','trip-tabs',...trips.map(([label,t],i)=>{
+      const f=tripFacts(t), b1=button('',label,()=>draw(trips,i,a,b));
       if(f.minutes) b1.append(el('small','',minuteText(f.minutes)));
       b1.setAttribute('aria-pressed',i===index);
       return b1;
@@ -462,12 +584,16 @@ const metroNetwork=()=>metroGraph||=routeGraph();
     const note=facts.minutes?(gap?say('時間含行車與停站，不含候車，也不含'+gap+'的轉乘步行（官方未公布）。','Includes running and dwell, not waiting or the transfer walk at '+gap+', which is not published.','走行と停車を含み、待ち時間と'+gap+'の乗換徒歩（非公表）は含みません。')
         :say('時間含行車、停站與轉乘步行，不含候車。','Includes running, dwell and transfer walks, not waiting.','走行・停車・乗換徒歩を含み、待ち時間は含みません。'))+say('資料：臺北捷運公司，'+METRO_TIME.updated+'。',' Data: Taipei Metro, '+METRO_TIME.updated+'.','資料：台北MRT、'+METRO_TIME.updated+'。')
       :say('這段路包含沒有公開逐站時間的路線（機捷以普通車計），只列站數。票價請查營運單位。','Part of this trip has no published stop-to-stop times (Airport MRT counted as Commuter service), so only stops are listed. Check the operators for fares.','一部の路線は駅間所要時間が公開されていないため、駅数のみ表示します（空港線は各駅停車）。運賃は各社でご確認ください。');
+    const lastNote=by!=null&&taipeiNow().eve?say('跨年夜北捷整晚行駛，新北投與小碧潭支線除外，班次以官方公告為準。',' Taipei Metro runs all night on New Year’s Eve, except the Xinbeitou and Xiaobitan branches. Check official notices.','大晦日は終夜運転です（新北投・小碧潭支線を除く）。運行は公式のお知らせをご確認ください。')
+      :by==null?say('首末班車時間也請查各營運單位。',' Check the operators for first and last trains too.','始発・終電も各社でご確認ください。')
+      :trip.length>1?say('最晚上車時間由官方末班車時刻往回推，已算轉乘步行與深夜班距，請再提早一點。',' The latest boarding time is worked back from official last trains, with transfer walks and late-night gaps. Leave a little earlier.','乗車期限は公式の終電時刻から、乗換徒歩と深夜の運転間隔を含めて逆算しています。余裕をもってお出かけください。')
+      :say('首末班車是官方時刻，請提早到站。',' First and last trains are official times. Arrive early.','始発・終電は公式時刻です。余裕をもってお越しください。');
     const actions=hub?el('div','trip-actions',button('plain',say('改從這站出發','Start from here','この駅から出発'),()=>{ start(b); reset(); }),stationPage(b),copy)
       :el('div','trip-actions',anchor('plain',guideLanguage.path('/metro/')+'?'+new URLSearchParams(shared),say('在路網圖上看','Show on the map','路線図で見る')),copy);
     const more=hub&&button('plain unfold','',()=>{ result.classList.toggle('open'); fold(); });
     const fold=()=>{ const on=result.classList.contains('open'); more.textContent=on?say('收起','Less','閉じる'):say('逐站搭法','All stops','駅ごとの案内'); more.setAttribute('aria-expanded',on); };
     if(more) fold();
-    show('trip',el('h2','',a.name+' → '+b.name),[total,chips,el('div','trip-go',go,more)],[tabs,legs,hub&&postcard(b),actions,el('p','',note)],{trip});
+    show('trip',el('h2','',a.name+' → '+b.name),[total,chips,el('div','trip-go',go,more)],[tabs,legs,hub&&postcard(b),actions,el('p','',note+lastNote)],{trip});
   }
   // 點到起點自己，或尚未通車的規劃站
   function about(place){
@@ -506,6 +632,7 @@ const metroNetwork=()=>metroGraph||=routeGraph();
     if(window.metroView.line===card.dataset.line) reset(); else aboutLine(card.dataset.line);
   };
 
+  document.addEventListener('metro:clock',()=>result.querySelector('.late')?.fill());
   planner.onsubmit=event=>{ event.preventDefault(); close(); run(true); };
   document.addEventListener('metro:pick',({detail})=>{
     document.activeElement?.blur?.();

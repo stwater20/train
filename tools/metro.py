@@ -7,10 +7,10 @@ from urllib.parse import urlencode
 
 from metro_data import STATIONS, LINES, NOTES, WALK
 from metro_spots import SPOTS
-from metro_fares import build_fares, ORDER as FARE_STOPS
+from metro_fares import build_fares, ORDER as FARE_STOPS, DATA as TRTC
 from metro_map import scripts as map_scripts, timing
 
-VERSION = '2026122706'
+VERSION = '2026122707'
 SCENE_VERSION = '2026121706'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator', 'ja':'台北・新北・基隆・桃園のMRT路線案内'}
 BY_NAME = {n:[] for n in NOTES}
@@ -160,7 +160,7 @@ def atlas():
     """整個第一畫面：路網圖鋪滿，左上是起訖與結果，下緣是路線。圖由 js/metro-atlas.js 畫。"""
     tool = lambda name,label,glyph,extra='': f'<button type="button" data-zoom="{name}" aria-label="{label}" title="{label}"{extra}>{icon(glyph)}</button>'
     return f'''<section class="chart" id="map">
-      <div class="desk"><h1>捷運路線圖與票價</h1><p>點一個車站，看怎麼去、多少錢。</p>{planner()}
+      <div class="desk"><h1>捷運路線圖與票價</h1><p>點一個車站，看怎麼去、多少錢、末班車幾點。</p>{planner()}
       <div id="itinerary" aria-live="polite"></div></div>
       <div class="atlas" tabindex="0" role="group" aria-label="捷運路網圖，方向鍵移動、加減鍵縮放">
         <svg></svg>
@@ -193,6 +193,7 @@ def hub():
 
 
 TIMED = timing(slug)['rides']   # 有官方逐站時間的路線
+ENDED = timing(slug)['ends']    # 有官方首末班時刻的路線
 
 
 def line_nav(key):
@@ -256,6 +257,31 @@ def line_page(key):
       {origins or '<small>選擇站名查看轉乘與周邊</small>'}</div>{tracks}{TIME_NOTE if origins else ''}{sources([key])}</section></div></div>'''
 
 
+ENDS_NOTE = f'''<p class="fine">首末班車取自<a href="{TRTC['endsSource']['url']}">臺北捷運公司開放資料</a>（{TRTC['endsUpdated']} 更新），跨年夜等加班日以官方公告為準。</p>
+      '''
+
+
+def bounds(key,code):
+    """這一站往每個終點的車：[(終點站碼, 首班, 末班)]，沒有開放資料的路線是空的。"""
+    ends=dict.fromkeys(e for s in LINES[key]['services'] if code in s for e in (s[-1],s[0]) if e!=code)
+    return [(e,*TRTC['ends'][f'{code}|{e}']) for e in ends if f'{code}|{e}' in TRTC['ends']]
+
+
+def last_words(active):
+    """搜尋結果摘要裡的末班車"""
+    rows=[f'往{STATIONS[e]} {last}' for k,c in active for e,first,last in bounds(k,c)]
+    return '末班車'+'、'.join(rows)+'。' if rows else ''
+
+
+def last_trains(key,code,end):
+    """往 end 方向的首末班車；沒有開放資料的路線寫明去哪裡查，不自己猜。"""
+    if f'{code}|{end}' in TRTC['ends']:
+        first,last=TRTC['ends'][f'{code}|{end}']
+        minutes=[int(t[:2])*60+int(t[3:])+(1440 if int(t[:2])<4 else 0) for t in (first,last)]
+        return f'<p class="ends" data-key="{key}" data-first="{minutes[0]}" data-last="{minutes[1]}"><span>首班 {first}</span><b>末班 {last}</b></p>'
+    return ''
+
+
 def directions(key,code):
     line=LINES[key]
     links={}
@@ -269,13 +295,14 @@ def directions(key,code):
             near,end=STATIONS[path[1]],STATIONS[path[-1]]
             text='試駕' if line['planned'] else '開這段'
             links[end]=f'''<div class="direction"><div><strong>往{end}</strong>
-             <small>下一站　<a href="{station_path(near)}#{key}">{near}</a>　·　距終點 {len(path)-1} 站</small></div>
+             <small>下一站　<a href="{station_path(near)}#{key}">{near}</a>　·　距終點 {len(path)-1} 站</small>{last_trains(key,code,path[-1])}</div>
              <a class="start" href="{drive(key,code,path[-1])}">{icon('train')}{text}</a></div>'''
     status='（規劃中）' if line['planned'] else ''
+    ask='' if line['planned'] or 'class="ends"' in ''.join(links.values()) else f'<p class="ask">首末班車時間請查<a href="{line["source"][1]}">{line["source"][0]}</a></p>'
     return f'''<section class="directions" id="line-{key}" style="--route:{line['color']}">
       <div class="headrow"><h2>{pill(key)}{line['name']}{status}</h2>
       <a href="/metro/{key}/">全線站序</a></div>
-      {''.join(links.values())}<div class="note">{icon('info')}<span>{line['tip']}</span></div></section>'''
+      {''.join(links.values())}{ask}<div class="note">{icon('info')}<span>{line['tip']}</span></div></section>'''
 
 
 def neighbor(key,code,step):
@@ -329,7 +356,7 @@ def station_page(name):
       </div><div class="sign-rail"></div></section>
       <div class="wrap split station-layout"><article>{feature(name)}<div class="ways">{ways}</div></article>{plan}
       <div class="stops">{''.join(directions(k,c) for k,c in pairs)}
-      <p>模擬遊戲採用縮短的站距與示意場景。實際行程請以官方資訊為準。</p>
+      {ENDS_NOTE if any(k in ENDED for k,c in pairs) else ''}<p>模擬遊戲採用縮短的站距與示意場景。實際行程請以官方資訊為準。</p>
       {sources(k for k,c in pairs)}</div></div>'''
 
 
@@ -378,7 +405,7 @@ def build_metro(root, site, src):
 ''')
 
     page('/metro/','台北捷運路線圖、票價與乘車時間｜新北捷運、桃園機捷',
-         '點一個車站就知道怎麼搭、多少錢、約幾分鐘。台北捷運、環狀線、淡海與安坑輕軌、三鶯線與桃園機捷都在同一張路線圖，每一段還能自己開 3D 模擬列車。',
+         '點一個車站就知道怎麼搭、多少錢、約幾分鐘、末班車幾點。台北捷運、環狀線、淡海與安坑輕軌、三鶯線與桃園機捷都在同一張路線圖，每一段還能自己開 3D 模擬列車。',
          hub(),[],{'@type':'CollectionPage','name':'捷運路線圖與票價','mainEntity':{'@type':'ItemList','itemListElement':[
              {'@type':'ListItem','position':i+1,'name':line['name'],'url':f'{site}/metro/{key}/'} for i,(key,line) in enumerate(LINES.items())]}})
     for key,line in LINES.items():
@@ -397,10 +424,10 @@ def build_metro(root, site, src):
         title = station_title(name)
         lines = '、'.join(LINES[k]['name'] for k,c in active or pairs)
         codes = ' / '.join(dict.fromkeys(c for k,c in active or pairs))
-        heading = title+' '+codes+'｜'+lines+('行車方向與轉乘' if active else '規劃站點（尚未通車）')
+        heading = title+' '+codes+'｜'+lines+(('首末班車與轉乘' if any(k in ENDED for k,c in active) else '行車方向與轉乘') if active else '規劃站點（尚未通車）')
         k = pairs[0][0]
         teaser = SPOTS[name]['title']+'。' if active else ''
-        page(path,heading,heading+'。'+teaser+NOTES[name],station_page(name),[(LINES[k]['name'],f'/metro/{k}/'),(title,path)],
+        page(path,heading,heading+'。'+last_words(active)+teaser+NOTES[name],station_page(name),[(LINES[k]['name'],f'/metro/{k}/'),(title,path)],
              {'@type':'SubwayStation' if active else 'WebPage','name':title if active else heading,'identifier':codes})
 
     build_fares(page, station_path, station_title, slug, drive, icon, pill, brand)

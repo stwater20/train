@@ -11,7 +11,8 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
   const browser=await chromium.launch({channel:'chrome',headless:true});
   const errors=[];
   const open=async(path,options={})=>{
-    const context=await browser.newContext({locale:'zh-TW',viewport:{width:1280,height:900},...options});
+    const context=await browser.newContext({locale:'zh-TW',viewport:{width:1280,height:900},reducedMotion:'reduce',...options});
+    if(options.now) await context.addInitScript(at=>{ const real=Date.now, gap=Date.parse(at)-real(); Date.now=()=>real()+gap; },options.now);
     const page=await context.newPage();
     page.on('pageerror',e=>errors.push(path+' '+e));
     await page.goto(base+path);
@@ -177,6 +178,62 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
         assert.deepEqual(clash,[],lang||'zh');
       }
       return 'fares, minutes, one tap, drag, full screen, lines, planned, labels';
+    },
+    async 末班車(){
+      const say=(page,to)=>page.evaluate(name=>{ document.dispatchEvent(new CustomEvent('metro:pick',{detail:{name}})); return document.querySelector('.trip-facts .late')?.innerText.replace(/\s+/g,' ')??null; },to);
+      const dim=page=>page.locator('.atlas .late .name').allTextContents();
+      // 白天只寫時刻，不變暗；直達是官方末班車，轉乘是往回推的時間；沒有官方時刻的路線不寫
+      const day=await open('/metro/?at=r10',{now:'2026-12-28T14:00:00+08:00'});
+      assert.deepEqual([await say(day,'淡水'),await say(day,'動物園'),await say(day,'機場第一航廈')],['末班車 '+official.ends['R10|R28'][1],'最晚 00:12 上車',null]);
+      assert.deepEqual(await dim(day),[]);
+      // 每一對車站：最晚的走法不會比建議的早，也不會晚過起站任何一班末班車
+      const odd=await day.evaluate(()=>{
+        const bad=[];
+        for(const a of metroPlaces.values()) if(a.open) for(const [name,legs] of tripsFrom(metroNetwork(),a.name)){
+          const by=legs.length?latestFor(legs):null;
+          if(by==null) continue;
+          const late=lastTrip(a.name,name);
+          if(late.by<by||by>legEnds(legs[0]).last||late.by>legEnds(late.trip[0]).last||by<22*60) bad.push(a.name+' '+name);
+        }
+        return bad;
+      });
+      assert.deepEqual(odd,[]);
+      const night=await open('/metro/?at=r10',{now:'2026-12-29T00:20:00+08:00'});
+      const gone=await dim(night);
+      assert.ok(gone.includes('動物園')&&gone.includes('小碧潭')&&!gone.includes('淡水')&&!gone.includes('幸福'),gone.join());
+      assert.match(await night.innerText('.atlas-count p'),/現在 00:20，變暗的站/);
+      assert.match(await say(night,'淡水'),/^末班車 00:36 剩 1[56] 分$/);
+      assert.match(await say(night,'動物園'),/^末班車已過 首班 06:00$/);
+      // 建議的搭法趕不上，先給還到得了的走法
+      const other=await open('/metro/?at=br10',{now:'2026-12-28T23:50:00+08:00'});
+      assert.match(await say(other,'南港軟體園區'),/^末班車 00:35/);
+      // 使用者在別的時區也用台灣時間；收班後不整張變暗；跨年夜整晚行駛
+      const shut=await open('/metro/?at=r10',{now:'2026-12-29T02:30:00+08:00',timezoneId:'America/New_York'});
+      assert.deepEqual(await dim(shut),[]);
+      assert.match(await shut.innerText('.atlas-count p'),/末班車都開走了，首班車 06:00/);
+      const eve=await open('/metro/?at=r10',{now:'2027-01-01T00:40:00+08:00'});
+      assert.deepEqual([await say(eve,'淡水'),await dim(eve)],['跨年夜整晚有車',[]]);
+      const board=await open('/metro/station/r10/',{now:'2026-12-29T00:40:00+08:00'});
+      assert.deepEqual((await board.locator('#line-r .ends').allInnerTexts()).map(t=>t.replace(/\s+/g,' ')),['首班 06:00 末班 00:36 已過','首班 06:00 末班 00:45 剩 5 分']);
+      return 'official times, working back, dimmed stops, time zone, New Year';
+    },
+    async 路線動畫(){
+      const page=await open('/metro/?at=r10',{reducedMotion:'no-preference'});
+      const tap=name=>page.evaluate(n=>document.dispatchEvent(new CustomEvent('metro:pick',{detail:{name:n}})),name);
+      await tap('動物園');
+      await page.waitForSelector('.atlas .runner');
+      assert.ok(await page.locator('.atlas .ahead').count()>5);
+      assert.equal(await total(page),'27','讀屏與複製的數字一直是總時間');
+      const seen=await page.evaluate(async()=>{ const out=[]; while(document.querySelector('.runner')){ out.push(Number(document.querySelector('.trip-total b').dataset.now)); await new Promise(requestAnimationFrame); } return out; });
+      assert.ok(seen.every((n,i)=>!i||n>=seen[i-1])&&seen.at(-1)<=27&&new Set(seen).size>5,seen.join());
+      // 跑到一半點別站：前一段收乾淨
+      await tap('淡水'); await page.waitForTimeout(200); await tap('板橋');
+      await page.waitForFunction(()=>!document.querySelector('.runner'),null,{timeout:6000});
+      assert.equal(await page.locator('.atlas .ahead, .trip-total b[data-now]').count(),0);
+      assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.trip-line path')].every(p=>!p.style.visibility&&!p.style.strokeDasharray)),true);
+      const calm=await open('/metro/?from=r10&to=br01');
+      assert.equal(await calm.locator('.atlas .runner').count(),0,'減少動態效果時直接顯示結果');
+      return 'one run, minutes count up, interrupt, reduced motion';
     },
     async 車站與路線頁(){
       const page=await open('/metro/station/br10/');

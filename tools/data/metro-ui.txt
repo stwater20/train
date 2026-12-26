@@ -81,7 +81,10 @@
 到淡水信義線各站的票價|Fares to Red Line stations|淡水信義線各駅への運賃
 查搭法與票價|Plan a trip|乗り方と運賃
 捷運路線圖與票價|Taipei Metro map & fares|台北MRT路線図と運賃
-點一個車站，看怎麼去、多少錢。|Tap a station for the route and the fare.|駅を押すと、乗り方と運賃がわかります。
+點一個車站，看怎麼去、多少錢、末班車幾點。|Tap a station for the route, fare and last train.|駅を押すと、乗り方・運賃・終電がわかります。
+首末班車取自|First and last trains come from |始発・終電の出典：
+臺北捷運公司開放資料|Taipei Metro open data|台北MRTオープンデータ
+首末班車時間請查|For first and last trains, check |始発・終電は公式サイトで：
 點地圖或輸入站名|Tap map or type|地図か駅名で選ぶ
 站上的數字|Numbers on the map|駅に表示する数字
 票價|Fare|運賃

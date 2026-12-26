@@ -16,6 +16,8 @@ SRC = {
     'walk': ('臺北捷運轉乘車站轉乘步行時間', 'https://data.gov.tw/dataset/128417',
              BASE + '782c2b71-8f5a-4575-9bf2-e86999be2863/resource/14fd1af0-dc2b-4174-87d4-fcb9de783496/download'),
 }
+ENDS = ('臺北捷運車站首末班車時刻', 'https://data.gov.tw/dataset/131735',
+        BASE + '58e8be7e-3c77-4222-9d8c-26003c2a2cab/resource/c3e1e320-0e29-4521-9ca7-4163190edee1/download')
 
 
 def rows(url):
@@ -35,6 +37,21 @@ def bare(name):
     return name if name.endswith('車站') else name.removesuffix('站')
 
 
+def first_last():
+    """每站往每個終點的首班與末班：{'R10|R28': ['06:00', '00:36']}，和資料裡最新的更新日。"""
+    out, days = {}, []
+    for r in rows(ENDS[2]):
+        _, _, code, _, end, _, first, last, week, day = [v.strip("'") for v in r]
+        assert week == '{,1,1,1,1,1,1,1,1}', r   # 目前每天相同；哪天分平假日，這裡和頁面都要改
+        # 小碧潭支線兩列的車站寫成終點自己：往七張的車從小碧潭開，往小碧潭的車從七張開
+        if code == end:
+            code = {'G03': 'G03A', 'G03A': 'G03'}[end]
+        assert f'{code}|{end}' not in out, r
+        out[f'{code}|{end}'] = [first, last]
+        days.append(day)
+    return out, datetime.datetime.strptime(max(days), '%Y%m%d').date().isoformat()
+
+
 def main():
     fares = {}
     for a, b, full, disc, km in rows(SRC['fare'][2]):
@@ -48,12 +65,16 @@ def main():
         assert s['stops'][-1] == bare(a), r
         s['stops'].append(bare(b)); s['run'].append(int(run)); s['dwell'].append(int(dwell))
     walk = {bare(r[1]): int(r[2]) for r in rows(SRC['walk'][2])}
-    out = {'updated': datetime.date.today().isoformat(),
-           'sources': [{'name': n, 'url': u} for n, u, _ in SRC.values()],
-           'fares': fares, 'services': services, 'walk': walk}
+    ends, day = first_last()
     path = Path(__file__).resolve().parent / 'data' / 'trtc.json'
+    old = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+    same = all(old.get(k) == v for k, v in (('fares', fares), ('services', services), ('walk', walk)))
+    out = {'updated': old['updated'] if same else datetime.date.today().isoformat(),   # 內容有變才換日期
+           'sources': [{'name': n, 'url': u} for n, u, _ in SRC.values()],
+           'fares': fares, 'services': services, 'walk': walk,
+           'ends': ends, 'endsUpdated': day, 'endsSource': {'name': ENDS[0], 'url': ENDS[1]}}
     path.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
-    print(f'{len(fares)} fares, {len(services)} services, {len(walk)} transfer stations -> {path}')
+    print(f'{len(fares)} fares, {len(services)} services, {len(walk)} transfer stations, {len(ends)} first/last trains -> {path}')
 
 
 if __name__ == '__main__':
