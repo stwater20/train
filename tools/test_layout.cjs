@@ -1,5 +1,5 @@
 // NODE_PATH=... node tools/test_layout.cjs [origin] [screenshot directory]
-// 沉浸式版面（選項）與載入保護
+// 沉浸式版面（電腦大視窗的預設）與載入保護
 'use strict';
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -36,9 +36,9 @@ const inspect=()=>{
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   const errors=[],stalled=[];
-  const open=async(path,{block,immersive,size=[1440,790]}={})=>{
+  const open=async(path,{block,classic,size=[1440,790]}={})=>{
     const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:size[0],height:size[1]}});
-    if(immersive)await ctx.addInitScript(()=>localStorage.setItem('cabLayout','immersive'));
+    if(classic)await ctx.addInitScript(()=>localStorage.setItem('cabLayout','classic'));
     const p=await ctx.newPage();
     if(!block)p.on('pageerror',e=>errors.push(path+' '+e.message));
     let hits=0;
@@ -51,16 +51,19 @@ const inspect=()=>{
     return p;
   };
   const layouts=async()=>{
+    const old=await open('/hualien/',{classic:true});
+    await old.evaluate(drive);
+    assert.ok(await old.evaluate(()=>LAYOUT==='classic'&&!document.body.classList.contains('imm')),'a saved classic choice is kept');
+    await old.context().close();
     const p=await open('/hualien/');
-    assert.equal(await p.evaluate(()=>LAYOUT),'classic');
+    assert.equal(await p.evaluate(()=>LAYOUT),'immersive');
     await p.evaluate(drive);
     const state=()=>p.evaluate(()=>[LAYOUT,document.body.classList.contains('imm'),S.phase,S.notch]);
-    assert.deepEqual(await state(),['classic',false,'run',-3]);
+    assert.deepEqual(await state(),['immersive',true,'run',-3]);
     await p.keyboard.press('i');
-    assert.deepEqual(await state(),['immersive',true,'run',-3],'the key switches without touching the run');
+    assert.deepEqual(await state(),['classic',false,'run',-3],'the key switches without touching the run');
     await p.locator('#bView').click();
-    assert.deepEqual(await state(),['classic',false,'run',-3]);
-    await p.locator('#bView').click();
+    assert.deepEqual(await state(),['immersive',true,'run',-3]);
     await p.setViewportSize({width:1000,height:700});
     // 小視窗維持原本版面；媒體查詢在下一次繪製才會通知
     await p.waitForFunction(()=>!document.body.classList.contains('imm'),null,{timeout:5000});
@@ -69,7 +72,7 @@ const inspect=()=>{
   };
   const routes=async()=>{
     for(const [path,size] of [['/hualien/',[1440,790]],['/en/thsr/?train=n700st',[1100,600]],['/ja/enoden/',[1280,720]]]){
-      const p=await open(path,{immersive:true,size});
+      const p=await open(path,{size});
       await p.evaluate(drive);
       const r=await p.evaluate(inspect);
       if(shots)await p.screenshot({path:shots+'/layout-'+path.replace(/\W+/g,'')+'.jpg',quality:85});

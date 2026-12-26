@@ -7,6 +7,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128', shots=process.argv[3];
   const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   try{
     const p=await browser.newPage({serviceWorkers:'block',viewport:{width:755,height:843}});
+    await p.addInitScript(()=>localStorage.setItem('cabLayout','classic'));
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     await p.route('**/*',r=>{

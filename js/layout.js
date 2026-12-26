@@ -1,9 +1,9 @@
-/* layout.js — 駕駛版面：原版（預設）或沉浸式（測試中）。
+/* layout.js — 駕駛版面：沉浸式（電腦大視窗的預設）或原版。
    沉浸式讓前窗鋪滿整個視窗，3D 駕駛台往上抬，下緣留給一條操作列。樣式都在 css/immersive.css 的 body.imm 底下。
    儀表、把手與按鈕是同一套 DOM，開車途中也能切換。觀光、零號列車、電影與小視窗維持原本版面。 */
 'use strict';
-let LAYOUT='classic';
-try{ if(localStorage.getItem('cabLayout')==='immersive') LAYOUT='immersive'; }catch(e){}
+let LAYOUT='immersive'; // 自己切回原版的人才會有 classic 紀錄
+try{ if(localStorage.getItem('cabLayout')==='classic') LAYOUT='classic'; }catch(e){}
 const IMM_MQ=matchMedia('(min-width:1100px) and (min-height:600px)'); // 要和 css/immersive.css 的條件一致
 const IMM_BAR=96; // 操作列高度加上下留白（px），3D 駕駛台依這個高度往上抬
 const immUsable=()=>{ const c=document.body.classList; return IMM_MQ.matches && c.contains('playing') && !['tour','zero-run','screening'].some(k=>c.contains(k)); };
@@ -17,14 +17,14 @@ function applyLayout(){
   if(b.title!==t+'（I）'){ b.title=t+'（I）'; b.setAttribute('aria-label',t); b.setAttribute('aria-pressed',on); }
 }
 function setLayout(k){
-  LAYOUT=k==='immersive'?'immersive':'classic';
+  LAYOUT=k==='classic'?'classic':'immersive';
   try{ localStorage.setItem('cabLayout',LAYOUT); }catch(e){}
   applyLayout();
   if(document.body.classList.contains('playing')){ resize(); fitStopNames(); }
 }
 function toggleLayout(){
   setLayout(LAYOUT==='immersive'?'classic':'immersive');
-  toast(LAYOUT==='immersive'?L('沉浸式版面（測試中），按 I 切回原版','Immersive layout (beta). Press I to go back','没入型レイアウト（ベータ）。I で元に戻ります'):L('已切回原版版面','Back to the classic layout','標準レイアウトに戻しました'));
+  toast(LAYOUT==='immersive'?L('沉浸式版面，按 I 切回原版','Immersive layout. Press I to go back','没入型レイアウト。I で元に戻ります'):L('原版版面，按 I 切回沉浸式','Classic layout. Press I for immersive','標準レイアウト。I で没入型に戻ります'));
 }
 /* 每一格在 render3d.js 放好駕駛台之後呼叫：把螢幕抬到操作列上方，並回報螢幕上緣給 CSS 用。 */
 let immDesk=0;
@@ -38,8 +38,8 @@ function liftCab(cam){
 }
 /* 「設定」裡的選項 */
 function layoutPickHTML(){
-  return `<div class="pickrow layoutrow"><span class="lab">${L('駕駛版面','Driving layout','運転画面')}</span><div class="toggles"><label class="toggle"><input type="checkbox" id="layoutTog"${LAYOUT==='immersive'?' checked':''}> ${L('沉浸式版面（測試中，電腦大視窗）','Immersive layout (beta, large windows)','没入型レイアウト（ベータ・大画面のみ）')}</label></div>
-    <small class="layoutnote">${L('前窗鋪滿整個視窗。不勾選就是原版，開車時也能按 I 切換。','The view fills the window. Leave it off for the classic layout, or press I while driving.','前面窓を全面に表示します。オフで標準画面。運転中は I でも切り替えられます。')}</small></div>`;
+  return `<div class="pickrow layoutrow"><span class="lab">${L('駕駛版面','Driving layout','運転画面')}</span><div class="toggles"><label class="toggle"><input type="checkbox" id="layoutTog"${LAYOUT==='immersive'?' checked':''}> ${L('沉浸式版面（電腦大視窗）','Immersive layout (large windows)','没入型レイアウト（大画面のみ）')}</label></div>
+    <small class="layoutnote">${L('前窗鋪滿整個視窗。取消勾選就是原版，開車時也能按 I 切換。','The view fills the window. Untick for the classic layout, or press I while driving.','前面窓を全面に表示します。オフにすると標準画面。運転中は I でも切り替えられます。')}</small></div>`;
 }
 function bindLayoutPick(){
   const t=document.getElementById('layoutTog'); if(t) t.onchange=()=>setLayout(t.checked?'immersive':'classic');

@@ -1,4 +1,4 @@
-/* 沉浸式駕駛版面（選項，預設關閉）。js/layout.js 依設定與目前模式切換 body.imm，原版樣式不受影響。
+/* 沉浸式駕駛版面（電腦大視窗的預設）。js/layout.js 依設定與目前模式切換 body.imm，原版樣式不受影響。
    前窗鋪滿整個視窗；左上是下一站資訊，上方中央是路線，右上是功能鍵，下緣是一條操作列。
    --imm-desk 是 3D 駕駛台螢幕上緣離視窗底部的距離，由 js/layout.js 換算。 */
 .layoutnote{color:var(--muted);font-size:13px;line-height:1.5}
