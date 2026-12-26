@@ -25,7 +25,7 @@ function driveStart(){
   S.calls={ok:0,tot:0}; S.cue=null; S.cueSeen={};
   S.comfort=100; S.cmfNote=0; S._pa=0; S._pv=0; S.ebSeen=false;
   S.obs=null;
-  if(!S.practice && !S.tut && !S.tour && CROSSINGS.length && Math.random()<0.3){
+  if(!S.practice && !S.tut && !S.first && !S.tour && CROSSINGS.length && Math.random()<0.3){
     const cand=CROSSINGS.map((c,i)=>({c,i})).filter(x=>x.c>700);
     if(cand.length){ const p=cand[(Math.random()*cand.length)|0]; S.obs={i:p.i, c:p.c, state:'wait', timer:0}; }
   }
@@ -135,7 +135,7 @@ function driveStep(dt,prev){
   // 平交道障礙物
   const O=S.obs; if(O){
     if(O.state==='wait' && S.pos>O.c-820){ O.state='active'; toast(DJP?L('⚠️ 特殊信號發光機閃爍：平交道上有車，立刻停車！','⚠️ Obstruction warning flashing: a car is stuck on the crossing — stop now!','⚠️ 特殊信号発光機 点滅：踏切支障、直ちに停止！'):L('⚠️ 平交道障礙警示燈閃爍：有車卡在平交道上，立刻停車！','⚠️ Crossing obstruction warning: a car is stuck — stop now!','⚠️ 踏切支障の警報：直ちに停止！'),'bad');
-      cueShow('obs', CALLS.obs(), {t:S.t+7}); if(DIFF.guide) setTimeout(()=>{ if(S.obs&&S.obs.state==='active') toast(L('🔰 拉緊急煞車（E）！','🔰 Emergency brake (E)!','🔰 非常ブレーキ（E）！'),'good'); },1400); }
+      cueShow('obs', CALLS.obs(), {t:S.t+7}); if(DIFF.guide && !(typeof nextUsable==='function'&&nextUsable())) setTimeout(()=>{ if(S.obs&&S.obs.state==='active') toast(L('🔰 拉緊急煞車（E）！','🔰 Emergency brake (E)!','🔰 非常ブレーキ（E）！'),'good'); },1400); }
     else if(O.state==='active'){
       if(S.v<0.01 && S.pos<O.c-3){ O.state='stopped'; O.timer=7; toast(L('已在平交道前停車，等待障礙排除…','Stopped short of the crossing. Waiting for it to clear…','踏切手前で停止。支障の解除を待っています…'),'good'); }
       else if(S.pos>=O.c-4){ O.state='hit'; penal(200,'obs',L('撞上平交道上的車輛！','Hit the car on the crossing!','踏切支障物と衝突！')); S.notch=-9; renderLever(); }

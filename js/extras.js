@@ -434,6 +434,7 @@ function settingsHTML(){
   return `<div class="pickrow"><span class="lab">${L('聲音','Sound','サウンド')}</span><div class="toggles"><label class="toggle"><input type="checkbox" id="sfxTog"${sfxOn?' checked':''}> ${L('列車音效','Train sounds','走行音')}</label>
     <label class="toggle"><input type="checkbox" id="voiceTog"${voiceOn?' checked':''}> ${L('車內語音廣播','Onboard announcements','車内放送')}</label>
     <label class="toggle"><input type="checkbox" id="subsTog"${subsOn?' checked':''}> ${L('顯示廣播字幕','Show announcement subtitles','放送の字幕を表示')}</label></div></div>
+    ${typeof nextPickHTML==='function'?nextPickHTML():''}
     ${typeof layoutPickHTML==='function'?layoutPickHTML():''}
     <div class="pickrow"><span class="lab">${L('語言','Language','言語')}</span>${langPickHTML()}</div>
     <div class="pickrow"><span class="lab">${L('其他','More','その他')}</span><div class="btnrow"><button class="btn" id="ovHelp2" type="button">${L('操作說明','How to drive','操作説明')}</button>${('standalone' in navigator || window.matchMedia)?`<button class="btn" id="ovInstall" type="button" hidden>${L('📲 安裝到主畫面','📲 Install app','📲 ホーム画面に追加')}</button>`:''}</div></div>`;

@@ -97,7 +97,8 @@ def layout(slug):
     paths = {}
     for key, line in LINES.items():
         rows = []
-        for text, service in zip(PATHS[key], line['services'], strict=True):
+        assert len(PATHS[key]) == len(line['services']), key
+        for text, service in zip(PATHS[key], line['services']):
             row = [[int(v) for v in t[1:].split(',')] if t[0] == '@' else t for t in text.split()]
             codes = [t for t in row if isinstance(t, str)]
             assert codes in (service, service[::-1]), (key, codes, service)

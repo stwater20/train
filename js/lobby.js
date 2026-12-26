@@ -67,11 +67,8 @@ function liIcon(key){
 // 使用與腳本相同的版本，避免部署期間 CDN 暫存舊圖或 404。
 const artVersion=new URL(document.currentScript.src).search;
 const painting=k=>new URL('art/'+k+'.webp'+artVersion,siteRoot).href;
-// 已載入的主圖直接共用，其他高解析圖只在進入該路線時下載。
-function cardPainting(k){
-  if(k==='thsr'&&isN700ST())return painting('n700st');
-  return painting(k!==ROUTE.key&&['haneda','yamanote','chuo','shinkansen'].includes(k)?'cards/'+k:k);
-}
+// 路線列與換線選單用小縮圖（tools/route_thumbs.py 產生），主圖只在進入該路線時下載。
+const cardPainting=k=>painting('thumbs/'+(k==='thsr'&&isN700ST()?'n700st':k));
 
 const trainLogo=`<svg viewBox="0 0 64 64" aria-hidden="true"><image width="64" height="64" href="/icons/icon.svg?v=2026122106"/></svg>`;
 
@@ -191,6 +188,7 @@ function heroHTML(){
       ${zeroTrain.button()}
       <p id="cabError" role="alert" hidden></p>
     </div></div>
+    ${lineRowHTML()}
     <button type="button" id="sceneMotion"></button>
   </section>`;
 }
@@ -250,28 +248,19 @@ function optionsHTML(kind){
   }).join('');
 }
 
-function catalogueHTML(){
-  return `<section class="platform catalogue">
-    <div class="line-tools">
-      <h2>${lobbyLabel.lines}</h2>
-      <div class="countries">${['all','TW','JP'].map(k=>`<button type="button" data-country="${k}" aria-pressed="${k==='all'}">${k==='all'?L('全部','All','すべて'):regionName(k)}</button>`).join('')}</div>
-      <div class="rail-arrows">
-        <button type="button" id="prevLines" aria-label="${L('往前瀏覽路線','Previous routes','前の路線')}">${liIcon('left')}</button>
-        <button type="button" id="nextLines" aria-label="${L('往後瀏覽路線','Next routes','次の路線')}">${liIcon('right')}</button>
-      </div>
-    </div>
+/* 主圖下緣的一排路線，點了就換 */
+function lineRowHTML(){
+  return `<div class="platform line-row">
     <nav class="line-shelf" aria-label="${lobbyLabel.lines}">
-      ${Object.entries(LINES).map(([key,[region,n,,name]])=>{
-        const stations=ROUTES[key].stations, active=key===ROUTE.key;
-        return `<a class="line-card" href="${lobbyURL(LANG,key)}" data-route="${key}" data-region="${region}" ${active?'aria-current="page"':''}>
-          <div class="line-illustration"><img alt="" src="${cardPainting(key)}" loading="lazy">
-            <span>${region} ${n}</span>${active?'<i>'+liIcon('check')+'</i>':''}
-          </div>
-          <div class="line-caption"><b>${name}</b><small>${stName(stations[0])} ${L('至','to','〜')} ${stName(stations.at(-1))}</small></div>
-        </a>`;
+      ${Object.entries(LINES).map(([key,[region,,,name]])=>{
+        const stations=ROUTES[key].stations;
+        return `<a class="line-card" href="${lobbyURL(LANG,key)}" data-route="${key}" data-region="${region}" title="${stName(stations[0])} ${L('至','to','〜')} ${stName(stations.at(-1))}" ${key===ROUTE.key?'aria-current="page"':''}>
+          <img alt="" width="88" height="57" src="${cardPainting(key)}"><b>${name}</b></a>`;
       }).join('')}
     </nav>
-  </section>`;
+    <button type="button" id="prevLines" aria-label="${L('往前瀏覽路線','Previous routes','前の路線')}">${liIcon('left')}</button>
+    <button type="button" id="nextLines" aria-label="${L('往後瀏覽路線','Next routes','次の路線')}">${liIcon('right')}</button>
+  </div>`;
 }
 function stopListHTML(){
   return `<ol class="lobby-stops">${STATIONS.map((st,i)=>`<li>${stName(st)}<time>${fmtClock(BASE_CLOCK+(i?st.arr:0))}</time></li>`).join('')}</ol>`;
@@ -319,31 +308,20 @@ function bindTheme(){
 function bindCatalogue(){
   bindTheme();
   const shelf=ovCard.querySelector('.line-shelf'), prev=$('prevLines'), next=$('nextLines');
+  // 兩端還有路線時才出現箭頭
   function arrows(){
-    prev.disabled=shelf.scrollLeft<=4;
-    next.disabled=shelf.scrollLeft+shelf.clientWidth>=shelf.scrollWidth-2;
+    prev.hidden=shelf.scrollLeft<=4;
+    next.hidden=shelf.scrollLeft+shelf.clientWidth>=shelf.scrollWidth-4;
   }
-  function scrollCards(direction){
-    const card=shelf.querySelector('a:not([hidden])');
-    const width=card.offsetWidth+parseFloat(getComputedStyle(shelf).columnGap);
-    shelf.scrollBy({left:direction*width,behavior:reduceMotion.matches?'instant':'smooth'});
-  }
+  const scrollCards=direction=>shelf.scrollBy({left:direction*shelf.clientWidth*.7,behavior:reduceMotion.matches?'instant':'smooth'});
   prev.onclick=()=>scrollCards(-1);
   next.onclick=()=>scrollCards(1);
   shelf.onscroll=arrows;
   const current=shelf.querySelector('[aria-current]');
-  if(current.offsetLeft+current.offsetWidth>shelf.clientWidth) shelf.scrollLeft=current.offsetLeft;
+  shelf.scrollLeft=current.offsetLeft-(shelf.clientWidth-current.offsetWidth)/2;
   new ResizeObserver(arrows).observe(shelf);
   arrows();
-  ovCard.querySelectorAll('[data-country]').forEach(btn=>btn.onclick=()=>{
-    const region=btn.dataset.country;
-    for(const b of btn.parentElement.children) b.setAttribute('aria-pressed',btn===b);
-    for(const a of shelf.children) a.hidden=region!=='all' && a.dataset.region!==region;
-    shelf.scrollLeft=0;
-    arrows();
-  });
-  current.onclick=e=>{ e.preventDefault(); ov.scrollTo({top:0,behavior:reduceMotion.matches?'instant':'smooth'}); };
-
+  current.onclick=e=>e.preventDefault();
 }
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function motionState(paused){
@@ -399,6 +377,7 @@ function openLobbyDialog(kind,tab=0){
     $('voiceTog').onchange=e=>setVoice(e.target.checked);
     $('subsTog').onchange=e=>setSubs(e.target.checked);
     if(typeof bindLayoutPick==='function')bindLayoutPick();
+    if(typeof bindNextPick==='function')bindNextPick();
     $('ovHelp2').onclick=()=>openLobbyDialog('help');
     area.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ if(b.dataset.lang!==LANG) setLang(b.dataset.lang); });
     const ib=$('ovInstall');
@@ -538,7 +517,6 @@ function showLobby(){
         <a href="${LANG_PATH[LANG]}etiquette/">${L('乘車禮儀','Etiquette','乗車マナー')}</a>
         <a href="${LANG_PATH[LANG]}careers/">${L('鐵路職務','Careers','鉄道の仕事')}</a>
       </nav>
-      ${catalogueHTML()}
       <section class="platform route-guide"><h2>${LINE_NAME} · ${lobbyLabel.stops}</h2><div id="lineNotes"></div></section>
       <div class="platform lobby-note"></div>
     </main>

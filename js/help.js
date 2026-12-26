@@ -29,7 +29,7 @@ const HELP_EN=`<div class="helphead"><div><p class="eyebrow">Driver's handbook</
 <div class="help">
 <section><h3>Difficulty, trains and stamps</h3>
   <ul>
-    <li><b>🔰 Beginner</b>: relaxed timetable, half penalties, no wheel slip. You get a cue when to brake, and a green triangle on the gauge shows your predicted stop. Your first run on each route starts with a skippable tutorial.</li>
+    <li><b>🔰 Beginner</b>: relaxed timetable, half penalties, no wheel slip. You get a cue when to brake, and a green triangle on the gauge shows your predicted stop. Follow the yellow next-step button to finish a run (turn it off in Settings). The full tutorial is under Learn → Tutorial.</li>
     <li><b>🎯 Pro</b>: real timetable, heavier penalties, ATP steps in at +3 km/h, and the stop gauge only appears in the last 20 m.</li>
     <li><b>Trains</b>: each route has a train to unlock — an A on the Hualien line unlocks the EMU900, the sunrise achievement unlocks steam loco SL-31, and finishing the Enoden in Pro mode unlocks the Type 300.</li>
     <li><b>Station stamps</b>: stop within 3 m to collect that station’s stamp; finishing a route stamps the starting station.</li>
@@ -134,7 +134,7 @@ const HELP_JA=`<div class="helphead"><div><p class="eyebrow">運転士ハンド�
 <div class="help">
 <section><h3>難易度・車両・駅スタンプ</h3>
   <ul>
-    <li><b>🔰 初心者</b>：ゆとりダイヤ・減点半分・空転なし。ブレーキ開始の合図が出て、ゲージの緑の三角が停止予測位置を示します。各路線の初回はチュートリアル付き（スキップ可）。</li>
+    <li><b>🔰 初心者</b>：ゆとりダイヤ・減点半分・空転なし。ブレーキ開始の合図が出て、ゲージの緑の三角が停止予測位置を示します。黄色い「次の操作」ボタンのとおりに進めば完走できます（設定でオフ可）。詳しいチュートリアルは「運転ガイド」から。</li>
     <li><b>🎯 上級</b>：実ダイヤ・減点増、ATP は +3 km/h で作動、停止誤差ゲージは最後の 20 m だけ表示。</li>
     <li><b>車両</b>：各路線に実績で解除できる車両があります。花東線で A 評価なら EMU900、「祝山のご来光」で蒸気機関車 SL-31、上級モードで江ノ電を完走すると 300形。</li>
     <li><b>駅スタンプ</b>：停止誤差 3 m 以内でその駅のスタンプを獲得。完走すると始発駅のスタンプも押せます。</li>

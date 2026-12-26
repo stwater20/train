@@ -90,6 +90,7 @@ function hud(now){
   const lim=currentLimit();
   drawGauge(lim);
   if(now-lastHud<90) return; lastHud=now;
+  if(typeof nextTick==='function') nextTick();
   if(S.express){if(S.phase==='run')zeroTrain.hud();return;}
   const note=traLimitNotice(lim);
   serviceHud(note);

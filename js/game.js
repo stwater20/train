@@ -214,10 +214,11 @@ function step(dt){
   if(TRA_LINE && !S.practice && !S.tour) updateTraRelease(prev,lim);
   if(typeof driveStep==='function'){ driveStep(dt,prev); if(S.phase!=='run') return; }
   // 新手模式：前方有較低速限、該開始減速時提醒一次
-  if(DIFF.guide && !S.tour && S.phase==='run'){ const lim=currentLimit(); const Lm=activeLimits().find(x=>x.s>S.pos && x.v<lim && x.s-S.pos<(THSR?10000:1200)); S.limCue=S.limCue||{};
+  const cueToast=DIFF.guide && !S.tour && S.phase==='run' && !(typeof nextUsable==='function'&&nextUsable()); // 有「下一步」按鈕時不再跳同樣的提示
+  if(cueToast){ const lim=currentLimit(); const Lm=activeLimits().find(x=>x.s>S.pos && x.v<lim && x.s-S.pos<(THSR?10000:1200)); S.limCue=S.limCue||{};
     if(Lm && !S.limCue[Lm.s]){ const vL=Lm.v/3.6, d=Lm.s-S.pos; if(S.v>vL+0.6 && d < brakeDistance(4,vL)+40){ S.limCue[Lm.s]=true; toast(L('🔰 前方限速 '+Lm.v+'，現在開始減速','🔰 Limit '+Lm.v+' ahead — start slowing down','🔰 この先 制限 '+Lm.v+'、減速を開始'),'good'); } } }
   // 新手模式：該開始煞車時提醒一次
-  if(DIFF.guide && !S.tour && !S.doors && S.phase==='run'){ const st=STATIONS[S.next]; if(st && S.cueAt!==S.next){ const d=st.pos-S.pos, need=brakeDistance(4)+25;
+  if(cueToast && !S.doors){ const st=STATIONS[S.next]; if(st && S.cueAt!==S.next){ const d=st.pos-S.pos, need=brakeDistance(4)+25;
     if(S.v>3 && d>0 && d<need+20 && S.notch>=0){ S.cueAt=S.next; toast(L('🔰 現在開始煞車：拉到 B4 左右','🔰 Start braking now: about B4','🔰 ブレーキ開始：B4 くらいへ'),'good'); } } }
   if(S.doors){
     S.dwell-=dt;
@@ -327,8 +328,10 @@ async function startGame(tut=false,options={}){
   unlockSpeech();
   if(!R3 && !(await prepareCab())) return;
   tutStop();
-  if(!ROUTE.metro && tut!==true && DIFF.guide && !tutSeen() && !options.mode) tut=true; // 新手模式：這條路線第一次開會自動帶教學
-  S=fresh(); S.phase='run'; S.tut=tut===true; S.tour=options.mode==='tour';
+  // 新手模式第一次開這條路線：由「下一步」按鈕帶著開。關掉按鈕的人才自動進入逐頁教學。
+  const first=!ROUTE.metro && tut!==true && DIFF.guide && !tutSeen() && !options.mode;
+  if(first && !(typeof nextOn==='function'&&nextOn())) tut=true;
+  S=fresh(); S.phase='run'; S.tut=tut===true; S.first=first && !S.tut; S.tour=options.mode==='tour';
   S.express=options.mode==='express';
   if(S.express)S.multiplier=options.multiplier===100&&ACH.zeroPass?100:50;
   S.liveLink=!!options.liveLink; S.excerpt=S.liveLink;
@@ -379,7 +382,7 @@ const HELP_ZH=`<div class="helphead"><div><p class="eyebrow">區間車司機手�
 <div class="help">
 <section><h3>難度、車種與紀念章</h3>
   <ul>
-    <li><b>🔰 新手</b>：時刻表寬鬆、扣分減半、不會空轉。該煞車時會提醒，誤差尺上的綠色三角形是預計停車位置。每條路線第一次開會自動帶教學，可以跳過。</li>
+    <li><b>🔰 新手</b>：時刻表寬鬆、扣分減半、不會空轉。該煞車時會提醒，誤差尺上的綠色三角形是預計停車位置。開車時照著黃色的「下一步」按鈕做就能開完，可在「設定」關掉。完整教學在「駕駛指南 → 新手教學」。</li>
     <li><b>🎯 專業</b>：實際時刻表、扣分加重，ATP 超速 3 km/h 就介入，停車誤差尺只在最後 20 m 出現。</li>
     <li><b>車種</b>：每條路線都有一輛靠成就解鎖的車——花東線 A 評價解鎖 EMU900、祝山看日出解鎖蒸汽機車 SL-31、專業模式開完江之電解鎖 300 形。</li>
     <li><b>車站紀念章</b>：停車誤差 3 m 內就能蓋到那一站的紀念章，開完全程會蓋起點站的章。</li>
