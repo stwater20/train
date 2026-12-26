@@ -247,6 +247,10 @@ html[data-theme=light] .guide .action:active{box-shadow:0 1px 0 #a8650a,0 4px 8p
 .guide .section-name{margin-right:auto}
 .guide .chart{--glass:color-mix(in srgb,var(--paper) 84%,transparent);position:relative;height:calc(100svh - 69px - 52px);min-height:590px;max-height:1200px;overflow:hidden;background:var(--land);border-bottom:1px solid var(--line)}
 .guide .chart.full{position:fixed;inset:0;height:auto;max-height:none;min-height:0;z-index:50}
+/* 有錨定廣告時圖縮短，高度由 js/metro-atlas.js 的 yieldToAd() 量 */
+.guide .chart.has-ad:not(.full){height:calc(100svh - 69px - var(--ad));min-height:400px}
+.guide .chart.full.has-ad{bottom:var(--ad)}
+@media(min-width:861px){.guide .has-ad .desk:has(.trip)>:is(h1,p){display:none}}
 .atlas-open{overflow:hidden}
 .guide .atlas{position:absolute;inset:0;overflow:hidden;background:var(--land)}
 .guide .atlas:focus-visible{outline-offset:-4px}
@@ -366,6 +370,8 @@ html[data-theme=light] .guide .action:active{box-shadow:0 1px 0 #a8650a,0 4px 8p
   .guide .atlas-tools :is([data-zoom=in],[data-zoom=out]){display:none}
   .guide .atlas-tools [data-zoom=full]{border-top:1px solid var(--line)}
   .guide .atlas-tools [data-zoom=all]{border-top:0}
+  .guide .chart.has-ad:not(.full){height:calc(100svh - 61px - var(--ad));min-height:360px}
+  .guide .chart.has-ad :is(.desk>p,.atlas-count p){display:none}
   /* 結果是底部面板：先看重點，展開才看逐站 */
   .guide .desk #itinerary:not(:empty){position:absolute;z-index:6;inset:auto 0 0;margin:0;max-height:min(78%,640px);overflow:auto;overscroll-behavior:contain;padding:14px 5vw calc(14px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;border-top:1px solid var(--edge);background:var(--paper);box-shadow:0 -10px 34px #0005}
   .guide .desk #itinerary:has(.line-info){bottom:var(--row,99px);padding-bottom:14px}

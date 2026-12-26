@@ -292,6 +292,37 @@
     full.setAttribute('aria-pressed',on);
   };
 
+  // ---- 錨定廣告貼在螢幕邊緣時把圖縮短，路線列與結果面板才不會被蓋住（做法同 js/live.js 的 yieldToAd） ----
+  const AD_HANDLE=26;   // 廣告上方收合鈕的高度
+  let adShown=0, adTimers=[];
+  function yieldToAd(){
+    let space=0;
+    for(const ad of document.querySelectorAll('ins[data-anchor-status]')){
+      const r=ad.getBoundingClientRect();
+      if(!r.width||!r.height||r.height>innerHeight*.8) continue;
+      const over=r.top+r.height/2>innerHeight/2?innerHeight-r.top:r.bottom;
+      if(over>-4) space=Math.max(space,Math.round(over+AD_HANDLE));
+    }
+    if(space===adShown) return;
+    adShown=space;
+    page.style.setProperty('--ad',space+'px');
+    page.classList.toggle('has-ad',space>0);
+  }
+  const adCheck=()=>{ adTimers.forEach(clearTimeout); adTimers=[0,350,900].map(ms=>setTimeout(yieldToAd,ms)); };   // 滑入滑出需要一點時間
+  const adSeen=new WeakSet();
+  const adLook=()=>{
+    for(const ad of document.querySelectorAll('ins.adsbygoogle')) if(!adSeen.has(ad)){
+      adSeen.add(ad);
+      new MutationObserver(adCheck).observe(ad,{attributes:true,attributeFilter:['style','data-anchor-status']});
+      ad.addEventListener('transitionend',adCheck);
+      adCheck();
+    }
+  };
+  for(const root of [document.documentElement,document.body]) new MutationObserver(adLook).observe(root,{childList:true});
+  addEventListener('resize',adCheck);
+  setInterval(()=>{ if(adShown) yieldToAd(); },1000);
+  adLook();
+
   // ---- 標示：查到的搭法，或單一條線 ----
   function mark(names,key,ends){
     svg.classList.toggle('focus',!!names);

@@ -215,6 +215,27 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
       assert.equal(await page.locator('.trip-legs').isVisible(),false);
       await page.click('.unfold');
       assert.equal(await page.locator('.trip-legs').isVisible(),true);
+      // 正式站的錨定廣告由外部程式插入，用同樣屬性的假廣告：路線列與黃色按鈕都要留在廣告外面
+      const above=(q,size)=>page.waitForFunction(([q,size])=>document.querySelector(q).getBoundingClientRect().bottom<=innerHeight-size,[q,size],{timeout:4000});
+      await page.evaluate(()=>{
+        const ad=document.createElement('ins');
+        ad.id='fakeAd'; ad.className='adsbygoogle'; ad.dataset.anchorStatus='displayed';
+        ad.style.cssText='display:block;position:fixed;left:0;right:0;bottom:0;height:330px;z-index:2147483647';
+        document.documentElement.append(ad);
+      });
+      await above('.trip .action',330);
+      await page.evaluate(()=>document.querySelector('.shut').click());
+      await above('.line-row',330);
+      await page.evaluate(()=>{ document.querySelector('#fakeAd').style.display='none'; });
+      await page.waitForFunction(()=>!document.querySelector('.has-ad'),null,{timeout:4000});
+      const wide=await open('/metro/?from=r10&to=br01',{viewport:{width:1280,height:800}});
+      await wide.evaluate(()=>{
+        const ad=document.createElement('ins');
+        ad.className='adsbygoogle'; ad.dataset.anchorStatus='displayed';
+        ad.style.cssText='display:block;position:fixed;left:0;right:0;bottom:0;height:245px;z-index:2147483647';
+        document.documentElement.append(ad);
+      });
+      await wide.waitForFunction(()=>document.querySelector('.trip .action').getBoundingClientRect().bottom<=document.querySelector('.desk').getBoundingClientRect().bottom&&document.querySelector('.line-row').getBoundingClientRect().bottom<=innerHeight-245,null,{timeout:4000});
       return n+' small layouts';
     }
   };
