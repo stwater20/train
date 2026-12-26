@@ -62,27 +62,31 @@
 起點與終點相同。|Choose a different destination.|出発駅と到着駅が同じです。
 請選不同車站|Choose different stations|別の駅を選択
 請選擇不同的起點和終點。|Choose different stations.|別の駅を選んでください。
-試駕這段|Drive this section|この区間を運転
 出站步行|Walk outside the gates|改札外を徒歩で移動
 循指標前往|Follow signs to|案内に従って
 依站數與轉乘次數推薦，機捷以普通車計算。實際行車時間與步行距離請查官方資訊。|Suggested by stop and transfer count using local Airport MRT trains. Check the operator for journey and walking times.|駅数と乗り換え回数を基に検索し、空港線は普通列車で計算します。所要時間や徒歩の距離は公式案内をご確認ください。
-查怎麼搭、看路網，或選一段路自己開。|Plan a trip, explore the map or drive a section yourself.|乗り方を調べる、路線図を見る、好きな区間を運転する。
 車站清單|Station list|駅の一覧
 快速選擇|Quick picks|すぐに選ぶ
 路網圖|Network map|路線図
-點車站可以設為起點或終點|Tap a station to start or end there|駅を押すと出発駅・到着駅に設定できます
-標示路線|Highlight a line|路線を強調表示
 捷運路網圖，方向鍵移動、加減鍵縮放|Metro network map. Arrow keys move, plus and minus zoom.|MRT路線図。矢印キーで移動、プラスとマイナスで拡大・縮小
 放大|Zoom in|拡大
 縮小|Zoom out|縮小
 顯示全圖|Show the whole map|全体を表示
 全螢幕|Full screen|全画面
-按住 Ctrl 或 ⌘ 滾動可以縮放|Hold Ctrl or ⌘ and scroll to zoom|Ctrl か ⌘ を押しながらスクロールで拡大・縮小
 示意圖，站距與方位未按比例。灰色虛線是站外步行，基隆捷運尚在規劃。|Schematic, not to scale. Grey dotted links are walks outside the gates. Keelung Metro is still planned.|略図のため、駅間距離と方角は実際と異なります。灰色の点線は改札外の徒歩連絡、基隆MRTは計画中です。
-營運單位|Operator|運営会社
 在路網圖上看|Show on the map|路線図で見る
 出發站|From|出発駅
 時間含行車與停站，不含候車；票價為全票單程。資料來自臺北捷運公司開放資料，環狀線的票價請查新北捷運。|Times include running and dwell, not waiting. Fares are full single tickets. Source: Taipei Metro open data. For Circular Line fares, check New Taipei Metro.|所要時間は走行と停車を含み、待ち時間は含みません。運賃は大人片道です。出典：台北MRTオープンデータ。環状線の運賃は新北MRTでご確認ください。
 收藏車站|Save station|駅を保存
 到淡水信義線各站的票價|Fares to Red Line stations|淡水信義線各駅への運賃
 查搭法與票價|Plan a trip|乗り方と運賃
+捷運路線圖與票價|Taipei Metro map & fares|台北MRT路線図と運賃
+點一個車站，看怎麼去、多少錢。|Tap a station for the route and the fare.|駅を押すと、乗り方と運賃がわかります。
+點地圖或輸入站名|Tap map or type|地図か駅名で選ぶ
+站上的數字|Numbers on the map|駅に表示する数字
+票價|Fare|運賃
+時間|Time|時間
+捷運路線|Metro lines|MRT路線
+開車|Drive|運転
+票價與時間怎麼來的|Where the fares and times come from|運賃と所要時間について
+票價是單程票全票，時間含行車、停站與轉乘步行，不含候車，都取自臺北捷運公司開放資料。環狀線有時間、沒有票價。機場捷運、淡海與安坑輕軌、三鶯線只列站數，請查各營運單位。|Fares are adult single tickets. Times include running, dwell and transfer walks, but not waiting. Both come from Taipei Metro open data. The Circular Line has times but no fares. Airport MRT, Danhai and Ankeng Light Rail and the Sanying Line show stop counts only, so check each operator.|運賃は大人片道、所要時間は走行・停車・乗換徒歩を含み、待ち時間は含みません。出典は台北MRTのオープンデータです。環状線は時間のみ、空港線・淡海ライトレール・安坑ライトレール・三鶯線は駅数のみ表示します。詳しくは各社でご確認ください。

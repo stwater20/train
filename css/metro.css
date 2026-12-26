@@ -76,11 +76,10 @@ body.playing .fact:has(.station-feature){padding:9px 14px 9px 9px;border:1px sol
 }
 @media(max-width:860px){
   .city{right:-25%}
-  .hero .city{right:-35%}
 }
 @media(max-width:680px){
   .metro-gate .kicker{font-size:12px}
-  .city,.hero .city{width:125%;height:auto;right:0;bottom:-2vw;mask-image:none}
+  .city{width:125%;height:auto;right:0;bottom:-2vw;mask-image:none}
   .scene:after{background:linear-gradient(180deg,#101c2a 8%,#101c2a 29%,transparent 74%)}
   .metro-gate .gate-art .platform{padding:24px 0 clamp(128px,36vw,188px)}
   .metro-gate .heading{gap:12px;margin:9px 0}
@@ -99,7 +98,7 @@ body.playing .fact:has(.station-feature){padding:9px 14px 9px 9px;border:1px sol
 .guide{
   --bg:#0b1016;--ink:#f0f3f6;--body:#d3dde6;--muted:#a5b4c2;--paper:#151f29;--soft:#141e28;--field:#0e1720;
   --line:#2c3946;--edge:#3d4e5d;--amber:#ffb23e;--fill:#ffb23e;--tint:#29251d;--tint-edge:#6c5128;--route:#4283b9;
-  --shade:0 10px 34px #0007;--dot:#fff;--land:#0e161f;
+  --shade:0 10px 34px #0007;--dot:#fff;--land:#0e161f;--plate:#1d2935;
   margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;
   font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;
   -webkit-font-smoothing:antialiased;line-break:strict
@@ -107,10 +106,10 @@ body.playing .fact:has(.station-feature){padding:9px 14px 9px 9px;border:1px sol
 html[data-theme=light] .guide{
   --bg:#f3f5f8;--ink:#14202a;--body:#33434f;--muted:#4f5f6d;--paper:#fff;--soft:#e8eef4;--field:#fff;
   --line:#d8e0e7;--edge:#bfcbd5;--amber:#8a5000;--tint:#fff3df;--tint-edge:#e8c48a;--route:#2f72b0;
-  --shade:0 10px 30px #1a2a3a26;--land:#fafbfd;color-scheme:light
+  --shade:0 10px 30px #1a2a3a26;--land:#fafbfd;--plate:#fff;color-scheme:light
 }
 /* 插畫上的區塊固定深色 */
-html[data-theme] .guide :is(.hero,.line-hero,.station-sign){
+html[data-theme] .guide :is(.line-hero,.station-sign){
   --bg:#101c2a;--ink:#f0f3f6;--body:#d9e2eb;--muted:#b4c2cf;--amber:#ffb23e;--line:#ffffff24;--edge:#ffffff3d;--field:#0b141dc9;--tint:#ffb23e26;--tint-edge:#ffb23e70;
   color:var(--ink);color-scheme:dark
 }
@@ -159,17 +158,11 @@ html:has(.guide){scroll-behavior:smooth}
 .guide #results a:is(:hover,:focus-visible){background:var(--soft);outline:none}
 .guide #results a>:last-child{margin-left:auto;text-align:right;font-weight:400}
 .guide .codes{display:inline-flex;gap:4px;flex-wrap:wrap}
-.guide :is(#results,.codes,#choices,.atlas-name,.links) .badge{font-size:13px;min-width:30px;min-height:23px;padding:2px 5px;border-radius:5px}
+.guide :is(#results,.codes,#choices,.links) .badge{font-size:13px;min-width:30px;min-height:23px;padding:2px 5px;border-radius:5px}
 
-/* 首頁：左邊查搭法，右邊是結果 */
-.guide :is(.hero,.line-hero){isolation:isolate;position:relative;background:#101c2a}
+/* 起訖查詢：首頁的面板與車站頁共用 */
+.guide .line-hero{isolation:isolate;position:relative;background:#101c2a}
 .guide .scene{position:absolute;inset:0;overflow:hidden;z-index:-1}
-.guide .hero .wrap{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:0 44px;align-items:end;padding:44px 0 48px;min-height:520px}
-.guide .hero h1{font-size:clamp(38px,3.7vw,52px)}
-.guide .hero p{color:var(--body);font-size:17px}
-.guide .hero .hero-main>p{margin:12px 0 22px}
-.guide .hero :is(.plan,.trip){background:#0f1b28b8;-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid #ffffff2b;border-radius:20px;box-shadow:inset 0 1px 0 #ffffff24,0 18px 50px #0006;padding:18px}
-.guide .hero #itinerary{align-self:stretch;display:grid;align-items:end}
 .guide .plan{position:relative}
 .guide .ports{position:relative;border-radius:12px;border:1px solid var(--edge);background:var(--field);padding:0 62px 0 38px}
 .guide .ports:before{content:"";width:2px;position:absolute;inset:25% auto 25% 19px;background:var(--edge)}
@@ -187,20 +180,26 @@ html:has(.guide){scroll-behavior:smooth}
 .guide .swap,.guide .swap .ico{color:var(--ink)}
 .guide .swap:hover .ico{color:var(--amber)}
 .guide #choices{position:absolute;left:0;right:0;z-index:6;margin-top:4px;padding:6px;background:var(--paper);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--shade);max-height:316px;overflow:auto;overscroll-behavior:contain}
-.guide .hero #choices{--paper:#17232f;left:18px;right:18px}
 .guide #choices li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:5px 12px;border-radius:9px;font-weight:600;cursor:pointer}
 .guide #choices li:is([aria-selected=true],:hover):not(.none){background:color-mix(in srgb,var(--fill) 20%,transparent)}
 .guide #choices .none{color:var(--muted);font-weight:400;cursor:default}
 .guide .hints{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .guide .hints button{min-height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--edge);font-size:14px;color:var(--body)}
 .guide .hints button:hover{border-color:var(--amber);color:var(--amber)}
-.guide .action{background:var(--fill);border-radius:12px;color:#1b1305;font-weight:750;min-height:50px;padding:0 18px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:14px}
-.guide .action:hover{background:#ffc56e;color:#1b1305}
+
+/* 黃色按鈕只給下一步，有厚度，按下去會沉 */
+.guide .action{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;margin:14px 0 4px;padding:0 18px;border-radius:12px;background:#ffb23e;color:#1b1305;font-size:17px;font-weight:800;box-shadow:0 4px 0 #b36d10,0 10px 20px #0000003d;transition:transform .1s,box-shadow .1s,background .16s}
+.guide .action:hover{background:#ffc56e}
+.guide .action:active{transform:translateY(3px);box-shadow:0 1px 0 #b36d10,0 4px 10px #0000003d}
+html[data-theme=light] .guide .action{box-shadow:0 4px 0 #a8650a,0 10px 18px #3c280024}
+html[data-theme=light] .guide .action:active{box-shadow:0 1px 0 #a8650a,0 4px 8px #3c280024}
+/* 查到結果後，下一步是開車，查詢鈕退成一般按鈕 */
+.guide .panel:has(.trip) .plan .action{background:none;color:var(--ink);box-shadow:none!important;border:1px solid var(--edge);min-height:44px;font-size:15px;font-weight:650}
+.guide .action.fit{display:inline-flex;width:auto;margin-top:0}
 
 /* 搭法 */
 .guide .plan-msg{color:var(--ink)!important;font-size:16px;align-self:center}
-.guide .hero .plan-msg{background:#0f1b28d9;border-radius:14px;padding:16px 18px}
-.guide :is(.hero,.panel) .trip h2{font-size:18px;line-height:1.4;margin:0}
+.guide .trip h2{font-size:18px;line-height:1.4;margin:0}
 .guide .trip-total{font-size:17px;color:var(--body)}
 .guide .trip-total b{font-size:40px;line-height:1.25;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .guide .trip-facts{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:650;font-size:15px}
@@ -209,7 +208,6 @@ html:has(.guide){scroll-behavior:smooth}
 .guide .trip-tabs button{flex:1;min-height:44px;border-radius:9px;font-size:15px;font-weight:650;line-height:1.3}
 .guide .trip-tabs small{display:block;font-weight:400;font-size:13px}
 .guide .trip-tabs [aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #0003}
-.guide .hero .trip-tabs [aria-pressed=true]{background:#ffffff26}
 .guide .trip-legs{margin-top:16px}
 .guide .trip-legs>li{position:relative;padding:0 0 14px 56px}
 .guide .trip-legs>li:before{content:"";position:absolute;left:19px;top:14px;bottom:-14px;width:6px;background:var(--route)}
@@ -238,17 +236,23 @@ html:has(.guide){scroll-behavior:smooth}
 
 /* 路網圖 */
 .guide .headrow{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;margin:44px 0 14px}
-.guide .atlas-lines{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding:2px}
-.guide .atlas-lines::-webkit-scrollbar,.guide .line-nav .wrap::-webkit-scrollbar{display:none}
-.guide :is(.atlas-lines button,.line-nav a){display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-size:14px;font-weight:650;white-space:nowrap;flex:none}
-.guide :is(.atlas-lines,.line-nav) .badge{font-size:13px;min-width:32px;min-height:26px;padding:2px 5px;border-radius:6px}
-.guide :is(.atlas-lines button,.line-nav a):hover{border-color:var(--amber)}
-.guide .atlas-lines [aria-pressed=true],.guide .line-nav [aria-current]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.guide .atlas{position:relative;height:min(70vh,640px);min-height:420px;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--land);box-shadow:var(--shade)}
-.guide .atlas svg:not(.ico){display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.guide .atlas svg.drag{cursor:grabbing}
+.guide .line-shelf::-webkit-scrollbar,.guide .line-nav .wrap::-webkit-scrollbar{display:none}
+.guide .line-nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-size:14px;font-weight:650;white-space:nowrap;flex:none}
+.guide .line-nav .badge{font-size:13px;min-width:32px;min-height:26px;padding:2px 5px;border-radius:6px}
+.guide .line-nav a:hover{border-color:var(--amber)}
+.guide .line-nav [aria-current]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+
+/* 首頁第一個畫面：整頁就是路網圖 */
+.guide .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.guide .section-name{margin-right:auto}
+.guide .chart{--glass:color-mix(in srgb,var(--paper) 84%,transparent);position:relative;height:calc(100svh - 69px - 52px);min-height:590px;max-height:1200px;overflow:hidden;background:var(--land);border-bottom:1px solid var(--line)}
+.guide .chart.full{position:fixed;inset:0;height:auto;max-height:none;min-height:0;z-index:50}
 .atlas-open{overflow:hidden}
-.guide .atlas.full{position:fixed;inset:0;height:auto;z-index:50;border-radius:0;border:0}
+.guide .atlas{position:absolute;inset:0;overflow:hidden;background:var(--land)}
+.guide .atlas:focus-visible{outline-offset:-4px}
+.guide .atlas svg:not(.ico){display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.guide .chart.full .atlas svg:not(.ico){touch-action:none}
+.guide .atlas svg.drag{cursor:grabbing}
 .atlas .lines path,.atlas .trip-line path{fill:none;stroke:var(--route);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;transition:opacity .2s}
 .atlas .lines .planned{stroke-dasharray:3 11;stroke-width:6}
 .atlas .lines .foot,.atlas .trip-line .foot{stroke:var(--muted);stroke-width:3;stroke-dasharray:2 7}
@@ -256,50 +260,135 @@ html:has(.guide){scroll-behavior:smooth}
 .atlas .trip-line .case{stroke:var(--land);stroke-width:18}
 .atlas .hit{fill:transparent}
 .atlas .dot{fill:var(--land);stroke:var(--route);stroke-width:3.5}
-.atlas .hub .dot{stroke:var(--ink);stroke-width:3.5}
+.atlas .hub .dot{stroke:var(--ink)}
+.atlas .count .dot{fill:var(--plate);stroke-width:3}
 .atlas .planned .dot{stroke:var(--muted)}
 .atlas .stop{cursor:pointer;transition:opacity .2s}
-.atlas :is(.stop,.tag) text{transform-box:view-box}
-.atlas .stop text{transform:translate(var(--x),var(--y)) scale(var(--s,1));fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--land);stroke-width:5px;stroke-linejoin:round}
-.atlas .hub text{font-weight:750}
-.atlas .planned text{fill:var(--muted)}
-.atlas .stop:hover .dot,.atlas .picked .dot{fill:var(--fill)}
-.atlas .stop:hover text{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.atlas .num{display:none;font:750 15px/1 Arial,"PingFang TC",sans-serif;letter-spacing:-.03em;fill:var(--ink);pointer-events:none}
+.atlas .count .num{display:inline}
+.atlas .name{transform-box:view-box;transform:translate(var(--x),var(--y)) scale(var(--s,1));fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--land);stroke-width:5px;stroke-linejoin:round}
+.atlas .hub .name{font-weight:750}
+.atlas .planned .name{fill:var(--muted)}
+.atlas :is(.goal,.picked) .dot{fill:var(--ink);stroke:var(--ink)}
+.atlas :is(.goal,.picked) .num{fill:var(--land)}
+.atlas .here .dot{visibility:hidden}
+@media(hover:hover){
+  .atlas .stop:hover .dot{stroke:var(--ink);stroke-width:5}
+  .atlas .stop:hover .name{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+}
+.atlas .pin{pointer-events:none}
+.atlas .pin rect{fill:#ffb23e;stroke:var(--land);stroke-width:3}
+.atlas .pin text{fill:#1b1305;font-size:13px;font-weight:800}
+.atlas .tag{cursor:pointer}
 .atlas .tag rect{fill:color-mix(in srgb,var(--route) 88%,#000)}
 .atlas .tag text{fill:#fff;font:800 17px Arial,sans-serif}
 .atlas .tag.dark rect{fill:var(--route)}
 .atlas .tag.dark text{fill:#10171d}
-.atlas .far .stop:not(.hub):not(.key) text,.atlas .focus.far .stop:not(.key) text,.atlas .tiny .stop:not(.key) text{display:none}
-.atlas .far .key text{transform:translate(var(--x),var(--y)) scale(var(--sk,1))}
-.atlas .far .key.flip text{transform:translate(var(--x),var(--y)) scale(var(--sk,1)) translateY(var(--flip))}
-.atlas .focus .lines path:not(.on),.atlas .focus .tag:not(.on){opacity:.2}
-.atlas .focus .stop:not(.on){opacity:.28}
+.atlas .far .stop:not(.hub):not(.key) .name,.atlas .focus.far .stop:not(.key) .name,.atlas .tiny .stop:not(.key) .name{display:none}
+.atlas .far .key .name{transform:translate(var(--x),var(--y)) scale(var(--sk,1))}
+.atlas .far .key.flip .name{transform:translate(var(--x),var(--y)) scale(var(--sk,1)) translateY(var(--flip))}
+.atlas .focus .lines path:not(.on),.atlas .focus .tag:not(.on){opacity:.24}
+.atlas .focus .stop:not(.on){opacity:.42}
 .atlas .focus .lines .on{stroke-width:9}
-.guide .atlas-tools{position:absolute;right:14px;top:14px;display:grid;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--paper) 82%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);border:1px solid var(--line);box-shadow:var(--shade)}
+/* 圖上的工具：右上角 */
+.guide :is(.atlas-tools,.atlas-count){border-radius:14px;overflow:hidden;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);border:1px solid var(--line);box-shadow:var(--shade)}
+.guide .atlas-tools{position:absolute;right:14px;top:14px;display:grid}
 .guide .atlas-tools button{width:44px;height:44px;display:grid;place-items:center}
 .guide .atlas-tools button+button{border-top:1px solid var(--line)}
 .guide .atlas-tools button:hover{color:var(--amber)}
-.guide .atlas-tools button:focus-visible{outline-offset:-3px}
+.guide :is(.atlas-tools,.atlas-count) button:focus-visible{outline-offset:-3px}
+.guide .atlas-count{position:absolute;right:72px;top:14px;width:228px;padding:4px}
+.guide .atlas-count>div{display:flex;gap:3px}
+.guide .atlas-count button{flex:1;min-height:38px;padding:0 12px;border-radius:10px;font-size:15px;font-weight:700;color:var(--muted)}
+.guide .atlas-count button:disabled{opacity:.4;cursor:default}
+.guide .atlas-count [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.guide .atlas-count p{padding:7px 8px 6px;font-size:12.5px;line-height:1.5;color:var(--body)}
 .guide .atlas-tip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:9px 16px;border-radius:12px;background:#0f1b28e0;color:#fff;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
 .guide .atlas-tip.on{opacity:1}
-.guide .atlas-card{position:absolute;left:14px;bottom:14px;width:min(360px,calc(100% - 28px));padding:16px;border-radius:18px;background:color-mix(in srgb,var(--paper) 86%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border:1px solid var(--edge);box-shadow:var(--shade)}
-.guide .atlas-card p{color:var(--body);font-size:15px;margin-top:4px}
-.guide .atlas-name{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding-right:40px;font-size:19px}
-.guide .atlas-do{display:flex;gap:8px;margin-top:12px}
-.guide .atlas-do>*{flex:1 1 auto;margin:0;min-height:44px;padding:0 10px;font-size:15px;width:auto}
-.guide .atlas-shut{position:absolute;right:6px;top:6px;width:44px;height:44px;font-size:24px;line-height:1;color:var(--muted)}
-
+/* 面板：起訖在上，結果接在下面 */
+.guide .desk{position:absolute;z-index:4;left:20px;top:18px;width:372px;max-height:calc(100% - 144px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;padding:18px;border-radius:20px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border:1px solid var(--line);box-shadow:inset 0 1px 0 #ffffff1f,var(--shade)}
+.guide .desk:has(#choices:not([hidden])){overflow:visible}
+.guide .desk h1{font-size:23px;line-height:1.35;letter-spacing:.01em}
+.guide .desk>p{margin:2px 0 14px;font-size:15px;color:var(--body)}
+.guide .desk .ports label:first-child:before{border-color:#ffb23e;background:#ffb23e}
+.guide .desk .ports label+label:before{border-color:var(--ink)}
+.guide .desk:has(#itinerary:not(:empty)) .hints{display:none}
+.guide .desk #itinerary:not(:empty){margin-top:16px}
+.guide .desk article{position:relative}
+.guide .desk article h2{gap:6px 10px;flex-wrap:wrap;font-size:19px;padding-right:44px}
+.guide .desk article h2 .badge:not(.codes *){font-size:15px;min-width:40px;min-height:32px;border-radius:7px}
+.guide .desk article>p{margin-top:6px;font-size:15px;color:var(--body)}
+.guide .desk .shut{position:absolute;right:-8px;top:-8px;width:44px;height:44px;font-size:24px;line-height:1;color:var(--muted)}
+.guide .desk .shut:hover{color:var(--ink)}
+.guide .desk .unfold{display:none}
+.guide .trip .rest>p{margin-top:12px;font-size:13px;line-height:1.65;color:var(--muted)}
+.guide .trip-spot{display:flex;align-items:center;gap:12px;margin-top:16px;padding:8px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.guide .trip-spot:hover{border-color:var(--amber)}
+.guide .trip-spot img{display:block;width:84px;height:63px;object-fit:cover;border-radius:9px;flex:none}
+.guide .trip-spot small{display:block;font-size:13px}
+.guide .trip-spot b{font-size:15px;line-height:1.4}
+/* 下緣的路線列，跟首頁主圖同一種 */
+.guide .line-row{position:absolute;z-index:3;left:20px;right:20px;bottom:16px}
+.guide .line-shelf{position:relative;display:flex;gap:4px;padding:8px;border-radius:14px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--line);box-shadow:var(--shade);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.guide .line-card{flex:1 0 68px;display:grid;justify-items:center;align-content:start;gap:6px;padding:3px;border-radius:10px;-webkit-tap-highlight-color:transparent}
+.guide .line-card .badge{width:100%;min-height:36px;font-size:18px;border-radius:8px}
+.guide .line-card>b:last-child{max-width:100%;padding:3px 6px;border-radius:6px;font-size:12.5px;line-height:1.25;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+.guide .line-card[aria-current] .badge{box-shadow:0 0 0 2px #ffb23e}
+.guide .line-card[aria-current]>b:last-child{background:#fbf3e2;color:#1b1305;font-weight:900}
+@media(hover:hover){.guide .line-card:hover>b:last-child{text-decoration:underline;text-underline-offset:3px}}
+.guide .line-card:focus-visible{outline-offset:-1px}
+@media(min-width:861px){
+  .guide .desk .trip h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-width:860px){
+  .guide .chart{display:flex;flex-direction:column;height:calc(100svh - 69px - 30px);min-height:540px}
+  .guide .atlas{position:relative;inset:auto;flex:1;min-height:0;order:1}
+  .guide .desk{position:static;width:auto;max-height:none;overflow:visible;padding:10px 5vw 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;z-index:5}
+  .guide .desk h1{font-size:19px}
+  .guide .desk>p{font-size:14px;margin:0 0 8px}
+  .guide .desk .hints{display:none}
+  /* 起訖並排成一列，中間對調 */
+  .guide .desk .ports{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:center;padding:0}
+  .guide .desk .ports:before,.guide .desk .ports label:before{display:none}
+  .guide .desk .ports label{padding:6px 12px}
+  .guide .desk .ports label+label{grid-column:3;grid-row:1;border:0}
+  .guide .desk .ports input{height:26px;font-size:16px}
+  .guide .desk .ports input::placeholder{font-size:14px}
+  .guide .desk .swap{position:static;grid-column:2;grid-row:1;width:40px;height:40px}
+  .guide .desk .swap .ico{transform:rotate(90deg)}
+  .guide .line-row{position:static;order:2;border-top:1px solid var(--line);background:var(--bg)}
+  .guide .line-shelf{padding:8px 5vw 9px;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .guide .line-card{flex:0 0 82px}
+  .guide .line-card .badge{min-height:32px;font-size:16px}
+  .guide .atlas-count{left:10px;right:auto;top:10px;width:196px}
+  .guide .atlas-count p{font-size:12px;line-height:1.45;padding:5px 6px 3px}
+  .guide .atlas-tools{right:10px;top:10px}
+  .guide .atlas-tools :is([data-zoom=in],[data-zoom=out]){display:none}
+  .guide .atlas-tools [data-zoom=full]{border-top:1px solid var(--line)}
+  .guide .atlas-tools [data-zoom=all]{border-top:0}
+  /* 結果是底部面板：先看重點，展開才看逐站 */
+  .guide .desk #itinerary:not(:empty){position:absolute;z-index:6;inset:auto 0 0;margin:0;max-height:min(78%,640px);overflow:auto;overscroll-behavior:contain;padding:14px 5vw calc(14px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;border-top:1px solid var(--edge);background:var(--paper);box-shadow:0 -10px 34px #0005}
+  .guide .desk #itinerary:has(.line-info){bottom:var(--row,99px);padding-bottom:14px}
+  .guide .desk article h2{font-size:17px}
+  .guide .desk .trip-total b{font-size:32px;line-height:1.2}
+  .guide .desk .trip{display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-items:center}
+  .guide .desk .trip>:is(h2,.trip-go,.rest,.shut){grid-column:1/-1}
+  .guide .desk .trip-go{display:flex;gap:10px;margin-top:10px}
+  .guide .desk .trip-go .action{flex:1.4;margin-top:0}
+  .guide .desk .unfold{display:inline-flex;flex:1;min-height:50px}
+  .guide .desk #itinerary:not(.open) .trip .rest{display:none}
+  .guide .chart:has(#itinerary:not(:empty)) .atlas-count p{display:none}
+}
 /* 路線一覽 */
-.guide .filters{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--soft);overflow-x:auto;scrollbar-width:none}
-.guide .filters button{min-height:40px;padding:0 14px;border-radius:10px;font-size:15px;font-weight:650;color:var(--muted);white-space:nowrap}
-.guide .filters [aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px #0003}
-.guide .boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
-.guide a.board{display:flex;align-items:center;gap:15px;padding:15px 16px;border-radius:16px;background:var(--paper);border:1px solid var(--line);line-height:1.45;transition:border-color .15s,transform .15s}
-.guide a.board:hover{border-color:var(--amber);transform:translateY(-2px)}
-.guide .boards strong{font-size:18px}
-.guide .boards small{margin-left:9px}
-.guide .boards em{display:block;font-size:14px;color:var(--body);font-style:normal;margin-top:2px}
-.guide .boards span:last-child{margin-left:auto;color:var(--muted);white-space:nowrap;font-size:14px}
+.guide .line-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+.guide .line-list li{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line)}
+.guide .line-list li>a:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:12px 0;line-height:1.45}
+.guide .line-list .badge{min-width:50px;min-height:44px;font-size:17px}
+.guide .line-list strong{font-size:17px}
+.guide .line-list small{margin-left:9px}
+.guide .line-list em{display:block;font-size:14px;color:var(--body);font-style:normal}
+.guide .line-list span:last-child{margin-left:auto;color:var(--muted);white-space:nowrap;font-size:14px}
+.guide .line-list a:hover strong{color:var(--amber)}
 .guide .note{display:flex;margin-top:18px;padding:14px 18px;gap:11px;background:var(--soft);border-radius:14px;color:var(--body);font-size:15px;line-height:1.8}
 .guide .note svg{margin-top:4px;color:var(--amber);width:19px;height:19px}
 .guide .outings{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -439,7 +528,6 @@ html:has(.guide){scroll-behavior:smooth}
 .guide .tip{margin-top:10px;font-size:14px;color:var(--body)}
 .guide .play{margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
 .guide .more{display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--amber);text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:4px}
-.guide .start.big{font-size:17px;min-height:50px;padding:0 18px}
 .guide table{border-collapse:collapse;font-variant-numeric:tabular-nums}
 .guide .fares{width:100%;max-width:560px;font-size:15px}
 .guide .fares :is(th,td){padding:4px 10px;border-bottom:1px solid var(--line);text-align:left}
@@ -466,14 +554,11 @@ html:has(.guide){scroll-behavior:smooth}
   .guide .nearby{display:none}
   .guide .local .intro,.guide .local>a{grid-column:1/-1}
   .guide .local img{grid-row:1}
-  .guide .hero .wrap{grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:0 24px}
 }
 @media(max-width:860px){
   .guide .split,.guide .twin{display:block}
   .guide .split{padding-top:26px}
   .guide .panel{position:static;margin:26px 0;padding:18px}
-  .guide .hero .wrap{display:block;min-height:0;padding:30px 0 34px}
-  .guide .hero #itinerary:not(:empty){margin-top:14px}
   .guide .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .guide .facts dd{font-size:25px}
   .guide .outings{grid-template-columns:repeat(2,1fr);gap:12px}
@@ -493,21 +578,10 @@ html:has(.guide){scroll-behavior:smooth}
   .guide header nav:has(#lookup:focus) :is(.section-name,.rail-lang,.theme-btn){display:none}
   .guide header nav:has(#lookup:focus) .lookup{width:100%}
   .guide #results{position:fixed;top:66px;left:5%;right:5%;width:auto}
-  .guide .hero h1{font-size:clamp(25px,7.4vw,38px);line-height:1.3}
-  .guide .hero h1 br{display:none}
-  .guide .hero .hero-main>p{font-size:15px;margin:6px 0 16px}
-  .guide .hero :is(.plan,.trip){padding:14px;border-radius:18px;background:#0f1b28d1}
-  .guide .hero #choices{left:14px;right:14px}
   .guide h2{font-size:21px}
   .guide .headrow{margin:32px 0 10px;flex-wrap:wrap}
-  .guide .atlas{height:62svh;min-height:380px;width:auto;border-radius:16px}
-  .guide .atlas-lines{margin-inline:-5vw;padding-inline:5vw}
-  .guide .boards{grid-template-columns:1fr;gap:8px}
-  .guide a.board{padding:11px 13px;gap:12px;border-radius:14px}
-  .guide .boards .badge{min-width:48px;min-height:44px;font-size:16px}
-  .guide .boards strong{font-size:17px}
-  .guide .filters{width:100%}
-  .guide .filters button{flex:1;padding:0 9px;font-size:14px}
+  .guide .line-list{grid-template-columns:1fr}
+  .guide .line-list .start{min-width:0;padding:0 12px}
   .guide .outings strong{font-size:15px}
   .guide .outings span{padding:9px 12px 12px}
   .guide .outings small{font-size:12px}
@@ -544,7 +618,6 @@ html:has(.guide){scroll-behavior:smooth}
   .guide footer.wrap{gap:0 18px;margin-top:36px}
 }
 @media(max-width:365px){
-  .guide .filters button{font-size:13px;padding:0 6px}
   .guide .panel{padding:14px}
   .guide .start .ico{display:none}
   .guide .section-name{font-size:15px}

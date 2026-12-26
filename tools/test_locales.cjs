@@ -55,7 +55,7 @@ const assert=require('node:assert/strict');
     await p.setViewportSize({width:390,height:844});
     if(overflow.length)console.log(JSON.stringify(overflow));
     if(part==='layout'){ assert.deepEqual(errors,[]); assert.deepEqual(overflow,[]); console.log('Multilingual layouts OK'); return; }
-    await go('/en/metro/');
+    await go('/en/metro/r/');
     await el('#lookup').fill('Taipei Main');
     await el('#results a[href*="station/r10/"]').first().click();
     await el('#destination').fill('Airport Terminal 1');

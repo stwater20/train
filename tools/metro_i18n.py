@@ -31,7 +31,7 @@ class Metro:
         labels=read('metro-highlights',lang)
         assert set(labels)=={slug(n) for n in SPOTS}
         self.pages={}
-        self.pages['/metro/']=('Taipei Metro guide and Taoyuan Airport MRT','Find stations by name or code, plan transfers and drive a section of Taipei, New Taipei or Taoyuan Metro. Browse the planned Keelung line.') if en else ('台北・新北・桃園空港MRTの路線ガイド','駅名や駅番号から台北・新北・桃園空港線の駅、乗り換えや周辺情報を検索。好きな区間の運転や基隆MRTの計画路線も楽しめます。')
+        self.pages['/metro/']=('Taipei Metro map with fares and travel times','Tap a station to see how to get there, the fare and the minutes. One map for Taipei Metro, the Circular Line, light rail and Taoyuan Airport MRT, and you can drive every section in 3D.') if en else ('台北MRT路線図・運賃・所要時間','駅を押すだけで乗り方、運賃、所要時間がわかる路線図です。台北MRT、環状線、ライトレール、桃園空港線を一枚に収録。どの区間も3Dで運転できます。')
         net=json.loads((root/'js/metro-network.js').read_text().split('const METRO = ')[1].rstrip(';\n'))
         net.update(notes={},spots={},aliases={})
         for row in (DATA/'metro-lines.txt').read_text().splitlines():

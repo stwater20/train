@@ -10,7 +10,7 @@ from metro_spots import SPOTS
 from metro_fares import build_fares, ORDER as FARE_STOPS
 from metro_map import scripts as map_scripts, timing
 
-VERSION = '2026122602'
+VERSION = '2026122703'
 SCENE_VERSION = '2026121706'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator', 'ja':'台北・新北・基隆・桃園のMRT路線案内'}
 BY_NAME = {n:[] for n in NOTES}
@@ -130,16 +130,18 @@ def lookup():
 
 
 def planner(origin=''):
-    """起訖查詢。車站清單、時間與票價由 js/metro-guide.js 帶入。"""
+    """起訖查詢。車站清單、時間與票價由 js/metro-guide.js 帶入。首頁點車站就會查，不放查詢鈕。"""
     start = f'data-origin="{origin}"' if origin else 'data-hub'
     field = 'type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="choices"'
+    submit = '<button class="action">查詢搭法</button>' if origin else '<button class="unseen" tabindex="-1">查詢搭法</button>'
+    goal = '輸入站名或站碼' if origin else '點地圖或輸入站名'
     return f'''<form id="planner" class="plan" {start}><div class="ports">
         <label><span>起點</span><input id="origin" {field} placeholder="輸入站名或站碼"></label>
-        <label><span>終點</span><input id="destination" {field} placeholder="輸入站名或站碼"></label>
+        <label><span>終點</span><input id="destination" {field} placeholder="{goal}"></label>
         <button type="button" class="swap" aria-label="對調起點與終點" title="對調起點與終點">{icon('swap')}</button></div>
         <ul id="choices" role="listbox" aria-label="車站清單" hidden></ul>
         <div class="hints" role="group" aria-label="快速選擇" hidden></div>
-        <button class="action">查詢搭法</button></form>'''
+        {submit}</form>'''
 
 
 def postcard(name):
@@ -148,37 +150,45 @@ def postcard(name):
         <span><small>{BY_NAME[name][0][1]}　{station_title(name)}</small><strong>{spot['title']}</strong></span></a>'''
 
 
+def line_row():
+    """圖下緣的 13 條路線。沒有 JS 時就是路線頁的連結，有 JS 時改成在圖上標出來。"""
+    cards = ''.join(f'<a class="line-card" data-line="{k}" href="/metro/{k}/">{pill(k)}<b>{line["name"]}</b></a>' for k,line in LINES.items())
+    return f'<nav class="line-row" aria-label="捷運路線"><div class="line-shelf">{cards}</div></nav>'
+
+
 def atlas():
-    chips = ''.join(f'<button type="button" data-line="{k}" aria-pressed="false">{pill(k)}<span>{line["name"]}</span></button>' for k,line in LINES.items())
+    """整個第一畫面：路網圖鋪滿，左上是起訖與結果，下緣是路線。圖由 js/metro-atlas.js 畫。"""
     tool = lambda name,label,glyph,extra='': f'<button type="button" data-zoom="{name}" aria-label="{label}" title="{label}"{extra}>{icon(glyph)}</button>'
-    return f'''<section class="wrap" id="map"><div class="headrow"><h2>{icon('map')}路網圖</h2><small>點車站可以設為起點或終點</small></div>
-      <div class="atlas-lines" role="group" aria-label="標示路線">{chips}</div>
+    return f'''<section class="chart" id="map">
+      <div class="desk"><h1>捷運路線圖與票價</h1><p>點一個車站，看怎麼去、多少錢。</p>{planner()}
+      <div id="itinerary" aria-live="polite"></div></div>
       <div class="atlas" tabindex="0" role="group" aria-label="捷運路網圖，方向鍵移動、加減鍵縮放">
-        <svg></svg><div class="atlas-tools">{tool('in','放大','plus')}{tool('out','縮小','minus')}{tool('all','顯示全圖','fit')}{tool('full','全螢幕','full',' aria-pressed="false"')}</div>
-        <p class="atlas-tip" aria-hidden="true">按住 Ctrl 或 ⌘ 滾動可以縮放</p><div class="atlas-card" aria-live="polite" hidden></div></div>
-      <p class="fine">示意圖，站距與方位未按比例。灰色虛線是站外步行，基隆捷運尚在規劃。</p></section>'''
+        <svg></svg>
+        <div class="atlas-count" hidden><div role="group" aria-label="站上的數字"><button type="button" data-count="fare">票價</button><button type="button" data-count="time">時間</button></div><p></p></div>
+        <div class="atlas-tools">{tool('in','放大','plus')}{tool('out','縮小','minus')}{tool('all','顯示全圖','fit')}{tool('full','全螢幕','full',' aria-pressed="false"')}</div>
+        <p class="atlas-tip" aria-hidden="true"></p></div>
+      {line_row()}</section>'''
+
+
+def line_list():
+    rows = ''
+    for key,line in LINES.items():
+        tag = '規劃中' if line['planned'] else line['alias']
+        whole = line['services'][0]
+        rows += f'''<li><a href="/metro/{key}/">{pill(key)}<span><strong>{line['name']}</strong><small>{tag}</small><em>{terminals(line)}</em></span>
+        <span>{len(line['codes'])} 站</span></a><a class="start" href="{drive(key, whole[0], whole[-1])}">{icon('train')}{'試駕' if line['planned'] else '開車'}</a></li>'''
+    return f'<ul class="line-list">{rows}</ul>'
 
 
 def hub():
-    rows = ''
-    operators = {'全部':'全部','台北捷運':'台北捷運','新北捷運':'新北捷運','桃園捷運':'桃園機捷','基隆市政府':'基隆捷運'}
-    filters = ''.join(f'<button type="button" data-group="{op}" aria-pressed="{str(op=="全部").lower()}">{label}</button>' for op,label in operators.items())
-    for key,line in LINES.items():
-        tag = '規劃中' if line['planned'] else line['alias']
-        rows += f'''<a class="board" data-operator="{line['source'][0]}" href="/metro/{key}/">{pill(key)}
-        <span><strong>{line['name']}</strong><small>{tag}</small><em>{terminals(line)}</em></span>
-        <span>{len(line['codes'])} 站</span></a>'''
-    return f'''<section class="hero">
-      <div class="scene">{ART}</div>
-      <div class="wrap"><div class="hero-main"><h1>北北基捷運<br>與桃園機場捷運</h1>
-      <p>查怎麼搭、看路網，或選一段路自己開。</p>{planner()}</div>
-      <div id="itinerary" aria-live="polite"></div></div></section>
-      {atlas()}
-      <section class="wrap" id="lines"><div class="headrow"><h2>{icon('route')}路線一覽</h2><nav class="filters" aria-label="營運單位" hidden>{filters}</nav></div>
-      <div class="boards">{rows}</div>
+    return f'''{atlas()}
+      <section class="wrap" id="lines"><div class="headrow"><h2>{icon('route')}路線一覽</h2></div>{line_list()}
       <aside class="note">{icon('info')}<span>基隆捷運第一階段尚未通車，僅提供規劃資料與模擬試駕。實際班次、票價與營運異動請查閱各營運單位公告。</span></aside></section>
       <section class="wrap"><div class="headrow"><h2>搭捷運出遊</h2></div><div class="outings">
-      {''.join(postcard(n) for n in ('東門','小碧潭','機場第二航廈','淡水','動物園','新北投'))}</div>
+      {''.join(postcard(n) for n in ('淡水','動物園','東門','龍山寺','機場第二航廈','台北101/世貿'))}</div></section>
+      <section class="wrap" id="about-map"><div class="headrow"><h2>{icon('ticket')}票價與時間怎麼來的</h2><a class="more" href="/metro/fare/">淡水信義線票價表與乘車時間</a></div>
+      <p class="fine">票價是單程票全票，時間含行車、停站與轉乘步行，不含候車，都取自臺北捷運公司開放資料。環狀線有時間、沒有票價。機場捷運、淡海與安坑輕軌、三鶯線只列站數，請查各營運單位。</p>
+      <p class="fine">示意圖，站距與方位未按比例。灰色虛線是站外步行，基隆捷運尚在規劃。</p>
       {sources(LINES)}</section>'''
 
 
@@ -361,15 +371,16 @@ def build_metro(root, site, src):
 <script defer src="/js/metro-network.js?v={VERSION}"></script>{early}<script defer src="/js/metro-guide.js?v={VERSION}"></script>{late}
 </head><body class="guide">
 <header><nav class="wrap"><a href="/" class="brand"><img src="/icons/icon.svg" width="31" height="31" alt=""><span>火車駕駛模擬器</span></a>
-<a class="section-name" href="/metro/">捷運導覽</a>{lookup()}<button class="theme-btn" id="themeBtn" type="button" aria-label="切換淺色／深色" title="切換淺色／深色"></button></nav></header>
+<a class="section-name" href="/metro/">捷運導覽</a>{'' if path=='/metro/' else lookup()}<button class="theme-btn" id="themeBtn" type="button" aria-label="切換淺色／深色" title="切換淺色／深色"></button></nav></header>
 <main>{body}</main>
 <footer class="wrap"><a href="/">火車駕駛模擬器</a><a href="/metro/">捷運導覽</a><a href="/live/">列車動態</a><a href="/live/bus/">公車位置</a>{brand('metro', path.strip('/'))}</footer>
 </body></html>
 ''')
 
-    page('/metro/','台北捷運、新北捷運、桃園機捷與基隆捷運路線指南',
-         '查詢北北基捷運、淡海與安坑輕軌、桃園機場捷運的站序與轉乘。從任一站出發體驗 3D 模擬駕駛，另收錄基隆捷運規劃站點。',
-         hub(),[],{'@type':'CollectionPage','name':'北北基捷運與桃園機場捷運'})
+    page('/metro/','台北捷運路線圖、票價與乘車時間｜新北捷運、桃園機捷',
+         '點一個車站就知道怎麼搭、多少錢、約幾分鐘。台北捷運、環狀線、淡海與安坑輕軌、三鶯線與桃園機捷都在同一張路線圖，每一段還能自己開 3D 模擬列車。',
+         hub(),[],{'@type':'CollectionPage','name':'捷運路線圖與票價','mainEntity':{'@type':'ItemList','itemListElement':[
+             {'@type':'ListItem','position':i+1,'name':line['name'],'url':f'{site}/metro/{key}/'} for i,(key,line) in enumerate(LINES.items())]}})
     for key,line in LINES.items():
         path = f'/metro/{key}/'
         heading = line['name']+'（'+line['alias']+'）'

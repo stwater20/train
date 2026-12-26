@@ -105,7 +105,7 @@ def build_fares(page, station_path, station_title, slug, drive, icon, pill, bran
         north = set(MAIN['stops'][:IDX[HUB] + 1])   # 淡水到北投，遊戲的經典景觀版
         if len(north & set(main['path'])) >= 2:
             classic = '<a class="more" href="/tamsui/">也可以開經典景觀版：北投到淡水，看關渡大橋和觀音山</a>'
-        return f'<a class="start big" href="{href}">{icon("train")}在遊戲裡開這一段：{a} → {b}</a>{classic}'
+        return f'<a class="action fit" href="{href}">{icon("train")}在遊戲裡開這一段：{a} → {b}</a>{classic}'
 
     def table_from(a):
         rows = ''

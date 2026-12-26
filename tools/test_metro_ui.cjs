@@ -45,6 +45,7 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
     },
     async 規劃(){
       const page=await open('/metro/');
+      assert.equal(await page.inputValue('#origin'),'台北車站','一開始就有起點');
       await page.click('#origin');
       assert.ok(await page.locator('#choices li').count()>=5,'常用車站');
       await page.fill('#origin','動物');
@@ -66,12 +67,20 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
       assert.equal(await page.isHidden('#choices'),true,'full name should close the list');
       await page.fill('#destination','沒有這站');
       assert.equal(await page.locator('#choices .none').count(),1);
-      await page.click('#planner .action');
+      await page.keyboard.press('Enter');
       assert.match(await page.innerText('#itinerary'),/請選擇營運中的捷運站/);
       await page.fill('#destination','八堵');
       await page.keyboard.press('Escape');
-      await page.click('#planner .action');
+      await page.keyboard.press('Enter');
       assert.match(await page.innerText('#itinerary'),/營運中/,'規劃中的車站不能當終點');
+      // 換過的起點下次還在；景點也能當終點
+      await page.goto(base+'/metro/');
+      assert.equal(await page.inputValue('#origin'),'蘆洲');
+      await page.fill('#destination','故宮');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.inputValue('#destination'),'士林');
+      await page.click('.trip-actions >> text=改從這站出發');
+      assert.deepEqual([await page.inputValue('#origin'),await page.inputValue('#destination')],['士林','']);
       // 重新整理網址、切換語言都保留路線
       await page.goto(base+'/metro/?from=r28&to=br24');
       await page.waitForSelector('.trip');
@@ -79,7 +88,7 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
       await page.selectOption('.rail-lang select','/en/metro/');
       await page.waitForURL('**/en/metro/?from=r28&to=br24');
       assert.equal(await total(page),minutes);
-      assert.match(await page.innerText('.trip h2'),/Tamsui → Taipei Nangang Exhibition Center/);
+      assert.match(await page.textContent('.trip h2'),/Tamsui → Taipei Nangang Exhibition Center/);
       assert.doesNotMatch(await page.innerText('#itinerary'),/[一-鿿]/);
       await page.goto(base+'/ja/metro/?from=r28&to=br24');
       assert.equal(await total(page),minutes);
@@ -87,50 +96,77 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
     },
     async 路網圖(){
       const page=await open('/metro/');
-      const stop=name=>page.locator('.atlas a.stop',{has:page.locator('text',{hasText:new RegExp('^'+name+'$')})});
-      assert.equal(await page.locator('.atlas a.stop').count(),await page.evaluate(()=>metroPlaces.size));
-      await page.locator('#map').scrollIntoViewIfNeeded();
-      const tap=async name=>{ const b=await stop(name).locator('.dot').boundingBox(); await page.mouse.click(b.x+b.width/2,b.y+b.height/2); };
-      await page.evaluate(()=>document.querySelector('.atlas').scrollIntoView({block:'center',behavior:'instant'}));
-      await tap('西門');
-      assert.match(await page.innerText('.atlas-card'),/西門[\s\S]*G12[\s\S]*BL11/);
-      await page.click('.atlas-card >> text=從這裡出發');
-      assert.match(await page.innerText('.atlas-card'),/再點一個車站當終點/);
-      await tap('大安');
-      await page.click('.atlas-card >> text=到這裡');
-      assert.match(await page.innerText('.atlas-card'),/西門 → 大安[\s\S]*分 · \d+ 元/);
-      assert.ok(await page.locator('.atlas .trip-line path').count()>=2);
-      assert.equal(await page.inputValue('#destination'),'大安');
-      await page.waitForTimeout(400);
+      const stop=name=>page.locator('.atlas a.stop',{has:page.locator('.name',{hasText:new RegExp('^'+name+'$')})});
+      const number=name=>stop(name).locator('.num').textContent();
+      const tap=async(name,off=0)=>{ const b=await stop(name).locator('.hit').boundingBox(); await page.mouse.click(b.x+b.width/2+off,b.y+b.height/2); };
       const view=()=>page.evaluate(()=>document.querySelector('.atlas svg:not(.ico)').getAttribute('viewBox'));
+      assert.equal(await page.locator('.atlas a.stop').count(),await page.evaluate(()=>metroPlaces.size));
+      assert.equal(await page.locator('.atlas .here .name').textContent(),'台北車站');
+      // 圖上的數字等於官方票價，也等於面板查到的
+      assert.equal(await number('大安'),String(official.fares['台北車站|大安']?.[0]??official.fares['大安|台北車站'][0]));
+      assert.equal(await stop('幸福').getAttribute('class').then(c=>c.includes('count')),false,'沒有官方票價的站不標數字');
+      await tap('大安',9);
+      assert.equal(await page.inputValue('#destination'),'大安','點偏一點也算');
+      assert.match(await page.innerText('.trip-facts'),new RegExp('全票 '+await number('大安')+' 元'));
+      assert.match(await page.locator('.trip .action').getAttribute('href'),/\/metro\/drive\/\?line=\w+&start=\w+&end=\w+/);
+      assert.ok(await page.locator('.atlas .trip-line path').count()>=2);
+      await page.click('[data-count="time"]');
+      assert.equal(await number('大安'),await total(page));
+      assert.equal(await stop('幸福').getAttribute('class').then(c=>c.includes('count')),true,'環狀線有時間');
+      const still0=await view();
+      await tap('東門');
+      await page.waitForTimeout(400);
+      assert.equal(await view(),still0,'看得到的站不移動地圖');
+      await page.click('.shut');
+      assert.equal(await page.locator('.atlas svg.focus').count(),0);
+      assert.equal(new URL(page.url()).search,'');
       const before=await view(), frame=await page.locator('.atlas').boundingBox();
-      await page.mouse.move(frame.x+300,frame.y+200); await page.mouse.down(); await page.mouse.move(frame.x+420,frame.y+260,{steps:5}); await page.mouse.up();
+      await page.mouse.move(frame.x+520,frame.y+420); await page.mouse.down(); await page.mouse.move(frame.x+640,frame.y+480,{steps:5}); await page.mouse.up();
       assert.notEqual(await view(),before,'拖曳會移動');
+      assert.equal(await page.inputValue('#destination'),'','拖曳不算點車站');
       const y=await page.evaluate(()=>scrollY), still=await view();
       await page.mouse.wheel(0,120); await page.waitForTimeout(250);
       assert.equal(await view(),still,'一般滾輪留給頁面');
       assert.ok(await page.evaluate(()=>scrollY)>y);
-      await page.evaluate(()=>document.querySelector('.atlas').scrollIntoView({block:'center',behavior:'instant'}));
+      await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
       await page.click('[data-zoom="full"]');
-      assert.deepEqual(await page.locator('.atlas').evaluate(n=>[n.clientWidth,n.clientHeight]),[1280,900]);
-      await page.locator('.atlas-shut').click();
+      assert.deepEqual(await page.locator('#map').evaluate(n=>[n.clientWidth,n.clientHeight]),[1280,900]);
       await page.locator('.atlas').press('Escape');
-      assert.equal(await page.locator('.atlas.full').count(),0);
-      await page.click('.atlas-lines [data-line="y"]');
-      assert.match(await page.innerText('.atlas-card'),/環狀線/);
+      assert.equal(await page.locator('#map.full').count(),0);
+      // 下緣的路線列：在圖上標出來，再點一次取消
+      await page.click('.line-card[data-line="y"]');
+      assert.match(await page.innerText('.line-info'),/環狀線[\s\S]*14 站[\s\S]*開這條線/);
+      assert.match(page.url(),/\?line=y$/);
       assert.equal(await page.locator('.atlas .stop.on').count(),14);
-      await page.click('.atlas-lines [data-line="y"]');
-      assert.equal(await page.locator('.atlas .focus, .atlas svg.focus').count(),0);
+      await page.click('.line-card[data-line="y"]');
+      assert.equal(await page.locator('.atlas svg.focus').count(),0);
+      // 規劃中的車站只說明，不排搭法；從車站頁來的連結把那一站當起點
+      await page.goto(base+'/metro/?at=sb22');
+      assert.match(await page.innerText('.spot-info'),/八堵[\s\S]*尚未通車/);
+      assert.equal(await page.locator('.spot-info .action').count(),0);
+      await page.goto(base+'/metro/?at=a12');
+      assert.equal(await page.inputValue('#origin'),'機場第一航廈');
+      assert.equal(await page.locator('.atlas .count').count(),0);
+      assert.equal(await page.locator('.atlas-count button:disabled').count(),2);
       // 站名不互相重疊
       for(const lang of ['','/en','/ja']){
         await page.goto(base+lang+'/metro/');
         const clash=await page.evaluate(()=>{
-          const t=[...document.querySelectorAll('.atlas .stop text')].map(n=>{ const q=n.getBBox(), at=k=>parseFloat(n.style.getPropertyValue(k)); return {n:n.textContent,l:q.x+at('--x'),t:q.y+at('--y'),w:q.width,h:q.height}; });
-          return t.flatMap((a,i)=>t.slice(i+1).filter(b=>a.l<b.l+b.w-3&&b.l<a.l+a.w-3&&a.t<b.t+b.h-3&&b.t<a.t+a.h-3).map(b=>a.n+' / '+b.n));
+          const at=(n,k)=>parseFloat(n.style.getPropertyValue(k));
+          const all=[...document.querySelectorAll('.atlas .stop')].map(a=>{
+            const n=a.querySelector('.name'), q=n.getBBox(), d=a.querySelector('.dot'), num=k=>Number(d.getAttribute(k));
+            return {n:n.textContent,l:q.x+at(n,'--x'),t:q.y+at(n,'--y')+2,w:q.width,h:q.height-4,x:num('cx'),y:num('cy'),r:num('r')};
+          });
+          return all.flatMap((a,i)=>all.filter((b,j)=>{
+            if(i===j) return false;
+            const over=j>i&&a.l<b.l+b.w-2&&b.l<a.l+a.w-2&&a.t<b.t+b.h-2&&b.t<a.t+a.h-2;
+            const x=Math.max(a.l,Math.min(b.x,a.l+a.w)), y=Math.max(a.t,Math.min(b.y,a.t+a.h));
+            return over||Math.hypot(x-b.x,y-b.y)<b.r;
+          }).map(b=>a.n+' / '+b.n));
         });
         assert.deepEqual(clash,[],lang||'zh');
       }
-      return 'pick, route, drag, zoom, full screen, line filter, labels';
+      return 'fares, minutes, one tap, drag, full screen, lines, planned, labels';
     },
     async 車站與路線頁(){
       const page=await open('/metro/station/br10/');
@@ -170,6 +206,15 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
           await page.context().close();
         }
       }
+      // 起訖、地圖、路線列都在第一個畫面；結果先給重點，展開才看逐站
+      const page=await open('/metro/',{viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+      assert.ok(await page.evaluate(()=>document.querySelector('.line-row').getBoundingClientRect().bottom<=innerHeight));
+      assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.atlas svg:not(.ico)')).touchAction),'pan-y','單指上下滑留給頁面');
+      await page.evaluate(()=>document.dispatchEvent(new CustomEvent('metro:pick',{detail:{name:'淡水'}})));
+      assert.equal(await page.locator('.trip .action').isVisible(),true);
+      assert.equal(await page.locator('.trip-legs').isVisible(),false);
+      await page.click('.unfold');
+      assert.equal(await page.locator('.trip-legs').isVisible(),true);
       return n+' small layouts';
     }
   };

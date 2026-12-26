@@ -21,7 +21,9 @@ const only=process.argv[3]?.split(',');
     }
     await go('/metro/');
     const lines=await page.evaluate(()=>METRO.lines);
-    assert.equal(await page.locator('.board').count(),Object.keys(lines).length);
+    assert.equal(await page.locator('.line-card').count(),Object.keys(lines).length);
+    assert.equal(await page.locator('.line-list li').count(),Object.keys(lines).length);
+    await go('/metro/r/');
     await page.fill('#lookup','陽光橋');
     await page.locator('#results a').first().click();
     assert.equal(await page.locator('h1').innerText(),'小碧潭站');
