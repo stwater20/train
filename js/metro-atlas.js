@@ -48,7 +48,7 @@
   for(const place of metroPlaces.values()){
     const [x,y,normal]=stops[place.id], [side,most]=(latin&&METRO_MAP.en[place.id]||normal).match(/[A-Z]+|\d+/g), keys=[...new Set(place.codes.map(c=>c.key))], hub=keys.length>1;
     const rows=wrap(place.name,most||(/[EW]/.test(side)?14:13));
-    const name=make('text',{class:'name','text-anchor':/E/.test(side)?'start':/W/.test(side)?'end':'middle','font-size':size,style:`--x:${x}px;--y:${y}px`},...rows.map(r=>{ const t=make('tspan',{}); t.textContent=r; return t; }));
+    const name=make('text',{class:'name','font-size':size,style:`--x:${x}px;--y:${y}px`},...rows.map(r=>{ const t=make('tspan',{}); t.textContent=r; return t; }));
     const dot=make('circle',{cx:x,cy:y,class:'dot'}), num=make('text',{x,y:y+5.3,class:'num','text-anchor':'middle'});
     const link=make('a',{href:guideLanguage.path(place.path),class:'stop'+(hub?' hub':'')+(place.open?'':' planned'),tabindex:-1,'data-keys':keys.join(' '),
       style:'--route:'+METRO.lines[keys[0]].color},make('circle',{cx:x,cy:y,r:21,class:'hit'}),dot,num,name);
@@ -58,9 +58,17 @@
     marks.append(link);
   }
   // r：圓的半徑；half：站上的牌子左右實際有多寬（「你在這裡」比圓寬）
-  function label({name,side,tall},r,half=r){
+  function seat({tall},side,r,half=r){
     const slant=side.length>1, near=slant?r*.72+4:Math.max(15,r+6), dx=/E/.test(side)?(slant?near:half+6):/W/.test(side)?-(slant?near:half+6):0;
-    const rise=slant?Math.max(20,near+4):near, top=/N/.test(side)?-rise-tall:/S/.test(side)?rise+size*.8:size*.36-tall/2;
+    const rise=slant?Math.max(20,near+4):near;
+    return {dx,rise,top:/N/.test(side)?-rise-tall:/S/.test(side)?rise+size*.8:size*.36-tall/2};
+  }
+  const breadth=node=>node.wide||=Math.max(...[...node.name.children].map(t=>t.getComputedTextLength()));
+  const anchor=side=>/E/.test(side)?'start':/W/.test(side)?'end':'middle';
+  function label(node,r,half=r,side=node.side){
+    const {name,tall}=node, {dx,rise,top}=seat(node,side,r,half);
+    node.now=side;
+    name.setAttribute('text-anchor',anchor(side));
     [...name.children].forEach((t,i)=>{ t.setAttribute('x',dx); t.setAttribute('y',top+i*lead); });
     name.style.setProperty('--flip',(/N/.test(side)?1:-1)*(rise*2+size*.8+tall)+'px');
   }
@@ -77,6 +85,54 @@
   svg.append(lines,trip,labels,marks,pin);
   const pinHalf=pinText.getComputedTextLength()/2+9;
   pinBox.setAttribute('x',-pinHalf); pinBox.setAttribute('width',pinHalf*2);
+
+  // ---- 牌子比圓寬，起點和隔壁的站名照原本的方向可能互相壓到：換到不壓站名、圓與路線的那一側 ----
+  const rails=[];   // 路線上每隔幾步取一點
+  for(const row of Object.values(paths).flat()) row.map(point).forEach(([x,y],i,pts)=>{
+    if(!i) return;
+    const [u,v]=pts[i-1], n=Math.ceil(Math.hypot(x-u,y-v)/6);
+    for(let j=0;j<n;j++) rails.push([u+(x-u)*j/n,v+(y-v)*j/n]);
+  });
+  const badges=Object.values(tags).flat().map(([x,y])=>({l:x-19,r:x+19,t:y-14,b:y+14}));
+  const meet=(a,b)=>a.l<b.r&&b.l<a.r&&a.t<b.b&&b.t<a.b;
+  function detour(radius){
+    const sides=new Map(), here=from&&nodes.get(from.name);
+    if(!here) return sides;
+    const board={l:here.x-pinHalf,r:here.x+pinHalf,t:here.y-13,b:here.y+13};
+    const near=[...nodes.values()].filter(n=>Math.abs(n.x-here.x)<340&&Math.abs(n.y-here.y)<170);
+    const track=rails.filter(([x,y])=>Math.abs(x-here.x)<340&&Math.abs(y-here.y)<170);
+    const area=(node,side=sides.get(node)||node.side)=>{
+      const {dx,top}=node===here?seat(node,side,ROUND,pinHalf):seat(node,side,radius(node)), wide=breadth(node);
+      const l=node.x+dx-(/E/.test(side)?0:/W/.test(side)?wide:wide/2), t=node.y+top-size*.8;
+      return {l,t,r:l+wide,b:t+size+node.tall};
+    };
+    const apart=(a,n)=>Math.hypot(Math.max(a.l,Math.min(n.x,a.r))-n.x,Math.max(a.t,Math.min(n.y,a.b))-n.y)-radius(n);
+    const covers=(a,n)=>n===here?meet(a,board):apart(a,n)<-.5;
+    // 站名可以讓，牌子、圓和路線代號不能
+    const hits=(node,side)=>{
+      const a=area(node,side), rest=near.filter(n=>n!==node);
+      return rest.filter(n=>meet(a,area(n))).length+3*(rest.filter(n=>covers(a,n)).length+badges.filter(b=>meet(a,b)).length);
+    };
+    // 蓋到路線，或緊貼別站的圓（會被看成那一站的名字），都盡量避開
+    const cover=(node,side)=>{
+      const a=area(node,side);
+      return track.filter(([x,y])=>x>a.l&&x<a.r&&y>a.t&&y<a.b).length+40*near.filter(n=>n!==node&&n!==here&&apart(a,n)<4).length;
+    };
+    // 自己換邊還不夠時，擋住的那一站也讓一下，再回頭排一次
+    const queue=[...near.filter(n=>n!==here&&meet(area(n),board)),here];
+    for(let step=0;queue.length&&step<24;step++){
+      const node=queue.shift();
+      if(!hits(node,node.side)&&!sides.has(node)) continue;
+      let best=Infinity, pick;
+      for(const side of new Set([node.side,'E','W','N','S','NE','NW','SE','SW'])){
+        const cost=hits(node,side)*100+cover(node,side)+(side===node.side?0:.5);
+        if(cost<best){ best=cost; pick=side; }
+      }
+      sides.set(node,pick);
+      if(best>=100) queue.push(...near.filter(n=>n!==node&&n!==here&&meet(area(node),area(n))),node);
+    }
+    return sides;
+  }
 
   // ---- 每站的數字：和面板裡查到的一樣，沒有官方資料的站不標 ----
   const countBox=frame.querySelector('.atlas-count'), countNote=countBox.querySelector('p');
@@ -95,14 +151,14 @@
     dress();
   }
   function dress(){
-    const kind=mode();
+    const kind=mode(), sides=detour(node=>kind&&values.get(node.place.name)?.[kind]!=null?ROUND+1:node.hub?8.5:5.5);
     for(const node of nodes.values()){
       const here=node.place===from, value=kind&&values.get(node.place.name)?.[kind], big=value!=null&&!far&&!here;
       node.num.textContent=value??'';
       node.link.classList.toggle('count',big);
       node.link.classList.toggle('here',here);
       node.dot.setAttribute('r',big?ROUND:node.hub?8.5:5.5);
-      if(here) label(node,16,pinHalf); else label(node,big?ROUND+1:node.hub?8.5:5.5);
+      if(here) label(node,ROUND,pinHalf,sides.get(node)); else label(node,big?ROUND+1:node.hub?8.5:5.5,undefined,sides.get(node));
       node.link.setAttribute('aria-label',[node.place.name,node.place.codes.map(c=>c.code).join(' '),here?pinText.textContent:value==null?'':kind==='fare'?say(value+' 元','NT$'+value,value+'元'):minuteText(value)].filter(Boolean).join(' '));
     }
     if(from) pin.setAttribute('data-at',stops[from.id].slice(0,2));
@@ -180,7 +236,19 @@
     const {w,h}=clear(), xs=points.map(p=>p[0]), ys=points.map(p=>p[1]), dx=Math.max(...xs)-Math.min(...xs), dy=Math.max(...ys)-Math.min(...ys);
     // 邊上留給站名：放大時照地圖的比例，縮小時站名大小固定，照畫面算
     goalK=Math.min(most,w/(dx+150),h/(dy+90),Math.max(60,w-140)/(dx||1),Math.max(60,h-60)/(dy||1));
-    glide(centre((Math.max(...xs)+Math.min(...xs))/2+20,(Math.max(...ys)+Math.min(...ys))/2,goalK),now);
+    // 起訖與轉乘站的名字寫在哪一側，就往哪一側多留，左右都不切到
+    const ends=[...nodes.values()].filter(n=>n.link.classList.contains('key')&&points.some(([x,y])=>x===n.x&&y===n.y)).map(n=>{
+      const long=breadth(n), here=n.place===from?pinHalf:0, gap=(n.now.length>1?16:here||10)+8;
+      return [n.x,Math.max(here,/W/.test(n.now)?long+gap:/E/.test(n.now)?0:long/2),Math.max(here,/E/.test(n.now)?long+gap:/W/.test(n.now)?0:long/2)];
+    });
+    let start, end;
+    for(let i=0;i<4;i++){
+      const s=Math.max(goalK,13/size);
+      start=Math.min(Math.min(...xs)*goalK-20,...ends.map(([x,a])=>x*goalK-a*s)); end=Math.max(Math.max(...xs)*goalK+20,...ends.map(([x,,b])=>x*goalK+b*s));
+      if(end-start<=w) break;
+      goalK*=w/(end-start);
+    }
+    glide(centre((start+end)/2/goalK,(Math.max(...ys)+Math.min(...ys))/2,goalK),now);
   }
   // 都看得到就不動，連點幾站比價時畫面才不會一直跳
   function seen(points){

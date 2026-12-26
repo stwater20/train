@@ -151,21 +151,28 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
       assert.equal(await page.inputValue('#origin'),'機場第一航廈');
       assert.equal(await page.locator('.atlas .count').count(),0);
       assert.equal(await page.locator('.atlas-count button:disabled').count(),2);
-      // 站名不互相重疊
+      // 每一站輪流當起點：站名不壓到別的站名、圓圈與「你在這裡」的牌子
       for(const lang of ['','/en','/ja']){
         await page.goto(base+lang+'/metro/');
         const clash=await page.evaluate(()=>{
-          const at=(n,k)=>parseFloat(n.style.getPropertyValue(k));
-          const all=[...document.querySelectorAll('.atlas .stop')].map(a=>{
-            const n=a.querySelector('.name'), q=n.getBBox(), d=a.querySelector('.dot'), num=k=>Number(d.getAttribute(k));
-            return {n:n.textContent,l:q.x+at(n,'--x'),t:q.y+at(n,'--y')+2,w:q.width,h:q.height-4,x:num('cx'),y:num('cy'),r:num('r')};
-          });
-          return all.flatMap((a,i)=>all.filter((b,j)=>{
-            if(i===j) return false;
-            const over=j>i&&a.l<b.l+b.w-2&&b.l<a.l+a.w-2&&a.t<b.t+b.h-2&&b.t<a.t+a.h-2;
-            const x=Math.max(a.l,Math.min(b.x,a.l+a.w)), y=Math.max(a.t,Math.min(b.y,a.t+a.h));
-            return over||Math.hypot(x-b.x,y-b.y)<b.r;
-          }).map(b=>a.n+' / '+b.n));
+          const at=(n,k)=>parseFloat(n.style.getPropertyValue(k)), half=document.querySelector('.atlas .pin rect').getAttribute('width')/2, bad=[];
+          for(const from of metroPlaces.values()){
+            if(!from.open) continue;
+            Object.assign(window.metroView,{from,trip:null,line:null,at:null});
+            document.dispatchEvent(new CustomEvent('metro:view'));
+            const all=[...document.querySelectorAll('.atlas .stop')].map(a=>{
+              const n=a.querySelector('.name'), q=n.getBBox(), d=a.querySelector('.dot'), num=k=>Number(d.getAttribute(k));
+              return {n:n.textContent,here:a.classList.contains('here'),l:q.x+at(n,'--x'),t:q.y+at(n,'--y')+2,w:q.width,h:q.height-4,x:num('cx'),y:num('cy'),r:num('r')};
+            });
+            all.forEach((a,i)=>all.forEach((b,j)=>{
+              if(i===j) return;
+              const over=j>i&&a.l<b.l+b.w-2&&b.l<a.l+a.w-2&&a.t<b.t+b.h-2&&b.t<a.t+a.h-2;
+              const x=Math.max(a.l,Math.min(b.x,a.l+a.w)), y=Math.max(a.t,Math.min(b.y,a.t+a.h));
+              const mark=b.here?Math.abs(x-b.x)<half&&Math.abs(y-b.y)<10:Math.hypot(x-b.x,y-b.y)<b.r;
+              if(over||mark) bad.push(from.name+'：'+a.n+' / '+b.n);
+            }));
+          }
+          return bad;
         });
         assert.deepEqual(clash,[],lang||'zh');
       }
