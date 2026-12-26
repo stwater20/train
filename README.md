@@ -444,10 +444,11 @@ js/main.js        主迴圈與啟動
 - 部署 `TdxGate` 後，各節點先查自己的快取，未命中時共用同一個 SQLite Durable Object。每個滾動 60 秒最多發出 5 筆資料請求，其中最後一筆保留給臺鐵誤點。上游回 429 時，所有 TDX 來源至少冷卻 120 秒，並遵守更長的 `Retry-After`。地圖、誤點榜和按需開啟的公車圖層會等到冷卻結束。雙北公車和國道使用獨立來源。
 - `/status/#services` 顯示當日各來源的次數與流量，以及本月合計。點數以每 1,500 次加上每 150 MB 各一點估算，優先採回應長度，缺少時採解壓後大小，失敗時仍計一次請求。只統計本站代理送出的資料請求，實際用量與餘額以 TDX 會員中心為準。命中快取仍計入 Cloudflare Worker 請求數。
 - 站內不設每日或每月上限，用量完全取決於 TDX 帳號方案。TDX 回 429 時，地圖改依時刻表推算位置，地圖、誤點榜和狀態頁會顯示提示與[小額贊助](https://sectools.tw/support)連結，冷卻結束後自動恢復。本站每分鐘 5 次的保護不會觸發提示。
-- `/layers/freeway` 讀取高公局開放資料。來源在台灣，遠方節點連線常逾時，所以由同一類別、名為 `freeway` 的另一個共用物件（`locationHint: apac`）統一抓取，程式在 `workers/rail-live/freeway.js`。5 秒沒回應就重試一次，仍失敗時回上一份並加上 `stale: true`，資料超過 15 分鐘就回 503。地圖會標示「暫用上次資料」與資料時間。這個物件不使用 TDX 額度，部署時不需要新的綁定或 migration。離線測試執行 `node tools/test_freeway_worker.mjs`。
+- `/layers/freeway` 讀取高公局開放資料。Cloudflare 節點連這個來源常逾時（香港節點也會），所以由同一類別、名為 `freeway` 的另一個共用物件（`locationHint: apac`）統一抓取，程式在 `workers/rail-live/freeway.js`。5 秒沒回應就重試一次，仍失敗時回上一份並加上 `stale: true`，資料超過 15 分鐘就回 503。地圖會標示「暫用上次資料」與資料時間。這個物件不使用 TDX 額度，部署時不需要新的綁定或 migration。離線測試執行 `node tools/test_freeway_worker.mjs`。
 - `/layers/bus/<區域>` 讀取指定縣市或 `InterCity` 公路客運。區域採白名單。執行 `node tools/test_live_worker.mjs` 可離線檢查快取、合併請求、限流和資料解析。
 - 只允許 `https://train.sectools.tw` 與 localhost 跨站讀取；可用環境變數 `ALLOWED_ORIGINS`（逗號分隔）調整。
 - `GET /health` 的 `configured` 表示兩項密鑰和共用物件均已設定，`shared` 表示已綁定物件。`GET /status` 只讀摘要，不會查 TDX。
+- 目前有一次尚未完成的 Worker 部署，步驟與背景見 [HANDOFF.md](HANDOFF.md)。
 - GitHub Pages 與 Worker 分開部署。把 `workers/rail-live/wrangler.example.jsonc` 複製成同目錄的 `wrangler.jsonc`，填入既有 `train-service-status` 的 KV ID，確認現有網域與排程設定。保留原有密鑰。首次部署使用 `new_sqlite_classes` 建立免費方案支援的 SQLite 物件。缺少綁定時代理會停止轉送 TDX 查詢。
 - 在該目錄先執行 `wrangler deploy --dry-run`，確認後以已登入的 Wrangler 執行 `wrangler deploy`。更新後檢查 `/health` 與 `/status` 的 `usage`。可在專案根目錄執行 `node tools/test_tdx_gate.mjs`、`node tools/test_status_worker.mjs` 進行離線驗證。
 
