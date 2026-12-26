@@ -1,4 +1,4 @@
-// node tools/test_live_shell.cjs <base URL> [load|sheet|ads|phones|desktops]
+// node tools/test_live_shell.cjs <base URL> [load|sheet|ads|road|phones|desktops]
 // 版面、手機面板與載入失敗的處理。即時資料全部用假回應，不使用 API 配額。
 'use strict';
 const {chromium} = require('playwright');
@@ -215,8 +215,39 @@ const boards = schedule.tra.filter(r => {
     await context.close();
   });
 
+  // 國道路況抓不到新資料：沿用上一份並標出時間，太舊就隱藏
+  const sections = Object.keys(require('../live/freeways.json')).slice(0,60);
+  const road = [['/live/',/^暫用上次資料 · 60 路段 · 09:5\d/],['/en/live/',/^Last update · 60 .*09:5\d/],['/ja/live/',/^前回の情報 · 60/]].map(([path,text]) => async () => {
+    let age = 60000, stale = false, broken = false;
+    const {page, context, errors, el} = await open({width:1280,height:800,path,routes:c => c.route('https://rail-api.sectools.tw/layers/freeway', r => {
+      if (broken) return r.fulfill({status:503,headers:{'Retry-After':'30'},json:{error:'upstream',status:502}});
+      const updated = now - age;
+      return r.fulfill({json:{source:'NFB',updated,items:sections.map(id => ({id,speed:20,level:5,seconds:60,at:updated})),...(stale && {stale})}});
+    })});
+    await running(page);
+    const reload = async () => { // 關掉再打開圖層；快取在分頁記憶體內，所以重新整理
+      await page.reload({waitUntil:'domcontentloaded'}); await running(page);
+      await el('#layerBtn').click(); await el('#t-road').click();
+      await page.waitForFunction(() => /\d/.test(document.querySelector('#roadStatus').textContent));
+      return el('#roadStatus').innerText();
+    };
+    if (path === '/live/') {
+      assert.match(await reload(), /^60 路段 · 10:04/);
+      age = 6 * 60000; assert.match(await reload(), /^資料過期/, '沒標 stale 的舊資料照舊隱藏');
+    }
+    age = 10 * 60000; stale = true; assert.match(await reload(), text);
+    assert.ok(await page.evaluate(() => document.querySelector('#t-road').getBoundingClientRect().right <= document.querySelector('#layerPanel').getBoundingClientRect().right - 10), '開關被文字推出面板');
+    if (path === '/live/') {
+      assert.ok(await page.evaluate(() => document.querySelectorAll('#roadList button').length) > 0);
+      age = 16 * 60000; assert.match(await reload(), /資料過期，已隱藏/);
+      broken = true; assert.match(await reload(), /^更新失敗，2 分鐘內重試/);
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   try {
-    const jobs = Object.entries({load,sheet,ads,phones,desktops}).filter(([k]) => !only || k === only).flatMap(([,v]) => v), failed = [];
+    const jobs = Object.entries({load,sheet,ads,road,phones,desktops}).filter(([k]) => !only || k === only).flatMap(([,v]) => v), failed = [];
     // 每次最多三頁，軟體繪圖才不會太慢
     await Promise.all([0,1,2].map(async () => { for (let job; job = jobs.shift();) await job().catch(e => failed.push(e)); }));
     if (failed.length) { for (const e of failed) console.error(e.stack.split('\n').slice(0,12).join('\n')); throw new Error(failed.length + ' failed'); }

@@ -1,9 +1,11 @@
 /* rail-live: browser -> edge cache -> singleton TdxGate -> TDX.
  * Taipei/New Taipei bus and freeway layers bypass TDX entirely.
+ * Freeway data goes through a second object placed in Asia, see freeway.js.
  * The public API accepts fixed datasets only. Never fall back to an
  * unmetered upstream call if the binding is missing or unavailable.
  */
 import { sources, sourceNames, dayTW } from './tdx.js';
+import { num, time, readFreeway } from './freeway.js';
 export { TdxGate } from './tdx.js';
 const METRO = 'TRTC|KRTC|TYMC|KLRT|NTMC|NTALRT|NTDLRT|NTRT';
 
@@ -70,12 +72,6 @@ const CITIES = new Set(('Taipei NewTaipei Taoyuan Taichung Tainan Kaohsiung Keel
   'MiaoliCounty ChanghuaCounty NantouCounty YunlinCounty Chiayi ChiayiCounty PingtungCounty ' +
   'YilanCounty HualienCounty TaitungCounty PenghuCounty KinmenCounty LienchiangCounty InterCity').split(' '));
 const pending = new Map();
-const num = x => x == null || x === '' || !Number.isFinite(+x) ? null : +x;
-function time(value) {
-  if (!value) return null;
-  const s = String(value).replaceAll('/', '-').replace(' ', 'T');
-  return Date.parse(/[Zz]|[+-]\d\d:?\d\d$/.test(s) ? s : s + '+08:00') || null;
-}
 
 async function getData(url) {
   // 上游 .gz 也可能被 CDN 長時間快取。時效只由下方共用的圖層快取控制。
@@ -122,21 +118,16 @@ async function busFeed(city, env, ttl) {
   return { source, updated:updated || null, items, expires };
 }
 
-async function freewayFeed() {
-  const xml = await (await getData('https://tisvcloud.freeway.gov.tw/history/motc20/LiveTraffic.xml')).text();
-  // 高公局標準 XML。只接受路段編號與數字欄位，不轉送標記。
-  const updated = time(xml.match(/<UpdateTime>([^<]+)<\/UpdateTime>/)?.[1]);
-  const items = [];
-  for (const [,row] of xml.matchAll(/<LiveTraffic>([\s\S]*?)<\/LiveTraffic>/g)) {
-    const id = row.match(/<SectionID>(\d+)<\/SectionID>/)?.[1];
-    const speed = num(row.match(/<TravelSpeed>(-?\d+)<\/TravelSpeed>/)?.[1]);
-    const level = num(row.match(/<CongestionLevel>(-?\d+)<\/CongestionLevel>/)?.[1]);
-    const seconds = num(row.match(/<TravelTime>(-?\d+)<\/TravelTime>/)?.[1]);
-    const at = time(row.match(/<DataCollectTime>([^<]+)<\/DataCollectTime>/)?.[1]) || updated;
-    if (id && level != null) items.push({ id, speed, level, seconds, at });
-  }
-  if (!updated || !items.length) throw new Error('invalid traffic feed');
-  return { source:'NFB', updated, items };
+// 亞太區的共用物件負責抓取並保存上一份。物件無法使用時才由目前節點直接抓。
+async function freewayFeed(env) {
+  let res;
+  try {
+    const ns = env.TDX_GATE;
+    res = await ns.get(ns.idFromName('freeway'), {locationHint:'apac'}).fetch('https://tdx.internal/freeway');
+  } catch { return readFreeway(); }
+  const data = await res.json();
+  if (!res.ok) throw Object.assign(new Error('freeway unavailable'), {retry:data.retry});
+  return data;
 }
 
 async function layer(url, env, ctx, head) {
@@ -149,7 +140,7 @@ async function layer(url, env, ctx, head) {
   let hit = await cache.match(key);
   if (!hit || +hit.headers.get('X-Until')<=Date.now()) {
     if (!pending.has(key.url)) {
-      const request = (freeway ? freewayFeed() : busFeed(city, env, ttl))
+      const request = (freeway ? freewayFeed(env) : busFeed(city, env, ttl))
         .then(({expires=Date.now()+ttl*1000,...data}) => Response.json(data, {headers:{
           'X-Until':String(expires),'Cache-Control':'public, max-age='+left(expires)}}))
         .catch(error => {

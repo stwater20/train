@@ -17,7 +17,7 @@
 .live .layerRow>label i{background:#00898520;color:#54dcca;display:grid;place-items:center;flex:none;width:37px;height:37px;border-radius:11px}
 html[data-theme=light] .live .layerRow>label i{color:#006a60}
 .live .layerRow[data-layer=road]>label i{color:var(--accent);background:var(--accent-soft)}
-.live .layerRow>label span{flex:1}
+.live .layerRow>label span{flex:1;min-width:0}
 .live .layerRow>label small{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;display:block;font-weight:450}
 .live .layerRow>label small.stale{color:var(--warm)}
 .live .layerRow input[role=switch]{flex:none;appearance:none;margin:0;width:42px;height:25px;border-radius:20px;border:1px solid var(--stroke-2);

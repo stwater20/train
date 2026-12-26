@@ -444,7 +444,8 @@ js/main.js        主迴圈與啟動
 - 部署 `TdxGate` 後，各節點先查自己的快取，未命中時共用同一個 SQLite Durable Object。每個滾動 60 秒最多發出 5 筆資料請求，其中最後一筆保留給臺鐵誤點。上游回 429 時，所有 TDX 來源至少冷卻 120 秒，並遵守更長的 `Retry-After`。地圖、誤點榜和按需開啟的公車圖層會等到冷卻結束。雙北公車和國道使用獨立來源。
 - `/status/#services` 顯示當日各來源的次數與流量，以及本月合計。點數以每 1,500 次加上每 150 MB 各一點估算，優先採回應長度，缺少時採解壓後大小，失敗時仍計一次請求。只統計本站代理送出的資料請求，實際用量與餘額以 TDX 會員中心為準。命中快取仍計入 Cloudflare Worker 請求數。
 - 站內不設每日或每月上限，用量完全取決於 TDX 帳號方案。TDX 回 429 時，地圖改依時刻表推算位置，地圖、誤點榜和狀態頁會顯示提示與[小額贊助](https://sectools.tw/support)連結，冷卻結束後自動恢復。本站每分鐘 5 次的保護不會觸發提示。
-- `/layers/freeway` 讀取高公局開放資料，`/layers/bus/<區域>` 讀取指定縣市或 `InterCity` 公路客運。區域採白名單。執行 `node tools/test_live_worker.mjs` 可離線檢查快取、合併請求、限流和資料解析。
+- `/layers/freeway` 讀取高公局開放資料。來源在台灣，遠方節點連線常逾時，所以由同一類別、名為 `freeway` 的另一個共用物件（`locationHint: apac`）統一抓取，程式在 `workers/rail-live/freeway.js`。5 秒沒回應就重試一次，仍失敗時回上一份並加上 `stale: true`，資料超過 15 分鐘就回 503。地圖會標示「暫用上次資料」與資料時間。這個物件不使用 TDX 額度，部署時不需要新的綁定或 migration。離線測試執行 `node tools/test_freeway_worker.mjs`。
+- `/layers/bus/<區域>` 讀取指定縣市或 `InterCity` 公路客運。區域採白名單。執行 `node tools/test_live_worker.mjs` 可離線檢查快取、合併請求、限流和資料解析。
 - 只允許 `https://train.sectools.tw` 與 localhost 跨站讀取；可用環境變數 `ALLOWED_ORIGINS`（逗號分隔）調整。
 - `GET /health` 的 `configured` 表示兩項密鑰和共用物件均已設定，`shared` 表示已綁定物件。`GET /status` 只讀摘要，不會查 TDX。
 - GitHub Pages 與 Worker 分開部署。把 `workers/rail-live/wrangler.example.jsonc` 複製成同目錄的 `wrangler.jsonc`，填入既有 `train-service-status` 的 KV ID，確認現有網域與排程設定。保留原有密鑰。首次部署使用 `new_sqlite_classes` 建立免費方案支援的 SQLite 物件。缺少綁定時代理會停止轉送 TDX 查詢。
@@ -463,7 +464,7 @@ js/main.js        主迴圈與啟動
 - 版面：電腦左側是面板，手機改成底部面板，可拖拉成收合、半開、全開三段，再點同一個分頁就收起。版面樣式在 `css/live-shell.css`，元件樣式在 `css/live.css`。「概況」把臺鐵、高鐵、捷運的圖層開關與列車數放在同一列，下方是誤點分布與常用車站。時間軸上的曲線是當天各時段的行駛班次數。手機的語言、配色、配樂與贊助收在右上工具選單。
 - 載入保護：maplibre-gl 從 unpkg 載入失敗時改用 jsDelivr，`live/net.json` 失敗時自動再讀一次。仍失敗或 15 秒還沒好，會說明原因並提供「重新載入」。底圖伺服器沒回應時，路線與列車照常顯示。
 - 錨定廣告：正式站的廣告會貼在螢幕上緣或下緣。`js/live.js` 的 `yieldToAd()` 量廣告高度並縮短地圖區，按鈕都留在廣告外面，收起廣告就恢復。
-- 版面與載入測試：`node tools/test_live_shell.cjs http://127.0.0.1:8128`，可加 `load`、`sheet`、`ads`、`phones` 或 `desktops` 只跑一組。即時資料用假回應，不使用 API 配額。
+- 版面與載入測試：`node tools/test_live_shell.cjs http://127.0.0.1:8128`，可加 `load`、`sheet`、`ads`、`road`、`phones` 或 `desktops` 只跑一組。即時資料用假回應，不使用 API 配額。
 - 分頁：「查路線」輸入兩站列出接下來的臺鐵與高鐵直達班次、行車時間、參考票價（優先讀取靜態索引，缺價時按鈕補查）與即時誤點，附訂票連結，網址 `?from=臺北&to=新竹`；「誤點榜」依即時誤點排序並估算準點率；「退費」整理臺鐵晚點賠償規約／基準表（2025 年 4 月備查版）與高鐵延誤退費規定，附官方條文連結。追蹤的臺鐵列車誤點 45 分以上會提示可能可退費。
 - 查路線結果會並列臺鐵與高鐵的最快時間與最低票價。
 - 右上角（手機在工具選單）可切換淺色／深色（OpenFreeMap positron／dark），預設跟系統。

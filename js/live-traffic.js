@@ -197,6 +197,8 @@
       b.append(l,r); el.append(b);
     }
   }
+  // 國道抓不到新資料時，最多沿用 15 分鐘，畫面會標出資料時間
+  const ageLimit = key => key === 'bus' ? 180000 : state.road.issue ? 900000 : 300000;
   function render(key) {
     if (!active(key)) return;
     const info = state[key];
@@ -204,9 +206,9 @@
     const bus = key === 'bus';
     const term = clean($(key+'Find').value);
     const road = $('roadName').value, dir = $('roadDir').value;
-    const ageLimit = bus ? 180000 : 300000;
+    const limit = ageLimit(key);
     const now = Date.now();
-    const fresh = ms => ms && ms <= now + 120000 && now-ms < ageLimit;
+    const fresh = ms => ms && ms <= now + 120000 && now-ms < limit;
     const rows = info.data.filter(row => fresh(row.at));
     const routeMatch = bus && term && rows.some(row => clean(busLabel(row)).includes(term));
     const matches = rows.filter(row => {
@@ -282,7 +284,7 @@
         catch (e) { if (signal.aborted || e.message === '達流量上限') throw e; }
       }
       if (!data) data = await window.railData.api(path,signal);
-      const value = {data,until:Date.now() + period};
+      const value = {data,until:Date.now() + (data.stale ? 25000 : period)};
       failures.delete(id);
       snapshots.delete(id);
       if (snapshots.size >= 5) snapshots.delete(snapshots.keys().next().value);
@@ -331,7 +333,7 @@
       delay = Math.max(1000, Math.min(...values.map((v,i) =>
         v.value?.until || failures.get(requests[i])?.until || Date.now()+120000)) - Date.now());
       if (!ok.length) throw values[0].reason;
-      info.issue = ok.length !== requests.length ? '部分來源中斷' : '';
+      info.issue = ok.length !== requests.length ? '部分來源中斷' : ok.some(v=>v.value.data.stale) ? '暫用上次資料' : '';
       const fresh = new Map();
       let at = 0;
       values.forEach((result,i)=>{
@@ -363,7 +365,7 @@
         info.next = setTimeout(()=>update(key),Math.min(delay,2147483647));
         clearTimeout(info.expire);
         if (info.issue && info.matches?.length) {
-          const expire = Math.max(...info.matches.map(r=>r.at)) + (bus ? 180000 : 300000);
+          const expire = Math.max(...info.matches.map(r=>r.at)) + ageLimit(key);
           if (expire < Date.now() + delay) info.expire = setTimeout(()=>render(key),Math.max(0,expire-Date.now()));
         }
       }

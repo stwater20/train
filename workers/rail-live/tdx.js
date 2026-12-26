@@ -1,6 +1,7 @@
 // A single SQLite Durable Object coordinates every TDX data request, including
 // optional bus layers. It has no public URL. Only the Worker passes validated
 // paths, never a visitor's headers, search string, URL or coordinates.
+import { Freeway } from './freeway.js';
 const TDX = 'https://tdx.transportdata.tw';
 const MINUTE = 60000, DAY = 86400000, TW = 8 * 3600000;
 const POINT = 150000000, CALL = POINT / 1500, CHUNK = 512*1024;
@@ -72,6 +73,12 @@ export class TdxGate {
   }
   async fetch(req) {
     const url=new URL(req.url), path=url.pathname;
+    // 名為 freeway 的另一個物件只處理國道路況，不使用 TDX 額度
+    if(path==='/freeway'){
+      this.freeway||=new Freeway(this.kv);
+      return this.freeway.get().then(data=>Response.json(data),
+        error=>Response.json({error:'upstream',retry:error.retry||30},{status:503}));
+    }
     if(path==='/usage')return Response.json(summary(this.usage(),Date.now()));
     const ttl=Number(url.searchParams.get('ttl'));
     if(!/^\/v[23]\/(Rail|Bus)\//.test(path)||!(ttl>0&&ttl<=86400))return new Response(null,{status:404});

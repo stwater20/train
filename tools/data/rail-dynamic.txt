@@ -254,6 +254,7 @@
 達流量上限|Limit reached|上限到達
 暫時無法連線|Offline|接続できません
 更新失敗|Update failed|更新失敗
+暫用上次資料|Last update|前回の情報
 部分來源中斷|Some feeds offline|一部更新停止
 無資料|No data|データなし
 暫無回應|No response|応答なし
