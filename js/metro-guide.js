@@ -220,6 +220,9 @@ function changeMinutes(name){
   return typeof METRO_TIME==='object'?METRO_TIME.walk[metroPlaces.get(name)?.id]??null:null;
 }
 
+// 機捷普通車班距約 15 分，台北車站的月台也離捷運站遠。上車多算這段，免得市區短程都叫人改搭機捷，
+// 往三重、新莊、迴龍也才有官方票價與時間可以看。直達車仍列在「少轉乘」，往機場的搭法不受影響
+const AIRPORT_WAIT=960;
 // 從一站到每一站的搭法。board：每搭一段車多算的秒數（候車與找月台），數字大就會少轉乘
 function tripsFrom(graph,origin,destination,board=240){
   const open=new Set([origin]), costs=new Map([[origin,0]]), trips=new Map([[origin,[]]]);
@@ -230,7 +233,7 @@ function tripsFrom(graph,origin,destination,board=240){
     open.delete(current);
     const change=board+(changeMinutes(current)??3)*60;
     for(const edge of graph.get(current)){
-      const score=costs.get(current)+edge.cost+(edge.key?change:0);
+      const score=costs.get(current)+edge.cost+(edge.key?change:0)+(edge.key==='a'?AIRPORT_WAIT:0);
       if(score>=(costs.get(edge.name)??Infinity)) continue;
       costs.set(edge.name,score);
       trips.set(edge.name,[...trips.get(current),edge]);

@@ -36,6 +36,9 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
       }
       // 沒有公開逐站時間的路線不給數字
       assert.deepEqual(await page.evaluate(()=>{ const f=tripFacts(planMetro(routeGraph(),'台北車站','機場第一航廈')); return [f.minutes,f.fare,f.stops]; }),[null,null,11]);
+      // 市區短程不改搭機捷：三重到迴龍都要有官方票價，機捷直達留在「少轉乘」
+      assert.deepEqual(await page.evaluate(()=>{ const g=routeGraph(); return [['三重',25],['迴龍',35]].map(([n,f])=>tripFacts(planMetro(g,'台北車站',n)).fare?.full===f)
+        .concat(planMetro(g,'台北車站','三重',2400).map(l=>l.key).join()==='a'); }),[true,true,true]);
       const walk=await page.evaluate(()=>tripFacts(planMetro(routeGraph(),'板新','善導寺')));
       assert.equal(walk.fare,null,'環狀線不套用台北捷運票價');
       assert.ok(walk.minutes>0);
