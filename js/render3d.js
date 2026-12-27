@@ -1410,7 +1410,7 @@ function init3D(buildArt,fleet){
                : AP ? {body:'#eef0f2', top:'#eef0f2', stripe:'#2a62b8', cars:4, len:21.5, w:3.0, h:3.4}
                : {body:'#d1d7de', top:'#e6e9ec', stripe:'#2f6fb6', cars:TRAINS.hualien[0].cars, len:TRAINS.hualien[0].length/TRAINS.hualien[0].cars, w:2.9, h:3.2};
   const keikyu=HANEDA||ROUTE.key==='keikyu', yamanote=ROUTE.key==='yamanote';
-  const commuter=VALLEY||JR_CITY||KY||keikyu;
+  const commuter=JR_CITY||KY||keikyu;
   const sideTex=tex(512,128,(x,w,h)=>{
     if(commuter){
       const panel=(ink,u,v,a,b)=>{x.fillStyle=ink;x.fillRect(u,v,a,b);};
@@ -1418,10 +1418,7 @@ function init3D(buildArt,fleet){
       panel(body,0,0,w,h);
       panel('#556270',0,0,w,4);
       panel('#344352',0,120,w,8);
-      if(VALLEY){
-        panel('#143669',0,72,w,14);
-        panel('#ffc938',0,76,w,5);
-      }else if(keikyu)panel('#fff7e6',0,26,w,52);
+      if(keikyu)panel('#fff7e6',0,26,w,52);
       else{
         panel(LIVERY.stripe,0,9,w,7);
         if(!yamanote)panel(LIVERY.stripe,0,76,w,15);
@@ -1449,25 +1446,19 @@ function init3D(buildArt,fleet){
     if(commuter){
       const fill=(ink,d)=>{x.fillStyle=ink;x.fill(new Path2D(d));};
       x.fillStyle=yamanote?'#96c630':LIVERY.body;x.fillRect(0,0,w,h);
-      if(VALLEY){
-        fill('#17458e','M0 29Q14 204 128 209Q240 204 256 29L232 0H24Z');
-        fill('#ffcb2f','M4 14Q31 189 128 193Q227 188 252 14V0H4Z');
-        fill('#162537','M12 0Q35 160 128 166Q220 160 244 0Z');
-      }else{
-        fill('#142433','M10 22Q11 10 25 9H231Q247 10 247 28V140H10Z');
-        if(keikyu){
-          fill('#fcf7e8','M10 140H247L230 178H25Z');
-          x.fillStyle='#222';x.font='italic 900 30px '+FONT;x.fillText('1000',180,160);
-        }else if(yamanote){
-          x.fillStyle='#172533';x.fillRect(10,138,237,54);
-          for(let j=0;j<5;j++)for(let i=0;i<27;i++){
-            x.fillStyle='#98cd36';x.fillRect(14+i*8.6,151+j*8,2+j,2+j);
-          }
-        }else fill(LIVERY.stripe,'M0 132L29 151H226L256 132V161L226 183H29L0 161Z');
-      }
-      fill('#365263',VALLEY?'M41 46H215L189 113H67Z':'M18 47H238V130H18Z');
+      fill('#142433','M10 22Q11 10 25 9H231Q247 10 247 28V140H10Z');
+      if(keikyu){
+        fill('#fcf7e8','M10 140H247L230 178H25Z');
+        x.fillStyle='#222';x.font='italic 900 30px '+FONT;x.fillText('1000',180,160);
+      }else if(yamanote){
+        x.fillStyle='#172533';x.fillRect(10,138,237,54);
+        for(let j=0;j<5;j++)for(let i=0;i<27;i++){
+          x.fillStyle='#98cd36';x.fillRect(14+i*8.6,151+j*8,2+j,2+j);
+        }
+      }else fill(LIVERY.stripe,'M0 132L29 151H226L256 132V161L226 183H29L0 161Z');
+      fill('#365263','M18 47H238V130H18Z');
       fill('#758e98','M44 48H130L70 110Z');
-      x.fillStyle='#192635';x.fillRect(125,45,5,VALLEY?70:88);
+      x.fillStyle='#192635';x.fillRect(125,45,5,88);
       x.fillStyle='#ffc674';x.font='700 21px '+FONT;x.fillText(ROUTE.oppDest||signName(STATIONS[0]),128,29,126);
       x.fillStyle='#8a969e';x.fillRect(0,211,256,45);
       x.fillStyle='#202b36';x.fillRect(86,206,84,46);
@@ -1486,11 +1477,26 @@ function init3D(buildArt,fleet){
     for(const u of [40,216]){x.fillStyle='#fb2624';x.fillRect(u-10,185,20,10);}
   }),roughness:.45}):null;
   const trainRoofM=std({color:0x8c9297,roughness:0.55,metalness:0.3});
-  const modelOptions={T,tex,scene,cam,rail:RT};
+  const emuLights=[],emuModels=new Map();
+  const modelOptions={T,tex,scene,cam,rail:RT,emuLights};
   const stModel=THSR?fleet.highSpeedTrain(modelOptions,'n700st'):null;
   const regularModel=fleet?.highSpeedTrain(modelOptions,THSR?'t700':'n700s');
   function makeTrain(model){
     if(regularModel)return (model==='n700st'?stModel:regularModel).consist();
+    // 同一方向共用車體、燈罩和行先牌，前車與對向車不隨玩家換車變更車型。
+    if(VALLEY&&(!model||model==='lead'||model==='emu800')){
+      const dest=model?ROUTE.dest.name:STATIONS[0].name;
+      if(!emuModels.has(dest)){
+        const template=buildPictureTrain({...modelOptions,scene:null},TRAINS.hualien[0],LIVERY,dest);
+        emuModels.set(dest,template);
+      }
+      return emuModels.get(dest).map(original=>{
+        const car=original.clone();
+        if(model!=='emu800')car.userData.stock='traffic-emu800';
+        scene.add(car);
+        return car;
+      });
+    }
     if(model===TRAIN.key||PINGXI)return buildPictureTrain(modelOptions,TRAIN,LIVERY);
     const cars=[];
     for(let k=0;k<LIVERY.cars;k++){ const g=new T.Group(); const b=new T.Mesh(new T.BoxGeometry(LIVERY.w,LIVERY.h,LIVERY.len-0.7),trainMats); b.position.y=RT+0.35+LIVERY.h/2; b.castShadow=true; g.add(b);
@@ -1509,7 +1515,7 @@ function init3D(buildArt,fleet){
     return cars;
   }
   /* 單線會車：對向車先在側線等，我們到站後它出發、從右邊錯車而過 */
-  const leadCars=VALLEY?makeTrain():[];
+  const leadCars=VALLEY?makeTrain('lead'):[];
   const meets=(ROUTE.loops||[]).map(L=>({L, cars:makeTrain(), front:STATIONS[L.st].pos-15, v:0, state:'wait', st:L.st, tooted:false, passed:false}));
   /* 雙線：對向列車一班接一班從對面開過來 */
   const streams = ROUTE.double ? [0,1].map(i=>({cars:makeTrain(THSR&&i===1?'n700st':null), front:1e9, v:0, wait:0})) : [];
@@ -1588,7 +1594,7 @@ function init3D(buildArt,fleet){
         gl_FragColor=vec4(clamp(c,0.0,1.0),1.0); }`});
   const blitScene=new T.Scene(), blitCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const bq=new T.Mesh(new T.PlaneGeometry(2,2),blitMat); bq.frustumCulled=false; blitScene.add(bq);
-  R3={makeTrain,stModel,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
+  R3={makeTrain,stModel,emuLights,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
     hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,sea,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI};
   applyEnv(); resize();
 }
@@ -1640,6 +1646,7 @@ function applyEnv(){
   const wet=rainLevel();
   if(ENV.key==='showers')L.rain=ENV.rain;
   R3.head.intensity=L.head; R3.rain.visible=wet>0;
+  for(const light of R3.emuLights)light(L.head>0);
   R3.rain.geometry.setDrawRange(0,2*Math.round(R3.rainSeed.length/3*wet));
   if(wet===0)DROPS.length=0;
   if(ENV.key==='dawn'||ENV.key==='first'){ const k=dawnK(); R3.stars.visible=k<0.7; R3.stars.material.opacity=0.85*(1-k/0.7); } else { R3.stars.visible=L.stars; R3.stars.material.opacity=0.85; }

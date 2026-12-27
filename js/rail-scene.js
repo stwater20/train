@@ -49,16 +49,19 @@ function railArtwork(image,key,variant){
       glass:'M970 402Q989 366 1019 335C1040 319 1172 318 1216 337L1189 398Q1166 412 979 405Z M1199 395L1222 341Q1234 349 1236 359Q1217 385 1199 395Z'
     },
     hualien:{
-      rail:[2120,417,.063], windshield:[1220,221,310,122],
-      moon:[964,105], lamps:[[1291,203,9],[1309,201,13],[1461,197,9],[1476,195,13]],
+      rail:[2120,417,.063], windshield:[1215,229,322,112],
+      // 窗下外側是尾燈，低照度下只加亮內側的兩盞前照燈。
+      moon:[964,105], lamps:[[1288,202,10],[1484,199,10]], lowLight:[[1304,407,9],[1416,407,9]],
       panes:[
-        [1645,1909,290,380,379,414,1,[1645,1652,1662,1669,1700,1726,1735,1757,1777,1782,1788,1793,1810,1825,1832,1845,1858,1862,1866,1869,1880,1889,1894,1903]],
-        [1920,2060,384,413,414,428,0,[1922,1928,1937,1943,1947,1953,1958,1962,1968,1974,1980,1986,1999,2004,2008,2013,2022,2026,2030,2034,2040,2045,2053,2057]]
+        [1579,1614,268,284,350,355,0,[1579,1593,1606,1612]],
+        [1644,1770,292,334,376,396,1,[1644,1651,1661,1669,1701,1726,1736,1757]],
+        [1777,1906,334,378,396,415,0,[1777,1781,1787,1791,1810,1826,1832,1843,1859,1862,1866,1869,1880,1889,1893,1902]],
+        [1920,2061,383,411,416,427,0,[1922,1927,1936,1942,1947,1952,1959,1962,1968,1974,1980,1984,1997,2002,2007,2012,2021,2025,2029,2033,2040,2044,2053,2057]]
       ],
-      body:'M1180 345L1196 225Q1205 172 1284 163L1286 150L1312 151L1312 142L1382 139L1407 148L1437 138L1503 137L1507 146L1534 146L1617 185L1648 214L1790 265L1900 316L1945 332L2042 374L2058 383L2068 469L1802 566L1610 616L1245 615Q1183 579 1180 416Z',
-      glass:'M1224 244Q1226 230 1245 231L1518 224Q1526 224 1523 240L1495 330Q1494 337 1479 338L1234 343Q1217 344 1221 322Z',
-      front:'M2057 295H2131V490L2057 522Z',
-      sky:[430,1195,236]
+      body:'M1180 369Q1182 258 1203 213Q1214 178 1282 165L1285 155Q1297 150 1303 160L1310 159L1313 148L1329 145L1394 141L1400 146L1409 140L1484 138Q1498 132 1503 146L1534 146L1610 186L1625 212H1677L1737 244L1749 269L1762 278L1804 279L1844 299L1850 315L1890 334L1924 345L1976 366L2032 381L2067 391V454L1996 473L1561 614Q1526 629 1480 626L1254 620Q1225 619 1214 590Q1176 502 1180 369Z',
+      glass:'M1220 246Q1222 235 1233 235Q1382 228 1526 231Q1536 231 1535 241Q1527 291 1510 326Q1506 335 1496 336L1232 339Q1218 339 1218 326Q1215 284 1220 246Z',
+      front:'M2063 300H2131V490L2063 511Z',
+      sky:[430,1188,235]
     },
     haneda:{
       rail:[2170,421,.041], windshield:[1010,195,355,142], sky:[0,530,324], moon:[843,107],
@@ -297,11 +300,26 @@ function railArtwork(image,key,variant){
       ctx.restore();
     }
   }
+  // 花東線行先顯示器，與燈框共用車身透視。字模只繪製一次。
+  const destination=key==='hualien'&&layer(72,24,c=>{
+    const glass=c.createLinearGradient(0,0,0,24);
+    glass.addColorStop(0,'#1b293a');glass.addColorStop(1,'#354355');
+    c.fillStyle=glass;c.fillRect(0,0,72,24);
+    c.textAlign='center';c.textBaseline='middle';
+    c.font='bold 18px "PingFang TC", "Noto Sans TC", sans-serif';
+    c.fillStyle='#ffd28a';c.fillText('往玉里',36,13);
+    c.fillStyle='#11223844';
+    for(let i=1;i<24;i+=2)c.fillRect(0,i,72,.7);
+  });
   function coachLight(t){
     const strength=light[weather]?.[6]||0;
     ctx.save();
     if(behindPoles)ctx.clip(behindPoles,'evenodd');
     followTrain(t);
+    if(destination){
+      ctx.save();ctx.transform(1,-.018,-.11,1,1349,186);
+      ctx.drawImage(destination,0,0);ctx.restore();
+    }
     windows(t,key==='thsr'?strength*.55:strength);
     if(weather==='rain'){
       ctx.save();ctx.clip(path(line.glass));
@@ -321,6 +339,10 @@ function railArtwork(image,key,variant){
       for(const [x,y,r,stretch=1,angle=0] of line.lamps){
         ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(stretch,1);
         lamp(0,0,r);ctx.restore();
+      }
+      if(line.lowLight&&strength>=.4){
+        ctx.globalAlpha=Math.min(.9,strength+.12);
+        for(const [x,y,r] of line.lowLight)lamp(x,y,r);
       }
     }
     ctx.restore();

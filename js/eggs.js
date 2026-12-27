@@ -32,8 +32,27 @@ function eggStart(){
   EGG.horns=[]; EGG.monkeySeen=false; EGG.seenSpawn=-1; EGG.nextStar=(S.t||0)+60+Math.random()*90;
   if(!R3) return;
   // 太魯閣號：花東線的會車列車偶爾是太魯閣號
-  if(R3.meets && R3.meets.length && ROUTE.key==='hualien'){ TAROKO=TAROKO||liveryMats('#f4f5f6','#f4f5f6','#d8262e','#f08a1c','#1a1f24');
-    R3.meets.forEach(m=>setLivery(m.cars,null)); EGG.taroko = Math.random()<0.25 ? R3.meets[(Math.random()*R3.meets.length)|0] : null; if(EGG.taroko) setLivery(EGG.taroko.cars,TAROKO); }
+  if(R3.meets?.length && ROUTE.key==='hualien'){
+    // 用獨立編組，避免太魯閣號塗裝蓋到共用的 EMU800 材質與燈具。
+    for(const m of R3.meets){
+      m.cars.forEach(car=>car.visible=false);
+      m.regularCars??=m.cars;
+      m.cars=m.regularCars;
+      m.eggDone=false;
+    }
+    EGG.taroko=Math.random()<.25?R3.meets[Math.floor(Math.random()*R3.meets.length)]:null;
+    if(EGG.taroko){
+      if(!R3.tarokoCars){
+        TAROKO??=liveryMats('#f4f5f6','#f4f5f6','#d8262e','#f08a1c','#1a1f24');
+        R3.tarokoCars=R3.makeTrain('taroko');
+        setLivery(R3.tarokoCars,TAROKO);
+        const intermediate=TAROKO.slice();
+        intermediate[5]=intermediate[4];
+        for(const car of R3.tarokoCars.slice(1))car.children[0].material=intermediate;
+      }
+      EGG.taroko.cars=R3.tarokoCars;
+    }
+  }
   // 阿里山獼猴：坐在山邊的石頭上
   if(ROUTE.key==='alishan' && R3.scene){ if(!EGG.monkey) EGG.monkey=makeMonkey(); EGG.monkey.visible=Math.random()<0.45; if(EGG.monkey.visible){ const s=400+Math.random()*2600; EGG.monkey.userData.s=s; place(EGG.monkey,s,3.4,0.05,-Math.PI/2); EGG.monkey.scale.setScalar(1.5); } }
 }
