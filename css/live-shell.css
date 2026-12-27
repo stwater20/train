@@ -133,6 +133,7 @@
   .live .bar{height:56px;gap:8px;padding:0 8px;flex-wrap:nowrap}
   .live #find{order:0;flex:1;height:42px;margin:0;padding:0 4px 0 12px}
   .live #find>button{display:none}
+  .live #find #reminderCurrent span{display:none}
   .live .bar .feed{width:auto;height:34px;margin:0;padding:0 11px}
   .live .bar .feed.ok span{display:none}
   .live .bar .feed span{max-width:5.5em}
@@ -218,18 +219,26 @@
   .live main:has(.music:not([hidden])) #mapActions{display:flex}
   .live main:has(.music:not([hidden])) #locate{display:none}
 }
+@media(max-width:760px) and (min-height:501px) and (max-height:600px){
+  .live #follow:not(.tall,.low,.dragging):has(#fStops:empty){max-height:66%}
+}
 @media(max-width:379px){
   .live .timebar.open .speed [data-x="1"]{display:none}
 }
 /* 橫放的手機：地圖矮，右上按鈕只留圖示，不蓋住北台灣 */
-@media(max-height:500px) and (min-width:561px){
+@media(max-height:500px) and (min-width:460px){
+  .live .zoom button{height:clamp(28px,calc((100dvh - var(--ad,0px) - 160px)/5),40px)}
   .live #mapActions{gap:6px}
   .live #mapActions :is(#locate,#filmStart,#layerBtn){width:42px;height:42px;padding:0;font-size:0;gap:0;justify-content:center}
   .live #mapHint{display:none}
 }
-@media(max-height:500px) and (min-width:561px) and (max-width:760px){
-  .live #mapActions{top:74px;right:64px;bottom:auto;left:auto;flex-direction:column;align-items:flex-end}
-  .live .zoom,.live main:has(#nearPanel:not([hidden])) .zoom{top:74px;right:8px;bottom:auto}
+@media(min-width:761px) and (max-height:500px){
+  .live main.following .timebar .rail{min-width:35px}
+  .live main.following .timebar .speed button{min-width:31px;font-size:12px}
+}
+@media(max-height:500px) and (min-width:460px) and (max-width:760px){
+  .live #mapActions{top:74px;right:80px;bottom:auto;left:auto;flex-direction:column;align-items:flex-end}
+  .live .zoom,.live main:has(#nearPanel:not([hidden])) .zoom{top:74px;right:8px;bottom:auto;flex-direction:column}
 }
 /* 有錨定廣告時地圖區縮短，高度由 js/live.js 的 yieldToAd() 量 */
 .live.has-ad:not(.is-film) main{height:max(320px,calc(100svh - var(--ad)));min-height:0}

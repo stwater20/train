@@ -13,9 +13,9 @@ TITLES = {
     'privacy': ('遊戲資料與隱私','Game data and privacy','ゲームデータとプライバシー'),
 }
 LEADS = {
-    'privacy': ('查看駕駛日誌和地圖在瀏覽器保存的資料、備份範圍，以及定位或沿線降雨預報會用到的資訊。',
+    'privacy': ('查看駕駛日誌和地圖在瀏覽器保存的資料、備份範圍，以及定位或車站天氣與沿線降雨預報會用到的資訊。',
                 'Learn what the simulator and live map save in your browser, what travels with a backup and how location and weather requests work.',
-                '乗務日誌と地図がブラウザに保存するデータ、バックアップの対象、位置情報や沿線の降雨予報の扱いをご案内します。'),
+                '乗務日誌と地図がブラウザに保存するデータ、バックアップの対象、位置情報や駅の天気と沿線の降雨予報の扱いをご案内します。'),
     'report': ('哪一站出了問題？填好後先預覽，再前往 GitHub 確認送出。回報會公開，請勿貼上密碼、定位、備份檔或私人資料。','Which stop or page gave you trouble? Preview your report before opening GitHub. Issues are public. Keep passwords, location, backups and personal details private.','気になる駅や画面を教えてください。プレビュー後、GitHubで送信します。公開されるため、パスワード、位置情報、バックアップや個人情報は記載しないでください。'),
     'cab': ('點選駕駛室裡的編號，認識 8 項設備。切換檔位、看懂儀表，再到練習台試著停車。','Select a number to explore eight parts of the cab. Read the instruments, change notches and practise a stop.','全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。'),
     'etiquette': ('在台北捷運能喝水嗎？帶大行李上新幹線要先預約嗎？依搭乘的公司和車種，分清規定與禮貌。', 'Can you drink water on Taipei Metro? Does a suitcase need a reservation on the Shinkansen? Check the rules and advice for your train.', '台北の地下鉄で水は飲める？ 新幹線の大型荷物は予約が必要？ 鉄道会社ごとにルールとマナーを見てみましょう。'),
@@ -44,13 +44,13 @@ def guide_body(key, t, routes):
             'Finishing a manual run or saving while paused updates the latest replay for that route. It records simulation time, train position, speed, controls and stops. Photo thumbnails stay in this browser too. Low storage space may prevent new saves.',
             '手動運転の終了時や一時停止中の保存操作で、路線ごとの最新リプレイを更新します。ゲーム内の時刻、列車位置、速度、ノッチ、停車状況などを記録します。写真帳のサムネイルも端末に残ります。空き容量が少ないと保存できない場合があります。'))) + pair(2,t('即時地圖與天氣','Live map and weather','地図と天気'),
           card(t('我的位置','My location','現在地'),t(
-            '按下定位並同意後，瀏覽器會取得一次座標。附近車站的距離在裝置上計算，定位點只留在本頁。移動地圖時，底圖服務會收到顯示範圍的圖磚請求。近期搜尋、收藏與班表快取會留在瀏覽器。',
-            'Using Locate with permission requests a single position. Nearby station distances are calculated on your device. The position stays in page memory. Map providers receive tile requests for the visible area. Recent searches, favourites and cached timetables stay in this browser.',
-            '現在地ボタンを押して許可すると、位置を一度だけ取得します。最寄り駅までの距離は端末で計算し、現在地はページ内だけで保持します。地図提供元には表示範囲のタイルを要求します。検索履歴、お気に入り、時刻表のキャッシュはブラウザに残ります。')),
-          card(t('沿線降雨預報','Regional rain forecast','沿線の降雨予報'),t(
-            '從即時地圖進入模擬器後，可自行勾選降雨預報，預設關閉。查詢時 MET Norway 會收到網路 IP 與沿線城市的固定座標。遊戲不會傳送你的定位、車次或行程時間。本機會快取該區雨勢結果至少一小時，查詢失敗則暫停重試 15 分鐘，依遊戲時段呈現天色。',
-            'The rain forecast is off by default when entering the simulator from the live map. If enabled, MET Norway receives your IP and fixed coordinates for a city along the line. Your GPS position, train number and trip time are excluded. Rain results are cached locally for at least an hour. If the request fails, the simulator uses the time of day and skips new requests for 15 minutes.',
-            '地図からシミュレーターに移る際、降雨予報は初期設定でオフです。選ぶとMET NorwayにIPアドレスと沿線都市の固定座標が伝わります。現在地、列車番号、乗車時刻は送信しません。結果は端末に最低1時間保存します。取得に失敗した場合はゲーム内の時間帯を反映し、15分間再取得を控えます。'),
+            '按下定位並同意後，瀏覽器會取得一次座標。附近車站的距離在裝置上計算，定位點只留在本頁。移動地圖時，底圖服務會收到顯示範圍的圖磚請求。近期搜尋、釘選車站、收藏與班表快取會留在瀏覽器。誤點走勢只使用地圖收到的公開回報，保存最近 3 天、每天最多 4,000 筆，可在走勢圖清除。到站提醒只留在目前頁面。',
+            'Using Locate with permission requests a single position. Nearby station distances are calculated on your device. The position stays in page memory. Map providers receive tile requests for the visible area. Searches, pinned stations, favourites and timetables stay in this browser. Delay charts use public reports received here, up to 4,000 per day for three days. Clear them in the chart. Reminders last only while the page is open.',
+            '現在地ボタンを押して許可すると、位置を一度だけ取得します。最寄り駅までの距離は端末で計算し、現在地はページ内だけで保持します。地図提供元には表示範囲のタイルを要求します。検索履歴、保存した駅、お気に入り、時刻表はブラウザに残ります。遅延グラフ用の公開情報は直近3日間、1日最大4,000件を端末に保存し、グラフから削除できます。到着通知はこのページ内のみで有効です。')),
+          card(t('車站天氣與沿線降雨預報','Station weather and rain forecasts','駅の天気と沿線の降雨予報'),t(
+            '在車站看板點選天氣時，MET Norway 會收到連線 IP 和車站的固定座標。預報只暫存在分頁記憶體。從即時地圖進入模擬器後，可自行勾選降雨預報，預設關閉。查詢時 MET Norway 會收到網路 IP 與沿線城市的固定座標。遊戲不會傳送你的定位、車次或行程時間。本機會快取該區雨勢結果至少一小時，查詢失敗則暫停重試 15 分鐘，依遊戲時段呈現天色。',
+            'Opening a station forecast sends your IP and the station’s fixed coordinates to MET Norway. The forecast stays in tab memory. The rain forecast is off by default when entering the simulator from the live map. If enabled, MET Norway receives your IP and fixed coordinates for a city along the line. Your GPS position, train number and trip time are excluded. Rain results are cached locally for at least an hour. If the request fails, the simulator uses the time of day and skips new requests for 15 minutes.',
+            '駅の天気を選ぶと、MET Norway にIPアドレスと駅の固定座標が伝わります。予報はタブのメモリ内で一時保存します。地図からシミュレーターに移る際、降雨予報は初期設定でオフです。選ぶとMET NorwayにIPアドレスと沿線都市の固定座標が伝わります。現在地、列車番号、乗車時刻は送信しません。結果は端末に最低1時間保存します。取得に失敗した場合はゲーム内の時間帯を反映し、15分間再取得を控えます。'),
             ('MET Norway','https://api.met.no/doc/TermsOfService'),('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'))) + pair(3,t('管理資料','Managing your data','データの管理'),
           card(t('備份與還原','Backups and restores','バックアップと復元'),t(
             '在「我的收藏」的備份分頁，可用密碼在本機加密下載進度，包含每日勤務完成日和停車榜。密碼與檔案不會上傳。還原前可預覽，確認後會取代進度。回放、縮圖、查車與天氣快取都不在備份內，還原也不會刪除它們。',

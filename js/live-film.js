@@ -21,7 +21,7 @@
         <button id="filmExit">離開</button>
       </div>
       <div class="filmWait" role="status">
-        <i aria-hidden="true"></i><span id="filmStatus"></span>
+        <i aria-hidden="true"></i><span id="filmStatus"></span><div id="filmQuota" hidden></div>
         <button id="filmPeak" hidden>看 07:30 尖峰回放</button>
         <button id="filmTry" hidden>重新載入班次</button>
         <button id="filmBack" hidden>返回地圖</button>
@@ -67,13 +67,19 @@
     montage = null;
     $('filmAngle').title = '切換鏡位';
   }
+  let sampleOffered = false;
   function showStatus(text, offer = false, failed = false) {
-    update('filmStatus', text);
+    sampleOffered = failed && !!offer;
+    const quota = failed && context?.quota?.();
+    $('filmQuota').hidden = !quota;
+    if (quota && $('filmQuota').innerHTML !== quota) $('filmQuota').innerHTML = quota;
+    $('filmStatus').hidden = !!quota;
+    if (!quota) update('filmStatus', text);
     wait.hidden = false;
     wait.classList.toggle('busy', !offer && !failed);
     $('filmPeak').hidden = !offer;
     update('filmPeak', failed ? '看 ' + context?.example() + ' 範例回放' : '看 07:30 尖峰回放');
-    $('filmTry').hidden = !failed;
+    $('filmTry').hidden = !failed || !!quota;
     $('filmBack').hidden = !failed;
     film.querySelector('.filmFoot').hidden = true;
   }
@@ -95,7 +101,7 @@
     score?.enter();
     $('filmExit').focus({preventScroll:true});
     timer = setTimeout(() => {
-      if (!target && (!$('filmPeak').hidden || !$('filmTry').hidden)) return;
+      if (!target && (!$('filmQuota').hidden || !$('filmPeak').hidden || !$('filmTry').hidden)) return;
       if (!target) {
         showStatus('地圖或班次載入較久，可離開後再試');
         wait.classList.remove('busy');
@@ -383,7 +389,7 @@
   };
   $('filmPeak').onclick = () => {
     restoreTime?.();
-    restoreTime = context.preview(!$('filmTry').hidden);
+    restoreTime = context.preview(sampleOffered);
     showStatus('正在載入尖峰回放…');
   };
   $('filmTry').onclick = () => { showStatus('正在重新載入班次…'); context.retry(); };

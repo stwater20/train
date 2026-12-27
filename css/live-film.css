@@ -172,6 +172,8 @@
 #film .filmControls{display:flex;gap:12px}
 #film .filmWait{display:flex;align-items:center;gap:16px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
   padding:24px;width:max-content;max-width:92vw;text-align:center;border-radius:18px;background:#071728d9;flex-direction:column}
+#film .filmWait:has(#filmQuota:not([hidden])){max-width:min(380px,92vw);max-height:calc(100dvh - 128px);overflow:auto;pointer-events:auto;gap:10px;padding:16px}
+#film #filmQuota .quota{--ink:white;--muted:#d5ddea;--warm:#ffce7c;--accent-soft:#ffce7c1c;--accent-ink:#071728}
 #film .filmWait.busy i{height:26px;width:26px;border:2px solid #ffffff50;border-top-color:#ffce7c;border-radius:50%;animation:spin 1s linear infinite}
 .live.is-film main #music:not([hidden]){left:auto!important;right:5%!important;top:max(12%,85px)!important;bottom:auto!important;
   max-height:calc(100% - 114px);width:min(90vw,316px);overflow:auto}

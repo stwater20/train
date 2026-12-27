@@ -8,10 +8,11 @@ from urllib.parse import urlencode
 from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122605'
-MAP_VERSION = '2026122605'
-TITLE = '火車即時動態地圖｜台鐵誤點、高鐵位置與到站時間 | SecTools.tw'
-DESC = ('查詢台灣鐵路即時動態，輸入車次或站名，查看台鐵誤點、下一站與預計到站時間。'
-        '高鐵位置依時刻表估算，也可查看台北捷運進站倒數，或用電影視角追蹤列車。')
+MAP_VERSION = '2026122701'
+MAP_NAME = '火車即時動態地圖'
+TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
+DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'
+        '地圖依時刻表估算高鐵位置，也可查看台北捷運進站倒數。')
 OPERATORS = {'/live/tra/': 'tra', '/live/thsr/': 'thsr'}
 OPERATOR_NAMES = {
     'tra': ('台鐵即時動態', 'Taiwan Railway (TRA) train tracker', '台鉄の運行情報'),
@@ -30,6 +31,8 @@ TABS = [
 ]
 FAQ = [
     ('台鐵今天哪些車次誤點？', '打開「誤點榜」看目前延誤的臺鐵列車，點車次就能在地圖上追蹤。完整排行榜可查停靠站和收藏車次。時刻表回放不套用即時誤點。'),
+    ('如何查台北捷運進站時間？', '在地圖搜尋站名或站碼，例如「南港軟體園區」或「BR23」。選取北捷站後會開啟捷運圖層，顯示各方向的進站資訊。點「釘選」後，下次搜尋時會優先列出這座車站。'),
+    ('如何設定火車到站提醒？', '選取一班行駛中的台鐵或高鐵列車，點停靠站旁的鈴鐺，選擇下車站和提前多久提醒。請保持網頁開啟，提醒依時刻表與可用的誤點資料估算，搭車請留意車內廣播。'),
     ('怎麼找離我最近的車站？', '按「我的位置」並允許這次定位，地圖會標出你的位置，依直線距離列出附近的臺鐵、高鐵和台北捷運站。點臺鐵或高鐵站能直接查班次。也可以不開定位，直接搜尋站名。'),
     ('怎麼查台鐵列車現在跑到哪？', '在上方輸入車次（例如 408），或直接點地圖上的列車，就會顯示下一站、預計到站時間與誤點分鐘，地圖會跟著列車移動；按「追蹤視角」會貼近列車一路跟著開。'),
     ('怎麼看某個車站接下來有哪些車？', '輸入車站名稱（例如 臺北、新竹）或點地圖上的車站，會列出接下來 4 小時每班車的開車時間、誤點和目前位置，可以篩對號、區間與順行、逆行。'),
@@ -38,7 +41,7 @@ FAQ = [
     ('臺鐵誤點可以退費嗎？', '可以。還沒上車時誤點超過 10 分鐘可免手續費退票；已搭乘且原因歸責臺鐵、延誤 45 分鐘以上，指定車次對號票可全額退費或換一張同等級車票；不可歸責臺鐵的延誤要 120 分鐘以上。地圖的「退費」分頁有整理與官方條文連結。'),
     ('高鐵延誤怎麼退費？', '抵達目的地比時刻表晚 30 分鐘以上未滿 60 分鐘退還實收票價 50%，60 分鐘以上全額退還；天然災害造成的速限延誤不適用。'),
     ('可以查兩站之間要多久、多少錢嗎？', '可以。在「查路線」輸入出發和抵達車站，會列出接下來的臺鐵與高鐵班次、行車時間、票價與即時誤點，並附上臺鐵與高鐵訂票連結。'),
-    ('右上角的燈號是什麼意思？', '綠燈代表即時資料正常更新；黃燈代表資料延遲或捷運資料暫停；紅燈代表即時資料暫時讀不到（例如公共運輸資料服務的呼叫次數達到上限），這時臺鐵列車會先依時刻表推算位置，恢復後自動更新，不需要重新整理。點一下燈號可以看說明。'),
+    ('地圖上方的燈號是什麼意思？', '綠燈代表即時資料正常更新；黃燈代表資料延遲或捷運資料暫停；紅燈代表有資料無法取得。本站的 TDX 免費額度用完時，地圖會標示受影響的服務。有今天的時刻表時仍可推算位置，沒有班表時就無法顯示該系統的班次。點一下燈號可以看說明。'),
     ('可以一起看公車和國道路況嗎？', '按「圖層」分別開啟公車位置或高速公路路況。選擇地區後可以搜尋公車路線、車牌，國道可依方向與交流道篩選。公車顯示最近定位，國道分色表示路段車速。兩者預設關閉，回放和電影視角期間暫停更新。'),
     ('資料從哪裡來？', '列車時刻、即時誤點、捷運進站倒數、軌道形狀與車站位置來自交通部 TDX。公車資料來自雙北公車動態系統與 TDX，國道路況來自高速公路局。底圖來自 OpenFreeMap 與 OpenStreetMap。'),
     ('台北到高雄火車多少錢、要多久？', '每條熱門路線都有自己的頁面，例如「台北到高雄火車」會並列高鐵與台鐵的票價、最快與一般行車時間、首末班和直達時刻表；其他兩站可以用左側「查路線」查接下來的班次與票價。'),
@@ -145,18 +148,26 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live-film.css?v={VERSION}">
-<link rel="stylesheet" href="/css/live-traffic.css?v={VERSION}">
+<link rel="stylesheet" href="/css/live-film.css?v={MAP_VERSION}">
+<link rel="stylesheet" href="/css/live-traffic.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-shell.css?v={MAP_VERSION}">
 <script defer src="/js/rail-data.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
-<script defer src="/js/live-film.js?v={VERSION}"></script>
+<script defer src="/js/live-film.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-opening.js?v={VERSION}"></script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/js/live-photos.js?v={MAP_VERSION}"></script>
 <script type="application/json" id="busAreas">{json.dumps(AREAS, ensure_ascii=False)}</script>
 <script defer src="/js/live-traffic.js?v={VERSION}"></script>
 <script defer src="/js/live-location.js?v={VERSION}"></script>
+<link rel="stylesheet" href="/css/live-weather.css?v={MAP_VERSION}">
+<link rel="stylesheet" href="/css/live-timeline.css?v={MAP_VERSION}">
+<link rel="stylesheet" href="/css/live-reminder.css?v={MAP_VERSION}">
+<link rel="stylesheet" href="/css/live-trends.css?v={MAP_VERSION}">
+<script defer src="/js/live-weather.js?v={MAP_VERSION}"></script>
+<script defer src="/js/live-timeline.js?v={MAP_VERSION}"></script>
+<script defer src="/js/live-reminder.js?v={MAP_VERSION}"></script>
+<script defer src="/js/live-trends.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live.js?v={MAP_VERSION}"></script>
 </head><body class="live">
 <header class="bar">
@@ -174,6 +185,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
   <div id="toolsPanel" class="tpanel" hidden>
     <div id="quick" class="quick" role="group" aria-label="設定"></div>
     <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>火車駕駛模擬器</b><small>自己開一班車：花東線、阿里山、捷運、江之電</small></span></a>
+    <div class="map-options" data-original><button type="button" id="mapOnly"></button><button type="button" id="eco" aria-pressed="false"></button></div>
     <div class="rail-menu"><a href="/live/tra/">台鐵即時動態</a><a href="/live/thsr/">高鐵即時動態</a><a href="/status/">營運狀態</a><button id="mapShare" type="button">分享地圖</button><a href="/trains/">列車圖鑑</a><a href="/museum/">鐵道歷史館</a></div>
     <p class="thead">SecTools.tw 的其他小工具</p>
     <div class="tgrid"><a href="https://taiwan-holiday-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣連假倒數</b><small>下一個連假請哪幾天最划算</small></a><a href="https://typhoon.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>颱風假機率計算器</b><small>估算明天各縣市放颱風假的機率</small></a><a href="https://taxi.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>計程車跳表估算</b><small>下車轉計程車，先算車資</small></a><a href="https://tpe-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台北垃圾車倒數</b><small>垃圾車幾點到、設提醒</small></a><a href="https://ntpc-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>新北垃圾車倒數</b><small>查住家附近的班表</small></a><a href="https://oil-price.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣油價預測</b><small>下週加油會漲還是跌</small></a><a href="https://airplane.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>資安航空</b><small>從桃園起飛到東京、沖繩</small></a><a href="https://ship.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>戰艦大和</b><small>駕船穿過暴風雨</small></a></div>
@@ -186,7 +198,8 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
   <canvas id="trains" aria-hidden="true"></canvas>
   <div id="mapActions" data-skip="{non_passenger_stops(root)}" role="group" aria-label="地圖操作"></div>
   <div id="loading" class="loading" role="status">正在鋪設全台軌道…</div>
-  <p id="alerts" class="alerts" hidden></p>
+  <button id="mapRestore" hidden type="button" data-original></button>
+  <p id="alerts" class="alerts" role="status" hidden></p>
   <p id="note" class="note" hidden></p>
   <aside class="side" id="side">
     <nav class="tabs" role="tablist" aria-label="功能">
@@ -194,6 +207,8 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
     </nav>
     <button type="button" id="fold" aria-expanded="true" aria-label="收合面板"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2"/></svg></button>
     <section class="pane" data-pane="info">
+      <div id="quotaInfo"></div>
+      <div id="pinnedStations" hidden></div>
       <div class="stats" role="group" aria-label="地圖上的列車">
         <label class="sys tra"><input type="checkbox" id="t-tra" checked><i aria-hidden="true"></i><span><b>臺鐵</b><small>時刻表加即時誤點</small></span><strong id="sTra">—</strong></label>
         <label class="sys thsr"><input type="checkbox" id="t-thsr" checked><i aria-hidden="true"></i><span><b>高鐵</b><small>依時刻表推算</small></span><strong id="sThsr">—</strong></label>
@@ -275,7 +290,12 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
   <section id="board" class="follow board" hidden aria-labelledby="bTitle">
     <button type="button" class="grip" aria-label="調整面板高度" aria-expanded="false"></button>
     <div class="fhead"><h2 id="bTitle"></h2><button id="bSwap" type="button" hidden></button><button id="bShare" aria-label="分享車站" title="分享車站"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg></button><button id="bClose" aria-label="關閉車站動態">×</button></div>
+    <div id="stationTools" data-original>
+      <button type="button" id="pinStation" aria-pressed="false"><svg width="15" height="17" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 16V3q0-1 1-1h10q1 0 1 1v13l-6-4z"/></svg><span></span></button>
+      <div id="nearbyLines"></div>
+    </div>
     <div class="segs"><div class="seg" data-g="kind"><button data-v="all" class="on">全部</button><button data-v="res">對號</button><button data-v="local">區間</button></div><div class="seg" data-g="dir"><button data-v="all" class="on">全部方向</button><button data-v="0">順行</button><button data-v="1">逆行</button></div></div>
+    <label id="connectionTime" hidden data-original><span></span><select id="connectionGap"></select></label>
     <div class="bsummary"><span id="bSource"></span><button type="button" id="bLive" hidden>回到即時</button><span id="bCount"></span></div>
     <ol id="bList" class="blist"></ol>
     <small class="bnote">選擇班次可追蹤列車。劃線時間為原定時刻。</small>
@@ -300,7 +320,11 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
       </button>
       <div class="focusInfo"><p id="fNext" class="fnext" aria-live="polite"></p><p id="fDelay"></p></div>
     </div>
-    <div id="stageTrack" hidden><span></span><i><b></b></i><span></span></div>
+    <div id="stageTrack" hidden data-original>
+      <button type="button"></button>
+      <i aria-hidden="true"><svg width="33" height="16" viewBox="0 0 33 16"><path fill="currentColor" stroke="var(--bg)" stroke-width="1.2" d="M2 2h19c4 0 9 5 10 9 0 2-1 2-3 2H2z"/><path fill="white" d="M4 5h4v3H4zm6 0h4v3h-4zm6 0h4v3h-4zm6 0h3l3 3h-6z"/><path d="M4 14h5m11 0h5" stroke="var(--ink)" stroke-width="2"/></svg></i>
+      <button type="button"></button>
+    </div>
     <button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
     <ol id="fStops" class="fstops"></ol>
     <div class="map-sim" id="mapSim" hidden>
@@ -336,16 +360,16 @@ def main_page(root, site, brand, stations, routes=''):
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬器', 'item': site + '/'},
-            {'@type': 'ListItem', 'position': 2, 'name': '列車即時動態', 'item': site + path}]},
-        {'@type': 'WebApplication', 'name': '台灣列車即時動態地圖', 'url': site + path, 'description': DESC,
+            {'@type': 'ListItem', 'position': 2, 'name': MAP_NAME, 'item': site + path}]},
+        {'@type': 'WebApplication', 'name': MAP_NAME, 'url': site + path, 'description': DESC,
          'applicationCategory': 'TravelApplication', 'operatingSystem': 'Any', 'inLanguage': 'zh-Hant',
          'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'},
          'publisher': {'@id': 'https://sectools.tw/#org'}},
         {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in FAQ]}]}
     faq = ''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in FAQ)
     about = f'''<footer class="about">
-  <h2 id="about">火車到哪了？查台灣鐵路即時動態</h2>
-  <p>要搭自強號或區間車，到<a href="/live/tra/">台鐵即時動態</a>查車次、車站和誤點回報。搭高鐵則可從<a href="/live/thsr/">高鐵即時動態</a>選站，查看班次與時刻表推估位置。</p>
+  <h2 id="about">台灣鐵路即時動態｜火車到哪了？</h2>
+  <p>要搭自強號或區間車，可在<a href="/live/tra/">台鐵即時動態</a>輸入車次，查詢誤點分鐘與預計到站時間。搭高鐵則可在<a href="/live/thsr/">高鐵即時動態</a>選站，查看接下來 4 小時的班次。高鐵位置依時刻表推估。</p>
   <p>輸入車次就能追蹤列車。想知道常搭的區間車或自強號今天晚幾分鐘，可以在<a href="/delays/">台鐵誤點排行榜</a>輸入站名，對照表訂與預估到站時間。若多班列車同時延誤，可查看<a href="/status/">營運公告與資料更新狀態</a>。</p>
   <p>前往車站接人，可以先查<a href="/live/tra/taipei/">臺北車站的臺鐵班次</a>或<a href="/live/thsr/taipei/">高鐵台北站時刻表</a>。如果只知道起訖站，可以從<a href="/live/route/">台鐵與高鐵路線票價、時刻表</a>找直達車。</p>
   <p>地圖上的箭頭是正在行駛的列車，尖端是行進方向；拉近會看到依車種塗裝畫出的整列車。臺鐵列車依「當天時刻表 + 即時誤點」推算位置，約每分鐘更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。點一下列車可以看下一站、預計到站時間和整班車的停靠站，地圖會跟著它走；按「追蹤視角」鏡頭會貼近列車、地圖跟著轉，讓列車一路朝上往前開。搜尋車站（或點地圖上的車站）會列出接下來 4 小時每班車的開車時間、誤點和現在跑到哪，可以篩對號、區間與順逆行，點一班車就在地圖上追蹤。深夜收班或想看尖峰時段，可以拖曳下方時間軸，依當天時刻表回放任何時段，也能 10 倍、60 倍快轉看全台列車跑來跑去（回放不含捷運）。</p>
@@ -359,7 +383,7 @@ def main_page(root, site, brand, stations, routes=''):
 
   <p><a href="/">火車駕駛模擬器</a> · <a href="/metro/">捷運導覽</a> · <a href="/metro/fare/">淡水信義線票價表</a> · <a href="https://sectools.tw/support" rel="noopener">小額贊助</a> · <a href="https://sectools.tw/privacy-policy">隱私權政策</a> · {brand('live')}</p>
 </footer>'''
-    return render(root, site, brand, path, TITLE, DESC, '台灣火車即時動態', ld, about)
+    return render(root, site, brand, path, TITLE, DESC, MAP_NAME, ld, about)
 
 
 # ---------- 車站列車動態頁（/live/tra/<站>/、/live/thsr/<站>/） ----------
@@ -474,12 +498,12 @@ def operator_content(key, stations, lang='zh'):
 def operator_page(root, site, brand, stations, key):
     path = f'/live/{key}/'
     title, desc, heading, article = operator_content(key, stations)
-    crumbs = [('台灣鐵道', '/'), ('火車即時動態', '/live/'), (heading, path)]
+    crumbs = [('台灣鐵道', '/'), (MAP_NAME, '/live/'), (heading, path)]
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': i, 'name': name, 'item': site+url}
             for i, (name, url) in enumerate(crumbs, 1)]}]}
-    article += f'<p><a href="/live/">火車即時動態地圖</a> · <a href="/">回首頁</a> · {brand("live")}</p>'
+    article += f'<p><a href="/live/">{MAP_NAME}</a> · <a href="/">回首頁</a> · {brand("live")}</p>'
     return render(root, site, brand, path, title, desc, heading, ld, article)
 
 

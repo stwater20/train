@@ -149,6 +149,13 @@ const boards = schedule.tra.filter(r => {
     await el('#tMore').tap();
     assert.ok(await el('.speed [data-x="10"]').isVisible());
     assert.ok((await el('#tFlow path').first().getAttribute('d')).length > 200);
+    await el('#tClock').tap();
+    assert.ok(await el('#tDayPanel input').isVisible());
+    assert.equal(await el('#tMore').getAttribute('aria-expanded'),'true');
+    assert.deepEqual(await reachable(page, ['#tDayPanel input','#tSlider','#tMore','.speed [data-x="60"]']), []);
+    await el('#tMore').tap();
+    assert.ok(await el('#tDayPanel').isHidden());
+    assert.ok(await el('#tSlider').isHidden());
     // 設定收進工具選單
     await el('#toolsBtn').tap();
     assert.deepEqual(await reachable(page, ['#quick #theme','#quick select','#quick #musicBtn']), []);

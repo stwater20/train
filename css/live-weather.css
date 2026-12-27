@@ -1,0 +1,45 @@
+.live #stationTools #stationWeather{margin-left:auto}
+.live #stationWeather svg{color:var(--ink)}
+.live #stationTools #nearbyLines{min-width:0}
+.live #weatherDialog{
+  width:min(430px,calc(100% - 24px));max-width:none;
+  max-height:calc(100svh - 32px);overscroll-behavior:contain;
+  border:1px solid var(--stroke-2);border-radius:20px;padding:0 19px 15px;
+  background:var(--bg);color:var(--ink);box-shadow:var(--shadow);
+  font-variant-numeric:tabular-nums;font-size:14px;line-height:1.5
+}
+.live #weatherDialog::backdrop{background:rgba(5,12,20,.54)}
+.live #weatherDialog header{
+  position:sticky;top:0;display:flex;align-items:center;gap:10px;
+  padding-top:10px;background:var(--bg)
+}
+.live #weatherDialog h2{margin:0;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+.live #weatherDialog header button{
+  flex:none;margin-left:auto;border:0;border-radius:50%;background:var(--glass-4);
+  width:40px;height:40px;font-size:22px;line-height:1
+}
+.live #weatherDialog header button:hover{background:var(--accent-soft)}
+.live #weatherDialog p{margin:5px 0}
+.live #weatherDialog :is(p,thead){color:var(--muted);font-size:13px}
+.live #weatherDialog table{width:100%;border-collapse:collapse;margin:10px 0 12px}
+.live #weatherDialog :is(th,td){
+  text-align:right;padding:9px 0 9px 4px;
+  border-bottom:1px solid var(--stroke);white-space:nowrap
+}
+.live #weatherDialog th{font-weight:600}
+.live #weatherDialog th:first-child{text-align:left;padding-left:0}
+.live #weatherDialog td:first-of-type{font-weight:700}
+.live #weatherDialog td svg{vertical-align:middle;margin-right:6px}
+.live #weatherDialog td.wet{color:#87c9ff;font-weight:650}
+.live #weatherDialog a{font-weight:650;text-underline-offset:3px}
+html[data-theme=light] .live #weatherDialog td.wet{color:#005699}
+html[data-theme=light] .live #weatherDialog a{color:#8f4900}
+@media(max-width:380px){
+  .live #weatherDialog{padding-inline:12px;font-size:12.5px}
+  .live #weatherDialog tbody th span{display:block;font-size:11px;color:var(--muted)}
+  .live #weatherDialog :is(th,td){padding-block:6px}
+  .live #weatherDialog td svg{margin-right:3px;width:16px}
+  .live #weatherDialog header button{width:44px;height:44px}
+  .live #weatherDialog :is(p,thead){font-size:12px}
+  .live #stationTools #stationWeather{padding-inline:7px}
+}

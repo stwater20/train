@@ -1,0 +1,95 @@
+/* The clock doubles as the disclosure so the collapsed bar stays one line. */
+.live .timebar #tDay,.live .timebar #tPause{
+  display:flex;align-items:center;justify-content:center;gap:6px;padding-inline:8px;flex:none
+}
+.live .timebar #tDay svg{color:var(--muted)}
+.live .timebar #tFlow{pointer-events:none}
+.live .timebar #tDay[aria-expanded=true]{background:var(--accent-soft)}
+.live .timebar #tDay[aria-expanded=true] svg{color:var(--accent)}
+.live .timebar #tPause{width:34px}
+.live #tPause:before{content:"";height:12px;width:4px;border-inline:3px solid currentColor}
+.live #tPause.paused{background:var(--accent);color:var(--accent-ink)}
+.live #tPause.paused:before{height:0;width:0;border:7px solid transparent;border-left:11px solid currentColor;border-right:0;margin-left:3px}
+.live .timebar.day-open{z-index:6}
+.live #tDayPanel{
+  --tra-bar:#71b5ff;--hsr-bar:#ffb352;
+  position:absolute;bottom:calc(100% + 8px);inset-inline:0;
+  border:1px solid var(--stroke-2);border-radius:18px;background:var(--bg);
+  box-shadow:var(--shadow);padding:10px 16px 13px;
+  font-size:14px;font-variant-numeric:tabular-nums;line-height:1.4
+}
+html[data-theme=light] .live #tDayPanel{--tra-bar:#2770b7;--hsr-bar:#be5c00}
+.live #tDayPanel .td-head,.live .td-legend,.live .td-axis{display:flex;align-items:center;gap:12px}
+.live #tDayPanel .td-head{flex-wrap:wrap;gap:2px 12px;position:relative;min-height:30px;padding-right:30px}
+.live #tDayPanel .td-head strong{margin-right:auto}
+.live #tDayPanel .td-head button{position:absolute;right:-6px;top:-2px;width:34px;padding:0;font-size:20px;background:none}
+.live #tDayPanel .td-head button:hover{background:var(--glass-4)}
+.live .td-count{white-space:nowrap;font-weight:680}
+.live .td-legend,.live #tDayPanel p,.live .td-axis{color:var(--muted);font-size:13px}
+.live .td-legend{flex-wrap:wrap;row-gap:2px}
+.live .td-legend span{display:flex;align-items:center;gap:6px}
+.live .td-legend span:before{content:"";width:10px;height:10px;border-radius:2px}
+.live .td-legend span:first-child:before,.live .td-bars i:first-child{background:var(--tra-bar)}
+.live .td-legend span:last-child:before,.live .td-bars i:last-child{background:var(--hsr-bar)}
+.live #tDayPanel p{margin:5px 0 0}
+.live .td-plot{position:relative;height:70px;margin-top:8px}
+.live .td-bars{
+  display:grid;grid-template-columns:repeat(48,minmax(0,1fr));height:100%;
+  background:linear-gradient(var(--stroke) 1px,transparent 1px) 0 0/100% 50%;
+  border-bottom:1px solid var(--stroke-2)
+}
+.live .td-bars span{display:flex;flex-direction:column-reverse;margin-inline:1px}
+.live .td-bars span:is(.now,.preview){outline:1.5px solid var(--ink);outline-offset:0;border-radius:2px}
+.live .td-bars span.preview{outline-style:dashed}
+.live .td-bars i{width:100%;flex:none}
+.live .td-plot input{
+  position:absolute;inset:0;margin:0;width:100%;height:100%;padding:0;opacity:0;
+  cursor:crosshair;appearance:none;touch-action:pan-y
+}
+.live .td-plot input::-webkit-slider-thumb{-webkit-appearance:none;width:calc(100% / 48);height:70px}
+.live .td-plot input::-moz-range-thumb{width:calc(100% / 48);height:70px}
+.live .td-plot:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+.live .td-axis{justify-content:space-between;font-size:12px;margin-top:5px}
+
+@media(max-width:480px),(max-height:500px) and (max-width:860px){
+  .live .timebar{gap:3px}
+  .live .timebar #tSlider{min-width:36px;margin-inline:1px}
+  .live .timebar #tDay{gap:4px;padding-inline:5px}
+  .live .timebar #tDay svg{width:15px}
+  .live .timebar #tPause{width:30px}
+  .live .timebar #tClock{font-size:15px;min-width:42px}
+  .live .timebar .speed button{padding-inline:5px;font-size:12px}
+  .live #tDayPanel{padding-inline:12px}
+}
+@media(max-width:370px){
+  .live .timebar #tLive,.live .timebar .speed button{padding-inline:4px}
+  .live .timebar #tDay{padding-inline:2px}
+  .live #tDayPanel .td-head{gap:4px 8px;font-size:13px}
+}
+@media(max-width:340px){
+  .live .timebar{gap:2px}
+  .live .timebar #tDay svg{width:12px}
+  .live .timebar .speed button{padding-inline:3px}
+}
+
+/* Portrait phones keep a compact clock by the map. Opening the scrubber gives
+   the range and all three speeds their own row, including on a 320 px screen. */
+@media(max-width:760px) and (min-height:501px){
+  .live main:has(.timebar.day-open) :is(.zoom,#locate){visibility:hidden}
+  .live .timebar.day-open{right:10px}
+  .live .timebar #tDayPanel{max-height:calc(100svh - 284px - var(--ad,0px));overflow:auto;overscroll-behavior:contain}
+}
+@media(max-width:480px) and (min-height:501px){
+  .live .timebar.open{height:auto;flex-wrap:wrap;gap:4px;border-radius:20px}
+  .live .timebar.open #tDay{flex:auto}
+  .live .timebar.open .rail{order:1;flex:1 1 calc(100% - 136px)}
+  .live .timebar.open .speed{order:2;flex:0 0 132px}
+  .live .timebar.open .speed button[data-x]{display:block;flex:1;padding-inline:4px}
+  .live .timebar.open #tSlider{height:28px}
+  .live main:has(.timebar.open) #locate{bottom:calc(var(--peek) + 110px)!important}
+  .live main:has(.timebar.open) .zoom{bottom:calc(var(--peek) + 170px)}
+  .live:not(.is-film) main:has(.timebar.open) .maplibregl-ctrl-bottom-right{bottom:calc(var(--peek) + 106px)}
+}
+@media(max-width:359px) and (min-height:501px){
+  .live .timebar:not(.open):has(#tPause:not([hidden])) #tDay svg{display:none}
+}

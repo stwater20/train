@@ -1,0 +1,89 @@
+/* The chart belongs to the live map and follows its light/dark palette. */
+.live #openTrends{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:10px 0 5px;
+  background:var(--glass-3);color:var(--ink);border:1px solid var(--stroke-2);border-radius:11px;font-size:14px;font-weight:650
+}
+.live #openTrends svg{color:var(--accent)}
+.live #openTrends:hover{background:var(--accent-soft);border-color:var(--accent)}
+.live #trendDialog{
+  background:var(--bg);color:var(--ink);box-shadow:var(--shadow);border:1px solid var(--stroke-2);
+  width:min(680px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 32px);padding:0;
+  border-radius:21px;font-variant-numeric:tabular-nums;overscroll-behavior:contain;overflow-y:auto
+}
+.live #trendDialog::backdrop{background:#07111da6;backdrop-filter:blur(4px)}
+.live #trendDialog .series0{--series:#72bcff}
+.live #trendDialog .series1{--series:#ffb953}
+.live #trendDialog .series2{--series:#66dbb5}
+html[data-theme=light] .live #trendDialog .series0{--series:#165f9d}
+html[data-theme=light] .live #trendDialog .series1{--series:#af4b0a}
+html[data-theme=light] .live #trendDialog .series2{--series:#007761}
+.live .trendHead,.live .trendDate{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.live .trendHead{
+  position:sticky;top:0;z-index:1;padding:10px 16px 10px 22px;
+  background:var(--bg);border-bottom:1px solid var(--stroke-2)
+}
+.live #trendTitle{font-size:19px;margin:0;letter-spacing:.02em}
+.live #trendClose{
+  border:0;font-size:23px;color:var(--muted);width:42px;height:42px;line-height:1;
+  background:var(--glass-3);border-radius:50%;flex:none
+}
+.live #trendClose:hover{background:var(--glass-4);color:var(--ink)}
+.live #trendContent{padding:16px 22px}
+.live .trendDate{font-weight:650;margin-bottom:14px;font-size:14px}
+.live #trendDialog select{
+  background:var(--glass-3);color:var(--ink);border:1px solid var(--stroke-2);border-radius:9px;
+  padding:0 10px;min-height:44px;font:inherit;font-size:16px;cursor:pointer
+}
+.live #trendDialog option{background:var(--bg)}
+.live #trendTrains{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.live #trendTrains select{width:100%;font-weight:650;border-top:3px solid var(--series)}
+.live .trendSeries strong,.live .trendSeries small{display:block;overflow-wrap:anywhere}
+.live .trendSeries strong{color:var(--series);font-size:21px;line-height:1.3;margin:8px 0 2px}
+.live .trendSeries small{color:var(--muted);font-size:13px}
+.live #trendPlot{background:var(--glass-3);border-radius:12px;margin-top:14px}
+.live #trendPlot svg{width:100%;display:block}
+.live #trendPlot text{fill:var(--muted);font-size:12px}
+.live #trendPlot circle{stroke:var(--bg);stroke-width:1.25px}
+.live #trendHint,.live .trendSource p{color:var(--muted);font-size:13px;margin:9px 0 0;line-height:1.6}
+.live #trendEmpty{margin:14px 0;line-height:1.7}
+.live #trendDetails summary{font-size:14px;font-weight:650;cursor:pointer;line-height:44px}
+.live #trendLog{max-height:210px;overflow-y:auto;overscroll-behavior:contain}
+.live #trendLog>div{
+  display:grid;grid-template-columns:52px 66px 1fr auto;gap:8px;border-top:1px solid var(--stroke);
+  align-items:center;font-size:14px;min-height:38px;padding:5px 4px
+}
+.live #trendLog span{overflow-wrap:anywhere}
+.live #trendLog b,.live #trendLog strong{color:var(--series)}
+.live .trendSource{border-top:1px solid var(--stroke-2);padding-top:4px}
+.live #trendClear{background:none;color:var(--muted);font-size:13px;min-height:44px;padding:0;border:0;text-decoration:underline;text-underline-offset:4px}
+.live #trendClear:hover{color:var(--bad)}
+@media(max-width:540px){
+  .live .trendHead{padding:6px 10px 6px 14px}
+  .live #trendTitle{font-size:17px}
+  .live #trendContent{padding:12px 14px 6px}
+  .live #trendTrains{gap:6px}
+  .live #trendTrains select{padding-inline:4px}
+  .live .trendSeries small{font-size:12px}
+  .live .trendSeries strong{font-size:18px}
+  .live #trendLog>div{grid-template-columns:42px 53px 1fr auto;gap:5px;font-size:13px}
+}
+@media(max-width:380px){
+  .live #trendDialog{width:calc(100vw - 16px)}
+  .live #trendContent{padding-inline:10px}
+  .live #trendTrains select{padding-inline:1px}
+  .live #trendLog>div{padding-inline:0}
+}
+/* Align the modal with the live map's bottom sheet on portrait phones. */
+@media(max-width:760px) and (min-height:501px){
+  .live #trendDialog{
+    position:fixed;inset:auto 0 0;margin:0;width:100%;border-width:1px 0 0;
+    border-radius:22px 22px 0 0;max-height:calc(100dvh - max(12px,env(safe-area-inset-top)))
+  }
+  .live #trendContent{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .live #trendClose{height:44px;width:44px}
+  .live #trendDialog select{scroll-margin-top:64px}
+}
+@media(max-height:520px){
+  .live #trendDialog{max-height:calc(100dvh - 12px)}
+  .live .trendHead{padding-block:4px}
+}

@@ -1,0 +1,54 @@
+/* 只在未到站的列上留出鈴鐺位置，避免追蹤卡多占一列。 */
+.live #fStops li:has(.stopReminder){padding-right:42px;min-height:40px;align-items:center}
+.live .stopReminder,.live #find #reminderCurrent,.live #reminderClose{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  border:0;border-radius:12px;background:transparent;color:var(--muted)
+}
+.live .stopReminder{position:absolute;inset:0 0 0 auto;width:40px}
+.live .stopReminder:hover,.live .stopReminder[aria-pressed=true],.live #find #reminderCurrent{
+  background:var(--accent-soft);color:var(--warm)
+}
+.live .stopReminder[aria-pressed=true] svg,.live #reminderCurrent svg{fill:currentColor}
+.live #find:has(#reminderCurrent:not([hidden])){padding-left:3px}
+.live #find:has(#reminderCurrent:not([hidden])):before{display:none}
+.live #find #reminderCurrent{order:-1;padding:0 9px;height:32px;border-radius:18px;font-size:13px;font-variant-numeric:tabular-nums}
+@media(min-width:520px) and (max-width:1000px){
+  .live #reminderCurrent span{display:none}
+}
+.live #reminderDialog{
+  color:var(--ink);background:var(--bg);width:min(390px,calc(100vw - 24px));max-width:none;
+  max-height:calc(100dvh - 32px);overscroll-behavior:contain;overflow:auto;
+  border:1px solid var(--stroke-2);border-radius:20px;padding:14px 18px 18px;box-shadow:var(--shadow)
+}
+.live #reminderDialog::backdrop{background:#07111e96}
+.live #reminderDialog :is(header,footer){display:flex;align-items:center;gap:9px}
+.live #reminderDialog header svg{color:var(--warm)}
+.live #reminderTitle{font-size:19px;margin:0;flex:1}
+.live #reminderClose{background:var(--glass-3);font-size:22px;width:40px;height:40px;border-radius:50%}
+.live #reminderTrip{font-size:16px;font-weight:650;margin:10px 0 14px;overflow-wrap:anywhere}
+.live .reminderFields{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px}
+.live #reminderDialog label{display:flex;flex-direction:column;justify-content:space-between;gap:5px;font-size:13px;font-weight:650}
+.live #reminderDialog select,.live #reminderSave,.live #reminderDialog footer button{
+  width:100%;min-width:0;min-height:44px;color:var(--ink);background:var(--glass-3);
+  border:1px solid var(--stroke-2);border-radius:11px;padding:6px 10px;font:inherit;font-weight:650
+}
+.live #reminderDialog select{font-size:16px;font-weight:500}
+.live #reminderForm p,.live #reminderDue{color:var(--muted);font-size:13px;margin:10px 0}
+.live #reminderForm #reminderEstimate{color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.live #reminderSave{background:var(--accent);color:var(--accent-ink);border:none}
+.live #reminderSave:disabled{background:var(--glass-3);color:var(--muted)}
+.live #reminderDialog footer button{flex:1;margin-top:9px;font-size:14px}
+.live #reminderDialog footer #reminderCancel{color:var(--bad)}
+@media(min-width:520px) and (max-height:440px){
+  .live #reminderDialog[open]:has(#reminderForm:not([hidden])){
+    display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:9px 15px;align-items:center;
+    width:min(600px,calc(100vw - 32px));padding:10px 14px 14px
+  }
+  .live #reminderDialog header{grid-column:1/-1}
+  .live #reminderForm{display:contents}
+  .live #reminderDialog #reminderEstimate{grid-area:2/2}
+  .live #reminderDialog :is(p,footer button){margin:0;line-height:1.4}
+  .live #reminderDialog footer{gap:6px}
+  .live #reminderDialog footer button{padding-inline:5px}
+  .live #reminderDialog:not(:has(footer button:not([hidden]))) #reminderSave{grid-column:1/-1}
+}

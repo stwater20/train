@@ -183,11 +183,19 @@ def main():
                 assert r[11]==[meta[k] for k in ('src','author','source','license','license_url','title')]
     for live_section,term in [('','火車即時動態'),('tra/','台鐵即時動態'),('thsr/','高鐵即時動態')]:
         body=(root/f'live/{live_section}index.html').read_text()
-        assert '<title>'+term in body and term in re.search('<h1>(.*?)</h1>',body)[1]
+        heading=re.search('<h1>(.*?)</h1>',body)[1]
+        title=re.search('<title>(.*?)</title>',body)[1]
+        assert heading.startswith(term) and title.startswith(heading+'｜'), live_section
+        assert f'property="og:title" content="{title}"' in body and f'name="twitter:title" content="{title}"' in body
+        graph=json.loads(re.search(r'<script type="application/ld\+json">(.+?)</script>',body)[1])['@graph']
+        assert next(node for node in graph if node['@type']=='WebPage')['name']==title
+        assert next(node for node in graph if node['@type']=='BreadcrumbList')['itemListElement'][-1]['name']==heading
         if live_section:
             assert 'rail-api.sectools.tw' not in body and '/js/live.js?' not in body
         else:
-            assert '鐵路即時動態' in body and all(f'href="/live/{k}/"' in body for k in ('tra','thsr'))
+            assert next(node for node in graph if node['@type']=='WebApplication')['name']==heading
+            assert '鐵路即時動態' in re.search('<meta name="description" content="(.+?)">',body)[1]
+            assert all(f'<a href="/live/{k}/">{label}即時動態</a>' in body for k,label in [('tra','台鐵'),('thsr','高鐵')])
     # 線路頁：每班車、每個車站都要在三種語言的頁面上，按鈕對準那條線
     for l in RAIL_LINES:
         d = load_lines(ROOT)['lines'][l['slug']]

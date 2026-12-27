@@ -461,8 +461,20 @@ js/main.js        主迴圈與啟動
 
 ## 列車即時動態地圖 `/live/`
 
+- 可搜尋北捷站碼、車站、車次與行駛中的臺鐵車種。點選車站可釘選最多六個常用站、切換附近車站或查詢天氣。
+- 點選台鐵或高鐵追蹤卡上的停靠站，查看接續班次。預設留 10 分鐘轉乘，也可改成 5、15 或 30 分鐘，或顯示全部班次。
+- 地圖上方「工具」可切換只看地圖或省電模式。按時間軸的時鐘查看全日班次分布。回放時可用空白鍵暫停、方向鍵前後移動 5 分鐘，按住 Shift 則移動 30 分鐘。
+- 到站提醒限目前頁面，重新整理或關閉分頁後會清除。誤點走勢可比較最多三個車次，資料來自本機近三天收到的回報。點選天氣才會傳送車站的固定座標給 MET Norway。
 - `/live/bus/` 和 `/live/freeway/` 是獨立的公車、國道路況查詢入口。只在按下查詢後才載入指定圖層。頁面由 `tools/live_guides.py` 產生，開發時可用 `node tools/test_live_guides.cjs http://127.0.0.1:8128` 檢查轉入地圖的條件。
 - 電影視角與配樂面板都有 DJ 開關。原聲使用離線分析的強弱與拍速，YouTube 依影片時間與校正的 BPM 跟拍。系統偏好減少動態效果時會停用。執行 `tools/test_live_music.cjs` 與 `tools/test_live_film.cjs` 可檢查版面與切換行為。
+
+安裝 Playwright 與 Chrome 後，可用模擬資料測試即時地圖，無須 TDX 金鑰。
+
+```sh
+for test in quota savings metro_mobile reminder trends weather timeline; do
+  node "tools/test_live_${test}.cjs" || exit 1
+done
+```
 
 `/live/` 在台灣底圖（MapLibre GL + [OpenFreeMap](https://openfreemap.org/) 向量圖磚，免金鑰，從 unpkg 載入 maplibre-gl 4.7.1；樣式在 `js/live.js` 的 `mapStyle()` 自己配色：深色石墨夜色、淺色米白紙感，含 3D 建築）上顯示全台列車，列車畫在上層畫布：遠看是車頭亮燈的小膠囊加光尾，拉近依車種塗裝（`LIVERY`）畫出整列車；停站時車站會亮起。
 

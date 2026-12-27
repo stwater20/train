@@ -41,6 +41,10 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
       if (hostname==='rail-api.sectools.tw') {
         calls.push(pathname);
         if(limit)return r.fulfill({status:503,headers:{'Retry-After':'7200','Access-Control-Expose-Headers':'Retry-After'},json:{status:429,reason:'upstream'}});
+        if(pathname===metro)return r.fulfill({json:[{
+          StationID:'BR23', LineID:'BR', DestinationStationID:'BR24', EstimateTime:1, UpdateTime:new Date(date).toISOString(),
+          StationName:{Zh_tw:'南港軟體園區'},DestinationStationName:{Zh_tw:'南港展覽館'}
+        }]});
         if(pathname===delay)return r.fulfill({json:{UpdateTime:new Date(date).toISOString(),TrainLiveBoards:[{TrainNo:'176',DelayTime:5}]}});
         return r.fulfill({json:[]});
       }
@@ -85,6 +89,29 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
     await advance(2000);
     await metroResponse;
     assert.deepEqual(calls,[delay,metro]);
+    // Enter an MRT code, pin that station, then find it again without polling twice.
+    await el('#q').fill('br23');
+    await el('#q').press('Enter');
+    await el('#board.metro-board .metro-arrival').waitFor();
+    assert.match(await el('#bTitle').innerText(), /BR23/);
+    assert.match(await el('#bList').innerText(), /南港展覧館|南港展覽館/);
+    await el('#pinStation').click();
+    assert.equal(await el('#pinStation').getAttribute('aria-pressed'),'true');
+    await el('#bClose').click();
+    await el('#q').fill('');
+    await el('#q').focus();
+    assert.match(await el('#matches [role=option]').first().innerText(),/南港/);
+    await el('#matches [role=option]').first().click();
+    assert.ok(p.url().endsWith('#st-trtc-BR23'));
+    await el('#pinStation').click();
+    await el('#bClose').click();
+    await el('#toolsBtn').click();
+    await el('#eco').click();
+    assert.equal(await el('#eco').getAttribute('aria-pressed'),'true');
+    await el('#mapOnly').click();
+    assert.ok(await el('.bar').isHidden());
+    await p.keyboard.press('Escape');
+    assert.ok(await el('.bar').isVisible());
     await advance(120000,true);
     if(await el('#tMore').isVisible())await el('#tMore').click();
     await el('[data-x="10"]').click();
@@ -102,10 +129,13 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
     await go('/ja/live/');
     await el('#alerts .quota').waitFor();
     assert.match(await el('#alerts .quota').innerText(),/利用上限/);
-    assert.equal(await el('#alerts .quota a').getAttribute('href'),'https://sectools.tw/support');
+    assert.equal(await el('#alerts .quota a[href*=support]').getAttribute('href'),'https://sectools.tw/support');
     for(const width of [320,390,1280]){
       await p.setViewportSize({width,height:844});
-      const box=await el('#alerts').boundingBox();
+      await el(width<=760 ? '#side.folded' : '#side:not(.folded)').waitFor({state:'attached'});
+      const notice=el('#alerts .quota');
+      await notice.waitFor();
+      const box=await notice.boundingBox();
       assert.ok(box&&box.x>=0&&box.x+box.width<=width,'limit notice fits '+width);
       if(process.argv[2])await p.screenshot({path:join(process.argv[2],'quota-map-ja-'+width+'.png')});
     }
@@ -142,12 +172,25 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
     await p.evaluate(()=>localStorage.clear());
     await p.addInitScript(()=>{window.delta=86400000;});
     await go('/live/');
-    await el('#alerts .quota').filter({hasText:'部分列車暫時無法顯示'}).waitFor();
-    await p.waitForFunction(()=>document.querySelector('#note').textContent.includes('時刻表暫時讀不到'));
+    await el('#alerts .quota').filter({hasText:'臺鐵、高鐵今天的時刻表'}).waitFor();
+    assert.match(await el('#alerts').innerText(),/TDX 免費額度已達上限/);
+    assert.match(await el('#alerts .quota').innerText(),/每分鐘查詢次數已滿，或本月免費額度已用完/);
+    assert.match(await el('#alerts .quota').innerText(),/小額贊助.*加購/);
+    assert.equal(await el('#alerts .quota a').count(),3);
+    assert.doesNotMatch(await el('#note').textContent(),/稍後|重試/);
+    for(const [width,height] of [[320,568],[360,640],[390,844],[480,320],[520,320],[667,375],[768,800],[844,390],[1366,768]]){
+      await p.setViewportSize({width,height});
+      await el('#alerts .quota a[href*=support]').click({trial:true});
+      for(const id of ['locate','filmStart','layerBtn','zin','zout','z3d','zfit']){
+        await el('#'+id).click({trial:true});
+      }
+      if(process.argv[2])await p.screenshot({path:join(process.argv[2],'quota-'+width+'.png')});
+    }
+    await p.setViewportSize({width:390,height:844});
     assert.deepEqual(calls,[delay,'/v3/Rail/TRA/DailyTrainTimetable/Today','/v2/Rail/THSR/DailyTimetable/Today']);
     await el('#feed').click();
     await p.waitForTimeout(900);
-    assert.equal(Number(await el('#sTra').innerText()),0);
+    assert.equal(await el('#sTra').innerText(),'—');
     assert.equal(calls.length,3,'manual retry respects cooldown');
     await el('#layerBtn').click();
     await el('#busArea').evaluate(n=>n.value='Taichung');

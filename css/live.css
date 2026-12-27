@@ -96,9 +96,53 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 /* 通告、提示 */
 .live .alerts,.live .note{position:absolute;left:50%;transform:translateX(-50%);margin:0;padding:9px 16px;border-radius:999px;font-size:14px;max-width:min(680px,92%);z-index:6;text-align:center}
 .live .alerts{top:84px;color:var(--warm)}
-.live .alerts:has(.quota){border-radius:16px;width:max-content;line-height:1.5}
-.live .alerts .quota{display:block}
-.live .alerts .quota a{font-weight:680;white-space:nowrap}
+/* TDX 額度提醒與站別看板共用同一份狀態，不遮住地圖分頁。 */
+.live .alerts:has(.quota){
+  top:140px;left:auto;right:80px;transform:none;width:345px;max-width:calc(100% - var(--panel,340px) - 118px);max-height:calc(100% - 220px);overflow:auto;overscroll-behavior:contain;
+  border-radius:16px;padding:12px 16px;text-align:left;background:var(--glass-2);
+  border-color:color-mix(in srgb,var(--warm) 38%,var(--stroke))
+}
+.live .quota{display:block;line-height:1.5;text-align:left;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.live .quota strong{display:flex;gap:8px;align-items:center;font-size:15px;line-height:1.4;font-weight:730}
+.live .quota strong:before{
+  content:"!";display:grid;place-content:center;width:18px;height:18px;border-radius:50%;
+  font:800 13px/1 system-ui;background:var(--warm);color:var(--accent-ink);flex:none
+}
+.live .quota>span{display:block;margin:4px 0}
+.live .quota .appeal{font-size:13px;color:var(--muted);line-height:1.55;margin:7px 0 9px;text-wrap:pretty}
+.live .quota .quota-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:0}
+.live .quota a{
+  display:inline-flex;align-items:center;min-height:34px;padding:5px 10px;
+  border-radius:9px;font-size:13px;font-weight:650;text-decoration:none;
+  background:var(--accent-soft);color:color-mix(in srgb,var(--warm) 72%,var(--ink))
+}
+.live .quota a:not(:first-child){padding-inline:6px;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:550}
+.live .quota a:hover{box-shadow:inset 0 0 0 1px currentColor}
+.live :is(.pane,#bList) .quota{padding:11px 12px;background:var(--accent-soft);border-radius:12px;margin:4px 0 10px}
+.live #quotaInfo,.live main:is(.boarding,.following) #alerts:has(.quota),
+.live main:has(#layerPanel:not([hidden]),.music:not([hidden]):not(.mini)) #alerts:has(.quota),
+.live main:has(.side:not(.folded) .pane:not([hidden]) :is(#tripOut,#lateOut) .quota) #alerts:has(.quota){display:none}
+.live #bList li.none:has(.quota){display:block;padding:0}
+@media(max-width:760px){
+  .live #quotaInfo{display:block}
+  .live main:has(.side:not(.folded)) #alerts:has(.quota){display:none}
+  .live #alerts:has(.quota){top:128px;left:8px;right:70px;width:auto;max-width:none;padding:10px 13px;max-height:calc(100% - 278px - env(safe-area-inset-bottom))}
+}
+@media(max-height:600px) and (max-width:760px){
+  .live .quota strong{font-size:14px}
+  .live .quota>span{font-size:13px;margin:2px 0}
+}
+@media(min-width:460px) and (max-width:760px) and (max-height:500px){
+  .live #alerts:has(.quota){top:135px;right:130px;padding:7px 12px;max-height:calc(100% - 201px - env(safe-area-inset-bottom))}
+  .live #alerts .quota{display:grid;grid-template-columns:1fr minmax(82px,max-content);column-gap:8px}
+  .live #alerts .quota .quota-actions{grid-area:1/2/3;align-self:center}
+  .live #alerts .quota .appeal{grid-column:1/-1;margin:3px 0}
+}
+@media(min-width:460px) and (max-width:600px) and (max-height:500px){
+  .live #alerts .quota{grid-template-columns:1fr 88px}
+  .live #alerts .quota .quota-actions{grid-row:1/4}
+  .live #alerts .quota .appeal{grid-column:1}
+}
 .live .note{bottom:92px}
 
 /* 左側面板與分頁 */
@@ -251,6 +295,104 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 .live .seg button{flex:1;height:30px;border-radius:9px;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:650}
 .live .seg button.on{background:var(--glass-2);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.2),var(--hi)}
 
+.live .connect-stop{font-weight:inherit;font-size:inherit;border:0;background:none;padding:0;min-height:30px;text-align:left;text-decoration:underline;text-decoration-color:var(--stroke-2);text-underline-offset:4px}
+.live .connect-stop:is(:focus-visible,:hover){color:var(--warm);text-decoration-color:currentColor}
+.live #connectionTime{display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:6px;background:var(--accent-soft);border-radius:9px;padding:4px 8px;flex:none;margin-top:6px}
+.live #connectionGap{border:1px solid var(--stroke-2);border-radius:7px;background:var(--live-surface);color:var(--ink);font:inherit;min-height:36px;padding:3px 5px;max-width:50%}
+.live #board:has(#connectionTime:not([hidden])) .seg{display:none}
+.live #board:has(#connectionTime:not([hidden])) .bnote{display:none}
+
+/* 常用站與轉乘，站碼沿用捷運路線色。 */
+.live #stationTools,.live #nearbyLines,.live #pinnedStations{display:flex;align-items:center;gap:6px}
+.live #stationTools{margin-top:5px;flex:none}
+.live #nearbyLines{overflow-x:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.live #pinnedStations{flex-wrap:wrap;margin:0 0 10px}
+.live :is(#stationTools,#pinnedStations) button{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:13px;min-height:36px;
+  font-weight:650;line-height:1.35;border:1px solid var(--stroke-2);border-radius:9px;
+  background:var(--glass-3);padding:5px 9px;flex:none;max-width:100%;overflow-wrap:anywhere
+}
+.live #nearbyLines button:before{content:"";width:4px;border-radius:3px;align-self:stretch;background:var(--route,var(--muted))}
+.live #pinStation[aria-pressed=true] svg{fill:currentColor}
+.live #stationTools #pinStation[aria-pressed=true],.live #pinnedStations button{background:var(--accent-soft);color:color-mix(in srgb,var(--warm) 74%,var(--ink))}
+.live :is(#stationTools,#pinnedStations) button:hover{border-color:var(--accent)}
+.live #matches .trtc span:first-child{background:#007365}
+.live #matches [role=option]{grid-template-columns:auto minmax(0,1fr) auto;overflow-wrap:anywhere}
+.live #board.no-timetable .seg{display:none}
+.live #board #bList li.metro-arrival{display:flex;justify-content:space-between;gap:10px;cursor:default;font-weight:600;padding-block:15px}
+.live #board .metro-arrival strong{color:var(--ok);flex:none}
+.live #board .fhead h2{min-width:0;overflow-wrap:anywhere}
+.live #board .fhead button{flex:none}
+.live #board,.live #follow{overscroll-behavior:contain;scrollbar-width:thin;overflow:auto}
+.live #board:is(.no-timetable,.metro-board) .blist{min-height:100px}
+.live #board .blist li.none:has(.quota){border:0}
+.live #board .blist li.none:has(.quota):hover{background:none}
+@media(min-width:761px){
+  .live #board{max-height:calc(100% - 166px)}
+  .live main.boarding .zoom{right:375px;bottom:90px}
+}
+@media(max-width:760px){
+  .live #board:not(.tall,.low,.dragging):is(.metro-board,.no-timetable,:has(#connectionTime:not([hidden]))){height:auto;max-height:calc(100% - var(--live-panel-top) - 6px)}
+  .live #board:not(.tall,.low,.dragging,.metro-board,.no-timetable,:has(#connectionTime:not([hidden]))){height:min(62svh,555px)}
+}
+@media(max-height:510px){
+  .live main.boarding #board{max-height:calc(100% - 86px);height:auto}
+  .live main.boarding #board .blist{flex:none;min-height:0;max-height:none}
+  .live main.boarding .timebar,.live main.boarding .zoom{display:none}
+}
+
+/* 地圖操作使用較實的底色，避免軌道和地名透進文字。 */
+.live:not(.rail-guide){--live-surface:color-mix(in srgb,var(--bg) 84%,#364355);--soft-panel:color-mix(in srgb,var(--live-surface) 94%,transparent)}
+html[data-theme=light] .live:not(.rail-guide){--live-surface:#fffefa;--muted:#505f70;--dim:#687482;--accent:#aa5400;--warm:#a85100;--ok:#097551}
+.live :is(.bar,.side,.timebar,.zoom,.follow,.alerts:has(.quota)){
+  background:var(--soft-panel);box-shadow:0 1px 3px #08182b12,0 8px 24px -10px #08182b40,var(--hi)
+}
+.live .bar{border-radius:17px}
+.live .bar #find{border-radius:12px;background:var(--glass-3)}
+.live #find:focus-within{box-shadow:0 0 0 3px var(--accent-soft);border-color:var(--accent)}
+.live .bar #find button{border-radius:9px}
+.live .tabs,.live .seg{background:var(--glass-3);border-radius:12px}
+.live .tabs button,.live .seg button{border-radius:9px}
+.live .tabs button.on,.live .seg button.on{background:var(--live-surface);color:var(--ink);box-shadow:0 1px 4px #07172d24}
+.live .legend{line-height:1.65}
+.live .legend li:last-child{padding-top:4px}
+.live .trip .when input{min-width:0;font-size:16px}
+.live .side .hint{line-height:1.65}
+.live .bar .feed.ok i{animation:none}
+.live :is(#board,#follow) .fhead{line-height:1.35}
+.live #follow .fstops li.cur:before{box-shadow:0 0 0 4px var(--accent-soft)}
+.live #follow .fstops li.cur{border-radius:8px;background:var(--accent-soft)}
+@media(min-width:1100px){
+  .live .bar #find{width:min(36vw,530px)}
+  .live .side .tabs button{font-size:14px}
+}
+@media(max-width:760px){
+  .live .stats dt{line-height:1.4}
+  .live #follow .focusCard,.live #follow .fact{flex:none}
+  .live #follow:not(.tall,.low,.dragging,:has(#fStops:empty)){max-height:min(69svh,calc(100% - var(--live-panel-top) - 8px))}
+}
+@media(prefers-reduced-motion:no-preference){
+  .live .bar #find,.live .tabs button,.live .seg button,.live .toggles label,.live #matches [role=option]{transition:background-color .16s,box-shadow .16s,border-color .16s}
+  .live :is(.side,.bar,.follow,.zoom,.timebar) button:active{scale:.975}
+  .live :is(.pane,#matches,.follow,#nearPanel,#layerPanel,.quota){animation:railEnter .21s ease-out}
+  @keyframes railEnter{from{opacity:.35;translate:0 4px}to{opacity:1;translate:0 0}}
+}
+@media(prefers-reduced-motion:reduce){
+  .live .side,.live .follow,.live #fPhoto{transition:none}
+}
+
+.live .map-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.live .map-options button,.live #mapRestore{
+  font-size:14px;min-height:42px;border-radius:10px;background:var(--glass-3);font-weight:650;border:1px solid var(--stroke-2)
+}
+.live .map-options button:hover{background:var(--glass-4)}
+.live .map-options button[aria-pressed=true]{background:var(--accent-soft);color:var(--warm);border-color:var(--warm)}
+.live #eco:before{content:"";display:inline-block;border-radius:50%;background:var(--dim);height:8px;width:8px;margin-right:8px}
+.live #eco[aria-pressed=true]:before{background:var(--ok)}
+.live.map-only .bar,.live.map-only main>:not(#map,#trains,#mapRestore,#alerts,#note){display:none}
+.live #mapRestore{position:absolute;right:12px;top:12px;background:var(--live-surface);z-index:6;padding:6px 14px;box-shadow:var(--shadow)}
+.live.map-only #alerts{top:70px}
+
 /* 頁尾說明 */
 .live .about{max-width:860px;margin:0 auto;padding:36px 20px 48px;color:var(--muted)}
 .live .about h2{color:var(--ink);font-size:20px;margin-top:28px}
@@ -379,6 +521,7 @@ html[data-theme=light] .rail-guide{--fill:#a35300}
   .live .feed span{display:none}
   .live .feed.bad,.live .feed.warn{width:auto;padding:0 10px}
   .live .feed.bad span,.live .feed.warn span{display:inline;max-width:5.5em;overflow:hidden;text-overflow:ellipsis}
+  .live main{--live-panel-top:68px}
   .live .side{top:68px;left:8px;right:8px;width:auto;max-height:58%;padding:8px;border-radius:18px}
   .live .follow{top:auto;bottom:0;left:0;right:0;width:auto;max-height:54%;border-radius:22px 22px 0 0;padding:14px 16px calc(12px + env(safe-area-inset-bottom))}
   .live .zoom{bottom:76px;right:8px}
@@ -460,6 +603,8 @@ html[data-theme=light] .rail-guide{--fill:#a35300}
 @media(max-width:359px){
   .live .bsummary{font-size:12px}
   .live #bList li{gap:6px}
+  .live .promo a{padding-inline:36px 6px;background-position:8px center;background-size:20px}
+  .live .promo b{font-size:13px}
 }
 
 /* 追蹤卡上的實車資料照，點擊以原比例檢視與查看授權 */
@@ -487,9 +632,20 @@ html[data-theme=light] .rail-guide{--fill:#a35300}
 .live .photo-terms{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px}
 .live #fNext{margin:0 0 3px;line-height:1.35;white-space:pre-line;text-wrap:balance}
 .live #fDelay{line-height:1.48}
-.live #stageTrack{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:600;flex:none}
-.live #stageTrack i{position:relative;flex:1;height:4px;border-radius:5px;background:linear-gradient(90deg,var(--series) var(--fraction),var(--stroke-2) var(--fraction))}
-.live #stageTrack b{position:absolute;left:var(--fraction);top:50%;transform:translate(-50%,-50%);border:2px solid var(--bg);background:var(--series);width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 3px var(--stroke)}
+/* 追蹤卡的區間圖。左右站名可直接切換到發車看板。 */
+.live #stageTrack{display:flex;gap:16px;align-items:center;flex:none;padding-block:3px}
+.live #stageTrack button{
+  color:var(--ink);font-size:13px;font-weight:680;max-width:34%;min-height:36px;overflow-wrap:anywhere;
+  border:1px solid var(--stroke);background:var(--glass-3);padding:3px 8px;border-radius:8px;line-height:1.35
+}
+.live #stageTrack button:hover{border-color:var(--series);background:var(--glass-4)}
+.live #stageTrack i{position:relative;flex:1;height:3px;border-radius:4px;background:var(--stroke-2);color:var(--series)}
+.live #stageTrack i:before{content:"";position:absolute;height:100%;width:var(--fraction);background:currentColor;border-radius:inherit}
+.live #stageTrack svg{position:absolute;left:var(--fraction);top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #0004)}
+@media(prefers-reduced-motion:no-preference){
+  .live #stageTrack svg{transition:left .48s linear}
+  .live #stageTrack i:before{transition:width .48s linear}
+}
 .live #fStops:empty{display:none}
 .live #fStops{min-height:74px;overscroll-behavior:contain;scrollbar-width:thin}
 .live #follow .fact button,.live #follow .fact a{font-size:13px;padding:0 12px;flex:1;white-space:nowrap}
@@ -526,7 +682,44 @@ html[data-theme=light] .rail-guide{--fill:#a35300}
   .live #fStops{margin:6px 0}
   .live #backBoard{margin-bottom:3px;padding:5px 9px}
   .live #follow{max-height:min(61svh,510px,calc(100% - 96px));padding:10px 13px max(10px,env(safe-area-inset-bottom))}
-  .live #follow .fact{gap:5px}
+  .live #follow .fact{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+  .live #follow .fact button{white-space:normal;line-height:1.25;text-wrap:balance}
+}
+/* 捷運沒有停站表。橫放時把到站資訊和操作並排，保留地圖的追蹤空間。 */
+@media(min-width:520px) and (max-width:760px) and (max-height:500px){
+  .live #follow:has(#fStops:empty){display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:6px 10px}
+  .live #follow:has(#fStops:empty) .fhead{display:contents}
+  .live #follow:has(#fStops:empty) #fTitle{grid-area:1/1;align-self:center;font-size:16px}
+  .live #follow:has(#fStops:empty) #fClose{grid-area:1/3/3/4}
+  .live #follow:has(#fStops:empty) .focusCard{grid-area:2/1/4/2;margin:0;gap:8px}
+  .live #follow:has(#fStops:empty) .map-sim{grid-area:1/2/3/3;margin:0;align-self:end}
+  .live #follow:has(#fStops:empty) .fact{grid-area:3/2}
+}
+@media(min-width:761px) and (max-height:500px){
+  .live .zoom{bottom:12px}
+  .live main.following #follow{width:var(--follow-width,350px);max-height:calc(100% - 96px)}
+  .live main.following .zoom{bottom:76px;right:calc(var(--follow-width,350px) + 25px)}
+  .live main.following .timebar{left:12px;transform:none;width:min(640px,calc(100% - var(--follow-width,350px) - 36px));gap:3px}
+  .live main.following .timebar button{padding-inline:5px}
+}
+@media(min-width:520px) and (max-height:420px){
+  .live #follow:has(#fStops:empty) :is(#fTitle,#fNext){font-size:15px;line-height:1.25}
+}
+@media(min-width:761px) and (max-height:440px){
+  .live main.following #follow:has(#fStops:empty){top:78px;padding-block:6px;max-height:calc(100% - 86px);
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:center}
+  .live #follow:has(#fStops:empty) :is(.fhead,.focusCard){display:contents}
+  .live #follow:has(#fStops:empty) #photoButton{grid-area:1/1/3/2;width:100px}
+  .live #follow:has(#fStops:empty) #fTitle{grid-area:1/2;text-wrap:balance}
+  .live #follow:has(#fStops:empty) #fClose{grid-area:1/3}
+  .live #follow:has(#fStops:empty) .focusInfo{grid-area:2/2/3/4}
+  .live #follow:has(#fStops:empty) :is(.map-sim,.fact){grid-column:1/-1;margin:0}
+}
+@media(min-width:761px) and (max-height:360px){
+  .live main.following:has(#fStops:empty){--follow-width:420px}
+  .live #follow:has(#fStops:empty) #photoButton{width:122px}
+  .live #follow:has(#fStops:empty) :is(#photoLabel,#photoHint){font-size:11px}
+  .live #follow:has(#fStops:empty) #mapSimModes{margin-top:4px}
 }
 @media(max-width:760px){
   .live main:has(.music:not([hidden]):not(.mini)) .side{max-height:56px}
@@ -622,10 +815,22 @@ html[data-theme=light] .rail-guide{--fill:#a35300}
   .live #nearPanel{max-height:calc(100svh - var(--ad,0px) - 300px - env(safe-area-inset-bottom))}
   .live main:has(#nearPanel:not([hidden])) .zoom,.live main:has(.music:not([hidden])) #mapActions{display:none}
   .live main:has(#nearPanel:not([hidden])) .side:not(.folded){display:none}
+  .live main:has(.side:not(.folded),#layerPanel:not([hidden])) .zoom{display:none}
   .live .zoom{bottom:calc(130px + env(safe-area-inset-bottom))}
   .live #mapHint{font-size:13px}
 }
-@media(max-width:379px){
+@media(max-width:760px) and (max-height:500px){
+  .live #side:not(.folded){max-height:calc(100% - var(--live-panel-top) - 64px - env(safe-area-inset-bottom))}
+  .live main:has(.side:not(.folded)) #mapActions:not(:has(#layerPanel:not([hidden]),#nearPanel:not([hidden]))){display:none}
+}
+@media(max-width:560px) and (max-height:500px){
+  .live .zoom{flex-direction:row;bottom:calc(76px + env(safe-area-inset-bottom))}
+  .live .zoom button{min-width:36px;padding-inline:4px}
+}
+@media(max-width:519px) and (max-height:500px){
+  .live .zoom{bottom:calc(126px + env(safe-area-inset-bottom))}
+}
+@media(max-width:379px),(max-width:560px) and (max-height:500px){
   .live #mapActions{left:8px;gap:5px}
   .live #mapActions :is(#locate,#filmStart,#layerBtn){padding:0 8px;font-size:13px;gap:4px}
   .live #mapActions #layerBtn span{min-width:16px}

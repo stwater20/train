@@ -11,6 +11,19 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const cacheable = url.origin === location.origin || /cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.host);
   if (!cacheable) return;
+  // 舊快照會使當日靜態班表失效，迫使地圖再查一次 TDX。離線時才退回快取。
+  if (url.origin === location.origin && url.pathname === '/live/timetable.json') {
+    e.respondWith((async () => {
+      const cached = () => caches.match(req).catch(() => undefined);
+      let response;
+      try { response = await fetch(req, {cache:'no-cache'}); }
+      catch (error) { const hit = await cached(); if (hit) return hit; throw error; }
+      if (!response.ok) return (await cached()) || response;
+      try { await (await caches.open(CACHE)).put(req, response.clone()); } catch {}
+      return response;
+    })());
+    return;
+  }
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(CACHE).then(ca => ca.put(req, c)); return r; }).catch(() => caches.match(req).then(r => r || caches.match('/'))));
     return;
