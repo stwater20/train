@@ -76,8 +76,14 @@ function emu800Cab({T,tex,emuLights},width,height,depth,display,tail){
       circle(role==='tail'?'#381d26':'#424d5c',a,b,10);
       circle('#fffee2aa',a+6,b-6,4);
     }
-    if(light)rect('#000',0,0,512,640);
-    else{
+    if(light){
+      // 依底漆保留微弱的環境反射，避免月台背光時只剩懸空的燈點。
+      rect('#000',0,0,512,640);
+      x.save();
+      x.globalAlpha=light==='night'?.34:.16;
+      x.drawImage(map.image,0,0);
+      x.restore();
+    }else{
       rect(gradient(0,640,'#9cabb6','#eef3f4','#bdc6ca','#e2e7e7','#787f84'),0,0,512,640);
       path('M8 0H504C486 305 415 486 256 486S26 305 8 0','#ffcb1b');
       path('M8 0H504C471 280 404 428 256 428S41 280 8 0',gradient(0,430,'#27569f','#124497','#10408e','#1e52aa'));
@@ -108,10 +114,10 @@ function emu800Cab({T,tex,emuLights},width,height,depth,display,tail){
     }
   }
   const layer=mode=>tex(512,640,x=>paint(x,mode));
-  const day=layer('day'),night=tail?day:layer('night');
-  const mat=new T.MeshStandardMaterial({map:layer(null),roughness:.43,metalness:.17,
+  const map=layer(null),day=layer('day'),night=layer('night');
+  const mat=new T.MeshStandardMaterial({map,roughness:.43,metalness:.17,
     emissive:0xffffff,emissiveMap:day,emissiveIntensity:1.18});
-  if(!tail)emuLights.push(on=>{mat.emissiveMap=on?night:day;});
+  emuLights.push(on=>{mat.emissiveMap=on?night:day;});
   const cab=new T.Mesh(geo,mat);
   cab.name=tail?'EMU800-tail':'EMU800-front';
   cab.castShadow=true;cab.receiveShadow=true;
