@@ -155,7 +155,7 @@ async function prepareCab(){
     ]) : null;
     const [[,,buildArt],fleet]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
-      THSR||BULLET?inTime(import('./n700st.js?v=2026122213')):null,
+      THSR||BULLET?inTime(import('./n700st.js?v=2026122704')):null,
       inTime(loadCoaches())
     ]);
     filesReady=true;

@@ -14,42 +14,30 @@ if(typeof ACHS!=='undefined') ACHS.push(
 
 const EGG={yellowStream:null, taroko:null, monkey:null, monkeySeen:false, star:null, nextStar:0, horns:[], seenSpawn:-1};
 
-/* ---------- 換色的列車材質（黃色幸福列車、太魯閣號） ---------- */
-function liveryMats(top,body,stripe,stripe2,win){
-  const T=THREE, mk=(w,h,draw)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new T.CanvasTexture(c); t.encoding=T.sRGBEncoding; return t; };
-  const side=mk(512,128,(x,w,h)=>{ x.fillStyle=top; x.fillRect(0,0,w,h*0.55); x.fillStyle=body; x.fillRect(0,h*0.55,w,h*0.45); x.fillStyle=stripe; x.fillRect(0,h*0.58,w,h*0.09); if(stripe2){ x.fillStyle=stripe2; x.fillRect(0,h*0.69,w,h*0.05); }
-    x.fillStyle=win||'#24323b'; for(let i=0;i<7;i++) x.fillRect(18+i*70,h*0.18,52,h*0.3); x.fillStyle='rgba(0,0,0,.25)'; [w*0.22,w*0.62].forEach(dx=>x.fillRect(dx,h*0.15,40,h*0.8)); });
-  const front=mk(256,256,(x,w,h)=>{ x.fillStyle=top; x.fillRect(0,0,w,h*0.55); x.fillStyle=body; x.fillRect(0,h*0.55,w,h*0.45); x.fillStyle=stripe; x.fillRect(0,h*0.6,w,h*0.07); x.fillStyle='#1b2329'; x.fillRect(w*0.1,h*0.14,w*0.8,h*0.34);
-    x.fillStyle='#f6f2df'; [[0.2,0.78],[0.8,0.78]].forEach(([a,b])=>{ x.beginPath(); x.arc(w*a,h*b,12,0,7); x.fill(); }); });
-  const std=o=>new T.MeshStandardMaterial(Object.assign({roughness:0.45,metalness:0.2},o));
-  return [std({map:side}),std({map:side}),std({color:0x9aa1a6,roughness:0.6}),std({color:0x22272b}),std({color:new T.Color(body).getHex()}),std({map:front})];
+// 特別塗裝也有獨立的車頭、車尾與車側，不能直接覆蓋共用材質。
+function restoreRegular(cars){
+  for(const train of cars){
+    train.cars.forEach(car=>car.visible=false);
+    train.regularCars??=train.cars;
+    train.cars=train.regularCars;
+    train.eggDone=false;
+  }
 }
-function setLivery(cars,mats){ cars.forEach(g=>{ const b=g.children[0]; if(!b) return; if(!b.userData.orig) b.userData.orig=b.material; b.material=mats||b.userData.orig; }); }
-let YELLOW=null, TAROKO=null;
 
 /* ---------- 每班開始 ---------- */
 function eggStart(){
   EGG.horns=[]; EGG.monkeySeen=false; EGG.seenSpawn=-1; EGG.nextStar=(S.t||0)+60+Math.random()*90;
   if(!R3) return;
+  if(ROUTE.key==='keikyu'){
+    restoreRegular(R3.streams);
+    EGG.yellowStream=null;
+  }
   // 太魯閣號：花東線的會車列車偶爾是太魯閣號
   if(R3.meets?.length && ROUTE.key==='hualien'){
-    // 用獨立編組，避免太魯閣號塗裝蓋到共用的 EMU800 材質與燈具。
-    for(const m of R3.meets){
-      m.cars.forEach(car=>car.visible=false);
-      m.regularCars??=m.cars;
-      m.cars=m.regularCars;
-      m.eggDone=false;
-    }
+    restoreRegular(R3.meets);
     EGG.taroko=Math.random()<.25?R3.meets[Math.floor(Math.random()*R3.meets.length)]:null;
     if(EGG.taroko){
-      if(!R3.tarokoCars){
-        TAROKO??=liveryMats('#f4f5f6','#f4f5f6','#d8262e','#f08a1c','#1a1f24');
-        R3.tarokoCars=R3.makeTrain('taroko');
-        setLivery(R3.tarokoCars,TAROKO);
-        const intermediate=TAROKO.slice();
-        intermediate[5]=intermediate[4];
-        for(const car of R3.tarokoCars.slice(1))car.children[0].material=intermediate;
-      }
+      R3.tarokoCars??=R3.makeTrain('taroko');
       EGG.taroko.cars=R3.tarokoCars;
     }
   }
@@ -71,9 +59,15 @@ function eggTick(dt){
   if(!R3 || S.phase!=='run') return;
   // 京急：剛出發的對向車有機會是黃色幸福列車
   if(ROUTE.key==='keikyu' && R3.streams && R3.lastSpawn!=null && R3.lastSpawn!==EGG.seenSpawn && R3.lastSpawn>0){
-    EGG.seenSpawn=R3.lastSpawn; YELLOW=YELLOW||liveryMats('#f6d21c','#f6d21c','#ffffff',null,'#2a2a2a');
-    const t=R3.streams.find(x=>x.front<S.pos+2500 && x.front>S.pos); R3.streams.forEach(x=>setLivery(x.cars,null));
-    EGG.yellowStream = t && Math.random()<0.12 ? t : null; if(EGG.yellowStream) setLivery(t.cars,YELLOW); }
+    EGG.seenSpawn=R3.lastSpawn;
+    const t=R3.streams.find(x=>x.front<S.pos+2500 && x.front>S.pos);
+    restoreRegular(R3.streams);
+    EGG.yellowStream=t&&Math.random()<.12?t:null;
+    if(EGG.yellowStream){
+      R3.yellowCars??=R3.makeTrain('yellow');
+      t.cars=R3.yellowCars;
+    }
+  }
   const Y=EGG.yellowStream; if(Y && Y.passed && !Y.eggDone){ Y.eggDone=true; if(unlockAch('yellow')) toast(L('💛 是京急的黃色幸福列車！據說看到會有好運','💛 The Keikyū Yellow Happy Train! Seeing it is said to bring luck','💛 京急の黄色い電車！見ると幸せになれるとか'),'good'); }
   const Tk=EGG.taroko; if(Tk && Tk.passed && !Tk.eggDone){ Tk.eggDone=true; if(unlockAch('taroko')) toast(L('🚄 剛剛會車的是太魯閣號！','🚄 That was the Taroko Express!','🚄 今すれ違ったのはタロコ号！'),'good'); }
   // 阿里山獼猴

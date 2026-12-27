@@ -1398,121 +1398,33 @@ function init3D(buildArt,fleet){
   }
 
   /* 對向列車：每條路線不同塗裝 */
-  const LIVERY = THSR ? {body:'#fffdfa',top:'#f3f1e9',stripe:'#eb721f',cars:12,len:25.33,w:3.38,h:3.38}
-               : ROUTE.metro||JR_CITY ? {body:'#e2e6e9',top:'#e2e6e9',stripe:ROUTE.color,cars:ROUTE.cars,len:TRAIN_LEN/ROUTE.cars,w:2.9,h:3.2}
-               : AL ? {body:'#b3262b', top:'#b3262b', stripe:'#f2e6c8', cars:4, len:13, w:2.3, h:2.7}
-               : JP ? {body:'#2f7d4f', top:'#efe6c6', stripe:'#2f7d4f', cars:2, len:12.6, w:2.5, h:3.0}
-               : ROUTE.key==='tamsui' ? {body:'#c9cfd4', top:'#c9cfd4', stripe:'#2457a6', cars:6, len:23.5, w:3.1, h:3.3}
-               : KY ? {body:'#d7dcdf', top:'#d7dcdf', stripe:'#a0233a', cars:10, len:20, w:2.95, h:3.3}
-               : BULLET ? {body:'#ebf2f7',top:'#ffffff',stripe:'#164889',cars:16,len:25,w:3.34,h:3.37}
-               : KK ? {body:'#c8222c', top:'#c8222c', stripe:'#f4f4f0', cars:6, len:18, w:2.8, h:3.2}
-               : PINGXI ? {body:'#c9ced0', top:'#d6dadb', stripe:'#e8762c', cars:TRAINS.pingxi[0].cars, len:TRAINS.pingxi[0].length/TRAINS.pingxi[0].cars, w:2.69, h:3.35}
-               : AP ? {body:'#eef0f2', top:'#eef0f2', stripe:'#2a62b8', cars:4, len:21.5, w:3.0, h:3.4}
-               : {body:'#d1d7de', top:'#e6e9ec', stripe:'#2f6fb6', cars:TRAINS.hualien[0].cars, len:TRAINS.hualien[0].length/TRAINS.hualien[0].cars, w:2.9, h:3.2};
-  const keikyu=HANEDA||ROUTE.key==='keikyu', yamanote=ROUTE.key==='yamanote';
-  const commuter=JR_CITY||KY||keikyu;
-  const sideTex=tex(512,128,(x,w,h)=>{
-    if(commuter){
-      const panel=(ink,u,v,a,b)=>{x.fillStyle=ink;x.fillRect(u,v,a,b);};
-      const body=keikyu?'#d82b31':'#d6dfe0';
-      panel(body,0,0,w,h);
-      panel('#556270',0,0,w,4);
-      panel('#344352',0,120,w,8);
-      if(keikyu)panel('#fff7e6',0,26,w,52);
-      else{
-        panel(LIVERY.stripe,0,9,w,7);
-        if(!yamanote)panel(LIVERY.stripe,0,76,w,15);
-      }
-      const count=JR_CITY||KY?4:3,span=w/count;
-      for(let i=0;i<count;i++){
-        const d=Math.round((i+.5)*span);
-        panel('#52606b',d-19,23,38,95);
-        if(yamanote)panel(LIVERY.stripe,d-18,24,36,92);
-        for(const k of [-1,1]){
-          if(!yamanote)panel(body,d+(k<0?-18:1),24,17,92);
-          const u=d+(k<0?4-span/2:25);
-          panel('#1a2b3c',u,32,span/2-29,38);
-          panel('#3a535e',u+2,35,span/2-33,28);
-          panel('#253443',d+(k<0?-16:3),32,13,38);
-        }
-      }
-      return;
-    }
-    x.fillStyle=LIVERY.top; x.fillRect(0,0,w,h*0.55); x.fillStyle=LIVERY.body; x.fillRect(0,h*0.55,w,h*0.45);
-    x.fillStyle=LIVERY.stripe; x.fillRect(0,h*0.58,w,h*0.09); x.fillStyle='#24323b'; for(let i=0;i<7;i++) x.fillRect(18+i*70,h*0.18,52,h*0.3);
-    x.fillStyle='rgba(0,0,0,.28)'; [w*0.22,w*0.62].forEach(dx=>x.fillRect(dx,h*0.15,40,h*0.8)); x.fillStyle='rgba(0,0,0,.25)'; x.fillRect(0,h-6,w,6); });
-  const frontTex=tex(256,256,(x,w,h)=>{ x.fillStyle=LIVERY.top; x.fillRect(0,0,w,h*0.55); x.fillStyle=LIVERY.body; x.fillRect(0,h*0.55,w,h*0.45); x.fillStyle=LIVERY.stripe; x.fillRect(0,h*0.6,w,h*0.07);
-    x.fillStyle='#1b2329'; x.fillRect(w*0.1,h*0.14,w*0.8,h*0.34); x.fillStyle='#111'; x.fillRect(w*0.3,h*0.04,w*0.4,h*0.08); x.fillStyle='#ffa31a'; x.font='700 22px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(ROUTE.oppDest||signName(STATIONS[0]),w/2,h*0.08);
-    if(commuter){
-      const fill=(ink,d)=>{x.fillStyle=ink;x.fill(new Path2D(d));};
-      x.fillStyle=yamanote?'#96c630':LIVERY.body;x.fillRect(0,0,w,h);
-      fill('#142433','M10 22Q11 10 25 9H231Q247 10 247 28V140H10Z');
-      if(keikyu){
-        fill('#fcf7e8','M10 140H247L230 178H25Z');
-        x.fillStyle='#222';x.font='italic 900 30px '+FONT;x.fillText('1000',180,160);
-      }else if(yamanote){
-        x.fillStyle='#172533';x.fillRect(10,138,237,54);
-        for(let j=0;j<5;j++)for(let i=0;i<27;i++){
-          x.fillStyle='#98cd36';x.fillRect(14+i*8.6,151+j*8,2+j,2+j);
-        }
-      }else fill(LIVERY.stripe,'M0 132L29 151H226L256 132V161L226 183H29L0 161Z');
-      fill('#365263','M18 47H238V130H18Z');
-      fill('#758e98','M44 48H130L70 110Z');
-      x.fillStyle='#192635';x.fillRect(125,45,5,88);
-      x.fillStyle='#ffc674';x.font='700 21px '+FONT;x.fillText(ROUTE.oppDest||signName(STATIONS[0]),128,29,126);
-      x.fillStyle='#8a969e';x.fillRect(0,211,256,45);
-      x.fillStyle='#202b36';x.fillRect(86,206,84,46);
-      x.fillStyle='#58626a';x.fillRect(99,220,58,11);
-      for(const u of [40,216]){
-        x.fillStyle='#fff8d7';x.beginPath();x.arc(u,30,10,0,Math.PI*2);x.fill();
-        x.fillStyle='#4a3036';x.fillRect(u-11,185,22,10);
-      }
-      return;
-    }
-    x.fillStyle='#f6f2df'; [[0.2,0.78],[0.8,0.78]].forEach(([a,b])=>{ x.beginPath(); x.arc(w*a,h*b,12,0,7); x.fill(); }); });
-  const trainMats=[std({map:sideTex,roughness:0.45,metalness:0.2}),std({map:sideTex,roughness:0.45,metalness:0.2}),std({color:0x9aa1a6,roughness:0.6}),std({color:0x22272b}),std({color:new T.Color(LIVERY.body).getHex()}),std({map:frontTex,roughness:0.4})];
-  const rearMat=commuter?std({map:tex(256,256,x=>{
-    x.drawImage(frontTex.image,0,0);
-    x.fillStyle='#142433';x.fillRect(25,16,207,26);
-    for(const u of [40,216]){x.fillStyle='#fb2624';x.fillRect(u-10,185,20,10);}
-  }),roughness:.45}):null;
-  const trainRoofM=std({color:0x8c9297,roughness:0.55,metalness:0.3});
-  const emuLights=[],emuModels=new Map();
+  const LIVERY=pictureTrainDimensions();
+  const emuLights=[],consists=new Map();
   const modelOptions={T,tex,scene,cam,rail:RT,emuLights};
   const stModel=THSR?fleet.highSpeedTrain(modelOptions,'n700st'):null;
   const regularModel=fleet?.highSpeedTrain(modelOptions,THSR?'t700':'n700s');
   function makeTrain(model){
     if(regularModel)return (model==='n700st'?stModel:regularModel).consist();
-    // 同一方向共用車體、燈罩和行先牌，前車與對向車不隨玩家換車變更車型。
-    if(VALLEY&&(!model||model==='lead'||model==='emu800')){
-      const dest=model?ROUTE.dest.name:STATIONS[0].name;
-      if(!emuModels.has(dest)){
-        const template=buildPictureTrain({...modelOptions,scene:null},TRAINS.hualien[0],LIVERY,dest);
-        emuModels.set(dest,template);
-      }
-      return emuModels.get(dest).map(original=>{
-        const car=original.clone();
-        if(model!=='emu800')car.userData.stock='traffic-emu800';
-        scene.add(car);
-        return car;
-      });
+    // 同車型、塗裝及方向共用幾何與材質。玩家換車時不改變對向車型或編組長度。
+    const player=model===TRAIN.key;
+    const sameDirection=player||model==='lead'||model==='overtake';
+    const yellow=model==='yellow';
+    let stock=player?TRAIN:TRAINS[ROUTE.key][0];
+    if(model==='taroko')stock={key:'taroko',cars:8,length:163.49};
+    if(model==='overtake')stock=TRAINS.keikyu.find(t=>t.key==='kk2100');
+    if(yellow)stock={...stock,cars:8,length:144}; // 1057 編成
+    const dest=sameDirection?signName(ROUTE.dest||STATIONS.at(-1)):ROUTE.oppDest||signName(STATIONS[0]);
+    const id=[stock.key,yellow,dest].join(':');
+    if(!consists.has(id)){
+      const template=buildPictureTrain({...modelOptions,scene:null,yellow},stock,LIVERY,dest);
+      consists.set(id,template);
     }
-    if(model===TRAIN.key||PINGXI)return buildPictureTrain(modelOptions,TRAIN,LIVERY);
-    const cars=[];
-    for(let k=0;k<LIVERY.cars;k++){ const g=new T.Group(); const b=new T.Mesh(new T.BoxGeometry(LIVERY.w,LIVERY.h,LIVERY.len-0.7),trainMats); b.position.y=RT+0.35+LIVERY.h/2; b.castShadow=true; g.add(b);
-      if(commuter && k===LIVERY.cars-1){ b.material=[...trainMats];b.material[4]=rearMat; }
-      const bg=new T.Mesh(new T.BoxGeometry(LIVERY.w*0.8,0.5,2.4),M.dark); [-1,1].forEach(z=>{ const c=bg.clone(); c.position.set(0,RT+0.25,z*(LIVERY.len/2-2.4)); g.add(c); });
-      // 車頂：冷氣機組；有架空線的路線加上集電弓；車廂之間的貫通道
-      const roofY=RT+0.35+LIVERY.h;
-      if(!AL){ const ac=new T.Mesh(new T.BoxGeometry(LIVERY.w*0.55,0.32,LIVERY.len*0.18),trainRoofM); [-1,1].forEach(z=>{ const a=ac.clone(); a.position.set(0,roofY+0.16,z*LIVERY.len*0.22); g.add(a); }); }
-      if(ROUTE.electric && !ROUTE.thirdRail && (k%2===0)){ const pan=new T.Group(); const arm1=new T.Mesh(new T.BoxGeometry(0.06,0.06,1.5),M.dark); arm1.position.set(0,0.45,0.35); arm1.rotation.x=0.65; pan.add(arm1);
-        const arm2=arm1.clone(); arm2.position.set(0,0.45,-0.35); arm2.rotation.x=-0.65; pan.add(arm2); const shoe=new T.Mesh(new T.BoxGeometry(1.6,0.05,0.12),M.dark); shoe.position.y=0.92; pan.add(shoe);
-        const bse=new T.Mesh(new T.BoxGeometry(1.0,0.12,1.2),trainRoofM); bse.position.y=0.06; pan.add(bse); pan.position.set(0,roofY,-LIVERY.len*0.34); g.add(pan); }
-      if(k<LIVERY.cars-1){ const gw=new T.Mesh(new T.BoxGeometry(LIVERY.w*0.62,LIVERY.h*0.78,0.9),M.dark); gw.position.set(0,RT+0.35+LIVERY.h*0.45,LIVERY.len/2-0.2); g.add(gw); }
-      if(k===0){ [-0.85,0.85].forEach(xx=>{ const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xfff6d8,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(xx*LIVERY.w/2.9,RT+(commuter?3.17:1.1),-(LIVERY.len-0.7)/2-0.1); gl.scale.set(1.8,1.8,1); g.add(gl); }); }
-      if(k===LIVERY.cars-1){ [-0.85,0.85].forEach(xx=>{ const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff3020,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(xx*LIVERY.w/2.9,RT+(commuter?1.18:1.1),(LIVERY.len-0.7)/2+0.1); gl.scale.set(0.9,0.9,1); g.add(gl); }); }
-      g.visible=false; scene.add(g); cars.push(g); }
-    return cars;
+    return consists.get(id).map(original=>{
+      const car=original.clone();
+      if(!player)car.userData.stock='traffic-'+(yellow?'yellow':stock.key);
+      scene.add(car);
+      return car;
+    });
   }
   /* 單線會車：對向車先在側線等，我們到站後它出發、從右邊錯車而過 */
   const leadCars=VALLEY?makeTrain('lead'):[];
@@ -1520,7 +1432,7 @@ function init3D(buildArt,fleet){
   /* 雙線：對向列車一班接一班從對面開過來 */
   const streams = ROUTE.double ? [0,1].map(i=>({cars:makeTrain(THSR&&i===1?'n700st':null), front:1e9, v:0, wait:0})) : [];
   /* 京急鮫洲：停車等快特從右邊超車（同方向） */
-  const otIdx=STATIONS.findIndex(x=>x.overtake), overtake = otIdx>0 ? {cars:makeTrain(), idx:otIdx, state:'wait', front:0, v:0, passed:false} : null;
+  const otIdx=STATIONS.findIndex(x=>x.overtake), overtake = otIdx>0 ? {cars:makeTrain('overtake'), idx:otIdx, state:'wait', front:0, v:0, passed:false} : null;
 
   /* 鳥群：幾群 V 字形的鳥慢慢飛過 */
   const birds=[];
@@ -1728,7 +1640,7 @@ function render(dt){
     if(m.state==='wait'){ const arrived=S.boarded[m.st]!==undefined && S.t-S.boarded[m.st]>3, passed=S.pos>st.pos+25 || S.next>m.st+1 || S.phase==='end';
       if((arrived||passed) && S.phase!=='title'){ m.state='go'; if(typeof passToot==='function') passToot(); } }
     else if(m.state==='go'){ m.v=Math.min(13,m.v+0.75*dt); const prev=m.front; m.front-=m.v*dt;
-      const mid=m.front+R3.LIVERY.len*R3.LIVERY.cars/2; if(!m.passed && prev>S.pos-10 && m.front<=S.pos-10){ m.passed=true; }
+      if(!m.passed && prev>S.pos-10 && m.front<=S.pos-10){ m.passed=true; }
       if(m.front<m.L.s-500) m.state='gone'; }
     if(S.phase==='title'){ m.state='wait'; m.front=st.pos-15; m.v=0; m.passed=false; }
     if(m.state==='gone'){ m.cars.forEach(g=>g.visible=false); return; }
@@ -1740,8 +1652,8 @@ function render(dt){
     if(S.phase!=='run'){ OT.state='wait'; OT.cars.forEach(g=>g.visible=false); }
     else if(OT.state==='wait' && S.boarded[OT.idx]!==undefined && S.t-S.boarded[OT.idx]>4){ OT.state='go'; OT.front=st.pos-350; OT.v=28; OT.passed=false; }
     if(OT.state==='go'){ const prev=OT.front; OT.front+=OT.v*dt; if(!OT.passed && prev<S.pos && OT.front>=S.pos){ OT.passed=true; }
-      OT.cars.forEach((g,k)=>{ const sc=OT.front-k*R3.LIVERY.len-R3.LIVERY.len/2; g.visible=sc>S.pos-600 && sc<S.pos+1600; if(g.visible) place(g,sc,passLat(sc),0,0); });
-      if(OT.front-R3.LIVERY.len*R3.LIVERY.cars>S.pos+1600) { OT.state='done'; OT.cars.forEach(g=>g.visible=false); } } }
+      OT.cars.forEach((g,k)=>{ const sc=OT.front-g.userData.center; g.visible=sc>S.pos-600 && sc<S.pos+1600; if(g.visible) place(g,sc,passLat(sc),0,0); });
+      if(OT.front-OT.cars.at(-1).userData.center-OT.cars[0].userData.center>S.pos+1600) { OT.state='done'; OT.cars.forEach(g=>g.visible=false); } } }
   R3.streams.forEach((t,i)=>{
     if(OT && OT.state==='go'){ t.cars.forEach(g=>g.visible=false); t.front=1e9; t.wait=20; return; }
     if(S.phase!=='run'){ t.cars.forEach(g=>g.visible=false); t.front=1e9; t.wait=i*70+12; R3.lastSpawn=-999; return; }
