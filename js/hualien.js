@@ -1,7 +1,7 @@
 /* 花蓮 → 壽豐。軌道座標、河川區間及地形來自同一條線，不另建行車模型。 */
 export async function prepare(){
   const images={};
-  const layers=THSR?['sky','forest','trees','rice']:['sky','forest','trees','verge','hedge','rice'];
+  const layers=AL?['sky','forest']:THSR?['sky','forest','trees','rice']:['sky','forest','trees','verge','hedge','rice'];
   await Promise.all(layers.map(async name=>{
     const image=new Image();
     image.src=new URL('../art/hualien/'+name+'.webp',import.meta.url);
@@ -74,6 +74,11 @@ const skyFragment=weatherGLSL+`
         nearRidge=mix(nearRidge,.006+.069*crest(wrapped*10.+61.),fade);
         shade=mix(shade,valueNoise(vec2(wrapped*92.+h*92.,h*68.)),fade);
       }
+      #ifdef COASTAL_SKY
+        float inland=smoothstep(-.75,.1,d.x);
+        farRidge*=inland;
+        nearRidge*=inland;
+      #endif
       vec3 blue=lightAt(vec3(.28,.52,.70)+shade*.068);
       c=mix(c,mix(blue,air,.55+.29*(1.-smoothstep(.00,.08,h))),1.-smoothstep(farRidge-.002,farRidge,h));
       c=mix(c,mix(blue,air,.26+.36*(1.-smoothstep(.0,.05,h))),1.-smoothstep(nearRidge-.001,nearRidge,h));
@@ -146,12 +151,13 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     night:{value:0},rain:{value:0},sunset:{value:0},veil:{value:0}
   };
   Object.assign(skyMat.uniforms,weather,{panorama:{value:map(images.sky,true)}});
-  if(VALLEY)skyMat.uniforms.panorama.value.wrapS=T.RepeatWrapping;
-  skyMat.fragmentShader=VALLEY?'#define VALLEY_SKY\n'+skyFragment:skyFragment;
+  skyMat.uniforms.panorama.value.wrapS=T.RepeatWrapping;
+  skyMat.fragmentShader='#define VALLEY_SKY\n'+skyFragment;
   skyMat.toneMapped=false;
-  if(THSR){
+  if(THSR||AL){
     const nature={lighting,tick(s,t){weather.time.value=t;}};
     for(const key of ['trees','rice','forest']){
+      if(!images[key])continue;
       const m=map(images[key],key!=='trees');
       m.encoding=T.sRGBEncoding;
       nature[key]=m;
@@ -243,81 +249,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
       c:[0xfffac9,0xc0dac3,0xe7efd4,0xccdea9,0xc6efe8,0xede6b6][Math.floor(rnd(k+63)*6)]});
     if(Math.abs(lat)<130)shadows.push({s,lat:lat+width*.24,h:y+(Math.abs(lat)<48 ? .52 : .16),sx:width*1.66,sz:width*1.13});
   }
-  function grass(list,s,lat,h,width,height,k){
-    list.push({s,lat,h:h-.085,sx:width,sz:width*.74,sy:height*1.07,ry:Math.PI*rnd(k+133),
-      c:[0x9bbc83,0xfffcd5,0xe6ea99,0xacc77f,0xf9e388][Math.floor(rnd(k+81)*5)]});
-  }
-  function plants(list,atlas,distance,isTree=false){
-    const leaves=new T.ShaderMaterial({
-      uniforms:{...weather,atlas:{value:atlas},range:{value:distance}},
-      defines:isTree?{IS_TREE:1}:{},toneMapped:false,side:T.DoubleSide,
-      vertexShader:`
-        uniform float time;
-        varying vec2 vUV;
-        varying vec3 tint;
-        varying float dist;
-        void main(){
-          vec3 root=instanceMatrix[3].xyz;
-          float width=length(instanceMatrix[0].xyz);
-          float height=length(instanceMatrix[1].xyz);
-          float id=fract(root.x*.86+root.z*.29);
-          vec3 world=root;
-          vUV=uv;
-          bool flipped=fract(17.*id)>.5;
-          if(flipped)vUV.x=1.-uv.x;
-          #ifdef IS_TREE
-            vec2 right=normalize(vec2(cameraPosition.z-root.z,root.x-cameraPosition.x));
-            bool fork=id>.47;
-            // 樹幹錨點各自對齊根部，不以傾斜的樹冠作中心。
-            world.xz+=right*width*(position.x+(flipped?-1.:1.)*(fork ? .035 : .21));
-            world.y+=uv.y*height;
-            vUV.x=fork?vUV.x*.525:.526+.473*vUV.x;
-          #else
-            vec3 stem=mat3(instanceMatrix)*vec3(position.x,uv.y,position.z);
-            stem.x+=uv.y*uv.y*height*(.075*sin(root.z*.53+time*2.2)+.04*sin(root.x+time*3.1));
-            world+=stem;
-          #endif
-          tint=instanceColor;
-          dist=length(root-cameraPosition);
-          gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-        }
-      `,
-      fragmentShader:weatherGLSL+`
-        uniform sampler2D atlas;
-        uniform float range;
-        varying vec2 vUV;
-        varying vec3 tint;
-        varying float dist;
-        void main(){
-          vec4 leaf=texture2D(atlas,vUV);
-          if(leaf.a<.38+.63*smoothstep(range*.76,range,dist))discard;
-          vec3 c=leaf.rgb*(.65+.35*tint);
-          #ifndef IS_TREE
-            c*=.49+.54*smoothstep(.0,.50,vUV.y);
-          #endif
-          float haze=smoothstep(0.,mix(mix(1100.,500.,rain),280.,veil),dist);
-          gl_FragColor=outputColor(mix(lightAt(c),air,haze));
-          #include <encodings_fragment>
-        }
-      `
-    });
-    const plane=new T.PlaneGeometry(1,1);
-    if(!isTree){
-      const pos=[],uv=[];
-      for(const angle of [0,Math.PI/2]){
-        for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
-          pos.push((u-.5)*Math.cos(angle),0,(u-.5)*Math.sin(angle));
-          uv.push(angle?1-u:u,v);
-        }
-      }
-      plane.setIndex(null);
-      plane.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-      plane.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-      plane.deleteAttribute('normal');
-    }
-    batch(plane,leaves,list,distance);
-  }
-
+  const {grass,plants}=tracksidePlants(T,weather,batch);
 
   // 田區與河道用同一套世界座標。uv.x 是橫向距離，uv.y 是鐵道里程。
   const rice=map(images.rice,true);
@@ -388,33 +320,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   rug.repeat.set(.48,.48);
   M.grass.map=rug;M.grass.color.setHex(0x8d887b);
   M.steel.color.setHex(0xcbd9ea);
-  if(VALLEY){
-    // 把道碴的陰影、鐵鏽和邊坡的雜草烘進原有貼圖。里程方向每格
-    // 包含 12 根枕木，使用原來的 mipmap，不用額外的覆蓋層或反光點。
-    const bed=M.ballast.map,c=bed.image.getContext('2d');
-    const w=bed.image.width,h=bed.image.height,span=3.8+2*Math.hypot(.9,.3);
-    bed.repeat.set(1/(span*.6),1/(12*.6*.6));
-    const tracks=c.createLinearGradient(0,0,w,0);
-    for(const side of [-1,1]){
-      for(const [x,color] of [[0,'#18232844'],[.24,'#301e1738'],[ROUTE.gauge/2,'#74361972'],
-          [.85,'#43373544'],[1.05,'#3227216b'],[1.32,'#c3beb257'],[1.76,'#989daa47'],
-          [1.92,'#50535e40'],[2.55,'#393d3b5c'],[span/2,'#333922a8']]){
-        tracks.addColorStop(.5+side*x/span,color);
-      }
-    }
-    c.fillStyle=tracks;c.fillRect(0,0,w,h);
-    for(let i=0;i<1150;i++){
-      const x=rnd(i+471)*w,y=rnd(i+833)*h,r=2+rnd(i+283)*7;
-      const outside=Math.abs(x/w-.5)>.393;
-      c.fillStyle=outside?['#645b362b','#243f2266','#9d932a6a'][i%3]:['#2031482c','#e1ddcc22','#54484736'][i%3];
-      c.fillRect(x,y,r,r*.65);
-    }
-    for(let i=0;i<=12;i++){
-      const y=i*h/12;
-      c.fillStyle='#29232269';c.fillRect(w*.312,y-13,w*.388,24);
-      c.fillStyle='#38271b47';c.fillRect(w*.314,y-15,w*.384,4);
-    }
-  }
+  if(VALLEY)paintBallast(M.ballast.map);
   // 墊高田面，向兩側收成斜坡。田邊的水圳仍在原來的位置。
   function paddy(s,side){
     const x=side>0?11.7:8.2;
@@ -829,4 +735,113 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   }
   return {mountains,tree,shrub,paddy,riverbed,roof,station,viaduct,overhead,street,finish,lighting,tick,
     kit:{weather,weatherGLSL,hillside,forest,gravel,rice,map,images,surface,grass,grow,broadleaf,hedges,verge,understory}};
+}
+export {skyFragment,weatherGLSL,hillside};
+
+
+// The atlas stays in sRGB. Colour, weather and wind are evaluated by the same shader on both lines.
+export function tracksidePlants(T,weather,batch){
+  function grass(list,s,lat,h,width,height,k){
+    list.push({s,lat,h:h-.085,sx:width,sz:width*.74,sy:height*1.07,ry:Math.PI*rnd(k+133),
+      c:[0x9bbc83,0xfffcd5,0xe6ea99,0xacc77f,0xf9e388][Math.floor(rnd(k+81)*5)]});
+  }
+  function plants(list,atlas,distance,isTree=false){
+    const leaves=new T.ShaderMaterial({
+      uniforms:{...weather,atlas:{value:atlas},range:{value:distance}},
+      defines:isTree?{IS_TREE:1}:{},toneMapped:false,side:T.DoubleSide,
+      vertexShader:`
+        uniform float time;
+        varying vec2 vUV;
+        varying vec3 tint;
+        varying float dist;
+        void main(){
+          vec3 root=instanceMatrix[3].xyz;
+          float width=length(instanceMatrix[0].xyz);
+          float height=length(instanceMatrix[1].xyz);
+          float id=fract(root.x*.86+root.z*.29);
+          vec3 world=root;
+          vUV=uv;
+          bool flipped=fract(17.*id)>.5;
+          if(flipped)vUV.x=1.-uv.x;
+          #ifdef IS_TREE
+            vec2 right=normalize(vec2(cameraPosition.z-root.z,root.x-cameraPosition.x));
+            bool fork=id>.47;
+            // 樹幹錨點各自對齊根部，不以傾斜的樹冠作中心。
+            world.xz+=right*width*(position.x+(flipped?-1.:1.)*(fork ? .035 : .21));
+            world.y+=uv.y*height;
+            vUV.x=fork?vUV.x*.525:.526+.473*vUV.x;
+          #else
+            vec3 stem=mat3(instanceMatrix)*vec3(position.x,uv.y,position.z);
+            stem.x+=uv.y*uv.y*height*(.075*sin(root.z*.53+time*2.2)+.04*sin(root.x+time*3.1));
+            world+=stem;
+          #endif
+          tint=instanceColor;
+          dist=length(root-cameraPosition);
+          gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+        }
+      `,
+      fragmentShader:weatherGLSL+`
+        uniform sampler2D atlas;
+        uniform float range;
+        varying vec2 vUV;
+        varying vec3 tint;
+        varying float dist;
+        void main(){
+          vec4 leaf=texture2D(atlas,vUV);
+          if(leaf.a<.38+.63*smoothstep(range*.76,range,dist))discard;
+          vec3 c=leaf.rgb*(.65+.35*tint);
+          #ifndef IS_TREE
+            c*=.49+.54*smoothstep(.0,.50,vUV.y);
+          #endif
+          float haze=smoothstep(0.,mix(mix(1100.,500.,rain),280.,veil),dist);
+          gl_FragColor=outputColor(mix(lightAt(c),air,haze));
+          #include <encodings_fragment>
+        }
+      `
+    });
+    const plane=new T.PlaneGeometry(1,1);
+    if(!isTree){
+      const pos=[],uv=[];
+      for(const angle of [0,Math.PI/2]){
+        for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+          pos.push((u-.5)*Math.cos(angle),0,(u-.5)*Math.sin(angle));
+          uv.push(angle?1-u:u,v);
+        }
+      }
+      plane.setIndex(null);
+      plane.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      plane.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      plane.deleteAttribute('normal');
+    }
+    batch(plane,leaves,list,distance);
+  }
+  return {grass,plants};
+}
+
+export function paintBallast(bed){
+  // 把道碴的陰影、鐵鏽和邊坡的雜草烘進原有貼圖。里程方向每格
+  // 包含 12 根枕木，使用原來的 mipmap，不用額外的覆蓋層或反光點。
+  const c=bed.image.getContext('2d');
+  const w=bed.image.width,h=bed.image.height,span=3.8+2*Math.hypot(.9,.3);
+  bed.repeat.set(1/(span*.6),1/(12*.6*.6));
+  const tracks=c.createLinearGradient(0,0,w,0);
+  for(const side of [-1,1]){
+    for(const [x,color] of [[0,'#18232844'],[.24,'#301e1738'],[ROUTE.gauge/2,'#74361972'],
+        [.85,'#43373544'],[1.05,'#3227216b'],[1.32,'#c3beb257'],[1.76,'#989daa47'],
+        [1.92,'#50535e40'],[2.55,'#393d3b5c'],[span/2,'#333922a8']]){
+      tracks.addColorStop(.5+side*x/span,color);
+    }
+  }
+  c.fillStyle=tracks;c.fillRect(0,0,w,h);
+  for(let i=0;i<1150;i++){
+    const x=rnd(i+471)*w,y=rnd(i+833)*h,r=2+rnd(i+283)*7;
+    const outside=Math.abs(x/w-.5)>.393;
+    c.fillStyle=outside?['#645b362b','#243f2266','#9d932a6a'][i%3]:['#2031482c','#e1ddcc22','#54484736'][i%3];
+    c.fillRect(x,y,r,r*.65);
+  }
+  for(let i=0;i<=12;i++){
+    const y=i*h/12;
+    c.fillStyle='#29232269';c.fillRect(w*.312,y-13,w*.388,24);
+    c.fillStyle='#38271b47';c.fillRect(w*.314,y-15,w*.384,4);
+  }
 }

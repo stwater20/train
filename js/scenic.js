@@ -393,6 +393,15 @@ const scenic=(()=>{
     }else if(shot===7&&!underground&&!inTunnel(S.pos+70)&&!inTunnel(S.pos-75)){
       const span=clamp(TRAIN_LEN*.4,17,60);
       lat=-span*.78;advance=span*.9;behind=span*.62;height=12+span*.27;aim=3;
+      // Look out to sea from above the residential side, and keep the lens
+      // over the tracks on tightly built streets instead of inside a tower.
+      if(JP){
+        lat=13;advance=19;behind=12;height=15.5;aim=4.3;
+      }else if(ROUTE.key==='keikyu'){
+        lat=-6.3;advance=17;behind=13;height=14;aim=4;
+      }else if(KY){
+        lat=-24;advance=33;behind=20;height=19;aim=3.8;
+      }
       zoom=1+clamp((1.1-camera.aspect)*.5,0,.35);
     }else{
       const across=THSR&&!quiet()&&!underground&&!inTunnel(S.pos+160)&&!inTunnel(S.pos-160)&&

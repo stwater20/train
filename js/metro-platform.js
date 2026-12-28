@@ -10,6 +10,10 @@ const platformPalettes={
   rail:    [0xd4e0e4,0x267398,0x314151,0x98613c],
   city:    [0xd7d8d6,0x586e80,0x2b3d48,0xa56940]
 };
+// 英文路網的別名是中文，日文路網本身已使用原站名，別名反而是英文。
+function metroSceneName(st){
+  return LANG==='en'?(METRO.aliases?.[st.name]||st.name):st.name;
+}
 function metroArchitecture(st,i){
   const style=stationDesign(st,i), {theme,seed}=style;
   const light=['k','v'].includes(ROUTE.metro);
@@ -20,7 +24,7 @@ function metroArchitecture(st,i){
     '大安森林公園':'garden','動物園':'garden','劍南路':'wing','大湖公園':'wing',
     '新北投':'gable','松山機場':'vault','機場第一航廈':'vault','機場第二航廈':'gallery',
     '淡水漁人碼頭':'sail','陽光運動公園':'sail'
-  }[st.name];
+  }[metroSceneName(st)];
   const options=st.underground?['vault','timber','gallery','arcade']:light?['sail','garden','wing']:['gable','garden','wing','gallery'];
   const form=design||options[seed%options.length];
   const palette=platformPalettes[theme];
@@ -136,9 +140,9 @@ function metroPlatforms({T,scene,ribbon,inst,M,tex,prints,FONT}){
       ctx.textBaseline='middle';ctx.textAlign='center';
       ctx.fillStyle='white';ctx.font='800 49px Arial';ctx.fillText(ROUTE.badge,66,85,114);
       ctx.textAlign='left';ctx.font='bold 59px '+FONT;
-      ctx.fillText(st===STATIONS.at(-1)?'終點站　'+st.name:'往 '+STATIONS.at(-1).name,158,53,584);
+      ctx.fillText(st===STATIONS.at(-1)?L('終點站　','Terminus · ','終点　')+st.name:L('往 ','For ','')+STATIONS.at(-1).name+L('','',' 行き'),158,53,584);
       ctx.font='600 38px '+FONT;ctx.fillStyle='#ffcb66';
-      ctx.fillText(ROUTE.planned?'規劃路段':(st.transfer?'轉乘　':'')+route,159,122,579);
+      ctx.fillText(ROUTE.planned?L('規劃路段','Planned section','計画区間'):(st.transfer?L('轉乘　','Transfer · ','乗換　'):'')+route,159,122,579);
     }));
   }
   // 主視窗在停車點後方約 18.6 m。中間一跨留給站牌與燈箱，柱列分在兩旁。

@@ -11,7 +11,7 @@ from metro_fares import build_fares, ORDER as FARE_STOPS, DATA as TRTC
 from metro_map import scripts as map_scripts, timing
 
 VERSION = '2026122801'
-SCENE_VERSION = '2026121706'
+SCENE_VERSION = '2026122802'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator', 'ja':'台北・新北・基隆・桃園のMRT路線案内'}
 BY_NAME = {n:[] for n in NOTES}
 for key, line in LINES.items():

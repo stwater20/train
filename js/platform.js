@@ -24,6 +24,7 @@ const landmarkTiles={
 };
 function stationDesign(st,index){
   // 同一站無論從哪個起點或方向駛入，都保留相同的設計。
+  if(ROUTE.metro)st={...st,name:metroSceneName(st)};
   let seed=7;
   for(const ch of st.name) seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
   const theme=st.spot?.art||'rail';

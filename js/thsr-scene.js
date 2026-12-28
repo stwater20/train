@@ -13,18 +13,60 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
   const breaks=[...tunnels,...stops,...rivers].flat().sort((x,y)=>x-y);
   const cube=new T.BoxGeometry(1,1,1), canopy=new T.IcosahedronGeometry(1,1);
   const flat=new T.MeshLambertMaterial(), glow=new T.MeshBasicMaterial(), raw=new T.MeshBasicMaterial();
-  const concrete=new T.MeshLambertMaterial({color:0xb5b6ad});
-  const ballast=new T.MeshLambertMaterial({color:0x7a746e});
-  const wall=new T.MeshBasicMaterial({map:tex(256,256,(x,w,h)=>{
-    const g=x.createLinearGradient(0,0,w,0);
-    for(const [f,c] of [[0,'#292523'],[.25,'#615950'],[.55,'#847463'],[.89,'#504943'],[1,'#292826']])g.addColorStop(f,c);
-    x.fillStyle=g;x.fillRect(0,0,w,h);
-    x.fillStyle='#2823216b';x.fillRect(0,0,256,3);
-    for(let i=0;i<3600;i++){x.fillStyle=i%2?'#18141314':'#e2c79f13';x.fillRect(rnd(i)*w,rnd(i+3378)*h,2,2);}
-  },true)});
-  const roof=new T.MeshBasicMaterial({color:0x433b33}),stone=new T.MeshBasicMaterial({color:0xc8b89e});
+  // Bake the lamp spill and formwork into a single repeating lining. The pitch
+  // matches the fixtures below and the UVs follow chainage across chunk edges.
+  function surface(base,sideLight){
+    return tex(256,512,(x,w,h)=>{
+      const g=x.createLinearGradient(0,0,w,0);
+      for(const [f,c] of base)g.addColorStop(f,c);
+      x.fillStyle=g;x.fillRect(0,0,w,h);
+      const bays=sideLight?4:1;
+      for(let j=0;j<bays;j++){
+        const y=h*j/bays;
+        x.fillStyle='#121d2280';x.fillRect(0,y,w,2);
+        x.fillStyle='#fff6dd60';x.fillRect(0,y+2,w,1);
+        for(const u of [.51,.89])for(const v of [.12,.88]){
+          x.fillStyle='#24363385';x.beginPath();x.arc(u*w,y+v*h/bays,2,0,7);x.fill();
+          x.fillStyle='#e8d9b955';x.fillRect(u*w-2,y+v*h/bays+2,4,1);
+        }
+      }
+      for(let i=0;i<9200;i++){
+        x.fillStyle=i%2?'#11172117':'#ead7b90f';
+        x.fillRect(rnd(i)*w,rnd(i+3378)*h,rnd(i+19)*5+1,1.6);
+      }
+      if(!sideLight)return;
+      for(const y of [0,h]){
+        const glow=x.createRadialGradient(.55*w,y,0,.55*w,y,.48*w);
+        for(const [f,c] of [[0,'#fff5dc'],[.24,'#fdd8a894'],[.6,'#f7c8933d'],[1,'#c3b08e00']])glow.addColorStop(f,c);
+        x.fillStyle=glow;x.fillRect(0,0,w,h);
+      }
+    },true);
+  }
+  const concrete=new T.MeshLambertMaterial({color:0x96948e});
+  const parapet=new T.MeshLambertMaterial({map:surface([[0,'#747773'],[.42,'#757879'],[.52,'#a5a39e'],[.95,'#cfcbc0'],[1,'#abaa9b']])});
+  const wall=new T.MeshBasicMaterial({map:surface([[0,'#101821'],[.23,'#394250'],[.55,'#5c6363'],[.88,'#38393a'],[1,'#10131a']],true)});
+  const walkway=new T.MeshBasicMaterial({color:0x494b4a});
+  const darkDeck=new T.MeshBasicMaterial({color:0x2a3037});
+  const trackTex=tex(256,512,(x,w,h)=>{
+    x.fillStyle='#797873';x.fillRect(0,0,w,h);
+    for(let i=0;i<4800;i++){
+      x.fillStyle=i%2?'#f1eee321':'#201a1e30';x.fillRect(rnd(i+3887)*w,rnd(i+98)*h,1+i%3,2);
+    }
+    x.fillStyle='#2a252f4c';
+    for(const u of [.29,.71])x.fillRect(w*u-11,0,22,h);
+    x.fillRect(0,0,w,3);
+  },true);
+  const ballast=new T.MeshLambertMaterial({map:trackTex});
+  const darkBed=new T.MeshBasicMaterial({map:trackTex,color:0x676a71});
+  const roof=new T.MeshBasicMaterial({color:0x23262a}),stone=new T.MeshBasicMaterial({color:0xc8b89e});
   const ground=new T.MeshLambertMaterial({color:0x93aa6b});
-  const water=new T.MeshPhongMaterial({color:0x7ba7b0,shininess:27});
+  const water=new T.MeshPhongMaterial({shininess:27,map:tex(256,256,(x,w,h)=>{
+    x.fillStyle='#719ca8';x.fillRect(0,0,w,h);
+    for(let i=0;i<1200;i++){
+      x.fillStyle=i%3?'#33637430':'#f2fbfb45';
+      x.fillRect(w*rnd(i),h*rnd(i+3),1+13*rnd(i+20),1+rnd(i+4));
+    }
+  },true)});
   const city=new T.MeshLambertMaterial({map:tex(128,256,(x,w,h)=>{
     x.fillStyle='#e4e3df';x.fillRect(0,0,w,h);
     for(let i=0;i<8;i++){
@@ -37,6 +79,10 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
       x.fillStyle='#8e918f';x.fillRect(0,32*i+22,128,3);
     }
   })});
+  // The existing atmosphere pass controls the high-speed line's city emissive.
+  // Keep a shared light colour but use separate window patterns by building type.
+  const homes=railFacade(T,tex,5,false),offices=railFacade(T,tex,14,true);
+  homes.emissive=offices.emissive=city.emissive;
   const treePlanes=[0,1].map(i=>{
     const plane=new T.PlaneGeometry(1,1),uv=plane.attributes.uv;
     for(let j=0;j<uv.count;j++)uv.setX(j,(i+uv.getX(j))/2);
@@ -49,15 +95,16 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
   function create(k){
     const a=Math.max(k*length,PMIN+5),b=Math.min((k+1)*length,PMAX-5);
     if(a>=b)return;
-    const fields=[],trees=[[],[]];
+    const fields=[],trees=[[],[]],ponds=[],apartments=[],towers=[];
     const start=scene.children.length, boxes=[],lamps=[],housing=[],groves=[],lining=[];
     const put=(list,s,lat,h,sx,sy,sz,c,az=0)=>list.push({s,lat,h,sx,sy,sz,c,az});
     const box=(...p)=>put(boxes,...p),lit=(...p)=>put(lamps,...p),tile=(...p)=>put(lining,...p);
     const skin=(from,to,profile,material,step=5,uv={})=>ribbon(from,to,step,profile,material,{...uv,managed:true});
     const cuts=[a,...breaks.filter(s=>s>a&&s<b),b];
-    skin(a,b,[[-4.1,-.04],[8.6,-.04]],concrete);
+    const plant=(s,lat,height,seed)=>{
+      for(const ry of [.5,-.97])trees[seed&1].push({s,lat,h:-15+height*.48,sx:height*.92,sy:height,ry:ry+rnd(seed)*.33});
+    };
     for(const x of [0,LOOP_LAT]){
-      skin(a,b,[[x-1.68,0],[x-1.43,.275],[x+1.43,.275],[x+1.68,0]],ballast);
       for(const d of [-1,1]){
         const rail=x+d*ROUTE.gauge/2;
         skin(a,b,[[rail-.05,.34],[rail-.05,RT],[rail+.05,RT],[rail+.05,.34]],M.rust);
@@ -65,19 +112,27 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
       }
       skin(a,b,[[x-.017,RT+5.45],[x+.017,RT+5.45]],M.dark);
       skin(a,b,[[x-.014,RT+6.25],[x+.014,RT+6.25]],M.dark);
-      for(let s=Math.ceil(a/.625)*.625;s<b;s+=.625)box(s,x,.333,2.43,.13,.24,0xc3bdb0);
+      for(let s=Math.ceil(a/.625)*.625;s<b;s+=.625){
+        if(inside(s))tile(s,x,.333,2.43,.13,.24,isPlatform(s)?0x8c877e:0x656361);
+        else box(s,x,.333,2.43,.13,.24,0xa4a29a);
+      }
     }
     for(let j=1;j<cuts.length;j++){
       const s0=cuts[j-1],s1=cuts[j],s=(s0+s1)/2,stop=isPlatform(s);
-      if(inside(s)){
+      const tunnel=inside(s),dark=tunnel&&!stop;
+      skin(s0,s1,[[-4.1,-.04],[8.6,-.04]],dark?darkDeck:concrete);
+      for(const x of [0,LOOP_LAT]){
+        skin(s0,s1,[[x-1.68,0],[x-1.43,.275],[x+1.43,.275],[x+1.68,0]],dark?darkBed:ballast,5,{u:1/3.6,v:1/5});
+      }
+      if(tunnel){
         const l=stop?-11:-3.72,r=stop?15.4:7.92;
-        skin(s0,s1,[[l,-.2],[l,7.67]],stop?stone:wall,4,{u:1/7.9,v:1/5});
-        skin(s0,s1,[[r,-.2],[r,7.67]],stop?stone:wall,4,{u:1/7.9,v:1/5});
+        skin(s0,s1,[[l,-.2],[l,7.67]],stop?stone:wall,4,{u:1/7.9,v:1/20});
+        skin(s0,s1,[[r,-.2],[r,7.67]],stop?stone:wall,4,{u:1/7.9,v:1/20});
         skin(s0,s1,[[l,7.61],[r,7.61]],roof);
         if(!stop){
           for(const x of [l+.28,r-.28]){
-            skin(s0,s1,[[x-.26,.64],[x+.26,.64],[x+.26,-.2]],M.concrete);
-            for(const y of [1.3,1.56,3.59])skin(s0,s1,[[x,y],[x,y+.095]],M.dark);
+            skin(s0,s1,[[x-.26,-.2],[x-.26,.64],[x+.26,.64],[x+.26,-.2]],walkway);
+            for(const y of [1.3,1.56,3.59])skin(s0,s1,[[x,y],[x,y+.075]],darkDeck);
           }
         }else{
           for(const edge of [s0,s1])if(stops.some(row=>row.includes(edge)))for(const d of [-1,1]){
@@ -88,7 +143,7 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
         }
       }else{
         const wet=rivers.some(([u,v])=>s>=u&&s<v);
-        skin(s0,s1,[[-1600,-15.38],[1600,-15.38]],wet?water:ground,30);
+        skin(s0,s1,[[-1600,-15.38],[1600,-15.38]],wet?water:ground,30,{u:1/62,v:1/30});
         skin(s0,s1,[[-4,-.06],[-3,-2.25],[7.2,-2.25],[8.2,-.06]],concrete);
         for(let p=Math.ceil(s0/35)*35;p<s1;p+=35){
           box(p,2.1,-8.85,3.3,14.7,3.1,0xa8a598);
@@ -96,7 +151,7 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
         }
         if(!stop){
           for(const [x,d] of [[-3.52,-1],[7.72,1]]){
-            skin(s0,s1,[[x,-1],[x,1.38],[x+d*.26,1.38],[x+d*.26,-1]],concrete);
+            skin(s0,s1,[[x,-1],[x,1.38],[x+d*.26,1.38],[x+d*.26,-1]],parapet,5,{u:1/2.38,v:1/3.5});
             skin(s0,s1,[[x,1.39],[x+d*.26,1.39]],M.steel);
           }
         }
@@ -120,11 +175,17 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
             tile(s,2.1+9*d,6.73,.78,.42,.78,0xaba597);
             lit(s,2.1+7*d,6.4,.3,.28,4.6,0xffe4aa);
           }else{
-            tile(s,x,3.8,.1,7.5,.1,0x413c38);
+            tile(s,x,3.8,.1,7.5,.08,0x303338);
+            tile(s,x-d*.15,1.32,.18,.76,.12,0x6d716e);
             if(s%20===0){
-              tile(s,x-d*.17,4.3,.3,.48,2.7,0x333335);
-              lit(s,x-d*.34,4.21,.14,.17,2.34,0xffeaca);
+              tile(s,x-d*.17,4.3,.3,.35,2.7,0x39393a);
+              lit(s,x-d*.34,4.21,.14,.17,2.34,0xffefd7);
               tile(s,x-d*.14,3.27,.29,.47,.3,0x8e8b79);
+              tile(s,x-d*.36,.62,.16,.065,.61,0xe4b760);
+            }
+            if(s%100===50){
+              tile(s,x-d*.13,2.38,.25,1.38,.71,0x933c31);
+              lit(s,x-d*.28,2.8,.05,.11,.46,0xf8b57e);
             }
           }
         }
@@ -139,10 +200,15 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
         if(!stop){
           box(s,x,4.45,.24,8.9,.24,0x858e91);
           box(s,x,.75,.6,1.5,.59,0x9d9d98);
+          box(s,x,1.51,.43,.09,.45,0x4e5a5d);
+          box(s,x,2.55,.28,.63,.27,0xd5c9aa);
+          box(s,x,8.81,.31,.09,.31,0x5c6d71);
           box(s,x-d*1.58,7.03,3.45,.115,.11,0x475462);
-          box(s,x-d*1.98,7.66,2.55,.095,.11,0x717d7e,-d*.53);
+          box(s,x-d*1.59,7.71,3.46,.095,.11,0x717d7e,d*.4);
           box(s,offset,6.47,.086,1.02,.06,0x4d5150);
-          for(let n=0;n<4;n++)box(s,x-d*.72,7.24+n*.13,.25,.075,.18,0xe2dfcf);
+          box(s,x-d*1.59,6.22,3.26,.064,.06,0x48515a,-d*.18);
+          box(s,x-d*.72,7.55,.075,1.05,.075,0x475462);
+          for(let n=0;n<4;n++)box(s,x-d*.72,7.33+n*.13,.25,.075,.18,0xe2dfcf);
         }
       }
       if(s%25!==0)continue;
@@ -160,6 +226,14 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
         box(s,d*13,-14.56,.7,.8,25.2,0xc9c5a5);
         for(let i=0;i<5;i++){
           const seed2=seed+27*i,x=d*(42+i*58);
+          if(nature){
+            // Scattered windbreaks follow the field boundaries, not the tracks.
+            const group=rnd(seed2+87)>.76?4:rnd(seed2+140)>.69?1:0;
+            for(let n=0;n<group;n++){
+              const offset=d*(25-n*6-rnd(seed2+n)*3);
+              plant(s-11.55+rnd(seed2+n+13)*1.7,x+offset,(urban?4:3)+rnd(seed2+n+11)*9,seed2+n);
+            }
+          }
           if(!urban&&rnd(seed2)>.936){
             const color=i%2?0x718b95:0xa85538;
             box(s,x,-12.38,14,5.44,11,0xe3d4bc);
@@ -171,17 +245,24 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
             }
             box(s+3,x+d*10,-13.03,6,3.99,8,0x928777);
             box(s+3,x+d*10,-10.9,6.65,.32,8.6,color);
+            if(nature)for(let n=0;n<4;n++)plant(s+n*4-7,x-d*12,5+rnd(seed2+n)*6,n+seed2);
           }else if(urban){
-            const height=(urban?16:6)+rnd(seed2+7)*(urban?51:8);
-            const w=10+rnd(seed2+23)*12,z=12+rnd(seed2+51)*8;
-            put(housing,s,x,-15.6+height/2,w,height,z,[0xf6ece2,0xc8dbdf,0xcabdb8][i%3]);
-            box(s,x,height-15.5,w+1,.6,z+1,0x9a9c9a);
-            box(s,x,height-14,w*.4,3,z*.44,0x939898);
-            if(urban&&height>49)box(s,x,height-10,.23,8,.23,0x8b9094);
+            const height=11+rnd(seed2+7)**2*(i===0?31:54);
+            const w=12+rnd(seed2+23)*12,z=12+rnd(seed2+51)*8;
+            const lot=x+d*(rnd(seed2+42)-.35)*19;
+            const tint=[0xffede0,0xc7d9dd,0xffdbb5,0xecf3f1,0xd1c4bf][Math.floor(rnd(seed2+17)*5)];
+            put(height>36?towers:height<23?apartments:housing,s,lot,-15.6+height/2,w,height,z,tint);
+            box(s,lot,height-15.5,w+1,.6,z+1,0x9a9c9a);
+            box(s,lot,height-14,w*.4,3,z*.44,0x939898);
+            if(height>49)box(s,lot,height-10,.23,8,.23,0x8b9094);
           }else{
             const color=pond&&rnd(seed2+1)<.21?0x85aeb5:
               [0xb5c165,0x90a553,0x9daf56,0xd0b765,0x849d45,0xbabd61][Math.floor(rnd(seed2+2)*6)];
-            if(nature&&color!==0x85aeb5)put(fields,s,x,-15.16,57,.94,23.9,[0xfffff6,0xe9efc2,0xe0df91,0xefebc3][i%4]);
+            if(color===0x85aeb5){
+              put(ponds,s,x,-15.16,55,.9,22.5);
+              for(const side of [-1,1])box(s+side*11.67,x,-14.7,56,.3,.68,0x91975c);
+            }
+            else if(nature)put(fields,s,x,-15.16,57,.94,23.9,[0xfff2c0,0xd1e5bd,0xbada96,0xf6d295,0xb1d6cb,0xf7fccc][Math.floor(rnd(seed2+2)*6)]);
             else box(s,x,-15.16,57,.94,23.9,color);
             if(i===1&&k%3===1)box(s,x,-14.38,5,.18,25.2,0x838b8e);
           }
@@ -189,8 +270,7 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
         for(let j=0;j<(ridge?7:3);j++){
           const x=d*(16+rnd(seed+8*j)*(urban?11:15)),y=3+rnd(seed+j)*8;
           if(nature){
-            const z=s+j*2.8,h=y*1.55;
-            for(const ry of [.5,-.97])trees[(k+j)&1].push({s:z,lat:x,h:-15+h*.48,sx:h*.92,sy:h,ry:ry+rnd(seed+j)*.33});
+            plant(s+j*2.8,x,y*1.55,seed+j);
             continue;
           }
           box(s+j*2,x,-15+y*.5,.39,y,.47,0x62543c);
@@ -202,6 +282,9 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
       treePlanes.forEach((plane,i)=>inst(plane,leaves,trees[i],{managed:true}));
       inst(cube,crops,fields,{managed:true});
     }
+    inst(cube,water,ponds,{managed:true});
+    inst(cube,homes,apartments,{managed:true});
+    inst(cube,offices,towers,{managed:true});
     for(const [geo,mat,list] of [[cube,flat,boxes],[cube,raw,lining],[cube,glow,lamps],[cube,city,housing],[canopy,hills||flat,groves]]){
       // three r149 tests the bounds of the shared unit mesh, not its instances.
       // Chunks are already culled by the moving window.

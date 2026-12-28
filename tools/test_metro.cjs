@@ -41,7 +41,7 @@ const only=process.argv[3]?.split(',');
     assert.match(await page.locator('.adjacent:visible').innerText(),/三重/);
     await page.fill('#destination','A12');
     await page.click('#planner .action');
-    assert.equal(await page.locator('#itinerary a.start').last().getAttribute('href'),'/metro/drive/?line=a&start=A1&end=A12');
+    assert.equal(await page.locator('#itinerary .trip-go a.action').getAttribute('href'),'/metro/drive/?line=a&start=A1&end=A12');
     const planning=await page.evaluate(()=>{
       const network=routeGraph();
       const to=(a,b)=>planMetro(network,a,b)?.map(edge=>edge.to);
@@ -67,6 +67,21 @@ const only=process.argv[3]?.split(',');
     const designs=new Map();
     let trips=0;
     if(only) assert.ok(only.every(key=>lines[key]),'unknown line: '+only);
+    if(!only||only.includes('br')){
+      // 同一站切換語言，保留原來的月台建築、海報圖版及沿線地標。
+      let original;
+      for(const lang of ['/','/en/','/ja/']){
+        await go(lang+'metro/drive/?line=br&start=BR01&end=BR20');
+        const appearance=await page.evaluate(()=>STATIONS.map((st,i)=>{
+          const {form,seed,sheet,tile}=metroArchitecture(st,i);
+          return [st.code,form,seed,sheet,tile];
+        }));
+        assert.equal(appearance[0][1],'garden');
+        assert.equal(appearance.at(-1)[1],'wing');
+        if(original)assert.deepEqual(appearance,original,lang);
+        original=appearance;
+      }
+    }
     for(const [key,line] of Object.entries(lines)){
       if(only&&!only.includes(key)) continue;
       for(const path of line.services){

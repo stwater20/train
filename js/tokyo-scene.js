@@ -1,10 +1,10 @@
 /* Tokyo, Kanagawa approach and Haneda. Scenery is anchored to the driving
    spline, so the cab and the side windows see the same objects in perspective. */
-export async function prepare(){
+export async function prepare({skyURL}={}){
   const images={};
   await Promise.all(['skyline','homes','offices','trees'].map(async name=>{
     const image=new Image();
-    image.src=new URL('../art/tokyo/'+name+'.webp',import.meta.url);
+    image.src=name==='skyline'&&skyURL?skyURL:new URL('../art/tokyo/'+name+'.webp',import.meta.url);
     await image.decode();
     images[name]=image;
   }));
@@ -35,7 +35,7 @@ const palette=`
 // window bays, leaving a small gutter so the neighbouring facade never bleeds.
 const cityVertex=`
   varying vec2 tile, st, corner;
-  varying vec3 tint, n;
+  varying vec3 tint, n, view;
   varying float depth, seed;
   uniform float office;
   void main(){
@@ -43,9 +43,10 @@ const cityVertex=`
     vec4 v=viewMatrix*w;
     st=uv;
     n=normalize(mat3(instanceMatrix)*normal);
+    view=cameraPosition-w.xyz;
     tint=instanceColor;
     depth=-v.z;
-    seed=fract(dot(instanceMatrix[3].xz,vec2(.08371,.07389)));
+    seed=fract(dot(instanceMatrix[3].xz,vec2(.08371,.07389))+abs(normal.x)*.36);
     float variant=floor(seed*4.);
     corner=vec2(mod(variant,2.),floor(variant*.5));
     float width=abs(normal.x)>.5 ? length(instanceMatrix[2].xyz):length(instanceMatrix[0].xyz);
@@ -57,7 +58,7 @@ const cityVertex=`
 `;
 const cityFragment=palette+`
   varying vec2 tile, st, corner;
-  varying vec3 tint, n;
+  varying vec3 tint, n, view;
   varying float depth, seed;
   uniform sampler2D walls;
   uniform vec3 sunDir;
@@ -66,19 +67,33 @@ const cityFragment=palette+`
     vec2 uv=(corner+.01+.98*fract(tile))*.5;
     vec3 albedo=texture2D(walls,uv).rgb;
     float glass=smoothstep(.05,.27,albedo.b-albedo.r);
-    vec3 col=mix(albedo,vec3(.46,.51,.54),abs(n.y));
+    vec3 eye=normalize(view);
+    float facing=max(0.,dot(eye,n));
+    float edge=1.-smoothstep(.008,.027,min(st.x,1.-st.x));
+    // The reflected sky slides across the glass as the train passes a tower.
+    // Warm concrete, green-grey curtain walls and darker steel share the atlas.
+    float material=fract(seed*19.);
+    vec3 tintGlass=mix(vec3(.52,.72,.83),vec3(.67,.68,.61),material);
+    float glint=pow(max(0.,dot(reflect(-eye,n),sunDir)),37.);
+    float reflection=glass*(.14+.25*office+.3*(1.-facing));
+    vec3 col=mix(albedo,vec3(dot(albedo,vec3(.24,.63,.13))),material*.38);
+    col=mix(col,tintGlass*(.26+.74*smoothstep(-.24,.4,-eye.y)),reflection);
     float sideLight=dot(n,sunDir);
     col*=mix(vec3(1.),tint,.32);
     col*=mix(vec3(.65,.76,.87),vec3(1.1,1.04,.98),smoothstep(-.32,.48,sideLight));
-    col*=.76+.24*smoothstep(0.,.6,st.y);
+    col*=.5+.5*smoothstep(.0,.72,st.y);
+    col*=.89+.19*fract(seed*21.)-.13*edge;
+    col+=glass*vec3(.66,.53,.31)*glint*(1.-clouds);
+    col=mix(col,vec3(.46,.51,.54),abs(n.y));
     col=lightFor(col);
     vec2 grid=tile*mix(vec2(4.),vec2(5.,6.),office);
     vec2 frame=abs(fract(grid)-.5);
     float pane=1.-smoothstep(.37,.46,max(frame.x,frame.y));
     vec2 room=floor(grid);
     float lit=hash(room+floor(seed*57.));
-    float lights=smoothstep(.44,.62,lit)*max(dark,evening*.52)*glass*pane*.81;
-    col=mix(col,mix(vec3(1.,.72,.36),vec3(.9,.97,1.),step(.89,lit)),lights);
+    float occupied=smoothstep(.39,.58,hash(vec2(seed,floor(grid.y))));
+    float lights=smoothstep(.44,.72,lit)*max(dark,evening*.44)*glass*pane*(.18+.56*occupied);
+    col=mix(col,mix(vec3(1.,.79,.52),vec3(.72,.89,1.),smoothstep(.64,.85,seed)),lights);
     gl_FragColor=paint(haze(col,depth));
     #include <encodings_fragment>
   }
@@ -90,9 +105,13 @@ const skyFragment=palette+`
   void main(){
     vec3 d=normalize(vW);
     float h=max(d.y,0.);
-    // Mirror every other sector so no panorama edge cuts through the clouds.
-    vec2 uv=vec2(1.-abs(mod(.41+atan(d.x,-d.z)*.63661977,2.)-1.),clamp(.068+d.y*1.68,.005,.999));
+    // Keep the skyline fixed. Dissolve the panorama seam over an overlap
+    // instead of mirroring distinctive cloud formations on the same horizon.
+    float drift=.026*sin(.006*clockSec)*smoothstep(.045,.21,h);
+    float u=.41+atan(d.x,-d.z)*.572957795+drift;
+    vec2 uv=vec2(mod(u,.9),clamp(.068+d.y*1.68,.005,.999));
     vec3 cloudsAndCity=texture2D(horizon,uv).rgb;
+    if(uv.x<.1)cloudsAndCity=mix(texture2D(horizon,uv+vec2(.9,0.)).rgb,cloudsAndCity,smoothstep(0.,.1,uv.x));
     vec3 base=mix(hor,mid,smoothstep(0.,.26,h));
     base=mix(base,top,smoothstep(.2,.69,h));
     vec3 sunlit=lightFor(cloudsAndCity);
@@ -112,12 +131,16 @@ const riverFragment=palette+`
     float t=clockSec;
     vec2 p=vec2(st.x*6.,st.y*.64);
     float waves=sin(8.*p.x+2.*sin(p.y+t*.67)+t*1.18)+.8*sin(p.y*4.+t*1.7+sin(p.x*11.));
-    float farBank=smoothstep(.62,1.,st.x+waves*.031);
+    float run=p.y+waves*.33;
+    float edge=st.x+.019*waves;
+    float farBank=smoothstep(.55+.034*sin(run),1.,edge);
     float ripple=hash(floor(p*vec2(7.5,5.)))*.035;
-    vec3 water=mix(vec3(.15,.43,.44),vec3(.39,.68,.75),.6+waves*.17);
-    water=mix(water,vec3(.16,.34,.31)+vec3(.23,.12,.16)*sin(p.y*.11+waves*.62),farBank);
-    water+=ripple+.23*smoothstep(1.5,1.82,waves);
-    water*=1.-.56*smoothstep(.77,1.,st.x+.013*waves);
+    vec3 water=mix(vec3(.11,.39,.45),vec3(.57,.79,.88),.42+waves*.11);
+    vec3 reflected=mix(vec3(.13,.36,.32),vec3(.81,.57,.6),
+      step(4300.,st.y)*smoothstep(-.48,.48,sin(run*.47)+.47*sin(run*1.63)));
+    water=mix(water,reflected,farBank);
+    water+=ripple+.27*smoothstep(1.55,1.8,waves);
+    water*=.7+.3*smoothstep(.0,.23,edge)-.35*smoothstep(.86,.99,edge);
     gl_FragColor=paint(haze(lightFor(water),depth));
     #include <encodings_fragment>
   }
@@ -155,9 +178,11 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
   function tree(s,x,y,h,k,pink=false){
     const w=h*(.77+.21*rnd(k-2));
     // Three intersecting crowns keep their volume in the side view.
+    const tones=pink?[0xffd9e9,0xfff1eb,0xf3e6ff,0xfff8f5]:
+      chuo||BULLET||HANEDA||loop?[0x71b4be,0x9ad2c8,0xc3d3a6,0xeae1ae]:[0xfff6e4,0xdce8fb,0xf3e3d8,0xffffff];
     for(let i=0;i<3;i++)groves[pink?0:1].push({
       s,lat:x,h:y+h*.48,sx:w,sy:h,ry:rnd(k)*3+i*Math.PI/3,
-      c:[0xfff6e4,0xdce8fb,0xf3e3d8,0xffffff][Math.floor(rnd(k+54)*4)]
+      c:tones[Math.floor(rnd(k+54)*4)]
     });
   }
   const panels=[];
@@ -170,7 +195,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     batch(new T.BoxGeometry(1,1,1),new T.MeshPhongMaterial({color:0x9dc7d1,
       transparent:true,opacity:.26,depthWrite:false,shininess:55}),panels,420);
   }
-  let airliner;
+  let airliner,passing;
   const fixed=[];
   const anchored=(group,s,x,h,range)=>{
     place(group,s,x,h);
@@ -261,6 +286,95 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     return g;
   }
 
+  // Background local service, independent of the player's timetable. A single
+  // texture atlas covers the flanks, cab ends and roof of all ten cars.
+  function localService(){
+    const stripe=loop?'#2295d1':'#edbe26';
+    const map=tex(1024,256,(ctx,w,h)=>{
+      function panel(x,y,width,height,fill){
+        ctx.fillStyle=fill;ctx.fillRect(x,y,width,height);
+      }
+      panel(0,0,w,h,'#727e85');
+      const steel=ctx.createLinearGradient(0,92,0,h);
+      ['#a7b3ba','#f0f3ee','#a1acb4','#dae0df','#6d777d']
+        .forEach((t,i)=>steel.addColorStop(i/4,t));
+      panel(0,92,w,164,steel);
+      panel(0,111,w,7,stripe);panel(0,198,w,20,stripe);
+      function window(x,y,width,height){
+        panel(x,y,width,height,'#162935');
+        panel(x+3,y+3,width-6,height*.43,'#3f6072');
+        panel(x+3,y+height*.55,width-6,2,'#6c818b');
+      }
+      for(let i=0;i<4;i++){
+        const x=94+256*i;
+        panel(x,123,68,123,'#48535b');
+        for(const shift of [2,35]){
+          panel(x+shift,125,31,119,steel);window(x+shift+3,133,25,57);
+        }
+        if(i<3){
+          window(x+186,126,67,66);window(x+103,126,67,66);
+        }
+      }
+      window(21,126,59,66);window(944,126,59,66);
+      panel(0,0,92,92,'#e2e2d7');window(3,4,86,60);
+      panel(4,64,84,12,stripe);panel(42,7,3,55,'#243640');
+      panel(26,7,40,9,'#293139');panel(30,9,27,4,'#eeab58');
+      for(const x of [5,73])panel(x,loop?10:56,14,5,'#fffede');
+    });
+    const body=new T.BoxGeometry(2.93,2.92,19.56,1,6,1);
+    const {position,uv,normal}=body.attributes;
+    for(let i=0;i<position.count;i++){
+      const u=uv.getX(i),v=uv.getY(i);
+      if(Math.abs(position.getY(i))>1.42)position.setX(i,position.getX(i)*.89);
+      if(Math.abs(normal.getX(i))>.9)uv.setXY(i,u*.996+.002,v*.634);
+      else if(Math.abs(normal.getZ(i))>.9)uv.setXY(i,.003+u*.084,.647+v*.35);
+      else uv.setXY(i,.62,.86);
+    }
+    body.computeVertexNormals();
+    const cars=new T.InstancedMesh(body,new T.MeshLambertMaterial({map}),10);
+    const equipment=new T.InstancedMesh(new T.BoxGeometry(1,1,1),color(0xffffff),40);
+    for(let i=0;i<40;i++)equipment.setColorAt(i,new T.Color(i%4===3?0x9aa2a3:0x2d3843));
+    cars.frustumCulled=equipment.frustumCulled=false;
+    scene.add(cars,equipment);
+    const pose=new T.Object3D(),lat=loop?26.3:-22,start=loop?0:2180;
+    const front=new T.Vector3(),rear=new T.Vector3(),mid=new T.Vector3(),axis=new T.Vector3();
+    function railPoint(point,p){
+      const f=fr(p);
+      return point.set(f.x+lat*f.rx,f.y,f.z+lat*f.rz);
+    }
+    const fittings=[[0,0,-.52,2.53,.56,18.6],[1,-6.9,-.65,2.77,.7,2.6],
+      [2,6.9,-.65,2.77,.7,2.6],[3,0,2.86,1.89,.4,6.18]];
+    return (s,t)=>{
+      // Wrap only beyond the visible range. Each car follows the curve at
+      // its own chainage and is culled beyond the neighbouring viaduct.
+      const interval=2650;
+      const center=830-17*t+interval*Math.round((s-830+17*t)/interval);
+      cars.visible=equipment.visible=Math.abs(center-s)<790&&center>start-95&&center<END+95;
+      if(!cars.visible)return;
+      let n=0;
+      for(let i=0;i<10;i++){
+        const p=center+(i-4.5)*20;
+        if(p<start+10||p>END-10)continue;
+        // The outside rail is longer on bends. Align both couplers to the
+        // offset spline instead of leaving metre-wide gaps between cars.
+        railPoint(front,p-10);railPoint(rear,p+10);
+        mid.lerpVectors(front,rear,.5);
+        axis.subVectors(front,rear);
+        const length=(axis.length()-.38)/19.56;
+        pose.rotation.set(-Math.atan2(axis.y,Math.hypot(axis.x,axis.z)),Math.atan2(axis.x,axis.z),0,'YXZ');
+        pose.position.copy(mid);pose.position.y+=1.23;
+        pose.scale.set(1,1,length);pose.updateMatrix();cars.setMatrixAt(n,pose.matrix);
+        for(const [j,z,y,w,h,l] of fittings){
+          pose.position.copy(mid);pose.position.y+=y;pose.translateZ(z*length);
+          pose.scale.set(w,h,l*length);pose.updateMatrix();equipment.setMatrixAt(n*4+j,pose.matrix);
+        }
+        n++;
+      }
+      cars.count=n;equipment.count=n*4;
+      cars.instanceMatrix.needsUpdate=equipment.instanceMatrix.needsUpdate=true;
+    };
+  }
+
   function bridge(s){
     const g=new T.Group(),{beam,finish}=framework(g);
     for(const z of [-5.9,5.9]){
@@ -308,6 +422,37 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     sign(s-.24,x,top+1.36,9.53,2.45,['秋葉原','電気商会','ホビー館','秋葉電器'][j%4],bg,0);
     lamp(s,x+4.13,.85,.27,.2,11.7,0xffdfa3);
     box(s,x+4.44,.62,1.14,.23,11.95,j%2?0xa73730:0x245989);
+    for(const dz of [-4.95,4.95])box(s+dz,x+4.54,-3.59,.13,8,.13,0x344653);
+  }
+
+  // In the gaps between tall signboards, lower shopfronts give Electric Town
+  // a continuous street edge. Keep a cross street under the Sobu Line.
+  function arcades(box,lamp,batch){
+    const stores=[];
+    for(let j=0;j<14;j++){
+      const s=1589+j*38;
+      if(Math.abs(s-1930)<22)continue;
+      const x=-19-rnd(s)*2,h=11+rnd(s+2)*8;
+      const paint=[0xba3c36,0x2d547d,0xe29d32,0x437778][j%4];
+      stores.push({s,lat:x,h:h/2-7.85,sx:13,sy:h,sz:18,c:0xffecd1});
+      const top=h-7.85;
+      box(s,x,top,13.5,.4,18.23,0x595e66);
+      box(s,x+6.6,-3,.19,5.5,18,0x364856);
+      box(s,x+7,-.46,1.8,.44,18.2,paint);
+      lamp(s,x+7.83,-.67,.12,.1,17.8,0xffebaa);
+      for(const u of [-7,-3.5,0,3.5,7]){
+        box(s+u,x+7.6,-4,.18,7.58,.2,0x4e5961);
+        lamp(s+u,x+6.72,-2.75,.1,2.9,2.91,u>0?0xf2d39f:0xbcdad9);
+      }
+      box(s,x+6.62,1,.33,2.16,17,paint);
+      sign(s,x+6.82,1,16.97,2.13,['音楽と映像','電子部品','レトロゲーム','ホビーショップ'][j%4],
+        ['#973a32','#184a73','#bf7123','#285354'][j%4],Math.PI/2);
+      if(j%3===0&&top>5.3){
+        box(s-6,x+6.83,top*.5+2,.6,top-1,2.45,0x3b4148);
+        sign(s-6,x+7.17,top*.5+2,2.37,top-1,['模型','無線','電器'][j/3%3],'#be3026',Math.PI/2);
+      }
+    }
+    batch(new T.BoxGeometry(1,1,1),facades[0],stores,580);
   }
 
   // Keep the view from the elevated lines open toward Shiba and Sumida.
@@ -335,17 +480,144 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       }
     },true);
     const wall=new T.MeshLambertMaterial({map:stones});
-    ribbon(start,end,5,[[9,-.62],[10,-7],[w,-7],[w+1.5,-2.55]],wall,{u:.18,v:.09});
+    ribbon(start,end,5,[[8.8,-.32],[10,-7],[w,-7],[w+1.5,-2.55]],wall,{u:.18,v:.09});
     ribbon(start,end,5,[[w+1.5,-2.55],[w+4,-.93],[w+20,-.93],[w+21,-7.4]],color(0x667c41));
     for(let s=start;s<end;s+=5){
       box(s,w+1.55,-2.4,.45,.21,5.16,0xaea691);
       box(s,w+2.74,-1.22,.11,1.22,.1,0x2b4545);
       box(s,w+2.74,-.62,.1,.12,5.1,0x405955);
       tree(s,w+2.4,-3,2.65+2.13*rnd(s),s-11,s>4300&&rnd(s+2)>.62);
+      if(s>4300&&rnd(s+17)>.34)tree(s+2,w+11,-1,9+rnd(s+37)*8,s-31,true);
+    }
+  }
+
+  // Carry the neighbouring pairs of running rails on a continuous deck.
+  // Width, ballast height and gantry positions follow rail-art's track groups.
+  function viaduct(a,b,side,box){
+    const near=BULLET?17:18.45,far=BULLET?36.95:29.58,y=BULLET?-1.4:-1.12;
+    const y2=BULLET?-2.3:y;
+    const profile=[[near+.85,y-1.68],[near,y-1.23],[near,y+.49],
+      [near+.29,y+.49],[near+.29,y-.06],[26.85,y-.06],[27.1,y2-.06],
+      [far-.3,y2-.06],[far-.3,y2+.42],[far,y2+.42],[far,y2-1.45]];
+    ribbon(a,b,5,profile.map(([x,h])=>[side*x,h]),color(0x848988));
+    for(let s=a+5;s<b;s+=10){
+      box(s,side*near,y-.77,.21,.44,10.2,0x465362);
+      box(s,side*near,y+.98,.065,.074,10.22,0x495657);
+      for(const offset of [-3.33,0,3.33])box(s+offset,side*near,y+.72,.1,.59,.12,0x56606b);
+    }
+    for(let s=a+8;s<b;s+=22){
+      const mid=side*(near+far)/2;
+      box(s,mid,y2-1.7,far-near-.8,1.3,2.75,0x6e7777);
+      for(const d of [-1,1])box(s,mid+d*(far-near)*.31,y2-4.64,1.66,6.14,2.4,0x706f66);
+    }
+    if(BULLET){
+      // Existing outside cantilevers leave the middle two tracks uncovered.
+      for(let s=a;s<b;s+=32){
+        box(s,24.95,5.11,14.2,.25,.16,0x465363);
+        for(const x of [24.6,29.2])box(s,x,4.19,.07,1.72,.08,0x536072);
+      }
+    }
+  }
+
+  // Service streets are below the track, not painted onto the bridge.
+  // Kerbs and tree shadows roll past the passenger windows independently.
+  function street(a,b,x,width,box,lamp){
+    ribbon(a,b,5,[[x-width/2,-7.61],[x-width/2+.52,-7.61],[x-width/2+.52,-7.78],
+      [x+width/2-.52,-7.78],[x+width/2-.52,-7.61],[x+width/2,-7.61]],
+      M.road,{u:1/(width+.34),v:1/12});
+    for(let s=a+7;s<b;s+=23){
+      const d=rnd(s)>.5?1:-1,lat=x+d*width*.23;
+      const post=x+width*.47;
+      box(s,post,-4.39,.15,6.42,.15,0x62686a);
+      box(s,post-.64,-1.16,1.4,.13,.16,0x62686a);
+      lamp(s,post-1,-1.26,.8,.12,.32,0xffe5ac);
+      if(rnd(s+13)>.31){
+        const paint=[0xeae7d9,0xb6bfb9,0x93433b,0x3c495a][Math.floor(4*rnd(s+4))];
+        box(s,lat,-7.07,1.81,.86,4.3,paint);
+        box(s,lat,-6.47,1.69,.49,2.82,0x314052);
+        box(s,lat,-6.2,1.61,.08,2.38,paint);
+        for(const z of [-1,1])for(const dx of [-.63,.63]){
+          lamp(s+z*2.16,lat+dx,-6.98,.38,.16,.08,z===d?0xec6344:0xffecbc);
+        }
+      }
+    }
+  }
+
+  function cityscape(a,b,box,lamp,atStation,batch){
+    if(HANEDA){
+      // The ground stays at street level while the railway dives between the
+      // houses. The parapets themselves should follow the grade of the rails.
+      for(const [from,to] of [[14,1650],[2220,2690]]){
+        for(let s=from;s<to;s+=13){
+          if(atStation(s))continue;
+          const y=-12-elevAt(s);
+          if(y<-14||y>-.65)continue;
+          tree(s,-5.92,y,4.37+3.7*rnd(s+2),s+27);
+          if(s<1120)continue;
+          box(s,-5.05,y+3.45,.19,6.91,.19,0x555d60);
+          box(s,-5.92,y+6.83,1.79,.13,.17,0x626e74);
+          lamp(s,-6.64,y+6.72,.64,.13,.28,0xffebc2);
+        }
+      }
+      for(const [lo,hi,up] of [[1310,1730,false],[2140,2380,true],[2640,2760,false]]){
+        for(let s=lo+2;s<hi;s+=4){
+          const height=p=>.45+6.8*(up?1-smooth(lo,hi,p):smooth(lo,hi,p));
+          const h=height(s),pitch=Math.atan((height(s+2)-height(s-2))*.25);
+          for(const d of [-1,1]){
+            const x=d<0?-4.28:8.48;
+            box(s,x,h+.06,.65,.16,4.2,0x555e66,0,pitch);
+            box(s,x,h+.49,.07,.81,.07,0x4d5960);
+            box(s,x,h+.88,.08,.08,4.15,0x65737f,0,pitch);
+            if(h>1.7)box(s,x-d*.28,h*.45,.12,h*.85,.14,0x72787c);
+          }
+        }
+      }
+    }
+    if(loop||BULLET||chuo){
+      const end=chuo?1530:b;
+      viaduct(a,end,1,box);
+      street(a,end,12.9,BULLET?7.54:8.48,box,lamp);
+      for(let s=10;s<end;s+=13){
+        if(atStation(s)||islSpread(s)>.02||rnd(s+4)>.69)continue;
+        tree(s,BULLET?16.42:17.35,-7.83,7.45+5.3*rnd(s),s+8);
+      }
+    }
+    if(chuo){
+      viaduct(2180,b,-1,box);
+      // Green cut between the rapid and local pairs. The low branches frame
+      // the water without hiding the far shore or the overpasses.
+      ribbon(2180,b,5,[[-18.5,-2.4],[-15,-1.67],[-11,-2.9],[-5,-1.66],[-3.9,-2.64]],
+        M.grass,{u:.12,v:.11});
+      for(let s=2186;s<b;s+=6){
+        if(atStation(s))continue;
+        const blossom=s>4350&&s<6280&&rnd(s)>.64;
+        tree(s,-12.6-rnd(s+17)*2,-2.69,3.91+rnd(s+4)*5,s+11,blossom);
+        tree(s+1,-6.6-rnd(s+71)*2,-2.3,1.61+rnd(s+26)*2.33,s+29);
+      }
+    }
+    if(loop){
+      street(1545,2130,-7.16,7.12,box,lamp);
+      arcades(box,lamp,batch);
+      ribbon(3480,5210,5,[[-17,.12],[-14,-.47],[-6,-5.63],[-4,-7.9]],M.grass,{u:.18,v:.09});
+      for(let s=3480;s<5210;s+=7){
+        tree(s,-14,-.82,4+rnd(s+17)*6,s+37);
+        tree(s+1,-10,-3.38,2+rnd(s+17)*2,s+18);
+      }
+    }
+    if(BULLET){
+      // Layer separate canopies, a raised verge and a recessed garden beyond
+      // the outer road. Leave long sightlines towards the tower on the right.
+      ribbon(2050,3540,5,[[-42,-7.38],[-27,-6.71],[-18,-6.23],[-15,-7.87]],
+        M.grass,{u:.13,v:.12});
+      for(let s=2055;s<3536;s+=9){
+        tree(s,-27-rnd(s)*8,-7.11,11+rnd(s+4)*9,s+41);
+        tree(s+3,-17-rnd(s+8)*5,-6.7,6+rnd(s+58)*5,s+78);
+      }
     }
   }
 
   function alongLine(a,b,box,lamp,atStation,batch){
+    cityscape(a,b,box,lamp,atStation,batch);
     const posts=[],braces=[];
     // Alternate overhead anchor points and support the contact wires over both lines.
     for(let s=Math.ceil(a/42)*42;s<b;s+=42){
@@ -382,6 +654,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     batch(new T.CylinderGeometry(.119,.16,8.2,8),color(HANEDA?0xb2babd:0x617385),posts,690,true);
     batch(new T.BoxGeometry(1,1,1),color(0x4c5f6c),braces,480);
     if(BULLET||loop)tower(BULLET);
+    if(loop||chuo)passing=localService();
     if(HANEDA){
       airliner=aircraft();
       const tiles=tex(256,256,(ctx,w,h)=>{
@@ -403,9 +676,11 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
         if(s<1450||s>2200&&s<2690)tree(s,11+rnd(s)*8,-12-elevAt(s),8+rnd(s+14)*6,s);
       }else if(BULLET){
         const garden=s>2010&&s<3550;
-        if(garden||rnd(s)>.68)tree(s,-9-rnd(s)*9,-8,(garden?12:8)+rnd(s+15)*5,s);
+        if(garden||rnd(s)>.68)tree(s,garden?-15.4-rnd(s)*2:-5.6,-7.89,(garden?10:8)+rnd(s+15)*5,s);
       }else if(chuo&&((s>1990&&s<3610)||(s>4350&&s<6280))){
         if(rnd(s)>.4)tree(s,9.8,-2,3.6+rnd(s+3)*2.9,s,s>4350&&rnd(s+15)>.2);
+      }else if(loop&&s>1540&&s<2140){
+        if(rnd(s)>.55)tree(s,-10.6,-7.8,8+rnd(s+7)*3,s);
       }else if(loop&&s>3490&&s<5120){
         tree(s,-9-rnd(s)*7,-3,7+rnd(s+14)*7,s);
       }else if(rnd(s)>.74){
@@ -429,22 +704,88 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     else box(s,x,tall+.24,.07,.045,4.13,0x5f6e75);
   }
 
-  const cladding=tex(256,512,(ctx,w,h)=>{
-    ctx.fillStyle='#64717a';ctx.fillRect(0,0,w,h);
-    for(let i=0;i<6;i++)for(let j=0;j<4;j++){
-      ctx.fillStyle=['#746a61','#6d645d','#766b61'][(j*3+i)%3];
-      ctx.fillRect(i*w/6+1,j*h/4+1,w/6-2,h/4-2);
-      for(const dy of [6,120]){
-        ctx.fillStyle='#2e3e48';ctx.fillRect(i*w/6+6,j*h/4+dy,4,3);
-        ctx.fillStyle='#81909a';ctx.fillRect(i*w/6+6,j*h/4+dy-1,4,1);
+  // Bake the falloff of each fluorescent tube into a 15 m run of lining.
+  // No extra lights or post-processing are needed on phones.
+  function tunnelPanels(cool){
+    const map=tex(512,1024,(ctx,w,h)=>{
+      ctx.fillStyle='#161c23';ctx.fillRect(0,0,w,h);
+      for(let i=0;i<7;i++)for(let j=0;j<12;j++){
+        const x=i*w/7,y=j*h/12;
+        ctx.fillStyle=['#3c4950','#354450','#404c55','#3d4a51'][(j*3+i)%4];
+        ctx.fillRect(x+1,y+1,w/7-2,h/12-2);
+        ctx.fillStyle='#95a59e59';ctx.fillRect(x+1,y+1,2,h/12-2);
+        for(const dy of [5,h/12-9]){
+          ctx.fillStyle='#111a26';ctx.fillRect(x+7,y+dy,5,3);
+          ctx.fillStyle='#81909a';ctx.fillRect(x+7,y+dy-1,5,1);
+        }
+      }
+      for(let i=0;i<11000;i++){
+        ctx.fillStyle=i%2?'#21283164':'#c1ba9444';
+        ctx.fillRect(rnd(i+72)*w,rnd(i+177)*h,1+rnd(i)*4,1.25);
+      }
+      const shade=ctx.createLinearGradient(0,0,w,0);
+      shade.addColorStop(0,'#0b1720db');shade.addColorStop(.55,'#27323930');shade.addColorStop(1,'#070f1adb');
+      ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+      const glow=ctx.createRadialGradient(w*.61,h*.5,13,w*.61,h*.5,h*.48);
+      glow.addColorStop(0,cool?'#eef9fadd':'#ffeacae8');
+      glow.addColorStop(.27,cool?'#acdde48a':'#ffd4958a');
+      glow.addColorStop(.74,cool?'#96cefc15':'#ffdea51c');
+      glow.addColorStop(1,'#91c3cb00');
+      ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+    },true);
+    return new T.MeshBasicMaterial({map,toneMapped:false});
+  }
+  const lining=HANEDA?[tunnelPanels(false),tunnelPanels(true)]:null;
+
+  function terminal(stop,box,lamp){
+    const terminal=stop.pos===END?'1・2':'3';
+    const map=tex(1024,256,(ctx,w,h)=>{
+      const sky=ctx.createLinearGradient(0,0,w,0);
+      sky.addColorStop(0,'#12335a');sky.addColorStop(.72,'#1d567b');sky.addColorStop(1,'#28758b');
+      ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#f8f5e8';
+      ctx.font='700 74px sans-serif';ctx.fillText('羽田空港',210,111);
+      ctx.font='600 39px sans-serif';ctx.fillText('HANEDA AIRPORT',216,177);
+      ctx.textAlign='center';ctx.font='700 116px sans-serif';ctx.fillText('T'+terminal,766,158);
+      ctx.fillRect(581,43,3,167);
+      ctx.fillRect(0,h-15,w,5);ctx.fillStyle='#e6444e';ctx.fillRect(0,h-10,w,10);
+      ctx.translate(109,112);ctx.rotate(-.32);ctx.fillStyle='#ffdfa6';ctx.beginPath();
+      for(const [x,y] of [[-70,-27],[-58,-27],[-46,-10],[-13,-10],[-39,-67],[-24,-67],[14,-10],
+        [52,-10],[71,-3],[71,3],[52,10],[14,10],[-24,67],[-39,67],[-13,10],[-46,10],[-58,27],[-70,27],[-64,0]])ctx.lineTo(x,y);
+      ctx.closePath();ctx.fill();
+    });
+    const face=new T.MeshBasicMaterial({map,toneMapped:false});
+    const board=new T.PlaneGeometry(10.88,2.72);
+    for(let s=stop.pos-120;s<stop.pos+10;s+=30){
+      for(const side of [-1,1]){
+        const x=side<0?-9.22:17.26;
+        box(s,x,3.31,.34,2.96,11.2,0x334452);
+        lamp(s,x-side*.19,4.72,.07,.066,10.86,0xf3f4e2);
+        const panel=new T.Mesh(board,face);
+        anchored(panel,s,x-side*.2,3.31,300);
+        panel.rotation.y-=side*Math.PI/2;
       }
     }
-    const gradient=ctx.createLinearGradient(0,0,w,0);
-    gradient.addColorStop(0,'#201911d6');gradient.addColorStop(.53,'#372d2250');
-    gradient.addColorStop(.72,'#ffedc950');gradient.addColorStop(1,'#071421ab');
-    ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
-  },true);
-  const lining=new T.MeshBasicMaterial({map:cladding,toneMapped:false});
+  }
+
+  // At island platforms the opposing track fans out by over nine metres.
+  // Share those exact offsets with every right-hand panel and cable trough.
+  function runWall(a,b,d,profile,material,uv){
+    const step=3;
+    for(let start=a;start<b;start+=450){
+      const end=Math.min(start+450,b),n=Math.max(2,Math.ceil((end-start)/step)+1);
+      const wall=ribbon(start,end,step,profile.map(([u,v])=>[d*(u-4.26),v]),material,uv);
+      if(d>0)continue;
+      const p=wall.geometry.attributes.position;
+      for(let i=0;i<n;i++){
+        const s=start+(end-start)*i/(n-1),offset=loopLat(s),f=fr(s);
+        for(let k=i*2;k<p.count;k+=n*2)for(const j of [k,k+1]){
+          p.setXYZ(j,p.getX(j)+f.rx*offset,p.getY(j),p.getZ(j)+f.rz*offset);
+        }
+      }
+      wall.geometry.computeVertexNormals();
+    }
+  }
   function bore(start,end,stops,box,lamp){
     // Leave openings in the inner lining over the full length of each platform.
     let cursor=start;
@@ -455,19 +796,24 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     }
     if(cursor<end)runs.push([cursor,end]);
     for(const [a,b] of runs){
-      for(const [x,d] of [[-4.26,1],[loopLat(a)+4.26,-1]]){
-        ribbon(a,b,3,[[x,-.1],[x,5.62],[x+d*1.18,6.85]],lining,{u:.134,v:.08});
+      const cool=a>=2760&&a<4658;
+      for(const d of [1,-1]){
+        const side=s=>d===1?-4.26:loopLat(s)+4.26;
+        runWall(a,b,d,[[.22,-.1],[.22,4.08],[.65,4.25],[.65,5.24],[.81,5.98],[1.42,6.64],[2.02,6.76]],
+          lining[cool?1:0],{u:.125,v:1/15});
+        runWall(a,b,d,[[.03,.94],[.74,.94],[.74,.12]],M.mast);
         for(const y of [1.65,2.07,2.28,3.18]){
-          const X=x+d*.32;
-          ribbon(a,b,4,[[X,y],[X+d*.084,y+.064],[X,y+.135]],y===3.18?M.mast:M.steel);
+          runWall(a,b,d,[[.31,y],[.39,y+.064],[.31,y+.135]],y===3.18?M.mast:M.dark);
         }
-        for(let s=a+2;s<b-1;s+=15){
-          box(s,x+d*.32,3.16,.22,6.47,.18,0x263544);
-          box(s,x+d*.4,4.73,.47,.47,3.45,0x202f38);
-          lamp(s,x+d*.66,4.68,.1,.21,3.11,d===1?0xffe2ac:0xffeed4);
-          if(s+5<b)lamp(s+4.98,x+d*.48,1.02,.055,.088,8.12,0x96afaf);
+        for(let s=Math.ceil((a-5.5)/15)*15+7.5;s<b-2;s+=15){
+          const x=side(s);
+          box(s,x+d*.21,2.56,.22,3.39,.18,0x536477);
+          box(s,x+d*.71,4.73,.29,.43,3.45,0x202f38);
+          lamp(s,x+d*.88,4.68,.1,.19,3.11,cool?0xe4f9ff:0xffeed4);
+          if(s+6<b)lamp(s+4.98,side(s+4.98)+d*.76,.86,.043,.046,1.57,0x96afaf);
         }
         for(let s=a+16;s<b-5;s+=80){
+          const x=side(s);
           box(s,x+d*.48,2.2,.44,2.47,1.17,0xb54137);
           lamp(s,x+d*.75,2.66,.11,.43,.92,0xffedde);
           lamp(s,x+d*.75,3.67,.09,.42,1.56,0x2abf84);
@@ -476,17 +822,23 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     }
     for(const stop of stops){
       const label=stop.ja;
+      const stripe=stop.pos>=4600?0x175479:0x962540;
+      if(stop.pos>=4600)terminal(stop,box,lamp);
       for(let s=stop.pos-135;s<stop.pos+26;s+=30){
         sign(s,-9.36,4.4,10.1,1.94,label,'#174574',Math.PI/2);
-        for(const x of [-8,13]){
-          box(s,x,4.18,.79,5.6,.82,0xb8c7ce);
-          box(s,x,4.24,.81,.47,.84,0xa3213b);
+        for(const x of [-8,stop.plat==='I'?16.8:12.3]){
+          box(s,x,3.52,.79,6.98,.82,0xb8c7ce);
+          box(s,x,4.24,.81,.47,.84,stripe);
+          box(s,x,6.34,2.44,.78,.86,0x718596);
+          box(s,x,6.48,.76,.49,30.13,0x3e586c);
+          lamp(s,x,6.21,.37,.12,29.17,0xfff8e0);
         }
       }
     }
   }
 
-  let look;
+  let look,groundFloor;
+  function shadeFloor(material){groundFloor=material;}
   const fogColor=new T.Color(),lampColor=new T.Color(0x273342),tunnelAmbient=new T.Color(0xd3e3ff);
   function lighting(key,L){
     look=L;
@@ -495,15 +847,18 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     uniforms.evening.value=key==='golden'?.54:key==='dusk'?1:key==='first'?.72:0;
     uniforms.dark.value=key==='night'?1:key==='first'?1-dawnK():0;
     uniforms.clouds.value=key==='showers'?cloudCover(S.t):key==='rain'?1:0;
+    groundFloor?.color.setHex(0xbcc7cf).lerp(new T.Color(0xf5bc9f),uniforms.evening.value)
+      .lerp(new T.Color(0x304157),uniforms.dark.value);
     treeMat.color.setHex(0xffffff).lerp(new T.Color(0xffab72),uniforms.evening.value*.57)
       .lerp(new T.Color(0x869cac),uniforms.clouds.value*.67)
       .lerp(new T.Color(0x212f4d),uniforms.dark.value);
-    M.ballast.color.setHex(0xb9afa2).lerp(new T.Color(0x687987),rainLevel());
+    if(loop||chuo||BULLET||HANEDA)M.ballast.color.setHex(0xb9afa2).lerp(new T.Color(0x687987),rainLevel());
     fogColor.setHex(L.fog[0]);
   }
   let last=-Infinity;
   function tick(s,t){
     uniforms.clockSec.value=t;
+    passing?.(s,t);
     if(Math.abs(s-last)>6){
       for(const obj of fixed)obj.group.visible=Math.abs(s-obj.s)<obj.range;
       last=s;
@@ -526,5 +881,5 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       airliner.rotation.z=.11;
     }
   }
-  return {facades,tree,finish,water,bank,heightAt,alongLine,edge,bore,shop,lighting,tick};
+  return {facades,tree,finish,water,bank,heightAt,alongLine,edge,bore,shop,shadeFloor,lighting,tick};
 }

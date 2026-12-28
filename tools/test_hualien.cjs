@@ -31,6 +31,7 @@ async function run(){
       });
       assert.deepEqual(state,[line,style,'run',true,art]);
       if(art)assert.deepEqual(assets.sort(),['forest','hedge','rice','sky','trees','verge'].map(s=>s+'.webp'));
+      else if(line==='enoden'&&style==='smooth')assert.deepEqual(assets.sort(),['sky.webp','verge.webp']);
       else if(!broken)assert.deepEqual(assets,[]);
       else assert.ok(assets.includes('forest.webp'));
     }

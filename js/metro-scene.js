@@ -7,8 +7,8 @@ function buildMetroScene(kit){
   const boxes=[],lamps=[];
   const landscape=metroLandscape(kit,boxes,lamps);
   const {outdoors}=landscape;
-  const wall=new T.MeshBasicMaterial({color:0x0b1017});
-  const ceiling=new T.MeshBasicMaterial({color:0x030608});
+  const wall=new T.MeshBasicMaterial({color:0x25303a});
+  const ceiling=new T.MeshBasicMaterial({color:0x101820});
   const lining=new T.MeshBasicMaterial({color:0xbec9ce});
   const led=new T.MeshBasicMaterial({color:0xfff9dd,toneMapped:false});
   const solid=new T.BoxGeometry(1,1,1);
@@ -19,9 +19,16 @@ function buildMetroScene(kit){
   // 燈池與環片接縫烘在牆材上，隧道長度不增加即時光源數量。
   const tubeWall=new T.MeshBasicMaterial({toneMapped:false,map:tex(384,768,(ctx,w,h)=>{
     ctx.fillStyle='#26323d';ctx.fillRect(0,0,w,h);
-    const g=ctx.createRadialGradient(209,384,8,209,384,338);
-    g.addColorStop(0,'#98b2b9');g.addColorStop(.32,'#50616a');g.addColorStop(1,'#192630');
-    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    // UV 的縱軸每 12 m 繞回原點，光暈必須與燈具在同一里程。
+    for(const y of [0,h]){
+      const g=ctx.createRadialGradient(209,y,8,209,y,337);
+      g.addColorStop(0,'#e3faf7');g.addColorStop(.21,'#8ca6b2');g.addColorStop(.54,'#485769');g.addColorStop(1,'#26323d00');
+      ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    }
+    for(let i=0;i<1320;i++){
+      ctx.fillStyle=i%2?'#ffffff14':'#040a1917';
+      ctx.fillRect(rnd(i*7)*w,rnd(i+11)*h,1+rnd(i+7)*9,1+rnd(i+51)*3);
+    }
     for(let i=0;i<6;i++) for(let j=0;j<3;j++){
       ctx.strokeStyle='#0a131e99';ctx.lineWidth=2.8;ctx.strokeRect(j*128,i*128,128,128);
       ctx.strokeStyle='#c3e1d536';ctx.lineWidth=1.5;ctx.strokeRect(j*128+2,i*128+2,124,124);
@@ -29,11 +36,25 @@ function buildMetroScene(kit){
         ctx.fillStyle='#162432';ctx.fillRect(j*128+dx,i*128+dy,4,4);
       }
     }
+    for(const x of [94,108,155]){
+      ctx.fillStyle='#0004';ctx.fillRect(x-5,0,14,h);
+      ctx.fillStyle='#d6e6f536';ctx.fillRect(x+9,0,2,h);
+    }
+  },'tile')});
+  const soffit=new T.MeshBasicMaterial({map:tex(256,256,(ctx,w,h)=>{
+    const g=ctx.createLinearGradient(0,0,w,0);
+    g.addColorStop(0,'#374758');g.addColorStop(.5,'#182433');g.addColorStop(1,'#374758');
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    for(const x of [23,32,38,111,141,217,223,232]){
+      ctx.fillStyle='#0f1b24';ctx.fillRect(x,0,4,h);
+      ctx.fillStyle='#4b5e67';ctx.fillRect(x,0,1,h);
+    }
+    ctx.fillStyle='#131c26';ctx.fillRect(0,0,w,4);
   },'tile')});
   const ribs=[];
   function tunnel(a,b){
     tubes.push([a,b,true]);
-    ribbon(a,b,4,[[-1.63,6.28],[5.83,6.28]],ceiling);
+    ribbon(a,b,4,[[-1.63,6.28],[5.83,6.28]],soffit,{u:1/7.46,v:1/3});
     for(const side of [-1,1]){
       const x=side<0?-3.7:7.9;
       ribbon(a,b,3,[[x,.08],[x,4.4],[x-side*.57,5.45],[x-side*1.43,6.08],[x-side*2.08,6.3]],tubeWall,{u:1/7.35,v:1/12});
@@ -43,12 +64,20 @@ function buildMetroScene(kit){
         ribbon(a,b,4,[[x,y],[x-side*.18,y],[x-side*.18,y+.12],[x,y+.12]],ceiling);
       }
       for(let s=Math.ceil(a/6)*6;s<b;s+=6){
-        add(ribs,s,x-side*.12,2.75,.22,3.25,.16,0x304151);
+        add(ribs,s,x-side*.12,2.75,.22,3.25,.16,0x405361);
         if(s%12===0&&s+1.8<b){
           add(ribs,s,x-side*.18,4.09,.23,.38,3.45,0x102231);
           add(lamps,s,x-side*.31,4.08,.095,.145,3.22,0xe0f7ff);
         }
-        add(lamps,s,x-side*.56,1.2,.09,.12,.36,0xffa043);
+        if(s%48===0&&s+3<b){
+          // 設備櫃防護框、把手、反光識別條，均位於檢修步道內側。
+          add(ribs,s+2,x-side*.23,2.14,.32,1.82,1.24,0x172130);
+          add(ribs,s+2,x-side*.39,2.14,.07,1.75,1.16,0x536676);
+          add(ribs,s+2,x-side*.44,2.61,.045,.17,1.13,ROUTE.color);
+          add(ribs,s+1.71,x-side*.44,2.04,.064,.28,.05,0xa4bec8);
+          add(lamps,s+2.4,x-side*.45,2.81,.036,.073,.16,0x7df6ab);
+        }
+        add(lamps,s,x-side*.56,1.2,.09,.12,.36,0xffbb63);
       }
     }
     for(let s=a+2;s<b;s+=6) add(ribs,s,2.1,6.18,8.4,.26,.21,0x172331);
@@ -66,8 +95,13 @@ function buildMetroScene(kit){
   function outsideTrack(a,b,st){
     outdoors(a,b,st);
     for(const x of [-3.25,LOOP_LAT+3.25]){
-      ribbon(a,b,5,[[x,0],[x,1.1],[x+.15,1.1],[x+.15,0]],M.gray);
+      const side=Math.sign(x);
+      ribbon(a,b,5,[[x,0],[x,1.1],[x+side*.15,1.1],[x+side*.15,0]],R3x.metroArt?.parapet||M.gray,{u:1/1.1,v:1/6});
       ribbon(a,b,5,[[x,1.1],[x,1.17]],lining);
+      for(let s=a+3;s<b;s+=6){
+        add(boxes,s,x-side*.035,.57,.083,1.08,.088,0x858f8c);
+        if(s+1<b&&Math.round((s-a-3)/6)%5===0)add(lamps,s+.54,x-side*.013,.78,.045,.087,.31,0xffdfa8);
+      }
     }
   }
   let prev=S0, last=STATIONS[0];
@@ -88,7 +122,7 @@ function buildMetroScene(kit){
   if(last.underground) tunnel(prev,S1); else outsideTrack(prev,S1,last);
   R3x.tunnelTint=new T.Color(0x89afde);
   R3x.tunnelFog=new T.Color(0x070c12);
-  inst(solid,new T.MeshBasicMaterial({color:0x383e41,toneMapped:false}),ribs);
+  inst(solid,new T.MeshBasicMaterial({toneMapped:false}),ribs);
   platforms.finish();
   landscape.finish();
   inst(solid,M.white,boxes);
@@ -121,6 +155,7 @@ function metroRidge(T){
 }
 
 function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
+  const art=R3x.metroArt;
   const light=['k','v'].includes(ROUTE.metro);
   const ground=light?-.24:-10;
   const solid=new T.BoxGeometry(1,1,1);
@@ -130,7 +165,7 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
   const add=(list,s,lat,h,sx,sy,sz,c,az=0,ry=0,ax=0)=>list.push({s,lat,h,sx,sy,sz,c,az,ry,ax});
   const detail=(...args)=>add(landmarks,...args);
   // 河面細光，與岸線的方向一致。
-  const water=new T.MeshPhongMaterial({color:0x578da1,specular:0x567989,shininess:22,map:tex(256,256,ctx=>{
+  const water=art?.water||new T.MeshPhongMaterial({color:0x578da1,specular:0x567989,shininess:22,map:tex(256,256,ctx=>{
     ctx.fillStyle='#b1c9d4';ctx.fillRect(0,0,256,256);
     for(let i=0;i<470;i++){
       ctx.fillStyle=i%3?'#4e777e45':'#e5fafc8a';ctx.fillRect(rnd(i)*256,rnd(i+73)*256,1+rnd(i+228)*2,2+rnd(i+662)*36);
@@ -140,6 +175,7 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
   const rivers=new Set(['大湖公園','文德','木柵','小碧潭','十四張','秀朗橋','頭前庄','陽光運動公園','關渡','三重','橋和','長壽山','新和國小']);
   function tree(s,x,seed,scale=1){
     const r=(2.1+rnd(seed)*1.75)*scale,h=r*(light?1.26:2.02);
+    if(art){art.tree(s,x,ground,h+r*(light?1.15:1.54),seed);return;}
     add(trunks,s,x,ground+h*.49,.37,h,.41,0x614333);
     const colors=[0x27554c,0x37664a,0x728c4a,0x507342,0x849b4e];
     const base=seed%2===0?0:1;
@@ -237,10 +273,11 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
     for(let k=-5;k<6;k++) add(lamps,s+k*9,x-23,ground+.5,.36,.37,.42,0x448cff);
   }
   function outdoors(a,b,st,station=false){
-    const isCoast=coast.has(st.name), river=isCoast||rivers.has(st.name);
-    const country=['lb','sb','k'].includes(ROUTE.metro)||['山鼻','坑口','大園','橫山','關渡','動物園','萬芳社區','忠義','奇岩','雙城'].includes(st.name);
+    const name=metroSceneName(st);
+    const isCoast=coast.has(name), river=isCoast||rivers.has(name);
+    const country=['lb','sb','k'].includes(ROUTE.metro)||['山鼻','坑口','大園','橫山','關渡','動物園','萬芳社區','忠義','奇岩','雙城'].includes(name);
     const seed=stationDesign(st,STATIONS.indexOf(st)).seed;
-    ribbon(a,b,10,[[-440,ground],[440,ground]],M.grass,{u:.07,v:.07});
+    ribbon(a,b,10,[[-440,ground],[440,ground]],art?.plateau||M.grass,{u:.07,v:.07});
     for(const side of [-1,1]){
       const edge=side===1?LOOP_LAT:0;
       const shore=river&&side===-1;
@@ -250,7 +287,8 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
         if(!isCoast){
           for(let at=a+4;at<b;at+=12){
             const n=seed+Math.round(at-st.pos);
-            add(crowns,at,-160,ground+1,7,4+rnd(n)*8,12,0x325943);
+            if(art)art.tree(at,-163,ground,9+rnd(n)*13,n);
+            else add(crowns,at,-160,ground+1,7,4+rnd(n)*8,12,0x325943);
           }
         }
       }else{
@@ -260,12 +298,17 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
           for(let row=0;row<3;row++){
             const k=i+row*103;
             if(rnd(k)<(country?.71:light?.52:.19)) continue;
-            if(st.name==='劍南路'&&side>0&&Math.abs(st.pos-s)<144) continue;
-            if(['坑口','大園'].includes(st.name)&&side>0) continue;
+            if(name==='劍南路'&&side>0&&Math.abs(st.pos-s)<144) continue;
+            if(['坑口','大園'].includes(name)&&side>0) continue;
             const type=row>0&&!country&&rnd(k+9)>.52?2:country||light||rnd(k+8)<.55?0:1;
             building(s,edge+side*(30+row*38+rnd(k+4)*11),k,type,side);
           }
         }
+      }
+      if(art&&(light||shore))for(let s=a+1;s<b;s+=2){
+        const key=seed+Math.round(s*17)+side;
+        if(!shore&&station)continue;
+        art.reeds(s,edge+side*(shore?11.66:4.16),ground,.96+rnd(key)*.73,key);
       }
       for(let s=a+3;s<b;s+=8){
         const k=seed+Math.round(s-st.pos)+side;
@@ -276,18 +319,18 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
         const k=seed+Math.round(s-st.pos);
         const high=country||river;
         const size=(high?54:25)+rnd(k)*42;
-        const x=edge+side*(shore?242:high?147:247);
+        const x=edge+side*(shore?(isCoast?481:292):high?261:290);
         add(hills,s,x,ground-4,high?96:125,size,159,rnd(k+2)>.54?0x30655f:0x385969,0,rnd(k+8)*.6);
         if(high) add(hills,s+41,x+side*90,ground-4,132,size*1.64,198,0x416788,0,.92*rnd(k+1));
       }
     }
     if(!light) for(let s=a+6;s<b;s+=24) add(boxes,s,2.1,-5,3,10,2,0x8c9699);
     if(!station) return;
-    if(river&&!isCoast&&!['文德','大湖公園'].includes(st.name)) riverBridge(st.pos-55,st.name==='關渡');
-    if(st.name==='大湖公園') lakeBridge(st.pos-76);
-    if(st.name==='劍南路') ferrisWheel(st.pos-108);
-    if(['大安','六張犁','忠孝復興'].includes(st.name)) tower(st.pos+60,187);
-    if(['坑口','大園'].includes(st.name)) airportTower(st.pos-46);
+    if(river&&!isCoast&&!['文德','大湖公園'].includes(name)) riverBridge(st.pos-55,name==='關渡');
+    if(name==='大湖公園') lakeBridge(st.pos-76);
+    if(name==='劍南路') ferrisWheel(st.pos-108);
+    if(['大安','六張犁','忠孝復興'].includes(name)) tower(st.pos+60,187);
+    if(['坑口','大園'].includes(name)) airportTower(st.pos-46);
   }
   function finish(){
     for(let i=0;i<blocks.length;i++) inst(solid,facades[i],blocks[i]);
@@ -296,7 +339,8 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
     inst(new T.ConeGeometry(.78,1,4).rotateY(Math.PI/4),M.metalRoof,roofs);
     inst(solid,M.trunk,trunks);
     inst(M.canopy||solid,M.leaves||M.crown,crowns);
-    inst(metroRidge(T),new T.MeshLambertMaterial({vertexColors:true}),hills);
+    inst(metroRidge(T),art?.hills||new T.MeshLambertMaterial({vertexColors:true}),hills);
+    art?.finish();
     R3x.facades=facades;
   }
   return {outdoors,finish};
