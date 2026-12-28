@@ -503,12 +503,16 @@ function showOverlay(kind){
     zeroTrain.pause();
   } else if(kind==='pause'){
     ovCard.className='card';
-    ovCard.innerHTML=`<p class="eyebrow">${L('暫停中','Paused','一時停止中')}</p><h2>${L('列車暫停','Train paused','列車停止中')}</h2><p>${L('時刻表也一起停住了。','The timetable is paused too.','時刻表も止まっています。')}</p><div class="btnrow"><button class="btn big" id="ovHelp" type="button">${L('操作說明','How to drive','操作説明')}</button><button class="btn door big" id="ovGo" type="button">${L('繼續駕駛','Resume','運転再開')}</button></div>`;
+    const heading=S.tour?L('觀光暫停','Tour paused','観光を一時停止'):L('列車暫停','Train paused','列車停止中');
+    const resume=S.tour?L('繼續旅程','Resume tour','観光を再開'):L('繼續駕駛','Resume','運転再開');
+    const detail=S.tour&&STATIONS[S.next]?stName(STATIONS[S.next-1])+' — '+stName(STATIONS[S.next])+' · '+tourSpeed+'×':
+      L('時刻表也一起停住了。','The timetable is paused too.','時刻表も止まっています。');
+    ovCard.innerHTML=`<p class="eyebrow">${S.tour?ROUTE.name:L('暫停中','Paused','一時停止中')}</p><h2>${heading}</h2><p>${detail}</p><div class="btnrow"><button class="btn big" id="ovHelp" type="button">${L('操作說明','How to drive','操作説明')}</button><button class="btn door big" id="ovGo" type="button">${resume}</button></div>`;
     ovCard.querySelector('h2').insertAdjacentHTML('afterend',serviceSummary());
     runBook.pause(ovCard);
     if(S.practice){
       ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="resetPractice">${L('重新練習','Restart approach','練習をやり直す')}</button>`);
-      $('resetPractice').onclick=()=>startGame(false,{mode:'practice',stop:S.next});
+      $('resetPractice').onclick=()=>startGame(false,{mode:'practice',stop:S.next,trial:S.job.trial});
     }
     ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="ovTitle" type="button">${L('結束本班，回首頁','End run and return home','運転を終了してホームに戻る')}</button>`);
     document.getElementById('ovTitle').onclick=()=>{
@@ -573,6 +577,10 @@ document.getElementById('bPause2').addEventListener('click',togglePause);
 document.getElementById('bN').addEventListener('click',()=>setNotch(0));
 document.getElementById('bHelp').addEventListener('click',openHelp);
 const keyControls={w:'bUp',arrowup:'bUp',s:'bDown',arrowdown:'bDown',e:'bEB',n:'bN',' ':'bDoor',enter:'bDoor',h:'bHorn',c:'bCall'};
+// Tab users can activate the focused control. A mouse click on a cab button
+// must leave Space and Enter available as the door shortcut.
+let cabKeyboardNav=false;
+window.addEventListener('pointerdown',()=>{cabKeyboardNav=false;},true);
 window.addEventListener('keyup',e=>{
   const control=keyControls[e.key.toLowerCase()];
   if(control) $(control).classList.remove('held');
@@ -585,6 +593,8 @@ window.addEventListener('keydown',e=>{
   }
   if(e.metaKey||e.ctrlKey||e.altKey || loadingCab || document.querySelector('.lobby dialog[open]')) return;
   const k=e.key.toLowerCase();
+  if(k==='tab')cabKeyboardNav=true;
+  if(e.repeat&&['p','escape','?','f1'].includes(k)){e.preventDefault();return;}
   if(k==='?'||e.key==='F1'){ e.preventDefault(); if(curOv==='help') closeHelp(); else openHelp(); return; }
   if(curOv==='help'){ if(k==='escape'){ e.preventDefault(); closeHelp(); } return; }
   if(S.phase!=='run'){
@@ -594,6 +604,11 @@ window.addEventListener('keydown',e=>{
   if(S.coachHold && !S.paused){ if(k===' '||k==='enter'){ e.preventDefault(); if(!e.repeat) tutContinue(); } return; }
   if(k==='p'||k==='escape'){ e.preventDefault(); togglePause(); return; }
   if(S.paused) return;
+  if(e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+  if(cabKeyboardNav&&(k===' '||k==='enter')&&e.target.closest?.('button,a')){
+    if(e.repeat)e.preventDefault();
+    return;
+  }
   if(k==='v' && !e.repeat){ e.preventDefault(); setPassenger(!S.passenger); return; }
   if(S.passenger && ['a','arrowleft','d','arrowright','f'].includes(k)){
     e.preventDefault(); selectSeat(k==='f'?0:k==='a'||k==='arrowleft'?-1:1); return;

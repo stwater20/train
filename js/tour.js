@@ -137,10 +137,11 @@ function tourBegin(ride){
   tourUI(); document.body.classList.add('tour'); tourBar.hidden=false; tourLook(0);
   tourBar.querySelector('#tourSpd').textContent='1×';
   if(ride) setPassenger(true);
-  toast(L('自動駕駛中，可切換左右視角','Driving automatically. Look left or right to enjoy the view.','自動運転中。左右の景色もご覧ください。'));
+  toast(ride?L('自動駕駛中，左右拖曳可看窗外','Auto drive. Drag to look around.','自動運転中。左右にドラッグして見回せます。'):
+    L('自動駕駛中，可切換左右視角','Driving automatically. Look left or right to enjoy the view.','自動運転中。左右の景色もご覧ください。'));
   if(typeof unlockAch==='function') unlockAch('tourist');
 }
-function tourStop(){ scenic.end(); clearTimeout(tourCapTimer); document.body.classList.remove('tour'); if(tourBar) tourBar.hidden=true; if(tourCapEl) tourCapEl.hidden=true; R3x.yawT=0; }
+function tourStop(){ scenic.end(); document.body.classList.remove('tour'); if(tourBar) tourBar.hidden=true; if(tourCapEl) tourCapEl.hidden=true; R3x.yawT=0; }
 
 /* 自動駕駛：照速限跑，提早煞車，準確停在停車位置 */
 function tourDrive(){
@@ -195,12 +196,14 @@ function tourDrive(){
 }
 /* 景點解說 */
 function tourTickPOI(){
-  if(!S.tour||S.phase!=='run'||S.paused||S.doors) return;
+  if(!S.tour||S.film||S.phase!=='run'||S.paused) return;
+  if(tourCapEl&&!tourCapEl.hidden&&S.t>=tourCapEnd)tourCapEl.hidden=true;
+  if(S.doors)return;
   (TOUR_POI[ROUTE.key]||[]).forEach((p,i)=>{ if(tourSeen[i]) return; if(S.pos>p[0]-260 && S.pos<p[0]+80){ tourSeen[i]=true; tourCaption(p); } });
 }
-let tourCapTimer=0;
+let tourCapEnd=0;
 function tourCaption([s,side,name,desc]){
-  const arrow=ROUTE.metro?(ROUTE.planned?'規劃站點':'下一站'):side==='L'?L('◀ 左手邊','◀ On your left','◀ 左手'):side==='R'?L('右手邊 ▶','On your right ▶','右手 ▶'):L('▲ 前方','▲ Ahead','▲ 前方');
+  const arrow=ROUTE.metro?(ROUTE.planned?L('規劃站點','Planned station','計画駅'):L('下一站','Next stop','次の駅')):side==='L'?L('◀ 左手邊','◀ On your left','◀ 左手'):side==='R'?L('右手邊 ▶','On your right ▶','右手 ▶'):L('▲ 前方','▲ Ahead','▲ 前方');
   tourCapEl.innerHTML=`<small>${arrow}</small><b>${name}</b><span>${desc}</span>`; tourCapEl.hidden=false; tourCapEl.classList.remove('in'); void tourCapEl.offsetWidth; tourCapEl.classList.add('in');
   if(side!=='F'){
     const turn=document.createElement('button');
@@ -208,7 +211,8 @@ function tourCaption([s,side,name,desc]){
     turn.onclick=()=>{tourLook(side==='L'?-1:1);tourCapEl.hidden=true;};
     tourCapEl.querySelector('small').replaceChildren(turn);
   }
-  clearTimeout(tourCapTimer); tourCapTimer=setTimeout(()=>{ if(tourCapEl) tourCapEl.hidden=true; }, 9000/Math.sqrt(tourSpeed));
+  // The simulation clock stops during pause and help, just like the train.
+  tourCapEnd=S.t+9*Math.sqrt(tourSpeed);
   S.tourSeenN=(S.tourSeenN||0)+1;
 }
 /* 結束畫面 */
@@ -216,15 +220,20 @@ function tourEnd(){
   const done=load('cabTours',{}); if(!S.excerpt){done[ROUTE.key]=Date.now(); save('cabTours',done);}
   if(ROUTE_KEYS.every(k=>done[k]) && typeof unlockAch==='function') unlockAch('tourall');
   if(S.film&&scenic.advance?.())return;
+  // tourStop and setPlaying clear the view flags before the end card is built.
+  const film=!!S.film,ride=!!S.passenger;
+  const from=S.filmOrigin||stName(STATIONS[0]),to=stName(STATIONS[STATIONS.length-1]);
   tourStop(); setPlaying(false); S.phase='end'; S.doors=false;
   ov.hidden=false; curOv='tourend'; ov.classList.remove('is-title'); document.body.classList.remove('menu');
   const seen=S.tourSeenN||0, all=(TOUR_POI[ROUTE.key]||[]).length;
+  const heading=film?L('放映結束','End of screening','上映終了'):L('觀光行程結束','Sightseeing trip complete','観光ルート終了');
+  const again=film?L('從頭重播','Replay film','最初から再生'):L('再坐一次','Ride again','もう一度乗る');
   ovCard.className='card';
-  ovCard.innerHTML=`<p class="eyebrow">${L('觀光行程結束','Sightseeing trip complete','観光ルート終了')}</p><h2>🌄 ${ROUTE.name}</h2>
-    <p>${L(`從${stName(STATIONS[0])}到${stName(STATIONS[STATIONS.length-1])}，一路看了 ${seen}/${all} 個景點。`,`From ${stName(STATIONS[0])} to ${stName(STATIONS[STATIONS.length-1])}, you saw ${seen} of ${all} sights.`,`${stName(STATIONS[0])}から${stName(STATIONS[STATIONS.length-1])}まで、${all} か所中 ${seen} か所の名所を見ました。`)}</p>
+  ovCard.innerHTML=`<p class="eyebrow">${heading}</p><h2>${ROUTE.name}</h2>
+    <p>${film||!all?from+' — '+to:L(`從${from}到${to}，一路看了 ${seen}/${all} 個景點。`,`From ${from} to ${to}, you saw ${seen} of ${all} sights.`,`${from}から${to}まで、${all} か所中 ${seen} か所の名所を見ました。`)}</p>
     <p class="sub">${L('想自己開開看？換成一般模式挑戰停車準度與時刻表吧。','Want to drive yourself? Switch to normal mode and take on the stopping and timetable challenge.','自分で運転したくなったら、通常モードで停止位置と時刻表に挑戦しよう。')}</p>
     ${typeof rideRealHTML==='function'?rideRealHTML():''}
-    <div class="btnrow"><button class="btn big" id="tourAgain" type="button">🌄 ${L('再坐一次','Ride again','もう一度乗る')}</button><button class="btn door big" id="ovGo" type="button">${L('換我來開','Drive it myself','自分で運転')}</button></div>
+    <div class="btnrow"><button class="btn big" id="tourAgain" type="button">${again}</button><button class="btn door big" id="ovGo" type="button">${L('換我來開','Drive it myself','自分で運転')}</button></div>
     <button class="btn" id="ovTitle" type="button">${L('回標題畫面','Back to title','タイトルへ')}</button>
     ${supportHTML()}
     ${typeof ghPromoHTML==='function'?ghPromoHTML('tour'):''}
@@ -232,7 +241,7 @@ function tourEnd(){
     ${typeof adHTML==='function'?adHTML('tour'):''}`;
   paintStars();
   if(typeof adFill==='function') setTimeout(adFill,400);
-  document.getElementById('tourAgain').onclick=()=>startTour(S.job?.ride);
+  document.getElementById('tourAgain').onclick=()=>startTour(ride,film);
   document.getElementById('ovGo').onclick=()=>startGame();
   document.getElementById('ovTitle').onclick=()=>{ S=fresh(); renderLever(); setPlaying(false); showOverlay('title'); };
 }

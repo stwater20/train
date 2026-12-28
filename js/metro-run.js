@@ -86,7 +86,9 @@ function showMetroLobby(){
       <label>難度<select id="metroDiff">${choices(Object.values(DIFFS),DIFF)}</select></label>
       <label>駕駛任務<select id="metroDuty"><option value="regular">各站停靠</option>
       ${jobKeys.map(k=>'<option value="'+k+'">'+serviceLabels[k]+'</option>').join('')}
-      <option value="practice">終點站停車練習</option></select></label></div>
+      <option value="practice">終點站停車練習</option>
+      <option value="trial">${trialTitle}</option></select></label></div>
+      <section id="metroTrial" hidden></section>
       <div><button id="ovGo" class="action">開始駕駛</button>
       <button class="btn" id="ovRide">${liIcon('seat')}乘客視角</button><button class="btn" id="ovTour">${liIcon('tour')}自動駕駛</button>
       <button class="btn" id="ovHelp">${liIcon('help')}操作說明</button></div>
@@ -101,9 +103,15 @@ function showMetroLobby(){
       ${first.spot?stationFeature(first):''}
       <p>${ROUTE.planned?'基隆捷運尚未通車，規劃站名可能調整。':''}場景、時刻與站距為遊戲設定。</p>
     </main><footer class="platform"><a href="${LANG_PATH[LANG]}">列車駕駛模擬器</a><a href="${url}">查看完整站序</a><a class="site-credit" href="${stUrl('metro-drive')}" target="_blank" rel="noopener">SecTools.tw</a></footer>`;
-  $('metroEnv').onchange=e=>setEnv(e.target.value);
-  $('metroDiff').onchange=e=>setDiff(e.target.value);
-  $('ovGo').onclick=()=>startGame(false,{mode:$('metroDuty').value,stop:STATIONS.length-1});
+  const previewTrial=()=>{
+    const preview=$('metroTrial');
+    preview.hidden=$('metroDuty').value!=='trial';
+    if(!preview.hidden)preview.innerHTML=trialCard();
+  };
+  $('metroEnv').onchange=e=>{setEnv(e.target.value);previewTrial();};
+  $('metroDiff').onchange=e=>{setDiff(e.target.value);previewTrial();};
+  $('metroDuty').onchange=previewTrial;
+  $('ovGo').onclick=()=>$('metroDuty').value==='trial'?startTrial():startGame(false,{mode:$('metroDuty').value,stop:STATIONS.length-1});
   $('ovExpress').onclick=zeroTrain.open;
   $('ovRide').onclick=()=>startTour(true);
   $('ovTour').onclick=()=>startTour();

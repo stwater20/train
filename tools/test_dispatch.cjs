@@ -11,12 +11,13 @@ const base=process.argv[2]||'http://127.0.0.1:8119';
   await p.goto(base+'/');
   await p.waitForSelector('.dispatch-entry');
   if(process.env.SHOTS)await p.screenshot({path:'/private/tmp/dispatchhome.jpg'});
-  await p.click('.dispatch-entry');
-  await p.waitForSelector('#points button');
-  for(const [width,height] of [[1366,850],[390,844],[844,390]]){
+  await Promise.all([p.waitForURL('**/dispatch/',{waitUntil:'domcontentloaded'}),p.click('.dispatch-entry')]);
+  await p.waitForFunction(()=>document.querySelectorAll('#points button').length===3&&document.getElementById('loading')?.hidden);
+  for(const [width,height] of [[1366,850],[390,844],[320,568],[844,390]]){
    await p.setViewportSize({width,height});
    await p.waitForFunction(()=>W===map.clientWidth&&H===map.clientHeight);
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   assert(await p.evaluate(()=>document.getElementById('play').getBoundingClientRect().bottom<=innerHeight));
    if(process.env.SHOTS)await p.screenshot({path:'/private/tmp/dispatch'+width+'.jpg',quality:95});
   }
   await p.setViewportSize({width:1280,height:816});
@@ -32,6 +33,9 @@ const base=process.argv[2]||'http://127.0.0.1:8119';
   assert.equal(await p.evaluate(()=>points[0]),1);
   await p.click('#hold');
   assert(await p.evaluate(()=>hold));
+  await p.focus('.rail-lang select');
+  await p.keyboard.press('2');
+  assert.equal(await p.evaluate(()=>points[1]),0,'select controls must not switch tracks');
   await p.click('#pause');
   const n=await p.evaluate(()=>beat);await p.waitForTimeout(150);
   assert.equal(await p.evaluate(()=>beat),n);

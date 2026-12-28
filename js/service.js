@@ -36,7 +36,13 @@ const ecoPct=ROUTE.key==='alishan'?8:25;
 const coastTarget=Math.round(END*ecoPct/100);
 const stopCount=STATIONS.length-1;
 const serviceKey=mode=>[ROUTE.key,DIFF.key,mode].join('/');
-const serviceRecords=()=>load('cabDuties',{})||{};
+function serviceRecords(){
+  const records=load('cabDuties',{});
+  for(const [key,r] of Object.entries(records)){
+    if(!Number.isInteger(r?.stars)||r.stars<0||r.stars>3||!Number.isSafeInteger(r.score))delete records[key];
+  }
+  return records;
+}
 const activeLimits=()=>S.job?.limits||LIMITS;
 const jobText={
   peak:L('載重會影響加速。停妥後依月台方向開門，每站第一次都要選對。','Extra weight changes acceleration. Choose the platform side correctly on your first try at every stop.','乗客の重さで加速が変わります。全駅で最初から正しい側のドアを開けましょう。'),
@@ -60,6 +66,98 @@ function dutiesHTML(){
     }).join('')}`;
 }
 
+// Three independent approaches share the player's chosen cab, weather and aids.
+// Short routes repeat a station as the tolerance tightens. No career XP.
+const trialTitle=L('停準三連挑戰','Three-stop challenge','停車精度チャレンジ');
+const trialStages=[3,1,.5].map((target,i)=>({target,stop:1+Math.round((stopCount-1)*i/2)}));
+function trialKey(){return [ROUTE.key+(ROUTE.extended?'+':''),TRAIN.key,DIFF.key,ENV.key].join('/');}
+function trialBest(){
+  const n=load('cabPracticeSeries',{})[trialKey()];
+  return Number.isInteger(n)&&n>=0&&n<=3?n:null;
+}
+function trialCard(results){
+  const best=trialBest();
+  const label=best==null?L('三次進站','3 approaches','全3回'):L('最佳 ','Best ','ベスト ')+best+'/3';
+  return `<span class="trial-print">
+    <span class="trial-banner">
+      ${ROUTE.metro?`<span class="trial-code">${ROUTE.badge}</span>`:`<img src="${cardPainting(ROUTE.key)}" width="88" height="57" alt="">`}
+      <span><b>${trialTitle}</b><small>${LINE_NAME} · ${label}</small></span>
+      ${results?jobStars(results.filter(r=>r.hit).length):ROUTE.metro?'':liIcon('play')}
+    </span>
+    <span class="trial-strip">${trialStages.map(({target,stop},i)=>{
+      const result=results?.[i], stamp=result?(result.hit?'hit':'miss'):'';
+      return `<span class="trial-stop ${stamp}" ${i===results?.length?'aria-current="step"':''}>
+        <span>${stName(STATIONS[stop])}</span>
+        <b>±${target} m</b>
+        ${results?`<small>${!result?'—':result.miss?L('過站','Missed','通過'):(result.hit?'✓ ':'× ')+result.error}</small>`:''}
+      </span>`;
+    }).join('')}</span>
+    ${results?'':`<span class="trial-note">${L('停穩後按開門，誤差在範圍內就得一星。練習不計入升級。','Stop and open the doors. Earn a star for each target met. Practice only, no XP.','停止後にドアを開け、許容範囲内なら星を獲得。練習のためXP対象外です。')}</span>`}
+  </span>`;
+}
+function startTrial(results=[]){
+  const stage=trialStages[results.length];
+  startGame(false,{mode:'practice',stop:stage.stop,trial:results});
+}
+function trialStatus(results){
+  return `${results.length+1}/3 · ±${trialStages[results.length].target} m`;
+}
+// Scale the ruler with the approach. The nose, not the centre of the icon,
+// is at the reported stopping point. A skipped stop has no final position.
+function stopPlot(r,target){
+  if(r.miss)return '';
+  const metres=Math.abs(r.err);
+  const range=[1,2,5,10,20].find(v=>v>=Math.max(target*1.5,metres*1.25))||20;
+  const x=(50+50*r.err/range).toFixed(3), width=100*target/range;
+  const offset=metres>target&&Number(metres.toFixed(2))===target?'>'+target:metres.toFixed(2);
+  const delta=metres<.005?L('正好停在標線','On the mark','停止位置ぴったり'):
+    L(r.err<0?'還差 ':'超出 ',r.err<0?'Short by ':'Beyond by ',r.err<0?'手前 ':'超過 ')+offset+' m';
+  return `<figure class="stop-plot" style="--nose:${x}%;--zone:${width}%">
+    <figcaption><b>${stName(STATIONS[S.next])}</b><span>${delta}</span></figcaption>
+    <div class="stop-track" aria-hidden="true">
+      <span class="stop-zone"></span>
+      <svg viewBox="0 0 64 24" width="64" height="24" fill="none">
+        <path d="M1 18H60V21H1Z" fill="#182b3a"/><g fill="#7d91a2" stroke="#172735" stroke-width="2"><circle cx="12" cy="20" r="3"/><circle cx="47" cy="20" r="3"/></g>
+        <path d="M0 2H46Q52 2 55 6L63 15V18H0" fill="#f5f5ec" stroke="#223948" stroke-width="1.5"/>
+        <path d="M1 5H45Q49 5 52 8L56 12H1" fill="#285372"/>
+        <path d="M12 4V13M23 4V13M35 4V13M43 4V13" stroke="#fff" stroke-width="2"/>
+        <path d="M0 14H61L63 16H0" fill="#eda642"/>
+      </svg>
+      <span class="stop-zero"></span><span class="stop-nose"></span>
+    </div>
+    <div class="stop-scale" aria-hidden="true"><span>−${range} m</span><b>0</b><span>+${range} m</span></div>
+  </figure>`;
+}
+
+function finishTrialStage(r,brake){
+  const previous=S.job.trial, stage=trialStages[previous.length];
+  const hit=!r.miss&&Math.abs(r.err)<=stage.target;
+  // Show enough precision to distinguish a near miss at the threshold.
+  const absolute=r.miss?0:Math.abs(r.err);
+  const shown=!hit&&Number(absolute.toFixed(2))===stage.target?'>'+stage.target:
+    (r.err<0?'−':'+')+absolute.toFixed(2);
+  const error=r.miss?'':shown+' m';
+  const results=[...previous,{hit,miss:!!r.miss,error}];
+  const score=results.filter(r=>r.hit).length, next=trialStages[results.length];
+  const best=trialBest(), improved=!next&&score>(best??-1);
+  if(improved)save('cabPracticeSeries',{...load('cabPracticeSeries',{}),[trialKey()]:score});
+  const advice=r.miss||(!hit&&r.err>0)?L('下次早一點煞車。','Brake a little earlier.','少し早めにブレーキを。'):
+    !hit?L('快到停車標時，試著鬆一檔煞車。','Ease off a notch as you near the marker.','停止位置の手前でブレーキを一段緩めましょう。'):
+    L('停得準！','On target!','目標達成！');
+  const title=next?(r.miss?L('過站','Missed stop','通過'):hit?L('達成目標','On target','目標達成'):L('超出範圍','Outside target','範囲外'))+' · '+results.length+'/3':
+    score===3?L('三次全中！','All three on target!','全3回クリア！'):L('挑戰完成','Challenge complete','チャレンジ終了')+' · '+score+'/3';
+  ovCard.innerHTML=`<p class="eyebrow">${TRAIN.name} · ${ENV.name}</p>
+    <h2>${title}</h2>
+    ${trialCard(results)}
+    ${stopPlot(r,stage.target)}
+    <p>${improved&&best!==null&&score>0?L('個人新紀錄！','Personal best! ','自己ベスト！'):''}${advice}${brake==null?'':' '+L('首次煞車','First brake','制動開始')+' · '+Math.round(brake)+' m'}</p>
+    <button class="btn door big" id="advanceTrial">${next?L('下一關','Continue','次へ')+' · '+stName(STATIONS[next.stop])+' ±'+next.target+' m':L('再次挑戰','Try again','もう一度')}</button>
+    <button class="btn" id="ovTitle">${lobbyLabel.go}</button>`;
+  $('advanceTrial').onclick=()=>startTrial(next?results:[]);
+  $('ovTitle').onclick=()=>{S=fresh();showOverlay('title');};
+  $('advanceTrial').focus({preventScroll:true});
+}
+
 const traBoardTip=L(
   '進站前看左側白底藍字的站名牌。「5 吉安」表示距吉安站月台尾 500 公尺，每隔 100 公尺倒數到 1。駕駛台顯示的是到停車位置的距離。',
   'Read the blue numbers on the white boards to your left. “5 吉安” means 500 m to the near end of the Ji’an platform. The numbers count down to 1 every 100 m. The cab shows the distance to the stopping mark.',
@@ -68,16 +166,18 @@ let practiceFromBoards=TRA_LINE;
 function practiceHTML(){
   const best=load('cabPractice',{})||{};
   const distanceLabel=TRA_LINE?L('距停車點 ','To stop mark · ','停止位置まで '):'';
-  return `<p>${L('選一座車站，直接從進站前開始。停妥後按開門，查看煞車點、誤差和個人紀錄。練習不計入正式成績。','Choose a station to start on approach. Open the doors after stopping to review your braking point, error and best. Practice is scored separately.','駅を選ぶと手前から練習開始。停車後にドアを開けて、ブレーキ開始位置、誤差とベストを確認。通常の成績には含まれません。')}</p>
+  return `<button type="button" class="trial-start">${trialCard()}</button>
+    <p>${L('選一座車站，直接從進站前開始。停妥後按開門，查看煞車點、誤差和個人紀錄。練習不計入正式成績。','Choose a station to start on approach. Open the doors after stopping to review your braking point, error and best. Practice is scored separately.','駅を選ぶと手前から練習開始。停車後にドアを開けて、ブレーキ開始位置、誤差とベストを確認。通常の成績には含まれません。')}</p>
     ${TRA_LINE?`<label class="toggle"><input type="checkbox" id="practiceFromBoards"${practiceFromBoards?' checked':''}> ${L('從「5」號牌前開始練習','Start before the “5” board','「5」の標識の手前から練習する')}</label>`:''}
     ${STATIONS.slice(1).map((st,i)=>{
       const pb=best[practiceKey(i+1)];
       return `<button type="button" class="service-choice" data-practice="${i+1}"><span>
         <b>${stName(st)}</b><small>${distanceLabel}<span data-distance>${approachDistance(i+1)}</span> m · ${platformName(st)}
-        ${pb!=null?' · '+L('最佳 ','Best ','ベスト ')+pb.toFixed(2)+' m':''}</small></span>${liIcon('play')}</button>`;
+        ${Number.isFinite(pb)?' · '+L('最佳 ','Best ','ベスト ')+pb.toFixed(2)+' m':''}</small></span>${liIcon('play')}</button>`;
     }).join('')}`;
 }
 function bindServiceDialog(area,dialog){
+  area.querySelector('.trial-start')?.addEventListener('click',()=>{dialog.close();startTrial();});
   const boards=area.querySelector('#practiceFromBoards');
   if(boards)boards.onchange=()=>{
     practiceFromBoards=boards.checked;
@@ -113,6 +213,7 @@ function beginService(options){
     violations:[],wrong:[],confirmed:0,brakeAt:null,limits:S.express?[]:mode==='works'?[...LIMITS,...workZones].sort((a,b)=>a.s-b.s):LIMITS};
   S.practice=mode==='practice';
   if(S.practice){
+    S.job.trial=options.trial;
     const d=approachDistance(options.stop);
     S.next=options.stop;
     const st=STATIONS[S.next];
@@ -198,7 +299,7 @@ function serviceProgress(){
 function serviceHud(note=''){
   const j=S.job;
   if(!j || S.tour || S.phase!=='run') return;
-  const label=S.incident?runBook.names[S.incident.event]:serviceLabels[j.mode]||L('一般班次','Local','通常運転');
+  const label=j.trial?trialStatus(j.trial):S.incident?runBook.names[S.incident.event]:serviceLabels[j.mode]||L('一般班次','Local','通常運転');
   const status=S.doors?'−'+j.exchange.off+' / +'+j.exchange.on+' · '+Math.ceil(S.dwell)+' s':S.incident?runBook.status():serviceProgress();
   const comfort=serviceLabels.comfort+' '+Math.round(S.comfort??100);
   const loadText=serviceLabels.aboard+' '+onboard();
@@ -229,6 +330,7 @@ function finishService(){
 function serviceSummary(){
   const j=S.job;
   if(!j || S.tour) return '';
+  if(j.trial)return trialCard(j.trial);
   const result=j.result;
   const objective=jobText[j.mode];
   const goals=[L('全站停靠','All stops','全駅停車'),serviceLabels[j.mode],L('各站 ±3 m','All within 3 m','全駅 ±3 m')];
@@ -241,7 +343,7 @@ function serviceSummary(){
 }
 function endPractice(){
   const r=S.log.at(-1), i=S.next, key=practiceKey(i);
-  const book=load('cabPractice',{})||{}, prev=book[key];
+  const book=load('cabPractice',{})||{}, prev=Number.isFinite(book[key])?book[key]:null;
   if(!r.miss && (prev==null||Math.abs(r.err)<prev)){ book[key]=Math.abs(r.err); save('cabPractice',book); }
   const msg=r.miss||r.err>1?L('下次早一點煞車，接近月台時留意剩餘距離。','Start braking earlier and watch the remaining distance.','次は早めにブレーキをかけて、残り距離を確認。'):
     r.err < -1?L('停得太早，接近停車標前試著放鬆一檔。','You stopped short. Ease off a notch near the marker.','手前で停止。目標に近づいたらブレーキを一段緩めましょう。'):
@@ -249,11 +351,13 @@ function endPractice(){
   const brake=S.job.brakeAt;
   S.phase='practiceEnd'; setPlaying(false); cueClear();
   ov.classList.remove('is-title'); ov.hidden=false; curOv='practiceEnd'; ovCard.className='card'; ov.scrollTop=0;
+  if(S.job.trial)return finishTrialStage(r,brake);
   ovCard.innerHTML=`<p class="eyebrow">${serviceLabels.practice} · ${stName(STATIONS[i])}</p>
     <h2>${r.miss?L('過站','Missed stop','通過'):trWord(r.rank)+'　'+fmtErr(r.err)}</h2>
+    ${stopPlot(r,.5)}
     <p>${!r.miss&&Math.abs(r.err)<=.5?L('完美停靠！試著在下一站重現這次操作。','Perfect. Try matching this at another stop.','完璧です。次の駅でも挑戦しましょう。'):msg}</p>
     <div class="trip-report"><div><span>${L('首次煞車','First brake','制動開始')} <b>${brake==null?'—':Math.round(brake)+' m'}</b></span>
-    <span>${L('最佳誤差','Best error','最小誤差')} <b>${book[key]==null?'—':book[key].toFixed(2)+' m'}</b></span></div></div>
+    <span>${L('最佳誤差','Best error','最小誤差')} <b>${!Number.isFinite(book[key])?'—':book[key].toFixed(2)+' m'}</b></span></div></div>
     <button class="btn door big" id="repeatPractice">${L('再練一次','Retry','もう一度')}</button>
     ${i<stopCount?`<button class="btn" id="nextPractice">${L('下一站','Next','次の駅')} · ${stName(STATIONS[i+1])}</button>`:''}
     <button class="btn" id="ovTitle">${lobbyLabel.go}</button>

@@ -105,6 +105,8 @@ if(typeof document!=='undefined') (async function(){
   let selected='',picked='',legs=[];
   const route=japanRouter(network);
   const map=japanMap(network,name,chooseStation);
+  const routeHeading=page.from&&page.to&&document.querySelector('.plan h1');
+  const defaultHeading=routeHeading&&routeHeading.textContent;
   function closePin(){
     picked=''; $('pin').hidden=true;map.pick('');
   }
@@ -138,6 +140,7 @@ if(typeof document!=='undefined') (async function(){
     const other=key==='from'?'to':'from';
     if($(other).dataset.id)search();
     else{
+      discardTrip();
       resetView('',id);
       if(document.body.classList.contains('expanded'))return;
       if(key==='from'&&!matchMedia('(pointer:coarse)').matches)$('to').focus({preventScroll:true});
@@ -156,17 +159,17 @@ if(typeof document!=='undefined') (async function(){
     }
     input.onfocus=()=>{input.select();display();};
     input.onclick=()=>{if(list.hidden)display();};
-    input.oninput=()=>{input.dataset.id='';display();};
+    input.oninput=()=>{input.dataset.id='';discardTrip();fail('');display();};
     input.onkeydown=e=>{
       if(e.isComposing)return;
       if(e.key==='Escape')closeOptions(input);
-      if(e.key==='Enter'&&!list.hidden&&choices.length){
+      if(e.key==='Enter'&&!list.hidden&&choices.length&&(cursor>=0||normalize(input.value))){
         e.preventDefault();set(key,choices[Math.max(0,cursor)],true);return;
       }
       if(!['ArrowDown','ArrowUp'].includes(e.key))return;
       e.preventDefault();if(list.hidden)display();
       if(!choices.length)return;
-      cursor=(cursor+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length;
+      cursor=cursor<0&&e.key==='ArrowUp'?choices.length-1:(cursor+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length;
       for(let i=0;i<choices.length;i++)list.children[i].setAttribute('aria-selected',String(i===cursor));
       input.setAttribute('aria-activedescendant',key+'-'+cursor);
       list.children[cursor].scrollIntoView({block:'nearest'});
@@ -180,12 +183,22 @@ if(typeof document!=='undefined') (async function(){
   }
   function resetView(k,focus){
     selected=k;legs=[];closePin();fail('');
+    if(routeHeading)routeHeading.textContent=defaultHeading;
     $('filter').value=k;
     $('results').replaceChildren();$('context').hidden=false;
     $('caption').hidden=!k;
     if(k)$('caption').innerHTML='<a href="'+lineURL(k)+'">'+lineName(k)+' · '+t('查看各站','All stops','駅一覧')+'</a>';
     map.show(selected,legs,focus);
     if(focus)chooseStation(focus);
+  }
+  // A changed endpoint must never leave the previous trip on the map or in a shared URL.
+  function discardTrip(){
+    const path=new URL(location.href);
+    if(!legs.length&&!path.searchParams.has('from')&&!path.searchParams.has('to'))return;
+    resetView('','');
+    for(const key of ['from','to','mode'])path.searchParams.delete(key);
+    if(page.from&&page.to)path.searchParams.set('line','all');
+    history.replaceState(null,'',path);
   }
   function locationFor(a,b){
     let path=trips.some(([s,e])=>a===s&&b===e)?base+'route/'+a+'-to-'+b+'/':base+'?from='+a+'&to='+b;
@@ -206,12 +219,12 @@ if(typeof document!=='undefined') (async function(){
   }
   function search(update=true){
     for(const key of ['from','to']){
-      const id=$(key).dataset.id||($(key).value.trim()&&matches($(key).value)[0]);
-      if(!id){fail(t('請從清單選擇起點與終點。','Choose both stations from the list.','出発駅と到着駅を候補から選択してください。'));return;}
+      const id=$(key).dataset.id||(normalize($(key).value)&&matches($(key).value)[0]);
+      if(!id){discardTrip();closeOptions($(key));fail(t('請從清單選擇起點與終點。','Choose both stations from the list.','出発駅と到着駅を候補から選択してください。'));return;}
       set(key,id);
     }
     const a=$('from').dataset.id,b=$('to').dataset.id;
-    if(a===b){fail(t('請選兩個不同的車站。','Choose two different stations.','異なる2駅をお選びください。'));return;}
+    if(a===b){discardTrip();fail(t('請選兩個不同的車站。','Choose two different stations.','異なる2駅をお選びください。'));return;}
     const next=route(a,b,$('priority').value);
     if(update){
       const path=new URL(location.href);
@@ -226,14 +239,28 @@ if(typeof document!=='undefined') (async function(){
       fail(t('這個條件下找不到路線。可改選少轉乘。','No route with this filter. Try fewer transfers.','この条件では経路がありません。乗換が少ない条件をお試しください。'));return;
     }
     legs=next;
+    if(routeHeading)routeHeading.textContent=name(a)+' → '+name(b);
     const riding=legs.filter(l=>l[0].key!=='walk');
     const changes=Math.max(0,riding.length-1);
+    const stops=riding.reduce((sum,group)=>sum+group.length,0);
+    const distance=stops?t(stops+' 站',stops+(stops===1?' stop':' stops'),stops+' 駅'):'';
+    const transfers=changes?t('轉乘 '+changes+' 次',changes+(changes===1?' transfer':' transfers'),'乗換 '+changes+' 回'):
+      riding.length?t('免轉乘','No transfers','乗換なし'):t('步行','Walk','徒歩');
+    const summary=[distance,transfers,stops&&riding.length<legs.length?t('含步行','Walk included','徒歩あり'):''].filter(Boolean).join(' · ');
     const direct=Object.keys(drives).filter(k=>riding.some(l=>l[0].key===k));
-    $('results').innerHTML='<h2>'+name(a)+' → '+name(b)+'</h2><strong>'+t('轉乘 '+changes+' 次',changes+(changes===1?' transfer':' transfers'),'乗り換え '+changes+' 回')+'</strong>'+
+    $('results').innerHTML='<h2>'+name(a)+' → '+name(b)+'</h2><div class="trip-summary"><strong>'+summary+'</strong>'+
+      '<button id="trip-share">'+t('分享','Share','共有')+'</button><button id="trip-clear">'+t('清除','Clear','クリア')+'</button></div>'+
       legs.map(describe).join('')+direct.map(play).join('');
+    $('trip-share').onclick=()=>window.railShare(name(a)+' → '+name(b),locationFor(a,b));
+    $('trip-clear').onclick=()=>{
+      set('from','');set('to','');discardTrip();
+      $('planner').scrollIntoView({block:'nearest'});
+      if(!matchMedia('(pointer:coarse)').matches)$('from').focus({preventScroll:true});
+    };
     $('context').hidden=true;
     map.show('',legs,'');
     if(update){
+      $('from').blur();$('to').blur();
       if(document.body.classList.contains('expanded'))toggleExpand();
       if(matchMedia('(max-width:760px)').matches)document.querySelector('.carto').scrollIntoView({block:'start'});
     }
@@ -241,9 +268,12 @@ if(typeof document!=='undefined') (async function(){
   $('planner').onsubmit=e=>{e.preventDefault();search();};
   $('priority').onchange=()=>{if($('from').dataset.id&&$('to').dataset.id)search();};
   $('swap').onclick=()=>{
-    const a=$('from').dataset.id,b=$('to').dataset.id;
-    set('from',b);set('to',a);
-    if(a&&b)search();
+    const a=$('from'),b=$('to');
+    [a.value,b.value]=[b.value,a.value];
+    [a.dataset.id,b.dataset.id]=[b.dataset.id,a.dataset.id];
+    closeOptions(a);closeOptions(b);fail('');
+    if(a.value&&b.value)search();
+    else discardTrip();
   };
   $('filter').onchange=()=>{
     resetView($('filter').value,'');
@@ -256,10 +286,12 @@ if(typeof document!=='undefined') (async function(){
     const path=picked?base+'station/'+picked+'/':a?locationFor(a,b):selected?lineURL(selected):base;
     window.railShare(picked?name(picked):a?name(a)+' → '+name(b):selected?lineName(selected):document.title,path);
   };
+  const expandLabel=$('expand').getAttribute('aria-label');
   function toggleExpand(){
     const big=document.body.classList.toggle('expanded');
     $('expand').setAttribute('aria-pressed',String(big));
-    $('expand').title=big?t('返回','Return','戻る'):$('expand').ariaLabel;
+    $('expand').title=big?t('返回','Return','戻る'):expandLabel;
+    $('expand').setAttribute('aria-label',$('expand').title);
     requestAnimationFrame(map.fit);
   }
   $('expand').onclick=toggleExpand;
@@ -267,7 +299,7 @@ if(typeof document!=='undefined') (async function(){
   $('plus').onclick=()=>map.zoom(1.5);
   $('minus').onclick=()=>map.zoom(1/1.5);
   $('fit').onclick=map.fit;
-  for(const key of ['from','to'])set(key,known(query.get(key)||page[key]));
+  for(const key of ['from','to'])set(key,known(query.get(key)||(query.has('line')?'':page[key])));
   if(['stops','local'].includes(query.get('mode')))$('priority').value=query.get('mode');
   const filter=query.get('line')||page.line;
   resetView(Object.hasOwn(lines,filter)?filter:'',query.has('line')?'':page.focus);
@@ -459,7 +491,10 @@ function japanMap({lines,stations,land},name,select){
     select(byLabel?.id||(point?.[1]<16?point[0]:''));
   };
   canvas.onpointercancel=e=>touches.delete(e.pointerId);
-  canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0018),e.offsetX,e.offsetY);};
+  canvas.onwheel=e=>{
+    if(!document.body.classList.contains('expanded')&&!e.ctrlKey&&!e.metaKey)return;
+    e.preventDefault();zoom(Math.exp(-e.deltaY*.0018),e.offsetX,e.offsetY);
+  };
   canvas.onkeydown=e=>{
     if(e.key==='+'||e.key==='-')zoom(e.key==='+'?1.4:1/1.4);
     else if(e.key==='Home')fit();

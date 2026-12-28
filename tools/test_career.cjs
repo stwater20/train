@@ -59,6 +59,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
    save('cabStamps',{'花蓮':Date.now()});
    const day=Math.floor((Date.now()+28800000)/86400000);
    save('cabDutyDays',[day-2,day-1,day]);
+   save('cabPracticeSeries',{'hualien+/emu800/pro/morning':3,'metro-r-R08-R11/c381/easy/morning':2});
    save('cabPrecision_hualien+_pro',[
      {train:'emu800',day:day-1,error:.5,comfort:95},
      {train:'emu900',day,error:.5,comfort:80}]);
@@ -81,11 +82,14 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
  assert.match(await page.innerText('.save-panel'),/行車回放與攝影圖鑑縮圖/);
  // Reject invalid local data before it can be exported. The same validation
  // runs after decryption and again before storage replacement.
- for(const bad of ['future','duplicate','tooManyDays','wrongTrain','comfort','error','ranking','extra','tooManyScores']){
+ for(const bad of ['trialScore','trialTrain','future','duplicate','tooManyDays','wrongTrain','comfort','error','ranking','extra','tooManyScores']){
    await page.evaluate(bad=>{
      const days=load('cabDutyDays',[]),key='cabPrecision_hualien+_pro',rows=load(key,[]);
      const today=days.at(-1);
-     window.restoreFixture=()=>{save('cabDutyDays',days);save(key,rows);};
+     const trials=load('cabPracticeSeries',{});
+     window.restoreFixture=()=>{save('cabDutyDays',days);save(key,rows);save('cabPracticeSeries',trials);};
+     if(bad==='trialScore') save('cabPracticeSeries',{'hualien/emu800/easy/morning':4});
+     if(bad==='trialTrain') save('cabPracticeSeries',{'hualien/t700/easy/morning':1});
      if(bad==='future')save('cabDutyDays',[today+1]);
      if(bad==='duplicate')save('cabDutyDays',[today,today]);
      if(bad==='tooManyDays')save('cabDutyDays',Array.from({length:367},(_,i)=>today-366+i));
@@ -121,7 +125,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
  await check(corrupt,passwd,false);
  await check(bytes,passwd+'x',false);
  await check(bytes,passwd,true);
- assert.match(await page.innerText('.verify-save p'),/3 天勤務 · 3 筆停車榜紀錄/);
+ assert.match(await page.innerText('.verify-save p'),/3 天勤務 · 3 筆停車榜紀錄 · 2 筆三連挑戰/);
  await page.click('.save-cancel');
  assert.equal(await page.evaluate(()=>load('cabXP',0)),17);
  await check(bytes,passwd,true);
@@ -148,6 +152,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
  await check(bytes,passwd,true);
  await Promise.all([page.waitForEvent('domcontentloaded'),page.click('.save-confirm')]);
  await page.waitForSelector('.career-link');
+ assert.deepEqual(await page.evaluate(()=>load('cabPracticeSeries',{})),{'hualien+/emu800/pro/morning':3,'metro-r-R08-R11/c381/easy/morning':2});
  assert(await page.evaluate(()=>load('cabXP',0)===1500&&load('cabRuns',0)===2&&load('cabTours',{}).haneda&&!load('cabSfx',true)));
  assert.deepEqual(await page.evaluate(()=>[
    runBook.streak(),load('cabPrecision_hualien+_pro',[]).map(r=>r.train),load('cabPrecision_thsr_easy',[])[0]?.error,

@@ -22,11 +22,14 @@ const scenic=(()=>{
       overlay.classList.add('quiet');
     },3400);
   }
+  function syncPauseButton(){
+    $('filmPause').textContent=S.paused?L('播放','Play','再生'):L('暫停','Pause','一時停止');
+  }
   function pause(){
     S.paused=!S.paused;
     music.pause(S.paused);
     hooks.onPause?.(S.paused);
-    $('filmPause').textContent=S.paused?L('播放','Play','再生'):L('暫停','Pause','一時停止');
+    syncPauseButton();
     show();
   }
   function angle(i){
@@ -55,13 +58,21 @@ const scenic=(()=>{
     if(ENV.key===key||!allowedWeather(ROUTE).includes(key))return;
     ENV=ENVS[key];BASE_CLOCK=ENV.clock;applyEnv();
   }
+  function syncLeg(){
+    if(hooks.replay||!STATIONS[S.next])return;
+    const i=S.next-1;
+    $('filmStation').value=String(i);
+    $('filmLeg').textContent=stName(STATIONS[i])+' — '+stName(STATIONS[S.next]);
+    $('filmPrev').disabled=i===0;
+    $('filmNextStop').disabled=S.next>=STATIONS.length-1;
+  }
   function jump(i,site){
-    if(hooks.replay)return;
-    const st=STATIONS[i];
+    if(hooks.replay||!STATIONS[i]||!STATIONS[i+1])return;
+    const st=STATIONS[i],paused=S.paused;
     // Only start between stations for an explicitly requested trackside view.
     const pos=site?Math.max(st.pos,site.pos-95):st.pos;
     S=fresh();
-    Object.assign(S,{film:true,excerpt:true,phase:'run',tour:true,next:i+1,t:st.dep,pos,lead:null,sig:signalAhead(pos,null)});
+    Object.assign(S,{film:true,filmOrigin:site?.name||stName(st),excerpt:true,paused,phase:'run',tour:true,next:i+1,t:st.dep,pos,lead:null,sig:signalAhead(pos,null)});
     tourSeen={};beginService({mode:'tour'});driveStart();extrasStart();
     if(site){
       S.v=Math.min(currentLimit()*.22,Math.sqrt((STATIONS[i+1].pos-pos)*.58),22);
@@ -69,8 +80,8 @@ const scenic=(()=>{
       S.t+=(STATIONS[i+1].arr-st.dep)*(pos-st.pos)/(STATIONS[i+1].pos-st.pos);
       angle(6);
     }
-    anchor=site||null;elapsed=0;music.pause(false);
-    $('filmPause').textContent=L('暫停','Pause','一時停止');
+    anchor=site||null;elapsed=0;
+    syncLeg();
     show();
   }
   function initPanel(){
@@ -94,6 +105,12 @@ const scenic=(()=>{
         <small id="filmSyncHint"></small>
       </div>
       <div id="filmTrip">
+        <div id="filmLeg" role="status"></div>
+        <div id="filmSeek" role="group" aria-label="${L('切換區間','Change section','区間を選ぶ')}">
+          <button type="button" id="filmPrev">${L('上一段','Previous','前の区間')}</button>
+          <button type="button" id="filmRestart">${L('重播這段','Restart','区間再生')}</button>
+          <button type="button" id="filmNextStop">${L('下一段','Next','次の区間')}</button>
+        </div>
         <label id="filmFrom">${L('出發站','Start at','出発駅')}</label>
         <label>${L('定點觀賞','Watch from','撮影地')}<select id="filmSite"></select></label>
         <label>${L('時段與天氣','Time & weather','時間・天候')}<select id="filmWeather"></select></label>
@@ -139,7 +156,11 @@ const scenic=(()=>{
       if(now)beat={id:now.id,bpm:+$('filmBpm').value,offset:now.time,phrase:0,last:now.time};
       $('filmSyncHint').textContent=now?L('已設為第一拍。','Downbeat set.','拍を合わせました。'):L('先播放原聲或 YouTube。','Play a score or YouTube first.','先に音楽を再生してください。');
     };
+    $('filmPrev').onclick=()=>jump(S.next-2);
+    $('filmRestart').onclick=()=>jump(S.next-1);
+    $('filmNextStop').onclick=()=>jump(S.next);
     $('filmSite').onchange=e=>{
+      if(e.target.value==='')return;
       const site=sites[+e.target.value];
       if(site)jump(STATIONS.findIndex(st=>st.pos>site.pos)-1,site);
       e.target.selectedIndex=0;setPanel(false);
@@ -183,6 +204,7 @@ const scenic=(()=>{
     window.addEventListener('keydown',e=>{
       if(!S.film||e.ctrlKey||e.metaKey||e.altKey||$('photoModal'))return;
       e.stopImmediatePropagation();show();
+      if(e.key==='Escape'&&e.repeat){e.preventDefault();return;}
       if(e.key==='Escape'&&music.dismiss()){e.preventDefault();return;}
       if(e.key==='Escape'&&!panel.hidden){e.preventDefault();$('filmDone').click();return;}
       if(e.target.closest?.('.run-reel')){
@@ -258,9 +280,10 @@ const scenic=(()=>{
       music.restore(ticket.score);
     }
     $('filmRate').textContent=tourSpeed+'×';
-    $('filmPause').textContent=S.paused?L('播放','Play','再生'):L('暫停','Pause','一時停止');
+    syncPauseButton();
     $('filmTrip').hidden=$('filmStation').hidden=!!hooks.replay;
-    $('filmStation').value=String(S.next-1);
+    syncLeg();
+    panel.scrollTop=0;
     $('filmSync').checked=!quiet()&&ticket?.sync!==false;
     $('filmSync').disabled=quiet();
     $('filmSync').onchange();
@@ -430,7 +453,7 @@ const scenic=(()=>{
     if(!st)return;
     const text=shot===6&&anchor?.name?anchor.name:stName(STATIONS[S.next-1])+'　—　'+stName(st);
     if($('filmTo').textContent!==text)$('filmTo').textContent=text;
-    if($('filmStation').value!==String(S.next-1))$('filmStation').value=String(S.next-1);
+    if(!hooks.replay&&$('filmStation').value!==String(S.next-1))syncLeg();
   }
   return {begin,end,view,pause,advance};
 })();

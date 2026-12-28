@@ -92,6 +92,7 @@
 .live .segs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;flex-shrink:0}
 .live .segs .seg{flex:1 1 auto;margin:0}
 .live .segs .seg button{padding:0 8px;height:32px;white-space:nowrap}
+.live:lang(en) .segs .seg button{flex:1 1 auto;padding-inline:4px;font-size:12px}
 .live .blist li.gone{opacity:1;color:var(--muted)}
 .live .blist li.gone .dot{opacity:.6}
 .live #bList li.gone :is(time,.bt small){color:var(--muted)}
@@ -239,6 +240,24 @@
 @media(max-height:500px) and (min-width:460px) and (max-width:760px){
   .live #mapActions{top:74px;right:80px;bottom:auto;left:auto;flex-direction:column;align-items:flex-end}
   .live .zoom,.live main:has(#nearPanel:not([hidden])) .zoom{top:74px;right:8px;bottom:auto;flex-direction:column}
+}
+/* 統一搜尋。觸控鍵盤打開後由 visualViewport 計算清單可用高度。 */
+.live #find .clear-search{display:none;width:34px;height:34px;padding:0;place-items:center;color:var(--muted);background:none;font:22px/1 system-ui}
+.live #q:not(:placeholder-shown)+.clear-search{display:grid}
+.live #find .clear-search:hover,.live #find .clear-search:focus-visible{background:var(--glass-4);color:var(--ink)}
+.live #matches .search-hint{margin:0;padding:8px 10px;color:var(--muted);font-size:13px;line-height:1.55}
+.live #matches .route span:first-child{background:#276754}
+.live #matches .service{padding-block:8px;font-variant-numeric:tabular-nums;grid-template-columns:auto minmax(72px,.8fr) minmax(0,1.2fr)}
+.live #matches .service span:last-child{max-width:none;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.live #matches .service small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.live #matches .service .late{color:var(--bad);font-weight:700}
+.live #matches .service .ontime{color:var(--ok)}
+@media(max-width:580px){
+  .live #find .clear-search{width:38px;height:38px;margin-right:-2px}
+}
+@media(max-width:359px){
+  .live:lang(en) .compare button{padding-inline:6px}
+  .live:lang(en) .compare b{gap:3px}
 }
 /* 有錨定廣告時地圖區縮短，高度由 js/live.js 的 yieldToAd() 量 */
 .live.has-ad:not(.is-film) main{height:max(320px,calc(100svh - var(--ad)));min-height:0}

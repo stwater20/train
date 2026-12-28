@@ -10,7 +10,7 @@ from metro_spots import SPOTS
 from metro_fares import build_fares, ORDER as FARE_STOPS, DATA as TRTC
 from metro_map import scripts as map_scripts, timing
 
-VERSION = '2026122707'
+VERSION = '2026122801'
 SCENE_VERSION = '2026121706'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator', 'ja':'台北・新北・基隆・桃園のMRT路線案内'}
 BY_NAME = {n:[] for n in NOTES}
@@ -446,7 +446,7 @@ def build_metro(root, site, src):
     driver = re.sub(r'<!--RAILMAP-->.*?<!--/RAILMAP-->\n', '', driver, flags=re.S)
     driver = driver.replace('<!--FORCE-->',f'''
 <script src="/js/metro-network.js?v={VERSION}"></script>
-<script src="/js/metro-run.js?v=2026122213"></script>
+<script src="/js/metro-run.js?v=2026122801"></script>
 <script src="/js/metro-platform.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-scene.js?v={SCENE_VERSION}"></script>''')
     driver = driver.replace('<body>',f'<body>\n<template id="metro-scene">{ART}</template>')

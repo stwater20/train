@@ -63,7 +63,8 @@ function sync(){
   });
   if(!q.children.length)q.textContent='已發完';
   $('hold').disabled=sent>=orders.length;
-  $('hold').textContent=hold?'恢復發車':'暫停發車';
+  const dispatchLabel={en:['Hold','Release'],ja:['発車待ち','発車再開']}[document.documentElement.lang]||['暫停發車','恢復發車'];
+  $('hold').textContent=dispatchLabel[Number(hold)];
   $('hold').setAttribute('aria-pressed',hold);
   buttons.forEach(({point,key},i)=>{
     const path=i===0?['上線 AB','下線 CD'][points[i]]:letters[(i-1)*2+points[i]]+' 站';
@@ -184,13 +185,14 @@ $('sound').onclick=()=>{
 document.querySelectorAll('.choices button').forEach((b,i)=>b.onclick=()=>{stage=i;reset()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 document.addEventListener('keydown',e=>{
-  if(e.target===$('track')||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.target.matches?.('select,input,textarea')||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
   if($('modal').open){
     if(e.key.toLowerCase()==='p'&&mode==='paused')$('modal').close('resume');
     return;
   }
   if(mode!=='run')return;
-  if('123'.includes(e.key))flip(+e.key-1);
+  if(e.code==='Space'&&e.target.matches?.('button:focus-visible'))return;
+  if(['1','2','3'].includes(e.key))flip(+e.key-1);
   else if(e.code==='Space')$('hold').click();
   else if(e.key.toLowerCase()==='p'||e.key==='Escape')pause();
   else return;

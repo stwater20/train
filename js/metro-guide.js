@@ -222,7 +222,8 @@ function changeMinutes(name){
 
 // 機捷普通車班距約 15 分，台北車站的月台也離捷運站遠。上車多算這段，免得市區短程都叫人改搭機捷，
 // 往三重、新莊、迴龍也才有官方票價與時間可以看。直達車仍列在「少轉乘」，往機場的搭法不受影響
-const AIRPORT_WAIT=960;
+// 排序時也把轉至機捷月台的步行列入成本。這個估值只用來比較搭法，沒有逐站時刻就不顯示分鐘。
+const AIRPORT_WAIT=960+240;
 // 從一站到每一站的搭法。board：每搭一段車多算的秒數（候車與找月台），數字大就會少轉乘
 function tripsFrom(graph,origin,destination,board=240){
   const open=new Set([origin]), costs=new Map([[origin,0]]), trips=new Map([[origin,[]]]);
@@ -432,7 +433,7 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
   }
   function mark(){
     [...list.children].forEach((row,i)=>{ row.setAttribute('aria-selected',i===active); if(i===active) row.scrollIntoView({block:'nearest'}); });
-    if(active<0) field.removeAttribute('aria-activedescendant'); else field.setAttribute('aria-activedescendant','choice-'+active);
+    if(active<0||list.hidden) field.removeAttribute('aria-activedescendant'); else field.setAttribute('aria-activedescendant','choice-'+active);
   }
   function close(){
     list.hidden=true;
@@ -449,7 +450,7 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
     input.value=place.name;
     close();
     if(next.value){ input.blur(); return run(); }
-    if(hub){ start(place); tell(); }
+    if(hub&&input===from){ start(place); tell(); address(); }
     // 手機上直接點地圖比較快，不要跳出鍵盤
     if(hub&&!matchMedia('(hover:hover)').matches) input.blur(); else next.focus();
   }
@@ -457,11 +458,14 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
   function reset(){ to.value=''; wipe(); tell(); address(); }
   for(const input of [from,to]){
     input.onfocus=()=>{ input.select(); choices(input); };
-    input.oninput=()=>{ if(result.childElementCount){ wipe(); if(hub) tell(); } choices(input,true); };
+    input.oninput=()=>{ if(result.childElementCount){ wipe(); if(hub){ tell(); address(); } } choices(input,true); };
     input.onblur=()=>{
       close();
       const place=exactPlace(input.value,true);
-      if(place) input.value=place.name;
+      if(place){
+        input.value=place.name;
+        if(hub&&input===from&&place!==here&&!to.value){ start(place); tell(); address(); }
+      }
       else if(hub&&input===from) from.value=here.name;
     };
     input.onkeydown=e=>{
@@ -469,7 +473,10 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){
         e.preventDefault();
         if(list.hidden) choices(input);
-        else if(options.length){ active=(active+(e.key==='ArrowDown'?1:-1)+options.length)%options.length; mark(); }
+        if(!list.hidden&&options.length){
+          active=active<0&&e.key==='ArrowUp'?options.length-1:(active+(e.key==='ArrowDown'?1:-1)+options.length)%options.length;
+          mark();
+        }
       }else if(e.key==='Escape'){ if(!list.hidden) e.preventDefault(); close(); }
       else if(e.key==='Enter'){
         const place=!list.hidden&&options[active]||exactPlace(input.value,true);
@@ -480,29 +487,30 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
   planner.querySelector('.swap').onclick=()=>{
     if(hub&&!to.value) return to.focus();
     [from.value,to.value]=[to.value,from.value];
-    if(from.value&&to.value) run();
+    if(from.value&&to.value) run(undefined,result.querySelector('.trip-tabs [aria-pressed=true]')?.dataset.mode);
   };
-  function message(text){ wipe(); result.append(el('p','plan-msg',text)); if(hub) tell(); }
-  function run(scroll){
+  function message(text){ wipe(); result.append(el('p','plan-msg',text)); if(hub){ tell(); address(); } }
+  function run(scroll,mode){
     const a=exactPlace(from.value,true), b=exactPlace(to.value,true);
     if(!a||!b) return message(say('請選擇營運中的捷運站。','Choose two stations that are in service.','営業中の駅を選択してください。'));
     from.value=a.name; to.value=b.name;
     if(a===b) return hub?about(a):message(say('起點與終點相同。','Start and destination are the same.','出発駅と到着駅が同じです。'));
     if(hub) start(a);
     const best=planMetro(metroNetwork(),a.name,b.name), direct=planMetro(metroNetwork(),a.name,b.name,2400);
-    const trips=[[say('建議','Suggested','おすすめ'),best]];
-    if(direct.filter(l=>l.key).length<best.filter(l=>l.key).length) trips.push([say('少轉乘','Fewer changes','乗換少なめ'),direct]);
+    const trips=[[say('建議','Suggested','おすすめ'),best,'best']];
+    if(direct.filter(l=>l.key).length<best.filter(l=>l.key).length) trips.push([say('少轉乘','Fewer changes','乗換少なめ'),direct,'few']);
     // 夜深了：建議的搭法趕不上時，先給還到得了的走法
     const {at}=taipeiNow(), usual=trips.map(([,t])=>latestFor(t));
     if(usual[0]!=null&&usual[0]<at&&!allNight(best)){
       const late=lastTrip(a.name,b.name);
       if(usual[1]>=at) trips.reverse();
-      else if(late.by>=at) trips.unshift([say('還趕得上','Still running','まだ間に合う'),late.trip]);
+      else if(late.by>=at) trips.unshift([say('還趕得上','Still running','まだ間に合う'),late.trip,'late']);
     }
     store.set('metroRecent',[[a.id,b.id],...store.get('metroRecent').filter(r=>r[0]!==a.id||r[1]!==b.id)].slice(0,5));
     result.classList.remove('open');
-    draw(trips,0,a,b);
-    address({from:a.id,to:b.id});
+    if(hub) suggest();
+    // 末班車前後會重新排序，用穩定代號還原分享的搭法，沒這個選項才用預設。
+    draw(trips,Math.max(0,trips.findIndex(t=>t[2]===mode)),a,b);
     if(!hub&&scroll!==false&&(scroll||innerWidth<860)) result.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'});
   }
   function stationLink(code){
@@ -537,7 +545,7 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
       late.fill=()=>{
         const {state,text,more}=allNight(trip)?{state:'',text:say('跨年夜整晚有車','Trains all night (New Year’s Eve)','大晦日は終夜運転')}:lastCall(by,legEnds(trip[0]).first,trip.length>1);
         late.className='late '+state;
-        late.replaceChildren(...[text,more&&el('small','',more)].filter(Boolean));
+        late.replaceChildren(...[text,more&&' ',more&&el('small','',more)].filter(Boolean));
       };
       late.fill();
       chips.append(late);
@@ -567,13 +575,19 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
     const last=trip.at(-1), arrive=el('li','arrive',el('div','halt',last.key?lineBadge(last.key,last.to):el('b','badge foot',last.to),stationLink(last.to)));
     if(last.key) arrive.style.setProperty('--route',METRO.lines[last.key].color);
     legs.append(arrive);
-    const tabs=trips.length>1&&el('div','trip-tabs',...trips.map(([label,t],i)=>{
-      const f=tripFacts(t), b1=button('',label,()=>draw(trips,i,a,b));
-      if(f.minutes) b1.append(el('small','',minuteText(f.minutes)));
+    const tabs=trips.length>1&&el('div','trip-tabs',...trips.map(([label,t,mode],i)=>{
+      const f=tripFacts(t), b1=button('',label,()=>{
+        draw(trips,i,a,b);
+        result.querySelector('.trip-tabs [aria-pressed=true]').focus({preventScroll:true});
+      });
+      b1.dataset.mode=mode;
+      b1.append(el('small','',el('span','',f.minutes?minuteText(f.minutes):stopText(f.stops)),el('span','',changeText(f.changes))));
       b1.setAttribute('aria-pressed',i===index);
       return b1;
     }));
     const shared={from:a.id,to:b.id};
+    if(index||trips[index][2]!=='best') shared.mode=trips[index][2];
+    address(shared);
     const copy=button('plain',say('複製連結','Copy link','リンクをコピー'),async()=>{
       const url=new URL(guideLanguage.path('/metro/')+'?'+new URLSearchParams(shared),location.origin).href;
       try{ await navigator.clipboard.writeText(url); copy.textContent=say('已複製','Copied','コピーしました'); }
@@ -591,7 +605,8 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
     const actions=hub?el('div','trip-actions',button('plain',say('改從這站出發','Start from here','この駅から出発'),()=>{ start(b); reset(); }),stationPage(b),copy)
       :el('div','trip-actions',anchor('plain',guideLanguage.path('/metro/')+'?'+new URLSearchParams(shared),say('在路網圖上看','Show on the map','路線図で見る')),copy);
     const more=hub&&button('plain unfold','',()=>{ result.classList.toggle('open'); fold(); });
-    const fold=()=>{ const on=result.classList.contains('open'); more.textContent=on?say('收起','Less','閉じる'):say('逐站搭法','All stops','駅ごとの案内'); more.setAttribute('aria-expanded',on); };
+    const details=tabs?say(trips.length+' 種搭法',trips.length+' routes',trips.length+' 経路'):say('逐站搭法','All stops','駅ごとの案内');
+    const fold=()=>{ const on=result.classList.contains('open'); more.textContent=on?say('收起','Less','閉じる'):details; more.setAttribute('aria-expanded',on); };
     if(more) fold();
     show('trip',el('h2','',a.name+' → '+b.name),[total,chips,el('div','trip-go',go,more)],[tabs,legs,hub&&postcard(b),actions,el('p','',note+lastNote)],{trip});
   }
@@ -636,8 +651,9 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
   planner.onsubmit=event=>{ event.preventDefault(); close(); run(true); };
   document.addEventListener('metro:pick',({detail})=>{
     document.activeElement?.blur?.();
-    if(detail.line) return aboutLine(detail.line);
+    if(detail.line&&Object.hasOwn(METRO.lines,detail.line)) return aboutLine(detail.line);
     const place=metroPlaces.get(detail.name);
+    if(!place) return;
     if(!place.open||place===here) return about(place);
     from.value=here.name; to.value=place.name;
     run(false);
@@ -662,8 +678,8 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
   const given=[a,at].find(p=>p?.open);
   start(given||(usual?.open?usual:placeById('r10')),false);
   suggest();
-  if(b?.open&&b!==here){ to.value=b.name; run(false); }
-  else if(METRO.lines[query.get('line')]) aboutLine(query.get('line'));
+  if(b?.open&&b!==here){ to.value=b.name; run(false,query.get('mode')); }
+  else if(Object.hasOwn(METRO.lines,query.get('line'))) aboutLine(query.get('line'));
   else if(at&&!at.open) about(at);
   else tell({at:at||null});
 })();

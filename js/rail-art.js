@@ -188,7 +188,19 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       for(const j of [-1,1])box(s+j*sz*.43,x,h+1.32,.16,2.65,.16,0x523526);
       if(valleyArt&&Math.abs(lat)<95){
         const sign=Math.sign(lat),k=Math.floor(s*12+lat);
-        box(s,lat,h+.28,sx+1.07,.56,sz+.85,0x797c74);
+        // 稻田墊高後，農舍前也要有高過田面的基座和晒穀埕。
+        if(valley&&Math.abs(lat)>20&&cover(s,sign)!=='B'){
+          const front=lat-sign*(sx*.5+3.4),edge=s-sz*.5-1.95;
+          box(s-.25,lat-sign*1.05,h+.26,sx+4.8,.64,sz+3.64,0x776f5b);
+          box(s-.25,lat-sign*1.05,h+.59,sx+4.75,.085,sz+3.58,0xbdb6a3);
+          box(edge,lat-sign*1.14,h+.74,sx+4.48,.28,.27,0x827f72);
+          for(const j of [-1,1]){
+            const z=s+j*(sz*.25+1);
+            box(z,front,h+.79,.21,.34,sz*.5,0x6b736c);
+            shrub(z,front-sign*.45,h,.9+rnd(k+j),1.14+rnd(k+j+14)*.76,k+j);
+          }
+          shrub(edge-1.4,lat+sign*(sx*.42),h,2.7,1.34,k+2);
+        }else box(s,lat,h+.28,sx+1.07,.56,sz+.85,0x797c74);
         box(s,lat,h+sy-.04,sx+.9,.22,sz+.61,0x47595e);
         box(s,lat,h+sy+1.38,.39,.21,sz+.81,0x53686c);
         if(Math.abs(lat)>18){

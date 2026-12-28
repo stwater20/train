@@ -54,6 +54,44 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
         return r.fulfill({path:join(__dirname,'..',pathname,pathname.endsWith('/')?'index.html':'')});
       return r.abort();
     });
+    // Search uses the bundled timetable and latest delay report, including
+    // full-width digits and queries typed with Chinese and Japanese keyboards.
+    await go('/live/route/');
+    for(const [lang,width,query] of [['',390,'台北到花蓮'],['/en',320,'Taipei to Hualien'],['/ja',1280,'台北から花蓮まで']]){
+      await p.setViewportSize({width,height:844});
+      await p.evaluate(()=>{localStorage.clear();localStorage.setItem('live-recent','{}');});
+      calls.length=0;
+      await go(lang+'/live/');
+      await p.waitForFunction(()=>Number(document.getElementById('sTra').textContent)>0);
+      await el('#q').fill('台鐵 １７６ 次');
+      await el('#matches .service .late').waitFor();
+      assert.match(await el('#matches .service .late').innerText(),/5/);
+      await el('.clear-search').click();
+      assert.equal(await el('#q').inputValue(),'');
+      assert.ok(await el('#q').evaluate(n=>document.activeElement===n));
+      await el('#q').fill('xxxxxxxx');
+      assert.ok(await el('#matches .search-hint').isVisible());
+      await el('#q').press('Escape');
+      assert.ok(await el('#matches').isHidden());
+      await el('#q').fill('台北');
+      await el('#q').press('ArrowDown');
+      await el('#q').press('Enter');
+      await el('#board').waitFor();
+      assert.ok(await el('#board').evaluate(n=>n.scrollWidth<=n.clientWidth+1),'station board fits '+width);
+      await el('#q').fill(query);
+      await el('#matches .route').click();
+      await el('#tripOut .fare-service').first().waitFor();
+      assert.ok(await el('#board').isHidden());
+      assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('live-recent'))[0].k),'trip');
+      await el('#q').fill('高鐵 台北 → 高雄');
+      await el('#q').press('Enter');
+      await el('#tripOut [data-sys=thsr]').first().waitFor();
+      assert.equal(await el('#tripOut [data-sys=tra]').count(),0);
+      assert.deepEqual(calls,[delay],'search must not request live data');
+    }
+    await p.setViewportSize({width:390,height:844});
+    await p.evaluate(()=>localStorage.clear());
+    calls.length=0; snapshots=0;
     for(const lang of ['','/en','/ja']) {
       for(const path of ['route','tra/taipei','thsr/taipei','route/taipei-suaoxin','route/taipei-kaohsiung']) {
         await go(lang+'/live/'+path+'/');

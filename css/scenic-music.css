@@ -110,6 +110,10 @@
 .film-director input[type=checkbox]{width:18px;height:18px}
 .film-director small:not(:empty){display:block;color:#bacdd9;font-size:12px;padding:3px 0}
 #filmTrip{border-top:1px solid #fff2;padding-top:7px;margin-top:7px}
+#filmLeg{padding:4px 0 8px;color:#f3f7fb;font-weight:600;overflow-wrap:anywhere}
+#filmSeek{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:8px}
+#filmSeek button{max-width:none;padding-inline:2px;min-height:41px;font-size:13px}
+#filmSeek button:disabled{background:#132530;color:#8598a5;border-color:#ffffff1c;cursor:default}
 #filmSkip{margin-top:5px;max-width:none;width:100%}
 #filmLens input{flex:1;min-width:0}
 #filmLens output{text-align:right;min-width:47px;color:#ffda99;font-variant-numeric:tabular-nums}

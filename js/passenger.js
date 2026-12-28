@@ -26,6 +26,8 @@ function rideUI(){
   b.innerHTML=liIcon('seat')+'<span></span>';
   b.onclick=()=>setPassenger(!S.passenger);
   const bar=$('seatBar');
+  bar.setAttribute('role','group');
+  bar.setAttribute('aria-label',rideLabel);
   bar.innerHTML=[[-1,L('左窗','Left','左窓')],[0,aisleLabel],[1,L('右窗','Right','右窓')]].map(([d,t])=>
     `<button type="button" data-seat="${d}">${t}</button>`).join('')+
     `<button type="button" data-seat="2">${seatLabel}</button><button type="button" id="backToCab">${cabLabel}</button>`;
@@ -34,17 +36,24 @@ function rideUI(){
   const canvas=$('view');
   let drag=null;
   canvas.addEventListener('pointerdown',e=>{
-    if(!S.passenger||S.paused||e.button!==0) return;
-    drag={x:e.clientX,yaw:S.look};
+    if(!S.passenger||S.paused||!e.isPrimary||e.button!==0) return;
+    drag={id:e.pointerId,state:S,x:e.clientX,yaw:S.look};
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove',e=>{
-    if(!drag||!S.passenger||!canvas.hasPointerCapture(e.pointerId)) return;
-    S.lookingAtDoor=false;
+    if(!drag||drag.id!==e.pointerId||!canvas.hasPointerCapture(e.pointerId)) return;
+    if(drag.state!==S||!S.passenger||S.paused){drag=null;return;}
+    if(!drag.moved){
+      // A tap or a shaky finger must not cancel the platform-door view.
+      if(Math.abs(e.clientX-drag.x)<5)return;
+      drag.moved=true;
+      S.lookingAtDoor=false;
+      markSeat(null);
+    }
     const yaw=drag.yaw+(drag.x-e.clientX)*2.6/canvas.clientWidth;
     S.look=crossSeats()?yaw:clamp(yaw,-2.7,2.7);
   });
-  canvas.addEventListener('lostpointercapture',()=>{drag=null;});
+  canvas.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=null;});
 }
 
 // 停站時把月台側按鈕換成車門。只有主動點選才會轉頭。
@@ -71,6 +80,9 @@ function selectSeat(side){
   const doorAngle=layout?.doorAngle??(crossSeats()||AL?Math.PI/2:2.62);
   S.look=side===2?Math.PI:side*(S.lookingAtDoor?doorAngle:Math.PI/2);
   if(cut)S.lookNow=S.look;
+  markSeat(side);
+}
+function markSeat(side){
   document.querySelectorAll('[data-seat],.tourbar [data-yaw]').forEach(b=>{
     const active=+(b.dataset.seat??b.dataset.yaw)===side;
     b.setAttribute('aria-pressed',active);
@@ -96,7 +108,7 @@ function setPassenger(on,side=defaultSide()){
     if(!S.doors||!STATIONS[S.next]?.spot) factEl.hidden=true;
     selectSeat(side);
     S.lookNow=S.look;
-    if(!S.tour && !S.express) toast(L('手動駕駛中，仍需控制車速與停站','Manual driving remains active. Watch your speed and stops.','手動運転中です。速度と停車位置にご注意ください。'));
+    if(!S.tour && !S.express) toast(L('手動駕駛中，請控制車速與停站','Manual driving. Mind speed and stops.','手動運転中。速度と停車位置に注意。'));
   }else{
     R3x.yaw=R3x.yawT=0;
     if(S.tour) tourLook(0);

@@ -110,3 +110,11 @@ h2{margin:4px 0 10px}.actions{justify-content:flex-end;margin-top:20px}.actions 
 }
 @media(prefers-reduced-motion:reduce){#loading:before,#trackState.busy:before{animation:none}}
 #trackState a{color:var(--gold);text-underline-offset:3px}
+@media(max-width:740px) and (orientation:portrait){
+ #run{align-items:stretch}
+ #switches button,#hold{min-height:48px;line-height:1.3}
+ #switches button{padding:6px 4px}
+ #hold{padding:5px 8px}
+ #cue{max-width:94%;white-space:normal;text-align:center;line-height:1.3;padding:4px 8px}
+ #video[hidden]+.board #city{height:clamp(235px,min(55dvh,100dvh - 275px),540px)}
+}

@@ -47,6 +47,31 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
       assert.deepEqual(await page.evaluate(()=>{ const f=tripFacts(planMetro(routeGraph(),'淡水','景平')); return [f.minutes>50,f.missing]; }),[true,['大坪林']]);
       return Object.keys(official.fares).length+' fares';
     },
+    async 分享搭法(){
+      const page=await open('/metro/?line=constructor',{now:'2026-12-20T04:00:00Z'});
+      await page.click('#destination');
+      await page.keyboard.press('ArrowUp');
+      assert.equal(await page.getAttribute('#choices li:last-child','aria-selected'),'true');
+      await page.fill('#destination','三重');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.locator('.trip-tabs button').count(),2);
+      const selected='.trip-tabs [aria-pressed=true]';
+      await page.click('.trip-tabs [data-mode=few]');
+      assert.equal(await page.getAttribute(selected,'data-mode'),'few');
+      assert.equal(new URL(page.url()).searchParams.get('mode'),'few');
+      assert.match(await page.innerText(selected),/不用轉乘/);
+      await page.reload();
+      assert.equal(await page.getAttribute(selected,'data-mode'),'few');
+      await page.selectOption('.rail-lang select','/en/metro/');
+      await page.waitForURL('**/en/metro/?*');
+      assert.match(await page.innerText(selected),/Fewer changes/);
+      assert.equal(await page.locator('.trip-legs .ride').count(),1);
+      await page.fill('#destination','missing_station');
+      await page.waitForURL('**/en/metro/');
+      assert.equal(new URL(page.url()).search,'');
+      assert.equal(await page.locator('.trip').count(),0);
+      return 'keyboard, fewer changes, reload, language, stale links';
+    },
     async 規劃(){
       const page=await open('/metro/');
       assert.equal(await page.inputValue('#origin'),'台北車站','一開始就有起點');
@@ -264,6 +289,12 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
     },
     async 手機(){
       let n=0;
+      const small=await open('/en/metro/?from=r10&to=o15',{viewport:{width:320,height:568},hasTouch:true,isMobile:true});
+      assert.ok(await small.evaluate(()=>document.querySelector('.trip .action').getBoundingClientRect().bottom<=innerHeight));
+      await small.click('.unfold');
+      assert.ok(await small.evaluate(()=>document.querySelector('#itinerary').scrollWidth<=document.querySelector('#itinerary').clientWidth));
+      await small.context().close();
+      n++;
       for(const path of ['/metro/','/metro/?from=v26&to=a22','/metro/o/','/metro/station/r10/','/metro/fare/','/en/metro/','/ja/metro/station/a12/']){
         for(const width of [360,390,768]){
           const page=await open(path,{viewport:{width,height:800},hasTouch:true});

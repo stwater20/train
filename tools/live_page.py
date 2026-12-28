@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122605'
-MAP_VERSION = '2026122701'
+MAP_VERSION = '2026122801'
 MAP_NAME = '火車即時動態地圖'
 TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
 DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'

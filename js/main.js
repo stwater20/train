@@ -147,7 +147,7 @@ async function prepareCab(){
   try{
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
-    const modulePath=VALLEY||THSR?'./hualien.js?v=2026122301':PINGXI?'./pingxi-scene.js?v=2026122301':
+    const modulePath=VALLEY||THSR?'./hualien.js?v=2026122801':PINGXI?'./pingxi-scene.js?v=2026122801':
       HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122113':null;
     const artReady=modulePath&&(STYLE==='smooth'||PINGXI) ? Promise.race([
       import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),

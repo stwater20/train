@@ -47,7 +47,8 @@
   const nodes=new Map();
   for(const place of metroPlaces.values()){
     const [x,y,normal]=stops[place.id], [side,most]=(latin&&METRO_MAP.en[place.id]||normal).match(/[A-Z]+|\d+/g), keys=[...new Set(place.codes.map(c=>c.key))], hub=keys.length>1;
-    const rows=wrap(place.name,most||(/[EW]/.test(side)?14:13));
+    // 新店區公所的英文名分成三行，起點標籤移位時才不會蓋到小碧潭。
+    const rows=wrap(place.name,place.id==='g02'?10:most||(/[EW]/.test(side)?14:13));
     const name=make('text',{class:'name','font-size':size,style:`--x:${x}px;--y:${y}px`},...rows.map(r=>{ const t=make('tspan',{}); t.textContent=r; return t; }));
     const dot=make('circle',{cx:x,cy:y,class:'dot'}), num=make('text',{x,y:y+5.3,class:'num','text-anchor':'middle'});
     const link=make('a',{href:guideLanguage.path(place.path),class:'stop'+(hub?' hub':'')+(place.open?'':' planned'),tabindex:-1,'data-keys':keys.join(' '),

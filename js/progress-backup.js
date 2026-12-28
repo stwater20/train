@@ -1,7 +1,7 @@
 /* Local, portable progress only. The encrypted payload has a fixed format.
    Never import arbitrary origin storage, HTML, account data or settings. */
 const encoder=new TextEncoder(), header=encoder.encode('TRAIN-SAVE/v1\n');
-const limit=1024*1024,keys=['cabXP','cabRuns','cabStreak','cabAch','cabTours','cabStamps','cabFlags','cabEnvDone','cabDuties','cabPractice','cabDutyDays'];
+const limit=1024*1024,keys=['cabXP','cabRuns','cabStreak','cabAch','cabTours','cabStamps','cabFlags','cabEnvDone','cabDuties','cabPractice','cabPracticeSeries','cabDutyDays'];
 // Match the route variants recorded by runBook. Replays, photos, map queries
 // and the optional weather cache stay outside the portable progress set.
 function precisionRoute(key){
@@ -48,6 +48,14 @@ function check(key,v){
     const [route,diff,job,...more]=id.split('/');
     return !more.length&&isRoute(route)&&Object.hasOwn(DIFFS,diff)&&jobKeys.includes(job)&&record(result)&&
       Object.keys(result).length===2&&score(result.score)&&integer(result.stars,3);
+  });
+  if(key==='cabPracticeSeries')return entries(v,(id,n)=>{
+    const [line,train,diff,env,...more]=id.split('/');
+    const route=line.replace(/\+$/,'');
+    if(line.startsWith('metro-'))return !more.length&&isRoute(line)&&/^[a-z0-9]{1,24}$/.test(train)&&
+      Object.hasOwn(DIFFS,diff)&&Object.hasOwn(ENVS,env)&&integer(n,3);
+    return !more.length&&ROUTE_KEYS.includes(route)&&(route===line||['hualien','yamanote'].includes(route))&&
+      TRAINS[route].some(t=>t.key===train)&&Object.hasOwn(DIFFS,diff)&&Object.hasOwn(ENVS,env)&&integer(n,3);
   });
   if(key==='cabPractice')return entries(v,(id,n)=>{
     const [route,train,diff,env,stop,...more]=id.split('/');
@@ -153,7 +161,8 @@ export function mount(panel,dialog){
           const ranks=Object.keys(d).reduce((n,k)=>n+(precisionRoute(k)?d[k].length:0),0);
           return xpNumber(d.cabXP||0)+' XP · '+(d.cabRuns||0)+L(' 班',' trips',' 乗務')+' · '+
             Object.keys(d.cabAch||{}).length+L(' 項成就',' badges',' 実績')+' · '+
-            (d.cabDutyDays?.length||0)+L(' 天勤務',' duty days',' 乗務日')+' · '+ranks+L(' 筆停車榜紀錄',' precision entries',' 件の停止記録');
+            (d.cabDutyDays?.length||0)+L(' 天勤務',' duty days',' 乗務日')+' · '+ranks+L(' 筆停車榜紀錄',' precision entries',' 件の停止記録')+
+            ' · '+Object.keys(d.cabPracticeSeries||{}).length+L(' 筆三連挑戰',' precision challenges',' 件の停車チャレンジ');
         };
         msg.textContent=L('驗證通過','Verified','検証済み')+' · '+new Date(result.created).toLocaleString();
         let local;

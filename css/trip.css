@@ -32,11 +32,30 @@
 @media(max-width:640px), (max-height:500px){
   body.playing .meters{gap:4px}
   body.playing .helpbtn,body.playing #bHelp,body.playing #bPause2{min-width:30px;padding:3px}
-  #seatBar{top:32px;right:6px}
-  #seatBar button{font-size:12px;padding:6px}
-  body.playing.passenger .toast{top:78px}
+  #seatBar{top:5px;right:6px;max-width:calc(100% - 12px)}
+  #seatBar button{font-size:12px;padding:4px 6px;min-height:36px;min-width:38px;justify-content:center}
+  body.playing.passenger .toast{top:54px;line-height:1.3}
+  body.playing.passenger .stage:has(.ann:not([hidden])) #seatBar{top:32px}
+  body.playing.passenger:not(.tour) .stage:has(.ann:not([hidden])) .toast{top:80px}
   body.playing.passenger.tour .toast{top:34px}
 }
+/* The cab view occupies the first grid row. Its height changes when the
+   instrument panel wraps, especially on short phones held sideways. */
+@media(max-width:640px),(max-height:500px) and (orientation:landscape){
+  body.playing:not(.tour) .stage #nextStep{grid-area:1/1/2/2;bottom:19px}
+  body.playing:not(.tour) .stage #nextStep .nx-intro{font-size:12px;line-height:1.25;padding:6px 9px}
+  body.playing.tour .tourbar .btn{min-height:41px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  body.playing:not(.tour) .stage #nextStep{bottom:10px;width:min(270px,54%)}
+  body.playing:not(.tour) .stage #nextStep .nx-intro{position:absolute;right:calc(100% + 6px);bottom:8px;max-width:75%}
+  body.playing:not(.tour) .stage #nextStep .nx-intro span{display:none}
+  body.playing.passenger .stage #seatBar{top:4px}
+  body.playing.passenger .stage #seatBar button{min-height:32px}
+  body.playing.passenger .stage #toast{top:46px;padding:4px 8px}
+  body.playing.tour .stage .tourcap{top:8px;bottom:auto;left:auto;right:8px;max-width:min(340px,65%);max-height:calc(100% - 86px);overflow:auto;padding:6px 10px;gap:1px}
+}
+body.playing.tour .stage .hud{bottom:20px}
 @media(max-width:374px){
   body.playing #bFull{display:none}
   .more-rides{gap:8px}
@@ -124,4 +143,66 @@ body.screening .rail-source{z-index:55}
   .film-ctrl{top:auto;left:10px;right:10px;bottom:max(35px,env(safe-area-inset-bottom));gap:5px;justify-content:center}
   .film-ctrl :is(button,select){padding:7px 10px;font-size:13px;max-width:126px}
   .film-info{top:max(78px,calc(50px + env(safe-area-inset-top)));bottom:auto}
+}
+
+/* A printed ticket for a three-stop braking challenge. */
+.lobby #lobbyPanel .trial-start{display:block;border-radius:10px;text-align:left;background:none}
+.trial-print{display:block;min-width:0;border-radius:9px;background:#faf1d8;color:#192e38;border:1px solid #be9c62;font-variant-numeric:tabular-nums;box-shadow:0 2px 4px #07151c12;overflow:hidden;line-height:1.4}
+.trial-start:hover .trial-print,.trial-start:focus-visible .trial-print{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+.trial-banner{display:flex;align-items:center;gap:12px;padding:11px 14px;background:#12384a;color:#fff9e8;border-bottom:3px solid #e7a344}
+.trial-banner>img{width:76px;height:50px;object-fit:cover;border-radius:4px}
+.trial-banner>span:nth-child(2){flex:1;min-width:0}
+.trial-banner b{display:block;font-size:18px;letter-spacing:.02em}
+.trial-banner small{display:block;color:#d2e2e5;font-size:13px}
+.trial-banner .job-stars{display:flex;flex-wrap:nowrap;font-size:17px;color:#ffc264;font-weight:700}
+.trial-banner .job-stars b{display:inline;font:inherit;color:inherit}
+.trial-banner svg{flex:none;width:21px;height:21px;color:#ffbd58}
+.trial-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;padding:12px 0}
+.trial-stop{display:grid;grid-row:span 3;grid-template-rows:subgrid;justify-items:center;align-items:center;row-gap:3px;padding:0 6px;overflow-wrap:anywhere;font-weight:700;font-size:14px}
+.trial-stop+.trial-stop{border-left:1px dashed #aa9368}
+.trial-stop>b{font-size:16px;color:#844309}
+.trial-stop small{color:#766649;font-weight:750;font-size:13px;padding:3px;letter-spacing:-.02em}
+.trial-stop.hit small,.trial-stop.miss small{border:1.5px solid;border-radius:4px;color:#026450}
+.trial-stop.miss small{color:#a73424}
+.trial-stop[aria-current] b{text-decoration:underline 2px;text-underline-offset:3px}
+.trial-note{display:block;border-top:1px dashed #bda97f;padding:9px 13px;color:#50462e;font-size:13px}
+@media(prefers-reduced-motion:no-preference){
+  .trial-stop:is(.hit,.miss):not(:has(~ :is(.hit,.miss))) small{animation:punch-in .28s ease-out}
+  @keyframes punch-in{from{transform:scale(1.2) rotate(-6deg);opacity:0}to{transform:scale(1);opacity:1}}
+}
+@media(max-width:480px){
+  .trial-banner{gap:9px;padding:10px}
+  .trial-banner>img{width:55px;height:45px}
+  .trial-banner b{font-size:16px}
+  .trial-banner small,.trial-stop small{font-size:12px}
+  .trial-stop{font-size:13px;padding-inline:3px}
+  .trial-stop>b{font-size:14px}
+}
+@media(max-width:359px){
+  .card .trial-banner img{display:none}
+  .trial-banner .job-stars{font-size:14px}
+  .trial-stop small{padding-inline:1px}
+}
+
+.trial-code{border:1px solid #f4dfac;border-radius:6px;min-width:38px;padding:4px;text-align:center;font-size:18px;font-weight:800;color:#f4dfac}
+#metroTrial{max-width:520px}
+#advanceTrial{color:#132433;background:#ffc465;border-color:#ffc465}
+#advanceTrial:hover{background:#ffcf82}
+.stop-plot{margin:0;min-width:0;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.stop-plot figcaption,.stop-scale{display:flex;justify-content:space-between;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
+.stop-plot figcaption span{font-weight:650;color:var(--subtle)}
+.stop-track{height:42px;margin-top:3px;position:relative;isolation:isolate;overflow:hidden;background:repeating-linear-gradient(90deg,var(--muted) 0 1px,transparent 1px 5%) left bottom / 100% 6px no-repeat}
+.stop-track:before{content:"";position:absolute;inset:auto 0 6px;height:2px;background:var(--muted)}
+.stop-zone,.stop-zero,.stop-nose{position:absolute;inset:0 auto 0 50%;transform:translateX(-50%)}
+.stop-zone{border-radius:5px 5px 0 0;background:#32bc941f;width:var(--zone);border-inline:1px solid #34a38199}
+.stop-track svg{display:block;position:absolute;bottom:8px;right:calc(100% - var(--nose));width:64px;height:24px}
+.stop-zero{width:2px;background:var(--muted)}
+.stop-nose{left:var(--nose);top:auto;width:3px;height:12px;background:var(--amber)}
+.stop-nose:before{content:"";display:block;margin-left:-2px;width:7px;height:7px;background:inherit;border-radius:50%}
+.stop-scale{font-size:12px;color:var(--muted);margin-top:2px}
+.stop-scale b{position:absolute;left:50%;transform:translateX(-50%);color:var(--ink)}
+.stop-scale{position:relative}
+@media(prefers-reduced-motion:no-preference){
+  .stop-track svg{animation:coast-to-stop .7s cubic-bezier(.12,.57,.25,1)}
+  @keyframes coast-to-stop{from{right:100%}}
 }

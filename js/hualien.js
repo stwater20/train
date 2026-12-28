@@ -46,9 +46,14 @@ const skyFragment=weatherGLSL+`
   void main(){
     vec3 d=normalize(vW);
     float a=atan(d.x,-d.z), h=max(d.y,0.);
-    // Four mirrored tiles close the panorama at the rear of the train.
+    // Keep each cloud bank facing the same way at the eastern valley seam.
     float u=.49+a*.63661977+time*.00022;
     vec3 paint=texture2D(panorama,vec2(u,.016+h*2.12)).rgb;
+    #ifdef VALLEY_SKY
+      float seam=smoothstep(.24,.46,abs(fract(u)-.5));
+      vec3 bank=texture2D(panorama,vec2(u+.43,.02+h*2.03)).rgb;
+      paint=mix(paint,bank,seam);
+    #endif
     float cloud=smoothstep(.25,1.,paint.r);
     vec3 c=mix(paint,vec3(.09,.32,.72),smoothstep(.34,.51,h));
     c=mix(c,mix(vec3(.36,.33,.63),vec3(1.,.65,.37),cloud*.82+.18*(1.-h)),sunset*.88);
@@ -106,6 +111,14 @@ const hillside=weatherGLSL+`
     float cut=smoothstep(.86,1.12,length(normal.xz)+.22*folds+.07*strata);
     forestTone=mix(forestTone,mix(vec3(.25,.34,.43),vec3(.89,.82,.67),sun),cut*.52);
     float mist=(1.-smoothstep(10.,420.,p.y))*(.08+.13*shade);
+    #ifdef VALLEY_SKY
+      // 迎風坡的薄霧貼著實際山勢，讓前後山脊之間仍保有陰影。
+      float valley=1.-smoothstep(45.,360.,p.y+110.*(folds-.5));
+      float vapour=valueNoise(q*vec2(.0019,.00082)+vec2(.0032*time,0.));
+      float belt=1.-smoothstep(26.,118.,abs(p.y-245.+155.*(vapour-.45)+27.*fault));
+      mist+=smoothstep(470.,2000.,distanceToHill)*(.15*valley+.26*belt*cloud*vapour);
+      forestTone*=mix(vec3(.77,.81,.91),vec3(1.13,1.09,.98),smoothstep(.18,.74,vapour));
+    #endif
     float depth=1.-exp(-distanceToHill*(.000184+.0006*rain));
     vec3 blue=lightAt(mix(vec3(.28,.49,.76),vec3(.55,.70,.83),depth));
     vec3 c=mix(lightAt(forestTone),blue,.18+depth*.64);
@@ -113,7 +126,7 @@ const hillside=weatherGLSL+`
     return mix(c,air,veil*smoothstep(12.,290.,distanceToHill));
   }
 `;
-const ridgeFragment=hillside+`
+const ridgeFragment='#define VALLEY_SKY\n'+hillside+`
   void main(){
     gl_FragColor=outputColor(hillColor());
     #include <encodings_fragment>
@@ -133,7 +146,8 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     night:{value:0},rain:{value:0},sunset:{value:0},veil:{value:0}
   };
   Object.assign(skyMat.uniforms,weather,{panorama:{value:map(images.sky,true)}});
-  skyMat.fragmentShader=skyFragment;
+  if(VALLEY)skyMat.uniforms.panorama.value.wrapS=T.RepeatWrapping;
+  skyMat.fragmentShader=VALLEY?'#define VALLEY_SKY\n'+skyFragment:skyFragment;
   skyMat.toneMapped=false;
   if(THSR){
     const nature={lighting,tick(s,t){weather.time.value=t;}};
@@ -325,7 +339,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     });
   }
   const field=surface(`
-    uniform sampler2D rice;
+    uniform sampler2D rice, panorama;
     vec3 surfaceColor(float d){
       vec2 cell=vec2(road.x/26.,road.y/32.);
       vec2 plot=floor(cell);
@@ -339,29 +353,68 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
       float wind=sin(p.x*.45+p.z*.2+time*1.7)*.45+sin(p.z*.72+time*2.35);
       vec3 crop=texture2D(rice,sampleAt+vec2(wind*.008,.0)).rgb;
       if(road.y<450.)return mix(vec3(.24,.32,.32),vec3(.55,.60,.45),crop.g);
+      // 風走過成片稻浪，遠處的稻行淡出去，避免列車行駛時的摩爾紋。
       float light=valueNoise(p.xz*.019+time*.003);
-      vec3 gold=mix(vec3(.59,.72,.22),vec3(.96,.76,.27),k);
-      vec3 c=mix(vec3(.27,.54,.22),gold,smoothstep(.05,.73,k));
-      c*=.29+.81*crop.g+.032*wind+.11*valueNoise(p.xz*.21)+.29*light;
-      float planting=abs(sin((k>.93?road.y:road.x)*6.2+.11*wind));
-      float detail=1.-smoothstep(12.,52.,d);
-      c*=.90+.10*smoothstep(.0,.56,planting)*detail;
+      float ripeness=smoothstep(.05,.84,k+.19*(light-.5));
+      vec3 gold=mix(vec3(.62,.70,.21),vec3(1.,.73,.27),ripeness);
+      vec3 c=mix(vec3(.21,.50,.25),gold,ripeness);
+      float gust=sin(p.x*.27+p.z*.37+light*5.+time*1.46);
+      float detail=1.-smoothstep(12.,46.,d);
+      float planting=abs(sin((k>.93?road.y:road.x)*6.2+.10*wind));
+      c*=.32+.72*crop.g+.11*valueNoise(p.xz*.21)+.27*light;
+      c+=vec3(.12,.104,.034)*smoothstep(.3,.99,gust)*(.4+.6*detail);
+      c*=.94+.15*(smoothstep(.0,.65,planting)-.6)*detail;
       if(k>.88){
-        // 插秧田留出一部分水面。
-        vec3 wet=mix(vec3(.24,.46,.48),vec3(.76,.90,.97),.21+.11*wind+.41*light);
-        c=mix(wet,c,(.11+.41*smoothstep(.37,.84,planting))*detail);
+        // 插秧田從觀察方向取天空倒影；水紋只改反射角，不改地形。
+        vec3 eye=normalize(p-cameraPosition);
+        float u=.49+atan(eye.x,-eye.z)*.63661977+time*.00022;
+        vec3 sky=texture2D(panorama,vec2(u,.05+clamp(-eye.y*1.75+.022*wind,.0,.53))).rgb;
+        vec3 wet=mix(vec3(.17,.38,.36),sky,.59+.14*light);
+        wet+=vec3(.15,.16,.14)*smoothstep(.79,.99,abs(gust))*detail;
+        c=mix(wet,vec3(.34,.52,.19),(.12+.45*smoothstep(.36,.81,planting))*detail);
       }
       vec2 border=min(inPlot,1.-inPlot);
       float edge=min(border.x*26.,border.y*32.);
-      return mix(vec3(.41,.46,.20)*(.82+crop.g*.34),c,smoothstep(.08,.4,edge));
+      float bund=smoothstep(.14,.44,edge+detail*.15*(crop.g-.6));
+      vec3 bank=mix(vec3(.25,.30,.15),vec3(.70,.66,.31),crop.g);
+      c=mix(bank,c,bund)*(.77+.23*smoothstep(.18,.84,edge));
+      float sun=smoothstep(.28,.75,valueNoise(p.xz*.006+vec2(.0028*time,.0011*time)));
+      return c*mix(vec3(.69,.78,.86),vec3(1.07,1.05,.99),sun);
     }
-  `,{rice:{value:rice}});
+  `,{rice:{value:rice},panorama:skyMat.uniforms.panorama});
   M.ground=field;
   const rug=map(images.rice,true);
   rug.encoding=T.sRGBEncoding;
   rug.repeat.set(.48,.48);
   M.grass.map=rug;M.grass.color.setHex(0x8d887b);
   M.steel.color.setHex(0xcbd9ea);
+  if(VALLEY){
+    // 把道碴的陰影、鐵鏽和邊坡的雜草烘進原有貼圖。里程方向每格
+    // 包含 12 根枕木，使用原來的 mipmap，不用額外的覆蓋層或反光點。
+    const bed=M.ballast.map,c=bed.image.getContext('2d');
+    const w=bed.image.width,h=bed.image.height,span=3.8+2*Math.hypot(.9,.3);
+    bed.repeat.set(1/(span*.6),1/(12*.6*.6));
+    const tracks=c.createLinearGradient(0,0,w,0);
+    for(const side of [-1,1]){
+      for(const [x,color] of [[0,'#18232844'],[.24,'#301e1738'],[ROUTE.gauge/2,'#74361972'],
+          [.85,'#43373544'],[1.05,'#3227216b'],[1.32,'#c3beb257'],[1.76,'#989daa47'],
+          [1.92,'#50535e40'],[2.55,'#393d3b5c'],[span/2,'#333922a8']]){
+        tracks.addColorStop(.5+side*x/span,color);
+      }
+    }
+    c.fillStyle=tracks;c.fillRect(0,0,w,h);
+    for(let i=0;i<1150;i++){
+      const x=rnd(i+471)*w,y=rnd(i+833)*h,r=2+rnd(i+283)*7;
+      const outside=Math.abs(x/w-.5)>.393;
+      c.fillStyle=outside?['#645b362b','#243f2266','#9d932a6a'][i%3]:['#2031482c','#e1ddcc22','#54484736'][i%3];
+      c.fillRect(x,y,r,r*.65);
+    }
+    for(let i=0;i<=12;i++){
+      const y=i*h/12;
+      c.fillStyle='#29232269';c.fillRect(w*.312,y-13,w*.388,24);
+      c.fillStyle='#38271b47';c.fillRect(w*.314,y-15,w*.384,4);
+    }
+  }
   // 墊高田面，向兩側收成斜坡。田邊的水圳仍在原來的位置。
   function paddy(s,side){
     const x=side>0?11.7:8.2;
@@ -610,7 +663,27 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   // 電車線吊弦、支持臂斜撐和磁礙子。近距離才送進 GPU。
   function overhead(masts){
     const parts=[];
+    if(VALLEY){
+      M.mast.map=tex(32,256,(c,w,h)=>{
+        const shade=c.createLinearGradient(0,0,w,0);
+        for(const [x,t] of [[0,'#b8bfbc'],[.08,'#fbf8ee'],[.32,'#ebebe7'],[.9,'#d8dad6'],[1,'#a4afae']])shade.addColorStop(x,t);
+        c.fillStyle=shade;c.fillRect(0,0,w,h);
+        for(let j=0;j<225;j++){
+          c.fillStyle=j%2?'#59605a1c':'#fffce939';
+          c.fillRect(rnd(j)*w,rnd(j+37)*h,1+rnd(j+1)*3,rnd(j+3)*19);
+        }
+      });
+    }
     for(const {s,lat} of masts){
+      if(VALLEY){
+        // 接地引線、束環和底座，跟支持臂共用同一批實例。
+        parts.push({s:s-.05,lat:lat-.162,h:2.73,sx:.034,sy:4.68,sz:.035,c:0x545955});
+        parts.push({s,lat,h:.56,sx:.375,sy:.32,sz:.375,c:0x6b6b61});
+        for(const h of [.78,2.69,5.05,RT+6.25]){
+          parts.push({s,lat,h,sx:.365,sy:.077,sz:.364,c:0x3c484a});
+          parts.push({s:s-.198,lat:lat-.087,h,sx:.055,sy:.056,sz:.043,c:0x9a9484});
+        }
+      }
       parts.push({s,lat:lat-.47,h:RT+5.81,sx:1.31,sy:.074,sz:.07,az:-Math.PI/4,c:0x415065});
       parts.push({s,lat,h:RT+5.35,sx:.37,sy:.13,sz:.37,c:0x373d43});
       for(let k=0;k<4;k++){
@@ -651,12 +724,51 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   }
 
 
+  // 在路肩上用一小張透明圖集畫黃波斯菊。每株的花頭、莖和葉都
+  // 有自己的傾角，根部沿用草叢的定位和風向，不會跟著鏡頭旋轉。
+  function wildflowers(){
+    const paint=tex(384,192,(ctx,w,h)=>{
+      const stroke=(color,weight,x,y,cx,cy,tx,ty)=>{
+        ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.beginPath();
+        ctx.moveTo(x,y);ctx.quadraticCurveTo(cx,cy,tx,ty);ctx.stroke();
+      };
+      ctx.lineCap='round';
+      for(let i=0;i<92;i++){
+        const k=i*11+1201, x=45+rnd(k)*(w-90);
+        const tx=clamp(x+64*(rnd(k+1)-.37),11,w-11);
+        const y=h*(.1+.54*rnd(k+2)+.15*Math.abs(x/w-.5));
+        const green=['#58672d','#758434','#8d9c34','#637f3c'][i%4];
+        stroke(green,2.2,x,h,x-12,y+28,tx,y);
+        for(let j=0;j<5;j++){
+          const t=.17+.145*j,f=1-t;
+          const bx=t*t*x+2*t*f*(x-12)+f*f*tx,by=t*t*h+2*f*t*(y+28)+f*f*y;
+          const dx=(j%2?-1:1)*(8+14*rnd(k+j));
+          stroke(j%2?green:'#a1ac47',2.8,bx,by,bx+dx*.7,by-2,bx+dx,by-11);
+        }
+        if(rnd(k+3)<.29)continue;
+        const r=3.3+5*rnd(k+4);
+        ctx.save();ctx.translate(tx,y);ctx.rotate(rnd(k+6)*1.7-.85);ctx.scale(1,.48+.5*rnd(k+7));
+        const ink=['#ee7929','#f8992c','#ffd365','#eca733','#ffe693'][i%5];
+        for(let petal=0;petal<8;petal++){
+          ctx.rotate(Math.PI/4);
+          ctx.fillStyle=ink;ctx.beginPath();ctx.ellipse(0,-r*.59,r*.32,r*.54,0,0,Math.PI*2);ctx.fill();
+        }
+        ctx.fillStyle='#99511e';ctx.beginPath();ctx.arc(0,0,r*.42,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#ffe57b';ctx.fillRect(-r*.18,-r*.34,r*.36,r*.31);
+        ctx.restore();
+      }
+    });
+    // The vegetation shader does its own colour conversion, like the WebP atlas.
+    paint.encoding=T.LinearEncoding;
+    return paint;
+  }
   function finish(classic){
     batch(new T.PlaneGeometry().rotateX(-Math.PI/2),new T.MeshLambertMaterial({map:lane}),paved,620);
     const lawn=new T.PlaneGeometry().rotateX(-Math.PI/2);
     const uv=lawn.attributes.uv;
     for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*7,uv.getY(i)*3);
     batch(lawn,new T.MeshLambertMaterial({map:rug,color:0x899390}),lawns,620);
+    const blooms=[];
     const clear=s=>!classic.river(s)&&!CROSSINGS.some(x=>Math.abs(x-s)<10)
       &&!STATIONS.some(st=>s>st.pos-PL-9&&s<st.pos+43);
     for(let i=0;i*1.48<END;i++){
@@ -674,9 +786,13 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
         if(country){
           grass(understory,s,side*(5.55+rnd(k+109)*1.95),.01,3.4+rnd(k+120)*2,.52+clump*.7,k+71);
           if(i%5===0&&clump>.59)shrub(s,side*(7+rnd(k)*1.1),.01,2.55,clump*1.18,k);
+          if(VALLEY&&s>3600&&s<15600&&Math.sin(s*.063+side*1.41)+.6*Math.sin(s*.21)>.48&&rnd(k+37)>.29){
+            grass(blooms,s,side*(3.17+rnd(k+41)*.65),.09,2.05+rnd(k+59)*1.35,1.02+rnd(k+57)*.49,k+151);
+          }
         }
       }
     }
+    if(blooms.length)plants(blooms,wildflowers(),88);
     grow();
   }
   // 把排好的植物送上 GPU。

@@ -46,6 +46,8 @@ input:focus{outline:none}
 .query{gap:9px}
 .query>*{flex:1;width:50%;min-height:44px}
 #priority{border:1px solid var(--rule);font-size:13px;padding-left:7px}
+#priority:lang(en){flex:0 0 56%;padding-right:2px}
+#find:lang(en){padding-inline:5px}
 #find,.actions button:last-child{background:var(--green);color:white}
 #find:hover,.actions button:last-child:hover{background:#03483e}
 #error{color:#a83114;font-size:13px;margin-top:10px}
@@ -69,6 +71,7 @@ aside{grid-area:2/1;padding:0 23px 20px;overflow:auto;scrollbar-width:thin}
 .expanded #expand svg{display:none}
 #pin,#caption{left:12px;bottom:22px;padding:12px 14px;width:min(305px,calc(100% - 80px));z-index:3;font-size:14px}
 #pin b{display:block;padding-right:28px;font-size:16px}
+#pin{max-height:calc(100% - 88px);overflow-y:auto}
 #pin b a,#caption a,.leg b a,.official,.neighbor div a,footer a{text-decoration:underline;text-underline-offset:3px}
 #caption{width:auto;z-index:2;max-width:calc(100% - 80px)}
 #unpin{position:absolute;top:0;right:2px;font-size:20px;background:transparent}
@@ -86,6 +89,12 @@ aside{grid-area:2/1;padding:0 23px 20px;overflow:auto;scrollbar-width:thin}
 .chips{flex-wrap:wrap;gap:7px}
 .chips a{font-size:13px;padding:7px 10px;background:#f0f1e9;border-radius:6px;border:1px solid var(--rule);font-weight:600}
 .line{gap:9px;font-size:14px;font-weight:670;min-height:42px}
+#results h2{margin-bottom:6px;overflow-wrap:anywhere}
+.trip-summary{display:flex;align-items:center;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+.trip-summary strong{flex:1;font-size:14px;line-height:1.5;color:var(--green);font-variant-numeric:tabular-nums}
+.trip-summary button{padding:5px 10px;border:1px solid var(--rule);font-size:13px}
+#trip-share{background:#e2efe7;border-color:#c6ddce;color:var(--green)}
+#trip-share:hover{background:#cde5d7}
 .leg{padding:2px 0 2px 13px;border-left:4px solid var(--line);margin:15px 0}
 .leg b{font-size:16px;margin:5px 0}
 .leg details{font-size:13px;color:var(--green)}
@@ -112,6 +121,9 @@ footer p{margin-top:8px;font-size:12px}
 #railShareBox{width:min(90%,400px);border:1px solid var(--rule);border-radius:14px}
 #railShareBox input{display:block;width:100%;padding:11px}
 @media(max-width:900px){nav{gap:14px;margin-left:9px}.plan{padding:18px}.brand{font-size:16px}aside{padding:0 18px 15px}}
+@media(max-width:760px),(pointer:coarse){
+ body:not(.expanded) #map{touch-action:pan-y}
+}
 @media(max-width:760px){
  header{padding:9px 12px;gap:8px}.logo img{width:30px;height:30px}
  .brand{font-size:15px;letter-spacing:0}nav{display:none}#share{padding:5px 8px}

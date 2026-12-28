@@ -1249,7 +1249,7 @@ function fromHash() {
 
 /* ---------- 車站動態看板：接下來每班車的時間、誤點、現在到哪 ---------- */
 const board = { sys: null, id: null, kind: 'all', dir: 'all' };
-const norm = n => n.trim().toLowerCase().replace(/^台/, '臺').replace(/(?:車?站|駅|(?: main)? station)$/,'').replace(/[ ’'’-]/g,'');
+const norm = n => (n || '').normalize('NFKC').trim().toLowerCase().replace(/^台/, '臺').replace(/(?:車?站|駅|(?: main)? station)$/,'').replace(/[ ’'’-]/g,'');
 const stationLabel = v => railLocale.lang==='en' && v[1] ? v[1] : railLocale.lang==='ja'?v[0].replace(/^臺/,'台'):v[0];
 // 常用站只保存系統與站碼。附近站依車站座標的直線距離排序，不假設站內可轉乘。
 const pinKey = 'live-stations';
@@ -1499,19 +1499,30 @@ function renderBoard() {
     if (focused) Array.from(el.children).find(row => row.dataset.no === focused)?.focus({preventScroll:true});
   }
 }
+function recentItems() {
+  try {
+    const list = JSON.parse(localStorage.getItem('live-recent') || '[]');
+    if (!Array.isArray(list)) return [];
+    return list.filter(x => {
+      if (x?.k === 'trip') return [x.from,x.to,x.label].every(v => typeof v === 'string' && v.length);
+      if (x?.k === 'tr') return railSystems.includes(x.sys) && /^\d+$/.test(x.no) && typeof x.label === 'string';
+      return x?.k === 'st' && ['tra','thsr','trtc'].includes(x.sys) && typeof x.id === 'string' &&
+        (!net || Object.hasOwn(net.st[x.sys],x.id));
+    }).slice(0,6);
+  } catch { return []; }
+}
 function remember(item) {
   try {
     const kf = x => x.k === 'st' ? x.sys + x.id : x.k === 'trip' ? 'trip' + x.from + x.to : 'tr' + x.sys + x.no;
     const key = kf(item);
-    let list = JSON.parse(localStorage.getItem('live-recent') || '[]').filter(x => kf(x) !== key);
+    let list = recentItems().filter(x => kf(x) !== key);
     list.unshift(item); list = list.slice(0, 6);
     localStorage.setItem('live-recent', JSON.stringify(list));
   } catch (e) {}
   recentUI();
 }
 function recentUI() {
-  let list = [];
-  try { list = JSON.parse(localStorage.getItem('live-recent') || '[]'); } catch (e) {}
+  const list = recentItems();
   chips($('recent'), mapText('最近查過','Recent','最近の検索'), list.slice(0,4).map(x => [
     x.k === 'st' ? sysLabel(x.sys) + ' ' + (net?.st[x.sys]?.[x.id] ? stationLabel(net.st[x.sys][x.id]) : x.name) : x.label, () => {
       if (x.k === 'st') openBoard(x.sys, x.id);
@@ -1687,11 +1698,15 @@ function ticketFare(records, row) {
 }
 // 城市名對到臺鐵、高鐵站名不同的地方：高雄的高鐵站是左營，雲林的臺鐵大站是斗六
 const CITY_ST = { '高雄': { thsr: '左營' }, '雲林': { tra: '斗六' } };
+const hsPrefix = /^(?:[台臺][灣湾]高[鐵鉄]|高[鐵鉄]|thsr|hsr)\s*/i;
+const traPrefix = /^(?:[台臺][鐵鉄]|tra)\s*/i;
 function stationIds(q) {
-  q = q.trim(); const hs = /^(高鐵|高鉄|台湾高鉄|thsr|hsr)/i.test(q), n = norm(q.replace(/^(高鐵|高鉄|台湾高鉄|thsr|hsr|tra)\s*/i,''));
-  const pick = (sys, name = n) => Object.entries(net.st[sys]).find(([, v]) => (norm(v[0]) === norm(name) || norm(v[1]||'') === norm(name)))?.[0];
+  q = q.normalize('NFKC').trim();
+  const hs = hsPrefix.test(q), tra = traPrefix.test(q), n = norm(q.replace(hsPrefix,'').replace(traPrefix,''));
+  if (!n) return {};
+  const pick = (sys, name = n) => Object.entries(net.st[sys]).find(([, v]) => norm(v[0]) === name || norm(v[1]) === name)?.[0];
   const alias = CITY_ST[({kaohsiung:'高雄',yunlin:'雲林'})[n]||n] || {};
-  return { tra: hs ? null : pick('tra') || (alias.tra && pick('tra', alias.tra)), thsr: pick('thsr') || (alias.thsr && pick('thsr', alias.thsr)) };
+  return { tra: hs ? null : pick('tra') || (alias.tra && pick('tra', alias.tra)), thsr: tra ? null : pick('thsr') || (alias.thsr && pick('thsr', alias.thsr)) };
 }
 function fillStations() {
   const names = new Set();
@@ -2065,11 +2080,37 @@ const input = $('q'), matches = $('matches');
 let choices = [], active = -1;
 const sysLabel = sys => sys === 'trtc' ? mapText('北捷','MRT','台北MRT') : sys === 'thsr' ? '高鐵' : '臺鐵';
 const stripNo = no => String(no).replace(/^0+(?=\d)/, '');
+const clearSearch = document.createElement('button');
+clearSearch.type = 'button';
+clearSearch.className = 'clear-search';
+clearSearch.textContent = '×';
+clearSearch.setAttribute('aria-label',mapText('清除搜尋','Clear search','検索をクリア'));
+clearSearch.onmousedown = e => e.preventDefault();
+clearSearch.onclick = () => {
+  input.value = '';
+  if (document.activeElement === input) suggest();
+  else input.focus();
+};
+input.after(clearSearch);
+const routeHelp = mapText('也可以查兩站，例如「台北到花蓮」','Try a trip, e.g. Taipei to Hualien','「台北から花蓮まで」で経路を検索');
+function routeQuery(raw) {
+  const parts = raw.split(/\s*(?:→|->|至|到|から|\bto\b)\s*/i);
+  if (parts.length !== 2) return null;
+  const [from,to] = [parts[0],parts[1].replace(/\s*まで$/, '')];
+  if (!from || !to) return [];
+  const a = stationIds(from), b = stationIds(to);
+  const systems = railSystems.filter(sys => a[sys] && b[sys] && a[sys] !== b[sys]);
+  if (!systems.length) return [];
+  return [{sys:'route',from,to,title:from+' → '+to,detail:systems.map(sys => railLocale.tr(sysLabel(sys))).join(' / ')}];
+}
 function candidates(raw) {
   if (!net) return [];
+  raw = raw.normalize('NFKC');
+  const route = routeQuery(raw);
+  if (route) return route;
   const metroPrefix = /^(?:[台臺]北捷運|北捷|捷運|台北MRT|MRT|TRTC)\s*/i;
-  const sysOnly = metroPrefix.test(raw) ? 'trtc' : /^(高鐵|高鉄|台湾高鉄|thsr|hsr)/i.test(raw) ? 'thsr' : /^(?:[台臺][鐵鉄]|tra)/i.test(raw) ? 'tra' : null;
-  const q = norm(raw.replace(metroPrefix,'').replace(/^(高鐵|高鉄|台湾高鉄|thsr|hsr|tra|[台臺][鐵鉄])\s*/i, '').replace(/次$/, ''));
+  const sysOnly = metroPrefix.test(raw) ? 'trtc' : hsPrefix.test(raw) ? 'thsr' : traPrefix.test(raw) ? 'tra' : null;
+  const q = norm(raw.replace(metroPrefix,'').replace(hsPrefix,'').replace(traPrefix,'').replace(/次$/, ''));
   const out = [];
   if (!raw) for (const {sys,id} of pins()) {
     out.push({sys, id, title:stationLabel(net.st[sys][id]), detail:mapText('常用站','Saved','よく使う駅'), rank:-1});
@@ -2080,7 +2121,11 @@ function candidates(raw) {
       const number = stripNo(q);
       for (const t of trains[sys]) {
         if (!stripNo(t.no).startsWith(number)) continue;
-        out.push({sys, no:t.no, title:t.no + ' 次', detail:t.from + ' → ' + t.head,
+        const delay = sys === 'tra' && !sim.on && feed.tra === 'ok' ? live.tra.get(t.no)?.delay : null;
+        const status = delay > 0 ? mapText('晚 '+delay+' 分','+'+delay+' min',delay+'分遅れ')
+          : delay === 0 ? mapText('準點','On time','定刻') : '';
+        out.push({sys, no:t.no, title:mapText(t.no+' 次',t.no,t.no+' 列車'), detail:railLocale.tr(t.from)+' → '+railLocale.tr(t.head),
+          time:hm(t.stops[0].dep),status,late:delay>0,
           rank:stripNo(t.no) === number ? 0 : 1});
       }
     } else {
@@ -2114,32 +2159,76 @@ function closeChoices() {
   input.removeAttribute('aria-activedescendant');
   input.setAttribute('aria-expanded', 'false');
 }
+function fitChoices() {
+  if (matches.hidden || !window.visualViewport) return;
+  const viewport = window.visualViewport;
+  const room = viewport.offsetTop + viewport.height - matches.getBoundingClientRect().top - 10;
+  matches.style.maxHeight = Math.max(48,Math.min(410,room))+'px';
+}
+window.visualViewport?.addEventListener('resize',fitChoices);
 function suggest() {
-  closeChoices();
-  choices = candidates(input.value.trim());
-  if (!choices.length) return;
+  active = -1;
+  input.removeAttribute('aria-activedescendant');
+  const raw = input.value.trim();
+  choices = candidates(raw);
   matches.replaceChildren();
+  if (!choices.length || !raw) {
+    const hint = document.createElement('p');
+    hint.className = 'search-hint';
+    hint.setAttribute('role','status');
+    const number = /\d/.test(raw.normalize('NFKC'));
+    hint.textContent = !net || (number && !choices.length && feed.tt === 'wait')
+      ? mapText('正在載入車站與班次…','Loading stations and trains…','駅と列車を読み込み中…')
+      : number && blockedSchedules().length ? $('feed').dataset.tip
+      : number && feed.tt === 'down' ? noTimetable()
+      : (raw ? mapText('查無符合的結果。','No matches. ','該当する結果がありません。') : '') + routeHelp;
+    matches.append(hint);
+  }
   for (const [i, item] of choices.entries()) {
     const row = document.createElement('div');
     row.id = 'match-' + i;
     row.setAttribute('role', 'option');
     row.setAttribute('aria-selected', 'false');
     row.className = item.sys;
-    for (const text of [sysLabel(item.sys), item.title, item.detail]) {
+    const category = item.sys === 'route' ? mapText('路線','Trip','経路') : sysLabel(item.sys);
+    for (const text of [category, item.title, item.detail]) {
       const span = document.createElement('span');
       span.textContent = text;
       row.append(span);
+    }
+    if (item.time) {
+      row.classList.add('service');
+      const meta = document.createElement('small');
+      meta.textContent = mapText('始發 ','Dep. ','始発 ') + item.time;
+      row.children[1].append(meta);
+      if (item.status) {
+        const status = document.createElement('small');
+        status.className = item.late ? 'late' : 'ontime';
+        status.textContent = item.status;
+        row.children[2].append(status);
+      }
     }
     row.onclick = () => choose(item);
     matches.append(row);
   }
   matches.hidden = false;
+  matches.scrollTop = 0;
+  fitChoices();
   input.setAttribute('aria-expanded', 'true');
 }
 function choose(item) {
   closeChoices();
   input.blur();
-  if (item.id) openBoard(item.sys, item.id);
+  if (item.sys === 'route') {
+    window.liveLocation?.close();
+    closeBoard();
+    select(null);
+    input.value = item.title;
+    $('tWhen').value = '';
+    planTrip(item.from,item.to);
+    $('tripOut').closest('.pane').scrollTop = 0;
+  }
+  else if (item.id) openBoard(item.sys, item.id);
   else findTrain(item.no, item.sys);
 }
 input.onfocus = () => { input.select(); suggest(); };
@@ -2156,8 +2245,8 @@ input.onkeydown = e => {
   if (!choices.length) return;
   const step = e.key === 'ArrowDown' ? 1 : -1;
   active = (active < 0 ? (step === 1 ? 0 : choices.length - 1) : (active + step + choices.length) % choices.length);
-  const row = matches.children[active];
-  for (const option of matches.children) option.setAttribute('aria-selected', String(row === option));
+  const row = $('match-'+active);
+  for (const option of matches.querySelectorAll('[role=option]')) option.setAttribute('aria-selected', String(row === option));
   input.setAttribute('aria-activedescendant', row.id);
   row.scrollIntoView({block:'nearest'});
 };
@@ -2165,12 +2254,11 @@ $('find').onsubmit = e => {
   e.preventDefault();
   if (active >= 0) return choose(choices[active]);
   const raw = input.value.trim();
-  if (!raw) { input.focus(); return; }
+  if (!raw) { input.focus(); if (matches.hidden) suggest(); return; }
   const first = candidates(raw)[0];
   if (first && (!first.no || first.rank === 0)) return choose(first);
-  input.blur();
-  if (blockedSchedules().length && /\d/.test(raw)) return note($('feed').dataset.tip);
-  note(!net || feed.tt === 'wait' ? '正在載入車站與班次，請稍候' : '查無相符的車站或今日車次');
+  input.focus();
+  if (matches.hidden) suggest();
 };
 function findTrain(raw, sys) {
   const q = stripNo(raw);

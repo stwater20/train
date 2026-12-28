@@ -1,15 +1,16 @@
-// node tools/test_live_guides.cjs http://127.0.0.1:8128 [screenshots/]
+// node tools/test_live_guides.cjs [base URL] [screenshots/] [--offline]
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const {base,screenshots,offline,setupOffline}=require('./live_test_fixtures.cjs');
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
-  const base = process.argv[2] || 'http://127.0.0.1:8128';
-  const page=await browser.newPage({viewport:{width:1280,height:720},colorScheme:'dark',locale:'zh-TW'});
+  const page=await browser.newPage({viewport:{width:1280,height:720},colorScheme:'dark',locale:'zh-TW',serviceWorkers:offline?'block':'allow'});
   const errors=[], feeds=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/rail-api|GetBusData/.test(r.url())) feeds.push(r.url());});
-  const el=s=>page.locator(s), shot=async name=>{if(process.argv[3]) await page.screenshot({path:process.argv[3]+name+'.jpg',quality:91});};
+  const el=s=>page.locator(s), shot=async name=>{if(screenshots) await page.screenshot({path:screenshots+name+'.jpg',quality:91});};
   try {
+    if(offline)await setupOffline(page);
     for(const [path,key,find,match] of [['bus','bus','652','652'],['freeway','road','頭城','頭城']]) {
       feeds.length=0;
       await page.goto(base+'/live/'+path+'/',{waitUntil:'load'});

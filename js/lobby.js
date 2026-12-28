@@ -29,6 +29,8 @@ const lobbyLabel={
   lines:L('選擇路線','Choose a route','路線を選択'),stops:L('停靠車站','Station stops','停車駅'),
 };
 const lobbyPaths={
+  search:'M16.5 16.5 21 21M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
+  star:'M12 2.8 15 9l6.8 1-4.9 4.8 1.2 6.8L12 18.4l-6.1 3.2 1.2-6.8L2.2 10 9 9Z',
   seat:'M6 3a2 2 0 0 1 2 2l1 8h8a2 2 0 0 1 0 4H7a2 2 0 0 1-2-2L4 5a2 2 0 0 1 2-2ZM8 17l-1 4m9-4 1 4M12 10h6',
   duty:'M8 4H4v17h16V4h-4M8 2h8v4H8zM8 11h8m-8 5h6',
   practice:'M4 11a8 8 0 1 1 2 7M4 5v6h6M12 8v5l3 2',
@@ -171,7 +173,7 @@ function heroHTML(){
       <div class="line-title"><${heading}>${LINE_NAME}</${heading}>${postmark()}</div>
       <div class="termini"><span>${stName(STATIONS[0])}</span><small>${L('至','to','〜')}</small><span>${stName(STATIONS.at(-1))}</span></div>
       <div class="line-stats">
-        <button type="button" data-dialog="stops" title="${lobbyLabel.stops}">${liIcon('station')}${STATIONS.length} ${L('站','stations','駅')}</button>
+        <button type="button" data-dialog="stops" aria-haspopup="dialog" title="${L('時刻表與停車練習','Timetable & stop practice','時刻表・停車練習')}">${liIcon('station')}${STATIONS.length} ${L('站','stations','駅')}</button>
         <span>${liIcon('stops')}${END/1000} km</span>
         <span>${liIcon('clock')}<span id="rideTime"></span></span>
       </div>
@@ -262,8 +264,152 @@ function lineRowHTML(){
     <button type="button" id="nextLines" aria-label="${L('往後瀏覽路線','Next routes','次の路線')}">${liIcon('right')}</button>
   </div>`;
 }
+// The dialog uses the same station and rolling stock data as the simulator.
+// Only aliases unavailable in the current language need a separate lookup.
+const lineAliases={
+  hualien:'花東線 台鐵 臺鐵 TRA',pingxi:'平溪線 平渓線 台鐵 TRA',alishan:'阿里山 祝山 森林鐵路',
+  tamsui:'台北捷運 淡水信義線 北捷 MRT',thsr:'台灣高鐵 台湾高鉄 HSR High Speed Rail',
+  airport:'桃園機場捷運 桃園空港 機捷 MRT',enoden:'江之電 江ノ電 江ノ島電鉄',
+  keiyo:'JR京葉線',haneda:'羽田機場 羽田空港 京急空港線 Keikyu',shinkansen:'東海道新幹線',
+  keikyu:'京急本線',yamanote:'JR山手線',chuo:'JR中央線 中央快速線'
+};
+function lineSearchKey(value){
+  return String(value??'').normalize('NFKD').toLowerCase().replace(/臺/g,'台')
+    .replace(/[\u0300-\u036f\s’'・.‐‑–-]/g,'');
+}
+function linePickerHTML(){
+  const label=L('搜尋路線、車站或車型','Search routes, stations or trains','路線・駅・車両を検索');
+  const filters={all:L('全部','All','すべて'),TW:regionName('TW'),JP:regionName('JP'),saved:L('收藏','Saved','お気に入り')};
+  return `<div class="pick-tools">
+    <label>${liIcon('search')}<input id="lineSearch" type="search" enterkeyhint="search" autocomplete="off" maxlength="80" aria-label="${label}" placeholder="${label}"></label>
+    <div class="pick-filters">${Object.entries(filters).map(([key,text])=>`<button type="button" data-filter="${key}" aria-pressed="${key==='all'}">${text}</button>`).join('')}</div>
+  </div>
+  <div class="pick-results">
+    <nav class="pick-list" aria-label="${lobbyLabel.lines}">${['TW','JP'].map(region=>`
+      <h3 data-group="${region}">${regionName(region)}</h3>
+      ${Object.entries(LINES).filter(([,v])=>v[0]===region).map(([key,[,no,,name]])=>{
+        const stops=ROUTES[key].stations, current=key===ROUTE.key, tag=current?'button':'a';
+        return `<div class="pick-row" data-line="${key}">
+          <${tag} class="pick-target" ${current?'type="button" aria-current="page"':'href="'+lobbyURL(LANG,key)+'"'}>
+            <img alt="" width="80" height="54" src="${cardPainting(key)}">
+            <span><b>${name}${current?liIcon('check'):''}</b>
+            <small>${stName(stops[0])} ${L('至','to','〜')} ${stName(stops.at(-1))}</small>
+            <small class="pick-detail">${stops.length} ${L('站','stops','駅')} · ${stops.at(-1).pos/1000} km</small></span>
+          </${tag}>
+          <button type="button" class="pick-save" aria-label="${L('收藏','Save','お気に入り')} ${name}">${liIcon('star')}</button>
+        </div>`;
+      }).join('')}`).join('')}</nav>
+    <div class="pick-empty" hidden><p></p><button type="button">${L('顯示所有路線','Show all routes','全路線を表示')}</button></div>
+  </div>
+  <span class="pick-status" role="status"></span>`;
+}
+function bindLinePicker(area,dialog){
+  const input=area.querySelector('#lineSearch'), list=area.querySelector('.pick-results');
+  // Mobile keyboards can cover the results without changing the layout viewport.
+  const viewport=window.visualViewport;
+  if(viewport){
+    const fit=()=>{
+      const compact=viewport.scale===1&&innerHeight-viewport.height>90;
+      dialog.toggleAttribute('data-keyboard',compact);
+      if(compact){
+        dialog.style.setProperty('--pick-top',viewport.offsetTop+4+'px');
+        dialog.style.setProperty('--pick-height',Math.max(0,viewport.height-8)+'px');
+      }
+    };
+    viewport.addEventListener('resize',fit);
+    viewport.addEventListener('scroll',fit);
+    dialog.addEventListener('close',()=>{
+      viewport.removeEventListener('resize',fit);
+      viewport.removeEventListener('scroll',fit);
+      dialog.removeAttribute('data-keyboard');
+      dialog.style.removeProperty('--pick-top');
+      dialog.style.removeProperty('--pick-height');
+    },{once:true});
+    fit();
+  }
+  const fav=new Set(load('cabFavoriteRoutes',[]).filter(k=>typeof k==='string'&&Object.hasOwn(LINES,k)));
+  const entries=Array.from(list.querySelectorAll('.pick-row'),row=>{
+    const key=row.dataset.line, [region,no,stamp,name,place]=LINES[key], route=ROUTES[key];
+    const names=[key,region+no,stamp,name,place,route.name,lineAliases[key]].map(lineSearchKey);
+    const items=[
+      ...route.stations.map(st=>({label:stName(st),terms:[st.name,st.ja,st.en,st.no].map(lineSearchKey)})),
+      ...TRAINS[key].map(t=>({label:t.name,terms:[t.name,t.key].map(lineSearchKey)}))
+    ];
+    const detail=row.querySelector('.pick-detail'), initial=detail.textContent;
+    const star=row.querySelector('.pick-save');
+    star.setAttribute('aria-pressed',fav.has(key));
+    star.title=star.getAttribute('aria-label');
+    star.onclick=()=>{
+      if(fav.has(key))fav.delete(key);else fav.add(key);
+      save('cabFavoriteRoutes',[...fav]);
+      star.setAttribute('aria-pressed',fav.has(key));
+      if(filter==='saved'){
+        const idx=entries.filter(e=>!e.row.hidden).findIndex(e=>e.key===key);
+        update(false);
+        const buttons=list.querySelectorAll('.pick-row:not([hidden]) .pick-save');
+        (buttons[idx]||buttons[idx-1]||list.querySelector('.pick-empty button')).focus();
+      }
+    };
+    return {row,key,region,names,items,detail,initial};
+  });
+  let filter='all';
+  function update(reset=true){
+    const query=lineSearchKey(input.value), groups={TW:0,JP:0};
+    for(const {row,key,region,names,items,detail,initial} of entries){
+      const match=items.find(item=>item.terms.some(s=>s.includes(query)));
+      const byLine=names.some(s=>s.includes(query));
+      row.hidden=!(filter==='all'||filter===region||filter==='saved'&&fav.has(key))||(!byLine&&!match);
+      if(row.hidden)continue;
+      groups[region]++;
+      detail.textContent=byLine?initial:match.label;
+      detail.classList.toggle('matched',!byLine);
+    }
+    const count=groups.TW+groups.JP;
+    for(const h of list.querySelectorAll('[data-group]'))h.hidden=!groups[h.dataset.group];
+    for(const b of area.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',filter===b.dataset.filter);
+    const empty=list.querySelector('.pick-empty');
+    empty.hidden=count>0;
+    if(!count)empty.querySelector('p').textContent=filter==='saved'&&!fav.size?
+      L('點路線旁的星號，就能收藏在這台裝置。','Tap a star to save a route on this device.','星を押すと、この端末に路線を保存できます。'):
+      L('找不到符合的路線，試試其他站名或車型。','No routes found. Try another station or train.','該当する路線がありません。別の駅名や車両名で検索してください。');
+    area.querySelector('.pick-status').textContent=L(count+' 條路線',count+(count===1?' route':' routes'),count+' 路線');
+    if(reset)list.scrollTop=0;
+  }
+  list.querySelector('[aria-current]')?.addEventListener('click',()=>dialog.close());
+  list.querySelector('.pick-empty button').onclick=()=>{input.value='';filter='all';update();input.focus();};
+  for(const b of area.querySelectorAll('[data-filter]'))b.onclick=()=>{filter=b.dataset.filter;update();};
+  input.oninput=()=>update();
+  input.onkeydown=e=>{
+    if(e.isComposing||e.keyCode===229||!['Enter','ArrowDown'].includes(e.key))return;
+    e.preventDefault();
+    const results=list.querySelectorAll('.pick-row:not([hidden]) .pick-target');
+    if(e.key==='Enter'&&results.length===1)results[0].click();
+    else results[0]?.focus();
+  };
+  update();
+  if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
+}
+function timetableHTML(){
+  const practice=L('練習','Practice','練習');
+  return `<div class="stop-plan">
+    <p><b>${LINE_NAME}</b> · ${L('模擬時刻表','Simulator timetable','ゲーム内時刻表')}</p>
+    <table><thead><tr>
+      <th scope="col">${L('車站','Station','駅名')}</th><th scope="col">km</th>
+      <th scope="col">${L('到站','Arrival','着')}</th><th scope="col">${L('發車','Departure','発')}</th>
+      <th scope="col">${L('停車','Stop','停車')}</th>
+    </tr></thead>
+    <tbody>${STATIONS.map((st,i)=>`<tr>
+      <th scope="row">${stName(st)}</th><td>${(st.pos/1000).toFixed(1)}</td>
+      <td>${i?'<time>'+fmtClock(BASE_CLOCK+st.arr)+'</time>':'—'}</td>
+      <td>${i<STATIONS.length-1?'<time>'+fmtClock(BASE_CLOCK+st.dep)+'</time>':'—'}</td>
+      <td>${i?`<button type="button" data-practice="${i}" aria-label="${practice} · ${stName(st)}">${practice}</button>`:''}</td>
+    </tr>`).join('')}</tbody></table>
+  </div>`;
+}
+
 function stopListHTML(){
-  return `<ol class="lobby-stops">${STATIONS.map((st,i)=>`<li>${stName(st)}<time>${fmtClock(BASE_CLOCK+(i?st.arr:0))}</time></li>`).join('')}</ol>`;
+  return `<ol class="lobby-stops${STATIONS.length>7?' long':''}">${STATIONS.map((st,i)=>`<li>${stName(st)}<time>${fmtClock(BASE_CLOCK+(i?st.arr:0))}</time></li>`).join('')}</ol>
+  <button type="button" class="plan-link" data-dialog="stops" aria-haspopup="dialog">${liIcon('clock')}${L('查看時刻與停車練習','Timetable & stop practice','時刻表・停車練習')}</button>`;
 }
 function updateDeparture(){
   const mins=Math.round(STATIONS.at(-1).arr/60);
@@ -339,22 +485,11 @@ function openLobbyDialog(kind,tab=0){
   const panels={
     book:()=>'',
     duties:dutiesHTML,practice:practiceHTML,
-    lines:()=>`<nav class="pick-list">${['TW','JP'].map(region=>`
-      <h3>${regionName(region)}</h3>
-      ${Object.entries(LINES).filter(([,v])=>v[0]===region).map(([key,[,no,,name]])=>{
-        const stops=ROUTES[key].stations;
-        const current=key===ROUTE.key;
-        const tag=current?'button':'a';
-        return `<${tag} ${current?'type="button" aria-current="page"':'href="'+lobbyURL(LANG,key)+'"'}>
-          <img alt="" width="80" height="48" src="${cardPainting(key)}">
-          <span><b>${name}</b><small>${stName(stops[0])} ${L('至','to','〜')} ${stName(stops.at(-1))}</small></span>
-          ${current?liIcon('check'):'<em>'+region+' '+no+'</em>'}
-        </${tag}>`;
-      }).join('')}`).join('')}</nav>`,
+    lines:linePickerHTML,
     settings:()=>settingsHTML()+adHTML('settings'),
     collect:()=>careerHTML()+adHTML('collect'),
     about:aboutHTML,
-    stops:()=>stopListHTML()+routeNotesHTML()+sightsHTML(),
+    stops:()=>timetableHTML()+routeNotesHTML()+sightsHTML(),
     help:()=>{
       const template=document.createElement('template');
       template.innerHTML=drivingManual();
@@ -370,8 +505,8 @@ function openLobbyDialog(kind,tab=0){
   if(!dialog.open) dialog.showModal();
   dialog.scrollTop=0;
   area.scrollTop=0;
-  if(kind==='lines') area.querySelector('[aria-current]')?.addEventListener('click',e=>{e.preventDefault();dialog.close();});
-  if(kind==='duties'||kind==='practice') bindServiceDialog(area,dialog);
+  if(kind==='lines') bindLinePicker(area,dialog);
+  if(kind==='duties'||kind==='practice'||kind==='stops') bindServiceDialog(area,dialog);
   if(kind==='settings'){
     $('sfxTog').onchange=e=>{ setSfx(e.target.checked); syncSound(); };
     $('voiceTog').onchange=e=>setVoice(e.target.checked);
@@ -426,7 +561,7 @@ function openLobbyDialog(kind,tab=0){
         routeScene?.dispose();
         landscape.outerHTML=scenery();
         const next=ovCard.querySelector('.landscape');
-        ovCard.querySelector('.line-card[aria-current] img').src=next.querySelector('img').src;
+        ovCard.querySelector('.line-card[aria-current] img').src=cardPainting(ROUTE.key);
         routeScene=createRailScene(next,ROUTE.key);
         $('sceneMotion').hidden=!routeScene;
         motionState(ovCard.classList.contains('motion-off'));

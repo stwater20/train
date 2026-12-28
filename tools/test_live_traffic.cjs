@@ -1,16 +1,16 @@
-// node tools/test_live_traffic.cjs [base URL] [optional screenshot directory/]
-// Run against the production service during service hours.
+// node tools/test_live_traffic.cjs [base URL] [screenshots/] [--offline]
+// Without --offline, run against the production service during service hours.
 'use strict';
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
+const {base,screenshots,offline,setupOffline} = require('./live_test_fixtures.cjs');
 (async()=>{
   const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
-  const page = await browser.newPage({viewport:{width:1360,height:840},locale:'zh-TW',colorScheme:'dark'});
-  const base = process.argv[2] || 'http://127.0.0.1:8128';
+  const page = await browser.newPage({viewport:{width:1360,height:840},locale:'zh-TW',colorScheme:'dark',serviceWorkers:offline?'block':'allow'});
   const el = s => page.locator(s);
   const click = s => el(s).click();
   const snap = async name => {
-    if (process.argv[3]) await page.screenshot({path:process.argv[3]+name+'.jpg',quality:92});
+    if (screenshots) await page.screenshot({path:screenshots+name+'.jpg',quality:92});
   };
   const errors = [], requests=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
@@ -19,6 +19,7 @@ const assert = require('node:assert/strict');
   const wait = t => page.waitForTimeout(t);
   page.setDefaultTimeout(24000);
   try {
+    if (offline) await setupOffline(page);
     await page.addInitScript(()=>sessionStorage.setItem('live-opening-seen','1'));
     await page.goto(base+'/live/',{waitUntil:'domcontentloaded'});
     await el('#loading').waitFor({state:'hidden'});
@@ -33,6 +34,11 @@ const assert = require('node:assert/strict');
     await wait(1500); await snap('layers');
     assert.match(await el('#roadStatus').innerText(),/[1-9]\d+ 路段/);
     assert.match(await el('#busStatus').innerText(),/[1-9]\d+ 輛/);
+    if (offline) {
+      assert.match(await el('#busStatus').innerText(),/^12 輛/,'discard stale, duplicate and off-duty reports');
+      assert.equal(requests.filter(url=>url.includes('GetBusData')).length,2);
+      assert.equal(requests.filter(url=>url.includes('/layers/bus/')).length,0,'local feeds need no TDX fallback');
+    }
     console.log('Traffic requests',requests.map(u=>new URL(u).pathname));
     const loaded = requests.length;
     await click('#t-bus'); await click('#t-bus'); await wait(300);
