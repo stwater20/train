@@ -34,7 +34,7 @@ const palette=`
 // Each plot samples just one quadrant. Choose a whole number of floors and
 // window bays, leaving a small gutter so the neighbouring facade never bleeds.
 const cityVertex=`
-  varying vec2 tile, st, corner;
+  varying vec2 tile, st, corner, metres;
   varying vec3 tint, n, view;
   varying float depth, seed;
   uniform float office;
@@ -51,13 +51,14 @@ const cityVertex=`
     corner=vec2(mod(variant,2.),floor(variant*.5));
     float width=abs(normal.x)>.5 ? length(instanceMatrix[2].xyz):length(instanceMatrix[0].xyz);
     float height=length(instanceMatrix[1].xyz);
+    metres=uv*vec2(width,height);
     vec2 repeatCount=max(vec2(1.),floor(vec2(width/mix(13.,17.,office),height/mix(12.,19.,office))+.5));
     tile=uv*repeatCount;
     gl_Position=projectionMatrix*v;
   }
 `;
 const cityFragment=palette+`
-  varying vec2 tile, st, corner;
+  varying vec2 tile, st, corner, metres;
   varying vec3 tint, n, view;
   varying float depth, seed;
   uniform sampler2D walls;
@@ -85,15 +86,48 @@ const cityFragment=palette+`
     col*=.89+.19*fract(seed*21.)-.13*edge;
     col+=glass*vec3(.66,.53,.31)*glint*(1.-clouds);
     col=mix(col,vec3(.46,.51,.54),abs(n.y));
-    col=lightFor(col);
-    vec2 grid=tile*mix(vec2(4.),vec2(5.,6.),office);
-    vec2 frame=abs(fract(grid)-.5);
-    float pane=1.-smoothstep(.37,.46,max(frame.x,frame.y));
-    vec2 room=floor(grid);
-    float lit=hash(room+floor(seed*57.));
-    float occupied=smoothstep(.39,.58,hash(vec2(seed,floor(grid.y))));
-    float lights=smoothstep(.44,.72,lit)*max(dark,evening*.44)*glass*pane*(.18+.56*occupied);
-    col=mix(col,mix(vec3(1.,.79,.52),vec3(.72,.89,1.),smoothstep(.64,.85,seed)),lights);
+    // At dusk keep the shaded side of a building cool. At night a little sky
+    // reflected in the upper windows preserves the silhouette of each floor.
+    vec3 shade=col*vec3(.58,.64,.84)+vec3(.043,.04,.072);
+    col=mix(lightFor(col),shade,evening*(1.-dark)*.86*(1.-smoothstep(-.55,.6,sideLight)));
+    col+=glass*dark*vec3(.028,.069,.096)*(.3+.7*st.y);
+
+    // Match each quadrant of the atlas. Glass towers have six bays per
+    // floor while masonry offices have four. Occupancy is fixed in building
+    // space, with groups of colleagues on a floor and individual homes.
+    vec2 bays=mix(vec2(4.),vec2(6.-2.*corner.x,5.+.5*max(1.-corner.x,corner.y)),office);
+    vec2 grid=fract(tile)*bays+office*vec2(0.,.05);
+    vec2 cell=fract(grid);
+    vec2 room=floor(grid)+floor(tile)*8.+floor(seed*173.);
+    float lit=hash(room);
+    float floorOn=hash(vec2(seed*31.,room.y));
+    float occupied=smoothstep(.38,.65,mix(lit,.71*floorOn+.29*lit,office));
+    float cool=smoothstep(.52,.91,fract(floorOn*.34+lit*.22+material*.34+.22*office));
+    // Soften the frames as they approach pixel size and blend to a dim
+    // average across the block. This avoids glitter on long sightlines.
+    vec2 footprint=vec2(.0019*max(depth,0.));
+    #if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
+      footprint=fwidth(tile)*bays;
+    #endif
+    float resolve=1.-smoothstep(.16,.68,max(footprint.x,footprint.y));
+    vec2 frame=abs(cell-.5);
+    vec2 aa=clamp(footprint*.62,.013,.17);
+    vec2 mask=1.-smoothstep(.433-aa,.433+aa,frame);
+    // Daytime clouds in the office atlas also reflect white. Keep those
+    // areas illuminated along with the blue glass, preserving the mullions.
+    float glazing=smoothstep(.035,.184,albedo.b-albedo.r);
+    float pane=mask.x*mask.y*mix(glazing,.89,office*(.91-.43*corner.x));
+    float curtain=.76+.24*smoothstep(.16,.79,cell.y)+.11*(albedo.g-.45);
+    float rail=1.-smoothstep(.018,.044+aa.x,frame.x);
+    curtain*=1.-.42*rail*resolve;
+    float lamp=max(dark,.69*evening)*(1.-abs(n.y));
+    vec3 bulb=mix(vec3(1.,.72,.39),vec3(.66,.86,.99),cool);
+    float windowLight=pane*curtain*(.12+.68*occupied)*(.75+.25*lit);
+    col=mix(col,bulb,lamp*mix(glass*.125,windowLight,resolve));
+    // Warm bounce below the windows, down to the awnings at street level.
+    float floorWash=(1.-smoothstep(.1,.52,frame.y))*(.33+.67*pane);
+    float spill=(1.-smoothstep(2.,12.,metres.y))*(.38+.62*abs(sin(metres.x*.41+seed*4.)));
+    col+=lamp*(.12*bulb*floorWash*occupied*resolve+vec3(.19,.087,.029)*spill);
     gl_FragColor=paint(haze(col,depth));
     #include <encodings_fragment>
   }
@@ -118,6 +152,7 @@ const skyFragment=palette+`
     float strength=(1.-smoothstep(.36,.57,h))*smoothstep(-.04,.012,d.y);
     vec3 c=mix(base,sunlit,strength*(.97-.39*clouds-.49*dark));
     c+=evening*vec3(.26,.097,.032)*(1.-smoothstep(0.,.24,h));
+    c+=dark*vec3(.115,.085,.081)*(1.-smoothstep(0.,.22,h));
     float s=max(dot(d,sunDir),0.);
     c+=sunK*(pow(s,860.)*1.18+pow(s,18.)*.22);
     gl_FragColor=paint(c);
@@ -141,7 +176,13 @@ const riverFragment=palette+`
     water=mix(water,reflected,farBank);
     water+=ripple+.27*smoothstep(1.55,1.8,waves);
     water*=.7+.3*smoothstep(.0,.23,edge)-.35*smoothstep(.86,.99,edge);
-    gl_FragColor=paint(haze(lightFor(water),depth));
+    // Short broken reflections below the promenade lamps. Anchor their
+    // spacing to the bank rather than letting highlights move with the cab.
+    float dist=abs(mod(st.y+15.+waves*.64,30.)-15.);
+    float reflection=(1.-smoothstep(.28,2.7,dist))*smoothstep(.36,.93,edge);
+    vec3 colour=lightFor(water);
+    colour+=max(dark,evening*.62)*vec3(.83,.49,.24)*reflection*(.41+.15*waves);
+    gl_FragColor=paint(haze(colour,depth));
     #include <encodings_fragment>
   }
 `;
@@ -160,10 +201,14 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     dark:{value:0},clockSec:{value:0},sunDir:skyMat.uniforms.sunDir};
   const sky=texture('skyline');
   sky.wrapS=T.ClampToEdgeWrapping;
+  // The panorama wraps in the shader. A mip level inferred across that seam
+  // would sample the whole skyline in a thin dotted line.
+  sky.generateMipmaps=false; sky.minFilter=T.LinearFilter; sky.anisotropy=1;
   Object.assign(skyMat.uniforms,uniforms,{horizon:{value:sky}});
   skyMat.fragmentShader=skyFragment;
   const facades=['homes','offices'].map((name,index)=>new T.ShaderMaterial({
     uniforms:{...uniforms,office:{value:index},walls:{value:texture(name)}},
+    extensions:{derivatives:true},
     vertexShader:cityVertex,fragmentShader:cityFragment
   }));
   const water=new T.ShaderMaterial({uniforms,fragmentShader:riverFragment,
@@ -174,6 +219,13 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       }`});
   const treeMat=new T.MeshBasicMaterial({map:texture('trees',true),alphaTest:.48,
     toneMapped:false,side:T.DoubleSide});
+  const flowers=chuo?treeMat.clone():null;
+  const lights=[];
+  function lightAtNight(mat,hex){
+    mat.emissive.setHex(hex);mat.emissiveIntensity=0;
+    lights.push(mat);
+    return mat;
+  }
   const groves=[[],[]];
   function tree(s,x,y,h,k,pink=false){
     const w=h*(.77+.21*rnd(k-2));
@@ -185,12 +237,14 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       c:tones[Math.floor(rnd(k+54)*4)]
     });
   }
-  const panels=[];
+  const panels=[],bankLights=[];
   function finish(batch){
+    if(loop)shopLighting(batch);
+    if(bankLights.length)batch(new T.BoxGeometry(1,1,1),lightAtNight(color(0xd8dacf),0xffdda2),bankLights,550);
     groves.forEach((list,n)=>{
       const g=new T.PlaneGeometry(1,1),uv=g.attributes.uv;
       for(let i=0;i<uv.count;i++)uv.setX(i,n*.5+.002+uv.getX(i)*.496);
-      batch(g,treeMat,list,660);
+      batch(g,n===0&&flowers?flowers:treeMat,list,660);
     });
     batch(new T.BoxGeometry(1,1,1),new T.MeshPhongMaterial({color:0x9dc7d1,
       transparent:true,opacity:.26,depthWrite:false,shininess:55}),panels,420);
@@ -224,6 +278,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),color(0xffffff),parts.length);
       parts.forEach(({m,c},i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c));});
       group.add(mesh);
+      return mesh.material;
     }
     return {beam,finish};
   }
@@ -245,8 +300,11 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       frame.beam(pt(i-1,j),pt(i,j+1),.79,c);
       frame.beam(pt(i-1,j+1),pt(i,j),.57,c);
     }
-    frame.finish();
-    const disc=(y,r,r2,h,c)=>member(g,new T.CylinderGeometry(r,r2,h,red?8:16),color(c),0,y,0);
+    lightAtNight(frame.finish(),red?0xe66b24:0x4885b6);
+    const disc=(y,r,r2,h,c)=>{
+      const glow=c===0x344f65?0xffe6ae:c===ivory?0x948d80:red?0x9e3718:0x234764;
+      member(g,new T.CylinderGeometry(r,r2,h,red?8:16),lightAtNight(color(c),glow),0,y,0);
+    };
     if(!red)disc(92,3.8,6.3,188,0xbacee2);
     else disc(59,1.85,3.1,118,0x9c3826);
     for(const [y,r] of red?[[72,13],[118,6.1]]:[[130,13],[168,8.9]]){
@@ -290,6 +348,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
   // texture atlas covers the flanks, cab ends and roof of all ten cars.
   function localService(){
     const stripe=loop?'#2295d1':'#edbe26';
+    const windows=[];
     const map=tex(1024,256,(ctx,w,h)=>{
       function panel(x,y,width,height,fill){
         ctx.fillStyle=fill;ctx.fillRect(x,y,width,height);
@@ -301,6 +360,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       panel(0,92,w,164,steel);
       panel(0,111,w,7,stripe);panel(0,198,w,20,stripe);
       function window(x,y,width,height){
+        if(y>92)windows.push([x,y,width,height]);
         panel(x,y,width,height,'#162935');
         panel(x+3,y+3,width-6,height*.43,'#3f6072');
         panel(x+3,y+height*.55,width-6,2,'#6c818b');
@@ -331,7 +391,23 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       else uv.setXY(i,.62,.86);
     }
     body.computeVertexNormals();
-    const cars=new T.InstancedMesh(body,new T.MeshLambertMaterial({map}),10);
+    const emissiveMap=tex(512,128,ctx=>{
+      ctx.scale(.5,.5);
+      // A cool, faint bounce on the steel keeps the livery readable even
+      // outside the player's headlight cone.
+      ctx.drawImage(map.image,0,0);
+      ctx.fillStyle='#030a14bd';ctx.fillRect(0,0,1024,256);
+      const cabin=ctx.createLinearGradient(0,128,0,192);
+      cabin.addColorStop(0,'#ffe6bc');cabin.addColorStop(.46,'#bfc7bf');cabin.addColorStop(1,'#63778c');
+      for(const [x,y,w,h] of windows){
+        ctx.fillStyle=cabin;ctx.fillRect(x+4,y+3,w-8,h-7);
+        ctx.fillStyle='#485767';ctx.fillRect(x+3,y+h*.55,w-6,3);
+        if(w>40)ctx.fillRect(x+w*.52,y+4,3,h-8);
+      }
+      ctx.fillStyle='#fff6db';
+      for(const x of [5,73])ctx.fillRect(x,loop?10:56,14,5);
+    });
+    const cars=new T.InstancedMesh(body,lightAtNight(new T.MeshLambertMaterial({map,emissiveMap}),0xd5e7f0),10);
     const equipment=new T.InstancedMesh(new T.BoxGeometry(1,1,1),color(0xffffff),40);
     for(let i=0;i<40;i++)equipment.setColorAt(i,new T.Color(i%4===3?0x9aa2a3:0x2d3843));
     cars.frustumCulled=equipment.frustumCulled=false;
@@ -394,6 +470,45 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
 
   // Japanese shop signs are drawn once, with actual type instead of painted glyphs.
   const signs=new Map();
+  const signWash=[],shopWindows=[];
+  let wash;
+  function shopLighting(batch){
+    // Decals sit against the actual walls behind the projecting signs, so a
+    // passing pole or window frame naturally occludes their spill.
+    const falloff=tex(128,128,(ctx,w,h)=>{
+      const light=ctx.createRadialGradient(64,64,0,64,64,64);
+      light.addColorStop(0,'#fff3d8');light.addColorStop(.37,'#ffd09a77');light.addColorStop(1,'#efc37500');
+      ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
+    });
+    wash=new T.MeshBasicMaterial({map:falloff,blending:T.AdditiveBlending,depthWrite:false,
+      transparent:true,opacity:0,toneMapped:false});
+    batch(new T.PlaneGeometry(1,1),wash,signWash,290);
+
+    // One display-window strip per storefront, with recessed shelves and
+    // individual fluorescent tubes rather than uniformly bright rectangles.
+    const display=tex(1024,256,(ctx,w,h)=>{
+      const light=ctx.createLinearGradient(0,0,0,h);
+      light.addColorStop(0,'#fff6de');light.addColorStop(.3,'#d9bb8d');light.addColorStop(1,'#594c46');
+      ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
+      for(let i=0;i<5;i++){
+        const x=i*w/5;
+        ctx.fillStyle='#28343c';ctx.fillRect(x,0,8,h);
+        ctx.fillStyle='#fffaed';ctx.fillRect(x+24,17,168,11);
+        ctx.fillStyle='#443831';ctx.fillRect(x,87,202,6);
+        for(let j=0;j<8;j++){
+          const u=x+15+j*22;
+          const size=18+rnd(i*8+j)*26;
+          ctx.fillStyle=['#826551','#ac7260','#5a6a6b','#98754d'][(i+j)%4];
+          ctx.fillRect(u,83-size,20,size);ctx.fillRect(u,192-size,20,size);
+        }
+        ctx.fillStyle='#313c48';ctx.fillRect(x,193,202,12);
+        ctx.fillStyle='#565b5e';ctx.fillRect(x+98,0,5,h);
+        ctx.fillStyle='#4a515b63';ctx.fillRect(x+8,0,90,h);
+      }
+    });
+    const glazing=lightAtNight(new T.MeshLambertMaterial({map:display,emissiveMap:display}),0xfbeed9);
+    batch(new T.PlaneGeometry(1,1),glazing,shopWindows,385);
+  }
   function sign(s,x,y,width,height,words,bg,ry){
     const vertical=height>width,key=words+bg;
     if(!signs.has(key)){
@@ -415,6 +530,8 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     const words=['電気街','カメラ','音響機器','レコード','ラジオ','ゲーム','模型店'];
     const bg=['#c93935','#2361a5','#186557','#cf5321'][j%4];
     const top=h-6;
+    signWash.push({s,lat:x+4.07,h:(top-4)/2,sx:11.7,sy:top+4,ry:Math.PI/2,c:0xffb87a});
+    signWash.push({s:s-6.07,lat:x+1.25,h:2.3,sx:5.47,sy:10.8,c:0xffbc94});
     box(s,x+4.48,5,.9,11,2.26,0x354152);
     sign(s,x+4.96,5,2.13,10.92,words[j%words.length],bg,Math.PI/2);
     sign(s-1.15,x+4.48,5,.87,10.87,words[j%words.length],bg,0);
@@ -440,10 +557,10 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       box(s,x+6.6,-3,.19,5.5,18,0x364856);
       box(s,x+7,-.46,1.8,.44,18.2,paint);
       lamp(s,x+7.83,-.67,.12,.1,17.8,0xffebaa);
-      for(const u of [-7,-3.5,0,3.5,7]){
-        box(s+u,x+7.6,-4,.18,7.58,.2,0x4e5961);
-        lamp(s+u,x+6.72,-2.75,.1,2.9,2.91,u>0?0xf2d39f:0xbcdad9);
-      }
+      for(const u of [-7,-3.5,0,3.5,7])box(s+u,x+7.6,-4,.18,7.58,.2,0x4e5961);
+      shopWindows.push({s,lat:x+6.74,h:-2.75,sx:17.5,sy:3.43,ry:Math.PI/2});
+      signWash.push({s,lat:x+6.55,h:2.75,sx:17.71,sy:Math.min(7,2*(top-2.75)),ry:Math.PI/2,
+        c:j%2?0xbedafd:0xffbd77});
       box(s,x+6.62,1,.33,2.16,17,paint);
       sign(s,x+6.82,1,16.97,2.13,['音楽と映像','電子部品','レトロゲーム','ホビーショップ'][j%4],
         ['#973a32','#184a73','#bf7123','#285354'][j%4],Math.PI/2);
@@ -488,6 +605,11 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       box(s,w+2.74,-.62,.1,.12,5.1,0x405955);
       tree(s,w+2.4,-3,2.65+2.13*rnd(s),s-11,s>4300&&rnd(s+2)>.62);
       if(s>4300&&rnd(s+17)>.34)tree(s+2,w+11,-1,9+rnd(s+37)*8,s-31,true);
+    }
+    for(let s=Math.ceil(start/30)*30;s<end;s+=30){
+      box(s,w+2.15,-.08,.14,4.2,.14,0x314552);
+      box(s,w+2.15,2.35,.92,.16,.92,0x394456);
+      bankLights.push({s,lat:w+2.15,h:2.01,sx:.66,sy:.58,sz:.66});
     }
   }
 
@@ -847,18 +969,22 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     uniforms.evening.value=key==='golden'?.54:key==='dusk'?1:key==='first'?.72:0;
     uniforms.dark.value=key==='night'?1:key==='first'?1-dawnK():0;
     uniforms.clouds.value=key==='showers'?cloudCover(S.t):key==='rain'?1:0;
+    const strength=Math.max(uniforms.dark.value,uniforms.evening.value*.49);
+    for(const mat of lights)mat.emissiveIntensity=strength;
+    if(wash)wash.opacity=.33*strength;
     groundFloor?.color.setHex(0xbcc7cf).lerp(new T.Color(0xf5bc9f),uniforms.evening.value)
       .lerp(new T.Color(0x304157),uniforms.dark.value);
     treeMat.color.setHex(0xffffff).lerp(new T.Color(0xffab72),uniforms.evening.value*.57)
       .lerp(new T.Color(0x869cac),uniforms.clouds.value*.67)
       .lerp(new T.Color(0x212f4d),uniforms.dark.value);
+    if(flowers)flowers.color.copy(treeMat.color).lerp(new T.Color(0xa27ba6),uniforms.dark.value*.66);
     if(loop||chuo||BULLET||HANEDA)M.ballast.color.setHex(0xb9afa2).lerp(new T.Color(0x687987),rainLevel());
     fogColor.setHex(L.fog[0]);
   }
   let last=-Infinity;
   function tick(s,t){
     uniforms.clockSec.value=t;
-    passing?.(s,t);
+    if(passing)passing(s,t);
     if(Math.abs(s-last)>6){
       for(const obj of fixed)obj.group.visible=Math.abs(s-obj.s)<obj.range;
       last=s;

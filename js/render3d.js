@@ -358,18 +358,19 @@ function init3D(buildArt,fleet){
       const m=new T.Mesh(g,mat); m.receiveShadow=true; scene.add(m); return m; };
     mesh([-13,-6,-2.6,2.6,6,12,20,40,80,160,260,400,700,1100],L=>hill(L)+0.01,landM);
     // 134 號國道、海堤、沙灘
-    const R0=-7.6, R1=-16.4; // 國道兩側邊線
+    const R0=-11, R1=R0-8.8; // 國道兩側邊線
     const rdSegs = [[480,900],[1430,2630]];
     rdSegs.forEach(([a,b])=>{ if(b-a<10) return;
       ribbon(a,b,4,[[R1,0.03],[R0,0.03]],M.road,{u:1/8.8,v:1/12});
       // 軌道與國道之間的白色護欄
-      ribbon(a,b,4,[[R0+0.3,0.55],[R0+0.3,0.85]],M.white,{});
-      const gp=[]; for(let s=Math.ceil(a/4)*4; s<b; s+=4){ if(CROSSINGS.some(c=>Math.abs(c-s)<7) || STATIONS.some(x=>s>x.pos-PL-6 && s<x.pos+8)) continue; gp.push({s,lat:R0+0.3,h:0,sy:0.85}); }
+      for(const [from,to] of a<2045&&b>2045?[[a,2040.8],[2049.2,b]]:[[a,b]])
+        ribbon(from,to,4,[[R0+0.3,0.55],[R0+0.3,0.85]],M.white,{});
+      const gp=[]; for(let s=Math.ceil(a/4)*4; s<b; s+=4){ if(CROSSINGS.some(c=>Math.abs(c-s)<7)) continue; gp.push({s,lat:R0+0.3,h:0,sy:0.85}); }
       const pg2=new T.BoxGeometry(0.09,1,0.09); pg2.translate(0,0.5,0); inst(pg2,M.white,gp,{cast:true});
       // 海堤：國道外側的矮牆
       ribbon(a,b,4,[[R1-2,0.9],[R1,0.9],[R1,-.2]],M.concrete,{}); ribbon(a,b,4,[[R1-2,-0.2],[R1-2,0.9]],M.concrete,{}); });
     const sandTex=tex(256,256,(x,w,h)=>{ x.fillStyle='#d9c7a0'; x.fillRect(0,0,w,h); speck(x,w,h,3000,['#cdb98f','#e6d6b2','#bfa97d'],1,3); },true);
-    for(const [a,b] of rdSegs)ribbon(a,b,4,[[-56,-0.6],[-18.4,-0.15]],std({map:sandTex}),{u:0.1,v:0.1});
+    for(const [a,b] of rdSegs)ribbon(a,b,4,[[-56,-0.6],[R1-2,-0.15]],std({map:sandTex}),{u:0.1,v:0.1});
     // 浪花
     if(coastArt)coastArt.surf(rdSegs);
     else for(const [a,b] of rdSegs)ribbon(a,b,4,[[-47,-0.32],[-44,-0.32]],new T.MeshBasicMaterial({color:0xf4f8fa,transparent:true,opacity:0.7}),{});
@@ -395,7 +396,7 @@ function init3D(buildArt,fleet){
         rf.push({s,lat:sd*(10.5+rnd(key)*1.5),h:5.4+rnd(key+1)*2,sx:7.6,sy:1.0,sz:8.8,c:0x3e454b}); }
     }
     // 海岸邊的黑松
-    for(let s=Math.ceil(S0/18)*18; s<S1; s+=18){ const key=s|0; if(rnd(key)<0.68 || inStreet(s) || !rdSegs.some(([a,b])=>s>a&&s<b)) continue; const h=7+rnd(key+1)*5, lat=-20-rnd(key+2)*3;
+    for(let s=Math.ceil(S0/18)*18; s<S1; s+=18){ const key=s|0; if(rnd(key)<0.68 || inStreet(s) || !rdSegs.some(([a,b])=>s>a&&s<b)) continue; const h=7+rnd(key+1)*5, lat=-24-rnd(key+2)*3;
       pines.push({s,lat,h:0,sy:h}); ptops.push({s,lat,h:h-0.6,sx:2.4+rnd(key+3),sy:1.6,sz:2.2,ry:rnd(key+4)*6,c:[0x2f4a32,0x34503a,0x2a4430][(rnd(key+5)*3)|0]}); }
     classic.homes(hs);
     const hg=new T.BoxGeometry(1,1,1); hg.translate(0,0.5,0); inst(hg,coastArt?.facades[0]||M.wall,hs,{cast:true,receive:true});
@@ -641,17 +642,20 @@ function init3D(buildArt,fleet){
     { const e={...fr(END)}; for(let i=0;i<14;i++){ const fw=2600+rnd(9900+i)*900, side=(rnd(9910+i)-0.3)*1400; const x=e.x+e.dx*fw+e.rx*side, z=e.z+e.dz*fw+e.rz*side, h=60+rnd(9920+i)*110;
       const m=new T.Mesh(new T.BoxGeometry(30+rnd(9930+i)*20,h,30),classic.office); m.position.set(x,GY+h/2,z); m.rotation.y=-e.th; scene.add(m); } }
     // 葛西臨海公園：綠地、樹、摩天輪
+    if(coastArt){
+      coastArt.park(GY);
+      return;
+    }
     { const park=new T.Mesh(new T.PlaneGeometry(900,700,9,7),std({map:grassTex,color:0x8fb36a})); park.geometry.rotateX(-Math.PI/2); const f=fr(1900); park.position.set(f.x+f.rx*380,GY+0.05,f.z+f.rz*380); park.rotation.y=-f.th; park.receiveShadow=true; scene.add(park);
       const trees=[], tt=[]; for(let i=0;i<140;i++){ const sv=1450+rnd(9600+i)*900, lat=60+rnd(9700+i)*640; tt.push({s:sv,lat,h:GY,sy:3}); trees.push({s:sv,lat,h:GY+3.6,sx:2.6,sy:2.2,sz:2.6,ry:rnd(9800+i)*6,c:[0x4f8a42,0x5b9550,0x467c3c][i%3]}); }
       inst(GEO.trunk(0.2,0.3,6),M.trunk,tt,{cast:true}); inst(M.canopy||GEO.crown(),M.leaves||M.crown,trees,{cast:true});
       const wheel=new T.Group(), R=55, wm=std({color:0xe9eef2,roughness:0.4,metalness:0.4,emissive:0x000000}); M.wheel=wm;
       const ring=new T.Mesh(new T.TorusGeometry(R,1.3,8,64),wm); wheel.add(ring); const ring2=new T.Mesh(new T.TorusGeometry(R*0.92,0.6,6,64),wm); wheel.add(ring2);
       for(let i=0;i<16;i++){ const a=i/16*Math.PI*2; const sp=new T.Mesh(new T.BoxGeometry(0.4,R,0.4),wm); sp.position.set(Math.cos(a)*R/2,Math.sin(a)*R/2,0); sp.rotation.z=a-Math.PI/2; wheel.add(sp); }
-      const cabins=[],gcol=[0xe94b3c,0xf2c14e,0x3f8fd6,0x5bb35b,0xe07aa0,0xffffff];
-      for(let i=0;i<32;i++){ const a=i/32*Math.PI*2; const gd=new T.Mesh(new T.BoxGeometry(3,3.2,3),std({color:gcol[i%gcol.length]})); gd.position.set(Math.cos(a)*(R+2.2),Math.sin(a)*(R+2.2),0); wheel.add(gd); cabins.push(gd); }
-      coastArt?.wheelAt(wheel,cabins);
+      const gcol=[0xe94b3c,0xf2c14e,0x3f8fd6,0x5bb35b,0xe07aa0,0xffffff];
+      for(let i=0;i<32;i++){ const a=i/32*Math.PI*2; const gd=new T.Mesh(new T.BoxGeometry(3,3.2,3),std({color:gcol[i%gcol.length]})); gd.position.set(Math.cos(a)*(R+2.2),Math.sin(a)*(R+2.2),0); wheel.add(gd); }
       [-1,1].forEach(sd=>{ const leg=new T.Mesh(new T.BoxGeometry(2,R*1.25,2),wm); leg.position.set(sd*R*0.32,-R*0.55,sd*4); leg.rotation.z=-sd*0.28; wheel.add(leg); });
-      const f2=fr(1600); wheel.position.set(f2.x+f2.rx*200, GY+R+12, f2.z+f2.rz*200); wheel.rotation.y=-f2.th+Math.PI/2-(coastArt ? .72 : 0); wheel.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); scene.add(wheel); }
+      const f2=fr(1600); wheel.position.set(f2.x+f2.rx*200, GY+R+12, f2.z+f2.rz*200); wheel.rotation.y=-f2.th+Math.PI/2; wheel.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); scene.add(wheel); }
   }
 
   /* ---------- 淡水線：淡水河、紅樹林、觀音山、大屯山、關渡大橋、公寓、圍籬、第三軌 ---------- */
@@ -1221,10 +1225,15 @@ function init3D(buildArt,fleet){
     // The seaside crossing meets Route 134. On the Keikyu Main Line the
     // right-hand barrier and pavement must clear both tracks.
     const XW=AL||PINGXI?22:KK||JP?40:160;
-    const leftRoad=JP&&c===2045?-7.6:-XW;
+    const leftRoad=JP&&c===2045?-11:-XW;
     const second=ROUTE.key==='keikyu'?loopLat(c):0;
-    ribbon(c-4,c+4,0.5,[[leftRoad,0.06],[-2.8,0.06]],M.asphalt,{}); ribbon(c-4,c+4,0.5,[[second+2.8,0.06],[XW,0.06]],M.asphalt,{});
-    ribbon(c-4,c+4,0.5,[[-2.8,0.06],[-2.8,RT-0.015],[second+2.8,RT-0.015],[second+2.8,0.06]],M.gray,{closed:true,caps:true});
+    // Meet the deck flush. Ramps finish before the painted stop lines.
+    const deck=RT-.015;
+    ribbon(c-4,c+4,.5,[[leftRoad,.06],[-7,.06]],M.asphalt);
+    ribbon(c-4,c+4,.5,[[-7,.06],[-2.8,deck],[-2.8,.02],[-7,.02]],M.asphalt,{caps:true,closed:true});
+    ribbon(c-4,c+4,.5,[[second+2.8,deck],[second+7,.06],[second+7,.02],[second+2.8,.02]],M.asphalt,{caps:true,closed:true});
+    ribbon(c-4,c+4,.5,[[second+7,.06],[XW,.06]],M.asphalt);
+    ribbon(c-4,c+4,0.5,[[-2.8,0.06],[-2.8,deck],[second+2.8,deck],[second+2.8,0.06]],M.gray,{closed:true,caps:true});
     ribbon(c-0.12,c+0.12,0.24,[[leftRoad,0.07],[-7,0.07]],M.yellow,{}); ribbon(c-0.12,c+0.12,0.24,[[second+7,0.07],[XW,0.07]],M.yellow,{});
     ribbon(c-4,c,0.5,[[-7.4,0.07],[-7,0.07]],M.white,{}); ribbon(c,c+4,0.5,[[second+7,0.07],[second+7.4,0.07]],M.white,{});
     const X={c,gates:[],lamps:[],ang:1.45,car:null};
@@ -1270,6 +1279,7 @@ function init3D(buildArt,fleet){
     const a=platformEntry(st), b=platformEnd(st), IS=st.plat==='I', m=v=>IS?-v:v, rr=IS?Math.PI:0;
     // 停車位置牌：數字是這班車的輛數
     const sm=new T.Group(); sm.add(postMesh(1.3,0.035,M.white)); const smb=board(0.55,0.55,0.04,stopMap); stopBoards.push(smb); smb.position.y=1.3+0.275; sm.add(smb);
+    if(IS&&ROUTE.jpSign)smb.material[5]=smb.material[4];
     place(sm,st.pos,m(-2.05),PT,rr); scene.add(sm);
     if(st.dispatchLamp){
       // Hooded platform lamp, separate from the three-aspect line signals.
@@ -1335,7 +1345,7 @@ function init3D(buildArt,fleet){
     for(let k=-2;k<=2;k++){ const wdw=new T.Mesh(new T.PlaneGeometry(1.6,1.6),M.win); wdw.rotation.y=Math.PI/2; wdw.position.set(4.52,2.6,k*4.4); bld.add(wdw); }
     const bsign=board(0.1,1.0,4.6,null); bsign.material[0]=new T.MeshStandardMaterial({map:signTex(512,112,(x,w,h)=>{ x.fillStyle=JR_CITY?ROUTE.color:AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':BULLET?'#155595':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='700 76px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(signName(st)+((JP||ROUTE.jpSign)?'駅':TS?'站':'車站'),w/2,h/2+4); }),roughness:0.6});
     bsign.material[0].map.center.set(0.5,0.5); bsign.position.set(4.56,4.1,0); bld.add(bsign);
-    if(KY||KK||AP||TS||VALLEY&&[0,3,4].includes(i)) bld.visible=false;
+    if(JP&&st.pos===2000||KY||KK||AP||TS||VALLEY&&[0,3,4].includes(i)) bld.visible=false;
     if(PINGXI){
       // 菁桐保留木造站房，其餘小站的站房較矮。
       bld.scale.set(.62,.72,.5);
@@ -1349,10 +1359,11 @@ function init3D(buildArt,fleet){
       x.fillStyle='#141414'; x.textAlign='center'; x.textBaseline='middle'; x.font=(signName(st).length>4?'700 76px ':'700 104px ')+FONT; x.fillText(signName(st),st.no?450:w/2,70,st.no?584:710); x.font='500 30px '+FONT; x.fillStyle='#3a3a3a'; x.fillText(st.en,w/2,138);
       x.fillStyle='#fff'; x.font='500 32px '+FONT; if(prev){ x.textAlign='left'; x.fillText('◀ '+signName(prev),22,h-31,346); } if(nxt){ x.textAlign='right'; x.fillText(signName(nxt)+' ▶',w-22,h-31,346); } });
     const ng=new T.Group(); [-1.5,1.5].forEach(dx=>{ const p=postMesh(1.0,0.05); p.position.x=dx; ng.add(p); }); const nbm=board(3.8,1.15,0.06,nb); nbm.position.y=1.0+0.575; nbm.castShadow=true; ng.add(nbm);
+    if(IS&&ROUTE.jpSign)nbm.material[5]=nbm.material[4];
     place(ng,st.pos-PL*0.37,m(-4.6),PT,rr); scene.add(ng);
     // 觀光景點指示牌（咖啡底白字）
     (SIGHTS[st.name]||[]).forEach((txt,k)=>{ const t=signTex(420,110,(x,w,h)=>{ x.fillStyle='#6b3f22'; x.fillRect(0,0,w,h); x.strokeStyle='#fff'; x.lineWidth=5; x.strokeRect(7,7,w-14,h-14); x.fillStyle='#fff'; x.font='700 52px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,w/2,h/2+3); });
-      const g=new T.Group(); [-0.8,0.8].forEach(dx=>{ const p=postMesh(2.0,0.05); p.position.x=dx; g.add(p); }); const b=board(2.3,0.6,0.05,t); b.position.y=2.0+0.3+k*0.7; b.castShadow=true; g.add(b);
+      const g=new T.Group(); [-0.8,0.8].forEach(dx=>{ const p=postMesh(2.0,0.05); p.position.x=dx; g.add(p); }); const b=board(2.3,0.6,0.05,t); if(JP||ROUTE.jpSign)b.material[5]=b.material[4]; b.position.y=2.0+0.3+k*0.7; b.castShadow=true; g.add(b);
       place(g,st.pos+42+k*14,IS?LOOP_LAT+ISL_W+6:-5.5,0,rr); scene.add(g); });
     ribbon(st.pos-0.07,st.pos+0.07,0.14,IS?[[1.75,PT+0.008],[2.25,PT+0.008]]:[[-2.25,PT+0.008],[-1.75,PT+0.008]],M.white,{});
     // 月台設施
@@ -1399,7 +1410,7 @@ function init3D(buildArt,fleet){
     scene.add(g);
     const dir=i%2?1:-1, max=AP?1780:KY?3040:END;
     cars.push({g,s:rnd(700+i)*max,max,v:(JP?9:14)+rnd(710+i)*8,dir,
-      lat:AP?dir*6:KY?-dir*6:JP?(dir>0?-14:-10):TS?(dir>0?17.5:21.5):(dir>0?-77:-83)});
+      lat:AP?dir*6:KY?-dir*6:JP?(dir>0?-17.6:-13.2):TS?(dir>0?17.5:21.5):(dir>0?-77:-83)});
   }
 
   /* 雲海（阿里山線）：山谷裡一大片會反光的雲 */
@@ -1446,10 +1457,10 @@ function init3D(buildArt,fleet){
     }
     if(JP){
       // 鎌倉高校（坡上的白色校舍）、平交道旁拍照的遊客
-      building(2010,46,40,12,14,0xffffff,0.05,null);
-      { const g=new T.Group(); const pm=std({color:0x2b2d33}); for(let k=0;k<7;k++){ const p=new T.Mesh(new T.BoxGeometry(0.45,1.6,0.35),k%2?pm:std({color:[0xf0c040,0xd24b3c,0x5a8f4e,0xe07aa0][k%4]})); p.position.set((k-3)*0.9,0.8,0); p.castShadow=true; g.add(p); } put(g,2058,-6.3,0); }
+      if(!coastArt)building(2010,46,40,12,14,0xffffff,0.05,null);
+      if(!coastArt){ const g=new T.Group(); const pm=std({color:0x2b2d33}); for(let k=0;k<7;k++){ const p=new T.Mesh(new T.BoxGeometry(0.45,1.6,0.35),k%2?pm:std({color:[0xf0c040,0xd24b3c,0x5a8f4e,0xe07aa0][k%4]})); p.position.set((k-3)*0.9,0.8,0); p.castShadow=true; g.add(p); } put(g,2058,-6.3,0); }
       // 七里濱海上的衝浪客
-      { const list=[], boards=[]; for(let i=0;i<14;i++){ const sv=1450+rnd(9600+i)*470, lat=-70-rnd(9700+i)*80; boards.push({s:sv,lat,h:-0.3,ry:rnd(9800+i)*6,c:[0xf2c14e,0x4fb3d9,0xe86a5c,0xf4f4f0][i%4]}); list.push({s:sv,lat,h:-0.1}); }
+      if(!coastArt){ const list=[], boards=[]; for(let i=0;i<14;i++){ const sv=1450+rnd(9600+i)*470, lat=-70-rnd(9700+i)*80; boards.push({s:sv,lat,h:-0.3,ry:rnd(9800+i)*6,c:[0xf2c14e,0x4fb3d9,0xe86a5c,0xf4f4f0][i%4]}); list.push({s:sv,lat,h:-0.1}); }
         inst(new T.BoxGeometry(0.5,0.08,2.1),std({color:0xffffff}),boards,{}); inst(new T.BoxGeometry(0.4,0.9,0.3),std({color:0x1d2228}),list,{}); }
       // 江之島入口的青銅鳥居（在弁天橋前）
       torii(END+35,-24,0x4f6b5e,0);
@@ -1696,7 +1707,8 @@ function render(dt){
   R3x.tokyoArt?.tick(S.pos,S.t);
   R3x.coastArt?.tick(S.pos,S.t);
   R3x.metroArt?.tick(S.pos,S.t);
-  if(R3.head.intensity>0){ R3.head.position.set(f.x+dx*1.2,RT+1.4+f.y,f.z+dz*1.2); const g=fr(S.pos+120); R3.head.target.position.set(g.x,g.y-0.4,g.z); R3.head.target.updateMatrixWorld(); }
+  // fr() reuses a scratch frame. Moving scenery can overwrite it between camera and lights.
+  if(R3.head.intensity>0){ const f=fr(S.pos); R3.head.position.set(f.x+dx*1.2,RT+1.4+f.y,f.z+dz*1.2); const g=fr(S.pos+120); R3.head.target.position.set(g.x,g.y-0.4,g.z); R3.head.target.updateMatrixWorld(); }
   R3.leadCars.forEach((car,k)=>{
     const s=S.lead?S.lead.front-(k+.5)*R3.LIVERY.len:Infinity;
     car.visible=s>S.pos-150 && s<S.pos+1200 && s<END+150;

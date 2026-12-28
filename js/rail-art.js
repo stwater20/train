@@ -293,11 +293,187 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     }
   }
 
+  // Reuse the existing platform UVs and one set of finishes per route.
+  let apron,fascia;
+  function japanMaterials(tone){
+    const band='#'+tone.toString(16).padStart(6,'0');
+    const draw=c=>(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+    const grit=(ctx,w,h,count)=>{
+      const rect=draw(ctx);
+      for(let i=0;i<count;i++)rect(i%2?'#ece3cd2f':'#10172821',rnd(i*3)*w,rnd(i*3+1)*h,rnd(i*3+2)*3+1,1.5);
+    };
+    // Grout and bevels share the paving mipmap.
+    M.tile.map=tex(512,512,(c,w,h)=>{
+      const rect=draw(c);
+      rect('#595f62',0,0,w,h);
+      const shades=JP?['#ae9e89','#a49887','#abaab0','#bbb3a0']:['#a1a3a2','#a4a6a4','#a9aaa6','#939a9d'];
+      for(let i=0;i<4;i++)for(let j=0;j<8;j++){
+        const x=i*128,y=j*64;
+        rect(shades[Math.floor(rnd(173+i*43+j)*4)],x+1,y+1,126,62);
+        rect('#ebe8dd88',x+1,y+1,126,1.5);
+        rect('#31394065',x+1,y+62,126,1);
+      }
+      grit(c,w,h,9900);
+    },true);
+    M.tact.map=tex(128,128,(c,w,h)=>{
+      const rect=draw(c);
+      rect('#946b32',0,0,w,h);rect('#ffc842',2,2,124,124);
+      for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+        const x=16+i*32,y=16+j*32;
+        for(const [offset,col] of [[3,'#a4731a'],[-1,'#ffeb91'],[1,'#efac25']]){
+          c.fillStyle=col;c.beginPath();c.arc(x,y+offset,8,0,Math.PI*2);c.fill();
+        }
+      }
+    },true);
+    const ceiling=tex(256,256,(c,w,h)=>{
+      const rect=draw(c);
+      rect(JP?'#955332':'#aeb8b9',0,0,w,h);
+      for(let x=0;x<w;x+=32){
+        rect(JP?'#68381f':'#616f7b',x,0,5,h);
+        rect(JP?'#d19963':'#dce0db',x+5,0,2,h);
+      }
+      rect('#0e232f59',0,h-6,w,6);
+      grit(c,w,h,1130);
+    },true);
+    M.roof.map=ceiling;
+    M.roof.color.setHex(0xd9e0dc);
+    M.roof.emissiveMap=ceiling;
+    M.roof.emissive.setHex(0x6c7276);
+    const trim=tex(256,512,(c,w,h)=>{
+      // U rises from the concrete skirt to the cap, then crosses the platform lip.
+      const rect=draw(c);
+      rect('#717578',0,0,w,h);
+      const u=x=>Math.round(x*w/(PT+.5));
+      const bar=(from,to,color)=>rect(color,u(from),0,u(to)-u(from),h);
+      bar(0,.33,'#44494e');bar(.31,.36,'#899093');
+      bar(.38,1.31,'#484f55');bar(.41,1.18,'#262f37');
+      for(const y of [0,h/2]){
+        rect('#818787',u(.27),y,u(.88),39);
+        rect('#555e62',u(.32),y+7,u(.87),9);
+      }
+      for(const x of [.69,.79,.9]){
+        bar(x,x+.035,'#161b1e');bar(x+.035,x+.058,'#747977');
+      }
+      bar(1.2,1.32,'#20232b');bar(1.33,1.39,'#a9a8a1');
+      bar(1.43,1.47,'#424d50');bar(1.47,1.55,band);
+      bar(1.56,1.69,'#e6e4d9');bar(1.68,1.81,'#fffbe8');
+      bar(1.81,1.84,'#434950');bar(1.84,PT+.5,'#898986');
+      for(let i=0;i<5;i++)bar(1.87+.046*i,1.889+.046*i,'#585858');
+      for(let j=0;j<4;j++){
+        rect('#373e42',u(1.32),128*j,110,3);
+        rect('#edead8',u(1.32),128*j+3,110,1.5);
+      }
+      grit(c,w,h,4900);
+    },true);
+    apron=new T.MeshLambertMaterial({map:trim,emissive:0x39383a,emissiveMap:trim});
+    fascia=new T.MeshLambertMaterial({color:tone});
+  }
+
+  // Route-colour bands, overhead name boards and platform furniture share the
+  // existing canopy post spacing. Only use a station number where one is supplied.
+  function japaneseStop(st,tone,frame,island){
+    if(!apron)japanMaterials(tone);
+    const side=island?1:-1,mid=island?(LOOP_LAT+ISL_W)/2:-5.6;
+    const from=platformEntry(st),to=platformEnd(st);
+    const edge=(base,d)=>{
+      const rim=base+d*1.738;
+      ribbon(from,to,2,[[rim,.02],[rim,PT+.013],[rim+d*.509,PT+.013]],apron,{u:1/(PT+.502),v:.5});
+    };
+    edge(0,side);
+    if(island)edge(mid*2,-1);
+    else if(ROUTE.double&&!st.overtake)edge(LOOP_LAT,1);
+    const band='#'+tone.toString(16).padStart(6,'0');
+    const ink=JP?'#17382d':'#102335', lettering=JP?'#f5f2d9':'#fcfcf5';
+    const font='"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif';
+    const name=tex(768,192,(c,w,h)=>{
+      const offset=st.no?154:0;
+      c.fillStyle=lettering;c.fillRect(0,0,w,h);
+      c.fillStyle=band;c.fillRect(0,h-22,w,22);
+      c.fillStyle=JP?'#d4b159':'#232c37';c.fillRect(0,h-27,w,5);
+      c.textAlign='center';c.textBaseline='middle';
+      if(st.no){
+        c.strokeStyle=band;c.lineWidth=11;
+        c.beginPath();c.arc(86,81,61,0,Math.PI*2);c.stroke();
+        c.fillStyle=ink;c.font='800 40px '+font;c.fillText(st.no,86,82,103);
+      }
+      c.fillStyle=ink;c.font='700 88px '+font;
+      c.fillText(st.ja||st.name,(offset+w)/2,56,w-offset-46);
+      c.font='600 38px '+font;c.fillText(st.en,(offset+w)/2,132,w-offset-46);
+    });
+    const boards=[];
+    const suspend=(s,x,yaw=0)=>{
+      const h=PT+(island?2.80:2.69),w=3.08;
+      const dx=Math.cos(yaw),dz=Math.sin(yaw);
+      box(s,x,h,dx*w+dz*.13,.84,dx*.13+dz*w,frame);
+      const outward=yaw?-side:1;
+      boards.push({s:s-dx*.073,lat:x+outward*dz*.073,h,sx:w-.075,sy:.75,ry:outward*yaw});
+      for(const d of [-1,1])box(s+d*dz*1.1,x+d*dx*1.1,h+.63,.058,island?.6:.47,.056,frame);
+    };
+    const canopy=st.pos-(PL-45),last=st.pos-10;
+    const eave=island?3.55:3.42,far=ROUTE.double&&!island&&!st.overtake;
+    // Match the compact group above the exit opening to the existing stair head.
+    if(island){
+      const center=st.pos-PL*.52;
+      for(const d of [-1,1]){
+        box(center,mid+d*1.656,PT+1.14,.09,.13,18.08,tone);
+        box(center,mid+d*1.656,PT+2.16,.11,.095,18.08,frame);
+        for(let p=-9;p<=9;p+=3)box(center+p,mid+d*1.656,PT+1.68,.085,.93,.094,frame);
+      }
+      box(center,mid,PT+.18,3.3,.28,18.13,frame);
+      for(const x of [mid-.59,mid+.59])box(center+9.2,x,PT+3.34,.045,.79,.045,frame);
+    }
+    // Wrap the original columns in a square painted base and mount crossbeams.
+    const metal=JP?0x735038:0x77888f;
+    for(let s=canopy+4;s<=st.pos-14;s+=island?10:12){
+      if(island&&Math.abs(s-(st.pos-PL*.52))<9)continue;
+      const height=island?3.86:3.41;
+      box(s,mid,PT+height/2,.31,height,.31,metal);
+      box(s,mid,PT+.24,.42,.48,.42,frame);
+      box(s,mid,PT+1.52,.33,.38,.33,tone);
+      box(s,mid,PT+1.74,.34,.047,.34,0xeeeadd);
+      box(s,mid,PT+eave-.23,island?8.7:6.28,.16,.19,metal);
+      for(const d of [-1,1])box(s,mid+d*.69,PT+eave-.62,1.66,.13,.18,metal,d*.49);
+    }
+    for(const x of island?[2.18,mid*2-2.18]:far?[-2.28,LOOP_LAT+2.28]:[-2.28]){
+      ribbon(canopy,last,2,[[x,PT+eave-.09],[x,PT+eave+.12]],fascia);
+    }
+    // Suspended strip lights along both platform edges.
+    for(let s=canopy+1.8;s<last-1.7;s+=5){
+      for(const x of island?[3.68,mid*2-3.68]:far?[-3.89,LOOP_LAT+3.89]:[-3.89]){
+        box(s,x,PT+eave-.025,.076,.28,2.44,metal);
+        box(s,x,PT+eave-.21,.24,.11,3.1,frame);
+        lamp(s,x,PT+eave-.274,.163,.044,2.94,JP?0xffe3a7:0xe5f5ff);
+      }
+    }
+    suspend(st.pos-25,side*(island?4.3:4.02),Math.PI/2);
+    if(PL>115){
+      const entrance=canopy+11;
+      suspend(entrance,side*3.92);
+      if(far)suspend(entrance,LOOP_LAT+4.05);
+      if(island&&PL>190)suspend(canopy+38,4.3,Math.PI/2);
+    }
+    if(far)suspend(st.pos+15,LOOP_LAT+4.36);
+    const sign=new T.MeshBasicMaterial({map:name,toneMapped:false});
+    batch(new T.PlaneGeometry(1,1),sign,boards,370);
+    if(!island){
+      for(const x of far?[-8.78,LOOP_LAT+8.78]:[-8.78]){
+        const dark=JP?0x295444:0x647981;
+        for(let s=from+1.5;s<to;s+=3){
+          if(JP&&st.pos!==2000&&Math.abs(s-(st.pos-PL*.44))<6)continue;
+          box(s,x,PT+.57,.085,1.16,.093,dark);
+          for(const y of [.16,.65,1.1])box(s,x,PT+y,.066,.063,3.07,dark);
+        }
+      }
+    }
+  }
+
   // Keep station furniture on the existing deck and outside the door and signal clearance.
   function platform(st,index){
     const island=st.plat==='I',side=island?1:-1;
     const tone=JR_CITY?parseInt(ROUTE.color.slice(1),16):AL?0x663a25:JP?0x1a4938:TS?0x9f1726:AP?0x683d86:KY?0x9a2440:BULLET?0x154e88:KK?0x9b1c1d:0x205467;
     const frame=AL?0x4a2919:JP?0x2e423d:0x344451;
+    const japan=!BLOCK&&(JP||ROUTE.jpSign);
+    if(japan)japaneseStop(st,tone,frame,island);
     const roof=PT+(island?3.55:3.32);
     const span=island?8.8:AP&&index===4?3.8:6.4;
     const x=side*(2.25+span/2),a=st.pos-10,b=st.pos+21;
@@ -346,7 +522,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
           lamp(z,lat,PT+1.115,.09,.045,.09,0xfbd07b);
         }
       };
-      fence(-8.8,-2.36,st.pos+24.5);
+      const steps=JP&&coastArt&&st.pos===2000;
+      fence(steps?-6.44:-8.8,-2.36,st.pos+24.5);
       if (ROUTE.double&&!st.overtake) {
         seating(st.pos+10,LOOP_LAT+5.85,-1);
         fence(LOOP_LAT+2.36,LOOP_LAT+8.8,st.pos+24.5);
@@ -380,6 +557,11 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     for(const dx of [-1,1])part(new T.BoxGeometry(.09,.9,.12),M.post,dx*w*.36,.45,0);
     place(group,st.pos+11.8,side*(island?5.5:4.64),PT,-side*.32);
     scene.add(group);
+    if(japan&&island){
+      const end=st.pos+24.4;
+      for(const y of [.2,.68,1.13])box(end,x,PT+y,8.7,.064,.076,frame);
+      for(let i=-3;i<=3;i++)box(end,x+i*1.44,PT+.56,.073,1.13,.078,frame);
+    }
     if(!island&&ROUTE.double&&!st.overtake){
       const xx=LOOP_LAT+5.5;
       strip(xx,roof+.16,span,.29,frame);

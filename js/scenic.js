@@ -33,7 +33,7 @@ const scenic=(()=>{
     show();
   }
   function angle(i){
-    mode=i;
+    mode=i;tilt=0;
     $('filmAngle').textContent=labels[mode];
     $('filmShot').value=String(mode);
     $('filmLens').hidden=mode!==8;
@@ -198,6 +198,7 @@ const scenic=(()=>{
     $('filmAngle').onclick=()=>angle(angles[(angles.indexOf(mode)+1)%angles.length]);
     overlay.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')show();});
     overlay.addEventListener('pointerdown',show);
+    window.addEventListener('resize',show);
     overlay.addEventListener('focusin',show);
     overlay.addEventListener('focusout',()=>{if(S.film)show();});
     overlay.addEventListener('click',e=>{if(e.target===overlay)setPanel(false);show();});
@@ -428,6 +429,25 @@ const scenic=(()=>{
     R3.glare.visible=false;
     return zoom;
   }
+  // Position-based shots keep the landmark in frame at different tour speeds.
+  // The normal cycle resumes outside each sequence. Numbers use the lens menu.
+  const takes=({
+    enoden:[[425,530,1],[530,710,2],[710,842,7],[1380,1610,1],[1610,1810,2],
+      [1810,2130,1],[2130,2300,7],[2300,2460,2],[2460,2580,1],[3100,3550,1]],
+    keiyo:[[690,1100,1],[1100,1620,3,1600,211,49.5],[1620,1790,1],[2280,2550,7],[3920,4370,3]],
+    yamanote:[[1370,1730,2],[2930,3180,2],[3870,4250,2]],
+    chuo:[[1610,2050,1],[2290,2700,3],[4380,4730,1],[4730,5390,3],[5390,5680,1]],
+    keikyu:[[170,368,7],[368,760,1],[1010,1240,3],[1240,1480,1]],
+    haneda:[[200,558,1],[1200,1570,1],[3030,3560,1]],
+    shinkansen:[[2600,3040,1],[3040,3780,3,3780,254,73],[3780,4350,1]],
+    hualien:[[9220,9510,1],[9510,9950,7],[12350,12850,2]],
+    alishan:[[1340,1540,3],[3010,3200,1]],
+    tamsui:[[2700,2920,1],[2920,3310,2],[4200,4500,2]],
+    pingxi:[[4580,4880,3],[5660,6040,1],[6100,6370,2]],
+    airport:[[2960,3440,2],[4180,4560,1]],
+    thsr:[[38000,39400,3],[97000,98750,2],[218000,219700,3],[271000,272800,2]]
+  })[ROUTE.key]||[];
+  let tilt=0;
   function view(dt){
     if(!S.film)return;
     const camera=R3.cam;
@@ -438,7 +458,11 @@ const scenic=(()=>{
     const underground=inTunnel(S.pos);
     const station=STATIONS.reduce((a,b)=>Math.abs(a.pos-S.pos)<Math.abs(b.pos-S.pos)?a:b);
     let shot=mode||rhythm(atStation,underground);
-    if(!shot&&!quiet()){
+    const still=quiet();
+    const take=!shot&&!still&&!underground&&!hooks.replay&&!atStation&&
+      takes.find(([a,b])=>S.pos>=a&&S.pos<b);
+    if(take)shot=take[2];
+    if(!shot&&!still){
       if(THSR&&isN700ST()&&elapsed<11)shot=4;
       else if(!atStation&&!underground){
         if(period>37&&period<49&&Math.abs(station.pos-S.pos)>300&&!inTunnel(S.pos+470)&&!inTunnel(S.pos-500))shot=7;
@@ -453,11 +477,30 @@ const scenic=(()=>{
     let zoom=1;
     if(shot>=4)zoom=outside(camera,shot,station,underground);
     else if(player&&player[0].visible)player.forEach(g=>g.visible=false);
+    if(take&&take.length>3&&camera.aspect<1){
+      // A portrait screen otherwise frames mostly sky and the near parapet.
+      const lead=smooth(take[0],take[0]+74,S.pos);
+      const tail=1-smooth(take[1]-90,take[1],S.pos);
+      zoom+=Math.min(.86,(1-camera.aspect)*1.5)*lead*tail;
+    }
     if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix();}
     const target=shot===2?-1:shot===3?1:0;
-    const next=target*(mode?1.31:1.05);
-    R3x.yawT=(R3x.yawT||0)+(next-(R3x.yawT||0))*(quiet()||S.paused?1:1-Math.exp(-(dt||0)*1.35));
-    if(quiet()||S.paused)R3x.yaw=R3x.yawT;
+    let next=target*(mode?1.31:1.05),pitch=0;
+    if(take&&take.length>3){
+      // Aim at the actual world point on a curve. Allow for the two stages
+      // of camera easing, especially as a fast train draws level with it.
+      const [,,,pos,side,height]=take;
+      const g=fr(pos),x=g.x+side*g.rx,z=g.z+side*g.rz;
+      const f=fr(S.pos+(S.paused?0:Math.min(36,S.v*.9)));
+      const dx=x-f.x,dz=z-f.z;
+      next=Math.atan2(dx*f.rx+dz*f.rz,dx*f.dx+dz*f.dz);
+      pitch=Math.atan2(height-camera.position.y,Math.hypot(dx,dz))+.027;
+    }
+    const ease=still||S.paused?1:1-Math.exp(-(dt||0)*1.35);
+    R3x.yawT=(R3x.yawT||0)+(next-(R3x.yawT||0))*ease;
+    if(still||S.paused)R3x.yaw=R3x.yawT;
+    tilt=shot>=4?0:tilt+(pitch-tilt)*ease;
+    if(Math.abs(tilt)>.0001)camera.rotateX(tilt);
     const st=STATIONS[S.next];
     if(!st)return;
     const text=shot===6&&anchor?.name?anchor.name:stName(STATIONS[S.next-1])+'　—　'+stName(st);

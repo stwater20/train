@@ -113,6 +113,11 @@ async function test(){
     await page.setViewportSize(mobile);
     // ResizeObserver sets the aspect ratio before the next film frame reframes the train.
     await page.waitForFunction(()=>W<=390&&R3.cam.aspect<1&&R3.cam.zoom>1);
+    // A software renderer can take longer than auto-hide on orientation change.
+    // Wake the actual controls, then hold the shot just as at the station.
+    await page.mouse.click(mobile.width/2,mobile.height/2);
+    await click('#filmPause');
+    await page.waitForFunction(()=>S.paused);
     await snap('exterior-mobile');
     await click('#filmAngle');
     await page.waitForFunction(()=>!R3.scene.children.some(o=>o.visible&&o.name.startsWith('N700ST-')));

@@ -105,6 +105,10 @@
 
 按「電影模式」自動行駛，移動滑鼠或輕觸螢幕叫回播放列。可選前方、左右窗、車外、月台、路側、空拍、自由鏡位或自動運鏡。自由鏡位可調方位、距離、高度和縮放。支援 1、2、4 倍速。方向鍵切換視角，A 回自動運鏡，空白鍵暫停，Esc 回大廳。在「設定」裡可從中途站、平交道或景點開始，跳站不計入全程觀光成就。連續放映能指定下一線、輪替時段與天氣。站內原聲可接續播放，YouTube 換線後需重新選曲。
 
+想看沿線夜景，可以選京葉線從新木場出發，在「設定」選夜間，保持「自動運鏡」。經過葛西臨海公園前，鏡頭會轉向摩天輪。新幹線從東京出發會轉向東京鐵塔，江之電會帶到相模灣和腰越商店街。手機直向放映會在地標接近時拉近鏡頭。手動選鏡位或開啟音樂同步後，以你的設定為準。
+
+沿線位置與夜間燈色依遊戲場景安排。[葛西臨海公園摩天輪](https://www.senyo.co.jp/kasai/giant_wheel.html)的 68 座車廂隨遊戲時間約 17 分鐘轉一圈。[江之島展望燈塔](https://www.fujisawa-kanko.jp/spot/enoshima/12.html)的高度與觀景台位置參考當地觀光資料。
+
 自動運鏡可按配樂的播放時間與 BPM 每 16 拍切鏡。自選曲可以輸入 BPM，在重拍時按「對齊重拍」。切鏡按節拍推算，沒有擷取 YouTube 音訊。系統偏好減少動態效果時會停用自動切鏡。
 
 按播放列的「YouTube」貼上影片網址，或選〈Midnight Drift〉。按下播放後才會連線到 YouTube。影片若限制嵌入，可另開 YouTube，或改選站內原聲〈越過山稜〉、〈站前午後〉、〈海線末班〉。切換鏡位不中斷配樂，加速列車時音樂保持原速。電影暫停或結束時，內嵌播放器和原聲也會跟著暫停或停止，另開的分頁則需自行控制。
@@ -335,6 +339,8 @@ node tools/test_passenger_cars.cjs http://127.0.0.1:8000 - all
 node tools/test_metro_cars.cjs http://127.0.0.1:8000
 node tools/test_scenic_music.cjs http://127.0.0.1:8000
 node tools/test_new_cinema.cjs http://127.0.0.1:8000
+node tools/test_coastal_japan.cjs http://127.0.0.1:8000
+node tools/test_tokyo.cjs http://127.0.0.1:8000
 node tools/test_atmosphere.cjs http://127.0.0.1:8000
 node tools/test_runbook.cjs http://127.0.0.1:8000
 node tools/test_extensions.cjs http://127.0.0.1:8000

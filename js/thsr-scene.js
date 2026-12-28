@@ -34,7 +34,18 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
         x.fillStyle=i%2?'#11172117':'#ead7b90f';
         x.fillRect(rnd(i)*w,rnd(i+3378)*h,rnd(i+19)*5+1,1.6);
       }
-      if(!sideLight)return;
+      if(!sideLight){
+        // Recessed expansion joints and a rain-darkened parapet toe.
+        x.fillStyle='#494f52';x.fillRect(.41*w,0,.59*w,h*.019);
+        x.fillStyle='#f4ecd1';x.fillRect(.45*w,.019*h,.54*w,h*.006);
+        for(const [u,colour] of [[.46,'#343b3f'],[.49,'#bcb9ab'],[.94,'#e2ddce'],[.96,'#747875']]){
+          x.fillStyle=colour;x.fillRect(w*u,0,w*.018,h);
+        }
+        for(let i=0;i<55;i++){
+          x.fillStyle='#342b2915';x.fillRect(w*.95,rnd(i+43)*h,-w*(.025+.17*rnd(i)),1+6*rnd(i+18));
+        }
+        return;
+      }
       for(const y of [0,h]){
         const glow=x.createRadialGradient(.55*w,y,0,.55*w,y,.48*w);
         for(const [f,c] of [[0,'#fff5dc'],[.24,'#fdd8a894'],[.6,'#f7c8933d'],[1,'#c3b08e00']])glow.addColorStop(f,c);
@@ -43,6 +54,23 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
     },true);
   }
   const concrete=new T.MeshLambertMaterial({color:0x96948e});
+  // A single 12.7 m deck texture spans both tracks and the inspection paths.
+  const deck=new T.MeshLambertMaterial({map:tex(768,256,(x,w,h)=>{
+    x.fillStyle='#797c7b';x.fillRect(0,0,w,h);
+    for(const [u,v] of [[.046,.188],[.484,.518],[.787,.927]]){
+      const edge=w*u,width=w*(v-u);
+      const panel=x.createLinearGradient(edge,0,edge+width,0);
+      for(const [f,t] of [[0,'#363b40'],[.11,'#7d7d79'],[.27,'#a19e93'],[.7,'#b2b0a5'],[.9,'#928e82'],[1,'#525458']])panel.addColorStop(f,t);
+      x.fillStyle=panel;x.fillRect(edge,0,width,h);
+      x.fillStyle='#484b47';
+      for(let i=0;i<4;i++)x.fillRect(edge,h*i/4,width,2);
+      x.fillRect(edge+width*.28,0,1.6,h);
+      x.fillRect(edge+width*.7,0,1.6,h);
+    }
+    for(let i=0;i<9800;i++){
+      x.fillStyle=i%2?'#faf1cf19':'#2a241720';x.fillRect(rnd(i)*w,rnd(i+853)*h,2,2);
+    }
+  },true)});
   const parapet=new T.MeshLambertMaterial({map:surface([[0,'#747773'],[.42,'#757879'],[.52,'#a5a39e'],[.95,'#cfcbc0'],[1,'#abaa9b']])});
   const wall=new T.MeshBasicMaterial({map:surface([[0,'#101821'],[.23,'#394250'],[.55,'#5c6363'],[.88,'#38393a'],[1,'#10131a']],true)});
   const walkway=new T.MeshBasicMaterial({color:0x494b4a});
@@ -67,6 +95,26 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
       x.fillRect(w*rnd(i),h*rnd(i+3),1+13*rnd(i+20),1+rnd(i+4));
     }
   },true)});
+  // Soft spill at road level and a much smaller bloom on the luminaire.
+  // No per-pole point lights or post-processing on the mobile renderer.
+  const pool=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  const flare=new T.PlaneGeometry(1,1);
+  const halo=new T.MeshBasicMaterial({
+    map:tex(64,64,(x,w,h)=>{
+      const grad=x.createRadialGradient(32,32,0,32,32,32);
+      for(const [f,a] of [[0,1],[.11,.74],[.23,.44],[.53,.16],[1,0]])grad.addColorStop(f,'rgba(255,255,255,'+a+')');
+      x.fillStyle=grad;x.fillRect(0,0,w,h);
+    }),side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,transparent:true
+  });
+  const nightLight=new T.MeshBasicMaterial();
+  const barriers=new T.MeshLambertMaterial({map:tex(256,256,(x,w,h)=>{
+    const tint=x.createLinearGradient(0,0,0,h);
+    tint.addColorStop(0,'#9cbdc7');tint.addColorStop(.47,'#7a9ca2');tint.addColorStop(1,'#556f71');
+    x.fillStyle=tint;x.fillRect(0,0,w,h);
+    for(let i=0;i<32;i++){x.fillStyle='#2c424655';x.fillRect(0,h*i/32,w,h/122);}
+    x.fillStyle='#c4cec8';x.fillRect(0,0,w,h*.04);x.fillRect(0,h*.48,w,h*.025);
+    x.fillStyle='#354849';x.fillRect(0,h*.04,w,h*.015);x.fillRect(0,h*.51,w,h*.012);
+  })});
   const city=new T.MeshLambertMaterial({map:tex(128,256,(x,w,h)=>{
     x.fillStyle='#e4e3df';x.fillRect(0,0,w,h);
     for(let i=0;i<8;i++){
@@ -91,11 +139,28 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
   const leaves=nature&&new T.MeshLambertMaterial({map:nature.trees,alphaTest:.42,side:T.DoubleSide});
   const crops=nature&&new T.MeshLambertMaterial({map:nature.rice});
   const hills=nature&&new T.MeshLambertMaterial({map:nature.forest});
+  const shoal=new T.MeshLambertMaterial({map:tex(256,128,(x,w,h)=>{
+    x.fillStyle='#c9c3a7';x.fillRect(0,0,w,h);
+    for(let i=0;i<3100;i++){
+      x.fillStyle=i%3?'#696d724c':'#f0e6da6d';
+      x.fillRect(rnd(i)*w,rnd(i+445)*h,2+6*rnd(33+i),1+i%3);
+    }
+  },true)});
+  // Irregular slopes behind the fields. The radial variation is continuous at
+  // the seam and identical for vertices shared by neighbouring triangles.
+  const slope=new T.IcosahedronGeometry(1,2),points=slope.attributes.position;
+  for(let i=0;i<points.count;i++){
+    const x=points.getX(i),y=points.getY(i),z=points.getZ(i);
+    const cut=.14*Math.sin(8*x+3*z)+.075*Math.sin(13*z-6*x)+.037*Math.sin(19*x+7*z);
+    points.setY(i,y*(1+cut));
+  }
+  slope.computeVertexNormals();
   const length=600, chunks=new Map();
   function create(k){
     const a=Math.max(k*length,PMIN+5),b=Math.min((k+1)*length,PMAX-5);
     if(a>=b)return;
     const fields=[],trees=[[],[]],ponds=[],apartments=[],towers=[];
+    const pools=[],flares=[],windows=[],banks=[],screens=[],ties=[],unlitTies=[];
     const start=scene.children.length, boxes=[],lamps=[],housing=[],groves=[],lining=[];
     const put=(list,s,lat,h,sx,sy,sz,c,az=0)=>list.push({s,lat,h,sx,sy,sz,c,az});
     const box=(...p)=>put(boxes,...p),lit=(...p)=>put(lamps,...p),tile=(...p)=>put(lining,...p);
@@ -104,6 +169,16 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
     const plant=(s,lat,height,seed)=>{
       for(const ry of [.5,-.97])trees[seed&1].push({s,lat,h:-15+height*.48,sx:height*.92,sy:height,ry:ry+rnd(seed)*.33});
     };
+    function lampPost(s,x,side,seed){
+      const lamp=x-side*1.9;
+      box(s,x,-10.28,.18,9.3,.18,0x78807c);
+      box(s,x-side*.95,-5.65,2.05,.16,.15,0x647378);
+      box(s,lamp,-5.75,.95,.26,.46,0x424f51);
+      const color=rnd(seed)>.76?0xc3e4ff:0xffcb7d;
+      put(windows,s,lamp,-5.91,.88,.13,.44,color);
+      put(pools,s,lamp,-14.265,12,17,1,color);
+      flares.push({s,lat:lamp,h:-5.91,sx:4.5,sy:4.5,ry:side*.72,c:color});
+    }
     for(const x of [0,LOOP_LAT]){
       for(const d of [-1,1]){
         const rail=x+d*ROUTE.gauge/2;
@@ -113,14 +188,14 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
       skin(a,b,[[x-.017,RT+5.45],[x+.017,RT+5.45]],M.dark);
       skin(a,b,[[x-.014,RT+6.25],[x+.014,RT+6.25]],M.dark);
       for(let s=Math.ceil(a/.625)*.625;s<b;s+=.625){
-        if(inside(s))tile(s,x,.333,2.43,.13,.24,isPlatform(s)?0x8c877e:0x656361);
-        else box(s,x,.333,2.43,.13,.24,0xa4a29a);
+        if(inside(s))put(unlitTies,s,x,.333,2.43,.13,.24,isPlatform(s)?0x8c877e:0x656361);
+        else put(ties,s,x,.333,2.43,.13,.24,rnd(s)>.68?0x8f8b81:0x94928c);
       }
     }
     for(let j=1;j<cuts.length;j++){
       const s0=cuts[j-1],s1=cuts[j],s=(s0+s1)/2,stop=isPlatform(s);
       const tunnel=inside(s),dark=tunnel&&!stop;
-      skin(s0,s1,[[-4.1,-.04],[8.6,-.04]],dark?darkDeck:concrete);
+      skin(s0,s1,[[-4.1,-.04],[8.6,-.04]],tunnel?dark?darkDeck:concrete:deck,5,{u:1/12.7,v:1/5});
       for(const x of [0,LOOP_LAT]){
         skin(s0,s1,[[x-1.68,0],[x-1.43,.275],[x+1.43,.275],[x+1.68,0]],dark?darkBed:ballast,5,{u:1/3.6,v:1/5});
       }
@@ -152,7 +227,10 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
         if(!stop){
           for(const [x,d] of [[-3.52,-1],[7.72,1]]){
             skin(s0,s1,[[x,-1],[x,1.38],[x+d*.26,1.38],[x+d*.26,-1]],parapet,5,{u:1/2.38,v:1/3.5});
-            skin(s0,s1,[[x,1.39],[x+d*.26,1.39]],M.steel);
+            // A raised cable trough leaves the full centre clearance free.
+            const trough=x-d*.47;
+            skin(s0,s1,[[trough,-.04],[trough,.26],[trough+d*.47,.26]],concrete);
+            skin(s0,s1,[[x-d*.034,1.3],[x-d*.034,1.41],[x+d*.28,1.41]],M.steel);
           }
         }
       }
@@ -202,6 +280,12 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
           box(s,x,.75,.6,1.5,.59,0x9d9d98);
           box(s,x,1.51,.43,.09,.45,0x4e5a5d);
           box(s,x,2.55,.28,.63,.27,0xd5c9aa);
+          box(s,x-d*.143,2.56,.025,.086,.278,0x554e41);
+          if(s%250===0){
+            box(s+1.32,x,1.04,.43,1.46,.85,0x9da5a3);
+            box(s+1.32,x,1.78,.49,.075,.93,0x58646a);
+            for(let j=0;j<3;j++)box(s+1.32,x-d*.23,1.16+j*.093,.055,.045,.59,0x596064);
+          }
           box(s,x,8.81,.31,.09,.31,0x5c6d71);
           box(s,x-d*1.58,7.03,3.45,.115,.11,0x475462);
           box(s,x-d*1.59,7.71,3.46,.095,.11,0x717d7e,d*.4);
@@ -214,16 +298,54 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
       if(s%25!==0)continue;
       const ridge=s>80000&&s<161000,pond=s<80000&&s>32000;
       const urban=corridor.left[Math.round(s/10)]==='U'||(s>74000&&s<81000)||s>338500;
-      const wet=rivers.some(([u,v])=>Math.abs(s-(u+v)*.5)<(v-u)/2+25);
+      const river=rivers.find(([u,v])=>s>=u-25&&s<=v+25);
       for(const d of [-1,1]){
         const seed=s+d*2637;
         if(s%100===0){
-          const h=(ridge?85:d<0?48:15)+rnd(seed)*85;
-          put(groves,s,d*(ridge?410:710),-36,220,h,238,nature?(d<0?0x97c5ca:0xc3d8db):d<0?0x567f80:0x74988b);
+          const h=(ridge?75:d<0?44:15)+rnd(seed)*77;
+          put(groves,s,d*((ridge?485:740)+rnd(seed+5)*104),-37,205,h,197+rnd(seed+43)*95,
+            nature?(d<0?0x8ba0ac:0xaac2c1):d<0?0x567f80:0x74988b);
         }
-        if(wet)continue;
+        // Narrow-panel sound barriers occur in short neighbourhood runs.
+        // The panel centre is outside the parapet, away from both train paths.
+        if(urban&&!river&&!stop&&!inside(s+25)&&!isPlatform(s+25)&&rnd(Math.floor(s/250)+d*31)>.58){
+          const x=d<0?-3.75:7.95;
+          for(let i=0;i<5;i++){
+            const q=s+5*i;
+            put(screens,q+2.5,x,2.17,.125,1.62,5.02,0xe2eff3);
+            box(q,x,2.18,.21,1.75,.105,0x536b6d);
+          }
+          box(s+12.5,x,3.02,.2,.083,25.08,0x8a9a98);
+        }
+        if((river||s%100===0)&&!stop&&!isPlatform(s+4)&&!inside(s+4)){
+          const x=d<0?-3.47:7.67;
+          box(s+4,x,1,.076,.21,.42,0x394343);
+          box(s+4,x-d*.045,1,.032,.095,.32,0xffd796);
+        }
+        if(river){
+          // Low gravel bars cluster near the banks, leaving a continuous channel.
+          const [u,v]=river,span=v-u,edge=Math.min(Math.abs(s-u),Math.abs(s-v));
+          if(edge<span*.29&&s%50===0){
+            for(let i=0;i<4;i++){
+              const k=seed+i*93,x=d*(68+i*178+rnd(k+3)*87);
+              put(banks,s,x,-16.6,85+rnd(k+13)*61,1.71+rnd(k)*1.34,43+rnd(k+17)*51,
+                rnd(k+39)>.62?0xb5c0a0:0xfff0db);
+            }
+          }
+          continue;
+        }
         box(s,d*10.6,-14.75,4,.7,25.2,d>0?0x779899:0x85857a);
         box(s,d*13,-14.56,.7,.8,25.2,0xc9c5a5);
+        if(s%50===0&&(urban||rnd(Math.floor(s/400)+357*d)>.62))lampPost(s,d*12.66,d,seed);
+        // A second layer of compact villages gives the open plains a middle
+        // distance. Place them beyond the crop grid, never on the track.
+        if(!urban&&!ridge&&rnd(Math.floor(s/290)+d*17)>.39){
+          const row=320+63*rnd(Math.floor(s/290)+d);
+          const h=12+15*rnd(seed+15),x=d*(row+rnd(seed+26)*22);
+          put(h>22?housing:apartments,s,x,-15.4+h*.5,15+rnd(seed+24)*15,h,16+rnd(seed)*7,0xe1d3ba);
+          box(s,x,h-15.3,13,.78,18,0x888680);
+          if(s%75===0)box(s,x,h-14.4,5,1.96,7,0x949897);
+        }
         for(let i=0;i<5;i++){
           const seed2=seed+27*i,x=d*(42+i*58);
           if(nature){
@@ -234,14 +356,26 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
               plant(s-11.55+rnd(seed2+n+13)*1.7,x+offset,(urban?4:3)+rnd(seed2+n+11)*9,seed2+n);
             }
           }
-          if(!urban&&rnd(seed2)>.936){
+          if(!urban&&!ridge&&i>0&&rnd(Math.floor(s/145)+i*151+d*72)>.91){
+            // A few low-rise homes and alley lights amid the fields.
+            const h=13+rnd(seed2+19)*9;
+            put(apartments,s,x,-15.4+h*.5,14,h,17,0xfcdcb9);
+            box(s,x,h-15.4,14.4,.46,17.4,0x797e78);
+            box(s+3,x+d*2,h-14.2,4.2,2.3,4.5,0xa1a59b);
+            box(s,x-d*17,-15,5,1.2,25.1,0x696e76);
+            if(s%50===0)lampPost(s,x-d*14.8,d,seed2);
+          }else if(!urban&&rnd(seed2)>.936){
             const color=i%2?0x718b95:0xa85538;
             box(s,x,-12.38,14,5.44,11,0xe3d4bc);
             for(const face of [-1,1]){
               box(s,x+face*3.64,-8.72,7.84,.35,12,color,-face*.28);
               for(let window=0;window<4;window++){
-                box(s+face*5.57,x+window*3-4.5,-11.79,1.59,1.73,.095,0x425768);
+                const litRoom=rnd(seed2+window*31+face*21)>.39;
+                put(litRoom?windows:boxes,s+face*5.57,x+window*3-4.5,-11.79,1.59,1.73,.095,
+                  litRoom?(window%2?0xffdf92:0xffb962):0x425768);
               }
+              put(windows,s+2,x+face*7.08,-11.84,.15,1.67,3.5,0xffcd81);
+              box(s+2,x+face*7.17,-11.84,.06,1.73,.11,0x485453);
             }
             box(s+3,x+d*10,-13.03,6,3.99,8,0x928777);
             box(s+3,x+d*10,-10.9,6.65,.32,8.6,color);
@@ -254,7 +388,15 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
             put(height>36?towers:height<23?apartments:housing,s,lot,-15.6+height/2,w,height,z,tint);
             box(s,lot,height-15.5,w+1,.6,z+1,0x9a9c9a);
             box(s,lot,height-14,w*.4,3,z*.44,0x939898);
-            if(height>49)box(s,lot,height-10,.23,8,.23,0x8b9094);
+            if(height>49){
+              box(s,lot,height-10,.23,8,.23,0x8b9094);
+              put(windows,s,lot,height-5.9,.38,.33,.38,0xff8361);
+            }else if(i===0&&height>=19){
+              const edge=lot-d*(w/2+.18);
+              box(s,edge,height-16,.68,.86,z+.5,0x51646d);
+              put(windows,s,edge-d*.365,height-16,.11,.17,z-.2,0xfcd3a1);
+              box(s-z*.36,edge,height*.5-15,.63,height,.62,0x7a8485);
+            }
           }else{
             const color=pond&&rnd(seed2+1)<.21?0x85aeb5:
               [0xb5c165,0x90a553,0x9daf56,0xd0b765,0x849d45,0xbabd61][Math.floor(rnd(seed2+2)*6)];
@@ -283,9 +425,20 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
       inst(cube,crops,fields,{managed:true});
     }
     inst(cube,water,ponds,{managed:true});
+    inst(canopy,shoal,banks,{managed:true});
+    inst(cube,barriers,screens,{managed:true});
+    inst(cube,nightLight,windows,{managed:true});
+    inst(pool,halo,pools,{managed:true});
+    inst(flare,halo,flares,{managed:true});
+    // Beyond a full 600 m section individual sleepers are sub-pixel. Leave
+    // the continuous rail and slab visible for the entire moving window.
+    for(const [mat,list] of [[flat,ties],[raw,unlitTies]]){
+      const mesh=inst(cube,mat,list,{managed:true,receive:true});
+      if(mesh)mesh.userData.nearTrack=true;
+    }
     inst(cube,homes,apartments,{managed:true});
     inst(cube,offices,towers,{managed:true});
-    for(const [geo,mat,list] of [[cube,flat,boxes],[cube,raw,lining],[cube,glow,lamps],[cube,city,housing],[canopy,hills||flat,groves]]){
+    for(const [geo,mat,list] of [[cube,flat,boxes],[cube,raw,lining],[cube,glow,lamps],[cube,city,housing],[slope,hills||flat,groves]]){
       // three r149 tests the bounds of the shared unit mesh, not its instances.
       // Chunks are already culled by the moving window.
       inst(geo,mat,list,{managed:true,receive:true});
@@ -297,6 +450,16 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
   const ceilingLight=new T.MeshBasicMaterial({color:0xffe6b7});
   let last=null;
   function tick(pos){
+    // Share dusk/night timing with the atmospheric lighting pass. Adjust the
+    // materials before the chunk early-out, even when the train is stationary.
+    const dusk=ENV.key==='dusk'?1:ENV.key==='golden'?.5:0;
+    const night=ENV.key==='night'?1:ENV.night?1-dawnK():0;
+    const lamps=Math.max(dusk*.58,night);
+    nightLight.color.setScalar(.12+lamps*.94);
+    halo.opacity=.69*lamps;
+    halo.visible=lamps>.02;
+    water.color.setRGB(1+dusk*.14,1-dusk*.02,1+dusk*.12);
+    water.emissive.setRGB(.058*dusk+.006*night,.034*dusk+.018*night,.052*dusk+.04*night);
     const k=Math.floor(pos/length);
     if(k===last)return;
     last=k;
@@ -310,6 +473,9 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
       chunks.delete(i);
     }
     for(let i=k-2;i<=k+3;i++)if(!chunks.has(i))create(i);
+    for(const [i,items] of chunks)for(const mesh of items){
+      if(mesh.userData.nearTrack)mesh.visible=Math.abs(i-k)<=1;
+    }
   }
   return {tick,inside,city};
 }

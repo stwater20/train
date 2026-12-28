@@ -1,5 +1,6 @@
 /* 湘南海岸、東京灣與北品川。所有近景依軌道里程建立，沿用行車與相機座標。 */
-import {prepare as loadCity} from './tokyo-scene.js?v=2026122802';
+import {kasaiWheel,kasaiGarden,regatta} from './bay-landmarks.js?v=2026122901';
+import {prepare as loadCity} from './tokyo-scene.js?v=2026122901';
 import {skyFragment,weatherGLSL,tracksidePlants,paintBallast} from './hualien.js?v=2026122802';
 
 export async function prepare(){
@@ -53,7 +54,10 @@ const waterFragment=weatherGLSL+`
       float wet=smoothstep(34.,38.,y+sin(t)*1.26);
       float surf=(1.-smoothstep(34.,58.,x))*smoothstep(.2,.75,breaker+glint-.53);
       c=mix(c,lightAt(vec3(.85,.98,1.)),(surf*.86+.58*(1.-wet))*fade);
-      c=mix(lightAt(vec3(.75,.68,.57)),c,wet);
+      float grain=valueNoise(p*1.7)*.08+valueNoise(p*.17)*.09;
+      vec3 sand=vec3(.68,.605,.51)+grain-.14*smoothstep(27.,35.,y);
+      c=mix(lightAt(sand),c,wet);
+      c+=lightAt(vec3(.16,.21,.25))*(1.-smoothstep(0.,.86,abs(y+sin(t)*1.26-35.)))*fade;
     #endif
     gl_FragColor=outputColor(c);
     #include <encodings_fragment>
@@ -74,7 +78,8 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
     vertexShader:waterVertex,fragmentShader:waterFragment});
   const sea=water(JP?{}:{BAY:1});
   const fronts=[];
-  let wheel,beacon;
+  let wheel,beacon,garden,fleet,windows,spill,islandLights;
+  const pools=[];
   const cube=new T.BoxGeometry(1,1,1);
   const asphalt=KY?new T.MeshLambertMaterial({
     map:tex(256,256,(c,w,h)=>{
@@ -87,25 +92,26 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
   }):null;
   function lighting(key,L){
     city.lighting(key,L);
+    wheel?.lighting(key);
+    garden?.(L.lamps);
+    if(islandLights)islandLights.visible=L.lamps>.42;
+    if(windows)windows.emissive.setHex(0xffd193).multiplyScalar(.08+.97*L.lamps);
+    if(spill){
+      spill.visible=L.lamps>.05;
+      spill.opacity=.36*L.lamps;
+    }
     M.ballast.color.setHex(JP?0xbaa99b:0xa5a6b2).lerp(new T.Color(0x5c7280),rainLevel());
     if(beacon)beacon.visible=L.lamps>.42;
   }
   function tick(s,t){
     city.tick(s,t);
-    if(wheel){
-      wheel.root.visible=Math.abs(s-1600)<1560;
-      if(wheel.root.visible){
-        wheel.rim.rotation.z=t*.006;
-        for(const car of wheel.cabins)car.rotation.z=-wheel.rim.rotation.z;
-      }
-    }
+    wheel?.tick(s,t);
+    fleet?.(s,t);
     if(beacon?.visible)beacon.material.opacity=.36+.62*Math.pow(.5+.5*Math.cos(t*2.1),6);
   }
-  function wheelAt(root,cabins){
-    const rim=new T.Group();
-    for(const mesh of root.children.slice())rim.add(mesh);
-    root.add(rim);
-    wheel={root,rim,cabins};
+  function park(ground){
+    garden=kasaiGarden(T,scene,tex,ground);
+    wheel=kasaiWheel(T,scene,tex,ground);
   }
   function headland(materials,glowTex){
     const e={...fr(END)};
@@ -148,42 +154,78 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
     ridge(e.x+870,e.z-8450,3570,1150,32,164,false);
     const x=e.x-1400,z=e.z-530;
     ridge(x,z,495,65,13,82,true);
-    const pieces=[];
-    function part(dx,y,dz,w,h,l,c,tilt=0){pieces.push({dx,y,dz,w,h,l,c,tilt});}
-    for(let i=0;i<88;i++){
-      const a=i*2.4,r=180+rnd(i)*126,h=4+9*rnd(i+5);
-      part(r*Math.cos(a),51,r*.69*Math.sin(a),11,h,13,i%4?0xc6c0ad:0x374f55);
+    const pieces=[],lights=[],crowns=[];
+    const part=(...item)=>pieces.push(item);
+    for(let i=0;i<316;i++){
+      const a=i*2.4,r=66+rnd(i)*353,h=4+10*rnd(i+5);
+      const dx=r*Math.cos(a),dz=r*.69*Math.sin(a);
+      const base=60*(1-Math.pow(r/495,2.7));
+      if(i%4===0){
+        part(dx,base,dz,15,h+5,14,i%3?0xd6ccb6:0xf0f1e9);
+        part(dx,base+h*.5+3,dz,17,1.55,16,i%3?0x374f55:0x805842);
+        if(i%7)lights.push([dx+7.8,base+h*.5,dz+7.2,1.8,1.66,3,0xffd588]);
+      }else{
+        const w=8+rnd(881+i)*17;
+        crowns.push([dx,base-2,dz,w,h,w*.83,[0x34573a,0x497046,0x284a3d,0x628046][i%4]]);
+      }
     }
-    for(let side of [-1,1])for(let k of [-1,1]){
-      part(side*6,89,k*5,2,60,2,0xf3eddd,side*.084);
+    // Enoshima Sea Candle. The outer stair winds around a tapered white frame.
+    // https://www.fujisawa-kanko.jp/spot/enoshima/12.html
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      for(const [y,r,dy,tilt] of [[67,6,23,.16],[88,5.9,20,-.17]]){
+        part(r*Math.cos(a),y,r*Math.sin(a),.62,dy,.62,0xeeeae1,tilt,-a);
+      }
     }
-    for(let j=0;j<11;j++)part(0,69+j*4,0,14-j*.34,1.3,11,0xb0c6c9);
-    part(0,116,0,23,5,21,0x4c6675);
-    part(0,120,0,26,2,24,0xf7f7e8);
-    part(0,125,0,9,9,8,0xece6d8);
-    part(0,136,0,1,15,1,0xefdfcf);
+    for(let i=0;i<108;i++){
+      const a=i*Math.PI/12,r=3.1+Math.abs(54-i)*.083;
+      part(r*Math.cos(a),59+i*.36,r*Math.sin(a),1.6,.47,2.25,0xc2d4d4,0,-a);
+    }
+    for(let j=0;j<6;j++){
+      const a=j*Math.PI/6;
+      for(const [y,w,h,c] of [[96.4,18,1.75,0xf7f6ec],[99.1,19,4.1,0x4c6675],
+        [101.7,20,1.28,0xfbf8ec],[106.5,8,9,0xedece6],[112.5,6,3.1,0x54788b]]){
+        part(0,y,0,w,h,w*.28,c,0,a);
+      }
+      lights.push([0,99.5,0,19.15,1.4,5,0xffe5b5,0,a]);
+    }
+    part(0,116.5,0,.91,6.2,.91,0xf8f9ea);
     for(let j=390;j<=1280;j+=35){
       part(j,4,0,35.2,2.4,12,0x858c8c);
       part(j,1,0,2,6,9,0x7a8389);
+      part(j,7.5,5,.38,5,.38,0xbecace);
+      lights.push([j,10,5,1.6,1.5,1.4,0xffcd80]);
     }
     const obj=new T.Object3D(),mat=new T.MeshBasicMaterial({fog:false});
-    const fixed=new T.InstancedMesh(cube,mat,pieces.length);
-    pieces.forEach(({dx,y,dz,w,h,l,c,tilt},i)=>{
-      obj.position.set(x+dx,y,z+dz);obj.rotation.z=tilt;obj.scale.set(w,h,l);obj.updateMatrix();
-      fixed.setMatrixAt(i,obj.matrix);fixed.setColorAt(i,new T.Color(c));
-    });
-    scene.add(fixed);materials.push(mat);
+    function group(list,geometry,material){
+      const fixed=new T.InstancedMesh(geometry,material,list.length);
+      list.forEach(([dx,y,dz,w,h,l,c,tilt=0,ry=0],i)=>{
+        obj.position.set(x+dx,y,z+dz);obj.rotation.set(0,ry,tilt);obj.scale.set(w,h,l);obj.updateMatrix();
+        fixed.setMatrixAt(i,obj.matrix);fixed.setColorAt(i,new T.Color(c));
+      });
+      scene.add(fixed);
+      return fixed;
+    }
+    materials.push(mat);
+    group(pieces,cube,mat);
+    group(crowns,new T.IcosahedronGeometry(1,0),mat);
+    islandLights=group(lights,cube,new T.MeshBasicMaterial({fog:false}));
     beacon=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xffefac,blending:T.AdditiveBlending,depthWrite:false}));
-    beacon.position.set(x,126,z);beacon.scale.set(46,46,1);scene.add(beacon);
+    beacon.position.set(x,112.5,z);beacon.scale.set(35,35,1);scene.add(beacon);
   }
 
   function surf(sections){
     // The left edge of this ribbon is 60 m from track centre.
     const surfMat=water({SURF:1});
-    for(const [a,b] of sections)ribbon(a,b,3,[[-60,-.339],[-26,-.339]],surfMat);
+    for(const [a,b] of sections)ribbon(a,b,3,[[-60,-.343],[-39,-.331],[-22,-.132]],surfMat);
   }
   function shop(s,x,h,sz,side,seed){
     const width=sz*.797;
+    if(JP){
+      const strength=.39+.34*rnd(seed+1);
+      pools.push({s,lat:x-side*1.12,h:RT+.025,sx:6.4,sz:sz*1.51,
+        c:new T.Color(strength,strength*(.78+.21*rnd(seed)),strength*.84)});
+    }
     fronts.push({s,lat:x+side*.125,h:h+1.49,sx:width,sy:2.32,ry:-side*Math.PI/2,
       c:[0xfff4da,0xefe0ce,0xdfecec,0xffe4b4][Math.floor(rnd(seed)*4)]});
   }
@@ -223,7 +265,19 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
         }
       }
     });
-    batch(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map,emissive:0x14100a,emissiveMap:map}),fronts,320);
+    windows=new T.MeshLambertMaterial({map,emissiveMap:map});
+    batch(new T.PlaneGeometry(1,1),windows,fronts,320);
+  }
+  function lamplight(batch){
+    if(!pools.length)return;
+    const map=tex(96,96,(ctx,w,h)=>{
+      const glow=ctx.createRadialGradient(48,48,0,48,48,48);
+      glow.addColorStop(0,'#ffcd86');glow.addColorStop(.48,'rgba(255,179,97,.48)');
+      glow.addColorStop(1,'rgba(255,145,76,0)');
+      ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+    });
+    spill=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+    batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),spill,pools,280);
   }
   function hydrangeas(batch,atStation,crossing){
     const {grass,plants}=tracksidePlants(T,uniforms,batch);
@@ -281,7 +335,7 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
   }
   function shoreWidth(s){
     const distance=Math.min(...[480,900,1430,2630].map(point=>Math.abs(s-point)));
-    return 21+smooth(0,180,distance)*(144+11*Math.sin(s*.057)+7*Math.sin(s*.11));
+    return 23+smooth(0,180,distance)*(144+11*Math.sin(s*.057)+7*Math.sin(s*.11));
   }
   function shore(a,b,material){
     // Ease the two headlands into the water. The same edge bounds building plots.
@@ -390,7 +444,7 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
   function pines(list){
     for(const top of list){
       // Root the shore trees in the sand behind the sea wall.
-      city.tree(top.s,top.lat,-.23,top.h*.85,top.s+42);
+      city.tree(top.s,top.lat,-.23,top.h*.77,top.s+42);
     }
   }
   function overhead({box,batch}){
@@ -431,8 +485,79 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
     batch(new T.CylinderGeometry(.104,.166,8.04,8),new T.MeshLambertMaterial({color:JP?0x90948f:0x6e7f88}),posts,690,true);
     batch(cube,new T.MeshLambertMaterial({color:0x536677}),braces,460);
   }
+  function kamakura(box,batch){
+    // Windows and eaves of the school beyond the crossing.
+    box(2009,46,6,14,12,45,0xe3dfd2);
+    box(2004,47,13.2,6,2.4,9,0xc7c8be);
+    for(let j=0;j<3;j++){
+      const y=j*4;
+      box(2009,46,y+4,15,.29,45.6,0xbdbeb9);
+      for(const d of [-1,1]){
+        for(let i=0;i<22;i++){
+          const s=1988+i*2;
+          box(s,46+d*7.05,y+2.08,.16,2.25,1.77,i%7?0x5b717d:0xb6c6c9);
+          box(s,46+d*7.15,y+2.62,.1,.08,1.8,0xb9b9b1);
+        }
+        for(let i=0;i<6;i++)box(2009+d*22.53,41+i*2,y+2.13,1.73,2.15,.16,0x566673);
+      }
+    }
+    // The short path from the platform stops before the barrier. The camera
+    // group stands well back from the running rail and the road on both sides.
+    box(2020,-8.05,.067,5.35,.13,41.7,0xb2aea2);
+    box(2020,-9.78,.137,.38,.024,41,0xdfbd62);
+    box(2057,-8.05,.069,5.35,.13,15.5,0xb2aea2);
+    // Nine steps down to street level, with a continuous rail on each side.
+    const drop=PT-.13;
+    for(let i=0;i<9;i++){
+      const y=drop*(1-i/9),s=2025.17+i*.34;
+      box(s,-7.64,.13+y/2,2.29,y,.346,0xb1aaa1);
+      box(s+.13,-7.64,.142+y,2.21,.025,.072,0xeac877);
+      if(i%4===0)for(const side of [-1,1])box(s,-7.64+side*1.15,.58+y,.067,.99,.066,0x34594f);
+    }
+    for(const side of [-1,1])box(2026.53,-7.64+side*1.15,1.09+drop*.56,.074,.077,3.57,0x315343,0,-Math.atan2(drop,3.06));
+    for(const s of [2030,2035,2062]){
+      box(s,-6.01,.43,.77,.63,3.72,0x706254);
+      for(let i=-5;i<=5;i++){
+        const h=.32+rnd(s+i)*.48;
+        box(s+i*.325,-6.01,.745+h/2,.85,h,.35,i%2?0x4f7346:0x608647);
+      }
+    }
+    const forms=[];
+    function oval(s,lat,h,sx,sy,sz,c,az=0,ry=0){
+      forms.push({s,lat,h,sx,sy,sz,c,az,ry});
+    }
+    for(const [s,x,c,j] of [[2051,-7,0xb66a46,0],[2052,-6.78,0x2d5054,1],[2053,-7.68,0xe6d2ab,0],[2055,-6.9,0x385883,1]]){
+      const h=1.69+j*.087,dark=0x333542;
+      oval(s,x,h-.47,.163,.38,.226,c,-.13);
+      oval(s,x+.035,h-.065,.13,.164,.132,0xc88f6c);
+      oval(s,x-.003,h+.014,.141,.122,.14,0x2e2c2b);
+      oval(s,x-.165,h-.46,.085,.232,.186,0x555247,-.13);
+      for(const side of [-1,1]){
+        const a=s+side*.105;
+        oval(a,x+side*.041,.595,.083,.409,.089,dark,.11*side);
+        oval(a,x+.057+side*.092,.18,.139,.06,.084,0x342e28);
+        oval(a+side*.084,x+.092,h-.38,.07,.22,.072,c,.55);
+        oval(a+side*.084,x+.238,h-.31,.062,.227,.064,j?c:0xd2a181,-.5);
+      }
+      box(s,x+.305,h-.14,.11,.154,.24,0x242a2e);
+      oval(s,x+.412,h-.14,.088,.07,.07,0x303942);
+    }
+    // Long boards resting on the water and surfers sitting astride them.
+    for(let i=0;i<11;i++){
+      const s=1490+rnd(790+i)*387,x=-69-rnd(i+485)*42,a=rnd(i+190)*1.5;
+      oval(s,x,-.32,.38,.093,1.35,[0xd57942,0xe4e3dd,0x639999][i%3],0,a);
+      if(i%4===0)continue;
+      oval(s,x,-.025,.155,.35,.21,0x16263a,.25,a);
+      oval(s,x-.06,.346,.14,.155,.13,0x2c2423);
+    }
+    batch(new T.IcosahedronGeometry(1,1),new T.MeshLambertMaterial(),forms,320,true);
+  }
   function coast({box,lamp,batch,atStation,crossing}){
+    kamakura(box,batch);
+    fleet=regatta(T,scene);
     hydrangeas(batch,atStation,crossing);
+    // Crossing on Route 134, leave both the sidewalk and the rail side open.
+    for(let j=0;j<9;j++)box(2039.4,-19.15+j*.94,.047,.55,.021,2.45,0xf8f4e8);
     for(let s=8;s<3060;s+=7){
       if(crossing(s)||atStation(s))continue;
       if(rnd(s+5)<.7){
@@ -442,13 +567,14 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
       const seaSide=s>480&&s<900||s>1430&&s<2630;
       if(!seaSide&&rnd(s+29)>.48)city.tree(s,-7.7-rnd(s)*3,0,5+rnd(s)*6,s);
       if(seaSide){
-        box(s,-16.54,1.3,.09,.78,.09,0x83919a);
-        box(s,-16.54,1.66,.1,.075,7.06,0x9ea4a6);
-        box(s,-16.54,1.19,.04,.055,7.06,0x454a51);
+        box(s,-19.94,1.3,.09,.78,.09,0x83919a);
+        box(s,-19.94,1.66,.1,.075,7.06,0x9ea4a6);
+        box(s,-19.94,1.19,.04,.055,7.06,0x454a51);
         if(s%63===8){
-          box(s,-16.56,4.02,.145,6.37,.146,0x8a9591);
-          box(s,-15.94,7.46,1.59,.11,.15,0x778785,.41);
-          lamp(s,-14.98,7.72,.86,.13,.3,0xffedd0);
+          box(s,-19.96,4.02,.145,6.37,.146,0x8a9591);
+          box(s,-19.34,7.46,1.59,.11,.15,0x778785,.41);
+          lamp(s,-18.38,7.72,.86,.13,.3,0xffedd0);
+          pools.push({s,lat:-16.53,h:.055,sx:10.5,sz:18});
         }
       }
     }
@@ -471,6 +597,7 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
         box(s,side*6.69,2.4,.105,4.23,.11,0x383e42);
         box(s,side*6.3,4.48,.85,.1,.105,0x383e42);
         lamp(s,side*5.95,4.31,.36,.32,.36,0xffe3aa);
+        pools.push({s,lat:side*5.46,h:RT+.03,sx:7,sz:11});
       }
     }
   }
@@ -511,7 +638,9 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
     }
     for(let s=1220;s<2190;s+=6){
       city.tree(s,-23-rnd(s+46)*8,-12,8+rnd(s+99)*6,s+83);
-      city.tree(s,25+rnd(s)*56,-12,11+rnd(s+88)*10,s+23);
+      const edge=s<1620?5:10;
+      city.tree(s,25+rnd(s)*56,-12,edge+rnd(s+88)*6,s+23);
+      if(s%12===8)city.tree(s,225+rnd(s+33)*145,-12,9+rnd(s+99)*10,s+48);
       if(s%24===20)city.tree(s,122+rnd(s)*85,-12,16+rnd(s+77)*9,s);
     }
     for(const s of [740,1198,2302,2580]){
@@ -606,7 +735,8 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
       if(KY)bayside(api);
       else shinagawa(api);
     }
+    lamplight(api.batch);
     city.finish(api.batch);
   }
-  return {sea,asphalt,ground,shore,pines,wheelAt,surf,headland,vehicle,shop,blocked,heightAt,tree:city.tree,facades:city.facades,lighting,tick,finish};
+  return {sea,asphalt,ground,shore,pines,park,surf,headland,vehicle,shop,blocked,heightAt,tree:city.tree,facades:city.facades,lighting,tick,finish};
 }
