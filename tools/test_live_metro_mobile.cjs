@@ -107,13 +107,18 @@ const sizes = [[320,568], [375,667], [390,844], [520,320], [568,320], [667,375],
         await page.tap('#layerClose');
       }
       await page.evaluate(() => window.tapTrain());
-      await page.waitForSelector('#mapSimModes a[href*="/metro/drive/"]');
+      await page.waitForSelector('#mapSimModes a[href*="/metro/drive/"]',{state:'attached'});
       await page.waitForFunction(() => document.querySelector('#fPhoto').naturalWidth>0);
       for (const [width,height] of sizes) {
         await resize(width,height);
+        if(width<=760&&height>500){
+          await check(['#follow','#fClose','#fBriefStation','#fBriefTime','#fCam','#fDetails'],'preview');
+          await page.tap('#fDetails');
+        }
         const controls = ['#follow','#fClose','#fTitle','#fNext','#photoButton','#fPlay','#fCam','#fMovie','#fShare'];
         if (width>760) controls.push('.timebar');
         await check(controls,'follow');
+        if(width<=760&&height>500)await page.tap('#fDetails');
       }
       await page.tap('#fClose');
     }

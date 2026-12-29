@@ -69,6 +69,7 @@ const snapshot = {
       const shot = n => process.argv[2] && page.screenshot({path:join(process.argv[2],'rem-'+width+'-'+n+'.jpg')});
       await page.setViewportSize({width,height});
       await page.goto('https://site.test'+lang+'/live/#'+t);
+      if(width<=760&&height>500)await el('#fDetails').tap();
       await el('.stopReminder').waitFor();
       await el('#fPhoto').waitFor();
       assert.ok(await el('#follow').evaluate(n=>n.scrollWidth<=n.clientWidth+1),'horizontal overflow');
@@ -90,6 +91,7 @@ const snapshot = {
       await el('#reminderCurrent').click();
       await el('#reminderCancel').click();
       assert.equal(await el('#reminderCurrent').isVisible(),false);
+      if(width<=760&&height>500)await el('#fDetails').tap();
       await el('.stopReminder').click();
       await el('#reminderLead').selectOption(sys==='tra'?'5':'10');
       await el('#reminderSave').click();
@@ -111,6 +113,7 @@ const snapshot = {
     // cutoff exactly, including the train leaving after ten minutes at 10:23.
     await page.setViewportSize({width:390,height:844});
     await page.goto('https://site.test/live/#tra-113');
+    await el('#fDetails').tap();
     await el('#fDelay').filter({hasText:'誤點'}).waitFor();
     await el('#stageTrack button:last-child').click();
     await el('#connectionTime').waitFor();

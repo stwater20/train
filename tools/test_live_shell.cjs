@@ -1,10 +1,11 @@
-// node tools/test_live_shell.cjs <base URL> [load|sheet|ads|road|phones|desktops]
+// node tools/test_live_shell.cjs <base URL> [load|sheet|ads|road|phones|desktops] [--offline]
 // 版面、手機面板與載入失敗的處理。即時資料全部用假回應，不使用 API 配額。
 'use strict';
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const schedule = require('../live/timetable.json');
-const base = process.argv[2] || 'http://127.0.0.1:8128', only = process.argv[3];
+const {base,offline,setupOffline} = require('./live_test_fixtures.cjs');
+const only = process.argv.slice(2).filter(x=>x!=='--offline')[1];
 const now = Date.parse(schedule.date + 'T10:05:00+08:00');
 const seconds = s => s.split(':').reduce((sum,x,i) => sum + x * [3600,60][i], 0), at = 10 * 3600 + 300;
 const stamp = new Date(now - 25000).toISOString();
@@ -17,6 +18,7 @@ const boards = schedule.tra.filter(r => {
   const browser = await chromium.launch({channel:'chrome', args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   const open = async ({width = 390, height = 844, path = '/live/', routes = async () => {}, clock = true} = {}) => {
     const context = await browser.newContext({viewport:{width,height}, hasTouch:width < 800, locale:'zh-TW'});
+    if (offline) await setupOffline(context);
     const errors = [];
     if (clock) await context.addInitScript(start => {
       const Real = Date, zero = performance.now(), time = () => start + Math.floor(performance.now() - zero);

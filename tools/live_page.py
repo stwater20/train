@@ -9,7 +9,7 @@ from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122605'
 MAP_VERSION = '2026122801'
-TRACKER_VERSION = '2026122905'
+TRACKER_VERSION = '2026122917'
 MAP_NAME = '火車即時動態地圖'
 TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
 DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'
@@ -164,6 +164,8 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="stylesheet" href="/css/live-weather.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-timeline.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-reminder.css?v={MAP_VERSION}">
+<link rel="stylesheet" href="/css/live-health.css?v={TRACKER_VERSION}">
+<link rel="stylesheet" href="/css/live-follow.css?v={TRACKER_VERSION}">
 <link rel="stylesheet" href="/css/live-trends.css?v={MAP_VERSION}">
 <script defer src="/js/live-weather.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-timeline.js?v={MAP_VERSION}"></script>
@@ -212,6 +214,9 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
       <div id="quotaInfo"></div>
       <section id="savedRuns" aria-labelledby="savedHeading" data-original hidden></section>
       <div id="pinnedStations" hidden></div>
+      <button id="departPreview" type="button" data-original hidden></button>
+      <div id="recent" class="picks" role="group" aria-label="最近查過" hidden></div>
+      <div id="hubs" class="picks" role="group" aria-label="常用車站" hidden></div>
       <div class="stats" role="group" aria-label="地圖上的列車">
         <label class="sys tra"><input type="checkbox" id="t-tra" checked><i aria-hidden="true"></i><span><b>臺鐵</b><small>時刻表加即時誤點</small></span><strong id="sTra">—</strong></label>
         <label class="sys thsr"><input type="checkbox" id="t-thsr" checked><i aria-hidden="true"></i><span><b>高鐵</b><small>依時刻表推算</small></span><strong id="sThsr">—</strong></label>
@@ -222,8 +227,6 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
         <span class="mix" id="lateMix" aria-hidden="true" hidden><i></i><i></i><i></i></span>
         <small id="lateText">看完整誤點榜</small>
       </button>
-      <div id="recent" class="picks" role="group" aria-label="最近查過" hidden></div>
-      <div id="hubs" class="picks" role="group" aria-label="常用車站" hidden></div>
       <button id="randomF" class="random" type="button">隨機跟一班車</button>
       <details class="key" open><summary>圖例</summary>
         <ul class="legend">

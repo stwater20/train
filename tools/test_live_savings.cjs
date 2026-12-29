@@ -17,6 +17,15 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
     p.on('pageerror',e=>{errors.push(e.stack); console.error(e.message);});
     const go=path=>p.goto('https://site.test'+path);
     const el=sel=>p.locator(sel);
+    const expandNotice=async()=>{
+      const button=el('#alerts .health-toggle');
+      await button.waitFor();
+      assert.equal(await button.getAttribute('aria-expanded'),'false');
+      assert.equal(await el('#alerts .quota').isVisible(),false);
+      await button.click();
+      assert.equal(await button.getAttribute('aria-expanded'),'true');
+      await el('#alerts .quota').waitFor();
+    };
     await p.addInitScript(date=>{
       Date.now=()=>date+(window.delta||0);
       sessionStorage.setItem('live-opening-seen','1');
@@ -236,7 +245,7 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
     assert.match(await el('#feed').innerText(),/時刻表で推定/);
     assert.deepEqual(calls,[delay]);
     await go('/ja/live/');
-    await el('#alerts .quota').waitFor();
+    await expandNotice();
     assert.match(await el('#alerts .quota').innerText(),/利用上限/);
     assert.equal(await el('#alerts .quota a[href*=support]').getAttribute('href'),'https://sectools.tw/support');
     for(const width of [320,390,1280]){
@@ -281,11 +290,17 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
     await p.evaluate(()=>localStorage.clear());
     await p.addInitScript(()=>{window.delta=86400000;});
     await go('/live/');
+    await expandNotice();
     await el('#alerts .quota').filter({hasText:'臺鐵、高鐵今天的時刻表'}).waitFor();
     assert.match(await el('#alerts').innerText(),/TDX 免費額度已達上限/);
     assert.match(await el('#alerts .quota').innerText(),/每分鐘查詢次數已滿，或本月免費額度已用完/);
     assert.match(await el('#alerts .quota').innerText(),/小額贊助.*加購/);
-    assert.equal(await el('#alerts .quota a').count(),3);
+    assert.deepEqual(await el('#alerts .quota a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),[
+      'https://sectools.tw/support','https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip121/query',
+      'https://irs.thsrc.com.tw/IMINT/','/status/'
+    ]);
+    const replay=el('#alerts .health-example');
+    assert.ok((await replay.innerText()).includes(schedule.date));
     assert.doesNotMatch(await el('#note').textContent(),/稍後|重試/);
     for(const [width,height] of [[320,568],[360,640],[390,844],[480,320],[520,320],[667,375],[768,800],[844,390],[1366,768]]){
       await p.setViewportSize({width,height});

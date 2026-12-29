@@ -1,16 +1,25 @@
 // Exercise a cold cache and rejected timetable responses, even outside operating hours.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const {base,offline,setupOffline} = require('./live_test_fixtures.cjs');
 (async () => {
   const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   try {
-    const page = await browser.newPage({locale:'zh-TW',viewport:{width:390,height:844}});
+    const page = await browser.newPage({locale:'zh-TW',viewport:{width:390,height:844},serviceWorkers:'block'});
     const errors = [];
     page.on('pageerror',e=>errors.push(e.message));
-    const base = process.argv[2] || 'http://127.0.0.1:8128';
-    let requests = 0, limited = false;
+    if (offline) await setupOffline(page);
+    else await page.addInitScript(()=>sessionStorage.setItem('live-opening-seen','1'));
+    // Anchor all generic failure cases outside any manually verified period.
+    await page.addInitScript(()=>{
+      const day=sessionStorage.getItem('fixture-date') || '2026-12-27';
+      Date.now=()=>Date.parse(day+'T10:00:00+08:00')+Math.floor(performance.now());
+    });
+    let requests = 0, limited = false, outage = false, healthy = false;
     await page.route('https://rail-api.sectools.tw/**', r => {
       if (r.request().url().includes('/Today')) requests++;
+      if (healthy) return r.fulfill({json:{UpdateTime:'2026-12-29T10:00:00+08:00',TrainLiveBoards:[{TrainNo:'176',DelayTime:0}]}});
+      if (outage) return r.fulfill({status:503,json:{status:502,reason:'upstream'}});
       if (limited) return r.fulfill({status:429,json:{status:429,reason:'upstream'}});
       return r.fulfill({status:502,json:{status:429}});
     });
@@ -34,7 +43,9 @@ const { chromium } = require('playwright');
     assert.ok((await get('#sTra').innerText()|0) === 0);
     limited = true;
     await page.reload({waitUntil:'domcontentloaded'});
-    await get('#alerts .quota').waitFor();
+    await get('#alerts .health-toggle').waitFor();
+    await get('#alerts .health-toggle').click();
+    await get('#alerts .quota a[href*=support]').waitFor();
     await get('#filmStart').click();
     await get('#filmQuota a[href*=support]').waitFor();
     assert.equal(await get('#filmTry').isVisible(),false);
@@ -43,14 +54,69 @@ const { chromium } = require('playwright');
     await page.waitForFunction(()=>window.liveFilm.target);
     assert.match(await get('#filmInfo').innerText(),/2025-10-10 範例回放/);
     await get('#filmExit').click();
-    await get('#alerts .quota').waitFor();
+    await get('#alerts .health-toggle').waitFor();
     limited = false;
+    outage = true;
+    await page.goto(base+'/live/');
+    const toggle = get('#alerts .health-toggle');
+    await toggle.waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    assert.doesNotMatch(await get('#tLive').innerText(),/即時/);
+    assert.ok(!(await get('#tLive').evaluate(el=>el.classList.contains('on'))));
+    const replay = get('#alerts .health-example');
+    assert.match(await replay.innerText(),/2025-10-10/);
+    assert.ok((await get('#alerts').boundingBox()).height<60);
+    await get('#quickTrain').click();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+    assert.equal(await get('#note').isVisible(),false);
+    assert.match(await get('#alerts').innerText(),/上游服務/);
+    assert.doesNotMatch(await get('#alerts').innerText(),/額度|贊助/);
+    await toggle.click();
+    await page.setViewportSize({width:1280,height:800});
+    await get('#randomF').click();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+    assert.ok(await get('#alerts .health-body').isVisible());
+    await toggle.click();
+    await page.setViewportSize({width:390,height:844});
+    const calls = requests;
+    await replay.click();
+    await page.waitForFunction(()=>window.liveFilm.target);
+    assert.match(await get('#filmInfo').innerText(),/2025-10-10 範例回放/);
+    await get('#filmExit').click();
+    await replay.waitFor();
+    assert.doesNotMatch(await get('#tLive').innerText(),/即時/);
+    assert.equal(requests,calls);
+    assert.equal((await get('#sTra').innerText()|0),0);
     await page.unroute('**/live/timetable.json');
     const date = await page.evaluate(()=>new Date(Date.now()+28800000).toISOString().slice(0,10));
     await page.route('**/live/timetable.json',r=>r.fulfill({json:{...sample,date}}));
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>['sTra','sThsr'].every(id=>Number(document.getElementById(id).textContent)>0));
+    assert.match(await get('#tLive').innerText(),/表定推估/);
+    assert.match(await get('#feed').textContent(),/表定推估/);
     assert.equal(await get('#alerts .quota').count(),0);
+    // Keep the same browser tab open across the Taiwan service-day boundary.
+    // 503 alone cannot establish that the subscription has run out.
+    await page.evaluate(()=>{ Date.now=()=>Date.parse('2026-12-31T23:59:59+08:00'); });
+    await get('#alerts .health-toggle').waitFor();
+    assert.match(await toggle.innerText(),/本月額度用完/);
+    await toggle.click();
+    assert.match(await get('#alerts').innerText(),/本月的 TDX 免費額度已用完/);
+    assert.match(await get('#alerts').innerText(),/中斷原因尚未確認/);
+    assert.ok(await get('#alerts a[href*=support]').isVisible());
+    await page.evaluate(()=>{ Date.now=()=>Date.parse('2027-01-01T00:00:00+08:00'); });
+    await get('#alerts .health-toggle').filter({hasText:'班表中斷'}).waitFor();
+    assert.doesNotMatch(await get('#alerts').textContent(),/本月額度用完|小額贊助/);
+
+    // A verified subscription notice only accompanies a failed TDX operation.
+    await page.unroute('**/live/timetable.json');
+    await page.route('**/live/timetable.json',r=>r.fulfill({json:{...sample,date:'2026-12-29'}}));
+    await page.evaluate(()=>sessionStorage.setItem('fixture-date','2026-12-29'));
+    healthy=true;
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForSelector('#feed.ok');
+    await page.waitForFunction(()=>Number(document.getElementById('sTra').textContent)>0);
+    assert.equal(await get('#alerts .health-toggle').count(),0);
     assert.deepEqual(errors,[]);
     console.log('Cold start, retries, dated fallback and restored time OK');
   } finally { await browser.close(); }

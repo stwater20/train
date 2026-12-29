@@ -1,0 +1,33 @@
+/* Keep the reason visible without putting a full service notice over the map. */
+.live #alerts:has(.health-card){padding:3px 6px;border-radius:13px;overflow:auto}
+.live .health-card{display:block;text-align:left;color:var(--ink);font-size:13px}
+.live .health-row{display:flex;align-items:center;gap:4px}
+.live .health-row button{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:40px;border:none;border-radius:9px;padding:4px 7px;font:inherit;font-weight:650;
+  color:inherit;background:transparent;white-space:nowrap}
+.live .health-row button:focus-visible{outline:2px solid var(--warm);outline-offset:-2px}
+.live .health-row .health-toggle{flex:1;justify-content:flex-start}
+.live .health-toggle:before{content:"!";display:grid;place-items:center;
+  width:18px;height:18px;border-radius:50%;background:var(--warm);color:var(--accent-ink);font:800 13px/1 system-ui}
+.live .health-toggle:after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:translateY(-2px) rotate(45deg);margin:0 4px 0 auto}
+.live .health-toggle[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+.live .health-row .health-example{font-size:12px;background:var(--accent-soft);font-variant-numeric:tabular-nums}
+.live .health-row button:hover{background:var(--glass-4)}
+.live .health-body:not([hidden]){display:block;padding:8px 6px 5px;border-top:1px solid var(--stroke)}
+.live #alerts .health-body .quota,.live #quotaInfo .health-body .quota{display:block;padding:0;margin:0;background:none}
+.live .health-body .quota strong:before{content:none}
+.live #quotaInfo .health-card{border-radius:12px;padding:3px;margin-bottom:8px;background:var(--accent-soft)}
+.live #quotaInfo .health-row .health-example{background:var(--glass-2)}
+@media(max-width:760px){
+  .live #alerts:has(.health-card){width:max-content;max-width:calc(100% - 20px);left:10px;right:auto}
+  .live #alerts:has(.health-card):not(:has([aria-expanded=true])){max-height:calc(100% - 235px)}
+  .live #alerts:has(.health-toggle[aria-expanded=true]){width:min(344px,calc(100% - 80px))}
+  .live #alerts:has(.health-toggle[aria-expanded=true]) .health-row{flex-wrap:wrap}
+}
+@media(max-width:375px){
+  .live .health-row button{font-size:12px;gap:5px;padding-inline:4px}
+}
+@media(max-height:500px) and (max-width:760px){
+  .live #alerts:has(.health-card){max-width:calc(100% - 138px)}
+}

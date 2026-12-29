@@ -302,3 +302,39 @@
 .live .trip-info{column-gap:4px}
 .live .trip-info select{max-width:46%}
 .live .trip-info #saveTrip,.live .trip-info #tripShare{padding-inline:4px}
+
+/* The desktop departure preview uses the same station board as search. */
+.live #departPreview{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  text-align:left;padding:12px 14px;border-radius:14px;gap:6px 8px;border:1px solid var(--stroke);
+  background:var(--glass-3);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
+.live #departPreview:hover{border-color:var(--accent)}
+.live #departPreview span{grid-column:1/-1;font-size:13px;color:var(--muted);font-weight:600}
+.live #departPreview strong{font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.live #departPreview time{font-size:21px;font-weight:750;line-height:1.15;color:var(--accent)}
+.live .pane #hubs{margin-bottom:14px}
+.live #quickStops{display:contents}
+.live #quickStops :where(#quickTrips,#quickTrain,.locate-short){display:none}
+@media(max-width:760px){.live #departPreview{display:none}}
+@media(max-width:760px) and (min-height:501px){
+  .live main:has(.side.folded):not(.following,.boarding){--peek:calc(130px + env(safe-area-inset-bottom))}
+  .live main:has(.side.folded) .side.folded{height:calc(78px + env(safe-area-inset-bottom))}
+  .live main:has(.side.folded) #quickStops{
+    position:absolute;bottom:calc(var(--peek) - 46px);left:0;right:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    padding:3px;gap:2px;border:1px solid var(--stroke);border-radius:17px;background:var(--glass-2);
+    box-shadow:var(--shadow);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+  .live main:has(.side.folded) #mapActions #quickStops :is(#locate,#quickTrips,#quickTrain){
+    display:flex;align-items:center;justify-content:center;position:static;min-width:0;width:100%;height:42px;
+    border:none;border-radius:13px;background:none;color:var(--ink);font:inherit;font-weight:660;font-size:14px;
+    line-height:1.2;padding:0;gap:5px;box-shadow:none;white-space:nowrap;pointer-events:auto}
+  .live main:has(.side.folded) #mapActions #quickStops #locate{background:#173652;color:#fff}
+  .live main:has(.side.folded) #quickStops .locate-short{display:inline}
+  .live main:has(.side.folded) #quickStops .locate-full,.live main:has(.side.folded) #mapHint{display:none}
+  .live main:has(.side.folded) #mapActions #quickStops svg{width:17px;height:17px;flex:none}
+  .live main:has(.side.folded) #mapActions #quickStops :is(#quickTrips,#quickTrain):is(:hover,:focus-visible){background:var(--accent-soft);color:var(--accent)}
+  .live main:is(.following,.boarding,:has(#nearPanel:not([hidden]),#layerPanel:not([hidden]),.music:not([hidden]),.timebar.day-open)) #mapActions #quickStops{display:none}
+  .live:lang(ja) main:has(.side.folded) #mapActions #quickStops #quickTrips{font-size:13px}
+}
+@media(max-width:385px) and (min-height:501px){
+  .live main:has(.side.folded) #mapActions #quickStops :is(#locate,#quickTrips,#quickTrain){font-size:13px;gap:3px}
+  .live:lang(ja) main:has(.side.folded) #mapActions #quickStops #quickTrips svg{display:none}
+}
