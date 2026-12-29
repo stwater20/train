@@ -35,8 +35,8 @@ function islandLandscape({batch,T,scene,tex,box,lamp,tree,shrub,ribbon,M,facade}
   const field=id==='chishang'||id==='shalun'||id==='beimen';
   const built=id==='liujia'||id==='chengzhui';
   const clear=s=>!STATIONS.some(st=>s>st.pos-PL-55&&s<st.pos+58)&&!CROSSINGS.some(p=>Math.abs(s-p)<17);
-  // A backdrop in world space stays continuous across reverse curves.
-  for(const d of [-1,1]){
+  // The mountain trips have their own ridge and cloud meshes.
+  if(flat)for(const d of [-1,1]){
     if(ROUTE.coast&&d===1)continue;
     for(const layer of [0,1,2]){
       const points=[],indices=[],colors=[],tone=new T.Color();
@@ -95,87 +95,18 @@ function islandLandscape({batch,T,scene,tex,box,lamp,tree,shrub,ribbon,M,facade}
       }
     }
   }
-  if(AL)forestStops({batch,tex,box,tree,shrub,lamp,ribbon,M,T,clear,kind});
+  if(AL)forestStops({box,tree,shrub,lamp,ribbon,T,clear,kind});
 }
 
 // The main line is split at stations so a phone never has to load 71.6 km of forest.
-function forestStops({batch,tex,box,tree,shrub,lamp,ribbon,M,T,clear,kind}){
-  const petals=[];
-  const wood=0x74432b,dark=0x402a24,eaves=0x343d42,cream=0xf3e3bd;
-  // Timber waiting shelters, wall studs, glazed doors, shingles and station lamps.
-  for(const [index,st] of STATIONS.entries()){
-    const length=['北門','奮起湖','阿里山','沼平'].includes(st.name)?6:3;
-    const s=st.pos-29,x=10.4;
-    const roof=kind==='sakura'?0x754137:kind==='plain'?0x394845:eaves;
-    box(s,x,.3,6.6,.55,length*3.1+.6,0x7a7163);
-    box(s,x,2.04,4.8,3.06,length*3.1,wood);
-    for(const side of [-1,1]){
-      box(s,x+side*1.84,4.13,4,.26,length*3.1+2.1,roof,-side*.37);
-      for(let k=0;k<7;k++)box(s,x+side*(k+.1)*.57,4.99-.22*k,.11,.09,length*3.1+2.1,0x62675d);
-    }
-    box(s,x,4.99,.31,.23,length*3.1+2.6,0x292d2a);
-    for(let i=0;i<length;i++){
-      const z=s+(i-(length-1)/2)*3.1;
-      box(z,7.91,2.27,.14,1.94,2.93,cream);
-      box(z,7.79,2.18,.12,1.84,2.49,i%3===0?0x6c5242:0x293e44);
-      for(let j=-1;j<=1;j++){
-        box(z+j*.84,7.69,2.18,.11,1.82,.07,wood);
-        box(z,7.68,2.18+j*.63,.12,.085,2.49,dark);
-      }
-      box(z,6.96,2,.19,3.89,.21,wood);
-      box(z,7.1,3.62,2.5,.22,3.15,dark,-.12);
-      lamp(z+.64,7.11,3.35,.28,.19,.34,0xffd68a);
-    }
-    for(let n=0;n<9;n++){
-      const q=s-12+n*3.7;
-      box(q,5.9,.62,.13,1.04,.13,dark);
-      for(const h of [.74,1.11])box(q,5.9,h,.09,.089,3.73,wood);
-      if(n%3===0){
-        box(q,6.22,1.52,.11,3.03,.11,0x36372d);
-        lamp(q,6.22,3.12,.31,.49,.31,0xffe5a9);
-        box(q,6.22,3.44,.54,.13,.54,eaves);
-      }
-    }
-  }
+function forestStops({box,tree,shrub,lamp,ribbon,T,clear,kind}){
+  const wood=0x74432b,dark=0x402a24;
   if(kind==='plain'){
     for(let s=380;s<1550;s+=76){
       box(s,15,2.3,8,4.6,48,0xc69d75);
       box(s,15,4.71,9,.36,50,0x566460);
       for(let k=-21;k<=21;k+=4)box(s+k,10.93,2.38,.16,3.8,3,0x57392e);
     }
-  }
-  if(['sakura','sun'].includes(kind)){
-    for(let s=120;s<END;s+=17){
-      if(!clear(s)||kind==='sun'&&s>1450)continue;
-      const x=-5.6-rnd(s)*2;
-      const h=3.7+1.2*rnd(s+34);
-      box(s,x,h/2,.3,h,.31,0x483327);
-      for(let j=-2;j<=2;j++){
-        const r=1.28+rnd(s+j)*.73;
-        const mesh=0xfffafa;
-        box(s+j*.63,x+(rnd(s+j)-.5)*2,h-.84,.14,1.75,.14,wood,.39*j);
-        petals.push({s:s+j*.84,lat:x+(rnd(s+j)-.5)*2,h:h+rnd(j+s),sx:r,sy:r*.79,sz:r,c:mesh});
-      }
-    }
-  }
-  if(petals.length){
-    const bloom=tex(256,192,c=>{
-      for(let i=0;i<48;i++){
-        const x=30+196*rnd(i+8),y=42+88*rnd(i*18)+(x-128)**2*.002;
-        c.strokeStyle='#644332';c.lineWidth=2;
-        c.beginPath();c.moveTo(128,191);c.quadraticCurveTo(138,150,x,y);c.stroke();
-      }
-      for(let i=0;i<145;i++){
-        const a=i*2.4,r=Math.sqrt(rnd(i*57+5)),x=128+107*r*Math.cos(a),y=94+65*r*Math.sin(a);
-        for(let j=0;j<24;j++){
-          const k=i*24+j;
-          c.fillStyle=['#a05f84','#dc94ad','#e5acc1','#f6c6cc','#ffe6d3'][Math.floor(rnd(k+13)*3+(y<80?2:y<120?1:0))];
-          c.beginPath();c.arc(x+31*rnd(k+5)-15,y+31*rnd(k+786)-15,1+5*rnd(k+223),0,Math.PI*2);c.fill();
-        }
-      }
-    });
-    batch(new T.PlaneGeometry(1.92,1.53),new T.MeshLambertMaterial({map:bloom,side:T.DoubleSide,alphaTest:.44}),
-      petals.flatMap(p=>[0,1.57].map(r=>({...p,ry:r+rnd(p.s)*.9}))),360,true);
   }
   if(kind==='giant'||kind==='cedar'||kind==='logging'){
     for(let i=0;i<12;i++){

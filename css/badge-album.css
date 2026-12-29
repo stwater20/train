@@ -1,0 +1,62 @@
+/* Driver's pin album */
+.lobby .logbook .pin-latest{
+ display:flex;gap:16px;align-items:center;text-align:left;width:100%;border:1px solid #486369;
+ background:linear-gradient(112deg,#112835 30%,#1e4149);border-radius:10px;
+ padding:12px 17px;color:#f9e8ba;--rail-badge-size:80px;position:relative;isolation:isolate;overflow:hidden
+}
+.pin-latest:before{content:'';position:absolute;right:-14%;bottom:-34%;width:59%;height:116%;border-top:1px solid #c8cdad2e;
+ transform:rotate(-22deg);background:repeating-linear-gradient(0deg,transparent 0 9px,#c8cdad19 9px 10px);z-index:-1}
+.pin-latest span{display:grid;gap:3px}
+.pin-latest b{font-size:19px;line-height:1.35;color:#fff8ec}
+.pin-latest small{font:600 13px/1.5 var(--f-body);color:#b5d9d6}
+.pin-latest small:first-child{color:#ffcd77;letter-spacing:.06em}
+.pin-shelf{margin-block:22px}
+.pin-shelf h3{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:16px;color:var(--ink)}
+.pin-shelf h3:before{content:'';width:4px;height:16px;border-radius:2px;background:var(--amber)}
+.pin-shelf h3 small{font-variant-numeric:tabular-nums;color:var(--muted);margin-left:auto}
+.achs.pin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.achs.pin-grid.new-pins{grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr))}
+.pin-grid .ach.pin{min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;
+ text-align:center;gap:3px;line-height:1.35;cursor:pointer;border:1px solid var(--line);border-radius:9px;
+ background:var(--panel);color:var(--ink);opacity:1;padding:9px 5px 12px;--rail-badge-size:75px}
+.pin-grid .pin .an{font-size:14px;font-weight:750;overflow-wrap:anywhere;text-wrap:balance}
+.pin-grid .pin :is(small,.pin-id){color:var(--subtle);font-size:12px}
+.pin-grid .pin .pin-id{font:600 10px/1.3 ui-monospace,monospace;letter-spacing:.09em;align-self:flex-start;margin-left:5px}
+.pin-grid .pin.on{background:linear-gradient(160deg,#f9ca6721,transparent 72%),var(--panel);border-color:color-mix(in srgb,#ce9137 54%,var(--line))}
+.pin-grid .pin.new{border-color:var(--amber)}
+.pin-grid .pin-progress,#pinDetail .pin-progress{display:flex;align-items:center;gap:6px;justify-content:center}
+.pin-progress progress{accent-color:var(--amber);height:7px;width:50px}
+.pin-grid .pin:focus-visible,.pin-latest:focus-visible,#pinDetail button:focus-visible,.pin-row button:focus-visible{outline:3px solid #2b85da;outline-offset:2px}
+@media(hover:hover){
+ .pin-grid .pin:hover,.lobby .logbook .pin-latest:hover{border-color:var(--amber)}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .pin-grid .pin:not(.new) .rail-badge,.pin-latest .rail-badge{transition:transform .21s ease}
+ .pin-grid .pin:not(.new):hover .rail-badge,.pin-latest:hover .rail-badge{transform:translateY(-3px) rotate(-5deg) scale(1.05)}
+}
+#pinDetail{display:none;margin:auto;width:min(370px,100% - 26px);max-height:92dvh;border:none;border-radius:14px;padding:0;
+ background:#fcf7e9;box-shadow:0 20px 64px #0006;overscroll-behavior:contain;color:#153341;font-family:var(--f-body)}
+#pinDetail[open]{display:block}
+#pinDetail::backdrop{background:#071824b8;backdrop-filter:blur(3px)}
+#pinDetail .pin-portrait{display:grid;grid-template-columns:1fr 44px;align-items:center;position:relative;padding:7px 8px 21px 18px;
+ background:radial-gradient(ellipse at 50% 132%,#2c6265,#102737 75%);color:#f7d38d;font:700 13px var(--f-body);--rail-badge-size:clamp(84px,24vh,148px)}
+.pin-portrait>.rail-badge{grid-column:1/-1;justify-self:center;margin-right:10px;filter:drop-shadow(0 9px 10px #04131f99)}
+#pinDetail .pin-portrait button{background:none;color:#fff;height:44px;width:44px;cursor:pointer;border:0}
+.pin-portrait button svg{width:22px;height:22px}
+#pinDetail .pin-paper{padding:20px;text-align:center}
+#pinDetail h2{margin:6px 0;font-size:24px;color:inherit}
+#pinDetail p{margin:6px 0;font-size:15px;color:#385466;line-height:1.65;text-wrap:pretty}
+.pin-paper>small{color:#885216;font-size:14px;font-weight:700}
+#pinDetail .pin-share{width:100%;background:#13394a;color:white;min-height:46px;border:0;border-radius:7px;cursor:pointer;margin-top:14px;font:700 15px var(--f-body)}
+#runShare .rs-options button:has(.rail-badge){grid-template-columns:44px 1fr;align-items:center;column-gap:10px;--rail-badge-size:44px}
+.rs-options .rail-badge{grid-row:span 2}
+.zero-awards .pin-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;--rail-badge-size:52px}
+.pin-row button{display:flex;align-items:center;cursor:pointer;border:none;background:none;padding:0}
+@media(max-width:620px){
+ .achs.pin-grid,.achs.pin-grid.new-pins{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .achs.pin-grid.new-pins>.pin:only-child{grid-column:1/-1}
+ .pin-grid .ach.pin{--rail-badge-size:66px}
+ .lobby .logbook .pin-latest{gap:10px;--rail-badge-size:64px;padding:10px}
+ .lobby .logbook .badge-filter{gap:2px;padding-inline:0}
+ .lobby .logbook .badge-filter button{padding-inline:2px}
+}

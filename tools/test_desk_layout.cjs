@@ -22,10 +22,15 @@ const base=process.argv[2]||'http://127.0.0.1:8128', shots=process.argv[3];
       await row.scrollIntoViewIfNeeded();
       const [a,b,c]=await Promise.all(['.project-star svg','.project-star span','.project-gift'].map(x=>p.locator(x).boundingBox()));
       const center=x=>x.y+x.height/2;
-      if(width>540){
+      if(width>700){
         assert.ok(Math.abs(center(a)-center(c))<1 && Math.abs(center(b)-center(c))<1,'align footer at '+width);
         assert.ok(b.x+b.width<c.x);
-      }else assert.ok(c.y>=b.y+b.height && Math.abs(b.x-c.x)<1);
+      }else{
+        const invite=await row.locator('#ovShareSite').boundingBox();
+        assert.ok(c.y>=b.y+b.height && Math.abs(a.x-c.x)<1);
+        assert.ok(Math.abs(center(invite)-center(c))<1 && Math.abs(c.width-invite.width)<1 && c.height>=44 && invite.x>=c.x+c.width);
+      }
+      assert.equal(await row.locator('.project-gift svg').count(),1);
       if(shots)await row.screenshot({path:shots+'footer-'+width+'.png'});
     }
     await p.evaluate(async()=>{

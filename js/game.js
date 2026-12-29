@@ -333,7 +333,7 @@ async function startGame(tut=false,options={}){
   if(first && !(typeof nextOn==='function'&&nextOn())) tut=true;
   S=fresh(); S.phase='run'; S.tut=tut===true; S.first=first && !S.tut; S.tour=options.mode==='tour';
   S.express=options.mode==='express';
-  if(S.express)S.multiplier=options.multiplier===100&&ACH.zeroPass?100:50;
+  if(S.express)S.multiplier=zeroTrain.powerFor(options.multiplier);
   S.liveLink=!!options.liveLink; S.excerpt=S.liveLink;
   hideOverlay(); beginService(options); if(ENV.key==='showers')applyEnv(); renderLever(); setPlaying(true);
   extrasStart(); if(typeof driveStart==='function') driveStart(); if(typeof eggStart==='function') eggStart();
@@ -510,6 +510,7 @@ function showOverlay(kind){
     ovCard.innerHTML=`<p class="eyebrow">${S.tour?ROUTE.name:L('暫停中','Paused','一時停止中')}</p><h2>${heading}</h2><p>${detail}</p><div class="btnrow"><button class="btn big" id="ovHelp" type="button">${L('操作說明','How to drive','操作説明')}</button><button class="btn door big" id="ovGo" type="button">${resume}</button></div>`;
     ovCard.querySelector('h2').insertAdjacentHTML('afterend',serviceSummary());
     runBook.pause(ovCard);
+    window.jpPA?.pause(ovCard);
     if(S.practice){
       ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="resetPractice">${L('重新練習','Restart approach','練習をやり直す')}</button>`);
       $('resetPractice').onclick=()=>startGame(false,{mode:'practice',stop:S.next,trial:S.job.trial});
@@ -541,7 +542,7 @@ function showOverlay(kind){
       ${endExtrasHTML(info,g)}
       <div class="btnrow"><button class="btn big sharebig" id="ovShare" type="button">📣 ${L('分享・挑戰朋友','Share & challenge','シェアして挑戦')}</button><button class="btn door big" id="ovGo" type="button">${L('再開一班','Drive again','もう一度運転')}</button></div>
       ${supportHTML()}
-      ${typeof sharePanelHTML==='function'?sharePanelHTML():''}
+      ${typeof sharePanelHTML==='function'?sharePanelHTML(g):''}
       <button class="btn" id="ovTitle" type="button">${homeLabel}</button>
       ${typeof adHTML==='function'?adHTML('end'):''}`;
     document.getElementById('ovGo').addEventListener('click',()=>startGame(false,S.incident?{mode:"regular",incident:S.incident.event,day:S.day}:jobText[S.job?.mode]?{mode:S.job.mode}:{}));

@@ -21,7 +21,9 @@ function save(key,v){
 const ACHS=[
   {id:'zeroPass',zero:true,icon:'🎫',name:L('百倍通行證','Century Pass','百倍乗車券'),desc:L('零號列車以 50 倍模式完賽，解鎖 100 倍。','Finish Train Zero at ×50 to unlock ×100.','零号列車の50倍モードを完走し、100倍を解放。')},
   {id:'zeroSonic',zero:true,icon:'⚡',name:L('突破音障','Sonic Boom','音速突破'),desc:L('駕駛零號列車突破音速並完賽。','Break the sound barrier and finish Train Zero.','零号列車で音速を超えて完走。')},
-  {id:'zeroCentury',zero:true,icon:'💯',name:L('時空旅人','Time Traveller','時空の旅人'),desc:L('零號列車達到 100 倍極速並完賽。','Reach the ×100 speed cap and finish Train Zero.','零号列車で100倍の最高速度に達して完走。')},
+  {id:'zeroCentury',zero:true,icon:'💯',name:L('時空旅人','Time Traveller','時空の旅人'),desc:L('達到 100 倍極速並完賽，解鎖 500 倍與 1,000 倍。','Max out ×100 and finish to unlock ×500 and ×1,000.','100倍で最高速を出して完走し、500倍と1,000倍を解放。')},
+  {id:'zeroKilo',zero:true,icon:'🌠',name:L('千倍快車','Thousand Express','千倍特急'),desc:L('以 1,000 倍達到極速並完賽，解鎖萬倍終幕。','Reach the ×1,000 cap and finish to unlock ×10,000.','1,000倍で最高速に達して完走し、10,000倍を解放。')},
+  {id:'zeroFinale',zero:true,icon:'🎞️',name:L('散場之前','Before the credits','終幕の前に'),desc:L('駕駛零號列車達到 10,000 倍，迎接終幕。','Reach ×10,000 and roll the closing credits.','零号列車で10,000倍に達し、エンドロールへ。')},
   {id:'zeroOverride',zero:true,hidden:true,icon:'🛡️',name:L('最後一道防線','Last Line of Defence','最後の砦'),desc:L('零號列車遭遇駭客入侵，手動接管並完賽。','Recover control during a Train Zero intrusion and finish the run.','零号列車で信号の乗っ取りを阻止し、手動で復帰して完走。')},
   {id:'grad',    icon:'🎓', name:L('新手畢業','Graduate','卒業'),   desc:L('完成新手教學','Finish the tutorial','チュートリアルを完了')},
   {id:'first',   icon:'🚃', name:L('首航','Maiden run','初乗務'),       desc:L('第一次把花東線開到壽豐','Drive the Hualien line all the way to Shoufeng','花東線で寿豊まで走り切る')},
@@ -86,10 +88,7 @@ function unlockAch(id){
   if(a && S.phase==='run') toast(L('解鎖成就 · ','Achievement · ','実績解除 · ')+a.name,'good');
   return true;
 }
-function achGridHTML(highlight){
-  return `<div class="achs">${ACHS.map(a=>{ const hid=a.hidden&&!ACH[a.id], nm=hid?'？？？':a.name, ds=hid?L('隱藏成就：在路線上留意看看','Hidden — keep your eyes open','隠し実績：沿線をよく見て'):a.desc; return `<div class="ach${ACH[a.id]?' on':''}${hid?' hid':''}${highlight&&highlight.includes(a.id)?' new':''}" title="${ds}">
-    <span class="ai">${ACH[a.id]?a.icon:hid?'?':liIcon('lock')}</span><span class="an">${nm}</span><span class="ad">${ds}</span>${!ACH[a.id]&&a.prog?(([c,m])=>`<span class="ap"><span class="trk"><i style="width:${Math.round(c/m*100)}%"></i></span><small>${c}/${m}</small></span>`)(a.prog()):''}</div>`; }).join('')}</div>`;
-}
+function achGridHTML(highlight){return badgeAlbum.grid(highlight);}
 
 /* ---------- sound & announcements ---------- */
 let voiceOn=load('cabVoice',true);
@@ -100,7 +99,7 @@ const annEl=document.createElement('div'); annEl.className='ann'; annEl.hidden=t
 document.querySelector('.stage').appendChild(annEl);
 let annTimer=0;
 let subsOn=load('cabSubs',true);
-function setSubs(on){ subsOn=on; save('cabSubs',on); if(!on) annEl.hidden=true; }
+function setSubs(on){ subsOn=on; save('cabSubs',on); if(!on){annEl.hidden=true;window.jpPA?.subtitlesOff();} }
 /* 字幕：第一行是實際播出的語言（日本路線日語、台灣路線國語），第二行是翻譯（介面語言；介面同語言時給英文） */
 /* 字幕只用一條細長的跑馬燈：介面語言、只取第一句，不擋畫面 */
 const firstSentence=t=>{ const m=String(t).match(/^.*?[。．！？!?]|^.*?\.(\s|$)/); return (m?m[0]:t).trim(); };
@@ -113,12 +112,12 @@ function caption(icon,text){
 /* m = {zh, en, ja}；radio=true 表示行車調度無線電，只出字幕不播語音 */
 /* cap=false：只播語音、不上字幕（歡迎詞、禮儀這類比較長的廣播） */
 function annSay(m, radio, cap){
-  if(cap!==false) caption(radio?'📻':'📢', (m[LANG]||m.zh||m.en||m.ja||'').replace(/^【[^】]*】/,''));
+  if(!window.jpPA?.capture(m) && cap!==false) caption(radio?'📻':'📢', (m[LANG]||m.zh||m.en||m.ja||'').replace(/^【[^】]*】/,''));
   if(radio || !voiceOn || !('speechSynthesis' in window)) return;
   // Keep the route's own PA first, then a translation when appropriate.
   try{
     speechSynthesis.cancel();
-    speak(m[NATIVE],NATIVE==='ja'?'ja-JP':'zh-TW');
+    speak(m.spoken||m[NATIVE],NATIVE==='ja'?'ja-JP':'zh-TW');
     const second=LANG!==NATIVE?LANG:NATIVE==='zh'?'en':null;
     if(second&&m[second]&&m[second]!==m[NATIVE])speak(m[second],second==='en'?'en-US':second==='ja'?'ja-JP':'zh-TW');
   }catch(e){}
@@ -142,7 +141,9 @@ function speak(txt,lang){ if(!txt) return; const u=new SpeechSynthesisUtterance(
 function unlockSpeech(){ if(!voiceOn || !('speechSynthesis' in window)) return; try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){} }
 const nm = st => ({zh:st.name, en:st.en||st.code||st.name, ja:st.ja||st.name});
 const ANN = {
-  welcome(){ const n=nm(STATIONS[1]), t=ROUTE.dest?{zh:ROUTE.dest.name,ja:ROUTE.dest.ja,en:ROUTE.dest.en}:nm(STATIONS[STATIONS.length-1]);
+  welcome(){
+    if(window.jpPA)return window.jpPA.message('welcome');
+    const n=nm(STATIONS[1]), t=ROUTE.dest?{zh:ROUTE.dest.name,ja:ROUTE.dest.ja,en:ROUTE.dest.en}:nm(STATIONS[STATIONS.length-1]);
     if(ROUTE.journey){
       const [zh,en,ja]=ROUTE.journey.name, end=nm(STATIONS.at(-1));
       return {zh:`歡迎搭乘${zh}，本班列車開往${end.zh}，下一站，${n.zh}。`, en:`Welcome aboard the ${en} to ${end.en}. Next stop, ${n.en}.`, ja:`${ja}、${end.ja}行きです。次は${n.ja}です。`};
@@ -161,12 +162,16 @@ const ANN = {
     if(ROUTE.key==='pingxi') return {zh:`歡迎搭乘臺鐵平溪線區間車，本列車開往${t.zh}，下一站，${n.zh}。沿途彎道多，請坐穩扶好。`, en:`Welcome aboard the Pingxi Line local train to ${t.en}. The next station is ${n.en}. There are many curves ahead, so please hold on.`, ja:`平渓線の区間車、${t.ja}行きです。次は${n.ja}です。カーブが続きますので、手すりにおつかまりください。`};
     if(ROUTE.key==='alishan') return {zh:`歡迎搭乘阿里山林業鐵路祝山線${ENV.key==='dawn'?'日出列車':''}。沿途坡陡彎多，請坐穩扶好；山上氣溫低，請注意保暖。下一站${n.zh}。`, en:`Welcome aboard the Alishan Forest Railway Zhushan Line. The line is steep and curvy, so please stay seated, and keep warm in the mountain air. The next station is ${n.en}.`, ja:`阿里山森林鉄道 祝山線にご乗車ありがとうございます。急勾配と急カーブが続きますので、お席にお掛けください。山の上は冷えますので暖かくしてお過ごしください。次は${n.ja}です。`};
     return {zh:`各位旅客您好，歡迎搭乘臺鐵區間車。本列車開往${t.zh}，下一站${n.zh}。車門關閉時請勿強行上下車。`, en:`Welcome aboard this Taiwan Railway local train to ${t.en}. The next station is ${n.en}.`, ja:`台湾鉄道の区間車をご利用いただきありがとうございます。この列車は${t.ja}行きです。次は${n.ja}です。`}; },
-  next(st,last){ const n=nm(st); if(ROUTE.continues) last=false;
+  next(st,last){
+    if(window.jpPA)return window.jpPA.message('next',st);
+    const n=nm(st); if(ROUTE.continues) last=false;
     if(ROUTE.key==='keikyu') return {ja:`次は${n.ja}、${n.ja}。`, en:`The next station is ${n.en}, station number ${st.no}.`, zh:`下一站，${n.zh}。`};
     if(ROUTE.key==='keiyo') return {ja:`次は${n.ja}、${n.ja}。`, en:`The next station is ${n.en}.`, zh:`下一站，${n.zh}。`};
     if(ROUTE.japan||ROUTE.jpSign) return {ja:`次は${last?'終点、':''}${n.ja}です。`, en:`The next station is ${n.en}${last?', the last stop':''}.`, zh:`下一站，${last?'終點':''}${n.zh}。`};
     return {zh:`下一站，${n.zh}${last?'，本列車終點站':''}。`, en:`The next station is ${n.en}${last?', the terminal station':''}.`, ja:`次は${last?'終点、':''}${n.ja}です。`}; },
-  approach(st,last){ const n=nm(st);
+  approach(st,last){
+    if(window.jpPA)return window.jpPA.message('approach',st);
+    const n=nm(st);
     if(ROUTE.tokyoJR||ROUTE.key==='shinkansen'||ROUTE.key==='haneda') return {ja:`まもなく、${last&&!ROUTE.continues?'終点、':''}${n.ja}です。`,en:`Approaching ${n.en}.`,zh:`即將抵達${n.zh}。`};
     if(ROUTE.key==='keikyu') return st.overtake
       ? {ja:`まもなく${n.ja}です。この電車は、快特の待ち合わせのため、しばらく停車いたします。`, en:`We will soon arrive at ${n.en}. This train will wait here for a limited express to pass.`, zh:`即將抵達${n.zh}。本列車在此等候快特通過，將停車一段時間。`}
@@ -184,22 +189,27 @@ const ANN = {
       : {zh:`${n.zh}站快到了，要下車的旅客請準備，下車時請注意月台間隙。`, en:`We are now arriving at ${n.en}. Please mind the gap when leaving the train.`, ja:`まもなく${n.ja}です。お降りの際は足元にご注意ください。`}; },
   late(min){ return {zh:`本列車目前延誤約 ${min} 分鐘，造成您的不便，敬請見諒。`, en:`This train is running about ${min} minute${min>1?'s':''} late. We apologise for the inconvenience.`, ja:`ただいまこの電車は約${min}分遅れております。ご迷惑をおかけしております。`}; },
   doors(){
+    if(window.jpPA)return window.jpPA.message('doors');
     if(ROUTE.japan||ROUTE.jpSign) return {ja:'ドアが閉まります。ご注意ください。', en:'The doors are closing. Please stand clear.', zh:'車門即將關閉，請注意。'};
     if(ROUTE.mrt) return {zh:'車門即將關閉，請勿強行進出。', en:'The doors are closing. Please do not force your way in or out.', ja:'ドアが閉まります。無理な乗り降りはおやめください。'};
     return {zh:'車門即將關閉，請勿強行上下車。', en:'The doors are closing. Please do not force your way in or out.', ja:'ドアが閉まります。無理な乗り降りはおやめください。'}; },
   manners(){
+    if(window.jpPA)return window.jpPA.message('manners');
     if(ROUTE.japan||ROUTE.jpSign) return {ja:'車内では、携帯電話はマナーモードに設定の上、通話はご遠慮ください。優先席付近では、混雑時には電源をお切りください。', en:'Please set your mobile phone to silent mode and refrain from talking on the phone. Near the priority seats, please turn your phone off when the train is crowded.', zh:'車內請將手機設為靜音，並請勿講電話；車廂擁擠時，博愛座附近請關機。'};
     if(ROUTE.mrt) return {zh:'捷運車廂內禁止飲食，請將博愛座讓給需要的旅客。', en:'Eating and drinking are not allowed on the Metro. Please offer the priority seats to those who need them.', ja:'MRT車内での飲食は禁止です。優先席は必要な方にお譲りください。'};
     if(ROUTE.key==='alishan') return {zh:'沿途彎道多，請勿將頭手伸出窗外，也請小心不要讓物品掉出車外。', en:'There are many curves ahead. Please keep your head and hands inside the windows and take care not to drop anything outside.', ja:'カーブが続きます。窓から顔や手を出さないでください。物を落とさないようご注意ください。'};
     return {zh:'為了您的安全，行車中請勿倚靠車門，並請照顧好身邊的小朋友。', en:'For your safety, please do not lean against the doors while the train is moving, and keep an eye on young children.', ja:'安全のため、走行中はドアに寄りかからないでください。お子様から目を離さないようお願いします。'}; },
   transfer(st){
+    if(window.jpPA)return window.jpPA.message('transfer',st);
     if(st.transfer&&!ROUTE.planned) return {zh:`轉乘${st.transfer}的旅客請在本站下車。`,en:`Change here for ${st.transfer}.`,ja:`${st.transfer}はお乗り換えです。`};
     const T={ '機場第一航廈':{zh:'前往第一航廈的旅客請在本站下車，搭乘飛機的旅客請預留報到時間。',en:'Passengers for Terminal 1, please get off here. If you are flying today, please allow time to check in.',ja:'第一ターミナルをご利用のお客様はお降りください。ご搭乗のお客様はお早めに手続きを。'},
               '江之島':{ja:'湘南モノレールはお乗り換えです。',en:'Please change here for the Shonan Monorail.',zh:'轉乘湘南單軌電車的旅客請在本站下車。'},
               '舞濱':{ja:'ディズニーリゾートラインはお乗り換えです。',en:'Please change here for the Disney Resort Line.',zh:'轉乘迪士尼度假區線的旅客請在本站下車。'},
               '新木場':{ja:'東京メトロ有楽町線、りんかい線はお乗り換えです。',en:'Please change here for the Tokyo Metro Yūrakuchō Line and the Rinkai Line.',zh:'轉乘有樂町線、臨海線的旅客請在本站下車。'} };
     return T[st.name]||null; },
-  handover(st){ const n=nm(st); return {zh:`【行車無線電】下一站${n.zh}換手，交班前請確認列車狀態。`, en:`[Radio] Crew change at ${n.en}. Check the train before handing over.`, ja:`【無線】次の${n.ja}で乗務員交代です。引き継ぎ前に車両状態を確認してください。`}; },
+  handover(st){
+    if(window.jpPA)return window.jpPA.message('handover',st);
+    const n=nm(st); return {zh:`【行車無線電】下一站${n.zh}換手，交班前請確認列車狀態。`, en:`[Radio] Crew change at ${n.en}. Check the train before handing over.`, ja:`【無線】次の${n.ja}で乗務員交代です。引き継ぎ前に車両状態を確認してください。`}; },
   altitude(m){ return {zh:`列車目前在海拔約 ${m.toLocaleString()} 公尺的地方。`, en:`We are now at about ${m.toLocaleString()} m above sea level.`, ja:`ただいま標高およそ ${m.toLocaleString()} m を走行中です。`}; },
 };
 /* 每個畫格呼叫：歡迎廣播、即將到站、延誤致歉、海拔、無線電 */
@@ -217,7 +227,15 @@ function extrasTick(dt){
     A.departAt=S.next;
     if(S.dwell>3.5)platformChime(true);
   }
-  if(!S.practice && !A.welcomed && A.t>4 && S.next===1 && !S.doors&&!A.appr[1]){ A.welcomed=true; annSay(ANN.welcome(),false,false); }
+  if(!S.practice && !A.welcomed && A.t>4 && S.next===1 && !S.doors&&!A.appr[1]){
+    A.welcomed=true; annSay(ANN.welcome(),false,false);
+    // Japanese destination and first stop are separate, short announcements.
+    if(window.jpPA)A.firstStopAt=A.t+7;
+  }
+  if(A.firstStopAt&&A.t>=A.firstStopAt){
+    A.firstStopAt=0;
+    if(S.next===1&&!S.doors&&!A.appr[1])annSay(ANN.next(STATIONS[1],STATIONS.length===2));
+  }
   const st=STATIONS[S.next];
   if(A.lateMinutes&&S.t-A.lateSaid>7){
     if(!S.doors&&!A.appr[S.next])annSay(ANN.late(A.lateMinutes));
@@ -241,6 +259,7 @@ function extrasTick(dt){
 }
 /* ---------- game hooks (game.js 會呼叫) ---------- */
 function extrasStart(){
+  window.jpPA?.start();
   clearTimeout(factTimer);
   factEl.hidden=true;
   lastNew=[];
@@ -253,7 +272,7 @@ function extrasStop(st,err){
   if(!S.tour && Math.abs(err)<=3) giveStamp(st);
   // A short station ID fits even the shortest stop, before the door warning.
   const n=nm(st);
-  annSay({zh:`${n.zh}。`,en:`This is ${n.en}.`,ja:`${n.ja}です。`},false,false);
+  annSay(window.jpPA?.message('stop',st)||{zh:`${n.zh}。`,en:`This is ${n.en}.`,ja:`${n.ja}です。`},false,false);
   if(!S.passenger||st.spot) showFact(st);
 }
 function extrasDepart(){
@@ -444,6 +463,7 @@ function settingsHTML(){
   return `<div class="pickrow"><span class="lab">${L('聲音','Sound','サウンド')}</span><div class="toggles"><label class="toggle"><input type="checkbox" id="sfxTog"${sfxOn?' checked':''}> ${L('列車音效','Train sounds','走行音')}</label>
     <label class="toggle"><input type="checkbox" id="voiceTog"${voiceOn?' checked':''}> ${L('車內語音廣播','Onboard announcements','車内放送')}</label>
     <label class="toggle"><input type="checkbox" id="subsTog"${subsOn?' checked':''}> ${L('顯示廣播字幕','Show announcement subtitles','放送の字幕を表示')}</label></div></div>
+    ${window.jpPA?.settingsHTML()||''}
     ${typeof nextPickHTML==='function'?nextPickHTML():''}
     ${typeof layoutPickHTML==='function'?layoutPickHTML():''}
     <div class="pickrow"><span class="lab">${L('語言','Language','言語')}</span>${langPickHTML()}</div>

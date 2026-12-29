@@ -1,0 +1,18 @@
+/* Raised enamel face. The rim remains legible against both paper and night. */
+svg.rail-badge{
+ display:block;flex:none;width:var(--rail-badge-size,48px);height:var(--rail-badge-size,48px);
+ pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 1px #050c16a6)
+}
+html[data-theme=light] svg.rail-badge{filter:drop-shadow(0 2px 1px #49361f45)}
+.rail-badge.is-locked .rb-face{filter:grayscale(.88) saturate(.75) contrast(.71);opacity:.76}
+.rail-badge.is-secret .rb-face{filter:grayscale(.57);opacity:.91}
+@media(prefers-reduced-motion:no-preference){
+ .rail-badge.is-fresh{animation:rail-pin-stamp .52s cubic-bezier(.2,.7,.26,1) 1 both}
+ @keyframes rail-pin-stamp{
+  0%{transform:translateY(-9px) rotate(-14deg) scale(1.29);opacity:0}
+  24%{opacity:1}
+  53%{transform:translateY(1px) rotate(2deg) scale(.89)}
+  74%{transform:rotate(-1.5deg) scale(1.045)}
+  100%{transform:none;opacity:1}
+ }
+}

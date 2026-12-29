@@ -80,6 +80,7 @@ def main():
     pages['/thanks/']='zh'
     pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'),'zh'))
     pages.update(dict.fromkeys(japan.paths(), "zh"))
+    pages["/japan/guide/"]="zh"
     localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/dispatch/','/thanks/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'))]
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
@@ -88,7 +89,7 @@ def main():
     urls = [loc.text for loc in sitemap.findall('{*}url/{*}loc')]
     assert len(urls)==len(pages) and set(urls)=={SITE+path for path in pages}
     check_zh_sitemaps(root, sitemap, {
-        'metro': guide, 'japan': set(japan.paths()), 'routes': live_rt,
+        'metro': guide, 'japan': set(japan.paths()) | {'/japan/guide/'}, 'routes': live_rt,
         'live': live_st | live_ln | {'/live/', '/live/tra/', '/live/thsr/', '/live/bus/', '/live/freeway/'},
     })
     for node in sitemap.findall('{*}url'):

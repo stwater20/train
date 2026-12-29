@@ -5,7 +5,17 @@ const zeroTrain=(()=>{
   const name=L('零號列車','Train Zero','零号列車');
   const boostLabel=L('超頻','Boost','ブースト');
   let limit,top;
-  let multiplier=ACH.zeroPass?100:50;
+  const powers=[10,25,50,100,500,1000,10000];
+  const gates={100:'zeroPass',500:'zeroCentury',1000:'zeroCentury',10000:'zeroKilo'};
+  const unlocked=p=>!gates[p]||!!ACH[gates[p]];
+  const powerFor=p=>powers.includes(p)&&unlocked(p)?p:50;
+  const titles={
+    10:L('晨光初發','DAYBREAK','始発列車'),25:L('追風疾行','SLIPSTREAM','疾風疾走'),
+    50:L('超頻啟動','OVERDRIVE','超速起動'),100:L('極限突破','LIMIT BREAK','限界突破'),
+    500:L('流星飛馳','STARFALL','流星飛行'),1000:L('星際快車','STARBOUND','銀河急行'),
+    10000:L('最終列車','LAST TRAIN','最終列車')
+  };
+  let multiplier=ACH.zeroKilo?10000:ACH.zeroCentury?1000:ACH.zeroPass?100:50;
   let music=false;
   const format=t=>{
     const cs=Math.round(t*100);
@@ -20,6 +30,7 @@ const zeroTrain=(()=>{
   const unranked=L('無敵模式只計專屬成就，不影響正式成績與職級。','Only Train Zero badges count. No penalties, scores or XP.','無敵モード。専用実績のみ。成績・経験値には影響しません。');
   const endName=stName(STATIONS.at(-1));
   let effects=!reduceMotion.matches;
+  const fxLevel=()=>effects&&!reduceMotion.matches&&S.express&&S.phase==='run'&&!S.passenger&&!S.intrusion?.left&&top?Math.min(1,S.v/top):0;
   const fxLabel=()=>L('特效','FX','演出')+' '+(effects?'ON':'OFF');
   const savedLabels=new Map();
   // Separate motion from sound and camera shake. A 15,000 km/h motor pitch
@@ -45,18 +56,35 @@ const zeroTrain=(()=>{
     if(S.express && savedLabels.size)$('bCall').firstChild.textContent=fxLabel();
     if(!effects)dismiss();
   }
+  const times=p=>'×'+p.toLocaleString('en-US');
+  function gateHint(){
+    if(!ACH.zeroPass)return L('以 ×50 跑完全程，解鎖 ×100。','Finish at ×50 to open ×100.','×50 を完走すると ×100 が解放されます。');
+    if(!ACH.zeroCentury)return L('以 ×100 達到極速並完賽，解鎖 ×500 和 ×1,000。','Max out ×100 and finish to open ×500 and ×1,000.','×100 で最高速を出し完走すると ×500・×1,000 が解放されます。');
+    if(!ACH.zeroKilo)return L('以 ×1,000 達到極速並完賽，解鎖最終列車。','Max out ×1,000 and finish to open the Last Train.','×1,000 で最高速を出し完走すると最終列車が解放されます。');
+    return L('全部倍率已開放。','All speeds unlocked.','全倍率解放済み。');
+  }
+  function setTicket(d){
+    d.dataset.tier=multiplier;
+    d.querySelectorAll('[data-power]').forEach(x=>x.setAttribute('aria-pressed',Number(x.dataset.power)===multiplier));
+    $('zeroCap').textContent=cap()+' km/h';
+    $('zeroService').textContent=titles[multiplier];
+    $('zeroHint').textContent=multiplier===10000?
+      L('保持 P5，慢鏡衝上萬倍，直接進入電影謝幕。','Hold P5 in slow motion. At ×10,000 the credits roll.','P5 を維持し、スローで ×10,000 に達すると終幕へ。'):
+      (multiplier>=500?L('慢鏡加速。','Slow motion. ','スロー演出。'):'')+gateHint();
+    $('zeroGo').textContent=L('發車','Depart','発車')+' '+times(multiplier);
+  }
   function open(){
     if($('zeroPass'))return;
-    if(!ACH.zeroPass)multiplier=50;
+    multiplier=powerFor(multiplier);
     const d=document.createElement('dialog');
     d.id='zeroPass';d.className='zero-card';d.setAttribute('aria-labelledby','zeroName');
     d.innerHTML=cover()+`<div class="zero-body">${routeText()}
       <div class="zero-spec"><span>${LINE_NAME} · ${L('極速','Top speed','最高速度')}</span><b id="zeroCap">${cap()} km/h</b></div>
-      <div class="zero-options">
-        <button data-power="50" aria-pressed="${multiplier===50}">×50</button>
-        <button data-power="100" aria-pressed="${multiplier===100}" ${ACH.zeroPass?'':'disabled'}>×100</button>
-        <small>${ACH.zeroPass?L('百倍通行證','Century Pass','百倍乗車券'):L('跑完全程解鎖 100 倍','Finish once to unlock ×100','完走で100倍解放')}</small>
+      <div class="zero-selection"><b id="zeroService"></b><span>${L('速度倍率','Speed multiplier','速度倍率')}</span></div>
+      <div class="zero-options" role="group" aria-label="${L('速度倍率','Speed multiplier','速度倍率')}">
+        ${powers.map(p=>`<button type="button" data-power="${p}" title="${titles[p]}" ${unlocked(p)?'':'disabled'}>${times(p)}</button>`).join('')}
       </div>
+      <div id="zeroHint" role="status"></div>
       <div class="zero-song"><input type="checkbox" id="zeroMusic" ${music?'checked':''}><label for="zeroMusic"><b>YouTube · BASS BOOSTED #29</b><small>GC Official · ${L('發車時載入','Load on departure','発車時に読み込み')}</small></label>
         <a href="https://www.youtube.com/watch?v=${videoId}" target="_blank" rel="noopener noreferrer">${L('聽原曲','Listen','原曲へ')}</a></div>
       <p>${intro}</p><p class="zero-note">${unranked}</p>
@@ -66,11 +94,10 @@ const zeroTrain=(()=>{
     ovCard.append(d);
     d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d)d.close();};
     $('zeroBack').onclick=()=>d.close(); $('zeroFX').onclick=toggleFX;
+    setTicket(d);
     d.querySelectorAll('[data-power]').forEach(b=>b.onclick=()=>{
-      multiplier=Number(b.dataset.power);
-      d.querySelectorAll('[data-power]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-      $('zeroCap').textContent=cap()+' km/h';
-      $('zeroGo').textContent=L('發車','Depart','発車')+' ×'+multiplier;
+      multiplier=powerFor(Number(b.dataset.power));
+      setTicket(d);
     });
     $('zeroGo').onclick=()=>{music=$('zeroMusic').checked;d.close();ride();};
     d.showModal();
@@ -152,10 +179,9 @@ const zeroTrain=(()=>{
     const node=document.createElement('button');
     node.type='button';node.id='zeroLaunch';
     node.setAttribute('aria-label',L('跳過啟動動畫','Skip launch sequence','起動演出をスキップ'));
-    const extreme=S.multiplier===100;
     node.innerHTML=`<span class="zero-fence"></span>
       <span class="zero-sys">NO.00 &nbsp; / &nbsp; ${REGION}–${LINE_NO}　 <i>DRIVE SYSTEM</i></span>
-      <span class="zero-code"><b>${extreme?L('極限突破','LIMIT BREAK','限界突破'):L('超頻啟動','OVERDRIVE','超速起動')}</b>
+      <span class="zero-code"><b>${titles[S.multiplier]}</b>
         <strong>×${S.multiplier}</strong></span>
       <span class="zero-ready"><i></i> ${cap()} KM/H　/　${L('出擊準備完成','READY','発進準備完了')}</span>
       <span class="zero-fence"></span>`;
@@ -167,12 +193,13 @@ const zeroTrain=(()=>{
     document.body.classList.toggle('zero-run',!!on);
     if(!on){
       dismiss();$('zeroAlert')?.remove();shutdownMusic();
-      document.body.classList.remove('zero-century');
+      document.body.classList.remove('zero-century');delete document.body.dataset.zeroPower;
       for(const [node,value] of savedLabels)node.nodeValue=value;
       savedLabels.clear();
       return;
     }
-    document.body.classList.toggle('zero-century',S.multiplier===100);
+    document.body.classList.toggle('zero-century',S.multiplier>=100);
+    document.body.dataset.zeroPower=S.multiplier;
     const relabel=(node,value)=>{
       if(!savedLabels.has(node))savedLabels.set(node,node.nodeValue);
       node.nodeValue=value;
@@ -330,7 +357,7 @@ const zeroTrain=(()=>{
     // smoothly and reach the full speed even on a short metro branch.
     if(n===5){
       if(!S.charge&&prev<top)sound(false);
-      const duration=Math.min(8,2.35*END/top);
+      const duration=S.multiplier>=500?6:Math.min(8,2.35*END/top);
       S.charge=Math.min(1,Math.max(S.charge,Math.cbrt(prev/top))+dt/duration);
       S.v=top*S.charge**3;
     }else{
@@ -343,7 +370,15 @@ const zeroTrain=(()=>{
     S.curF=n>0?TRAIN.acc*n/5:n<0?-brakingAt(TRAIN,-n,0):0;
     S.maxV=Math.max(S.maxV,S.v);
     if(prev<343&&S.v>=343&&S.t-S.wave>1.5){ S.wave=S.t; sound(true); }
-    S.pos=Math.min(END,S.pos+(prev+S.v)*.5*dt);
+    // Stretch the scenery at very high powers. The final shot reserves the
+    // end of the track for full charge, even after coasting or braking.
+    if(S.multiplier===10000 && n===5){
+      const a=Math.cbrt(prev/top), b=S.charge;
+      S.pos=b>=1?END:Math.min(END,S.pos+(END-S.pos)*(b*b-a*a)/(1-a*a));
+    }else{
+      const pace=v=>S.multiplier<500?v:v/(1+6*v/END);
+      S.pos=Math.min(END,S.pos+(pace(prev)+pace(S.v))*.5*dt);
+    }
     S.sig=signalAhead(S.pos,null);
     while(S.next<stopCount && S.pos>=STATIONS[S.next].pos){
       S.next++;
@@ -357,6 +392,7 @@ const zeroTrain=(()=>{
     const passed=(S.next-1)+' / '+(stopCount-1);
     const status=eventStatus()||(!S.launched?L('按超頻發車','Tap Boost','ブーストで発車'):
       S.t-S.wave<1.1?L('突破音速','Sonic boom','音速突破'):
+      v<limit&&S.multiplier>=500?'×'+Math.floor(v/LINE_MAX)+' · '+(S.v/343).toFixed(1)+' M':
       v>=limit?L('極速巡航','Top speed','最高速'):
       nLabel(S.eff)+' · '+(S.v/343).toFixed(2)+' MACH');
     el.clock.textContent=format(S.t).slice(0,7); el.score.textContent=speed(S.maxV);
@@ -422,22 +458,44 @@ const zeroTrain=(()=>{
     const first=S.multiplier===50&&unlockAch('zeroPass');
     if(S.maxV>=343)unlockAch('zeroSonic');
     if(S.intrusion?.result==='manual')unlockAch('zeroOverride');
-    if(S.multiplier===100&&S.maxV>=top-.000001)unlockAch('zeroCentury');
-    if(first)multiplier=100;
+    const full=S.maxV>=top-.000001;
+    const century=full&&S.multiplier===100&&unlockAch('zeroCentury');
+    const kilo=full&&S.multiplier===1000&&unlockAch('zeroKilo');
+    const ending=full&&S.multiplier===10000;
+    if(ending)unlockAch('zeroFinale');
+    const next=first?100:century?500:kilo?10000:null;
+    if(next)multiplier=next;
     const earned=ACHS.filter(a=>a.zero&&lastNew.includes(a.id));
+    const elapsed=format(S.t),peak=speed(S.maxV).toLocaleString('en-US');
     ov.hidden=false;ov.classList.remove('is-title');curOv='expressEnd';ov.scrollTop=0;
-    ovCard.className='card zero-card';
-    ovCard.innerHTML=cover()+`<div class="zero-body">${routeText()}
-      <div class="zero-spec"><span>${LINE_NAME}</span><b>${(END/1000).toFixed(2)} km</b></div>
-      <div class="zero-record"><div>${L('全程用時','Elapsed','所要時間')}<b>${format(S.t)}</b></div>
-      <div>${L('最高時速','Top speed','最高速度')} · km/h<b>${speed(S.maxV).toLocaleString('en-US')}</b></div></div>
-      <div class="zero-spec"><b>${(S.maxV/343).toFixed(2)} MACH</b><span>SecTools.tw</span></div>
-      ${earned.length?`<div class="zero-awards">${first?`<strong>${L('100 倍已解鎖','×100 unlocked','100倍解放')}</strong>`:''}
-        <span>${L('解鎖成就','Badges earned','実績解除')} · ${earned.map(a=>a.name).join(' ／ ')}</span></div>`:''}
-      <p class="zero-note">${unranked}</p>
-      <div class="zero-buttons"><button id="ovTitle">${lobbyLabel.go}</button>
-      <button class="zero-go" id="ovGo">${L('再衝一趟','Ride again','もう一度')} ×${multiplier}</button></div>${supportHTML()}</div>`;
-    $('ovTitle').onclick=leave;$('ovGo').onclick=ride;$('ovGo').focus({preventScroll:true});
+    function film(){
+      showZeroFinale({container:ovCard,route:LINE_NAME,origin:stName(STATIONS[0]),destination:endName,
+        train:TRAIN.name,elapsed,speed:peak,effects:effects&&!reduceMotion.matches,onDone:receipt});
+    }
+    function receipt(){
+      ovCard.className='card zero-card';
+      ovCard.innerHTML=cover()+`<div class="zero-body">${routeText()}
+        <div class="zero-spec"><span>${LINE_NAME} · ${(END/1000).toFixed(2)} km</span><b>${times(S.multiplier)}</b></div>
+        <div class="zero-record"><div>${L('全程用時','Elapsed','所要時間')}<b>${elapsed}</b></div>
+        <div>${L('最高時速','Top speed','最高速度')} · km/h<b>${peak}</b></div></div>
+        <div class="zero-spec"><b>${(S.maxV/343).toFixed(2)} MACH</b><span>SecTools.tw</span></div>
+        ${earned.length?`<div class="zero-awards">${next?`<strong>${century?'×500 · ×1,000':times(next)} ${L('已解鎖','unlocked','解放')}</strong>`:''}
+          <span>${L('解鎖成就','Badges earned','実績解除')} · ${earned.map(a=>a.name).join(' ／ ')}</span>
+          <div class="pin-row">${earned.map(a=>`<button type="button" data-pin="${a.id}" aria-label="${a.name}" aria-haspopup="dialog">${railBadge(a,true,true)}</button>`).join('')}</div></div>`:''}
+        <p class="zero-note">${unranked}</p>
+        <div class="zero-buttons zero-secondary">
+          <button id="zeroChange">${L('換倍率','Change speed','倍率変更')}</button>
+          ${ending?`<button id="zeroAgain">${L('重看片尾','Replay credits','終幕をもう一度')}</button>`:''}
+          <button id="zeroShare">${L('分享戰績','Share run','記録をシェア')}</button>
+        </div>
+        <div class="zero-buttons"><button id="ovTitle">${lobbyLabel.go}</button>
+        <button class="zero-go" id="ovGo">${next?L('挑戰','Try','挑戦'):L('再衝一趟','Ride again','もう一度')} ${times(multiplier)}</button></div>${supportHTML()}</div>`;
+      if(ending)$('zeroAgain').onclick=film;
+      $('zeroChange').onclick=()=>{leave();open();};
+      $('zeroShare').onclick=()=>showRailShare('zero');
+      $('ovTitle').onclick=leave;$('ovGo').onclick=ride;$('ovGo').focus({preventScroll:true});
+    }
+    if(ending)film();else receipt();
   }
-  return {pauseMusic,button,open,display,start,step,hud,wavePhase,handleNotch,boost,toggleFX,pause,sensorySpeed};
+  return {pauseMusic,button,open,display,start,step,hud,powerFor,fxLevel,wavePhase,handleNotch,boost,toggleFX,pause,sensorySpeed};
 })();

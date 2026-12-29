@@ -71,15 +71,41 @@ body.zero-run .hud-row:first-child{gap:6px}
 @media(prefers-reduced-motion:reduce){#ovExpress:hover svg{transform:none}}
 
 /* Power selection and the conductor's stamp on a completed ticket. */
-#zeroPass .zero-options{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:7px;margin:14px 0}
-#zeroPass .zero-options button{
- background:transparent;color:#25474f;border:1px solid #9baba4;border-radius:5px;min-height:42px;
- padding:4px 12px;font:800 18px/1.1 system-ui;cursor:pointer
-}
-#zeroPass .zero-options [aria-pressed=true]{background:#153845;color:#bff8e6;border-color:#153845}
-#zeroPass .zero-options [data-power="100"][aria-pressed=true]{background:#392749;color:#ffe1a0;border-color:#392749}
-#zeroPass .zero-options [disabled]{cursor:default;border-style:dashed;color:#686860;opacity:1}
-#zeroPass .zero-options small{font-size:13px;color:#685334;text-wrap:balance;line-height:1.4;padding-left:4px}
+#zeroPass{width:min(458px,100% - 20px);--night:#0b2334;--sky:#176376;--sun:#fcce85;overscroll-behavior:contain}
+#zeroPass[data-tier="10"]{--sky:#277974;--sun:#ffdf92}
+#zeroPass[data-tier="25"]{--sky:#3174a3;--sun:#f9da99}
+#zeroPass[data-tier="100"]{--night:#231934;--sky:#814458;--sun:#ffb25f}
+#zeroPass[data-tier="500"]{--night:#161f42;--sky:#48499c;--sun:#ffe4af}
+#zeroPass[data-tier="1000"]{--night:#10224a;--sky:#176180;--sun:#a6f5ff}
+#zeroPass[data-tier="10000"]{--night:#201d3a;--sky:#ae5b5a;--sun:#ffda8b}
+#zeroPass .zero-cover{position:relative;isolation:isolate;overflow:hidden;background:
+ radial-gradient(circle at 77% 58%,var(--sun) 0 32px,transparent 33px),
+ radial-gradient(ellipse at 85% 108%,var(--sky) 5%,var(--night) 73%);padding-block:16px 22px}
+#zeroPass .zero-cover:before,#zeroPass .zero-cover:after{content:'';position:absolute;inset:0;z-index:-1}
+#zeroPass .zero-cover:before{background:var(--night);opacity:.64;clip-path:polygon(30% 100%,44% 63%,49% 67%,55% 48%,60% 54%,65% 44%,79% 75%,86% 63%,94% 32%,100% 47%,100% 100%)}
+#zeroPass .zero-cover:after{inset:auto 0 0 43%;height:19%;border-top:3px solid var(--night);background:repeating-linear-gradient(90deg,transparent 0 46px,var(--night) 46px 51px),linear-gradient(150deg,transparent 44%,var(--night) 45% 54%,transparent 55%) 0 0/51px 100%}
+#zeroPass .zero-cover>svg{align-self:flex-end;transform:translateY(5px)}
+#zeroPass .zero-selection{display:flex;align-items:center;gap:8px;color:#52676a;font-size:13px;margin-top:14px}
+#zeroPass .zero-selection b{color:var(--night);font-size:16px}
+#zeroPass .zero-selection b:after{content:'/';color:#86908f;font-weight:400;margin-left:8px}
+#zeroPass .zero-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:7px 0}
+#zeroPass .zero-options button{display:flex;align-items:center;justify-content:center;gap:5px;
+ background:transparent;color:#25474f;border:1px solid #9baba4;border-radius:6px;min-height:44px;
+ padding:3px 1px;font:750 clamp(13px,4vw,17px)/1.2 system-ui;cursor:pointer;font-variant-numeric:tabular-nums}
+#zeroPass .zero-options button:not(:disabled):hover{border-color:var(--sky)}
+#zeroPass .zero-options [data-power="1000"]{font-size:clamp(13px,3.55vw,16px);gap:3px}
+#zeroPass .zero-options [data-power="10000"]{grid-column:span 2}
+#zeroPass .zero-options [aria-pressed=true]{background:var(--night);color:var(--sun);border-color:var(--night)}
+#zeroPass .zero-options [disabled]{cursor:default;border-style:dashed;color:#666961;opacity:1}
+#zeroPass .zero-options [disabled]:before{content:"";width:9px;height:12px;background:currentColor;flex:none;
+ clip-path:polygon(0 100%,0 40%,14% 40%,14% 18%,30% 0,70% 0,86% 18%,86% 40%,70% 40%,70% 21%,60% 13%,40% 13%,30% 21%,30% 40%,100% 40%,100% 100%)}
+#zeroPass #zeroHint{font-size:14px;color:#735021;line-height:1.5;margin:8px 0 14px}
+#zeroPass .zero-buttons{position:sticky;bottom:-1px;background:#faf4e6;padding:12px 0 14px;box-shadow:0 2px #faf4e6}
+#zeroPass .zero-body{padding-bottom:0}
+#zeroPass #zeroGo{background:var(--night);color:#fff8ea}
+.zero-card .zero-secondary+.zero-buttons{padding:0;margin-top:8px;border:none}
+.zero-card .zero-record>div:last-child{text-align:right}
+.zero-card .zero-record b{font-size:clamp(18px,5.8vw,27px)}
 #zeroPass .zero-song{
  display:flex;align-items:center;gap:12px;border-block:1px solid #c8cdc3;
  padding:10px 0;color:#192e36;font-size:14px
@@ -93,8 +119,11 @@ body.zero-run .hud-row:first-child{gap:6px}
 .zero-awards strong{display:block;letter-spacing:.04em;font:900 22px/1.4 var(--f-body)}
 @media(max-width:380px),(max-height:640px){
  .zero-card .zero-body,.zero-card .zero-cover{padding:12px 14px}
- #zeroPass .zero-options button{padding:4px 8px}
- #zeroPass .zero-options small{font-size:12px}
+ #zeroPass .zero-options{gap:4px}
+ #zeroPass .zero-options button{font-size:13px;gap:2px;letter-spacing:-.045em}
+ #zeroPass .zero-options [data-power="1000"]:disabled:before{display:none}
+ #zeroPass #zeroHint,#zeroPass .zero-song{font-size:13px}
+ #zeroPass .zero-buttons{padding:9px 0;margin-top:10px}
  .zero-card .zero-buttons{gap:5px;margin-top:10px;padding-top:10px}
  .zero-card .zero-buttons button{font-size:13px;padding-inline:6px}
 }
@@ -107,6 +136,19 @@ body.zero-run .hud-row:first-child{gap:6px}
    covers the glass. The real controls remain available throughout. */
 body.zero-run{--z-ink:#0e0c0c;--z-hot:#ff5027;--z-paper:#ffe6bd;--z-console:#91f6cf}
 body.zero-century{--z-ink:#120e1c;--z-hot:#ffbe51;--z-paper:#fff2ce;--z-console:#d5bdff}
+body[data-zero-power="10"]{--z-hot:#7febc4;--z-ink:#0a2225}
+body[data-zero-power="25"]{--z-hot:#78cfff;--z-ink:#101e38}
+body[data-zero-power="500"]{--z-hot:#b9aeff;--z-ink:#140f30}
+body[data-zero-power="1000"]{--z-hot:#86ecff;--z-ink:#0a1930}
+body[data-zero-power="10000"]{--z-hot:#ffd792;--z-ink:#251831;--z-console:#ffcfc1}
+body.zero-run #hLim{width:auto;padding-inline:4px;min-height:25px;font-variant-numeric:tabular-nums}
+body:is([data-zero-power="1000"],[data-zero-power="10000"]) :is(#roSpeed,#roLimit){font-size:clamp(15px,3.8vw,24px);letter-spacing:-.04em}
+@media(max-width:720px){
+ body.zero-run #tripStrip{gap:5px}
+ body.zero-run #tripStrip #zeroStatus{font-size:12px}
+ body.zero-run #hLim{font-size:12px}
+ body.zero-run #score{font-size:16px}
+}
 #zeroLaunch{
  position:absolute;inset:0;grid-area:1/1/2/2;z-index:9;width:100%;height:100%;
  display:flex;flex-direction:column;justify-content:center;align-items:stretch;
@@ -148,6 +190,8 @@ body.zero-century{--z-ink:#120e1c;--z-hot:#ffbe51;--z-paper:#fff2ce;--z-console:
  letter-spacing:.01em;padding-right:.01em;animation:zeroLock .27s .6s cubic-bezier(.23,1,.32,1) both
 }
 .zero-century #zeroLaunch .zero-code strong{font-size:min(10.5cqw,21cqh)}
+[data-zero-power="1000"] #zeroLaunch .zero-code strong{font-size:min(8.6cqw,18cqh)}
+[data-zero-power="10000"] #zeroLaunch .zero-code strong{font-size:min(7.2cqw,16cqh)}
 #zeroLaunch .zero-ready{color:var(--z-console);animation:zeroCut .32s .79s steps(8) both}
 #zeroLaunch .zero-ready i{
  flex:1;height:min(3.6cqw,4.6cqh);

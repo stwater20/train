@@ -469,6 +469,8 @@ function updateDeparture(){
   )} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a></p>`);
   if(REGION==='JP'){
     $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="${LANG_PATH[LANG]}japan/line/${ROUTE.key}/">${L('日本路網圖、各站與轉乘','Japan map, stations & transfers','路線図・駅・乗換案内')}</a>`);
+    const lesson=['chuo','keikyu','haneda'].includes(ROUTE.key)?'?line='+ROUTE.key+'#stops':'#announcements';
+    $('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line pa-guide" href="${LANG_PATH[LANG]}japan/guide/${lesson}">${L('日本列車種別與車內廣播','Japanese train types & announcements','列車種別と車内放送')}</a>`);
     if(ROUTE.tokyoJR)$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L('彎道依日本國土交通省公開圖資調整。坡度、速限、性能、時刻與沿線景觀為模擬設定。','Curves follow the published alignment. Grades, speed limits, train performance, timings and scenery are simulated.','線形は公開データをもとに調整。勾配・制限速度・車両性能・時刻・沿線風景はゲーム用の設定です。')} <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html">国土交通省 N02-25</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>`);
   }
   const guide={airport:'a',tamsui:'r'}[ROUTE.key];
@@ -551,6 +553,7 @@ function openLobbyDialog(kind,tab=0){
     $('sfxTog').onchange=e=>{ setSfx(e.target.checked); syncSound(); };
     $('voiceTog').onchange=e=>setVoice(e.target.checked);
     $('subsTog').onchange=e=>setSubs(e.target.checked);
+    window.jpPA?.bindSettings(area);
     if(typeof bindLayoutPick==='function')bindLayoutPick();
     if(typeof bindNextPick==='function')bindNextPick();
     $('ovHelp2').onclick=()=>openLobbyDialog('help');
@@ -715,18 +718,18 @@ function showLobby(){
     <footer class="platform">
       <div class="project-support">
         <a href="${GH_URL}" class="project-star" rel="noopener" target="_blank">
-          ${SICON.gh}<span>${starThanks}</span>
+          ${SICON.gh}<span>${LANG==='zh'?starThanks.replace('？','？<br class="star-break">'):starThanks}</span>
         </a>
         <a href="${projectHost}/support" class="project-gift" rel="noopener noreferrer" target="_blank">
-          ${SICON.coffee}${L('小額贊助','Make a small donation','少額で応援')}
+          ${SICON.coffee}${L('小額贊助','Donate','少額で応援')}
         </a>
+        <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
       </div>
       <nav class="edition-links" aria-label="Language"></nav>
       <button data-dialog="about" type="button">${lobbyLabel.about}</button>
+      <a href="${LANG_PATH[LANG]}report/?route=${ROUTE.metro?'metro':ROUTE.key}">${L('問題回報','Report an issue','不具合の報告')}</a>
       <a href="${LANG_PATH[LANG]}privacy/">${L('遊戲資料與隱私','Game data & privacy','ゲームデータとプライバシー')}</a>
       <a href="${projectHost}/privacy-policy" target="_blank" rel="noopener">${L('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
-      <a href="${LANG_PATH[LANG]}report/?route=${ROUTE.metro?'metro':ROUTE.key}">${L('問題回報','Report an issue','不具合の報告')}</a>
-      <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
       <a href="${LANG_PATH[LANG]}thanks/">${L('特別致謝','Special thanks','スペシャルサンクス')}</a>
       <a href="${LANG_PATH[LANG]}greetings/">${L('節慶賀圖','Holiday cards','グリーティングカード')}</a>
       <a class="site-credit" href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>

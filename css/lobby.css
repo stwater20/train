@@ -368,6 +368,7 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .route-bars i{width:30px;height:4px}
   .lobby .lobby-entries a>svg:first-child{width:34px;flex:none}
 }
+.lobby .full-line.pa-guide{display:block;width:fit-content}
 .lobby .full-line{display:inline-block;margin-top:14px;color:var(--amber);font-weight:bold}
 
 .live-entry{position:relative;overflow:hidden}
@@ -565,12 +566,15 @@ html[data-theme=light] body:not(.playing) .lobby .japan-entry b{color:#28664f}
  .lobby .lobby-faq{display:block}
  .lobby .edition-links{justify-content:center;width:100%}
 }
-.lobby footer .project-support{flex:1 0 100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;border-bottom:1px solid var(--line);padding-bottom:17px}
+.lobby footer .project-support{flex:1 0 100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px 14px;border-bottom:1px solid var(--line);padding-bottom:16px}
 .lobby footer .project-star{gap:12px;line-height:1.7;max-width:76ch;color:var(--subtle);justify-self:start;text-wrap:pretty}
+.lobby footer .star-break{display:none}
 .lobby footer .project-star svg{flex:none;width:22px;height:22px;color:var(--ink)}
-.lobby footer .project-gift{gap:8px;min-height:44px;padding-inline:16px;border:1px solid var(--line);border-radius:6px;color:var(--ink);margin-left:auto}
+.lobby footer :is(.project-gift,#ovShareSite){gap:7px;min-height:44px;padding:0 14px;box-shadow:inset 0 0 0 1px var(--line);border-radius:6px;color:var(--ink);justify-content:center;font-weight:650;line-height:1.35}
+.lobby footer :is(.project-gift,#ovShareSite):hover{color:var(--amber);box-shadow:inset 0 0 0 1px currentColor}
+.lobby footer #ovShareSite svg{flex:none;width:18px;height:18px}
+.lobby .lobby-faq details:last-child{border-bottom:none}
 .lobby footer .project-gift svg{flex:none;width:20px;height:20px;color:var(--brand,currentColor)}
-.lobby footer .project-gift:hover{border-color:currentColor}
 .lobby footer :is(a,button):focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 @media(max-width:700px){
   .lobby footer{row-gap:6px}
@@ -578,11 +582,20 @@ html[data-theme=light] body:not(.playing) .lobby .japan-entry b{color:#28664f}
   .lobby footer .project-support{gap:10px 16px;margin-bottom:8px}
   .lobby footer .project-star{font-size:14px}
 }
-@media(max-width:540px){
-  .lobby footer .project-support{grid-template-columns:1fr}
-  .lobby footer .project-gift{margin-left:34px;justify-self:start}
-  .lobby footer .project-star{align-items:flex-start}
+@media(max-width:700px){
+  .lobby .lobby-note{padding-bottom:12px}
+  .lobby footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;font-size:14px;padding-top:16px}
+  .lobby footer .project-support,.lobby footer .edition-links,.lobby footer .site-credit{grid-column:1/-1}
+  .lobby footer .project-support{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding-bottom:16px}
+  .lobby footer .project-star{grid-column:1/-1;align-items:flex-start;text-wrap:balance}
+  .lobby footer .star-break{display:initial}
+  .lobby footer .project-star:has(.star-break){text-wrap:wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:clamp(13px,4.15vw,14px)}
   .lobby footer .project-star svg{margin-top:1px}
+  .lobby footer :is(.project-gift,#ovShareSite){padding:0 4px}
+  .lobby footer .edition-links{justify-content:center;gap:8px;margin:6px 0}
+  .lobby footer .edition-links a{padding-inline:10px}
+  .lobby footer>:is(button,a){min-height:44px;justify-content:center;text-align:center;overflow-wrap:anywhere;line-height:1.4}
+  .lobby footer .site-credit{width:100%;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line)}
 }
 
 /* Main navigation. The station sign stays legible on either theme. */

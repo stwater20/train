@@ -15,6 +15,8 @@ const JR_CITY=!!ROUTE.tokyoJR;
 const HANEDA=ROUTE.key==='haneda', BULLET=ROUTE.key==='shinkansen';
 const airportTunnel=s=>HANEDA&&((s>=1730&&s<2140)||s>=2760);
 const AL = ROUTE.key==='alishan', JP = !!ROUTE.japan, TS = ROUTE.key==='tamsui', KY = ROUTE.key==='keiyo', KK = ROUTE.key==='keikyu'||HANEDA||BULLET||JR_CITY, AP = ROUTE.key==='airport', PL = ROUTE.platLen||215;
+// Both Zhushan services pass through Zhaoping. Only the short game compresses the approach.
+const ZHAOPING_PASS=AL?(!ROUTE.journey?730:ROUTE.journey.id==='sunrise'?1300:null):null;
 // 平溪線的隧道區間來自 OpenStreetMap。
 const railTunnel=s=>(SHENAO||PINGXI)&&(SHENAO?ROUTE:corridor).tunnels.some(([a,b])=>s>=a&&s<=b);
 const signName = st => (JP||ROUTE.jpSign) ? st.ja : st.name;
@@ -85,7 +87,7 @@ const inLoop=(s,pad)=> ROUTE.double || (ROUTE.loops||[]).some(L=>s>L.s-(pad||0) 
 /* 阿里山線地形：左側是往上的山壁，右側是往下的山谷；車站一帶整平 */
 function terrainH(s,lat){
   if(ROUTE.journey&&!ROUTE.mountain)return 0;
-  let d=Math.max(0,Math.abs(s-735)-100); for(const st of STATIONS){ const a=st.pos-260, b=st.pos+90; d=Math.min(d, s<a?a-s : s>b?s-b : 0); }
+  let d=ZHAOPING_PASS===null?Infinity:Math.max(0,Math.abs(s-ZHAOPING_PASS)-100); for(const st of STATIONS){ const a=st.pos-260, b=st.pos+90; d=Math.min(d, s<a?a-s : s>b?s-b : 0); }
   const fl=3.2+21*(1-smooth(0,90,d));
   if(lat<-fl){ const x=-lat-fl, n=Math.min(1,x/40); return Math.min(220, x*0.4 + n*(Math.sin(s*0.021)*3+Math.sin(lat*0.09+s*0.007)*5)); }
   const r0=inLoop(s,60)?8.5:3.6;
@@ -811,42 +813,7 @@ function init3D(buildArt,fleet){
       for(const [mesh,a,b] of localChunks)mesh.visible=s>a-1200&&s<b+1200;
     };
   }
-  if(AL&&!ROUTE.journey) (function(){
-    const mid={...fr(END/2)}; const BY=AL?mid.y-320:0, HS=AL?1.8:1; const segs=900, pos=[], col=[], idx=[]; const c=new T.Color(), hz=new T.Color(HAZE);
-    const ridgeN=a=> (Math.sin(a*7+1.3)*0.5+0.5)*0.45 + (Math.sin(a*19+0.4)*0.5+0.5)*0.3 + (Math.sin(a*41+2.2)*0.5+0.5)*0.17 + Math.abs(Math.sin(a*97+0.9))*0.05;
-    for(let i=0;i<=segs;i++){
-      const a=i/segs*Math.PI*2, dx=Math.cos(a), dz=Math.sin(a), w=smooth(-0.25,0.55,dx), e=smooth(-0.25,0.55,-dx);
-      const aq=BLOCK?Math.floor(i/6)*6/segs*Math.PI*2:a; const r=AL?3600+3600*w-400*e:4600+2600*w-400*e, n=ridgeN(aq);
-      let h=w*(700+1100*n) + e*(260+520*ridgeN(aq*1.7+3)) + (1-Math.min(1,w+e))*(140+200*n); if(BLOCK) h=Math.round(h/90)*90;
-      const x=mid.x+dx*r, z=mid.z+dz*r;
-      pos.push(x,BY-60,z, x,BY+h*0.45*HS,z, x,BY+h*HS,z);
-      const base=w>e?0x375f7a:0x40778a;
-      c.setHex(base).lerp(hz,0.1+0.12*(r-3200)/4000+0.09*ridgeN(aq*3.2));
-      const top=c.clone(); const midc=c.clone().lerp(hz,0.18);
-      col.push(hz.r,hz.g,hz.b, midc.r,midc.g,midc.b, top.r,top.g,top.b);
-      if(i<segs){ const k=i*3; idx.push(k,k+3,k+1, k+1,k+3,k+4, k+1,k+4,k+2, k+2,k+4,k+5); }
-    }
-    const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('color',new T.Float32BufferAttribute(col,3)); g.setIndex(idx);
-    const mm=new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}); mountMats.push(mm); scene.add(new T.Mesh(g,mm));
-    // nearer foothills, partly fogged
-    const p2=[], c2=[], i2=[]; const fh=new T.Color(0x406c5b);
-    for(let i=0;i<=segs;i++){ const a=i/segs*Math.PI*2, dx=Math.cos(a), dz=Math.sin(a), r=(AL?1900:END/2+720)+320*Math.sin(a*5+1), h=80+200*ridgeN(a*2.3+5)*(0.6+0.4*smooth(-0.3,0.5,dx));
-      const x=mid.x+dx*r, z=mid.z+dz*r; p2.push(x,BY-20,z, x,BY+h*(AL?2.2:1),z); const t=fh.clone().lerp(hz,0.08+0.09*ridgeN(a*3));
-      const foot=t.clone().lerp(hz,0.32); c2.push(foot.r,foot.g,foot.b, t.r,t.g,t.b);
-      if(i<segs){ const k=i*2; i2.push(k,k+2,k+1,k+1,k+2,k+3); } }
-    const g2=new T.BufferGeometry(); g2.setAttribute('position',new T.Float32BufferAttribute(p2,3)); g2.setAttribute('color',new T.Float32BufferAttribute(c2,3)); g2.setIndex(i2);
-    const mm2=new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}); mountMats.push(mm2); scene.add(new T.Mesh(g2,mm2));
-    if(AL){
-      /* 玉山：東邊遠方最高的山峰 */
-      const pk=new T.ConeGeometry(3200,2300,10,4); const pc=[], hz2=new T.Color(HAZE), top=new T.Color(0x6f86a0), snow=new T.Color(0xe8eef4);
-      const pp=pk.attributes.position; for(let i=0;i<pp.count;i++){ const y=(pp.getY(i)+1150)/2300; const c=top.clone().lerp(hz2,0.5*(1-y)); if(y>0.86) c.lerp(snow,0.35); pp.setX(i,pp.getX(i)*(1+Math.sin(i*1.7)*0.08)); pc.push(c.r,c.g,c.b); }
-      pk.setAttribute('color',new T.Float32BufferAttribute(pc,3));
-      const pm=new T.MeshBasicMaterial({vertexColors:true,fog:false}); mountMats.push(pm);
-      if(BLOCK){ blockPeak(mid.x-8200,mid.z-5200,BY-80,3000,2300,0x5a6f86,0x6f86a0,true,9,mountMats); blockPeak(mid.x-6900,mid.z-7400,BY-80,2400,1700,0x5a6f86,0x6f86a0,true,7,mountMats); }
-      else { const peak=new T.Mesh(pk,pm); peak.position.set(mid.x-8200,BY+1150-80,mid.z-5200); scene.add(peak);
-      const pk2=peak.clone(); pk2.scale.set(0.8,0.75,0.8); pk2.position.set(mid.x-6900,BY+860-80,mid.z-7400); scene.add(pk2); }
-    }
-  })();
+  R3x.alpine=AL&&(!ROUTE.journey||ROUTE.mountain)?alishanRidges(T,scene,artwork,BLOCK):null;
 
   /* ground */
   const sceneryStart=scene.children.length;
@@ -1039,14 +1006,19 @@ function init3D(buildArt,fleet){
       const lat=sd*(layer===0? 5.5+rnd(key*13+5)*14 : layer===1? 20+rnd(key*13+5)*25 : 45+rnd(key*13+5)*28);
       if(CROSSINGS.some(x=>Math.abs(x-s)<10) && Math.abs(lat)<30) continue;
       if(inLoop(s,40) && lat>0 && lat<11) continue;
-      if(s>640&&s<835&&lat<0&&lat>-16)continue;
+      if(ZHAOPING_PASS!==null&&Math.abs(s-ZHAOPING_PASS)<101&&lat<0&&lat>-23)continue;
+      // Leave a sightline between the coach and the valley. Outside the
+      // clearings, stagger stands of cedars rather than lining up a wall.
+      const view=alishanView(s);
+      if(lat>0 && (lat<11 || rnd(key+583)<view*(layer===0?.87:layer===1?.76:.38)))continue;
       if(nearSt(s,0) && lat>-26 && lat<9){
         // 車站旁種櫻花
-        if(lat<-8 || lat>5){ const sc=1.6+r1*1.2; trunks.push({s,lat,h:0,sy:1.8+r1,terr:true}); crowns.push({s,lat,h:1.8+r1+sc*0.7,ry:r1*9,sx:sc*1.2,sy:sc*0.85,sz:sc*1.15,c:[0xf4b6c8,0xf7c6d3,0xec9db5,0xfad4de][(r1*4)|0],terr:true}); }
+        if(lat<-22 || lat>5&&!['阿里山','沼平','祝山','對高岳'].includes(STATIONS.find(st=>s>st.pos-260&&s<st.pos+90)?.name)){ const sc=1.6+r1*1.2; trunks.push({s,lat,h:0,sy:1.8+r1,terr:true}); crowns.push({s,lat,h:1.8+r1+sc*0.7,ry:r1*9,sx:sc*1.2,sy:sc*0.85,sz:sc*1.15,c:[0xf4b6c8,0xf7c6d3,0xec9db5,0xfad4de][(r1*4)|0],terr:true}); }
         continue;
       }
-      const H=12+r1*16+(layer?6:0), R=H*(0.16+rnd(key+9)*0.06);
-      const bark=H*(.16+rnd(key+16)*.18);
+      const H=(11+r1*17+(layer?6:0))*(lat<0?1:1-.39*view);
+      const R=H*(0.105+rnd(key+9)*0.056);
+      const bark=H*(.24+rnd(key+16)*.2);
       const colors=BLOCK?[0x2f4a2c,0x35532f,0x2a4228,0x3d5a34]:[0xacc3bb,0xeedba4,0xa0afa0,0xc2ccab];
       conifers.push({s,lat,h:bark,sx:R,sy:H-bark,sz:R,ry:r1*6,c:colors[Math.floor(rnd(key+21)*4)],terr:true});
       ctrunks.push({s,lat,h:-.48,sx:R*.065,sy:bark+H*.24+.48,sz:R*.065,terr:true});
@@ -1100,7 +1072,7 @@ function init3D(buildArt,fleet){
     const FLW = JP ? [0x6f7fd6,0x8a6fd0,0x5f9fe0,0xc58ad8,0xe7a1c4] : AL ? null : [0xf3d34a,0xffffff,0xf29bb8,0xe8664f,0xb59be6];
     for(let s=Math.ceil(S0/3.2)*3.2; s<S1; s+=3.2){ const k=Math.round(s*7);
       for(const sd of [-1,1]){ const key=k*2+(sd>0?1:0); if(rnd(key)<0.45) continue;
-        if(coastArt||KY||KK||AP||ROUTE.metro||classic.river(s)||AL&&s>635&&s<825) continue;
+        if(coastArt||KY||KK||AP||ROUTE.metro||classic.river(s)||ZHAOPING_PASS!==null&&Math.abs(s-ZHAOPING_PASS)<96) continue;
         if(nearStnX(s) && sd<0) continue; if(CROSSINGS.some(c=>Math.abs(c-s)<9)) continue; if(ROUTE.street && s>ROUTE.street.s-10 && s<ROUTE.street.e+10) continue;
         if(sd>0 && loopAt(s)) continue;
         const lat=sd*(3.3+rnd(key+3)*2.6), sc=0.35+rnd(key+5)*0.45;
@@ -1279,7 +1251,7 @@ function init3D(buildArt,fleet){
   }
   STATIONS.forEach((st,i)=>{
     const stationStart=scene.children.length;
-    const specific=SHENAO||SOUTH_LINK||(PINGXI&&valleyArt&&i>=STATIONS.length-2);
+    const specific=AL||SHENAO||SOUTH_LINK||(PINGXI&&valleyArt&&i>=STATIONS.length-2);
     const a=platformEntry(st), b=platformEnd(st), IS=st.plat==='I', right=platformRight(st), m=v=>right?-v:v, rr=right?Math.PI:0;
     // 停車位置牌：數字是這班車的輛數
     const sm=new T.Group(); sm.add(postMesh(1.3,0.035,M.white)); const smb=board(0.55,0.55,0.04,stopMap); stopBoards.push(smb); smb.position.y=1.3+0.275; sm.add(smb);
@@ -1307,7 +1279,7 @@ function init3D(buildArt,fleet){
     }
     // 捷運採用自己的月台建築與導視，保留共用的停車位置牌。
     if(ROUTE.metro) return;
-    if(!specific)classicLightbox(T,scene,st,i,prints,M);
+    if(!specific||AL)classicLightbox(T,scene,st,i,prints,M);
     classic.platform(st,i);
     if(IS){ // 島式月台：從我們這條軌道（右邊 1.75 m）到拉開後的對向軌道
       const W=LOOP_LAT+ISL_W;
@@ -1366,7 +1338,7 @@ function init3D(buildArt,fleet){
       x.fillStyle='#141414'; x.textAlign='center'; x.textBaseline='middle'; x.font=(signName(st).length>4?'700 76px ':'700 104px ')+FONT; x.fillText(signName(st),st.no?450:w/2,70,st.no?584:710); x.font='500 30px '+FONT; x.fillStyle='#3a3a3a'; x.fillText(st.en,w/2,138);
       x.fillStyle='#fff'; x.font='500 32px '+FONT; if(prev){ x.textAlign='left'; x.fillText('◀ '+signName(prev),22,h-31,346); } if(nxt){ x.textAlign='right'; x.fillText(signName(nxt)+' ▶',w-22,h-31,346); } });
     const ng=new T.Group(); [-1.5,1.5].forEach(dx=>{ const p=postMesh(1.0,0.05); p.position.x=dx; ng.add(p); }); const nbm=board(3.8,1.15,0.06,nb); nbm.position.y=1.0+0.575; nbm.castShadow=true; ng.add(nbm);
-    if(SHENAO||right&&ROUTE.jpSign)nbm.material[5]=nbm.material[4];
+    if(AL||SHENAO||right&&ROUTE.jpSign)nbm.material[5]=nbm.material[4];
     place(ng,st.pos-PL*0.37,m(-4.6),PT,rr); scene.add(ng);
     // 觀光景點指示牌（咖啡底白字）
     (SIGHTS[st.name]||[]).forEach((txt,k)=>{ const t=signTex(420,110,(x,w,h)=>{ x.fillStyle='#6b3f22'; x.fillRect(0,0,w,h); x.strokeStyle='#fff'; x.lineWidth=5; x.strokeRect(7,7,w-14,h-14); x.fillStyle='#fff'; x.font='700 52px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,w/2,h/2+3); });
@@ -1374,9 +1346,9 @@ function init3D(buildArt,fleet){
       place(g,st.pos+42+k*14,IS?LOOP_LAT+ISL_W+6:-5.5,0,rr); scene.add(g); });
     ribbon(st.pos-0.07,st.pos+0.07,0.14,right?[[1.75,PT+0.008],[2.25,PT+0.008]]:[[-2.25,PT+0.008],[-1.75,PT+0.008]],M.white,{});
     // 月台設施
-    if(i>=0&&!specific){
+    if(i>=0&&(!specific||AL)){
       const benchM=std({color:AL?0x7a5233:JP?0x3f6f8f:0x5f7f9a}), legM=M.post;
-      for(let k=0;k<3;k++){ const bs=st.pos-PL*0.25-k*PL*0.18; const b=new T.Group();
+      if(!AL)for(let k=0;k<3;k++){ const bs=st.pos-PL*0.25-k*PL*0.18; const b=new T.Group();
         const seat=new T.Mesh(new T.BoxGeometry(0.5,0.08,1.8),benchM); seat.position.y=0.45; const back=new T.Mesh(new T.BoxGeometry(0.06,0.45,1.8),benchM); back.position.set(-0.24,0.7,0);
         [-0.75,0.75].forEach(z=>{ const l=new T.Mesh(new T.BoxGeometry(0.4,0.45,0.06),legM); l.position.set(0,0.22,z); b.add(l); }); b.add(seat,back); b.children.forEach(m=>m.castShadow=true);
         place(b,bs,m(-6.6),PT,rr); scene.add(b); }
@@ -1420,14 +1392,6 @@ function init3D(buildArt,fleet){
       lat:AP?dir*6:KY?-dir*6:JP?(dir>0?-17.6:-13.2):TS?(dir>0?17.5:21.5):(dir>0?-77:-83)});
   }
 
-  /* 雲海（阿里山線）：山谷裡一大片會反光的雲 */
-  let sea=null;
-  if(AL&&!ROUTE.journey){ const seaTex=tex(512,512,(x,w,h)=>{ x.fillStyle='rgba(255,255,255,0.0)'; x.fillRect(0,0,w,h);
-      for(let i=0;i<260;i++){ const cx=Math.random()*w, cy=Math.random()*h, r=30+Math.random()*90; for(const ox of [-w,0,w]) for(const oy of [-h,0,h]){ const g=x.createRadialGradient(cx+ox,cy+oy,0,cx+ox,cy+oy,r); g.addColorStop(0,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(cx+ox-r,cy+oy-r,r*2,r*2); } } },true);
-    seaTex.repeat.set(26,26);
-    const mid=fr(END/2); sea=new T.Mesh(new T.PlaneGeometry(26000,26000),new T.MeshBasicMaterial({map:seaTex,transparent:true,depthWrite:false,color:0xffffff}));
-    sea.rotation.x=-Math.PI/2; sea.position.set(mid.x,-125,mid.z); scene.add(sea);
-    const base=new T.Mesh(new T.PlaneGeometry(26000,26000),new T.MeshBasicMaterial({color:0xeef2f5})); base.rotation.x=-Math.PI/2; base.position.set(mid.x,-140,mid.z); scene.add(base); sea.userData.base=base; }
   /* ---------- 在地地標（位置為示意，但都是沿線真的有的東西） ---------- */
   {
     const mat=c=>std({color:c,roughness:0.7});
@@ -1554,34 +1518,68 @@ function init3D(buildArt,fleet){
   const makeRT=(w,h)=>{ const r=new T.WebGLRenderTarget(w,h,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true}); r.depthTexture=new T.DepthTexture(w,h); r.depthTexture.type=T.UnsignedIntType; return r; };
   const rt=makeRT(4,4);
   const blitMat=new T.ShaderMaterial({depthTest:false,depthWrite:false,
-    uniforms:{tDiffuse:{value:rt.texture},depthMap:{value:null},wave:{value:-1},res:{value:new T.Vector2(4,4)},levels:{value:7}},
-    vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.76,1.0); }',
+    uniforms:{tDiffuse:{value:rt.texture},depthMap:{value:null},wave:{value:-1},res:{value:new T.Vector2(4,4)},levels:{value:7},
+      shutter:{value:0},focus:{value:new T.Vector2(.5,.54)},crop:{value:1}},
+    vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.4,1.0); }',
     fragmentShader:`uniform sampler2D tDiffuse; uniform vec2 res; uniform float levels; varying vec2 vUv;
-      uniform float wave;
+      uniform float wave,shutter,crop;
+      uniform vec2 focus;
       uniform sampler2D depthMap;
-      // Two short pressure fronts refract the actual landscape. The
-      // vanishing point stays sharp and there is no additive colour.
-      vec3 refractView(vec2 uv){
-        vec2 p=uv-vec2(.5,.535);
-        float side=abs(p.x)*1.86+0.48*p.y*p.y;
-        float front=side-(1.35*wave-.13);
-        float rise=exp(-64.*front*front);
-        float wake=exp(-104.*(front+.17)*(front+.17));
-        float strength=smoothstep(0.,.16,wave)*(1.-smoothstep(.69,1.,wave));
-        vec2 bend=vec2(p.x,p.y*.58)*strength;
-        vec2 q=uv-bend*(.085*rise-.032*wake);
-        vec2 d=bend*(.015*rise+.006*wake);
-        return texture2D(tDiffuse,q).rgb*.46+
-          (texture2D(tDiffuse,q+d).rgb+texture2D(tDiffuse,q-d).rgb)*.21+
-          (texture2D(tDiffuse,q+2.*d).rgb+texture2D(tDiffuse,q-2.*d).rgb)*.06;
+      // Integrate the passing scenery along its projected motion. The cab's
+      // depth mask protects the desk; also keep the sample footprint above it.
+      vec3 shutterView(vec2 uv){
+        float x=abs(uv.x-.5);
+        float rim=smoothstep(.155,.435,x)*smoothstep(.29,.42,uv.y);
+        if(rim==0.)return texture2D(tDiffuse,vec2(uv.x,1.+(uv.y-1.)*crop)).rgb;
+        vec2 p=uv-focus;
+        float pulse=0.,bend=0.;
+        if(wave>=0.){
+          float front=x*1.86+.40*p.y*p.y-(.99*wave+.095);
+          float rise=exp(-71.*front*front);
+          float wake=exp(-114.*(front+.15)*(front+.15));
+          float amp=smoothstep(0.,.16,wave)*(1.-smoothstep(.67,1.,wave))*rim;
+          bend=amp*(.061*rise-.022*wake);
+          pulse=amp*(rise+.38*wake);
+        }
+        float drive=shutter*rim*(1.-.94*smoothstep(.59,.86,uv.y));
+        vec2 flow=vec2(p.x,p.y*.74);
+        vec2 q=uv-flow*bend;
+        q.y=1.+(q.y-1.)*crop;
+        flow.y*=crop;
+        vec3 still=texture2D(tDiffuse,q).rgb;
+        float exposure=min(1.,drive+.72*pulse);
+        if(exposure<.004)return still;
+        // A fixed, stratified shutter keeps fine wires from repeating at
+        // regular intervals. No time-varying noise when the game is paused.
+        float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
+        vec2 spread=flow*min(.135,.105*drive+.065*pulse);
+        vec3 sum=vec3(0.),peak=vec3(0.);
+        for(int i=0;i<7;i++){
+          float tap=(float(i)-3.+grain*.8)/7.;
+          vec3 s=texture2D(tDiffuse,q+spread*tap).rgb;
+          // The HQ copy is already display encoded. Average in approximate
+          // linear light so passing station lamps retain their colour.
+          sum+=levels==0.?s*s:s;
+          peak=max(peak,s);
+        }
+        vec3 streak=sum/7.;
+        // Short bright highlights (lit windows, station lamps) persist in
+        // the exposure. Broad patches of daylight get no extra brightness.
+        float highlight=smoothstep(.55,.91,dot(peak,vec3(.25,.65,.10)));
+        streak+=.055*highlight*max(peak*peak-streak,vec3(0.));
+        if(levels==0.)streak=sqrt(streak);
+        return mix(still,streak,.82*sqrt(exposure));
       }
       float b2(vec2 a){ a=floor(a); return fract(a.x/2.0+a.y*a.y*0.75); }
       float b4(vec2 a){ return b2(0.5*a)*0.25+b2(a); }
       vec3 toS(vec3 c){ return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(0.0031308,c)); }
       void main(){
-        if(levels==0.){gl_FragColor=vec4(refractView(vUv),1.);return;}
-        vec3 c=(wave>=0. && texture2D(depthMap,vUv).r>.88)
-          ?refractView(vUv):texture2D(tDiffuse,vUv).rgb;
+        if(levels==0.){
+          if(abs(vUv.x-.5)<.155||vUv.y<.29)discard;
+          gl_FragColor=vec4(shutterView(vUv),1.);return;
+        }
+        vec3 c=((wave>=0.||shutter>0.) && texture2D(depthMap,vUv).r>.70)
+          ?shutterView(vUv):texture2D(tDiffuse,vUv).rgb;
         c=toS(clamp(c,0.0,1.0));
         float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(vec3(l),c,1.18);
         float d=b4(floor(vUv*res))-0.5;
@@ -1590,7 +1588,7 @@ function init3D(buildArt,fleet){
   const blitScene=new T.Scene(), blitCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const bq=new T.Mesh(new T.PlaneGeometry(2,2),blitMat); bq.frustumCulled=false; blitScene.add(bq);
   R3={makeTrain,stModel,emuLights,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
-    hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,sea,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI};
+    hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI};
   applyEnv(); resize();
 }
 
@@ -1645,7 +1643,11 @@ function applyEnv(){
   R3.rain.geometry.setDrawRange(0,2*Math.round(R3.rainSeed.length/3*wet));
   if(wet===0)DROPS.length=0;
   if(ENV.key==='dawn'||ENV.key==='first'){ const k=dawnK(); R3.stars.visible=k<0.7; R3.stars.material.opacity=0.85*(1-k/0.7); } else { R3.stars.visible=L.stars; R3.stars.material.opacity=0.85; }
-  if(R3.sea){ R3.sea.material.color.setHex(L.sea??0xffffff); R3.sea.material.opacity=L.seaO??1; R3.sea.userData.base.material.color.setHex(L.sea??0xffffff).multiplyScalar(0.92); }
+  R3x.alpine?.light(L);
+  if(R3x.alpine&&ENV.key==='dawn'){
+    R3.SUNDIR.set(.94,.024+.26*dawnK(),-.39).normalize();
+    R3.hemi.intensity+=.22;
+  }
   R3.stLights.forEach(l=>l.intensity=L.lamps); if(R3.jpLamp) R3.jpLamp.visible=L.lamps>0.5;
   if(ROUTE.metro) for(const m of R3x.facades) m.emissive.setHex(L.lamps>.5?0xfff9f2:0);
   R3x.classic?.lighting(L.lamps>.5);
@@ -1709,6 +1711,7 @@ function render(dt){
   R3x.yaw=(R3x.yaw||0)+((R3x.yawT||0)-(R3x.yaw||0))*Math.min(1,(dt||0.016)*3.5); const cyw=Math.cos(R3x.yaw), syw=Math.sin(R3x.yaw), lx=dx*cyw+f.rx*syw, lz=dz*cyw+f.rz*syw;
   cam.lookAt(cx+lx*20,cy-(S.tour?0.55:1.05)+(visElev(S.pos+20)-f.y)*cyw,cz+lz*20);
   cam.rotateZ((Math.sin(S.t*1.7)*0.002+Math.sin(S.t*0.6)*0.0015)*vibA - kAt(S.pos)*viewSpeed*viewSpeed*0.002);
+  R3x.alpine?.move(f,S.t);
   sky.position.copy(cam.position); R3.stars.position.copy(cam.position);
   if(ENV.key==='dawn'||ENV.key==='first'||ENV.key==='showers'){ R3.envT=(R3.envT||0)+dt; if(R3.envT>0.3){ R3.envT=0; applyEnv(); } }
   R3x.tokyoArt?.tick(S.pos,S.t);
@@ -1782,8 +1785,12 @@ function render(dt){
   }
   if(!R3.rain.visible&&DROPS.length)DROPS.length=0;
   if(R3.rain.visible){ const P=R3.rain.geometry.attributes.position.array, Sd=R3.rainSeed, fall=13*dt, rush=viewSpeed*dt;
+    // Shorter rain exposure at express speed prevents centre-spanning streaks.
+    const exposure=S.express?1-.78*smooth(10,43,viewSpeed):1;
+    const drop=.55*exposure,trail=(.06+viewSpeed*.03)*exposure;
+    R3.rain.material.opacity=.35*Math.sqrt(exposure);
     for(let i=0;i<Sd.length/3;i++){ let y=Sd[i*3+1]-fall, z=Sd[i*3+2]+rush; if(y<-8||z>-1.5){ y=14; z=-6-Math.random()*44; Sd[i*3]=(Math.random()-0.5)*36; } Sd[i*3+1]=y; Sd[i*3+2]=z;
-      const x=Sd[i*3], k=i*6; P[k]=x; P[k+1]=y; P[k+2]=z; P[k+3]=x; P[k+4]=y+0.55; P[k+5]=z-0.06-viewSpeed*0.03; }
+      const x=Sd[i*3], k=i*6; P[k]=x; P[k+1]=y; P[k+2]=z; P[k+3]=x; P[k+4]=y+drop; P[k+5]=z-trail; }
     R3.rain.geometry.attributes.position.needsUpdate=true; }
   const steam=TRAIN.sound==='steam';
   if(!S.passenger && (R3.rain.visible || steam)){ drawFrame(); if(R3.rain.visible) drawRain(dt); if(steam) drawSteam(dt); R3.fxDirty=true; }
@@ -1830,22 +1837,38 @@ function render(dt){
   passengerCamera(dt);
   if(S.film)scenic.view(dt);
   if(typeof railAtmosphere!=='undefined')railAtmosphere.tick(dt);
-  const wave=S.express?zeroTrain.wavePhase():-1;
+  const throughGlass=S.express&&!S.passenger&&!S.film;
+  const wave=throughGlass?zeroTrain.wavePhase():-1;
+  const level=throughGlass?zeroTrain.fxLevel?.()||0:0;
   const {blitMat,blitScene,blitCam,rt}=R3, uniforms=blitMat.uniforms;
   uniforms.wave.value=wave;
+  // Ramp the shutter with acceleration. Log spacing keeps 10× useful while
+  // reserving the longest exposures for 500× and 1000×.
+  uniforms.shutter.value=level>.012?smooth(.012,.96,level)*(.49+.17*Math.log10(clamp(S.multiplier,10,1000))):0;
+  const glass=wave>=0||uniforms.shutter.value>.003;
+  if(glass){
+    const projection=cam.projectionMatrix.elements;
+    uniforms.focus.value.set(.5-clamp(.5*projection[0]*Math.tan(R3x.yaw||0),-.13,.13),
+      .5+projection[5]*(S.tour?.55:1.05)/40);
+  }
   if(MODE==='hq'){
     renderer.setRenderTarget(null);renderer.render(scene,cam);
-    // Copy only during the pulse, after tone mapping and antialiasing.
-    // Draw at 5 m against the original depth buffer so cab dials and the
-    // whole N700ST desk remain untouched. Reuse the pixel-mode quad.
-    if(wave>=0){
-      const {width,height}=renderer.domElement;
+    // Reuse a single display-encoded copy. Normal and reduced-motion runs
+    // never allocate it or make an extra draw call.
+    // At a .6 m near plane, NDC z=.4 puts the quad at 2 m, just behind
+    // the cab and N700ST desk. Keep nearby tunnel walls in the exposure.
+    if(glass){
+      // Keep the lower cab out of the GPU copy, including on high-DPI phones.
+      const {width,height:full}=renderer.domElement;
+      const skip=Math.floor(full*.27),height=full-skip;
+      uniforms.crop.value=full/height;
       if(R3.pressure?.image.width!==width || R3.pressure.image.height!==height){
         R3.pressure?.dispose();
         R3.pressure=new THREE.FramebufferTexture(width,height,THREE.RGBAFormat);
         R3.pressure.minFilter=R3.pressure.magFilter=THREE.LinearFilter;
       }
-      renderer.copyFramebufferToTexture(new THREE.Vector2(0,0),R3.pressure);
+      R3.copyOrigin||=new THREE.Vector2();
+      renderer.copyFramebufferToTexture(R3.copyOrigin.set(0,skip),R3.pressure);
       uniforms.tDiffuse.value=R3.pressure;
       uniforms.levels.value=0;
       blitMat.depthTest=true;
@@ -1854,13 +1877,14 @@ function render(dt){
       finally{renderer.autoClear=true;blitMat.depthTest=false;}
     }
   }else{
+    uniforms.crop.value=1;
     uniforms.levels.value=MODE==='chunky'?5:7;
     uniforms.tDiffuse.value=rt.texture;
     uniforms.depthMap.value=rt.depthTexture;
     renderer.setRenderTarget(rt);renderer.render(scene,cam);
     renderer.setRenderTarget(null);renderer.render(blitScene,blitCam);
   }
-  if(R3.pressure && (wave<0 || MODE!=='hq')){
+  if(R3.pressure && (!glass || MODE!=='hq')){
     R3.pressure.dispose();R3.pressure=null;uniforms.tDiffuse.value=rt.texture;
   }
 }

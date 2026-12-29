@@ -69,7 +69,11 @@ function careerHTML(){
       ${dutiesCollection()}
     </section>
     <section data-page="1" hidden>
-      <div class="badge-filter">${[L('全部','All','すべて'),L('尚未取得','To earn','未獲得'),L('已取得','Earned','獲得済み')].map((s,i)=>`<button type="button" data-badges="${i}" aria-pressed="${!i}">${s}</button>`).join('')}</div>
+      ${badgeAlbum.feature()}
+      ${typeof showRailShare==='function'?`<button type="button" id="shareBadges" class="rs-entry" aria-haspopup="dialog" ${n?'':'disabled'}>
+        <span>${L('分享我的成就','Share my badges','実績をシェア')}</span>
+        <small>${n?L('挑選最多 3 枚已取得的徽章','Choose up to 3 earned badges','獲得した実績を3個まで選択'):L('取得第一枚徽章後即可分享','Earn a badge to start sharing','実績を獲得するとシェアできます')}</small></button>`:''}
+      <div class="badge-filter">${[L('全部','All','すべて'),L('尚未取得','To earn','未獲得'),L('已取得','Earned','獲得済み'),L('零號列車','Train Zero','零号列車')].map((s,i)=>`<button type="button" data-badges="${i}" aria-pressed="${!i}">${s}</button>`).join('')}</div>
       ${achGridHTML()}
       <p class="empty-badges" hidden>${L('這個分類目前沒有成就。','No badges in this group yet.','この分類にはまだ実績がありません。')}</p>
     </section>
@@ -81,6 +85,7 @@ function careerHTML(){
 function bindCareer(area,dialog){
   const book=area.querySelector('.logbook');
   if(!book)return;
+  book.querySelector('#shareBadges')?.addEventListener('click',()=>showRailShare('badge'));
   book.querySelectorAll('[data-log]').forEach(b=>b.onclick=async()=>{
     book.querySelectorAll('[data-log]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
     book.querySelectorAll('[data-page]').forEach(t=>t.hidden=t.dataset.page!==b.dataset.log);
@@ -97,7 +102,9 @@ function bindCareer(area,dialog){
     const filter=b.dataset.badges;
     book.querySelectorAll('[data-badges]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
     const cards=book.querySelectorAll('.ach');
-    cards.forEach(c=>c.hidden=filter==='1'?c.classList.contains('on'):filter==='2'&&!c.classList.contains('on'));
+    cards.forEach(c=>c.hidden=filter==='1'?c.classList.contains('on'):filter==='2'?!c.classList.contains('on'):
+      filter==='3'&&!ACHS.find(a=>a.id===c.dataset.pin)?.zero);
+    book.querySelectorAll('.pin-shelf').forEach(s=>s.hidden=!s.querySelector('.pin:not([hidden])'));
     book.querySelector('.empty-badges').hidden=[...cards].some(c=>!c.hidden);
   });
   dialog.addEventListener('close',()=>book.remove(),{once:true});

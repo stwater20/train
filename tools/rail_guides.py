@@ -143,13 +143,13 @@ def guide_body(key, t, routes):
             '駅の天気を選ぶと、MET Norway にIPアドレスと駅の固定座標が伝わります。予報はタブのメモリ内で一時保存します。地図からシミュレーターに移る際、降雨予報は初期設定でオフです。選ぶとMET NorwayにIPアドレスと沿線都市の固定座標が伝わります。現在地、列車番号、乗車時刻は送信しません。結果は端末に最低1時間保存します。取得に失敗した場合はゲーム内の時間帯を反映し、15分間再取得を控えます。'),
             ('MET Norway','https://api.met.no/doc/TermsOfService'),('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'))) + pair(3,t('管理資料','Managing your data','データの管理'),
           card(t('備份與還原','Backups and restores','バックアップと復元'),t(
-            '在「我的收藏」的備份分頁，可用密碼在本機加密下載進度，包含每日勤務完成日和停車榜。密碼與檔案不會上傳。還原前可預覽，確認後會取代進度。回放、縮圖、查車與天氣快取都不在備份內，還原也不會刪除它們。',
+            '在「司機手帳」的備份分頁，可用密碼在本機加密下載進度，包含每日勤務完成日和停車榜。密碼與檔案不會上傳。還原前可預覽，確認後會取代進度。回放、縮圖、查車與天氣快取都不在備份內，還原也不會刪除它們。',
             'Use the Backup tab in your collection to encrypt and download progress, including completed duty dates and precision rankings. Passwords and files stay local. Confirming a restore replaces progress after preview. Replays, thumbnails, searches and weather caches are excluded and remain untouched.',
             'コレクションの保存タブから、達成日や停止精度ランキングを含む進行状況を端末上で暗号化して保存できます。ファイルとパスワードは送信しません。復元はプレビュー後の確認で進行状況を上書きします。リプレイ、サムネイル、検索履歴、予報のキャッシュは対象外で、復元後も残ります。')),
           card(t('清除與分享','Clearing and sharing','削除と共有'),t(
-            '清除本站的瀏覽器資料會一併移除本機紀錄，請先下載要保留的進度與照片。從地圖開啟的模擬連結會帶入班次或路線、時間與推估區間。分享前請先確認網址。GitHub 問題回報會公開，請勿附上密碼或備份檔。其他服務請參閱主站政策。',
-            'Clear site data in your browser to remove local records. Download any progress and photos you want to keep first. Simulator links from the map include a service or line, time and estimated leg. Check the URL before sharing. GitHub issues are public. Keep passwords and backups private. See the main policy for other services.',
-            'ブラウザのサイトデータを消去すると記録も消えます。残したい進行状況や写真は先に保存してください。地図から開くURLには列車番号または路線、時刻、推定区間が含まれるため、共有前にご確認ください。GitHubの報告は公開されます。パスワードやバックアップは添付しないでください。その他のサービスは本サイトの方針をご覧ください。'),
+            '戰績票的網址包含該趟行車資料與新勳章，成就票僅包含你挑選的勳章。任何取得網址的人都能查看與轉傳，無法遠端收回。清除本站的瀏覽器資料會一併移除本機紀錄，請先下載要保留的進度與照片。從地圖開啟的模擬連結會帶入班次或路線、時間與推估區間。分享前請先確認網址。GitHub 問題回報會公開，請勿附上密碼或備份檔。其他服務請參閱主站政策。',
+            'Run links contain that trip and its new badges. Badge links include only the badges you choose. Anyone with the link can view or forward it. Links cannot be revoked. Clear site data in your browser to remove local records. Download any progress and photos you want to keep first. Simulator links from the map include a service or line, time and estimated leg. Check the URL before sharing. GitHub issues are public. Keep passwords and backups private. See the main policy for other services.',
+            '乗務記録のURLにはその運転の情報と新しい実績が、実績のURLには選んだ実績だけが含まれます。URLを知る人は閲覧・転送できます。発行後の取り消しはできません。ブラウザのサイトデータを消去すると記録も消えます。残したい進行状況や写真は先に保存してください。地図から開くURLには列車番号または路線、時刻、推定区間が含まれるため、共有前にご確認ください。GitHubの報告は公開されます。パスワードやバックアップは添付しないでください。その他のサービスは本サイトの方針をご覧ください。'),
             (t('SecTools.tw 隱私權政策','SecTools.tw privacy policy','SecTools.tw プライバシーポリシー'),policy)))
     if key == 'report':
         fields=[

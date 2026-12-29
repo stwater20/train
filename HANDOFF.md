@@ -101,7 +101,7 @@ npx wrangler rollback <版本 ID> --name rail-live
 
 - **臺鐵誤點可能有類似問題**：2026-12-26 的 `/status` 紀錄，56 次取樣有 46 次正常，最近一次失敗原因是 `upstream`。它用的是另一個沒有指定地區的共用物件（`tdx.js`），原因還沒查。
 - 英文、日文版的圖層面板還有幾處中文，例如「查看所選路段」、「鐵路」和道路名稱。
-- `tools/test_express_ui.cjs` 和 `tools/test_runbook.cjs` 在這次修改之前就會失敗，還沒查。
+- 2026-12-29 使用隔離的 Chrome 設定檔重測 `tools/test_express_ui.cjs` 與 `tools/test_runbook.cjs`，兩項均通過。前者使用模擬播放器，後者需要可載入 Three.js。
 - 只用 Chrome 測過，Safari、Firefox 和實體手機還沒測。
 
 ## 繼續開發時要知道的

@@ -362,7 +362,9 @@ const scenic=(()=>{
   function tripod(shot,station){
     if(shot===5){
       if(S.pos<station.pos-115||S.pos>station.pos+TRAIN_LEN+25)return null;
-      return {pos:station.pos+4,lat:(platformRight(station)?1:-1)*(AL?2.4:3.1),height:AL?2.5:2.85};
+      // Move behind both stopping boards, below the timber rafters.
+      if(AL)return {pos:station.pos+.28,lat:-3.83,height:PT+2.61};
+      return {pos:station.pos+4,lat:(platformRight(station)?1:-1)*3.1,height:2.85};
     }
     if(!anchor||S.pos>anchor.pos+TRAIN_LEN+36||S.pos<anchor.pos-190){
       anchor=sites.find(site=>site.pos>S.pos+15&&site.pos<S.pos+165)||
@@ -402,7 +404,7 @@ const scenic=(()=>{
         // Stay clear of the wooded banks. Both decks share the frame at Shifen.
         const crossing=smooth(4810,4890,S.pos)*(1-smooth(4970,5050,S.pos));
         lat=3+crossing*5;advance=24;behind=12;height=16+crossing*3;aim=1.6;
-      }else if(ROUTE.mountain){
+      }else if(ROUTE.mountain||AL&&!ROUTE.journey){
         lat=6;advance=20;behind=16;height=16;aim=3;
       }else if(JP){
         lat=13;advance=19;behind=12;height=15.5;aim=4.3;

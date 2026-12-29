@@ -688,139 +688,6 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     }
   }
   function forestLine(){
-    // 沼平是經過點，沿用原本祝山觀日列車的停靠模式。
-    const beams=[];
-    const timber=(s,lat,h,sx,sy,sz,c,az=0)=>beams.push({s,lat,h,sx,sy,sz,c,az});
-    for(let s=655;s<810;s+=5){
-      if(BLOCK){
-        timber(s,-5.6,.59,6.9,1.15,5.09,0x776048);
-        timber(s,-2.28,1.18,.17,.08,5.07,0xfac956);
-      }
-      timber(s,-6.1,4.68,7,.29,5.09,0x39271b);
-      timber(s,-5.66,2.82,.34,3.48,.34,0x57321d);
-      timber(s,-2.63,4.57,.11,.3,5.08,0x87603d);
-      timber(s,-5.66,1.3,.46,.38,.45,0x525954);
-      timber(s,-5.66,4.3,5.9,.18,.23,0x795033);
-      for(const d of [-1,1])timber(s,-5.66+d*.72,3.92,1.75,.15,.21,0x503624,d*.56);
-      if(BLOCK&&s%10===0)lamp(s,-4.2,4.18,.16,.08,1.16,0xffdda7);
-      if(s%15===0){
-        timber(s+2.5,-6.4,1.66,.52,.08,2.94,0x986640);
-        timber(s+2.5,-6.61,1.94,.08,.41,2.94,0x8c5438);
-        for(const z of [1.4,3.6])timber(s+z,-6.4,1.42,.49,.47,.11,0x46332b);
-      }
-    }
-    // Stone plinth and timber bays at Zhaoping, built on the curve.
-    // https://afrch.forest.gov.tw/AllNews/0072790
-    const signMap=tex(768,220,(c,w,h)=>{
-      c.fillStyle='#512f1d';c.fillRect(0,0,w,h);
-      for(let i=0;i<300;i++){
-        c.fillStyle=i%3?'#341a102b':'#df915320';
-        c.fillRect(w*rnd(i),h*rnd(i+341),w*rnd(i+13)*.49,1+rnd(i+22)*3);
-      }
-      c.strokeStyle='#d49a56';c.lineWidth=6;c.strokeRect(5,5,w-10,h-10);
-      c.fillStyle='#fff0c5';c.textAlign='center';c.font='bold 114px serif';c.fillText('沼　平',w/2,126);
-      c.font='bold 47px serif';c.fillText('Zhaoping',w/2,193);
-      for(const x of [22,w-22])for(const y of [23,h-23]){
-        c.fillStyle='#be9d6b';c.beginPath();c.arc(x,y,6,0,2*Math.PI);c.fill();
-      }
-    });
-    const signMaterial=new T.MeshBasicMaterial({map:signMap});
-    const signs=[{s:677,lat:-4.48,h:3.41,sx:3.2,sy:.902},{s:751,lat:-4.48,h:3.41,sx:3.2,sy:.902}];
-    for(const s of [697.5,732.5,777.5]){
-      signs.push({s,lat:-7.72,h:3.09,ry:Math.PI/2,sx:3.42,sy:.967});
-      for(const d of [-1,1])timber(s+1.3*d,-7.96,2.11,.15,1.96,.16,0x443225);
-    }
-    batch(new T.PlaneGeometry(),signMaterial,signs,200);
-    for(const s of [677,751])for(const d of [-1,1])timber(s,-4.48+1.16*d,4.2,.036,.71,.04,0x272721);
-    if(!BLOCK){
-      const wallMap=lit=>tex(512,512,(c,w,h)=>{
-        const rect=(color,x,y,dx,dy)=>{c.fillStyle=color;c.fillRect(x,y,dx,dy);};
-        rect(lit?'#38261b':'#4e3729',0,0,w,h);
-        if(!lit){
-          for(let i=0;i<32;i++){
-            rect(['#945f38','#805336','#a57246','#b7804a'][i%4],i*16,0,14,h);
-            for(let j=0;j<20;j++)rect('#411e122c',16*i+12*rnd(i*21+j),rnd(i+j)*h,2,37);
-          }
-          rect('#544e42',0,340,w,172);
-          for(let i=0;i<7;i++)for(let j=0;j<9;j++){
-            const k=i*17+j;
-            rect(['#695b50','#82796b','#9a8c73','#787363'][Math.floor(4*rnd(k+1))],j*65-(i%2)*32,344+i*25,62,22);
-          }
-        }
-        for(let i=0;i<6;i++){
-          const x=28+77*i;
-          const tint=c.createLinearGradient(x,65,x+38,320);
-          tint.addColorStop(0,lit?'#ffe7bc':'#799291');tint.addColorStop(.48,lit?'#d5a16a':'#43534a');
-          tint.addColorStop(1,lit?'#935c36':'#172b2e');
-          rect(lit?'#090603':'#533522',x-7,46,77,291);
-          rect(tint,x,54,63,257);
-          const trim=lit?'#402919':'#74462a';
-          rect(trim,x,116,65,7);rect(trim,x,235,65,6);rect(trim,x+29,55,5,256);
-          for(let j=0;j<4;j++)rect(lit?'#80583e36':'#dfece75d',x+6+j*14,56,3,251);
-          if(i%3===1)rect(lit?'#423524':'#2f382b',x,279,63,32);
-        }
-      });
-      const wall=new T.MeshLambertMaterial({map:wallMap(false),emissiveMap:wallMap(true),emissive:0});
-      facades.set('zhaoping',wall);
-      const windows=[],footlights=[];
-      for(let i=0;i<30;i++){
-        const q=657.5+i*5;
-        if(i>4&&i<24){
-          timber(q,-12.2,3.2,6.1,6.4,5.24,0x493529);
-          windows.push({s:q,lat:-9.096,h:3.52,sx:5.16,sy:4.82,ry:Math.PI/2});
-          timber(q,-9.18,6.02,.36,.17,5.42,0x36241f);
-          timber(q,-9.11,3.59,.36,5.36,.24,0x754421);
-          for(const d of [-1,1])timber(q,-12.04+d*1.95,6.56,4.25,.32,5.72,0x34362b,-d*.31);
-          timber(q,-12.04,7.22,.32,.34,5.58,0x373329);
-        }
-        timber(q,-2.67,4.47,.16,.091,5.14,0xb88e5f);
-        for(const lat of [-3.76,-6.84])timber(q,lat,4.45,.13,.16,5.21,0x855633);
-        footlights.push({s:q,lat:-5.24,h:1.208,sx:6.42,sz:8.26});
-        lamp(q,-4.35,4.12,.19,.09,1.85,0xffce8b);
-        timber(q,-4.36,4.23,.29,.16,1.97,0x714934);
-        for(const d of [-1,1])timber(q+d*.62,-4.36,4.37,.06,.23,.055,0x443c32);
-      }
-      // A single profiled deck avoids steps and gaps on the rising curve.
-      const planks=tex(768,512,(c,w,h)=>{
-        c.fillStyle='#544337';c.fillRect(0,0,w,h);
-        for(let i=0;i<40;i++){
-          const left=19.2*i;
-          c.fillStyle=['#ac865c','#99724b','#bf9467','#a37b56'][i%4];
-          c.fillRect(left,0,18,h);
-          for(let j=0;j<35;j++){
-            const k=i*40+j;
-            c.fillStyle=j%3?'#3f251819':'#ffe2a22e';
-            c.fillRect(left+17*rnd(k),h*rnd(k+75),1,12+124*rnd(k+82));
-          }
-          for(const y of [14,242,270,498]){
-            c.fillStyle='#58402b';c.fillRect(left+7,y,3,3);
-          }
-        }
-        c.fillStyle='#f4c360';c.fillRect(w-28,0,24,h);
-      },true);
-      const floor=new T.MeshLambertMaterial({map:planks,emissiveMap:planks,emissiveIntensity:.29});
-      facades.set('zhaoping-floor',floor);
-      ribbon(652.5,807.5,1,[[-9.1,1.19],[-2.15,1.19]],floor,{u:1/6.95,v:.21});
-      ribbon(652.5,807.5,1,[[-9.1,-.4],[-9.1,1.18],[-2.15,1.18],[-2.15,-.4]],M.concrete,{caps:true});
-      const amber=tex(96,96,c=>{
-        const g=c.createRadialGradient(48,48,1,48,48,48);
-        g.addColorStop(0,'#ffce8eed');g.addColorStop(.6,'#f69b5945');g.addColorStop(1,'#d4844800');
-        c.fillStyle=g;c.fillRect(0,0,96,96);
-      });
-      batch(new T.PlaneGeometry().rotateX(-Math.PI/2),new T.MeshBasicMaterial({
-        map:amber,transparent:true,opacity:.31,depthWrite:false,blending:T.AdditiveBlending
-      }),footlights,185);
-      batch(new T.PlaneGeometry(),wall,windows,300);
-    }
-    const cedar=new T.MeshLambertMaterial();
-    // Bounce the warm under-eave light off each piece of timber, preserving
-    // the stain and the shadowed sides of the posts at dawn.
-    cedar.onBeforeCompile=shader=>{
-      shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
-        'totalEmissiveRadiance *= diffuseColor.rgb*(.31+.4*abs(normal.y)+.22*abs(normal.z));');
-    };
-    facades.set('zhaoping-timber',cedar);
-    batch(cube,cedar,beams,415,true);
     const ferns=[],rocks=[];
     const retaining=BLOCK?null:new T.MeshLambertMaterial({map:tex(256,768,(c,w,h)=>{
       c.fillStyle='#303a2e';c.fillRect(0,0,w,h);
@@ -841,8 +708,9 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       ribbon(wallStart,s,1.5,[[-4.1,-.26],[-4.1,1.29],[-3.38,1.29],[-3.38,-.26]],retaining,{u:.32,v:1/7,caps:true});
       wallStart=null;
     };
-    for(let s=26;s<END;s+=3){
-      if(atStation(s)||crossing(s)||s>630&&s<830){endWall(s-1.5);continue;}
+    const step=END>6200?6:3;
+    for(let s=26;s<END;s+=step){
+      if(atStation(s)||crossing(s)||ZHAOPING_PASS!==null&&Math.abs(s-ZHAOPING_PASS)<100){endWall(s-1.5);continue;}
       const x=-4.6-rnd(s)*2;
       const y=terrainH(s,x);
       if(BLOCK||rnd(s+18)>.65)shrub(s,x,y,.9,.42+rnd(s+3)*1.3,s);
@@ -866,10 +734,10 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
         box(s,-3.75,.39,.74,1.62,3.12,0x454e40);
         box(s,-3.75,1.23,.81,.11,3.13,0x6e7357);
       }
-      if(!inLoop(s,30)){
+      if(!inLoop(s,30)&&(!ROUTE.journey||alishanView(s)>.7)&&!['sun','ridge','ravine','logging','historic'].includes(ROUTE.journey?.kind)){
         box(s,3.16,.39,.12,.88,.15,0x493a2c);
-        box(s,3.16,.79,.14,.13,3.04,0x604535);
-        box(s,3.16,.35,.09,.10,3.04,0x53372a);
+        box(s,3.16,.79,.14,.13,step+.04,0x604535);
+        box(s,3.16,.35,.09,.10,step+.04,0x53372a);
         if(s%12===2)box(s,3.16,.87,.13,.05,.18,0xd9be80);
       }
     }
@@ -1254,7 +1122,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     town();
     if(valley)valleyLine();
     if(TS)riverside();
-    if(AL&&!ROUTE.journey)forestLine();
+    if(AL)alishanStations({batch,tex,T,box,lamp,ribbon,M,cube,facades,BLOCK});
+    if(AL&&(!ROUTE.journey||ROUTE.mountain))forestLine();
     if(ROUTE.journey){
       const api={batch,T,scene,tex,box,lamp,inst,ribbon,M,tree,shrub,facade};
       islandLandscape(api);

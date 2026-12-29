@@ -114,6 +114,7 @@ function boot(data){
   document.getElementById('ldFail')?.setAttribute('hidden','');
   document.getElementById('loading').hidden=true;
   if(OG_MODE || S.phase!=='title') prepareCab();
+  else if(new URLSearchParams(location.search).get('zero')==='1' && $('ovExpress')) zeroTrain.open();
   else if(autoTut && ROUTE.key==='hualien') startTutorial();
   requestAnimationFrame(t=>{ last=t; frame(t); });
 }

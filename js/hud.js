@@ -8,7 +8,9 @@ const dialStart=Math.PI*.75, dialEnd=Math.PI*2.25;
 const dialAngle=(v,max)=>dialStart+(dialEnd-dialStart)*clamp(v/max,0,1);
 // 共用的高速刻度留一段紅區，速度數字仍以實際 km/h 顯示。
 function expressScale(limit){
-  const major=limit<=3000?500:limit<=7000?1000:limit<=16000?2000:5000;
+  // Keep six to ten major divisions even on the final, seven-digit range.
+  const major=[50,100,200,250,500,1000,2000,2500,5000,10000,20000,25000,50000,100000,200000,250000,500000]
+    .find(tick=>limit/tick<9) || 1000000;
   return {major,max:(Math.floor(limit/major)+1)*major};
 }
 
@@ -39,7 +41,7 @@ function paintDialFace(ctx,size,scale){
     ctx.strokeStyle=long?'#f0f4f6':'#8ea4b4'; ctx.lineWidth=long?1.8:1;
     ctx.beginPath(); ctx.moveTo(x*86,y*86); ctx.lineTo(x*(long?75:81),y*(long?75:81)); ctx.stroke();
     if(v%interval===0){
-      ctx.fillStyle='#d5dfe7'; ctx.fillText(scale?v/1000:v,x*61,y*61);
+      ctx.fillStyle='#d5dfe7'; ctx.fillText(scale?v/1000:v,x*61,y*61,34);
     }
   }
   if(scale)ctx.fillText('×1000',0,-27);

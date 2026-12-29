@@ -83,8 +83,12 @@ function shareMsg(grade,score){
            `I got an ${grade} (${Math.round(score)} pts) driving the ${RNAME()}! Can you stop more precisely than me?`,
            `「${RNAME()}」で ${grade} 評価（${Math.round(score)} 点）！もっとピタッと止められる？`);
 }
-function sharePanelHTML(){
-  return `<div class="sharebox" id="shareBox" hidden>
+function sharePanelHTML(grade){
+  const entry=typeof showRailShare==='function'&&S.phase==='end'&&!S.practice&&!S.tour&&!observingRun()?
+    `<button type="button" class="rs-entry" id="shareRun" data-grade="${/^[SABCD]$/.test(grade)?grade:''}" aria-haspopup="dialog">
+      <span>${L('分享本班戰績','Share run result','乗務記録をシェア')}</span>
+      <small>${L('預覽戰績頁，複製專屬連結','Preview your result and get a link','記録ページを確認してリンクをコピー')}</small></button>`:'';
+  return entry+`<div class="sharebox" id="shareBox" hidden>
     <img id="shareImg" alt="${L('成績分享圖','Result card','結果画像')}">
     <div class="sharebtns">
       <button class="btn share-native" id="shNative" type="button">📤 ${L('分享圖片','Share image','画像をシェア')}</button>
@@ -97,6 +101,10 @@ function sharePanelHTML(){
     <p class="sharehint">${L('朋友打開連結，就會看到你的成績並接受挑戰。','Friends who open the link see your score and can try to beat it.','リンクを開いた友だちにスコアが表示され、挑戦できます。')}</p>
   </div>`;
 }
+document.addEventListener('click',event=>{
+  const button=event.target.closest('#shareRun');
+  if(button)showRailShare('run',button.dataset.grade||ovCard.querySelector('.grade b')?.textContent);
+});
 async function openShare(grade,score){
   const box=document.getElementById('shareBox'); if(!box) return;
   box.hidden=false; box.scrollIntoView({block:'nearest',behavior:'smooth'});

@@ -17,6 +17,7 @@ import greetings
 import scenery_update
 import taiwan_trips
 import japan
+import japan_school
 import japan_collection
 import photo_credits
 import rail_guides
@@ -568,9 +569,12 @@ def rail_map_block(lang, route):
                f'if({json.dumps(others, separators=(",", ":"))}.indexOf(k)<0)'
                f"document.write('<script src=\"js/rail-map/'+k+'.js?v={RAIL_MAP_VERSION}\"><\\/script>')}})()</script>\n")
     tag+='<script src="js/island-data.js?v=2026122903"></script>\n'
+    if not route or route=='alishan':
+        tag+='<script src="js/alishan-stations.js?v=2026122908"></script>\n'
+        tag+='<script src="js/alishan-ridges.js?v=2026122908"></script>\n'
     if route in ('alishan','pingxi'):
         for part in ('trips','scenery','landmarks'):
-            tag+=f'<script src="js/island-{part}.js?v=2026122905"></script>\n'
+            tag+=f'<script src="js/island-{part}.js?v=2026122908"></script>\n'
     if route=='pingxi':
         tag+='<script src="js/south-stations.js?v=2026122905"></script>\n'
         for part in ('coast','stations'):
@@ -668,6 +672,7 @@ def main():
     live_paths.extend(collection(ROOT, SITE, brand))
     live_paths.append(museum(ROOT, SITE, brand))
     urls += japan.generate(ROOT,SITE)
+    urls += japan_school.generate(ROOT,SITE)
     photo_credits.generate(ROOT)
     urls += japan_collection.generate(ROOT,SITE)
     urls += rail_guides.generate(ROOT,SITE,ROUTE_TEXT)
