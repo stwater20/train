@@ -3,7 +3,7 @@
 export async function prepare(){
   let paint=null;
   if(STYLE==='smooth'){
-    const art=import('./hualien.js?v=2026122802').then(m=>m.prepare())
+    const art=import('./hualien.js?v=2026122902').then(m=>m.prepare())
       .catch(err=>console.warn('Pingxi foliage unavailable',err));
     paint=await Promise.race([art,new Promise(resolve=>setTimeout(resolve,6000))]);
   }
@@ -255,11 +255,13 @@ function build({T,scene,M,tex,inst,ribbon},nature){
       float ledge=valueNoise(p.xz*.11), fine=valueNoise(p.xz*.55);
       // 河床的砂岩平台和壺穴在水邊露出。
       float shore=smoothstep(.56,.93,across+.42*(ledge-.5));
-      float ripple=valueNoise(vec2(road.x*7.+p.x*.05,road.y*.55-time*1.3));
+      float ripple=valueNoise(vec2(road.x*14.+p.x*.05,road.y*1.22-time*1.3));
+      float sun=valueNoise(p.xz*vec2(4.,1.2)+vec2(.5,-1.)*time+ripple);
       float slow=valueNoise(vec2(road.x*3.,road.y*.13-time*.32));
       vec3 deep=mix(vec3(.06,.23,.19),vec3(.22,.47,.38),slow*.7+ledge*.3);
       deep=mix(deep,vec3(.55,.71,.74),.34*smoothstep(30.,260.,d)+.12*ripple);
-      deep+=.24*smoothstep(.72,.95,ripple*.7+slow*.35)*(1.-smoothstep(60.,240.,d));
+      deep+=.34*smoothstep(.74,.97,ripple*.48+slow*.18+sun*.45)*(1.-smoothstep(60.,240.,d));
+      deep+=.06*(sun-.5);
       vec3 stone=texture2D(gravel,p.xz*.07).rgb*vec3(.66,.63,.55)+.1*fine;
       stone*=.62+.4*smoothstep(.2,.55,valueNoise(p.xz*.8+9.));
       vec3 c=mix(deep,stone,shore);
@@ -295,14 +297,21 @@ function build({T,scene,M,tex,inst,ribbon},nature){
   const mist=[];
   function falls(){
     const a=lip,{dx,dz,top}=lip,low=lip.low-.4,half=21;
-    const pos=[],uv=[],index=[],n=28;
-    for(let i=0;i<=n;i++)for(let j=0;j<=6;j++){
-      // 馬蹄形：兩側較前，中央內凹，水流離開岩壁落入潭面。
-      const t=i/n*2-1,v=j/6;
-      const out=5.8*Math.min(1,v*5)+3.4*t*t+1.6*v+.4*Math.sin(i*2.1);
-      pos.push(a.x+dx*out-dz*t*half,mix(top,low,v),a.z+dz*out+dx*t*half);
-      uv.push(t*half,v*(top-low));
-      if(i&&j){const q=i*7+j;index.push(q-8,q-1,q-7,q-7,q-1,q);}
+    // Share an apron with the upstream pool and carry the foam out onto
+    // the lower reach. A sharp crease here used to leave a visible gap.
+    const pos=[],uv=[],index=[],n=64;
+    const profile=[[-3.4,.22],[-1.2,.3],[0,.16],[1.1,-.14],[1.95,-.92],[2.7,-2.5],[3.6,-5],
+      [4.4,-8],[5,-11],[5.65,-13.5],[6.4,low-top+.72],[9,low-top+.58],[15,low-top+.43],[21,low-top+.31]];
+    for(let i=0;i<=n;i++){
+      const t=i/n*2-1,lipDepth=1.9*t*t+.48*Math.sin(i*.29)+.17*Math.sin(i*1.12);
+      for(let j=0;j<profile.length;j++){
+        const [along,drop]=profile[j],out=along+lipDepth*smooth(-3,0,along);
+        const arc=t*(half+2.2*smooth(0,3,j)+2*(1-smooth(0,2,j)));
+        const y=top+drop+Math.sin(i*.47)*.09*smooth(0,4,j);
+        pos.push(a.x+dx*out-dz*arc,y,a.z+dz*out+dx*arc);
+        uv.push(arc,j<11?-drop+Math.min(0,along):top-low+along-7);
+        if(i&&j){const q=i*profile.length+j,r=q-profile.length;index.push(r-1,q-1,r,r,q-1,q);}
+      }
     }
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
@@ -315,11 +324,55 @@ function build({T,scene,M,tex,inst,ribbon},nature){
         float sheet=valueNoise(vec2(road.x*.42,3.7));
         vec3 rock=mix(vec3(.20,.22,.19),vec3(.44,.42,.34),valueNoise(vec2(road.x*.7,road.y*1.1)));
         vec3 foam=mix(vec3(.62,.75,.76),vec3(.97,.99,.98),fall*.55+strand*.5);
-        return mix(rock,foam,smoothstep(.16,.40,sheet*.7+fall*.34+.012*road.y));
+        float stream=valueNoise(vec2(road.x*1.53+fall*.33,road.y*.29-time*3.2));
+        vec3 cascade=mix(rock,foam,smoothstep(.16,.45,sheet*.57+stream*.28+fall*.24+.011*road.y));
+        cascade+=.16*(valueNoise(vec2(road.x*7.8+fall*.22,road.y*1.3-time*4.1))-.63);
+        vec3 pool=mix(vec3(.11,.31,.25),vec3(.34,.55,.42),fall*.55+strand*.31);
+        float spray=valueNoise(vec2(road.x*.4,road.y*.73-time*1.5));
+        float eddy=smoothstep(.48,.8,spray+fall*.25);
+        float depth=1.-smoothstep(16.,27.,road.y-spray*3.);
+        float crest=smoothstep(-3.,.7,road.y+spray*1.8);
+        return mix(mix(pool,foam,.29*eddy),cascade,depth*crest);
       }`):new T.MeshLambertMaterial({color:0xe6f3f4,side:T.DoubleSide});
     const curtain=new T.Mesh(g,material);
     curtain.name='shifen-falls';
     scene.add(curtain);
+    // Layer the sandstone ledges behind the water and along both shoulders.
+    // Position these in the river frame, independently of the rail's curvature.
+    const ledges=[],o=new T.Object3D();
+    for(const side of [-1,1]){
+      for(let i=0;i<50;i++){
+        const k=i+side*79,u=-20+42*rnd(k),v=side*(22+6*rnd(k+91));
+        const base=mix(top,low,smooth(-3,8,u));
+        const r=1.4+2.6*rnd(k+9);
+        ledges.push([u,v,base-.42+rnd(k+35)*1.6,r,1.1+rnd(k+2)*1.7,r*.8,0x605c4e]);
+        if(kit&&rnd(k+7)>.46){
+          const x=a.x+dx*u-dz*(v+side*1.3),z=a.z+dz*u+dx*(v+side*1.3);
+          const nearest=nearLine(x,z,215);
+          if(nearest){
+            const offX=x-nearest.x,offZ=z-nearest.z;
+            const s=nearest.s+offX*nearest.dx+offZ*nearest.dz;
+            const lat=offX*nearest.rx+offZ*nearest.rz;
+            bush(s,lat,base+.76-fr(s).y,r,2+rnd(k+4)*1.32,k);
+          }
+        }
+      }
+      for(let i=0;i<36;i++){
+        const u=6+rnd(i+345)*20,v=side*(3+17*rnd(i+67));
+        if(rnd(i+34)>.71)ledges.push([u,v,low+.34,1.72,.8,1.4,0x505349]);
+      }
+    }
+    const bluff=new T.InstancedMesh(BLOCK?cube:new T.IcosahedronGeometry(1,1),
+      new T.MeshLambertMaterial({map:BLOCK?null:stoneTex}),ledges.length);
+    ledges.forEach(([u,v,y,w,h,l,c],i)=>{
+      o.position.set(a.x+dx*u-dz*v,y,a.z+dz*u+dx*v);
+      o.rotation.set(.2*rnd(i),i*1.36,0);
+      o.scale.set(w,h,l);o.updateMatrix();
+      bluff.setMatrixAt(i,o.matrix);
+      bluff.setColorAt(i,new T.Color(c).multiplyScalar((BLOCK?1:3.4)*(.76+rnd(i+2)*.62)));
+    });
+    bluff.frustumCulled=false;scene.add(bluff);
+    batches.push({mesh:bluff,lo:3800,hi:5400});
     const soft=tex(64,64,c=>{
       const r=c.createRadialGradient(32,32,2,32,32,32);
       r.addColorStop(0,'#ffffffb0');r.addColorStop(1,'#ffffff00');c.fillStyle=r;c.fillRect(0,0,64,64);
@@ -520,6 +573,14 @@ function build({T,scene,M,tex,inst,ribbon},nature){
         if(y!==null)bush(q,x,y,1.1+rnd(k+4)*1.3,.7+rnd(k+5)*1.3,k);
       }
     }
+    // Thicken the woodland along the far bank, leaving the near bank open
+    // for the passenger's view of the falls and their plunge pool.
+    for(let s=4548;s<4810;s+=3.8)for(let j=0;j<4;j++){
+      const k=Math.round(s*13)+j*7,x=91+j*10+rnd(k)*14;
+      const y=clear(s,x,10);
+      if(y===null)continue;
+      tree(s,x,y-(j===0?1.6:1),7+rnd(k+13)*10,k);
+    }
     if(kit)for(let i=0;i*1.9<END+120;i++){
       const s=i*1.9-60;
       if(inside(s)||gap(s)||yards.some(([a,b])=>s>a-3&&s<b+6))continue;
@@ -557,6 +618,22 @@ function build({T,scene,M,tex,inst,ribbon},nature){
           const glow=rnd(n*31+i*7+top+u)>.42;
           fill(lit?(glow?'#d9a765':'#0c0a08'):rnd(n+i+u)>.5?'#33474e':'#4b6166',x+u,top,sx,136);
           if(!lit)fill('#c9dadc3a',x+u+6,top+6,11,104);
+        }
+        if(lit){
+          for(let u=0;u<2;u++){
+            const col=x+63*u;
+            for(let j=0;j<7;j++)fill('#39241322',col+j*8,top,4,136);
+            fill('#2b1e169b',col+3,top,8+rnd(n+i+u)*14,136);
+            fill('#382618bd',col,top+85,58,6);
+            fill('#3a281ad9',col,top+126,59,10);
+            if(rnd(n*31+i*7+top+u)>.78){
+              fill('#41291ec8',col+18,top+105,16,21);
+              for(let l=0;l<5;l++){
+                c.fillStyle='#33281ae0';c.beginPath();
+                c.ellipse(col+25+(l-2)*4,top+94+rnd(l+n)*5,3,12,(l-2)*.4,0,Math.PI*2);c.fill();
+              }
+            }
+          }
         }
         if(!lit){// 鐵窗
           c.strokeStyle='#7d8a83';c.lineWidth=3;
@@ -604,7 +681,8 @@ function build({T,scene,M,tex,inst,ribbon},nature){
     facades.push(mat);
     return mat;
   }
-  const lanterns=[];
+  const lanterns=[],pools=[],market=[];
+  let wash;
   function street(){
     const [a,b]=STREET;
     const pavement=new T.MeshLambertMaterial({map:tex(256,512,(c,w,h)=>{
@@ -625,7 +703,7 @@ function build({T,scene,M,tex,inst,ribbon},nature){
       ribbon(a,b,3,[[side*1.16,.3],[side*1.2,.47],[side*4.6,.47],[side*4.6,.1]],pavement,{u:1/3.58,v:1/6});
       ribbon(a-6,b+4,4,[[side*4,.12],[side*22,.0]],M.asphalt,{u:.2,v:.2});
     }
-    const groups=shopWords.map(()=>[]),plainWall=new T.MeshLambertMaterial({map:tex(256,256,(c,w,h)=>{
+    const shells=[],groups=shopWords.map(()=>[]),plainWall=new T.MeshLambertMaterial({map:tex(256,256,(c,w,h)=>{
       c.fillStyle='#b8b09f';c.fillRect(0,0,w,h);
       for(let i=0;i<420;i++){c.fillStyle=i%4?'#5e594a18':'#f4f0e018';c.fillRect(rnd(i+61)*w,rnd(i+7)*h,2+rnd(i)*9,5+rnd(i+8)*46);}
       for(let y=0;y<h;y+=64){c.fillStyle='#8d867455';c.fillRect(0,y,w,4);}
@@ -648,7 +726,12 @@ function build({T,scene,M,tex,inst,ribbon},nature){
       const k=Math.round(s*11)+(side>0?5:0),wide=4.8+rnd(k)*1.9,deep=9+rnd(k+1)*2.5;
       const tall=[9.7,10.6,11.3,12.4][Math.floor(rnd(k+2)*4)],front=4.25+rnd(k+3)*.25,n=count++%shopWords.length;
       if(rnd(k+6)<.055){s+=2.6;continue;}// 巷口
-      groups[n].push({s:s+wide/2,lat:side*(front+deep/2),h:tall/2+.08,sx:deep,sy:tall,sz:wide-.06,c:0xffffff});
+      // Keep party walls in one batch. A separate shop face costs one draw
+      // per design instead of rendering six material groups per house.
+      shells.push({s:s+wide/2,lat:side*(front+deep/2),h:tall/2+.08,sx:deep,sy:tall,sz:wide-.06});
+      groups[n].push({s:s+wide/2,lat:side*(front-.022),h:tall/2+.08,sx:wide-.042,sy:tall,ry:-side*Math.PI/2});
+      const warmth=.56+.35*rnd(k+107);
+      pools.push({s:s+wide*.52,lat:side*3.19,h:.497,sx:5.92,sz:wide*1.32,c:new T.Color(warmth,warmth*(n%2?.87:.64),warmth*.57)});
       const q=s+wide/2,tone=[0xa44332,0x3c6171,0x466558,0xb97b36,0x97826d,0x783937][Math.floor(rnd(k+4)*6)];
       const eave=tall*.27+.12,reach=1.08+rnd(k+38)*.52;
       awnings.push({s:q,lat:side*(front-reach/2),h:eave,sx:reach+.07,sy:.08,sz:wide-.16,c:tone,az:side*.19});
@@ -689,12 +772,19 @@ function build({T,scene,M,tex,inst,ribbon},nature){
       s+=wide;
     }
     batch(cube,cloth,awnings,470,true);
+    batch(cube,plainWall,shells,820,true);
+    const radiance=tex(96,96,(c,w,h)=>{
+      const g=c.createRadialGradient(48,48,0,48,48,48);
+      g.addColorStop(0,'#ffcd84');g.addColorStop(.46,'#feb16cb0');g.addColorStop(1,'#f3784600');
+      c.fillStyle=g;c.fillRect(0,0,w,h);
+    });
+    wash=new T.MeshBasicMaterial({map:radiance,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+    batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),wash,pools,180);
     groups.forEach((items,n)=>{
       if(!items.length)return;
       const mat=new T.MeshLambertMaterial({map:shopfront(n,false),emissiveMap:shopfront(n,true),emissive:0x000000});
       facades.push(mat);
-      const roof=new T.MeshLambertMaterial({color:0x8d897c});
-      batch(cube,[mat,mat,roof,roof,plainWall,plainWall],items,820,true);
+      batch(new T.PlaneGeometry(1,1),mat,items,620);
     });
     for(const v of signs)batch(cube,v.mat,v.items,360);
     // 橫越老街的燈串，掛在列車淨空上方。
@@ -750,6 +840,11 @@ function build({T,scene,M,tex,inst,ribbon},nature){
       }
     }
     const cloth=new T.MeshLambertMaterial();
+    cloth.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+        'totalEmissiveRadiance *= diffuseColor.rgb*(.48+.44*max(normal.y,0.)+.22*abs(normal.x));');
+    };
+    market.push(cloth);
     const shade=tex(64,64,(x,w,h)=>{
       const g=x.createRadialGradient(32,32,0,32,32,32);
       g.addColorStop(0,'#1a17188a');g.addColorStop(1,'#211e1d00');
@@ -912,7 +1007,12 @@ function build({T,scene,M,tex,inst,ribbon},nature){
     nature?.lighting(key,L);
     const on=L.lamps>.35;
     for(const mat of facades)mat.emissive.setHex(on?0xfff0d4:mat.map&&!mat.emissiveMap?0:mat.emissiveMap===mat.map?0x222222:0);
-    paper?.emissive.setHex(on?0x8c1c0c:0x1c0502);
+    paper?.emissive.setHex(on?0xff7136:0x1c0502);
+    if(wash){
+      wash.visible=L.lamps>.02;
+      wash.opacity=.33*L.lamps;
+    }
+    for(const mat of market)mat.emissive.setHex(0xb59066).multiplyScalar(L.lamps);
     release=!L.rain;
     if(skyMesh){
       const dark=key==='night'||key==='first'||key==='dawn';

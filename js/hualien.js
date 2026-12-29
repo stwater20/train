@@ -151,7 +151,9 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     night:{value:0},rain:{value:0},sunset:{value:0},veil:{value:0}
   };
   Object.assign(skyMat.uniforms,weather,{panorama:{value:map(images.sky,true)}});
-  skyMat.uniforms.panorama.value.wrapS=T.RepeatWrapping;
+  // Avoid a full-sky mip on the panorama seam in side views.
+  Object.assign(skyMat.uniforms.panorama.value,{wrapS:T.RepeatWrapping,
+    minFilter:T.LinearFilter,generateMipmaps:false,anisotropy:1});
   skyMat.fragmentShader='#define VALLEY_SKY\n'+skyFragment;
   skyMat.toneMapped=false;
   if(THSR||AL){

@@ -92,6 +92,7 @@ function showMetroLobby(){
       <div><button id="ovGo" class="action">開始駕駛</button>
       <button class="btn" id="ovRide">${liIcon('seat')}乘客視角</button><button class="btn" id="ovTour">${liIcon('tour')}自動駕駛</button>
       <button class="btn" id="ovHelp">${liIcon('help')}操作說明</button></div>
+      <p class="ride-tip">${L('選「乘客視角」就能坐著搭車，途中可拖曳看四周或換座。','Choose Passenger view to sit down. Drag to look around or tap Swap to change sides.','「乗客視点」で着席。ドラッグで見回し、「席替え」で反対側に移れます。')} <a href="${LANG_PATH[LANG]}updates/scenery/#sit">${L('座位介紹','Seat guide','座席の案内')}</a></p>
       ${zeroTrain.button()}
       <p id="cabError" role="alert" hidden></p>
       ${vehicleLinks()}

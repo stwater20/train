@@ -78,9 +78,9 @@ def main():
     live_ln = {LINE_INDEX} | {ln_path(l['slug']) for l in RAIL_LINES}
     pages.update(dict.fromkeys(live_ln, 'zh'))
     pages['/thanks/']='zh'
-    pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/'),'zh'))
+    pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/'),'zh'))
     pages.update(dict.fromkeys(japan.paths(), "zh"))
-    localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/dispatch/','/thanks/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/'))]
+    localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/dispatch/','/thanks/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/'))]
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
         pages.update({f'/{lang}'+path:lang for path in localized})

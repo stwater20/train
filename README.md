@@ -115,9 +115,12 @@
 
 從[即時地圖](https://train.sectools.tw/live/)點選已支援的班次，可選駕駛、搭乘或電影。高鐵與花東線支援已建模的南下區間，台北捷運依支援路線與行車方向開啟。帶入的是當下的推估位置與時鐘，後續採遊戲班表與可用車型，無法確認當班實際編組。這趟體驗不計成績。沿線降雨預報預設關閉，開啟後才以固定城市向 [MET Norway](https://api.met.no/doc/locationforecast/HowTO) 查詢，成功快取一小時，失敗後十五分鐘內不重試。
 
+[查看沿線更新與前後對照](https://train.sectools.tw/updates/scenery/)，可切換 18 組同地點的遊戲畫面，也可展開上一輪相簿。取景參考[品川神社](https://shinagawa-kanko.or.jp/spot/shinagawajinja/)、[關渡大橋](https://www.tylin.com.tw/ProjectPage?ID=D7AB4C3356DD3C56C299FEB3521B888F)與[沼平站](https://afrch.forest.gov.tw/AllNews/0072790)，建築位置與比例依模擬路線調整。
+
 ## 乘客視角與觀光模式
 
 - 大廳的「乘客視角」從車廂出發，「觀光模式」從車頭出發。兩者都會自動行駛、逐站開門，全程不計分。
+- 捷運和機場捷運選「乘客視角」會直接坐下。拖曳可以轉頭、抬頭或低頭，按「換座」移到另一側。從車窗或走道按「座位」可回座。[試坐松山新店線](https://train.sectools.tw/metro/drive/?line=g&start=G01&end=G03)
 - 在「列車車種」或捷運區間發車頁按「看實車」，有車內資料的車種也可按「車廂照片」。連結整理在 `js/vehicle-sources.js`，外站照片只供對照。車廂依代表性編組建模，窗距、車廂長度、座椅列數及部分設備為模擬值，改裝批次與實際編組可能不同。
 - 高鐵的「看座椅」可對照 [700T 標準車廂](https://commons.wikimedia.org/wiki/File:THSR_700T_seat_2nd.jpg)和 [N700ST 標準車廂](https://www.thsrc.com.tw/event/thsr20/n700st/img/photo/p3.jpg)的椅布、頭靠與扶手。新幹線、EMU3000、機捷直達車和京急 2100 形也有座椅視角。
 - 在車廂可用滑鼠或手指左右拖曳。轉向走道能看到隨加減速擺動的吊環和下一站顯示板。停站時點「左門」或「右門」可轉向月台。車廂和月台不顯示乘客模型。載客人數仍用於模擬加速度和停站時間。

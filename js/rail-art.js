@@ -114,7 +114,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       if(ROUTE.key==='keikyu'&&(s>1420&&s<1460||s>3500&&s<3560||d<25&&s>515&&s<870))continue;
       if(coastArt?.blocked(s,offset))continue;
       if(JP&&((side<0&&s>480&&s<900&&d>48)||(side<0&&s>1460&&s<2640&&d>35)||s>3070&&d<18))continue;
-      if(TS&&side<0&&s>2820&&d>55)continue;
+      if(TS&&side<0&&s>2820&&d>(s>3100?12:55))continue;
       if(valley&&s>8750&&s<15100&&side<0&&d>=64&&d<96)continue;
       if(tokyoArt){
         if(ROUTE.key==='chuo'&&((offset>0&&((s>1980&&s<3620&&d<62)||(s>4340&&s<6290&&d<88)))||
@@ -124,11 +124,13 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       }
       const width=PINGXI?clamp(size*.62,5.2,9.5):clamp(size*(BULLET?1.32:KY||KK?1.14:.92),6,BULLET?42:21);
       const depth=Math.min(width+2,BULLET?30:PINGXI?9.5:JP||KK?11:17);
+      if(tokyoArt?.reserved(s,offset,width,depth))continue;
       if(KY&&s<3020&&Math.abs(offset+49)<12+width/2)continue;
       if(AP&&s<1750&&Math.abs(offset-freeway(s))<13+width/2)continue;
       if(d-width*.5<(atStation(s)?19:PINGXI?8.5:side>0&&ROUTE.double?10:6))continue;
       if(BULLET&&side<0&&d-width*.5<15||TS&&side>0&&d<27)continue;
       const x=offset, sink=PINGXI?3:0, ground=PINGXI?(valleyArt?.groundAt(s,x)??0)-.2:valley&&s>=16220?-7:HANEDA?-12-elevAt(s):KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
+      tokyoArt?.parcel(s,x,ground,width,depth,k);
       const h=Math.max(3.6,city?city.heightAt(s,x,height):PINGXI?3.7+rnd(k+17)*(s>11150&&s<11520?6.6:3.2):height),top=ground+h;
       const glass=height>32&&(KK||AP||KY)&&rnd(k)>.36;
       const floors=h<7?2:h<13?3:h<22?5:h<37?9:h<62?15:24;
@@ -224,7 +226,9 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
         if(rnd(seed+1)<.6)box(z,x-side*.51,h+2.49,.1,.57,sz*.098,paint);
       }
       box(s,x,h+sy-.08,1.28,.21,sz+.55,0x334048);
-      box(s,x,h+sy*.58,.95,.17,sz*.88,0x4c473d);
+      // In Koshigoe the fascia sits on the 3.35 m posts regardless of roof height.
+      const shopStreet=JP&&ROUTE.street&&s>=ROUTE.street.s&&s<ROUTE.street.e;
+      box(s,x,h+(shopStreet?3.35:sy*.58),.95,.17,sz*.88,0x4c473d);
       for(const dz of [-3,3])box(s+dz,x,h+1.68,.17,3.35,.17,0x5d493d);
       if(rnd(seed+3)<.43){
         const name=shopSigns[Math.floor(rnd(seed+5)*shopSigns.length)];
@@ -684,31 +688,160 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
   }
   function forestLine(){
     // 沼平是經過點，沿用原本祝山觀日列車的停靠模式。
+    const beams=[];
+    const timber=(s,lat,h,sx,sy,sz,c,az=0)=>beams.push({s,lat,h,sx,sy,sz,c,az});
     for(let s=655;s<810;s+=5){
-      box(s,-5.6,.59,6.9,1.15,5.09,0x776048);
-      box(s,-2.28,1.18,.17,.08,5.07,0xfac956);
-      box(s,-6.1,4.68,7,.29,5.09,0x39271b);
-      box(s,-5.66,2.82,.34,3.48,.34,0x57321d);
-      box(s,-2.63,4.57,.11,.3,5.08,0x87603d);
-      box(s,-5.66,1.3,.46,.38,.45,0x525954);
-      box(s,-5.66,4.3,5.9,.18,.23,0x795033);
-      for(const d of [-1,1])box(s,-5.66+d*.72,3.92,1.75,.15,.21,0x503624,d*.56);
-      if(s%10===0)lamp(s,-4.2,4.18,.16,.08,1.16,0xffdda7);
+      if(BLOCK){
+        timber(s,-5.6,.59,6.9,1.15,5.09,0x776048);
+        timber(s,-2.28,1.18,.17,.08,5.07,0xfac956);
+      }
+      timber(s,-6.1,4.68,7,.29,5.09,0x39271b);
+      timber(s,-5.66,2.82,.34,3.48,.34,0x57321d);
+      timber(s,-2.63,4.57,.11,.3,5.08,0x87603d);
+      timber(s,-5.66,1.3,.46,.38,.45,0x525954);
+      timber(s,-5.66,4.3,5.9,.18,.23,0x795033);
+      for(const d of [-1,1])timber(s,-5.66+d*.72,3.92,1.75,.15,.21,0x503624,d*.56);
+      if(BLOCK&&s%10===0)lamp(s,-4.2,4.18,.16,.08,1.16,0xffdda7);
       if(s%15===0){
-        box(s+2.5,-6.4,1.66,.52,.08,2.94,0x986640);
-        box(s+2.5,-6.61,1.94,.08,.41,2.94,0x8c5438);
-        for(const z of [1.4,3.6])box(s+z,-6.4,1.42,.49,.47,.11,0x46332b);
+        timber(s+2.5,-6.4,1.66,.52,.08,2.94,0x986640);
+        timber(s+2.5,-6.61,1.94,.08,.41,2.94,0x8c5438);
+        for(const z of [1.4,3.6])timber(s+z,-6.4,1.42,.49,.47,.11,0x46332b);
       }
     }
-    const board=new T.Mesh(new T.PlaneGeometry(4,1.15),new T.MeshBasicMaterial({map:tex(512,148,x=>{
-      x.fillStyle='#402518';x.fillRect(0,0,512,148);
-      x.fillStyle='#ffeac6';x.textAlign='center';x.font='bold 74px serif';x.fillText('沼　平',256,83);
-      x.font='bold 32px serif';x.fillText('Zhaoping',256,129);
-    })}));
-    place(board,740,-4.7,3.06,.4);scene.add(board);
+    // Stone plinth and timber bays at Zhaoping, built on the curve.
+    // https://afrch.forest.gov.tw/AllNews/0072790
+    const signMap=tex(768,220,(c,w,h)=>{
+      c.fillStyle='#512f1d';c.fillRect(0,0,w,h);
+      for(let i=0;i<300;i++){
+        c.fillStyle=i%3?'#341a102b':'#df915320';
+        c.fillRect(w*rnd(i),h*rnd(i+341),w*rnd(i+13)*.49,1+rnd(i+22)*3);
+      }
+      c.strokeStyle='#d49a56';c.lineWidth=6;c.strokeRect(5,5,w-10,h-10);
+      c.fillStyle='#fff0c5';c.textAlign='center';c.font='bold 114px serif';c.fillText('沼　平',w/2,126);
+      c.font='bold 47px serif';c.fillText('Zhaoping',w/2,193);
+      for(const x of [22,w-22])for(const y of [23,h-23]){
+        c.fillStyle='#be9d6b';c.beginPath();c.arc(x,y,6,0,2*Math.PI);c.fill();
+      }
+    });
+    const signMaterial=new T.MeshBasicMaterial({map:signMap});
+    const signs=[{s:677,lat:-4.48,h:3.41,sx:3.2,sy:.902},{s:751,lat:-4.48,h:3.41,sx:3.2,sy:.902}];
+    for(const s of [697.5,732.5,777.5]){
+      signs.push({s,lat:-7.72,h:3.09,ry:Math.PI/2,sx:3.42,sy:.967});
+      for(const d of [-1,1])timber(s+1.3*d,-7.96,2.11,.15,1.96,.16,0x443225);
+    }
+    batch(new T.PlaneGeometry(),signMaterial,signs,200);
+    for(const s of [677,751])for(const d of [-1,1])timber(s,-4.48+1.16*d,4.2,.036,.71,.04,0x272721);
+    if(!BLOCK){
+      const wallMap=lit=>tex(512,512,(c,w,h)=>{
+        const rect=(color,x,y,dx,dy)=>{c.fillStyle=color;c.fillRect(x,y,dx,dy);};
+        rect(lit?'#38261b':'#4e3729',0,0,w,h);
+        if(!lit){
+          for(let i=0;i<32;i++){
+            rect(['#945f38','#805336','#a57246','#b7804a'][i%4],i*16,0,14,h);
+            for(let j=0;j<20;j++)rect('#411e122c',16*i+12*rnd(i*21+j),rnd(i+j)*h,2,37);
+          }
+          rect('#544e42',0,340,w,172);
+          for(let i=0;i<7;i++)for(let j=0;j<9;j++){
+            const k=i*17+j;
+            rect(['#695b50','#82796b','#9a8c73','#787363'][Math.floor(4*rnd(k+1))],j*65-(i%2)*32,344+i*25,62,22);
+          }
+        }
+        for(let i=0;i<6;i++){
+          const x=28+77*i;
+          const tint=c.createLinearGradient(x,65,x+38,320);
+          tint.addColorStop(0,lit?'#ffe7bc':'#799291');tint.addColorStop(.48,lit?'#d5a16a':'#43534a');
+          tint.addColorStop(1,lit?'#935c36':'#172b2e');
+          rect(lit?'#090603':'#533522',x-7,46,77,291);
+          rect(tint,x,54,63,257);
+          const trim=lit?'#402919':'#74462a';
+          rect(trim,x,116,65,7);rect(trim,x,235,65,6);rect(trim,x+29,55,5,256);
+          for(let j=0;j<4;j++)rect(lit?'#80583e36':'#dfece75d',x+6+j*14,56,3,251);
+          if(i%3===1)rect(lit?'#423524':'#2f382b',x,279,63,32);
+        }
+      });
+      const wall=new T.MeshLambertMaterial({map:wallMap(false),emissiveMap:wallMap(true),emissive:0});
+      facades.set('zhaoping',wall);
+      const windows=[],footlights=[];
+      for(let i=0;i<30;i++){
+        const q=657.5+i*5;
+        if(i>4&&i<24){
+          timber(q,-12.2,3.2,6.1,6.4,5.24,0x493529);
+          windows.push({s:q,lat:-9.096,h:3.52,sx:5.16,sy:4.82,ry:Math.PI/2});
+          timber(q,-9.18,6.02,.36,.17,5.42,0x36241f);
+          timber(q,-9.11,3.59,.36,5.36,.24,0x754421);
+          for(const d of [-1,1])timber(q,-12.04+d*1.95,6.56,4.25,.32,5.72,0x34362b,-d*.31);
+          timber(q,-12.04,7.22,.32,.34,5.58,0x373329);
+        }
+        timber(q,-2.67,4.47,.16,.091,5.14,0xb88e5f);
+        for(const lat of [-3.76,-6.84])timber(q,lat,4.45,.13,.16,5.21,0x855633);
+        footlights.push({s:q,lat:-5.24,h:1.208,sx:6.42,sz:8.26});
+        lamp(q,-4.35,4.12,.19,.09,1.85,0xffce8b);
+        timber(q,-4.36,4.23,.29,.16,1.97,0x714934);
+        for(const d of [-1,1])timber(q+d*.62,-4.36,4.37,.06,.23,.055,0x443c32);
+      }
+      // A single profiled deck avoids steps and gaps on the rising curve.
+      const planks=tex(768,512,(c,w,h)=>{
+        c.fillStyle='#544337';c.fillRect(0,0,w,h);
+        for(let i=0;i<40;i++){
+          const left=19.2*i;
+          c.fillStyle=['#ac865c','#99724b','#bf9467','#a37b56'][i%4];
+          c.fillRect(left,0,18,h);
+          for(let j=0;j<35;j++){
+            const k=i*40+j;
+            c.fillStyle=j%3?'#3f251819':'#ffe2a22e';
+            c.fillRect(left+17*rnd(k),h*rnd(k+75),1,12+124*rnd(k+82));
+          }
+          for(const y of [14,242,270,498]){
+            c.fillStyle='#58402b';c.fillRect(left+7,y,3,3);
+          }
+        }
+        c.fillStyle='#f4c360';c.fillRect(w-28,0,24,h);
+      },true);
+      const floor=new T.MeshLambertMaterial({map:planks,emissiveMap:planks,emissiveIntensity:.29});
+      facades.set('zhaoping-floor',floor);
+      ribbon(652.5,807.5,1,[[-9.1,1.19],[-2.15,1.19]],floor,{u:1/6.95,v:.21});
+      ribbon(652.5,807.5,1,[[-9.1,-.4],[-9.1,1.18],[-2.15,1.18],[-2.15,-.4]],M.concrete,{caps:true});
+      const amber=tex(96,96,c=>{
+        const g=c.createRadialGradient(48,48,1,48,48,48);
+        g.addColorStop(0,'#ffce8eed');g.addColorStop(.6,'#f69b5945');g.addColorStop(1,'#d4844800');
+        c.fillStyle=g;c.fillRect(0,0,96,96);
+      });
+      batch(new T.PlaneGeometry().rotateX(-Math.PI/2),new T.MeshBasicMaterial({
+        map:amber,transparent:true,opacity:.31,depthWrite:false,blending:T.AdditiveBlending
+      }),footlights,185);
+      batch(new T.PlaneGeometry(),wall,windows,300);
+    }
+    const cedar=new T.MeshLambertMaterial();
+    // Bounce the warm under-eave light off each piece of timber, preserving
+    // the stain and the shadowed sides of the posts at dawn.
+    cedar.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+        'totalEmissiveRadiance *= diffuseColor.rgb*(.31+.4*abs(normal.y)+.22*abs(normal.z));');
+    };
+    facades.set('zhaoping-timber',cedar);
+    batch(cube,cedar,beams,415,true);
     const ferns=[],rocks=[];
+    const retaining=BLOCK?null:new T.MeshLambertMaterial({map:tex(256,768,(c,w,h)=>{
+      c.fillStyle='#303a2e';c.fillRect(0,0,w,h);
+      for(let i=0;i<6;i++)for(let j=-1;j<12;j++){
+        const k=i*17+j,y=(j+i%2*.5)*64;
+        c.fillStyle=['#646656','#686c62','#727363','#757468','#505e47'][Math.floor(rnd(k)*5)];
+        c.fillRect(i*w/6+1,y+1,w/6-3,61);
+        c.fillStyle='#bac49355';c.fillRect(i*w/6+1,y+1,2.5,60);
+      }
+      for(let i=0;i<3400;i++){
+        c.fillStyle=['#25312736','#c8c5a733','#5270356e'][i%3];
+        c.fillRect(w*rnd(i),h*rnd(i+311),1+rnd(i+3)*4,1+rnd(i+7)*9);
+      }
+    },true)});
+    let wallStart=null;
+    const endWall=s=>{
+      if(wallStart===null)return;
+      ribbon(wallStart,s,1.5,[[-4.1,-.26],[-4.1,1.29],[-3.38,1.29],[-3.38,-.26]],retaining,{u:.32,v:1/7,caps:true});
+      wallStart=null;
+    };
     for(let s=26;s<END;s+=3){
-      if(atStation(s)||crossing(s)||s>630&&s<830)continue;
+      if(atStation(s)||crossing(s)||s>630&&s<830){endWall(s-1.5);continue;}
       const x=-4.6-rnd(s)*2;
       const y=terrainH(s,x);
       if(BLOCK||rnd(s+18)>.65)shrub(s,x,y,.9,.42+rnd(s+3)*1.3,s);
@@ -725,7 +858,10 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
           }
         }
       }
-      if(Math.abs(kAt(s))>.002){
+      if(!BLOCK){
+        if(Math.abs(kAt(s))>.002)wallStart??=s-1.5;
+        else endWall(s-1.5);
+      }else if(Math.abs(kAt(s))>.002){
         box(s,-3.75,.39,.74,1.62,3.12,0x454e40);
         box(s,-3.75,1.23,.81,.11,3.13,0x6e7357);
       }
@@ -736,6 +872,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
         if(s%12===2)box(s,3.16,.87,.13,.05,.18,0xd9be80);
       }
     }
+    endWall(END);
     if(BLOCK)return;
     const fronds=tex(320,256,(x,w,h)=>{
       x.lineCap='round';
@@ -847,6 +984,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       }else if(valleyArt)valleyArt.street(s,side,near,outer,box);
       else box(s+9,side*(near+outer)*.5,base-.078,outer-near,.22,18.2,0x787a74);
       if(atStation(s)||crossing(s)||KK&&s<490||KY||AP)continue;
+      // Leave the shared street's shop entrances open along both sidewalks.
+      if(JP&&coastArt&&ROUTE.street&&s+18>ROUTE.street.s&&s<ROUTE.street.e)continue;
       const x=side*(near-1.5);
       if(JP||valley){
         box(s+9,x,base+.51,.26,1.05,18.13,0x777871);
@@ -894,7 +1033,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
           box(z,x,9.55,.24,1.25,.21,tone);
         }
       }
-      for(const x of [-14,16])box(s,x,1.2,1.46,15.9,depth*.81,0xaaa99a);
+      const supports=tokyoArt?(loop?[-14,17.72]:[-17.33,s<6300?9.03:21.3]):[-14,16];
+      for(const x of supports)box(s,x,1.2,1.46,15.9,depth*.81,0xaaa99a);
       if(rail){
         for(let x=-41;x<=46;x+=21){
           box(s,x,13.35,.21,6.6,.24,0x516062);
@@ -970,7 +1110,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
   function tokyo(a,b){
     tokyoArt?.alongLine(a,b,box,lamp,atStation,batch);
     // Paving blocks and lane markings break up the view down from the viaduct.
-    const blocks=tex(512,512,(x,w,h)=>{
+    const blocks=tokyoArt?.paving()||tex(512,512,(x,w,h)=>{
       x.fillStyle='#49545b';x.fillRect(0,0,w,h);
       for(let i=0;i<4;i++)for(let j=0;j<4;j++){
         const u=i*128,v=j*128;
@@ -1008,8 +1148,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     if(JR_CITY){commuter(a,b);return;}
     // Utility masts, fencing and the narrow service road under the city viaduct.
     const edge=HANEDA?1120:b,y=HANEDA?-12:-8;
-    ribbon(a,edge,4,[[-15,y+.15],[-6,y+.15]],M.road,{u:1/9,v:1/12});
-    for(let s=a;s<edge;s+=17){
+    if(!tokyoArt)ribbon(a,edge,4,[[-15,y+.15],[-6,y+.15]],M.road,{u:1/9,v:1/12});
+    for(let s=a;!tokyoArt&&s<edge;s+=17){
       if(atStation(s))continue;
       box(s,-5.2,y+4,.26,8,.26,0x626e73);
       box(s,-6.51,y+8,2.82,.14,.19,0x47545a);

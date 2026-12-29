@@ -1,14 +1,14 @@
 /* 湘南海岸、東京灣與北品川。所有近景依軌道里程建立，沿用行車與相機座標。 */
 import {kasaiWheel,kasaiGarden,regatta} from './bay-landmarks.js?v=2026122901';
-import {prepare as loadCity} from './tokyo-scene.js?v=2026122901';
-import {skyFragment,weatherGLSL,tracksidePlants,paintBallast} from './hualien.js?v=2026122802';
+import {prepare as loadCity} from './tokyo-scene.js?v=2026122902';
+import {skyFragment,weatherGLSL,tracksidePlants,paintBallast} from './hualien.js?v=2026122902';
 
 export async function prepare(){
   const city=loadCity({skyURL:JP?new URL('../art/hualien/sky.webp',import.meta.url):undefined});
   const verge=JP?new Image():null;
   if(verge)verge.src=new URL('../art/hualien/verge.webp',import.meta.url);
-  const [create]=await Promise.all([city,verge?.decode()]);
-  return context=>build(context,create(context),verge);
+  const [create,district]=await Promise.all([city,KY?import('./keiyo-water.js?v=2026122902'):JP?import('./koshigoe.js?v=2026122902'):import('./shinagawa.js?v=2026122902'),verge?.decode()]);
+  return context=>build(context,create(context),verge,district);
 }
 
 // Ripples stay in world space as the camera turns. Fade the small flecks before
@@ -64,7 +64,7 @@ const waterFragment=weatherGLSL+`
   }
 `;
 
-function build({T,scene,M,tex,ribbon,skyMat},city,verge){
+function build({T,scene,M,tex,ribbon,skyMat},city,verge,district){
   const u=skyMat.uniforms;
   const uniforms={time:u.clockSec,night:u.dark,sunset:u.evening,rain:u.clouds,veil:{value:0},
     air:u.air,sunDir:u.sunDir};
@@ -361,7 +361,7 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
   function blocked(s,x){
     if(JP)return x<0&&(s>466&&s<915||s>1417&&s<2644||x<15-shoreWidth(s));
     if(KY)return x>408||Math.abs(s-965)<230||Math.abs(s-2440)<134;
-    return s<314&&x>5&&x<53||Math.abs(s-1440)<22||Math.abs(s-3545)<13;
+    return x>0&&x<114&&Math.abs(s-1170)<80||s<314&&x>5&&x<53||Math.abs(s-1440)<22||Math.abs(s-3545)<13;
   }
   function heightAt(s,x,h){
     if(JP)return Math.min(h,Math.abs(x)<45?7.5:14.5);
@@ -554,6 +554,7 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
   }
   function coast({box,lamp,batch,atStation,crossing}){
     kamakura(box,batch);
+    district.koshigoe({T,scene,tex,box,lamp,batch,city,ribbon,vehicle});
     fleet=regatta(T,scene);
     hydrangeas(batch,atStation,crossing);
     // Crossing on Route 134, leave both the sidewalk and the rail side open.
@@ -618,6 +619,7 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
     }
   }
   function bayside({box,lamp,batch}){
+    district.bayBanks({T,scene,box,lamp,batch,city,sea});
     const blocks=[];
     // Break the silhouette on the inland bank. Keep the park side open to the wheel.
     for(const [s0,s1] of [[220,686],[1240,2110],[2604,2760],[3310,3820],[4130,5050]]){
@@ -664,7 +666,8 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge){
       for(let i=0;i<12;i++)box(s+i*5-26,x-54,-9,12,6,4.77,[0x864549,0xa7865b,0x346679][i%3]);
     }
   }
-  function shinagawa({box,atStation,crossing,batch}){
+  function shinagawa({box,lamp,atStation,crossing,batch}){
+    district.shrine({T,tex,box,lamp,batch,city});
     const lots=[];
     for(let s=22;s<END-20;s+=19)for(const d of [-1,1]){
       if(blocked(s,d*20)||s>500&&s<887)continue;

@@ -14,6 +14,7 @@ from metro import build_metro, brand, GUIDE
 from live_page import live_page
 import rail_pages
 import greetings
+import scenery_update
 import japan
 import japan_collection
 import photo_credits
@@ -28,7 +29,7 @@ HTML_LANG = {'zh': 'zh-Hant', 'en': 'en', 'ja': 'ja'}
 OG_LOCALE = {'zh': 'zh_TW', 'en': 'en_US', 'ja': 'ja_JP'}
 OG_IMAGE = SITE + '/og.jpg'
 GITHUB = 'https://github.com/stwater20/train'
-SIM_UPDATED = '2026-12-23'  # Last substantive simulator/content change, not the build date.
+SIM_UPDATED = scenery_update.DATE  # Last substantive simulator/content change, not the build date.
 RAIL_MAP_VERSION = '2026122301'  # js/rail-map/ 的快取版本
 DATE_PUBLISHED = '2026-10-23'   # 第一個 commit 的日期
 # Google AdSense
@@ -343,6 +344,7 @@ def page_path(lang, route=None):
 def nav_html(lang, route=None):
     items = ''.join(f'<li><a href="{page_path(lang, r)}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{rail_guides.label(slug,lang)}</a></li>' for slug in rail_guides.TITLES)
+    items+=f'<li><a href="{page_path(lang)}updates/scenery/">{scenery_update.TITLE[["zh","en","ja"].index(lang)]}</a></li>'
     items+=f'<li><a href="{page_path(lang)}greetings/">{greetings.label(lang)}</a></li>'
     jp_title={'zh':'日本鐵道路網','en':'Japan rail map','ja':'日本の鉄道路線図'}[lang]
     items+=f'<li><a href="{page_path(lang)}japan/">{jp_title}</a></li>'
@@ -660,6 +662,7 @@ def main():
     urls += japan_collection.generate(ROOT,SITE)
     urls += rail_guides.generate(ROOT,SITE,ROUTE_TEXT)
     urls += greetings.generate(ROOT,SITE)
+    urls += scenery_update.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(

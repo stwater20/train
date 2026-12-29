@@ -1,6 +1,6 @@
 /* 淡水、機捷與捷運導覽的戶外景觀，共用花東線的天空、山林和光色。
    物件一律沿列車里程定位，分段可見性由 render3d / metroVisibility 管理。 */
-import {skyFragment, weatherGLSL, hillside} from './hualien.js?v=2026122802';
+import {skyFragment, weatherGLSL, hillside} from './hualien.js?v=2026122902';
 
 export async function prepare(){
   if(ROUTE.metro&&STATIONS.every(st=>st.underground))return null;
@@ -28,7 +28,12 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
     time:{value:0},sunDir:skyMat.uniforms.sunDir,air:{value:new T.Vector3()},
     night:{value:0},rain:{value:0},sunset:{value:0},veil:{value:0}
   };
+  const lamps=[],details=[];
+  let pathLights;
+  const bridgeAxis={value:new T.Vector4()};
   function lighting(key,L){
+    for(const [mat,color,amount] of lamps)mat.emissive.setHex(color).multiplyScalar(amount*L.lamps);
+    if(pathLights){pathLights.visible=L.lamps>.01;pathLights.opacity=.37*L.lamps;}
     const sunrise=key==='first'||key==='dawn';
     weather.night.value=key==='night'?1:sunrise?1-dawnK():0;
     weather.sunset.value=key==='dusk'?1:key==='golden'?.46:sunrise?.66:0;
@@ -39,6 +44,7 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
   }
   const panorama=map(images.sky,true),forest=map(images.forest,true),rice=map(images.rice,true);
   panorama.value.wrapS=T.RepeatWrapping;
+  panorama.value.generateMipmaps=false;panorama.value.minFilter=T.LinearFilter;panorama.value.anisotropy=1;
   Object.assign(skyMat.uniforms,weather,{panorama});
   skyMat.fragmentShader='#define VALLEY_SKY\n'+skyFragment;
   skyMat.toneMapped=false;
@@ -61,6 +67,105 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
         #include <encodings_fragment>
       }`
   });
+
+  // Keep the long spans in one coordinate frame, independent of track curves.
+  // All parts with the same lighting share one draw. Lamps use the route clock.
+  function landmark(s,x,y,yaw,range){
+    const group=new T.Group();
+    place(group,s,x,y,yaw);
+    scene.add(group);
+    details.push({s,range,group});
+    const unit=new T.BoxGeometry(1,1,1),obj=new T.Object3D();
+    function parts(list,glow=0,brightness=1){
+      if(!list.length)return;
+      const mat=new T.MeshLambertMaterial({fog:!AP||brightness<1.8});
+      if(glow)lamps.push([mat,glow,brightness]);
+      const mesh=new T.InstancedMesh(unit,mat,list.length);
+      for(let i=0;i<list.length;i++){
+        const [x,y,z,w,h,d,c,a=0,b=0]=list[i];
+        obj.position.set(x,y,z);obj.rotation.set(0,b,a);obj.scale.set(w,h,d);obj.updateMatrix();
+        mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,new T.Color(c));
+      }
+      group.add(mesh);
+    }
+    return {group,parts};
+  }
+
+  // 關渡大橋的五孔跨距與橋寬依設計顧問的資料。引橋坡度、方位和燈光配合遊戲地形。
+  // https://www.tylin.com.tw/ProjectPage?ID=D7AB4C3356DD3C56C299FEB3521B888F
+  function guandu(){
+    const {group,parts}=landmark(3100,-33,0,.12,2380);
+    group.name='guandu-bridge';
+    const axis=group.rotation.y;
+    bridgeAxis.value.set(group.position.x,group.position.z,-Math.cos(axis),Math.sin(axis));
+    const stone=[],steel=[],lights=[],fixtures=[],edge=8.68,road=17.5;
+    // Local negative X runs towards Bali. Positive Y is height above the river.
+    const beam=(list,x1,y1,x2,y2,z,h,w,c)=>{
+      const a=Math.atan2(y1-y2,x2-x1);
+      list.push([-(x1+x2)/2,(y1+y2)/2,z,Math.hypot(x1-x2,y1-y2)+.05,h,w,c,a]);
+    };
+    function pier(x,h,d){
+      stone.push([-x,h*.5-2.2,0,d,h+1,11.4,0x9d9589],[-x,h-2.62,0,d+.9,1.92,17.6,0xc9bfa9],
+        [-x,1.2,0,d+2,4.4,d>5?20:14,0x706d67]);
+    }
+    const start=193,end=start+539,far=1178;
+    // The short approach lands on the raised bank, beside the bike path.
+    stone.push([3,-.54,0,17,1.57,83,0x776c5a],[3,.27,0,15.2,.14,83,0x5f6366]);
+    for(let j=-18;j<=18;j+=4)stone.push([3,.36,j*2,.13,.044,4,0xdcb546]);
+    for(const [a,b,h,k,n] of [[0,start,.3,road,5],[start,end,road,road,19],[end,far,road,1,14]]){
+      const ramp=a!==start;
+      beam(stone,a,h-.96,b,k-.96,0,1.88,19,0xc2bcae);
+      beam(stone,a,h,b,k,0,.16,18,0x515661);
+      for(const side of [-1,1]){
+        const z=side*9.24;
+        beam(stone,a,h+.42,b,k+.42,z,.95,.63,0xd5d0bf);
+        beam(steel,a,h-1.14,b,k-1.14,z,1.49,.43,ramp?0x8a6547:0xb22c13);
+        beam(lights,a,h+.15,b,k+.15,z+side*.37,.17,.13,0xf89953);
+        for(let j=0;j<n;j++){
+          const t=(j+.5)/n,x=a+(b-a)*t,y=h+(k-h)*t;
+          stone.push([-x,y+4.2,z,.18,8.4,.18,0x505e61],[-x,y+8.36,z-side*.81,.18,.18,1.77,0x647077]);
+          fixtures.push([-x,y+8.24,z-side*1.71,.63,.53,.94,0xfff2bf]);
+        }
+      }
+      if(ramp)for(let j=1;j<n;j++)pier(a+(b-a)*j/n,h+(k-h)*j/n,3.36);
+      for(let j=0;j<n;j++){
+        for(const d of [-1,1]){
+          const t=(j+.1+.68*rnd(93*j+d+a))/n,x=a+(b-a)*t,y=h+(k-h)*t;
+          if(rnd(j+d+b)<.58)continue;
+          const z=d*(2.45+3*rnd(a+j+1));
+          const paint=[0xf3f0e3,0x9a4123,0xe7bb48,0x637384,0x264966][j%5];
+          stone.push([-x,y+.66,z,4.32,.93,1.82,paint],[-x-.06,y+1.34,z,2.43,.61,1.68,0x466579],
+            [-x-.06,y+1.69,z,2.36,.08,1.68,paint]);
+          fixtures.push([-x+d*2.17,y+.69,z,.16,.32,1.56,d>0?0xf2efd1:0xb02b15]);
+        }
+      }
+    }
+    let a=start;
+    pier(a,road,6);
+    for(const width of [44,143,165,143,44]){
+      const short=width===44,center=width===165;
+      const n=short?8:center?32:28;
+      const top=t=>short?4+(road-4)*Math.pow(a===start?1-t:t,1.6):4+(center?42:35)*4*t*(1-t);
+      for(let i=0;i<n;i++){
+        const x=a+width*i/n,y=top(i/n),next=a+width*(i+1)/n,ny=top((i+1)/n);
+        for(const side of [-1,1]){
+          const z=edge*side;
+          beam(steel,x,y,next,ny,z,1.87,1.6,0xc83515);
+          beam(lights,x,y+.6,next,ny+.6,z+side*.84,.26,.18,0xf25b2e);
+          if(i%2===1&&Math.abs(y-road)>1.2){
+            steel.push([-x,(y+road)/2,z,y>road?.22:.89,Math.abs(y-road),.48,0xc7371c]);
+          }
+        }
+        if(y>road+6&&i%2===0){
+          steel.push([-x,y,0,.86,.88,17,0xba3719]);
+          if(i>0)steel.push([-x+width/n,y,0,.43,.43,20,0xa02918,0,(i%4===0?1:-1)*.53]);
+        }
+      }
+      a+=width;
+      pier(a,road,6);
+    }
+    parts(stone);parts(steel,0xa6250b,.46);parts(lights,0xff6628,.91);parts(fixtures,0xffdfa1,1.85);
+  }
 
   // 觀音山的三段稜線及大屯山系沿用沿線地標的位置，坡面以放射狀的支稜、溝谷分割。
   function ridges(){
@@ -91,26 +196,13 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
     g.setIndex(idx);g.computeVertexNormals();
     scene.add(new T.Mesh(g,hills));
 
-    // 把既有關渡大橋主跨接回兩岸。橋面在同一個里程的橫軸上，與軌道轉彎無關。
-    const approaches=[];
-    for(const [start,end] of [[-300,-18],[-980,-1270]]){
-      const run=end-start,lat=(start+end)/2,az=Math.atan(-12/run);
-      approaches.push({s:3150,lat,h:6,sx:Math.hypot(run,12)+1,sy:1.45,sz:18,c:0xbcb8af,az});
-      for(const side of [-1,1]){
-        approaches.push({s:3150+side*8.65,lat,h:7.07,sx:Math.hypot(run,12),sy:.82,sz:.54,c:0x9a9e96,az});
-      }
-      for(let i=0;i<7;i++){
-        const t=(i+.5)/7,h=(1-t)*12;
-        approaches.push({s:3150,lat:start+run*t,h:h*.5-.55,sx:3.1,sy:h+.68,sz:5.3,c:0x969a92});
-      }
-    }
-    inst(new T.BoxGeometry(1,1,1),new T.MeshLambertMaterial(),approaches);
+    guandu();
   }
 
   // 河面遠處映入天光，近岸水色轉深。擾動取樣世界座標，切換到側窗也不會跟著鏡頭游移。
   function surface(glsl){
     return new T.ShaderMaterial({
-      uniforms:{...weather,panorama,forest,rice},side:T.DoubleSide,toneMapped:false,
+      uniforms:{...weather,panorama,forest,rice,bridgeAxis},side:T.DoubleSide,toneMapped:false,
       vertexShader:`varying vec3 p,n;
         void main(){p=position;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
       fragmentShader:weatherGLSL+`
@@ -119,12 +211,31 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
         void main(){
           float d=length(p-cameraPosition);
           float haze=smoothstep(45.,mix(mix(1660.,730.,rain),260.,veil),d);
-          gl_FragColor=outputColor(mix(lightAt(tone(d)),air,haze));
+          vec3 lit=lightAt(tone(d));
+          #ifdef RIVER
+            lit+=spill(d);
+          #endif
+          gl_FragColor=outputColor(mix(lit,air,haze));
           #include <encodings_fragment>
         }`
     });
   }
   const water=surface(`
+    #define RIVER
+    uniform vec4 bridgeAxis;
+    vec3 spill(float d){
+      vec2 v=p.xz-bridgeAxis.xy,axis=bridgeAxis.zw;
+      if(dot(axis,axis)<.5)return vec3(0.);
+      float x=dot(axis,v),z=dot(vec2(-axis.y,axis.x),v);
+      float t=mod(time,1024.);
+      float wave=valueNoise(vec2(x*.19,z*.94+t*.61));
+      float run=abs(z+4.*wave);
+      float band=1.-smoothstep(0.,76.,run);
+      float land=smoothstep(0.,100.,x)*(1.-smoothstep(837.,1160.,x));
+      float point=pow(.5+.5*cos(.222*x+wave*3.),6.);
+      return (night+.47*sunset)*land*band*wave*
+        (vec3(.51,.149,.054)+vec3(.83,.53,.29)*point);
+    }
     vec3 tone(float d){
       vec3 dir=normalize(p-cameraPosition);
       vec2 q=vec2(p.x*.46+p.z*.18,p.z*1.2-p.x*.66);
@@ -267,6 +378,38 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
       box(s,-12.66,5.1,1.17,.114,.13,0x445254);
       lamp(s,-12.26,4.98,.69,.095,.21,0xffe3a5);
     }
+    // Low mudflat islands leave the view to the arches open above the reeds.
+    const flats=[],stone=[];
+    for(let j=0;j<67;j++){
+      const s=2718+j*5.3;
+      const lat=-49-5*Math.sin(s*.048);
+      flats.push({s,lat,h:.028,sx:11+rnd(j)*7,sy:.22+rnd(j+15)*.31,sz:5.5,
+        c:[0x7a9241,0x77914e,0x95a153,0x638553][j%4]});
+      for(let k=0;k<4;k++){
+        const s0=s+k*1.32;
+        reeds(s0,lat+9*rnd(j+k),.2,1.12+rnd(s0)*.85,j*4+k);
+        reeds(s0,-23+rnd(s0+18)*4,.06,.94+rnd(s0+3)*.68,j*9+k);
+      }
+      if(rnd(s)>.69)tree(s,lat-8,.05,1.84+rnd(s+31)*1.63,s+220);
+    }
+    for(let s=3172;s<5130;s+=4.7)for(let j=0;j<2;j++){
+      const k=s+j;
+      const x=-20.3-1.25*Math.sin(.06*s)-j*1.8;
+      stone.push({s:s+rnd(k+20)*1.85,lat:x,h:-.42,sx:1.24+rnd(k),sy:.36+rnd(k+3)*.41,sz:1.35+rnd(k+7),ry:rnd(k+2)*2,
+        c:j?0x626953:0x72765e});
+      if(j===0&&rnd(k)>.46)reeds(s,x,.07,1.1+rnd(s+7)*.54,k);
+    }
+    inst(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial(),flats.concat(stone));
+    const pools=[];
+    for(let s=2770;s<=5156;s+=38)pools.push({s,lat:-11.82,h:.117,sx:6.45,sz:12.2});
+    const map=tex(96,96,(c,w,h)=>{
+      const glow=c.createRadialGradient(48,48,0,48,48,48);
+      glow.addColorStop(0,'#fff1bd');glow.addColorStop(.37,'#ffd89993');glow.addColorStop(1,'#ffb97d00');
+      c.fillStyle=glow;c.fillRect(0,0,w,h);
+    });
+    const spill=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+    inst(new T.PlaneGeometry().rotateX(-Math.PI/2),spill,pools);
+    pathLights=spill;
     for(let s=12;s<END;s+=2){
       if(s>2590&&s<2740||atStation(s))continue;
       const seed=13*s;
@@ -287,7 +430,7 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
         if(s>5160)continue;
         reeds(s,-14-rnd(seed+12)*1.8,.04,.79+rnd(seed+1)*.66,seed);
         const thicket=s>3520&&s<4520;
-        if(rnd(seed+3)>(thicket?.54:.88))tree(s,-16-rnd(seed+3)*3,.03,thicket?3.2+rnd(seed)*3:4+rnd(seed)*4,seed);
+        if((s<2850||s>3160)&&rnd(seed+3)>(thicket?.54:.88))tree(s,-16-rnd(seed+3)*3,.03,thicket?3.2+rnd(seed)*3:4+rnd(seed)*4,seed);
       }
     }
     finish();
@@ -334,7 +477,133 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
     return {material:new T.MeshBasicMaterial({map:lining,toneMapped:false}),uv:{u:1/length,v:1/spacing}};
   }
 
+  function approachFields(groundAt){
+    // Irrigation reservoirs and farm lanes on the last broad bend. Keep each
+    // water surface level and sink its outer embankment into the hillside.
+    const pos=[],index=[],rim=[],border=[];
+    function pond(s,lat,w,d){
+      const f=fr(s),n=44,first=pos.length/3;
+      const y=f.y+groundAt(lat+w,s+d)+.35;
+      pos.push(f.x+f.rx*lat,y,f.z+f.rz*lat);
+      for(let i=0;i<n;i++){
+        const angle=i*Math.PI*2/n;
+        const norm=v=>Math.sign(v)*Math.pow(Math.abs(v),.68);
+        const dx=norm(Math.cos(angle)),dz=norm(Math.sin(angle));
+        const x=lat+w*dx,z=d*dz;
+        pos.push(f.x+f.rx*x+f.dx*z,y,f.z+f.rz*x+f.dz*z);
+        index.push(first,first+1+i,first+1+(i+1)%n);
+        const begin=rim.length/3,a=i<n-1?begin+3:begin-3*i;
+        const margin=7+7*rnd(s+i);
+        for(const [pad,h] of [[-.34,-.21],[1.5,.37],[margin,-5.1]]){
+          rim.push(f.x+f.rx*(x+dx*pad)+f.dx*(z+dz*pad),y+h,
+                   f.z+f.rz*(x+dx*pad)+f.dz*(z+dz*pad));
+        }
+        for(let j=0;j<2;j++)border.push(begin+j,a+j,a+j+1,begin+j,a+j+1,begin+j+1);
+        if(i%4===1&&i!==9)tree(s+z,x,y-visElev(s+z)+.1,3.5+rnd(i+s)*5.4,i+s);
+      }
+    }
+    pond(3730,-85,30,41);pond(4095,-92,45,57);pond(4295,-121,62,41);
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index);g.computeVertexNormals();
+    scene.add(new T.Mesh(g,water));
+    const bank=new T.BufferGeometry();
+    bank.setAttribute('position',new T.Float32BufferAttribute(rim,3));bank.setIndex(border);bank.computeVertexNormals();
+    scene.add(new T.Mesh(bank,plateau));
+    for(let s=2805;s<4400;s+=13)for(let r=0;r<3;r++){
+      const x=-167-61*r+14*rnd(s*3+r);
+      if(rnd(s+r)<.4||s>4240&&!r)continue;
+      tree(s,x,groundAt(x,s)-.3,6+rnd(s+r+9)*7,s+r);
+    }
+
+    // The service road follows the contour of the plateau instead of the
+    // elevated tracks. Leave a verge on either side for the trees.
+    const lane=[],uv=[],segments=[];
+    for(let s=3140;s<=3610;s+=5){
+      const x=-76-10*Math.sin((s-3150)*.009),f=fr(s),i=lane.length/3;
+      for(const d of [-1,1]){
+        const l=x+d*4.25;
+        lane.push(f.x+f.rx*l,visElev(s)+groundAt(l,s)+.46,f.z+f.rz*l);
+        uv.push(.5+.5*d,s*.071);
+      }
+      if(i)segments.push(i-2,i,i-1,i-1,i,i+1);
+      if(s%40===0){
+        tree(s,x+7,groundAt(x+7,s),4.3+rnd(s)*3,s);
+        tree(s,x-12,groundAt(x-12,s),5+rnd(s-2)*4,s-5);
+      }
+    }
+    const asphalt=tex(128,128,c=>{
+      c.fillStyle='#626568';c.fillRect(0,0,128,128);
+      c.fillStyle='#dadacc';c.fillRect(5,0,2,128);c.fillRect(121,0,2,128);
+      c.fillStyle='#e3bc60';c.fillRect(63,0,2,128);
+    },'tile');
+    const road=new T.BufferGeometry();
+    road.setAttribute('position',new T.Float32BufferAttribute(lane,3));
+    road.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    road.setIndex(segments);road.computeVertexNormals();
+    scene.add(new T.Mesh(road,new T.MeshLambertMaterial({map:asphalt,side:T.DoubleSide})));
+
+    // Airside maintenance sheds. Their massing is intentionally low to keep
+    // the runway and the arriving aircraft visible above the rooftops.
+    for(const [s,lat,width,yaw] of [[3200,-193,85,.07],[3455,-163,69,-.14],
+        [3710,-296,65,-.18],[3860,-281,86,.024],[4200,-312,64,.12]]){
+      const {parts}=landmark(s,lat,groundAt(lat+17,s)+.58,yaw,1390);
+      const site=[],glass=[],gates=[];
+      const half=width*.5;
+      site.push([0,-4.5,0,47,9,width+18,0x85877c],[-8,3,0,27,12,width,0xdedbd2],
+        [-8,9,0,28.4,.71,width+1.8,0x708895],[-3,8,0,18,2.1,width+.15,0x304f64]);
+      for(let j=-half+4;j<half;j+=7.25){
+        site.push([5.05,2.7,j,1.3,5.4,5.97,0x747f83],[5.82,2.7,j+3.3,.6,6,.65,0xf4efe3],
+          [5.05,6.04,j,3.2,.3,6.5,0x53677a],[16,.063,j+3.2,18,.05,.21,0xf4df9a]);
+        glass.push([6.05,7.51,j,.19,1.02,5.5,0x375771]);
+        if(rnd(j+s)<.49){
+          gates.push([9.75,1.97,j,7.85,3,2.61,rnd(s+j+9)>.4?0xdce0e1:0x256177],[14.3,1.36,j,2.34,2.72,2.62,0xe6e4dc],
+            [14.97,1.92,j,1.19,1.12,2.65,0x354956],
+            [10,.54,j,9.25,.39,2.26,0x272e37]);
+          for(const x of [7.7,8.6,13.7,14.65])gates.push([x,.42,j,.78,.87,2.55,0x222933]);
+        }
+      }
+      for(let j=-half+8;j<half;j+=19)site.push([-8,10.24,j,11,1.9,4,0xb6c1c7],[-8,11.23,j,11,.13,3,0x556268]);
+      parts(site.concat(gates));parts(glass,0xffbb71,.72);
+    }
+  }
+
+  function runway(){
+    // Match the airfield coordinate system in buildAirport, independently of
+    // the underground railway alignment.
+    const {parts}=landmark(5600,0,-12,0,3560),tower=[],white=[],blue=[],amber=[],red=[];
+    for(const [lat,fw] of [[-520,300],[-1000,600]]){
+      const threshold=1830-fw;
+      for(let j=0;j<=60;j++){
+        const z=threshold-60*j;
+        for(const d of [-1,1])white.push([lat+31*d,.84,z,.97,.88,1.25,0xfff6dd]);
+        if(j<40)blue.push([lat+76,.84,z,.94,.82,1.31,0x5fbcff]);
+      }
+      for(let i=1;i<=17;i++){
+        const z=threshold+30*i,h=2.4+.12*i;
+        tower.push([lat,h*.5,z,.36,h,.36,i%2?0xb14730:0xfff0df]);
+        amber.push([lat,h,z,i%5?5.1:21,.56,.94,0xffc388]);
+      }
+    }
+    // Floodlights around the hardstand and obstacle lamps on the tower.
+    for(let z=-213;z<=203;z+=51){
+      tower.push([-292,13,z,.7,26,.7,0x888f93],[-292,25.6,z,4.5,2,1.5,0x525861]);
+      white.push([-291.6,25.61,z,4.62,1.4,1.58,0xe7f4ff]);
+    }
+    for(const side of [-1,1]){
+      tower.push([-380,82,-380+side*6,.52,8,.52,0x5c5e62]);
+      red.push([-380,86,-380+side*6,1.21,1.21,1.21,0xff3930]);
+    }
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      white.push([-380+9.3*Math.cos(a),74,-380+9.3*Math.sin(a),1.6,3.2,4.1,0x9db4b0,0,-a]);
+    }
+    parts(tower);parts(white,0xffefc7,2.46);parts(blue,0x488cff,2.3);
+    parts(amber,0xff9b32,1.89);parts(red,0xff2113,2.65);
+  }
+
   function airport(groundAt,freeway,box,lamp,atStation){
+    approachFields(groundAt);
+    runway();
     // 長庚院區通往林口的行道樹為國道與橋墩留出空間，出站後隨台地轉成較密的野林。
     for(let s=16;s<4400;s+=7){
       for(const side of [-1,1]){
@@ -349,6 +618,17 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
           const pos=s+rnd(k+4)*3;
           tree(pos,x,groundAt(x,pos),7.9+rnd(k+17)*(woodland?9:6),k);
         }
+      }
+    }
+    // Box girder faces, pier heads and expansion joints at 26 m intervals.
+    for(let s=26;s<4390;s+=26){
+      const x=LOOP_LAT/2;
+      box(s,x,-2.27,8.21,.96,3.28,0x8d918c);
+      box(s,x,-2.87,5.75,.42,2.6,0xa4a59b);
+      for(const d of [-1,1]){
+        box(s,x+4.17*d,-1.38,2.8,.58,24.97,0x8a8b85);
+        box(s,x+5.42*d,-.57,.09,.76,.18,0x676964);
+        if(s%52===0)box(s,x+5.47*d,-.5,.063,.35,.64,0xebe1d3);
       }
     }
     // 橋上管道、檢修箱、反光帶。進站前收邊，保留整段月台淨空。
@@ -394,5 +674,8 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
   }
 
   return {ridges,hills,water,plateau,parapet,tree,reeds,river,airport,tunnel,finish,lighting,
-    tick(s,t){weather.time.value=t;}};
+    tick(s,t){
+      weather.time.value=t;
+      for(const item of details)item.group.visible=Math.abs(s-item.s)<item.range;
+    }};
 }

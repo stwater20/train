@@ -388,7 +388,7 @@ function init3D(buildArt,fleet){
     }
     // 路面併用軌道：兩側緊貼的商店、柏油路面
     if(st){
-      ribbon(st.s,st.e,2,[[-7.5,RT-0.015],[7.5,RT-0.015]],M.asphalt,{});
+      if(!coastArt)ribbon(st.s,st.e,2,[[-7.5,RT-0.015],[7.5,RT-0.015]],M.asphalt,{});
       for(const e of [-7.2,7.2]) ribbon(st.s,st.e,2,[[e-0.08,RT-0.01],[e+0.08,RT-0.01]],M.white,{});
       for(const g of [-ROUTE.gauge/2,ROUTE.gauge/2]) ribbon(st.s,st.e,2,[[g-0.07,RT-0.012],[g+0.07,RT-0.012]],M.dark,{});
       for(let s=st.s+6; s<st.e-6; s+=9) for(const sd of [-1,1]){ const key=Math.round(s)*3+(sd>0?1:0);
@@ -473,7 +473,7 @@ function init3D(buildArt,fleet){
     classic.homes(olds); inst(bg,coastArt?.facades[0]||M.wall,olds,{cast:true,receive:true}); inst(roofG2(),std({color:0xffffff,roughness:0.7}),oldRoofs,{cast:true});
     const pgeo=GEO.trunk(0.13,0.17,7); inst(pgeo,M.pole,poles,{cast:true}); inst(new T.BoxGeometry(1.4,0.1,0.1),M.pole,parms,{});
     // 品川神社的石鳥居（新馬場旁）與社殿
-    { const g=new T.Group(); const stone=std({color:0x9a9a92,roughness:0.9}); [-2.6,2.6].forEach(x=>{ const p=new T.Mesh(BLOCK?new T.BoxGeometry(0.7,7,0.7):new T.CylinderGeometry(0.34,0.38,7,12),stone); p.position.set(x,3.5,0); g.add(p); });
+    if(!coastArt){ const g=new T.Group(); const stone=std({color:0x9a9a92,roughness:0.9}); [-2.6,2.6].forEach(x=>{ const p=new T.Mesh(BLOCK?new T.BoxGeometry(0.7,7,0.7):new T.CylinderGeometry(0.34,0.38,7,12),stone); p.position.set(x,3.5,0); g.add(p); });
       const kasagi=new T.Mesh(new T.BoxGeometry(8,0.6,0.8),stone); kasagi.position.y=7; g.add(kasagi); const nuki=new T.Mesh(new T.BoxGeometry(6.4,0.4,0.5),stone); nuki.position.y=5.8; g.add(nuki);
       for(let i=0;i<6;i++){ const st=new T.Mesh(new T.BoxGeometry(6,0.5,1.4),stone); st.position.set(0,0.25+i*0.5,-1-i*1.4); g.add(st); }
       const hall=new T.Mesh(new T.BoxGeometry(9,4,7),std({color:0x8a3a2e})); hall.position.set(0,3+2,-14); g.add(hall); const hr=new T.Mesh(roofG2(),std({color:0x3e4a44})); hr.scale.set(11,3,9); hr.position.set(0,7,-14); g.add(hr);
@@ -706,6 +706,7 @@ function init3D(buildArt,fleet){
     const mang=[]; for(let sv=3300; sv<5300; sv+=4){ const key=Math.round(sv*3); for(let q=0;q<3;q++){ if(rnd(key+q)<0.25) continue; mang.push({s:sv+rnd(key+q+5)*4,lat:-46-rnd(key+q+9)*30,h:-0.3,sx:2.2+rnd(key+q)*1.4,sy:1.3+rnd(key+q+2),sz:2.2,ry:rnd(key+q+4)*6,c:[0x3c6a3a,0x335f33,0x46753f][(rnd(key+q+6)*3)|0]}); } }
     const tg=new T.CylinderGeometry(0.16,0.24,1,6); tg.translate(0,0.5,0); inst(tg,M.trunk,ttr,{cast:true});
     const cg=M.canopy||GEO.crown(); inst(cg,M.leaves||M.crown,trees,{cast:true}); inst(cg,M.leaves||M.crown,mang,{receive:true});
+    if(R3x.metroArt){R3x.metroArt.ridges();return;}
     // 關渡大橋：紅色雙拱橋，橫跨淡水河
     { const bs=3150, f0={...fr(bs)}; const P=(lat,h)=>new T.Vector3(f0.x+f0.rx*lat, h, f0.z+f0.rz*lat);
       const deck=new T.Mesh(new T.BoxGeometry(1,1.4,18),std({color:0xbfb8aa})); const a=P(-300,12), b=P(-980,12); deck.position.copy(a.clone().add(b).multiplyScalar(0.5)); deck.lookAt(b); deck.rotateY(Math.PI/2); deck.scale.set(a.distanceTo(b),1,1); deck.castShadow=true; scene.add(deck);
@@ -714,7 +715,6 @@ function init3D(buildArt,fleet){
         const tube=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),48,2.0,8,false),red); tube.castShadow=true; scene.add(tube);
         for(let i=2;i<24;i+=2){ const u=i/24, lat=-430-420*u, top=12+58*Math.sin(Math.PI*u); const h=new T.Mesh(new T.CylinderGeometry(0.18,0.18,top-12,5),red); h.position.set(f0.x+f0.rx*lat+f0.dx*off,12+(top-12)/2,f0.z+f0.rz*lat+f0.dz*off); scene.add(h); } }
       for(let i=0;i<=8;i++){ const lat=-330-80*i; const pr=new T.Mesh(new T.CylinderGeometry(2.2,2.6,13,10),std({color:0xa8a296})); pr.position.copy(P(lat,5.5)); scene.add(pr); } }
-    if(R3x.metroArt){R3x.metroArt.ridges();return;}
     // 觀音山（河對岸）與大屯山（右側遠方）
     const mountain=(cx,cz,r,h,base,top,seed,hk)=>{ if(BLOCK){ blockPeak(cx,cz,-30,r,h,base,top,false,8,jpMounts,hk); return; } const g=new T.ConeGeometry(r,h,48,8); const pp=g.attributes.position, cc=[]; const b=new T.Color(base), t=new T.Color(top);
       for(let i=0;i<pp.count;i++){ const y=(pp.getY(i)+h/2)/h, ang=Math.atan2(pp.getZ(i),pp.getX(i)); const k=1+0.16*Math.sin(ang*3+seed)+0.08*Math.sin(ang*7+seed*2); pp.setX(i,pp.getX(i)*k); pp.setZ(i,pp.getZ(i)*k); pp.setY(i,pp.getY(i)*(0.92+0.1*Math.sin(ang*5+seed)));

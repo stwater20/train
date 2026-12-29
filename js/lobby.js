@@ -594,6 +594,12 @@ function showLobby(){
       ${challengeHTML()}
       ${heroHTML()}
       <div class="prepare"><div id="cabPicks" class="platform"></div></div>
+      <div class="platform scenery-notice">
+        <a href="${LANG_PATH[LANG]}updates/scenery/">
+          <small>${L('更新介紹','Game update','更新情報')}</small>
+          <span>${L('坐捷運看風景，滑動比較台日 18 組沿線畫面','Take a metro seat and compare 18 views across Taiwan and Japan','MRTの座席から眺める景色と、台日18か所の新旧比較')}</span>
+        </a>
+      </div>
       ${runBook.desk()}
       <div class="platform lobby-entries">
         <a class="live-entry" href="${LANG_PATH[LANG]}live/">

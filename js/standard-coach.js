@@ -215,5 +215,5 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
     positionAll(h.finish(handles.length),handles);
   }
   soft.dispose();
-  return {seatZ:seatZ-(THSR?.085:.158),aisleX,eyeX:span-Math.min(.55,glassW*.78),eyeY:1.184,doorZ:8.94,doorEyeX:.31,doorAngle:Math.PI/2};
+  return {benchZ:express?-3.5*pitch+.06:undefined,seatZ:seatZ-(THSR?.085:.158),aisleX,eyeX:span-Math.min(.55,glassW*.78),eyeY:1.184,doorZ:8.94,doorEyeX:.31,doorAngle:Math.PI/2};
 }

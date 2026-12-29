@@ -446,7 +446,7 @@ def build_metro(root, site, src):
     driver = re.sub(r'<!--RAILMAP-->.*?<!--/RAILMAP-->\n', '', driver, flags=re.S)
     driver = driver.replace('<!--FORCE-->',f'''
 <script src="/js/metro-network.js?v={VERSION}"></script>
-<script src="/js/metro-run.js?v=2026122801"></script>
+<script src="/js/metro-run.js?v=2026122902"></script>
 <script src="/js/metro-platform.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-scene.js?v={SCENE_VERSION}"></script>''')
     driver = driver.replace('<body>',f'<body>\n<template id="metro-scene">{ART}</template>')

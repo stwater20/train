@@ -113,6 +113,7 @@ function tourUI(){
   tourBar=document.createElement('div'); tourBar.className='tourbar'; tourBar.hidden=true;
   tourBar.innerHTML=`<button type="button" class="btn" data-yaw="-1">${L('看左邊','Left','左')}</button><button type="button" class="btn" data-yaw="0">${L('前方','Ahead','前')}</button><button type="button" class="btn" data-yaw="1">${L('看右邊','Right','右')}</button>
     <button type="button" class="btn" data-yaw="2" hidden>${seatLabel}</button>
+    ${sitButton('yaw')}
     <button type="button" class="btn" id="tourSpd" title="${L('觀光倍速','Tour speed','再生速度')}">1×</button><button type="button" class="btn" id="tourExit">${L('結束觀光','End tour','観光をやめる')}</button>`;
   document.querySelector('.route').after(tourBar);
   tourBar.querySelectorAll('[data-yaw]').forEach(b=>b.addEventListener('click',()=>tourLook(+b.dataset.yaw)));
@@ -137,7 +138,7 @@ function tourBegin(ride){
   tourUI(); document.body.classList.add('tour'); tourBar.hidden=false; tourLook(0);
   tourBar.querySelector('#tourSpd').textContent='1×';
   if(ride) setPassenger(true);
-  toast(ride?L('自動駕駛中，左右拖曳可看窗外','Auto drive. Drag to look around.','自動運転中。左右にドラッグして見回せます。'):
+  toast(ride&&metroSeat()?L('拖曳看四周，點「換座」坐到另一側','Drag to look around. Tap Swap to switch sides.','ドラッグで見回し、「席替え」で反対側へ。'):ride?L('自動駕駛中，左右拖曳可看窗外','Auto drive. Drag to look around.','自動運転中。左右にドラッグして見回せます。'):
     L('自動駕駛中，可切換左右視角','Driving automatically. Look left or right to enjoy the view.','自動運転中。左右の景色もご覧ください。'));
   if(typeof unlockAch==='function') unlockAch('tourist');
 }

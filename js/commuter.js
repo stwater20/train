@@ -143,7 +143,10 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       tube(pole,side*.744,1.023,z,.027,.06);
     }
   }
+  // Sit on an actual cushion, independently of the unobstructed window view.
+  let benchZ;
   function mixedBay(side,c){
+    if(Math.abs(c-seatZ)<.02)benchZ=c;
     // A three-place bench with a transverse pair backing onto each end.
     box(0x51616a,side*1.061,.207,c,.477,.31,1.4);
     box(rim,side*1.054,.353,c,.573,.051,1.414);
@@ -197,6 +200,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     box(shade,side*1.294,.633,c,.044,.505,width-.33);
     for(let i=0;i<n;i++){
       const z=start+.0345+(i+.5)*span;
+      if(!outer&&seatZ>a&&seatZ<b&&(benchZ==null||Math.abs(z-seatZ)<Math.abs(benchZ-seatZ)))benchZ=z;
       const reserved=japan?outer&&a<0:outer||(side===1?i===0:i===n-1);
       const color=reserved?priority:fabric;
       shape(seat,color,0,0,z,1,1,span,0,side<0?Math.PI:0);
@@ -243,5 +247,5 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
   seat.dispose();
   for(const g of frames.values())g.dispose();
   return {strapAnchors:anchors,strapX:railX,strapY:railY,strapColor,strapPriority,
-    doorZ,seatZ,eyeX:.21,eyeY:1.31,signZs,dividerZ};
+    doorZ,seatZ,benchZ,eyeX:.21,eyeY:1.31,signZs,dividerZ};
 }
