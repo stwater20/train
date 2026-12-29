@@ -69,7 +69,7 @@ TEXT = {
       <li><b>日本江之電</b>（稻村崎 → 七里濱 → 鎌倉高校前 → 腰越 → 江之島）：相模灣、富士山、江之島、鎌倉高校前平交道，以及腰越到江之島的路面電車區間。</li>
     </ul>
     <p>可以選晴天、黃昏、夜間或雨天，有行車音效、車內廣播與成就徽章。</p>
-    <p class="about-links">原始碼公開在 <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>。如果喜歡這個專案，歡迎給我們一顆星，謝謝你的支持。本遊戲由 <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a> 製作與維護，也歡迎看看我們的<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">免費線上資安工具</a>。</p>
+    <p class="about-links">原始碼公開在 <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a>。如果喜歡這個專案，歡迎給我們一顆星，謝謝！本遊戲由 <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a> 製作與維護，也歡迎看看我們的<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">免費線上資安工具</a>。</p>
   </section>''',
   },
   'en': {

@@ -5,10 +5,11 @@
 const GH_REPO='stwater20/train', GH_URL='https://github.com/'+GH_REPO;
 const stUrl=(campaign,path='')=>'https://sectools.tw/'+path+'?utm_source=train-game&utm_medium=referral&utm_campaign='+campaign;
 const projectHost=LANG==='en'?'https://sectools.tw/en':'https://sectools.tw';
-const starThanks=L('如果喜歡這個專案，歡迎到 GitHub 給我們一顆星，謝謝你的支持。',
-  'If you enjoy this project, we’d appreciate a star on GitHub. Thank you for your support!',
+const starThanks=L('如果喜歡這個專案，歡迎到 GitHub 給我們一顆星，謝謝！',
+  'If you enjoy this project, we’d appreciate a star on GitHub. Thank you!',
   '気に入っていただけたら、GitHub でスターを付けていただけるとうれしいです。応援ありがとうございます。');
 const SICON={
+  coffee:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 9h13v4.2a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6ZM16.5 10h2a3 3 0 1 1 0 6H16M2.5 21.5h16M6 6c1.6-1.4-1.2-2.1.4-3.6M10 6c1.6-1.4-1.2-2.1.4-3.6M14 6c1.6-1.4-1.2-2.1.4-3.6"/></svg>',
   gh:'<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>',
   star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36 6.3 20.36l1.09-6.35-4.62-4.5 6.38-.93z"/></svg>',
   shield:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l7 3v5.2c0 4.4-2.9 8.2-7 9.8-4.1-1.6-7-5.4-7-9.8V6z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>',
@@ -67,5 +68,5 @@ function aboutHTML(){
 /* ---------- 結算畫面：請玩家按星星 ---------- */
 function ghPromoHTML(where){
   return `<a class="promo gh" href="${GH_URL}" target="_blank" rel="noopener" data-where="${where||''}"><span class="ghicon">${SICON.star}</span>
-    <span><b>${L('喜歡這個遊戲嗎？','Enjoying the game?','楽しめましたか？')}</b><small>${L('歡迎在 GitHub 給我們一顆星，謝謝你的支持。','We’d appreciate a star on GitHub. Thank you!','GitHub のスターで応援していただけるとうれしいです。')}</small></span><span class="ghstar">${SICON.gh}${starCount}</span></a>`;
+    <span><b>${L('喜歡這個遊戲嗎？','Enjoying the game?','楽しめましたか？')}</b><small>${L('歡迎在 GitHub 給我們一顆星，謝謝！','We’d appreciate a star on GitHub. Thank you!','GitHub のスターで応援していただけるとうれしいです。')}</small></span><span class="ghstar">${SICON.gh}${starCount}</span></a>`;
 }

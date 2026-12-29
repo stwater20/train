@@ -718,7 +718,7 @@ function showLobby(){
           ${SICON.gh}<span>${starThanks}</span>
         </a>
         <a href="${projectHost}/support" class="project-gift" rel="noopener noreferrer" target="_blank">
-          ${L('小額贊助','Make a small donation','少額で応援')}
+          ${SICON.coffee}${L('小額贊助','Make a small donation','少額で応援')}
         </a>
       </div>
       <nav class="edition-links" aria-label="Language"></nav>
