@@ -64,7 +64,14 @@ function buildCabDesk({T,tex,cam,FONT}){
     emu500:['#788577',0x43544c,0x252e29,['pressure','dial','snd','switches'],false],
     dr1000:['#7b8784',0x4a5754,0x222b2b,['pressure','dial','snd','cars'],false],
     emu900:['#838e97',0x424f58,0x243239,['atp','dial','cars','timetable'],false],
-    emu3000:['#8595a4',0x53626c,0x252e36,['cars','atp','route','timetable'],false],
+    // TRA locomotives use a retrofitted ATP alongside conventional instruments.
+    // TEMU2000: Executive Yuan, driver’s desk diagram, p.61. The right-hand
+    // pressure pair is reduced to BC, the only pressure the game models.
+    chu:['#8c9884',0x45594e,0x293c34,['pressure','atp','load','paper'],true],
+    ppush:['#86898d',0x434850,0x262b35,['pressure','atp','switches','paper'],true],
+    taroko:['#9eacb0',0x505e63,0x232b2c,['pressure','atp','paper','tcms'],true],
+    puyuma:['#7f8b92',0x415058,0x21282c,['radio','atp','pressure','tcms'],true],
+    emu3000:['#8595a4',0x53626c,0x252e36,['tcms','atp','route','timetable'],false],
     t700:['#828895',0x505b6b,0x222738,['pressure','bar','route','cars'],true],
     n700s:['#9caaba',0x53637a,0x253142,['cars','bar','pressure','route'],true],
     e235:['#858e92',0x444f55,0x242c32,['atp','route','cars','timetable'],false],
@@ -90,7 +97,8 @@ function buildCabDesk({T,tex,cam,FONT}){
   function switchDesk(){
     const family=TRAIN.sound==='steam'?'steam':layout(TRAIN.key);
     const [enamel,paint,rim,types,dual]=palette[family];
-    const classic=types.includes('paper'),steam=family==='steam';
+    const pairedRight=family==='puyuma'||family==='taroko';
+    const classic=types.includes('paper')&&!pairedRight,steam=family==='steam';
     body.color.setHex(paint);edge.color.setHex(rim);metal.color.setHex(steam?0xb38b4f:0xa1a9ab);
     deck.rotation.x=classic?.125:.18;
     const scale=types.length===3?.796:1;
@@ -123,12 +131,13 @@ function buildCabDesk({T,tex,cam,FONT}){
     handles.forEach(({base,pivot,cap,rod},i)=>{
       base.visible=!i||dual;
       // Keep both handles clear of the left and right instruments at full travel.
-      base.position.x=(i?1:-1)*(scale*.776);
+      base.position.x=pairedRight?.79+i*.172:(i?1:-1)*(scale*.776);
       cap.visible=classic&&!i;rod.visible=!cap.visible;
       pivot.rotation.x=0;
     });
     group.name='driver-'+TRAIN.key;
-    profile={key:TRAIN.key,family,dual,classic,steam};
+    const model=({chu:'E200',ppush:'E1000',puyuma:'TEMU2000',taroko:'TEMU1000'})[family]||TRAIN.key.toUpperCase();
+    profile={key:TRAIN.key,family,dual,classic,steam,model};
   }
   function dial(c,value,ivory,pressure,limit){
     const scale=S.express&&!pressure?expressScale(limit):null;
@@ -164,6 +173,39 @@ function buildCabDesk({T,tex,cam,FONT}){
     for(const u of [20,364])for(const v of [20,204])dot(c,u,v,5,light);
   }
   const signal=ATC?'ATC':'ATP';
+  function tractionMeter(c){
+    // Normalized game tractive effort, not an inferred armature current.
+    const load=clamp(S.curF/TRAIN.acc,0,1);
+    rect(c,0,0,384,224,'#24322c');
+    rect(c,12,12,360,157,'#131816');
+    rect(c,18,18,348,145,'#e3e0c7');
+    c.save();c.translate(192,212);
+    for(let i=0;i<=20;i++){
+      c.save();c.rotate((i-10)*.081);
+      rect(c,-1,-184,3,i%5?8:16,i>17?'#ac4a34':'#242923');
+      if(!(i%5))label(c,i*5,0,-151,18,'#222a25');
+      c.restore();
+    }
+    c.rotate((load-.5)*1.62);rect(c,-2,-182,4,138,'#953f26');c.restore();
+    rect(c,0,168,384,56,'#24322c');
+    label(c,'E200',76,196,29,'#dedfca');
+    label(c,'LOAD   '+Math.round(load*100)+'%',267,196,27,'#f5ce84');
+    for(const x of [13,371])for(const y of [13,211])dot(c,x,y,6,'#737d73');
+  }
+  function radio(c,clock){
+    rect(c,0,0,384,224,'#333d40');
+    rect(c,10,11,364,112,'#deae4b');
+    rect(c,26,26,174,57,'#182623');
+    label(c,'TRA',113,54,36,'#b9e084');
+    for(let i=0;i<4;i++)rect(c,26+i*45,93,38,17,i?'#444642':'#923a2c');
+    for(const x of [246,322]){
+      dot(c,x,66,36,'#c48a33');dot(c,x,66,30,'#212629');dot(c,x,66,24,'#383f43');
+      rect(c,x-2,43,4,16,'#d7d7c7');
+    }
+    rect(c,10,133,364,81,'#111d21');
+    label(c,profile.model,99,175,28,'#c0d0cb',160);
+    label(c,clock,273,175,34,'#f1f4de',175);
+  }
   function updateFace(face,speed,bc,n,limit,alert,station,clock,notice){
     let kind=face.kind;
     if(window.HACK&&face===faces[1])kind='hack';
@@ -173,7 +215,8 @@ function buildCabDesk({T,tex,cam,FONT}){
     const note=kind==='atp'||(profile.key==='emu500' && kind==='snd')?notice:'';
     const key=kind+'|'+note+'|'+(kind==='pressure'?[bc,n,S.doors,alert].join('/'):kind==='dial'||kind==='ivory'?speed+'/'+(S.express?limit:0):
       kind==='bar'||kind==='atp'?[speed,n,limit,alert,Math.floor(dist/10)].join('/') :
-      kind==='cars'||kind==='switches'?[S.doors,alert,n,Math.round(bc/5)].join('/') :
+      kind==='load'?Math.round(100*clamp(S.curF/TRAIN.acc,0,1)):kind==='radio'?clock:
+      kind==='cars'||kind==='tcms'||kind==='switches'?[S.doors,alert,n,Math.round(bc/5)].join('/') :
       kind==='paper'||kind==='timetable'?[S.next,ts].join('/'):[clock,S.next,n,limit,alert,S.doors,Math.floor(dist/10)].join('/'));
     if(key===face.key)return;
     face.key=key;
@@ -183,6 +226,8 @@ function buildCabDesk({T,tex,cam,FONT}){
     rect(c,0,0,384,224,dark);
     const alarm=alert?'#ff6d4b':green;
     if(kind==='hack')drawHackMon(c,384,224);
+    else if(kind==='load')tractionMeter(c);
+    else if(kind==='radio')radio(c,clock);
     else if(kind==='pressure'){
       dial(c,bc,true,true);
       label(c,nLabel(n),42,106,33,amber,60);
@@ -195,7 +240,7 @@ function buildCabDesk({T,tex,cam,FONT}){
       const fast=kind==='bar';
       rect(c,0,0,384,55,fast?'#1c2c47':'#132c39');
       label(c,signal,52,27,29,aqua);
-      label(c,limit,172,27,44,alarm);
+      label(c,limit,172,27,44,alarm,155);
       label(c,nLabel(n),323,27,39,n<0?amber:green);
       if(fast){
         const scale=S.express?expressScale(limit):null;
@@ -215,7 +260,7 @@ function buildCabDesk({T,tex,cam,FONT}){
       const paper=kind==='paper';
       rect(c,0,0,384,224,paper?'#efe8d5':'#1c2933');
       rect(c,0,0,384,48,paper?'#776f5e':'#425267');
-      label(c,TRAIN.key.toUpperCase(),15,23,29,white,194,'left');
+      label(c,profile.model,15,23,29,white,194,'left');
       label(c,L('時刻表','Timetable','時刻表'),368,23,26,white,150,'right');
       const start=Math.max(0,Math.min(STATIONS.length-4,S.next-1));
       for(let i=0;i<4;i++){
@@ -226,14 +271,19 @@ function buildCabDesk({T,tex,cam,FONT}){
         label(c,stName(st),14,y,26,col,200,'left');
         label(c,fmtClock(BASE_CLOCK+(j?st.arr:0)),368,y,25,col,150,'right');
       }
-    }else if(kind==='cars'||kind==='switches'){
-      const legacy=kind==='switches',count=Math.max(1,ROUTE.cars||1);
+    }else if(kind==='cars'||kind==='switches'||kind==='tcms'){
+      const legacy=kind==='switches',tcms=kind==='tcms',count=Math.max(1,ROUTE.cars||1);
       rect(c,0,0,384,224,legacy?'#394448':dark);
-      label(c,TRAIN.key==='e235'?'INTEROS':TRAIN.key.toUpperCase(),16,25,29,white,220,'left');
+      if(tcms){
+        rect(c,0,0,384,48,profile.key==='taroko'?'#285455':profile.key==='puyuma'?'#324679':'#2f424d');
+        label(c,'TCMS',215,25,24,aqua,88,'left');
+      }
+      label(c,TRAIN.key==='e235'?'INTEROS':profile.model,16,25,29,white,tcms?178:220,'left');
       label(c,nLabel(n),367,26,36,n<0?amber:aqua,78,'right');
       if(!legacy)for(let i=0;i<count;i++){
         const w=351/count,u=17+w*i;
         rect(c,u,63,w-4,39,'#c5d1d1');rect(c,u+2,66,w-8,18,alert?'#d5574c':'#2a4e61');
+        if(tcms)label(c,i+1,u+w/2-2,75,16,white,w-9);
         rect(c,u,108,w-4,8,S.doors?amber:green);
       }
       for(let i=0;i<3;i++){
@@ -246,7 +296,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     }else{
       const snd=kind==='snd';
       rect(c,0,0,384,51,snd?'#122922':LINE_COLOR[ROUTE.key]||'#324d5c');
-      label(c,TRAIN.key.toUpperCase(),12,26,27,white,165,'left');
+      label(c,profile.model,12,26,27,white,165,'left');
       label(c,clock,372,26,30,white,180,'right');
       label(c,next,192,104,55,snd?'#77ff86':white,355);
       if(snd)for(let i=55;i<143;i+=5)rect(c,0,i,384,1,'#060709b5');

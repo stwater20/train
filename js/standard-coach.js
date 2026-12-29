@@ -2,15 +2,21 @@
    same row pitch. Contours and materials are inferred from the linked photos. */
 export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAIN,THSR}){
   const st=TRAIN.key==='n700st', express=TRAIN.key==='ap2000', kq=TRAIN.key==='kk2100', tra=TRAIN.key==='emu3000';
-  const span=THSR?1.575:1.34, pitch=THSR?1.04:tra?.98:kq?.89:.94, rows=THSR?16:tra?16:14;
-  const spacing=THSR?.512:.501, aisleX=THSR?-.256:0, wall=st?0xeeeae4:THSR?0xede8de:0xe3e5e6;
+  // Representative regular cars, not the accessible, group-table or business bays.
+  // FPK10500: transport-museum.nat.gov.tw, exhibit 201608010012.
+  // TEMU2000: 2427junction.com/taiwantratemu2000int.html.
+  const chu=TRAIN.key==='chu',pp=TRAIN.key==='ppush',taroko=TRAIN.key==='taroko',puyuma=TRAIN.key==='puyuma';
+  const classic=chu||pp,tilt=taroko||puyuma,paired=express||kq||classic;
+  const span=THSR?1.575:1.34, pitch=THSR?1.04:tra||tilt?.98:kq?.89:.94, rows=THSR||tra||classic?16:14;
+  const spacing=THSR?.512:.501, aisleX=THSR?-.256:0, wall=st?0xeeeae4:THSR?0xede8de:chu?0xc4c6c1:pp?0xeae6d8:0xe3e5e6;
+  const doorPaint=puyuma?0xb52130:undefined;
   const trim=st?0xb4c1cf:THSR?0x948e85:0x829098;
-  const glassW=st?.51:THSR?.70:tra?.81:1.54, glassH=st?.525:THSR?.59:tra?.63:.79;
-  const sill=1.186-glassH/2, nWin=express||kq?rows/2:rows;
+  const glassW=st?.51:THSR?.70:tra?.81:taroko?.65:puyuma?.74:chu?1.36:1.54, glassH=st?.525:THSR?.59:tra?.63:tilt?.68:.79;
+  const sill=1.186-glassH/2, nWin=paired?rows/2:rows;
   const places=[],arms=[],handles=[],frames=[];
   const outer=span-.285;
   const rowZ=i=>(i-(rows-1)/2)*pitch;
-  const seatZ=(express||kq?4:4.5)*pitch;
+  const seatZ=(classic?5:paired?4:4.5)*pitch;
   // Perforated wall with a rounded, recessed reveal. No glass decal over the landscape.
   function windowPanel(){
     const pos=[],colors=[],indices=[],c=new T.Color();
@@ -66,7 +72,7 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
     box(wall,s,2.12,0,.072,.53,length);
     box(trim,s-side*.044,.076,0,.05,.152,length);
     const rail=span-.49;
-    box(0xc8c9c6,side*(span-.20),1.932,0,.56,.088,17.38);
+    box(chu?0x8e7258:pp?0xc8b99c:0xc8c9c6,side*(span-.20),1.932,0,.56,.088,17.38);
     box(st?0xb0bbc2:THSR?0x3b6069:0x7c8991,side*rail,1.951,0,.047,.119,17.4);
     box(0xe9e6de,side*rail,2.014,0,.052,.014,17.4);
     box(0xfff9ec,side*(rail-.07),2.285,0,.115,.013,18.81);
@@ -81,6 +87,17 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
       box(0x968d7e,s-side*.026,1.18,z+length/nWin/2,.012,1.317,.003);
       if(!st&&THSR)box(0xbcb7a7,s-side*.028,1.805,z+.405,.08,.103,.062);
       if(kq)box(steel,s+.032*side,1.19,z,.063,.8,.028);
+      if(classic){
+        const post=z+pitch;
+        box(chu?0x317969:0x877f70,s-side*.041,1.184,post,.02,1.36,.016);
+        box(steel,s-side*.245,1.996,post,.495,.031,.025,0,0,side*.29);
+        box(steel,s-side*.038,1.877,post,.05,.162,.032);
+      }
+      if(tilt){
+        box(0x576067,side*(rail+.22),1.882,z,.221,.024,.104);
+        for(const d of [-1,1])box(0xfff3d6,side*(rail+.22+d*.045),1.867,z,.047,.01,.046);
+        if(taroko)pad(steel,s-side*.065,1.604,z+.37,.053,.094,.024);
+      }
     }
     for(let i=0;i<rows;i++){
       const z=rowZ(i), count=countSide(side);
@@ -100,9 +117,9 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
       box(wall,s,2.17,cz,.106,.44,1.16);
       for(const k of [-1,1])box(trim,s,1.02,cz+k*.527,.114,2.04,.109);
       const slide=new T.Group(), door=batch(slide);
-      door.box(wall,0,.425,0,.077,.85,1);
-      door.box(wall,0,1.852,0,.076,.254,1);
-      for(const k of [-1,1])door.box(wall,0,1.28,k*.359,.073,.9,.28);
+      door.box(doorPaint??wall,0,.425,0,.077,.85,1);
+      door.box(doorPaint??wall,0,1.852,0,.076,.254,1);
+      for(const k of [-1,1])door.box(doorPaint??wall,0,1.28,k*.359,.073,.9,.28);
       door.finish();slide.position.set(s+.046*side,0,cz);group.add(slide);
       doors.push({slide,side,base:cz,leaf:-d,travel:1.05});
       box(0xe8b94c,s-side*.091,.016,cz,.145,.021,1.01);
@@ -117,6 +134,8 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
   const ctx=cloth.getContext('2d');
   const palette=st?['#8eb6d2','#a3c7df','#99c1da','#afcfe1','#87afcf']:
     THSR?['#589297','#558189','#5d939b','#416777','#647888']:
+    chu?['#892f40','#982d3c','#a33448']:pp?['#282f6a','#323b74','#384275']:
+    taroko?['#23456b','#254d77','#20416b']:puyuma?['#343c59','#222e51','#263964']:
     tra?['#89888a','#858689','#919294']:express?['#684178','#775285','#6f507f']:['#254978','#304e84','#355082'];
   for(let j=0;j<64;j++){
     const w=st?16:THSR?[51,64,40,84][j%4]:8;
@@ -132,6 +151,18 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
   }
   if(kq)for(let y=0;y<512;y+=18)for(let x=0;x<256;x+=16){
     ctx.fillStyle='#ed586c';ctx.fillRect(x+y%16,y,4,4);
+  }
+  if(pp)for(let y=0;y<512;y+=21)for(let x=0;x<256;x+=22){
+    ctx.fillStyle=['#b299bb','#ac7b98','#91a9dc'][(x/22+y/21)%3];
+    ctx.fillRect(x+y%2*11,y,4,4);
+  }
+  if(puyuma){
+    for(const x of [0,206]){
+      ctx.fillStyle='#ac2339';ctx.fillRect(x,0,50,512);
+      ctx.fillStyle='#db5756';ctx.fillRect(x?206:46,0,4,512);
+    }
+    ctx.fillStyle='#8292b5';
+    for(let y=0;y<512;y+=12)for(let x=53;x<204;x+=13)ctx.fillRect(x+y%9,y,2,4);
   }
   for(let i=0;i<256;i+=3){ctx.fillStyle='#fcffff19';ctx.fillRect(i,0,1,512);}
   for(let i=0;i<512;i+=2){ctx.fillStyle='#20355021';ctx.fillRect(0,i,256,1);}
@@ -161,7 +192,7 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
     geo.setIndex(idx);instances(geo,upholstery,places);
   }
   cushion([[-.308,.425,.37,.001],[-.288,.424,.435,.107],[-.254,.42,.455,.146],[.08,.405,.455,.119],[.22,.4,.412,.083],[.23,.4,.37,.001]],true);
-  const top=st?1.32:THSR?1.29:tra?1.265:1.17;
+  const top=st?1.32:THSR?1.29:tra?1.265:tilt?1.244:classic?1.206:1.17;
   cushion([[.418,.154,.393,.002],[.47,.155,.448,.14,.022],[.564,.16,.46,.183,.027],[.737,.191,.444,.151,.027],
     [.939,.235,.434,.131,.03],[top-.228,.263,.437,.134,.027],[top-.108,.281,.456,.154,st?.077:.035],
     [top-.057,.288,st?.49:.458,.174,st?.081:.04],[top-.015,.288,.439,.139,st?.068:.04],[top,.286,.386,.002,.035]]);
@@ -179,7 +210,19 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
     detail(backs,clothColor,0,top-.011,.278,.312,.036,.185,0);
     detail(backs,clothColor,0,top-.037,.373,.308,.076,.013,.11);
   }else detail(backs,0x506c87,0,top-.008,.275,.287,.018,.046);
-  if(!kq){
+  if(classic||taroko){
+    // No rear tray. The TEMU1000 table folds into the armrest.
+    const rim=classic?0x777775:0x3d4755;
+    detail(backs,rim,0,.758,.29,.382,.252,.037,.16);
+    detail(backs,0x313a46,0,.765,.31,.354,.216,.019,.16);
+    for(let i=-7;i<=7;i++)for(const d of [-1,1])backs.box(0x697681,i*.021,.761,.321,.004,.183,.004,.16,0,d*.25);
+    detail(backs,rim,0,.864,.349,.373,.026,.031,.16);
+    if(classic){
+      detail(backs,0xabb3b2,0,.981,.352,.133,.027,.016,.14);
+      detail(backs,0x333637,0,.979,.36,.116,.005,.005);
+      detail(backs,0x393b40,0,.257,.292,.306,.047,.131,-.25);
+    }
+  }else if(!kq){
     const tray=st?0xd4d4d2:tra?0xb4b5b7:0xc3c3bc;
     detail(backs,0x525a61,0,.854,.311,.394,.36,.038,.16);
     detail(backs,tray,0,.854,.333,.38,.336,.034,.16);
@@ -208,6 +251,7 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
     arm.box(st?0xf6edda:0x2a2e34,0,.587,-.313,.047,.027,.008,-.31);
     for(const d of [-1,1])arm.box(0x343a41,d*.009,.586,-.318,.004,.012,.003);
   }
+  if(taroko)detail(arm,0x657080,0,.526,-.071,.051,.172,.406);
   positionAll(arm.finish(arms.length),arms);
   if(THSR){
     const h=batch(group);
@@ -219,9 +263,11 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
   // The airport express has opposing rows. Use a forward-facing pair in
   // the front half, next to the rear half of a shared window. On the
   // Keikyu this places the centre window mullion ahead of the passenger.
-  const selectedRow=express?rows/2-4:rows/2+4;
+  // The 16-row coaches have an even number of windows. Choose the rear
+  // seat of a bay so the pillar falls behind the seated passenger.
+  const selectedRow=rows/2+(express?-4:classic?5:4);
   const seated={x:outer,y:THSR?1.206:1.19,z:rowZ(selectedRow)+(express?.06:.025),
-    yaw:st?1.05:THSR?.93:tra?.84:kq?.85:.77,tilt:-.06};
+    yaw:st?1.05:THSR?.93:tra?.84:classic?.76:tilt?.94:kq?.85:.77,tilt:-.06};
   if(express)seated.glassZ=-seatZ;
-  return {seated,benchZ:express?seated.z:undefined,seatZ:seatZ-(THSR?.085:.158),aisleX,eyeX:span-Math.min(.55,glassW*.78),eyeY:1.184,doorZ:8.94,doorEyeX:.31,doorAngle:Math.PI/2};
+  return {seated,doorPaint,benchZ:express?seated.z:undefined,seatZ:seatZ+(classic?.128:THSR?-.085:-.158),aisleX,eyeX:span-Math.min(.55,glassW*.78),eyeY:1.184,doorZ:8.94,doorEyeX:.31,doorAngle:Math.PI/2};
 }

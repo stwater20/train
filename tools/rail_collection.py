@@ -59,6 +59,8 @@ FLEET=[
   'N700ST 以日本 N700S 為基礎。和台灣的 700T 一樣，一列有 12 輛，最高營運時速為 300 公里。想分辨兩款車，先看橘線有沒有繞過鼻尖。','stDesign stDelivery stTest','700t'),
 ]
 BY_KEY={r[0]:r for r in FLEET}
+# Catalogue URLs use the public train slugs. The game artwork uses stock IDs.
+DRIVE_ART={'puyuma':'puyuma','taroko':'taroko','chukuang':'chu','e1000':'ppush','emu3000':'emu3000'}
 
 def refs(keys):
     return ''.join(f'<a href="{esc(SOURCES[k][1])}" target="_blank" rel="noopener">{SOURCES[k][0]}</a>' for k in keys.split())
@@ -149,6 +151,11 @@ def collection(root,site,brand):
         if k=='n700st':
             route,action='/thsr/?train=n700st','試駕 N700ST'
             note='遊戲的駕駛台參考 N700S 與台灣高鐵模擬機。儀表配置和加減速性能為推估。'
+        try_train=''
+        if k in DRIVE_ART:
+            try_train=f'''<a class="fleet-drive" href="/hualien/?train={k}">
+              <span><small>{code}</small><strong>體驗花東線駕駛</strong></span>
+              <img src="/art/depot/{DRIVE_ART[k]}.webp" width="352" height="184" alt=""></a>'''
         body=f'''<article class="record" style="--livery:{col}">
           <a class="crumb" href="/trains/">列車圖鑑</a>　/　{SYSTEMS[sys]}
           <div class="spec-title"><h1>{code}<small>{label}</small></h1><span>NO. {index:02}</span></div>
@@ -157,7 +164,7 @@ def collection(root,site,brand):
           <div class="sheet"><div class="story"><h2>{title}</h2><p>{intro}</p>
           <h2>{question}</h2><p>{story}</p><aside><b>認車筆記</b><p>{tip}</p></aside>
           <div class="refs"><h3>延伸閱讀</h3>{refs(keys)}</div></div>
-          <aside class="specs"><div class="eyebrow">TECHNICAL NOTES</div><h2>車輛小檔案</h2>
+          <aside class="specs">{try_train}<div class="eyebrow">TECHNICAL NOTES</div><h2>車輛小檔案</h2>
           <dl><div><dt>營運單位</dt><dd>{SYSTEMS[sys]}</dd></div><div><dt>車種</dt><dd>{kind}</dd></div><div><dt>編組</dt><dd>{desc}</dd></div></dl>{diagram}
           <a class="ink-btn" href="/trains/#compare-{k}-{other}">與 {sibling} 比較</a><a href="{route}">{action}</a>
           <p>{note}</p></aside></div>

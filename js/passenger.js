@@ -5,7 +5,7 @@ const rideLabel=L('乘客視角','Passenger','乗客視点');
 const cabLabel=L('駕駛室','Cab','運転台');
 const aisleLabel=L('車廂','Aisle','車内');
 const seatSide=()=>platformRight(STATIONS[S.next])?1:-1;
-const crossSeats=()=>THSR||BULLET||['ap2000','emu3000','kk2100'].includes(TRAIN.key);
+const crossSeats=(train=TRAIN)=>THSR||BULLET||['ap2000','emu3000','kk2100','puyuma','ppush','chu','taroko'].includes(train.key);
 const seatLabel=L('看座椅','Seats','座席');
 const sitLabel=L('座位','Sit','着席');
 const swapLabel=L('換座','Swap','席替え');
@@ -18,7 +18,7 @@ async function loadCoaches(){
     return;
   }
   await Promise.all([
-    (THSR||VALLEY||AP||ROUTE.key==='keikyu')&&import('./standard-coach.js?v=2026122903').then(m=>coachBuilders.standard=m.buildStandardCoach),
+    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2026122904').then(m=>coachBuilders.standard=m.buildStandardCoach),
     !THSR&&import('./commuter.js?v=2026122903').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
@@ -153,7 +153,7 @@ function buildCarriage(){
   const wide=THSR||BULLET, width=wide?3.2:2.9;
   group.name='interior-'+TRAIN.key;
   const wood=ROUTE.key==='alishan'||ROUTE.key==='enoden';
-  const accent=LINE_COLOR[ROUTE.key];
+  const accent=({chu:'#30857c',ppush:'#d67b37',taroko:'#eb8a28',puyuma:'#cf283c',emu3000:'#44494e'})[TRAIN.key]||LINE_COLOR[ROUTE.key];
   const wall=wood?0xe5cfa9:0xe5e8e5, edge=wood?0x956744:0xb4c0c4;
   const steel=0xb5c1c4, rubber=0x213039, warm=0xfff5d5;
   const boxGeo=new T.BoxGeometry(), tubeGeo=new T.CylinderGeometry(1,1,1,14);
@@ -203,9 +203,10 @@ function buildCarriage(){
   const pad=(...args)=>shape(padGeo,...args);
   const floor=document.createElement('canvas');floor.width=256;floor.height=512;
   const fc=floor.getContext('2d'),shadow=fc.createLinearGradient(0,0,256,0);
-  const base=THSR?(st?'#85847e':'#655f51'):BULLET?'#bfc2c4':wood?'#86715e':express?'#515761':'#75848a';
+  const base=TRAIN.key==='chu'?'#8e4641':THSR?(st?'#85847e':'#655f51'):BULLET?'#bfc2c4':wood?'#86715e':express?'#515761':'#75848a';
   for(const [t,c] of [[0,'#172830'],[.24,'#344651'],[wide?.31:.34,base],[THSR?.42:BULLET?.58:.5,wide?(st?'#bcbab0':BULLET?'#d3d6d9':'#8b8474'):wood?'#aa9380':express?'#75787f':'#95a3a4'],[.66,base],[.76,'#344651'],[1,'#172830']])shadow.addColorStop(t,c);
   fc.fillStyle=shadow;fc.fillRect(0,0,256,512);
+  if(TRAIN.key==='chu'){fc.fillStyle='#b3473de6';fc.fillRect(96,0,64,512);}
   for(let i=0;i<12500;i++){
     fc.fillStyle=i%2?'#ffffff28':'#070d1b30';fc.fillRect(rnd(i)*256,rnd(i+173)*512,1,wood?15:1.4);
   }
@@ -231,10 +232,10 @@ function buildCarriage(){
     const d=Math.sign(z),face=z-d*.063;
     box(st?0xe3dfd7:wall,0,1.21,z,width,2.42,.09);
     box(0x52616a,aisleX,1.046,face,.971,2.09,.06);
-    box(st?0xe9e6df:0xc6cfcf,aisleX,1.035,face-d*.035,.94,2.03,.04);
+    box(layout.doorPaint??(st?0xe9e6df:0xc6cfcf),aisleX,1.035,face-d*.035,.94,2.03,.04);
     box(rubber,aisleX,1.342,face-d*.06,st?.254:.55,st?1.076:.88,.03);
     box(0x40505b,aisleX,1.348,face-d*.08,st?.224:.49,st?1.04:.81,.012);
-    if(!wide)box(accent,aisleX,.795,face-d*.08,.925,.064,.018);
+    if(!wide&&!layout.doorPaint)box(accent,aisleX,.795,face-d*.08,.925,.064,.018);
   }
   const dividerZ=layout.dividerZ;
   finish();
@@ -446,8 +447,9 @@ function passengerCamera(dt){
   R3.glare.visible=false;
   const key=S.next+'-'+S.doors;
   if(car.key!==key){ car.key=key; car.updateSign(); }
-  const f=fr(S.pos-14), t=S.t;
-  car.group.position.set(f.x,f.y+PT,f.z); car.group.rotation.y=-f.th;
+  const coachPos=S.pos-(TRAIN.loco||0)-14, f=fr(coachPos), t=S.t;
+  car.group.position.set(f.x,f.y+PT,f.z);
+  car.group.rotation.set(0,-f.th,bodyTilt(coachPos),'YXZ');
   const amt=S.doors?smooth(0,.85,Math.min(t-S.boarded[S.next],S.dwell)):0;
   for(const d of car.doors){
     const opened=d.side===seatSide()?amt:0;
@@ -492,6 +494,7 @@ function passengerCamera(dt){
   }
   const pitch=sitting?S.sitNow:S.seat===2?-.215:transverse?-.116*(1-across):.011*across;
   cam.position.set(x,y+bob,z).multiply(car.group.scale).applyQuaternion(car.group.quaternion).add(car.group.position);
-  cam.rotation.set(pitch,-f.th-S.lookNow,quiet?0:.0025*moving*Math.sin(t*2),'YXZ');
+  cam.rotation.set(pitch,-S.lookNow,quiet?0:.0025*moving*Math.sin(t*2),'YXZ');
+  cam.quaternion.premultiply(car.group.quaternion);
   R3.sky.position.copy(cam.position); R3.stars.position.copy(cam.position);
 }

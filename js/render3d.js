@@ -1104,12 +1104,10 @@ function init3D(buildArt,fleet){
   if(TRA_LINE){
     // The first 300 m are a simulated slow order. On the two bends mark
     // the approach 160 m ahead, without inventing a permanent release sign.
-    // Upper discs are scenery for simulated tilting trains (TRA §5.1, pp. 76–77).
-    // The playable EMUs use the lower disc from LIMITS.
-    const tiltBoards={2090:115,8380:105};
-    for(const z of LIMITS){
+    // Both discs are fixed in place. configureTrain selects the applicable row.
+    for(const z of ROUTE.limits){
       const s=z.s===0?z.e:z.s-160;
-      const sign=z.s===0?traSpeedPost(s,'release'):traSpeedPost(s,'limit',z.v,tiltBoards[z.s]);
+      const sign=z.s===0?traSpeedPost(s,'release'):traSpeedPost(s,'limit',z.v,ROUTE.key==='hualien'?upperPlates[z.s]:undefined);
       scene.add(sign);localChunks.push([sign,s,s]);
     }
   }else if(!CAB_SIGNAL){
@@ -1457,7 +1455,7 @@ function init3D(buildArt,fleet){
     const sameDirection=player||model==='lead'||model==='overtake';
     const yellow=model==='yellow';
     let stock=player?TRAIN:TRAINS[ROUTE.key][0];
-    if(model==='taroko')stock={key:'taroko',cars:8,length:163.49};
+    if(model==='passingTaroko')stock=TRAINS.hualien.find(t=>t.key==='taroko');
     if(model==='overtake')stock=TRAINS.keikyu.find(t=>t.key==='kk2100');
     if(yellow)stock={...stock,cars:8,length:144}; // 1057 編成
     const dest=sameDirection?signName(ROUTE.dest||STATIONS.at(-1)):ROUTE.oppDest||signName(STATIONS[0]);
@@ -1710,7 +1708,7 @@ function render(dt){
   cam.position.set(cx,cy,cz);
   R3x.yaw=(R3x.yaw||0)+((R3x.yawT||0)-(R3x.yaw||0))*Math.min(1,(dt||0.016)*3.5); const cyw=Math.cos(R3x.yaw), syw=Math.sin(R3x.yaw), lx=dx*cyw+f.rx*syw, lz=dz*cyw+f.rz*syw;
   cam.lookAt(cx+lx*20,cy-(S.tour?0.55:1.05)+(visElev(S.pos+20)-f.y)*cyw,cz+lz*20);
-  cam.rotateZ((Math.sin(S.t*1.7)*0.002+Math.sin(S.t*0.6)*0.0015)*vibA - kAt(S.pos)*viewSpeed*viewSpeed*0.002);
+  cam.rotateZ((Math.sin(S.t*1.7)*0.002+Math.sin(S.t*0.6)*0.0015)*vibA + (TRAIN.tilt?bodyTilt(S.pos):-kAt(S.pos)*viewSpeed*viewSpeed*0.002));
   R3x.alpine?.move(f,S.t);
   sky.position.copy(cam.position); R3.stars.position.copy(cam.position);
   if(ENV.key==='dawn'||ENV.key==='first'||ENV.key==='showers'){ R3.envT=(R3.envT||0)+dt; if(R3.envT>0.3){ R3.envT=0; applyEnv(); } }

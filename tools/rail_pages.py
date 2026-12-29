@@ -21,6 +21,7 @@ def countries(section,lang='zh',jp=False):
 def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.jpg',schema=None):
     collection = kind in ('rail-fleet','rail-museum')
     style_rev = COLLECTION_REV if collection else REV
+    page_rev = "2026122910" if kind == "rail-fleet" else style_rev
     regions = countries(path.split('/')[1]) if collection else ''
     extras = '<a href="/delays/">誤點榜</a><a href="/status/">營運狀態</a>' if collection else ''
     url=site+path
@@ -54,7 +55,7 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
 <script type="application/ld+json">{ld}</script>
 <link rel="stylesheet" href="/css/rail-share.css?v={REV}">
 <link rel="stylesheet" href="/css/rail-pages.css?v={style_rev}">
-<link rel="stylesheet" href="/css/{kind}.css?v={style_rev}">
+<link rel="stylesheet" href="/css/{kind}.css?v={page_rev}">
 <script defer src="/js/rail-share.js?v={REV}"></script>{data_js}
 <script defer src="/js/{kind}.js?v={REV}"></script>
 </head><body class="{kind}">

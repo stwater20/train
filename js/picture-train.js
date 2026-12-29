@@ -145,13 +145,15 @@ function buildPictureTrain(options,stock,livery,destination){
   const {T,tex,scene,rail}=options;
   const key=stock.key,route=ROUTE.key;
   const mountain=route==='alishan',tram=route==='enoden',red=key.startsWith('kk');
-  const jr=ROUTE.tokyoJR||route==='keiyo',loop=key==='e235',taroko=key==='taroko',express=key==='emu3000'||taroko;
+  const jr=ROUTE.tokyoJR||route==='keiyo',loop=key==='e235',taroko=key==='taroko',puyuma=key==='puyuma';
+  const express=key==='emu3000'||taroko||puyuma,chu=key==='chu',push=key==='ppush',hauled=chu||push;
   const smile=key==='emu800',dmu=key==='dr1000',wood=key==='hinoki',old=key==='e300'||key==='e10';
   const light=key==='danhai'||key==='ankeng',medium=key==='medium',wenhu=key==='c370';
   const airport=key==='ap1000'||key==='ap2000',wing=key==='c381',classic=key==='kk800';
   const silver='#c9d1d5',ivory='#fff3d5';
   const colour={
     emu800:'#164781',emu900:'#81ca33',emu3000:'#f6f7f4',emu500:'#173b8b',taroko:'#e67a1b',
+    puyuma:'#d62b47',chu:'#e16b32',ppush:'#f57229',
     dr1000:'#e8762c',ap1000:'#1263c4',ap2000:'#bc64a5',c301:'#2358ac',c371:'#2358ac',c381:'#1b68bb',c321:'#2358ac',
     c370:'#2257a3',danhai:'#53cfe9',ankeng:'#d5bc8a',medium:ROUTE.metro==='y'?'#ffd332':'#5cbbe2',
     k201:'#39a9d1',e233:'#c21937',k205:'#ac223c',k209:'#bf1637',e233chuo:'#ee5e18',e235:'#92c739',
@@ -159,7 +161,7 @@ function buildPictureTrain(options,stock,livery,destination){
   }[key]||(mountain?'#a72724':options.yellow?'#f6cf25':red?'#bf1628':ROUTE.color||'#3a657b');
   const paint=mountain&&wood?'#bf8044':mountain||red||tram||key==='k201'?colour:
     express||wenhu||medium?'#f7f8f5':light?colour:silver;
-  const body=mountain||tram?ivory:red?'#fffbea':paint;
+  const body=mountain||tram||chu?ivory:red?'#fffbea':paint;
   const doors=tram||mountain||express||dmu||wenhu||key==='kk2100'?2:
     red&&!classic||TRA_LINE||airport||medium?3:4;
   const count=stock.cars||ROUTE.cars, len=(stock.length||ROUTE.trainLen)/count;
@@ -187,12 +189,84 @@ function buildPictureTrain(options,stock,livery,destination){
     x.fillStyle=old?ivory:'#ffcc69';x.textAlign='center';x.textBaseline='middle';
     x.font='bold '+Math.round(q*.76)+'px sans-serif';x.fillText(display,a+p/2,b+q*.54,p-8);
   }
+  // Intercity stock. On hauled trains there are no passenger windows or
+  // vestibules on the power car. E200 has a cab at both ends of the locomotive.
+  function intercitySide(x,cab,mirror){
+    const box=(...p)=>rect(x,...p),glass=(...p)=>pane(x,...p);
+    const band=(c,y,h)=>box(c,0,y,1024,h);
+    const line=(d,c,w)=>{x.strokeStyle=c;x.lineWidth=w;x.stroke(new Path2D(d));};
+    if(chu){
+      band(colour,cab?48:92,112);
+      band(ivory,cab?51:94,cab?7:5);
+      band('#ad4c28',151,4);
+    }else if(push){
+      band(colour,39,60);band('#b8182c',104,4);band('#bd2330',141,3);
+      for(let i=0;i<8;i++)band('#3e46541f',118+2.7*i,1);
+    }else if(taroko){
+      band(graphite,38,55);band(colour,93,14);
+    }else if(puyuma){
+      box(colour,cab?183:0,116,1024,21);box(colour,cab?189:0,141,1024,7);
+    }else box('#a93130',cab?100:0,8,1024,2);
+    band('#151f2c',155,5);
+    if(cab&&hauled){
+      for(const end of chu?[0,1]:[0]){
+        x.save();
+        if(end){x.translate(1024,0);x.scale(-1,1);}
+        glass(5,16,63,36);
+        box('#512c27',76,16,41,136,3);box(colour,78,18,37,132,2);
+        box(chu?ivory:silver,78,18,37,chu?30:22);
+        box(chu?ivory:'#a5afb4',78,chu?51:100,37,chu?7:49);
+        glass(83,25,26,32);
+        for(const a of [71,121])box(silver,a,65,3,73);
+        x.restore();
+      }
+      if(push){
+        for(const a of [196,557,760]){
+          box('#67727c',a,24,130,55,3);
+          for(let i=0;i<12;i++)box(graphite,a+3,26+i*4.3,124,3);
+        }
+      }else for(let j=0;j<8;j++)box('#85411f4a',155+100*j,9,1.5,134);
+      return;
+    }
+    if(cab){
+      glass(4,28,57,58,9);
+      box(steel,73,19,41,131,3);box(body,74,20,39,129,3);glass(80,33,27,49);
+      if(puyuma){
+        line('M21 90C74 30 240 27 180 82C148 114 85 44 87 87S94 132 139 108',colour,6);
+        line('M74 137Q91 40 150 43M128 65Q108 112 212 131',colour,3);
+      }
+    }
+    const first=cab?228:67,last=957;
+    for(const a of [first,last]){
+      box(steel,a-23,17,46,137,3);box(body,a-22,18,44,135,3);
+      if(chu)box(colour,a-22,20,44,133);
+      if(push)box(colour,a-22,39,44,60);
+      if(taroko){box(graphite,a-22,38,44,55);box(colour,a-22,93,44,14);}
+      if(puyuma){box(colour,a-22,116,44,21);box(colour,a-22,141,44,7);}
+      glass(a-13,40,26,45);box(alloy,a-23,148,46,5);
+      box(steel,a+14,94,4,11,1);
+    }
+    const windows=chu?10:push?12:key==='emu3000'?(cab?10:13):cab?8:10;
+    const pitch=(last-first-87)/windows;
+    for(let j=0;j<windows;j++){
+      const a=first+45+pitch*j;
+      glass(a,chu?34:41,pitch-(chu?11:push?7:14),chu?54:48,chu||push?5:9);
+      if(chu)box(alloy,a,88,pitch-11,2);
+    }
+    if(!chu){
+      x.save();
+      if(mirror){x.translate(2*first+168,0);x.scale(-1,1);}
+      led(x,first+52,17,64,15);
+      x.restore();
+    }
+  }
   function flank(cab,twoDeck,bags,mirror,n){
     const map=tex(1024,160,(x,W,H)=>{
       if(mirror){x.translate(W,0);x.scale(-1,1);}
       const base=x.createLinearGradient(0,0,0,H);
       [body,'#f4f7f9',body,'#99a4a9',body].forEach((c,i)=>base.addColorStop(i/4,c));
       rect(x,body===silver?base:body,0,0,W,H);
+      if(hauled||express)return intercitySide(x,cab,mirror);
       function belt(a,width){
         const band=(c,y,height)=>rect(x,c,a,y,width,height);
         if(smile){band('#f9c638',97,7);band(colour,104,4);}
@@ -210,10 +284,6 @@ function buildPictureTrain(options,stock,livery,destination){
         rect(x,paint,0,0,W,red?28:14);
       }else if(dmu){
         rect(x,'#f2c230',0,19,W,5);rect(x,'#f2c230',0,114,W,4);
-      }else if(taroko){
-        rect(x,colour,0,115,W,4);
-      }else if(express){
-        rect(x,'#a93130',cab?100:0,9,cab?W-100:W,2);
       }else if(light||medium||wenhu){
         rect(x,graphite,0,23,W,71);
         if(medium)rect(x,colour,0,9,W,9);
@@ -274,13 +344,14 @@ function buildPictureTrain(options,stock,livery,destination){
       }
       rect(x,'#fff9de77',0,2,W,2);
     });
-    return new T.MeshStandardMaterial({map,emissive:0x302f2b,emissiveMap:map,roughness:.53,metalness:.16});
+    return new T.MeshStandardMaterial({map,emissive:hauled||express?0x090908:0x302f2b,emissiveMap:map,roughness:.53,metalness:.16});
   }
   function nose(tail){
+    const lamps=[];
     const map=tex(384,384,(x,W,H)=>{
       const image={x,W,H,key,display,tail,colour,paint,body,rect,pane,led,metro:ROUTE.metro};
       if(dmu)diesel(x,W,H,tail);
-      else if(taroko)tarokoCab(x,tail);
+      else if(hauled||taroko||puyuma)intercityCab(x,tail,lamps);
       else if(mountain){
         // 林鐵客車尾端的貫通門，不另外加一組駕駛室與行先牌。
         rect(x,body,0,0,W,H);rect(x,paint,0,191,W,193);rect(x,paint,0,0,W,23);
@@ -296,6 +367,23 @@ function buildPictureTrain(options,stock,livery,destination){
     });
     // Keep illuminated glass visible in the dark without lighting the whole bodyshell.
     const glow=tex(384,384,x=>{
+      // Cream paint on E200 is nearly the colour of a headlight. Use the
+      // actual lens centres, including the pair on the EMU3000 cab texture.
+      if(key==='emu3000')lamps.push(...(tail?[[110,222,8],[274,222,8]]:[[168,38,15],[216,38,15]]));
+      if(lamps.length){
+        rect(x,'#000',0,0,384,384);
+        x.globalAlpha=.2;x.drawImage(map.image,0,0);x.globalAlpha=1;
+        if(puyuma)x.drawImage(map.image,144,10,96,33,144,10,96,33);
+        for(const [a,b,r] of lamps){
+          const light=x.createRadialGradient(a,b,r*.5,a,b,r*2.2);
+          light.addColorStop(0,tail?'#ff3b31':'#fffbdc');
+          light.addColorStop(.23,tail?'#ff1610':'#ffe9ae');
+          light.addColorStop(.36,tail?'#c1110d82':'#fabe697f');
+          light.addColorStop(1,'#0000');
+          rect(x,light,a-3*r,b-3*r,r*6,r*6);
+        }
+        return;
+      }
       x.drawImage(map.image,0,0);
       const pixels=x.getImageData(0,0,384,384),rgba=pixels.data;
       for(let i=0;i<rgba.length;i+=4){
@@ -307,22 +395,129 @@ function buildPictureTrain(options,stock,livery,destination){
     });
     return new T.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:glow,roughness:.42,metalness:.12});
   }
-  // DR1000：黃色貫通門、黑框側窗、橘黃 V 形線條和警戒斜紋裙板。
-  // TEMU1000 白色弧面與橘色腰線，前照燈位於擋風玻璃上方中央。
-  function tarokoCab(x,tail){
-    rect(x,body,0,0,384,384);
-    rect(x,graphite,18,44,348,134,31);pane(x,24,53,336,117,26);
-    rect(x,graphite,142,19,100,67,15);
-    for(const s of [-1,1]){
-      x.beginPath();x.arc(192+s*20,48,14,0,7);x.fillStyle=tail?'#52565c':'#fffbdc';x.fill();
-      x.save();x.translate(192+s*102,216);x.rotate(-s*.45);
-      rect(x,steel,-37,-15,74,30,14);rect(x,tail?'#ff322e':'#52606b',-30,-10,60,20,10);x.restore();
+  // The four TRA liveries follow the photographs in art/rolling-stock.
+  // Only the headlamps are lit at the leading end, markers at the trailing end.
+  function intercityCab(x,tail,lamps){
+    const box=(...v)=>rect(x,...v),ink='#111923';
+    function line(d,c,r=0){
+      const shape=new Path2D(d);
+      if(r){x.lineWidth=r;x.strokeStyle=c;x.stroke(shape);}
+      else{x.fillStyle=c;x.fill(shape);}
     }
-    rect(x,'#8c979e',130,262,124,110,24);rect(x,body,132,264,120,107,23);
-    x.beginPath();x.moveTo(-4,258);x.quadraticCurveTo(192,341,388,258);
-    x.strokeStyle=colour;x.lineWidth=12;x.stroke();
-    led(x,35,66,83,21);
+    function both(draw){
+      x.save();draw();x.translate(384,0);x.scale(-1,1);draw();x.restore();
+    }
+    function lens(a,b,r,red=false){
+      const on=red===tail;
+      for(const [s,c] of [[1.22,ink],[1,steel],[.82,on?red?'#ff2924':'#fff7d8':red?'#692e30':'#52616c'],[.53,on?red?'#ff5546':'#ffffdf':'#293443']]){
+        x.beginPath();x.arc(a,b,s*r,0,2*Math.PI);x.fillStyle=c;x.fill();
+      }
+      if(on){
+        lamps.push([x.getTransform().a<0?384-a:a,b,r]);
+        const glow=x.createRadialGradient(a,b,r*.45,a,b,r*2.2);
+        glow.addColorStop(0,red?'#ff150dbb':'#fff1b2a8');glow.addColorStop(1,'#0000');
+        box(glow,a-3*r,b-3*r,r*6,r*6);
+      }
+      box('#fff8',a-r*.34,b-r*.49,.53*r,.33*r,2);
+    }
+    function wiper(arm){
+      line(arm,'#8b98a3',5);line(arm,ink,3);
+    }
+    function label(txt,c,a,b,width,size){
+      x.fillStyle=c;x.font='bold '+size+'px sans-serif';x.textAlign='center';x.fillText(txt,a,b,width);
+    }
+    function skirt(){
+      box('#292f37',0,311,384,73);
+      for(let j=-1;j<8;j++){
+        x.save();x.translate(j*62,0);
+        line('M0 311H30L76 384H46Z','#e2ae1b');
+        x.restore();
+      }
+      box(steel,41,373,302,11);
+    }
+    if(chu){
+      box(ivory,0,0,384,384);box(colour,0,126,384,258);
+      if(tail){
+        // The final vehicle is a coach with a gangway and marker lamps.
+        box(colour,0,0,384,384);
+        box(ink,107,42,170,321,8);box('#6f797f',121,55,142,296,6);
+        box('#d5632a',131,60,122,276,4);pane(x,150,91,84,100,10);
+        box(alloy,228,213,10,28,3);box(steel,109,332,166,21);
+        both(()=>{lens(64,231,13,true);box(alloy,80,63,4,194);});
+        return;
+      }
+      both(()=>{
+        pane(x,14,49,161,57,9);
+        wiper('M72 36L111 84M51 61L131 93M142 35L151 91M139 54L159 99');
+        lens(86,23,9,true);
+        line('M0 131Q97 149 192 245','#fff2cf',14);
+        box('#392a22',79,134,64,26,5);
+        line('M1 268H181M33 297V280H128V296','#8a371e',5);
+        line('M1 266H181M33 295V278H128V294','#f1b685',2);
+      });
+      for(const a of [111,273])label('E229',ivory,a,154,60,21);
+      box('#423d35',155,0,74,43,7);both(()=>lens(176,19,14));
+      skirt();
+      both(()=>{
+        line('M57 315Q51 378 117 366Q140 364 146 314',ink,8);
+        for(const a of [53,74,95])box('#973429',a,308,14,14,3);
+      });
+      return;
+    }
+    const base=x.createLinearGradient(0,0,0,384);
+    [push?'#93a1ad':'#d1dbe0','#f5f7f6',push?'#bbc6cf':'#f9f8ef','#acb6ba'].forEach((c,i)=>base.addColorStop(i/3,c));
+    box(base,0,0,384,384);
+    if(push){
+      both(()=>{
+        pane(x,36,88,153,66,11);
+        wiper('M106 71L163 110M157 99L168 144');
+        line('M-5 96Q4 244 66 244H193V316L21 278Q-6 261 -5 212Z',colour);
+        line('M-5 222Q0 275 21 285L193 328','#b01931',7);
+        box('#903b22',65,253,60,24,10);lens(79,265,9,true);lens(106,265,9);
+        for(const a of [156,164,172])box(ink,a,259,4,13,2);
+      });
+      line('M31 244Q192 184 353 244','#200f1033',2);
+      box(ink,161,51,62,24,12);both(()=>lens(179,63,10));
+      box('#ebeadf',48,96,62,12);label(tail?'E1036':'E1035','#aa331e',79,106,58,12);
+      line('M144 318Q147 379 211 351L245 327',ink,6);
+      box('#cda224',0,371,384,13);
+      for(let j=0;j<8;j++)box(ink,j*54,371,24,13);
+      return;
+    }
+    if(puyuma){
+      line('M16 0H368C368 184 257 227 254 337H130C127 227 16 184 16 0',colour);
+      line('M27 67Q192 29 357 67L344 119L293 133H91L40 119Z',ink);
+      const glass=x.createLinearGradient(0,57,0,133);
+      glass.addColorStop(0,'#142133');glass.addColorStop(.6,'#44647a');glass.addColorStop(1,'#1a3549');
+      line('M31 70Q192 34 353 70L341 116L292 130H92L43 116Z',glass);
+      line('M115 57L132 130M269 57L252 130','#16223099',3);
+      for(const z of [0,128]){
+        x.save();x.translate(z,0);wiper('M160 139L78 118M58 114L139 123');x.restore();
+      }
+      led(x,144,10,96,33);
+      both(()=>{
+        box('#192638',60,6,58,38,17);lens(89,25,15);
+        line('M57 164Q51 140 78 146L126 162Q157 177 139 200H90Q65 196 57 164Z','#243344');
+        lens(82,169,13);lens(116,182,8,true);
+        for(let j=0;j<5;j++)box(steel,4,292+j*5,19,2,1);
+      });
+      line('M192 210H92Q59 210 58 264Q54 359 127 359H257Q330 359 326 264Q325 210 292 210ZM192 210V359','#422631a6',2);
+    }else{
+      line('M18 155L19 51Q23 0 192 0Q361 0 365 51L366 155Z',ink);
+      pane(x,27,48,330,99,6);box(ink,191,50,2,98);
+      box('#212630',151,4,82,47,9);
+      both(()=>{
+        lens(174,26,15);
+        wiper('M102 148L43 109M91 136L32 86');
+        line('M50 163H104L141 203Q69 229 50 163Z','#33404d');
+        lens(79,180,10);lens(103,193,7,true);
+      });
+      box('#53616b',161,175,62,23,7);label('TRA',body,192,193,55,19);
+      line('M192 219Q59 219 59 270V288Q59 366 144 366H240Q325 366 325 288V270Q325 219 192 219ZM192 219V366',graphite,2);
+      line('M-4 228Q28 288 192 288T388 228',colour,13);
+    }
   }
+  // DR1000：黃色貫通門、黑框側窗、橘黃 V 形線條和警戒斜紋裙板。
   function diesel(x,W,H,tail){
     const poly=(c,...p)=>{x.beginPath();p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle=c;x.fill();};
     rect(x,colour,0,0,W,H);rect(x,silver,14,14,W-28,300,12);
@@ -391,30 +586,33 @@ function buildPictureTrain(options,stock,livery,destination){
     coords.setXYZ(i,u*(a-.21*shoulder**2),coords.getY(i),noseDepth(u,v));
   }
   faceGeo.computeVertexNormals();
-  const cabDepth=smile?1.32:taroko?2.46:express?1.75:key==='emu900'?1.12:light?.83:0;
-  const wrap=cabDepth&&!smile?roundedCabShell(T,w,h+.44,cabDepth,taroko?2.8:express?1.76:key==='emu900'?.97:.74):null;
+  const cabDepth=smile?1.32:taroko?2.46:puyuma?2.31:push?1.51:express?1.75:key==='emu900'?1.12:light?.83:0;
+  const wrap=cabDepth&&!smile?roundedCabShell(T,w,h+.44,cabDepth,taroko||puyuma?2.8:express||push?1.76:key==='emu900'?.97:.74):null;
   const headGlow=new T.MeshBasicMaterial({color:0xfff5ce}),tailGlow=new T.MeshBasicMaterial({color:0xfa4332});
   const wheelRadius=light?.26:mountain?.305:.39;
-  function car(cab,tail,pan,twoDeck,n){
+  const shellLength=half*2;
+  function car(cab,tail,pan,twoDeck,n,len){
+    const half=(len-.52)/2;
     const g=new T.Group();
     const {part,finish}=hardware();
     const steam=mountain&&cab&&key==='sl31',diesel=mountain&&cab&&!steam;
+    const engine=hauled&&(cab||push&&tail);
     const face=tail?1:-1;
     const inset=cab||tail?cabDepth:0;
     if(!steam&&!diesel){
       const hull=shell.clone();
-      hull.scale.z=1-inset/(2*half);hull.position.z=-face*inset/2;
+      hull.scale.z=(2*half-inset)/shellLength;hull.position.z=-face*inset/2;
       g.add(hull);
     }
     part(graphite,0,bottom-.08,-face*inset/2,w*.83,.29,half*2-inset);
     if(!light)part(steel,0,bottom-.32,0,w*.64,.36,len*.31);
     for(const d of [-1,1]){
-      const pivot=light?0:d*(half-(len>16?2.34:1.86));
+      const pivot=light?0:d*(half-(engine&&chu?3.0:len>16?2.34:1.86));
       if(!light||d===-1){
-        part(graphite,0,rail+.44,pivot,w*.75,.41,2.83);
+        part(graphite,0,rail+.44,pivot,w*.75,.41,engine&&chu?4.52:2.83);
         for(const s of [-1,1]){
-          part(steel,s*w*.381,rail+.39,pivot,.11,.18,2.61);
-          for(const t of [-1,1]){
+          part(steel,s*w*.381,rail+.39,pivot,.11,.18,engine&&chu?4.3:2.61);
+          for(const t of engine&&chu?[-1.74,0,1.74]:[-1,1]){
             const z=pivot+t*(mountain?.83:1);
             part('#272c30',s*gauge/2,rail+wheelRadius,z,wheelRadius,.16,wheelRadius,0,cylinder,true);
             part(alloy,s*w*.386,rail+wheelRadius,z,.16,.16,.16,0,cylinder,true);
@@ -422,9 +620,9 @@ function buildPictureTrain(options,stock,livery,destination){
         }
       }
       if(steam||diesel)continue;
-      const bags=tail&&key==='ap2000',driver=cab||tail&&!mountain,mirror=driver&&d===-face;
+      const bags=tail&&key==='ap2000',driver=cab||tail&&!mountain&&!chu,mirror=driver&&d===-face;
       const sides=new T.Mesh(sideGeo,prop('s'+driver+twoDeck+bags+mirror+n,()=>flank(driver,twoDeck,bags,mirror,n)));
-      sides.scale.x=1-inset/(2*half-.22);
+      sides.scale.x=(2*half-.22-inset)/(shellLength-.22);
       sides.rotation.y=d*Math.PI/2;sides.position.set(d*(a+.06),bottom+h/2-.077,-face*inset/2);
       g.add(sides);
       if(light){
@@ -434,7 +632,13 @@ function buildPictureTrain(options,stock,livery,destination){
         }
         continue;
       }
-      if(dmu){
+      if(engine){
+        part('#485360',d*.68,roof+.19,0,.4,.32,2.54);
+        for(let j=0;j<7;j++)part(alloy,d*.68,roof+.37,-1+j*.33,.38,.05,.09);
+        for(let j=0;j<4;j++)part(steel,d*(a-.05),bottom-.55+j*.17,face*(half-inset-1.65),.18,.05,.61);
+        if(chu)part('#383945',d*.13,roof+.12,-half+.44,.1,.42,.1,Math.PI/2,cylinder);
+        else part(graphite,d*.79,roof+.32,1.42,.41,.58,.17);
+      }else if(dmu){
         const z=d*len*.2;
         part('#8b9295',0,roof+.17,z,w*.62,.34,len*.2);
         part(graphite,0,roof+.36,z,w*.4,.05,len*.13);
@@ -449,7 +653,7 @@ function buildPictureTrain(options,stock,livery,destination){
     }
     if(pan){
       const rise=Math.max(.7,rail+5.25-roof);
-      const z=half*.73;
+      const z=(tail?-1:1)*half*(engine?.56:.73);
       part(steel,0,roof+.15,z,1.2,.21,1.42);
       for(const s of [-1,1]){
         part(graphite,s*.19,roof+.13+rise*.235,z,.05,.06,1.48,Math.asin(rise*.33));
@@ -523,6 +727,11 @@ function buildPictureTrain(options,stock,livery,destination){
       if(key==='emu900'){
         part(steel,0,bottom-.18,z-.12*face,.51,.27,.51);
         part(graphite,0,bottom-.18,z+.19*face,.36,.21,.19);
+      }else if(engine){
+        const y=bottom+(push?.39:.41),reach=z+(push?.1:.21)*face;
+        part('#3c3430',0,y,reach,.33,.4,.28);
+        part(graphite,0,y,reach+face*.16,.2,.25,.16);
+        if(chu)part(steel,0,bottom-.1,z,w*.73,.2,.22);
       }else if(!light&&!express){
         part(steel,0,bottom-.09,z,w*.79,.42,.16);
         for(const d of [-1,1]){
@@ -551,19 +760,32 @@ function buildPictureTrain(options,stock,livery,destination){
         }else for(const s of [-1,1])marker(s*w*.35,bottom+.56,z+.08,.075);
       }
     }
-    if(!tail&&!steam&&!diesel)part(graphite,0,bottom+h*.42,half+.24,w*(light?.91:.57),h*(light?.92:.78),.54);
+    if(!tail&&!steam&&!diesel){
+      if(engine)part(graphite,0,bottom+.28,half+.24,.38,.33,.54);
+      else part(graphite,0,bottom+h*.42,half+.24,w*(light?.91:.57),h*(light?.92:.78),.54);
+    }
     g.add(finish());
     return g;
   }
   const library=new Map();
+  // Coupler-centre lengths for the E200 and E1000. Split the remaining
+  // formation length among coaches so the rear stays on the simulation datum.
+  const total=count*len;
+  let start=0;
   return Array.from({length:count},(_,i)=>{
     const twoDeck=route==='chuo'&&(i===3||i===4);
-    const pan=light?i===2:ROUTE.electric&&!ROUTE.thirdRail&&!twoDeck&&i<count-1&&i%3===1;
-    const args=[i===0,i===count-1,pan,twoDeck,light?Number(i!==2):twoDeck?2:doors];
+    const end=i===0||i===count-1;
+    const carLen=chu?(i===0?17.049:(total-17.049)/(count-1)):
+      push?(end?17.211:(total-34.422)/(count-2)):
+      puyuma?(end?(total-20.7*(count-2))/2:20.7):len;
+    const pan=chu?i===0:push?end:taroko||puyuma||smile?i===2||i===5:
+      key==='emu3000'?[2,6,9].includes(i):light?i===2:ROUTE.electric&&!ROUTE.thirdRail&&!twoDeck&&i<count-1&&i%3===1;
+    const args=[i===0,i===count-1,pan,twoDeck,light?Number(i!==2):twoDeck?2:doors,carLen];
     const id=args.join('-');
     if(!library.has(id))library.set(id,car(...args));
     const g=library.get(id).clone();
-    g.userData.center=(i+.5)*len;
+    g.userData.center=start+carLen/2;
+    start+=carLen;
     g.userData.stock=key;
     g.visible=false;scene?.add(g);
     return g;

@@ -21,14 +21,17 @@ let DIESEL=TRAIN.sound==='diesel', STEAM=TRAIN.sound==='steam', RESIST=TRAIN.sou
 // existing traction class and pitch, with a softer gear train behind sealed glass.
 function auRetune(){
   DIESEL=TRAIN.sound==='diesel'; STEAM=TRAIN.sound==='steam'; RESIST=TRAIN.sound==='resistor';
-  const fast=THSR||BULLET, length=AL?11:ROUTE.key==='enoden'?12.6:fast?25:TRAIN_LEN/(TRAIN.cars||ROUTE.cars||1);
+  const fast=THSR||BULLET, length=AL?11:ROUTE.key==='enoden'?12.6:fast?25:TRAIN.loco||TRAIN_LEN/(TRAIN.cars||ROUTE.cars||1);
   const bogie=AL?1.4:fast?2.5:Math.min(2.1,length*.2);
   const offset=Math.min(3.8,length*.135);
-  AU.axles=[0,bogie,length-2*offset-bogie,length-2*offset,length,length+bogie];
+  // E200: two three-axle trucks, before the passenger coaches. Approximate
+  // the axle spacing for the audible sequence only, independent of car count.
+  AU.axles=TRAIN.key==='chu'?[0,1.8,3.6,10.2,12,13.8]:
+    [0,bogie,length-2*offset-bogie,length-2*offset,length,length+bogie];
   AU.stock=TRAIN;
-  AU.sealed=fast?.48:TRAIN.key==='emu3000'?.74:TRAIN.key==='hinoki'?.84:1;
+  AU.sealed=fast?.48:({emu3000:.74,hinoki:.84,puyuma:.8,taroko:.85,ppush:.91})[TRAIN.key]||1;
   AU.pitch=({medium:1.03,c370:1.32,danhai:1.09,ankeng:1.13})[TRAIN.key]||TRAIN.pitch||1;
-  AU.carrier=({emu500:630,emu800:755,emu900:1210,emu3000:1360,t700:710,n700st:1260,n700s:1290,e235:1140,kk1000:880,c370:1180})[TRAIN.key]||Math.round(860*AU.pitch);
+  AU.carrier=({emu500:630,emu800:755,emu900:1210,emu3000:1360,ppush:465,taroko:915,puyuma:1140,t700:710,n700st:1260,n700s:1290,e235:1140,kk1000:880,c370:1180})[TRAIN.key]||Math.round(860*AU.pitch);
   AU.rubber=TRAIN.key==='c370';
   AU.lastPos=S.pos;
 }
@@ -126,9 +129,22 @@ function vvvf(kmh,eff,braking){
   AU.hum.frequency.setTargetAtTime(hum,actx.currentTime,0.05); AU.humBP.frequency.setTargetAtTime(Math.min(4000,hum*1.4),actx.currentTime,0.05);
   ramp(AU.carG.gain, fm<70?0.32:0.08, 0.2); ramp(AU.humG.gain, 0.25+Math.min(0.5,fm/120), 0.2);
   const regen=braking?Math.min(1,kmh/24)*Math.min(1,-eff/5):0;
-  const vol=(eff>0?.035+.009*eff:.034*regen)*(.5+.5*AU.sealed);
+  const vol=(eff>0?.035+.009*eff:.034*regen)*(.5+.5*AU.sealed)*(TRAIN.key==='ppush'&&S.passenger?.44:1);
   ramp(AU.motLP.frequency,(braking?1850:3150)*(.65+.35*AU.pitch),.12);
   ramp(AU.motBus.gain, vol, eff>0||braking?0.08:0.25);
+}
+// E200 DC motors: transformer ripple beneath the rising gear whine. Keep the
+// drive audible on coast, without the stepped inverter pitch of the EMUs.
+function dcLocomotive(kmh,eff){
+  const load=clamp(eff/5,0,1),turn=clamp(kmh/42,0,1);
+  ramp(AU.fmDepth.gain,0,.05);
+  ramp(AU.car.frequency,120,.08);
+  ramp(AU.carG.gain,.035+.13*load,.19);
+  ramp(AU.hum.frequency,43+5.2*kmh,.085);
+  ramp(AU.humBP.frequency,165+7.2*kmh,.12);
+  ramp(AU.humG.gain,.55+.24*turn,.2);
+  ramp(AU.motLP.frequency,760+710*turn,.16);
+  ramp(AU.motBus.gain,(.027*turn+.056*load)*(S.passenger?.36:1),.18);
 }
 function resistorMotor(kmh,eff,braking){
   const f=40+kmh*9*(TRAIN.pitch||1);
@@ -181,7 +197,8 @@ function audioTick(dt){
     AU.turbo.frequency.setTargetAtTime(1600+rpm*1.2,actx.currentTime,0.8); ramp(AU.turboG.gain, run ? 0.002+Math.max(0,eff)*0.0022 : 0, 0.8);
   } else {
     ramp(AU.dslG.gain,0,0.3); ramp(AU.turboG.gain,0,0.3);
-    if(RESIST){ resistorMotor(kmh,eff,braking); if(run && eff>0 && eff!==AU.lastEff) camClick(); }
+    if(TRAIN.key==='chu')dcLocomotive(kmh,eff);
+    else if(RESIST){ resistorMotor(kmh,eff,braking); if(run && eff>0 && eff!==AU.lastEff) camClick(); }
     else vvvf(kmh,eff,braking||(TRAIN.sound==='doremi'&&eff<0&&v>2));
   }
 

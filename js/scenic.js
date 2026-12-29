@@ -436,6 +436,7 @@ const scenic=(()=>{
       const s=S.pos-(g.userData.center??(i+.5)*R3.LIVERY.len);
       g.visible=true;place(g,s,0,0);
       g.rotation.order='YXZ';
+      if(TRAIN.tilt)g.rotation.z=bodyTilt(s);
       g.rotation.x=Math.atan2(visElev(s+10)-visElev(s-10),20);
     });
     R3.glare.visible=false;

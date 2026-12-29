@@ -927,6 +927,45 @@ function railArtwork(image,key,variant){
     ctx.stroke();ctx.restore();
   }
 
+  // These are stills of the simulated fleet on the valley line. Their lamps
+  // and windscreens have different positions from the EMU800 painting.
+  const valleyShot=key==='hualien'&&image.src.includes('/art/depot/');
+  if(valleyShot){
+    // Coordinates are in a 540 x 240 frame. Drift and birds stay in the sky.
+    const lights={
+      puyuma:[[366,95],[309,94],[377,44],[325,49]],ppush:[[335,72],[343,72],[353,149],[304,145]],
+      emu3000:[[326,65],[336,64]],taroko:[[325,63],[333,63]],
+      chu:[[327,68],[333,68]],emu500:[[322,57],[330,57]],emu900:[[315,65],[362,65]]
+    }[variant]||[];
+    const openSky=['puyuma','ppush','emu900'].includes(variant);
+    const horizon=variant==='emu3000'?21:openSky?85:38;
+    line.moon=[.46*w,horizon];
+    line.heavens=`M0 0H${w*.5}V${horizon*2}H0Z`;
+    if(openSky){line.sky=[0,w*.55,128];sky=skyLayer(line.sky);}
+    return function(target,env,t){
+      ctx=target;weather=env;
+      ctx.save();
+      ctx.drawImage(image,0,0);
+      if(openSky)clouds(t);
+      if(variant==='emu3000')water(t,0,w*.54,h*.46,h*.16);
+      const dim=env==='night'||env==='dusk'||env==='first';
+      if(openSky&&!dim&&env!=='rain'){
+        ctx.save();ctx.translate(w*.23,-h*.026);ctx.scale(.56,.56);gulls(t,true);ctx.restore();
+      }
+      atmosphere();
+      ctx.save();ctx.scale(w/540,h/240);
+      if(dim||env==='rain'){
+        ctx.globalAlpha=env==='night'?.94:.52;
+        for(const [x,y] of lights)lamp(x,y,2.8);
+      }else{
+        // A soft moving patch of sunlight on the hillside.
+        wash(ctx,198+41*sin(t*.25),88,106,'#ffefb62b');
+      }
+      ctx.restore();
+      if(env==='rain'||env==='showers')rain(t);
+      ctx.restore();ctx=null;
+    };
+  }
   const trees=key==='thsr'?null:treeLine();
   if(line.sky)sky=skyLayer(line.sky);
   if(key==='airport'||key==='haneda')scenery=prepareAirport();

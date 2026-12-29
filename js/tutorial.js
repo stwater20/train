@@ -87,6 +87,9 @@ function buildTut(){
         : ROUTE.key==='tamsui' ? L(`接下來自己開到終點<b>${sEnd}</b>吧。這是雙線區間，對向列車會從右邊開過；捷運加速快，記得提早煞車，淡水站前限速 35 km/h。想複習隨時按 <kbd>?</kbd>。`,
                 `Drive on to <b>${sEnd}</b>. This is double track, so oncoming trains pass on your right. The metro accelerates quickly — brake early, and it’s 35 km/h into Tamsui. Press <kbd>?</kbd> any time for the handbook.`,
                 `このまま終点の<b>${sEnd}</b>へ。複線なので対向列車が右側を通過します。加速が良いので早めのブレーキを。淡水駅手前は 35 km/h。<kbd>?</kbd> でいつでも操作説明を。`)
+        : ROUTE.journey ? L(`沿著${LINE_NAME}開到<b>${sEnd}</b>。${L(...ROUTE.journey.desc)}`,
+                `Follow the ${LINE_NAME} to <b>${sEnd}</b>. ${L(...ROUTE.journey.desc)}`,
+                `${LINE_NAME}を<b>${sEnd}</b>まで運転しましょう。${L(...ROUTE.journey.desc)}`)
         : ROUTE.key==='pingxi' ? L(`接下來自己開到終點<b>${sEnd}</b>吧。過大華後一路爬坡，彎道速限要守住。十分站前的鐵軌會穿過<b>老街</b>，限速 25 km/h，記得鳴笛。想複習隨時按 <kbd>?</kbd>。`,
                 `Drive on to <b>${sEnd}</b>. The line climbs after Dahua, so watch the limits on the bends. Before Shifen the track runs through the <b>old street</b> at 25 km/h. Sound the horn. Press <kbd>?</kbd> any time for the handbook.`,
                 `このまま終点の<b>${sEnd}</b>へ。大華を過ぎると上り坂が続くので、カーブの制限速度を守りましょう。十分駅の手前では線路が<b>老街</b>を通り抜けます。25 km/h で警笛を。<kbd>?</kbd> でいつでも操作説明を。`)

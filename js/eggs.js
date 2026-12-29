@@ -37,7 +37,7 @@ function eggStart(){
     restoreRegular(R3.meets);
     EGG.taroko=Math.random()<.25?R3.meets[Math.floor(Math.random()*R3.meets.length)]:null;
     if(EGG.taroko){
-      R3.tarokoCars??=R3.makeTrain('taroko');
+      R3.tarokoCars??=R3.makeTrain('passingTaroko');
       EGG.taroko.cars=R3.tarokoCars;
     }
   }

@@ -25,7 +25,7 @@ function setLang(l){
   const url=new URL(lobbyURL(l,window.FORCE_ROUTE||null),location.href);
   const challenge=new URLSearchParams(location.search).get('vs');
   if(challenge) url.searchParams.set('vs',challenge);
-  if(THSR) url.searchParams.set('train',TRAIN.key);
+  if(THSR||hasIntercity) url.searchParams.set('train',trainSlug(TRAIN));
   if(ROUTE.journey)url.searchParams.set("trip",ROUTE.journey.id);
   if(ROUTE.extended)url.searchParams.set('extended','1');
   location.href=url.href;
@@ -360,7 +360,12 @@ function buildSchedule(k,train,weather,mode){
     let run=st.leg*k;
     // Allow the sightseeing train time for the delayed local to leave
     // Pinghe, clear the block and release the following train from rest.
-    if(mode==='tour'&&i===ROUTE.lead?.stop)run=265;
+    if(mode==='tour'&&i===ROUTE.lead?.stop)run=265+(train?.key==='chu'?wet?32:13:0);
+    // Allow the loco-hauled sets time to get clear of each station throat.
+    if(ROUTE.journey&&hasIntercity){
+      const extra=train?.key==='chu'?(wet?36:21):train?.key==='ppush'?(wet?21:11):wet?10:2;
+      run+=ROUTE.journey.id==='south'?Math.max(0,extra-14):extra;
+    }
     if(timedRoute){
       const measured=timedRoute[+wet][i-1]+(older?(wet?6:5):0);
       const margin=THSR?12:Math.min(12,Math.max(6,Math.ceil(measured*.055)));
@@ -374,8 +379,10 @@ function buildSchedule(k,train,weather,mode){
   }
 }
 const END = STATIONS[STATIONS.length-1].pos;
-const LINE_MAX = ROUTE.lineMax;
-const LIMITS = ROUTE.limits;
+// Keep the two trackside plates fixed even when the driver changes trains.
+const upperPlates={2090:115,8380:105};
+const tiltLimits=ROUTE.key==='hualien'?ROUTE.limits.map(z=>({...z,v:upperPlates[z.s]??z.v})):null;
+let LINE_MAX=ROUTE.lineMax, LIMITS=ROUTE.limits;
 const CURVES = ROUTE.curves;
 const CROSSINGS = ROUTE.crossings;
 const THSR=ROUTE.key==='thsr', CAB_SIGNAL=!!(ROUTE.mrt||ROUTE.cabSignal);
@@ -448,15 +455,26 @@ let DIFF = DIFFS.easy;
 try{ const k=JSON.parse(localStorage.getItem('cabDiff')); if(Object.hasOwn(DIFFS,k)) DIFF=DIFFS[k]; }catch(e){}
 function setDiff(k){ DIFF=Object.hasOwn(DIFFS,k)?DIFFS[k]:DIFFS.easy; try{ localStorage.setItem('cabDiff',JSON.stringify(DIFF.key)); }catch(e){} buildSchedule(DIFF.timeK,TRAIN,ENV); }
 
-/* ---------- 車種：每條路線一輛預設、一輛靠成就解鎖 ---------- */
+/* ---------- 車種與遊戲編組 ---------- */
 // Consist lengths (m), 中華技術 152「多車種、車型」表 1, coupler to coupler.
+const TRA_SERVICE={
+  emu3000:['自強號 3000','Tze-Chiang 3000','自強号 3000'],
+  chu:['莒光號','Chu-Kuang Express','莒光号'],
+  ppush:['推拉式自強號','Push-pull Tze-Chiang','プッシュプル自強号'],
+  puyuma:['普悠瑪號','Puyuma Express','普悠瑪号'],
+  taroko:['太魯閣號','Taroko Express','太魯閣号']
+};
 const TRAINS = {
   hualien:[
     {key:'emu800', cars:8, length:164.3, name:L('EMU800 型區間車','EMU800 local train','EMU800形 区間車'), power:0.95, brakeStep:0.13, ebDecel:1.45, sound:'vvvf', pitch:1.0, frame:'#0d1215'},
     {key:'emu900', cars:10, length:205.5, name:L('EMU900 型區間車','EMU900 local train','EMU900形 区間車'), power:1.12, brakeStep:0.145, ebDecel:1.55, sound:'vvvf', pitch:1.25, frame:'#10161c',
      req:'gradeA_hualien', reqText:L('花東線拿到 A 以上評價','Get an A or better on the Hualien line','花東線で A 以上の評価')},
-    {key:'emu3000', cars:12, length:245.7, name:L('EMU3000 型自強號','EMU3000 Tze-Chiang express','EMU3000形 自強号'), power:1.25, brakeStep:0.15, ebDecel:1.55, sound:'vvvf', pitch:1.4, frame:'#0f1418',
-     req:'rank4', reqText:L('司機員等級達到「主任司機員」','Reach driver rank “Chief driver”','運転士ランク「主任運転士」に到達')},
+    {key:'emu3000', cars:12, length:245.7, name:L(...TRA_SERVICE.emu3000), sound:'vvvf', pitch:1.4, frame:'#0f1418'},
+    // Hauled trains count power cars too. The simulator uses one representative consist.
+    {key:'chu', cars:9, length:177.05, loco:17.049, coaches:8, name:L(...TRA_SERVICE.chu), sound:'dc', pitch:.74, frame:'#3d4744'},
+    {key:'ppush', cars:14, length:276.6, loco:17.211, coaches:12, name:L(...TRA_SERVICE.ppush), sound:'vvvf', pitch:.89, frame:'#303638'},
+    {key:'puyuma', cars:8, length:168.39, tilt:2, name:L(...TRA_SERVICE.puyuma), sound:'vvvf', pitch:1.21, frame:'#393d43'},
+    {key:'taroko', cars:8, length:163.49, tilt:5, name:L(...TRA_SERVICE.taroko), sound:'vvvf', pitch:1.09, frame:'#243439'},
     {key:'emu500', cars:4, length:81.3, name:L('EMU500 型區間車','EMU500 local train','EMU500形 区間車'), power:0.86, brakeStep:0.125, ebDecel:1.4, sound:'vvvf', pitch:0.82, frame:'#141a1f',
      req:'rank2', reqText:L('司機員等級達到「司機員」','Reach driver rank “Driver”','運転士ランク「運転士」に到達')},
   ],
@@ -521,6 +539,9 @@ const SPECS={
   n700s:[.72,24,.84,1.05,1],
   emu800:rates(2.52,13.9,4.32,4.68), emu900:rates(2.52,13.9,4.32,4.68),
   emu500:rates(2.88,11,2.84,3.12), emu3000:rates(2.52,8.3,3.6,4.32),
+  // Gameplay curves, not measured or certified braking distances.
+  chu:[.38,12,.68,.93,1], ppush:[.52,12.5,.83,1.06,1],
+  puyuma:[.68,12,.98,1.18,1], taroko:[.64,12.7,.95,1.15,1],
   // 常用減速度 2.448 km/h/s。起動加速度由 385 馬力與自重估算。
   dr1000:[.5,9.5,2.448/3.6,.95,1],
   c381:rates(3.6,10,3.6,4.68), c301:rates(3.6,10,3.6,4.68),
@@ -557,8 +578,13 @@ if(ROUTE.metro){
   const localized=model?.name||({ap1000:ROUTE.train,danhai:ROUTE.name,ankeng:ROUTE.name,c370:L(name,'Wenhu 370','文湖線370形'),medium:L(name,'Medium-capacity EMU','中量電車')})[key]||key.toUpperCase();
   TRAINS[ROUTE.key]=[{...(model||TRAINS.tamsui[0]),key,name:LANG==='zh'?name:localized}];
 }
+// Keep branch-line consists separate from long-distance main-line scenarios.
+const lineFleets={...TRAINS};
+const intercityTrips=['coast','south','chishang'];
+const hasIntercity=ROUTE.key==='hualien'||intercityTrips.includes(ROUTE.journey?.id);
+const intercityFleet=TRAINS.hualien.filter(t=>t.key==='emu800'||TRA_SERVICE[t.key]);
 if(ROUTE.journey&&ROUTE.electric){
-  TRAINS[ROUTE.key]=[TRAINS.hualien.find(t=>t.key==='emu800')];
+  TRAINS[ROUTE.key]=hasIntercity?intercityFleet:[TRAINS.hualien[0]];
   ROUTE.train=TRAINS[ROUTE.key][0].name;
 }
 Object.values(TRAINS).flat().forEach(t=>{ const sp=SPECS[t.key];
@@ -567,8 +593,17 @@ Object.values(TRAINS).flat().forEach(t=>{ const sp=SPECS[t.key];
 const specText=t=>{ const J=ROUTES[Object.keys(TRAINS).find(k=>TRAINS[k].includes(t))]; const kmh=J&&(J.japan||J.jpSign);
   const f=v=>kmh?(v*3.6).toFixed(1):v.toFixed(2), u=kmh?' km/h/s':' m/s²';
   return (t.cars?formationText(t)+' · ':'')+L(`起動 ${f(t.acc)}・常用 ${f(t.svc)}・緊急 ${f(t.eb)}${u}${t.est?'（估計）':''}`,`Start ${f(t.acc)} · service ${f(t.svc)} · emergency ${f(t.eb)}${u}${t.est?' (est.)':''}`,`起動 ${f(t.acc)}・常用 ${f(t.svc)}・非常 ${f(t.eb)}${u}${t.est?'（推定）':''}`); };
+// Public catalogue slugs distinguish the E1000 locomotive from Enoden 1000.
+const trainSlug=t=>t.key==='chu'?'chukuang':t.key==='ppush'?'e1000':t.key;
+const selectedStock=()=>{
+  const id=new URLSearchParams(location.search).get('train')?.toLowerCase();
+  return id&&TRAINS[ROUTE.key].find(t=>t.key===id||trainSlug(t)===id||
+    (t.key==='puyuma'&&id==='temu2000')||(t.key==='taroko'&&id==='temu1000'));
+};
+const trainPreference='cabTrain_'+(hasIntercity&&ROUTE.journey?'trip-'+ROUTE.journey.id:ROUTE.key);
 let TRAIN = TRAINS[ROUTE.key][0];
-try{ const k=JSON.parse(localStorage.getItem('cabTrain_'+ROUTE.key)); const t=TRAINS[ROUTE.key].find(x=>x.key===k); if(t) TRAIN=t; }catch(e){}
+try{ const k=JSON.parse(localStorage.getItem(trainPreference)); const t=TRAINS[ROUTE.key].find(x=>x.key===k); if(t) TRAIN=t; }catch(e){}
+if(hasIntercity) TRAIN=selectedStock()||TRAIN;
 if(THSR){
   const key=new URLSearchParams(location.search).get('train')?.toLowerCase();
   TRAIN=TRAINS.thsr.find(t=>t.key===key||t.name.toLowerCase()===key)||TRAIN;
@@ -580,6 +615,11 @@ function formationText(t){
 }
 function configureTrain(t){
   TRAIN=t;
+  // 120 is the simulated Hualien ceiling for tilting stock. Temporary
+  // restrictions, signals and the rear-clear rule still override both plates.
+  const upper=!!(tiltLimits&&t.tilt);
+  LINE_MAX=upper?120:ROUTE.lineMax;
+  LIMITS=upper?tiltLimits:ROUTE.limits;
   buildSchedule(DIFF.timeK,t,ENV);
   Object.assign(ROUTE,{power:t.power, brakeStep:t.brakeStep, ebDecel:t.ebDecel});
   if(t.cars&&t.length){
@@ -646,6 +686,14 @@ function kAt(p){
 const HSTEP=5, HN=Math.ceil((END+800)/HSTEP)+2, HEAD=new Float32Array(HN);
 for(let i=1;i<HN;i++) HEAD[i]=HEAD[i-1]+kAt((i-0.5)*HSTEP)*HSTEP;
 function headAt(p){ const x=Math.max(0,Math.min(HN-1.001,p/HSTEP)); const i=Math.floor(x); return HEAD[i]+(HEAD[i+1]-HEAD[i])*(x-i); }
+// Heading averaged across the car and both bogies, so short map segments
+// never jolt the horizon. The cab, passenger view and film use one roll model.
+function bodyTilt(p){
+  if(!TRAIN.tilt||S.express||S.v<3||reduceMotion.matches)return 0;
+  const bend=(headAt(p+36)-headAt(p-36))/72;
+  const max=TRAIN.tilt*Math.PI/180;
+  return -max*Math.tanh(bend*S.v*S.v/1.2);
+}
 function rnd(i){ let x=Math.imul((i|0)^0x9e3779b9,0x85ebca6b); x^=x>>>13; x=Math.imul(x,0xc2b2ae35); x^=x>>>16; return (x>>>0)/4294967296; }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };

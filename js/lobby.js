@@ -158,8 +158,10 @@ function postmark(){
 
 let routeScene;
 function scenery(){
+  const valley=ROUTE.key==='hualien'&&TRAIN.key!=='emu800';
+  const hero=valley?'depot/'+TRAIN.key+'-valley':isN700ST()?'n700st':ROUTE.key;
   return `<div class="landscape" data-train="${TRAIN.key}" aria-hidden="true">
-    <img fetchpriority="high" src="${ROUTE.journey?'/art/taiwan/'+ROUTE.journey.id+'.webp':painting(isN700ST()?'n700st':ROUTE.key)}" alt="">
+    <img fetchpriority="high" src="${ROUTE.journey?'/art/taiwan/'+ROUTE.journey.id+'.webp':painting(hero)}" alt="">
     <canvas hidden></canvas>
     <div class="sky-light"></div>
   </div>`;
@@ -206,6 +208,7 @@ function heroHTML(){
         <span>${liIcon('stops')}${END/1000} km</span>
         <span>${liIcon('clock')}<span id="rideTime"></span></span>
       </div>
+      ${hasIntercity?' <button type="button" id="depotTicket" data-dialog="train" aria-haspopup="dialog"></button>':''}
       <div class="depart-buttons">
         <button type="button" id="ovGo">${liIcon('play')}${L('開始駕駛','Start driving','運転開始')}</button>
         <button type="button" id="ovRide">${liIcon('seat')}${rideLabel}</button>
@@ -250,9 +253,57 @@ function vehicleLinks(train=TRAIN,compact=false){
     ${link(source.cab,L('駕駛台','Cab','運転台'))}
   </section>`;
 }
+// Thumbnails are transparent renders of the actual game models, not live photos.
+const traStock={
+  chu:['E200','#c85f2f',L('1 輛機車牽引 8 輛客車','1 locomotive + 8 coaches','機関車1両＋客車8両')],
+  ppush:['E1000','#dc6b2e',L('首尾動力車，12 輛客車','2 power cars + 12 coaches','両端に機関車、客車12両')],
+  emu3000:['EMU3000','#546171',L('城際電聯車','Intercity EMU','都市間電車')],
+  puyuma:['TEMU2000','#c92a41',L('空氣彈簧傾斜式','Air-spring tilt','空気ばね式車体傾斜')],
+  taroko:['TEMU1000','#e58634',L('滾柱式傾斜列車','Roller tilt','コロ式振り子')],
+  emu800:['EMU800','#235884'],emu900:['EMU900','#77a336'],emu500:['EMU500','#344696']
+};
+function depotTicket(t){
+  const [code,accent,intercity]=traStock[t.key];
+  const name=intercity?t.name:L('區間車','Local','区間車');
+  return `<span class="depot-photo" style="--stripe:${accent}"><img width="352" height="184" src="${painting('depot/'+t.key)}" alt=""></span>
+    <span><small>${code} · ${L(t.cars+' 輛',t.cars+' cars',t.cars+'両')}</small><b>${name}</b></span>
+    <strong>${L('選車','Change','車両変更')}${liIcon('down')}</strong>`;
+}
+function intercityPicker(fleet){
+  const valley=ROUTE.key==='hualien';
+  const hint=valley?L('彎道雙層限速牌，普悠瑪、太魯閣看上方紅框，其餘看下方白牌。','On paired signs, Puyuma and Taroko follow the red rim above. Other trains follow the white disc below.','普悠瑪号と太魯閣号は曲線標識の上段（赤枠）、ほかの列車は下段（白）を確認。'):
+    L('這段旅程沿用全站停靠的遊戲時刻表。','All trains use the all-stops game timetable.','この区間はゲーム用の各駅停車ダイヤです。');
+  const group=(heading,keys)=>{
+    const items=keys.map(key=>fleet.find(v=>v.key===key)).filter(Boolean);
+    return `<section class="depot-group"><h3>${heading}</h3><div>${items.map(v=>{
+      const [code,accent,type]=traStock[v.key];
+      const title=type?v.name:L('區間車','Local','区間車');
+      const locked=!trainUnlocked(v),current=v===TRAIN;
+      const detail=locked?unlockPlan(v).label+' · '+L('解鎖條件','How to unlock','解除条件'):
+        type||L('通勤電聯車','Commuter EMU','通勤電車');
+      const url=LANG_PATH[LANG]+'trains/'+trainSlug(v)+'/';
+      return `<div class="depot-unit" style="--stripe:${accent}">
+        <button type="button" data-train="${v.key}" class="lobby-choice" aria-pressed="${current}" ${locked?'data-locked="true" aria-expanded="false" aria-controls="unlock-'+v.key+'"':''}>
+          <span class="depot-photo"><img width="352" height="184" src="${painting('depot/'+v.key)}" alt=""></span>
+          <span><small>${code} · ${formationText(v)}</small><b>${title}</b><small${locked?' class="unlock-hint"':''}>${detail}</small></span>
+          ${locked?liIcon('lock'):current?liIcon('check'):''}
+        </button>
+        ${locked?'<div class="lock-details" hidden id="unlock-'+v.key+'">'+unlockNote(v)+'</div>':''}
+        <details><summary>${L('性能與實車','Specs & photos','性能と実車')}</summary><p>${specText(v)}</p>
+        ${vehicleLinks(v,true)}${type?`<a class="depot-guide" href="${url}">${L('看列車圖鑑','Train guide','車両図鑑')}</a>`:''}</details>
+      </div>`;
+    }).join('')}</div></section>`;
+  };
+  return `<div class="depot"><p>${hint}</p>
+    ${group(L('城際列車','Intercity','都市間列車'),['puyuma','taroko','emu3000','ppush','chu'])}
+    ${group(L('區間車','Local trains','区間車'),['emu800','emu900','emu500'])}
+    ${lockedIntro('train')}
+    <p>${L('車型與停站為遊戲設定，實際編組依班次而異。','Models and stops are simulated. Actual formations vary.','車両と停車駅はゲーム用です。実際の編成は列車により異なります。')}</p></div>`;
+}
 function optionsHTML(kind){
   const options={train:TRAINS[ROUTE.key],env:ROUTE.envs.map(k=>ENVS[k]),diff:Object.values(DIFFS),style:visualStyles};
   const selected=currentPicks()[kind];
+  if(kind==='train'&&hasIntercity)return intercityPicker(options.train);
   if(kind==='train'&&THSR){
     const choices=TRAINS.thsr.map(v=>{
       const st=v.key==='n700st';
@@ -364,7 +415,10 @@ function bindLinePicker(area,dialog){
     const names=[key,region+no,stamp,name,place,route.name,lineAliases[key]].map(lineSearchKey);
     const items=[
       ...route.stations.map(st=>({label:stName(st),terms:[st.name,st.ja,st.en,st.no].map(lineSearchKey)})),
-      ...TRAINS[key].map(t=>({label:t.name,terms:[t.name,t.key].map(lineSearchKey)}))
+      ...lineFleets[key].map(train=>({label:train.name,train,terms:[
+        train.name,train.key==='e1000'?'1000形':train.key,traStock[train.key]?.[0],
+        ...(TRA_SERVICE[train.key]||[]),train.key==='ppush'?'PP自強號':''
+      ].map(lineSearchKey)}))
     ];
     const detail=row.querySelector('.pick-detail'), initial=detail.textContent;
     const star=row.querySelector('.pick-save');
@@ -381,27 +435,42 @@ function bindLinePicker(area,dialog){
         (buttons[idx]||buttons[idx-1]||list.querySelector('.pick-empty button')).focus();
       }
     };
-    return {row,key,region,names,items,detail,initial};
+    const target=row.querySelector('.pick-target');
+    return {row,key,region,names,items,detail,initial,target,href:target.getAttribute('href')};
   });
   let filter='all';
   function update(reset=true){
     const query=lineSearchKey(input.value), groups={TW:0,JP:0};
-    for(const {row,key,region,names,items,detail,initial} of entries){
+    let stock;
+    for(const {row,key,region,names,items,detail,initial,target,href} of entries){
       const match=items.find(item=>item.terms.some(s=>s.includes(query)));
       const byLine=names.some(s=>s.includes(query));
       row.hidden=!(filter==='all'||filter===region||filter==='saved'&&fav.has(key))||(!byLine&&!match);
       if(row.hidden)continue;
       groups[region]++;
+      if(key==='hualien'){
+        stock=!byLine&&match.train;
+        if(href)target.href=stock?href+'?train='+trainSlug(stock):href;
+        else target.onclick=()=>{
+          dialog.close();
+          if(stock){
+            if(trainUnlocked(stock)){pickTrain(stock);updateDeparture();}
+            else{openLobbyDialog('train');$('lobbyPanel').querySelector('[data-train="'+stock.key+'"]').click();}
+          }
+        };
+      }
       detail.textContent=byLine?initial:match.label;
       detail.classList.toggle('matched',!byLine);
     }
     const matches=list.querySelector('.trip-matches'), taiwan=filter==='TW'||filter==='all';
     list.querySelector('.trip-directory').hidden=!taiwan||!!query;
+    const regional=stock&&intercityFleet.includes(stock);
     const sections=taiwan&&query&&typeof ISLAND_DATA!=='undefined'?ISLAND_DATA.filter(t=>
-      [t.id,...t.name,...t.stations.flatMap(st=>st.slice(0,2))].some(v=>lineSearchKey(v).includes(query))):[];
+      (regional&&intercityTrips.includes(t.id))||[t.id,...t.name,...t.stations.flatMap(st=>st.slice(0,2))].some(v=>lineSearchKey(v).includes(query))):[];
     matches.innerHTML=sections.map(t=>{
       const name=st=>st[LANG==='en'?1:0];
-      return `<a href="${lobbyURL(LANG,t.base)}?trip=${t.id}">${L(...t.name)} · ${name(t.stations[0])} — ${name(t.stations.at(-1))}</a>`;
+      const car=regional&&intercityTrips.includes(t.id)?'&amp;train='+trainSlug(stock):'';
+      return `<a href="${lobbyURL(LANG,t.base)}?trip=${t.id}${car}">${L(...t.name)} · ${name(t.stations[0])} — ${name(t.stations.at(-1))}</a>`;
     }).join('');
     const count=groups.TW+groups.JP+sections.length;
     for(const h of list.querySelectorAll('[data-group]'))h.hidden=!groups[h.dataset.group];
@@ -414,7 +483,7 @@ function bindLinePicker(area,dialog){
     area.querySelector('.pick-status').textContent=L(count+' 條路線',count+(count===1?' route':' routes'),count+' 路線');
     if(reset)list.scrollTop=0;
   }
-  list.querySelector('[aria-current]')?.addEventListener('click',()=>dialog.close());
+  if(ROUTE.key!=='hualien')list.querySelector('[aria-current]')?.addEventListener('click',()=>dialog.close());
   list.querySelector('.pick-empty button').onclick=()=>{input.value='';filter='all';update();input.focus();};
   for(const b of area.querySelectorAll('[data-filter]'))b.onclick=()=>{filter=b.dataset.filter;update();};
   input.oninput=()=>update();
@@ -451,16 +520,35 @@ function stopListHTML(){
   <button type="button" class="plan-link" data-dialog="stops" aria-haspopup="dialog">${liIcon('clock')}${L('查看時刻與停車練習','Timetable & stop practice','時刻表・停車練習')}</button>`;
 }
 function updateDeparture(){
+  const landscape=ovCard.querySelector('.landscape');
+  if((THSR||ROUTE.key==='hualien')&&landscape.dataset.train!==TRAIN.key){
+    routeScene?.dispose();
+    landscape.outerHTML=scenery();
+    const next=ovCard.querySelector('.landscape');
+    if(THSR)ovCard.querySelector('.line-card[aria-current] img').src=cardPainting(ROUTE.key);
+    routeScene=createRailScene(next,ROUTE.key);
+    $('sceneMotion').hidden=!routeScene;
+    motionState(ovCard.classList.contains('motion-off'));
+  }
   const mins=Math.round(STATIONS.at(-1).arr/60);
   $('rideTime').textContent=L('約 '+mins+' 分鐘','~'+mins+' min','約'+mins+'分');
   ovCard.querySelector('.journey').dataset.env=ENV.key;
   $('cabPicks').innerHTML=picksHTML();
+  if($('depotTicket')){
+    $('depotTicket').innerHTML=depotTicket(TRAIN);
+    for(const a of ovCard.querySelectorAll('.edition-links a')){
+      const url=new URL(a.href);
+      if(ROUTE.extended)url.searchParams.set('extended','1');
+      url.searchParams.set('train',trainSlug(TRAIN));
+      a.href=url.href;
+    }
+  }
   $('lineNotes').innerHTML=stopListHTML()+routeNotesHTML();
   if(isN700ST())$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${TRAIN.note}</p><a class="full-line" href="https://www.thsrc.com.tw/event/thsr20/n700st/index.html" target="_blank" rel="noopener">${L('看台灣高鐵 N700ST 實車','See the real THSR N700ST','台湾高鉄 N700ST の実車を見る')}</a>`);
   if(ROUTE.key==='hualien')$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
-    '花蓮 0.0 km　吉安 3.4 km　志學 12.4 km　平和 15.3 km　壽豐 17.2 km'+(ROUTE.extended?'　豐田 19.9 km':'')+'。吉安出站後持續爬坡，木瓜溪橋前減速至 80 km/h。過橋後往志學下坡，注意惰行時的速度。',
-    'Hualien 0.0 km · Ji’an 3.4 · Zhixue 12.4 · Pinghe 15.3 · Shoufeng 17.2'+(ROUTE.extended?' · Fengtian 19.9':'')+'. Climb out of Ji’an, slow to 80 km/h before the Mugua River and watch your coasting speed downhill to Zhixue.',
-    '花蓮 0.0 km・吉安 3.4・志学 12.4・平和 15.3・寿豊 17.2'+(ROUTE.extended?'・豊田 19.9':'')+'。吉安を出ると上り坂。木瓜渓の手前で80 km/hに減速し、志学までの下り坂では惰行中の速度に注意。'
+    '花蓮 0.0 km　吉安 3.4 km　志學 12.4 km　平和 15.3 km　壽豐 17.2 km'+(ROUTE.extended?'　豐田 19.9 km':'')+'。吉安出站後持續爬坡，木瓜溪橋前減速至 '+LIMITS[2].v+' km/h。過橋後往志學下坡，注意惰行時的速度。',
+    'Hualien 0.0 km · Ji’an 3.4 · Zhixue 12.4 · Pinghe 15.3 · Shoufeng 17.2'+(ROUTE.extended?' · Fengtian 19.9':'')+'. Climb out of Ji’an, slow to '+LIMITS[2].v+' km/h before the Mugua River and watch your coasting speed downhill to Zhixue.',
+    '花蓮 0.0 km・吉安 3.4・志学 12.4・平和 15.3・寿豊 17.2'+(ROUTE.extended?'・豊田 19.9':'')+'。吉安を出ると上り坂。木瓜渓の手前で'+LIMITS[2].v+' km/hに減速し、志学までの下り坂では惰行中の速度に注意。'
   )}</p><a class="full-line" href="https://www.ey.gov.tw/File/96FF49170F750F87#page=175" target="_blank" rel="noopener">${L('參考運轉圖 4.2-4 · 坡度、限速與號誌配置為模擬估算','Reference chart 4.2-4 · Grades, limits and signals are simulated','参考運転曲線 4.2-4・勾配・制限区間・信号の配置は推定')}</a>`);
   if(ROUTE.key==='pingxi'&&!ROUTE.journey)$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
     '路線、橋梁、隧道與河道取自 OpenStreetMap，地形取自公開的數值高程資料。坡度由高程估算，速限由彎道半徑估算。時刻、號誌與街景細節為遊戲設定。',
@@ -524,6 +612,7 @@ reduceMotion.addEventListener('change',()=>{ if(curOv==='title' && $('sceneMotio
 
 function openLobbyDialog(kind,tab=0){
   const dialog=$('lobbyDialog'), area=$('lobbyPanel');
+  const fromTicket=kind==='train'&&document.activeElement?.id==='depotTicket';
   const panels={
     book:()=>'',
     duties:dutiesHTML,practice:practiceHTML,
@@ -599,28 +688,17 @@ function openLobbyDialog(kind,tab=0){
     }
     if(kind==='train'){
       pickTrain(TRAINS[ROUTE.key].find(t=>t.key===k));
-      const landscape=ovCard.querySelector('.landscape');
-      if(THSR&&landscape.dataset.train!==TRAIN.key){
-        routeScene?.dispose();
-        landscape.outerHTML=scenery();
-        const next=ovCard.querySelector('.landscape');
-        ovCard.querySelector('.line-card[aria-current] img').src=cardPainting(ROUTE.key);
-        routeScene=createRailScene(next,ROUTE.key);
-        $('sceneMotion').hidden=!routeScene;
-        motionState(ovCard.classList.contains('motion-off'));
-      }
     }
     if(kind==='style' && k!==STYLE) setStyle(k);
     dialog.close();
     updateDeparture();
-    $('cabPicks').querySelector('[data-dialog="'+kind+'"]').focus({preventScroll:true});
+    (fromTicket?$('depotTicket'):$('cabPicks').querySelector('[data-dialog="'+kind+'"]')).focus({preventScroll:true});
   });
   if(adsOn()) setTimeout(adFill,60);
 }
 
 const japanRoute=['yamanote','chuo','keiyo','shinkansen','keikyu','haneda','enoden'].includes(ROUTE.key);
-const catalogueKey=japanRoute && new URLSearchParams(location.search).get('train');
-let requestedTrain=catalogueKey && TRAINS[ROUTE.key].find(t=>t.key===catalogueKey);
+let requestedTrain=(japanRoute||hasIntercity)&&selectedStock();
 
 function showLobby(){
   const request=requestedTrain;
@@ -850,9 +928,9 @@ function routeNotesHTML(){
       ? L(`你是${ENV.word} ${hhmm} 從阿里山開出的祝山線列車司機，載著旅客上山。途經${mids}，終點是海拔 2,451 公尺、全台最高的祝山車站。全線上坡、彎道又急，要守住速限，也要把車停準。`,
           `You're driving the ${hhmm} Zhushan Line train out of Alishan ${ENV.word}, carrying passengers up the mountain via ${mids} to Zhushan, at 2,451 m the highest station in Taiwan. It's uphill all the way with tight curves: keep to the limits and stop on the mark.`,
           `${ENV.word} ${hhmm} 阿里山発の祝山線列車の運転士として、乗客を山の上へ運びます。${mids}を経て、終点は標高 2,451 m、台湾で最も高い祝山駅。ずっと上り勾配で急カーブも多いので、制限速度を守りつつ停止位置にぴたりと止めましょう。`)
-      : L(`你是${ENV.word} ${hhmm} 從${first}開往玉里的區間車司機，你的班開到${last}換手。沿途停靠${mids}。把車頭停在月台上藍色「${CARS()}」停車位置標前面，誤差越小分數越高，也別忘了趕上時刻表。`,
-          `You're the driver of the ${hhmm} local train from ${first} ${ENV.word}, bound for Yuli, calling at ${mids}; your shift hands over at ${last}. Stop the front of the train at the blue “${CARS()}” board on each platform — the closer, the higher your score — and keep to the timetable.`,
-          `${ENV.word} ${hhmm} ${first}発 玉里行きの区間車の運転士です。${mids}に停車し、${last}で乗務員交代。ホームの青い「${CARS()}」停止位置目標に先頭を合わせて止めるほど高得点。時刻表も守りましょう。`);
+      : L(`你是${ENV.word} ${hhmm} 從${first}開往玉里的${TRAIN.name}司機，你的班開到${last}換手。沿途停靠${mids}。把車頭停在月台上藍色「${CARS()}」停車位置標前面，誤差越小分數越高，也別忘了趕上時刻表。`,
+          `You're the driver of the ${hhmm} ${TRAIN.name} from ${first} ${ENV.word}, bound for Yuli, calling at ${mids}; your shift hands over at ${last}. Stop the front of the train at the blue “${CARS()}” board on each platform — the closer, the higher your score — and keep to the timetable.`,
+          `${ENV.word} ${hhmm} ${first}発 玉里行きの${TRAIN.name}の運転士です。${mids}に停車し、${last}で乗務員交代。ホームの青い「${CARS()}」停止位置目標に先頭を合わせて止めるほど高得点。時刻表も守りましょう。`);
     return `<p class="story">${story}</p>${vehicleLinks()}<details class="howto-box"><summary>${L('駕駛重點','Driving tips','運転のポイント')}</summary><ul class="howto">
         <li>${L('<kbd>W</kbd> <kbd>↑</kbd> 推向動力檔 P1–P5，<kbd>S</kbd> <kbd>↓</kbd> 拉向煞車檔 B1–B8','<kbd>W</kbd> <kbd>↑</kbd> toward power P1–P5, <kbd>S</kbd> <kbd>↓</kbd> toward brake B1–B8','<kbd>W</kbd> <kbd>↑</kbd> で力行 P1–P5、<kbd>S</kbd> <kbd>↓</kbd> でブレーキ B1–B8')}</li>
         <li>${ATC?L('看車內 ATC 限速，顯示提高後再加速。','Follow the ATC indication in the cab.','車内のATC速度を確認します。'):ROUTE.mrt?L('依駕駛台 ATP 速限行駛，顯示速度提高後即可加速。','Follow the ATP speed in the cab. Accelerate when the displayed limit rises.','運転台のATP制限速度に従い、表示が上がってから加速します。'):L(`速限要等整列車尾端通過限速區才解除（列車長 ${TRAIN_LEN} m）`,`A limit ends only when the rear of the train (${TRAIN_LEN} m) has passed`,`制限は最後尾（列車長 ${TRAIN_LEN} m）が抜けるまで続きます`)}</li>

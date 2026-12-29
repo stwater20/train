@@ -20,7 +20,7 @@ const runBook=(()=>{
     const routes=ROUTE_KEYS.filter(k=>!ROUTES[k].metro);
     const key=routes[day%routes.length],route=ROUTES[key];
     const weather=route.envs.filter(k=>!['golden','first','dawn'].includes(k));
-    const trains=TRAINS[key].filter(t=>!t.req);
+    const trains=lineFleets[key].filter(t=>!t.req);
     const cycle=Math.floor(day/routes.length);
     const event=(day+cycle)%3;
     return {day,key,route,event,train:trains[cycle%trains.length],env:event===0?(weather.includes('rain')?'rain':'showers'):weather[(cycle+day)%weather.length]};

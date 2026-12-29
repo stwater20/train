@@ -62,7 +62,8 @@ async function main(){
         for(const train of TRAINS[ROUTE.key]){
           configureTrain(train); // exercise physics for locked stock too
           if(ROUTE.key==='hualien'){
-            const table={emu500:[2.88,2.84,3.12],emu800:[2.52,4.32,4.68],emu900:[2.52,4.32,4.68],emu3000:[2.52,3.6,4.32]};
+            const table={emu500:[2.88,2.84,3.12],emu800:[2.52,4.32,4.68],emu900:[2.52,4.32,4.68],emu3000:[2.52,3.6,4.32],
+              chu:[1.368,2.448,3.348],ppush:[1.872,2.988,3.816],puyuma:[2.448,3.528,4.248],taroko:[2.304,3.42,4.14]};
             const rates=[tractionAt(TRAIN,1),brakingAt(TRAIN,8,false),brakingAt(TRAIN,9,false)];
             if(rates.some((v,i)=>Math.abs(v*3.6-table[train.key][i])>.0001))throw Error('Invalid rates '+train.key);
             start('tour'); S.v=15;

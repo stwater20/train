@@ -124,19 +124,20 @@ async function run(){
       const seen=[];
       for(const t of TRAINS.hualien){
         const old=R3.stopBoards[0].material[4].map;
-        const changed=TRAIN!==t;
+        const changed=TRAIN.cars!==t.cars;
         pickTrain(t);
         check(TRAIN_LEN===t.length && ROUTE.cars===t.cars,'formation '+t.key);
         check(!changed || R3.stopBoards.every(b=>b.material[4].map!==old),'stop boards '+t.key);
         const end=LIMITS[0].e+t.length;
-        check(currentLimit(end-.01)===45 && currentLimit(end)===110 && currentLimit(end+.01)===110,'rear clears '+t.key);
+        const cap=t.tilt?120:110;
+        check(currentLimit(end-.01)===45 && currentLimit(end)===cap && currentLimit(end+.01)===cap,'rear clears '+t.key);
         S=fresh();S.phase='run';beginService({mode:'regular'});driveStart();
-        check(currentLimit(2090)===90 && currentLimit(8380)===80,'regular curve limits '+t.key);
+        check(currentLimit(2090)===(t.tilt?115:90) && currentLimit(8380)===(t.tilt?105:80),'curve limits '+t.key);
         Object.assign(S,{depOK:true,pos:end-.01,notch:0,v:10,obs:null});
         hud(lastHud+100);
         check($('roLimitSub').textContent==='車尾 1 m' && !S.cue,'hold last metre '+t.key);
         tick(1);hud(lastHud+100);
-        check(S.release.end===end && S.cue.c.zh==='速限解除，限速 110！' && $('roLimitSub').textContent==='速限解除','release '+t.key);
+        check(S.release.end===end && S.cue.c.zh==='速限解除，限速 '+cap+'！' && $('roLimitSub').textContent==='速限解除','release '+t.key);
         const spoken=[],originalSpeak=speak;
         speak=(text,lang)=>spoken.push([text,lang]);voiceOn=t.key==='emu800';
         driveCall();driveCall();tick(1);
@@ -146,6 +147,8 @@ async function run(){
         tick(301);hud(lastHud+100);
         check(!S.release && $('roLimitSub').textContent==='km/h','release expires');
         S=fresh();S.phase='run';S.tour=true;beginService({mode:'tour'});driveStart();
+        // Give the slower E200 a chance to reach the same occupied block.
+        if(t.key==='chu')S.lead.dwell+=30;
         let atRed=0,waiting=false,slow=false;
         endGame=()=>{S.phase='end';};
         for(let i=0;i<1800*60 && S.phase==='run';i++){
@@ -216,7 +219,7 @@ async function run(){
       check(S.pos===14500,'start before the first Pinghe board');
       return seen;
     });
-    assert.deepEqual(result.map(r=>r[1]),['8','10','12','4']);
+    assert.deepEqual(result.map(r=>r[1]),['8','10','12','9','14','8','8','4']);
     console.log('Consists and stopped seconds at red',result);
     await load('hualien');
     assert.deepEqual(await page.evaluate(()=>[CARS(),TRAIN_LEN]),['8',164.3]);

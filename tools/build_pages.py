@@ -126,7 +126,7 @@ TEXT = {
 ROUTE_KEYS = ['hualien', 'thsr', 'pingxi', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'keikyu', 'haneda', 'shinkansen', 'yamanote', 'chuo']
 ROUTE_TEXT = {
   'zh': {
-    'hualien': ('花東線區間車駕駛模擬｜花蓮到壽豐 3D 火車駕駛遊戲', '開臺鐵區間車從花蓮到壽豐，停吉安、志學、平和，學會看限速、號誌與進站停車。附新手教學，免安裝、瀏覽器直接玩。', '花東線'),
+    'hualien': ('台鐵花東線駕駛模擬｜普悠瑪、莒光號、自強號與區間車', '從花蓮開到壽豐，任選莒光號、推拉式自強號、自強號 3000、普悠瑪號或太魯閣號，體驗過彎、號誌與進站煞車。也能坐在窗邊看花東縱谷。免費 3D 火車遊戲，附新手教學。', '花東線'),
     'pingxi':  ('平溪線駕駛模擬｜三貂嶺經十分老街到菁桐 3D 火車遊戲', '開 DR1000 型柴油客車，從三貂嶺沿基隆河谷上行，鑽過隧道與鐵橋，慢速穿越十分老街，再到平溪與菁桐。夜間可看天燈升空，免安裝、瀏覽器直接玩。', '平溪線'),
     'alishan': ('阿里山小火車駕駛模擬器｜祝山線日出列車 3D 遊戲', '駕駛阿里山林業鐵路祝山線，從阿里山爬到海拔 2,451 公尺的祝山，搭日出列車看雲海與玉山日出，還能解鎖蒸汽機車 SL-31。', '阿里山小火車'),
     'tamsui':  ('台北捷運淡水信義線駕駛模擬｜北投到淡水 3D 捷運遊戲', '用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。', '捷運淡水線'),
@@ -138,7 +138,7 @@ ROUTE_TEXT = {
     'enoden':  ('江之電駕駛模擬｜從稻村崎經鎌倉高校前到江之島', '免費的江之電（江之島電鐵、江ノ電）3D 駕駛遊戲。從稻村崎沿相模灣開往江之島，停靠七里濱、鎌倉高校前與腰越，挑戰路面電車區間。也能切到乘客視角看海。', '江之電'),
   },
   'en': {
-    'hualien': ('Hualien Line Train Simulator | Drive a Taiwan Railway local train', 'Drive a Taiwan Railway local train from Hualien to Shoufeng, calling at Ji’an, Zhixue and Pinghe. Learn speed limits, signals and precise station stops. Free in your browser, tutorial included.', 'Hualien Line'),
+    'hualien': ('Hualien Line Train Simulator | Taiwan express and local trains', 'Drive the Puyuma, Taroko, Chu-Kuang or Tze-Chiang express from Hualien to Shoufeng. Try a local train or ride by the window in this free 3D browser game.', 'Hualien Line'),
     'pingxi':  ('Pingxi Line Train Simulator | Drive through Shifen Old Street', 'Drive a DR1000 diesel railcar from Sandiaoling up the Keelung River gorge, through tunnels, over steel bridges and down the middle of Shifen Old Street to Jingtong. Watch sky lanterns rise at night. Free in your browser.', 'Pingxi Line'),
     'alishan': ('Alishan Forest Railway Simulator | Sunrise train to Zhushan', 'Drive the Alishan Forest Railway Zhushan Line up to Zhushan at 2,451 m, the highest station in Taiwan, and watch the sunrise over a sea of clouds. Unlock the SL-31 steam locomotive.', 'Alishan Forest Railway'),
     'tamsui':  ('Taipei Metro Simulator | Drive the Tamsui Line from Beitou to Tamsui', 'Drive a Taipei Metro train in manual mode from Beitou to Tamsui, past the Guandu plain, the red Guandu Bridge, the mangroves of the Tamsui River and Guanyin Mountain.', 'Taipei Metro Tamsui Line'),
@@ -150,7 +150,7 @@ ROUTE_TEXT = {
     'enoden':  ('Enoden Train Simulator | Kamakura to Enoshima', 'Drive Japan’s Enoden from Inamuragasaki to Enoshima along Sagami Bay, past the famous Kamakura-Kokomae crossing and through the street-running section, with Mt Fuji ahead.', 'Enoden'),
   },
   'ja': {
-    'hualien': ('台湾・花東線 運転シミュレーター｜台湾鉄道の区間車を運転', '台湾鉄道の区間車で花蓮から寿豊まで。吉安・志学・平和に停車しながら、速度制限・信号・停止位置ピタ止めを学べます。インストール不要の無料ブラウザゲーム。', '台湾・花東線'),
+    'hualien': ('台湾・花東線 運転シミュレーター｜普悠瑪号・自強号・区間車', '普悠瑪号・太魯閣号・莒光号・自強号・区間車で花蓮から寿豊まで。吉安・志学・平和に停車しながら、速度制限・信号・停止位置ピタ止めを学べます。インストール不要の無料ブラウザゲーム。', '台湾・花東線'),
     'pingxi':  ('台湾・平渓線 運転シミュレーター｜十分老街を走るローカル線', 'DR1000形気動車で三貂嶺から基隆河の渓谷をさかのぼり、トンネルと鉄橋を越えて、軒先すれすれの十分老街を徐行。平渓を経て菁桐へ。夜はランタンが空に昇ります。インストール不要の無料ブラウザゲーム。', '台湾・平渓線'),
     'alishan': ('阿里山森林鉄道 運転シミュレーター｜祝山線ご来光列車', '阿里山森林鉄道 祝山線を運転して、台湾最高所の祝山駅（標高 2,451 m）へ。ご来光列車で雲海と玉山の日の出を。蒸気機関車 SL-31 も解除できます。', '阿里山森林鉄道'),
     'tamsui':  ('台北MRT 淡水線 運転シミュレーター｜北投から淡水へ', '台北MRT淡水信義線を手動運転で北投から淡水へ。関渡平原、赤い関渡大橋、淡水河のマングローブ、観音山の眺め。インストール不要の無料ブラウザゲーム。', '台北MRT淡水線'),
@@ -574,7 +574,7 @@ def rail_map_block(lang, route):
         tag+='<script src="js/alishan-ridges.js?v=2026122908"></script>\n'
     if route in ('alishan','pingxi'):
         for part in ('trips','scenery','landmarks'):
-            tag+=f'<script src="js/island-{part}.js?v=2026122908"></script>\n'
+            tag+=f'<script src="js/island-{part}.js?v=2026122910"></script>\n'
     if route=='pingxi':
         tag+='<script src="js/south-stations.js?v=2026122905"></script>\n'
         for part in ('coast','stations'):

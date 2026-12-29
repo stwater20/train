@@ -25,6 +25,15 @@ const vehicleSource=(()=>{
     gallery('Train_interiors_of_'+(series==='209'?'JR_East_209':'JNR_'+series+'_(JR_East)')));
   const fleet={
     emu500:tra('EMU500'),emu800:tra('EMU800'),emu900:tra('EMU900'),emu3000:tra('EMU3000'),
+    chu:source(commons,photo('TRA_E229_with_Chu-kuang_Express_at_Xizhi_Station_20140602.jpg'),
+      L('莒光號有多種編組，這裡以 E200 型牽引八節客車。','This example pairs an E200 with eight coaches.','ここではE200形と客車8両を組み合わせています。'),
+      'https://transport-museum.nat.gov.tw/railway/home.jsp?class_serno=&dataserno=201608010012&id=68&mcustomize=cultural_relic_view.jsp'),
+    ppush:source(commons,photo('TRA_E1000_Push-pull_Express_train_on_the_Western_Line.jpg'),
+      L('兩端各一輛 E1000，中間十二節客車。','Two E1000s flank twelve coaches.','客車12両の前後にE1000形を連結。'),gallery('Train_interiors_of_TRA_PP')),
+    puyuma:source(commons,photo('台鐵普悠瑪.jpg'),
+      L('紅白塗裝的 TEMU2000 型。','TEMU2000 in red and white.','赤と白のTEMU2000形。'),'https://2427junction.com/taiwantratemu2000int.html'),
+    taroko:source(commons,photo('豐村平交道_(32736588913).jpg'),
+      L('橘色腰帶的 TEMU1000 型。','TEMU1000 with an orange stripe.','オレンジ帯のTEMU1000形。'),'https://www.travel-taiwan-rail.idv.tw/Taiwan_trains/page/Taroko.htm'),
     dr1000:source(commons,gallery('TRA_DR1000'),
       L('DR1000 型柴油客車，也行駛集集線與內灣線。遊戲的駕駛台為示意。','DR1000 diesel railcars also run on the Jiji and Neiwan lines. The simulated cab is approximate.','DR1000形気動車。集集線と内湾線でも運行。ゲームの運転台はイメージです。'),
       gallery('Train_interiors_of_TRA_DR1000')),
@@ -77,6 +86,7 @@ const vehicleSource=(()=>{
   // have different equipment. No source image is downloaded by the simulator.
   const forest='https://www.iot.gov.tw/uploads/asset/data/66197f2a367376304acd4ea3/鐵路危害防制實務作業之研析與精進策略.pdf#page=107';
   const cabs={
+    puyuma:'https://www.ey.gov.tw/File/D3299606CDAAF732?A=C#page=61',
     emu800:photo('TRA_EMU800_Chauffeur_Room_20150101.jpg'),
     emu900:photo("TR_ED9482_driver's_cab_20240825.jpg"),
     dr1000:photo('TRA_DRC1013_driving_cab_20201208.jpg'),

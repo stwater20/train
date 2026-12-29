@@ -56,7 +56,7 @@ const ACHS=[
   {id:'runs30',  icon:'🛤️', name:L('鐵道人生','Life on the rails','鉄道人生'), desc:L('累計開完 30 班','Finish 30 runs','累計 30 回運転'), prog:()=>[Math.min(30,load('cabRuns',0)),30]},
   {id:'rank3',   icon:'🧢', name:L('資深司機員','Senior driver','ベテラン運転士'), desc:L('司機員等級達到「資深司機員」','Reach the Senior driver rank','ランク「ベテラン運転士」に到達')},
   {id:'rank5',   icon:'👑', name:L('傳奇司機員','Legendary driver','伝説の運転士'), desc:L('司機員等級達到最高級','Reach the top driver rank','最高ランクに到達')},
-  {id:'garage',  icon:'🏬', name:L('車庫收藏家','Full depot','車両コンプリート'), desc:L('解鎖全部車種','Unlock every train','すべての車両を解除'), prog:()=>{ const all=Object.values(TRAINS).flat(); return [all.filter(trainUnlocked).length,all.length]; }},
+  {id:'garage',  icon:'🏬', name:L('車庫收藏家','Full depot','車両コンプリート'), desc:L('解鎖全部車種','Unlock every train','すべての車両を解除'), prog:()=>{ const all=Object.values(lineFleets).flat(); return [all.filter(trainUnlocked).length,all.length]; }},
 ];
 const ROUTE_KEYS=Object.keys(ROUTES);
 // Branch journeys borrow physics and rolling stock, but keep their own records.
@@ -144,6 +144,13 @@ const ANN = {
   welcome(){
     if(window.jpPA)return window.jpPA.message('welcome');
     const n=nm(STATIONS[1]), t=ROUTE.dest?{zh:ROUTE.dest.name,ja:ROUTE.dest.ja,en:ROUTE.dest.en}:nm(STATIONS[STATIONS.length-1]);
+    const service=TRA_SERVICE[TRAIN.key];
+    if(service){
+      const [zh,en,ja]=service,dest=ROUTE.journey?nm(STATIONS.at(-1)):t;
+      return {zh:`歡迎搭乘臺鐵${zh}，本列車開往${dest.zh}，下一站，${n.zh}。`,
+        en:`Welcome aboard the ${en} to ${dest.en}. Next stop, ${n.en}.`,
+        ja:`${ja}、${dest.ja}行きです。次は${n.ja}です。`};
+    }
     if(ROUTE.journey){
       const [zh,en,ja]=ROUTE.journey.name, end=nm(STATIONS.at(-1));
       return {zh:`歡迎搭乘${zh}，本班列車開往${end.zh}，下一站，${n.zh}。`, en:`Welcome aboard the ${en} to ${end.en}. Next stop, ${n.en}.`, ja:`${ja}、${end.ja}行きです。次は${n.ja}です。`};
@@ -156,7 +163,6 @@ const ANN = {
     if(ROUTE.key==='keikyu') return {ja:`本日も京急線をご利用いただきまして、ありがとうございます。この電車は普通、浦賀行きです。次は${n.ja}です。`, en:`This is a local train bound for Uraga. The next station is ${n.en}, station number ${STATIONS[1].no}.`, zh:`感謝搭乘京急線。本列車為普通車，開往浦賀，下一站${n.zh}。`};
     if(ROUTE.key==='keiyo') return {ja:`本日もJR東日本をご利用いただきまして、ありがとうございます。この電車は京葉線、各駅停車、蘇我行きです。次は${n.ja}です。`, en:`This is the Keiyō Line local train bound for Soga. The next station is ${n.en}.`, zh:`感謝搭乘 JR 東日本。本列車為京葉線各站停車，開往蘇我，下一站${n.zh}。`};
     if(THSR) return {zh:`歡迎搭乘台灣高鐵。本班列車開往左營，下一站，${n.zh}。`,en:`Welcome aboard Taiwan High Speed Rail to Zuoying. The next stop is ${n.en}.`,ja:`台湾高鉄、左営行きです。次は${n.ja}です。`};
-    if(TRAIN.key==='emu3000') return {zh:`歡迎搭乘臺鐵自強號，本列車開往${t.zh}，下一站，${n.zh}。`,en:`Welcome aboard the Tze-Chiang Express to ${t.en}. Next stop, ${n.en}.`,ja:`自強号、${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='airport') return {zh:`歡迎搭乘桃園機場捷運，本列車為普通車，開往${t.zh}，下一站${n.zh}。`, en:`Welcome aboard the Taoyuan Airport MRT. This commuter train is bound for ${t.en}. The next station is ${n.en}.`, ja:`桃園空港MRTをご利用いただきありがとうございます。この電車は普通車、${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='tamsui') return {zh:`歡迎搭乘台北捷運，本列車開往${t.zh}，下一站${n.zh}。`, en:`Welcome aboard the Taipei Metro. This train is bound for ${t.en}. The next station is ${n.en}.`, ja:`台北MRTをご利用いただきありがとうございます。この電車は${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='pingxi') return {zh:`歡迎搭乘臺鐵平溪線區間車，本列車開往${t.zh}，下一站，${n.zh}。沿途彎道多，請坐穩扶好。`, en:`Welcome aboard the Pingxi Line local train to ${t.en}. The next station is ${n.en}. There are many curves ahead, so please hold on.`, ja:`平渓線の区間車、${t.ja}行きです。次は${n.ja}です。カーブが続きますので、手すりにおつかまりください。`};
@@ -318,9 +324,9 @@ function extrasEnd(grade){
   const xp0=load('cabXP',0), gain=Math.max(20,Math.round(S.score*(DIFF.key==='pro'?1.3:1)))+(S.job?.result?.xp||0), xp1=xp0+gain; save('cabXP',xp1);
   const r0=rankOf(xp0), r1=rankOf(xp1); for(let k=2;k<=r1+1;k++) setFlag('rank'+k);
   if(r1>=2) unlockAch('rank3'); if(r1>=4) unlockAch('rank5');
-  if(Object.values(TRAINS).flat().every(trainUnlocked)) unlockAch('garage');
+  if(Object.values(lineFleets).flat().every(trainUnlocked)) unlockAch('garage');
   if(typeof moreEnd==='function') moreEnd(grade, stopsAll);
-  const newTrains=Object.values(TRAINS).flat().filter(t=>t.req && trainUnlocked(t) && !load('cabTrainSeen_'+t.key,false));
+  const newTrains=Object.values(lineFleets).flat().filter(t=>t.req && trainUnlocked(t) && !load('cabTrainSeen_'+t.key,false));
   newTrains.forEach(t=>save('cabTrainSeen_'+t.key,true));
   const bk=bestKey(), best=load(bk,null), sc=Math.round(S.score);
   const isBest = !best || sc>best.score;
@@ -531,10 +537,10 @@ function pickTrain(t){
   configureTrain(t);
   setCabDescription();
   if(typeof R3!=='undefined' && R3) R3.updateStopBoards();
-  save('cabTrain_'+ROUTE.key,t.key);
-  if(THSR || new URLSearchParams(location.search).has('train')){
+  save(trainPreference,t.key);
+  if(THSR || hasIntercity || new URLSearchParams(location.search).has('train')){
     const url=new URL(location.href);
-    url.searchParams.set('train',t.key);
+    url.searchParams.set('train',trainSlug(t));
     history.replaceState(history.state,'',url);
   }
   if(typeof drawFrame==='function') drawFrame();

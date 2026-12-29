@@ -13,7 +13,7 @@ function shareUrl(params){
   const u=new URL(SITE_URL+(ROUTE.url||pagePath(LANG,ROUTE.key)));
   if(ROUTE.journey)u.searchParams.set('trip',ROUTE.journey.id);
   if(ROUTE.extended)u.searchParams.set('extended','1');
-  if(THSR)u.searchParams.set('train',TRAIN.key);
+  if(THSR||hasIntercity)u.searchParams.set('train',trainSlug(TRAIN));
   Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
   return u.toString();
 }

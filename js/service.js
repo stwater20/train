@@ -211,7 +211,7 @@ function platformName(st){return platformRight(st)?L('右側月台','Right platf
 function beginService(options){
   const mode=options.mode||'regular';
   buildSchedule(DIFF.timeK,TRAIN,ENV,mode);
-  const passengerCars=TRAIN.key==='ap2000'?4:ROUTE.cars;
+  const passengerCars=TRAIN.key==='ap2000'?4:TRAIN.coaches||ROUTE.cars;
   const capacity=passengerCars*(ROUTE.mrt?150:ROUTE.key==='alishan'?42:100);
   S.job={mode,ride:options.ride,capacity,passengerCars,load:Math.round(capacity*(mode==='peak' ? .87 : .38)),coast:0,alighted:0,
     violations:[],wrong:[],confirmed:0,brakeAt:null,limits:S.express?[]:mode==='works'?[...LIMITS,...workZones].sort((a,b)=>a.s-b.s):LIMITS};

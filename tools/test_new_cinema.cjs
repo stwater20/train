@@ -13,7 +13,15 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
       const url=r.request().url();
       return url.startsWith(base+'/')||url.includes('/npm/three@')?r.continue():r.abort();
     });
-    const click=id=>page.locator('#'+id).click();
+    const click=async id=>{
+      // The player hides its controls after 3.4 s. Wake it like a viewer after
+      // a long route load, before testing whether the real button is clickable.
+      if(id.startsWith('film')&&await page.locator('.scenic.quiet').isVisible()){
+        const {width,height}=page.viewportSize();
+        await page.mouse.move(width/2,height/2);
+      }
+      await page.locator('#'+id).click();
+    };
     const select=(id,key)=>page.locator('#'+id).selectOption(String(key));
     const pose=()=>page.evaluate(()=>{
       scenic.view(.02);
