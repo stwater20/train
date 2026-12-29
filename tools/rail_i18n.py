@@ -121,7 +121,11 @@ class Rail:
                 if key=='n700st':
                     title=self.l('THSR N700ST – design, formation and driving simulator','台湾高鉄N700STの外観・編成・運転体験')
                     desc=self.l('Compare the N700ST and 700T noses, explore standard class and try the 12-car N700ST in the Taiwan high-speed rail simulator.','台湾高鉄のN700STと700Tの先頭形状を比較。普通車の設備を知り、12両編成のN700STをシミュレーターで運転できます。')
-            body=render(body,(self.extra if standalone else self.words).get)
+            words=self.extra if standalone else self.words
+            if path=='/trains/':
+                # Keep the shelf's static label out of the shared live data bundle.
+                words={**words,'3D 列車模型館':self.l('3D model gallery','3D鉄道模型館')}
+            body=render(body,words.get)
             body=body.replace('utm_content=zh"',f'utm_content={self.lang}"')
         return title,desc,body
 

@@ -1,0 +1,223 @@
+"""Model shelf metadata. Lengths describe the simulator's formations in js/data.js."""
+
+from japan_stock import DRIVES, ROUTES
+
+
+# The destination printed on the vehicle stays in the local script, even
+# when a player chooses a different language for the controls.
+_LINES = {
+    'hualien': (1.067, '玉里'),
+    'thsr': (1.435, '左營'),
+    'metro-o-O01-O21': (1.435, '迴龍'),
+    'metro-r-R22-R28': (1.435, '淡水'),
+    'enoden': (1.067, '藤沢'),
+    'yamanote': (1.067, '上野・池袋方面'),
+    'chuo': (1.067, '高尾'),
+    'keiyo': (1.067, '蘇我'),
+    'keikyu': (1.435, '浦賀'),
+    'shinkansen': (1.435, '新大阪'),
+}
+
+# Game key, display code, route, cars, metres, paint accent, localized name.
+_LOCAL = ('台鐵區間車', 'TRA Local', '台鉄区間車')
+_HSR = ('台灣高鐵', 'Taiwan High Speed Rail', '台湾高鉄')
+_TW = (
+    ('emu800', 'EMU800', 'hualien', 8, 164.3, '#164781', _LOCAL),
+    ('emu500', 'EMU500', 'hualien', 4, 81.3, '#173b8b', _LOCAL),
+    ('emu900', 'EMU900', 'hualien', 10, 205.5, '#609c27', _LOCAL),
+    ('emu3000', 'EMU3000', 'hualien', 12, 245.7, '#384353',
+     ('新自強號', 'New Tze-Chiang Express', '新自強号')),
+    ('puyuma', 'TEMU2000', 'hualien', 8, 168.39, '#d62b47',
+     ('普悠瑪號', 'Puyuma Express', '普悠瑪号')),
+    ('taroko', 'TEMU1000', 'hualien', 8, 163.49, '#e67a1b',
+     ('太魯閣號', 'Taroko Express', '太魯閣号')),
+    ('chu', 'E200', 'hualien', 9, 177.05, '#e16b32',
+     ('莒光號', 'Chu-Kuang Express', '莒光号')),
+    ('ppush', 'E1000', 'hualien', 14, 276.6, '#ed7027',
+     ('推拉式自強號', 'Push-pull Tze-Chiang', 'プッシュプル自強号')),
+    ('t700', '700T', 'thsr', 12, 304, '#e16a13', _HSR),
+    ('n700st', 'N700ST', 'thsr', 12, 304, '#eb6815', _HSR),
+    ('c371', 'C371', 'metro-o-O01-O21', 6, 141, '#2358ac',
+     ('北捷中和新蘆線', 'Zhonghe–Xinlu Line', '台北MRT中和新蘆線')),
+    ('c381', 'C381', 'metro-r-R22-R28', 6, 141, '#1b68bb',
+     ('北捷淡水信義線', 'Tamsui–Xinyi Line', '台北MRT淡水信義線')),
+)
+
+# Use the existing class ID for favorites, but the route-specific profile
+# for the guide. Both E233 liveries belong to one class in the catalogue.
+_JP = (
+    ('e1000', '1000形', 'enoden', 4, 50, '#60764b'),
+    ('e300', '300形', 'enoden', 4, 50, '#32654b'),
+    ('e10', '10形', 'enoden', 4, 50, '#293a83'),
+    ('e500', '500形', 'enoden', 4, 50, '#13615a'),
+    ('e235', 'E235-0', 'yamanote', 11, 220, '#76ac29'),
+    ('e233chuo', 'E233-0', 'chuo', 12, 240, '#ee5e18'),
+    ('e233', 'E233-5000', 'keiyo', 10, 200, '#c21937'),
+    ('k201', '201系', 'keiyo', 10, 200, '#2399be'),
+    ('k205', '205系', 'keiyo', 10, 200, '#ac223c'),
+    ('k209', '209-500', 'keiyo', 10, 200, '#bf1637'),
+    ('kk1000', '新1000形', 'keikyu', 6, 108, '#bf1628'),
+    ('kk2100', '2100形', 'keikyu', 8, 144, '#be2231'),
+    ('kk600', '600形', 'keikyu', 8, 144, '#bf1628'),
+    ('kk800', '800形', 'keikyu', 6, 108, '#b71d24'),
+    ('n700s', 'N700S', 'shinkansen', 16, 400, '#154e88'),
+)
+
+# Visible details in the illustrated game models. See js/picture-train.js,
+# js/taiwan-cabs.js, js/japan-cabs.js, js/n700st.js and art/rolling-stock/EXTERIORS.md.
+_NOTES = {
+    'emu800': (
+        '順著藍色車頭下緣看，黃色弧線像一道微笑。四盞頭燈分成上下兩對。',
+        'A yellow smile curves under the blue cab face. Look for two pairs of headlights, one above the other.',
+        '青い前面の下に、笑顔のような黄色いカーブ。前照灯は上下に2灯ずつ並びます。'),
+    'emu500': (
+        '藍色車頭正中是貫通門，兩側各有三道白線往門邊折下。',
+        'Three white stripes on either side of the blue cab turn down towards the central gangway door.',
+        '青い前面の両側から白い線が3本ずつ伸び、中央の貫通扉の手前で下に折れます。'),
+    'emu900': (
+        '從側面沿著綠色腰帶往前看，到了黑色車頭，兩端就像笑起來的嘴角。',
+        'Follow the green stripe to the black cab face, where it curls up at both ends like a smile.',
+        '側面の緑の帯をたどると、黒い前面で口角を上げたようなカーブを描きます。'),
+    'emu3000': (
+        '深色駕駛窗包住白色車頭，轉到側面，車窗又連成一道長長的黑帶。',
+        'The dark windscreen wraps around the white nose. Along the side, the windows form a continuous black band.',
+        '白い先頭部を包み込む黒い前面窓。横から見ると、客室の窓も長い黒帯に見えます。'),
+    'puyuma': (
+        '前窗四周是一大片紅色，經過左右兩組燈具後，紅色一路收窄到車鼻。',
+        'The broad red panel around the windscreen narrows as it passes between the two lamp clusters.',
+        '前面窓の周りに広がる赤い塗り分けが、左右のライトの間を通って次第に細くなります。'),
+    'taroko': (
+        '白色車頭上有一道橘色弧線。轉到側面，留意它和深色窗帶的位置。',
+        'An orange curve sweeps around the white nose. Turn the model to see how it sits below the dark window band.',
+        '白い先頭部に沿ってオレンジの線が弧を描きます。横から黒い窓帯との位置関係を見てみましょう。'),
+    'chu': (
+        '這列莒光號由 E200 型電力機車牽引。機車兩端都有駕駛窗，車側則是一排通風口。',
+        'An E200 electric locomotive leads this Chu-Kuang formation. It has cab windows at both ends and vents along its sides.',
+        'この莒光号を牽くのはE200形電気機関車。両端に運転台の窓があり、側面には通風口が並びます。'),
+    'ppush': (
+        '橘色機車的側面排滿通風格柵。整列車的另一端也有一輛 E1000。',
+        'Ventilation grilles line the orange locomotive. A second E1000 works at the other end of the train.',
+        'オレンジ色の機関車の側面には通風口がずらり。編成の反対側にもE1000形が連結されます。'),
+    't700': (
+        '橘色腰帶一路繞到低低的鼻尖，駕駛窗就在鼻尖後上方。',
+        'The orange stripe wraps around the low nose, with the windscreen set high behind it.',
+        '低い鼻先をオレンジ色の帯がぐるりと囲み、その後ろの高い位置に運転台の窓があります。'),
+    'n700st': (
+        '從側面看，橘線與黑線在車門下方交錯，前端留下一大片白色。',
+        'Look beneath the door where the orange and black stripes cross, leaving the long nose white.',
+        '横から見ると、扉の下でオレンジと黒のラインが交差し、長い先頭部には白が広がります。'),
+    'c371': (
+        '車窗下方的藍帶橫過車頭，左右兩組燈都嵌在帶子裡。',
+        'A straight blue band runs below the cab windows, with a pair of lamps set into each side.',
+        '前面窓の下を青い帯がまっすぐ横切り、左右に2灯ずつライトが収まっています。'),
+    'c381': (
+        '車頭兩側的藍帶往中央收尖，燈罩也順著斜線延伸，像一對展開的翅膀。',
+        'The blue bands taper towards the centre. Angled lamp covers complete the wing shape.',
+        '左右の青い帯が中央に向かって細くなり、斜めのライトカバーと合わせて翼のように見えます。'),
+    'e1000': (
+        '米色車頭繞著兩道橄欖綠線，三片前窗彼此帶著一點夾角。',
+        'Two olive-green stripes wrap around the cream front. The three panes of glass meet at slight angles.',
+        'クリーム色の前面にオリーブ色の帯が2本。3枚の窓ガラスが少しずつ角度を変えて並びます。'),
+    'e300': (
+        '三片前窗下方掛著「藤沢－鎌倉」區間牌，兩邊的燈具上下排列。',
+        'A Fujisawa–Kamakura board sits below the three front windows, flanked by vertical pairs of lamps.',
+        '正面の3枚窓の下に「藤沢－鎌倉」の区間板。左右のライトは縦に並びます。'),
+    'e10': (
+        '深藍色車頭鑲著弧形金邊，中央一盞圓燈正好落在窗戶下方。',
+        'Curved gold trim frames the dark blue front. A single round headlight sits below the windows.',
+        '濃紺の正面を金色の曲線が縁取り、窓の下の中央に丸い前照灯が1灯あります。'),
+    'e500': (
+        '整片前窗泛著綠色，細細的金線沿著車頭延伸。尾燈的位置比頭燈低。',
+        'A fine gold line runs along the green front. The outer tail lamps sit lower than the headlights.',
+        '緑がかった大きな前面窓と細い金色の帯が目印。外側の尾灯は前照灯より低い位置にあります。'),
+    'e235': (
+        '前窗上下的黃綠色看似整片，靠近看就會發現黑綠相間的小方格。',
+        'Look closely at the lime-green panels above and below the windscreen to see the pattern of tiny squares.',
+        '前面窓の上下に広がる黄緑色の部分に近づくと、小さな四角の模様が見えてきます。'),
+    'e233chuo': (
+        '前窗下方正中央留白，橘色分在左右兩側，長方形頭燈則裝在車頂附近。',
+        'Orange panels flank the white centre below the windscreen. The rectangular headlights sit near the roof.',
+        '前面窓の下は中央が白く、左右がオレンジ色。屋根のすぐ下に四角い前照灯があります。'),
+    'e233': (
+        '和中央線的 E233 系比一比。京葉線這款正中央有紅帶，上方的頭燈是圓形。',
+        'Compare it with the Chūō E233. This Keiyō version has a red band across the centre and round headlights up high.',
+        '中央線のE233系と見比べてみましょう。京葉線の車両は正面中央に赤い帯が入り、上部の前照灯は丸形です。'),
+    'k201': (
+        '整個車身都是天藍色。從正面仔細看，左右兩片前窗的下緣並不一樣高。',
+        'The sky-blue paint covers the entire body. Notice how the two front windows end at different heights.',
+        '車体はスカイブルー一色。正面から見ると、左右の窓の下端に段差があります。'),
+    'k205': (
+        '紅色腰帶中嵌著四個圓燈，白燈在內側，紅色尾燈在外側。',
+        'Four round lamps sit in the red stripe. The white headlights are on the inside and the red tail lamps on the outside.',
+        '赤い帯の中に丸いライトが4灯。内側が白い前照灯、外側が赤い尾灯です。'),
+    'k209': (
+        '紅帶下方有一個橫長的黑色梯形燈箱，左右兩組燈都收在裡面。',
+        'Both pairs of lamps sit in a wide black trapezoid just below the red band.',
+        '赤い帯の下にある横長の黒い台形の中に、左右のライトが収まっています。'),
+    'kk1000': (
+        '前窗被直框分成好幾塊。沿著車身看回車頭，白色寬帶的兩端圓圓地收尾。',
+        'Upright frames divide the front glass. The broad white band curves around the corners of the cab.',
+        '前面窓を縦の柱が区切ります。太い白帯は運転台の角に沿って丸く回り込みます。'),
+    'kk2100': (
+        '大片前窗下方有兩個長條燈座，旁邊還藏著條紋組成的「2100」。',
+        'Below the broad windscreen, look for the long lamp housings and the striped “2100” lettering.',
+        '大きな前面窓の下には横長のライトケース。しま模様で描かれた「2100」の文字も探してみましょう。'),
+    'kk600': (
+        '正對車頭看，貫通門偏在左邊，右側留給寬大的駕駛窗。',
+        'Face the train head-on. The gangway door sits to the left, leaving a wide cab window on the right.',
+        '正面から見ると貫通扉が左に寄り、右側に大きな運転台の窓が広がります。'),
+    'kk800': (
+        '車頭中央沒有貫通門。抬頭看，兩個顯示窗中間夾著一盞圓燈。',
+        'The front has no gangway door. A single round headlight sits between two destination panels.',
+        '正面には貫通扉がありません。上部の表示器の間に丸い前照灯が1灯あります。'),
+    'n700s': (
+        '白色車身側面有兩道深藍線，轉到斜前方，可以看見車鼻兩側隆起的稜線。',
+        'Two dark blue stripes run along the white body. A three-quarter view reveals the raised shoulders of the nose.',
+        '白い車体に青い帯が2本。斜め前から見ると、先頭部の左右に張り出した稜線が見えます。'),
+}
+
+
+def stock(lang):
+    """Return shelf entries with links ready to use in the requested edition."""
+    index = ('zh', 'en', 'ja').index(lang)
+    prefix = '' if lang == 'zh' else '/' + lang
+    rows = []
+
+    def add(key, code, line, cars, length, accent, name, country, identity, mapped, guide, play):
+        gauge, dest = _LINES[line]
+        if key == 'kk2100':
+            dest = '三崎口'  # The fast service passing at Samezu in js/render3d.js.
+        rows.append(dict(key=key, code=code, name=name, line=line, country=country,
+                         id=identity, mapped=mapped, guide=guide, play=prefix + play,
+                         accent=accent, note=_NOTES[key][index], cars=cars, length=length,
+                         gauge=gauge, dest=dest))
+
+    for key, code, line, cars, length, accent, names in _TW:
+        slug = {'ppush': 'e1000', 'chu': 'chukuang', 't700': '700t'}.get(key, key)
+        mapped = key not in ('emu800', 'emu500')
+        # Same external, link-only sources as js/vehicle-sources.js for the
+        # two commuters with no dedicated profile in the Taiwan guide.
+        guide = (prefix + '/trains/' + slug + '/' if mapped else
+                 'https://commons.wikimedia.org/wiki/Category:TRA_' + code)
+        if line.startswith('metro-'):
+            # Metro service selects the stock. /tamsui/?train= does not.
+            _, service, start, end = line.split('-')
+            play = f'/metro/drive/?line={service}&start={start}&end={end}'
+        else:
+            play = f'/{line}/?train={slug}'
+        add(key, code, line, cars, length, accent, names[index], 'tw', slug, mapped, guide, play)
+
+    profiles = {(model, route): (pid, slug)
+                for pid, variants in DRIVES.items() for slug, model, route in variants}
+    for key, code, line, cars, length, accent in _JP:
+        pid, slug = profiles[key, line]
+        name = ROUTES[line][index]
+        if line in ('keiyo', 'yamanote', 'chuo'):
+            name = ('JR' if lang == 'ja' else 'JR ') + name
+        if lang == 'en':
+            code = code.replace('新', 'New ').rstrip('形系')
+        add(key, code, line, cars, length, accent, name, 'jp', pid, True,
+            f'{prefix}/trains/{slug}/', f'/{line}/?train={key}')
+
+    assert len(rows) == len(_NOTES) == len({r['key'] for r in rows})
+    return rows

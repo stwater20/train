@@ -157,6 +157,7 @@ class Library:
         metrics=[(num,tr('車型索引','Records','形式索引')),(count,tr('附實車照','Photo entries','写真付き')),(len(self.articles),tr('精選專文','Features','特集'))]
         body=f'''<header class="library-cover"><div>
           <h1>{self.library}</h1><p>{story}</p>
+          <div class="rail-game"><a href="{self.url('/trains/models/')}?train=e300">{tr('3D 列車模型館','3D model gallery','3D鉄道模型館')}</a></div>
           <dl>{''.join(f'<div><dt>{k}</dt><dd>{n:,}</dd></div>' for n,k in metrics)}</dl>
           </div>
           <figure><a href="{self.url(feature_path("1694384"))}">{self.icon('1694384',caption,False)}<strong>{caption}</strong></a>

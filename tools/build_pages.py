@@ -20,6 +20,7 @@ import track_game
 import japan
 import japan_school
 import japan_collection
+import model_shelf
 import photo_credits
 import rail_guides
 import thsr
@@ -677,6 +678,7 @@ def main():
     urls += japan_school.generate(ROOT,SITE)
     photo_credits.generate(ROOT)
     urls += japan_collection.generate(ROOT,SITE)
+    urls += model_shelf.generate(ROOT,SITE)
     urls += rail_guides.generate(ROOT,SITE,ROUTE_TEXT)
     urls += greetings.generate(ROOT,SITE)
     urls += scenery_update.generate(ROOT,SITE)

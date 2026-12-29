@@ -63,6 +63,7 @@ def main():
     pages['/delays/']='zh'
     pages['/museum/']='zh'
     pages['/trains/']='zh'
+    pages['/trains/models/']='zh'
     pages.update({f'/trains/{key}/':'zh' for key in BY_KEY})
     pages.update(dict.fromkeys(japan_collection.paths(), 'zh'))
     pages.update(dict.fromkeys(('/live/', '/live/tra/', '/live/thsr/'), 'zh'))
