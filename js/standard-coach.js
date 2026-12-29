@@ -136,7 +136,7 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
     THSR?['#589297','#558189','#5d939b','#416777','#647888']:
     chu?['#892f40','#982d3c','#a33448']:pp?['#282f6a','#323b74','#384275']:
     taroko?['#23456b','#254d77','#20416b']:puyuma?['#343c59','#222e51','#263964']:
-    tra?['#89888a','#858689','#919294']:express?['#684178','#775285','#6f507f']:['#254978','#304e84','#355082'];
+    tra?['#89888a','#858689','#919294']:express?['#684178','#775285','#6f507f']:['#443676','#453f91','#4a417f'];
   for(let j=0;j<64;j++){
     const w=st?16:THSR?[51,64,40,84][j%4]:8;
     for(let k=-1;k<=256/w;k++){
@@ -236,8 +236,10 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
       detail(backs,0xf6f6ee,.124,1.11,.368,.05,.021,.031);
     }
   }else{
-    detail(backs,0x496687,0,.771,.286,.424,.509,.054,.158);
-    detail(backs,0x646e77,0,.954,.33,.302,.037,.034);
+    detail(backs,0x423771,0,.771,.286,.424,.509,.054,.158);
+    detail(backs,0x973654,0,top-.083,.387,.438,.184,.036,.056);
+    for(let i=-3;i<=3;i++)for(let j=0;j<5;j++)
+      backs.box(0x943e67,i*.054,.61+j*.074,.298+j*.012,.011,.014,.008);
   }
   if(tra)for(const d of [-1,1])backs.box(d<0?0xd6804f:0x376d99,d*.22,1.08,.24,.015,.045,.044,.1);
   positionAll(backs.finish(places.length),places);

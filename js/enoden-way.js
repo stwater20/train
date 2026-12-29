@@ -334,5 +334,5 @@ export function railway({T,M,scene,tex,ribbon,classic,coastArt,localChunks,block
     for(let i=0;i<supports.length-1;i+=12)span(supports[i],supports[Math.min(i+12,supports.length-1)],false);
     for(const l of ROUTE.loops)span(l.s,l.e,true);
   }
-  return {station,line,slope,gate,catenary};
+  return {station,line,slope,gate,catenary,tread};
 }

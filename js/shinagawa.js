@@ -2,6 +2,8 @@
    stairs and carved stone torii are visible between the trees on the right.
    https://shinagawa-kanko.or.jp/spot/shinagawajinja/ */
 export function shrine({T,tex,box,lamp,batch,city}){
+  yatsuyama({T,city,box,lamp,batch});
+  yard(T,city,tex);
   const at=1170,base=s=>-8-elevAt(s),ash=0x8d9092,stone=0xb6b7af,bronze=0x354a43;
   const part=(s,x,h,w,y,d,c,tilt=0,roll=0)=>box(at+s,x,base(at+s)+h,w,y,d,c,tilt,roll);
   const light=(s,x,h,w,y,d,c)=>lamp(at+s,x,base(at+s)+h,w,y,d,c);
@@ -107,4 +109,135 @@ export function shrine({T,tex,box,lamp,batch,city}){
   part(5.36,40,2.56,1.14,5.12,1.16,stone);
   batch(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map:plaque}),
     [{s:at+5.36,lat:39.4,h:base(at+5.36)+2.85,ry:-Math.PI/2,sx:1.1,sy:4.36}],390);
+}
+
+// The green through-truss predates the replacement viaduct. Use both rail
+// frames for the ends of each diagonal so the joints meet on the S curve.
+function yatsuyama({T,city,box,lamp,batch}){
+  const anchor=315,origin={...fr(anchor)},group=new T.Group();
+  group.name='yatsuyama-truss';
+  const {beam,finish}=city.framework(group);
+  const point=(s,x,y)=>{
+    const f=fr(s),dx=f.x-origin.x+f.rx*x,dz=f.z-origin.z+f.rz*x;
+    return [dx*origin.rx+dz*origin.rz,f.y-origin.y+y,-dx*origin.dx-dz*origin.dz];
+  };
+  const olive=0x667c42,edge=0x809654,shadow=0x334b32,oxide=0x79503c;
+  const mid=LOOP_LAT*.5,span=5.88,top=9.52;
+  // Reserve the throat below the bridge. Plant both outer edges and keep
+  // the office blocks entirely outside the JR right of way.
+  const blocks=[];
+  for(const [s,x,height,w] of [[235,-37,26,23],[268,-45,47,31],[305,-61,53,28],
+    [354,-66,32,21],[401,-78,27,19],[253,72,44,18],[331,60,29,28],[390,51,26,17]]){
+    const y=-8-elevAt(s);
+    blocks.push({s,lat:x,h:y+height*.5,sx:w,sy:height,sz:28,c:0xc1d0d5});
+    box(s,x,y+height-1,w+.4,2.15,28.51,0xd6d5ca);
+    box(s,x,y+height+.9,w*.58,1.84,14.4,0x899692);
+    lamp(s-9,x+4,y+height+1.99,.32,.4,.3,0xef604a);
+  }
+  batch(new T.BoxGeometry(),city.facades[1],blocks,890);
+  for(let s=208;s<393;s+=7){
+    const verge=s<315?20+(s-208)*.16:37+(s-315)*.44;
+    for(const x of [-verge,Math.max(30,58-(s-230)*.4)]){
+      if(x>0&&s<318)continue;
+      city.tree(s,x,-8-elevAt(s),6.41+rnd(s)*5,s+122);
+    }
+  }
+  const bolt=[];
+  for(const d of [-1,1]){
+    const x=mid+d*span,inside=x-d*.24;
+    for(let i=0;i<14;i++){
+      const s=259+i*8,h=i%2?top:.18;
+      const near=point(s,x,h),far=point(s+8,x,top+.18-h);
+      beam(near,far,.46,(i===0||i===13)?oxide:olive,.45);
+      beam(point(s,inside,h),point(s+8,inside,top+.18-h),.064,edge,.27);
+      for(const y of [-.37,.23,top-.16,top+.18]){
+        if(y>8&&(i===0||i===13))continue;
+        beam(point(s,x,y),point(s+8,x,y),.52,y<0?shadow:olive,.31);
+      }
+      // Gusset plates and rows of rivets on the inward faces.
+      box(s,x,h,.64,.86,1.34,edge);
+      for(const off of [-.42,0,.42])for(const up of [-.23,.23])
+        bolt.push({s:s+off,lat:x-d*.33,h:h+up,sx:.056,sy:.056,sz:.056,c:shadow});
+      if(i>0&&i<13){
+        beam(point(s,x,top-.15),point(s+8,mid-d*span,top-.15),.155,shadow);
+        if(i%2)beam(point(s,x,top-.23),point(s,mid,top-.23),.27,olive,.42);
+      }
+      if(!(i%2)){
+        beam(point(s,inside,.36),point(s,inside,1.53),.063,0xa6a49a);
+        for(const height of [.95,1.5])
+          beam(point(s,inside,height),point(s+16,inside,height),.061,0xb2b7ae);
+        lamp(s,x-d*.31,1.29,.1,.26,.13,0xffda96);
+      }
+    }
+    for(const s of [267,363]){
+      beam(point(s,x,top-.2),point(s,x-1.95*d,top-1.63),.2,olive);
+      beam(point(s,x-1.95*d,top-1.63),point(s,mid,top-1.63),.19,shadow);
+    }
+  }
+  // Turquoise railings on the adjacent road bridge.
+  for(let s=255;s<374;s+=3){
+    box(s,16,-.45,11,.74,3.18,0x646864);
+    box(s,12,-.012,3,.16,3.13,0xa59c8c);
+    for(const x of [10.54,21.5]){
+      box(s,x,.58,.16,1.24,.18,0x619f96);
+      box(s,x,1.16,.18,.13,3.16,0x92c0b3);
+      for(const d of [-1,1])box(s+d*.72,x,.61,.06,.076,1.83,0x62958a,0,d*.58);
+    }
+    if(s%9===3)box(s,17.5,-.068,.123,.03,4.1,0xf2efe0);
+  }
+  batch(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial(),bolt,150);
+  finish();
+  group.children[0].castShadow=group.children[0].receiveShadow=true;
+  city.anchored(group,anchor,0,0,680);
+}
+
+// JR tracks pass below the truss on a different alignment. Join the
+// parallel station throat and the oblique crossing as a continuous fan.
+function yard(T,city,tex){
+  const group=new T.Group(),frame=city.framework(group),origin={...fr(315)};
+  group.name='shinagawa-yard';city.anchored(group,315,0,-7.93-origin.y,885);
+  const x=z=>z<0?.418*z:32*Math.tanh(z*.014);
+  const gravel=tex(256,512,c=>{
+    c.fillStyle='#655e57';c.fillRect(0,0,256,512);
+    for(let i=0;i<12000;i++){
+      c.fillStyle=['#685c4a','#8a8072','#514c44','#635449'][i%4];
+      c.fillRect(rnd(i)*256,rnd(i+997)*512,3,3);
+    }
+    for(let i=0;i<12;i++){
+      const y=i*512/12;
+      c.fillStyle='#332e26';c.fillRect(58,y,140,17);
+      c.fillStyle=i%3?'#857e74':'#756e64';c.fillRect(60,y,136,12);
+    }
+    for(const a of [96,157]){
+      c.fillStyle='#503b2d';c.fillRect(a-4,0,14,512);
+      c.fillStyle='#c1c1b5';c.fillRect(a,0,5,512);
+    }
+  },true);
+  const pos=[],uv=[],face=[];
+  for(let z=-180;z<=550;z+=5){
+    const i=pos.length/3;
+    for(const d of [-1,1]){
+      pos.push(x(z)+d*19.2,0,z);
+      uv.push(d*4,z/8);
+    }
+    if(z<550)face.push(i,i+2,i+1,i+1,i+2,i+3);
+    if(z%35===0&&z>-176&&Math.abs(z)>92){
+      for(const d of [-1,1]){
+        const a=x(z)+d*19.85;
+        frame.beam([a,0,z],[a,7.16,z],.29,0x707472);
+        frame.beam([a,5.04,z],[a-d*2.76,6.43,z],.115,0x656764);
+      }
+      for(const h of [6.43,7])frame.beam([x(z)-20,h,z],[x(z)+20,h,z],.16,0x51595b);
+      for(let j=-20;j<20;j++)frame.beam([x(z)+j,6.43,z],[x(z)+j+1,7,z],.093,0x545958);
+    }
+    for(const d of [-1,1]){
+      for(const h of [.38,1.1])frame.beam([x(z)+d*20,h,z],[x(z+5)+d*20,h,z+5],.096,0x627074);
+      frame.beam([x(z)+d*20,0,z],[x(z)+d*20,1.16,z],.12,0x627074);
+    }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(face);g.computeVertexNormals();
+  const m=new T.Mesh(g,new T.MeshLambertMaterial({map:gravel,side:T.DoubleSide}));
+  m.receiveShadow=true;group.add(m);frame.finish();
 }

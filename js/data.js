@@ -180,14 +180,14 @@ const ROUTES = {
   keiyo:{
     key:'keiyo', cars:10, name:L('JR 京葉線','JR Keiyō Line','JR京葉線'), title:L('京葉線駕駛室','Keiyō Line Cab','京葉線運転台'), train:L('E233 系 10 輛','10-car E233','E233系 10両'), desc:L('高架雙線・沿東京灣','elevated double track along Tokyo Bay','高架複線・東京湾沿い'),
     trainLen:200, lineMax:100, gauge:1.067, electric:true, double:true, elevated:true, jpSign:true, continues:true, dest:{ja:'蘇我',name:'蘇我',en:'Soga'}, oppDest:'東京', elev0:12, elevScale:1, railLen:100,
-    power:1.05, ebDecel:1.45, brakeStep:0.14, platLen:215, sunMap:'east',
+    power:1.05, ebDecel:1.45, brakeStep:0.14, platLen:230, sunMap:'east',
     envs:['morning','dusk','night','rain'],
     stations:[
-      {name:'新木場', plat:'I',     en:'Shin-Kiba',         ja:'新木場',     pos:0},
-      {name:'葛西臨海公園', plat:'I', en:'Kasai-Rinkai-Kōen', ja:'葛西臨海公園', pos:1800, leg:131},
-      {name:'舞濱', plat:'I',       en:'Maihama',           ja:'舞浜',       pos:2900, leg:88},
-      {name:'新浦安', plat:'I',     en:'Shin-Urayasu',      ja:'新浦安',     pos:4100, leg:92},
-      {name:'市川鹽濱',   en:'Ichikawashiohama',  ja:'市川塩浜',   pos:5200, leg:89},
+      {name:'新木場', no:'JE05', plat:'I',     en:'Shin-Kiba',         ja:'新木場',     pos:0},
+      {name:'葛西臨海公園', no:'JE06', plat:'I', bypass:true, en:'Kasai-Rinkai-Kōen', ja:'葛西臨海公園', pos:1800, leg:131},
+      {name:'舞濱', no:'JE07', plat:'I',       en:'Maihama',           ja:'舞浜',       pos:2900, leg:88},
+      {name:'新浦安', no:'JE08', paired:true,     en:'Shin-Urayasu',      ja:'新浦安',     pos:4100, leg:92},
+      {name:'市川鹽濱', no:'JE09',   en:'Ichikawashiohama',  ja:'市川塩浜',   pos:5200, leg:89},
     ],
     limits:[ {s:0,e:260,v:55}, {s:2650,e:3060,v:75}, {s:5000,e:5240,v:70} ],
     curves:[ {s:450,e:800,k:0.0014}, {s:2650,e:3000,k:-0.0024}, {s:4350,e:4700,k:0.0014} ],
@@ -252,7 +252,7 @@ const ROUTES = {
       {name:'北品川', en:'Kita-shinagawa', ja:'北品川', no:'KK02', pos:700,  leg:87},
       {name:'新馬場', en:'Shimbamba',      ja:'新馬場', no:'KK03', pos:1400, leg:73},
       {name:'青物橫丁', en:'Aomono-yokochō', ja:'青物横丁', no:'KK04', pos:2200, leg:75},
-      {name:'鮫洲',   en:'Samezu',         ja:'鮫洲',   no:'KK05', pos:2800, leg:63, overtake:true, plat:'I'},
+      {name:'鮫洲',   en:'Samezu',         ja:'鮫洲',   no:'KK05', pos:2800, leg:63, overtake:true, bypass:true, plat:'I'},
       {name:'立會川', en:'Tachiaigawa',    ja:'立会川', no:'KK06', pos:3600, leg:85},
     ],
     limits:[ {s:0,e:420,v:45}, {s:560,e:880,v:55}, {s:1640,e:1880,v:70}, {s:3080,e:3320,v:70} ],
@@ -276,9 +276,10 @@ for(const key of ['yamanote','chuo']){
     train:loop?L('E235 系 11 輛','11-car E235','E235系 11両'):L('E233 系 12 輛','12-car E233','E233系 12両'),
     dest:loop?{name:'上野・池袋方向',ja:'上野・池袋方面',en:'Ueno and Ikebukuro'}:{name:'高尾',ja:'高尾',en:'Takao'},
     oppDest:loop?'東京・品川方面':'東京',
-    trainLen:20*cars,platLen:20*cars+21,gauge:1.067,lineMax:loop?80:95,railLen:100,
+    // Leave 25 m ahead of the stop mark and 5 m behind the last coach.
+    trainLen:20*cars,platLen:20*cars+30,gauge:1.067,lineMax:loop?80:95,railLen:100,
     sunMap:'east',elev0:11,elevScale:1,envs:['morning','dusk','night','rain'],
-    stations:TOKYO_TRACK[key].rows.map(([name,en,ja,no,pos],i)=>({name,en,ja,no,pos,leg:legs[i],plat:'I'})),
+    stations:TOKYO_TRACK[key].rows.map(([name,en,ja,no,pos],i)=>({name,en,ja,no,pos,leg:legs[i],plat:loop?'L':'I'})),
     limits:(loop?[[0,350,45],[1380,1780,65],[3080,3710,55],[4090,4570,60],[5400,5900,55]]:
       [[0,350,45],[1300,2230,50],[2640,3290,75],[3960,4820,60],[5960,7180,65],[8920,9740,55],[9740,10500,65]])
       .map(([s,e,v])=>({s,e,v})),
@@ -303,7 +304,7 @@ if(!ROUTE.metro&&new URLSearchParams(location.search).get('extended')==='1'){
     const legs=[73,91,133];
     for(const [i,row] of TOKYO_TRACK.komagome.rows.slice(7).entries()){
       const [name,en,ja,no,pos]=row;
-      ROUTE.stations.push({name,en,ja,no,pos,leg:legs[i],plat:'I'});
+      ROUTE.stations.push({name,en,ja,no,pos,leg:legs[i],plat:ja==='駒込'?'I':'L'});
     }
     ROUTE.limits.push({s:6950,e:7790,v:55});
     ROUTE.grades.push({s:6020,e:6180,g:3},{s:6520,e:6900,g:6},{s:7370,e:8110,g:10});

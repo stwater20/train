@@ -163,7 +163,7 @@ function drawFrame(){
   fctx.fillStyle=vg; fctx.fillRect(0,0,W,H);
 }
 
-function init3D(buildArt,fleet,way){
+function init3D(buildArt,fleet,way,kanto){
   const BLOCK = STYLE==='block';
   if(!window.THREE){ toast(L('3D 引擎載入失敗，請重新整理頁面','3D engine failed to load, please reload','3Dエンジンを読み込めません。再読み込みしてください'),'bad'); return; }
   const T=THREE;
@@ -294,7 +294,8 @@ function init3D(buildArt,fleet,way){
   if(AL){ M.trunk.color.setHex(0x463225); M.building.color.setHex(0x8a5f3c); M.tileRoof.color.setHex(0x3e4a44); M.roof.color.setHex(0x4a3a2c); M.concrete.color.setHex(0x8f8a80); }
 
   /* geometry helpers */
-  const localChunks=[],chunked=THSR||VALLEY||!!buildArt;
+  // Track and platform geometry still loads if the optional city art times out.
+  const localChunks=[],chunked=THSR||VALLEY||!!buildArt||!!kanto;
   function ribbon(s0,s1,step,prof,mat,o){
     if((ROUTE.metro||chunked||JR_CITY) && s1-s0>1100 && !(HANEDA&&o?.continuous)){
       for(let s=s0;s<s1;s+=450) ribbon(s,Math.min(s1,s+450),step,prof,mat,o);
@@ -457,7 +458,7 @@ function init3D(buildArt,fleet,way){
     const ground=s=>elevAt(s)<-6;
     // 高架橋：護牆與橋墩（只在高架段）
     const nearSt=p=>STATIONS.some(x=>p>x.pos-PL-8 && p<x.pos+30);
-    for(const wl of [-3.4, LOOP_LAT+3.4]){ let a=null; for(let sv=S0; sv<=S1; sv+=8){ const ok=!nearSt(sv) && !ground(sv) && !(wl<0 && passLat(sv)<-0.3) && !(wl>0 && islSpread(sv)>0.01); if(ok && a==null) a=sv; if((!ok||sv+8>S1) && a!=null){ ribbon(a,sv,2,[[wl,-0.2],[wl,1.05],[wl+Math.sign(wl)*0.25,1.05],[wl+Math.sign(wl)*0.25,-0.2]],M.concrete,{closed:true}); a=null; } } }
+    for(const wl of [-3.4, LOOP_LAT+3.4]){ let a=null; for(let sv=S0; sv<=S1; sv+=8){ const ok=!nearSt(sv) && !ground(sv) && !(kanto&&kanto.extraWidth(sv)>.02) && !(wl<0 && passLat(sv)<-0.3) && !(wl>0 && islSpread(sv)>0.01); if(ok && a==null) a=sv; if((!ok||sv+8>S1) && a!=null){ ribbon(a,sv,2,[[wl,-0.2],[wl,1.05],[wl+Math.sign(wl)*0.25,1.05],[wl+Math.sign(wl)*0.25,-0.2]],M.concrete,{closed:true}); a=null; } } }
     const piers=[]; for(let sv=Math.ceil(S0/24)*24; sv<S1; sv+=24){ const e=elevAt(sv); if(e>-6) piers.push({s:sv,lat:LOOP_LAT/2,h:GY-e,sy:-GY+e-0.4}); }
     const pg=new T.BoxGeometry(2.4,1,2); pg.translate(0,0.5,0); inst(pg,M.concrete,piers,{cast:true});
     if(coastArt)for(const [a,b] of [[S0,517],[864,S1]]){
@@ -465,8 +466,8 @@ function init3D(buildArt,fleet,way){
     }
     // 八ツ山橋：鋼樑側板，底下是 JR 的一大片軌道
     const steel=std({color:0x5d7a73,roughness:0.5,metalness:0.4});
-    for(const wl of [-3.2, LOOP_LAT+3.2]) ribbon(230,400,2,[[wl,-0.3],[wl,1.9],[wl+Math.sign(wl)*0.35,1.9],[wl+Math.sign(wl)*0.35,-0.3]],steel,{closed:true});
-    { const f=fr(315); const bed=new T.Mesh(new T.PlaneGeometry(70,300),std({map:ballastTex,color:0xc8c2b6})); bed.geometry.rotateX(-Math.PI/2); bed.position.set(f.x,GY+0.05,f.z); bed.rotation.y=-f.th+0.5; bed.receiveShadow=true; scene.add(bed);
+    if(!coastArt)for(const wl of [-3.2, LOOP_LAT+3.2]) ribbon(230,400,2,[[wl,-0.3],[wl,1.9],[wl+Math.sign(wl)*0.35,1.9],[wl+Math.sign(wl)*0.35,-0.3]],steel,{closed:true});
+    if(!coastArt){ const f=fr(315); const bed=new T.Mesh(new T.PlaneGeometry(70,300),std({map:ballastTex,color:0xc8c2b6})); bed.geometry.rotateX(-Math.PI/2); bed.position.set(f.x,GY+0.05,f.z); bed.rotation.y=-f.th+0.5; bed.receiveShadow=true; scene.add(bed);
       for(let i=-6;i<=6;i++){ for(const g of [-0.53,0.53]){ const r=new T.Mesh(new T.BoxGeometry(0.08,0.12,300),M.steel); const lx=i*5+g; r.position.set(f.x+Math.cos(-f.th+0.5)*lx, GY+0.15, f.z-Math.sin(-f.th+0.5)*lx); r.rotation.y=-f.th+0.5; scene.add(r); } } }
     // 目黑川（新馬場旁）、立會川
     [[1440,26],[3545,12]].forEach(([sc,w])=>{ const f=fr(sc); const g=new T.PlaneGeometry(4000,w,40); g.rotateX(-Math.PI/2); const m=new T.Mesh(g,coastArt?.sea||std({color:0x4f7a86,roughness:0.25,metalness:0.1})); m.position.set(f.x,GY+0.06,f.z); m.rotation.y=-f.th; scene.add(m);
@@ -644,9 +645,9 @@ function init3D(buildArt,fleet,way){
     [[965,430],[2440,240],[3255,14],[3940,21],[4535,14]].forEach(([sc,w])=>{ const f=fr(sc); const g=new T.PlaneGeometry(9000,w,90,Math.ceil(w/58)); g.rotateX(-Math.PI/2); const m=new T.Mesh(g,coastArt?.sea||bayM); m.position.set(f.x,GY+0.3,f.z); m.rotation.y=-f.th; scene.add(m); });
     // 高架橋：兩側護牆與橋墩
     const nearSt=p=>STATIONS.some(x=>p>x.pos-PL-8 && p<x.pos+30);
-    for(const wl of [-3.4, LOOP_LAT+3.4]){ let a=null; for(let sv=S0; sv<=S1; sv+=10){ const ns=nearSt(sv) || (wl>0 && islSpread(sv)>0.01); if(!ns && a==null) a=sv; if((ns||sv+10>S1) && a!=null){ ribbon(a,sv,2,[[wl,-0.2],[wl,1.1],[wl+Math.sign(wl)*0.25,1.1],[wl+Math.sign(wl)*0.25,-0.2]],M.concrete,{closed:true}); a=null; } } }
+    for(const wl of [-3.4, LOOP_LAT+3.4]){ let a=null; for(let sv=S0; sv<=S1; sv+=10){ const ns=nearSt(sv) || (wl>0 && islSpread(sv)>0.01) || (kanto&&kanto.extraWidth(sv)>.02); if(!ns && a==null) a=sv; if((ns||sv+10>S1) && a!=null){ ribbon(a,sv,2,[[wl,-0.2],[wl,1.1],[wl+Math.sign(wl)*0.25,1.1],[wl+Math.sign(wl)*0.25,-0.2]],M.concrete,{closed:true}); a=null; } } }
     ribbon(S0,S1,4,[[-3.65,-0.25],[LOOP_LAT+3.65,-0.25]],M.concrete,{});
-    const piers=[]; for(let sv=Math.ceil(S0/32)*32; sv<S1; sv+=32){ const inRiver=[[965,430],[2440,240],[3255,14],[3940,21],[4535,14]].some(([c,w])=>Math.abs(sv-c)<w/2-10); if(inRiver && (Math.round(sv/32)%2)) continue; piers.push({s:sv,lat:LOOP_LAT/2,h:GY,sy:11.7}); }
+    const piers=[]; for(let sv=Math.ceil(S0/32)*32; sv<S1; sv+=32){ const inRiver=[[965,430],[2440,240],[3255,14],[3940,21],[4535,14]].some(([c,w])=>Math.abs(sv-c)<w/2-10); if(inRiver && (Math.round(sv/32)%2||coastArt&&sv===960)) continue; piers.push({s:sv,lat:LOOP_LAT/2,h:GY,sy:11.7}); }
     const pg=new T.BoxGeometry(2.6,1,2.2); pg.translate(0,0.5,0); inst(pg,M.concrete,piers,{cast:true});
     // 遠方的幕張新都心天際線
     { const e={...fr(END)}; for(let i=0;i<14;i++){ const fw=2600+rnd(9900+i)*900, side=(rnd(9910+i)-0.3)*1400; const x=e.x+e.dx*fw+e.rx*side, z=e.z+e.dz*fw+e.rz*side, h=60+rnd(9920+i)*110;
@@ -826,6 +827,7 @@ function init3D(buildArt,fleet,way){
   const sceneryStart=scene.children.length;
   const S0=PMIN+30, S1=PMAX-30;
   const prints=makePlatformPrints(T,tex,FONT);
+  R3x.extraWidth=kanto?.extraWidth;
   const classic=ROUTE.metro?null:classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoArt,coastArt});
   if(classic) R3x.classic=classic;
   if(ROUTE.journey&&!ROUTE.mountain)islandGround({T,scene,M,ribbon,S0,S1,tex});
@@ -913,7 +915,10 @@ function init3D(buildArt,fleet,way){
   const roofG=new T.BufferGeometry(); { const v=[-0.5,0,-0.5, 0.5,0,-0.5, 0,1,-0.5, -0.5,0,0.5, 0.5,0,0.5, 0,1,0.5];
     const ix=[0,2,1, 3,4,5, 0,3,5, 0,5,2, 1,2,5, 1,5,4]; roofG.setAttribute('position',new T.Float32BufferAttribute(v,3)); roofG.setIndex(ix); const ng=roofG.toNonIndexed(); ng.computeVertexNormals(); roofG.copy(ng); }
   const enoden=way?.railway({T,M,scene,tex,ribbon,classic,coastArt,localChunks,block:BLOCK});
+  const tokyoWay=kanto?.buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block:BLOCK,tread:enoden?.tread});
+  R3x.tokyoWay=tokyoWay;
   if(enoden)enoden.line(S0,S1);
+  else if(tokyoWay)tokyoWay.line(S0,S1);
   else if(!THSR){
   const BW=AL?0.72:1; ribbon(S0,S1,1,[[-2.8*BW,0.0],[-1.9*BW,0.3],[1.9*BW,0.3],[2.8*BW,0.0]],M.ballast,{u:0.6,v:0.6});
   const sl=[]; for(let k=Math.ceil(S0/0.6); k*0.6<S1; k++){ const s=k*0.6; if(CROSSINGS.some(c=>Math.abs(c-s)<4.3)) continue; sl.push({s,lat:0,h:0.34,c:(rnd(k)>0.5?0xb8b6af:0xaba9a2)}); }
@@ -991,6 +996,7 @@ function init3D(buildArt,fleet,way){
   valleyArt?.overhead(masts);
   const wl=(lat,h,step)=>{ const pts=[]; for(let s=S0;s<=S1;s+=step){ const f=fr(s),x=typeof lat==='function'?lat(s):lat; pts.push(new T.Vector3(f.x+f.rx*x,h+f.y,f.z+f.rz*x)); } line(pts); };
   if(enoden)enoden.catenary();
+  else if(tokyoWay)tokyoWay.catenary();
   else{
     wl(0,RT+5.45,4); wl(0,RT+6.3,4);
     if(tokyoArt||coastArt&&ROUTE.double){wl(loopLat,RT+5.45,4);wl(loopLat,RT+6.3,4);}
@@ -1302,6 +1308,8 @@ function init3D(buildArt,fleet,way){
     // 捷運採用自己的月台建築與導視，保留共用的停車位置牌。
     if(ROUTE.metro) return;
     if(enoden){enoden.station(st,i);return;}
+    const indoor=HANEDA&&tokyoArt&&st.pos>=4600;
+    tokyoWay?.platform(st,i);
     if(!specific||AL)classicLightbox(T,scene,st,i,prints,M);
     classic.platform(st,i);
     if(IS){ // 島式月台：從我們這條軌道（右邊 1.75 m）到拉開後的對向軌道
@@ -1309,6 +1317,7 @@ function init3D(buildArt,fleet,way){
       ribbon(a,b,2,[[1.75,0],[1.75,PT],[W-1.75,PT],[W-1.75,0]],M.concrete,{closed:true,caps:true,cast:true});
       ribbon(a,b,2,[[2.45,PT+0.004],[W-2.45,PT+0.004]],M.tile,{u:0.5,v:0.5});
       for(const [e0,e1,t0,t1] of [[1.75,1.88,2.25,2.45],[W-1.88,W-1.75,W-2.45,W-2.25]]){ ribbon(a,b,2,[[e0,PT+0.006],[e1,PT+0.006]],M.white,{}); ribbon(a,b,2,[[t0,PT+0.005],[t1,PT+0.005]],M.tact,{u:5,v:5}); }
+      if(!indoor){
       // 雨棚：整片蓋住島式月台，柱子在中間一排
       ribbon(st.pos-(PL-45),st.pos-10,2,[[2.2,PT+3.55],[W/2,PT+3.85],[W-2.2,PT+3.55],[W-2.2,PT+3.75],[W/2,PT+4.05],[2.2,PT+3.75]],M.roof,{closed:true,caps:true,cast:true});
       const cpi=[]; for(let s=st.pos-(PL-49); s<=st.pos-14; s+=10) cpi.push({s,lat:W/2,h:PT+1.85}); inst(new T.CylinderGeometry(0.14,0.14,3.7,8),M.post,cpi,{cast:true});
@@ -1319,6 +1328,7 @@ function init3D(buildArt,fleet,way){
       const ex=signTex(256,96,(x,w,h)=>{ x.fillStyle='#ffd23a'; x.fillRect(0,0,w,h); x.fillStyle='#111'; x.font='800 54px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(LANG==='en'?'EXIT':'出口',w/2,h/2+3); });
       const exs=new T.Mesh(new T.PlaneGeometry(1.4,0.52),new T.MeshBasicMaterial({map:ex,side:T.DoubleSide})); exs.position.set(0,2.75,-9.2); sw.add(exs);
       sw.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); place(sw,st.pos-PL*0.52,W/2,PT,0); scene.add(sw);
+      }
     } else {
     const deck=(profile,mat,opt)=>ribbon(a,b,2,profile.map(([x,y])=>[m(x),y]),mat,opt);
     deck([[-1.75,0],[-1.75,PT],[-9,PT],[-9,0]],M.concrete,{closed:true,caps:true,cast:true});
@@ -1332,8 +1342,8 @@ function init3D(buildArt,fleet,way){
       ribbon(a,b,2,[[o+2.45,PT+0.004],[o+9,PT+0.004]],M.tile,{u:0.5,v:0.5});
       ribbon(a,b,2,[[o+2.25,PT+0.005],[o+2.45,PT+0.005]],M.tact,{u:5,v:5});
       ribbon(a,b,2,[[o+1.75,PT+0.006],[o+1.88,PT+0.006]],M.white,{});
-      ribbon(st.pos-(PL-45),st.pos-10,2,[[o+2.3,PT+3.5],[o+8.7,PT+3.3],[o+8.7,PT+3.5],[o+2.3,PT+3.68]],M.roof,{closed:true,caps:true,cast:true}); }
-    if(!IS&&!specific){ ribbon(st.pos-(PL-45),st.pos-10,2,[[-8.7,PT+3.3],[-2.3,PT+3.5],[-2.3,PT+3.68],[-8.7,PT+3.5]],M.roof,{closed:true,caps:true,cast:true});
+      if(!indoor)ribbon(st.pos-(PL-45),st.pos-10,2,[[o+2.3,PT+3.5],[o+8.7,PT+3.3],[o+8.7,PT+3.5],[o+2.3,PT+3.68]],M.roof,{closed:true,caps:true,cast:true}); }
+    if(!IS&&!specific&&!indoor){ ribbon(st.pos-(PL-45),st.pos-10,2,[[-8.7,PT+3.3],[-2.3,PT+3.5],[-2.3,PT+3.68],[-8.7,PT+3.5]],M.roof,{closed:true,caps:true,cast:true});
     const cp=[]; for(let s=st.pos-(PL-49); s<=st.pos-14; s+=12) cp.push({s,lat:-5.6,h:PT+1.7});
     inst(new T.CylinderGeometry(0.11,0.11,3.4,8),M.post,cp,{cast:true});
     ribbon(st.pos-(PL-49),st.pos-14,4,[[-4.2,PT+3.28],[-3.9,PT+3.3]],M.lampStrip,{receive:false}); }
@@ -1690,6 +1700,7 @@ function applyEnv(){
   R3.M.ballast.color.setHex(R3x.valleyArt?(L.rain?0x6f7e8a:0xbcb1a6):(L.rain?0x9a958c:0xffffff));
   R3x.tokyoArt?.lighting(ENV.key,L);
   R3x.coastArt?.lighting(ENV.key,L);
+  R3x.tokyoWay?.lighting(L,wet);
   R3x.metroArt?.lighting(ENV.key,L);
   document.body.dataset.env=ENV.key;
 }
@@ -1743,6 +1754,7 @@ function render(dt){
   if(ENV.key==='dawn'||ENV.key==='first'||ENV.key==='showers'){ R3.envT=(R3.envT||0)+dt; if(R3.envT>0.3){ R3.envT=0; applyEnv(); } }
   R3x.tokyoArt?.tick(S.pos,S.t);
   R3x.coastArt?.tick(S.pos,S.t);
+  R3x.tokyoWay?.tick(S.pos);
   R3x.metroArt?.tick(S.pos,S.t);
   // fr() reuses a scratch frame. Moving scenery can overwrite it between camera and lights.
   if(R3.head.intensity>0){ const f=fr(S.pos); R3.head.position.set(f.x+dx*1.2,RT+1.4+f.y,f.z+dz*1.2); const g=fr(S.pos+120); R3.head.target.position.set(g.x,g.y-0.4,g.z); R3.head.target.updateMatrixWorld(); }

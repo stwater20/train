@@ -54,6 +54,14 @@ const riverSurface=weatherGLSL+`
       float pier=1.-smoothstep(1.2,3.2,abs(lat-2.1));
       float chainage=bank.y+(mainRiver?965.:2440.);
       float footing=1.-smoothstep(2.3,6.75,abs(mod(chainage+32.,64.)-32.));
+      if(mainRiver){
+        float axis=abs(chainage-960.);
+        footing*=smoothstep(14.,43.,axis);
+        // The arch's shadow shifts across the river and lengthens at dusk.
+        float rise=max(0.,1.-axis*axis/4096.);
+        float shadowOffset=abs(abs(beam-2.1+sunDir.x*rise*21.)-5.37);
+        water*=1.-.24*rise*(1.-smoothstep(.46,2.7,shadowOffset))*(1.-night)*(1.-rain);
+      }
       float wall=1.-smoothstep(0.,5.8,edge+penumbra);
       water*=1.-.43*under-.29*wall-.18*footing*pier;
       water+=lightAt(vec3(.29,.43,.4))*smoothstep(.67,.92,crossWave)*footing*pier;
@@ -106,6 +114,7 @@ export function bayBanks({T,scene,box,lamp,batch,city,sea}){
       if((s-s0)%12===3)box(s,middle,-1.44,10.58,1.43,.31,0x3a536a);
     }
     for(let s=Math.ceil(s0/32)*32;s<s1;s+=32){
+      if(s===960)continue;
       if(s>s0+26&&s<s1-26&&s%64!==0)continue;
       box(s,middle,-10.96,4.43,1.53,4.53,0x525d62);
       box(s,middle,-10.14,4.51,.21,4.62,0x848c8c);

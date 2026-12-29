@@ -4,6 +4,7 @@
 'use strict';
 function buildCabDesk({T,tex,cam,FONT}){
   if(ROUTE.key==='enoden'&&window.buildEnodenDesk)return window.buildEnodenDesk({T,tex,cam,FONT});
+  if((KY||KK)&&window.buildKantoDesk)return window.buildKantoDesk({T,tex,cam});
   const group=new T.Group();cam.add(group);
   const mesh=(parent,geo,mat,x,y,z,rx=0)=>{
     const m=new T.Mesh(geo,mat);

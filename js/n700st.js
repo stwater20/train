@@ -6,8 +6,9 @@
  * JR Central's nose, shoulder and belt design: https://jr-central.co.jp/news/release/_pdf/000034313.pdf
  * Shape and paint reference: https://www.thsrc.com.tw/event/thsr20/n700st/index.html
  * The sections below are fitted by eye, not manufacturer drawings. */
-export function highSpeedTrain({T,tex,scene,cam,rail,windows},model){
+export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},model){
   const classic=model==='t700',japan=model==='n700s';
+  const clamp=T.MathUtils.clamp,smooth=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
   const satin=(color,props={})=>new T.MeshStandardMaterial({color,roughness:.43,...props});
   const ink=color=>new T.MeshBasicMaterial({color,toneMapped:false});
   const mesh=(parent,geometry,material,x=0,y=0,z=0)=>{
@@ -253,6 +254,7 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows},model){
     });
     const material=paint(map);
     material.vertexColors=true;
+    if(japan){material.roughness=.335;material.metalness=.045;}
     windows?.add(material,panes,false,length,3.8);
     return material;
   }
@@ -300,6 +302,15 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows},model){
         normals.setXYZ(i,n.x,n.y,n.z);
       }
       m.castShadow=true;m.receiveShadow=true;
+      if(firstOnly&&side===1){
+        // Seen from the uncoupled end, the rubber shroud by itself would
+        // leave a gap. Close the skin using its actual final cross-section.
+        const p=m.geometry.attributes.position,half=[];
+        for(let i=p.count-curve-6;i<p.count;i++)half.push(new T.Vector2(p.getX(i),p.getY(i)));
+        const back=half.slice(1,-1).reverse().map(v=>new T.Vector2(-v.x,v.y));
+        const outline=new T.Shape(half.concat(back));
+        mesh(parent,new T.ShapeGeometry(outline),shell,0,0,p.getZ(p.count-1));
+      }
     }
   }
 
@@ -352,7 +363,9 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows},model){
       rect(x,'#111d2b',0,0,w,20);
       rect(x,'#111d2b',0,h-16,w,16);
     });
-    const mat=paint(map);mat.roughness=.26;return mat;
+    const mat=paint(map);mat.roughness=japan?.20:.26;
+    if(japan)mat.metalness=.11;
+    return mat;
   }
 
   // The 700T lights sit inside the apron, while the newer LED projectors
@@ -461,8 +474,8 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows},model){
     const windscreen=glass();
     // 27 + 10 × 25 + 27 m within the simulator's existing 304 m stopping envelope.
     const frontSkin=flank(true,endLength,13);
-    const rearSkin=classic||japan?flank(true,endLength,classic?14:15):frontSkin;
-    const middle=flank(false,25,20);
+    const rearSkin=!firstOnly&&(classic||japan)?flank(true,endLength,classic?14:15):frontSkin;
+    const middle=!firstOnly&&flank(false,25,20);
     function shadow(end){
       const map=tex(32,128,(x,w,h)=>{
         const g=x.createLinearGradient(0,0,w,0);
@@ -475,8 +488,8 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows},model){
       });
       return new T.MeshBasicMaterial({transparent:true,depthWrite:false,map});
     }
-    const endShadow=shadow(true),middleShadow=shadow(false);
-    const trucks=bogie(),panto=collector();
+    const endShadow=!firstOnly&&shadow(true),middleShadow=!firstOnly&&shadow(false);
+    const trucks=bogie(),panto=!firstOnly&&collector();
     // Recess the gangway ends slightly so they stay inside the rounded
     // corners of both adjacent cars, even as the consist enters a bend.
     const outline=new T.Shape();
@@ -489,7 +502,7 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows},model){
     function make(end,tail=false,skin=middle){
       const g=new T.Group(),len=end?endLength:25;
       body(g,end,len,end?(tail?rearSkin:frontSkin):skin);
-      mesh(g,new T.PlaneGeometry(3.6,len),end?endShadow:middleShadow,0,-.117,0).rotation.x=-Math.PI/2;
+      if(!firstOnly)mesh(g,new T.PlaneGeometry(3.6,len),end?endShadow:middleShadow,0,-.117,0).rotation.x=-Math.PI/2;
       for(const z of [end?-6.1:-8.71,len/2-3.79]){
         const b=trucks.clone();b.position.z=z;g.add(b);
       }
@@ -508,14 +521,15 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows},model){
       if(dir<0)p.rotation.y=Math.PI;
       g.add(p);return g;
     }
-    const mid=make(false);
-    const first=make(true),last=make(true,true);
+    const first=make(true);
+    if(firstOnly&&!japan)return [first];
+    const mid=!firstOnly&&make(false),last=!firstOnly&&make(true,true);
     if(japan){
       // Typical fittings. Leave more room for the lavatories in odd cars
       // and use a longer seat pitch through the three Green Cars.
-      const odd=make(false,false,flank(false,25,18));
-      const green=make(false,false,flank(false,25,17,1.16));
-      const ninth=green.clone();
+      const odd=!firstOnly&&make(false,false,flank(false,25,18));
+      const green=!firstOnly&&make(false,false,flank(false,25,17,1.16));
+      const ninth=green&&green.clone();
       // The gold side mark is fitted on both sides of the odd cars only.
       // https://jr-central.co.jp/news/release/_pdf/000036551.pdf
       const mark=paint(tex(160,90,(x,w,h)=>{
@@ -526,9 +540,10 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows},model){
       }));
       mark.alphaTest=.32;
       const badge=new T.PlaneGeometry(.85,.521);
-      for(const g of [first,odd,ninth])for(const d of [-1,1]){
+      for(const g of firstOnly?[first]:[first,odd,ninth])for(const d of [-1,1]){
         mesh(g,badge,mark,d*1.694,2.415,(g===first?endLength:25)/2-.546).rotation.y=d*Math.PI/2;
       }
+      if(firstOnly)return [first];
       return [first,mid,odd,mid,raised(odd,1),mid,odd,green,ninth,green,odd,raised(mid,-1),odd,mid,odd,last];
     }
     if(classic){
@@ -549,7 +564,7 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows},model){
       car.position.y=rail;
       g.add(car);g.userData.center=distance+len/2;
       distance+=len;
-      g.visible=false;scene.add(g);return g;
+      g.visible=false;scene?.add(g);return g;
     });
   }
 

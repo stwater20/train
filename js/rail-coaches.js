@@ -217,7 +217,13 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
       strip(0xd3d7d7,side*1.23,1.95,.71,.077);
       strip(0x606f7d,side*.88,1.973,.042,.077);
       strip(0xc5ced4,side*.89,2.002,.053,.04);
-      strip(0xe0e4e4,side*1.26,2.346,.77,.109);
+      // N700S uses a continuous warm indirect band. Several adjacent
+      // diffusers form the soft ceiling wash without another light source.
+      strip(0xd7d5d1,side*1.26,2.346,.77,.109);
+      for(const [i,paint] of [0xffedcb,0xfbe9d5,0xf7e9dc,0xf1e8df].entries()){
+        strip(paint,side*(.684-.092*i),2.39+i*.001,.093,.033);
+        strip(paint,side*(1.004+.069*i),2.30,.07,.025);
+      }
       strip(0xfff4d9,side*.91,2.317,.092,.055);
       strip(0xfffbea,side*.81,2.352,.143,.027);
       for(let j=-7;j<=7;j++){

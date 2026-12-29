@@ -460,7 +460,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     if(far)suspend(st.pos+15,LOOP_LAT+4.36);
     const sign=new T.MeshBasicMaterial({map:name,toneMapped:false});
     batch(new T.PlaneGeometry(1,1),sign,boards,370);
-    if(!island){
+    if(!island&&!st.paired){
       for(const x of far?[-8.78,LOOP_LAT+8.78]:[-8.78]){
         const dark=JP?0x295444:0x647981;
         for(let s=from+1.5;s<to;s+=3){
@@ -480,6 +480,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     const frame=AL?0x4a2919:JP?0x2e423d:0x344451;
     const japan=!BLOCK&&(JP||ROUTE.jpSign);
     if(japan)japaneseStop(st,tone,frame,island);
+    if(HANEDA&&tokyoArt&&st.pos>=4600)return;
     const roof=PT+(island?3.55:3.32);
     const span=island?8.8:AP&&index===4?3.8:6.4;
     const x=side*(2.25+span/2),a=st.pos-10,b=st.pos+21;
@@ -823,7 +824,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       g.setIndex(idx);g.computeVertexNormals();
       const road=new T.Mesh(g,coastArt?.asphalt||M.road);road.receiveShadow=true;scene.add(road);
     }
-    if(KK){
+    if(KK&&!coastArt){
       for(let x=11;x<=45;x+=4.5){
         const s0=-210,s1=300;
         const roadbed=ribbon(s0,s1,4,[[x-2.14,0],[x+2.14,0]],M.ballast,{u:.22,v:.2});
@@ -885,7 +886,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     }
     for(const side of [-1,1]){
       for(let s=a;s<b;s+=24){
-        const x=side<0?-3:loopLat(s)+3;
+        const width=R3x.extraWidth?.(s)||0;
+        const x=side<0?-3-width:loopLat(s)+3+width;
         if(atStation(s))continue;
         box(s,x,1.54,.13,.86,.16,0x48545d);
         lamp(s,x,1.56,.16,.19,.17,0xfff3ca);
@@ -1006,7 +1008,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     for(let s=a;s<b;s+=4){
       if(airportTunnel(s)||atStation(s))continue;
       for(const d of [-1,1]){
-        const x=d<0?-3.35:loopLat(s)+3.35;
+        const width=R3x.extraWidth?.(s)||0;
+        const x=d<0?-3.35-width:loopLat(s)+3.35+width;
         if(tokyoArt){tokyoArt.edge(s,x,d,box);continue;}
         box(s,x,.52,.3,1.48,4.12,0x9da7a6);
         box(s,x,1.26,.34,.1,4.12,0x616c72);

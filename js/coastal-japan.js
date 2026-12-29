@@ -1,13 +1,13 @@
 /* 湘南海岸、東京灣與北品川。所有近景依軌道里程建立，沿用行車與相機座標。 */
 import {kasaiWheel,kasaiGarden,regatta} from './bay-landmarks.js?v=2026122901';
-import {prepare as loadCity} from './tokyo-scene.js?v=2026122902';
+import {prepare as loadCity} from './tokyo-scene.js?v=2026122914';
 import {skyFragment,weatherGLSL,tracksidePlants,paintBallast} from './hualien.js?v=2026122903';
 
 export async function prepare(){
   const city=loadCity({skyURL:JP?new URL('../art/hualien/sky.webp',import.meta.url):undefined});
   const verge=JP?new Image():null;
   if(verge)verge.src=new URL('../art/hualien/verge.webp',import.meta.url);
-  const [create,district]=await Promise.all([city,KY?import('./keiyo-water.js?v=2026122903'):JP?import('./koshigoe.js?v=2026122913'):import('./shinagawa.js?v=2026122902'),verge?.decode()]);
+  const [create,district]=await Promise.all([city,KY?import('./keiyo-water.js?v=2026122914'):JP?import('./koshigoe.js?v=2026122913'):import('./shinagawa.js?v=2026122914'),verge?.decode()]);
   return context=>build(context,create(context),verge,district);
 }
 
@@ -365,8 +365,9 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge,district){
   function blocked(s,x){
     if(JP&&s>=ROUTE.street.s&&s<=ROUTE.street.e&&Math.abs(x)<40&&!district.shopLot(s,Math.sign(x)))return true;
     if(JP)return x>0&&(s>1370&&s<2600&&x<32||s>2700&&s<3012&&x<14)||x<0&&(s>466&&s<915||s>1417&&s<2644||x<15-shoreWidth(s));
-    if(KY)return x>408||Math.abs(s-965)<230||Math.abs(s-2440)<134;
-    return x>0&&x<114&&Math.abs(s-1170)<80||s<314&&x>5&&x<53||Math.abs(s-1440)<22||Math.abs(s-3545)<13;
+    if(KY)return s>2615&&s<3155&&x>10&&x<116||x>408||Math.abs(s-965)<230||Math.abs(s-2440)<134;
+    return s>202&&s<415&&Math.abs(x)<82||s>=415&&s<526&&x<0&&x>-106||
+      x>0&&x<114&&Math.abs(s-1170)<80||s<314&&x>5&&x<60||Math.abs(s-1440)<22||Math.abs(s-3545)<13;
   }
   function heightAt(s,x,h){
     if(JP)return Math.min(h,Math.abs(x)<45?7.5:14.5);
@@ -459,7 +460,8 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge,district){
       const s=JP&&pole===3036?3043:pole;
       if(CROSSINGS.some(c=>Math.abs(s-c)<6))continue;
       const extra=loopLat(s),single=JP&&!inLoop(s,12);
-      const left=JP&&s>3640?-7.2:-3.14+(KK?Math.min(0,passLat(s)):0),right=extra+(JP&&s>3640?7.2:3.14);
+      const outer=JP?0:R3x.tokyoWay?.width(s)||0;
+      const left=JP&&s>3640?-7.2:-3.14-(outer||(KK?Math.max(0,-passLat(s)):0)),right=extra+outer+(JP&&s>3640?7.2:3.14);
       if(single){
         const x=ROUTE.street.s<s&&s<ROUTE.street.e?6.62:
           STATIONS.some(st=>platformRight(st)&&s>platformEntry(st)-2&&s<platformEnd(st)+2)?6.7:3.13;
@@ -484,7 +486,7 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge,district){
           for(let i=0;i<3;i++)box(s,x,7.21-i*.093,.19,.052,.18,0xe9efe5);
         }
       }
-      if(!JP)for(let i=0;i<4;i++){
+      if(!JP&&!R3x.extraWidth)for(let i=0;i<4;i++){
         const p=s+i*10.5;
         box(p,0,RT+5.87,.024,.86,.026,0x30353c);
         if(ROUTE.double)box(p,loopLat(p),RT+5.87,.024,.86,.026,0x30353c);
@@ -707,7 +709,7 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge,district){
     shops(api.batch);
     if(JP)coast(api);
     else{
-      bridges(api);
+      if(KY)bridges(api);
       if(KY)bayside(api);
       else shinagawa(api);
     }

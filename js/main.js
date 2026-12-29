@@ -149,24 +149,28 @@ async function prepareCab(){
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
     const modulePath=VALLEY||THSR||AL||ROUTE.journey?'./hualien.js?v=2026122903':PINGXI?'./pingxi-scene.js?v=2026122905':
-      HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122902':
-      JP||KY||KK?'./coastal-japan.js?v=2026122913':
+      HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122914':
+      JP||KY||KK?'./coastal-japan.js?v=2026122914':
       TS||AP||ROUTE.metro?'./metro-horizon.js?v=2026122903':null;
     const artReady=modulePath&&(STYLE==='smooth'||PINGXI) ? Promise.race([
       import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),
       new Promise(resolve=>setTimeout(resolve,6000))
     ]) : null;
-    const [[,,buildArt],fleet,,way]=await Promise.all([
+    const [[,,buildArt],fleet,,way,,kanto]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
-      THSR||BULLET?inTime(import('./n700st.js?v=2026122912')):null,
+      THSR||BULLET?inTime(import('./n700st.js?v=2026122918')):null,
       inTime(loadCoaches()),
-      JP?inTime(import('./enoden-way.js?v=2026122913')):null,
+      JP?inTime(import('./enoden-way.js?v=2026122916')):null,
       JP?inTime(import('./enoden-desk.js?v=2026122913')).then(m=>{window.buildEnodenDesk=m.buildEnodenDesk;window.drawEnodenFrame=m.drawEnodenFrame;})
+        .catch(err=>console.warn('Using the standard desk',err)):null,
+      JP||KY||KK?inTime(import('./kanto-way.js?v=2026122918'))
+        .catch(err=>console.warn('Using the standard track',err)):null,
+      KY||KK?inTime(import('./kanto-desk.js?v=2026122914')).then(m=>{window.buildKantoDesk=m.buildKantoDesk;})
         .catch(err=>console.warn('Using the standard desk',err)):null
     ]);
     filesReady=true;
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    if(window.THREE) init3D(buildArt,fleet,way);
+    if(window.THREE) init3D(buildArt,fleet,way,kanto);
   }catch(err){ console.error(err); R3=null; }
   loadingCab=false;
   ov.inert=false;

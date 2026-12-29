@@ -225,22 +225,21 @@ function trainWindowLighting(tex){
   return {add,update};
 }
 
-function pictureTrainDimensions(){
-  const stock=TRAINS[ROUTE.key][0];
-  const cars=stock.cars||ROUTE.cars, len=(stock.length||ROUTE.trainLen)/cars;
+function pictureTrainDimensions(line=ROUTE,stock=TRAINS[line.key][0]){
+  const cars=stock.cars||line.cars, len=(stock.length||line.trainLen)/cars;
   const [w,h]=({
     alishan:[2.3,2.7],enoden:[2.5,3],tamsui:[3.1,3.3],keiyo:[2.95,3.3],
     keikyu:[2.8,3.2],haneda:[2.8,3.2],pingxi:[2.69,3.35],airport:[3,3.4],
     shinkansen:[3.34,3.37],thsr:[3.38,3.38]
-  })[ROUTE.key]||({ap1000:[3,3.4],c321:[3.1,3.3],c381:[3.1,3.3],c371:[3.1,3.3]})[stock.key]||[2.9,3.2];
+  })[line.key]||({ap1000:[3,3.4],c321:[3.1,3.3],c381:[3.1,3.3],c371:[3.1,3.3]})[stock.key]||[2.9,3.2];
   return {cars,len,w,h};
 }
 
 function buildPictureTrain(options,stock,livery,destination){
-  const {T,tex,scene,rail}=options;
-  const key=stock.key,route=ROUTE.key;
+  const {T,tex,scene,rail,line=ROUTE,firstOnly=false}=options;
+  const key=stock.key,route=line.key;
   const mountain=route==='alishan',tram=route==='enoden',red=key.startsWith('kk');
-  const jr=ROUTE.tokyoJR||route==='keiyo',loop=key==='e235',taroko=key==='taroko',puyuma=key==='puyuma';
+  const jr=line.tokyoJR||route==='keiyo',loop=key==='e235',taroko=key==='taroko',puyuma=key==='puyuma';
   const express=key==='emu3000'||taroko||puyuma,chu=key==='chu',push=key==='ppush',hauled=chu||push;
   const smile=key==='emu800',dmu=key==='dr1000',wood=key==='hinoki'||key==='sl31',old=key==='e300'||key==='e10';
   const light=key==='danhai'||key==='ankeng',medium=key==='medium',wenhu=key==='c370';
@@ -252,21 +251,21 @@ function buildPictureTrain(options,stock,livery,destination){
     emu800:'#164781',emu900:'#81ca33',emu3000:'#f6f7f4',emu500:'#173b8b',taroko:'#e67a1b',
     puyuma:'#d62b47',chu:'#e16b32',ppush:'#f57229',
     dr1000:'#e8762c',ap1000:'#1263c4',ap2000:'#bc64a5',c301:'#2358ac',c371:'#2358ac',c381:'#1b68bb',c321:'#2358ac',
-    c370:'#2257a3',danhai:'#53cfe9',ankeng:'#d5bc8a',medium:ROUTE.metro==='y'?'#ffd332':'#5cbbe2',
+    c370:'#2257a3',danhai:'#53cfe9',ankeng:'#d5bc8a',medium:line.metro==='y'?'#ffd332':'#5cbbe2',
     k201:'#39a9d1',e233:'#c21937',k205:'#ac223c',k209:'#bf1637',e233chuo:'#ee5e18',e235:'#92c739',
     e1000:'#99a676',e10:'#293a83',e300:'#32654b',e500:'#13615a'
-  }[key]||(mountain?'#a72724':options.yellow?'#f6cf25':red?'#bf1628':ROUTE.color||'#3a657b');
+  }[key]||(mountain?'#a72724':options.yellow?'#f6cf25':red?'#bf1628':line.color||'#3a657b');
   const paint=mountain&&wood?'#bf8044':mountain||red||tram||key==='k201'?colour:
     express||wenhu||medium?'#f7f8f5':light?colour:silver;
   const body=key==='e300'?'#e7ca91':mountain||tram||chu?ivory:red?'#fffbea':paint;
   const doors=tram||mountain||express||dmu||wenhu||key==='kk2100'?2:
-    red&&!classic||TRA_LINE||airport||medium?3:4;
-  const count=stock.cars||ROUTE.cars, len=(stock.length||ROUTE.trainLen)/count;
-  const w=light?2.54:wenhu?2.46:medium?(ROUTE.metro==='lb'?2.49:2.54):jr?(key==='k201'||key==='k205'?2.71:2.84):red?2.7:tram?2.36:livery.w;
+    red&&!classic||route==='hualien'||route==='pingxi'||airport||medium?3:4;
+  const count=stock.cars||line.cars, len=(stock.length||line.trainLen)/count;
+  const w=light?2.54:wenhu?2.46:medium?(line.metro==='lb'?2.49:2.54):jr?(key==='k201'||key==='k205'?2.71:2.84):red?2.7:tram?2.36:livery.w;
   const h=light?2.85:wenhu?2.74:jr?2.62:red?2.71:tram?2.63:dmu?2.83:metroFleet?2.99:livery.h;
   const bottom=rail+(light?.36:mountain?.732:jr?1.02:red?.97:dmu?.92:.83),roof=bottom+h;
-  const half=(len-.52)/2, gauge=ROUTE.gauge||1.435;
-  const label=ROUTE.dest||STATIONS.at(-1),display=destination||(REGION==='JP'?label.ja||label.name:label.name);
+  const half=(len-.52)/2, gauge=line.gauge||1.435;
+  const label=line.dest||STATIONS.at(-1),display=destination||(REGION==='JP'?label.ja||label.name:label.name);
   const graphite='#1c252d',steel='#636f79',alloy='#a9b2b8';
   // Opaque window reflections keep the coach readable even in dark tunnels.
   function rect(x,c,a,b,p,q,r=0){
@@ -301,7 +300,20 @@ function buildPictureTrain(options,stock,livery,destination){
     }
     // A single panorama across the glass. Reflected ridges, wire and mast
     // positions stay continuous over the individual panes and door windows.
-    const ridge=new Path2D('M0 28L35 18L66 23L92 13L135 30L172 24L212 27L248 12L281 17L309 15L340 26L384 31L425 16L452 19L475 14L501 22L548 26L605 12L631 16L645 15L672 23L715 29L756 18L786 20L840 9L903 25L924 21L970 30L1001 17L1024 20V60H0Z');
+    let skyline=new Path2D('M0 28L35 18L66 23L92 13L135 30L172 24L212 27L248 12L281 17L309 15L340 26L384 31L425 16L452 19L475 14L501 22L548 26L605 12L631 16L645 15L672 23L715 29L756 18L786 20L840 9L903 25L924 21L970 30L1001 17L1024 20V60H0Z');
+    // The glass reflects the urban skyline along the Tokyo corridors. Keep a
+    // single contour in car coordinates so it carries across the mullions.
+    if(jr||red){
+      const city=new Path2D();
+      city.moveTo(0,60);
+      for(let i=0;i<34;i++){
+        const h=11+17*(options.random||rnd)(i+113),a=i*31;
+        city.lineTo(a,h);city.lineTo(a+7,h);city.lineTo(a+7,h-3);
+        city.lineTo(a+18,h-3);city.lineTo(a+18,h);city.lineTo(a+31,h);
+      }
+      city.lineTo(1024,60);city.closePath();
+      skyline=city;
+    }
     const wires=new Path2D('M0 14Q126 24 254 11T499 11T739 11T1024 11M0 19Q126 27 254 17T499 17T739 17T1024 17M193 0V58M480 0V60M798 0V60M173 5H216L193 14M460 5H504L480 14M776 5H819L798 14');
     function glass(a,b,w,h,r=5,coach=false){
       panes?.push([a,b,w,h,r,coach]);
@@ -312,7 +324,7 @@ function buildPictureTrain(options,stock,livery,destination){
       x.beginPath();x.roundRect(a+2,b+2,w-4,h-4,r-1);x.clip();
       box(shade(a,b,a+5,b+h,'#0f202c','#334b5c','#77929e','#2f4a59','#132632'),a,b,w,h);
       x.save();x.translate(0,b);x.scale(1,h/48);
-      x.fillStyle='#0a293d85';x.fill(ridge);
+      x.fillStyle='#0a293d85';x.fill(skyline);
       x.strokeStyle='#0c283c65';x.lineWidth=1.2;x.stroke(wires);x.restore();
       if(coach){
         // Far window, seat tops and contrasting cloth headrest covers.
@@ -645,7 +657,17 @@ function buildPictureTrain(options,stock,livery,destination){
       }
     }else if(red){
       band(colour,0,160);
-      if(!options.yellow)band(cream,classic?95:28,classic?9:68);
+      if(!options.yellow){
+        if(key==='kk1000'&&cab){
+          // Set 1501 has a sloped end to the cream band behind the crew door.
+          x.fillStyle=cream;x.fill(new Path2D('M98 27H1024V96H82Z'));
+          box('#194b85',103,34,12,20,1);
+          box('#cde8ed',106,38,6,2);box('#cde8ed',106,45,6,2);
+        }else band(cream,classic?95:28,classic?9:68);
+      }
+      band(shade(0,0,0,160,'#fff2de31','#eeb38405','#50122100','#21091935'),0,160);
+      band('#fbebd659',5,1.6);
+      if(!classic)seam(0,147,1024,1);
     }else{
       band(j201?colour:brushed,0,160);
       if(j205)for(const y of [6,11,16,21,98,103,108,113,139,144,149])rib(y);
@@ -744,6 +766,10 @@ function buildPictureTrain(options,stock,livery,destination){
         const start=pos+size/2+gap,end=pos+pitch-size/2-gap;
         if(retro||limited)box('#252d31',start-3,retro?23:31,end-start+3,retro?69:61,3);
         bays(start,end,panes);
+        if(key==='kk1000'&&!options.yellow){
+          const center=(start+end)/2;
+          box('#24303c',center-1.6,34,3.2,55);box('#9ea7a9',center-.4,35,1.2,54);
+        }
       }
       if(retro){
         label(512,11,'ENOSHIMA  ELECTRIC  RAILWAY',gold,12,360);
@@ -773,10 +799,20 @@ function buildPictureTrain(options,stock,livery,destination){
       x.scale(W/1024,H/160);
       if(intercity)return intercitySide(x,cab,mirror,panes);
       if(japanese||mountain||dmu)return regionalSide(x,cab,twoDeck,mirror,index,panes);
-      if(metroFleet&&paintMetroSide({x,key,display,cab,mirror,bags,colour,body,rect,led,doors:n,metro:ROUTE.metro,n:index,count,panes}))return;
+      if(metroFleet&&paintMetroSide({x,key,display,cab,mirror,bags,colour,body,rect,led,doors:n,metro:line.metro,n:index,count,panes}))return;
       commuterSide(x,cab,mirror,panes);
     });
     const mat=new T.MeshStandardMaterial({map,roughness:.49,metalness:.15});
+    if(jr||red){
+      // A lower roughness on glass lets the sunlight move across the panes.
+      mat.roughness=1;
+      mat.roughnessMap=tex(512,80,(x,w,h)=>{
+        x.fillStyle=red?'#5e5e5e':'#828282';x.fillRect(0,0,w,h);
+        if(mirror){x.translate(w,0);x.scale(-1,1);}
+        x.scale(w/1024,h/160);
+        for(const [a,b,u,v,r] of panes)rect(x,'#383838',a+2,b+2,u-4,v-4,r);
+      });
+    }
     // Power cabs stay dark. No illuminated passenger windows on a baggage car.
     if(!bags&&!(cab&&hauled)){
       const crewWidth=tram?151:76;
@@ -792,7 +828,7 @@ function buildPictureTrain(options,stock,livery,destination){
       x.scale(scale,scale);
       const W=384,H=384;
       const emit=(a,b,r,red=tail)=>lamps.push([a,b,r,red]);
-      const image={x,W,H,key,display,tail,colour,paint,body,rect,pane,led,emit,metro:ROUTE.metro,yellow:!!options.yellow,service:options.service,signs};
+      const image={x,W,H,key,display,tail,colour,paint,body,rect,pane,led,emit,metro:line.metro,yellow:!!options.yellow,service:options.service,signs};
       if(dmu)diesel(x,tail,emit);
       else if(hauled||express)intercityCab(x,tail,lamps);
       else if(mountain){
@@ -1167,7 +1203,7 @@ function buildPictureTrain(options,stock,livery,destination){
     const wall=geometry.attributes.position;
     const tint=new T.BufferAttribute(new Float32Array(wall.count*3),3);
     for(let i=0;i<wall.count;i++){
-      const value=Math.min(1,.058+10*(half-Math.abs(wall.getZ(i))));
+      const value=Math.min(1,(firstOnly?.48:.058)+10*(half-Math.abs(wall.getZ(i))));
       tint.setXYZ(i,value,value,value);
     }
     geometry.setAttribute('color',tint);
@@ -1444,6 +1480,10 @@ function buildPictureTrain(options,stock,livery,destination){
     const engine=hauled&&(cab||push&&tail);
     const face=tail?1:-1;
     const inset=cab||(tail&&!chu)?cabDepth:0;
+    // The E200 has two cabs on the locomotive itself. The inner one is
+    // visible when the head car is displayed without the passenger coaches.
+    const backInset=firstOnly&&chu?inset:0;
+    const slabLength=2*half-inset-backInset,slabZ=-face*(inset-backInset)/2;
     if(!steam&&!diesel){
       const hull=shell.clone();
       if(inset||key==='emu500'&&(cab||tail)||mountain&&tail){
@@ -1452,7 +1492,7 @@ function buildPictureTrain(options,stock,livery,destination){
         const {position,color}=hull.geometry.attributes;
         for(let i=0;i<position.count;i++)if(position.getZ(i)*face>0)color.setXYZ(i,1,1,1);
       }
-      hull.scale.z=(2*half-inset)/shellLength;hull.position.z=-face*inset/2;
+      hull.scale.z=slabLength/shellLength;hull.position.z=slabZ;
       g.add(hull);
     }
     const frame='#182027',casting='#343c42',edge='#555d61';
@@ -1511,7 +1551,7 @@ function buildPictureTrain(options,stock,livery,destination){
       part(graphite,0,bottom-.08,-face*inset/2,w*.83,.29,half*2-inset);
       if(mountain&&!cab)part(casting,0,bottom-.246,0,w*.6,.288,len*.265);
     }
-    {
+    if(!firstOnly){
       // 軌頂下方的柔邊接觸陰影，整列共用一張小貼圖。
       const shadow=prop('underframe',()=>{
         const map=tex(64,128,x=>{
@@ -1590,11 +1630,11 @@ function buildPictureTrain(options,stock,livery,destination){
       const bags=tail&&key==='ap2000',driver=tram||cab||tail&&!mountain&&!chu;
       const mirror=driver&&d===(tram?(index%2?-1:1):-face);
       const sides=new T.Mesh(sideGeo,prop('s'+driver+twoDeck+bags+mirror+n+'-'+(light?index:tram?index%2:0),()=>flank(driver,twoDeck,bags,mirror,n,index)));
-      sides.scale.x=(2*half-inset)/shellLength;
+      sides.scale.x=slabLength/shellLength;
       // 平直部分距外殼僅 2 mm，深度偏移避免遠景精度不足時露白。
       sides.material.polygonOffset=true;
       sides.material.polygonOffsetUnits=-2;
-      sides.rotation.y=d*Math.PI/2;sides.position.set(d*(a+.06),bottom+h/2-.077,-face*inset/2);
+      sides.rotation.y=d*Math.PI/2;sides.position.set(d*(a+.06),bottom+h/2-.077,slabZ);
       g.add(sides);
       if(mountain){
         if(d===1){
@@ -1804,9 +1844,23 @@ function buildPictureTrain(options,stock,livery,destination){
         front.name=key+(tail?'-tail':'-front');
         front.rotation.y=cab?Math.PI:0;
         if(inset)front.position.set(0,bottom,face*(half-inset-.025));
-        else front.position.set(0,bottom+h/2-.053,face*half);
+        // On a flat cab the end plate coincides with the extruded shell.
+        // Leave a 3 mm lip so the paint survives depth testing at a distance.
+        else front.position.set(0,bottom+h/2-.053,face*(half+.003));
         front.castShadow=true;
         g.add(front);
+        if(backInset){
+          const rear=front.clone();
+          rear.name='chu-coupled-end';
+          rear.rotation.set(0,0,0);
+          rear.position.z=-front.position.z;
+          rear.material=front.material.clone();
+          rear.material.emissiveMap=null;
+          rear.material.emissiveIntensity=0;
+          g.add(rear);
+          part('#4d4d49',0,rail+.38,half-.11,2.07,.51,.18);
+          part(graphite,0,bottom+.044,half+.43,.29,.21,.23);
+        }
       }
       const z=face*half;
       if(engine||key==='emu900'||key==='emu500'){
@@ -1876,7 +1930,19 @@ function buildPictureTrain(options,stock,livery,destination){
     }
     if(!tail){
       if(engine||steam||diesel)part(graphite,0,bottom+.044,half+.24,.38,.29,.54);
-      else part(graphite,0,bottom+h*.42,half+.24,w*(light?.91:.57),h*(light?.92:.78),.54);
+      else{
+        part(graphite,0,bottom+h*.42,half+.24,w*(light?.91:.57),h*(light?.92:.78),.54);
+        if(firstOnly&&!light){
+          g.userData.gangway={y:bottom+h*.42,z:half+.51,width:w*.55,height:h*.755};
+          // Reuse the hardware batch for the accordion folds around the door.
+          for(let i=0;i<6;i++){
+            const z=half+.051+i*.087;
+            for(const s of [-1,1])part(casting,s*w*.285,bottom+h*.42,z,.062,h*.78,.043);
+            part(casting,0,bottom+h*.81,z,w*.57,.049,.043);
+          }
+          part(steel,0,bottom+h*.043,half+.51,w*.55,.071,.071);
+        }
+      }
     }
     g.add(finish());
     return g;
@@ -1886,7 +1952,9 @@ function buildPictureTrain(options,stock,livery,destination){
   // formation length among coaches so the rear stays on the simulation datum.
   const total=count*len;
   let start=0;
-  return Array.from({length:count},(_,i)=>{
+  // A display model still needs the original consist length and vehicle
+  // count to distinguish the head car from a tail car and size its shell.
+  return Array.from({length:firstOnly?1:count},(_,i)=>{
     const twoDeck=route==='chuo'&&(i===3||i===4);
     const end=i===0||i===count-1;
     const locoLength=key==='sl31'?10.8:11.2;
@@ -1894,7 +1962,7 @@ function buildPictureTrain(options,stock,livery,destination){
       push?(end?17.211:(total-34.422)/(count-2)):
       puyuma?(end?(total-20.7*(count-2))/2:20.7):len;
     const pan=chu?i===0:push?end:taroko||puyuma||smile?i===2||i===5:
-      key==='emu3000'?[2,6,9].includes(i):light?i===2:tram?i%2===0:ROUTE.electric&&!ROUTE.thirdRail&&!twoDeck&&i<count-1&&i%3===1;
+      key==='emu3000'?[2,6,9].includes(i):light?i===2:tram?i%2===0:line.electric&&!line.thirdRail&&!twoDeck&&i<count-1&&i%3===1;
     const args=[i===0,i===count-1,pan,twoDeck,light?Number(i!==2):twoDeck?2:doors,carLen,light||tram?i:0];
     const id=args.join('-');
     if(!library.has(id))library.set(id,car(...args));
