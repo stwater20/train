@@ -97,7 +97,7 @@ const zeroTrain=(()=>{
     const tap=L('點影片播放','Tap to play','タップで再生');
     const failed=L('請到 YouTube 播放','Open on YouTube','YouTube で再生');
     deck.innerHTML=`<div class="zero-video"></div><div class="zero-caption">
-      <a href="https://www.youtube.com/watch?v=${videoId}" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+      <a href="https://www.youtube.com/watch?v=${videoId}" target="_blank" rel="noopener noreferrer">YouTube</a>
       <span role="status">${L('載入中…','Loading…','読込中…')}</span>
       <button type="button" aria-label="${L('關閉配樂','Close music','音楽を閉じる')}">×</button></div>`;
     document.querySelector('.app').append(deck);document.body.classList.add('zero-music');
@@ -114,7 +114,7 @@ const zeroTrain=(()=>{
       deck.querySelector('.zero-video').remove();
       document.body.classList.remove('zero-music');
       deck.classList.add('zero-link');
-      deck.querySelector('a').textContent='BASS BOOSTED #29 ↗';
+      deck.querySelector('a').textContent='BASS BOOSTED #29';
       document.querySelector('.stage').append(deck);
     }
     deck.querySelector('button').onclick=()=>{music=false;shutdownMusic();};
