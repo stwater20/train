@@ -29,6 +29,9 @@ const lobbyLabel={
   lines:L('選擇路線','Choose a route','路線を選択'),stops:L('停靠車站','Station stops','停車駅'),
 };
 const lobbyPaths={
+  signal:'M12 17v5m-4 0h8M8 6a4 4 0 0 1 8 0v7a4 4 0 1 1-8 0zM11 6h2m-2 6h2',
+  staff:'M6 9 3 6l9-4 9 4-3 3H6Zm1 0v3a5 5 0 0 0 10 0V9M4 22v-1c0-2 2-3 4-3l4 4 4-4c2 0 4 1 4 3v1',
+  handle:'M3 4h18M12 4v3m-5 3a2 2 0 0 1 2-3h6a2 2 0 0 1 2 3l-4 9a1.5 1.5 0 0 1-2 0z',
   search:'M16.5 16.5 21 21M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
   star:'M12 2.8 15 9l6.8 1-4.9 4.8 1.2 6.8L12 18.4l-6.1 3.2 1.2-6.8L2.2 10 9 9Z',
   seat:'M6 3a2 2 0 0 1 2 2l1 8h8a2 2 0 0 1 0 4H7a2 2 0 0 1-2-2L4 5a2 2 0 0 1 2-2ZM8 17l-1 4m9-4 1 4M12 10h6',
@@ -162,6 +165,32 @@ function scenery(){
   </div>`;
 }
 
+// Miniature line diagrams share a scale and a train, but each follows its own track.
+function entryMap(kind){
+  const diagrams={
+    japan:`<path d="M12 16h70l30 26h59l27-26h48M5 74h96l33-32h90" stroke="#7599ad"/>
+      <path d="M93 67C56 67 70 12 114 12H153C188 12 184 67 145 67Z" stroke="#84b33a" stroke-width="5"/>
+      <path d="M0 43h154l37-22h65" stroke="#df7827" stroke-width="4"/>
+      <path d="M83 0v81M144 0v81" stroke="#639cae" opacity=".55"/>
+      <g stroke="#699335" fill="var(--panel)"><circle cx="74" cy="43" r="6"/><circle cx="114" cy="12" r="4"/><circle cx="153" cy="12" r="4"/><circle cx="145" cy="67" r="5"/><circle cx="175" cy="31" r="6"/></g>`,
+    dispatch:`<path d="M0 36h65m89 0h98M9 49h54m91 0h90M65 36l26-24h77l28 24M65 49l26 23h77l28-23" opacity=".53"/>
+      <path d="M0 43h145q12 0 22-10l13-12q8-7 18-7h56" stroke="#179e98" stroke-width="4"/>
+      <path d="M152 43q9 0 18 8l13 11q8 7 18 7h51" stroke="#db902d" stroke-width="4"/>
+      <path d="M81 18v14M75 18h12M204 22v13m-6 0h12"/>
+      <circle cx="81" cy="14" r="5" fill="#55c9b6"/><circle cx="204" cy="39" r="5" fill="#e79834"/>`,
+    metro:`<path d="M57 0v86m121-86v86M0 23h252M0 64h252" opacity=".28"/>
+      <path d="M32 86 95 21h81L202-5" stroke="#d5455e" stroke-width="5"/>
+      <path d="M0 12h40l31 31h188" stroke="#318bd8" stroke-width="5"/>
+      <path d="M0 68h151l31-31v-39" stroke="#219b78" stroke-width="5"/>
+      <g fill="var(--panel)"><circle cx="74" cy="43" r="6"/><circle cx="95" cy="21" r="5"/><circle cx="109" cy="68" r="5"/><circle cx="176" cy="43" r="6"/><circle cx="182" cy="15" r="6"/></g>`
+  };
+  return `<svg class="entry-map" viewBox="0 0 252 84" aria-hidden="true" stroke="currentColor" stroke-width="3" stroke-linejoin="round" fill="none">
+    ${diagrams[kind]}
+    <g class="mini-car"><rect x="89" y="36" width="38" height="14" rx="6" fill="#fff9e9" stroke="#1d3648"/>
+    <path d="M95 43h26" stroke="${({japan:'#dd732a',dispatch:'#14988c',metro:'#318bd8'})[kind]}" stroke-width="6"/>
+    <path d="M103 38v10m10-10v10" stroke="#1d3648" stroke-width="2"/></g>
+  </svg>`;
+}
 function heroHTML(){
   const heading=window.FORCE_ROUTE?'h1':'h2';
   return `<section class="journey" data-line="${ROUTE.key}" data-env="${ENV.key}">
@@ -190,7 +219,6 @@ function heroHTML(){
       ${zeroTrain.button()}
       <p id="cabError" role="alert" hidden></p>
     </div></div>
-    ${lineRowHTML()}
     <button type="button" id="sceneMotion"></button>
   </section>`;
 }
@@ -606,17 +634,9 @@ function showLobby(){
     <main>
       ${challengeHTML()}
       ${heroHTML()}
+      ${lineRowHTML()}
       <div class="prepare"><div id="cabPicks" class="platform"></div></div>
-      <div class="platform journey-links">
-        <a href="${LANG_PATH[LANG]}taiwan/">${liIcon('tour')}<span>${tripLabel()}</span></a>
-        ${ROUTE.journey?`<span class="travel-summary">${ROUTE.journey.group==='past'?L('歷史想像・現無客運　','Historical trip · No service · ','歴史再現・現在運休　'):''}${L(...ROUTE.journey.desc)}</span>`:''}
-      </div>
-      <div class="platform scenery-notice">
-        <a href="${LANG_PATH[LANG]}updates/scenery/">
-          <small>${L('更新介紹','Game update','更新情報')}</small>
-          <span>${L('全線開放乘客座位，滑動比較台日 22 組風景','Take a seat on any line and compare 22 scenes','全路線の着席視点と台日22か所の新旧比較')}</span>
-        </a>
-      </div>
+      ${ROUTE.journey?`<p class="platform travel-summary">${ROUTE.journey.group==='past'?L('歷史想像・現無客運　','Historical trip · No service · ','歴史再現・現在運休　'):''}${L(...ROUTE.journey.desc)}</p>`:''}
       ${runBook.desk()}
       <div class="platform lobby-entries">
         <a class="live-entry" href="${LANG_PATH[LANG]}live/">
@@ -646,6 +666,7 @@ function showLobby(){
           </svg>
           <span><strong>${L('日本鐵道路網','Japan rail map','日本の鉄道路線図')}</strong>
           <small>${L('查東京圈轉乘與機場路線，試開山手線和中央線','Tokyo transfers, airports and 3D routes','首都圏の乗換・空港アクセスと3D運転')}</small></span>
+          ${entryMap('japan')}
           <b>${L('查轉乘','Explore','乗換案内')}</b>
         </a>
         <a class="dispatch-entry" href="${LANG_PATH[LANG]}dispatch/">
@@ -657,24 +678,37 @@ function showLobby(){
           </svg>
           <span><strong>${L('夜班調度室','Night Dispatch','夜の運行指令室')}</strong>
           <small>${L('俯視港都路網，跟著節拍切換道岔','Route trains to the beat','リズムに合わせて進路を切替')}</small></span>
+          ${entryMap('dispatch')}
           <b>${L('開始調度','Play','プレイ')}</b>
         </a>
         <div class="metro-entry"><a href="${LANG_PATH[LANG]}metro/">
           <span class="route-bars" aria-hidden="true"><i></i><i></i><i></i></span>
           <span><strong>${L('北北基捷運・桃園機捷','Metro lines & stations','北台湾のMRT案内')}</strong>
           <small>${L('查站名、找轉乘，選一段自己開','Choose a section to drive','駅・乗換検索と区間運転')}</small></span>
+          ${entryMap('metro')}
           <b>${L('捷運導覽','Explore','路線一覧')}</b>
         </a></div>
       </div>
-      <nav class="platform rail-pages">
-        <a href="${LANG_PATH[LANG]}delays/">${L('誤點榜','Delays','遅延情報')}</a>
-        <a href="${LANG_PATH[LANG]}status/">${L('營運狀態','Status','運行状況')}</a>
-        <a href="${LANG_PATH[LANG]}trains/${japanRoute?'japan/':''}">${L('列車圖鑑','Train guide','車両図鑑')}</a>
-        <a href="${LANG_PATH[LANG]}museum/${japanRoute?'japan/':''}">${L('鐵道歷史館','History','鉄道の歴史')}</a>
-        <a href="${LANG_PATH[LANG]}cab/">${L('駕駛設備','Cab controls','運転台')}</a>
-        <a href="${LANG_PATH[LANG]}etiquette/">${L('乘車禮儀','Etiquette','乗車マナー')}</a>
-        <a href="${LANG_PATH[LANG]}careers/">${L('鐵路職務','Careers','鉄道の仕事')}</a>
+      <nav class="platform rail-pages" aria-label="${L('鐵道資訊與指南','Rail information and guides','鉄道情報とガイド')}">
+        <a href="${LANG_PATH[LANG]}delays/">${liIcon('clock')}${L('誤點榜','Delays','遅延情報')}</a>
+        <a href="${LANG_PATH[LANG]}status/">${liIcon('signal')}${L('營運狀態','Status','運行状況')}</a>
+        <a href="${LANG_PATH[LANG]}trains/${japanRoute?'japan/':''}">${liIcon('go')}${L('列車圖鑑','Train guide','車両図鑑')}</a>
+        <a href="${LANG_PATH[LANG]}museum/${japanRoute?'japan/':''}">${liIcon('station')}${L('鐵道歷史館','History','鉄道の歴史')}</a>
+        <a href="${LANG_PATH[LANG]}cab/">${liIcon('diff')}${L('駕駛設備','Cab controls','運転台')}</a>
+        <a href="${LANG_PATH[LANG]}etiquette/">${liIcon('handle')}${L('乘車禮儀','Etiquette','乗車マナー')}</a>
+        <a href="${LANG_PATH[LANG]}careers/">${liIcon('staff')}${L('鐵路職務','Careers','鉄道の仕事')}</a>
       </nav>
+      <aside class="platform lobby-journal" aria-label="${L('旅行與更新','Trips and updates','旅行とお知らせ')}">
+        <div class="journey-links">
+          <a href="${LANG_PATH[LANG]}taiwan/">${liIcon('tour')}<span>${tripLabel()}</span></a>
+        </div>
+        <div class="scenery-notice">
+          <a href="${LANG_PATH[LANG]}updates/scenery/">
+            <small>${L('更新介紹','Game update','更新情報')}</small>
+            <span>${L('全線開放乘客座位，滑動比較台日 22 組風景','Take a seat on any line and compare 22 scenes','全路線の着席視点と台日22か所の新旧比較')}</span>
+          </a>
+        </div>
+      </aside>
       <section class="platform route-guide"><h2>${LINE_NAME} · ${lobbyLabel.stops}</h2><div id="lineNotes"></div></section>
       <div class="platform lobby-note"></div>
     </main>

@@ -5,9 +5,9 @@
 <link rel="canonical" href="https://train.sectools.tw/ja/cab/"><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/cab/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/cab/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/cab/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/cab/">
 <meta property="og:url" content="https://train.sectools.tw/ja/cab/"><meta property="og:title" content="運転台のしくみ"><meta property="og:description" content="全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。">
 <meta property="og:image" content="https://train.sectools.tw/art/cab-guide.webp"><meta property="og:type" content="article"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v=1"><link rel="stylesheet" href="/css/cab-guide.css?v=1">
+<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v=2026122905"><link rel="stylesheet" href="/css/cab-guide.css?v=2026122905"><script defer src="/js/rail-guides.js?v=2026122905"></script>
 <script defer src="/js/locale.js"></script><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"運転台のしくみ","url":"https://train.sectools.tw/ja/cab/","inLanguage":"ja","description":"全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。","image":"https://train.sectools.tw/art/cab-guide.webp"}]}</script></head>
-<body><header><a class="brand" href="/ja/"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>列車運転シミュレーター</a><label class="rail-lang"><span aria-hidden="true">日本語</span><select aria-label="言語を選択"><option value="/cab/" lang="zh-Hant">繁體中文</option><option value="/en/cab/" lang="en">English</option><option value="/ja/cab/" lang="ja" selected>日本語</option></select></label></header>
+<body data-guide="cab"><header><a class="brand" href="/ja/"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>列車運転シミュレーター</a><label class="rail-lang"><span aria-hidden="true">日本語</span><select aria-label="言語を選択"><option value="/cab/" lang="zh-Hant">繁體中文</option><option value="/en/cab/" lang="en">English</option><option value="/ja/cab/" lang="ja" selected>日本語</option></select></label></header>
 <nav><a href="/ja/report/">不具合の報告</a><a href="/ja/cab/" aria-current="page">運転台のしくみ</a><a href="/ja/etiquette/">台湾と日本の乗車マナー</a><a href="/ja/careers/">鉄道の仕事と職階</a><a href="/ja/privacy/">ゲームデータとプライバシー</a></nav>
 <main><div class="intro"><div><b>RAIL GUIDE　/　01</b><h1>運転台のしくみ</h1><p>全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。</p></div><a class="depart" href="#practice">運転体験</a></div>
 <svg width="0" height="0" aria-hidden="true" class="paints"><defs><linearGradient id="cab-metal" x2="0" y2="1"><stop offset="0.00" stop-color="#f0f2e9"/><stop offset="0.33" stop-color="#c7d3d1"/><stop offset="0.67" stop-color="#a5b8bb"/><stop offset="1.00" stop-color="#77909a"/></linearGradient><linearGradient id="cab-chrome" x2="1" y2="0"><stop offset="0.00" stop-color="#57717d"/><stop offset="0.33" stop-color="#e7ede9"/><stop offset="0.67" stop-color="#9badb2"/><stop offset="1.00" stop-color="#38525e"/></linearGradient><linearGradient id="cab-grip" x2="0" y2="1"><stop offset="0.00" stop-color="#506570"/><stop offset="0.33" stop-color="#293e4c"/><stop offset="0.67" stop-color="#0f2431"/><stop offset="1.00" stop-color="#29414a"/></linearGradient></defs></svg>
@@ -236,6 +236,14 @@
         </article></div>
     <div class="cab-section" id="practice"><h2>運転体験</h2><a href="#cab-map">全景へ</a></div>
     <p>ドアを閉め、P3で40 km/hまで加速。Nで惰行したらB2で停止し、Nに戻してドアを開けましょう。時間を短縮した練習で、ゲームの成績には影響しません。</p><section class="desk">
+      <div class="stop-trial" hidden>
+      <div><b>100 m 定位置停止練習</b>
+      <p>時速40 kmで進入。惰行からB2に切り替え、白線の前後1 m以内に止めましょう。</p></div>
+      <button id="trial-go" type="button">進入開始</button>
+      <div class="stop-rail" aria-hidden="true"><i></i><b></b></div>
+      <div id="trial-metrics"><b id="trial-distance">100.0 m</b><span id="brake-range"></span></div>
+      <p id="trial-result" role="status"></p>
+    </div>
       <div class="meter" role="meter" aria-label="速度 (km/h)" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0">
       <svg viewBox="0 0 280 280" aria-hidden="true">
       <circle cx="140" cy="140" r="137" stroke="#0d1923" stroke-width="3" fill="url(#cab-metal)"/>
@@ -250,7 +258,7 @@
       <input type="range" min="-8" max="5" value="0" id="handle">
       <div class="switches"><button data-step="-1">制動 −</button><button data-step="0">N</button><button data-step="1">力行 +</button></div>
       <button type="button" id="eb">EB · 非常ブレーキ</button>
-      <p id="readout" role="status"></p></div></section><script defer src="/js/rail-guides.js?v=2"></script><div class="refs cab-sources">
+      <p id="readout" role="status"></p></div></section><div class="refs cab-sources">
     <strong>参考資料</strong>
     <a href="https://www.railway.gov.tw/tra-tip-web/tip/file/4dc252c7-9e50-4b9c-b694-6064ac6dfe01#page=37">台湾鉄路 ｜ ATP</a>
     <a href="https://www.rtri.or.jp/rd/news/vehicle/vehicle_201610.html">鉄道総研 ｜ 空気ブレーキ</a>

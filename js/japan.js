@@ -107,6 +107,14 @@ if(typeof document!=='undefined') (async function(){
   const map=japanMap(network,name,chooseStation);
   const routeHeading=page.from&&page.to&&document.querySelector('.plan h1');
   const defaultHeading=routeHeading&&routeHeading.textContent;
+  const shelf=window.routeShelf?.({
+    prefix:'japan',heading:document.querySelector('.plan>small'),t,
+    modes:Object.fromEntries([...$('priority').options].map(o=>[o.value,o.textContent])),
+    label:id=>known(id)&&name(id),
+    restore(a,b,mode){
+      set('from',a);set('to',b);$('priority').value=mode;search();
+    }
+  });
   function closePin(){
     picked=''; $('pin').hidden=true;map.pick('');
   }
@@ -251,6 +259,11 @@ if(typeof document!=='undefined') (async function(){
     $('results').innerHTML='<h2>'+name(a)+' → '+name(b)+'</h2><div class="trip-summary"><strong>'+summary+'</strong>'+
       '<button id="trip-share">'+t('分享','Share','共有')+'</button><button id="trip-clear">'+t('清除','Clear','クリア')+'</button></div>'+
       legs.map(describe).join('')+direct.map(play).join('');
+    if(shelf){
+      const mode=$('priority').value;
+      if(update||query.has('from'))shelf.remember(a,b,mode);
+      $('trip-share').before(shelf.saveButton(a,b,mode));
+    }
     $('trip-share').onclick=()=>window.railShare(name(a)+' → '+name(b),locationFor(a,b));
     $('trip-clear').onclick=()=>{
       set('from','');set('to','');discardTrip();

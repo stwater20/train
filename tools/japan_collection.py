@@ -281,9 +281,10 @@ class Library:
             current=' aria-current="page"' if p==(MUSEUM if museum else INDEX) else ''
             menu+=f'<a href="{self.url(p)}"{secondary}{current}>{n}</a>'
         extras=''.join(f'<a href="{self.url(p)}">{n}</a>' for p,n in nav if p not in (MUSEUM,INDEX))
-        script=''
+        shared='rail-museum' if museum else 'rail-fleet'
+        script=f'<script defer src="/js/{shared}.js?v={REV}"></script>'
         if not museum and not article:
-            script=f'<script defer src="/js/japan-fleet.js?v={REV}"></script>'
+            script+=f'<script defer src="/js/japan-fleet.js?v={REV}"></script>'
             msg=tr('依日文維基百科車型條目整理，同一條目合併的系列計一筆。收錄現役、退役及試驗車，名稱沿用日文原稱。僅列可辨識的單一規格，空白表示資料不足或各批次差異。製造、營運年份與速度請以原始資料及各公司公告為準。',
                    'One record per Japanese Wikipedia class article, including active, retired and experimental trains. Original Japanese names are preserved. Missing or ambiguous figures are omitted. Dates and speeds may vary by batch or line. Check the linked sources.',
                    '日本語版ウィキペディアの形式記事単位で集計。現役・引退・試験車両を含みます。複数の仕様がある場合や資料が不明な項目は省略。製造年・運用開始・速度は各記事と公式資料もご確認ください。')

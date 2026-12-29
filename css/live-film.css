@@ -63,16 +63,29 @@
 /* 地圖入口和配樂 */
 .live #loading{align-content:center;gap:12px}
 .live #loading::before{content:"";width:38px;height:38px;background:url(/icons/icon.svg) center/contain no-repeat}
-.live #filmStart{display:flex;gap:8px;align-items:center;
+.live :is(#filmStart,#replayOpening){display:flex;gap:8px;align-items:center;
   padding:0 17px;height:42px;border-radius:99px;color:var(--ink);background:var(--glass-2);box-shadow:var(--shadow);
   border:1px solid var(--stroke-2);backdrop-filter:var(--blur);font-size:14px;font-weight:650}
-.live #filmStart svg,.live #follow .fact #fMovie,.live #musicBtn.sounding{color:var(--accent)}
-.live #filmStart:hover,.live #follow .fact #fMovie:hover{background:var(--fill);color:var(--accent-ink)}
-.live #filmStart:hover svg{color:inherit}
-.live main:is(.following,.boarding) #filmStart{display:none}
+.live :is(#filmStart,#replayOpening) svg,.live #follow .fact #fMovie,.live #musicBtn.sounding{color:var(--accent)}
+.live :is(#filmStart,#replayOpening):hover,.live #follow .fact #fMovie:hover{background:var(--fill);color:var(--accent-ink)}
+.live :is(#filmStart,#replayOpening):hover svg{color:inherit}
+.live main:is(.following,.boarding) :is(#filmStart,#replayOpening){display:none}
 .live #follow .fact>*{justify-content:center}
 .live #follow .fact button{padding-inline:5px}
 .live #follow .fact #fMovie{border-color:var(--accent)}
+#railOpening button:disabled{opacity:.65;cursor:wait}
+.live #mapActions #replayOpening[hidden]{display:none}
+.live #mapActions #replayOpening{padding:0 13px;gap:6px}
+@media(max-width:760px){
+  .live #mapActions #replayOpening{font-size:13px;height:40px;padding:0 11px}
+}
+@media(max-width:440px) {
+  .live:lang(en) #mapActions #replayOpening span,.live:lang(ja) #mapActions #replayOpening span{display:none}
+}
+@media(max-height:500px) and (min-width:460px){
+  .live #mapActions #replayOpening{width:42px;height:42px;padding:0;justify-content:center}
+  .live #mapActions #replayOpening span{display:none}
+}
 /* 影片載入或旋轉螢幕時，播放器會重新排版。保留使用者的捲動位置，避免瀏覽器跟著焦點按鈕移到地圖下方。 */
 .live:has(#music:not([hidden])){overflow-anchor:none}
 .live .music{max-height:calc(100% - 100px);overflow:auto;overscroll-behavior:contain}

@@ -28,11 +28,23 @@
 .board-head{padding-bottom:8px;border-bottom:2px solid var(--ink)}
 .board-head h2{font-size:19px}
 .board-head a{font-size:14px;font-weight:620;display:grid;align-items:center;min-height:44px}
+#stationOrder:not([hidden]),#boardLinks:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;font-size:14px}
+#boardLinks a{display:inline-flex;align-items:center;min-height:44px;font-weight:630}
+#stationOrder:not([hidden]){gap:4px;background:var(--soft);padding:6px 8px;border-bottom:1px solid var(--rule)}
+#stationOrder strong{margin-right:auto;padding:0 6px;color:var(--ink);overflow-wrap:anywhere}
+#stationOrder div{display:flex;gap:4px}
+#stationOrder button{min-height:44px;border-radius:7px;font-weight:620;color:var(--dim);padding:5px 10px}
+#stationOrder button:hover{color:var(--ink)}
+#stationOrder [aria-pressed=true]{background:var(--page);color:var(--ink);box-shadow:0 1px 3px #0002}
+@media(max-width:370px){#stationOrder button{padding-inline:7px}#stationOrder strong{padding-inline:3px}}
 #delayList{list-style:none;margin:0;padding:0}
 #delayList li{border-bottom:1px solid var(--rule);gap:16px;padding-right:6px}
 .run{display:grid;flex:1;grid-template-columns:52px minmax(160px,1fr) minmax(208px,1.4fr) 106px;color:inherit;text-decoration:none;
   align-items:center;gap:18px;padding:15px 8px 15px 0;line-height:1.5;min-width:0}
 .rank{font:640 17px/1.5 ui-monospace,monospace;color:var(--dim);text-align:center}
+#delayList{counter-reset:arrival}
+#delayList li{counter-increment:arrival}
+.rank:empty::before{content:counter(arrival)}
 .name{display:grid;gap:3px}
 .name b{font-size:18px}
 .name small,.where{color:var(--dim);font-size:14px}

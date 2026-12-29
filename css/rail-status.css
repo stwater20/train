@@ -4,7 +4,7 @@ body.rail-status{--width:910px;--green:#0d795c;--orange:#995000;--red:#bd3b3a;--
 .eyebrow{grid-column:1/-1}
 .clock,.parts,.clock button,.banner,.service,.scale,summary,.inspect,.daily,.period,.lines,.late,.tag{display:flex;align-items:center}
 .clock{font-size:13px;gap:16px;color:var(--dim);justify-content:space-between}
-.clock button{gap:4px;min-height:44px;font-size:14px;font-weight:600;color:var(--link)}
+.clock button{gap:4px;min-height:44px;font-size:14px;font-weight:600;color:var(--link);white-space:nowrap;flex:none}
 .clock button:disabled{opacity:.56}
 .clock button:disabled svg{animation:turn 1s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
@@ -63,6 +63,9 @@ details[open]>summary .chevron{transform:translateY(2px) rotate(225deg)}
 h3{font-size:16px}
 .inside .advice{color:var(--orange)}
 .jump{display:inline-flex;min-height:44px;align-items:center;font-size:14px}
+.guide{display:flex;flex-wrap:wrap;gap:0 18px;margin:-7px 0 7px;font-weight:620}
+.name time{display:inline-block;white-space:nowrap;margin-inline-start:4px;font-variant-numeric:tabular-nums}
+.name small.unconfirmed,.inspect .retry{color:var(--orange);font-weight:550}
 .late{display:grid;grid-template-columns:110px 1fr auto;text-decoration:none;gap:15px;min-height:48px;border-bottom:1px solid var(--rule)}
 .late span{font-size:14px;color:var(--dim)}.late strong{font-size:14px;color:var(--orange)}
 .late:hover,.load:hover{background:var(--soft)}

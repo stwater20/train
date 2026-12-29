@@ -103,7 +103,8 @@ class Rail:
                 host='https://sectools.tw/en' if en else 'https://sectools.tw'
                 footer+=' · '+a(host+'/support',self.l('Donate','少額で応援'))+' · '+a(host+'/privacy-policy',self.l('Privacy policy','プライバシーポリシー'))
                 shared=body.split('<footer class="about">')[0]
-                start=render(re.sub('<h1>.*?</h1>','<h1>__HEADING__</h1>',shared),self.words.get)
+                labels = {**self.words, '片頭': self.l('Intro','冒頭映像')}
+                start=render(re.sub('<h1>.*?</h1>','<h1>__HEADING__</h1>',shared),labels.get)
                 body=start.replace('__HEADING__',escape(h1))+'<footer class="about">'+article+'<p>'+footer+'</p></footer>\n</body></html>\n'
             else:
                 body=guide_body(h1,article+'<p>'+footer+'</p>',st,trip,self.lang,operator=OPERATORS.get(path),line=line)

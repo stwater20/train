@@ -21,14 +21,16 @@ button:disabled{opacity:.45;cursor:default}
 .sector span{font-size:18px;font-weight:700;letter-spacing:.1em}
 .sector span:before{content:"";display:inline-block;width:7px;height:15px;background:var(--mint);margin-right:9px;transform:skewX(-17deg)}
 #score{color:var(--gold);letter-spacing:.08em}
-#city{position:relative;isolation:isolate;height:clamp(340px,59dvh,700px);border-block:1px solid #25415a;background:#071420}
+#city{position:relative;isolation:isolate;flex:1;min-height:0;border-block:1px solid #25415a;background:#071420;container-type:size}
 canvas{display:block;width:100%;height:100%}
 #points button,.stop,#cue{position:absolute;translate:-50% -50%}
 #points button{width:43px;height:43px;min-height:0;padding:0;font:700 18px monospace;border-radius:50%;background:#081929;border:2px solid var(--mint);box-shadow:0 0 0 5px #102432df,0 0 21px #44efd780;transition:border-color .1s}
-#points button.busy{border-color:var(--gold)}
+#points button.busy,#switches button.busy{border-color:#c3b5a0;color:#c3b5a0;cursor:wait;background:repeating-linear-gradient(135deg,#182533 0 5px,#27333e 5px 9px);box-shadow:none}
+#points button.suggest,#switches button.suggest{background:var(--gold);border-color:#ffe1af;color:#221b0c;box-shadow:0 0 0 3px #071829,0 0 14px #fbb75352}
+#points button.suggest:is(:hover,:focus-visible),#switches button.suggest:is(:hover,:focus-visible){background:#ffe3af}
 .stop{color:var(--c);font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px;white-space:nowrap;text-shadow:0 2px 3px #000}
 .stop b,#queue b{text-shadow:none;background:var(--c);color:#081725;border-radius:5px;font:800 19px monospace;padding:5px 9px;box-shadow:0 0 18px color-mix(in srgb,var(--c) 22%,transparent)}
-#cue{left:50%;top:7%;background:#07131cce;border-radius:6px;padding:5px 12px;white-space:nowrap;font-weight:600;font-size:14px;pointer-events:none}
+#cue{left:50%;top:7%;background:#07131cce;border-radius:6px;padding:5px 12px;white-space:nowrap;font-weight:600;font-size:14px;pointer-events:none;max-width:90%;text-align:center;text-wrap:balance}
 #cue:empty{display:none}
 .tempo{gap:7px}.tempo strong{font:700 18px monospace;color:#eff7ff}.tempo svg{color:var(--mint);width:33px}
 #beats{display:flex;flex:1;align-items:center;gap:4px;height:28px}
@@ -45,8 +47,9 @@ canvas{display:block;width:100%;height:100%}
 .start,.start:hover:enabled{background:var(--gold);color:#17150f;border-color:#ffd689;min-height:50px;font-size:17px;padding:8px 42px}
 #play,#hold{margin-left:auto}
 #switches{flex:1}
-#switches button{flex:1;padding:12px 5px}
-#switches b{font:700 16px monospace;color:var(--mint);margin-right:12px}
+#switches button{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 5px;min-height:48px}
+#switches b{font:700 16px monospace;color:var(--mint);display:grid;place-items:center;border:1px solid;border-radius:50%;width:24px;height:24px}
+#switches button:is(.suggest,.busy) b{color:inherit}
 #hold{min-height:48px}
 #hold[aria-pressed=true]{background:#613c24;color:var(--gold)}
 footer{justify-content:space-between;font-size:13px;margin:14px 0;color:#a3bbca}
@@ -56,6 +59,10 @@ dialog::backdrop{background:#01080ec9}
 h2{margin:4px 0 10px}.actions{justify-content:flex-end;margin-top:20px}.actions button{padding:10px 16px;min-height:45px}
 #summary strong{color:var(--gold)}[hidden]{display:none!important}
 @media(max-width:740px){
+ body:has(#setup:not([hidden])) main header>div{display:block}
+ body:has(#setup:not([hidden])) #pause{display:none}
+ body:has(#setup:not([hidden])) header h1{font-size:clamp(12px,3.8vw,17px);white-space:nowrap}
+ body:has(#setup:not([hidden])) header small{display:none}
  main{width:96%;padding-top:9px}
  header,nav,.bar,.transport,#setup,#run,.choices,#switches{gap:5px}
  header{padding-bottom:9px}header img{width:30px;height:30px}h1{font-size:17px}
@@ -64,20 +71,18 @@ h2{margin:4px 0 10px}.actions{justify-content:flex-end;margin-top:20px}.actions 
  .bar b,.sector span{font-size:16px}.bar small,.tempo,.queue small{font-size:10px}
  .stop{flex-direction:column;gap:2px;font-size:12px}
  .stop b{font-size:16px;padding:3px 7px}
- #city{height:clamp(320px,55dvh,540px)}
  #cue{font-size:12px;top:5%}
- #points button{width:36px;height:36px;font-size:16px}
+ #points button{width:40px;height:40px;font-size:16px}
  #beats{gap:2px}#queue{gap:3px;min-width:77px}#queue b{padding:3px 7px}
  .tempo svg{display:none}.tempo strong{font-size:14px}
  #play{padding:7px 15px;font-size:15px}
  #setup{flex-wrap:wrap}#record{order:3;width:100%;padding-top:4px}
- #run{flex-wrap:wrap}#switches b{margin-right:3px}
+ #switches button{gap:5px}
  footer{font-size:11px;margin-top:9px}
 }
 @media(orientation:landscape) and (max-height:570px){
  main{width:98%;padding:3px 0}header{padding-bottom:3px}h1{font-size:17px}header small,footer,#record{display:none}
  .bar,.transport{padding:3px 14px}.bar>div{display:flex;gap:7px;align-items:center}.bar b{font-size:15px}
- #city{height:max(188px,100dvh - 177px)}
  #setup,#run{margin-top:4px}#points button{width:30px;height:30px}
  #switches button,#hold,.start,.choices button{min-height:36px;padding-block:5px}
 }
@@ -99,14 +104,14 @@ h2{margin:4px 0 10px}.actions{justify-content:flex-end;margin-top:20px}.actions 
 #trackState.busy:before{width:13px;border-width:2px}
 @keyframes orbit{to{transform:rotate(360deg)}}
 @media(max-width:740px) and (orientation:portrait),(max-width:620px){
- .workspace:has(#video:not([hidden])){display:block}
- #video{margin-bottom:7px}
- #video:not([hidden])+.board #city{height:clamp(235px,100dvh - 490px,480px)}
+ .workspace:has(#video:not([hidden])){grid-template-columns:minmax(0,1fr);grid-template-rows:200px 1fr;gap:7px}
+ #video:not([hidden])+.board{grid-row:2}
 }
 @media(max-width:740px){.tracks{font-size:11px;gap:3px 7px;margin-bottom:5px}#track{max-width:64vw}}
 @media(orientation:landscape) and (max-height:570px){
- .tracks{margin-bottom:3px}#track{padding:1px}#city{height:max(165px,100dvh - 209px)}
- .workspace:has(#video:not([hidden])){grid-template-columns:minmax(0,1fr) 204px;gap:6px}
+ .tracks{margin-bottom:3px}#track{padding:1px}
+ .workspace:has(#video:not([hidden])){grid-template-columns:minmax(0,1fr) 204px;gap:6px;grid-template-rows:1fr}
+ #video:not([hidden])+.board{grid-row:1}
 }
 @media(prefers-reduced-motion:reduce){#loading:before,#trackState.busy:before{animation:none}}
 #trackState a{color:var(--gold);text-underline-offset:3px}
@@ -116,5 +121,80 @@ h2{margin:4px 0 10px}.actions{justify-content:flex-end;margin-top:20px}.actions 
  #switches button{padding:6px 4px}
  #hold{padding:5px 8px}
  #cue{max-width:94%;white-space:normal;text-align:center;line-height:1.3;padding:4px 8px}
- #video[hidden]+.board #city{height:clamp(235px,min(55dvh,100dvh - 275px),540px)}
+}
+
+/* Reserve the controls before sizing the map, including when the player opens. */
+main{display:flex;flex-direction:column;height:min(1120px,100dvh);padding-bottom:max(8px,env(safe-area-inset-bottom));padding-top:max(8px,env(safe-area-inset-top))}
+main>*{flex:none}
+.workspace{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1fr)}
+.board{min-height:360px;display:flex;flex-direction:column}
+.board>:not(#city){flex:none}
+#routeGuide{display:flex;align-items:center;gap:12px;padding:7px 24px;background:#142838;border-top:1px solid #294154;line-height:1.25}
+.cabLine{display:flex;align-items:center;gap:6px;color:var(--route)}
+.cabLine svg{width:46px}
+.cabLine b{font:750 17px/24px monospace;text-align:center;width:24px;border-radius:4px;color:#081725;background:var(--route)}
+#advice{font-weight:600}
+#routeGuide:not([data-hint="-1"]) #advice{color:var(--gold)}
+#until,#misses{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#until{color:var(--mint);margin-left:auto}
+#misses{border-left:1px solid #3a5264;padding-left:12px;color:#e3cfbf}
+#misses:empty{display:none}
+.actions{flex-wrap:wrap;gap:8px}
+.actions button{font-size:14px}
+footer{gap:8px;margin:11px 0}
+footer a{flex:none}
+@media(max-width:740px){
+ #routeGuide{gap:8px;padding:6px 10px;font-size:13px}
+ .cabLine svg{width:34px}.cabLine b{width:21px;font-size:15px;line-height:21px}
+ #misses,#until{font-size:12px}#misses{padding-left:7px}
+ #setup,#run{margin-top:10px}
+ .board{min-height:300px}
+ #switches b{width:22px;height:22px;font-size:14px}
+ .actions button{padding:9px 12px}
+ #trackState:not(:empty){font-size:11px}#trackState.busy:before{width:10px}
+ .tracks:has(#trackState:not(:empty)) #track{max-width:44vw}
+ .tracks:has(#trackState a) #track{max-width:55vw}
+}
+@media(max-height:730px) and (orientation:portrait), (orientation:landscape) and (max-height:660px){
+ main{padding-block:4px max(4px,env(safe-area-inset-bottom))}
+ .board{min-height:222px;border-radius:9px}
+ header{padding-bottom:4px}
+ .bar,.transport{padding:4px 10px}
+ .bar b,.sector span{font-size:14px}
+ .transport #beats{height:23px}
+ #routeGuide{padding:4px 10px}
+ #setup,#run{margin-top:5px}
+ footer{display:none}
+ #video:not([hidden])+.board .bar>div{display:flex;align-items:center;gap:4px}
+ #video:not([hidden])+.board .sector small{display:none}
+ #video:not([hidden])+.board .bar{gap:6px;justify-content:space-between}
+ #video:not([hidden])+.board .bar b{font-size:12px;white-space:nowrap}
+ #video:not([hidden])+.board .bar small{font-size:9px;letter-spacing:0}
+}
+@media(max-width:365px){
+ #routeGuide{gap:6px;font-size:12px;padding-inline:7px}
+ .cabLine svg{width:26px}
+ #switches button{gap:3px}
+ .bar{padding-inline:7px}
+ .sector span{letter-spacing:0}
+ .actions button{font-size:13px;padding-inline:9px}
+ body:has(#setup:not([hidden])) main header h1{white-space:normal;line-height:1.15}
+ #video:not([hidden])+.board .bar .sector{display:none}
+}
+@media(orientation:landscape) and (max-height:570px){
+ .board{min-height:200px}
+ #routeGuide{font-size:13px}
+ .cabLine svg{width:30px}
+ .cabLine b{line-height:19px;width:19px;font-size:14px}
+ #switches button{padding:4px;min-height:36px}
+ #switches b{width:21px;height:21px;font-size:14px}
+ .bar>div{gap:4px}
+ .bar small{font-size:10px;letter-spacing:0}
+ .sector small{display:none}
+}
+@container (max-height:225px){
+ .stop{font-size:0;gap:0}
+ .stop b{font-size:15px;line-height:17px;padding:3px 6px}
+ #cue{font-size:11px;top:10%;left:18%;padding:2px 6px;width:max-content;max-width:34%;line-height:1.25;white-space:normal;text-align:center}
+ #points button{width:31px;height:31px;font-size:15px}
 }

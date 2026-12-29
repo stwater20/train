@@ -46,11 +46,15 @@ const boards = schedule.tra.filter(r => {
     return el.contains(hit) || hit?.contains(el) ? [] : [`${s} 被 ${hit?.id || hit?.className} 蓋住`];
   }), list);
 
+  const settleSheet = page => page.locator('#side').evaluate(async el => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await Promise.allSettled(el.getAnimations().map(a => a.finished));
+  });
   const drag = async (page, to) => {
     const b = await page.locator('#fold').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
     await page.mouse.move(x,y); await page.mouse.down();
     for (let i = 1; i <= 8; i++) { await page.mouse.move(x, y + (to - y) * i / 8); await page.waitForTimeout(30); }
-    await page.waitForTimeout(120); await page.mouse.up(); await page.waitForTimeout(450);
+    await page.waitForTimeout(120); await page.mouse.up(); await settleSheet(page);
   };
 
   const load = [
@@ -110,7 +114,7 @@ const boards = schedule.tra.filter(r => {
     const {page, context, errors, el} = await open();
     await running(page);
     const side = () => el('#side').evaluate(n => ({top:Math.round(n.getBoundingClientRect().top), folded:n.classList.contains('folded'), tall:n.classList.contains('tall')}));
-    const settle = () => page.waitForTimeout(450);
+    const settle = () => settleSheet(page);
     assert.ok((await side()).folded, '手機一開始先看地圖');
     const closed = (await side()).top;
     assert.ok(closed > 844 - 110);
@@ -171,7 +175,7 @@ const boards = schedule.tra.filter(r => {
       await page.waitForTimeout(700);
       const name = path + ' ' + width + 'x' + height;
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' 橫向溢出');
-      assert.deepEqual(await reachable(page, ['#q','#toolsBtn','.tabs [data-tab="trip"]','#locate','#layerBtn','#filmStart','#zin','#zfit','#ztpe',width > 560 ? '#tSlider' : '#tMore']), [], name + ' 按鈕被蓋住');
+      assert.deepEqual(await reachable(page, ['#q','#toolsBtn','.tabs [data-tab="trip"]','#locate','#layerBtn','#filmStart','#replayOpening','#zin','#zfit','#ztpe',width > 560 ? '#tSlider' : '#tMore']), [], name + ' 按鈕被蓋住');
       const small = await page.evaluate(() => [...document.querySelectorAll('.bar button,.tabs button,.timebar button,.sys input')].filter(n => {
         const r = n.getBoundingClientRect(); return r.width && getComputedStyle(n).visibility !== 'hidden' && Math.min(r.width,r.height) < 24;
       }).map(n => n.id || n.className || n.textContent));
@@ -197,7 +201,7 @@ const boards = schedule.tra.filter(r => {
     const name = `${width}x${height} 廣告 ${size}`;
     await page.waitForFunction(limit => document.querySelector('main').getBoundingClientRect().height <= limit, height - size, {timeout:4000});
     await page.waitForTimeout(1600);
-    const buttons = ['#q','#toolsBtn','.tabs [data-tab="trip"]','#locate','#layerBtn','#filmStart','#zin','#zfit','#ztpe',width > 760 ? '#tSlider' : '#tMore'];
+    const buttons = ['#q','#toolsBtn','.tabs [data-tab="trip"]','#locate','#layerBtn','#filmStart','#replayOpening','#zin','#zfit','#ztpe',width > 760 ? '#tSlider' : '#tMore'];
     assert.deepEqual(await reachable(page, buttons), [], name);
     if (width <= 760) {
       const side = () => el('#side').evaluate(n => [n.classList.contains('folded'), n.classList.contains('tall')]);

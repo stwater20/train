@@ -473,7 +473,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
 
   // Keep station furniture on the existing deck and outside the door and signal clearance.
   function platform(st,index){
-    if(SHENAO||(PINGXI&&valleyArt&&index>=STATIONS.length-2))return;
+    if(SHENAO||SOUTH_LINK||(PINGXI&&valleyArt&&index>=STATIONS.length-2))return;
     const island=st.plat==='I',side=island?1:-1;
     const tone=JR_CITY?parseInt(ROUTE.color.slice(1),16):AL?0x663a25:JP?0x1a4938:TS?0x9f1726:AP?0x683d86:KY?0x9a2440:BULLET?0x154e88:KK?0x9b1c1d:0x205467;
     const frame=AL?0x4a2919:JP?0x2e423d:0x344451;
@@ -1260,6 +1260,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       islandLandscape(api);
       if(!AL)islandLandmarks(api);
       if(SHENAO)shenaoStations(api);
+      else if(SOUTH_LINK)southStations(api);
     }
     if(AP){
       for(let s=4580;s<END-130;s+=9){

@@ -5,9 +5,9 @@
 <link rel="canonical" href="https://train.sectools.tw/cab/"><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/cab/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/cab/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/cab/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/cab/">
 <meta property="og:url" content="https://train.sectools.tw/cab/"><meta property="og:title" content="駕駛設備圖解"><meta property="og:description" content="點選駕駛室裡的編號，認識 8 項設備。切換檔位、看懂儀表，再到練習台試著停車。">
 <meta property="og:image" content="https://train.sectools.tw/art/cab-guide.webp"><meta property="og:type" content="article"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v=1"><link rel="stylesheet" href="/css/cab-guide.css?v=1">
+<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v=2026122905"><link rel="stylesheet" href="/css/cab-guide.css?v=2026122905"><script defer src="/js/rail-guides.js?v=2026122905"></script>
 <script defer src="/js/locale.js"></script><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"駕駛設備圖解","url":"https://train.sectools.tw/cab/","inLanguage":"zh-Hant","description":"點選駕駛室裡的編號，認識 8 項設備。切換檔位、看懂儀表，再到練習台試著停車。","image":"https://train.sectools.tw/art/cab-guide.webp"}]}</script></head>
-<body><header><a class="brand" href="/"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>列車駕駛模擬器</a><label class="rail-lang"><span aria-hidden="true">繁中</span><select aria-label="切換語言"><option value="/cab/" lang="zh-Hant" selected>繁體中文</option><option value="/en/cab/" lang="en">English</option><option value="/ja/cab/" lang="ja">日本語</option></select></label></header>
+<body data-guide="cab"><header><a class="brand" href="/"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>列車駕駛模擬器</a><label class="rail-lang"><span aria-hidden="true">繁中</span><select aria-label="切換語言"><option value="/cab/" lang="zh-Hant" selected>繁體中文</option><option value="/en/cab/" lang="en">English</option><option value="/ja/cab/" lang="ja">日本語</option></select></label></header>
 <nav><a href="/report/">問題回報</a><a href="/cab/" aria-current="page">駕駛設備圖解</a><a href="/etiquette/">台日乘車禮儀</a><a href="/careers/">鐵路職務與職級</a><a href="/privacy/">遊戲資料與隱私</a></nav>
 <main><div class="intro"><div><b>RAIL GUIDE　/　01</b><h1>駕駛設備圖解</h1><p>點選駕駛室裡的編號，認識 8 項設備。切換檔位、看懂儀表，再到練習台試著停車。</p></div><a class="depart" href="#practice">操作練習</a></div>
 <svg width="0" height="0" aria-hidden="true" class="paints"><defs><linearGradient id="cab-metal" x2="0" y2="1"><stop offset="0.00" stop-color="#f0f2e9"/><stop offset="0.33" stop-color="#c7d3d1"/><stop offset="0.67" stop-color="#a5b8bb"/><stop offset="1.00" stop-color="#77909a"/></linearGradient><linearGradient id="cab-chrome" x2="1" y2="0"><stop offset="0.00" stop-color="#57717d"/><stop offset="0.33" stop-color="#e7ede9"/><stop offset="0.67" stop-color="#9badb2"/><stop offset="1.00" stop-color="#38525e"/></linearGradient><linearGradient id="cab-grip" x2="0" y2="1"><stop offset="0.00" stop-color="#506570"/><stop offset="0.33" stop-color="#293e4c"/><stop offset="0.67" stop-color="#0f2431"/><stop offset="1.00" stop-color="#29414a"/></linearGradient></defs></svg>
@@ -236,6 +236,14 @@
         </article></div>
     <div class="cab-section" id="practice"><h2>操作練習</h2><a href="#cab-map">回全景</a></div>
     <p>先關門，用 P3 加速到 40 km/h，回 N 惰行，再切到 B2 煞停。試著停穩後回到 N，打開車門。練習時間已縮短，不計入遊戲成績。</p><section class="desk">
+      <div class="stop-trial" hidden>
+      <div><b>百公尺停準練習</b>
+      <p>以 40 km/h 進站，先滑行，再試著用 B2 停在白線前後 1 公尺內。</p></div>
+      <button id="trial-go" type="button">開始進站</button>
+      <div class="stop-rail" aria-hidden="true"><i></i><b></b></div>
+      <div id="trial-metrics"><b id="trial-distance">100.0 m</b><span id="brake-range"></span></div>
+      <p id="trial-result" role="status"></p>
+    </div>
       <div class="meter" role="meter" aria-label="車速 (km/h)" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0">
       <svg viewBox="0 0 280 280" aria-hidden="true">
       <circle cx="140" cy="140" r="137" stroke="#0d1923" stroke-width="3" fill="url(#cab-metal)"/>
@@ -250,7 +258,7 @@
       <input type="range" min="-8" max="5" value="0" id="handle">
       <div class="switches"><button data-step="-1">煞車 −</button><button data-step="0">N</button><button data-step="1">動力 +</button></div>
       <button type="button" id="eb">EB · 緊急煞車</button>
-      <p id="readout" role="status"></p></div></section><script defer src="/js/rail-guides.js?v=2"></script><div class="refs cab-sources">
+      <p id="readout" role="status"></p></div></section><div class="refs cab-sources">
     <strong>延伸閱讀</strong>
     <a href="https://www.railway.gov.tw/tra-tip-web/tip/file/4dc252c7-9e50-4b9c-b694-6064ac6dfe01#page=37">臺鐵｜列車自動防護</a>
     <a href="https://www.rtri.or.jp/rd/news/vehicle/vehicle_201610.html">鐵道總研｜空氣煞車</a>

@@ -570,8 +570,9 @@ def rail_map_block(lang, route):
     tag+='<script src="js/island-data.js?v=2026122903"></script>\n'
     if route in ('alishan','pingxi'):
         for part in ('trips','scenery','landmarks'):
-            tag+=f'<script src="js/island-{part}.js?v=2026122903"></script>\n'
+            tag+=f'<script src="js/island-{part}.js?v=2026122905"></script>\n'
     if route=='pingxi':
+        tag+='<script src="js/south-stations.js?v=2026122905"></script>\n'
         for part in ('coast','stations'):
             tag+=f'<script src="js/shenao-{part}.js?v=2026122903"></script>\n'
     return '<!--RAILMAP-->\n' + tag + '<!--/RAILMAP-->'

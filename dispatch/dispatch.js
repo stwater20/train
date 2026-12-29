@@ -7,10 +7,13 @@ const stages=[
 ];
 const names=['燈塔','北港','南町','機場'], letters='ABCD';
 const colors=['#65eade','#ffd46f','#ff9076','#bab0ff'];
+const lang=document.documentElement.lang;
+const local=(zh,en,ja)=>lang==='en'?en:lang==='ja'?ja:zh;
+const retryLabel=local('重試同一班表','Retry schedule','同じダイヤで再挑戦');
 const sound=createScore(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const map=$('map'),ctx=map.getContext('2d'),back=document.createElement('canvas');
 let W,H,D,paths,nodes,stage=0,mode='intro',beat=0,last=0,muted=false,pausedFrom,hold=false;
-let points,orders,trains,sent,depart,good,combo,score,perfect,mistakes,bursts,noticeEnd;
+let points,orders,trains,sent,depart,good,combo,score,perfect,mistakes,bursts,noticeEnd,preset;
 const clamp=(a,min,max)=>Math.min(max,Math.max(min,a));
 const config=()=>stages[stage];
 const soundtrack=createTrack();
@@ -33,13 +36,98 @@ for(let i=0;i<3;i++){
   buttons.push({point,key});
 }
 const bars=Array.from({length:16},()=>el('i',$('beats')));
+// A single destination board sits outside the map so it never hides a junction.
+const guide=document.createElement('div');
+guide.id='routeGuide';guide.dataset.original='';
+guide.innerHTML=`<div class="cabLine">
+  <svg viewBox="0 0 48 25" aria-hidden="true">
+    <path stroke="#568090" d="M1 22.5H48M1 24.5H48"/>
+    <path fill="currentColor" d="M1 3h31q6 0 9 6l4 7q1 4-4 4H1z"/>
+    <path fill="#102135" d="M1 6h10v6H1zm13 0h5v13h-5zm8 0h6v6h-6zm9 0h6l4 7H31zM1 15h11v2H1zm20 0h16v2H21z"/>
+    <rect x="39" y="15" width="4" height="2" fill="#fff"/>
+    <g fill="#9aafc3" stroke="#081625"><circle cx="7" cy="20" r="2.4"/><circle cx="29" cy="20" r="2.4"/><circle cx="35" cy="20" r="2.4"/></g>
+  </svg><b id="target"></b></div>
+  <span id="advice" aria-live="polite"></span><span id="until"></span><span id="misses"></span>`;
+$('city').before(guide);
+const retry=document.createElement('button');
+retry.id='retry';retry.value='retry';retry.textContent=retryLabel;
+$('exit').after(retry);
+const pathName=(i,value)=>i===0?['AB','CD'][value]:letters[(i-1)*2+value];
+const previewDest=()=>2*points[0]+points[points[0]+1];
+function updateText(id,text){
+  if($(id).textContent!==text)$(id).textContent=text;
+}
+function interlocks(){
+  buttons.forEach(({point,key},i)=>{
+    const busy=locked(i);
+    if(point.classList.contains('busy')===busy)return;
+    for(const b of [point,key]){
+      b.classList.toggle('busy',busy);
+      b.setAttribute('aria-disabled',String(busy));
+    }
+  });
+}
+function guideRoute(){
+  let dest=0,hint=-1,advice='',until='';
+  if(mode==='intro'){
+    dest=previewDest();
+    advice=local('試點 1 換線，2、3 選站','Try 1 for line, 2 or 3 for stop','1 で分岐、2・3 で駅を選択');
+    until=local('首班 A','First A','始発 A');
+  }else{
+    // Reserve a switch for its nearest train. Never ask for a change that would
+    // send a preceding train down the wrong branch, even at the shortest gap.
+    let next=null,change=null,seen=0;
+    for(const t of trains){
+      if(t.to!=null||t.fork!=null&&t.fork!==(t.dest>>1))continue;
+      const fork=t.fork==null,i=fork?0:t.fork+1;
+      if(seen&(1<<i))continue;
+      seen|=1<<i;
+      const value=fork?t.dest>>1:t.dest%2,at=t.at+config().duration*(fork?1:2);
+      const action={i,value,at,dest:t.dest};
+      if(!next||at<next.at)next=action;
+      if(points[i]!==value&&(!change||at<change.at))change=action;
+    }
+    const action=stage===0&&change||next;
+    if(action){
+      const {i,value,at}=action,n=i+1,remaining=Math.ceil(at-beat);
+      dest=action.dest;
+      until=local(remaining+' 拍',remaining+(remaining===1?' beat':' beats'),remaining+' 拍');
+      if(stage!==0)advice=local('即將通過道岔 '+n,'Next switch '+n,'次はポイント '+n);
+      else if(points[i]===value)advice=local('道岔 '+n+' 已對準','Switch '+n+' set','ポイント '+n+' 設定済み');
+      else if(locked(i))advice=local('道岔 '+n+' 通過中','Switch '+n+' locked','ポイント '+n+' 通過中');
+      else{
+        const path=pathName(i,value);
+        hint=i;
+        advice=local('點 '+n+' 切到 '+path,'Tap '+n+' for '+path,n+' を押して '+path+' へ');
+      }
+    }else{
+      dest=trains[0]?.dest??orders[sent];
+      advice=trains.length?local('列車進站中','Approaching station','まもなく到着')
+        :hold?local('發車暫停中','Departures held','発車保留中'):local('準備發車','Ready to depart','発車待ち');
+    }
+  }
+  if(guide.dataset.dest!==String(dest)){
+    guide.dataset.dest=dest;
+    guide.style.setProperty('--route',colors[dest]||'#a3bbca');
+    updateText('target',letters[dest]||'–');
+  }
+  updateText('advice',advice);
+  updateText('until',until);
+  updateText('misses',mode==='intro'?'':local('錯站 ','Miss ','誤着 ')+mistakes+'/3');
+  if(guide.dataset.hint!==String(hint)){
+    guide.dataset.hint=hint;
+    buttons.forEach(({point,key},i)=>{
+      for(const b of [point,key])b.classList.toggle('suggest',i===hint);
+    });
+  }
+}
 function best(){
   try{return Number(localStorage.getItem('dispatch-v1-'+stage))||0}catch{return 0}
 }
-function reset(){
-  mode='intro';beat=0;points=[0,0,1];sent=0;depart=0;hold=false;
+function reset(replay=false){
+  mode='intro';beat=0;points=replay?preset.slice():[0,0,1];sent=0;depart=0;hold=false;
   const c=config();
-  orders=[0,3,1,2];
+  if(!replay)orders=[0,3,1,2];
   while(orders.length<c.count){
     const last=orders.at(-1);
     orders.push((last+1+Math.floor(Math.random()*3))%4);
@@ -49,10 +137,9 @@ function reset(){
   $('record').textContent=c.count+' 班 · 每 '+c.gap+' 拍發車 · 最佳 '+best();
   $('service').textContent=c.name+' · '+c.count+' 班';
   $('bpm').textContent=tempo();
-  $('cue').textContent='';$('tip').textContent='點亮道岔，讓車頭字母和終點站相同。踩拍切換可加分。';
+  $('cue').textContent='';$('tip').textContent=local('把列車送到同字母的車站。踩準節拍切換可加分，錯站三次結束。','Match trains to station letters. Switch on the beat for a bonus. Three misses end the shift.','同じ文字の駅へ誘導。拍に合わせて切り替えると加点。誤着3回で終了。');
   document.querySelectorAll('.choices button').forEach((b,i)=>b.setAttribute('aria-pressed',i===stage));
-  for(const {point} of buttons)point.classList.remove('busy');
-  sync();paint();
+  interlocks();sync();guideRoute();paint();
 }
 function sync(){
   $('arrived').textContent=good+' / '+orders.length;
@@ -67,17 +154,21 @@ function sync(){
   $('hold').textContent=dispatchLabel[Number(hold)];
   $('hold').setAttribute('aria-pressed',hold);
   buttons.forEach(({point,key},i)=>{
-    const path=i===0?['上線 AB','下線 CD'][points[i]]:letters[(i-1)*2+points[i]]+' 站';
-    key.innerHTML='<b>'+ (i+1)+'</b>'+path;
-    const label='道岔 '+(i+1)+'，目前通往'+path+'，按下切換';
+    const path=pathName(i,points[i]),n=i+1;
+    key.innerHTML='<b>'+n+'</b>'+path;
+    const label=local('道岔 '+n+'，目前通往 '+path+'，按下切換','Switch '+n+' to '+path+', tap to change','ポイント '+n+' は '+path+' 方面、押して切り替え');
     for(const b of [key,point]){b.setAttribute('aria-label',label);b.title=label;}
   });
 }
 function start(){
-  reset();mode='run';sound.start(0);if(soundtrack.selected())soundtrack.open();last=performance.now();
+  if(mode==='intro')preset=points.slice();
+  else{soundtrack.close();sound.stop();reset(true)}
+  mode='run';beat=0;bursts=[];noticeEnd=0;sound.start(0);if(soundtrack.selected())soundtrack.open();last=performance.now();
   $('setup').hidden=true;$('run').hidden=false;$('pause').disabled=false;
-  $('tip').textContent='按 1、2、3 切換道岔，空白鍵暫停發車，P 暫停遊戲。';
-  tell('第一班往 A 站，沿亮線送車',5);advance(0);
+  $('tip').textContent=matchMedia('(pointer: coarse)').matches
+    ?local('點地圖或下方數字切換道岔。暫停發車後，在途列車會繼續行駛。','Tap a switch on the map or below it. Hold only stops new departures.','地図か下の数字をタップ。発車を保留しても走行中の列車は進みます。')
+    :'按 1、2、3 切換道岔，空白鍵暫停發車，P 暫停遊戲。';
+  advance(0);paint();
 }
 function tell(text,duration=1.6){
   $('cue').textContent=text;noticeEnd=beat+duration;
@@ -102,13 +193,12 @@ function flip(i){
     if(i===0&&t.fork==null)t.sync1=exact;
     if(i===1+t.fork&&t.fork!=null&&t.to==null)t.sync2=exact;
   }
-  burst(i+1,'#77fff1');
+  if(mode==='run')burst(i+1,'#77fff1');
   sound.fx(exact?'sync':'flip',i);
   if(mode==='intro'){
-    tell('試切道岔 · 按開始調度發車');
     paint();
   }
-  sync();
+  sync();guideRoute();
 }
 function advance(delta){
   if(mode!=='run')return;
@@ -136,13 +226,13 @@ function advance(delta){
       burst(4+t.dest,colors[t.dest],'+'+add);
       tell((bonus?'踩拍 · ':'')+names[t.dest]+' 到站  +'+add);
     }else{
-      combo=0;mistakes++;sound.fx('miss');burst(4+t.to,'#ff8067','錯站');
+      combo=0;mistakes++;sound.fx('miss');burst(4+t.to,'#ff8067',local('錯站','Miss','誤着'));
       tell(letters[t.dest]+' 車誤入 '+letters[t.to]+' 站 · '+mistakes+' / 3',2.4);
     }
     t.done=true;sync();
   }
   trains=trains.filter(t=>!t.done);
-  buttons.forEach(({point},i)=>point.classList.toggle('busy',locked(i)));
+  interlocks();guideRoute();
   if(mistakes>=3||good+mistakes===orders.length)finish();
 }
 function finish(){
@@ -150,11 +240,12 @@ function finish(){
   const record=best();
   try{if(score>record)localStorage.setItem('dispatch-v1-'+stage,String(score))}catch{}
   dialog(mistakes>=3?'本班停駛':'夜班完成',
-    '<p>'+config().name+' · 正確到站 '+good+' 班 · 錯站 '+mistakes+' 班</p><p>踩拍加分 '+perfect+' 次</p><strong>'+score+' 分'+(score>record?'　刷新紀錄':'')+'</strong>','再調度一次');
+    '<p>'+config().name+' · 正確到站 '+good+' 班 · 錯站 '+mistakes+' 班</p><p>踩拍加分 '+perfect+' 次</p><strong>'+score+' 分'+(score>record?'　刷新紀錄':'')+'</strong>',retryLabel);
 }
 function dialog(title,body,ok){
   $('title').textContent=title;$('summary').innerHTML=body;$('ok').textContent=ok;
   $('exit').hidden=pausedFrom==='intro'&&mode!=='end';
+  retry.hidden=mode!=='paused'||pausedFrom!=='run';
   $('modal').returnValue='';$('modal').showModal();
 }
 function pause(help=false){
@@ -167,7 +258,7 @@ function pause(help=false){
 }
 $('modal').onclose=()=>{
   if($('modal').returnValue==='exit'||mode==='end'&&!$('modal').returnValue){soundtrack.close();sound.stop();reset();return}
-  if(mode==='end'){start();return}
+  if(mode==='end'||$('modal').returnValue==='retry'){start();return}
   mode=pausedFrom;
   if(mode==='run'){soundtrack.resume();sound.start(beat);last=performance.now()}
 };
@@ -175,7 +266,7 @@ $('hold').onclick=()=>{
   if(mode!=='run')return;
   hold=!hold;if(!hold)depart=Math.max(depart,Math.ceil(beat));
   tell(hold?'已停止發車，線上列車繼續行駛':'恢復發車');
-  sound.fx('hold');sync();
+  sound.fx('hold');sync();guideRoute();
 };
 $('play').onclick=start;$('pause').onclick=()=>pause();$('help').onclick=()=>pause(true);
 $('sound').onclick=()=>{
@@ -255,6 +346,25 @@ function city(x){
     }
     x.restore();
   }
+  // The harbour light sits on its own breakwater. Its lamp is the origin of
+  // the sweeping beam drawn in paint(), and stays visible with reduced motion.
+  if(H>=210){
+    x.save();x.translate(W*.33,H*.16);
+    const r=clamp(Math.min(W/770,H/465),.62,1.3);
+    x.scale(r,r);
+    x.save();x.translate(-6,30);x.rotate(-.22);
+    x.fillStyle='#0a1926';x.fillRect(-36,-6,63,12);
+    x.fillStyle='#536777';x.fillRect(-36,-6,63,3);
+    for(let k=-32;k<26;k+=9){x.fillStyle='#ffbe68';x.fillRect(k,-6,2,2)}
+    x.restore();
+    x.fillStyle='#0d1c2d';x.beginPath();x.moveTo(-6,30);x.lineTo(9,30);x.lineTo(29,43);x.lineTo(12,43);x.fill();
+    x.fillStyle='#abc0cc';x.beginPath();x.moveTo(-4,5);x.lineTo(4,5);x.lineTo(8,28);x.lineTo(-8,28);x.fill();
+    x.fillStyle='#cd5845';x.fillRect(-5,10,10,5);x.fillRect(-7,20,14,5);
+    x.fillStyle='#12233977';x.fillRect(1,6,4,22);
+    x.fillStyle='#9bbbbd';x.fillRect(-7,4,14,2);
+    x.fillStyle='#ed7852';x.beginPath();x.moveTo(0,-10);x.lineTo(6,-4);x.lineTo(-6,-4);x.fill();
+    x.restore();
+  }
   const haze=x.createRadialGradient(W*.5,H*.46,0,W*.5,H*.46,Math.max(W*.62,H*.78));
   haze.addColorStop(0,'#05101e14');haze.addColorStop(1,'#020a17c7');
   x.fillStyle=haze;x.fillRect(0,0,W,H);
@@ -315,12 +425,19 @@ function train(t,part){
     const p=part-k*.067;if(p<=0)continue;
     const [x,y]=at(p),[a,b]=at(p+.01);
     ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(b-y,a-x));ctx.scale(size,size);
-    ctx.fillStyle=k?col:'#fff';ctx.beginPath();ctx.roundRect(-8,-5,16,10,3);ctx.fill();
+    if(!k&&!reduce.matches){
+      const light=ctx.createLinearGradient(7,0,35,0);
+      light.addColorStop(0,'#ffefb988');light.addColorStop(1,'#ffeeb500');
+      ctx.fillStyle=light;ctx.beginPath();ctx.moveTo(7,-3);ctx.lineTo(35,-9);ctx.lineTo(35,9);ctx.lineTo(7,3);ctx.fill();
+    }
+    ctx.fillStyle=k?col:'#fff';ctx.beginPath();ctx.roundRect(-8,-5,16,10,k?2:[2,5,5,2]);ctx.fill();
     ctx.shadowBlur=0;ctx.fillStyle='#12314c';
-    for(let j=0;j<3;j++)ctx.fillRect(j*4-5,-3,2,6);
+    ctx.fillRect(-6,-3,2,6);ctx.fillRect(-2,-3,2,6);ctx.fillRect(2,-3,k?2:4,6);
+    ctx.fillStyle=k?'#cde9eb':col;ctx.fillRect(-7,4,13,1);
+    if(k===3){ctx.fillStyle='#ff6961';ctx.fillRect(-9,-4,2,2);ctx.fillRect(-9,2,2,2)}
     ctx.restore();
   }
-  const [x,y]=at(part),v=y-(H<250?20:29);
+  const [x,y]=at(part),v=Math.max(14,y-(H<250?20:29));
   ctx.shadowBlur=0;dot(x,v,14,'#091625');dot(x,v,12,col);
   ctx.fillStyle='#061422';ctx.font='bold 16px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText(letters[t.dest],x,v+.5);ctx.restore();
@@ -332,18 +449,20 @@ function paint(){
   const glow=levels?levels[1]/255:reduce.matches?0:Math.pow(1-beat%1,4)*.7;
   if(!reduce.matches){
     ctx.save();
-    ctx.translate(W*.72,H*.08);ctx.rotate(-.27+Math.sin(beat*.21)*.59);
+    ctx.translate(W*.33,H*.16);ctx.rotate(-.27+Math.sin(beat*.21)*.59);
     const beam=ctx.createLinearGradient(0,0,-W*.25,0);
     beam.addColorStop(0,'#b1fff24a');beam.addColorStop(1,'#b7f8ed00');
     ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(0,0);
     ctx.lineTo(-W*.25,-H*.09);ctx.lineTo(-W*.25,H*.09);ctx.fill();
-    dot(0,0,5,'#559f9a');dot(0,0,2.5,'#ccfffe');
     ctx.restore();
   }
-  const pulse=reduce.matches?0:(1-beat%1)**3,selected=[0,1+points[0],3+points[1],5+points[2]];
+  dot(W*.33,H*.16,5,'#559f9a');dot(W*.33,H*.16,2.5,'#ccfffe');
+  const preview=mode==='intro'||mode==='paused'&&pausedFrom==='intro',destination=previewDest();
+  const pulse=reduce.matches?0:(1-beat%1)**3;
+  const selected=preview?[0,1+points[0],3+destination]:[0,1+points[0],3+points[1],5+points[2]];
   ctx.lineCap='round';
   for(let i=0;i<paths.length;i++){
-    const p=paths[i],lit=selected.includes(i),col=i<3?'#65eade':colors[i-3];
+    const p=paths[i],lit=selected.includes(i),col=i<3?preview?colors[destination]:'#65eade':colors[i-3];
     ctx.save();
     if(lit){
       ctx.shadowColor=col;ctx.shadowBlur=11+6*pulse+9*glow;
@@ -360,9 +479,8 @@ function paint(){
     dot(x,y,13+pulse*6,c+'31');dot(x,y,10,c);dot(x,y,6,'#061220');dot(x,y,3,c);
   }
   dot(...nodes[0],7,hold?'#ff705a':'#adf3eb');
-  if(mode==='intro'||mode==='paused'&&pausedFrom==='intro'){
-    train({dest:0,fork:0,to:0},2.52);train({dest:3,fork:1},1.47);train({dest:1},.56);
-  }else for(const t of trains)train(t,(beat-t.at)/config().duration);
+  if(preview)train({dest:destination},2.52);
+  else for(const t of trains)train(t,(beat-t.at)/config().duration);
   bursts=bursts.filter(b=>beat-b.at<1.5);
   for(const b of bursts){
     const [x,y]=nodes[b.node],t=(beat-b.at)/1.5;

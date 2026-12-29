@@ -211,3 +211,18 @@
   #years:lang(en) a {font-size:12px}
   .jm-models a {font-size:14px}
 }
+.year-tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;padding:9px 0;position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--rule)}
+.year-tools select,.year-tools button{min-height:44px;border:1px solid var(--rule);border-radius:7px;padding:7px 11px;color:var(--ink);background:var(--page);font-size:16px}
+.year-tools select{min-width:0;flex:1;text-overflow:ellipsis}
+.year-tools button{font-size:14px;font-weight:620}
+.year-tools button[aria-pressed=true]{background:var(--ink);color:var(--page)}
+.year-tools a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600}
+.year-tools span:empty{display:none}
+main article[id^="year-"]{scroll-margin-top:80px}
+@media(max-width:720px){
+ .year-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;padding-bottom:2px}
+ .year-tools a{font-size:14px}
+ .year-tools span{grid-column:1/-1}
+ main article[id^="year-"]{scroll-margin-top:115px}
+}
+@media(max-height:480px){.year-tools{position:static}main article[id^="year-"]{scroll-margin-top:10px}}

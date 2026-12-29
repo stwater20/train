@@ -14,6 +14,13 @@ function islandGround({T,scene,M,ribbon,S0,S1,tex}){
   },true);
   M.sea=new T.MeshLambertMaterial({map:waves,side:T.DoubleSide});
   const shore=new T.MeshLambertMaterial({color:0x8a8673,side:T.DoubleSide});
+  if(SOUTH_LINK){
+    // Widen the coast only where station yards extend beyond the normal shoreline.
+    for(const [a,b,w] of [[S0,80,34],[END-305,S1,70]]){
+      ribbon(a,b,5,[[21.85,-.08],[w,-.08]],M.ground,{u:1/160,v:1/160});
+      ribbon(a,b,5,[[w,-.08],[w+6,-4.15]],shore,{caps:true});
+    }
+  }
   ribbon(S0,S1,5,[[21.9,-.07],[27,-4.15]],shore);
   ribbon(S0,S1,5,[[26,-4],[145,-4],[300,-4]],M.sea,{u:.037,v:.021});
   // A continuous horizon beyond the curved foreshore.
@@ -59,6 +66,7 @@ function islandLandscape({batch,T,scene,tex,box,lamp,tree,shrub,ribbon,M,facade}
       }
     }
     for(let s=-240;s<END+350;s+=17)for(const d of [-1,1]){
+      if(SOUTH_LINK&&STATIONS.some(st=>s>=st.pos-255&&s<=st.pos+65))continue;
       if(id==='neiwan'&&d>0&&Math.abs(s-(END-283))<58 || id==='jiji'&&d<0&&Math.abs(s-(END-236))<48)continue;
       const k=s+d*8;
       if(d>0&&ROUTE.coast){

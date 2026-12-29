@@ -391,6 +391,16 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
   const [from,to]=['#origin','#destination'].map(q=>planner.querySelector(q));
   const list=planner.querySelector('#choices'), hints=planner.querySelector('.hints'), result=document.querySelector('#itinerary');
   const hub=planner.hasAttribute('data-hub');
+  const shelf=window.routeShelf?.({
+    prefix:'metro',heading:planner.parentElement.querySelector('h1,h2'),t:say,
+    modes:{best:say('建議搭法','Suggested','おすすめ'),few:say('少轉乘','Fewer changes','乗換少なめ'),late:say('末班車','Last train','終電')},
+    label:id=>{const p=placeById(id);return p?.open&&p.name;},
+    restore(a,b,mode){
+      from.value=placeById(a).name;to.value=placeById(b).name;
+      close();run(true,mode);
+    },
+    afterClear:()=>{if(hub)suggest();}
+  });
   let options=[], active=-1, field=null, here=null;   // here：首頁的起點，一定有一站
   const popular=['r10','g12','bl18','br13','r03','r28','a12'].map(placeById).filter(Boolean);
   // 首頁的狀態給路網圖用。圖較晚載入，會先讀這一份。
@@ -413,7 +423,7 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
     field=input;
     const typed=input.value&&(typing||!metroPlaces.has(input.value));
     const other=(input===from?to:from).value;
-    const recent=store.get('metroRecent').flat().map(placeById), kept=store.get('metroKept').map(placeById);
+    const recent=store.get('metroRecent').filter(Array.isArray).flatMap(r=>r.slice(0,2)).map(placeById), kept=store.get('metroKept').map(placeById);
     options=(typed?findPlaces(input.value,true):[...new Set([...kept,...recent,...popular].filter(p=>p?.open))])
       .filter(p=>p.name!==other).slice(0,typed?30:8);
     active=typed&&options.length?0:-1;
@@ -507,9 +517,7 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
       if(usual[1]>=at) trips.reverse();
       else if(late.by>=at) trips.unshift([say('還趕得上','Still running','まだ間に合う'),late.trip,'late']);
     }
-    store.set('metroRecent',[[a.id,b.id],...store.get('metroRecent').filter(r=>r[0]!==a.id||r[1]!==b.id)].slice(0,5));
     result.classList.remove('open');
-    if(hub) suggest();
     // 末班車前後會重新排序，用穩定代號還原分享的搭法，沒這個選項才用預設。
     draw(trips,Math.max(0,trips.findIndex(t=>t[2]===mode)),a,b);
     if(!hub&&scroll!==false&&(scroll||innerWidth<860)) result.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'});
@@ -588,6 +596,10 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
     }));
     const shared={from:a.id,to:b.id};
     if(index||trips[index][2]!=='best') shared.mode=trips[index][2];
+    const mode=trips[index][2];
+    if(shelf)shelf.remember(a.id,b.id,mode);
+    else store.set('metroRecent',[[a.id,b.id],...store.get('metroRecent').filter(r=>Array.isArray(r)&&(r[0]!==a.id||r[1]!==b.id))].slice(0,5));
+    if(hub)suggest();
     address(shared);
     const copy=button('plain',say('複製連結','Copy link','リンクをコピー'),async()=>{
       const url=new URL(guideLanguage.path('/metro/')+'?'+new URLSearchParams(shared),location.origin).href;
@@ -609,7 +621,7 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
     const details=tabs?say(trips.length+' 種搭法',trips.length+' routes',trips.length+' 経路'):say('逐站搭法','All stops','駅ごとの案内');
     const fold=()=>{ const on=result.classList.contains('open'); more.textContent=on?say('收起','Less','閉じる'):details; more.setAttribute('aria-expanded',on); };
     if(more) fold();
-    show('trip',el('h2','',a.name+' → '+b.name),[total,chips,el('div','trip-go',go,more)],[tabs,legs,hub&&postcard(b),actions,el('p','',note+lastNote)],{trip});
+    show('trip',el('h2','',a.name+' → '+b.name),[total,chips,el('div','trip-go',go,more,shelf?.saveButton(a.id,b.id,mode,hub))],[tabs,legs,hub&&postcard(b),actions,el('p','',note+lastNote)],{trip});
   }
   // 點到起點自己，或尚未通車的規劃站
   function about(place){
@@ -663,9 +675,9 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
   function suggest(){
     const chips=[];
     if(hub){
-      for(const [a,b] of store.get('metroRecent').slice(0,3)){
+      for(const [a,b,mode] of store.get('metroRecent').filter(Array.isArray).slice(0,3)){
         const x=placeById(a), y=placeById(b);
-        if(x&&y) chips.push([x.name+' → '+y.name,()=>{ from.value=x.name; to.value=y.name; run(); }]);
+        if(x?.open&&y?.open) chips.push([x.name+' → '+y.name,()=>{ from.value=x.name; to.value=y.name; run(true,mode); }]);
       }
       const kept=store.get('metroKept').map(placeById).filter(Boolean);
       for(const p of kept.length?kept.slice(0,4):chips.length?[]:popular.filter(p=>p!==here).slice(0,4)) chips.push([p.name,()=>{ to.value=p.name; run(); }]);

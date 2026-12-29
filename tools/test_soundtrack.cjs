@@ -35,11 +35,15 @@ const base=process.argv[2]||'http://127.0.0.1:8119';
     await p.waitForFunction(()=>window.mock);
     assert.equal(await p.evaluate(()=>mock.id),'cg827JeX9ws');
     assert(await p.isVisible('#trackState.busy'));
-    for(const [width,height] of [[390,844],[844,390],[1366,850]]){
+    for(const [width,height] of [[320,568],[390,844],[568,320],[844,390],[1366,850]]){
       await p.setViewportSize({width,height});
+      await p.waitForFunction(()=>W===map.clientWidth&&H===map.clientHeight);
       const box=await p.locator('#video').boundingBox();
       assert(box.width>=200&&box.height>=200);
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      assert(await p.evaluate(()=>['hold','switches'].every(id=>$(id).getBoundingClientRect().bottom<=innerHeight)),
+        'video must leave room for dispatch controls at '+width+'×'+height);
+      assert(await p.evaluate(()=>H>=100&&W>=260),'map must remain playable');
     }
     assert.equal(await p.evaluate(()=>beat),0);
     await p.evaluate(()=>{mock.events.onReady();mock.time=.3});

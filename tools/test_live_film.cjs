@@ -9,13 +9,19 @@ async function test() {
   const errors = [];
   try {
     const page = await browser.newPage({locale:'zh-TW',viewport:{width:1366,height:820}, colorScheme:'dark'});
+    // Keep the local timetable valid even when testing without a live data connection.
+    if (process.argv.includes('--offline')) {
+      const {date} = require('../live/timetable.json');
+      await page.clock.setFixedTime(new Date(date + 'T10:00:00+08:00'));
+      await page.route('https://rail-api.sectools.tw/**', r => r.abort());
+    }
     page.setDefaultTimeout(22000);
     const go = suffix => page.goto(base + suffix, {waitUntil:'domcontentloaded'});
     const el = selector => page.locator(selector);
     const click = selector => el(selector).click();
     const wait = ms => page.waitForTimeout(ms);
     const snap = async name => {
-      if (process.argv[3]) await page.screenshot({path:process.argv[3] + name + '.jpg',quality:93});
+      if (process.argv[3] && process.argv[3] !== '--offline') await page.screenshot({path:process.argv[3] + name + '.jpg',quality:93});
     };
     const train = () => page.waitForFunction(() => window.liveFilm?.target);
     const checkBrand = async () => {
@@ -36,6 +42,26 @@ async function test() {
     });
     page.on('pageerror', e => {errors.push(e.message);console.error(e.stack);});
     page.on('requestfailed', r => {if (['script','document','media'].includes(r.resourceType())) console.log('failed',r.url(),r.failure());});
+    let unblock;
+    const gate = new Promise(resolve => { unblock = resolve; });
+    const delayed = '**/js/live-opening.js*';
+    await page.route(delayed, async r => { await gate; await r.continue(); });
+    const first = go('');
+    try {
+      await el('#railOpening[open]').waitFor({timeout:5000});
+      assert.ok(await page.evaluate(() => document.elementFromPoint(10,10).closest('#railOpening') !== null));
+      await el('#skipOpening').click();
+    } finally {
+      unblock();
+      await first;
+      await page.unroute(delayed);
+    }
+    assert.equal(await el('#railOpening').count(),0, 'deferred scripts must not reopen the intro');
+    await go('');
+    assert.equal(await el('#railOpening').count(), 0);
+    await click('#replayOpening');
+    await el('#railOpening').waitFor();
+    await click('#skipOpening');
     await go('?intro=1&t=10:00');
     await el('#railOpening').waitFor();
     assert.ok(await el('#liveAudio').evaluate(a => !a.src && a.paused));
@@ -161,7 +187,7 @@ async function test() {
     await el('#railOpening').waitFor({state:'detached'});
     await go('');
     assert.ok(await el('#railOpening').isHidden());
-    await page.evaluate(() => sessionStorage.clear());
+    await page.evaluate(() => { sessionStorage.clear(); localStorage.removeItem('live-opening-seen'); });
     await go('?t=10:00');
     assert.ok(await el('#railOpening').isHidden());
     await page.emulateMedia({reducedMotion:'reduce'});

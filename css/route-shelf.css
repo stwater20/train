@@ -1,0 +1,59 @@
+/* Only the Japanese and Taipei route planners load this sheet. */
+:where(.shelf-launch,.route-shelf,.shelf-save){
+  --s-accent:var(--amber,var(--green));--s-sub:var(--muted,var(--faint));--s-rule:var(--edge,var(--rule));
+}
+body button.shelf-launch,body button.shelf-save,.route-shelf button{
+  display:inline-flex;gap:5px;align-items:center;justify-content:center;
+  color:var(--s-accent);min-height:42px;border:none;font-size:14px;line-height:1.25;
+  background:none;font-weight:650;padding:4px 6px;border-radius:8px;cursor:pointer
+}
+body button.shelf-launch{float:right;margin:-8px 0 -4px 6px;font-size:13px;white-space:nowrap}
+body button.shelf-launch:focus-visible,body button.shelf-save:focus-visible,.route-shelf button:focus-visible{outline-offset:-2px}
+body button.shelf-launch:hover,body button.shelf-save:hover,.route-shelf button:hover,
+body button.shelf-save[aria-pressed=true]{background:color-mix(in srgb,var(--s-accent) 10%,transparent)}
+:is(.shelf-launch,.route-shelf,.shelf-save) svg{width:19px;height:19px;flex:none;stroke:currentColor;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round}
+body button.shelf-save.compact{flex:none;width:42px;padding:0}
+.guide .trip-go{display:flex;align-items:stretch;gap:8px}
+.guide .desk>p{clear:both}
+.guide .trip-go .action{flex:1;min-width:0}
+.guide .trip-go .shelf-save{border:1px solid var(--edge);border-radius:12px}
+@media(min-width:861px){.guide .desk .trip-go .shelf-save{margin-top:14px}}
+@media(max-width:400px){
+  .guide .desk .trip-go:has(.shelf-save){gap:6px}
+  .guide .desk .trip-go:has(.shelf-save) .action .ico{display:none}
+  .guide .desk .trip-go:has(.shelf-save) :is(.action,.unfold){padding-inline:5px;line-height:1.25}
+}
+.guide .panel .trip-go{flex-wrap:wrap;align-items:baseline}
+.guide .panel .trip-go .shelf-save{padding-inline:12px}
+.trip-summary:has(.shelf-save){display:grid;grid-template-columns:1fr auto auto}
+.trip-summary:has(.shelf-save) strong{grid-column:1/-1}
+.trip-summary button.shelf-save{font-size:13px;border:1px solid var(--s-rule)}
+.route-shelf{width:min(480px,96vw);max-height:min(75dvh,680px);margin:auto;
+  background:var(--paper);color:var(--ink);padding:0;border:1px solid var(--s-rule);
+  border-radius:18px;overscroll-behavior:contain;box-shadow:0 16px 58px #08162242}
+.route-shelf::backdrop{background:#06152170}
+.route-shelf .shelf-top{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  position:sticky;z-index:1;top:0;background:var(--paper);padding:6px 10px 6px 20px;border-bottom:1px solid var(--s-rule);font-size:19px}
+.route-shelf .shelf-close{width:44px;color:var(--ink)}
+.shelf-body{padding:12px 18px 20px}
+.route-shelf p.shelf-note{font-size:13px;line-height:1.55;color:var(--s-sub)}
+.shelf-label{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:8px;
+  font-size:14px;color:var(--s-accent);border-bottom:1px solid var(--s-rule)}
+.route-shelf .shelf-clear{font-size:13px;color:var(--s-sub)}
+.shelf-journey{display:flex;align-items:center;padding:6px 0;gap:2px}
+.shelf-journey+.shelf-journey{border-top:1px dashed var(--s-rule)}
+.route-shelf .shelf-select{flex:1;flex-direction:column;align-items:stretch;min-width:0;
+  padding:8px 6px 8px 2px;color:var(--ink);font-size:16px;text-align:left;line-height:1.35;overflow-wrap:anywhere}
+.shelf-select b{position:relative;padding-left:21px}
+.shelf-select b:before,.shelf-select b:first-child:after{position:absolute;content:"";background:var(--s-accent)}
+.shelf-select b:before{width:7px;height:7px;top:7px;left:2px;border-radius:50%}
+.shelf-select b:first-child:after{top:12px;bottom:-13px;left:5px;width:1px}
+.shelf-select b+b:before{background:transparent;box-shadow:inset 0 0 0 2px var(--s-accent)}
+.route-shelf .shelf-select small{padding-left:21px;color:var(--s-sub);font-size:13px;font-weight:500}
+.route-shelf .shelf-return{font-size:13px;min-width:46px;gap:2px;flex-direction:column}
+@media(max-width:600px){
+  .route-shelf{width:100%;max-height:82dvh;margin:auto 0 0;max-width:none;
+    padding-bottom:env(safe-area-inset-bottom);border:0;border-radius:18px 18px 0 0}
+  body:has(.route-shelf[open]){overflow:hidden}
+  .shelf-body{padding-inline:4vw}
+}

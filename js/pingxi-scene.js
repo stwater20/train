@@ -229,6 +229,7 @@ function build({T,scene,M,tex,inst,ribbon},nature){
       group.add(mesh);
     }
     scene.add(group);
+    return group;
   }
 
   /* ---------- 依里程分批繪製 ---------- */
@@ -380,7 +381,8 @@ function build({T,scene,M,tex,inst,ribbon},nature){
       o.rotation.set(.09*rnd(i),i*1.36,.08);
       o.scale.set(w,h,l);o.updateMatrix();
       bluff.setMatrixAt(i,o.matrix);
-      bluff.setColorAt(i,new T.Color(c).multiplyScalar((BLOCK?1:3.4)*(.76+rnd(i+2)*.62)));
+      // The gravel atlas is linear. The old sRGB stone texture needs more gain.
+      bluff.setColorAt(i,new T.Color(c).multiplyScalar((BLOCK?1:kit?1.12:3.4)*(.76+rnd(i+2)*.62)));
     });
     bluff.frustumCulled=false;scene.add(bluff);
     batches.push({mesh:bluff,lo:3800,hi:5400});
@@ -611,11 +613,11 @@ function build({T,scene,M,tex,inst,ribbon},nature){
       tree(s,x,y-(j===0?1.6:1),7+rnd(k+13)*10,k);
     }
     // Ferns on the river banks, below the passenger's line of sight.
-    for(let i=0;i<156;i++){
-      const s=4570+rnd(i+886)*215,x=i%3===0?11+8*rnd(i):75+38*rnd(i+447);
+    for(let i=0;i<56;i++){
+      const s=4570+rnd(i+886)*215,x=11+8*rnd(i);
       const y=groundAt(s,x);
-      if(y==null||y>-.9&&x<20)continue;
-      bush(s,x,y-.32,1.6+2*rnd(i+34),x<20?1.14:3.7,i+227);
+      if(y==null||y>-.9)continue;
+      bush(s,x,y-.32,1.6+2*rnd(i+34),1.14,i+227);
     }
     if(kit)for(let i=0;i*1.9<END+120;i++){
       const s=i*1.9-60;
@@ -1080,15 +1082,25 @@ function build({T,scene,M,tex,inst,ribbon},nature){
   /* ---------- 吊橋、車站設施與礦業遺跡 ---------- */
   // 十分站外兩座橫越河道的橋，和月桃寮溪口沿鐵橋而行的觀瀑吊橋。
   function onWalkway(s,lat){
-    return s>6283&&s<6303&&lat<-14&&lat>-169||
-      s>5227&&s<5245&&lat<-15&&lat>-92||
+    return s>6283&&s<6303&&lat<-5&&lat>-169||
+      s>5227&&s<5245&&lat<-5&&lat>-92||
       s>4867&&s<4987&&lat< -4&&lat> -21;
   }
   function suspension(s,near,far,color,along=false){
     const g=new T.Group(),L=Math.abs(far-near),steel=0x4b4f4c;
     const dark=new T.MeshLambertMaterial({color:steel});
     const mid=along?-11:(near+far)/2;
-    const deck=along?.22:Math.max(groundAt(s,near)??-4,groundAt(s,far)??-4)+.9;
+    // Probe the rendered triangles. Far-bank DEM cells are coarser than
+    // sample(), and the suspension span stays straight around a rail curve.
+    const f={...fr(s)},ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0));
+    function bank(x,z){
+      const lat=mid+(along?z:x),q=along?x:-z;
+      ray.ray.origin.set(f.x+lat*f.rx+q*f.dx,f.y+160,f.z+lat*f.rz+q*f.dz);
+      const hit=ray.intersectObjects(terrain.children,false)[0];
+      return hit?hit.point.y-f.y:groundAt(s+q,lat)??-9;
+    }
+    const ends=[-L/2,L/2];
+    const deck=Math.max(along?.22:-4,...ends.flatMap(x=>[-1.3,0,1.3].map(z=>bank(x,z)+.36)));
     const pieces=[];
     const add=(sx,sy,sz,x,y,z,c)=>pieces.push({sx,sy,sz,x,y,z,c});
     add(L,.16,1.9,0,0,0,0x584737);
@@ -1103,7 +1115,7 @@ function build({T,scene,M,tex,inst,ribbon},nature){
       for(const h of [.48,.78,1.12])add(L,.06,.06,0,h,z,color);
       for(const x of [-L/2,L/2]){
         // Pylon footings continue to the bank below the walking deck.
-        const foot=groundAt(along?s+x:s,along?-11:x+(near+far)/2)??-9;
+        const foot=bank(x,z*1.35);
         const h=Math.max(3,deck-foot+1);
         add(.76,8.8,.62,x,4.4,z*1.35,color);
         add(1.28,h+.6,1.1,x,.3-h/2,z*1.35,0x77756b);
@@ -1117,6 +1129,24 @@ function build({T,scene,M,tex,inst,ribbon},nature){
       add(.98,.16,3.84,x,9,0,0xdddcd2);
       add(.76,.33,2.23,x,7.4,0,color);
       add(2,.28,3,x,-.06,0,0x9c9b92);
+    }
+    // Extend the station bank to the near tower. The bridge used to end
+    // above the river, leaving an impassable gap between street and deck.
+    if(!along){
+      const run=-near-9,steps=Math.max(1,Math.ceil(run/.36));
+      const rise=(deck-bank(L/2+run,0)+.14)/steps;
+      for(let i=0;i<steps;i++){
+        const x=L/2+(i+.5)*run/steps,h=.11-rise*(i+1);
+        add(run/steps+.02,.22,2.2,x,h-.11,0,i%2?0x87735a:0x907c5f);
+        for(const z of [-1,1]){
+          if(i%5===0)add(.08,1.19,.08,x,h+.48,z,color);
+          for(const y of [.5,1.06])add(run/steps+.01,.095,.08,x,h+y,z,color);
+        }
+        if(i%14===7){
+          const depth=deck+h-bank(x,0)+.45;
+          if(depth>.2)add(.46,depth,1.53,x,h-depth/2-.06,0,0x817e71);
+        }
+      }
     }
     // One instanced mesh per bridge instead of submitting every hanger separately.
     const bridge=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),pieces.length);
@@ -1205,7 +1235,8 @@ function build({T,scene,M,tex,inst,ribbon},nature){
     skyMesh.instanceMatrix.needsUpdate=skyGlow.instanceMatrix.needsUpdate=true;
   }
 
-  hills();river();falls();
+  const terrain=hills();
+  river();falls();
   let paper;
   function finish(){
     tunnels.forEach(tunnel);

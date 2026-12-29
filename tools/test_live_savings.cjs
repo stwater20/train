@@ -87,6 +87,19 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
       await el('#q').press('Enter');
       await el('#tripOut [data-sys=thsr]').first().waitFor();
       assert.equal(await el('#tripOut [data-sys=tra]').count(),0);
+      await el('#saveTrip').click();
+      await el('.commute summary').click();
+      await el('.commute small').filter({hasText:/\d\d:\d\d/}).waitFor();
+      assert.ok(await el('.commute').evaluate(x=>x.scrollWidth<=x.clientWidth+1));
+      if(process.argv[2])await p.screenshot({path:join(process.argv[2],'commute-'+width+'.jpg')});
+      await el('.commute button').nth(1).click();
+      await el('#saveTrip[aria-pressed=true]').waitFor();
+      assert.match(await el('#tFrom').inputValue(),/高雄|Kaohsiung/i);
+      assert.match(await el('#tTo').inputValue(),/高鐵|高鉄|THSR/);
+      assert.equal(await el('#tripOut [data-sys=tra]').count(),0);
+      assert.equal(await el('.commute small').count(),1);
+      await el('#saveTrip').click();
+      assert.ok(await el('.commute').isHidden());
       assert.deepEqual(calls,[delay],'search must not request live data');
     }
     // Reuse the same local report and timetable for both saved and unsaved searches.

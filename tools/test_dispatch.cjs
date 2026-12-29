@@ -70,7 +70,59 @@ const base=process.argv[2]||'http://127.0.0.1:8119';
     while(mode==='run'&&beat<300)advance(.25);
     return mistakes===3&&mode==='end';
   }));
+  const failed=await p.evaluate(()=>orders.slice());
+  await p.click('#ok');await p.waitForFunction(()=>mode==='run');
+  assert.deepEqual(await p.evaluate(()=>orders),failed,'retry must preserve the complete schedule');
+  assert(await p.evaluate(()=>!good&&!mistakes&&!score&&!hold&&beat<2));
+
+  const phone=await browser.newPage({hasTouch:true,viewport:{width:320,height:568},reducedMotion:'reduce'});
+  phone.on('pageerror',e=>errors.push(e.message));
+  for(const [prefix,tip] of [['','點 1 切到 CD'],['en/','Tap 1 for CD'],['ja/','1 を押して CD へ']]){
+    await phone.goto(base+'/'+prefix+'dispatch/');
+    await phone.waitForFunction(()=>document.getElementById('loading')?.hidden);
+    await phone.selectOption('#track','local');
+    const original=await phone.evaluate(()=>orders.slice());
+    await phone.tap('#points button:nth-child(2)');
+    assert.equal(await phone.textContent('#target'),'B');
+    await phone.tap('#play');
+    assert.deepEqual(await phone.evaluate(()=>points),[0,1,1],'keep the tested switches');
+    assert.deepEqual(await phone.evaluate(()=>orders),original);
+    await phone.tap('#pause');await phone.tap('#retry');
+    await phone.waitForFunction(()=>mode==='run');
+    assert.deepEqual(await phone.evaluate(()=>orders),original,'retry while paused');
+    assert(await phone.evaluate(()=>{
+      advance(9.1-beat);
+      return $('switches').firstChild.getAttribute('aria-disabled')==='true'&&$('points').firstChild.classList.contains('busy');
+    }));
+    // A real tap can land during a lock. Don't let Playwright wait until it clears.
+    await phone.tap('#switches button:first-child',{force:true});
+    assert.equal(await phone.evaluate(()=>points[0]),0,'passing trains lock both controls');
+    await phone.evaluate(()=>advance(12-beat));
+    assert.equal(await phone.textContent('#advice'),tip);
+    assert.equal(await phone.locator('.suggest').count(),2);
+    await phone.tap('#switches button.suggest');
+    assert.equal(await phone.evaluate(()=>points[0]),1);
+    await phone.tap('#points button.suggest');
+    assert.equal(await phone.evaluate(()=>points[1]),0);
+    await phone.tap('#hold');
+    assert(await phone.evaluate(()=>{
+      while(beat<40)advance(.25);
+      return good===2&&hold&&sent===2;
+    }));
+    await phone.tap('#hold');
+    assert(await phone.evaluate(()=>{
+      // Following only the beginner hints should always produce a clear run.
+      for(let i=0;i<1200&&mode==='run';i++){
+        const hint=Number(guide.dataset.hint);
+        if(hint>=0)flip(hint);
+        advance(.25);
+      }
+      return good===orders.length&&!mistakes&&mode==='end';
+    }));
+    await phone.tap('#exit');await phone.waitForFunction(()=>mode==='intro');
+  }
+  await phone.close();
   assert.deepEqual(errors,[]);
-  console.log('dispatch, records, pause, mute, interlocks and failure OK');
+  console.log('dispatch, records, pause, mute, interlocks, retry, touch and zh/en/ja guidance OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

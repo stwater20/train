@@ -284,3 +284,21 @@
   .live #savedRuns [data-saved-open]{padding-inline:5px}
   .live .saved-run span+span{max-width:6.2em}
 }
+
+@media(max-width:760px){.live main:has(#nearPanel:not([hidden])) #replayOpening{display:none}}
+
+/* Saved commutes stay compact while the timetable is open. */
+.live .commute{margin-bottom:10px;border-block:1px solid var(--stroke);color:var(--ink)}
+.live .commute summary{cursor:pointer;padding:12px 4px;font-weight:700;font-size:14px}
+.live .commute summary::marker{color:var(--accent)}
+.live .commute>div>div{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;align-items:center;border-top:1px solid var(--stroke)}
+.live .commute button,.live #saveTrip{min-height:42px;font:inherit;font-size:13px;font-weight:650;color:var(--accent);border:0;background:none;padding:6px}
+.live .commute button:first-child{text-align:left;line-height:1.55;font-size:14px;overflow-wrap:anywhere;color:var(--ink);padding-block:10px}
+.live .commute button:last-child{color:var(--muted);font-size:19px}
+.live .commute small{display:block;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--muted)}
+.live .commute button:hover,.live .commute summary:hover{background:var(--glass-3);color:var(--accent)}
+.live #saveTrip{border-radius:8px;white-space:nowrap}
+.live #saveTrip[aria-pressed=true]{background:var(--accent-soft)}
+.live .trip-info{column-gap:4px}
+.live .trip-info select{max-width:46%}
+.live .trip-info #saveTrip,.live .trip-info #tripShare{padding-inline:4px}

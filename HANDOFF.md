@@ -1,20 +1,8 @@
-# 接手紀錄：部署國道路況的中繼站
+# 國道路況中繼站
 
-更新：2026-12-26。做完後請更新或刪除這份檔案。
+更新於 2026-12-29。GitHub Pages 與 Cloudflare 的 `rail-live` 已套用國道路況備援。現有綁定與 TDX 用量紀錄均保留。部署後每隔約一分鐘檢查一次，四次各有 464 筆。第三次回傳標示為暫存的上次資料，第四次恢復新資料。這是短期抽測，仍要觀察長期的上游連線情形。
 
-## 現在的狀況
-
-即時地圖的「國道路況」時好時壞。修正已寫好並推上 `main`（`b99ece75c`），但只生效一半：
-
-| 部分 | 在哪裡 | 狀態 |
-| --- | --- | --- |
-| 網頁（顯示「暫用上次資料」和資料時間） | GitHub Pages，推送後自動發布 | 已上線 |
-| 中繼站 `rail-live`（實際去抓資料的程式） | Cloudflare Worker，要手動部署 | **還沒部署，線上仍是舊版** |
-
-**剩下要做的事：把 `workers/rail-live/` 部署到 Cloudflare，再檢查路況是否比較不會消失。**
-網頁和新舊中繼站都相容，所以不急，晚點部署也不會壞掉。
-
-## 部署步驟
+## 日後更新中繼站的步驟
 
 需要 Node.js 22.19 以上、Wrangler，以及能管理 `sectools.tw` 的 Cloudflare 帳號。登入要由帳號本人操作。
 
@@ -54,7 +42,7 @@
 
 注意：
 
-- 這次沒有新的綁定或 migration，**不要改 `migrations` 裡的 tag**。
+- 僅更新國道資料處理時不需要新增綁定，**不要改 `migrations` 裡的 tag**。
 - TDX 金鑰已經存在 Cloudflare，部署不會刪掉，不用重新輸入，也不要寫進檔案。
 - `wrangler.jsonc` 已列在 `.gitignore`，不要提交。
 
@@ -118,6 +106,6 @@ npx wrangler rollback <版本 ID> --name rail-live
 
 ## 繼續開發時要知道的
 
-- 改了即時地圖的 JS 或 CSS，要把 `tools/live_page.py` 的 `VERSION`、`MAP_VERSION` 換成沒用過的號碼（目前已發布 `2026122605`），再執行 `python3 -B tools/build_pages.py`，不然訪客會讀到舊檔。
+- 改了即時地圖的 JS 或 CSS，要把 `tools/live_page.py` 引用該檔的版本號（`VERSION`、`MAP_VERSION` 或 `TRACKER_VERSION`）更新，再執行 `python3 -B tools/build_pages.py`，不然訪客會讀到舊檔。
 - 瀏覽器測試需要 Playwright 和 Chrome，同時最多跑 2 到 3 個，太多會誤判逾時。
 - 原本那台電腦上沒有需要另外搬過來的程式，要用的都在 `main`。

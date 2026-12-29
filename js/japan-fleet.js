@@ -10,6 +10,7 @@
   const t = (...choices) => choices[index], prefix = index ? '/' + lang : '';
   const base = prefix + '/trains/japan/';
   const initial = shelf.value;
+  const favorites=window.railShelf;
   const filters = [get('pictures'),get('playable')];
   const toggle=get('filterToggle'), panel=get('filterPanel'), count=toggle.querySelector('span');
   function expand(open){
@@ -114,23 +115,28 @@
     const active=[g!==initial,k,decade,pictures,game].filter(Boolean).length;
     count.hidden=!active;
     count.textContent=String(active);
-    if(!terms.length&&!pictures&&!game&&g===initial&&!k&&!decade){
+    const saved=favorites?.onlySaved();
+    if(!saved&&!terms.length&&!pictures&&!game&&g===initial&&!k&&!decade){
       results.hidden=true; browse.hidden=false; list.replaceChildren(); return;
     }
     heading.textContent=t('查詢中…','Searching…','検索中…');
     results.hidden=false; browse.hidden=true; more.hidden=true;
-    const rows=await load(); if(!rows || token!==revision)return;
-    matches=rows.filter(r=>(!g||r.g===g)&&(!k||r.k===k)&&(!pictures||r.pic)&&(!game||r.game)
+    const rows=saved&&!favorites.count()?[]:await load(); if(!rows || token!==revision)return;
+    matches=rows.filter(r=>(!saved||favorites.has(r.id))&&(!g||r.g===g)&&(!k||r.k===k)&&(!pictures||r.pic)&&(!game||r.game)
       &&(!decade || (r.built && (decade==='past' ? r.built<1950 : Math.floor(r.built/10)*10===Number(decade))))
       &&terms.every(w=>r.text.includes(w)));
     shown=0; list.replaceChildren();
     const n=matches.length;
-    heading.textContent=n?t('找到 '+n+' 筆',n===1?'1 match':n+' matches',n+'件'):
+    heading.textContent=saved&&!favorites.count()?t('尚未收藏車型。再按一次「我的收藏」回到圖鑑。','No saved trains yet. Tap Saved trains again to browse.','お気に入りはまだありません。もう一度押すと図鑑に戻ります。'):
+      n?t('找到 '+n+' 筆',n===1?'1 match':n+' matches',n+'件'):
       t('沒有符合的車型，試試簡短的型號或重設條件。','No matches. Try a shorter model number or reset filters.','該当なし。形式名を短くするか、条件をリセットしてください。');
     showBatch();
   }
   function highlight(){
     for(const b of document.querySelectorAll('[data-compare]')){
+      if(favorites&&!b.parentElement.querySelector('[data-save-model]')){
+        favorites.attach(b.parentElement,b.dataset.compare,b.closest('article').querySelector('h3 b').textContent);
+      }
       b.hidden=false;
       b.setAttribute('aria-pressed',String(selected.some(r=>r.id===b.dataset.compare)));
     }
@@ -217,8 +223,9 @@
   more.onclick=showBatch;
   form.oninput=search;
   form.onsubmit=e=>{e.preventDefault();expand(false);query.blur();search();};
-  form.onreset=()=>{for(const b of filters)b.setAttribute('aria-pressed','false');setTimeout(search,0);};
+  form.onreset=()=>{favorites?.reset();for(const b of filters)b.setAttribute('aria-pressed','false');setTimeout(search,0);};
   form.hidden=false;highlight();
+  favorites?.listen(search);
   addEventListener('hashchange',fromHash);
   fromHash();
 })();

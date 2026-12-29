@@ -11,7 +11,7 @@ from metro_discover import Discover, HUB
 from metro_fares import build_fares, ORDER as FARE_STOPS, DATA as TRTC
 from metro_map import scripts as map_scripts, timing
 
-VERSION = '2026122903'
+VERSION = '2026122904'
 SCENE_VERSION = '2026122802'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator', 'ja':'台北・新北・基隆・桃園のMRT路線案内'}
 BY_NAME = {n:[] for n in NOTES}
@@ -382,6 +382,8 @@ def build_metro(root, site, src):
         extra = ['metro-time'] if 'id="planner"' in body or 'id="origins"' in body else []
         extra += ['metro-map'] if 'id="map"' in body else []
         early = ''.join(f'<script defer src="/js/{name}.js?v={VERSION}"></script>' for name in extra)
+        if 'id="planner"' in body:
+            early += f'<link rel="stylesheet" href="/css/route-shelf.css?v={VERSION}"><script defer src="/js/route-shelf.js?v={VERSION}"></script>'
         late = f'<script defer src="/js/metro-atlas.js?v={VERSION}"></script>' if 'id="map"' in body else ''
         trail = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,
                      'name':label,'item':site+url} for i,(label,url) in enumerate(crumbs)]}

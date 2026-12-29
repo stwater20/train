@@ -61,6 +61,7 @@ const data={at,rows:{site:{now:{state:'ok',at},days:{}}},usage};
     }
     const check=id=>p.locator('#components button[data-id="'+id+'"]');
     assert.ok(await check('tra').isDisabled());
+    assert.match(await p.locator('[data-source="tra"] .retry').innerText(),/13:01:30/);
     assert.match(await panel.innerText(),/已達上限/);
     await p.clock.fastForward(91000);
     assert.match(await panel.innerText(),/正常/);
@@ -78,6 +79,28 @@ const data={at,rows:{site:{now:{state:'ok',at},days:{}}},usage};
       data.usage=u;
       await go('');
       assert.equal(await panel.count(),0);
+    }
+    // A recent summary can contain older train reports. Never keep the top trains
+    // on screen after those reports expire, or use another API call to clear them.
+    for(const prefix of ['','/en','/ja']) {
+      const current=await p.evaluate(()=>Date.now());
+      data.at=current;
+      data.rows.delay={now:{at:current,state:'ok',timeAt:current-297000,
+        total:30,late:1,major:1,top:[{station:'臺北',no:'1234',min:12}]},days:{}};
+      data.rows.tra={now:{at:current,state:'ok',normal:true},days:{}};
+      await p.setViewportSize({width:320,height:850});
+      await p.goto(origin+prefix+'/status/');
+      await p.locator('#op-tra summary').click();
+      await p.locator('#op-tra .late').waitFor();
+      assert.ok(await p.locator('#op-tra time').isVisible());
+      assert.equal(await p.locator('#op-tra .guide a').getAttribute('href'),prefix+'/delays/');
+      const before=requests.length;
+      await p.clock.fastForward(3500);
+      assert.ok(await p.locator('#op-tra .late').isHidden());
+      assert.ok(await p.locator('#op-tra .guide [href="https://www.railway.gov.tw/"]').isVisible());
+      assert.equal(requests.length,before);
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),prefix+' fallback overflow');
+      if(process.argv[3])await p.screenshot({path:process.argv[3]+'/expired-'+(prefix.slice(1)||'zh')+'.jpg'});
     }
     assert.deepEqual(errors,[]);
     console.log('Status usage, limit notice, donation link, three languages, responsive layout, expiry and retry windows OK');

@@ -30,6 +30,15 @@ async function run(){
       await page.goto(base+'/'+line+'/',{waitUntil:'domcontentloaded'});
       await canvas.waitFor();
       assert.equal(await hero.getAttribute('data-line'),line);
+      const layout = () => page.evaluate(() => {
+        const rect = q => document.querySelector(q).getBoundingClientRect();
+        return rect('.line-row').top >= rect('.journey').bottom - 1 &&
+          rect('.lobby-journal').top >= rect('.rail-pages').bottom - 1 &&
+          getComputedStyle(document.querySelector('.nav-map'),'::before').content === 'none' &&
+          document.querySelectorAll('.lobby-entries a').length === 4 &&
+          document.querySelectorAll('.rail-pages a').length === 7;
+      });
+      assert.ok(await layout(),line+' desktop catalogue');
       const footer=page.locator('.lobby footer');
       assert.equal(await footer.locator('.project-star').getAttribute('href'),'https://github.com/stwater20/train');
       assert.equal(await footer.locator('.project-gift').getAttribute('href'),'https://sectools.tw/support');
@@ -85,6 +94,7 @@ async function run(){
       await toggle.click();
       await changed(await pixels(),false);
       await page.setViewportSize({width:390,height:844});
+      assert.ok(await layout(),line+' mobile catalogue');
       const clip=await canvas.boundingBox();
       assert.equal(clip.width,390);
       assert.ok(clip.height>=190);

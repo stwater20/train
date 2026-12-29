@@ -1002,7 +1002,8 @@ function init3D(buildArt,fleet){
   /* catenary */
   if(ROUTE.electric && !ROUTE.thirdRail){
   const masts=[], arms=[], feet=[];
-  for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)) continue;
+  for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)||
+    (SOUTH_LINK&&STATIONS.some(st=>s>=st.pos-249&&s<=st.pos+59))) continue;
     const ml=inLoop(s,10)?7.4:VALLEY&&classic.river(s)?2.56:3.05, aw=ml/3.05;
     masts.push({s,lat:ml,h:3.9}); arms.push({s,lat:ml/2-0.1,h:RT+6.25,sx:aw}); arms.push({s,lat:ml/2,h:RT+6.95,az:0.18/aw,sx:0.95*aw}); feet.push({s,lat:ml,h:0.2}); }
   inst(new T.BoxGeometry(0.3,7.8,0.3),M.mast,masts,{cast:true});
@@ -1278,7 +1279,7 @@ function init3D(buildArt,fleet){
   }
   STATIONS.forEach((st,i)=>{
     const stationStart=scene.children.length;
-    const specific=SHENAO||(PINGXI&&valleyArt&&i>=STATIONS.length-2);
+    const specific=SHENAO||SOUTH_LINK||(PINGXI&&valleyArt&&i>=STATIONS.length-2);
     const a=platformEntry(st), b=platformEnd(st), IS=st.plat==='I', right=platformRight(st), m=v=>right?-v:v, rr=right?Math.PI:0;
     // 停車位置牌：數字是這班車的輛數
     const sm=new T.Group(); sm.add(postMesh(1.3,0.035,M.white)); const smb=board(0.55,0.55,0.04,stopMap); stopBoards.push(smb); smb.position.y=1.3+0.275; sm.add(smb);

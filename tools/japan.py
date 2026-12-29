@@ -6,7 +6,7 @@ from i18n import LANG, local, alternatives, compact, switch, write
 from japan_data import STATIONS, LINES, DRIVES, TRIPS, WALKS, GUIDED
 from metro import brand
 
-REV='2026122801'
+REV='2026122904'
 MLIT='https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html'
 INDEX='/japan/'
 def sid(name):
@@ -170,7 +170,8 @@ def page(site,lang,a,b):
 <link rel="icon" href="/icons/icon.svg">
 <link rel="stylesheet" href="/css/locale.css?v={REV}"><link rel="stylesheet" href="/css/japan.css?v={REV}">
 <script defer src="/js/locale.js?v={REV}"></script><script defer src="/js/rail-share.js?v={REV}"></script>
-<script defer src="/js/japan.js?v={REV}"></script>
+<link rel="stylesheet" href="/css/route-shelf.css?v={REV}">
+<script defer src="/js/route-shelf.js?v={REV}"></script><script defer src="/js/japan.js?v={REV}"></script>
 </head>
 <body style="--accent:{color}" data-focus="{sid(focus) if focus else ''}" data-line="{line}" data-from="{sid(start) if start else ''}" data-to="{sid(end) if end else ''}">
 <header><a class="logo" href="{local(lang,'/')}" aria-label="{tr('首頁','Home','ホーム')}"><img width="36" height="36" src="/icons/icon.svg" alt=""></a>

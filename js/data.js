@@ -381,6 +381,7 @@ const CROSSINGS = ROUTE.crossings;
 const THSR=ROUTE.key==='thsr', CAB_SIGNAL=!!(ROUTE.mrt||ROUTE.cabSignal);
 const platformRight=st=>st?.plat==='I'||st?.plat==='R';
 const SHENAO=ROUTE.journey?.id==='shenao';
+const SOUTH_LINK=ROUTE.journey?.id==='south';
 const TRA_LINE=ROUTE.key==='hualien'||ROUTE.key==='pingxi';
 const ATC=!!ROUTE.cabSignal;
 const BLOCKS=(ROUTE.blocks||[]).map((pos,i)=>({pos,number:12+i*2,end:ROUTE.blocks[i+1]??END+300}));

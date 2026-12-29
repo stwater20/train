@@ -59,7 +59,7 @@ function islandRoute(base,id){
   return {...base,journey:trip,mountain,coast,name,title:name,desc:(end/1000).toFixed(2)+' km',stations,limits,lineMax,curves,grades,
     ...(id==='shenao'?{visElevate:true,tunnels:[[2267,2377],[4317,4419]]}:{}),
     loops,blocks,crossings,elev0:trip.stations[0][3],elevScale:1,electric,
-    cars:electric?8:4,trainLen:electric?164.3:base.trainLen,platLen:forest?83:electric?200:110,
+    cars:electric?8:4,trainLen:electric?164.3:base.trainLen,platLen:forest?83:id==='south'?240:electric?200:110,
     envs:forest?(id==='sunrise'?['dawn','clear','mist']:['clear','mist','dawn']):base.envs};
 }
 function tripContinuation(){

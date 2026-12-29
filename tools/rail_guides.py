@@ -25,12 +25,102 @@ LEADS = {
 def label(key, lang):
     return TITLES[key][list(LANG).index(lang)]
 
+GUIDE_REV = '2026122905'
+
+
+def guide_tabs(t, entries):
+    links = ''.join(f'<a href="#{anchor}">{name}</a>' for anchor, name in entries)
+    return f'<div class="guide-index" role="navigation" aria-label="{t("章節直達","Jump to section","目次")}">{links}</div>'
+
+
+def luggage_panel(t):
+    labels = [
+        ('A', t('高', 'Height', '高さ'), 76),
+        ('B', t('寬', 'Width', '幅'), 50),
+        ('C', t('深', 'Depth', '奥行'), 34)]
+    inputs = ''.join(f'<label><span>{a} · {name}</span><input type="number" min="0.1" step=".1" inputmode="decimal" value="{v}" required> cm</label>' for a,name,v in labels)
+    return f"""<div class="luggage-lab" id="measure" hidden>
+      <div class="bag-art"><svg viewBox="0 0 200 162" aria-hidden="true">
+        <g stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none">
+          <path d="M77 34V14l18-5 6 5v15" stroke-width="4"/>
+          <path d="M47 113v8M72 129v8M134 109v8" stroke-width="8" stroke-linecap="round"/>
+          <path d="M43 39l66-18 29 17v72l-66 21-29-17z" fill="#9cd3bd"/>
+          <path d="M43 39l29 17v75l-29-17z" fill="#327565"/>
+          <path d="M72 56l66-18v72l-66 21z" fill="#458f7b"/>
+          <path d="M105 34l-11-6-27 7 11 7" stroke-width="6"/>
+          <path d="M84 64v52m14-56v52m14-56v52m14-56v52" stroke="#266255" stroke-width="5" stroke-linecap="round"/>
+          <path d="M43 70l29 17 66-18v13l-66 18-29-17z" fill="#ffb141"/>
+          <path d="M92 72l11 4-1 12-11-4z" fill="#fff"/>
+          <path d="M32 10v127m-5-127h10m-10 127h10M79 145l64-20m-66 15 4 10m60-30 4 10M116 10l33 19m-37-14 7-9m26 28 7-9"/>
+        </g>
+        <g font-size="15" font-weight="800" fill="currentColor"><text x="11" y="76">A</text><text x="112" y="153">B</text><text x="150" y="15">C</text></g>
+      </svg><strong id="size-total"></strong><small>A + B + C</small></div>
+      <div class="bag-controls">
+        <h3>{t('行李箱要預約嗎？','Does my suitcase need a reservation?','この荷物は予約が必要？')}</h3>
+        <p>{t('以一人只帶一只一般行李箱試算。請量外尺寸，包含輪子和把手。','Check one ordinary suitcase for one passenger. Measure the outside, including wheels and handles.','1人につき一般のスーツケース1個で試算。車輪と持ち手を含む外寸を入力してください。')}</p>
+        <div class="bag-values">{inputs}
+          <label><span>{t('重量','Weight','重さ')}</span><input type="number" min=".1" step=".1" inputmode="decimal" value="20" required> kg</label>
+        </div>
+        <div class="samples"><span>{t('試算範例','Examples','入力例')}</span>
+          <button type="button" data-size="76,50,34,20">160 cm</button>
+          <button type="button" data-size="82,53,35,24">170 cm</button>
+          <button type="button" id="bag-clear">{t('清空','Clear','クリア')}</button>
+        </div>
+      </div>
+      <div class="bag-results" role="status" aria-atomic="true">
+        <div data-area="tw"><b>{t('台灣高鐵','Taiwan High Speed Rail','台湾高鉄')}</b><p id="bag-tw"></p></div>
+        <div data-area="jp"><b>{t('東海道、山陽、九州新幹線','Tokaido, Sanyo & Kyushu Shinkansen','東海道・山陽・九州新幹線')}</b><p id="bag-jp"></p></div>
+      </div>
+    </div>"""
+
+
+def job_panel(t):
+    return f"""<section class="role-round" id="role-round" hidden>
+      <div class="round-head"><h2>{t('這一班，誰來處理？','Who handles this?','この場面は誰の仕事？')}</h2><b id="round-no"></b></div>
+      <p id="role-prompt" tabindex="-1"></p>
+      <div id="role-answers"></div>
+      <div class="round-check"><p role="status" id="role-feedback"></p>
+      <button id="role-next" type="button" hidden>{t('下一題','Next','次の問題')}</button></div>
+    </section>"""
+
+
+def xp_panel(t):
+    return f"""<div class="rank-preview" hidden>
+      <div class="rank-line"><b id="driver-rank"></b><span id="driver-xp"></span></div>
+      <progress max="1" value="0" aria-label="{t('目前職級進度','Progress in current rank','現在のランクの進捗')}"></progress>
+      <p id="driver-gap"></p>
+      <h3>{t('下一班能升級嗎？','Can the next run earn a promotion?','次の乗務で昇格できる？')}</h3>
+      <div class="xp-settings">
+        <label>{t('假設得分','Score','想定スコア')}<input id="xp-score" type="number" step="1" value="800" inputmode="numeric" required></label>
+        <label>{t('難度','Difficulty','難易度')}<select id="xp-mode">
+          <option value="1">{t('新手／一般','Beginner / Normal','初級・通常')}</option>
+          <option value="1.3">{t('專業','Pro','上級')}</option></select></label>
+        <label>{t('新拿的任務星','New mission stars','新しく獲得する星')}<select id="xp-stars"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+      </div>
+      <p role="status" id="xp-result"></p>
+      <small>{t('從這台裝置讀取遊戲進度。試算不會改動紀錄。','Uses game progress on this device. Estimates do not affect your log.','この端末のゲーム記録から試算します。記録は変更されません。')}</small>
+    </div>"""
+
+
+def precision_panel(t):
+    return f"""<div class="stop-trial" hidden>
+      <div><b>{t('百公尺停準練習','100 m stopping drill','100 m 定位置停止練習')}</b>
+      <p>{t('以 40 km/h 進站，先滑行，再試著用 B2 停在白線前後 1 公尺內。','Start at 40 km/h. Coast, then use B2 to stop within one metre of the white line.','時速40 kmで進入。惰行からB2に切り替え、白線の前後1 m以内に止めましょう。')}</p></div>
+      <button id="trial-go" type="button">{t('開始進站','Start approach','進入開始')}</button>
+      <div class="stop-rail" aria-hidden="true"><i></i><b></b></div>
+      <div id="trial-metrics"><b id="trial-distance">100.0 m</b><span id="brake-range"></span></div>
+      <p id="trial-result" role="status"></p>
+    </div>"""
+
+
 def guide_body(key, t, routes):
     def card(title, body, *sources):
         links = ''.join(f'<a href="{escape(url)}">{name}</a>' for name,url in sources)
         return f'<article><h3>{title}</h3><p>{body}</p><div class="refs">{links}</div></article>'
     def pair(i, heading, left, right):
-        return f'<section><h2><span>{i:02}</span>{heading}</h2><div class="pair">{left}{right}</div></section>'
+        attrs=f' id="topic-{i}"' if key in ('etiquette','careers') else ''
+        addition=luggage_panel(t) if key=='etiquette' and i==3 else ''
+        return f'<section{attrs}><h2><span>{i:02}</span>{heading}</h2>{addition}<div class="pair">{left}{right}</div></section>'
 
     if key == 'privacy':
         policy=t('https://sectools.tw/privacy-policy','https://sectools.tw/en/privacy-policy','https://sectools.tw/privacy-policy')
@@ -85,7 +175,12 @@ def guide_body(key, t, routes):
         <div class="refs"><a href="{repo}" rel="noreferrer">{t('查看現有問題','Browse issues','既存の報告を見る')}</a></div></aside></section>
         <script defer src="/js/feedback.js?v=1"></script>"""
     if key == 'etiquette':
-        return pair(1,t('在捷運上喝水','Water on the metro','地下鉄での水分補給'),
+        jump=guide_tabs(t,[('topic-1',t('飲食','Food & drink','飲食')),('topic-2',t('手機','Phones','携帯電話')),('topic-3',t('行李試算','Luggage check','荷物の判定')),('topic-4',t('月台','Platform','ホーム'))])
+        picker=f"""<div class="country-filter" role="group" aria-label="{t('地區','Region','地域')}" hidden>
+            <button data-area="all" aria-pressed="true">{t('台日比較','Compare','比較')}</button>
+            <button data-area="tw" aria-pressed="false">{t('台灣','Taiwan','台湾')}</button>
+            <button data-area="jp" aria-pressed="false">{t('日本','Japan','日本')}</button></div>"""
+        return jump+picker+pair(1,t('在捷運上喝水','Water on the metro','地下鉄での水分補給'),
           card(t('台北捷運、桃捷 · 規定','Taipei & Taoyuan Metro · Rule','台北・桃園メトロ ｜ 規則'),
                t('進入禁止飲食區前先喝完水。台北捷運黃線內連喝水、嚼口香糖也禁止，若因身體不適需要協助，請找站務人員。機捷也有禁飲食區，請看現場標示。','Finish your drink before the no-food zone. Even water and gum are prohibited inside the yellow boundary on Taipei Metro. Ask staff if you feel unwell. Check the signs on Taoyuan Airport MRT too.','台北では黄色い線の内側は水やガムも禁止。体調が悪い場合は駅員に相談を。桃園空港線にも飲食禁止エリアがあるので表示を確認しましょう。'),
                ('台北捷運','https://www.metro.taipei/News_Content.aspx?n=30CCEFD2A45592BF&s=778D785AFF4C4044'),('桃園捷運','https://www.tymetro.com.tw/tymetro-new/tw/_pages/travel-guide/notice.html')),
@@ -102,8 +197,8 @@ def guide_body(key, t, routes):
                t('單件最長邊不超過 150 公分，長寬高合計不超過 220 公分。每位旅客攜帶的行李總重上限為 40 公斤。','Each piece must measure at most 150 cm on its longest side and 220 cm across all three dimensions combined. Total weight per person is limited to 40 kg.','1個につき最長辺150cm以内、3辺の合計220cm以内。1人あたりの合計重量は40kgまでです。'),
                ('台灣高鐵','https://www.thsrc.com.tw/ArticleContent/2f73bfbb-d9bb-400e-b806-f6c5ba539368')),
           card(t('東海道、山陽、九州新幹線 · 預約','Tokaido, Sanyo & Kyushu Shinkansen · Reservations','東海道・山陽・九州新幹線 ｜ 予約'),
-               t('一般行李箱三邊合計超過 160 至 250 公分，先訂附特大行李空間的座位。超過 250 公分不能攜帶。嬰兒車等另有規定。','For a suitcase over 160 cm and up to 250 cm in combined dimensions, book a seat with oversized baggage space. Above 250 cm is not allowed. Strollers have separate rules.','3辺合計が160cmを超え250cm以下の一般の荷物は特大荷物スペース付き座席などを予約。250cmを超えるものは持ち込めません。ベビーカーなどは別扱いです。'),
-               ('JR Central','https://global.jr-central.co.jp/en/info/oversized-baggage/'))) + pair(4,t('月台與車門','On the platform','ホームと乗降口'),
+               t('一般行李每人最多兩件，每件限重 30 公斤、最長邊 200 公分、三邊合計 250 公分。行李箱三邊合計超過 160 公分要先訂附特大行李空間的座位。嬰兒車等另有規定。','Up to two ordinary bags per person. Each can weigh up to 30 kg and measure up to 200 cm on the longest side and 250 cm in total. For a suitcase over 160 cm combined, reserve a seat with oversized baggage space. Strollers have separate rules.','通常の荷物は1人2個まで。1個につき30kg以内、最長辺200cm以内、3辺合計250cm以内です。3辺合計が160cmを超えるスーツケースは特大荷物スペース付き座席などを予約してください。ベビーカーなどは別扱いです。'),
+               ('JR Central','https://global.jr-central.co.jp/en/info/oversized-baggage/index.html'))) + pair(4,t('月台與車門','On the platform','ホームと乗降口'),
           card(t('台北捷運 · 先下後上','Taipei Metro · Let people off first','台北メトロ ｜ 降車優先'),
                t('依月台排隊線候車，空出下車動線。看到有需要的人請主動讓座，別只從外表判斷。','Queue beside the doors and leave room to exit. Offer your seat when someone needs it. Some needs are invisible.','整列位置で待ち、降りる人の通り道を空けましょう。外見だけで判断せず、必要な人に席を譲りましょう。'),
                ('台北捷運','https://web.metro.taipei/QRCode/TaipeiMetroGuides/TaipeiMetroGuide_Chinese.pdf?t=20211009#page=1')),
@@ -133,13 +228,15 @@ def guide_body(key, t, routes):
                t('JR 東日本 2006 年的品川站資料列出駅長、副駅長、助役等職稱。這是當時單一車站的例子。日本各公司招募分類、訓練及晉升辦法各異，應查當期簡章。','A 2006 JR East profile of Shinagawa mentions stationmaster, deputy stationmaster and assistant stationmaster. Titles and career paths vary by company and period. Check current vacancies for requirements.','JR東日本の2006年の資料には品川駅の駅長、副駅長、助役が登場します。当時の一例です。職種や昇進の仕組みは会社によって異なるので、最新の募集要項を確認しましょう。'),
                ('品川 2006','https://www.jreast.co.jp/eco/pdf/pdf_2006/p32.pdf#page=1'),('JR東日本 FAQ','https://recruit.jreast.co.jp/faq/')))
         names = t(['見習司機員','司機員','資深司機員','主任司機員','傳奇司機員'],['Trainee','Driver','Senior driver','Chief driver','Legendary driver'],['見習い運転士','運転士','ベテラン運転士','主任運転士','伝説の運転士'])
-        ranks=''.join(f'<li><small>Lv. {i+1}</small><b>{n}</b>{x:,} XP</li>' for i,(n,x) in enumerate(zip(names,(0,1500,5000,12000,25000))))
-        return jobs+f"""<section class="ranks"><h2><span>03</span>{t('遊戲限定 · 司機手帳','In the simulator · Driver log','ゲーム限定 ｜ 運転士手帳')}</h2>
-        <p>{t('完成正式班次至少獲得 20 XP，專業模式以得分的 1.3 倍計算，每顆任務新星另加 60 XP。單站練習與觀光不計。下列稱號只用來記錄遊戲進度，與現實職等、證照無關。','Earn at least 20 XP per scored run. Pro multiplies the score by 1.3. Each new mission star adds 60 XP. Practice and sightseeing do not count. These titles have no professional or licensing status.','本運転は最低20 XP。プロは得点の1.3倍で計算し、ミッションの新しい星1つにつき60 XPを加算。練習と観光は対象外です。称号はゲームの進行専用で、実際の職階や免許とは無関係です。')}</p><ol>{ranks}</ol></section>"""
+        ranks=''.join(f'<li data-xp="{x}"><small>Lv. {i+1}</small><b>{n}</b>{x:,} XP</li>' for i,(n,x) in enumerate(zip(names,(0,1500,5000,12000,25000))))
+        jump=guide_tabs(t,[('role-round',t('職務測驗','Job quiz','仕事クイズ')),('topic-1',t('台灣','Taiwan','台湾')),('topic-2',t('日本','Japan','日本')),('ranks',t('遊戲升級試算','Rank calculator','ランク試算'))])
+        return jump+job_panel(t)+jobs+f"""<section class="ranks" id="ranks"><h2><span>03</span>{t('遊戲限定 · 司機手帳','In the simulator · Driver log','ゲーム限定 ｜ 運転士手帳')}</h2>
+        <p>{t('完成正式班次至少獲得 20 XP，專業模式以得分的 1.3 倍計算，每顆任務新星另加 60 XP。單站練習與觀光不計。下列稱號只用來記錄遊戲進度，與現實職等、證照無關。','Earn at least 20 XP per scored run. Pro multiplies the score by 1.3. Each new mission star adds 60 XP. Practice and sightseeing do not count. These titles have no professional or licensing status.','本運転は最低20 XP。プロは得点の1.3倍で計算し、ミッションの新しい星1つにつき60 XPを加算。練習と観光は対象外です。称号はゲームの進行専用で、実際の職階や免許とは無関係です。')}</p>{xp_panel(t)}<ol>{ranks}</ol></section>"""
 
     ticks = ''.join(f'<path d="M140 21v{13 if v%20==0 else 6}" transform="rotate({2*v-120} 140 140)"/>' for v in range(0,121,5))
     nums = ''.join(f'<text transform="rotate({2*v-120} 140 140) translate(140 52) rotate({120-2*v})">{v}</text>' for v in range(0,121,20))
     cab = f"""<section class="desk">
+      {precision_panel(t)}
       <div class="meter" role="meter" aria-label="{t('車速','Speed','速度')} (km/h)" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0">
       <svg viewBox="0 0 280 280" aria-hidden="true">
       <circle cx="140" cy="140" r="137" stroke="#0d1923" stroke-width="3" fill="url(#cab-metal)"/>
@@ -154,7 +251,7 @@ def guide_body(key, t, routes):
       <input type="range" min="-8" max="5" value="0" id="handle">
       <div class="switches"><button data-step="-1">{t('煞車','Brake','制動')} −</button><button data-step="0">N</button><button data-step="1">{t('動力','Power','力行')} +</button></div>
       <button type="button" id="eb">EB · {t('緊急煞車','Emergency brake','非常ブレーキ')}</button>
-      <p id="readout" role="status"></p></div></section><script defer src="/js/rail-guides.js?v=2"></script>"""
+      <p id="readout" role="status"></p></div></section>"""
     return cab_guide.atlas(t)+cab+cab_guide.references(t)
 
 def generate(root,site,route_text):
@@ -175,7 +272,9 @@ def generate(root,site,route_text):
             if key=='cab':
                 photo=site+'/art/cab-guide.webp'
                 intro=f'<a class="depart" href="#practice">{t("操作練習","Try the controls","運転体験")}</a>'
-                extra='<link rel="stylesheet" href="/css/cab-guide.css?v=1">'
+                extra=f'<link rel="stylesheet" href="/css/cab-guide.css?v={GUIDE_REV}">'
+            if key in ('cab','etiquette','careers'):
+                extra += f'<script defer src="/js/rail-guides.js?v={GUIDE_REV}"></script>'
             nav=''
             for k in TITLES:
                 current=' aria-current="page"' if k==key else ''
@@ -192,9 +291,9 @@ def generate(root,site,route_text):
 <link rel="canonical" href="{url}">{tags}
 <meta property="og:url" content="{url}"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
 <meta property="og:image" content="{photo}"><meta property="og:type" content="article"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v=1">{extra}
+<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v={GUIDE_REV}">{extra}
 <script defer src="/js/locale.js"></script><script type="application/ld+json">{schema}</script></head>
-<body><header><a class="brand" href="{home}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>{heading}</a>{switch(lang,p)}</header>
+<body data-guide="{key}"><header><a class="brand" href="{home}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>{heading}</a>{switch(lang,p)}</header>
 <nav>{nav}</nav>
 <main><div class="intro"><div><b>RAIL GUIDE　/　0{i+1}</b><h1>{title}</h1><p>{desc}</p></div>{intro}</div>
 {guide_body(key,t,route_text[lang])}

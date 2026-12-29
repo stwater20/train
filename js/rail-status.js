@@ -4,6 +4,7 @@
   const API='https://rail-api.sectools.tw/status';
   const names={site:'網站與即時地圖',delay:'臺鐵車次動態',arrivals:'北捷進站看板',traDay:'臺鐵每日時刻表',thsrDay:'高鐵每日時刻表',tra:'臺鐵營運公告',thsr:'高鐵營運公告',trtc:'北捷營運公告'};
   const operators={tra:'臺鐵',thsr:'台灣高鐵',trtc:'台北捷運'};
+  const official={tra:'https://www.railway.gov.tw/',thsr:'https://www.thsrc.com.tw/',trtc:'https://www.metro.taipei/'};
   const freshness={delay:5,arrivals:3,traDay:120,thsrDay:120,site:45};
   const labels={ok:'讀取正常',stale:'更新延遲',invalid:'格式異常',limit:'流量受限',down:'暫時無法讀取',empty:'暫無班次',unknown:'待更新'};
   const html=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -13,12 +14,14 @@
   const when=t=>t?dt(t).slice(5,16).replace('T',' ').replace('-','/'):'尚未取得';
   const recent={}, limit=new Map();
   let rows={},checked=0,offline=false,tab='rail',busy=false,usage,cooldown=0,unlockTimer;
-  const blocked=id=>Math.max(limit.get(id)||0,cooldown)>Date.now();
+  const availableAt=id=>Math.max(limit.get(id)||0,cooldown);
+  const blocked=id=>availableAt(id)>Date.now();
   const now=id=>rows[id]?.now;
+  const expires=(id,t)=>t+(freshness[id]||60)*60000;
   function state(id) {
     const s=now(id);
-    if (!s || (offline && !recent[id]) || Date.now()-s.at>(freshness[id]||60)*60000) return 'unknown';
-    if (s.state==='ok' && (id==='delay'||id==='arrivals') && (!s.timeAt||Date.now()-s.timeAt>freshness[id]*60000)) return 'stale';
+    if (!s || (offline && !recent[id]) || Date.now()>=expires(id,s.at)) return 'unknown';
+    if (s.state==='ok' && (id==='delay'||id==='arrivals') && (!s.timeAt||Date.now()>=expires(id,s.timeAt))) return 'stale';
     if (s.state==='ok' && id.endsWith('Day') && s.date!==day(Date.now())) return 'stale';
     return s.state;
   }
@@ -32,9 +35,10 @@
   }
   function inspect(id) {
     const s=now(id);
-    const disabled=blocked(id);
+    const disabled=id!=='site'&&blocked(id);
     const stale=state(id)==='unknown'&&s;
-    return '<div class="inspect"><span><b>'+names[id]+'</b> · '+(stale?'先前紀錄':labels[state(id)])+'<small>檢查 '+when(s?.at)+(s?.timeAt?'　來源 '+when(s.timeAt):'')+'</small></span>'+
+    const retry=disabled?'<small data-original class="retry">'+local('可再查時間','Retry at','再照会可能時刻')+' '+when(availableAt(id))+':'+dt(availableAt(id)).slice(17,19)+'</small>':'';
+    return '<div class="inspect"><span><b>'+names[id]+'</b> · '+(stale?'先前紀錄':labels[state(id)])+'<small>檢查 '+when(s?.at)+(s?.timeAt?'　來源 '+when(s.timeAt):'')+'</small>'+retry+'</span>'+
       (id==='site'?'':'<button class="load" data-id="'+id+'" '+(disabled?'disabled':'')+'>'+(disabled?'稍後再查':'查最新')+'</button>')+'</div>';
   }
   const icon=(k)=>'<svg aria-hidden="true" class="train '+k+'" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+
@@ -43,26 +47,43 @@
     const s=now(id), d=now('delay'), m=now('arrivals');
     const [kind,text]=railState(id);
     let line=kind==='grey'?'尚無近期公告資料':'最近檢查 '+when(s.at);
-    let info='';
+    let info='',stamp='';
+    const source={tra:'delay',trtc:'arrivals',thsr:'thsrDay'}[id];
+    const feed=state(source);
+    const reported=now(source)?.timeAt;
+    if(id!=='thsr'&&reported){
+      stamp=' <time data-original datetime="'+new Date(reported).toISOString()+'">'+
+        (feed==='ok'?local('資料時間','As of','データ時刻'):local('上次回報','Last report','最終報告'))+' '+
+        (day(reported)===day(Date.now())?when(reported).slice(-5):when(reported))+'</time>';
+    }
     if(kind==='amber') info=s.notices.map(x=>'<p class="advice">'+html(x)+'</p>').join('');
     if(id==='tra') {
       if(state('delay')==='ok') {
         line=d.total+' 班有回報，'+d.late+' 班晚 3 分以上';
         info+='<h3>臺鐵誤點較多的車次</h3><p>'+d.major+' 班晚 10 分鐘以上，點車次可追蹤。</p>'+
           d.top.map(t=>'<a class="late" href="/live/#tra-'+encodeURIComponent(t.no)+'"><b>'+html(t.no)+' 次</b><span>'+html(t.station)+'</span><strong>晚 '+t.min+' 分</strong></a>').join('');
-      } else line='誤點資料'+labels[state('delay')];
+      } else line=feed==='empty'?local('暫無車次回報','No train reports','列車情報なし'):
+        local('暫無最新誤點資料','Delay updates unavailable','最新の遅延情報なし');
       info+=inspect('delay');
     } else if(id==='trtc') {
       if(state('arrivals')==='ok') {
         const lines=Object.entries(m.counts);
         line=lines.length+' 條路線，'+m.total+' 筆進站預報';
         info+='<div class="lines">'+lines.map(([n,count])=>'<span>'+html(n)+' '+count+' 筆</span>').join('')+'</div>';
-      } else line='進站資料'+labels[state('arrivals')];
+      } else line=feed==='empty'?local('暫無進站班次','No arrivals','到着予定なし'):
+        local('暫無最新進站預報','Arrival updates unavailable','最新の到着予測なし');
       info+=inspect('arrivals');
     } else {
-      info+='<p>高鐵提供全線公告與時刻表，無逐班即時誤點資料。</p><a class="jump" href="/live/route/">查詢高鐵班次與票價</a>';
+      info+='<p>高鐵提供全線公告與時刻表，無逐班即時誤點資料。</p>';
     }
-    return '<details id="op-'+id+'"><summary>'+icon(id)+'<span class="name">'+operators[id]+'<small>'+line+'</small></span>'+tag(kind,text)+arrow+'</summary><div class="inside">'+info+inspect(id)+'</div></details>';
+    const action=id==='tra'&&feed==='ok'?['/delays/',local('查看全部誤點','All delays','遅延一覧')]:
+      id==='trtc'?['/metro/',local('查捷運路線','Metro routes','地下鉄路線')]:
+      ['/live/route/',local('查詢班次與票價','Timetables & fares','時刻・運賃検索')];
+    const guide='<div class="guide">'+
+      (feed!=='ok'||kind!=='good'?'<a class="jump" href="'+official[id]+'" data-original>'+local('至官網確認','Check operator website','公式サイトで確認')+'</a>':'')+
+      '<a class="jump" href="'+action[0]+'">'+action[1]+'</a></div>';
+    const alert=feed!=='ok'&&id!=='thsr';
+    return '<details id="op-'+id+'"><summary>'+icon(id)+'<span class="name">'+operators[id]+'<small'+(alert?' class="unconfirmed" data-original':'')+'>'+line+stamp+'</small></span>'+tag(kind,text)+arrow+'</summary><div class="inside">'+guide+info+inspect(id)+'</div></details>';
   }
   function getDays(n) {
     const today=Date.now();
@@ -174,7 +195,16 @@
     if (restore) document.querySelector('#'+restore)?.focus({preventScroll:true});
     if(focus?.closest('#tdx-usage')) $('tdx-usage')?.querySelector('summary').focus({preventScroll:true});
     clearTimeout(unlockTimer);
-    const waits=[...limit.values(),cooldown].filter(t=>t>Date.now());
+    // Expire reports locally even while the next five-minute network check is pending.
+    const time=Date.now();
+    const waits=[...limit.values(),cooldown].filter(t=>t>time);
+    for(const id of Object.keys(names)){
+      const s=now(id);
+      if(!s)continue;
+      const until=expires(id,s.at);
+      if(until>time)waits.push(until);
+      if((id==='delay'||id==='arrivals')&&state(id)==='ok')waits.push(expires(id,s.timeAt));
+    }
     if(waits.length) unlockTimer=setTimeout(render,Math.min(2147483647,Math.min(...waits)-Date.now()+1));
   }
   function change(){

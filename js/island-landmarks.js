@@ -573,7 +573,7 @@ function islandLandmarks({T,scene,tex,ribbon,box,lamp,tree,shrub}){
       for(const [s,n] of [[720,21],[1700,16],[3270,25],[4820,13],[6410,17],[8320,25],[9780,16]])coast(s,n);
       for(const s of [640,2140,3560,5660,7102,9210])palms(s,-14,18);
       for(const s of [2150,4632,8210])fishingBoat(s,97,blue);
-      palms(END-413,14,14);mill(END-143,-15,0xd2a568,red,8);
+      palms(END-413,14,14);
       break;
     case 'chishang':
       silos(256,-15,3,11,0xd8cfae);mill(294,-15,brick,roof,8);

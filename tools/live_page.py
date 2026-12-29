@@ -9,7 +9,7 @@ from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122605'
 MAP_VERSION = '2026122801'
-TRACKER_VERSION = '2026122903'
+TRACKER_VERSION = '2026122905'
 MAP_NAME = '火車即時動態地圖'
 TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
 DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'
@@ -148,14 +148,14 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
     html += f'''
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/css/live-film.css?v={MAP_VERSION}">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/live-film.css?v={TRACKER_VERSION}">
 <link rel="stylesheet" href="/css/live-traffic.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-shell.css?v={TRACKER_VERSION}">
 <script defer src="/js/rail-data.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
-<script defer src="/js/live-film.js?v={MAP_VERSION}"></script>
-<script defer src="/js/live-opening.js?v={VERSION}"></script>
+<script defer src="/js/live-film.js?v={TRACKER_VERSION}"></script>
+<script defer src="/js/live-opening.js?v={TRACKER_VERSION}"></script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/js/live-photos.js?v={MAP_VERSION}"></script>
 <script type="application/json" id="busAreas">{json.dumps(AREAS, ensure_ascii=False)}</script>
@@ -171,6 +171,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <script defer src="/js/live-trends.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live.js?v={TRACKER_VERSION}"></script>
 </head><body class="live">
+{Path(__file__).with_name('live_opening.html').read_text(encoding='utf-8')}
 <header class="bar">
   <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
   <h1>{escape(h1)}</h1>
@@ -197,7 +198,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <main>
   <div id="map" aria-label="台灣鐵道路網與即時列車位置"></div>
   <canvas id="trains" aria-hidden="true"></canvas>
-  <div id="mapActions" data-skip="{non_passenger_stops(root)}" role="group" aria-label="地圖操作"></div>
+  <div id="mapActions" data-skip="{non_passenger_stops(root)}" role="group" aria-label="地圖操作"><button type="button" id="replayOpening" hidden aria-haspopup="dialog" title="重播台灣鐵道開場" aria-label="重播台灣鐵道開場"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7"/><path d="M10 8.4v7.2l5.8-3.6Z" stroke-width="1" fill="currentColor"/></svg><span>片頭</span></button></div>
   <div id="loading" class="loading" role="status">正在鋪設全台軌道…</div>
   <button id="mapRestore" hidden type="button" data-original></button>
   <p id="alerts" class="alerts" role="status" hidden></p>

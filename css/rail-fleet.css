@@ -109,3 +109,12 @@ figure img,.vehicle img,#pair img{display:block;width:100%;object-fit:cover}
 @media(max-width:360px){
  :lang(ja) .filters div{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.collection-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px 16px;margin:12px 0}
+.collection-tools button,.vehicle [data-save-model]{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 13px;border:1px solid var(--rule);border-radius:8px;font-size:15px;font-weight:600;background:var(--page);color:var(--link)}
+.collection-tools a{display:inline-flex;align-items:center;min-height:44px;font-size:15px}
+.collection-tools [aria-pressed=true],.vehicle [data-save-model][aria-pressed=true]{color:white;background:var(--action,#096b67);border-color:transparent}
+.collection-tools button:hover,.vehicle [data-save-model]:hover{border-color:currentColor}
+.vehicle{position:relative}
+.vehicle [data-save-model]{position:absolute;right:9px;top:9px;box-shadow:0 2px 9px #13283733}
+[data-save-model]::before{content:"";width:11px;height:14px;background:currentColor;clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%,0 0,15% 11%,15% 81%,50% 60%,85% 81%,85% 11%,15% 11%)}
+[data-save-model][aria-pressed=true]::before{clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%)}
