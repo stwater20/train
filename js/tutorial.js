@@ -74,8 +74,8 @@ function buildTut(){
   {title:L('新手教學完成 🎉','Tutorial complete 🎉','チュートリアル完了 🎉'), hi:[],
    text: ROUTE.key==='shinkansen' ? L('抵達品川。這趟練習了看車內 ATC 限速和長編組的定點停車。','At Shinagawa you have practised cab ATC and precision stopping with a long train.','品川に到着。車内のATC表示と長編成の定位置停止を練習しました。')
         : ROUTE.key==='haneda' ? L('離開糀谷後注意下坡，進入機場後先停第三航廈，再到第一、第二航廈。','Watch the descent after Kōjiya. Serve Terminal 3 before Terminals 1 and 2.','糀谷から先は下り坂です。第3ターミナルの次が第1・第2ターミナルです。')
-        : ROUTE.key==='keikyu' ? L(`接下來自己開到<b>${sEnd}</b>換手吧。北品川一帶是地面區間、平交道很多；鮫洲停車時會等快特從右邊超車。想複習隨時按 <kbd>?</kbd>。`,
-                `Drive on to <b>${sEnd}</b>, where your shift hands over. Around Kita-shinagawa you run at street level over many level crossings, and at Samezu you wait while an express overtakes on the right. Press <kbd>?</kbd> any time for the handbook.`,
+        : ROUTE.key==='keikyu' ? L(`接下來自己開到<b>${sEnd}</b>換手吧。北品川一帶是地面區間、平交道很多；鮫洲停車時會等快特從左邊超車。想複習隨時按 <kbd>?</kbd>。`,
+                `Drive on to <b>${sEnd}</b>, where your shift hands over. Around Kita-shinagawa you run at street level over many level crossings, and at Samezu you wait while an express overtakes on the left. Press <kbd>?</kbd> any time for the handbook.`,
                 `このまま<b>${sEnd}</b>まで運転して交代です。北品川付近は地上区間で踏切が多く、鮫洲では快特の通過待ちをします。<kbd>?</kbd> でいつでも操作説明を。`)
         : ROUTE.key==='airport' ? L(`接下來自己開到<b>${sEnd}</b>換手吧。林口台地往下是長下坡，放 N 也會加速，要提早拉煞車控速；最後一段進隧道限速 60。想複習隨時按 <kbd>?</kbd>。`,
                 `Drive on to <b>${sEnd}</b>, where your shift hands over. The long descent off the Linkou plateau speeds you up even in N, so brake early to hold your speed; it's 60 km/h into the final tunnel. Press <kbd>?</kbd> any time to review.`,

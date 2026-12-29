@@ -28,7 +28,7 @@ async function scenery(browser,style,size){
     return [ROUTE.key,STYLE,S.phase,!!R3,!!R3x.valleyArt,R3.meets.length];
   }),['pingxi',style,'run',true,true,1]);
   // 三貂嶺河谷、隧道內、瀑布、十分老街、會車、三坑溪橋、菁桐。
-  const views=[[20,0],[1100,0],[1700,1],[2250,0],[4600,0],[5250,-1],[6000,0],[6330,0],[11300,1],[12860,-1]];
+  const views=[[20,0],[1100,0],[1700,1],[2250,0],[4660,1],[4920,-1],[5250,-1],[6000,0],[6330,0],[11170,-1],[11300,1],[12835,1],[12870,-1]];
   for(const env of ['morning','night','rain','mist'])for(const [pos,side] of views){
     const seen=await page.evaluate(([pos,side,env])=>{
       if(ENV.key!==env)setEnv(env);
@@ -43,8 +43,17 @@ async function scenery(browser,style,size){
     assert.equal(seen.lost,false);
     assert.ok(seen.colors>(pos===1100?8:20),'Blank scene at '+where+': '+seen.colors);
     assert.equal(seen.rain,env==='rain'&&pos!==1100,'Rain at '+where);
-    assert.equal(seen.lanterns,env!=='rain'&&(pos>=5000&&pos<=6330||pos>11000),'Lanterns at '+where);
+    // 十分最東側放燈點約 5900 m，天燈可見半徑 1300 m。
+    assert.equal(seen.lanterns,env!=='rain'&&(pos>=4660&&pos<=6330||pos>11000),'Lanterns at '+where);
   }
+  // 觀瀑吊橋沿鐵路，其餘兩座跨河。檢查橋面和軌道的相對方向。
+  const spans=await page.evaluate(()=>[4927.5,5236,6293].map(s=>{
+    const bridge=R3.scene.getObjectByName('footbridge-'+s);
+    const f=fr(s),x=new THREE.Vector3(1,0,0).applyQuaternion(bridge.quaternion);
+    return [Math.abs(x.x*f.dx+x.z*f.dz)>.98,
+      Math.round((bridge.position.x-f.x)*f.rx+(bridge.position.z-f.z)*f.rz)];
+  }));
+  assert.deepEqual(spans,[[true,-11],[false,-55],[false,-96]]);
   // 樹、房屋和山坡都不能擋住軌道。
   const blocked=await page.evaluate(()=>{
     setPassenger(false,0);

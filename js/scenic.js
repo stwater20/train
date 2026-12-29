@@ -398,6 +398,10 @@ const scenic=(()=>{
       // over the tracks on tightly built streets instead of inside a tower.
       if(SHENAO&&S.pos>4440){
         lat=20;advance=15;behind=11;height=15;aim=6;
+      }else if(PINGXI){
+        // Stay clear of the wooded banks. Both decks share the frame at Shifen.
+        const crossing=smooth(4810,4890,S.pos)*(1-smooth(4970,5050,S.pos));
+        lat=3+crossing*5;advance=24;behind=12;height=16+crossing*3;aim=1.6;
       }else if(ROUTE.mountain){
         lat=6;advance=20;behind=16;height=16;aim=3;
       }else if(JP){
@@ -451,7 +455,9 @@ const scenic=(()=>{
     hualien:[[9220,9510,1],[9510,9950,7],[12350,12850,2]],
     alishan:[[1340,1540,3],[3010,3200,1]],
     tamsui:[[2700,2770,1],[2770,3050,2,3045,-491,13],[3050,3310,2],[4200,4500,2]],
-    pingxi:[[4580,4880,3],[5660,6040,1],[6100,6370,2]],
+    pingxi:[[4580,4730,3,4690,60,31],[4730,4860,1],[4860,4950,7],[4950,5000,2],
+      [5660,6020,1],[6020,6110,3],[6110,6220,1],[6220,6325,2,6293,-51,elevAt(6293)+3.2],
+      [11117,11182,2,11172,-10,elevAt(11172)+3.2],[11292,11356,7],[12796,12848,3,12852,19,elevAt(12852)+9],[12848,12887,2,12872,-10,elevAt(12872)+3.2]],
     airport:[[2960,3440,2],[4180,4560,1]],
     thsr:[[38000,39400,3],[97000,98750,2],[218000,219700,3],[271000,272800,2]]
   })[ROUTE.key]||[];
@@ -467,7 +473,8 @@ const scenic=(()=>{
     const station=STATIONS.reduce((a,b)=>Math.abs(a.pos-S.pos)<Math.abs(b.pos-S.pos)?a:b);
     let shot=mode||rhythm(atStation,underground);
     const still=quiet();
-    const take=!shot&&!still&&!underground&&!hooks.replay&&(!atStation||SHENAO&&S.pos>4545&&!S.doors)&&
+    const approach=!S.doors&&(SHENAO&&S.pos>4545||PINGXI&&S.v>1);
+    const take=!shot&&!still&&!underground&&!hooks.replay&&(!atStation||approach)&&
       takes.find(([a,b])=>S.pos>=a&&S.pos<b);
     if(take)shot=take[2];
     if(!shot&&!still){

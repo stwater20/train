@@ -15,6 +15,7 @@ const TOUR_POI={
     [780,'R',L('三貂嶺瀑布群','Sandiaoling waterfalls','三貂嶺の滝めぐり'),L('步道從這附近上山，沿線有合谷、摩天和枇杷洞三座瀑布。','The trail climbs from near here past the Hegu, Motian and Pipa Cave falls.','この付近から合谷・摩天・枇杷洞の三つの滝を巡る遊歩道が延びています。')],
     [2300,'F',L('隧道與鐵橋','Tunnel and bridge','トンネルと鉄橋'),L('列車過橋後馬上鑽進隧道。這一段彎道最急，圖資量到的半徑約 81 公尺。','The line crosses a bridge straight into a tunnel. The tightest bend here measures about 81 m in radius on the map data.','橋を渡るとすぐトンネル。この先が最も急なカーブで、地図データ上の半径は約81 mです。')],
     [4740,'R',L('十分瀑布','Shifen Waterfall','十分瀑布'),L('基隆河在右側岩層落下，形成寬闊的簾幕式瀑布。','On the right the Keelung River drops over a rock ledge in a broad curtain.','右手では基隆河が岩棚を越え、幅広いカーテン状の滝になっています。')],
+    [4920,'L',L('觀瀑吊橋','Guanpu Suspension Bridge','観瀑吊橋'),L('看左邊，吊橋和我們的鐵橋並排跨過河谷。','On the left, the footbridge crosses the valley alongside our train.','左側には鉄橋と並んで谷を渡る吊り橋が見えます。')],
     [5010,'R',L('眼鏡洞瀑布','Yanjing Cave Waterfall','眼鏡洞瀑布'),L('瀑布後方有兩個並排的岩洞，看起來像一副眼鏡。','Two hollows side by side behind the falls look like a pair of glasses.','滝の裏に並ぶ二つのくぼみが眼鏡のように見えます。')],
     [5870,'F',L('十分老街','Shifen Old Street','十分老街'),L('鐵軌從兩排店家中間穿過。遊客常在這裡放天燈，列車進站前要慢行並鳴笛。','The track runs between two rows of shops where visitors release sky lanterns. Trains slow down and sound the horn.','線路は商店の間を通り抜けます。天灯を上げる観光客が多く、列車は警笛を鳴らして徐行します。')],
     [6270,'L',L('靜安吊橋','Jing’an Suspension Bridge','静安吊橋'),L('十分車站旁的人行吊橋，早年用來運煤。','This footbridge beside Shifen Station once carried coal.','十分駅のそばの歩行者用吊橋。かつては石炭を運んでいました。')],
@@ -96,7 +97,7 @@ const TOUR_POI={
     [650,'L',L('品川宿','Shinagawa-juku','品川宿'),L('東海道第一個宿場，北品川一帶還留著老街的氣氛。','The first post town on the Tōkaidō — Kita-shinagawa still has an old-street feel.','東海道の最初の宿場。北品川には今も旧街道の雰囲気が残ります。')],
     [1170,'R',L('品川神社','Shinagawa Shrine','品川神社'),L('新馬場旁的神社，有石造鳥居和長長的石階。','A shrine by Shimbamba with a stone torii and a long flight of steps.','新馬場のそばの神社。石の鳥居と長い石段があります。')],
     [1440,'F',L('目黑川','Meguro River','目黒川'),L('目黑川在這附近流入東京灣。','The Meguro River meets Tokyo Bay near here.','目黒川はこの近くで東京湾に注ぎます。')],
-    [2800,'R',L('鮫洲的待避','Overtake at Samezu','鮫洲の待避'),L('普通車在這裡等紅色快特從旁邊呼嘯而過。','Locals wait here while red limited expresses roar past.','普通列車はここで赤い快特の通過を待ちます。')],
+    [2800,'L',L('鮫洲的待避','Overtake at Samezu','鮫洲の待避'),L('普通車在這裡等紅色快特從旁邊呼嘯而過。','Locals wait here while red limited expresses roar past.','普通列車はここで赤い快特の通過を待ちます。')],
     [3530,'R',L('濱川砲台遺址','Hamagawa Battery','浜川砲台跡'),L('幕末為了防禦黑船而建的砲台，現在有大砲複製品。','A battery built to face Perry’s Black Ships, now with a replica cannon.','黒船に備えて築かれた砲台。大砲のレプリカがあります。')],
   ],
 };

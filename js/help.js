@@ -81,7 +81,7 @@ const HELP_EN=`<div class="helphead"><div><p class="eyebrow">Driver's handbook</
 <section><h3>Keikyū Main Line</h3>
   <ul>
     <li>Shinagawa to Tachiaigawa. Shinagawa is elevated, followed by a sharp 45 km/h curve; the line then drops to street level past the Kita-shinagawa level crossings and climbs back onto the viaduct.</li>
-    <li>Only locals stop at Samezu, where you wait while a red limited express overtakes on your right. Unlock the 2100 “singing train”, whose inverter plays a scale as it pulls away.</li>
+    <li>Only locals stop at Samezu, where you wait while a red limited express overtakes on your left. Unlock the 2100 “singing train”, whose inverter plays a scale as it pulls away.</li>
   </ul></section>
 <section><h3>JR Keiyō Line</h3>
   <ul>
@@ -186,7 +186,7 @@ const HELP_JA=`<div class="helphead"><div><p class="eyebrow">運転士ハンド�
 <section><h3>京急本線</h3>
   <ul>
     <li>品川から立会川へ。高架の品川を出るとすぐ急カーブ（45 km/h）、地上に下りて北品川の踏切を抜け、再び高架へ。</li>
-    <li>鮫洲は普通列車のみ停車。停車中に赤い快特が右側を追い抜きます。2100形「歌う電車」を解除すると、発車時にインバータが音階を奏でます。</li>
+    <li>鮫洲は普通列車のみ停車。停車中に赤い快特が左側を追い抜きます。2100形「歌う電車」を解除すると、発車時にインバータが音階を奏でます。</li>
   </ul></section>
 <section><h3>JR京葉線</h3>
   <ul>

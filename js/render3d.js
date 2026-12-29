@@ -1278,6 +1278,7 @@ function init3D(buildArt,fleet){
   }
   STATIONS.forEach((st,i)=>{
     const stationStart=scene.children.length;
+    const specific=SHENAO||(PINGXI&&valleyArt&&i>=STATIONS.length-2);
     const a=platformEntry(st), b=platformEnd(st), IS=st.plat==='I', right=platformRight(st), m=v=>right?-v:v, rr=right?Math.PI:0;
     // 停車位置牌：數字是這班車的輛數
     const sm=new T.Group(); sm.add(postMesh(1.3,0.035,M.white)); const smb=board(0.55,0.55,0.04,stopMap); stopBoards.push(smb); smb.position.y=1.3+0.275; sm.add(smb);
@@ -1305,7 +1306,7 @@ function init3D(buildArt,fleet){
     }
     // 捷運採用自己的月台建築與導視，保留共用的停車位置牌。
     if(ROUTE.metro) return;
-    classicLightbox(T,scene,st,i,prints,M);
+    if(!specific)classicLightbox(T,scene,st,i,prints,M);
     classic.platform(st,i);
     if(IS){ // 島式月台：從我們這條軌道（右邊 1.75 m）到拉開後的對向軌道
       const W=LOOP_LAT+ISL_W;
@@ -1336,13 +1337,13 @@ function init3D(buildArt,fleet){
       ribbon(a,b,2,[[o+2.25,PT+0.005],[o+2.45,PT+0.005]],M.tact,{u:5,v:5});
       ribbon(a,b,2,[[o+1.75,PT+0.006],[o+1.88,PT+0.006]],M.white,{});
       ribbon(st.pos-(PL-45),st.pos-10,2,[[o+2.3,PT+3.5],[o+8.7,PT+3.3],[o+8.7,PT+3.5],[o+2.3,PT+3.68]],M.roof,{closed:true,caps:true,cast:true}); }
-    if(!IS&&!SHENAO){ ribbon(st.pos-(PL-45),st.pos-10,2,[[-8.7,PT+3.3],[-2.3,PT+3.5],[-2.3,PT+3.68],[-8.7,PT+3.5]],M.roof,{closed:true,caps:true,cast:true});
+    if(!IS&&!specific){ ribbon(st.pos-(PL-45),st.pos-10,2,[[-8.7,PT+3.3],[-2.3,PT+3.5],[-2.3,PT+3.68],[-8.7,PT+3.5]],M.roof,{closed:true,caps:true,cast:true});
     const cp=[]; for(let s=st.pos-(PL-49); s<=st.pos-14; s+=12) cp.push({s,lat:-5.6,h:PT+1.7});
     inst(new T.CylinderGeometry(0.11,0.11,3.4,8),M.post,cp,{cast:true});
     ribbon(st.pos-(PL-49),st.pos-14,4,[[-4.2,PT+3.28],[-3.9,PT+3.3]],M.lampStrip,{receive:false}); }
     { const pl=new T.PointLight(0xfff0d0,0,70,1.6); place(pl,st.pos-PL*0.42,m(-4.5),PT+3.0); scene.add(pl); stLights.push(pl); }
     // station building
-    if(!SHENAO){
+    if(!specific){
     const bld=new T.Group();
     const bx=new T.Mesh(new T.BoxGeometry(9,5,24),M.building); bx.position.y=2.5; bx.castShadow=bx.receiveShadow=true; bld.add(bx);
     const rf=new T.Mesh(roofG,M.tileRoof); rf.scale.set(10.4,2.6,25.5); rf.position.y=5; rf.castShadow=true; bld.add(rf);
@@ -1372,7 +1373,7 @@ function init3D(buildArt,fleet){
       place(g,st.pos+42+k*14,IS?LOOP_LAT+ISL_W+6:-5.5,0,rr); scene.add(g); });
     ribbon(st.pos-0.07,st.pos+0.07,0.14,right?[[1.75,PT+0.008],[2.25,PT+0.008]]:[[-2.25,PT+0.008],[-1.75,PT+0.008]],M.white,{});
     // 月台設施
-    if(i>=0&&!SHENAO){
+    if(i>=0&&!specific){
       const benchM=std({color:AL?0x7a5233:JP?0x3f6f8f:0x5f7f9a}), legM=M.post;
       for(let k=0;k<3;k++){ const bs=st.pos-PL*0.25-k*PL*0.18; const b=new T.Group();
         const seat=new T.Mesh(new T.BoxGeometry(0.5,0.08,1.8),benchM); seat.position.y=0.45; const back=new T.Mesh(new T.BoxGeometry(0.06,0.45,1.8),benchM); back.position.set(-0.24,0.7,0);
@@ -1512,7 +1513,7 @@ function init3D(buildArt,fleet){
   const meets=(ROUTE.loops||[]).map(L=>({L, cars:makeTrain(), front:STATIONS[L.st].pos-15, v:0, state:'wait', st:L.st, tooted:false, passed:false}));
   /* 雙線：對向列車一班接一班從對面開過來 */
   const streams = ROUTE.double ? [0,1].map(i=>({cars:makeTrain(THSR&&i===1?'n700st':null), front:1e9, v:0, wait:0})) : [];
-  /* 京急鮫洲：停車等快特從右邊超車（同方向） */
+  /* 京急鮫洲：停車等快特從左邊超車（同方向） */
   const otIdx=STATIONS.findIndex(x=>x.overtake), overtake = otIdx>0 ? {cars:makeTrain('overtake'), idx:otIdx, state:'wait', front:0, v:0, passed:false} : null;
 
   /* 鳥群：幾群 V 字形的鳥慢慢飛過 */
@@ -1732,7 +1733,7 @@ function render(dt){
     if(m.state==='gone'){ m.cars.forEach(g=>g.visible=false); return; }
     placeTrain(m.cars,m.front);
   });
-  // 快特超車：車頭從後方 350 m 追上來，以約 100 km/h 從右邊開過去（我們停車 18 秒內通過）
+  // 快特超車：車頭從後方 350 m 追上來，以約 100 km/h 從左邊開過去（我們停車 18 秒內通過）
   const OT=R3.overtake;
   if(OT){ const st=STATIONS[OT.idx];
     if(S.phase!=='run'){ OT.state='wait'; OT.cars.forEach(g=>g.visible=false); }
