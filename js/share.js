@@ -4,13 +4,14 @@
 const SITE_URL='https://train.sectools.tw';
 const SHARE_FONT='"Noto Sans TC","PingFang TC","Hiragino Sans","Microsoft JhengHei",sans-serif';
 const LINE_COLOR={thsr:'#ee7424',yamanote:'#76ac29',chuo:'#e35c19',haneda:'#bf2238',shinkansen:'#155595',airport:'#8246af',hualien:'#2f6fb6',pingxi:'#d9791f',alishan:'#b3262b',tamsui:'#d9282f',keiyo:'#c9252f',keikyu:'#c8222c',enoden:'#2f7d4f'};
-const RNAME=()=>ROUTE.name||ROUTE.title;
+const RNAME=()=>recordTitle||ROUTE.title;
 if(ROUTE.metro) LINE_COLOR[ROUTE.key]=ROUTE.color;
 const ROUTE_ICON={thsr:'🚄',yamanote:'🚃',chuo:'🚃',haneda:'✈️',shinkansen:'🚅',airport:'✈️',hualien:'🚃',pingxi:'🏮',alishan:'🌲',tamsui:'🚇',keiyo:'🎡',keikyu:'🔴',enoden:'🌊'};
 
 /* ---------- 連結 ---------- */
 function shareUrl(params){
   const u=new URL(SITE_URL+(ROUTE.url||pagePath(LANG,ROUTE.key)));
+  if(ROUTE.journey)u.searchParams.set('trip',ROUTE.journey.id);
   if(ROUTE.extended)u.searchParams.set('extended','1');
   if(THSR)u.searchParams.set('train',TRAIN.key);
   Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
@@ -54,7 +55,7 @@ function makeShareCard(grade,score){
   x.textBaseline='alphabetic'; x.textAlign='left';
   // 路線名
   x.fillStyle='#ffb23e'; x.font=`700 26px ${SHARE_FONT}`; x.fillText(L('列車駕駛模擬器','TRAIN DRIVING SIMULATOR','電車運転シミュレーター'),64,86);
-  x.fillStyle='#fff'; x.font=`900 58px ${SHARE_FONT}`; x.fillText(RNAME(),64,156);
+  x.fillStyle='#fff'; x.font=`900 58px ${SHARE_FONT}`; x.fillText(ROUTE.name||ROUTE.title,64,156,1056);
   x.fillStyle='#c9d3d6'; x.font=`500 28px ${SHARE_FONT}`; x.fillText(`${stName(STATIONS[0])} → ${stName(STATIONS[STATIONS.length-1])}　${ENV.icon} ${ENV.name}　${DIFF.key==='pro'?L('專業','Pro','上級'):L('新手','Beginner','初級')}`,64,202);
   // 評價
   const gc={S:'#ffd23e',A:'#7fe0a0',B:'#7fc4ff',C:'#c9d3d6',D:'#ff8a7a'}[grade]||'#fff';
@@ -106,7 +107,7 @@ async function openShare(grade,score){
   document.getElementById('shLine').href=`https://social-plugins.line.me/lineit/share?url=${enc(url)}&text=${enc(msg)}`;
   document.getElementById('shX').href=`https://twitter.com/intent/tweet?text=${enc(msg)}&url=${enc(url)}&hashtags=${enc(L('列車駕駛模擬器','TrainSim','電車運転'))}`;
   document.getElementById('shFb').href=`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`;
-  const blob=await canvasBlob(card), file=blob?new File([blob],`train-${ROUTE.key}-${grade}.png`,{type:'image/png'}):null;
+  const blob=await canvasBlob(card), file=blob?new File([blob],`train-${recordRoute}-${grade}.png`,{type:'image/png'}):null;
   const nb=document.getElementById('shNative');
   const canFile=file && navigator.canShare && navigator.canShare({files:[file]});
   if(!navigator.share) nb.hidden=true;
@@ -157,7 +158,7 @@ function makePhoto(){
   const LC=LINE_COLOR[ROUTE.key]||'#ffb23e', J=ROUTE.japan||ROUTE.jpSign;
   x.fillStyle=LC; x.fillRect(40,H-104,8,64);
   x.textAlign='left'; x.textBaseline='alphabetic';
-  x.fillStyle='#fff'; x.font=`800 38px ${SHARE_FONT}`; x.fillText(RNAME(),64,H-70);
+  x.fillStyle='#fff'; x.font=`800 38px ${SHARE_FONT}`; x.fillText(RNAME(),64,H-70,900);
   const nx=STATIONS[S.next], dst=ROUTE.dest?(LANG==='en'?ROUTE.dest.en:J?ROUTE.dest.ja:ROUTE.dest.name):stName(STATIONS[STATIONS.length-1]);
   x.fillStyle='#c9d3d6'; x.font=`500 24px ${SHARE_FONT}`;
   x.fillText(`${L('往','for','行先')} ${dst}　${nx?L('下一站 ','Next ','次 ')+stName(nx):''}　${fmtClock(BASE_CLOCK+(S.t||0)).slice(0,5)}　${ENV.icon} ${ENV.name}`,64,H-38);
@@ -190,7 +191,7 @@ async function openPhoto(){
   const caption=runBook.photo(c);
   if(caption)m.querySelector('.pm-head b').textContent=caption;
   try{ m.querySelector('#pmImg').src=c.toDataURL('image/jpeg',0.88); }catch(e){}
-  const blob=await canvasBlob(c), file=blob?new File([blob],`train-${ROUTE.key}-photo.png`,{type:'image/png'}):null;
+  const blob=await canvasBlob(c), file=blob?new File([blob],`train-${recordRoute}-photo.png`,{type:'image/png'}):null;
   const sb=m.querySelector('#pmShare'); if(!navigator.share) sb.hidden=true;
   sb.onclick=async()=>{ try{ if(file && navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({files:[file],text:msg+'\n'+url}); else await navigator.share({text:msg,url}); }catch(e){} };
   m.querySelector('#pmSave').onclick=()=>{ if(!blob) return; const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=file.name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); };

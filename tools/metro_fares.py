@@ -66,7 +66,7 @@ def pairs():
             yield a, b
 
 
-def build_fares(page, station_path, station_title, slug, drive, icon, pill, brand):
+def build_fares(page, station_path, station_title, slug, drive, icon, pill, brand, discover):
     paths = []
 
     def path_of(a, b):
@@ -142,6 +142,7 @@ def build_fares(page, station_path, station_title, slug, drive, icon, pill, bran
       回程{b}到{a}的票價相同。</p>
       <section><h2>{icon('route')}怎麼搭</h2><ol class="legs">{''.join(leg_html(l, i == 0) for i, l in enumerate(t['legs']))}</ol>{walk}</section>
       <section class="play">{drive_link(t)}</section>
+      {discover.fare(t)}
       <div class="twin"><section><h2>{icon('map')}從{a}出發到其他站</h2>{table_from(a)}</section>
       <section><h2>{icon('map')}從{b}出發到其他站</h2>{table_from(b)}</section></div>
       {sources}</div>'''
@@ -169,6 +170,7 @@ def build_fares(page, station_path, station_title, slug, drive, icon, pill, bran
       <p class="intro">點表格裡的金額，可以看那一段的搭法、優惠票價與乘車時間。表格是單程票全票票價，單位是元。</p>
       <div class="matrix"><table><thead><tr><th></th>{head}</tr></thead><tbody>{rows}</tbody></table></div>
       <section><h2>{icon('route')}依出發站查詢</h2>{lists}</section>
+      {discover.line('r')}
       {sources}</div>'''
     page('/metro/fare/', '淡水信義線捷運票價表與乘車時間（含新北投）',
          f'台北捷運淡水信義線與新北投支線 {len(ORDER)} 站的站間票價、敬老愛心與兒童優惠票價、乘車時間與搭乘方式，資料來自臺北捷運公司開放資料。',

@@ -13,7 +13,7 @@ const runBook=(()=>{
     {id:'komagome',icon:'🌸',name:L('駒込之春','Spring in Komagome','駒込の春'),desc:L('手動駕駛山手線延駛班次，全站停靠至駒込','Drive to Komagome, serving every station','山手線の延長運転で駒込まで全駅に停車する')}
   );
   const dayList=()=>load('cabDutyDays',[]).filter(n=>Number.isSafeInteger(n)&&n>0&&n<=dayKey());
-  const routeId=()=>ROUTE.key+(ROUTE.extended?'+':'');
+  const routeId=()=>recordRoute+(ROUTE.extended?'+':'');
   const href=(key,ext=false)=>lobbyURL(LANG,key)+(ext?'?extended=1':'');
   function assignment(){
     const day=dayKey();
@@ -42,12 +42,14 @@ const runBook=(()=>{
     </nav>`;
   }
   function daily(){
-    const a=assignment(),r=a.route,local=a.key===ROUTE.key&&!ROUTE.extended;
+    const a=assignment(),r=a.route,local=a.key===recordRoute&&!ROUTE.extended;
+    // An electrified branch uses an EMU, but the daily trip leaves on the original Pingxi line.
+    const trainName=r.key==='pingxi'&&ROUTE.journey&&ROUTE.electric?r.train:a.train.name;
     const last=r.extended?r.stations[r.key==='hualien'?4:6]:r.stations.at(-1);
     return `<section class="daily-ticket">
       <small>${date(a.day)} · UTC+8</small><h3>${r.name}</h3>
       <strong>${stName(r.stations[0])} <i></i> ${stName(last)}</strong>
-      <p>${a.train.name} · ${ENVS[a.env].name}</p>
+      <p>${trainName} · ${ENVS[a.env].name}</p>
       <b>${names[a.event]}</b><p>${brief(a.event)}</p>
       <button class="book-go" id="startDaily">${done()?L('再挑戰','Try again','再挑戦'):local?L('開始勤務','Start duty','乗務開始'):L('前往發車站','Go to departure','出発駅へ')}</button>
       <small>${L('全站停靠並完成處置，累計連續勤務天數。','Serve every stop and handle the incident to extend your streak.','全駅に停車し、事象に対応すると連続乗務に加算。')}</small>
@@ -134,7 +136,7 @@ const runBook=(()=>{
   const rankKey=()=>'cabPrecision_'+routeId()+'_'+DIFF.key;
   const ranks=()=>load(rankKey(),[]).filter(r=>r&&Number.isFinite(r.error)&&Number.isFinite(r.comfort)&&Number.isInteger(r.day)&&r.day>=0&&r.day<=dayKey()&&TRAINS[ROUTE.key].some(t=>t.key===r.train)).slice(0,10);
   function precision(){
-    return `<h3>${ROUTE.name} · ${DIFF.name}</h3><p>${L('本機前十名，依全站平均停車誤差排名，同分比較舒適度。漏停、教學、回放與單站練習不列入。','Local top ten by mean absolute error at all stops. Comfort breaks ties. Incomplete trips, lessons, replays and practice are excluded.','全駅の平均絶対誤差による端末内トップ10。同点時は快適度順。通過・教習・再生・練習は対象外。')}</p>
+    return `<h3>${recordTitle} · ${DIFF.name}</h3><p>${L('本機前十名，依全站平均停車誤差排名，同分比較舒適度。漏停、教學、回放與單站練習不列入。','Local top ten by mean absolute error at all stops. Comfort breaks ties. Incomplete trips, lessons, replays and practice are excluded.','全駅の平均絶対誤差による端末内トップ10。同点時は快適度順。通過・教習・再生・練習は対象外。')}</p>
     <ol class="accuracy">${ranks().map((r,i)=>`<li><b>${i+1}</b><span>${date(r.day)}<small>${TRAINS[ROUTE.key].find(t=>t.key===r.train).name}</small></span><b>${r.error.toFixed(2)} m</b><span>${r.comfort} / 100</span></li>`).join('')}</ol>
     <button class="book-go" data-dialog="practice">${serviceLabels.practice}</button>`;
   }
@@ -206,7 +208,7 @@ const runBook=(()=>{
   }
   function playback(){
     const r=tape();
-    return `<h3>${ROUTE.name}</h3>${r?`<p>${TRAINS[ROUTE.key].find(t=>t.key===r.train).name} · ${ENVS[r.env].name} · ${fmtDur(r.samples.at(-1)[0]/1000)}</p>
+    return `<h3>${recordTitle}</h3>${r?`<p>${TRAINS[ROUTE.key].find(t=>t.key===r.train).name} · ${ENVS[r.env].name} · ${fmtDur(r.samples.at(-1)[0]/1000)}</p>
        <button class="book-go" id="watchRun">${tabs[2]}</button>`:''}
        <p>${L('每條路線保留最近一趟手動駕駛的紀錄。可在暫停時儲存，或完成全程後自動儲存。回放重現車速、檔位與停站，對向列車會重新模擬。','The latest manual drive per line is saved on completion or from pause. Speed, controls and stops are recorded. Other traffic is simulated again.','路線ごとの直近の手動運転を完走時または一時停止中に保存。速度・ノッチ・停車を再現し、対向列車は再シミュレーションします。')}</p>`;
   }
@@ -256,18 +258,18 @@ const runBook=(()=>{
 
   // One postcard per listed landmark. Cap the quota so storage remains
   // available for game progress even after many shots.
-  const photoKey=pos=>'railView_'+ROUTE.key+'_'+pos;
+  const photoKey=pos=>'railView_'+recordRoute+'_'+pos;
   const spots=()=>TOUR_POI[ROUTE.key]||[];
   const photoData=pos=>{
     try{const s=localStorage.getItem(photoKey(pos));return /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(s)?s:null;}catch{return null;}
   };
   function album(){
     const count=spots().filter(([pos])=>photoData(pos)).length;
-    return `<h3>${ROUTE.name} · ${count} / ${spots().length}</h3>
+    return `<h3>${recordTitle} · ${count} / ${spots().length}</h3>
       <p>${L('距景點 300 公尺內按相機或 K。每處保留最近一張縮圖，點照片可下載。','Take a photo within 300 m of a spot with the camera or K. Tap a thumbnail to download the latest shot.','各地点の前後300 m以内でカメラかKで撮影。最新のサムネイルを選ぶと保存できます。')}</p>
       <div class="photo-sheet">${spots().map(([pos,,name])=>{
         const data=photoData(pos);
-        return `<figure>${data?`<a href="${data}" download="${ROUTE.key}-${pos}.jpg"><img alt="${name}" src="${data}"></a>`:`<div>${liIcon('camera')}</div>`}<figcaption>${name}<small>${(pos/1000).toFixed(2)} km</small></figcaption></figure>`;
+        return `<figure>${data?`<a href="${data}" download="${recordRoute}-${pos}.jpg"><img alt="${name}" src="${data}"></a>`:`<div>${liIcon('camera')}</div>`}<figcaption>${name}<small>${(pos/1000).toFixed(2)} km</small></figcaption></figure>`;
       }).join('')}</div>`;
   }
   function photo(canvas){
@@ -295,7 +297,7 @@ const runBook=(()=>{
     const dailyBtn=area.querySelector('#startDaily');
     if(dailyBtn)dailyBtn.onclick=()=>{
       const a=assignment();
-      if(ROUTE.key!==a.key||ROUTE.extended){location.assign(href(a.key)+'?duty=today');return;}
+      if(recordRoute!==a.key||ROUTE.extended){location.assign(href(a.key)+'?duty=today');return;}
       dialog.close();
       pickTrain(a.train);setEnv(a.env);updateDeparture();
       startGame(false,{mode:'regular',incident:a.event,day:a.day});

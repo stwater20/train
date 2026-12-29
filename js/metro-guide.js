@@ -121,7 +121,8 @@ const store={
       show(tab);
     });
     show(current());
-    window.addEventListener('hashchange',()=>show(current()));
+    // Jumping to the local walks must not reset a transfer station's active line.
+    window.addEventListener('hashchange',()=>{if(location.hash!=='#discover')show(current());});
   }
   const star=document.querySelector('#keep');
   if(star){

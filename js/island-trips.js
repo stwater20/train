@@ -1,0 +1,73 @@
+'use strict';
+// Distances use the published stops. Grades between level platforms, track
+// geometry, block spacing and running times are for the simulator.
+function islandRoute(base,id){
+  const trip=ISLAND_DATA.find(t=>t.id===id&&t.base===base.key);
+  if(!trip)return base;
+  const forest=trip.base==='alishan',mountain=forest&&trip.kind!=='plain';
+  const electric=!forest&&!['shenao','neiwan','jiji'].includes(id);
+  const name=L(...trip.name),origin=trip.stations[0][2];
+  const lineMax=forest?(mountain?30:40):electric?85:50;
+  // Extra running seconds measured on each leg with station approaches,
+  // full consist clearance and the slowest available forest locomotive.
+  const margin=({beimen:[21,6,70],dulishan:[52,68],jiaoliping:[27,67],fenqihu:[34,75],
+    shizilu:[27,65],erwanping:[103],summit:[24,58],zhaoping:[63],shenmu:[61],
+    sunrise:[28,55],mianyue:[17,23,61],shuishan:[63],liujia:[7,3,5,6],
+    shalun:[7,6],chengzhui:[13],shenao:[15,4]})[id];
+  const stations=trip.stations.map(([name,en,km],i)=>({
+    name,en,ja:name,pos:km-origin,leg:i?Math.ceil((km-trip.stations[i-1][2])*3.6/(lineMax*.88))+31+(margin?.[i-1]??0):0
+  }));
+  const limits=[],grades=[],curves=[],blocks=[],loops=[],crossings=[];
+  const n=stations.length, end=stations[n-1].pos;
+  const seed=ISLAND_DATA.indexOf(trip)+1;
+  // Paired bends keep the corridor inside the mountain mesh.
+  for(let i=1;i<n;i++){
+    const a=stations[i-1].pos,b=stations[i].pos,run=b-a;
+    const g=1000*(trip.stations[i][3]-trip.stations[i-1][3])/(run-190);
+    const mid=2*Math.round((a+b)/4), ripple=forest?Math.min(7,Math.max(0,56-Math.abs(g))):electric?4:8;
+    const start=a+56,stop=b-134;
+    grades.push({s:start,e:mid,g:g+ripple},{s:mid,e:stop,g:g-ripple*(mid-start)/(stop-mid)});
+    limits.push({s:a,e:a+Math.min(165,run*.25),v:forest?18:electric?55:35});
+    if(i===n-1)limits.push({s:b-Math.min(225,run*.28),e:b,v:forest?15:electric?45:30});
+    if(i<n-1)loops.push({s:b-(forest?145:250),e:b+90,st:i});
+    const stride=mountain?335:680;
+    for(let s=a+122,j=0;s+stride<b-180;j++,s+=stride){
+      const dir=(seed+i+j)%2?1:-1, w=mountain?78:144;
+      const k=dir*(mountain?.0044:electric?.00095:.0021)*(.74+.26*Math.sin(8*s+seed));
+      curves.push({s,e:s+w,k},{s:s+stride-w,e:s+stride,k:-k});
+    }
+    if(!mountain&&run>1800&&!['south','shalun','liujia'].includes(id))crossings.push(Math.round(a+run*.58));
+    if(!forest)for(let s=a+1130;s<b-550;s+=1550)blocks.push(s);
+  }
+  if(id==='shenao'){
+    // Successive changes of heading from the local TRA polyline, in degrees.
+    // kAt eases each arc for 40 m at either end. Keep both platforms straight.
+    stations[0].plat='R';
+    curves.length=loops.length=grades.length=0;
+    for(const [s,e,turn] of [[164,474,14],[935,1259,80.95],[1300,1580,-35.95],
+      [1650,1910,48],[2030,2250,-44],[2440,2630,21],[2750,3000,-42],
+      [3190,3400,-21],[3550,4158,161],[4440,4590,-13]]){
+      // At K1+200 use the radius and transition length from the 2018 investigation.
+      curves.push(s===935?{s,e,k:1/201,ease:50}:{s,e,k:turn*Math.PI/180/(e-s-40)});
+    }
+    limits.push({s:893,e:1259,v:40});
+    limits.sort((a,b)=>a.s-b.s);
+    grades.push({s:500,e:1500,g:3},{s:2378,e:4138,g:-25});
+    crossings.splice(0,crossings.length,1543,1780);
+  }
+  const coast=['shenao','coast','south'].includes(id);
+  return {...base,journey:trip,mountain,coast,name,title:name,desc:(end/1000).toFixed(2)+' km',stations,limits,lineMax,curves,grades,
+    ...(id==='shenao'?{visElevate:true,tunnels:[[2267,2377],[4317,4419]]}:{}),
+    loops,blocks,crossings,elev0:trip.stations[0][3],elevScale:1,electric,
+    cars:electric?8:4,trainLen:electric?164.3:base.trainLen,platLen:forest?83:electric?200:110,
+    envs:forest?(id==='sunrise'?['dawn','clear','mist']:['clear','mist','dawn']):base.envs};
+}
+function tripContinuation(){
+  const trip=ROUTE.journey;
+  if(!trip)return '';
+  const next=ISLAND_DATA.find(t=>t.id===trip.next);
+  const directory=LANG_PATH[LANG]+'taiwan/';
+  const label=next?L('接著開往 ','Continue to ','次の区間へ　')+next.stations.at(-1)[LANG==='en'?1:0]:
+    L('選擇下一段旅程','Choose another trip','次の旅を選ぶ');
+  return `<p class="trip-next"><a href="${next?LANG_PATH[LANG]+next.base+'/?trip='+next.id:directory}">${label}</a></p>`;
+}

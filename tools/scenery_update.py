@@ -66,9 +66,9 @@ def generate(root,site):
         intro=t('這次換你坐捷運。坐在車門旁，抬頭看吊環，或隔著走道看對面的窗景。想去日本，試試搭江之電穿過腰越商店街。',
                 'Take a seat on the Taipei Metro and look out across the aisle. Or head to Japan and ride the Enoden past the shopfronts of Koshigoe.',
                 '台北のMRTに座って、通路の向こうの窓を眺めてみませんか。日本では、江ノ電の運転台から腰越の商店街を楽しめます。')
-        desc=t('列車駕駛模擬器大更新。體驗捷運乘客座位視角，滑動比較台灣與日本共 18 組遊戲實景，從關渡大橋、十分老街到東京灣。',
-               'Try seated metro views and compare 18 pairs of in-game screenshots from Taiwan and Japan, from Guandu Bridge to Tokyo Bay.',
-               'MRTの着席視点を体験。関渡大橋、十分老街、東京湾など、台湾と日本の車窓を18組のゲーム画面で見比べられます。')
+        desc=t('列車駕駛模擬器大更新。全線都有乘客座位視角，滑動比較台灣與日本共 22 組遊戲實景，從深澳線、關渡大橋到東京灣。',
+               'Try a seat on any line and compare 22 pairs of in-game screenshots from Taiwan and Japan, from Guandu Bridge to Tokyo Bay.',
+               '全路線で着席視点を体験。関渡大橋、十分老街、東京湾など、台湾と日本の車窓を22組のゲーム画面で見比べられます。')
         seo=t('捷運乘客座位視角與台日沿線風景大更新','Seated metro views and railway scenery in Taiwan and Japan','MRTの着席視点と台湾・日本の車窓アップデート')
         photo=site+'/art/scenery/cover.jpg'
         schema=compact({'@context':'https://schema.org','@graph':[{
@@ -94,6 +94,9 @@ def generate(root,site):
             figures=[]
             for i,(image,route,*titles) in enumerate(items):
                 caption=t(*titles)
+                game=home+route+'/'
+                if key=='shenao':
+                    game+='?trip=shenao'
                 loc=f'/art/scenery/{image}'
                 w,h=(1060,291) if image in ('moat','akiba','kamata','tower') else (1280,800) if route=='thsr' else (1100,660)
                 options.append(f'<option value="{image}">{i+1:02}　{caption}</option>')
@@ -106,7 +109,7 @@ def generate(root,site):
   </div>
   <figcaption><div class="controls">
     <button type="button" data-pos="100">{before}</button><button type="button" data-pos="50" aria-pressed="true">{both}</button><button type="button" data-pos="0">{after}</button>
-  </div><a href="{home}{route}/">{play}</a></figcaption>
+  </div><a href="{game}">{play}</a></figcaption>
   <h3>{caption}</h3>
 </figure>""")
             return f"""<section id="{key}" class="album">
@@ -120,6 +123,15 @@ def generate(root,site):
 <small>{compare}</small>
 </section>"""
 
+        coast=album('shenao',[
+            ('badouzi','pingxi','八斗子站・從山側看海灣','Badouzi · Over the bay','八斗子駅・山側から望む海'),
+            ('shenao-bend','pingxi','出瑞芳・快速道路下的彎道','Ruifang · The curve below the expressway','瑞芳を出て高架道路の下へ'),
+            ('shenao-tunnel','pingxi','深澳隧道・進洞前的林蔭','Shen’ao Tunnel · The wooded approach','深澳トンネル・木々の間から'),
+            ('haikeguan','pingxi','海科館站・前方是第一號隧道','Haikeguan · Tunnel No. 1 ahead','海科館駅・前方に第1トンネル')],
+            t('深澳線，出隧道才看見海','Shen’ao Line · The sea beyond the tunnel','深澳線、トンネルを抜けると海'),
+            t('這四組是製作中的初稿與新版，截在同一里程。從瑞芳出發，經過兩處平交道和深澳隧道。海科館開車後選「看左邊」，穿過第一號隧道，等屋頂與樹梢讓出一片海。',
+              'Four views at the same distances in an early draft and the finished scene. Pass two crossings and Shen’ao Tunnel. After Haikeguan, look left as the sea comes into view beyond Tunnel No. 1.',
+              '制作途中の初稿と新版を同じキロ程で比較。瑞芳から二つの踏切と深澳トンネルを通り、海科館を出たら左の窓へ。第1トンネルを抜けると、家並みと木々の向こうに海が広がります。'))
         first=album('now',LATEST,t('第三輪的 8 處新風景','Eight stops on this update','今回の更新から8か所'),
             t('往淡水時往左看，紅色橋拱會從河面上方掠過。換到京急本線，從北品川出發，接近新馬場前留意右邊的石鳥居。',
               'Look left on the way to Tamsui for the red arches over the river. On the Keikyū Main Line, look right between Kita-shinagawa and Shimbamba for a stone torii.',
@@ -144,13 +156,14 @@ def generate(root,site):
 <div class="cover">
 <div><div class="issue"><time datetime="{DATE}">2026.12.29</time>　{t('遊戲更新','Game update','ゲーム更新')}</div>
 <h1>{title}</h1><p>{intro}</p>
-<nav><a href="#now">{t('本次 8 組對照','8 new comparisons','今回の8組')}</a><a href="#previous">{t('上一輪 10 組','10 earlier views','前回の10組')}</a><a href="#sit">{t('試坐捷運','Take a seat','MRTに乗る')}</a></nav></div>
+<nav><a href="#shenao">{t('深澳線 4 組','Shen’ao · 4 views','深澳線の4組')}</a><a href="#now">{t('本次 8 組對照','8 new comparisons','今回の8組')}</a><a href="#previous">{t('上一輪 10 組','10 earlier views','前回の10組')}</a><a href="#sit">{t('乘客座位','Take a seat','乗客の座席')}</a></nav></div>
 <img width="1100" height="660" fetchpriority="high" src="/art/scenery/cover.jpg" alt="{t('京葉線的夜間電影模式','Night cinema on the Keiyō Line','京葉線の夜景')}">
 </div>
 <div class="reading">
+{coast}
 {first}
 <section id="sit">
-<h2>{t('在捷運上找個座位','Take a seat on the metro','MRTの座席から')}</h2>
+<h2>{t('從捷運到新幹線，每條路線都能入座','Take a seat on any line, from the metro to the Shinkansen','MRTから新幹線まで、全路線で座席へ')}</h2>
 <p>{t('選好搭乘區間，點「乘客視角」，列車會自動駕駛。拖曳畫面就能轉頭或抬頭。點「換座」換到另一邊，切到窗邊或車廂後，點「座位」就能坐回去。',
        'Choose a section and select Passenger view for an automatic ride. Drag to look around or up. Use Swap to move to the other side. After a window or aisle view, choose Sit to return.',
        '区間を選んで「乗客視点」を押すと、自動運転で出発します。画面をドラッグして見回したり、「席替え」で反対側に移ったりできます。窓や通路に切り替えた後は「着席」で戻れます。')}</p>

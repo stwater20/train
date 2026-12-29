@@ -1,0 +1,137 @@
+"""Game journeys. Distances are independent of the simulated running times and scenery."""
+import json
+from pathlib import Path
+from i18n import LANG, local, alternatives, compact, switch, write
+from metro import brand
+
+PATH='/taiwan/'
+VERSION='2026122903'
+TITLE=('台灣鐵道旅行','Taiwan rail trips','台湾の鉄道旅')
+FOREST='https://afrch.forest.gov.tw/0000275'
+WATER='https://recreation.forest.gov.tw/trail/rt?tr_id=200'
+# Published forest line chainages in metres. The historic outings use approximate distances.
+CHIAYI=[
+ ('嘉義','Chiayi',0,30),('北門','Beimen',1600,31),('鹿麻產','Lumachan',10840,82),
+ ('竹崎','Zhuqi',14200,128),('樟腦寮','Zhangnaoliao',23300,543),('獨立山','Dulishan',27300,743),
+ ('梨園寮','Liyuanliao',31400,904),('交力坪','Jiaoliping',34900,993),
+ ('水社寮','Shuisheliao',40500,1186),('奮起湖','Fenqihu',45520,1403),
+ ('多林','Duolin',50680,1516),('十字路','Shizilu',55000,1534),
+ ('二萬平','Erwanping',67160,2000),('神木','Shenmu',69940,2138),('阿里山','Alishan',71600,2216)]
+AL=CHIAYI[-1][:2]+(0,2216)
+ZP=('沼平','Zhaoping',1300,2274)
+MAIN=('林鐵本線','Forest Main Line','林鉄本線')
+# Each outing is a self-contained stage. The last station is the first of the next stage.
+MOUNTAIN=[
+ ('beimen','plain',CHIAYI[:4],MAIN,('北門的木造車站送你出城，窗外換成嘉義平原的田埂。','Leave the timber station at Beimen for the fields of the Chiayi Plain.','北門の木造駅舎を後に、嘉義平原の田園を走ります。')),
+ ('dulishan','bamboo',CHIAYI[3:6],MAIN,('竹崎過後一路爬升，從竹林間穿進獨立山的隧道群。','Climb out of Zhuqi through bamboo groves and the tunnels of Dulishan.','竹崎から竹林を抜け、独立山の連続トンネルへ。')),
+ ('jiaoliping','grove',CHIAYI[5:8],MAIN,('沿山腰穿過梨園寮，從右窗望向交力坪下方的溪谷。','Pass Liyuanliao and look down into the valley on the right.','梨園寮を過ぎると、右の車窓に交力坪の谷が開けます。')),
+ ('fenqihu','ravine',CHIAYI[7:10],MAIN,('交力坪出站後，光影在隧道口交替。抵達奮起湖前留意木造街屋。','Watch the light shift at tunnel mouths, then spot the wooden shops of Fenqihu.','トンネルの明暗を抜け、奮起湖の木造の店並みへ。')),
+ ('shizilu','tea',CHIAYI[9:12],MAIN,('從奮起湖出發，隔著茶園看山稜，經多林到十字路。','Look beyond the tea terraces towards the ridges between Duolin and Shizilu.','多林から十字路へ、茶畑の向こうに山並みを望みます。')),
+ ('erwanping','ridge',CHIAYI[11:13],MAIN,('越過屏遮那舊址所在的山區，二萬平的月台就在林間。','Climb past the former Pingzhena area to the wooded platform at Erwanping.','旧屏遮那駅の山域を越え、森の中の二万平へ。')),
+ ('summit','cedar',CHIAYI[12:],MAIN,('在神木停靠後再爬最後一段坡，終點阿里山可換乘園區支線。','Call at Shenmu, then climb to Alishan and choose a park branch.','神木から最後の坂を登って阿里山へ。園内の支線に乗り換えられます。')),
+ ('zhaoping','sakura',[AL,ZP],('沼平線','Zhaoping Line','沼平線'),('第一段短程試駕，跟著木欄和櫻花抵達沼平。','A short first drive past wooden railings and cherry trees.','木柵と桜を眺めて沼平へ。初めての運転に。')),
+ ('shenmu','giant',[AL,('神木','Shenmu',1660,2138)],('神木線','Shenmu Line','神木線'),('一路下坡，進站前提早收動力，右側是巨木林。','Coast downhill and ease off early by the giant trees.','巨木を右に見ながら坂を下ります。早めに力行を切りましょう。')),
+ ('sunrise','sun',[AL,('對高岳','Duigaoyue',4900,2405),('祝山','Zhushan',6250,2451)],('祝山線','Zhushan Line','祝山線'),('天亮前出發，經對高岳抵達祝山。可在發車前選黎明天色。','Choose dawn to climb via Duigaoyue to Zhushan at first light.','夜明けを選び、対高岳から祝山へ向かいます。')),
+ ('mianyue','historic',[AL,ZP,('塔山','Tashan',6200,2310),('眠月','Mianyue',9200,2318)],('眠月線','Mianyue Line','眠月線'),('歷史想像行程，從沼平往塔山，沿山壁穿過木橋與隧道。','An imagined historic outing past Tashan, timber bridges and rock tunnels.','塔山の木橋やトンネルを巡る、かつての路線を想像した旅です。')),
+ ('shuishan','logging',[('沼平','Zhaoping',0,2274),('水山','Shuishan',1600,2286)],('水山線','Shuishan Line','水山線'),('沿舊運材支線的保留段，尋找杉林裡的棧橋與木材堆。','Follow a preserved logging section past trestles and stacks of timber.','旧運材線の保存区間に、木橋と丸太の山が見えます。')),
+]
+
+TRA=[
+ ('shenao','shenao','瑞芳','八斗子',('深澳線','Shen’ao Line','深澳線'),('瑞芳出發，穿過山谷和兩座隧道。海科館開車後，從左窗等八斗子的海。','Two tunnels from the hills to the coast. Look left after the tunnel beyond Haikeguan.','瑞芳から二つのトンネルを抜けて海へ。海科館の先で左の車窓に注目。')),
+ ('neiwan','neiwan','竹東','內灣',('內灣線','Neiwan Line','内湾線'),('沿溪谷經合興和富貴，往內灣的老街去。','Follow the valley past Hexing and Fugui to Neiwan.','合興と富貴を経て、谷沿いに内湾の老街へ。')),
+ ('liujia','liujia','北新竹','六家',('六家線','Liujia Line','六家線'),('穿過新竹市區，在竹中分岔，往高鐵新竹站旁的六家。','Cross Hsinchu and branch off at Zhuzhong for the HSR interchange.','新竹市街を横切り、竹中から新幹線の乗換駅・六家へ。')),
+ ('coast','coast','新埔','苑裡',('海線','Coast Line','海岸線'),('一路向南，看右邊海岸與通霄的地景。','Head south through Tongxiao with the sea on your right.','右手に海を眺め、通霄を経て南下します。')),
+ ('chengzhui','chengzhui','成功','追分',('成追線','Chengzhui Line','成追線'),('從山線接上海線，短短一站就要準備煞車。','Connect the Mountain and Coast lines in one short hop.','山線と海線を結ぶ一駅。発車したらすぐに停車準備です。')),
+ ('jiji','jiji','集集','車埕',('集集線','Jiji Line','集集線'),('經水里進入山間，車埕站旁重現木材產業的景象。','Head through Shuili to the timber yards of Checheng.','水里を経て、木材の集積地だった車埕へ。')),
+ ('shalun','shalun','中洲','沙崙',('沙崙線','Shalun Line','沙崙線'),('田野、校園和高鐵站，在兩個站間依序出現。','Pass fields and a university on the way to the HSR station.','田園と大学を抜け、台湾高鉄の乗換駅へ。')),
+ ('south','south-link','金崙','太麻里',('南迴線','South Link','南廻線'),('往北開，讓太平洋一直留在右手邊。','Set off north with the Pacific on your right.','右手に太平洋を眺めながら北上します。')),
+ ('chishang','hualien-taitung','池上','關山',('花東縱谷','East Rift Valley','花東縦谷'),('從池上稻田出發，越過海端，讓兩側山脈陪你到關山。','Cross rice fields and pass Haiduan between the mountain ranges.','池上の水田から海端を経て、山々に囲まれた関山へ。')),
+]
+
+def records():
+    lines=json.loads(Path(__file__).with_name('live_lines.json').read_text())['lines']
+    stops=json.loads((Path(__file__).parents[1]/'live/net.json').read_text())['st']['tra']
+    for i,(key,kind,stations,name,desc) in enumerate(MOUNTAIN):
+        yield dict(id=key,kind=kind,base='alishan',name=name,desc=desc,stations=stations,
+                   group='main' if i<7 else 'branch' if i<10 else 'past',
+                   next=MOUNTAIN[i+1][0] if i<6 else None)
+    for key,line,start,end,name,desc in TRA:
+        rows=[(*stops[code][:2],round(km*1000),0) for code,km in lines[line]['st']]
+        # Relative relief estimated from the 2009 field walk. Use TRA fare distances for stops.
+        if key=='shenao':
+            assert len(rows)==3
+            rows=[(*r[:3],h) for r,h in zip(rows,(62,21,21))]
+        a,b=([r[0] for r in rows].index(k) for k in (start,end))
+        yield dict(id=key,base='pingxi',group='tra',kind=key,name=name,desc=desc,stations=rows[a:b+1])
+
+def write_data(root):
+    rows=list(records())
+    for row in rows:
+        assert all(a[2]<b[2] for a,b in zip(row['stations'],row['stations'][1:]))
+    write(Path(root)/'js/island-data.js','// Generated by tools/taiwan_trips.py\nconst ISLAND_DATA='+compact(rows)+';\n')
+
+
+def generate(root,site):
+    write_data(root)
+    data=list(records())
+    tags=alternatives(site,PATH)
+    alternate=tags.replace('<link','<xhtml:link').replace('>','/>')
+    urls=[]
+    for n,lang in enumerate(LANG):
+        def t(*strings):return strings[n]
+        def station(st):return st[int(lang=='en')]
+        url=site+local(lang,PATH)
+        home=local(lang,'/')
+        title=TITLE[n]
+        name=t('列車駕駛模擬器','Train Simulator','列車運転シミュレーター')
+        desc=t('從嘉義一路開到阿里山，或搭支線到祝山看日出。另有深澳線、內灣線、集集線、南迴線等 9 段台鐵旅程，每段都能駕駛、坐車與看電影。','Drive from Chiayi to Alishan or ride to Zhushan at dawn. Explore nine more Taiwan Railway journeys, each with driving, seated and cinema views.','嘉義から阿里山へ登り、祝山でご来光を眺めよう。深澳線、内湾線、集集線、南廻線など台湾鉄路の9区間も、運転・乗客・映画の各視点で楽しめます。')
+        groups={
+            'main':(t('林鐵本線','Forest Main Line','林鉄本線'),t('嘉義到阿里山・71.6 公里','Chiayi to Alishan · 71.6 km','嘉義から阿里山まで・71.6 km'),
+              t('七段都能單獨出發。每段抵達後，點終點畫面的連結就能接著開下一段。','Start at any of seven stages. Follow the link at the end of each run to continue uphill.','全7区間、どこからでも出発できます。到着画面のリンクから次の区間へ。')),
+            'branch':(t('園區支線','Park branches','園内支線'),t('從阿里山站出發','From Alishan Station','阿里山駅から出発'),
+              t('想先開一小段，選沼平線。想看日出，選全長 6.25 公里的祝山線。','Try Zhaoping for a short ride or choose the 6.25 km Zhushan Line for sunrise.','気軽に乗るなら沼平線、ご来光なら全長6.25 kmの祝山線へ。')),
+            'tra':(t('台鐵沿線','Taiwan Railway','台湾鉄路'),t('從北海岸到花東縱谷','From the north coast to the East Rift Valley','北海岸から花東縦谷へ'),
+              t('選一段上車。山線、海線與支線各有不同的車窗風景。','Choose a section for a coastal, foothill or valley ride.','海沿い、山あい、田園。気になる車窓から選んでください。')),
+            'past':(t('歷史路線','Historic lines','歴史路線'),t('想像昔日的林場列車','Logging lines of the past','かつての森林鉄道'),
+              t('以下是遊戲復刻的歷史行程，現實中沒有這兩班客運列車。請依林鐵處公告安排行程。','These are fictional recreations of historic routes with no present-day passenger services. Consult the railway for travel information.','以下はゲームで再現した歴史上の路線です。現在の旅客列車はありません。旅行の際は林鉄の案内をご確認ください。'))}
+        nav=''.join(f'<a href="#{k}">{label}</a>' for k,(label,*_) in groups.items())
+        sections=[]
+        for key,(label,heading,copy) in groups.items():
+            cards=[]
+            for i,r in enumerate([v for v in data if v['group']==key]):
+                row=r['stations']
+                distance=(row[-1][2]-row[0][2])/1000
+                route_name=t(*r['name']) if key!='main' else f"{i+1:02}　{label}"
+                endpoints=station(row[0])+' — '+station(row[-1])
+                play=home+r['base']+'/?trip='+r['id']
+                cards.append(f"""<a class="segment" href="{play}" id="{r['id']}">
+<img src="/art/taiwan/{r['id']}.webp" width="1100" height="660" alt="" loading="lazy">
+<div><div class="kicker"><b>{route_name}</b><span>{distance:g} km</span></div>
+<h3>{endpoints}</h3><p>{t(*r['desc'])}</p></div>
+<span class="open">{t('選擇這段','Select trip','この区間を選ぶ')}</span></a>""")
+            sections.append(f'<section id="{key}"><h2>{heading}</h2><p>{copy}</p><div class="routes">{"".join(cards)}</div></section>')
+        image=site+'/art/taiwan/zhaoping.webp'
+        schema=compact({'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':title,'description':desc,'url':url,'image':image,'inLanguage':LANG[lang]}]})
+        write(Path(root)/local(lang,PATH).strip('/')/'index.html',f"""<!doctype html>
+<html lang="{LANG[lang]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}｜{t('阿里山森林鐵路與台鐵特色路線','Alishan Forest Railway and scenic lines','阿里山森林鉄道と台湾鉄路の風景')} | SecTools.tw</title>
+<meta name="description" content="{desc}"><meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="{url}">{tags}
+<meta property="og:url" content="{url}"><meta property="og:title" content="{title}"><meta property="og:image" content="{image}"><meta property="og:description" content="{desc}"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css">
+<link rel="stylesheet" href="/css/taiwan-trips.css?v={VERSION}"><script defer src="/js/locale.js"></script>
+<script type="application/ld+json">{schema}</script></head><body>
+<header><a href="{home}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>{name}</a>{switch(lang,PATH)}</header>
+<main><div class="vista"><img src="/art/taiwan/zhaoping.webp" width="1100" height="660" alt="" fetchpriority="high">
+<div><span>{t('台灣篇　／　21 段旅程','TAIWAN　/　21 TRIPS','台湾編　／　21の旅')}</span>
+<h1>{title}</h1><p>{desc}</p></div></div>
+<nav>{nav}</nav>
+{''.join(sections)}
+<aside><h2>{t('關於這些旅程','About these trips','この旅について')}</h2>
+<p>{t('畫面來自遊戲。林鐵本線與園區支線依公開站距分段，彎道、隧道、折返、坡度、限速、發車時刻及列車編組經過簡化。台鐵頁面列出可玩的區間，實際班次請查營運單位。','All images are in-game views. The forest routes use published station distances with simplified curves, tunnels, switchbacks, grades, speeds, schedules and rolling stock. The other trips cover selected sections. Check with the operator for actual services.','画像はゲーム画面です。林鉄本線と園内支線は公開されている駅間距離を基に、曲線、トンネル、スイッチバック、勾配、制限速度、時刻、編成を簡略化しています。台湾鉄路は一部区間を収録。実際の運行は各社にご確認ください。')}</p>
+<a href="{FOREST}">{t('林鐵處路線圖','Forest Railway stations','林鉄路線図')}</a>
+<a href="{WATER}">{t('水山線沿革','Shuishan history','水山線の歴史')}</a>
+<a href="https://www.railway.gov.tw/">{t('台鐵官網','Taiwan Railway','台湾鉄路')}</a></aside></main>
+<footer><a href="{home}">{name}</a>{brand('guide',lang)}</footer></body></html>""")
+        urls.append(f'\n  <url><loc>{url}</loc><lastmod>2026-12-29</lastmod>{alternate}</url>')
+    return ''.join(urls)

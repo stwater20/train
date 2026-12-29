@@ -4,7 +4,8 @@
 
 export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,steel,rubber,warm,doors,hasPosters,anchors,railX,railY}){
   const key=TRAIN.key;
-  const dmu=key==='dr1000',tra=ROUTE.key==='hualien'||dmu,airport=key==='ap1000';
+  // The same EMU800 runs on the Hualien line and on electrified branch trips.
+  const dmu=key==='dr1000',tra=key.startsWith('emu')||dmu,airport=key==='ap1000';
   const jr=!!ROUTE.tokyoJR||ROUTE.key==='keiyo',keikyu=key.startsWith('kk'),enoden=ROUTE.key==='enoden';
   const vintage=key==='e300'||key==='e10',classic=key==='k201'||key==='k205'||key==='kk800';
   const light=key==='danhai'||key==='ankeng',wenhu=key==='c370',medium=key==='medium';
@@ -144,7 +145,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     }
   }
   // Sit on an actual cushion, independently of the unobstructed window view.
-  let benchZ;
+  let benchZ,windowZ;
   function mixedBay(side,c){
     if(Math.abs(c-seatZ)<.02)benchZ=c;
     // A three-place bench with a transverse pair backing onto each end.
@@ -195,12 +196,21 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     if(b<9)partition(side,end,false);
     const n=Math.max(1,Math.round((end-start-.069)/(jr?.445:.467)));
     const span=(end-start-.069)/n;
+    // Aim through a real pane across the aisle, clear of JR's two grab poles.
+    // The independent window camera can sit between cushions or even near a mullion.
+    const selected=side===1&&!outer&&seatZ>a&&seatZ<b;
+    let target=seatZ;
+    if(selected&&rack){
+      const pane=jr?0:Math.floor(count/2)+(enoden?1:0);
+      windowZ=a+pitch*(pane+.5);
+      target=windowZ+(enoden?1.05:jr||dmu?.9:.7);
+    }
     box(0x374853,side*1.107,.223,c,.397,.427,width-.318);
     box(0x9eabb1,side*.979,.351,c,.465,.056,width-.306);
     box(shade,side*1.294,.633,c,.044,.505,width-.33);
     for(let i=0;i<n;i++){
       const z=start+.0345+(i+.5)*span;
-      if(!outer&&seatZ>a&&seatZ<b&&(benchZ==null||Math.abs(z-seatZ)<Math.abs(benchZ-seatZ)))benchZ=z;
+      if(selected&&(benchZ==null||Math.abs(z-target)<Math.abs(benchZ-target)))benchZ=z;
       const reserved=japan?outer&&a<0:outer||(side===1?i===0:i===n-1);
       const color=reserved?priority:fabric;
       shape(seat,color,0,0,z,1,1,span,0,side<0?Math.PI:0);
@@ -246,6 +256,10 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
   }
   seat.dispose();
   for(const g of frames.values())g.dispose();
+  const x=1.034;
+  const seated=rack?
+    {x,y:1.218,z:benchZ,glassZ:windowZ,yaw:-Math.atan2(x+1.33,benchZ-windowZ-(jr?.3:0)),tilt:-.017}:
+    {x,y:1.17,z:benchZ,yaw:-1.34,tilt:-.088};
   return {strapAnchors:anchors,strapX:railX,strapY:railY,strapColor,strapPriority,
-    doorZ,seatZ,benchZ,eyeX:.21,eyeY:1.31,signZs,dividerZ};
+    doorZ,seatZ,benchZ,seated,eyeX:.21,eyeY:1.31,signZs,dividerZ};
 }

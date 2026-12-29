@@ -15,6 +15,7 @@ from live_page import live_page
 import rail_pages
 import greetings
 import scenery_update
+import taiwan_trips
 import japan
 import japan_collection
 import photo_credits
@@ -344,6 +345,7 @@ def page_path(lang, route=None):
 def nav_html(lang, route=None):
     items = ''.join(f'<li><a href="{page_path(lang, r)}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{rail_guides.label(slug,lang)}</a></li>' for slug in rail_guides.TITLES)
+    items+=f'<li><a href="{page_path(lang)}taiwan/">{taiwan_trips.TITLE[["zh","en","ja"].index(lang)]}</a></li>'
     items+=f'<li><a href="{page_path(lang)}updates/scenery/">{scenery_update.TITLE[["zh","en","ja"].index(lang)]}</a></li>'
     items+=f'<li><a href="{page_path(lang)}greetings/">{greetings.label(lang)}</a></li>'
     jp_title={'zh':'日本鐵道路網','en':'Japan rail map','ja':'日本の鉄道路線図'}[lang]
@@ -565,6 +567,13 @@ def rail_map_block(lang, route):
                f'if({json.dumps(maps + others, separators=(",", ":"))}.indexOf(r)>=0)k=r}}catch(e){{}}'
                f'if({json.dumps(others, separators=(",", ":"))}.indexOf(k)<0)'
                f"document.write('<script src=\"js/rail-map/'+k+'.js?v={RAIL_MAP_VERSION}\"><\\/script>')}})()</script>\n")
+    tag+='<script src="js/island-data.js?v=2026122903"></script>\n'
+    if route in ('alishan','pingxi'):
+        for part in ('trips','scenery','landmarks'):
+            tag+=f'<script src="js/island-{part}.js?v=2026122903"></script>\n'
+    if route=='pingxi':
+        for part in ('coast','stations'):
+            tag+=f'<script src="js/shenao-{part}.js?v=2026122903"></script>\n'
     return '<!--RAILMAP-->\n' + tag + '<!--/RAILMAP-->'
 
 def between(s, tag, body):
@@ -663,6 +672,7 @@ def main():
     urls += rail_guides.generate(ROOT,SITE,ROUTE_TEXT)
     urls += greetings.generate(ROOT,SITE)
     urls += scenery_update.generate(ROOT,SITE)
+    urls += taiwan_trips.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(

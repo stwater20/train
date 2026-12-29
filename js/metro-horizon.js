@@ -1,6 +1,6 @@
 /* 淡水、機捷與捷運導覽的戶外景觀，共用花東線的天空、山林和光色。
    物件一律沿列車里程定位，分段可見性由 render3d / metroVisibility 管理。 */
-import {skyFragment, weatherGLSL, hillside} from './hualien.js?v=2026122902';
+import {skyFragment, weatherGLSL, hillside} from './hualien.js?v=2026122903';
 
 export async function prepare(){
   if(ROUTE.metro&&STATIONS.every(st=>st.underground))return null;

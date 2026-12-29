@@ -220,3 +220,20 @@ body.screening .rail-source{z-index:55}
   :lang(en) #seatBar button,:lang(ja) #seatBar button{padding-inline:4px}
   body.playing.passenger #seatBar button{min-width:0}
 }
+
+.lobby .journey-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 22px;margin-top:7px}
+.journey-links a,.trip-directory,.trip-matches a,.trip-next a{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:700;line-height:1.55;min-height:44px;padding:7px 12px;text-decoration:underline;text-decoration-color:var(--amber);text-underline-offset:4px}
+.journey-links a,.trip-directory,.trip-next a{border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.journey-links a{font-size:15px}
+.journey-links .li-icon{color:var(--amber);flex-shrink:0}
+.trip-directory,.trip-matches a{font-size:14px;margin:4px}
+.trip-matches a{border-bottom:1px solid var(--line)}
+.trip-next a{justify-content:center}
+.travel-summary{font-size:15px;line-height:1.6}
+:is(.journey-links,.trip-matches,.trip-next) a:hover,.trip-directory:hover{color:var(--amber)}
+@media(max-width:560px){
+  .lobby .journey-links a{width:100%;font-size:14px}
+  .travel-summary{font-size:14px}
+  .lobby .trip-directory{padding:8px}
+  .lobby .scenery-notice{padding-top:2px}
+}

@@ -233,7 +233,10 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
       }
     }
     for(const g of [outer,lip,seal])g.dispose();
-    return {doorZ,seatZ:4*pitch,eyeX:1.145,eyeY:1.277,aisleX:.254,doorEyeX:.66,doorAngle:Math.PI/2};
+    // Row 11, A/E. Keep the eyes on the window cushion, slightly ahead of
+    // the headrest. The existing straight-out window view stays centred.
+    const seated={x:seatX[3],y:1.246,z:rowZ(11)-.025,yaw:1.01,tilt:-.061};
+    return {doorZ,seatZ:4*pitch,seated,eyeX:1.145,eyeY:1.277,aisleX:.254,doorEyeX:.66,doorAngle:Math.PI/2};
   }
 
   // Zhushan cars have seven high windows with sliding top lights, facing benches and end doors.
@@ -312,5 +315,8 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
       box(panel,side*1.028,.549,end*7.261,.57,.65,.024);
     }
   }
-  return {doorZ,seatZ:pitch*2,eyeX:.392,eyeY:1.325,aisleX:0,doorEyeX:.15,doorAngle:Math.PI/2};
+  // Lateral bench at the centre of a window bay. Coordinates are in the
+  // narrow coach's local space, before its width and length are scaled.
+  const seated={x:cypress?.986:1.012,y:cypress?1.166:1.176,z:pitch*2,yaw:-1.40,tilt:-.085};
+  return {doorZ,seatZ:pitch*2,seated,eyeX:.392,eyeY:1.325,aisleX:0,doorEyeX:.15,doorAngle:Math.PI/2};
 }

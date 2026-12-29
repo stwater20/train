@@ -14,7 +14,11 @@ const serviceLabels={
 };
 const jobKeys=['peak','eco','works'];
 // 預先挑選避開月台、平交道的施工路段。捷運以車內速限指令為準。
-const workZones=ROUTE.metro ? STATIONS.slice(1).filter((_,i)=>i%4===0).map(st=>({
+const workZones=ROUTE.journey ? STATIONS.slice(1).map((st,i)=>{
+  // Use the clear section before the crossing, even on single-stop branches.
+  const from=STATIONS[i].pos, d=st.pos-from;
+  return {s:Math.round(from+d*.37),e:Math.round(from+d*.48),v:ROUTE.electric?45:AL?15:25,work:true};
+}).filter((_,i)=>i%3===0) : ROUTE.metro ? STATIONS.slice(1).filter((_,i)=>i%4===0).map(st=>({
   s:st.pos-320,e:st.pos-255,v:Math.min(40,LINE_MAX-15),work:true
 })) : {
   // Keep the second entry clear of the whistle board at 1948 m.
@@ -35,7 +39,7 @@ const workZones=ROUTE.metro ? STATIONS.slice(1).filter((_,i)=>i%4===0).map(st=>(
 const ecoPct=ROUTE.key==='alishan'?8:25;
 const coastTarget=Math.round(END*ecoPct/100);
 const stopCount=STATIONS.length-1;
-const serviceKey=mode=>[ROUTE.key,DIFF.key,mode].join('/');
+const serviceKey=mode=>[recordRoute,DIFF.key,mode].join('/');
 function serviceRecords(){
   const records=load('cabDuties',{});
   for(const [key,r] of Object.entries(records)){
@@ -70,7 +74,7 @@ function dutiesHTML(){
 // Short routes repeat a station as the tolerance tightens. No career XP.
 const trialTitle=L('停準三連挑戰','Three-stop challenge','停車精度チャレンジ');
 const trialStages=[3,1,.5].map((target,i)=>({target,stop:1+Math.round((stopCount-1)*i/2)}));
-function trialKey(){return [ROUTE.key+(ROUTE.extended?'+':''),TRAIN.key,DIFF.key,ENV.key].join('/');}
+function trialKey(){return [recordRoute+(ROUTE.extended?'+':''),TRAIN.key,DIFF.key,ENV.key].join('/');}
 function trialBest(){
   const n=load('cabPracticeSeries',{})[trialKey()];
   return Number.isInteger(n)&&n>=0&&n<=3?n:null;
@@ -80,7 +84,7 @@ function trialCard(results){
   const label=best==null?L('三次進站','3 approaches','全3回'):L('最佳 ','Best ','ベスト ')+best+'/3';
   return `<span class="trial-print">
     <span class="trial-banner">
-      ${ROUTE.metro?`<span class="trial-code">${ROUTE.badge}</span>`:`<img src="${cardPainting(ROUTE.key)}" width="88" height="57" alt="">`}
+      ${ROUTE.metro||ROUTE.journey?`<span class="trial-code">${ROUTE.badge||LINE_NO}</span>`:`<img src="${cardPainting(ROUTE.key)}" width="88" height="57" alt="">`}
       <span><b>${trialTitle}</b><small>${LINE_NAME} · ${label}</small></span>
       ${results?jobStars(results.filter(r=>r.hit).length):ROUTE.metro?'':liIcon('play')}
     </span>
@@ -197,13 +201,13 @@ function dutiesCollection(){
   return `<h3 class="sect">${serviceLabels.duties} · ${ROUTE_KEYS.reduce((total,k)=>total+sum(k+'/'),0)} / ${ROUTE_KEYS.length*18} ★</h3>
     <div class="job-book">${ROUTE_KEYS.map(key=>`<div><span>${LINES[key][3]}</span><b>${sum(key+'/')} / 18</b></div>`).join('')}</div>`;
 }
-function practiceKey(i){ return [ROUTE.key,TRAIN.key,DIFF.key,ENV.key,i].join('/'); }
+function practiceKey(i){ return [recordRoute,TRAIN.key,DIFF.key,ENV.key,i].join('/'); }
 function approachDistance(i){
   const st=STATIONS[i];
   const distance=practiceFromBoards?st.pos-traBoardPosition(st,5)+45:ROUTE.key==='alishan'?120:280;
   return Math.min(distance,Math.floor((st.pos-STATIONS[i-1].pos)*.6));
 }
-function platformName(st){return st.plat==='I'?L('右側月台','Right platform','右側ホーム'):L('左側月台','Left platform','左側ホーム');}
+function platformName(st){return platformRight(st)?L('右側月台','Right platform','右側ホーム'):L('左側月台','Left platform','左側ホーム');}
 function beginService(options){
   const mode=options.mode||'regular';
   buildSchedule(DIFF.timeK,TRAIN,ENV,mode);
@@ -286,7 +290,7 @@ function serviceProgress(){
   const j=S.job;
   switch(j.mode){
     case 'practice':return j.brakeAt==null?platformName(STATIONS[S.next]):L('起煞 ','Braking at ','制動開始 ')+Math.round(j.brakeAt)+' m';
-    case 'peak':return (STATIONS[S.next].plat==='I'?L('右門','Right','右扉'):L('左門','Left','左扉'))+' · '+j.confirmed+'/'+stopCount;
+    case 'peak':return (platformRight(STATIONS[S.next])?L('右門','Right','右扉'):L('左門','Left','左扉'))+' · '+j.confirmed+'/'+stopCount;
     case 'eco':return Math.floor(j.coast)+' / '+coastTarget+' m · '+nLabel(S.eff);
     case 'works':{
       const z=workZones.find(z=>S.pos<limitEnd(z));

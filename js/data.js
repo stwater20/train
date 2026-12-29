@@ -26,6 +26,7 @@ function setLang(l){
   const challenge=new URLSearchParams(location.search).get('vs');
   if(challenge) url.searchParams.set('vs',challenge);
   if(THSR) url.searchParams.set('train',TRAIN.key);
+  if(ROUTE.journey)url.searchParams.set("trip",ROUTE.journey.id);
   if(ROUTE.extended)url.searchParams.set('extended','1');
   location.href=url.href;
 }
@@ -290,6 +291,7 @@ try{ const k=JSON.parse(localStorage.getItem('cabRoute')); if(Object.hasOwn(ROUT
 if(Object.hasOwn(ROUTES,window.FORCE_ROUTE)){ ROUTE=ROUTES[window.FORCE_ROUTE]; try{ localStorage.setItem('cabRoute',JSON.stringify(ROUTE.key)); }catch(e){} }
 // A custom interval is not one of the permanent routes in the achievement book.
 if(typeof metroRoute==='function') ROUTE=metroRoute(ROUTES.tamsui,location.search);
+if(typeof islandRoute==='function'&&!ROUTE.metro)ROUTE=islandRoute(ROUTE,new URLSearchParams(location.search).get('trip'));
 // Through services use the same trains, scenery and game progression. Only
 // the selected route is extended. The standard timetable stays available.
 if(!ROUTE.metro&&new URLSearchParams(location.search).get('extended')==='1'){
@@ -347,7 +349,7 @@ if(ROUTE.extended&&ROUTE.key==='yamanote'){
   timedRuns.yamanote[0].push(64,76,122);
   timedRuns.yamanote[1].push(69,81,128);
 }
-const timedRoute=timedRuns[ROUTE.key];
+const timedRoute=!ROUTE.journey&&timedRuns[ROUTE.key];
 function buildSchedule(k,train,weather,mode){
   let t=0;
   STATIONS[0].dep=0;
@@ -377,6 +379,8 @@ const LIMITS = ROUTE.limits;
 const CURVES = ROUTE.curves;
 const CROSSINGS = ROUTE.crossings;
 const THSR=ROUTE.key==='thsr', CAB_SIGNAL=!!(ROUTE.mrt||ROUTE.cabSignal);
+const platformRight=st=>st?.plat==='I'||st?.plat==='R';
+const SHENAO=ROUTE.journey?.id==='shenao';
 const TRA_LINE=ROUTE.key==='hualien'||ROUTE.key==='pingxi';
 const ATC=!!ROUTE.cabSignal;
 const BLOCKS=(ROUTE.blocks||[]).map((pos,i)=>({pos,number:12+i*2,end:ROUTE.blocks[i+1]??END+300}));
@@ -552,6 +556,10 @@ if(ROUTE.metro){
   const localized=model?.name||({ap1000:ROUTE.train,danhai:ROUTE.name,ankeng:ROUTE.name,c370:L(name,'Wenhu 370','文湖線370形'),medium:L(name,'Medium-capacity EMU','中量電車')})[key]||key.toUpperCase();
   TRAINS[ROUTE.key]=[{...(model||TRAINS.tamsui[0]),key,name:LANG==='zh'?name:localized}];
 }
+if(ROUTE.journey&&ROUTE.electric){
+  TRAINS[ROUTE.key]=[TRAINS.hualien.find(t=>t.key==='emu800')];
+  ROUTE.train=TRAINS[ROUTE.key][0].name;
+}
 Object.values(TRAINS).flat().forEach(t=>{ const sp=SPECS[t.key];
   if(sp){ [t.acc,t.vb,t.svc,t.eb]=sp; t.est=!!sp[4]; t.power=t.acc; t.brakeStep=t.svc/8; t.ebDecel=t.eb; }
   else { t.acc=t.power; t.vb=9; t.svc=t.brakeStep*8; t.eb=t.ebDecel; t.est=true; } });
@@ -627,13 +635,13 @@ function highSpeedCorridor(){
   }
   return {bearing,left:cover,right:cover,lots:[]};
 }
-const corridor=THSR?highSpeedCorridor():ROUTE.metro?null:ROUTE.tokyoJR?tokyoCorridor(TOKYO_TRACK[ROUTE.extended?'komagome':ROUTE.key]):RAIL_MAP[ROUTE.key];
+const corridor=ROUTE.journey?{left:'T',right:'T',lots:[]}:THSR?highSpeedCorridor():ROUTE.metro?null:ROUTE.tokyoJR?tokyoCorridor(TOKYO_TRACK[ROUTE.extended?'komagome':ROUTE.key]):RAIL_MAP[ROUTE.key];
 function kAt(p){
-  if(corridor){
+  if(corridor?.bearing){
     const i=Math.floor(p/10), angles=corridor.bearing;
     return i<0||i+1>=angles.length?0:(angles[i+1]-angles[i])/10000;
   }
-  let k=0; for(const c of CURVES){ if(p>c.s && p<c.e){ k+=c.k*Math.min(1,(p-c.s)/40,(c.e-p)/40); } } return k; }
+  let k=0; for(const c of CURVES){ if(p>c.s && p<c.e){ const ease=c.ease??40; k+=c.k*Math.min(1,(p-c.s)/ease,(c.e-p)/ease); } } return k; }
 const HSTEP=5, HN=Math.ceil((END+800)/HSTEP)+2, HEAD=new Float32Array(HN);
 for(let i=1;i<HN;i++) HEAD[i]=HEAD[i-1]+kAt((i-0.5)*HSTEP)*HSTEP;
 function headAt(p){ const x=Math.max(0,Math.min(HN-1.001,p/HSTEP)); const i=Math.floor(x); return HEAD[i]+(HEAD[i+1]-HEAD[i])*(x-i); }

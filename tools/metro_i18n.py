@@ -3,6 +3,7 @@ from metro import BY_NAME, STATIONS, LINES, NOTES, SPOTS, station_title, station
 from metro_fares import pairs, trip, minutes, fare, DATA as FARES
 from i18n import DATA, json, read, render, re, compact, write
 from functools import lru_cache
+from metro_discover import translations
 
 def english(root):
     network=json.loads((root/'live/net.json').read_text())['st']['trtc']
@@ -26,7 +27,7 @@ class Metro:
         self.en=lang=='en'
         en=self.en
         self.names=names=english(root) if en else {n:n.removesuffix('車站')+'駅' if n.endswith('車站') else n for n in BY_NAME}
-        t={**common,**read('metro-ui',lang)}
+        t={**common,**read('metro-ui',lang),**translations(lang)}
         self.ui=t
         labels=read('metro-highlights',lang)
         assert set(labels)=={slug(n) for n in SPOTS}
@@ -42,7 +43,7 @@ class Metro:
             net['lines'][k].update(name=name,alias=alias)
             for field,v in zip(('name','alias','intro','tip'),[name,alias,intro,tip]): t[line[field]]=v
             t[terminals(line)]=self.stops(terminals(line))
-            self.pages[f'/metro/{k}/']=(name+' stations, transfers and simulator' if en else name+'の駅一覧・乗り換え・運転体験',intro+(' ' if en else '')+tip)
+            self.pages[f'/metro/{k}/']=(name+' stations, highlights and transfers' if en else name+'の駅一覧・見どころ・乗り換え',intro+(' ' if en else '')+tip)
         aliases=english(root)
         for c,(n,s) in net['stops'].items():
             net['stops'][c][0]=names[n]

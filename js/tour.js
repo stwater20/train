@@ -105,6 +105,10 @@ if(ROUTE.extended){
   if(ROUTE.key==='hualien')TOUR_POI.hualien.push([18800,'R',L('豐田田野','Fengtian fields','豊田の田園'),L('壽豐以南，田野一路延伸到豐田站。','South of Shoufeng, the fields stretch towards Fengtian.','寿豊から豊田まで田園が広がります。')]);
   else TOUR_POI.yamanote.push([6940,'R',L('田端站場','Tabata rail yard','田端の車両基地'),L('山手線在田端轉向駒込。','The line turns toward Komagome at Tabata.','田端から駒込方面へカーブします。')]);
 }
+if(ROUTE.journey){
+  const t=ROUTE.journey;
+  TOUR_POI[ROUTE.key]=[[Math.min(350,END*.21),ROUTE.coast?'R':'F',ROUTE.name,L(...t.desc)]];
+}
 if(ROUTE.metro) TOUR_POI[ROUTE.key]=STATIONS.slice(1).map(st=>[st.pos,'F',st.code+' '+st.name,st.note]);
 let tourSpeed=1, tourSeen={}, tourCapEl=null, tourBar=null;
 function tourUI(){
@@ -138,7 +142,7 @@ function tourBegin(ride){
   tourUI(); document.body.classList.add('tour'); tourBar.hidden=false; tourLook(0);
   tourBar.querySelector('#tourSpd').textContent='1×';
   if(ride) setPassenger(true);
-  toast(ride&&metroSeat()?L('拖曳看四周，點「換座」坐到另一側','Drag to look around. Tap Swap to switch sides.','ドラッグで見回し、「席替え」で反対側へ。'):ride?L('自動駕駛中，左右拖曳可看窗外','Auto drive. Drag to look around.','自動運転中。左右にドラッグして見回せます。'):
+  toast(ride?L('拖曳看四周，點「換座」坐到另一側','Drag to look around. Tap Swap to switch sides.','ドラッグで見回し、「席替え」で反対側へ。'):
     L('自動駕駛中，可切換左右視角','Driving automatically. Look left or right to enjoy the view.','自動運転中。左右の景色もご覧ください。'));
   if(typeof unlockAch==='function') unlockAch('tourist');
 }
@@ -218,7 +222,7 @@ function tourCaption([s,side,name,desc]){
 }
 /* 結束畫面 */
 function tourEnd(){
-  const done=load('cabTours',{}); if(!S.excerpt){done[ROUTE.key]=Date.now(); save('cabTours',done);}
+  const done=load('cabTours',{}); if(!S.excerpt){done[recordRoute]=Date.now(); save('cabTours',done);}
   if(ROUTE_KEYS.every(k=>done[k]) && typeof unlockAch==='function') unlockAch('tourall');
   if(S.film&&scenic.advance?.())return;
   // tourStop and setPlaying clear the view flags before the end card is built.
@@ -233,6 +237,7 @@ function tourEnd(){
   ovCard.innerHTML=`<p class="eyebrow">${heading}</p><h2>${ROUTE.name}</h2>
     <p>${film||!all?from+' — '+to:L(`從${from}到${to}，一路看了 ${seen}/${all} 個景點。`,`From ${from} to ${to}, you saw ${seen} of ${all} sights.`,`${from}から${to}まで、${all} か所中 ${seen} か所の名所を見ました。`)}</p>
     <p class="sub">${L('想自己開開看？換成一般模式挑戰停車準度與時刻表吧。','Want to drive yourself? Switch to normal mode and take on the stopping and timetable challenge.','自分で運転したくなったら、通常モードで停止位置と時刻表に挑戦しよう。')}</p>
+    ${ROUTE.journey?tripContinuation():''}
     ${typeof rideRealHTML==='function'?rideRealHTML():''}
     <div class="btnrow"><button class="btn big" id="tourAgain" type="button">${again}</button><button class="btn door big" id="ovGo" type="button">${L('換我來開','Drive it myself','自分で運転')}</button></div>
     <button class="btn" id="ovTitle" type="button">${L('回標題畫面','Back to title','タイトルへ')}</button>

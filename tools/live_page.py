@@ -9,6 +9,7 @@ from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122605'
 MAP_VERSION = '2026122801'
+TRACKER_VERSION = '2026122903'
 MAP_NAME = '火車即時動態地圖'
 TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
 DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'
@@ -150,7 +151,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="/css/live-film.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-traffic.css?v={MAP_VERSION}">
-<link rel="stylesheet" href="/css/live-shell.css?v={MAP_VERSION}">
+<link rel="stylesheet" href="/css/live-shell.css?v={TRACKER_VERSION}">
 <script defer src="/js/rail-data.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
 <script defer src="/js/live-film.js?v={MAP_VERSION}"></script>
@@ -168,7 +169,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <script defer src="/js/live-timeline.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-reminder.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-trends.js?v={MAP_VERSION}"></script>
-<script defer src="/js/live.js?v={MAP_VERSION}"></script>
+<script defer src="/js/live.js?v={TRACKER_VERSION}"></script>
 </head><body class="live">
 <header class="bar">
   <a class="rail-home" href="/" aria-label="回火車駕駛模擬器首頁"><img src="/icons/icon.svg" width="32" height="32" alt=""></a>
@@ -208,6 +209,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
     <button type="button" id="fold" aria-expanded="true" aria-label="收合面板"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2"/></svg></button>
     <section class="pane" data-pane="info">
       <div id="quotaInfo"></div>
+      <section id="savedRuns" aria-labelledby="savedHeading" data-original hidden></section>
       <div id="pinnedStations" hidden></div>
       <div class="stats" role="group" aria-label="地圖上的列車">
         <label class="sys tra"><input type="checkbox" id="t-tra" checked><i aria-hidden="true"></i><span><b>臺鐵</b><small>時刻表加即時誤點</small></span><strong id="sTra">—</strong></label>

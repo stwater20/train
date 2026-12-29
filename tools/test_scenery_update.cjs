@@ -26,7 +26,7 @@ const folder=process.argv[3];
         }
       }
       assert.equal(await page.locator('#sit a').evaluate(a=>a.href),path+'metro/drive/?line=g&start=G01&end=G03');
-      for(const [id,len] of [['#now',8],['#previous',10]]){
+      for(const [id,len] of [['#shenao',4],['#now',8],['#previous',10]]){
         const album=page.locator(id),menu=album.locator('select');
         assert.equal(await album.locator('option').count(),len);
         await album.locator('[data-step="-1"]').tap();
@@ -42,6 +42,7 @@ const folder=process.argv[3];
             return [i.naturalWidth,i.naturalHeight];
           })));
           assert.deepEqual(sizes[0],sizes[1],await menu.inputValue());
+          if(id==='#shenao')assert.equal(await f.locator('a').evaluate(a=>a.href),path+'pingxi/?trip=shenao');
           assert((await f.locator('a').evaluate(a=>a.href)).startsWith(path));
         }
         const f=album.locator('figure:visible');
@@ -69,7 +70,7 @@ const folder=process.argv[3];
         return a.href===img.src&&img.naturalWidth===+img.getAttribute('width')&&img.naturalHeight===+img.getAttribute('height');
       })).then(matches=>matches.every(Boolean))));
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-      console.log(path+' 18 matching pairs, 13 extra shots, controls, drag, keyboard, mobile layout OK');
+      console.log(path+' 22 matching pairs, 13 extra shots, controls, drag, keyboard, mobile layout OK');
     }
     assert.deepEqual(errors,[]);
   }finally{await browser.close()}

@@ -353,7 +353,7 @@ const scenic=(()=>{
   function inTunnel(pos){
     if(THSR)return R3x.highSpeed.inside(pos);
     if(HANEDA)return airportTunnel(pos);
-    if(PINGXI)return railTunnel(pos);
+    if(PINGXI||SHENAO)return railTunnel(pos);
     if(AP)return pos>4500;
     return ROUTE.metro&&R3x.tubes.some(([a,b])=>pos>=a&&pos<=b);
   }
@@ -362,7 +362,7 @@ const scenic=(()=>{
   function tripod(shot,station){
     if(shot===5){
       if(S.pos<station.pos-115||S.pos>station.pos+TRAIN_LEN+25)return null;
-      return {pos:station.pos+4,lat:(station.plat==='I'?1:-1)*(AL?2.4:3.1),height:AL?2.5:2.85};
+      return {pos:station.pos+4,lat:(platformRight(station)?1:-1)*(AL?2.4:3.1),height:AL?2.5:2.85};
     }
     if(!anchor||S.pos>anchor.pos+TRAIN_LEN+36||S.pos<anchor.pos-190){
       anchor=sites.find(site=>site.pos>S.pos+15&&site.pos<S.pos+165)||
@@ -396,7 +396,11 @@ const scenic=(()=>{
       lat=-span*.78;advance=span*.9;behind=span*.62;height=12+span*.27;aim=3;
       // Look out to sea from above the residential side, and keep the lens
       // over the tracks on tightly built streets instead of inside a tower.
-      if(JP){
+      if(SHENAO&&S.pos>4440){
+        lat=20;advance=15;behind=11;height=15;aim=6;
+      }else if(ROUTE.mountain){
+        lat=6;advance=20;behind=16;height=16;aim=3;
+      }else if(JP){
         lat=13;advance=19;behind=12;height=15.5;aim=4.3;
       }else if(ROUTE.key==='keikyu'){
         lat=-6.3;advance=17;behind=13;height=14;aim=4;
@@ -433,7 +437,9 @@ const scenic=(()=>{
   }
   // Position-based shots keep the landmark in frame at different tour speeds.
   // The normal cycle resumes outside each sequence. Numbers use the lens menu.
-  const takes=({
+  const takes=SHENAO?[[810,970,1],[1080,1210,1],[2200,2267,1],[2920,3090,2],
+    [3750,3920,7],[4110,4225,2],[4420,4510,1],[4545,4600,2],[4600,4657,7],[4657,END,2]]:ROUTE.journey?
+    [[END*.12,END*.17,1],[END*.4,END*.47,ROUTE.coast?3:7],[END*.75,END*.82,3]]:({
     enoden:[[425,530,1],[530,710,2],[710,842,7],[1380,1610,1],[1610,1810,2],
       [1810,2130,1],[2130,2300,7],[2300,2460,2],[2460,2580,1],[3100,3550,1]],
     keiyo:[[690,1100,1],[1100,1620,3,1600,211,49.5],[1620,1790,1],[2280,2550,7],[3920,4370,3]],
@@ -461,7 +467,7 @@ const scenic=(()=>{
     const station=STATIONS.reduce((a,b)=>Math.abs(a.pos-S.pos)<Math.abs(b.pos-S.pos)?a:b);
     let shot=mode||rhythm(atStation,underground);
     const still=quiet();
-    const take=!shot&&!still&&!underground&&!hooks.replay&&!atStation&&
+    const take=!shot&&!still&&!underground&&!hooks.replay&&(!atStation||SHENAO&&S.pos>4545&&!S.doors)&&
       takes.find(([a,b])=>S.pos>=a&&S.pos<b);
     if(take)shot=take[2];
     if(!shot&&!still){

@@ -676,3 +676,29 @@ html[data-theme=light] .guide .action:active{box-shadow:0 1px 0 #a8650a,0 4px 8p
 @media(max-width:365px){
   html:lang(en) .metro-gate .dispatch label:has(#metroEnv){flex-basis:100%}
 }
+
+/* 車站散步。路線與站頁維持查車工具的欄寬，票價頁並排顯示。 */
+.guide .walk-lead,.guide .railwalk>p{max-width:46em;color:var(--body);line-height:1.8;margin:10px 0 18px;text-wrap:pretty}
+.guide .railwalk{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
+.guide .railwalk h2{margin:0 0 14px;font-size:22px}
+.guide .walk-list{display:grid;gap:14px}
+.guide .walk-stop{display:grid;grid-template-columns:clamp(91px,22%,142px) minmax(0,1fr);gap:16px;align-items:center;line-height:1.48}
+.guide .walk-stop>div{min-width:0;overflow-wrap:anywhere}
+.guide .walk-stop img{display:block;width:100%;height:auto;border-radius:10px;background:var(--soft)}
+.guide .walk-stop strong{display:flex;gap:9px;align-items:center;font-size:17px;margin-bottom:5px}
+.guide .walk-stop .badge{min-height:25px;min-width:43px;font-size:14px;border-radius:5px;padding:3px 6px}
+.guide .walk-stop>div>span{display:block;color:var(--body)}
+.guide .walk-stop small{display:flex;flex-wrap:wrap;gap:0 10px;font-size:14px;margin-top:4px}
+.guide .walk-stop small span+span{font-variant-numeric:tabular-nums;font-weight:650}
+.guide .walk-stop:is(:hover,:focus-visible) strong>span{color:var(--amber);text-decoration:underline;text-underline-offset:4px}
+@media(min-width:861px){
+  .guide .fare-page .walk-list{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .guide .fare-page .walk-stop{grid-template-columns:31% minmax(0,1fr);gap:12px;align-items:start}
+}
+@media(max-width:520px){
+  .guide .walk-stop{gap:12px}
+  .guide .walk-stop strong{font-size:16px}
+  .guide .walk-stop>div>span{font-size:15px}
+  .guide .walk-stop small{font-size:13px}
+  .guide .walk-stop .badge{font-size:13px;min-width:36px}
+}

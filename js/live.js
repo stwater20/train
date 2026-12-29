@@ -236,6 +236,7 @@ async function pollTra() {
   let retryAt = 0;
   try {
     const {stamp,rows,stale} = await readReports();
+    recordChanges(live.tra,rows);
     live.tra = rows;
     live.traAt = stale ? 0 : stamp;
     feed.traError = null;
@@ -302,7 +303,7 @@ async function pollAlerts(sys) {
     return e.retryAt;
   } finally { showAlerts(); }
 }
-function note(t) { const el = $('note'); el.textContent = t; el.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => el.hidden = true, 6000); }
+function note(t,duration=6000) { const el = $('note'); el.textContent = t; el.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => el.hidden = true, duration); }
 
 /* ---------- 位置推算 ---------- */
 function progress(t, sec) {   // 依時間找所在區段：{i, f}（i 站停靠中 f=-1；i→i+1 行駛中 f∈(0,1)）
@@ -976,6 +977,7 @@ function stats() {
   const [lon,lat] = follow ? unproj(follow.x, follow.y) : map.getCenter().toArray();
   window.liveScore?.scene(lon, lat, curSec(), follow?.sys === 'trtc');
   timeUI();
+  if(tab==='info'&&(saved.tra.size||saved.thsr.size)&&!$('side').classList.contains('folded'))drawSaved();
   emptyState();
 }
 // 誤點分布：三段長度依班數，顏色和地圖上的外圈一致
@@ -1642,6 +1644,7 @@ function setTab(k) {
   document.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.pane !== k);
   if (/^#(delays|refund|trip)$/.test(location.hash) && k!==(location.hash==='#delays'?'late':location.hash.slice(1)))
     history.replaceState(null,'',location.pathname+location.search);
+  if (k === 'info') drawSaved();
   if (k === 'late') { lateT = -Infinity; renderLate(); }
   if (innerWidth <= 760 && !$('music').hidden) $('music').classList.add('mini');
 }
@@ -1879,22 +1882,155 @@ $('tripOut').onclick = e => {
 /* 即時地圖的精簡榜單只列可以定位的車次；完整榜單也收錄沒有班表的回報。 */
 let lateT = -Infinity, lateMin='1', previousRank='';
 const rankOptions=[...document.querySelectorAll('.rank-chips button')];
+// Saved TRA numbers are shared with /delays/. THSR has its own namespace:
+// the same number can refer to two different trains. Never persist location,
+// live estimates or day-specific schedules in these lists.
+const thsrSavedKey='rail-thsr-saved';
+function readHighSpeed(){
+  try{
+    const list=JSON.parse(localStorage.getItem(thsrSavedKey)||'[]');
+    if(Array.isArray(list))return list.filter(no=>typeof no==='string'&&/^\d{1,6}$/.test(no));
+  }catch{}
+  return [];
+}
+const saved={tra:new Set(savedTrains()),thsr:new Set(readHighSpeed())};
+const savedBox=$('savedRuns');
+let showAllSaved=false, savedHTML='', changes=new Map();
+function recordChanges(previous,rows){
+  const next=new Map();
+  for(const no of saved.tra){
+    const a=previous.get(no), b=rows.get(no);
+    if(!a||!b||!window.railData.fresh(a.time))continue;
+    if(b.time>a.time&&b.delay!==a.delay)next.set(no,b.delay-a.delay);
+    else if(b.time===a.time&&changes.has(no))next.set(no,changes.get(no));
+  }
+  changes=next;
+}
+function savedSummary(sys,no,t,now){
+  const run={sys,no,t,sort:3,status:'',delta:'',place:'',late:false};
+  const scheduled=mapText('表訂','Scheduled','時刻表');
+  if(!t){
+    run.place=trains[sys].length?mapText('今日班表無此車次','Not listed today','本日の設定なし'):
+      feed.tt==='wait'?mapText('正在讀取班次…','Loading…','読込中…'):
+      quotaError(feed.ttErrors[sys])?mapText('TDX 免費額度已滿','TDX quota reached','TDX 利用上限'):
+      mapText('無法取得班表','Timetable unavailable','時刻表なし');
+    return run;
+  }
+  const r=!sim.on&&show.tra&&sys==='tra'&&feed.tra==='ok'&&live.tra.get(no);
+  const report=r&&window.railData.fresh(r.time)?r:null;
+  const d=report?.delay||0, sec=now-d*60;
+  const p=progress(t,sec), last=t.stops.length-1;
+  let i=p?(p.f<0?p.i:p.i+1):sec<t.stops[0].dep?0:last;
+  if(report?.at&&p){
+    const k=t.stops.findIndex(stop=>stop.id===report.at);
+    if(k>=0)i=Math.max(i,Math.min(last,k+(report.status===2?1:0)));
+  }
+  const leaving=i<last&&(i===0||p&&p.f<0&&i===p.i);
+  const stop=t.stops[i], name=stationLabel(net.st[sys][stop.id]||[stop.name]);
+  const time=hm((leaving?stop.dep:stop.arr)+d*60);
+  run.place=leaving?mapText(time+' '+name+' 發','Dep. '+name+' '+time,name+' '+time+'発'):
+    mapText(time+' '+name+' 到','Arr. '+name+' '+time,name+' '+time+'着');
+  run.sort=p?0:i===0?1:2;
+  run.status=sim.on?mapText('回放','Replay','再生'):
+    !report?scheduled:d?mapText('晚 '+d+' 分','+'+d+' min',d+'分遅れ'):mapText('準點','On time','定刻');
+  run.late=!!d;
+  if(!p){
+    if(!report)run.status=i===0?mapText('表訂未發','Upcoming','発車前'):mapText('表訂已到','Past service','到着予定時刻後');
+    run.status+=mapText(' · 回放',' · Replay','・再生');
+  }
+  else if(report&&changes.has(no)){
+    const change=changes.get(no), val=(change>0?'+':'−')+Math.abs(change);
+    run.delta=mapText('較上次 '+val+' 分',val+' min vs last','前回比 '+val+'分');
+  }
+  return run;
+}
+// Read from the same timetable and reports as the map. Never call place()
+// here: it mutates the position of the train currently being followed.
+function savedServices(){
+  const runs=[], now=curSec();
+  for(const sys of railSystems){
+    if(!saved[sys].size)continue;
+    const remaining=new Set(saved[sys]);
+    for(const t of trains[sys]){
+      if(remaining.delete(t.no))runs.push(savedSummary(sys,t.no,t,now));
+      if(!remaining.size)break;
+    }
+    for(const no of remaining)runs.push(savedSummary(sys,no,null,now));
+  }
+  return runs.sort((a,b)=>a.sort-b.sort);
+}
+function savedOperator(sys){
+  return sys==='tra'?mapText('台鐵','TRA','台鉄'):mapText('高鐵','THSR','台湾高鉄');
+}
+function drawSaved(){
+  if(!savedBox||!net)return;
+  const rows=savedServices();
+  savedBox.hidden=!rows.length;
+  if(rows.length<=2)showAllSaved=false;
+  if(!rows.length){savedBox.replaceChildren();savedHTML='';return;}
+  const heading=mapText('我的車次','My trains','保存した列車');
+  const more=showAllSaved?mapText('收合','Show less','閉じる'):mapText('看全部','Show all','すべて表示');
+  const html='<div class="saved-head"><h2 id="savedHeading">'+heading+' <small>'+rows.length+'</small></h2>'+
+    (rows.length>2?'<button type="button" data-saved-more aria-expanded="'+showAllSaved+'">'+more+'</button>':'')+'</div>'+
+    rows.slice(0,showAllSaved?rows.length:2).map(({sys,no,t,status,place,delta,late})=>{
+      const title=savedOperator(sys)+' '+no;
+      const remove=mapText('移除收藏 ','Remove ','保存から削除 ')+title;
+      return '<div class="saved-run '+sys+'"><button type="button" data-saved-open="'+sys+'-'+no+'"'+(t?'':' disabled')+'>'+
+        '<span><b>'+title+'</b><small>'+escapeText(place)+'</small></span>'+
+        '<span class="'+(late?'late':'')+'">'+escapeText(status)+(delta?'<small>'+escapeText(delta)+'</small>':'')+'</span>'+
+        '</button><button type="button" data-saved-remove="'+sys+'-'+no+'" aria-label="'+remove+'" title="'+remove+'">×</button></div>';
+    }).join('');
+  if(savedHTML===html)return;
+  const active=savedBox.contains(document.activeElement)?document.activeElement.dataset:null;
+  savedBox.innerHTML=savedHTML=html;
+  if(active){
+    const target=active.savedOpen?'[data-saved-open="'+active.savedOpen+'"]':active.savedRemove?'[data-saved-remove="'+active.savedRemove+'"]':'[data-saved-more]';
+    (savedBox.querySelector(target)||savedBox.querySelector('button:enabled'))?.focus({preventScroll:true});
+  }
+}
 function showSave(){
   const button=$('fSave');
-  button.hidden=follow?.sys!=='tra';
+  button.hidden=!railSystems.includes(follow?.sys);
   if(button.hidden)return;
-  const on=savedTrains().includes(follow.no);
+  const on=saved[follow.sys].has(follow.no);
   button.setAttribute('aria-pressed',String(on));
-  button.textContent=on?'已收藏':'收藏';
-  button.title=(on?'取消收藏 ':'收藏 ')+follow.no+' 次';
+  button.textContent=on?mapText('已收藏','Saved','保存済み'):mapText('收藏','Save','保存');
+  button.title=(on?mapText('取消收藏 ','Remove ','保存から削除 '):mapText('收藏 ','Save ','保存 '))+savedOperator(follow.sys)+' '+follow.no;
 }
-$('fSave').onclick=()=>{
-  if(follow?.sys!=='tra')return;
-  if(!saveTrain(follow.no))return note('無法儲存收藏，請允許瀏覽器儲存網站資料。');
-  showSave();lateT=-Infinity;
-  note($('fSave').getAttribute('aria-pressed')==='true'?'已加入「誤點榜」的收藏':'已從收藏移除');
+function toggleSaved(sys,no){
+  if(!railSystems.includes(sys)||!/^\d{1,6}$/.test(no))return;
+  const next=new Set(saved[sys]), adding=!next.delete(no);
+  if(adding)next.add(no);
+  try{
+    if(sys==='tra'){
+      if(!saveTrain(no))throw Error('storage');
+      changes.delete(no);
+    }else localStorage.setItem(thsrSavedKey,JSON.stringify([...next]));
+  }catch{
+    return note(mapText('無法儲存收藏，請允許瀏覽器儲存網站資料。','Allow site storage to save trains.','保存するにはサイトデータの保存を許可してください。'));
+  }
+  saved[sys]=next;
+  showSave();drawSaved();lateT=-Infinity;
+  note(adding?mapText('已加入「概況」裡的「我的車次」','Saved to My trains in Overview','概要の「保存した列車」に追加しました'):
+    mapText('已從收藏移除','Removed from My trains','保存から削除しました'),2400);
+}
+$('fSave').onclick=()=>{if(follow)toggleSaved(follow.sys,follow.no);};
+if(savedBox)savedBox.onclick=e=>{
+  const button=e.target.closest('button');
+  if(!button)return;
+  const {savedMore,savedOpen,savedRemove}=button.dataset;
+  if(savedMore!==undefined){showAllSaved=!showAllSaved;drawSaved();return;}
+  const [sys,no]=(savedOpen||savedRemove).split('-');
+  if(savedRemove)toggleSaved(sys,no);
+  else findTrain(no,sys);
 };
-window.addEventListener('storage',e=>{if(e.key===window.railData.listKey){showSave();lateT=-Infinity;}});
+window.addEventListener('storage',e=>{
+  if(e.key!==null&&e.key!==window.railData.listKey&&e.key!==thsrSavedKey)return;
+  saved.tra=new Set(savedTrains());saved.thsr=new Set(readHighSpeed());
+  for(const no of changes.keys())if(!saved.tra.has(no))changes.delete(no);
+  showSave();drawSaved();lateT=-Infinity;
+  if(document.activeElement===input&&!input.value.trim())suggest();
+});
 $('openLate').onclick=()=>{setTab('late');setRankMin('3');};
 function setRankMin(min) {
   lateMin=min;
@@ -2112,6 +2248,9 @@ function candidates(raw) {
   const sysOnly = metroPrefix.test(raw) ? 'trtc' : hsPrefix.test(raw) ? 'thsr' : traPrefix.test(raw) ? 'tra' : null;
   const q = norm(raw.replace(metroPrefix,'').replace(hsPrefix,'').replace(traPrefix,'').replace(/次$/, ''));
   const out = [];
+  if (!raw) for (const r of savedServices().filter(r=>r.t).slice(0,3)) {
+    out.push({sys:r.sys, no:r.no, title:r.no, detail:r.place, status:r.status, late:r.late, saved:true, rank:-2});
+  }
   if (!raw) for (const {sys,id} of pins()) {
     out.push({sys, id, title:stationLabel(net.st[sys][id]), detail:mapText('常用站','Saved','よく使う駅'), rank:-1});
   }
@@ -2196,10 +2335,10 @@ function suggest() {
       span.textContent = text;
       row.append(span);
     }
-    if (item.time) {
+    if (item.time||item.saved) {
       row.classList.add('service');
       const meta = document.createElement('small');
-      meta.textContent = mapText('始發 ','Dep. ','始発 ') + item.time;
+      meta.textContent = item.saved?mapText('已收藏','Saved','保存済み'):mapText('始發 ','Dep. ','始発 ') + item.time;
       row.children[1].append(meta);
       if (item.status) {
         const status = document.createElement('small');

@@ -16,7 +16,7 @@ const LINES={
   yamanote:['JP','06','YAMANOTE',ROUTES.yamanote.name,L('東京','Tokyo','東京')],
   chuo:['JP','07','CHUO',ROUTES.chuo.name,L('東京','Tokyo','東京')],
 };
-const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badge,'METRO',ROUTE.name,'北北基桃']:LINES[ROUTE.key];
+const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badge,'METRO',ROUTE.name,'北北基桃']:ROUTE.journey?['TW','R'+String(ISLAND_DATA.indexOf(ROUTE.journey)+1).padStart(2,'0'),'TAIWAN',ROUTE.name,ROUTE.journey.group==='past'?L('歷史想像','Historical','歴史再現'):ROUTE.key==='alishan'?L('嘉義','Chiayi','嘉義'):L('特色路線','Scenic','風景路線')]:LINES[ROUTE.key];
 const regionName=k=>k==='TW'?L('台灣','Taiwan','台湾'):L('日本','Japan','日本');
 const lobbyLabel={
   book:L('乘務中心','Duty desk','乗務センター'),
@@ -156,7 +156,7 @@ function postmark(){
 let routeScene;
 function scenery(){
   return `<div class="landscape" data-train="${TRAIN.key}" aria-hidden="true">
-    <img fetchpriority="high" src="${painting(isN700ST()?'n700st':ROUTE.key)}" alt="">
+    <img fetchpriority="high" src="${ROUTE.journey?'/art/taiwan/'+ROUTE.journey.id+'.webp':painting(isN700ST()?'n700st':ROUTE.key)}" alt="">
     <canvas hidden></canvas>
     <div class="sky-light"></div>
   </div>`;
@@ -277,6 +277,7 @@ function lineSearchKey(value){
   return String(value??'').normalize('NFKD').toLowerCase().replace(/臺/g,'台')
     .replace(/[\u0300-\u036f\s’'・.‐‑–-]/g,'');
 }
+const tripLabel=()=>L('台灣鐵道旅行・阿里山林鐵與台鐵 21 段','Taiwan rail trips · 21 scenic sections','台湾の鉄道旅・林鉄と台湾鉄路の21区間');
 function linePickerHTML(){
   const label=L('搜尋路線、車站或車型','Search routes, stations or trains','路線・駅・車両を検索');
   const filters={all:L('全部','All','すべて'),TW:regionName('TW'),JP:regionName('JP'),saved:L('收藏','Saved','お気に入り')};
@@ -285,10 +286,12 @@ function linePickerHTML(){
     <div class="pick-filters">${Object.entries(filters).map(([key,text])=>`<button type="button" data-filter="${key}" aria-pressed="${key==='all'}">${text}</button>`).join('')}</div>
   </div>
   <div class="pick-results">
+    <a class="trip-directory" href="${LANG_PATH[LANG]}taiwan/">${tripLabel()}</a>
+    <div class="trip-matches"></div>
     <nav class="pick-list" aria-label="${lobbyLabel.lines}">${['TW','JP'].map(region=>`
       <h3 data-group="${region}">${regionName(region)}</h3>
       ${Object.entries(LINES).filter(([,v])=>v[0]===region).map(([key,[,no,,name]])=>{
-        const stops=ROUTES[key].stations, current=key===ROUTE.key, tag=current?'button':'a';
+        const stops=ROUTES[key].stations, current=key===ROUTE.key&&!ROUTE.journey, tag=current?'button':'a';
         return `<div class="pick-row" data-line="${key}">
           <${tag} class="pick-target" ${current?'type="button" aria-current="page"':'href="'+lobbyURL(LANG,key)+'"'}>
             <img alt="" width="80" height="54" src="${cardPainting(key)}">
@@ -364,7 +367,15 @@ function bindLinePicker(area,dialog){
       detail.textContent=byLine?initial:match.label;
       detail.classList.toggle('matched',!byLine);
     }
-    const count=groups.TW+groups.JP;
+    const matches=list.querySelector('.trip-matches'), taiwan=filter==='TW'||filter==='all';
+    list.querySelector('.trip-directory').hidden=!taiwan||!!query;
+    const sections=taiwan&&query&&typeof ISLAND_DATA!=='undefined'?ISLAND_DATA.filter(t=>
+      [t.id,...t.name,...t.stations.flatMap(st=>st.slice(0,2))].some(v=>lineSearchKey(v).includes(query))):[];
+    matches.innerHTML=sections.map(t=>{
+      const name=st=>st[LANG==='en'?1:0];
+      return `<a href="${lobbyURL(LANG,t.base)}?trip=${t.id}">${L(...t.name)} · ${name(t.stations[0])} — ${name(t.stations.at(-1))}</a>`;
+    }).join('');
+    const count=groups.TW+groups.JP+sections.length;
     for(const h of list.querySelectorAll('[data-group]'))h.hidden=!groups[h.dataset.group];
     for(const b of area.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',filter===b.dataset.filter);
     const empty=list.querySelector('.pick-empty');
@@ -423,7 +434,7 @@ function updateDeparture(){
     'Hualien 0.0 km · Ji’an 3.4 · Zhixue 12.4 · Pinghe 15.3 · Shoufeng 17.2'+(ROUTE.extended?' · Fengtian 19.9':'')+'. Climb out of Ji’an, slow to 80 km/h before the Mugua River and watch your coasting speed downhill to Zhixue.',
     '花蓮 0.0 km・吉安 3.4・志学 12.4・平和 15.3・寿豊 17.2'+(ROUTE.extended?'・豊田 19.9':'')+'。吉安を出ると上り坂。木瓜渓の手前で80 km/hに減速し、志学までの下り坂では惰行中の速度に注意。'
   )}</p><a class="full-line" href="https://www.ey.gov.tw/File/96FF49170F750F87#page=175" target="_blank" rel="noopener">${L('參考運轉圖 4.2-4 · 坡度、限速與號誌配置為模擬估算','Reference chart 4.2-4 · Grades, limits and signals are simulated','参考運転曲線 4.2-4・勾配・制限区間・信号の配置は推定')}</a>`);
-  if(ROUTE.key==='pingxi')$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
+  if(ROUTE.key==='pingxi'&&!ROUTE.journey)$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
     '路線、橋梁、隧道與河道取自 OpenStreetMap，地形取自公開的數值高程資料。坡度由高程估算，速限由彎道半徑估算。時刻、號誌與街景細節為遊戲設定。',
     'Track, bridges, tunnels and river follow OpenStreetMap. The terrain comes from open elevation data. Grades are estimated from that data and speed limits from curve radius. Timings, signals and street details are simulated.',
     '線路・橋・トンネル・川は OpenStreetMap、地形は公開標高データに基づきます。勾配は標高から、制限速度は曲線半径からの推定です。時刻・信号・街並みの細部はゲーム用の設定です。'
@@ -467,7 +478,8 @@ function bindCatalogue(){
   shelf.scrollLeft=current.offsetLeft-(shelf.clientWidth-current.offsetWidth)/2;
   new ResizeObserver(arrows).observe(shelf);
   arrows();
-  current.onclick=e=>e.preventDefault();
+  if(ROUTE.journey)current.removeAttribute('aria-current');
+  else current.onclick=e=>e.preventDefault();
 }
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function motionState(paused){
@@ -587,6 +599,7 @@ function showLobby(){
   routeScene?.dispose();
   routeScene=null;
   if(ROUTE.metro) return showMetroLobby();
+  if(ROUTE.journey)document.title=LINE_NAME+' · '+stName(STATIONS[0])+' — '+stName(STATIONS.at(-1))+' | SecTools.tw';
   ov.scrollTop=0;
   ovCard.className='lobby';
   ovCard.innerHTML=`${lobbyHeader()}
@@ -594,10 +607,14 @@ function showLobby(){
       ${challengeHTML()}
       ${heroHTML()}
       <div class="prepare"><div id="cabPicks" class="platform"></div></div>
+      <div class="platform journey-links">
+        <a href="${LANG_PATH[LANG]}taiwan/">${liIcon('tour')}<span>${tripLabel()}</span></a>
+        ${ROUTE.journey?`<span class="travel-summary">${ROUTE.journey.group==='past'?L('歷史想像・現無客運　','Historical trip · No service · ','歴史再現・現在運休　'):''}${L(...ROUTE.journey.desc)}</span>`:''}
+      </div>
       <div class="platform scenery-notice">
         <a href="${LANG_PATH[LANG]}updates/scenery/">
           <small>${L('更新介紹','Game update','更新情報')}</small>
-          <span>${L('坐捷運看風景，滑動比較台日 18 組沿線畫面','Take a metro seat and compare 18 views across Taiwan and Japan','MRTの座席から眺める景色と、台日18か所の新旧比較')}</span>
+          <span>${L('全線開放乘客座位，滑動比較台日 22 組風景','Take a seat on any line and compare 22 scenes','全路線の着席視点と台日22か所の新旧比較')}</span>
         </a>
       </div>
       ${runBook.desk()}
@@ -688,7 +705,7 @@ function showLobby(){
   // show the same route information and answer the same questions.
   const intro=ovCard.querySelector('.lobby-note');
   const about=document.querySelector('.app .about');
-  if(about){
+  if(about&&!ROUTE.journey){
     const guide=document.createElement('section');
     guide.className='line-intro';
     for(const node of about.querySelectorAll(':scope > h2:first-child, :scope > p:first-of-type'))guide.append(node.cloneNode(true));
@@ -713,13 +730,14 @@ function showLobby(){
   }
   for(const link of document.querySelectorAll('.app .seolinks a[hreflang]')){
     const a=link.cloneNode(true);
+    if(ROUTE.journey)a.search='?trip='+ROUTE.journey.id;
     if(a.hreflang===document.documentElement.lang)a.setAttribute('aria-current','page');
     ovCard.querySelector('.edition-links').append(a);
   }
   updateDeparture();
   bindCatalogue();
   syncSound();
-  if(typeof createRailScene==='function') routeScene=createRailScene(ovCard.querySelector('.landscape'),ROUTE.key);
+  if(!ROUTE.journey&&typeof createRailScene==='function') routeScene=createRailScene(ovCard.querySelector('.landscape'),ROUTE.key);
   $('sceneMotion').hidden=!routeScene;
   motionState(reduceMotion.matches||load('cabStill',false));
   $('sceneMotion').onclick=()=>{
@@ -752,6 +770,7 @@ function showLobby(){
 }
 /* 當班路線簡介與駕駛重點 */
 function routeNotesHTML(){
+    if(ROUTE.journey)return `<p class="story">${L(...ROUTE.journey.desc)} ${L('沿線地景、時刻、坡度與限速採遊戲設定。','Scenery, schedules, grades and speeds are simulated.','景観、ダイヤ、勾配、速度はゲーム用の設定です。')}</p>`;
     const AL=ROUTE.key==='alishan', first=stName(STATIONS[0]), last=stName(STATIONS[STATIONS.length-1]), mids=STATIONS.slice(1,-1).map(stName).join(L('、',', ','、')), hhmm=fmtClock(BASE_CLOCK).slice(0,5);
     const JP=!!ROUTE.japan, TS=ROUTE.key==='tamsui', KY=ROUTE.key==='keiyo', KK=ROUTE.key==='keikyu', AP=ROUTE.key==='airport';
     const story = ROUTE.key==='yamanote'

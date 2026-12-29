@@ -57,6 +57,9 @@ const ACHS=[
   {id:'garage',  icon:'🏬', name:L('車庫收藏家','Full depot','車両コンプリート'), desc:L('解鎖全部車種','Unlock every train','すべての車両を解除'), prog:()=>{ const all=Object.values(TRAINS).flat(); return [all.filter(trainUnlocked).length,all.length]; }},
 ];
 const ROUTE_KEYS=Object.keys(ROUTES);
+// Branch journeys borrow physics and rolling stock, but keep their own records.
+const recordRoute=ROUTE.journey?'trip-'+ROUTE.journey.id:ROUTE.key;
+const recordTitle=ROUTE.journey?ROUTE.name+' · '+stName(STATIONS[0])+' → '+stName(STATIONS.at(-1)):ROUTE.name;
 /* ---------- 司機員等級：每班的得分累積成經驗值 ---------- */
 const RANKS=[
   {xp:0,     icon:'🔰', name:L('見習司機員','Trainee','見習い運転士')},
@@ -140,6 +143,10 @@ function unlockSpeech(){ if(!voiceOn || !('speechSynthesis' in window)) return; 
 const nm = st => ({zh:st.name, en:st.en||st.code||st.name, ja:st.ja||st.name});
 const ANN = {
   welcome(){ const n=nm(STATIONS[1]), t=ROUTE.dest?{zh:ROUTE.dest.name,ja:ROUTE.dest.ja,en:ROUTE.dest.en}:nm(STATIONS[STATIONS.length-1]);
+    if(ROUTE.journey){
+      const [zh,en,ja]=ROUTE.journey.name, end=nm(STATIONS.at(-1));
+      return {zh:`歡迎搭乘${zh}，本班列車開往${end.zh}，下一站，${n.zh}。`, en:`Welcome aboard the ${en} to ${end.en}. Next stop, ${n.en}.`, ja:`${ja}、${end.ja}行きです。次は${n.ja}です。`};
+    }
     if(ROUTE.metro) return {zh:`歡迎搭乘${ROUTE.name}${ROUTE.planned?'模擬列車':''}，開往${t.zh}，下一站${n.zh}。`,en:`This train is bound for ${t.en}. The next stop is ${n.en}.`,ja:`${t.ja}行きです。次は${n.ja}です。`};
     if(ROUTE.key==='yamanote')return {ja:'山手線内回り、上野・池袋方面行きです。次は神田です。',en:'Yamanote Line inner loop for Ueno and Ikebukuro. Next stop, Kanda.',zh:'山手線內環，往上野、池袋方向。下一站，神田。'};
     if(ROUTE.key==='chuo')return {ja:'中央線快速、高尾行きです。次は神田です。',en:'Chuo Line Rapid for Takao. Next stop, Kanda.',zh:'中央線快速，開往高尾。下一站，神田。'};
@@ -171,7 +178,7 @@ const ANN = {
     if(ROUTE.key==='tamsui') return last
       ? {zh:`終點站${n.zh}到了，請全部旅客下車，別忘了您的隨身物品。`, en:`This is the terminal station, ${n.en}. All passengers please leave the train, and remember your belongings.`, ja:`終点、${n.ja}です。お忘れ物のないようご注意ください。`}
       : {zh:`${n.zh}站到了，下車時請小心月台間隙。`, en:`Arriving at ${n.en}. Please mind the gap when you exit the train.`, ja:`まもなく${n.ja}です。お降りの際は足元にご注意ください。`};
-    if(ROUTE.key==='alishan' && last) return {zh:`祝山站快到了，海拔 2,451 公尺，是全台最高的火車站。下車後步行就能到觀日平台，請小心腳步。`, en:`We are arriving at Zhushan, 2,451 m above sea level — the highest station in Taiwan. The sunrise viewing platform is a short walk away. Please watch your step.`, ja:`まもなく祝山です。標高 2,451 m、台湾で最も高い駅です。展望台へは歩いてすぐです。足元にお気をつけください。`};
+    if(ROUTE.key==='alishan' && !ROUTE.journey && last) return {zh:`祝山站快到了，海拔 2,451 公尺，是全台最高的火車站。下車後步行就能到觀日平台，請小心腳步。`, en:`We are arriving at Zhushan, 2,451 m above sea level — the highest station in Taiwan. The sunrise viewing platform is a short walk away. Please watch your step.`, ja:`まもなく祝山です。標高 2,451 m、台湾で最も高い駅です。展望台へは歩いてすぐです。足元にお気をつけください。`};
     return (last && !ROUTE.continues)
       ? {zh:`本列車即將抵達終點站${n.zh}，請帶好隨身行李，下車時請注意月台間隙，謝謝搭乘。`, en:`We are arriving at ${n.en}, the terminal station. Please take all your belongings and mind the gap. Thank you for travelling with us.`, ja:`まもなく終点${n.ja}です。お忘れ物のないよう、また足元にご注意ください。ご乗車ありがとうございました。`}
       : {zh:`${n.zh}站快到了，要下車的旅客請準備，下車時請注意月台間隙。`, en:`We are now arriving at ${n.en}. Please mind the gap when leaving the train.`, ja:`まもなく${n.ja}です。お降りの際は足元にご注意ください。`}; },
@@ -217,7 +224,7 @@ function extrasTick(dt){
     A.lateMinutes=0;
   }
   if(st && !S.doors && !A.appr[S.next]){ const d=st.pos-S.pos; if(S.v>1 && d>0 && d<Math.max(150,S.v*22)){ A.appr[S.next]=true; annSay(ANN.approach(st, S.next===STATIONS.length-1)); } }
-  if(ROUTE.key==='alishan') [2300,2400].forEach(m=>{ if(!A.alt[m] && altitude(S.pos)>=m){ A.alt[m]=true; annSay(ANN.altitude(m)); } });
+  if(ROUTE.key==='alishan'&&!ROUTE.journey) [2300,2400].forEach(m=>{ if(!A.alt[m] && altitude(S.pos)>=m){ A.alt[m]=true; annSay(ANN.altitude(m)); } });
   if(S.sig.aspect==='R' && S.sig.pos-S.pos<1200 && A.sig!==S.sig.number){
     const n=A.sig=S.sig.number;
     annSay({zh:'【行車調度】前車尚未出清，請在第 '+n+' 號閉塞號誌前停車等候。',en:'[Dispatcher] Block occupied. Stop before signal '+n+' and wait.',ja:'【指令】先行列車が在線中です。第'+n+'号閉塞信号機の手前で停止してください。'});
@@ -267,9 +274,9 @@ function extrasEnd(grade){
   if(ROUTE.key==='keiyo'){ unlockAch('keiyo'); if(grade==='S'||grade==='A') setFlag('gradeA_keiyo'); }
   if(ROUTE.key==='tamsui'){ unlockAch('tamsui'); if(grade==='S'||grade==='A') setFlag('gradeA_tamsui'); }
   if(ROUTE.japan) unlockAch('enoshima');
-  else if(ROUTE.key==='alishan'){ unlockAch('zhushan'); const z=stopsAll.find(r=>r.name==='祝山'); if(ENV.key==='dawn' && z && z.trank!=='延誤') unlockAch('sunrise'); }
+  else if(recordRoute==='alishan'){ unlockAch('zhushan'); const z=stopsAll.find(r=>r.name==='祝山'); if(ENV.key==='dawn' && z && z.trank!=='延誤') unlockAch('sunrise'); }
   else if(ROUTE.key==='hualien') unlockAch('first');
-  else if(ROUTE.key==='pingxi') unlockAch('pingxi');
+  else if(recordRoute==='pingxi') unlockAch('pingxi');
   if(['haneda','yamanote','chuo','shinkansen','thsr'].includes(ROUTE.key))unlockAch(ROUTE.key);
   const stops=log.filter(r=>!r.miss);
   if(stops.length===STATIONS.length-1 && stops.every(r=>Math.abs(r.err)<=1)) unlockAch('sniper');
@@ -282,7 +289,7 @@ function extrasEnd(grade){
   if(ROUTE.key==='hualien' && (grade==='S'||grade==='A')) setFlag('gradeA_hualien');
   if(ROUTE.key==='enoden' && DIFF.key==='pro') setFlag('pro_enoden');
   if(DIFF.key==='pro' && grade==='S') unlockAch('proS');
-  setFlag('done_'+ROUTE.key); if(DIFF.key==='pro') setFlag('pro_'+ROUTE.key);
+  setFlag('done_'+recordRoute); if(DIFF.key==='pro') setFlag('pro_'+recordRoute);
   if(ENV.key==='night') unlockAch('night');
   if((ENV.key==='rain'||S.ranInRain) && 'SAB'.includes(grade)) unlockAch('rain');
   if(ROUTE.key==='keikyu'){ const sm=stopsAll.find(r=>r.name==='鮫洲'); if(sm && sm.trank==='準點') unlockAch('overtake'); }
@@ -309,12 +316,12 @@ function passengerSays(grade){
   if(P.spad>0) out.push([L('「剛剛那個是紅燈吧？我看到了喔。」','“That was a red light, wasn’t it? I saw that.”','「今の赤信号だったよね？見てたよ。」'),L('坐第一排的鐵道迷','railfan in the front row','最前列の鉄道ファン')]);
   if(P.miss>0) out.push([L('「欸欸欸我要下車啦——」','“Hey, hey, hey — that was my stop!”','「ちょっと、降りるんですけど——！」'),L('錯過站的阿姨','auntie who missed her stop','降り損ねたおばさん')]);
   if(P.eb>0) out.push([L('「我的珍奶……整杯灑出來了。」','“My bubble tea… it’s everywhere.”','「タピオカミルクティーが……全部こぼれた。」'),L('車廂裡的大學生','university student','車内の大学生')]);
-  const AL=ROUTE.key==='alishan';
+  const AL=recordRoute==='alishan';
   const ok={
     S:[L('「停得比我停機車還準，這司機是機器人吧？」','“Parks better than I park my scooter. Is the driver a robot?”','「バイクの駐輪より正確。運転士ってロボット？」'),L('通勤的高中生','commuting high-schooler','通学中の高校生')],
     A:[L('「很穩，連咖啡都沒晃到。」','“So smooth my coffee didn’t even ripple.”','「すごく滑らか。コーヒーも揺れなかった。」'),L('趕上班的工程師','engineer on the way to work','出勤中のエンジニア')],
     B:[L('「還可以啦，今天沒遲到就好。」','“Not bad. At least I’m not late today.”','「まあまあかな。遅刻しなかったし。」'),L('去市場的阿伯','uncle heading to the market','市場へ行くおじさん')],
-    C:[L('「有點晃，但風景很漂亮。」','“A bit bumpy, but what a view.”','「ちょっと揺れたけど、景色は最高。」'), AL?L('上山看日出的背包客','backpacker heading up for the sunrise','ご来光目当てのバックパッカー'):ROUTE.key==='pingxi'?L('要去放天燈的情侶','couple off to release a sky lantern','天灯を上げに行くカップル'):L('來花蓮玩的觀光客','tourist visiting Hualien','花蓮観光の旅行者')],
+    C:[L('「有點晃，但風景很漂亮。」','“A bit bumpy, but what a view.”','「ちょっと揺れたけど、景色は最高。」'), AL?L('上山看日出的背包客','backpacker heading up for the sunrise','ご来光目当てのバックパッカー'):recordRoute==='pingxi'?L('要去放天燈的情侶','couple off to release a sky lantern','天灯を上げに行くカップル'):recordRoute==='hualien'?L('來花蓮玩的觀光客','tourist visiting Hualien','花蓮観光の旅行者'):L('坐在窗邊的旅客','passenger by the window','窓側の乗客')],
     D:[L('「司機是不是第一天上班？」','“Is it the driver’s first day?”','「運転士さん、今日が初日？」'),L('抱著小孩的媽媽','mum holding a toddler','子連れのお母さん')],
   }[grade];
   out.push(ok);
@@ -410,10 +417,13 @@ function showFact(st){
 /* 標題畫面：沿線景點清單 */
 function sightsHTML(){
   const rows=STATIONS.filter(st=>FACTS[st.name]).map(st=>{ const f=FACTS[st.name]; return `<li><b>${stName(st)}</b><span>${f.t}</span>${factLink(f)}</li>`; }).join('');
-  return `<details class="achbox sights"><summary>${L('沿線景點與在地推薦','Along the line: places to visit','沿線の見どころ')}</summary><ul>${rows}</ul></details>`;
+  if(!rows&&!ROUTE.journey)return '';
+  const journey=ROUTE.journey?`<li><b>${recordTitle}</b><span>${L(...ROUTE.journey.desc)}</span></li>`:'';
+  return `<details class="achbox sights"><summary>${L('沿線景點與在地推薦','Along the line: places to visit','沿線の見どころ')}</summary><ul>${journey}${rows}</ul></details>`;
 }
 /* 結算畫面：去現場搭一次 */
 function rideRealHTML(){
+  if(ROUTE.journey)return ''; // The journey guide and next segment are shown by tripContinuation().
   if(ROUTE.metro){
     const last=STATIONS.at(-1);
     return `${last.spot?stationFeature(last):''}<p><a href="/metro/${ROUTE.metro}/">${ROUTE.name}・${ROUTE.planned?'規劃站點':'沿線車站與轉乘'}</a></p>`;
@@ -455,7 +465,7 @@ function endExtrasHTML(info,grade){
 }
 function shareText(grade){
   const rows=S.log.map(r=>r.miss?`${nameOf(r.name)} ${L('過站','overran','通過')}`:`${nameOf(r.name)} ${fmtErr(r.err)} ${trWord(r.trank)}`).join('\n');
-  return `${ROUTE.key==='airport'?'✈️':ROUTE.key==='alishan'?'🌲':ROUTE.key==='pingxi'?'🏮':ROUTE.japan?'🌊':ROUTE.key==='tamsui'?'🚇':ROUTE.key==='keiyo'?'🎡':ROUTE.key==='keikyu'?'🔴':'🚃'} ${ROUTE.title}｜${stName(STATIONS[0])}→${stName(STATIONS[STATIONS.length-1])}（${ENV.name}）\n${L('評價','Grade','評価')} ${grade}・${Math.round(S.score)} ${L('分','pts','点')}\n${rows}\nhttps://train.sectools.tw${LANG_PATH[LANG]}`;
+  return `${ROUTE.key==='airport'?'✈️':ROUTE.key==='alishan'?'🌲':recordRoute==='pingxi'?'🏮':ROUTE.japan?'🌊':ROUTE.key==='tamsui'?'🚇':ROUTE.key==='keiyo'?'🎡':ROUTE.key==='keikyu'?'🔴':'🚃'} ${ROUTE.title}｜${stName(STATIONS[0])}→${stName(STATIONS[STATIONS.length-1])}（${ENV.name}）\n${L('評價','Grade','評価')} ${grade}・${Math.round(S.score)} ${L('分','pts','点')}\n${rows}\n${typeof shareUrl==='function'?shareUrl():'https://train.sectools.tw'+LANG_PATH[LANG]}`;
 }
 function bindEndExtras(grade){
   const b=document.getElementById('ovShare'); if(!b) return;
@@ -470,7 +480,7 @@ function bindEndExtras(grade){
 }
 
 /* ---------- 每條路線各自的最佳紀錄（舊紀錄屬於花東線） ---------- */
-function bestKey(){ return ROUTE.key==='hualien' ? 'cabBest' : 'cabBest_'+ROUTE.key; }
+function bestKey(){ return ROUTE.key==='hualien' ? 'cabBest' : 'cabBest_'+recordRoute; }
 
 /* ---------- 製作與維護 ---------- */
 function promoHTML(after){

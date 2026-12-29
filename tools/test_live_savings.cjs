@@ -12,7 +12,7 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
   try {
     const p=await browser.newPage({viewport:{width:390,height:844},locale:'zh-TW',colorScheme:'light',serviceWorkers:'block'});
     const errors=[],calls=[];
-    let snapshots=0, limit=false;
+    let snapshots=0, limit=false, watchNo='176', watchOffset=0;
     p.setDefaultTimeout(5000);
     p.on('pageerror',e=>{errors.push(e.stack); console.error(e.message);});
     const go=path=>p.goto('https://site.test'+path);
@@ -24,7 +24,7 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
         Map:class {
           on(event,fn){if(event==='load') fn();}
           once(event,fn) { if (event === 'style.load') fn(); }
-          getLayer(){} getSource(){} addSource(){} addLayer(){} fitBounds(){} easeTo(){} flyTo(){}
+          getLayer(){} getSource(){} jumpTo(){} setPadding(){} addSource(){} addLayer(){} fitBounds(){} easeTo(){} flyTo(){}
           getCenter(){return {toArray:()=>[120.92,23.75]};}
           getZoom(){return 5;} project(){return {x:-100,y:-100};}
         },
@@ -45,7 +45,7 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
           StationID:'BR23', LineID:'BR', DestinationStationID:'BR24', EstimateTime:1, UpdateTime:new Date(date).toISOString(),
           StationName:{Zh_tw:'南港軟體園區'},DestinationStationName:{Zh_tw:'南港展覽館'}
         }]});
-        if(pathname===delay)return r.fulfill({json:{UpdateTime:new Date(date).toISOString(),TrainLiveBoards:[{TrainNo:'176',DelayTime:5}]}});
+        if(pathname===delay)return r.fulfill({json:{UpdateTime:new Date(date+watchOffset).toISOString(),TrainLiveBoards:[{TrainNo:watchNo,DelayTime:watchOffset?7:5}]}});
         return r.fulfill({json:[]});
       }
       if(hostname!=='site.test')return r.abort();
@@ -89,6 +89,64 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
       assert.equal(await el('#tripOut [data-sys=tra]').count(),0);
       assert.deepEqual(calls,[delay],'search must not request live data');
     }
+    // Reuse the same local report and timetable for both saved and unsaved searches.
+    // TRA shares its saved list with the delay ranking. THSR keeps its leading zeroes.
+    const localTrain=schedule.tra.find(t=>t[0]!=='1'&&t[6][0][2]<'09:50'&&t[6].at(-1)[1]>'10:20')[0];
+    const bullet=schedule.thsr.find(t=>t[6][0][2]<'09:50'&&t[6].at(-1)[1]>'10:20')[0];
+    watchNo=localTrain;
+    for(const [lang,width,title] of [['',390,'我的車次'],['/en',320,'My trains'],['/ja',1280,'保存した列車']]){
+      calls.length=0;watchOffset=0;
+      await p.setViewportSize({width,height:844});
+      await p.evaluate(()=>localStorage.clear());
+      await go(lang+'/live/');
+      await p.waitForFunction(()=>Number(document.getElementById('sTra').textContent)>0);
+      for(const [sys,no] of [['tra',localTrain],['thsr',bullet]]){
+        await el('#q').fill((sys==='tra'?'台鐵 ':'高鐵 ')+no);
+        await el('#matches .'+sys).first().click();
+        await el('#fSave').click();
+        assert.equal(await el('#fSave').getAttribute('aria-pressed'),'true');
+        assert.ok(await el('#follow').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+        await el('#fClose').click();
+      }
+      assert.deepEqual(calls,[delay],'saving trains uses existing data');
+      if(width<760)await el('[data-tab="info"]').click();
+      await el('#savedHeading').waitFor();
+      assert.ok((await el('#savedHeading').innerText()).includes(title));
+      const train=el('[data-saved-open="tra-'+localTrain+'"]');
+      const fast=el('[data-saved-open="thsr-'+bullet+'"]');
+      assert.match(await train.locator('.late').innerText(),/5/);
+      assert.equal(await fast.locator('.late').count(),0);
+      await el('#q').fill('');
+      await el('#q').focus();
+      await el('#matches .thsr.service').click();
+      assert.ok(p.url().endsWith('#thsr-'+bullet));
+      await el('#fClose').click();
+      if(await el('#side').evaluate(n=>n.classList.contains('folded')))await el('[data-tab="info"]').click();
+      assert.deepEqual(calls,[delay]);
+      watchOffset=61000;
+      await p.evaluate(()=>{window.delta=61000;document.dispatchEvent(new Event('visibilitychange'));});
+      await train.locator('.late small').waitFor();
+      assert.match(await train.locator('.late small').innerText(),/\+2/);
+      assert.deepEqual(calls,[delay,delay]);
+      assert.ok(await el('#savedRuns').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+      if(process.argv[2])await p.screenshot({path:join(process.argv[2],'saved-'+width+'.png')});
+      await train.click();
+      assert.ok(p.url().endsWith('#tra-'+localTrain));
+      await el('#fClose').click();
+      await p.evaluate(()=>{
+        localStorage.setItem('rail-thsr-saved',JSON.stringify([...JSON.parse(localStorage.getItem('rail-thsr-saved')),'999999','<bad>']));
+        dispatchEvent(new StorageEvent('storage',{key:'rail-thsr-saved'}));
+      });
+      if(await el('#side').evaluate(n=>n.classList.contains('folded')))await el('[data-tab="info"]').click();
+      await el('[data-saved-more]').click();
+      assert.equal(await el('.saved-run').count(),3);
+      assert.ok(await el('[data-saved-open="thsr-999999"]').isDisabled());
+      await el('[data-saved-remove="thsr-999999"]').click();
+      await el('[data-saved-remove="thsr-'+bullet+'"]').click();
+      assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('rail-tra-saved'))),[localTrain]);
+      assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('rail-thsr-saved'))),[]);
+    }
+    watchNo='176';watchOffset=0;
     await p.setViewportSize({width:390,height:844});
     await p.evaluate(()=>localStorage.clear());
     calls.length=0; snapshots=0;

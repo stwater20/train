@@ -3,7 +3,7 @@
 export async function prepare(){
   let paint=null;
   if(STYLE==='smooth'){
-    const art=import('./hualien.js?v=2026122902').then(m=>m.prepare())
+    const art=import('./hualien.js?v=2026122903').then(m=>m.prepare())
       .catch(err=>console.warn('Pingxi foliage unavailable',err));
     paint=await Promise.race([art,new Promise(resolve=>setTimeout(resolve,6000))]);
   }

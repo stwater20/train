@@ -74,6 +74,11 @@ const skyFragment=weatherGLSL+`
         nearRidge=mix(nearRidge,.006+.069*crest(wrapped*10.+61.),fade);
         shade=mix(shade,valueNoise(vec2(wrapped*92.+h*92.,h*68.)),fade);
       }
+      #ifdef SHENAO_SKY
+        float land=1.-smoothstep(.03,.53,d.x);
+        farRidge*=land;
+        nearRidge*=land;
+      #endif
       #ifdef COASTAL_SKY
         float inland=smoothstep(-.75,.1,d.x);
         farRidge*=inland;
@@ -154,8 +159,17 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   // Avoid a full-sky mip on the panorama seam in side views.
   Object.assign(skyMat.uniforms.panorama.value,{wrapS:T.RepeatWrapping,
     minFilter:T.LinearFilter,generateMipmaps:false,anisotropy:1});
-  skyMat.fragmentShader='#define VALLEY_SKY\n'+skyFragment;
+  skyMat.fragmentShader=(SHENAO?'#define SHENAO_SKY\n':'')+'#define VALLEY_SKY\n'+skyFragment;
   skyMat.toneMapped=false;
+  function forestMaterial(forest){
+    return new T.ShaderMaterial({
+      side:T.DoubleSide,toneMapped:false,uniforms:{...weather,forest:{value:forest}},
+      vertexShader:`varying vec3 p,n;void main(){
+        p=position;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+      }`,
+      fragmentShader:ridgeFragment
+    });
+  }
   if(THSR||AL){
     const nature={lighting,tick(s,t){weather.time.value=t;}};
     for(const key of ['trees','rice','forest']){
@@ -164,6 +178,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
       m.encoding=T.sRGBEncoding;
       nature[key]=m;
     }
+    if(ROUTE.journey)nature.islandRidge=forestMaterial(nature.forest);
     return nature;
   }
   const forest=map(images.forest,true);
@@ -195,13 +210,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     }
     g.deleteAttribute('color');
     g.setAttribute('position',new T.Float32BufferAttribute(coords,3));g.setIndex(index);g.computeVertexNormals();
-    const material=new T.ShaderMaterial({
-      side:T.DoubleSide,toneMapped:false,uniforms:{...weather,forest:{value:forest}},
-      vertexShader:`varying vec3 p,n;void main(){
-        p=position;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
-      }`,
-      fragmentShader:ridgeFragment
-    });
+    const material=forestMaterial(forest);
     // 共用連續的法線，讓相機只畫看得見的山區，分塊邊界也不會有明暗接縫。
     const hills=new T.Group();
     hills.name='hualien-ridges';
@@ -229,9 +238,9 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   const batches=[],broadleaf=[],verge=[],understory=[],hedges=[],shadows=[];
   function shrub(s,lat,y,r,h,k){
     if(lat>10&&lat<14)lat=Math.max(lat,11.1+r*1.16);
-    hedges.push({s,lat,h:Math.min(y,.025)-.14,sy:h*1.19,sx:r*2.37,sz:r*1.85,ry:rnd(k)*3.14,
+    hedges.push({s,lat,h:(SHENAO?y:Math.min(y,.025))-.14,sy:h*1.19,sx:r*2.37,sz:r*1.85,ry:rnd(k)*3.14,
       c:[0x91b7a4,0xbde9a7,0xf2edab,0x8bb990][Math.floor(rnd(k+2)*4)]});
-    if(Math.abs(lat)<50)shadows.push({s,lat:lat+.21*r,h:Math.min(y,0)+.083,sx:r*3.1,sz:r*2.8});
+    if(Math.abs(lat)<50&&!(SHENAO&&y>0))shadows.push({s,lat:lat+.21*r,h:Math.min(y,0)+.083,sx:r*3.1,sz:r*2.8});
   }
   function batch(geometry,material,items,range){
     const tiles=new Map();
@@ -316,13 +325,14 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
       return c*mix(vec3(.69,.78,.86),vec3(1.07,1.05,.99),sun);
     }
   `,{rice:{value:rice},panorama:skyMat.uniforms.panorama});
+  if(SHENAO)M.bay=surface(shenaoWater);
   M.ground=field;
   const rug=map(images.rice,true);
   rug.encoding=T.sRGBEncoding;
   rug.repeat.set(.48,.48);
   M.grass.map=rug;M.grass.color.setHex(0x8d887b);
   M.steel.color.setHex(0xcbd9ea);
-  if(VALLEY)paintBallast(M.ballast.map);
+  if(VALLEY||SHENAO)paintBallast(M.ballast.map);
   // 墊高田面，向兩側收成斜坡。田邊的水圳仍在原來的位置。
   function paddy(s,side){
     const x=side>0?11.7:8.2;
@@ -677,7 +687,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*7,uv.getY(i)*3);
     batch(lawn,new T.MeshLambertMaterial({map:rug,color:0x899390}),lawns,620);
     const blooms=[];
-    const clear=s=>!classic.river(s)&&!CROSSINGS.some(x=>Math.abs(x-s)<10)
+    const clear=s=>!(SHENAO&&(railTunnel(s)||s<900))&&!classic.river(s)&&!CROSSINGS.some(x=>Math.abs(x-s)<10)
       &&!STATIONS.some(st=>s>st.pos-PL-9&&s<st.pos+43);
     for(let i=0;i*1.48<END;i++){
       const s=i*1.48+rnd(370+i)*.72;
@@ -706,7 +716,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   // 把排好的植物送上 GPU。
   function grow(){
     plants(broadleaf,map(images.trees),890,true);
-    plants(hedges,map(images.hedge),500);
+    plants(hedges,map(images.hedge),500,false,SHENAO);
     const meadow=map(images.verge);
     plants(verge,meadow,105);
     plants(understory,meadow,150);
@@ -735,7 +745,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     last=s;
     for(const {mesh,lo,hi} of batches)mesh.visible=s>lo&&s<hi;
   }
-  return {mountains,tree,shrub,paddy,riverbed,roof,station,viaduct,overhead,street,finish,lighting,tick,
+  return {islandRidge:ROUTE.journey?forestMaterial(forest):null,mountains,tree,shrub,paddy,riverbed,roof,station,viaduct,overhead,street,finish,lighting,tick,
     kit:{weather,weatherGLSL,hillside,forest,gravel,rice,map,images,surface,grass,grow,broadleaf,hedges,verge,understory}};
 }
 export {skyFragment,weatherGLSL,hillside};
@@ -747,10 +757,10 @@ export function tracksidePlants(T,weather,batch){
     list.push({s,lat,h:h-.085,sx:width,sz:width*.74,sy:height*1.07,ry:Math.PI*rnd(k+133),
       c:[0x9bbc83,0xfffcd5,0xe6ea99,0xacc77f,0xf9e388][Math.floor(rnd(k+81)*5)]});
   }
-  function plants(list,atlas,distance,isTree=false){
+  function plants(list,atlas,distance,isTree=false,isBank=false){
     const leaves=new T.ShaderMaterial({
       uniforms:{...weather,atlas:{value:atlas},range:{value:distance}},
-      defines:isTree?{IS_TREE:1}:{},toneMapped:false,side:T.DoubleSide,
+      defines:isTree?{IS_TREE:1}:isBank?{BANK:1}:{},toneMapped:false,side:T.DoubleSide,
       vertexShader:`
         uniform float time;
         varying vec2 vUV;
@@ -772,6 +782,12 @@ export function tracksidePlants(T,weather,batch){
             world.xz+=right*width*(position.x+(flipped?-1.:1.)*(fork ? .035 : .21));
             world.y+=uv.y*height;
             vUV.x=fork?vUV.x*.525:.526+.473*vUV.x;
+          #elif defined(BANK)
+            // Face the elevated camera while keeping the roots on the slope.
+            vec3 eye=normalize(cameraPosition-root);
+            vec3 right=normalize(vec3(eye.z,0.,-eye.x)+vec3(.0001,0.,.0001));
+            vec3 up=normalize(mix(vec3(0.,1.,0.),cross(eye,right),.74));
+            world+=right*width*position.x+up*height*uv.y;
           #else
             vec3 stem=mat3(instanceMatrix)*vec3(position.x,uv.y,position.z);
             stem.x+=uv.y*uv.y*height*(.075*sin(root.z*.53+time*2.2)+.04*sin(root.x+time*3.1));
@@ -802,7 +818,7 @@ export function tracksidePlants(T,weather,batch){
       `
     });
     const plane=new T.PlaneGeometry(1,1);
-    if(!isTree){
+    if(!isTree&&!isBank){
       const pos=[],uv=[];
       for(const angle of [0,Math.PI/2]){
         for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){

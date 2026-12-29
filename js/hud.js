@@ -103,7 +103,7 @@ function hud(now){
   if(st){
     const txt = dist>=100 ? Math.round(dist)+' m' : dist>=-15 ? (dist>=0?'':'+')+Math.abs(dist).toFixed(1)+' m' : '—';
     el.dist.textContent=txt; el.dist.classList.toggle('warn',dist<0);
-    el.distSub.textContent= dist<0 ? L('已超過停車位置','Past the stop mark','停止位置を超過') : dist<300 ? L('藍色「'+CARS()+'」停車位置標','Blue “'+CARS()+'” stop board','青い「'+CARS()+'」停止位置目標') : (STATIONS[S.next]&&STATIONS[S.next].plat==='I'?L('月台在右側（島式）','Platform on the right (island)','ホームは右側（島式）'):L('月台在左側','Platform on the left','ホームは左側'));
+    el.distSub.textContent= dist<0 ? L('已超過停車位置','Past the stop mark','停止位置を超過') : dist<300 ? L('藍色「'+CARS()+'」停車位置標','Blue “'+CARS()+'” stop board','青い「'+CARS()+'」停止位置目標') : (STATIONS[S.next]&&STATIONS[S.next].plat==='I'?L('月台在右側（島式）','Platform on the right (island)','ホームは右側（島式）'):STATIONS[S.next]?.plat==='R'?platformName(STATIONS[S.next]):L('月台在左側','Platform on the left','ホームは左側'));
     el.hDist.textContent=txt;
     el.hDist.classList.toggle('warn',dist<0);
     el.hDistLab.textContent=dist < 0 ? L('超過停車點','Overshoot','行き過ぎ') : L('距停車點','To stop','停止位置');
@@ -202,7 +202,7 @@ function hud(now){
   if(S.doors){
     el.hEtaLab.textContent=L('關門倒數','Closing','閉扉まで');
     el.hEta.textContent=Math.ceil(S.dwell)+' s';
-    el.hSlack.textContent=st?.plat==='I' ? L('右側月台','Right side','右ホーム') : L('左側月台','Left side','左ホーム');
+    el.hSlack.textContent=platformRight(st) ? L('右側月台','Right side','右ホーム') : L('左側月台','Left side','左ホーム');
     el.hSlack.classList.remove('warn');
   }
   renderLever();

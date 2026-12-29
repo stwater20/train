@@ -73,7 +73,7 @@ function careerHTML(){
       ${achGridHTML()}
       <p class="empty-badges" hidden>${L('這個分類目前沒有成就。','No badges in this group yet.','この分類にはまだ実績がありません。')}</p>
     </section>
-    <section data-page="2" hidden>${Object.values(ROUTES).map(r=>`<p class="eyebrow">${r.name} · ${r.stations.filter(s=>STAMPS[s.name]).length}/${r.stations.length}</p><div class="stampgrid">${r.stations.map(stampHTML).join('')}</div>`).join('')}${sightsHTML()}</section>
+    <section data-page="2" hidden>${(ROUTE.journey?[ROUTE,...Object.values(ROUTES)]:Object.values(ROUTES)).map(r=>`<p class="eyebrow">${r.journey?recordTitle:r.name} · ${r.stations.filter(s=>STAMPS[s.name]).length}/${r.stations.length}</p><div class="stampgrid">${r.stations.map(stampHTML).join('')}</div>`).join('')}${sightsHTML()}</section>
     <section data-page="3" hidden></section>
   </div>`;
 }
@@ -88,7 +88,7 @@ function bindCareer(area,dialog){
     if(b.dataset.log==='3'&&!panel.dataset.loaded){
       panel.textContent=L('載入中…','Loading…','読込中…');
       try{
-        const m=await import('./progress-backup.js?v=2026122801');
+        const m=await import('./progress-backup.js?v=2026122903');
         if(dialog.open&&panel.isConnected&&!panel.dataset.loaded){m.mount(panel,dialog);panel.dataset.loaded='1';}
       }catch{panel.textContent=L('備份工具載入失敗，請確認連線再試。','Check your connection and try again.','通信環境をご確認のうえ、再度お試しください。');}
     }

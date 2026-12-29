@@ -1,0 +1,93 @@
+// node tools/test_island_trips.cjs [port] [--all]
+// Drive the route actually opened by each Taiwanese itinerary. No saved game or live data is needed.
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+
+(async()=>{
+  const start=Date.now();
+  const base='http://127.0.0.1:'+Number(process.argv[2]||8157);
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  try{
+    const page=await browser.newPage({locale:'zh-TW',serviceWorkers:'block'});
+    const errors=[];
+    page.on('pageerror',err=>errors.push(page.url()+' '+err.message));
+    await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+    const visit=path=>page.goto(base+path,{waitUntil:'domcontentloaded'});
+    await visit('/alishan/?trip=beimen');
+    const trips=await page.evaluate(()=>ISLAND_DATA);
+    assert.equal(trips.length,21);
+    assert.equal(new Set(trips.map(t=>t.id)).size,trips.length);
+    let total=0;
+    for(const trip of trips){
+      const url='/'+trip.base+'/?trip='+trip.id;
+      if(page.url()!==base+url)await visit(url);
+      try{
+        const result=await page.evaluate(({trip,all})=>{
+          const issues=[];
+          const check=(ok,msg)=>{if(!ok)issues.push(msg);};
+          if(ROUTE.key!==trip.base||ROUTE.journey?.id!==trip.id)throw Error('wrong route');
+          check(STATIONS.length===trip.stations.length,'station count');
+          for(const [i,st] of STATIONS.entries()){
+            const [name,,metres,height]=trip.stations[i];
+            check(st.pos===metres-trip.stations[0][2]&&st.name===name,'station or distance '+i);
+            check(Math.abs(altitude(st.pos)-height)<=1,'altitude '+name+' '+altitude(st.pos)+' vs '+height);
+            check(gradeAt(st.pos)===0,'sloping platform '+name);
+          }
+          check(ROUTE.desc===(END/1000).toFixed(2)+' km','cab distance for '+trip.id);
+          if(trip.id==='shenao'){
+            check(SHENAO&&END===4700&&STATIONS[1].pos===4300,'Shenao distances');
+            check(platformRight(STATIONS[0])&&!platformRight(STATIONS[1])&&!platformRight(STATIONS[2]),'platform side');
+            check(CROSSINGS.join(',')==='1543,1780','crossing chainages');
+            check(railTunnel(2300)&&railTunnel(4360)&&!railTunnel(4250)&&!railTunnel(4600),'tunnel boundaries');
+            check(platformEnd(STATIONS[1])<ROUTE.tunnels[1][0],'museum platform ends before the tunnel');
+            check(Math.abs(kAt(1200)-1/201)<.00002,'interchange bend');
+            check(visElev(END)<-40&&Math.cos(fr(END).th)<-.85,'downhill and return toward coast');
+          }
+          for(const [i,b] of BLOCKS.entries()){
+            check(b.pos>(BLOCKS[i-1]?.pos??0)&&b.pos<END&&b.pos<b.end,'block '+i);
+            const sig=signalAhead(b.pos-.05,null);
+            check(sig.pos===b.pos&&sig.aspect==='G','open signal '+i);
+            check(signalAhead(b.pos-.05,{front:b.pos+1,length:40}).aspect==='R','occupied signal '+i);
+          }
+          check(signalAhead(END,null).aspect===null,'signal past terminus');
+          for(const {s,e,v} of LIMITS)check(s>=0&&s<e&&e<=END&&v>0&&v<=LINE_MAX,'limit at '+s);
+          for(const part of [...GRADES,...CURVES])check(part.s>=0&&part.s<part.e&&part.e<=END&&Number.isFinite(part.k??part.g),'track at '+part.s);
+          sfxOn=false;voiceOn=false;renderLever=()=>{};
+          endGame=()=>{S.phase='end';};
+          const runs=[];
+          for(const train of all?TRAINS[ROUTE.key]:TRAINS[ROUTE.key].slice(0,1)){
+            configureTrain(train);
+            for(const weather of all?[ROUTE.envs[0],AL?'mist':'rain']:[ROUTE.envs[0]]){
+              ENV=ENVS[weather];
+              setDiff('pro');
+              S=fresh();S.phase='run';S.tour=true;
+              beginService({mode:'tour'});driveStart();
+              const tag=train.key+'/'+weather;
+              for(const [i,st] of STATIONS.entries())if(i){
+                check(st.arr>STATIONS[i-1].dep&&st.dep>=st.arr,'timetable '+st.name);
+              }
+              const deadline=(STATIONS.at(-1).arr*2+240)*30;
+              for(let frame=0;frame<deadline&&S.phase==='run';frame++){
+                tourDrive();
+                step(1/30);
+                if(!Number.isFinite(S.pos+S.v+S.t))throw Error(tag+' nonfinite movement');
+                if(frame===900&&S.pos<1){issues.push(tag+' failed to start');break;}
+              }
+              check(S.phase==='end'&&Math.abs(S.pos-END)<1.5,tag+' ended '+S.phase+' at '+S.pos+'/'+END);
+              check(S.log.length===STATIONS.length-1&&S.log.every((s,i)=>!s.miss&&s.name===STATIONS[i+1].name&&Math.abs(s.err)<=1.5&&Number.isFinite(s.late)),tag+' stops '+JSON.stringify(S.log));
+              check(!S.spad&&!S.pens.spad,tag+' passed stop signal');
+              runs.push({tag,time:Math.round(S.t),scheduled:STATIONS.at(-1).arr,late:S.log.map(s=>Math.round(s.late)),maxError:Math.max(...S.log.map(s=>Math.abs(s.err))).toFixed(2)});
+            }
+          }
+          return {issues,runs,blocks:BLOCKS.length};
+        },{trip,all:process.argv.includes('--all')});
+        for(const r of result.runs)console.log(trip.id,r.tag,r.time+'/'+r.scheduled+'s','stops',r.late.length,'blocks',result.blocks,'late',r.late.join(','),'max error',r.maxError);
+        total+=result.runs.length;
+        errors.push(...result.issues.map(msg=>trip.id+' '+msg));
+      }catch(e){errors.push(trip.id+' '+e.message);}
+    }
+    console.log(total+' runs in '+((Date.now()-start)/1000).toFixed(1)+'s');
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

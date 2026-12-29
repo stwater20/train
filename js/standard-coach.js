@@ -8,6 +8,8 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
   const glassW=st?.51:THSR?.70:tra?.81:1.54, glassH=st?.525:THSR?.59:tra?.63:.79;
   const sill=1.186-glassH/2, nWin=express||kq?rows/2:rows;
   const places=[],arms=[],handles=[],frames=[];
+  const outer=span-.285;
+  const rowZ=i=>(i-(rows-1)/2)*pitch;
   const seatZ=(express||kq?4:4.5)*pitch;
   // Perforated wall with a rounded, recessed reveal. No glass decal over the landscape.
   function windowPanel(){
@@ -81,9 +83,8 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
       if(kq)box(steel,s+.032*side,1.19,z,.063,.8,.028);
     }
     for(let i=0;i<rows;i++){
-      const z=(i-(rows-1)/2)*pitch, count=countSide(side);
+      const z=rowZ(i), count=countSide(side);
       const reverse=express&&i>=rows/2;
-      const outer=span-.285;
       for(let k=0;k<count;k++) places.push([side*(outer-k*spacing),z,reverse]);
       // Shared armrests sit between the cushions, never through the upholstery.
       for(let k=0;k<=count;k++)arms.push([side*(outer+(.5-k)*spacing),z,reverse]);
@@ -215,5 +216,12 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
     positionAll(h.finish(handles.length),handles);
   }
   soft.dispose();
-  return {benchZ:express?-3.5*pitch+.06:undefined,seatZ:seatZ-(THSR?.085:.158),aisleX,eyeX:span-Math.min(.55,glassW*.78),eyeY:1.184,doorZ:8.94,doorEyeX:.31,doorAngle:Math.PI/2};
+  // The airport express has opposing rows. Use a forward-facing pair in
+  // the front half, next to the rear half of a shared window. On the
+  // Keikyu this places the centre window mullion ahead of the passenger.
+  const selectedRow=express?rows/2-4:rows/2+4;
+  const seated={x:outer,y:THSR?1.206:1.19,z:rowZ(selectedRow)+(express?.06:.025),
+    yaw:st?1.05:THSR?.93:tra?.84:kq?.85:.77,tilt:-.06};
+  if(express)seated.glassZ=-seatZ;
+  return {seated,benchZ:express?seated.z:undefined,seatZ:seatZ-(THSR?.085:.158),aisleX,eyeX:span-Math.min(.55,glassW*.78),eyeY:1.184,doorZ:8.94,doorEyeX:.31,doorAngle:Math.PI/2};
 }

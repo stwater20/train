@@ -4,26 +4,30 @@
 const rideLabel=L('乘客視角','Passenger','乗客視点');
 const cabLabel=L('駕駛室','Cab','運転台');
 const aisleLabel=L('車廂','Aisle','車内');
-const seatSide=()=>STATIONS[S.next]?.plat==='I'?1:-1;
+const seatSide=()=>platformRight(STATIONS[S.next])?1:-1;
 const crossSeats=()=>THSR||BULLET||['ap2000','emu3000','kk2100'].includes(TRAIN.key);
 const seatLabel=L('看座椅','Seats','座席');
-const metroSeat=()=>!!(TS||AP||ROUTE.metro);
 const sitLabel=L('座位','Sit','着席');
 const swapLabel=L('換座','Swap','席替え');
-const sitButton=attr=>metroSeat()?'<button class="btn" type="button" data-'+attr+'="3" hidden>'+sitLabel+'</button>':'';
+const sitButton=attr=>'<button class="btn" type="button" data-'+attr+'="3" hidden>'+sitLabel+'</button>';
 const coachBuilders={};
 async function loadCoaches(){
   // Prefetch only the layouts that can be selected without leaving this route.
   if(AL||BULLET){
-    coachBuilders.rail=(await import('./rail-coaches.js?v=2026122201')).buildRailCoach;
+    coachBuilders.rail=(await import('./rail-coaches.js?v=2026122903')).buildRailCoach;
     return;
   }
   await Promise.all([
-    (THSR||VALLEY||AP||ROUTE.key==='keikyu')&&import('./standard-coach.js?v=2026122902').then(m=>coachBuilders.standard=m.buildStandardCoach),
-    !THSR&&import('./commuter.js?v=2026122902').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
+    (THSR||VALLEY||AP||ROUTE.key==='keikyu')&&import('./standard-coach.js?v=2026122903').then(m=>coachBuilders.standard=m.buildStandardCoach),
+    !THSR&&import('./commuter.js?v=2026122903').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
-const defaultSide=()=>metroSeat()?3:JP?-1:1;
+// On a bench the view across the aisle is on the opposite side of the train.
+function faceFromSeat(pose){
+  S.sitTilt=S.sitNow=pose.tilt;
+  S.lookNow=S.look=S.benchSide*pose.yaw;
+  S.seatedModel=TRAIN.key;
+}
 
 function rideUI(){
   const b=$('bRide');
@@ -83,13 +87,14 @@ function updateDoorView(){
 function selectSeat(side){
   // A cut to the other end of the aisle avoids passing through seat backs.
   const cut=side>=2||S.seat>=2;
-  if(side===3&&metroSeat()){
-    // Face across the aisle on benches. Airport express uses 2+2 rows.
+  if(side===3){
     if(S.seat===3&&S.benchSide)S.benchSide=-S.benchSide;
-    else S.benchSide??=TS?1:-1;
+    else S.benchSide??=TS||JP||BULLET?1:-1;
     S.seat=3;S.lookingAtDoor=false;
-    S.sitTilt=S.sitNow=crossSeats()?-.025:-.088;
-    S.lookNow=S.look=S.benchSide*(crossSeats()?.77:-1.34);
+    // The first frame may still need to build this particular coach.
+    const pose=R3?.carriages?.get(TRAIN.key)?.layout.seated;
+    if(pose)faceFromSeat(pose);
+    else S.seatedModel=null;
     markSeat(3);
     return;
   }
@@ -114,7 +119,7 @@ function markSeat(side){
     b.classList.toggle('on',active);
   });
 }
-function setPassenger(on,side=defaultSide()){
+function setPassenger(on,side=3){
   if(!S.passenger&&on&&side===3)S.seat=0;
   S.passenger=on;
   updateDoorView();
@@ -382,7 +387,10 @@ function passengerGlass(group,layout,express,wide){
       reflection.map.offset.x=.13*Math.sin(2*S.lookNow);
     }
     if(water)water.opacity=.72*wet;
-    for(const {side,glass} of planes)glass.visible=visible&&side*Math.sin(S.lookNow)>0&&glass.material.opacity>.005&&!(S.doors&&seatSide()===side);
+    for(const {side,glass} of planes){
+      glass.position.z=S.seat===3?(layout.seated.glassZ??layout.seatZ):layout.seatZ;
+      glass.visible=visible&&side*Math.sin(S.lookNow)>0&&glass.material.opacity>.005&&!(S.doors&&seatSide()===side);
+    }
   };
 
 }
@@ -449,6 +457,8 @@ function passengerCamera(dt){
   const moving=Math.min(1,S.v/10), quiet=reduceMotion.matches;
   const lean=quiet?0:clamp(-Math.atan(S.acc/9.81),-.2,.2)+Math.sin(3*t)*.027*moving;
   car.swing(lean);
+  const sitting=S.seat===3;
+  if(sitting&&S.seatedModel!==TRAIN.key)faceFromSeat(layout.seated);
   const diff=S.look-S.lookNow;
   const transverse=crossSeats();
   if(!S.paused)S.lookNow+=(transverse?Math.atan2(Math.sin(diff),Math.cos(diff)):diff)*(quiet?1:1-Math.exp(-dt*9));
@@ -459,7 +469,6 @@ function passengerCamera(dt){
   const faceSeats=transverse&&Math.cos(S.lookNow)<0;
   const windowView=transverse&&!door?smooth(.35,1,across):0;
   const wideFov=Math.min(94,Math.max(66,2*Math.atan(1.27/aspect)*180/Math.PI));
-  const sitting=S.seat===3&&metroSeat();
   const fov=sitting?clamp(2*Math.atan(1.06/aspect)*180/Math.PI,61,86):wideFov-((ROUTE.metro?2:19)*portrait*across)-windowView*(THSR?6-4*portrait:12-6*portrait);
   if(cam.near!==.05||cam.fov!==fov){cam.near=.05;cam.fov=fov;cam.updateProjectionMatrix();}
   const aisle=layout.aisleX??0;
@@ -476,9 +485,9 @@ function passengerCamera(dt){
     x=aisle;y=1.36+bob;z=BULLET?-8.48:-8.86;
   }
   if(sitting){
-    x=S.benchSide*1.034;
-    y=transverse?1.19:1.17;
-    z=layout.benchZ??layout.seatZ;
+    x=S.benchSide*layout.seated.x;
+    y=layout.seated.y;
+    z=layout.seated.z;
     if(!S.paused)S.sitNow+=(S.sitTilt-S.sitNow)*(quiet?1:1-Math.exp(-dt*10));
   }
   const pitch=sitting?S.sitNow:S.seat===2?-.215:transverse?-.116*(1-across):.011*across;

@@ -473,6 +473,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
 
   // Keep station furniture on the existing deck and outside the door and signal clearance.
   function platform(st,index){
+    if(SHENAO)return;
     const island=st.plat==='I',side=island?1:-1;
     const tone=JR_CITY?parseInt(ROUTE.color.slice(1),16):AL?0x663a25:JP?0x1a4938:TS?0x9f1726:AP?0x683d86:KY?0x9a2440:BULLET?0x154e88:KK?0x9b1c1d:0x205467;
     const frame=AL?0x4a2919:JP?0x2e423d:0x344451;
@@ -1249,11 +1250,17 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     }
   }
   function finish(){
-    if(!BULLET&&!HANEDA&&!JR_CITY&&!PINGXI)streets();
+    if(!ROUTE.journey&&!BULLET&&!HANEDA&&!JR_CITY&&!PINGXI)streets();
     town();
     if(valley)valleyLine();
     if(TS)riverside();
-    if(AL)forestLine();
+    if(AL&&!ROUTE.journey)forestLine();
+    if(ROUTE.journey){
+      const api={batch,T,scene,tex,box,lamp,inst,ribbon,M,tree,shrub,facade};
+      islandLandscape(api);
+      if(!AL)islandLandmarks(api);
+      if(SHENAO)shenaoStations(api);
+    }
     if(AP){
       for(let s=4580;s<END-130;s+=9){
         for(const x of [-6,10.2]){
@@ -1277,7 +1284,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
         }
       }
     }
-    if(!AL&&!BULLET&&!HANEDA&&!JR_CITY&&!PINGXI)for(let s=4;s<END;s+=9)for(const side of [-1,1]){
+    if(!ROUTE.journey&&!AL&&!BULLET&&!HANEDA&&!JR_CITY&&!PINGXI)for(let s=4;s<END;s+=9)for(const side of [-1,1]){
       if(R3x.metroArt&&(AP||TS&&s>2700))continue; // 河濱單車道及國道沿線已按路緣獨立種植
       if(coastArt?.blocked(s,side*12)||atStation(s)||river(s)||crossing(s)||AP&&s>4350||JP&&side<0||KK&&s<550)continue;
       const ground=KK?-8-elevAt(s):KY?-12:AP?-9:0;

@@ -1,5 +1,5 @@
 // Keiyō viaducts. Coordinates of each channel match the planes in buildKeiyo.
-import {weatherGLSL} from './hualien.js?v=2026122902';
+import {weatherGLSL} from './hualien.js?v=2026122903';
 
 const riverSurface=weatherGLSL+`
   varying vec3 point;

@@ -4,13 +4,26 @@ const encoder=new TextEncoder(), header=encoder.encode('TRAIN-SAVE/v1\n');
 const limit=1024*1024,keys=['cabXP','cabRuns','cabStreak','cabAch','cabTours','cabStamps','cabFlags','cabEnvDone','cabDuties','cabPractice','cabPracticeSeries','cabDutyDays'];
 // Match the route variants recorded by runBook. Replays, photos, map queries
 // and the optional weather cache stay outside the portable progress set.
+// Backups also open in the lobby, which does not load the island scenery.
+// Only accept known journey IDs, and check the rolling stock for each trip.
+const tripFleet=new Map();
+for(const id of ['beimen','dulishan','jiaoliping','fenqihu','shizilu','erwanping','summit','zhaoping','shenmu','sunrise','mianyue','shuishan'])
+  tripFleet.set('trip-'+id,TRAINS.alishan.map(t=>t.key));
+for(const id of ['shenao','neiwan','jiji'])tripFleet.set('trip-'+id,['dr1000']);
+for(const id of ['liujia','coast','chengzhui','shalun','south','chishang'])tripFleet.set('trip-'+id,['emu800']);
+function validTrain(route,train){
+  // The Pingxi template switches to an EMU on electrified journeys.
+  if(route==='pingxi')return train==='dr1000';
+  if(tripFleet.has(route))return tripFleet.get(route).includes(train);
+  return ROUTE_KEYS.includes(route)&&TRAINS[route].some(t=>t.key===train);
+}
 function precisionRoute(key){
-  const m=/^cabPrecision_([a-z0-9]+)(\+?)_([a-z]+)$/.exec(key);
-  if(!m||!ROUTE_KEYS.includes(m[1])||!Object.hasOwn(DIFFS,m[3]))return null;
+  const m=/^cabPrecision_((?:trip-)?[a-z0-9]+)(\+?)_([a-z]+)$/.exec(key);
+  if(!m||(!ROUTE_KEYS.includes(m[1])&&!tripFleet.has(m[1]))||!Object.hasOwn(DIFFS,m[3]))return null;
   if(m[2]&&!['hualien','yamanote'].includes(m[1]))return null;
   return m[1];
 }
-const isRoute=s=>ROUTE_KEYS.includes(s)||/^metro-[a-z0-9]+-[A-Za-z0-9_]+-[A-Za-z0-9_]+$/.test(s);
+const isRoute=s=>ROUTE_KEYS.includes(s)||tripFleet.has(s)||/^metro-[a-z0-9]+-[A-Za-z0-9_]+-[A-Za-z0-9_]+$/.test(s);
 const allowed=k=>keys.includes(k)||!!precisionRoute(k)||k==='cabBest'||k.startsWith('cabBest_')&&isRoute(k.slice(8))||
   k.startsWith('cabTut_')&&isRoute(k.slice(7))||/^cab(?:Train|Env)Seen_[a-zA-Z0-9_-]{1,48}$/.test(k);
 const requireValid=x=>{if(!x)throw Error('Invalid progress');};
@@ -31,7 +44,7 @@ function check(key,v){
   if(key==='cabDutyDays')return Array.isArray(v)&&v.length<=366&&v.every((day,i)=>dutyDay(day)&&(!i||day>v[i-1]));
   const route=precisionRoute(key);
   if(route)return Array.isArray(v)&&v.length<=10&&v.every((r,i)=>
-    record(r)&&Object.keys(r).length===4&&dutyDay(r.day)&&TRAINS[route].some(t=>t.key===r.train)&&
+    record(r)&&Object.keys(r).length===4&&dutyDay(r.day)&&validTrain(route,r.train)&&
     integer(r.comfort,100)&&Number.isFinite(r.error)&&r.error>=0&&r.error<=15&&
     (!i||v[i-1].error<r.error||v[i-1].error===r.error&&v[i-1].comfort>=r.comfort));
   if(key==='cabXP'||key==='cabStreak'||key==='cabRuns')return integer(v);
@@ -54,12 +67,12 @@ function check(key,v){
     const route=line.replace(/\+$/,'');
     if(line.startsWith('metro-'))return !more.length&&isRoute(line)&&/^[a-z0-9]{1,24}$/.test(train)&&
       Object.hasOwn(DIFFS,diff)&&Object.hasOwn(ENVS,env)&&integer(n,3);
-    return !more.length&&ROUTE_KEYS.includes(route)&&(route===line||['hualien','yamanote'].includes(route))&&
-      TRAINS[route].some(t=>t.key===train)&&Object.hasOwn(DIFFS,diff)&&Object.hasOwn(ENVS,env)&&integer(n,3);
+    return !more.length&&(route===line||['hualien','yamanote'].includes(route))&&
+      validTrain(route,train)&&Object.hasOwn(DIFFS,diff)&&Object.hasOwn(ENVS,env)&&integer(n,3);
   });
   if(key==='cabPractice')return entries(v,(id,n)=>{
     const [route,train,diff,env,stop,...more]=id.split('/');
-    return !more.length&&isRoute(route)&&!!train&&/^[\w-]+$/.test(train)&&Object.hasOwn(DIFFS,diff)&&Object.hasOwn(ENVS,env)&&
+    return !more.length&&isRoute(route)&&(!tripFleet.has(route)||validTrain(route,train))&&!!train&&/^[\w-]+$/.test(train)&&Object.hasOwn(DIFFS,diff)&&Object.hasOwn(ENVS,env)&&
       /^[1-9]\d{0,2}$/.test(stop)&&Number.isFinite(n)&&n>=0&&n<1e5;
   });
   return false;

@@ -29,7 +29,10 @@ function stationDesign(st,index){
   for(const ch of st.name) seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
   const theme=st.spot?.art||'rail';
   let tile={river:0,park:1,market:2,heritage:3,flight:4,rail:5,city:6}[theme], title=st.spot?.title;
-  if(!ROUTE.metro) [tile,title]=classicPrints[ROUTE.key][index];
+  if(ROUTE.journey){
+    tile=ROUTE.coast?8:ROUTE.mountain?1:ROUTE.electric?0:5;
+    title=ROUTE.name;
+  }else if(!ROUTE.metro) [tile,title]=classicPrints[ROUTE.key][index];
   if(ROUTE.metro){
     if(['淡水','淡水漁人碼頭','沙崙','竹圍'].includes(st.name)) tile=7;
     if(['台北101/世貿','象山','市政府','信義安和','永春'].includes(st.name)) tile=8;
@@ -39,6 +42,7 @@ function stationDesign(st,index){
     sheet='landmark';
     tile=landmarkTiles[st.name];
   }
+  if(ROUTE.journey)sheet='taiwan/'+ROUTE.journey.id;
   return {seed,theme,sheet,tile,title};
 }
 
@@ -51,9 +55,14 @@ function withTravelArt(design,draw){
   if(!image){
     image=new Image();
     printSheets.set(sheet,image);
-    image.src=new URL(sheet+'-prints.webp',printRoot).href;
+    image.src=new URL(sheet+(sheet.startsWith('taiwan/')?'.webp':'-prints.webp'),printRoot).href;
   }
   const paint=()=>{
+    if(sheet.startsWith('taiwan/')){
+      const size=Math.min(image.naturalWidth,image.naturalHeight)*.93;
+      draw(image,(image.naturalWidth-size)/2,(image.naturalHeight-size)/2,size,size);
+      return;
+    }
     const w=image.naturalWidth/3,h=image.naturalHeight/3;
     draw(image,(tile%3)*w+7,Math.floor(tile/3)*h+7,w-14,h-14);
   };
@@ -102,7 +111,8 @@ function makePlatformPrints(T,tex,font){
 
 // 經典路線的獨立燈箱，島式月台與側式月台朝向相反。
 function classicLightbox(T,scene,st,i,prints,M){
-  const side=st.plat==='I'?1:-1;
+  if(SHENAO)return;
+  const side=platformRight(st)?1:-1;
   const group=new T.Group(), h=1.78, center=st.pos-18.55;
   const frame=new T.Mesh(new T.BoxGeometry(4.92,2.12,.16),M.dark);
   frame.position.y=h; group.add(frame);
