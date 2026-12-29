@@ -51,7 +51,7 @@ function railFacade(T,tex,floors,office){
 
 
 // Locations are measured along the simulation centreline. Negative offsets face the left window.
-function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoArt,coastArt}){
+function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,tokyoArt,coastArt}){
   const city=tokyoArt||coastArt;
   const valley=ROUTE.key==='hualien', boxes=[],lights=[],trees=[],roofs=[],batches=[];
   const cube=new T.BoxGeometry(1,1,1), plain=new T.MeshLambertMaterial();
@@ -88,7 +88,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     if(!facades.has(key))facades.set(key,railFacade(T,tex,floors,glass));
     return facades.get(key);
   }
-  function lighting(on){
+  function lighting(on,lamps){
+    stops?.lighting(lamps);
     for(const mat of facades.values())mat.emissive.setHex(on?0xffe8b2:0);
   }
   function shrub(s,lat,base,r,h,k){
@@ -390,7 +391,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     const band='#'+tone.toString(16).padStart(6,'0');
     const ink=JP?'#17382d':'#102335', lettering=JP?'#f5f2d9':'#fcfcf5';
     const font='"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif';
-    const name=tex(768,192,(c,w,h)=>{
+    const name=stops?.nameplate(st)||tex(768,192,(c,w,h)=>{
       const offset=st.no?154:0;
       c.fillStyle=lettering;c.fillRect(0,0,w,h);
       c.fillStyle=band;c.fillRect(0,h-22,w,22);
@@ -405,13 +406,14 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       c.fillText(st.ja||st.name,(offset+w)/2,56,w-offset-46);
       c.font='600 38px '+font;c.fillText(st.en,(offset+w)/2,132,w-offset-46);
     });
-    const boards=[];
-    const suspend=(s,x,yaw=0)=>{
+    const boards=[],exits=[];
+    const suspend=(s,x,yaw=0,faces=boards)=>{
       const h=PT+(island?2.80:2.69),w=3.08;
+      const height=stops ? .88 : .75;
       const dx=Math.cos(yaw),dz=Math.sin(yaw);
-      box(s,x,h,dx*w+dz*.13,.84,dx*.13+dz*w,frame);
+      box(s,x,h,dx*w+dz*.13,height+.07,dx*.13+dz*w,frame);
       const outward=yaw?-side:1;
-      boards.push({s:s-dx*.073,lat:x+outward*dz*.073,h,sx:w-.075,sy:.75,ry:outward*yaw});
+      faces.push({s:s-dx*.077,lat:x+outward*dz*.077,h,sx:w-.075,sy:height,ry:outward*yaw});
       for(const d of [-1,1])box(s+d*dz*1.1,x+d*dx*1.1,h+.63,.058,island?.6:.47,.056,frame);
     };
     const canopy=st.pos-(PL-45),last=st.pos-10;
@@ -454,10 +456,15 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     if(PL>115){
       const entrance=canopy+11;
       suspend(entrance,side*3.92);
-      if(far)suspend(entrance,LOOP_LAT+4.05);
+      if(far)suspend(entrance,LOOP_LAT+4.05,0,stops?exits:boards);
       if(island&&PL>190)suspend(canopy+38,4.3,Math.PI/2);
     }
-    if(far)suspend(st.pos+15,LOOP_LAT+4.36);
+    if(far)suspend(st.pos+15,LOOP_LAT+4.36,0,stops?exits:boards);
+    if(exits.length)batch(new T.PlaneGeometry(1,1),stops.exit,exits,320);
+    if(stops&&!(HANEDA&&tokyoArt&&st.pos>=4600)){
+      suspend(st.pos+11.6,side*(island?4.62:4.36));
+      stops.canopy({st,mid,box,lamp,ribbon,tone,far,canopy});
+    }
     const sign=new T.MeshBasicMaterial({map:name,toneMapped:false});
     batch(new T.PlaneGeometry(1,1),sign,boards,370);
     if(!island&&!st.paired){
@@ -473,7 +480,13 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
   }
 
   // Keep station furniture on the existing deck and outside the door and signal clearance.
+  const fittings=[];
   function platform(st,index){
+    const start=boxes.length;
+    furnish(st,index);
+    if(stops)fittings.push(...boxes.splice(start));
+  }
+  function furnish(st,index){
     if(SHENAO||SOUTH_LINK||(PINGXI&&valleyArt&&index>=STATIONS.length-2))return;
     const island=st.plat==='I',side=island?1:-1;
     const tone=JR_CITY?parseInt(ROUTE.color.slice(1),16):AL?0x663a25:JP?0x1a4938:TS?0x9f1726:AP?0x683d86:KY?0x9a2440:BULLET?0x154e88:KK?0x9b1c1d:0x205467;
@@ -554,16 +567,18 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
         }
       }
     }
-    // Local tourism display at the departure end, using the same art as the side poster.
-    const group=new T.Group(),w=island?4.4:3.6,h=w/2.4;
-    function part(geo,mat,px,py,pz){
-      const o=new T.Mesh(geo,mat);o.position.set(px,py,pz);group.add(o);
+    // Tokyo uses the side lightbox for travel art and the canopy for the station name.
+    if(!stops){
+      const group=new T.Group(),w=island?4.4:3.6,h=w/2.4;
+      function part(geo,mat,px,py,pz){
+        const o=new T.Mesh(geo,mat);o.position.set(px,py,pz);group.add(o);
+      }
+      part(new T.BoxGeometry(w+.13,h+.13,.18),M.dark,0,1.53,0);
+      part(new T.PlaneGeometry(w,h),prints(st,index),0,1.53,.097);
+      for(const dx of [-1,1])part(new T.BoxGeometry(.09,.9,.12),M.post,dx*w*.36,.45,0);
+      place(group,st.pos+11.8,side*(island?5.5:4.64),PT,-side*.32);
+      scene.add(group);
     }
-    part(new T.BoxGeometry(w+.13,h+.13,.18),M.dark,0,1.53,0);
-    part(new T.PlaneGeometry(w,h),prints(st,index),0,1.53,.097);
-    for(const dx of [-1,1])part(new T.BoxGeometry(.09,.9,.12),M.post,dx*w*.36,.45,0);
-    place(group,st.pos+11.8,side*(island?5.5:4.64),PT,-side*.32);
-    scene.add(group);
     if(japan&&island){
       const end=st.pos+24.4;
       for(const y of [.2,.68,1.13])box(end,x,PT+y,8.7,.064,.076,frame);
@@ -1036,14 +1051,24 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     if(BULLET){
       for(const stop of STATIONS){
         const begin=stop.pos-412,end=stop.pos+45;
-        ribbon(begin,end,4,[[-5.92,.09],[-2.1,.09]],M.ballast,{u:.28,v:.18});
-        for(const x of [-4.72,-3.29])ribbon(begin,end,4,[[x,.2],[x,.43],[x+.12,.43]],M.steel);
+        // Continue the neighbouring track past the end of the platform.
+        ribbon(begin-44,end+143,4,[[-5.92,.09],[-2.1,.09]],M.ballast,{u:.28,v:.18});
+        for(const x of [-4.72,-3.29])ribbon(begin-44,end+143,4,[[x,.2],[x,.43],[x+.12,.43]],M.steel);
         for(const x of [-10.4,24]){
+          const d=x<0?1:-1,rim=x+d*4.41;
+          ribbon(begin-6,end+5,4,[[rim-4*d,-1.08],[rim,-1.08],[rim,1.3],[rim-4*d,1.3]],M.concrete,{closed:true,caps:true});
           for(let s=stop.pos-412;s<stop.pos+45;s+=12){
             box(s,x,1.35,8.9,.59,12.1,0x8b9095);
+            box(s,rim-d*.18,1.64,.44,.08,12.05,0xe2dacf);
+            box(s,rim-d*.59,1.66,.31,.05,12.05,0xe4b333);
+            box(s,rim-d*.1,1.45,.31,.09,12.05,0x294f7d);
+            box(s,x,6.47,9.28,.44,.31,0x565e63);
+            box(s,x,6.22,9.4,.064,.48,0x9ca6a8);
+            box(s,rim,6.88,.89,.18,12.09,0xe8e8df);
+            box(s,rim,6.65,.91,.19,12.09,0x274970);
             box(s,x,4.25,.5,5.4,.5,0x70848a);
             box(s,x,6.86,9.7,.38,12.11,0x8196a0);
-            lamp(s,x-2.3,6.55,.28,.13,11.35,0xeaffff);
+            lamp(s,x+2.3*d,6.51,.28,.13,11.35,0xeaffff);
             box(s,x,4.22,.55,.41,.55,0x145292);
           }
         }
@@ -1173,6 +1198,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     }
     coastArt?.finish({batch,box,lamp,atStation,crossing});
     tokyoArt?.finish(batch);
+    if(fittings.length)batch(cube,stops.fittings,fittings,355,true);
     batch(cube,plain,boxes,JP?385:740,true);
     batch(cube,new T.MeshBasicMaterial({toneMapped:false}),lights,720);
     batch(M.canopy||cube,M.leaves||M.crown,trees,620,true);

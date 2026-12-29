@@ -18,17 +18,17 @@ async function loadCoaches(){
     coachBuilders.enoden=(await import('./enoden-coach.js?v=2026122913')).buildEnodenCoach;
     return;
   }
-  const lighting=(KY||KK)&&import('./kanto-light.js?v=2026122914')
+  const lighting=(KY||KK)&&import('./kanto-light.js?v=2026122921')
     .then(m=>coachBuilders.kanto=m.lightSaloon)
     .catch(err=>console.warn('Using standard saloon lighting',err));
   if(AL||BULLET){
-    const [coach]=await Promise.all([import('./rail-coaches.js?v=2026122914'),lighting]);
+    const [coach]=await Promise.all([import('./rail-coaches.js?v=2026122921'),lighting]);
     coachBuilders.rail=coach.buildRailCoach;
     return;
   }
   await Promise.all([lighting,
-    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2026122914').then(m=>coachBuilders.standard=m.buildStandardCoach),
-    !THSR&&import('./commuter.js?v=2026122914').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
+    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2026122921').then(m=>coachBuilders.standard=m.buildStandardCoach),
+    !THSR&&import('./commuter.js?v=2026122921').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
 // On a bench the view across the aisle is on the opposite side of the train.

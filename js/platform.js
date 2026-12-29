@@ -70,7 +70,7 @@ function withTravelArt(design,draw){
   else image.addEventListener('load',paint,{once:true});
 }
 
-function makePlatformPrints(T,tex,font){
+function makePlatformPrints(T,tex,font,stops){
   const cache=new Map();
   const inks=['#155761','#285850','#a73527','#8d3926','#544473','#215073','#2e5161','#a6422b','#543063'];
   function print(st,index){
@@ -97,7 +97,8 @@ function makePlatformPrints(T,tex,font){
       ctx.fillStyle=ink;ctx.fillRect(399,312,62,8);
       ctx.font='bold 25px Arial';ctx.textAlign='right';ctx.fillText('SecTools.tw',824,318);
     });
-    withTravelArt(design,(image,x,y,w,h)=>{
+    if(stops)stops.illustrate(map.image.getContext('2d'),st,index);
+    else withTravelArt(design,(image,x,y,w,h)=>{
       map.image.getContext('2d').drawImage(image,x,y,w,h,0,0,360,360);
       map.needsUpdate=true;
     });

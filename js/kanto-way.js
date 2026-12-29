@@ -20,10 +20,13 @@ export function extraWidth(s){
 }
 export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tread}){
   const {box,lamp,batch}=classic;
-  const g=ROUTE.gauge*.5,pcWidth=2*g+1.01;
+  const g=ROUTE.gauge*.5,pcWidth=loop?2:2*g+1.01;
+  // JR East's conventional TC cross section. Keep the simulated turnout
+  // bearers independent of the bearing pattern on plain line.
+  const railStep=loop?.75:BULLET?.61:.6,tieDepth=loop?.355:.233;
   const unit=new T.BoxGeometry(1,1,1);
   const gates=[],conductors=[];
-  const metal=new T.MeshLambertMaterial({color:0x57392d,side:T.DoubleSide});
+  const metal=new T.MeshLambertMaterial({color:0x734637,side:T.DoubleSide});
   const chrome=new T.MeshStandardMaterial({color:0xbcbab4,roughness:.32,metalness:.42,side:T.DoubleSide});
   const seat=new T.MeshLambertMaterial({color:0xefe8df});
   const trackTint=new T.Color();
@@ -74,14 +77,73 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
       scene.add(mesh);localChunks.push([mesh,start,end]);
     }
   }
+  // One repeating 4.24 m-wide panel. Chainage, not the start of the mesh,
+  // fixes each sleeper shadow to its seat across chunks and through curves.
+  const formation=new T.MeshStandardMaterial({roughness:.96});
+  function aggregate(c,w,h){
+    const span=4.24,n=6,scaled=w/span;
+    c.fillStyle='#48413f';c.fillRect(0,0,w,h);
+    const stone=['#999899','#858480','#bcbab5','#78777a','#635e5a','#b1a498','#898685','#585454'];
+    // A broken face and a lit arris on each chip. No individual rock meshes.
+    for(let j=0;j<2;j++){
+      const r=j?2.6:4.9;
+      for(let k=0;k<(j?5500:3600);k++){
+        const i=k*13+17291*j;
+        const x=rnd(i)*w,y=rnd(i+1)*h,a=r*(.52+rnd(i+2)),b=r*(.55+.7*rnd(i+3));
+        const d=a*(rnd(i+4)-.5);
+        c.fillStyle=stone[Math.floor(rnd(i+5)*stone.length)];
+        c.beginPath();c.moveTo(x-a,y+d);c.lineTo(x+d,y-b);c.lineTo(x+a,y-b*.36);
+        c.lineTo(x+a*.68,y+b);c.lineTo(x-a*.54,y+b*.8);c.fill();
+        c.fillStyle=k%3?'#f5f2e251':'#2c232265';
+        c.beginPath();c.moveTo(x-a,y+d);c.lineTo(x+d,y-b);c.lineTo(x+a,y-b*.36);
+        c.lineTo(x+d,y-b*.42);c.fill();
+      }
+    }
+    // Grouted ballast on the Yamanote. Loose stone is exposed at both shoulders.
+    if(loop){
+      c.fillStyle='#957e6dd6';c.fillRect(w/2-1.15*scaled,0,2.3*scaled,h);
+      for(let i=0;i<3500;i++){
+        c.fillStyle=i%2?'#4b403341':'#dcd5c539';
+        c.fillRect(w*.5+(rnd(i)-.5)*2.3*scaled,rnd(i+76)*h,2,1);
+      }
+    }
+    const stain=c.createLinearGradient(0,0,w,0);
+    for(const d of [-1,1]){
+      for(const [x,color] of [[0,'#322e2935'],[g-.29,'#6c382048'],[g-.11,'#8e4522aa'],
+          [g,'#332217e8'],[g+.095,'#784329a6'],[g+.39,'#a66b402d'],
+          [pcWidth/2+.17,'#b7b7b92b'],[1.69,'#a4a8ad24'],[2.12,'#312e2e86']])
+        stain.addColorStop(.5+d*x/span,color);
+    }
+    c.fillStyle=stain;c.fillRect(0,0,w,h);
+    for(let j=0;j<=n;j++){
+      const y=j*h/n,t=tieDepth*h/n/railStep;
+      for(let i=3;i>=0;i--){
+        const dw=pcWidth*scaled+5*i;
+        c.fillStyle='#2e1e1639';c.fillRect((w-dw)/2,y-t/2-i*3,dw,t+i*6);
+      }
+    }
+  }
   const ties=[],bearers=[],fixings=[],zero=()=>0;
   const paving=s=>CROSSINGS.some(c=>Math.abs(s-c)<4.25);
   function road(a,b,offset,side=0){
-    const railStep=BULLET?.61:.6;
-    const bedWidth=g+.78;
-    const bed=[[-2.12,-.14],[-bedWidth,.294],[bedWidth,.294],[2.12,-.14]];
+    const bedWidth=g+.78,bedTop=loop?.365:.351;
+    const bed=[[-2.12,-.14],[-bedWidth,.316],[-pcWidth*.5,bedTop],
+      [pcWidth*.5,bedTop],[bedWidth,.316],[2.12,-.14]];
+    for(const point of bed)point[2]=point[0]+2.12;
     if(side)for(const point of bed)point[1]-=.008;
-    profile(a,b,offset,bed,M.ballast,'jp-ballast',2,.48);
+    // Across plain double track the shoulders meet in a shallow valley.
+    // Let them taper back down to the girder where the lines diverge.
+    function shoulder(point,dir,gap){
+      const joined=smooth(2.8,3.45,gap)*(1-smooth(4.2,4.62,gap));
+      point[0]=dir*clamp(gap*.5+.02,2.12,2.34);
+      point[1]=-.14+.35*joined;
+    }
+    profile(a,b,offset,s=>{
+      const flank=extraWidth(s),centre=loopLat(s);
+      if(side>=0)shoulder(bed[0],-1,side||offset===zero?flank:centre);
+      if(side<=0)shoulder(bed[5],1,side||offset===loopLat?flank:centre);
+      return bed;
+    },formation,'jp-ballast',2);
     for(const d of [-1,1]){
       const x=d*g;
       profile(a,b,offset,[[x-.075,.39],[x-.017,.42],[x-.017,.475],[x-.036,RT-.006],
@@ -100,13 +162,13 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
       if(!side||!shared){
         const shift=shared?(offset===zero?-gap:gap)*.5:0;
         (shared?bearers:ties).push({s:s-shift*Math.sin(theta),lat:lat+shift*Math.cos(theta),
-          h:.333,sx:pcWidth+Math.abs(shift)*2,sy:.119,sz:.233,ry:-theta,
-          c:tone<.31?0x91867d:tone<.68?0xaa9e91:0x9e958c});
+          h:.333,sx:pcWidth+Math.abs(shift)*2,sy:.119,sz:tieDepth,ry:-theta,
+          c:tone<.31?0x97887b:tone<.68?0xb6a698:0xaba097});
       }
       for(const d of [-1,1]){
         if(side&&(gap<.28||side!==d&&Math.abs(gap-2*g)<.28))continue;
-        fixings.push({s:s-d*g*Math.sin(theta),lat:lat+d*g*Math.cos(theta),h:.405,
-          sx:.282,sy:.038,sz:.19,ry:-theta,c:0x493830});
+        if(!block)fixings.push({s:s-d*g*Math.sin(theta),lat:lat+d*g*Math.cos(theta),h:.405,
+          sx:.31,sy:.038,sz:.18,ry:-theta,c:tone<.45?0x534238:0x604639});
       }
     }
     conductors.push([a,b,offset]);
@@ -137,11 +199,17 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
       }
       // Transverse expansion joints, with shorter lids over the cable troughs.
       c.fillStyle='#28292b';c.fillRect(0,0,w,2);
+      // Each cover strip spans a fifth of the tile, leaving a dark join and
+      // a narrow raised lip at the edges of the precast cable-channel lids.
       for(const x of [0,w*.8]){
         c.fillStyle='#b5b1a573';c.fillRect(x,0,w*.2,h);
+        c.fillStyle='#2b2b30';c.fillRect(x,0,2,h);c.fillRect(x+w*.2-2,0,2,h);
+        c.fillStyle='#a9a89e';c.fillRect(x+2,0,1,h);c.fillRect(x+w*.2-3,0,1,h);
         for(let i=0;i<4;i++){
           c.fillStyle='#323336';c.fillRect(x,h*i/4,w*.2,1.5);
           c.fillStyle='#cec6b5';c.fillRect(x,h*i/4+2,w*.2,1);
+          c.fillStyle='#3b3939';
+          for(const end of [7,w*.2-10])c.fillRect(x+end,h*(i+.5)/4-4,3,8);
         }
       }
     },true);
@@ -171,6 +239,13 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     }
   }
   function line(a,b){
+    if(block){
+      formation.map=M.ballast.map.clone();
+      formation.map.repeat.set(.48,.48);
+    }else{
+      formation.map=tex(512,512,aggregate,true);
+      formation.map.repeat.set(1/4.24,1/(6*railStep));
+    }
     road(a,b,zero);road(a,b,loopLat);
     viaduct(a,b);
     const ranges=loop?[[a,Math.min(b,pairedEnd+290),null]]:
@@ -193,7 +268,12 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
       for(let s=from;s<to;s+=12){
         box(s,6.5,top-.33,27,.53,.25,0x414b52);
         for(const x of [-5.78,19])box(s,x,top/2,.36,top,.4,0x758088);
-        for(const x of [-1.7,1.7,11.7,15.1])lamp(s+5.7,x,top-.7,.17,.048,9.8,0xfff6d8);
+        const run=Math.min(9.8,to-s-1.25);
+        if(run>0)for(const x of [-1.7,1.7,11.7,15.1]){
+          const center=s+.8+run/2;
+          box(center,x,top-.59,.25,.18,run+.13,0x59676b);
+          lamp(center,x,top-.7,.17,.05,run,0xfff6d8);
+        }
       }
     }
     const tiesTex=tex(256,32,(c,w,h)=>{
@@ -203,6 +283,13 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
         const x=w*(.5+d*g/pcWidth),t=c.createLinearGradient(x-w*.13,0,x+w*.13,0);
         for(const [pos,col] of [[0,'#67503f00'],[.3,'#592e18a0'],[.5,'#191817'],[.7,'#592e18a0'],[1,'#67503f00']])t.addColorStop(pos,col);
         c.fillStyle=t;c.fillRect(x-w*.13,0,w*.26,h);
+      }
+      for(const [v,thickness,color] of [[0,2,'#3a2a2488'],[2,2,'#fff9dfbb'],[h-4,4,'#31252172']]){
+        c.fillStyle=color;c.fillRect(0,v,w,thickness);
+      }
+      for(let i=0;i<180;i++){
+        c.fillStyle=i%2?'#583a266a':'#ecdfbf55';
+        c.fillRect(w*rnd(i+90),h*rnd(i+39),1,1+rnd(i+157)*5);
       }
     });
     seat.map=tiesTex;
@@ -214,7 +301,20 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
       concrete.color=seat.color;
       batch(unit,concrete,bearers,285);
     }
-    if(!block)batch(unit,new T.MeshLambertMaterial(),fixings,65);
+    if(!block){
+      // Two folded clips share a recessed centre under the rail. Omit the
+      // underside buried in the sleeper to retain the old 12-triangle budget.
+      const clips=new T.BufferGeometry(),vertices=[],triangles=[];
+      for(const [x,y] of [[-.5,-.5],[-.33,1.24],[0,-.5],[.33,1.24],[.5,-.5]])
+        vertices.push(x,y,-.5,x,y,.5);
+      for(let i=0;i<8;i+=2)triangles.push(i,i+1,i+2,i+1,i+3,i+2);
+      for(const i of [0,4])triangles.push(i,i+2,i+4,i+1,i+5,i+3);
+      clips.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      clips.setIndex(triangles);
+      const plate=clips.toNonIndexed();
+      plate.computeVertexNormals();
+      batch(plate,new T.MeshLambertMaterial(),fixings,65);
+    }
   }
   // Crossed strips stay visible when looking directly up the line. The
   // messenger sags between portals while the lower contact wire stays level.
@@ -246,9 +346,19 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
         if(airportTunnel(s))continue;
         const drop=.85-.57*u*(1-u);
         box(s,x,RT+5.45+drop/2,.022,drop,.022,0x473c33);
-        if(!u){
-          box(s,x,6.82,.072,.14,.072,0x3d3f42);
-          box(s,x+.36,6.1,.76,.055,.062,0x484d4e,.28);
+        const clearSpan=(KY||ROUTE.key==='keikyu')?
+          !CROSSINGS.some(c=>Math.abs(s-c)<6):
+          !STATIONS.some(st=>s>st.pos-PL+10&&s<st.pos+35);
+        if(!u&&clearSpan){
+          const side=k%8?1:-1;
+          // Register the contact wire alternately on either side. The
+          // inclined steady arm ends at the stay, not in mid-air.
+          box(s,x,6.82,.095,.14,.095,0x3d3f42);
+          box(s,x+side*.36,6.07,.746,.05,.06,0x4b5154,.27*side);
+          const top=HANEDA?7.86:7.36;
+          box(s,x+side*.72,(6.14+top)*.5,.062,top-6.14,.078,0x565b57);
+          box(s,x+side*.36,7.04,.845,.05,.058,0x5a6466,.55*side);
+          for(let j=0;j<3;j++)box(s,x+side*.72,7.05+j*.092,.18,.055,.18,0xbec5b9);
         }
       }
     }
@@ -380,6 +490,8 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     M.tile.roughness=.82-wet*.49;
     M.tile.emissive.setHex(0x7991a3).multiplyScalar(night*.22);
     M.ballast.color.multiplyScalar(.85-.16*wet);
+    formation.color.setHex(0xeee8e3).lerp(trackTint.setHex(0x998f8b),wet);
+    formation.roughness=.96-.38*wet;
     seat.color.setHex(0xf4ede7).multiplyScalar(1-.42*wet);
     chrome.roughness=.34-.19*wet;
     light.sky.value.setHex(L.hor).lerp(trackTint.setHex(0xffb872),warm*.53).multiplyScalar(.95);

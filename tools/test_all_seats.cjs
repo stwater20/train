@@ -9,6 +9,7 @@ async function inspect(){
   await loadCoaches();
   W=innerWidth;H=innerHeight;
   R3={scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(60,W/H,.6,1000),
+    sun:new THREE.DirectionalLight(0xfff5db,1.1),SUNDIR:new THREE.Vector3(-.5,.7,-.5).normalize(),
     glare:new THREE.Object3D(),sky:new THREE.Object3D(),stars:new THREE.Object3D()};
   try{
     return TRAINS[ROUTE.key].map(t=>{
@@ -59,7 +60,11 @@ async function inspect(){
     page.setDefaultTimeout(60000);
     const errors=[];
     page.on('pageerror',e=>errors.push(page.url()+' '+e.message));
-    await page.route('**/*',r=>r.request().url().startsWith(base+'/')||r.request().url().includes('three@')?r.continue():r.abort());
+    await page.route('**/*',r=>{
+      if(r.request().url().startsWith(base+'/'))return r.continue();
+      if(!r.request().url().includes('three@'))return r.abort();
+      return process.env.THREE_JS?r.fulfill({path:process.env.THREE_JS,contentType:'application/javascript'}):r.continue();
+    });
     async function visit(path){
       await page.goto(base+path,{waitUntil:'domcontentloaded'});
       await page.locator('.lobby').waitFor();

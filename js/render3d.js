@@ -163,7 +163,7 @@ function drawFrame(){
   fctx.fillStyle=vg; fctx.fillRect(0,0,W,H);
 }
 
-function init3D(buildArt,fleet,way,kanto){
+function init3D(buildArt,fleet,way,kanto,stopArt){
   const BLOCK = STYLE==='block';
   if(!window.THREE){ toast(L('3D 引擎載入失敗，請重新整理頁面','3D engine failed to load, please reload','3Dエンジンを読み込めません。再読み込みしてください'),'bad'); return; }
   const T=THREE;
@@ -826,9 +826,10 @@ function init3D(buildArt,fleet,way,kanto){
   /* ground */
   const sceneryStart=scene.children.length;
   const S0=PMIN+30, S1=PMAX-30;
-  const prints=makePlatformPrints(T,tex,FONT);
+  const stops=stopArt?.makeStops(T,tex);
+  const prints=makePlatformPrints(T,tex,FONT,stops);
   R3x.extraWidth=kanto?.extraWidth;
-  const classic=ROUTE.metro?null:classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoArt,coastArt});
+  const classic=ROUTE.metro?null:classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,tokyoArt,coastArt});
   if(classic) R3x.classic=classic;
   if(ROUTE.journey&&!ROUTE.mountain)islandGround({T,scene,M,ribbon,S0,S1,tex});
   else if(THSR) R3x.highSpeed=buildHighSpeed({T,M,scene,tex,ribbon,inst,nature:artwork});
@@ -1366,13 +1367,16 @@ function init3D(buildArt,fleet,way,kanto){
     }
     // name board
     const prev=STATIONS[i-1], nxt=STATIONS[i+1];
-    const nb=signTex(760,230,(x,w,h)=>{ x.fillStyle=AL?'#f3e6cf':'#f5f4ef'; x.fillRect(0,0,w,h); x.fillStyle=JR_CITY?ROUTE.color:AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,h-62,w,62);
+    const nb=stops?.nameplate(st)||signTex(760,230,(x,w,h)=>{ x.fillStyle=AL?'#f3e6cf':'#f5f4ef'; x.fillRect(0,0,w,h); x.fillStyle=JR_CITY?ROUTE.color:AL?'#5a3a22':JP?'#2f6b45':TS?'#d71f26':KY?'#a0233a':KK?'#c8222c':AP?'#8246af':'#1d3f6e'; x.fillRect(0,h-62,w,62);
       if(st.no){ x.fillStyle=JR_CITY?ROUTE.color:KK?'#c8222c':'#333'; x.beginPath(); x.roundRect? x.roundRect(18,18,118,62,12) : x.rect(18,18,118,62); x.fill(); x.fillStyle='#fff'; x.font='700 34px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(st.no,77,50); }
       x.fillStyle='#141414'; x.textAlign='center'; x.textBaseline='middle'; x.font=(signName(st).length>4?'700 76px ':'700 104px ')+FONT; x.fillText(signName(st),st.no?450:w/2,70,st.no?584:710); x.font='500 30px '+FONT; x.fillStyle='#3a3a3a'; x.fillText(st.en,w/2,138);
       x.fillStyle='#fff'; x.font='500 32px '+FONT; if(prev){ x.textAlign='left'; x.fillText('◀ '+signName(prev),22,h-31,346); } if(nxt){ x.textAlign='right'; x.fillText(signName(nxt)+' ▶',w-22,h-31,346); } });
     const ng=new T.Group(); [-1.5,1.5].forEach(dx=>{ const p=postMesh(1.0,0.05); p.position.x=dx; ng.add(p); }); const nbm=board(3.8,1.15,0.06,nb); nbm.position.y=1.0+0.575; nbm.castShadow=true; ng.add(nbm);
-    if(AL||SHENAO||right&&ROUTE.jpSign)nbm.material[5]=nbm.material[4];
-    place(ng,st.pos-PL*0.37,m(-4.6),PT,rr); scene.add(ng);
+    if(stops){
+      // The trackside face is readable through the passenger window.
+      nbm.material[4].emissiveMap=nb;nbm.material[4].emissive.setHex(0x929292);
+    }else if(AL||SHENAO||right&&ROUTE.jpSign)nbm.material[5]=nbm.material[4];
+    place(ng,st.pos-PL*0.37,m(-4.6),PT,stops?m(Math.PI/2):rr); scene.add(ng);
     // 觀光景點指示牌（咖啡底白字）
     (SIGHTS[st.name]||[]).forEach((txt,k)=>{ const t=signTex(420,110,(x,w,h)=>{ x.fillStyle='#6b3f22'; x.fillRect(0,0,w,h); x.strokeStyle='#fff'; x.lineWidth=5; x.strokeRect(7,7,w-14,h-14); x.fillStyle='#fff'; x.font='700 52px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,w/2,h/2+3); });
       const g=new T.Group(); [-0.8,0.8].forEach(dx=>{ const p=postMesh(2.0,0.05); p.position.x=dx; g.add(p); }); const b=board(2.3,0.6,0.05,t); if(JP||ROUTE.jpSign)b.material[5]=b.material[4]; b.position.y=2.0+0.3+k*0.7; b.castShadow=true; g.add(b);
@@ -1687,7 +1691,7 @@ function applyEnv(){
   }
   R3.stLights.forEach(l=>l.intensity=L.lamps); if(R3.jpLamp) R3.jpLamp.visible=L.lamps>0.5;
   if(ROUTE.metro) for(const m of R3x.facades) m.emissive.setHex(L.lamps>.5?0xfff9f2:0);
-  R3x.classic?.lighting(L.lamps>.5);
+  R3x.classic?.lighting(L.lamps>.5,L.lamps);
   R3x.valleyArt?.lighting(ENV.key,L);
   R3x.plainsArt?.lighting(ENV.key,L);
   if(R3.M.wheel) R3.M.wheel.emissive.setHex(L.lamps>0.5?0xff5fa8:0);

@@ -88,20 +88,27 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
     const fabric=document.createElement('canvas');
     fabric.width=256;fabric.height=512;
     const ctx=fabric.getContext('2d');
-    ctx.fillStyle='#215098';ctx.fillRect(0,0,256,512);
+    ctx.fillStyle='#135798';ctx.fillRect(0,0,256,512);
     for(let y=0;y<512;y+=4)for(let x=0;x<256;x+=5){
       const tone=Math.sin((x+2*y)/25)+Math.sin((x-y)/16);
-      ctx.fillStyle=tone>.7?'#5386bb':tone<-.55?'#1a4279':'#2a5ba3';
-      ctx.fillRect(x+(y%8)/2,y,2,3);
+      ctx.fillStyle=tone>.7?'#4379aa':tone<-.55?'#133773':'#275ba3';
+      ctx.fillRect(x+(y%8)/2,y,3,3);
     }
-    ctx.fillStyle='#163a73';ctx.fillRect(147,219,90,121);
-    ctx.fillStyle='#f8f8f5';ctx.fillRect(148,222,88,114);
-    ctx.fillStyle='#d2d8dd';ctx.fillRect(148,330,88,1);
+    // Woven fabric, with a small shadow under the folded head cloth.
+    for(let i=0;i<6000;i++){
+      ctx.fillStyle=i%2?'#b7e4fa24':'#02163030';
+      ctx.fillRect(rnd(i)*256,rnd(i+7045)*512,1.3,3.2);
+    }
+    const white=ctx.createLinearGradient(148,0,236,0);
+    for(const [stop,tone] of [[0,'#d2cfc8'],[.19,'#fffdf1'],[.37,'#eae6dd'],[.73,'#fffdf1'],[1,'#e3e1d7']])white.addColorStop(stop,tone);
+    ctx.fillStyle='#082746';ctx.fillRect(147,219,90,121);
+    ctx.fillStyle=white;ctx.fillRect(148,222,88,114);
+    ctx.fillStyle='#d2cfc8';ctx.fillRect(148,332,88,1);
     const tex=new T.CanvasTexture(fabric);tex.encoding=T.sRGBEncoding;
     const shade=[],v=new T.Vector3();
     for(let i=0;i<pos.count;i++){
       v.fromBufferAttribute(back.attributes.normal,i);
-      const light=.73+.1*v.y+.09*v.z+pos.getY(i)*.26;
+      const light=.66+.14*v.y+.085*v.z+pos.getY(i)*.39-.15*Math.abs(pos.getX(i));
       shade.push(light,light,light);
     }
     back.setAttribute('color',new T.Float32BufferAttribute(shade,3));
@@ -136,7 +143,7 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
       seat.updateMatrix();seatsBase.setMatrixAt(i,seat.matrix);
     }
     group.add(upholstery,seatsBase);
-    const shell=0xdadedd;
+    const shell=0xc2c6c5;
     const mould=new T.BoxGeometry(1,1,1,4,4,4);
     for(let i=0;i<mould.attributes.position.count;i++){
       v.fromBufferAttribute(mould.attributes.position,i);
@@ -169,7 +176,7 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
         }
         row.box(0x737d87,x-side*.25,.57,.097,.043,.21,.10,.29);
         row.shape(mould,0x657382,x-side*.25,.645,-.033,.057,.067,.423);
-        row.shape(mould,0xaab6bc,x-side*.25,.68,-.033,.056,.014,.407);
+        row.shape(mould,0xe6e2d9,x-side*.25,.68,-.033,.056,.014,.407);
         row.box(0xe2e3db,x-side*.25,.637,-.248,.046,.035,.008);
         for(const d of [-1,1])row.box(trim,x-side*.25+d*.009,.637,-.254,.004,.016,.004);
       }
@@ -214,12 +221,15 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
       }
       box(panel,x,.414,0,.12,.83,15.6);
       box(panel,x,2.08,0,.12,.68,15.6);
-      strip(0xd3d7d7,side*1.23,1.95,.71,.077);
+      strip(0xb9b6af,side*1.23,1.95,.71,.077);
       strip(0x606f7d,side*.88,1.973,.042,.077);
       strip(0xc5ced4,side*.89,2.002,.053,.04);
       // N700S uses a continuous warm indirect band. Several adjacent
       // diffusers form the soft ceiling wash without another light source.
       strip(0xd7d5d1,side*1.26,2.346,.77,.109);
+      strip(0x827a6b,side*.045,2.378,.022,.016);
+      strip(0xbab3a5,side*.085,2.378,.05,.016);
+      for(let j=-5;j<=5;j++)box(0xe1dbcf,side*.19,2.365,j*1.62,.39,.027,.052);
       for(const [i,paint] of [0xffedcb,0xfbe9d5,0xf7e9dc,0xf1e8df].entries()){
         strip(paint,side*(.684-.092*i),2.39+i*.001,.093,.033);
         strip(paint,side*(1.004+.069*i),2.30,.07,.025);
@@ -234,7 +244,9 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
         box(0xc9d0d1,side*1.571,1.3,z+.52,.012,1.2,.005);
         box(0xe3e5e5,side*1.606,1.557,z,.033,.045,.396);
         box(0x7d959f,side*1.60,1.535,z,.021,.011,.38);
-        box(0x809199,side*1.57,1.72,z,.009,.037,.118);
+        box(0xb7b6ad,side*1.57,1.72,z,.009,.018,.118);
+        box(0xddd8cf,side*1.549,.949,z,.131,.046,.49);
+        box(0x979187,side*1.561,.918,z,.079,.014,.43);
         box(0xb0b7bc,side*1.565,1.607,z+.454,.024,.067,.022);
       }
     }

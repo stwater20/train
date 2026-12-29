@@ -22,6 +22,7 @@ if(shots)mkdirSync(shots,{recursive:true});
       const url=r.request().url();
       if(url.startsWith(base+'/'))return r.continue();
       if(!url.includes('/npm/three@'))return r.abort();
+      if(process.env.THREE_JS)return r.fulfill({path:process.env.THREE_JS,contentType:'application/javascript'});
       // Playwright routing disables HTTP caching. Share a single engine download.
       engine??=r.fetch();
       return r.fulfill({response:await engine});

@@ -25,6 +25,21 @@ if(folder)mkdirSync(folder,{recursive:true});
         frame=()=>{};sfxOn=voiceOn=false;
         await engineReady;await startGame(false,{mode:'regular'});
         if(!R3)throw Error(document.getElementById('cabError').textContent);
+        // A failed optional module still starts the game. Check the actual
+        // scene so falling back to generic signs cannot pass unnoticed.
+        const signs=new Map();
+        R3.scene.traverse(m=>{
+          for(const material of [].concat(m.material||[])){
+            const map=material.map;
+            if(!map?.name?.startsWith('kanto-sign-'))continue;
+            if(signs.has(map.name)&&signs.get(map.name)!==map)throw Error('Duplicate texture '+map.name);
+            signs.set(map.name,map);
+          }
+        });
+        for(const st of STATIONS){
+          const map=signs.get('kanto-sign-'+(st.no||st.en));
+          if(!map||map.image.width<640)throw Error('Missing station sign at '+st.ja);
+        }
         Object.assign(S,{v:10,pos:380,next:1,t:40,doors:false,depOK:true,notch:2,paused:true});
         toastEl.setAttribute('data-off','');
         document.getElementById('nextStep').style.setProperty('display','none','important');

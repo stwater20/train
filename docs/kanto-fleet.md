@@ -6,6 +6,7 @@
 
 - [山手線 E235 系客室](https://style.design-the-sight.com/?p=8978)與[運轉席](https://commons.wikimedia.org/wiki/File:E235系運転席.jpg)可以看到淺綠三角吊環、深灰椅墊搭配綠色椅背、半透明隔板和車窗上方的廣告螢幕。儀表參考[鐵道網的運轉台特輯](https://www.tetsudo.com/report/557/)，用左側液晶雙圓表和右側 INTEROS 畫面區分傳統指針配置。
 - [中央快速線 E233 系 0 番台](https://style.design-the-sight.com/?p=8562)採棕色椅墊搭配橘棕色靠背。[京葉線 5000 番台](https://odekake.life/jreast_e233-5000_keiyo/)改為藍色椅背和深藍椅墊。黑色三角吊環、優先席的黃色扶手與車門上並排的小螢幕都有呈現。駕駛台參考[同系列運轉台](https://commons.wikimedia.org/wiki/File:Driver's_cabs_of_JR_East_E233_series_EMU-KuHa_E232-506-P1000720.JPG)配置，部分開關位置為推估。
+- 對照 [JR 東日本技術誌中 E233 系駕駛台的液晶螢幕（圖 1）](https://www.jreast.co.jp/development/tech/pdf_49/tech-49-45-48.pdf#page=2)，左方用一塊螢幕顯示速度和制動缸壓力，旁邊分設 TIMS、無線電面板和狀態燈。遊戲將部分監視資訊簡化成六格燈號，台面上的開關、固定握把和無線電只呈現外觀。
 - 京葉線的 201、205 與 209 系是附加選擇。201 與 205 系保留兩支操縱桿，209 系用單柄。這三款駕駛台採概括式布局，未逐編組還原。外觀及車窗對照資料收錄在[既有實車清單](../art/rolling-stock/EXTERIORS.md)。
 
 ## 京急本線、機場線
@@ -17,7 +18,7 @@
 ## 東海道新幹線
 
 - [JR 東海的 N700S 設計介紹](https://jr-central.co.jp/news/release/_pdf/000034313.pdf)和[車頭特寫](https://toyokeizai.net/articles/-/311142?page=2)用來對照頭罩、玻璃和塗裝反光。[普通車照片](https://commons.wikimedia.org/wiki/File:20210805_Shinkansen_N700S_seat.jpg)可見藍色座布、白色頭枕巾與連續的暖白間接照明。模擬普通車 3 加 2 座位，未包含綠色車廂內裝。
-- [濱松工場公開照片](https://trafficnews.jp/post/90179/3)用於對照新幹線駕駛室的低矮深色儀表罩。遊戲的 ATC 速度帶、制動指示和編組監看畫面為配合遊戲物理與手機可讀性設計，未逐項複製實車軟體。
+- [濱松工場公開的 N700A 駕駛室照片](https://trafficnews.jp/post/90179/3)只用來參考同家族的低矮深色儀表罩。遊戲的 N700S 駕駛台、ATC 速度帶、制動指示和編組監看畫面為配合遊戲物理與手機可讀性設計，部分設備位置為推估。
 
 ## 光影與操作
 

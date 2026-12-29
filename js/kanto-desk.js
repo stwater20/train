@@ -16,82 +16,157 @@ const text=(c,s,x,y,size,color,w=340)=>{
 };
 const steel='#bbc7c6',black='#0e161d',rim='#39434b',pale='#ecf3ed';
 function plan(k){
-  const lamp=['status',-523,111,93],speed=['speed',-138,125,180],pressure=['bc',-341,125,151];
-  const train=['train',348,120,164];
-  if(k==='n700s')return {body:'#505864',cover:'#151d2b',dual:true,
-    faces:[['bc',-450,126,137],['atc',-110,128,195],['train',315,128,178]],handles:[-660,655]};
+  if(k==='n700s')return {body:'#515662',cover:'#151825',dual:true,bullet:true,
+    faces:[['bc',-445,122,130],['atc',-148,128,184],['train',336,125,168]],handles:[-654,638]};
   if(k.startsWith('kk')){
     const old=k==='kk800';
-    return {body:old?'#815343':'#737c84',cover:old?'#362522':'#323537',
-      faces:[['status',-500,114,134],['speed',-253,116,169],['bc',-63,116,149],
-        old?['clock',163,115,107]:train],handles:[old?481:113]};
+    return {body:old?'#81584a':'#878589',cover:old?'#362d2a':'#343337',keikyu:true,old,
+      faces:[['status',-496,120,132],['speed',-228,120,168],['bc',107,120,155],
+        old?['clock',-56,145,100]:['train',454,125,161]],handles:[old?432:-56]};
   }
-  if(k==='k201'||k==='k205')return {body:'#6d9588',cover:'#273d39',dual:true,
-    faces:[['bc',-245,122,173],['speed',-47,123,178],['status',266,120,146]],handles:[-482,500]};
-  const screen=k==='e235';
-  return {body:screen?'#aab4ba':'#8c989d',cover:'#1b222b',
-    faces:[pressure,speed,['clock',26,161,89],train,['status',672,123,88]],handles:[-566],screen};
+  if(k==='k201'||k==='k205')return {body:'#749187',cover:'#273d39',dual:true,
+    faces:[['bc',-230,122,163],['speed',-29,123,174],['status',277,123,135]],handles:[-482,500]};
+  const screen=k==='e235'||k.startsWith('e233');
+  return {body:k==='e235'?'#aeb8bd':'#919ca1',cover:'#292c32',screen,jr:true,
+    faces:[['bc',-367,121,148],['speed',-180,121,170],['clock',22,166,85],
+      ['train',284,123,161],['status',651,124,91]],handles:[-593]};
+}
+function fastener(c,x,y){
+  dot(c,x,y+1,5,'#ffffff42');dot(c,x,y,5,'#0c1014');
+  dot(c,x,y,3.6,blend(c,y-4,8,'#dadcda','#5b656b'));
+  box(c,x-2.5,y-.9,5,1.8,0,'#222930');
+}
+function grille(c,x,y,w,h){
+  box(c,x-w/2-3,y-h/2-4,w+6,h+8,4,'#090f1540');
+  for(let a=-w/2;a<=w/2;a+=9)for(let b=-h/2;b<=h/2;b+=9){
+    dot(c,x+a,y+b+1,3,'#ffffff28');dot(c,x+a,y+b,3,'#080b10');
+  }
+}
+function button(c,x,y,r,color){
+  dot(c,x+2,y+3,r+4,'#06090c80');
+  dot(c,x,y,r+4,blend(c,y-r,2*r,steel,rim,'#0a0f13',steel));
+  dot(c,x,y,r+1,'#070b0f');dot(c,x,y,r-1,color);
+  dot(c,x,y,r-1,blend(c,y-r,2*r,'#fff8','#fff0','#0005'));
+  dot(c,x-r*.34,y-r*.52,r*.2,'#ffffff70');
 }
 function fascia(c,p){
-  c.clearRect(0,0,1800,368);c.save();c.translate(900,308);
-  const silver=blend(c,-60,78,'#3c4547',steel,'#7f8c90','#454d55','#262d35');
-  const hood=blend(c,-249,215,'#131a20',p.cover,'#181f25','#0c1014');
-  box(c,-900,-105,1800,205,1,p.body);
-  box(c,-817,-252,1634,252,58,blend(c,-254,254,steel,p.body,'#586269','#232e37'));
-  box(c,-802,-238,1604,224,47,hood);
-  box(c,-796,-230,1592,5,2,'#12181b');
+  c.clearRect(0,0,1800,512);c.save();c.translate(900,308);
+  const silver=blend(c,-60,100,'#252c30',steel,'#7f8c90','#454d55','#262d35');
+  const hood=blend(c,-244,232,'#090c10',p.cover,p.cover,'#15181e','#0c1014');
+  const soft=p.jr||p.dual;
+  box(c,-900,-76,1800,286,1,p.body);
+  // Rolled hood, recessed instrument bays and a lip casting a shadow on the shelf.
+  box(c,-821,-252,1642,258,p.jr?22:41,blend(c,-252,252,p.body,p.cover,'#1c2329'));
+  box(c,-814,-248,1628,247,p.jr?19:35,blend(c,-248,246,soft?'#d2d6d6':'#878582',p.cover,'#141920'));
+  box(c,-793,-237,1586,228,p.jr?11:28,hood);
+  box(c,-783,-237,1566,37,10,blend(c,-237,37,'#030507e0','#070b1000'));
+  for(const x of [-777,777]){
+    for(const y of [-195,-61])fastener(c,x,y);
+  }
   for(const [kind,x,y,h] of p.faces){
+    if(p.screen&&(kind==='speed'||kind==='bc'))continue;
     const monitor=kind==='train'||kind==='atc';
     const w=monitor||kind==='status'?h*384/224:h;
-    box(c,x-w/2-12,-y-h/2-10,w+24,h+25,10,'#101416');
-    box(c,x-w/2-9,-y-h/2-9,w+18,h+17,8,blend(c,-230,220,rim,'#161d23','#383e40'));
-    if(monitor)for(let i=-4;i<=4;i++)box(c,x+i*25-9,-y+h/2+3,18,9,2,i===-4?'#7fb76c':'#58636d');
-  }
-  // JR East's two dials share an LCD bezel on the 235.
-  if(p.screen)box(c,-433,-226,394,206,8,'#122e3c');
-  if(!p.dual){
-    const x=p.handles[0]<0?109:216;
-    box(c,x-39,-203,78,150,8,'#171e22');
-    for(let i=0;i<3;i++){
-      const y=-180+51*i;
-      dot(c,x,y,23,'#848483');dot(c,x,y,19,black);
-      dot(c,x,y,16,['#932626','#ebe0b4','#4b6056'][i]);
-      dot(c,x-4,y-5,5,'#fff8');
+    box(c,x-w/2-14,-y-h/2-10,w+28,h+26,8,'#080c11');
+    box(c,x-w/2-12,-y-h/2-8,w+24,h+20,7,blend(c,-230,220,'#494e51','#20232b','#34373b'));
+    for(const sx of [-1,1])for(const sy of [-1,1])fastener(c,x+sx*(w/2+5),-y+sy*(h/2+1));
+    if(monitor){
+      box(c,x-w/2-5,-y-h/2-6,w+10,h+12,4,black);
+      for(let i=-4;i<=4;i++)box(c,x+i*25-9,-y+h/2+6,18,7,2,i===-4?'#7fb76c':'#54606c');
     }
   }
-  box(c,-898,-33,1796,104,6,blend(c,-33,103,'#21272b',p.body,'#9ca6aa','#444d54','#101920'));
-  for(const side of [-1,1]){
-    for(let j=0;j<5;j++){
-      const x=side*(606+j*39);
-      box(c,x-16,-22,33,52,3,black);box(c,x-13,-20,27,35,2,silver);
-      box(c,x-9,-13,19,27,1,j===2?'#ab3727':'#333d47');box(c,x-9,-14,19,6,2,steel);
-      box(c,x-10,18,20,7,1,'#dad7c9');
+  if(p.screen){
+    box(c,-480,-231,424,224,6,blend(c,-231,224,'#06090c','#424852'));
+    box(c,-473,-223,410,205,3,black);
+    box(c,-467,-217,398,192,1,'#11212c');
+    for(const x of [-461,-80])for(const y of [-212,-29])fastener(c,x,y);
+  }
+  if(p.jr){
+    button(c,22,-71,22,'#efe4af');
+    grille(c,-700,-143,45,63);
+    grille(c,-556,-145,36,54);
+    box(c,451,-197,65,139,5,'#11171b');
+    button(c,483,-165,18,'#a92e26');
+    text(c,'防護無線',483,-114,12,steel);
+    for(let j=0;j<3;j++)box(c,464+j*15,-99,9,22,1,j===0?'#dbdbc7':'#586066');
+  }else if(p.keikyu){
+    grille(c,-693,-119,54,81);
+    if(p.old)grille(c,552,-114,81,63);
+    else{
+      // The divider to the right of the pressure gauge separates the monitor.
+      box(c,235,-233,30,214,5,blend(c,-234,217,'#141419','#555458','#141419'));
+      grille(c,692,-119,45,81);
+      button(c,-56,-166,12,'#bbb9ac');
     }
-    for(const y of [-196,-70]){
-      dot(c,side*782,y,6,'#080e11');dot(c,side*782,y,4,steel);box(c,side*782-3,y-1,6,2,0,rim);
+  }else if(p.bullet){
+    for(let j=0;j<4;j++)button(c,85,-189+44*j,13,['#8d3138','#eee4d6','#2a744f','#495050'][j]);
+    for(const x of [-640,608])grille(c,x,-146,72,45);
+  }else{
+    for(const x of [-503,493])grille(c,x,-149,63,54);
+    button(c,99,-152,17,'#e7cd99');button(c,99,-91,17,'#903522');
+  }
+  // Powder-coated shelf. Diffuse window light fades towards the side walls.
+  box(c,-900,-22,1800,235,0,p.body);
+  box(c,-900,-22,1800,235,0,blend(c,-22,235,'#05070ba8','#f6f5e90d','#ffffff33','#ffffff60','#0009','#080910a2'));
+  const side=c.createLinearGradient(-900,0,900,0);
+  ['#01050b65','#ffffff05','#fff6dd20','#ffffff03','#03080d70'].forEach((c,i)=>side.addColorStop(i/4,c));
+  box(c,-900,-22,1800,235,0,side);
+  for(const x of [-773,-386,385,762]){
+    box(c,x,-20,3,136,0,'#141a2094');box(c,x+3,-19,2,136,0,'#ffffff56');
+    for(const y of [-1,91])fastener(c,x+16,y);
+  }
+  // Two discrete banks, leaving each master controller a clear sweep.
+  const switches=(x,labels)=>{
+    box(c,x-11,-11,labels.length*44+19,99,6,'#10151b74');
+    box(c,x-9,-10,labels.length*44+14,94,5,'#30353b');
+    for(let j=0;j<labels.length;j++){
+      const a=x+j*44;
+      box(c,a,-5,39,82,2,'#12171a');
+      box(c,a+4,0,31,36,2,'#e0e0d4');text(c,labels[j],a+19,18,12,'#20262a',30);
+      box(c,a+4,43,31,31,3,silver);box(c,a+7,45,25,22,2,j===0?'#84352d':'#53585c');
+      box(c,a+7,45,25,5,1,'#c5c6be');
     }
+  };
+  switches(p.jr?-336:p.dual?-332:-657,['灯','照明','前照','切換']);
+  switches(p.jr?481:p.bullet?201:p.dual?163:p.old?606:441,['放送','連絡','確認']);
+  if(p.jr){
+    box(c,89,-8,263,83,5,'#494f52');box(c,94,-6,252,74,4,'#11171c');
+    box(c,102,6,231,57,2,blend(c,6,57,'#838485','#acaeb3'));
+    box(c,125,27,162,45,6,'#0007');box(c,259,22,36,49,6,black);
+    box(c,121,17,175,21,7,blend(c,17,21,'#0f161b','#414549','#14191b','#04080b'));
+    button(c,391,37,18,'#277954');
+  }else{
+    button(c,p.keikyu?137:7,36,20,'#ce3528');
+    button(c,p.keikyu?205:74,36,13,'#ece5cd');
   }
   for(const x of p.handles){
-    box(c,x-65,-39,130,96,5,silver);box(c,x-24,-29,48,93,4,black);
-    for(let i=0;i<8;i++)box(c,x-47,-18+i*9,i===4?21:13,4,1,i===4?'#fff9ca':black);
+    box(c,x-92,-13,184,145,9,'#06090f55');
+    box(c,x-83,-15,166,133,8,silver);
+    box(c,x-77,-10,154,124,5,'#14191e');
+    box(c,x-33,-2,66,103,6,'#020408');
+    for(const dir of [-1,1])for(let j=0;j<10;j++)
+      box(c,x+dir*53-10,3+j*10,j===5?23:17,4,1,j===5?'#f1d796':j===0?'#b62d2c':'#c9cdd2');
   }
+  box(c,-900,121,1800,79,3,blend(c,121,77,'#12161a','#383e42','#171c23','#0c0f13'));
+  for(const x of [-705,-251,216,689])fastener(c,x,141);
   c.restore();
 }
-function gauge(c,v,max,meter,lit,display,alert){
-  const ivory=!display&&meter!=='clock';
-  const face=display?'#122e3c':ivory?(lit?'#ecd9ac':'#e4e5d8'):'#131d27';
-  const ink=ivory?'#1e2528':pale;
+function gauge(c,v,max,meter,lit,style,alert){
+  const display=style.screen&&meter!=='clock';
+  const ivory=!style.keikyu&&!style.bullet&&meter!=='clock';
+  const face=display?'#a9d4ba':ivory?(lit?'#ecd9ac':'#e4e5d8'):'#12151a';
+  const ink=ivory?'#182326':lit?'#ffe6b1':pale;
   c.translate(192,112);
   if(!display){
     dot(c,0,0,111,black);dot(c,0,0,107,blend(c,-105,210,steel,rim,black,steel));dot(c,0,0,101,black);
   }
   dot(c,0,0,97,face);
-  const clock=meter==='clock',ticks=clock?60:meter==='bc'?30:max===160?40:max===120?30:50;
-  const angle=f=>clock?f*Math.PI*2-Math.PI/2:(.75+1.5*f)*Math.PI;
+  const clock=meter==='clock',ticks=clock?60:meter==='bc'?30:max===160?80:max===120?60:50;
+  const angle=f=>clock?f*Math.PI*2-Math.PI/2:(.81+1.38*f)*Math.PI;
   for(let i=clock?1:0;i<=ticks;i++){
     const a=angle(i/ticks);
-    c.save();c.rotate(a);box(c,i%5?83:76,-1,i%5?9:16,i%5?2:4,0,ink);c.restore();
-    if(i%5===0)text(c,clock?i/5:Math.round(max*i/ticks)/(max>5000?1000:1),
+    c.save();c.rotate(a);box(c,i%5?84:76,-1,i%5?8:16,i%5?2:4,0,ink);c.restore();
+    if(i%(ticks>50&&!clock?10:5)===0)text(c,clock?i/5:Math.round(max*i/ticks)/(max>5000?1000:1),
       Math.cos(a)*63,Math.sin(a)*63,clock?20:16,ink,35);
   }
   function pointer(f,len,color,w){
@@ -100,11 +175,12 @@ function gauge(c,v,max,meter,lit,display,alert){
   if(clock){pointer(v%43200/43200,51,ink,7);pointer(v%3600/3600,80,ink,4);pointer(v%60/60,86,'#ce6753',2);}
   else{
     text(c,meter==='bc'?'BC kPa':max>5000?'×1000 km/h':'km/h',0,-27,15,ink,85);
-    pointer(Math.min(1,v/max),86,ivory?'#bb291e':'#fabc56',5);
-    box(c,-48,23,96,42,4,black);text(c,v,0,45,39,alert?'#ff724c':lit?'#ffde94':pale,89);
+    pointer(Math.min(1,v/max),86,ivory?'#bb291e':'#ffbc6a',5);
+    const width=v>999?102:76;
+    box(c,-width/2,29,width,41,4,black);text(c,v,0,50,38,alert?'#ff724c':lit?'#ffde94':pale,width-6);
   }
   dot(c,0,0,9,ink);dot(c,0,0,4,'#828581');
-  c.beginPath();c.arc(0,0,95,Math.PI*1.08,Math.PI*1.88);c.fillStyle='#d9f7ff1a';c.fill();
+  c.beginPath();c.arc(0,0,95,Math.PI*1.08,Math.PI*1.88);c.fillStyle=blend(c,-95,77,'#0a121948','#c3e0ef26','#c3e0ef08');c.fill();
 }
 function screen(c,kind,s){
   const {clock,n,speed,limit,alert}=s;
@@ -129,7 +205,7 @@ function screen(c,kind,s){
     box(c,15+350*limit/max,99,7,57,1,green);
   }else{
     const next=STATIONS[S.next];
-    const id=TRAIN.key==='e235'?'INTEROS':TRAIN.key.startsWith('e233')?'TIMS':TRAIN.key.toUpperCase();
+    const id=TRAIN.key==='e235'?'INTEROS':TRAIN.key.startsWith('e233')?'TIMS':TRAIN.key.replace(/^kk/,'').toUpperCase();
     box(c,0,0,384,54,0,'#26516f');text(c,id,95,28,30,pale,166);
     text(c,fmtClock(clock),289,28,32,pale,172);
     const count=TRAIN.cars||ROUTE.cars||1;
@@ -150,7 +226,7 @@ export function buildKantoDesk({T,tex,cam}){
       new T.MeshBasicMaterial({map,alphaTest:.4,toneMapped:false}));
     m.position.z=z;group.add(m);return m;
   }
-  const face=plane(1800,368,0);face.position.y=124;
+  const face=plane(1800,512,0);face.position.y=52;
   const deck=new T.Mesh(new T.BoxGeometry(4400,272,380),new T.MeshBasicMaterial({toneMapped:false}));
   deck.position.set(0,-125,-205);group.add(deck);
   const handles=Array.from({length:2},()=>{
@@ -159,10 +235,12 @@ export function buildKantoDesk({T,tex,cam}){
       const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.38,metalness:.22}));
       m.position.y=y;pivot.add(m);return m;
     };
-    part(new T.BoxGeometry(22,85,28),0x535b63,40);
-    part(new T.CylinderGeometry(17,17,134,20),0x1c2025,84).rotation.z=Math.PI/2;
+    part(new T.BoxGeometry(22,98,22),0x888f97,32);
+    part(new T.CylinderGeometry(22,22,35,20),0x343a42,-12).rotation.z=Math.PI/2;
+    part(new T.CylinderGeometry(15,16,134,20),0x34383e,84).rotation.z=Math.PI/2;
+    part(new T.BoxGeometry(33,36,36),0x454a51,79);
     for(const d of [-1,1]){
-      const ring=part(new T.CylinderGeometry(17,17,7,20),0x8a9299,84);
+      const ring=part(new T.CylinderGeometry(16,16,5,20),0x8a9299,84);
       ring.rotation.z=Math.PI/2;ring.position.x=d*60;
     }
     return pivot;
@@ -180,7 +258,10 @@ export function buildKantoDesk({T,tex,cam}){
         const [kind,x,y,h]=style.faces[i];
         m.name='desk-'+kind;m.position.set(x,y,1);m.scale.setScalar(h/224);m.userData.stamp=null;
       });
-      handles.forEach((p,i)=>{p.visible=i<style.handles.length;p.position.set(style.handles[i]||0,-8,92);});
+      handles.forEach((p,i)=>{
+        p.visible=i<style.handles.length;p.position.set((style.handles[i]||0)*.94,-8,76);
+        p.scale.x=style.keikyu&&!style.old?1.5:style.jr?.58:.94;
+      });
     }
     const unit=1.23*Math.tan(Math.PI/9)*factor,lift=Math.max(.062,35*unit/H);
     group.position.y=lift-unit;
@@ -201,7 +282,7 @@ export function buildKantoDesk({T,tex,cam}){
       if(m.userData.stamp===stamp)continue;
       m.userData.stamp=stamp;c.save();c.clearRect(0,0,384,224);
       if(hack)drawHackMon(c,384,224);
-      else if(v!=null)gauge(c,v,kind==='bc'?600:max,kind,lit,style.screen&&kind!=='clock',kind==='speed'&&alert);
+      else if(v!=null)gauge(c,v,kind==='bc'?600:max,kind,lit,style,kind==='speed'&&alert);
       else screen(c,kind,{clock,n,speed,limit,alert});
       c.restore();map.needsUpdate=true;
     }
@@ -209,7 +290,7 @@ export function buildKantoDesk({T,tex,cam}){
       if(!p.visible)return;
       const a=style.dual?i?Math.max(n,0)*.129:Math.max(-n,0)*.074:n>0?n*.119:n*.071;
       p.rotation.x+=(a-p.rotation.x)*Math.min(1,dt*12);
-      p.position.y=10+Math.max(0,unit-.49)*75;
+      p.position.y=(style.keikyu?-20:2)+Math.max(0,unit-.49)*40;
     });
     ui.speed=speed;ui.bc=bc;
   };

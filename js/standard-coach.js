@@ -1,6 +1,6 @@
 /* Standard class, looking south from Nangang. The windows and seats use the
    same row pitch. Contours and materials are inferred from the linked photos. */
-export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAIN,THSR}){
+export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,steel,TRAIN,THSR}){
   const st=TRAIN.key==='n700st', express=TRAIN.key==='ap2000', kq=TRAIN.key==='kk2100', tra=TRAIN.key==='emu3000';
   // Representative regular cars, not the accessible, group-table or business bays.
   // FPK10500: transport-museum.nat.gov.tw, exhibit 201608010012.
@@ -149,8 +149,8 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
     ctx.fillStyle=['#47789e99','#507fa980','#436b9799'][i%3];
     ctx.beginPath();ctx.moveTo(x-25,y+h);ctx.lineTo(x,y);ctx.lineTo(x+25,y+h);ctx.fill();
   }
-  if(kq)for(let y=0;y<512;y+=18)for(let x=0;x<256;x+=16){
-    ctx.fillStyle='#ed586c';ctx.fillRect(x+y%16,y,4,4);
+  if(kq)for(let y=0;y<512;y+=47)for(let x=0;x<256;x+=42){
+    ctx.fillStyle='#cb345e';ctx.beginPath();ctx.ellipse(x+13,y+14,6,8,0,0,Math.PI*2);ctx.fill();
   }
   if(pp)for(let y=0;y<512;y+=21)for(let x=0;x<256;x+=22){
     ctx.fillStyle=['#b299bb','#ac7b98','#91a9dc'][(x/22+y/21)%3];
@@ -237,12 +237,37 @@ export function buildStandardCoach({T,group,batch,box,pad,strip,doors,steel,TRAI
     }
   }else{
     detail(backs,0x423771,0,.771,.286,.424,.509,.054,.158);
-    detail(backs,0x973654,0,top-.083,.387,.438,.184,.036,.056);
+    detail(backs,0x8f2e49,0,top-.083,.387,.438,.184,.036,.056);
     for(let i=-3;i<=3;i++)for(let j=0;j<5;j++)
       backs.box(0x943e67,i*.054,.61+j*.074,.298+j*.012,.011,.014,.008);
   }
   if(tra)for(const d of [-1,1])backs.box(d<0?0xd6804f:0x376d99,d*.22,1.08,.24,.015,.045,.044,.1);
   positionAll(backs.finish(places.length),places);
+  if(kq){
+    // A curved rail wraps over the aisle side of each reversible seat pair.
+    const railPath=[[.077,.819],[.139,.858],[.139,1.079],[.096,1.158],
+      [.007,1.182],[-.089,1.173],[-.143,1.113],[-.143,.862],[-.076,.819]];
+    const bar=new T.TubeGeometry(new T.CatmullRomCurve3(railPath.map(([z,y])=>new T.Vector3(0,y,z))),22,.014,10);
+    const pair=batch(group);
+    for(const d of [-1,1]){
+      pair.shape(bar,0x3d4770,d*.321,0,.251,1,1,1);
+      detail(pair,0x414d73,d*.321,.621,-.016,.051,.111,.326);
+      detail(pair,0x79849a,d*.321,.67,-.078,.054,.036,.207);
+    }
+    bar.dispose();positionAll(pair.finish(rows),Array.from({length:rows},(_,i)=>[0,rowZ(i),false]));
+    // Double grab straps at the door and every other bay.
+    const ring=new T.TorusGeometry(.057,.011,6,20);
+    for(const d of [-1,1]){
+      strip(steel,d*.503,2.24,.033,.034);
+      for(let i=0;i<rows;i++){
+        const z=rowZ(i);
+        box(0xe4daca,d*.503,2.125,z,.032,.226,.014);
+        box(steel,d*.503,2.204,z,.045,.046,.022);
+        shape(ring,0xf4efda,d*.503,1.954,z,1,1,1);
+      }
+    }
+    ring.dispose();
+  }
   const arm=batch(group),metal=st?0xcacbd0:THSR?0x938f88:0x545765;
   detail(arm,metal,0,.467,.102,.052,.38,.086,-.14);
   detail(arm,metal,0,.622,-.072,.057,.072,.469,.02);
