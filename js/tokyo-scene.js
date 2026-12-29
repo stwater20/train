@@ -8,8 +8,9 @@ export async function prepare({skyURL}={}){
     await image.decode();
     images[name]=image;
   });
+  if(JR_CITY||BULLET||HANEDA)tasks.push(import('./tokyo-traffic.js?v=2026122923').then(m=>images.motorPool=m.motorPool));
   if(JR_CITY||KY)tasks.push(import('./east-tokyo.js?v=2026122922').then(m=>images.east=m.eastTokyo));
-  if(JR_CITY)tasks.push(import('./tokyo-centre.js?v=2026122922').then(m=>images.centre=m));
+  if(JR_CITY)tasks.push(import('./tokyo-centre.js?v=2026122923').then(m=>images.centre=m));
   if(HANEDA||BULLET)tasks.push(import('./south-tokyo.js?v=2026122922').then(m=>images.south=m));
   await Promise.all(tasks);
   return options=>build(images,options);
@@ -190,11 +191,17 @@ const riverFragment=palette+`
     vec3 water=mix(vec3(.13,.32,.33),vec3(.38,.58,.63),.5+ripple*.45);
     water=mix(water,vec3(.25,.39,.34),smoothstep(16.,26.,bank));
     water*=.94-.44*shade-.16*piers-.17*(1.-smoothstep(3.,5.,foot));
+    // Soft edge under the railway arch and a narrow line of scattered
+    // light in the current along the lip of the stonework.
+    float span=abs(p.x-2.4+ripple*.67);
+    water*=.42+.58*smoothstep(5.,9.,span);
+    water+=vec3(.08,.062,.033)*(1.-smoothstep(0.,.9,abs(span-7.)))*(.6+.4*ripple);
     water*=1.-.57*smoothstep(75.,116.,abs(p.x));
     float handrail=1.-smoothstep(.04,.57,abs(foot-3.75));
     float promenade=(1.-smoothstep(0.,3.,abs(bank-24.)))*smoothstep(.05,.67,sin(p.x*1.1+ripple*2.));
-    return lightFor(water)+vec3(.93,.64,.33)*max(dark,.6*evening)*
-      (.33*handrail+.27*promenade+.08*ripple)*(1.+ripple);
+    float railGlow=(1.-smoothstep(.0,6.,abs(span-11.)))*(.55+.45*sin(bank*2.5+ripple*4.));
+    return mix(lightFor(water),water*vec3(.81,.74,.8),evening*.57)+vec3(.93,.64,.33)*max(dark,.6*evening)*
+      (.33*handrail+.27*promenade+.16*railGlow+.043*ripple)*(1.+ripple);
   }
   void main(){
     float t=clockSec;
@@ -321,6 +328,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
   function finish(batch){
     if(images.east)east=images.east({T,anchored,tex,uniforms});
     if(HANEDA)kamata(batch);
+    groundShade(batch);
     if(shopWindows.length)shopLighting(batch);
     if(details.length)batch(new T.BoxGeometry(1,1,1),color(0xffffff),details,325);
     traffic(batch);
@@ -739,6 +747,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       for(const offset of [-3.33,0,3.33])box(s+offset,side*near,y+.72,.1,.59,.12,0x56606b);
     }
     for(let s=a+8;s<b;s+=22){
+      if(images.centre&&Math.abs(s-images.centre.canal)<28)continue;
       const mid=side*(near+far)/2;
       box(s,mid,y2-1.7,far-near-.8,1.3,2.75,0x6e7777);
       for(const d of [-1,1])box(s,mid+d*(far-near)*.31,y2-4.64,1.66,6.14,2.4,0x706f66);
@@ -754,8 +763,40 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
 
   // Draw actual streets in track coordinates. The old checkerboard continued
   // under apartment footprints and across the river, irrespective of the bends.
-  const avenues=[],yards=[];
-  const details=[],blocks=[];
+  const avenues=[],yards=[],roads=[],parked=[];
+  const details=[],blocks=[],shadePlots=[];
+  // Rooftops matter in the aerial camera, especially over the low houses
+  // around Kamata. Vary the access core and keep the condenser on the slab.
+  function roof(s,x,top,w,d,seed){
+    if(Math.abs(x)>108||top>24)return false;
+    const unit=(ds,dx,y,sx,sy,sz,c)=>details.push({s:s+ds,lat:x+dx,h:top+y,sx,sy,sz,c});
+    const gravel=[0x858783,0x9c9e9c,0x807d73,0x77828a][Math.floor(rnd(seed+93)*4)];
+    unit(0,0,.105,w+.36,.23,d+.36,gravel);
+    const side=rnd(seed+18)>.5?-1:1,core=side*w*.25;
+    unit(d*.21,core,1.33,w*.31,2.32,d*.27,0x818787);
+    unit(d*.21,core,2.54,w*.32,.13,d*.29,0xb3b3a8);
+    for(const dir of [-1,1]){
+      unit(0,dir*w*.5,.32,.15,.33,d+.1,0xa39f97);
+      unit(dir*d*.5,0,.32,w,.33,.14,0xa39f97);
+    }
+    if(rnd(seed+42)>.19){
+      unit(-1,-core,.47,1.25,.52,2.33,0xd2d1c6);
+      for(const z of [-1.52,-.47])unit(z,-core,.74,.77,.036,.72,0x465159);
+      unit(-2.36,0,.28,w*.51,.096,.17,0xd2d3c6);
+    }
+    return true;
+  }
+  function groundShade(batch){
+    if(!shadePlots.length)return;
+    const shade=tex(128,128,(c,w,h)=>{
+      // A series of nested penumbras with longer falloff on the dark side.
+      for(let i=0;i<30;i++){
+        c.fillStyle='#0a18270a';c.fillRect(i*.94,i*.8,w-i*1.56,h-i*1.64);
+      }
+    });
+    const m=new T.MeshBasicMaterial({map:shade,depthWrite:false,transparent:true,opacity:.85});
+    batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),m,shadePlots,310);
+  }
   // Small lots fill the spaces between the larger residential blocks. Reject
   // plots touching an existing foundation, a service street or a parking bay.
   function kamata(batch){
@@ -768,22 +809,20 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
         if(reserved(s,lat,w,d)||blocks.some(o=>Math.abs(o.s-s)<(d+o.depth)*.5+2&&Math.abs(o.x-lat)<(w+o.width)*.5+2))continue;
         const height=5.4+Math.floor(3*rnd(k+8))*2.8;
         homes.push({s,lat,h:-12+height/2,sx:w,sy:height,sz:d,c:rnd(k+91)<.5?0xf2e3cb:0xd9dfde});
-        if(height>10){
-          details.push({s,lat,h:height-11.8,sx:w+.63,sy:.47,sz:d+.61,c:0x939791});
-          details.push({s:s+1,lat,h:height-10.9,sx:3.35,sy:1.58,sz:4.15,c:0x8b9396});
-        }else{
+        if(height<=10||!roof(s,lat,height-12,w,d,k)){
           roofs.push({s,lat,h:height-12,sx:w+.83,sy:1.66,sz:d+.82,
             c:[0x324459,0x7d473e,0x394b52,0x4b5351][Math.floor(rnd(k-4)*4)]});
         }
       }
     }
-    const roof=new T.ConeGeometry(.7071,1,4).rotateY(Math.PI/4).translate(0,.5,0);
-    batch(roof,color(0xffffff),roofs,630);
+    const pitched=new T.ConeGeometry(.7071,1,4).rotateY(Math.PI/4).translate(0,.5,0);
+    batch(pitched,color(0xffffff),roofs,630);
     batch(new T.BoxGeometry(1,1,1),facades[0],homes,630);
   }
   function parcel(s,x,y,width,depth,k){
     const side=Math.sign(x),near=x-side*width*.5;
     if(Math.abs(near)>170)return;
+    if(Math.abs(x)<91)shadePlots.push({s,lat:x,h:y+.064,sx:width+7,sz:depth+7});
     if(HANEDA&&s<978)blocks.push({s,x,width,depth});
     // Keep planting beds on the shoulder of the individual parcel.
     if(rnd(k+17)>.19){
@@ -812,10 +851,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       const z=i*2.81-6.96;
       detail(z,-.65,.15,5.8,.035,.087,0xdedaca);
       if(i===5||rnd(s+i)<.36)continue;
-      const paint=[0xf1e8d1,0x6d8495,0x3b494c,0xefdaba][Math.floor(rnd(s+i+2)*4)];
-      detail(z+1.4,-.8,.59,4.15,.88,1.81,paint);
-      detail(z+1.4,-.96,1.24,2.71,.55,1.65,0x223746);
-      detail(z+1.4,-.96,1.54,2.26,.07,1.54,paint);
+      parked.push({s:s+z+1.4,x:x-.8,y:y+.15,seed:Math.floor(s*19)+i});
     }
     detail(0,-3.9,.43,.21,.74,15.1,0x928d81);
     detail(3.25,3.23,1.75,.14,3.44,.14,0x555c62);
@@ -860,8 +896,16 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       fill('#484e55',0,0,w,h);
       for(let i=0;i<19000;i++)fill(i%2?'#92969924':'#141e2920',rnd(i)*w,rnd(i+259)*h,2,2);
       for(const x of [42,91,163,212])fill('#19252a22',x-7,0,14,h);
+      for(let i=0;i<13;i++){
+        const x=i%2?0:w-10,y=i*81;
+        fill('#1c262d',x,y,10,14);
+        for(let j=1;j<13;j+=3)fill('#667173',x,y+j,10,1);
+      }
+      const gutter=ctx.createLinearGradient(0,0,w,0);
+      for(const [at,c] of [[0,'#111e2a9c'],[.16,'#11243818'],[.46,'#15223400'],[.82,'#1c304212'],[1,'#111e2aa3']])gutter.addColorStop(at,c);
+      fill(gutter,0,0,w,h);
       for(const x of [5,248])fill('#ebeee3',x,0,3,h);
-      for(let y=28;y<h;y+=128)fill('#e7d8a7',126,y,4,59);
+      for(let y=28;y<h;y+=128)fill('#e0ddd1',126,y,4,59);
       for(let i=0;i<6;i++){
         const x=i%2?19:237,y=rnd(i+31)*h;
         ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle='#393c42';ctx.fill();
@@ -876,44 +920,74 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     },true);
     return asphalt=new T.MeshLambertMaterial({map});
   }
-  const pavement=color(0xb3ada0),pools=[];
-  // Ease the service roads up to the two short spans over Nihonbashi.
-  // Vehicles, kerbs and pavement all use the same longitudinal profile.
-  const rise=s=>images.centre?2.61*(1-smooth(27,92,Math.abs(s-images.centre.canal))):0;
-  function street(a,b,x,width,box,lamp){
-    const y=HANEDA?-12:-8,half=width*.5;
-    avenues.push({a,b,x,width,y});
-    function deck(profile,mat,options){
-      const centre=images.centre?.canal;
-      if(!centre||a>=centre+92||b<=centre-92)return ribbon(a,b,4,profile,mat,options);
-      // Long ribbons are automatically split into culled chunks. Only the
-      // short, graded section needs an editable mesh.
-      const start=Math.max(a,centre-92),end=Math.min(b,centre+92);
-      if(a<start)ribbon(a,start,4,profile,mat,options);
-      if(end<b)ribbon(end,b,4,profile,mat,options);
-      const mesh=ribbon(start,end,3,profile,mat,options);
-      const {position,uv}=mesh.geometry.attributes;
-      for(let i=0;i<position.count;i++){
-        const s=uv.getY(i)/(options?.v||1);
-        position.setY(i,position.getY(i)+rise(s));
-      }
-      mesh.geometry.computeVertexNormals();
+  const pavement=new T.MeshLambertMaterial({map:tex(64,256,(c,w,h)=>{
+    c.fillStyle='#696d6d';c.fillRect(0,0,w,h);
+    for(let i=0;i<4;i++)for(let j=0;j<16;j++){
+      c.fillStyle=['#aaa9a0','#a6a59b','#9da29f','#a8aaa3'][Math.floor(4*rnd(i+j*4))];
+      c.fillRect(i*16,j*16,15,15);
     }
-    deck([[x-half,y+.12],[x+half,y+.12]],roadPaint(),{u:1/width,v:1/47});
+  },true)}),pools=[];
+  // Approach roads link up under the viaduct on each bank. Vehicles use
+  // the same arc as the blacktop so there are no despawns beside the river.
+  function riverside(a,westEnd,eastEnd,box,lamp){
+    const west=loop?-11.6:-12.2,east=12.9,mid=(west+east)/2,radius=east-mid,width=7.6;
+    for(const dir of [1,-1]){
+      const end=images.centre.canal-dir*50;
+      const start=dir===1?a:westEnd,finish=dir===1?a:eastEnd;
+      const first=Math.abs(end-start),arc=Math.PI*radius;
+      const len=first+arc+Math.abs(end-finish);
+      street(Math.min(start,end),Math.max(start,end),west,width,box,lamp,false);
+      street(Math.min(finish,end),Math.max(finish,end),east,width,box,lamp,false);
+      const pos=[],uv=[],ix=[];
+      for(let i=0;i<=36;i++){
+        const angle=Math.PI*i/36;
+        for(const side of [-1,1]){
+          const r=radius+side*width*.5,lat=mid-r*Math.cos(angle);
+          const f=fr(end+dir*r*Math.sin(angle));
+          pos.push(f.x+lat*f.rx,f.y-7.88,f.z+lat*f.rz);
+          uv.push(.5-dir*side*.5,(end*dir+angle*radius)/47);
+        }
+        const j=i*2;
+        if(i)ix.push(j-2,j,j-1,j-1,j,j+1);
+      }
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+      const mesh=new T.Mesh(g,roadPaint());
+      mesh.name='riverside-bend';mesh.receiveShadow=true;
+      // Positions are already in world space. Cull both bends with the river.
+      scene.add(mesh);fixed.push({group:mesh,s:end,range:620});
+      for(const i of [-1,1]){
+        lamp(end+dir*radius,mid+i*3.6,-2.46,1.4,.14,.23,0xffecc7);
+        pools.push({s:end+dir*radius,lat:mid+i*3.6,h:-7.84,sx:10,sz:9});
+      }
+      roads.push({a:Math.min(start,finish,end)-radius,b:Math.max(start,finish,end)+radius,len,width,
+        sample(t,offset,point){
+          const shift=dir*offset;
+          if(t<first){
+            point.s=start+t*dir;point.x=west+shift;point.yaw=dir>0?0:Math.PI;
+          }else if(t<first+arc){
+            const angle=(t-first)/radius,r=radius-shift;
+            point.s=end+dir*r*Math.sin(angle);
+            point.x=mid-r*Math.cos(angle);
+            point.yaw=dir>0?angle:Math.PI-angle;
+          }else{
+            point.s=end-dir*(t-first-arc);point.x=east-shift;point.yaw=dir<0?0:Math.PI;
+          }
+        }});
+    }
+  }
+
+  function street(a,b,x,width,box,lamp,straight=true){
+    const y=HANEDA?-12:-8,half=width*.5;
+    const street={a,b,x,width,y};
+    avenues.push(street);
+    if(straight)roads.push({...street,len:b-a-8});
+    ribbon(a,b,4,[[x-half,y+.12],[x+half,y+.12]],roadPaint(),{u:1/width,v:1/47});
     for(const side of [-1,1]){
       const curb=x+side*half;
-      deck([[curb,y+.05],[curb,y+.29],[curb+side*1.51,y+.29],[curb+side*1.51,y-.11]],pavement);
+      ribbon(a,b,4,[[curb,y+.05],[curb,y+.29],[curb+side*1.51,y+.29],[curb+side*1.51,y-.11]],pavement,{u:1/1.65,v:1/6.6});
       for(let s=a+4;s<b-1;s+=8){
-        const lift=rise(s);
-        if(lift>0){
-          if(lift>2.4){
-            const edge=curb+side*1.41;
-            box(s,edge,y+lift-.33,.48,1.11,8.16,0x53646a);
-            box(s,edge,y+lift+.78,.12,1.09,.12,0x48585c);
-            box(s,edge,y+lift+1.31,.12,.12,8.16,0x87989b);
-          }
-          continue;
-        }
         box(s,curb+side*.09,y+.31,.19,.056,7.92,0xd2cbbb);
         if((s-a-4)%24!==0)continue;
         const post=curb+side*.52;
@@ -933,9 +1007,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     }
   }
 
-  // Use two instanced batches for the whole moving fleet, including the
-  // illuminated headlights and tail lamps. Instances outside the cab range are
-  // omitted. The analytic time offset also supports pausing and station jumps.
+  // Derive traffic directly from the tour clock, including after a seek.
   let moveTraffic,washRoad;
   function traffic(batch){
     if(!avenues.length)return;
@@ -946,39 +1018,14 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     });
     washRoad=new T.MeshBasicMaterial({map:glow,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending});
     batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),washRoad,pools,290);
-    const body=[],lamps=[],dummy=new T.Object3D(),cube=new T.BoxGeometry(1,1,1);
-    function part(list,x,y,z,w,h,l,c){
-      dummy.position.set(x,y,z);dummy.scale.set(w,h,l);dummy.updateMatrix();
-      list.push([dummy.matrix.clone(),c&&new T.Color(c)]);
-    }
-    part(body,0,.55,0,1.8,.73,4.23);
-    part(body,0,1.08,.13,1.66,.52,2.95,0x263846);
-    part(body,0,1.36,.14,1.65,.09,2.65);
-    part(body,0,.48,-2.12,1.02,.25,.034,0x182431);
-    for(const d of [-1,1]){
-      part(body,.84*d,1.09,.25,.043,.5,.11);
-      for(const z of [-1,1]){
-        part(body,.83*d,.29,z*1.36,.24,.56,.56,0x25252a);
-        part(lamps,d*.63,.63,z*2.13,.41,.17,.053,z<0?0xfff3c8:0xff4f37);
-      }
-    }
-    function fleet(list,material){
-      const m=new T.InstancedMesh(cube,material,list.length*80);
-      m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      scene.add(m);
-      return m;
-    }
-    const cars=fleet(body,color(0xffffff)),bulbs=fleet(lamps,new T.MeshBasicMaterial());
-    const paints=[0xece9df,0xe3e7ec,0x8195ab,0x1c2a3c,0x9b3137,0xc4c8b9].map(v=>new T.Color(v));
-    const matrix=new T.Matrix4();
-    function draw(mesh,list,paint){
-      for(const [local,tint] of list){
-        mesh.setMatrixAt(mesh.count,matrix.multiplyMatrices(dummy.matrix,local));
-        mesh.setColorAt(mesh.count++,tint||paint);
-      }
-    }
+    const fleet=images.motorPool(T,scene,uniforms),dummy=new T.Object3D(),point={};
     moveTraffic=(pos,t)=>{
-      cars.count=bulbs.count=0;
+      fleet.begin();
+      for(const bay of parked){
+        if(Math.abs(bay.s-pos)>265)continue;
+        place(dummy,bay.s,bay.x,bay.y,rnd(bay.seed)>.44?Math.PI*.5:-Math.PI*.5);
+        dummy.updateMatrix();fleet.draw(dummy.matrix,bay.seed,true);
+      }
       if(images.centre&&Math.abs(pos-images.centre.canal)<405){
         const f=fr(images.centre.canal);
         for(const d of [-1,1])for(let lane=0;lane<2;lane++){
@@ -988,35 +1035,29 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
             const x=d*((60*i+40*rnd(seed)+(18-lane*3)*t)%360-180);
             dummy.position.set(f.x+f.rx*x+f.dx*forward,f.y+12.91,f.z+f.rz*x+f.dz*forward);
             dummy.rotation.set(0,-f.th-d*Math.PI/2,0);
-            dummy.scale.set(1,rnd(seed+4)>.79?1.32:1,1);
-            dummy.updateMatrix();
-            draw(cars,body,paints[Math.floor(rnd(seed+31)*paints.length)]);
-            draw(bulbs,lamps);
+            dummy.updateMatrix();fleet.draw(dummy.matrix,seed);
           }
         }
       }
-      for(const {a,b,x,width,y} of avenues){
+      for(const {a,b,x,width,y=-8,sample,len} of roads){
         if(pos<a-325||pos>b+325)continue;
-        const len=b-a-8,amount=Math.max(1,Math.floor(len/54));
+        const amount=Math.max(1,Math.floor(len/54));
         for(const d of [-1,1]){
           const progress=((t*(d>0?10:8.8))%len+len)%len;
           for(let i=0;i<amount;i++){
-            const k=i*173+d*9+a,offset=((i+.19+rnd(k)*.58)*len/amount+progress)%len;
-            const s=d>0?a+4+offset:b-4-offset;
-            if(Math.abs(s-pos)>325||cars.count>=cars.instanceMatrix.count)continue;
-            const f=fr(s),lat=x-d*width*.24;
-            dummy.position.set(f.x+lat*f.rx,y+.13+f.y+rise(s),f.z+lat*f.rz);
-            dummy.rotation.set(d*(rise(s+1)-rise(s-1))*.5,-f.th+(d>0?0:Math.PI),0,'YXZ');
-            dummy.scale.set(1,rnd(k+3)>.7?1.23:1,.91+rnd(k-9)*.23);
-            dummy.updateMatrix();
-            draw(cars,body,paints[Math.floor(rnd(k+1)*paints.length)]);
-            draw(bulbs,lamps);
+            const k=i*173+d*9+a+Math.round((x||0)*219),offset=((i+.19+rnd(k)*.58)*len/amount+progress)%len;
+            const along=d>0?offset:len-offset,side=-d*width*.24;
+            if(sample)sample(along,side,point);
+            const s=sample?point.s:a+4+along;
+            if(Math.abs(s-pos)>325)continue;
+            const f=fr(s),lat=sample?point.x:x+side;
+            dummy.position.set(f.x+lat*f.rx,y+.13+f.y,f.z+lat*f.rz);
+            dummy.rotation.set(0,-f.th-(sample?point.yaw:0)+(d>0?0:Math.PI),0);
+            dummy.updateMatrix();fleet.draw(dummy.matrix,k);
           }
         }
       }
-      for(const mesh of [cars,bulbs])if(mesh.count){
-        mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
-      }
+      fleet.end();
     };
   }
   function cityscape(a,b,box,lamp,atStation,batch){
@@ -1026,7 +1067,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     // changes and keep Ueno Park and the riverside cut free of traffic.
     if(loop){
       for(const s of [222,612,1038,1180,1431,2335,2688])parking(s,-21.75,-8);
-      street(a,1545,-11.6,7.6,box,lamp);
+      riverside(a,1545,b,box,lamp);
       street(2130,2848,-11.6,7.6,box,lamp);
       street(5210,b,-11.6,7.6,box,lamp);
     }else if(HANEDA){
@@ -1038,7 +1079,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       }
     }else if(BULLET)street(a,b,-10.55,7.3,box,lamp);
     else if(chuo){
-      street(a,2130,-12.2,8,box,lamp);
+      riverside(a,2130,1530,box,lamp);
       for(const [lo,hi] of [[3640,4300],[6310,b]])street(lo,hi,15.3,8.1,box,lamp);
     }
     // Continuous bridge beams, coping and recessed panels along the line.
@@ -1050,7 +1091,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       ribbon(a,hi,4,[[x-d*.60,-1.46],[x-d*.63,-1.17]],color(0x415463));
     }
     for(let s=a+9;s<hi;s+=19){
-      if(images.centre&&Math.abs(s-canal)<25)continue;
+      if(images.centre&&Math.abs(s-canal)<46)continue;
       const y=HANEDA?-12-elevAt(s):-8;
       if(y>-1.7)continue;
       box(s,2.5,-1.61,12.38,.91,2.76,0x697373);
@@ -1088,7 +1129,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     if(loop||BULLET||chuo){
       const end=chuo?1530:b;
       viaduct(a,end,1,box);
-      street(a,end,12.9,BULLET?7.54:8.48,box,lamp);
+      if(BULLET)street(a,end,12.9,7.54,box,lamp);
       for(let s=10;s<end;s+=13){
         if(images.centre&&Math.abs(s-canal)<29)continue;
         if(atStation(s)||islSpread(s)>.02||rnd(s+4)>.69)continue;
@@ -1210,6 +1251,12 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
   // Recessed service walkways, panel joints and translucent wind shields.
   function edge(s,x,d,box){
     if(HANEDA&&Math.abs(s-2632)<=6)return;
+    if(images.centre&&d<0&&Math.abs(s-images.centre.canal)<26){
+      box(s,x-.47,.025,.87,.17,4.1,0xa79f91);
+      for(const y of [.27,.63,1.03])box(s,x-.68,y,.062,.072,4.12,0x696059);
+      for(const z of [-1,1])box(s+z,x-.68,.53,.094,1.07,.095,0x514a43);
+      return;
+    }
     const shield=BULLET;
     if(HANEDA&&s>30&&s<1170){
       box(s,x,.49,.26,1.4,4.14,0xe5e5dc);
@@ -1388,5 +1435,5 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       airliner.rotation.z=.11;
     }
   }
-  return {facades,tree,finish,reserved,paving,parcel,water,bank,heightAt,alongLine,edge,bore,shop,shadeFloor,lighting,tick,anchored,framework};
+  return {facades,tree,finish,reserved,paving,parcel,roof,water,bank,heightAt,alongLine,edge,bore,shop,shadeFloor,lighting,tick,anchored,framework};
 }

@@ -458,7 +458,7 @@ function init3D(buildArt,fleet,way,kanto,stopArt){
     const ground=s=>elevAt(s)<-6;
     // 高架橋：護牆與橋墩（只在高架段）
     const nearSt=p=>STATIONS.some(x=>p>x.pos-PL-8 && p<x.pos+30);
-    for(const wl of [-3.4, LOOP_LAT+3.4]){ let a=null; for(let sv=S0; sv<=S1; sv+=8){ const ok=!nearSt(sv) && !ground(sv) && !(kanto&&kanto.extraWidth(sv)>.02) && !(wl<0 && passLat(sv)<-0.3) && !(wl>0 && islSpread(sv)>0.01); if(ok && a==null) a=sv; if((!ok||sv+8>S1) && a!=null){ ribbon(a,sv,2,[[wl,-0.2],[wl,1.05],[wl+Math.sign(wl)*0.25,1.05],[wl+Math.sign(wl)*0.25,-0.2]],M.concrete,{closed:true}); a=null; } } }
+    for(const wl of [-3.4, LOOP_LAT+3.4]){ let a=null; for(let sv=S0; sv<=S1; sv+=8){ const ok=!nearSt(sv) && !ground(sv) && !(kanto&&kanto.extraWidth(sv)>.02) && !(wl<0 && passLat(sv)<-0.3) && !(wl>0 && islSpread(sv)>0.01); if(ok && a==null) a=sv; if((!ok||sv+8>S1) && a!=null){ ribbon(a,sv,2,[[wl,-0.2],[wl,1.05],[wl+Math.sign(wl)*0.25,1.05],[wl+Math.sign(wl)*0.25,-0.2]],M.jpParapet||M.concrete,{closed:true}); a=null; } } }
     const piers=[]; for(let sv=Math.ceil(S0/24)*24; sv<S1; sv+=24){ const e=elevAt(sv); if(e>-6) piers.push({s:sv,lat:LOOP_LAT/2,h:GY-e,sy:-GY+e-0.4}); }
     const pg=new T.BoxGeometry(2.4,1,2); pg.translate(0,0.5,0); inst(pg,M.concrete,piers,{cast:true});
     if(coastArt)for(const [a,b] of [[S0,517],[864,S1]]){
@@ -645,7 +645,7 @@ function init3D(buildArt,fleet,way,kanto,stopArt){
     [[965,430],[2440,240],[3255,14],[3940,21],[4535,14]].forEach(([sc,w])=>{ const f=fr(sc); const g=new T.PlaneGeometry(9000,w,90,Math.ceil(w/58)); g.rotateX(-Math.PI/2); const m=new T.Mesh(g,coastArt?.sea||bayM); m.position.set(f.x,GY+0.3,f.z); m.rotation.y=-f.th; scene.add(m); });
     // 高架橋：兩側護牆與橋墩
     const nearSt=p=>STATIONS.some(x=>p>x.pos-PL-8 && p<x.pos+30);
-    for(const wl of [-3.4, LOOP_LAT+3.4]){ let a=null; for(let sv=S0; sv<=S1; sv+=10){ const ns=nearSt(sv) || (wl>0 && islSpread(sv)>0.01) || (kanto&&kanto.extraWidth(sv)>.02); if(!ns && a==null) a=sv; if((ns||sv+10>S1) && a!=null){ ribbon(a,sv,2,[[wl,-0.2],[wl,1.1],[wl+Math.sign(wl)*0.25,1.1],[wl+Math.sign(wl)*0.25,-0.2]],M.concrete,{closed:true}); a=null; } } }
+    for(const wl of [-3.4, LOOP_LAT+3.4]){ let a=null; for(let sv=S0; sv<=S1; sv+=10){ const ns=nearSt(sv) || (wl>0 && islSpread(sv)>0.01) || (kanto&&kanto.extraWidth(sv)>.02); if(!ns && a==null) a=sv; if((ns||sv+10>S1) && a!=null){ ribbon(a,sv,2,[[wl,-0.2],[wl,1.1],[wl+Math.sign(wl)*0.25,1.1],[wl+Math.sign(wl)*0.25,-0.2]],M.jpParapet||M.concrete,{closed:true}); a=null; } } }
     ribbon(S0,S1,4,[[-3.65,-0.25],[LOOP_LAT+3.65,-0.25]],M.concrete,{});
     const piers=[]; for(let sv=Math.ceil(S0/32)*32; sv<S1; sv+=32){ const inRiver=[[965,430],[2440,240],[3255,14],[3940,21],[4535,14]].some(([c,w])=>Math.abs(sv-c)<w/2-10); if(inRiver && (Math.round(sv/32)%2||coastArt&&sv===960)) continue; piers.push({s:sv,lat:LOOP_LAT/2,h:GY,sy:11.7}); }
     const pg=new T.BoxGeometry(2.6,1,2.2); pg.translate(0,0.5,0); inst(pg,M.concrete,piers,{cast:true});
@@ -826,6 +826,7 @@ function init3D(buildArt,fleet,way,kanto,stopArt){
   /* ground */
   const sceneryStart=scene.children.length;
   const S0=PMIN+30, S1=PMAX-30;
+  if(KY||ROUTE.key==='keikyu')M.jpParapet=kanto?.parapet?.(T,tex,BLOCK)||M.concrete;
   const stops=stopArt?.makeStops(T,tex);
   const prints=makePlatformPrints(T,tex,FONT,stops);
   R3x.extraWidth=kanto?.extraWidth;
@@ -1761,7 +1762,18 @@ function render(dt){
   R3x.tokyoWay?.tick(S.pos);
   R3x.metroArt?.tick(S.pos,S.t);
   // fr() reuses a scratch frame. Moving scenery can overwrite it between camera and lights.
-  if(R3.head.intensity>0){ const f=fr(S.pos); R3.head.position.set(f.x+dx*1.2,RT+1.4+f.y,f.z+dz*1.2); const g=fr(S.pos+120); R3.head.target.position.set(g.x,g.y-0.4,g.z); R3.head.target.updateMatrixWorld(); }
+  if(R3.head.intensity>0){
+    // A single cone represents the overlap of the paired lights. Aim at
+    // the nearer rails on Tokyo's curves, with lamp height matched to the
+    // fascia. The N700S projectors sit low on the shoulders of its nose.
+    const tokyo=KY||KK,lower=TRAIN.key==='k209'||TRAIN.key==='k205';
+    const height=!tokyo?1.4:BULLET?1.76:lower?1.45:KY||JR_CITY?3.39:3.21;
+    const f=fr(S.pos);
+    R3.head.position.set(f.x+dx*1.2,RT+height+f.y,f.z+dz*1.2);
+    const g=fr(S.pos+(tokyo?58:120));
+    R3.head.target.position.set(g.x,g.y-.4,g.z);
+    R3.head.target.updateMatrixWorld();
+  }
   R3.leadCars.forEach((car,k)=>{
     const s=S.lead?S.lead.front-(k+.5)*R3.LIVERY.len:Infinity;
     car.visible=s>S.pos-150 && s<S.pos+1200 && s<END+150;

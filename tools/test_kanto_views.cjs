@@ -39,6 +39,29 @@ if(shots)mkdirSync(shots,{recursive:true});
         return TOUR_POI[ROUTE.key].filter(p=>p[4]).map(p=>({label:p[2],...p[4]}));
       });
       assert.equal(views.length,expected);
+      await page.evaluate(()=>{
+        // The two terminal stations at Haneda use their own enclosed halls.
+        const stops=STATIONS.filter(st=>!(HANEDA&&R3x.tokyoArt&&st.pos>=4600));
+        const names=new Set();
+        let ribs=0,guards=0;
+        R3.scene.traverse(m=>{
+          const key=m.material?.name||'';
+          if(key==='jp-inboard-rib'){
+            const p=m.geometry.getAttribute('position');
+            const width=Math.hypot(p.getX(1)-p.getX(0),p.getZ(1)-p.getZ(0));
+            if(!(Math.abs(width-.375)<.003))throw Error('Invalid tactile paving width '+width);
+            ribs++;
+          }else if(key==='jp-end-screen'||key.startsWith('jp-pillar-')){
+            if(!m.instanceMatrix.array.every(Number.isFinite))throw Error('Invalid station fixtures '+key);
+            if(key==='jp-end-screen')guards+=m.count;
+            else names.add(key);
+          }
+        });
+        const sidePairs=stops.filter(st=>ROUTE.double&&st.plat!=='I'&&!st.overtake).length;
+        const islands=stops.filter(st=>st.plat==='I').length;
+        if(guards!==stops.length+sidePairs||ribs!==guards+islands)throw Error('Platform edges missing '+ROUTE.key);
+        for(const st of stops)if(!names.has('jp-pillar-'+(st.no||st.en)))throw Error('Missing pillar board '+st.en);
+      });
       const snap=async key=>{
         if(!shots)return;
         const data=await page.evaluate(()=>{render(.03);return cv.toDataURL('image/jpeg',.94);});
@@ -63,6 +86,17 @@ if(shots)mkdirSync(shots,{recursive:true});
           block.traverse(m=>{
             if(m.isInstancedMesh&&!m.instanceMatrix.array.every(Number.isFinite))throw Error('Invalid city geometry');
           });
+          const arch=block.getObjectByName('sotobori-arch');
+          if(!arch||!arch.geometry.attributes.position.array.every(Number.isFinite))throw Error('Railway arch missing');
+          const bends=R3.scene.children.filter(m=>m.name==='riverside-bend');
+          if(bends.length!==2)throw Error('Underpasses missing');
+          for(const bend of bends){
+            const p=bend.geometry.attributes.position;
+            for(let i=0;i<p.count;i++){
+              const f=fr(765),along=(p.getX(i)-f.x)*f.dx+(p.getZ(i)-f.z)*f.dz;
+              if(!Number.isFinite(along)||Math.abs(along)<27)throw Error('Road in the river');
+            }
+          }
           const rail=R3.scene.getObjectByName('tokyo-structure');
           const ray=new THREE.Raycaster();
           for(const s of [758,765,771])for(const lat of [0,loopLat(s),22,26.3]){
@@ -72,6 +106,21 @@ if(shots)mkdirSync(shots,{recursive:true});
             if(!hit||hit.distance<7.65)throw Error('Expressway clearance at '+s+'/'+lat);
           }
         });
+        await page.locator('#filmSettings').click();
+        await page.locator('#filmSite').selectOption({label:'從竜閑櫻橋看列車過河'});
+        const mount=await page.evaluate(()=>{
+          render(.03);render(.03);
+          const cars=R3.scene.children.filter(m=>/^street-(compact|taxi|delivery)$/.test(m.name));
+          const shadows=R3.scene.getObjectByName('street-contact');
+          if(cars.length!==3||!shadows?.count||shadows.count!==cars.reduce((n,m)=>n+m.count,0))
+            throw Error('Traffic and contact patches out of sync');
+          for(const m of cars)if(!m.instanceMatrix.array.every(Number.isFinite))throw Error('Invalid road vehicle');
+          const f=fr(781),pos=R3.cam.position;
+          return [S.pos,Number($('filmShot').value),Math.round((pos.x-f.x)*f.rx+(pos.z-f.z)*f.rz),
+            S.paused,document.getElementById('filmTo').textContent];
+        });
+        assert.deepEqual(mount,[763,6,-24,true,'從竜閑櫻橋看列車過河']);
+        await snap('sotobori');
         await page.locator('#filmSettings').click();
         await page.locator('#filmShot').selectOption('7');
         await page.locator('#filmDone').click();

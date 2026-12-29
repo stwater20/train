@@ -149,8 +149,8 @@ async function prepareCab(){
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
     const modulePath=VALLEY||THSR||AL||ROUTE.journey?'./hualien.js?v=2026122903':PINGXI?'./pingxi-scene.js?v=2026122905':
-      HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122922':
-      JP||KY||KK?'./coastal-japan.js?v=2026122922':
+      HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122923':
+      JP||KY||KK?'./coastal-japan.js?v=2026122923':
       TS||AP||ROUTE.metro?'./metro-horizon.js?v=2026122903':null;
     const artReady=modulePath&&(STYLE==='smooth'||PINGXI) ? Promise.race([
       import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),
@@ -158,16 +158,16 @@ async function prepareCab(){
     ]) : null;
     const [[,,buildArt],fleet,,way,,kanto,,stops]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
-      THSR||BULLET?inTime(import('./n700st.js?v=2026122918')):null,
+      THSR||BULLET?inTime(import('./n700st.js?v=2026122923')):null,
       inTime(loadCoaches()),
       JP?inTime(import('./enoden-way.js?v=2026122916')):null,
       JP?inTime(import('./enoden-desk.js?v=2026122913')).then(m=>{window.buildEnodenDesk=m.buildEnodenDesk;window.drawEnodenFrame=m.drawEnodenFrame;})
         .catch(err=>console.warn('Using the standard desk',err)):null,
-      JP||KY||KK?inTime(import('./kanto-way.js?v=2026122921'))
+      JP||KY||KK?inTime(import('./kanto-way.js?v=2026122923'))
         .catch(err=>console.warn('Using the standard track',err)):null,
       KY||KK?inTime(import('./kanto-desk.js?v=2026122921')).then(m=>{window.buildKantoDesk=m.buildKantoDesk;})
         .catch(err=>console.warn('Using the standard desk',err)):null,
-      (KY||KK)&&STYLE!=='block'?inTime(import('./kanto-stops.js?v=2026122921'))
+      (KY||KK)&&STYLE!=='block'?inTime(import('./kanto-stops.js?v=2026122923'))
         .catch(err=>console.warn('Using the standard station signs',err)):null
     ]);
     filesReady=true;

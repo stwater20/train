@@ -24,6 +24,13 @@
 
 窗光依車體方位與遊戲太陽方向穿過每扇側窗。靠站時降低直射光，羽田隧道區間只保留車內照明。指針讀值採遊戲制動缸壓力和速度。時刻採遊戲時間。車廂長度、開門寬度、隔板和儀表大小按遊戲視野調整。以上為遊戲示意，不能用於實車操作。
 
+在電影模式選「車外」，將時段從白天切換到夜間，可以看見車頭燈罩、前窗和車門上的光影變化。改用「空拍」可以看清轉向架下方沿著鋼軌移動的陰影。
+
+- [山手線 E235 系](https://commons.wikimedia.org/wiki/File:Series-E235-0_9.jpg)、[中央線快速 E233 系](https://commons.wikimedia.org/wiki/File:JRE_Series-E233-T4.jpg)及[京葉線 E233 系](https://commons.wikimedia.org/wiki/File:Series-E233-5000-502F.jpg)的照片用來比對上方白燈、下方連結器與排障板的輪廓。京葉線 205、209 系的頭燈位於前窗下方，遊戲的照射起點也隨之降低。
+- [京急 1000 形](https://commons.wikimedia.org/wiki/File:Keikyu-Type1000-501.jpg)的紅色車漆與深色前窗反光強度不同。[N700S](https://commons.wikimedia.org/wiki/File:Series-N700S-J2.jpg)的頭燈位於車鼻側翼，照明和反光罩分開處理。
+
+車身反光隨觀察方向和列車位置移動，以明暗帶近似街燈與建築的倒影。頭燈共用一束光照亮軌面，色溫、亮度和照射距離經過取景調整。
+
 本機啟動網站後可執行以下檢查。
 
 ```sh

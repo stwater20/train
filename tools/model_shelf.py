@@ -51,7 +51,8 @@ def edition(site,lang):
           <div class="mini"><img src="/art/models/{key}.webp?v={REV}" width="960" height="540" loading="{'eager' if j<5 else 'lazy'}" alt=""><small>{j+1:02}</small>{icon('save')}</div>
           <strong>{code}</strong><span>{label}</span></a>'''
     scripts=['track/vendor/three.r149.min','js/taiwan-cabs','js/japan-cabs','js/picture-train','js/model-car','js/model-stage','js/model-shelf']
-    src=''.join(f'<script defer src="/{x}.js?v={REV}"></script>' for x in scripts)
+    script_rev={'js/picture-train':'2026122923','js/model-car':'2026122923'}
+    src=''.join(f'<script defer src="/{x}.js?v={script_rev.get(x,REV)}"></script>' for x in scripts)
     search=t('搜尋車型、路線','Find a train or line','車両・路線を検索')
     html=f'''<!doctype html>
 <html lang="{LANG[lang]}">

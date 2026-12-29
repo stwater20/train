@@ -104,6 +104,23 @@ export function marunouchi({T,anchored,facades,tree,lightAtNight,water,tex}){
   // The elevated expressway passes over all four tracks. Keep the deep
   // crossheads outside the wire envelope, even above the parallel local line.
   anchor(canal,0);
+  const wing=R3x.extraWidth?.(canal)||0;
+  sotobori(T,group,inverse,tex,lightAtNight,wing);
+  // Walkway fascia, channel sections, pipe hangers and the abutments.
+  // The smaller rings outside the river span are set back into each bank.
+  for(const d of [-1,1]){
+    block(piers,2.35,-4.74,d*27.7,13.4+wing*2,7.43,4.31,0x908c81);
+    block(stone,-4.54-wing,-4.61,d*25.8,.83,7.43,1.82,0x74716b);
+    block(stone,-4.63-wing,-1.88,d*25.8,1.04,.31,2.16,0xafa797);
+    block(fixtures,-4.67-wing,-1.69,d*25.8,.85,.14,1.3,0xffdda4);
+  }
+  for(let j=-12;j<=12;j++){
+    const z=j*2.15;
+    block(stone,-4.43-wing,-.87,z,.18,1.15,.105,0x5d5851);
+    block(stone,-4.46-wing,-1.36,z,.4,.1,.15,0x7e7972);
+  }
+  for(const y of [-1.21,-.98,-.48])block(stone,-4.38-wing,y,0,.19,.14,54,0xc2bcb0);
+  block(stone,-4.32-wing,-.68,0,.064,.13,54,0x534b44);
   const span=372;
   block(stone,0,12.51,0,span,.57,21.4,0xb2b0a7);
   block(stone,0,12.84,0,span,.11,20.8,0x475059);
@@ -209,4 +226,71 @@ export function marunouchi({T,anchored,facades,tree,lightAtNight,water,tex}){
   finish(screens,new T.MeshPhongMaterial({transparent:true,opacity:.42,depthWrite:false,shininess:42}),'expressway-screen');
   finish(lit,new T.MeshBasicMaterial(),'marunouchi-marker');
   finish(fixtures,lightAtNight(new T.MeshLambertMaterial(),0xffcf8a),'otemachi-light');
+}
+
+// Sotobori railway bridge, seen from the Ryukan Sakura footbridge. The ring
+// is a real opening. Each pair of rows follows the alignment and its grade.
+function sotobori(T,group,inverse,tex,lightAtNight,wing){
+  const face=tex(2048,256,(c,w,h)=>{
+    const rect=(color,x,y,a,b)=>{c.fillStyle=color;c.fillRect(x,y,a,b);};
+    rect('#a6a095',0,0,w,h);
+    for(let j=0;j<24;j++){
+      const y=j*16;
+      rect('#403b342d',0,y,w,1.1);
+      for(let i=-1;i<36;i++){
+        const x=i*60+(j%2)*30;
+        rect('#4c434130',x,y,1,16);
+        rect('#c3b89a25',x+1,y+1,58,1);
+      }
+    }
+    // The stone voussoirs fan out towards the springing points.
+    for(let i=-30;i<=30;i++){
+      const a=i+.5;
+      c.fillStyle=i%3?'#c2bcb1':'#b3ada2';c.strokeStyle='#565453';
+      c.lineWidth=1.6;c.beginPath();
+      for(const [s,outer] of [[a-1,1],[a,1],[a,0],[a-1,0]]){
+        const u=s/28;
+        c.lineTo(w*.5+u*861*(1+.028*outer),56+160*u*u-outer*44);
+      }
+      c.closePath();c.fill();c.stroke();
+    }
+    for(let i=0;i<2700;i++){
+      const x=w*rnd(i+12),y=h*rnd(i-1507);
+      rect(i%3?'#41362c13':'#f7f3ef20',x,0,1+rnd(i-10)*6,y);
+    }
+    for(let i=0;i<28000;i++)rect(i%2?'#352e2520':'#ffffef25',w*rnd(i+2),h*rnd(i-25),1.5,2);
+    const stain=c.createLinearGradient(0,0,0,h);
+    for(const [k,v] of [[0,'#271d13a8'],[.17,'#24190e17'],[.48,'#24221f14'],[.88,'#192325a0'],[1,'#222627ec']])stain.addColorStop(k,v);
+    rect(stain,0,0,w,h);
+    // Relief on the centre stone. Keep the mark subdued at normal distance.
+    rect('#494338',w/2-23,12,46,44);
+    rect('#948d7c',w/2-21,13,42,41);
+    c.translate(w/2,32);c.lineWidth=2;
+    c.strokeStyle='#47433b';c.beginPath();c.arc(0,0,13,0,2*Math.PI);c.stroke();
+    for(let i=0;i<12;i++){c.rotate(Math.PI/6);rect('#565044',-1,2,2,11);}
+    c.fillStyle='#484239';c.font='bold 9px serif';c.textAlign='center';c.fillText('年七正大',0,21);
+  });
+  const pos=[],uv=[],tint=[],index=[];
+  // Map the entire elevation once, with no repeating joints in the arch.
+  const p=new T.Vector3();
+  for(let i=0;i<=96;i++){
+    const u=i/48-1,s=canal+u*26,f=fr(s);
+    const depth=Math.min(7.65,(56+160*(u*1024/861)**2)/32);
+    for(const [k,[x,drop,shade]] of [[-4.24-wing,0,1],[-4.24-wing,depth,1],[-4.24-wing,depth,.39],[9.06+wing,depth,.39],
+      [9.06+wing,depth,.88],[9.06+wing,0,.88]].entries()){
+      p.set(f.x+f.rx*x,f.y-.85-drop,f.z+f.rz*x).applyMatrix4(inverse);
+      pos.push(p.x,p.y,p.z);uv.push(i/96,1-drop/8);tint.push(shade,shade,shade);
+      if(i&&k%2){
+        const j=i*6+k;
+        index.push(j-7,j-6,j,j-7,j,j-1);
+      }
+    }
+  }
+  const geometry=new T.BufferGeometry();
+  for(const [name,data,size] of [['position',pos,3],['uv',uv,2],['color',tint,3]])
+    geometry.setAttribute(name,new T.Float32BufferAttribute(data,size));
+  geometry.setIndex(index);geometry.computeVertexNormals();
+  const mat=lightAtNight(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,map:face,emissiveMap:face}),0x655547);
+  const mesh=new T.Mesh(geometry,mat);
+  mesh.name='sotobori-arch';mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
 }

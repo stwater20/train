@@ -61,7 +61,7 @@
     const options={T,tex,rail:0,windows,emuLights,firstOnly:true};
     let vehicle;
     if(bullet){
-      const {highSpeedTrain}=await import('./n700st.js?v=2026122918');
+      const {highSpeedTrain}=await import('./n700st.js?v=2026122923');
       [vehicle]=highSpeedTrain(options,key).consist();
     }else{
       const line={

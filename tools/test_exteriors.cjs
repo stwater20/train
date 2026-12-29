@@ -10,7 +10,13 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
     const page=await browser.newPage({locale:'zh-TW',serviceWorkers:'block'});
     const errors=[],images=[];
     page.on('pageerror',e=>errors.push(page.url()+' '+e.message));
-    await page.route('**/*',r=>r.request().url().startsWith(base+'/')||r.request().url().includes('three@')?r.continue():r.abort());
+    await page.route('**/*',r=>{
+      const url=r.request().url();
+      if(url.startsWith(base+'/'))return r.continue();
+      if(!url.includes('three@'))return r.abort();
+      return process.env.THREE_JS?r.fulfill({path:process.env.THREE_JS,contentType:'application/javascript',
+        headers:{'access-control-allow-origin':'*'}}):r.continue();
+    });
     const lines=['hualien','alishan','pingxi','tamsui','airport','enoden','keiyo','keikyu','haneda','chuo','yamanote','thsr','shinkansen'];
     const metro=['br','r','r22a','g','g03a','o','bl','y','v','k','lb','a','sb'];
     const seen=new Set();
@@ -59,10 +65,29 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
             if(o.material?.emissiveMap?.image?.height===120)lit.add(o.material);
           });
           check(lit.size>0,'unlit passenger windows');
+          const tokyo=['yamanote','chuo','keiyo','keikyu','haneda','shinkansen'].includes(ROUTE.key);
+          const cityLights=new Set();
+          for(const material of lit){
+            const shader={vertexShader:'',fragmentShader:'',uniforms:{}};
+            material.onBeforeCompile(shader);
+            const night=shader.uniforms.cityNight;
+            check(!!night===tokyo,'wrong reflection profile');
+            if(night)cityLights.add(night);
+          }
+          if(tokyo){
+            check(cityLights.size===1,'multiple lighting clocks');
+            for(const car of cars){
+              const shade=car.getObjectByName('bogie-contact');
+              check(shade&&shade.position.y>0&&shade.position.y<.04&&!shade.material.depthWrite,
+                'contact shadow does not cover running rails');
+            }
+          }
           options.windows.update(1.6);
           check([...lit].every(m=>m.emissiveIntensity>0&&m.emissiveIntensity<1),'night window lights');
+          for(const light of cityLights)check(light.value===1,'night reflections');
           options.windows.update(0);
           check([...lit].every(m=>m.emissiveIntensity===0),'daylight reset');
+          for(const light of cityLights)check(light.value===0,'night reflections in daylight');
           if(!express){
             // Reflect each leading end through its car centre. This also
             // checks asymmetric formations, e.g. a short loco and coaches.

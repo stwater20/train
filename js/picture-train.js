@@ -184,6 +184,7 @@ function emu800Cab({T,tex,emuLights},width,height,depth,display,tail){
 // Materials are shared across instances. Changing weather only updates a scalar.
 function trainWindowLighting(tex){
   const materials=[];
+  const cityNight={value:0};
   let level=0;
   function add(material,panes,mirror=false,width=1024,height=160){
     if(!panes.length)return;
@@ -220,9 +221,79 @@ function trainWindowLighting(tex){
   }
   function update(lamps){
     level=Math.min(.66,lamps*.57);
+    cityNight.value=Math.min(1,Math.max(0,(lamps-.18)/1.23));
     for(const material of materials)material.emissiveIntensity=level;
   }
-  return {add,update};
+  // Tokyo's built-up corridors. Approximate broad pools of light reflected
+  // from the street in the polished metal and glass. A view-dependent sample
+  // in world space lets the highlights travel across a moving consist without
+  // a cube camera, new textures or draw calls. Keep the unlit areas between.
+  function cityFinish(material){
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.cityNight=cityNight;
+      shader.vertexShader='varying vec3 streetPoint;\n'+shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nstreetPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
+      shader.fragmentShader='varying vec3 streetPoint;\nuniform float cityNight;\n'+
+        shader.fragmentShader.replace('#include <output_fragment>',`
+          vec3 sight=normalize(vViewPosition);
+          vec3 mirror=inverseTransformDirection(reflect(-sight,normal),viewMatrix);
+          vec3 wall=streetPoint+mirror*17.;
+          float bay=dot(wall.xz,vec2(.553,.893));
+          float wash=.5+.5*sin(.215*bay+1.7*sin(.117*bay));
+          float lamp=smoothstep(.73,1.,sin(.821*bay+.89*cos(.437*bay)));
+          float stripe=1.-smoothstep(.005,.105,abs(mirror.y-.135));
+          float sky=smoothstep(-.21,.52,mirror.y);
+          float grazing=1.-abs(dot(sight,normal));
+          float shine=(.13+.87*grazing*grazing)*(.30+.70*sky);
+          // Dark, polished glazing retains a little more reflected light.
+          float glass=1.-smoothstep(.012,.084,dot(diffuseColor.rgb,vec3(.3,.6,.1)));
+          vec3 city=mix(vec3(.52,.78,1.),vec3(1.,.78,.52),wash);
+          vec3 bounce=(.058+.053*wash)*vec3(.85,.94,1.);
+          outgoingLight+=cityNight*diffuseColor.rgb*bounce;
+          outgoingLight+=shine*(.76+.95*glass)*(
+            vec3(.62,.80,1.)*(.010+.031*sky)+city*lamp*(.043+.084*stripe)*(.51+.49*cityNight));
+          #include <output_fragment>
+        `);
+    };
+    return material;
+  }
+  // Cast metal below the saloon catches a small amount of diffuse light,
+  // without the stronger moving glints of polished glass and steel.
+  function underbody(material){
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.cityNight=cityNight;
+      shader.fragmentShader='uniform float cityNight;\n'+shader.fragmentShader.replace(
+        '#include <output_fragment>',`
+          outgoingLight+=cityNight*(.14*diffuseColor.rgb+vec3(.004,.005,.007));
+          #include <output_fragment>
+        `);
+    };
+  }
+  // The contact patch must cover both the ballast and the polished tops
+  // of the rails. Concentrate the darkest areas just below each bogie.
+  function bogieShade(T,width,length,front,rear){
+    const map=tex(96,256,(x,w,h)=>{
+      const dark=x.createLinearGradient(0,0,w,0);
+      for(const [p,a] of [[0,0],[.08,.22],[.18,.75],[.29,.97],[.71,.97],[.82,.75],[.92,.22],[1,0]])
+        dark.addColorStop(p,'rgba(5,9,14,'+a+')');
+      x.fillStyle=dark;
+      for(let j=0;j<h;j++){
+        const s=(j+.5)*length/h;
+        const axle=Math.min(Math.abs(s-front),Math.abs(length-s-rear));
+        const end=Math.min(1,s/.78,(length-s)/.78);
+        x.globalAlpha=end*(.79+.21*Math.exp(-axle*axle*.29));
+        x.fillRect(0,j,w,1);
+      }
+    });
+    const contact=new T.Mesh(new T.PlaneGeometry(width*1.54,length+.34),
+      new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+    contact.name='bogie-contact';
+    contact.rotation.x=-Math.PI/2;
+    contact.position.y=.018;
+    return contact;
+  }
+  return {add,update,cityFinish,bogieShade,underbody};
 }
 
 function pictureTrainDimensions(line=ROUTE,stock=TRAINS[line.key][0]){
@@ -245,6 +316,7 @@ function buildPictureTrain(options,stock,livery,destination){
   const light=key==='danhai'||key==='ankeng',medium=key==='medium',wenhu=key==='c370';
   const airport=key==='ap1000'||key==='ap2000',classic=key==='kk800';
   const japanese=!!(jr||red||tram);
+  const city=(jr||red)&&!firstOnly&&options.windows;
   const metroFleet=light||medium||wenhu||airport||/^c3(01|21|71|81)$/.test(key);
   const silver='#c9d1d5',ivory='#fff3d5';
   const colour={
@@ -819,7 +891,7 @@ function buildPictureTrain(options,stock,livery,destination){
       const glazing=panes.filter(([a])=>(!cab||mountain||light||a>crewWidth)&&(!dmu||a<964));
       options.windows?.add(mat,glazing,mirror);
     }
-    return mat;
+    return city?city.cityFinish(mat):mat;
   }
   function nose(tail){
     const lamps=[],signs=[];
@@ -867,6 +939,21 @@ function buildPictureTrain(options,stock,livery,destination){
           x.drawImage(map.image,226,544,316,46,113,272,158,23);
         }
         for(const [a,b,r,red=tail] of lamps){
+          if(city){
+            // Use the original aperture and lens bezel, with a tight bloom
+            // under the cover glass. Do not turn the whole fascia emissive.
+            const led=loop||key==='e233'||key==='e233chuo';
+            const glow=x.createRadialGradient(a,b,0,a,b,3.7*r);
+            glow.addColorStop(0,red?'#ff4025':led?'#faffff':'#fff7e5');
+            glow.addColorStop(.20,red?'#ff2014':led?'#effbff':'#ffeccb');
+            glow.addColorStop(.31,red?'#bc1a0b':led?'#819baa':'#a07d58');
+            glow.addColorStop(.52,red?'#74150980':led?'#7b96b27a':'#9876477a');
+            glow.addColorStop(1,'#0000');
+            x.globalCompositeOperation='lighter';
+            rect(x,glow,a-4*r,b-4*r,r*8,r*8);
+            x.globalCompositeOperation='source-over';
+            continue;
+          }
           const light=x.createRadialGradient(a,b,r*.44,a,b,r*1.76);
           light.addColorStop(0,red?'#ff3b31':'#fffbdc');
           light.addColorStop(.23,red?'#ff1610':'#ffe9ae');
@@ -885,7 +972,8 @@ function buildPictureTrain(options,stock,livery,destination){
       }
       x.putImageData(pixels,0,0);
     });
-    return new T.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:glow,roughness:.42,metalness:.12});
+    const mat=new T.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:glow,roughness:.42,metalness:.12});
+    return city?city.cityFinish(mat):mat;
   }
   // Intercity cab ends are drawn in 384 design units, independently of the
   // texture resolution. Lens positions are also used to build the night map.
@@ -1161,6 +1249,7 @@ function buildPictureTrain(options,stock,livery,destination){
   // One batch of coloured hardware for a whole car. Reuse it across the consist.
   const box=new T.BoxGeometry(1,1,1).toNonIndexed(),cylinder=new T.CylinderGeometry(1,1,1,16).toNonIndexed();
   const partsMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.54,metalness:.26});
+  if(city)city.underbody(partsMaterial);
   function hardware(){
     const points=[],colours=[],p=new T.Vector3();
     function part(col,x,y,z,a,b,c,angle=0,shape=box,side=false){
@@ -1182,6 +1271,7 @@ function buildPictureTrain(options,stock,livery,destination){
     return {part,finish};
   }
   const mats=new Map(),shellMat=new T.MeshStandardMaterial({color:japanese||dmu||mountain?0x969b9e:body,roughness:.55,metalness:.16});
+  if(city)city.cityFinish(shellMat);
   const prop=(name,build)=>{if(!mats.has(name))mats.set(name,build());return mats.get(name);};
   const profile=new T.Shape();
   const a=w/2;
@@ -1315,9 +1405,28 @@ function buildPictureTrain(options,stock,livery,destination){
     }
     fit(iron,0,y,-.022,.43,.22,.376);
     fit('#222524',0,y,.16,.339,.318,.099);
-    fit(red?'#879296':'#64554a',0,y,.22,.292,.266,.102);
-    fit('#201e1c',.018,y,.285,.179,.153,.042);
-    fit('#594840',-.094,y,.308,.075,.196,.086);
+    if(city){
+      // Shibata-type coupling. The central socket, locking pin, air ports
+      // and cheeks catch highlights independently of the recessed pilot.
+      const metal=red?'#8d989d':'#62554d';
+      fit(metal,0,y,.22,.282,.264,.102);
+      fit('#211e1d',.044,y,.274,.163,.146,.023);
+      fit('#665d54',-.074,y,.312,.097,.154,.14);
+      fit('#352e2c',-.074,y,.387,.048,.084,.014);
+      for(const s of [-1,1]){
+        fit('#32363a',s*.32,y-.018,-.068,.122,.223,.132);
+        fit('#161a1d',s*.318,y-.025,.004,.07,.119,.026);
+        for(let j=0;j<3;j++)fit(iron,s*.318,y-.057+.032*j,.018,.06,.009,.014);
+        fit(metal,0,y+s*.132,.237,.144,.07,.101);
+        fit('#232627',0,y+s*.129,.296,.036,.024,.036,Math.PI/2,smallRound);
+        for(const v of [-.107,.107])fit('#999690',s*.105,y+v,.276,.012,.02,.012,Math.PI/2,smallRound);
+      }
+      fit('#22272b',0,y-.259,-.23,.914,.157,.187);
+    }else{
+      fit(red?'#879296':'#64554a',0,y,.22,.292,.266,.102);
+      fit('#201e1c',.018,y,.285,.179,.153,.042);
+      fit('#594840',-.094,y,.308,.075,.196,.086);
+    }
     fit('#363940',0,y-.19,.069,.464,.047,.269);
     if(red||jr)part('#7c8180',0,rail+y-.247,face*(half+.054),.093,.324,.093,0,smallRound,true);
   }
@@ -1551,7 +1660,12 @@ function buildPictureTrain(options,stock,livery,destination){
       part(graphite,0,bottom-.08,-face*inset/2,w*.83,.29,half*2-inset);
       if(mountain&&!cab)part(casting,0,bottom-.246,0,w*.6,.288,len*.265);
     }
-    if(!firstOnly){
+    if(city){
+      const pivot=red?2.79:3.30;
+      const contact=prop('underframe',()=>city.bogieShade(T,w,len,pivot,pivot)).clone();
+      contact.position.y+=rail;
+      g.add(contact);
+    }else if(!firstOnly){
       // 軌頂下方的柔邊接觸陰影，整列共用一張小貼圖。
       const shadow=prop('underframe',()=>{
         const map=tex(64,128,x=>{

@@ -18,6 +18,36 @@ export function extraWidth(s){
   }
   return 0;
 }
+// A metre in U runs up the inner face. V follows the line, so the joints
+// continue across separate bridge meshes and the widening at the turnouts.
+export function parapet(T,tex,block){
+  if(block)return null;
+  const map=tex(256,512,(c,w,h)=>{
+    const fill=(color,x,y,a,b)=>{c.fillStyle=color;c.fillRect(x,y,a,b);};
+    const tint=c.createLinearGradient(0,0,w,0);
+    for(const [f,r] of [[0,'#3f3d38'],[.18,'#716e69'],[.63,'#95928b'],
+        [.89,'#a8a59d'],[.945,'#827f78'],[.97,'#c2bfb4'],[1,'#8e8b82']])
+      tint.addColorStop(f,r);
+    fill(tint,0,0,w,h);
+    for(let i=0;i<125;i++){
+      const y=rnd(i)*h;
+      fill(i%3?'#3d33280d':'#faf6e411',w*.08,y,w*rnd(i+180)*.81,2+12*rnd(i-66));
+      fill('#443a331c',w*(.87-rnd(i+156)*.56),y,w*.6*rnd(i+456),1.2);
+    }
+    for(let i=0;i<4200;i++)
+      fill(i%2?'#44392e46':'#ece5dc3e',rnd(i)*w,rnd(i+412)*h,2,1.5);
+    for(let j=0;j<3;j++){
+      const y=j*h/3;
+      fill('#393a38',0,y,w,2);fill('#d4cbbc',0,y+2,w,1);
+      for(const x of [w*.32,w*.74])for(const dy of [30,h/3-30]){
+        fill('#dfd8c090',x-3,y+dy-2,5,4);
+        fill('#484745',x-1,y+dy-2,5,4);
+      }
+    }
+  },true);
+  map.repeat.set(1/(KY?1.3:1.25),1/9);
+  return new T.MeshStandardMaterial({map,roughness:.94,side:T.DoubleSide,flatShading:true});
+}
 export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tread}){
   const {box,lamp,batch}=classic;
   const g=ROUTE.gauge*.5,pcWidth=loop?2:2*g+1.01;
@@ -26,7 +56,8 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
   const railStep=loop?.75:BULLET?.61:.6,tieDepth=loop?.355:.233;
   const unit=new T.BoxGeometry(1,1,1);
   const gates=[],conductors=[];
-  const metal=new T.MeshLambertMaterial({color:0x734637,side:T.DoubleSide});
+  let deck;
+  const metal=new T.MeshLambertMaterial({color:0x643f30,side:T.DoubleSide,vertexColors:!block});
   const chrome=new T.MeshStandardMaterial({color:0xbcbab4,roughness:.32,metalness:.42,side:T.DoubleSide});
   const seat=new T.MeshLambertMaterial({color:0xefe8df});
   const trackTint=new T.Color();
@@ -57,21 +88,41 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
   function profile(a,b,offset,shape,mat,name,step=1.6,texture=1){
     const varying=typeof shape==='function';
     for(let start=a;start<b;start+=360){
-      const end=Math.min(start+360,b),steps=Math.ceil((end-start)/step),verts=[],uv=[],ix=[];
+      const end=Math.min(start+360,b),steps=Math.ceil((end-start)/step),verts=[],uv=[],ix=[],tones=[];
+      const same=n=>verts[n]===verts[n-3]&&verts[n+1]===verts[n-2]&&verts[n+2]===verts[n-1];
       for(let i=0;i<=steps;i++){
         const s=start+(end-start)*i/steps,lat=offset(s),f=fr(s);
         const row=varying?shape(s):shape,count=row.length;
+        // Long repair patches cross mesh boundaries and differ between
+        // parallel tracks. Use static vertex colours, no extra texture reads.
+        const patina=mat.vertexColors?rnd(Math.floor(s/13)+Math.round(lat)*371):0;
         for(let j=0;j<count;j++){
           const [x,y,u=x-row[0][0]]=row[j],k=i*count+j;
           verts.push(f.x+(lat+x)*f.rx,f.y+y,f.z+(lat+x)*f.rz);
           uv.push(u*texture,s*texture);
+          if(mat.vertexColors){
+            const grain=rnd(Math.round(s*7)+79*j+Math.round(lat)*593);
+            if(mat===metal){
+              const scale=(.64+.35*patina+.17*grain)*(y>.47?.7:y<.41?.54:1);
+              tones.push(scale,scale*.97,scale*.96);
+            }else{
+              const v=(.68+.27*patina+.18*grain)*(mat===formation&&y<.27?.81:1);
+              tones.push(v,v*(1.04-.09*patina),v*(1.12-.2*patina));
+            }
+          }
           // At heading zero, increasing distance is -Z. Sweep right (+X)
           // before forward so the roadbed has an upward facing front side.
-          if(i&&j)ix.push(k-count-1,k-count,k-1,k-count,k,k-1);
+          if(i&&j){
+            // Closed gaps produce coincident samples. Skip the zero-area
+            // triangles without changing indices at the next open section.
+            if(mat===deck&&same(3*k)&&same(3*(k-count)))continue;
+            ix.push(k-count-1,k-count,k-1,k-count,k,k-1);
+          }
         }
       }
       const geo=new T.BufferGeometry();
       geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+      if(tones.length)geo.setAttribute('color',new T.Float32BufferAttribute(tones,3));
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
       const mesh=new T.Mesh(geo,mat);mesh.name=name;mesh.receiveShadow=true;
       scene.add(mesh);localChunks.push([mesh,start,end]);
@@ -79,14 +130,13 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
   }
   // One repeating 4.24 m-wide panel. Chainage, not the start of the mesh,
   // fixes each sleeper shadow to its seat across chunks and through curves.
-  const formation=new T.MeshStandardMaterial({roughness:.96});
-  function aggregate(c,w,h){
-    const span=4.24,n=6,scaled=w/span;
-    c.fillStyle='#48413f';c.fillRect(0,0,w,h);
-    const stone=['#999899','#858480','#bcbab5','#78777a','#635e5a','#b1a498','#898685','#585454'];
+  const formation=new T.MeshStandardMaterial({roughness:.96,vertexColors:!block});
+  function chips(c,w,h){
+    c.fillStyle='#514b49';c.fillRect(0,0,w,h);
+    const stone=['#777878','#747376','#a09c95','#76777a','#615e5d','#908880','#858283','#575353'];
     // A broken face and a lit arris on each chip. No individual rock meshes.
     for(let j=0;j<2;j++){
-      const r=j?2.6:4.9;
+      const r=j?2.3:4.5;
       for(let k=0;k<(j?5500:3600);k++){
         const i=k*13+17291*j;
         const x=rnd(i)*w,y=rnd(i+1)*h,a=r*(.52+rnd(i+2)),b=r*(.55+.7*rnd(i+3));
@@ -94,14 +144,18 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
         c.fillStyle=stone[Math.floor(rnd(i+5)*stone.length)];
         c.beginPath();c.moveTo(x-a,y+d);c.lineTo(x+d,y-b);c.lineTo(x+a,y-b*.36);
         c.lineTo(x+a*.68,y+b);c.lineTo(x-a*.54,y+b*.8);c.fill();
-        c.fillStyle=k%3?'#f5f2e251':'#2c232265';
+        c.fillStyle=k%3?'#f5f2e245':'#2c232265';
         c.beginPath();c.moveTo(x-a,y+d);c.lineTo(x+d,y-b);c.lineTo(x+a,y-b*.36);
         c.lineTo(x+d,y-b*.42);c.fill();
       }
     }
+  }
+  function aggregate(c,w,h){
+    const span=4.24,n=6,scaled=w/span;
+    chips(c,w,h);
     // Grouted ballast on the Yamanote. Loose stone is exposed at both shoulders.
     if(loop){
-      c.fillStyle='#957e6dd6';c.fillRect(w/2-1.15*scaled,0,2.3*scaled,h);
+      c.fillStyle='#816e5fc2';c.fillRect(w/2-1.15*scaled,0,2.3*scaled,h);
       for(let i=0;i<3500;i++){
         c.fillStyle=i%2?'#4b403341':'#dcd5c539';
         c.fillRect(w*.5+(rnd(i)-.5)*2.3*scaled,rnd(i+76)*h,2,1);
@@ -111,7 +165,7 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     for(const d of [-1,1]){
       for(const [x,color] of [[0,'#322e2935'],[g-.29,'#6c382048'],[g-.11,'#8e4522aa'],
           [g,'#332217e8'],[g+.095,'#784329a6'],[g+.39,'#a66b402d'],
-          [pcWidth/2+.17,'#b7b7b92b'],[1.69,'#a4a8ad24'],[2.12,'#312e2e86']])
+          [pcWidth/2+.17,'#81777421'],[1.69,'#75777a20'],[2.12,'#312e2e5b']])
         stain.addColorStop(.5+d*x/span,color);
     }
     c.fillStyle=stain;c.fillRect(0,0,w,h);
@@ -191,36 +245,75 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
   // Follow both the diverging tracks and the island platforms. A full-width
   // rectangular slab would project well past the parapet at each throat.
   function viaduct(a,b){
-    const surface=tex(256,256,(c,w,h)=>{
-      c.fillStyle='#565654';c.fillRect(0,0,w,h);
-      for(let i=0;i<2600;i++){
-        c.fillStyle=i%2?'#d7d0c12b':'#26252640';
-        c.fillRect(rnd(i+313)*w,rnd(i+119)*h,1+2*rnd(i+211),2);
-      }
-      // Transverse expansion joints, with shorter lids over the cable troughs.
-      c.fillStyle='#28292b';c.fillRect(0,0,w,2);
-      // Each cover strip spans a fifth of the tile, leaving a dark join and
-      // a narrow raised lip at the edges of the precast cable-channel lids.
-      for(const x of [0,w*.8]){
-        c.fillStyle='#b5b1a573';c.fillRect(x,0,w*.2,h);
-        c.fillStyle='#2b2b30';c.fillRect(x,0,2,h);c.fillRect(x+w*.2-2,0,2,h);
-        c.fillStyle='#a9a89e';c.fillRect(x+2,0,1,h);c.fillRect(x+w*.2-3,0,1,h);
-        for(let i=0;i<4;i++){
-          c.fillStyle='#323336';c.fillRect(x,h*i/4,w*.2,1.5);
-          c.fillStyle='#cec6b5';c.fillRect(x,h*i/4+2,w*.2,1);
-          c.fillStyle='#3b3939';
-          for(const end of [7,w*.2-10])c.fillRect(x+end,h*(i+.5)/4-4,3,8);
+    // One atlas per scene. From left to right: cable lids, loose stone,
+    // concrete, and a narrow grated channel. All use 4 m in the V direction.
+    const surface=tex(512,512,(c,w,h)=>{
+      const fill=(color,x,y,a,b)=>{c.fillStyle=color;c.fillRect(x,y,a,b);};
+      if(!block)chips(c,w,h);
+      else fill('#5b5651',0,0,w,h);
+      fill('#666664',0,0,w*.2,h);
+      fill('#5e5d5a',w*.61,0,w*.39,h);
+      for(let i=0;i<(block?60:6000);i++)
+        fill(i%2?'#d7d0c12b':'#26252640',rnd(i+313)*w,rnd(i+119)*h,1+2*rnd(i+211),2);
+      if(block)return;
+      const shade=c.createLinearGradient(w*.21,0,w*.6,0);
+      shade.addColorStop(0,'#29232142');shade.addColorStop(.72,'#2e27232e');
+      shade.addColorStop(.89,'#2925213f');shade.addColorStop(1,'#231d1a7d');
+      fill(shade,w*.21,0,w*.39,h);
+      fill('#292b2c',w*.61,0,w*.21,3);
+      fill('#91908c',w*.61,3,w*.21,2);
+      // Recessed finger holes, dark expansion joints and lit edges.
+      const lid=w*.195;
+      for(let i=0;i<4;i++){
+        const y=i*h/4;
+        fill(['#96948b82','#8c8b8077','#a0998c93','#b3b2a393'][i],3,y,lid-5,h/4);
+        fill('#242729',0,y,lid,3);fill('#c2bbab',0,y+3,lid,2);
+        for(const end of [12,lid-18]){
+          fill('#aca99b',end-2,y+h/8-7,7,17);
+          fill('#333332',end,y+h/8-9,6,17);
         }
       }
+      fill('#302f2f',0,0,5,h);fill('#c0baac',5,0,2,h);
+      fill('#342f2d',lid-5,0,5,h);fill('#c0baac',lid-7,0,2,h);
+      // Slotted drains are set between covers, not painted over the tracks.
+      const x=w*.834,d=w*.15;
+      fill('#383834',x,0,d,h);
+      for(let i=0;i<8;i++){
+        const y=i*h/8;
+        fill('#79786f',x+4,y,d-8,h/8-4);
+        fill('#aba799',x+4,y,d-8,2);
+        if(i===2||i===6){
+          fill('#1d2224',x+9,y+5,d-18,h/8-13);
+          for(let k=9;k<52;k+=7)fill('#727779',x+9,y+k,d-18,2);
+          fill('#878985',x+d*.5,y+5,3,h/8-13);
+        }else fill('#353739',x+d*.5-12,y+26,24,8);
+      }
     },true);
-    const deck=new T.MeshStandardMaterial({map:surface,roughness:.96,flatShading:true});
+    deck=new T.MeshStandardMaterial({map:surface,roughness:.96,flatShading:true,vertexColors:!block});
+    const islands=STATIONS.some(st=>st.plat==='I');
+    const flanks=loop||pairs.length>0;
     profile(a,b,zero,s=>{
-      const w=extraWidth(s),l=-3.65-w,r=loopLat(s)+3.65+w;
-      // Fix UVs locally to each shoulder, leaving the recessed centre to
-      // expand. The outer faces close the girder below the ballast slopes.
-      return [[l,-1.17,1],[l,-.09,1.9],[l+.54,-.09,0],[l+.54,.048,0],
-        [l+1.28,.048,.8],[l+1.28,-.09,1],[r-1.28,-.09,3],[r-1.28,.048,3.2],
-        [r-.54,.048,4],[r-.54,-.09,4],[r,-.09,2.1],[r,-1.17,3],[l,-1.17,1]];
+      const w=extraWidth(s),other=loopLat(s),l=-3.65-w,r=other+3.65+w;
+      const row=[[l,-1.17,2.46],[l,-.09,3.23],[l+.54,-.09,2.58],[l+.54,.048,.012],
+        [l+1.28,.048,.767],[l+1.28,-.09,2.49]];
+      // A platform throat can expose many metres of the strip between
+      // tracks. Center the drain in each gap and slide the stone shoulders
+      // out from under the ballast as the tracks fan out. Avoid stretching
+      // a single concrete lid across the full width of the viaduct.
+      function gap(x,width){
+        const mid=x+width*.5,half=Math.min(.24,width*.5);
+        const widthEach=Math.min(1.45,Math.max(0,(width*.5-half-1.8)/3));
+        const l=mid-half,r=mid+half,v=2.36-widthEach;
+        row.push([l-widthEach*3,-.09,v],[l-widthEach*2,-.09,2.36],[l-widthEach,-.09,v],
+          [l,-.09,2.36],[l,-.032,3.34],[r,-.032,3.93],[r,-.09,2.36],
+          [r+widthEach,-.09,v],[r+widthEach*2,-.09,2.36],[r+widthEach*3,-.09,v]);
+      }
+      if(flanks)gap(-w,w);
+      if(islands)gap(0,other);
+      if(flanks)gap(other,w);
+      row.push([r-1.28,-.09,2.49],[r-1.28,.048,.767],[r-.54,.048,.012],
+        [r-.54,-.09,2.58],[r,-.09,3.23],[r,-1.17,2.46],[l,-1.17,2.46]);
+      return row;
     },deck,'jp-track-deck',2.5,.25);
     if(!KY&&ROUTE.key!=='keikyu')return;
     // The fixed parapets end at the turnouts. Unpaired island platforms
@@ -232,9 +325,9 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
       for(const side of branch?[-1,1]:[1]){
         const edge=s=>(side>0?loopLat(s):0)+side*(3.4+extraWidth(s));
         const h=KY?1.1:1.05,d=side*.25;
-        const section=[[0,-.11],[0,h],[d,h],[d,-.11]];
+        const section=[[0,-.11,0],[0,h,h+.11],[d,h,h+.36],[d,-.11,0]];
         profile(platformEntry(st)-extent,platformEnd(st)+extent,edge,
-          side<0?section.reverse():section,M.concrete,'jp-branch-wall',2);
+          side<0?section.reverse():section,M.jpParapet||M.concrete,'jp-branch-wall',2);
       }
     }
   }
@@ -462,7 +555,12 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
         pools.push({s,lat:x,h:PT+.028,sx:JP?2.35:4.4,sy:1,sz:strip*1.4});
     }
   }
-  let ready=false;
+  let ready=false,headTrain;
+  function syncHeadlightColor(){
+    headTrain=TRAIN.key;
+    const cool=BULLET||headTrain==='e235'||headTrain==='e233'||headTrain==='e233chuo';
+    R3.head.color.setHex(JP?0xffedc8:cool?0xf4f9ff:0xfff4e0);
+  }
   function lighting(L,wet){
     if(!ready){
       ready=true;
@@ -483,8 +581,8 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     }
     // A softer, wider beam keeps the nearest sleepers readable without
     // bleaching the track all the way to the vanishing point.
-    R3.head.angle=.254;R3.head.penumbra=.84;R3.head.distance=148;
-    R3.head.color.setHex(0xffedc8);R3.head.intensity=L.head*.7;
+    R3.head.angle=JP?.254:.29;R3.head.penumbra=JP?.84:.79;R3.head.distance=148;
+    syncHeadlightColor();R3.head.intensity=L.head*(JP?.7:1.03);
     R3.stLights.forEach(l=>{l.distance=42;l.intensity=L.lamps*.82;l.color.setHex(BULLET?0xffe8bb:0xe2edff);});
     litPool.opacity=Math.min(.34,L.lamps*.2+wet*.045);
     M.tile.roughness=.82-wet*.49;
@@ -492,6 +590,10 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     M.ballast.color.multiplyScalar(.85-.16*wet);
     formation.color.setHex(0xeee8e3).lerp(trackTint.setHex(0x998f8b),wet);
     formation.roughness=.96-.38*wet;
+    if(deck){
+      deck.color.setHex(0xf6f3f1).lerp(trackTint.setHex(0xa3a09b),wet);
+      deck.roughness=.96-.45*wet;
+    }
     seat.color.setHex(0xf4ede7).multiplyScalar(1-.42*wet);
     chrome.roughness=.34-.19*wet;
     light.sky.value.setHex(L.hor).lerp(trackTint.setHex(0xffb872),warm*.53).multiplyScalar(.95);
@@ -499,6 +601,7 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     light.wet.value=wet;
   }
   function tick(s){
+    if(headTrain!==TRAIN.key)syncHeadlightColor();
     for(const entry of gates){
       const {index,centers,mesh,lat,half,opposite}=entry;
       const amount=!opposite&&S.next===index&&S.doors?smooth(0,.85,Math.min(S.t-(S.boarded[index]??S.t),S.dwell)):0;

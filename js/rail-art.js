@@ -152,8 +152,10 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
           box(s,x-side*(width*.5+1.4),ground+.44,.3,.88,depth*.7,0x746f60);
         }
       }else{
-        box(s,x,top+.15,width+.48,.34,depth+.48,0x828789);
-        box(s,x,top+1,width*.41,1.9,depth*.41,0x919796);
+        if(!tokyoArt?.roof(s,x,top,width,depth,k)){
+          box(s,x,top+.15,width+.48,.34,depth+.48,0x828789);
+          box(s,x,top+1,width*.41,1.9,depth*.41,0x919796);
+        }
         if(h<=14&&d<90){
           const waterTank=valley||TS||AP;
           if(waterTank){
@@ -465,7 +467,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
     if(exits.length)batch(new T.PlaneGeometry(1,1),stops.exit,exits,320);
     if(stops&&!(HANEDA&&tokyoArt&&st.pos>=4600)){
       suspend(st.pos+11.6,side*(island?4.62:4.36));
-      stops.canopy({st,mid,box,lamp,ribbon,tone,far,canopy});
+      stops.canopy({st,mid,box,lamp,ribbon,tone,far,canopy,batch});
     }
     const sign=new T.MeshBasicMaterial({map:name,toneMapped:false});
     batch(new T.PlaneGeometry(1,1),sign,boards,370);

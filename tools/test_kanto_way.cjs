@@ -32,6 +32,15 @@ const origin='http://127.0.0.1:8157';
         await startGame(false,{mode:'tour'});S.paused=true;resize();
         const beds=R3.scene.children.filter(m=>m.name==='jp-ballast');
         const decks=R3.scene.children.filter(m=>m.name==='jp-track-deck');
+        if(!R3.M.jpParapet?.map||R3.M.jpParapet===R3.M.concrete)
+          throw Error('Missing dedicated parapet texture');
+        for(const m of [...beds,...decks]){
+          const a=m.geometry.attributes;
+          for(const key of ['position','normal','uv','color']){
+            if(a[key]?.count!==a.position.count||!a[key].array.every(Number.isFinite))
+              throw Error('Invalid '+m.name+' '+key);
+          }
+        }
         let minY=1;
         for(const m of beds){
           const normals=m.geometry.attributes.normal;
@@ -43,6 +52,20 @@ const origin='http://127.0.0.1:8157';
         for(const st of STATIONS.filter(st=>st.plat==='I'||st.paired)){
           for(let s=platformEntry(st)-165;s<=platformEnd(st)+165;s+=15){
             const f=fr(s);
+            if(loopLat(s)>7){
+              // The channel is centred between the diverging lines. Its
+              // cover sits above the gravel and below the surrounding bed.
+              const level=delta=>{
+                const x=loopLat(s)*.5+delta;
+                ray.set(new THREE.Vector3(f.x+x*f.rx,f.y+1,f.z+x*f.rz),new THREE.Vector3(0,-1,0));
+                return ray.intersectObjects(decks,false)[0]?.point.y;
+              };
+              const centre=level(0);
+              for(const d of [-.35,.35]){
+                const lip=centre-level(d);
+                if(!(lip>.035&&lip<.085))throw Error('Channel width or height at '+s);
+              }
+            }
             for(const d of [-1,1]){
               const x=(d>0?loopLat(s):0)+d*(3.65+R3x.extraWidth(s));
               for(const gap of [-.15,.15]){

@@ -306,6 +306,10 @@ const scenic=(()=>{
       if(existing)Object.assign(existing,{name,view});
       else sites.push({pos,side,name,view});
     }
+    // A second composition at this crossing uses the same landmark for
+    // photo collection. It does not add a duplicate passenger announcement.
+    if(JR_CITY&&R3x.tokyoArt)sites.push({pos:765,side:'L',view:{at:763,mode:6},
+      name:L('從竜閑櫻橋看列車過河','Trains from Ryukan Sakura Bridge','竜閑さくら橋から見る列車')});
     if(!sites.length)sites.push({pos:END/2,name:L('路線中點','Midpoint','中間地点')});
     sites.sort((a,b)=>a.pos-b.pos);
     $('filmSite').replaceChildren(new Option(L('選擇景點','Pick a location','場所を選択'),''));
@@ -374,6 +378,10 @@ const scenic=(()=>{
       anchor=sites.find(p=>p.pos===ROUTE.seasideCrossing);
       return {pos:ROUTE.seasideCrossing+1.75,lat:20.6,height:4.55,seaside:true};
     }
+    if(JR_CITY&&R3x.tokyoArt&&S.pos>=725&&S.pos<=765+TRAIN_LEN+15){
+      anchor=sites.find(p=>p.pos===765&&p.view?.mode===6);
+      return {pos:781,lat:-24.31,height:.26,sotobori:true};
+    }
     if(!anchor||S.pos>anchor.pos+TRAIN_LEN+36||S.pos<anchor.pos-190){
       anchor=sites.find(site=>site.pos>S.pos+15&&site.pos<S.pos+165)||
         {pos:S.pos+clamp(S.v*4,28,155)};
@@ -395,6 +403,10 @@ const scenic=(()=>{
       zoom=1+clamp((Math.abs(advance+behind)-12)/42,0,2.25);
       // Hold a single hillside composition as the train crosses the road.
       if(fixed.seaside){behind=-advance+1.75;aim=2.53;zoom=1.12;}
+      if(fixed.sotobori){
+        behind=S.pos-761;aim=-.53;
+        zoom=camera.aspect<1?1.28:1.04;
+      }
     }else if(shot===8){
       const a=lens.yaw*Math.PI/180;
       lat=Math.sin(a)*lens.distance;advance=Math.cos(a)*lens.distance-5;
@@ -464,7 +476,7 @@ const scenic=(()=>{
   }
   // Position-based shots keep the landmark in frame at different tour speeds.
   // The normal cycle resumes outside each sequence. Numbers use the lens menu.
-  const kanda=ROUTE.tokyoJR?[[565,709,1],[709,785,2,765,-30,elevAt(765)-1],[785,891,1]]:[];
+  const kanda=ROUTE.tokyoJR?[[565,693,1],[693,747,2,765,-30,elevAt(765)-1],[747,834,6],[834,941,1]]:[];
   const takes=SHENAO?[[810,970,1],[1080,1210,1],[2200,2267,1],[2920,3090,2],
     [3750,3920,7],[4110,4225,2],[4420,4510,1],[4545,4600,2],[4600,4657,7],[4657,END,2]]:ROUTE.journey?
     [[END*.12,END*.17,1],[END*.4,END*.47,ROUTE.coast?3:7],[END*.75,END*.82,3]]:({

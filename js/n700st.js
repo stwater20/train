@@ -8,6 +8,7 @@
  * The sections below are fitted by eye, not manufacturer drawings. */
 export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},model){
   const classic=model==='t700',japan=model==='n700s';
+  const city=japan&&!firstOnly&&windows?.cityFinish&&windows;
   const clamp=T.MathUtils.clamp,smooth=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
   const satin=(color,props={})=>new T.MeshStandardMaterial({color,roughness:.43,...props});
   const ink=color=>new T.MeshBasicMaterial({color,toneMapped:false});
@@ -256,7 +257,7 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     material.vertexColors=true;
     if(japan){material.roughness=.335;material.metalness=.045;}
     windows?.add(material,panes,false,length,3.8);
-    return material;
+    return city?city.cityFinish(material):material;
   }
   function body(parent,end,length,mat){
     // Dense sections at the round tip, few vertices over the saloon.
@@ -365,16 +366,17 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     });
     const mat=paint(map);mat.roughness=japan?.20:.26;
     if(japan)mat.metalness=.11;
-    return mat;
+    return city?city.cityFinish(mat):mat;
   }
 
   // The 700T lights sit inside the apron, while the newer LED projectors
   // sit at the wide end of a long silver reflector in each wing.
   function lens(tail){
-    return paint(tex(384,256,(x,w,h)=>{
+    const pair=classic?[[110,129,91],[272,129,87]]:[[104,94,68],[261,101,68]];
+    const map=tex(384,256,(x,w,h)=>{
       rect(x,'#22303d',0,0,w,h);
       rect(x,gradient(x,0,h,[[0,'#263746'],[.28,'#536673'],[.52,'#b6c6d3'],[.8,'#7792a5'],[1,'#d7e4ed']]),8,6,w-16,h-12,17);
-      for(const [u,v,r] of classic?[[110,129,91],[272,129,87]]:[[104,94,68],[261,101,68]]){
+      for(const [u,v,r] of pair){
         const g=x.createRadialGradient(u,v,0,u,v,r);
         const stops=tail?['#ffdfd5','#ff2e13','#ae130d']:['#ffffff','#fffdea','#ffefbe'];
         [...stops,'#7993a1','#e2e8ee','#2a3644','#f6f8fe','#455465'].forEach((c,i)=>g.addColorStop([0,.42,.57,.595,.68,.81,.92,1][i],c));
@@ -382,7 +384,23 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
       }
       rect(x,'#e2f6ff4f',14,159,w-28,11,4);
       rect(x,'#f6ffff6b',22,224,w-44,3);
-    }),true);
+    });
+    if(!city)return paint(map,true);
+    // Only the two projectors in each wing emit light. The long silver
+    // reflector around them picks up ambient light just like the fairing.
+    const emissiveMap=tex(192,128,(x,w,h)=>{
+      rect(x,'#000',0,0,w,h);x.scale(.5,.5);
+      x.globalCompositeOperation='lighter';
+      for(const [u,v,r] of pair){
+        const spot=x.createRadialGradient(u,v,0,u,v,r*1.87);
+        spot.addColorStop(0,tail?'#ff3427':'#fff');
+        spot.addColorStop(.27,tail?'#fa1809':'#fff9eb');
+        spot.addColorStop(.48,tail?'#711609':'#858992');
+        spot.addColorStop(1,'#000');
+        rect(x,spot,0,0,384,256);
+      }
+    });
+    return satin(0xffffff,{map,emissiveMap,emissive:0xffffff,emissiveIntensity:2.7});
   }
   function headlights(parent,length,mat){
     if(classic){
@@ -477,6 +495,7 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     const rearSkin=!firstOnly&&(classic||japan)?flank(true,endLength,classic?14:15):frontSkin;
     const middle=!firstOnly&&flank(false,25,20);
     function shadow(end){
+      if(city)return city.bogieShade(T,3.28,end?endLength:25,end?endLength/2-6.1:3.79,3.79);
       const map=tex(32,128,(x,w,h)=>{
         const g=x.createLinearGradient(0,0,w,0);
         for(const [a,c] of [[0,'#14172600'],[.25,'#1517267c'],[.5,'#121727ae'],[.75,'#1517267c'],[1,'#14172600']])g.addColorStop(a,c);
@@ -502,7 +521,8 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     function make(end,tail=false,skin=middle){
       const g=new T.Group(),len=end?endLength:25;
       body(g,end,len,end?(tail?rearSkin:frontSkin):skin);
-      if(!firstOnly)mesh(g,new T.PlaneGeometry(3.6,len),end?endShadow:middleShadow,0,-.117,0).rotation.x=-Math.PI/2;
+      if(city)g.add((end?endShadow:middleShadow).clone());
+      else if(!firstOnly)mesh(g,new T.PlaneGeometry(3.6,len),end?endShadow:middleShadow,0,-.117,0).rotation.x=-Math.PI/2;
       for(const z of [end?-6.1:-8.71,len/2-3.79]){
         const b=trucks.clone();b.position.z=z;g.add(b);
       }

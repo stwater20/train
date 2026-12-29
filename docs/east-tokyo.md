@@ -10,6 +10,12 @@
 
 遊戲約 0.76 公里的日本橋川上方，同時可見白色行人橋和首都高速。依[都市再生機構的橋梁說明](https://www.ur-net.go.jp/rd_portal/awards/ryukansakurabashi.html)、[大日本ダイヤコンサルタント的實景照片](https://www.dd-con.co.jp/field/bridge/ryukansakura.html)及[從行人橋看鐵路的照片](https://tokuhain.chuo-kanko.or.jp/detail.php?id=3010)對照位置、欄杆和鋼梁。橋墩、護欄、兩岸道路及河道走向有簡化。橋上車流隨遊戲時間移動，橋下的倒影與水波由著色器計算。
 
+### 從步道橋看外濠橋梁
+
+山手線和中央線快速共用東京至神田的街景。從電影模式的「沿線景點」選「從竜閑櫻橋看列車過河」，可以看到橋面下的弧形開口。橋拱分塊、正中的年代刻字和動輪紋章參考[中央區觀光協會的橋梁近照](https://tokuhain.chuo-kanko.or.jp/detail.php?id=3143)。欄杆、外露管線和首都高速的相對位置也對照了[從步道橋拍山手線的照片](https://tetsudoulab.com/yamanote-toritetsu-59ryukansakura-bashi/)。遊戲把多股鐵路橋簡化到同一組橋體，拱寬按兩條遊戲路線的軌道寬度調整。鏡位設在步道橋靠鐵路的一側，代表從這裡看向鐵路的構圖。
+
+高架旁有小客車、計程車和廂式貨車。高頂車的車窗比例參考[豐田計程車](https://toyota.jp/jpntaxi/design/)與[本田輕型車](https://global.honda/jp/news/2026/4260716-n-box.html)。車身、路燈與路面材質為程式建模。兩岸道路為取景設計，車流按遊戲時間循環，街道動線與現地有差異。
+
 ## 山手線內環
 
 | 遊戲位置 | 看哪裡 | 比對依據 |

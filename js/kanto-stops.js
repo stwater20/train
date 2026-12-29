@@ -82,7 +82,147 @@ function sign(c,w,h,st,previous,next,forward){
   }
 }
 
+// Raised dots and an inboard rib are drawn as relief in one repeating strip.
+// Lay out from the track towards the interior on either platform face.
+function warningBlocks(c,w,h){
+  const rect=(x,y,a,b,col)=>{c.fillStyle=col;c.fillRect(x,y,a,b);};
+  rect(0,0,w,h,'#675743');
+  for(let n=0;n<4;n++){
+    const v=n*h/4;
+    rect(2,v+2,w-4,h/4-4,['#eec053','#efc754','#efc460','#efc452'][n]);
+    rect(3,v+2,w-5,2,'#ffe492');
+    rect(3,v+124,w-5,2,'#ba802f');
+    for(let i=0;i<5;i++)for(let j=0;j<5;j++){
+      const x=13+i*25,y=v+13+j*25;
+      for(const [dy,r,color] of [[2.8,5.8,'#ae752f'],[-.5,5.4,'#fff3b0'],[1,4.6,'#efbc44']]){
+        c.fillStyle=color;c.beginPath();c.arc(x,y+dy,r,0,2*Math.PI);c.fill();
+      }
+    }
+    rect(139,v+8,10,114,'#ba8939');
+    rect(137,v+6,10,114,'#fff0a3');
+    rect(139,v+8,7,111,'#eab342');
+  }
+  for(let i=0;i<1100;i++)rect(w*rnd(i+212),h*rnd(i+916),1,1.6,i%2?'#663b1959':'#fff2bb88');
+}
+
+// A shallow perforated panel inside the existing end rails. Draw the small
+// vertical bars into a cutout map rather than instancing a post for every rib.
+function serviceScreen(c,w,h){
+  const rect=(x,y,a,b,col)=>{c.fillStyle=col;c.fillRect(x,y,a,b);};
+  const bright=BULLET?'#d4dad9':'#a3b1b1';
+  for(let x=0;x<w;x+=16){
+    rect(x,0,5,h,'#445158');rect(x+1,0,2,h,bright);
+  }
+  for(const [top,height] of [[0,8],[h-24,24]]){
+    rect(0,top,w,height,'#47565d');rect(0,top,w,3,bright);
+  }
+  // Offset the plate so the short handrail at the end of the deck does
+  // not cut across the lettering when the driver stops at the marker.
+  const x=w*.3;
+  rect(x-72,33,144,76,'#262e31');rect(x-70,35,140,72,'#eae9db');
+  rect(x-68,38,136,43,'#b62922');
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle='white';
+  c.font='bold 28px '+typeface;c.fillText('立入禁止',x,60,125);
+  c.fillStyle=ink;c.font='bold 16px '+typeface;c.fillText('KEEP OUT',x,94,125);
+}
+
+function columnName(c,w,h,st){
+  const kk=st.no?.startsWith('KK');
+  const band=BULLET?'#ef7521':kk?'#54bde2':'#167755';
+  const name=readings[st.ja]||st.ja;
+  const spacing=Math.min(82,412/name.length);
+  c.fillStyle='#243540';c.fillRect(0,0,w,h);
+  c.fillStyle=kk?'#173e88':'#e8ebe2';c.fillRect(5,5,w-10,h-10);
+  c.fillStyle=band;c.fillRect(5,h-62,w-10,57);
+  c.fillStyle=kk?'white':ink;c.textAlign='center';c.textBaseline='middle';
+  c.font='bold '+Math.min(74,spacing*.97)+'px '+typeface;
+  for(let i=0;i<name.length;i++)c.fillText(name[i],w/2,225+(i-(name.length-1)*.5)*spacing);
+  c.fillStyle=kk?ink:'white';c.font='bold 35px '+typeface;
+  c.fillText(st.no||st.en,w/2,h-31,w-19);
+}
+
+function platformDetails(T,tex){
+  const face=new T.PlaneGeometry(1,1);
+  const surface=(map,glow=0x444548)=>new T.MeshLambertMaterial({map,emissiveMap:map,emissive:glow});
+  const footprint=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  const soft=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:tex(64,64,c=>{
+    const g=c.createRadialGradient(32,32,6,32,32,32);
+    g.addColorStop(0,'#09111bc7');g.addColorStop(.42,'#101b2863');g.addColorStop(1,'#0e1b2600');
+    c.fillStyle=g;c.fillRect(0,0,64,64);
+  })});
+  const stop=surface(tex(128,144,c=>{
+    c.fillStyle='#edece0';c.fillRect(0,0,128,144);
+    c.fillStyle='#cb291f';c.fillRect(0,0,128,47);
+    c.textAlign='center';c.fillStyle='white';c.font='900 39px '+typeface;c.fillText('STOP',64,39,112);
+    c.fillStyle='#282a2d';c.font='bold 24px '+typeface;c.fillText('非常停止',64,75,115);
+    c.fillStyle='#cb291f';c.fillRect(54,85,20,28);
+    c.beginPath();c.moveTo(36,107);c.lineTo(92,107);c.lineTo(64,137);c.fill();
+  }));
+  const blocks=surface(tex(160,512,warningBlocks,true));
+  const screen=surface(tex(1024,160,serviceScreen));
+  screen.alphaTest=.34;
+  screen.name='jp-end-screen';blocks.name='jp-inboard-rib';
+  return ({st,box,lamp,ribbon,mid,far,canopy:start,batch})=>{
+    const island=st.plat==='I',a=platformEntry(st),b=platformEnd(st);
+    const labels=[],screens=[],buttons=[],contact=[];
+    const baseShade=(s,lat,sx=1.66,sz=1.66)=>contact.push({s,lat,h:PT+.025,sx,sz});
+    const name=surface(tex(128,512,(c,w,h)=>columnName(c,w,h,st)),0x686968);
+    name.name='jp-pillar-'+(st.no||st.en);
+    const edge=(base,side)=>{
+      ribbon(a,b,2,[[base+side*2.25,PT+.022],[base+side*2.625,PT+.022]],blocks,{u:1/.375,v:1/1.2});
+    };
+    edge(0,island?1:-1);
+    if(island)edge(mid*2,-1);
+    else if(far)edge(LOOP_LAT,1);
+    for(const x of far?[mid,LOOP_LAT+5.5]:[mid]){
+      const other=x!==mid,d=x<0?1:-1;
+      const center=island?6.65:other?LOOP_LAT+5.58:-5.58;
+      const z=st.pos+(island?24.4:24.5);
+      screens.push({s:z-.044,lat:center,h:PT+.57,sx:island?8.62:6.39,sy:1.015});
+      const pillar=(s,lat)=>{
+        const side=lat<0?1:-1;
+        baseShade(s,lat);
+        labels.push({s,lat:lat+side*.232,h:PT+1.64,sx:.282,sy:1.23,ry:side*Math.PI/2});
+        box(s,lat+side*.196,PT+1.64,.052,1.27,.306,0x565e60);
+      };
+      // The opposite platform has an independent spacing for its columns.
+      for(let s=start+(other?6:4);s<=st.pos-14;s+=other?11:island?10:12){
+        if(island&&Math.abs(s-(st.pos-PL*.52))<10)continue;
+        pillar(s,x);
+      }
+      if(!other){
+        const front=island?6.65:-5.45;
+        pillar(st.pos-6,front);
+        for(const z of [5,17])baseShade(st.pos+z,front);
+        baseShade(st.pos+7.6,front-d*.5,1.48,3.87);
+      }else baseShade(st.pos+10,LOOP_LAT+5.85,1.48,3.87);
+      if(!island)baseShade(st.pos+18.7,x-d*1.21,2.2,1.67);
+      // The press box sits on the end column. The track and the gangway to
+      // the front of the platform remain clear, even on a curved approach.
+      const post=other?start+6+11*Math.floor((st.pos+20-start-6)/11):st.pos+17;
+      const xx=other?x:island?6.65:-5.45;
+      box(post-.153,xx,PT+1.18,.35,1.35,.169,0xb8b9b0);
+      box(post-.243,xx,PT+1.52,.312,.39,.087,0xbd311f);
+      buttons.push({s:post-.29,lat:xx,h:PT+1.53,sx:.258,sy:.296});
+      box(post-.255,xx,PT+1.16,.243,.311,.14,0xe79b21);
+      box(post-.332,xx,PT+1.18,.138,.139,.03,0x691f1b);
+      box(post-.358,xx,PT+1.18,.09,.09,.047,0xc82a21);
+      box(post-.235,xx-d*.11,PT+2.31,.044,1.15,.048,0x626c73);
+      for(const y of [.14,.42])box(post,xx,PT+y,.517,.057,.531,0x747d80);
+    }
+    if(BULLET){
+      bulletGallery({st,box,ribbon,tex,T,lamp,labels});
+      for(let s=st.pos-412;s<st.pos+45;s+=12)baseShade(s,-10.4,2.12,2.12);
+    }
+    batch(footprint,soft,contact,92);
+    batch(face,stop,buttons,120);
+    batch(face,screen,screens,195);
+    batch(face,name,labels,145);
+  };
+}
+
 export function makeStops(T,tex){
+  const details=platformDetails(T,tex);
   const signs=new Map();
   function nameplate(st){
     if(!signs.has(st)){
@@ -128,7 +268,8 @@ export function makeStops(T,tex){
   const lighting=lamps=>{spill.value=.034+.29*Math.min(1,lamps/1.45);};
   return {nameplate,illustrate,exit,fittings,lighting,canopy:args=>{
     canopy(args,shadow);
-    if(args.st.no==='KK01')shinagawaHall(args,roof);
+    details(args);
+    if(args.st.no==='KK01')shinagawaHall(args,roof,T,tex);
   }};
 }
 
@@ -340,9 +481,28 @@ function canopy({st,mid,box,lamp,ribbon,tone,far,canopy:start},shadow){
 
 // Shinagawa before the station relocation. A longitudinal skylight and the
 // open web of the trainshed distinguish the terminal from the local stops.
-function shinagawaHall({st,box,ribbon,lamp},roof){
+function shinagawaHall({st,box,ribbon,lamp},roof,T,tex){
   const start=platformEntry(st)+4,end=platformEnd(st)-2,mid=LOOP_LAT/2;
   const iron=0x586165,trim=0xb4b9b3;
+  // Keikyu Shinagawa's ridge is glazed, with transverse joints following
+  // the roof bays. Mipmaps soften the thin bars at the vanishing point.
+  const wired=tex(256,512,(c,w,h)=>{
+    c.fillStyle='#c9e0dfab';c.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=16){
+      c.fillStyle='#eef8f82f';c.fillRect(0,y,w,2);
+    }
+    for(let y=0;y<h;y+=128){
+      c.fillStyle='#475259';c.fillRect(0,y,w,7);
+      c.fillStyle='#ced3ce';c.fillRect(0,y,w,2);
+    }
+    for(let x=0;x<w;x+=64){
+      c.fillStyle='#556266';c.fillRect(x,0,5,h);
+      c.fillStyle='#cfdbde';c.fillRect(x,0,1.6,h);
+    }
+  },true);
+  const glass=new T.MeshLambertMaterial({map:wired,emissiveMap:wired,emissive:0x7e8688,
+    transparent:true,depthWrite:false});
+  ribbon(start,end,4,[[mid-1.43,10.914],[mid+1.43,10.914]],glass,{u:1/2.86,v:.2});
   for(const side of [-1,1]){
     const a=mid+side*1.34,b=mid+side*10.86;
     ribbon(start,end,3,[[a,10.28],[b,8.24],[b,8.42],[a,10.46]],roof,
@@ -367,5 +527,61 @@ function shinagawaHall({st,box,ribbon,lamp},roof){
       }
     }
     box(s,mid,10.84,2.93,.13,.15,trim);
+  }
+}
+
+// The non-playable platform on the left of the two Shinkansen stations is
+// a separate structure. Tie its canopy to the existing 12 m column grid.
+function bulletGallery({st,box,lamp,tex,T,ribbon,labels}){
+  const steel=0x71818a,trim=0xcbd0c9,navy=0x354960;
+  if(st.pos===0){
+    const windows=tex(128,768,(c,w,h)=>{
+      // Local u goes from the sill up to the lintel, v runs along the track.
+      const g=c.createLinearGradient(0,0,w,0);
+      for(const [k,v] of [[0,'#233746'],[.32,'#475465'],[.85,'#899ba2'],[1,'#2b3942']])g.addColorStop(k,v);
+      c.fillStyle=g;c.fillRect(0,0,w,h);
+      for(let i=0;i<23;i++){
+        const x=32+rnd(i+43)*46,y=rnd(i+56)*h;
+        c.fillStyle='#0b1e323f';c.fillRect(0,y,x,13+rnd(i+91)*71);
+        c.fillStyle='#dce0c13c';c.fillRect(x-7,y,2,23);
+      }
+      for(let k=0;k<6;k++){
+        c.fillStyle='#d4efff24';c.beginPath();
+        c.moveTo(w,k*128+8);c.lineTo(w,k*128+46);c.lineTo(0,k*128+124);c.lineTo(0,k*128+89);c.fill();
+      }
+      c.fillStyle='#31434f';c.fillRect(96,0,4,h);c.fillStyle='#cecfbf';c.fillRect(99,0,1.5,h);
+    },true);
+    ribbon(-417,37,3,[[-14.5,3.12],[-14.5,4.95]],new T.MeshLambertMaterial({
+      map:windows,emissiveMap:windows,emissive:0x606777
+    }),{u:1/1.83,v:1/12});
+  }
+  for(let z=-412;z<45;z+=12){
+    const s=st.pos+z,x=-10.4;
+    for(const d of [-1,1]){
+      box(s,x+d*.91,5.62,2.35,.14,.21,steel,d*.57);
+      box(s,x+d*3.86,6.39,.14,.32,12.07,navy);
+      box(s,x+d*3.86,6.19,.21,.067,12.07,trim);
+    }
+    box(s,x,2.01,.63,.72,.66,navy);
+    box(s,x,2.43,.65,.13,.68,trim);
+    box(s,x+.27,3.58,.083,1.39,.37,navy);
+    labels.push({s,lat:x+.32,h:3.58,sx:.33,sy:1.35,ry:Math.PI/2});
+    box(s,x,4.53,.57,.08,.57,trim);
+    box(s,x,6.04,.92,.33,.63,steel);
+    // Additional narrow fixtures below the inner purlin. The outer side
+    // is open at Shinagawa, sheltered by the trainshed wall in Tokyo.
+    for(let k=-4;k<=4;k+=4){
+      box(s+k,x-2.02,6.19,.32,.155,3.51,steel);
+      lamp(s+k,x-2.02,6.1,.22,.038,3.34,0xf9f4df);
+    }
+    if(st.pos===0){
+      box(s,x-4.2,3.72,.14,4.23,12.04,0x747f80);
+      box(s,x-4.11,2.34,.072,1.35,12.04,0xadaba6);
+      for(const y of [3.1,4.95,5.66])box(s,x-4.09,y,.091,.11,12.04,trim);
+      for(let n=-5;n<=5;n+=2)box(s+n,x-4.09,4.03,.1,1.85,.09,trim);
+    }else{
+      for(let n=-6;n<6;n+=3)box(s+n,x-4.22,2.24,.067,1.16,.089,steel);
+      for(const y of [1.87,2.37,2.78])box(s,x-4.22,y,.083,.065,12.05,steel);
+    }
   }
 }
