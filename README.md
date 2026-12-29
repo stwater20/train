@@ -7,6 +7,8 @@
 「天氣與時段」可選「晴時陣雨」。雲量、視程、雨量、雨刷與雨聲隨模擬時間變化，暫停時同步停止。可用 [江之電陣雨班次](https://train.sectools.tw/enoden/?weather=showers) 體驗。這是本機模擬，無須定位或氣象 API。
 
 高畫質的山手線、中央線快速、東海道新幹線和京急空港線在進入駕駛室時才載入 [東京場景](js/tokyo-scene.js) 與 [插畫貼圖](art/tokyo/)。建築、植栽與地標位置經過美術取捨，並非實景測繪。載入失敗時仍可使用內建地景。
+[森町鐵道](https://train.sectools.tw/track/) 是 16 關的微縮鐵道解謎遊戲。從紅色火車拖曳鋪軌，經過數字月台接客，最後接到終點。點已鋪的格子可以退回。發車才開始計時，轉彎與過橋會增加時間。關卡採原創地形，在同一個瀏覽器保存各關路線、星等和最佳時間。支援觸控、滑鼠與鍵盤。方向鍵鋪軌、Backspace 復原、空白鍵發車或暫停。
+
 [夜班調度室](https://train.sectools.tw/dispatch/) 是獨立的俯視調度遊戲。在虛構的港都線按 1、2、3 切換道岔，將列車送到字母相同的車站。空白鍵控制發車，P 暫停全局。預設開局時載入 YouTube 的 Midnight Drift（SOUNDYXI，100 BPM），三種班次有不同班距。可切換至 Web Audio 內建配樂，依難度改變拍速。紀錄存於本機。測試請先啟動本機靜態站，再用安裝 Playwright 的環境執行 `node tools/test_dispatch.cjs http://127.0.0.1:8119`，網址依實際連接埠調整。
 
 3D 駕駛室視角的台灣與日本火車駕駛遊戲，比停車精準度、準點與遵守號誌速限。標題畫面可以選路線：
@@ -602,6 +604,12 @@ DJ 開啟時，電影自動鏡位及選車後的追蹤視角會在小節起拍�
 ## 台灣鐵路即時動態查詢
 
 [火車即時動態地圖](https://train.sectools.tw/live/)可查車次與站名。[台鐵即時動態](https://train.sectools.tw/live/tra/)依時刻表和可用的誤點回報推算位置。[高鐵即時動態](https://train.sectools.tw/live/thsr/)依時刻表估算位置，沒有逐班 GPS 定位。兩個查詢入口可直接搜尋車站，開啟地圖才讀取即時資料。
+
+## 森町鐵道的建置與測試
+
+- 修改 `tools/track_game.py` 後執行 `python3 -B tools/build_pages.py` 產生三語入口及網站地圖。關卡和時間規則在 `track/rules.js`，不需 TDX。
+- 執行 `node tools/test_track_rules.cjs` 驗證 16 關解法。用 `python3 -m http.server 8159 --bind 127.0.0.1` 啟動測試站，再以安裝 Playwright 和 Chrome 的環境執行 `node tools/test_track_ui.cjs`，涵蓋觸控與無 WebGL 備援。
+- 遊戲使用本機存放的 [Three.js r149 與 MIT 授權聲明](track/vendor/three.LICENSE.txt)。
 
 ## 授權 / License
 

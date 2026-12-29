@@ -16,6 +16,7 @@ import rail_pages
 import greetings
 import scenery_update
 import taiwan_trips
+import track_game
 import japan
 import japan_school
 import japan_collection
@@ -357,7 +358,8 @@ def nav_html(lang, route=None):
           'ja':['台鉄の遅延ランキング','経路と運賃','運行状況','車両図鑑','鉄道歴史館']}[lang]
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{label}</a></li>'
         for slug,label in zip(['live','dispatch','thanks','delays','live/route','status','trains','museum'],[*extra,*more]))
-    directories = [('trains/japan','日本列車圖鑑','Japanese train guide','日本の車両図鑑'),
+    directories = [('track','森町鐵道','Forest Rails','森町鉄道'),
+                   ('trains/japan','日本列車圖鑑','Japanese train guide','日本の車両図鑑'),
                    ('museum/japan','日本鐵道歷史館','Japan railway history','日本鉄道歴史館'),
                    ('live/tra','台鐵即時動態','TRA train tracker','台鉄の運行情報'),
                    ('live/thsr','高鐵即時動態','THSR train tracker','台湾高鉄の運行情報')]
@@ -679,6 +681,7 @@ def main():
     urls += greetings.generate(ROOT,SITE)
     urls += scenery_update.generate(ROOT,SITE)
     urls += taiwan_trips.generate(ROOT,SITE)
+    urls += track_game.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(

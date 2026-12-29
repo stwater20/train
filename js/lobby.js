@@ -29,6 +29,7 @@ const lobbyLabel={
   lines:L('選擇路線','Choose a route','路線を選択'),stops:L('停靠車站','Station stops','停車駅'),
 };
 const lobbyPaths={
+  track:'M9 3 5 21M15 3l4 18M6 6h12M5 11h14M3 17h18',
   signal:'M12 17v5m-4 0h8M8 6a4 4 0 0 1 8 0v7a4 4 0 1 1-8 0zM11 6h2m-2 6h2',
   staff:'M6 9 3 6l9-4 9 4-3 3H6Zm1 0v3a5 5 0 0 0 10 0V9M4 22v-1c0-2 2-3 4-3l4 4 4-4c2 0 4 1 4 3v1',
   handle:'M3 4h18M12 4v3m-5 3a2 2 0 0 1 2-3h6a2 2 0 0 1 2 3l-4 9a1.5 1.5 0 0 1-2 0z',
@@ -845,6 +846,7 @@ function showLobby(){
         <a href="${LANG_PATH[LANG]}museum/${japanRoute?'japan/':''}">${liIcon('station')}${L('鐵道歷史館','History','鉄道の歴史')}</a>
         <a href="${LANG_PATH[LANG]}cab/">${liIcon('diff')}${L('駕駛設備','Cab controls','運転台')}</a>
         <a href="${LANG_PATH[LANG]}etiquette/">${liIcon('handle')}${L('乘車禮儀','Etiquette','乗車マナー')}</a>
+        <a href="${LANG_PATH[LANG]}track/">${liIcon('track')}${L('森町鐵道','Forest Rails','森町鉄道')}</a>
         <a href="${LANG_PATH[LANG]}careers/">${liIcon('staff')}${L('鐵路職務','Careers','鉄道の仕事')}</a>
       </nav>
       <aside class="platform lobby-journal" aria-label="${L('旅行與更新','Trips and updates','旅行とお知らせ')}">

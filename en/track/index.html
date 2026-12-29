@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Forest Rails｜A railway puzzle game | SecTools.tw</title>
+<meta name="description" content="Lay tracks and bridges, collect passengers and reach the terminus on time. Play 16 railway puzzles in four miniature landscapes on mobile or desktop.">
+<meta name="theme-color" content="#153e39">
+<link rel="canonical" href="https://train.sectools.tw/en/track/"><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/track/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/track/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/track/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/track/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:title" content="Forest Rails｜A railway puzzle game | SecTools.tw"><meta property="og:description" content="Lay tracks and bridges, collect passengers and reach the terminus on time. Play 16 railway puzzles in four miniature landscapes on mobile or desktop.">
+<meta property="og:url" content="https://train.sectools.tw/en/track/"><meta property="og:type" content="website">
+<meta property="og:image" content="https://train.sectools.tw/og/track.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/track/game.css?v=1">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "VideoGame", "name": "Forest Rails", "url": "https://train.sectools.tw/en/track/", "description": "Lay tracks and bridges, collect passengers and reach the terminus on time. Play 16 railway puzzles in four miniature landscapes on mobile or desktop.", "inLanguage": "en", "image": "https://train.sectools.tw/og/track.jpg", "genre": "Puzzle", "gamePlatform": "Web browser", "isAccessibleForFree": true, "author": [{"@type": "Person", "name": "陳勝舢"}, {"@type": "Person", "name": "蔡宗霖"}]}]}</script>
+</head>
+<body>
+<header>
+<a class="brand" href="/en/" aria-label="Home"><img src="/icons/icon.svg" width="38" height="38" alt=""><h1>Forest Rails</h1></a>
+<nav><button id="levels"></button><button id="sound"></button><button id="help"></button>
+<select id="language" aria-label="Language"><option value="/track/" lang="zh-Hant">繁中</option><option value="/en/track/" lang="en" selected>English</option><option value="/ja/track/" lang="ja">日本語</option></select></nav>
+</header>
+<main>
+<div id="view"><div id="scene"></div><div id="markers"></div><div id="loading" role="status"><strong>Preparing your train</strong><noscript>Please enable JavaScript to play.</noscript></div>
+<div id="tools"><button id="undo"></button><button id="redo"></button><button id="clear"></button><button id="hint"></button></div>
+<div id="toast" role="status" hidden></div></div>
+<section id="ticket" aria-labelledby="title">
+<div class="heading"><div><small id="chapter"></small><h2 id="title"></h2></div><button id="stars"></button></div>
+<div id="stats"></div>
+<div id="time"><div><b id="clock"></b><span id="timeLabel"></span></div><div class="meter"><i></i></div></div>
+<p id="guide" role="status"></p>
+<div class="actions"><button id="speed"></button><button id="go" class="primary"></button></div>
+<footer><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=en" target="_blank" rel="noopener">SecTools.tw</a><span>FOREST RAILS</span></footer>
+</section>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<noscript>Lay tracks and bridges, collect passengers and reach the terminus on time. Play 16 railway puzzles in four miniature landscapes on mobile or desktop.</noscript>
+<script src="/track/vendor/three.r149.min.js"></script>
+<script src="/track/rules.js?v=1"></script><script src="/track/land.js?v=1"></script>
+<script src="/track/rail.js?v=1"></script><script src="/track/scene.js?v=1"></script>
+<script src="/track/game.js?v=1"></script>
+</body></html>

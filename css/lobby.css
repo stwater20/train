@@ -622,7 +622,7 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
 #guideLinks :is(a,button){display:flex;align-items:center;width:100%;text-align:left;min-height:42px;padding:6px 9px;line-height:1.35;border-radius:5px;font-size:15px;font-weight:600}
 .lobby .lobby-tools button{border-radius:50%}
 .lobby-tools button:hover{background:var(--selected)}
-.lobby .rail-pages{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding-block:5px}
+.lobby .rail-pages{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding-block:5px}
 .lobby .rail-pages a{border-radius:6px;padding:5px 4px;text-align:center;text-decoration:none;line-height:1.4;color:var(--subtle);min-height:44px;max-width:none}
 .lobby .rail-pages a:is(:hover,:focus-visible){color:var(--amber);background:var(--selected)}
 @media(max-width:1120px){
@@ -827,7 +827,6 @@ html[data-theme=light] body:not(.playing) .lobby .journey:not([data-env=night]) 
 @media(max-width:560px){
   .lobby .rail-pages{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px 0}
   .lobby .rail-pages a{grid-column:span 2;justify-content:flex-start}
-  .lobby .rail-pages a:nth-child(5){grid-column:2 / span 2}
   .lobby .rail-pages a{padding:10px 2px;min-width:0;overflow-wrap:anywhere;font-size:12.5px;gap:5px}
   .lobby .rail-pages .li-icon{width:21px;height:21px}
 }

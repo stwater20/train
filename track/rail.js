@@ -1,0 +1,330 @@
+// One grid unit per parcel. The centreline sampler is shared by rails and rolling stock.
+(() => {
+'use strict';
+window.makeRail = (T, group, level) => {
+  const steel = 0x32404a, brass = 0xffb735, red = 0xd53429, cream = 0xffefc7,
+    coal = 0x1f2a34, glass = 0x284758, ash = 0x667984;
+  const mat = new T.MeshStandardMaterial({vertexColors:true, roughness:.69});
+  const block = new T.BoxGeometry(), tube = new T.CylinderGeometry(1,1,1,12),
+    gem = new T.IcosahedronGeometry(1,0);
+  const transform = new T.Matrix4(), vec = new T.Vector3(), col = new T.Color();
+  // Merge rigid parts by motion, not by paint. One draw for the entire track.
+  function build() {
+    const v=[], normals=[], colors=[], idx=[];
+    function part(base, c, x,y,z, a,b,d, yaw,roll) {
+      const {position, normal}=base.attributes, offset=v.length/3;
+      transform.makeRotationFromEuler(new T.Euler(0,-yaw,roll,'YXZ'));
+      col.set(c);
+      if(T.ColorManagement.legacyMode)col.convertSRGBToLinear();
+      for(let i=0;i<position.count;i++){
+        vec.set(position.getX(i)*a,position.getY(i)*b,position.getZ(i)*d).applyMatrix4(transform);
+        v.push(vec.x+x,vec.y+y,vec.z+z);
+        vec.fromBufferAttribute(normal,i).applyMatrix4(transform);
+        normals.push(vec.x,vec.y,vec.z);
+        colors.push(col.r,col.g,col.b);
+      }
+      const index=base.index;
+      if(index) for(let j=0;j<index.count;j++)idx.push(index.array[j]+offset);
+      else for(let j=0;j<position.count;j++)idx.push(j+offset);
+    }
+    return {
+      box:(c,x,y,z,a,b,d,yaw=0,roll=0)=>part(block,c,x,y,z,a,b,d,yaw,roll),
+      cyl:(c,x,y,z,r,h,axis='y')=>part(tube,c,x,y,z,r,h,r,axis==='z'?Math.PI/2:0,axis==='y'?0:-Math.PI/2),
+      rock:(c,x,y,z,r)=>part(gem,c,x,y,z,r,r,r,0,0),
+      mesh(parent=group){
+        const geo=new T.BufferGeometry();
+        for(const [k,data] of [['position',v],['normal',normals],['color',colors]])geo.setAttribute(k,new T.Float32BufferAttribute(data,3));
+        geo.setIndex(idx);
+        const m=new T.Mesh(geo,mat);
+        m.receiveShadow=m.castShadow=true;
+        parent.add(m);
+        return m;
+      }
+    };
+  }
+
+  function vehicle(engine){
+    const b=build(), {box,cyl}=b;
+    // Local +X faces forward. Frame, buffer beams, bogies and motion gear.
+    box(coal,0,.146,0,.72,.081,.286);
+    for(const end of [-1,1]){
+      box(engine?0x97211b:steel,.348*end,.159,0,.046,.092,.38);
+      for(const side of [-1,1])cyl(coal,.38*end,.15,side*.113,.03,.04,'x');
+    }
+    for(const side of [-1,1]){
+      for(const x of (engine?[-.23,-.046,.175,.274]:[-.27,-.17,.17,.27])){
+        const r=engine&&x<0?.09:.055;
+        cyl(coal,x,.086+r,side*.134,r,.045,'z');
+        cyl(engine?0xa42720:ash,x,.086+r,side*.16,r*.79,.012,'z');
+        cyl(brass,x,.086+r,side*.17,r*.28,.017,'z');
+      }
+      if(engine)box(0xbfc3b8,-.071,.17,side*.184,.39,.026,.018);
+    }
+    box(engine?red:0x1b735f,0,.211,0,.734,.043,.383);
+    box(cream,0,.237,0,.74,.012,.387);
+    if(engine){
+      // Enamel boiler, smokebox, bell and flared stack.
+      cyl(red,.102,.346,0,.139,.425,'x');
+      for(const x of [-.056,.116,.235])cyl(brass,x,.346,0,.143,.018,'x');
+      cyl(coal,.304,.346,0,.144,.112,'x');
+      cyl(ash,.362,.346,0,.116,.009,'x');
+      cyl(steel,.37,.346,0,.096,.017,'x');
+      cyl(brass,.39,.348,0,.05,.033,'x');
+      cyl(cream,.407,.348,0,.039,.008,'x');
+      cyl(coal,.263,.532,0,.052,.173);
+      cyl(steel,.263,.607,0,.076,.052);
+      cyl(brass,.263,.64,0,.073,.016);
+      cyl(coal,.263,.65,0,.057,.012);
+      cyl(brass,.033,.497,0,.065,.073);
+      cyl(0xffd267,.033,.537,0,.053,.018);
+      for(const side of [-1,1]){
+        box(brass,.122,.381,side*.151,.37,.014,.013);
+        cyl(steel,.232,.211,side*.166,.044,.155,'x');
+      }
+      box(0xb1211c,-.226,.344,0,.27,.218,.365);
+      box(cream,-.226,.45,0,.271,.151,.369);
+      box(glass,-.226,.456,0,.196,.102,.373);
+      box(glass,-.226,.456,0,.274,.102,.263);
+      box(red,-.226,.456,0,.032,.11,.376);
+      box(brass,-.226,.317,0,.11,.054,.37);
+      // A red arched cab roof edged in dark green.
+      box(coal,-.226,.54,0,.325,.043,.429);
+      box(red,-.226,.572,0,.338,.037,.426);
+      box(0xec4635,-.226,.597,0,.33,.025,.31);
+      box(steel,-.239,.615,0,.121,.02,.153);
+      box(ash,-.239,.63,0,.102,.014,.129);
+    } else {
+      box(0x207766,0,.297,0,.688,.118,.365);
+      box(cream,0,.411,0,.688,.17,.365);
+      box(brass,0,.34,0,.689,.019,.369);
+      for(let i=-2;i<=2;i++){
+        box(glass,i*.13,.42,0,.101,.101,.371);
+        box(0x689f9f,i*.13,.452,0,.097,.018,.374);
+      }
+      box(glass,0,.418,0,.691,.101,.189);
+      box(0x194c48,0,.504,0,.747,.044,.41);
+      box(0xeee2c9,0,.543,0,.741,.039,.39);
+      box(cream,0,.568,0,.735,.021,.288);
+      for(const x of [-.2,0,.2])box(ash,x,.593,0,.083,.028,.114);
+      for(const s of [-1,1])cyl(red,-.353,.302,s*.124,.018,.031,'x');
+    }
+    return b.mesh();
+  }
+
+  function person(i){
+    const b=build(),{box,cyl}=b;
+    const coat=[0x2168aa,0xf48b28,0x9e456a][i];
+    for(const s of [-1,1])box(coal,s*.023,.032,0,.03,.064,.049);
+    box(coat,0,.097,0,.095,.097,.072);
+    box(0xffcf9a,0,.173,0,.091,.083,.084);
+    box(0x633d2a,0,.202,0,.1,.03,.093);
+    cyl(i===1?cream:brass,0,.231,0,.056,.042);
+    box(i===1?cream:brass,0,.216,.019,.114,.012,.113);
+    for(const s of [-1,1]){
+      box(coat,s*.055,.114,0,.029,.049,.048);
+      box(0xffcf9a,s*.055,.084,0,.031,.031,.044);
+    }
+    return b.mesh();
+  }
+
+  function station(kind,x,z){
+    const b=build(),{box,cyl}=b;
+    const depot=kind==='S'||kind==='F', paint=kind==='F'?0xcf3328:kind==='S'?0x188068:0x266daa;
+    box(0x746553,0,.049,0,.8,.098,.188);
+    box(0xe6d5ac,0,.11,0,.825,.03,.207);
+    box(0xffb633,0,.13,.077,.81,.011,.026);
+    for(let n=0;n<7;n++)box(cream,n*.12-.36,.132,.075,.058,.011,.014);
+    const post=depot?-.29:-.328;
+    cyl(steel,post,.32,-.022,.024,.412);
+    cyl(coal,post,.177,-.022,.046,.115);
+    if(depot){
+      box(paint,post+.119,.46,-.022,.244,.126,.019);
+      for(let i=0;i<4;i++)for(let j=0;j<2;j++)
+        if(kind==='F'?(i+j)%2:!j)box(cream,post+.03+i*.059,.431+j*.058,-.022,.06,.058,.023);
+      cyl(brass,post,.55,-.022,.033,.05);
+      // A baggage trolley and travelling trunks.
+      box(0x7c472b,.255,.18,-.005,.181,.108,.115);
+      box(0xca8342,.255,.244,-.005,.163,.056,.109);
+      for(const n of [.212,.296])box(brass,n,.207,-.005,.012,.165,.118);
+    } else {
+      cyl(cream,post,.468,-.022,.081,.028,'z');
+      cyl(paint,post,.468,-.022,.064,.033,'z');
+      box(cream,post,.47,-.022,.081,.016,.037);
+    }
+    const mesh=b.mesh(), people=[];
+    for(let i=0;i<Number(kind);i++)people.push(person(i));
+    return {x,z,mesh,people,index:-1};
+  }
+  const stops=[];
+  level.rows.forEach((row,z)=>Array.from(row).forEach((c,x)=>{
+    if('SF123'.includes(c))stops.push(station(c,x,z));
+  }));
+
+  // Rounded corners with constant speed along each arc. Distance values are in tiles.
+  const radius=.46, turnCost=radius*(Math.PI/2-2);
+  let segments=[], trackMesh;
+  function at(d){
+    let i=0;
+    while(i+1<segments.length && d>segments[i].pre+.5+segments[i].loss)i++;
+    const {x,z,ax,az,bx,bz,pre,loss}=segments[i];
+    const e=d-pre;
+    if(loss===0||e<=-radius)return {x:x+ax*e,z:z+az*e,dx:ax,dz:az};
+    if(e>=radius+loss)return {x:x+bx*(e-loss),z:z+bz*(e-loss),dx:bx,dz:bz};
+    const angle=1+e/radius, s=Math.sin(angle), c=Math.cos(angle);
+    return {x:x+radius*(ax*(s-1)+bx*(1-c)),z:z+radius*(az*(s-1)+bz*(1-c)),
+      dx:ax*c+bx*s,dz:az*c+bz*s};
+  }
+  function drawTile(b,segment){
+    const {box}=b,{x,z,pre,loss}=segment, bridge=level.rows[z][x]==='~';
+    const start=pre-.5, span=1+loss, count=loss?8:1;
+    // Sweep separate caps and rail webs along both sides of the curved centreline.
+    for(let j=0;j<count;j++){
+      const a=at(start+span*j/count), q=at(start+span*(j+1)/count);
+      const beam=(offset,y,height,width,c)=>{
+        const x1=a.x-a.dz*offset,z1=a.z+a.dx*offset,x2=q.x-q.dz*offset,z2=q.z+q.dx*offset;
+        box(c,(x1+x2)/2,y,(z1+z2)/2,Math.hypot(x2-x1,z2-z1)+.006,height,width,Math.atan2(z2-z1,x2-x1));
+      };
+      if(!bridge)beam(0,.011,.021,.435,0x948a73);
+      for(const side of [-1,1]){
+        beam(side*.123,.061,.038,.035,steel);
+        beam(side*.123,.084,.012,.03,0xd1d8d4);
+        if(bridge){
+          beam(side*.208,-.052,.123,.049,0x344e4f);
+          beam(side*.244,.146,.032,.033,0xc24529);
+        }
+      }
+    }
+    const ties=loss?4:6;
+    for(let j=0;j<ties;j++){
+      const p=at(start+(j+.5)*span/ties), yaw=Math.atan2(p.dz,p.dx);
+      box(j%2?0x6d4935:0x785139,p.x,.033,p.z,bridge?.139:.085,.036,bridge?.51:.377,yaw);
+      if(bridge&&(j===0||j===ties-1||j===2))for(const side of [-1,1]){
+        box(0x953322,p.x-side*.244*p.dz,.069,p.z+side*.244*p.dx,.032,.177,.033,yaw);
+      }
+    }
+    if(bridge){
+      const p=at(start+span*.5), yaw=Math.atan2(p.dz,p.dx);
+      box(0x817d6a,p.x,-.151,p.z,.198,.214,.41,yaw);
+      box(0xb8ad93,p.x,-.077,p.z,.24,.083,.534,yaw);
+    }
+  }
+
+  function placePlatform(stop){
+    const {x,z,mesh}=stop;
+    stop.index=segments.findIndex(e=>e.x===x&&e.z===z);
+    stop.arrival=null;
+    const segment=segments[stop.index];
+    // Keep the platform on the outside of a bend, within its parcel.
+    let tx=1, tz=0, dist=.349;
+    if(segment){
+      const {ax,az,bx,bz,loss}=segment;
+      if(loss){
+        const side=(ax*bz-az*bx)*Math.SQRT1_2;
+        tx=(ax+bx)*side; tz=(az+bz)*side;
+        dist=.173;
+      } else if(az){tx=0;tz=-1;}
+    }
+    mesh.position.set(x+tz*dist,0,z-tx*dist);
+    mesh.rotation.y=-Math.atan2(tz,tx);
+    mesh.updateMatrix();
+    for(const p of stop.people)p.rotation.y=mesh.rotation.y;
+  }
+  function track(path){
+    if(!path.length)return;
+    let pre=0;
+    const b=build();
+    segments=path.map(([x,z],i)=>{
+      const last=path[i-1],next=path[i+1];
+      const ax=last?x-last[0]:next?next[0]-x:1;
+      const az=last?z-last[1]:next?next[1]-z:0;
+      const bx=next?next[0]-x:ax, bz=next?next[1]-z:az;
+      const loss=(ax*bz-az*bx)?turnCost:0;
+      const segment={x,z,ax,az,bx,bz,pre,loss,mid:pre+loss/2};
+      pre+=1+loss;
+      return segment;
+    });
+    if(trackMesh){
+      group.remove(trackMesh);
+      trackMesh.geometry.dispose();
+    }
+    for(const tile of segments)drawTile(b,tile);
+    trackMesh=b.mesh();
+    for(const stop of stops)placePlatform(stop);
+  }
+
+  const loco=vehicle(true),coach=vehicle(false);
+  const drawbar=new T.Mesh(block,new T.MeshStandardMaterial({color:steel}));
+  group.add(drawbar);
+  const steam=Array.from({length:5},(_,i)=>{
+    const b=build();
+    b.rock(i%2?0xfff7e7:0xebece6,0,0,0,1);
+    const puff=b.mesh();
+    puff.castShadow=puff.receiveShadow=false;
+    return puff;
+  });
+  function pose(mesh,distance){
+    const a=at(distance-.205), b=at(distance+.205);
+    mesh.position.set((a.x+b.x)/2,0,(a.z+b.z)/2);
+    mesh.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);
+  }
+  const clamp=t=>Math.min(1,Math.max(0,t));
+  function update(state,seconds){
+    if(!segments.length)return;
+    const {picked=[],progress=0,phase,stopped}=state;
+    const u=Math.min(segments.length-1,Math.max(progress,0));
+    const i=Math.floor(u), now=segments[i].mid, later=segments[i+1]?.mid??now;
+    const distance=now+(u-i)*(later-now);
+    pose(loco,distance);
+    // The carriage rolls out of the start parcel as the steam engine departs.
+    drawbar.visible=coach.visible=distance>.35;
+    if(coach.visible){
+      const length=clamp((distance-.35)/.5);
+      coach.scale.x=length;
+      const trailing=distance-.45-length*.41;
+      pose(coach,trailing);
+      // Increase clearance on the inside of hairpins. The pivoting drawbar
+      // follows the end beams even when both cars occupy different curves.
+      const clearance=(1-Math.cos(coach.rotation.y-loco.rotation.y))*.34;
+      if(clearance>0)pose(coach,trailing-Math.min(clearance,Math.max(trailing,0)));
+      const x=loco.position.x-.34*Math.cos(loco.rotation.y);
+      const z=loco.position.z+.34*Math.sin(loco.rotation.y);
+      const dx=coach.position.x+.34*length*Math.cos(coach.rotation.y)-x;
+      const dz=coach.position.z-.34*length*Math.sin(coach.rotation.y)-z;
+      drawbar.position.set(x+dx*.5,.153,z+dz*.5);
+      drawbar.rotation.y=-Math.atan2(dz,dx);
+      drawbar.scale.set(Math.hypot(dx,dz),.047,.062);
+    }
+    const running=phase==='run'&&!stopped;
+    for(let k=0;k<steam.length;k++){
+      const puff=steam[k], t=(seconds*1.23+k/steam.length)%1;
+      const r=(.038+.074*t)*Math.min(1,3.6*(1-t));
+      const retreat=.26-t*(running?.63:.25);
+      puff.position.set(loco.position.x+Math.cos(loco.rotation.y)*retreat+.045*t,
+        .658+.54*t,loco.position.z-Math.sin(loco.rotation.y)*retreat-.12*t*t);
+      puff.rotation.z=2*t+k;
+      puff.scale.setScalar(r);
+    }
+
+    for(const stop of stops){
+      if(!stop.people.length)continue;
+      const boarding=phase==='run'&&stopped&&stop.index===progress;
+      if(boarding)stop.arrival??=seconds;
+      else stop.arrival=null;
+      const gone=picked.includes(stop.index);
+      stop.people.forEach((p,n)=>{
+        const walk=boarding?clamp((seconds-stop.arrival-.14*n)/.53):0;
+        p.visible=!gone&&walk<1;
+        if(!p.visible)return;
+        const along=.066+.172*(n-(stop.people.length-1)/2);
+        p.position.set(along,.136+.01*Math.sin(3*seconds+n),.007).applyMatrix4(stop.mesh.matrix);
+        if(walk){
+          p.position.lerp(loco.position,walk);
+          p.position.y+=.245*Math.sin(walk*Math.PI);
+        }
+        p.scale.setScalar(1-walk*.57);
+      });
+    }
+  }
+  return {track,update};
+};
+})();
