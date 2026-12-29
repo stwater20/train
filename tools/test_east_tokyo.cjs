@@ -23,8 +23,8 @@ if(shots)mkdirSync(shots,{recursive:true});
       return r.abort();
     });
     for(const [route,views] of Object.entries({
-      yamanote:[[1740,1,38,'akihabara-sobu'],[3623,2,34,'ueno-park'],[5756,1,115,'nippori-shimogoinden']],
-      chuo:[[2064,1,38,'kanda-steel'],[2268,7,15,'kanda-metro'],[9447,1,197,'yoyogi-tower']],
+      yamanote:[[1740,1,38,'akihabara-sobu'],[3188,2,40,'ameyoko-centre'],[3623,2,34,'ueno-park'],[5756,1,115,'nippori-shimogoinden']],
+      chuo:[[2064,1,38,'kanda-steel'],[2268,7,15,'kanda-metro'],[5517,3,260,'ichigaya-ponds'],[9447,1,197,'yoyogi-tower']],
       keiyo:[[812,1,8,'arakawa-langer'],[2888,0,20,'maihama-gateway']]
     })){
       await page.goto(base+'/'+route+'/',{waitUntil:'domcontentloaded'});
@@ -70,6 +70,7 @@ if(shots)mkdirSync(shots,{recursive:true});
             group.traverse(m=>{
               if(m.isInstancedMesh){
                 if(!m.instanceMatrix.array.every(Number.isFinite))throw Error('Invalid geometry '+name);
+                if(m.instanceMatrix.array.some(v=>Math.abs(v)>500))throw Error('Oversized landmark '+name);
                 // The subway portal is directly below the JR tracks.
                 if(name==='kanda-metro'&&m.parent===group){
                   const a=m.instanceMatrix.array;

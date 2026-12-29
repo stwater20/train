@@ -8,8 +8,9 @@ export async function prepare({skyURL}={}){
     await image.decode();
     images[name]=image;
   });
-  if(JR_CITY||KY)tasks.push(import('./east-tokyo.js?v=2026122914').then(m=>images.east=m.eastTokyo));
-  if(HANEDA||BULLET)tasks.push(import('./south-tokyo.js?v=2026122914').then(m=>images.south=m));
+  if(JR_CITY||KY)tasks.push(import('./east-tokyo.js?v=2026122922').then(m=>images.east=m.eastTokyo));
+  if(JR_CITY)tasks.push(import('./tokyo-centre.js?v=2026122922').then(m=>images.centre=m));
+  if(HANEDA||BULLET)tasks.push(import('./south-tokyo.js?v=2026122922').then(m=>images.south=m));
   await Promise.all(tasks);
   return options=>build(images,options);
 }
@@ -45,11 +46,11 @@ const cityVertex=`
     vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);
     vec4 v=viewMatrix*w;
     st=uv;
-    n=normalize(mat3(instanceMatrix)*normal);
+    n=normalize(mat3(modelMatrix*instanceMatrix)*normal);
     view=cameraPosition-w.xyz;
     tint=instanceColor;
     depth=-v.z;
-    seed=fract(dot(instanceMatrix[3].xz,vec2(.08371,.07389))+abs(normal.x)*.36);
+    seed=fract(dot((modelMatrix*instanceMatrix[3]).xz,vec2(.08371,.07389))+abs(normal.x)*.36);
     float variant=floor(seed*4.);
     corner=vec2(mod(variant,2.),floor(variant*.5));
     float width=abs(normal.x)>.5 ? length(instanceMatrix[2].xyz):length(instanceMatrix[0].xyz);
@@ -69,7 +70,12 @@ const cityFragment=palette+`
   uniform float office;
   void main(){
     vec2 uv=(corner+.01+.98*fract(tile))*.5;
-    vec3 albedo=texture2D(walls,uv).rgb;
+    // Keep the mip level continuous across the repeated floors.
+    #if __VERSION__ >= 300
+      vec3 albedo=textureGrad(walls,uv,dFdx(tile)*.49,dFdy(tile)*.49).rgb;
+    #else
+      vec3 albedo=texture2D(walls,uv).rgb;
+    #endif
     float glass=smoothstep(.05,.27,albedo.b-albedo.r);
     vec3 eye=normalize(view);
     float facing=max(0.,dot(eye,n));
@@ -165,19 +171,55 @@ const skyFragment=palette+`
 const riverFragment=palette+`
   varying vec2 st;
   varying float depth;
+  float wavelets(vec2 p,float t){
+    // Narrow ripples across the view. Distort their crests along the
+    // bank, and fade the short wavelengths in the distance.
+    float phase=1.7*sin(p.y*3.1-t*.6)+sin(5.4*p.y+.3*p.x+t);
+    float fine=sin(17.*p.x+phase+t*1.7)*sin(9.3*p.x+3.7*p.y-t);
+    return .32*sin(5.3*p.x+phase+t)+.41*sin(2.1*p.x+1.1*p.y-t*.85)
+      +.4*fine*(1.-smoothstep(30.,102.,depth));
+  }
+  // The Nihonbashi River crosses the line beneath the expressway. Small
+  // ripples break up reflections of the deck, sky and footbridge lights.
+  vec3 canalColour(vec2 p,float t){
+    float ripple=wavelets(p,t);
+    float bank=abs(p.y+ripple);
+    float shade=1.-smoothstep(8.,14.,bank);
+    float foot=abs(p.x+28.+ripple);
+    float piers=smoothstep(.37,.58,cos((abs(p.x)-44.+ripple)*.146));
+    vec3 water=mix(vec3(.13,.32,.33),vec3(.38,.58,.63),.5+ripple*.45);
+    water=mix(water,vec3(.25,.39,.34),smoothstep(16.,26.,bank));
+    water*=.94-.44*shade-.16*piers-.17*(1.-smoothstep(3.,5.,foot));
+    water*=1.-.57*smoothstep(75.,116.,abs(p.x));
+    float handrail=1.-smoothstep(.04,.57,abs(foot-3.75));
+    float promenade=(1.-smoothstep(0.,3.,abs(bank-24.)))*smoothstep(.05,.67,sin(p.x*1.1+ripple*2.));
+    return lightFor(water)+vec3(.93,.64,.33)*max(dark,.6*evening)*
+      (.33*handrail+.27*promenade+.08*ripple)*(1.+ripple);
+  }
   void main(){
     float t=clockSec;
-    vec2 p=vec2(st.x*6.,st.y*.64);
-    float waves=sin(8.*p.x+2.*sin(p.y+t*.67)+t*1.18)+.8*sin(p.y*4.+t*1.7+sin(p.x*11.));
+    if(st.y<0.){
+      gl_FragColor=paint(haze(canalColour(st+vec2(0.,27.),t),depth));
+      #include <encodings_fragment>
+      return;
+    }
+    vec2 p=vec2(st.x*(st.y>4300.?63.:37.),st.y*.64);
+    float waves=wavelets(p,t);
     float run=p.y+waves*.33;
     float edge=st.x+.019*waves;
     float farBank=smoothstep(.55+.034*sin(run),1.,edge);
     float ripple=hash(floor(p*vec2(7.5,5.)))*.035;
-    vec3 water=mix(vec3(.11,.39,.45),vec3(.57,.79,.88),.42+waves*.11);
+    vec3 water=mix(vec3(.11,.27,.26),vec3(.54,.69,.74),.37+waves*.19);
     vec3 reflected=mix(vec3(.13,.36,.32),vec3(.81,.57,.6),
       step(4300.,st.y)*smoothstep(-.48,.48,sin(run*.47)+.47*sin(run*1.63)));
     water=mix(water,reflected,farBank);
-    water+=ripple+.27*smoothstep(1.55,1.8,waves);
+    water+=ripple+.21*smoothstep(.84,1.12,waves);
+    // Shade below the fishing platforms with a soft penumbra. This is
+    // anchored to the spacing of the jetties rather than the camera.
+    if(st.y>5474.&&st.y<5550.){
+      float jetty=abs(mod(st.y-5479.+6.6+waves*.38,13.2)-6.6);
+      water*=1.-.4*(1.-smoothstep(.7,2.6,jetty))*smoothstep(9.,13.,p.x)*(1.-smoothstep(54.,58.,p.x));
+    }
     water*=.7+.3*smoothstep(.0,.23,edge)-.35*smoothstep(.86,.99,edge);
     // Short broken reflections below the promenade lamps. Anchor their
     // spacing to the bank rather than letting highlights move with the cab.
@@ -616,11 +658,15 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
 
   // Keep the view from the elevated lines open toward Shiba and Sumida.
   function heightAt(s,x,h){
+    // A closer wall through Kanda should read as narrow low and mid-rise
+    // buildings. Keep the large skyline one or two blocks further away.
+    if((loop||chuo)&&s>920&&s<1560&&Math.abs(x)<70)
+      return Math.min(h,11+Math.floor(6*rnd(s+x))*3.55);
     if(x>0&&(BULLET&&s>2490&&s<3990||loop&&s>1390&&s<3010)){
       const terrace=8+x*.082+3.5*rnd(s+x);
       return Math.min(h,terrace);
     }
-    if(chuo&&x>0&&s>1990&&s<6280)return Math.min(h,12+.18*x+rnd(s)*16);
+    if(chuo&&x>0&&s>1990&&s<6280)return Math.min(h,11+.105*x+rnd(s)*11);
     return h;
   }
 
@@ -780,10 +826,10 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
   function paving(){
     return tex(512,512,(ctx,w,h)=>{
       ctx.fillStyle='#8c8e89';ctx.fillRect(0,0,w,h);
-      for(let i=0;i<16;i++)for(let j=0;j<16;j++){
-        const k=i*16+j,r=rnd(k);
-        ctx.fillStyle=['#9e9e95','#93958e','#a3a194','#828883'][Math.floor(r*4)];
-        ctx.fillRect(i*32+.7,j*32+.7,31.3,31.3);
+      for(let i=0;i<64;i++)for(let j=0;j<64;j++){
+        const k=i*64+j,r=rnd(k);
+        ctx.fillStyle=['#808686','#848b8a','#8c8f8b','#838686'][Math.floor(r*4)];
+        ctx.fillRect(i*8,j*8,7.87,7.87);
       }
       for(let i=0;i<11500;i++){
         ctx.fillStyle=i%2?'#5955532f':'#cfc9c541';
@@ -793,14 +839,15 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
   }
   const cross=loop?[1930,3920,4920]:chuo?[2350,2810,4360,5570,7020,9820]:[];
   function reserved(s,x,width,depth){
+    if(images.centre&&s<938&&(Math.abs(x)<133||Math.abs(s-images.centre.canal)<40))return true;
     if(chuo&&x>0&&s>9030&&s<9699&&x<130)return true;
     if(loop&&Math.abs(s-1930)<19&&Math.abs(x)<58)return true;
     const near=Math.abs(x)-width*.5-1.3;
-    if(BULLET&&images.south.reserved(s,x,near,depth))return true;
+    if((BULLET||HANEDA)&&images.south.reserved(s,x,near,depth))return true;
     if(near<55&&cross.some(c=>Math.abs(s-c)<depth*.5+8))return true;
     // Separate JR track pairs and the raised walkways on their outer edge.
     if(chuo&&x>0&&s<1540&&near<30||BULLET&&x>0&&near<38)return true;
-    if(loop&&x<0&&s>2830&&s<3500&&near<19)return true;
+    if(loop&&x<0&&s>2830&&s<3500&&near<(s>3070&&s<3360?31:19))return true;
     if(yards.some(p=>Math.abs(s-p.s)<depth*.5+9&&Math.abs(x-p.x)<width*.5+5.3))return true;
     return avenues.some(lane=>s+depth*.5>lane.a&&s-depth*.5<lane.b&&
       Math.abs(x-lane.x)<(width+lane.width)*.5+2.1);
@@ -830,14 +877,43 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     return asphalt=new T.MeshLambertMaterial({map});
   }
   const pavement=color(0xb3ada0),pools=[];
+  // Ease the service roads up to the two short spans over Nihonbashi.
+  // Vehicles, kerbs and pavement all use the same longitudinal profile.
+  const rise=s=>images.centre?2.61*(1-smooth(27,92,Math.abs(s-images.centre.canal))):0;
   function street(a,b,x,width,box,lamp){
     const y=HANEDA?-12:-8,half=width*.5;
     avenues.push({a,b,x,width,y});
-    ribbon(a,b,4,[[x-half,y+.12],[x+half,y+.12]],roadPaint(),{u:1/width,v:1/47});
+    function deck(profile,mat,options){
+      const centre=images.centre?.canal;
+      if(!centre||a>=centre+92||b<=centre-92)return ribbon(a,b,4,profile,mat,options);
+      // Long ribbons are automatically split into culled chunks. Only the
+      // short, graded section needs an editable mesh.
+      const start=Math.max(a,centre-92),end=Math.min(b,centre+92);
+      if(a<start)ribbon(a,start,4,profile,mat,options);
+      if(end<b)ribbon(end,b,4,profile,mat,options);
+      const mesh=ribbon(start,end,3,profile,mat,options);
+      const {position,uv}=mesh.geometry.attributes;
+      for(let i=0;i<position.count;i++){
+        const s=uv.getY(i)/(options?.v||1);
+        position.setY(i,position.getY(i)+rise(s));
+      }
+      mesh.geometry.computeVertexNormals();
+    }
+    deck([[x-half,y+.12],[x+half,y+.12]],roadPaint(),{u:1/width,v:1/47});
     for(const side of [-1,1]){
       const curb=x+side*half;
-      ribbon(a,b,4,[[curb,y+.05],[curb,y+.29],[curb+side*1.51,y+.29],[curb+side*1.51,y-.11]],pavement);
+      deck([[curb,y+.05],[curb,y+.29],[curb+side*1.51,y+.29],[curb+side*1.51,y-.11]],pavement);
       for(let s=a+4;s<b-1;s+=8){
+        const lift=rise(s);
+        if(lift>0){
+          if(lift>2.4){
+            const edge=curb+side*1.41;
+            box(s,edge,y+lift-.33,.48,1.11,8.16,0x53646a);
+            box(s,edge,y+lift+.78,.12,1.09,.12,0x48585c);
+            box(s,edge,y+lift+1.31,.12,.12,8.16,0x87989b);
+          }
+          continue;
+        }
         box(s,curb+side*.09,y+.31,.19,.056,7.92,0xd2cbbb);
         if((s-a-4)%24!==0)continue;
         const post=curb+side*.52;
@@ -903,6 +979,22 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     }
     moveTraffic=(pos,t)=>{
       cars.count=bulbs.count=0;
+      if(images.centre&&Math.abs(pos-images.centre.canal)<405){
+        const f=fr(images.centre.canal);
+        for(const d of [-1,1])for(let lane=0;lane<2;lane++){
+          const forward=d*(3.1+lane*4.17);
+          for(let i=0;i<6;i++){
+            const seed=73*d+i*39+lane*5;
+            const x=d*((60*i+40*rnd(seed)+(18-lane*3)*t)%360-180);
+            dummy.position.set(f.x+f.rx*x+f.dx*forward,f.y+12.91,f.z+f.rz*x+f.dz*forward);
+            dummy.rotation.set(0,-f.th-d*Math.PI/2,0);
+            dummy.scale.set(1,rnd(seed+4)>.79?1.32:1,1);
+            dummy.updateMatrix();
+            draw(cars,body,paints[Math.floor(rnd(seed+31)*paints.length)]);
+            draw(bulbs,lamps);
+          }
+        }
+      }
       for(const {a,b,x,width,y} of avenues){
         if(pos<a-325||pos>b+325)continue;
         const len=b-a-8,amount=Math.max(1,Math.floor(len/54));
@@ -913,8 +1005,8 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
             const s=d>0?a+4+offset:b-4-offset;
             if(Math.abs(s-pos)>325||cars.count>=cars.instanceMatrix.count)continue;
             const f=fr(s),lat=x-d*width*.24;
-            dummy.position.set(f.x+lat*f.rx,y+.13+f.y,f.z+lat*f.rz);
-            dummy.rotation.set(0,-f.th+(d>0?0:Math.PI),0);
+            dummy.position.set(f.x+lat*f.rx,y+.13+f.y+rise(s),f.z+lat*f.rz);
+            dummy.rotation.set(d*(rise(s+1)-rise(s-1))*.5,-f.th+(d>0?0:Math.PI),0,'YXZ');
             dummy.scale.set(1,rnd(k+3)>.7?1.23:1,.91+rnd(k-9)*.23);
             dummy.updateMatrix();
             draw(cars,body,paints[Math.floor(rnd(k+1)*paints.length)]);
@@ -928,6 +1020,8 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     };
   }
   function cityscape(a,b,box,lamp,atStation,batch){
+    const canal=images.centre?.canal;
+    if(images.centre)images.centre.marunouchi({T,anchored,facades,tree,lightAtNight,water,tex});
     // Left side of each viaduct. End the Kamata road before the grade
     // changes and keep Ueno Park and the riverside cut free of traffic.
     if(loop){
@@ -956,6 +1050,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       ribbon(a,hi,4,[[x-d*.60,-1.46],[x-d*.63,-1.17]],color(0x415463));
     }
     for(let s=a+9;s<hi;s+=19){
+      if(images.centre&&Math.abs(s-canal)<25)continue;
       const y=HANEDA?-12-elevAt(s):-8;
       if(y>-1.7)continue;
       box(s,2.5,-1.61,12.38,.91,2.76,0x697373);
@@ -995,6 +1090,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       viaduct(a,end,1,box);
       street(a,end,12.9,BULLET?7.54:8.48,box,lamp);
       for(let s=10;s<end;s+=13){
+        if(images.centre&&Math.abs(s-canal)<29)continue;
         if(atStation(s)||islSpread(s)>.02||rnd(s+4)>.69)continue;
         tree(s,BULLET?16.42:17.35,-7.83,7.45+5.3*rnd(s),s+8);
       }
@@ -1036,7 +1132,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
 
   function alongLine(a,b,box,lamp,atStation,batch){
     cityscape(a,b,box,lamp,atStation,batch);
-    if(images.south)south=images.south.buildSouth({T,anchored,framework,tex,tree,box,lamp,batch,lightAtNight});
+    if(images.south)south=images.south.buildSouth({T,anchored,framework,tex,tree,box,lamp,batch,lightAtNight,facades});
     const posts=[],braces=[];
     // Alternate overhead anchor points and support the contact wires over both lines.
     for(let s=Math.ceil(a/42)*42;s<b;s+=42){
@@ -1091,6 +1187,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
 
     // Trees break up the foreground without obstructing the adjacent tracks.
     for(let s=10;s<END;s+=10){
+      if(images.centre&&Math.abs(s-images.centre.canal)<29)continue;
       if(atStation(s)||airportTunnel(s))continue;
       if(HANEDA){
         if(s<1450||s>2200&&s<2690)tree(s,11+rnd(s)*8,-12-elevAt(s),8+rnd(s+14)*6,s);
@@ -1099,7 +1196,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
         // Keep the full crown outside the parapet and clear of the trains.
         if(garden||rnd(s)>.68)tree(s,garden?-15.4-rnd(s)*2:-16.3,-7.89,(garden?10:8)+rnd(s+15)*5,s);
       }else if(chuo&&((s>1990&&s<3610)||(s>4350&&s<6280))){
-        if((s<2230||s>2310)&&rnd(s)>.4)tree(s,9.8,-2,3.6+rnd(s+3)*2.9,s,s>4350&&rnd(s+15)>.2);
+        if((s<2230||s>2310)&&(s<5390||s>5570)&&rnd(s)>.4)tree(s,9.8,-2,3.6+rnd(s+3)*2.9,s,s>4350&&rnd(s+15)>.2);
       }else if(loop&&s>1540&&s<2140){
         if(rnd(s)>.55)tree(s,-11.36,-7.8,8+rnd(s+7)*3,s);
       }else if(loop&&s>3490&&s<5120){
@@ -1112,6 +1209,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
 
   // Recessed service walkways, panel joints and translucent wind shields.
   function edge(s,x,d,box){
+    if(HANEDA&&Math.abs(s-2632)<=6)return;
     const shield=BULLET;
     if(HANEDA&&s>30&&s<1170){
       box(s,x,.49,.26,1.4,4.14,0xe5e5dc);

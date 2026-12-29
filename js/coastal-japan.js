@@ -1,13 +1,13 @@
 /* 湘南海岸、東京灣與北品川。所有近景依軌道里程建立，沿用行車與相機座標。 */
 import {kasaiWheel,kasaiGarden,regatta} from './bay-landmarks.js?v=2026122901';
-import {prepare as loadCity} from './tokyo-scene.js?v=2026122914';
+import {prepare as loadCity} from './tokyo-scene.js?v=2026122922';
 import {skyFragment,weatherGLSL,tracksidePlants,paintBallast} from './hualien.js?v=2026122903';
 
 export async function prepare(){
   const city=loadCity({skyURL:JP?new URL('../art/hualien/sky.webp',import.meta.url):undefined});
   const verge=JP?new Image():null;
   if(verge)verge.src=new URL('../art/hualien/verge.webp',import.meta.url);
-  const [create,district]=await Promise.all([city,KY?import('./keiyo-water.js?v=2026122914'):JP?import('./koshigoe.js?v=2026122913'):import('./shinagawa.js?v=2026122914'),verge?.decode()]);
+  const [create,district]=await Promise.all([city,KY?import('./keiyo-water.js?v=2026122922'):JP?import('./koshigoe.js?v=2026122913'):import('./shinagawa.js?v=2026122922'),verge?.decode()]);
   return context=>build(context,create(context),verge,district);
 }
 
@@ -25,6 +25,9 @@ const waterVertex=`
 const waterFragment=weatherGLSL+`
   varying vec3 point;
   varying vec2 st;
+  #ifdef MEGURO
+    uniform vec4 meguro;
+  #endif
   void main(){
     vec3 eye=point-cameraPosition;
     float dist=length(eye);
@@ -41,10 +44,31 @@ const waterFragment=weatherGLSL+`
     #ifdef BAY
       c=mix(vec3(.17,.38,.47),vec3(.45,.7,.77),wave*.46+.36);
     #endif
+    #ifdef MEGURO
+      // Keep the reflection aligned with the footbridge as the train passes.
+      vec2 delta=p-meguro.xy;
+      float along=-dot(delta,meguro.zw);
+      float edge=13.-abs(dot(delta,vec2(meguro.w,-meguro.z)));
+      float capillary=valueNoise(p*vec2(4.1,2.83)+swell+vec2(.68,-.38)*t);
+      float fleck=(glint-.5)*1.5+(capillary-.5)*3.2;
+      float bridge=abs(along-69.+fleck);
+      float reach=smoothstep(-.1,.8,edge)*(1.-smoothstep(128.,144.,along))*smoothstep(6.,12.,along);
+      float canopy=smoothstep(1.,7.,edge+fleck);
+      c=mix(vec3(.11,.19,.147),vec3(.41,.48,.53),.33+capillary*.28+wave*.18);
+      c*=.61+.39*canopy;
+      c*=1.-reach*.43*(1.-smoothstep(1.6,4.8,bridge));
+      c=mix(c,vec3(.56,.146,.09),.44*reach*(1.-smoothstep(.25,2.,abs(bridge-2.4))));
+      flash=smoothstep(.72,.94,capillary+.14*wave)*.71*(1.-rain);
+    #endif
     c+=vec3(.14,.21,.23)*(wave-.4)*(.45+fade);
     c=mix(lightAt(c),air,smoothstep(.12,.99,dist/1950.)*.86);
     c+=mix(vec3(.66,.86,.97),vec3(1.,.62,.32),sunset)*
         (flash*(.27+.61*shine)*fade+.14*shine)*(.98-night*.92);
+    #ifdef MEGURO
+      float nearLamp=abs(mod(along+fleck,16.)-8.);
+      c+=vec3(.98,.64,.25)*(1.-smoothstep(.24,1.91,nearLamp))*
+        (1.-smoothstep(0.,11.,edge))*capillary*(night+.28*sunset)*reach;
+    #endif
     #ifdef SURF
       // The shore mesh and the open sea share a field, including the waves
       // at their common edge. Vary the reach and phase of each wave train.
@@ -77,8 +101,13 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge,district){
   const water=defines=>new T.ShaderMaterial({uniforms,defines,side:T.DoubleSide,
     vertexShader:waterVertex,fragmentShader:waterFragment});
   const sea=water(JP?{}:{BAY:1});
+  if(!JP&&!KY){
+    const f=fr(1440);
+    sea.defines.MEGURO=1;
+    sea.uniforms.meguro={value:new T.Vector4(f.x,f.z,f.rx,f.rz)};
+  }
   const fronts=[];
-  let wheel,beacon,garden,fleet,windows,spill,islandLights,streetTick;
+  let wheel,beacon,garden,fleet,windows,spill,islandLights,streetTick,apartmentLights;
   const pools=[];
   const cube=new T.BoxGeometry(1,1,1);
   const asphalt=KY?new T.MeshLambertMaterial({
@@ -94,6 +123,7 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge,district){
     city.lighting(key,L);
     wheel?.lighting(key);
     garden?.(L.lamps);
+    apartmentLights?.(L.lamps);
     if(islandLights)islandLights.visible=L.lamps>.42;
     if(windows)windows.emissive.setHex(0xffd193).multiplyScalar(.08+.97*L.lamps);
     if(spill){
@@ -365,9 +395,11 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge,district){
   function blocked(s,x){
     if(JP&&s>=ROUTE.street.s&&s<=ROUTE.street.e&&Math.abs(x)<40&&!district.shopLot(s,Math.sign(x)))return true;
     if(JP)return x>0&&(s>1370&&s<2600&&x<32||s>2700&&s<3012&&x<14)||x<0&&(s>466&&s<915||s>1417&&s<2644||x<15-shoreWidth(s));
-    if(KY)return s>2615&&s<3155&&x>10&&x<116||x>408||Math.abs(s-965)<230||Math.abs(s-2440)<134;
+    if(KY)return s>2615&&s<3155&&x>10&&x<116||x>408||Math.abs(s-965)<230||Math.abs(s-2440)<134||
+      s>3800&&s<4300&&x>0&&x<182;
     return s>202&&s<415&&Math.abs(x)<82||s>=415&&s<526&&x<0&&x>-106||
-      x>0&&x<114&&Math.abs(s-1170)<80||s<314&&x>5&&x<60||Math.abs(s-1440)<22||Math.abs(s-3545)<13;
+      x>0&&x<114&&Math.abs(s-1170)<80||s<314&&x>5&&x<60||Math.abs(s-1440)<22||
+      x<0&&x>-134&&Math.abs(s-1440)<57||Math.abs(s-3545)<13;
   }
   function heightAt(s,x,h){
     if(JP)return Math.min(h,Math.abs(x)<45?7.5:14.5);
@@ -595,6 +627,7 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge,district){
   }
   function bayside({box,lamp,batch}){
     district.bayBanks({T,scene,box,lamp,batch,city,sea});
+    apartmentLights=district.irifune({T,tex,box,lamp,city});
     const blocks=[];
     // Break the silhouette on the inland bank. Keep the park side open to the wheel.
     for(const [s0,s1] of [[220,686],[1240,2110],[2604,2760],[3310,3820],[4130,5050]]){
@@ -666,7 +699,7 @@ function build({T,scene,M,tex,ribbon,skyMat},city,verge,district){
     for(const s0 of [1440,3545]){
       for(const side of [-1,1])for(let j=-14;j<=14;j++){
         const s=s0+side*(s0===1440?19:12);
-        if(Math.abs(j)>1)city.tree(s,j*8,-8-elevAt(s),7+rnd(s+j)*6,s+j);
+        if(Math.abs(j)>1&&!(s0===1440&&j<0))city.tree(s,j*8,-8-elevAt(s),7+rnd(s+j)*6,s+j);
       }
     }
     // Kita-Shinagawa: keep the open sight lines at the two level crossings.

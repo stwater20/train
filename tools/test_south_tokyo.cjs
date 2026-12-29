@@ -23,8 +23,8 @@ if(shots)mkdirSync(shots,{recursive:true});
     });
     for(const [line,targets] of [
       ['keikyu',['yatsuyama-truss','shinagawa-yard']],
-      ['shinkansen',['tokyo-kotsu-kaikan','tokyo-international-forum','hamamatsucho-crossing']],
-      ['haneda',['haneda-T3-exit','haneda-T1-exit','haneda-T2-exit']]]){
+      ['shinkansen',['tokyo-kotsu-kaikan','tokyo-international-forum','hamamatsucho-crossing','takanawa-gateway','takanawa-folds']],
+      ['haneda',['haneda-T3-exit','haneda-T1-exit','haneda-T2-exit','anamori-yokohane','anamori-inari-crossing']]]){
       await page.goto(base+'/'+line+'/',{waitUntil:'domcontentloaded'});
       await page.evaluate(async names=>{
         await engineReady;frame=()=>{};voiceOn=sfxOn=false;
@@ -53,7 +53,10 @@ if(shots)mkdirSync(shots,{recursive:true});
       }else if(line==='shinkansen'){
         await view(612,'04-yurakucho');
         await view(3172,'05-monorail',1,'dusk');
+        await view(5800,'18-takanawa',3);
         if(shots){
+          await view(5655,'19-takanawa-approach');
+          await view(5800,'20-takanawa-night',3,'night');
           await view(465,'06-glass',3);
           await view(788,'07-terrace',2);
           await view(730,'08-night',7,'night');
@@ -61,6 +64,7 @@ if(shots)mkdirSync(shots,{recursive:true});
         }
       }else{
         const open=await view(439,'10-kamata');
+        await view(2600,'21-anamori');
         const t=await view(2990,'11-tunnel');
         assert.ok(open.sun>0&&t.sun<.01&&t.fog<open.fog);
         const hold=await view(4410),blend=await view(4444);
@@ -68,6 +72,10 @@ if(shots)mkdirSync(shots,{recursive:true});
         assert.ok(hold.level<blend.level&&blend.level<platform.level);
         assert.ok((await view(5450)).hue!==t.hue);
         if(shots){
+          await view(2320,'22-yokohane');
+          await view(2531,'23-anamori-approach');
+          await view(2632,'24-anamori-left',2);
+          await view(2600,'25-anamori-night',1,'night');
           await view(4536,'13-t3',2);
           await view(6357,'14-terminal',1,'dusk');
           await view(6394,'15-t1',3);

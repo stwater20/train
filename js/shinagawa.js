@@ -4,6 +4,7 @@
 export function shrine({T,tex,box,lamp,batch,city}){
   yatsuyama({T,city,box,lamp,batch});
   yard(T,city,tex);
+  chinju({T,box,lamp,city,tex,batch});
   const at=1170,base=s=>-8-elevAt(s),ash=0x8d9092,stone=0xb6b7af,bronze=0x354a43;
   const part=(s,x,h,w,y,d,c,tilt=0,roll=0)=>box(at+s,x,base(at+s)+h,w,y,d,c,tilt,roll);
   const light=(s,x,h,w,y,d,c)=>lamp(at+s,x,base(at+s)+h,w,y,d,c);
@@ -240,4 +241,127 @@ function yard(T,city,tex){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(face);g.computeVertexNormals();
   const m=new T.Mesh(g,new T.MeshLambertMaterial({map:gravel,side:T.DoubleSide}));
   m.receiveShadow=true;group.add(m);frame.finish();
+}
+
+// Downstream view from Shimbamba. Use a single orthogonal frame for both
+// rails of the arched pedestrian bridge, its stone revetments and the torii.
+function chinju({T,box,lamp,city,tex,batch}){
+  const s=1440,h=-8-elevAt(s),group=new T.Group();
+  group.name='meguro-chinju';
+  city.anchored(group,s,0,h,550);
+  const truss=city.framework(group);
+  const red=0xc72b24,crimson=0x9e2729,stone=0xaba798,cap=0x344448;
+  const crown=z=>1.97-.8*(z/13.4)**2;
+  for(let z=-13.5;z<13.5;z+=1.5){
+    const h1=crown(z),h2=crown(z+1.5);
+    const rail=(x,y,w,d,c)=>truss.beam([x,h1+y,z],[x,h2+y,z+1.5],w,c,d);
+    rail(-69,-.18,3.52,.33,0xab9a86);
+    for(const d of [-1,1]){
+      const x=-69+d*1.7;
+      rail(x,-.39,.31,.59,0x465058);
+      rail(x,.13,.22,.23,crimson);
+      rail(x,.56,.105,.12,red);
+      rail(x,1.13,.18,.19,red);
+      for(const u of [0,.75]){
+        const post=z+u,base=crown(post);
+        const main=(post+13.5)%4.5===0;
+        truss.beam([x,base,post],[x,base+(main?1.35:1.12),post],main?.23:.11,red);
+        if(main)truss.beam([x,base+1.35,post],[x,base+1.58,post],.26,cap);
+      }
+    }
+  }
+  for(const d of [-1,1]){
+    const x=-69+d*1.7;
+    truss.beam([x,1.04,13.5],[x,2.5,13.5],.23,red);
+    truss.beam([x,2.5,13.5],[x,2.76,13.5],.26,cap);
+    for(const z of [-13.5,13.5])box(s-z,x,h+.44,.59,.9,.98,0x4c514f);
+  }
+  const paint=truss.finish();
+  // Bounce a little of the bank lighting onto the red lacquer, especially
+  // on the rail facing away from the daylight key.
+  paint.emissive.setHex(0x67221e);paint.emissiveIntensity=.6;
+  // The next road crossing and the riverside streets break the vanishing
+  // line of the much longer water plane behind the small pedestrian bridge.
+  const rows=[];
+  for(const d of [-1,1]){
+    for(let i=0;i<12;i++){
+      const x=-32-18*i,y=11+18*rnd(981+d*i);
+      if(d===-1&&Math.abs(x+69)<27)continue;
+      rows.push({s:s+d*(i<7?35:26),lat:x,h:h+y/2,sx:17,sy:y,sz:13,
+        c:[0xe2dbc9,0xbba690,0xf0e5da,0xb9cbd4][i%4]});
+      if(i>5)city.tree(s+d*17,x,h,9+rnd(i+d)*5,x+4);
+    }
+    box(s,-153+d*5,h+2.61,.25,1.14,31,0x544c40);
+    for(let i=-3;i<=3;i++){
+      box(s+i*4.5,-153+d*5,h+2.97,.42,1.91,.4,0x5a4b37);
+      lamp(s+i*4.5,-153+d*5,h+4.18,.44,.56,.46,0xffe3ae);
+    }
+    for(const x of [-279,-249,-308,-338]){
+      const height=29+32*rnd(x+d);
+      rows.push({s:s+d*36,lat:x,h:h+height/2,sx:27,sy:height,sz:28,c:0xcac8be});
+    }
+  }
+  batch(new T.BoxGeometry(),city.facades[0],rows,740);
+  box(s,-153,h+1.3,10,1.7,32,0x716d66);
+  box(s,-153,h+2,10.4,.32,32,0xc9c5b7);
+  // Distant crossing screens the end of the straight canal from the cab.
+  for(const d of [-1,1])box(s+15*d,-268,h+4,17,8,4,0x7b8081);
+  box(s,-268,h+9.1,18,3.2,68,0x616e70);
+  box(s,-268,h+11.4,18.2,1.44,68,0xb4b9b9);
+  for(let i=-4;i<=4;i++)lamp(s+i*7,-259,h+10,.27,.3,.64,0xffefd3);
+  const masonry=tex(512,128,c=>{
+    c.fillStyle='#534f48';c.fillRect(0,0,512,128);
+    for(let i=0;i<6;i++)for(let j=-1;j<11;j++){
+      c.fillStyle=['#988f7b','#a6a193','#afa689','#928d7e'][Math.floor(rnd(i*13+j)*4)];
+      c.fillRect(51.2*j+25.6*(i%2),i*128/6,50,20);
+    }
+    const damp=c.createLinearGradient(0,72,0,128);
+    damp.addColorStop(0,'rgba(28,45,26,0)');damp.addColorStop(1,'rgba(20,27,18,.75)');
+    c.fillStyle=damp;c.fillRect(0,0,512,128);
+  },true);
+  masonry.repeat.x=27;
+  const banks=[];
+  for(const side of [-1,1]){
+    const edge=s+side*12.6;
+    banks.push({s:edge,lat:-72,h:h+.54,sx:126,sy:1.06,sz:.47});
+    box(edge+side*2,-72,h+.56,126,1.14,4,stone);
+    for(let j=0;j<31;j++){
+      const x=-12-4*j;
+      if(Math.abs(x+69)>3){
+        for(const level of [1.19,2.17])box(edge,x,h+level,4.02,.084,.09,0xe5e3d5);
+        for(const dx of [-1.75,-.75,.25,1.25])box(edge,x+dx,h+1.69,.073,.97,.071,0xe5e3d5);
+      }
+      if(j%4===3){
+        box(edge+side*.47,x,h+3.2,.135,4.22,.135,cap);
+        box(edge+side*.47,x,h+5.85,.74,.12,.76,cap);
+        lamp(edge+side*.47,x,h+5.52,.44,.55,.44,0xffe7ad);
+      }
+      if(j%2===1&&(side>0||Math.abs(x+69)>14))
+        city.tree(edge+side*5,x,h,6.36+rnd(j+54*side)*8,j+4);
+    }
+  }
+  batch(new T.BoxGeometry(),new T.MeshLambertMaterial({map:masonry}),banks,460);
+  // Ebara shrine sits on the north bank. The green patinated roof recedes
+  // behind the approach. Leave a break in the trees along the stone path.
+  box(s-26,-69,h+.54,7,1.15,22,stone);
+  for(const d of [-1,1]){
+    box(s-18,-69+d*2.36,h+4.4,.48,6.8,.48,0x47372b);
+    box(s-18,-69+d*2.36,h+1.66,.68,1.7,.65,0x585958);
+    box(s-19,-69+d*4,h+3.64,.087,5.48,.091,cap);
+    box(s-19,-69+d*4,h+4.65,.97,2.88,.064,red);
+    for(const z of [23,28,33]){
+      box(s-z,-69+d*2.92,h+1.92,.48,1.71,.48,0x8b8d88);
+      lamp(s-z,-69+d*2.92,h+3,.63,.58,.63,0xffcc86);
+      box(s-z,-69+d*2.92,h+3.39,.86,.22,.86,cap);
+    }
+    for(let j=0;j<6;j++)box(s-40,-69+d*(.78+j*1.58),h+13.39-j*.97+.077*j*j,
+      2.12,.53,17+j*.73,0x386459,-d*(.58-j*.071));
+    for(let j=0;j<5;j++)box(s-33,-69+d*(.68+j*1.51),h+5.01,.41,7.4,.61,0x972f27);
+  }
+  box(s-18,-69,h+6.33,7.28,.33,.41,0x352a21);
+  box(s-18,-69,h+7.68,8.92,.52,.59,0x43372c);
+  box(s-18,-69,h+8,9.22,.23,.82,0x26392c);
+  box(s-40,-69,h+4.58,14,9.13,13,0x482a1e);
+  box(s-40,-69,h+13.98,.75,.98,19,0x284238);
+  for(const x of [-30,-43,-55,-82,-99,-116])city.tree(s-26,x,h,15+rnd(x)*5,x+88);
 }

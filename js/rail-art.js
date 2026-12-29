@@ -131,7 +131,9 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
       if(AP&&s<1750&&Math.abs(offset-freeway(s))<13+width/2)continue;
       if(d-width*.5<(atStation(s)?19:PINGXI?8.5:side>0&&ROUTE.double?10:6))continue;
       if(BULLET&&side<0&&d-width*.5<15||TS&&side>0&&d<27)continue;
-      const x=offset, sink=PINGXI?3:0, ground=PINGXI?(valleyArt?.groundAt(s,x)??0)-.2:valley&&s>=16220?-7:HANEDA?-12-elevAt(s):KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
+      // The JR streets follow the grade of the spline. Only the airport and
+      // coastal approaches keep their ground at a fixed world elevation.
+      const x=offset, sink=PINGXI?3:0, ground=PINGXI?(valleyArt?.groundAt(s,x)??0)-.2:valley&&s>=16220?-7:HANEDA?-12-elevAt(s):tokyoArt?-8:KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
       tokyoArt?.parcel(s,x,ground,width,depth,k);
       const h=Math.max(3.6,city?city.heightAt(s,x,height):PINGXI?3.7+rnd(k+17)*(s>11150&&s<11520?6.6:3.2):height),top=ground+h;
       const glass=height>32&&(KK||AP||KY)&&rnd(k)>.36;
@@ -178,7 +180,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
         if((p.x-px)**2+(p.z-pz)**2<180**2){clear=false;break;}
       }
       if(!clear)continue;
-      const base=KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
+      const base=HANEDA?-12-elevAt(s):tokyoArt?-8:KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
       if(coastArt?.blocked(s,x))continue;
       const towerHeight=city?city.heightAt(s,x,h):h;
       skyline.push({s,lat:x,h:base+towerHeight*.5-1.5,sx:Math.max(14,w),sz:Math.max(14,w),sy:towerHeight+3,c:0xbac8cb});

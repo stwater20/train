@@ -221,3 +221,90 @@ export function bayBanks({T,scene,box,lamp,batch,city,sea}){
   fixed(new T.IcosahedronGeometry(1,0),leaves,stone);
   fixed(cube,lights,new T.MeshBasicMaterial({toneMapped:false}));
 }
+
+// 32-storey residential pair southeast of Shin-Urayasu station. The shadow
+// under each balcony is painted, but the pale railings and accent piers are
+// separate from the glazing so they occlude one another at grazing angles.
+export function irifune({T,tex,box,lamp,city}){
+  const floors=32,pitch=3.56,span=33.6;
+  const group=new T.Group();
+  group.name='irifune-twins';
+  city.anchored(group,4135,0,-12,1440);
+  const face=(seed,night)=>tex(384,1024,c=>{
+    c.fillStyle=night?'black':'#242b31';c.fillRect(0,0,384,1024);
+    for(let row=0;row<floors;row++)for(let col=0;col<8;col++){
+      const k=seed+row*201+col,x=col*48,y=row*32;
+      if(night&&rnd(k+611)<.63)continue;
+      const curtain=rnd(k+480);
+      c.fillStyle=night?['#d6cbb2','#f8cd8d','#a5bdca'][Math.floor(rnd(k+19)*3)]:
+        ['#476077','#364759','#69767d','#44566a'][Math.floor(rnd(k+111)*4)];
+      c.fillRect(x+4,y+4,40,20);
+      c.fillStyle=night?'rgba(84,54,35,.34)':'rgba(234,220,186,.29)';
+      c.fillRect(x+5,y+4,curtain*36,20);
+      c.fillStyle=night?'black':'#293640';
+      for(const dx of [16,31])c.fillRect(x+dx,y+4,1.2,20);
+      c.fillStyle='rgba(0,0,0,.3)';c.fillRect(x,y,48,8);
+    }
+  });
+  const glass=[];
+  for(const [s,x] of [[4101,122],[4171,98]]){
+    const seed=s*31;
+    const mat=new T.MeshLambertMaterial({map:face(seed,false),emissive:0xfff4ed,
+      emissiveMap:face(seed,true),emissiveIntensity:0});
+    glass.push(mat);
+    const stack=new T.Mesh(new T.BoxGeometry(span-2,pitch*floors,span-2),mat);
+    stack.position.set(x,pitch*floors*.5,4135-s);
+    stack.receiveShadow=true;group.add(stack);
+    const slab=(u,v,y,w,h,d,c)=>box(s+v,x+u,y-12,w,h,d,c);
+    const stone=0xe4e1d6,brick=0xad7660,blue=0x649cca,peach=0xe3ae97;
+    for(let j=0;j<=floors;j++){
+      const y=j*pitch;
+      slab(0,0,y-.13,span,.32,span,j<5?brick:0xb0b4b0);
+      slab(0,0,y+.4,span-.15,.86,span-.15,j<5?0xc3b7a6:stone);
+    }
+    for(const d of [-1,1]){
+      const edge=d*span*.5;
+      for(let j=-4;j<=4;j++){
+        const u=j*span/8;
+        function pier(a,b,c){
+          const y=(a+b)*pitch/2,h=(b-a)*pitch;
+          slab(u,edge,y,.78,h,.82,c);
+          if(Math.abs(j)<4)slab(edge,u,y,.82,h,.78,c);
+        }
+        pier(0,5,brick);
+        if(Math.abs(j)>2) pier(5,32,stone);
+        else{
+          pier(5,10,blue);pier(10,22,peach);
+          pier(22,26,Math.abs(j)<2?blue:peach);
+          pier(26,30,peach);pier(30,32,stone);
+        }
+      }
+      slab(0,edge,pitch*10,.91+span,.42,.91,0x7ca9c8);
+      slab(edge,0,pitch*10,.91,.42,span,0x7ca9c8);
+      lamp(s+edge,x+edge,103,.29,.42,.29,0xff5c3c);
+    }
+    slab(0,0,114.92,span+1,.29,span+1,stone);
+    slab(0,0,116,13,2.3,17,0x898f93);
+    slab(0,0,.56,48,1.15,46,0x9c948b);
+    slab(0,-18,4,44,1.1,5,0xc4b9a6);
+  }
+  // Raised walkway and landscaped street between the station and residences.
+  box(4127,56,-7,6,.64,146,0x949c9e);
+  box(4100,38,-7,30,.64,6,0x949c9e);
+  for(const side of [-1,1]){
+    box(4127,56+side*2.78,-6.29,.21,.94,146,0xb2c5c9);
+    box(4127,56+side*2.78,-5.75,.18,.11,146,0x5b717b);
+  }
+  box(4115,37,-11.69,22,.33,312,0x535a60);
+  for(let s=3975;s<4260;s+=12){
+    for(const x of [32,42])box(s,x,-11.5,.16,.03,5,0xe0d9ca);
+    if(s>=4056&&s<=4198){
+      box(s,56,-9.42,1.55,4.82,1.56,0x888f93);
+      box(s,56,-3.75,.15,6.3,.15,0x506173);
+      lamp(s,56,-.58,.39,.5,.4,0xffe5ab);
+    }
+    city.tree(s,49,-12,8+rnd(s)*5,s+6);
+    city.tree(s,65,-12,11+rnd(s)*8,s+22);
+  }
+  return lamps=>{for(const mat of glass)mat.emissiveIntensity=.93*lamps;};
+}

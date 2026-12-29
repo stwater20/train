@@ -1,7 +1,10 @@
 /* tour.js — 觀光模式：自動駕駛、沿線景點解說、左右看風景、2 倍速，不計分 */
 'use strict';
 
-/* 沿線景點（位置為示意；side：L 左、R 右、F 前方） */
+/* 第五欄可指定電影模式的取景里程與鏡位。第一欄仍用於觀光解說及玩家已收藏的照片。 */
+const nihonbashiView=[765,'L',L('日本橋川與竜閑櫻橋','Ryukan Sakura Bridge','日本橋川と竜閑さくら橋'),
+  L('穿過首都高速下方時，往左看日本橋川上的白色步道橋。','Look left under the expressway for the white footbridge over the Nihonbashi River.','首都高の下をくぐると、左手に日本橋川を渡る白い歩道橋が見えます。'),
+  {at:748,mode:2}];
 const TOUR_POI={
   hualien:[
     [200,'R',L('中央山脈','Central Mountain Range','中央山脈'),L('右手邊是台灣的屋脊，3,000 公尺以上的高山連綿不斷。','On your right is the spine of Taiwan, peak after peak over 3,000 m.','右手は台湾の背骨。3,000 m 級の山々が連なります。')],
@@ -57,14 +60,16 @@ const TOUR_POI={
     [4580,'F',L('進入地下','Going underground','地下へ'),L('列車鑽進隧道，第一航廈站就在航廈正下方。','The train dives into the tunnel — Terminal 1 station is right under the terminal.','トンネルに入ります。第一ターミナル駅はターミナルの真下です。')],
   ],
   yamanote:[
+    nihonbashiView,
     [1560,'L',L('秋葉原電器街','Akihabara','秋葉原電気街'),L('左手招牌漸漸密集，前面是總武線的跨線橋。','Look left for the Electric Town signs and ahead for the Sobu crossing.','左手に電気街の看板、正面に総武線の高架が見えます。')],
-    [3070,'L',L('阿美橫町','Ameyoko','アメ横'),L('御徒町和上野之間，商店沿著高架延伸。','The market runs beside the viaduct from Okachimachi to Ueno.','御徒町から上野の高架沿いには商店が並びます。')],
+    [3070,'L',L('阿美橫丁','Ameyoko','アメ横'),L('御徒町往上野的左側，先留意屋頂上的紅色招牌，再看玻璃帷幕裡的街景。','Look left for the red rooftop sign, then the streets reflected in the glass.','上野に向かって左手、屋上の赤い看板の先に街並みを映すガラス張りのビルが見えます。'),{at:3120,mode:1}],
     [4080,'L',L('上野公園','Ueno Park','上野公園'),L('車窗外的商店街換成了上野的綠蔭。','The shops give way to the tree canopy of Ueno.','商店街を抜けると、上野の森が顔を出します。')]
   ],
   chuo:[
+    nihonbashiView,
     [1850,'F',L('神田彎道','Kanda curve','神田のカーブ'),L('快速在這裡轉往西邊，離開山手線。','The Rapid swings west away from the Yamanote tracks.','ここで山手線から離れ、西へ向かいます。')],
     [2610,'R',L('御茶之水','Ochanomizu','御茶ノ水'),L('右側水面是神田川。','The Kanda River runs beside the right-hand windows.','右手の水面は神田川です。')],
-    [5320,'R',L('外濠','Outer moat','外濠'),L('往四谷的路上，沿著江戶城外濠前進。','The tracks follow the outer moat of Edo Castle towards Yotsuya.','江戸城の外濠に沿って四ツ谷へ進みます。')],
+    [5320,'R',L('市谷外濠釣魚池','Ichigaya fishing ponds','市ヶ谷の釣り堀'),L('往四谷的路上，右側是江戶城外濠。水面上排著一列列釣魚棧道。','On the right, narrow fishing platforms stretch across the outer moat of Edo Castle.','四ツ谷に向かう右手、江戸城の外濠に釣り堀の桟橋が並びます。'),{at:5484,mode:3}],
     [9580,'F',L('新宿','Shinjuku','新宿'),L('路線轉向北方，高樓從前方浮現。','The rails turn north into the Shinjuku skyline.','線路は北へ向きを変え、新宿のビル街が近づきます。')]
   ],
   keiyo:[
@@ -72,12 +77,12 @@ const TOUR_POI={
     [1600,'R',L('葛西臨海公園摩天輪','Kasai Rinkai Park Ferris wheel','葛西臨海公園の大観覧車'),L('日本最大級的摩天輪之一，晚上會點燈。','One of Japan’s biggest Ferris wheels, lit up at night.','日本最大級の観覧車。夜はライトアップされます。')],
     [2440,'F',L('舊江戶川','Old Edo River','旧江戸川'),L('過了舊江戶川就進入千葉縣浦安市。','Across the Old Edo River you enter Urayasu in Chiba.','旧江戸川を渡ると千葉県浦安市。')],
     [2800,'R',L('舞濱的度假區','The Maihama resort','舞浜のリゾート'),L('舞濱一帶是主題樂園與度假飯店。','Maihama is home to theme parks and resort hotels.','舞浜一帯はテーマパークとリゾートホテル。')],
-    [4200,'R',L('新浦安與幕張天際線','Shin-Urayasu and Makuhari','新浦安と幕張の街並み'),L('海埔新生地上的高樓，遠方是幕張新都心。','Towers on reclaimed land, with the Makuhari skyline in the distance.','埋立地の高層住宅、遠くに幕張新都心。')],
+    [4200,'R',L('新浦安雙塔','Shin-Urayasu twin towers','新浦安のツインタワー'),L('從右窗看新浦安站旁的雙塔，陽台在外牆排成白色方格。','Look right for the white balcony grids on the twin towers beside Shin-Urayasu Station.','右手の新浦安駅前には、白いバルコニーが格子状に並ぶ二棟のタワーが見えます。'),{at:4132,mode:3}],
   ],
   haneda:[
     [480,'F',L('蒲田高架','Kamata viaduct','蒲田の高架'),L('列車離開本線，沿高架轉向糀谷。','The airport branch curves toward Kōjiya.','本線から分かれ、高架を糀谷へと進みます。')],
     [1840,'F',L('大鳥居','Ōtorii','大鳥居'),L('大鳥居站位在地下，過站後會再回到地面。','The line resurfaces beyond underground Ōtorii.','地下の大鳥居駅を出ると、再び地上へ。')],
-    [2580,'F',L('穴守稻荷','Anamori-inari','穴守稲荷'),L('穴守稻荷神社就在車站附近。','Anamori Inari Shrine is near this stop.','駅の近くに穴守稲荷神社があります。')],
+    [2580,'L',L('穴守稻荷站前鳥居','Anamori-inari torii','穴守稲荷駅前の鳥居'),L('離開穴守稻荷站，從左窗找找平交道旁商店街的紅色鳥居。','As we leave Anamori-inari, look left for the red gate over the shopping street by the crossing.','穴守稲荷駅を出てすぐ、左手の踏切の先に商店街の赤い鳥居が見えます。'),{at:2629,mode:2}],
     [3410,'F',L('天空橋','Tenkūbashi','天空橋'),L('在這裡可以轉乘東京單軌電車。','Change here for the Tokyo Monorail.','東京モノレールへの乗換駅です。')],
     [4650,'F',L('羽田機場','Haneda Airport','羽田空港'),L('先停第三航廈，再到第一、第二航廈共用的終點站。','Terminal 3 comes first. Terminals 1 and 2 share the final stop.','第3ターミナルの次は、第1・第2ターミナルです。')],
   ],
@@ -92,13 +97,13 @@ const TOUR_POI={
   shinkansen:[
     [840,'F',L('有樂町','Yūrakuchō','有楽町'),L('新幹線駛過有樂町一帶，這裡只有在來線停靠。','Local trains serve Yūrakuchō as we pass through.','在来線が停車する有楽町付近を通過します。')],
     [3120,'F',L('濱松町','Hamamatsuchō','浜松町'),L('濱松町是東京單軌電車前往羽田機場的起點。','The Tokyo Monorail departs here for Haneda.','羽田空港へ向かう東京モノレールの始発駅です。')],
-    [5960,'F',L('高輪','Takanawa','高輪'),L('接近品川，留意進站限速和長編組的煞車距離。','Watch the approach speed and allow room to brake for Shinagawa.','品川の進入速度とブレーキ距離に注意しましょう。')],
+    [5960,'R',L('高輪 Gateway 站','Takanawa Gateway Station','高輪ゲートウェイ駅'),L('快到品川了。右側玻璃車站的白色屋頂，看起來像一層層摺紙。','Approaching Shinagawa, look right for a glass station with a white roof folded like origami.','品川の手前、右手に見えるガラス張りの駅には折り紙のような白い屋根がかかっています。'),{at:5740,mode:3}],
   ],
   keikyu:[
     [300,'R',L('八ツ山橋','Yatsuyama Bridge','八ツ山橋'),L('鋼樑橋下是 JR 的一大片軌道，也是東海道的起點附近。','Beneath the steel bridge lies a sea of JR tracks, near the start of the old Tōkaidō.','鉄橋の下は JR の線路群。旧東海道の起点近くです。')],
     [650,'L',L('品川宿','Shinagawa-juku','品川宿'),L('東海道第一個宿場，北品川一帶還留著老街的氣氛。','The first post town on the Tōkaidō — Kita-shinagawa still has an old-street feel.','東海道の最初の宿場。北品川には今も旧街道の雰囲気が残ります。')],
     [1170,'R',L('品川神社','Shinagawa Shrine','品川神社'),L('新馬場旁的神社，有石造鳥居和長長的石階。','A shrine by Shimbamba with a stone torii and a long flight of steps.','新馬場のそばの神社。石の鳥居と長い石段があります。')],
-    [1440,'F',L('目黑川','Meguro River','目黒川'),L('目黑川在這附近流入東京灣。','The Meguro River meets Tokyo Bay near here.','目黒川はこの近くで東京湾に注ぎます。')],
+    [1440,'L',L('目黑川鎮守橋','Chinju Bridge','目黒川の鎮守橋'),L('新馬場出站後，往左看目黑川上那座紅色小橋。','Just past Shimbamba, look left for a small red bridge over the Meguro River.','新馬場を出たら、左手の目黒川に架かる赤い橋を探してみてください。'),{at:1433,mode:2}],
     [2800,'L',L('鮫洲的待避','Overtake at Samezu','鮫洲の待避'),L('普通車在這裡等紅色快特從旁邊呼嘯而過。','Locals wait here while red limited expresses roar past.','普通列車はここで赤い快特の通過を待ちます。')],
     [3530,'R',L('濱川砲台遺址','Hamagawa Battery','浜川砲台跡'),L('幕末為了防禦黑船而建的砲台，現在有大砲複製品。','A battery built to face Perry’s Black Ships, now with a replica cannon.','黒船に備えて築かれた砲台。大砲のレプリカがあります。')],
   ],
@@ -207,7 +212,14 @@ function tourTickPOI(){
   if(!S.tour||S.film||S.phase!=='run'||S.paused) return;
   if(tourCapEl&&!tourCapEl.hidden&&S.t>=tourCapEnd)tourCapEl.hidden=true;
   if(S.doors)return;
-  (TOUR_POI[ROUTE.key]||[]).forEach((p,i)=>{ if(tourSeen[i]) return; if(S.pos>p[0]-260 && S.pos<p[0]+80){ tourSeen[i]=true; tourCaption(p); } });
+  (TOUR_POI[ROUTE.key]||[]).forEach((p,i)=>{
+    if(tourSeen[i])return;
+    // Let short views past the departure end of a platform wait for the
+    // correct leg. Give the passenger a few seconds to turn to the window.
+    const at=p[4]?.at??p[0],lead=p[4]?clamp(S.v*4,28,140):260;
+    if(p[4]&&at>=STATIONS[S.next]?.pos)return;
+    if(S.pos>at-lead&&S.pos<at+80){tourSeen[i]=true;tourCaption(p);}
+  });
 }
 let tourCapEnd=0;
 function tourCaption([s,side,name,desc]){

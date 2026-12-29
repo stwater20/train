@@ -70,6 +70,43 @@ export function eastTokyo({T,anchored,tex,uniforms}){
     const f=frame(g);
     draw(f,g);f.finish();anchored(g,s,x,0,range);
   }
+  // Pack the storefronts into one sheet per neighbourhood. Each strip faces
+  // the tracks or the street, independently of the building's footprint.
+  function shopfronts(group,strips){
+    const map=tex(512,96*strips.length,ctx=>{
+      ctx.scale(512/768,96/128);
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      strips.forEach(([,,,,,,text,bg,ink],i)=>{
+        ctx.save();ctx.translate(0,128*i);
+        ctx.fillStyle=bg;ctx.fillRect(0,0,768,128);
+        ctx.fillStyle='#0003';ctx.fillRect(0,115,768,13);
+        ctx.fillStyle='#fff6';ctx.fillRect(0,4,768,3);
+        if(text==='アメ横'&&bg==='#85a3bc'){
+          for(let j=0;j<3;j++){
+            ctx.beginPath();ctx.ellipse(179+j*205,64,91,58,0,0,Math.PI*2);
+            ctx.fillStyle='#fffcf3';ctx.fill();ctx.lineWidth=5;ctx.strokeStyle='#879eb2';ctx.stroke();
+            ctx.fillStyle=ink;ctx.font='900 94px '+FONT;ctx.fillText(text[j],179+j*205,70);
+          }
+        }else{
+          ctx.font='900 90px '+FONT;ctx.fillStyle='#401b2555';ctx.fillText(text,387,73,726);
+          ctx.fillStyle=ink;ctx.fillText(text,384,68,726);
+        }
+        ctx.restore();
+      });
+    });
+    const xyz=[],uv=[];
+    strips.forEach(([x,y,z,w,h,a],i)=>{
+      for(const [u,v] of [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]){
+        xyz.push(x+(u-.5)*w*Math.cos(a),y+(v-.5)*h,z-(u-.5)*w*Math.sin(a));
+        uv.push(.005+.99*u,1-(i+.97-.94*v)/strips.length);
+      }
+    });
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
+    const mat=new T.MeshLambertMaterial({map,emissiveMap:map,emissive:0xffede4});
+    panels.push(mat);group.add(new T.Mesh(geo,mat));
+  }
   // The crossing services are scenery. Their clocks depend on elapsed game
   // time, not on frame count or the choice of movie camera.
   function local(g,{name,y,z,metro=false}){
@@ -160,6 +197,115 @@ export function eastTokyo({T,anchored,tex,uniforms}){
       for(const x of [-25,-2,21])sign(x,12.23,10.03,6.32,1.89,'秋葉原','Akihabara   JB 19','#e5b500');
       pool(0,.32,0,12,26,shadow);pool(3,1.51,3,6,16,amber);
       local(g,{name:'sobu-eastbound',y:10.26,z:2.3});
+    });
+    // Seen from the elevated inner loop, the alley's awnings are *below*
+    // the train. The glazed side of the centre building rises above them.
+    site('ameyoko-centre',3200,0,470,({box,bar,pool},g)=>{
+      const side=Math.PI/2,trim=0x46494c,cream=0xe6ddc6;
+      const signs=[
+        [-18.08,7.96,6,23.6,2.38,side,'アメ横センタービル','#eae4d7','#a5352a'],
+        [-23.35,11.85,36.34,12.79,4.4,0,'アメ横','#b32c22','#fff1de'],
+        [-13,1.01,-35.14,7.87,2.16,Math.PI,'アメ横','#85a3bc','#c62828'],
+        [-13,1.01,-34.86,7.87,2.16,0,'アメ横','#85a3bc','#c62828']
+      ];
+      // Stepped roof, narrow nose and smoked glass, divided into mirrored
+      // bands. Give each bay a continuous horizon behind the mullions.
+      box(-23.91,1.12,1,11.54,17.8,71,0x998c7d);
+      box(-23.91,9.89,1,11.82,.46,71.49,cream);
+      box(-23.35,11.85,36.13,12.93,4.5,.35,0xb33323);
+      for(const x of [-28,-25,-22,-19])bar([x,9.86,31],[x,13.81,35.9],.13,trim);
+      const glazing=night=>tex(1536,256,(c,w,h)=>{
+        const sky=c.createLinearGradient(0,0,0,h);
+        sky.addColorStop(0,night?'#142443':'#9ebed9');
+        sky.addColorStop(.65,night?'#3a4761':'#b9c5c4');
+        sky.addColorStop(1,night?'#142334':'#54717a');
+        c.fillStyle=sky;c.fillRect(0,0,w,h);
+        for(let i=0;i<24;i++){
+          const x=i*65-18,y=14+106*rnd(i-9),sw=64+34*rnd(i-33);
+          c.fillStyle=night?'#122439':'#546575';c.fillRect(x,y,sw,h-y);
+          c.fillStyle=night?'#081830':'#3a5264';c.fillRect(x+8,y-9,24,12);
+          for(let u=0;u<sw-7;u+=10)for(let v=y+6;v<h;v+=12){
+            c.fillStyle=night?(rnd(u+v*2)>.8?'#ffcf96':'#314e71'):'#95b2bb';
+            c.fillRect(x+u+2,v,7,6);
+          }
+        }
+        c.fillStyle=night?'#0a1222':'#394c58';c.fillRect(0,184,w,63);
+        c.fillStyle=night?'#14243985':'#87a9b585';c.fillRect(0,0,w,h);
+        for(let i=0;i<24;i++){
+          c.fillStyle=night?'#ffdc9d88':'#9aaeb2';c.fillRect(i*64+7,190,51,9);
+        }
+      });
+      const glass=new T.MeshLambertMaterial({map:glazing(false),emissiveMap:glazing(true),emissive:0xfdf5ff});
+      // Shift only the reflected city as the train passes. The blinds and
+      // highlights use the unmodified panel coordinates behind the steelwork.
+      glass.onBeforeCompile=shader=>{
+        shader.vertexShader='varying float viewAcross;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+          #include <project_vertex>
+          viewAcross=dot(mvPosition.xyz,normalize(modelViewMatrix[0].xyz));
+        `);
+        shader.fragmentShader='varying float viewAcross;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+          vec2 bay=vUv*vec2(24.,5.), pane=fract(bay);
+          float seed=fract(sin(dot(floor(bay),vec2(31.5,117.3)))*710.7);
+          vec2 mirror=vec2(.23+.54*vUv.x+.18*viewAcross/length(vViewPosition)+.006*seed,vUv.y);
+          diffuseColor*=texture2D(map,mirror)*(1.-.21*seed);
+        `).replace('#include <emissivemap_fragment>',`
+          totalEmissiveRadiance*=texture2D(emissiveMap,mirror).rgb;
+          float blind=step(.76,seed)*step(.27,pane.y)*step(pane.y,.81);
+          float slat=blind*step(.65,fract(pane.y*15.));
+          totalEmissiveRadiance+=vec3(1.,.62,.28)*blind*(.055+.12*slat)*emissive.r;
+        `);
+      };
+      panels.push(glass);
+      const wall=new T.Mesh(new T.PlaneGeometry(70.08,9.4),glass);
+      wall.position.set(-18.08,1.66,1);wall.rotation.y=side;g.add(wall);
+      for(let i=0;i<=24;i++)box(-17.99,1.73,i*2.92-34.04,.15,9.63,.08,trim);
+      for(let i=0;i<6;i++)box(-18,1.88*i-3.04,1,.18,.07,70.33,trim);
+      box(-18.06,6.91,1,.44,.44,70.9,cream);
+      for(const z of [-35.42,-36.25]){
+        box(-23.47,.55,z,8.94,15.82,.77,0x8c7d73);
+        box(-23.47,3.66,z-.4,8.88,4.23,.12,0x444568,cool);
+        box(-23.47,6.3,z-.5,9.03,.33,.57,cream);
+      }
+      // Three-disc street gate on the Ueno side, just outside the parapet.
+      for(const x of [-16.94,-9.06]){
+        box(x,-2.73,-35,.24,10.14,.29,0x8298a3);
+        bar([x,-1.67,-35],[x+(x<-13?1.6:-1.6),.18,-35],.16,trim);
+      }
+      box(-13,1.01,-35,8.05,2.15,.22,0x93a4bc);
+      const shops=['海鮮市場','御徒町商店','洋 品 店','お茶・海苔','靴と鞄','菓子問屋','上野食品','鮮魚店'];
+      const fabric=[0xa73632,0xc08c34,0x225663,0x394f72];
+      for(let i=0;i<8;i++){
+        const z=i<4?45+13*i:-49-13*(i-4),height=13+8*rnd(i+18);
+        const face=-17.9-.64*rnd(i+17);
+        box(face-5,height*.5-7.8,z,10,height,12.71,i%2?0xa99987:0xc2bab0);
+        box(face-5,height-7.75,z,10.4,.39,12.96,trim);
+        for(let y=-.6;y<height-9;y+=3.17){
+          box(face+.1,y,z,.17,1.96,11.7,0x324657);
+          for(let dz=-5.7;dz<=6;dz+=1.9){
+            box(face+.25,y,z+dz,.24,2.17,.13,cream);
+            if(dz<5&&rnd(dz*19+y*3+i)>.6)box(face+.2,y,z+dz+.95,.046,1.87,1.79,0x98a6b0,(dz>2?warm:cool));
+          }
+          box(face+.38,y-1.07,z,.9,.24,11.85,trim);
+          box(face+.44,y+.27,z,.09,.09,11.85,trim);
+        }
+        box(face-6,height-6.87,z+3,4.18,1.69,3.24,0x616365);
+        box(face-1.55,height-6.23,z-2,.1,3.08,.11,0x464e55);
+        for(const h of [2,2.4,3])box(face-1.55,height-7.7+h,z-2,1.7,.08,.09,0x4b5355);
+        box(face+.38,-2.51,z,.99,1.53,12.12,trim);
+        signs.push([face+.9,-2.5,z,12,1.45,side,shops[i],['#a43526','#fdd776','#167867','#224b89'][i%4],i%4===1?'#63160a':'#fffbec']);
+        box(face+.66,-.45,z+5.6,1.53,6.02,.41,fabric[i%4]);
+        for(let k=-2;k<=2;k++)box(face+.69,k-.39,z+5.85,1.08,.78,.08,cream,warm);
+      }
+      for(let z=-91;z<=95;z+=7){
+        box(-17.65,-5.67,z,.64,3.91,6.85,0x452e23);
+        for(const x of [-16.94,-13.25]){
+          box(x,-4.32,z,.15,.13,6.33,0xffd898,warm);
+          box(x,-5.86,z,1.14,1.38,6.22,0x5d4333);
+          for(let j=-2;j<=2;j++)box(x,-5.08,z+j,.92,.26,.87,fabric[Math.floor(rnd(z*8+j)*4)]);
+        }
+      }
+      pool(-10,-7.66,-35,13,13,amber);
+      shopfronts(g,signs);
     });
     // Timber sunshades wrap around the upper floor at the Ueno Park gate.
     site('ueno-park',3623,-24,510,({box,bar,pool,sign})=>{
@@ -261,6 +407,83 @@ export function eastTokyo({T,anchored,tex,uniforms}){
           box(x,2.69,z,.48,.14,.15,0xfff2b3,warm);
           pool(x,-6.43,z,9,22,amber);
         }
+      }
+    });
+    // Ichigaya's fishing ponds use the same water as the moat. Only the
+    // walkways sit above it. Tilt the decks with the eight-per-mille grade
+    // so the water line stays in the dark band around the floating jetties.
+    site('ichigaya-ponds',5506,0,430,({box,bar,pool},g)=>{
+      const coping=0xbeb6a6,pipe=0x53645d;
+      const water=z=>-6.52-.008*Math.max(-4,z);
+      const strip=(x,z,w,d)=>{
+        const y=water(z);
+        box(x,y-.12,z,w,.69,d,0x283a3b);
+        box(x,y+.26,z,w+.1,.095,d+.1,coping);
+      };
+      for(const x of [21,67])for(let z=-39;z<=27;z+=6)strip(x,z,2.2,6);
+      for(let z=-39;z<=29;z+=13.2){
+        strip(44,z,44,1.94);
+        const y=water(z)+.31;
+        for(const d of [-1,1])box(44,y-.014,z+d*.97,44,.062,.094,0x937864);
+        for(let j=0;j<15;j++){
+          const x=23.5+j*2.96;
+          if(rnd(j*8+z)<.16)continue;
+          box(x,y+.21,z+.36,.5,.42,.42,0xefb457);
+          box(x,y+.3,z+.573,.35,.07,.022,0x9e632b);
+          if(j%3===0){
+            box(x+.5,y+.1,z+.64,.21,.2,.21,0x478568);
+            bar([x+.37,y+.18,z+.49],[x+1.65,y+.52,z+.3],.044,0x896445);
+          }
+        }
+        for(const x of [21,45,67]){
+          box(x,y+1.98,z,.087,4.07,.087,pipe);
+          box(x,y+4.05,z,.94,.17,.29,0x6d7475);
+          box(x,y+3.93,z,.82,.11,.21,0xfff4cd,warm);
+        }
+      }
+      for(const x of [19.84,68.18]){
+        for(let z=-42;z<=30;z+=4){
+          box(x,water(z)+1.37,z,.085,2.26,.085,pipe);
+          for(const y of [1.1,2.41])box(x,water(z)+y,z,.075,.075,4.08,pipe);
+        }
+        for(let z=-36;z<30;z+=8){
+          bar([x,water(z)+2.4,z],[x,water(z)+.23,z+3],.07,pipe);
+        }
+      }
+      // Reception at the bridge end, with the aquaria and two differently
+      // pitched awnings opening onto the first row of fishing places.
+      box(44,-6.19,-46,49,1.05,13.7,0x796e60);
+      for(const x of [29,42,55]){
+        box(x,-3.7,-48,12.92,4,7.39,0xe1d9cb);
+        box(x,-2.99,-44.24,12.21,2.12,.15,0x31515a,cool);
+        for(let j=-6;j<=6;j+=2)box(x+j,-3.51,-44.07,.12,3.91,.1,0xe2e4dc);
+        box(x,-1.54,-48.13,13.03,.31,8.34,x===29?0x526962:0x4b5c60);
+        const red=x===29;
+        bar([x,-1.53,-44.1],[x,red?-2.26:-1.86,-40.62],13,red?0xcc4a38:0xc6bbb1,.16);
+        for(const d of [-1,1])box(x+d*6.28,-4.06,-40.71,.09,3.8,.09,pipe);
+        box(x,-2.24,-41.33,9.1,.11,.16,0xffddaa,warm);
+        pool(x,-5.64,-41.71,12,9,amber);
+      }
+      box(35.5,-.27,-44.4,19.8,2.27,.36,0x40584f);
+      box(55,-.51,-44.4,10.34,1.82,.34,0xbbaba0);
+      shopfronts(g,[
+        [35.5,-.27,-44.2,19.58,2.12,0,'市ヶ谷フィッシュセンター','#ecf1e6','#216854'],
+        [55,-.51,-44.21,10.24,1.68,0,'熱 帯 魚','#faf1df','#ad3624']
+      ]);
+      // The original overpass stops midway across the water. Carry the
+      // parapet, fascia and roadside footway to the far bank.
+      box(68,9.55,-64,28,1.18,10,0x517b6c);
+      box(62,1.68,-64,1.95,15.96,8,0x989483);
+      box(81,4.24,-64,3.18,11.36,10.2,0x8b897d);
+      for(const z of [-59,-69]){
+        box(68,11.31,z,28,.15,.18,0x869695);
+        box(68,9.88,z,28,.16,.23,0xd8d4c4);
+        for(let x=55;x<82;x+=3)box(x,10.65,z,.14,1.43,.16,0x576673);
+      }
+      for(const x of [17,34,51,68]){
+        box(x,12.51,-59.5,.14,5.25,.14,pipe);
+        box(x,15.19,-59.5,.2,.21,1.29,0x40545e);
+        box(x,15.06,-59.5,.18,.11,1.19,0xffeecc,warm);
       }
     });
     // Setbacks and a separate lantern give the Yoyogi clock tower its profile.

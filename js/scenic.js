@@ -70,7 +70,7 @@ const scenic=(()=>{
     if(hooks.replay||!STATIONS[i]||!STATIONS[i+1])return;
     const st=STATIONS[i],paused=S.paused;
     // Only start between stations for an explicitly requested trackside view.
-    const pos=site?Math.max(st.pos,site.pos-95):st.pos;
+    const pos=site?.view?.at??(site?Math.max(st.pos,site.pos-95):st.pos);
     S=fresh();
     Object.assign(S,{film:true,filmOrigin:site?.name||stName(st),excerpt:true,paused,phase:'run',tour:true,next:i+1,t:st.dep,pos,lead:null,sig:signalAhead(pos,null)});
     tourSeen={};beginService({mode:'tour'});driveStart();extrasStart();
@@ -78,7 +78,10 @@ const scenic=(()=>{
       S.v=Math.min(currentLimit()*.22,Math.sqrt((STATIONS[i+1].pos-pos)*.58),22);
       S.depOK=true;S.depHold=0;S.eff=S.notch=0;
       S.t+=(STATIONS[i+1].arr-st.dep)*(pos-st.pos)/(STATIONS[i+1].pos-st.pos);
-      angle(6);
+      angle(site.view?.mode??6);
+      // Start on the selected window, even when the film is paused. A short
+      // river crossing can disappear before the normal camera pan completes.
+      if(site.view)R3x.yaw=R3x.yawT=mode===2?-1.31:mode===3?1.31:0;
     }
     anchor=site||null;elapsed=0;
     syncLeg();
@@ -112,7 +115,7 @@ const scenic=(()=>{
           <button type="button" id="filmNextStop">${L('下一段','Next','次の区間')}</button>
         </div>
         <label id="filmFrom">${L('出發站','Start at','出発駅')}</label>
-        <label>${L('定點觀賞','Watch from','撮影地')}<select id="filmSite"></select></label>
+        <label>${L('沿線景點','Scenic spots','沿線の見どころ')}<select id="filmSite"></select></label>
         <label>${L('時段與天氣','Time & weather','時間・天候')}<select id="filmWeather"></select></label>
         <label><input type="checkbox" id="filmLoop">${L('連續放映','Play next route','連続上映')}</label>
         <div id="filmQueue" hidden>
@@ -162,7 +165,7 @@ const scenic=(()=>{
     $('filmSite').onchange=e=>{
       if(e.target.value==='')return;
       const site=sites[+e.target.value];
-      if(site)jump(STATIONS.findIndex(st=>st.pos>site.pos)-1,site);
+      if(site)jump(STATIONS.findIndex(st=>st.pos>(site.view?.at??site.pos))-1,site);
       e.target.selectedIndex=0;setPanel(false);
     };
     $('filmWeather').onchange=e=>weather(e.target.value);
@@ -296,11 +299,12 @@ const scenic=(()=>{
     $('filmRotate').checked=ticket?.rotate!==false;
     $('filmError').textContent='';
     sites=CROSSINGS.map(pos=>({pos,crossing:true,name:L('平交道','Crossing','踏切')+' · '+(pos/1000).toFixed(2)+' km'}));
-    for(const [pos,side,name] of TOUR_POI[ROUTE.key]||[]){
+    for(const [pos,side,name,,shot] of TOUR_POI[ROUTE.key]||[]){
       if(pos<=0||pos>=END)continue;
+      const view=(R3x.tokyoArt||R3x.coastArt)&&shot?.at>0&&shot.at<END?shot:null;
       const existing=sites.find(p=>Math.abs(p.pos-pos)<15);
-      if(existing)existing.name=name;
-      else sites.push({pos,side,name});
+      if(existing)Object.assign(existing,{name,view});
+      else sites.push({pos,side,name,view});
     }
     if(!sites.length)sites.push({pos:END/2,name:L('路線中點','Midpoint','中間地点')});
     sites.sort((a,b)=>a.pos-b.pos);
@@ -385,6 +389,7 @@ const scenic=(()=>{
     let lat,advance,behind,height,aim=AL?1.65:2.25,zoom=1;
     if(fixed){
       lat=fixed.lat;advance=fixed.pos-S.pos;height=fixed.height;
+      if(JR_CITY&&Math.abs(fixed.pos-765)<23)height=Math.min(height,6.2);
       behind=clamp(S.pos-fixed.pos,4,Math.max(5,TRAIN_LEN-5));
       // Track the nose on approach, ease the pan as the train fills the shot.
       zoom=1+clamp((Math.abs(advance+behind)-12)/42,0,2.25);
@@ -423,6 +428,12 @@ const scenic=(()=>{
         lat=-16;advance=37;behind=8;height=24;aim=2;
       }else if(JR_CITY||BULLET||HANEDA){
         lat=HANEDA?-8:12;advance=24;behind=16;height=17;aim=4;
+        if(JR_CITY){
+          // Descend beside the train *before* the lens reaches the expressway.
+          // Hold below its beams until the line of sight clears the far edge.
+          const under=smooth(639,718,S.pos)*(1-smooth(800,870,S.pos));
+          height-=10.6*under;advance-=7*under;aim-=1.6*under;
+        }
       }
       zoom=1+clamp((1.1-camera.aspect)*.5,0,.35);
     }else{
@@ -453,17 +464,18 @@ const scenic=(()=>{
   }
   // Position-based shots keep the landmark in frame at different tour speeds.
   // The normal cycle resumes outside each sequence. Numbers use the lens menu.
+  const kanda=ROUTE.tokyoJR?[[565,709,1],[709,785,2,765,-30,elevAt(765)-1],[785,891,1]]:[];
   const takes=SHENAO?[[810,970,1],[1080,1210,1],[2200,2267,1],[2920,3090,2],
     [3750,3920,7],[4110,4225,2],[4420,4510,1],[4545,4600,2],[4600,4657,7],[4657,END,2]]:ROUTE.journey?
     [[END*.12,END*.17,1],[END*.4,END*.47,ROUTE.coast?3:7],[END*.75,END*.82,3]]:({
     enoden:[[425,530,1],[530,710,2],[710,842,7],[1380,1622,1],[1622,1680,7],[1680,1810,2],
       [1810,1850,1],[1850,1942,6],[1942,2130,1],[2130,2300,7],[2300,2460,2],[2460,2580,1],[3100,3550,1]],
     keiyo:[[690,1100,1],[1100,1620,3,1600,211,49.5],[1620,1790,1],[2280,2550,7],[2590,2790,1],[2790,2970,3,2875,48,4.5],[3690,3970,1],[3970,4370,3]],
-    yamanote:[[1370,1730,2],[1730,1970,1],[2590,2870,7],[2930,3180,2],[3420,3670,2],[3870,4250,2]],
-    chuo:[[1610,2210,1],[2210,2310,7],[2310,2700,3],[4380,4730,1],[4730,5390,3],[5390,5680,1]],
-    keikyu:[[170,760,1],[1020,1190,3,1170,48,1.8],[1190,1240,3],[1240,1480,1],[2410,2700,1],[2750,2820,2]],
-    haneda:[[200,558,1],[1200,1570,1],[3030,3560,1],[4230,4650,1],[6100,6490,1]],
-    shinkansen:[[315,532,3],[600,925,2],[2600,3260,1],[3260,3780,3,3780,254,73],[3780,4350,1],[5970,6430,1]],
+    yamanote:[...kanda,[1370,1730,2],[1730,1970,1],[2590,2870,7],[2930,3110,1],[3110,3220,2],[3420,3670,2],[3870,4250,2]],
+    chuo:[...kanda,[1610,2210,1],[2210,2310,7],[2310,2700,3],[4380,4730,1],[4730,5370,3],[5370,5525,3,5495,35,elevAt(5495)-4],[5525,5680,1]],
+    keikyu:[[170,760,1],[1020,1190,3,1170,48,1.8],[1190,1240,3],[1240,1400,1],[1400,1466,2,1440,-31,elevAt(1440)-.8],[2410,2700,1],[2750,2820,2]],
+    haneda:[[200,558,1],[1200,1570,1],[2270,2618,1],[3030,3560,1],[4230,4650,1],[6100,6490,1]],
+    shinkansen:[[315,532,3],[600,925,2],[2600,3260,1],[3260,3780,3,3780,254,73],[3780,4350,1],[5590,5850,3,5800,64,8.5],[5970,6430,1]],
     hualien:[[9220,9510,1],[9510,9950,7],[12350,12850,2]],
     alishan:[[1340,1540,3],[3010,3200,1]],
     tamsui:[[2700,2770,1],[2770,3050,2,3045,-491,13],[3050,3310,2],[4200,4500,2]],
