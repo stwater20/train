@@ -68,17 +68,15 @@ figure img,.vehicle img,#pair img{display:block;width:100%;object-fit:cover}
  border-radius:8px;color:#fff;text-decoration:none;line-height:1.35;
  background:linear-gradient(105deg,#163340 4%,#224858 52%,#799eaa)
 }
-.fleet-drive::before,.fleet-drive::after{content:"";position:absolute;z-index:-2}
-.fleet-drive::before{right:35%;top:10%;width:38px;height:38px;border-radius:50%;background:#f4c58c}
 .fleet-drive::after{
- inset:12% 0 0;background:linear-gradient(90deg,#102c3800,#162f40 64%,#324e5f);
- clip-path:polygon(0 98%,26% 86%,36% 79%,41% 83%,52% 60%,58% 63%,65% 38%,69% 43%,83% 18%,93% 28%,100% 13%,100% 100%,0 100%)
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(90deg,#163340 25%,#163340ee 43%,#16334000 63%)
 }
 .fleet-drive>span{max-width:56%;text-wrap:balance}
 .fleet-drive small{display:flex;gap:7px;align-items:center;margin-bottom:5px;color:#ffe0af;font-size:14px;letter-spacing:.04em;font-weight:630}
 .fleet-drive small::before{content:"";border:5px solid transparent;border-left:8px solid;border-right:none}
 .fleet-drive strong{font-size:17px;font-weight:650}
-.fleet-drive img{position:absolute;right:0;bottom:1%;height:auto;width:min(54%,198px);z-index:-1;transition:transform .32s ease-out;transform-origin:center right}
+.fleet-drive img{position:absolute;right:0;top:0;height:100%;width:58%;object-fit:cover;object-position:45% 50%;z-index:-2;transition:transform .32s ease-out;transform-origin:center right}
 @media(hover:hover){.fleet-drive:hover img{transform:scale(1.06)}.fleet-drive:hover strong{text-decoration:underline}}
 .sheet>*,.cars,.cars span{min-width:0}
 .cars{display:flex;gap:2px;height:22px;justify-content:center;margin:23px 0;font-size:13px}

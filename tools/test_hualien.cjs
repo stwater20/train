@@ -85,10 +85,18 @@ async function run(){
       zeroTrain.toggleFX();render(0);
       const wave=sample(.45),cab=sample(.08);
       let disposed=false;
-      R3.pressure.addEventListener('dispose',()=>{disposed=true;});
+      const frame=R3.pressure;
+      frame.addEventListener('dispose',()=>{disposed=true;});
       for(let i=0;i<60;i++)step(1/60);
       render(0);
-      return {error:gl.getError(),released:disposed&&!R3.pressure,
+      // The speed shutter shares the framebuffer with the Mach wave and
+      // continues after the wave ends. Both passes must release it on FX off.
+      const {wave:phase,shutter}=R3.blitMat.uniforms;
+      const reused=phase.value<0&&shutter.value>.003&&R3.pressure===frame&&!disposed;
+      zeroTrain.toggleFX();render(0);
+      const released=disposed&&!R3.pressure&&R3.blitMat.uniforms.tDiffuse.value===R3.rt.texture;
+      zeroTrain.toggleFX();
+      return {error:gl.getError(),reused,released,
         visible:wave.some((c,i)=>i%4!==3&&c>80),
         changed:wave.filter((c,i)=>Math.abs(c-scene[i])>10).length,
         stable:cab.every((c,i)=>c===desk[i])};
@@ -97,7 +105,8 @@ async function run(){
     assert.equal(pulse.error,0);
     assert.ok(pulse.visible&&pulse.changed>100,'No visible refraction in the landscape');
     assert.ok(pulse.stable,'Pressure wave distorted the instruments');
-    assert.ok(pulse.released,'Pressure texture was not disposed');
+    assert.ok(pulse.reused,'Speed shutter did not reuse the wave texture');
+    assert.ok(pulse.released,'Frame texture was not disposed with effects off');
     console.log('Train Zero pressure wave, stable cab and GPU cleanup OK');
     broken=true;
     await load('hualien','smooth',false);

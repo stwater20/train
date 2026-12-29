@@ -54,8 +54,12 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
           }
           for(const car of cars){
             if(small&&car===cars[0]||express)continue;
-            const sides=car.children.filter(m=>m.material?.map?.image.width===1024);
-            check(sides.length===2,'missing left or right flank');
+            // Cab cars in the TRA fleet use the 1.5× side artwork.
+            const sides=car.children.filter(m=>{
+              const img=m.material?.map?.image;
+              return img&&((img.width===1024&&img.height===160)||(img.width===1536&&img.height===240));
+            });
+            check(sides.length===2&&sides[0].position.x*sides[1].position.x<0,'missing left or right flank');
           }
           if(!small&&!express){
             const prefix=key==='emu800'?'EMU800':key;

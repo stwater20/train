@@ -155,7 +155,7 @@ def collection(root,site,brand):
         if k in DRIVE_ART:
             try_train=f'''<a class="fleet-drive" href="/hualien/?train={k}">
               <span><small>{code}</small><strong>體驗花東線駕駛</strong></span>
-              <img src="/art/depot/{DRIVE_ART[k]}.webp" width="352" height="184" alt=""></a>'''
+              <img src="/art/depot/{DRIVE_ART[k]}.webp?v=2026122911" width="352" height="184" alt=""></a>'''
         body=f'''<article class="record" style="--livery:{col}">
           <a class="crumb" href="/trains/">列車圖鑑</a>　/　{SYSTEMS[sys]}
           <div class="spec-title"><h1>{code}<small>{label}</small></h1><span>NO. {index:02}</span></div>

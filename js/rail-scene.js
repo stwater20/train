@@ -927,39 +927,69 @@ function railArtwork(image,key,variant){
     ctx.stroke();ctx.restore();
   }
 
-  // These are stills of the simulated fleet on the valley line. Their lamps
-  // and windscreens have different positions from the EMU800 painting.
-  const valleyShot=key==='hualien'&&image.src.includes('/art/depot/');
-  if(valleyShot){
-    // Coordinates are in a 540 x 240 frame. Drift and birds stay in the sky.
-    const lights={
-      puyuma:[[366,95],[309,94],[377,44],[325,49]],ppush:[[335,72],[343,72],[353,149],[304,145]],
-      emu3000:[[326,65],[336,64]],taroko:[[325,63],[333,63]],
-      chu:[[327,68],[333,68]],emu500:[[322,57],[330,57]],emu900:[[315,65],[362,65]]
-    }[variant]||[];
-    const openSky=['puyuma','ppush','emu900'].includes(variant);
-    const horizon=variant==='emu3000'?21:openSky?85:38;
-    line.moon=[.46*w,horizon];
-    line.heavens=`M0 0H${w*.5}V${horizon*2}H0Z`;
-    if(openSky){line.sky=[0,w*.55,128];sky=skyLayer(line.sky);}
+  // Match the independent valley illustrations. Light and window coordinates
+  // use a 540 × 180 proof; sky and river motion stay clear of foreground wires.
+  if(key==='hualien'&&image.src.includes('/art/depot/')){
+    const stock={
+      puyuma:{lights:[[316,51],[374,51]],glass:'M298 63Q343 58 386 63L381 79L362 84H312L295 78Z',
+        sky:[45,268,41],river:[52,199,133,10]},
+      ppush:{lights:[[337,56],[344,56]],glass:'M304 65H337L337 81H301Z M343 65H378L376 81H343Z',
+        sky:[13,265,38],river:[45,178,117,17]},
+      emu3000:{lights:[[337,52],[344,52]],glass:'M312 62Q337 57 368 61L355 84H319Z',
+        sky:[3,234,38],river:[9,121,143,18]},
+      taroko:{lights:[[342,43],[352,43]],glass:'M313 56H385L380 84H304Z'},
+      chu:{lights:[[342,45],[349,45]],glass:'M306 54H342V69H303Z M350 54H386V69H349Z',
+        sky:[146,282,34]},
+      emu500:{lights:[[330,40],[341,40]],glass:'M296 60H316V90H296Z M359 59H381V90H359Z'},
+      emu900:{lights:[[327,53],[373,53]],glass:'M315 63H382L379 86H315Z'}
+    }[variant];
+    if(!stock)return null;
+    const unit=w/540;
+    if(stock.sky){
+      line.sky=stock.sky.map(v=>Math.round(v*unit));
+      sky=skyLayer(line.sky);
+      line.moon=[248*unit,19*unit];
+    }else line.heavens='M0 0Z';
+    const glass=path(stock.glass),river=stock.river?.map(v=>v*unit);
     return function(target,env,t){
       ctx=target;weather=env;
       ctx.save();
       ctx.drawImage(image,0,0);
-      if(openSky)clouds(t);
-      if(variant==='emu3000')water(t,0,w*.54,h*.46,h*.16);
-      const dim=env==='night'||env==='dusk'||env==='first';
-      if(openSky&&!dim&&env!=='rain'){
-        ctx.save();ctx.translate(w*.23,-h*.026);ctx.scale(.56,.56);gulls(t,true);ctx.restore();
+      if(stock.sky)clouds(t);
+      if(river)water(t,...river);
+      const strength=light[env]?.[6]||0;
+      if(variant==='puyuma'&&strength<.4&&env!=='showers'){
+        ctx.save();ctx.translate(w*.133,0);ctx.scale(.62,.62);gulls(t,true);ctx.restore();
       }
       atmosphere();
-      ctx.save();ctx.scale(w/540,h/240);
-      if(dim||env==='rain'){
-        ctx.globalAlpha=env==='night'?.94:.52;
-        for(const [x,y] of lights)lamp(x,y,2.8);
+      ctx.save();ctx.scale(unit,unit);
+      ctx.save();ctx.clip(glass);
+      if(env==='rain'||env==='showers'){
+        droplets(t,288,52,102,40);
       }else{
-        // A soft moving patch of sunlight on the hillside.
-        wash(ctx,198+41*sin(t*.25),88,106,'#ffefb62b');
+        wash(ctx,338+47*sin(t*.29),64,35,'#c4eaff38');
+      }
+      ctx.restore();
+      ctx.globalCompositeOperation='screen';
+      if(strength){
+        ctx.globalAlpha=Math.min(.94,strength+.12);
+        for(const [x,y] of stock.lights)lamp(x,y,2.75);
+        ctx.globalAlpha=1;
+      }
+      if(variant==='emu500'){
+        // The two lamps alternate; keep the light and its reflection local.
+        const x=33+6*Math.tanh(sin(5*t)*3);
+        wash(ctx,x,85,10,'#ff370087');
+        wash(ctx,x,142,12,'#fc502c45');
+      }else if(variant==='emu900'){
+        wash(ctx,176,138,7,'#47fb8566');
+        wash(ctx,242,80,4,'#47fb8566');
+      }else if(variant==='taroko'){
+        wash(ctx,224+22*sin(t*.27),61,59,'#fff6b927');
+      }else if(variant==='chu'){
+        wash(ctx,249,106,33,'#fda4584d');
+      }else if(!strength){
+        wash(ctx,184+41*sin(t*.25),90,106,'#ffefb627');
       }
       ctx.restore();
       if(env==='rain'||env==='showers')rain(t);
@@ -1007,6 +1037,12 @@ function createRailScene(root,key){
   let time=0,last=0,paused=true,inView=false,draw,painted;
   const visible=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;last=0;});
   visible.observe(root);
+  // Paint at the displayed pixel density instead of having the compositor
+  // skip most of the source pixels when a valley painting fits a phone.
+  let resizePending=true;
+  const fit=key==='hualien'&&typeof ResizeObserver!=='undefined'
+    ?new ResizeObserver(()=>{resizePending=true;}):null;
+  fit?.observe(root);
   function tick(now){
     if(!inView||document.hidden||!image.complete||!image.naturalWidth) return;
     const env=root.parentNode.dataset.env;
@@ -1014,7 +1050,18 @@ function createRailScene(root,key){
     if(!draw){
       draw=railArtwork(image,key,root.dataset.train);
       if(!draw){visible.disconnect();return;}
-      canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+    }
+    if(resizePending){
+      resizePending=false;
+      const w=image.naturalWidth,h=image.naturalHeight;
+      const k=fit?Math.min(1,devicePixelRatio*Math.max(root.clientWidth/w,root.clientHeight/h)):1;
+      const width=Math.max(1,Math.round(w*k)),height=Math.max(1,Math.round(h*k));
+      if(canvas.width!==width||canvas.height!==height){
+        canvas.width=width;canvas.height=height;
+        last=0;
+      }
+      ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+      if(fit)ctx.imageSmoothingQuality='high';
     }
     if(last&&now-last<1000/30-1&&env===painted) return;
     if(last) time+=Math.min(now-last,100)/1000;
@@ -1049,7 +1096,7 @@ function createRailScene(root,key){
     }
   }
   function dispose(){
-    visible.disconnect();
+    visible.disconnect();fit?.disconnect();
     canvas.hidden=true;
     canvas.width=canvas.height=0;
   }

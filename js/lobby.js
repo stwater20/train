@@ -253,7 +253,7 @@ function vehicleLinks(train=TRAIN,compact=false){
     ${link(source.cab,L('駕駛台','Cab','運転台'))}
   </section>`;
 }
-// Thumbnails are transparent renders of the actual game models, not live photos.
+// The picker and departure ticket share the illustrated train thumbnails.
 const traStock={
   chu:['E200','#c85f2f',L('1 輛機車牽引 8 輛客車','1 locomotive + 8 coaches','機関車1両＋客車8両')],
   ppush:['E1000','#dc6b2e',L('首尾動力車，12 輛客車','2 power cars + 12 coaches','両端に機関車、客車12両')],
@@ -266,7 +266,7 @@ function depotTicket(t){
   const [code,accent,intercity]=traStock[t.key];
   const name=intercity?t.name:L('區間車','Local','区間車');
   return `<span class="depot-photo" style="--stripe:${accent}"><img width="352" height="184" src="${painting('depot/'+t.key)}" alt=""></span>
-    <span><small>${code} · ${L(t.cars+' 輛',t.cars+' cars',t.cars+'両')}</small><b>${name}</b></span>
+    <span><b>${name}</b><small>${code} · ${L(t.cars+' 輛',t.cars+' cars',t.cars+'両')}</small></span>
     <strong>${L('選車','Change','車両変更')}${liIcon('down')}</strong>`;
 }
 function intercityPicker(fleet){
@@ -275,30 +275,36 @@ function intercityPicker(fleet){
     L('這段旅程沿用全站停靠的遊戲時刻表。','All trains use the all-stops game timetable.','この区間はゲーム用の各駅停車ダイヤです。');
   const group=(heading,keys)=>{
     const items=keys.map(key=>fleet.find(v=>v.key===key)).filter(Boolean);
-    return `<section class="depot-group"><h3>${heading}</h3><div>${items.map(v=>{
+    return `<section class="depot-group"><h3>${heading}</h3>${items.map(v=>{
       const [code,accent,type]=traStock[v.key];
-      const title=type?v.name:L('區間車','Local','区間車');
+      const title=type?v.name:code;
       const locked=!trainUnlocked(v),current=v===TRAIN;
-      const detail=locked?unlockPlan(v).label+' · '+L('解鎖條件','How to unlock','解除条件'):
-        type||L('通勤電聯車','Commuter EMU','通勤電車');
+      const detail=L('性能與實車','Specs & photos','性能と実車');
       const url=LANG_PATH[LANG]+'trains/'+trainSlug(v)+'/';
       return `<div class="depot-unit" style="--stripe:${accent}">
         <button type="button" data-train="${v.key}" class="lobby-choice" aria-pressed="${current}" ${locked?'data-locked="true" aria-expanded="false" aria-controls="unlock-'+v.key+'"':''}>
-          <span class="depot-photo"><img width="352" height="184" src="${painting('depot/'+v.key)}" alt=""></span>
-          <span><small>${code} · ${formationText(v)}</small><b>${title}</b><small${locked?' class="unlock-hint"':''}>${detail}</small></span>
-          ${locked?liIcon('lock'):current?liIcon('check'):''}
+          <span class="depot-photo"><img width="352" height="184" src="${painting('depot/'+v.key)}" alt="">${current?liIcon('check'):''}</span>
+          <span class="depot-label">
+            ${type?`<small class="depot-code">${code}</small>`:''}
+            <b>${title}</b><small>${formationText(v)}</small>
+            ${locked?`<small class="unlock-hint">${liIcon('lock')}${unlockPlan(v).label}</small>`:''}
+          </span>
         </button>
         ${locked?'<div class="lock-details" hidden id="unlock-'+v.key+'">'+unlockNote(v)+'</div>':''}
-        <details><summary>${L('性能與實車','Specs & photos','性能と実車')}</summary><p>${specText(v)}</p>
+        <details><summary aria-label="${title} · ${detail}" title="${detail}"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6m0-10v.2"/></svg></summary>
+        <p>${type?type+' · ':''}${specText(v)}</p>
         ${vehicleLinks(v,true)}${type?`<a class="depot-guide" href="${url}">${L('看列車圖鑑','Train guide','車両図鑑')}</a>`:''}</details>
       </div>`;
-    }).join('')}</div></section>`;
+    }).join('')}</section>`;
   };
-  return `<div class="depot"><p>${hint}</p>
+  return `<div class="depot">
     ${group(L('城際列車','Intercity','都市間列車'),['puyuma','taroko','emu3000','ppush','chu'])}
+    <div class="depot-local">
     ${group(L('區間車','Local trains','区間車'),['emu800','emu900','emu500'])}
     ${lockedIntro('train')}
-    <p>${L('車型與停站為遊戲設定，實際編組依班次而異。','Models and stops are simulated. Actual formations vary.','車両と停車駅はゲーム用です。実際の編成は列車により異なります。')}</p></div>`;
+    <p>${hint}</p>
+    <p>${L('車型與停站為遊戲設定，實際編組依班次而異。','Models and stops are simulated. Actual formations vary.','車両と停車駅はゲーム用です。実際の編成は列車により異なります。')}</p>
+    <p><a class="depot-guide" target="_blank" rel="noopener" href="https://github.com/stwater20/train/blob/main/art/depot/CREDITS.md">${L('插畫與攝影來源','Illustration and photo credits','イラスト・写真出典')}</a></p></div></div>`;
 }
 function optionsHTML(kind){
   const options={train:TRAINS[ROUTE.key],env:ROUTE.envs.map(k=>ENVS[k]),diff:Object.values(DIFFS),style:visualStyles};

@@ -45,6 +45,33 @@ const trains=[
     assert(await p.evaluate(()=>[...document.querySelectorAll('.edition-links a')].every(a=>a.search.includes('train=e1000'))));
     console.log(w,'px menu, preview, lock and selection OK');
   }
+  // Exercise both locked local previews without changing player progress.
+  const prints=await p.evaluate(async()=>{
+    const results=[],seen=new Set();
+    for(const {key} of TRAINS.hualien){
+      const source=new Image();
+      source.src=painting(key==='emu800'?'hualien':'depot/'+key+'-valley');
+      await source.decode();
+      const draw=railArtwork(source,'hualien',key);
+      if(!draw)throw new Error('Missing artwork: '+key);
+      const c=document.createElement('canvas');
+      c.width=540;c.height=180;
+      const ctx=c.getContext('2d',{alpha:false});
+      ctx.scale(540/source.naturalWidth,180/source.naturalHeight);
+      const weather=new Set();
+      for(const env of ['morning','rain','night']){
+        draw(ctx,env,5);
+        const frame=c.toDataURL();
+        if(env==='morning')seen.add(frame);
+        weather.add(frame);
+      }
+      results.push([source.naturalWidth,source.naturalHeight,weather.size]);
+    }
+    return {results,unique:seen.size};
+  });
+  assert.equal(prints.unique,8);
+  for(const dims of prints.results)assert.deepEqual(dims,[2172,724,3]);
+  console.log('8 train illustrations and 24 weather previews OK');
   for(const path of ['/hualien/?','/pingxi/?trip=coast&','/pingxi/?trip=south&','/pingxi/?trip=chishang&']){
     await visit(path+'train=chukuang');
     for(const [slug,key,cars,coaches,announcement] of trains){

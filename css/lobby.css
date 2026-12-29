@@ -832,60 +832,85 @@ html[data-theme=light] body:not(.playing) .lobby .journey:not([data-env=night]) 
   .lobby .rail-pages .li-icon{width:21px;height:21px}
 }
 
-/* A quick change of rolling stock beside the departure controls. */
-.lobby #depotTicket{grid-column:1/-1;width:min(361px,100%);display:flex;align-items:center;gap:12px;text-align:left;margin-top:14px;min-height:54px;border:1px solid var(--line);border-radius:7px;background:var(--panel-2);overflow:hidden;line-height:1.35}
+/* Train selection. Keep the same crop and livery key in both views. */
+.lobby #depotTicket{grid-column:1/-1;width:min(361px,100%);display:flex;align-items:center;gap:12px;text-align:left;margin-top:14px;min-height:60px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);overflow:hidden;line-height:1.35}
 .lobby #depotTicket:is(:hover,:focus-visible){border-color:var(--amber)}
-#depotTicket small{display:block;font-size:12px;color:var(--subtle);font-variant-numeric:tabular-nums}
-#depotTicket b{font-size:16px}
+#depotTicket small{display:block;font-size:12px;color:var(--subtle);font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+#depotTicket b{font-size:17px}
 #depotTicket strong{display:flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap;padding:7px 14px;border-left:1px dashed var(--muted);font-size:14px}
 #depotTicket strong svg{width:16px}
 #depotTicket+.depart-buttons{margin-top:12px}
-.depot-photo{display:flex;flex:none;align-self:stretch;align-items:center;overflow:hidden;width:96px;border-left:4px solid var(--stripe);background:linear-gradient(146deg,#b7d5e8,#edf3f0 64%,#b6c2c9 65%,#6e858e)}
-.depot-photo img{display:block;width:118%;max-width:none;height:auto;margin-left:-18%;filter:drop-shadow(0 2px 2px #0c1f3360)}
-.lobby #lobbyDialog[data-kind=train]:has(.depot){width:min(820px,94%)}
-.depot{display:grid;gap:15px;font-size:14px}
-.depot>p,.depot-unit details p{margin:0;line-height:1.6;color:var(--subtle);text-wrap:pretty}
-.lobby .depot-group h3{margin:0 0 7px;font-weight:750;font-size:16px}
-.depot-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-items:start}
-.depot-unit{min-width:0}
-.lobby #lobbyPanel .depot .lobby-choice{width:100%;padding:0 10px 0 0;overflow:hidden;min-height:83px;gap:10px;line-height:1.42;justify-content:flex-start}
-.depot-unit .depot-photo{width:32%}
-.depot-unit .lobby-choice>span+span{padding-block:7px;min-width:0}
-.depot-unit .lobby-choice b{font-size:16px}
-.depot-unit .lobby-choice small{margin:0;font-size:12px;color:var(--subtle)}
-.depot-unit .lobby-choice>svg{width:18px;flex:none;margin-left:auto}
+.depot-photo{
+  position:relative;flex:none;align-self:stretch;overflow:hidden;width:32%;
+  border-right:3px solid var(--stripe);background:var(--panel-3)
+}
+.depot-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:42% 50%}
+.depot-photo svg{position:absolute;right:0;bottom:0;padding:3px;width:24px;height:24px;border-radius:6px 0 0 0;background:#10394a;color:white;stroke-width:3}
+.lobby #lobbyDialog[data-kind=train]:has(.depot){width:min(956px,96%);max-height:92dvh}
+.depot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;font-size:14px}
+.depot-local>p,.depot-unit details p{line-height:1.6;color:var(--subtle);text-wrap:pretty}
+.depot-local>p{margin-top:10px}
+.depot-local .unlock-intro{margin:18px 0 0}
+.depot-group{display:grid;gap:10px;align-content:start}
+.lobby .depot-group h3{margin:0 0 3px;font-size:16px;font-weight:750;display:flex;align-items:center;gap:14px;letter-spacing:.04em}
+.depot-group h3::after{content:"";height:1px;background:var(--line);flex:1}
+.depot-unit{position:relative;min-width:0;--row:99px;--info:46px}
+.lobby #lobbyPanel .depot .lobby-choice{
+  width:100%;padding:0 var(--info) 0 0;overflow:hidden;min-height:var(--row);gap:14px;line-height:1.36;
+  justify-content:flex-start;background:var(--panel-2);border-radius:8px;
+}
+.lobby #lobbyPanel .depot .lobby-choice:enabled:hover{color:inherit;background:var(--panel-3);border-color:var(--muted)}
+.lobby #lobbyPanel .depot .lobby-choice:enabled[aria-pressed=true]{background:#10394a;color:white;border-color:#10394a}
+.depot-unit .depot-photo{width:43%}
+.depot-unit .depot-label{padding-block:9px;min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
+.depot-label b{display:block;font-size:19px;line-height:1.25;margin-block:4px}
+.depot-label small{font-size:13px;color:var(--subtle);font-variant-numeric:tabular-nums}
+.depot-label .depot-code{margin:0;letter-spacing:.07em;font-size:12px;font-weight:700}
+.depot-unit:has([aria-pressed=true]) :is(small,summary){color:#d6e9ef}
+.lobby .depot-label .unlock-hint{display:flex;align-items:center;gap:4px}
+.depot-label .unlock-hint svg{width:15px;height:15px}
 .depot-unit .lock-details{margin:0}
+.depot-unit .unlock-note{border-top:1px solid var(--amber)}
 .depot-unit details{font-size:13px}
-.depot-unit summary{cursor:pointer;padding:7px 2px;color:var(--subtle);font-weight:600}
-.depot-unit summary:hover,.depot-guide{color:var(--amber)}
-.depot-unit .depot-guide{display:inline-block;padding:6px 0}
-#lobbyPanel .depot .stock-links{margin:0;padding:0 2px;column-gap:12px}
-@media (min-width:721px) and (max-width:960px){
+.depot-unit details[open]{background:var(--panel-3);padding:12px 14px;border-radius:0 0 7px 7px}
+.depot-unit summary{position:absolute;right:1px;top:calc((var(--row) - 44px)/2);width:var(--info);height:44px;cursor:pointer;display:grid;place-items:center;color:var(--subtle)}
+.depot-unit summary::-webkit-details-marker{display:none}
+.depot-unit summary:hover svg,.depot-unit details[open] summary svg{background:var(--ink);color:var(--panel-2);border-radius:50%}
+.depot-unit:has([aria-pressed=true]) summary:is(:hover,details[open] summary) svg{background:white;color:#10394a}
+.depot .depot-guide{display:inline-block;padding:6px 0;text-decoration:underline;text-underline-offset:4px}
+#lobbyPanel .depot .stock-links{margin:0;padding:0;column-gap:12px}
+@media (max-width:960px){
   .lobby #depotTicket{gap:8px}
-  #depotTicket .depot-photo{width:70px}
+  #depotTicket .depot-photo{width:28%}
   #depotTicket strong{padding-inline:9px;font-size:13px}
-  #depotTicket b{font-size:14px}
+  #depotTicket b{font-size:15px}
+  .lobby #lobbyDialog[data-kind=train]:has(.depot) #lobbyPanel{padding:16px}
+  .depot{gap:18px;font-size:13px}
+  .depot-unit{--row:90px;--info:42px}
+  .lobby #lobbyPanel .depot .lobby-choice{gap:10px}
+  .depot-label b{font-size:17px}
+  .depot-label small{font-size:12px}
 }
 @media (max-width:720px){
-  .lobby #depotTicket{margin:0;width:100%;min-height:48px;gap:9px}
+  .lobby #depotTicket{margin:0;width:100%;min-height:54px;gap:10px}
   #depotTicket+.depart-buttons{margin-top:0}
-  #depotTicket b{font-size:15px}
-  #depotTicket strong{padding-inline:11px}
-  #depotTicket .depot-photo{width:82px}
-  .lobby #lobbyDialog[data-kind=train]:has(.depot) #lobbyPanel{padding:12px}
-  .depot{gap:10px;font-size:13px}
-  .depot-group>div{grid-template-columns:minmax(0,1fr);row-gap:6px}
-  .depot-unit .depot-photo{width:min(31%,130px)}
-  .depot-unit summary{min-height:36px;padding-block:8px}
+  #depotTicket .depot-photo{width:min(32%,114px)}
+  .lobby #lobbyDialog[data-kind=train]:has(.depot){width:min(94%,468px)}
+  .lobby #lobbyDialog[data-kind=train]:has(.depot)>header{padding:9px 14px}
+  .lobby #lobbyDialog[data-kind=train]:has(.depot) #lobbyPanel{padding:13px}
+  .depot{grid-template-columns:minmax(0,1fr);gap:22px}
+  .depot-group{gap:8px}
 }
 @media (max-width:360px){
-  #depotTicket .depot-photo{width:62px}
+  .lobby #depotTicket{gap:7px}
+  #depotTicket .depot-photo{width:24%}
   #depotTicket strong{padding-inline:7px;font-size:13px}
+  #depotTicket strong svg{display:none}
   #depotTicket b{font-size:14px}
-  .lobby #lobbyPanel .depot .lobby-choice{gap:7px;padding-right:6px}
-  .depot-unit .lobby-choice b{font-size:15px}
+  .depot-unit .depot-photo{width:39%}
+  .depot-label b{font-size:16px}
 }
-@media (prefers-reduced-motion:no-preference){
+@media (prefers-reduced-motion:no-preference) and (hover:hover){
   .depot-photo img{transition:transform .28s ease}
-  button:is(:focus-visible,:hover)>.depot-photo img{transform:translateX(-4%)}
+  button:is(:focus-visible,:hover)>.depot-photo img{transform:scale(1.03)}
 }
