@@ -13,8 +13,15 @@ function metroRoute(base,search){
   if(a>b) codes.reverse();
   const light=['k','v'].includes(key), airport=key==='a';
   const compact=['br','y','lb','sb'].includes(key);
-  const cars=light?5:airport||compact?4:['r22a','g03a'].includes(key)?3:6;
-  const trainLen=light?36:compact?72:airport?86:cars*23;
+  // Route data loads before TRAINS. Lengths are for a complete consist (m).
+  // https://www.dorts.gov.taipei/News_toggle.aspx?PageSize=200&n=2A66A485FACB0D5B&page=1&sms=87415A8B9CE81B16
+  // https://www.ntmetro.com.tw/basic/?node=10012
+  // https://www.tymetro.com.tw/tymetro-new/tw/_pages/travel-guide/introduce.html
+  const [cars,trainLen]=({
+    br:[4,55.12],y:[4,68.4],lb:[2,35],a:[4,82],
+    v:[5,34.45],k:[5,34.45],r22a:[3,70.5],g03a:[3,70.5],
+    sb:[4,72] // Planned line, approximate.
+  })[key]||[6,141];
   const lineMax=light?50:airport?95:compact?70:80;
   // Use the same geometry for a segment in either direction, including partial trips.
   const curves=[], grades=[], limits=[];

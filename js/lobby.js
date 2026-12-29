@@ -306,10 +306,72 @@ function intercityPicker(fleet){
     <p>${L('車型與停站為遊戲設定，實際編組依班次而異。','Models and stops are simulated. Actual formations vary.','車両と停車駅はゲーム用です。実際の編成は列車により異なります。')}</p>
     <p><a class="depot-guide" target="_blank" rel="noopener" href="https://github.com/stwater20/train/blob/main/art/depot/CREDITS.md">${L('插畫與攝影來源','Illustration and photo credits','イラスト・写真出典')}</a></p></div></div>`;
 }
+// Subset of the local catalogue (tools/data/japan_{train,index}_photos.json).
+// Only instantiate the current route's photos when the train dialog is opened.
+function japanPicker(fleet){
+  // Guide slug, Commons title, horizontal crop focus, author, terms, local file.
+  const pictures={
+    e233:['e233keiyo','Series-E233-5000-502F',83],
+    k209:['k209','Series209-500-Keiyo-Line',80,'MaedaAkihiko','by-sa/4.0','archive/26912'],
+    k201:['k201','JRE201 K4 Shiomi 20110611',87,'Rsa','by-sa/3.0','archive/43995'],
+    k205:['k205','JRE 205-KeiyouLine Commuter Special Rapid',78,'basser','CC0','archive/1067092'],
+    e233chuo:['e233chuo','JRE Series-E233-T4',81],
+    e235:['e235','Series-E235-0 9',83],
+    n700s:['n700s','Series-N700S-J2',8],
+    kk1000:['kk1000','Keikyu-Type1000-501',82],
+    kk2100:['kk2100','Keikyu-Type2100-73',83],
+    kk600:['kk600','Keikyu-Type600-608-8',83],
+    kk800:['kk800','Keikyu-Type800-820F-Lot1981-1',84],
+    e10:['enoden10','Enoden type 10',15,'Kirin7739','by/4.0'],
+    e300:['enoden300','Enoden Koshigoe Series300',47],
+    e500:['enoden500','江ノ電 501F 七里ヶ浜ー稲村ヶ崎',16,'Kirin7739','by-sa/4.0','enoden500-v2'],
+    e1000:['enoden1000','Enoden-1001',13,'Nagara373']
+  };
+  if(!fleet.every(t=>pictures[t.key]))return '';
+  const rows=fleet.map(v=>{
+    const [slug,title,focus,author='MaedaAkihiko',terms='by-sa/4.0',file=slug]=pictures[v.key];
+    const license=terms==='CC0'?terms:'CC '+terms.toUpperCase().replace('/',' ');
+    const licenseURL='https://creativecommons.org/'+(terms==='CC0'?'publicdomain/zero/1.0':'licenses/'+terms)+'/';
+    const original='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(title.replaceAll(' ','_'))+'.jpg';
+    const current=v===TRAIN,locked=!trainUnlocked(v);
+    const formation=formationText({cars:v.cars||ROUTE.cars,length:v.length||ROUTE.trainLen});
+    const hint=locked&&v.req.startsWith('rank')?unlockPlan(v).label:v.reqText;
+    const more=L('規格與出處','Specs & credits','性能・出典');
+    return `<div class="jp-unit">
+      <button type="button" data-train="${v.key}" class="lobby-choice" aria-pressed="${current}" ${locked?'aria-expanded="false" data-locked="true" aria-controls="unlock-'+v.key+'"':''}>
+        <span class="depot-photo"><img src="/art/rolling-stock/${file}.webp" alt="" loading="lazy" decoding="async" style="object-position:${focus}% 62%">${current?liIcon('check'):''}</span>
+        <span class="depot-label">
+          <b>${v.name}</b><small>${formation}</small>
+          ${locked?`<small class="unlock-hint">${liIcon('lock')}${hint}</small>`:''}
+        </span>
+      </button>
+      ${locked?'<div class="lock-details" hidden id="unlock-'+v.key+'">'+unlockNote(v)+'</div>':''}
+      <details>
+        <summary aria-label="${v.name} · ${more} · ${author} · ${license}"><span translate="no">${liIcon('camera')}${author} · ${license}</span>
+          <b><span>${more}</span><span>${L('詳情','Details','詳細')}</span>${liIcon('down')}</b>
+        </summary>
+        <div class="jp-notes">
+          <p>${specText(v)}</p>
+          ${vehicleLinks(v,true)}
+          <a class="depot-guide" href="${LANG_PATH[LANG]}trains/${slug}/">${L('看列車圖鑑','Train guide','車両図鑑')}</a>
+          <p class="jp-license">${L('攝影','Photo by','撮影')} <span translate="no">${author}</span> ·
+            <a href="${original}" target="_blank" rel="noopener noreferrer" translate="no">${title}</a>
+            (Wikimedia Commons) · <a href="${licenseURL}" target="_blank" rel="license noopener noreferrer" translate="no">${license}</a>
+            · ${L('轉為 WebP，裁切顯示','Converted to WebP and cropped for display','WebP変換・トリミング表示')}</p>
+        </div>
+      </details>
+    </div>`;
+  });
+  return lockedIntro('train')+'<div class="depot jp-depot">'+rows.join('')+'</div>';
+}
 function optionsHTML(kind){
   const options={train:TRAINS[ROUTE.key],env:ROUTE.envs.map(k=>ENVS[k]),diff:Object.values(DIFFS),style:visualStyles};
   const selected=currentPicks()[kind];
   if(kind==='train'&&hasIntercity)return intercityPicker(options.train);
+  if(kind==='train'&&japanRoute){
+    const picker=japanPicker(options.train);
+    if(picker)return picker;
+  }
   if(kind==='train'&&THSR){
     const choices=TRAINS.thsr.map(v=>{
       const st=v.key==='n700st';

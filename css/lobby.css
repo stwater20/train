@@ -914,3 +914,50 @@ html[data-theme=light] body:not(.playing) .lobby .journey:not([data-env=night]) 
   .depot-photo img{transition:transform .28s ease}
   button:is(:focus-visible,:hover)>.depot-photo img{transform:scale(1.03)}
 }
+
+/* Japanese rolling stock. A photo credit opens independently of the drive/unlock action. */
+.lobby #lobbyDialog[data-kind=train]:has(.jp-depot){width:min(920px,94%)}
+.lobby #lobbyDialog[data-kind=train]:has(.jp-unit:only-child){width:min(494px,94%)}
+.jp-depot{gap:14px 20px;align-items:start}
+.jp-unit{min-width:0}
+.jp-unit:only-child{grid-column:1/-1}
+.lobby #lobbyPanel .jp-unit .lobby-choice{
+  width:100%;padding:0 12px 0 0;gap:14px;justify-content:flex-start;min-height:112px;
+  overflow:hidden;border-radius:8px;line-height:1.4
+}
+.jp-unit .depot-photo{width:39%;border:0}
+.jp-unit .depot-label{min-width:0;padding-block:10px;overflow-wrap:anywhere;text-wrap:pretty}
+.jp-unit .depot-label b{font-size:17px}
+.jp-unit .lobby-choice[aria-pressed=true] small{color:#d6e9ef}
+.jp-unit .lock-details{margin:0}
+.jp-unit .unlock-hint svg{flex:none}
+.jp-unit details{font-size:13px;line-height:1.5}
+.jp-unit summary,.jp-unit summary>*{display:flex;align-items:center;gap:5px}
+.jp-unit summary{
+  padding-inline:3px;justify-content:space-between;color:var(--subtle);font-size:12px;
+  min-height:42px;cursor:pointer;list-style:none
+}
+.jp-unit summary::-webkit-details-marker{display:none}
+.jp-unit summary b{font-size:13px;color:var(--ink);white-space:nowrap}
+.jp-unit summary b span+span{display:none}
+.jp-unit summary .li-icon{width:16px;height:16px;flex:none}
+.jp-unit summary:is(:hover,:focus-visible) b,.jp-unit details[open] summary b{color:var(--amber)}
+.jp-unit details[open] summary b svg{transform:rotate(180deg)}
+.jp-notes{color:var(--subtle);padding:10px 12px;background:var(--panel-3);border-radius:8px;overflow-wrap:anywhere}
+.jp-notes .jp-license{padding-top:9px;border-top:1px solid var(--line);margin-top:5px;font-size:12px}
+.jp-notes .jp-license a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:800px){
+  .lobby #lobbyDialog[data-kind=train]:has(.jp-depot){width:min(494px,94%)}
+  .jp-depot{grid-template-columns:minmax(0,1fr);gap:7px}
+  .lobby #lobbyPanel .jp-unit .lobby-choice{gap:11px;min-height:95px}
+  .jp-unit .depot-label b{font-size:16px}
+}
+@media(max-width:410px){
+  .jp-unit summary span .li-icon{display:none}
+  .jp-unit summary{padding-inline:0;flex-wrap:wrap;gap:0 5px}
+  .jp-unit summary b{font-size:12px;gap:2px}
+  .jp-unit summary b span:first-child{display:none}
+  .jp-unit summary b span+span{display:inline}
+  .jp-unit .depot-label b{font-size:15px}
+  .jp-unit .depot-photo{width:35%}
+}

@@ -20,18 +20,27 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
       const rows=await page.evaluate(async capture=>{
         await engineReady;
         const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1.12,.1,120);
+        T.ColorManagement.legacyMode=false;
         const tex=(w,h,fn)=>{
           const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
-          const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t;
+          const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;
         };
         const options={T,tex,scene:null,rail:0,emuLights:[]};
         const express=THSR||BULLET?await import('/js/n700st.js'):null;
         const results=[],queue=[...TRAINS[ROUTE.key]];
+        // Exercise both active light maps and the real 384-unit paint grid.
+        const lamps=[];
+        const japan=paintJapanCab;
+        paintJapanCab=args=>japan({...args,emit:(x,y,r,red)=>{
+          lamps.push({x,y,r,red,tail:args.tail});
+          args.emit(x,y,r,red);
+        }});
         if(ROUTE.key==='hualien')queue.push({key:'taroko',cars:8,length:163.49});
         if(ROUTE.key==='keikyu')queue.push({...queue[0],cars:8,length:144,yellow:true});
         const renderer=capture&&new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
         if(renderer){
-          renderer.outputEncoding=T.sRGBEncoding;renderer.setSize(252,225);
+          renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+          renderer.setSize(252,225);
           scene.background=new T.Color(0xc6d9e1);
           const sun=new T.DirectionalLight(0xfff5e0,1.38);
           sun.position.set(4,6,-6);scene.add(sun,new T.HemisphereLight(0xe1f3ff,0x86918a,.96));
@@ -39,10 +48,39 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
         for(const stock of queue){
           const {key,yellow}=stock,model=yellow?'yellow':key;
           const check=(ok,why)=>{if(!ok)throw Error(ROUTE.key+' '+model+' '+why);};
+          lamps.length=0;
+          options.windows=trainWindowLighting(tex);
           const small=ROUTE.key==='alishan';
           const cars=express?express.highSpeedTrain({...options,scene:new T.Scene(),cam},key).consist():
             buildPictureTrain({...options,yellow},stock,pictureTrainDimensions());
           check(cars.length===(stock.cars||ROUTE.cars),'consist length');
+          const lit=new Set();
+          for(const car of cars)car.traverse(o=>{
+            if(o.material?.emissiveMap?.image?.height===120)lit.add(o.material);
+          });
+          check(lit.size>0,'unlit passenger windows');
+          options.windows.update(1.6);
+          check([...lit].every(m=>m.emissiveIntensity>0&&m.emissiveIntensity<1),'night window lights');
+          options.windows.update(0);
+          check([...lit].every(m=>m.emissiveIntensity===0),'daylight reset');
+          if(!express){
+            // Reflect each leading end through its car centre. This also
+            // checks asymmetric formations, e.g. a short loco and coaches.
+            const length=cars.reduce((end,c)=>2*c.userData.center-end,0);
+            check(Math.abs(length-(stock.length||ROUTE.trainLen))<.001,'train length');
+          }
+          if(REGION==='JP'&&!express){
+            check(lamps.length===(['kk800','e10'].includes(key)?3:4),'incorrect head/tail lamp count');
+            check(lamps.filter(l=>l.tail).length===2,'tail lamps');
+            for(const {x,y,r,red,tail} of lamps){
+              check(tail===red&&x>0&&x<384&&y>0&&y<384&&r>0,'invalid lamp');
+              const cab=(tail?cars.at(-1):cars[0]).getObjectByName(key+(tail?'-tail':'-front'));
+              check(cab.material.map.image.width===768,'cab resolution');
+              const ctx=cab.material.emissiveMap.image.getContext('2d');
+              const [R,G]=ctx.getImageData(x,y,1,1).data;
+              check(R>175&&(red?G<130:G>160),'headlight colour');
+            }
+          }
           for(const [i,c] of cars.entries()){
             check(c.userData.center>(cars[i-1]?.userData.center||0),'invalid placement');
             c.traverse(o=>{
@@ -111,7 +149,11 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
     });
     assert.deepEqual(traffic,[6,'traffic-kk1000',8,'traffic-yellow',true,false,8,'traffic-kk2100']);
     assert.deepEqual(errors,[]);
-    assert.ok(seen.size>=35);
+    for(const key of ['e233','e235','k201','k205','k209','e233chuo','e10','e300','e500','e1000',
+      'kk600','kk800','kk1000','kk2100','yellow','n700s','t700','n700st','sl31','hinoki','dl','dr1000']){
+      assert.ok(seen.has(key),'Missing coverage for '+key);
+    }
+    assert.ok(seen.size>=40);
     if(output){
       fs.mkdirSync(output,{recursive:true});
       await page.goto('about:blank');

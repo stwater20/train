@@ -1444,8 +1444,8 @@ function init3D(buildArt,fleet){
 
   /* 對向列車：每條路線不同塗裝 */
   const LIVERY=pictureTrainDimensions();
-  const emuLights=[],consists=new Map();
-  const modelOptions={T,tex,scene,cam,rail:RT,emuLights};
+  const emuLights=[],consists=new Map(),windows=trainWindowLighting(tex);
+  const modelOptions={T,tex,scene,cam,rail:RT,emuLights,windows};
   const stModel=THSR?fleet.highSpeedTrain(modelOptions,'n700st'):null;
   const regularModel=fleet?.highSpeedTrain(modelOptions,THSR?'t700':'n700s');
   function makeTrain(model){
@@ -1458,10 +1458,11 @@ function init3D(buildArt,fleet){
     if(model==='passingTaroko')stock=TRAINS.hualien.find(t=>t.key==='taroko');
     if(model==='overtake')stock=TRAINS.keikyu.find(t=>t.key==='kk2100');
     if(yellow)stock={...stock,cars:8,length:144}; // 1057 編成
-    const dest=sameDirection?signName(ROUTE.dest||STATIONS.at(-1)):ROUTE.oppDest||signName(STATIONS[0]);
-    const id=[stock.key,yellow,dest].join(':');
+    const service=model==='overtake'?'快特':undefined;
+    const dest=service?'三崎口':sameDirection?signName(ROUTE.dest||STATIONS.at(-1)):ROUTE.oppDest||signName(STATIONS[0]);
+    const id=[stock.key,yellow,dest,service].join(':');
     if(!consists.has(id)){
-      const template=buildPictureTrain({...modelOptions,scene:null,yellow},stock,LIVERY,dest);
+      const template=buildPictureTrain({...modelOptions,scene:null,yellow,service},stock,LIVERY,dest);
       consists.set(id,template);
     }
     return consists.get(id).map(original=>{
@@ -1585,7 +1586,7 @@ function init3D(buildArt,fleet){
         gl_FragColor=vec4(clamp(c,0.0,1.0),1.0); }`});
   const blitScene=new T.Scene(), blitCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const bq=new T.Mesh(new T.PlaneGeometry(2,2),blitMat); bq.frustumCulled=false; blitScene.add(bq);
-  R3={makeTrain,stModel,emuLights,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
+  R3={makeTrain,stModel,emuLights,windows,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
     hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI};
   applyEnv(); resize();
 }
@@ -1638,6 +1639,7 @@ function applyEnv(){
   if(ENV.key==='showers')L.rain=ENV.rain;
   R3.head.intensity=L.head; R3.rain.visible=wet>0;
   for(const light of R3.emuLights)light(L.head>0);
+  R3.windows.update(L.lamps);
   R3.rain.geometry.setDrawRange(0,2*Math.round(R3.rainSeed.length/3*wet));
   if(wet===0)DROPS.length=0;
   if(ENV.key==='dawn'||ENV.key==='first'){ const k=dawnK(); R3.stars.visible=k<0.7; R3.stars.material.opacity=0.85*(1-k/0.7); } else { R3.stars.visible=L.stars; R3.stars.material.opacity=0.85; }

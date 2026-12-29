@@ -1,6 +1,11 @@
+// Taipei Metro route indicators, separate from the blue stripe on the body.
+function taipeiIndicator(line){
+  return ({r22a:'#fa8b95',g:'#69d5a9',g03a:'#84c78b',o:'#ffac33',bl:'#4d9bf9'})[line]||'#ec475e';
+}
+
 // Normalized 384 × 384 cab ends. The lamp housings stay on both ends,
 // but only the leading end shows white and the trailing end shows red.
-function paintTaiwanCab({x,W,H,key,metro,tail,rect,pane,led,display}){
+function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs}){
   const paint={
     emu500:local500, emu900:local900,
     c301:taipei, c321:taipei, c371:taipei, c381:taipei, c370:wenhu,
@@ -10,10 +15,9 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,pane,led,display}){
   if(!paint)return false;
   x.save();
   x.scale(W/384,H/384);
-  const ink='#101821',joint='#45525f',white='#f3f6f6';
+  const ink='#101821',white='#f3f6f6';
   const silver=gradient(0,384,'#fafbfa','#b5bfc8','#dfe6ea','#909eac');
   const mask=gradient(0,285,'#313d4e','#101a24','#1e2e3f','#10161e');
-  const glass=gradient(63,219,'#182b42','#41627a','#2e475d','#122231');
   const main=tail?null:'#fff7d9',rear=tail?'#ff3431':null;
   paint();
   x.restore();
@@ -31,27 +35,10 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,pane,led,display}){
     else{x.fillStyle=c;x.fill(p);}
   }
   function sides(fn){
-    x.save();fn();x.translate(384,0);x.scale(-1,1);fn();x.restore();
+    x.save();fn(false);x.translate(384,0);x.scale(-1,1);fn(true);x.restore();
   }
   function circle(a,b,r,c){
     x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,Math.PI*2);x.fill();
-  }
-  function lens(a,b,r,on){
-    circle(a,b,r+2,ink);
-    circle(a,b,r,gradient(b-r,b+r,'#536075','#e1e6e6','#636e79'));
-    circle(a,b,r*.82,on||'#24303c');
-    if(on){
-      const halo=x.createRadialGradient(a,b,r*.6,a,b,r*2.6);
-      halo.addColorStop(0,on+'b0');halo.addColorStop(1,on+'00');
-      circle(a,b,r*2.6,halo);
-    }
-    circle(a-r*.19,b-r*.28,r*.33,on?'#fff9':'#99adbc5e');
-    circle(a+r*.26,b+r*.31,r*.16,'#effbff88');
-  }
-  function wiper(a,b,toX,toY,blade){
-    const arm='M'+a+' '+b+'L'+toX+' '+toY;
-    shape(arm,'#82909b',6);shape(arm,ink,4);
-    shape(blade,ink,4);circle(a,b,5,ink);
   }
   function buffer(y){
     box('#151d26',14,y,356,19,3);
@@ -145,6 +132,7 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,pane,led,display}){
     box('#7b8488',143,.5,98,43,9);box('#161a1e',146,2,92,39,8);
     sides(()=>commuterLamp(173,20,15,!tail));
     led(x,282,39,81,21);
+    signs?.push([282,39,81,21]);
     box('#161a1c',0,315,384,69);
     sides(()=>{
       shape('M0 315H38L88 382H58L12 324ZM0 346L32 384H0Z','#e4aa37');
@@ -205,109 +193,522 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,pane,led,display}){
     box('#343b41',94,329,196,3,1);
     box('#0b1116',131,340,122,44,6);
   }
-  function taipei(){
-    const wing=key==='c381',blue=wing?'#1b68bb':'#2358ac';
-    box(silver,0,0,384,384);
-    if(wing){
-      shape('M20 42Q192 -33 364 42L377 184Q374 213 278 217H106Q10 213 7 184Z',mask);
-      sides(()=>{
-        box(glass,19,57,84,138,9);box('#8fe8cc',25,91,72,4);
-        shape('M0 244H104Q157 244 192 298Q139 272 103 272H0Z',blue);
-        shape('M0 280H100L175 307L83 288H0Z',blue);
-        shape('M21 244H90Q105 244 105 261V299L42 289Q21 287 21 267Z',ink,3);
-        lens(44,265,13,rear);lens(80,269,13,main);
-      });
-      box(ink,122,60,140,154,7);pane(x,135,70,114,137,8);
-      shape('M161 240L180 226H203L183 245H167ZM181 250L200 231H221L201 250Z','#174280');
-      led(x,22,64,79,22);
-    }else{
-      shape('M12 41Q192 -11 372 41L381 228Q381 236 371 236H13Q3 236 3 228Z',mask);
-      box(blue,0,266,384,42);
-      sides(()=>{
-        pane(x,18,95,89,112,6);
-        if(key==='c371')box('#9de5b4',23,97,79,5);
-        box('#222d38',23,271,72,32,15);
-        lens(41,287,13,rear);lens(77,287,13,main);
-      });
-      led(x,20,63,85,26);
+  // Third-rail trains reflect the skyline, platform and cab console.
+  function cityGlass(d,top,end){
+    const h=end-top;
+    shape(d,'#ecf5fd55',6);
+    shape(d,'#070e18',4);
+    x.save();x.clip(new Path2D(d));
+    box(gradient(top,end,'#132133','#304c68','#698195','#3d4f63','#192332'),0,top,384,h);
+    x.translate(0,top);x.scale(1,h/100);
+    shape('M0 85V64H23V54H36V68H49V64H78V71H87V37H95V69H121V70H146V67H174V65H183V58H201V67H209V69H258V48H276V72H288V60H332V70H345V34H373V72H384V101H0Z','#10223568');
+    shape('M-10 18L194 77L394 18M-10 23L194 77L394 23','#1726366b',1);
+    shape('M0 32Q178 24 384 33V0H0Z','#0d1c303f');
+    shape('M0 91Q164 73 338 88L384 91V100H0Z','#11151b99');
+    for(const a of [22,78,156,161,291,308])shape('M'+a+' 0h11l-25 99h-14Z','#d8f1ff11');
+    box('#080e1652',0,0,384,8);
+    box('#d6f0fc61',0,.9,384,.9);
+    x.restore();
+  }
+  // Calls from sides() draw twice but register each luminous pair only once.
+  function pair(a,b,r){
+    emit(a,b,r,tail);emit(384-a,b,r,tail);
+  }
+  function runningLights(a,b,r,whiteX,whiteY,whiteR){
+    commuterLamp(a,b,r,tail,true);
+    commuterLamp(whiteX,whiteY,whiteR,!tail);
+    if(!tail){
+      shape('M'+(whiteX-whiteR*.6)+' '+whiteY+'q'+whiteR*.55+' '+whiteR*.55+' '+whiteR*1.2+' 0','#fffeee',1.6);
     }
-    box('#1d2731',177,25,30,22,3);box('#8f222c',182,29,20,14,2);
-    sides(()=>{
-      lens(65,43,8,'#ffc04d');
-      if(key==='c321')wiper(50,239,37,160,'M34 120L40 207');
-      else wiper(48,222,75,164,'M81 115L80 201');
+  }
+  function text(s,a,b,size,c,w){
+    x.fillStyle=c;x.font='bold '+size+'px sans-serif';x.textAlign='center';x.textBaseline='middle';
+    x.fillText(s,a,b,w);
+  }
+  function destination(a,b,w,h,c='#ff946b',s=display){
+    signs?.push([a,b,w,h]);
+    box('#bdcfdf66',a-1,b-1,w+2,h+2,3);
+    box('#050b11',a,b,w,h,3);
+    box('#112025',a+2,b+2,w-4,h-4,2);
+    text(s,a+w/2,b+h*.545,Math.round(h*.78),c,w-7);
+    for(let i=3;i<h-2;i+=2.5)box('#07101955',a+2,b+i,w-4,.8);
+  }
+  function metroMark(a,b,size,c){
+    x.save();x.translate(a,b);x.scale(size,size);
+    shape('M-24 3H-8L0-6H11L8-11H-6L-14-1H-20ZM24-3H8L0 6H-11L-8 11H6L14 1H20ZM-8 4L0-4H7L0 4Z',c);
+    x.restore();
+  }
+  function blade(a,b,toX,toY,d){
+    const arm='M'+a+' '+b+'L'+toX+' '+toY+'M'+(a+4)+' '+b+'L'+(toX+4)+' '+toY;
+    shape(arm,'#0a1019',2.2);shape(arm,'#707b853f',.8);
+    shape(d,'#070d13',3.4);shape(d,'#8896a37e',.8);
+    box('#243340',a-6,b-4,16,8,2);box('#101821',a-5,b-4,14,6,2);
+    circle(a+2,b-1,1.8,'#89929a');
+  }
+  function taipei(){
+    const wing=key==='c381',flat=key==='c321',first=key==='c301';
+    const band=wing?'#1b66bd':'#2262b7';
+    box(gradient(0,384,'#e5ebee','#a7b0b8','#f6f6f3','#c6cdd3','#818890'),0,0,384,384);
+    const frame=wing?'M20 34Q192 -32 364 34L373 178Q374 213 276 216H108Q10 213 11 178Z':
+      'M16 43Q192 -9 368 43L379 '+(flat?211:222)+'Q379 '+(flat?217:228)+' 373 '+(flat?217:228)+'H11Q5 '+(flat?217:228)+' 5 '+(flat?211:222)+'Z';
+    shape(frame,mask);
+    shape(frame,'#2931399e',1.4);
+    if(!wing)box(band,0,265,384,42);
+    const left=wing?124:flat?120:126;
+    const hatch='M'+left+' 326V58q0 -7 8 -7H'+(376-left)+'q8 0 8 7V326Z';
+    shape(hatch,'#eff7fe55',3.7);
+    shape(hatch,ink,1.7);
+    if(wing){
+      box('#0b111d',130,58,124,153,10);
+      cityGlass('M148 69H236Q244 69 244 77V194Q244 204 234 204H150Q140 204 140 194V77Q140 69 148 69Z',69,204);
+      metroMark(192,238,.89,'#154787');
+    }else{
+      box(flat?'#212934':'#111a24',left+6,58,372-left*2,165,6);
+      box('#e7f5fd12',left+8,61,368-left*2,158,6);
+    }
+    sides(right=>{
+      if(wing){
+        cityGlass('M32 62H97Q104 62 104 72V211Q20 209 20 176L24 77Q24 62 32 62Z',62,211);
+        shape('M0 246H106Q163 245 192 298Q146 272 107 272H0Z',band);
+        shape('M0 282H91L175 306L89 290H0Z',band);
+        const cover='M21 248H79Q108 248 108 274V296Q108 302 101 301L46 289Q21 285 21 267Z';
+        shape(cover,ink,2);
+        shape(cover,gradient(248,300,'#16427cdb','#182941c7','#cedcf5b0','#879ca8a2'));
+        shape('M26 280L102 298M27 264L95 257','#def8ff59',1);
+        runningLights(46,267,11,84,271,12);
+      }else{
+        const px=flat?21:26;
+        cityGlass('M32 91H99Q105 91 105 98V192Q105 205 95 205H'+(px+5)+'Q'+(px-4)+' 205 '+(px-4)+' 196L'+px+' 101Q'+px+' 91 32 91Z',91,205);
+        box('#0d233e',25,270,69,32,14);
+        box(gradient(270,300,'#455665','#161c27','#8e9da8'),26,271,67,30,14);
+        runningLights(42,286,11,77,286,12.5);
+      }
+      box('#080f18',27,wing?90:91,74,8,1);
+      if(right||wing||key==='c371')box(taipeiIndicator(metro),28,wing?92:93,72,3);
+      const u=wing?65:flat?67:60;
+      const v=wing?41:flat?39:41;
+      commuterLamp(u,v,7,false);
+      circle(u,v,4.8,tail?'#6e3c1b':'#ffb535');
+      circle(u-1,v-1,2,tail?'#a16f42':'#fff5b9');
+      box('#111b22',24,220,11,5,2);
+      if(flat)blade(61,224,39,170,'M35 120L47 198');
+      else if(first&&right)blade(46,220,26,159,'M24 119L26 194');
+      else if(wing&&right)blade(46,220,18,159,'M16 119L18 194');
+      else if(wing||first)blade(46,220,76,159,'M77 119L75 194');
+      else if(right)blade(52,219,26,155,'M23 112L28 186');
+      else blade(52,219,84,155,'M87 112L82 186');
     });
-    box('#bac6d2',134,314,116,4);
-    shape('M117 323V60Q117 53 125 53H259Q267 53 267 60V323Z',ink,2.5);
-    buffer(326);box(ink,128,345,128,39);
-    if(wing)sides(()=>{for(let i=0;i<4;i++)for(let j=0;j<3;j++)circle(62+i*8,354+j*8,2,joint);});
+    if(wing)pair(...(tail?[46,267,11]:[84,271,12]));
+    else pair(tail?42:77,286,tail?11:12.5);
+    destination(24,wing?65:56,79,wing?23:29);
+    box('#0a101785',30,185,42,15,1);
+    text(wing?'157':first?'107':flat?'127':'102',51,193,12,'#ffe5a9',31);
+    box('#090f16',179,23,26,23,3);
+    box(gradient(26,42,'#4b0f20','#a2222c','#4a0d1c'),184,27,16,15,1);
+    for(const a of [181,203])for(const b of [26,43])circle(a,b,.8,'#91a4ac');
+    box('#252a31',left+10,314,364-left*2,6);
+    box(silver,left+12,314,360-left*2,4);
+    if(flat)for(const a of [151,218])box(ink,a,315,15,5);
+    else box('#d1cec5',188,321,8,4,1);
+    for(let i=0;i<4;i++){
+      box('#586570',120,191+i*8,3,8);box('#d4d8d7',120,191+i*8,1,7);
+    }
+    buffer(328);box('#10151c',125,347,134,37);
+    if(wing)sides(()=>{
+      box('#58636e',57,349,1,35);
+      for(let i=0;i<4;i++)for(let j=0;j<3;j++)circle(67+i*7+(j%2)*2,355+j*8,1.6,'#29323b');
+    });
   }
   function wenhu(){
-    box(white,0,0,384,384);
-    pane(x,41,48,302,205,25);
-    wiper(184,270,242,199,'M242 230L243 127');
+    box(gradient(0,384,'#d5dde2','#fafaf6','#dde3e6','#f7f9f8','#c2c8ce'),0,0,384,384);
+    cityGlass('M84 53H300Q328 53 329 78L338 223Q339 253 306 253H78Q45 253 46 223L55 78Q56 53 84 53Z',53,253);
+    box('#030b1a62',54,121,276,124,10);
+    for(let b=132;b<230;b+=5)box('#d5e9f322',57,b,270,.8);
+    text('174',273,90,35,'#ebf3fa',77);
+    blade(192,261,254,175,'M256 118L253 228');
+    metroMark(192,282,.92,'#173b75');
     sides(()=>{
-      lens(104,282,15,main);lens(146,282,11,rear);
-      box('#376755',0,311,105,8);box('#215895',0,332,116,52);
+      // In automatic operation the inner LED markers change colour. The
+      // outer sealed-beam lamps are off even on the leading end.
+      commuterLamp(112,281,15,false);
+      commuterLamp(147,281,10,true,tail);
+      shape('M0 303Q25 311 91 311V319Q34 319 0 311Z','#497c54');
+      shape('M0 326Q29 334 86 334V384H0Z','#28589b');
     });
-    shape('M87 384L103 307H281L297 384Z',ink);box(joint,119,323,146,26);
+    pair(147,281,10);
+    shape('M62 384L73 313Q73 310 80 310H304Q311 310 311 313L322 384Z',ink);
+    shape('M67 342L76 312H308L317 342Z',gradient(312,342,'#4e555a','#acb4b6'));
+    box('#343d46',153,311,78,31);
+    box('#151c24',136,344,112,40);
+    box('#a1abac',158,336,68,8,1);
   }
   function airport(){
-    const express=key==='ap2000',accent=express?'#bc64a5':'#1263c4';
-    box(silver,0,0,384,384);
-    shape('M0 0H384V184Q192 266 0 184Z',gradient(0,221,express?'#eba3cb':'#509de4',accent));
+    const express=key==='ap2000',accent=express?'#bc61a7':'#2261ba';
+    box(gradient(0,384,'#f5f6f2','#ced5dd','#ebebe9','#a7b0b6','#787f86'),0,0,384,384);
+    const enamel=gradient(0,240,express?'#c883bb':'#669de4',express?'#d891cf':'#6499e6',accent);
+    shape('M0 0H384V186Q192 274 0 186Z',enamel);
+    shape('M129 332V95Q129 87 137 87H247Q255 87 255 95V332Z','#f3f7f754',3.6);
+    shape('M129 332V95Q129 87 137 87H247Q255 87 255 95V332Z','#3d4248',1.6);
+    cityGlass('M178 117H206Q218 117 218 129V190Q218 201 206 201H178Q166 201 166 190V129Q166 117 178 117Z',117,201);
     sides(()=>{
-      shape('M31 68Q34 44 112 33L117 223L23 194Z',ink);
-      shape('M39 77Q39 59 106 48L103 198L32 181Z',glass);
-      wiper(65,221,92,152,'M92 108V176');
-      shape('M22 223L112 247V309L35 270Z',mask);
-      lens(53,251,10,rear);lens(88,269,14,main);
-      shape('M0 275L98 319L0 298Z',accent);
+      cityGlass('M20 191L32 88Q36 57 118 42V224Q70 216 20 191Z',42,224);
+      blade(77,230,102,166,'M106 103L105 188');
+      circle(46,214,5.2,'#828991');circle(46,213,4,'#17212a');
+      const casing='M21 231Q22 265 47 277L115 301Q113 267 102 260Z';
+      shape(casing,'#eff3f89d',4);shape(casing,ink,2);
+      shape(casing,gradient(231,300,'#141d27','#414c57','#18212a'));
+      runningLights(51,252,11,84,265,13);
+      shape('M25 249Q32 264 55 273L109 295','#f4ffff73',1.6);
+      shape('M22 238Q12 291 117 331L115 306Q27 280 22 238Z','#fafbf6');
+      shape('M0 238Q25 291 103 328Q31 307 0 282Z',accent);
     });
-    shape('M123 330V48Q123 32 134 32H250Q261 32 261 48V330Z',joint,3);
-    led(x,144,43,96,30);pane(x,164,95,56,98,9);
-    buffer(334);box(ink,96,353,192,31);
+    pair(...(tail?[51,252,11]:[84,265,13]));
+    box('#414853',253,239,5,77,1);box('#e3e4dc',254,240,2.3,74,1);
+    box('#151f2baf',264,183,45,17);
+    text(express?'308':'501',286,192,13,'#ffda8f',33);
+    destination(147,44,90,34,express?'#ffbf84':'#aff7bf',express?'直達車':'普通車');
+    circle(192,224,13.8,'#f2f5ec');circle(192,224,12.5,gradient(212,237,'#599dce','#6bbbbd','#3286a5'));
+    shape('M180 221H204M180 227H204M183 231Q191 217 202 219','#e7f6ec',1.4);
+    shape('M156 306Q174 279 205 285Q183 288 166 306ZM184 305Q192 290 209 288Q199 292 196 305ZM185 270Q195 268 201 273Q211 265 224 269Q208 270 202 279Q198 273 185 270Z','#814494');
+    box('#656b70',137,325,110,4);box('#d6dce0',137,326,110,1.6);
+    buffer(334);box(ink,74,353,236,31);box('#b4babe',79,357,33,27,1);
   }
   function tram(){
-    const blue=key==='danhai',body=blue?'#53cfe9':'#d5bc8a';
-    box(gradient(0,384,blue?'#9bedfa':'#f5ebcd',body,body),0,0,384,384);
-    shape('M30 60H354L321 266Q313 307 192 307Q71 307 63 266Z',mask);
-    shape('M39 98H345L319 248Q192 256 65 248Z',glass);
+    const blue=key==='danhai';
+    box(gradient(0,384,...(blue?['#7ad7ee','#31bade','#30badd','#25a4c9']:['#eedfbb','#dbc8a3','#e4d3b1','#b39e79'])),0,0,384,384);
+    const visor='M35 64Q192 53 349 64L327 235Q323 298 270 300Q192 308 114 300Q61 298 57 235Z';
+    shape(visor,'#0b111b',3);shape(visor,mask);
+    cityGlass('M43 104H341L320 239Q192 252 64 239Z',104,246);
     sides(()=>{
-      shape('M0 12L26 60L56 261L0 249Z',ink);
-      lens(109,277,11,tail?rear:main);
-      for(let i=0;i<4;i++)circle(89+i*9,286+i*2,3,tail?rear:main);
-      circle(116,335,6,joint);circle(116,368,6,ink);
+      shape('M0 241Q27 245 56 239Q65 304 132 303L135 314Q51 315 39 262L0 250Z','#f4ffff46');
+      shape('M0 246L57 239M21 383Q27 336 62 302M43 245Q51 319 192 314','#334852',1.5);
+      shape('M64 244Q68 290 146 294L139 266Q114 248 64 244Z','#080e13');
+      commuterLamp(107,273,11,true,tail);
+      // Follow the rising outer corner with separate small marker diodes.
+      for(let i=0;i<8;i++){
+        const a=76+8*i,b=286-(7-i)**2*.45;
+        circle(a,b,3.2,'#36434b');circle(a,b,2.25,tail?'#ff483d':'#f6f7e0');
+      }
+      circle(99,336,6.5,'#495762');circle(99,336,5.2,blue?'#158eb2':'#ac936d');
+      circle(99,368,6.5,'#41515f');circle(99,368,5.2,blue?'#237e9c':'#a57354');
     });
-    led(x,93,66,198,28);wiper(193,265,273,182,'M272 225L278 119');
-    shape('M28 262Q29 318 192 318Q355 318 356 262',joint,2);
+    pair(107,273,11);
+    destination(100,68,184,29,'#ffbb62');
+    blade(191,251,273,185,'M273 220L278 131');
+    text(blue?'1101':'2115',82,40,17,ink,53);
+    for(const a of [181,192,203])shape('M'+a+' 267q8 14-2 21q-8-11 2-21Z',blue?'#8fd6d8':'#52abba');
   }
   function circular(){
-    // Keep the planned Keelung route schematic until its rolling stock is fixed.
-    const trim=metro==='sb'?'#46b7bf':'#f6c439';
-    box(white,0,0,384,384);
-    shape('M12 0H372L313 244Q306 269 281 269H103Q78 269 71 244Z',trim);
-    shape('M23 0H361L300 244Q298 254 276 254H108Q86 254 84 244Z',mask);
-    shape('M60 69H324L291 213H93Z',glass);wiper(195,244,160,196,'M147 122L170 213');
+    // The planned Keelung route retains a generic teal preview livery.
+    const trim=metro==='sb'?'#46b7bf':'#f4d334';
+    box(gradient(0,384,'#f8f8f6','#e9edef','#fbfaf7','#d4d8da'),0,0,384,384);
+    shape('M0 0H384V211L333 243L319 265H65L51 243L0 211Z',trim);
+    shape('M39 30Q192 22 345 30L315 214Q314 246 280 246H104Q70 246 69 214Z',mask);
+    cityGlass('M48 60H336L312 198H72Z',60,198);
+    box('#e0e8e5b2',82,186,220,8,1);
+    blade(202,218,167,156,'M150 85L178 190');
+    text('117',284,82,17,'#f2f6f6',44);
     sides(()=>{
-      shape('M9 229Q32 202 70 246Q85 278 39 267Q8 265 9 229Z',joint);
-      lens(31,246,12,main);lens(58,256,8,rear);
-      box('#868f9b',23,301,61,67,4);
-      for(let i=0;i<6;i++)box(joint,28,309+i*10,51,4);
+      shape('M0 0H6L25 198L0 237Z',white);
+      const socket='M9 226C14 200 42 196 56 211Q86 212 82 233Q77 252 54 248Q47 247 43 245Q14 253 9 226Z';
+      shape(socket,'#eff5f6',6);shape(socket,ink,3);
+      shape(socket,gradient(202,247,'#666e7a','#dce2e3','#8e969f'));
+      runningLights(62,230,8,33,223,13);
+      box('#55636b',15,293,71,80,5);box('#bbc2c5',17,295,67,76,4);
+      for(let i=0;i<8;i++){
+        box('#52575c',18,298+i*9,64,5);box('#e7ebeb',18,298+i*9,64,1.5);
+      }
     });
-    box('#79848d',166,315,52,50,4);box('#d0d6da',168,317,48,46,3);
-    box('#abb4bb',0,288,384,3);
+    pair(...(tail?[62,230,8]:[33,223,13]));
+    box('#758189',0,282,384,2);
+    box('#7c858e',163,305,58,56,3);box('#d0d5d9',164,306,56,54,3);
+    circle(192,330,3,ink);
+    box('#858c93',0,378,384,6);
   }
   function sanying(){
-    box('#31a4d9',0,0,384,384);
-    shape('M0 0H384L328 238Q324 264 291 264H93Q60 264 56 238Z',mask);
-    led(x,104,41,176,24);pane(x,68,70,248,130,13);
-    shape('M11 189Q192 231 373 189L339 217Q192 256 45 217Z',silver);
+    box(gradient(0,384,'#79c8ea','#469edf','#2e83c5'),0,0,384,384);
+    shape('M1 0H383L334 241Q327 260 303 260H81Q57 260 50 241Z',mask);
+    destination(124,48,136,25,'#84d6e5');
+    cityGlass('M48 80H336L311 193Q192 205 73 193Z',80,198);
+    shape('M7 179Q192 214 377 179L346 221Q192 253 38 221Z',gradient(179,238,'#ecedef','#a2aeb6','#e6e8e8','#90969c'));
+    shape('M8 182Q192 217 376 182','#f6f9fe',2);
     sides(()=>{
-      for(let i=0;i<3;i++)lens(37+i*13,201+i*3,5,tail?rear:main);
+      for(let i=0;i<3;i++)commuterLamp(32+i*15,199+i*2,5.5,true,tail);
     });
-    buffer(286);box(joint,0,305,384,79);
-    sides(()=>{for(let i=0;i<6;i++)box(ink,26,311+i*9,60,5);});
-    box(ink,100,366,184,18);
+    for(let i=0;i<3;i++)pair(32+i*15,199+i*2,5.5);
+    box('#222936',179,208,26,21,5);circle(192,219,7,'#485361');circle(192,219,5,ink);
+    shape('M0 272Q192 298 384 272V384H0Z',mask);
+    shape('M0 272Q192 298 384 272','#c6d8df',2);
+    sides(()=>{
+      box('#66717a',25,296,68,77,5);box('#1f292f',27,298,64,73,4);
+      for(let i=0;i<8;i++)box('#424e55',30,302+i*8.5,58,3);
+      box('#161d25',100,301,72,74,4);box('#364047',102,303,68,70,4);
+      for(const a of [106,166])for(const b of [308,366])circle(a,b,1.6,'#939ca2');
+    });
+    box('#0e1419',106,376,172,8);
+  }
+}
+
+// The caller has already oriented the leading end to x = 0 on a 1024 × 160
+// grid. Reverse only lettering and decals on a mirrored cab.
+function paintMetroSide({x,key,display,cab,mirror,bags,rect,doors,metro,n=0,panes}){
+  const city=['c301','c321','c371','c381'].includes(key),wing=key==='c381';
+  const express=key==='ap2000',airport=express||key==='ap1000';
+  const wenhu=key==='c370',medium=key==='medium',sanying=medium&&metro==='lb';
+  const danhai=key==='danhai',tram=danhai||key==='ankeng';
+  if(!city&&!airport&&!wenhu&&!medium&&!tram)return false;
+  const ink='#111923',blue=wing?'#1b66bd':'#2262b7',accent=express?'#b25aa4':'#3c6fc0';
+  const trim=sanying?'#459dde':metro==='sb'?'#46b7bf':'#f4d334';
+  const box=(c,a,b,w,h,r)=>rect(x,c,a,b,w,h,r);
+  const band=(c,b,h)=>box(c,0,b,1024,h);
+  const steel=gradient(0,0,0,160,'#909aa2','#e0e3e4','#b7bfc6','#f0f0ed','#bec2c3','#d3d4d2','#818c95');
+  const frost=gradient(0,0,0,160,'#becbd3','#f4f7f6','#e1e5e7','#f1f2ef','#c9cdd1');
+  const dark=gradient(0,20,0,100,'#333c45','#0c1520','#1b252e');
+  const sky=new Path2D('M0 84V64H38V47H56V66H63V54H101V68H135V70H168V41H189V63H206V59H229V36H266V65H314V49H352V61H369V54H394V66H451V51H489V58H501V61H548V56H579V66H651V43H682V61H717V46H733V59H747V65H821V53H846V66H855V59H876V49H915V65H988V59H1024V103H0Z');
+  x.save();
+  if(tram)articulated();
+  else regular();
+  // The shoulder, sill and end seals are continuous across each complete car.
+  band(gradient(0,0,0,18,'#18212d77','#effaff11','#eef9ff00'),0,18);
+  band(gradient(0,118,0,159,'#13263800','#121c2625','#040e1865'),118,41);
+  for(const a of [0,1020]){
+    box('#1a212b78',a,3,4,154);
+    box('#f1f4ea77',a+1,4,1.3,152);
+  }
+  band('#ffffff87',1,1.3);
+  band('#2d373f',157,3);
+  x.restore();
+  return true;
+
+  function gradient(a,b,u,v,...colors){
+    const g=x.createLinearGradient(a,b,u,v);
+    colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
+    return g;
+  }
+  function path(d,c,width=0){
+    const p=new Path2D(d);
+    if(width){x.strokeStyle=c;x.lineWidth=width;x.stroke(p);}
+    else{x.fillStyle=c;x.fill(p);}
+  }
+  function label(a,b,s,size,w,c){
+    x.save();x.translate(a,b);if(mirror)x.scale(-1,1);
+    x.fillStyle=c;x.font='bold '+size+'px sans-serif';x.textBaseline='middle';x.textAlign='center';
+    x.fillText(s,0,0,w);x.restore();
+  }
+  function sign(a,b,w,caption=display){
+    box('#d0d6d773',a-w/2-1,b-1,w+2,16,2);
+    box('#0c161d',a-w/2,b,w,14,2);
+    label(a,b+7.6,caption,10,w-8,city?'#fba675':'#ffca8d');
+    if(city)box(taipeiIndicator(metro),a-w/2+3,b+11.6,w-6,1.4);
+  }
+  function seam(a,b,w,h){
+    box('#17253271',a,b,w,h);
+    box('#ffffff9d',a+(w<h?w:0),b+(w<h?0:h),w,h);
+  }
+  function pane(a,b,w,h,r=4,saloon=false){
+    if(w<=6)return;
+    panes?.push([a,b,w,h,r,express&&saloon]);
+    const radius=Math.max(1,Math.min(r,w/2-2,h/2-2));
+    box('#e8eef287',a-1,b,w+2,h+1.2,radius+1);
+    box('#0b1116',a,b,w,h,radius);
+    x.save();x.beginPath();x.roundRect(a+2,b+2,w-4,h-4,radius-1);x.clip();
+    box(gradient(a,b,a+7,b+h,'#091822','#2c465d','#7996a5','#39566a','#182b39'),a,b,w,h);
+    if(saloon){
+      box('#adccda49',a+5,b+9,w-12,h*.56,4);
+      box('#101c2961',a+w*.73,b+3,3,h);
+      box('#13232f63',a,b+h*.7,w,h*.3);
+      if(express){
+        for(let u=a+9;u<a+w;u+=39){
+          box('#201837ad',u,b+h*.57,19,33,6);
+          box('#dbc5da90',u+2,b+h*.57,15,6,2);
+        }
+      }else{
+        const pole=tram?10:3;
+        box('#c4dbdd60',a+w*.36,b+4,pole,h);
+        box(wenhu?'#45639a88':'#527e9185',a+4,b+h*.84,w-8,h*.18,5);
+      }
+      box('#fff6c74f',a+7,b+7,w-15,1.1,1);
+    }
+    x.fillStyle='#11283968';x.fill(sky);
+    for(let t=Math.ceil(a/46)*46;t<a+w;t+=46)box('#0f1d2e3f',t,35,1.5,54);
+    const u=a+w*(.54+.37*Math.sin(a*.065)),span=tram?88:28;
+    box(gradient(u-span,b,u+span,b+h*.4,'#46556808','#cdf2ff3c','#56657b0c'),a,b,w,h);
+    box(gradient(0,b,0,b+10,'#101723bf','#13293b00'),a,b,w,10);
+    box('#bddeef4f',a+3,b+h-4,w-6,1);
+    x.restore();
+  }
+  function door(centre,width,freight=false){
+    const a=centre-width/2,b=tram?27:wenhu?25:24,strut=tram?14:4;
+    const tint=gradient(a,b,a+width,b,'#22314058','#e6f2ff44','#1a2b3b34','#ebf5ff44','#17212c39');
+    box('#20293646',a-2,b-1,width+4,156-b,3);
+    if(tram)box(ink,a,b,width,154-b,2);
+    else box(tint,a,b,width,154-b,2);
+    x.beginPath();x.roundRect(a,b,width,154-b,2);x.strokeStyle='#0c1621';x.lineWidth=2;x.stroke();
+    box('#0c1820',centre-strut/2,b,strut,154-b);
+    box('#d6e2ea6b',a+2,b+1,width-4,1);
+    for(const k of [-1,1]){
+      const edge=k===1?centre:a,margin=tram?13:wenhu?7:5;
+      if(!freight){
+        const l=edge+margin;
+        pane(l,b+7,width/2-margin*2,tram?57:airport?55:wenhu?46:51,tram?2:5);
+        if(tram)pane(l,92,width/2-margin*2,50,3);
+      }else{
+        seam(edge+6,b+4,1,117);
+        box('#31373f',edge+width*.25-3,125,6,12,1);
+        box('#bfc3c7',edge+width*.25-1,126,2,10,1);
+      }
+    }
+    if(tram){
+      for(const y of [83,96]){
+        x.fillStyle='#fac837';x.beginPath();x.ellipse(centre,y,7,3.5,0,0,Math.PI*2);x.fill();
+        box('#1a3434',centre-3,y-1,6,2,1);
+      }
+    }else if(city){
+      for(const j of [-8,6]){box('#20292f',centre+j,136,3,8,1);box('#d1d8d7',centre+j,137,1,6);}
+      box('#ecd04c',a+4,b-1,width*.44,6,1);
+      for(let t=a+7;t<centre-6;t+=3)box('#79541c',t,b+.5,1,2.3);
+    }
+    box(gradient(0,151,0,157,'#27323d','#e3e6e4','#65707a'),a-5,151,width+10,6);
+    if(!tram){
+      box('#222932',a-6,b-6,4,10,1);box('#c83832',a-5,b-5,2,4,1);
+      box('#d4dde2',a-5,b,2,3);
+    }
+  }
+  function regular(){
+    const freight=express&&bags;
+    if(city||airport){
+      band(steel,0,160);
+      if(airport){
+        band('#a678ab',7,8);
+        band(accent,98,18);
+        if(cab)box(accent,0,0,14,84);
+      }else{
+        band(blue,wing?101:109,wing?12:17);
+        if(wing)band(blue,117,3.8);
+        seam(0,93,1024,.65);seam(0,145,1024,.7);
+      }
+      // The narrow crew door is separate from the passenger doors.
+      if(cab){
+        box('#2c3a434c',14,17,41,137,2);box(steel,16,19,37,133,2);
+        pane(19,30,31,57,4);
+        box('#253544',42,89,5,12,1);box('#dce0dc',42,91,3,7);
+        box(airport?accent:blue,16,airport?98:wing?101:109,37,airport?18:wing?12:17);
+        if(wing)box(blue,16,117,37,3.8);
+        for(const b of [31,90,137])box('#75818b',13,b,4,7,1);
+      }
+    }else if(wenhu){
+      band(frost,0,160);
+      band('#50845b',125,3);band('#2e5d9f',134,26);
+      band('#646c74',19,5);
+      band('#39495b',25,58);
+      label(97,138,'174',12,41,'#f0f5f9');
+    }else{
+      band(frost,0,160);band(trim,0,102);
+      band(dark,21,65);
+      if(sanying){
+        // Blue sweep over the shoulder and below the three door pairs.
+        path('M23 0H1024V21Q606 -4 259 8Q80 15 23 0Z','#f8fafe');
+        path('M60 0Q474 27 1024 18','#e7f3f9',4);
+        if(cab){
+          path('M0 90Q136 90 243 118L319 136Q422 153 591 153H0Z',trim);
+          path('M0 114Q53 133 107 153H0Z','#343e46');
+        }
+      }else{
+        band(trim,20,3);
+        if(cab)path('M0 0H111L131 85H0Z',trim);
+      }
+      if(cab){
+        const end=sanying?'M11 85L31 33Q33 26 43 26H65Q70 26 70 30V83Z':'M15 78L45 29Q49 23 54 23H79V78Z';
+        path(end,'#121d27',4);path(end,gradient(0,25,0,81,'#17293b','#526b80','#102238'));
+        if(sanying){
+          for(let i=0;i<3;i++)path('M'+(91+i*10)+' 43h6l-7 13h-6Z',['#50b08d','#2689b5','#5dc6ce'][i]);
+          box('#af2525',91,103,7,13,1);
+        }
+      }
+    }
+    const count=doors||(city?4:wenhu?2:3);
+    const width=city?68:airport?78:wenhu?117:91;
+    const lead=wenhu?240:medium?cab?183:159:airport?158:128;
+    const gap=(1024-2*lead)/(count-1);
+    for(let i=0;i<count;i++){
+      const c=lead+i*gap;
+      door(c,width,freight);
+      if(freight||i===count-1)continue;
+      const panes=wenhu?4:airport?3:2;
+      const space=gap-width-20;
+      for(let j=0;j<panes;j++){
+        const a=c+width/2+12+j*space/panes,w=space/panes-4;
+        pane(a,wenhu?26:32,w,wenhu?55:51,medium?3:5,true);
+        if((city||sanying)&&j!==1){
+          box('#354049',a+1,45,w-2,2.7);box('#96a6b2',a+2,45,w-4,1);
+        }
+        if(wenhu||airport)seam(a+w+1,24,.8,119);
+      }
+      if(city||airport){
+        const u=c+gap/2;
+        if(i===0)sign(u,12,75);
+        if(airport){
+          label(u,108,express?'直達車   EXPRESS':'普通車   COMMUTER',10,112,'#f2eafa');
+        }else if(i===1){
+          for(let j=0;j<3;j++)path('M'+(u-18+j*10)+' 136h9l-6 7h-9Z','#415778');
+        }
+      }
+    }
+    if(wenhu){
+      for(const u of [20,1024-lead+width/2+13])pane(u,26,lead-width/2-34,56,3,true);
+      if(cab)label(65,36,'174',10,37,'#f3f6f6');
+    }else if(city||airport){
+      const w=lead-width/2-29;
+      if(!cab)pane(13,32,w,51,4,true);
+      if(!freight)pane(1024-w-13,32,w,51,4,true);
+    }
+    if(freight){
+      for(let i=0;i<2;i++){
+        const u=lead+width/2+i*gap;
+        for(let j=1;j<5;j++)seam(u+(gap-width)*j/5,21,.8,132);
+        label(u+(gap-width)/2,108,'直達車   EXPRESS',10,105,'#f3eaf7');
+      }
+    }
+  }
+  function articulated(){
+    const gold=gradient(0,0,0,159,'#cdb784','#e1d2b3','#e4d6b7','#bda376');
+    band(danhai?frost:gold,0,160);
+    if(danhai){
+      // The Danhai wrap is a changing pattern of reflected blue ripples.
+      for(let j=0;j<8;j++){
+        for(let i=0;i<12;i++){
+          const a=i*98+(j%2)*47,b=j<2?j*10+3:101+(j-2)*10;
+          const t=Math.sin((a+n*85)*.013+j*.66);
+          x.fillStyle=t>.12?'#34b5db':t>-.6?'#a2dae2':'#8acdbf';
+          x.beginPath();x.ellipse(a,b,38+t*7,4.6,-.013,0,Math.PI*2);x.fill();
+        }
+      }
+    }
+    band(dark,18,76);
+    if(cab){
+      box(danhai?'#26b7db':gold,0,0,288,160);
+      const glass='M0 93L159 25Q168 18 205 18H289V94Z';
+      path(glass,ink);
+      path('M27 89L172 29Q186 24 202 24H275V90Z',gradient(0,24,0,92,'#142334','#3f5d70','#233946','#17212d'));
+      path('M122 69Q157 61 168 74H200V92H75Z','#416274');
+      box('#67371c',154,106,35,5,2);box('#ffb952',162,107,21,3,1);
+      pane(546,29,89,60,5,true);pane(646,29,353,60,5,true);
+      door(409,233);
+      sign(409,17,182);
+    }else if(doors){
+      pane(20,29,349,60,6,true);pane(655,29,349,60,6,true);
+      door(512,240);
+      if(!danhai)sign(512,16,189);
+    }else{
+      for(const a of [22,352,682])pane(a,29,320,60,6,true);
+    }
+    const start=cab?571:18;
+    if(cab||!doors)seam(start,121,1001-start,1);
+    else{seam(18,121,362,1);seam(645,121,356,1);}
+    for(let a=start;a<962;a+=223)if(cab||!doors||Math.abs(a-512)>125)seam(a,123,1.5,31);
+    if(!danhai){
+      const at=cab?779:189;
+      for(let i=0;i<3;i++)path('M'+(at+i*16)+' 100h12l-8 10h-12Z',['#4f8b71','#496a81','#ae6265'][i]);
+    }
   }
 }

@@ -166,12 +166,12 @@ function railArtwork(image,key,variant){
       sky:[194,453,71]
     },
     pingxi:{
-      rail:[1276,440,.04], windshield:[1330,280,218,98],
-      moon:[1272,68], lamps:[[1345,269,9],[1535,265,9]],
-      panes:[[1281,1300,358,322,404,402,0,[1281,1289,1291,1300]]],
-      body:'M1278 452L1281 360L1313 236L1328 226V208H1343V226L1352 212L1511 208V222Q1555 222 1565 245L1571 480L1572 520L1566 532L1546 535L1541 562L1480 582H1370L1340 565L1312 525L1288 475Z',
-      glass:'M1334 282H1395V376H1334Z M1420 287H1459V372H1420Z M1482 282H1547V376H1482Z',
-      heavens:'M1166 0H1575L1518 90L1472 145L1400 165V205H1350L1312 230L1290 290L1278 305L1240 285L1200 240L1180 100Z'
+      rail:[1276,440,.036], windshield:[1340,284,260,86],
+      moon:[1327,61], lamps:[[1382,258,9],[1566,258,9]],
+      panes:[[1274,1321,383,270,433,428,0,[1275,1279,1281,1285,1288,1293,1297,1303,1306,1311,1315,1320]]],
+      body:'M1273 472L1273 382L1322 267V250Q1322 218 1383 217V209L1417 174H1519L1553 207V217Q1620 220 1620 245V512L1616 561L1593 587H1358L1326 556Z',
+      glass:'M1340 284H1418V372H1340Z M1455 275H1491V370H1455Z M1529 284H1604V372H1529Z',
+      heavens:'M1152 0H1660L1636 118L1550 162L1401 164L1352 207L1322 225L1291 312L1261 378L1224 256L1179 215Z'
     }
   };
   const line=masks[key==='thsr'&&variant==='n700st'?variant:key];
@@ -756,7 +756,7 @@ function railArtwork(image,key,variant){
     ctx.save();ctx.clip(path(line.heavens));
     for(let i=0;i<11;i++){
       const k=cycle(t/(24+rand(i)*17)+rand(i+21),1);
-      const x=1206+rand(i+47)*245+15*sin(k*9+i),y=310-350*k,r=(15-8*k)*(.7+.5*rand(i+5));
+      const x=1234+rand(i+47)*347+15*sin(k*9+i),y=310-350*k,r=(15-8*k)*(.7+.5*rand(i+5));
       if(lit)wash(ctx,x,y+r*.4,r*3.4,'#ff9a3f8f');
       const paper=ctx.createLinearGradient(0,y+r*1.2,0,y-r*1.2);
       paper.addColorStop(0,'#fff0b8');paper.addColorStop(.45,['#ff9d4d','#ff7a5a','#ffc061'][i%3]);paper.addColorStop(1,['#d9603a','#c94a48','#e08a3c'][i%3]);
@@ -777,9 +777,10 @@ function railArtwork(image,key,variant){
     ctx.globalCompositeOperation='screen';
     ctx.globalAlpha=light[weather][6];
     if(key==='pingxi'){
-      for(const [x,y,r] of [[1000,520,190],[1110,480,120],[1660,500,130],[1840,530,190],[2090,600,190]])wash(ctx,x,y,r,'#ffb35780');
-      for(const [x,y,r] of [[962,358,46],[1068,374,32],[1113,382,24],[1142,387,18],[1165,392,14],[1225,259,8],[1263,260,8],
-        [1603,400,14],[1656,396,16],[1703,396,18],[1764,393,20],[1870,386,28],[2032,383,38]])wash(ctx,x,y,r*2.1,'#ff5428d9');
+      for(const [x,y,r] of [[821,470,170],[1040,463,120],[1206,447,68],[1678,453,87],[1892,425,152],[2110,398,175]])wash(ctx,x,y,r,'#ffb35780');
+      for(const [x,y,r] of [[397,311,41],[661,343,29],[882,363,23],[1000,376,17],[1048,384,14],
+        [1098,393,11],[1134,400,10],[1164,406,8],[1190,411,7],[1213,415,6],[1657,426,6],[1679,417,9],
+        [1714,408,9],[1835,397,13],[1925,385,16],[2032,367,21],[2114,346,23]])wash(ctx,x,y,r*2.1,'#ff5428d9');
       ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
       skyLanterns(t,true);
     }else if(key==='enoden'){
@@ -1086,7 +1087,7 @@ function createRailScene(root,key){
         const c=card.getContext('2d',{alpha:false});
         if(!c)return;
         const scale=card.height/image.naturalHeight;
-        const center={hualien:.61,haneda:.57,chuo:.57,shinkansen:.55,pingxi:.62}[key]||.51;
+        const center={hualien:.61,haneda:.57,chuo:.57,shinkansen:.55,pingxi:.641}[key]||.51;
         c.setTransform(scale,0,0,scale,card.width/2-center*scale*image.naturalWidth,0);
         render(c,card.parentNode.dataset.env,5);
       }
