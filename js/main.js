@@ -150,20 +150,23 @@ async function prepareCab(){
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
     const modulePath=VALLEY||THSR||AL||ROUTE.journey?'./hualien.js?v=2026122903':PINGXI?'./pingxi-scene.js?v=2026122905':
       HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122902':
-      JP||KY||KK?'./coastal-japan.js?v=2026122903':
+      JP||KY||KK?'./coastal-japan.js?v=2026122913':
       TS||AP||ROUTE.metro?'./metro-horizon.js?v=2026122903':null;
     const artReady=modulePath&&(STYLE==='smooth'||PINGXI) ? Promise.race([
       import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),
       new Promise(resolve=>setTimeout(resolve,6000))
     ]) : null;
-    const [[,,buildArt],fleet]=await Promise.all([
+    const [[,,buildArt],fleet,,way]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
       THSR||BULLET?inTime(import('./n700st.js?v=2026122912')):null,
-      inTime(loadCoaches())
+      inTime(loadCoaches()),
+      JP?inTime(import('./enoden-way.js?v=2026122913')):null,
+      JP?inTime(import('./enoden-desk.js?v=2026122913')).then(m=>{window.buildEnodenDesk=m.buildEnodenDesk;window.drawEnodenFrame=m.drawEnodenFrame;})
+        .catch(err=>console.warn('Using the standard desk',err)):null
     ]);
     filesReady=true;
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    if(window.THREE) init3D(buildArt,fleet);
+    if(window.THREE) init3D(buildArt,fleet,way);
   }catch(err){ console.error(err); R3=null; }
   loadingCab=false;
   ov.inert=false;

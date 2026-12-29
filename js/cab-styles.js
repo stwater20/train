@@ -3,6 +3,7 @@
    sizes and control travel are adapted for the common camera and touch HUD. */
 'use strict';
 function buildCabDesk({T,tex,cam,FONT}){
+  if(ROUTE.key==='enoden'&&window.buildEnodenDesk)return window.buildEnodenDesk({T,tex,cam,FONT});
   const group=new T.Group();cam.add(group);
   const mesh=(parent,geo,mat,x,y,z,rx=0)=>{
     const m=new T.Mesh(geo,mat);

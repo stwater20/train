@@ -7,19 +7,24 @@ const aisleLabel=L('車廂','Aisle','車内');
 const seatSide=()=>platformRight(STATIONS[S.next])?1:-1;
 const crossSeats=(train=TRAIN)=>THSR||BULLET||['ap2000','emu3000','kk2100','puyuma','ppush','chu','taroko'].includes(train.key);
 const seatLabel=L('看座椅','Seats','座席');
+const hasFrontSeat=()=>TRAIN.key==='e10'||TRAIN.key==='e500';
 const sitLabel=L('座位','Sit','着席');
 const swapLabel=L('換座','Swap','席替え');
 const sitButton=attr=>'<button class="btn" type="button" data-'+attr+'="3" hidden>'+sitLabel+'</button>';
 const coachBuilders={};
 async function loadCoaches(){
   // Prefetch only the layouts that can be selected without leaving this route.
+  if(ROUTE.key==='enoden'){
+    coachBuilders.enoden=(await import('./enoden-coach.js?v=2026122913')).buildEnodenCoach;
+    return;
+  }
   if(AL||BULLET){
     coachBuilders.rail=(await import('./rail-coaches.js?v=2026122903')).buildRailCoach;
     return;
   }
   await Promise.all([
     TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2026122904').then(m=>coachBuilders.standard=m.buildStandardCoach),
-    !THSR&&import('./commuter.js?v=2026122903').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
+    !THSR&&import('./commuter.js?v=2026122913').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
 // On a bench the view across the aisle is on the opposite side of the train.
@@ -64,7 +69,8 @@ function rideUI(){
       const facing=crossSeats()?0:-S.benchSide*Math.PI/2;
       S.look=clamp(yaw,facing-1.31,facing+1.31);
       S.sitTilt=clamp(drag.tilt+(e.clientY-drag.y)*1.6/canvas.clientHeight,-.59,.44);
-    }else S.look=crossSeats()?yaw:clamp(yaw,-2.7,2.7);
+    }else if(S.seat===2&&hasFrontSeat())S.look=clamp(yaw,-1.3,1.3);
+    else S.look=crossSeats()?yaw:clamp(yaw,-2.7,2.7);
   });
   canvas.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=null;});
 }
@@ -102,7 +108,7 @@ function selectSeat(side){
   S.lookingAtDoor=S.doors&&side===seatSide();
   const layout=R3?.carriage?.layout;
   const doorAngle=layout?.doorAngle??(crossSeats()||AL?Math.PI/2:2.62);
-  S.look=side===2?Math.PI:side*(S.lookingAtDoor?doorAngle:Math.PI/2);
+  S.look=side===2?(hasFrontSeat()?0:Math.PI):side*(S.lookingAtDoor?doorAngle:Math.PI/2);
   if(cut)S.lookNow=S.look;
   markSeat(side);
 }
@@ -133,7 +139,10 @@ function setPassenger(on,side=3){
   if(title) title.textContent=on?LINE_NAME+' · '+rideLabel:ROUTE.title;
   $('view').setAttribute('aria-label',on?rideLabel:L('駕駛室前方視野','View from the cab','運転台からの前方視界'));
   $('seatBar').hidden=!on||S.tour;
-  document.querySelectorAll('[data-seat="2"],.tourbar [data-yaw="2"]').forEach(b=>b.hidden=!on||!crossSeats());
+  document.querySelectorAll('[data-seat="2"],.tourbar [data-yaw="2"]').forEach(b=>{
+    b.hidden=!on||!(crossSeats()||hasFrontSeat());
+    b.textContent=hasFrontSeat()?L('展望席','Front','展望席'):seatLabel;
+  });
   document.querySelectorAll('[data-seat="3"],.tourbar [data-yaw="3"]').forEach(b=>b.hidden=!on);
   if(tourBar) tourBar.querySelector('[data-yaw="0"]').textContent=on?aisleLabel:L('前方','Ahead','前');
   if(on){
@@ -152,7 +161,7 @@ function buildCarriage(){
   const st=isN700ST(),express=crossSeats()||AL;
   const wide=THSR||BULLET, width=wide?3.2:2.9;
   group.name='interior-'+TRAIN.key;
-  const wood=ROUTE.key==='alishan'||ROUTE.key==='enoden';
+  const enoden=ROUTE.key==='enoden',wood=AL;
   const accent=({chu:'#30857c',ppush:'#d67b37',taroko:'#eb8a28',puyuma:'#cf283c',emu3000:'#44494e'})[TRAIN.key]||LINE_COLOR[ROUTE.key];
   const wall=wood?0xe5cfa9:0xe5e8e5, edge=wood?0x956744:0xb4c0c4;
   const steel=0xb5c1c4, rubber=0x213039, warm=0xfff5d5;
@@ -201,34 +210,37 @@ function buildCarriage(){
   }
   padGeo.computeVertexNormals();
   const pad=(...args)=>shape(padGeo,...args);
-  const floor=document.createElement('canvas');floor.width=256;floor.height=512;
-  const fc=floor.getContext('2d'),shadow=fc.createLinearGradient(0,0,256,0);
-  const base=TRAIN.key==='chu'?'#8e4641':THSR?(st?'#85847e':'#655f51'):BULLET?'#bfc2c4':wood?'#86715e':express?'#515761':'#75848a';
-  for(const [t,c] of [[0,'#172830'],[.24,'#344651'],[wide?.31:.34,base],[THSR?.42:BULLET?.58:.5,wide?(st?'#bcbab0':BULLET?'#d3d6d9':'#8b8474'):wood?'#aa9380':express?'#75787f':'#95a3a4'],[.66,base],[.76,'#344651'],[1,'#172830']])shadow.addColorStop(t,c);
-  fc.fillStyle=shadow;fc.fillRect(0,0,256,512);
-  if(TRAIN.key==='chu'){fc.fillStyle='#b3473de6';fc.fillRect(96,0,64,512);}
-  for(let i=0;i<12500;i++){
-    fc.fillStyle=i%2?'#ffffff28':'#070d1b30';fc.fillRect(rnd(i)*256,rnd(i+173)*512,1,wood?15:1.4);
-  }
-  const floorTex=new T.CanvasTexture(floor);floorTex.encoding=T.sRGBEncoding;floorTex.wrapT=T.RepeatWrapping;floorTex.repeat.y=4;
-  const mat=new T.Mesh(new T.PlaneGeometry(width,19.1),new T.MeshBasicMaterial({map:floorTex,toneMapped:false}));
-  mat.rotation.x=-Math.PI/2;mat.position.y=.002;if(!AL)group.add(mat);
-  if(!st)for(let i=-7;i<=7;i++){
-    box(0xb1b6af,0,2.386,i*1.22,1.36,.012,.012);
-    box(0xf9f7e9,0,2.382,i*1.22+.014,1.36,.009,.009);
+  function standardShell(){
+    const floor=document.createElement('canvas');floor.width=256;floor.height=512;
+    const fc=floor.getContext('2d'),shadow=fc.createLinearGradient(0,0,256,0);
+    const base=TRAIN.key==='chu'?'#8e4641':THSR?(st?'#85847e':'#655f51'):BULLET?'#bfc2c4':wood?'#86715e':express?'#515761':'#75848a';
+    for(const [t,c] of [[0,'#172830'],[.24,'#344651'],[wide?.31:.34,base],[THSR?.42:BULLET?.58:.5,wide?(st?'#bcbab0':BULLET?'#d3d6d9':'#8b8474'):wood?'#aa9380':express?'#75787f':'#95a3a4'],[.66,base],[.76,'#344651'],[1,'#172830']])shadow.addColorStop(t,c);
+    fc.fillStyle=shadow;fc.fillRect(0,0,256,512);
+    if(TRAIN.key==='chu'){fc.fillStyle='#b3473de6';fc.fillRect(96,0,64,512);}
+    for(let i=0;i<12500;i++){
+      fc.fillStyle=i%2?'#ffffff28':'#070d1b30';fc.fillRect(rnd(i)*256,rnd(i+173)*512,1,wood?15:1.4);
+    }
+    const floorTex=new T.CanvasTexture(floor);floorTex.encoding=T.sRGBEncoding;floorTex.wrapT=T.RepeatWrapping;floorTex.repeat.y=4;
+    const mat=new T.Mesh(new T.PlaneGeometry(width,19.1),new T.MeshBasicMaterial({map:floorTex,toneMapped:false}));
+    mat.rotation.x=-Math.PI/2;mat.position.y=.002;if(!AL)group.add(mat);
+    if(!st)for(let i=-7;i<=7;i++){
+      box(0xb1b6af,0,2.386,i*1.22,1.36,.012,.012);
+      box(0xf9f7e9,0,2.382,i*1.22+.014,1.36,.009,.009);
+    }
+    strip(wood?0x786050:0x64747d,0,-.05,width,.1);
+    strip(0xebe9de,0,2.45,width,.12);
   }
   const railX=.69,railY=2.13;
   const anchors=Array.from({length:30},(_,i)=>(i-14.5)*.62);
   const strip=(c,x,y,w,h)=>box(c,x,y,0,w,h,19.2);
-  strip(wood?0x786050:0x64747d,0,-.05,width,.1);
-  strip(0xebe9de,0,2.45,width,.12);
+  if(!enoden)standardShell();
   const hasPosters=STATIONS.some(st=>st.spot);
-  const build=AL||BULLET?coachBuilders.rail:express?coachBuilders.standard:coachBuilders.commuter;
+  const build=enoden?coachBuilders.enoden:AL||BULLET?coachBuilders.rail:express?coachBuilders.standard:coachBuilders.commuter;
   const layout=build({T,group,batch,box,tube,shape,pad,strip,wall,edge,steel,rubber,warm,wood,accent,doors,hasPosters,anchors,railX,railY,TRAIN,THSR});
   const aisleX=layout.aisleX??0;
   if(AL)group.scale.set(.8,1,.58);
   // End doors and displays follow the aisle on trains with asymmetric seating.
-  if(!AL)for(const z of [-9.58,9.58]){
+  if(!AL&&!enoden)for(const z of [-9.58,9.58]){
     const d=Math.sign(z),face=z-d*.063;
     box(st?0xe3dfd7:wall,0,1.21,z,width,2.42,.09);
     box(0x52616a,aisleX,1.046,face,.971,2.09,.06);
@@ -238,7 +250,8 @@ function buildCarriage(){
     if(!wide&&!layout.doorPaint)box(accent,aisleX,.795,face-d*.08,.925,.064,.018);
   }
   const dividerZ=layout.dividerZ;
-  finish();
+  const body=finish();
+  layout.onBuilt?.(body);
   // 每條吊帶的原點都在自己的固定扣。先旋轉，再平移至橫桿，避免整排繞車廂中心擺動。
   padGeo.dispose();
   const ring=new T.TorusGeometry(.064,.012,7,20);
@@ -247,10 +260,14 @@ function buildCarriage(){
     const row=new T.Group();
     row.position.set(side*layout.strapX,layout.strapY,0);
     for(const priority of [false,true]){
-      const points=layout.strapAnchors.filter((z,i)=>(i%6===3)===priority);
+      const points=layout.strapAnchors.filter((z,i)=>(layout.isPriority?.(z)??(i%6===3))===priority);
+      if(!points.length)continue;
       const parts=batch(row);
-      parts.box(0x53585a,0,-.09,0,.018,.18,.035);
-      parts.shape(ring,priority?layout.strapPriority:layout.strapColor,0,-.235,0,1,1,1,0,-side*.52,0);
+      if(layout.handle)layout.handle(parts,ring,priority);
+      else{
+        parts.box(0x53585a,0,-.09,0,.018,.18,.035);
+        parts.shape(ring,priority?layout.strapPriority:layout.strapColor,0,-.235,0,1,1,1,0,-side*.52,0);
+      }
       const mesh=parts.finish(points.length);
       mesh.userData.anchors=points;
       mesh.frustumCulled=false;
@@ -269,6 +286,7 @@ function buildCarriage(){
     }
   }
   swing(0);
+  layout.handleGeometry?.dispose();
   ring.dispose(); tubeGeo.dispose(); boxGeo.dispose();
   // 路線色、停靠站與月台方向隨進站狀態更新。
   const sign=document.createElement('canvas'); sign.width=1024; sign.height=160;
@@ -278,14 +296,15 @@ function buildCarriage(){
     const plane=new T.Mesh(new T.PlaneGeometry(w,h),material);
     plane.position.set(x,y,z); plane.rotation.y=yaw; group.add(plane);
   };
-  if(!express)for(const side of [-1,1]) for(const z of layout.signZs) board(side*1.304,2.231,z,-side*Math.PI/2,1.35,.212);
-  const caseBox=new T.Mesh(new T.BoxGeometry(1.49,.33,.145),new T.MeshBasicMaterial({color:rubber}));
-  if(!AL){
+  if(layout.display)layout.display(board);
+  else if(!express)for(const side of [-1,1]) for(const z of layout.signZs) board(side*1.304,2.231,z,-side*Math.PI/2,1.35,.212);
+  if(!AL&&!enoden){
+    const caseBox=new T.Mesh(new T.BoxGeometry(1.49,.33,.145),new T.MeshBasicMaterial({color:rubber}));
     const z=express?-9.436:0;
     caseBox.position.set(aisleX,2.217,z);group.add(caseBox);board(aisleX,2.218,z+.077,0,1.43,.243);
   }
   let poster;
-  if(hasPosters){
+  if(hasPosters&&!enoden){
     poster=stationPoster();
     if(Number.isFinite(dividerZ))board(1.036,1.205,dividerZ+.04,0,.43,.645,poster.material);
     board(.905,1.35,-9.52,0,.56,.84,poster.material);
@@ -294,6 +313,11 @@ function buildCarriage(){
   function updateSign(){
     const next=STATIONS[S.next]||STATIONS.at(-1);
     if(poster) poster.update(next);
+    if(layout.drawSign){
+      layout.drawSign(ctx,next,seatSide());
+      tex.needsUpdate=true;
+      return;
+    }
     ctx.fillStyle='#091016';ctx.fillRect(0,0,1024,160);
     ctx.fillStyle=accent;ctx.fillRect(0,0,18,160);
     ctx.fillStyle='#e1edec';ctx.textBaseline='middle';
@@ -332,7 +356,7 @@ function buildCarriage(){
 // full interior on phones: a small drawing suggests the reflected lights, grab
 // handles or seat backs. The view angle shifts the reflection, never the rain.
 function passengerGlass(group,layout,express,wide){
-  const T=THREE, planes=[],distance=wide?1.692:1.51;
+  const T=THREE, planes=[],distance=layout.glassX??(wide?1.692:1.51);
   let reflection,water;
   function build(droplets){
     const canvas=document.createElement('canvas');
@@ -362,7 +386,11 @@ function passengerGlass(group,layout,express,wide){
         c.fillStyle='#cddcef70';c.fillRect(0,94,512,3);c.fillRect(384,84,4,172);
         if(!AL)for(let x=65;x<512;x+=123){
           c.fillRect(x,97,3,25);c.strokeStyle='#f6efc5a8';c.lineWidth=4;
-          c.beginPath();c.arc(x+1,133,11,0,7);c.stroke();
+          c.beginPath();
+          if(layout.handleGeometry){
+            c.moveTo(x+1,122);c.lineTo(x+12,140);c.lineTo(x-10,140);c.closePath();
+          }else c.arc(x+1,133,11,0,7);
+          c.stroke();
         }
       }
     }
@@ -389,7 +417,7 @@ function passengerGlass(group,layout,express,wide){
     }
     if(water)water.opacity=.72*wet;
     for(const {side,glass} of planes){
-      glass.position.z=S.seat===3?(layout.seated.glassZ??layout.seatZ):layout.seatZ;
+      glass.position.z=S.seat===3?(layout.seated.glassZ??layout.seatZ):S.seat===2&&layout.front?layout.front.z:layout.seatZ;
       glass.visible=visible&&side*Math.sin(S.lookNow)>0&&glass.material.opacity>.005&&!(S.doors&&seatSide()===side);
     }
   };
@@ -443,11 +471,12 @@ function passengerCamera(dt){
   R3.carriage=car;
   updateDoorView();
   car.group.visible=true;
+  layout.updateInterior?.(dt);
   car.arrival?.((STATIONS[S.next]?.pos??END)-S.pos);
   R3.glare.visible=false;
   const key=S.next+'-'+S.doors;
   if(car.key!==key){ car.key=key; car.updateSign(); }
-  const coachPos=S.pos-(TRAIN.loco||0)-14, f=fr(coachPos), t=S.t;
+  const coachPos=S.pos-(TRAIN.loco||0)-(layout.offset??14), f=fr(coachPos), t=S.t;
   car.group.position.set(f.x,f.y+PT,f.z);
   car.group.rotation.set(0,-f.th,bodyTilt(coachPos),'YXZ');
   const amt=S.doors?smooth(0,.85,Math.min(t-S.boarded[S.next],S.dwell)):0;
@@ -483,7 +512,10 @@ function passengerCamera(dt){
     z=layout.doorZ-(layout.doorAngle?0:2.26);
     y=1.44;
   }
-  if(S.seat===2){
+  const front=S.seat===2&&layout.front;
+  if(front){
+    ({x,y,z}=front);
+  }else if(S.seat===2){
     x=aisle;y=1.36+bob;z=BULLET?-8.48:-8.86;
   }
   if(sitting){
@@ -492,7 +524,7 @@ function passengerCamera(dt){
     z=layout.seated.z;
     if(!S.paused)S.sitNow+=(S.sitTilt-S.sitNow)*(quiet?1:1-Math.exp(-dt*10));
   }
-  const pitch=sitting?S.sitNow:S.seat===2?-.215:transverse?-.116*(1-across):.011*across;
+  const pitch=sitting?S.sitNow:front?-.018:S.seat===2?-.215:transverse?-.116*(1-across):.011*across;
   cam.position.set(x,y+bob,z).multiply(car.group.scale).applyQuaternion(car.group.quaternion).add(car.group.position);
   cam.rotation.set(pitch,-S.lookNow,quiet?0:.0025*moving*Math.sin(t*2),'YXZ');
   cam.quaternion.premultiply(car.group.quaternion);

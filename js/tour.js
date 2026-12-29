@@ -34,8 +34,10 @@ const TOUR_POI={
   enoden:[
     [580,'L',L('相模灣','Sagami Bay','相模湾'),L('左手邊一整片都是相模灣，常看到衝浪的人。','Sagami Bay fills the view on your left, often dotted with surfers.','左手一面に相模湾。サーファーの姿もよく見られます。')],
     [1500,'F',L('江之島與富士山','Enoshima and Mt Fuji','江の島と富士山'),L('天氣好時，前方左邊是江之島、右邊遠方是富士山。','On a clear day, Enoshima is ahead on the left and Mt Fuji far off to the right.','晴れていれば前方左に江の島、右の遠くに富士山。')],
-    [2045,'L',L('鎌倉高校前平交道','Kamakura-Kōkōmae crossing','鎌倉高校前の踏切'),L('《灌籃高手》片頭裡的平交道，總是有人在這裡拍照。','The crossing from the opening of “Slam Dunk” — there are always people taking photos.','「SLAM DUNK」のオープニングの踏切。いつも撮影する人がいます。')],
+    [1594,'R',L('峰之原信號場','Minegahara passing loop','峰ヶ原信号場'),L('單線在這段海岸分成兩股，往鎌倉的電車在山側交會。','The single track splits by the beach. Look inland for the Kamakura train.','海沿いの単線が二つに分かれ、山側の線路で鎌倉行きとすれ違います。')],
+    [1880,'F',L('鎌倉高校前平交道','Kamakura-Kōkōmae crossing','鎌倉高校前の踏切'),L('《灌籃高手》片頭裡的平交道，總是有人在這裡拍照。','The crossing from the opening of “Slam Dunk” — there are always people taking photos.','「SLAM DUNK」のオープニングの踏切。いつも撮影する人がいます。')],
     [2400,'L',L('國道 134 號','Route 134','国道134号'),L('江之電緊貼著沿海的 134 號國道，另一邊就是海灘。','The Enoden hugs coastal Route 134, with the beach on the other side.','江ノ電は海沿いの国道134号に寄り添って走ります。')],
+    [2980,'R',L('腰越的短月台','Koshigoe’s short platform','腰越の短いホーム'),L('月台只容得下三輛車，往藤澤的四輛編成在此只開前面三輛的車門。','The platform fits three cars. On four-car trains for Fujisawa, the rear car stays closed.','ホームは3両分です。藤沢行きの4両編成では最後尾のドアが開きません。')],
     [3150,'F',L('腰越的路面區間','Street running at Koshigoe','腰越の併用軌道'),L('電車和汽車共用道路，兩邊就是商店和住家。','The train shares the street with cars, between shops and houses.','電車と車が道路を共用。両側は商店や民家です。')],
   ],
   tamsui:[

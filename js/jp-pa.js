@@ -14,7 +14,7 @@
   };
   const terms = {
     '次':'つぎ','終点':'しゅうてん','行き':'ゆき','普通':'ふつう','快速':'かいそく','内回り':'うちまわり',
-    '各駅停車':'かくえきていしゃ','新幹線':'しんかんせん','閉':'し','乗務員交代':'じょうむいんこうたい',
+    '各駅停車':'かくえきていしゃ','新幹線':'しんかんせん','最後部':'さいこうぶ','開き':'ひらき','閉':'し','乗務員交代':'じょうむいんこうたい',
     '快特':'かいとく','通過':'つうか','待':'ま','右側':'みぎがわ','左側':'ひだりがわ',
     '乗り換え':'のりかえ','湘南':'しょうなん','注意':'ちゅうい','通話':'つうわ','遠慮':'えんりょ'
   };
@@ -47,6 +47,7 @@
       case 'stop':{
         if(last) return line('終点、'+n.ja+'です。','終點站'+n.zh+'。',n.en+', the last stop.');
         if(st.overtake) return line(n.ja+'です。快特の通過を待ちます。',n.zh+'站，等候快特通過。',n.en+'. Waiting for a limited express to pass.');
+        if(st.platformCars===3&&CARS()==='4')return line('腰越です。右側のドアが開きます。最後部のドアは開きません。','腰越站，右側開門。最後一輛車不開門。','Koshigoe. Doors open on the right, except in the last car.');
         const right=platformRight(st);
         return line(n.ja+'です。ドアは'+(right?'右側':'左側')+'です。',n.zh+'站，'+(right?'右':'左')+'側開門。',n.en+'. Doors on the '+(right?'right':'left')+'.');
       }

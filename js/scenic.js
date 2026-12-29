@@ -306,7 +306,7 @@ const scenic=(()=>{
     sites.sort((a,b)=>a.pos-b.pos);
     $('filmSite').replaceChildren(new Option(L('選擇景點','Pick a location','場所を選択'),''));
     sites.forEach((site,i)=>$('filmSite').add(new Option(site.name,i)));
-    overlay.querySelector('.film-info b').textContent=ROUTE.name+' · '+TRAIN.name;
+    overlay.querySelector('.film-info b').textContent=TRAIN.name.startsWith(ROUTE.name)?TRAIN.name:ROUTE.name+' · '+TRAIN.name;
     for(const child of document.querySelector('.app').children)if(child!==stage&&!child.inert){child.inert=true;child.dataset.filmInert='';}
     const initial=hooks.mode??ticket?.mode;
     angle(angles.includes(initial)?initial:quiet()?1:0);
@@ -366,6 +366,10 @@ const scenic=(()=>{
       if(AL)return {pos:station.pos+.28,lat:-3.83,height:PT+2.61};
       return {pos:station.pos+4,lat:(platformRight(station)?1:-1)*3.1,height:2.85};
     }
+    if(JP&&S.pos>=ROUTE.seasideCrossing-58&&S.pos<=ROUTE.seasideCrossing+TRAIN_LEN+24){
+      anchor=sites.find(p=>p.pos===ROUTE.seasideCrossing);
+      return {pos:ROUTE.seasideCrossing+1.75,lat:20.6,height:4.55,seaside:true};
+    }
     if(!anchor||S.pos>anchor.pos+TRAIN_LEN+36||S.pos<anchor.pos-190){
       anchor=sites.find(site=>site.pos>S.pos+15&&site.pos<S.pos+165)||
         {pos:S.pos+clamp(S.v*4,28,155)};
@@ -384,6 +388,8 @@ const scenic=(()=>{
       behind=clamp(S.pos-fixed.pos,4,Math.max(5,TRAIN_LEN-5));
       // Track the nose on approach, ease the pan as the train fills the shot.
       zoom=1+clamp((Math.abs(advance+behind)-12)/42,0,2.25);
+      // Hold a single hillside composition as the train crosses the road.
+      if(fixed.seaside){behind=-advance+1.75;aim=2.53;zoom=1.12;}
     }else if(shot===8){
       const a=lens.yaw*Math.PI/180;
       lat=Math.sin(a)*lens.distance;advance=Math.cos(a)*lens.distance-5;
@@ -407,7 +413,8 @@ const scenic=(()=>{
       }else if(ROUTE.mountain||AL&&!ROUTE.journey){
         lat=6;advance=20;behind=16;height=16;aim=3;
       }else if(JP){
-        lat=13;advance=19;behind=12;height=15.5;aim=4.3;
+        const overBeach=S.pos>1370&&S.pos<2650;
+        lat=overBeach?7:9.5;advance=18;behind=12;height=overBeach?14:16.5;aim=3.4;
       }else if(ROUTE.key==='keikyu'){
         lat=-6.3;advance=17;behind=13;height=14;aim=4;
       }else if(KY){
@@ -447,8 +454,8 @@ const scenic=(()=>{
   const takes=SHENAO?[[810,970,1],[1080,1210,1],[2200,2267,1],[2920,3090,2],
     [3750,3920,7],[4110,4225,2],[4420,4510,1],[4545,4600,2],[4600,4657,7],[4657,END,2]]:ROUTE.journey?
     [[END*.12,END*.17,1],[END*.4,END*.47,ROUTE.coast?3:7],[END*.75,END*.82,3]]:({
-    enoden:[[425,530,1],[530,710,2],[710,842,7],[1380,1610,1],[1610,1810,2],
-      [1810,2130,1],[2130,2300,7],[2300,2460,2],[2460,2580,1],[3100,3550,1]],
+    enoden:[[425,530,1],[530,710,2],[710,842,7],[1380,1622,1],[1622,1680,7],[1680,1810,2],
+      [1810,1850,1],[1850,1942,6],[1942,2130,1],[2130,2300,7],[2300,2460,2],[2460,2580,1],[3100,3550,1]],
     keiyo:[[690,1100,1],[1100,1620,3,1600,211,49.5],[1620,1790,1],[2280,2550,7],[3920,4370,3]],
     yamanote:[[1370,1730,2],[2930,3180,2],[3870,4250,2]],
     chuo:[[1610,2050,1],[2290,2700,3],[4380,4730,1],[4730,5390,3],[5390,5680,1]],
@@ -476,7 +483,7 @@ const scenic=(()=>{
     const station=STATIONS.reduce((a,b)=>Math.abs(a.pos-S.pos)<Math.abs(b.pos-S.pos)?a:b);
     let shot=mode||rhythm(atStation,underground);
     const still=quiet();
-    const approach=!S.doors&&(SHENAO&&S.pos>4545||PINGXI&&S.v>1);
+    const approach=!S.doors&&(JP&&S.pos>=1850&&S.pos<1942||SHENAO&&S.pos>4545||PINGXI&&S.v>1);
     const take=!shot&&!still&&!underground&&!hooks.replay&&(!atStation||approach)&&
       takes.find(([a,b])=>S.pos>=a&&S.pos<b);
     if(take)shot=take[2];

@@ -2,14 +2,14 @@
    19.2 m shell. Use the selected car, including when chosen from a metro guide. */
 'use strict';
 
-export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,steel,rubber,warm,doors,hasPosters,anchors,railX,railY}){
+export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,steel,rubber,doors,hasPosters,anchors,railX,railY}){
   const key=TRAIN.key;
   // The same EMU800 runs on the Hualien line and on electrified branch trips.
   const dmu=key==='dr1000',tra=key.startsWith('emu')||dmu,airport=key==='ap1000';
-  const jr=!!ROUTE.tokyoJR||ROUTE.key==='keiyo',keikyu=key.startsWith('kk'),enoden=ROUTE.key==='enoden';
-  const vintage=key==='e300'||key==='e10',classic=key==='k201'||key==='k205'||key==='kk800';
+  const jr=!!ROUTE.tokyoJR||ROUTE.key==='keiyo',keikyu=key.startsWith('kk');
+  const classic=key==='k201'||key==='k205'||key==='kk800';
   const light=key==='danhai'||key==='ankeng',wenhu=key==='c370',medium=key==='medium';
-  const circular=ROUTE.metro==='y',japan=jr||enoden||keikyu;
+  const circular=ROUTE.metro==='y',japan=jr||keikyu;
   const rack=tra||japan;
   // EMU800 uses the all-longitudinal second batch. EMU500 uses the green trim.
   // Taipei has both layouts within individual fleets. Show representative
@@ -23,21 +23,19 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     k201:[0x9e5054,0x50608c,0x9c7763],k205:[0x416998,0x98506c,0x668093],
     kk1000:[0xac4353,0x627a9b,0x9c343c],kk600:[0x9c3546,0x5a7390,0x8c3039],
     kk800:[0x984449,0x666f87,0x9c4b3e],
-    e1000:[0x9a4953,0x73707e,0x784939],e300:[0x456b5b,0x707288,0x70513d],
-    e10:[0x71554a,0x67547c,0x855c3e],e500:[0x498993,0x706381,0x39868b],
     danhai:[0x59c1d7,0x265889,0x2da7c3],ankeng:[0xe7ad41,0x865546,0xd49e40],
     c370:[0x65adc4,0x23487c,0x497e9e],c301:[0x73b9bb,0x214c87,0x688c98],
     c321:[0x77bccc,0x254d89,0x668b9a],c371:[0x79bfca,0x255184,0x6299b2]
   })[key]||(circular?[0xf9ca3d,0x284881,0xeeba24]:[0x74c5d7,0x204982,0x347fa9]);
-  const wall=vintage?0xe6d2a8:classic||enoden?0xefe3ce:tra?0xe6e6e2:0xeff1ee;
-  const rim=vintage?0x936a47:0xa6b4bc;
+  const wall=classic?0xefe3ce:tra?0xe6e6e2:0xeff1ee;
+  const rim=0xa6b4bc;
   const pole=circular?0xedae19:steel,shade=0x58656e;
-  const signZs=enoden||wenhu||dmu?[-5.6,5.6]:tra||airport||medium||(keikyu&&!classic)?[-6.3,0,6.3]:[-7.2,-2.4,2.4,7.2];
+  const signZs=wenhu||dmu?[-5.6,5.6]:tra||airport||medium||(keikyu&&!classic)?[-6.3,0,6.3]:[-7.2,-2.4,2.4,7.2];
   const doorZ=signZs.at(-1);
   const singleLeaf=key==='kk800';
   const doorWidth=singleLeaf?1:tra?1.2:japan?1.3:1.44;
   // Frame the view between the grab poles, clear of the window mullions.
-  const seatZ=enoden||dmu?2.2:wenhu?2.18:signZs.length===3?3.15:mixed?4.8:jr?4.43:light?4.08:4.33;
+  const seatZ=dmu?2.2:wenhu?2.18:signZs.length===3?3.15:mixed?4.8:jr?4.43:light?4.08:4.33;
   const dividerZ=mixed?4.8-.752:signZs.at(-2)+doorWidth/2+.14;
   const sill=light?.83:jr?.99:.946,top=light?2.012:tra?1.815:1.91;
   const strapColor=circular?0xf9ca37:key==='e235'?0x5c6261:0xf1efe1;
@@ -82,7 +80,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     const g=new T.ShapeGeometry(outer,5);frames.set(id,g);return g;
   }
   function glass(side,z,w){
-    const h=top-sill,y=(top+sill)/2,rad=vintage?.027:light?.125:.091;
+    const h=top-sill,y=(top+sill)/2,rad=light?.125:.091;
     for(const [x,c,t] of [[1.326,rim,.028],[1.337,rubber,.052]]){
       shape(frame(w,h,rad,t),c,side*x,y,z,1,1,1,0,-side*Math.PI/2);
     }
@@ -93,7 +91,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       box(0xd9d7ce,side*1.305,top-drop*.5,z,.02,drop,w-.046);
       box(shade,side*1.294,top-drop,z,.025,.019,w-.049);
     }
-    if(vintage||classic){
+    if(classic){
       box(rim,side*1.322,y+.082,z,.047,.038,w);
       box(steel,side*1.292,y+.1,z,.018,.009,w);
     }
@@ -104,7 +102,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     box(shade,side*1.318,2.025,z,.035,.042,doorWidth);
     for(const leaf of singleLeaf?[z>0?-1:1]:[-1,1]){
       const slide=new T.Group(),b=batch(slide),yaw=-side*Math.PI/2;
-      const skin=vintage?0xb9895e:jr?0xbbc2c3:tra?0xc7cdd0:0xd3dadd;
+      const skin=jr?0xbbc2c3:tra?0xc7cdd0:0xd3dadd;
       const gap=leafWidth-.155;
       b.box(skin,0,.393,0,.079,.786,leafWidth);
       b.box(skin,0,1.924,0,.079,.202,leafWidth);
@@ -129,8 +127,8 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     for(let i=-4;i<=4;i++)box(0x414b51,side*1.293,.021,z+i*doorWidth/10,.112,.005,.051,0,.47);
   }
   function partition(side,z,isPoster){
-    const high=japan&&!vintage;
-    const panel=high?0xebeae3:vintage?trim:0xd3dce0;
+    const high=japan;
+    const panel=high?0xebeae3:0xd3dce0;
     pad(panel,side*1.045,high?.774:.665,z,.565,high?1.009:.72,.063);
     pad(rim,side*1.04,.376,z,.572,.15,.068);
     if(isPoster)box(steel,side*1.036,1.203,z,.47,.69,.046);
@@ -173,7 +171,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     box(wall,side*1.418,sill/2,c,.16,sill,width);
     box(wall,side*1.418,(top+2.08)/2,c,.16,2.08-top,width);
     // Each car has complete end bays; no bench intersects the gangway.
-    const count=enoden?Math.max(1,Math.round(width/1.12)):outer?Math.ceil(width/2.4):
+    const count=outer?Math.ceil(width/2.4):
       wenhu?5:width>4?3:jr||light?2:1;
     const pitch=width/count,gap=Math.min(.38,pitch*.19);
     for(let j=0;j<count;j++){
@@ -201,9 +199,9 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     const selected=side===1&&!outer&&seatZ>a&&seatZ<b;
     let target=seatZ;
     if(selected&&rack){
-      const pane=jr?0:Math.floor(count/2)+(enoden?1:0);
+      const pane=jr?0:Math.floor(count/2);
       windowZ=a+pitch*(pane+.5);
-      target=windowZ+(enoden?1.05:jr||dmu?.9:.7);
+      target=windowZ+(jr||dmu?.9:.7);
     }
     box(0x374853,side*1.107,.223,c,.397,.427,width-.318);
     box(0x9eabb1,side*.979,.351,c,.465,.056,width-.306);
@@ -220,7 +218,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
         for(const d of [-1,1])box(rim,side*1.185,.787,z+d*span*.463,.014,.188,.004,0,0,-side*.3);
       }
     }
-    if(!outer&&!enoden&&!classic){
+    if(!outer&&!classic){
       for(const i of n===7?[2,5]:n>7?[3,n-3]:[Math.floor(n/2)]){
         const z=start+.0345+i*span;
         tube(pole,side*.746,1.288,z,.016,1.684);
@@ -241,7 +239,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     strip(trim,side*1.322,2.351,.027,.026);
     strip(wall,side*1.07,2.345,.498,.1);
     strip(shade,side*.755,2.342,.174,.115);
-    strip(vintage?warm:0xfffdf2,side*.755,2.276,.145,.026);
+    strip(0xfffdf2,side*.755,2.276,.145,.026);
     strip(rim,side*.638,2.36,.014,.063);
     for(let i=0;i<5;i++)strip(0x919a99,side*(.22+.042*i),2.388,.018,.008);
     for(let j=-7;j<=7;j++)box(rim,side*.755,2.278,j*1.22,.184,.043,.026);

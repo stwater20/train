@@ -65,15 +65,15 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
   const river=s=>valley&&(s>=16220||bridges.some(([a,b])=>s>=a&&s<=b));
   // The additional detail is only submitted to WebGL near the train.
   function batch(geometry,mat,list,range=760,cast=false){
-    const chunks=new Map();
+    const chunks=new Map(),width=JP&&range<200?96:320;
     for(const o of list){
-      const start=Math.floor(o.s/320)*320;
+      const start=Math.floor(o.s/width)*width;
       if(!chunks.has(start))chunks.set(start,[]);
       chunks.get(start).push(o);
     }
     for(const [start,items] of chunks){
       const mesh=inst(geometry,mat,items,{cast,receive:true,managed:true});
-      batches.push({mesh,a:start-range,b:start+320+range});
+      batches.push({mesh,a:start-range,b:start+width+range});
     }
   }
   let last=-Infinity;
@@ -112,6 +112,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       if(KY&&(s>718&&s<1200||s>2300&&s<2580||side>0&&s>1310&&s<2020&&d>90))continue;
       if(HANEDA&&airportTunnel(s)||BULLET&&offset>0&&d<42||HANEDA&&s<320&&d<30)continue;
       if(ROUTE.key==='keikyu'&&(s>1420&&s<1460||s>3500&&s<3560||d<25&&s>515&&s<870))continue;
+      if(JP&&d<17&&(s<452||s>750&&s<1390||s>2648&&s<3012||s>3600))continue;
       if(coastArt?.blocked(s,offset))continue;
       if(JP&&((side<0&&s>480&&s<900&&d>48)||(side<0&&s>1460&&s<2640&&d>35)||s>3070&&d<18))continue;
       if(TS&&side<0&&s>2820&&d>(s>3100?12:55))continue;
@@ -845,6 +846,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
       const base=KK?-8-elevAt(s):KY?-12:AP?-9:.03;
       const near=side===1&&ROUTE.double?16:9;
       const outer=JP&&side<0?Math.min(32,near+54):near+54;
+      if(JP&&(s<120||s>750&&s<1200||s>1370&&s<2630||s>2670&&s<3012||s>3600))continue;
       if(JP&&side<0&&((s>460&&s<910)||(s>1400&&s<2650)))continue;
       if(coastArt){
         // A narrow local road connects the lots. Keep the lawn and urban grid visible beyond it.
@@ -1168,11 +1170,11 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,BLOCK,valleyArt,tokyoA
     }
     coastArt?.finish({batch,box,lamp,atStation,crossing});
     tokyoArt?.finish(batch);
-    batch(cube,plain,boxes,740,true);
+    batch(cube,plain,boxes,JP?385:740,true);
     batch(cube,new T.MeshBasicMaterial({toneMapped:false}),lights,720);
     batch(M.canopy||cube,M.leaves||M.crown,trees,620,true);
     batch(new T.ConeGeometry(.75,1,4).rotateY(Math.PI/4),M.metalRoof,roofs,840,true);
   }
-  const api={tokyo,freeway,platform,finish,lighting,nearby,homes,cedars,pines,cover,river,get office(){return facade(18,true);}};
+  const api={box,batch,lamp,tokyo,freeway,platform,finish,lighting,nearby,homes,cedars,pines,cover,river,get office(){return facade(18,true);}};
   return api;
 }

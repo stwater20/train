@@ -678,10 +678,10 @@ function buildPictureTrain(options,stock,livery,destination){
         for(const s of [-1,1])for(const t of [-1,1])box('#fff',clover+s*3-2.5,37+t*3,5,5,2.5);
       }
     }else{
-      const leaves=classic||heritage||dmu||mountain?1:2;
+      const leaves=classic||heritage||key==='e1000'||dmu||mountain?1:2;
       const size=mountain?61:tram?105:dmu?53:classic?56:red?78:70;
       const first=mountain?47:dmu?113:tram?215:classic?(cab?119:90):red?(cab?170:114):cab?148:102;
-      const last=mountain?977:dmu?911:tram?853:classic?929:red?916:923;
+      const last=mountain?977:dmu?911:heritage?739:tram?853:classic?929:red?916:923;
       const pitch=(last-first)/(doors-1);
       function crew(a,flip){
         const cw=tram?52:dmu?36:40;
@@ -696,11 +696,12 @@ function buildPictureTrain(options,stock,livery,destination){
       function bays(start,end,n){
         const step=(end-start)/n;
         for(let i=0;i<n;i++){
-          const u=start+i*step,b=heritage?37:mountain?22:red?33:tram?26:dmu?30:32;
-          const width=step-(heritage||j201?7:limited?4:mountain?6:3);
+          const wideMiddle=tram&&n===4&&(retro||key==='e500');
+          const u=wideMiddle?start+[0,.64,2,3.36][i]*step:start+i*step,b=heritage?37:mountain?22:red?33:tram?26:dmu?30:32;
+          const width=step*(wideMiddle?(i===0||i===3 ? .64 : 1.36):1)-(heritage||j201?7:limited?4:mountain?6:3);
           const height=heritage?57:mountain?67:tram?63:dmu?55:red?57:61;
           glass(u,b,width,height,mountain?7:tram?3:5,limited||dmu||mountain);
-          if(old||classic||j201||mountain||key==='e1000'){
+          if((old&&(!heritage||i>0))||classic||j201||mountain||key==='e1000'){
             const y=b+height*.37;
             box('#243037',u+1,y,width-2,3);
             box('#a6b1af',u+2,y,width-4,1.1);
@@ -712,7 +713,7 @@ function buildPictureTrain(options,stock,livery,destination){
         }
       }
       if(!cab&&!mountain&&!dmu)bays(10,first-size/2-8,1);
-      if(!mountain&&!dmu)bays(last+size/2+11,1019,tram?2:1);
+      if(!mountain&&!dmu)bays(last+size/2+11,1019,heritage?3:tram?2:1);
       for(let j=0;j<doors;j++){
         const pos=first+pitch*j,a=pos-size/2;
         if(loop){
@@ -738,7 +739,7 @@ function buildPictureTrain(options,stock,livery,destination){
         if(mountain){rail(a-6,64,75);rail(a+size+3,64,75);}
         box('#353c41',a-2,152,size+4,4);box('#dfd9c8',a,152,size,1.5);
         if(j===doors-1)break;
-        const panes=mountain?9:dmu?8:tram?heritage?6:4:limited?5:j201?3:classic?2:red?1:2;
+        const panes=mountain?9:dmu?8:tram?heritage?5:key==='e1000'?3:4:limited?5:j201?3:classic?2:red?1:2;
         const gap=dmu?40:mountain?13:tram?16:limited?22:red?38:26;
         const start=pos+size/2+gap,end=pos+pitch-size/2-gap;
         if(retro||limited)box('#252d31',start-3,retro?23:31,end-start+3,retro?69:61,3);

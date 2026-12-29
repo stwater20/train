@@ -57,3 +57,29 @@
 @media (min-width:641px) and (max-width:1050px) and (min-height:501px){body.playing .nx{bottom:94px}}
 @media (hover:none){.nx-go kbd{display:none}}
 @media (prefers-reduced-motion:reduce){.nx-go{transition:none}.nx-go:active{transform:none}}
+
+/* Keep the Enoden driving hint above the actual instruments, also in the
+   short landscape grid. The full-screen layout already measures its bar. */
+body.playing:not(.imm,.tour,.passenger) .stage #nextStep.enoden-hint{
+  bottom:var(--enoden-panel,19px)
+}
+@media(max-width:640px),(max-height:500px) and (orientation:landscape){
+  body.playing:not(.tour,.passenger) .stage #nextStep.enoden-hint{
+    left:auto;width:max-content;max-width:min(65%,240px)
+  }
+  body.playing:not(.passenger) .enoden-hint .nx-go{min-height:44px;gap:7px;padding:5px 10px 5px 7px}
+  body.playing:not(.passenger) .enoden-hint .nx-go i{width:30px;height:30px}
+  body.playing:not(.passenger) .enoden-hint .nx-go svg{width:18px;height:18px}
+  body.playing:not(.passenger) .enoden-hint .nx-go b{font-size:15px}
+  body.playing:not(.passenger) .enoden-hint .nx-go small{font-size:12px}
+}
+@media(max-width:375px) and (max-height:650px) and (orientation:portrait){
+  body.playing:not(.tour,.passenger) .stage #nextStep.enoden-hint:has(.nx-intro:not([hidden])){
+    width:calc(100% - 16px);max-width:none
+  }
+}
+@media(max-height:500px) and (orientation:landscape){
+  body.playing:not(.tour,.passenger) .stage #nextStep.enoden-hint .nx-intro{
+    width:max-content;max-width:none;bottom:0
+  }
+}
