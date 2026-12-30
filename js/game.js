@@ -313,7 +313,7 @@ function togglePause(){
 async function startGame(tut=false,options={}){
   if(loadingCab) return;
   unlockSpeech();
-  if(!R3 && !(await prepareCab())) return;
+  if(!R3 && !(await prepareCab(options.approach))) return;
   tutStop();
   // 新手模式第一次開這條路線：由「下一步」按鈕帶著開。關掉按鈕的人才自動進入逐頁教學。
   const first=!ROUTE.metro && tut!==true && DIFF.guide && !tutSeen() && !options.mode;
@@ -328,6 +328,7 @@ async function startGame(tut=false,options={}){
   if(S.express)zeroTrain.start(options.endless);
   else if(S.incident)toast(runBook.names[S.incident.event]);
   else if(S.tour){ tourBegin(options.ride); if(options.film)scenic.begin(); }
+  else if(S.job.approach) toast(hsrApproach.brief(S.job.approach));
   else if(S.practice) toast(stName(STATIONS[S.next])+' · '+L('停穩後按開門','Open doors after stopping','停車後にドア開'));
   else if(jobText[S.job.mode]) toast(jobText[S.job.mode]);
   else if(S.tut) tutStart();
@@ -428,7 +429,7 @@ function showOverlay(kind){
     window.jpPA?.pause(ovCard);
     if(S.practice){
       ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="resetPractice">${L('重新練習','Restart approach','練習をやり直す')}</button>`);
-      $('resetPractice').onclick=()=>startGame(false,{mode:'practice',stop:S.next,trial:S.job.trial});
+      $('resetPractice').onclick=()=>startGame(false,{mode:'practice',stop:S.next,trial:S.job.trial,approach:S.job.approach});
     }
     ovCard.insertAdjacentHTML('beforeend',`<button class="btn" id="ovTitle" type="button">${L('結束本班，回首頁','End run and return home','運転を終了してホームに戻る')}</button>`);
     document.getElementById('ovTitle').onclick=()=>{

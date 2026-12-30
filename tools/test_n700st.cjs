@@ -96,6 +96,7 @@ async function test(){
     await page.evaluate(()=>{S.paused=false;togglePause();});
     await click('#ovTitle');
     await el('.landscape[data-train=n700st] canvas').waitFor();
+    if(await el('#zhushanInvite[open]').count())await page.keyboard.press('Escape');
     await page.evaluate(()=>{sfxOn=false;voiceOn=false;});
     await click('#ovFilm');
     await page.waitForFunction(()=>S.film&&R3.scene.children.some(g=>g.name==='N700ST-1'&&g.visible));

@@ -5,8 +5,9 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
   const tunnels=[[-700,21050],[23800,27500],[29400,32000],[67200,69500],[87900,90700],
     [94100,96800],[101400,102500],[112200,114200],[116400,120500],[125000,126300],
     [130500,132300],[135300,139000],[145500,150600],[157200,158300],[335500,337400]];
+  const yunlinRiver=[209300,210700];
   const rivers=[[73400,74200],[103000,103490],[123200,124260],[148200,148800],[171600,172800],
-    [209300,210700],[238300,239200],[269200,270100],[291100,291600],[320200,320720]];
+    yunlinRiver,[238300,239200],[269200,270100],[291100,291600],[320200,320720]];
   const inside=s=>tunnels.some(([a,b])=>s>=a&&s<b);
   const stops=STATIONS.map(st=>[st.pos-PL-30,st.pos+61]);
   const isPlatform=s=>stops.some(([a,b])=>s>=a&&s<b);
@@ -155,6 +156,34 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
     points.setY(i,y*(1+cut));
   }
   slope.computeVertexNormals();
+  // Three illustrated approaches. Build these landmarks with the same 600 m
+  // window as the track, with no extra loads or per-frame work on other lines.
+  const reservoirs=[[33850,-1],[39350,1],[42700,-1]];
+  const tank=new T.CylinderGeometry(.5,.5,1,20);
+  const signPlane=new T.PlaneGeometry(1,1),stationSigns=new Map();
+  function stationSign(st){
+    if(!stationSigns.has(st)){
+      const map=tex(384,128,(x,w,h)=>{
+        x.fillStyle='#152c3c';x.fillRect(0,0,w,h);
+        x.fillStyle='#ff7b29';x.fillRect(0,h-12,w,12);
+        x.fillStyle='#fff5dc';x.textAlign='center';x.textBaseline='middle';
+        x.font='bold 64px "Noto Sans TC","PingFang TC",sans-serif';
+        x.fillText([...st.name].join(' '),w/2,41,w-34);
+        x.font='bold 30px sans-serif';x.fillText(st.en,w/2,93,w-26);
+      });
+      stationSigns.set(st,new T.MeshBasicMaterial({map}));
+    }
+    return stationSigns.get(st);
+  }
+  const terminal=STATIONS.at(-1);
+  const vault=Array.from({length:13},(_,i)=>{
+    const t=i/6-1;
+    return [LOOP_LAT/2+t*10.7,7.6+5.3*(1-t*t)];
+  });
+  const glazing=new T.MeshPhongMaterial({
+    color:0x86bdce,emissive:0x061821,shininess:56,transparent:true,opacity:.63,depthWrite:false,
+    side:T.DoubleSide
+  });
   const length=600, chunks=new Map();
   function create(k){
     const a=Math.max(k*length,PMIN+5),b=Math.min((k+1)*length,PMAX-5);
@@ -169,6 +198,166 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
     const plant=(s,lat,height,seed)=>{
       for(const ry of [.5,-.97])trees[seed&1].push({s,lat,h:-15+height*.48,sx:height*.92,sy:height,ry:ry+rnd(seed)*.33});
     };
+    // Raised irrigation banks, an ochre pump house and striped water tower.
+    function reservoir(s,d,q){
+      const x=d*98;
+      put(ponds,s,x,-15.12,166,1.06,25.12,0x74dfdf);
+      for(const edge of [16,180]){
+        box(s,d*edge,-14.55,3.7,1.54,25.1,0x929952);
+        box(s,d*edge,-13.78,2.65,.19,25.1,0xd3c79d);
+      }
+      if(Math.abs(q)===175){
+        box(s,x,-14.48,164,1.5,7,0x839247);
+        box(s,x,-13.74,164,.28,3,0xd1bf96);
+      }
+      if(nature){
+        plant(s,d*181,11+6*rnd(s),s);
+        if(q>=-75&&q%50===0)plant(s,d*17,10+4*rnd(s+35),s+55);
+        if(Math.abs(q)===175)for(let i=0;i<8;i++)plant(s+Math.sign(q)*3,d*(38+16*i),9+rnd(i)*9,i);
+      }
+      if(q!==-125)return;
+      box(s,d*30,-14,29,2,35,0x819649);
+      box(s,d*28,-9.65,13,6.7,19,0xffe1a6);
+      for(const side of [-1,1]){
+        box(s,d*28+side*3.55,-4.93,8.1,.47,21.7,0xcb4b28,-side*.34);
+        for(const z of [-6,-2,2,6])box(s+z,d*28+side*6.53,-9.17,.1,2.5,2.6,0x366276);
+      }
+      box(s-9.56,d*28,-10.12,5.8,5.7,.17,0x2e645e);
+      for(let i=0;i<12;i++)box(s-9.68,d*28,-12.68+i*.45,5.8,.08,.1,0x17393e);
+      box(s-10.4,d*28,-7.1,7.2,.24,2.4,0x36515a);
+      box(s-10.1,d*28,-7.3,2.4,.15,.27,0xf7e5b5);
+      put(windows,s-10.31,d*28,-7.37,2.3,.13,.26,0xffc154);
+      box(s-13.5,d*28,-12.96,7,.24,8.2,0x9f9c8d);
+      for(const side of [-1,1]){
+        box(s,d*28+side*6.59,-12.29,.26,1.47,19.3,0x7e8482);
+        for(let i=0;i<12;i++)box(s-9.8+i*1.8,d*28+side*3.55,-4.7,8.2,.12,.097,0xab4224,-side*.34);
+        box(s,d*28+side*6.5,-10.55,.74,.16,18.8,0x39555b);
+        for(const z of [-6,-2,2,6])box(s+z,d*28+side*6.59,-9.17,.15,2.65,.093,0xefe2bf);
+      }
+      if(nature)for(const z of [-13,-6,1,8,15])plant(s+z,d*42,9+rnd(z+23)*7,z+23);
+      box(s+9,d*53,-13.36,28,.47,2.5,0xa9936d);
+      for(let i=0;i<7;i++)for(const side of [-1,1])box(s+9+side,d*(42+4*i),-14,.26,2.35,.26,0x71613c);
+      for(const side of [-1,1])box(s+9+side,d*54,-12.8,25,.12,.12,0x6b533e);
+      const tanks=[];
+      for(const [y,w,h,color] of [[-1.1,3.3,24,0xe5dbb9],[9,7,.85,0x445e65],[11.8,8.8,5,0xefead7],
+        [10.8,8.9,.76,0xda612c],[13,8.9,.46,0x3098a1],[14.4,9.2,.5,0x395565],[15,4.6,.75,0xd7d5c1]]){
+        put(tanks,s+11,d*36,y,w,h,w,color);
+      }
+      inst(tank,flat,tanks,{managed:true});
+      box(s+11,d*36,16.8,.16,3.5,.16,0x555f69);
+      put(windows,s+11,d*36,18.7,.45,.45,.45,0xff4825);
+    }
+    // A parallel road bridge across the river at the Yunlin approach. Split
+    // each rib at regular distances so that its two halves share a crown.
+    function riverBridge(){
+      const [from,to]=yunlinRiver;
+      if(b<=from||a>to)return;
+      const span=(to-from)/8, dx=span/16;
+      const y=t=>-2.75+124*t*(1-t);
+      for(let p=from;p<=to;p+=span){
+        if(p>=a&&p<b){
+          box(p,51,-10.4,6,12,4.3,0xa2a59a);
+          box(p,51,-5.6,14.8,2.4,5.7,0xbeb8a7);
+          box(p,51,-14.83,10,2.2,8.3,0x737e77);
+        }
+        if(p===to)break;
+        for(let i=0;i<16;i++){
+          const s=p+(i+.5)*dx;
+          if(s<a||s>=b)continue;
+          const lo=y(i/16),hi=y((i+1)/16),rise=hi-lo;
+          box(s,51,-4.2,13,1.4,dx+.32,0x62777a);
+          box(s,51,-3.49,12,.08,dx+.32,0x39474c);
+          for(const d of [-1,1]){
+            const x=51+d*5.85;
+            box(s,x,-3.32,.8,1.6,dx+.32,0xc04c26);
+            box(s,x,-2.36,.55,.18,dx+.32,0xffdda0);
+            boxes.push({s,lat:x,h:(lo+hi)/2,sx:Math.hypot(dx,rise)+.53,sy:1.36,sz:1,
+              az:Math.atan2(rise,dx),ry:Math.PI/2,c:0xe8582a});
+            if(i>0)box(s-dx/2,x,(lo-2.8)/2,.16,lo+2.8,.16,0x852f23);
+            put(windows,s-dx/2,x+d*.53,lo,.14,.28,.64,0xff9c41);
+          }
+          if(i>=3&&i<=13&&i%2===0){
+            box(s-dx/2,51,lo,12.2,.5,.64,0xd65024);
+            put(windows,s-dx/2,51,lo-.3,5.6,.14,.4,0xffdc93);
+          }
+        }
+      }
+    }
+    function platforms(st){
+      const entry=platformEntry(st),end=platformEnd(st);
+      if(a>end||b<=entry)return;
+      const signs=[],under=inside(st.pos);
+      for(const d of [-1,1]){
+        const x=offset=>(d===1?LOOP_LAT:0)+d*offset;
+        for(let s=entry+5;s<end;s+=10){
+          if(s<a||s>=b)continue;
+          if(!under){
+            box(s,x(5.45),-.38,7.24,.83,10.06,0x8e9493);
+            box(s,x(8.75),PT+.68,.17,1.36,.17,0x42606c);
+            for(const h of [.52,1.24])box(s,x(8.75),PT+h,.11,.09,10.06,0x627785);
+            if((s-entry-5)%30===0){
+              box(s,x(6),-8.18,2.1,15.65,2.8,0xa3a79e);
+              box(s,x(5.55),-1.36,6.8,1.6,3.06,0xb1b4aa);
+            }
+          }
+          if(s<entry+25||s>st.pos-15)continue;
+          if(d===1)box(s,x(5.55),PT+1.7,.22,3.46,.22,0x77848a);
+          box(s,x(2.42),PT+3.41,.2,.39,10.05,0x33495d);
+          lit(s,x(2.3),PT+3.39,.07,.108,9.85,0xffa244);
+          lit(s,x(3.61),PT+3.19,.3,.09,9.63,0xfff2ca);
+          if((s-entry-5)%30===0){
+            box(s,x(6.17),PT+.46,.62,.13,3.65,0x598f99);
+            box(s,x(6.47),PT+.84,.12,.68,3.65,0x40818d);
+            for(const z of [-1.35,1.35])box(s+z,x(6.17),PT+.22,.46,.44,.17,0x495963);
+          }
+        }
+        for(let s=st.pos-282;s<=st.pos-12;s+=54){
+          if(s<a||s>=b)continue;
+          box(s,x(4.08),PT+2.63,2.86,1,.19,0x203746);
+          for(const n of [-1,1])box(s,x(4.08)+n,PT+3.17,.06,.44,.09,0x334953);
+          // Leave depth clearance even at the far end of the 348 km world,
+          // where float32 instance positions are several centimetres apart.
+          signs.push({s:s-.19,lat:x(4.08),h:PT+2.63,sx:2.77,sy:.92});
+          // Face the second set sideways for the passenger window.
+          box(s,x(6.45),PT+1.98,.19,1.23,3.46,0x3d555c);
+          for(const z of [-1.32,1.32])box(s+z,x(6.45),PT+.69,.11,1.38,.11,0x445060);
+          signs.push({s,lat:x(6.26),h:PT+1.98,sx:3.34,sy:1.11,ry:-d*Math.PI/2});
+        }
+      }
+      if(signs.length)inst(signPlane,stationSign(st),signs,{managed:true}).userData.thsrStop=st.en;
+    }
+    // The roof sits above the existing platforms and catenary. Every second
+    // rib has a warm linear light, visible against the cool glazed panels.
+    function concourse(){
+      const u=platformEntry(terminal)+6,v=platformEnd(terminal)-3;
+      if(b<=u||a>v)return;
+      skin(Math.max(a,u),Math.min(b,v),vault,glazing,6,{receive:false});
+      for(let i=0;i<=28;i++){
+        const s=u+12*i;
+        if(s<a||s>=b)continue;
+        for(let j=1;j<vault.length;j++){
+          const [x,h]=vault[j-1],[x2,h2]=vault[j];
+          const width=Math.hypot(x2-x,h2-h)+.07,angle=Math.atan2(h2-h,x2-x);
+          const cx=(x+x2)*.5,cy=(h+h2)*.5;
+          box(s,cx,cy-.06,width,.48,.47,0xe2e7dc,angle);
+          if(!(i%2))lit(s,cx,cy-.33,width,.07,.48,0xffe6ae,angle);
+          if(i<28&&j%2===0)box(s+6,x,h-.06,.14,.17,12.15,0x4c7481);
+        }
+        for(const d of [-1,1]){
+          const x=LOOP_LAT/2+d*10.7;
+          box(s,x,4.44,.47,6.28,.5,0xabc1c2);
+          box(s,x,3.9,.52,.63,.54,0xe87528);
+          box(s,x-d*.73,7.47,.29,3.95,.35,0xc2d1ca,d*.4);
+          if(i===28)continue;
+          box(s+6,x,7.43,.77,.77,12.12,0x20485c);
+          lit(s+6,x-d*.41,7.45,.08,.28,12.03,0xffb750);
+          box(s+6,x,5.99,.25,.23,12.12,0x648088);
+        }
+      }
+    }
+    riverBridge();
+    concourse();
+    STATIONS.forEach(platforms);
     function lampPost(s,x,side,seed){
       const lamp=x-side*1.9;
       box(s,x,-10.28,.18,9.3,.18,0x78807c);
@@ -346,7 +535,9 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
           box(s,x,h-15.3,13,.78,18,0x888680);
           if(s%75===0)box(s,x,h-14.4,5,1.96,7,0x949897);
         }
-        for(let i=0;i<5;i++){
+        const lake=pond&&reservoirs.find(([center,side])=>d===side&&Math.abs(s-center)<=175);
+        if(lake)reservoir(s,d,s-lake[0]);
+        for(let i=lake?3:0;i<5;i++){
           const seed2=seed+27*i,x=d*(42+i*58);
           if(nature){
             // Scattered windbreaks follow the field boundaries, not the tracks.
@@ -401,7 +592,7 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
             const color=pond&&rnd(seed2+1)<.21?0x85aeb5:
               [0xb5c165,0x90a553,0x9daf56,0xd0b765,0x849d45,0xbabd61][Math.floor(rnd(seed2+2)*6)];
             if(color===0x85aeb5){
-              put(ponds,s,x,-15.16,55,.9,22.5);
+              put(ponds,s,x,-15.16,55,.9,22.5,0xffffff);
               for(const side of [-1,1])box(s+side*11.67,x,-14.7,56,.3,.68,0x91975c);
             }
             else if(nature)put(fields,s,x,-15.16,57,.94,23.9,[0xfff2c0,0xd1e5bd,0xbada96,0xf6d295,0xb1d6cb,0xf7fccc][Math.floor(rnd(seed2+2)*6)]);
@@ -409,6 +600,7 @@ function buildHighSpeed({T,M,scene,tex,ribbon,inst,nature}){
             if(i===1&&k%3===1)box(s,x,-14.38,5,.18,25.2,0x838b8e);
           }
         }
+        if(lake)continue;
         for(let j=0;j<(ridge?7:3);j++){
           const x=d*(16+rnd(seed+8*j)*(urban?11:15)),y=3+rnd(seed+j)*8;
           if(nature){

@@ -3,10 +3,10 @@
 
 const LINES={
   hualien:['TW','01','HUALIEN',L('花東線','Hualien Line','花東線'),L('花蓮','Hualien','花蓮')],
+  thsr:['TW','05','THSR',L('台灣高鐵','Taiwan HSR','台湾高鉄'),L('西部走廊','West coast','西部縦貫')],
   pingxi:['TW','06','PINGXI',L('平溪線','Pingxi Line','平渓線'),L('新北','New Taipei','新北')],
   alishan:['TW','02','ALISHAN',L('阿里山祝山線','Alishan Line','阿里山祝山線'),L('嘉義','Chiayi','嘉義')],
   tamsui:['TW','03','TAMSUI',L('捷運淡水線','Tamsui Line','淡水線'),L('台北','Taipei','台北')],
-  thsr:['TW','05','THSR',L('台灣高鐵','Taiwan HSR','台湾高鉄'),L('西部走廊','West coast','西部縦貫')],
   airport:['TW','04','TAOYUAN',L('桃園機場捷運','Airport MRT','桃園空港MRT'),L('桃園','Taoyuan','桃園')],
   enoden:['JP','01','ENODEN',ROUTES.enoden.name,L('鎌倉','Kamakura','鎌倉')],
   keiyo:['JP','02','KEIYO',ROUTES.keiyo.name,L('東京灣','Tokyo Bay','東京湾')],
@@ -38,7 +38,7 @@ const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badg
 const regionName=k=>k==='TW'?L('台灣','Taiwan','台湾'):L('日本','Japan','日本');
 const lobbyLabel={
   book:L('乘務中心','Duty desk','乗務センター'),
-  duties:serviceLabels.duties,practice:serviceLabels.practice,
+  duties:serviceLabels.duties,practice:serviceLabels.practice,approach:hsrApproach?.title,
   go:L('出發大廳','Departures','出発ロビー'),collect:L('司機手帳','Driver logbook','乗務手帳'),
   tutorial:L('新手教學','Tutorial','入門ガイド'),help:L('操作說明','How to play','操作説明'),
   settings:L('設定','Settings','設定'),about:L('關於遊戲','About','ゲーム概要'),
@@ -217,36 +217,6 @@ function entryMap(kind){
     <path d="M103 38v10m10-10v10" stroke="#1d3648" stroke-width="2"/></g>
   </svg>`;
 }
-// The two views share the same little landscape, seen through different windows.
-function departureArt(passenger){
-  return `<svg class="depart-art" aria-hidden="true" viewBox="0 0 56 46" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <g stroke="#122f3f" stroke-width="2">
-      <rect x="5" y="3" width="46" height="34" rx="7" fill="#fffbec"/>
-      <rect x="8" y="6" width="40" height="26" rx="4" fill="#8ed3ed" stroke-width="1.3"/>
-      <g stroke="none">
-        <circle cx="38" cy="13" r="5" fill="#fff5bd"/>
-        <path d="M9 20l9-8 12 10 8-5 9 4v9H9" fill="#377d98"/>
-        <path d="M9 22l13-4 13 5 12-3v10H9" fill="#408569"/>
-        <path d="M9 24l18-2 20 2v6H9" fill="#a2cb72"/>
-      </g>
-      ${passenger?`
-        <path fill="#3da3b2" stroke="none" d="M24 23h23v7H24z"/><path d="M29 25h4m3 2h6" stroke="#d5f5eb" stroke-width="1.3"/>
-        <path d="M26 42V17a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5l4 25z" fill="#28758a"/>
-        <path d="M8 12h13q5 0 5 5v5H12v-5q0-5-4-5z" fill="#ffedc4" stroke-width="1.4"/>
-        <path d="M9 34h22v8H8z" fill="#1b475d"/>
-        <path d="M33 42V26q0-5 5-5h10q5 0 5 5l-2 16z" fill="#3996a2"/>
-        <path d="M38 21h10q5 0 5 5l-.3 4H41v-5q0-3-3-4z" fill="#ffedc4" stroke-width="1.4"/>
-        <path d="M5 42h48"/> `:`
-        <path fill="#fff5d3" d="M16 32l11-10h2l11 10z" stroke-width="1.4"/>
-        <path d="M25 25h6m-9 3h12M15 13v12m0-11h6m20-1v12m0-11h-6" stroke-width="1.3"/>
-        <path d="M3 42l2-9q1-4 5-4h36q4 0 5 4l2 9z" fill="#28516a"/>
-        <rect x="20" y="32" width="17" height="8" rx="2" fill="#0b293b" stroke-width="1"/>
-        <path d="M23 36h4m3 0h3" stroke="#84f1d2"/>
-        <circle cx="12" cy="36" r="4.5" fill="#fff6d9" stroke-width="1.5"/><path d="M12 37l2-3" stroke="#e14e29" stroke-width="1.6"/>
-        <path d="M44 39v-8" stroke-width="3"/><rect x="39" y="26" width="10" height="6" rx="2.7" fill="#f66b40"/>
-      `}
-    </g></svg>`;
-}
 function heroHTML(){
   const heading=window.FORCE_ROUTE?'h1':'h2';
   return `<section class="journey" data-line="${ROUTE.key}" data-env="${ENV.key}">
@@ -264,9 +234,10 @@ function heroHTML(){
       </div>
       ${hasIntercity?' <button type="button" id="depotTicket" data-dialog="train" aria-haspopup="dialog"></button>':''}
       <div class="depart-buttons">
-        <button type="button" id="ovGo">${departureArt(false)}${L('開始駕駛','Start driving','運転開始')}</button>
-        <button type="button" id="ovRide">${departureArt(true)}${rideLabel}</button>
+        <button type="button" id="ovGo">${liIcon('go')}${L('開始駕駛','Start driving','運転開始')}</button>
+        <button type="button" id="ovRide">${liIcon('seat')}${rideLabel}</button>
       </div>
+      ${hsrApproach?hsrApproach.button():''}
       <div class="more-rides">
         <button type="button" data-dialog="duties">${liIcon('duty')}${lobbyLabel.duties}</button>
         <button type="button" data-dialog="practice">${liIcon('practice')}${lobbyLabel.practice}</button>
@@ -667,6 +638,7 @@ function updateDeparture(){
   }
   const mins=Math.round(STATIONS.at(-1).arr/60);
   $('rideTime').textContent=L('約 '+mins+' 分鐘','~'+mins+' min','約'+mins+'分');
+  if(hsrApproach)$('approachTime').textContent=hsrApproach.duration();
   ovCard.querySelector('.journey').dataset.env=ENV.key;
   window.zhushan?.forecast();
   $('cabPicks').innerHTML=picksHTML();
@@ -759,6 +731,7 @@ function openLobbyDialog(kind,tab=0){
   const panels={
     book:()=>'',
     duties:dutiesHTML,practice:practiceHTML,
+    approach:()=>hsrApproach.panel(),
     lines:linePickerHTML,
     settings:()=>settingsHTML()+adHTML('settings'),
     collect:()=>careerHTML()+adHTML('collect'),
@@ -780,6 +753,7 @@ function openLobbyDialog(kind,tab=0){
   dialog.scrollTop=0;
   area.scrollTop=0;
   if(kind==='lines') bindLinePicker(area,dialog);
+  if(kind==='approach') hsrApproach.bind(area,dialog);
   if(kind==='duties'||kind==='practice'||kind==='stops') bindServiceDialog(area,dialog);
   if(kind==='settings'){
     $('sfxTog').onchange=e=>{ setSfx(e.target.checked); syncSound(); };

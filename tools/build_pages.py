@@ -582,6 +582,9 @@ def rail_map_block(lang, route):
                f'if({json.dumps(others, separators=(",", ":"))}.indexOf(k)<0)'
                f"document.write('<script src=\"js/rail-map/'+k+'.js?v={RAIL_MAP_VERSION}\"><\\/script>')}})()</script>\n")
     tag+='<script src="js/island-data.js?v=2026123167"></script>\n'
+    if not route or route=='thsr':
+        tag+='<link rel="stylesheet" href="css/thsr-approach.css?v=2026123169">\n'
+        tag+='<script src="js/thsr-approach.js?v=2026123169"></script>\n'
     if not route or route=='alishan':
         tag+='<script src="js/alishan-stations.js?v=2026123162"></script>\n'
         tag+='<script src="js/alishan-ridges.js?v=2026123162"></script>\n'

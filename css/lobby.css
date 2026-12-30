@@ -1003,7 +1003,7 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
   .shelf-position i{display:block;height:100%;border-radius:4px;background:var(--amber)}
 }
 
-/* The cab and passenger windows form one pair, with four smaller mode keys. */
+/* The primary actions share the lobby icon set with the four smaller mode keys. */
 .journey-copy{
   --ride-width:min(100%,398px);--ride-glass:#162936f5;--ride-edge:#557080;
   --ride-key:#244352;--ride-icon:#95e1df;--ride-hover:#305462;
@@ -1033,7 +1033,8 @@ html[data-theme=light] .journey:not([data-env=night]) .journey-copy{
   background:linear-gradient(var(--ride-glass),var(--ride-key));color:var(--ink);
   --key-line:var(--ride-edge);--key-base:color-mix(in srgb,var(--ride-edge) 78%,#051724)
 }
-.lobby .depart-buttons .depart-art{width:47px;height:auto;flex:none;pointer-events:none}
+.lobby .depart-buttons .li-icon{width:26px;height:26px;pointer-events:none}
+.lobby .depart-buttons #ovRide .li-icon{color:var(--ride-icon)}
 .lobby .journey .journey-copy .more-rides{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;grid-column:1/-1;
   padding:3px;background:var(--ride-glass);border:1px solid var(--line);margin-top:15px
@@ -1061,7 +1062,7 @@ html[data-theme=light] .journey:not([data-env=night]) .journey-copy{
 @media(max-width:879px){
   .lobby .journey-copy .depart-buttons button:is(#ovGo,#ovRide){min-height:52px;gap:6px;font-size:15px}
   .lobby .journey-copy:lang(en) .depart-buttons button:is(#ovGo,#ovRide){font-size:14px}
-  .lobby .depart-buttons .depart-art{width:37px}
+  .lobby .depart-buttons .li-icon{width:23px;height:23px}
   .lobby .journey-copy .more-rides button{min-height:52px;font-size:12px}
   .journey-copy .depart-buttons{gap:9px}
 }
@@ -1072,7 +1073,7 @@ html[data-theme=light] .journey:not([data-env=night]) .journey-copy{
 }
 @media(max-width:359px), (min-width:721px) and (max-width:785px){
   .lobby .journey-copy .depart-buttons button:is(#ovGo,#ovRide){gap:4px;font-size:14px}
-  .lobby .depart-buttons .depart-art{width:30px}
+  .lobby .depart-buttons .li-icon{width:21px;height:21px}
 }
 @media(max-width:359px), (min-width:721px) and (max-width:879px){
   .lobby .journey .journey-copy:lang(ja) .more-rides{grid-template-columns:repeat(2,minmax(0,1fr))}

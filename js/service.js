@@ -39,6 +39,7 @@ const workZones=ROUTE.journey ? STATIONS.slice(1).map((st,i)=>{
 const ecoPct=ROUTE.key==='alishan'?8:25;
 const coastTarget=Math.round(END*ecoPct/100);
 const stopCount=STATIONS.length-1;
+const hsrApproach=THSR?createThsrApproach():null;
 const serviceKey=mode=>[recordRoute,DIFF.key,mode].join('/');
 function serviceRecords(){
   const records=load('cabDuties',{});
@@ -219,15 +220,20 @@ function beginService(options){
   S.practice=mode==='practice';
   if(S.practice){
     S.job.trial=options.trial;
-    const d=approachDistance(options.stop);
     S.next=options.stop;
     const st=STATIONS[S.next];
-    S.pos=st.pos-d; S.notch=S.eff=0;
+    S.notch=S.eff=0;
+    if(THSR && options.approach){
+      hsrApproach.begin(options.approach);
+    }else{
+      const d=approachDistance(S.next);
+      S.pos=st.pos-d;
+      const minLimit=LIMITS.reduce((v,l)=>limitEnd(l)>S.pos&&l.s<=st.pos?Math.min(v,l.v):v,LINE_MAX);
+      S.v=Math.min(48,minLimit*.88)/3.6;
+      S.t=Math.max(0,st.arr-d/S.v-S.v/1.1);
+    }
     S.lead=null;
     S.sig=signalAhead(S.pos,null);
-    const minLimit=LIMITS.reduce((v,l)=>limitEnd(l)>S.pos&&l.s<=st.pos?Math.min(v,l.v):v,LINE_MAX);
-    S.v=Math.min(48,minLimit*.88)/3.6;
-    S.t=Math.max(0,st.arr-d/S.v-S.v/1.1);
   }
   $('doorChoice').hidden=true;
   $('tripStrip').hidden=S.tour;
@@ -241,6 +247,7 @@ function serviceStep(prev){
   if(!j) return;
   if(S.v>.05 && S.eff===0) j.coast+=Math.max(0,S.pos-prev);
   if(S.v>.05 && S.eff<0 && j.brakeAt==null) j.brakeAt=STATIONS[S.next].pos-S.pos;
+  if(j.approach)hsrApproach.step(prev);
   if(j.mode==='works'){
     workZones.forEach((z,i)=>{
       if(prev<z.s-400&&S.pos>=z.s-400) toast(L('前方施工，限速 ','Track work ahead · ','この先徐行 ')+z.v+' km/h');
@@ -305,6 +312,7 @@ function serviceProgress(){
 function serviceHud(note=''){
   const j=S.job;
   if(!j || S.tour || S.phase!=='run') return;
+  if(j.approach)return hsrApproach.hud();
   const label=j.trial?trialStatus(j.trial):S.incident?runBook.names[S.incident.event]:serviceLabels[j.mode]||L('一般班次','Local','通常運転');
   const status=S.doors?'−'+j.exchange.off+' / +'+j.exchange.on+' · '+Math.ceil(S.dwell)+' s':S.incident?runBook.status():serviceProgress();
   const comfort=serviceLabels.comfort+' '+Math.round(S.comfort??100);
@@ -336,6 +344,7 @@ function finishService(){
 function serviceSummary(){
   const j=S.job;
   if(!j || S.tour) return '';
+  if(j.approach)return hsrApproach.report();
   if(j.trial)return trialCard(j.trial);
   const result=j.result;
   const objective=jobText[j.mode];
@@ -348,15 +357,17 @@ function serviceSummary(){
   </section>`;
 }
 function endPractice(){
-  const r=S.log.at(-1), i=S.next, key=practiceKey(i);
+  S.phase='practiceEnd'; setPlaying(false); cueClear();
+  ov.classList.remove('is-title'); ov.hidden=false; curOv='practiceEnd'; ovCard.className='card'; ov.scrollTop=0;
+  const r=S.log.at(-1), i=S.next;
+  if(S.job.approach)return hsrApproach.finish(r);
+  const key=practiceKey(i);
   const book=load('cabPractice',{})||{}, prev=Number.isFinite(book[key])?book[key]:null;
   if(!r.miss && (prev==null||Math.abs(r.err)<prev)){ book[key]=Math.abs(r.err); save('cabPractice',book); }
   const msg=r.miss||r.err>1?L('下次早一點煞車，接近月台時留意剩餘距離。','Start braking earlier and watch the remaining distance.','次は早めにブレーキをかけて、残り距離を確認。'):
     r.err < -1?L('停得太早，接近停車標前試著放鬆一檔。','You stopped short. Ease off a notch near the marker.','手前で停止。目標に近づいたらブレーキを一段緩めましょう。'):
     L('停在一公尺內了，試著再縮小到半公尺。','Within one metre. Aim for half a metre on the next run.','誤差1 m以内です。次は50 cm以内を目指しましょう。');
   const brake=S.job.brakeAt;
-  S.phase='practiceEnd'; setPlaying(false); cueClear();
-  ov.classList.remove('is-title'); ov.hidden=false; curOv='practiceEnd'; ovCard.className='card'; ov.scrollTop=0;
   if(S.job.trial)return finishTrialStage(r,brake);
   ovCard.innerHTML=`<p class="eyebrow">${serviceLabels.practice} · ${stName(STATIONS[i])}</p>
     <h2>${r.miss?L('過站','Missed stop','通過'):trWord(r.rank)+'　'+fmtErr(r.err)}</h2>
