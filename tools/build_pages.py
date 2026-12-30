@@ -20,6 +20,7 @@ import track_game
 import about_page
 import lofi
 import rail_stories
+import tw_bento
 import japan
 import japan_school
 import japan_collection
@@ -693,6 +694,7 @@ def main():
     urls += about_page.generate(ROOT,SITE)
     urls += lofi.generate(ROOT,SITE)
     urls += rail_stories.generate(ROOT,SITE)
+    urls += tw_bento.generate(ROOT,SITE)
     urls += track_game.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
