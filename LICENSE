@@ -1,21 +1,295 @@
-MIT License
+台灣與日本鐵道・列車駕駛模擬器
+原始碼可見授權條款 第 1.0 版
+著作權 © 2026 陳勝舢、蔡宗霖
 
-Copyright (c) 2026 陳勝舢 (Sheng-Shan Chen) and 蔡宗霖
+The full English text follows the Traditional Chinese version.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+歡迎分享車窗外的風景、寫一篇停車攻略，或直播一趟從起點到終點的旅程。
+我們公開原始碼，讓你能研究列車如何運作，也歡迎你一起改進遊戲。
+為了持續開發與維護本專案，我們保留遊戲本身的發行與商業營運權。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. 適用範圍與版本
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1.1 本條款適用於隨本檔案發布的「台灣與日本鐵道・列車駕駛模擬器」
+    （下稱「本專案」）。「本軟體」包括本專案自有的遊戲與網站程式碼、
+    建置工具、伺服器端程式（含 Worker）及隨附程式文件。另有授權標示
+    的內容依其個別條款辦理。
+
+1.2 本專案著作財產權人（下稱「授權人」）在其有權授權的範圍內，授予你
+    第 2 節所列的權利。授權為全球性、非專屬、無償，期間至相關著作財產權
+    消滅為止。授權人保留未明示授予的權利。
+
+1.3 本條款不變更先前已授予的權利。先前依 MIT License 發布的程式碼與
+    文件，仍可依原 MIT 條款使用、修改及散布。舊版的 MIT 授權不會自動
+    涵蓋其後僅依本條款發布的新增或修改內容。
+
+1.4 本條款不限制合理使用、法律允許的其他利用方式，或依相同概念獨立
+    創作的權利。GitHub 服務條款允許的站內瀏覽、建立分支副本（Fork）
+    等操作，仍依該服務條款辦理。
+
+2. 遊玩、分享與本機開發
+
+2.1 你可以在 train.sectools.tw 遊玩、安裝網頁版及使用內建的離線與分享
+    功能。歡迎分享官方網站的路線連結，或用遊戲產生的挑戰連結邀朋友
+    比較停車準度與成績。
+
+2.2 你可以閱讀、下載及研究原始碼。為個人遊玩或非商業性質的學習、研究、
+    教學與測試，你可以在自己的裝置上重製、修改、建置及執行本軟體，
+    包括啟動僅供自己使用的本機伺服器。例如，你可以在本機調整列車的
+    煞車曲線，比較不同設定下的停車距離。
+
+2.3 你可以回報問題、提出建議及提交修正。為了向本專案提交 Pull Request，
+    你可以在 GitHub 的 Fork 中公開擬提交的修改。貢獻條件見第 5 節。
+
+2.4 在文章、簡報或教材中，你可以引用說明所需的少量程式碼，並以專案
+    名稱或連結註明出處。
+
+2.5 你可以保存及公開分享自己的遊戲截圖、車窗風景照與駕駛成績圖，也可以
+    錄製、剪輯、上傳或直播自己的遊玩過程，並公開直播回放。歡迎使用這些
+    畫面與聲音製作及發布攻略或教學。這項許可涵蓋平台為儲存、轉檔及播放
+    你的作品所需的重製與公開傳輸。第三方內容仍適用第 4 節。
+
+2.6 分享第 2.5 條所列的作品時，你可以取得平台廣告分潤，也可以接受觀眾
+    自願贊助（斗內），無須另行申請。例如，你可以為 YouTube 上的停車
+    教學影片開啟廣告，或在 Twitch 直播時接受贊助。除上述收益外，
+    第 2.5 條僅適用於非商業分享。
+
+3. 需要事先取得書面同意的用途
+
+除第 1、2 節或其他適用授權已允許的情形外，下列用途須事先取得授權人或
+其授權代表的書面同意。這些條件適用於本軟體的全部或實質部分，包括含有
+這些內容的修改版、移植版及其他衍生作品。
+
+3.1 使用本軟體對外架站、營運線上遊戲或提供 API 等服務。即使服務免費，
+    或使用者無法下載伺服器端程式，也需要同意。例如，在 GitHub 建立
+    Fork 供審查修改符合第 2.3 條，將該版本部署至 GitHub Pages 供人遊玩
+    則須另行取得同意。
+
+3.2 向他人散布原始碼、編譯成品或安裝包，包括提供下載、發布鏡像站及
+    上架應用程式商店，無論是否收費。
+
+3.3 將本軟體用於商業目的，包括販售遊戲、對路線收取訂閱費、在自行
+    架設的遊戲頁面放置營利廣告，或將本軟體納入付費服務或商業產品。
+    第 2.6 條允許的廣告分潤與觀眾贊助不在此限。
+
+3.4 將本軟體再授權給第三人。
+
+若有上述或其他超出本授權範圍的需求，可在下列網址提出申請，說明所用
+版本、使用範圍、發布方式及是否營利。請勿在公開討論中提供個資或機密。
+提出申請或未收到回覆均不代表取得同意。
+https://github.com/stwater20/train/issues
+
+4. 素材、資料、外部服務與品牌
+
+4.1 在授權人有權授權的範圍內，你可以為第 2 節允許的活動，隨本軟體重製、
+    顯示及播放插畫、貼圖、模型、照片、音樂、音效及影片等素材。你也可以
+    依第 2.5、2.6 條，將遊玩時呈現的畫面與聲音收錄在自己的作品中，並
+    公開傳輸這些作品。如要單獨取用素材、重新打包或用於其他作品，請依
+    素材個別條款辦理。無其他授權依據時，須先取得相關權利人的同意。
+
+4.2 第三方程式庫、地圖、路網、時刻表、即時資料及其他另行授權的內容，
+    依各自的授權條款或公眾領域狀態使用。本條款不變更這些權利或義務。
+    錄影或直播時，外部播放器中的音樂與影片也須依其各自的授權使用。
+    資料來源與授權見 README.md。照片與圖像來源見 art/depot/CREDITS.md
+    及 art/rolling-stock/CREDITS.md。Three.js 授權見 track/vendor/three.LICENSE.txt。
+
+4.3 連接第三方服務時，須遵守各服務的使用條款，並自行取得所需憑證。
+    本授權不提供使用本專案帳號、金鑰或服務配額的權利。
+
+4.4 本授權不授予商標權。不得以 SecTools.tw 的名稱、標誌或本專案的識別
+    使人誤認其他產品或服務由本專案提供、認可或贊助。
+
+5. 提交程式碼與文件
+
+5.1 本節適用於你依本版條款主動提交、供本專案合併的程式碼及文件。
+    你保有自己貢獻的著作權。提交時，你確認有權授予本節所列的權利，
+    並須標明其中第三方內容的來源及適用條款。
+
+5.2 除另有書面約定外，你允許授權人為審查及測試而重製與執行所提交的
+    內容。對於合併至本專案的部分，你另授予授權人全球性、非專屬、
+    無償的授權，期間至該貢獻的著作財產權消滅為止。授權人得為開發、
+    營運及發布本專案而重製、修改、整合、散布及公開傳輸該部分，並得
+    隨本專案依本條款或另訂的商業條款再授權。
+
+6. 擔保與責任範圍
+
+6.1 本軟體按現狀提供。授權人不保證本軟體不會中斷、沒有錯誤、符合
+    特定需求或所顯示的資料正確無誤。模擬駕駛、列車位置和預估時刻
+    僅供參考。實際搭乘請以營運單位公告及現場指示為準。
+
+6.2 在法律允許的範圍內，授權人對因使用或無法使用本軟體所生的損害
+    不負賠償責任。本節不排除因故意或重大過失所生的責任，亦不排除
+    或限制其他依法不得排除或限制的責任。
+
+7. 語言
+
+本條款提供繁體中文及英文版本。兩種文本如有歧異，以繁體中文為準。
+
+
+Train Driving Simulator for Taiwan and Japan
+Source-Available License, Version 1.0
+Copyright © 2026 Sheng-Shan Chen and Tsai Tsung-lin
+
+Share the view from the cab, write a guide to making a smooth stop, or
+livestream an entire route. We publish the source code so you can explore
+how the trains work and help improve the game. To support ongoing development
+and maintenance, we reserve the rights to distribute the game itself and
+operate it commercially.
+
+1. Scope and versions
+
+1.1 This License applies to the release of Train Driving Simulator for Taiwan
+    and Japan (the “Project”) that accompanies this file. The “Software”
+    includes the Project's own game and website code, build tools, server-side
+    code (including Workers), and accompanying software documentation.
+    Materials carrying separate license notices are governed by those terms.
+
+1.2 The holders of the economic rights in the Project (the “Licensors”) grant
+    you the rights in Section 2 to the extent they have authority to do so.
+    The grant is worldwide, non-exclusive and royalty-free for the duration
+    of the applicable copyright. The Licensors reserve all rights they have
+    not expressly granted.
+
+1.3 This License does not change any rights previously granted. You may
+    continue to use, modify and distribute code and documentation previously
+    released under the MIT License on its original terms. That MIT grant does
+    not automatically extend to additions or changes later released solely
+    under this License.
+
+1.4 This License does not limit fair use, other uses permitted by law, or
+    your right to create an independent work based on the same ideas.
+    Viewing and forking the repository on GitHub and other actions permitted
+    by GitHub's Terms of Service remain subject to those terms.
+
+2. Playing, sharing and developing locally
+
+2.1 You may play at train.sectools.tw, install the web app and use its
+    built-in offline and sharing features. You may share links to routes
+    on the official site or send friends a challenge link generated by the
+    game to compare stopping accuracy and scores.
+
+2.2 You may read, download and study the source code. For personal play or
+    for noncommercial learning, research, teaching and testing, you may copy,
+    modify, build and run the Software on your own devices. This includes
+    running a local server for your own use. For example, you may adjust a
+    train's braking curve locally and compare stopping distances under
+    different settings.
+
+2.3 You may report issues, suggest improvements and submit fixes. You may
+    make proposed changes public in a GitHub fork to submit a pull request
+    to the Project. Section 5 sets out the terms for contributions.
+
+2.4 You may quote short excerpts of code as needed to illustrate a point in
+    an article, presentation or teaching material, provided you credit the
+    Project by name or link.
+
+2.5 You may save and publicly share your own screenshots, in-game photos
+    of the view from the train and scorecards. You may record, edit, upload
+    and livestream your own gameplay, make replays publicly available and
+    use the footage and audio to create and publish guides and tutorials.
+    This permission covers the copying and public transmission needed for
+    a platform to store, transcode and play your work. Section 4 applies to
+    third-party material.
+
+2.6 You may earn a share of platform advertising revenue and accept voluntary
+    viewer tips for the works described in Section 2.5 without asking for
+    separate permission. For example, you may enable ads on a YouTube video
+    about stopping techniques or accept tips while streaming on Twitch.
+    Apart from these sources of revenue, Section 2.5 only permits
+    noncommercial sharing.
+
+3. Uses requiring prior written permission
+
+The following uses require prior written permission from the Licensors or
+their authorized representative, except as permitted by Section 1, Section 2
+or another applicable license. This requirement applies to the Software in
+whole or in substantial part, including modified versions, ports and other
+derivative works that incorporate that material.
+
+3.1 Using the Software to run a public website, online game, API or other
+    service. This applies even if the service is free or users cannot
+    download the server-side code. For example, Section 2.3 lets you fork
+    the repository on GitHub for code review. Deploying that fork to
+    GitHub Pages for others to play requires separate permission.
+
+3.2 Distributing source code, compiled builds or installation packages to
+    others, including through downloads, mirrors or app stores, whether free
+    of charge or for a fee.
+
+3.3 Using the Software commercially, including selling the game, charging
+    a subscription for access to routes, running ads for revenue on a copy
+    you host, or incorporating the Software into a paid service or commercial
+    product. This restriction does not apply to the advertising revenue and
+    viewer tips permitted under Section 2.6.
+
+3.4 Sublicensing the Software to a third party.
+
+To request permission for these or other uses outside this License, open an
+issue at the address below. Describe the version, intended use, distribution
+method and any plans to earn revenue. Keep personal and confidential information
+out of public issues. Neither a request nor a lack of response grants permission.
+https://github.com/stwater20/train/issues
+
+4. Assets, data, external services and branding
+
+4.1 To the extent the Licensors hold the necessary rights, you may copy,
+    display and play illustrations, textures, models, photographs, music,
+    sound effects and videos with the Software for the activities in
+    Section 2. Under Sections 2.5 and 2.6, you may also include the visuals
+    and sounds captured during gameplay in your own work and communicate
+    that work to the public. To extract assets, repackage them or use them
+    in other works, follow each asset's terms. Obtain permission from the
+    relevant rights holder first if you have no other authorization.
+
+4.2 Third-party libraries, maps, rail networks, timetables, live data and
+    other separately licensed materials retain their own license terms or
+    public domain status. This License does not change those rights or
+    obligations. Music and video from external players remain subject to
+    their own terms when you record or stream. For data sources and
+    licenses, see README.md. For image credits, see art/depot/CREDITS.md
+    and art/rolling-stock/CREDITS.md.
+    The Three.js license is in track/vendor/three.LICENSE.txt.
+
+4.3 When connecting to third-party services, follow each provider's terms
+    and obtain your own credentials where required. This License grants no
+    right to use the Project's accounts, API keys or service quotas.
+
+4.4 This License grants no trademark rights. You may not use the SecTools.tw
+    name or logo or the Project's branding in a way that falsely suggests
+    that the Project provides, endorses or sponsors another product or service.
+
+5. Code and documentation contributions
+
+5.1 This section applies to code and documentation you intentionally submit
+    for inclusion in the Project under this version of the License. You retain
+    copyright in your contributions. By submitting them, you confirm that you
+    have authority to grant the rights in this section. You must identify the
+    sources and applicable terms of any third-party material you include.
+
+5.2 Unless otherwise agreed in writing, you allow the Licensors to copy and
+    run your submission for review and testing. For the parts merged into the
+    Project, you also grant the Licensors a worldwide, non-exclusive,
+    royalty-free license for the duration of copyright in your contribution.
+    They may copy, modify, integrate, distribute and communicate those parts
+    to the public to develop, operate and release the Project. They may also
+    sublicense those parts as part of the Project under this License or
+    separate commercial terms.
+
+6. Warranties and liability
+
+6.1 The Software is provided as is. The Licensors do not warrant uninterrupted
+    or error-free operation, fitness for a particular purpose or the accuracy
+    of the information displayed. Driving simulations, train positions and
+    estimated times are for reference only. For actual travel, follow operator
+    announcements and instructions at the station.
+
+6.2 To the extent permitted by law, the Licensors are not liable for damages
+    arising from your use of or inability to use the Software. This section
+    does not exclude liability for intentional misconduct or gross negligence,
+    or exclude or limit any other liability that cannot lawfully be excluded
+    or limited.
+
+7. Language
+
+This License is available in Traditional Chinese and English. If the two texts
+differ, the Traditional Chinese text prevails.

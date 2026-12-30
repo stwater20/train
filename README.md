@@ -1,6 +1,10 @@
 # 台灣與日本鐵道・列車駕駛模擬器
 
-**共同作者**　陳勝舢（Sheng-Shan Chen）、蔡宗霖
+**共同作者**　陳勝舢、蔡宗霖
+
+本專案採用[原始碼可見授權](LICENSE)。歡迎下載研究、在本機試玩與提交修正。分享攻略、上傳遊玩影片或直播時，可以開啟平台廣告分潤、接受觀眾斗內。若要另行架站供人遊玩、散布或販售遊戲，請先取得書面同意。
+
+如果打算提交 PR，建議動手前先看[貢獻條款與 PR 勾選項目 / Contribution terms and PR checklist](.github/pull_request_template.md)。你保有自己貢獻的著作權，合併的部分可隨本專案依商業條款再授權。
 
 [遊戲實景與美術演進](https://train.sectools.tw/about/) · [鐵道放映室](https://train.sectools.tw/lofi/) · [森町鐵道](https://train.sectools.tw/track/)
 
@@ -452,7 +456,7 @@ js/main.js        主迴圈與啟動
 
 ## 部署
 
-這是純靜態網站，可以直接放到 GitHub Pages、Netlify 或任何靜態主機。
+前端是靜態網站。要在本機預覽，可在專案根目錄執行 `python3 -m http.server 8159 --bind 127.0.0.1`，再開啟 <http://127.0.0.1:8159/>。依[授權條款](LICENSE)，即使免費提供遊玩，另行部署到 GitHub Pages、Netlify 或其他對外主機也須事先取得書面同意。
 
 ---
 
@@ -619,12 +623,36 @@ DJ 開啟時，電影自動鏡位及選車後的追蹤視角會在小節起拍�
 
 ## 授權 / License
 
-本專案自有的程式碼（含遊戲、網頁、工具及 Worker）與隨附的程式文件採用 [MIT License](LICENSE)，共同作者與著作權人為陳勝舢（Sheng-Shan Chen）與蔡宗霖。可以修改、散布及商用，請在所有副本或包含實質部分的副本中保留完整的著作權與授權聲明。
+陳勝舢與蔡宗霖為本專案的共同作者與著作權人。遊戲、網站、建置工具及 Worker 的自有程式碼與隨附程式文件適用[原始碼可見授權第 1.0 版](LICENSE)。授權全文提供繁體中文和英文，兩者如有歧異，以繁體中文為準。
 
-- 插畫、場景貼圖、照片、影音素材及 SecTools.tw 品牌與標誌另計。若要沿用，請依各素材標示的授權辦理，未標明時請先取得權利人同意。
+- 歡迎閱讀原始碼、在本機試玩，以及為非商業學習、研究、教學與測試修改程式。引用少量程式碼時請註明專案名稱或連結。
+- 歡迎分享自己的截圖和成績圖、製作攻略與教學、剪輯遊玩影片或直播並保留回放。依 [LICENSE](LICENSE) 第 2.5、2.6 條，你可以開啟 YouTube 廣告分潤或在 Twitch 接受觀眾斗內，無須另行申請。
+- 以上許可限於本專案有權授權的內容。外部播放器的音樂和影片另有授權。若不確定能否公開播放，建議在錄影或直播前先關閉外部播放器。
+- 另行架站供人遊玩（即使免費）、散布原版或修改版、上架 App 或將遊戲用於其他未獲授權的商業用途前，請先取得書面同意。可在 [GitHub Issues](https://github.com/stwater20/train/issues) 提出申請，說明用途與發布方式。
+- 歡迎提交 Pull Request。請先閱讀 [LICENSE](LICENSE) 第 5 節。你保有貢獻的著作權，合併的內容可隨本專案再授權，包含商業授權。
+
+### 舊版授權
+
+本專案在 [2026 年 12 月 21 日的版本](https://github.com/stwater20/train/blob/6eea29b94cdc69428f98cd65d5cae51c0212a095/LICENSE)加入 MIT License。先前依 MIT 發布的程式碼和文件仍可依原條款使用、修改、散布與商用。僅在新版授權下發布的新增或修改內容不在舊版 MIT 的範圍內。
+
+要確認某一版的條款，請查看該次提交的 `LICENSE` 和 `README.md`。例如，可用 `git show 2c3eacdf7:LICENSE` 查閱[這個舊版的授權全文](https://github.com/stwater20/train/blob/2c3eacdf796d0026d4f67ce25c377e3564ddfb99/LICENSE)。
+
+### 素材與第三方內容
+
+- 如要單獨取用插畫、場景貼圖、照片或影音素材，請依各素材的授權辦理。沒有其他授權依據時，請先取得權利人同意。SecTools.tw 品牌與標誌另計。
 - [江之電實景與車輛比對](docs/enoden.md)整理沿線五站、會車、平交道、併用軌道與四款車型的參考資料。
 - [遊戲列車外觀比對](art/rolling-stock/EXTERIORS.md)列出日本、台灣各線的實車照片、設計資料及模型簡化範圍。
 - [花東線車種插畫與攝影參考](art/depot/CREDITS.md)列出選車插畫的來源、作者與授權。
 - 第三方程式庫、路網、地圖、時刻表與即時資料依各自的授權及服務條款使用。上文有 OpenStreetMap、日本國土數值情報與交通資料來源說明，台日列車照片的作品名、原始檔案頁、作者與個別授權見[列車照片授權清單](art/rolling-stock/CREDITS.md)。照片已縮放並轉為 WebP，沿用原圖的授權或公眾領域狀態。
 
-Original code and its accompanying software documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notices when redistributing copies or substantial portions. Artwork, textures, photos, media, branding and logos are outside this grant. Third-party software, data and services remain subject to their own terms.
+### License and contributions
+
+Sheng-Shan Chen and Tsai Tsung-lin are the co-authors and copyright holders. The [Source-Available License v1.0](LICENSE) covers the project's own code and accompanying software documentation. The file contains the full terms in Traditional Chinese and English. The Traditional Chinese text prevails if the two differ.
+
+- You may play locally and study the source. You may also modify and run the software on your own devices for noncommercial learning, research, teaching and testing. Credit the project by name or link when quoting short excerpts.
+- Share your own screenshots and scorecards, publish guides and tutorials, edit gameplay videos, or livestream and post replays. Under [Sections 2.5 and 2.6](LICENSE), you may earn platform ad revenue and accept voluntary viewer tips without asking first. This includes YouTube ads and tips on Twitch.
+- These permissions cover only material the project has the right to license. Music and video from external players have their own terms. If you are unsure whether you can share them, turn off the external player before recording or streaming.
+- Get written permission before hosting a playable copy (even for free), distributing the game or a modified version, publishing an app or using the game commercially beyond what the license allows. You can [request permission on GitHub](https://github.com/stwater20/train/issues).
+- Before opening a pull request, read Section 5 of the license. You keep copyright in your contributions. The project may sublicense merged contributions as part of the project, including under commercial terms.
+
+Earlier [MIT releases](https://github.com/stwater20/train/blob/6eea29b94cdc69428f98cd65d5cae51c0212a095/LICENSE) retain their original terms. Check the license and README at the relevant commit. Separate terms apply to assets, branding, third-party code, data and services.
