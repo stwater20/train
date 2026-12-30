@@ -1,4 +1,4 @@
-// Four scenes from the letter. Manual controls keep the selected frame on screen.
+// Four sample conversations. Manual controls keep the selected frame on screen.
 (() => {
   const cover = document.querySelector('.cover'), story = document.querySelector('.story');
   const frames = Array.from(story.querySelectorAll('.exchange'));
@@ -13,7 +13,7 @@
     stage.classList.toggle('hold',hold);
     document.dispatchEvent(new Event('sticker-scene'));
   }
-  // A trail of reflected port lights follows the launch in the letter's SVG.
+  // A trail of reflected port lights follows the launch.
   const svgTag = name => document.createElementNS('http://www.w3.org/2000/svg',name);
   const waves = stage.querySelector('#ripples');
   for (let row=0;row<5;row++) {
@@ -45,7 +45,7 @@
     clearTimeout(timer);
     stage.classList.toggle('away',!onScreen || document.hidden);
     if (playing && onScreen && !document.hidden) {
-      timer = setTimeout(() => show(index + 1, true), index === frames.length-1 ? 8600 : 6200);
+      timer = setTimeout(() => show(index + 1, true), 4800);
     }
   }
   function show(next, autoplay) {

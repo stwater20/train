@@ -1,4 +1,4 @@
-.prologue{--letter:"Songti TC","Noto Serif TC","Yu Mincho",Georgia,serif;background:#102a41;color:#fff8e6;position:relative;isolation:isolate;border-bottom:3px solid #d9ae6b}
+.prologue{--serif:"Songti TC","Noto Serif TC","Yu Mincho",Georgia,serif;background:#102a41;color:#fff8e6;position:relative;isolation:isolate;border-bottom:3px solid #d9ae6b}
 .projection,.shots,.shots [data-shot],.shots img,.projection:after{position:absolute;inset:0;width:100%;height:100%}
 .projection{z-index:-1;overflow:hidden;isolation:isolate}
 .shots img{object-fit:cover;object-position:72% 5%}
@@ -12,7 +12,7 @@
 .cover,.story{width:min(46%,540px)}
 .cover h1{margin:22px 0 16px;text-shadow:0 2px 5px #0b2945}
 .cover h1 img{width:96%;filter:drop-shadow(1px 2px 8px #112b4966)}
-.cover p,.exchange p{font:600 clamp(21px,1.95vw,32px)/1.75 var(--letter);letter-spacing:.085em;text-shadow:0 2px 8px #0f253c}
+.cover p,.exchange p{font:600 clamp(17px,1.48vw,23px)/1.65 var(--serif);letter-spacing:.035em;text-shadow:0 2px 8px #0f253c}
 .prologue:lang(en) p{letter-spacing:.01em;line-height:1.48}
 .cover .actions{font-size:16px;gap:28px;margin-top:32px}
 .cover a{min-height:48px;text-shadow:0 2px 4px #10273b}
@@ -21,12 +21,10 @@
 #start span{font-size:14px}
 #start:hover{background:#fff2ce}
 .story{width:min(50%,650px)}
-.reel{min-height:clamp(306px,24vw,400px)}
+.reel{min-height:clamp(300px,24vw,358px)}
 .timestamp{font-size:15px;font-weight:600;letter-spacing:.15em;color:#ffdf9d}
-.exchange p{margin:14px 0 10px;font-size:clamp(19px,1.73vw,29px);letter-spacing:.04em;text-wrap:pretty}
-.announcement{margin:1.4em 0 0;padding:0 0 0 1em;border-left:2px solid #f6cb83;color:#ffde9f;font:600 clamp(17px,1.45vw,24px)/1.65 var(--letter);letter-spacing:.04em;text-shadow:0 1px 6px #09152f}
-.announcement small{display:block;color:#fff4dc;font:500 .78em/1.6 system-ui,sans-serif;letter-spacing:.015em;margin-top:.65em}
-.reply{width:clamp(135px,13vw,188px);filter:drop-shadow(0 3px 5px #04193065)}
+.exchange p{margin:14px 0 18px;font-size:clamp(18px,1.65vw,25px);letter-spacing:.035em;text-wrap:balance}
+.reply{width:clamp(175px,17vw,240px);filter:drop-shadow(0 3px 5px #04193065)}
 .transport{max-width:353px;display:flex;align-items:center;justify-content:space-between;gap:5px;background:#0b233de0;border:1px solid #ffdf932e;border-radius:28px;padding:0 7px;margin-top:12px}
 .transport button{min-height:46px;min-width:44px;font-weight:650;font-size:15px;line-height:1}
 .transport :is(#prev,#next){font-size:21px}
@@ -34,14 +32,9 @@
 .transport button:hover{color:#ffcc76}
 .transport button:disabled{opacity:.38;cursor:default}
 .transport #page{font:14px ui-monospace,monospace;color:#ffd18a}
-.letter{text-align:center;margin:4px auto 40px;text-wrap:balance}
 .window{position:relative;overflow:hidden;isolation:isolate;width:100%;height:clamp(218px,28vw,330px);border-radius:42px;margin-bottom:30px;background:linear-gradient(#323f66,#ffc188 52%,#466181)}
 .window:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 6px #122939,inset 0 0 0 8px #496070,inset 0 2px 12px 10px #0003}
 .window .motion{right:21px;top:18px}
-.letter h2{font:700 clamp(21px,2vw,31px)/1.6 "Songti TC","Noto Serif TC",Georgia,serif;letter-spacing:.055em}
-.letter p{font:500 clamp(16px,1.34vw,21px)/1.9 "Songti TC","Noto Serif TC",Georgia,serif;margin:9px 0 17px;color:#364858;letter-spacing:.025em}
-.letter a{color:var(--accent);font-weight:650;text-decoration:none;display:inline-flex;align-items:center;min-height:42px}
-.letter a:hover{text-decoration:underline}
 .harbor .clouds{animation:drift 17s ease-in-out infinite alternate}
 .harbor .beam{transform-origin:1117px 178px;animation:sweep 3.6s ease-in-out infinite alternate}
 .harbor .blink{animation:pulse 1.9s infinite alternate}
@@ -62,8 +55,7 @@
 @media(prefers-reduced-motion:no-preference){
  .exchange p,.reply{animation:arrive .6s ease-out both}
  .reply{animation-delay:1.05s}
- .announcement{animation:arrive .9s 1.35s ease-out both}
- .hold :is(.reply,.announcement,.exchange p){animation:none}
+ .hold :is(.reply,.exchange p){animation:none}
  .shots [data-shot]:not([hidden]){animation:dissolve .65s ease-out both}
  @keyframes arrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
  @keyframes dissolve{from{opacity:.35}to{opacity:1}}
@@ -133,18 +125,13 @@
  .cover h1{font-size:clamp(33px,8.5vw,45px);margin:9px auto 6px}
  .cover h1 img{width:min(80%,326px);margin-inline:auto}
  .cover .actions{gap:24px;margin:19px auto 0}
- .cover p{font-size:19px;line-height:1.55}
+ .cover p{font-size:clamp(15px,4.4vw,18px);line-height:1.55}
  .story{text-align:center;width:100%}
- .announcement{border:none;padding:0;margin:17px 0 0;font-size:16px}
- .announcement small{font-size:13px}
  .exchange p{margin:9px 0 5px;letter-spacing:0;font-size:clamp(15px,4.3vw,19px)}
- .reel{min-height:218px}
- .letter{margin-bottom:24px}
- .letter p{font-size:15px;letter-spacing:0}
- .letter h2{letter-spacing:.01em}
+ .reel{min-height:213px}
  .window{margin-bottom:20px;border-radius:28px}
  .window .motion{right:14px;top:13px}
- .reply{width:min(36%,135px);margin:0 auto}
+ .reply{width:min(47%,163px);margin:0 auto}
  .transport{margin:12px auto 0}
  .ticket img{width:31%}
  .ticket h2{font-size:clamp(16px,4.55vw,20px)}
