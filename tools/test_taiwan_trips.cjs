@@ -24,7 +24,7 @@ const folder=process.argv[3];
         img.loading='eager';await img.decode();
         return [a.id,a.href,img.naturalWidth];
       })));
-      assert.equal(new Set(routes.map(r=>r[0])).size,27);
+      assert.equal(new Set(routes.map(r=>r[0])).size,28);
       assert.equal(await p.locator('#main a').count(),7);
       await fits('directory'+width);
       await snap('catalogue'+width);
@@ -35,7 +35,7 @@ const folder=process.argv[3];
       for(const [id,href,w] of routes){
         assert(w>=390);
         assert(href.startsWith(root)&&href.endsWith('?trip='+id));
-        if(lang&&!id.startsWith('yilan')&&!['beimen','mianyue','chishang','jiji'].includes(id))continue;
+        if(lang&&!id.startsWith('yilan')&&!['beimen','mianyue','chishang','jiji','northNanao'].includes(id))continue;
         await p.goto(href,{waitUntil:'domcontentloaded'});
         await p.waitForSelector('.pick-line');
         await fits(id);

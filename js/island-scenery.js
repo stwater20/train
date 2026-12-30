@@ -1,6 +1,7 @@
 'use strict';
 // Smooth ground under the track, falling away towards the sea on coastal runs.
 function islandGround({T,scene,M,ribbon,S0,S1,tex}){
+  if(isNorth)return northGround({T,scene,M,ribbon,S0,S1,tex});
   if(ROUTE.journey.id==='yilanSuao')return suaoGround({T,scene,M,ribbon,S0,S1,tex});
   if(ROUTE.journey.id==='yilanLuodong')return yilanSouthGround({T,scene,M,ribbon,S0,S1,tex});
   if(ROUTE.journey.id==='yilanPlain')return yilanPlainGround({T,scene,M,ribbon,S0,S1,tex});
@@ -34,6 +35,7 @@ function islandGround({T,scene,M,ribbon,S0,S1,tex}){
   water.rotation.x=-Math.PI/2;water.position.set(0,-5.4,-END/2);scene.add(water);
 }
 function islandLandscape(api){
+  if(isNorth)return northLandscape(api);
   if(ROUTE.journey.chain==='yilan'){
     if(ROUTE.journey.id==='yilanSuao')return suaoLandscape(api);
     if(ROUTE.journey.id==='yilanLuodong')return yilanSouthLandscape(api);

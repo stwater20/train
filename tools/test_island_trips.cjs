@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');
     const visit=path=>page.goto(base+path,{waitUntil:'domcontentloaded'});
     await visit('/alishan/?trip=beimen');
     const trips=await page.evaluate(()=>ISLAND_DATA);
-    assert.equal(trips.length,27);
+    assert.equal(trips.length,28);
     assert.equal(new Set(trips.map(t=>t.id)).size,trips.length);
     let total=0;
     for(const trip of trips){
@@ -35,8 +35,8 @@ const assert=require('node:assert/strict');
             check(gradeAt(st.pos)===0,'sloping platform '+name);
           }
           check(ROUTE.desc.split(' · ')[0]===(END/1000).toFixed(2)+' km','cab distance for '+trip.id);
-          if(trip.chain==='yilan'){
-            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0,yilanSuao:0}[trip.id];
+          if(trip.chain==='yilan'||trip.chain==='north'){
+            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0,yilanSuao:0,northNanao:7}[trip.id];
             check(ROUTE.tunnels.length===count,'Yilan tunnels');
             check(ROUTE.double&&ROUTE.electric&&ROUTE.visElevate,'Yilan track profile');
             for(const [a,b] of ROUTE.tunnels){
@@ -48,6 +48,12 @@ const assert=require('node:assert/strict');
             }
             check(TOUR_POI[ROUTE.key].length>=3,'window commentary');
             for(const [at,side] of TOUR_POI[ROUTE.key])check(!railTunnel(at)&&at>0&&at<END&&['L','F','R'].includes(side),'view at '+at);
+          }
+          if(trip.id==='northNanao'){
+            check(STATIONS.map(st=>st.pos).join(',')==='0,5200,10900,18900','North Link mileage');
+            check(!CROSSINGS.length&&loopLat(5040)===8.4,'Yongle tracks');
+            check(loopLat(7000)>9&&loopLat(10500)===4.2,'parallel bores and double track');
+            check(gradeAt(3420)>0&&gradeAt(9500)<0&&kAt(17820)>0,'North Link terrain');
           }
           if(trip.id==='yilanPlain'){
             check(STATIONS.map(st=>st.pos).join(',')==='0,2200,6300,11000,14700','plain distances');

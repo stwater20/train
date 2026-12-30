@@ -239,9 +239,9 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   const batches=[],broadleaf=[],verge=[],understory=[],hedges=[],shadows=[];
   function shrub(s,lat,y,r,h,k){
     if(lat>10&&lat<14)lat=Math.max(lat,11.1+r*1.16);
-    hedges.push({s,lat,h:(ROUTE.journey?.chain==='yilan'?y:Math.min(y,.025))-.14,sy:h*1.19,sx:r*2.37,sz:r*1.85,ry:rnd(k)*3.14,
+    hedges.push({s,lat,h:(ROUTE.journey?.double?y:Math.min(y,.025))-.14,sy:h*1.19,sx:r*2.37,sz:r*1.85,ry:rnd(k)*3.14,
       c:[0x91b7a4,0xbde9a7,0xf2edab,0x8bb990][Math.floor(rnd(k+2)*4)]});
-    if(Math.abs(lat)<50&&!(ROUTE.journey?.chain==='yilan'&&y>0))shadows.push({s,lat:lat+.21*r,h:Math.min(y,0)+.083,sx:r*3.1,sz:r*2.8});
+    if(Math.abs(lat)<50&&!(ROUTE.journey?.double&&y>0))shadows.push({s,lat:lat+.21*r,h:Math.min(y,0)+.083,sx:r*3.1,sz:r*2.8});
   }
   function batch(geometry,material,items,range){
     const tiles=new Map();
@@ -717,7 +717,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   // 把排好的植物送上 GPU。
   function grow(){
     plants(broadleaf,map(images.trees),890,true);
-    plants(hedges,map(images.hedge),500,false,SHENAO||ROUTE.journey?.chain==='yilan');
+    plants(hedges,map(images.hedge),500,false,SHENAO||ROUTE.journey?.double);
     const meadow=map(images.verge);
     plants(verge,meadow,105);
     plants(understory,meadow,150);

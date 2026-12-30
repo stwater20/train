@@ -15,6 +15,7 @@ const yilanCoastline=s=>{
 };
 function yilanClearance(s){
   const id=ROUTE.journey.id;
+  if(isNorth)return true;
   if(id==='yilanSuao')return s<290||s>=2825&&s<=9750||s>=10100;
   if(id==='yilanLuodong')return s<=165||s>=490&&s<=5900||s>=6550&&s<=6594||s>=8380;
   if(id==='yilanPlain')return s>=YILAN_PLAIN_RIVER[0]&&s<=YILAN_PLAIN_RIVER[1]||s>=9118&&s<=9176;
@@ -465,6 +466,11 @@ function yilanStations(api){
       southIsland(api,st,mat,pools);
       continue;
     }
+    if(isNorth){
+      if(i===0)suaoTownStation(api,st,mat,pools);
+      else northStation(api,st,mat,pools);
+      continue;
+    }
     if(isSuao&&i>0){
       if(i===1)dongshanStation(api,st,mat,pools);
       else suaoTownStation(api,st,mat,pools);
@@ -694,6 +700,7 @@ function yilanRiverMaterial(T,tex){
 // Window prompts and film pans use the same subjects. The final three
 // values give distance, lateral offset and height relative to the rail bed.
 function yilanViews(id){
+  if(id==='northNanao')return northViews();
   const views={
     yilanSuao:[
       [2814,-22,1,L("珍珠一路平交道","Zhenzhu 1st Road","珍珠一路踏切"),

@@ -22,6 +22,7 @@ const tripCover=trip=>'/art/taiwan/'+trip.id+'.webp'+(trip.coverVersion?'?v='+tr
 const yilanStages=ROUTE.journey?.chain==='yilan'?
   ISLAND_DATA.filter(t=>t.chain==='yilan').sort((a,b)=>a.stations[0][2]-b.stations[0][2]):[];
 function tripHeader(trip){
+  if(trip.chain==='north')return ['TW','NL 01','NORTH LINK',ROUTE.name,L('東澳溪','Dong’ao River','東澳渓')];
   const stage=yilanStages.indexOf(trip);
   if(stage>=0)return ['TW','YL '+(stage+1)+'/'+yilanStages.length,'YILAN',ROUTE.name,
     [L('基隆河','Keelung River','基隆河'),L('山城','Valley','山あい'),L('東北角','Coast','海岸'),L('蘭陽平原','Lanyang Plain','蘭陽平野'),L('蘭陽溪','Lanyang River','蘭陽渓'),L('冬山河','Dongshan River','冬山河')][stage]];
@@ -485,7 +486,7 @@ function lineSearchKey(value){
     .replace(/[\u0300-\u036f\s’'・.‐‑–-]/g,'');
 }
 const tripLabel=()=>{
-  const n=typeof ISLAND_DATA==='undefined'?27:ISLAND_DATA.length;
+  const n=typeof ISLAND_DATA==='undefined'?28:ISLAND_DATA.length;
   return L('台灣鐵道旅行・全 '+n+' 段','Taiwan rail trips · '+n+' sections','台湾の鉄道旅・全'+n+'区間');
 };
 function linePickerHTML(){

@@ -505,7 +505,7 @@ const scenic=(()=>{
   const trip=ROUTE.journey;
   // On a scenic approach start the pan before reaching a landmark. Release
   // the camera at its centre rather than trying to look through the rear wall.
-  const yilan=trip?.chain==='yilan';
+  const yilan=trip?.chain==='yilan'||trip?.chain==='north';
   const cameraLead=42;
   const lineShots=yilan?yilanViews(trip.id).map(([at,side,,,view])=>view.lens?
     [at-cameraLead,at+68,6]:side==='F'?

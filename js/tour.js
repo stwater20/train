@@ -115,7 +115,7 @@ if(ROUTE.extended){
 }
 if(ROUTE.journey){
   const t=ROUTE.journey;
-  TOUR_POI[ROUTE.key]=t.chain==='yilan'?yilanViews(t.id):[[Math.min(350,END*.21),ROUTE.coast?'R':'F',ROUTE.name,L(...t.desc)]];
+  TOUR_POI[ROUTE.key]=t.chain==='yilan'||t.chain==='north'?yilanViews(t.id):[[Math.min(350,END*.21),ROUTE.coast?'R':'F',ROUTE.name,L(...t.desc)]];
 }
 if(ROUTE.metro) TOUR_POI[ROUTE.key]=STATIONS.slice(1).map(st=>[st.pos,'F',st.code+' '+st.name,st.note]);
 let tourSpeed=1, tourSeen={}, tourCapEl=null, tourBar=null;

@@ -13,7 +13,7 @@ function islandRoute(base,id){
   const margin=({beimen:[21,6,70],dulishan:[52,68],jiaoliping:[27,67],fenqihu:[34,75],
     shizilu:[27,65],erwanping:[103],summit:[24,58],zhaoping:[63],shenmu:[61],
     sunrise:[28,55],mianyue:[17,23,61],shuishan:[63],liujia:[7,3,5,6],
-    shalun:[7,6],chengzhui:[13],shenao:[15,4],yilanWest:[18,14,12],yilanSuao:[2,24,60]})[id];
+    shalun:[7,6],chengzhui:[13],shenao:[15,4],yilanWest:[18,14,12],yilanSuao:[2,24,60],northNanao:[32,25,36]})[id];
   const stations=trip.stations.map(([name,en,km],i)=>({
     name,en,ja:name,pos:km-origin,leg:i?Math.ceil((km-trip.stations[i-1][2])*3.6/(lineMax*.88))+31+(margin?.[i-1]??0):0
   }));
@@ -99,6 +99,25 @@ function islandRoute(base,id){
     stations[2].platformLength=310;
     stations[3].platformLength=265;
   }
+  if(id==='northNanao'){
+    // Bearings from live/net.json, sampled along 220 m chords. Ease the
+    // changes between sections, leaving the long platforms on tangents.
+    curves.length=grades.length=limits.length=0;
+    for(const [s,e,deg] of [[832,1456,47],[1492,1978,-57],[3110,3490,15],
+      [3714,3988,19],[4194,4539,15],[5270,5710,11],[10008,10417,-14],
+      [10960,11419,-26],[11502,11891,15],[11930,12332,27],
+      [16629,17080,11],[17095,17482,28],[17673,18069,18],[18084,18502,24]]){
+      const ease=54;
+      curves.push({s,e,k:deg*Math.PI/180/(e-s-ease),ease});
+    }
+    for(const [s,e,g] of [[400,1400,5],[1400,4600,10],[5510,6510,6],
+        [6510,10110,-10],[11380,13380,9],[13380,15980,6],[15980,18430,-8]])
+      grades.push({s,e,g});
+    for(const [s,e,v] of [[0,485,50],[803,2000,65],[4350,4560,70],[5210,5400,55],
+        [10110,10645,65],[10950,11340,60],[11700,12360,70],[17040,18510,65],[18660,end,45]])
+      limits.push({s,e,v});
+    [310,280,280,245].forEach((n,i)=>stations[i].platformLength=n);
+  }
   if(id==='shenao'){
     // Successive changes of heading from the local TRA polyline, in degrees.
     // kAt eases each arc for 40 m at either end. Keep both platforms straight.
@@ -118,7 +137,7 @@ function islandRoute(base,id){
   const coast=!!trip.coast||['shenao','coast','south'].includes(id);
   return {...base,journey:trip,mountain,coast,name,title:name,desc:(end/1000).toFixed(2)+' km',stations,limits,lineMax,curves,grades,
     ...(id==='shenao'?{visElevate:true,tunnels:[[2267,2377],[4317,4419]]}:{}),
-    ...(trip.chain==='yilan'?{visElevate:true,tunnels:trip.tunnels,double:true}:{}),
+    ...(trip.double?{visElevate:true,tunnels:trip.tunnels,double:true}:{}),
     loops,blocks,crossings,elev0:trip.stations[0][3],elevScale:1,electric,
     cars:electric?8:4,trainLen:electric?164.3:base.trainLen,platLen:forest?83:trip.intercity||['coast','south','chishang'].includes(id)?310:electric?200:110,
     envs:forest?(id==='sunrise'?['dawn','clear','mist']:['clear','mist','dawn']):base.envs};

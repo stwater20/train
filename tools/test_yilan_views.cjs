@@ -7,7 +7,7 @@ const shots=process.argv[3];
 (async()=>{
   const chrome=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
   try{
-    for(const [id,width,height] of [['yilanWest',390,844],['yilanHills',1280,820],['yilanCoast',844,390],['yilanPlain',390,844],['yilanLuodong',390,844],['yilanSuao',390,844]]){
+    for(const [id,width,height] of [['yilanWest',390,844],['yilanHills',1280,820],['yilanCoast',844,390],['yilanPlain',390,844],['yilanLuodong',390,844],['yilanSuao',390,844],['northNanao',390,844]]){
       const page=await chrome.newPage({viewport:{width,height},locale:'zh-TW',hasTouch:true,serviceWorkers:'block'});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -24,13 +24,14 @@ const shots=process.argv[3];
       assert.equal(await page.evaluate(()=>typeof yilanJiaoxi==='function'),id==='yilanPlain',id+' conditional scene assets');
       assert.equal(await page.evaluate(()=>typeof yilanSouthLandscape==='function'),id==='yilanLuodong',id+' conditional bridge');
       assert.equal(await page.evaluate(()=>typeof dongshanStation==='function'),id==='yilanSuao',id+' conditional arch station');
+      assert.equal(await page.evaluate(()=>typeof northTrack==='function'),id==='northNanao',id+' conditional mountain assets');
       await snap('lobby');
       const details=await page.evaluate(async()=>{
         frame=()=>{};voiceOn=sfxOn=false;
         await engineReady;await startGame(false,{mode:'regular'});
         if(!R3)throw Error($('cabError').textContent);
         const [at]=ROUTE.journey.shot;
-        S.pos=at;S.v=6;S.t=40;S.doors=false;S.lead=null;
+        S.pos=at;S.sig=signalAhead(at,null);S.v=6;S.t=40;S.doors=false;S.lead=null;
         S.next=STATIONS.findIndex(st=>st.pos>at);
         resize();render(.033);hud(performance.now());
         if(/\.\d{2,}‰/.test(el.grade.textContent+el.ahead.textContent))throw Error('Grade display overflow');
@@ -38,6 +39,12 @@ const shots=process.argv[3];
       });
       assert.deepEqual(details,[id,true,true,true]);
       await snap('cab');
+      if(id==='northNanao'){
+        await page.evaluate(()=>{
+          S.pos=7100;S.next=2;S.sig=signalAhead(S.pos,null);render(.033);hud(performance.now());
+        });
+        await snap('tunnel');
+      }
       if(id==='yilanSuao'){
         const shelter=await page.evaluate(()=>{
           const skin=R3.scene.getObjectByName('dongshan-membrane');
@@ -54,7 +61,7 @@ const shots=process.argv[3];
       }
       const passenger=await page.evaluate(async()=>{
         await startTour(true);
-        const at={yilanWest:1569,yilanHills:4335,yilanCoast:21030,yilanPlain:8390,yilanLuodong:4672,yilanSuao:4862}[ROUTE.journey.id];
+        const at={yilanWest:1569,yilanHills:4335,yilanCoast:21030,yilanPlain:8390,yilanLuodong:4672,yilanSuao:4862,northNanao:10250}[ROUTE.journey.id];
         S.pos=at;S.t=45;S.doors=false;S.v=8;S.next=STATIONS.findIndex(st=>st.pos>at);
         tourLook(ROUTE.journey.shot[1]==='R'?1:-1);tourTickPOI();resize();render(.04);hud(performance.now());
         return S.passenger&&!tourCapEl.hidden&&R3.carriage.group.visible;
@@ -67,7 +74,7 @@ const shots=process.argv[3];
         ENV=ENVS.rain;applyEnv();resize();
         const [a,b]=ROUTE.tunnels[0]||(ROUTE.journey.id==='yilanSuao'?[4494,4566]:ROUTE.journey.id==='yilanLuodong'?[4280,5064]:[13539,13772]);
         const rain=[];
-        for(const at of [a-70,(a+b)/2,b+54]){
+        for(const at of [a-70,(a+b)/2,b+(ROUTE.journey.id==='northNanao'?23:54)]){
           S.pos=at;S.next=STATIONS.findIndex(st=>st.pos>at);render(0);
           rain.push(R3.rain.visible);
           if(!R3.cam.matrixWorld.elements.every(Number.isFinite))throw Error('Invalid camera');
@@ -94,7 +101,7 @@ const shots=process.argv[3];
         assert.deepEqual(selected,[at,fixed?6:{F:1,L:2,R:3}[side],false],name);
         await snap('spot-'+at);
       }
-      if(id==='yilanPlain'||id==='yilanLuodong'||id==='yilanSuao'){
+      if(id==='northNanao'||id==='yilanPlain'||id==='yilanLuodong'||id==='yilanSuao'){
         const near=await page.evaluate(()=>{
           const parts=R3.scene.children.filter(obj=>obj.name.startsWith('scenic-'+ROUTE.journey.id+'-'));
           return [parts.filter(obj=>obj.visible).length,parts.length];

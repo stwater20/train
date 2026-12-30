@@ -66,6 +66,24 @@ def records():
         a,b=([r[0] for r in rows].index(k) for k in (start,end))
         yield dict(id=key,base='pingxi',group='tra',kind=key,name=name,desc=desc,stations=rows[a:b+1])
     yield from yilan_stages(lines,stops)
+    # TRA commercial station distances. The two parallel tunnel routes
+    # have separate surveys. The southbound approximation follows the old
+    # bore lengths and shortens the Dong'ao approach for the points.
+    # https://www.railway.gov.tw/tra-tip-web/tip/file/f941ae3d-d26b-4085-92dc-9c78e8be37ee#page=153
+    rows=[(*stops[code][:2],round(km*1000),h)
+          for (code,km),h in zip(lines['north-link']['st'][:4],(11,48,18,32))]
+    assert [r[0] for r in rows]==['蘇澳新','永樂','東澳','南澳']
+    yield dict(id='northNanao',base='pingxi',group='tra',chain='north',kind='northNanao',
+          name=('北迴線','North-Link Line','北廻線'),stations=rows,double=True,electric=True,
+          desc=('在蘇澳新與宜蘭線分開，沿白米溪進永樂。穿過永春隧道，從東澳的溪谷再鑽入山中，出洞後轉向南澳。',
+                'Leave the Yilan Line at Su’aoxin for the river and freight yards at Yongle. Between two long tunnels the tracks open onto the Dong’ao valley, then bend inland to Nan’ao.',
+                '蘇澳新で宜蘭線と分かれ、白米渓を渡って永楽へ。永春トンネルを抜けると東澳の谷が広がり、再び山をくぐって南澳へ向かいます。'),
+          note=('站距依台鐵營業里程。隧道採舊線長度為主，平行洞口、橋位、配線、坡度及速限依遊戲調整。',
+                'Distances use TRA mileage. Tunnel lengths follow the original alignment where possible. Portals, bridges, tracks, grades and speeds are approximations.',
+                '駅間は台鉄の営業キロに準拠。トンネルは旧線の長さを参考に、坑口・橋・配線・勾配・制限速度はゲーム用に調整しています。'),
+          tunnels=[[2338,2537],[2585,2698],[3145,3351],[3480,3719],[5480,9501],[10424,10542],[11733,17019]],
+          crossings=[],shot=[10250,'L'],coverVersion=2026123161,
+          source='https://www.railway.gov.tw/tra-tip-web/tip/file/e90150be-2093-4a89-ae93-afa34da7d7ed#page=22')
 
 def write_data(root):
     rows=list(records())
@@ -104,6 +122,8 @@ def generate(root,site):
               t('六段可接續駕駛，也能從任一段出發。打開電影模式的「沿線景點」，從猴硐整煤廠、外澳海岸，一路看到羅東林場、冬山站的瓜棚和蘇澳轉車台。',
                 'Drive all six stages or pick a starting point. In Cinema mode, visit Houtong’s coal plant, Wai’ao Beach, the log pond at Luodong, Dongshan’s arches and the Su’ao turntable.',
                 '全6区間を通しても、好きな区間からでも運転できます。映画モードで猴硐の選炭場から外澳海岸、羅東の貯木池、冬山のアーチ、蘇澳の転車台を巡ってみましょう。')),
+            'north':(t('北迴線','North-Link Line','北廻線'),t('蘇澳新到南澳・18.9 公里','Su’aoxin to Nan’ao · 18.9 km','蘇澳新から南澳まで・18.9 km'),
+              t('過了蘇澳新，向右分出的線路通往花蓮。這一段停永樂、東澳和南澳。','Take the right-hand branch towards Hualien. This section calls at Yongle, Dong’ao and Nan’ao.','蘇澳新から右手の花蓮方面へ。永楽・東澳・南澳に停車します。')),
             'main':(t('林鐵本線','Forest Main Line','林鉄本線'),t('嘉義到阿里山・71.6 公里','Chiayi to Alishan · 71.6 km','嘉義から阿里山まで・71.6 km'),
               t('七段都能單獨出發。每段抵達後，點終點畫面的連結就能接著開下一段。','Start at any of seven stages. Follow the link at the end of each run to continue uphill.','全7区間、どこからでも出発できます。到着画面のリンクから次の区間へ。')),
             'branch':(t('園區支線','Park branches','園内支線'),t('從阿里山站出發','From Alishan Station','阿里山駅から出発'),

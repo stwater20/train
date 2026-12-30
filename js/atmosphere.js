@@ -5,7 +5,7 @@ const railAtmosphere=(()=>{
   function inside(s){
     if(THSR)return !!R3x.highSpeed?.inside(s);
     if(HANEDA)return airportTunnel(s);
-    if(PINGXI||SHENAO||ROUTE.journey?.chain==='yilan')return railTunnel(s);
+    if(PINGXI||SHENAO||isYilan)return railTunnel(s);
     if(AP)return s>=4580;
     return !!(ROUTE.metro&&R3x.tubes?.some(([a,b])=>s>=a&&s<=b));
   }
@@ -90,7 +90,7 @@ const railAtmosphere=(()=>{
     light.pos=pos;light.under=under;light.night=night;
     light.shade+=(+under-light.shade)*(jump?1:1-Math.exp(-dt*(under?3.8:2.4)));
     const shade=light.shade;
-    const tunnel=ROUTE.journey?.chain==='yilan';
+    const tunnel=isYilan;
     if(THSR||AP||ROUTE.metro||tunnel){
       const dawn=ENV.key==='first'||ENV.key==='dawn',showers=ENV.key==='showers';
       const sky=dawn?LOOKS.dawn0:showers?LOOKS.morning:LOOKS[ENV.key];

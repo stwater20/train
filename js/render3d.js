@@ -18,7 +18,8 @@ const AL = ROUTE.key==='alishan', JP = !!ROUTE.japan, TS = ROUTE.key==='tamsui',
 // Both Zhushan services pass through Zhaoping. Only the short game compresses the approach.
 const ZHAOPING_PASS=AL?(!ROUTE.journey?730:ROUTE.journey.id==='sunrise'?1300:null):null;
 // 平溪線的隧道區間來自 OpenStreetMap。
-const isYilan=ROUTE.journey?.chain==='yilan', isLuodong=ROUTE.journey?.id==='yilanLuodong';
+const isNorth=ROUTE.journey?.chain==='north';
+const isYilan=ROUTE.journey?.chain==='yilan'||isNorth, isLuodong=ROUTE.journey?.id==='yilanLuodong';
 const isSuao=ROUTE.journey?.id==='yilanSuao';
 const routeTubes=ROUTE.journey?ROUTE.tunnels:PINGXI?corridor.tunnels:null;
 const railTunnel=s=>!!routeTubes?.some(([a,b])=>s>=a&&s<=b);
@@ -132,6 +133,7 @@ function islSpread(s){ let v=0; for(const st of ISLANDS){ const a=st.pos-(PL-25)
 const PASS_ST=STATIONS.find(x=>x.overtake && x.plat==='I'), PASS_LAT=-4.4;
 function passLat(s){ if(!PASS_ST) return LOOP_LAT; const a=PASS_ST.pos-(PL-25), b=PASS_ST.pos+25; return PASS_LAT*smooth(a-170,a-40,s)*(1-smooth(b+40,b+170,s)); }
 function loopLat(s){
+  if(isNorth)return LOOP_LAT+northPassing(s)+northBoreOffset(s);
   // The second road enters the 20 m turntable one spoke over.
   if(isSuao&&s>13587)return LOOP_LAT+(10*Math.sin(.22)-LOOP_LAT)*smooth(13587,13605.24,s);
   if(isLuodong){
@@ -1078,6 +1080,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     }
   });
   const sleeperGeo=new T.BoxGeometry(sleeperWidth,.13,.24),sleeperMat=std({map:sleeperTex});
+  if(isNorth)Object.assign(M,{trackBed,sleeperMat});
   const tieUV=sleeperGeo.attributes.uv;
   // BoxGeometry orders +Y third. Do not wrap the tie plates over the sides.
   for(let i=0;i<tieUV.count;i++)if(i<8||i>=12)tieUV.setY(i,.96+tieUV.getY(i)*.04);
@@ -1105,14 +1108,17 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       ? Array.from({length:Math.ceil((runningEnd-S0)/450)},(_,i)=>({s:S0+i*450,e:Math.min(runningEnd,S0+(i+1)*450)}))
       : ROUTE.double ? [{s:S0,e:S1}] : ROUTE.loops;
     const ribbonL=(s0,s1,prof,mat,o)=>{ o=o||{}; const step=1, ns=Math.max(2,Math.ceil((s1-s0)/step)+1), pos=[], uv=[], idx=[]; let vi=0;
+      let u=0;
       for(let j=0;j<prof.length-1;j++){ const a=prof[j], b=prof[j+1], base=vi;
-        for(let i=0;i<ns;i++){ const sv=s0+(s1-s0)*i/(ns-1), f=fr(sv), L=loopLat(sv); pos.push(f.x+f.rx*(a[0]+L),a[1]+f.y,f.z+f.rz*(a[0]+L), f.x+f.rx*(b[0]+L),b[1]+f.y,f.z+f.rz*(b[0]+L)); uv.push(j,sv*(o.v||0.6),j+1,sv*(o.v||0.6)); vi+=2; }
+        const end=u+(mat===trackBed?.6*Math.hypot(b[0]-a[0],b[1]-a[1]):1);
+        for(let i=0;i<ns;i++){ const sv=s0+(s1-s0)*i/(ns-1), f=fr(sv), L=loopLat(sv); pos.push(f.x+f.rx*(a[0]+L),a[1]+f.y,f.z+f.rz*(a[0]+L), f.x+f.rx*(b[0]+L),b[1]+f.y,f.z+f.rz*(b[0]+L)); uv.push(u,sv*(o.v||0.6),end,sv*(o.v||0.6)); vi+=2; }
+        u=end;
         for(let i=0;i<ns-1;i++){ const k=base+i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } }
       const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
       const m=new T.Mesh(g,mat); m.receiveShadow=true; scene.add(m); if(tokyoArt||coastArt||ROUTE.journey)localChunks.push([m,s0,s1]); };
     const sl2=[];
     segs.forEach(L=>{
-      if(isLuodong){
+      if(isLuodong||isSuao||isNorth){
         ribbonL(L.s,L.e,[[-2.8,0],[-1.9,.3],[1.9,.3],[2.8,0]],trackBed);
       }else if(ROUTE.journey&&ROUTE.double){
         // Both directions use the same ballast UVs and sleeper-contact shading.
@@ -1120,7 +1126,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
         ribbon(L.s,L.e,1,[[x-2.8*BW,0],[x-1.9*BW,.3],[x+1.9*BW,.3],[x+2.8*BW,0]],trackBed,{u:.6,v:.6});
       }else ribbonL(L.s,L.e,[[-1.9*BW,0.0],[-1.6*BW,0.29],[1.6*BW,0.29],[2.4*BW,0.0]],M.ballast);
       for(const g of [-ROUTE.gauge/2,ROUTE.gauge/2]){ ribbonL(L.s,L.e,[[g-0.04,0.38],[g-0.04,RT-0.012],[g+0.04,RT-0.012],[g+0.04,0.38]],M.rust); ribbonL(L.s,L.e,[[g-0.034,RT],[g+0.034,RT]],M.steel); }
-      for(let sv=Math.ceil(L.s/0.6)*0.6; sv<L.e; sv+=0.6){ if(CROSSINGS.some(c=>Math.abs(c-sv)<4.3)) continue; const lt=loopLat(sv); if(lt<2.2) continue; sl2.push({s:sv,lat:lt,h:0.34,ry:isLuodong?-Math.atan2(loopLat(sv+1)-loopLat(sv-1),2):0,c:AL?0x55432f:0xb0aea7}); }
+      for(let sv=Math.ceil(L.s/0.6)*0.6; sv<L.e; sv+=0.6){ if(CROSSINGS.some(c=>Math.abs(c-sv)<4.3)) continue; const lt=loopLat(sv); if(lt<2.2) continue; sl2.push({s:sv,lat:lt,h:0.34,ry:isLuodong||isSuao||isNorth?-Math.atan2(loopLat(sv+1)-loopLat(sv-1),2):0,c:AL?0x55432f:0xb0aea7}); }
     });
     inst(sleeperGeo,sleeperMat,sl2,{receive:true});
     // 通過線（京急鮫洲）：從我們這條軌道分岔到左邊外側
@@ -1150,7 +1156,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},ROUTE.wireGaps);
   }else if(ROUTE.electric && !ROUTE.thirdRail){
   const masts=[], arms=[], feet=[];
-  for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(isLuodong||isSuao||(isYilan&&railTunnel(s))||tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)||
+  for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(isNorth||isLuodong||isSuao||(isYilan&&railTunnel(s))||tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)||
     (SOUTH_LINK&&STATIONS.some(st=>s>=st.pos-249&&s<=st.pos+59))) continue;
     const ml=JP&&inLoop(s,10)?loopLat(s)+3.2:inLoop(s,10)?7.4:VALLEY&&classic.river(s)?2.56:3.05, aw=ml/3.05;
     masts.push({s,lat:ml,h:3.9}); arms.push({s,lat:ml/2-0.1,h:RT+6.25,sx:aw}); arms.push({s,lat:ml/2,h:RT+6.95,az:0.18/aw,sx:0.95*aw}); feet.push({s,lat:ml,h:0.2}); }
@@ -2013,7 +2019,7 @@ function render(dt){
   // 對向列車
   const placeTrain=(cars,front)=>{ cars.forEach((g,k)=>{ const sc=front+(g.userData.center??(k+.5)*R3.LIVERY.len); g.visible=sc>S.pos-600 && sc<S.pos+1600; if(!g.visible)return;
     place(g,sc,loopLat(sc),0,Math.PI);
-    if(isLuodong||isSuao){
+    if(isNorth||isLuodong||isSuao){
       // Match the tangent of the diverging track at both bogies.
       g.rotation.order='YXZ';
       g.rotation.y-=Math.atan2(loopLat(sc+8)-loopLat(sc-8),16);

@@ -12,7 +12,7 @@ function suaoTownStation(api,st,sign,pools){
   const {T,M,batch,box,ribbon,tex,tree,shrub,facade}=api;
   const {lot,flush}=touristLots(api),pi=Math.PI;
   const a=platformEntry(st),b=platformEnd(st),terminus=st.name==='蘇澳';
-  const center=9961,bay=13257,hall=13312;
+  const center=st.pos-139,bay=13257,hall=13312;
   const bone=0xeee9d9,cement=0xb9b5a9,stone=0x908f87,steel=0x526268,iron=0x333e44;
   const blue=0x316a80,glass=0x476570,teal=0x428485,ink=0x212d32,signal=0xb34031;
   const gold=0xeab34d,cream=0xf8dd99,pink=0xce4972,rose=0xe18491;
@@ -296,20 +296,20 @@ function suaoTownStation(api,st,sign,pools){
     letters(center,76.22,4.75,14.86,3.77,'蘇 澳 新 站','Su’aoxin Station','#243954',1);
     letters(center,61.32,11.88,7.1,1.62,'蘇 澳 新 站','Su’aoxin Station','#fff5cf',1);
     vehicle(center-4,71,8.61,teal,true);
-    ribbon(9820,10114,7,[[46,.046],[86,.046]],M.concrete);
-    street(9750,10200,94,7);
-    street(9750,10200,-42,3.5);
-    for(let s=9763;s<10197;s+=12){
+    ribbon(center-141,center+153,7,[[46,.046],[86,.046]],M.concrete);
+    street(center-211,center+239,94,7);
+    street(center-211,center+239,-42,3.5);
+    for(let s=center-198;s<center+236;s+=12){
       if(Math.abs(center-s)>29)tree(s,49,.012,5+rnd(s)*5,s);
       if(Math.abs(center-s)>16)tree(s,-35,.03,6+rnd(s+87)*8,s+2);
       if(s%5===0)vehicle(s,91,.09,s%3?bone:steel,s%2===0);
       shrub(s,-47,0,4.79,1.75+rnd(s+1),s-11);
     }
-    ribbon(9923,9977,4,[[-38.65,.067],[-27,.067]],M.concrete);
+    ribbon(center-38,center+16,4,[[-38.65,.067],[-27,.067]],M.concrete);
     // Rear stair exit, four-post shelter and the limestone works.
     f(-25,-31,4.13,7.28,5.22,.28,teal);
     for(const z of [-1,1])for(const d of [-1,1])f(-25+d*3,-31+z*2,2.02,.31,.3,4.11,stone);
-    for(const s of [9796,9888,10076,10144]){
+    for(const s of [center-165,center-73,center+115,center+183]){
       const g=lot(s,0);
       g(0,-67,4.45,54,29,9.32,0x9c9384);
       for(const d of [-1,1])g(0,-67+d*7.53,10.48,56,15.37,.26,steel,'box',-d*.19);
@@ -318,7 +318,7 @@ function suaoTownStation(api,st,sign,pools){
         g(i*4.78+1,-52.34,7.35,3.84,.17,1.53,iron);
       }
     }
-    const mill=lot(9853,0);
+    const mill=lot(center-108,0);
     for(let j=0;j<4;j++){
       const u=(j-1.5)*12.4;
       mill(u,-74,18.6,12.16,12.16,37.45,cement,'round');
@@ -328,8 +328,8 @@ function suaoTownStation(api,st,sign,pools){
     mill(0,-74,41,52,10,.62,steel);
     mill.bar([19,-69,39],[66,-58,7],2.79,stone,'box',2.71);
     mill(0,-67.89,27.98,43,.59,7.69,bone);
-    letters(9853,-67.55,27.92,38,6.89,'信 大 水 泥','Hsing Ta Cement','#474c43',1);
-    for(const s of [9819,9907,10032,10111])shop(s,110,2,17);
+    letters(center-108,-67.55,27.92,38,6.89,'信 大 水 泥','Hsing Ta Cement','#474c43',1);
+    for(const s of [center-142,center-54,center+71,center+150])shop(s,110,2,17);
   }
   // Su'ao's 1962 curved frontage, the hatched roundabout and the little
   // pool below the platform mural are visible from different cameras.
@@ -576,9 +576,9 @@ function suaoTownStation(api,st,sign,pools){
   batch(new T.PlaneGeometry(.24,.94),new T.MeshLambertMaterial({map:column,emissiveMap:column,emissive:0x353535}),columns,350);
   const face=new T.PlaneGeometry(3.1,1.29);
   for(const side of [-1,1])for(const yongle of (terminus?[false]:[false,true])){
-    const group=signs.filter(p=>Math.sign(p.ry)===side&&(p.lat>0)===yongle);
+    const group=signs.filter(p=>Math.sign(p.ry)===side&&(isNorth?p.lat<0:p.lat>0)===yongle);
     let material=sign;
-    if(terminus||yongle||side<0){
+    if(isNorth||terminus||yongle||side<0){
       const map=tex(768,320,c=>{
         c.drawImage(sign.map.image,0,0);
         c.fillStyle='#f6f4ec';c.fillRect(0,240,768,80);
