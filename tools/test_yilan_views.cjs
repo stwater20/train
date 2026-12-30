@@ -7,10 +7,13 @@ const shots=process.argv[3];
 (async()=>{
   const chrome=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
   try{
-    for(const [id,width,height] of [['yilanWest',390,844],['yilanHills',1280,820],['yilanCoast',844,390]]){
+    for(const [id,width,height] of [['yilanWest',390,844],['yilanHills',1280,820],['yilanCoast',844,390],['yilanPlain',390,844]]){
       const page=await chrome.newPage({viewport:{width,height},locale:'zh-TW',hasTouch:true,serviceWorkers:'block'});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
+      page.on('console',msg=>{
+        if(/WebGL.*(INVALID_|ERROR)|THREE.WebGLProgram: Shader Error/.test(msg.text()))errors.push(msg.text().slice(0,160));
+      });
       page.on('response',r=>{if(r.url().startsWith(base+'/')&&r.status()>=400)errors.push(r.url())});
       page.on('console',m=>{if(/THREE.WebGLProgram|GL_INVALID|Route artwork unavailable/.test(m.text()))errors.push(m.text().slice(0,360))});
       await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
@@ -18,6 +21,7 @@ const shots=process.argv[3];
       const snap=async name=>{
         if(shots)await page.screenshot({animations:'disabled',path:join(shots,id+'-'+name+'.jpg'),quality:90});
       };
+      assert.equal(await page.evaluate(()=>typeof yilanPlainLandscape==='function'),id==='yilanPlain',id+' conditional scene assets');
       await snap('lobby');
       const details=await page.evaluate(async()=>{
         frame=()=>{};voiceOn=sfxOn=false;
@@ -34,18 +38,18 @@ const shots=process.argv[3];
       await snap('cab');
       const passenger=await page.evaluate(async()=>{
         await startTour(true);
-        const at={yilanWest:1569,yilanHills:4335,yilanCoast:21030}[ROUTE.journey.id];
+        const at={yilanWest:1569,yilanHills:4335,yilanCoast:21030,yilanPlain:8390}[ROUTE.journey.id];
         S.pos=at;S.t=45;S.doors=false;S.v=8;S.next=STATIONS.findIndex(st=>st.pos>at);
-        tourLook(-1);tourTickPOI();resize();render(.04);hud(performance.now());
+        tourLook(ROUTE.journey.id==='yilanPlain'?1:-1);tourTickPOI();resize();render(.04);hud(performance.now());
         return S.passenger&&!tourCapEl.hidden&&R3.carriage.group.visible;
       });
-      assert(passenger,id+' left window and tour caption');
+      assert(passenger,id+' window and tour caption');
       await snap('passenger');
       const result=await page.evaluate(async()=>{
         await startTour(false,true);
         S.paused=true;S.doors=false;S.t=30;S.v=11;
         ENV=ENVS.rain;applyEnv();resize();
-        const [a,b]=ROUTE.tunnels[0];
+        const [a,b]=ROUTE.tunnels[0]||[13539,13772];
         const rain=[];
         for(const at of [a-70,(a+b)/2,b+54]){
           S.pos=at;S.next=STATIONS.findIndex(st=>st.pos>at);render(0);
@@ -54,7 +58,8 @@ const shots=process.argv[3];
         }
         return [S.film,...rain];
       });
-      assert.deepEqual(result,[true,true,false,true],id+' rain and tunnel');
+      // A bridge does not shelter the cab. The first three stages have tunnels.
+      assert.deepEqual(result,[true,true,id==='yilanPlain',true],id+' shelter and rain');
       await snap('cinema');
       const sights=await page.evaluate(()=>{
         ENV=ENVS.morning;applyEnv();resize();
@@ -73,6 +78,13 @@ const shots=process.argv[3];
         assert.deepEqual(selected,[at,fixed?6:{F:1,L:2,R:3}[side],false],name);
         await snap('spot-'+at);
       }
+      if(id==='yilanPlain'){
+        const near=await page.evaluate(()=>{
+          const parts=R3.scene.children.filter(obj=>obj.name.startsWith('scenic-yilanPlain-'));
+          return [parts.filter(obj=>obj.visible).length,parts.length];
+        });
+        assert(near[0]>0&&near[0]<near[1],id+' scenery within draw distance');
+      }
       const automatic=await page.evaluate(()=>{
         const select=$('filmShot');
         select.value='0';select.dispatchEvent(new Event('change'));
@@ -88,7 +100,7 @@ const shots=process.argv[3];
       assert(automatic[0]&&automatic[1]&&automatic[2]>0,id+' automatic fixed shot');
       await snap('night');
       assert.deepEqual(errors,[]);
-      console.log(id,width+'x'+height,'driver, passenger, window caption, rainy cinema and portal OK');
+      console.log(id,width+'x'+height,'driver, passenger, window caption, cinema and rain visibility OK');
       await page.close();
     }
   }finally{await chrome.close()}

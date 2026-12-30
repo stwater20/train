@@ -15,6 +15,7 @@ const yilanCoastline=s=>{
 };
 function yilanClearance(s){
   const id=ROUTE.journey.id;
+  if(id==='yilanPlain')return s>=YILAN_PLAIN_RIVER[0]&&s<=YILAN_PLAIN_RIVER[1]||s>=9118&&s<=9176;
   return id==='yilanWest'&&(s>4415&&s<4625||s>5235&&s<5415)
       ||id==='yilanHills'&&s>7215&&s<7390;
 }
@@ -35,7 +36,8 @@ function yilanStrip({T,scene},a,b,step,section,mat,uvScale=.12){
         // the entire mountain into a tight bend folds it across the track.
         const blend=smooth(95,325,Math.abs(offset));
         vertices.push(f.x+x*(f.rx+(1-f.rx)*blend),f.y+h,f.z+x*f.rz*(1-blend));
-        uv.push(mat.userData.sea?x: length*uvScale,mat.userData.sea?s:s*uvScale);
+        if(mat.userData.sea||mat.userData.trackUV)uv.push(x,s);
+        else uv.push(length*uvScale,s*uvScale);
         if(i&&j)indices.push(k-n-1,k-n,k-1,k-1,k-n,k);
       }
     }
@@ -440,8 +442,8 @@ function yilanStations(api){
   for(const [i,st] of STATIONS.entries()){
     const a=platformEntry(st),b=platformEnd(st);
     const warm=st.name==='暖暖',cat=st.name==='猴硐',coast=ROUTE.journey.id==='yilanCoast';
-    const small=['石城','大里','龜山','外澳','牡丹','三貂嶺','暖暖'].includes(st.name);
-    const tone=warm?jade:cat?0x664944:coast?(i%2?0x467181:0x48686d):i%2?0x5d7773:blue;
+    const small=['頂埔','石城','大里','龜山','外澳','牡丹','三貂嶺','暖暖'].includes(st.name);
+    const tone=st.name==='礁溪'?0x596065:st.name==='四城'?0xb6ad96:st.name==='頂埔'?0x9fa79c:warm?jade:cat?0x664944:coast?(i%2?0x467181:0x48686d):i%2?0x5d7773:blue;
     const board=tex(768,320,(c,w,h)=>{
       c.fillStyle='#f6f4ec';c.fillRect(0,0,w,h);
       c.textBaseline='middle';c.textAlign='center';c.fillStyle='#1c2b2e';
@@ -450,8 +452,8 @@ function yilanStations(api){
       c.fillStyle='#16704d';c.fillRect(0,205,w,35);
       c.fillStyle='#fffbe9';c.beginPath();c.moveTo(671,208);c.lineTo(741,222);c.lineTo(671,237);c.fill();
       c.fillStyle='#1e3634';c.font='bold 43px system-ui';
-      const next=STATIONS[i+1]?.name||({瑞芳:'猴硐',福隆:'石城',頭城:'頂埔'})[st.name];
-      const prev=STATIONS[i-1]?.name||({瑞芳:'四腳亭',福隆:'貢寮'})[st.name];
+      const next=STATIONS[i+1]?.name||({瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結'})[st.name];
+      const prev=STATIONS[i-1]?.name||({瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳'})[st.name];
       if(prev)c.fillText(prev,138,279,246);
       if(next)c.fillText(next,w-138,279,246);
     });
@@ -470,7 +472,7 @@ function yilanStations(api){
         box(q,x(edge-.17),PT+.55,.085,1.1,.087,tone);
         if(q+3<=b)for(const h of [.43,1.07])box(q+1.5,x(edge-.17),PT+h,.069,.066,3.04,tone);
       }
-      const overpass=cat||warm;
+      const overpass=cat||warm||st.name==='頂埔';
       const spans=overpass?[[start,st.pos-(cat?90:73)],[st.pos-(cat?56:41),end]]:[[start,end]];
       for(const [left,right] of spans){
         if(right<left+4)continue;
@@ -478,7 +480,7 @@ function yilanStations(api){
         ribbon(left,right,3,roof.map(([u,h])=>[x(u),PT+h]),paint(tone),{caps:true,closed:true,cast:true});
         for(let q=left+2;q<right-1;q+=8.4){
           for(const [h,w] of [[1.57,.28],[.29,.44],[3.11,.46]])
-            box(q,x(4.57),PT+h,w,h===1.57?3.17:.43,w,warm?jade:h===1.57?ivory:tone);
+            box(q,x(4.57),PT+h,w,h===1.57?3.17:.43,w,warm?jade:h===1.57?(st.name==='礁溪'?0xa29e97:ivory):tone);
           box(q,x(4.3),PT+3.14,4.96,.16,.28,tone);
           box(q,x(2.88),PT+3,.28,.19,2.44,0x596867);
           lamp(q,x(2.88),PT+2.89,.24,.058,2.39,0xffefc5);
@@ -503,7 +505,7 @@ function yilanStations(api){
     if(warm||cat)bridge(st,cat);
     // Broken rows of windbreaks leave the platform sight lines open.
     for(let q=a;q<b;q+=10){
-      if(secondReserve(ROUTE.journey.id,q,1)||cat||warm||st.name==='大里')continue;
+      if(ROUTE.journey.id==='yilanPlain'||secondReserve(ROUTE.journey.id,q,1)||cat||warm||st.name==='大里')continue;
       if(rnd(q)>.3)tree(q,19+rnd(q+7)*7,0,8+rnd(q+11)*9,q);
       shrub(q,15.2,.01,2.6,2.67+rnd(q+34),q);
     }
@@ -672,6 +674,20 @@ function yilanRiverMaterial(T,tex){
 // values give distance, lateral offset and height relative to the rail bed.
 function yilanViews(id){
   const views={
+    yilanPlain:[
+      [2151,0,4,L('頂埔天橋','Dingpu footbridge','頂埔の跨線橋'),
+        L('平交道後面就是月台。兩邊月台之間的行人天橋，從駕駛席也看得見。','The platforms begin just past the crossing. Look ahead for the footbridge linking the two sides.','踏切の先がホームです。左右のホームを結ぶ跨線橋が見えてきます。')],
+      [6195,19,4,L('礁溪溫泉街','Jiaoxi hot springs','礁渓の温泉街'),
+        L('往右看，旅館沿著山腳聚在一起。車站廣場就有泡腳池。','Look right towards the hotels at the foot of the hills. There’s a footbath right in the station square.','右手の山裾に温泉宿が並びます。駅前広場には足湯もあります。')],
+      [8390,68,2,L('蘭陽平原','Lanyang Plain','蘭陽平野'),
+        L('田裡的水映著天空。順著田埂看過去，遠處是雪山山脈的山腳。','Water between rows of rice catches the sky. Follow the field banks towards the foothills of the Xueshan Range.','水を張った田んぼに空が映ります。あぜ道の向こうは雪山山脈のふもとです。')],
+      [10942,19,3,L('四城車站','Sicheng Station','四城駅'),
+        L('看一眼米黃色的小站房。過了四城，鐵路兩旁的房子就漸漸多了起來。','Look for the cream-coloured station building. The houses grow closer together as the train leaves Sicheng.','クリーム色の小さな駅舎にご注目。四城を出ると、少しずつ家が増えてきます。')],
+      [13633,56,3,L('宜蘭河鐵橋','Yilan River bridge','宜蘭河鉄橋'),
+        L('過橋時往右看，旁邊的宜興橋也通往市區。','Look right as you cross the river. The neighbouring Yixing Bridge also leads into town.','川を渡るとき、右手に市街へ続く宜興橋が見えます。')],
+      [14628,29,9,L('宜蘭站前','Yilan Station square','宜蘭駅前'),
+        L('鐘塔下的拱門就是前站入口。從頭城一路開來，這裡是這一段的終點。','Look for the arches below the clock tower. This is the last stop of the run from Toucheng.','時計塔の下のアーチが駅の入口です。頭城からの旅はここまで。')]
+    ],
     yilanWest:[
       [1569,-67,6,L('暖暖・暖江橋','Nuannuan · Nuanjiang Bridge','暖暖・暖江橋'),
         L('看過綠色天橋，黃色拱橋就在基隆河上。','Beyond the green footbridge, a yellow arch spans the Keelung River.','緑の跨線橋の向こう、基隆河に黄色いアーチ橋が架かります。')],
@@ -707,6 +723,12 @@ function yilanViews(id){
   // the cab. Each tuple gives camera and target offsets (along, across, up)
   // and the vertical field of view on a landscape screen.
   const lenses={
+    2151:[23,14,11,-17,0,4,42],
+    6195:[10,48.7,6,-1,25,4,48],
+    8390:[25,-19,10,-8,8,3.6,40],
+    10942:[-40,46,5,-22,20,3.2,39],
+    13633:[32,-24,6,-16,10,0,36],
+    14628:[-9,61,6.3,-19,26,7,37],
     1569:[23,13,15,-5,-24,3,45],
     3807:[15,-9,3.4,1,-15,4.1,51],
     4526:[19,14,6,-6,-5,2.7,41],

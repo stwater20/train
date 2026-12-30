@@ -1394,6 +1394,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
 
   /* level crossings */
   const xings=[];
+  const plainCar=ROUTE.journey?.id==='yilanPlain'?yilanCrossingCars(T):null;
   const buckTex=tex(256,256,(x,w,h)=>{ x.translate(w/2,h/2); for(const a of [0.62,-0.62]){ x.save(); x.rotate(a); x.fillStyle='#151515'; x.fillRect(-120,-20,240,40); x.fillStyle='#f2c418'; x.fillRect(-114,-14,228,28); x.restore(); } });
   const armTex=tex(256,16,(x,w,h)=>{ for(let i=0;i<8;i++){ x.fillStyle=i%2?'#151515':'#f2c418'; x.fillRect(i*32,0,32,h); } });
   const armMat=new T.MeshStandardMaterial({map:armTex,roughness:0.6});
@@ -1435,16 +1436,17 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       outer.rotation.y = dir>0 ? Math.PI/2-f.th : -Math.PI/2-f.th; scene.add(outer); X.gates.push(piv);
     });
     const car=new T.Group();
-    if(scenicCrossing&&coastArt?.streetCar)coastArt.streetCar(T,car,0xebe9df,true);
+    if(plainCar)plainCar(car,xings.length);
+    else if(scenicCrossing&&coastArt?.streetCar)coastArt.streetCar(T,car,0xebe9df,true);
     else if(coastArt)coastArt.vehicle(car,0x917557,false);
     else { const body=new T.Mesh(new T.BoxGeometry(1.75,0.75,4.2),std({color:0xc23b2f,roughness:0.4,metalness:0.3})); body.position.y=0.6; body.castShadow=true;
     const cab=new T.Mesh(new T.BoxGeometry(1.55,0.6,2.2),std({color:0x22292d,roughness:0.2})); cab.position.set(0,1.25,0.2); car.add(body,cab); }
     // Vehicles in Japan queue on the left. At the T junction they wait inland.
     if(JP||ROUTE.key==='keikyu'||nuannuan)place(car,c-2,second+11,scenicCrossing?1.29:0,Math.PI/2);
-    else place(car,c-2,-11,0,-Math.PI/2);
+    else place(car,c-2,-11,plainCar ? .06 : 0,-Math.PI/2);
     if(scenicCrossing)car.rotateX(-.0947);
     car.visible=false; scene.add(car); X.car=car;
-    if(VALLEY||coastArt)for(const obj of scene.children.slice(crossStart))if(obj.isGroup&&obj!==car)localChunks.push([obj,c,c]);
+    if(plainCar||VALLEY||coastArt)for(const obj of scene.children.slice(crossStart))if(obj.isGroup&&obj!==car)localChunks.push([obj,c,c]);
     xings.push(X);
   });
 

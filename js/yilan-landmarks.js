@@ -12,9 +12,9 @@ function touristLots({T,scene,tex,M}){
     base.setPosition(f.x+f.rx*x,f.y+h,f.z+f.rz*x);
     const point=(a,b,y)=>new T.Vector3(sign*b,y,-a).applyMatrix4(base);
     function emit(color,shape){
-      const key=shape+':'+Math.floor(s/720);
+      const sector=Math.floor(s/720),key=shape+':'+sector;
       let group=batches.get(key);
-      if(!group){group={shape,items:[]};batches.set(key,group);}
+      if(!group){group={shape,sector,items:[]};batches.set(key,group);}
       part.updateMatrix();
       group.items.push([new T.Matrix4().multiplyMatrices(base,part.matrix),color]);
     }
@@ -50,7 +50,7 @@ function touristLots({T,scene,tex,M}){
   // rather than instance bounds. Compute both once, including offshore lots.
   function flush(){
     const local=new T.Box3(),extents=new T.Box3(),color=new T.Color();
-    for(const [key,{shape,items}] of batches){
+    for(const [key,{shape,sector,items}] of batches){
       const g=shape==='foliage'&&M?.canopy?M.canopy.clone():
         shape==='round'?new T.CylinderGeometry(.5,.5,1,12):
         shape==='taper'?new T.CylinderGeometry(.31,.5,1,10):
@@ -70,6 +70,12 @@ function touristLots({T,scene,tex,M}){
       if(!mesh.computeBoundingSphere)g.boundingSphere=mesh.boundingSphere;
       mesh.frustumCulled=true;
       mesh.receiveShadow=mesh.castShadow=shape!=='light'&&shape!=='foliage';
+      // Apply the route's distance limit as well as frustum culling. In
+      // open country, a forward view can otherwise draw several towns.
+      if(ROUTE.journey.id==='yilanPlain'){
+        const from=sector*720;
+        R3x.yilanTiles.push([mesh,from,from+720]);
+      }
       mesh.name='scenic-'+ROUTE.journey.id+'-'+key;
       scene.add(mesh);
     }

@@ -16,14 +16,14 @@ const LINES={
   yamanote:['JP','06','YAMANOTE',ROUTES.yamanote.name,L('東京','Tokyo','東京')],
   chuo:['JP','07','CHUO',ROUTES.chuo.name,L('東京','Tokyo','東京')],
 };
-// The three Yilan rides share one route name. Keep them in travel order
+// The Yilan rides share one route name. Keep them in travel order
 // even when they come from different sets of generated journey data.
 const yilanStages=ROUTE.journey?.chain==='yilan'?
   ISLAND_DATA.filter(t=>t.chain==='yilan').sort((a,b)=>a.stations[0][2]-b.stations[0][2]):[];
 function tripHeader(trip){
   const stage=yilanStages.indexOf(trip);
-  if(stage>=0)return ['TW','YL '+(stage+1)+'/3','YILAN',ROUTE.name,
-    [L('基隆河','Keelung River','基隆河'),L('山城','Valley','山あい'),L('東北角','Coast','海岸')][stage]];
+  if(stage>=0)return ['TW','YL '+(stage+1)+'/'+yilanStages.length,'YILAN',ROUTE.name,
+    [L('基隆河','Keelung River','基隆河'),L('山城','Valley','山あい'),L('東北角','Coast','海岸'),L('蘭陽平原','Lanyang Plain','蘭陽平野')][stage]];
   const area={past:L('歷史想像','Historical','歴史再現')};
   return ['TW','R'+String(ISLAND_DATA.indexOf(trip)+1).padStart(2,'0'),'TAIWAN',ROUTE.name,
     area[trip.group]||(ROUTE.key==='alishan'?L('嘉義','Chiayi','嘉義'):L('特色路線','Scenic','風景路線'))];
@@ -484,7 +484,7 @@ function lineSearchKey(value){
     .replace(/[\u0300-\u036f\s’'・.‐‑–-]/g,'');
 }
 const tripLabel=()=>{
-  const n=typeof ISLAND_DATA==='undefined'?24:ISLAND_DATA.length;
+  const n=typeof ISLAND_DATA==='undefined'?25:ISLAND_DATA.length;
   return L('台灣鐵道旅行・全 '+n+' 段','Taiwan rail trips · '+n+' sections','台湾の鉄道旅・全'+n+'区間');
 };
 function linePickerHTML(){

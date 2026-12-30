@@ -24,7 +24,7 @@ const folder=process.argv[3];
         img.loading='eager';await img.decode();
         return [a.id,a.href,img.naturalWidth];
       })));
-      assert.equal(new Set(routes.map(r=>r[0])).size,24);
+      assert.equal(new Set(routes.map(r=>r[0])).size,25);
       assert.equal(await p.locator('#main a').count(),7);
       await fits('directory'+width);
       await snap('catalogue'+width);
@@ -51,7 +51,7 @@ const folder=process.argv[3];
         if(id.startsWith('yilan')){
           const shelf=p.locator('.line-shelf [data-journey]');
           assert.deepEqual(await shelf.evaluateAll(nodes=>nodes.map(a=>a.href)),
-            ['yilanWest','yilanHills','yilanCoast'].map(key=>root+'pingxi/?trip='+key));
+            ['yilanWest','yilanHills','yilanCoast','yilanPlain'].map(key=>root+'pingxi/?trip='+key));
           assert.equal(await p.locator('.line-shelf [aria-current]').getAttribute('data-journey'),id);
           assert.equal(await p.locator('.line-shelf [aria-current]').count(),1);
           if(id==='yilanHills')await snap(id+width);
@@ -67,9 +67,9 @@ const folder=process.argv[3];
       await p.locator('.trip-matches a').first().waitFor();
       assert.equal(await p.locator('.trip-matches a').count(),2);
       await p.locator('#lineSearch').fill('Yilan Line');
-      await p.waitForFunction(()=>document.querySelectorAll('.trip-matches a').length===3);
+      await p.waitForFunction(()=>document.querySelectorAll('.trip-matches a').length===4);
       assert.deepEqual(await p.locator('.trip-matches a').evaluateAll(list=>list.map(a=>a.href)),
-        ['yilanWest','yilanHills','yilanCoast'].map(key=>root+'pingxi/?trip='+key));
+        ['yilanWest','yilanHills','yilanCoast','yilanPlain'].map(key=>root+'pingxi/?trip='+key));
       console.log(root+' directory, trip links, language, stages and route search OK');
     }
     assert.deepEqual(errors,[]);

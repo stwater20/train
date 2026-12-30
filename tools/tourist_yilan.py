@@ -1,4 +1,4 @@
-"""Three Yilan Line stages from Badu to Toucheng.
+"""Yilan Line stages from Badu to Yilan.
 
 Station distances use TRA mileage. Terrain, gradients and station layouts
 are approximations. Tunnels and crossings use metres from each stage's
@@ -41,6 +41,19 @@ def yilan_stages(lines,stops):
         ('穿出新草嶺隧道，從左窗迎接太平洋。外澳的沙灘前，龜山島從海上浮起。',
          'Look left after the New Caoling Tunnel. The Pacific opens up, with Turtle Island off Wai’ao Beach.',
          '新草嶺トンネルを抜けると左手に太平洋。外澳の砂浜の沖に亀山島が浮かびます。'),
-        'https://www.necoast-nsa.gov.tw/Attraction-Content.aspx?a=277&l=1',coast=-1,
+        'https://www.necoast-nsa.gov.tw/Attraction-Content.aspx?a=277&l=1',coast=-1, next='yilanPlain',
         crossings=[12383],shot=[21030,'L'],tunnels=[[1345,1520],[1991,4271],[9392,9639],[11308,12009],
         [13668,14580],[15230,15480],[18488,18638],[19408,19722]])
+    # TRA crossing inventory, pages 19-21, K56+918 to K70+847. The
+    # published position of Dingpu Road No. 2, K58+779, falls on the
+    # simulator's platform. Put it just before the platform instead.
+    yield stage('yilanPlain','頭城','宜蘭',[6,5,9,6,9],
+        ('從頭城往南，過頂埔的天橋，在礁溪停一會兒。出了溫泉街，田埂和水圳一路延伸到四城。過了宜蘭河，準備進站。',
+         'Head south from Toucheng. Pass the Dingpu footbridge and stop at Jiaoxi. Beyond the hot springs, follow the rice fields to Sicheng and cross the river into Yilan.',
+         '頭城を発ち、頂埔の跨線橋をくぐって温泉街の礁渓へ。水田と用水路を眺めながら四城を過ぎ、宜蘭河を渡れば宜蘭駅です。'),
+        'https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-6?activePage=20',
+        note=('站距採台鐵營業里程。為配合遊戲月台，頂埔路第二平交道移至進站前。',
+              'Station distances follow TRA mileage. The second Dingpu Road crossing is shifted to clear the platform.',
+              '駅間距離は台鉄の営業キロに基づきます。頂埔路第二踏切はホームと重ならないよう手前に移しました。'),
+        crossings=[318,725,1654,2008,2460,4127,4745,5057,6522,7165,7554,10124,10561,11218,11866,12783,14247],
+        shot=[8390,'R'],tunnels=[])

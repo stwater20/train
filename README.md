@@ -145,9 +145,9 @@
 
 ## 台灣鐵道旅行
 
-[台灣鐵道旅行](https://train.sectools.tw/taiwan/) 收錄 24 段旅程。嘉義到阿里山分成 7 段，抵達後可接著開下一段。園區有沼平、神木、祝山，另收錄兩段歷史想像和 12 段台鐵特色區間。路線取景、折返、停站、坡度、限速和時刻經過簡化，歷史旅程不代表現有客運服務。
+[台灣鐵道旅行](https://train.sectools.tw/taiwan/) 收錄 25 段旅程。嘉義到阿里山分成 7 段，抵達後可接著開下一段。園區有沼平、神木、祝山，另收錄兩段歷史想像和 13 段台鐵特色區間。路線取景、折返、停站、坡度、限速和時刻經過簡化，歷史旅程不代表現有客運服務。
 
-[宜蘭線](https://train.sectools.tw/taiwan/#yilan)從八堵到頭城分為三段。八堵到瑞芳看暖江橋，瑞芳到福隆看猴硐整煤廠與三貂嶺河谷，福隆到頭城從左窗看外澳。電影模式可在「設定」的「沿線景點」選擇鏡位。隧道參考[臺鐵里程資料](https://tip.railway.gov.tw/tra-tip-web/tip/file/f941ae3d-d26b-4085-92dc-9c78e8be37ee#page=152)，部分平行單線隧道在遊戲中合併呈現。建築位置、遠景距離、坡度、彎道、速限和停站時刻均有簡化。
+[宜蘭線](https://train.sectools.tw/taiwan/#yilan)從八堵到宜蘭分為四段。八堵到瑞芳看暖江橋，瑞芳到福隆看猴硐整煤廠與三貂嶺河谷，福隆到頭城從左窗看外澳。[頭城到宜蘭](https://train.sectools.tw/pingxi/?trip=yilanPlain) 經過礁溪、蘭陽平原和宜蘭河。平交道參考[台鐵公開資料](https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-6?activePage=20)，頂埔路第二平交道因遊戲停車位置移至月台前。電影模式可在「設定」的「沿線景點」選擇鏡位。隧道參考[臺鐵里程資料](https://tip.railway.gov.tw/tra-tip-web/tip/file/f941ae3d-d26b-4085-92dc-9c78e8be37ee#page=152)，部分平行單線隧道在遊戲中合併呈現。建築位置、遠景距離、坡度、彎道、速限和停站時刻均有簡化。
 
 [深澳線](https://train.sectools.tw/pingxi/?trip=shenao) 可在海科館開車後切到左窗。站距依照[台鐵里程表](https://tip-tr4cdn.cdn.hinet.net/tra-tip-web/static/file/T-table1140508/mile.pdf#page=5)，隧道位置參考[台鐵工程資料](https://tip.railway.gov.tw/tra-tip-web/tip/file/f941ae3d-d26b-4085-92dc-9c78e8be37ee#page=152)，沿線高差與地標參考[瑞芳在地紀錄](https://rueifang.com/xuite-153262260/)。出瑞芳的彎道另參考[鐵道局調查](https://www.rb.gov.tw/public/upimgs/E01/50_1070520_Accident_investigation.pdf#page=9)。其餘曲線依站內路網的方向變化重建，地景為原創 3D 模擬。
 
