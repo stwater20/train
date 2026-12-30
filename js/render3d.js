@@ -1759,7 +1759,12 @@ function lerpLook(a,b,k){
     else o[key]= k<0.5?x:y; }
   return o;
 }
-function dawnK(){ const T=STATIONS[STATIONS.length-1].arr; return S.phase==='title' ? 0 : S.phase==='end' ? 1 : smooth(0.05,0.95,S.t/T); }
+function dawnK(){
+  const k=S.phase==='title'?0:S.phase==='end'?1:smooth(.05,.95,S.t/STATIONS.at(-1).arr);
+  // The Zhushan trains reach the lookout before the sun clears the ridge,
+  // including late arrivals. Keep the disc and lens flare for the lookout.
+  return ZHAOPING_PASS!==null&&ENV.key==='dawn' ? .46*k : k;
+}
 function applyEnv(){
   if(!R3) return;
   const T=THREE, L= (ENV.key==='dawn'||ENV.key==='first') ? lerpLook(LOOKS.dawn0,LOOKS.dawn1,dawnK()) : ENV.key==='showers' ? lerpLook(AL?LOOKS.clear:LOOKS.morning,LOOKS.rain,cloudCover(S.t)) : LOOKS[ENV.key], u=R3.skyMat.uniforms, v3=h=>new T.Vector3(((h>>16)&255)/255,((h>>8)&255)/255,(h&255)/255);
@@ -1787,7 +1792,9 @@ function applyEnv(){
   if(ENV.key==='dawn'||ENV.key==='first'){ const k=dawnK(); R3.stars.visible=k<0.7; R3.stars.material.opacity=0.85*(1-k/0.7); } else { R3.stars.visible=L.stars; R3.stars.material.opacity=0.85; }
   R3x.alpine?.light(L);
   if(R3x.alpine&&ENV.key==='dawn'){
-    R3.SUNDIR.set(.94,.024+.26*dawnK(),-.39).normalize();
+    const lookout=ZHAOPING_PASS!==null;
+    R3.SUNDIR.set(.94,.024+(lookout ? .08 : .26)*dawnK(),-.39).normalize();
+    if(lookout)u.sunK.value.multiplyScalar(.36);
     R3.hemi.intensity+=.22;
   }
   R3.stLights.forEach(l=>l.intensity=L.lamps); if(R3.jpLamp) R3.jpLamp.visible=L.lamps>0.5;
@@ -1837,7 +1844,7 @@ function drawSteam(dt){
 }
 
 function render(dt){
-  if(!R3){ return; }
+  if(!R3||S.viewingSunrise){ return; }
   // Control handles follow input even while the simulation clock is frozen.
   const controlDt=dt;
   if(S.paused||S.coachHold)dt=0;

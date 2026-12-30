@@ -263,6 +263,7 @@ function tourEnd(){
   paintStars();
   if(typeof adFill==='function') setTimeout(adFill,400);
   document.getElementById('tourAgain').onclick=()=>startTour(ride,film);
+  window.zhushan?.arrive();
   document.getElementById('ovGo').onclick=()=>startGame();
   document.getElementById('ovTitle').onclick=()=>{ S=fresh(); renderLever(); setPlaying(false); showOverlay('title'); };
 }

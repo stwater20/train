@@ -71,7 +71,10 @@ const scenic=(()=>{
     const st=STATIONS[i],paused=S.paused;
     // Only start between stations for an explicitly requested trackside view.
     const pos=site?.view?.at??(site?Math.max(st.pos,site.pos-95):st.pos);
+    // A seek stays on the same departure, including its weather at Zhushan.
+    const sunrise=S.sunrise;
     S=fresh();
+    S.sunrise=sunrise;
     Object.assign(S,{film:true,filmOrigin:site?.name||stName(st),excerpt:true,paused,phase:'run',tour:true,next:i+1,t:st.dep,pos,lead:null,sig:signalAhead(pos,null)});
     tourSeen={};beginService({mode:'tour'});driveStart();extrasStart();
     if(site){

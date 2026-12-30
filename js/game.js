@@ -346,6 +346,7 @@ async function startGame(tut=false,options={}){
   else if(S.tut) tutStart();
   else if(!S.depOK) toast(stName(STATIONS[0])+' · '+departureWait());
   else toast(fmtClock(BASE_CLOCK)+' '+L(STATIONS[0].name+'發車。把主控制器推到動力檔（W / ↑）','Departing '+stName(STATIONS[0])+'. Push the master controller into power (W / ↑)',stName(STATIONS[0])+'発車。マスコンを力行へ（W / ↑）'));
+  window.zhushan?.depart();
 }
 const startTutorial=()=>startGame(true);
 /* 駕駛中把視角與控制器切回畫面頂端。 */
@@ -548,6 +549,7 @@ function showOverlay(kind){
     document.getElementById('ovGo').addEventListener('click',()=>startGame(false,S.incident?{mode:"regular",incident:S.incident.event,day:S.day}:jobText[S.job?.mode]?{mode:S.job.mode}:{}));
     document.getElementById('ovTitle').addEventListener('click',()=>location.assign(lobbyURL(LANG)));
     if($('watchRun'))$('watchRun').onclick=runBook.replay;
+    window.zhushan?.arrive();
     bindEndExtras(g); paintStars(); if(typeof adFill==='function') setTimeout(adFill,400);
     if(typeof endFX==='function') endFX(g,Math.round(sc));
   }
@@ -593,7 +595,7 @@ window.addEventListener('keydown',e=>{
     if(e.key==='Escape'){ e.preventDefault(); $('pmClose').click(); }
     return;
   }
-  if(e.metaKey||e.ctrlKey||e.altKey || loadingCab || document.querySelector('.lobby dialog[open]')) return;
+  if(e.metaKey||e.ctrlKey||e.altKey || loadingCab || S.viewingSunrise || document.querySelector('.lobby dialog[open]')) return;
   const k=e.key.toLowerCase();
   if(k==='tab')cabKeyboardNav=true;
   if(e.repeat&&['p','escape','?','f1'].includes(k)){e.preventDefault();return;}

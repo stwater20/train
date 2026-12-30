@@ -636,6 +636,7 @@ function updateDeparture(){
   const mins=Math.round(STATIONS.at(-1).arr/60);
   $('rideTime').textContent=L('約 '+mins+' 分鐘','~'+mins+' min','約'+mins+'分');
   ovCard.querySelector('.journey').dataset.env=ENV.key;
+  window.zhushan?.forecast();
   $('cabPicks').innerHTML=picksHTML();
   if($('depotTicket')){
     $('depotTicket').innerHTML=depotTicket(TRAIN);

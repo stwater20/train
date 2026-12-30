@@ -1,0 +1,75 @@
+/* Zhushan's forecast fits the same width as the two departure keys. */
+#sunriseForecast{
+  grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;
+  gap:1px 10px;width:var(--ride-width,100%);margin-top:17px;padding:8px 13px;
+  font-size:14px;font-weight:700;line-height:1.45;
+  background:linear-gradient(105deg,#25263df7,#503341f7);color:#fff4de;
+  border:1px solid #f8c08b69;border-radius:10px
+}
+#sunriseForecast svg{grid-row:span 2;color:#ffca70;width:27px;height:27px}
+#sunriseForecast b{grid-row:1/3;grid-column:3;font:700 23px/1 var(--f-digit);color:#ffd288}
+#sunriseForecast small{font-size:12px;font-weight:500;color:#eadbda}
+#sunriseForecast+.depart-buttons{margin-top:14px}
+#sunriseNext{font-size:14px;text-align:center;color:var(--ink)}
+#sunriseNext b{font-variant-numeric:tabular-nums;color:var(--amber)}
+html[data-theme=light] body:not(.playing) #sunriseNext b{color:#914900}
+#sunriseFilm{
+  background:linear-gradient(115deg,#162338,#34516a);border:1px solid #7d9fb6;
+  border-radius:10px;padding:13px 16px;color:#fffbf4;text-align:left;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;
+  font-family:inherit;line-height:1.35
+}
+#sunriseFilm.clear{background:linear-gradient(115deg,#251c39,#673342 74%,#873e2f);border-color:#eaa569}
+#sunriseFilm small{display:block;font-weight:650;font-size:13px;letter-spacing:.06em;color:#c6e4fe}
+#sunriseFilm.clear small{color:#ffd387}
+#sunriseFilm strong{font-size:clamp(16px,4.2vw,21px)}
+#sunriseFilm span+span{display:flex;gap:7px;align-items:center;font-size:14px;white-space:nowrap}
+#sunriseFilm:where(:hover,:focus-visible){outline:2px solid var(--amber);outline-offset:2px}
+#sunriseFilm:disabled{cursor:wait}
+@media(max-width:720px){
+  #sunriseForecast{margin:0;padding:7px 10px;column-gap:8px;font-size:13px}
+  #sunriseForecast+.depart-buttons{margin-top:2px}
+  #sunriseForecast b{font-size:20px}
+}
+@media(max-width:400px){
+  #sunriseFilm{padding:11px}
+  #sunriseFilm span+span{flex-direction:column;gap:4px;font-size:12px}
+}
+body:has(#zhushanLookout[open]){overflow:hidden}
+#zhushanLookout{
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  padding:0;margin:0;border:none;overflow:hidden;background:#0d1529;color:#fff6de;
+  font-family:var(--f-body);touch-action:manipulation;user-select:none;-webkit-user-select:none
+}
+#zhushanLookout::backdrop{background:#0d1529}
+#zhushanLookout canvas{display:block;width:100%;height:100%}
+#zhushanLookout :focus-visible{outline:2px solid #ffcf76;outline-offset:2px}
+#zhushanLookout .zs-top,#zhushanLookout .zs-bar{
+  position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;
+  padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));
+  transition:opacity .45s;text-shadow:0 1px 5px #0e1122
+}
+#zhushanLookout .zs-top{
+  top:0;justify-content:space-between;font-size:14px;font-weight:650;letter-spacing:.08em;
+  background:linear-gradient(#090e21bd,transparent);padding-block:max(16px,env(safe-area-inset-top)) 34px
+}
+.zs-top small{display:block;font:600 10px/1.6 Arial,sans-serif;letter-spacing:.23em;color:#ffdd9e}
+#zhushanLookout .zs-bar{
+  bottom:0;justify-content:center;padding-block:38px max(18px,env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,#080f22eb)
+}
+#zhushanLookout button{
+  font:inherit;font-weight:650;letter-spacing:.02em;cursor:pointer;min-height:44px;min-width:44px;
+  border:1px solid #ece8da70;border-radius:24px;color:inherit;
+  display:inline-flex;align-items:center;justify-content:center;background:#10192bb0
+}
+#zhushanLookout .zs-top button{gap:6px;font-size:14px;padding-inline:15px}
+#zhushanLookout button:hover{background:#2c3d56}
+#zhushanLookout button svg{width:19px;height:19px}
+#zhushanLookout .zs-bar input{accent-color:#ffce88;flex:0 1 30rem;min-width:36px;height:40px;cursor:pointer}
+#zhushanLookout output{font:600 14px/1 var(--f-digit);white-space:nowrap}
+#zhushanLookout.quiet{cursor:none}
+#zhushanLookout.quiet :is(.zs-bar,.zs-top){opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+  #zhushanLookout .zs-top,#zhushanLookout .zs-bar{transition:none}
+}
