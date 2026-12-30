@@ -13,7 +13,7 @@
 function yilanLuodong(api){
   const {T,M,scene,tex,ribbon,batch,box,facade,tree,shrub}=api;
   const {lot,flush}=touristLots(api),pools=[];
-  const finish=PMAX-30,at=8705,pi=Math.PI;
+  const finish=PMAX-30,at=STATIONS.find(st=>st.name==='羅東').pos-95,pi=Math.PI;
   const ivory=0xece6d3,stone=0xb2a99a,slate=0x444d50,iron=0x344042,black=0x22292a;
   const bronze=0x996839,wood=0x735035,cedar=0xb57f50,tile=0xc27433,red=0xb7442c;
   const jade=0x466f72,glass=0x39535f,pink=0xce9992;
@@ -540,7 +540,8 @@ function yilanLuodong(api){
     const g=new T.BoxGeometry();
     for(const [n,plots] of groups)batch(g,facade(n),plots,810,true);
   }
-  station();forest();bridges();city();
+  station();
+  if(!isSuao){forest();bridges();city()}
   yilanPools(api,pools);
   flush();
 }

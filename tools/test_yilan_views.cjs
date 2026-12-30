@@ -7,7 +7,7 @@ const shots=process.argv[3];
 (async()=>{
   const chrome=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
   try{
-    for(const [id,width,height] of [['yilanWest',390,844],['yilanHills',1280,820],['yilanCoast',844,390],['yilanPlain',390,844],['yilanLuodong',390,844]]){
+    for(const [id,width,height] of [['yilanWest',390,844],['yilanHills',1280,820],['yilanCoast',844,390],['yilanPlain',390,844],['yilanLuodong',390,844],['yilanSuao',390,844]]){
       const page=await chrome.newPage({viewport:{width,height},locale:'zh-TW',hasTouch:true,serviceWorkers:'block'});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -23,6 +23,7 @@ const shots=process.argv[3];
       };
       assert.equal(await page.evaluate(()=>typeof yilanJiaoxi==='function'),id==='yilanPlain',id+' conditional scene assets');
       assert.equal(await page.evaluate(()=>typeof yilanSouthLandscape==='function'),id==='yilanLuodong',id+' conditional bridge');
+      assert.equal(await page.evaluate(()=>typeof dongshanStation==='function'),id==='yilanSuao',id+' conditional arch station');
       await snap('lobby');
       const details=await page.evaluate(async()=>{
         frame=()=>{};voiceOn=sfxOn=false;
@@ -37,9 +38,23 @@ const shots=process.argv[3];
       });
       assert.deepEqual(details,[id,true,true,true]);
       await snap('cab');
+      if(id==='yilanSuao'){
+        const shelter=await page.evaluate(()=>{
+          const skin=R3.scene.getObjectByName('dongshan-membrane');
+          const count=skin.geometry.index.count/(8*8*6);
+          ENV=ENVS.rain;applyEnv();
+          const visible=[4760,4855,5002].map(pos=>{
+            S.pos=pos;render(.03);
+            return R3.rain.visible;
+          });
+          S.pos=4855;ENV=ENVS.morning;applyEnv();
+          return [count,...visible];
+        });
+        assert.deepEqual(shelter,[54,true,false,true],'Dongshan canopy and open approaches');
+      }
       const passenger=await page.evaluate(async()=>{
         await startTour(true);
-        const at={yilanWest:1569,yilanHills:4335,yilanCoast:21030,yilanPlain:8390,yilanLuodong:4672}[ROUTE.journey.id];
+        const at={yilanWest:1569,yilanHills:4335,yilanCoast:21030,yilanPlain:8390,yilanLuodong:4672,yilanSuao:4862}[ROUTE.journey.id];
         S.pos=at;S.t=45;S.doors=false;S.v=8;S.next=STATIONS.findIndex(st=>st.pos>at);
         tourLook(ROUTE.journey.shot[1]==='R'?1:-1);tourTickPOI();resize();render(.04);hud(performance.now());
         return S.passenger&&!tourCapEl.hidden&&R3.carriage.group.visible;
@@ -50,7 +65,7 @@ const shots=process.argv[3];
         await startTour(false,true);
         S.paused=true;S.doors=false;S.t=30;S.v=11;
         ENV=ENVS.rain;applyEnv();resize();
-        const [a,b]=ROUTE.tunnels[0]||(ROUTE.journey.id==='yilanLuodong'?[4280,5064]:[13539,13772]);
+        const [a,b]=ROUTE.tunnels[0]||(ROUTE.journey.id==='yilanSuao'?[4494,4566]:ROUTE.journey.id==='yilanLuodong'?[4280,5064]:[13539,13772]);
         const rain=[];
         for(const at of [a-70,(a+b)/2,b+54]){
           S.pos=at;S.next=STATIONS.findIndex(st=>st.pos>at);render(0);
@@ -60,7 +75,7 @@ const shots=process.argv[3];
         return [S.film,...rain];
       });
       // A bridge does not shelter the cab. The first three stages have tunnels.
-      assert.deepEqual(result,[true,true,['yilanPlain','yilanLuodong'].includes(id),true],id+' shelter and rain');
+      assert.deepEqual(result,[true,true,['yilanPlain','yilanLuodong','yilanSuao'].includes(id),true],id+' shelter and rain');
       await snap('cinema');
       const sights=await page.evaluate(()=>{
         ENV=ENVS.morning;applyEnv();resize();
@@ -79,7 +94,7 @@ const shots=process.argv[3];
         assert.deepEqual(selected,[at,fixed?6:{F:1,L:2,R:3}[side],false],name);
         await snap('spot-'+at);
       }
-      if(id==='yilanPlain'||id==='yilanLuodong'){
+      if(id==='yilanPlain'||id==='yilanLuodong'||id==='yilanSuao'){
         const near=await page.evaluate(()=>{
           const parts=R3.scene.children.filter(obj=>obj.name.startsWith('scenic-'+ROUTE.journey.id+'-'));
           return [parts.filter(obj=>obj.visible).length,parts.length];

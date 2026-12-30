@@ -15,6 +15,7 @@ const yilanCoastline=s=>{
 };
 function yilanClearance(s){
   const id=ROUTE.journey.id;
+  if(id==='yilanSuao')return s<290||s>=2825&&s<=9750||s>=10100;
   if(id==='yilanLuodong')return s<=165||s>=490&&s<=5900||s>=6550&&s<=6594||s>=8380;
   if(id==='yilanPlain')return s>=YILAN_PLAIN_RIVER[0]&&s<=YILAN_PLAIN_RIVER[1]||s>=9118&&s<=9176;
   return id==='yilanWest'&&(s>4415&&s<4625||s>5235&&s<5415)
@@ -454,7 +455,7 @@ function yilanStations(api){
       c.fillStyle='#fffbe9';c.beginPath();c.moveTo(671,208);c.lineTo(741,222);c.lineTo(671,237);c.fill();
       c.fillStyle='#1e3634';c.font='bold 43px system-ui';
       const next=STATIONS[i+1]?.name||({瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結',羅東:'冬山'})[st.name];
-      const prev=STATIONS[i-1]?.name||({瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳',宜蘭:'四城'})[st.name];
+      const prev=STATIONS[i-1]?.name||({瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳',宜蘭:'四城',羅東:'中里'})[st.name];
       if(prev)c.fillText(prev,138,279,246);
       if(next)c.fillText(next,w-138,279,246);
     });
@@ -464,7 +465,13 @@ function yilanStations(api){
       southIsland(api,st,mat,pools);
       continue;
     }
-    const concourse=isLuodong&&st.name==='羅東';
+    if(isSuao&&i>0){
+      if(i===1)dongshanStation(api,st,mat,pools);
+      else suaoTownStation(api,st,mat,pools);
+      continue;
+    }
+    const concourse=(isLuodong||isSuao)&&st.name==='羅東';
+    const hallStart=st.pos-130,hallEnd=st.pos-60;
     const canopyColor=concourse?0xd0c0aa:tone;
     for(const d of [-1,1]){
       const x=m=>(d>0?LOOP_LAT:0)+d*m;
@@ -475,18 +482,18 @@ function yilanStations(api){
       deck([[1.7,PT+.005],[1.89,PT+.005]],M.white);
       deck([[2.05,PT+.008],[2.36,PT+.008]],M.tact,{u:4,v:5});
       const start=st.pos-(small?98:cat?149:Math.min(PL-32,191)),end=st.pos-(small?22:13);
-      const passing=isLuodong&&d<0;
+      const passing=(isLuodong||isSuao)&&d<0;
       if(passing){
         deck([[edge-.2,PT+.005],[edge-.02,PT+.005]],M.white);
         deck([[edge-.66,PT+.008],[edge-.35,PT+.008]],M.tact,{u:4,v:5});
       }
       for(let q=a+2;!passing&&q<b;q+=3){
-        if(concourse&&q>=8667&&q<=8740)continue;
+        if(concourse&&q>=hallStart-3&&q<=hallEnd)continue;
         box(q,x(edge-.17),PT+.55,.085,1.1,.087,tone);
         if(q+3<=b)for(const h of [.43,1.07])box(q+1.5,x(edge-.17),PT+h,.069,.066,3.04,tone);
       }
       const overpass=cat||warm||st.name==='頂埔';
-      const spans=concourse?[[start,8670],[8740,end]]:overpass?[[start,st.pos-(cat?90:73)],[st.pos-(cat?56:41),end]]:[[start,end]];
+      const spans=concourse?[[start,hallStart],[hallEnd,end]]:overpass?[[start,st.pos-(cat?90:73)],[st.pos-(cat?56:41),end]]:[[start,end]];
       for(const [left,right] of spans){
         if(right<left+4)continue;
         const roof=[[1.77,3.55],[4.42,3.26],[edge+.21,3.53],[edge+.21,3.72],[4.42,3.45],[1.77,3.74]];
@@ -507,7 +514,7 @@ function yilanStations(api){
         }
       }
       for(let q=st.pos-9;q>=a+3;q-=54){
-        if(concourse&&q>=8670&&q<=8740)continue;
+        if(concourse&&q>=hallStart&&q<=hallEnd)continue;
         if(overpass&&Math.abs(q-(st.pos-(cat?73:57)))<13)continue;
         const center=x(3.91);
         box(q,center,PT+1.98,.145,1.38,3.19,0x354748);
@@ -519,7 +526,7 @@ function yilanStations(api){
     if(warm||cat)bridge(st,cat);
     // Broken rows of windbreaks leave the platform sight lines open.
     for(let q=a;q<b;q+=10){
-      if(isLuodong||ROUTE.journey.id==='yilanPlain'||secondReserve(ROUTE.journey.id,q,1)||cat||warm||st.name==='大里')continue;
+      if(isSuao||isLuodong||ROUTE.journey.id==='yilanPlain'||secondReserve(ROUTE.journey.id,q,1)||cat||warm||st.name==='大里')continue;
       if(rnd(q)>.3)tree(q,19+rnd(q+7)*7,0,8+rnd(q+11)*9,q);
       shrub(q,15.2,.01,2.6,2.67+rnd(q+34),q);
     }
@@ -688,6 +695,36 @@ function yilanRiverMaterial(T,tex){
 // values give distance, lateral offset and height relative to the rail bed.
 function yilanViews(id){
   const views={
+    yilanSuao:[
+      [2814,-22,1,L("珍珠一路平交道","Zhenzhu 1st Road","珍珠一路踏切"),
+        L("過了這處平交道，鐵路開始爬升。從左窗看，屋頂漸漸低過車窗。","After this crossing the tracks climb. Watch the rooftops fall away on your left.","この踏切の先から上り勾配。左の車窓では屋根が眼下に遠ざかります。")],
+      [3412,32,-5,L("冬山高架","Dongshan viaduct","冬山高架橋"),
+        L("列車爬上高架橋，蘭陽平原在眼前展開。留意田間的水圳和農路。","The tracks rise above the Lanyang Plain. Look down for irrigation channels and farm roads.","高架に上がると、蘭陽平原の田んぼに水路と農道が見えてきます。")],
+      [4018,42,0,L("楓樹溪","Fengshu Stream","楓樹渓"),
+        L("弧形鋼架在田野上方交錯，冬山河就在前面。","The arches cross above the tracks. The Dongshan River lies ahead.","田園にアーチが重なり、その先に冬山河が広がります。")],
+      [4530,55,-5,L("冬山河鐵橋","Dongshan River bridge","冬山河鉄橋"),
+        L("淺綠色桁架間，能看見河面與生態綠舟的林蔭步道。","Look between the mint-green trusses for the river and the wooded paths of Dongshan River Ecoark.","淡い緑のトラスの隙間に、川面と生態緑舟の木陰の遊歩道が見えます。")],
+      [4760,0,7,L("冬山站北口","Dongshan approach","冬山駅の北側"),
+        L("正線旁的兩股軌道向外分開，兩座月台就在拱架下。","Two tracks fan out from the main lines, framing the island platforms under the arches.","本線の両側に線路が分かれ、アーチの下に島式ホームが二つ現れます。")],
+      [4855,-6,5,L("冬山瓜棚","Dongshan canopy","冬山駅の大屋根"),
+        L("冬山舊稱冬瓜山。抬頭看，菱形的棚布沿著鋼架交錯展開。","The canopy recalls the old name Winter Melon Hill. Diamond panels span the curving steel ribs.","かつての地名「冬瓜山」にちなんだ大屋根。鋼のアーチにひし形の膜が重なります。")],
+      [4996,33,-6,L("冬山站前","Dongshan forecourt","冬山駅前"),
+        L("車站大廳就在軌道下方。從站前廣場看，屋頂像一座巨大的瓜棚。","The station hall sits under the tracks. From the plaza the roof resembles a giant garden trellis.","線路の下にコンコースがあり、駅前広場から見上げる屋根は大きな瓜棚のようです。")],
+      [8114,45,-3,L("武荖坑溪","Wulaokeng River","武荖坑渓"),
+        L("出了冬山，稻田讓位給河灘，山腳越來越近。","Beyond Dongshan the rice fields give way to gravel banks and wooded hills.","冬山を過ぎると、田んぼが河原に変わり、緑の山裾が近づきます。")],
+      [9225,0,2,L("新馬彎道","Xinma curve","新馬のカーブ"),
+        L("列車在彎道上通過新馬，下一站是蘇澳新。","The train rounds the curve at Xinma without stopping. Next stop, Su’aoxin.","新馬を通過してカーブを進みます。次は蘇澳新です。")],
+      [10040,-42,5,L("蘇澳新站場","Su’aoxin yard","蘇澳新駅構内"),
+        L("兩座月台外排著多股側線。往花蓮的列車在這裡轉入北迴線。","Sidings line both sides of the platforms. Hualien services take the North-Link Line here.","二つのホームを側線が囲みます。花蓮方面の列車はここから北廻線へ。")],
+      [10702,19,3,L("北迴線分岔","North-Link junction","北廻線分岐"),
+        L("右手邊的兩股鐵路通往花蓮。我們留在宜蘭線，繼續開往蘇澳。","The two tracks on the right lead to Hualien. Stay on the Yilan Line for Su’ao.","右の複線は花蓮方面の北廻線。列車は宜蘭線を蘇澳へ進みます。")],
+      [12004,0,3,L("蘇澳山腳","Su’ao foothills","蘇澳の山裾"),
+        L("過了蘇澳新，鐵路沿著山腳連續轉彎，兩旁的屋舍又靠近了。","Past Su’aoxin the railway winds along the foothills, close to the houses on either side.","蘇澳新を出ると、山裾を縫うカーブの両側に家並みが迫ります。")],
+      [13220,-32,4,L("蘇澳站前","Su’ao station plaza","蘇澳駅前"),
+        L("從站前廣場看向月台，粉紅色的弧形站房沿著街角展開。","From the plaza, the pink station building curves around the corner in front of the platforms.","駅前広場からホームを望むと、街角を包むようにピンクの駅舎が続きます。")],
+      [13370,-22,4,L("蘇澳終點","Su’ao terminus","終点の蘇澳"),
+        L("宜蘭線的最後一站。月台盡頭往前看，幾股軌道向轉車台聚攏。","This is the end of the Yilan Line. Beyond the platform the tracks converge on a turntable.","宜蘭線の終点です。ホームの先で、数本の線路が転車台に集まります。")]
+    ],
     yilanLuodong:[
       [435,-39,3,L('校舍路平交道','Xiaoshe Road','校舎路踏切'),
         L('出站後循著左彎，過平交道就開始爬坡。','Follow the left curve out of the station. The climb begins beyond the crossing.','宜蘭駅を出て左へ。踏切を過ぎると上り勾配です。')],
@@ -755,6 +792,20 @@ function yilanViews(id){
   // the cab. Each tuple gives camera and target offsets (along, across, up)
   // and the vertical field of view on a landscape screen.
   const lenses={
+    2814:[32,-20,8,-21,4,2,38],
+    3412:[32,33,8,-14,-1,-3,48],
+    4018:[28,48,4,-6,0,2,45],
+    4530:[31,-86,6,-5,0,0.1,39],
+    4760:[-41,21,11,52,0,5,37],
+    4855:[9,-3.7,2.96,-15,1.32,4.48,54],
+    4996:[-91,56,-5,-79,12,-2.3,51],
+    8114:[35,70,7,-13,0,1,43],
+    9225:[35,11.9,4.5,-24,1,2.4,34],
+    10040:[33,-34,17,-64,6,2,41],
+    10702:[68,14,10,-34,5,1,34],
+    12004:[43,12,5,-26,-1,2,31],
+    13220:[119,-52,17,90,-22,4,51],
+    13370:[283,9,20,223,3,0,43],
     435:[39,-17,9,5,0,2.8,42],
     2780:[32,17,13,-31,-22,2,35],
     4672:[35,-22,8,-31,6,-.15,33],

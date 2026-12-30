@@ -13,7 +13,7 @@ function islandRoute(base,id){
   const margin=({beimen:[21,6,70],dulishan:[52,68],jiaoliping:[27,67],fenqihu:[34,75],
     shizilu:[27,65],erwanping:[103],summit:[24,58],zhaoping:[63],shenmu:[61],
     sunrise:[28,55],mianyue:[17,23,61],shuishan:[63],liujia:[7,3,5,6],
-    shalun:[7,6],chengzhui:[13],shenao:[15,4],yilanWest:[18,14,12]})[id];
+    shalun:[7,6],chengzhui:[13],shenao:[15,4],yilanWest:[18,14,12],yilanSuao:[2,24,60]})[id];
   const stations=trip.stations.map(([name,en,km],i)=>({
     name,en,ja:name,pos:km-origin,leg:i?Math.ceil((km-trip.stations[i-1][2])*3.6/(lineMax*.88))+31+(margin?.[i-1]??0):0
   }));
@@ -74,6 +74,30 @@ function islandRoute(base,id){
     }
     Object.assign(stations[1],{plat:'I',trackSpacing:11});
     Object.assign(stations[2],{plat:'I',trackSpacing:8.8});
+  }
+  if(id==='yilanSuao'){
+    // Eastbound bearings derived from the TRA polyline in live/net.json.
+    // Smooth the chords across the station throats. The graph contains a
+    // short backtracking spur at Su'aoxin, so only take the outbound branch.
+    curves.length=grades.length=limits.length=0;
+    for(const [s,e,deg] of [[198,674,-14.5],[1570,2230,-13.2],[3830,4470,-15.3],
+      [6640,7060,6.5],[7520,7950,-23.1],[7970,8510,-37.3],
+      [8910,9570,68.9],[10165,10585,-9],[10845,11320,-26],
+      [11340,11754,62],[11802,12315,-79],[12760,13083,-15]]){
+      const ease=54;
+      curves.push({s,e,k:deg*Math.PI/180/(e-s-ease),ease});
+    }
+    // Estimated vertical profile. Keep Dongshan's two islands level.
+    // The change from -10 to +2.3 per mille at K89+060 follows the
+    // recorded profile, not a survey of the realignment in progress.
+    // https://www.railway.gov.tw/tra-tip-web/tip/file/d2a8e89f-1ab8-4355-9f5f-bf04c0a4f9af#page=34
+    grades.push({s:2840,e:3840,g:9.4},{s:7790,e:8960,g:-10},
+      {s:8960,e:9690,g:2.3},{s:10810,e:12410,g:-2.5});
+    for(const [s,e,v] of [[0,245,55],[5030,5200,60],[7480,8550,75],[8760,9640,70],
+      [10100,10580,55],[11100,12380,55],[12980,end,40]])limits.push({s,e,v});
+    stations[1].platformLength=270;
+    stations[2].platformLength=310;
+    stations[3].platformLength=265;
   }
   if(id==='shenao'){
     // Successive changes of heading from the local TRA polyline, in degrees.

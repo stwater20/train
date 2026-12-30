@@ -24,7 +24,7 @@ const folder=process.argv[3];
         img.loading='eager';await img.decode();
         return [a.id,a.href,img.naturalWidth];
       })));
-      assert.equal(new Set(routes.map(r=>r[0])).size,26);
+      assert.equal(new Set(routes.map(r=>r[0])).size,27);
       assert.equal(await p.locator('#main a').count(),7);
       await fits('directory'+width);
       await snap('catalogue'+width);
@@ -49,11 +49,12 @@ const folder=process.argv[3];
         assert.equal(trip[2],trip[3]);
         assert.equal(trip[4],trip[5]?routes.find(r=>r[0]===trip[5])[1]:root+'taiwan/');
         if(id==='yilanPlain')assert.equal(trip[4],root+'pingxi/?trip=yilanLuodong');
-        if(id==='yilanLuodong')assert.equal(trip[4],root+'taiwan/');
+        if(id==='yilanLuodong')assert.equal(trip[4],root+'pingxi/?trip=yilanSuao');
+        if(id==='yilanSuao')assert.equal(trip[4],root+'taiwan/');
         if(id.startsWith('yilan')){
           const shelf=p.locator('.line-shelf [data-journey]');
           assert.deepEqual(await shelf.evaluateAll(nodes=>nodes.map(a=>a.href)),
-            ['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong'].map(key=>root+'pingxi/?trip='+key));
+            ['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','yilanSuao'].map(key=>root+'pingxi/?trip='+key));
           assert.equal(await p.locator('.line-shelf [aria-current]').getAttribute('data-journey'),id);
           assert.equal(await p.locator('.line-shelf [aria-current]').count(),1);
           if(id==='yilanHills')await snap(id+width);
@@ -69,9 +70,9 @@ const folder=process.argv[3];
       await p.locator('.trip-matches a').first().waitFor();
       assert.equal(await p.locator('.trip-matches a').count(),2);
       await p.locator('#lineSearch').fill('Yilan Line');
-      await p.waitForFunction(()=>document.querySelectorAll('.trip-matches a').length===5);
+      await p.waitForFunction(()=>document.querySelectorAll('.trip-matches a').length===6);
       assert.deepEqual(await p.locator('.trip-matches a').evaluateAll(list=>list.map(a=>a.href)),
-        ['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong'].map(key=>root+'pingxi/?trip='+key));
+        ['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','yilanSuao'].map(key=>root+'pingxi/?trip='+key));
       console.log(root+' directory, trip links, language, stages and route search OK');
     }
     assert.deepEqual(errors,[]);

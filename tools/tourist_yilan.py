@@ -1,4 +1,4 @@
-"""Yilan Line stages from Badu to Luodong.
+"""Yilan Line stages from Badu to Su’ao.
 
 Station distances use TRA mileage. Terrain, gradients and station layouts
 are approximations. Tunnels and crossings use metres from each stage's
@@ -69,4 +69,18 @@ def yilan_stages(lines,stops):
         note=('站距依台鐵營業里程，高架坡度參考台鐵工程紀錄。站場配線、沿線建築和行車時刻為遊戲重現。',
               'Distances follow TRA station mileage and the viaduct grades draw on TRA engineering records. Track layouts, buildings and running times are simulated.',
               '駅間距離は台鉄の営業キロ、高架の勾配は工事記録を参考にしました。構内配線、建物、運転時刻はゲーム用に再構成しています。'),
-        crossings=[455,5894,7176],shot=[4672,'R'],tunnels=[])
+        crossings=[455,5894,7176],shot=[4672,'R'],next='yilanSuao',tunnels=[])
+
+    # Xinma is suspended. It is a passing landmark, not a timetable stop.
+    # https://tip.railway.gov.tw/tra-tip-web/tip/tip00H/tipH41/viewStaInfo/7130
+    # Crossings at K80+438, 80+669, 82+914, 90+849 and 92+778.
+    # https://transit.yucts.com/tw/crossings
+    yield stage('yilanSuao','羅東','蘇澳',[12,21,11,7],
+        ('駛過冬山河的綠色鋼橋，從交錯的拱架下進入冬山站。過武荖坑溪和新馬彎道，在蘇澳新與北迴線分開，沿山腳開到蘇澳。',
+         'Cross the green truss bridge and glide beneath the arches at Dongshan. Follow the Xinma curve and leave the North-Link Line at Su’aoxin for the terminus at Su’ao.',
+         '冬山河の緑の鉄橋を渡り、アーチが連なる冬山駅へ。新馬のカーブを抜け、蘇澳新で北廻線と分かれ、山裾を終点の蘇澳まで走ります。'),
+        'https://travel.dongshan.gov.tw/tourist_spot_view.asp?id=3',
+        note=('站距採台鐵營業里程，新馬站暫停營運，本段通過不停。坡度、彎道、配線、速限與時刻是遊戲設定。',
+              'Distances follow TRA mileage. Trains pass Xinma while service is suspended. Grades, curves, tracks, speeds and timings are simulated.',
+              '駅間距離は台鉄の営業キロに基づき、休止中の新馬駅は通過します。勾配・曲線・配線・速度制限・時刻はゲーム用の設定です。'),
+        crossings=[338,569,2814,10749,12678],shot=[4855,'L'],tunnels=[])

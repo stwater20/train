@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');
     const visit=path=>page.goto(base+path,{waitUntil:'domcontentloaded'});
     await visit('/alishan/?trip=beimen');
     const trips=await page.evaluate(()=>ISLAND_DATA);
-    assert.equal(trips.length,26);
+    assert.equal(trips.length,27);
     assert.equal(new Set(trips.map(t=>t.id)).size,trips.length);
     let total=0;
     for(const trip of trips){
@@ -36,7 +36,7 @@ const assert=require('node:assert/strict');
           }
           check(ROUTE.desc.split(' · ')[0]===(END/1000).toFixed(2)+' km','cab distance for '+trip.id);
           if(trip.chain==='yilan'){
-            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0}[trip.id];
+            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0,yilanSuao:0}[trip.id];
             check(ROUTE.tunnels.length===count,'Yilan tunnels');
             check(ROUTE.double&&ROUTE.electric&&ROUTE.visElevate,'Yilan track profile');
             for(const [a,b] of ROUTE.tunnels){
@@ -65,6 +65,17 @@ const assert=require('node:assert/strict');
             }
             check(loopLat(4640)===LOOP_LAT&&loopLat(7176)===LOOP_LAT,'bridge and gate clearances');
             check(TOUR_POI[ROUTE.key].length===8,'Luodong views');
+          }
+          if(trip.id==='yilanSuao'){
+            check(STATIONS.map(st=>st.pos).join(',')==='0,5000,10100,13400','Su’ao distances');
+            check(STATIONS.map(st=>st.name).join(',')==='羅東,冬山,蘇澳新,蘇澳','Xinma suspended');
+            check(CROSSINGS.join(',')==='338,569,2814,10749,12678','grade crossings');
+            check(gradeAt(3150)>0&&gradeAt(4530)===0&&gradeAt(8959)===-10&&gradeAt(8960)===2.3,'Dongshan viaduct');
+            check(kAt(8290)<0&&kAt(9210)>0&&kAt(12000)<0,'Xinma and port curves');
+            for(let p=platformEntry(STATIONS[1]);p<=platformEnd(STATIONS[1]);p++){
+              check(kAt(p)===0&&gradeAt(p)===0&&suaoLoopWidth(p)===11.4,'station clearance '+p);
+            }
+            check(TOUR_POI[ROUTE.key].length===14,'Su’ao views');
           }
           if(trip.id==='shenao'){
             check(SHENAO&&END===4700&&STATIONS[1].pos===4300,'Shenao distances');

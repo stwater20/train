@@ -23,7 +23,7 @@ const yilanStages=ROUTE.journey?.chain==='yilan'?
 function tripHeader(trip){
   const stage=yilanStages.indexOf(trip);
   if(stage>=0)return ['TW','YL '+(stage+1)+'/'+yilanStages.length,'YILAN',ROUTE.name,
-    [L('基隆河','Keelung River','基隆河'),L('山城','Valley','山あい'),L('東北角','Coast','海岸'),L('蘭陽平原','Lanyang Plain','蘭陽平野'),L('蘭陽溪','Lanyang River','蘭陽渓')][stage]];
+    [L('基隆河','Keelung River','基隆河'),L('山城','Valley','山あい'),L('東北角','Coast','海岸'),L('蘭陽平原','Lanyang Plain','蘭陽平野'),L('蘭陽溪','Lanyang River','蘭陽渓'),L('冬山河','Dongshan River','冬山河')][stage]];
   const area={past:L('歷史想像','Historical','歴史再現')};
   return ['TW','R'+String(ISLAND_DATA.indexOf(trip)+1).padStart(2,'0'),'TAIWAN',ROUTE.name,
     area[trip.group]||(ROUTE.key==='alishan'?L('嘉義','Chiayi','嘉義'):L('特色路線','Scenic','風景路線'))];
@@ -484,7 +484,7 @@ function lineSearchKey(value){
     .replace(/[\u0300-\u036f\s’'・.‐‑–-]/g,'');
 }
 const tripLabel=()=>{
-  const n=typeof ISLAND_DATA==='undefined'?26:ISLAND_DATA.length;
+  const n=typeof ISLAND_DATA==='undefined'?27:ISLAND_DATA.length;
   return L('台灣鐵道旅行・全 '+n+' 段','Taiwan rail trips · '+n+' sections','台湾の鉄道旅・全'+n+'区間');
 };
 function linePickerHTML(){
