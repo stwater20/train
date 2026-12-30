@@ -13,9 +13,9 @@ The lobby illustrations and thumbnails were generated from the original Hualien 
 | [chu-valley.webp](chu-valley.webp) · [chu.webp](chu.webp) | [汐止車站](<https://commons.wikimedia.org/wiki/File:TRA_E229_with_Chu-kuang_Express_at_Xizhi_Station_20140602.jpg>) | billy1125 from Taiwan | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | [emu900-valley.webp](emu900-valley.webp) · [emu900.webp](emu900.webp) | [DSC\_8726](<https://commons.wikimedia.org/wiki/File:TRA_EMU900_running_a_local_train_service_on_the_Western_Line.jpg>) | jason199567 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
-照片及其改作部分沿用各列標示的授權，未納入軟體的 MIT 授權。各連結列有原始檔案和作者資訊。
+照片及其改作部分沿用各列標示的授權。各連結列有原始檔案和作者資訊。
 
-The listed terms continue to apply to the photographs and any adaptations of them. The software MIT license does not cover these assets. See the linked file pages for source details.
+The listed terms continue to apply to the photographs and any adaptations of them. See the linked file pages for source details.
 
 [花東線封面](../hualien.webp)、[路線縮圖](../thumbs/hualien.webp)及[選車縮圖](emu800.webp)重繪 EMU800，車頭比例、車燈及腰帶參考[橋頭站 ED827 實車照片](https://commons.wikimedia.org/wiki/File:TRA_ED827_at_Qiaotou_Station_20140502.jpg)（Rsa，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)）。畫面改為反方向行駛、重繪光影與縱谷景色，這三張圖依相同授權提供。
 

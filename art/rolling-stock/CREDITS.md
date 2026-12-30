@@ -1,8 +1,8 @@
 # 列車照片來源與授權 / Train photo credits
 
-本目錄照片來自 Wikimedia Commons，已等比例縮放並轉為 WebP，網頁縮圖依版面裁切顯示。照片與處理後的版本沿用各列所示的授權或公眾領域狀態，專案程式碼的 MIT 授權不涵蓋這些照片。原圖連結可查閱原始聲明及檔案歷史。
+本目錄照片來自 Wikimedia Commons，已等比例縮放並轉為 WebP，網頁縮圖依版面裁切顯示。照片與處理後的版本沿用各列所示的授權或公眾領域狀態。原圖連結可查閱原始聲明及檔案歷史。
 
-Photographs from Wikimedia Commons were resized and converted to WebP. Thumbnails may be cropped for display. The files retain the individual terms or public domain status below. The software MIT licence excludes these photographs. See the linked source pages for original notices and file histories.
+Photographs from Wikimedia Commons were resized and converted to WebP. Thumbnails may be cropped for display. The files retain the individual terms or public domain status below. See the linked source pages for original notices and file histories.
 
 ## 台灣 / Taiwan
 
