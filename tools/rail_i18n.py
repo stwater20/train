@@ -91,7 +91,7 @@ class Rail:
             else:
                 assert path=='/live/'
                 h1=self.l('Taiwan live trains','台湾の列車マップ')
-                article=f'<h2>{title}</h2><p>{desc}</p>'
+                article=f'<h2 id="about">{title}</h2><p>{desc}</p>'
                 article+=links(a(url,self.words[OPERATOR_NAMES[sys][0]]) for url,sys in OPERATORS.items())
                 article+=links(a(url,self.sections[url][0 if en else 2]) for url in ['/delays/','/live/route/','/status/','/live/bus/','/live/freeway/','/trains/','/museum/'])
                 article+=self.l('<h3>Where is my train?</h3><p>Enter a station name or a train number, such as 408. Pick a train to see its next stop and estimated arrival. Use Trips to compare fares and times between two stations.</p><h3>How accurate is the map?</h3><p>TRA reports are combined with the timetable to estimate positions between stops. Metro arrival boards and THSR schedules are not GPS tracks. Replay uses scheduled times without current delays.</p>','<h3>乗る列車は今どこ？</h3><p>駅名か列車番号（例 408）で検索し、列車を選ぶと次の停車駅や到着予想がわかります。「経路」で2駅間の運賃と時刻を比較できます。</p><h3>地図の精度について</h3><p>台鉄は時刻表と運行報告から駅間の位置を推定します。MRTの到着予報と高鉄の時刻表はGPS測位ではありません。再生時は現在の遅れを反映しません。</p>')

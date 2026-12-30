@@ -207,6 +207,8 @@ def main():
     assert len(rows)==len({row[0] for row in rows})==len(japan_collection.read('stock'))
     for lang in PATHS:
         prefix=page_path(lang)
+        live_map=(root/f'{prefix[1:]}live/index.html').read_text()
+        assert 'href="#about"' in live_map and live_map.count('id="about"')==1, (lang,'live help')
         for group in japan_collection.SHELVES:
             section=(root/f'{prefix[1:]}trains/japan/{group}/index.html').read_text()
             ids=re.findall(r'<article id="v(\d+)"',section)
