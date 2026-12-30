@@ -1,6 +1,12 @@
 // Shared between the browser and room. Metres in the car frame, with the
 // floor at y=0, the front at -Z, and positive yaw turning towards -X.
-const end = 9.2;
+// Z is continuous across both gangways. Keep the original coordinates and
+// unprefixed seat IDs in the dining car so parked trips can be restored.
+export const coachPitch = 20;
+export const trainEnd = coachPitch + 9.2;
+export const carNumber = z => z < -coachPitch / 2 ? 1 : z > coachPitch / 2 ? 3 : 2;
+export const seatId = (car, number) => car === 2 ? number : car + '-' + number;
+export const seatNumber = id => id.split('-').at(-1);
 const reach = 1.9;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const finite = (n, fallback = 0) => Number.isFinite(n) ? n : fallback;
@@ -50,11 +56,28 @@ function layout(sys) {
     }
   }
   return Object.freeze({ aisleX, seats: Object.freeze(seats), bands: Object.freeze(bands),
-    wall: high ? 1.32 : 1.085, end });
+    wall: high ? 1.32 : 1.085, end:9.2 });
 }
 
 const layouts = new Map(['tra', 'thsr', 'trtc'].map(sys => [sys, layout(sys)]));
 export const cabinLayout = sys => layouts.get(sys);
+
+const trains = new Map();
+for (const [sys, car] of layouts) {
+  const bands = [], seats = new Map();
+  for (const n of [1,2,3]) {
+    const offset = (n-2)*coachPitch;
+    for (const b of car.bands) bands.push({...b, lo:b.lo+offset, hi:b.hi+offset});
+    for (const s of car.seats) {
+      const id = seatId(n,s.id);
+      seats.set(id, Object.freeze({...s,id,z:s.z+offset,label:n+' 車 '+s.label}));
+    }
+    if (n < 3) bands.push({lo:offset+car.end, hi:offset+coachPitch-car.end,
+      left:car.aisleX-.375, right:car.aisleX+.375});
+  }
+  trains.set(sys,{...car,bands,byId:seats,seats:[...seats.values()]});
+}
+export const trainSeats = sys => trains.get(sys)?.seats || [];
 
 function legalX(car, x, z) {
   x = clamp(x, -car.wall, car.wall);
@@ -65,9 +88,9 @@ function legalX(car, x, z) {
 }
 
 export function stepWalk(sys, pose, input, dt) {
-  const car = cabinLayout(sys);
+  const car = trains.get(sys);
   const yaw = finite(input?.yaw, finite(pose?.yaw));
-  let z = clamp(finite(pose?.z), -end, end);
+  let z = clamp(finite(pose?.z), -trainEnd, trainEnd);
   let x = legalX(car, finite(pose?.x, car.aisleX), z);
   const forward = clamp(finite(input?.forward), -1, 1);
   const right = clamp(finite(input?.right), -1, 1);
@@ -82,11 +105,19 @@ export function stepWalk(sys, pose, input, dt) {
   const steps = Math.ceil(Math.hypot(dx, dz) / .04);
   for (let i = 0; i < steps; i++) {
     x = legalX(car, x + dx / steps, z);
-    let next = clamp(z + dz / steps, -end, end);
+    let next = clamp(z + dz / steps, -trainEnd, trainEnd);
     for (const b of car.bands) {
       if (x >= b.left && x <= b.right) continue;
-      if (z <= b.lo && next > b.lo) next = b.lo;
-      if (z >= b.hi && next < b.hi) next = b.hi;
+      if ((z <= b.lo && next > b.lo) || (z >= b.hi && next < b.hi)) {
+        // Guide a thumbstick running slightly off-centre into the next aisle.
+        // A deliberate sideways move still stops against the partition.
+        const edge=clamp(x,b.left,b.right);
+        if (Math.abs(dx)<.45*Math.abs(dz) && Math.abs(edge-x)<.36) {
+          x+=clamp(edge-x,-.036,.036);
+          if (x===edge) continue;
+        }
+        next=dz>0?b.lo:b.hi;
+      }
     }
     z = next;
   }
@@ -105,9 +136,9 @@ export function spawnAt(sys, index) {
   return { x, z, yaw: Math.PI };
 }
 
-function resolveSeat(sys, seat) {
+export function resolveSeat(sys, seat) {
   const id = typeof seat === 'string' ? seat : seat?.id;
-  return cabinLayout(sys)?.seats.find(s => s.id === id);
+  return trains.get(sys)?.byId.get(id);
 }
 
 export function standAt(sys, seat) {
@@ -125,7 +156,7 @@ export function canSit(sys, pose, seat) {
 export function nearSeat(sys, pose, side) {
   if (!Number.isFinite(pose?.x) || !Number.isFinite(pose?.z)) return null;
   let nearest = null, best = reach;
-  for (const s of cabinLayout(sys)?.seats || []) {
+  for (const s of trainSeats(sys)) {
     if (s.side !== side) continue;
     const distance = Math.hypot(s.x - pose.x, s.z - pose.z);
     if (distance <= best) { nearest = s; best = distance; }

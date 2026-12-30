@@ -1,7 +1,8 @@
 // The shift runs on the server. All meshes here use the same coach coordinates
 // as the seats and avatars, except the small first-person view of a held item.
 import * as T from 'three';
-import { fittings, texture } from './carriage.mjs?v=2026123002';
+import { fittings, texture } from './carriage.mjs?v=2026123101';
+import { carNumber, seatNumber } from './walk.mjs';
 import { disposeTree } from './corridor.mjs';
 
 const pi=Math.PI, brass=0xf3bc66, cream=0xfff1ca, ink=0x253446, jade=0x14685f;
@@ -188,7 +189,7 @@ function seatPin(parent){
     const key=id+':'+close;
     if(pin.name!==key){
       pin.name=key;
-      pin.userData=hit('deliver','送到 '+id+' 座');
+      pin.userData=hit('deliver','送到 '+carNumber(z)+' 車 '+seatNumber(id)+' 座');
       const c=map.image.getContext('2d');
       c.clearRect(0,0,384,224);
       c.fillStyle=close?'#0d765b':'#9f3b21';c.strokeStyle='#fff6d9';c.lineWidth=10;
@@ -199,7 +200,7 @@ function seatPin(parent){
       c.fillStyle='#fdf3cf';c.fillRect(26,62,84,13);c.fillRect(60,62,16,56);
       c.fillStyle='#b52820';c.fillRect(64,62,8,56);
       c.fillStyle='#fff9ed';c.textAlign='center';c.font='bold 118px sans-serif';
-      c.fillText(id,234,131,222);
+      c.fillText(seatNumber(id),234,131,222);
       map.needsUpdate=true;
     }
     const dist=Math.hypot(camera.position.x-x,camera.position.z-z);
@@ -327,7 +328,9 @@ function setup(group){
         const k=Math.min(1,camera.aspect*(meal?1:1.24));
         const half=.149*Math.tan(camera.fov*pi/360);
         node.scale.setScalar((meal?.31:.215)*k);
-        node.position.set(meal?0:Math.min(.069,.05*camera.aspect),-half*.7-(meal?.011:.046)*k,-.149)
+        // Keep a held item above the thumb controls and trip bar on phones.
+        const lift=camera.aspect<.82?.36:camera.aspect>1.9?.44:.63;
+        node.position.set(meal?0:Math.min(.069,.05*camera.aspect),-half*lift-(meal?.011:.046)*k,-.149)
           .applyQuaternion(camera.quaternion).add(camera.position);
         node.quaternion.copy(camera.quaternion);
         model.rotation.set(meal?.26:0,meal?-.07:-.39,meal?-.02:-.08);

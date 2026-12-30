@@ -4,7 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1016">
-<meta name="robots" content="noindex">
+<meta name="description" content="和朋友搭上同一班列車，在三節車廂裡送鐵路便當、滅火、接手駕駛。選台鐵、高鐵或台北捷運，手機、電腦都能直接玩。">
+<!--PUBLIC-->
+<link rel="canonical" href="https://train.sectools.tw/live/play/">
+<meta property="og:title" content="列車大亂鬥｜多人便當快送">
+<meta property="og:description" content="在終點前把便當送到三節車廂，急煞時記得扶穩！">
+<meta property="og:image" content="https://train.sectools.tw/og/play.jpg">
+<meta property="og:url" content="https://train.sectools.tw/live/play/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/live/play/">
+<link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/live/play/">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"VideoGame","name":"列車大亂鬥","url":"https://train.sectools.tw/live/play/","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"MultiPlayer","isAccessibleForFree":true,"image":"https://train.sectools.tw/og/play.jpg"}]}</script>
+<!--/PUBLIC-->
 <title>列車大亂鬥｜列車駕駛模擬器 | SecTools.tw</title>
 <script>
   // Match the theme used on the train home page and /live before first paint.
@@ -16,9 +28,9 @@
   })();
 </script>
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="./style.css?v=2026123003">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module" src="./app.mjs?v=2026123003"></script>
+<link rel="stylesheet" href="./style.css?v=2026123101">
+<script type="importmap">{"imports":{"three":"./vendor/three-0.160.0.module.min.js","./walk.mjs":"./walk.mjs?v=2026123101","./interactions.mjs":"./interactions.mjs?v=2026123101"}}</script>
+<script type="module" src="./app.mjs?v=2026123101"></script>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -31,7 +43,11 @@
   <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="lunch" viewBox="0 0 24 24"><path d="M3 10h18v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 14h18M9 10v11M3 6l18-3M3 7h18"/></symbol>
   <symbol id="stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.5"/></symbol>
+  <symbol id="rise" viewBox="0 0 24 24"><path d="M12 17V4M5 11l7-7 7 7M5 20h14"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V4h6v3M3 12h18m-9-1v3"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
 </defs></svg>
+<button type="button" id="sheetShade" aria-label="收起列車面板" hidden></button>
 <header>
   <a class="brand" href="/"><img src="/icons/icon.svg" width="32" height="32" alt="回列車駕駛模擬器首頁"></a>
   <h1>列車大亂鬥</h1>
@@ -43,6 +59,7 @@
     <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/></svg>
   </button>
   <a class="real" href="/live/"><svg aria-hidden="true"><use href="#rail"/></svg><span>即時動態</span></a>
+  <button id="closeSheet" aria-label="關閉列車面板"><svg><use href="#close"/></svg></button>
 </header>
 <main>
   <section id="map" aria-label="第一人稱列車視角與台灣鐵道路網">
@@ -61,7 +78,8 @@
       <button data-view="walk" aria-pressed="false">進車廂走動</button>
       <button data-view="left" aria-pressed="false" hidden>坐左側</button>
       <button data-view="right" aria-pressed="false" hidden>坐右側</button>
-      <button data-view="map" aria-pressed="false" title="按 M 開關地圖">台灣地圖</button>
+      <button id="sitHere" type="button" hidden>坐下</button>
+      <button data-view="map" aria-pressed="false" title="按 M 開關地圖">地圖</button>
     </div>
     <div id="lookHint">準備車廂…</div>
     <div id="mission" hidden>
@@ -70,7 +88,7 @@
         <b id="quota"></b><span id="points"></span>
       </button>
       <button id="emergency" title="緊急煞車或恢復行駛（B）"><svg><use href="#stop"/></svg><span id="stopLabel">急煞</span></button>
-      <div id="objective"></div>
+      <div id="guide"><span id="coachNo"></span><span id="formation" aria-hidden="true"><b>1</b><b>2</b><b>3</b></span><span id="objective"></span></div>
       <div id="work">
         <button id="mainAction" title="互動（X）"></button>
         <button id="throwHeld" title="丟出去（F）" hidden>丟出</button>
@@ -87,13 +105,13 @@
         <button id="turn" title="轉身">轉身</button>
         <button id="dance" title="G">跳舞</button>
         <button id="brace" data-task="brace" title="蹲下扶穩（C）" aria-pressed="false">扶穩</button>
-        <button id="jump" title="空白鍵">跳</button>
+        <button id="jump" title="空白鍵" aria-label="跳躍"><svg aria-hidden="true"><use href="#rise"/></svg><span>跳</span></button>
       </div>
       <div id="keys">WASD 走動　拖曳轉頭　X 拿取或送餐　F 丟出　C 扶穩</div>
     </div>
     <button id="rally" hidden></button>
     <div id="hands">
-      <button id="toolsButton" aria-expanded="false" aria-controls="toolbox">道具箱</button>
+      <button id="toolsButton" aria-expanded="false" aria-controls="toolbox" aria-label="道具箱"><svg aria-hidden="true"><use href="#bag"/></svg><span>道具箱</span></button>
       <button id="toss" title="丟到走道，或按 F">丟球</button>
     </div>
     <aside id="toolbox" aria-label="車內道具" hidden>
@@ -109,6 +127,13 @@
       <small>要送餐，請拿餐車上的便當。點玩家可以推人，點玩具可以踢回去。</small>
     </aside>
     <div id="notice" role="status" hidden></div>
+    <div id="dock">
+      <button id="routeToggle" type="button" aria-controls="panel" aria-expanded="false">
+        <svg><use href="#rail"/></svg><span><strong id="dockTrip"></strong><small id="dockInfo"></small></span>
+        <svg><use href="#chevron"/></svg>
+      </button>
+      <button id="quickPlay" type="button" disabled>發車接單</button>
+    </div>
     <aside id="pick" hidden>
       <div class="row"><b id="pickTitle"></b><button class="icon" id="hidePick" aria-label="關閉"><svg><use href="#close"/></svg></button></div>
       <div class="row" id="pickActions"></div>
@@ -117,6 +142,7 @@
   </section>
   <section id="panel" aria-label="多人列車">
     <div id="offline" role="status" hidden></div>
+    <button id="retryView" hidden>重新載入 3D 車廂</button>
     <div id="setup">
       <div class="row">
         <h2>開一班車</h2><button class="text" id="helpBtn">玩法說明</button>
@@ -174,9 +200,12 @@
   </section>
   <div id="how">
     <p>全台玩家共用一張地圖。發車後列車自動巡航，朋友隨時能上車。駕駛座空著時，任何人都能接手。</p>
+    <p><b>穿越三節車廂</b>　從 2 車餐車出發，面向車頭往 1 車，轉身往 3 車。沿走道直走，車門會自動打開。上方亮色是你的位置，綠點代表同伴。</p>
     <p><b>送便當</b>　點餐車上的便當，走到標示的座位送餐。朝目標丟進去另加 30 分。尖峰時段每份 160 分，普通每份 100 分。</p>
     <p><b>製造混亂</b>　推餐車、丟行李、點隊友推人。急煞前記得鎖輪、蹲下扶穩。冒煙時拿紅色滅火器靠近噴灑。</p>
-    <p>拖曳環顧，搖桿或 WASD 移動，Shift 跑步。X 拿取／送餐、F 丟、Z 放下、P 推車、L 鎖輪、C 扶穩、B 急煞、V 換視角、E 坐下。</p>
+    <p><b>手機操作</b>　左下搖桿推到底就能跑，拖曳畫面轉頭。點底部站名選班次，點左上角的便當看任務。</p>
+    <p><b>鍵盤操作</b>　WASD 移動，Shift 跑步。X 拿取／送餐、F 丟、Z 放下、P 推車、L 鎖輪、C 扶穩、B 急煞、V 換視角、E 坐下。</p>
+    <p><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">SecTools.tw</a></p>
   </div>
   <button class="primary" id="again" hidden>再接一批</button>
   <button id="backToGame">回車廂</button>

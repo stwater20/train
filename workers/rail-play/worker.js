@@ -15,6 +15,10 @@ function attachment(player,seen) {
 export default {
   fetch(request, env) {
     const url = new URL(request.url);
+    const room=()=>env.WORLD.get(env.WORLD.idFromName('taiwan'), {locationHint: 'apac'});
+    // Read-only arrivals board. Viewing a home or map page must never
+    // allocate a player, consume a seat, or receive passenger identifiers.
+    if (url.pathname === '/status' && request.method === 'GET') return room().fetch(request);
     if (url.pathname !== '/ws') return new Response('Not found', {status: 404});
     if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
       return new Response('WebSocket required', {status: 426});
@@ -23,7 +27,7 @@ export default {
       /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
     if (origin !== 'https://train.sectools.tw' && !local) return new Response('Forbidden', {status: 403});
     // URL parameters never select a different world.
-    return env.WORLD.get(env.WORLD.idFromName('taiwan'), {locationHint: 'apac'}).fetch(request);
+    return room().fetch(request);
   }
 };
 
@@ -64,8 +68,18 @@ export class RailWorld {
     this.schedule();
   }
 
-  fetch() {
+  fetch(request) {
     this.prune();
+    if (new URL(request.url).pathname === '/status') {
+      let available=0;
+      for (const {driver} of this.world.cars.values()) {
+        if (driver?.train && !driver.train.arrived) available++;
+      }
+      return Response.json({online:this.clients.size, available, full:this.clients.size>=128},{
+        headers:{'Access-Control-Allow-Origin':'https://train.sectools.tw',
+          'Cache-Control':'public, max-age=5'}
+      });
+    }
     if (this.clients.size >= 128) return new Response('線上人數已滿', {status: 503});
     const [client, ws] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(ws);

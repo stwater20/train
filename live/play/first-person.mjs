@@ -1,13 +1,14 @@
 import * as T from 'three';
-import { createCockpit } from './cockpit.mjs';
-import { createCarriage } from './carriage.mjs?v=2026123002';
+import { createCockpit } from './cockpit.mjs?v=2026123101';
+import { createCarriage } from './carriage.mjs?v=2026123101';
 import { createCorridor, disposeTree } from './corridor.mjs';
 import { createPassingTrain } from './passing.mjs';
 import { positionAt } from './line.mjs';
 import { createToys } from './toys.mjs';
 import { lifetime } from './interactions.mjs';
-import { peopleInCoach } from './travellers.mjs?v=2026123002';
-import { createShiftProps } from './shift-props.mjs?v=2026123002';
+import { peopleInCoach } from './travellers.mjs?v=2026123101';
+import { createShiftProps } from './shift-props.mjs?v=2026123101';
+import { coachPitch } from './walk.mjs';
 
 const clamp=(lo,hi,v)=>Math.max(lo,Math.min(hi,v));
 
@@ -70,19 +71,24 @@ export function buildView(scene,net,trip,asset,refresh){
     }
     if(coach)coach.group.visible=!driving;
     cab.group.visible=driving;
-    const {x,z,yaw}=line.pose(driving?d:d-16,driving?-.38:0);
-    const sway=Math.min(1,t.speed/90);
-    interior.position.set(x,(driving?2.73:1.23)+.006*sway*Math.sin(d*.32),z);
-    interior.rotation.y=yaw;
+    // Follow the rail tangent under the passenger. Pivot around the eye so
+    // the floor, avatars and tray stay together as the train rounds a bend.
     const pose=driving?{x:0,y:0,z:0,yaw:0,pitch:-.055,fov:62}
       :(mode==='walk'||mode==='sit')&&t.self?travellers.pose(t.self,now):coach.pose(mode);
+    const pivot=t.self&&!driving?pose.z:0;
+    const {x,z,yaw}=line.pose(driving?d:d-16-coachPitch-pivot,driving?-.38:0);
+    const sway=Math.min(1,t.speed/90);
+    interior.position.set(x-pivot*Math.sin(yaw),(driving?2.73:1.23)+.006*sway*Math.sin(d*.32),z-pivot*Math.cos(yaw));
+    interior.rotation.y=yaw;
     if(mode!==view||aspect!==w/h){
       aspect=w/h;view=mode;
-      camera.aspect=aspect;camera.fov=pose.fov;camera.updateProjectionMatrix();
+      camera.aspect=aspect;
+      camera.fov=mode==='walk'?clamp(54,76,pose.fov-24*(aspect-1.6)):pose.fov;
+      camera.updateProjectionMatrix();
       if(driving)cab.resize?.(aspect);
     }
     toys.group.visible=!driving;
-    animating=driving?cab.update(t,dt):coach.update(t.props||{light:true},dt);
+    animating=driving?cab.update(t,dt):coach.update(t.props||{light:true},dt,pose.z);
     if(travellers.update(t,!driving,dt,now))animating=true;
     if(!driving&&(now<t.self?.walkUntil||now<t.self?.until))animating=true;
     if(!driving){
@@ -106,6 +112,7 @@ export function buildView(scene,net,trip,asset,refresh){
       if(obj.isMesh&&obj.userData.action)candidates.push(obj);
     });
     ray.setFromCamera({x,y},camera);
+    ray.far=view==='walk'||view==='sit'?4.5:Infinity;
     const hit=ray.intersectObjects(candidates,false)[0];
     if(['kick','shift','shove'].includes(hit?.object.userData.action)||view!=='walk')return hit?.object.userData;
     const chair=travellers.chairAt(ray.ray);
@@ -116,13 +123,15 @@ export function buildView(scene,net,trip,asset,refresh){
 }
 
 // One renderer per tab, reused on route changes. No simulation runs here.
-export function createView(canvas,net,asset,onError,onTouch,onRotate){
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
+  const touch=matchMedia('(pointer:coarse)').matches;
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:touch?'default':'high-performance'});
   renderer.outputColorSpace=T.SRGBColorSpace;
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let scene,model,routeKey,t,others=[],mode='cab',visible=false,look=0,tilt=0,drag,frame,broken=false,previous=0;
+  let lost=false,timeout,scale=touch?1.4:1.6,slow=0;
   function wake(){
-    if(!frame&&visible&&!broken&&!document.hidden)frame=requestAnimationFrame(paint);
+    if(!frame&&visible&&!lost&&!broken&&!document.hidden)frame=requestAnimationFrame(paint);
   }
   function fail(err){
     broken=true;
@@ -130,7 +139,7 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate){
   }
   function paint(now){
     frame=0;
-    if(!t||!visible||document.hidden||broken)return;
+    if(!t||!visible||document.hidden||broken||lost)return;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     try{
@@ -141,7 +150,7 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate){
         model=buildView(scene,net,t,asset,wake);
         routeKey=key;
       }
-      const dpr=Math.min(1.6,window.devicePixelRatio||1,Math.sqrt(2200000/(w*h)));
+      const dpr=Math.min(scale,window.devicePixelRatio||1,Math.sqrt((touch?1050000:2200000)/(w*h)));
       const px=Math.floor(w*dpr),py=Math.floor(h*dpr);
       if(canvas.width!==px||canvas.height!==py)renderer.setSize(px,py,false);
       const s=positionAt(t,now);
@@ -150,6 +159,9 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate){
       if(!(moving||model.animating)||now-previous>=(reduce?40:15)||drag){
         const cam=model.place(t,s,mode,w,h,look,tilt,others,now);
         renderer.render(scene,cam);
+        if(touch&&moving&&now-previous>45&&now-previous<300){
+          if(++slow>22){scale=Math.max(1,scale-.2);slow=0;}
+        }else slow=Math.max(0,slow-1);
         previous=now;
       }
       if(moving||model.animating)wake();
@@ -201,7 +213,16 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate){
   });
   canvas.addEventListener('lostpointercapture',()=>drag=null);
   canvas.addEventListener('dblclick',e=>{if(!target(e).hit)reset();});
-  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();fail(new Error('WebGL context lost'));});
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();lost=true;drag=null;
+    scale=1;notice('正在恢復 3D 畫面…');
+    clearTimeout(timeout);
+    timeout=setTimeout(()=>fail(new Error('WebGL restore timeout')),10000);
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{
+    clearTimeout(timeout);lost=false;
+    if(!broken){notice('3D 畫面已恢復');wake();}
+  });
   new ResizeObserver(wake).observe(canvas);
   document.addEventListener('visibilitychange',wake);
   return {

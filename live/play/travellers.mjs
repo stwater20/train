@@ -1,12 +1,12 @@
 import * as T from 'three';
 import { createAvatar } from './avatars.mjs?v=2026123002';
-import { bodyMotion } from './motion.mjs?v=2026123002';
+import { bodyMotion } from './motion.mjs?v=2026123101';
 import { disposeTree } from './corridor.mjs';
-import { cabinLayout, canSit, seatEye } from './walk.mjs';
+import { trainSeats, canSit, seatEye } from './walk.mjs';
 
 // One local eye. Only other occupants have visible bodies in this view.
 export function peopleInCoach(parent,sys){
-  const live=new Map(),chairs=cabinLayout(sys).seats;
+  const live=new Map(),chairs=trainSeats(sys);
   const floors=new T.Vector3(),direction=new T.Vector3(),worldToCoach=new T.Matrix4();
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let current,eye,eyeMoving=false;

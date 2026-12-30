@@ -1,6 +1,7 @@
 import * as T from 'three';
-import { buildStandardCoach } from '../../js/standard-coach.js';
-import { buildCabinItems } from './cabin-items.mjs';
+import { buildStandardCoach } from '../../js/standard-coach.js?v=2026123101';
+import { buildCabinItems } from './cabin-items.mjs?v=2026123101';
+import { cabinLayout, coachPitch } from './walk.mjs';
 
 // The original coach paints its upholstery in sRGB and uses the r149 name
 // for the texture property. Adapt that single texture locally for r160.
@@ -255,10 +256,10 @@ function metroCar({ box, pad, tube, shape }, span) {
   return { aisleX: 0, panes };
 }
 
-function cabinEnds(group, parts, width, aisleX, sys) {
-  const { box, pad } = parts;
-  const accent = sys === 'thsr' ? 0xe78341 : sys === 'tra' ? 0x345e82 : 0x30759a;
-  const wall = sys === 'thsr' ? 0xe6dfd2 : 0xe0e6e6;
+// The ceiling, seats and side walls are reusable. End caps, signs and
+// bellows stay fixed in train coordinates even when a saloon is culled.
+function ceiling(parts, width, wall) {
+  const {box}=parts;
   box(wall, 0, 2.444, 0, width, .124, 19.24);
   for (const side of [-1, 1]) {
     const edge = side * (width / 2 - .29);
@@ -269,31 +270,109 @@ function cabinEnds(group, parts, width, aisleX, sys) {
       if (side === 1) box(0xb9c3c6, 0, 2.376, 1.24 * i, 1.17, .012, .012);
       box(0xb4bec0, side * .709, 2.276, 1.24 * i, .217, .019, .024);
     }
-    const end = side * 9.56, face = end - side * .067;
-    box(wall, 0, 1.21, end, width, 2.42, .1);
-    box(0x566778, aisleX, 1.047, face, .986, 2.094, .059);
-    box(0xc2cfd1, aisleX, 1.035, face - side * .038, .926, 2.035, .042);
-    pad(0x263946, aisleX, 1.345, face - side * .065, .596, .895, .028);
-    pad(0x476374, aisleX, 1.345, face - side * .08, .541, .842, .024);
-    box(accent, aisleX, .769, face - side * .067, .92, .074, .014);
-    box(0x0a1926, aisleX, 2.21, face, 1.473, .253, .125);
   }
-  const map = texture(768, 112, c => {
-    c.fillStyle = '#0c1a26'; c.fillRect(0, 0, 768, 112);
-    c.fillStyle = '#ffbc4c'; c.font = 'bold 57px sans-serif';
-    c.fillText(sys === 'thsr' ? '台灣高鐵' : sys === 'tra' ? '臺灣鐵路' : '台北捷運', 20, 71);
-    c.fillStyle = '#c1f5e7'; c.font = 'bold 40px sans-serif';
-    c.fillText(sys === 'thsr' ? 'THSR    700T' : sys === 'tra' ? 'TRA    EMU3000' : 'TAIPEI   METRO', 375, 66);
-    c.fillStyle = '#6ae4ca'; c.fillRect(22, 93, 724, 4);
-  });
-  const boards = new T.InstancedMesh(new T.PlaneGeometry(1.41, .206),
-    new T.MeshBasicMaterial({ map, toneMapped: false, fog: false }), 2);
-  boards.setMatrixAt(0, new T.Matrix4().makeTranslation(aisleX, 2.21, -9.42));
-  boards.setMatrixAt(1, new T.Matrix4().makeRotationY(Math.PI).setPosition(aisleX, 2.21, 9.42));
-  group.add(boards);
 }
 
-export function createCarriage(sys) {
+const doorRange=3.45;
+function passages(group, sys, batch) {
+  const {aisleX:x}=cabinLayout(sys);
+  const half=sys==='thsr'?1.64:1.405;
+  const wall=sys==='thsr'?0xf1e7d4:0xe6ebe9;
+  const accents=[0x315675,0x146b64,0xab502c];
+  const parts=batch(group),{box,pad,tube}=parts;
+  const doors=[];
+  const plane=new T.PlaneGeometry(1,1);
+  function panel(map,z,y,w,h,side){
+    const screen=new T.Mesh(plane,new T.MeshBasicMaterial({map,toneMapped:false,fog:false}));
+    screen.position.set(x,y,z);screen.rotation.y=side<0?0:Math.PI;
+    screen.scale.set(w,h,1);group.add(screen);
+  }
+  for(const n of [1,2,3]){
+    const offset=(n-2)*coachPitch,accent=accents[n-1];
+    for(const side of [-1,1]){
+      const dest=n+side,open=dest>=1&&dest<=3;
+      const end=offset+side*9.56,face=end-side*.067;
+      // Stepped portal, warm coves and flush handrails.
+      for(const sign of [-1,1]){
+        const jamb=x+sign*.59,edge=sign*half,w=Math.abs(edge-jamb);
+        box(wall,(edge+jamb)/2,1.19,end,w,2.38,.12);
+        box(accent,(edge+jamb)/2,.83,face,w,.092,.02);
+        box(0x384e59,jamb,1.04,end,.09,2.08,.18);
+        box(0xb5c6c7,jamb+sign*.04,1.04,face,.062,2.08,.09);
+        box(0xffd997,jamb-sign*.025,1.05,face-side*.035,.014,2.04,.012);
+        tube(0xd4aa62,jamb+sign*.14,1.12,face-side*.091,.021,1.18);
+        for(const y of [.54,1.7])tube(0x758995,jamb+sign*.14,y,face-side*.048,.031,.105,Math.PI/2);
+        box(accent,sign*.575,2.358,offset,.043,.022,18.95);
+      }
+      box(wall,x,2.236,end,1.22,.38,.12);
+      pad(0x142834,x,2.214,face,1.53,.29,.135);
+      const board=texture(768,128,c=>{
+        c.fillStyle='#112433';c.fillRect(0,0,768,128);
+        c.fillStyle='#ffc56a';c.font='bold 77px sans-serif';
+        c.fillText(n+' 車',28,91);c.fillRect(228,22,3,84);
+        c.fillStyle='#eefff6';c.font='bold 62px sans-serif';
+        c.fillText(open?'往 '+dest+' 車':side<0?'駕駛室':'列車尾端',278,87);
+        if(open){
+          c.fillStyle='#82ebce';
+          for(const x of [605,665]){
+            c.beginPath();c.moveTo(x,27);c.lineTo(x+41,64);c.lineTo(x,101);
+            c.lineTo(x+21,101);c.lineTo(x+62,64);c.lineTo(x+21,27);c.fill();
+          }
+        }
+      });
+      panel(board,face-side*.07,2.214,1.43,.239,side);
+      if(!open){
+        box(0x70858d,x,1.04,end,1.16,2.08,.073);
+        pad(0xd9e0de,x,1.03,face,1.035,2.03,.06);
+        pad(0x25384a,x,1.345,face-side*.042,.75,.89,.027);
+        pad(0x3c5965,x,1.345,face-side*.061,.681,.827,.017);
+        box(accent,x,.769,face-side*.034,1,.074,.015);
+        const plaque=texture(384,384,c=>{
+          c.fillStyle='#18313d';c.fillRect(0,0,384,384);
+          c.fillStyle='#fff0c7';c.font='bold 174px sans-serif';c.textAlign='center';
+          c.fillText('0'+n,192,212);c.font='bold 34px sans-serif';
+          c.fillText(side<0?'駕駛室  ·  CAB':'尾車  ·  END',192,285);
+        });
+        panel(plaque,face-side*.074,1.345,.63,.63,side);
+      }
+    }
+  }
+  for(const side of [-1,1]){
+    const z=side*coachPitch/2;
+    box(0x65717b,x,.001,z,1.18,.012,1.02);
+    box(0x4c6269,x,2.104,z,1.21,.122,.95);
+    for(let j=-5;j<=5;j++){
+      const at=z+j*.083;
+      box(0x36454c,x,.008,at,1.11,.004,.012);
+      box(0x304551,x,2.037,at,1.14,.045,.042);
+      for(const s of [-1,1])box(0x2b4350,x+s*.556,1.01,at,.057,2.07,.045);
+    }
+    for(const s of [-1,1]){
+      box(0x56666a,x+s*.592,1.02,z,.043,2.04,1);
+      box(0xf9b345,x,.011,z+s*.518,1.12,.009,.048);
+      const leaf=new T.Group(),p=batch(leaf);
+      p.box(0x8a9fa3,0,1.03,0,.56,2.06,.035);
+      p.pad(0xdddfd8,0,1.03,0,.52,2.02,.051);
+      p.pad(0x213744,0,1.37,0,.394,.886,.073);
+      p.pad(0x395562,0,1.37,0,.348,.837,.076);
+      p.box(0xd79744,0,.795,0,.523,.065,.06);
+      p.box(0x283f4e,-s*.269,1.03,0,.02,2.06,.061);
+      p.finish();group.add(leaf);leaf.name='gangway-'+side+'-'+s;
+      doors.push({leaf,s,z});
+    }
+  }
+  parts.finish();
+  // Leave the second saloon unloaded at spawn. Doors are fully open 1.7 m
+  // before crossing, even if a delayed frame skips part of the approach.
+  return eye=>{
+    for(const {leaf,s,z} of doors){
+      const fraction=T.MathUtils.smoothstep(doorRange-Math.abs(eye-z),0,doorRange-1.7);
+      leaf.position.set(x+s*(.28+.58*fraction),0,z);
+    }
+  };
+}
+
+function saloon(sys) {
   const high = sys === 'thsr', metro = sys === 'trtc';
   const span = high ? 1.575 : 1.34, width = 2 * span + .115;
   const group = new T.Group();
@@ -301,11 +380,12 @@ export function createCarriage(sys) {
   const batch = fittings(), parts = batch(group);
   const layout = metro ? metroCar(parts, span) : buildStandardCoach({
     T: { ...T, CanvasTexture: UpholsteryTexture }, group, batch, ...parts,
+    strip: (color, x, y, w, h) => parts.box(color, x, y, 0, w, h, 19.2),
     steel: 0xb5c1c4, doors: [], THSR: high,
     TRAIN: { key: high ? 't700' : 'emu3000' },
   });
   const { aisleX, panes } = layout;
-  cabinEnds(group, parts, width, aisleX, sys);
+  ceiling(parts,width,high?0xf2e7d5:0xe8edec);
   floor(group, width, sys, aisleX);
   glazing(group, panes, span, metro);
   const shell = parts.finish();
@@ -320,8 +400,27 @@ export function createCarriage(sys) {
   group.traverse(obj => {
     if (!obj.isMesh) return;
     obj.material.fog = false;
+    // Dark teal woven upholstery for the bento service. Keep the simulator's
+    // original seat geometry and UVs, with a pair of gold selvedge stripes.
+    const fabric=obj.material.map;
+    if (fabric instanceof UpholsteryTexture && !fabric.userData.woven) {
+      const c=fabric.image.getContext('2d');
+      c.fillStyle=high?'#18456685':'#0e4b60bd';c.fillRect(0,0,256,512);
+      for(let j=0;j<512;j+=22)for(let i=0;i<256;i+=26){
+        const x=i+(j%44?12:0);
+        c.fillStyle=high?'#e9cc813d':'#91dfd24a';c.fillRect(x,j,9,3);c.fillRect(x+4,j+3,8,3);
+      }
+      for(const at of [30,224]){
+        c.fillStyle='#eabe73bf';c.fillRect(at,0,2,512);
+        c.fillStyle='#faf1c68a';c.fillRect(at+4,0,1,512);
+      }
+      fabric.userData.woven=true;
+    }
     // Establish bounds for the full row before clipSeats compacts instances.
-    if (obj.isInstancedMesh) obj.computeBoundingSphere();
+    if (obj.isInstancedMesh) {
+      obj.computeBoundingSphere();
+      obj.frustumCulled=true;
+    }
   });
   function pose(view) {
     if (view === 'aisle') return { x: aisleX, y: 1.57, z: 6.18, yaw: 0, pitch: -.128, fov: 70 };
@@ -335,4 +434,30 @@ export function createCarriage(sys) {
   }
   const update = buildCabinItems(group, { sys, span, aisleX, panes, batch, texture });
   return { group, pose, update };
+}
+
+// At most one connecting door can be open from this viewpoint. Reuse the
+// same outer saloon behind the two closed doors instead of drawing 240 seats.
+export function createCarriage(sys){
+  const group=new T.Group(),middle=saloon(sys);
+  const openDoors=passages(group,sys,fittings());
+  group.add(middle.group);
+  let outer;
+  function update(props,dt,eyeZ=0){
+    openDoors(eyeZ);
+    const distance=Math.abs(eyeZ);
+    middle.group.visible=distance<coachPitch/2+doorRange;
+    if(!outer&&distance>coachPitch/2-doorRange){
+      outer=saloon(sys);
+      group.add(outer.group);
+    }
+    let active=middle.update(props,dt);
+    if(outer){
+      outer.group.position.z=eyeZ<0?-coachPitch:coachPitch;
+      outer.group.visible=distance>coachPitch/2-doorRange;
+      active=outer.update(props,dt)||active;
+    }
+    return active;
+  }
+  return {group,pose:middle.pose,update};
 }

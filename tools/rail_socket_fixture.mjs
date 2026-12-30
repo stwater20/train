@@ -100,6 +100,14 @@ async function bentoService(owner, guest) {
 export default {
   async test(ctrl, env) {
     const url = 'https://rail-play.sectools.tw/ws';
+    async function boardCount(online,available){
+      const res=await worker.fetch(new Request('https://rail-play.sectools.tw/status'),env);
+      const v=await res.json();
+      if(res.headers.get('Access-Control-Allow-Origin')!=='https://train.sectools.tw' ||
+         v.online!==online || v.available!==available || v.full || Object.keys(v).length!==3)
+        throw new Error('Incorrect public status: '+JSON.stringify(v));
+    }
+    await boardCount(0,0);
     const check = async (uri, origin, expected) => {
       const res = await worker.fetch(new Request(uri, {
         headers: origin ? {Origin: origin, Upgrade: 'websocket'} : {}
@@ -114,10 +122,12 @@ export default {
     // Even different URL parameters must lead to the same empty world.
     const a = await join(env, 'a'), b = await join(env, 'b');
     await a.waitFor(m => m.online === 2 && !m.trains.length);
+    await boardCount(2,0);
     b.send({type: 'ping'});
     await b.waitFor(m => m.type === 'pong');
     a.send({type: 'drive', sys: 'thsr', from: '0990', to: '1070'});
     const state = await b.waitFor(m => m.trains?.length);
+    await boardCount(2,1);
     if(state.trains[0].pace!==1)throw new Error('New train must start at 1×');
     b.send({type: 'board', id: state.trains[0].id});
     const aboard=await a.waitFor(m => m.trains?.[0]?.riders.length === 1);
@@ -166,6 +176,7 @@ export default {
     await bentoService(a,b);
     a.socket.close(1000, 'bye');
     await b.waitFor(m => m.online === 1 && !m.trains.length);
+    await boardCount(1,0);
     // A burst may straddle the fixed one-second rate window.
     for(let i=0;i<41;i++)b.send({type:'place',mode:'walk'});
     await b.waitFor(m=>m.type==='closed'&&m.code===1008);

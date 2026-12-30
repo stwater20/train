@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { alignment, positionAt } from '../live/play/line.mjs';
 import { createNetwork } from '../live/play/network.mjs';
+import { spawnAt } from '../live/play/walk.mjs';
 
 const net = JSON.parse(readFileSync(new URL('../live/net.json', import.meta.url), 'utf8'));
 const graph = createNetwork(net);
@@ -150,7 +151,7 @@ for (const [sys, from, to] of routes) {
       assert.ok(camera.matrixWorld.elements.every(Number.isFinite));
       assert.ok(camera.projectionMatrix.elements.every(Number.isFinite));
       const cab = mode === 'cab';
-      const track = pose(cab ? d : d - 16, cab ? -.38 : 0);
+      const track = pose(cab ? d : d - 36, cab ? -.38 : 0);
       near(camera.parent.position.x, track.x);
       near(camera.parent.position.z, track.z);
       const axis = new T.Vector3(0, 1, 0);
@@ -224,6 +225,19 @@ for (const [sys, from, to] of routes) {
       scene.updateMatrixWorld(true);
       assert.equal(view.pick(0,0)?.action,undefined);
       assert.equal(view.animating,false);
+      for(const side of [-1,1]){
+        train.self={...spawnAt(sys,0),mode:'walk',id:'local',yaw:side===1?Math.PI:0};
+        const door=scene.getObjectByName('gangway-'+side+'-1');
+        const x=train.self.x;
+        for(const z of [0,9,10,11,20]){
+          train.self.z=side*z;
+          view.place(train,0,'walk',390,844,0,0,[],2100+z*100);
+          scene.updateMatrixWorld(true);
+          near(door.position.x-x,z===0||z===20?.28:.86);
+          clearSight(camera);
+        }
+      }
+      delete train.self;
       resources.record();
       const before = place(119.95, 'cab').getWorldPosition(new T.Vector3());
       const after = place(120.05, 'cab').getWorldPosition(new T.Vector3());

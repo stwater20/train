@@ -83,9 +83,9 @@ for (const sys of systems) {
       assert.ok(stop.z > 6.4 && stop.z < 8.5, 'must stop behind the last row');
       const center = stepWalk(sys, stop, { right: -side }, Math.abs(stop.x - car.aisleX) / 1.9);
       near(center.x, car.aisleX);
-      const front = stepWalk(sys, center, { forward: 1, run: true }, 8);
-      near(front.z, -9.2);
-      near(stepWalk(sys, front, { forward: -1, run: true }, 8).z, 9.2);
+      const front = stepWalk(sys, center, { forward: 1, run: true }, 14);
+      near(front.z, -29.2);
+      near(stepWalk(sys, front, { forward: -1, run: true }, 19).z, 29.2);
     }
   });
 }

@@ -432,7 +432,8 @@ export function createCockpit(sys) {
     banks[1].position.x=gap;
     for(const [i,handle] of [brake,power].entries()){
       handle.unit.scale.setScalar(compact);
-      handle.unit.position.set((i?1:-1)*.538*compact,-.493-.155*compact,-.93);
+      const phone=aspect<.75;
+      handle.unit.position.set((i?1:-1)*(phone?.465:.538)*compact,(phone?-.432:-.493)-.155*compact,-.93);
     }
   }
   let phase=0, hue=0, press=0;

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World } from '../live/play/world.mjs';
-import { spawnAt, standAt, cabinLayout } from '../live/play/walk.mjs';
+import { spawnAt, standAt, cabinLayout, carNumber } from '../live/play/walk.mjs';
 import { createShift, advanceShift, actShift, leaveShift, shiftView } from '../live/play/shift.mjs';
 
 function game(sys = 'tra', risk = false) {
@@ -35,6 +35,7 @@ for (const sys of ['tra','thsr','trtc']) {
     const before = state();
     assert.equal(before.orders.length, before.risk ? 5 : 3);
     assert.equal(new Set(before.orders.map(o => o.id)).size, before.orders.length);
+    assert.deepEqual(new Set(before.orders.map(o=>carNumber(o.z))),new Set([1,2,3]));
     assert.ok(send(driver, 'restart'));
     for (const order of before.orders) {
       Object.assign(driver.pose, spawnAt(sys, 0));
@@ -63,6 +64,18 @@ for (const sys of ['tra','thsr','trtc']) {
     assert.ok(send(driver, 'restart'));
   });
 }
+
+test('a pushed trolley carries its whole stack into the rear car',()=>{
+  const {join,doIt,tick,state}=game();
+  const p=join();
+  p.pose.z=3.1;
+  p.pose.yaw=Math.PI;
+  doIt(p,'push');
+  for(let i=0;i<20;i++)tick(100);
+  const stack=state().items.filter(item=>item.kind==='cart'||item.kind==='bento');
+  assert.equal(stack.length,4);
+  assert.ok(stack.every(o=>carNumber(o.z)===3));
+});
 
 test('taking a lower bento immediately drops the box above onto the cart', () => {
   const {join, send, state} = game('tra', true);

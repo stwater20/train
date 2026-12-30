@@ -1,5 +1,5 @@
 // Prediction and server reconciliation share the same seat and wall constraints.
-import { cabinLayout, canSit, spawnAt, standAt, stepWalk } from './walk.mjs';
+import { trainSeats, resolveSeat, canSit, standAt, stepWalk } from './walk.mjs';
 
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
 
@@ -148,15 +148,15 @@ export function createMotion(send){
     if(mode===me.mode&&mode!=='sit')return;
     flush();
     if(online){send({type:'place',mode,seat:id});return;}
-    const chair=cabinLayout(sys).seats.find(s=>s.id===id);
+    const chair=resolveSeat(sys,id);
     if(mode==='sit'&&(!chair||!canSit(sys,me,chair)))return;
-    const pose=mode==='sit'?chair:me.mode==='sit'?standAt(sys,me.seat):spawnAt(sys,0);
+    const pose=mode==='sit'?chair:me.mode==='sit'?standAt(sys,me.seat):me;
     accept({...me,mode,seat:mode==='sit'?id:null,x:pose.x,z:pose.z,yaw:pose.yaw},0);
   }
   function nearby(side){
     const taken=new Set([...remotes.values()].map(p=>p.seat));
-    const dist=s=>Math.hypot(s.x-me.x,s.z-me.z)+(side&&!s.window?1:0);
-    return cabinLayout(sys).seats.filter(s=>(!side||s.side===side)&&!taken.has(s.id)&&canSit(sys,me,s))
+    const dist=s=>Math.hypot(s.x-me.x,s.z-me.z)+(s.window?0:1.2);
+    return trainSeats(sys).filter(s=>(!side||s.side===side)&&!taken.has(s.id)&&canSit(sys,me,s))
       .sort((a,b)=>dist(a)-dist(b))[0];
   }
   return {reset,advance,emote,rotate,flush,snapshot,accept,change,nearby,

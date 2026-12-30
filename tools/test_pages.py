@@ -101,24 +101,29 @@ def main():
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
         pages.update({f'/{lang}'+path:lang for path in localized})
+    pages['/live/play/']='zh'
+    def page_editions(path):
+        return {'zh-Hant':'','x-default':''} if path=='/live/play/' else editions
     sitemap = ElementTree.parse(root/'sitemap.xml')
     urls = [loc.text for loc in sitemap.findall('{*}url/{*}loc')]
     assert len(urls)==len(pages) and set(urls)=={SITE+path for path in pages}
     check_zh_sitemaps(root, sitemap, {
         'metro': guide, 'japan': set(japan.paths()) | {'/japan/guide/'}, 'routes': live_rt,
-        'live': live_st | live_ln | {'/live/', '/live/tra/', '/live/thsr/', '/live/bus/', '/live/freeway/'},
+        'live': live_st | live_ln | {'/live/', '/live/tra/', '/live/thsr/', '/live/bus/', '/live/freeway/', '/live/play/'},
     })
     for node in sitemap.findall('{*}url'):
         url=node.find('{*}loc').text
         key=re.sub('^/(en|ja)/','/',url[len(SITE):])
-        assert {n.get('hreflang'):n.get('href') for n in node.findall('{*}link')}=={hl:SITE+prefix+key for hl,prefix in editions.items()},url
+        assert {n.get('hreflang'):n.get('href') for n in node.findall('{*}link')}=={hl:SITE+prefix+key for hl,prefix in page_editions(key).items()},url
     titles, descriptions, links = set(), set(), {}
     drives = 0
     for path,lang in pages.items():
         html = (root/path.strip('/')/'index.html').read_text(encoding='utf-8')
         key=re.sub('^/(en|ja)/','/',path)
         assert f'<html lang="{("zh-Hant" if lang=="zh" else lang)}"' in html,path
-        for hl,prefix in editions.items():
+        if key in ('/', '/live/'):
+            assert html.count('href="/live/play/" hreflang="zh-Hant"')==1 and 'js/play-entry.js?' in html,path
+        for hl,prefix in page_editions(key).items():
             assert f'hreflang="{hl}" href="{SITE}{prefix}{key}"' in html, (path,hl)
         credit = brand("metro", key.strip("/")) if key in guide else brand("live") if key.startswith("/live/") else brand("guide", lang)
         assert credit in html and f'rel="canonical" href="{SITE}{path}"' in html, path
@@ -157,7 +162,7 @@ def main():
             if lang!='zh':
                 for url in re.findall('<(?:a|form) [^>]*(?:action|href)="(/[^"]*)"',html):
                     if urlparse(url).path.endswith('/'):
-                        assert url.startswith('/'+lang+'/'),(path,url)
+                        assert url.startswith('/'+lang+'/') or (key=='/live/' and url=='/live/play/'),(path,url)
         assert html.count('<h1')==1 and 'noindex' not in html, path
         assert html.count('rel="canonical"') == 1 and 'max-image-preview:large' in html, path
         assert f'property="og:url" content="{SITE}{path}"' in html and 'name="twitter:card"' in html, path

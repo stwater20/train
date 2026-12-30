@@ -4,6 +4,7 @@ import re
 from hashlib import md5
 from html import escape, unescape
 from pathlib import Path
+import play_entry
 
 DATA = Path(__file__).parent / 'data'
 LANG = {'zh':'zh-Hant', 'en':'en', 'ja':'ja'}
@@ -58,6 +59,10 @@ def chrome(html,lang,site,path):
         scope='metro' if path.startswith('/metro/') else 'extra' if path in ('/dispatch/','/thanks/') else 'rail'
         block+=f'<script defer src="{labels(lang,scope)}"></script>'
     block+=f'<script defer src="/js/locale.js?v={REV}"></script>'
+    if path=='/live/':
+        block+=play_entry.ASSETS
+        key='<details class="key"'
+        html=html.replace(key,play_entry.entry(lang)+'\n      '+key,1)
     anchor='<script defer' if '<script defer' in html else '</head>'
     html=html.replace(anchor,'<!--LOCALES-->'+block+'<!--/LOCALES-->\n'+anchor,1)
     if path=='/metro/drive/':

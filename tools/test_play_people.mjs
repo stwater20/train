@@ -132,6 +132,31 @@ for(const sys of ['tra','trtc','thsr'])test(sys+': exclusive seats, hibernation 
   a.reject(walk);
 });
 
+for(const sys of ['tra','thsr','trtc'])test(sys+': opposite gangways, seat IDs, late join and parked train recovery',t=>{
+  const {a,b,advance,world,join,id,restore}=setup(t,sys);
+  const sit=seat=>({type:'place',mode:'sit',seat});
+  a.reject(sit('1-9B'));
+  b.reject(sit('3-9B'));
+  for(let seq=1;seq<=67;seq++){
+    advance(100);
+    a.send({...movement,run:true,seq});
+    if(seq<=53)b.send({...movement,run:true,yaw:Math.PI,seq});
+  }
+  a.reject(sit('9B'));
+  a.send(sit('1-9B'));b.send(sit('3-9B'));
+  const poses=()=>[a,b].map(p=>world().players.get(p.id).pose.seat);
+  assert.deepEqual(poses(),['1-9B','3-9B']);
+  restore();
+  assert.deepEqual(poses(),['1-9B','3-9B']);
+  const late=join();
+  late.send({type:'board',id});
+  const people=late.last().trains.find(train=>train.id===id).people;
+  assert.deepEqual(people.map(p=>p.seat).filter(Boolean).sort(),poses());
+  a.send(walk);b.send(walk);
+  assert.ok(b.last().person.z>18);
+  assert.ok(world().players.get(a.id).pose.z< -18);
+});
+
 test('throw origin follows the actor, alternating kicks retain their relay',t=>{
   const {driver,a,b,advance,restore,id}=setup(t,'thsr');
   const seated=cabinLayout('thsr').seats.find(s=>canSit('thsr',spawnAt('thsr',1),s));

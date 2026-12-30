@@ -1,7 +1,7 @@
 // A delivery round lives on the train, never on a client. All distances use
 // carriage coordinates in metres. Only the train itself runs in accelerated
 // time: walking, falls, cart motion and the trajectory of a throw do not.
-import { cabinLayout, stepWalk } from './walk.mjs';
+import { cabinLayout, stepWalk, trainEnd, seatId, resolveSeat, coachPitch, carNumber, seatNumber } from './walk.mjs';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -39,7 +39,7 @@ function unstack(s, item) {
 }
 
 export function createShift(train, now, risk = false) {
-  const {aisleX, seats} = cabinLayout(train.sys);
+  const {aisleX} = cabinLayout(train.sys);
   const metro = train.sys === 'trtc';
   const count = risk === true ? 5 : 3;
   const number = (train.shift?.round || 0) + 1;
@@ -48,10 +48,10 @@ export function createShift(train, now, risk = false) {
   let seed = number;
   for (const c of train.id) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
   const odd = seed % 2;
-  const rows = metro ? [13,10,6-odd,3-odd,17+odd] : [12,9,6-odd,2+odd,15+odd];
-  const orders = rows.slice(0, count).map((row, i) => {
+  const rows = [[2,metro?13:12],[3,2+odd],[1,(metro?17:15)-odd],[1,7-odd],[3,10+odd]];
+  const orders = rows.slice(0, count).map(([car,row], i) => {
     const column = (metro ? 'AB' : 'BC')[i % 2];
-    const {id, x, z} = seats.find(seat => seat.id === row + column);
+    const {id, x, z} = resolveSeat(train.sys,seatId(car,row+column));
     return {id, x, z, done:false};
   });
   const cart = {...object('cart', aisleX, 4.6), locked:false};
@@ -66,7 +66,7 @@ export function createShift(train, now, risk = false) {
     delivered:0, falls:0, brakes:0, notice:'', noticeAt:0, finished:false, awards:[],
     active:false, time:now, start:now, speed:train.speed, offset:train.pos,
     brakeUntil:train.shift?.brakeUntil || 0, canResume:!!train.shift?.canResume,
-    nextSmoke:now + 18000 + seed % 12000, smokeZ:odd ? -3.8 : .5, leaders:{}
+    nextSmoke:now + 18000 + seed % 12000, smokeZ:(seed%3-1)*coachPitch+(odd?-3.8:.5), leaders:{}
   };
 }
 
@@ -98,7 +98,7 @@ function held(s, p) {
 function carry(item, pose) {
   item.x = pose.x - .42 * Math.sin(pose.yaw);
   item.y = pose.braced ? .75 : 1.10;
-  item.z = clamp(pose.z - .42 * Math.cos(pose.yaw), -9, 9);
+  item.z = clamp(pose.z - .42 * Math.cos(pose.yaw), .2-trainEnd, trainEnd-.2);
 }
 
 function release(s, p, item) {
@@ -125,7 +125,7 @@ function deliver(s, p, order, box, now, thrown = false) {
   const points = (s.risk ? 160 : 100) + (thrown ? 30 : 0);
   s.score += points;
   credit(s, p, 'delivery');
-  announce(s, p.name + (thrown ? ' 把便當投進 ' : ' 送到 ') + order.id + '！+' + points, now);
+  announce(s, p.name + (thrown ? ' 把便當投進 ' : ' 送到 ') + carNumber(order.z)+' 車 '+seatNumber(order.id) + '！+' + points, now);
   if (s.delivered === s.orders.length) finish(s, now);
 }
 
@@ -310,7 +310,7 @@ export function actShift(train, members, p, m, now) {
 function integrate(o, sys, dt, accel, lateral) {
   const cart = o.kind === 'cart';
   const x0 = cabinLayout(sys).aisleX;
-  const end = 9.2 - size[o.kind][0];
+  const end = trainEnd - size[o.kind][0];
   const half = sys === 'trtc' ? .46 : sys === 'thsr' ? .065 : .09;
   const drag = cart ? .95 : o.kind === 'bento' ? 3.8 : 2.1;
   const friction = v => Math.sign(v) * Math.max(0, Math.abs(v) - drag * dt);
@@ -419,7 +419,7 @@ export function advanceShift(train, members, now, curve = 0) {
     if (s.nextSmoke && (now >= s.nextSmoke || train.pos - s.offset >= .20 * (train.length - s.offset))) {
       s.smoke = {x:cabinLayout(train.sys).aisleX, z:s.smokeZ};
       s.nextSmoke = 0;
-      announce(s, '車廂冒煙了！拿紅色滅火器，靠近濃煙再噴。', now);
+      announce(s, carNumber(s.smoke.z)+' 車冒煙了！拿紅色滅火器，靠近濃煙再噴。', now);
     }
     const box = s.items.findLast(o => o.cart);
     if (box && !cart.locked && Math.abs(lateral) > (s.risk ? 2.1 : 3.1) &&

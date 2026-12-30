@@ -1,13 +1,14 @@
 // Use the same items, reach and collisions for the stationary practice coach.
 // A practice player has no socket and can never score on a public journey.
-import { createShift, advanceShift, actShift } from './shift.mjs?v=2026123002';
+import { createShift, advanceShift, actShift } from './shift.mjs?v=2026123101';
+import {carNumber,seatNumber} from './walk.mjs';
 
 const $=id=>document.getElementById(id);
 const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
 const names={bento:'便當',case:'行李箱',extinguisher:'滅火器'};
 const keys={x:'mainAction',z:'dropHeld',p:'pushCart',l:'lockCart',c:'brace',b:'emergency',j:'shove'};
 
-export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop}){
+export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,turn}){
   let recoveryAt=0,recoveryTimer;
   let selected=false,practice,actor,frame,source,messageAt,round,summary,latest,buttonAction;
   const report=$('brief');
@@ -63,7 +64,7 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop})
     if(s){
       label('total',s.score+' 分');
       label('totals','送達 '+s.delivered+' / '+s.orders.length+'　急煞 '+s.brakes+'　跌倒 '+s.falls);
-      label('checks',s.orders.map(o=>(o.done?'✓ ':'○ ')+o.id).join('　'));
+      label('checks',s.orders.map(o=>(o.done?'✓ ':'○ ')+carNumber(o.z)+' 車 '+seatNumber(o.id)).join('　'));
       const awards=$('awards');
       awards.replaceChildren();
       for(const a of s.awards){
@@ -87,6 +88,11 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop})
   $('mainAction').onclick=()=>{
     if(buttonAction==='report')return openReport();
     if(motion.self.mode!=='walk'){walk();return;}
+    if(buttonAction?.[0]==='face'){
+      turn(buttonAction[1]-motion.self.yaw);
+      notice('朝前走 '+buttonAction[2]+' 公尺，靠近後再互動');
+      return;
+    }
     if(buttonAction)action(...buttonAction);
   };
   $('throwHeld').onclick=()=>action('throw');
@@ -125,6 +131,13 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop})
     }else if(report.open)reportView();
     if(!active)return;
     const cart=s.items[0],held=s.items.find(i=>i.held===p.id);
+    const here=carNumber(p.z);
+    label('coachNo',p.mode==='cab'?'駕駛室':here+' 車');
+    for(const [i,car] of [...$('formation').children].entries()){
+      const number=i+1;
+      car.classList.toggle('here',p.mode!=='cab'&&here===number);
+      car.classList.toggle('occupied',motion.others.some(o=>o.mode!=='cab'&&carNumber(o.z)===number));
+    }
     const onFoot=p.mode==='walk',down=p.downUntil>performance.now();
     if(down&&p.downUntil!==recoveryAt){
       recoveryAt=p.downUntil;
@@ -140,9 +153,9 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop})
     const nearby=near(loose.filter(o=>dist(o)<=2));
     const goal=held?.kind==='bento'?order:
       held?.kind==='extinguisher'?s.smoke:s.smoke&&extinguisher?extinguisher:meal;
+    const forward=goal=>(p.z-goal.z)*Math.cos(p.yaw)+(p.x-goal.x)*Math.sin(p.yaw);
     const heading=goal=>{
-      const dx=goal.x-p.x,dz=goal.z-p.z;
-      const ahead=-dz*Math.cos(p.yaw)-dx*Math.sin(p.yaw);
+      const ahead=forward(goal);
       return (ahead<-.25?'身後 ':ahead>.25?'前方 ':'旁邊 ')+dist(goal).toFixed(1)+' m';
     };
     label('quota',(!trip?'試玩 · ':'')+s.delivered+' / '+s.orders.length);
@@ -165,6 +178,11 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop})
     $('throwHeld').hidden=!onFoot||!held;
     $('dropHeld').hidden=!onFoot||!held||(held.kind==='case'&&!s.finished);
     const set=(caption,...args)=>{label('mainAction',caption);buttonAction=args;};
+    // Point down the aisle, not into the seat. Reuse the action key so the
+    // player can get back to the cart without horizontal swipes on a phone.
+    const faceAway=(target,reach)=>dist(target)>reach&&forward(target)<dist(target)*.45;
+    const face=(title,target)=>set((forward(target)<dist(target)*.45?'轉向':'找')+title,
+      'face',target.z>p.z?Math.PI:0,Math.max(1,Math.round(Math.abs(target.z-p.z))));
     let hint;
     if(s.finished&&!held){
       hint='本輪結算 · '+s.score+' 分';
@@ -173,22 +191,25 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop})
       hint=s.smoke?'車廂冒煙了！':'還有 '+(s.orders.length-s.delivered)+' 份便當';
       set(p.mode==='sit'?'起身':'進車廂');
     }else if(held?.kind==='bento'&&order){
-      hint=order.id+' 座　'+heading(order);
-      set('送到 '+order.id,'deliver',order.id);
+      hint=carNumber(order.z)+' 車 '+seatNumber(order.id)+' 座　'+heading(order);
+      if(faceAway(order,1.35))face('座位',order);
+      else set('送到 '+seatNumber(order.id),'deliver',order.id);
     }else if(held?.kind==='extinguisher'){
-      hint=s.smoke?'冒煙處　'+heading(s.smoke):'對準走道噴灑';
-      set('噴灑','spray');
+      hint=s.smoke?carNumber(s.smoke.z)+' 車冒煙　'+heading(s.smoke):'對準走道噴灑';
+      if(s.smoke&&faceAway(s.smoke,3.2))face('濃煙',s.smoke);
+      else set('噴灑','spray');
     }else if(held){
       hint='拿著'+names[held.kind];
       set('放下','drop');
     }else{
       const pick=goal&&dist(goal)<=2?goal:nearby||goal;
-      hint=s.smoke?(extinguisher?'滅火器　'+heading(extinguisher):'冒煙處　'+heading(s.smoke)):
-        meal?'便當　'+heading(meal):'隊友正在送餐';
-      if(pick)set('拿'+names[pick.kind],'take',pick.id);
+      hint=s.smoke?(extinguisher?carNumber(extinguisher.z)+' 車滅火器　'+heading(extinguisher):carNumber(s.smoke.z)+' 車冒煙　'+heading(s.smoke)):
+        meal?(here===carNumber(meal.z)?'':carNumber(meal.z)+' 車')+'便當　'+heading(meal):'隊友正在送餐';
+      if(pick&&dist(pick)>2)face(names[pick.kind],pick);
+      else if(pick)set('拿'+names[pick.kind],'take',pick.id);
       else set(p.braced?'放手':'扶穩','brace');
     }
-    if(trip&&!s.finished&&s.smoke&&held?.kind!=='extinguisher'&&onFoot)hint='冒煙！'+hint;
+    if(trip&&!s.finished&&s.smoke&&held?.kind!=='extinguisher'&&onFoot&&extinguisher&&!held)hint=carNumber(s.smoke.z)+' 車冒煙！'+hint;
     label('objective',hint);
     $('objective').classList.toggle('urgent',!!s.smoke&&!s.finished);
   }

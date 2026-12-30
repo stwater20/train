@@ -1,5 +1,6 @@
 // Only state changes cross the socket. Toys replay from the same timestamps
 // on every client, including when a passenger boards in the middle of a throw.
+import { trainEnd } from './walk.mjs';
 export const toggles = ['light','disco','wiper','shadeL','shadeR','tray'];
 export const toys = ['ball','duck','box'];
 export const lifetime = 8000;
@@ -11,8 +12,9 @@ export function emptyCabin(){
 // Launch from the player's hand. Keep the rebound on the aisle side of
 // seat backs, and turn it back towards the other players near the end doors.
 function destination(pose,z){
-  const sign=z>7.6?-1:z< -7.6?1:Math.cos(pose.yaw)>0?-1:1;
-  return Math.round(Math.max(-8.5,Math.min(8.5,z+sign*3.1))*1000);
+  const limit=trainEnd-.7;
+  const sign=z>limit-.9?-1:z<.9-limit?1:Math.cos(pose.yaw)>0?-1:1;
+  return Math.round(Math.max(-limit,Math.min(limit,z+sign*3.1))*1000);
 }
 
 export function changeCabin(cabin, message, now, sys, pose, actor){

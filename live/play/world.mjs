@@ -1,7 +1,7 @@
 // Simulation shared by the Worker and the local preview. Call tick() every
 // 500 ms while moving. All positions are metres and speeds are km/h.
 import {changeCabin, emptyCabin, cabinState} from './interactions.mjs';
-import {cabinLayout, stepWalk, spawnAt, canSit, standAt} from './walk.mjs';
+import {resolveSeat, stepWalk, spawnAt, canSit, standAt} from './walk.mjs';
 import {createShift, advanceShift, actShift, leaveShift, shiftView} from './shift.mjs';
 const targets = { tra: [0, 45, 90, 130], thsr: [0, 100, 220, 300], trtc: [0, 30, 55, 80] };
 const names = ['石虎', '山羌', '藍鵲', '黑熊', '水鹿', '白鷺', '飛鼠', '海豚'];
@@ -53,7 +53,7 @@ function place(p,car,m) {
   const pose=p.pose;
   if(m.mode==='sit') {
     if(pose.mode!=='walk') return '請先站到走道。';
-    const seat=cabinLayout(sys).seats.find(s=>s.id===m.seat);
+    const seat=resolveSeat(sys,m.seat);
     if(!seat || !canSit(sys,pose,seat)) return '請走近座位再坐下。';
     for(const other of car.members)if(other.pose.seat===seat.id)return '這個座位有人了。';
     Object.assign(pose,{x:seat.x,z:seat.z,yaw:seat.yaw,mode:'sit',seat:seat.id});

@@ -13,6 +13,7 @@ from xml.etree import ElementTree
 from metro import build_metro, brand, GUIDE
 from live_page import live_page
 import rail_pages
+import play_entry
 import greetings
 import stickers
 import scenery_update
@@ -671,6 +672,9 @@ def rail_map_block(lang, route):
         tag+='<script src="js/south-stations.js?v=2026122905"></script>\n'
         for part in ('coast','stations'):
             tag+=f'<script src="js/shenao-{part}.js?v=2026122903"></script>\n'
+    if not route:
+        tag += play_entry.ASSETS + '\n<template id="playEntry"><div class="platform play-stop">'
+        tag += play_entry.entry(lang) + '</div></template>\n'
     return '<!--RAILMAP-->\n' + tag + '<!--/RAILMAP-->'
 
 def between(s, tag, body):
@@ -781,6 +785,10 @@ def main():
     urls += track_game.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
+    play = SITE + '/live/play/'
+    urls += (f'\n  <url><loc>{play}</loc>'
+             f'<xhtml:link rel="alternate" hreflang="zh-Hant" href="{play}"/>'
+             f'<xhtml:link rel="alternate" hreflang="x-default" href="{play}"/></url>')
     io.open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">{urls}\n</urlset>\n')
     write_zh_sitemaps()

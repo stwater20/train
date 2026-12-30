@@ -132,14 +132,14 @@ function partyLamp(group, { aisleX, texture }) {
   const facets = texture(512, 256, c => {
     c.fillStyle = '#465772'; c.fillRect(0,0,512,256);
     for (let y=0; y<16; y++) for (let x=0; x<32; x++) {
-      const hue = (x * 11.25 + 13 * y) % 360;
+      const hue = 169 + (x * 13 + 7 * y) % 48;
       const light = 60 + ((x * 17 + y * 31) % 37);
-      c.fillStyle = 'hsl(' + hue + ',76%,' + light + '%)';
+      c.fillStyle = 'hsl(' + hue + ',42%,' + light + '%)';
       c.fillRect(16*x+1,16*y+1,14,14);
     }
   });
-  const ball = control(hanger, 'disco', new T.SphereGeometry(.151,32,16), mat({ map: facets }));
-  control(hanger, 'disco', new T.PlaneGeometry(.282,.083), badge(texture, '派對', '#fda6ef'), 0,.194,.025);
+  const ball = control(hanger, 'disco', new T.SphereGeometry(.102,24,14), mat({ map: facets }));
+  control(hanger, 'disco', new T.PlaneGeometry(.282,.083), badge(texture, '派對', '#ffd799'), 0,.194,.025);
   return ball;
 }
 

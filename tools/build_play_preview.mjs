@@ -33,6 +33,8 @@ function bundle(options) {
 // is local. No HTTP server, external image requests or WebSocket are needed.
 const client = bundle({ entryPoints: ['app.mjs'] });
 let child = text('live/play/index.html')
+  .replace(/<!--PUBLIC-->[\s\S]*?<!--\/PUBLIC-->/, '<meta name="robots" content="noindex">')
+  .replace(/<a class="site-credit" [^>]*>SecTools.tw<\/a>/, 'SecTools.tw')
   .replace(/<script type="importmap">.*?<\/script>/,'')
   .replace('<a class="brand" href="/">', '<a class="brand">')
   .replace('<a class="real" href="/live/">', '<a class="real" hidden>')

@@ -168,6 +168,8 @@ const client = buildSync({
 });
 assert.equal(Object.values(client.metafile.outputs)[0].imports.length, 0, 'Client must be self-contained');
 const html = read('live/play/index.html').toString()
+  .replace(/<!--PUBLIC-->[\s\S]*?<!--\/PUBLIC-->/, '<meta name="robots" content="noindex">')
+  .replace(/<a class="site-credit" [^>]*>SecTools.tw<\/a>/, 'SecTools.tw')
   .replace(/<script type="importmap">[\s\S]*?<\/script>/, '')
   .replace('<a class="brand" href="/">', '<a class="brand">')
   .replace('<a class="real" href="/live/">', '<a class="real" hidden>')
