@@ -1,4 +1,4 @@
-import { mission } from './mission.mjs?v=2026123002';
+import { mission } from './mission.mjs?v=2026123003';
 import { createNetwork } from './network.mjs';
 import { makeMap } from './map.mjs?v=2026123001';
 import { positionAt } from './line.mjs';
@@ -425,13 +425,17 @@ async function start(){
     fleetKey=key;
     text('count',trains.length);$('fleet').replaceChildren();
     $('empty').hidden=!!trains.length||!ready;
-    text('boardHint',mine?'點選查看路線':'點選列車一起搭');
-    for(const t of trains){
+    const available=!mine&&trains.some(t=>!t.arrived);
+    $('panel').classList.toggle('hasDepartures',available);
+    text('boardHint',mine?'點選查看路線':available?'上車一起送餐':'點選列車看路線');
+    const listed=available?[...trains].sort((a,b)=>Number(a.arrived)-Number(b.arrived)):trains;
+    for(const t of listed){
       const row=document.createElement('div');row.className='trainRow '+t.sys;
       const b=button('',()=>{showView('map');onPick({train:trains.find(x=>x.id===t.id)});map.fitPath(t.path);},'fleetInfo');
       b.innerHTML='<svg aria-hidden="true"><use href="#rail"/></svg><span><b></b><small></small></span>';
       b.querySelector('b').textContent=title(t);
-      b.querySelector('small').textContent=t.name+' · '+(1+t.riders.length)+' 人'+(t.arrived?' · 抵達':'');
+      const tripType=t.arrived?'已抵達':t.risk?'尖峰加單':t.pilot?'便當快送':'';
+      b.querySelector('small').textContent=t.name+' · '+(1+t.riders.length)+' 人'+(tripType?' · '+tripType:'');
       row.append(b);
       if(!mine&&!t.arrived)row.append(button('上車',()=>board(t.id),'join'));
       if(mine?.id===t.id)row.append(button('跟車',()=>{hidePick();follow();},'join'));

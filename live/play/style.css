@@ -420,3 +420,28 @@ body:not(.fp) #reactions{clear:both;padding-top:10px}
   .working #notice{top:auto;bottom:60px}
   .working #keys{display:none}
 }
+
+/* When another train is accepting passengers, show it before the planner. */
+#panel.hasDepartures{display:flex;flex-direction:column;overflow-anchor:none}
+#panel.hasDepartures>*{flex:none}
+.hasDepartures .fleetTitle{order:-2;margin:0;border:0;padding:0 2px 3px}
+.hasDepartures #fleet{order:-1;max-height:132px;overflow:auto;margin-bottom:9px;border-bottom:1px solid var(--edge);scrollbar-width:thin}
+.hasDepartures .trainRow{padding:5px 0}
+.hasDepartures .trainRow .join{background:var(--fill);color:var(--on-fill);padding-inline:17px}
+.hasDepartures .trainRow:first-child .fleetInfo{padding-left:2px}
+.hasDepartures #painting{display:none}
+#map:has(#onFoot[hidden]) #hands #toss{display:none}
+@container(min-width:941px){
+  .working #work{left:calc(50% - 202px);bottom:68px}
+}
+@container(min-width:690px) and (max-width:940px){
+  .working #work{bottom:22px;left:43%}
+}
+@media(max-height:690px) and (max-width:569px){
+  .working:not(.inTrip) #steps,.working:not(.inTrip) #stick{display:flex}
+  .working:not(.inTrip) #steps{right:6px;bottom:6px}
+  .working:not(.inTrip) #steps :is(#turn,#dance){display:none}
+  .working:not(.inTrip) #stick{display:grid;width:54px;height:54px;left:6px;bottom:5px}
+  .working:not(.inTrip) #work{left:46%;bottom:7px}
+  .working:not(.inTrip) #work button{padding-inline:6px}
+}

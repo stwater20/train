@@ -28,7 +28,7 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop})
     frame=0;
     if(train()||!practice)return;
     advanceShift(practice,crew(),now);
-    update();redraw();
+    redraw();
     if(practice.shift.active)frame=requestAnimationFrame(animate);
   }
 
@@ -98,7 +98,7 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop})
     for(const v of document.querySelectorAll('[data-risk]'))v.setAttribute('aria-pressed',String(v===b));
     if(!train()&&practice){
       actor.pose.carry='';actor.pose.braced=false;
-      demo(practice);update();redraw();
+      demo(practice);redraw();
     }
   };
 
@@ -152,7 +152,9 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop})
     $('emergency').disabled=!s.canResume&&(cooldown>0||trip?.speed<5);
     $('emergency').classList.toggle('resume',s.canResume);
     label('stopLabel',s.canResume?'復駛':cooldown>0?'急煞 '+cooldown+'s':'急煞');
-    $('work').hidden=down;
+    // The camera bar already provides '進車廂' and '起身'. Leave the
+    // instruments and the view through the windscreen unobstructed.
+    $('work').hidden=down||!onFoot;
     $('down').hidden=!down;
     $('brace').setAttribute('aria-pressed',String(!!p.braced));
     label('brace',p.braced?'放手':'扶穩');
@@ -161,10 +163,10 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop})
     label('lockCart',cart.locked?'解鎖':'鎖輪');
     $('shove').hidden=!onFoot||!!held||!motion.others.some(o=>o.mode==='walk'&&dist(o)<=1.8);
     $('throwHeld').hidden=!onFoot||!held;
-    $('dropHeld').hidden=!onFoot||!held||held.kind==='case';
+    $('dropHeld').hidden=!onFoot||!held||(held.kind==='case'&&!s.finished);
     const set=(caption,...args)=>{label('mainAction',caption);buttonAction=args;};
     let hint;
-    if(s.finished){
+    if(s.finished&&!held){
       hint='本輪結算 · '+s.score+' 分';
       set('看成績');buttonAction='report';
     }else if(!onFoot){
@@ -184,8 +186,9 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop})
       hint=s.smoke?(extinguisher?'滅火器　'+heading(extinguisher):'冒煙處　'+heading(s.smoke)):
         meal?'便當　'+heading(meal):'隊友正在送餐';
       if(pick)set('拿'+names[pick.kind],'take',pick.id);
-      else set('扶穩','brace');
+      else set(p.braced?'放手':'扶穩','brace');
     }
+    if(trip&&!s.finished&&s.smoke&&held?.kind!=='extinguisher'&&onFoot)hint='冒煙！'+hint;
     label('objective',hint);
     $('objective').classList.toggle('urgent',!!s.smoke&&!s.finished);
   }
