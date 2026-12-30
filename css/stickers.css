@@ -163,3 +163,43 @@ footer small{color:#c9d3d9;font-size:13px}
  html:lang(en) header .rail{gap:3px}
  :lang(ja) header a svg{display:none}
 }
+
+/* The motion controls on the poster and in the chat share one preference. */
+.actions{display:flex;align-items:center;gap:24px;margin-top:30px}
+.actions .try{margin:0}
+.actions a{display:inline-flex;text-decoration:none;font-weight:700;align-items:center;gap:14px}
+.actions .film{gap:7px;min-height:40px;white-space:nowrap}
+.actions .film span{color:#ffcd7e;font-size:13px}
+.actions .film:hover{color:#ffdc98}
+.scene,.chat{position:relative;isolation:isolate}
+canvas[data-art]{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+canvas[data-art=valley]{z-index:-1}
+.motion{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;background:#0d2c46b5;border:1px solid #fff5;color:#fff;display:grid;place-items:center;z-index:2}
+.motion svg{width:17px;height:17px;fill:currentColor}
+.motion:hover{background:#0d2c46}
+.motion:not(.still) .go,.motion.still .stop{display:none}
+.hero .motion{right:0;top:16px}
+.scene p{max-width:92%}
+.take{display:flex;align-items:center;justify-content:center;gap:15px;min-height:46px;text-decoration:none;color:#fffaf1;background:#173c57;font-weight:650;letter-spacing:.04em}
+.take:hover{background:#23557a}
+.camera-tip{margin:24px auto 0;color:#536578;text-align:center;font-size:15px;text-wrap:balance}
+.camera-tip+.shop{margin-top:26px}
+@media(max-width:760px){
+ .actions{margin-top:19px;gap:16px;font-size:14px}
+ .scene p{max-width:52%}
+ .chat .motion{top:auto;bottom:1px;right:auto;left:6px;width:40px;height:40px;background:transparent;border:0}
+ .chat .motion:hover{background:#fff2}
+ .camera-tip{font-size:14px;margin-top:10px}
+ .camera-tip+.shop{margin-top:18px}
+ .take{font-size:14px;min-height:42px;padding:0 44px}
+}
+@media(max-width:540px){
+ .hero .motion{width:36px;height:36px;top:8px}
+ .actions{gap:12px;font-size:13px;margin-top:14px}
+ .actions .try{padding:7px 13px;gap:6px;font-size:13px}
+ .actions .film{gap:5px;text-shadow:0 1px 4px #123}
+ .actions .film span{font-size:11px}
+ .intro{width:59%}
+ .scene p{max-width:50%}
+}
+@media(max-width:369px){.actions .try{padding-inline:10px}.actions .try span{display:none}.actions{gap:10px}}

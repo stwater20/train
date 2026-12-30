@@ -110,7 +110,7 @@ function lobbyHeader(){
             ${item('careers',L('鐵路職務與職級','Railway careers','鉄道の仕事'))}
             ${item('trains',L('列車圖鑑','Train guide','車両図鑑'))}
             ${item('museum',L('鐵道歷史館','History','鉄道の歴史'))}
-            ${item('stickers',L('列車長的 LINE 貼圖','Conductor LINE stickers','車掌のLINEスタンプ'))}
+            ${item('stickers/teaser',L('LINE 貼圖預告','LINE sticker teaser','LINEスタンプ予告編'))}
           </section>
         </div>
       </div>
@@ -849,6 +849,7 @@ function showLobby(){
   ovCard.className='lobby';
   ovCard.innerHTML=`${lobbyHeader()}
     <main>
+      ${typeof photoStickers!=='undefined'?photoStickers.arrival():''}
       ${challengeHTML()}
       ${heroHTML()}
       ${lineRowHTML()}

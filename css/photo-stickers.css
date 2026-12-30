@@ -1,0 +1,59 @@
+.photo-arrival{display:flex;align-items:center;justify-content:center;background:var(--selected);color:var(--ink);font-size:14px;line-height:1.45;gap:12px;padding:5px 5%;text-wrap:pretty}
+.photo-arrival img{flex:none;object-fit:contain}
+/* Keep the image in the same 16:9 viewport while picking and moving a sticker. */
+.photomodal{grid-template-columns:minmax(0,1fr);overscroll-behavior:contain}
+.photomodal .pm-card{min-width:0;grid-template-columns:minmax(0,1fr);overscroll-behavior:contain;gap:9px;scrollbar-width:thin}
+.pm-head b{line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.pm-head .btn{flex:none;min-height:40px}
+.pm-card #pmImg{display:block;justify-self:center;width:min(100%,90dvh);height:auto;object-fit:contain}
+.pm-card .sharebtns .btn{min-width:0;min-height:40px}
+.pm-card .sharehint{font-size:12px;line-height:1.45;margin:0}
+.pm-card button:disabled{cursor:default;opacity:.45}
+.pm-editor{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.pm-tools,.pm-sets,.pm-adjust,.pm-tray,#pmStickers{display:flex;align-items:center;gap:5px;min-width:0}
+.pm-tools{flex-wrap:wrap;gap:4px 10px}
+.pm-tools b{font-size:14px;color:var(--subtle)}
+.pm-adjust{margin-left:auto}
+.pm-editor button{border-radius:9px;border:1px solid transparent;padding:5px 10px;color:var(--ink);background:var(--key);font-size:14px;font-weight:600;line-height:1.25;min-height:40px;cursor:pointer}
+.pm-editor button:not(:disabled):hover{background:var(--key-hover)}
+.pm-editor button[aria-pressed=true]{color:var(--amber);background:var(--selected);border-color:var(--amber)}
+.pm-editor .pm-page{padding:0;flex:0 0 36px;min-height:58px;font:25px/1 var(--f-body)}
+#pmStickers{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;flex:1;padding:3px;scroll-snap-type:x proximity}
+#pmStickers button{padding:2px;flex:0 0 74px;scroll-snap-align:start;touch-action:pan-x pan-y pinch-zoom}
+#pmStickers img{display:block;width:100%;height:auto;aspect-ratio:240/208;object-fit:contain;background:none;border-radius:0;pointer-events:none}
+.pm-note,.pm-error{color:var(--amber);font-size:13px;line-height:1.35;margin:0}
+.cab-sticker{position:absolute;right:2%;top:20%;pointer-events:none;user-select:none;width:clamp(62px,12%,116px);height:auto;max-height:30%;object-fit:contain}
+.cab-sticker-left{right:auto;left:2%}
+body:not(.playing) .cab-sticker,.imm .cab-sticker{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .cab-sticker{animation:cab-sticker-fade 3s both}
+  @keyframes cab-sticker-fade{0%,100%{opacity:0}8%,86%{opacity:1}}
+}
+@media(max-width:620px),(max-height:610px){
+  .photomodal{padding:8px}
+  .photomodal .pm-card{padding:10px;gap:7px;max-height:calc(100dvh - 16px)}
+  .pm-head b{font-size:14px}
+  .pm-editor .pm-page{flex-basis:32px}
+  .pm-editor button{font-size:13px;min-height:42px;padding:4px 8px}
+  #pmStickers button{flex-basis:62px}
+  .pm-tools{gap:4px 6px}
+  .pm-tools b{display:none}
+  .pm-card .sharebtns{gap:6px}
+  .pm-card .sharebtns .btn{padding:6px 9px;font-size:13px}
+}
+@media(max-width:420px){
+  .pm-tools b{display:block;margin-right:auto}
+  .pm-adjust{width:100%}
+  .pm-adjust button{flex:1}
+  .pm-card #pmImg{width:min(100%,52dvh)}
+  .pm-card .sharebtns .btn{min-width:26%}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .photomodal .pm-card{width:min(890px,100%);grid-template-columns:minmax(0,1fr) minmax(245px,42%);align-items:center}
+  .pm-head{grid-column:1/-1}
+  .pm-card #pmImg{grid-column:1;grid-row:2;width:min(100%,92dvh)}
+  .pm-editor{grid-column:2;grid-row:2}
+  .pm-tools{justify-content:center}
+  .pm-adjust{margin:0}
+  .pm-card :is(.sharebtns,.sharehint,.pm-error){grid-column:1/-1}
+}

@@ -260,7 +260,7 @@ UI_TEXT = [
   ('location.reload()">重新整理</button>', 'location.reload()">Reload</button>', 'location.reload()">再読み込み</button>'),
   ('aria-label="切換駕駛版面"', 'aria-label="Switch driving layout"', 'aria-label="運転画面を切り替え"'),
   ('aria-label="乘客視角"', 'aria-label="Passenger view"', 'aria-label="乗客視点"'),
-  ('aria-label="拍照分享" title="拍照分享（K）"', 'aria-label="Take a photo" title="Take a photo (K)"', 'aria-label="写真を撮る" title="写真を撮る（K）"'),
+  ('aria-label="拍照與貼圖" title="拍照與貼圖（K）"', 'aria-label="Photo and stickers" title="Photo and stickers (K)"', 'aria-label="写真とスタンプ" title="写真とスタンプ（K）"'),
   ('aria-label="全螢幕"', 'aria-label="Full screen"', 'aria-label="全画面"'),
   ('id="bPause2" type="button" aria-label="暫停"', 'id="bPause2" type="button" aria-label="Pause"', 'id="bPause2" type="button" aria-label="一時停止"'),
   ('aria-label="操作說明"', 'aria-label="How to drive"', 'aria-label="操作説明"'),

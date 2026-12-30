@@ -32,6 +32,13 @@
   addEventListener('hashchange', selectSet);
   pages.forEach(page => {
     const choices = [...page.querySelectorAll('.grid button')];
+    // Retry a thumbnail once if a network interruption broke the horizontal strip.
+    for (const btn of choices) {
+      const img = btn.querySelector('img');
+      const retry = () => { img.src = img.src; };
+      if (img.complete && !img.naturalWidth) retry();
+      else img.addEventListener('error', retry, {once: true});
+    }
     const panel = page.querySelector('.scene');
     const sticker = panel.querySelector('img');
     let index = choices.findIndex(b => b.getAttribute('aria-pressed') === 'true');
@@ -43,6 +50,8 @@
       panel.querySelector('p').textContent = btn.dataset.message;
       sticker.src = source.src;
       sticker.alt = source.alt;
+      const take = page.querySelector('.take');
+      take.search = '?sticker=' + source.src.split('/').pop().split('.')[0];
       page.querySelector('.flip b').textContent = String(index + 1).padStart(2, '0');
     }
     choices.forEach((b, i) => b.addEventListener('click', () => {
@@ -59,29 +68,4 @@
   });
   document.documentElement.classList.add('ready');
   selectSet();
-
-  const share = document.getElementById('share');
-  const label = share.querySelector('span'), original = label.textContent;
-  let reset;
-  share.hidden = false;
-  share.addEventListener('click', async () => {
-    const url = new URL(document.querySelector('[rel=canonical]').href);
-    url.hash = links.find(a => a.hasAttribute('aria-current')).hash;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: document.title, url: url.href });
-        return;
-      } catch (err) {
-        if (err.name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url.href);
-      label.textContent = share.dataset.copy;
-      clearTimeout(reset);
-      reset = setTimeout(() => {label.textContent = original;}, 2200);
-    } catch {
-      window.prompt(share.dataset.fallback, url.href);
-    }
-  });
 })();

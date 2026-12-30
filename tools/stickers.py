@@ -6,7 +6,7 @@ from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
 
 PATH = '/stickers/'
-REV = '20261230a'
+REV = '20261230c'
 SHOP = 'https://line.me/S/shop/sticker/author/6892363'
 # Caption on the actual image, followed by the other person's message in each locale.
 DAILY = [
@@ -55,6 +55,39 @@ WORK = [
 ]
 
 
+def header(lang,path,t,link,url,title,desc,alternates,image,ld,extras):
+    return f"""<!doctype html>
+<html lang="{LANG[lang]}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{title} | SecTools.tw</title>
+<meta name="theme-color" content="#102a41"><meta name="description" content="{desc}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="{url}">{alternates}
+<meta property="og:type" content="website"><meta property="og:url" content="{url}">
+<meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
+<meta property="og:image" content="{image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{image}">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/locale.css">
+<link rel="stylesheet" href="/css/stickers.css?v={REV}">
+{extras}<script defer src="/js/locale.js"></script>
+<script defer src="/js/sticker-motion.js?v={REV}"></script>
+<script type="application/ld+json">{ld}</script>
+</head><body>
+<header><div class="rail"><a href="{link('/')}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg#train"/></svg>{t('火車駕駛模擬器','Train Simulator','列車運転シミュレーター')}</a>
+{switch(lang,path)}
+<button hidden id="share" type="button" data-copy="{t('連結已複製','Link copied','コピーしました')}" data-fallback="{t('複製這個連結','Copy this link','リンクをコピー')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg><span aria-live="polite">{t('分享','Share','共有')}</span></button></div></header>
+"""
+
+
+def foot(lang,link,t):
+    return f"""<footer><div class="rail"><a href="{link('/')}">{t('回出發大廳','Back to departures','出発ロビーに戻る')}</a><small>© 2026 Tanji’s Home</small>{brand('guide', lang)}</div></footer>
+</body></html>"""
+
+
+def motion(t):
+    return f"""<button hidden type="button" class="motion" data-stop="{t('暫停插畫','Pause illustration','イラストを一時停止')}" data-start="{t('播放插畫','Animate illustration','イラストを再生')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zm8 0h4v16h-4z"/><path class="go" d="M6 3l14 9-14 9Z"/></svg></button>"""
+
+
 def generate(root, site):
     urls = []
     alternates = alternatives(site, PATH)
@@ -95,7 +128,9 @@ def generate(root, site):
             panels.append(f"""
 <section class="album {key}" id="{key}" aria-label="{label}">
   <div class="chat">
+    {motion(t)}
     <div class="scene" aria-live="polite" aria-atomic="true">
+      <canvas data-art="valley" aria-hidden="true"></canvas>
       <span class="sender">{speaker}</span>
       <p>{escape(t(*lines))}</p>
       <img width="240" height="208" alt="{caption}" lang="zh-Hant" src="/art/stickers/{prefix}{initial:02}.webp">
@@ -105,6 +140,7 @@ def generate(root, site):
       <span>{scenario}　<b>{initial:02}</b> / {count}</span>
       <button type="button" data-step="1" aria-label="{t('下一張','Next sticker','次のスタンプ')}">→</button>
     </div>
+    <a class="take" href="{link('/')}?sticker={prefix}{initial:02}">{t('帶這張進遊戲','Use in game','ゲームに持っていく')} <span aria-hidden="true">→</span></a>
   </div>
   <div class="sheet">
     <h2>{label} · {qty}</h2>
@@ -117,34 +153,20 @@ def generate(root, site):
             {'@type': 'CollectionPage', 'name': title, 'description': desc, 'inLanguage': LANG[lang],
              'image': image, 'url': url, 'isPartOf': {'@type': 'WebSite', 'url': site+link('/')}}]})
         h1 = f'<img src="/art/stickers/promise.svg" width="530" height="119" alt="{name}">' if lang == 'zh' else name
-        write(Path(root)/link(PATH).strip('/')/'index.html', f"""<!doctype html>
-<html lang="{LANG[lang]}"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>{title} | SecTools.tw</title>
-<meta name="theme-color" content="#102a41"><meta name="description" content="{desc}">
-<meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" href="{url}">{alternates}
-<meta property="og:type" content="website"><meta property="og:url" content="{url}">
-<meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
-<meta property="og:image" content="{image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{image}">
-<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/locale.css">
-<link rel="stylesheet" href="/css/stickers.css?v={REV}">
-<script defer src="/js/locale.js"></script><script defer src="/js/stickers.js?v={REV}"></script>
-<script type="application/ld+json">{ld}</script>
-</head><body>
-<header><div class="rail"><a href="{link('/')}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg#train"/></svg>{t('火車駕駛模擬器','Train Simulator','列車運転シミュレーター')}</a>
-{switch(lang,PATH)}
-<button hidden id="share" type="button" data-copy="{t('連結已複製','Link copied','コピーしました')}" data-fallback="{t('複製這個連結','Copy this link','リンクをコピー')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg><span aria-live="polite">{t('分享','Share','共有')}</span></button></div></header>
+        extras = f'<script defer src="/js/stickers.js?v={REV}"></script><script defer src="/js/sticker-valley.js?v={REV}"></script>'
+        write(Path(root)/link(PATH).strip('/')/'index.html', f"""{header(lang,PATH,t,link,url,title,desc,alternates,image,ld,extras)}
 <main>
 <section class="hero">
+<canvas data-art="sky" aria-hidden="true"></canvas>
 <img class="land" src="/thanks/conductor.webp" width="1672" height="941" fetchpriority="high" alt="">
 <div class="rail">
+  {motion(t)}
   <div class="intro">
     <div class="kicker">{t('LINE 貼圖','LINE STICKERS','LINE スタンプ')}　·　{t('繁體中文','Traditional Chinese','繁体字中国語')}</div>
     <h1>{h1}</h1>
     <p>{t('慢慢來，<span>靠窗的位子幫你留了。</span>','Take your time. I saved you the window seat.','ゆっくりでいいよ。窓ぎわの席を取っておくね。')}</p>
-    <a class="try" href="#preview">{t('試貼看看','Try a sticker','会話で試す')}<span aria-hidden="true">↓</span></a>
+    <div class="actions"><a class="try" href="#preview">{t('試貼看看','Try a sticker','会話で試す')}<span aria-hidden="true">↓</span></a>
+    <a class="film" href="{link('/stickers/teaser/')}"><span aria-hidden="true">▶</span> {t('看預告','Teaser','予告編')}</a></div>
   </div>
   <img class="guest" src="/art/stickers/d06.webp" width="240" height="208" alt="{t('小車長端著熱騰騰的排骨便當招呼大家吃飯','The little conductor brings a warm bento.','お弁当を手に、ちび車掌がごはんに誘います。')}">
 </div></section>
@@ -152,6 +174,7 @@ def generate(root, site):
 <nav class="sets" aria-label="{t('選擇貼圖','Sticker sets','スタンプを選ぶ')}">{''.join(nav)}</nav>
 <p class="hint">{t('點一張貼圖，看看怎麼回。','Pick a sticker to see it in a chat.','スタンプを選んで会話を見てみよう。')}</p>
 {''.join(panels)}
+<p class="camera-tip">{t('把喜歡的貼圖帶進遊戲。駕駛時點相機或按 K，就能和沿途風景一起拍。','Take a sticker into the game. Tap the camera or press K while driving to add it to your photo.','お気に入りをゲームに持っていこう。運転中にカメラか K キーで、風景にスタンプを添えられます。')}</p>
 <div class="shop">
  <div><strong>{name}</strong><p>{t('兩套分開販售。上架後，請在「碳吉的家」找《靠窗的約定》。','Each set will appear in Tanji’s Home when it goes on sale.','2セットは別売りです。発売後は「碳吉的家」のページに並びます。')}</p></div>
  <a href="{SHOP}" target="_blank" rel="noopener noreferrer">{t('逛 LINE 貼圖小舖','View creator on LINE','LINEで作者を見る')} <span aria-hidden="true">↗</span></a>
@@ -162,8 +185,93 @@ def generate(root, site):
  <div><a href="{link('/thanks/')}">{t('讀那封信','Read the letter','手紙を読む')} →</a><a href="{link('/bento/')}">{t('跟小車長挑便當','Choose a bento','駅弁を選ぶ')} →</a></div>
 </section>
 </div></main>
-<footer><div class="rail"><a href="{link('/')}">{t('回出發大廳','Back to departures','出発ロビーに戻る')}</a><small>© 2026 Tanji’s Home</small>{brand('guide', lang)}</div></footer>
-</body></html>
+{foot(lang,link,t)}
 """)
         urls.append(f'\n  <url><loc>{url}</loc>{hreflangs}</url>')
+        urls.append(teaser(root, site, lang, t, link, name, h1))
     return ''.join(urls)
+
+
+def teaser(root, site, lang, t, link, name, h1):
+    path = PATH + 'teaser/'
+    url = site + link(path)
+    title = t('靠窗的約定｜LINE 貼圖預告・下班後，車站見', 'A Window Seat for You | LINE sticker teaser', '窓ぎわの約束｜LINEスタンプ予告編')
+    desc = t('你幫我留位，便當我來買。跟著小車長從辦公室聊到海邊，搶先看《靠窗的約定》LINE 貼圖，還能帶進駕駛室，和沿途風景一起拍照。',
+             'A window seat and two bentos. Watch the conductor’s after-work story, try 40 Traditional Chinese LINE stickers and take your favorite into the train simulator.',
+             '窓ぎわの席と二つのお弁当。仕事帰りの短い物語と、車掌のLINEスタンプ全40個を先行公開。運転ゲームの記念写真にも使えます。')
+    image = site + '/og/sticker-teaser.jpg'
+    alternates = alternatives(site, path)
+    hreflangs = alternates.replace('<link ', '<xhtml:link ').replace('">', '"/>')
+    ld = compact({'@context': 'https://schema.org', '@graph': [
+        {'@type': 'WebPage', 'name': title, 'description': desc, 'inLanguage': LANG[lang],
+         'image': image, 'url': url, 'isPartOf': {'@type': 'WebSite', 'url': site+link('/')}}]})
+    extras = f'<link rel="stylesheet" href="/css/sticker-teaser.css?v={REV}"><script defer src="/js/sticker-teaser.js?v={REV}"></script>'
+    friend = t('朋友','Friend','友だち')
+    me = t('我','Me','自分')
+    frames = [
+        ('17:59', t('同事','Colleague','同僚'), t('今天先到這裡，明早九點見。','Let’s wrap up. See you at nine tomorrow.','今日はここまで。明日は9時ね。'), me,'w16', t('明天見','See you tomorrow','また明日')),
+        ('18:00', friend, t('下班沒？我在車站了！','Off work yet? I’m at the station!','仕事終わった？ もう駅にいるよ！'), me,'d22', t('下班啦','I’m off work!','仕事終わったよ！')),
+        ('18:08', me, t('我去買便當，靠窗那邊還有位子嗎？','I’ll grab us dinner. Any window seats left?','お弁当買ってくるね。窓ぎわ、空いてる？'), friend,'d14', t('幫你留位','I saved you a seat','席、取っておくね')),
+        ('18:15', friend, t('看到你了！買了什麼？','There you are! What did you get?','あ、いた！ 何買ったの？'), me,'d06', t('吃飯囉','Time to eat!','ごはんだよ！')),
+    ]
+    scenes = ''.join(f"""<div class="exchange" hidden>
+        <div class="timestamp"><time>{time}</time>　{sender}</div>
+        <p>{text}</p>
+        <div class="reply"><span>{who}</span><img src="/art/stickers/{sticker}.webp" width="240" height="208" alt="{reply}"></div>
+        </div>""" for time,sender,text,who,sticker,reply in frames)
+    tickets = []
+    for key, count, label, line, sticker, caption in [
+        ('daily',24,t('小車長的日常','Off duty','ちび車掌の日常'),t('下班了，朋友群組見。','Clock out. Catch up with friends.','仕事の後は、友だちと。'),'d14','幫你留位'),
+        ('work',16,t('列車長的職場問候','On duty','車掌のお仕事ことば'),t('一句辛苦了，替今天收尾。','A thank-you at the end of a shift.','一日の終わりに、お疲れさま。'),'w04','辛苦了'),
+    ]:
+        tickets.append(f"""<a class="ticket {key}" href="{link(PATH)}#{key}">
+        <img src="/art/stickers/{sticker}.webp" width="240" height="208" lang="zh-Hant" alt="{caption}">
+        <div><small>{count} {t('張','STICKERS','個')}</small><h2>{label}</h2><p>{line}</p></div>
+        <span>{t('試貼','Try','試す')} <b aria-hidden="true">→</b></span></a>""")
+    write(Path(root)/link(path).strip('/')/'index.html', f"""{header(lang,path,t,link,url,title,desc,alternates,image,ld,extras)}
+<main>
+<section class="coast" aria-label="{title}">
+  <div class="seaside">
+    <img src="/art/stickers/coast.webp" width="1838" height="856" alt="{t('夕陽映著海面，小車長從靠海的車窗揮手。','The little conductor waves from the seaside train at sunset.','海に夕日が輝き、ちび車掌が車窓から手を振っています。')}" fetchpriority="high">
+    <canvas data-art="coast" aria-hidden="true"></canvas>
+    {motion(t)}
+  </div>
+  <div class="rail">
+    <div class="cover">
+      <div class="kicker">{t('LINE 貼圖預告','LINE STICKER TEASER','LINE スタンプ予告編')}</div>
+      <h1>{h1}</h1>
+      <p>{t('你幫我留位，便當我來買。','You save me a seat. I’ll bring dinner.','席はお願いね。お弁当は私が買うよ。')}</p>
+      <div class="actions">
+        <button hidden type="button" id="start" data-replay="{t('再看一次','Replay','もう一度')}"><span aria-hidden="true">▶</span> <b>{t('播放預告','Play story','予告を見る')}</b></button>
+        <a href="{link(PATH)}#daily">{t('試貼 40 張','Try all 40','全40個を試す')} <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <div class="story" hidden>
+      <div class="reel" aria-live="polite" aria-atomic="true">{scenes}</div>
+      <div class="transport">
+        <button id="prev" type="button" aria-label="{t('上一幕','Previous','前へ')}">←</button>
+        <button id="play" type="button" data-play="{t('播放','Play','再生')}" data-pause="{t('暫停','Pause','一時停止')}"></button>
+        <button id="next" type="button" aria-label="{t('下一幕','Next','次へ')}">→</button>
+        <span id="page"></span>
+        <button id="end" type="button">{t('結束','Close','閉じる')}</button>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="rail">
+  <div class="tickets">{''.join(tickets)}</div>
+  <section class="souvenir">
+    <svg viewBox="0 0 34 30" width="39" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h7l3-5h10l3 5h7v19H2Z"/><circle cx="17" cy="17" r="6"/><path d="M26 12h3"/></svg>
+    <div><h2>{t('跟小車長拍張沿途紀念照','A souvenir from the cab','ちび車掌と記念撮影')}</h2>
+      <p>{t('駕駛時點相機或按 K，挑一張貼圖，和窗外的風景一起存下來。','Tap the camera or press K while driving. Pick a sticker and save a photo of the view.','運転中にカメラか K キーを押し、スタンプを選んで車窓の景色と一緒に保存しよう。')}</p></div>
+    <a href="{link('/')}?sticker=d09">{t('帶「出發囉」進遊戲','Drive with “Let’s go!”','「出発！」で運転する')} →</a>
+  </section>
+  <div class="shop">
+    <div><strong>{name}</strong><p>{t('兩套繁體中文貼圖分開販售。上架後，在「碳吉的家」就能找到。','Two Traditional Chinese sets, sold separately. Find them at Tanji’s Home after release.','繁体字中国語の2セットは別売りです。発売後は「碳吉的家」に並びます。')}</p></div>
+    <a href="{SHOP}" target="_blank" rel="noopener noreferrer">{t('逛 LINE 貼圖小舖','View creator on LINE','LINEで作者を見る')} ↗</a>
+  </div>
+</div>
+</main>
+{foot(lang,link,t)}
+""")
+    return f'\n  <url><loc>{url}</loc>{hreflangs}</url>'

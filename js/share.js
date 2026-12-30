@@ -187,25 +187,108 @@ async function openPhoto(){
       <a class="btn share-line" target="_blank" rel="noopener" href="https://social-plugins.line.me/lineit/share?url=${enc(url)}&text=${enc(msg)}">LINE</a>
       <a class="btn share-x" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${enc(msg)}&url=${enc(url)}">𝕏</a>
       <a class="btn share-fb" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}">Facebook</a></div>
-    <p class="sharehint">${L('LINE／X／Facebook 會分享遊戲連結；要附上照片請用「分享照片」或先下載。','LINE / X / Facebook share the game link; use “Share photo” or Save to attach the picture.','LINE／X／Facebook はリンクのみ。写真は「写真をシェア」か保存してから。')}</p></div>`;
+    <p class="sharehint"></p><p class="pm-error" role="status" hidden></p></div>`;
+  m.setAttribute('role','dialog');
+  m.setAttribute('aria-modal','true');
+  m.setAttribute('aria-label',L('編輯照片','Edit photo','写真の編集'));
+  const previous=document.activeElement;
+  document.querySelector('.stage .cab-sticker')?.remove();
   document.body.appendChild(m);
-  const close=()=>{
-    m.remove();
-    if(resume&&S.phase==='run'&&S.paused){ if(S.film)scenic.pause(); else { S.paused=false; if(S.express)zeroTrain.pauseMusic(false); } }
-  };
-  m.querySelector('#pmClose').onclick=close;
-  m.addEventListener('click',e=>{ if(e.target===m) close(); });
-  if(S.film)m.querySelector('#pmClose').textContent=L('回到電影','Back to film','映像に戻る');
+  const closeButton=m.querySelector('#pmClose'),img=m.querySelector('#pmImg');
+  const save=m.querySelector('#pmSave'),share=m.querySelector('#pmShare'),error=m.querySelector('.pm-error');
   const caption=runBook.photo(c);
   if(caption)m.querySelector('.pm-head b').textContent=caption;
-  try{ m.querySelector('#pmImg').src=c.toDataURL('image/jpeg',0.88); }catch(e){}
-  const blob=await canvasBlob(c), file=blob?new File([blob],`train-${recordRoute}-photo.png`,{type:'image/png'}):null;
-  const sb=m.querySelector('#pmShare'); if(!navigator.share) sb.hidden=true;
-  sb.onclick=async()=>{ try{ if(file && navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({files:[file],text:msg+'\n'+url}); else await navigator.share({text:msg,url}); }catch(e){} };
-  m.querySelector('#pmSave').onclick=()=>{ if(!blob) return; const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=file.name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); };
+  const hint=m.querySelector('.sharehint');
+  const fallback=L('請先下載照片再傳送。LINE、X、Facebook 按鈕只會分享遊戲連結。','Save the photo to send it. LINE, X and Facebook buttons only share the game link.','写真を送るには保存してください。LINE・X・Facebook のボタンはゲームのリンクのみを共有します。');
+  const fileHint=L('用「分享照片」或下載傳送照片。LINE、X、Facebook 按鈕只會分享遊戲連結。','Use Share photo or Save for the image. LINE, X and Facebook buttons only share the game link.','写真は「写真をシェア」か保存して送れます。LINE・X・Facebook のボタンはリンクのみです。');
+  const filename=`train-${recordRoute}-photo.png`;
+  let file=null,blob=null,revision=0,previewURL='';
+  let lastFrame=c,loading=false,encoding=false;
+  function setLoading(active){
+    loading=active;
+    save.disabled=loading||encoding||!blob;
+    share.disabled=loading||encoding||!file;
+  }
+  const fail=text=>{error.textContent=text;error.hidden=false;};
+  async function update(frame){
+    // The preview, file and album must all reflect the same shutter press and edit.
+    const id=++revision;
+    lastFrame=frame;
+    encoding=true;
+    save.disabled=true;share.disabled=true;error.hidden=true;
+    const next=await canvasBlob(frame);
+    if(!m.isConnected||revision!==id)return;
+    if(!next){
+      share.hidden=true;
+      fail(L('照片處理失敗，請重新拍攝。','Could not prepare the photo. Take another shot.','写真を作成できません。撮り直してください。'));
+      return;
+    }
+    blob=next;
+    if(previewURL)URL.revokeObjectURL(previewURL);
+    img.src=previewURL=URL.createObjectURL(blob);
+    file=null;
+    if(navigator.share&&navigator.canShare){
+      try{
+        const candidate=new File([blob],filename,{type:'image/png'});
+        if(navigator.canShare({files:[candidate]}))file=candidate;
+      }catch{}
+    }
+    share.hidden=!file;
+    encoding=false;
+    setLoading(loading);
+    hint.textContent=file?fileHint:fallback;
+  }
+  share.hidden=true;
+  const original=update(c);
+  const editor=typeof photoStickers!=='undefined'?photoStickers.mount(m,c,update,setLoading):null;
+  const close=()=>{
+    if(!m.isConnected)return;
+    window.removeEventListener('pagehide',close);
+    const sticker=editor?.unmount();
+    // Overwrite the original album slot only once, with the final edit.
+    if(lastFrame!==c&&caption&&S===captureState){
+      const result=runBook.photo(lastFrame);
+      if(result&&result!==caption&&typeof toast==='function')toast(result);
+    }
+    if(previewURL)URL.revokeObjectURL(previewURL);
+    m.remove();
+    if(previous?.isConnected)previous.focus({preventScroll:true});
+    if(resume&&S===captureState&&S.phase==='run'&&S.paused){
+      if(S.film)scenic.pause();
+      else{
+        S.paused=false;
+        if(S.express)zeroTrain.pauseMusic(false);
+        if(sticker)photoStickers.flash(sticker);
+      }
+    }
+  };
+  window.addEventListener('pagehide',close);
+  closeButton.onclick=close;
+  m.addEventListener('click',e=>{ if(e.target===m) close(); });
+  m.addEventListener('keydown',e=>{
+    if(e.key!=='Tab')return;
+    const controls=[...m.querySelectorAll('button:enabled,a[href]')].filter(el=>el.getClientRects().length);
+    const first=controls[0],last=controls.at(-1);
+    if(e.shiftKey&&e.target===first){e.preventDefault();last.focus();}
+    if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus();}
+  });
+  if(S.film)closeButton.textContent=L('回到電影','Back to film','映像に戻る');
+  closeButton.focus({preventScroll:true});
+  share.onclick=async()=>{
+    if(!file)return;
+    try{await navigator.share({files:[file],text:msg+'\n'+url});}
+    catch(e){if(e.name!=='AbortError')fail(L('無法分享照片，請下載後傳送。','Could not share the photo. Save it to send it.','共有できませんでした。保存してから送信してください。'));}
+  };
+  save.onclick=()=>{
+    if(!blob)return;
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  await Promise.all([original,editor?.ready]);
 
   if(S===captureState&&!observingRun()&&typeof unlockAch==='function') unlockAch('photo');
 }
 if(typeof ACHS!=='undefined') ACHS.push({id:'photo', icon:'📷', name:L('鐵道攝影師','Rail photographer','鉄道カメラマン'), desc:L('在駕駛室拍一張照片','Take a photo from the cab','運転台から写真を撮る')});
 document.addEventListener('DOMContentLoaded',()=>{ const b=document.getElementById('bShot'); if(b) b.addEventListener('click',openPhoto); });
-window.addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey||e.altKey) return; if(e.key.toLowerCase()==='k' && !e.repeat && document.activeElement?.tagName!=='INPUT'){ const m=document.getElementById('photoModal'); if(m) m.remove(); else openPhoto(); } });
+window.addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey||e.altKey) return; if(e.key.toLowerCase()==='k' && !e.repeat && document.activeElement?.tagName!=='INPUT'){ const m=document.getElementById('photoModal'); if(m) m.querySelector('#pmClose').click(); else openPhoto(); } });

@@ -10,22 +10,27 @@
 <meta property="og:image" content="https://train.sectools.tw/og/stickers.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://train.sectools.tw/og/stickers.jpg">
 <link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/locale.css">
-<link rel="stylesheet" href="/css/stickers.css?v=20261230a">
-<script defer src="/js/locale.js"></script><script defer src="/js/stickers.js?v=20261230a"></script>
+<link rel="stylesheet" href="/css/stickers.css?v=20261230c">
+<script defer src="/js/stickers.js?v=20261230c"></script><script defer src="/js/sticker-valley.js?v=20261230c"></script><script defer src="/js/locale.js"></script>
+<script defer src="/js/sticker-motion.js?v=20261230c"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","name":"靠窗的約定｜小車長的日常與職場 LINE 貼圖","description":"「慢慢來，靠窗的位子幫你留了。」試試小車長的 24 張日常貼圖和列車長的 16 張職場問候，看看每張繁體中文 LINE 貼圖放進對話的樣子。","inLanguage":"zh-Hant","image":"https://train.sectools.tw/og/stickers.jpg","url":"https://train.sectools.tw/stickers/","isPartOf":{"@type":"WebSite","url":"https://train.sectools.tw/"}}]}</script>
 </head><body>
 <header><div class="rail"><a href="/"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg#train"/></svg>火車駕駛模擬器</a>
 <label class="rail-lang"><span aria-hidden="true">繁中</span><select aria-label="切換語言"><option value="/stickers/" lang="zh-Hant" selected>繁體中文</option><option value="/en/stickers/" lang="en">English</option><option value="/ja/stickers/" lang="ja">日本語</option></select></label>
 <button hidden id="share" type="button" data-copy="連結已複製" data-fallback="複製這個連結"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg><span aria-live="polite">分享</span></button></div></header>
+
 <main>
 <section class="hero">
+<canvas data-art="sky" aria-hidden="true"></canvas>
 <img class="land" src="/thanks/conductor.webp" width="1672" height="941" fetchpriority="high" alt="">
 <div class="rail">
+  <button hidden type="button" class="motion" data-stop="暫停插畫" data-start="播放插畫"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zm8 0h4v16h-4z"/><path class="go" d="M6 3l14 9-14 9Z"/></svg></button>
   <div class="intro">
     <div class="kicker">LINE 貼圖　·　繁體中文</div>
     <h1><img src="/art/stickers/promise.svg" width="530" height="119" alt="靠窗的約定"></h1>
     <p>慢慢來，<span>靠窗的位子幫你留了。</span></p>
-    <a class="try" href="#preview">試貼看看<span aria-hidden="true">↓</span></a>
+    <div class="actions"><a class="try" href="#preview">試貼看看<span aria-hidden="true">↓</span></a>
+    <a class="film" href="/stickers/teaser/"><span aria-hidden="true">▶</span> 看預告</a></div>
   </div>
   <img class="guest" src="/art/stickers/d06.webp" width="240" height="208" alt="小車長端著熱騰騰的排骨便當招呼大家吃飯">
 </div></section>
@@ -35,7 +40,9 @@
 
 <section class="album daily" id="daily" aria-label="Q 版小車長的日常">
   <div class="chat">
+    <button hidden type="button" class="motion" data-stop="暫停插畫" data-start="播放插畫"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zm8 0h4v16h-4z"/><path class="go" d="M6 3l14 9-14 9Z"/></svg></button>
     <div class="scene" aria-live="polite" aria-atomic="true">
+      <canvas data-art="valley" aria-hidden="true"></canvas>
       <span class="sender">朋友</span>
       <p>我去買便當，想坐靠窗那邊！</p>
       <img width="240" height="208" alt="幫你留位" lang="zh-Hant" src="/art/stickers/d14.webp">
@@ -45,6 +52,7 @@
       <span>和朋友聊天　<b>14</b> / 24</span>
       <button type="button" data-step="1" aria-label="下一張">→</button>
     </div>
+    <a class="take" href="/?sticker=d14">帶這張進遊戲 <span aria-hidden="true">→</span></a>
   </div>
   <div class="sheet">
     <h2>Q 版小車長的日常 · 24 張</h2>
@@ -53,7 +61,9 @@
 </section>
 <section class="album work" id="work" aria-label="列車長的職場問候">
   <div class="chat">
+    <button hidden type="button" class="motion" data-stop="暫停插畫" data-start="播放插畫"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zm8 0h4v16h-4z"/><path class="go" d="M6 3l14 9-14 9Z"/></svg></button>
     <div class="scene" aria-live="polite" aria-atomic="true">
+      <canvas data-art="valley" aria-hidden="true"></canvas>
       <span class="sender">同事</span>
       <p>新版班表寄到您信箱了。</p>
       <img width="240" height="208" alt="收到，謝謝" lang="zh-Hant" src="/art/stickers/w01.webp">
@@ -63,12 +73,14 @@
       <span>和同事聊天　<b>01</b> / 16</span>
       <button type="button" data-step="1" aria-label="下一張">→</button>
     </div>
+    <a class="take" href="/?sticker=w01">帶這張進遊戲 <span aria-hidden="true">→</span></a>
   </div>
   <div class="sheet">
     <h2>列車長的職場問候 · 16 張</h2>
     <div class="grid"><button type="button" aria-label="01 · 收到，謝謝" data-message="新版班表寄到您信箱了。" aria-pressed="true"><img width="240" height="208" src="/art/stickers/w01.webp" alt="收到，謝謝" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="02 · 沒問題" data-message="下午的會議改到三點，可以嗎？" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w02.webp" alt="沒問題" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="03 · 謝謝您" data-message="我協調好了，週五可以換班。" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w03.webp" alt="謝謝您" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="04 · 辛苦了" data-message="末班車進站，今天平安收班。" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w04.webp" alt="辛苦了" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="05 · 確認中" data-message="可以再核對一次出席名單嗎？" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w05.webp" alt="確認中" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="06 · 馬上處理" data-message="麻煩更新一下會議室的預約。" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w06.webp" alt="馬上處理" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="07 · 稍後回覆" data-message="等您有空，再幫我看一下這份提案。" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w07.webp" alt="稍後回覆" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="08 · 已完成" data-message="今天的交接紀錄更新了嗎？" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w08.webp" alt="已完成" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="09 · 麻煩您了" data-message="我來聯絡明天的講師。" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w09.webp" alt="麻煩您了" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="10 · 方便通話嗎？" data-message="有幾個細節，打字可能說不清楚。" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w10.webp" alt="方便通話嗎？" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="11 · 不好意思" data-message="剛才的信好像少了附件。" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w11.webp" alt="不好意思" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="12 · 請多指教" data-message="歡迎加入我們的小組！" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w12.webp" alt="請多指教" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="13 · 早安" data-message="各位早，今天也請多多指教。" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w13.webp" alt="早安" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="14 · 一起加油" data-message="明天就是最後一場簡報了！" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w14.webp" alt="一起加油" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="15 · 恭喜您" data-message="好消息，我通過資格考了！" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w15.webp" alt="恭喜您" lang="zh-Hant" loading="lazy"></button><button type="button" aria-label="16 · 明天見" data-message="今天先到這裡，明早九點集合。" aria-pressed="false"><img width="240" height="208" src="/art/stickers/w16.webp" alt="明天見" lang="zh-Hant" loading="lazy"></button></div>
   </div>
 </section>
+<p class="camera-tip">把喜歡的貼圖帶進遊戲。駕駛時點相機或按 K，就能和沿途風景一起拍。</p>
 <div class="shop">
  <div><strong>靠窗的約定</strong><p>兩套分開販售。上架後，請在「碳吉的家」找《靠窗的約定》。</p></div>
  <a href="https://line.me/S/shop/sticker/author/6892363" target="_blank" rel="noopener noreferrer">逛 LINE 貼圖小舖 <span aria-hidden="true">↗</span></a>

@@ -9,6 +9,7 @@ from xml.etree import ElementTree
 import japan
 import japan_collection
 import photo_credits
+import stickers
 from metro import BY_NAME, brand, LINES, station_path, slug
 from metro_fares import pairs, fare, trip, minutes, DATA as TRTC
 from metro_spots import SPOTS
@@ -87,6 +88,12 @@ def main():
     pages.update(dict.fromkeys(live_ln, 'zh'))
     pages['/thanks/']='zh'
     pages['/stickers/']='zh'
+    pages['/stickers/teaser/']='zh'
+    # Never offer a different sticker in the cab than the one picked in the preview.
+    picker=(root/'js/photo-stickers.js').read_text()
+    for prefix,album in [('d',stickers.DAILY),('w',stickers.WORK)]:
+        labels=' '.join(row[0] for row in album)
+        assert f"{prefix}:'{labels}'" in picker, prefix
     pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'),'zh'))
     pages.update(dict.fromkeys(japan.paths(), "zh"))
     pages["/japan/guide/"]="zh"
@@ -117,12 +124,18 @@ def main():
         assert credit in html and f'rel="canonical" href="{SITE}{path}"' in html, path
         if key in {page_path('zh',k) for k in [None]+ROUTE_KEYS}:
             assert ' | SecTools.tw</title>' in html, path
+            assert html.index('js/photo-stickers.js?') < html.index('js/share.js?') and 'css/photo-stickers.css?' in html, path
             assert f'href="{page_path(lang)}privacy/"' in html, path
             assert '/privacy-policy"' in html and '/support"' in html, path
             graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',html).group(1))
             game = next(node for node in graph['@graph'] if node['@type']=='VideoGame')
             assert {p['name'] for p in game['author']} == {'陳勝舢','蔡宗霖'},path
+        if key=='/stickers/teaser/':
+            assert html.count('class="exchange"') == 4 and 'data-art="coast"' in html, path
+            for anchor in ('#daily','#work'):
+                assert f'href="{path.removesuffix("teaser/")}{anchor}"' in html, path
         if key=='/stickers/':
+            assert html.count('data-art="valley"') == 2 and 'js/sticker-motion.js' in html, path
             assert 'https://line.me/S/shop/sticker/author/6892363' in html
             for pack, size in [('d',24), ('w',16)]:
                 images=re.findall(f'<img [^>]*src="/art/stickers/({pack}[0-9][0-9].webp)" [^>]*loading="lazy"',html)

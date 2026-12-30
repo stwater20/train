@@ -40,7 +40,7 @@ const STATIC_TEXT=[
   ['#bHelp','aria-label','How to drive','操作説明'], ['#bFull','aria-label','Full screen','全画面'],
   ['#clock','prev','Time','時刻'], ['#score','prev','Score','得点'],
   ['#view','aria-label','View from the cab','運転台からの前方視界'],
-  ['#hDistLab','text','To stop','停止位置'], ['#bPause2','aria-label','Pause','一時停止'], ['#bShot','aria-label','Take a photo','写真を撮る'], ['#route','aria-label','Route progress','路線の進捗'],
+  ['#hDistLab','text','To stop','停止位置'], ['#bPause2','aria-label','Pause','一時停止'], ['#bShot','aria-label','Photo and stickers','写真とスタンプ'], ['#route','aria-label','Route progress','路線の進捗'],
   ['#gauge','aria-label','Speedometer','速度計'], ['.accbar .lab','text','Acceleration m/s²','加減速度 m/s²'],
   ['#roDist','prev','Distance to stop','停止位置まで'], ['#roLimit','prev','Speed limit','制限速度'], ['#roSig','prev','Signal','信号'],
   ['#roAhead','prev','Ahead','前方'], ['#roSched','prev','Scheduled arrival','到着予定'],
