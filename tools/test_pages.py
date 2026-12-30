@@ -131,7 +131,10 @@ def main():
             game = next(node for node in graph['@graph'] if node['@type']=='VideoGame')
             assert {p['name'] for p in game['author']} == {'陳勝舢','蔡宗霖'},path
         if key=='/stickers/teaser/':
-            assert html.count('class="exchange"') == 4 and 'data-art="coast"' in html, path
+            assert '/thanks/conductor.webp' in html and '/og/window-promise.jpg' in html, path
+            assert 'js/sticker-window.js' in html and 'data-art="window"' in html, path
+            shots=re.findall(r'data-shot="(\w+)"',html)
+            assert sorted(shots)==sorted(re.findall(r'data-scene="(\w+)"',html)) and len(shots)==4, path
             for anchor in ('#daily','#work'):
                 assert f'href="{path.removesuffix("teaser/")}{anchor}"' in html, path
         if key=='/stickers/':

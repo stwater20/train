@@ -1,39 +1,72 @@
-.coast{background:#0e2c46;color:#fff8e6;position:relative;isolation:isolate;border-bottom:4px solid #bc432a;box-shadow:inset 0 -5px #f6be66}
-.seaside,.seaside img,.seaside:after{position:absolute;inset:0;width:100%;height:100%}
-.seaside{z-index:-1;bottom:5px;height:auto;overflow:hidden}
-.seaside img{object-fit:cover;object-position:72% top}
-.seaside:after{content:"";pointer-events:none;background:linear-gradient(90deg,#051b34d9,#09243c9e 28%,#112c4410 54%,transparent 68%)}
-.seaside .motion{top:auto;bottom:18px;right:20px}
-.coast .rail{min-height:clamp(475px,43.5vw,760px);display:grid;align-items:center;padding-block:30px;pointer-events:none}
-.coast .rail :is(button,a){pointer-events:auto}
-.cover,.story{width:min(47%,550px)}
+.prologue{--letter:"Songti TC","Noto Serif TC","Yu Mincho",Georgia,serif;background:#102a41;color:#fff8e6;position:relative;isolation:isolate;border-bottom:3px solid #d9ae6b}
+.projection,.shots,.shots [data-shot],.shots img,.projection:after{position:absolute;inset:0;width:100%;height:100%}
+.projection{z-index:-1;overflow:hidden;isolation:isolate}
+.shots img{object-fit:cover;object-position:72% 5%}
+.shots [data-shot]{z-index:0}
+.projection:after{content:"";pointer-events:none;background:linear-gradient(90deg,rgba(8,30,55,.83),rgba(8,31,54,.54) 25%,transparent 52%)}
+.prologue[data-scene] .projection:after{background:linear-gradient(90deg,#071d34eb,#0d233e94 37%,#05192806 72%)}
+.prologue[data-scene] .projection .motion{display:none}
+.projection .motion{top:auto;bottom:18px;right:20px}
+.prologue .rail{min-height:clamp(488px,47.5vw,840px);display:grid;align-items:center;padding-block:38px;pointer-events:none}
+.prologue .rail :is(button,a){pointer-events:auto}
+.cover,.story{width:min(46%,540px)}
 .cover h1{margin:22px 0 16px;text-shadow:0 2px 5px #0b2945}
-.cover h1 img{width:100%;filter:drop-shadow(1px 2px 8px #112b49a6)}
-.cover p{font-size:clamp(19px,1.7vw,26px);letter-spacing:.045em;font-weight:600;text-shadow:0 2px 6px #08213b;text-wrap:balance}
-.cover .actions{font-size:17px;gap:28px;margin-top:34px}
+.cover h1 img{width:96%;filter:drop-shadow(1px 2px 8px #112b4966)}
+.cover p,.exchange p{font:600 clamp(21px,1.95vw,32px)/1.75 var(--letter);letter-spacing:.085em;text-shadow:0 2px 8px #0f253c}
+.prologue:lang(en) p{letter-spacing:.01em;line-height:1.48}
+.cover .actions{font-size:16px;gap:28px;margin-top:32px}
 .cover a{min-height:48px;text-shadow:0 2px 4px #10273b}
 .cover a:hover{color:#ffce85}
-#start{display:flex;align-items:center;gap:12px;justify-content:center;padding:12px 25px;color:var(--ink);background:#ffce83;border-radius:40px;min-height:50px}
+#start{display:flex;align-items:center;gap:12px;justify-content:center;padding:12px 25px;color:var(--ink);background:#ffe1a8;border-radius:40px;min-height:50px}
 #start span{font-size:14px}
-#start:hover{background:#ffe1a8}
-.story{max-width:410px}
-.reel{min-height:325px}
-.timestamp{font-size:16px;font-weight:600;letter-spacing:.1em;color:#ffdf9d}
-.timestamp time{font:600 18px/1.6 ui-monospace,monospace}
-.exchange p{font-size:clamp(16px,1.4vw,20px);margin:8px 0;background:var(--paper);color:var(--ink);width:fit-content;border-radius:3px 18px 18px 18px;padding:12px 18px;font-weight:600}
-.reply{display:flex;gap:8px;align-items:flex-end;justify-content:flex-end}
-.reply img{width:min(56%,235px);filter:drop-shadow(0 3px 5px #04193080)}
-.reply span{background:#0d253bbd;padding:4px 11px;border-radius:8px;font-size:14px}
-.transport{max-width:350px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#0c253edb;border-radius:25px;padding-inline:6px;margin-top:9px}
-.transport button{min-height:46px;min-width:44px;font-weight:650;font-size:16px;line-height:1}
+#start:hover{background:#fff2ce}
+.story{width:min(50%,650px)}
+.reel{min-height:clamp(306px,24vw,400px)}
+.timestamp{font-size:15px;font-weight:600;letter-spacing:.15em;color:#ffdf9d}
+.exchange p{margin:14px 0 10px;font-size:clamp(19px,1.73vw,29px);letter-spacing:.04em;text-wrap:pretty}
+.announcement{margin:1.4em 0 0;padding:0 0 0 1em;border-left:2px solid #f6cb83;color:#ffde9f;font:600 clamp(17px,1.45vw,24px)/1.65 var(--letter);letter-spacing:.04em;text-shadow:0 1px 6px #09152f}
+.announcement small{display:block;color:#fff4dc;font:500 .78em/1.6 system-ui,sans-serif;letter-spacing:.015em;margin-top:.65em}
+.reply{width:clamp(135px,13vw,188px);filter:drop-shadow(0 3px 5px #04193065)}
+.transport{max-width:353px;display:flex;align-items:center;justify-content:space-between;gap:5px;background:#0b233de0;border:1px solid #ffdf932e;border-radius:28px;padding:0 7px;margin-top:12px}
+.transport button{min-height:46px;min-width:44px;font-weight:650;font-size:15px;line-height:1}
 .transport :is(#prev,#next){font-size:21px}
 .transport #end{padding:0 12px}
 .transport button:hover{color:#ffcc76}
+.transport button:disabled{opacity:.38;cursor:default}
 .transport #page{font:14px ui-monospace,monospace;color:#ffd18a}
+.letter{text-align:center;margin:4px auto 40px;text-wrap:balance}
+.window{position:relative;overflow:hidden;isolation:isolate;width:100%;height:clamp(218px,28vw,330px);border-radius:42px;margin-bottom:30px;background:linear-gradient(#323f66,#ffc188 52%,#466181)}
+.window:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 6px #122939,inset 0 0 0 8px #496070,inset 0 2px 12px 10px #0003}
+.window .motion{right:21px;top:18px}
+.letter h2{font:700 clamp(21px,2vw,31px)/1.6 "Songti TC","Noto Serif TC",Georgia,serif;letter-spacing:.055em}
+.letter p{font:500 clamp(16px,1.34vw,21px)/1.9 "Songti TC","Noto Serif TC",Georgia,serif;margin:9px 0 17px;color:#364858;letter-spacing:.025em}
+.letter a{color:var(--accent);font-weight:650;text-decoration:none;display:inline-flex;align-items:center;min-height:42px}
+.letter a:hover{text-decoration:underline}
+.harbor .clouds{animation:drift 17s ease-in-out infinite alternate}
+.harbor .beam{transform-origin:1117px 178px;animation:sweep 3.6s ease-in-out infinite alternate}
+.harbor .blink{animation:pulse 1.9s infinite alternate}
+.harbor .birds{animation:cross 23s linear -9s infinite}
+.harbor .launch{animation:sail 13s linear -5.5s infinite}
+.harbor .hull{transform-origin:50px 0;animation:bob 1.05s ease-in-out infinite alternate}
+.harbor .wake{animation:foam .65s ease-in-out infinite alternate}
+.harbor #ripples g{animation:glitter 1.55s ease-in-out infinite alternate}
+.harbor[hidden] *,.hold .harbor *,.still-art .harbor *,.away .harbor *{animation-play-state:paused}
+@keyframes drift{to{transform:translateX(55px)}}
+@keyframes pulse{from{opacity:.4}to{opacity:1}}
+@keyframes cross{from{transform:translate(1390px,83px)}to{transform:translate(340px,160px)}}
+@keyframes sweep{from{transform:rotate(-9deg);opacity:.12}to{transform:rotate(16deg)}}
+@keyframes sail{from{transform:translate(160px,333px)}to{transform:translate(1500px,360px)}}
+@keyframes bob{from{transform:translateY(-3px) rotate(-2deg)}to{transform:translateY(2px) rotate(1deg)}}
+@keyframes foam{from{transform:scale(1.05,.7);opacity:.58}to{transform:scale(.96,1.17);opacity:.95}}
+@keyframes glitter{to{opacity:.25;transform:translateX(12px)}}
 @media(prefers-reduced-motion:no-preference){
- .exchange p,.reply{animation:arrive .4s ease-out both}
- .reply{animation-delay:.75s}
- @keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+ .exchange p,.reply{animation:arrive .6s ease-out both}
+ .reply{animation-delay:1.05s}
+ .announcement{animation:arrive .9s 1.35s ease-out both}
+ .hold :is(.reply,.announcement,.exchange p){animation:none}
+ .shots [data-shot]:not([hidden]){animation:dissolve .65s ease-out both}
+ @keyframes arrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+ @keyframes dissolve{from{opacity:.35}to{opacity:1}}
 }
 .tickets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;padding-block:42px}
 .ticket{--line:#23747c;--tint:#e6f2eb;display:flex;align-items:center;gap:3%;color:var(--ink);background:var(--tint);border-radius:10px;text-decoration:none;position:relative;border:1px solid #16344c26;box-shadow:inset 0 4px var(--line)}
@@ -54,9 +87,9 @@
 .souvenir a:hover{text-decoration:underline}
 .souvenir svg{flex:none;color:var(--accent)}
 .souvenir+.shop{margin:0 auto;border:none;padding-block:32px}
-@media(min-width:1600px){.coast .rail{width:80%;max-width:1500px}.seaside img{object-position:72% 12%}}
+@media(min-width:1600px){.prologue .rail{width:80%;max-width:1500px}}
 @media(max-width:960px){
- .coast .rail{min-height:444px;width:90%;padding-block:18px}
+ .prologue .rail{min-height:444px;width:90%;padding-block:18px}
  .cover,.story{width:48%}
  .cover .actions{font-size:15px;gap:20px}
  .tickets{gap:16px;padding-block:25px}
@@ -75,34 +108,43 @@
  .ticket div{padding:14px 0}
  .souvenir{text-align:center;display:block;padding:22px 0;text-wrap:balance}
  .souvenir p{margin:6px 0 12px}
- .coast .rail{min-height:398px}
+ .prologue .rail{min-height:398px}
  .reel{min-height:272px}
  .cover .actions{gap:15px}
+ .story{width:50%}
  #start{padding:11px 19px}
  .cover .actions a{gap:5px}
  .cover h1{font-size:clamp(34px,6vw,44px)}
  .cover p{font-size:17px}
- .exchange p{padding:9px 13px}
+ .exchange p{font-size:17px}
  .transport{gap:1px}
  .transport button{font-size:14px}
- .seaside .motion{right:12px;bottom:12px}
+ .projection .motion{right:12px;bottom:12px}
 }
 @media(max-width:660px){
- .seaside{inset:0 0 auto;height:clamp(252px,68vw,389px)}
- .seaside img{object-position:85% top}
- .seaside:after{background:linear-gradient(transparent 70%,#0e2c46)}
- .seaside .motion{top:12px;left:12px;bottom:auto;right:auto}
- .coast .rail{padding-block:calc(clamp(252px,68vw,389px) - 15px) 34px;display:block}
+ .projection{inset:0 0 auto;height:clamp(252px,76vw,411px)}
+ .shots img{object-position:84% 5%}
+ .prologue .projection:after,.prologue[data-scene] .projection:after{background:linear-gradient(transparent 72%,#102a41)}
+ .projection .motion{top:12px;left:12px;bottom:auto;right:auto}
+ .prologue .rail{padding-block:calc(clamp(252px,76vw,411px) - 15px) 34px;display:block}
  .cover,.story{width:100%;text-align:center;margin-inline:auto}
  .cover .kicker,.cover .actions{justify-content:center}
  .cover .kicker:before,.cover .kicker:after{content:"";display:block;width:20px;height:2px;background:currentColor}
  .cover h1{font-size:clamp(33px,8.5vw,45px);margin:9px auto 6px}
- .cover h1 img{width:min(84%,340px);margin-inline:auto}
+ .cover h1 img{width:min(80%,326px);margin-inline:auto}
  .cover .actions{gap:24px;margin:19px auto 0}
- .cover p{font-size:16px}
- .story{text-align:left}
- .reel{min-height:240px}
- .reply img{width:min(47%,155px)}
+ .cover p{font-size:19px;line-height:1.55}
+ .story{text-align:center;width:100%}
+ .announcement{border:none;padding:0;margin:17px 0 0;font-size:16px}
+ .announcement small{font-size:13px}
+ .exchange p{margin:9px 0 5px;letter-spacing:0;font-size:clamp(15px,4.3vw,19px)}
+ .reel{min-height:218px}
+ .letter{margin-bottom:24px}
+ .letter p{font-size:15px;letter-spacing:0}
+ .letter h2{letter-spacing:.01em}
+ .window{margin-bottom:20px;border-radius:28px}
+ .window .motion{right:14px;top:13px}
+ .reply{width:min(36%,135px);margin:0 auto}
  .transport{margin:12px auto 0}
  .ticket img{width:31%}
  .ticket h2{font-size:clamp(16px,4.55vw,20px)}

@@ -6,7 +6,7 @@ from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
 
 PATH = '/stickers/'
-REV = '20261230c'
+REV = '20261230d'
 SHOP = 'https://line.me/S/shop/sticker/author/6892363'
 # Caption on the actual image, followed by the other person's message in each locale.
 DAILY = [
@@ -192,37 +192,64 @@ def generate(root, site):
     return ''.join(urls)
 
 
+def harbor(root):
+    # Keep the harbor from the original letter. This shot is decorative and
+    # the corresponding caption is translated separately.
+    letter = (Path(root)/'thanks/index.html').read_text()
+    figure = letter.split('<figure class="harbor">', 1)[1].split('</figure>', 1)[0]
+    drawing = figure.split('<defs>', 1)[1].split('</svg>', 1)[0]
+    return f'<svg class="harbor" data-shot="port" viewBox="370 0 865 410" preserveAspectRatio="xMaxYMax slice" hidden><defs>{drawing}</svg>'
+
+
 def teaser(root, site, lang, t, link, name, h1):
     path = PATH + 'teaser/'
     url = site + link(path)
-    title = t('靠窗的約定｜LINE 貼圖預告・下班後，車站見', 'A Window Seat for You | LINE sticker teaser', '窓ぎわの約束｜LINEスタンプ予告編')
-    desc = t('你幫我留位，便當我來買。跟著小車長從辦公室聊到海邊，搶先看《靠窗的約定》LINE 貼圖，還能帶進駕駛室，和沿途風景一起拍照。',
-             'A window seat and two bentos. Watch the conductor’s after-work story, try 40 Traditional Chinese LINE stickers and take your favorite into the train simulator.',
-             '窓ぎわの席と二つのお弁当。仕事帰りの短い物語と、車掌のLINEスタンプ全40個を先行公開。運転ゲームの記念写真にも使えます。')
-    image = site + '/og/sticker-teaser.jpg'
+    title = t('靠窗的約定｜給未來列車長的 LINE 貼圖預告', 'A Window Seat for You | A letter to a future conductor', '窓ぎわの約束｜未来の車掌さんへ・LINEスタンプ予告編')
+    desc = t('等你當上列車長，我想坐你那班車。從左營的軍港到想像中的日本月台，一封寫給老朋友的信，成了《靠窗的約定》。看動態插畫預告，試試 40 張繁體中文 LINE 貼圖。',
+             'When you become a conductor, I want to ride your train. An illustrated letter to an old friend, from Zuoying Harbor to a station in Japan. Preview 40 Traditional Chinese LINE stickers.',
+             '君が車掌になったら、君の列車に乗りたい。左営の軍港から、いつかの日本のホームへ。旧友への手紙を描いた短編と、繁体字中国語のLINEスタンプ全40個。')
+    image = site + '/og/window-promise.jpg'
     alternates = alternatives(site, path)
     hreflangs = alternates.replace('<link ', '<xhtml:link ').replace('">', '"/>')
     ld = compact({'@context': 'https://schema.org', '@graph': [
         {'@type': 'WebPage', 'name': title, 'description': desc, 'inLanguage': LANG[lang],
          'image': image, 'url': url, 'isPartOf': {'@type': 'WebSite', 'url': site+link('/')}}]})
-    extras = f'<link rel="stylesheet" href="/css/sticker-teaser.css?v={REV}"><script defer src="/js/sticker-teaser.js?v={REV}"></script>'
-    friend = t('朋友','Friend','友だち')
-    me = t('我','Me','自分')
+    extras = (f'<link rel="stylesheet" href="/css/sticker-teaser.css?v={REV}">'
+              f'<script defer src="/js/sticker-valley.js?v={REV}"></script>'
+              f'<script defer src="/js/sticker-window.js?v={REV}"></script>'
+              f'<script defer src="/js/sticker-teaser.js?v={REV}"></script>')
     frames = [
-        ('17:59', t('同事','Colleague','同僚'), t('今天先到這裡，明早九點見。','Let’s wrap up. See you at nine tomorrow.','今日はここまで。明日は9時ね。'), me,'w16', t('明天見','See you tomorrow','また明日')),
-        ('18:00', friend, t('下班沒？我在車站了！','Off work yet? I’m at the station!','仕事終わった？ もう駅にいるよ！'), me,'d22', t('下班啦','I’m off work!','仕事終わったよ！')),
-        ('18:08', me, t('我去買便當，靠窗那邊還有位子嗎？','I’ll grab us dinner. Any window seats left?','お弁当買ってくるね。窓ぎわ、空いてる？'), friend,'d14', t('幫你留位','I saved you a seat','席、取っておくね')),
-        ('18:15', friend, t('看到你了！買了什麼？','There you are! What did you get?','あ、いた！ 何買ったの？'), me,'d06', t('吃飯囉','Time to eat!','ごはんだよ！')),
+        ('port', t('左營軍港','Zuoying Naval Harbor','左営軍港'),
+         t('宗霖，還記得左營嗎？','Tsung-lin, remember Zuoying?','宗霖、左営を覚えてる？'),
+         t('我們認識的時候，都還在海軍。','We were both in the navy when we met.','出会った頃は、二人とも海軍にいたね。'), None),
+        ('bridge', t('後來，我們一起做遊戲','Building the game','一緒にゲームを作る日々'),
+         t('「還是我們一條一條來？」','“How about we take it one line at a time?”','「二人で、一路線ずつやっていこうか？」'),
+         t('我最喜歡你說的那個「我們」。','My favorite part was that little word, “we.”','「二人で」って言ってくれたのがうれしかった。'), ('w14',t('一起加油','Let’s do this together','一緒に頑張ろう'))),
+        ('station', t('給未來的列車長','To a future conductor','未来の車掌さんへ'),
+         t('你說，想去日本當列車長。','You told me you wanted to be a conductor in Japan.','日本で車掌になりたいって言ってたね。'),
+         t('那，靠窗的位子留給我，好嗎？','Will you save me a window seat?','じゃあ、窓ぎわの席を取っておいてくれる？'), ('d14',t('幫你留位','I’ll save you a seat','席を取っておくね'))),
+        ('ride', t('日本・有一天','Someday in Japan','いつか、日本で'),
+         t('我想像著，車門關上的那一刻，','I can almost hear it. The doors close,','想像してみるんだ。ドアが閉まって、'),
+         t('廣播裡傳來你的聲音。','and there’s your voice over the speakers.','車内放送から君の声が聞こえる。'), None),
     ]
-    scenes = ''.join(f"""<div class="exchange" hidden>
-        <div class="timestamp"><time>{time}</time>　{sender}</div>
-        <p>{text}</p>
-        <div class="reply"><span>{who}</span><img src="/art/stickers/{sticker}.webp" width="240" height="208" alt="{reply}"></div>
-        </div>""" for time,sender,text,who,sticker,reply in frames)
+    scenes = []
+    for i, (shot, moment, first, last, sticker) in enumerate(frames, 1):
+        reply = ''
+        if sticker:
+            key, label = sticker
+            reply = f'<img class="reply" src="/art/stickers/{key}.webp" width="240" height="208" alt="{label}">'
+        if shot == 'ride':
+            translation = t('謝謝各位搭乘。我是列車長，蔡宗霖。', 'Thank you for travelling with us. I’m your conductor, Tsai Tsung-lin.', '')
+            subtitle = f'<small>{translation}</small>' if translation else ''
+            reply = f'<blockquote class="announcement"><span lang="ja">「ご乗車ありがとうございます。<br>車掌の蔡です。」</span>{subtitle}</blockquote>'
+        scenes.append(f"""<div class="exchange" data-scene="{shot}" hidden>
+        <div class="timestamp">{i:02}　{moment}</div>
+        <p>{first}<br>{last}</p>{reply}
+      </div>""")
     tickets = []
     for key, count, label, line, sticker, caption in [
-        ('daily',24,t('小車長的日常','Off duty','ちび車掌の日常'),t('下班了，朋友群組見。','Clock out. Catch up with friends.','仕事の後は、友だちと。'),'d14','幫你留位'),
-        ('work',16,t('列車長的職場問候','On duty','車掌のお仕事ことば'),t('一句辛苦了，替今天收尾。','A thank-you at the end of a shift.','一日の終わりに、お疲れさま。'),'w04','辛苦了'),
+        ('work',16,t('列車長的職場問候','On duty','車掌のお仕事ことば'),t('跟夥伴說聲「辛苦了」。','A thank-you at the end of a shift.','一日の終わりに、お疲れさま。'),'w04','辛苦了'),
+        ('daily',24,t('小車長的日常','Off duty','ちび車掌の日常'),t('替朋友留一個靠窗的位子。','Save a friend the window seat.','友だちに窓ぎわの席を。'),'d14','幫你留位'),
     ]:
         tickets.append(f"""<a class="ticket {key}" href="{link(PATH)}#{key}">
         <img src="/art/stickers/{sticker}.webp" width="240" height="208" lang="zh-Hant" alt="{caption}">
@@ -230,24 +257,32 @@ def teaser(root, site, lang, t, link, name, h1):
         <span>{t('試貼','Try','試す')} <b aria-hidden="true">→</b></span></a>""")
     write(Path(root)/link(path).strip('/')/'index.html', f"""{header(lang,path,t,link,url,title,desc,alternates,image,ld,extras)}
 <main>
-<section class="coast" aria-label="{title}">
-  <div class="seaside">
-    <img src="/art/stickers/coast.webp" width="1838" height="856" alt="{t('夕陽映著海面，小車長從靠海的車窗揮手。','The little conductor waves from the seaside train at sunset.','海に夕日が輝き、ちび車掌が車窓から手を振っています。')}" fetchpriority="high">
-    <canvas data-art="coast" aria-hidden="true"></canvas>
+<section class="prologue" aria-label="{title}">
+  <div class="projection">
+    <div class="shots" aria-hidden="true">
+      <div data-shot="station">
+        <img src="/thanks/conductor.webp" width="1672" height="941" alt="" fetchpriority="high">
+        <canvas data-art="station"></canvas>
+      </div>
+      {harbor(root)}
+      <canvas data-shot="bridge" data-art="valley" hidden></canvas>
+      <canvas data-shot="ride" data-art="window" hidden></canvas>
+    </div>
     {motion(t)}
   </div>
   <div class="rail">
     <div class="cover">
+      <span class="portrait-description" role="img" aria-label="{t('晨光穿過山谷，列車長在月台上微笑敬禮。','Sunlight fills the valley as the conductor smiles and salutes from the platform.','朝日に包まれたホームで車掌が笑顔で敬礼しています。')}"></span>
       <div class="kicker">{t('LINE 貼圖預告','LINE STICKER TEASER','LINE スタンプ予告編')}</div>
       <h1>{h1}</h1>
-      <p>{t('你幫我留位，便當我來買。','You save me a seat. I’ll bring dinner.','席はお願いね。お弁当は私が買うよ。')}</p>
+      <p>{t('等你當上列車長，<br>我想坐你那班車。','When you become a conductor,<br>I want to ride your train.','君が車掌になったら、<br>君の列車に乗りたい。')}</p>
       <div class="actions">
         <button hidden type="button" id="start" data-replay="{t('再看一次','Replay','もう一度')}"><span aria-hidden="true">▶</span> <b>{t('播放預告','Play story','予告を見る')}</b></button>
-        <a href="{link(PATH)}#daily">{t('試貼 40 張','Try all 40','全40個を試す')} <span aria-hidden="true">→</span></a>
+        <a href="{link(PATH)}#work">{t('試貼 40 張','Try all 40','全40個を試す')} <span aria-hidden="true">→</span></a>
       </div>
     </div>
     <div class="story" hidden>
-      <div class="reel" aria-live="polite" aria-atomic="true">{scenes}</div>
+      <div class="reel" aria-live="polite" aria-atomic="true">{''.join(scenes)}</div>
       <div class="transport">
         <button id="prev" type="button" aria-label="{t('上一幕','Previous','前へ')}">←</button>
         <button id="play" type="button" data-play="{t('播放','Play','再生')}" data-pause="{t('暫停','Pause','一時停止')}"></button>
@@ -260,11 +295,20 @@ def teaser(root, site, lang, t, link, name, h1):
 </section>
 <div class="rail">
   <div class="tickets">{''.join(tickets)}</div>
+  <section class="letter">
+    <div class="window">
+      <canvas data-art="window" role="img" aria-label="{t('靠窗望出去，電線桿和沿海小鎮的燈火一盞盞往後退。','From the window seat, lights in a coastal town drift past at dusk.','窓ぎわの席から眺める、夕暮れの海辺の町。灯りが一つずつ後ろへ流れていく。')}"></canvas>
+      {motion(t)}
+    </div>
+    <h2>{t('下一次，換我當你的乘客。','Next time, I’ll be your passenger.','今度は、僕が君の乗客になる番だ。')}</h2>
+    <p>{t('等車門關上，窗外的燈一盞一盞往後退，<br>廣播裡傳來一個我很熟悉的聲音。','The doors close. One by one, the lights slip past the window.<br>Then a familiar voice comes over the speakers.','ドアが閉まり、窓の外の灯りが一つずつ遠ざかる。<br>車内放送から、よく知っている声が聞こえてくる。')}</p>
+    <a href="{link('/thanks/')}">{t('讀那封寫給宗霖的信','Read my letter to Tsung-lin','宗霖への手紙を読む')} →</a>
+  </section>
   <section class="souvenir">
     <svg viewBox="0 0 34 30" width="39" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h7l3-5h10l3 5h7v19H2Z"/><circle cx="17" cy="17" r="6"/><path d="M26 12h3"/></svg>
-    <div><h2>{t('跟小車長拍張沿途紀念照','A souvenir from the cab','ちび車掌と記念撮影')}</h2>
+    <div><h2>{t('把這段風景帶回家','A souvenir from the cab','車窓の景色を記念に')}</h2>
       <p>{t('駕駛時點相機或按 K，挑一張貼圖，和窗外的風景一起存下來。','Tap the camera or press K while driving. Pick a sticker and save a photo of the view.','運転中にカメラか K キーを押し、スタンプを選んで車窓の景色と一緒に保存しよう。')}</p></div>
-    <a href="{link('/')}?sticker=d09">{t('帶「出發囉」進遊戲','Drive with “Let’s go!”','「出発！」で運転する')} →</a>
+    <a href="{link('/')}?sticker=w14">{t('帶「一起加油」進遊戲','Drive with “Let’s do this!”','「一緒に頑張ろう」で運転する')} →</a>
   </section>
   <div class="shop">
     <div><strong>{name}</strong><p>{t('兩套繁體中文貼圖分開販售。上架後，在「碳吉的家」就能找到。','Two Traditional Chinese sets, sold separately. Find them at Tanji’s Home after release.','繁体字中国語の2セットは別売りです。発売後は「碳吉的家」に並びます。')}</p></div>
