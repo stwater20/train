@@ -33,6 +33,7 @@ const routes={
         Object.assign(S,{phase:'run',passenger:true,paused:true,next:1,t:30});
         W=innerWidth;H=innerHeight;
         R3={scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(60,W/H,.6,1000),
+          sun:new THREE.DirectionalLight(0xfff5db,1.1),SUNDIR:new THREE.Vector3(-.5,.7,-.5).normalize(),
           glare:new THREE.Object3D(),sky:new THREE.Object3D(),stars:new THREE.Object3D()};
         const models=TRAINS[ROUTE.key].map(t=>{
           configureTrain(t);

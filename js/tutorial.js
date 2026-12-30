@@ -10,7 +10,16 @@ function buildTut(){
   const L0=LIMITS.find(x=>x.s<=0), lim0=L0?L0.v:LINE_MAX, e0=L0?L0.e:0, coastAt=Math.max(10,lim0-5);
   const clearAt=L0?limitEnd(L0):0;
   const c1=CROSSINGS.find(c=>c<STATIONS[1].pos), w1=c1!=null?WHISTLES[CROSSINGS.indexOf(c1)]:0, w=(ROUTE.japan||ROUTE.jpSign)?'笛':'鳴';
-  const AL=ROUTE.key==='alishan', JP=!!ROUTE.japan;
+  const AL=ROUTE.key==='alishan', JP=!!ROUTE.japan, keikyu=ROUTE.key==='keikyu';
+  const gradeTip=AL||keikyu?L('上坡掉速時補動力，下坡即使回 N 也可能加速，要提早用煞車控速。',' Add power if speed falls on a climb. Brake early on descents, where the train can accelerate in neutral.','上りで速度が落ちたら力行し、下りでは惰行中も加速するので早めにブレーキで調整します。'):'';
+  // Keep coaching through the long first restriction, especially where
+  // coasting to the board would stall a forest train on the gradient.
+  const holdHint=()=>{
+    const speed=kmhNow(), limit=currentLimit();
+    if(speed>=limit-2 && S.acc>0)return L('速度還在增加，輕拉煞車','Speed rising — brake gently','速度上昇中、軽くブレーキ');
+    if(speed<limit*.63 && distJian()>200)return L('速度偏低，補動力後再滑行','Add power, then coast again','少し力行してから再び惰行');
+    return L('守住限速，留意坡度','Hold the limit and watch the grade','制限速度と勾配を確認');
+  };
   const steps=[
   {title:L('歡迎來到駕駛室','Welcome to the cab','運転台へようこそ'), hi:[],
    text:L(`這是新手教學，會帶你從<b>${s0}</b>開到下一站<b>${s1}</b>。每出現一個新提示，時間會先停住，看完按「繼續」再操作。不想看可以按右上角「跳過教學」。`,
@@ -24,13 +33,13 @@ function buildTut(){
    doing:()=>L('主控制器目前 '+nLabel(S.notch)+'，推到 P3 以上','Controller at '+nLabel(S.notch)+' — go to P3 or higher','マスコン '+nLabel(S.notch)+'、P3 以上へ'),
    cond:()=>S.notch>=3},
   {title:L('看限速，回中立滑行','Watch the limit, then coast','制限を見て惰行'), hi:['#roLimit','#hLim'], when:()=>kmhNow()>=lim0*0.5,
-   text:L(`出站這段<b>限速 ${lim0} km/h</b>，看「目前限速」那格；速度表上紅色區段就是超速。快到 ${coastAt} km/h 時按 <kbd>N</kbd>（或「回 N 檔」）回中立，讓列車靠慣性滑行。${AL?'這裡是上坡，放 N 會很快掉速，掉太多再推一下動力檔。':''}`,
-          `Leaving the station the <b>limit is ${lim0} km/h</b> — see the “Speed limit” box; the red arc on the speedometer is overspeed. Near ${coastAt} km/h press <kbd>N</kbd> (or “Neutral”) and coast.${AL?' This is uphill, so you’ll slow quickly in N — add a little power if you drop too much.':''}`,
-          `駅を出てすぐは<b>制限 ${lim0} km/h</b>。「制限速度」欄を確認し、速度計の赤い範囲は超過域です。${coastAt} km/h 近くで <kbd>N</kbd>（「N に戻す」）を押して惰行します。${AL?'上り坂なので N ではすぐ減速します。落ちすぎたら少し力行を。':''}`),
+   text:L(`出站這段<b>限速 ${lim0} km/h</b>，看「目前限速」那格；速度表上紅色區段就是超速。快到 ${coastAt} km/h 時按 <kbd>N</kbd>（或「回 N 檔」）回中立，讓列車靠慣性滑行。${gradeTip}`,
+          `Leaving the station the <b>limit is ${lim0} km/h</b> — see the “Speed limit” box; the red arc on the speedometer is overspeed. Near ${coastAt} km/h press <kbd>N</kbd> (or “Neutral”) and coast.${gradeTip}`,
+          `駅を出てすぐは<b>制限 ${lim0} km/h</b>。「制限速度」欄を確認し、速度計の赤い範囲は超過域です。${coastAt} km/h 近くで <kbd>N</kbd>（「N に戻す」）を押して惰行します。${gradeTip}`),
    doing:()=>L('目前 '+Math.round(kmhNow())+' km/h，接近 '+coastAt+' 時按 N','Now '+Math.round(kmhNow())+' km/h — press N near '+coastAt,'現在 '+Math.round(kmhNow())+' km/h、'+coastAt+' 付近で N'),
    cond:()=>(S.notch===0 && kmhNow()>=lim0*0.35) || S.pos>=clearAt},
   ATC?{
-    title:L('確認 ATC 速限','Check the ATC limit','ATC速度を確認'),hi:['#roLimit','#hLim'],when:()=>S.pos>=e0-10,
+    title:L('確認 '+PROTECTION+' 速限','Check the '+PROTECTION+' limit',PROTECTION+'速度を確認'),hi:['#roLimit','#hLim'],when:()=>S.pos>=e0-10,
     text:L('本線用車內 ATC 顯示限速。等數字提高再加速，進站前先預留煞車距離。','Follow the ATC indication in the cab. Wait for a higher code before accelerating.','車内のATC表示を確認し、制限速度が上がってから加速しましょう。'),
     doing:()=>L('查看車內限速','Read the cab speed limit','車内の制限速度を確認'),cond:()=>S.pos>=e0&&S.notch>0
   }:ROUTE.mrt?{
@@ -45,14 +54,22 @@ function buildTut(){
            `左側の<b>${traSpeedMarker}</b>に注目。先頭が標識に達するまで ${lim0} km/h 以下を守ります。運転台の制限速度が上がったら力行しましょう。`),
     doing:()=>S.pos<e0?L('車頭到達速限牌前，保持目前限速','Hold the limit until the front reaches the board','先頭が標識に達するまで制限速度を守る'):L('速限提高，可以加速','Limit raised — apply power','制限速度上昇、力行へ'),
     cond:()=>S.pos>=e0 && (currentLimit()<=lim0 || S.notch>0)
+  }:keikyu?{
+    title:L('認出自己的編組牌','Find your car count','編成両数を確認'),hi:['#roLimit','#hLim'],when:()=>S.pos>=e0-25,
+    text:L(`下坡先守住 ${lim0} km/h。左側黑底白字的「6」「8」是輛數。車頭到「<b>${CARS()}</b>」時，車尾已經出彎。北品川快到了，準備煞車。`,
+      `Keep to ${lim0} km/h downhill. The black 6 and 8 boards show car counts. Your rear clears when the cab reaches <b>${CARS()}</b>. Prepare to slow for Kita-shinagawa.`,
+      `下り坂では ${lim0} km/h 以下を維持。左の黒地の「6」「8」は編成両数です。「<b>${CARS()}</b>」で最後尾が抜けます。北品川の停車に備えましょう。`),
+    doing:holdHint,cond:()=>S.pos>=clearAt || distJian()<=200
   }:{title:L('解除標與車尾距離','Wait for the rear to clear','解除標識と最後尾'), hi:['#roLimit','#hLim'], when:()=>S.pos>=e0-20,
    text:L(`看左側的<b>${releaseMarker}</b>。這班車長 ${TRAIN_LEN} m，車頭通過後仍要守住 ${lim0} km/h。等<b>車尾</b>通過、限速提高，再推動力檔。`,
           `Look left for the <b>${releaseMarker}</b>. This train is ${TRAIN_LEN} m long. Hold ${lim0} km/h or less until the rear passes and the limit rises.`,
           `左側の<b>${releaseMarker}</b>に注目。列車の長さは ${TRAIN_LEN} m です。最後尾が通過して制限速度が上がるまで ${lim0} km/h 以下を守りましょう。`),
-   doing:()=>S.pos<clearAt || currentLimit()<=lim0 ? L('保持目前限速，等車尾通過','Hold the limit until the rear clears','制限を守って最後尾の通過を待つ') : L('速限提高，可以加速','Limit raised — apply power','制限速度上昇、力行へ'),
-   cond:()=>S.pos>=clearAt && currentLimit()>lim0 && S.notch>0},
+   doing:()=>S.pos<clearAt || currentLimit()<=lim0 ? holdHint() : L('速限提高，可以加速','Limit raised — apply power','制限速度上昇、力行へ'),
+   cond:()=>distJian()<=200 || (S.pos>=clearAt && currentLimit()>lim0 && S.notch>0)},
   ];
-  if(c1!=null) steps.push(
+  const firstLimitStep=steps.at(-1);
+  // A crossing can come before the rear clears the first curve.
+  if(c1!=null) steps.splice(w1<clearAt ? steps.length-1 : steps.length,0,
   {title:L('平交道：記得鳴笛','Level crossing: sound the horn','踏切：警笛を鳴らす'), hi:['#bHorn','#roAhead'], when:()=>S.pos>=w1-10,
    text:L(`前方有<b>平交道</b>。路旁寫著「${w}」的鳴笛標過了之後、到平交道之前，按 <kbd>H</kbd>（或「鳴笛」）提醒路人，通過時 +10 分。`,
           `A <b>level crossing</b> is ahead. After the whistle board marked 「${w}」 and before the crossing, press <kbd>H</kbd> (or “Horn”) to warn people. +10 when you pass.`,
@@ -86,7 +103,7 @@ function buildTut(){
         : ROUTE.key==='airport' ? L(`接下來自己開到<b>${sEnd}</b>換手吧。林口台地往下是長下坡，放 N 也會加速，要提早拉煞車控速；最後一段進隧道限速 60。想複習隨時按 <kbd>?</kbd>。`,
                 `Drive on to <b>${sEnd}</b>, where your shift hands over. The long descent off the Linkou plateau speeds you up even in N, so brake early to hold your speed; it's 60 km/h into the final tunnel. Press <kbd>?</kbd> any time to review.`,
                 `このまま<b>${sEnd}</b>まで運転して交代です。林口台地からの長い下り坂は N でも加速するので、早めにブレーキで抑速を。最後のトンネルは 60 km/h。<kbd>?</kbd> でいつでも復習できます。`)
-        : ROUTE.tokyoJR ? L('已到神田。下一段先看速限，留意停車標與月台長度。','You reached Kanda. Watch the speed boards, platform length and stopping marker.','神田に到着しました。制限速度とホームの長さ、停止位置目標に注意しましょう。')
+        : ROUTE.tokyoJR ? L('已到神田。下一段先看速限，留意停車標與月台長度。','You reached Kanda. Check your speed limit, platform length and stopping marker.','神田に到着しました。制限速度とホームの長さ、停止位置目標に注意しましょう。')
         : ROUTE.key==='keiyo' ? L(`接下來自己開到<b>${sEnd}</b>換手吧。高架雙線、對向列車會從右邊開過；E233 系加速快，記得提早煞車。想複習隨時按 <kbd>?</kbd>。`,
                 `Drive on to <b>${sEnd}</b>, where your shift hands over. Elevated double track with oncoming trains on your right; the E233 accelerates hard, so brake early. Press <kbd>?</kbd> any time for the handbook.`,
                 `このまま<b>${sEnd}</b>まで運転して交代です。高架複線で対向列車が右側を通過します。E233系は加速が良いので早めのブレーキを。<kbd>?</kbd> でいつでも操作説明を。`)
@@ -109,6 +126,9 @@ function buildTut(){
             `Drive on to <b>${sEnd}</b>, where your shift hands over. Watch the <b>block signals</b>. Slow to 45 km/h by yellow and stop short of red. Press <kbd>?</kbd> any time for the handbook.`,
             `このまま<b>${sEnd}</b>まで運転して交代です。沿線の<b>閉塞信号機</b>に注意。黄は 45 km/h 以下、赤は手前で停車。<kbd>?</kbd> でいつでも操作説明を開けます。`),
    cond:()=>true, last:true});
+  if(AL||keikyu){
+    firstLimitStep.waitHint=holdHint;
+  }
   const lampStart=!!STATIONS[0].dispatchLamp;
   if(TRA_LINE) steps.splice(1,0,{
     title:lampStart?L('花蓮站開車燈','Hualien departure lamp','花蓮駅の発車合図灯'):L('等車長吹哨','Wait for the whistle','車掌の笛を待つ'),hi:['#roSig'],
@@ -159,7 +179,15 @@ function tutContinue(){
 function tutTick(){
   if(T_.state==='off' || S.phase!=='run' || !S.tut) return;
   const st=TUT_STEPS[T_.i];
-  if(T_.state==='wait'){ if(!st.when || st.when()) tutShowHold(); return; }
+  if(T_.state==='wait'){
+    if(!st.when || st.when()){tutShowHold();return;}
+    if(!st.waitHint)return;
+    const msg=st.waitHint();
+    if(coachEl.hidden||coachEl.dataset.msg!==msg){
+      coachEl.dataset.msg=msg;coachEl.hidden=false;coachEl.className='coach mini';coachEl.textContent=msg;
+    }
+    return;
+  }
   if(T_.state==='hold') return;
   if(st.cond()){ T_.i++; T_.state='wait'; tutHi([]); coachEl.hidden=true; tutTick(); return; }
   if(S.cue?.key==='dep1'){ coachEl.hidden=true; return; }

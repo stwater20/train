@@ -1,7 +1,8 @@
-// node tools/test_delays.cjs [base URL] [screenshot directory/]
+// node tools/test_delays.cjs [base URL] [screenshot directory/] [--offline]
 // Fixed, synthetic railway reports. No real TDX requests, browser location or actual shares.
 'use strict';
 const {chromium}=require('playwright');
+const {offline,setupOffline,screenshots}=require('./live_test_fixtures.cjs');
 const assert=require('node:assert/strict');
 (async()=>{
   const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
@@ -11,7 +12,7 @@ const assert=require('node:assert/strict');
   p.setDefaultTimeout(18000);
   p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
   const el=s=>p.locator(s), tap=s=>el(s).tap(), go=path=>p.goto(base+path,{waitUntil:'domcontentloaded'});
-  const snap=async name=>{if(process.argv[3])await p.screenshot({path:process.argv[3]+name+'.jpg',quality:94})};
+  const snap=async name=>{if(screenshots)await p.screenshot({path:screenshots+name+'.jpg',quality:94})};
   const date='2026-12-20', now=Date.parse(date+'T10:00:00+08:00'),stamp=new Date(now).toISOString();
   const schedule=require('../live/timetable.json');
   const data=[['176','3',17],['1162','6',3],['129','2',0],['99','11',17],['864','6',1]];
@@ -21,6 +22,7 @@ const assert=require('node:assert/strict');
   let update=stamp,rows=[...data.map(([n,,d])=>report(n,d)),report('872',null),report('7',-1),report('875',''),
     {...report('80',88),UpdateTime:new Date(now-301000).toISOString()},{...report('176',40),UpdateTime:new Date(now-40000).toISOString()}];
   try{
+    if(offline)await setupOffline(p);
     await p.addInitScript(({date,now,tra,thsr})=>{
       Date.now=()=>now+Math.floor(performance.now());
       sessionStorage.setItem('live-opening-seen','1');
@@ -71,6 +73,7 @@ const assert=require('node:assert/strict');
     await tap('[data-min="saved"]'); assert.deepEqual(await ids(),['176']);
     assert.deepEqual(calls,['/v3/Rail/TRA/TrainLiveBoard']);
     await tap('li[data-no="176"] .run');
+    await tap('#fDetails');
     await el('#fDelay').filter({hasText:'誤點 17'}).waitFor();
     assert.equal(await el('#fSave').getAttribute('aria-pressed'),'true');
     assert.ok(!await el('body').evaluate(a=>a.classList.contains('replay')));
@@ -103,6 +106,11 @@ const assert=require('node:assert/strict');
     assert.ok(await el('#boardLinks').isVisible());
     await snap('stale-delay');
     update=stamp;
+    rows=[{...report('176',17),StationID:'1020',StationName:{Zh_tw:'板橋'},TrainStationStatus:'0'}];
+    await p.reload();
+    await el('#delayList .where').filter({hasText:'板橋進站中'}).waitFor();
+    await el('#delayList .where').filter({hasText:'估 10:04'}).waitFor();
+    assert.doesNotMatch(await el('#delayList .where').innerText(),/桃園/);
     rows=[{...report('164',14),StationName:{Zh_tw:'<b>測試</b>'}}];
     await p.reload();
     await el('#delayList li').first().waitFor();

@@ -54,13 +54,61 @@ function metroRoute(base,search){
     return {name,code,slug,en:METRO.aliases?name:code,ja:name,pos,leg,underground,note:METRO.notes[name],
       spot:line.planned?null:METRO.spots[name],transfer:interchanges.get(name)?.join('、')};
   });
+  // New Taipei LRT uses 750 V DC overhead power. The Binhai/Shalun
+  // junction just beyond V09 is battery-operated, not the entire surface line.
+  // https://www.iot.gov.tw/uploads/asset/data/6619651f367376304acd4d1f/109-112-1431%E5%85%A8%E6%96%87.pdf#page=47
+  // https://www.dorts.ntpc.gov.tw/documentary/video/0g4d6lNQm5Db?type=149&vid=BjeZYjWMmAwv
+  const wireGaps=[];
+  if(key==='v'){
+    const junction=stations.find(st=>st.code==='V09');
+    const branch=stations.find(st=>st.code==='V10'||st.code==='V28');
+    if(junction&&branch){
+      // Schematic distances measured from V09, mirrored for inbound trips.
+      const dir=Math.sign(branch.pos-junction.pos);
+      wireGaps.push([junction.pos+dir*95,junction.pos+dir*215].sort((a,b)=>a-b));
+    }
+  }
   const params=new URLSearchParams({line:key,start:codes[0],end:codes.at(-1)});
   const title=line.planned?L('規劃路段試駕','Planned line','計画区間'):L('捷運駕駛室','Metro cab','MRT運転台');
   return {...base,key:'metro-'+key+'-'+[codes[0],codes.at(-1)].join('-').replaceAll('/','_'),
     metro:key,badge:line.badge,planned:line.planned,invalid,color:line.color,name:line.name,title,
     url:LANG_PATH[LANG]+'metro/drive/?'+params,desc:line.alias,train:light?L('低地板輕軌','Low-floor tram','低床電車'):airport?L('機捷普通車','Airport local','空港線普通車'):L('捷運電聯車','Metro EMU','MRT電車'),
     cars,trainLen,lineMax,platLen:Math.max(85,trainLen+34),envs:['morning','dusk','night','rain'],
-    visElevate:true,stations,curves,grades,limits};
+    thirdRail:!light,wireGaps,visElevate:true,stations,curves,grades,limits};
+}
+
+function buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},gaps){
+  // A shared centre pole keeps the outer platforms, shelters and parapets
+  // clear. Both wires follow the rail profile, including the return track.
+  const poles=[],feet=[],beams=[],hangers=[];
+  const mid=LOOP_LAT/2, contact=RT+5.29; // top of the light-rail collector in picture-train.js
+  let start=S0;
+  for(const [end,next] of [...gaps,[S1,S1]]){
+    const tracks=[[],[]],bays=Math.ceil((end-start)/36);
+    for(let i=0;i<=bays;i++){
+      const s=start+(end-start)*i/bays;
+      poles.push({s,lat:mid,h:(contact+.72)/2});
+      feet.push({s,lat:mid,h:.29});
+      beams.push({s,lat:mid,h:contact+.49});
+      for(const lat of [0,LOOP_LAT])hangers.push({s,lat,h:contact+.245});
+    }
+    // End each contact wire exactly at its last support, including both
+    // sides of the battery section. Do not interpolate across the gap.
+    const samples=bays*12;
+    for(let i=0;i<=samples;i++){
+      const f=fr(start+(end-start)*i/samples);
+      for(let j=0;j<2;j++){
+        const x=j*LOOP_LAT;
+        tracks[j].push(new T.Vector3(f.x+f.rx*x,f.y+contact,f.z+f.rz*x));
+      }
+    }
+    for(const points of tracks)line(points).name='lrt-contact';
+    start=next;
+  }
+  inst(new T.CylinderGeometry(.074,.106,contact+.72,8),M.mast,poles,{cast:true});
+  inst(new T.BoxGeometry(.43,.58,.49),M.concrete,feet,{receive:true});
+  inst(new T.BoxGeometry(LOOP_LAT+.68,.098,.094),M.post,beams,{cast:true});
+  inst(new T.CylinderGeometry(.046,.046,.49,6),M.post,hangers);
 }
 
 function stationFeature(st){

@@ -104,7 +104,8 @@ C381 高運量捷運列車實車|C381 metro train|C381 大型電車
 臺鐵公司｜組織沿革|TRA · Organisation|台鉄・組織の沿革
 銀白色光華號，北高不到五小時|Taipei to Kaohsiung in under five hours|台北から高雄まで5時間を切る
 列車要跑得快，先得解決動力從哪裡來。1966 年登場的光華號使用 DR2700 柴油客車，自帶引擎，臺北到高雄最快只要 4 小時 40 分鐘。後來，柴聯車也讓自強號能駛進還沒有電車線的東部和南部。|In 1966 the silver Kuang-Hua Express used self-powered DR2700 diesel cars. The fastest journey to Kaohsiung from Taipei took four hours and forty minutes.|1966年に登場した銀色の光華号はエンジンを搭載したDR2700気動車。台北から高雄まで最速4時間40分で走りました。
-看實車　DR3100 柴油自強號|See the DR3100|DR3100を見る
+臺鐵史料　DR2700 光華號（PDF）|TRA archives · DR2700 Kuang-Hua Express (PDF)|台湾鉄路の資料　DR2700 光華号（PDF）
+後來的柴聯車　DR3100 自強號|Later diesel trains · DR3100 Tze-Chiang Express|後年の気動車　DR3100 自強号
 臺鐵｜光華號與電氣化|TRA · Kuang-Hua and electrification|台鉄・光華号と電化
 鐵道局｜柴油聯車的編組與座位|IOT · Diesel train seating|運輸研究所・気動車の編成と座席
 車窗關了，風景卻更寬了|Closed windows, a wider view|閉じた窓に広がる景色
@@ -261,7 +262,7 @@ N700ST 列車插畫|Illustration of the N700ST|N700STのイラスト
 沿著車窗下方的兩條色帶往車頭看。橘線和黑線在車門下方交錯，前方留出一整片白色。再往前，扁平的車鼻兩側各有一組車燈。|Trace the two stripes under the windows towards the front. They cross beneath the doors, leaving a long white nose with a bank of lights on each shoulder.|窓の下の帯を前方にたどると、ドアの下でオレンジと黒が交わります。その先は白一色で、平たい先頭部の両側にライトが並びます。
 坐進標準車廂，抬頭會看到什麼？|What’s above your seat in standard class?|普通車の席から見上げると？
 先看座位上方的雙層行李架，再看車廂端部的彩色資訊螢幕。接近車站時，車內燈光也會提醒乘客準備下車。灰色和青色的座椅旁設有充電插座。|Look up at the two-tier luggage racks and the colour display at the end of the car. Lighting cues announce approaching stops. The grey and teal seats have power outlets.|頭上には2段式の荷物棚、車端にはカラーの案内表示器があります。駅が近づくと照明でも到着を知らせます。グレーと青緑の座席には電源コンセントがあります。
-N700ST 以日本 N700S 為基礎。和台灣的 700T 一樣，一列有 12 輛，最高營運時速為 300 公里。想分辨兩款車，先看橘線有沒有繞過鼻尖。|The N700ST is based on Japan’s N700S. Like Taiwan’s 700T, it has 12 cars and a maximum operating speed of 300 km/h. To tell them apart, check whether the orange stripe wraps around the nose.|N700STは日本のN700Sをベースとし、台湾の700Tと同じ12両編成で、営業最高速度は300km/hです。両形式を見分けるには、オレンジの帯が先端まで続いているかを見てみましょう。
+N700ST 以日本 N700S 為基礎，採 12 輛編組。列車已完成時速 300 公里的測試，台灣高鐵預計於 2027 年投入營運。想和 700T 比一比，先看橘線有沒有繞過鼻尖。|The 12-car N700ST is based on Japan’s N700S. It has completed a 300 km/h test run. THSR plans to introduce it in 2027. To tell it apart from the 700T, check whether the orange stripe wraps around the nose.|日本のN700Sをベースにした12両編成のN700STは、時速300 kmでの走行試験を終えました。台湾高鉄は2027年に営業運転を開始する予定です。700Tと見比べるときは、オレンジの帯が先端まで回り込んでいるかに注目してみましょう。
 開啟N700ST完整插畫|Enlarge the N700ST illustration|N700STのイラストを拡大
 台灣高鐵｜N700ST 新世代列車|THSR · The new N700ST|台湾高鉄・新型車両N700ST
 台灣高鐵｜新車出廠與外觀設計|THSR · Rollout and exterior design|台湾高鉄・出荷と外観デザイン

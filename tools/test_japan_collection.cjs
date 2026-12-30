@@ -112,6 +112,15 @@ const base=process.argv[2]||'http://127.0.0.1:8239', shots=process.argv[3];
    await el('.rail-game a').click();
    await el('#lobbyDialog[open] [data-train=kk2100][aria-expanded=true]').waitFor();
    assert.notEqual(await page.evaluate(()=>TRAIN.key),'kk2100');
+   // Museum figures are per articulated pair. The four-car simulation
+   // couples a 25.4 m pair behind the 24.1 m set 305 or a newer lead set.
+   assert.deepEqual(await page.evaluate(()=>Object.fromEntries(TRAINS.enoden.map(
+     t=>[t.key,[t.cars,t.length,t.sound]]))),{
+       e1000:[4,50.8,'resistor'],e300:[4,49.5,'resistor'],
+       e10:[4,50.8,'resistor'],e500:[4,50.8,'vvvf']
+   });
+   assert.deepEqual(await page.evaluate(()=>[ROUTES.shinkansen.cars, ROUTES.shinkansen.trainLen]),[16,404.7]);
+   assert.match(await page.evaluate(()=>TRAINS.keikyu.find(t=>t.key==='kk800').name),/2019/);
    await go('/trains/e233keiyo/'); await el('.rail-game a').click();await el('#cabPicks').waitFor();
    assert.equal(await page.evaluate(()=>TRAIN.key),'e233');
    assert.deepEqual(failed,[]);assert.deepEqual(errors,[]);

@@ -118,7 +118,8 @@ async function readReports() {
     const time=x.UpdateTime ? timestamp(x.UpdateTime) : stamp;
     if (!fresh(time,now) || time < rows.get(no)?.time) continue;
     rows.set(no,{no, time, delay:Number(raw), at:String(x.StationID??''), atName:String(x.StationName?.Zh_tw||''),
-      status:x.TrainStationStatus, code:String(x.TrainTypeCode??''),typeName:x.TrainTypeName?.Zh_tw||'臺鐵'});
+      status:/^[012]$/.test(String(x.TrainStationStatus)) ? Number(x.TrainStationStatus) : null,
+      code:String(x.TrainTypeCode??''),typeName:x.TrainTypeName?.Zh_tw||'臺鐵'});
   }
   return {stamp,rows,stale:!rows.size && d.TrainLiveBoards.length>0};
 }

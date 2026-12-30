@@ -46,10 +46,10 @@ _TW = (
 # Use the existing class ID for favorites, but the route-specific profile
 # for the guide. Both E233 liveries belong to one class in the catalogue.
 _JP = (
-    ('e1000', '1000形', 'enoden', 4, 50, '#60764b'),
-    ('e300', '300形', 'enoden', 4, 50, '#32654b'),
-    ('e10', '10形', 'enoden', 4, 50, '#293a83'),
-    ('e500', '500形', 'enoden', 4, 50, '#13615a'),
+    ('e1000', '1000形', 'enoden', 4, 50.8, '#60764b'),
+    ('e300', '300形', 'enoden', 4, 49.5, '#32654b'),
+    ('e10', '10形', 'enoden', 4, 50.8, '#293a83'),
+    ('e500', '500形', 'enoden', 4, 50.8, '#13615a'),
     ('e235', 'E235-0', 'yamanote', 11, 220, '#76ac29'),
     ('e233chuo', 'E233-0', 'chuo', 12, 240, '#ee5e18'),
     ('e233', 'E233-5000', 'keiyo', 10, 200, '#c21937'),
@@ -60,7 +60,7 @@ _JP = (
     ('kk2100', '2100形', 'keikyu', 8, 144, '#be2231'),
     ('kk600', '600形', 'keikyu', 8, 144, '#bf1628'),
     ('kk800', '800形', 'keikyu', 6, 108, '#b71d24'),
-    ('n700s', 'N700S', 'shinkansen', 16, 400, '#154e88'),
+    ('n700s', 'N700S', 'shinkansen', 16, 404.7, '#154e88'),
 )
 
 # Visible details in the illustrated game models. See js/picture-train.js,

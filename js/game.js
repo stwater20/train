@@ -135,11 +135,11 @@ function step(dt){
     }
   }
   else{
-    if(!S.atpOver && kmh>lim+DIFF.atp){ S.atpOver=true; penal(30,'atp',L('ATP 介入：超過限速','ATP braking: overspeed','ATP作動：速度超過')); }
-    if(S.atpOver){ if(kmh<=lim-1){ S.atpOver=false; toast(L('ATP 解除，恢復手動','ATP released, manual control restored','ATP解除、手動に復帰')); } else forced=-8; }
+    if(!S.atpOver && kmh>lim+DIFF.atp){ S.atpOver=true; penal(30,'atp',PROTECTION+L(' 介入，超過限速',' braking due to overspeed','作動（速度超過）')); }
+    if(S.atpOver){ if(kmh<=lim-1){ S.atpOver=false; toast(PROTECTION+L(' 解除，恢復手動',' released, manual control restored','解除、手動に復帰')); } else forced=-8; }
     if(sg.aspect==='R' && dSig>0 && dSig<700){
 
-      if(!S.atpSig && S.v>.6 && brakeDistance(9)>=dSig-10){ S.atpSig=true; penal(30,'atp',L('ATP 介入：前方紅燈','ATP braking: red signal ahead','ATP作動：前方停止信号')); }
+      if(!S.atpSig && S.v>.6 && brakeDistance(9)>=dSig-10){ S.atpSig=true; penal(30,'atp',PROTECTION+L(' 介入，前方紅燈',' braking for a red signal','作動（前方停止信号）')); }
     }
     if(S.atpSig){
       if(S.v<.01){
@@ -366,25 +366,12 @@ function closeHelp(){
   if(helpReturn==='run'){ S.paused=false; hideOverlay(); }
   else showOverlay(helpReturn||'title');
 }
-const HELP_ZH=`<div class="helphead"><div><p class="eyebrow">區間車司機手冊</p><h2>操作說明</h2></div><button class="btn" id="ovClose" type="button" aria-label="關閉操作說明">關閉</button></div>
+const HELP_ZH=`<div class="helphead"><div><p class="eyebrow">列車駕駛手冊</p><h2>操作說明</h2></div><button class="btn" id="ovClose" type="button" aria-label="關閉操作說明">關閉</button></div>
 <div class="help">
-<section><h3>難度、車種與紀念章</h3>
-  <ul>
-    <li><b>🔰 新手</b>：時刻表寬鬆、扣分減半、不會空轉。該煞車時會提醒，誤差尺上的綠色三角形是預計停車位置。開車時照著黃色的「下一步」按鈕做就能開完，可在「設定」關掉。完整教學在「駕駛指南 → 新手教學」。</li>
-    <li><b>🎯 專業</b>：實際時刻表、扣分加重，ATP 超速 3 km/h 就介入，停車誤差尺只在最後 20 m 出現。</li>
-    <li><b>車種</b>：每條路線都有一輛靠成就解鎖的車——花東線 A 評價解鎖 EMU900、祝山看日出解鎖蒸汽機車 SL-31、專業模式開完江之電解鎖 300 形。</li>
-    <li><b>車站紀念章</b>：停車誤差 3 m 內就能蓋到那一站的紀念章，開完全程會蓋起點站的章。</li>
-  </ul></section>
-<section><h3>車內廣播</h3>
-  <p>發車後會有歡迎廣播，快到站時提醒下車與開門方向，誤點時會致歉。臺鐵與林鐵播國語和英語，江之電播日語和英語；畫面下方會同步顯示字幕。📻 是行車調度的無線電，只出字幕。</p></section>
+${manualStart}
 <section><h3>主控制器</h3>
   <div class="chips"><i class="p">P5</i><i class="p">P4</i><i class="p">P3</i><i class="p">P2</i><i class="p">P1</i><i class="n">N</i><i class="b">B1</i><i class="b">B2</i><i class="b">…</i><i class="b">B8</i><i class="e">EB</i></div>
-  <ul>
-    <li><b>P1–P5 動力檔</b>：數字越大加速越快。起步用 P5，接近限速時退回 N 滑行。</li>
-    <li><b>N 中立</b>：不加速也不煞車，列車會靠慣性慢慢減速。</li>
-    <li><b>B1–B8 煞車檔</b>：數字越大煞得越猛。煞車大約有半秒的反應時間，要提早拉。</li>
-    <li><b>EB 緊急煞車</b>：最強的煞車。列車行駛中使用會扣 10 分，只在來不及時用。</li>
-  </ul></section>
+  <ul>${manualController}</ul></section>
 <section><h3>按鍵</h3>
   <div class="tbl"><table><thead><tr><th>動作</th><th>鍵盤</th><th>觸控</th></tr></thead><tbody>
     <tr><td>往動力推一格</td><td><kbd>W</kbd> 或 <kbd>↑</kbd></td><td>▲ 動力</td></tr>
@@ -398,75 +385,15 @@ const HELP_ZH=`<div class="helphead"><div><p class="eyebrow">區間車司機手�
     <tr><td>打開這份說明</td><td><kbd>?</kbd></td><td>操作說明</td></tr>
   </tbody></table></div>
   <p>也可以直接點主控制器上的檔位，例如點 <b>B4</b> 就直接切到 B4。</p></section>
-<section><h3>進站停車</h3>
-  <ol>
-    <li>看「距停車位置」的數字，月台在列車左側。</li>
-    <li>估好煞車距離再開始煞：從 90 km/h 用 B8 大約要 300 m，用 B4 大約要 600 m。</li>
-    <li>剩 80 m 時下方會出現「停車誤差」量尺，黃色三角形是車頭位置，藍線是停車位置標。</li>
-    <li>最後幾公尺改用 B1–B2 微調，讓車頭停在月台上藍色「${CARS()}」標前面。</li>
-    <li>完全停住後按 <kbd>空白鍵</kbd> 開門，旅客上下車後自動關門，就能再出發。</li>
-  </ol>
-  <p>停車誤差在 0.5 m 內 <b>+100</b>，1 m 內 +80，3 m 內 +55，8 m 內 +25，15 m 內 +5。衝過停車位置 15 m 以上算<b>過站，−60</b>。停太前面（還差 15 m 以上）則不能開門，要再慢慢往前移。</p></section>
-<section><h3>速限</h3>
+${manualStops}
+${manualLimits}
+${manualSignals}
+${manualConditions}
+${manualScoring}
+<section><h3>解鎖車種與紀念章</h3>
   <ul>
-    ${speedHelp}
-    <li>超速 1 km/h 以上，每秒扣 2 分。超速 5 km/h 以上，<b>ATP 會強制煞車並扣 30 分</b>，降到限速以下才會交還控制。</li>
-  </ul></section>
-<section><h3>號誌</h3>
-  <ul>
-    <li><b>綠燈</b>：正常行駛。</li>
-    <li><b>黃燈</b>：注意運轉，通過前減至 45 km/h，維持到下一架號誌，再依燈號行駛。</li>
-    <li><b>紅燈</b>：前方有列車，必須在號誌前停車等待，燈號會轉黃。衝太快時 ATP 會緊急煞車並扣 30 分，闖過紅燈扣 150 分。</li>
-  </ul>
-  <p>花東線的閉塞號誌依前車位置顯示。前車車尾出清後，紅燈轉黃，下一區間也出清後才轉綠。綠、黃、紅燈依序喚呼「閉塞 All Right」、「閉塞注意」、「閉塞險阻」。號誌位置與編號為遊戲設定。</p><p>花蓮站等左前方月台末端的開車燈亮起，其他站等車長哨音。按 <kbd>C</kbd> 或點提示喚呼「出發 All Right！」。</p></section>
-<section><h3>京急本線</h3>
-  <ul>
-    <li>品川往立會川。品川是高架車站，出站後是急彎（限速 45 km/h），接著下到地面經過北品川的平交道，再爬上高架。</li>
-    <li>鮫洲只停普通車：停車時會等一班紅色的快特從左邊超車過去。解鎖 2100 形「唱歌的電車」，起步時變頻器會唱出音階。</li>
-  </ul></section>
-<section><h3>JR 京葉線</h3>
-  <ul>
-    <li>新木場往市川鹽濱，高架雙線、沿著東京灣。列車其實開往蘇我，你的班在市川鹽濱換手。</li>
-    <li>10 輛編成、長 200 m，最高 100 km/h；E233 系加速快，進站要提早煞車。右邊是海和葛西臨海公園的摩天輪。</li>
-  </ul></section>
-<section><h3>台北捷運淡水信義線</h3>
-  <ul>
-    <li>北投往淡水，雙線區間、第三軌供電，沒有架空線和平交道。實際上平常是自動駕駛，這裡是讓你練習的手動駕駛模式。</li>
-    <li>列車 6 節、長 141 m，月台也很長；最高 80 km/h，淡水站前限速 35 km/h。對向列車會從右邊開過。</li>
-  </ul></section>
-<section><h3>江之電</h3>
-  <ul>
-    <li>江之電從稻村崎往江之島，左手邊是相模灣。站距短、平交道多，平交道前的「笛」標就是鳴笛標。</li>
-    <li>腰越到江之島是<b>路面併用軌道</b>，電車和汽車共用道路，限速 25 km/h；進江之島站前的急彎限速 15 km/h。</li>
-    <li>月台很短，只比列車長一點，停車位置要抓準。</li>
-  </ul></section>
-<section><h3>阿里山小火車</h3>
-  <ul>
-    <li>762 mm 窄軌、柴油機車，全線上坡，最陡 62‰。線路最高 30 km/h，急彎限速 15–20 km/h。</li>
-    <li>上坡放 N 會很快停下來，進站可以晚一點再煞車；停在半路上要用 P3 以上才爬得動。</li>
-    <li>急彎時會聽到車輪與鋼軌摩擦的尖銳聲，這是登山鐵道的特色。</li>
-  </ul></section>
-<section><h3>坡度</h3>
-  <ul>
-    <li>右側路旁的<b>坡度標</b>寫著千分比（‰），例如 8‰ 代表每走 1000 m 升高 8 m。「前方」也會提醒坡度變化。</li>
-    <li><b>上坡</b>加速變慢、滑行會很快掉速；<b>下坡</b>放 N 也會越跑越快，進站要提早煞車。</li>
-  </ul></section>
-<section><h3>天氣與時段</h3>
-  <ul>
-    <li>標題畫面可以選晴天、黃昏、夜間或雨天。夜間要靠頭燈看前方號誌與標誌。</li>
-    <li><b>雨天軌面濕滑</b>：煞車力約少 15%，低速時用 P4–P5 容易<b>空轉</b>（儀表會亮「空轉」），起步改用 P2–P3 比較順。</li>
-  </ul></section>
-<section><h3>準點</h3>
-  <p>每一站都有預定到達時刻，顯示在「預定到達」。晚 5 秒以內算準點 <b>+40</b>，之後每晚 1 秒少 1.5 分；提早 20 秒以上到站只有 +20。</p></section>
-<section><h3>平交道</h3>
-  <p>平交道前 300 m 有寫著「鳴」的鳴笛標。過了鳴笛標、到平交道之前按 <kbd>H</kbd> 鳴笛，通過時 <b>+10</b>。</p></section>
-<section><h3>儀表怎麼看</h3>
-  <ul>
-    <li><b>下一站 / 距停車位置</b>：下一個要停的站，以及車頭距離停車位置標還有多遠。</li>
-    <li><b>目前限速</b>：現在要遵守的速度；速度表上紅色的區段就是超速範圍。</li>
-    <li><b>號誌 / 前方</b>：前方號誌的燈色，以及接下來會遇到的限速、平交道和距離。</li>
-    <li><b>主控制器</b>：括號裡的「實際」檔位表示 ATP 正在代替你煞車。</li>
-    <li><b>加減速度</b>：藍色往右是在加速，紅色往左是在減速。</li>
+    <li><b>車種</b>：部分車種需解鎖。花東線 A 以上評價解鎖 EMU900、祝山看日出解鎖蒸汽機車 SL-31、專業模式開完江之電解鎖 300 形。</li>
+    <li><b>車站紀念章</b>：停車誤差 3 m 內就能蓋到那一站的紀念章，開完全程會蓋起點站的章。</li>
   </ul></section>
 <button class="btn door big" id="ovGo" type="button">回到駕駛</button>
 </div>`;
@@ -523,7 +450,7 @@ function showOverlay(kind){
       <div class="grade"><b>${g}</b><span>${Math.round(sc)} ${L('分','pts','点')}</span></div>${typeof challengeResultHTML==='function'?challengeResultHTML(sc):''}
       ${serviceSummary()}
       <div class="tbl"><table><thead><tr><th>${L('站名','Station','駅')}</th><th class="num">${L('停車誤差','Stop error','停止誤差')}</th><th>${L('停車評價','Stop','停止評価')}</th><th>${L('時刻','Time','時刻')}</th><th class="num">${L('得分','Points','得点')}</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="pen"><span>${L('超速','Overspeed','速度超過')} <b>−${P.over}</b></span><span>${L('ATP 介入','ATP','ATP作動')} <b>−${P.atp}</b></span><span>${L('冒進號誌','Red signal','信号冒進')} <b>−${P.spad}</b></span><span>${L('緊急煞車','Emergency brake','非常ブレーキ')} <b>−${P.eb}</b></span><span>${L('加分（鳴笛・喚呼・舒適度）','Bonuses (horn, calls, comfort)','加点（警笛・喚呼・乗り心地）')} <b>+${S.bonus}</b></span>${P.side?`<span>${L('月台方向','Door side','開扉方向')} <b>−${P.side}</b></span>`:''}${S.pens.dep?`<span>${L('未等發車信號','Early departure','合図前の発車')} <b>−${S.pens.dep}</b></span>`:''}${S.pens.obs?`<span>${L('平交道事故','Crossing accident','踏切事故')} <b>−${S.pens.obs}</b></span>`:''}</div>${typeof driveEndHTML==='function'?driveEndHTML():''}
+      <div class="pen"><span>${L('超速','Overspeed','速度超過')} <b>−${P.over}</b></span><span>${PROTECTION+L(' 介入','','作動')} <b>−${P.atp}</b></span><span>${L('冒進號誌','Red signal','信号冒進')} <b>−${P.spad}</b></span><span>${L('緊急煞車','Emergency brake','非常ブレーキ')} <b>−${P.eb}</b></span><span>${L('加分（鳴笛・喚呼・舒適度）','Bonuses (horn, calls, comfort)','加点（警笛・喚呼・乗り心地）')} <b>+${S.bonus}</b></span>${P.side?`<span>${L('月台方向','Door side','開扉方向')} <b>−${P.side}</b></span>`:''}${S.pens.dep?`<span>${L('未等發車信號','Early departure','合図前の発車')} <b>−${S.pens.dep}</b></span>`:''}${S.pens.obs?`<span>${L('平交道事故','Crossing accident','踏切事故')} <b>−${S.pens.obs}</b></span>`:''}</div>${typeof driveEndHTML==='function'?driveEndHTML():''}
       <p>${L(`滿分約 ${max} 分（每站停車 100 + 準點 40），另有平交道鳴笛加分。`,`A perfect run is about ${max} points (100 for the stop + 40 for timing at each station), plus horn bonuses.`,`満点は約 ${max} 点（各駅 停止 100 ＋ 定時 40）、ほかに踏切警笛のボーナス。`)}</p>
       ${ROUTE.journey?tripContinuation():''}
       ${runBook.summary()}

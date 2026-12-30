@@ -47,7 +47,8 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
     // A passing report can be for a station skipped by an express.
     let clock=(Math.floor(r.time/1000)+28800)%86400;
     if(t.stops.at(-1).arr>=86400 && clock<t.stops[0].dep-43200)clock+=86400;
-    const idx=stop>=0?stop:at>=0?at+1:t.stops.findIndex(s=>s.arr+r.delay*60>=clock);
+    const idx=stop>=0?stop:at>=0&&r.status!=null ? at+(r.status===0?0:1)
+      : t.stops.findIndex(s=>s.arr+r.delay*60>=clock);
     const s=t.stops[idx];
     if (!s) return {};
     const departure=idx===0;

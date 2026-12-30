@@ -52,6 +52,7 @@ const jobText={
   peak:L('載重會影響加速。停妥後依月台方向開門，每站第一次都要選對。','Extra weight changes acceleration. Choose the platform side correctly on your first try at every stop.','乗客の重さで加速が変わります。全駅で最初から正しい側のドアを開けましょう。'),
   eco:L(`加速後回 N 檔，累積滑行 ${coastTarget} m（全程 ${ecoPct}%）。`,`Coast in neutral for ${coastTarget} m (${ecoPct}% of the route).`,`加速したら N に戻し、合計 ${coastTarget} m（全線の ${ecoPct}%）を惰行。`),
   works:TRA_LINE?L('橙黃圓牌標示施工慢行。車頭通過下一面數字牌時，依駕駛台限速行駛。','The amber disc marks a work zone. When the front passes the next speed board, follow the cab limit.','橙色の丸い標識から工事徐行です。先頭が次の速度標識を通過したら、運転台の制限速度に従いましょう。'):
+    JP_WAYSIDE?L('黑白預告標下方是慢行速度。從黃色圓牌開始慢行，等車尾通過綠色圓牌，再確認目前限速。','The advance board shows the work limit. Observe it from the yellow disc until the rear clears the green disc, then check the current limit.','白黒の予告標の下に徐行速度を表示。黄色の円板から最後尾が緑色の円板を通過するまで徐行し、その後の制限速度を確認します。'):
     ATC?L('施工區依車內 ATC 速限行車。','Follow cab ATC limits through work zones.','工事区間では車内のATCを確認。'):ROUTE.mrt?L('依車內 ATP 速限通過施工區，看到速限提高後再加速。','Follow the temporary ATP limit in the cab. Accelerate only when it rises.','工事区間では車内のATP制限速度に従い、表示が上がってから加速します。'):L('遵守兩段橘色臨時速限，車尾通過解除牌後才可加速。','Observe both orange limits until the rear of the train clears each end board.','オレンジ色の徐行区間が2か所。最後尾が解除標を通過するまで制限を守りましょう。'),
 };
 function jobStars(n){
@@ -244,7 +245,7 @@ function serviceStep(prev){
     workZones.forEach((z,i)=>{
       if(prev<z.s-400&&S.pos>=z.s-400) toast(L('前方施工，限速 ','Track work ahead · ','この先徐行 ')+z.v+' km/h');
       if(inSpeedZone(z,S.pos)&&S.v*3.6>z.v+1) j.violations[i]=true;
-      if(!TRA_LINE && prev<limitEnd(z)&&S.pos>=limitEnd(z)) toast(CAB_SIGNAL?(THSR?'ATC · ':'ATP · ')+currentLimit()+' km/h':L('車尾通過，臨時速限解除','Rear clear. Temporary limit lifted.','最後尾通過、徐行解除'));
+      if(!TRA_LINE && prev<limitEnd(z)&&S.pos>=limitEnd(z)) toast(CAB_SIGNAL?PROTECTION+' · '+currentLimit()+' km/h':L('車尾通過，慢行結束','Rear clear. Work zone ends.','最後尾通過、徐行解除')+' · '+currentLimit()+' km/h');
     });
   }
   if(!S.doors && j.mode==='peak' && !readyForDoors()) $('doorChoice').hidden=true;
@@ -402,10 +403,60 @@ function serviceUI(){
   $('doorRight').onclick=()=>action(1);
 }
 
-// 施工區間的兩端各有一面實體標牌，停用任務後整組隱藏。
+// Temporary signals stay separate from permanent restrictions. In the
+// simulation the advance board coincides with the 400 m work notification.
+function jpWorkSigns(){
+  const T=THREE, signs=new T.Group();
+  const pole=new T.CylinderGeometry(.037,.045,2.85,10);
+  const steel=new T.MeshStandardMaterial({color:0x737c7b,roughness:.76});
+  const sign=new T.PlaneGeometry(.94,.94);
+  const plate=new T.PlaneGeometry(.68,.51);
+  function face(draw){
+    const c=document.createElement('canvas'); c.width=c.height=256;
+    draw(c.getContext('2d'));
+    const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;
+    return new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0x808080,alphaTest:.5,roughness:.75});
+  }
+  const disc=color=>face(x=>{
+    x.fillStyle='#fffef6';x.beginPath();x.arc(128,128,115,0,Math.PI*2);x.fill();
+    x.fillStyle=color;x.beginPath();x.arc(128,128,94,0,Math.PI*2);x.fill();
+  });
+  const faces={
+    advance:face(x=>{
+      x.fillStyle='#fffef6';x.beginPath();
+      x.moveTo(128,14);x.lineTo(254,232);x.lineTo(2,232);x.closePath();x.fill();
+      x.fillStyle='#12191d';x.beginPath();
+      x.moveTo(65,123);x.lineTo(191,123);x.lineTo(128,232);x.closePath();x.fill();
+    }),
+    start:disc('#ffd11a'),end:disc('#008f57')
+  };
+  function add(s,kind,number){
+    if(s<0||s>=END)return;
+    const g=new T.Group();
+    g.name='jp-work-'+kind+'-'+s;g.userData.boundary=s;
+    const post=new T.Mesh(pole,steel);post.position.y=1.425;
+    const top=new T.Mesh(sign,faces[kind]);top.position.set(0,2.85,.052);g.add(post,top);
+    if(number){
+      const b=new T.Mesh(plate,number);b.position.set(0,2.1,.052);g.add(b);
+    }
+    place(g,s,-2.42,0);signs.add(g);
+  }
+  for(const z of workZones){
+    const number=face(x=>{
+      x.fillStyle='#fffef6';x.fillRect(0,0,256,256);
+      x.fillStyle='#111619';x.textAlign='center';x.textBaseline='middle';
+      x.font='bold 248px Arial, sans-serif';x.fillText(z.v,128,138,226);
+    });
+    add(z.s-400,'advance',number);
+    add(z.s,'start',number);
+    add(z.e,'end');
+  }
+  return signs;
+}
+// 施工標誌在停用任務後整組隱藏。
 function buildWorkSigns(){
-  if(TRA_LINE){
-    R3.workSigns=traSpeedSigns(workZones);
+  if(TRA_LINE||JP_WAYSIDE){
+    R3.workSigns=TRA_LINE?traSpeedSigns(workZones):jpWorkSigns();
     R3.scene.add(R3.workSigns);
     return;
   }

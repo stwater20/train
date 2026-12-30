@@ -159,6 +159,23 @@ def nearest(V, p):
     return idx, best
 
 
+def complete_red_line(network):
+    """補舊 S2S 的象山終點。站點與軌道已到 R01，時間沿用北捷公開站間資料。"""
+    for route in network['metro']['routes']:
+        if route['line'] != 'R' or route['stops'] != [f'R{i:02d}' for i in range(28, 1, -1)]:
+            continue
+        stops = route['stops'] + ['R01']
+        stations = network['st']['trtc']
+        if 'R01' not in stations or 'R01' not in network['metro']['lines']['R']:
+            continue
+        # https://data.gov.tw/dataset/128420 · same local snapshot as /metro/fare/
+        source = json.loads((ROOT / 'tools/data/trtc.json').read_text(encoding='utf-8'))
+        service = source['services']['淡水-廣慈/奉天宮']
+        if [stations[code][0].replace('臺','台') for code in stops] != service['stops']:
+            raise ValueError('Red Line station names no longer match the travel-time table')
+        route.update(stops=stops, run=service['run'], dwell=service['dwell'])
+
+
 def main():
     fresh = '--fresh' in sys.argv
     out = {'v': time.strftime('%Y-%m-%d'), 'sys': {}, 'st': {}}
@@ -224,6 +241,7 @@ def main():
     sol = get('/v2/Rail/Metro/StationOfLine/TRTC', fresh)
     out['metro'] = {'routes': routes, 'colors': TRTC_COLORS,
                     'lines': {l['LineID']: [s['StationID'] for s in l['Stations']] for l in sol}}
+    complete_red_line(out)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(f'-> {OUT} {OUT.stat().st_size // 1024} KB')

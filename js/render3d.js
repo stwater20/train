@@ -24,6 +24,22 @@ const signName = st => (JP||ROUTE.jpSign) ? st.ja : st.name;
 const platformEnd = st => st.pos+(JP?4:SHENAO&&st===STATIONS[1]?12:25);
 const platformEntry = st => platformEnd(st)-(JP?(st.platformCars===3?42:59):PL);
 const traBoardPosition = (st,n) => platformEntry(st)-100*n;
+// Permanent signs mark the track itself. Train length only offsets the
+// additional Keikyu car-count markers, never the start or end of a section.
+function jpSpeedChanges(){
+  const changes=[];
+  let speed=ROUTE.lineMax;
+  const boundaries=[...new Set(ROUTE.limits.flatMap(z=>[z.s,z.e]))].sort((a,b)=>a-b);
+  for(const s of boundaries){
+    let next=ROUTE.lineMax;
+    for(const z of ROUTE.limits)if(z.s<=s && s<z.e)next=Math.min(next,z.v);
+    if(next===speed)continue;
+    if(changes.length)changes.at(-1).end=s;
+    changes.push({s,speed:next,end:END});
+    speed=next;
+  }
+  return changes;
+}
 // One physical board per change, independent of the selected train and
 // signal aspect. A work zone may end on a curve or span its entire approach.
 function traSpeedSigns(temporary=[]){
@@ -1108,7 +1124,9 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
 
   if(!THSR){
   /* catenary */
-  if(ROUTE.electric && !ROUTE.thirdRail){
+  if(ROUTE.metro && ROUTE.electric && !ROUTE.thirdRail){
+    buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},ROUTE.wireGaps);
+  }else if(ROUTE.electric && !ROUTE.thirdRail){
   const masts=[], arms=[], feet=[];
   for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)||
     (SOUTH_LINK&&STATIONS.some(st=>s>=st.pos-249&&s<=st.pos+59))) continue;
@@ -1254,29 +1272,64 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       const at=post.userData.boundary;
       localChunks.push([post,at,at]);
     }
-  }else if(!CAB_SIGNAL){
-    const japanese=JP||ROUTE.jpSign;
+  }else if(JP_WAYSIDE){
     const endTexture=signTex(240,200,(x,w,h)=>{
       x.fillStyle='#f8f7ee';x.fillRect(0,0,w,h);
-      if(japanese){
-        // Opposing black triangles above/below, white wedges left/right.
-        x.fillStyle='#1d2023';x.beginPath();
-        x.moveTo(0,0);x.lineTo(w,0);x.lineTo(w/2,h/2);x.closePath();
-        x.moveTo(0,h);x.lineTo(w,h);x.lineTo(w/2,h/2);x.closePath();x.fill();
-        for(const y of [12,h-12]){
-          x.fillStyle='#777d7a';x.beginPath();x.arc(w/2,y,3,0,Math.PI*2);x.fill();
-        }
-      }else{
-        x.strokeStyle='#151515';x.lineWidth=30;x.beginPath();x.moveTo(0,h);x.lineTo(w,0);x.stroke();
-        x.lineWidth=12;x.strokeRect(6,6,w-12,h-12);
+      // Opposing black triangles above/below, white wedges left/right.
+      x.fillStyle='#1d2023';x.beginPath();
+      x.moveTo(0,0);x.lineTo(w,0);x.lineTo(w/2,h/2);x.closePath();
+      x.moveTo(0,h);x.lineTo(w,h);x.lineTo(w/2,h/2);x.closePath();x.fill();
+      for(const y of [12,h-12]){
+        x.fillStyle='#777d7a';x.beginPath();x.arc(w/2,y,3,0,Math.PI*2);x.fill();
       }
+    });
+    const jr=KY||ROUTE.key==='chuo';
+    const changes=jpSpeedChanges();
+    const lengths=new Map(TRAINS.keikyu.map(t=>[t.cars,t.length]));
+    const markers=new Map();
+    for(const [i,{s,speed,end}] of changes.entries()){
+      if(s<=0||s>=END)continue;
+      if(speed<ROUTE.lineMax){
+        const distance=end-s;
+        const map=jr?signTex(256,288,(x,w,h)=>{
+          x.fillStyle='#fffef5';x.fillRect(0,0,w,h);
+          x.fillStyle='#171d20';x.textAlign='center';x.textBaseline='middle';
+          x.font='bold 166px Arial, sans-serif';x.fillText(speed,w/2,101,w-22);
+          x.fillRect(12,190,w-24,5);
+          x.font='bold 76px Arial, sans-serif';x.fillText(distance,w/2,243,w-26);
+        }):numTex(String(speed),'#fbfbf6','#151515','#151515');
+        const post=signAt(s,-2.5,jr?2.12:2.4,.8,jr?.9:.62,map,true);
+        post.name='jp-limit-'+s;
+        Object.assign(post.userData,{boundary:s,speed,distance});
+        continue;
+      }
+      const onCurve=ROUTE.key==='keikyu' && ROUTE.curves.some(c=>c.s<s && c.e>changes[i-1].s);
+      if(!onCurve){
+        const post=signAt(s,-2.19,1.45,.78,.65,endTexture,true,M.white);
+        post.name='jp-release-'+s;
+        post.userData.boundary=s;
+        continue;
+      }
+      for(const [cars,length] of lengths){
+        const at=s+length;
+        if(at>=END)continue;
+        if(!markers.has(cars))markers.set(cars,numTex(String(cars),'#111619','#fffef5'));
+        // At 564 m the 8-car marker lies just beyond the 560 m speed
+        // board. Keep the small marker lower and nearer the track.
+        const post=signAt(at,-1.98,1.48,.48,.42,markers.get(cars),true,M.white);
+        post.name='jp-clear-'+s+'-'+cars;
+        Object.assign(post.userData,{boundary:at,cars});
+      }
+    }
+  }else if(!CAB_SIGNAL){
+    const endTexture=signTex(240,200,(x,w,h)=>{
+      x.fillStyle='#f8f7ee';x.fillRect(0,0,w,h);
+      x.strokeStyle='#151515';x.lineWidth=30;x.beginPath();x.moveTo(0,h);x.lineTo(w,0);x.stroke();
+      x.lineWidth=12;x.strokeRect(6,6,w-12,h-12);
     });
     for(const z of LIMITS){
       if(z.s>0)signAt(z.s,-2.5,2.4,.8,.62,numTex(String(z.v),'#fbfbf6','#151515','#151515'));
-      // At a common boundary (Enoden) the next number replaces the end board.
-      if(japanese && LIMITS.some(next=>next.s===z.e))continue;
-      if(japanese)signAt(z.e,-2.19,1.45,.78,.65,endTexture,true,M.white).name='jp-release-'+z.e;
-      else signAt(z.e,-2.5,2.4,.62,.62,endTexture);
+      signAt(z.e,-2.5,2.4,.62,.62,endTexture);
     }
   }
   const whistle=signTex(128,128,(x,w,h)=>{ x.fillStyle='#fbfbf6'; x.fillRect(0,0,w,h); x.strokeStyle='#151515'; x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); x.fillStyle='#151515'; x.font='700 88px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText((JP||ROUTE.jpSign)?'笛':'鳴',w/2,h/2+6); });

@@ -67,7 +67,7 @@ const ROUTES = {
     ],
   },
   alishan:{
-    key:'alishan', cars:4, name:L('阿里山祝山線','Alishan Zhushan Line','阿里山祝山線'), title:L('阿里山小火車','Alishan Forest Railway','阿里山森林鉄道'), train:L('柴油機車 + 3 節客車','diesel loco + 3 coaches','ディーゼル機関車＋客車3両'), desc:L('762 mm 窄軌登山鐵道','762 mm narrow-gauge mountain railway','762 mm 軌間の登山鉄道'),
+    key:'alishan', cars:4, name:L('阿里山祝山線','Alishan Zhushan Line','阿里山祝山線'), title:L('阿里山小火車','Alishan Forest Railway','阿里山森林鉄道'), train:L('柴油機車 + 3 節客車','diesel loco + 3 coaches','ディーゼル機関車＋客車3両'), desc:L('3.6 km 縮短版・軌距 762 mm','3.6 km short course · 762 mm gauge','3.6 km 短縮版・軌間 762 mm'),
     trainLen:52, lineMax:30, gauge:0.762, electric:false, elev0:2216, elevScale:1.475, railLen:12,
     power:0.9, ebDecel:1.25, brakeStep:0.13,
     envs:['dawn','clear','mist'],
@@ -117,7 +117,7 @@ const ROUTES = {
   },
   enoden:{
     key:'enoden', cars:4, continues:true, dest:{ja:'藤沢',name:'藤澤',en:'Fujisawa'}, oppDest:'鎌倉', name:L('江之電','Enoden','江ノ電'), title:L('江之電駕駛室','Enoden Cab','江ノ電運転台'), train:L('江之電 4 輛編成','4-car Enoden EMU','江ノ電 4両編成'), desc:L('沿海單線・路面併用軌道','coastal single track with street running','海沿いの単線・併用軌道'),
-    trainLen:50, lineMax:45, gauge:1.067, electric:true, elev0:5, elevScale:1, railLen:25,
+    trainLen:50.8, lineMax:45, gauge:1.067, electric:true, elev0:5, elevScale:1, railLen:25,
     power:0.9, ebDecel:1.4, brakeStep:0.13, platLen:95, japan:true,
     envs:['morning','dusk','night','rain'],
     stations:[
@@ -216,7 +216,7 @@ const ROUTES = {
   },
   haneda:{
     key:'haneda', cars:6, name:L('京急空港線','Keikyū Airport Line','京急空港線'), title:L('羽田機場線駕駛室','Haneda Airport Cab','京急空港線運転台'),
-    train:L('京急 1000 形 6 輛','6-car Keikyū 1000','京急1000形 6両'), desc:L('京急蒲田出發・羽田機場各航廈','Keikyū Kamata to Haneda Airport','京急蒲田発・羽田空港へ'),
+    train:L('京急新 1000 形 6 輛','6-car Keikyū New 1000','京急新1000形 6両'), desc:L('京急蒲田出發・羽田機場各航廈','Keikyū Kamata to Haneda Airport','京急蒲田発・羽田空港へ'),
     trainLen:108, lineMax:90, gauge:1.435, electric:true, double:true, elevated:true, visElevate:true, jpSign:true, oppDest:'京急蒲田',
     elev0:12,elevScale:1,railLen:25,platLen:155,sunMap:'south',envs:['morning','dusk','night','rain'],
     stations:[
@@ -235,14 +235,15 @@ const ROUTES = {
   shinkansen:{
     key:'shinkansen',cabSignal:true,cars:16,name:L('東海道新幹線','Tokaido Shinkansen','東海道新幹線'),title:L('新幹線駕駛室','Shinkansen Cab','新幹線運転台'),
     train:L('N700S 16 輛','16-car N700S','N700S 16両'),desc:L('東京出發・品川停車','Tokyo to Shinagawa','東京発・品川停車'),
-    trainLen:400,lineMax:110,gauge:1.435,electric:true,double:true,elevated:true,jpSign:true,oppDest:'東京',continues:true,dest:{name:'新大阪',en:'Shin-Osaka',ja:'新大阪'},
+    // N700S dimensions from JR Central, two 27.35 m end cars and fourteen 25 m intermediate cars.
+    trainLen:404.7,lineMax:110,gauge:1.435,electric:true,double:true,elevated:true,jpSign:true,oppDest:'東京',continues:true,dest:{name:'新大阪',en:'Shin-Osaka',ja:'新大阪'},
     elev0:10,elevScale:1,railLen:100,platLen:435,sunMap:'south',envs:['morning','dusk','night','rain'],
     stations:[{name:'東京',ja:'東京',en:'Tokyo',pos:0,plat:'I'},{name:'品川',ja:'品川',en:'Shinagawa',pos:6800,leg:337,plat:'I'}],
     limits:[{s:0,e:470,v:45},{s:470,e:1320,v:70},{s:3020,e:3850,v:80},{s:5840,e:6280,v:75},{s:6280,e:6900,v:45}],
     curves:[],crossings:[],signal:null,grades:[],
   },
   keikyu:{
-    key:'keikyu', cars:6, name:L('京急本線','Keikyū Main Line','京急本線'), title:L('京急線駕駛室','Keikyū Line Cab','京急線運転台'), train:L('京急 1000 形 6 輛','6-car Keikyū 1000','京急1000形 6両'), desc:L('品川出發・高架與平交道','from Shinagawa, viaducts and level crossings','品川発・高架と踏切'),
+    key:'keikyu', cars:6, name:L('京急本線','Keikyū Main Line','京急本線'), title:L('京急線駕駛室','Keikyū Line Cab','京急線運転台'), train:L('京急新 1000 形 6 輛','6-car Keikyū New 1000','京急新1000形 6両'), desc:L('品川出發・高架與平交道','from Shinagawa, viaducts and level crossings','品川発・高架と踏切'),
     trainLen:108, lineMax:90, gauge:1.435, electric:true, double:true, elevated:true, visElevate:true, jpSign:true, continues:true, dest:{ja:'浦賀',name:'浦賀',en:'Uraga'}, oppDest:'品川',
     elev0:8, elevScale:1, railLen:25, platLen:170, sunMap:'south',
     power:1.05, ebDecel:1.45, brakeStep:0.14,
@@ -296,6 +297,10 @@ if(Object.hasOwn(ROUTES,window.FORCE_ROUTE)){ ROUTE=ROUTES[window.FORCE_ROUTE]; 
 // A custom interval is not one of the permanent routes in the achievement book.
 if(typeof metroRoute==='function') ROUTE=metroRoute(ROUTES.tamsui,location.search);
 if(typeof islandRoute==='function'&&!ROUTE.metro)ROUTE=islandRoute(ROUTE,new URLSearchParams(location.search).get('trip'));
+// The sunrise service resumed direct runs in 2023. Both game courses keep
+// the extra stop for practice. https://afrch.forest.gov.tw/AllNews/0072615
+if(ROUTE.key==='alishan'&&(!ROUTE.journey||ROUTE.journey.id==='sunrise'))
+  ROUTE.desc+=L(' · 遊戲加停對高岳',' · Extra game stop at Duigaoyue','・ゲームでは対高岳に臨時停車');
 // Through services use the same trains, scenery and game progression. Only
 // the selected route is extended. The standard timetable stays available.
 if(!ROUTE.metro&&new URLSearchParams(location.search).get('extended')==='1'){
@@ -396,6 +401,13 @@ const SHENAO=ROUTE.journey?.id==='shenao';
 const SOUTH_LINK=ROUTE.journey?.id==='south';
 const TRA_LINE=ROUTE.key==='hualien'||ROUTE.key==='pingxi';
 const ATC=!!ROUTE.cabSignal;
+// Route terminology for the simulated protection system. The game uses its
+// own difficulty thresholds, not the operator's actual braking curves.
+const JP_WAYSIDE=!!(ROUTE.japan||ROUTE.jpSign)&&!CAB_SIGNAL;
+const PROTECTION=({
+  keikyu:'C-ATS',haneda:'C-ATS',keiyo:'ATS-P',chuo:'ATS-P',
+  yamanote:'D-ATC',enoden:'ATS'
+})[ROUTE.key] || (ATC?'ATC':'ATP');
 const BLOCKS=(ROUTE.blocks||[]).map((pos,i)=>({pos,number:12+i*2,end:ROUTE.blocks[i+1]??END+300}));
 /* 鳴笛標：平交道前 300 m；如果落在月台上，就移到月台開始之前 */
 const WHISTLES = CROSSINGS.map(c=>{ const PLx=ROUTE.platLen||215; let ws=c-300; const st=STATIONS.find(x=>ws>x.pos-PLx-10 && ws<x.pos+35); if(st) ws=st.pos-PLx-12; return ws; });
@@ -453,7 +465,7 @@ function setStyle(k){
 const DIFFS = {
   easy:{key:'easy', icon:'🔰', name:L('新手','Beginner','初心者'), desc:L('時刻表寬鬆、扣分減半、提示煞車點與預計停車位置，不會空轉','Relaxed timetable, half penalties, braking cues and predicted stop point, no wheel slip','ゆとりダイヤ・減点半分・ブレーキ開始の合図と停止予測あり・空転なし'),
         timeK:1.15, penK:0.5, atp:5, guide:true, gauge:80, slip:false},
-  pro: {key:'pro', icon:'🎯', name:L('專業','Pro','上級'), desc:L('模擬時刻表、扣分加重、ATP 超速 3 km/h 就介入，停車誤差尺只在最後 20 m 出現','Simulated timetable, heavier penalties, ATP at +3 km/h, stop gauge only in the last 20 m','模擬ダイヤ・減点増・ATP は +3 km/h で作動・停止誤差ゲージは最後の 20 m だけ'),
+  pro: {key:'pro', icon:'🎯', name:L('專業','Pro','上級'), desc:L('模擬時刻表、扣分加重，超出限速逾 3 km/h 時自動煞車，最後 20 m 顯示停車誤差尺','Simulated timetable, heavier penalties, automatic braking more than 3 km/h over the limit, stop gauge in the last 20 m','模擬ダイヤ・減点増。制限速度を 3 km/h より多く超えると自動制動。停止誤差ゲージは最後の 20 m で表示'),
         timeK:1.0, penK:1.5, atp:3, guide:false, gauge:20, slip:true},
 };
 let DIFF = DIFFS.easy;
@@ -484,10 +496,12 @@ const TRAINS = {
      req:'rank2', reqText:L('司機員等級達到「司機員」','Reach driver rank “Driver”','運転士ランク「運転士」に到達')},
   ],
   alishan:[
-    {key:'dl', name:L('柴油機車','Diesel locomotive','ディーゼル機関車'), power:0.9, brakeStep:0.13, ebDecel:1.25, sound:'diesel', frame:'#0d1215'},
-    {key:'sl31', name:L('蒸汽機車 SL-31（Shay 型）','Steam loco SL-31 (Shay)','蒸気機関車 SL-31（シェイ式）'), power:0.82, brakeStep:0.12, ebDecel:1.15, sound:'steam', frame:'#1a1410',
+    // The game models a locomotive and three passenger coaches. Actual
+    // charters vary by route and stock. https://afrch.forest.gov.tw/0000060
+    {key:'dl', cars:4, coaches:3, length:52, name:L('柴油機車','Diesel locomotive','ディーゼル機関車'), power:0.9, brakeStep:0.13, ebDecel:1.25, sound:'diesel', frame:'#0d1215'},
+    {key:'sl31', cars:4, coaches:3, length:52, name:L('蒸汽機車 SL-31（Shay 型）','Steam loco SL-31 (Shay)','蒸気機関車 SL-31（シェイ式）'), power:0.82, brakeStep:0.12, ebDecel:1.15, sound:'steam', frame:'#1a1410',
      req:'sunrise', reqText:L('解鎖成就「祝山看日出」','Unlock “Sunrise at Zhushan”','実績「祝山のご来光」を解除')},
-    {key:'hinoki', name:L('柴油機車＋檜木車廂（阿里山號）','Diesel with cypress coaches (Alishan)','ディーゼル＋ヒノキ客車（阿里山号）'), power:0.95, brakeStep:0.13, ebDecel:1.25, sound:'diesel', frame:'#2a1c12',
+    {key:'hinoki', cars:4, coaches:3, length:52, name:L('柴油機車＋檜木客車','Diesel locomotive with cypress coaches','ディーゼル機関車＋ヒノキ客車'), power:0.95, brakeStep:0.13, ebDecel:1.25, sound:'diesel', frame:'#2a1c12',
      req:'rank4', reqText:L('司機員等級達到「主任司機員」','Reach driver rank “Chief driver”','運転士ランク「主任運転士」に到達')},
   ],
   pingxi:[
@@ -517,21 +531,22 @@ const TRAINS = {
      req:'rank3', reqText:L('司機員等級達到「資深司機員」','Reach driver rank “Senior driver”','運転士ランク「ベテラン運転士」に到達')},
   ],
   keikyu:[
-    {key:'kk1000', cars:6, length:108, name:L('京急 1000 形','Keikyū 1000 series','京急1000形'), power:1.05, brakeStep:0.14, ebDecel:1.45, sound:'vvvf', pitch:1.05, frame:'#0d1215'},
-    {key:'kk2100', cars:8, length:144, name:L('京急 2100 形「唱歌的電車」','Keikyū 2100 “singing train”','京急2100形「歌う電車」'), power:1.1, brakeStep:0.14, ebDecel:1.45, sound:'doremi', pitch:1.0, frame:'#1a1012',
+    {key:'kk1000', cars:6, length:108, name:L('京急新 1000 形','Keikyū New 1000','京急新1000形'), power:1.05, brakeStep:0.14, ebDecel:1.45, sound:'vvvf', pitch:1.05, frame:'#0d1215'},
+    {key:'kk2100', cars:8, length:144, name:L('京急 2100 形（早期音階聲）','Keikyū 2100 (original inverter sound)','京急2100形（登場時の音階）'), power:1.1, brakeStep:0.14, ebDecel:1.45, sound:'doremi', pitch:1.0, frame:'#1a1012',
      req:'gradeA_keikyu', reqText:L('京急線拿到 A 以上評價','Get an A or better on the Keikyū line','京急線で A 以上の評価')},
     {key:'kk600', cars:8, length:144, name:L('京急 600 形','Keikyū 600 series','京急600形'), power:1.02, brakeStep:0.14, ebDecel:1.45, sound:'vvvf', pitch:0.95, frame:'#1c1012',
      req:'rank4', reqText:L('司機員等級達到「主任司機員」','Reach driver rank “Chief driver”','運転士ランク「主任運転士」に到達')},
-    {key:'kk800', cars:6, length:108, name:L('京急 800 形（普通車專用）','Keikyū 800 series (local service)','京急800形（普通専用）'), power:1.0, brakeStep:0.14, ebDecel:1.45, sound:'resistor', pitch:0.95, frame:'#1c1012',
+    {key:'kk800', cars:6, length:108, name:L('京急 800 形（2019 年退役）','Keikyū 800 (retired 2019)','京急800形（2019年引退）'), power:1.0, brakeStep:0.14, ebDecel:1.45, sound:'resistor', pitch:0.95, frame:'#1c1012',
      req:'rank3', reqText:L('司機員等級達到「資深司機員」','Reach driver rank “Senior driver”','運転士ランク「ベテラン運転士」に到達')},
   ],
   enoden:[
-    {key:'e1000', name:L('江之電 1000 形','Enoden Type 1000','江ノ電 1000形'), power:0.9, brakeStep:0.13, ebDecel:1.4, sound:'vvvf', pitch:0.9, frame:'#0d1215'},
-    {key:'e300', name:L('江之電 300 形（305 編成）','Enoden Type 300 (set 305)','江ノ電 300形（305編成）'), power:0.78, brakeStep:0.12, ebDecel:1.3, sound:'resistor', pitch:0.7, frame:'#16201a',
+    // Enoden museum dimensions per articulated pair. Couple a 25.4 m pair behind each lead set.
+    {key:'e1000', cars:4, length:50.8, name:L('江之電 1000 形','Enoden Type 1000','江ノ電 1000形'), power:0.9, brakeStep:0.13, ebDecel:1.4, sound:'resistor', pitch:0.9, frame:'#0d1215'},
+    {key:'e300', cars:4, length:49.5, name:L('江之電 300 形（305 編成領頭）','Enoden Type 300 (set 305 leading)','江ノ電 300形（先頭は305編成）'), power:0.78, brakeStep:0.12, ebDecel:1.3, sound:'resistor', pitch:0.7, frame:'#16201a',
      req:'pro_enoden', reqText:L('用專業模式把江之電開到江之島','Finish the Enoden in Pro mode','上級モードで江ノ電を完走')},
-    {key:'e10', name:L('江之電 10 形（復古電車）','Enoden Type 10 (retro car)','江ノ電 10形（レトロ車両）'), power:0.88, brakeStep:0.125, ebDecel:1.35, sound:'resistor', pitch:0.8, frame:'#1c1a12',
+    {key:'e10', cars:4, length:50.8, name:L('江之電 10 形（復古車領頭）','Enoden Type 10 (retro set leading)','江ノ電 10形（レトロ車両が先頭）'), power:0.88, brakeStep:0.125, ebDecel:1.35, sound:'resistor', pitch:0.8, frame:'#1c1a12',
      req:'rank4', reqText:L('司機員等級達到「主任司機員」','Reach driver rank “Chief driver”','運転士ランク「主任運転士」に到達')},
-    {key:'e500', name:L('江之電 500 形','Enoden Type 500','江ノ電 500形'), power:0.92, brakeStep:0.13, ebDecel:1.4, sound:'vvvf', pitch:1.0, frame:'#0f1a14',
+    {key:'e500', cars:4, length:50.8, name:L('江之電 500 形（第二代）','Enoden Type 500 (2nd generation)','江ノ電 500形（2代目）'), power:0.92, brakeStep:0.13, ebDecel:1.4, sound:'vvvf', pitch:1.0, frame:'#0f1a14',
      req:'rank2', reqText:L('司機員等級達到「司機員」','Reach driver rank “Driver”','運転士ランク「運転士」に到達')},
   ],
 };
@@ -568,7 +583,7 @@ SPECS.n700st=SPECS.t700;
 TRAINS.thsr=[
   {key:'t700',name:'700T',cars:12,length:304,sound:'vvvf',pitch:.76,frame:'#2a3034'},
   {key:'n700st',name:'N700ST',cars:12,length:304,sound:'vvvf',pitch:.82,frame:'#39424b',
-    note:L('N700ST 試駕版的駕駛台參考 N700S 與台灣高鐵模擬機，儀表配置與加減速為推估。','The N700ST preview uses the N700S and THSR simulator as references. Cab layout, acceleration and braking are approximate.','N700STの運転台はN700Sと台湾高鉄のシミュレーターを参考にしています。計器配置と加減速性能は推定です。')}
+    note:L('台灣高鐵預計於 2027 年啟用 N700ST。遊戲試駕版參考 N700S 與高鐵模擬機，儀表配置與加減速為推估。','THSR plans to introduce the N700ST in 2027. This preview draws on the N700S and THSR simulator. Cab layout, acceleration and braking are approximate.','台湾高鉄は2027年にN700STの営業運転を開始する予定です。ゲームではN700Sと台湾高鉄のシミュレーターを参考に、計器配置と加減速性能を推定しています。')}
 ];
 TRAINS.shinkansen=[{key:'n700s',name:'N700S',power:.72,brakeStep:.105,ebDecel:1.05,sound:'vvvf',pitch:.82,frame:'#102637'}];
 if(ROUTE.metro){

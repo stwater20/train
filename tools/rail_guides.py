@@ -69,7 +69,7 @@ def luggage_panel(t):
       </div>
       <div class="bag-results" role="status" aria-atomic="true">
         <div data-area="tw"><b>{t('台灣高鐵','Taiwan High Speed Rail','台湾高鉄')}</b><p id="bag-tw"></p></div>
-        <div data-area="jp"><b>{t('東海道、山陽、九州新幹線','Tokaido, Sanyo & Kyushu Shinkansen','東海道・山陽・九州新幹線')}</b><p id="bag-jp"></p></div>
+        <div data-area="jp"><b>{t('東海道、山陽、九州、西九州新幹線','Tokaido, Sanyo, Kyushu & Nishi Kyushu Shinkansen','東海道・山陽・九州・西九州新幹線')}</b><p id="bag-jp"></p></div>
       </div>
     </div>"""
 
@@ -93,7 +93,7 @@ def xp_panel(t):
       <div class="xp-settings">
         <label>{t('假設得分','Score','想定スコア')}<input id="xp-score" type="number" step="1" value="800" inputmode="numeric" required></label>
         <label>{t('難度','Difficulty','難易度')}<select id="xp-mode">
-          <option value="1">{t('新手／一般','Beginner / Normal','初級・通常')}</option>
+          <option value="1">{t('新手','Beginner','初心者')}</option>
           <option value="1.3">{t('專業','Pro','上級')}</option></select></label>
         <label>{t('新拿的任務星','New mission stars','新しく獲得する星')}<select id="xp-stars"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
       </div>
@@ -196,9 +196,9 @@ def guide_body(key, t, routes):
           card(t('台灣高鐵 · 一般行李','THSR · Ordinary luggage','台湾高鉄 ｜ 一般の手荷物'),
                t('單件最長邊不超過 150 公分，長寬高合計不超過 220 公分。每位旅客攜帶的行李總重上限為 40 公斤。','Each piece must measure at most 150 cm on its longest side and 220 cm across all three dimensions combined. Total weight per person is limited to 40 kg.','1個につき最長辺150cm以内、3辺の合計220cm以内。1人あたりの合計重量は40kgまでです。'),
                ('台灣高鐵','https://www.thsrc.com.tw/ArticleContent/2f73bfbb-d9bb-400e-b806-f6c5ba539368')),
-          card(t('東海道、山陽、九州新幹線 · 預約','Tokaido, Sanyo & Kyushu Shinkansen · Reservations','東海道・山陽・九州新幹線 ｜ 予約'),
+          card(t('東海道、山陽、九州、西九州新幹線 · 預約','Tokaido, Sanyo, Kyushu & Nishi Kyushu Shinkansen · Reservations','東海道・山陽・九州・西九州新幹線 ｜ 予約'),
                t('一般行李每人最多兩件，每件限重 30 公斤、最長邊 200 公分、三邊合計 250 公分。行李箱三邊合計超過 160 公分要先訂附特大行李空間的座位。嬰兒車等另有規定。','Up to two ordinary bags per person. Each can weigh up to 30 kg and measure up to 200 cm on the longest side and 250 cm in total. For a suitcase over 160 cm combined, reserve a seat with oversized baggage space. Strollers have separate rules.','通常の荷物は1人2個まで。1個につき30kg以内、最長辺200cm以内、3辺合計250cm以内です。3辺合計が160cmを超えるスーツケースは特大荷物スペース付き座席などを予約してください。ベビーカーなどは別扱いです。'),
-               ('JR Central','https://global.jr-central.co.jp/en/info/oversized-baggage/index.html'))) + pair(4,t('月台與車門','On the platform','ホームと乗降口'),
+               ('JR Central','https://global.jr-central.co.jp/en/info/oversized-baggage/index.html'),('JR東海','https://jr-central.co.jp/notice/detail/info_00136.html'))) + pair(4,t('月台與車門','On the platform','ホームと乗降口'),
           card(t('台北捷運 · 先下後上','Taipei Metro · Let people off first','台北メトロ ｜ 降車優先'),
                t('依月台排隊線候車，空出下車動線。看到有需要的人請主動讓座，別只從外表判斷。','Queue beside the doors and leave room to exit. Offer your seat when someone needs it. Some needs are invisible.','整列位置で待ち、降りる人の通り道を空けましょう。外見だけで判断せず、必要な人に席を譲りましょう。'),
                ('台北捷運','https://web.metro.taipei/QRCode/TaipeiMetroGuides/TaipeiMetroGuide_Chinese.pdf?t=20211009#page=1')),
@@ -207,15 +207,15 @@ def guide_body(key, t, routes):
                ('江ノ電','https://www.enoden.co.jp/train/faq/'),('鎌倉市','https://www.city.kamakura.kanagawa.jp/kankou/documents/manner.pdf#page=1')))
 
     if key == 'careers':
-        tw = t('台鐵 115 年甄試 · 職階舉例','TRA 2026 recruitment · Sample grades','台湾鉄路の2026年採用例')
+        tw = t('台鐵 115 年修訂甄試規範','TRA recruitment rules · 2026 revision','台湾鉄路の採用規程（2026年改訂）')
         table = ''.join(f'<li><strong>{i}</strong>{v}</li>' for i,v in enumerate([
             t('管理師','Administrator','管理師'),
-            t('助理工程師、助理管理師、助理研究員','Assistant engineer, administrator or researcher','助理工程師・助理管理師・助理研究員'),
+            t('助理工程師、助理管理師、助理研究員','Assistant engineer, assistant administrator or assistant researcher','助理工程師・助理管理師・助理研究員'),
             t('技術員、事務員、司機員、站務員','Technician, clerk, driver or station staff','技術員・事務員・司機員・站務員'),
             t('助理技術員、助理事務員、助理站務員','Assistant technician, clerk or station staff','助理技術員・助理事務員・助理站務員'),
             t('服務員','Service staff','服務員')],7))
         jobs = pair(1,t('現實中的台灣鐵路','Taiwan · On the job','台湾の鉄道の現場'),
-          card(tw,t('數字代表這期簡章的招考職階。各類有不同報考條件，同一階也可能分屬不同職系。','These are entry grades in one recruitment notice. Roles at the same grade can have different eligibility requirements.','数字はこの募集要項の職階です。同じ職階でも職種や応募条件が異なります。')+f'<ul>{table}</ul>',
+          card(tw,t('這是甄試規範列出的非主管職務，數字代表職階。各期實際招考的職缺和資格請查當期簡章。','These are non-managerial grades in TRA’s recruitment rules. Check each hiring notice for vacancies and eligibility.','数字は採用規程にある非管理職の職階です。実際の募集職種や応募条件は各回の募集要項で確認しましょう。')+f'<ul>{table}</ul>',
                ('台鐵 115','https://tip.railway.gov.tw/tra-tip-web/tip/file/828d7fe6-bf71-4c98-bfb0-4f616b0892aa#page=1')),
           card(t('台灣高鐵 · 列車長與駕駛','Taiwan High Speed Rail · On board','台湾高鉄 ｜ 車掌と運転士'),
                t('列車長在車上查驗車票、協助旅客，也負責行車安全相關工作。駕駛負責操控列車。兩個職務各有專業，不能從台鐵招考職階推算高鐵職級。','Conductors check tickets, assist passengers and handle safety duties. Drivers operate the train. THSR has its own roles, separate from TRA recruitment grades.','車掌は車内改札や乗客への対応、安全に関わる業務を担当し、運転士は列車を運転します。台湾鉄路の募集職階を台湾高鉄には適用できません。'),
@@ -231,7 +231,7 @@ def guide_body(key, t, routes):
         ranks=''.join(f'<li data-xp="{x}"><small>Lv. {i+1}</small><b>{n}</b>{x:,} XP</li>' for i,(n,x) in enumerate(zip(names,(0,1500,5000,12000,25000))))
         jump=guide_tabs(t,[('role-round',t('職務測驗','Job quiz','仕事クイズ')),('topic-1',t('台灣','Taiwan','台湾')),('topic-2',t('日本','Japan','日本')),('ranks',t('遊戲升級試算','Rank calculator','ランク試算'))])
         return jump+job_panel(t)+jobs+f"""<section class="ranks" id="ranks"><h2><span>03</span>{t('遊戲限定 · 司機手帳','In the simulator · Driver log','ゲーム限定 ｜ 運転士手帳')}</h2>
-        <p>{t('完成正式班次至少獲得 20 XP，專業模式以得分的 1.3 倍計算，每顆任務新星另加 60 XP。單站練習與觀光不計。下列稱號只用來記錄遊戲進度，與現實職等、證照無關。','Earn at least 20 XP per scored run. Pro multiplies the score by 1.3. Each new mission star adds 60 XP. Practice and sightseeing do not count. These titles have no professional or licensing status.','本運転は最低20 XP。プロは得点の1.3倍で計算し、ミッションの新しい星1つにつき60 XPを加算。練習と観光は対象外です。称号はゲームの進行専用で、実際の職階や免許とは無関係です。')}</p>{xp_panel(t)}<ol>{ranks}</ol></section>"""
+        <p>{t('完成正式班次至少獲得 20 XP，專業模式以得分的 1.3 倍計算，每顆任務新星另加 60 XP。單站練習與觀光不計。下列稱號只用來記錄遊戲進度，與現實職等、證照無關。','Earn at least 20 XP per scored run. Pro multiplies the score by 1.3. Each new mission star adds 60 XP. Practice and sightseeing do not count. These titles have no professional or licensing status.','本運転は最低20 XP。上級は得点の1.3倍で計算し、ミッションの新しい星1つにつき60 XPを加算。練習と観光は対象外です。称号はゲームの進行専用で、実際の職階や免許とは無関係です。')}</p>{xp_panel(t)}<ol>{ranks}</ol></section>"""
 
     ticks = ''.join(f'<path d="M140 21v{13 if v%20==0 else 6}" transform="rotate({2*v-120} 140 140)"/>' for v in range(0,121,5))
     nums = ''.join(f'<text transform="rotate({2*v-120} 140 140) translate(140 52) rotate({120-2*v})">{v}</text>' for v in range(0,121,20))

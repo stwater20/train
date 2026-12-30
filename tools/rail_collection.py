@@ -56,7 +56,7 @@ FLEET=[
  ('n700st','thsr','N700ST','台灣高鐵','高速電聯車',12,'#b94d15','橘線和黑線在哪裡交會？',
   '沿著車窗下方的兩條色帶往車頭看。橘線和黑線在車門下方交錯，前方留出一整片白色。再往前，扁平的車鼻兩側各有一組車燈。',
   '坐進標準車廂，抬頭會看到什麼？','先看座位上方的雙層行李架，再看車廂端部的彩色資訊螢幕。接近車站時，車內燈光也會提醒乘客準備下車。灰色和青色的座椅旁設有充電插座。',
-  'N700ST 以日本 N700S 為基礎。和台灣的 700T 一樣，一列有 12 輛，最高營運時速為 300 公里。想分辨兩款車，先看橘線有沒有繞過鼻尖。','stDesign stDelivery stTest','700t'),
+  'N700ST 以日本 N700S 為基礎，採 12 輛編組。列車已完成時速 300 公里的測試，台灣高鐵預計於 2027 年投入營運。想和 700T 比一比，先看橘線有沒有繞過鼻尖。','stDesign stDelivery stTest','700t'),
 ]
 BY_KEY={r[0]:r for r in FLEET}
 # Catalogue URLs use the public train slugs. The game artwork uses stock IDs.
@@ -253,6 +253,9 @@ def museum(root,site,brand):
     stories=''
     for i,(year,title,story,key,sources) in enumerate(CHAPTERS):
         link=f'<a href="/trains/{key}/">看實車　{BY_KEY[key][2]} {BY_KEY[key][3]}</a>' if key else ''
+        if year=='1966':
+            link=('<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/0f536c54-affe-4aa6-b13c-f3b764a18356#page=8">臺鐵史料　DR2700 光華號（PDF）</a>'
+                  '<a href="/trains/dr3100/">後來的柴聯車　DR3100 自強號</a>')
         if year=='2007': link+='<a href="/trains/taroko/">看實車　太魯閣號</a>'
         if year=='1935': link+='<a href="https://www.nrm.gov.tw/" rel="noopener">走訪國家鐵道博物館</a>'
         if year=='2014': link+='<a href="/hualien/">體驗花東線駕駛</a>'

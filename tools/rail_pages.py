@@ -39,7 +39,8 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
         current=' aria-current="page"' if path.startswith('/'+slug+'/') else ''
         secondary=' class="other-section"' if collection and slug not in ('trains','museum') else ''
         nav+=f'<a href="/{slug}/"{secondary}{current}>{name}</a>'
-    data_js=f'<script defer src="/js/rail-data.js?v={REV}"></script>' if kind=='rail-delays' else ''
+    script_rev='2026123081' if kind=='rail-delays' else REV
+    data_js=f'<script defer src="/js/rail-data.js?v={script_rev}"></script>' if kind=='rail-delays' else ''
     html=f'''<!doctype html>
 <html lang="zh-Hant"{timetable_attr(root) if kind=='rail-delays' else ''}><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -57,7 +58,7 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
 <link rel="stylesheet" href="/css/rail-pages.css?v={style_rev}">
 <link rel="stylesheet" href="/css/{kind}.css?v={page_rev}">
 <script defer src="/js/rail-share.js?v={REV}"></script>{data_js}
-<script defer src="/js/{kind}.js?v={REV}"></script>
+<script defer src="/js/{kind}.js?v={script_rev}"></script>
 </head><body class="{kind}">
 <header class="mast{" collection-mast" if collection else ""}"><div>
 <a class="logo" href="/" aria-label="回台灣鐵道首頁"><img alt="" width="34" height="34" src="/icons/icon.svg">台灣鐵道</a>

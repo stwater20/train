@@ -86,9 +86,9 @@
       "ワインレッドの帯と、分割編成の中ほどに向かい合う運転台"
     ],
     "story": [
-      "京葉線上，同樣是十輛一列的 E233 系，到了外房線的譽田站，卻有些能一分為二。為了接手前代 201 系的分合運轉，JR 東日本特別訂製可拆成六輛與四輛的編組。兩段車各有駕駛室，分開後就能一段往勝浦方向，另一段經東金線往成東。",
-      "Two ten-car E233 trains on the Keiyō Line may look much alike, yet only some can split at Honda on the Sotobō Line. To carry on a service worked by the older 201 series, JR East ordered pairs of six- and four-car units. Each has its own cabs. Once separated, one portion could head towards Katsuura, the other towards Narutō via the Tōgane Line.",
-      "京葉線のE233系は同じ10両でも、外房線の誉田駅で二手に分かれられる編成があります。先代の201系が担った分割・併合運転を引き継ぐため、6両と4両の両端にそれぞれ運転台を設置。切り離すと、一方は勝浦方面へ、もう一方は東金線を経て成東方面へと向かえます。"
+      "京葉線的 E233 系同樣是十輛一列，只有部分能拆成六輛和四輛。這項設計承接了 201 系的分合運轉，列車可在外房線譽田站分開，分別往外房線沿海和東金線成東。JR 東日本已宣布，2027 年 3 月改點將取消京葉線與東金線的直通班次。",
+      "Some ten-car E233 sets can divide into six and four cars. They took over a duty from the 201 series, splitting at Honda for the Sotobō coast and Narutō via the Tōgane Line. JR East has announced that through service between the Keiyō and Tōgane lines will end with the March 2027 timetable change.",
+      "京葉線のE233系は同じ10両でも、6両と4両に分割できる編成があります。201系の運用を引き継ぎ、誉田駅で外房線方面と東金線経由の成東方面に分かれて走るためです。JR東日本は2027年3月のダイヤ改正で京葉線と東金線の直通運転を取りやめると発表しました。"
     ],
     "look": [
       "在月台上找第 6、7 車交界。若看見兩個車頭面對面，就碰上了能分段行駛的編組。",
@@ -107,6 +107,10 @@
       [
         "I TRENI｜E233系5000番代",
         "https://www.itreni.net/jnrkeishikipage/ec/ece233/jrece233_5000.html"
+      ],
+      [
+        "JR東日本｜2027年3月ダイヤ改正・東金線",
+        "https://www.jreast.co.jp/press/2026/ueno_j/20261211_u01.pdf#page=14"
       ]
     ]
   },
@@ -294,9 +298,9 @@
   "enoden1000": {
     "year": 1979,
     "formation": [
-      "2 輛鉸接編組",
-      "2-car articulated set",
-      "2両連接編成"
+      "2 輛鉸接編組 · 25.4 m",
+      "2-car articulated set · 25.4 m",
+      "2両連接編成 · 25.4 m"
     ],
     "spot": [
       "稜角分明的三片式前窗，中央玻璃上方是方向幕",
@@ -327,9 +331,9 @@
   "enoden300": {
     "year": 1960,
     "formation": [
-      "2 輛鉸接編組，305＋355",
-      "2-car articulated set, 305 + 355",
-      "305号車と355号車の2両連接編成"
+      "2 輛鉸接編組，305＋355 · 24.1 m",
+      "2-car articulated set, 305 + 355 · 24.1 m",
+      "305号車と355号車の2両連接編成 · 24.1 m"
     ],
     "spot": [
       "三片並排的前窗，車側保留上下兩段的「巴士窗」",
@@ -364,9 +368,9 @@
   "enoden10": {
     "year": 1997,
     "formation": [
-      "2 輛鉸接編組，10＋50",
-      "2-car articulated set, 10 + 50",
-      "10号車と50号車の2両連接編成"
+      "2 輛鉸接編組，10＋50 · 25.4 m",
+      "2-car articulated set, 10 + 50 · 25.4 m",
+      "10号車と50号車の2両連接編成 · 25.4 m"
     ],
     "spot": [
       "深藍配奶油色，車廂兩端分別寫著 10 和 50",
@@ -401,9 +405,9 @@
   "enoden500": {
     "year": 2006,
     "formation": [
-      "2 輛鉸接編組",
-      "2-car articulated set",
-      "2両連接編成"
+      "2 輛鉸接編組 · 25.4 m",
+      "2-car articulated set · 25.4 m",
+      "2両連接編成 · 25.4 m"
     ],
     "spot": [
       "圓弧車頭，車號為 501、551 或 502、552",
@@ -512,9 +516,9 @@
   "k209": {
     "year": 2008,
     "formation": [
-      "京葉線 10 輛編組",
-      "10 cars on the Keiyō Line",
-      "京葉線は10両編成"
+      "京葉線 10 輛，34 編成",
+      "Keiyō Line, 10-car set 34",
+      "京葉線は10両の34編成"
     ],
     "spot": [
       "寬車體配酒紅帶，黑色前窗下方左右各有一組車燈",
@@ -539,6 +543,10 @@
       [
         "鉄道ホビダス｜209系500番代の転属の歴史",
         "https://rail.hobidas.com/feature/451569/"
+      ],
+      [
+        "JR東日本｜京葉線の209系500代34編成",
+        "https://media.jreast.co.jp/articles/7006"
       ]
     ]
   }

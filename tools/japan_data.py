@@ -80,7 +80,9 @@ register("""
 """)
 line('keikyu','c33032','KK',('京急本線・泉岳寺至橫濱','Keikyu Main Line · Sengakuji–Yokohama','京急本線・泉岳寺〜横浜'),
      '泉岳寺 品川 北品川 新馬場 青物横丁 鮫洲 立会川 大森海岸 平和島 大森町 梅屋敷 京急蒲田 雑色 六郷土手 京急川崎 八丁畷 鶴見市場 京急鶴見 花月総持寺 生麦 京急新子安 子安 神奈川新町 京急東神奈川 神奈川 横浜',
-     ('收錄泉岳寺至橫濱。從品川前往羽田時，先看列車目的地，部分列車經京急蒲田直接駛入空港線。','Shown as far as Yokohama. Check the destination at Shinagawa as some trains continue directly to Haneda via Keikyu Kamata.','横浜までの区間を掲載。品川から羽田空港へは京急蒲田から空港線に直通する列車もあります。行先をご確認ください。'),
+     ('從品川到北品川或鮫洲，請搭「普通」。遊戲裡的 2100 形可體驗各站停車，實際搭車請看停車站。前往羽田請確認列車是否直通空港線。',
+      'Use a Local from Shinagawa for Kita-Shinagawa or Samezu. The 2100 series makes local stops in the game. Check actual stops and look for a through train to the Airport Line for Haneda.',
+      '品川から北品川や鮫洲へは「普通」を利用します。ゲームでは2100形でも各駅に停車できます。実際の停車駅や羽田空港への直通運転は案内表示でご確認ください。'),
      KK,codes='A07 '+' '.join(f'KK{i:02d}' for i in [*range(1,12),18,19,20,*range(27,38)]))
 line('haneda','cd3342','KK',('京急空港線','Keikyu Airport Line','京急空港線'),
      '京急蒲田 糀谷 大鳥居 穴守稲荷 天空橋 羽田空港第3ターミナル 羽田空港第1・第2ターミナル',

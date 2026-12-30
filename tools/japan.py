@@ -7,7 +7,7 @@ from japan_data import STATIONS, LINES, DRIVES, TRIPS, WALKS, GUIDED
 from metro import brand
 
 REV='2026122904'
-MAP_REV='2026123001'
+MAP_REV='2026123081'
 MLIT='https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html'
 INDEX='/japan/'
 def sid(name):

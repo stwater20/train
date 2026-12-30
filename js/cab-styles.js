@@ -265,7 +265,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     }
     for(const u of [20,364])for(const v of [20,204])dot(c,u,v,5,light);
   }
-  const signal=ATC?'ATC':'ATP';
+  const signal=PROTECTION;
   function tractionMeter(c){
     // Normalized game tractive effort, not an inferred armature current.
     const load=clamp(S.curF/TRAIN.acc,0,1);
@@ -332,7 +332,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     else if(kind==='bar'||kind==='atp'){
       const fast=kind==='bar';
       rect(c,0,0,384,55,fast?'#1c2c47':'#132c39');
-      label(c,signal,52,27,29,aqua);
+      label(c,signal,52,27,signal.length>3?23:29,aqua,85);
       label(c,limit,172,27,44,alarm,155);
       label(c,nLabel(n),323,27,39,n<0?amber:green);
       if(fast){

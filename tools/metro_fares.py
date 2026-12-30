@@ -53,7 +53,9 @@ def trip(a, b):
 
 def toward(path):
     """主線列車的終點方向"""
-    return '淡水' if IDX[path[-1]] < IDX[path[0]] else '象山、廣慈/奉天宮'
+    if IDX[path[-1]] < IDX[path[0]]:
+        return '淡水、北投' if path[0] in SHORT and path[-1] in SHORT else '淡水'
+    return '廣慈/奉天宮、大安' if path[0] in SHORT and path[-1] in SHORT else '廣慈/奉天宮'
 
 
 def minutes(sec):
@@ -89,7 +91,7 @@ def build_fares(page, station_path, station_title, slug, drive, icon, pill, bran
             if north and IDX[end] < IDX[HUB] <= IDX[start]:
                 tip = '往淡水方向有些列車只開到北投，請看車頭顯示「淡水」再上車，或在北投換搭下一班。'
             elif not north and start in SHORT and end not in SHORT:
-                tip = '有些列車只開到大安，請搭往象山、廣慈/奉天宮的列車，或在大安換搭下一班。'
+                tip = '大安是區間車終點。前往大安以東各站，請搭往廣慈/奉天宮的列車。'
         stops = ''.join(f'<li><a href="{station_path(n)}">{n}</a></li>' for n in leg['path'])
         verb = '搭' if first else '轉乘'
         return f'''<li class="leg"><div><strong>在{station_title(start)}{verb}{line}</strong>

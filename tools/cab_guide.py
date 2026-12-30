@@ -13,7 +13,9 @@ def equipment(t):
             ('N',t('惰行。停止輸出動力，列車靠慣性繼續前進。','Coast. Power is off and momentum carries the train forward.','惰行。電力を切り、列車は惰性で進みます。')),
             ('P3',t('動力。從 P1 到 P5，數字越大，加速越快。','Power. Higher notches from P1 to P5 give more acceleration.','力行。P1からP5まで、数字が大きいほど加速します。'))]),
         (art.speed, (33.5,63,'up'), t('速度表與 ATP','Speed & ATP','速度計とATP'),
-         t('橘針指出現在的車速。右邊是列車自動防護系統（ATP）顯示的速限。切換車速，看看什麼時候會介入。','The orange needle shows your speed. Automatic Train Protection (ATP) shows the limit on the right. Change speed to see when it intervenes.','オレンジの針は現在の速度、右側は自動列車保護装置（ATP）の制限速度です。速度を変えて作動のタイミングを見てみましょう。'),
+         t('橘針是車速，右側是列車自動防護系統（ATP）的速限。這座練習台一超過 60 km/h 就會煞車。花東線遊戲的超速防護另依難度設定，新手超出速限逾 5 km/h、專業逾 3 km/h 才介入。',
+           'The needle shows speed. The Automatic Train Protection (ATP) limit is on the right. This desk brakes above 60 km/h. In the Hualien simulation, overspeed braking starts more than 5 km/h over the limit in Beginner or 3 km/h in Pro.',
+           '針は速度、右側は自動列車保護装置（ATP）の制限速度です。練習台では60 km/hを超えると制動します。花東線のゲームでは制限速度との差が初心者で5 km/h、上級で3 km/hを超えると速度超過の保護が働きます。'),
          0, [
             ('40 km/h',t('距離練習台的速限還有 20 km/h。','The train is 20 km/h below the practice limit.','練習台の制限速度まであと20 km/hです。')),
             ('60 km/h',t('剛好到達速限。再加速就會觸發防護。','At the limit. Further acceleration will trigger protection.','制限速度と同じです。さらに加速するとATPが作動します。')),
@@ -25,7 +27,7 @@ def equipment(t):
             ('B2',t('輕煞。活塞推出，煞車塊貼上車輪。','Light braking. The piston moves out and the shoe touches the wheel.','弱いブレーキ。ピストンが伸び、制輪子が車輪に触れます。')),
             ('B6',t('重煞。煞車塊已接觸車輪，壓力繼續上升。','Stronger braking. The shoe stays in contact as pressure rises.','強いブレーキ。制輪子が接したまま圧力が上がります。'))]),
         (art.emergency, (90.1,51,'up'), t('緊急煞車','Emergency brake','非常ブレーキ'),
-         t('從 40 km/h 開始，線條落到零的位置就是停車時間。練習台縮短了時間，遊戲中按 E 可用緊急煞車。','Starting at 40 km/h, read the stopping time where the line reaches zero. This uses the desk’s compressed time scale. In the game, E applies the emergency brake.','時速40 kmから線がゼロに達するまでの停止時間を比べます。練習台では時間を短縮しています。ゲームの非常ブレーキはEキーです。'),
+         t('從 40 km/h 開始，曲線降到零時讀取停車秒數。圖表和下方練習台都加快了減速，這些秒數不能用來估算實車或遊戲路線的煞停時間。駕駛遊戲中按 E 可用緊急煞車。','Read the stopping time from 40 km/h where each line reaches zero. The chart and desk use accelerated braking. These times do not apply to real trains or playable routes. In the driving game, E applies the emergency brake.','時速40 kmから速度がゼロになるまでの時間を読み取ります。図と練習台は減速を速めており、実車やゲーム本編の停止時間とは異なります。本編の非常ブレーキはEキーです。'),
          2, [
             ('B2',t('約 7.7 秒。曲線較平緩，減速時間長。','About 7.7 s. The gentler slope gives a longer stop.','約7.7秒。傾きが緩やかで停止まで時間がかかります。')),
             ('B6',t('約 2.6 秒。加重常用煞車，停車時間縮短。','About 2.6 s with a stronger service brake application.','約2.6秒。常用ブレーキを強めると短くなります。')),

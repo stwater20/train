@@ -73,7 +73,9 @@ if(typeof document!=='undefined') (async function(){
   }
   let network;
   try{
-    const response=await fetch('/japan/network.json?v=2026122102',{signal:controller.signal});
+    // The service worker caches both the map and its multilingual line notes.
+    const revision=new URL(document.currentScript?.src || location.href).searchParams.get('v');
+    const response=await fetch('/japan/network.json?v='+encodeURIComponent(revision||''),{signal:controller.signal});
     if(!response.ok)throw new Error(response.status);
     network=await response.json();
     if(!network?.stations?.tokyo||!network.lines||!network.land)throw new Error('Invalid rail map');

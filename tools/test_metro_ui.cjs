@@ -15,7 +15,17 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
     if(options.now) await context.addInitScript(at=>{ const real=Date.now, gap=Date.parse(at)-real(); Date.now=()=>real()+gap; },options.now);
     const page=await context.newPage();
     page.on('pageerror',e=>errors.push(path+' '+e));
-    await page.goto(base+path);
+    const assets=[];
+    const required=r=>r.url().startsWith(base+'/')&&['script','stylesheet'].includes(r.resourceType());
+    page.on('requestfailed',r=>{
+      if(required(r))assets.push(r.url()+' '+r.failure()?.errorText);
+    });
+    page.on('response',r=>{
+      if(required(r.request())&&r.status()>=400)assets.push(r.url()+' HTTP '+r.status());
+    });
+    const response=await page.goto(base+path);
+    assert.ok(response.ok(),path+' HTTP '+response.status());
+    assert.deepEqual(assets,[],path+' required assets');
     return page;
   };
   const total=page=>page.locator('.trip-total b').innerText();
@@ -338,8 +348,13 @@ const official=JSON.parse(readFileSync(join(__dirname,'data/trtc.json'),'utf8'))
     }
   };
   try{
-    const results=await Promise.allSettled(Object.entries(checks).map(async([name,run])=>console.log(name+'：'+await run())));
-    for(const r of results) if(r.status==='rejected') throw r.reason;
+    // Eight cold browser contexts at once can overflow the local static
+    // server's accept queue, dropping scripts before the tests even begin.
+    for(const [name,run] of Object.entries(checks)){
+      try{ console.log(name+'：'+await run()); }
+      catch(error){ errors.push(name+' '+error.stack); }
+      finally{ await Promise.all(browser.contexts().map(context=>context.close())); }
+    }
     assert.deepEqual(errors,[]);
     console.log('metro guide UI passed');
   }finally{ await browser.close(); }

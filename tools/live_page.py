@@ -9,7 +9,7 @@ from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122605'
 MAP_VERSION = '2026122801'
-TRACKER_VERSION = '2026123003'
+TRACKER_VERSION = '2026123004'
 MAP_NAME = '火車即時動態地圖'
 TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
 DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'
@@ -152,7 +152,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="stylesheet" href="/css/live-film.css?v={TRACKER_VERSION}">
 <link rel="stylesheet" href="/css/live-traffic.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-shell.css?v={TRACKER_VERSION}">
-<script defer src="/js/rail-data.js?v={MAP_VERSION}"></script>
+<script defer src="/js/rail-data.js?v={TRACKER_VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
 <script defer src="/js/live-film.js?v={TRACKER_VERSION}"></script>
 <script defer src="/js/live-opening.js?v={TRACKER_VERSION}"></script>

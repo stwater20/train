@@ -51,7 +51,7 @@
 怎麼搭|Directions|乗り方
 時間是列車行駛加上中間各站停站的時間，不含進出站與候車。|Includes time at stops. Allow extra time to get to the platform and wait for your train.|途中駅での停車時間を含みます。乗り場までの移動と待ち時間は別です。
 往淡水方向有些列車只開到北投，請看車頭顯示「淡水」再上車，或在北投換搭下一班。|Some trains terminate at Beitou. Look for a Tamsui train or change at Beitou.|北投止まりの列車があります。淡水行きを選ぶか、北投で次の列車に乗り換えてください。
-有些列車只開到大安，請搭往象山、廣慈/奉天宮的列車，或在大安換搭下一班。|Some trains terminate at Daan. Take a train for Xiangshan or Guangci/Fengtian Temple, or change at Daan.|大安止まりの列車があります。象山・廣慈/奉天宮方面の列車を選ぶか、大安で乗り換えてください。
+大安是區間車終點。前往大安以東各站，請搭往廣慈/奉天宮的列車。|Some trains terminate at Daan. For stops beyond Daan, take a train bound for Guangci/Fengtian Temple.|大安止まりの列車があります。大安より先へは廣慈/奉天宮行きにご乗車ください。
 也可以開經典景觀版：北投到淡水，看關渡大橋和觀音山|Scenic drive from Beitou to Tamsui via Guandu Bridge and Guanyin Mountain|北投から淡水へ、関渡大橋と観音山を望む景観コース
 到|To|到着
 全票|Adult|普通

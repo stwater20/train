@@ -125,7 +125,7 @@ function hud(now){
     el.slack.classList.toggle('warn',slack<0);
   }
   el.limit.textContent=lim; el.hLim.textContent=lim;
-  let sub=ATC?'ATC · km/h':ROUTE.mrt?'ATP · km/h':'km/h'; const p=S.pos;
+  let sub=CAB_SIGNAL?PROTECTION+' · km/h':'km/h'; const p=S.pos;
   if(TRA_LINE){
     if(note)sub=note;
     el.limitSub.classList.toggle('counting',!!note);
@@ -153,15 +153,16 @@ function hud(now){
     el.sigSub.textContent=BLOCKS.length?L('已通過','Passed','通過済み'):L('前方無號誌','No signal ahead','前方に信号なし');
   }
   const items=[];
-  if(TRA_LINE){
+  if(TRA_LINE || JP_WAYSIDE || CAB_SIGNAL){
     const changes=new Set();
     for(const z of activeLimits()){
       if(z.s>p && z.s-p<900)changes.add(z.s);
-      if(z.e>p && z.e-p<900 && z.e<END)changes.add(z.e);
+      const clear=limitEnd(z);
+      if(clear>p && clear-p<900 && clear<END)changes.add(clear);
     }
     for(const at of changes){
       const next=currentLimit(at);
-      if(next===currentLimit(at-.01) || (next>lim && traWarningActive()))continue;
+      if(next===currentLimit(at-.01) || (TRA_LINE && next>lim && traWarningActive()))continue;
       items.push([at-p,L('限速 ','Limit ','制限 ')+next]);
     }
   }else for(const z of activeLimits()){
@@ -175,7 +176,7 @@ function hud(now){
   const upcoming = items.length ? items.slice(0,2).map(([d,t])=>'<div>'+t+' · <span>'+Math.round(d)+' m</span></div>').join('') : '<div>'+L('線路淨空','Line clear','前方異常なし')+'</div>';
   if(lastAhead!==upcoming){el.ahead.innerHTML=upcoming;lastAhead=upcoming;}
   el.door.textContent=L('車門 ','Doors ','ドア ')+(S.doors?L('開','open','開'):L('關','closed','閉')); el.door.classList.toggle('on',S.doors);
-  const atp=S.atpOver||S.atpSig||S.spad; el.atp.textContent= ATC?(atp?L('ATC 介入','ATC active','ATC作動'):L('ATC 正常','ATC normal','ATC正常')):atp ? L('ATP 介入','ATP active','ATP作動') : L('ATP 正常','ATP normal','ATP正常'); el.atp.classList.toggle('alert',atp);
+  const atp=S.atpOver||S.atpSig||S.spad; el.atp.textContent=PROTECTION+(atp?L(' 介入',' active','作動'):L(' 正常',' normal','正常')); el.atp.classList.toggle('alert',atp);
   const bc=brakePressure(); el.bc.textContent='BC '+bc+' kPa'; el.bc.classList.toggle('on',bc>20);
   const gr=gradeAt(p); el.grade.textContent=L('坡度 ','Grade ','勾配 ')+(gr>0?'+':'')+gr+'‰'+(['alishan','pingxi'].includes(ROUTE.key)?L(' · 海拔 ',' · alt. ',' · 標高 ')+altitude(p).toLocaleString()+' m':''); el.grade.classList.toggle('on',gr!==0);
   el.slip.hidden=!S.slip; el.slip.classList.toggle('alert',!!S.slip);

@@ -1,7 +1,7 @@
 /* live.js — 台灣列車即時動態地圖
    路網（軌道、車站）在 /live/net.json，由 tools/build_live.py 產生。
    即時資料經 rail-api.sectools.tw（TDX 唯讀代理）取得：
-   - 臺鐵：每日時刻表 + TrainLiveBoard（每班車剛離開哪一站、誤點幾分）→ 依「時刻表 + 誤點」推算位置
+   - 臺鐵：每日時刻表 + TrainLiveBoard（進站、停靠或離站回報及誤點分鐘）→ 依「時刻表 + 誤點」推算位置
    - 高鐵：每日時刻表（沒有逐班即時位置，依時刻表推算）＋營運通告
    - 台北捷運：各站進站倒數 → 往回推算列車在哪兩站之間 */
 'use strict';
@@ -434,17 +434,27 @@ function progress(t, sec) {   // 依時間找所在區段：{i, f}（i 站停靠
   }
   return null;
 }
+// TrainStationStatus: 0 approaching, 1 at the platform, 2 departed.
+// Reports provide a lower bound on progress. Do not pull a moving train back
+// to a station it has since left or advance past an approaching train's stop.
+function reportedProgress(t, sec, report) {
+  const pr = progress(t,sec);
+  if (!pr || !report?.at || report.status == null) return pr;
+  const k = t.stops.findIndex(s=>s.id===report.at);
+  if (k<pr.i || (k===pr.i && pr.f>=0)) return pr;
+  if (report.status===0 && k>0) {
+    if (k===pr.i+1 && pr.f>=0) return pr;
+    return {i:k-1, f:1, t:pr.t};
+  }
+  const departed = report.status===2 && k<t.stops.length-1;
+  return {i:k, f:departed ? 0 : -1, t:pr.t};
+}
 function place(t, now) {
   const L = t.sys === 'tra' && !sim.on ? live.tra.get(t.no) : null;
   t.live = L || null;
   t.delay = L ? L.delay : 0;
-  const pr = progress(t, now - t.delay * 60);
+  const pr = reportedProgress(t, now - t.delay * 60, L);
   if (!pr) return false;
-  // 即時資料說它已經通過某站，就不讓推算位置落在那站之前
-  if (L && L.at) {
-    const k = t.stops.findIndex(s => s.id === L.at);
-    if (k > pr.i) { pr.i = k; pr.f = k < t.stops.length - 1 ? 0.02 : -1; }
-  }
   t.pr = pr;
   let p;
   if (pr.f < 0) { const q = stPos(t.sys, t.stops[pr.i].id); p = q && { x: q[0], y: q[1], ang: t.ang || 0 }; }
@@ -470,7 +480,8 @@ function metroTrains() {
   const now = Date.now();
   for (const b of live.metro) {
     const el = (now - b.reportedAt) / 1000;
-    if (el >= 180) continue;
+    if (el >= 180 || !Number.isFinite(b.EstimateTime) || b.EstimateTime<0 ||
+        !b.DestinationStationName?.Zh_tw || !b.StationName?.Zh_tw) continue;
     if (b.ServiceStatus !== 0 && b.ServiceStatus !== undefined) continue;
     const k = b.StationID, d = b.DestinationStationID || b.DestinationStaionID, line = b.LineID;
     if (!k || !d || k === d) continue;
@@ -478,7 +489,7 @@ function metroTrains() {
     let r = metroRoutes.find(r => r.line === line && r.stops.indexOf(k) > 0 && r.stops.indexOf(d) > r.stops.indexOf(k));
     if (!r) r = metroRoutes.find(r => r.line === line && r.stops.indexOf(k) > 0 && (idx(r.stops[r.stops.length - 1]) > idx(r.stops[0])) === up);
     if (!r) continue;
-    let rem = b.EstimateTime * 60 + 30 - el, i = r.stops.indexOf(k);
+    let rem = b.EstimateTime===0 ? 0 : b.EstimateTime * 60 + 30 - el, i = r.stops.indexOf(k);
     if (rem < 0) rem = 0;
     let pos = null, curve, fraction;
     while (i > 0) {
@@ -2400,12 +2411,8 @@ function savedSummary(sys,no,t,now){
   const r=!sim.on&&show.tra&&sys==='tra'&&feed.tra==='ok'&&live.tra.get(no);
   const report=r&&window.railData.fresh(r.time)?r:null;
   const d=report?.delay||0, sec=now-d*60;
-  const p=progress(t,sec), last=t.stops.length-1;
-  let i=p?(p.f<0?p.i:p.i+1):sec<t.stops[0].dep?0:last;
-  if(report?.at&&p){
-    const k=t.stops.findIndex(stop=>stop.id===report.at);
-    if(k>=0)i=Math.max(i,Math.min(last,k+(report.status===2?1:0)));
-  }
+  const p=reportedProgress(t,sec,report), last=t.stops.length-1;
+  const i=p?(p.f<0?p.i:p.i+1):sec<t.stops[0].dep?0:last;
   const leaving=i<last&&(i===0||p&&p.f<0&&i===p.i);
   const stop=t.stops[i], name=stationLabel(net.st[sys][stop.id]||[stop.name]);
   const time=hm((leaving?stop.dep:stop.arr)+d*60);
