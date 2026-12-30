@@ -230,3 +230,28 @@ figcaption a{white-space:nowrap}
  .results.away .refine:before{content:"";width:7px;height:7px;transform:translateY(2px) rotate(45deg);border:solid currentColor;border-width:2px 0 0 2px;margin-right:9px}
  .dish,.store{scroll-margin-top:64px}
 }
+
+/* Paired railway tickets. Leave enough room for English and Japanese text. */
+.cover .actions{gap:11px;align-items:stretch}
+.cover .actions a{
+  border:1px solid var(--ink);padding:6px 17px;min-height:50px;border-radius:7px;
+  gap:12px;line-height:1.4;text-align:center;box-shadow:0 3px 0 var(--ink)
+}
+.cover .actions a:first-child{border-color:transparent}
+.cover .actions a:first-child:before{
+  content:"";flex:none;width:27px;height:27px;background:#fff7df;
+  mask:url("/art/bento-photos/ticket.svg") center/contain no-repeat
+}
+.cover .actions a+a{background:#fffdf7;border-color:var(--line);box-shadow:0 3px 0 var(--line)}
+.cover .actions a+a:before{
+  content:"";width:11px;height:20px;border-right:1px dashed #8e9184;
+  background:radial-gradient(circle at 4px 50%,var(--red) 3px,transparent 3.5px);flex:none;padding-right:5px
+}
+.cover .actions a:active{box-shadow:none;transform:translateY(2px)}
+.cover .actions a+a:hover{border-color:var(--red)}
+@media(max-width:550px){
+  .cover .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .cover .actions a{padding:5px 7px;gap:6px;min-height:48px;text-wrap:balance}
+  .cover .actions a:first-child:before{width:23px;height:23px}
+}
+@media(max-width:400px){.cover .actions a+a:before{display:none}}

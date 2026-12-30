@@ -8,6 +8,7 @@ from bento_rides import pairing, ticket, VERSION as REV
 from tw_bento_stores import STORES, BRANCHES, SUSPENDED, ORDER_METHODS, CHECKED
 from tw_bento_store_i18n import STATIONS, STORES_I18N
 from tw_bento_dishes import DISHES
+import bento_photos as photos
 from tw_bento_food_i18n import FOOD
 from tw_bento_history import HISTORY, LOCAL
 from tw_bento_history_i18n import EN_HISTORY, JA_HISTORY, EN_LOCAL, JA_LOCAL
@@ -108,7 +109,7 @@ def edition(lang, site, section):
         note=f'<p class="remarks">{note}</p>' if lang=='zh' and note else ''
         search=esc(' '.join([name,d['food'],*FOOD[d['source']],key,STATIONS[key],d['note']]))
         return f'''<article class="dish" id="dish-{num}" data-price="{d['price']}" data-area="{key}" data-stations="{esc(key)}" data-words="{search}">
-<div class="food"><small>{station(key)}</small><h3>{esc(name)}</h3><p>{esc(text)}</p>{note}</div>
+{photos.TAIWAN[d['source']].figure(t)}<div class="food"><small>{station(key)}</small><h3>{esc(name)}</h3><p>{esc(text)}</p>{note}</div>
 <div class="cost"><strong>NT${d['price']}</strong>{outside(d['source'],t('看官方圖文','Official menu','公式メニュー'),'official')}<a href="{path('order/')}#office-{office}">{t('供餐處電話','Kitchen phone','調製地の電話')}</a></div></article>'''
 
     def directory():
@@ -122,8 +123,8 @@ def edition(lang, site, section):
 
     def menus():
         return f'''<section class="directory" id="dishes"><h2>{t('找一盒想吃的','Choose a bento','好きな駅弁を探す')}</h2>
-<p>{t('同名便當在不同地方製作，配菜和供應方式可能不同。價格為官方網頁標示的新臺幣售價。各地餐點照片請點「看官方圖文」。有飲食限制，請直接核對商品頁及包裝。','The same name can mean different sides or sales channels. Prices are listed in Taiwan dollars. Open the official menu for the original photo and check the label for dietary needs.','同じ名前でも調製地によりおかずや販売方法が異なります。価格は公式サイトの台湾ドル表記です。写真は公式メニューで、原材料は商品表示でご確認ください。')}</p>
-{filters(True)}<div class="meal-list">{''.join(dish(d) for d in DISHES)}</div></section>'''
+<p>{t('同名便當在不同地方製作，配菜和供應方式可能不同。價格為官方網頁標示的新臺幣售價。照片取自國營臺灣鐵路股份有限公司，點圖可放大。實際菜色以出餐為準。有飲食限制，請直接核對商品頁及包裝。','The same name can mean different sides or sales channels. Prices are listed in Taiwan dollars. Tap a Taiwan Railway Corporation photo to enlarge. Contents may vary. Check labels for dietary needs.','同じ名前でも調製地によりおかずや販売方法が異なります。価格は公式サイトの台湾ドル表記です。写真提供元は台湾鉄路会社です。写真をタップすると拡大できます。実際の内容は商品表示をご確認ください。')}</p>
+{filters(True)}<div class="meal-list tw-menu">{''.join(dish(d) for d in DISHES)}</div></section>'''
 
     def ordering():
         steps=[
@@ -208,7 +209,7 @@ def edition(lang, site, section):
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{src}">
 <link rel="icon" href="/art/tw-bento/box.svg"><link rel="stylesheet" href="/css/locale.css?v=2026122101">
 <link rel="stylesheet" href="/css/tw-bento.css?v={REV}">
-<script defer src="/js/locale.js"></script><script defer src="/js/tw-bento.js?v={REV}"></script>
+{photos.assets(REV) if section=='menu/' else ''}<script defer src="/js/locale.js"></script><script defer src="/js/tw-bento.js?v={REV}"></script>
 <script type="application/ld+json">{graph}</script>
 </head><body id="top"><header><div class="wrap">
 <a class="identity" href="{path()}"><img width="44" height="44" alt="" src="/art/tw-bento/box.svg">{home}</a>

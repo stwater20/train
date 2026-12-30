@@ -196,6 +196,36 @@ function entryMap(kind){
     <path d="M103 38v10m10-10v10" stroke="#1d3648" stroke-width="2"/></g>
   </svg>`;
 }
+// The two views share the same little landscape, seen through different windows.
+function departureArt(passenger){
+  return `<svg class="depart-art" aria-hidden="true" viewBox="0 0 56 46" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#122f3f" stroke-width="2">
+      <rect x="5" y="3" width="46" height="34" rx="7" fill="#fffbec"/>
+      <rect x="8" y="6" width="40" height="26" rx="4" fill="#8ed3ed" stroke-width="1.3"/>
+      <g stroke="none">
+        <circle cx="38" cy="13" r="5" fill="#fff5bd"/>
+        <path d="M9 20l9-8 12 10 8-5 9 4v9H9" fill="#377d98"/>
+        <path d="M9 22l13-4 13 5 12-3v10H9" fill="#408569"/>
+        <path d="M9 24l18-2 20 2v6H9" fill="#a2cb72"/>
+      </g>
+      ${passenger?`
+        <path fill="#3da3b2" stroke="none" d="M24 23h23v7H24z"/><path d="M29 25h4m3 2h6" stroke="#d5f5eb" stroke-width="1.3"/>
+        <path d="M26 42V17a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5l4 25z" fill="#28758a"/>
+        <path d="M8 12h13q5 0 5 5v5H12v-5q0-5-4-5z" fill="#ffedc4" stroke-width="1.4"/>
+        <path d="M9 34h22v8H8z" fill="#1b475d"/>
+        <path d="M33 42V26q0-5 5-5h10q5 0 5 5l-2 16z" fill="#3996a2"/>
+        <path d="M38 21h10q5 0 5 5l-.3 4H41v-5q0-3-3-4z" fill="#ffedc4" stroke-width="1.4"/>
+        <path d="M5 42h48"/> `:`
+        <path fill="#fff5d3" d="M16 32l11-10h2l11 10z" stroke-width="1.4"/>
+        <path d="M25 25h6m-9 3h12M15 13v12m0-11h6m20-1v12m0-11h-6" stroke-width="1.3"/>
+        <path d="M3 42l2-9q1-4 5-4h36q4 0 5 4l2 9z" fill="#28516a"/>
+        <rect x="20" y="32" width="17" height="8" rx="2" fill="#0b293b" stroke-width="1"/>
+        <path d="M23 36h4m3 0h3" stroke="#84f1d2"/>
+        <circle cx="12" cy="36" r="4.5" fill="#fff6d9" stroke-width="1.5"/><path d="M12 37l2-3" stroke="#e14e29" stroke-width="1.6"/>
+        <path d="M44 39v-8" stroke-width="3"/><rect x="39" y="26" width="10" height="6" rx="2.7" fill="#f66b40"/>
+      `}
+    </g></svg>`;
+}
 function heroHTML(){
   const heading=window.FORCE_ROUTE?'h1':'h2';
   return `<section class="journey" data-line="${ROUTE.key}" data-env="${ENV.key}">
@@ -213,8 +243,8 @@ function heroHTML(){
       </div>
       ${hasIntercity?' <button type="button" id="depotTicket" data-dialog="train" aria-haspopup="dialog"></button>':''}
       <div class="depart-buttons">
-        <button type="button" id="ovGo">${liIcon('play')}${L('開始駕駛','Start driving','運転開始')}</button>
-        <button type="button" id="ovRide">${liIcon('seat')}${rideLabel}</button>
+        <button type="button" id="ovGo">${departureArt(false)}${L('開始駕駛','Start driving','運転開始')}</button>
+        <button type="button" id="ovRide">${departureArt(true)}${rideLabel}</button>
       </div>
       <div class="more-rides">
         <button type="button" data-dialog="duties">${liIcon('duty')}${lobbyLabel.duties}</button>

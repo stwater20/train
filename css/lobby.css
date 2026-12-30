@@ -61,14 +61,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .line-stats>*+*:before{content:"";width:1px;height:15px;background:#94a5b275;margin:0 10px 0 17px}
 .line-stats button:hover{text-decoration:underline;text-underline-offset:4px}
 .line-stats svg{width:19px;height:19px}
-.depart-buttons{gap:14px;margin-top:30px}
-.lobby .depart-buttons button{justify-content:center;gap:10px;padding:0 28px;min-height:54px;border-radius:6px;letter-spacing:.04em;font-size:17px;font-weight:750;transition:background .16s,border-color .16s}
-.lobby .depart-buttons #ovGo{background:var(--amber);color:var(--amber-ink);min-width:185px}
-.lobby .depart-buttons #ovRide{background:#101920ce;border:1px solid #abb6bd;min-width:162px}
-.lobby .depart-buttons #ovGo:hover{background:#ffc664}
-.lobby .depart-buttons #ovRide:hover{background:var(--key);border-color:var(--ink)}
-.lobby .depart-buttons button:is(#ovRide,#ovGo):active{transform:translateY(1px)}
-.depart-buttons svg{width:22px;height:22px}
 .lobby #sceneMotion{position:absolute;bottom:20px;right:max(24px,env(safe-area-inset-right));display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:white;border:1px solid #ffffffad;background:#12273f91}
 #sceneMotion:hover{background:var(--bg)}
 #sceneMotion svg{width:18px}
@@ -77,7 +69,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 :lang(en) .journey .line-title :is(h1,h2){font-size:clamp(43px,4.5vw,75px);letter-spacing:-.045em;line-height:1.1;text-wrap:balance}
 :lang(en) .journey .line-title{margin-block:18px;gap:14px}
 :lang(en) .termini{font-size:clamp(18px,1.6vw,26px);letter-spacing:-.01em;line-height:1.15}
-:lang(en) .depart-buttons button{letter-spacing:0;font-size:16px;padding-inline:22px}
 :lang(ja) .lobby-logo{font-size:17px;letter-spacing:0}
 
 /* 畫布尚未就緒或不可用時，才替靜態海報加上天色。 */
@@ -212,8 +203,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   :lang(en) .journey .line-title :is(h1,h2){font-size:4.3vw}
 }
 @media(max-width:1040px){
-  .lobby .depart-buttons button:is(#ovGo,#ovRide){min-width:0;padding-inline:23px;font-size:16px}
-  .depart-buttons{gap:12px}
   #cabPicks small{font-size:12px}
   .lobby #cabPicks button{gap:9px}
   #cabPicks b{font-size:14px;white-space:normal}
@@ -226,8 +215,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .line-code{font-size:13px}
   .line-stats{margin-top:13px;font-size:14px}
   .line-stats>*+*:before{margin:0 6px 0 13px}
-  .depart-buttons{margin-top:24px}
-  .depart-buttons button{min-height:49px}
   .lobby .line-stats>button{min-height:28px}
 }
 @media(max-width:900px){
@@ -236,7 +223,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .lobby-logo{font-size:18px}
   .lobby-logo svg{width:42px}
   .lobby-logo small{font-size:9px;letter-spacing:.18em;margin-top:4px}
-  .lobby .depart-buttons button:is(#ovGo,#ovRide){padding-inline:17px;font-size:15px;gap:7px;min-height:48px}
   .line-stats>*+*:before{margin:0 4px 0 10px}
   .line-stats{font-size:13px}
   .lobby .journey .platform{padding-block:28px}
@@ -245,7 +231,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .journey:is([data-line="airport"],[data-line="haneda"]) .termini{gap:9px;font-size:16px;line-height:1.35}
   .journey:is([data-line="airport"],[data-line="haneda"]) .termini span:first-child{flex-shrink:0}
   :lang(en) .journey[data-line="airport"] .termini span:first-child{flex-shrink:1}
-  :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovRide){padding-inline:12px;font-size:14px;white-space:nowrap}
   .journey .line-title{gap:12px}
   .journey:not([data-line="hualien"],[data-line="enoden"]) .line-title :is(h1,h2){font-size:4.7vw}
   .lobby .journey .postmark{width:46px}
@@ -281,8 +266,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .line-stats{font-size:14px;gap:6px}
   .line-stats>*+*:before{margin:0 4px 0 10px}
   .line-stats svg{width:17px}
-  .depart-buttons{margin-top:4px;display:grid;grid-template-columns:1.06fr 1fr}
-  .lobby .depart-buttons button:is(#ovGo,#ovRide){font-size:16px;padding:0 6px;gap:7px}
   .lobby #sceneMotion{top:calc(var(--art-height) - 56px);right:var(--gutter);bottom:auto;width:34px;height:34px}
   .route-guide h2{gap:10px;font-size:18px;letter-spacing:.01em}
   .route-guide h2:before{width:4px;height:17px;box-shadow:6px 0 var(--amber);margin-right:7px}
@@ -297,7 +280,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   :lang(en) .journey-copy .line-title,:lang(en) .journey-copy .termini,.journey:is([data-line="airport"],[data-line="haneda"]) :is(.line-title,.termini){grid-column:1/-1;justify-self:start}
   :lang(en) .lobby .journey .line-title :is(h1,h2){font-size:32px}
   :lang(en) .termini{font-size:17px}
-  :lang(en) .lobby .depart-buttons button:is(#ovGo,#ovRide){font-size:14px}
 }
 @media(max-width:520px){
   .lobby-head .platform{width:auto;padding-inline:var(--gutter)}
@@ -343,7 +325,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .line-stats{gap:0;font-size:13px}
   .line-stats>*+*:before{margin:0 2px 0 8px}
   #cabPicks svg:first-child{display:none}
-  .lobby .depart-buttons button:is(#ovGo,#ovRide){font-size:14px;gap:4px}
 }
 @media(prefers-reduced-motion:reduce){
   .lobby *{transition:none!important}
@@ -384,7 +365,6 @@ html[data-theme=light] body:not(.playing){
 }
 html[data-theme=light] body:not(.playing) .journey:not([data-env=night]) .landscape:after{background:linear-gradient(90deg,var(--panel-3),#e9eef0ee 11%,#e9eef0b0 22%,transparent 40%)}
 html[data-theme=light] body:not(.playing) [data-line="hualien"]:not([data-env=night]) .landscape:after{background:linear-gradient(90deg,var(--panel-3),#e9eef0f5 15%,#e9eef0cc 27%,#e9eef066 40%,transparent 56%)}
-html[data-theme=light] body:not(.playing) .journey:not([data-env=night]) .depart-buttons #ovRide{background:#ffffffd9;border-color:#9fb0ba;color:var(--ink)}
 .journey[data-env=night]{
   --panel-2:#17212b;--panel-3:#101920;--line:#465668;--ink:#f1f3f2;--muted:#a6b5c1;--subtle:#c6d1da;
   --key:#253341;--amber:#ffb23e;--amber-ink:#1b1305;color:var(--ink);
@@ -481,7 +461,6 @@ html[data-theme=light] body:not(.playing) .lobby .fare-entry b{color:#0f8c80}
   .lobby-stops.long li{display:flex;width:auto;align-items:center;gap:10px;text-align:left}
   .lobby-stops.long li:before{flex:none;margin:0}
   .lobby-stops.long time{margin-left:auto}
-  .lobby .journey .more-rides{display:grid;grid-template-columns:repeat(2,max-content);gap:2px 25px}
 }
 @media(max-width:720px){
   .pick-list{grid-template-columns:minmax(0,1fr)}
@@ -790,11 +769,6 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
 .line-row>#prevLines{left:-8px}
 .line-row>#nextLines{right:-8px}
 .line-row .li-icon{width:18px}
-/* 黃色按鈕都有厚度，按下去會沉。開車時的「下一步」也是同一種。 */
-.lobby .depart-buttons #ovGo{border-radius:12px;box-shadow:0 4px 0 #b36d10,0 12px 24px rgba(0,0,0,.28);transition:transform .1s,box-shadow .1s,background .16s}
-.lobby .depart-buttons #ovGo:active{transform:translateY(3px);box-shadow:0 1px 0 #b36d10,0 5px 12px rgba(0,0,0,.28)}
-.lobby .depart-buttons #ovRide{border-radius:12px}
-html[data-theme=light] body:not(.playing) .lobby .journey:not([data-env=night]) #ovGo{box-shadow:0 4px 0 #8a4f00,0 12px 24px rgba(60,40,0,.2)}
 @media (min-width:721px){
   .lobby .journey>.platform{min-height:clamp(390px,min(35vw,60svh),580px)}
   .lobby #sceneMotion{top:20px;bottom:auto}
@@ -1026,4 +1000,84 @@ html[data-theme=light] body:not(.playing) .lobby .journey:not([data-env=night]) 
   .line-card img{pointer-events:none;-webkit-user-drag:none}
   .lobby .shelf-position:not([hidden]){display:block;margin:0 auto 10px;width:76px;height:3px;background:var(--line);border-radius:4px;overflow:hidden}
   .shelf-position i{display:block;height:100%;border-radius:4px;background:var(--amber)}
+}
+
+/* The cab and passenger windows form one pair, with four smaller mode keys. */
+.journey-copy{
+  --ride-width:min(100%,398px);--ride-glass:#162936f5;--ride-edge:#557080;
+  --ride-key:#244352;--ride-icon:#95e1df;--ride-hover:#305462;
+}
+html[data-theme=light] .journey:not([data-env=night]) .journey-copy{
+  --ride-glass:#fffffbf5;--ride-edge:#a9bbc1;--ride-key:#f2f7f8;
+  --ride-icon:#226071;--ride-hover:#dfefef
+}
+@media(min-width:721px){.lobby .journey-copy{min-width:min(398px,44%)}}
+.lobby .journey-copy #depotTicket,.lobby .journey-copy #ovExpress,
+.lobby .journey-copy .depart-buttons,.lobby .journey-copy .more-rides{width:var(--ride-width);border-radius:10px}
+.lobby .journey-copy #ovExpress{min-height:45px;margin-top:10px;padding-inline:11px 15px}
+.journey-copy .depart-buttons{
+  display:grid;grid-template-columns:1.06fr 1fr;gap:12px;grid-column:1/-1;margin-top:22px
+}
+.lobby .depart-buttons button:is(#ovGo,#ovRide){
+  min-width:0;min-height:59px;justify-content:center;gap:9px;white-space:nowrap;
+  border-radius:11px;font-size:17px;font-weight:800;letter-spacing:.035em;
+  box-shadow:inset 0 2px 0 #ffffff42,0 3px var(--key-base),0 6px 12px #071d3017;
+  border:1px solid var(--key-line);
+}
+.lobby .depart-buttons #ovGo{
+  background:linear-gradient(#ffcf66,#ffb02f);color:#192b34;
+  --key-line:#d98712;--key-base:#ac5a0d
+}
+.lobby .depart-buttons #ovRide{
+  background:linear-gradient(var(--ride-glass),var(--ride-key));color:var(--ink);
+  --key-line:var(--ride-edge);--key-base:color-mix(in srgb,var(--ride-edge) 78%,#051724)
+}
+.lobby .depart-buttons .depart-art{width:47px;height:auto;flex:none;pointer-events:none}
+.lobby .journey .journey-copy .more-rides{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;grid-column:1/-1;
+  padding:3px;background:var(--ride-glass);border:1px solid var(--line);margin-top:15px
+}
+.lobby .journey-copy .more-rides button{
+  position:relative;flex-direction:column;justify-content:center;line-height:1.25;
+  font-size:13px;gap:5px;min-height:56px;border-radius:7px
+}
+.journey-copy .more-rides button+button:before{
+  content:"";position:absolute;inset:15% auto 15% -1px;width:1px;background:var(--line)
+}
+.lobby .journey-copy .more-rides .li-icon{width:21px;height:21px;color:var(--ride-icon)}
+.lobby .journey-copy button:focus-visible{outline:3px solid var(--ride-icon);outline-offset:2px;z-index:1}
+.lobby .journey-copy .more-rides button:is(:hover,:focus-visible,:active){background:var(--ride-hover)}
+.lobby .journey-copy .depart-buttons button:is(#ovGo,#ovRide):active{
+  box-shadow:inset 0 2px 4px #0002,0 1px var(--key-base);transform:translateY(2px)
+}
+.lobby .journey-copy:lang(en) .depart-buttons button:is(#ovGo,#ovRide){font-size:16px;letter-spacing:0}
+.lobby .journey-copy:lang(ja) .more-rides{grid-template-columns:1.5fr 1fr .8fr 1.1fr}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .journey-copy :is(.depart-buttons,.more-rides) :is(button,svg){transition:transform .18s ease,background-color .18s,filter .18s}
+  .journey-copy .depart-buttons button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+  .journey-copy :is(.depart-buttons,.more-rides) button:hover svg{transform:translateY(-1px) scale(1.08)}
+}
+@media(max-width:879px){
+  .lobby .journey-copy .depart-buttons button:is(#ovGo,#ovRide){min-height:52px;gap:6px;font-size:15px}
+  .lobby .journey-copy:lang(en) .depart-buttons button:is(#ovGo,#ovRide){font-size:14px}
+  .lobby .depart-buttons .depart-art{width:37px}
+  .lobby .journey-copy .more-rides button{min-height:52px;font-size:12px}
+  .journey-copy .depart-buttons{gap:9px}
+}
+@media(max-width:720px){
+  .lobby .journey-copy{--ride-width:100%}
+  .lobby .journey-copy .depart-buttons,.lobby .journey .journey-copy .more-rides{margin-top:3px}
+  .lobby .journey-copy #ovExpress{margin:0;padding-inline:7px 10px}
+}
+@media(max-width:359px), (min-width:721px) and (max-width:785px){
+  .lobby .journey-copy .depart-buttons button:is(#ovGo,#ovRide){gap:4px;font-size:14px}
+  .lobby .depart-buttons .depart-art{width:30px}
+}
+@media(max-width:359px), (min-width:721px) and (max-width:879px){
+  .lobby .journey .journey-copy:lang(ja) .more-rides{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lobby .journey-copy:lang(ja) .more-rides button{flex-direction:row;min-height:44px}
+  .lobby .journey-copy:lang(ja) .more-rides button:nth-child(3):before{display:none}
+}
+@media(max-width:389px), (min-width:721px) and (max-width:879px){
+  .lobby .journey .journey-copy:lang(en) .more-rides{grid-template-columns:1fr .95fr .9fr 1.24fr}
 }

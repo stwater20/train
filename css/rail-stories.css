@@ -170,15 +170,27 @@ article.chosen{border-top:2px solid var(--accent);background:linear-gradient(#f7
  .universe i{animation:none!important}
 }
 .dish-title{display:flex;align-items:center;margin:18px 0;gap:clamp(10px,1.5vw,24px)}
-.plate-art{flex:none;width:clamp(100px,9.4vw,148px);text-align:center}
-.dish{display:block;width:100%;mix-blend-mode:multiply;overflow:hidden}
 .dish-title h2{font-size:clamp(22px,1.86vw,30px);margin:0;line-height:1.35}
 .dish-title span{font-size:14px;color:var(--soft);display:block}
-.plate-art span{font-size:12px;margin-top:3px}
 .dish-title strong{font-size:18px;color:var(--accent);font-variant-numeric:tabular-nums}
 .pick:disabled{opacity:.48;cursor:default}
-@media(max-width:720px){.plate-art{width:32%}.dish-title{gap:16px}}
+@media(max-width:720px){.dish-title{gap:16px}}
 @media(max-width:350px){html:lang(ja) header a{font-size:13px}.dish-title h2{font-size:21px}}
 .bento .realguides{display:grid;grid-column:1/-1;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
 .bento .realdirectory{display:grid;font-size:14px;place-items:center;color:var(--accent);font-weight:700;min-height:44px;text-align:center;text-underline-offset:4px}
 .bento .menu aside>.realdirectory{grid-column:1/-1}
+
+.bento .realguides .realdirectory{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  gap:4px;padding:9px 4px;color:var(--green);border:1px solid #20524b55;
+  background:#edf4ea;border-radius:7px;text-decoration:none;box-shadow:0 2px 0 #20524b55;line-height:1.45
+}
+.bento .realguides .realdirectory+ .realdirectory{
+  color:var(--accent);background:#ffedda;border-color:#983c2366;box-shadow:0 2px 0 #983c2355
+}
+.bento .realguides .realdirectory:before{
+  content:"";width:28px;height:28px;background:currentColor;
+  mask:url("/art/bento-photos/ticket.svg") center/contain no-repeat
+}
+.bento .realguides .realdirectory:is(:hover,:focus-visible){border-color:currentColor}
+.bento .realguides .realdirectory:active{transform:translateY(2px);box-shadow:none}

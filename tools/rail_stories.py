@@ -4,6 +4,8 @@ from pathlib import Path
 
 from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
+import bento_photos as photos
+from bento_rides import VERSION as BENTO_REV
 
 REV = '2026123006'
 
@@ -38,7 +40,7 @@ def page(lang, site, key):
 <meta property="og:image" content="{site+image}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{site+image}">
 <link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/locale.css?v=2026122101">
-<link rel="stylesheet" href="/css/rail-stories.css?v={('2026123011' if meal else REV)}">
+<link rel="stylesheet" href="/css/rail-stories.css?v={(BENTO_REV if meal else REV)}">{photos.assets(BENTO_REV) if meal else ''}
 <script defer src="/js/locale.js"></script><script defer src="/js/rail-stories.js?v={REV}"></script>
 <script type="application/ld+json">{data}</script>
 </head><body class="{key}">
@@ -102,20 +104,13 @@ def bento(t,url):
         assert (Path(__file__).parents[1]/'art'/(art+'.webp')).is_file(),art
         region=m['region']
         price=('NT$' if region=='tw' else '¥')+f"{m['price']:,}"
-        # Each watercolour occupies a fixed cell, independent of menu order.
-        row,col=divmod(m['plate'],4)
-        x=[9,367,723,1073][col]
-        y=[23,404,718][row]
-        w=[354,355,349,371][col]
-        h=[376,303,359][row]
-        caption=t('餐點示意圖','Illustration','イメージ図')
-        food=f'<div class="plate-art"><svg viewBox="{x} {y} {w} {h}" aria-hidden="true" class="dish"><image width="1448" height="1086" href="/art/guide/meals.webp"/></svg><span>{caption}</span></div>'
+        food=photos.guide_photo(m).figure(t)
         detail='' if trip else f' srcset="/art/{route.path.strip("/")}.webp 2x"'
         original=m['name'][2 if region=='jp' else 0]
         subtitle=f'<span lang="{"ja" if region=="jp" else "zh-Hant"}">{escape(original)}</span>' if original!=name else ''
         rows.append(f'''<article id="{m['id']}" data-region="{region}" data-tag="{m['tag']}">
 <div class="recipe"><div class="from"><span>{region.upper()} &nbsp;{n:02d}</span> {station}</div>
-<div class="dish-title">{food}<div><h2>{name}</h2>{subtitle}<strong>{price}</strong></div></div><p>{flavor}</p>
+{food}<div class="dish-title"><div><h2>{name}</h2>{subtitle}<strong>{price}</strong></div></div><p>{flavor}</p>
 <p class="tip"><b>{t('小提醒','Tip','ひとこと')}</b>{tip}</p>
 <a class="source" target="_blank" rel="noopener noreferrer" href="{escape(m['url'])}">{t('看官方餐點資訊','Official menu','公式の詳細を見る')}</a></div>
 <div class="pair"><a href="{url(m['route'])}"><img alt="" loading="lazy" src="/art/{art}.webp"{detail} width="240" height="148">
@@ -135,7 +130,7 @@ def bento(t,url):
 <div class="realguides"><a class="realdirectory" href="{url('/taiwan-bento/')}">{t('台灣便當門市','Taiwan shops','台湾の駅弁')}</a>
 <a class="realdirectory" href="{url('/japan-bento/')}">{t('日本駅弁圖鑑','Japan ekiben','日本の駅弁')}</a></div>
 <a class="realdirectory" href="{url('/stickers/')}">{t('小車長的 LINE 貼圖','Conductor LINE stickers','車掌のLINEスタンプ')}</a>
-<p class="fine">{t('餐點為示意插畫，價格參考官方菜單。餐旅分處是製作單位，實際售價與供貨請向門市確認。路線為遊戲搭配。','Illustrations and menu prices are a guide. Catering divisions identify kitchens. Confirm price and stock with the seller. Routes are game suggestions.','イラスト・価格は参考です。餐旅分処は調製元です。店頭価格や在庫は各社にご確認ください。おすすめ路線はゲーム内のものです。')}</p>
+<p class="fine">{t('點照片放大。照片為拍攝時的菜色，價格參考官方菜單。餐旅分處是製作單位，實際售價與供貨請向門市確認。路線為遊戲搭配。','Tap to enlarge. Photos and prices are for reference. Catering divisions identify kitchens. Confirm price and stock with the seller. Routes are game suggestions.','写真はタップで拡大できます。撮影当時の内容です。餐旅分処は調製元です。店頭価格や在庫は各社にご確認ください。おすすめ路線はゲーム内のものです。')}</p>
 </aside><section class="catalogue" aria-label="{t('鐵路便當目錄','Bento list','駅弁一覧')}">
 <div class="filters">
 <div class="regions"><button data-place="all" aria-pressed="true">{t('全部','All','すべて')}</button><button data-place="tw" aria-pressed="false">{t('台灣','Taiwan','台湾')}</button><button data-place="jp" aria-pressed="false">{t('日本','Japan','日本')}</button></div>

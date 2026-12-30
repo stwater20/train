@@ -1,0 +1,50 @@
+/* A full frame is always available in the viewer, including narrow or tall photographs. */
+.meal-photo{margin:0 0 13px;min-width:0;grid-column:1/-1}
+.meal-photo .magnify{
+  display:block;position:relative;overflow:hidden;border-radius:9px;cursor:zoom-in;
+  background:#eae3d6;aspect-ratio:1.5;isolation:isolate
+}
+.meal-photo .magnify img{display:block;width:100%;height:100%;object-fit:cover}
+.meal-photo .magnify svg{
+  position:absolute;bottom:10px;right:10px;width:32px;height:32px;padding:6px;border-radius:50%;
+  background:#182b32d9;color:white;box-shadow:0 1px 3px #0002;border:1px solid #fff6
+}
+.meal-photo figcaption,.photo-viewer figcaption{
+  font:500 12px/1.65 system-ui,sans-serif;color:var(--muted,var(--soft));margin:6px 0 0;min-height:0;
+  text-align:left;overflow-wrap:anywhere
+}
+.meal-photo figcaption a,.photo-viewer figcaption a{white-space:normal;text-underline-offset:3px}
+.meal-photo figcaption a[rel~=license]{display:inline-block}
+.tw-menu .dish{align-content:start;row-gap:11px}
+.tw-menu .meal-photo{margin:0}
+.tw-menu .magnify{aspect-ratio:1.6}
+.recipe .meal-photo{margin:14px 0}
+.recipe .magnify{aspect-ratio:1.7}
+.photos-only{display:inline-flex;align-items:center;gap:9px;min-height:44px;font-weight:700;cursor:pointer;font-size:15px}
+.photos-only input{width:19px;height:19px;margin:0;accent-color:var(--red);cursor:pointer}
+#dishes .sources .official:first-child{gap:8px;color:var(--red)}
+#dishes .sources .official:first-child:before{
+  content:"";width:20px;height:20px;background:currentColor;flex:none;
+  mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M2 7h5l2-3h6l2 3h5v13H2z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E") center/contain no-repeat
+}
+html:has(.photo-viewer[open]){overflow:hidden}
+.photo-viewer{
+  width:min(92vw,900px);max-width:none;max-height:92vh;max-height:92dvh;padding:0 14px 12px;
+  color:var(--ink);background:var(--paper);border:0;border-radius:12px;
+  box-shadow:0 18px 64px #0005;overscroll-behavior:contain
+}
+.photo-viewer[open]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px}
+.photo-viewer::backdrop{background:#081419dc}
+.photo-viewer strong{font:700 17px/1.35 system-ui,sans-serif;padding-block:12px}
+.photo-viewer button{
+  margin:7px 0;border:1px solid var(--line);background:transparent;border-radius:6px;
+  cursor:pointer;min-height:44px;padding:0 15px;color:inherit;font:700 15px system-ui
+}
+.photo-viewer figure{grid-column:1/-1;margin:0}
+.photo-viewer figure img{display:block;object-fit:contain;width:100%;height:auto;max-height:66vh;max-height:66dvh}
+.photo-viewer figcaption{font-size:14px;text-align:center;padding-block:6px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .meal-photo .magnify img{transition:transform .28s ease}
+  .meal-photo .magnify:is(:hover,:focus-visible) img{transform:scale(1.035)}
+}
+@media(max-height:450px){.photo-viewer figure img{max-height:55vh}}

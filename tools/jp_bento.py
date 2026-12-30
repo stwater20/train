@@ -1,4 +1,5 @@
 """Japan ekiben guide. Keep products distinct from locations and game suggestions."""
+import bento_photos as photos
 from collections import defaultdict
 from html import escape as e
 from pathlib import Path
@@ -72,6 +73,10 @@ def page(site,lang,section):
     def stop_names(keys):
         return [' '.join(STOPS[key][1]) for key in keys]
     def controls(menu):
+        photos_only = ''
+        if menu:
+            label = t('只看站內實拍','On-site photos only','写真付きのみ')
+            photos_only = f'<label class="photos-only" hidden><input type="checkbox" id="photos">{label}</label>'
         hint=t('品名、車站或食材','Bento, station or ingredient','商品名・駅名・食材') if menu else t('車站或便當名稱','Station or dish','駅名・商品名')
         area=t('所有地區','All regions','全エリア')
         selectors=''
@@ -90,7 +95,7 @@ def page(site,lang,section):
         return f'''<form hidden class="finder" role="search">
 <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="q" aria-label="{hint}" placeholder="{hint}" maxlength="80"></label>
 <select id="area" aria-label="{area}"><option value="">{area}</option>{options(REGIONS)}</select>{selectors}
-<button type="reset" id="clear">{t('重設','Reset','リセット')}</button></form>
+<button type="reset" id="clear">{t('重設','Reset','リセット')}</button></form>{photos_only}
 <div class="results"><span role="status"><b id="count">{total}</b> {unit}</span><a class="refine" href="#{('dishes' if menu else 'shops')}">{t('調整篩選','Edit filters','条件変更')}</a><span>{t('資料核對','Checked','確認日')} {CHECKED.replace('-','.')}</span></div>
 {pairing(lang,'jp')}<p hidden id="empty">{t('沒有符合的結果。移除預算上限，或重設條件再試一次。','No matches. Clear a filter or reset the search.','該当する項目はありません。条件を変えてみてください。') if menu else t('找不到這一站，請試試其他站名。','No matches. Try another station.','ほかの駅名でもお試しください。')}</p>'''
 
@@ -104,19 +109,18 @@ def page(site,lang,section):
         words=e(' '.join([d['name'],d['maker'],*stop_names(stops),*d['desc'],*KINDS[kind],
                           *(KINDS['rail'] if rail else ())]))
         cost=f"¥{d['price']:,}" if d['price'] else t('洽店家','Ask shop','要確認')
-        links=outside(d['source'],t('查商品資料','Product','商品情報'))
+        key=(d['name'],d['source'])
+        pic=photos.JAPAN.get(key)
+        archive=pic.figure(t) if pic else ''
+        link_label=t('到官網看照片','View official photo','公式サイトで写真を見る')
+        links=outside(photos.OFFICIAL[key],link_label)
         if d['shop']!=d['source']:links+=outside(d['shop'],t('查售點','Sales info','売り場情報'))
         place='、'.join(station(s) for s in stops) if lang!='en' else ', '.join(station(s) for s in stops)
         label=KINDS['rail' if rail else kind][i]
-        historic={'牛肉どまん中':'beef','峠の釜めし':'kama','シウマイ弁当':'shumai'}.get(d['name'])
-        archive=''
-        if historic:
-            caption=t('看實拍照片','See archive photo','当時の写真')
-            archive=f'<details class="archived"><summary>{caption} · {MEDIA[historic][2]}</summary>{photo(historic,i)}</details>'
         return f'''<article class="dish" data-kind="{flags}" data-price="{d['price'] or ''}" data-area="{areas}" data-stations="{locations}" data-words="{words}">
-<div class="dish-head"><small>{label}</small><strong>{cost}</strong></div>
+{archive}<div class="dish-head"><small>{label}</small><strong>{cost}</strong></div>
 <h3 lang="ja">{e(d['name'])}</h3><span class="maker">{e(d['maker'])}</span>
-<p>{e(d['desc'][i])}</p>{archive}<div class="outlets"><b>{e(place)}</b><p>{e(d['where'][i])}</p></div>
+<p>{e(d['desc'][i])}</p><div class="outlets"><b>{e(place)}</b><p>{e(d['where'][i])}</p></div>
 <div class="sources">{links}</div></article>'''
 
     def counter(key):
@@ -165,9 +169,11 @@ def page(site,lang,section):
                f'From stuffed squid in Mori to beef rice in Yonezawa and octopus pots in Shin-Kobe. Find your lunch among {n} ekiben at {m} stations.',
                f'森のいかめし、米沢の牛めし、新神戸のたこ壺。北海道から九州まで、{m} 駅・{n} 種類の駅弁から旅のお供を探そう。')
         links=[('#dishes',t('挑一盒駅弁','Find an ekiben','駅弁を探す')),(path('stories/')+'#rides',t('遊戲試駕','Drive a train','運転ゲーム'))]
+        # Lead with viewable photographs and keep the original order within each group.
+        menu=sorted(DISHES,key=lambda d:(d['name'], d['source']) not in photos.JAPAN)
         content=f'''<section id="dishes" class="directory"><h2>{t('哪一站，吃什麼？','What’s for lunch?','どの駅で何を食べる？')}</h2>
-<p>{t('日圓價格供參考，部分餐點須預訂。設定預算後，只會顯示已標價的餐點。','Listed prices are in yen. A budget excludes unpriced items. Check pickup notes for advance booking or limited sales.','価格は事業者の掲載額です。予算の指定で価格未確認の商品は除かれます。予約や販売日の条件は各商品の案内をご確認ください。')}</p>
-{controls(True)}<div class="meal-list">{''.join(meal(d) for d in DISHES)}</div></section>'''
+<p>{t('點圖放大，年份為拍攝時間，菜色可能已更動。未取得轉載授權的照片，請到官網查看。日圓價格供參考，部分餐點須預訂。設定預算後，只會顯示已標價的餐點。','Tap to enlarge dated photos. Contents may change. For photos without reuse permission, follow the official link. Prices in yen. A budget excludes unpriced items. Check pickup notes for advance booking or limited sales.','写真はタップで拡大できます。撮影当時の内容です。転載許諾のない写真は公式サイトでご覧ください。価格は事業者の掲載額です。予算の指定で価格未確認の商品は除かれます。予約や販売日の条件は各商品の案内をご確認ください。')}</p>
+{controls(True)}<div class="meal-list">{''.join(meal(d) for d in menu)}</div></section>'''
     elif section=='stations/':
         image='matsuri'
         title=t('日本駅弁在哪買？日本鐵路便當販售車站索引','Where to buy ekiben | Japan station directory','駅別に探す全国の駅弁売り場と取扱商品')
@@ -216,7 +222,7 @@ def page(site,lang,section):
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{src}">
 <link rel="icon" href="/art/tw-bento/box.svg"><link rel="stylesheet" href="/css/locale.css?v=2026122101">
 <link rel="stylesheet" href="/css/tw-bento.css?v={VERSION}"><link rel="stylesheet" href="/css/jp-bento.css?v={VERSION}">
-<script defer src="/js/locale.js"></script><script defer src="/js/tw-bento.js?v={VERSION}"></script>
+{photos.assets(VERSION) if not section else ''}<script defer src="/js/locale.js"></script><script defer src="/js/tw-bento.js?v={VERSION}"></script>
 <script type="application/ld+json">{data}</script>
 </head><body id="top"><header><div class="wrap">
 <a class="identity" href="{path()}"><img width="44" height="44" alt="" src="/art/tw-bento/box.svg">{home}</a>
@@ -236,6 +242,7 @@ def page(site,lang,section):
 def generate(root,site):
     urls=''
     write(Path(root)/'art/jp-bento/CREDITS.md',credits_markdown())
+    write(Path(root)/'art/bento-photos/CREDITS.md',photos.credits(root))
     for key in SECTIONS:
         base=BASE+key
         links=alternatives(site,base).replace('<link ', '<xhtml:link ').replace('">','"/>')

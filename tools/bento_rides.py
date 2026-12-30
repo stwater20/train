@@ -4,7 +4,7 @@ from i18n import LANG, local
 from japan_data import DRIVES, STATIONS, LINES
 from taiwan_trips import records
 
-VERSION='2026123011'
+VERSION='2026123013'
 TRIPS={r['id']:r for r in records()}
 TW={
     'thsr':(('台灣高鐵','Taiwan High Speed Rail','台湾高速鉄道'),('南港','Nangang','南港'),('左營','Zuoying','左営')),

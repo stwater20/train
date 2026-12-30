@@ -100,8 +100,4 @@ body{border-top-color:var(--ink)}
   .dish:hover,.store:hover{background:transparent}
   .dish:hover h3,.store:hover h3{color:var(--red)}
 }
-.archived{margin:-4px 0 12px;color:var(--muted)}
-.archived summary{cursor:pointer;font-size:14px;font-weight:600;padding:9px 0}
-.archived summary:hover{color:var(--red)}
-.archived figcaption{margin-bottom:6px}
 .ride-ticket[hidden]{display:none}

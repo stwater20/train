@@ -9,6 +9,7 @@
   const price = finder.querySelector('#price');
   const station = finder.querySelector('#station');
   const kind = finder.querySelector('#kind');
+  const photos = document.getElementById('photos');
   const selectors = [area, station, price, kind].filter(Boolean);
   const rides = Array.from(document.querySelectorAll('.ride-suggestions a'));
   const count = document.getElementById('count');
@@ -28,6 +29,7 @@
   const compact = text => text.replace(/[\s‐‑-]+/g, '');
   const entries = Array.from(document.querySelectorAll(price ? 'article.dish' : 'article.store'), card => ({
     card,
+    photographed: !!photos && !!card.querySelector('.meal-photo'),
     areas: card.dataset.area.split(' '),
     stops: card.dataset.stations.split(' '),
     price: card.dataset.price ? Number(card.dataset.price) : Infinity,
@@ -59,6 +61,7 @@
       const show = (!area.value || entry.areas.includes(area.value))
         && (!station?.value || entry.stops.includes(station.value))
         && (!kind?.value || entry.card.dataset.kind.split(' ').includes(kind.value))
+        && (!photos?.checked || entry.photographed)
         && (!price || entry.price <= limit)
         && terms.every(term => entry.words.includes(term));
       entry.card.hidden = !show;
@@ -82,6 +85,7 @@
 
   function restore() {
     const params = new URLSearchParams(location.search);
+    if (photos) photos.checked = params.get('photos') === '1';
     query.value = (params.get('q') || '').slice(0, query.maxLength);
     for (const select of selectors) {
       const wanted = fold(params.get(select.id) || '');
@@ -97,6 +101,8 @@
       if (control.value) url.searchParams.set(control.id, control.value);
       else url.searchParams.delete(control.id);
     }
+    if (photos?.checked) url.searchParams.set('photos', '1');
+    else if (photos) url.searchParams.delete('photos');
     if (url.href !== location.href) history.replaceState(history.state, '', url);
   }
 
@@ -104,6 +110,10 @@
     if (!event.isComposing) update();
   });
   query.addEventListener('compositionend', update);
+  if (photos) {
+    photos.parentElement.hidden = false;
+    photos.addEventListener('change', update);
+  }
   selectors.forEach(select => select.addEventListener('change', update));
   finder.addEventListener('submit', event => {
     event.preventDefault();
@@ -112,6 +122,7 @@
   finder.addEventListener('reset', event => {
     event.preventDefault();
     query.value = '';
+    if (photos) photos.checked = false;
     selectors.forEach(select => select.value = '');
     update();
     query.focus();
