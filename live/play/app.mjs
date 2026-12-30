@@ -1,0 +1,573 @@
+import { createNetwork } from './network.mjs';
+import { makeMap } from './map.mjs';
+import { positionAt } from './line.mjs';
+import { emptyCabin, changeCabin, toggles, lifetime, toyPose } from './interactions.mjs';
+import { cabinEffects } from './effects.mjs';
+import { cabinLayout, spawnAt } from './walk.mjs';
+import { createMotion } from './motion.mjs';
+import { walkControls } from './controls.mjs';
+
+const $ = id => document.getElementById(id);
+const all = sel => [...document.querySelectorAll(sel)];
+const preview = window.railPreview;
+const asset = path => preview?.assets[path] || path;
+const systems = {
+  tra: {label:'台鐵', art:'hualien', from:'7000', to:'6000'},
+  thsr: {label:'高鐵', art:'thsr', from:'1030', to:'1070'},
+  trtc: {label:'台北捷運', art:'tamsui', from:'BL06', to:'BL12'}
+};
+const metro = {R:'淡水信義線',BL:'板南線',G:'松山新店線',BR:'文湖線',O:'中和新蘆線'};
+const line = id => id.match(/^[A-Z]+/)?.[0];
+const compatible = (sys,a,b) => sys!=='trtc'||line(a)===line(b);
+const km = distance => (distance/1000).toFixed(1)+' km';
+const text = (id,value) => {if($(id).textContent!==String(value))$(id).textContent=value;};
+const button = (label,action,cls='')=>{
+  const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=action;
+  return b;
+};
+let timer;
+function notice(message){
+  clearTimeout(timer);
+  text('notice',message);$('notice').hidden=false;
+  timer=setTimeout(()=>$('notice').hidden=true,2800);
+}
+
+async function start(){
+  const net=preview?.net || await fetch('/live/net.json',{cache:'no-cache'}).then(r=>{
+    if(!r.ok)throw Error('Missing rail network');
+    return r.json();
+  });
+  const graph=createNetwork(net);
+  const stations=Object.fromEntries(Object.keys(systems).map(sys=>[sys,graph.stations(sys)]));
+  const st=(sys,id)=>net.st[sys][id][0];
+  const title=t=>st(t.sys,t.from)+' → '+st(t.sys,t.to);
+  const label=t=>t.sys==='trtc'?metro[line(t.from)]:systems[t.sys].label;
+  let plan,me=null,trains=[],mine=null,send=null,picking=null;
+  let ready=false,wantLeave=false;
+  const relief=new Image();
+  const map=makeMap($('atlas'),net,graph,relief,onPick,()=>setFollowing(false));
+  relief.src=asset('/live/relief.webp');
+
+  // Before departure the view is a stationary preview. Only a server-issued
+  // train can appear in the fleet or be boarded by another player.
+  let eye,parked,seat='cab',broken=false,hintTimer;
+  const views=all('[data-view]');
+  let cabin=emptyCabin(),toy='ball',clockOffset=0,hornUntil=0;
+  const motion=createMotion(act);
+  const system=()=>mine?.sys||plan.sys;
+  const walking=()=>!$('eye').hidden&&seat==='walk'&&motion.self?.mode==='walk'&&!$('picker').open&&$('toolbox').hidden;
+  const controls=walkControls($('stick'),motion,walking,()=>eye?.wake());
+  let rallyTimer;
+  function score(){
+    clearTimeout(rallyTimer);
+    const relay=cabin.relay;
+    const remaining=(cabin.items.find(v=>v.id===relay?.id)?.born??-Infinity)+lifetime-performance.now()-clockOffset;
+    const show=remaining>0&&seat==='walk'&&!$('eye').hidden;
+    $('rally').hidden=!show;
+    if(!show)return;
+    text('rally',(relay.count>=5?'🏆 ':'⚽ ')+'接力 '+relay.count+' / 5　踢回去');
+    rallyTimer=setTimeout(()=>$('rally').hidden=true,remaining+1);
+  }
+  function kick(){
+    const p=motion.self,now=performance.now()+clockOffset;
+    const candidates=cabin.items.map(item=>{
+      const pos=toyPose(item,now,system());
+      return {item,d:Math.hypot(p.x-cabinLayout(system()).aisleX-pos.x,p.z-pos.z)};
+    }).filter(v=>now-v.item.born<lifetime&&v.d<=4.4).sort((a,b)=>a.d-b.d);
+    const best=candidates.find(v=>v.item.id===cabin.relay?.id)||candidates[0];
+    if(best)interact('kick',0,best.item.id);
+    else notice('走近道具再踢，或按 F 先丟一顆球');
+  }
+  $('rally').onclick=kick;
+  function moveTo(mode,id){
+    controls.stop();
+    if(motion.self.mode===mode){showView(mode);return;}
+    motion.change(mode,id);
+    if(!mine)showView(motion.self.mode);
+  }
+  function sit(side){
+    if(seat!=='walk')return moveTo('walk');
+    const chair=motion.nearby(side);
+    if(!chair){notice('附近沒有空位，往下一排走走看');return;}
+    moveTo('sit',chair.id);
+  }
+  function gesture(gesture){
+    if(!walking())return;
+    if(mine)act({type:'gesture',gesture});
+    else {motion.emote(motion.self.id,gesture,performance.now());eye?.wake();}
+  }
+  $('jump').onclick=()=>gesture('jump');
+  $('dance').onclick=()=>gesture('dance');
+  $('turn').onclick=()=>controls.rotate(Math.PI);
+  const sound=cabinEffects($('fxSwitch'));
+  const toyNames={ball:'丟球',duck:'丟小鴨',box:'丟便當'};
+  const actions=all('[data-use]'),throwables=all('[data-toy]');
+  function tools(open){
+    if(open)controls.stop();
+    $('toolbox').hidden=!open;
+    $('toolsButton').setAttribute('aria-expanded',String(open));
+  }
+  function refreshTools(){
+    text('toolTitle',mine?'同車共享':'車內試玩');
+    text('toss',toyNames[toy]);
+    for(const b of actions)if(toggles.includes(b.dataset.use))
+      b.setAttribute('aria-pressed',String(cabin.props[b.dataset.use]));
+    for(const b of throwables)b.setAttribute('aria-current',String(b.dataset.toy===toy));
+  }
+  function feedback(action,by){
+    if(action==='horn')hornUntil=performance.now()+710;
+    sound(action,cabin.items.at(-1)?.kind);
+    const p=cabin.props;
+    const phrase={
+      horn:'按了喇叭',wiper:p.wiper?'打開雨刷':'關了雨刷',
+      disco:p.disco?'開啟派對燈':'關了派對燈',light:p.light?'開燈了':'把燈關了',
+      shadeL:p.shadeL?'拉下左窗簾':'拉起左窗簾',shadeR:p.shadeR?'拉下右窗簾':'拉起右窗簾',
+      tray:p.tray?'放下了餐桌':'收起了餐桌',clear:'收拾了車廂',
+      throw:({duck:'丟出小黃鴨',ball:'丟出海灘球',box:'把便當丟了出去'})[cabin.items.at(-1)?.kind],
+      kick:'把道具踢回去了'
+    }[action];
+    if(phrase&&by&&by!==me?.name)notice(by+'  '+phrase+(['throw','kick'].includes(action)&&seat==='cab'?'，切到車廂看看！':''));
+  }
+  function interact(action,x=0,itemId){
+    tools(false);
+    if(action==='sit'){moveTo('sit',itemId);return;}
+    if(action==='power'||action==='brake'){
+      if(!mine){
+        if(action==='power')$('drive').click();
+        else notice('列車已停妥');
+      }else if(mine.driver!==me.id)notice('把手由司機操作，試試喇叭和雨刷！');
+      else if(!mine.arrived)act({type:'power',level:action==='brake'?0:Math.min(3,mine.level+1)});
+      return;
+    }
+    const message={type:'interact',action};
+    if(action==='throw')Object.assign(message,{kind:toy,x:Math.max(-1,Math.min(1,x))});
+    if(action==='kick')message.itemId=itemId;
+    if(mine){
+      if(action==='throw'||action==='kick')motion.flush();
+      act(message);
+    }
+    else{
+      const reason=changeCabin(cabin,message,performance.now(),plan.sys,motion.self.mode==='cab'?null:motion.self,'local');
+      if(reason){notice(reason);return;}
+      feedback(action);
+      refreshTools();score();
+      syncSeat();
+    }
+  }
+  function useTool(action){
+    if(seat==='cab'&&['tray','throw','shadeL','shadeR'].includes(action))moveTo('walk');
+    interact(action,Math.random()*2-1);
+  }
+  $('toolsButton').onclick=()=>tools($('toolbox').hidden);
+  $('closeTools').onclick=()=>tools(false);
+  $('toss').onclick=()=>useTool('throw');
+  for(const b of throwables)b.onclick=()=>{toy=b.dataset.toy;refreshTools();useTool('throw');};
+  for(const b of actions)b.onclick=()=>useTool(b.dataset.use);
+  function resetCabin(){
+    controls.stop();
+    cabin=emptyCabin();clockOffset=hornUntil=0;
+    const self=mine?.people?.find(p=>p.id===me.id);
+    motion.reset(system(),self||{...spawnAt(system(),0),mode:'cab',seat:null,id:'local',seq:0},!!mine);
+    if(mine)motion.snapshot(mine.people||[]);
+    tools(false);refreshTools();
+  }
+  function syncSeat(){
+    eye?.set({...(mine||parked),props:cabin.props,items:cabin.items,clockOffset,hornUntil,self:motion.self,others:motion.others},
+      seat,!$('eye').hidden,trains);
+  }
+  function showView(mode){
+    controls.stop();
+    tools(false);
+    const open=mode!=='map'&&!broken;
+    if(open)seat=mode;
+    document.body.classList.toggle('fp',open);
+    document.body.classList.toggle('inTrip',!!mine);
+    $('eye').hidden=!open;
+    $('onFoot').hidden=!open||seat!=='walk';
+    score();
+    map.visible(!open);
+    for(const b of views){
+      const v=b.dataset.view;
+      if(v==='cab')b.hidden=!!mine&&mine.driver!==me.id;
+      if(v==='walk')b.textContent=seat==='sit'?'起身 '+motion.self.seat:seat==='walk'?(open?'走動中':'回車廂'):'進車廂走動';
+      if(v==='left'||v==='right')b.hidden=seat!=='walk';
+      b.setAttribute('aria-pressed',String(b.dataset.view===(open?seat:'map')));
+      b.disabled=broken&&b.dataset.view!=='map';
+    }
+    clearTimeout(hintTimer);
+    $('lookHint').hidden=!open||!!mine;
+    if(open){
+      hidePick();
+      eye?.reset();
+      text('lookHint',!eye?'準備駕駛室…':seat==='walk'?'拖曳轉頭，搖桿或 WASD 走動':seat==='cab'?'點「進車廂走動」找其他玩家':'點起身回到走道');
+      if(eye)hintTimer=setTimeout(()=>$('lookHint').hidden=true,4800);
+    }
+    syncSeat();
+  }
+  function viewFailed(error){
+    console.warn('Train view unavailable',error);
+    broken=true;
+    showView('map');
+    notice('無法啟動 3D 視角，請確認瀏覽器支援 WebGL 並重新整理。');
+  }
+  for(const b of views)b.onclick=()=>{
+    const v=b.dataset.view;
+    if(v==='map')showView('map');
+    else if(v==='left'||v==='right')sit(v==='left'?-1:1);
+    else moveTo(v);
+  };
+
+  function setFollowing(on){
+    $('follow').setAttribute('aria-pressed',String(on));
+  }
+  function follow(){
+    map.follow(mine.id);setFollowing(true);
+  }
+  $('plus').onclick=()=>map.zoom(1.65);
+  $('minus').onclick=()=>map.zoom(1/1.65);
+  $('reset').onclick=()=>{map.fitAll();hidePick();};
+  $('follow').onclick=()=>$('follow').getAttribute('aria-pressed')==='true'?map.follow(null):follow();
+  function hidePick(){
+    picking=null;$('pick').hidden=true;
+    map.show(mine||plan);
+  }
+  $('hidePick').onclick=hidePick;
+  function onPick(hit){
+    if(!hit){hidePick();return;}
+    const {train,st:stop}=hit;
+    if(!train&&mine){notice(stop.name+' · '+systems[stop.sys].label);return;}
+    const actions=$('pickActions');
+    actions.replaceChildren();$('pick').hidden=false;
+    if(train){
+      picking=train.id;
+      text('pickTitle',title(train));
+      map.show(train);
+      actions.append(button('看路線',()=>map.fitPath(train.path)));
+      if(!mine&&!train.arrived)actions.append(button('搭這班車',()=>board(train.id)));
+      else if(mine?.id===train.id)actions.append(button('跟車',()=>{hidePick();follow();}));
+    }else{
+      picking=null;map.show(plan);
+      text('pickTitle',stop.name+' · '+(stop.sys==='trtc'?stop.id:systems[stop.sys].label));
+      for(const [key,caption] of [['from','設為起點'],['to','設為終點']]){
+        actions.append(button(caption,()=>choose(key,stop,stop.sys)));
+      }
+    }
+  }
+
+  function banner(t){
+    const art=systems[t.sys].art;
+    if($('cover').dataset.art!==art){
+      $('cover').dataset.art=art;
+      $('cover').src=asset('/art/'+art+'.webp');
+    }
+    text('service',label(t)+'  ·  '+(mine?'行駛中':'直達'));
+    text('trip',title(t));
+  }
+  function choose(key,station,sys){
+    const other=key==='from'?'to':'from';
+    const changeSystem=plan.sys!==sys;
+    const source=changeSystem?systems[sys]:plan;
+    let otherId=source[other];
+    if(otherId===station.id)otherId=source[key];
+    if(!compatible(sys,station.id,otherId)){
+      const ends=stations[sys].filter(s=>s.id!==station.id&&compatible(sys,s.id,station.id));
+      otherId=ends.at(key==='from'?-1:0).id;
+    }
+    select(sys,key==='from'?station.id:otherId,key==='to'?station.id:otherId);
+    hidePick();
+    if(sys==='trtc'||changeSystem)map.fitPath(plan.path);
+  }
+  function select(sys,from=systems[sys].from,to=systems[sys].to){
+    const path=graph.route(sys,from,to);
+    if(!path){notice('這兩站之間沒有相通的軌道');return;}
+    plan={sys,from,to,path};
+    resetCabin();
+    parked={...plan,start:0,pos:0,received:0,speed:0,level:0,pace:1,riders:[]};
+    Object.assign(systems[sys],{from,to});
+    for(const b of all('[data-sys]'))b.setAttribute('aria-pressed',String(b.dataset.sys===sys));
+    for(const key of ['from','to']){
+      const name=st(sys,plan[key]);
+      $(key).querySelector('strong').textContent=name;
+      $(key).title=(sys==='trtc'?plan[key]+' ':'')+name;
+    }
+    text('length',km(path.length)+' · '+(sys==='trtc'?label(plan):'直達終點'));
+    banner(plan);map.show(plan);
+    if(seat==='walk'||seat==='sit'){
+      motion.change('walk');
+      seat='walk';
+      showView($('eye').hidden?'map':'walk');
+    }else syncSeat();
+    $('drive').disabled=!ready;
+  }
+  for(const b of all('[data-sys]')){
+    b.onclick=()=>{
+      select(b.dataset.sys);hidePick();
+      if(plan.sys==='trtc')map.fitPath(plan.path);else map.fitAll();
+    };
+  }
+  $('swapBtn').onclick=()=>{select(plan.sys,plan.to,plan.from);hidePick();};
+  $('viewRoute').onclick=()=>{showView('map');hidePick();map.fitPath(plan.path);};
+  function showChoices(key){
+    const {sys}=plan;
+    const normalize=s=>s.replaceAll('台','臺').toLowerCase().trim();
+    const list=stations[sys].filter(s=>key==='from'||(s.id!==plan.from&&compatible(sys,plan.from,s.id)));
+    const update=()=>{
+      const q=normalize($('search').value);
+      const results=list.filter(s=>normalize(s.id+' '+s.name+' '+net.st[sys][s.id][1]).includes(q));
+      $('options').replaceChildren();
+      for(const s of results){
+        const b=button(s.name,()=>{$('picker').close();choose(key,s,sys);});
+        b.setAttribute('aria-pressed',String(plan[key]===s.id));
+        const code=document.createElement('small');code.textContent=sys==='trtc'?metro[line(s.id)]+' · '+s.id:s.id;
+        b.append(code);$('options').append(b);
+      }
+      if(!results.length)text('options','找不到車站，請試試其他站名。');
+      $('options').scrollTop=0;
+    };
+    $('search').value='';$('search').oninput=update;
+    text('pickerTitle',(sys==='trtc'&&key==='to'?label(plan):systems[sys].label)+' · '+(key==='from'?'出發站':'終點站'));
+    update();$('picker').showModal();$('search').focus();
+  }
+  for(const key of ['from','to'])$(key).onclick=()=>showChoices(key);
+  $('closePicker').onclick=()=>$('picker').close();
+  $('picker').onclick=e=>{
+    if(e.target!==$('picker'))return;
+    const {left,right,top,bottom}=$('picker').getBoundingClientRect();
+    if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)$('picker').close();
+  };
+  $('search').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('options').querySelector('button')?.click();};
+
+  function act(message){
+    if(!ready||!send){notice('等待多人伺服器連線');return;}
+    send(message);
+  }
+  $('drive').onclick=()=>act({type:'drive',sys:plan.sys,from:plan.from,to:plan.to});
+  function board(id){act({type:'board',id});}
+  $('leave').onclick=()=>{
+    if(mine.driver===me.id&&mine.riders.length&&!mine.arrived&&!confirm('結束駕駛後，同車的乘客也會下車。確定要結束嗎？'))return;
+    wantLeave=true;act({type:'leave'});
+  };
+  for(const b of all('[data-level]'))b.onclick=()=>act({type:'power',level:Number(b.dataset.level)});
+  $('pace').onclick=()=>act({type:'pace',pace:mine.pace===1?3:mine.pace===3?12:1});
+  function keyboard(e){
+    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||$('picker').open)return;
+    const key=e.key.toLowerCase();
+    if(key==='m'&&!broken){
+      if(!e.repeat)showView($('eye').hidden?seat:'map');
+      return;
+    }
+    if($('eye').hidden)return;
+    if(key==='escape'){tools(false);eye?.reset();return;}
+    if(!$('toolbox').hidden)return;
+    if(walking()&&controls.key(key,true)){e.preventDefault();return;}
+    if(key==='e'||key==='v'){
+      if(e.repeat)return;
+      if(key==='e'&&seat==='walk')sit();
+      else if(key==='v'&&seat==='walk'&&(!mine||mine.driver===me.id))moveTo('cab');
+      else moveTo('walk');
+      return;
+    }
+    if(seat==='walk'&&[' ','g','r','k'].includes(key)){
+      e.preventDefault();
+      if(!e.repeat){
+        if(key==='k')kick();
+        else if(key==='r')controls.rotate(Math.PI);
+        else gesture(key===' '?'jump':'dance');
+      }
+      return;
+    }
+    if(key==='f'||key==='h'){
+      if(!e.repeat)useTool(key==='f'?'throw':'horn');
+      return;
+    }
+    if(key==='home')eye?.reset();
+    else if(key==='arrowleft'||key==='arrowright')eye?.pan(key==='arrowleft'?.07:-.07,0);
+    else if(seat==='cab'&&mine&&mine.driver===me.id&&!mine.arrived){
+      const up=key==='w'||key==='arrowup',down=key==='s'||key==='arrowdown';
+      if(!up&&!down&&!(key===' '&&e.target.tagName!=='BUTTON'))return;
+      e.preventDefault();
+      if(!e.repeat)act({type:'power',level:up?Math.min(3,mine.level+1):down?Math.max(0,mine.level-1):0});
+    }
+  }
+  window.addEventListener('keydown',keyboard);
+  const reactions={};
+  for(const b of all('[data-icon]')){
+    reactions[b.dataset.icon]=b.textContent;
+    b.onclick=()=>act({type:'react',icon:b.dataset.icon});
+  }
+  let fleetKey;
+  function fleet(){
+    // Retain focused controls when only speeds and positions change.
+    const key=[ready,mine?.id,...trains.map(t=>t.id+':'+t.arrived+':'+t.riders.length)].join('|');
+    if(key===fleetKey)return;
+    fleetKey=key;
+    text('count',trains.length);$('fleet').replaceChildren();
+    $('empty').hidden=!!trains.length||!ready;
+    text('boardHint',mine?'點選查看路線':'點選列車一起搭');
+    for(const t of trains){
+      const row=document.createElement('div');row.className='trainRow '+t.sys;
+      const b=button('',()=>{showView('map');onPick({train:trains.find(x=>x.id===t.id)});map.fitPath(t.path);},'fleetInfo');
+      b.innerHTML='<svg aria-hidden="true"><use href="#rail"/></svg><span><b></b><small></small></span>';
+      b.querySelector('b').textContent=title(t);
+      b.querySelector('small').textContent=t.name+' · '+(1+t.riders.length)+' 人'+(t.arrived?' · 抵達':'');
+      row.append(b);
+      if(!mine&&!t.arrived)row.append(button('上車',()=>board(t.id),'join'));
+      if(mine?.id===t.id)row.append(button('跟車',()=>{hidePick();follow();},'join'));
+      $('fleet').append(row);
+    }
+  }
+  function instruments(){
+    const t=mine,driving=t.driver===me.id;
+    const next=t.path.stops.findIndex(s=>s.pos>t.pos+.01);
+    text('role',(driving?'你是司機員':'你是乘客')+(t.arrived?' · 已抵達':' · '+(1+t.riders.length)+' 人同車'));
+    text('leave',driving?'結束駕駛':'下車');
+    text('speed',Math.round(t.speed));
+    const remaining=Math.max(0,t.path.length-t.pos);
+    text('remaining',t.arrived?'已抵達 '+st(t.sys,t.to):'剩 '+(remaining<1000?Math.ceil(remaining)+' m':km(remaining)));
+    $('progress').value=t.pos/t.path.length;
+    const last=next<0?t.path.stops.at(-1):t.path.stops[Math.max(0,next-1)];
+    text('passed',last.name);
+    text('ahead',next<0?'終點站':(next===t.path.stops.length-1?'終點 ':'下一站經過 ')+t.path.stops[next].name);
+    $('controls').hidden=!driving||t.arrived;
+    text('pace',t.pace+'×');
+    $('pace').disabled=!driving||t.arrived;
+    $('pace').title=driving?'切換全車時間倍率 1×、3×、12×':'由司機調整時間倍率';
+    for(const b of all('[data-level]'))b.setAttribute('aria-pressed',String(Number(b.dataset.level)===t.level));
+    text('company','司機 '+(driving?'你':t.name)+(t.riders.length?'　乘客 '+t.riders.map(p=>p.id===me.id?'你':p.name).join('、'):'　等待乘客上車'));
+    text('service',label(t)+' · '+(t.arrived?'已抵達':!t.speed&&!t.level?'停車中':'行駛中'));
+  }
+  function updateWorld(msg){
+    const now=performance.now(),old=mine;
+    const prior=new Map(trains.map(t=>[t.id,t]));
+    trains=[];
+    for(const t of msg.trains){
+      const prev=prior.get(t.id);
+      const path=prev?.path||graph.route(t.sys,t.from,t.to);
+      if(!path){notice('路網版本不同，請重新整理');continue;}
+      const start=prev?positionAt(prev,now):t.pos;
+      trains.push({...t,path,start:t.arrived?t.pos:start,received:now});
+    }
+    mine=trains.find(t=>t.driver===me?.id||t.riders.some(p=>p.id===me?.id));
+    text('online',msg.online+' 人在線');
+    map.trains(trains);
+    if(picking&&!trains.some(t=>t.id===picking&&!t.arrived))hidePick();
+    if(mine?.id!==old?.id){
+      resetCabin();
+      hidePick();$('picker').close();
+      $('setup').hidden=$('planner').hidden=!!mine;
+      $('aboard').hidden=$('follow').hidden=!mine;
+      $('panel').classList.toggle('riding',!!mine);
+      $('panel').scrollTop=0;
+      banner(mine||plan);
+      showView(motion.self.mode);
+      if(mine){
+        follow();
+        notice(mine.driver===me.id?'已發車，點「進車廂走動」找乘客':'已上車，拖搖桿或用 WASD 走動');
+      }else{
+        map.fitAll();
+        if(ready)notice(wantLeave?'已離開列車':'司機已離開，這班車已結束');
+        wantLeave=false;
+      }
+    }else if(mine||trains.length||prior.size){
+      if(mine?.people&&motion.snapshot(mine.people,now)&&!$('eye').hidden)showView(motion.self.mode);
+      else syncSeat();
+    }
+    if(mine){
+      instruments();
+      if(mine.arrived&&!old?.arrived)notice('抵達 '+st(mine.sys,mine.to)+'，謝謝搭乘！');
+      else if(old&&old.riders.length<mine.riders.length)notice(seat==='cab'?'有乘客上車了，按 V 去車廂見面！':'有乘客上車了！');
+    }
+    fleet();
+  }
+  function receive(msg){
+    if(msg.type==='hello'){
+      me=msg;ready=true;
+      text('who',me.name);$('offline').hidden=true;$('drive').disabled=false;
+      $('connection').classList.add('ready');$('connection').disabled=true;
+    }else if(msg.type==='state')updateWorld(msg);
+    else if(msg.type==='person'&&mine&&msg.id===mine.id){
+      if(motion.accept(msg.person,performance.now())){
+        if(!$('eye').hidden)showView(motion.self.mode);
+        else seat=motion.self.mode;
+      }
+      syncSeat();
+    }
+    else if(msg.type==='gesture'&&mine&&msg.id===mine.id){
+      motion.emote(msg.actor,msg.gesture,performance.now());eye?.wake();
+    }
+    else if(msg.type==='cabin'&&mine&&msg.id===mine.id){
+      clockOffset=msg.time-performance.now();
+      cabin={props:msg.props,items:msg.items,relay:msg.relay};
+      if(['throw','kick'].includes(msg.action))motion.emote(msg.actor,msg.action,performance.now());
+      if(msg.action)feedback(msg.action,msg.by);
+      if(msg.relay?.count===5&&msg.action==='kick')notice('🏆 接力成功！再挑戰十次');
+      refreshTools();score();syncSeat();
+    }
+    else if(msg.type==='error'){wantLeave=false;notice(msg.message);}
+    else if(msg.type==='react'&&mine&&msg.id===mine.id){
+      motion.emote(msg.actor,msg.icon,performance.now());eye?.wake();
+      notice(msg.name+'  '+reactions[msg.icon]);
+    }
+  }
+  select('tra');fleet();showView('cab');
+  import('./first-person.mjs').then(({createView})=>{
+    eye=createView($('eye'),net,asset,viewFailed,interact,controls.rotate);
+    if(!$('eye').hidden)showView(seat);
+  }).catch(viewFailed);
+  if(preview){
+    send=preview.connect(receive,{
+      plan:()=>({sys:plan.sys,from:plan.from,to:plan.to}),
+      active:()=>walking()||seat==='sit'&&!$('eye').hidden,
+      key:(key,down)=>down?keyboard({key,target:$('eye'),preventDefault(){}}):controls.key(key,false),
+      stop:controls.stop
+    });
+    return;
+  }
+  const local=window.railLAN===true||['localhost','127.0.0.1'].includes(location.hostname);
+  if(local){
+    // The isolated local server serves only the game, not the whole site.
+    document.querySelector('.brand').removeAttribute('href');
+    document.querySelector('.real').hidden=true;
+  }
+  const endpoint=local
+    ?(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws':'wss://rail-play.sectools.tw/ws';
+  let retry,attempt=0,socket,lastReply=0,paused=false;
+  function connect(){
+    clearTimeout(retry);
+    if(paused)return;
+    text('online','連線中');$('connection').disabled=true;
+    const ws=socket=new WebSocket(endpoint);
+    lastReply=Date.now();
+    ws.onmessage=e=>{
+      if(ws!==socket)return;
+      lastReply=Date.now();attempt=0;receive(JSON.parse(e.data));
+    };
+    ws.onclose=()=>{
+      if(ws!==socket||paused)return;
+      socket=null;ready=false;send=null;me=null;wantLeave=false;
+      updateWorld({online:0,trains:[]});$('drive').disabled=true;
+      text('who','');text('online','重新連線');$('connection').disabled=false;
+      $('connection').classList.remove('ready');$('offline').hidden=false;
+      text('offline','多人連線中斷，正在重試。你仍可查看路網與規劃路線。');
+      retry=setTimeout(connect,Math.min(30000,1500*2**attempt++)+Math.random()*800);
+    };
+    send=m=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(m));};
+  }
+  setInterval(()=>{
+    if(!socket||paused)return;
+    if(Date.now()-lastReply>55000)socket.close();
+    else send({type:'ping'});
+  },20000);
+  $('connection').onclick=connect;
+  window.addEventListener('pagehide',()=>{
+    paused=true;ready=false;me=null;socket?.close();socket=null;
+    updateWorld({online:0,trains:[]});$('drive').disabled=true;
+  });
+  window.addEventListener('pageshow',()=>{if(paused){paused=false;connect();}});
+  connect();
+}
+start().catch(error=>{
+  console.error(error);
+  text('online','載入失敗');$('offline').hidden=false;
+  text('offline','無法載入多人地圖，請重新整理後再試。');
+});

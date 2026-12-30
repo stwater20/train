@@ -1,0 +1,284 @@
+import * as T from 'three';
+
+// The caller owns the world transform. This rig stands on y=0, facing -Z.
+const pi=Math.PI, tau=pi*2;
+const suits=[
+  [0x008b88,0xffce58,0x294054],[0xd55440,0xffdf94,0x2f4358],
+  [0x6354ae,0x8af4df,0x313657],[0xe69029,0xf9f5de,0x2e4d68],
+  [0x3479bc,0xffb368,0x243449],[0xb5476a,0xffdf98,0x37385b],
+  [0x568749,0xffbb66,0x2e3d4a]
+];
+const cream=0xfff4db,ink=0x15273b,gold=0xffc45b;
+const headY=.185,headWidth=.437,headHeight=.414,headDepth=.391,roundness=.81;
+function identity(id){
+  let seed=2166136261;
+  for(const c of String(id))seed=Math.imul(seed^c.charCodeAt(0),16777619);
+  return n=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)%n;
+}
+
+// Bake local solids into one indexed mesh with a rigid weight per joint.
+// No per-frame vertex uploads, external model or per-limb draw calls.
+function rig(){
+  const positions=[],colors=[],indices=[],joints=[],weights=[],bones=[];
+  const p=new T.Vector3(),normal=new T.Vector3(),paint=new T.Color(),rot=new T.Euler();
+  const power=(v,e)=>Math.sign(v)*Math.abs(v)**e;
+  function bone(parent,x=0,y=0,z=0){
+    const b=new T.Bone();
+    b.position.set(x,y,z);
+    parent?.add(b);
+    bones.push(b);
+    b.updateWorldMatrix(true,false);
+    return b;
+  }
+  // A superellipsoid interpolates between round cheeks and boxy luggage.
+  function part(b,color,x,y,z,w,h,d,shape=.65,rz=0,rx=0,n=10){
+    const start=positions.length/3,m=Math.max(4,Math.floor(n*.6)),id=bones.indexOf(b);
+    const origin=b.matrixWorld.elements;
+    paint.set(color);
+    rot.set(rx,0,rz);
+    for(let j=0;j<=m;j++){
+      const lat=pi*(j/m-.5),r=Math.cos(lat);
+      for(let i=0;i<n;i++){
+        const a=tau*i/n,u=Math.cos(a)*r,v=Math.sin(lat),q=Math.sin(a)*r;
+        p.set(power(u,shape)*w/2,power(v,shape)*h/2,power(q,shape)*d/2).applyEuler(rot);
+        normal.set(power(u,2-shape)/w,power(v,2-shape)/h,power(q,2-shape)/d).normalize().applyEuler(rot);
+        const light=.84+.29*normal.y-.10*normal.x-.12*normal.z+.035*v;
+        positions.push(origin[12]+x+p.x,origin[13]+y+p.y,origin[14]+z+p.z);
+        colors.push(paint.r*light,paint.g*light,paint.b*(light+.02));
+        joints.push(id,0,0,0);weights.push(1,0,0,0);
+        if(j<m){
+          const k=start+j*n+i,next=start+j*n+(i+1)%n;
+          if(j)indices.push(k,k+n,next);
+          if(j<m-1)indices.push(next,k+n,next+n);
+        }
+      }
+    }
+  }
+  function finish(){
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));
+    geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+    geometry.setIndex(indices);
+    const mesh=new T.SkinnedMesh(geometry,new T.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false}));
+    const skeleton=new T.Skeleton(bones);
+    mesh.add(bones[0]);
+    mesh.bind(skeleton);
+    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.89,0),1.13);
+    geometry.addEventListener('dispose',()=>skeleton.dispose());
+    return mesh;
+  }
+  return {part,bone,finish};
+}
+
+function canvasMap(w,h){
+  const canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  const map=new T.CanvasTexture(canvas);
+  map.colorSpace=T.SRGBColorSpace;
+  return map;
+}
+function nameplate(name,driver,tint){
+  const map=canvasMap(448,96),c=map.image.getContext('2d');
+  c.beginPath();c.roundRect(4,4,440,88,44);
+  c.fillStyle='#102332ed';c.fill();c.strokeStyle=driver?'#ffce71':'#cedfe9';c.lineWidth=4;c.stroke();
+  c.fillStyle=new T.Color(tint).getStyle();c.beginPath();c.arc(46,48,20,0,tau);c.fill();
+  c.fillStyle='#f9fbff';c.textAlign='center';c.textBaseline='middle';
+  c.font='bold 48px "PingFang TC","Microsoft JhengHei",sans-serif';
+  c.fillText((driver?'司機 ':'')+name,247,50,337);
+  const label=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,depthTest:true,toneMapped:false,fog:false}));
+  label.scale.set(.675,.145,1);
+  label.name='player-label';
+  return label;
+}
+
+// Conform the face to the cheek surface. Only repaint for a new expression.
+function expression(head,glasses){
+  const map=canvasMap(384,256),c=map.image.getContext('2d');
+  const g=new T.PlaneGeometry(.342,.228,28,20),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i)-.02,k=2/roundness;
+    const z=1-Math.abs(2*x/headWidth)**k-Math.abs(2*y/headHeight)**k;
+    p.setXYZ(i,x,headY+y,-headDepth*.5*Math.max(0,z)**(1/k)-.002);
+  }
+  // Look at the front from -Z, keeping asymmetric features readable.
+  const face=new T.Mesh(g,new T.MeshBasicMaterial({map,transparent:true,side:T.BackSide,
+    depthWrite:false,toneMapped:false,fog:false}));
+  head.add(face);
+  function oval(x,y,w,h,color){
+    c.beginPath();c.ellipse(x,y,w,h,0,0,tau);c.fillStyle=color;c.fill();
+  }
+  function arc(x,y,a,b,u,v,w=8){
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(a,b,u,v);c.lineWidth=w;c.stroke();
+  }
+  let previous;
+  return gesture=>{
+    if(gesture===previous)return;
+    previous=gesture;
+    c.clearRect(0,0,384,256);
+    const happy=['dance','clap','jump'].includes(gesture);
+    c.lineCap='round';c.strokeStyle='#402932';
+    for(const s of [-1,1]){
+      const x=192+s*81;
+      oval(x+20*s,159,34,18,'#fb736789');
+      arc(x-23,48,x,32,x+22,46,8);
+      if(gesture==='heart'){
+        c.fillStyle='#e72e56';c.beginPath();c.moveTo(x,141);
+        c.bezierCurveTo(x-66,92,x-18,63,x,91);
+        c.bezierCurveTo(x+18,63,x+66,92,x,141);c.fill();
+      }else if(happy||(gesture==='wave'&&s===1))arc(x-23,119,x,85,x+23,119,11);
+      else{
+        oval(x,113,21,32,'#261b27');oval(x,127,15,11,'#694337');
+        oval(x+6,99,8,10,'#fff');oval(x-9,118,4,4,'#ffedd4');
+      }
+      if(glasses){
+        c.beginPath();c.roundRect(x-57,68,114,91,36);
+        c.lineWidth=7;c.strokeStyle='#283447';c.stroke();
+        if(s===1)arc(168,104,192,93,216,104,7);
+        c.strokeStyle='#402932';
+      }
+    }
+    oval(192,145,10,5,'#ac4a3e73');
+    if(happy||gesture==='wave'){
+      oval(192,185,29,21,'#662731');oval(192,194,20,10,'#ff837d');
+    }else if(gesture==='throw'||gesture==='kick')oval(192,184,14,18,'#762c36');
+    else arc(166,177,192,201,218,177,8);
+    map.needsUpdate=true;
+  };
+}
+
+export function createAvatar({id,name,driver=false}){
+  const pick=identity(id);
+  const [coat,trim,pants]=driver?[0x263d62,gold,0x1c304d]:suits[pick(suits.length)];
+  const skin=[0xffc698,0xe9a677,0xffd1aa,0xb47050][pick(4)];
+  const hair=[0x382630,0x563426,0x24243a,0x86452e][pick(4)];
+  const style=driver?0:1+pick(4),glasses=pick(4)===1;
+  const group=new T.Group(),{part,bone,finish}=rig();
+  const hips=bone(null,0,.657,0),chest=bone(hips),head=bone(chest,0,.394,0);
+  const bag=bone(chest),limbs=[];
+  const heart=bone(chest,0,.331,-.377);
+  for(const s of [-1,1])part(heart,0xff4265,s*.021,0,0,.073,.107,.046,.86,-s*.72);
+  part(hips,pants,0,.001,0,.25,.138,.199);
+  part(chest,coat,0,.201,0,.306,.394,.233,.52,0,0,14);
+  part(chest,skin,0,.383,0,.147,.118,.136);
+  part(chest,driver?cream:trim,0,.359,-.01,.291,.079,.247);
+  part(chest,driver?0xd95745:cream,0,.244,-.116,.022,.207,.017);
+  part(chest,trim,-.067,.264,-.117,.059,.034,.012,.36);
+  if(driver){
+    part(chest,cream,0,.31,-.108,.118,.105,.025,.46,pi/4);
+    part(chest,0xbd3832,0,.271,-.133,.049,.136,.023);
+    part(chest,ink,0,.06,0,.313,.046,.234);
+    part(chest,gold,0,.057,-.121,.058,.036,.018,.37);
+  }else{
+    part(chest,coat,0,.318,.086,.34,.157,.171,.77);
+    part(chest,trim,.041,.311,-.133,.062,.143,.038,.67,-.34);
+    part(bag,pants,0,.199,.145,.269,.311,.161,.51);
+    part(bag,trim,0,.243,.218,.242,.128,.051,.53);
+    part(bag,coat,0,.12,.23,.219,.097,.055,.56);
+    part(bag,cream,0,.182,.25,.047,.051,.025,.4);
+  }
+  for(const s of [-1,1]){
+    const thigh=bone(hips,.069*s,0,0),shin=bone(thigh,0,-.284,0);
+    const arm=bone(chest,s*.152,.302,0),elbow=bone(arm,0,-.181,0);
+    const ankle=bone(shin,0,-.29,0);
+    limbs.push({s,thigh,shin,ankle,arm,elbow});
+    part(thigh,pants,0,-.143,0,.133,.367,.156,.58);
+    part(shin,pants,0,-.126,0,.124,.304,.136,.57);
+    part(shin,driver?ink:cream,0,-.282,0,.103,.093,.108);
+    part(ankle,driver?ink:coat,0,-.021,-.022,.137,.095,.217,.62);
+    part(ankle,driver?0x101e2b:cream,0,-.064,-.026,.14,.038,.222,.41);
+    part(ankle,driver?0x44506a:trim,0,.003,-.075,.112,.02,.061,.52);
+    if(!driver)part(chest,pants,s*.104,.23,-.10,.035,.274,.033,.53,.12*s);
+    part(arm,coat,0,-.082,0,.109,.252,.122,.77);
+    part(elbow,coat,0,-.065,0,.101,.182,.116,.62);
+    part(elbow,trim,0,-.143,0,.105,.044,.117);
+    part(elbow,skin,0,-.192,0,.104,.113,.112,.93);
+    part(elbow,skin,-s*.043,-.184,-.031,.051,.062,.058,.9);
+  }
+  const bell=bone(limbs[1].elbow,0,-.253,-.03);
+  part(bell,gold,0,-.012,0,.085,.082,.085,.85);
+  part(bell,0xcc762d,0,-.044,0,.105,.022,.105);
+  part(bell,gold,0,-.064,0,.033,.042,.033,1);
+  part(head,skin,0,headY,0,headWidth,headHeight,headDepth,roundness,0,0,24);
+  part(head,hair,0,.232,.069,.461,.413,.329,.76,0,0,16);
+  part(head,hair,0,.33,.015,.466,.205,.408,.83,0,0,16);
+  for(const s of [-1,1]){
+    part(head,skin,s*.212,.15,.002,.07,.111,.082,.97);
+    part(head,hair,s*.193,.233,-.091,.067,.174,.087,.78,-s*.23);
+    part(head,hair,s*.128,.318,-.135,.163,.096,.119,.87,-s*.55);
+    if(style===3)part(head,hair,s*.164,.361,.084,.171,.164,.177,.99);
+  }
+  if(style===3)for(const s of [-1,1]){
+    part(head,hair,s*.181,.146,.086,.108,.326,.159,.75,-s*.12);
+    part(head,trim,s*.153,.351,.069,.116,.056,.157);
+  }
+  part(head,hair,.035,.316,-.165,.195,.091,.104,.89,.38);
+  if(style===4)part(head,hair,.113,.306,-.157,.143,.097,.101,.83,-.58);
+  if(driver||style===1){
+    const cap=driver?ink:coat;
+    part(head,cap,0,.39,.015,.48,.144,.441,.65,0,0,16);
+    part(head,driver?gold:cream,0,.367,0,.49,.026,.462,.69,0,0,16);
+    part(head,driver?0x101e2b:trim,0,.336,-.185,.378,.039,.224,.8,0,.08,14);
+    part(head,trim,0,.394,-.201,.074,.066,.032,.93);
+  }else if(style===2){
+    part(head,coat,0,.382,.013,.47,.169,.419,.86,0,0,14);
+    part(head,trim,0,.345,.009,.495,.083,.466,.68,0,0,14);
+    part(head,cream,0,.465,.036,.079,.079,.079,1);
+  }
+  group.add(finish());
+  const face=expression(head,glasses);
+  const label=nameplate(name,driver,trim);
+  group.add(label);
+  let stride=0,lastGesture=null,started=0;
+  function update(pose={},dt=0,now=0){
+    const {moving=false,speed=0,seated=false,gesture=null}=pose;
+    if(gesture!==lastGesture){started=now;lastGesture=gesture;}
+    const t=Math.max(0,now-started)*.001;
+    const walking=moving&&!seated;
+    if(walking)stride=(stride+Math.min(.1,dt)*(6+Math.min(4,speed)*2))%tau;
+    const step=walking?Math.sin(stride):0;
+    const dance=gesture==='dance',swing=dance?Math.sin(t*9):0;
+    const jump=gesture==='jump'&&!seated&&t<.62?Math.sin(pi*t/.62):0;
+    const kick=gesture==='kick'&&t<.61?Math.sin(pi*t/.61):0;
+    const tossing=gesture==='throw'?Math.max(0,1-t/.67):0;
+    const front=gesture==='heart'||gesture==='clap';
+    const wave=gesture==='wave'||gesture==='bell';
+    // Lower the hips as the stance leg extends, then flex the other knee
+    // through the swing. The supporting sole remains parallel to the floor.
+    const lift=jump*.3+Math.abs(swing)*(seated?0:.045)-.574*(1-Math.cos(step*.39));
+    hips.position.set(0,(seated?.575:.657)+lift,seated?-.044:0);
+    chest.scale.y=seated?.9:1;
+    chest.rotation.set(seated?-.10:-.055*Math.abs(step),step*.12+swing*(seated?.09:.24),-swing*.15);
+    head.rotation.set(.04*Math.abs(step),-.095*step,.055*step+(wave?.09:0)+swing*.14);
+    bag.scale.setScalar(seated?.001:1);
+    heart.position.z=gesture==='heart'?-.377:0;
+    heart.scale.setScalar(gesture==='heart'?1+.12*Math.sin(t*10):.001);
+    bell.position.y=gesture==='bell'?-.253:-.192;
+    bell.scale.setScalar(gesture==='bell'?1:.001);
+    for(const {s,thigh,shin,ankle,arm,elbow} of limbs){
+      const leg=s*step,k=s===1?kick:0;
+      const bend=walking?.65*Math.max(0,s*Math.cos(stride)):0;
+      thigh.rotation.x=seated?pi/2:leg*.39+bend*.5+k*1.11+.38*jump+.24*Math.max(0,s*swing);
+      shin.rotation.x=seated?-1.5+k*1.02:-bend-.72*jump+.23*k;
+      ankle.rotation.x=-leg*.39+bend*.5;
+      let a=seated?.79:.12-leg*.36,b=seated?-.02:.072,e=seated?.7:.128,f=0;
+      if(gesture==='bell'&&s===1){a=1.53;b=.48;e=.74+.45*Math.sin(t*14);f=.18;}
+      else if(wave&&s===1){a=2.06;b=.42;e=1.04;f=.34*Math.sin(t*14)-.11;}
+      else if(front){
+        a=1.33;b=0;e=.73;f=gesture==='clap'?-.56-.21*Math.cos(t*17):-.64;
+      }else if(dance||jump>.01){
+        a=1.81+s*swing*.86;b=.29;e=.72;f=-.16;
+      }else if(tossing&&s===1){
+        a=1.97*tossing+1.47*Math.min(1,tossing*3);b=.26;e=.44*tossing;
+      }else if(kick>.01){a+=s*.54*kick;b=.22;}
+      arm.rotation.set(seated?Math.min(2.69,a):a,0,s*b);
+      elbow.rotation.set(e,0,s*f);
+    }
+    face(gesture||'idle');
+    label.position.set(0,(seated?1.485:1.674)+lift,hips.position.z);
+    return !!(walking||dance||wave||gesture==='clap'||tossing||t<.62&&(gesture==='jump'||gesture==='kick'));
+  }
+  update();
+  return {group,label,update};
+}

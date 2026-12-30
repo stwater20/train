@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081622">
+<meta name="robots" content="noindex">
+<title>島嶼列車｜多人鐵道駕駛</title>
+<link rel="icon" href="/icons/icon.svg">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <symbol id="rail" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="16" rx="4"/><path d="M4 10h16M8 14h.2m7.6 0h.2M8 18l-3 4m11-4 3 4M8 21h8"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/></symbol>
+  <symbol id="swap" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></symbol>
+  <symbol id="fit" viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</defs></svg>
+<header>
+  <a class="brand" href="/"><img src="/icons/icon.svg" width="36" height="36" alt=""><h1>島嶼列車</h1></a>
+  <span class="subtitle">多人鐵道駕駛</span>
+  <span class="spacer"></span>
+  <span id="who"></span>
+  <button id="connection" title="伺服器連線狀態" disabled><i></i><span id="online">連線中</span></button>
+  <a class="real" href="/live/">查真實班次 ↗</a>
+</header>
+<main>
+  <section id="map" aria-label="第一人稱列車視角與台灣鐵道路網">
+    <canvas id="atlas" tabindex="0" aria-label="台灣鐵道地圖。方向鍵移動，加減鍵縮放，Home 看全台。"></canvas>
+    <div class="legend">
+      <span class="tra">台鐵</span><span class="thsr">高鐵</span><span class="trtc">北捷</span>
+    </div>
+    <div class="zoom">
+      <button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="縮小">−</button>
+      <button id="reset" title="看全台" aria-label="看全台"><svg><use href="#fit"/></svg></button>
+      <button id="follow" title="跟隨列車" aria-label="跟隨列車" aria-pressed="false" hidden><svg><use href="#locate"/></svg></button>
+    </div>
+    <canvas id="eye" tabindex="0" aria-label="第一人稱列車視野，拖曳環顧，雙擊回正" hidden></canvas>
+    <div id="cameraBar" role="group" aria-label="視角">
+      <button data-view="cab" aria-pressed="true" title="按 V 切換車內視角">駕駛室</button>
+      <button data-view="walk" aria-pressed="false">進車廂走動</button>
+      <button data-view="left" aria-pressed="false" hidden>坐左側</button>
+      <button data-view="right" aria-pressed="false" hidden>坐右側</button>
+      <button data-view="map" aria-pressed="false" title="按 M 開關地圖">台灣地圖</button>
+    </div>
+    <div id="lookHint">準備駕駛室…</div>
+    <div id="onFoot" hidden>
+      <div id="stick" aria-label="拖動搖桿移動，推到底跑步"><i></i></div>
+      <div id="steps">
+        <button id="turn" title="轉身">轉身</button>
+        <button id="dance" title="G">跳舞</button>
+        <button id="jump" title="空白鍵">跳</button>
+      </div>
+      <div id="keys">WASD 移動　Shift 跑　拖曳轉頭　E 坐下　K 踢球</div>
+    </div>
+    <button id="rally" hidden></button>
+    <div id="hands">
+      <button id="toolsButton" aria-expanded="false" aria-controls="toolbox">道具箱</button>
+      <button id="toss" title="丟到走道，或按 F">丟球</button>
+    </div>
+    <aside id="toolbox" aria-label="車內道具" hidden>
+      <div class="row"><b id="toolTitle">車內試玩</b><button id="fxSwitch" aria-pressed="true">音效開</button>
+        <button class="icon" id="closeTools" aria-label="收起道具箱"><svg><use href="#close"/></svg></button></div>
+      <div class="actions">
+        <button data-toy="ball">🏐 海灘球</button><button data-toy="duck">🐤 小黃鴨</button>
+        <button data-toy="box">🍱 便當</button>
+        <button data-use="light">電燈</button><button data-use="disco">派對燈</button><button data-use="tray">餐桌</button>
+        <button data-use="shadeL">左窗簾</button><button data-use="shadeR">右窗簾</button><button data-use="wiper">雨刷</button>
+        <button data-use="horn">按喇叭</button><button data-use="clear">收拾車廂</button>
+      </div>
+      <small>點道具踢回去。和同車玩家輪流踢同一顆球，挑戰接力 5 次！</small>
+    </aside>
+    <div id="notice" role="status" hidden></div>
+    <aside id="pick" hidden>
+      <div class="row"><b id="pickTitle"></b><button class="icon" id="hidePick" aria-label="關閉"><svg><use href="#close"/></svg></button></div>
+      <div class="row" id="pickActions"></div>
+    </aside>
+    <small class="credits">路網 TDX　地形 Mapzen · NASA SRTM · NOAA ETOPO1</small>
+  </section>
+  <section id="panel" aria-label="多人列車">
+    <div id="offline" role="status" hidden></div>
+    <div id="setup">
+      <div class="row">
+        <h2>開一班車</h2><small class="hint">真人共乘</small>
+      </div>
+      <div class="systems" aria-label="選擇路網" role="group">
+        <button data-sys="tra" class="tra" aria-pressed="true">台鐵</button>
+        <button data-sys="thsr" class="thsr" aria-pressed="false">高鐵</button>
+        <button data-sys="trtc" class="trtc" aria-pressed="false">北捷</button>
+      </div>
+    </div>
+    <div id="painting">
+      <img id="cover" alt="">
+      <div class="photoText"><span id="service">台鐵</span><strong id="trip"></strong></div>
+    </div>
+    <div id="planner">
+      <div class="stations">
+        <button id="from"><small>出發站</small><strong>花蓮</strong></button>
+        <button id="swapBtn" aria-label="交換起訖站"><svg><use href="#swap"/></svg></button>
+        <button id="to"><small>終點站</small><strong>臺東</strong></button>
+      </div>
+      <div class="row summary"><span id="length"></span><button class="text" id="viewRoute">地圖選站</button></div>
+      <button class="primary" id="drive" disabled><svg><use href="#rail"/></svg>發車<span class="spacer"></span><svg><use href="#arrow"/></svg></button>
+    </div>
+    <div id="aboard" hidden>
+      <div class="row roles"><b id="role"></b><button class="text" id="leave"></button></div>
+      <div id="journey">
+      <div class="row meters"><div><b id="speed"></b> km/h</div><div id="remaining"></div></div>
+      <progress id="progress" value="0" max="1" aria-label="行程進度"></progress>
+      <div class="row caption"><span id="passed"></span><span id="ahead"></span></div>
+      </div>
+      <div id="controls" role="group" aria-label="駕駛控制" title="W 提速，S 降速，空白鍵煞車">
+        <button data-level="0">煞停</button><button data-level="1">慢行</button><button data-level="2">巡航</button><button data-level="3">加速</button>
+      </div>
+      <button id="pace" title="全車同步切換 1×、3×、12×">1×</button>
+      <div id="company"></div>
+      <div id="reactions" class="row" aria-label="和同車玩家打招呼">
+        <button data-icon="wave" aria-label="揮手">👋</button><button data-icon="heart" aria-label="愛心">❤️</button>
+        <button data-icon="clap" aria-label="鼓掌">👏</button><button data-icon="bell" aria-label="響鈴">🔔</button>
+      </div>
+    </div>
+    <div class="row fleetTitle"><h2>玩家列車 <span id="count">0</span></h2><small class="hint" id="boardHint">點選列車一起搭</small></div>
+    <div id="fleet"></div>
+    <div id="empty"><svg><use href="#people"/></svg><span>目前還沒有人發車。<br>選好起訖站，開出第一班車吧！</span></div>
+  </section>
+</main>
+<dialog id="picker" aria-labelledby="pickerTitle">
+  <div class="row"><h2 id="pickerTitle"></h2><button class="icon" id="closePicker" aria-label="關閉"><svg><use href="#close"/></svg></button></div>
+  <input id="search" type="search" placeholder="搜尋站名或站號" aria-label="搜尋站名或站號" autocomplete="off">
+  <div id="options"></div>
+</dialog>
+<noscript>請開啟 JavaScript 以載入多人列車。</noscript>
+</body>
+</html>
