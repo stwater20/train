@@ -16,7 +16,20 @@ const LINES={
   yamanote:['JP','06','YAMANOTE',ROUTES.yamanote.name,L('東京','Tokyo','東京')],
   chuo:['JP','07','CHUO',ROUTES.chuo.name,L('東京','Tokyo','東京')],
 };
-const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badge,'METRO',ROUTE.name,'北北基桃']:ROUTE.journey?['TW','R'+String(ISLAND_DATA.indexOf(ROUTE.journey)+1).padStart(2,'0'),'TAIWAN',ROUTE.name,ROUTE.journey.group==='past'?L('歷史想像','Historical','歴史再現'):ROUTE.key==='alishan'?L('嘉義','Chiayi','嘉義'):L('特色路線','Scenic','風景路線')]:LINES[ROUTE.key];
+// The three Yilan rides share one route name. Keep them in travel order
+// even when they come from different sets of generated journey data.
+const yilanStages=ROUTE.journey?.chain==='yilan'?
+  ISLAND_DATA.filter(t=>t.chain==='yilan').sort((a,b)=>a.stations[0][2]-b.stations[0][2]):[];
+function tripHeader(trip){
+  const stage=yilanStages.indexOf(trip);
+  if(stage>=0)return ['TW','YL '+(stage+1)+'/3','YILAN',ROUTE.name,
+    [L('基隆河','Keelung River','基隆河'),L('山城','Valley','山あい'),L('東北角','Coast','海岸')][stage]];
+  const area={past:L('歷史想像','Historical','歴史再現')};
+  return ['TW','R'+String(ISLAND_DATA.indexOf(trip)+1).padStart(2,'0'),'TAIWAN',ROUTE.name,
+    area[trip.group]||(ROUTE.key==='alishan'?L('嘉義','Chiayi','嘉義'):L('特色路線','Scenic','風景路線'))];
+}
+const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badge,'METRO',ROUTE.name,'北北基桃']:
+  ROUTE.journey?tripHeader(ROUTE.journey):LINES[ROUTE.key];
 const regionName=k=>k==='TW'?L('台灣','Taiwan','台湾'):L('日本','Japan','日本');
 const lobbyLabel={
   book:L('乘務中心','Duty desk','乗務センター'),
@@ -440,9 +453,15 @@ function optionsHTML(kind){
 function lineRowHTML(){
   return `<div class="platform line-row">
     <nav class="line-shelf" aria-label="${lobbyLabel.lines}">
+      ${yilanStages.map(t=>{
+        const lang=LANG==='en'?1:0;
+        const leg=t.stations[0][lang]+'–'+t.stations.at(-1)[lang];
+        return `<a class="line-card" data-journey="${t.id}" href="${LANG_PATH[LANG]}${t.base}/?trip=${t.id}" aria-label="${LINE_NAME} · ${leg}" ${t===ROUTE.journey?'aria-current="page"':''}>
+          <img draggable="false" alt="" width="88" height="57" src="/art/taiwan/${t.id}.webp"><b>${leg}</b></a>`;
+      }).join('')}
       ${Object.entries(LINES).map(([key,[region,,,name]])=>{
         const stations=ROUTES[key].stations;
-        return `<a class="line-card" href="${lobbyURL(LANG,key)}" data-route="${key}" data-region="${region}" title="${stName(stations[0])} ${L('至','to','〜')} ${stName(stations.at(-1))}" ${key===ROUTE.key?'aria-current="page"':''}>
+        return `<a class="line-card" href="${lobbyURL(LANG,key)}" data-route="${key}" data-region="${region}" title="${stName(stations[0])} ${L('至','to','〜')} ${stName(stations.at(-1))}" ${!yilanStages.length&&key===ROUTE.key?'aria-current="page"':''}>
           <img draggable="false" alt="" width="88" height="57" src="${cardPainting(key)}"><b>${name}</b></a>`;
       }).join('')}
     </nav>
@@ -464,7 +483,10 @@ function lineSearchKey(value){
   return String(value??'').normalize('NFKD').toLowerCase().replace(/臺/g,'台')
     .replace(/[\u0300-\u036f\s’'・.‐‑–-]/g,'');
 }
-const tripLabel=()=>L('台灣鐵道旅行・阿里山林鐵與台鐵 21 段','Taiwan rail trips · 21 scenic sections','台湾の鉄道旅・林鉄と台湾鉄路の21区間');
+const tripLabel=()=>{
+  const n=typeof ISLAND_DATA==='undefined'?24:ISLAND_DATA.length;
+  return L('台灣鐵道旅行・全 '+n+' 段','Taiwan rail trips · '+n+' sections','台湾の鉄道旅・全'+n+'区間');
+};
 function linePickerHTML(){
   const label=L('搜尋路線、車站或車型','Search routes, stations or trains','路線・駅・車両を検索');
   const filters={all:L('全部','All','すべて'),TW:regionName('TW'),JP:regionName('JP'),saved:L('收藏','Saved','お気に入り')};
@@ -712,7 +734,7 @@ function bindCatalogue(){
   shelf.scrollLeft=current.offsetLeft-(shelf.clientWidth-current.offsetWidth)/2;
   new ResizeObserver(arrows).observe(shelf);
   arrows();
-  if(ROUTE.journey)current.removeAttribute('aria-current');
+  if(ROUTE.journey&&!current.dataset.journey)current.removeAttribute('aria-current');
   else current.onclick=e=>e.preventDefault();
 }
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -861,7 +883,7 @@ function showLobby(){
       ${heroHTML()}
       ${lineRowHTML()}
       <div class="prepare"><div id="cabPicks" class="platform"></div></div>
-      ${ROUTE.journey?`<p class="platform travel-summary">${ROUTE.journey.group==='past'?L('歷史想像・現無客運　','Historical trip · No service · ','歴史再現・現在運休　'):''}${L(...ROUTE.journey.desc)}</p>`:''}
+      ${ROUTE.journey?`<p class="platform travel-summary">${ROUTE.journey.group==='past'?L('歷史想像・現無客運　','Historical trip · No service · ','歴史再現・現在運休　'):''}${L(...ROUTE.journey.desc)}${ROUTE.journey.note?' '+L(...ROUTE.journey.note):''}</p>`:''}
       ${runBook.desk()}
       ${playShelf()}
       <h2 class="platform hall-title" id="travelTitle">${L('查車與轉乘','Maps & journey planning','時刻・乗換案内')}</h2>
@@ -1023,7 +1045,13 @@ function showLobby(){
 }
 /* 當班路線簡介與駕駛重點 */
 function routeNotesHTML(){
-    if(ROUTE.journey)return `<p class="story">${L(...ROUTE.journey.desc)} ${L('沿線地景、時刻、坡度與限速採遊戲設定。','Scenery, schedules, grades and speeds are simulated.','景観、ダイヤ、勾配、速度はゲーム用の設定です。')}</p>`;
+    if(ROUTE.journey){
+      const trip=ROUTE.journey;
+      const source=trip.source?`<a class="rail-source" href="${trip.source}" target="_blank" rel="noopener noreferrer">${L('查閱路線資料','Route reference','路線資料を見る')}</a>`:'';
+      return `<p class="story">${L(...trip.desc)} ${trip.note?L(...trip.note):''}
+        ${L('沿線地景、時刻、坡度與限速採遊戲設定。','Scenery, schedules, grades and speeds are simulated.','景観、ダイヤ、勾配、速度はゲーム用の設定です。')}
+        ${source}</p>`;
+    }
     const AL=ROUTE.key==='alishan', first=stName(STATIONS[0]), last=stName(STATIONS[STATIONS.length-1]), mids=STATIONS.slice(1,-1).map(stName).join(L('、',', ','、')), hhmm=fmtClock(BASE_CLOCK).slice(0,5);
     const JP=!!ROUTE.japan, TS=ROUTE.key==='tamsui', KY=ROUTE.key==='keiyo', KK=ROUTE.key==='keikyu', AP=ROUTE.key==='airport';
     const story = ROUTE.key==='yamanote'

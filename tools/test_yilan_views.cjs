@@ -1,0 +1,95 @@
+// node tools/test_yilan_views.cjs [port] [directory for screen captures]
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {join}=require('node:path');
+const base='http://127.0.0.1:'+Number(process.argv[2]||8267);
+const shots=process.argv[3];
+(async()=>{
+  const chrome=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+  try{
+    for(const [id,width,height] of [['yilanWest',390,844],['yilanHills',1280,820],['yilanCoast',844,390]]){
+      const page=await chrome.newPage({viewport:{width,height},locale:'zh-TW',hasTouch:true,serviceWorkers:'block'});
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      page.on('response',r=>{if(r.url().startsWith(base+'/')&&r.status()>=400)errors.push(r.url())});
+      page.on('console',m=>{if(/THREE.WebGLProgram|GL_INVALID|Route artwork unavailable/.test(m.text()))errors.push(m.text().slice(0,360))});
+      await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+      await page.goto(base+'/pingxi/?trip='+id,{waitUntil:'domcontentloaded'});
+      const snap=async name=>{
+        if(shots)await page.screenshot({animations:'disabled',path:join(shots,id+'-'+name+'.jpg'),quality:90});
+      };
+      await snap('lobby');
+      const details=await page.evaluate(async()=>{
+        frame=()=>{};voiceOn=sfxOn=false;
+        await engineReady;await startGame(false,{mode:'regular'});
+        if(!R3)throw Error($('cabError').textContent);
+        const [at]=ROUTE.journey.shot;
+        S.pos=at;S.v=6;S.t=40;S.doors=false;S.lead=null;
+        S.next=STATIONS.findIndex(st=>st.pos>at);
+        resize();render(.033);hud(performance.now());
+        if(/\.\d{2,}‰/.test(el.grade.textContent+el.ahead.textContent))throw Error('Grade display overflow');
+        return [ROUTE.journey.id,!!R3x.valleyArt,!!R3.cabUI.group.visible,R3x.yilanTiles.length>0];
+      });
+      assert.deepEqual(details,[id,true,true,true]);
+      await snap('cab');
+      const passenger=await page.evaluate(async()=>{
+        await startTour(true);
+        const at={yilanWest:1569,yilanHills:4335,yilanCoast:21030}[ROUTE.journey.id];
+        S.pos=at;S.t=45;S.doors=false;S.v=8;S.next=STATIONS.findIndex(st=>st.pos>at);
+        tourLook(-1);tourTickPOI();resize();render(.04);hud(performance.now());
+        return S.passenger&&!tourCapEl.hidden&&R3.carriage.group.visible;
+      });
+      assert(passenger,id+' left window and tour caption');
+      await snap('passenger');
+      const result=await page.evaluate(async()=>{
+        await startTour(false,true);
+        S.paused=true;S.doors=false;S.t=30;S.v=11;
+        ENV=ENVS.rain;applyEnv();resize();
+        const [a,b]=ROUTE.tunnels[0];
+        const rain=[];
+        for(const at of [a-70,(a+b)/2,b+54]){
+          S.pos=at;S.next=STATIONS.findIndex(st=>st.pos>at);render(0);
+          rain.push(R3.rain.visible);
+          if(!R3.cam.matrixWorld.elements.every(Number.isFinite))throw Error('Invalid camera');
+        }
+        return [S.film,...rain];
+      });
+      assert.deepEqual(result,[true,true,false,true],id+' rain and tunnel');
+      await snap('cinema');
+      const sights=await page.evaluate(()=>{
+        ENV=ENVS.morning;applyEnv();resize();
+        return TOUR_POI[ROUTE.key].map(p=>[p[0],p[1],p[2],!!p[4].lens]);
+      });
+      for(const [at,side,name,fixed] of sights){
+        const selected=await page.evaluate(name=>{
+          const picker=$('filmSite');
+          const option=Array.from(picker.options).find(opt=>opt.text===name);
+          if(!option)throw Error('Missing site '+name);
+          picker.value=option.value;
+          picker.dispatchEvent(new Event('change'));
+          render(.033);
+          return [S.pos,Number($('filmShot').value),ROUTE.tunnels.some(([a,b])=>S.pos>=a&&S.pos<b)];
+        },name);
+        assert.deepEqual(selected,[at,fixed?6:{F:1,L:2,R:3}[side],false],name);
+        await snap('spot-'+at);
+      }
+      const automatic=await page.evaluate(()=>{
+        const select=$('filmShot');
+        select.value='0';select.dispatchEvent(new Event('change'));
+        ENV=ENVS.night;applyEnv();
+        S.v=8;S.doors=false;
+        const at=TOUR_POI[ROUTE.key].find(p=>p[4]?.lens)[0];
+        S.pos=at;S.next=STATIONS.findIndex(st=>st.pos>at);
+        render(.033);
+        const m=R3.cam.matrixWorld.clone();
+        S.pos+=5;render(.033);
+        return [m.equals(R3.cam.matrixWorld),m.elements.every(Number.isFinite),R3.cam.zoom];
+      });
+      assert(automatic[0]&&automatic[1]&&automatic[2]>0,id+' automatic fixed shot');
+      await snap('night');
+      assert.deepEqual(errors,[]);
+      console.log(id,width+'x'+height,'driver, passenger, window caption, rainy cinema and portal OK');
+      await page.close();
+    }
+  }finally{await chrome.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

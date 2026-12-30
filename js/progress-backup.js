@@ -11,7 +11,7 @@ for(const id of ['beimen','dulishan','jiaoliping','fenqihu','shizilu','erwanping
   tripFleet.set('trip-'+id,TRAINS.alishan.map(t=>t.key));
 for(const id of ['shenao','neiwan','jiji'])tripFleet.set('trip-'+id,['dr1000']);
 for(const id of intercityTrips)tripFleet.set('trip-'+id,intercityFleet.map(t=>t.key));
-for(const id of ['liujia','chengzhui','shalun'])tripFleet.set('trip-'+id,['emu800']);
+for(const id of ['liujia','chengzhui','shalun','yilanHills','yilanCoast'])tripFleet.set('trip-'+id,['emu800']);
 function validTrain(route,train){
   // The Pingxi template switches to an EMU on electrified journeys.
   if(route==='pingxi')return train==='dr1000';
@@ -19,7 +19,7 @@ function validTrain(route,train){
   return ROUTE_KEYS.includes(route)&&TRAINS[route].some(t=>t.key===train);
 }
 function precisionRoute(key){
-  const m=/^cabPrecision_((?:trip-)?[a-z0-9]+)(\+?)_([a-z]+)$/.exec(key);
+  const m=/^cabPrecision_((?:trip-)?[a-zA-Z0-9]+)(\+?)_([a-z]+)$/.exec(key);
   if(!m||(!ROUTE_KEYS.includes(m[1])&&!tripFleet.has(m[1]))||!Object.hasOwn(DIFFS,m[3]))return null;
   if(m[2]&&!['hualien','yamanote'].includes(m[1]))return null;
   return m[1];

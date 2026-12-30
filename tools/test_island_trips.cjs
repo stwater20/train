@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');
     const visit=path=>page.goto(base+path,{waitUntil:'domcontentloaded'});
     await visit('/alishan/?trip=beimen');
     const trips=await page.evaluate(()=>ISLAND_DATA);
-    assert.equal(trips.length,21);
+    assert.equal(trips.length,24);
     assert.equal(new Set(trips.map(t=>t.id)).size,trips.length);
     let total=0;
     for(const trip of trips){
@@ -34,7 +34,21 @@ const assert=require('node:assert/strict');
             check(Math.abs(altitude(st.pos)-height)<=1,'altitude '+name+' '+altitude(st.pos)+' vs '+height);
             check(gradeAt(st.pos)===0,'sloping platform '+name);
           }
-          check(ROUTE.desc===(END/1000).toFixed(2)+' km','cab distance for '+trip.id);
+          check(ROUTE.desc.split(' · ')[0]===(END/1000).toFixed(2)+' km','cab distance for '+trip.id);
+          if(trip.chain==='yilan'){
+            const count={yilanWest:3,yilanHills:8,yilanCoast:8}[trip.id];
+            check(ROUTE.tunnels.length===count,'Yilan tunnels');
+            check(ROUTE.double&&ROUTE.electric&&ROUTE.visElevate,'Yilan track profile');
+            for(const [a,b] of ROUTE.tunnels){
+              check(railTunnel(a+1)&&railTunnel(b-1)&&!railTunnel(a-1)&&!railTunnel(b+1),'portal '+a);
+              check(!STATIONS.some(st=>platformEnd(st)>=a&&platformEntry(st)<=b),'platform in bore '+a);
+            }
+            for(const c of CROSSINGS){
+              check(!railTunnel(c)&&!STATIONS.some(st=>platformEnd(st)>=c-4&&platformEntry(st)<=c+4),'level crossing '+c);
+            }
+            check(TOUR_POI[ROUTE.key].length>=3,'window commentary');
+            for(const [at,side] of TOUR_POI[ROUTE.key])check(!railTunnel(at)&&at>0&&at<END&&['L','F','R'].includes(side),'view at '+at);
+          }
           if(trip.id==='shenao'){
             check(SHENAO&&END===4700&&STATIONS[1].pos===4300,'Shenao distances');
             check(platformRight(STATIONS[0])&&!platformRight(STATIONS[1])&&!platformRight(STATIONS[2]),'platform side');

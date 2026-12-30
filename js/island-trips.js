@@ -13,10 +13,16 @@ function islandRoute(base,id){
   const margin=({beimen:[21,6,70],dulishan:[52,68],jiaoliping:[27,67],fenqihu:[34,75],
     shizilu:[27,65],erwanping:[103],summit:[24,58],zhaoping:[63],shenmu:[61],
     sunrise:[28,55],mianyue:[17,23,61],shuishan:[63],liujia:[7,3,5,6],
-    shalun:[7,6],chengzhui:[13],shenao:[15,4]})[id];
+    shalun:[7,6],chengzhui:[13],shenao:[15,4],yilanWest:[18,14,12]})[id];
   const stations=trip.stations.map(([name,en,km],i)=>({
     name,en,ja:name,pos:km-origin,leg:i?Math.ceil((km-trip.stations[i-1][2])*3.6/(lineMax*.88))+31+(margin?.[i-1]??0):0
   }));
+  if(trip.chain==='yilan'){
+    for(const st of stations){
+      if(st.name==='暖暖')st.platformLength=215; // road crossing at K1+396
+      if(st.name==='猴硐')st.platformLength=200; // keep the mine entrance clear
+    }
+  }
   const limits=[],grades=[],curves=[],blocks=[],loops=[],crossings=[];
   const n=stations.length, end=stations[n-1].pos;
   const seed=ISLAND_DATA.indexOf(trip)+1;
@@ -29,16 +35,31 @@ function islandRoute(base,id){
     grades.push({s:start,e:mid,g:g+ripple},{s:mid,e:stop,g:g-ripple*(mid-start)/(stop-mid)});
     limits.push({s:a,e:a+Math.min(165,run*.25),v:forest?18:electric?55:35});
     if(i===n-1)limits.push({s:b-Math.min(225,run*.28),e:b,v:forest?15:electric?45:30});
-    if(i<n-1)loops.push({s:b-(forest?145:250),e:b+90,st:i});
+    if(!trip.double&&i<n-1)loops.push({s:b-(forest?145:250),e:b+90,st:i});
     const stride=mountain?335:680;
-    for(let s=a+122,j=0;s+stride<b-180;j++,s+=stride){
+    if(trip.headings){
+      // Soften the track graph near junctions, keep a platform's length
+      // straight, and smoothly return to the scenic corridor at each stop.
+      const angles=trip.headings[i-1];
+      let yaw=0;
+      for(let j=0;j<angles.length-1;j++){
+        const s=a+j*120;
+        if(j===0||s>b-310)continue;
+        const ideal=.9*Math.tanh(angles[j+1]/1050)*Math.min(1,(b-s-300)/470);
+        const turn=Math.max(-.31,Math.min(.31,ideal-yaw));
+        if(Math.abs(turn)<.003)continue;
+        yaw+=turn;
+        curves.push({s,e:s+120,k:turn/96,ease:24});
+      }
+    }else for(let s=a+122,j=0;s+stride<b-180;j++,s+=stride){
       const dir=(seed+i+j)%2?1:-1, w=mountain?78:144;
       const k=dir*(mountain?.0044:electric?.00095:.0021)*(.74+.26*Math.sin(8*s+seed));
       curves.push({s,e:s+w,k},{s:s+stride-w,e:s+stride,k:-k});
     }
-    if(!mountain&&run>1800&&!['south','shalun','liujia'].includes(id))crossings.push(Math.round(a+run*.58));
+    if(!trip.crossings&&!mountain&&run>1800&&!['south','shalun','liujia'].includes(id))crossings.push(Math.round(a+run*.58));
     if(!forest)for(let s=a+1130;s<b-550;s+=1550)blocks.push(s);
   }
+  if(trip.crossings)crossings.push(...trip.crossings);
   if(id==='shenao'){
     // Successive changes of heading from the local TRA polyline, in degrees.
     // kAt eases each arc for 40 m at either end. Keep both platforms straight.
@@ -55,11 +76,12 @@ function islandRoute(base,id){
     grades.push({s:500,e:1500,g:3},{s:2378,e:4138,g:-25});
     crossings.splice(0,crossings.length,1543,1780);
   }
-  const coast=['shenao','coast','south'].includes(id);
+  const coast=!!trip.coast||['shenao','coast','south'].includes(id);
   return {...base,journey:trip,mountain,coast,name,title:name,desc:(end/1000).toFixed(2)+' km',stations,limits,lineMax,curves,grades,
     ...(id==='shenao'?{visElevate:true,tunnels:[[2267,2377],[4317,4419]]}:{}),
+    ...(trip.chain==='yilan'?{visElevate:true,tunnels:trip.tunnels,double:true}:{}),
     loops,blocks,crossings,elev0:trip.stations[0][3],elevScale:1,electric,
-    cars:electric?8:4,trainLen:electric?164.3:base.trainLen,platLen:forest?83:['coast','south','chishang'].includes(id)?310:electric?200:110,
+    cars:electric?8:4,trainLen:electric?164.3:base.trainLen,platLen:forest?83:trip.intercity||['coast','south','chishang'].includes(id)?310:electric?200:110,
     envs:forest?(id==='sunrise'?['dawn','clear','mist']:['clear','mist','dawn']):base.envs};
 }
 function tripContinuation(){

@@ -18,11 +18,13 @@ const AL = ROUTE.key==='alishan', JP = !!ROUTE.japan, TS = ROUTE.key==='tamsui',
 // Both Zhushan services pass through Zhaoping. Only the short game compresses the approach.
 const ZHAOPING_PASS=AL?(!ROUTE.journey?730:ROUTE.journey.id==='sunrise'?1300:null):null;
 // 平溪線的隧道區間來自 OpenStreetMap。
-const railTunnel=s=>(SHENAO||PINGXI)&&(SHENAO?ROUTE:corridor).tunnels.some(([a,b])=>s>=a&&s<=b);
+const isYilan=ROUTE.journey?.chain==='yilan';
+const routeTubes=ROUTE.journey?ROUTE.tunnels:PINGXI?corridor.tunnels:null;
+const railTunnel=s=>!!routeTubes?.some(([a,b])=>s>=a&&s<=b);
 const signName = st => (JP||ROUTE.jpSign) ? st.ja : st.name;
 // Stop marks are 25 m short of the far end. The approach boards count to the near end.
 const platformEnd = st => st.pos+(JP?4:SHENAO&&st===STATIONS[1]?12:25);
-const platformEntry = st => platformEnd(st)-(JP?(st.platformCars===3?42:59):PL);
+const platformEntry = st => platformEnd(st)-(st.platformLength??(JP?(st.platformCars===3?42:59):PL));
 const traBoardPosition = (st,n) => platformEntry(st)-100*n;
 // Permanent signs mark the track itself. Train length only offsets the
 // additional Keikyu car-count markers, never the start or end of a section.
@@ -378,6 +380,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   /* geometry helpers */
   // Track and platform geometry still loads if the optional city art times out.
   const localChunks=[],chunked=THSR||VALLEY||!!buildArt||!!kanto;
+  if(isYilan)R3x.yilanTiles=localChunks;
   function ribbon(s0,s1,step,prof,mat,o){
     if((ROUTE.metro||chunked||JR_CITY) && s1-s0>1100 && !(HANEDA&&o?.continuous)){
       for(let s=s0;s<s1;s+=450) ribbon(s,Math.min(s1,s+450),step,prof,mat,o);
@@ -1085,7 +1088,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   }
   /* 會車側線（或雙線）的軌道 */
   if(ROUTE.loops || ROUTE.double){
-    const segs = ROUTE.metro||tokyoArt||coastArt&&ROUTE.double
+    const segs = ROUTE.metro||tokyoArt||(coastArt||ROUTE.journey)&&ROUTE.double
       ? Array.from({length:Math.ceil((S1-S0)/450)},(_,i)=>({s:S0+i*450,e:Math.min(S1,S0+(i+1)*450)}))
       : ROUTE.double ? [{s:S0,e:S1}] : ROUTE.loops;
     const ribbonL=(s0,s1,prof,mat,o)=>{ o=o||{}; const step=1, ns=Math.max(2,Math.ceil((s1-s0)/step)+1), pos=[], uv=[], idx=[]; let vi=0;
@@ -1093,10 +1096,14 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
         for(let i=0;i<ns;i++){ const sv=s0+(s1-s0)*i/(ns-1), f=fr(sv), L=loopLat(sv); pos.push(f.x+f.rx*(a[0]+L),a[1]+f.y,f.z+f.rz*(a[0]+L), f.x+f.rx*(b[0]+L),b[1]+f.y,f.z+f.rz*(b[0]+L)); uv.push(j,sv*(o.v||0.6),j+1,sv*(o.v||0.6)); vi+=2; }
         for(let i=0;i<ns-1;i++){ const k=base+i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } }
       const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
-      const m=new T.Mesh(g,mat); m.receiveShadow=true; scene.add(m); if(tokyoArt||coastArt)localChunks.push([m,s0,s1]); };
+      const m=new T.Mesh(g,mat); m.receiveShadow=true; scene.add(m); if(tokyoArt||coastArt||ROUTE.journey)localChunks.push([m,s0,s1]); };
     const sl2=[];
     segs.forEach(L=>{
-      ribbonL(L.s,L.e,[[-1.9*BW,0.0],[-1.6*BW,0.29],[1.6*BW,0.29],[2.4*BW,0.0]],M.ballast);
+      if(ROUTE.journey&&ROUTE.double){
+        // Both directions use the same ballast UVs and sleeper-contact shading.
+        const x=LOOP_LAT;
+        ribbon(L.s,L.e,1,[[x-2.8*BW,0],[x-1.9*BW,.3],[x+1.9*BW,.3],[x+2.8*BW,0]],trackBed,{u:.6,v:.6});
+      }else ribbonL(L.s,L.e,[[-1.9*BW,0.0],[-1.6*BW,0.29],[1.6*BW,0.29],[2.4*BW,0.0]],M.ballast);
       for(const g of [-ROUTE.gauge/2,ROUTE.gauge/2]){ ribbonL(L.s,L.e,[[g-0.04,0.38],[g-0.04,RT-0.012],[g+0.04,RT-0.012],[g+0.04,0.38]],M.rust); ribbonL(L.s,L.e,[[g-0.034,RT],[g+0.034,RT]],M.steel); }
       for(let sv=Math.ceil(L.s/0.6)*0.6; sv<L.e; sv+=0.6){ if(CROSSINGS.some(c=>Math.abs(c-sv)<4.3)) continue; const lt=loopLat(sv); if(lt<2.2) continue; sl2.push({s:sv,lat:lt,h:0.34,c:AL?0x55432f:0xb0aea7}); }
     });
@@ -1128,7 +1135,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},ROUTE.wireGaps);
   }else if(ROUTE.electric && !ROUTE.thirdRail){
   const masts=[], arms=[], feet=[];
-  for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)||
+  for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(isYilan&&railTunnel(s)||tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)||
     (SOUTH_LINK&&STATIONS.some(st=>s>=st.pos-249&&s<=st.pos+59))) continue;
     const ml=JP&&inLoop(s,10)?loopLat(s)+3.2:inLoop(s,10)?7.4:VALLEY&&classic.river(s)?2.56:3.05, aw=ml/3.05;
     masts.push({s,lat:ml,h:3.9}); arms.push({s,lat:ml/2-0.1,h:RT+6.25,sx:aw}); arms.push({s,lat:ml/2,h:RT+6.95,az:0.18/aw,sx:0.95*aw}); feet.push({s,lat:ml,h:0.2}); }
@@ -1141,7 +1148,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   else if(tokyoWay)tokyoWay.catenary();
   else{
     wl(0,RT+5.45,4); wl(0,RT+6.3,4);
-    if(tokyoArt||coastArt&&ROUTE.double){wl(loopLat,RT+5.45,4);wl(loopLat,RT+6.3,4);}
+    if(tokyoArt||(coastArt||isYilan)&&ROUTE.double){wl(loopLat,RT+5.45,4);wl(loopLat,RT+6.3,4);}
     else wl(3.3,RT+7.7,4);
   }
   }
@@ -1394,10 +1401,11 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     const crossStart=scene.children.length;
     // The seaside crossing meets Route 134. On the Keikyu Main Line the
     // right-hand barrier and pavement must clear both tracks.
-    const XW=AL||PINGXI||SHENAO?22:KK||JP?40:160;
+    const XW=AL||PINGXI||SHENAO||isYilan?22:KK||JP?40:160;
     const scenicCrossing=JP&&c===ROUTE.seasideCrossing;
-    const leftRoad=scenicCrossing?-6.2:-XW;
-    const second=ROUTE.key==='keikyu'?loopLat(c):0;
+    const nuannuan=ROUTE.journey?.id==='yilanWest'&&c===1396;
+    const leftRoad=nuannuan?-10:scenicCrossing?-6.2:-XW;
+    const second=ROUTE.key==='keikyu'||isYilan?loopLat(c):0;
     // Meet the deck flush. Ramps finish before the painted stop lines.
     const deck=RT-.015;
     if(!scenicCrossing)ribbon(c-4,c+4,.5,[[leftRoad,.06],[-7,.06]],M.asphalt);
@@ -1432,7 +1440,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     else { const body=new T.Mesh(new T.BoxGeometry(1.75,0.75,4.2),std({color:0xc23b2f,roughness:0.4,metalness:0.3})); body.position.y=0.6; body.castShadow=true;
     const cab=new T.Mesh(new T.BoxGeometry(1.55,0.6,2.2),std({color:0x22292d,roughness:0.2})); cab.position.set(0,1.25,0.2); car.add(body,cab); }
     // Vehicles in Japan queue on the left. At the T junction they wait inland.
-    if(JP||ROUTE.key==='keikyu')place(car,c-2,second+11,scenicCrossing?1.29:0,Math.PI/2);
+    if(JP||ROUTE.key==='keikyu'||nuannuan)place(car,c-2,second+11,scenicCrossing?1.29:0,Math.PI/2);
     else place(car,c-2,-11,0,-Math.PI/2);
     if(scenicCrossing)car.rotateX(-.0947);
     car.visible=false; scene.add(car); X.car=car;
@@ -1482,7 +1490,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       dispatchLamps.push({lamp,glow,i});
     }
     // 捷運採用自己的月台建築與導視，保留共用的停車位置牌。
-    if(ROUTE.metro) return;
+    if(ROUTE.metro||isYilan) return;
     if(enoden){enoden.station(st,i);return;}
     const indoor=HANEDA&&tokyoArt&&st.pos>=4600;
     tokyoWay?.platform(st,i);
@@ -1588,12 +1596,15 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   });
 
   if(classic&&!THSR) classic.finish();
-  if(valleyArt)valleyArt.finish(classic);
+  if(valleyArt){
+    const river=s=>railTunnel(s)||classic.river(s)||yilanClearance(s);
+    valleyArt.finish(isYilan?{...classic,river}:classic);
+  }
   if(ROUTE.metro) R3x.showNearby=metroVisibility(T,scene.children.slice(sceneryStart));
 
   /* traffic on the highway */
   const cars=[]; const carCols=[0xf2f2f2,0x2c3e50,0xb33a2f,0x8a9aa6,0xe0b03a,0x355f4a];
-  for(let i=0;i<(AL||KK||PINGXI||SHENAO||ROUTE.metro?0:KY||AP?28:JP?14:10);i++){ const g=new T.Group(); const col=carCols[i%carCols.length];
+  for(let i=0;i<(AL||KK||PINGXI||SHENAO||isYilan||ROUTE.metro?0:KY||AP?28:JP?14:10);i++){ const g=new T.Group(); const col=carCols[i%carCols.length];
     const big=i%(JP?8:4)===0;
     if(JP&&!big&&coastArt)coastArt.streetCar(T,g,col,i%3===0);
     else if(coastArt)coastArt.vehicle(g,col,big);
@@ -1958,7 +1969,7 @@ function render(dt){
     R3.lowBeams=dipped;
     for(const light of R3.emuLights)light(dipped);
   }
-  if(PINGXI||SHENAO)R3.head.intensity=R3.exteriorHead+(2.28-R3.exteriorHead)*shade;
+  if(routeTubes)R3.head.intensity=R3.exteriorHead+(2.28-R3.exteriorHead)*shade;
   // fr() reuses a scratch frame. Moving scenery can overwrite it between camera and lights.
   if(R3.head.intensity>0){
     // A single cone represents the overlap of the paired lights. Aim at
@@ -2035,8 +2046,8 @@ function render(dt){
   // 櫻花瓣：只在阿里山車站附近飄
   if(R3.petals){ let near=false; for(const st of STATIONS){ if(Math.abs(S.pos-st.pos+PL*0.4)<PL*0.8+60) near=true; } R3.petals.visible=near && ENV.key!=='mist';
     if(R3.petals.visible){ const P=R3.petals.geometry.attributes.position.array; for(let i=0;i<P.length;i+=3){ P[i+1]-=dt*0.9; P[i]+=Math.sin(S.t*1.3+i)*dt*0.6; P[i+2]+=viewSpeed*dt*0.6; if(P[i+1]<-4||P[i+2]>-1){ P[i]=(Math.random()-0.5)*30; P[i+1]=8+Math.random()*4; P[i+2]=-2-Math.random()*30; } } R3.petals.geometry.attributes.position.needsUpdate=true; } }
-  if(HANEDA||AP||THSR||PINGXI||SHENAO){
-    const inside=THSR?R3x.highSpeed.inside(S.pos):PINGXI||SHENAO?railTunnel(S.pos):HANEDA?airportTunnel(S.pos):S.pos>=4580;
+  if(HANEDA||AP||THSR||routeTubes){
+    const inside=THSR?R3x.highSpeed.inside(S.pos):routeTubes?railTunnel(S.pos):HANEDA?airportTunnel(S.pos):S.pos>=4580;
     R3.rain.visible=!!ENV.rain&&!inside;
     if(inside)R3.glare.visible=false;
   }

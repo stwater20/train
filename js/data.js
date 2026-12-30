@@ -600,7 +600,7 @@ if(ROUTE.metro){
 }
 // Keep branch-line consists separate from long-distance main-line scenarios.
 const lineFleets={...TRAINS};
-const intercityTrips=['coast','south','chishang'];
+const intercityTrips=['coast','south','chishang','yilanWest'];
 const hasIntercity=ROUTE.key==='hualien'||intercityTrips.includes(ROUTE.journey?.id);
 const intercityFleet=TRAINS.hualien.filter(t=>t.key==='emu800'||TRA_SERVICE[t.key]);
 if(ROUTE.journey&&ROUTE.electric){

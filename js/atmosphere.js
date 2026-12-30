@@ -5,7 +5,7 @@ const railAtmosphere=(()=>{
   function inside(s){
     if(THSR)return !!R3x.highSpeed?.inside(s);
     if(HANEDA)return airportTunnel(s);
-    if(PINGXI||SHENAO)return railTunnel(s);
+    if(PINGXI||SHENAO||ROUTE.journey?.chain==='yilan')return railTunnel(s);
     if(AP)return s>=4580;
     return !!(ROUTE.metro&&R3x.tubes?.some(([a,b])=>s>=a&&s<=b));
   }
@@ -90,23 +90,24 @@ const railAtmosphere=(()=>{
     light.pos=pos;light.under=under;light.night=night;
     light.shade+=(+under-light.shade)*(jump?1:1-Math.exp(-dt*(under?3.8:2.4)));
     const shade=light.shade;
-    if(THSR||AP||ROUTE.metro){
+    const tunnel=ROUTE.journey?.chain==='yilan';
+    if(THSR||AP||ROUTE.metro||tunnel){
       const dawn=ENV.key==='first'||ENV.key==='dawn',showers=ENV.key==='showers';
       const sky=dawn?LOOKS.dawn0:showers?LOOKS.morning:LOOKS[ENV.key];
       const end=dawn?LOOKS.dawn1:showers?LOOKS.rain:sky;
       const mix=dawn?dawnK():showers?cloudCover(S.t):0;
       const outside=sky.head+(end.head-sky.head)*mix;
       head.intensity=outside+(2.23-outside)*shade;
-      if(THSR||AP){
+      if(THSR||AP||tunnel){
         const sun=sky.sunI+(end.sunI-sky.sunI)*mix;
-        R3.sun.intensity=sun*(1-.91*shade);
-        if(THSR){
+        R3.sun.intensity=sun*(1-(tunnel?1:.91)*shade);
+        if(THSR||tunnel){
           let platform=0;
           if(shade>.001)for(const st of STATIONS){
             const from=pos-st.pos;
             platform=Math.max(platform,smooth(-PL-53,-PL+3,from)*(1-smooth(28,84,from)));
           }
-          const ambient=.48+.38*platform;
+          const ambient=tunnel?.55+.87*platform:.48+.38*platform;
           const base=sky.hI+(end.hI-sky.hI)*mix;
           R3.hemi.intensity=base+(ambient-base)*shade;
         }

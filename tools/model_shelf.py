@@ -10,6 +10,7 @@ PATH = '/trains/models/'
 REV = '2026122920'
 POSTER_REV = '2026123020'
 STAGE_REV = '2026123020'
+TRAIN_REV = '2026123127'
 ICONS = {
     'prev':'M14 5l-7 7 7 7', 'next':'M10 5l7 7-7 7',
     'studio':'m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5M8 4.3l9 5v4',
@@ -76,7 +77,7 @@ def edition(site,lang):
           <div class="mini"><img src="/art/models/{key}.webp?v={POSTER_REV}" width="960" height="540" loading="{'eager' if j<5 else 'lazy'}" alt=""><small>{j+1:02}</small>{icon('save')}</div>
           <strong>{code}</strong><span>{label}</span></a>'''
     scripts=['track/vendor/three.r149.min','js/taiwan-cabs','js/japan-cabs','js/picture-train','js/model-car','js/model-scenery','js/model-stage']
-    src=[f'/{x}.js?v={REV if j==0 else STAGE_REV}' for j,x in enumerate(scripts)]
+    src=[f'/{x}.js?v={REV if j==0 else TRAIN_REV if x=="js/picture-train" else STAGE_REV}' for j,x in enumerate(scripts)]
     search=t('搜尋車型、路線','Find a train or line','車両・路線を検索')
     powers = ''
     thresholds = ''

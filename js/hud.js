@@ -171,14 +171,20 @@ function hud(now){
   }
   if(dSig>0 && dSig<900) items.push([dSig,L('號誌 ','Signal ','信号 ')+SIGNAME[S.sig.aspect]]);
   CROSSINGS.forEach(c=>{ const d=c-p; if(d>0 && d<700) items.push([d,L('平交道','Level crossing','踏切')]); const dw=WHISTLES[CROSSINGS.indexOf(c)]-p; if(dw>0&&dw<500) items.push([dw,L('鳴笛標','Whistle board','汽笛標識')]); });
-  GRADES.forEach((G,k)=>{ const d=G.s-p, pg=GRADES[k-1]; if(k>0 && d>0 && d<900 && pg.g!==G.g) items.push([d, G.g>0?L('上坡 ','Up ','上り ')+G.g+'‰':G.g<0?L('下坡 ','Down ','下り ')+(-G.g)+'‰':L('坡度變水平','Level track','平坦')]); });
+  GRADES.forEach((G,k)=>{
+    const d=G.s-p;
+    if(!k||d<=0||d>=900)return;
+    const g=Math.round(G.g*10)/10;
+    if(Math.round(GRADES[k-1].g*10)/10===g)return;
+    items.push([d,g>0?L('上坡 ','Up ','上り ')+g+'‰':g<0?L('下坡 ','Down ','下り ')+(-g)+'‰':L('坡度變水平','Level track','平坦')]);
+  });
   items.sort((a,b)=>a[0]-b[0]);
   const upcoming = items.length ? items.slice(0,2).map(([d,t])=>'<div>'+t+' · <span>'+Math.round(d)+' m</span></div>').join('') : '<div>'+L('線路淨空','Line clear','前方異常なし')+'</div>';
   if(lastAhead!==upcoming){el.ahead.innerHTML=upcoming;lastAhead=upcoming;}
   el.door.textContent=L('車門 ','Doors ','ドア ')+(S.doors?L('開','open','開'):L('關','closed','閉')); el.door.classList.toggle('on',S.doors);
   const atp=S.atpOver||S.atpSig||S.spad; el.atp.textContent=PROTECTION+(atp?L(' 介入',' active','作動'):L(' 正常',' normal','正常')); el.atp.classList.toggle('alert',atp);
   const bc=brakePressure(); el.bc.textContent='BC '+bc+' kPa'; el.bc.classList.toggle('on',bc>20);
-  const gr=gradeAt(p); el.grade.textContent=L('坡度 ','Grade ','勾配 ')+(gr>0?'+':'')+gr+'‰'+(['alishan','pingxi'].includes(ROUTE.key)?L(' · 海拔 ',' · alt. ',' · 標高 ')+altitude(p).toLocaleString()+' m':''); el.grade.classList.toggle('on',gr!==0);
+  const gr=Math.round(gradeAt(p)*10)/10; el.grade.textContent=L('坡度 ','Grade ','勾配 ')+(gr>0?'+':'')+gr+'‰'+(['alishan','pingxi'].includes(ROUTE.key)?L(' · 海拔 ',' · alt. ',' · 標高 ')+altitude(p).toLocaleString()+' m':''); el.grade.classList.toggle('on',gr!==0);
   el.slip.hidden=!S.slip; el.slip.classList.toggle('alert',!!S.slip);
   el.pn.textContent=L('主控制器 ','Controller ','マスコン ')+nLabel(S.notch)+(S.eff!==S.notch && S.phase==='run' ? L('（實際 ',' (actual ','（実際 ')+nLabel(S.eff)+L('）',')','）'):'');
   const acc=clamp(S.acc,-TRAIN.eb,TRAIN.acc);

@@ -581,7 +581,7 @@ def rail_map_block(lang, route):
                f'if({json.dumps(maps + others, separators=(",", ":"))}.indexOf(r)>=0)k=r}}catch(e){{}}'
                f'if({json.dumps(others, separators=(",", ":"))}.indexOf(k)<0)'
                f"document.write('<script src=\"js/rail-map/'+k+'.js?v={RAIL_MAP_VERSION}\"><\\/script>')}})()</script>\n")
-    tag+='<script src="js/island-data.js?v=2026122903"></script>\n'
+    tag+='<script src="js/island-data.js?v=2026123127"></script>\n'
     if not route or route=='alishan':
         tag+='<script src="js/alishan-stations.js?v=2026123006"></script>\n'
         tag+='<script src="js/alishan-ridges.js?v=2026123006"></script>\n'
@@ -589,8 +589,10 @@ def rail_map_block(lang, route):
         tag+='<script src="js/zhushan.js?v=2026123081"></script>\n'
     if route in ('alishan','pingxi'):
         for part in ('trips','scenery','landmarks'):
-            tag+=f'<script src="js/island-{part}.js?v=2026122910"></script>\n'
+            tag+=f'<script src="js/island-{part}.js?v=2026123127"></script>\n'
     if route=='pingxi':
+        for part in ('yilan','yilan-villages','yilan-landmarks'):
+            tag+=f'<script src="js/{part}.js?v=2026123127"></script>\n'
         tag+='<script src="js/south-stations.js?v=2026122905"></script>\n'
         for part in ('coast','stations'):
             tag+=f'<script src="js/shenao-{part}.js?v=2026122903"></script>\n'

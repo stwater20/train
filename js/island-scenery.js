@@ -1,6 +1,8 @@
 'use strict';
 // Smooth ground under the track, falling away towards the sea on coastal runs.
 function islandGround({T,scene,M,ribbon,S0,S1,tex}){
+  if(ROUTE.journey.id==='yilanWest')return yilanWestGround({T,scene,M,ribbon,S0,S1,tex});
+  if(ROUTE.journey.chain==='yilan')return yilanGround({T,scene,M,ribbon,S0,S1,tex});
   if(SHENAO)return shenaoGround({T,scene,M,ribbon,S0,S1,tex});
   ribbon(S0,S1,9,[[-330,-.07],[-28,-.07],[ROUTE.coast?22:330,-.07]],M.ground,{u:1/160,v:1/160});
   for(const d of [-1,1])ribbon(S0,S1,5,d<0?[[-11,.01],[-2.5,.01]]:[[2.5,.01],[11,.01]],M.grass,{u:.23,v:.23});
@@ -28,7 +30,14 @@ function islandGround({T,scene,M,ribbon,S0,S1,tex}){
   water.material.map=waves.clone();water.material.map.repeat.set(176,210);water.material.map.needsUpdate=true;
   water.rotation.x=-Math.PI/2;water.position.set(0,-5.4,-END/2);scene.add(water);
 }
-function islandLandscape({batch,T,scene,tex,box,lamp,tree,shrub,ribbon,M,facade}){
+function islandLandscape(api){
+  if(ROUTE.journey.chain==='yilan'){
+    yilanTunnels(api);
+    yilanLandmarks(api);
+    yilanVillages(api);
+    return yilanLandscape(api);
+  }
+  const {batch,T,scene,tex,box,lamp,tree,shrub,ribbon,M,facade}=api;
   if(SHENAO)return shenaoLandscape({batch,T,scene,tex,box,lamp,tree,shrub,ribbon,M,facade});
   const {id,kind}=ROUTE.journey;
   const flat=!ROUTE.mountain;

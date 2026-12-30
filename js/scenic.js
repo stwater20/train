@@ -304,7 +304,12 @@ const scenic=(()=>{
     sites=CROSSINGS.map(pos=>({pos,crossing:true,name:L('平交道','Crossing','踏切')+' · '+(pos/1000).toFixed(2)+' km'}));
     for(const [pos,side,name,,shot] of TOUR_POI[ROUTE.key]||[]){
       if(pos<=0||pos>=END)continue;
-      const view=(R3x.tokyoArt||R3x.coastArt)&&shot?.at>0&&shot.at<END?shot:null;
+      // The default 95 m run-up is inside the tunnel at Houtong.
+      let view=null;
+      if(shot?.at>0&&shot.at<END){
+        if(yilan)view={...shot,mode:shot.lens?6:side==='L'?2:side==='R'?3:1};
+        else if(R3x.tokyoArt||R3x.coastArt)view=shot;
+      }
       const existing=sites.find(p=>Math.abs(p.pos-pos)<15);
       if(existing)Object.assign(existing,{name,view});
       else sites.push({pos,side,name,view});
@@ -364,7 +369,7 @@ const scenic=(()=>{
   function inTunnel(pos){
     if(THSR)return R3x.highSpeed.inside(pos);
     if(HANEDA)return airportTunnel(pos);
-    if(PINGXI||SHENAO)return railTunnel(pos);
+    if(PINGXI||SHENAO||yilan)return railTunnel(pos);
     if(AP)return pos>4500;
     return ROUTE.metro&&R3x.tubes.some(([a,b])=>pos>=a&&pos<=b);
   }
@@ -394,7 +399,7 @@ const scenic=(()=>{
     if(inTunnel(anchor.pos))return {pos:anchor.pos,lat:-2.45,height:2.55};
     return {pos:anchor.pos,lat:side*(AL?7:15),height:AL?6:10};
   }
-  function outside(camera,shot,station,underground){
+  function outside(camera,shot,station,underground,framing){
     if(!player){player=R3.makeTrain(TRAIN.key);players.set(TRAIN.key,player);}
     if(player[0].userData.stack){
       let steam=player[0].getObjectByName('stack-steam');
@@ -406,9 +411,16 @@ const scenic=(()=>{
       u.clock.value=S.t%100;u.speed.value=clamp(S.v,0,14);
       u.level.value=clamp(R3.hemi.intensity,.22,1);
     }
-    const fixed=(shot===5||shot===6)&&tripod(shot,station);
+    const fixed=!framing&&(shot===5||shot===6)&&tripod(shot,station);
     let lat,advance,behind,height,aim=AL?1.65:2.25,zoom=1;
-    if(fixed){
+    let aimX=0;
+    if(framing){
+      const [ds,x,h,ts,tx,th,fov]=framing.lens;
+      lat=x;advance=framing.at+ds-S.pos;height=h;
+      behind=S.pos-framing.at-ts;aimX=tx;aim=th;
+      const portrait=Math.max(1,1.27/camera.aspect);
+      zoom=Math.tan(camera.fov*Math.PI/360)/(Math.tan(fov*Math.PI/360)*portrait);
+    }else if(fixed){
       lat=fixed.lat;advance=fixed.pos-S.pos;height=fixed.height;
       if(JR_CITY&&Math.abs(fixed.pos-765)<23)height=Math.min(height,6.2);
       behind=clamp(S.pos-fixed.pos,4,Math.max(5,TRAIN_LEN-5));
@@ -476,7 +488,7 @@ const scenic=(()=>{
     const center=fr(S.pos+advance);
     camera.position.set(center.x+center.rx*lat,center.y+height,center.z+center.rz*lat);
     const target=fr(S.pos-behind);
-    camera.lookAt(target.x,target.y+aim,target.z);
+    camera.lookAt(target.x+target.rx*aimX,target.y+aim,target.z+target.rz*aimX);
     player.forEach((g,i)=>{
       const s=S.pos-(g.userData.center??(i+.5)*R3.LIVERY.len);
       g.visible=true;place(g,s,0,0);
@@ -490,7 +502,15 @@ const scenic=(()=>{
   // Position-based shots keep the landmark in frame at different tour speeds.
   // The normal cycle resumes outside each sequence. Numbers use the lens menu.
   const kanda=ROUTE.tokyoJR?[[565,693,1],[693,747,2,765,-30,elevAt(765)-1],[747,834,6],[834,941,1]]:[];
-  const takes=SHENAO?[[810,970,1],[1080,1210,1],[2200,2267,1],[2920,3090,2],
+  const trip=ROUTE.journey;
+  // On a scenic approach start the pan before reaching a landmark. Release
+  // the camera at its centre rather than trying to look through the rear wall.
+  const yilan=trip?.chain==='yilan';
+  const cameraLead=42;
+  const lineShots=yilan?yilanViews(trip.id).map(([at,side,,,view])=>view.lens?
+    [at-cameraLead,at+68,6]:side==='F'?
+    [at-105,at+100,1]:[at-clamp(Math.abs(view.x)*2.8,72,145),at+7,side==='L'?2:3,at,view.x,visElev(at)+view.h]):[];
+  const takes=yilan?lineShots:SHENAO?[[810,970,1],[1080,1210,1],[2200,2267,1],[2920,3090,2],
     [3750,3920,7],[4110,4225,2],[4420,4510,1],[4545,4600,2],[4600,4657,7],[4657,END,2]]:ROUTE.journey?
     [[END*.12,END*.17,1],[END*.4,END*.47,ROUTE.coast?3:7],[END*.75,END*.82,3]]:({
     enoden:[[425,530,1],[530,710,2],[710,842,7],[1380,1622,1],[1622,1680,7],[1680,1810,2],
@@ -520,12 +540,15 @@ const scenic=(()=>{
     const atStation=S.doors||S.v<4||STATIONS[S.next]?.pos-S.pos<130;
     const underground=inTunnel(S.pos);
     const station=STATIONS.reduce((a,b)=>Math.abs(a.pos-S.pos)<Math.abs(b.pos-S.pos)?a:b);
+    if(yilan&&mode===6&&anchor?.view?.lens&&S.pos>anchor.pos+TRAIN_LEN+20)angle(0);
     let shot=mode||rhythm(atStation,underground);
     const still=quiet();
     const approach=!S.doors&&((KY||KK)&&S.v>3||JP&&S.pos>=1850&&S.pos<1942||SHENAO&&S.pos>4545||PINGXI&&S.v>1);
-    const take=!shot&&!still&&!underground&&!hooks.replay&&(!atStation||approach)&&
+    const take=!shot&&!still&&!underground&&!hooks.replay&&(!atStation||approach||yilan&&S.v>1&&!S.doors)&&
       takes.find(([a,b])=>S.pos>=a&&S.pos<b);
     if(take)shot=take[2];
+    const framedSite=yilan&&shot===6&&(take?sites.find(site=>site.pos===take[0]+cameraLead):anchor);
+    const framing=framedSite?.view?.lens?framedSite.view:null;
     if(!shot&&!still){
       if(THSR&&isN700ST()&&elapsed<11)shot=4;
       else if(!atStation&&!underground){
@@ -539,7 +562,7 @@ const scenic=(()=>{
       for(const child of board.parent.children)child.visible=visible;
     });
     let zoom=1;
-    if(shot>=4)zoom=outside(camera,shot,station,underground);
+    if(shot>=4)zoom=outside(camera,shot,station,underground,framing);
     else if(player&&player[0].visible)player.forEach(g=>g.visible=false);
     if(take&&take.length>3&&camera.aspect<1){
       // A portrait screen otherwise frames mostly sky and the near parapet.
@@ -567,7 +590,7 @@ const scenic=(()=>{
     if(Math.abs(tilt)>.0001)camera.rotateX(tilt);
     const st=STATIONS[S.next];
     if(!st)return;
-    const text=shot===6&&anchor?.name?anchor.name:stName(STATIONS[S.next-1])+'　—　'+stName(st);
+    const text=framedSite?.name||(shot===6&&anchor?.name?anchor.name:stName(STATIONS[S.next-1])+'　—　'+stName(st));
     if($('filmTo').textContent!==text)$('filmTo').textContent=text;
     if(!hooks.replay&&$('filmStation').value!==String(S.next-1))syncLeg();
   }

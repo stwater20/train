@@ -82,12 +82,32 @@ function roundedCabShell(T,width,height,depth,sweep,series){
         if(rad<1.29)z+=.025*(1-rad*.47)+.020*Math.exp(-((rad-.83)**2)*23);
       }
     }
+    // Match the shoulder of the extruded car at both ends. The 58 mm
+    // bevel adds to the quadratic roll (440 mm across by 310 mm high).
+    // Taper the blend out ahead of the joint to retain each cab's rake.
+    const drop=height*v;
+    if(!continuous&&drop<.57){
+      const shoulder=Math.max(0,1-drop/.232)**2;
+      const offset=drop+.06*(1-shoulder);
+      const radius=Math.min(1,Math.sqrt(offset/.37));
+      const widthAtY=width/2+.06-.5*(1-radius)**2;
+      const join=Math.max(0,1-Math.abs(z)/Math.min(.53,depth*.32));
+      const blend=join*join*(3-2*join)*Math.min(1,(.57-drop)/.2);
+      x+=(u*(width/2-.44)-x)*shoulder;
+      x+=(u*widthAtY-x)*blend;
+      y+=(height-.44+.06-offset-y)*Math.max(shoulder,blend);
+    }
     // 上下沿各延伸四排頂點，從側邊繞回車殼裡，保留正面燈具的 UV 比例。
     if(row<0||row>ny){
       const t=(row<0?-row:row-ny)/rim;
       const bend=Math.sin(t*Math.PI/2);
       z+=(-.25-z)*t;
-      if(row<0){
+      if(row<0&&!continuous){
+        // The roof strip starts at the brow and terminates under the roof
+        // skin. Do not flare the outer corners through the shoulder.
+        y+=(height-.44+.06-y)*(2*t-t*t)-.035*t**6;
+        x+=(u*(width/2-.44)-x)*t;
+      }else if(row<0){
         y+=.065*bend-.04*t*t;
         x+=u*.07*t;
       }else{
@@ -182,7 +202,7 @@ function emu800Cab({T,tex,emuLights,windows},width,height,depth,display,tail){
       const sideY=y=>(.232+(height-.656)*y/160)*640/height;
       rect(gradient(sideY(0),sideY(154),'#829198','#d3dcdf','#b3bfc1','#cbd1d0','#969896','#afb4b5','#797e82'),0,0,512,640);
       path('M8 0H504C486 305 415 486 256 486S26 305 8 0','#ffcb1b');
-      rect('#ffcb1b',0,sideY(5),512,sideY(11)-sideY(5));
+      rect('#f3c33f',0,sideY(5),512,sideY(11)-sideY(5));
       path('M8 0H504C471 280 404 428 256 428S41 280 8 0',gradient(0,430,'#27569f','#124497','#10408e','#1e52aa'));
       // Two different stripes reach the cab. Only the roof stripe bends
       // around the face. The waist stripes end at the cab side window.
@@ -1289,6 +1309,8 @@ function buildPictureTrain(options,stock,livery,destination){
       for(const [v,c] of [[0,'#1b273433'],[.12,'#94b7d420'],[.27,'#8699a100'],[.63,'#eefcff05'],[.86,'#ffecd628'],[1,'#3e515b12']])glint.addColorStop(v,c);
       box(glint,0,0,384,384);
     }
+    // Project the side's 160-unit stripe boundaries to the 384-unit cab.
+    const joinY=y=>(.232+(h-.216)*y/160)*384/(h+.44);
     x.lineCap='round';x.lineJoin='round';
     if(chu){
       box(vertical(0,125,'#adaea3','#f5e6cb','#f2e4c8','#e5d6bb'),0,0,384,384);
@@ -1346,9 +1368,9 @@ function buildPictureTrain(options,stock,livery,destination){
       vertical(0,384,'#c6d2da','#f7f7f0','#faf8f1','#edece5','#c4c9c9'),0,0,384,384);
     if(push){
       box(vertical(0,69,'#53433277','#805c3a2e','#68544a00'),0,0,384,69);
-      line('M0 101Q13 196 97 223L192 227L287 223Q371 196 384 101V219L192 309L0 219Z',colour);
-      line('M-2 231L192 320L386 231','#b61c30',7);
-      line('M-2 304H12M372 304H386','#af2334',5);
+      line(`M0 ${joinY(39)}Q13 196 97 223L192 227L287 223Q371 196 384 ${joinY(39)}V${joinY(99)}L192 309L0 ${joinY(99)}Z`,colour);
+      line(`M0 ${joinY(106)}L192 320L384 ${joinY(106)}`,'#b61c30',7);
+      line(`M-2 ${joinY(142.5)}H12M372 ${joinY(142.5)}H386`,'#af2334',6);
       line('M59 238Q192 184 325 238V293L192 349L59 293Z','#34241f50',1.8);
       box(ink,160,47,64,29,14);
       both(()=>{
@@ -1410,7 +1432,7 @@ function buildPictureTrain(options,stock,livery,destination){
         panel('M0 290L59 292');
       });
       box('#505862',161,171,62,24,7);box('#ebece8',164,174,56,18,5);label(tail?'1011':'1012',ink,192,190,48,18);
-      line('M0 221Q65 279 192 279T384 221',colour,16);
+      line(`M0 ${joinY(93)}Q65 271 192 271T384 ${joinY(93)}V${joinY(107)}Q319 287 192 287T0 ${joinY(107)}Z`,colour);
       panel('M192 219Q59 219 59 270V288Q59 366 144 366H240Q325 366 325 288V270Q325 219 192 219ZM192 219V345L180 351V366');
     }else{
       // EMU3000: high-mounted twin lights and one swept wiper.
@@ -2178,8 +2200,10 @@ function buildPictureTrain(options,stock,livery,destination){
       // Rubber drip edge, aluminium roof gutter and folded lower sill.
       if(!mountain&&!light){
         const span=slabLength-.26;
-        part('#343f48',d*(a+.058),roof-.245,slabZ,.034,.039,span);
-        part('#abb2b3',d*(a+.063),roof-.214,slabZ,.042,.027,span);
+        const lap=inset&&(smile||intercity)?.104:0;
+        const gutter=slabZ+face*lap/2;
+        part('#343f48',d*(a+.058),roof-.245,gutter,.034,.039,span+lap);
+        part('#abb2b3',d*(a+.063),roof-.214,gutter,.042,.027,span+lap);
         part('#68747c',d*(a+.043),bottom+.018,slabZ,.063,.047,span);
       }
       sides.receiveShadow=true;
