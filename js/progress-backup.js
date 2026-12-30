@@ -11,7 +11,7 @@ for(const id of ['beimen','dulishan','jiaoliping','fenqihu','shizilu','erwanping
   tripFleet.set('trip-'+id,TRAINS.alishan.map(t=>t.key));
 for(const id of ['shenao','neiwan','jiji'])tripFleet.set('trip-'+id,['dr1000']);
 for(const id of intercityTrips)tripFleet.set('trip-'+id,intercityFleet.map(t=>t.key));
-for(const id of ['liujia','chengzhui','shalun','yilanHills','yilanCoast','yilanPlain','yilanLuodong','yilanSuao','northNanao'])tripFleet.set('trip-'+id,['emu800']);
+for(const id of ['liujia','chengzhui','shalun','yilanHills','yilanCoast','yilanPlain','yilanLuodong','yilanSuao','northNanao','northHeping'])tripFleet.set('trip-'+id,['emu800']);
 function validTrain(route,train){
   // The Pingxi template switches to an EMU on electrified journeys.
   if(route==='pingxi')return train==='dr1000';

@@ -8,6 +8,7 @@ const northRivers=[[2019,2063],[4317,4509],[10156,10344],[11142,11366],[17688,17
 
 function northRiver(api){
   const {T,scene,tex,ribbon,tree,shrub}=api;
+  const heping=ROUTE.journey.id==='northHeping';
   const {lot,flush}=touristLots(api);
   const sides=[-1,1],zinc=0x94a2a3,shadow=0x566262;
   const paint=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide});
@@ -33,7 +34,7 @@ function northRiver(api){
       const r=(right-left)*.5,c=(left+right)*.5;
       ribbon(a,b,3,[[left,-.034],[right,-.034],[right,-.5],[left,-.5]],concrete,{closed:true,cast:true});
       ribbon(a,b,3,[[c-r*.86,-.49],[c+r*.86,-.49],[c+r*.66,-1.72],[c-r*.66,-1.72]],beam,{closed:true,caps:true});
-      const spans=Math.round((b-a)/(x===9.4?24:31));
+      const spans=Math.round((b-a)/(x===9.4?24:heping?32:31));
       for(let j=0;j<=spans;j++){
         const s=a+(b-a)*j/spans,f=lot(s,0),bottom=datum-fr(s).y-1.31;
         f(0,c,-2.29,2.66,2*r-.72,1.02,0xa5a297);
@@ -56,10 +57,11 @@ function northRiver(api){
       const x=d<0?-3.96:spur?12.92:west;
       ribbon(a,b,4,[[x,-.5],[x,.29],[x-d*.25,.29],[x-d*.25,.09],[x-d*1.12,.09],[x-d*1.12,-.04]],concrete);
       ribbon(a,b,4,[[x,-.4],[x+d*.116,-.4],[x+d*.116,-.57],[x-d*.32,-.57]],beam);
-      for(const y of [.64,1.16])ribbon(a,b,4,[[x,y],[x,y+.075],[x-d*.09,y+.075]],metal);
+      const rail=heping?.142:.075;
+      for(const y of [.64,1.16])ribbon(a,b,4,[[x,y],[x,y+rail],[x-d*rail,y+rail]],heping?concrete:metal);
       for(let s=a+.34;s<b;s+=2.55){
         const f=lot(s,0);
-        f(0,x-.05*d,.739,.105,.105,.93,0x6a787a);
+        f(0,x-.05*d,.739,heping?.18:.105,heping?.16:.105,.93,heping?0xaaa698:0x6a787a);
         f(0,x-.09*d,.319,.24,.18,.055,zinc);
         f(0,x+.031*d,-.16,.33,.081,.25,0x717b78);
         if((s-a)%10.2<1)f(.03,x-d*.082,1.05,.16,.12,.23,0xe4b358);
@@ -71,27 +73,37 @@ function northRiver(api){
   }
 
   function river(a,b,i){
-    const length=b-a,mid=(a+b)*.5,big=length>100,park=i===2,spur=i===1||i===3;
-    const datum=fr(mid).y-[5.8,9.4,10.1,9.7,6.7,5.8][i];
-    railway(a,b,datum,spur,['聖湖溪橋','白米溪橋','東澳北溪橋','東澳南溪橋','武雲橋','南澳橋'][i]);
+    const length=b-a,mid=(a+b)*.5,big=length>100,park=!heping&&i===2,spur=!heping&&(i===1||i===3);
+    const estuary=heping&&i===2;
+    const datum=fr(mid).y-(heping?[11.1,10.4,11.8]:[5.8,9.4,10.1,9.7,6.7,5.8])[i];
+    railway(a,b,datum,spur,(heping?['南澳北溪橋','南澳南溪橋','新和平溪橋']:['聖湖溪橋','白米溪橋','東澳北溪橋','東澳南溪橋','武雲橋','南澳橋'])[i]);
     // Work in fractions of the available gap. An asymmetric channel at
     // Dong'ao leaves room for the spring and grassy floodplain to its north.
     function banks(x){
+      // At Heping a narrow braided channel meanders towards the sea
+      // between broad, pale shingle bars. Keep the outlet at water level.
+      if(estuary){
+        const z=a+length*.551+28*Math.sin(x*.018)-.24*x;
+        const half=65+19*Math.cos(x*.029)+56*smooth(100,222,-x);
+        return [z-half,z+half];
+      }
       const phase=i*1.82+x*.042;
       const axis=a+length*((park?.677:.5)+.055*Math.sin(phase)+.046*Math.tanh(x/59));
       const width=length*((big?.078:.116)+.021*Math.sin(phase*1.6)+.008*Math.cos(x*.23));
       return [axis-width,axis+width];
     }
     const pos=[],uv=[],color=[],idx=[],tone=new T.Color(),xs=[];
-    for(let x=-230;x<=230;x+=5){
+    for(let x=-230;x<=(estuary?280:230);x+=5){
       xs.push(x);
       const [l,r]=banks(x),z=(l+r)/2,w=r-l;
       const delta=Math.min(19,length*.091,(b-r)*.56);
       const dark=.48+.52*smooth(spur?9:6,spur?14:11,Math.abs(x-(spur?4:2)));
       const side=park&&x>10&&x<125;
-      const bar=big?.46*Math.sin(x*.046+i)+.079*Math.sin(x*.31):-.92;
+      const bar=estuary?.36*Math.cos(x*.037)+.11*Math.sin(x*.23)-1.18*smooth(155,218,-x):big?.46*Math.sin(x*.046+i)+.079*Math.sin(x*.31):-.92;
       const terrace=l-delta,berm=a+delta*1.27;
-      const grass=side?.73:.41+.26*Math.sin(.071*x+2*i)+.15*Math.cos(.139*x+.14);
+      const shoal=estuary?z+w*.11*Math.sin(x*.056):z;
+      const braid=estuary?w*(.54+.38*Math.cos(x*.065)):w;
+      const grass=estuary?.29+.17*Math.sin(x*.024):side?.73:.41+.26*Math.sin(.071*x+2*i)+.15*Math.cos(.139*x+.14);
       const tongue=berm+(terrace-berm)*grass;
       const rows=[
         [a,fr(a).y-.1,0x788e47],[a+delta*.24,fr(a).y-.15,0x91a859],
@@ -101,8 +113,8 @@ function northRiver(api){
         [terrace,datum+1.81,side?0x86aa51:0xbcb9a7],[l-delta*.37,datum+.86,0xb0aa97],
         [l-delta*.109,datum+.26,0x86877e],
         [l,datum-.04,0x797e74],[l+.09*w,datum-.72,0x534f3d],
-        [z-.13*w,datum+bar*.79,0x968b76],[z+.04*w,datum+bar,0xc4beaf],
-        [z+.17*w,datum+bar*.53,0xc8bca3],[r-.13*w,datum-.56,0x5f6452],
+        [shoal-.13*braid,datum+bar*.79,0x968b76],[shoal+.04*braid,datum+bar,0xc4beaf],
+        [shoal+.17*braid,datum+bar*.53,0xc8bca3],[r-.13*w,datum-.56,0x5f6452],
         [r,datum-.04,0x747e6d],[r+delta*.105,datum+.27,0x8c8d81],[r+delta*.31,datum+.71,0xbeb6a4],
         [r+delta*.63,datum+1.54,0xbab9ac],
         [r+delta*.63+(b-delta*1.63-r)*(1-grass),datum+1.78,0xb0ac8a],
@@ -111,8 +123,10 @@ function northRiver(api){
       ];
       for(const [j,[s,h,c]] of rows.entries()){
         const f=fr(s),k=pos.length/3,n=rows.length;
-        pos.push(f.x+x*f.rx,h,f.z+x*f.rz);
-        tone.setHex(c).multiplyScalar(dark*(.82+.33*rnd(a+k)));
+        const elevation=estuary?h-(h-datum+1.3)*smooth(201,227,-x)*smooth(a,a+36,s)*(1-smooth(b-36,b,s)):h;
+        pos.push(f.x+x*f.rx,elevation,f.z+x*f.rz);
+        const surface=heping?.62+.24*rnd(a+k)+.13*Math.sin(x*.083+s*.047):.82+.33*rnd(a+k);
+        tone.setHex(c).multiplyScalar(dark*surface);
         color.push(tone.r,tone.g,tone.b);uv.push(x*.17,s*.17);
         if(k>=n&&j)idx.push(k-n-1,k-1,k-n,k-n,k-1,k);
       }
@@ -121,7 +135,8 @@ function northRiver(api){
     for(const [key,data,size] of [['position',pos,3],['color',color,3],['uv',uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(data,size));
     g.setIndex(idx);g.computeVertexNormals();
     const mesh=new T.Mesh(g,bed);mesh.receiveShadow=true;scene.add(mesh);R3x.yilanTiles.push([mesh,a,b]);
-    yilanStrip(api,mid-length*.31,mid+length*(park?.41:.31),6,(_,y)=>xs.map(x=>[x,datum-y,0]),water,.064);
+    yilanStrip(api,mid-length*.31,mid+length*(park?.41:.31),estuary?12:6,
+      (_,y)=>xs.map(x=>[x,datum-y-(estuary?.09*smooth(201,227,-x):0),0]),water,.064);
 
     // Rock size clusters at the waterline. Bias the small stones towards
     // the moving train so the close-up passenger view retains parallax.
@@ -129,9 +144,22 @@ function northRiver(api){
     for(let j=0;j<(big?318:108);j++){
       const k=j*43+a,x=(j%2?1:-1)*(4+181*rnd(k+7)**1.52);
       const d=rnd(k)>.5?1:-1,edge=banks(x)[d<0?0:1],q=rnd(k+6)**2;
-      const s=edge+d*q*length*.052,size=.36+1.36*rnd(k+8)**2;
+      const s=edge+d*q*(estuary?19:length*.052),size=.36+1.36*rnd(k+8)**2;
       lot(s,0)(0,x,datum-fr(s).y+q*1.19-.09,size*1.19,size*1.42,size*.78,
         stone[j%5],'rock',rnd(k+22)*.48,0,k);
+    }
+    if(heping){
+      // Long bars of rounded stone give scale to the floodplain, even
+      // where the main stream lies far beyond the window.
+      for(let j=0;j<(estuary?940:186);j++){
+        const k=a+23*j,x=(j%2?1:-1)*(6+140*rnd(k));
+        const side=rnd(k+5)>.52?1:0;
+        const z=banks(x)[side],end=side?b:a;
+        const s=z+(end-z)*(.2+.58*rnd(k+7));
+        const l=.56+1.53*rnd(k+43),h=datum-fr(s).y+1.69;
+        lot(s,x)(0,0,h,1.31*l,l,.63*l,stone[j%5],'rock',.47*rnd(k+31),0,k);
+        if(j%10===0)shrub(s+1,x,h,2.18*l,.91*l,k+59);
+      }
     }
     for(let j=0;j<(big?109:42);j++){
       const k=a+87*j,x=(j%2?1:-1)*(15+161*rnd(k+23));
@@ -164,7 +192,7 @@ function northRiver(api){
     for(let j=0;j<(big?85:24);j++){
       const k=j*29+a,x=(j%2?1:-1)*(14+114*rnd(k+7));
       const d=rnd(k)>.5?1:-1,edge=banks(x)[d<0?0:1],scale=rnd(k+1);
-      const s=edge+d*length*.055;
+      const s=edge+d*(estuary?19:length*.055);
       if(park&&d<0&&x>24&&x<92)continue;
       const size=.57+scale*1.38,h=datum+1.28-fr(s).y,f=lot(s,0);
       for(let n=0;n<3;n++){
@@ -172,6 +200,27 @@ function northRiver(api){
         f(.29*n,n*.87,h,q*1.62,q*2.13,q*.91,stone[(n+j)%5],'rock',.55*n,0,k);
       }
       if(j%3)shrub(s+d*1.73,x+1.92,h+.19,size,.5+.87*scale,k);
+    }
+    if(heping){
+      // Reeds and washed stones break up the long shingle bars left by
+      // the receding channels. Thin out growth near the active braid.
+      for(let j=0;j<(estuary?184:126);j++){
+        const k=j*23+a,x=(j%2?1:-1)*(10+175*rnd(k+37));
+        const d=rnd(k+4)>.44?1:-1,edge=banks(x)[d===1?1:0];
+        const bank=d<0?a+26:b-26,s=bank+(edge-bank)*(.07+.72*rnd(k+89));
+        const w=.76+2.9*rnd(k+47),h=datum+1.53-fr(s).y;
+        if(Math.abs(edge-s)<17)continue;
+        const f=lot(s,0);
+        if(j%4===1){
+          shrub(s,x,h,w*2.3,w*.85,k);
+          shrub(s+2,x-1,h,w*1.6,w*.62,k+4);
+          if(j%7===1)tree(s+3,x-1,h,w*1.2+3,k+6);
+        }
+        for(let n=0;n<4;n++){
+          const scale=w*(.42+.66*rnd(k+n));
+          f(w*(rnd(k+n+7)-.5),n*w-1.47*w,h-.09,scale*1.48,scale,scale*.79,stone[(j+n)%5],'rock',.25,0,k+n);
+        }
+      }
     }
     if(park)dongyue(a,b,datum);
   }
@@ -311,6 +360,12 @@ function northRiver(api){
     }
   }
 
+  if(heping){
+    hepingRivers.forEach(([a,b],i)=>river(a,b,i));
+    hepingRoads(api,{lot,paint,concrete,beam});
+    flush();
+    return;
+  }
   northRivers.forEach(([a,b],i)=>river(a,b,i));
   baimiBridge();
   viaduct(9470,10408,s=>(s-9884)*.373,s=>20.8-4.9*smooth(10055,10408,s),false);

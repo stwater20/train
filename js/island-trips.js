@@ -13,7 +13,7 @@ function islandRoute(base,id){
   const margin=({beimen:[21,6,70],dulishan:[52,68],jiaoliping:[27,67],fenqihu:[34,75],
     shizilu:[27,65],erwanping:[103],summit:[24,58],zhaoping:[63],shenmu:[61],
     sunrise:[28,55],mianyue:[17,23,61],shuishan:[63],liujia:[7,3,5,6],
-    shalun:[7,6],chengzhui:[13],shenao:[15,4],yilanWest:[18,14,12],yilanSuao:[2,24,60],northNanao:[32,25,36]})[id];
+    shalun:[7,6],chengzhui:[13],shenao:[15,4],yilanWest:[18,14,12],yilanSuao:[2,24,60],northNanao:[32,25,36],northHeping:[38,0,29]})[id];
   const stations=trip.stations.map(([name,en,km],i)=>({
     name,en,ja:name,pos:km-origin,leg:i?Math.ceil((km-trip.stations[i-1][2])*3.6/(lineMax*.88))+31+(margin?.[i-1]??0):0
   }));
@@ -117,6 +117,26 @@ function islandRoute(base,id){
         [10110,10645,65],[10950,11340,60],[11700,12360,70],[17040,18510,65],[18660,end,45]])
       limits.push({s,e,v});
     [310,280,280,245].forEach((n,i)=>stations[i].platformLength=n);
+  }
+  if(id==='northHeping'){
+    // Chord bearings from the same TRA graph as the northern leg. Spread
+    // the turn under the ridge over the length of the new Wuta bore.
+    curves.length=grades.length=limits.length=0;
+    for(const [s,e,deg] of [[785,1460,-31],[2030,2360,-29],[2380,2750,-14],
+      [2770,3380,-46],[3870,4250,-10],[4420,5080,26],[5530,6150,6],
+      [6500,7300,4],[10050,11400,11],[14600,15650,6],[15700,15920,2],
+      [17480,17820,5],[18010,18390,-6]]){
+      const ease=54;
+      curves.push({s,e,k:deg*Math.PI/180/(e-s-ease),ease});
+    }
+    for(const [s,e,g] of [[440,1440,-3],[1730,3230,-2],[4200,6200,5],
+        [6200,9200,3],[9200,15200,-5],[17100,19100,2],[19300,20300,2]])
+      grades.push({s,e,g});
+    for(const [s,e,v] of [[0,465,55],[780,1470,70],[2010,3400,65],
+        [3890,5060,75],[15800,16210,70],[20250,20700,65],[20700,end,45]])
+      limits.push({s,e,v});
+    [245,260,260,280].forEach((n,i)=>stations[i].platformLength=n);
+    Object.assign(stations[2],{plat:'I',trackSpacing:11.2});
   }
   if(id==='shenao'){
     // Successive changes of heading from the local TRA polyline, in degrees.

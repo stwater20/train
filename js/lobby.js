@@ -19,12 +19,13 @@ const LINES={
 // The Yilan rides share one route name. Keep them in travel order
 // even when they come from different sets of generated journey data.
 const tripCover=trip=>'/art/taiwan/'+trip.id+'.webp'+(trip.coverVersion?'?v='+trip.coverVersion:'');
-const yilanStages=ROUTE.journey?.chain==='yilan'?
-  ISLAND_DATA.filter(t=>t.chain==='yilan').sort((a,b)=>a.stations[0][2]-b.stations[0][2]):[];
+const routeStages=['yilan','north'].includes(ROUTE.journey?.chain)?
+  ISLAND_DATA.filter(t=>t.chain===ROUTE.journey.chain).sort((a,b)=>a.stations[0][2]-b.stations[0][2]):[];
 function tripHeader(trip){
+  if(trip.id==='northHeping')return ['TW','NL 02','NORTH LINK',ROUTE.name,L('漢本海岸','Hanben coast','漢本海岸')];
   if(trip.chain==='north')return ['TW','NL 01','NORTH LINK',ROUTE.name,L('東澳溪','Dong’ao River','東澳渓')];
-  const stage=yilanStages.indexOf(trip);
-  if(stage>=0)return ['TW','YL '+(stage+1)+'/'+yilanStages.length,'YILAN',ROUTE.name,
+  const stage=routeStages.indexOf(trip);
+  if(stage>=0)return ['TW','YL '+(stage+1)+'/'+routeStages.length,'YILAN',ROUTE.name,
     [L('基隆河','Keelung River','基隆河'),L('山城','Valley','山あい'),L('東北角','Coast','海岸'),L('蘭陽平原','Lanyang Plain','蘭陽平野'),L('蘭陽溪','Lanyang River','蘭陽渓'),L('冬山河','Dongshan River','冬山河')][stage]];
   const area={past:L('歷史想像','Historical','歴史再現')};
   return ['TW','R'+String(ISLAND_DATA.indexOf(trip)+1).padStart(2,'0'),'TAIWAN',ROUTE.name,
@@ -455,7 +456,7 @@ function optionsHTML(kind){
 function lineRowHTML(){
   return `<div class="platform line-row">
     <nav class="line-shelf" aria-label="${lobbyLabel.lines}">
-      ${yilanStages.map(t=>{
+      ${routeStages.map(t=>{
         const lang=LANG==='en'?1:0;
         const leg=t.stations[0][lang]+'–'+t.stations.at(-1)[lang];
         return `<a class="line-card" data-journey="${t.id}" href="${LANG_PATH[LANG]}${t.base}/?trip=${t.id}" aria-label="${LINE_NAME} · ${leg}" ${t===ROUTE.journey?'aria-current="page"':''}>
@@ -463,7 +464,7 @@ function lineRowHTML(){
       }).join('')}
       ${Object.entries(LINES).map(([key,[region,,,name]])=>{
         const stations=ROUTES[key].stations;
-        return `<a class="line-card" href="${lobbyURL(LANG,key)}" data-route="${key}" data-region="${region}" title="${stName(stations[0])} ${L('至','to','〜')} ${stName(stations.at(-1))}" ${!yilanStages.length&&key===ROUTE.key?'aria-current="page"':''}>
+        return `<a class="line-card" href="${lobbyURL(LANG,key)}" data-route="${key}" data-region="${region}" title="${stName(stations[0])} ${L('至','to','〜')} ${stName(stations.at(-1))}" ${!routeStages.length&&key===ROUTE.key?'aria-current="page"':''}>
           <img draggable="false" alt="" width="88" height="57" src="${cardPainting(key)}"><b>${name}</b></a>`;
       }).join('')}
     </nav>
@@ -486,7 +487,7 @@ function lineSearchKey(value){
     .replace(/[\u0300-\u036f\s’'・.‐‑–-]/g,'');
 }
 const tripLabel=()=>{
-  const n=typeof ISLAND_DATA==='undefined'?28:ISLAND_DATA.length;
+  const n=typeof ISLAND_DATA==='undefined'?29:ISLAND_DATA.length;
   return L('台灣鐵道旅行・全 '+n+' 段','Taiwan rail trips · '+n+' sections','台湾の鉄道旅・全'+n+'区間');
 };
 function linePickerHTML(){

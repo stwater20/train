@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');
     const visit=path=>page.goto(base+path,{waitUntil:'domcontentloaded'});
     await visit('/alishan/?trip=beimen');
     const trips=await page.evaluate(()=>ISLAND_DATA);
-    assert.equal(trips.length,28);
+    assert.equal(trips.length,29);
     assert.equal(new Set(trips.map(t=>t.id)).size,trips.length);
     let total=0;
     for(const trip of trips){
@@ -36,7 +36,7 @@ const assert=require('node:assert/strict');
           }
           check(ROUTE.desc.split(' · ')[0]===(END/1000).toFixed(2)+' km','cab distance for '+trip.id);
           if(trip.chain==='yilan'||trip.chain==='north'){
-            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0,yilanSuao:0,northNanao:7}[trip.id];
+            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0,yilanSuao:0,northNanao:7,northHeping:2}[trip.id];
             check(ROUTE.tunnels.length===count,'Yilan tunnels');
             check(ROUTE.double&&ROUTE.electric&&ROUTE.visElevate,'Yilan track profile');
             for(const [a,b] of ROUTE.tunnels){
@@ -54,6 +54,19 @@ const assert=require('node:assert/strict');
             check(!CROSSINGS.length&&loopLat(5040)===8.4,'Yongle tracks');
             check(loopLat(7000)>9&&loopLat(10500)===4.2,'parallel bores and double track');
             check(gradeAt(3420)>0&&gradeAt(9500)<0&&kAt(17820)>0,'North Link terrain');
+          }
+          if(trip.id==='northHeping'){
+            check(STATIONS.map(st=>st.pos).join(',')==='0,3700,16600,21000','Heping distances');
+            check(STATIONS.map(platformRight).join(',')==='false,false,true,false','Hanben island');
+            check(CROSSINGS.join(',')==='382','Nan’ao crossing K19+282');
+            check(ROUTE.tunnels.map(([a,b])=>b-a).join(',')==='1634,10307','Wuta and Guanyin tunnel lengths');
+            for(const [a,b] of ROUTE.tunnels)for(let s=a;s<=b;s+=10)
+              check(loopLat(s)===LOOP_LAT,'double bore '+s);
+            const han=STATIONS[2];
+            for(let s=platformEntry(han);s<=platformEnd(han);s++)
+              check(loopLat(s)===han.trackSpacing&&!kAt(s),'Hanben platform clearance '+s);
+            check(hepingRivers.every(([a,b])=>a<b&&![a+1,b-1].some(railTunnel)),'clear bridge sites');
+            check(TOUR_POI[ROUTE.key].length===13,'Heping views');
           }
           if(trip.id==='yilanPlain'){
             check(STATIONS.map(st=>st.pos).join(',')==='0,2200,6300,11000,14700','plain distances');
@@ -125,6 +138,8 @@ const assert=require('node:assert/strict');
               check(S.phase==='end'&&Math.abs(S.pos-END)<1.5,tag+' ended '+S.phase+' at '+S.pos+'/'+END);
               check(S.log.length===STATIONS.length-1&&S.log.every((s,i)=>!s.miss&&s.name===STATIONS[i+1].name&&Math.abs(s.err)<=1.5&&Number.isFinite(s.late)),tag+' stops '+JSON.stringify(S.log));
               check(!S.spad&&!S.pens.spad,tag+' passed stop signal');
+              if(trip.id==='northHeping')
+                check(Math.abs(S.log.at(-1).late)<=5,tag+' pacing through consecutive Heping limits');
               runs.push({tag,time:Math.round(S.t),scheduled:STATIONS.at(-1).arr,late:S.log.map(s=>Math.round(s.late)),maxError:Math.max(...S.log.map(s=>Math.abs(s.err))).toFixed(2)});
             }
           }

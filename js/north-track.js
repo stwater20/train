@@ -1,7 +1,9 @@
 'use strict';
-// North-Link station throats. The opposing main is one road farther
-// west at Yongle; keep this offset shared by trains, wire and sleepers.
+// North-Link station throats. The opposing main clears one extra road at
+// Yongle and the central island at Hanben. Trains, wire and ties share it.
 function northPassing(s){
+  if(ROUTE.journey.id==='northHeping')
+    return (11.2-LOOP_LAT)*smooth(16072,16270,s)*(1-smooth(16672,16872,s));
   return 4.2*smooth(4515,4630,s)*(1-smooth(5300,5378,s));
 }
 
@@ -16,6 +18,7 @@ function northTrack(api){
   const {lot,flush}=touristLots(api);
   const gray=0x969f9e,steel=0x52636a,iron=0x353b3c,oxide=0x784e36;
   const half=ROUTE.gauge/2,paths=[],beds=new Map(),ties=[];
+  const heping=ROUTE.journey.id==='northHeping';
   const player=()=>0,other=loopLat;
   const ballast=M.trackBed||M.ballast;
   const uvCentre=Math.hypot(.9,.3)+1.9;
@@ -42,6 +45,8 @@ function northTrack(api){
     const sleeper=new T.BoxGeometry(),uv=sleeper.attributes.uv;
     // As on the running roads, only the top face carries both tie plates.
     for(let k=0;k<uv.count;k++)if(k<8||k>=12)uv.setY(k,.96+.04*uv.getY(k));
+    // The buried underside is never visible, even at the outer shoulder.
+    sleeper.setIndex([...sleeper.index.array].filter((v,i)=>i<18||i>=24));
     batch(sleeper,M.sleeperMat||new T.MeshLambertMaterial(),ties,365);
     flush();
   }
@@ -123,8 +128,53 @@ function northTrack(api){
     if(fall)turnout(b,-1,fall,axis,base);
     return axis;
   }
-  function ladder(base,n,side,a,b,step=44){
-    for(let i=0;i<n;i++)base=loop(a+i*step,b-i*step,side*4.48,step,step,base,false);
+  function ladder(base,n,side,a,b,step=44,wired=0){
+    for(let i=0;i<n;i++)base=loop(a+i*step,b-i*step,side*4.48,step,step,base,i<wired);
+  }
+  // Same maintenance sidings and clearances on both visits to Nan'ao.
+  function nanao(s){
+    // Clear the road crossing 382 m past the southbound stop mark.
+    loop(s-335,s+339,-11.2,112,149,player);
+    const west=loop(s-335,s+339,11.2,112,149,other);
+    ladder(west,2,1,s-223,s+163,54);
+  }
+  // The pointwork is fitted to the playable distance between each set of
+  // portals, platforms and bridges. Siding groups follow the station views
+  // and OpenStreetMap contributors' track layout. The industrial leads and
+  // the outlying cement works yard at Heping are condensed.
+  // https://blair-kate.blogspot.com/2011/09/blog-post_06.html
+  // https://jp-shitman.blogspot.com/2013/07/blog-post_25.html
+  // https://jp-shitman.blogspot.com/2013/07/blog-post_24.html
+  // https://www.openstreetmap.org/#map=16/24.2999/121.7544
+  function southernYards(){
+    nanao(0);
+    // Wuta's two refuge roads begin just clear of the double-track portal.
+    loop(3243,4034,-11.2,148,161,player);
+    loop(3250,3978,11.2,151,154,other);
+
+    // Hanben. Leave a working apron on the Pacific side, with three
+    // storage roads beyond the eastern reception track. The mountain-side
+    // fan follows the curvature of the opposing road around the island.
+    const coast=loop(15618,17334,-7.8,184,177,player);
+    const loading=loop(15867,17216,-5.4,94,104,coast,false);
+    ladder(loading,2,-1,16120,17078,60);
+    ladder(other,3,1,15891,17320,72,1);
+
+    // Paired crossovers on the north approach to Heping. Split the
+    // sleepers between the two parent tracks as each crossover joins.
+    for(const [a,from,to] of [[20262,player,other],[20348,other,player]]){
+      const len=69,b=a+len,path=s=>from(s)+(to(s)-from(s))*smooth(a,b,s);
+      route(a,b,path,s=>s<a+len/2?from(s):to(s));
+      turnout(a,1,len,path,from);
+      turnout(b,-1,len,path,to);
+    }
+    const east=loop(20463,21285,-11.2,126,137,player);
+    ladder(east,2,-1,20590,21148,49,1);
+    // The outer receiving line opens before the island loops. Its
+    // western ladder carries the long rows of cement wagons.
+    const west=loop(20447,21391,11.2,144,141,other);
+    const receiving=loop(20261,21532,4.48,100,99,west,true);
+    ladder(receiving,6,1,20371,21424,50,1);
   }
 
   // The Yilan pair leaves on the driver's left. The station itself uses
@@ -132,42 +182,53 @@ function northTrack(api){
   const branchEnd=1088,lastArm=1016; // continue both rails behind the wooded slope
   const exit=s=>-.000173*Math.max(0,s-294)**2;
   const outer=s=>exit(s)-11*smooth(-560,-336,s)+6.5*smooth(114,294,s);
-  const east=loop(-560,branchEnd,-11,224,0,player,true,outer);
-  const west=loop(-580,325,11,224,196,other);
-  ladder(east,3,-1,-364,117,72);
-  ladder(west,6,1,-350,315,47);
-  loop(294,branchEnd,-1,110,0,player,true,exit);
+  if(heping)southernYards();
+  else{
+    const east=loop(-560,branchEnd,-11,224,0,player,true,outer);
+    const west=loop(-580,325,11,224,196,other);
+    ladder(east,3,-1,-364,117,72);
+    ladder(west,6,1,-350,315,47);
+    loop(294,branchEnd,-1,110,0,player,true,exit);
 
-  // Yongle. On the east side a stopping train uses the side platform.
-  // The island in the west separates the northbound road from the yard.
-  const thru=()=>LOOP_LAT;
-  loop(4515,5378,-4.2,115,78,other,true,thru);
-  const westY=loop(4641,5297,11.2,170,70,other);
-  // The west industrial lead has a third deck over Baimi Creek.
-  const limestone=s=>s<4641?other(s):westY(s);
-  const rock=loop(3960,5226,5.2,118,58,limestone,false,s=>limestone(s)+
-    (5.2-.72*smooth(4641,4811,s))*smooth(3960,4078,s)*(1-smooth(5168,5226,s)));
-  ladder(rock,3,1,4784,5202,46);
-  // Dong'ao is bracketed by the short tunnel and the south river deck.
-  loop(10546,11135,-11.2,95,164,player);
-  const westD=loop(10546,11135,11.2,95,164,other);
-  // The separate bridge at Dong’ao South Creek carries the factory road.
-  const cement=s=>s>11135?other(s):westD(s);
-  const powder=loop(10622,11606,4.48,54,118,cement,false,s=>cement(s)+
-    (4.48+.72*smooth(10971,11135,s))*smooth(10622,10676,s)*(1-smooth(11488,11606,s)));
-  ladder(powder,2,1,10676,11005,49);
-  // The maintenance pair at Nan'ao is on the station-building side.
-  loop(18565,19283,-11.2,112,193,player);
-  const westN=loop(18565,19283,11.2,112,193,other);
-  ladder(westN,2,1,18677,19063,54);
+    // Yongle. On the east side a stopping train uses the side platform.
+    // The island in the west separates the northbound road from the yard.
+    const thru=()=>LOOP_LAT;
+    loop(4515,5378,-4.2,115,78,other,true,thru);
+    const westY=loop(4641,5297,11.2,170,70,other);
+    // The west industrial lead has a third deck over Baimi Creek.
+    const limestone=s=>s<4641?other(s):westY(s);
+    const rock=loop(3960,5226,5.2,118,58,limestone,false,s=>limestone(s)+
+      (5.2-.72*smooth(4641,4811,s))*smooth(3960,4078,s)*(1-smooth(5168,5226,s)));
+    ladder(rock,3,1,4784,5202,46);
+    // Dong'ao is bracketed by the short tunnel and the south river deck.
+    loop(10546,11135,-11.2,95,164,player);
+    const westD=loop(10546,11135,11.2,95,164,other);
+    // The separate bridge at Dong’ao South Creek carries the factory road.
+    const cement=s=>s>11135?other(s):westD(s);
+    const powder=loop(10622,11606,4.48,54,118,cement,false,s=>cement(s)+
+      (4.48+.72*smooth(10971,11135,s))*smooth(10622,10676,s)*(1-smooth(11488,11606,s)));
+    ladder(powder,2,1,10676,11005,49);
+    nanao(18900);
+  }
 
-  // Two rows of industrial wagons. Compare the open, tapered P35BH
+  // Rows of industrial wagons. Compare the open, tapered P35BH
   // bodies and the much taller, ribbed P35CH covered powder hoppers.
   // https://www.travel-taiwan-rail.idv.tw/Taiwan_trains/page/Freight.htm
   // https://art.archives.gov.tw/tw/art/382-10996.html
+  // Contact shade in the yards also reaches wagons outside the near
+  // shadow camera. Fade out over the shoulders of the ballast bed.
+  const shade=new T.MeshBasicMaterial({transparent:true,depthWrite:false,
+    map:api.tex(128,8,(ctx,w,h)=>{
+      const g=ctx.createLinearGradient(0,0,w,0);
+      for(const [u,a] of [[0,0],[.22,.29],[.5,.46],[.78,.29],[1,0]])
+        g.addColorStop(u,'rgba(18,21,26,'+a+')');
+      ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    })});
   function rake(start,x,n,covered){
     const deep=0x31383b,cream=0xe2e0d0,dark=0x242a2d,frame=0x54575a;
     const spacing=covered?12.12:10.98,w=spacing-1.34;
+    api.ribbon(start-spacing*.44,start+spacing*(n-.56),8,[[x-1.94,RT+.01],[x+1.94,RT+.01]],
+      shade,{u:1/3.88,v:0,receive:false});
     for(let i=0;i<n;i++){
       const s=start+spacing*i,f=lot(s,x),panel=covered?0xc9cdca:i%3?0x9b9d95:0x858884;
       // Axle positions are fixed in each bogie; the running diameter
@@ -224,9 +285,35 @@ function northTrack(api){
       }
     }
   }
+  function serviceWalk(a,b,x){
+    // Cable trough and inspection walk between the receiving roads.
+    const stone=0xaaa898;
+    for(let s=a;s<b;s+=3){
+      const f=lot(s,x);
+      f(0,0,.128,2.97,.93,.285,stone);
+      f(0,.53,.11,2.98,.21,.243,0x86847b);
+      if((s-a)%78)continue;
+      f(0,0,.34,.68,.58,.17,iron);
+      f(0,0,5.29,.146,.146,9.84,steel);
+      f(0,0,10.1,.18,2.39,.12,gray);
+      for(const d of [-1,1]){
+        f.bar([0,0,9.41],[0,d*.91,10.1],.069,steel);
+        f(0,d*.94,10.33,.82,.56,.25,steel,'box',d*.52);
+        f(0,d*1.01,10.2,.72,.45,.056,0xffe9bc,'arch',d*.52);
+      }
+    }
+  }
   const tin=0x717e7e;
-  rake(4863,28.56,12,false);
-  rake(10743,24.36,12,true);
+  if(heping){
+    serviceWalk(16170,16855,-3.9);
+    serviceWalk(20720,21160,35.56);
+    rake(16280,-17.68,9,false);
+    rake(20635,28.84,16,true);
+    rake(20846,42.28,14,false);
+  }else{
+    rake(4863,28.56,12,false);
+    rake(10743,24.36,12,true);
+  }
 
   // Cantilevers turn with the Yilan pair. In station yards the same
   // contact wires are slung from steel lattice portals on concrete poles.
@@ -280,7 +367,7 @@ function northTrack(api){
   }
   function support(s){
     const f=lot(s,0),wires=[0,other(s)],roads=wires.slice();
-    const split=s>530&&s<branchEnd;
+    const split=!heping&&s>530&&s<branchEnd;
     if(split&&s<lastArm-16)yilanArms(f,s);
     for(const p of paths){
       if(s<=p.a||s>=p.b||split&&(p.axis===outer||p.axis===exit))continue;
@@ -299,7 +386,9 @@ function northTrack(api){
     const n=Math.max(1,Math.round((b-a)/42));
     for(let i=0;i<=n;i++){
       const s=a+(b-a)*i/n;
-      if((s<-159||s>-119)&&(s<5080||s>5096))support(s);
+      // Clear the pedestrian spans without doubling the support spacing.
+      if(heping)support(Math.abs(s-3583)<9?3573:Math.abs(s-382)<8?370:s);
+      else if((s<-159||s>-119)&&(s<5080||s>5096))support(s);
     }
     // The same wire material draws the vertical droppers. They follow
     // each diverging road, not a straight line between two supports.
@@ -319,6 +408,6 @@ function northTrack(api){
     first=b+5;
   }
   daylight(first,PMAX-36);
-  yilanArms(lot(lastArm,0),lastArm);
+  if(!heping)yilanArms(lot(lastArm,0),lastArm);
   complete();
 }

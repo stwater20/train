@@ -24,7 +24,7 @@ const folder=process.argv[3];
         img.loading='eager';await img.decode();
         return [a.id,a.href,img.naturalWidth];
       })));
-      assert.equal(new Set(routes.map(r=>r[0])).size,28);
+      assert.equal(new Set(routes.map(r=>r[0])).size,29);
       assert.equal(await p.locator('#main a').count(),7);
       await fits('directory'+width);
       await snap('catalogue'+width);
@@ -35,7 +35,7 @@ const folder=process.argv[3];
       for(const [id,href,w] of routes){
         assert(w>=390);
         assert(href.startsWith(root)&&href.endsWith('?trip='+id));
-        if(lang&&!id.startsWith('yilan')&&!['beimen','mianyue','chishang','jiji','northNanao'].includes(id))continue;
+        if(lang&&!id.startsWith('yilan')&&!['beimen','mianyue','chishang','jiji','northNanao','northHeping'].includes(id))continue;
         await p.goto(href,{waitUntil:'domcontentloaded'});
         await p.waitForSelector('.pick-line');
         await fits(id);
@@ -51,10 +51,11 @@ const folder=process.argv[3];
         if(id==='yilanPlain')assert.equal(trip[4],root+'pingxi/?trip=yilanLuodong');
         if(id==='yilanLuodong')assert.equal(trip[4],root+'pingxi/?trip=yilanSuao');
         if(id==='yilanSuao')assert.equal(trip[4],root+'taiwan/');
-        if(id.startsWith('yilan')){
+        if(id.startsWith('yilan')||id.startsWith('north')){
           const shelf=p.locator('.line-shelf [data-journey]');
           assert.deepEqual(await shelf.evaluateAll(nodes=>nodes.map(a=>a.href)),
-            ['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','yilanSuao'].map(key=>root+'pingxi/?trip='+key));
+            (id.startsWith('north')?['northNanao','northHeping']:
+              ['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','yilanSuao']).map(key=>root+'pingxi/?trip='+key));
           assert.equal(await p.locator('.line-shelf [aria-current]').getAttribute('data-journey'),id);
           assert.equal(await p.locator('.line-shelf [aria-current]').count(),1);
           if(id==='yilanHills')await snap(id+width);

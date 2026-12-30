@@ -185,7 +185,11 @@ function tourDrive(){
       const slow=z.v/3.6-1.2,span=Math.min(st.pos,limitEnd(z))-Math.max(S.pos,z.s);
       if(slow>=even)break;
       if(span<=0)continue;
-      left-=span;time-=span/slow;even=pace();
+      left-=span;time-=span/slow;
+      // A slower section ahead cannot lower the required cruising speed.
+      // Close to back-to-back restrictions the reduced distance can fall
+      // inside the braking reserve and yield a spurious crawl, then a surge.
+      even=Math.max(even,pace());
     }
     vt=Math.min(vt,even);
   }

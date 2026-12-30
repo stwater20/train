@@ -11,12 +11,13 @@ function northStation(api,st,sign,pools){
   const {T,M,batch,tex,ribbon,tree,shrub,box}=api;
   const {lot,flush}=touristLots(api),pi=Math.PI;
   const yong=st.name==='永樂',dong=st.name==='東澳',last=st.name==='南澳';
-  const a=platformEntry(st),b=platformEnd(st),mid=yong?5088:dong?10776:18783;
+  const south=ROUTE.journey.id==='northHeping'&&!last,hanben=st.name==='漢本',wuta=st.name==='武塔';
+  const a=platformEntry(st),b=platformEnd(st),mid=yong?5088:dong?10776:st.pos-117;
   const ivory=0xeee8d9,milk=0xfbf7ed,ash=0xb8b4a9,gray=0x908b80,steel=0x536267;
   const ink=0x233339,glass=0x38565f,teal=0x507078,ruby=0xb74437,blue=0x254e7b;
   const gold=0xeaae3c,bulb=0xffefc8,sides=[-1,1];
   const paint=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide});
-  const cement=paint(0xaaa89f),roof=paint(yong?0xb9c0b4:dong?0xc9bf9e:0xb6a497);
+  const cement=paint(0xaaa89f),roof=paint(yong?0xb9c0b4:dong?0xc9bf9e:hanben?0x8a9b93:south?0xb6b3a2:0xb6a497);
   const floor=paint(0xe4e1d7),letters=[],pillars=[];
   floor.map=tex(256,256,(c,w,h)=>{
     c.fillStyle='#b1a99c';c.fillRect(0,0,w,h);
@@ -114,8 +115,8 @@ function northStation(api,st,sign,pools){
   function platform(side){
     const west=side===1,shore=yong&&!west;
     const start=a+(dong&&west?21:0),end=b+(dong&&west?21:0);
-    const left=west?(yong?10.12:5.92):shore?-8:-9.48;
-    const right=west?(yong?17.88:13.68):-1.72,x=(left+right)/2;
+    const left=hanben?1.72:west?(yong?10.12:5.92):shore?-8:-9.48;
+    const right=hanben?9.48:west?(yong?17.88:13.68):-1.72,x=(left+right)/2;
     ribbon(start,end,3,[[left+.19,-.1],[left+.19,PT-.22],[right-.19,PT-.22],[right-.19,-.1]],cement,{caps:true});
     ribbon(start,end,3,[[left,PT-.23],[left,PT],[right,PT],[right,PT-.23]],floor,{u:.25,v:.25,caps:true});
     for(const d of sides){
@@ -130,8 +131,14 @@ function northStation(api,st,sign,pools){
         box(q,edge-d*.095,PT/2,.24,PT-.19,.26,0x9e968a);
       }
     }
+    // Wuta's structures and lighting follow the covered footbridge.
+    if(wuta){
+      board(start+8,x);board(end-9,x);
+      board(mid-28,x);board(mid+28,x);
+      return;
+    }
     const pole=shore?x-.94:x,half=(right-left)/2-.12,roofZ=PT+(last?3.37:3.65);
-    const n=last?8:10,span=8.55;
+    const n=last?8:hanben?5:10,span=8.55;
     const lo=mid-n*span,hi=mid+n*span;
     function shelter(l,r){
       const peak=roofZ-.52;
@@ -159,7 +166,7 @@ function northStation(api,st,sign,pools){
       const q=mid+(span-.13)*k;
       if(Math.abs(k)<(yong?3:1))continue;
       const f=lot(q,0,PT),z=roofZ-PT;
-      const c=yong?0xd7cfb8:dong?0xc8b88a:0xaf9f90,shape=dong?'box':'round';
+      const c=south?(hanben?0xacc4bb:0xcfc8b8):yong?0xd7cfb8:dong?0xc8b88a:0xaf9f90,shape=dong||hanben?'box':'round';
       f(0,pole,1.46,.39,.39,2.93,c,shape);
       f(0,pole,.43,.49,.48,.86,yong?steel:dong?0x806547:0x807167,shape);
       if(yong){
@@ -188,13 +195,15 @@ function northStation(api,st,sign,pools){
     if(!yong)underpass(mid,x);
   }
   function signs(){
+    const i=STATIONS.indexOf(st);
+    const prev=STATIONS[i-1]?.name||'東澳',next=STATIONS[i+1]?.name|| (last?'武塔':'和仁');
     const small=tex(128,512,(c,w,h)=>{
       c.fillStyle='#244e78';c.fillRect(0,0,w,h);
       c.fillStyle='#f7efe2';c.textBaseline='middle';c.textAlign='center';c.font='900 97px system-ui';
       c.fillText(st.name[0],w/2,174,114);c.fillText(st.name[1],w/2,313,114);
       c.fillStyle='#efb642';c.fillRect(0,h-34,w,13);
     });
-    batch(new T.PlaneGeometry(.29,1.19),lit(small),pillars,340);
+    if(pillars.length)batch(new T.PlaneGeometry(.29,1.19),lit(small),pillars,340);
     for(const d of sides){
       const map=tex(768,320,c=>{
         c.drawImage(sign.map.image,0,0);
@@ -202,8 +211,8 @@ function northStation(api,st,sign,pools){
         c.fillStyle='#16704d';c.fillRect(0,205,768,35);
         c.fillStyle='#fffbe9';c.beginPath();c.moveTo(384+287*d,208);c.lineTo(384+357*d,222);c.lineTo(384+287*d,237);c.fill();
         c.fillStyle='#1e3634';c.font='bold 43px system-ui';c.textBaseline='middle';c.textAlign='center';
-        c.fillText(yong?'蘇澳新':dong?'永樂':'東澳',384-d*246,279);
-        c.fillText(yong?'東澳':dong?'南澳':'武塔',384+d*246,279);
+        c.fillText(prev,384-d*246,279);
+        c.fillText(next,384+d*246,279);
       });
       batch(new T.PlaneGeometry(3.11,1.3),lit(map),letters.filter(e=>Math.sign(e.ry)===d),350);
     }
@@ -527,9 +536,13 @@ function northStation(api,st,sign,pools){
       }
     }
   }
-  for(const d of sides)platform(d);
-  if(yong)yongle();else if(dong)dongao();else nanao();
-  plaza();
+  platform(-1);
+  if(!hanben)platform(1);
+  if(south)hepingStation(api,{lot,mid,a,b,pools,panel,lamp,benches,floor,st});
+  else{
+    if(yong)yongle();else if(dong)dongao();else nanao();
+    plaza();
+  }
   signs();
   flush();
 }

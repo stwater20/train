@@ -3,7 +3,7 @@
 // pair of single-track bores. The short Dong’ao tunnel takes both lines.
 // In the Su’ao group the offset is held across the short daylight gaps.
 function northBoreOffset(s){
-  if(s<2230||s>17129)return 0;
+  if(ROUTE.journey.id==='northHeping'||s<2230||s>17129)return 0;
   const zone=(a,b)=>smooth(a-102,a,s)*(1-smooth(b,b+110,s));
   return 5.4*(zone(2338,3719)+zone(5480,9501)+zone(11733,17019));
 }
@@ -43,12 +43,17 @@ function northGround(api){
   const {T,S0,S1,M,ribbon}=api;
   const gravel=M.ballast.clone();
   gravel.color=new T.Color(0x938f82);
-  const clear=[[S0,-26,46,145],[145,-10,34,240],[240,-8,20,320],
+  const clear=ROUTE.journey.id==='northHeping'?
+    [[S0,-19,29,288],[3270,-16,20,4030],[15600,-25,28,17350],[20250,-25,52,S1]]:
+    [[S0,-26,46,145],[145,-10,34,240],[240,-8,20,320],
     [4509,-11,47,5380],[10542,-15,33,11060],[11060,-11,19,11142],[18562,-19,29,19345]];
-  let start=S0;
-  for(const [a,b] of [...northRivers,[S1,S1]]){
-    yilanStrip(api,start,a,6,s=>[-226,-153,-87,-25,0,14,42,98,151,226].map(x=>[x,-.1,0]),M.grass,.23);
-    start=b;
+  if(ROUTE.journey.id==='northHeping')hepingGround(api);
+  else {
+    let start=S0;
+    for(const [a,b] of [...northRivers,[S1,S1]]){
+      yilanStrip(api,start,a,6,s=>[-226,-153,-87,-25,0,14,42,98,151,226].map(x=>[x,-.1,0]),M.grass,.23);
+      start=b;
+    }
   }
   for(const [s,l,r,e] of clear)ribbon(s,e,4,[[l,-.024],[r,-.024]],gravel,{u:.4,v:.4});
 }
@@ -57,7 +62,8 @@ function northLandscape(api){
   northTrack(api);
   northRiver(api);
   northTunnels(api);
-  northRelief(api);
+  if(ROUTE.journey.id==='northHeping')hepingLandscape(api);
+  else northRelief(api);
   northTowns(api);
 }
 
@@ -68,7 +74,8 @@ function northLandscape(api){
 function northTunnels(api){
   const {T,M,scene,tex,ribbon,tree,shrub}=api;
   const {lot,flush}=touristLots(api),pools=[];
-  const labels=['蘇澳一號','蘇澳二號','蘇澳三號','蘇澳四號','永春','東澳','南澳'];
+  const heping=ROUTE.journey.id==='northHeping';
+  const labels=heping?['新武塔','新觀音']:['蘇澳一號','蘇澳二號','蘇澳三號','蘇澳四號','永春','東澳','南澳'];
   const rock=R3x.valleyArt.islandRidge;
   const metal=0x4a5152,old=0x847d70,coping=0xb3aea1,iron=0x323838;
   const paint=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide});
@@ -93,9 +100,11 @@ function northTunnels(api){
     for(let k=0;k<120;k++){
       c.fillStyle='#1025221a';c.fillRect(k%2?0:w,h*rnd(k+67),(k%2?1:-1)*(24+110*rnd(k)),.6+5*rnd(k-3));
     }
-    for(const [x,y] of [[76,128],[436,384]]){
+    for(const [x,y] of (heping?[[65,384],[447,128]]:[[76,128],[436,384]])){
       const g=c.createRadialGradient(x,y,2,x,y,142);
-      g.addColorStop(0,'#fff7d5d9');g.addColorStop(.39,'#f3d69553');g.addColorStop(1,'#d5914a00');
+      if(heping){
+        g.addColorStop(0,'#ffffefdf');g.addColorStop(.25,'#e6f4ff69');g.addColorStop(1,'#9cb7e400');
+      }else{g.addColorStop(0,'#fff7d5d9');g.addColorStop(.39,'#f3d69553');g.addColorStop(1,'#d5914a00');}
       c.fillStyle=g;c.fillRect(0,0,w,h);
     }
   },true);
@@ -112,22 +121,249 @@ function northTunnels(api){
     plate.position.copy(f.point(-dir*.29,x,h));plate.lookAt(f.point(-dir*2,x,h));
     scene.add(plate);R3x.yilanTiles.push([plate,f.at,f.at]);
   }
+  // Reference views of the weathered shoulders, inset name and equipment
+  // at either end. Only the north face carries the five safety panels.
+  // https://commons.wikimedia.org/wiki/File:Xinguanyin-tunnel.jpg
+  // https://commons.wikimedia.org/wiki/File:新觀音隧道南口.jpg
+  function section(start,end,pos,uv,index,material,cast=false){
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);
+    if(!material.isMeshBasicMaterial)g.computeVertexNormals();
+    const mesh=new T.Mesh(g,material);
+    mesh.receiveShadow=true;mesh.castShadow=cast;
+    scene.add(mesh);R3x.yilanTiles.push([mesh,start,end]);
+  }
+  function portalCrest(number,dir,x){
+    return (number&&dir===1?12.67:11.43)-.48*Math.max(0,Math.abs(x)-3.84);
+  }
+  function doublePortal(f,c,r,profile,dir,number){
+    const high=number===1&&dir===1;
+    const margin=9.14,top=portalCrest(number,dir,0);
+    const skin=tex(768,512,(g,w,h)=>{
+      const tone=g.createLinearGradient(0,0,0,h);
+      for(const [p,v] of [[0,'#696f69'],[.25,'#aaa9a1'],[.56,'#bcbbb1'],[1,'#84877b']])tone.addColorStop(p,v);
+      g.fillStyle=tone;g.fillRect(0,0,w,h);
+      for(let i=0;i<4400;i++){
+        const x=rnd(3*i)*w,y=rnd(i-8)*h;
+        g.fillStyle=i%3?'#2f383616':'#f7f7e71c';
+        g.fillRect(x,y,rnd(i+77)*9+1,2+rnd(i+51)**5*58);
+      }
+      g.fillStyle='#282d2b36';
+      for(let i=0;i<8;i++)g.fillRect(0,55+i*64,w,2);
+      // Mineral streaks below the crest, strongest at the wet shoulders.
+      for(let i=0;i<740;i++){
+        const x=w*rnd(i-18),u=x/w*2-1;
+        const y=(1-portalCrest(number,dir,u*margin)/top)*h;
+        g.fillStyle=i%4?'#262d2642':'#eeeacf44';
+        g.fillRect(x,y,1+5*rnd(i+121),rnd(i*8)**4*(68+230*Math.abs(u)));
+      }
+      for(let i=0;i<14;i++)g.fillRect(15+i*57,0,1,h);
+      g.fillStyle='#454d52';g.fillRect(241,high?94:46,286,38);
+      g.fillStyle='#efd491';g.textAlign='center';g.textBaseline='middle';g.font='bold 21px serif';
+      [...labels[number]+'隧道'].forEach((ch,i)=>g.fillText(ch,276+i*54,high?114:66));
+      if(!high)return;
+      g.font='bold 45px sans-serif';
+      [...'安全✚第一'].forEach((ch,i)=>{
+        const x=w*.5+(i-2)*53;
+        g.fillStyle='#303732';g.fillRect(x-25,24,51,51);
+        g.fillStyle='#faf7e7';g.fillRect(x-24,22,49,49);
+        g.fillStyle=i===2?'#2f684b':'#843e31';g.fillText(ch,x,49);
+      });
+    });
+    const pos=[],uv=[],ix=[];
+    function strip(x,lo,hi,connect){
+      const n=pos.length/3;
+      for(const y of [lo,hi]){
+        pos.push(...f.point(-dir*.22,c+x,y).toArray());
+        uv.push(.5+dir*x/(2*margin),y/top);
+      }
+      if(connect)ix.push(n-2,n-1,n,n,n-1,n+1);
+    }
+    const crest=x=>portalCrest(number,dir,x);
+    strip(-margin,-.17,crest(-margin));
+    strip(-r,-.17,crest(-r),true);
+    for(let i=1;i<profile.length-1;i++){
+      const [x,y]=profile[i];
+      strip(x-c,y,crest(x-c),i>1);
+      const [u,v]=profile[i-1];
+      f.bar([-.23*dir,x,y+.15],[-.23*dir,u,v+.15],.37,0xbebeb6,'box',.43);
+    }
+    strip(r,-.17,crest(r));
+    strip(margin,-.17,crest(margin),true);
+    for(const d of [-1,1]){
+      const k=pos.length/3;
+      for(const [q,w,h] of [[-.18,margin-.1,-.17],[-.18,margin-.1,crest(margin)],
+        [-6.44,margin+2.08,-.17],[-6.44,margin+2.08,.31]]){
+        pos.push(...f.point(dir*q,c+d*w,h).toArray());
+        uv.push(.5+dir*d*(w-3)/(2*margin),Math.max(0,h/top));
+      }
+      ix.push(k,k+1,k+2,k+2,k+1,k+3);
+    }
+    section(f.at,f.at,pos,uv,ix,new T.MeshLambertMaterial({map:skin,side:T.DoubleSide}));
+    for(const d of [-1,1]){
+      const x=c+d*r;
+      f(.4*dir,x+d*1.81,3.92,1.14,3.63,8.06,old);
+      f(-.23*dir,x+d*.12,2.08,.4,.28,4.27,0xbebeb6);
+      f(-2.18*dir,x+d*.84,.88,1.92,1.01,1.82,0xb8bbb0);
+      f(-2.18*dir,x+d*.84,1.83,2.03,1.13,.14,metal);
+      for(const a of [-.58,0,.58])f((-2.18+a)*dir,x+d*.31,1.17,.21,.034,.52,iron);
+      f.bar([-.38*dir,c+d*3.94,7.32],[-.45*dir,x+d*.12,7.97],.06,metal);
+      for(let i=0;i<4;i++)f(-.45*dir,x+d*.12,7.83+.08*i,.14,.15,.054,metal);
+      if(high)f(-.41*dir,c+d*2.58,12.44,.36,.29,.29,metal);
+      f.bar([-.18*dir,c+d*(margin-.09),crest(margin)],[-6.44*dir,c+d*(margin+2.08),.31],.42,old,'box',.36);
+      for(let j=0;j<5;j++){
+        shrub(f.at-dir*j*.84,x+d*(5.4+j*.39),0,2.46,8.12-j*.76,14*j+f.at);
+        shrub(f.at+dir*(1+j*.51),x+d*(3.97+j),2,3.1,10.64,44*j+f.at);
+        shrub(f.at-dir*(4.9+j*.64),x+d*(3.02+j*.33),0,1.32,1.65+1.36*rnd(j+f.at),j+f.at);
+        const shoulder=4.45+j*1.21;
+        shrub(f.at-dir*.21,c+d*shoulder,crest(shoulder)-1.33*rnd(j+f.at),1.46,2.21,37*j+f.at);
+      }
+      // Short drainage apron. The Wuta north lip meets the river bridge.
+      if(number||dir<0){
+        f(-5.1*dir,x+d*.81,.027,10.2,3.97,.12,0x8f9084);
+        for(let j=0;j<11;j++){
+          f(-dir*(j+.5),x-d*.47,.32,.981,.78,.49,0xb4b3a9);
+          f(-dir*(j+.5),x-d*.01,.27,.991,.089,.39,metal);
+        }
+      }
+    }
+  }
+  // The two ventilation adits distinguish Xin Guanyin from the shorter
+  // Wuta bore. Their chainages, the lamp pitch and the service bays are
+  // scenic approximations. Distances on the plates use this route's 18.9
+  // km origin at Nan’ao, never the start of the tunnel.
+  // https://www.rb.gov.tw/public/files/artsinfo/1526565319-0.pdf#page=15
+  function gallery(a,b,c,r,profile,length,long,period){
+    const recesses=[];
+    for(let q=Math.ceil((a+24)/period)*period;q<b-24;q+=period*(long?6:5)){
+      const vent=long&&(recesses.length===12||recesses.length===26);
+      const d=vent||recesses.length%2===0?-1:1;
+      const x=c+d*r,f=lot(q,0),reach=vent?4.8:1.32,back=x+d*(reach-.12);
+      recesses.push({q,d,reach,w:vent?3.7:1.48});
+      // Recesses open behind the raised cable trough. Keep the grille
+      // and the relay cabinet entirely beyond the clear bore.
+      if(vent){
+        f(0,back,2.3,6.72,.12,2.85,0x10191c);
+        for(let i=-7;i<=7;i++)f(0,back-d*.13,2.37+i*.17,6.61,.25,.077,metal,'box',d*.42);
+        for(let k=-2;k<=2;k++)f(k*1.64,back-d*.21,2.35,.13,.19,2.91,old);
+        for(const j of [-1,1]){
+          f(j*3.51,x+d*.22,2.3,.17,.28,2.91,coping);
+          for(let m=0;m<5;m++)f(j*3.51,x+d*.07,1.11+m*.36,.15,.04,.16,0xdba437);
+        }
+      }else{
+        f(0,back-d*.24,1.67,1.21,.55,1.69,0x979c93);
+        for(const j of [-1,1]){
+          f(j*.292,back-d*.54,1.69,.54,.063,1.59,0xb4b8ac);
+          f(j*.097,back-d*.58,1.65,.056,.066,.22,iron);
+        }
+        f(.91,x+d*.43,1.92,.46,.28,.87,0x903e32);
+      }
+      for(const k of [-1,1])f(k*.38,x+d*.36,3.65,.044,.047,.48,iron);
+      f(0,x+d*.36,3.48,1.22,.24,.11,metal);
+      f(0,x+d*.36,3.38,1.11,.16,.14,0xfff3cb,'light');
+    }
+    // Continuous lining and real returns at the recesses. Each section
+    // shares one mesh and preserves the lamp phase across culling seams.
+    for(let start=a;start<b;start+=448){
+      const end=Math.min(b,start+448),pos=[],uv=[],idx=[],chain=[start,end];
+      const bays=recesses.filter(t=>t.q+t.w>=start&&t.q-t.w<=end);
+      for(let s=start+4;s<end;s+=4)chain.push(s);
+      for(const {q,w} of bays)for(const k of [w,w-.18])for(const s of [q-k,q+k])
+        if(s>start&&s<end)chain.push(s);
+      chain.sort((u,v)=>u-v);
+      for(const s of chain){
+        const f=fr(s),n=pos.length/3,bay=bays.find(t=>Math.abs(t.q-s)<t.w);
+        const wall=d=>{
+          const x=c+r*d,offset=bay?.d===d?bay.reach*Math.min(1,(bay.w-Math.abs(s-bay.q))/.18):0;
+          return [[x,-.18],[x,.84],[x+d*offset,.84],[x+d*offset,3.85],[x,3.85]];
+        };
+        const row=[...wall(-1),...profile.slice(1,-1),...wall(1).reverse()];
+        const width=row.length,foot=(profile[1][1]-profile[0][1])/length;
+        for(let i=0;i<width;i++){
+          const [x,y]=row[i],k=n+i;
+          pos.push(f.x+x*f.rx,f.y+y,f.z+x*f.rz);
+          const u=i<5?(y+.18)/length:i>=width-5?1-(y+.18)/length:
+            foot+(i-5)*(1-2*foot)/(profile.length-3);
+          uv.push(u,s/period);
+          if(n&&i)idx.push(k-width-1,k-1,k-width,k-1,k,k-width);
+        }
+      }
+      section(start,end,pos,uv,idx,mat,true);
+    }
+  }
+  // One shared atlas for the reflective route markers. The icon is a
+  // general walkway cue, without inventing distances to an exit.
+  let markerMaterial;
+  function markers(a,b,c,r){
+    if(!markerMaterial)markerMaterial=new T.MeshBasicMaterial({toneMapped:false,map:tex(512,512,g=>{
+      for(let k=0;k<14;k++){
+        const u=(k%4)*128,v=Math.floor(k/4)*128;
+        g.fillStyle='#eee8d5';g.fillRect(u,v,128,128);
+        g.fillStyle='#25333d';g.textAlign='center';g.textBaseline='middle';
+        g.font='bold 92px sans-serif';g.fillText(21+k,u+64,v+53);
+        g.font='bold 27px sans-serif';g.fillText('km',u+64,v+109);
+      }
+      g.fillStyle='#15785f';g.fillRect(256,384,128,128);
+      g.strokeStyle='#e3ffe9';g.lineWidth=7;g.strokeRect(267,395,30,104);
+      g.fillStyle='#e3ffe9';g.beginPath();g.arc(336,409,11,0,7);g.fill();
+      g.lineCap='round';g.lineJoin='round';g.lineWidth=12;
+      for(const path of [[[314,432],[336,428],[348,454],[366,458]],
+        [[326,433],[310,450]],[[304,469],[327,450],[339,470],[356,485]]]){
+        g.beginPath();for(const p of path)g.lineTo(...p);g.stroke();
+      }
+    })});
+    for(let start=a;start<b;start+=448){
+      const end=Math.min(b,start+448),p=[],uv=[],idx=[];
+      function board(q,k,d){
+        const f=lot(q,0),n=p.length/3,km=k!==14,x=c+d*(r-.27),y=km?2.3:1.97;
+        for(const u of [-1,1])for(const v of [-1,1]){
+          p.push(...f.point(-d*u*(km?.14:.225),x+u*(km?.19:.04),y+(km?.24:.177)*v).toArray());
+          uv.push((k%4+.5+.46*u)/4,1-(Math.floor(k/4)+.5-.46*v)/4);
+        }
+        idx.push(n,n+2,n+1,n+1,n+2,n+3);
+      }
+      for(let s=Math.ceil(start/100)*100;s<end;s+=100){
+        if(s-a<8||b-s<8)continue;
+        const km=(s+18900)/1000;
+        if(Number.isInteger(km))board(s,km-21,-1);
+        else board(s,14,(s/100)%2?-1:1);
+      }
+      if(p.length)section(start,end,p,uv,idx,markerMaterial);
+    }
+  }
   function bore(a,b,c,wide,number){
     const r=wide?5.43:c?3.19:2.98,ry=wide?4.58:c?3.66:3.49;
     const spring=4.29,profile=[[c-r,-.18]];
     for(let k=0;k<=18;k++)profile.push([c-r*Math.cos(k*Math.PI/18),spring+ry*Math.sin(k*Math.PI/18)]);
     profile.push([c+r,-.18]);
     const length=profile.slice(1).reduce((v,[x,h],i)=>v+Math.hypot(x-profile[i][0],h-profile[i][1]),0);
-    ribbon(a,b,4,profile,mat,{u:1/length,v:1/32,cast:true});
+    const period=heping&&number?40:32;
+    if(heping){
+      gallery(a,b,c,r,profile,length,number===1,period);
+      markers(a,b,c,r);
+    }else ribbon(a,b,4,profile,mat,{u:1/length,v:1/32,cast:true});
     for(const d of [-1,1]){
       const x=c+d*(r-.14);
       ribbon(a,b,4,[[x,.84],[x-d*.66,.84],[x-d*.66,-.03]],sill);
-      ribbon(a,b,4,[[x,1.43],[x,1.58],[x+d*.16,1.58]],wire);
-      ribbon(a,b,4,[[x,1.03],[x,1.13]],wire);
-      for(let s=Math.ceil((a+1)/32)*32+(d<0?8:24);s<b;s+=32){
-        const f=lot(s,0),color=d>0?0xc0dfd9:0xffdfad;
-        f(0,x,2.94,1.76,.19,.37,iron);
-        f(0,x-d*.114,2.98,1.42,.076,.171,color,'light');
+      if(heping){
+        ribbon(a,b,4,[[x,1.39],[x,1.47],[x+d*.066,1.5],[x+d*.066,1.54],[x,1.57],[x,1.64],[x+d*.13,1.64]],wire);
+        ribbon(a,b,4,[[x-d*.54,.85],[x-d*.61,.85]],edge);
+      }else{
+        ribbon(a,b,4,[[x,1.43],[x,1.58],[x+d*.16,1.58]],wire);
+        ribbon(a,b,4,[[x,1.03],[x,1.13]],wire);
+      }
+      const phase=period*(d<0?.25:.75);
+      for(let s=Math.ceil((a+1-(heping?phase:0))/period)*period+phase;s<b;s+=period){
+        const f=lot(s,0),color=heping?(number?0xdbe7ef:0xffedc8):d>0?0xc0dfd9:0xffdfad;
+        if(heping){
+          f(0,x,2.98,1.49,.18,.21,metal);
+          f(0,x-d*.105,2.98,1.32,.083,.119,color,'light');
+          f(0,x+d*.091,2.21,.038,.052,1.48,iron);
+        }else{
+          f(0,x,2.94,1.76,.19,.37,iron);
+          f(0,x-d*.114,2.98,1.42,.076,.171,color,'light');
+        }
         f(0,x-d*.12,1.31,.096,.19,.82,metal);
         if(!c||wide)pools.push([s,x-d*.45,13,4.56,.852,color]);
       }
@@ -141,12 +377,14 @@ function northTunnels(api){
         for(let k=0;k<4;k++)f(0,x,6.97+k*.108,.24,.26,.061,0x6f574a);
         for(const offset of [0,9,18,27])if(s+offset<b)api.box(s+offset,x,6.395,.024,.86,.024,metal);
       }
+      if(heping)continue;
       const x=c-r+.21;
       f(0,x,1.91,.44,.061,.38,0x4e8275);
       f(0,x+.05,1.96,.32,.033,.081,0xceffcd,'light');
     }
     for(const [s,dir] of [[a,1],[b,-1]]){
       const f=lot(s,0);f.at=s;
+      if(heping){doublePortal(f,c,r,profile,dir,number);continue}
       const top=spring+ry+1.73,margin=wide?8.2:4.81;
       const brick=c?coping:old;
       for(const d of [-1,1]){
@@ -183,7 +421,7 @@ function northTunnels(api){
     }
   }
   ROUTE.tunnels.forEach(([a,b],i)=>{
-    const wide=i===5;
+    const wide=heping||i===5;
     if(wide)bore(a,b,2.1,true,i);
     else {bore(a,b,0,false,i);bore(a,b,9.6,false,i)}
     const right=wide?10:14.4;
@@ -208,7 +446,11 @@ function northTunnels(api){
       }
       for(let j=0;j<16;j++){
         const x=-5.5+(right+5.5)*j/15,h=rnd(s+j)*5;
-        shrub(s+dir*2,x,9.71,2.53,2.9+h,j*s+22);
+        if(heping){
+          const foot=portalCrest(i,dir,x-2.1);
+          shrub(s+dir*3.33,x,foot-1.08,2.54,3.2+h,j*s+22);
+          shrub(s+dir*.93,x,foot-.39-rnd(j)*.29,1.33,1.8+h*.34,j*s-27);
+        }else shrub(s+dir*2,x,9.71,2.53,2.9+h,j*s+22);
         if(j%4===0)tree(s+dir*5,x,9.87,5.51+h,j+s+71);
       }
     }
@@ -358,6 +600,11 @@ function northTowns(api){
       }
     }
   }
+  if(ROUTE.journey.id==='northHeping'){
+    hepingTowns(api,{lot,pad,road,home,pools,asphalt,concrete});
+    finish();
+    return;
+  }
   // The freight fan gives way to a fenced maintenance lane. Taper the
   // fence with the switches, leaving both routes out of Su’aoxin clear.
   const verge=s=>46-35*smooth(65,362,s);
@@ -445,7 +692,10 @@ function northTowns(api){
     home(s,101,2+Math.floor(rnd(s+173)*3),14);
     if(s<18680||s>18965)tree(s,35,-.1,6+6*rnd(s+21),s);
   }
-  for(const [n,items] of rows)batch(new T.BoxGeometry(),facade(n),items,590,true);
-  flush();
-  yilanPools(api,pools);
+  finish();
+  function finish(){
+    for(const [n,items] of rows)batch(new T.BoxGeometry(),facade(n),items,590,true);
+    flush();
+    yilanPools(api,pools);
+  }
 }

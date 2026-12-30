@@ -38,6 +38,9 @@ const skyFragment=weatherGLSL+`
   varying vec3 vW;
   uniform sampler2D panorama;
   uniform vec3 hor, sunK;
+  #ifdef HEPING_SKY
+    uniform vec3 pacific;
+  #endif
   float crest(float a){
     return .50*valueNoise(vec2(a,4.3))+.27*valueNoise(vec2(a*2.5,5.2))+
            .14*valueNoise(vec2(a*7.,8.5))+.065*valueNoise(vec2(a*18.,9.1))+
@@ -64,7 +67,13 @@ const skyFragment=weatherGLSL+`
     float sunny=max(dot(d,sunDir),0.);
     c+=sunK*(pow(sunny,630.)+pow(sunny,10.)*.13);
     // 高程網格以外的遠景。遠山只佔地平線附近的一窄帶。
-    if(h<.12){
+    #ifdef HEPING_SKY
+      // Fade the silhouettes into the coastal haze near the two headlands.
+      float openSea=pacific.z*smoothstep(-.065,.08,dot(d.xz,pacific.xy));
+    #else
+      const float openSea=0.;
+    #endif
+    if(h<.12 && openSea<1.){
       float farRidge=.023+.083*crest(a*7.+20.);
       float nearRidge=.006+.069*crest(a*10.+61.);
       float shade=valueNoise(vec2(a*92.+h*92.,h*68.));
@@ -83,6 +92,10 @@ const skyFragment=weatherGLSL+`
         float inland=smoothstep(-.75,.1,d.x);
         farRidge*=inland;
         nearRidge*=inland;
+      #endif
+      #ifdef HEPING_SKY
+        farRidge*=1.-openSea;
+        nearRidge*=1.-openSea;
       #endif
       vec3 blue=lightAt(vec3(.28,.52,.70)+shade*.068);
       c=mix(c,mix(blue,air,.55+.29*(1.-smoothstep(.00,.08,h))),1.-smoothstep(farRidge-.002,farRidge,h));
@@ -159,7 +172,16 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   // Avoid a full-sky mip on the panorama seam in side views.
   Object.assign(skyMat.uniforms.panorama.value,{wrapS:T.RepeatWrapping,
     minFilter:T.LinearFilter,generateMipmaps:false,anisotropy:1});
-  const ocean=ROUTE.journey?.coast===-1?'#define COASTAL_SKY\n':ROUTE.coast&&ROUTE.journey?'#define SHENAO_SKY\n':'';
+  // Use a fixed world-space sea bearing at Hanben. Curves, head turns
+  // and the exterior camera must not rotate the horizon with the train.
+  const heping=ROUTE.journey?.id==='northHeping';
+  let pacific;
+  if(heping){
+    const {rx,rz}=fr(16600);
+    pacific=new T.Vector3(-rx,-rz,0);
+    skyMat.uniforms.pacific={value:pacific};
+  }
+  const ocean=heping?'#define HEPING_SKY\n':ROUTE.journey?.coast===-1?'#define COASTAL_SKY\n':ROUTE.coast&&ROUTE.journey?'#define SHENAO_SKY\n':'';
   skyMat.fragmentShader=ocean+'#define VALLEY_SKY\n'+skyFragment;
   skyMat.toneMapped=false;
   function forestMaterial(forest){
@@ -746,6 +768,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   let last=-Infinity;
   function tick(s,t){
     weather.time.value=t;
+    if(pacific)pacific.z=smooth(15000,15400,s);
     if(Math.abs(s-last)<8)return;
     last=s;
     for(const {mesh,lo,hi} of batches)mesh.visible=s>lo&&s<hi;

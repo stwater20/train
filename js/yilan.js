@@ -39,7 +39,7 @@ function yilanStrip({T,scene},a,b,step,section,mat,uvScale=.12){
         // the entire mountain into a tight bend folds it across the track.
         const blend=smooth(95,325,Math.abs(offset));
         vertices.push(f.x+x*(f.rx+(1-f.rx)*blend),f.y+h,f.z+x*f.rz*(1-blend));
-        if(mat.userData.sea||mat.userData.trackUV)uv.push(x,s);
+        if(mat.userData.sea||mat.userData.trackUV)uv.push(row[j][3]??x,s);
         else uv.push(length*uvScale,s*uvScale);
         if(i&&j)indices.push(k-n-1,k-n,k-1,k-1,k-n,k);
       }
@@ -455,8 +455,8 @@ function yilanStations(api){
       c.fillStyle='#16704d';c.fillRect(0,205,w,35);
       c.fillStyle='#fffbe9';c.beginPath();c.moveTo(671,208);c.lineTo(741,222);c.lineTo(671,237);c.fill();
       c.fillStyle='#1e3634';c.font='bold 43px system-ui';
-      const next=STATIONS[i+1]?.name||({瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結',羅東:'冬山'})[st.name];
-      const prev=STATIONS[i-1]?.name||({瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳',宜蘭:'四城',羅東:'中里'})[st.name];
+      const next=STATIONS[i+1]?.name||({南澳:'武塔',和平:'和仁',瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結',羅東:'冬山'})[st.name];
+      const prev=STATIONS[i-1]?.name||({南澳:'東澳',瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳',宜蘭:'四城',羅東:'中里'})[st.name];
       if(prev)c.fillText(prev,138,279,246);
       if(next)c.fillText(next,w-138,279,246);
     });
@@ -467,7 +467,7 @@ function yilanStations(api){
       continue;
     }
     if(isNorth){
-      if(i===0)suaoTownStation(api,st,mat,pools);
+      if(i===0&&ROUTE.journey.id==='northNanao')suaoTownStation(api,st,mat,pools);
       else northStation(api,st,mat,pools);
       continue;
     }
@@ -701,6 +701,7 @@ function yilanRiverMaterial(T,tex){
 // values give distance, lateral offset and height relative to the rail bed.
 function yilanViews(id){
   if(id==='northNanao')return northViews();
+  if(id==='northHeping')return hepingViews();
   const views={
     yilanSuao:[
       [2814,-22,1,L("珍珠一路平交道","Zhenzhu 1st Road","珍珠一路踏切"),

@@ -7,7 +7,7 @@ const shots=process.argv[3];
 (async()=>{
   const chrome=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
   try{
-    for(const [id,width,height] of [['yilanWest',390,844],['yilanHills',1280,820],['yilanCoast',844,390],['yilanPlain',390,844],['yilanLuodong',390,844],['yilanSuao',390,844],['northNanao',390,844]]){
+    for(const [id,width,height] of [['yilanWest',390,844],['yilanHills',1280,820],['yilanCoast',844,390],['yilanPlain',390,844],['yilanLuodong',390,844],['yilanSuao',390,844],['northNanao',390,844],['northHeping',390,844]]){
       const page=await chrome.newPage({viewport:{width,height},locale:'zh-TW',hasTouch:true,serviceWorkers:'block'});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -24,7 +24,8 @@ const shots=process.argv[3];
       assert.equal(await page.evaluate(()=>typeof yilanJiaoxi==='function'),id==='yilanPlain',id+' conditional scene assets');
       assert.equal(await page.evaluate(()=>typeof yilanSouthLandscape==='function'),id==='yilanLuodong',id+' conditional bridge');
       assert.equal(await page.evaluate(()=>typeof dongshanStation==='function'),id==='yilanSuao',id+' conditional arch station');
-      assert.equal(await page.evaluate(()=>typeof northTrack==='function'),id==='northNanao',id+' conditional mountain assets');
+      assert.equal(await page.evaluate(()=>typeof northTrack==='function'),id.startsWith('north'),id+' conditional mountain assets');
+      assert.equal(await page.evaluate(()=>typeof hepingGround==='function'),id==='northHeping',id+' conditional coast');
       await snap('lobby');
       const details=await page.evaluate(async()=>{
         frame=()=>{};voiceOn=sfxOn=false;
@@ -39,7 +40,7 @@ const shots=process.argv[3];
       });
       assert.deepEqual(details,[id,true,true,true]);
       await snap('cab');
-      if(id==='northNanao'){
+      if(id.startsWith('north')){
         await page.evaluate(()=>{
           S.pos=7100;S.next=2;S.sig=signalAhead(S.pos,null);render(.033);hud(performance.now());
         });
@@ -61,7 +62,7 @@ const shots=process.argv[3];
       }
       const passenger=await page.evaluate(async()=>{
         await startTour(true);
-        const at={yilanWest:1569,yilanHills:4335,yilanCoast:21030,yilanPlain:8390,yilanLuodong:4672,yilanSuao:4862,northNanao:10250}[ROUTE.journey.id];
+        const at={yilanWest:1569,yilanHills:4335,yilanCoast:21030,yilanPlain:8390,yilanLuodong:4672,yilanSuao:4862,northNanao:10250,northHeping:17462}[ROUTE.journey.id];
         S.pos=at;S.t=45;S.doors=false;S.v=8;S.next=STATIONS.findIndex(st=>st.pos>at);
         tourLook(ROUTE.journey.shot[1]==='R'?1:-1);tourTickPOI();resize();render(.04);hud(performance.now());
         return S.passenger&&!tourCapEl.hidden&&R3.carriage.group.visible;
@@ -101,7 +102,7 @@ const shots=process.argv[3];
         assert.deepEqual(selected,[at,fixed?6:{F:1,L:2,R:3}[side],false],name);
         await snap('spot-'+at);
       }
-      if(id==='northNanao'||id==='yilanPlain'||id==='yilanLuodong'||id==='yilanSuao'){
+      if(id.startsWith('north')||id==='yilanPlain'||id==='yilanLuodong'||id==='yilanSuao'){
         const near=await page.evaluate(()=>{
           const parts=R3.scene.children.filter(obj=>obj.name.startsWith('scenic-'+ROUTE.journey.id+'-'));
           return [parts.filter(obj=>obj.visible).length,parts.length];
