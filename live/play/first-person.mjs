@@ -1,12 +1,13 @@
 import * as T from 'three';
 import { createCockpit } from './cockpit.mjs';
-import { createCarriage } from './carriage.mjs';
+import { createCarriage } from './carriage.mjs?v=2026123002';
 import { createCorridor, disposeTree } from './corridor.mjs';
 import { createPassingTrain } from './passing.mjs';
 import { positionAt } from './line.mjs';
 import { createToys } from './toys.mjs';
 import { lifetime } from './interactions.mjs';
-import { peopleInCoach } from './travellers.mjs';
+import { peopleInCoach } from './travellers.mjs?v=2026123002';
+import { createShiftProps } from './shift-props.mjs?v=2026123002';
 
 const clamp=(lo,hi,v)=>Math.max(lo,Math.min(hi,v));
 
@@ -55,6 +56,7 @@ export function buildView(scene,net,trip,asset,refresh){
   scene.add(interior);
   const toys=createToys();
   interior.add(toys.group);
+  let props;
   let coach=null,view='',aspect=0,last=0,animating=false;
   function place(t,d,mode,w,h,look=0,tilt=0,trains=[],now=0){
     const dt=clamp(.001,.06,(now-last)/1000);
@@ -90,6 +92,11 @@ export function buildView(scene,net,trip,asset,refresh){
     }else if(toys.group.children.length)toys.update([],now,t.sys);
     camera.position.set(pose.x,pose.y,pose.z);
     camera.rotation.set(pose.pitch+tilt,pose.yaw+look,pose.roll||0,'YXZ');
+    if(t.shift&&!driving){
+      if(!props){props=createShiftProps();interior.add(props.group);}
+      props.group.visible=true;
+      animating=props.update(t.shift,now+(t.clockOffset||0),t.sys,t.self,t.others,camera)||animating;
+    }else if(props)props.group.visible=false;
     return camera;
   }
   const ray=new T.Raycaster();
@@ -100,12 +107,12 @@ export function buildView(scene,net,trip,asset,refresh){
     });
     ray.setFromCamera({x,y},camera);
     const hit=ray.intersectObjects(candidates,false)[0];
-    if(hit?.object.userData.action==='kick'||view!=='walk')return hit?.object.userData;
+    if(['kick','shift','shove'].includes(hit?.object.userData.action)||view!=='walk')return hit?.object.userData;
     const chair=travellers.chairAt(ray.ray);
     if(chair&&(!hit||hit.distance>chair.distance))return chair;
     return hit?.distance<4.5?hit.object.userData:undefined;
   }
-  return {place,pick,get animating(){return animating;},dispose(){line.dispose();disposeTree(scene);}};
+  return {place,pick,get animating(){return animating;},dispose(){props?.dispose();line.dispose();disposeTree(scene);}};
 }
 
 // One renderer per tab, reused on route changes. No simulation runs here.
@@ -210,6 +217,6 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate){
       });
       if(open)wake();
     },
-    pan,reset,wake
+    pan,reset,wake,get pitch(){return tilt;}
   };
 }

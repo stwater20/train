@@ -65,7 +65,7 @@ function rig(){
     const skeleton=new T.Skeleton(bones);
     mesh.add(bones[0]);
     mesh.bind(skeleton);
-    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.89,0),1.13);
+    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.80,0),1.29);
     geometry.addEventListener('dispose',()=>skeleton.dispose());
     return mesh;
   }
@@ -122,8 +122,12 @@ function expression(head,glasses){
     for(const s of [-1,1]){
       const x=192+s*81;
       oval(x+20*s,159,34,18,'#fb736789');
-      arc(x-23,48,x,32,x+22,46,8);
-      if(gesture==='heart'){
+      if(gesture==='strain')arc(x-24,51-s*11,x,49,x+24,51+s*11,10);
+      else arc(x-23,48,x,32,x+22,46,8);
+      if(gesture==='dazed'){
+        for(const d of [-1,1])arc(x-19,112+d*21,x,112,x+19,112-d*21,11);
+      }else if(gesture==='strain')arc(x-23,119,x,105,x+23,119,12);
+      else if(gesture==='heart'){
         c.fillStyle='#e72e56';c.beginPath();c.moveTo(x,141);
         c.bezierCurveTo(x-66,92,x-18,63,x,91);
         c.bezierCurveTo(x+18,63,x+66,92,x,141);c.fill();
@@ -142,7 +146,8 @@ function expression(head,glasses){
     oval(192,145,10,5,'#ac4a3e73');
     if(happy||gesture==='wave'){
       oval(192,185,29,21,'#662731');oval(192,194,20,10,'#ff837d');
-    }else if(gesture==='throw'||gesture==='kick')oval(192,184,14,18,'#762c36');
+    }else if(gesture==='dazed'||gesture==='strain')arc(166,193,192,169,218,193,8);
+    else if(gesture==='throw'||gesture==='kick'||gesture==='startled')oval(192,184,14,18,'#762c36');
     else arc(166,177,192,201,218,177,8);
     map.needsUpdate=true;
   };
@@ -226,13 +231,47 @@ export function createAvatar({id,name,driver=false}){
     part(head,trim,0,.345,.009,.495,.083,.466,.68,0,0,14);
     part(head,cream,0,.465,.036,.079,.079,.079,1);
   }
-  group.add(finish());
+  // Three glints orbit the player's head during a knockdown. Use one more
+  // bone in the existing mesh instead of extra materials or sprites.
+  const glints=bone(hips);
+  for(let i=0;i<3;i++){
+    const a=i*tau/3,x=.235*Math.sin(a),z=.235*Math.cos(a),y=.033*Math.sin(a);
+    for(const rz of [0,pi/2])part(glints,i===0?cream:gold,x,y,z,.033,.106,.038,.94,rz,0,6);
+  }
+  const mesh=finish();
+  group.add(mesh);
+  mesh.userData={action:'shove',itemId:id,title:'推一下 · '+name};
+  // Native SkinnedMesh picking deforms every triangle on the CPU. A few
+  // bone-local spheres provide a cheap moving target on pointer hover.
+  const volumes=[[head,headY,.225],[chest,.239,.174],[hips,0,.15]];
+  for(const {thigh,shin} of limbs)volumes.push([thigh,-.15,.12],[shin,-.14,.106]);
+  const sphere=new T.Sphere(),hit=new T.Vector3();
+  mesh.raycast=function(raycaster,out){
+    const {ray,near,far}=raycaster;
+    let best=Infinity;
+    for(const [joint,y,r] of volumes){
+      sphere.center.set(0,y,0).applyMatrix4(joint.matrixWorld);
+      sphere.radius=r;
+      if(!ray.intersectSphere(sphere,hit))continue;
+      const d=hit.distanceTo(ray.origin);
+      if(d>=near&&d<=far&&d<best)best=d;
+    }
+    if(Number.isFinite(best))out.push({object:mesh,distance:best,point:ray.at(best,new T.Vector3())});
+  };
   const face=expression(head,glasses);
   const label=nameplate(name,driver,trim);
   group.add(label);
-  let stride=0,lastGesture=null,started=0;
+  let stride=0,lastGesture=null,started=0,brace=0;
+  const axis=new T.Vector3(),up=new T.Vector3(0,1,0),twist=new T.Quaternion(),offset=new T.Vector3();
   function update(pose={},dt=0,now=0){
-    const {moving=false,speed=0,seated=false,gesture=null}=pose;
+    const {moving=false,speed=0,seated=false,gesture=null,down=false,fall=0,impact=0,
+      dir=-1,age=0,braced=false,action,actionAge=0,carry}=pose;
+    mesh.userData.action=seated||down?undefined:'shove';
+    brace=down||seated?0:brace+(Number(braced)-brace)*(1-Math.exp(-dt*17));
+    const pushing=action==='push'||action==='shove';
+    const reaching=['take','deliver','drop','lock'].includes(action);
+    const reach=pushing||reaching?Math.sin(pi*Math.min(1,actionAge/(action==='push'?750:560))):0;
+    const spray=action==='spray'?Math.sin(pi*actionAge/970):0;
     if(gesture!==lastGesture){started=now;lastGesture=gesture;}
     const t=Math.max(0,now-started)*.001;
     const walking=moving&&!seated;
@@ -241,16 +280,32 @@ export function createAvatar({id,name,driver=false}){
     const dance=gesture==='dance',swing=dance?Math.sin(t*9):0;
     const jump=gesture==='jump'&&!seated&&t<.62?Math.sin(pi*t/.62):0;
     const kick=gesture==='kick'&&t<.61?Math.sin(pi*t/.61):0;
-    const tossing=gesture==='throw'?Math.max(0,1-t/.67):0;
+    const tossing=action==='throw'?Math.max(0,1-actionAge/600):gesture==='throw'?Math.max(0,1-t/.67):0;
     const front=gesture==='heart'||gesture==='clap';
     const wave=gesture==='wave'||gesture==='bell';
     // Lower the hips as the stance leg extends, then flex the other knee
     // through the swing. The supporting sole remains parallel to the floor.
     const lift=jump*.3+Math.abs(swing)*(seated?0:.045)-.574*(1-Math.cos(step*.39));
-    hips.position.set(0,(seated?.575:.657)+lift,seated?-.044:0);
+    // Rotate around the coach's cross-axis in the player's local frame.
+    // Facing the rear or looking sideways must not change impact direction.
+    const theta=dir*(1.47*fall-.10*impact);
+    const facing=Math.cos(group.rotation.y);
+    axis.set(facing,0,Math.sin(group.rotation.y));
+    hips.quaternion.setFromAxisAngle(axis,theta);
+    const crouch=.966*brace;
+    const hipHeight=seated?.575:.657-.574*(1-Math.cos(crouch));
+    const landing=.04*Math.sin(pi*fall);
+    hips.position.set(0,.238+(hipHeight-.238)*Math.cos(theta)+lift+landing,seated?-.044:0);
     chest.scale.y=seated?.9:1;
-    chest.rotation.set(seated?-.10:-.055*Math.abs(step),step*.12+swing*(seated?.09:.24),-swing*.15);
-    head.rotation.set(.04*Math.abs(step),-.095*step,.055*step+(wave?.09:0)+swing*.14);
+    const bendBody=brace*.14+reach*(pushing?.24:.32);
+    chest.rotation.set(seated?-.10:-.055*Math.abs(step)-bendBody,
+      step*.12+swing*(seated?.09:.24),-swing*.15);
+    head.rotation.set(.04*Math.abs(step)+bendBody*.66-.11*dir*facing*fall,
+      -.095*step,.055*step+(wave?.09:0)+swing*.14+impact*.18);
+    glints.quaternion.copy(hips.quaternion).invert();
+    glints.position.set(0,.57,0).add(offset.set(0,.411,0).applyQuaternion(glints.quaternion));
+    glints.quaternion.multiply(twist.setFromAxisAngle(up,age*.005));
+    glints.scale.setScalar(Math.max(.001,(fall-.62)*2.63));
     bag.scale.setScalar(seated?.001:1);
     heart.position.z=gesture==='heart'?-.377:0;
     heart.scale.setScalar(gesture==='heart'?1+.12*Math.sin(t*10):.001);
@@ -259,11 +314,29 @@ export function createAvatar({id,name,driver=false}){
     for(const {s,thigh,shin,ankle,arm,elbow} of limbs){
       const leg=s*step,k=s===1?kick:0;
       const bend=walking?.65*Math.max(0,s*Math.cos(stride)):0;
-      thigh.rotation.x=seated?pi/2:leg*.39+bend*.5+k*1.11+.38*jump+.24*Math.max(0,s*swing);
-      shin.rotation.x=seated?-1.5+k*1.02:-bend-.72*jump+.23*k;
-      ankle.rotation.x=-leg*.39+bend*.5;
+      const flail=down?Math.sin(age*.02+s)*Math.exp(-age/415):0;
+      const tuck=fall*(.37+dir*facing*.24+s*.11)+flail*.22;
+      thigh.rotation.x=seated?pi/2:leg*.39+bend*.5+k*1.11+.38*jump+.24*Math.max(0,s*swing)+crouch+tuck;
+      shin.rotation.x=seated?-1.5+k*1.02:-bend-.72*jump+.23*k-2*(crouch+tuck);
+      ankle.rotation.x=-leg*.39+bend*.5+crouch+tuck;
       let a=seated?.79:.12-leg*.36,b=seated?-.02:.072,e=seated?.7:.128,f=0;
-      if(gesture==='bell'&&s===1){a=1.53;b=.48;e=.74+.45*Math.sin(t*14);f=.18;}
+      if(down){
+        const alarm=Math.max(0,1-age/335);
+        // Tuck the floor-side elbow when rolling onto a shoulder.
+        const tuckArm=fall*Math.sqrt(Math.max(0,-s*dir*axis.z));
+        a=.16+alarm*(1.54+flail*.22)+fall*(.24+.18*dir*facing)-.25*tuckArm;
+        b=.18+.32*fall+.15*flail-.46*tuckArm;
+        e=.57+alarm*.91+flail*.19-.27*tuckArm;f=-.08;
+      }else if(pushing){
+        a=.27+1.47*reach;b=.13;e=.55*(1-reach);f=-.075;
+      }else if(carry){
+        a=1.01+.25*spray+.55*reach+.14*brace;
+        b=.058;e=.99-.51*spray-.46*reach;f=-.21;
+      }else if(reaching){
+        a+=1.29*reach;e+=.24*reach;b=.09;
+      }else if(brace>.01){
+        a=.18+brace*(s===1?1.43:.50);b=.08+brace*.28;e=.12+.77*brace;f=-.1;
+      }else if(gesture==='bell'&&s===1){a=1.53;b=.48;e=.74+.45*Math.sin(t*14);f=.18;}
       else if(wave&&s===1){a=2.06;b=.42;e=1.04;f=.34*Math.sin(t*14)-.11;}
       else if(front){
         a=1.33;b=0;e=.73;f=gesture==='clap'?-.56-.21*Math.cos(t*17):-.64;
@@ -275,9 +348,11 @@ export function createAvatar({id,name,driver=false}){
       arm.rotation.set(seated?Math.min(2.69,a):a,0,s*b);
       elbow.rotation.set(e,0,s*f);
     }
-    face(gesture||'idle');
-    label.position.set(0,(seated?1.485:1.674)+lift,hips.position.z);
-    return !!(walking||dance||wave||gesture==='clap'||tossing||t<.62&&(gesture==='jump'||gesture==='kick'));
+    face(down?(age<295?'startled':'dazed'):braced||pushing||spray?'strain':tossing?'throw':gesture||'idle');
+    label.position.set(0,.59,0).applyQuaternion(hips.quaternion).add(hips.position);
+    label.position.y+=seated?.32:.427+.17*fall;
+    return !!(down||action||Math.abs(brace-Number(braced))>.002||walking||dance||wave||
+      gesture==='clap'||tossing||t<.62&&(gesture==='jump'||gesture==='kick'));
   }
   update();
   return {group,label,update};

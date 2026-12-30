@@ -34,7 +34,20 @@ export function cabinEffects(button){
   }
   return (action,kind)=>{
     if(!enabled||!context||document.hidden||context.state!=='running')return;
-    if(action==='horn'){
+    if(action==='brake'||action==='push'||action==='shove'){
+      tone('triangle',95,35,.38,.10);
+      if(action==='brake')tone('sawtooth',870,183,.42,.023);
+    }else if(action==='finished'||action==='deliver'){
+      tone('sine',1250,1350,.23,.052);
+      tone('sine',2600,2500,.15,.018);
+    }else if(action==='spray'){
+      const buf=context.createBuffer(1,Math.floor(context.sampleRate*.49),context.sampleRate);
+      const channel=buf.getChannelData(0);
+      for(let i=0;i<channel.length;i++)channel[i]=(Math.random()-.5)*.14*(1-i/channel.length);
+      const source=context.createBufferSource();
+      source.buffer=buf;source.connect(context.destination);source.start();
+      source.onended=()=>source.disconnect();
+    }else if(action==='horn'){
       tone('sawtooth',227,234,.68,.034);
       tone('triangle',304,309,.77,.058);
       tone('sine',463,468,.62,.022,.02);

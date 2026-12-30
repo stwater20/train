@@ -12,7 +12,7 @@ class UpholsteryTexture extends T.CanvasTexture {
 
 // Fixed fittings share a vertex-lit mesh. This keeps the interior lights on
 // through bends and avoids a material or draw call for each rail and seat.
-function fittings() {
+export function fittings() {
   const cube = new T.BoxGeometry();
   const cylinder = new T.CylinderGeometry(1, 1, 1, 12);
   // Each bevel gets its own band. This is also used for the many small
@@ -75,7 +75,7 @@ function fittings() {
   };
 }
 
-function texture(width, height, paint) {
+export function texture(width, height, paint) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

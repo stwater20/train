@@ -1,0 +1,202 @@
+// Use the same items, reach and collisions for the stationary practice coach.
+// A practice player has no socket and can never score on a public journey.
+import { createShift, advanceShift, actShift } from './shift.mjs?v=2026123002';
+
+const $=id=>document.getElementById(id);
+const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
+const names={bento:'便當',case:'行李箱',extinguisher:'滅火器'};
+const keys={x:'mainAction',z:'dropHeld',p:'pushCart',l:'lockCart',c:'brace',b:'emergency',j:'shove'};
+
+export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop}){
+  let recoveryAt=0,recoveryTimer;
+  let selected=false,practice,actor,frame,source,messageAt,round,summary,latest,buttonAction;
+  const report=$('brief');
+  const crew=()=>[actor];
+  const current=()=>train()?.shift || (!train()&&practice?.shift);
+
+  function demo(t){
+    cancelAnimationFrame(frame);frame=0;
+    practice=t;
+    source=null;
+    practice.shift=null;
+    actor={id:'local',name:'你',pose:motion.self};
+    createShift(t,performance.now(),selected);
+    // Practice is untimed. No emergency arrives while the route is being chosen.
+    practice.shift.nextSmoke=Infinity;
+  }
+  function animate(now){
+    frame=0;
+    if(train()||!practice)return;
+    advanceShift(practice,crew(),now);
+    update();redraw();
+    if(practice.shift.active)frame=requestAnimationFrame(animate);
+  }
+
+  function action(action,itemId,target){
+    const s=current();
+    if(!s)return;
+    motion.flush();
+    const msg={type:'shift',action,itemId,target};
+    if(action==='throw')msg.pitch=pitch();
+    if(train()){send(msg);return;}
+    const now=performance.now();
+    advanceShift(practice,crew(),now);
+    const error=actShift(practice,crew(),actor,msg,now);
+    if(error){notice(error);return;}
+    practice.shift.nextSmoke=Infinity;
+    // Practice timestamps are already relative to performance.now().
+    motion.accept({...actor.pose},now,now);
+    if(!frame)frame=requestAnimationFrame(animate);
+  }
+
+  function hit(id){
+    if(['lock','deliver','spray'].includes(id))return action(id);
+    if(id==='cart')return action('push');
+    action('take',id);
+  }
+  function reportView(){
+    const s=current();
+    const result=!!s?.finished;
+    label('briefTitle',!s?'玩法說明':result?(s.delivered===s.orders.length?'全數送達！':'列車到站'):(s.risk?'尖峰加單':'便當快送'));
+    $('receipt').hidden=!s;
+    $('how').hidden=result;
+    if(s){
+      label('total',s.score+' 分');
+      label('totals','送達 '+s.delivered+' / '+s.orders.length+'　急煞 '+s.brakes+'　跌倒 '+s.falls);
+      label('checks',s.orders.map(o=>(o.done?'✓ ':'○ ')+o.id).join('　'));
+      const awards=$('awards');
+      awards.replaceChildren();
+      for(const a of s.awards){
+        const row=document.createElement('div');row.className='row';
+        const badge=document.createElement('b');badge.textContent=a.title;
+        const name=document.createElement('span');name.textContent=a.name;
+        row.append(badge,name);awards.append(row);
+      }
+    }
+    $('again').hidden=!result||!!train()?.arrived;
+    label('again',train()?'再接一批':'再練一次');
+    label('backToGame',!train()?'繼續試玩':'回到列車');
+  }
+  function openReport(){
+    stop();reportView();
+    if(!report.open)report.showModal();
+  }
+  $('ticket').onclick=$('helpBtn').onclick=openReport;
+  $('again').onclick=()=>{report.close();action('restart');};
+  $('closeBrief').onclick=$('backToGame').onclick=()=>report.close();
+  $('mainAction').onclick=()=>{
+    if(buttonAction==='report')return openReport();
+    if(motion.self.mode!=='walk'){walk();return;}
+    if(buttonAction)action(...buttonAction);
+  };
+  $('throwHeld').onclick=()=>action('throw');
+  $('dropHeld').onclick=()=>action('drop');
+  $('emergency').onclick=()=>action(current()?.canResume?'resume':'brake');
+  for(const b of document.querySelectorAll('[data-task]'))b.onclick=()=>action(b.dataset.task);
+  for(const b of document.querySelectorAll('[data-risk]'))b.onclick=()=>{
+    selected=b.dataset.risk==='1';
+    for(const v of document.querySelectorAll('[data-risk]'))v.setAttribute('aria-pressed',String(v===b));
+    if(!train()&&practice){
+      actor.pose.carry='';actor.pose.braced=false;
+      demo(practice);update();redraw();
+    }
+  };
+
+  function update(){
+    const trip=train(),s=current(),p=motion.self;
+    const active=!!s&&!$('eye').hidden;
+    $('mission').hidden=!active;
+    $('brace').hidden=!s;
+    document.body.classList.toggle('working',active);
+    if(source!== (trip||practice)?.id || s?.round!==round){
+      round=s?.round;source=(trip||practice)?.id;
+      messageAt=summary=latest=0;
+      if(report.open)report.close();
+    }
+    if(!s||!p)return;
+    if(s.noticeAt>messageAt){
+      messageAt=s.noticeAt;
+      if(s.notice && s.time-s.noticeAt<2000 && !s.finished)notice(s.notice);
+    }
+    if(p.effectAt>latest){latest=p.effectAt;sound(p.effect);}
+    if(s.finished&&!summary){
+      summary=1;
+      sound('finished');openReport();
+    }else if(report.open)reportView();
+    if(!active)return;
+    const cart=s.items[0],held=s.items.find(i=>i.held===p.id);
+    const onFoot=p.mode==='walk',down=p.downUntil>performance.now();
+    if(down&&p.downUntil!==recoveryAt){
+      recoveryAt=p.downUntil;
+      clearTimeout(recoveryTimer);
+      recoveryTimer=setTimeout(()=>{recoveryAt=0;update();},p.downUntil-performance.now()+20);
+    }
+    const dist=o=>Math.hypot(o.x-p.x,o.z-p.z);
+    const near=list=>list.sort((a,b)=>dist(a)-dist(b))[0];
+    const loose=s.items.filter(o=>!o.held&&o!==cart);
+    const meal=near(loose.filter(o=>o.kind==='bento'));
+    const extinguisher=loose.find(o=>o.kind==='extinguisher');
+    const order=near(s.orders.filter(o=>!o.done));
+    const nearby=near(loose.filter(o=>dist(o)<=2));
+    const goal=held?.kind==='bento'?order:
+      held?.kind==='extinguisher'?s.smoke:s.smoke&&extinguisher?extinguisher:meal;
+    const heading=goal=>{
+      const dx=goal.x-p.x,dz=goal.z-p.z;
+      const ahead=-dz*Math.cos(p.yaw)-dx*Math.sin(p.yaw);
+      return (ahead<-.25?'身後 ':ahead>.25?'前方 ':'旁邊 ')+dist(goal).toFixed(1)+' m';
+    };
+    label('quota',(!trip?'試玩 · ':'')+s.delivered+' / '+s.orders.length);
+    label('points',s.score+' 分');
+    const cooldown=Math.ceil((s.brakeUntil-s.time)/1000);
+    $('emergency').hidden=!trip||trip.arrived;
+    $('emergency').disabled=!s.canResume&&(cooldown>0||trip?.speed<5);
+    $('emergency').classList.toggle('resume',s.canResume);
+    label('stopLabel',s.canResume?'復駛':cooldown>0?'急煞 '+cooldown+'s':'急煞');
+    $('work').hidden=down;
+    $('down').hidden=!down;
+    $('brace').setAttribute('aria-pressed',String(!!p.braced));
+    label('brace',p.braced?'放手':'扶穩');
+    const canPush=onFoot&&!held&&dist(cart)<=2&&!s.finished;
+    $('pushCart').hidden=$('lockCart').hidden=!canPush;
+    label('lockCart',cart.locked?'解鎖':'鎖輪');
+    $('shove').hidden=!onFoot||!!held||!motion.others.some(o=>o.mode==='walk'&&dist(o)<=1.8);
+    $('throwHeld').hidden=!onFoot||!held;
+    $('dropHeld').hidden=!onFoot||!held||held.kind==='case';
+    const set=(caption,...args)=>{label('mainAction',caption);buttonAction=args;};
+    let hint;
+    if(s.finished){
+      hint='本輪結算 · '+s.score+' 分';
+      set('看成績');buttonAction='report';
+    }else if(!onFoot){
+      hint=s.smoke?'車廂冒煙了！':'還有 '+(s.orders.length-s.delivered)+' 份便當';
+      set(p.mode==='sit'?'起身':'進車廂');
+    }else if(held?.kind==='bento'&&order){
+      hint=order.id+' 座　'+heading(order);
+      set('送到 '+order.id,'deliver',order.id);
+    }else if(held?.kind==='extinguisher'){
+      hint=s.smoke?'冒煙處　'+heading(s.smoke):'對準走道噴灑';
+      set('噴灑','spray');
+    }else if(held){
+      hint='拿著'+names[held.kind];
+      set('放下','drop');
+    }else{
+      const pick=goal&&dist(goal)<=2?goal:nearby||goal;
+      hint=s.smoke?(extinguisher?'滅火器　'+heading(extinguisher):'冒煙處　'+heading(s.smoke)):
+        meal?'便當　'+heading(meal):'隊友正在送餐';
+      if(pick)set('拿'+names[pick.kind],'take',pick.id);
+      else set('扶穩','brace');
+    }
+    label('objective',hint);
+    $('objective').classList.toggle('urgent',!!s.smoke&&!s.finished);
+  }
+  return {
+    demo,action,hit,update,
+    key(k){
+      if(!current()||!Object.hasOwn(keys,k))return false;
+      const el=$(keys[k]);
+      if(!el.hidden)el.click();
+      return true;
+    },
+    get risk(){return selected;}
+  };
+}

@@ -2,6 +2,50 @@
 import { cabinLayout, canSit, spawnAt, standAt, stepWalk } from './walk.mjs';
 
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
+
+// Convert the server's clock to the same monotonic timeline as requestAnimationFrame.
+// Stamp a new action only once. Later snapshots must not restart a fall or an
+// arm movement, even when individual websocket packets are delayed.
+function equipment(person,p,now,serverTime){
+  const offset=now-serverTime;
+  if(p.fallAt!=null && p.fallAt!==person.fallStamp){
+    person.fallStamp=p.fallAt;
+    person.downAt=p.fallAt+offset;
+    person.downUntil=p.fallUntil+offset;
+    if(person.downUntil>now){
+      person.until=person.walkUntil=0;
+      person.gesture=null;
+    }
+  }
+  if(p.effectAt!=null && p.effectAt!==person.effectStamp){
+    person.effectStamp=p.effectAt;
+    person.actionAt=p.effectAt+offset;
+  }
+}
+
+const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+// Fall and get-up share a clock for the camera and every joint. Short hits
+// compress both movements, keeping the end exactly on the server's deadline.
+export function bodyMotion(p,now){
+  const down=p.mode==='walk'&&now<p.downUntil;
+  const duration=down?p.downUntil-p.downAt:0;
+  const age=down?Math.max(0,now-p.downAt):0;
+  const hit=Math.min(315,duration*.4);
+  const rise=Math.min(475,duration*.47);
+  const settle=down?ease(age/hit):0;
+  const rising=down?ease((p.downUntil-now)/rise):0;
+  const action=p.effect&&now<p.actionAt+({spray:970,push:750,throw:600}[p.effect]||560)
+    && !down?p.effect:null;
+  const actionAge=action?Math.max(0,now-p.actionAt):0;
+  return {
+    down,age,fall:settle*rising,dir:p.fallDir===1?1:-1,
+    impact:down&&age>hit?Math.exp((hit-age)/93)*Math.sin((age-hit)*.032)*rising:0,
+    braced:!down&&p.mode==='walk'&&!!p.braced,
+    carry:!down&&p.mode==='walk'?p.carry:null,
+    action,actionAge
+  };
+}
+
 export function createMotion(send){
   let sys,online,me,sequence,yaw,accumulated,unconfirmed,turning,dirty,sentAt;
   const remotes=new Map();
@@ -16,14 +60,14 @@ export function createMotion(send){
     turning=dirty=false;
     remotes.clear();
   }
-  function accept(p,now){
+  function accept(p,now=performance.now(),serverTime=Date.now()){
     if(p.id!==me.id){
       const other=remotes.get(p.id);
-      if(!other)remotes.set(p.id,{...p});
-      else {
-        if((other.seq||0)>(p.seq||0))return;
-        Object.assign(other,p);
-      }
+      if((other?.seq||0)>(p.seq||0))return false;
+      const remote=other||{};
+      Object.assign(remote,p);
+      equipment(remote,p,now,serverTime);
+      if(!other)remotes.set(p.id,remote);
       return false;
     }
     const changed=me.mode!==p.mode||me.seat!==p.seat;
@@ -36,18 +80,27 @@ export function createMotion(send){
     unconfirmed=unconfirmed.filter(input=>input.seq>p.seq);
     // Reapply only input that was still in flight when the server replied.
     Object.assign(me,p);
+    equipment(me,p,now,serverTime);
+    if(now<me.downUntil){
+      // The server has knocked us out of our stride. Inputs already on the
+      // wire from before the hit must not drag us upright or past the cart.
+      accumulated=0;unconfirmed=[];dirty=turning=false;
+      yaw=p.yaw;
+      return changed;
+    }
     if(p.mode==='walk'){
       for(const input of unconfirmed)Object.assign(me,stepWalk(sys,me,input,input.dt));
       if(accumulated>0)Object.assign(me,stepWalk(sys,me,last,accumulated));
+      if(unconfirmed.some(i=>i.forward||i.right)||accumulated>0&&(last.forward||last.right))me.braced=false;
       me.yaw=yaw;
     }
     return changed;
   }
-  function snapshot(people,now){
+  function snapshot(people,now=performance.now(),serverTime=Date.now()){
     const keep=new Set(people.map(p=>p.id));
     for(const id of remotes.keys())if(!keep.has(id))remotes.delete(id);
     let changed=false;
-    for(const p of people)if(accept(p,now))changed=true;
+    for(const p of people)if(accept(p,now,serverTime))changed=true;
     return changed;
   }
   function emote(id,gesture,now){
@@ -73,9 +126,11 @@ export function createMotion(send){
   }
   function advance(input,dt,now){
     if(me.mode!=='walk')return;
+    if(now<me.downUntil){turning=false;return;}
     if(input.turn)rotate(input.turn*dt*2.32);
     const {forward,right,run}=input;
     if(forward||right||turning){
+      if(forward||right)me.braced=false;
       last={forward,right,run,yaw};
       dirty=true;
       const next=stepWalk(sys,me,last,dt);
