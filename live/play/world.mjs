@@ -2,6 +2,7 @@
 // 500 ms while moving. All positions are metres and speeds are km/h.
 import {changeCabin, emptyCabin, cabinState} from './interactions.mjs';
 import {cabinLayout, stepWalk, spawnAt, canSit, standAt} from './walk.mjs';
+import {createShift, advanceShift, actShift, leaveShift, shiftView} from './shift.mjs';
 const targets = { tra: [0, 45, 90, 130], thsr: [0, 100, 220, 300], trtc: [0, 30, 55, 80] };
 const names = ['石虎', '山羌', '藍鵲', '黑熊', '水鹿', '白鷺', '飛鼠', '海豚'];
 
@@ -29,6 +30,22 @@ function move(p,sys,m,now) {
   const next=stepWalk(sys,p.pose,m,ms/1000);
   next.yaw=Math.atan2(Math.sin(next.yaw),Math.cos(next.yaw));
   Object.assign(p.pose,next,{seq:m.seq});
+  if(p.pose.braced && (m.forward||m.right))p.pose.braced=false;
+}
+
+// The owner keeps the route open. A passenger can take the empty driving
+// seat without taking ownership of the owner's connection or journey.
+function pilot(car) {
+  for(const p of car.members)if(p.pose?.mode==='cab')return p;
+  return car.driver;
+}
+
+function bend(path,s) {
+  if(!path?.at)return 0;
+  const a=path.at(s-50),b=path.at(s),c=path.at(s+50);
+  const x=(b[0]-a[0])*.915,y=b[1]-a[1],u=(c[0]-b[0])*.915,v=c[1]-b[1];
+  const sine=(x*v-y*u)/(Math.hypot(x,y)*Math.hypot(u,v)||1);
+  return Math.max(-1,Math.min(1,sine*4));
 }
 
 function place(p,car,m) {
@@ -42,12 +59,16 @@ function place(p,car,m) {
     Object.assign(pose,{x:seat.x,z:seat.z,yaw:seat.yaw,mode:'sit',seat:seat.id});
   } else {
     if(m.mode!=='walk' && m.mode!=='cab')return '找不到這個位置。';
-    if(m.mode==='cab'&&!p.train)return '只有司機員能進入駕駛室。';
+    if(m.mode==='cab'){
+      if(!p.train&&!car.driver.train.shift)return '只有司機員能進入駕駛室。';
+      for(const other of car.members)if(other!==p&&other.pose.mode==='cab')return '駕駛座有人了，等他回到車廂再接手。';
+    }
     // Preserve the driver's last aisle position across cab visits.
     if(pose.mode==='sit')Object.assign(pose,standAt(sys,pose.seat));
     pose.mode=m.mode;
     pose.seat=null;
   }
+  if(pose.braced)pose.braced=false;
 }
 
 function advance(train, now) {
@@ -89,7 +110,7 @@ export class World {
     const id = crypto.randomUUID();
     const name = names[parseInt(id[0], 16) % names.length] + '・' + id.slice(1, 5).toUpperCase();
     this.restore({id, name, train: null, ride: null, lastReact: 0}, receive);
-    receive({type: 'hello', id, name});
+    receive({type: 'hello', id, name, missions:true});
     this.tick();
     return id;
   }
@@ -105,7 +126,11 @@ export class World {
     let car=this.cars.get(id);
     if(!car)this.cars.set(id,car={members:new Set()});
     car.members.add(p);
-    if(p.train)car.driver=p;
+    if(p.train){
+      car.driver=p;
+      const {sys,from,to,shift}=p.train;
+      if(shift&&!car.path)car.path=this.graph.route(sys,from,to);
+    }
     // On wake a passenger socket may be restored before its driver.
     if(car.driver){
       const occupied=new Set();
@@ -129,23 +154,52 @@ export class World {
 
   get moving() {
     for (const {train} of this.players.values()) {
-      if (train && (train.speed || train.level)) return true;
+      if (train && (train.speed || train.level || train.shift?.active)) return true;
     }
     return false;
+  }
+
+  advanceCar(car,now){
+    const train=car.driver.train;
+    advance(train,now);
+    if(train.shift)advanceShift(train,car.members,now,bend(car.path,train.pos));
+  }
+
+  sendShift(car,now){
+    const t=car.driver.train;
+    const event={type:'shift',id:t.id,time:now,shift:shiftView(t),people:Array.from(car.members,person)};
+    for(const rider of car.members)this.receivers.get(rider.id)(event);
+  }
+
+  // The moving props need more frequent updates than the Taiwan map.
+  // Keep these packets on the train even when many trains share the Worker.
+  animate(){
+    const now=Date.now();
+    for(const car of this.cars.values()){
+      if(!car.driver?.train?.shift?.active)continue;
+      this.advanceCar(car,now);
+      this.sendShift(car,now);
+    }
   }
 
   tick() {
     const now = Date.now();
     const trains=[], personal=new Map();
-    for (const {driver:p,members} of this.cars.values()) {
+    for (const car of this.cars.values()) {
+      const {driver:p,members}=car;
       if (!p?.train) continue;
-      advance(p.train, now);
+      this.advanceCar(car,now);
       const {id, sys, from, to, pos, speed, level, arrived} = p.train;
       const riders=[];
       for(const rider of members)if(rider!==p)riders.push({id:rider.id,name:rider.name});
       const train={id, sys, from, to, driver:p.id, name:p.name, pos, speed, level, pace:p.train.pace||1, arrived, riders};
       // A lone driver in the starting cab has no private movement to report.
-      if(!riders.length&&p.pose.mode==='cab'&&!p.pose.seq)train.people=[person(p)];
+      if(p.train.shift){
+        train.pilot=pilot(car).id;
+        train.risk=p.train.shift.risk;
+        personal.set(id,{index:trains.length,members,shift:shiftView(p.train)});
+      }
+      else if(!riders.length&&p.pose.mode==='cab'&&!p.pose.seq)train.people=[person(p)];
       else personal.set(id,{index:trains.length,members});
       trains.push(train);
     }
@@ -153,9 +207,10 @@ export class World {
     for(const p of this.players.values()){
       if(!personal.has(p.train?.id||p.ride))this.receivers.get(p.id)(msg);
     }
-    for(const {index,members} of personal.values()){
+    for(const {index,members,shift} of personal.values()){
       const local={...msg,trains:trains.slice()};
       local.trains[index]={...trains[index],people:Array.from(members,person)};
+      if(shift)local.trains[index].shift=shift;
       for(const p of members)this.receivers.get(p.id)(local);
     }
   }
@@ -166,9 +221,13 @@ export class World {
     if (p.train) {
       for (const rider of car.members) {
         rider.ride=rider.pose=null;
+        delete rider.shiftStats;
       }
       this.cars.delete(id);
-    }else car?.members.delete(p);
+    }else if(car){
+      if(car.driver?.train?.shift)leaveShift(car.driver.train,p);
+      car.members.delete(p);
+    }
     p.ride=p.train=p.pose=null;
   }
 
@@ -187,6 +246,8 @@ export class World {
     const error = message => this.receivers.get(id)({type: 'error', message});
     const now = Date.now();
     const trainId=p.train?.id||p.ride,car=this.cars.get(trainId);
+    const train=car?.driver?.train;
+    const driving=train&&pilot(car)===p;
     const signal=msg=>{for(const other of car.members)this.receivers.get(other.id)(msg);};
     let boarding;
     switch (m?.type) {
@@ -201,6 +262,11 @@ export class World {
         if (!path || !Number.isFinite(path.length) || path.length <= 0) return error('這兩站之間沒有可行駛的路線。');
         p.train = {id: crypto.randomUUID(), sys, from, to, length: path.length, pos: 0,
           speed: 0, level: 2, pace: 1, arrived: false, last: now};
+        if(m.mission==='bento'){
+          createShift(p.train,now,m.risk===true);
+          p.train.pace=3;
+          p.pose={...startPose(sys,0),mode:'walk'};
+        }
         this.mount(p);
         break;
       }
@@ -217,15 +283,32 @@ export class World {
       case 'move':
       case 'place': {
         if(!car?.driver)return error('請先上車。');
+        if(p.pose.fallUntil>now){
+          if(m.type==='place')return error('先站穩再換位置。');
+          return;
+        }
+        if(m.type==='place'&&m.mode!=='walk'&&p.pose.carry)return error('先把手上的東西放下。');
+        const oldMode=p.pose.mode;
         const reason=m.type==='move'?move(p,car.driver.train.sys,m,now):place(p,car,m);
         if(reason===false)return;
         if(reason)return error(reason);
+        if(train.shift&&m.type==='place'&&(oldMode==='cab'||p.pose.mode==='cab'))break;
         return signal({type:'person',id:trainId,time:now,person:person(p)});
+      }
+      case 'shift': {
+        if(!train?.shift)return error('請先加入便當任務。');
+        if(now-p.lastTask<120)return error('慢一點，等手上的動作完成。');
+        p.lastTask=now;
+        this.advanceCar(car,now);
+        const reason=actShift(train,car.members,p,m,now);
+        if(reason)return error(reason);
+        if(m.action==='brake'||m.action==='resume')break;
+        return this.sendShift(car,now);
       }
       case 'gesture': {
         if(!car?.driver)return error('請先上車。');
         if(!['jump','dance'].includes(m.gesture))return error('不支援這個動作。');
-        if(p.pose.mode!=='walk')return error('請先站到走道。');
+        if(p.pose.mode!=='walk'||p.pose.fallUntil>now||p.pose.braced)return error('請先站到走道。');
         if(now-p.lastGesture<400)return error('請稍候再做動作。');
         p.lastGesture=now;
         return signal({type:'gesture',id:trainId,actor:p.id,gesture:m.gesture,time:now});
@@ -245,17 +328,17 @@ export class World {
         return signal(event);
       }
       case 'pace':
-        if (!p.train || p.train.arrived) return error('只有行駛中的司機員可以調整倍速。');
+        if (!driving || train.arrived) return error('只有行駛中的司機員可以調整倍速。');
         if (![1,3,12].includes(m.pace)) return error('不支援這個倍速。');
-        advance(p.train, now);
-        p.train.pace=m.pace;
+        this.advanceCar(car,now);
+        train.pace=m.pace;
         break;
       case 'power':
-        if (!p.train) return error('只有司機員可以操作列車。');
+        if (!driving) return error('只有司機員可以操作列車。');
         if (!Number.isInteger(m.level) || m.level < 0 || m.level > 3) return error('請選擇有效的速度。');
-        advance(p.train, now);
-        if (p.train.arrived) return error('已抵達終點，請重新發車。');
-        p.train.level = m.level;
+        this.advanceCar(car,now);
+        if (train.arrived) return error('已抵達終點，請重新發車。');
+        train.level = m.level;
         break;
       case 'leave':
         if (!p.train && !p.ride) return error('你目前沒有搭乘列車。');
