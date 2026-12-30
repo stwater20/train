@@ -3,13 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#081622">
+<meta name="theme-color" content="#0c1016">
 <meta name="robots" content="noindex">
-<title>島嶼列車｜多人鐵道駕駛</title>
+<title>多人共乘｜列車駕駛模擬器 | SecTools.tw</title>
+<script>
+  // Match the theme used on the train home page and /live before first paint.
+  (() => {
+    let theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    try { theme = localStorage.getItem('theme') || localStorage.getItem('live-theme') || theme; } catch {}
+    document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+    if (theme === 'light') document.querySelector('meta[name=theme-color]').content = '#f2efe8';
+  })();
+</script>
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=2026123001">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module" src="./app.mjs"></script>
+<script type="module" src="./app.mjs?v=2026123001"></script>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -22,12 +31,16 @@
   <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 </defs></svg>
 <header>
-  <a class="brand" href="/"><img src="/icons/icon.svg" width="36" height="36" alt=""><h1>島嶼列車</h1></a>
-  <span class="subtitle">多人鐵道駕駛</span>
+  <a class="brand" href="/"><img src="/icons/icon.svg" width="32" height="32" alt="回列車駕駛模擬器首頁"></a>
+  <h1>多人共乘</h1>
+  <button id="connection" title="伺服器連線狀態" disabled><i></i><span id="online">連線中</span></button>
   <span class="spacer"></span>
   <span id="who"></span>
-  <button id="connection" title="伺服器連線狀態" disabled><i></i><span id="online">連線中</span></button>
-  <a class="real" href="/live/">查真實班次 ↗</a>
+  <button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式">
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/></svg>
+  </button>
+  <a class="real" href="/live/"><svg aria-hidden="true"><use href="#rail"/></svg><span>即時動態</span></a>
 </header>
 <main>
   <section id="map" aria-label="第一人稱列車視角與台灣鐵道路網">
@@ -86,7 +99,7 @@
     <div id="offline" role="status" hidden></div>
     <div id="setup">
       <div class="row">
-        <h2>開一班車</h2><small class="hint">真人共乘</small>
+        <h2>開一班車</h2>
       </div>
       <div class="systems" aria-label="選擇路網" role="group">
         <button data-sys="tra" class="tra" aria-pressed="true">台鐵</button>

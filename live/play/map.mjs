@@ -5,8 +5,20 @@ export const project = ([lon, lat]) => [
   ((lon + 180) / 360 * 512 - 426) * 256,
   ((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) * 256 - 218) * 256
 ];
-const colors = {tra:'#73c9ff', thsr:'#ffad61', trtc:'#ce95ff'};
-const routeColor = '#74ffcc';
+const colors = {tra:'#4f8fe6', thsr:'#f08a2e', trtc:'#17967f'};
+// Match /live's station labels and rail casings. Keep the selected trip amber.
+const palettes = {
+  dark: {
+    relief:'#11191766', waterText:'#7790a3', halo:'#0c1016', city:'#f1f3f6', town:'#c2c9d3',
+    tra:'#7d8898', station:'#10141b', ring:'#d7dde6', route:'#ffb23e', end:'#ffc46b',
+    accentInk:'#1d1405', scale:'#a3adbc'
+  },
+  light: {
+    relief:'#fffde2cf', waterText:'#56778a', halo:'#fbf9f4', city:'#1a1f26', town:'#39414b',
+    tra:'#3a414c', station:'#ffffff', ring:'#3a414c', route:'#ee9b20', end:'#9a4f00',
+    accentInk:'#1d1405', scale:'#535b66'
+  }
+};
 const hubs = ['1000','7000','3300','4400','6000','1210','7190','4080','4220','0900','1080','3160','3360','5000','6110','5120','7360','7160','1250','4340'];
 const east = new Set(['7000','6000','7190','0900','6110','7360','7160','5000']);
 const clamp = (a,b,v) => Math.max(a,Math.min(b,v));
@@ -37,6 +49,8 @@ function circle(ctx,x,y,r,fill,stroke,width=1.5) {
 
 export function makeMap(canvas,net,graph,relief,onPick,onPan) {
   const ctx=canvas.getContext('2d'), layers=trackLines(net);
+  const palette=()=>document.documentElement?.dataset?.theme==='light'?palettes.light:palettes.dark;
+  let theme=palette();
   const base=document.createElement('canvas'), bg=base.getContext('2d');
   const stops=Object.keys(colors).flatMap(sys=>graph.stations(sys).map(st=>({
     ...st,sys,point:project([st.lon,st.lat]),rank:sys==='tra'?hubs.indexOf(st.id):-1
@@ -77,18 +91,18 @@ export function makeMap(canvas,net,graph,relief,onPick,onPan) {
     bg.setTransform(dpr,0,0,dpr,0,0);
     bg.clearRect(0,0,w,h);
     const [ox,oy]=point([0,0]);
-    const grid=128*scale*2**Math.round(Math.log2(80/(128*scale)));
-    bg.beginPath();
-    for(let x=ox%grid;x<w;x+=grid){bg.moveTo(x,0);bg.lineTo(x,h);}
-    for(let y=oy%grid;y<h;y+=grid){bg.moveTo(0,y);bg.lineTo(w,y);}
-    bg.lineWidth=.7;bg.strokeStyle='#67a5c11c';bg.stroke();
     if(relief.naturalWidth){
+      bg.save();
       bg.globalAlpha=clamp(.065,.95,1.4/scale**1.3);
       bg.drawImage(relief,ox,oy,1024*scale,1792*scale);bg.globalAlpha=1;
+      // Tint only the relief, leaving the sea transparent for the CSS background.
+      bg.globalCompositeOperation='source-atop';
+      bg.fillStyle=theme.relief;bg.fillRect(0,0,w,h);
+      bg.restore();
     }
     const zoom=scale/fit;
     if(zoom<1.65 && w>550){
-      bg.font='600 12px '+font;bg.fillStyle='#6692a786';bg.textAlign='center';
+      bg.font='600 12px '+font;bg.fillStyle=theme.waterText;bg.textAlign='center';
       for(const [lon,lat,text] of [[119.98,24.04,'臺 灣 海 峽'],[121.88,23.16,'太 平 洋']]){
         const [x,y]=point(project([lon,lat]));
         if(x>48&&x<w-48)bg.fillText(text,x,y);
@@ -99,12 +113,12 @@ export function makeMap(canvas,net,graph,relief,onPick,onPan) {
     bg.lineCap=bg.lineJoin='round';
     for(const {sys,path,color} of layers){
       const width=(sys==='trtc'&&scale<1 ? .95 : sys==='thsr'?2.4:1.9)+Math.min(2,scale*.25);
-      bg.strokeStyle='#061723';bg.lineWidth=(width+1.6)/scale;bg.stroke(path);
-      bg.strokeStyle=color;bg.lineWidth=width/scale;bg.stroke(path);
+      bg.strokeStyle=theme.halo;bg.lineWidth=(width+1.6)/scale;bg.stroke(path);
+      bg.strokeStyle=sys==='tra'?theme.tra:color;bg.lineWidth=width/scale;bg.stroke(path);
     }
     if(route){
-      bg.lineWidth=6/scale;bg.strokeStyle='#0a292b';bg.stroke(route);
-      bg.strokeStyle=routeColor;bg.lineWidth=3.4/scale;bg.stroke(route);
+      bg.lineWidth=6/scale;bg.strokeStyle=theme.halo;bg.stroke(route);
+      bg.strokeStyle=theme.route;bg.lineWidth=3.4/scale;bg.stroke(route);
     }
     bg.restore();
     hits=[];
@@ -126,7 +140,8 @@ export function makeMap(canvas,net,graph,relief,onPick,onPan) {
       const [x,y]=point(st.point);
       const detail=scale>=1.6||zoom>5;
       if(!main&&!detail&&st.sys!=='thsr')continue;
-      const color=end?routeColor:st.sys==='trtc'?net.metro.colors[st.id.match(/^[A-Z]+/)[0]]:colors[st.sys];
+      const color=end?theme.route:st.sys==='tra'?theme.ring:
+        st.sys==='trtc'?net.metro.colors[st.id.match(/^[A-Z]+/)[0]]:colors[st.sys];
       marks.push({x,y,main,end,color,small:st.sys==='trtc'&&scale<4&&selected?.sys!=='trtc'});
       hits.push({point:[x,y],st});
       if(!main&&!detail)continue;
@@ -151,14 +166,14 @@ export function makeMap(canvas,net,graph,relief,onPick,onPan) {
     }
     for(const {x,y,main,end,color,small} of marks.reverse()){
       if(small){circle(bg,x,y,1.2,color);continue;}
-      if(end)circle(bg,x,y,10,'#65ffbe30');
-      circle(bg,x,y,end?5:main?3.5:scale<1?2:2.7,end?'#0f312a':'#0a1823',color,end?2.7:1.5);
+      if(end)circle(bg,x,y,10,theme.halo);
+      circle(bg,x,y,end?5:main?3.5:scale<1?2:2.7,theme.station,color,end?2.7:1.5);
     }
     bg.textBaseline='middle';bg.textAlign='left';bg.lineJoin='round';
     for(const {l,r,m,st,label,size,end,main} of boxes){
       bg.font=(main?'600 ':'500 ')+size+'px '+font;
-      bg.lineWidth=4;bg.strokeStyle='#061623';bg.strokeText(label,l,m);
-      bg.fillStyle=end?routeColor:main?'#f3f8fc':'#d3e6f0';bg.fillText(label,l,m);
+      bg.lineWidth=4;bg.strokeStyle=theme.halo;bg.strokeText(label,l,m);
+      bg.fillStyle=end?theme.end:main?theme.city:theme.town;bg.fillText(label,l,m);
       hits.push({point:[(l+r)/2,m],st,box:[l-3,m-9,r+3,m+9]});
     }
     // Scale bar at the centre latitude of the island.
@@ -166,8 +181,8 @@ export function makeMap(canvas,net,graph,relief,onPick,onPan) {
       const kmPx=scale*3.58;
       const km=[.1,.2,.5,1,2,5,10,20,50,100,200].filter(k=>k*kmPx<95).pop()||.1;
       const y=h-30;
-      bg.strokeStyle='#799aae';bg.lineWidth=1;bg.beginPath();bg.moveTo(18,y-4);bg.lineTo(18,y);bg.lineTo(18+km*kmPx,y);bg.lineTo(18+km*kmPx,y-4);bg.stroke();
-      bg.fillStyle='#9ab3c5';bg.font='11px '+font;bg.fillText(km+' km',18,y-13);
+      bg.strokeStyle=theme.scale;bg.lineWidth=1;bg.beginPath();bg.moveTo(18,y-4);bg.lineTo(18,y);bg.lineTo(18+km*kmPx,y);bg.lineTo(18+km*kmPx,y-4);bg.stroke();
+      bg.fillStyle=theme.scale;bg.font='11px '+font;bg.fillText(km+' km',18,y-13);
     }
   }
   function paint(now){
@@ -188,7 +203,7 @@ export function makeMap(canvas,net,graph,relief,onPick,onPan) {
       const [x,y]=point(coord);
       if(x<-100||x>w+100||y<-20||y>h+70)continue;
       const active=t.id===selected?.id;
-      const color=active?routeColor:colors[t.sys];
+      const color=active?theme.route:colors[t.sys];
       const label=t.name+' · '+(1+t.riders.length)+' 人';
       ctx.font='600 12px '+font;
       const width=ctx.measureText(label).width+22;
@@ -196,14 +211,14 @@ export function makeMap(canvas,net,graph,relief,onPick,onPan) {
       let top=y<50?y+12:y-40;
       for(let i=0;i<3&&markerHits.some(m=>m.box[0]<l+width&&l<m.box[2]&&Math.abs(m.box[1]-top)<28);i++)top+=top>80?-30:30;
       ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(l+width/2,top+13);ctx.stroke();
-      circle(ctx,x,y,9,'#04131e',color,2.5);
+      circle(ctx,x,y,9,theme.station,color,2.5);
       ctx.save();ctx.translate(x,y);
       ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-4.7,-5.5,9.4,10,2);ctx.fill();
-      ctx.fillStyle='#06202b';ctx.fillRect(-3,-4,6,4);
-      for(const dx of [-2.5,2.5])circle(ctx,dx,2,.95,'#04222e');
+      ctx.fillStyle=theme.station;ctx.fillRect(-3,-4,6,4);
+      for(const dx of [-2.5,2.5])circle(ctx,dx,2,.95,theme.station);
       ctx.restore();
-      ctx.fillStyle=active?routeColor:'#0b2333';ctx.beginPath();ctx.roundRect(l,top,width,26,9);ctx.fill();ctx.stroke();
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=active?'#092727':'#eff8ff';ctx.fillText(label,l+width/2,top+13);
+      ctx.fillStyle=active?theme.route:theme.halo;ctx.beginPath();ctx.roundRect(l,top,width,26,9);ctx.fill();ctx.stroke();
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=active?theme.accentInk:theme.city;ctx.fillText(label,l+width/2,top+13);
       markerHits.unshift({point:[x,y],box:[l,top,l+width,top+26],train:t});
     }
     if(trainList.some(t=>now<t.received+520&&t.start!==t.pos))wake();
@@ -259,6 +274,7 @@ export function makeMap(canvas,net,graph,relief,onPick,onPan) {
     e.preventDefault();
   };
   relief.onload=()=>{dirty=true;wake();};
+  window.addEventListener?.('rail-theme',()=>{theme=palette();dirty=true;wake();});
   new ResizeObserver(resize).observe(canvas);
   resize();
   return {

@@ -1,5 +1,5 @@
 import { createNetwork } from './network.mjs';
-import { makeMap } from './map.mjs';
+import { makeMap } from './map.mjs?v=2026123001';
 import { positionAt } from './line.mjs';
 import { emptyCabin, changeCabin, toggles, lifetime, toyPose } from './interactions.mjs';
 import { cabinEffects } from './effects.mjs';
@@ -9,6 +9,14 @@ import { walkControls } from './controls.mjs';
 
 const $ = id => document.getElementById(id);
 const all = sel => [...document.querySelectorAll(sel)];
+$('theme').onclick = () => {
+  const root=document.documentElement;
+  const theme=root.dataset.theme==='light'?'dark':'light';
+  root.dataset.theme=theme;
+  document.querySelector('meta[name=theme-color]').content=theme==='light'?'#f2efe8':'#0c1016';
+  try { localStorage.setItem('theme',theme); } catch {}
+  window.dispatchEvent(new Event('rail-theme'));
+};
 const preview = window.railPreview;
 const asset = path => preview?.assets[path] || path;
 const systems = {
