@@ -218,7 +218,6 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
   .lobby .line-stats>button{min-height:28px}
 }
 @media(max-width:900px){
-  .lobby-head .platform{height:auto;display:grid;grid-template-columns:1fr auto;gap:0}
   .lobby-logo,.lobby-tools{height:63px}
   .lobby-logo{font-size:18px}
   .lobby-logo svg{width:42px}

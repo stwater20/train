@@ -23,6 +23,7 @@ async function checkRouteShelf(browser){
   for(const [width,height] of [[320,568],[390,844],[844,390]]){
     await p.setViewportSize({width,height});
     await p.goto(base+'/',{waitUntil:'domcontentloaded'});
+    if(await p.locator('#zhushanInvite[open]').count())await p.keyboard.press('Escape');
     await shelf.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await p.locator('.shelf-position:visible').waitFor({timeout:5000});
     const before=await offset(),url=p.url();

@@ -9,6 +9,7 @@ const base=process.argv[2]||'http://127.0.0.1:8119';
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto(base+'/');
+  await p.locator('#zhushanInvite button').click();
   await p.waitForSelector('.dispatch-entry');
   if(process.env.SHOTS)await p.screenshot({path:'/private/tmp/dispatchhome.jpg'});
   await Promise.all([p.waitForURL('**/dispatch/',{waitUntil:'domcontentloaded'}),p.click('.dispatch-entry')]);

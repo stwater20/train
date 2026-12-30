@@ -529,11 +529,11 @@ function mountainWind(){
 
 // Separate from the driver's replay. Nothing here runs the train clock,
 // writes a score or rebuilds the end card when the visitor steps back.
-export function openLookout(clear){
+export function openLookout(clear,{preview=false}={}){
   const dialog=document.createElement('dialog');
   dialog.id='zhushanLookout';
   const title=L('祝山觀日平台','Zhushan Lookout','祝山展望台');
-  const back=L('回到結算','Back to results','結果に戻る');
+  const back=preview?L('前往日出列車','Sunrise Train','ご来光列車へ'):L('回到結算','Back to results','結果に戻る');
   const seek=L('播放進度','Playback position','再生位置');
   const photo=L('儲存風景照','Save photo','写真を保存');
   const replay=L('重播','Replay','もう一度');
@@ -557,7 +557,11 @@ export function openLookout(clear){
   let t=0,last=0,playing=true,frame=0,idle=0,draw,wind;
   function paint(){
     draw(t);
-    if(playing&&!document.hidden)wind?.play(t);
+    if(playing&&!document.hidden){
+      // A direct link can start before the first gesture enables web audio.
+      if(!wind&&typeof AU!=='undefined'&&AU.ready&&sfxOn)wind=mountainWind();
+      wind?.play(t);
+    }
     bar.value=t;
     output.textContent=fmtDur(Math.floor(t));
   }
@@ -626,8 +630,8 @@ export function openLookout(clear){
     dialog.showModal();
     S.viewingSunrise=true;
     resize();observer.observe(dialog);
-    wind=mountainWind();
     document.addEventListener('visibilitychange',visibility);
     play(true);
+    return dialog;
   }catch(error){dialog.close();dialog.remove();throw error;}
 }

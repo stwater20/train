@@ -107,6 +107,53 @@ if(out)fs.mkdirSync(out,{recursive:true});
       assert.deepEqual(await page.evaluate(()=>[S.score,S.t,S.log.length,localStorage.getItem('cabZhushanMisses')]),before);
     }
     const forecast=async pct=>assert.equal(await get('#sunriseForecast b').textContent(),pct+'%');
+    // Start with a saved cloudy trip. A preview is always clear and never
+    // consumes the stored chance. Replay, closing and refreshing are safe.
+    const goto=path=>page.goto(base+path,{waitUntil:'domcontentloaded'});
+    await goto('/alishan/?weather=dawn');
+    assert.equal(await get('#zhushanInvite').count(),0);
+    await page.evaluate(()=>save('cabZhushanMisses',1));
+    await goto('/alishan/?weather=dawn&cinema=sunrise');
+    await get('#zhushanLookout[open]').waitFor();
+    assert.equal(await get('#zsExit').innerText(),'前往日出列車');
+    await page.waitForFunction(()=>+$('zsTime').value>0);
+    await get('#zsPause').click();
+    assert.ok(await page.evaluate(()=>S.phase==='title'&&!S.sunrise&&!R3));
+    await snap('preview');
+    await get('#zsExit').click();
+    await get('#zhushanLookout').waitFor({state:'detached'});
+    assert.equal(page.url(),base+'/alishan/?weather=dawn');
+    await forecast(80);assert.equal(await count(),1);
+    await page.reload({waitUntil:'domcontentloaded'});
+    assert.equal(await get('#zhushanLookout').count(),0);
+    await goto('/?vs=450A');
+    assert.equal(await get('#zhushanInvite').count(),0);
+    // Check the real first visit in each edition, including two phone layouts.
+    for(const [prefix,width,height] of [['',1280,720],['en/',320,568],['ja/',844,390],['',390,844]]){
+      await page.evaluate(()=>localStorage.removeItem('cabZhushanInvite'));
+      await page.setViewportSize({width,height});
+      await goto('/'+prefix);
+      await get('#zhushanInvite[open]').waitFor();
+      await get('#zhushanInvite img').evaluate(img=>img.decode());
+      assert.ok(await get('#zhushanInvite').evaluate(el=>el.scrollWidth<=el.clientWidth&&el.scrollHeight<=el.clientHeight+1));
+      assert.equal(await get('#zhushanInvite .zs-board').getAttribute('href'),'/'+prefix+'alishan/?weather=dawn');
+      await snap('invite-'+width);
+      if(width===390){
+        await get('#zhushanInvite .zs-board').click();
+        await page.waitForURL(base+'/alishan/?weather=dawn');
+        await forecast(80);
+      }else if(width===320)await page.keyboard.press('Escape');
+      else await get('#zhushanInvite button').click();
+      await get('#zhushanInvite').waitFor({state:'detached'});
+      await page.goto(base+'/',{waitUntil:'load'});
+      await get('.lobby').waitFor();
+      assert.equal(await get('#zhushanInvite').count(),0);
+      if(width===844)await snap('landscape-lobby');
+      await get('.pick-line').click();await get('#lobbyDialog[open]').waitFor();
+    }
+    console.log('Direct preview, saved chance, one-time home invitation, deep links and boarding passed.');
+    await page.setViewportSize({width:1280,height:720});
+    await page.evaluate(()=>localStorage.removeItem('cabZhushanMisses'));
     await visit('/alishan/?weather=dawn',real);await forecast(60);
     await snap('departure');
     await get('[data-dialog=env]').click();
