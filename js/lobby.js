@@ -163,7 +163,10 @@ let routeScene;
 function scenery(){
   const valley=ROUTE.key==='hualien'&&TRAIN.key!=='emu800';
   const hero=valley?'depot/'+TRAIN.key+'-valley':isN700ST()?'n700st':ROUTE.key;
-  return `<div class="landscape" data-train="${TRAIN.key}" aria-hidden="true">
+  // Use a finished route preview until the animation's first painted frame.
+  const preview=!ROUTE.journey&&typeof lobbyFitting==='function'&&lobbyFitting(ROUTE.key,TRAIN.key);
+  return `<div class="landscape${preview?' fitted':''}" data-train="${TRAIN.key}" aria-hidden="true"
+      ${preview?`style="background-image:url('${cardPainting(ROUTE.key)}')"`:''}>
     <img fetchpriority="high" src="${ROUTE.journey?'/art/taiwan/'+ROUTE.journey.id+'.webp':painting(hero)}" alt="">
     <canvas hidden></canvas>
     <div class="sky-light"></div>
@@ -287,7 +290,11 @@ function vehicleLinks(train=TRAIN,compact=false){
     ${link(source.cab,L('駕駛台','Cab','運転台'))}
   </section>`;
 }
-// The picker and departure ticket share the illustrated train thumbnails.
+// Only show the game's own unbranded renders on tickets and selection buttons.
+// Original photographs and their credits are available through the guide.
+function modelPreview(train){
+  return `<img width="960" height="540" src="${painting('models/'+train.key)}" alt="">`;
+}
 const traStock={
   chu:['E200','#c85f2f',L('1 輛機車牽引 8 輛客車','1 locomotive + 8 coaches','機関車1両＋客車8両')],
   ppush:['E1000','#dc6b2e',L('首尾動力車，12 輛客車','2 power cars + 12 coaches','両端に機関車、客車12両')],
@@ -299,7 +306,7 @@ const traStock={
 function depotTicket(t){
   const [code,accent,intercity]=traStock[t.key];
   const name=intercity?t.name:L('區間車','Local','区間車');
-  return `<span class="depot-photo" style="--stripe:${accent}"><img width="352" height="184" src="${painting('depot/'+t.key)}" alt=""></span>
+  return `<span class="depot-photo" style="--stripe:${accent}">${modelPreview(t)}</span>
     <span><b>${name}</b><small>${code} · ${L(t.cars+' 輛',t.cars+' cars',t.cars+'両')}</small></span>
     <strong>${L('選車','Change','車両変更')}${liIcon('down')}</strong>`;
 }
@@ -317,7 +324,7 @@ function intercityPicker(fleet){
       const url=LANG_PATH[LANG]+'trains/'+trainSlug(v)+'/';
       return `<div class="depot-unit" style="--stripe:${accent}">
         <button type="button" data-train="${v.key}" class="lobby-choice" aria-pressed="${current}" ${locked?'data-locked="true" aria-expanded="false" aria-controls="unlock-'+v.key+'"':''}>
-          <span class="depot-photo"><img width="352" height="184" src="${painting('depot/'+v.key)}" alt="">${current?liIcon('check'):''}</span>
+          <span class="depot-photo">${modelPreview(v)}${current?liIcon('check'):''}</span>
           <span class="depot-label">
             ${type?`<small class="depot-code">${code}</small>`:''}
             <b>${title}</b><small>${formationText(v)}</small>
@@ -341,39 +348,38 @@ function intercityPicker(fleet){
     <p><a class="depot-guide" target="_blank" rel="noopener" href="https://github.com/stwater20/train/blob/main/art/depot/CREDITS.md">${L('插畫與攝影來源','Illustration and photo credits','イラスト・写真出典')}</a></p></div></div>`;
 }
 // Subset of the local catalogue (tools/data/japan_{train,index}_photos.json).
-// Only instantiate the current route's photos when the train dialog is opened.
 function japanPicker(fleet){
-  // Guide slug, Commons title, horizontal crop focus, author, terms, local file.
+  // Guide slug, Commons title, photographer and terms for the linked reference.
   const pictures={
-    e233:['e233keiyo','Series-E233-5000-502F',83],
-    k209:['k209','Series209-500-Keiyo-Line',80,'MaedaAkihiko','by-sa/4.0','archive/26912'],
-    k201:['k201','JRE201 K4 Shiomi 20110611',87,'Rsa','by-sa/3.0','archive/43995'],
-    k205:['k205','JRE 205-KeiyouLine Commuter Special Rapid',78,'basser','CC0','archive/1067092'],
-    e233chuo:['e233chuo','JRE Series-E233-T4',81],
-    e235:['e235','Series-E235-0 9',83],
-    n700s:['n700s','Series-N700S-J2',8],
-    kk1000:['kk1000','Keikyu-Type1000-501',82],
-    kk2100:['kk2100','Keikyu-Type2100-73',83],
-    kk600:['kk600','Keikyu-Type600-608-8',83],
-    kk800:['kk800','Keikyu-Type800-820F-Lot1981-1',84],
-    e10:['enoden10','Enoden type 10',15,'Kirin7739','by/4.0'],
-    e300:['enoden300','Enoden Koshigoe Series300',47],
-    e500:['enoden500','江ノ電 501F 七里ヶ浜ー稲村ヶ崎',16,'Kirin7739','by-sa/4.0','enoden500-v2'],
-    e1000:['enoden1000','Enoden-1001',13,'Nagara373']
+    e233:['e233keiyo','Series-E233-5000-502F'],
+    k209:['k209','Series209-500-Keiyo-Line','MaedaAkihiko','by-sa/4.0'],
+    k201:['k201','JRE201 K4 Shiomi 20110611','Rsa','by-sa/3.0'],
+    k205:['k205','JRE 205-KeiyouLine Commuter Special Rapid','basser','CC0'],
+    e233chuo:['e233chuo','JRE Series-E233-T4'],
+    e235:['e235','Series-E235-0 9'],
+    n700s:['n700s','Series-N700S-J2'],
+    kk1000:['kk1000','Keikyu-Type1000-501'],
+    kk2100:['kk2100','Keikyu-Type2100-73'],
+    kk600:['kk600','Keikyu-Type600-608-8'],
+    kk800:['kk800','Keikyu-Type800-820F-Lot1981-1'],
+    e10:['enoden10','Enoden type 10','Kirin7739','by/4.0'],
+    e300:['enoden300','Enoden Koshigoe Series300'],
+    e500:['enoden500','江ノ電 501F 七里ヶ浜ー稲村ヶ崎','Kirin7739','by-sa/4.0'],
+    e1000:['enoden1000','Enoden-1001','Nagara373']
   };
   if(!fleet.every(t=>pictures[t.key]))return '';
   const rows=fleet.map(v=>{
-    const [slug,title,focus,author='MaedaAkihiko',terms='by-sa/4.0',file=slug]=pictures[v.key];
+    const [slug,title,author='MaedaAkihiko',terms='by-sa/4.0']=pictures[v.key];
     const license=terms==='CC0'?terms:'CC '+terms.toUpperCase().replace('/',' ');
     const licenseURL='https://creativecommons.org/'+(terms==='CC0'?'publicdomain/zero/1.0':'licenses/'+terms)+'/';
     const original='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(title.replaceAll(' ','_'))+'.jpg';
     const current=v===TRAIN,locked=!trainUnlocked(v);
     const formation=formationText({cars:v.cars||ROUTE.cars,length:v.length||ROUTE.trainLen});
     const hint=locked&&v.req.startsWith('rank')?unlockPlan(v).label:v.reqText;
-    const more=L('規格與出處','Specs & credits','性能・出典');
+    const more=L('規格與參考','Specs & references','性能・参考資料');
     return `<div class="jp-unit">
       <button type="button" data-train="${v.key}" class="lobby-choice" aria-pressed="${current}" ${locked?'aria-expanded="false" data-locked="true" aria-controls="unlock-'+v.key+'"':''}>
-        <span class="depot-photo"><img src="/art/rolling-stock/${file}.webp" alt="" loading="lazy" decoding="async" style="object-position:${focus}% 62%">${current?liIcon('check'):''}</span>
+        <span class="depot-photo">${modelPreview(v)}${current?liIcon('check'):''}</span>
         <span class="depot-label">
           <b>${v.name}</b><small>${formation}</small>
           ${locked?`<small class="unlock-hint">${liIcon('lock')}${hint}</small>`:''}
@@ -381,17 +387,16 @@ function japanPicker(fleet){
       </button>
       ${locked?'<div class="lock-details" hidden id="unlock-'+v.key+'">'+unlockNote(v)+'</div>':''}
       <details>
-        <summary aria-label="${v.name} · ${more} · ${author} · ${license}"><span translate="no">${liIcon('camera')}${author} · ${license}</span>
+        <summary aria-label="${v.name} · ${more}"><span translate="no">${liIcon('camera')}${L('實車資料','Real train','実車資料')}</span>
           <b><span>${more}</span><span>${L('詳情','Details','詳細')}</span>${liIcon('down')}</b>
         </summary>
         <div class="jp-notes">
           <p>${specText(v)}</p>
           ${vehicleLinks(v,true)}
           <a class="depot-guide" href="${LANG_PATH[LANG]}trains/${slug}/">${L('看列車圖鑑','Train guide','車両図鑑')}</a>
-          <p class="jp-license">${L('攝影','Photo by','撮影')} <span translate="no">${author}</span> ·
+          <p class="jp-license">${L('參考照片攝影','Reference photo by','参考写真の撮影')} <span translate="no">${author}</span> ·
             <a href="${original}" target="_blank" rel="noopener noreferrer" translate="no">${title}</a>
-            (Wikimedia Commons) · <a href="${licenseURL}" target="_blank" rel="license noopener noreferrer" translate="no">${license}</a>
-            · ${L('轉為 WebP，裁切顯示','Converted to WebP and cropped for display','WebP変換・トリミング表示')}</p>
+            (Wikimedia Commons) · <a href="${licenseURL}" target="_blank" rel="license noopener noreferrer" translate="no">${license}</a></p>
         </div>
       </details>
     </div>`;
@@ -810,7 +815,9 @@ function openLobbyDialog(kind,tab=0){
 }
 
 const japanRoute=['yamanote','chuo','keiyo','shinkansen','keikyu','haneda','enoden'].includes(ROUTE.key);
-let requestedTrain=(japanRoute||hasIntercity)&&selectedStock();
+// Model gallery links can request any stock on the current line. A metro
+// interval supplies its own service and stock. Keep the unlock check below.
+let requestedTrain=!ROUTE.metro&&selectedStock();
 
 function playShelf(){
   const games=[

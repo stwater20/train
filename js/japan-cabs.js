@@ -1,6 +1,6 @@
 // 車端座標 384 × 384。實車照見 art/rolling-stock 及圖鑑 k201、k205、k209。
 // 發光點在繪製燈具時一起登記，使車尾與車頭即使共用燈罩也各自點燈。
-function paintJapanCab({x,W=384,H=384,key,display='',tail=false,colour,paint,body,rect,emit,yellow=false,service='普通',signs}){
+function paintJapanCab({x,W=384,H=384,key,display='',tail=false,colour,paint,body,rect,emit,yellow=false,service='普通',signs,link}){
   const keikyu=['kk600','kk800','kk1000','kk2100'].includes(key);
   const enoden=['e10','e300','e500','e1000'].includes(key);
   if(!keikyu&&!enoden&&!['e233','e233chuo','e235','k201','k205','k209'].includes(key))return false;
@@ -66,6 +66,9 @@ function paintJapanCab({x,W=384,H=384,key,display='',tail=false,colour,paint,bod
     draw('#10151ba6',p,1.2);
   }
   function wiper(a,b,u,v,angle,len=77){
+    const dx=len*Math.cos(angle),dy=len*Math.sin(angle);
+    link?.(a,b,u,v);
+    link?.(u-dx*.49,v-dy*.49,u+dx*.51,v+dy*.51,true);
     x.save();
     line('#04071196',5,a+2,b+3,u+2,v+3);
     line('#0a0e13',4,a,b,u,v);
@@ -111,11 +114,6 @@ function paintJapanCab({x,W=384,H=384,key,display='',tail=false,colour,paint,bod
       box('#ffb388',a+i*3-1,b+j*2.5-1,2,2);
     }
     emit?.(a,b,w*.56,true);
-  }
-  function badge(a,b,w){
-    x.save();x.translate(a,b);x.scale(w/54,w/54);
-    draw(white,'M0 13H6V17Q6 22 13 22T20 17V0H43C55 0 58 16 46 18L54 28H45L32 12H43C49 12 49 6 43 6H27V18Q27 28 13 28T0 18Z');
-    x.restore();
   }
   function sill(b,w){
     box('#111b2399',192-w/2,b,w,5,1);
@@ -169,8 +167,6 @@ function paintJapanCab({x,W=384,H=384,key,display='',tail=false,colour,paint,bod
         pair(123,a=>lamp(a,38,15,14,false,chuo?3:7));
         pair(87,a=>ledTail(a,38,12,19));
         sill(213,310);
-        text('EAST JAPAN RAILWAY COMPANY',white,262,246,6,96);
-        badge(316,232,24);
       });
       box(vertical(310,74,'#b9bec2','#91979b','#acb2b5','#6e767b','#474d53'),0,310,384,74);
       box(metal(342,7),23,342,338,7,2);
@@ -193,7 +189,7 @@ function paintJapanCab({x,W=384,H=384,key,display='',tail=false,colour,paint,bod
       box(vertical(73,42,'#0a2148','#18356633'),28,73,328,42);
       text('34','#bccfe8',64,88,15,30);
       wiper(211,221,152,194,.04,104);wiper(302,221,225,194,.04,91);
-      box(colour,0,254,384,46);badge(314,268,29);
+      box(colour,0,254,384,46);
       const housing='M30 306H354Q365 306 362 316L357 336Q355 343 347 343H37Q29 343 27 336L22 316Q19 306 30 306Z';
       draw('#bac2c4',housing,4);draw(ink,housing);
       pair(105,(a,s)=>{
@@ -213,7 +209,6 @@ function paintJapanCab({x,W=384,H=384,key,display='',tail=false,colour,paint,bod
       sign(260,39,97,39,display,white,'#26312f');
       pair(32,a=>lamp(a,47,24));
       wiper(200,187,176,153,1.56,55);wiper(310,187,277,153,1.56,55);
-      badge(279,197,49);
       sill(252,210);sill(345,84);
       pair(152,a=>{
         line('#184658',3,a-10,309,a+10,309);
@@ -232,7 +227,7 @@ function paintJapanCab({x,W=384,H=384,key,display='',tail=false,colour,paint,bod
     sign(147,34,35,36,'普通',white,'#a62837');
     sign(184,34,80,36);
     wiper(190,205,223,165,1.56,66);wiper(305,205,273,165,1.56,66);
-    badge(274,215,52);sill(224,142);
+    sill(224,142);
     box(colour,16,290,352,41,6);
     pair(116,(a,s)=>{
       box('#53162594',a-43,290,86,41,6);box(colour,a-42,291,84,39,5);
@@ -296,14 +291,6 @@ function paintJapanCab({x,W=384,H=384,key,display='',tail=false,colour,paint,bod
     draw('#fffed554','M23 51V360H137V22',1.6);
     draw('#16121b','M22 52V358H136V23',1.25);
     text(number,'#242a30',83,271,steel?16:18,80,'italic bold');
-    // 京急的斜體車系字樣有三道橫向鏤空，非車號。
-    x.save();x.translate(281,255);x.transform(1,0,-.27,1,0,0);
-    const size=steel?37:49;
-    x.font='900 '+size+'px sans-serif';x.textAlign='center';x.textBaseline='middle';
-    x.strokeStyle='#111219';x.lineWidth=1.8;x.strokeText(key.slice(2),0,0,steel?101:127);
-    text(key.slice(2),'#111219',0,0,size,steel?101:127,'900');
-    for(const y of [-9,0,9])box(body,-74,y,148,steel?1.65:2.3);
-    x.restore();
     pair(122,(a,s)=>{
       const w=steel?32:59,h=steel?13:23;
       box('#56131478',a-w/2-4,322-h/2-4,w+8,h+8,h);

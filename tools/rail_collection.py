@@ -120,7 +120,7 @@ def collection(root,site,brand):
         <div>{display}</div><div>{kind}</div><div>{formation(k,n)}</div><div>{row[7]}</div>{credit(pictures[k])}</div></template>'''
     body=f'''<section class="collection-top"><div><div class="eyebrow">ROLLING STOCK　/　01—{len(BY_KEY)}</div>
       <h1>台灣列車圖鑑</h1><p>從一張車頭照，認出你搭的那班車。</p>
-      <div style="display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap"><a href="/trains/models/" class="ink-btn">3D 列車模型館</a>
+      <div style="display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap"><a href="/trains/models/" class="ink-btn">列車模型館</a>
       <a href="#compare">比較兩款列車</a></div></div>
       <figure><a href="/trains/700t/">{img('700t',pictures['700t'],False)}<span>700T　台灣高鐵</span></a><figcaption>{credit(pictures['700t'])}</figcaption></figure>
     </section>

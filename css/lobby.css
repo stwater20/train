@@ -39,6 +39,8 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .journey .platform{display:flex;align-items:center;min-height:clamp(385px,30.5vw,535px);padding-block:36px}
 .landscape,.landscape:after,.sky-light{position:absolute;inset:0;pointer-events:none}
 .landscape{z-index:-1;left:16%;--xpos:45%;--ypos:50%}
+.landscape.fitted{background-position:center;background-size:cover}
+.landscape.fitted>img{opacity:0}
 .landscape canvas{position:absolute;inset:0}
 .landscape :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover;object-position:var(--xpos) var(--ypos)}
 .landscape:after{content:"";inset:-1px;background:linear-gradient(90deg,var(--panel-3),#101920ed 11%,#101920ac 22%,transparent 40%)}
@@ -814,9 +816,9 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
 #depotTicket+.depart-buttons{margin-top:12px}
 .depot-photo{
   position:relative;flex:none;align-self:stretch;overflow:hidden;width:32%;
-  border-right:3px solid var(--stripe);background:var(--panel-3)
+  border-right:3px solid var(--stripe);background:linear-gradient(155deg,#eff5f8 10%,#c6d7e1 76%,#afc4d0)
 }
-.depot-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:42% 50%}
+.depot-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .depot-photo svg{position:absolute;right:0;bottom:0;padding:3px;width:24px;height:24px;border-radius:6px 0 0 0;background:#10394a;color:white;stroke-width:3}
 .lobby #lobbyDialog[data-kind=train]:has(.depot){width:min(956px,96%);max-height:92dvh}
 .depot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;font-size:14px}

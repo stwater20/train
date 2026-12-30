@@ -289,7 +289,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     rect(c,0,0,384,224,'#333d40');
     rect(c,10,11,364,112,'#deae4b');
     rect(c,26,26,174,57,'#182623');
-    label(c,'TRA',113,54,36,'#b9e084');
+    label(c,'CH 01',113,54,36,'#b9e084');
     for(let i=0;i<4;i++)rect(c,26+i*45,93,38,17,i?'#444642':'#923a2c');
     for(const x of [246,322]){
       dot(c,x,66,36,'#c48a33');dot(c,x,66,30,'#212629');dot(c,x,66,24,'#383f43');

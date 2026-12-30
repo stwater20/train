@@ -2,7 +2,9 @@
 
 車頭輪廓、燈組、車側門窗、塗裝與車底設備依下列資料比對。車號以代表編組為例，遊戲的編組、停站和行先保留模擬設定。未取得原廠尺寸的曲面、座位窗距和機件位置採照片估算。同一系列的不同批次或改造車仍可能有差異。
 
-日本線選車選單使用[列車圖鑑照片](CREDITS.md)，車款下方可展開攝影署名、原檔和授權連結。攝影作品各依原授權使用。
+遊戲、觀光跟拍、對向列車和兩座模型館共用車體繪製程式。車頭、車尾與兩側保留編組號碼、行先、燈具與配色，略去業者徽記、公司名稱及圖像化的車系字標。會車、超車和特殊塗裝也採用同一原則。
+
+日本線和花東線的選車卡使用遊戲模型的渲染圖。日本線詳情另列實車參考照片的攝影署名、原檔和授權連結。[列車圖鑑照片](CREDITS.md)各依原授權使用。照片的使用條件與車體商標分開核對，專案未記錄本遊戲取得業者商標授權。相關窗口見[臺鐵](https://tip.railway.gov.tw/tra-tip-web/adr/about-biz-3)及 [JR 東日本](https://www.jeki.co.jp/field/property/)。
 
 ## 日本在來線
 
@@ -15,8 +17,8 @@
 - 京葉線 205 新製車。內側圓形白燈、外側紅燈，四燈均嵌在腰帶中，黑色面罩下緣弧形。 [參考照片](https://commons.wikimedia.org/wiki/File:JRE_205-KeiyouLine_Commuter_Special_Rapid.jpg)
 - 京葉線 209-500。白額與紅帶，下方梯形燈箱，外側尾燈，34 編成標記。 [參考照片](https://commons.wikimedia.org/wiki/File:Series209-500-Keiyo-Line.jpg)
 - 京急 1000 形以不鏽鋼 1501 編成為例。分隔窗、大面白帶收圓、短燈座、501-1 或 501-6。 [參考照片](https://commons.wikimedia.org/wiki/File:Keikyu-Type1000-501.jpg)
-- 京急 2100 形。長形下燈座、大面玻璃、貫通門及條紋字樣，追越時另有快特行先。 [參考照片](https://commons.wikimedia.org/wiki/File:Keikyu-Type2100-73.jpg)
-- 京急 600 形。608-1 或 608-8 車號，保留左側貫通門、長燈座、獨立系列標記。 [參考照片](https://commons.wikimedia.org/wiki/File:Keikyu-Type600-608-8.jpg)
+- 京急 2100 形。長形下燈座、大面玻璃、貫通門與 73 或 80 車號，追越時另有快特行先。 [參考照片](https://commons.wikimedia.org/wiki/File:Keikyu-Type2100-73.jpg)
+- 京急 600 形。608-1 或 608-8 車號，保留左側貫通門和長燈座。 [參考照片](https://commons.wikimedia.org/wiki/File:Keikyu-Type600-608-8.jpg)
 - 京急 800 形。無貫通門，中央單燈搭配兩個行先箱，尾燈分置兩側，820-1 或 820-6。 [參考照片](https://commons.wikimedia.org/wiki/File:Keikyu-Type800-820F-Lot1981-1.jpg)
 - 江之電 10 形。弧形金邊、上方行先箱、復古花飾、中央單燈及凸出尾燈座。 [參考照片](https://commons.wikimedia.org/wiki/File:Enoden_type_10.jpg)
 - 江之電 300 形。三片米色窗框、藤沢－鎌倉區間板、上下排列燈具、305/355 號。 [參考照片](https://commons.wikimedia.org/wiki/File:Enoden_Koshigoe_Series300.jpg)
@@ -31,8 +33,8 @@
 
 ## 高速鐵路
 
-- 東海道新幹線 N700S 依 [J2 編成照片](https://commons.wikimedia.org/wiki/File:Series-N700S-J2.jpg)、[JR 東海車頭設計資料](https://jr-central.co.jp/news/release/_pdf/000034313.pdf)和[標誌位置](https://jr-central.co.jp/news/release/_pdf/000036551.pdf)修整前窗、頭燈、車鼻稜線、藍帶和標誌。
-- 台灣高鐵以 [700T TR17 照片](https://commons.wikimedia.org/wiki/File:THSR_700T_TR17_20130907.jpg)和 [N700ST 官方介紹](https://www.thsrc.com.tw/event/thsr20/n700st/index.html)區分車鼻長度、駕駛窗、燈具與橘色腰帶。中間車採代表性窗列。
+- 東海道新幹線 N700S 依 [J2 編成照片](https://commons.wikimedia.org/wiki/File:Series-N700S-J2.jpg)與 [JR 東海車頭設計資料](https://jr-central.co.jp/news/release/_pdf/000034313.pdf)修整前窗、頭燈、車鼻稜線和藍帶。
+- 高速線以 [700T TR17 照片](https://commons.wikimedia.org/wiki/File:THSR_700T_TR17_20130907.jpg)和 [N700ST 官方介紹](https://www.thsrc.com.tw/event/thsr20/n700st/index.html)區分車鼻長度、駕駛窗、燈具與橘色腰帶。中間車採代表性窗列。
 
 ## 平溪線與阿里山林鐵
 

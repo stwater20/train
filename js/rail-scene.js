@@ -1,6 +1,22 @@
 /* 出發大廳的路線動畫。圖層座標沿用各張海報的原始畫布，手機、桌面共用同一個裁切。 */
 'use strict';
 
+// Additional bodywork in the departure animation. Mount each piece on
+// the moving train, before applying weather, shadows and headlight bloom.
+const lobbyFittings={
+  tamsui:[596,210,54,28,'157'],
+  airport:[602,196,31,24,'501'],
+  keikyu:[631,201,92,28,'501-1'],
+  haneda:[1224,356,138,41,'501-1'],
+  // The valley scenes share the 540 × 180 coordinate system below.
+  taroko:[331,93,22,8.8,'1012'],
+  emu900:[338,97,16,7.8,'900'],
+  chu:'grille',emu500:'inlet',puyuma:'crew-door'
+};
+function lobbyFitting(key,variant){
+  return lobbyFittings[key==='hualien'?variant:key];
+}
+
 // 主圖和天氣選單的縮圖共用畫稿。繪製不推進時間，以便暫停和靜態預覽。
 function railArtwork(image,key,variant){
   const w=image.naturalWidth,h=image.naturalHeight;
@@ -398,6 +414,48 @@ function railArtwork(image,key,variant){
     ctx.scale(zoom,zoom);
     ctx.translate(-vx,-vy);
   }
+  const fitting=lobbyFitting(key,variant);
+  function equipment(){
+    if(!fitting)return;
+    ctx.save();
+    if(fitting==='crew-door'){
+      // Recessed access door with a narrow window and two waist stripes.
+      const body=ctx.createLinearGradient(387,0,425,0);
+      body.addColorStop(0,'#e2e1e6');body.addColorStop(.4,'#cbcdd5');body.addColorStop(1,'#c3c6d0');
+      paint('M388 96L399 94V71L423 79V111L408 111L405 122H397L388 120Z',body);
+      paint('M388 96L400 94V95L388 97Z M407 74L423 79V80L407 75Z','#f4f4ff55');
+      paint('M400 65L407 67L407 122L400 123Z','#68697b');
+      paint('M400.5 65.8L406.5 67.4V121.4L400.5 122.4Z','#d8dce3');
+      paint('M402 72L405 73V92L402 91Z','#18354d');
+      paint('M402.5 73L404 74V90H402.5Z','#40638a');
+      paint('M402 97H405V98H402Z M400 99H401V102H400Z M400 114H401V117H400Z','#5d6571');
+      paint('M388 116L399 113V115ZM399 117L391 119L399 118Z','#be3343');
+    }else if(fitting==='grille'||fitting==='inlet'){
+      const steel=fitting==='inlet';
+      const vents=steel?[[449.5,104,6.1,11.5]]:[[396.7,89,5.6,13.1],[451,98,3.3,9.2]];
+      for(const [x,y,w,h] of vents){
+        ctx.fillStyle=steel?'#343c4c':'#843318';ctx.fillRect(x,y,w,h);
+        for(let i=0;i<9;i++){
+          ctx.fillStyle=steel?'#747982':'#c25b32';ctx.fillRect(x+.3,y+h*i/9,w-.6,h*.067);
+          ctx.fillStyle=steel?'#cfc9be':'#ec925b';ctx.fillRect(x+.3,y+h*i/9,w-.6,h*.024);
+        }
+      }
+    }else{
+      const [x,y,width,height,number]=fitting;
+      ctx.translate(x,y);ctx.scale(width/100,height/40);
+      const enamel=ctx.createLinearGradient(0,0,0,40);
+      enamel.addColorStop(0,'#f8f7ec');enamel.addColorStop(1,'#acb6c2');
+      ctx.fillStyle='#525967';ctx.fillRect(0,0,100,40);
+      ctx.fillStyle=enamel;ctx.fillRect(1.5,1.5,97,37);
+      const panel=ctx.createLinearGradient(0,0,15,40);
+      panel.addColorStop(0,'#485466');panel.addColorStop(1,'#202b39');
+      ctx.fillStyle=panel;ctx.fillRect(4,4,92,32);
+      ctx.font='bold 25px sans-serif';ctx.fillStyle='#f7f6e9';ctx.textAlign='center';
+      ctx.textBaseline='middle';ctx.fillText(number,50,21,73);
+      for(const a of [8,92])ctx.fillRect(a-1,19,2,2);
+    }
+    ctx.restore();
+  }
   function train(t){
     // 車頂設備向前移時，用旁邊的天空補回露出的背景，避免留下第二根天線。
     if(key==='chuo'){
@@ -411,6 +469,7 @@ function railArtwork(image,key,variant){
     ctx.save();followTrain(t);
     ctx.clip(path(line.body));
     if(line.rail)ctx.drawImage(image,0,0);
+    equipment();
     if(key==='keiyo'){
       // 把立在高架橋邊的電桿留在固定圖層。
       ctx.drawImage(image,1037,154,11,127,1049,156,15,127);
@@ -956,6 +1015,7 @@ function railArtwork(image,key,variant){
       ctx=target;weather=env;
       ctx.save();
       ctx.drawImage(image,0,0);
+      ctx.save();ctx.scale(unit,unit);equipment();ctx.restore();
       if(stock.sky)clouds(t);
       if(river)water(t,...river);
       const strength=light[env]?.[6]||0;

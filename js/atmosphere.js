@@ -68,8 +68,10 @@ const railAtmosphere=(()=>{
       city.needsUpdate=true;
     }
   }
-  function tick(dt){
-    const {M,cam,head}=R3,city=R3x.highSpeed?.city;
+  // Update the tunnel transition before positioning headlamps and building
+  // the scenic consist. A paused seek may render just one frame.
+  function exposure(dt){
+    const {M,head}=R3,city=R3x.highSpeed?.city;
     const pos=S.pos-(S.passenger?14:0),under=inside(pos);
     const night=ENV.key==='night'?1:ENV.key==='dusk'?.46:ENV.key==='golden'?.15:ENV.night?1-dawnK():0;
     const light=R3.atmosphere??={shade:+under,pos,lights:false};
@@ -84,8 +86,8 @@ const railAtmosphere=(()=>{
     }
     // Time-dependent adaptation within the physical portal. Reset on a jump,
     // so a seek from daylight to the middle of a tunnel doesn't flash white.
-    const jump=Math.abs(pos-light.pos)>90;
-    light.pos=pos;
+    const jump=Math.abs(pos-light.pos)>90||(!dt&&Math.abs(pos-light.pos)>1);
+    light.pos=pos;light.under=under;light.night=night;
     light.shade+=(+under-light.shade)*(jump?1:1-Math.exp(-dt*(under?3.8:2.4)));
     const shade=light.shade;
     if(THSR||AP||ROUTE.metro){
@@ -110,6 +112,10 @@ const railAtmosphere=(()=>{
         }
       }
     }
+    return shade;
+  }
+  function tick(){
+    const {cam,atmosphere:{under,night,shade}}=R3;
     if(under)R3.glare.visible=false;
     const car=R3.carriage;
     if(S.passenger&&car?.group.visible)car.glass?.(Math.max(night,shade),rainLevel()*(1-shade));
@@ -190,5 +196,5 @@ const railAtmosphere=(()=>{
     }
     fctx.restore();
   }
-  return {inside,passing,tick,rain};
+  return {inside,passing,exposure,tick,rain};
 })();

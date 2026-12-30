@@ -1,15 +1,25 @@
 """Model shelf metadata. Lengths describe the simulator's formations in js/data.js."""
 
 from japan_stock import DRIVES, ROUTES
+from rail_collection import BY_KEY as TW_PROFILES
 
 
 # The destination printed on the vehicle stays in the local script, even
 # when a player chooses a different language for the controls.
 _LINES = {
     'hualien': (1.067, '玉里'),
+    'pingxi': (1.067, '菁桐'),
+    'alishan': (0.762, '祝山'),
     'thsr': (1.435, '左營'),
+    'airport': (1.435, '老街溪'),
+    'tamsui': (1.435, '淡水'),
+    'metro-br-BR01-BR24': (1.435, '南港展覽館'),
+    'metro-bl-BL01-BL23': (1.435, '南港展覽館'),
     'metro-o-O01-O21': (1.435, '迴龍'),
     'metro-r-R22-R28': (1.435, '淡水'),
+    'metro-y-Y07-Y20': (1.435, '新北產業園區'),
+    'metro-v-V01-V11': (1.435, '崁頂'),
+    'metro-k-K01-K09': (1.435, '十四張'),
     'enoden': (1.067, '藤沢'),
     'yamanote': (1.067, '上野・池袋方面'),
     'chuo': (1.067, '高尾'),
@@ -20,7 +30,7 @@ _LINES = {
 
 # Game key, display code, route, cars, metres, paint accent, localized name.
 _LOCAL = ('台鐵區間車', 'TRA Local', '台鉄区間車')
-_HSR = ('台灣高鐵', 'Taiwan High Speed Rail', '台湾高鉄')
+_HSR = ('高速電聯車', 'High-speed EMU', '高速電車')
 _TW = (
     ('emu800', 'EMU800', 'hualien', 8, 164.3, '#164781', _LOCAL),
     ('emu500', 'EMU500', 'hualien', 4, 81.3, '#173b8b', _LOCAL),
@@ -35,12 +45,36 @@ _TW = (
      ('莒光號', 'Chu-Kuang Express', '莒光号')),
     ('ppush', 'E1000', 'hualien', 14, 276.6, '#ed7027',
      ('推拉式自強號', 'Push-pull Tze-Chiang', 'プッシュプル自強号')),
+    ('dr1000', 'DR1000', 'pingxi', 4, 79.1, '#d86b26',
+     ('平溪線柴油客車', 'Pingxi diesel railcar', '平渓線の気動車')),
+    ('dl', 'DL-42', 'alishan', 4, 52, '#b92e26',
+     ('阿里山林鐵柴油機車', 'Alishan diesel locomotive', '阿里山のディーゼル機関車')),
+    ('sl31', 'SL-31', 'alishan', 4, 52, '#816036',
+     ('阿里山林鐵蒸汽機車', 'Alishan Shay locomotive', '阿里山のシェイ式蒸気機関車')),
+    ('hinoki', 'Hinoki', 'alishan', 4, 52, '#a46632',
+     ('阿里山林鐵檜木客車', 'Alishan cypress coach', '阿里山のヒノキ客車')),
     ('t700', '700T', 'thsr', 12, 304, '#e16a13', _HSR),
     ('n700st', 'N700ST', 'thsr', 12, 304, '#eb6815', _HSR),
+    ('c301', 'C301', 'tamsui', 6, 141, '#2358ac',
+     ('淡水信義線初代電聯車', 'First-generation Tamsui EMU', '淡水信義線の初代電車')),
+    ('c321', 'C321', 'metro-bl-BL01-BL23', 6, 141, '#2358ac',
+     ('板南線電聯車', 'Bannan Line', '板南線電車')),
+    ('c370', 'C370', 'metro-br-BR01-BR24', 4, 55.12, '#2257a3',
+     ('文湖線中運量電聯車', 'Wenhu Line', '文湖線の中量電車')),
     ('c371', 'C371', 'metro-o-O01-O21', 6, 141, '#2358ac',
      ('北捷中和新蘆線', 'Zhonghe–Xinlu Line', '台北MRT中和新蘆線')),
     ('c381', 'C381', 'metro-r-R22-R28', 6, 141, '#1b68bb',
      ('北捷淡水信義線', 'Tamsui–Xinyi Line', '台北MRT淡水信義線')),
+    ('medium', '117', 'metro-y-Y07-Y20', 4, 68.4, '#c19a11',
+     ('環狀線中運量電聯車', 'Circular Line', '環状線の中量電車')),
+    ('ap1000', 'AP1000', 'airport', 4, 82, '#2761b1',
+     ('機場捷運普通車', 'Airport MRT commuter', '空港線普通車')),
+    ('ap2000', 'AP2000', 'airport', 5, 102, '#943f93',
+     ('機場捷運直達車', 'Airport MRT express', '空港線直達車')),
+    ('danhai', '1101', 'metro-v-V01-V11', 5, 34.45, '#258cab',
+     ('淡海輕軌', 'Danhai light rail', '淡海ライトレール')),
+    ('ankeng', '2115', 'metro-k-K01-K09', 5, 34.45, '#a67a3e',
+     ('安坑輕軌', 'Ankeng light rail', '安坑ライトレール')),
 )
 
 # Use the existing class ID for favorites, but the route-specific profile
@@ -98,6 +132,22 @@ _NOTES = {
         '橘色機車的側面排滿通風格柵。整列車的另一端也有一輛 E1000。',
         'Ventilation grilles line the orange locomotive. A second E1000 works at the other end of the train.',
         'オレンジ色の機関車の側面には通風口がずらり。編成の反対側にもE1000形が連結されます。'),
+    'dr1000': (
+        '黃色車頭中央有一扇窄門。兩盞圓燈高掛在前窗上方，橘線沿著銀色車側延伸。',
+        'Two round lamps sit above the windows on either side of the yellow end door. An orange stripe runs down the ribbed silver sides.',
+        '黄色い前面中央に細い貫通扉があり、左右の窓の上に丸いライトが並びます。銀色の側面にはオレンジの帯が走ります。'),
+    'dl': (
+        '短短的紅色車鼻上有一道米白色的弧線。越過駕駛室，長引擎罩兩側排滿了百葉窗。',
+        'A cream stripe curves across the short red nose. Beyond the cab, rows of louvres line the long engine hood.',
+        '短い赤いボンネットにクリーム色の帯が弧を描きます。運転室の後ろには長い機関室があり、側面に通風口が並びます。'),
+    'sl31': (
+        '從正面看，鍋爐偏向一側。轉到側面，找找三支直立的汽缸和沿車架延伸的傳動軸。',
+        'Look head-on to see the offset boiler. Turn the engine to find three upright cylinders and a drive shaft running along the frame.',
+        '正面から見るとボイラーが片側に寄っています。側面には縦に並ぶ3本のシリンダーと台枠に沿う伝動軸があります。'),
+    'hinoki': (
+        '紅色 DL-42 後方連著檜木客車。轉到側面看木板拼縫和一排九扇窗，夜間可以點亮客席。',
+        'A red DL-42 hauls a cypress coach. Turn it sideways to see the timber joints and nine windows, then light up the seats at night.',
+        '赤いDL-42の後ろにヒノキ客車を連結。横から板の継ぎ目と9枚の窓を眺め、夜は客室に明かりをともせます。'),
     't700': (
         '橘色腰帶一路繞到低低的鼻尖，駕駛窗就在鼻尖後上方。',
         'The orange stripe wraps around the low nose, with the windscreen set high behind it.',
@@ -106,6 +156,38 @@ _NOTES = {
         '從側面看，橘線與黑線在車門下方交錯，前端留下一大片白色。',
         'Look beneath the door where the orange and black stripes cross, leaving the long nose white.',
         '横から見ると、扉の下でオレンジと黒のラインが交差し、長い先頭部には白が広がります。'),
+    'c301': (
+        '前窗兩側向後折，藍帶橫過車頭。左右雨刷停在不同的角度，放大車頭就能看清楚。',
+        'The outer windscreen panels fold back above a blue band. Zoom in to see how the two wipers rest at different angles.',
+        '前面窓の両端が後ろに折れ、その下を青い帯が横切ります。拡大して左右のワイパーが止まる角度を見比べてください。'),
+    'c321': (
+        '和 C301 比一比，這款車的前窗較平。兩組圓燈嵌在橫向藍帶裡，貫通門下方有兩個深色鉸鏈。',
+        'Compare the flatter front with the C301. The blue band holds two pairs of round lamps. Look for two dark hinges at the foot of the gangway door.',
+        'C301よりも平らな前面です。青帯の中に左右2灯ずつの丸いライトがあり、貫通扉の下には黒いヒンジが2つあります。'),
+    'c370': (
+        '大面積前窗下方有四盞圓燈。開啟頭燈時，亮起的是靠近中央的兩顆小燈。',
+        'Four round lamps sit below the wide windscreen. Switch on the headlights to see the two smaller inner lamps light up.',
+        '大きな前面窓の下に丸いライトが4つ。前照灯を点けると、内側の小さな2灯が光ります。'),
+    'medium': (
+        '前窗上方和車側都是亮黃色。車號 117 藏在前窗一角，兩組圓燈下方各有一排橫向格柵。',
+        'A yellow band wraps over the windscreen of car 117. Below each pair of round lamps is a grille with horizontal slats.',
+        '前面窓の上から側面まで続く黄色い帯が目印です。窓の隅には車番117、左右の丸いライトの下には横長の通風口があります。'),
+    'ap1000': (
+        '藍線沿著車窗下緣延伸到車頭兩角。中央窄門上方的顯示器寫著「普通車」。',
+        'A blue stripe runs below the windows and curves around the nose. The sign above the narrow front door reads 普通車 for the commuter service.',
+        '窓下の青い帯が前面の両端まで回り込みます。中央の細い扉の上に「普通車」と表示されます。'),
+    'ap2000': (
+        '紫紅色腰帶和窗內一排排高椅背，是這款直達車的特徵。遊戲裡沿用普通車的停站。',
+        'Look for a purple stripe and rows of high-backed seats. In the simulator this express train calls at the commuter stops.',
+        '赤紫の帯と窓越しに見える背の高い座席が特徴です。ゲームでは普通車と同じ駅に停まります。'),
+    'danhai': (
+        '水藍色車側佈滿波紋。沿著低地板車門往後看，黑色風琴罩連接著短短的車廂。',
+        'Ripples run across the blue body. Behind the low doors, dark accordion joints connect the short sections.',
+        '水色の車体に波紋が広がります。低い乗降口の先には、短い車体をつなぐ黒い蛇腹があります。'),
+    'ankeng': (
+        '香檳金車身配上深色窗帶。前窗下方兩列小燈沿著燈罩向外揚起，門窗一路延伸到踏板旁。',
+        'A dark window band contrasts with the champagne body. The lights sweep up at the outer corners and glass doors reach nearly to the step.',
+        'シャンパンゴールドの車体に濃い窓帯が続きます。前面のライトは外側へ向かってつり上がり、扉の窓は足元まで伸びています。'),
     'c371': (
         '車窗下方的藍帶橫過車頭，左右兩組燈都嵌在帶子裡。',
         'A straight blue band runs below the cab windows, with a pair of lamps set into each side.',
@@ -159,9 +241,9 @@ _NOTES = {
         'Upright frames divide the front glass. The broad white band curves around the corners of the cab.',
         '前面窓を縦の柱が区切ります。太い白帯は運転台の角に沿って丸く回り込みます。'),
     'kk2100': (
-        '大片前窗下方有兩個長條燈座，旁邊還藏著條紋組成的「2100」。',
-        'Below the broad windscreen, look for the long lamp housings and the striped “2100” lettering.',
-        '大きな前面窓の下には横長のライトケース。しま模様で描かれた「2100」の文字も探してみましょう。'),
+        '大片前窗下方有兩個長條燈座。抬頭看，行先顯示器左邊的綠色小窗寫著「快特」。',
+        'Look for the long lamp housings below the windscreen. The small green sign beside the destination reads 快特 for the limited express.',
+        '大きな前面窓の下に横長のライトケースが2つ。上の行先表示の左側には緑色の「快特」表示があります。'),
     'kk600': (
         '正對車頭看，貫通門偏在左邊，右側留給寬大的駕駛窗。',
         'Face the train head-on. The gangway door sits to the left, leaving a wide cab window on the right.',
@@ -194,13 +276,21 @@ def stock(lang):
 
     for key, code, line, cars, length, accent, names in _TW:
         slug = {'ppush': 'e1000', 'chu': 'chukuang', 't700': '700t'}.get(key, key)
-        mapped = key not in ('emu800', 'emu500')
-        # Same external, link-only sources as js/vehicle-sources.js for the
-        # two commuters with no dedicated profile in the Taiwan guide.
-        guide = (prefix + '/trains/' + slug + '/' if mapped else
-                 'https://commons.wikimedia.org/wiki/Category:TRA_' + code)
+        # Only classes with a Taiwan catalogue entry share its favourites.
+        # Other vehicles link to a local route guide when available. The
+        # three railcar albums are link-only, as in js/vehicle-sources.js.
+        mapped = slug in TW_PROFILES
+        if mapped:
+            guide = prefix + '/trains/' + slug + '/'
+        elif key in ('emu800', 'emu500', 'dr1000'):
+            guide = 'https://commons.wikimedia.org/wiki/Category:TRA_' + code
+        elif line == 'alishan':
+            guide = prefix + '/taiwan/#sunrise'
+        else:
+            service = line.split('-')[1] if line.startswith('metro-') else {'airport':'a', 'tamsui':'r'}[line]
+            guide = f'{prefix}/metro/{service}/'
         if line.startswith('metro-'):
-            # Metro service selects the stock. /tamsui/?train= does not.
+            # A metro interval selects the stock by service.
             _, service, start, end = line.split('-')
             play = f'/metro/drive/?line={service}&start={start}&end={end}'
         else:

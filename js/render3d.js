@@ -1951,7 +1951,7 @@ function render(dt){
   R3x.coastArt?.tick(S.pos,S.t);
   R3x.tokyoWay?.tick(S.pos);
   R3x.metroArt?.tick(S.pos,S.t);
-  const shade=R3.atmosphere?.shade||0;
+  const shade=typeof railAtmosphere!=='undefined'?railAtmosphere.exposure(dt):0;
   R3.windows.underground(shade);
   const dipped=R3.exteriorHead>0||shade>.3;
   if(dipped!==R3.lowBeams){
@@ -2104,7 +2104,7 @@ function render(dt){
   if(!S.express && typeof eggTick==='function') eggTick(dt);
   passengerCamera(dt);
   if(S.film)scenic.view(dt);
-  if(typeof railAtmosphere!=='undefined')railAtmosphere.tick(dt);
+  if(typeof railAtmosphere!=='undefined')railAtmosphere.tick();
   const throughGlass=S.express&&!S.passenger&&!S.film;
   const wave=throughGlass?zeroTrain.wavePhase():-1;
   const level=throughGlass?zeroTrain.fxLevel?.()||0:0;

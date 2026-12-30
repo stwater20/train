@@ -396,6 +396,16 @@ const scenic=(()=>{
   }
   function outside(camera,shot,station,underground){
     if(!player){player=R3.makeTrain(TRAIN.key);players.set(TRAIN.key,player);}
+    if(player[0].userData.stack){
+      let steam=player[0].getObjectByName('stack-steam');
+      if(!steam){
+        steam=trainSteam(THREE,player[0]);player[0].add(steam);
+      }
+      steam.visible=!quiet()&&!underground;
+      const u=steam.material.uniforms;
+      u.clock.value=S.t%100;u.speed.value=clamp(S.v,0,14);
+      u.level.value=clamp(R3.hemi.intensity,.22,1);
+    }
     const fixed=(shot===5||shot===6)&&tripod(shot,station);
     let lat,advance,behind,height,aim=AL?1.65:2.25,zoom=1;
     if(fixed){

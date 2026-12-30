@@ -124,7 +124,7 @@ class Rail:
             words=self.extra if standalone else self.words
             if path=='/trains/':
                 # Keep the shelf's static label out of the shared live data bundle.
-                words={**words,'3D 列車模型館':self.l('3D model gallery','3D鉄道模型館')}
+                words={**words,'列車模型館':self.l('Model railway','鉄道模型館')}
             body=render(body,words.get)
             body=body.replace('utm_content=zh"',f'utm_content={self.lang}"')
         return title,desc,body

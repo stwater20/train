@@ -14,15 +14,24 @@ const search=s=>s.normalize('NFKC').toLowerCase().normalize('NFD').replace(/[\u0
   .normalize('NFC').replace(/\s+/g,'').replace(/臺/g,'台');
 const routes={
   hualien:'花東線 台鐵 台鉄 TRA Hualien',
-  thsr:'台灣高鐵 台湾高鉄 台灣高速鐵路 Taiwan High Speed Rail THSR',
+  alishan:'林鐵 阿里山森林鐵路 祝山線 阿里山森林鉄道 Alishan Zhushan',
+  pingxi:'平溪線 平渓線 台鐵 台鉄 TRA Pingxi',
+  airport:'機捷 機場捷運 桃園捷運 空港MRT Taoyuan Airport MRT',
+  tamsui:'台北捷運 台北MRT 北捷 淡水信義線 Taipei MRT Tamsui–Xinyi',
+  thsr:'高鐵 高鉄 高速鐵路 High Speed Rail',
+  'metro-br-BR01-BR24':'台北捷運 台北MRT 北捷 文湖線 Taipei MRT Wenhu',
+  'metro-bl-BL01-BL23':'台北捷運 台北MRT 北捷 板南線 Taipei MRT Bannan',
   'metro-o-O01-O21':'台北捷運 台北MRT 北捷 Taipei MRT 中和新蘆線 Zhonghe–Xinlu',
   'metro-r-R22-R28':'台北捷運 台北MRT 北捷 Taipei MRT 淡水信義線 Tamsui–Xinyi',
+  'metro-y-Y07-Y20':'新北捷運 環狀線 中運量 環状線 Circular Line New Taipei MRT',
+  'metro-v-V01-V11':'新北捷運 淡海輕軌 Danhai LRT ライトレール',
+  'metro-k-K01-K09':'新北捷運 安坑輕軌 Ankeng LRT ライトレール',
   enoden:'江之電 江ノ電 江ノ島電鉄 Enoden',
   yamanote:'山手線 Yamanote',chuo:'中央線快速 Chūō',keiyo:'京葉線 Keiyō',
   keikyu:'京急本線 京浜急行 Keikyū',shinkansen:'東海道新幹線 Tōkaidō Shinkansen',
 };
 // The simulator uses e1000 for Enoden's 1000 series, not TRA's E1000.
-const terms=models.map(m=>[m.code,m.name,m.line,routes[m.line]||'',m.dest,m.note].map(search));
+const terms=models.map(m=>[m.code,m.code.replace(/-/g,''),m.name,m.line,routes[m.line]||'',m.dest,m.note].map(search));
 const read=key=>{
   try{
     const values=JSON.parse(localStorage.getItem(key));
@@ -30,7 +39,52 @@ const read=key=>{
   }catch{}
   return new Set();
 };
-let saved={},current,filtered=[],filter='all',timer,stage,loadId=0;
+let saved={},current,filtered=[],filter='all',timer,stage,loadId=0,lightingId=0,saving=false;
+function cameraState(){
+  $('capture').disabled=saving||$('scene').getAttribute('aria-busy')==='true';
+}
+const params=new URLSearchParams(location.search);
+let hd=params.get('view')==='hd';
+let light=['sun','dusk','moon'].includes(params.get('light'))?params.get('light'):hd?'sun':'softbox';
+let studioLight=hd?'softbox':light;
+const ambient=()=>light==='dusk'||light==='moon';
+let lamps=/^[01]{2}$/.test(params.get('lamps'))?params.get('lamps'):null;
+function lighting(){
+  const power=[...lamps||''].map(x=>x==='1');
+  const head=power[0]??ambient(),inside=power[1]??ambient();
+  $('headlights').setAttribute('aria-pressed',String(head));
+  $('interior').setAttribute('aria-pressed',String(inside));
+  return {head,inside};
+}
+function exhibitURL(url,m=current){
+  const q=url.searchParams;
+  q.set('train',m.key);
+  if(hd)q.set('view','hd');else q.delete('view');
+  if(light!==(hd?'sun':'softbox'))q.set('light',light);else q.delete('light');
+  if(lamps)q.set('lamps',lamps);else q.delete('lamps');
+  url.hash='';
+  return url;
+}
+function updateURL(){
+  history.replaceState(null,'',exhibitURL(new URL(location.href)));
+  for(const [i,card] of cards.entries())card.href=exhibitURL(new URL(location.pathname,location.origin),models[i]);
+}
+function switches(){
+  $('scene').dataset.hall=hd?'hd':'studio';
+  $('scene').dataset.light=light;
+  $('softbox').hidden=hd;
+  $('softbox').setAttribute('aria-pressed',String(light==='softbox'));
+  $('studio').setAttribute('aria-pressed',String(!hd));
+  $('hd').setAttribute('aria-pressed',String(hd));
+  const labels=hd?[t('夏日縱谷','Valley','田園'),t('夕照海灣','Sunset bay','夕凪'),t('極光雪夜','Aurora','雪の夜')]:
+    [t('晴天','Day','昼'),t('夕照','Dusk','夕方'),t('夜間','Night','夜')];
+  ['sun','dusk','moon'].forEach((id,i)=>{
+    const b=$(id);
+    b.setAttribute('aria-pressed',String(light===id));
+    b.title=labels[i];b.setAttribute('aria-label',labels[i]);
+    b.querySelector('span').textContent=labels[i];
+  });
+}
 const has=m=>saved[keyFor(m)].has(m.id);
 function message(text){
   clearTimeout(timer);$('notice').textContent=text;
@@ -63,7 +117,7 @@ function sync(){
   $('empty').querySelector('p').textContent=filter==='saved'&&!q?
     t('還沒有收藏。選一款車，按下書籤就能收進這裡。','Choose a train and press Save to keep it here.','気になる車両の「お気に入り」を押すと、ここに並びます。'):
     t('找不到相符的車型。','No matching trains.','該当する車両はありません。');
-  $('next').disabled=$('prev').disabled=!filtered.length||filtered.length===1&&filtered[0]===current;
+  $('nextFull').disabled=$('prevFull').disabled=$('next').disabled=$('prev').disabled=!filtered.length||filtered.length===1&&filtered[0]===current;
 }
 function fallback(){
   clearTimeout(window.viewerWait);
@@ -71,25 +125,30 @@ function fallback(){
   $('scene').classList.add('still');$('scene').classList.remove('ready');
   $('hint').textContent=t('靜態模型預覽','Static preview','静止画プレビュー');
 }
-async function choose(m,update=true){
+async function choose(m,update=true,refresh=false){
   if(!m)return;
-  if(m===current&&!$('scene').classList.contains('still'))return;
+  if(!refresh&&m===current&&!$('scene').classList.contains('still'))return;
   const token=++loadId;
+  ++lightingId;
   current=m;
   const index=models.indexOf(m);
   const country=m.country==='jp'?t('日本','Japan','日本'):t('台灣','Taiwan','台湾');
-  $('serial').textContent=(m.country==='jp'?'JP':'TW')+'  /  '+String(index+1).padStart(2,'0')+' — '+models.length;
+  $('serial').textContent=String(index+1).padStart(2,'0')+' / '+models.length;
   $('country').textContent=country;
   $('code').textContent=m.code;$('label').textContent=m.name;$('note').textContent=m.note;
+  $('caption').textContent=m.code+'  ·  '+m.name;
+  $('destination').textContent=m.dest;
+  $('destination').lang=m.country==='jp'?'ja':'zh-Hant';
+  $('formation').textContent=m.cars+t(' 輛','','両');
+  $('gauge').textContent=Math.round(m.gauge*1000)+' mm';
   $('viewer').style.setProperty('--paint',m.accent);
   $('play').href=m.play;$('guide').href=m.guide;
-  $('guide').textContent=m.mapped?t('看車型介紹','Train guide','車両紹介'):t('看實車照片','Real photos','実車の写真');
-  $('guide').target=m.mapped?'_self':'_blank';$('guide').rel='noopener';
-  if(update){
-    const url=new URL(location.href);
-    url.searchParams.set('train',m.key);
-    url.hash='';history.replaceState(null,'',url);
-  }
+  const album=m.guide.startsWith('https://');
+  $('guide').querySelector('span').textContent=m.mapped?t('車型介紹','Train guide','車両紹介'):
+    album?t('實車照片','Real photos','実車の写真'):t('路線介紹','Line guide','路線案内');
+  $('guide').target=album?'_blank':'_self';$('guide').rel='noopener noreferrer';
+  if(update||hd)updateURL();
+  switches();
   sync();
   const poster=cards[index].querySelector('img');
   $('still').src=poster.src;$('still').alt=m.code+' '+m.name;
@@ -100,8 +159,11 @@ async function choose(m,update=true){
   window.viewerWait=setTimeout(fallback,12000);
   try{
     if(!stage)stage=window.modelStage($('scene'),fallback);
-    await stage.show(m);
-    if(token===loadId)clearTimeout(window.viewerWait);
+    await stage.show(m,{hd,light,...lighting()});
+    if(token===loadId){
+      clearTimeout(window.viewerWait);
+      cameraState();
+    }
   }catch(error){
     if(token===loadId)fallback();
   }
@@ -110,7 +172,67 @@ function step(d){
   const index=filtered.indexOf(current);
   choose(filtered[index<0?d>0?0:filtered.length-1:(index+d+filtered.length)%filtered.length]);
 }
-$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('prevFull').onclick=$('prev').onclick=()=>step(-1);
+$('nextFull').onclick=$('next').onclick=()=>step(1);
+for(const id of ['studio','hd'])$(id).onclick=()=>{
+  if(hd===(id==='hd'))return;
+  if(!hd)studioLight=light;
+  hd=id==='hd';
+  if(hd&&light==='softbox')light='sun';
+  if(!hd&&light==='sun')light=studioLight==='softbox'?'softbox':'sun';
+  choose(current,true,true);
+};
+for(const id of ['softbox','sun','dusk','moon'])$(id).onclick=async()=>{
+  if(light===id)return;
+  const change=++lightingId;
+  light=id;lamps=null;switches();updateURL();
+  $('scene').setAttribute('aria-busy','true');
+  $('building').textContent=t('切換光線','Changing light','照明を変更中');
+  cameraState();
+  try{
+    await stage.illuminate(light,lighting());
+    if(change===lightingId)$('scene').setAttribute('aria-busy','false');
+  }catch{
+    if(change===lightingId)fallback();
+  }finally{
+    if(change===lightingId)cameraState();
+  }
+};
+for(const id of ['headlights','interior'])$(id).onclick=()=>{
+  const {head,inside}=lighting();
+  lamps=String(+(id==='headlights'?!head:head))+String(+(id==='interior'?!inside:inside));
+  updateURL();stage.lights(lighting());
+};
+const theatre=$('theatre');
+const expandLabel=$('expand').title;
+function enlarge(full){
+  if(full){
+    theatre.append($('scene'),$('notice'));
+    theatre.showModal();
+  }else{
+    theatre.close();
+    $('viewer').prepend($('scene'));
+    document.body.append($('notice'));
+  }
+  const label=full?t('收合展示區','Exit large view','元の表示に戻す'):expandLabel;
+  $('expand').title=label;$('expand').setAttribute('aria-label',label);
+  document.documentElement.classList.toggle('enlarged',full);
+  $('expand').focus({preventScroll:true});
+}
+$('expand').onclick=()=>enlarge(!theatre.open);
+theatre.oncancel=e=>{e.preventDefault();enlarge(false);};
+$('capture').onclick=async()=>{
+  const name=current.key+'-'+(hd?'hd':'3d')+'-'+light+'.png';
+  saving=true;cameraState();
+  try{
+    const blob=await stage.photo();
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);link.download=name;link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  }catch{
+    message(t('無法建立照片，請再試一次。','Could not create the photo. Please try again.','写真を作成できませんでした。もう一度お試しください。'));
+  }finally{saving=false;cameraState();}
+};
 cards.forEach((a,i)=>a.onclick=e=>{
   if(e.metaKey||e.altKey||e.shiftKey||e.ctrlKey||e.button)return;
   e.preventDefault();choose(models[i]);
@@ -134,8 +256,7 @@ $('save').onclick=()=>{
 addEventListener('storage',e=>{if(!e.key||keys.includes(e.key))sync();});
 addEventListener('pageshow',e=>{if(e.persisted)sync();});
 $('share').onclick=async()=>{
-  const url=new URL(location.pathname,location.origin);
-  url.searchParams.set('train',current.key);
+  const url=exhibitURL(new URL(location.pathname,location.origin));
   const title=current.code+' · '+current.name;
   try{
     if(navigator.share)return await navigator.share({title,url:url.href});
@@ -145,8 +266,8 @@ $('share').onclick=async()=>{
 };
 document.querySelector('.rail-lang select').onchange=event=>{
   const url=new URL(event.target.value,location.origin);
-  url.searchParams.set('train',current.key);location.assign(url.href);
+  location.assign(exhibitURL(url).href);
 };
-const initial=new URLSearchParams(location.search).get('train');
+const initial=params.get('train');
 choose(models.find(m=>m.key===initial)||models[0],false);
 })();

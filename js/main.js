@@ -187,7 +187,7 @@ async function prepareCab(){
     ]) : null;
     const [[,,buildArt],fleet,,way,,kanto,,stops]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
-      THSR||BULLET?inTime(import('./n700st.js?v=2026123006')):null,
+      THSR||BULLET?inTime(import('./n700st.js?v=2026123017')):null,
       inTime(loadCoaches()),
       JP?inTime(import('./enoden-way.js?v=2026122916')):null,
       JP?inTime(import('./enoden-desk.js?v=2026122913')).then(m=>{window.buildEnodenDesk=m.buildEnodenDesk;window.drawEnodenFrame=m.drawEnodenFrame;})

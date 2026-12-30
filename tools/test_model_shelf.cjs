@@ -44,9 +44,13 @@ if(shots)mkdirSync(shots,{recursive:true});
       await el('#cab').click();await snap('front');
       assert.equal(await el('#cab').getAttribute('aria-pressed'),'true');
       await el('#cab').click();
-      assert.equal(await el('.model').count(),27);
+      assert.equal(await el('.model').count(),39);
+      assert.equal(await el('[data-filter="tw"] small').innerText(),'24');
+      assert.equal(await el('[data-filter="jp"] small').innerText(),'15');
       assert.equal(await el('.model[aria-current=true]').getAttribute('data-key'),key);
-      await el('#moon').click();await snap('night');
+      await el('#moon').click();
+      await el('#scene.ready[aria-busy=false]').waitFor();
+      await snap('night');
       assert.equal(await el('#moon').getAttribute('aria-pressed'),'true');
       await el('#save').click();
       assert.equal(await el('#save').getAttribute('aria-pressed'),'true');
@@ -60,7 +64,8 @@ if(shots)mkdirSync(shots,{recursive:true});
       assert.equal(await el('.model[aria-current=true]').getAttribute('data-key'),key);
       await el('#save').click();await el('#empty').waitFor();
       await el('#empty button').click();
-      for(const [query,count] of [['Ｅ１０００',1],['花東線',8],['臺北捷運',2],['Tokaido',1],['Keiyō',4]]){
+      for(const [query,count] of [['Ｅ１０００',1],['花東線',8],['臺北捷運',5],['祝山線',3],['SL31',1],
+        ['機捷',2],['淡海輕軌',1],['環狀線',1],['Tokaido',1],['Keiyō',4]]){
         await el('#search').fill(query);
         assert.equal(await el('.model:visible').count(),count,query);
         if(query==='Ｅ１０００')assert.equal(await el('.model:visible').getAttribute('data-key'),'ppush');
@@ -72,8 +77,9 @@ if(shots)mkdirSync(shots,{recursive:true});
       assert.equal(await el('#spin').getAttribute('aria-pressed'),'false');
       await el('#plus').click();await el('#home').click();
       await el('select').selectOption({value:(path==='/ja'?'/en':'/ja')+'/trains/models/'});
-      await page.waitForURL(/\?train=puyuma$/);await ready();
+      await page.waitForURL(/\?train=puyuma&light=moon$/);await ready();
       assert.equal(await el('#code').textContent(),'TEMU2000');
+      assert.equal(await el('#moon').getAttribute('aria-pressed'),'true');
       if(width===390){
         await page.evaluate(()=>{
           localStorage.setItem('rail-models-tw',JSON.stringify(['puyuma']));

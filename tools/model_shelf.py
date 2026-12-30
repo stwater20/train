@@ -7,10 +7,25 @@ from model_stock import stock
 
 PATH = '/trains/models/'
 REV = '2026122920'
-STAGE_REV = '2026123006'
+POSTER_REV = '2026123017'
+STAGE_REV = '2026123017'
 ICONS = {
     'prev':'M14 5l-7 7 7 7', 'next':'M10 5l7 7-7 7',
+    'studio':'m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5M8 4.3l9 5v4',
+    'hd':'M3 19V5h18v14zM4 16l5-6 4 5 3-3 5 6M16 8h.1',
+    'sun':'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19',
+    'softbox':'M4 9V5q0-2 2-2h12q2 0 2 2v4q0 2-2 2H6q-2 0-2-2ZM12 11v10m-6 0 6-6 6 6',
+    'headlights':'M11 5c-10 0-10 14 0 14 3 0 3-14 0-14Zm5 3 5-2m-5 6 6-2m-6 6 6-2m-6 6 5-2',
+    'interior':'M3 12l4-7h10l4 7ZM12 2v3m-2 8a2 2 0 1 0 4 0m-2 5v3m6-5 2 3M6 16l-2 3',
+    'dusk':'M2 17h20M5 21h14M7 17a5 5 0 1 1 10 0M12 3v5M4 9l1.6 1.6M20 9l-1.6 1.6',
     'moon':'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z',
+    'expand':'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
+    'close':'M5 5l14 14M19 5 5 19',
+    'capture':'M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Zm12 6a4 4 0 1 0-8 0 4 4 0 1 0 8 0Z',
+    'pause':'M8 5v14m8-14v14','run':'M6 4v16l13-8Z',
+    'side':'M2 16h20l-2-8q-.3-1-2-1H2Zm1-5h17m-6-4v4m-6-4v4M5 19h2m9 0h2',
+    'arrow':'M4 12h16m-7-7 7 7-7 7',
+    'book':'M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
     'plus':'M5 12h14M12 5v14','minus':'M5 12h14',
     'home':'M3 10a9 9 0 1 1 2 8M3 4v6h6',
     'spin':'M8 8C5 8 2 10 2 12c0 3 5 5 10 5s10-2 10-5c0-2-2-3-5-4M9 5l3 3-3 3',
@@ -21,6 +36,7 @@ ICONS = {
     'check':'M4 12l5 5L20 6',
 }
 def icon(name):
+    name=name.removesuffix('Full')
     return f'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[name]}"/></svg>'
 
 def edition(site,lang):
@@ -31,10 +47,10 @@ def edition(site,lang):
     models=stock(lang)
     assert models and len(models)==len({row['key'] for row in models})
     name=t('列車模型館','Model railway','鉄道模型館')
-    title=name+t('｜台灣與日本 3D 列車圖鑑',' | Taiwan & Japan in 3D','｜台湾と日本の3D車両図鑑')+' | SecTools.tw'
-    desc=t('轉動台鐵、高鐵、捷運、江之電與新幹線的 3D 列車模型，放大看車頭與塗裝，切換日夜燈光。收藏喜歡的車，接著到模擬器親自駕駛。',
-        'Rotate models from Taiwan and Japan. Inspect cab details, switch from daylight to night, save favourites and visit the driving simulator.',
-        '台湾鉄道・台湾高鉄・地下鉄・江ノ電・新幹線の3D模型を回して、先頭部や塗装を見比べましょう。昼夜の切り替え、お気に入り登録、運転体験に対応。')
+    title=name+t('｜台日列車 3D 展示台與 2.5D 風景館',' | Taiwan & Japan in 3D and 2.5D','｜台湾と日本の3D模型と2.5Dジオラマ')+' | SecTools.tw'
+    desc=t('在 3D 展示台轉動台灣與日本的列車模型，或進入 2.5D 風景館，看列車駛過夏日縱谷、夕照海灣和極光雪夜。拍下喜歡的角度，再到模擬器親自駕駛。',
+        'Inspect trains from Taiwan and Japan in 3D or set them in motion in a 2.5D landscape. Photograph your favourite model and try the driving simulator.',
+        '台湾と日本の列車を3Dでじっくり観察。2.5Dジオラマでは夏の田園、夕暮れの海辺、雪の夜を走る姿を撮影できます。お気に入りの車両で運転体験も。')
     preview=site+'/og/models.jpg'
     schema={'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':name,'description':desc,
         'inLanguage':LANG[lang],'url':url,'image':preview,'mainEntity':{'@type':'ItemList',
@@ -42,18 +58,18 @@ def edition(site,lang):
     def button(key,label,visible=False,toggle=False):
         pressed=' aria-pressed="false"' if toggle else ''
         span=f'<span>{label}</span>' if visible else ''
-        return f'<button type="button" id="{key}" title="{label}" aria-label="{label}"{pressed}>{icon(key)}{span}</button>'
+        extra={'spin':('run','pause'),'expand':('close',)}.get(key,())
+        return f'<button type="button" id="{key}" title="{label}" aria-label="{label}"{pressed}>{icon(key)}{"".join(map(icon,extra))}{span}</button>'
     tabs=[('all',t('全部','All','すべて')),('tw',t('台灣','Taiwan','台湾')),('jp',t('日本','Japan','日本')),('saved',t('收藏','Saved','お気に入り'))]
-    filters=''.join(f'<button type="button" data-filter="{key}" aria-pressed="{str(key=="all").lower()}">{label}<small></small></button>' for key,label in tabs)
+    filters=''.join(f'<button type="button" data-filter="{key}" aria-pressed="{str(key=="all").lower()}">{icon("save") if key=="saved" else ""}{label}<small></small></button>' for key,label in tabs)
     cards=''
     for j,m in enumerate(models):
         code,label,key=map(h,(m['code'],m['name'],m['key']))
         cards+=f'''<a class="model" href="?train={key}" data-key="{key}" style="--paint:{m["accent"]}">
-          <div class="mini"><img src="/art/models/{key}.webp?v={REV}" width="960" height="540" loading="{'eager' if j<5 else 'lazy'}" alt=""><small>{j+1:02}</small>{icon('save')}</div>
+          <div class="mini"><img src="/art/models/{key}.webp?v={POSTER_REV}" width="960" height="540" loading="{'eager' if j<5 else 'lazy'}" alt=""><small>{j+1:02}</small>{icon('save')}</div>
           <strong>{code}</strong><span>{label}</span></a>'''
-    scripts=['track/vendor/three.r149.min','js/taiwan-cabs','js/japan-cabs','js/picture-train','js/model-car','js/model-stage','js/model-shelf']
-    script_rev={'js/picture-train':STAGE_REV,'js/model-car':STAGE_REV,'js/model-stage':STAGE_REV,'js/model-shelf':STAGE_REV}
-    src=''.join(f'<script defer src="/{x}.js?v={script_rev.get(x,REV)}"></script>' for x in scripts)
+    scripts=['track/vendor/three.r149.min','js/taiwan-cabs','js/japan-cabs','js/picture-train','js/model-car','js/model-scenery','js/model-stage','js/model-shelf']
+    src=''.join(f'<script defer src="/{x}.js?v={REV if j==0 else STAGE_REV}"></script>' for j,x in enumerate(scripts))
     search=t('搜尋車型、路線','Find a train or line','車両・路線を検索')
     html=f'''<!doctype html>
 <html lang="{LANG[lang]}">
@@ -63,7 +79,7 @@ def edition(site,lang):
 <title>{title}</title>
 <meta name="description" content="{desc}"><meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="{url}">{alternatives(site,PATH)}
-<link rel="icon" href="/icons/icon.svg"><meta name="theme-color" content="#f6f4ef">
+<link rel="icon" href="/icons/icon.svg"><meta name="theme-color" content="#112b40">
 <meta property="og:type" content="website"><meta property="og:url" content="{url}">
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
 <meta property="og:image" content="{preview}"><meta name="twitter:card" content="summary_large_image">
@@ -73,18 +89,29 @@ def edition(site,lang):
 </head>
 <body>
 <header><div class="wrap mast"><a href="{prefix}/" class="logo" aria-label="{t('回首頁','Home','ホーム')}"><img src="/icons/icon.svg" width="38" height="38" alt=""></a>
-<h1>{name}</h1><nav><a href="{prefix}/trains/">{t('台灣圖鑑','Taiwan guide','台湾の図鑑')}</a>
+<h1>{name}</h1>
+<div id="halls" role="group" aria-label="{t('選擇展館','Exhibition','展示を選ぶ')}">
+  <button type="button" id="studio" aria-pressed="true">{icon('studio')}{t('3D 展示台','3D studio','3D 展示台')}</button>
+  <button type="button" id="hd" aria-pressed="false">{icon('hd')}{t('2.5D 風景館','2.5D scenery','2.5D ジオラマ')}</button>
+</div>
+<nav><a href="{prefix}/trains/">{t('台灣圖鑑','Taiwan guide','台湾の図鑑')}</a>
 <a href="{prefix}/trains/japan/">{t('日本圖鑑','Japan guide','日本の図鑑')}</a></nav>{switch(lang,PATH)}</div></header>
 <main class="wrap">
 <section id="viewer" aria-labelledby="code">
-  <div id="scene" aria-busy="true">
+  <div id="scene" aria-busy="true" data-hall="studio">
     <canvas id="land" aria-hidden="true"></canvas>
-    <img id="still" src="/art/models/{models[0]['key']}.webp?v={REV}" alt="" width="960" height="540" fetchpriority="high">
+    <canvas id="weather" aria-hidden="true"></canvas>
+    <img id="still" src="/art/models/{models[0]['key']}.webp?v={POSTER_REV}" alt="" width="960" height="540" fetchpriority="high">
     <canvas id="display" tabindex="0" aria-label="{t('拖曳或按方向鍵旋轉模型，按加減鍵縮放','Drag or use arrow keys to rotate. Use plus and minus to zoom.','ドラッグまたは矢印キーで回転、プラス・マイナスキーで拡大縮小')}"></canvas>
-    <div class="strip"><span id="serial"></span>
-      <div class="btns">{button('cab',t('看車頭','Front','正面'),True,True)}{button("moon",t('夜間','Night','夜間'),False,True)}{button('spin',t('自動旋轉','Auto rotate','自動回転'),False,True)}</div>
+    <canvas id="optics" aria-hidden="true"></canvas>
+    <div class="strip">
+      <div class="btns" id="times" role="group" aria-label="{t('光線與風景','Lighting and landscape','光と風景')}">{button('softbox',t('棚拍','Studio','撮影'),True,True)}{button('sun',t('晴天','Day','昼'),True,True)}{button('dusk',t('夕照','Dusk','夕方'),True,True)}{button('moon',t('夜間','Night','夜'),True,True)}</div>
+      <div id="lights" class="btns" role="group" aria-label="{t('列車燈光','Train lights','車両の照明')}">{button('headlights',t('頭燈','Headlights','前照灯'),True,True)}{button('interior',t('車廂燈','Interior','室内灯'),True,True)}</div>
+      <div class="btns">{button('capture',t('下載照片','Save photo','写真を保存'))}{button('expand',t('放大展示區','Expand viewer','大きく表示'))}</div>
     </div>
+    <div class="cinema">{button('prevFull',t('上一款','Previous train','前へ'))}<strong id="caption"></strong>{button('nextFull',t('下一款','Next train','次へ'))}</div>
     <div class="bottom">
+      <div class="btns" id="views">{button('cab',t('看車頭','Front','正面'),True,True)}{button('side',t('看側面','Side','側面'),True,True)}{button('spin',t('自動旋轉','Auto rotate','自動回転'),True,True)}</div>
       <span id="hint">{t('拖曳旋轉模型','Drag to rotate','ドラッグで回転')}</span>
       <button id="retryModel" onclick="location.reload()">{t('重新載入','Reload','再読み込み')}</button>
       <div class="btns">{button('minus',t('縮小','Zoom out','縮小'))}{button('plus',t('放大','Zoom in','拡大'))}{button('home',t('重設視角','Reset view','視点を戻す'))}</div>
@@ -102,12 +129,17 @@ def edition(site,lang):
     </script>
   </div>
   <article>
-    <div class="top"><span id="country"></span><div class="arrows">{button('prev',t('上一款','Previous train','前へ'))}{button('next',t('下一款','Next train','次へ'))}</div></div>
+    <div class="top"><span id="country"></span><span id="serial"></span><div class="arrows">{button('prev',t('上一款','Previous train','前へ'))}{button('next',t('下一款','Next train','次へ'))}</div></div>
     <div id="identity" aria-live="polite" aria-atomic="true"><h2 id="code">{h(models[0]['code'])}</h2><h3 id="label">{h(models[0]['name'])}</h3></div>
     <p id="note">{h(models[0]['note'])}</p>
+    <dl class="specs">
+      <div><dt>{t('目的地','Destination','行先')}</dt><dd id="destination"></dd></div>
+      <div><dt>{t('編組','Cars','編成')}</dt><dd id="formation"></dd></div>
+      <div><dt>{t('軌距','Gauge','軌間')}</dt><dd id="gauge"></dd></div>
+    </dl>
     <div class="actions">{button('save',t('收藏','Save','お気に入り'),True,True)}{button('share',t('分享','Share','共有'),True)}</div>
-    <div class="journey"><a id="play" href="{models[0]['play']}">{t('前往駕駛','Open simulator','運転してみる')}</a>
-    <a id="guide" href="{models[0]['guide']}" rel="noopener" target="_blank">{t('看實車照片','Real photos','実車の写真')}</a></div>
+    <div class="journey"><a id="play" href="{models[0]['play']}">{t('前往駕駛','Drive train','運転する')}{icon('arrow')}</a>
+    <a id="guide" href="{models[0]['guide']}" rel="noopener" target="_blank">{icon('book')}<span>{t('看實車照片','Real photos','実車の写真')}</span></a></div>
   </article>
 </section>
 <section id="shelf" aria-label="{t('選擇模型','Choose a model','模型を選ぶ')}">
@@ -118,8 +150,9 @@ def edition(site,lang):
 </section>
 <noscript>{t('請啟用 JavaScript 旋轉與切換車輛。','Enable JavaScript to rotate and switch trains.','回転や車両の切り替えには JavaScript が必要です。')}</noscript>
 </main>
-<footer class="wrap"><p>{t('展示遊戲中的先頭車模型，外觀與比例經過簡化。收藏保存在這台裝置的瀏覽器。','The models show leading cars from the game with simplified proportions. Favourites are saved in this browser.','ゲームの先頭車を展示しています。外観や寸法は一部簡略化し、お気に入りはこのブラウザに保存します。')}</p>
+<footer class="wrap"><p>{t('模型由遊戲程式繪製，外觀與比例經過簡化。編組與軌距取自模擬器，展台依車型呈現先頭車、機車與客車或整列輕軌。收藏保存在這台裝置的瀏覽器。','These simplified models are rendered by the game. The display shows a leading car, a locomotive with its coach or a complete tram. Formation and gauge come from the simulator. Favourites are saved in this browser.','ゲームで描画した模型は外観と寸法を一部簡略化しています。車両に応じて先頭車、客車を連結した機関車、または路面電車の全編成を展示します。編成と軌間はゲームの設定です。お気に入りはこのブラウザに保存します。')}</p>
 {brand('guide',lang)}</footer>
+<dialog id="theatre" aria-label="{name}"></dialog>
 <div id="notice" role="status"></div>
 <script type="application/json" id="modelData">{compact(models)}</script>
 </body></html>

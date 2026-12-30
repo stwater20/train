@@ -27,8 +27,20 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
         await engineReady;
         const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1.12,.1,120);
         T.ColorManagement.legacyMode=false;
+        // Check the text actually painted onto every cab, car and light
+        // layer, including split, spaced and outlined lettering.
+        const lettering=new Set();
         const tex=(w,h,fn)=>{
-          const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
+          const c=document.createElement('canvas');c.width=w;c.height=h;
+          const ctx=c.getContext('2d');
+          for(const method of ['fillText','strokeText']){
+            const draw=ctx[method].bind(ctx);
+            ctx[method]=(s,...args)=>{
+              lettering.add(String(s).normalize('NFKC').replace(/\s/g,'').toUpperCase());
+              draw(s,...args);
+            };
+          }
+          fn(ctx,w,h);
           const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;
         };
         const options={T,tex,scene:null,rail:0,emuLights:[]};
@@ -46,7 +58,6 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
         const renderer=capture&&new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
         if(renderer){
           renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-          renderer.setSize(252,225);
           scene.background=new T.Color(0xc6d9e1);
           const sun=new T.DirectionalLight(0xfff5e0,1.38);
           sun.position.set(4,6,-6);scene.add(sun,new T.HemisphereLight(0xe1f3ff,0x86918a,.96));
@@ -55,11 +66,17 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
           const {key,yellow}=stock,model=yellow?'yellow':key;
           const check=(ok,why)=>{if(!ok)throw Error(ROUTE.key+' '+model+' '+why);};
           lamps.length=0;
+          lettering.clear();
           options.windows=trainWindowLighting(tex);
           const small=ROUTE.key==='alishan';
           const cars=express?express.highSpeedTrain({...options,scene:new T.Scene(),cam},key).consist():
             buildPictureTrain({...options,yellow},stock,pictureTrainDimensions());
           check(cars.length===(stock.cars||ROUTE.cars),'consist length');
+          for(const word of lettering){
+            check(!/^(JR|TRA|TR|THSR|TRTC|N700S?|KEIKYU|ENODEN|[台臺]鐵|[台臺]灣高鐵|阿里山林業鐵路)$|RAILWAY(COMPANY)?$/.test(word),
+              'operator or brand lettering on exterior: '+word);
+          }
+          if(key==='taroko')check(lettering.has('1011')&&lettering.has('1012'),'missing running numbers');
           const lit=new Set();
           for(const car of cars)car.traverse(o=>{
             if(o.material?.emissiveMap?.image?.height===120)lit.add(o.material);
@@ -146,8 +163,9 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
             check(!cars.slice(1,-1).some(c=>c.getObjectByName(prefix+'-front')||c.getObjectByName(prefix+'-tail')),'cab between cars');
             check(a.material.map.image.toDataURL()!==b.material.map.image.toDataURL()||key==='emu800','front and tail identical');
           }
-          const row={model,label:ROUTE.metro?ROUTE.metro+' / '+model:model,views:[]};
+          const row={model,label:ROUTE.metro?ROUTE.metro+' / '+model:model,views:[],sides:[]};
           if(renderer){
+            renderer.setSize(252,225);
             for(const tail of [false,true]){
               const car=(tail?cars.at(-1):cars[0]).clone();
               car.visible=true;car.position.z=cars[0].userData.center;
@@ -156,6 +174,20 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
               cam.position.set(tail?0:3.15,3.1,-8.4);cam.lookAt(0,2.26,.92);
               renderer.render(scene,cam);
               row.views.push(renderer.domElement.toDataURL());
+              scene.remove(car);
+            }
+            // A head-on review misses the lettering on the flanks. Include
+            // both sides of the lead vehicle and a passenger car at scale.
+            renderer.setSize(576,120);
+            for(const [i,side] of [[0,-1],[0,1],[Math.floor(cars.length/2),-1]]){
+              const car=cars[i].clone();
+              car.visible=true;scene.add(car);
+              const span=Math.max(23.04,new T.Box3().setFromObject(car).getSize(new T.Vector3()).z+1);
+              const h=span*60/576;
+              const sideCam=new T.OrthographicCamera(-span/2,span/2,h,-h,.1,90);
+              sideCam.position.set(side*35,3.2,0);sideCam.lookAt(0,2.17,0);
+              renderer.render(scene,sideCam);
+              row.sides.push(renderer.domElement.toDataURL('image/jpeg',.95));
               scene.remove(car);
             }
           }
@@ -201,6 +233,10 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
       await page.setContent('<style>body{margin:0;display:grid;grid-template-columns:repeat(4,336px);font:16px monospace;background:#101820;color:white}img{width:168px}div{text-align:center;padding-bottom:8px}</style>'+
         images.map(r=>'<div>'+r.views.map(url=>'<img src="'+url+'">').join('')+'<br>'+r.label+'</div>').join(''));
       await page.locator('body').screenshot({path:output+'/exteriors.png'});
+      await page.setViewportSize({width:1728,height:1800});
+      await page.setContent('<style>body{margin:0;display:grid;grid-template-columns:repeat(3,576px);font:16px monospace;background:#101820;color:white}img{display:block;width:576px}div{text-align:center;line-height:32px}</style>'+
+        images.map(r=>'<div>'+r.label+r.sides.map(url=>'<img src="'+url+'">').join('')+'</div>').join(''));
+      await page.locator('body').screenshot({path:output+'/flanks.png'});
     }
     console.log(lines.length+' routes, '+metro.length+' metro services, '+seen.size+' stock and livery keys OK');
   }finally{await browser.close();}

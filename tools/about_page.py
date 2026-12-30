@@ -212,10 +212,10 @@ def edition(lang, site):
          t('從港口到雪山，跟著節拍切換道岔，挑戰六個夜班。',
            'Switch points to the beat through six shifts, from the harbour to the snowy mountains.',
            '港から雪山まで、リズムに合わせて分岐を切り替え、6つの夜勤に挑戦。')),
-        ('/trains/models/',t('3D 列車模型館','3D train models','3D鉄道模型館'),
-         t('轉動模型看車頭和側面塗裝，再從館內挑一輛可以試駕的車。',
-           'Rotate a model to see the cab and livery, then choose a train to drive.',
-           '模型を回して先頭部や側面の塗装を眺め、運転できる車両を選びましょう。'))
+        ('/trains/models/',t('列車模型館','Model railway','鉄道模型館'),
+         t('在 3D 展示台細看車頭，或讓同一款列車在 2.5D 風景館裡行駛。兩館都能切換頭燈和車廂燈。',
+           'Inspect the cab in the 3D studio or run the same train through a 2.5D landscape. Both galleries let you control the headlights and interior lights.',
+           '3D展示台で先頭部を眺めたり、同じ車両を2.5Dジオラマで走らせたりできます。どちらでも前照灯と室内灯を切り替えられます。'))
     ]
     extra = ''.join(f'<a href="{url(href)}"><h3>{heading}</h3><p>{txt}</p></a>' for href,heading,txt in choices)
     more = links([

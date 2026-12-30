@@ -65,6 +65,27 @@ async function run(){
       await page.goto(base+'/'+line+'/',{waitUntil:'domcontentloaded'});
       await canvas.waitFor();
       assert.equal(await hero.getAttribute('data-line'),line);
+      if(['airport','tamsui','haneda','keikyu'].includes(line)){
+        const fallback=await page.locator('.landscape').evaluate(el=>({
+          preview:getComputedStyle(el).backgroundImage,
+          source:getComputedStyle(el.querySelector('img')).opacity
+        }));
+        assert(fallback.preview.includes('/art/thumbs/'+line+'.webp')&&fallback.source==='0',line+' raw poster during load');
+      }
+      if(await page.evaluate(()=>japanRoute||hasIntercity)){
+        const rows=await page.evaluate(async()=>{
+          const menu=document.createElement('div');
+          menu.innerHTML=optionsHTML('train');
+          const picks=[...menu.querySelectorAll('[data-train]')];
+          if(picks.length!==TRAINS[ROUTE.key].length)throw Error('Incomplete train selector');
+          return Promise.all(picks.map(async pick=>{
+            const img=pick.querySelector('img');
+            await img.decode();
+            return [pick.dataset.train,new URL(img.src).pathname];
+          }));
+        });
+        for(const [key,path] of rows)assert.equal(path,'/art/models/'+key+'.webp',line+' '+key+' train picker');
+      }
       const layout = () => page.evaluate(() => {
         const rect = q => document.querySelector(q).getBoundingClientRect();
         return rect('.line-row').top >= rect('.journey').bottom - 1 &&

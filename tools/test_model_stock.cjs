@@ -8,10 +8,13 @@ const vm = require('node:vm');
 const origin = 'https://train.test';
 const read = file => readFileSync(join(__dirname, '..', file), 'utf8');
 const archive = new Map(JSON.parse(read('trains/japan/stock.json')).map(r => [r[0], r]));
-const metroStops = vm.runInNewContext(read('js/metro-network.js') + '\nMETRO.stops');
+const {stops:metroStops,lines:metroLines} = vm.runInNewContext(read('js/metro-network.js') + '\nMETRO');
 const codes = {
   emu800:'EMU800', emu500:'EMU500', emu900:'EMU900', emu3000:'EMU3000',
   taroko:'TEMU1000', puyuma:'TEMU2000', chu:'E200', ppush:'E1000',
+  dl:'DL-42', sl31:'SL-31', hinoki:'Hinoki', dr1000:'DR1000',
+  c301:'C301', c321:'C321', c370:'C370', medium:'117', danhai:'1101',
+  ankeng:'2115', ap1000:'AP1000', ap2000:'AP2000',
   t700:'700T', n700st:'N700ST', c371:'C371', c381:'C381',
   e1000:'1000', e300:'300', e10:'10', e500:'500', e235:'E235-0',
   e233chuo:'E233-0', e233:'E233-5000', k201:'201', k205:'205', k209:'209-500',
@@ -44,6 +47,7 @@ function simulate(url, html) {
     const train = (THSR || ROUTE.metro) ? TRAIN : selectedStock();
     const end = ROUTE.dest || STATIONS.at(-1);
     return {lang:LANG, key:train?.key, line:ROUTE.key, invalid:ROUTE.invalid,
+      fleet:Object.values(TRAINS).flat().map(t=>t.key),
       cars:train?.cars || ROUTE.cars, length:train?.length || ROUTE.trainLen, gauge:ROUTE.gauge,
       dest:ROUTE.key === 'enoden' || ROUTE.jpSign ? end.ja : end.name, source:vehicleSource(train)?.url,
       metro:ROUTE.metro, start:STATIONS[0].code, end:STATIONS.at(-1).code};
@@ -86,14 +90,28 @@ function checkModel(row, lang, prefix, twIndex) {
     if (mapped) {
       assert.equal(row.guide, prefix + '/trains/' + slug + '/');
       page(row.guide,lang);
-    } else {
-      assert(['emu800','emu500'].includes(row.key));
+    } else if (['emu800','emu500','dr1000'].includes(row.key)) {
       assert.equal(row.guide, actual.source);
       assert.equal(row.guide, 'https://commons.wikimedia.org/wiki/Category:TRA_' + row.code);
+    } else if (row.line==='alishan') {
+      assert.equal(row.guide,prefix+'/taiwan/#sunrise');
+      assert(page(prefix+'/taiwan/',lang).includes('id="sunrise"'));
+    } else {
+      const service=actual.metro||{tamsui:'r',airport:'a'}[row.line];
+      assert.equal(row.guide,prefix+'/metro/'+service+'/');
+      page(row.guide,lang);
     }
   }
 }
 
+// The metro roster is assigned at route load. Simulate every line, even
+// lines not linked from the shelf, so additions cannot silently go missing.
+const fleet=new Set();
+for(const line of Object.keys(metroLines)){
+  const url=new URL('/metro/drive/?line='+line,origin);
+  for(const key of simulate(url,page(url.pathname,'zh')).fleet)fleet.add(key);
+}
+assert.deepEqual([...fleet].sort(),Object.keys(codes).sort(),'Simulator and model gallery stock differ');
 let count = 0;
 for (const lang of ['zh','en','ja']) {
   const prefix = lang === 'zh' ? '' : '/' + lang;
@@ -102,7 +120,9 @@ for (const lang of ['zh','en','ja']) {
   assert(data, lang + ' missing #modelData');
   const rows = JSON.parse(data[1]);
   assert.equal(rows[0].key,'emu800');
-  assert.deepEqual(rows.map(r=>r.key).sort(),Object.keys(codes).sort(),lang + ' missing or duplicate model');
+  assert.deepEqual(rows.map(r=>r.key).sort(),[...fleet].sort(),lang + ' missing or duplicate model');
+  assert.deepEqual([...html.matchAll(/class="model" href="\?train=([^"]+)"/g)].map(m=>m[1]),rows.map(r=>r.key));
+  assert.match(html, /id="hd"[^>]*>.*?<\/svg>2\.5D /);
   const twIndex = page(prefix + '/trains/',lang);
   for (const row of rows) {
     try { checkModel(row,lang,prefix,twIndex); }

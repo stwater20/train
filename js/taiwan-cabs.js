@@ -5,7 +5,7 @@ function taipeiIndicator(line){
 
 // Normalized 384 × 384 cab ends. The lamp housings stay on both ends,
 // but only the leading end shows white and the trailing end shows red.
-function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs}){
+function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs,link}){
   const paint={
     emu500:local500, emu900:local900,
     c301:taipei, c321:taipei, c371:taipei, c381:taipei, c370:wenhu,
@@ -103,6 +103,7 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs
       circle(64,65,4.1,ink);
       shape('M65 65L87 101M61 67L82 101',ink,2.4);
       shape('M89 90L73 164',ink,3);
+      link?.(65,65,87,101);link?.(89,90,73,164,true);
       shape('M64 66L85 99M88 91L73 162','#a9b6bd',.72);
       box('#0b2451',35,224,82,42,4);
       box('#1e4380',36,225,79,40,3);
@@ -173,6 +174,7 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs
       commuterLamp(90,258,12,false,false,true);
     });
     for(const a of [195,279]){
+      link?.(a,190,a-71,172);link?.(a-100,172,a-24,179,true);
       circle(a,190,5,'#11181f');
       shape('M'+a+' 190q-19 -10 -71 -18','#080d13',4.3);
       shape('M'+a+' 187q-19 -10 -71 -17','#536370',1.2);
@@ -180,9 +182,6 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs
       circle(a,188,1.5,'#74818a');
     }
     // 900 型車鼻的銀色鐵道識別、折線鈑件與日行燈燈槽。
-    const emblem='M168 210H214Q221 210 217 216L207 224H202L213 233H200L190 219H201L205 216H173ZM168 233L179 219H189L179 233Z';
-    shape(emblem,'#131c2388',1.8);
-    shape(emblem,gradient(210,233,'#eef2f4','#8d969b','#d5dbdc'));
     shape('M115 269Q192 277 269 269L280 294Q192 303 104 294Z','#090d11');
     shape('M119 275Q192 280 265 275L271 290Q192 299 113 290Z',main||rear);
     shape('M0 348L384 348','#464f59',1.4);
@@ -233,12 +232,8 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs
     text(s,a+w/2,b+h*.545,Math.round(h*.78),c,w-7);
     for(let i=3;i<h-2;i+=2.5)box('#07101955',a+2,b+i,w-4,.8);
   }
-  function metroMark(a,b,size,c){
-    x.save();x.translate(a,b);x.scale(size,size);
-    shape('M-24 3H-8L0-6H11L8-11H-6L-14-1H-20ZM24-3H8L0 6H-11L-8 11H6L14 1H20ZM-8 4L0-4H7L0 4Z',c);
-    x.restore();
-  }
   function blade(a,b,toX,toY,d){
+    link?.(a,b,toX,toY);link?.(...d.slice(1).split(/[ L]/).map(Number),true);
     const arm='M'+a+' '+b+'L'+toX+' '+toY+'M'+(a+4)+' '+b+'L'+(toX+4)+' '+toY;
     shape(arm,'#0a1019',2.2);shape(arm,'#707b853f',.8);
     shape(d,'#070d13',3.4);shape(d,'#8896a37e',.8);
@@ -261,7 +256,6 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs
     if(wing){
       box('#0b111d',130,58,124,153,10);
       cityGlass('M148 69H236Q244 69 244 77V194Q244 204 234 204H150Q140 204 140 194V77Q140 69 148 69Z',69,204);
-      metroMark(192,238,.89,'#154787');
     }else{
       box(flat?'#212934':'#111a24',left+6,58,372-left*2,165,6);
       box('#e7f5fd12',left+8,61,368-left*2,158,6);
@@ -326,7 +320,6 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs
     for(let b=132;b<230;b+=5)box('#d5e9f322',57,b,270,.8);
     text('174',273,90,35,'#ebf3fa',77);
     blade(192,261,254,175,'M256 118L253 228');
-    metroMark(192,282,.92,'#173b75');
     sides(()=>{
       // In automatic operation the inner LED markers change colour. The
       // outer sealed-beam lamps are off even on the leading end.
@@ -367,9 +360,6 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs
     box('#151f2baf',264,183,45,17);
     text(express?'308':'501',286,192,13,'#ffda8f',33);
     destination(147,44,90,34,express?'#ffbf84':'#aff7bf',express?'直達車':'普通車');
-    circle(192,224,13.8,'#f2f5ec');circle(192,224,12.5,gradient(212,237,'#599dce','#6bbbbd','#3286a5'));
-    shape('M180 221H204M180 227H204M183 231Q191 217 202 219','#e7f6ec',1.4);
-    shape('M156 306Q174 279 205 285Q183 288 166 306ZM184 305Q192 290 209 288Q199 292 196 305ZM185 270Q195 268 201 273Q211 265 224 269Q208 270 202 279Q198 273 185 270Z','#814494');
     box('#656b70',137,325,110,4);box('#d6dce0',137,326,110,1.6);
     buffer(334);box(ink,74,353,236,31);box('#b4babe',79,357,33,27,1);
   }
@@ -396,7 +386,6 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs
     destination(100,68,184,29,'#ffbb62');
     blade(191,251,273,185,'M273 220L278 131');
     text(blue?'1101':'2115',82,40,17,ink,53);
-    for(const a of [181,192,203])shape('M'+a+' 267q8 14-2 21q-8-11 2-21Z',blue?'#8fd6d8':'#52abba');
   }
   function circular(){
     // The planned Keelung route retains a generic teal preview livery.
@@ -430,6 +419,7 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs
     shape('M1 0H383L334 241Q327 260 303 260H81Q57 260 50 241Z',mask);
     destination(124,48,136,25,'#84d6e5');
     cityGlass('M48 80H336L311 193Q192 205 73 193Z',80,198);
+    blade(187,202,236,148,'M232 175L244 107');
     shape('M7 179Q192 214 377 179L346 221Q192 253 38 221Z',gradient(179,238,'#ecedef','#a2aeb6','#e6e8e8','#90969c'));
     shape('M8 182Q192 217 376 182','#f6f9fe',2);
     sides(()=>{
@@ -620,10 +610,7 @@ function paintMetroSide({x,key,display,cab,mirror,bags,rect,doors,metro,n=0,pane
       if(cab){
         const end=sanying?'M11 85L31 33Q33 26 43 26H65Q70 26 70 30V83Z':'M15 78L45 29Q49 23 54 23H79V78Z';
         path(end,'#121d27',4);path(end,gradient(0,25,0,81,'#17293b','#526b80','#102238'));
-        if(sanying){
-          for(let i=0;i<3;i++)path('M'+(91+i*10)+' 43h6l-7 13h-6Z',['#50b08d','#2689b5','#5dc6ce'][i]);
-          box('#af2525',91,103,7,13,1);
-        }
+        if(sanying)box('#af2525',91,103,7,13,1);
       }
     }
     const count=doors||(city?4:wenhu?2:3);
@@ -649,8 +636,6 @@ function paintMetroSide({x,key,display,cab,mirror,bags,rect,doors,metro,n=0,pane
         if(i===0)sign(u,12,75);
         if(airport){
           label(u,108,express?'直達車   EXPRESS':'普通車   COMMUTER',10,112,'#f2eafa');
-        }else if(i===1){
-          for(let j=0;j<3;j++)path('M'+(u-18+j*10)+' 136h9l-6 7h-9Z','#415778');
         }
       }
     }
@@ -706,9 +691,5 @@ function paintMetroSide({x,key,display,cab,mirror,bags,rect,doors,metro,n=0,pane
     if(cab||!doors)seam(start,121,1001-start,1);
     else{seam(18,121,362,1);seam(645,121,356,1);}
     for(let a=start;a<962;a+=223)if(cab||!doors||Math.abs(a-512)>125)seam(a,123,1.5,31);
-    if(!danhai){
-      const at=cab?779:189;
-      for(let i=0;i<3;i++)path('M'+(at+i*16)+' 100h12l-8 10h-12Z',['#4f8b71','#496a81','#ae6265'][i]);
-    }
   }
 }
