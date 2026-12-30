@@ -4,6 +4,7 @@ from metro_fares import pairs, trip, minutes, fare, DATA as FARES
 from i18n import DATA, json, read, render, re, compact, write
 from functools import lru_cache
 from metro_discover import translations
+from route_choices import metro_choices
 
 def english(root):
     network=json.loads((root/'live/net.json').read_text())['st']['trtc']
@@ -32,7 +33,7 @@ class Metro:
         labels=read('metro-highlights',lang)
         assert set(labels)=={slug(n) for n in SPOTS}
         self.pages={}
-        self.pages['/metro/']=('Taipei Metro map with fares and travel times','Tap a station to see how to get there, the fare, the minutes and the last train. One map for Taipei Metro, the Circular Line, light rail and Taoyuan Airport MRT, and you can drive every section in 3D.') if en else ('台北MRT路線図・運賃・所要時間','駅を押すだけで乗り方、運賃、所要時間、終電がわかる路線図です。台北MRT、環状線、ライトレール、桃園空港線を一枚に収録。どの区間も3Dで運転できます。')
+        self.pages['/metro/']=('Taipei Metro map with fares and travel times','Find Taipei Metro fares, journey times and last trains. Plan transfers from Taipei Main Station to Taoyuan Airport T1 or T2, Xinbeitou and Tamsui Fisherman’s Wharf.') if en else ('台北MRT路線図・運賃・所要時間','台北MRTの運賃・所要時間・終電を検索。台北駅から桃園空港の第1・第2ターミナル、新北投、淡水漁人碼頭への経路と乗り換えを確認できます。')
         net=json.loads((root/'js/metro-network.js').read_text().split('const METRO = ')[1].rstrip(';\n'))
         net.update(notes={},spots={},aliases={})
         for row in (DATA/'metro-lines.txt').read_text().splitlines():
@@ -134,4 +135,8 @@ class Metro:
         return s
 
     def page(self,path,body):
+        if path=='/metro/':
+            before, examples, after=body.partition(metro_choices())
+            assert examples
+            return (*self.pages[path],render(before,self.translate)+metro_choices('en' if self.en else 'ja')+render(after,self.translate))
         return (*self.pages[path],render(body,self.translate))

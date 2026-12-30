@@ -104,6 +104,34 @@ def compare(lookup):
         choices+=f'<label>{"左" if i==0 else "右"}側車種<select aria-label="第{i+1}款列車">{selected}</select></label>'
     return f'''<section id="compare"><div class="eyebrow">SIDE BY SIDE</div><h2>兩列車，放在一起看</h2><div class="choices">{choices}</div><div id="pair" aria-live="polite"></div><button type="button" class="share-here" id="sendPair">分享比較結果</button></section>'''
 
+def recognise():
+    # Keep the direct links usable with the catalogue's existing comparison hashes.
+    examples = [
+        ('taroko','puyuma','普悠瑪和太魯閣都是八輛，怎麼認？',
+         '沿著駕駛窗往下看。太魯閣號的白色車頭有橘色細帶，普悠瑪號的紅色弧線則占了大半個車頭。'),
+        ('emu3000','e1000','同樣叫自強號，動力放在哪裡？',
+         '先找有沒有獨立的機車。E1000 的兩端各有一輛機車，中間才是客車。EMU3000 是電聯車，牽引設備分布在編組中。'),
+        ('700t','n700st','台灣高鐵兩代車頭，橘線在哪裡收尾？',
+         '700T 的橘色腰帶一路繞到鼻尖。對照 N700ST 的遊戲插畫，兩條色帶在側門下方交會，前端留白。'),
+    ]
+    items=''.join(f'<div><h3>{question}</h3><p>{answer}</p><a href="#compare-{a}-{b}">{BY_KEY[a][2]} × {BY_KEY[b][2]}</a></div>'
+                  for a,b,question,answer in examples)
+    return f'<section id="spotting" class="spotting"><h2>月台上，先看哪裡？</h2><div>{items}</div></section>'
+
+
+# The links describe present-day simulator views, not reconstructed historic runs.
+EXHIBIT_STOPS = {
+    '1980': ('山壁之間的海有多近？在今天的北迴線模擬場景，從和平開往崇德，過和仁後留意左窗。大清水與小清水兩座溪橋，讓海面在兩段隧道之間露出來。',
+             '/pingxi/?trip=northChongde', '看清水斷崖的兩座溪橋'),
+    '1991': ('完工和通車隔了一年，電氣化又是更晚的事。翻到 2020 年的路網圖，看看同一段鐵路為什麼會被標亮兩次。',
+             '#map-2020', '對照 2020 年電氣化路網'),
+    '2014': ('沿著今天的木瓜溪橋找答案。試駕花蓮到豐田，從駕駛窗上緣找出一條跟著軌道轉彎的電車線，再回到 2014 年的地圖看看它通到哪裡。',
+             '/hualien/?extended=1', '沿著電車線開到豐田'),
+    '2020': ('把地圖上的橘線放回海岸。從金崙往太麻里開，右窗可以看見太平洋，駕駛席正前方則能看到沿線的電車線支柱。',
+             '/pingxi/?trip=south', '試駕南迴線金崙到太麻里'),
+}
+
+
 def collection(root,site,brand):
     pictures=photos(root)
     # Keep the simulator illustration out of the live train photo catalogue.
@@ -121,16 +149,17 @@ def collection(root,site,brand):
     body=f'''<section class="collection-top"><div><div class="eyebrow">ROLLING STOCK　/　01—{len(BY_KEY)}</div>
       <h1>台灣列車圖鑑</h1><p>從一張車頭照，認出你搭的那班車。</p>
       <div style="display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap"><a href="/trains/models/" class="ink-btn">列車模型館</a>
-      <a href="#compare">比較兩款列車</a></div></div>
+      <a href="#spotting">看車頭認車型</a><a href="#compare">比較兩款列車</a></div></div>
       <figure><a href="/trains/700t/">{img('700t',pictures['700t'],False)}<span>700T　台灣高鐵</span></a><figcaption>{credit(pictures['700t'])}</figcaption></figure>
     </section>
     <section id="fleet"><h2>列車檔案</h2><div class="filters"><div role="group" aria-label="篩選營運單位"><button data-group="all" aria-pressed="true">全部</button>{filters}</div>
       <input type="search" id="filter" aria-label="搜尋列車" placeholder="車型、暱稱或車種"></div>
       <p id="total" role="status"></p><div class="catalog">{cards}</div></section>
+    {recognise()}
     {compare(['emu3000','700t'])}{templates}
     <a class="exhibit" href="/museum/">鐵道歷史館　從第一段鐵路，看見環島路網</a>'''
     schema={'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':i,'name':r[2]+' '+r[3],'url':site+'/trains/'+r[0]+'/'} for i,r in enumerate(FLEET,1)]}
-    paths.append(page(root,site,brand,'/trains/','台灣列車圖鑑','台灣列車圖鑑｜臺鐵自強號、區間車、高鐵 700T、N700ST 與台北捷運',
+    paths.append(page(root,site,brand,'/trains/','台灣列車圖鑑','台灣列車圖鑑｜台鐵自強號、普悠瑪、太魯閣與高鐵 700T、N700ST 比較',
       '用照片與插畫辨認台鐵 EMU3000、普悠瑪、太魯閣、台灣高鐵 700T、N700ST 和北捷列車。並排比較車頭、動力方式與常見編組，認識不同世代的台灣列車。',body,'rail-fleet','/art/thsr.webp',schema))
     for index,row in enumerate(FLEET,1):
         k,sys,code,label,kind,n,col,title,intro,question,story,tip,keys,other=row
@@ -258,9 +287,15 @@ def museum(root,site,brand):
                   '<a href="/trains/dr3100/">後來的柴聯車　DR3100 自強號</a>')
         if year=='2007': link+='<a href="/trains/taroko/">看實車　太魯閣號</a>'
         if year=='1935': link+='<a href="https://www.nrm.gov.tw/" rel="noopener">走訪國家鐵道博物館</a>'
-        if year=='2014': link+='<a href="/hualien/">體驗花東線駕駛</a>'
+        tour=''
+        if year in EXHIBIT_STOPS:
+            note,href,action=EXHIBIT_STOPS[year]
+            tour=f'<p>{note}</p>'
+            link+=f'<a href="{href}">{action}</a>'
+            if year=='2014':
+                link+='<a href="#map-2014">2014 年路網圖</a>'
         stories+=f'''<article id="year-{year}"><div class="year"><a href="#year-{year}">{year}</a></div>
-          <div class="label"><h3>{title}</h3><p>{story}</p>
+          <div class="label"><h3>{title}</h3><p>{story}</p>{tour}
           <div class="related">{link}</div><details><summary>史料出處</summary>{refs(sources)}</details></div>
           </article>'''
     body=f'''<section class="poster"><div><div class="eyebrow">TAIWAN　/　1887 — 2024</div>
@@ -276,4 +311,4 @@ def museum(root,site,brand):
       <section class="finish"><h2>下一站，回到月台</h2><p>在車頭找出不同年代的設計，或在即時地圖上沿著今天的鐵路走一趟。</p>
       <div><a href="/trains/">列車圖鑑</a><a href="/live/">即時地圖</a><a href="#exhibition">回到展覽起點</a></div></section>'''
     return page(root,site,brand,'/museum/','鐵道歷史館','台灣鐵道歷史館｜1887 年到臺鐵公司化，從基隆到環島',
-        '從清代鐵路、縱貫線與海線到北迴、南迴和環島電氣化。沿著互動路網與十五段臺鐵歷史，認識光華號、莒光號、自強號到台灣高鐵的變化。',body,'rail-museum','/art/hualien.webp')
+        '台鐵何時能環島？從 1887 年開工、北迴與南迴線通車到 2020 年環島電氣化，沿著互動路網看十五段鐵道史，再到模擬器看清水斷崖和花東縱谷。',body,'rail-museum','/art/hualien.webp')

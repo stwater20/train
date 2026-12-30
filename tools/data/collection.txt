@@ -274,3 +274,20 @@ N700ST 以日本 N700S 為基礎，採 12 輛編組。列車已完成時速 300 
 選擇地區|Region|地域
 台灣|Taiwan|台湾
 日本|Japan|日本
+月台上，先看哪裡？|What to look for on the platform|ホームで見分けるポイント
+普悠瑪和太魯閣都是八輛，怎麼認？|Both have eight cars. Is it a Puyuma or a Taroko?|同じ8両の普悠瑪号と太魯閣号、見分け方は？
+沿著駕駛窗往下看。太魯閣號的白色車頭有橘色細帶，普悠瑪號的紅色弧線則占了大半個車頭。|Look below the windscreen. The Taroko has a narrow orange stripe on white. A broad red curve covers much of the Puyuma’s nose.|運転台の窓の下に注目。太魯閣号は白い先頭部に細いオレンジの帯、普悠瑪号は前面を大きく覆う赤い曲線が目印です。
+同樣叫自強號，動力放在哪裡？|Where does a Tze-Chiang Express get its power?|同じ自強号でも、動力の位置は？
+先找有沒有獨立的機車。E1000 的兩端各有一輛機車，中間才是客車。EMU3000 是電聯車，牽引設備分布在編組中。|Look for a separate locomotive. The E1000 has one at each end with coaches between. The EMU3000 distributes traction equipment through the train.|E1000は編成の両端に機関車を置き、間に客車を挟みます。電車のEMU3000は動力を編成内に分散しています。
+台灣高鐵兩代車頭，橘線在哪裡收尾？|Where does the orange stripe end on each THSR train?|台湾高鉄の2世代、オレンジの帯はどこまで？
+700T 的橘色腰帶一路繞到鼻尖。對照 N700ST 的遊戲插畫，兩條色帶在側門下方交會，前端留白。|The 700T stripe wraps around the tip. In the N700ST game illustration the two stripes meet under the side door, leaving a white nose.|700Tの帯は先端まで回り込みます。N700STのゲームイラストでは2本の帯が側扉の下で交わり、先端は白く残っています。
+山壁之間的海有多近？在今天的北迴線模擬場景，從和平開往崇德，過和仁後留意左窗。大清水與小清水兩座溪橋，讓海面在兩段隧道之間露出來。|Try the present-day North Link simulation from Heping to Chongde. Watch the left window after Heren for glimpses of the sea between tunnels on the Daqingshui and Xiaoqingshui bridges.|現在の北廻線を再現したゲームで和平から崇徳へ。和仁を過ぎると左の車窓、大清水と小清水の橋でトンネルの合間に海が見えます。
+看清水斷崖的兩座溪橋|See both bridges at Qingshui Cliff|清水断崖の2つの橋を見る
+完工和通車隔了一年，電氣化又是更晚的事。翻到 2020 年的路網圖，看看同一段鐵路為什麼會被標亮兩次。|The line opened the year after completion. Electrification came much later. Switch to the 2020 map to see why the same section is highlighted twice.|完成の翌年に正式開業し、電化はさらに後のことです。2020年の地図に切り替え、同じ区間が2度強調される理由を確認しましょう。
+對照 2020 年電氣化路網|Compare the 2020 electrification map|2020年の電化路線図と比較
+沿著今天的木瓜溪橋找答案。試駕花蓮到豐田，從駕駛窗上緣找出一條跟著軌道轉彎的電車線，再回到 2014 年的地圖看看它通到哪裡。|Look for the wire above the tracks on the Mugua River bridge in the Hualien to Fengtian simulation. Return to the 2014 map to see how far it reached.|花蓮から豊田までの運転体験で、木瓜渓橋の前方に線路に沿って曲がる架線を探してみましょう。2014年の地図でどこまで電化されたか確認できます。
+沿著電車線開到豐田|Follow the overhead wire to Fengtian|架線に沿って豊田まで運転
+2014 年路網圖|2014 rail map|2014年の路線図
+把地圖上的橘線放回海岸。從金崙往太麻里開，右窗可以看見太平洋，駕駛席正前方則能看到沿線的電車線支柱。|See the orange line on the map from the cab. Drive from Jinlun to Taimali with the Pacific on your right and the overhead line poles ahead.|地図のオレンジの区間を車窓から。金崙から太麻里へ、右手に太平洋、運転席の前方には架線柱が並びます。
+試駕南迴線金崙到太麻里|Drive the South Link from Jinlun to Taimali|南廻線の金崙から太麻里まで運転
+看車頭認車型|Spot a train by its nose|先頭部で見分ける

@@ -301,6 +301,112 @@ function drawFrame(){
   fctx.fillStyle=vg; fctx.fillRect(0,0,W,H);
 }
 
+// Close range details for the shared ballasted concrete track. A small
+// window follows the lens (including stationary fly-bys), never the whole
+// line. Beyond it the cast-in shoulders remain in the sleeper artwork.
+function trackHardware(T,scene,gauge,start,end){
+  const positions=[],normals=[],colors=[],indices=[],tint=new T.Color();
+  const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<700;
+  function add(g,c){
+    tint.setHex(c);
+    const base=positions.length/3;
+    positions.push(...g.attributes.position.array);
+    normals.push(...g.attributes.normal.array);
+    for(let i=0;i<g.attributes.position.count;i++)colors.push(tint.r,tint.g,tint.b);
+    for(const i of g.index.array)indices.push(i+base);
+    g.dispose();
+  }
+  function plate(x,y,w,h,d,c){ add(new T.BoxGeometry(w,h,d).translate(x,y,0),c); }
+  // Two seats per sleeper. The formed spring clips bear on the rail foot,
+  // with the anchor bosses outside the running surface.
+  plate(0,.411,.31,.012,.18,0x382e29);
+  plate(0,.423,.141,.012,.179,0x75503c);
+  for(const side of [-1,1]){
+    const x=.111*side;
+    plate(x,.432,.047,.034,.072,0x604634);
+    add(new T.CylinderGeometry(.019,.021,.018,6).translate(x,.453,0),0xa3917a);
+    const points=[[.108,.452,-.021],[.139,.44,-.047],[.12,.438,-.068],
+      [.081,.445,-.055],[.057,.447,0],[.081,.445,.055],[.12,.438,.068],
+      [.139,.44,.047],[.108,.452,.021]].map(([u,v,w])=>new T.Vector3(u*side,v,w));
+    add(new T.TubeGeometry(new T.CatmullRomCurve3(points),mobile?7:10,.008,4,false),0x85654e);
+  }
+  const geo=new T.BufferGeometry();
+  for(const [name,values] of [['position',positions],['normal',normals],['color',colors]])
+    geo.setAttribute(name,new T.Float32BufferAttribute(values,3));
+  geo.setIndex(indices);
+  const count=mobile?14:25; // each direction, 60 cm spacing
+  const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.22,roughness:.61});
+  const seats=new T.InstancedMesh(geo,metal,(2*count+1)*2);
+  seats.name='Rail fastenings';
+  const per=mobile?16:34;
+  // Fractured stones follow the ballast shoulder. Their variation is keyed to
+  // the sleeper index so turning back or seeking always shows the same stones.
+  const rock=new T.OctahedronGeometry(1);
+  const corners=rock.attributes.position;
+  for(let i=0;i<corners.count;i++){
+    const x=corners.getX(i),y=corners.getY(i),z=corners.getZ(i);
+    corners.setXYZ(i,x+.29*y+.24*z, y*.81+.27*x-.16*z, z-.16*y);
+  }
+  rock.computeVertexNormals();
+  const palette=[0x736862,0x686362,0x918275,0x857f77,0x5e5958];
+  const stone=new T.MeshLambertMaterial({color:0xffffff});
+  const chips=new T.InstancedMesh(rock,stone,(2*count+1)*per);
+  chips.name='Ballast chips';
+  for(const m of [seats,chips]){
+    m.frustumCulled=false;m.receiveShadow=true;m.count=0;
+    m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m);
+  }
+  const matrix=new T.Matrix4(),up=new T.Vector3(0,1,0),rotation=new T.Quaternion();
+  const axis=new T.Vector3(),scale=new T.Vector3();
+  let last;
+  return (camera,pos,movingFast,wet)=>{
+    const f=fr(pos);
+    const near=pos+(camera.x-f.x)*f.dx+(camera.z-f.z)*f.dz;
+    const center=Math.round(near/1.2)*2;
+    const eye=fr(near);
+    const close=!movingFast&&MODE==='hq'&&camera.y-eye.y<10&&
+      Math.abs((camera.x-eye.x)*eye.rx+(camera.z-eye.z)*eye.rz)<10;
+    seats.visible=chips.visible=close;
+    if(!close)return;
+    metal.roughness=.61-.3*wet;
+    stone.color.setScalar(.81-.53*wet);
+    if(center===last)return;
+    last=center;
+    seats.count=chips.count=0;
+    // Use a fixed pool even when the camera jumps to another station.
+    // The outer bands sink into the bed, leaving the painted LOD in place.
+    for(let k=center-count;k<=center+count;k++){
+      const s=k*.6;
+      if(s<start||s>=end||CROSSINGS.some(x=>Math.abs(x-s)<4.3))continue;
+      const f=fr(s);
+      const relief=1-smooth(count*.63,count,Math.abs(center-k));
+      for(const side of [-1,1]){
+        const x=side*gauge*.5;
+        matrix.makeRotationY(-f.th);
+        matrix.setPosition(f.x+f.rx*x,f.y-.061*(1-relief),f.z+f.rz*x);
+        seats.setMatrixAt(seats.count++,matrix);
+      }
+      for(let i=0;i<per;i++){
+        const seed=k*257+i*11;
+        const x=(i%2?1:-1)*(i%3?1+rnd(seed)*1.4:rnd(seed)*.97);
+        const z=(rnd(seed+1)-.5)*.58;
+        if(Math.abs(x)<1.04&&Math.abs(z)<.14)continue;
+        const r=.022+.035*rnd(seed+2);
+        const y=.3-Math.max(0,Math.abs(x)-1.9)/3;
+        axis.set(f.x+f.rx*x+f.dx*z,f.y+y-.005-.06*(1-relief),f.z+f.rz*x+f.dz*z);
+        rotation.setFromAxisAngle(up,6.28*rnd(seed+3));
+        scale.set(r,.57*r,r*(.55+.63*rnd(seed+4)));
+        matrix.compose(axis,rotation,scale);
+        chips.setMatrixAt(chips.count,matrix);
+        tint.setHex(palette[Math.floor(palette.length*rnd(seed+5))]);
+        chips.setColorAt(chips.count++,tint);
+      }
+    }
+    seats.instanceMatrix.needsUpdate=chips.instanceMatrix.needsUpdate=true;
+    if(chips.instanceColor)chips.instanceColor.needsUpdate=true;
+  };
+}
+
 async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   const BLOCK = STYLE==='block';
   if(!window.THREE){ toast(L('3D 引擎載入失敗，請重新整理頁面','3D engine failed to load, please reload','3Dエンジンを読み込めません。再読み込みしてください'),'bad'); return; }
@@ -1078,6 +1184,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   /* track */
   const roofG=new T.BufferGeometry(); { const v=[-0.5,0,-0.5, 0.5,0,-0.5, 0,1,-0.5, -0.5,0,0.5, 0.5,0,0.5, 0,1,0.5];
     const ix=[0,2,1, 3,4,5, 0,3,5, 0,5,2, 1,2,5, 1,5,4]; roofG.setAttribute('position',new T.Float32BufferAttribute(v,3)); roofG.setIndex(ix); const ng=roofG.toNonIndexed(); ng.computeVertexNormals(); roofG.copy(ng); }
+  let nearTrack;
   const enoden=way?.railway({T,M,scene,tex,ribbon,classic,coastArt,localChunks,block:BLOCK});
   const tokyoWay=kanto?.buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block:BLOCK,tread:enoden?.tread});
   R3x.tokyoWay=tokyoWay;
@@ -1086,21 +1193,33 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   else if(!THSR&&ROUTE.metro!=='br'){
   const runningEnd=isSuao?13605:S1;
   const BW=AL?.72:1,sleeperWidth=AL?1.45:2;
+  if(!BLOCK&&!AL&&!ROUTE.metro)nearTrack=trackHardware(T,scene,ROUTE.gauge,S0,runningEnd);
   // This profile has a sloped shoulder. Convert its unwrapped U back to
   // metres across the line before shading the seat of each sleeper and rail.
   const trackBed=M.ballast.clone();
   trackBed.color=M.ballast.color;
   const centre=Math.hypot(.9*BW,.3)+1.9*BW;
   trackBed.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+    // Map repeat on the painted valley ballast changes vUv. Anchor contact
+    // and oil staining to the original track coordinates in metres instead.
+    shader.vertexShader='varying vec2 bedMetres;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n bedMetres=uv/.6;');
+    shader.fragmentShader='varying vec2 bedMetres;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
-      float across=abs(vUv.x/.6-${centre.toFixed(5)});
-      float path=abs(fract(vUv.y/.36+.5)-.5)*.6;
+      float across=abs(bedMetres.x-${centre.toFixed(5)});
+      float path=abs(fract(bedMetres.y/.6+.5)-.5)*.6;
       float wear=1.-smoothstep(.03,.29,abs(across-${(ROUTE.gauge/2).toFixed(5)}));
       float bed=1.-smoothstep(-.02,.13,across-${(sleeperWidth/2).toFixed(4)});
       float contact=1.-smoothstep(.11,.229,path);
       contact*=1.-smoothstep(13.,38.,vViewPosition.z);
-      diffuseColor.rgb*=1.-wear*.29-bed*(.089+.47*contact);
+      float nearby=1.-smoothstep(12.,38.,vViewPosition.z);
+      float oil=1.-smoothstep(.018,.32,across);
+      float bedPatch=.5+.22*sin(bedMetres.y*.7)+.28*sin(bedMetres.y*.261+bedMetres.x*3.);
+      diffuseColor.rgb*=1.-wear*.23-bed*(.067+.38*contact)-oil*bedPatch*.32;
+      // Cross-sample a narrow strip of loose aggregate. Avoid repeating
+      // the two painted track lines in this much smaller detail layer.
+      vec3 grit=texture2D(map,vec2(.765+.054*sin(bedMetres.x*33.),bedMetres.y*.89)).rgb;
+      diffuseColor.rgb*=1.+nearby*clamp((grit-vec3(.19))*.94,vec3(-.17),vec3(.34));
     `);
   };
   ribbon(S0,runningEnd,1,[[-2.8*BW,0],[-1.9*BW,.3],[1.9*BW,.3],[2.8*BW,0]],trackBed,{u:.6,v:.6});
@@ -1141,6 +1260,16 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   });
   const sleeperGeo=new T.BoxGeometry(sleeperWidth,.13,.24),sleeperMat=std({map:sleeperTex});
   if(isNorth||VALLEY)Object.assign(M,{trackBed,sleeperMat});
+  // Cast concrete sleepers taper above the ballast. Widen only the buried
+  // base, keeping the pad anchors and running gauge fixed on the upper face.
+  if(!AL&&!BLOCK){
+    const corners=sleeperGeo.attributes.position;
+    for(let i=0;i<corners.count;i++)if(corners.getY(i)>0){
+      corners.setZ(i,corners.getZ(i)*.88);
+      corners.setX(i,corners.getX(i)*.983);
+    }
+    sleeperGeo.computeVertexNormals();
+  }
   const tieUV=sleeperGeo.attributes.uv;
   // BoxGeometry orders +Y third. Do not wrap the tie plates over the sides.
   for(let i=0;i<tieUV.count;i++)if(i<8||i>=12)tieUV.setY(i,.96+tieUV.getY(i)*.04);
@@ -1509,7 +1638,8 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   });
 
   /* stations */
-  const stLights=[], dispatchLamps=[], stopBoards=[];
+  const exterior=railAtmosphere.exterior(T,scene,M,sun,SUNDIR);
+  const stLights=exterior.lamps, dispatchLamps=[], stopBoards=[];
   let boardCount=CARS();
   const stopTexture=()=>numTex(boardCount,'#1f5fbf','#ffffff','#ffffff');
   let stopMap=stopTexture();
@@ -1591,7 +1721,6 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     const cp=[]; for(let s=st.pos-(PL-49); s<=st.pos-14; s+=12) cp.push({s,lat:-5.6,h:PT+1.7});
     inst(new T.CylinderGeometry(0.11,0.11,3.4,8),M.post,cp,{cast:true});
     ribbon(st.pos-(PL-49),st.pos-14,4,[[-4.2,PT+3.28],[-3.9,PT+3.3]],M.lampStrip,{receive:false}); }
-    { const pl=new T.PointLight(0xfff0d0,0,70,1.6); place(pl,st.pos-PL*0.42,m(-4.5),PT+3.0); scene.add(pl); stLights.push(pl); }
     // station building
     if(!specific){
     const bld=new T.Group();
@@ -1731,7 +1860,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   await paint(4);
   /* 對向列車：每條路線不同塗裝 */
   const LIVERY=pictureTrainDimensions();
-  const emuLights=[],consists=new Map(),windows=trainWindowLighting(tex);
+  const emuLights=[],consists=new Map(),windows=trainWindowLighting(tex,exterior.specular);
   const modelOptions={T,tex,scene,cam,rail:RT,emuLights,windows};
   if(TS&&R3x.metroArt?.stabling){
     // The depot has its own rail height and non-revenue destination.
@@ -1791,7 +1920,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     const a=rnd(900+i)*Math.PI*2, d=1300+rnd(910+i)*1800, mid=fr(END*rnd(920+i));
     sp.position.set(mid.x+Math.cos(a)*d, (BLOCK?960+rnd(930+i)*300:260+rnd(930+i)*300)+mid.y, mid.z+Math.sin(a)*d); const sc=500+rnd(940+i)*700; sp.scale.set(sc,BLOCK?sc:sc*0.38,BLOCK?sc:1); scene.add(sp); clouds.push(sp); }
   /* 太陽光暈 */
-  const glare=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xfff1d6,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,transparent:true,fog:false,opacity:0.55}));
+  const glare=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xfff1d6,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,transparent:true,fog:false,opacity:0.31}));
   glare.scale.set(1400,1400,1); glare.renderOrder=5; scene.add(glare);
   /* 櫻花瓣（阿里山車站附近） */
   let petals=null;
@@ -1800,7 +1929,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     petals=new T.Points(pg,new T.PointsMaterial({color:0xf7c6d3,size:0.12,transparent:true,opacity:0.9,depthWrite:false})); petals.frustumCulled=false; cam.add(petals); }
 
   /* 頭燈（夜間） */
-  const head=new T.SpotLight(0xfff4e0,0,260,0.2,0.6,1.2); scene.add(head); scene.add(head.target);
+  const head=new T.SpotLight(0xfff4e0,0,188,.24,.81,1.6); scene.add(head); scene.add(head.target);
   /* 星空 */
   const starG=new T.BufferGeometry(), sp=[]; for(let i=0;i<900;i++){ const a=rnd(9000+i)*Math.PI*2, e=Math.asin(0.08+rnd(9100+i)*0.92); sp.push(Math.cos(a)*Math.cos(e)*9000, Math.sin(e)*9000, Math.sin(a)*Math.cos(e)*9000); }
   starG.setAttribute('position',new T.Float32BufferAttribute(sp,3));
@@ -1886,20 +2015,21 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
         gl_FragColor=vec4(clamp(c,0.0,1.0),1.0); }`});
   const blitScene=new T.Scene(), blitCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const bq=new T.Mesh(new T.PlaneGeometry(2,2),blitMat); bq.frustumCulled=false; blitScene.add(bq);
-  R3={speedSigns,makeTrain,stModel,emuLights,windows,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
+  R3={nearTrack,exterior,speedSigns,makeTrain,stModel,emuLights,windows,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
     hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI};
   applyEnv(); resize();
 }
 
 /* ---------- 天氣與時段 ---------- */
 const LOOKS={
-  morning:{top:0x306eae,mid:0x80b7dd,hor:0xd9e5e6,sunK:[1,0.93,0.78],sunDir:[-0.72,0.55,-0.25],sunC:0xfff0d8,sunI:1.35,hs:0xdce9f4,hg:0x56653a,hI:0.78,fog:[0xd9e5e6,140,2300],mt:0xffffff,mtO:1,cl:0xffffff,clO:0.85,head:0,lamps:0,stars:false,rain:false},
-  golden: {top:0x4a78b8,mid:0xf0c08a,hor:0xffd9a0,sunK:[1.45,1.0,0.6],sunDir:[0.8,0.26,-0.4],sunC:0xffcf8a,sunI:1.3,hs:0xe6d6c4,hg:0x5a5030,hI:0.72,fog:[0xe8c9a2,300,3200],mt:0xc8b098,mtO:1,cl:0xffdcb0,clO:0.85,head:0.15,lamps:0.15,stars:false,rain:false,sea:0xffe6c8,seaO:0.95},
-  dusk:   {top:0x3a5a8c,mid:0xc9a27a,hor:0xf1c48e,sunK:[1.3,0.75,0.4],sunDir:[0.86,0.12,-0.35],sunC:0xffc58a,sunI:1.0,hs:0xc9cdd6,hg:0x4a4436,hI:0.62,fog:[0xc4ab95,260,2800],mt:0xa89ca8,mtO:1,cl:0xffc9a0,clO:0.8,head:0.6,lamps:0.4,stars:false,rain:false},
-  night:  {top:0x040914,mid:0x0b152a,hor:0x18243a,sunK:[0.5,0.55,0.7],sunDir:[0.35,0.55,-0.5],sunC:0x7f95d8,sunI:0.14,hs:0x2c3d5c,hg:0x0c0c0c,hI:0.2,fog:[0x101928,50,850],mt:0x1a2335,mtO:1,cl:0x1d2638,clO:0.4,head:2.6,lamps:1.6,stars:true,rain:false},
+  // Warm direct sun and cooler skylight separate shadowed details from the lit side.
+  morning:{top:0x306eae,mid:0x80b7dd,hor:0xd9e5e6,sunK:[1,0.93,0.78],sunDir:[-0.72,0.55,-0.25],sunC:0xffebce,sunI:1.5,hs:0xcfe2f8,hg:0x666151,hI:0.72,fog:[0xd9e5e6,140,2300],mt:0xffffff,mtO:1,cl:0xffffff,clO:0.85,head:0,lamps:0,stars:false,rain:false},
+  golden: {top:0x4a78b8,mid:0xf0c08a,hor:0xffd9a0,sunK:[1.45,1.0,0.6],sunDir:[0.8,0.26,-0.4],sunC:0xffc47d,sunI:1.51,hs:0xc8d3ea,hg:0x756154,hI:0.69,fog:[0xe8c9a2,300,3200],mt:0xc8b098,mtO:1,cl:0xffdcb0,clO:0.85,head:0.15,lamps:0.15,stars:false,rain:false,sea:0xffe6c8,seaO:0.95},
+  dusk:   {top:0x3a5a8c,mid:0xc9a27a,hor:0xf1c48e,sunK:[1.3,0.75,0.4],sunDir:[0.86,0.12,-0.35],sunC:0xffb677,sunI:1.18,hs:0xafbfdf,hg:0x655363,hI:0.62,fog:[0xc4ab95,260,2800],mt:0xa89ca8,mtO:1,cl:0xffc9a0,clO:0.8,head:0.6,lamps:0.4,stars:false,rain:false},
+  night:  {top:0x040914,mid:0x0b152a,hor:0x18243a,sunK:[0.5,0.55,0.7],sunDir:[0.35,0.55,-0.5],sunC:0x8fa8e2,sunI:0.16,hs:0x50688e,hg:0x272637,hI:0.27,fog:[0x101928,50,850],mt:0x1a2335,mtO:1,cl:0x1d2638,clO:0.4,head:2.6,lamps:1.6,stars:true,rain:false},
   dawn0:  {top:0x0a1430,mid:0x1c2a52,hor:0x4a4a6a,sunK:[0.6,0.4,0.3],sunDir:[-0.62,-0.04,-0.78],sunC:0x8090c0,sunI:0.12,hs:0x3a4a70,hg:0x101418,hI:0.3,fog:[0x2a3350,120,1800],mt:0x3a4868,mtO:1,cl:0x404a70,clO:0.5,head:2.2,lamps:1.4,stars:true,rain:false,sea:0x6a7698,seaO:0.9},
-  dawn1:  {top:0x3e6ab0,mid:0xe0a070,hor:0xffc890,sunK:[1.5,0.9,0.5],sunDir:[-0.62,0.1,-0.78],sunC:0xffc080,sunI:1.1,hs:0xe8d0c0,hg:0x40402c,hI:0.65,fog:[0xe9c2a0,300,3200],mt:0x9a8fb0,mtO:1,cl:0xffd0b0,clO:0.8,head:0.3,lamps:0.2,stars:false,rain:false,sea:0xfff0e0,seaO:0.95},
-  clear:  {top:0x3d7fd0,mid:0x9cc4e8,hor:0xd6e6f0,sunK:[1,0.95,0.85],sunDir:[-0.5,0.7,-0.5],sunC:0xfff4e0,sunI:1.3,hs:0xdde9f4,hg:0x40502c,hI:0.8,fog:[0xd6e3ea,250,3500],mt:0xffffff,mtO:1,cl:0xffffff,clO:0.9,head:0,lamps:0,stars:false,rain:false,sea:0xffffff,seaO:0.95},
+  dawn1:  {top:0x3e6ab0,mid:0xe0a070,hor:0xffc890,sunK:[1.5,0.9,0.5],sunDir:[-0.62,0.1,-0.78],sunC:0xffbf82,sunI:1.25,hs:0xc2d0ed,hg:0x655462,hI:0.66,fog:[0xe9c2a0,300,3200],mt:0x9a8fb0,mtO:1,cl:0xffd0b0,clO:0.8,head:0.3,lamps:0.2,stars:false,rain:false,sea:0xfff0e0,seaO:0.95},
+  clear:  {top:0x3d7fd0,mid:0x9cc4e8,hor:0xd6e6f0,sunK:[1,0.95,0.85],sunDir:[-0.5,0.7,-0.5],sunC:0xffefdc,sunI:1.44,hs:0xd0e2f7,hg:0x5c6352,hI:0.73,fog:[0xd6e3ea,250,3500],mt:0xffffff,mtO:1,cl:0xffffff,clO:0.9,head:0,lamps:0,stars:false,rain:false,sea:0xffffff,seaO:0.95},
   mist:   {top:0xb8c2c8,mid:0xc6ced2,hor:0xd2d8da,sunK:[0,0,0],sunDir:[-0.3,0.8,-0.3],sunC:0xeef2f4,sunI:0.35,hs:0xd8dee2,hg:0x50584a,hI:0.95,fog:[0xcfd5d8,15,260],mt:0xd0d6d8,mtO:0.1,cl:0xc8ced2,clO:1,head:0.8,lamps:0.3,stars:false,rain:false,sea:0xffffff,seaO:0.6},
   rain:   {top:0x6d7780,mid:0x8c959c,hor:0xa9b2b8,sunK:[0,0,0],sunDir:[-0.5,0.8,-0.2],sunC:0xdfe6ec,sunI:0.32,hs:0xc8d0d8,hg:0x4a5040,hI:0.9,fog:[0xa3acb2,30,650],mt:0x9aa4aa,mtO:0.25,cl:0x8d949a,clO:1,head:0.8,lamps:0.3,stars:false,rain:true},
 };
@@ -1957,7 +2087,8 @@ function applyEnv(){
     if(lookout)u.sunK.value.multiplyScalar(.36);
     R3.hemi.intensity+=.22;
   }
-  R3.stLights.forEach(l=>l.intensity=L.lamps); if(R3.jpLamp) R3.jpLamp.visible=L.lamps>0.5;
+  R3.exterior.weather(L,wet);
+  if(R3.jpLamp) R3.jpLamp.visible=L.lamps>0.5;
   if(ROUTE.metro) for(const m of R3x.facades) m.emissive.setHex(L.lamps>.5?0xfff9f2:0);
   R3x.classic?.lighting(L.lamps>.5,L.lamps);
   R3x.valleyArt?.lighting(ENV.key,L);
@@ -2008,7 +2139,7 @@ function render(dt){
   // Control handles follow input even while the simulation clock is frozen.
   const controlDt=dt;
   if(S.paused||S.coachHold)dt=0;
-  const {renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,xings,cars}=R3;
+  const {renderer,scene,cam,sky,signals,dispatchLamps,xings,cars}=R3;
   R3x.highSpeed?.tick(S.pos);
   R3x.classic?.nearby(S.pos);
   R3x.localNearby?.(S.pos);
@@ -2047,8 +2178,8 @@ function render(dt){
     const height=!tokyo?1.4:BULLET?1.76:lower?1.45:KY||JR_CITY?3.39:3.21;
     // Give the two overlapping beams a broader apron in the exterior
     // shot; retain the long throw down the line from the driving seat.
-    R3.head.angle=S.film?.78:R3x.tokyoWay?(JP?.254:.29):.2;
-    R3.head.penumbra=S.film?.73:R3x.tokyoWay?(JP?.84:.79):.6;
+    R3.head.angle=S.film?.39:R3x.tokyoWay?(JP?.254:.29):.24;
+    R3.head.penumbra=S.film?.88:R3x.tokyoWay?(JP?.84:.79):.81;
     const f=fr(S.pos);
     const throwOffset=S.film?.22:1.2;
     R3.head.position.set(f.x+dx*throwOffset,RT+height+f.y,f.z+dz*throwOffset);
@@ -2152,7 +2283,7 @@ function render(dt){
     zeroSky.draw(fctx,W,H,zeroTrain.fxLevel());
     R3.fxDirty=true;
   }
-  sun.target.position.set(cx+dx*35,f.y,cz+dz*35); sun.position.copy(sun.target.position).addScaledVector(SUNDIR,200); sun.target.updateMatrixWorld();
+  R3.exterior.align(shade);
 
   signals.forEach((sig,i)=>{
     const aspect=blockAspect(i);
@@ -2193,6 +2324,7 @@ function render(dt){
   if(!S.express && typeof eggTick==='function') eggTick(dt);
   passengerCamera(dt);
   if(S.film)scenic.view(dt);
+  R3.nearTrack?.(cam.position,S.pos,S.v>95,R3.atmosphere?.under?0:rainLevel());
   if(typeof railAtmosphere!=='undefined')railAtmosphere.tick();
   const throughGlass=S.express&&!S.passenger&&!S.film;
   const wave=throughGlass?zeroTrain.wavePhase():-1;

@@ -17,15 +17,77 @@ LEADS = {
                 'Learn what the simulator and live map save in your browser, what travels with a backup and how location and weather requests work.',
                 '乗務日誌と地図がブラウザに保存するデータ、バックアップの対象、位置情報や駅の天気と沿線の降雨予報の扱いをご案内します。'),
     'report': ('哪一站出了問題？填好後先預覽，再前往 GitHub 確認送出。回報會公開，請勿貼上密碼、定位、備份檔或私人資料。','Which stop or page gave you trouble? Preview your report before opening GitHub. Issues are public. Keep passwords, location, backups and personal details private.','気になる駅や画面を教えてください。プレビュー後、GitHubで送信します。公開されるため、パスワード、位置情報、バックアップや個人情報は記載しないでください。'),
-    'cab': ('點選駕駛室裡的編號，認識 8 項設備。切換檔位、看懂儀表，再到練習台試著停車。','Select a number to explore eight parts of the cab. Read the instruments, change notches and practise a stop.','全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。'),
-    'etiquette': ('在台北捷運能喝水嗎？帶大行李上新幹線要先預約嗎？依搭乘的公司和車種，分清規定與禮貌。', 'Can you drink water on Taipei Metro? Does a suitcase need a reservation on the Shinkansen? Check the rules and advice for your train.', '台北の地下鉄で水は飲める？ 新幹線の大型荷物は予約が必要？ 鉄道会社ごとにルールとマナーを見てみましょう。'),
+    'cab': ('看懂列車主控制器的 P、N、B 檔、ATP 速限和 BC 煞車缸壓力。操作 8 張互動圖解，在百公尺練習台用 B2 挑戰停車誤差一公尺內。','Select a number to explore eight parts of the cab. Read the instruments, change notches and practise a stop.','全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。'),
+    'etiquette': ('台北捷運能喝水嗎？新幹線行李三邊剛好 160 公分要預約嗎？輸入行李尺寸與重量，比較台灣高鐵與日本新幹線規定，查閱通話與月台拍照禮儀。', 'Can you drink water on Taipei Metro? Does a suitcase need a reservation on the Shinkansen? Check the rules and advice for your train.', '台北の地下鉄で水は飲める？ 新幹線の大型荷物は予約が必要？ 鉄道会社ごとにルールとマナーを見てみましょう。'),
     'careers': ('司機員負責駕駛，列車長照顧車上旅客。一趟車有哪些人一起工作？從台灣與日本鐵路的實例看分工，再看看遊戲如何升級。', 'Who drives the train, looks after passengers and coordinates services? Explore jobs in Taiwan and Japan, then check your simulator rank.', '運転、車内での案内、運行の調整は誰の仕事？ 台湾と日本の鉄道を例に、現場の役割とゲーム内のランクを別々に紹介します。'),
 }
 
 def label(key, lang):
     return TITLES[key][list(LANG).index(lang)]
 
-GUIDE_REV = '2026122905'
+GUIDE_REV = '2026123101'
+
+
+# These short worked examples are static so a train passenger can read them
+# without the practice script, a live API, or access to a saved game.
+SEARCH_TITLES = {
+    'cab': ('列車駕駛台圖解｜ATP、煞車缸壓力與停車練習','Train cab controls, ATP and braking practice','運転台図解｜マスコン・ATP・ブレーキと停止練習'),
+    'etiquette': ('台日乘車禮儀｜捷運飲食、高鐵與新幹線行李尺寸試算','Taiwan and Japan train etiquette and luggage calculator','台湾と日本の乗車マナー｜MRTの飲食と新幹線の荷物サイズ判定'),
+    'careers': ('台鐵司機員和列車長有何不同？台日鐵路職務與職級','Railway jobs in Taiwan and Japan – drivers and conductors','台湾と日本の鉄道の仕事｜運転士・車掌・指令員の違い'),
+}
+
+
+def field_notes(key, t):
+    if key == 'cab':
+        # Match rail-guides.js. The desk uses B2 = 5.2 km/h per second.
+        rows = [
+            (t('為什麼關門了還不走？','Why am I still at the platform?','ドアを閉めたのに動かない？'),
+             t('在練習台先看 DOOR，再看主控制器。關妥車門只會解除連鎖，停在 N 檔時沒有牽引力。按一次動力到 P1，看速度表開始走動。',
+               'Check DOOR and then the handle. Closing the doors releases the interlock. At N the desk still applies no power. Select P1 and watch the speed rise.',
+               '練習台でDOOR表示とマスコンを確認。閉扉で連動が解除されても、Nのままでは力行しません。P1にすると速度計の針が動き出します。'),
+             '#cab-doors', t('看車門連鎖圖','Door interlock diagram','ドア連動の図へ')),
+            (t('同樣用 B2，速度加倍要留多少距離？','What happens if I double my speed at B2?','同じB2で速度を2倍にすると？'),
+             t('在這座練習台，從 20 km/h 切到 B2 約需 10.7 公尺才停下。從 40 km/h 開始則要 42.7 公尺，約為四倍。這是假設立刻施煞、等減速的練習數值，不適用於實車或遊戲正線。',
+               'On this desk a stop at B2 takes about 10.7 m from 20 km/h and 42.7 m from 40 km/h, four times as far. These examples assume immediate, constant braking. They apply only to this exercise.',
+               '練習台では20 km/hからB2で約10.7 m、40 km/hなら約42.7 mと、距離は約4倍です。瞬時に一定の減速度が得られる練習台だけの値で、本編や実車とは異なります。'),
+             '#practice', t('試一次百公尺停車','Try the 100 m approach','100 mの停止練習へ')),
+            (t('剛才還要 42.7 公尺，黃標怎麼往前跑了？','Why does the B2 marker move?','B2の目印が動くのはなぜ？'),
+             t('百公尺練習從 40 km/h 開始。即使保持 N 檔，車速也會慢慢下降，黃標會依當下速度重算。等剩餘距離接近畫面的 B2 煞停距離再切到 B2。若越過白線，下次提早一點。','The 100 m drill starts at 40 km/h. Speed drops as you coast in N, so the marker updates. Try B2 when the remaining distance matches the B2 estimate. If you pass the line, brake a little earlier next time.','100 m手前で40 km/hから始まります。Nで惰行中も少しずつ減速するので、目印も動きます。残り距離がB2の予測値に近づいたらB2へ。白線を越えたら次は少し早めに。'),
+             '#cab-emergency', t('對照 B2、B6 和 EB','Compare B2, B6 and EB','B2・B6・EBを比較'))]
+        heading=t('練習台上，先讀哪個數字？','Reading the practice desk','練習台の数字の読み方')
+    elif key == 'etiquette':
+        rows = [
+            (t('行李箱剛好 160 公分，要預約嗎？','Does a 160 cm suitcase need a reservation?','3辺の合計がちょうど160 cmなら？'),
+             t('到東京搭東海道新幹線，普通行李箱外尺寸 76 × 50 × 34 公分，共 160 公分，重 20 公斤，不必為這件行李預約。把擴充層拉開多出 2 公分，合計 162 公分，就要訂附特大行李空間的座位。','On the Tokaido Shinkansen, a 20 kg suitcase measuring 76 × 50 × 34 cm totals 160 cm and needs no baggage reservation. Expand it by 2 cm and the total is 162 cm. You now need a seat with oversized baggage space.','東海道新幹線で、外寸76 × 50 × 34 cm、重さ20 kgのスーツケースなら合計160 cm。荷物の予約は不要です。拡張して2 cm増えると合計162 cmとなり、特大荷物スペース付き座席などの予約が必要です。'),
+             '#topic-3', t('輸入自己的行李尺寸','Check my suitcase','自分の荷物を判定')),
+            (t('兩件行李都通過試算，能一起搭台灣高鐵嗎？','Can two bags that pass separately go on THSR together?','台湾高鉄で2個とも判定を通れば大丈夫？'),
+             t('還要合計重量。你帶一只 24 公斤的行李箱和一只 18 公斤的旅行袋，分開看都在上限內，合計卻有 42 公斤，超過每人 40 公斤的上限。上方試算一次只計一件。','Add their weights. A 24 kg suitcase and an 18 kg bag each fit the weight limit on their own. Together they weigh 42 kg, over the 40 kg per passenger allowance. The calculator checks one bag at a time.','重さを合計しましょう。24 kgのスーツケースと18 kgのバッグは単体なら重量の上限内ですが、合計42 kgで1人40 kgを超えます。判定ツールは1個ずつ計算します。'),
+             'https://www.thsrc.com.tw/ArticleContent/2f73bfbb-d9bb-400e-b806-f6c5ba539368',t('台灣高鐵旅客須知','THSR passenger rules','台湾高鉄の利用案内')),
+            (t('行李放哪裡才不會占用別人的空間？','Where can I put my suitcase?','ほかの人の邪魔にならない置き場所は？'),
+             t('以東海道新幹線為例，三邊合計 160 公分以內的小件可放腳邊或上方行李架。車廂最後一排座位後方留給已預約的旅客，看起來空著也不要先占用。','On the Tokaido Shinkansen, smaller items up to 160 cm combined can go at your feet or on the overhead rack. Leave the space behind the last row for passengers who booked it, even when it looks empty.','東海道新幹線では3辺の合計が160 cm以内の小さな荷物は足元や荷棚へ。最後列の座席の後ろは予約した人のためのスペースです。空いて見えても置かないようにしましょう。'),
+             'https://global.jr-central.co.jp/en/info/oversized-baggage/index.html',t('JR 東海行李圖解','JR Central luggage diagrams','JR東海の荷物案内'))]
+        heading=t('帶著行李轉車，三個容易漏看的地方','Three luggage questions before you transfer','乗り換え前に確かめたい荷物の疑問')
+    elif key == 'careers':
+        rows = [
+            (t('在品川站問路，日文要找誰？','Who can help me find my train at Shinagawa?','品川駅で乗り場を聞くなら？'),
+             t('站內可以找駅係員（えきかかりいん）。想往東京站，先說目的地，再問月台。「東京駅に行きたいのですが、何番線ですか？」就是「我想去東京站，請問在第幾月台？」','Ask an 駅係員 (eki kakariin), a station staff member. Say “東京駅に行きたいのですが、何番線ですか？” to ask which platform to use for Tokyo Station.','駅構内の案内は駅係員の仕事です。「東京駅に行きたいのですが、何番線ですか？」と目的地を伝えてみましょう。台湾では駅の案内を担当する人を「站務員」と呼びます。'),
+             '/japan/',t('查東京圈轉乘','Plan a Tokyo transfer','東京の乗り換えを検索')),
+            (t('車掌是司機員嗎？','Is the conductor the driver?','車掌と運転士はどう違う？'),
+             t('以 JR 東日本有車掌值乘的列車為例，車掌（しゃしょう）負責開關車門、廣播和巡視車廂。運転士（うんてんし）在駕駛室確認號誌與標誌，操控列車。模擬器讓玩家操作車門，是把兩人的部分工作合在一起。','On a JR East service with a conductor, the 車掌 (shashō) operates doors, makes announcements and checks the cars. The 運転士 (untenshi) observes signals and drives. The simulator lets you handle parts of both jobs.','JR東日本の車掌乗務列車では、車掌はドアの開閉、車内放送や巡回を担当します。運転士は信号や標識を確認して運転します。ゲームでは一人で両方の仕事の一部を体験できます。'),
+             '/cab/#cab-doors',t('操作遊戲的車門連鎖','Try the door interlock','ゲームのドア連動を試す')),
+            (t('一班車誤點，為什麼隔壁月台也要等？','Why might a second train have to wait?','隣の列車も遅れるのはなぜ？'),
+             t('假設兩班車離站後會匯入同一股軌道，先後順序就會影響兩班車。遇到運轉變動，指令員（しれいいん）掌握多班列車的動態，和車站及乘務人員協調。想體驗這種取捨，可以到夜班調度室試排一次。','Imagine two services merging onto one track. Their order affects both trains. During disruptions, a 指令員 (shireiin) coordinates several trains with stations and crews. Try a simplified version in Night Dispatch.','2本の列車が同じ線路に合流すると、発車順が双方に影響します。ダイヤが乱れたときは指令員が複数の列車の状況を把握し、駅や乗務員と調整します。ゲームで順序を考えてみましょう。'),
+             '/dispatch/',t('試玩夜班調度室','Play Night Dispatch','夜間指令室で遊ぶ'))]
+        heading=t('從候車到發車，認識日本鐵路職稱','Japanese railway job titles on your trip','駅から車内へ、仕事の違いを知ろう')
+    else:
+        return ''
+    notes = []
+    for question, answer, url, link in rows:
+        if url.startswith('/'):
+            url=t('', '/en', '/ja')+url
+        notes.append(f'<details><summary>{question}</summary><p>{answer}</p><a href="{url}">{link}</a></details>')
+    return f'<section class="field-notes" id="examples"><h2>{heading}</h2>{"".join(notes)}</section>'
+
 
 
 def guide_tabs(t, entries):
@@ -175,7 +237,7 @@ def guide_body(key, t, routes):
         <div class="refs"><a href="{repo}" rel="noreferrer">{t('查看現有問題','Browse issues','既存の報告を見る')}</a></div></aside></section>
         <script defer src="/js/feedback.js?v=1"></script>"""
     if key == 'etiquette':
-        jump=guide_tabs(t,[('topic-1',t('飲食','Food & drink','飲食')),('topic-2',t('手機','Phones','携帯電話')),('topic-3',t('行李試算','Luggage check','荷物の判定')),('topic-4',t('月台','Platform','ホーム'))])
+        jump=guide_tabs(t,[('examples',t('行李問答','Luggage tips','荷物の疑問')),('topic-1',t('飲食','Food & drink','飲食')),('topic-2',t('手機','Phones','携帯電話')),('topic-3',t('行李試算','Luggage check','荷物の判定')),('topic-4',t('月台','Platform','ホーム'))])
         picker=f"""<div class="country-filter" role="group" aria-label="{t('地區','Region','地域')}" hidden>
             <button data-area="all" aria-pressed="true">{t('台日比較','Compare','比較')}</button>
             <button data-area="tw" aria-pressed="false">{t('台灣','Taiwan','台湾')}</button>
@@ -229,8 +291,8 @@ def guide_body(key, t, routes):
                ('品川 2006','https://www.jreast.co.jp/eco/pdf/pdf_2006/p32.pdf#page=1'),('JR東日本 FAQ','https://recruit.jreast.co.jp/faq/')))
         names = t(['見習司機員','司機員','資深司機員','主任司機員','傳奇司機員'],['Trainee','Driver','Senior driver','Chief driver','Legendary driver'],['見習い運転士','運転士','ベテラン運転士','主任運転士','伝説の運転士'])
         ranks=''.join(f'<li data-xp="{x}"><small>Lv. {i+1}</small><b>{n}</b>{x:,} XP</li>' for i,(n,x) in enumerate(zip(names,(0,1500,5000,12000,25000))))
-        jump=guide_tabs(t,[('role-round',t('職務測驗','Job quiz','仕事クイズ')),('topic-1',t('台灣','Taiwan','台湾')),('topic-2',t('日本','Japan','日本')),('ranks',t('遊戲升級試算','Rank calculator','ランク試算'))])
-        return jump+job_panel(t)+jobs+f"""<section class="ranks" id="ranks"><h2><span>03</span>{t('遊戲限定 · 司機手帳','In the simulator · Driver log','ゲーム限定 ｜ 運転士手帳')}</h2>
+        jump=guide_tabs(t,[('examples',t('職務日語','Job titles','職種の違い')),('role-round',t('職務測驗','Job quiz','仕事クイズ')),('topic-1',t('台灣','Taiwan','台湾')),('topic-2',t('日本','Japan','日本')),('ranks',t('遊戲升級試算','Rank calculator','ランク試算'))])
+        return jump+job_panel(t)+field_notes(key,t)+jobs+f"""<section class="ranks" id="ranks"><h2><span>03</span>{t('遊戲限定 · 司機手帳','In the simulator · Driver log','ゲーム限定 ｜ 運転士手帳')}</h2>
         <p>{t('完成正式班次至少獲得 20 XP，專業模式以得分的 1.3 倍計算，每顆任務新星另加 60 XP。單站練習與觀光不計。下列稱號只用來記錄遊戲進度，與現實職等、證照無關。','Earn at least 20 XP per scored run. Pro multiplies the score by 1.3. Each new mission star adds 60 XP. Practice and sightseeing do not count. These titles have no professional or licensing status.','本運転は最低20 XP。上級は得点の1.3倍で計算し、ミッションの新しい星1つにつき60 XPを加算。練習と観光は対象外です。称号はゲームの進行専用で、実際の職階や免許とは無関係です。')}</p>{xp_panel(t)}<ol>{ranks}</ol></section>"""
 
     ticks = ''.join(f'<path d="M140 21v{13 if v%20==0 else 6}" transform="rotate({2*v-120} 140 140)"/>' for v in range(0,121,5))
@@ -252,7 +314,7 @@ def guide_body(key, t, routes):
       <div class="switches"><button data-step="-1">{t('煞車','Brake','制動')} −</button><button data-step="0">N</button><button data-step="1">{t('動力','Power','力行')} +</button></div>
       <button type="button" id="eb">EB · {t('緊急煞車','Emergency brake','非常ブレーキ')}</button>
       <p id="readout" role="status"></p></div></section>"""
-    return cab_guide.atlas(t)+cab+cab_guide.references(t)
+    return cab_guide.atlas(t)+cab+field_notes(key,t)+cab_guide.references(t)
 
 def generate(root,site,route_text):
     urls=[]
@@ -265,6 +327,7 @@ def generate(root,site,route_text):
             path=local(lang,p)
             url=site+path
             title=label(key,lang)
+            search_title=t(*SEARCH_TITLES.get(key,TITLES[key]))
             desc=t(*LEADS[key])
             photo=site+'/art/cards/'+('shinkansen','yamanote','haneda','chuo','haneda')[i]+'.webp'
             intro=f'<img src="{photo[len(site):]}" width="500" height="250" alt="">'
@@ -279,17 +342,22 @@ def generate(root,site,route_text):
             for k in TITLES:
                 current=' aria-current="page"' if k==key else ''
                 nav+=f'<a href="{home}{k}/"{current}>{label(k,lang)}</a>'
-            schema=compact({'@context':'https://schema.org','@graph':[{'@type':'Article','headline':title,'url':url,'inLanguage':LANG[lang],'description':desc,'image':photo}]})
+            graph=[{'@type':'Article','headline':title,'url':url,'inLanguage':LANG[lang],'description':desc,'image':photo}]
+            if key in SEARCH_TITLES:
+                graph.append({'@type':'BreadcrumbList','itemListElement':[
+                    {'@type':'ListItem','position':1,'name':t('列車駕駛模擬器','Train Simulator','列車運転シミュレーター'),'item':site+home},
+                    {'@type':'ListItem','position':2,'name':title,'item':url}]})
+            schema=compact({'@context':'https://schema.org','@graph':graph})
             tags=alternatives(site,p)
             xhtml=tags.replace('<link','<xhtml:link').replace('>','/>')
             urls.append(f'\n  <url><loc>{url}</loc>{xhtml}</url>')
             heading=t('列車駕駛模擬器','Train Simulator','列車運転シミュレーター')
             write(Path(root)/path.strip('/')/'index.html',f"""<!DOCTYPE html>
 <html lang="{LANG[lang]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title}｜{heading} | SecTools.tw</title>
+<title>{search_title}｜{heading} | SecTools.tw</title>
 <meta name="description" content="{desc}"><meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="{url}">{tags}
-<meta property="og:url" content="{url}"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
+<meta property="og:url" content="{url}"><meta property="og:title" content="{search_title}"><meta property="og:description" content="{desc}">
 <meta property="og:image" content="{photo}"><meta property="og:type" content="article"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v={GUIDE_REV}">{extra}
 <script defer src="/js/locale.js"></script><script type="application/ld+json">{schema}</script></head>
@@ -297,6 +365,7 @@ def generate(root,site,route_text):
 <nav>{nav}</nav>
 <main><div class="intro"><div><b>RAIL GUIDE　/　0{i+1}</b><h1>{title}</h1><p>{desc}</p></div>{intro}</div>
 {guide_body(key,t,route_text[lang])}
+{field_notes(key,t) if key=="etiquette" else ""}
 <a class="depart" href="{home}{'hualien/' if key=='cab' else ''}">{t('試駕花東線','Drive the Hualien line','花東線を運転') if key=='cab' else t('回到出發大廳','Return to the lobby','ロビーへ戻る')}</a></main>
 <footer>{brand('guide',lang)}</footer></body></html>
 """)

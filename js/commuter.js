@@ -14,12 +14,13 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
   const loop=key==='e235',modern=loop||key.startsWith('e233'),refit=key==='kk600';
   const panes=[],cushions=[],stanchions=[];
   const modernKQ=key==='kk1000';
-  // EMU800 uses the all-longitudinal second batch. EMU500 uses the green trim.
+  // Blue-faced first generation. Later yellow-faced trains use longitudinal seating.
+  const smile=key==='emu800';
   // Taipei has both layouts within individual fleets. Show representative
   // mixed bays for the 301 / 381 and the longitudinal refit for the 321 / 371.
   const mixed=key==='c301'||key==='c381';
   const [fabric,priority,trim]=({
-    emu500:[0x347465,0x636ba1,0x476860], emu800:[0x3577b9,0x78568d,0x2b5e97],
+    emu500:[0x347465,0x636ba1,0x476860], emu800:[0x3f5282,0x85315e,0x3257ad],
     emu900:[0x8bbcd2,0xe5a2b7,0x657884],dr1000:[0x3f7f6d,0x6b6a9a,0x5d7a70], ap1000:[0x3699ce,0x563b85,0x2075ab],
     e235:[0x565c65,0x4a4c56,0x81b144],e233chuo:[0x60443b,0x413c3b,0xd77333],
     e233:[0x273965,0x413c3b,0xbf2748],k209:[0x485d90,0xa04759,0x40678a],
@@ -38,28 +39,37 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
   const singleLeaf=key==='kk800';
   const doorWidth=singleLeaf?1:tra?1.2:japan?1.3:1.44;
   // Frame the view between the grab poles, clear of the window mullions.
-  const seatZ=dmu?2.2:wenhu?2.18:signZs.length===3?3.15:mixed?4.8:jr?4.43:light?4.08:4.33;
+  const seatZ=smile?4.14:dmu?2.2:wenhu?2.18:signZs.length===3?3.15:mixed?4.8:jr?4.43:light?4.08:4.33;
   const dividerZ=mixed?4.8-.752:signZs.at(-2)+doorWidth/2+.14;
-  const sill=light?.83:jr?.99:.946,top=light?2.012:tra?1.815:1.91;
+  const sill=smile?1.038:light?.83:jr?.99:.946,top=light?2.012:tra?1.815:1.91;
   const strapColor=circular?0xf9ca37:loop?0x6eae35:modern?0x20232b:0xf1efe1;
-  const strapPriority=circular?0xf5bf21:0xffb54a;
+  const strapPriority=smile?0xffcf22:circular?0xf5bf21:0xffb54a;
 
   // A moulded bucket or padded bench, with a raised lip, curved lumbar support
   // and a shallow depression across the cushion. Mirror by rotating, not scaling.
   const padded=rack||airport;
   const profile=new T.Shape();
-  profile.moveTo(.747,.389);
-  profile.lineTo(.758,.443);
-  profile.quadraticCurveTo(.763,.476,.833,.471);
-  profile.lineTo(1.103,.443);
-  profile.quadraticCurveTo(1.166,.445,1.159,.527);
-  profile.quadraticCurveTo(1.138,.66,1.237,.894);
-  profile.quadraticCurveTo(1.249,.926,1.286,.918);
-  profile.lineTo(1.308,.902);profile.lineTo(1.267,.416);
-  profile.lineTo(1.23,.372);profile.lineTo(.79,.372);profile.closePath();
-  // Extrusion alone puts all wide faces between the two ends: translating
-  // the ends by u² therefore lifts the whole pan. Sweep actual intermediate
-  // sections across the width, using one shared mesh for every local seat.
+  if(!smile){
+    profile.moveTo(.747,.389);
+    profile.lineTo(.758,.443);
+    profile.quadraticCurveTo(.763,.476,.833,.471);
+    profile.lineTo(1.103,.443);
+    profile.quadraticCurveTo(1.166,.445,1.159,.527);
+    profile.quadraticCurveTo(1.138,.66,1.237,.894);
+    profile.quadraticCurveTo(1.249,.926,1.286,.918);
+    profile.lineTo(1.308,.902);profile.lineTo(1.267,.416);
+    profile.lineTo(1.23,.372);profile.lineTo(.79,.372);profile.closePath();
+  }else{
+    // Taller upholstered backs on the original EMU800 have a distinct lumbar roll.
+    profile.moveTo(.774,.346);profile.quadraticCurveTo(.739,.364,.754,.426);
+    profile.quadraticCurveTo(.763,.474,.824,.474);profile.lineTo(1.077,.453);
+    profile.quadraticCurveTo(1.155,.449,1.144,.509);
+    profile.quadraticCurveTo(1.093,.654,1.202,.983);
+    profile.quadraticCurveTo(1.219,1.048,1.291,1.015);
+    profile.lineTo(1.31,.995);profile.lineTo(1.268,.381);
+    profile.lineTo(1.219,.336);profile.closePath();
+  }
+  // Sweep intermediate sections across each cushion to retain its actual dip.
   const seats=[];
   const seat=japan?new T.ExtrudeGeometry(profile,{depth:.92,bevelEnabled:true,bevelSize:.011,bevelThickness:.03,bevelSegments:2,curveSegments:4}):null;
   if(seat){
@@ -103,8 +113,9 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
         const sheen=bell((y-.852+.035*r)/.062)*back;
         const front=bell((x-.804)/.091)*pan;
         const ambient=.93+.08*back+.06*pan-.48*join-.14*r-.43*seam;
-        const l=(ambient+.37*bevel+(cloth?.27:.52)*sheen+.28*front)
-          *(y<.421?.61:1)*(y>.899?.82:1);
+        const grain=smile?.86+.25*bell((y-.94)/.07)+.09*bell((x-.87)/.068):1;
+        const l=(ambient+.37*bevel+(cloth?.27:.52)*sheen+.28*front)*grain
+          *(y<.421?.61:1)*(y>(smile?1.004:.899)?.82:1);
         tints.push(l,l,l);
         if(cloth)uv.push(z+.5,arc[j]*.93);
         if(i>0){
@@ -125,6 +136,23 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       const canvas=document.createElement('canvas');canvas.width=256;canvas.height=512;
       const ctx=canvas.getContext('2d');
       ctx.fillStyle='#f0f0f0';ctx.fillRect(0,0,256,512);
+      if(smile){
+        // Broken, interlocking jacquard insets with solid-coloured bolsters.
+        ctx.fillStyle='#b7bcc4';ctx.fillRect(0,0,256,512);
+        ctx.save();ctx.beginPath();ctx.roundRect(30,50,196,390,21);ctx.clip();
+        ctx.fillStyle='#cfcedc';ctx.fillRect(0,0,256,512);
+        for(let n=0;n<1250;n++){
+          const x=rnd(n+251)*256,y=rnd(n+4321)*512;
+          ctx.fillStyle=['#ffffffb0','#373b6b8c','#191e372e','#a0b0cf88'][n%4];
+          ctx.fillRect(x,y,2+16*rnd(84+n),3+8*rnd(77+n));
+        }
+        for(let j=0;j<512;j+=37)for(let k=0;k<7;k++){
+          const x=k*33+(j%2?14:0);
+          ctx.lineWidth=3;ctx.strokeStyle='#fffdee84';ctx.strokeRect(x,j,24,16);
+          ctx.strokeStyle='#181c4d94';ctx.strokeRect(x+11,j+9,20,19);
+        }
+        ctx.restore();
+      }
       for(let i=0;i<9600;i++){
         ctx.fillStyle=i%2?'#ffffff78':'#191e2318';
         ctx.fillRect(256*rnd(329+i),512*rnd(i+741),1+2*rnd(i+32),1+4*rnd(i+98));
@@ -186,6 +214,14 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       const drop=.054+(z<-1&&z>-6?.125:0);
       box(0xd9d7ce,side*1.305,top-drop*.5,z,.02,drop,w-.046);
       box(shade,side*1.294,top-drop,z,.025,.019,w-.049);
+      if(smile){
+        box(0xf0efe9,side*1.274,top-drop+.01,z,.021,.011,w-.055);
+        box(0xb8bdc2,side*1.262,top-drop-.01,z,.04,.026,.13);
+        box(0x434952,side*1.241,top-drop-.01,z,.008,.01,.079);
+        box(0xd5dadb,side*1.318,.698,z,.044,.012,w);
+        box(0x67757a,side*1.319,.093,z,.04,.17,w);
+        for(const d of [-1,1])box(0xa9afb2,side*1.31,.474,z+d*(w/2-.026),.046,.936,.011);
+      }
     }
     if(classic){
       box(rim,side*1.322,y+.082,z,.047,.038,w);
@@ -205,10 +241,17 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       for(const k of [-1,1])b.box(skin,0,1.305,k*(leafWidth-.0775)/2,.079,1.042,.0775);
       b.shape(frame(gap+.01,1.05,.068,.042),rubber,-side*.041,1.305,0,1,1,1,0,yaw);
       b.box(rubber,-side*.023,1.014,-leaf*(leafWidth/2-.009),.055,2.028,.021);
-      if(!japan)b.box(trim,-side*.041,.679,0,.006,.041,leafWidth-.04);
+      if(smile){
+        // The warning band moves with each leaf, below the glass.
+        b.box(0xe3ae22,-side*.042,.706,0,.008,.124,leafWidth-.027);
+        b.box(0x77602d,-side*.047,.713,0,.004,.013,leafWidth-.19);
+        b.box(0x77602d,-side*.047,.684,0,.004,.008,leafWidth-.252);
+        b.box(0x758285,-side*.042,.078,0,.006,.109,leafWidth-.018);
+        for(const d of [-1,1])b.box(0xe7e8e3,-side*.042,1.281,d*.239,.004,1.028,.007);
+      }else if(!japan)b.box(trim,-side*.041,.679,0,.006,.041,leafWidth-.04);
       else b.box(steel,-side*.042,.064,0,.006,.11,leafWidth-.022);
       if(side===1)panes.push([z+(singleLeaf?0:leaf*leafWidth/2),gap-.084,.83,1.78]);
-      b.box(0xf6c433,-side*.044,1.919,-leaf*(leafWidth/2-.164),.008,.058,.233);
+      if(!smile)b.box(0xf6c433,-side*.044,1.919,-leaf*(leafWidth/2-.164),.008,.058,.233);
       if(jr||light)b.box(0xf2b22a,-side*.042,1.007,-leaf*(leafWidth/2-.03),.01,1.96,.019);
       b.finish();
       slide.position.set(side*1.413,0,z+(singleLeaf?0:leaf*leafWidth/2));
@@ -296,11 +339,71 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
         box(steel,1.036,1.203,edge,.47,.69,.046);
     }
   }
+  // Blue-front first generation, regular intermediate car. Opposed pairs
+  // sit at a mullion with a sideways bench at each adjacent doorway.
+  function bay800(side,a,b,outer){
+    const sign=Math.sign(a+b),width=b-a,c=(a+b)*.5;
+    const center=outer?c+sign*.403:c;
+    const panes=outer?[[center,1.475]]:[[c-.975,1.596],[c+.975,1.596]];
+    let start=a;
+    for(const [z,w] of panes){
+      const space=z-w*.5-start;
+      if(space>0)box(wall,side*1.418,(top+sill)*.5,start+space*.5,.16,top-sill,space);
+      glass(side,z,w);start=z+w*.5;
+    }
+    box(wall,side*1.418,(top+sill)*.5,(start+b)*.5,.16,top-sill,b-start);
+    // Two transverse pairs share a plinth. The shoulder grip projects just
+    // past the aisle edge. Each complete row uses the same upholstered shell.
+    smileKit.shadow(side,center,.583,.622);
+    box(0x252d33,side*.894,.152,center,.747,.293,.644);
+    box(0x404953,side*.894,.211,center,.749,.203,.657);
+    for(let k=0;k<5;k++)box(0x1e242b,side*.518,.153+k*.029,center,.017,.011,.443);
+    for(const d of [-1,1])box(0x818787,side*.514,.215,center+d*.286,.022,.185,.019);
+    box(0x6a777a,side*.86,.317,center,.937,.052,.979);
+    box(0x111e34,side*.86,.344,center,.93,.033,.996);
+    for(const facing of [-1,1]){
+      for(const x of [.641,1.097])chair(fabric,side*x,center-facing*1.319,.455,-facing*Math.PI/2);
+      smileKit.shoulder(side,center-facing*.083);
+    }
+    for(const d of outer?[-sign]:[-1,1]){
+      const z=(d<0?a:b)-d*.65;
+      const reserved=outer||(sign===side&&d===-sign);
+      const tone=reserved?priority:fabric;
+      const stop=z+d*.508;
+      for(const k of [-1,1])chair(tone,0,z+k*.228,.454,side<0?Math.PI:0);
+      if(!outer&&sign>0&&d>0){
+        benchZ=z-.228;
+        windowZ=c+.975;
+      }
+      smileKit.shadow(side,z,.81,.902);
+      box(0x37454a,side*1.109,.169,z,.426,.321,.909);
+      box(0x737d81,side*.889,.196,z,.017,.266,.901);
+      box(0x242834,side*1.025,.318,z,.545,.042,.918);
+      if(reserved){
+        smileKit.priorityFloor(side,z);
+        box(0x0e6953,side*.876,.163,z,.012,.099,.171);
+        box(0xf6f4ef,side*.866,.163,z,.01,.042,.074);
+        smileKit.priority(side,z);
+      }
+      smileKit.guard(side,stop,z,d,reserved);
+      if(hasPosters&&side===1&&Math.abs(stop-dividerZ)<.012)
+        box(steel,1.036,1.203,stop,.47,.69,.046);
+    }
+    for(let j=0;j<7;j++)tube(steel,side*(.913+j*.066),1.93,c,.009,width-.239,Math.PI/2);
+    box(0xc1c5cc,side*.887,1.931,c,.069,.068,width-.23);
+    box(trim,side*.849,1.937,c,.009,.049,width-.235);
+    box(0x263c66,side*.851,1.903,c,.012,.016,width-.23);
+    for(const z of [a+.134,center,b-.134]){
+      box(0xa0a8a9,side*1.08,1.907,z,.424,.035,.038);
+      tube(steel,side*1.088,2.001,z,.014,.46,0,side*1.194);
+    }
+  }
   function bay(side,a,b){
     const width=b-a,c=(a+b)/2,outer=a< -9||b>9;
     box(wall,side*1.418,sill/2,c,.16,sill,width);
     box(wall,side*1.418,(top+2.08)/2,c,.16,2.08-top,width);
     // Each car has complete end bays; no bench intersects the gangway.
+    if(smile){bay800(side,a,b,outer);return;}
     const count=outer?Math.ceil(width/2.4):
       wenhu?5:width>4?3:jr||light?2:1;
     const pitch=width/count,gap=Math.min(.38,pitch*.19);
@@ -396,6 +499,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       for(const z of [start,end])box(rim,side*1.079,1.982,z,.473,.071,.045);
     }
   }
+  const smileKit=smile?emu800Fixtures({T,group,box,tube,shape,pad,strip,steel,signZs,anchors,railX,railY}):null;
   for(const side of [-1,1]){
     strip(wall,side*1.408,2.236,.151,.338);
     strip(rim,side*1.317,2.081,.038,.027);
@@ -407,7 +511,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     for(let i=0;i<5;i++)strip(0x919a99,side*(.22+.042*i),2.388,.018,.008);
     for(let j=-7;j<=7;j++)box(rim,side*.755,2.278,j*1.22,.184,.043,.026);
     tube(pole,side*railX,railY,0,.022,19.12,Math.PI/2);
-    for(const z of anchors)tube(steel,side*railX,railY,z,.029,.059,Math.PI/2);
+    for(const z of smileKit?.anchors??anchors)tube(steel,side*railX,railY,z,.029,.059,Math.PI/2);
     let a=-9.535;
     for(const z of signZs){
       bay(side,a,z-doorWidth/2);doorPair(side,z);
@@ -601,5 +705,175 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
   return {strapAnchors:anchors,strapX:railX,strapY:railY,strapColor,strapPriority,
     handleGeometry,handle,panes,isPriority:japan?z=>loop?Math.abs(z)>7.9:z<-7.9:undefined,
     display,drawSign,doorScreens:!!display,doorZ,doorAngle:Math.PI/2,doorEyeX:-.04,seatZ:jr?windowZ-(modern?.06:0):seatZ,benchZ,seated,
-    eyeX:modern?.526:.21,portraitX:modern?.063:.29,eyeY:1.352,signZs,dividerZ};
+    eyeX:modern?.526:.21,portraitX:modern?.063:.29,eyeY:1.352,signZs,dividerZ,...smileKit?.layout};
+}
+
+// References for the 2013 saloon, rather than the later all-bench variant:
+// https://2427junction.com/taiwantraemu800int.html
+// https://mrt.icefish.space/2014/02/emu800.html
+function emu800Fixtures({T,group,box,tube,shape,pad,strip,steel,signZs,anchors,railX,railY}){
+  const line=(points,r,n=16,closed=false)=>new T.TubeGeometry(
+    new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v)),closed),n,r,9,closed);
+  const grip=line([[-.015,.072,0],[.015,.072,0],[.072,-.028,0],[.065,-.052,0],
+    [0,-.059,0],[-.065,-.052,0],[-.072,-.028,0]],.012,22,true);
+  const support=line([[.73,.018,0],[.73,1.583,0],[.752,1.72,0],[.842,1.847,0],[.967,1.918,0],[1.31,1.926,0]],.018);
+  const returnRail=line([[.73,.018,0],[.73,.624,0],[.772,.718,0],[.885,.762,0],[1.287,.762,0]],.014);
+  const ring=new T.TorusGeometry(.682,.018,8,44);
+  const grey=0x737e88;
+  // Floor tint, joints and contact shadows are baked into the floor canvas.
+  // Keep the existing window projection and reflection shader.
+  const floor=group.getObjectByName('lit-coach-floor').material.map;
+  const tile=document.createElement('canvas');tile.width=256;tile.height=2048;
+  const ctx=tile.getContext('2d');
+  for(let j=0;j<4;j++)ctx.drawImage(floor.image,0,j*512);
+  ctx.fillStyle='#42629159';ctx.fillRect(0,0,256,2048);
+  floor.image=tile;floor.repeat.y=1;floor.needsUpdate=true;
+  const priorityFloor=(side,z)=>{
+    ctx.fillStyle='#dda527';ctx.fillRect(128+side*27,1024+(z-.528)*107.22,side*81,113.2);
+    for(let i=0;i<800;i++){
+      ctx.fillStyle=i%2?'#99632660':'#ffda7454';
+      ctx.fillRect(128+side*(27+rnd(i+376)*81),1024+(z-.528)*107.22+rnd(i+57)*113,1,1.5);
+    }
+    shadow(side,z,.81,.902);
+  };
+  const shadow=(side,z,x,d)=>{
+    ctx.save();ctx.filter='blur(7px)';ctx.fillStyle='#111b2a93';
+    ctx.fillRect(128+side*88*x,1024-(d*.5-z)*107.22,side*89,d*107.22);
+    ctx.filter='blur(3px)';ctx.fillStyle='#070e16bf';
+    ctx.fillRect(128+side*(88*x+2),1024-(d*.5-z)*107.22,side*79,d*107.22);
+    ctx.restore();
+  };
+  // Door controls occupy the jamb, never the sliding leaves.
+  const regular=anchors.filter(z=>signZs.every(k=>Math.abs(k-z)>.716));
+  for(const z of signZs){
+    shape(ring,steel,0,railY,z,1,1,1,Math.PI/2);
+    for(let j=0;j<8;j++){
+      const a=Math.PI*j/4,x=.682*Math.cos(a),p=z+.682*Math.sin(a);
+      if(!(j%2))tube(grey,x,2.255,p,.015,.252);
+      box(0xbec1b8,x,1.996,p,.035,.257,.015,0,-a);
+      box(0xebe9e3,x,1.887,p,.042,.063,.028,0,-a);
+      shape(grip,0xf8f8ef,x,1.799,p,1,1,1,0,-a);
+    }
+    for(const side of [-1,1]){
+      box(0xecad2d,side*1.12,.008,z,.414,.009,1.198);
+      box(0x505759,side*1.31,2.212,z,.044,.171,.88);
+      for(const d of [-1,1])tube(0x104630,side*1.283,2.212,z+d*.53,.024,.023,0,Math.PI/2);
+      const cabinet=z+side*.674;
+      box(0x8a8c85,side*1.278,1.344,cabinet,.049,.302,.091);
+      for(const [i,tint] of [0x821e18,0x125d46,0x612128].entries()){
+        tube(0x292f32,side*1.244,1.432-i*.082,cabinet,.03,.027,0,Math.PI/2);
+        tube(tint,side*1.23,1.432-i*.082,cabinet,.021,.026,0,Math.PI/2);
+      }
+    }
+  }
+  // The two LCD housings hang from the central ceiling panels, each with
+  // screens facing both directions. Their artwork is drawn in one shared map.
+  const lcd=document.createElement('canvas');lcd.width=512;lcd.height=288;
+  const c=lcd.getContext('2d');
+  const screen=new T.CanvasTexture(lcd);screen.encoding=T.sRGBEncoding;
+  const material=new T.MeshBasicMaterial({map:screen,toneMapped:false,fog:false});
+  for(const z of [-3.15,3.15]){
+    pad(0xe2e2dd,0,2.189,z,.651,.394,.308);
+    for(const d of [-1,1])box(0x313945,0,2.186,z+d*.155,.596,.34,.021);
+  }
+  // Shallow transverse ribs, louvres and the central return-air grilles.
+  for(let j=-4;j<=4;j++){
+    const z=j*2.11;
+    if(Math.abs(z)<1)continue;
+    box(0xf0eee6,0,2.382,z,.888,.021,2.103);
+    for(const d of [-1,1])box(0x858b8c,d*.434,2.369,z,.021,.016,2.1);
+    if(Math.abs(j)===2){
+      box(0x61686b,0,2.363,z,.669,.014,1.076);
+      for(let k=-14;k<=14;k++)box(0xafb3b0,0,2.352,z+k*.036,.662,.01,.018);
+    }
+  }
+  const badge=document.createElement('canvas');badge.width=256;badge.height=128;
+  const label=badge.getContext('2d');
+  label.fillStyle='#194789';label.fillRect(0,0,256,128);
+  label.fillStyle='#fff';label.textAlign='center';label.font='bold 53px sans-serif';
+  label.fillText('優先席',128,61);label.font='bold 29px sans-serif';label.fillText('Priority seats',128,107);
+  const tag=new T.CanvasTexture(badge);tag.encoding=T.sRGBEncoding;
+  const decal=new T.MeshBasicMaterial({map:tag,toneMapped:false,fog:false});
+  const knob=new T.SphereGeometry(.051,10,7);
+  const shoulder=(side,z)=>{
+    shape(knob,0x2b3047,side*.45,1.029,z,1,.97,1.1);
+    tube(0x32394f,side*.45,1.004,z,.043,.056);
+  };
+  const labels=[],tints=[];
+  const labelsGeo=new T.PlaneGeometry(.294,.147);
+  const badgeMesh=new T.InstancedMesh(labelsGeo,decal,6);
+  badgeMesh.name='emu800-priority-seats';
+  group.add(badgeMesh);
+  const priority=(side,z)=>labels.push({side,z});
+  const guard=(side,end,z,d,reserved)=>{
+    const yaw=side<0?Math.PI:0;
+    shape(support,steel,0,0,end,1,1,1,0,yaw);
+    tube(grey,side*.73,.064,end,.027,.115);
+    tube(steel,side*.731,2.012,end,.018,.25,0,side*.33);
+    tints.push({side,end});
+    for(const x of [.77,1.317])box(0x596063,side*x,1.015,end,.024,1.552,.037);
+    for(const y of [.244,1.788])box(0x96958f,side*1.045,y,end,.559,.026,.056);
+    for(const y of [.48,1.597])tube(steel,side*.754,y,end,.025,.096);
+    if(reserved){
+      shape(returnRail,steel,0,0,z-d*.484,1,1,1,0,yaw);
+      tube(steel,side*1.02,.758,z+d*.48,.014,.568,0,Math.PI/2);
+    }
+  };
+  const display=board=>{
+    for(const side of [-1,1]){
+      for(const z of signZs)board(side*1.283,2.212,z,-side*Math.PI/2,.855,.145);
+      for(const z of [-3.15,3.15])board(0,2.186,z+side*.168,side<0?Math.PI:0,.567,.314,material);
+    }
+    const tr=new T.Matrix4();
+    for(const [j,{side,z}] of labels.entries()){
+      const dir=Math.sign(z),at=Math.abs(z)>6.9?dir*7.099:dir*.962;
+      badgeMesh.setMatrixAt(j,tr.makeRotationY(-side*Math.PI/2).setPosition(side*1.315,1.398,at));
+    }
+    const tint=document.createElement('canvas');tint.width=96;tint.height=256;
+    const fill=tint.getContext('2d'),f=fill.createLinearGradient(0,0,112,236);
+    for(const [p,v] of [[0,'#c8bfa9'],[.24,'#8a7e70'],[.26,'#a69c8e'],[.43,'#796755'],[.83,'#453b36'],[1,'#48382b']])f.addColorStop(p,v);
+    fill.fillStyle=f;fill.fillRect(0,0,96,256);
+    const map=new T.CanvasTexture(tint);map.encoding=T.sRGBEncoding;
+    const glass=new T.InstancedMesh(new T.PlaneGeometry(.554,1.536),new T.MeshBasicMaterial({
+      transparent:true,map,opacity:.66,depthWrite:false,side:T.DoubleSide,toneMapped:false
+    }),tints.length);
+    glass.name='emu800-bronze-guards';group.add(glass);
+    for(const [j,{side,end}] of tints.entries()){
+      glass.setMatrixAt(j,tr.makeTranslation(side*1.045,1.016,end));
+    }
+  };
+  const drawSign=(c1,next,side)=>{
+    const arr=STATIONS,idx=arr.indexOf(next),colour='#f6ad4e';
+    c1.fillStyle='#101516';c1.fillRect(0,0,1024,160);
+    c1.textAlign='center';c1.font='bold 68px '+SHARE_FONT;
+    for(const [off,x] of [[-1,175],[0,508],[1,841]]){
+      if(!arr[idx+off])continue;
+      c1.fillStyle=off===0?'#ffc168':off>0?'#70d58d':'#f67660';
+      c1.fillText(stName(arr[idx+off]),x,67,299);
+    }
+    c1.fillStyle=colour;c1.font='bold 59px '+SHARE_FONT;
+    c1.fillText((S.doors?L('停靠','At','停車中'):L('下一站','Next','次は'))+'   '+stName(next)+'     '+(side<0?L('左側開門','Doors left','左側'):L('右側開門','Doors right','右側')),512,143,957);
+    c.fillStyle='#132b4c';c.fillRect(0,0,512,288);
+    c.fillStyle='#f1efe2';c.fillRect(62,9,441,222);
+    c.fillStyle='#ffd04f';c.textAlign='center';c.font='bold 47px sans-serif';c.fillText('2',31,62);
+    c.font='bold 27px sans-serif';c.fillText(L('車','Car','号車'),31,99,52);
+    c.fillStyle='#20487f';c.fillRect(62,9,441,56);
+    c.fillStyle='white';c.font='bold 32px '+SHARE_FONT;
+    c.fillText(S.doors?'本站   At station':'下一站   Next stop',280,50);
+    c.fillStyle='#143258';c.font='bold 78px '+SHARE_FONT;c.fillText(next.name,280,151,421);
+    c.font='bold 42px sans-serif';c.fillText(next.en,280,207,420);
+    c.fillStyle='#f9db81';c.font='bold 32px '+SHARE_FONT;c.fillText(side<0?'左側開門   Doors left':'右側開門   Doors right',280,274,435);
+    screen.needsUpdate=true;
+  };
+  const handle=(p,ring,reserved)=>{
+    const color=reserved?0xffcc24:0xf6f5ed;
+    for(const d of [-1,1])p.box(reserved?0xe7ba31:0xc1bdb3,d*.011,-.099,0,.015,.205,.027,0,0,-d*.071);
+    p.box(color,0,-.196,0,.045,.054,.032);
+    p.shape(grip,color,0,-.285,0,1,1,1);
+  };
+  return {guard,priority,priorityFloor,shadow,shoulder,anchors:regular,layout:{
+    display,drawSign,doorScreens:true,handleGeometry:grip,handle,strapAnchors:regular,
+    isPriority:z=>Math.abs(z)>7&&Math.abs(z)<8||Math.abs(z)<1.692,
+    onBuilt(){support.dispose();returnRail.dispose();ring.dispose();knob.dispose();}
+  }};
 }

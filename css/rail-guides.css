@@ -152,3 +152,12 @@ main section[id]{scroll-margin-top:14px}
 @media(max-width:490px){
  .xp-settings{grid-template-columns:1fr}
 }
+.field-notes{margin:30px 0}
+.field-notes details{border-block-start:1px solid var(--line);padding:0 4px}
+.field-notes details:last-child{border-block-end:1px solid var(--line)}
+.field-notes summary{list-style:none;min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:650;line-height:1.5;padding-block:12px;cursor:pointer}
+.field-notes summary::-webkit-details-marker{display:none}
+.field-notes summary:after{content:"＋";color:var(--a)}
+.field-notes details[open] summary:after{content:"−"}
+.field-notes p{margin:0;max-width:70ch;text-wrap:pretty}
+.field-notes a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:8px;text-decoration:underline;text-underline-offset:4px;font-size:15px;font-weight:650;color:var(--a)}

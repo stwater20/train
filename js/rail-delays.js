@@ -26,10 +26,49 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
   let nextPoll=0, nextDayTry=0, requestPending=false, timer, failures=0;
   const bookmark='<svg width="18" height="21" viewBox="0 0 18 21" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 2h12v17l-6-4-6 4z"/></svg>';
 
+  // One station index for the picker, shortcut buttons and shared hashes.
+  // Station choices only re-sort the board already on this page.
+  const stations=new Map(),choices=$('arrivalStops'),picker=document.createElement('select');
+  const stationEntries=Object.entries(names).map(([id,name])=>{
+    const label=railLocale.tr(name);
+    stations.set(normalize(name),id);
+    stations.set(normalize(label),id);
+    return {id,name,label};
+  });
+  const shortcutIDs=['1000','3300','4400','7000'];
+  function chooseStation(id){
+    byArrival=!!id;
+    filter='1';
+    input.value=id?railLocale.tr(names[id]):'';
+    changeFilter();
+  }
+  if(choices){
+    const label=say('查到站時間','Station arrivals','駅別到着予定');
+    picker.setAttribute('aria-label',label);
+    picker.add(new Option(say('全台誤點榜','Nationwide','全駅の遅れ'),''));
+    if(railLocale.lang==='en')stationEntries.sort((a,b)=>a.label.localeCompare(b.label,'en'));
+    for(const {id,label} of stationEntries)picker.add(new Option(label,id));
+    picker.onchange=()=>chooseStation(picker.value);
+    const heading=document.createElement('label');
+    heading.append(label,picker);
+    choices.append(heading);
+    for(const id of shortcutIDs){
+      if(!names[id])continue;
+      const button=document.createElement('button');
+      button.type='button';button.dataset.station=id;button.textContent=railLocale.tr(names[id]);
+      button.onclick=()=>chooseStation(id);
+      choices.append(button);
+    }
+    choices.hidden=false;
+  }
   function changeFilter() {
     const params=new URLSearchParams();
     if(filter!=='1') params.set('min',filter);
-    if(input.value.trim()) params.set('q',input.value.trim());
+    if(input.value.trim()){
+      // Arrival links survive a language change by storing the canonical stop.
+      const stop=byArrival&&stations.get(normalize(input.value));
+      params.set('q',stop?names[stop]:input.value.trim());
+    }
     if(byArrival) params.set('order','arrival');
     history.replaceState(null,'',location.pathname+(params.size?'#'+params:''));
     draw();
@@ -38,7 +77,9 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
     const p=new URLSearchParams(location.hash.slice(1));
     filter=chips.find(b=>b.dataset.min===p.get('min'))?.dataset.min||'1';
     input.value=(p.get('q')||'').slice(0,30);
-    byArrival=p.get('order')==='arrival'&&!!input.value;
+    const id=stations.get(normalize(input.value));
+    byArrival=p.get('order')==='arrival'&&!!id;
+    if(byArrival)input.value=railLocale.tr(names[id]);
     draw();
   }
   function nextTime(t,r,stop){
@@ -86,14 +127,19 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
     }
     for(const b of chips)b.setAttribute('aria-pressed',String(filter===b.dataset.min));
     const onlySaved=filter==='saved', byNo=/^\d+$/.test(q);
-    const station=q&&!byNo&&valid&&schedule.size&&Object.values(names).find(n=>normalize(n)===q||normalize(railLocale.tr(n))===q);
+    const id=stations.get(q),station=names[id];
     const upcoming=!!station&&byArrival;
     order.hidden=!station;
+    if(choices){
+      picker.value=upcoming?id:'';
+      choices.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(upcoming&&b.dataset.station===id)));
+    }
+    chips[0].textContent=upcoming?say('含準點','All reports','定刻含む'):say('全部誤點','All delays','全遅延');
     if(station){
       order.querySelector('strong').textContent=railLocale.tr(station);
       order.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===upcoming)));
     }
-    const visible=onlySaved?rows.filter(r=>saved.has(r.no)):rows.filter(r=>r.delay>=+filter || (byNo && filter==='1'));
+    const visible=onlySaved?rows.filter(r=>saved.has(r.no)):rows.filter(r=>r.delay>=+filter || ((byNo||upcoming) && filter==='1'));
     if(onlySaved) for(const no of saved) if(!rows.some(r=>r.no===no)) visible.push({no});
     const list=$('delayList');
     const active=list.contains(document.activeElement)?document.activeElement:null;
@@ -123,13 +169,15 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
       list.innerHTML=markup;
       if(selected) list.querySelector('li[data-no="'+selected+'"] '+(active.matches('button')?'button':'a'))?.focus({preventScroll:true});
     }
-    const title=onlySaved?say('收藏車次','Saved trains','保存した列車'):byNo&&filter==='1'?
+    const title=upcoming?say('到站順序','Arrival order','到着順'):onlySaved?say('收藏車次','Saved trains','保存した列車'):byNo&&filter==='1'?
       say('車次查詢','Matches','列車検索'):say('誤點車次','Delayed trains','遅延中の列車');
     $('resultCount').textContent=title+say('　'+html.length+' 班',' · '+html.length,'　'+html.length+' 本');
     const hint=$('boardEmpty');
     hint.hidden=!!html.length;
     hint.textContent=onlySaved&&!saved.size?'點車次旁的書籤收藏。也能在地圖上選擇臺鐵列車，按「收藏」。':
       empty?(board.stamp||error||board.stale?'目前沒有可用的回報，稍後會自動更新。':'正在讀取車次…'):
+      upcoming&&!schedule.size?(schedulePending?say('正在比對停靠站…','Matching stops…','停車駅を確認中…'):
+        say('缺少今日時刻表，無法判斷哪些車還沒到站。','Today’s timetable is missing. Arrival order is unavailable.','本日の時刻表がないため、到着予定を判定できません。')):
       upcoming?say('目前沒有符合條件的待到列車。','No upcoming trains match these filters.','条件に合う到着予定の列車はありません。'):
       q?'沒有符合的車次，試試其他站名或縮短車號。':filter==='1'?'目前有回報的車次都準點。':'目前沒有符合此條件的誤點車次。';
   }

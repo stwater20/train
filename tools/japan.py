@@ -5,6 +5,7 @@ from pathlib import Path
 from i18n import LANG, local, alternatives, compact, switch, write
 from japan_data import STATIONS, LINES, DRIVES, TRIPS, WALKS, GUIDED
 from metro import brand
+from route_choices import SHEET, japan_choices
 
 REV='2026122904'
 MAP_REV='2026123081'
@@ -143,7 +144,7 @@ def page(site,lang,a,b):
     else:
         h1=tr('日本鐵道路網','Japan by rail','日本の鉄道路線図')
         title=tr('日本鐵道路網圖｜東京地鐵、JR、羽田與成田機場轉乘','Japan rail map | Tokyo subway, JR, Haneda and Narita','日本の鉄道路線図｜東京の地下鉄・JR・羽田と成田の乗換案内')
-        desc=tr('查東京圈 JR、地下鐵、私鐵與東海道新幹線。用中文、站號或羅馬字找車站，規劃機場轉乘，還能試開山手線與中央線快速。','Find Tokyo trains by name or station code. Explore airport connections, JR, subway and Shinkansen stops and drive the Yamanote and Chuo Rapid in 3D.','駅名や駅番号で首都圏のJR・地下鉄・私鉄と東海道新幹線を検索。空港への乗り換えを調べ、山手線や中央線快速の3D運転を体験できます。')
+        desc=tr('查東京地鐵、JR、私鐵和東海道新幹線。從羽田到東京、成田到新宿或上野，以及鎌倉、江之島的轉乘路線，附航廈、轉車站與官方時刻表。','Search Tokyo metro, JR and Shinkansen stops. Compare Haneda and Narita transfers, check terminal stations and plan day trips to Kamakura and Enoshima.','首都圏のJR・地下鉄・私鉄・東海道新幹線を駅名や駅番号で検索。羽田・成田空港から都内への乗り換えや、鎌倉・江ノ島への経路を確認できます。')
         main=f'<h2>{tr("熱門搭法","Popular journeys","よく調べる経路")}</h2><div class="chips">' + ''.join(trip(*TRIPS[i]) for i in (0,4,5,7))+'</div>'
         main+=f'<h2>{drives}</h2>'+ride('yamanote')+ride('chuo')
     title+='｜SecTools.tw'
@@ -154,6 +155,10 @@ def page(site,lang,a,b):
     kind='TrainStation' if focus else 'WebPage'
     graph={'@context':'https://schema.org','@graph':[{'@type':kind,'name':h1,'url':canon,'description':desc,'image':photo},
         {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'item':p,'name':label} for i,(p,label) in enumerate([(site+home,jp)]+([(canon,h1)] if a else []))]}]}
+    if not a:
+        graph['@graph'].append({'@type':'ItemList','name':tr('搭車路線','Journey guides','区間別の案内'),
+            'itemListElement':[{'@type':'ListItem','position':i,'name':journey(x,y),'url':site+url(x,y)}
+                               for i,(x,y) in enumerate(TRIPS,1)]})
     sub=area if not a else (STATIONS[a]['names'][2 if idx==1 else 1] if focus else transfer if b else jp)
     large=tr('放大地圖','Expand map','地図を拡大')
     return f'''<!doctype html>
@@ -169,7 +174,7 @@ def page(site,lang,a,b):
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#f9f8f2">
 <script type="application/ld+json">{compact(graph)}</script>
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="/css/locale.css?v={REV}"><link rel="stylesheet" href="/css/japan.css?v={MAP_REV}">
+<link rel="stylesheet" href="/css/locale.css?v={REV}"><link rel="stylesheet" href="/css/japan.css?v={MAP_REV}">{SHEET if not a else ""}
 <script defer src="/js/locale.js?v={REV}"></script><script defer src="/js/rail-share.js?v={REV}"></script>
 <link rel="stylesheet" href="/css/route-shelf.css?v={REV}">
 <script defer src="/js/route-shelf.js?v={REV}"></script><script defer src="/js/japan.js?v={MAP_REV}"></script>
@@ -207,7 +212,7 @@ def page(site,lang,a,b):
 <aside><div id="results" aria-live="polite"></div><div id="context">{main}</div></aside>
 </article>
 <p class="note">{tr('這是選錄路網。轉乘依站序計算，未含即時班次、票價和轉車時間。各列車停靠站與直通運轉請以營運單位為準。','Selected routes only. Connections use stop order and exclude timetables, fares and transfer times. Check operator information for through trains and stopping patterns.','掲載路線の駅順から経路を検索します。時刻・運賃・乗換時間は含みません。停車駅や直通運転は各社の案内でご確認ください。')}</p>
-<section class="band" id="drive"><h2>{drives}</h2><div class="drives">{''.join(ride(k) for k in DRIVES)}</div></section>
+{japan_choices(lang,url,LINES,TRIPS) if not a else ""}<section class="band" id="drive"><h2>{drives}</h2><div class="drives">{''.join(ride(k) for k in DRIVES)}</div></section>
 <section class="band"><h2>{tr('認識日本列車','Explore Japanese trains','日本の鉄道を知る')}</h2><div class="chips"><a href="{local(lang,'/japan/guide/')}">{tr('列車種別與車內廣播','Train types & announcements','列車種別と車内放送')}</a><a href="{local(lang,'/trains/japan/')}">{tr('日本列車圖鑑','Japanese train guide','日本の車両図鑑')}</a><a href="{local(lang,'/museum/japan/')}">{tr('日本鐵道歷史館','Japan railway history','日本鉄道歴史館')}</a></div></section>
 <section class="band" id="lines"><h2>{legend}</h2><div class="lines">{''.join(line_link(k) for k in LINES)}</div></section>
 <section class="band"><h2>{tr("搭車路線","Journey guides","区間別の案内")}</h2><div class="chips">{''.join(trip(*t) for t in TRIPS)}</div></section>

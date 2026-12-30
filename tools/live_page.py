@@ -140,6 +140,9 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
     out = Path(root) / path.strip('/') / 'index.html'
     out.parent.mkdir(parents=True, exist_ok=True)
     if path != '/live/':
+        if path == '/live/route/':
+            from route_choices import SHEET, PICKER
+            html += SHEET + PICKER
         if path in OPERATORS:
             html += f'<script defer src="/js/live-operator.js?v={MAP_VERSION}"></script>'
         html += '</head>' + guide_body(h1, about, st, trip, operator=OPERATORS.get(path), line=line)

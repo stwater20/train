@@ -93,7 +93,7 @@ const railAtmosphere=(()=>{
     const tunnel=isYilan||AL&&routeTubes?.length;
     if(THSR||AP||ROUTE.metro||tunnel){
       const dawn=ENV.key==='first'||ENV.key==='dawn',showers=ENV.key==='showers';
-      const sky=dawn?LOOKS.dawn0:showers?LOOKS.morning:LOOKS[ENV.key];
+      const sky=dawn?LOOKS.dawn0:showers?(AL?LOOKS.clear:LOOKS.morning):LOOKS[ENV.key];
       const end=dawn?LOOKS.dawn1:showers?LOOKS.rain:sky;
       const mix=dawn?dawnK():showers?cloudCover(S.t):0;
       const outside=sky.head+(end.head-sky.head)*mix;
@@ -197,5 +197,106 @@ const railAtmosphere=(()=>{
     }
     fctx.restore();
   }
-  return {inside,passing,exposure,tick,rain};
+  // The same sky illuminates the rail heads, polished rolling stock and wet
+  // ground. Uniform objects stay shared when a consist is built mid-journey.
+  function exterior(T,scene,M,sun,dir){
+    const axisX=new T.Vector3(),axisY=new T.Vector3();
+    const specular={
+      lineSun:{value:dir},lineSky:{value:new T.Color()},lineBeam:{value:new T.Color()},
+      lineWet:{value:0},lineOpen:{value:1}
+    };
+    // A thin film of water reflects most at grazing angles. Use the existing
+    // roughness/colour data for the breakup, so the pattern doesn't swim.
+    for(const material of [M.steel,M.road,M.asphalt,M.tile,M.tact]){
+      const steel=material===M.steel;
+      material.customProgramCacheKey=()=>steel?'wheel-path':'wet-paving';
+      material.onBeforeCompile=shader=>{
+        Object.assign(shader.uniforms,specular);
+        shader.fragmentShader=`
+          uniform vec3 lineSun,lineSky,lineBeam;
+          uniform float lineWet,lineOpen;
+        `+shader.fragmentShader.replace('#include <output_fragment>',`
+          vec3 eyeLine=normalize(vViewPosition);
+          float grazing=1.-abs(dot(eyeLine,normal));
+          float gloss=grazing*grazing;
+          vec3 ray=inverseTransformDirection(reflect(-eyeLine,normal),viewMatrix);
+          float sheen=max(0.,dot(ray,lineSun));
+          float bright=smoothstep(.02,.59,dot(outgoingLight,vec3(.24,.65,.11)));
+          vec3 gleam=lineSky*(.32+.68*gloss)+lineBeam*(pow(sheen,18.)+.65*pow(sheen,60.));
+          ${steel?`
+            float wear=smoothstep(.24,.69,diffuseColor.b);
+            vec3 reflection=gleam*(.19+.24*lineWet)*lineOpen;
+            outgoingLight+=reflection*(.17+.83*bright)*(.15+.85*wear);
+            outgoingLight+=vec3(.013,.021,.038)*gloss*wear;
+          `:`
+            float film=lineWet*lineOpen*smoothstep(.08,.5,ray.y+grazing*.37);
+            float paving=smoothstep(.045,.57,diffuseColor.g);
+            outgoingLight*=1.-film*.29;
+            outgoingLight+=gleam*film*gloss*(.28+.39*bright)*(.46+.54*paving);
+          `}
+          #include <output_fragment>
+        `);
+      };
+    }
+
+    // Up to three statically positioned lamps are enough to light the near
+    // platform. Avoid charging every fragment for all stops on long routes.
+    const lamps=Array.from({length:3},()=>{
+      const l=new T.PointLight(0xffe9c4,0,36,2);
+      scene.add(l);return l;
+    });
+    const stops=STATIONS.map(st=>{
+      const a=platformEntry(st),b=platformEnd(st),x=platformRight(st)?3.7:-3.7;
+      return {a,b,points:lamps.map((_,i)=>{
+        const f=fr(a+(b-a)*(.13+i*.37));
+        return new T.Vector3(f.x+x*f.rx,f.y+PT+2.93,f.z+x*f.rz);
+      })};
+    });
+    let current=null;
+    function weather(L,wet){
+      const elevation=smooth(.08,.46,dir.y);
+      specular.lineSky.value.setHex(L.hor).multiplyScalar(.76);
+      specular.lineBeam.value.setHex(L.sunC).multiplyScalar((1.14-.55*elevation)*smooth(.38,1.12,L.sunI));
+      specular.lineWet.value=wet;
+      // Skip the entire lighting loop in clear daylight. Keep it compiled
+      // through changing showers and sunrise to avoid a shader hitch.
+      for(const l of lamps){
+        l.visible=L.lamps>0||ENV.key==='showers';
+        l.intensity=L.lamps*(AL?.42:.65);
+        l.color.setHex(ROUTE.metro||THSR?0xe2eeff:0xffe9c4);
+      }
+    }
+    function align(shade){
+      specular.lineOpen.value=1-shade;
+      if(lamps[0].visible){
+        let nearest=null,distance=Infinity;
+        for(const stop of stops){
+          const d=Math.max(stop.a-S.pos,0,S.pos-stop.b);
+          if(d<distance){distance=d;nearest=stop;}
+        }
+        if(nearest&&current!==nearest){
+          current=nearest;
+          for(let i=0;i<lamps.length;i++)lamps[i].position.copy(current.points[i]);
+        }
+      }
+      // fr() is scratch storage. Re-sample altitude after positioning every
+      // moving vehicle. Keep the shadow map over the coach in exterior shots.
+      const f=fr(S.pos+(S.film?-11:S.passenger?-14:31));
+      const target=sun.target.position.set(f.x,f.y,f.z);
+      if(sun.castShadow){
+        // Align the light's orthographic projection to its own texel grid.
+        // Catenary and roof shadows then stay put during sub-pixel motion.
+        axisX.set(dir.z,0,-dir.x).normalize();
+        axisY.crossVectors(dir,axisX);
+        const step=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x;
+        const x=target.dot(axisX),y=target.dot(axisY);
+        target.addScaledVector(axisX,Math.round(x/step)*step-x);
+        target.addScaledVector(axisY,Math.round(y/step)*step-y);
+      }
+      sun.position.copy(target).addScaledVector(dir,200);
+      sun.target.updateMatrixWorld();
+    }
+    return {specular,lamps,weather,align};
+  }
+  return {inside,passing,exposure,tick,rain,exterior};
 })();

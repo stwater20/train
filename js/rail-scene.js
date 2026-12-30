@@ -65,19 +65,22 @@ function railArtwork(image,key,variant){
       glass:'M970 402Q989 366 1019 335C1040 319 1172 318 1216 337L1189 398Q1166 412 979 405Z M1199 395L1222 341Q1234 349 1236 359Q1217 385 1199 395Z'
     },
     hualien:{
-      rail:[2120,417,.046], windshield:[1235,242,309,101],
-      // ED827，上排兩盞與窗下內側前燈。外側兩盞為尾燈。
-      moon:[964,105], lamps:[[1294,209,10],[1492,207,10]], lowLight:[[1345,410,9],[1436,409,9]],
+      // The nose, wheels and their contact shadow move together. Keep the catenary
+      // and rails fixed in relation to the rest of the valley.
+      camera:[1540,414,.023], windshield:[1277,268,250,85],
+      moon:[975,98], lamps:[[1327,241,9],[1481,240,9]], lowLight:[[1366,405,7],[1437,405,7]],
       panes:[
-        [1590,1603,274,277,351,353,0,[1590,1603]],
-        [1652,1766,291,323,382,397,1,[1652,1656,1664,1671,1701,1730,1742,1765]],
-        [1782,1876,329,351,399,407,1,[1782,1785,1791,1796,1815,1830,1840,1854,1867,1870,1873,1876]],
-        [1889,2056,362,402,408,421,0,[1889,1898,1905,1912,1921,1924,1929,1932,1938,1943,1949,1953,1961,1964,1970,1975,1980,1984,1994,1997,2001,2004,2013,2016,2025,2028,2039,2042,2047,2050]]
+        [1570,1581,293,295,361,363,0,[1570,1581]],
+        [1621,1720,307,331,390,397,0,[1621,1626,1633,1638,1665,1690,1699,1719]],
+        [1736,1810,320,351,398,405,0,[1736,1741,1747,1751]],
+        [1769,1810,346,356,401,403,0,[1769,1785,1793,1809]],
+        [1823,1889,345,366,406,411,0,[1823,1826,1832,1835,1879,1882,1886,1888]],
+        [1844,1871,361,367,406,409,0,[1844,1855,1862,1870]],
+        [1898,2058,373,401,410,419,0,[1898,1907,1912,1919,1927,1931,1940,1946,1950,1956,1963,1966,1974,1980,1983,1987,1995,1997,2004,2008,2011,2014,2023,2026,2030,2033,2042,2045,2048,2051]]
       ],
-      body:'M1201 254Q1202 199 1234 185Q1256 173 1334 166L1348 144L1470 139L1526 143L1604 179L1612 193L1666 194L1742 227L1755 257L1782 255L1844 275L1858 302L1886 303L1925 321L1946 336L1992 352L2063 384V466L1558 615Q1543 622 1511 619L1250 615Q1195 613 1201 254Z',
-      glass:'M1236 253Q1236 243 1246 243L1536 242Q1547 242 1545 254L1524 330Q1521 342 1512 342H1264Q1253 342 1251 331Z',
-      front:'M2063 300H2131V490L2063 511Z',
-      sky:[430,1188,235]
+      body:'M1249 265Q1254 218 1310 211L1329 209L1348 185L1412 182L1516 184L1577 213L1583 225L1633 226L1690 246L1707 271L1752 272L1798 289L1811 305L1844 307L1880 322L1890 339L2061 383V457L1542 592L1307 586Q1252 580 1249 265Z',
+      glass:'M1278 278Q1278 271 1287 271L1519 269Q1528 269 1524 281L1507 343Q1504 349 1499 349L1300 351Q1293 350 1291 341Z',
+      sky:[294,1182,209]
     },
     haneda:{
       rail:[2170,421,.041], windshield:[1010,195,355,142], sky:[0,530,324], moon:[843,107],
@@ -318,7 +321,7 @@ function railArtwork(image,key,variant){
   }
   // 行先牌和燈罩跟隨同一個透視變換。編號、字距和安裝位置依各線畫稿設定。
   const panel={
-    hualien:[1355,193,74,27,-.004,-.02,'往壽豐','#ffd28a'],
+    hualien:[1371,227,65,24,-.006,-.02,'往玉里','#ffd28a'],
     airport:[595,46,62,20,-.01,-.06,'老街溪','#a8efa1'],
     tamsui:[501,80,50,21,-.02,-.09,'淡水','#ffad74'],
     keiyo:[561,48,121,26,-.045,0,'各駅停車  蘇我','#e1f0ff'],
@@ -870,8 +873,8 @@ function railArtwork(image,key,variant){
       bayWheel(t,true);
       for(const x of [230,269,337,422])reflections(t,x,251,51,x>310?'#ffc165b8':'#ff83c1c4');
     }else if(key==='hualien'){
-      settlement(413,470,677,2,109,30);
-      for(const [x,y] of [[539,525],[553,524],[862,517],[907,510],[920,510],[1049,485],[1062,483],[1074,482]]){
+      settlement(389,451,739,2,94,23);
+      for(const [x,y] of [[497,495],[520,489],[730,500],[751,498],[755,497],[862,505],[874,505],[991,482]]){
         lamp(x,y,3.7);
       }
     }else if(key==='airport'){
@@ -915,6 +918,23 @@ function railArtwork(image,key,variant){
     ctx.restore();
   }
 
+  // Keep the reflections inside the irrigation channels. Long bands of light
+  // travel at different speeds so the surface never blinks on and off.
+  function valleySun(t){
+    if(weather==='rain'||weather==='mist'||weather==='night')return;
+    ctx.save();
+    const warm=['golden','dusk','first','dawn'].includes(weather);
+    ctx.globalCompositeOperation='screen';
+    ctx.globalAlpha=warm ? .52 : .24;
+    ctx.clip(path('M327 566L1026 527L904 542L532 566Z M361 607L767 578L692 592L455 603Z M438 524L672 517L658 523L496 529Z'));
+    const sheen=ctx.createLinearGradient(490,0,958,0);
+    sheen.addColorStop(0,'#fffffc00');
+    sheen.addColorStop(.43+.15*sin(t*.5),warm?'#ffc66f':'#faf9da');
+    sheen.addColorStop(1,'#fffffc00');
+    ctx.fillStyle=sheen;
+    ctx.fillRect(410,515,570,93);
+    ctx.restore();
+  }
   function landscape(t){
     ctx.drawImage(scenery||image,0,0);
     if(sky) clouds(t);
@@ -958,14 +978,13 @@ function railArtwork(image,key,variant){
         break;
       case 'airport': jets(t);break;
       case 'pingxi': if(!['rain','mist','showers'].includes(weather))skyLanterns(t,false);break;
-      case 'thsr':
-      case 'hualien': if(clear)gulls(t,false);break;
+      case 'hualien': valleySun(t);if(clear)gulls(t,false);break;
+      case 'thsr': if(clear)gulls(t,false);break;
     }
     train(t);
     if(key==='enoden')blossoms(t,[[953,401,58,-.22],[1040,357,54,.32],[1189,317,65,.25]]);
     if(key==='hualien'){
-      reeds(t,634,738,1.44);reeds(t,1680,735,1.8);
-      blossoms(t,[[881,688,44,-.3],[992,636,38,.36],[1785,680,64,.22],[1950,623,48,.36]]);
+      reeds(t,610,744,1.02);reeds(t,1840,745,1.09);
     }
     if(key==='haneda'||key==='shinkansen')reeds(t,1758,743,1.16);
     if(key==='alishan'||key==='keikyu'||key==='chuo'){
@@ -1062,7 +1081,6 @@ function railArtwork(image,key,variant){
   if(key==='airport'||key==='haneda')scenery=prepareAirport();
   if(key==='enoden')flowers=blossom('blue');
   if(key==='alishan')flowers=blossom('pink');
-  if(key==='hualien')flowers=blossom('gold');
   return function draw(target,env,time){
     ctx=target;
     weather=env;
@@ -1107,7 +1125,7 @@ function createRailScene(root,key){
   function tick(now){
     if(!inView||document.hidden||!image.complete||!image.naturalWidth) return;
     const env=root.parentNode.dataset.env;
-    if(paused&&painted===env) return;
+    if(paused&&painted===env&&!resizePending) return;
     if(!draw){
       draw=railArtwork(image,key,root.dataset.train);
       if(!draw){visible.disconnect();return;}

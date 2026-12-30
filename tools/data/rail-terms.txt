@@ -27,3 +27,16 @@
 環島|Island loop|環島
 火車|Train|列車
 台鐵列車|TRA train|台鉄の列車
+今天能照原訂時間搭車嗎？|Will my train run as scheduled?|今日は予定どおり乗れますか？
+沒有營運異常公告，為什麼我的車仍然晚到？|Why is my train late when there are no alerts?|運行情報に異常がないのに列車が遅れるのはなぜ？
+公告說明路線受影響的情形，晚點分鐘來自個別車次回報。兩者的更新時間也可能不同。先看車票上的車次，再查這班車最後回報的位置與時間。|Notices cover disruption to the line. Delay minutes come from individual train reports. They can update at different times. Look up the number on your ticket to see the last reported location and time.|路線の運行情報と個々の列車の遅れは別々に更新されます。きっぷの列車番号で検索し、最後に報告された位置と時刻を確認しましょう。
+按車次查台鐵誤點|Look up a TRA train by number|列車番号で台鉄の遅れを検索
+誤點回報中斷，代表火車停駛嗎？|Does a missing delay report mean the train is cancelled?|遅延データの中断は運休という意味ですか？
+回報中斷只表示本站暫時收不到最新資料，無法據此判斷停駛或準點。先比對營運公告與資料時間。若只有網站或時刻表異常，請直接查營運單位的公告和現場看板。|Missing reports mean this site cannot confirm the latest train status. The train could still be running. Compare the notice and report times. If the website or timetable feed is down, check the operator’s notices and station displays.|当サイトが最新情報を受信できていない状態です。運休か定刻運転かは判断できません。運行情報と更新時刻を比べ、サイトや時刻表の障害時は事業者の発表や駅の表示を確認してください。
+查看各來源最後檢查時間|Check when each source was last tested|各データの最終確認時刻を見る
+高鐵地圖上的車已經到了，為什麼月台還沒有車？|The THSR map shows my train here. Why is the platform empty?|高鉄の地図では到着しているのにホームに列車がいないのはなぜ？
+本站用時刻表推算高鐵位置，看板顯示全線公告，兩者都無法確認單一列車已進站。轉乘時間很短時，請以高鐵站的到站資訊與廣播為準。|Our THSR positions are estimates based on the timetable. Notices apply to the line. Neither confirms that a specific train is at the platform. For tight connections, follow station displays and announcements.|当サイトの高鉄の位置は時刻表による推定です。運行情報も路線全体が対象で、個々の列車の到着は確認できません。乗り換え時間が短いときは駅の表示と放送をご確認ください。
+查高鐵表訂班次|Check the THSR timetable|高鉄の時刻表を確認
+在車站等車，哪班會先到？|Which train is due first at my station?|駅で待っているとき、どの列車が先に来る？
+從「查到站時間」選車站，會依預估到站時間排序，正在停靠的列車排在前面，已離站的略過。起站顯示發車時間。選「含準點」可一起看有回報的準點車次，這份清單不含尚未回報的班次。|Select a station under Station arrivals. Trains at the platform come first, followed by estimates in arrival order. Departed trains drop off. The first stop shows departure time. Choose “All reports” to include on-time trains. Only trains with reports are shown.|「駅別到着予定」で駅を選ぶと、停車中の列車に続いて到着見込み順に表示します。発車済みの列車は除き、始発駅では発車時刻を表示します。「定刻含む」で定刻の列車も表示します。報告のない列車は含まれません。
+假設第一班表訂 10:05 抵達，回報晚 12 分，預估 10:17 到。第二班表訂 10:10，晚 2 分，預估 10:12 到。第二班反而可能先進站。轉乘前記得確認目的地、停靠站與票種。|Suppose the 10:05 is 12 minutes late and due at 10:17. The 10:10 is two minutes late and due at 10:12. The second train may arrive first. Check the destination, stops and ticket type before changing trains.|例えば10:05着が12分遅れなら10:17着の見込み。10:10着が2分遅れなら10:12着となり、後の列車が先に来る可能性があります。乗り換え前に行先・停車駅・きっぷの種類を確認しましょう。

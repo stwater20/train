@@ -212,3 +212,14 @@ body:has(#comparison[open]){overflow:hidden}
 .record-links [data-save-model]{margin-left:0}
 [data-save-model]::before{content:"";width:11px;height:14px;background:currentColor;clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%,0 0,15% 11%,15% 81%,50% 60%,85% 81%,85% 11%,15% 11%)}
 [data-save-model][aria-pressed=true]::before{clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%)}
+.spotting{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:12px;margin:0 0 28px}
+.spotting details{border:1px solid var(--rule);border-radius:10px;padding:0 14px}
+.spotting summary{display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 0;font-weight:650;line-height:1.4}
+.spotting summary::before{content:"";width:5px;height:20px;flex:none;border-radius:2px;background:#d13543}
+.spotting-yamanote summary::before{background:#83b737}
+.spotting summary::after{content:"";width:7px;height:7px;margin:-4px 4px 0 auto;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.spotting [open] summary::after{transform:rotate(225deg);margin-top:4px}
+.spotting p{font-size:15px;line-height:1.7;line-break:strict;text-wrap:balance}
+.spotting details div{display:flex;flex-wrap:wrap;gap:0 16px;padding:4px 0 8px}
+.spotting a{display:flex;align-items:center;min-height:44px;font-size:14px;font-weight:620}
+@media(max-width:740px){.spotting{grid-template-columns:1fr;gap:8px;margin-bottom:20px}}

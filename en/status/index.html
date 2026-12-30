@@ -2,19 +2,19 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Taiwan rail alerts and service status</title>
-<meta name="description" content="Check TRA, THSR and Taipei Metro alerts, train data availability, service checks and incident history.">
+<meta name="description" content="Check TRA, THSR and Taipei Metro notices. Learn how service alerts differ from individual delays and missing reports, then check the data timeline.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#f8f8f5">
 <link rel="canonical" href="https://train.sectools.tw/en/status/"><link rel="icon" href="/icons/icon.svg">
-<meta property="og:title" content="Taiwan rail alerts and service status"><meta property="og:description" content="Check TRA, THSR and Taipei Metro alerts, train data availability, service checks and incident history.">
+<meta property="og:title" content="Taiwan rail alerts and service status"><meta property="og:description" content="Check TRA, THSR and Taipei Metro notices. Learn how service alerts differ from individual delays and missing reports, then check the data timeline.">
 <meta property="og:url" content="https://train.sectools.tw/en/status/"><meta property="og:site_name" content="Taiwan Rail">
 <meta property="og:type" content="website"><meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://train.sectools.tw/og/live.jpg"><meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Taiwan rail alerts and service status","url":"https://train.sectools.tw/en/status/","description":"Check TRA, THSR and Taipei Metro alerts, train data availability, service checks and incident history.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Taiwan Rail","url":"https://train.sectools.tw/en/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Taiwan Rail","item":"https://train.sectools.tw/en/"},{"@type":"ListItem","position":2,"name":"Taiwan rail alerts and service status","item":"https://train.sectools.tw/en/status/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Taiwan rail alerts and service status","url":"https://train.sectools.tw/en/status/","description":"Check TRA, THSR and Taipei Metro notices. Learn how service alerts differ from individual delays and missing reports, then check the data timeline.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Taiwan Rail","url":"https://train.sectools.tw/en/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Taiwan Rail","item":"https://train.sectools.tw/en/"},{"@type":"ListItem","position":2,"name":"Taiwan rail alerts and service status","item":"https://train.sectools.tw/en/status/"}]}]}</script>
 <link rel="stylesheet" href="/css/rail-share.css?v=2026122905">
 <link rel="stylesheet" href="/css/rail-pages.css?v=2026122905">
 <link rel="stylesheet" href="/css/rail-status.css?v=2026122905">
-<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/status/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/status/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/status/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/status/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/en/rail-labels.js?v=676a6e913e"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
+<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/status/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/status/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/status/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/status/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/en/rail-labels.js?v=73b6b40349"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
 <script defer src="/js/rail-share.js?v=2026122905"></script>
 <script defer src="/js/rail-status.js?v=2026122905"></script>
 </head><body class="rail-status">
@@ -45,7 +45,17 @@
       <p class="helper">Select a date in Taiwan to see alerts, TRA delays and service checks.</p>
       <div id="timeline" class="box"></div>
     </section>
-    <section class="method"><details><summary>Reading this dashboard</summary>
+    <section class="method" id="answers"><h2>Will my train run as scheduled?</h2>
+      <details><summary>Why is my train late when there are no alerts?</summary>
+        <p>Notices cover disruption to the line. Delay minutes come from individual train reports. They can update at different times. Look up the number on your ticket to see the last reported location and time.</p>
+        <p><a href="/en/delays/">Look up a TRA train by number</a></p></details>
+      <details><summary>Does a missing delay report mean the train is cancelled?</summary>
+        <p>Missing reports mean this site cannot confirm the latest train status. The train could still be running. Compare the notice and report times. If the website or timetable feed is down, check the operator’s notices and station displays.</p>
+        <p><a href="#services">Check when each source was last tested</a></p></details>
+      <details><summary>The THSR map shows my train here. Why is the platform empty?</summary>
+        <p>Our THSR positions are estimates based on the timetable. Notices apply to the line. Neither confirms that a specific train is at the platform. For tight connections, follow station displays and announcements.</p>
+        <p><a href="/en/live/thsr/">Check the THSR timetable</a></p></details>
+      <details><summary>Reading this dashboard</summary>
       <p>Rail alerts come from  <a href="https://tdx.transportdata.tw/">TDX</a> . Individual trains may still be late. Metro arrivals count station and direction reports, so a train may appear more than once.</p>
       <p>The home page, map and network are checked every 30 minutes. During queries a sample is retained every 10–30 minutes for up to 90 days. Only sampled periods count. Grey means insufficient data.</p>
       <p>Refresh reads stored summaries. Expand a service to check it individually. Times are local to Taiwan. Check official updates before travelling.</p></details>

@@ -1,22 +1,22 @@
 <!doctype html>
 <html lang="en" data-timetable="2026-12-20"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Taiwan Railway delay rankings – live TRA trains</title>
-<meta name="description" content="See current TRA delays by train number or stop, compare scheduled and expected arrival times, and save regular trains on this device.">
+<title>TRA delays and upcoming trains by station in Taiwan</title>
+<meta name="description" content="Choose a station to see reported TRA trains in arrival order, including on-time services. Search by train number, check delays and compare expected times.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#f8f8f5">
 <link rel="canonical" href="https://train.sectools.tw/en/delays/"><link rel="icon" href="/icons/icon.svg">
-<meta property="og:title" content="Taiwan Railway delay rankings – live TRA trains"><meta property="og:description" content="See current TRA delays by train number or stop, compare scheduled and expected arrival times, and save regular trains on this device.">
+<meta property="og:title" content="TRA delays and upcoming trains by station in Taiwan"><meta property="og:description" content="Choose a station to see reported TRA trains in arrival order, including on-time services. Search by train number, check delays and compare expected times.">
 <meta property="og:url" content="https://train.sectools.tw/en/delays/"><meta property="og:site_name" content="Taiwan Rail">
 <meta property="og:type" content="website"><meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://train.sectools.tw/og/live.jpg"><meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Taiwan Railway delay rankings – live TRA trains","url":"https://train.sectools.tw/en/delays/","description":"See current TRA delays by train number or stop, compare scheduled and expected arrival times, and save regular trains on this device.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Taiwan Rail","url":"https://train.sectools.tw/en/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Taiwan Rail","item":"https://train.sectools.tw/en/"},{"@type":"ListItem","position":2,"name":"Taiwan Railway delay rankings – live TRA trains","item":"https://train.sectools.tw/en/delays/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"TRA delays and upcoming trains by station in Taiwan","url":"https://train.sectools.tw/en/delays/","description":"Choose a station to see reported TRA trains in arrival order, including on-time services. Search by train number, check delays and compare expected times.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Taiwan Rail","url":"https://train.sectools.tw/en/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Taiwan Rail","item":"https://train.sectools.tw/en/"},{"@type":"ListItem","position":2,"name":"TRA delays and upcoming trains by station in Taiwan","item":"https://train.sectools.tw/en/delays/"}]}]}</script>
 <link rel="stylesheet" href="/css/rail-share.css?v=2026122905">
 <link rel="stylesheet" href="/css/rail-pages.css?v=2026122905">
-<link rel="stylesheet" href="/css/rail-delays.css?v=2026122905">
-<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/delays/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/delays/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/delays/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/delays/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/en/rail-labels.js?v=676a6e913e"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
-<script defer src="/js/rail-share.js?v=2026122905"></script><script defer src="/js/rail-data.js?v=2026123081"></script>
-<script defer src="/js/rail-delays.js?v=2026123081"></script>
+<link rel="stylesheet" href="/css/rail-delays.css?v=2026123175">
+<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/delays/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/delays/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/delays/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/delays/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/en/rail-labels.js?v=73b6b40349"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
+<script defer src="/js/rail-share.js?v=2026122905"></script><script defer src="/js/rail-data.js?v=2026123175"></script>
+<script defer src="/js/rail-delays.js?v=2026123175"></script>
 </head><body class="rail-delays">
 <header class="mast"><div>
 <a class="logo" href="/en/" aria-label="Taiwan Rail home"><img alt="" width="34" height="34" src="/icons/icon.svg">Taiwan Rail</a>
@@ -46,6 +46,7 @@
           <button data-min="saved" aria-pressed="false">Saved</button>
         </div>
       </div>
+      <div class="arrival-stops" id="arrivalStops" hidden data-original></div>
       <div class="board-head"><h2 id="resultCount" aria-live="polite">Delayed trains</h2><a href="/en/live/#delays">View on map</a></div>
       <p id="boardEmpty" class="empty" role="status">Waiting for updates…</p>
       <ol id="delayList" aria-label="Ranking"></ol>
@@ -54,6 +55,9 @@
     <p id="saveNote" role="status"></p>
     <section class="explain"><h2>How late is my train?</h2>
       <p>Search by number to check any reported train, including on-time services. Search a stop such as Taipei or Hualien to compare scheduled and estimated times. Select a train for the <a href="/en/live/">live map</a>. Saved trains stay in this browser.</p>
+      <h3>Which train is due first at my station?</h3>
+      <p>Select a station under Station arrivals. Trains at the platform come first, followed by estimates in arrival order. Departed trains drop off. The first stop shows departure time. Choose “All reports” to include on-time trains. Only trains with reports are shown.</p>
+      <p>Suppose the 10:05 is 12 minutes late and due at 10:17. The 10:10 is two minutes late and due at 10:12. The second train may arrive first. Check the destination, stops and ticket type before changing trains.</p>
       <h3>How do rankings and estimates work?</h3>
       <p>Rankings use the latest TRA delay in minutes. Ties share a rank. Filters keep the national rank. Missing delays and reports over five minutes old are excluded. For THSR and metro updates, see <a href="/en/status/">Status</a>。</p>
       <p>Estimates add the current delay to today’s schedule. Trains may regain or lose time. Follow announcements at the station. Data from <a href="https://data.gov.tw/dataset/161161">TDX train reports</a>。</p>

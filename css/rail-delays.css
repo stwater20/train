@@ -106,3 +106,18 @@
  .rail-delays{--red:#ff9883;--amber:#ffbc70}
  .numbers{background:#1c3844}
 }
+.arrival-stops{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;margin:0 0 10px;font-size:14px}
+.arrival-stops label{display:flex;align-items:center;gap:9px;font-weight:600;color:var(--dim);max-width:100%}
+.arrival-stops select,.arrival-stops button{min-height:44px;color:var(--ink);background:var(--page);border:1px solid var(--rule);border-radius:7px;padding:5px 12px}
+.arrival-stops select{font-size:16px;min-width:0;max-width:200px}
+.arrival-stops button{font-weight:600}
+.arrival-stops button:hover,.arrival-stops select:hover{border-color:var(--link)}
+.arrival-stops button[aria-pressed=true]{color:var(--page);background:var(--ink)}
+@media(max-width:720px){
+ .arrival-stops label{width:100%}
+ .arrival-stops select{flex:1;max-width:none}
+ .arrival-stops{gap:5px}
+ .arrival-stops button{flex:1;padding-inline:4px}
+ .arrival-stops:lang(en){font-size:13px}
+ .filters:lang(en){flex-wrap:wrap}
+}

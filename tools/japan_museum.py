@@ -56,6 +56,14 @@ STOPS = [
      ('承接國鐵運輸業務的七家 JR 公司', 'The seven JR companies that took over train operations', '国鉄の輸送を引き継いだJRの7社'),
      [(MLIT+'hakusyo/transport/shouwa61/ind000202/001.html', ('運輸白皮書・國鐵改革', 'Transport white paper · JNR reform', '運輸白書・国鉄改革')),
       (MLIT+'hakusyo/transport/heisei10/index2014/1020141.html', ('JR 各公司', 'JR companies', 'JR各社'))]),
+    (1998, ('羽田', 'Haneda', '羽田'),
+     ('京急開往羽田，|為何先到第 3 航廈？', 'Why does Keikyu reach Terminal 3 first?', '京急で羽田へ。|なぜ第3ターミナルが先？'),
+     ('1998 年 11 月 18 日，京急空港線延伸到羽田機場站，也就是今天的第 1・第 2 航廈站。原來的羽田站在同一天改名為天空橋。2010 年 10 月，兩站之間增設國際線航廈站，後來改稱第 3 航廈站。所以從京急蒲田往機場，過了天空橋就先到第 3 航廈。',
+      'On 18 November 1998, Keikyu extended the Airport Line to Haneda Airport Station, now Terminals 1 & 2. The old Haneda station became Tenkūbashi that same day. In October 2010 a new station for the international terminal opened between them. Today it’s called Terminal 3, the first airport stop from Keikyu Kamata.',
+      '1998年11月18日、京急空港線は羽田空港駅（現在の羽田空港第1・第2ターミナル駅）まで延伸し、同日、羽田駅は天空橋駅に改称されました。2010年10月、両駅の間に羽田空港国際線ターミナル駅が開業。これが現在の羽田空港第3ターミナル駅です。京急蒲田から向かうと第3ターミナルが先に来る理由がわかります。'),
+     ('今日的京急空港線', 'Keikyu Airport Line today', '現在の京急空港線'),
+     [('https://www.keikyu.co.jp/history/chronology07.html', ('京急集團年表', 'Keikyu chronology', '京急グループ年表')),
+      ('https://www.keikyu.co.jp/ride/kakueki/KK15.html', ('京急・天空橋站', 'Keikyu · Tenkūbashi', '京急・天空橋駅'))]),
     (2001, ('Suica', 'Suica', 'Suica'),
      ('東京近郊 424 站，感應進站', 'A tap at 424 stations', '首都圏の424駅でタッチ'),
      ('2001 年 11 月 18 日，JR 東日本在東京近郊的 424 座車站推出 Suica。把卡片靠近讀卡機就能通過閘門。翻到當年的公告，還能看到一行今天讀來很有年代感的提醒，開辦時新幹線不能使用 Suica。',
@@ -104,12 +112,13 @@ COVER = '''<svg class="jm-cover" viewBox="0 0 660 310" preserveAspectRatio="xMid
 <path stroke="#9b503b" stroke-width="3" d="M0 230H660"/>
 </svg>'''
 
-ART = {1902:'enoden', 1925:'yamanote', 2020:'shinkansen'}
+ART = {1902:'enoden', 1925:'yamanote', 1998:'haneda', 2020:'shinkansen'}
 MODELS = {
     1902: [('enoden300','300'), ('enoden1000','1000'), ('enoden10','10'), ('enoden500','500')],
     1925: [('e235','E235'), ('e233chuo','E233 · 中央線')],
     1964: [('japan/class-2571899','0系'), ('japan/class-15298','500系')],
     1987: [('e233keiyo','E233 · 京葉線')],
+    1998: [('kk1000','1000')],
     2020: [('n700s','N700S')]
 }
 
@@ -164,17 +173,22 @@ def render(lang):
     title = heading + tr(('｜從新橋到橫濱的第一段鐵路、國鐵與新幹線',
                           ' | From Shimbashi to the Shinkansen',
                           '｜新橋・横浜間の開業から国鉄、JR、新幹線まで'))
-    description = tr(('從 1872 年新橋與橫濱間的開業典禮，到搭載電池的 N700S。透過八段故事與圖解，認識江之電、山手線、國鐵、東海道新幹線、JR 與 Suica 的歷史。',
-                      'Explore eight moments in Japanese railway history, from the 1872 opening to the N700S, with Enoden, the Yamanote Line, JNR, JR and Suica.',
-                      '1872年の新橋・横浜間開業からN700Sまで。江ノ電の急カーブ、山手線の環状運転、国鉄とJR、東海道新幹線、Suicaの歴史を8つの物語と図解でたどります。'))
-    intro = tr(('山手線為什麼要到 1925 年才繞成一圈？從明治時代的第一段鐵路，到會用電池行駛的新幹線，沿著年表讀八個故事。',
-                'Why did the Yamanote loop take until 1925 to close? Follow eight stories from Japan’s first railway to the N700S.',
-                '山手線が輪になったのは、なぜ1925年？ 明治の鉄道開業から新幹線まで、8つの物語をたどります。'))
+    description = tr(('從 1872 年新橋與橫濱間的開業典禮，到搭載電池的 N700S。透過九段故事與圖解，認識江之電、山手線、京急空港線、國鐵、東海道新幹線、JR 與 Suica 的歷史。',
+                      'Explore nine moments in Japanese railway history, from the 1872 opening to the N700S, with Enoden, the Yamanote Line, Keikyu at Haneda, JNR, JR and Suica.',
+                      '1872年の新橋・横浜間開業からN700Sまで。江ノ電の急カーブ、山手線の環状運転、京急空港線、国鉄とJR、東海道新幹線、Suicaの歴史を9つの物語と図解でたどります。'))
+    intro = tr(('山手線為什麼要到 1925 年才繞成一圈？從明治時代的第一段鐵路，到會用電池行駛的新幹線，沿著年表讀九個故事。',
+                'Why did the Yamanote loop take until 1925 to close? Follow nine stories from Japan’s first railway to the N700S.',
+                '山手線が輪になったのは、なぜ1925年？ 明治の鉄道開業から新幹線まで、9つの物語をたどります。'))
     nav = tr(('選擇年代', 'Choose a year', '年代を選ぶ'))
     sources = tr(('資料來源', 'Sources', '出典'))
     game = tr(('遊戲插畫', 'Game illustration', 'ゲームイラスト'))
     models = tr(('相關車型', 'Related trains', '関連車両'))
     back = tr(('回到年表', 'Back to timeline', '年表に戻る'))
+    drives = {
+        1925: ('yamanote', ('試駕山手線', 'Drive the Yamanote Line', '山手線を運転')),
+        1998: ('haneda', ('試駕京急空港線', 'Drive the Airport Line', '京急空港線を運転')),
+        2020: ('shinkansen', ('試駕東海道新幹線', 'Drive the Tokaido Shinkansen', '東海道新幹線を運転')),
+    }
     links, exhibits = [], []
     for year, label, name, story, caption, refs in STOPS:
         links.append(f'<a href="#year-{year}"><b>{year}</b><span>{tr(label)}</span></a>')
@@ -188,9 +202,14 @@ def render(lang):
             for slug, number in MODELS[year]:
                 if year == 1902:
                     number = tr(('江之電 '+number+' 型', 'Enoden '+number, '江ノ電'+number+'形'))
+                elif year == 1998:
+                    number = tr(('京急新 1000 形（2002 年）', 'Keikyu New 1000 (2002)', '京急新1000形（2002年）'))
                 elif lang == 'en':
                     number = number.replace('系',' Series').replace('中央線','Chuo').replace('京葉線','Keiyo')
                 train_links.append(f'<a href="{prefix}/trains/{slug}/">{number}</a>')
+            if year in drives:
+                route, action = drives[year]
+                train_links.append(f'<a href="{prefix}/{route}/">{tr(action)}</a>')
             related = f'<div class="jm-models"><b>{models}</b>{"".join(train_links)}</div>'
         headline = escape(tr(name))
         if '|' in headline:

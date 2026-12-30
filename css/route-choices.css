@@ -1,0 +1,17 @@
+/* Route planner examples. Colour and type follow the local map. */
+.route-choices{margin-block:30px;--choice:var(--green,var(--amber,var(--accent,#996000)))}
+.route-choices .choice-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.2vw,32px);margin-top:16px}
+.route-choices .choice-list>div{border-top:2px solid color-mix(in srgb,var(--choice) 56%,transparent);display:flex;flex-direction:column;align-items:start}
+.route-choices .choice-list h3,.live .about .choice-list h3{font-size:17px;line-height:1.45;margin:14px 0 6px;color:var(--ink)}
+.route-choices .choice-list p{font-size:15px;line-height:1.8;margin:0 0 6px;text-wrap:pretty}
+.route-choices .choice-links{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:auto}
+.route-choices .choice-links a,.live .about .choice-links a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:.28em;color:var(--choice)}
+.route-choices .choice-links a:hover{text-decoration-thickness:2px}
+#od-picker:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:20px}
+#od-picker label{display:grid;gap:5px;min-width:0;font-size:14px}
+#od-picker select,#od-picker button,#od-picker a{min-height:46px;min-width:0;font-size:16px;background:var(--glass-3);color:var(--ink);border:1px solid var(--stroke-2);border-radius:8px;padding-inline:9px}
+#od-picker button{cursor:pointer;font-size:20px;padding:0}
+#od-picker button:disabled{opacity:.4;cursor:default}
+#od-picker a{display:grid;place-items:center;background:var(--fill);color:var(--accent-ink);font-weight:700;text-decoration:none}
+@media(max-width:760px){.route-choices .choice-list{grid-template-columns:1fr;gap:12px}}
+@media(max-width:580px){#od-picker:not([hidden]){grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}#od-picker a{grid-column:1/-1}}

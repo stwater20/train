@@ -621,10 +621,87 @@ function timetableHTML(){
   </div>`;
 }
 
+// Keep the timetable, practice start and viewing notes on the same station
+// indices. Dwell at the previous stop is not part of the running time.
 function stopListHTML(){
-  return `<ol class="lobby-stops${STATIONS.length>7?' long':''}">${STATIONS.map((st,i)=>`<li>${stName(st)}<time>${fmtClock(BASE_CLOCK+(i?st.arr:0))}</time></li>`).join('')}</ol>
-  <button type="button" class="plan-link" data-dialog="stops" aria-haspopup="dialog">${liIcon('clock')}${L('查看時刻與停車練習','Timetable & stop practice','時刻表・停車練習')}</button>`;
+  const heading=L('遊戲時刻 · 選站查看沿途風景與月台','Game times · Select a stop for scenery and platforms','ゲーム内時刻・駅を選んで車窓とホームを確認');
+  const rows=STATIONS.map((st,i)=>{
+    const km=(st.pos-STATIONS[0].pos)/1000;
+    return `<li><button class="stop-point" type="button" data-stop-index="${i}" aria-expanded="false" aria-controls="stopReading">
+      <span>${stName(st)}</span><small>${Number(km.toFixed(2))} km</small>
+      <time>${fmtClock(BASE_CLOCK+(i?st.arr:st.dep))}</time>${liIcon('down')}
+    </button></li>`;
+  }).join('');
+  return `<p class="stop-heading">${heading}</p><div class="stop-board">
+    <ol class="lobby-stops">${rows}</ol><section id="stopReading" class="stop-reading" aria-live="polite" hidden></section></div>
+    <button type="button" class="plan-link" data-dialog="stops" aria-haspopup="dialog">${liIcon('clock')}${L('查看時刻與停車練習','Timetable & stop practice','時刻表・停車練習')}</button>`;
 }
+function stopReadingHTML(i){
+  const st=STATIONS[i],prev=STATIONS[i-1],next=STATIONS[i+1];
+  const from=prev||st,to=prev?st:next;
+  const sec=to.arr-from.dep;
+  const duration=L(`${Math.floor(sec/60)} 分 ${sec%60} 秒`,`${Math.floor(sec/60)} min ${sec%60} s`,`${Math.floor(sec/60)}分${sec%60}秒`);
+  const clock=seconds=>fmtClock(BASE_CLOCK+seconds);
+  const rail=L('月台','Platform','ホーム');
+  const facts=st.note||(!ROUTE.journey&&!ROUTE.metro&&FACTS[st.name]?.t);
+  // Each stretch owns its points once. A departure has no preceding stretch.
+  const sights=(TOUR_POI[ROUTE.key]||[]).filter(([at,,,copy])=>copy&&at<=st.pos&&(!prev||at>prev.pos));
+  const place=stName(st),sign=st.no||st.code;
+  const side={L:L('看左邊','Left window','左側'),R:L('看右邊','Right window','右側'),F:L('看前方','Ahead','前方')};
+  const entry=(label,value)=>`<div><dt>${label}</dt><dd>${value}</dd></div>`;
+  const approach=prev?i:i+1;
+  const destinations=ROUTE.metro?'':sights.map(([,dir,name,copy])=>`<p><strong>${name}</strong>${side[dir]?`<small>${side[dir]}</small>`:''}<br>${copy}</p>`).join('');
+  return `<h3>${sign?`<small>${sign}</small> `:''}${place}</h3>
+    <dl>${prev?entry(L('到站','Arrive','着'),clock(st.arr)):''}
+      ${next?entry(L('發車','Depart','発'),clock(st.dep)):''}
+      ${entry(rail,platformName(st))}</dl>
+    <p class="stop-leg">${stName(from)} → ${stName(to)} · ${(to.pos-from.pos).toLocaleString(LANG==='zh'?'zh-TW':LANG)} m · ${duration}</p>
+    ${facts&&(ROUTE.metro||!sights.some(p=>p[3]===facts))?`<p>${facts}</p>`:''}
+    ${destinations}
+    <button type="button" class="stop-trial" data-trial-index="${approach}">${liIcon('practice')}${L('練習停靠','Practise stopping at','停車練習')} ${stName(STATIONS[approach])}</button>`;
+}
+function bindStopBoard(){
+  const board=$('lineNotes').querySelector('.stop-board'),reading=$('stopReading');
+  if(!board||STATIONS.length<2)return;
+  const compact=matchMedia('(max-width:720px)');
+  let active;
+  function place(){
+    if(!active&&!compact.matches){show(board.querySelector('[data-stop-index="1"]'));return;}
+    // Move the same reading pane under the expanded stop on a phone.
+    const host=active&&compact.matches?active.parentElement:board;
+    if(active){
+      if(compact.matches)active.removeAttribute('aria-disabled');
+      else active.setAttribute('aria-disabled','true');
+    }
+    if(reading.parentElement!==host)host.append(reading);
+  }
+  function show(button){
+    if(active===button&&!compact.matches)return;
+    active?.removeAttribute('aria-disabled');
+    active?.setAttribute('aria-expanded','false');
+    active=active===button?null:button;
+    active?.setAttribute('aria-expanded','true');
+    reading.hidden=!active;
+    if(active)reading.innerHTML=stopReadingHTML(Number(active.dataset.stopIndex));
+    place();
+  }
+  board.onclick=e=>{
+    const trial=e.target.closest('[data-trial-index]');
+    if(trial){startGame(false,{mode:'practice',stop:Number(trial.dataset.trialIndex)});return;}
+    const b=e.target.closest('[data-stop-index]');
+    if(!b)return;
+    const before=b.getBoundingClientRect().top;
+    show(b);
+    if(compact.matches){
+      const delta=b.getBoundingClientRect().top-before;
+      if(delta)ovCard.closest('.overlay')?.scrollBy({top:delta,behavior:'instant'});
+      if(active)active.parentElement.scrollIntoView({block:'nearest'});
+    }
+  };
+  place();
+  compact.addEventListener('change',place,{signal:stopLayout.signal});
+}
+let stopLayout;
 function updateDeparture(){
   const landscape=ovCard.querySelector('.landscape');
   if((THSR||ROUTE.key==='hualien')&&landscape.dataset.train!==TRAIN.key){
@@ -651,12 +728,20 @@ function updateDeparture(){
       a.href=url.href;
     }
   }
+  stopLayout?.abort();
+  stopLayout=new AbortController();
   $('lineNotes').innerHTML=stopListHTML()+routeNotesHTML();
+  bindStopBoard();
+  if(ROUTE.journey&&LANG==='zh'){
+    const article={yilanWest:3483,yilanHills:3508,yilanCoast:3509,yilanPlain:3511,yilanLuodong:3512,yilanSuao:3513,
+      northNanao:3519,northHeping:3520,northChongde:3521,northHualien:3522}[ROUTE.journey.id];
+    if(article)$('lineNotes').insertAdjacentHTML('beforeend',`<a class="full-line" href="https://sectools.tw/archives/${article}" target="_blank" rel="noopener">${stName(STATIONS[0])}到${stName(STATIONS.at(-1))}的遊戲圖文遊記</a>`);
+  }
   if(isN700ST())$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${TRAIN.note}</p><a class="full-line" href="https://www.thsrc.com.tw/event/thsr20/n700st/index.html" target="_blank" rel="noopener">${L('看台灣高鐵 N700ST 實車','See the real THSR N700ST','台湾高鉄 N700ST の実車を見る')}</a>`);
   if(ROUTE.key==='hualien')$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
-    '花蓮 0.0 km　吉安 3.4 km　志學 12.4 km　平和 15.3 km　壽豐 17.2 km'+(ROUTE.extended?'　豐田 19.9 km':'')+'。吉安出站後持續爬坡，木瓜溪橋前減速至 '+LIMITS[2].v+' km/h。過橋後往志學下坡，注意惰行時的速度。',
-    'Hualien 0.0 km · Ji’an 3.4 · Zhixue 12.4 · Pinghe 15.3 · Shoufeng 17.2'+(ROUTE.extended?' · Fengtian 19.9':'')+'. Climb out of Ji’an, slow to '+LIMITS[2].v+' km/h before the Mugua River and watch your coasting speed downhill to Zhixue.',
-    '花蓮 0.0 km・吉安 3.4・志学 12.4・平和 15.3・寿豊 17.2'+(ROUTE.extended?'・豊田 19.9':'')+'。吉安を出ると上り坂。木瓜渓の手前で'+LIMITS[2].v+' km/hに減速し、志学までの下り坂では惰行中の速度に注意。'
+    '吉安出站後持續爬坡，木瓜溪橋前減速至 '+LIMITS[2].v+' km/h。過橋後往志學下坡，注意惰行時的速度。',
+    'Climb out of Ji’an, slow to '+LIMITS[2].v+' km/h before the Mugua River and watch your coasting speed downhill to Zhixue.',
+    '吉安を出ると上り坂。木瓜渓の手前で'+LIMITS[2].v+' km/hに減速し、志学までの下り坂では惰行中の速度に注意。'
   )}</p><a class="full-line" href="https://www.ey.gov.tw/File/96FF49170F750F87#page=175" target="_blank" rel="noopener">${L('參考運轉圖 4.2-4 · 坡度、限速與號誌配置為模擬估算','Reference chart 4.2-4 · Grades, limits and signals are simulated','参考運転曲線 4.2-4・勾配・制限区間・信号の配置は推定')}</a>`);
   if(ROUTE.key==='pingxi'&&!ROUTE.journey)$('lineNotes').insertAdjacentHTML('beforeend',`<p class="story">${L(
     '路線、橋梁、隧道與河道取自 OpenStreetMap，地形取自公開的數值高程資料。坡度由高程估算，速限由彎道半徑估算。時刻、號誌與街景細節為遊戲設定。',

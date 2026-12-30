@@ -359,6 +359,61 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     }
   `,{rice:{value:rice},panorama:skyMat.uniforms.panorama});
   if(SHENAO)M.bay=surface(shenaoWater);
+  // The valley uses the actual transverse offsets and chainage of yilanStrip.
+  // Stagger each band's headlands, keeping a seed that the foreground rice
+  // can also sample without a readback or a second landscape pass.
+  function paddy(){
+    const ground=surface(`
+      uniform sampler2D rice,panorama;
+      vec3 surfaceColor(float d){
+        float x=abs(road.x), strip=floor((x-9.)/32.);
+        float extent=54.+mod(strip*7.,15.);
+        float along=(road.y+.11*x+mod(strip*17.,47.))/extent;
+        float lot=floor(along);
+        float k=mod(17.*strip+8.*lot+floor(lot/4.)*11.+(road.x<0.?13.:0.),29.)/29.;
+        float dx=mod(x-9.,32.),dy=fract(along)*extent;
+        float edge=min(min(dx,32.-dx),min(dy,extent-dy));
+        float far=smoothstep(16.,64.,d);
+        float sway=sin(dot(p.xz,vec2(.23,.61))+time*1.85);
+        float ripple=valueNoise(p.xz*.195+time*vec2(.29,-.38));
+        float glaze=valueNoise(p.xz*.053+time*vec2(.087,-.14));
+        float grain=texture2D(rice,p.xz*.134+vec2(.014*sway,0.)).g;
+        float shade=valueNoise(p.xz*.008+time*.006);
+        float raw=(k>.78?road.y+.11*x:x)+.12*glaze;
+        float ridges=sin(raw*8.3+sway*.15);
+        float closeup=1.-far;
+        vec3 hue=mix(vec3(.23,.48,.24),vec3(.62,.72,.28),smoothstep(.16,.71,k));
+        hue=mix(hue,vec3(.90,.68,.26),smoothstep(.68,.93,k));
+        float depth=.26+.59*grain+.15*ripple+.32*glaze+.088*ridges*closeup;
+        vec3 crop=hue*depth;
+        // A denser ridge on the far side makes the reflections of the
+        // mountain foot darker than the open sky in the shallow paddies.
+        if(k<.205||edge<1.21){
+          vec3 eye=normalize(p-cameraPosition);
+          float heading=.49+atan(eye.x,-eye.z)*.63661977+time*.00022;
+          float height=-eye.y+.022*(ripple-.5)+.004*sway;
+          vec3 sky=texture2D(panorama,vec2(heading,clamp(.042+1.79*height,.04,.6))).rgb;
+          float hill=(road.x>0.?.156:.09)+.044*sin(heading*13.)+.013*sin(heading*34.);
+          vec3 reflection=mix(vec3(.24,.39,.36),sky,smoothstep(hill-.041,hill+.04,height));
+          vec3 wet=mix(vec3(.25,.34,.27),reflection,.48+.26*glaze);
+          float sprout=smoothstep(.62,.92,ridges)*closeup;
+          wet+=vec3(.31,.29,.16)*smoothstep(.74,.86,ripple);
+          wet=mix(wet,vec3(.39,.59,.21),sprout*.58);
+          crop=mix(wet,crop,step(.205,k)*smoothstep(.73,1.17,edge));
+        }
+        // Earthen ridges and the slightly darker planting margin are
+        // distinct, including when looking straight across several plots.
+        float bank=edge+.17*(grain-.5);
+        vec3 mud=mix(vec3(.29,.30,.18),vec3(.57,.56,.28),grain);
+        mud*=.70+.4*glaze+.14*ripple;
+        vec3 c=mix(mud,crop,smoothstep(.37,.59+.22*far,bank));
+        c*=.69+.31*smoothstep(.22,1.38,abs(bank-.4));
+        return c*mix(vec3(.71,.81,.86),vec3(1.16,1.14,1.07),smoothstep(.22,.80,shade));
+      }
+    `,{rice:{value:rice},panorama:skyMat.uniforms.panorama});
+    ground.userData.trackUV=true;
+    return ground;
+  }
   M.ground=field;
   const rug=map(images.rice,true);
   rug.encoding=T.sRGBEncoding;
@@ -527,7 +582,92 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     paint.encoding=T.LinearEncoding;
     return paint;
   }
+  // A strip of leaning rice plants at the edge of the nearest paddies.
+  // Use a single cutout sheet for the stems, flag leaves and hanging ears.
+  // The terrain carries the distant colour so the strips can taper away.
+  function earRows(){
+    const ears=tex(512,128,(c,w,h)=>{
+      c.lineCap='round';
+      function blade(x,y,bx,by,tx,ty,width,shade){
+        c.strokeStyle='rgb('+shade+','+shade+','+shade+')';c.lineWidth=width;
+        c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(bx,by,tx,ty);c.stroke();
+      }
+      for(let j=0;j<240;j++){
+        const k=j*77,x=rnd(k)*w,r=(rnd(k+1)-.46)*30,y=16+42*rnd(k+2);
+        const a=Math.round(116+123*rnd(k+3));
+        blade(x,h,x-r,h*.54,x+r,y,1.8,a);
+        for(const d of [-1,1])blade(x,h-9,x+d*9,h*.52,x+d*(16+26*rnd(k+6)),y+3+8*d,2.2,a-23);
+        blade(x+r,y,x+r+16,y-7,x+r+18,y+8,2.28,Math.min(255,a+35));
+      }
+    });
+    ears.encoding=T.LinearEncoding;
+    const plants=[];
+    const colors=Array.from({length:29},(_,i)=>new T.Color(0x487c32)
+      .lerp(new T.Color(0x9cad49),smooth(.22,.68,i/29))
+      .lerp(new T.Color(0xe1ae48),smooth(.68,.93,i/29)));
+    // These strips start beyond the concrete ditch. Stop at grade
+    // crossings, access aprons and pump houses rather than piercing them.
+    for(const [a,b,side,near] of [[4380,4780,1,29],[4890,6380,1,19],[6440,7800,1,17],
+      [10300,11420,1,20],[12900,14405,1,20],[14460,15125,-1,17],[18245,19352,-1,19]]){
+      if(a>END)continue;
+      for(let s=a+2;s<b-2;s+=3.54){
+        if(CROSSINGS.some(c=>Math.abs(c-s)<9))continue;
+        for(let x=near;x<Math.min(near+16,39);x+=1.52){
+          if((Math.abs(s-6722)<11&&x>28)||(Math.abs(s-11120)<11&&x>23)||
+             (Math.abs(s-13681)<11&&x>22)||(Math.abs(s-18972)<11&&x>27))continue;
+          const q=s+.11*x,n=Math.floor(q/54);
+          if(q-n*54<2.3||q-n*54>51.7)continue;
+          const seed=(8*n+Math.floor(n/4)*11+(side<0?13:0))%29;
+          const k=s*39+x*122,wet=seed/29<.205;
+          plants.push({s,lat:side*(x+.21*rnd(k+11)),h:-.16,ry:Math.PI/2+.12*(rnd(k)-.5),
+            sx:wet?3.52:4.21,sy:(wet?.29:.88)*(.82+.32*rnd(k+1)),c:colors[seed]});
+        }
+      }
+    }
+    const blade=new T.ShaderMaterial({
+      uniforms:{...weather,ears:{value:ears}},side:T.DoubleSide,toneMapped:false,
+      vertexShader:`
+        uniform float time;
+        varying vec2 st;
+        varying vec3 tint;
+        varying float dist,seedlings;
+        void main(){
+          vec4 root=instanceMatrix[3];
+          seedlings=1.-step(.4,length(instanceMatrix[1].xyz));
+          dist=length(root.xyz-cameraPosition);
+          float shrink=1.-smoothstep(42.,84.,dist);
+          float wind=sin(dot(root.xz,vec2(.23,.61))+time*1.85);
+          vec3 blade=vec3(position.x,uv.y*shrink*(.96+.11*wind),0.);
+          vec4 world=instanceMatrix*vec4(blade,1.);
+          world.x+=.12*wind*uv.y*shrink;
+          st=uv;
+          tint=pow(instanceColor,vec3(.4545));
+          gl_Position=projectionMatrix*viewMatrix*world;
+        }`,
+      fragmentShader:weatherGLSL+`
+        varying vec2 st;
+        varying vec3 tint;
+        varying float dist,seedlings;
+        uniform sampler2D ears;
+        void main(){
+          vec4 e=texture2D(ears,st);
+          if(e.a<.38)discard;
+          // A planted paddy has separated tufts rather than a continuous
+          // hedge. The roots gather into clumps roughly 30 cm apart.
+          if(seedlings>.5){
+            float tuft=abs(fract(st.x*12.+.041*e.r)-.5);
+            if(tuft>.11+.27*st.y||st.y>.47+.38*e.r)discard;
+          }
+          vec3 c=tint*(.46+.58*e.r)*(.75+.51*st.y);
+          c+=mix(vec3(.12,.102,.045),vec3(.18,.24,.08),seedlings)*smoothstep(.46,.87,st.y);
+          gl_FragColor=outputColor(mix(lightAt(c),air,smoothstep(6.,mix(346.,142.,rain),dist)));
+          #include <encodings_fragment>
+        }`
+    });
+    batch(new T.PlaneGeometry(),blade,plants,90);
+  }
   function finish(classic){
+    if(VALLEY)earRows();
     batch(new T.PlaneGeometry().rotateX(-Math.PI/2),new T.MeshLambertMaterial({map:lane}),paved,620);
     const lawn=new T.PlaneGeometry().rotateX(-Math.PI/2);
     const uv=lawn.attributes.uv;
@@ -568,7 +708,9 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     plants(hedges,map(images.hedge),500,false,VALLEY||SHENAO||ROUTE.journey?.double);
     const meadow=map(images.verge);
     plants(verge,meadow,105);
-    plants(understory,meadow,150);
+    // The channel banks are often seen end-on from a passenger window.
+    // Face the grass towards that window so no edge-on panels protrude.
+    plants(understory,meadow,150,false,VALLEY);
     const disk=tex(64,64,c=>{
       const g=c.createRadialGradient(32,32,2,32,32,32);
       g.addColorStop(0,'#11273585');g.addColorStop(.5,'#15273951');g.addColorStop(1,'#16232d00');
@@ -596,7 +738,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     for(const {mesh,lo,hi} of batches)mesh.visible=s>lo&&s<hi;
   }
   return {islandRidge:VALLEY||ROUTE.journey?forestMaterial(forest):null,mountains,tree,shrub,roof,overhead,street,finish,lighting,tick,
-    kit:{weather,weatherGLSL,hillside,forest,gravel,rice,map,images,surface,grass,grow,broadleaf,hedges,verge,understory}};
+    paddy:VALLEY?paddy:null,kit:{weather,weatherGLSL,hillside,forest,gravel,rice,map,images,surface,grass,grow,broadleaf,hedges,verge,understory}};
 }
 export {skyFragment,weatherGLSL,hillside};
 

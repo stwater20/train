@@ -10,6 +10,7 @@ const [origin='http://127.0.0.1:8128',folder]=process.argv.slice(2);
     const page=await browser.newPage({viewport:{width:1280,height:820},serviceWorkers:'block'});
     const errors=[];
     page.on('pageerror',e=>{errors.push(e.stack);console.error(e.message);});
+    page.on('console',m=>{if(m.type()==='error'&&/shader|THREE|WebGL/.test(m.text()))errors.push(m.text());});
     await page.route('**/*',r=>r.request().url().startsWith(origin+'/')||r.request().url().includes('three@')?r.continue():r.abort());
     const shot=async name=>{if(folder)await page.screenshot({path:join(folder,'weather-'+name+'.jpg'),quality:91});};
     for(const path of ['thsr','ja/haneda','en/alishan']){
@@ -21,6 +22,28 @@ const [origin='http://127.0.0.1:8128',folder]=process.argv.slice(2);
         await startGame(false,{mode:'regular'});
         auInit();setSfx(true);
         const rows=[];
+        // Check map stability in light space on long lines as well as grades.
+        setEnv('morning');
+        S.pos=STATIONS[1].pos-26;
+        render(0);
+        const {sun,SUNDIR,stLights,glare,exterior}=R3;
+        const x=new THREE.Vector3(SUNDIR.z,0,-SUNDIR.x).normalize();
+        const y=new THREE.Vector3().crossVectors(SUNDIR,x);
+        const step=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x;
+        for(const axis of [x,y]){
+          const n=axis.dot(sun.target.position)/step;
+          if(Math.abs(n-Math.round(n))>1e-6)throw Error('unstable shadow texels');
+        }
+        if(!glare.material.depthTest||stLights.length!==3||stLights.some(l=>l.visible))
+          throw Error('daylight occlusion or platform lamp budget');
+        setEnv('night');render(0);
+        const lit=stLights.map(l=>l.position.clone());
+        if(stLights.some(l=>!l.visible||l.intensity<=0))throw Error('missing platform illumination');
+        S.pos+=5;render(.1);
+        if(stLights.some((l,i)=>!l.position.equals(lit[i])))throw Error('lamps followed the cab');
+        setEnv('rain');render(0);
+        if(exterior.specular.lineWet.value!==1||exterior.specular.lineBeam.value.r!==0)
+          throw Error('wet surfaces under direct sunlight');
         Object.assign(S,{pos:310,v:10,t:32,next:1,eff:2});
         const first=TRAIN;
         for(const t of TRAINS[ROUTE.key]){

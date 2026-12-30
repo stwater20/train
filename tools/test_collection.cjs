@@ -29,6 +29,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     assert.equal(await el('#pair b').first().innerText(),'TEMU2000');
     await el('#sharePage').tap();
     assert.equal(await page.evaluate(()=>location.href===window.sent),true);
+    const presets=el('.spotting a');
+    assert.equal(await presets.count(),3);
+    for(const link of await presets.all()){
+      const expected=(await link.getAttribute('href')).split('-').slice(1);
+      await link.tap();
+      await page.waitForFunction(keys=>[...document.querySelectorAll('#compare select')].every((s,i)=>s.value===keys[i]),expected);
+    }
     await go('/trains/#compare-taroko-puyuma');
     assert.deepEqual(await el('#pair b').allInnerTexts(),['TEMU1000','TEMU2000']);
     await el('#compare').scrollIntoViewIfNeeded();
@@ -68,6 +75,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     await el('a[href="#year-1991"]').first().tap();
     await el('#year-1991 details summary').tap();assert.ok(await el('#year-1991 details a').first().isVisible());
     await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+    await el('#year-1991 a[href="#map-2020"]').tap();
+    await page.waitForFunction(()=>document.getElementById('era').value==='6');
+    assert.equal(await el('#year-1980 a[href*="northChongde"],#year-2014 a[href*="extended=1"],#year-2020 a[href*="trip=south"]').count(),3);
     await go('/museum/#year-1979');await snap('historical-dark');
     assert.deepEqual(errors,[]);
     console.log('12 verified vehicle pages, shareable comparison, museum timeline, maps, 5 viewport sizes OK');

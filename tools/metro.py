@@ -9,10 +9,11 @@ from metro_data import STATIONS, LINES, NOTES, WALK
 from metro_spots import SPOTS
 from metro_discover import Discover, HUB
 from metro_fares import build_fares, ORDER as FARE_STOPS, DATA as TRTC
+from route_choices import SHEET, metro_choices
 from metro_map import scripts as map_scripts, timing
 
 VERSION = '2026122904'
-SCENE_VERSION = '2026123168'
+SCENE_VERSION = '2026123172'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator', 'ja':'台北・新北・基隆・桃園のMRT路線案内'}
 BY_NAME = {n:[] for n in NOTES}
 for key, line in LINES.items():
@@ -211,7 +212,7 @@ def line_list():
 
 
 def hub():
-    return f'''{atlas()}
+    return f'''{atlas()}{metro_choices()}
       <section class="wrap" id="lines"><div class="headrow"><h2>{icon('route')}路線一覽</h2></div>{line_list()}
       <aside class="note">{icon('info')}<span>基隆捷運第一階段尚未通車，僅提供規劃資料與模擬試駕。實際班次、票價與營運異動請查閱各營運單位公告。</span></aside></section>
       <section class="wrap" id="discover"><div class="headrow"><h2>搭捷運出遊</h2></div>
@@ -408,6 +409,8 @@ def build_metro(root, site, src):
         extra = ['metro-time'] if 'id="planner"' in body or 'id="origins"' in body else []
         extra += ['metro-map'] if 'id="map"' in body else []
         early = ''.join(f'<script defer src="/js/{name}.js?v={VERSION}"></script>' for name in extra)
+        if path == '/metro/':
+            early += SHEET
         if 'id="planner"' in body:
             early += f'<link rel="stylesheet" href="/css/route-shelf.css?v={VERSION}"><script defer src="/js/route-shelf.js?v={VERSION}"></script>'
         late = '<link rel="stylesheet" href="/css/metro-atlas.css?v=2026123001"><script defer src="/js/metro-atlas.js?v=2026123001"></script>' if 'id="map"' in body else ''
@@ -440,7 +443,7 @@ def build_metro(root, site, src):
 ''')
 
     page('/metro/','台北捷運路線圖、票價與乘車時間｜新北捷運、桃園機捷',
-         '點一個車站就知道怎麼搭、多少錢、約幾分鐘、末班車幾點。台北捷運、環狀線、淡海與安坑輕軌、三鶯線與桃園機捷都在同一張路線圖，每一段還能自己開 3D 模擬列車。',
+         '查台北捷運票價、乘車時間與末班車。從台北車站到桃園機場第一、第二航廈，或到新北投、淡水漁人碼頭，找轉乘站與乘車方向。機捷和輕軌提供路線站序。',
          hub(),[],{'@type':'CollectionPage','name':'捷運路線圖與票價','mainEntity':{'@type':'ItemList','itemListElement':[
              {'@type':'ListItem','position':i+1,'name':line['name'],'url':f'{site}/metro/{key}/'} for i,(key,line) in enumerate(LINES.items())]}})
     for key,line in LINES.items():

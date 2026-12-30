@@ -55,10 +55,10 @@ class Rail:
           '/live/route/':('Taiwan train routes, fares and timetables','Compare TRA and THSR direct trains, fares, first and last departures, travel times and actual boarding stations across Taiwan.','台湾鉄道の経路・運賃・時刻表','出発地から台鉄と台湾高鉄の直通列車を比較。運賃と所要時間、始発・最終、実際の乗車駅を確認できます。'),
           '/live/bus/':('Taiwan bus tracker and route search','Find recent bus positions by city and route and open the live transport map.','台湾のバス現在地・路線検索','台湾の市や県と路線名からバスの位置情報と進行方向を検索して地図で確認できます。'),
           '/live/freeway/':('Taiwan freeway traffic and speeds','View traffic conditions by freeway and direction, with speeds, time stamps and the traffic map.','台湾の高速道路・交通状況','台湾の国道を路線・方向別に確認。走行速度や更新時刻を地図と合わせて表示します。'),
-          '/delays/':('Taiwan Railway delay rankings – live TRA trains','See current TRA delays by train number or stop, compare scheduled and expected arrival times, and save regular trains on this device.','台鉄の遅延ランキング・リアルタイム運行情報','台湾鉄道の遅れを列車番号や停車駅から確認。定刻と到着予想時刻を比較し、よく乗る列車を端末に保存できます。'),
-          '/status/':('Taiwan rail alerts and service status','Check TRA, THSR and Taipei Metro alerts, train data availability, service checks and incident history.','台湾の鉄道運行情報とサービス稼働状況','台鉄・高鉄・台北MRTの運行情報、データの更新状況、過去の障害とサイトの稼働状況を確認。'),
-          '/trains/':('Taiwan train guide – TRA, THSR and MRT','Identify trains by photos and compare formations, top speeds and design details across Taiwan’s railways.','台湾の車両図鑑・台鉄、高鉄、MRT','台湾を走る鉄道車両の写真を見ながら、編成・速度・外観の特徴を比較できます。'),
-          '/museum/':('Taiwan railway history museum','Explore the railways of Taiwan through an illustrated timeline and maps showing how the network grew.','台湾鉄道歴史館','台湾の鉄道が島を一周するまでの歩みを、年表と時代別の路線図でたどります。'),
+          '/delays/':('TRA delays and upcoming trains by station in Taiwan','Choose a station to see reported TRA trains in arrival order, including on-time services. Search by train number, check delays and compare expected times.','台鉄の遅延ランキング・駅別の到着予定と列車の遅れ','台湾鉄道の遅れを列車番号や停車駅から確認。定刻と到着予想時刻を比較し、よく乗る列車を端末に保存できます。'),
+          '/status/':('Taiwan rail alerts and service status','Check TRA, THSR and Taipei Metro notices. Learn how service alerts differ from individual delays and missing reports, then check the data timeline.','台湾の鉄道運行情報とサービス稼働状況','台鉄・高鉄・台北MRTの運行情報を確認。路線の運転見合わせ、個別列車の遅れ、データ配信の中断の違いを解説します。'),
+          '/trains/':('Taiwan train guide – TRA, 700T, N700ST and Taipei Metro','Tell Puyuma from Taroko, compare two generations of high-speed trains and see how TRA express trains are powered.','台湾の車両図鑑・台鉄、高鉄、MRT','普悠瑪号と太魯閣号の見分け方、自強号の動力方式、台湾高鉄700TとN700STの先頭形状を比較できます。'),
+          '/museum/':('Taiwan railway history museum','Trace Taiwan’s rail loop from 1887 to electrification in 2020. Compare maps and drive the North Link and South Link lines in the simulator.','台湾鉄道歴史館','1887年の着工から2020年の環島電化まで、時代別の路線図で台湾の鉄道史をたどり、北廻線と南廻線の運転を体験できます。'),
           '/dispatch/':('Night Dispatch – a railway rhythm game','Dispatch trains across six railway challenges in a harbour, city, forest and snowy mountains. Time your switches to the music.','夜間指令室・鉄道リズムゲーム','港、街、森、雪原の6ステージで列車を正しい駅へ。リズムに合わせてポイントを切り替えよう。'),
           '/thanks/':('A salute to my friend Tsai Tsung-lin','An illustrated letter of thanks to my friend from Zuoying, who helped shape the simulator and dreams of becoming a conductor in Japan.','友人の蔡宗霖へ、感謝を込めて','左営で出会い、運転シミュレーターにたくさんの助言をくれた友人へ。日本で車掌を目指す彼に贈るイラスト付きの手紙。')}
 
@@ -87,7 +87,9 @@ class Rail:
                 title,desc,h1,article=index_content(self.lines,self.st,self.lang)
             elif path=='/live/route/':
                 h1=self.l('Train routes','乗車経路')
-                article=f'<p>{desc}</p>'+links_block(self.lang)+''.join(f'<h3>{self.l("From "+self.cities[k],self.cities[k]+"発")}</h3>'+p for k,p in self.index.items())
+                from route_choices import route_picker, rail_choices
+                article=f'<p>{desc}</p>'+route_picker(self.od,self.lang,self.cities)+rail_choices(self.od,self.lang)+links_block(self.lang)
+                article+=''.join(f'<h3>{self.l("From "+self.cities[k],self.cities[k]+"発")}</h3><div data-od-city="{k}">{p}</div>' for k,p in self.index.items())
             else:
                 assert path=='/live/'
                 h1=self.l('Taiwan live trains','台湾の列車マップ')

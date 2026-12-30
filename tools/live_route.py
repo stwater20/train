@@ -306,23 +306,24 @@ def route_page(root, site, brand, od, stations, key):
 
 def route_index(root, site, brand, od):
     from live_line import links_block   # 避免循環匯入
+    from route_choices import route_picker, rail_choices
     path = '/live/route/'
     groups = {}
     for k in od['pairs']:
         groups.setdefault(k.split('-')[0], []).append(k)
     blocks = ''.join(
-        f'<h3>從{escape(od["nodes"][a]["name"])}出發</h3><p class="stlinks">'
+        f'<h3>從{escape(od["nodes"][a]["name"])}出發</h3><p class="stlinks" data-od-city="{a}">'
         + ''.join(f'<a href="{rt_path(k)}">{escape(od["nodes"][k.split("-")[1]]["name"])}</a>' for k in groups[a]) + '</p>'
         for a in od['nodes'] if a in groups)
-    title = '台灣火車路線一覽｜高鐵、台鐵票價、時刻表與行車時間'
-    desc = (f'{len(od["pairs"])} 條台灣城市之間的火車路線，例如台北到高雄、台中到台南、台北到花蓮：'
-            '每條都整理高鐵、台鐵的票價、最快與一般行車時間、首末班與直達時刻表，並可在地圖上看列車即時位置。')
+    title = '台鐵、高鐵時刻表與票價查詢｜台灣火車路線與行車時間'
+    desc = (f'{len(od["pairs"])} 條台灣火車直達路線，查台北到高雄、台北到台中或台北到花蓮等行程。'
+            '選擇出發地與目的地，比較台鐵、高鐵的票價、實際上下車站、車程、行駛日與首末班。')
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬器', 'item': site + '/'},
             {'@type': 'ListItem', 'position': 2, 'name': '列車即時動態', 'item': site + '/live/'},
             {'@type': 'ListItem', 'position': 3, 'name': '熱門路線', 'item': site + path}]}]}
-    about = (f'<p>{escape(desc)}其他車站可以用地圖的「查路線」查詢。</p>{popular(od, False)}{links_block()}{blocks}'
+    about = (f'<p>{escape(desc)}</p>{route_picker(od)}{rail_choices(od)}{popular(od, False)}{links_block()}{blocks}'
              f'<p><a href="/live/">全台列車即時動態</a> · <a href="/">火車駕駛模擬器</a> · <a href="https://sectools.tw/support" rel="noopener">支持本站</a> · {brand("live")}</p>')
     return render(root, site, brand, path, title, desc, '台灣火車路線一覽', ld, about)
 

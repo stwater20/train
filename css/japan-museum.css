@@ -25,7 +25,7 @@
 /* Keep each stop and its label in a single, generous touch target. */
 .japan-museum #years {
   display: grid;
-  grid-template-columns: repeat(8,minmax(0,1fr));
+  grid-template-columns: repeat(9,minmax(0,1fr));
   padding: 16px 0;
   border-bottom: 1px solid var(--rule);
   scroll-margin-top: 10px;
@@ -180,7 +180,7 @@
 }
 @media(max-width:900px){
   .jm-hero {grid-template-columns:44% 56%}
-  .japan-museum #years {grid-template-columns:repeat(4,1fr);row-gap:4px}
+  .japan-museum #years {grid-template-columns:repeat(3,1fr);row-gap:4px}
   .jm-stop {grid-template-columns:minmax(0,1fr) 43%}
 }
 @media(max-width:740px){

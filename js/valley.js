@@ -11,25 +11,28 @@ function valleyClearance(s){
 }
 function valleyGround(api){
   const {M,S0,S1}=api;
-  const rice=plainRice(M);
+  const rice=R3x.valleyArt?.paddy?.()??plainRice(M);
   // Field boundaries are staggered. Keep irrigation plots out of the
   // city, the two yards, the river islands and the station forecourts.
   const zones=[
     [S0,3870,330,330],[3870,4870,60,28],[4870,6410,83,18],
-    [6410,7880,48,10],[7880,10220,330,330],[10220,11440,22,12],
-    [11440,11860,48,15],[11860,12865,125,48],[12865,14430,33,12],
-    [14430,15168,10,20],[15168,15520,24,64],[15520,16620,21,14],
-    [16620,17610,115,145],[17610,18200,47,113],[18200,19480,11,76],
+    [6410,7880,48,16],[7880,10220,330,330],[10220,11440,22,19],
+    [11440,11860,48,22],[11860,12865,125,48],[12865,14430,33,19],
+    [14430,15168,16,20],[15168,15520,24,64],[15520,16620,21,14],
+    [16620,17610,115,145],[17610,18200,47,113],[18200,19480,18,76],
     [19480,S1,43,110]
   ];
   const ground=R3x.valleyArt?.kit?.surface(`
     vec3 surfaceColor(float d){
       float grass=valueNoise(p.xz*.048)+.24*valueNoise(p.xz*.18);
-      float grain=valueNoise(p.xz*2.7);
-      float verge=1.-smoothstep(7.,12.,abs(road.x));
-      vec3 bank=mix(vec3(.27,.35,.19),vec3(.59,.62,.29),grass*.67+.27*grain);
-      vec3 soil=vec3(.48,.46,.41)*(.62+.43*grain+.21*grass);
-      return mix(soil,bank,max(verge,smoothstep(.41,.82,grass)));
+      float flecks=valueNoise(p.xz*.92);
+      float grain=valueNoise(p.xz*3.5);
+      float verge=1.-smoothstep(7.,14.,abs(road.x));
+      vec3 bank=mix(vec3(.18,.32,.155),vec3(.66,.65,.27),grass*.67+.27*grain);
+      vec3 soil=vec3(.48,.46,.36)*(.62+.43*grain+.21*grass);
+      float cover=max(verge,smoothstep(.24,.72,grass+.12*flecks));
+      vec3 c=mix(soil,bank,cover)*(.71+.25*flecks+.32*grain);
+      return c*(.69+.31*smoothstep(2.6,4.86,abs(road.x)));
     }
   `)||M.grass;
   if(ground!==M.grass)ground.userData.trackUV=true;
@@ -52,6 +55,9 @@ function valleyGround(api){
     }
   }
 }
+function zhixueFoot(s){
+  return 272-226*smooth(10680,12140,s)*(1-smooth(12480,13628,s));
+}
 function valleyLandscape(api){
   yilanStations(api);
   northTrack(api);
@@ -60,8 +66,7 @@ function valleyLandscape(api){
   // The close foothill above Zhixue comes forward from the original
   // 200 m relief grid. Keep the open view down the Mugua riverbed.
   yilanStrip(api,10114,14034,12,s=>{
-    const near=smooth(10680,12140,s)*(1-smooth(12480,13628,s));
-    const x=272-226*near;
+    const x=zhixueFoot(s);
     const crest=(1+.18*Math.sin(s*.012)+.11*Math.sin(s*.031)+.05*Math.cos(s*.063))*
       smooth(10114,10680,s)*(1-smooth(13628,14034,s));
     return [[x,-2],[x+21,8*crest],[x+58,21*crest],[x+105,38*crest],
@@ -324,6 +329,35 @@ function valleyCity(api,lot,garden){
   function crossingOrBridge(s){return Math.abs(s-1486)<27||CROSSINGS.some(c=>Math.abs(s-c)<13);}
 }
 
+// The areca fronds arch away from the crown. The centre rib, paired pinnae
+// and leaf sheaths follow the form shown by the Taipei Botanical Garden.
+// https://tpbg.tfri.gov.tw/PlantContent.php?rid=848
+function valleyFronds({T,tex,batch},fronds){
+  if(!fronds.length)return;
+  const leaf=tex(384,160,(c,w,h)=>{
+    const mid=h/2;
+    for(const d of [-1,1])for(let j=0;j<46;j++){
+      const x=12+7.75*j,t=j/46,len=18+51*Math.sin(Math.PI*t)**.65;
+      const y=mid+d*len*(.84+.19*rnd(x*8+d));
+      const end=Math.min(w,x+23+16*rnd(x*13+d));
+      c.fillStyle=['#8da254','#c1c980','#67854c','#a2bd5e'][Math.floor(rnd(x*4+d)*4)];
+      c.beginPath();c.moveTo(x,mid);
+      c.quadraticCurveTo(x+5,mid+d*len*.63,end,y);
+      c.quadraticCurveTo(x+16,mid+d*len*.36,x+10,mid);c.fill();
+    }
+    c.fillStyle='#b8bd6e';c.beginPath();c.moveTo(0,mid-5);c.lineTo(w,mid);
+    c.lineTo(0,mid+5);c.fill();
+  });
+  const frond=new T.PlaneGeometry(1,1,5,2),pos=frond.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const t=pos.getX(i)+.5,z=pos.getY(i);
+    pos.setXYZ(i,t,1.05*t-1.22*t*t-.27*Math.abs(z),z);
+  }
+  frond.computeVertexNormals();
+  batch(frond,new T.MeshLambertMaterial({map:leaf,side:T.DoubleSide,alphaTest:.3,
+    emissive:0x101707,emissiveMap:leaf}),fronds,460);
+}
+
 function valleyFields(api,{lot,pad,garden,crossing,concrete,last}){
   const {shrub}=api;
   // Keep riparian scrub low below the bridge parapets. The broad island
@@ -369,26 +403,108 @@ function valleyFields(api,{lot,pad,garden,crossing,concrete,last}){
       if(rnd(s)>.36)shrub(s-3,lat,-.13-valleyLift(s),3.37,2.14,s*19);
     }
   }
-  // Irrigation ditches, concrete head walls, planting rows and pump sheds.
-  const stream=api.channelWater;
-  for(const [a,b,x] of [[4330,5028,16],[5118,5837,13],[5910,6315,13],[6425,7740,13],
-    [10310,11252,16],[11385,11875,19],[12960,14455,16],[14498,15098,-13],[18245,19353,-15]]){
-    if(b>last)continue;
-    pad(a,b,x-1.38,x+1.38,-.058,stream);
-    for(const d of [-1,1])for(let s=a+3;s<b;s+=5){
-      if((s-a)%77>11&&(s-a)%77<20||rnd(s+d)>.51)continue;
-      shrub(s,x+d*(2.79+rnd(s)),.002,1.5+rnd(s+d),.4+rnd(2*s+d)*.63,s+d);
+  // The cut edge below the wooded spur at Zhixue has a dense, irregular
+  // lower canopy. Follow the actual mesh across the bend, avoiding the
+  // passing loop and the platform side of the station.
+  for(let s=11270;s<13418;s+=6.8){
+    if(crossing(s,15))continue;
+    const x=zhixueFoot(s),k=31*s;
+    garden(s,x+1+6*rnd(k),8+9*rnd(k+1));
+    if(rnd(k+2)>.2)garden(s+3,x-5-4*rnd(k+3),5+6*rnd(k+4));
+    if(rnd(k+5)>.32)shrub(s,x-9,-.14,4.9,2.7+rnd(k+6),k);
+  }
+  // Short, broken lines of bushes along the station throat and garden
+  // edges. Leave a sightline through the fields to the hill behind them.
+  for(const [a,b,x] of [[12665,12872,29],[12682,12844,-32],[12650,14411,-15]]){
+    for(let s=a;s<b;s+=4.4){
+      if(crossing(s,12))continue;
+      const k=17*s,lat=x+2.4*Math.sin(s*.092);
+      if(rnd(k)>.77)garden(s,lat,4.9+3.8*rnd(k+1));
+      if(rnd(k+2)>.16)shrub(s,lat+1.8*rnd(k+3),-.1,2.8,1.13+1.53*rnd(k+4),k);
     }
-    for(const k of [-1,1])pad(a,b,x+k*1.45-.19,x+k*1.45+.19,.074,concrete);
-    for(let s=a+16;s<b;s+=77){
-      const f=lot(s,x);
-      f(0,0,.11,3.86,3.72,.22,0xaaa596);
-      if(rnd(s)<.31){
-        f(0,2.34,.71,.39,.39,1.7,0xb8b4ac);
-        f(0,2.34,1.53,.94,.53,.21,0x656a62);
+  }
+  const plants=R3x.valleyArt?.kit;
+  if(plants){
+    for(let s=12662;s<12898;s+=2.71){
+      if(crossing(s,11))continue;
+      for(const side of [-1,1]){
+        const k=side*13*s;
+        const edge=side>0?valleyRightRail(s)+7:valleyLeftRail(s)-7;
+        plants.grass(plants.understory,s,edge+side*rnd(k)*2.7,-.08,4.14,.64+rnd(k+21)*.94,k);
       }
     }
   }
+  // Irrigation ditches, concrete head walls, planting rows and pump sheds.
+  // Keep the irrigation water darker than the river. Narrow concrete
+  // channels lose the sky reflection at the lip and in deeper pockets.
+  // https://www.ia.gov.tw/zh-TW/media/StoryContent?a=109&id=477&listid=109&p=4
+  // https://www.iahli.nat.gov.tw/fapi/AttFile?id=28484#page=80
+  const flow=plants?.surface(`
+    vec3 surfaceColor(float d){
+      float eddy=valueNoise(vec2(road.x*3.8,road.y*1.34-time*1.18));
+      float ripple=sin(road.y*5.7+eddy*8.-time*4.1);
+      float sun=smoothstep(.64,.93,eddy+.13*ripple);
+      float edge=smoothstep(.0,.33,1.31-abs(road.x));
+      float shade=smoothstep(.1,.72,valueNoise(vec2(.04,road.y*.16)));
+      vec3 c=mix(vec3(.14,.31,.27),vec3(.45,.64,.64),eddy);
+      c+=vec3(.38,.36,.31)*sun*(1.-smoothstep(32.,95.,d));
+      return c*(.39+.61*edge)*(.57+.43*shade);
+    }
+  `);
+  if(flow)flow.userData.trackUV=true;
+  const lining=plants?.surface(`
+    vec3 surfaceColor(float d){
+      float moss=valueNoise(p.xz*1.3);
+      float patina=valueNoise(p.xz*12.3);
+      vec3 stone=mix(vec3(.42,.41,.35),vec3(.72,.70,.64),moss*.63+patina*.37);
+      float lip=smoothstep(.34,.53,road.x)*(1.-smoothstep(.61,.83,road.x));
+      return mix(stone*vec3(.47,.53,.38),stone,lip)*(.68+.32*smoothstep(.015,.09,abs(road.x-.5)));
+    }
+  `)??concrete;
+  if(lining!==concrete)lining.userData.trackUV=true;
+  for(const [a,b,x] of [[4330,5028,16],[5118,5837,13],[5910,6315,13],[6425,7740,13],
+    [10310,11252,16],[11385,11875,19],[12960,14455,16],[14498,15098,-13],[18245,19353,-15]]){
+    if(b>last)continue;
+    if(flow)yilanStrip(api,a,b,6,()=>[
+      [x-1.38,-.058,0,-1.38],[x+1.38,-.058,0,1.38]
+    ],flow);
+    else pad(a,b,x-1.38,x+1.38,-.058,api.channelWater);
+    for(const d of [-1,1])for(let s=a+3;s<b;s+=3.4){
+      if((s-a)%77>11&&(s-a)%77<23||crossing(s,10))continue;
+      const k=s*41+d,lat=x+d*(2.72+.31*rnd(k));
+      if(rnd(k+1)>.68)shrub(s,lat,-.045,1.16+.25*rnd(k+2),.68+rnd(k+3)*.68,k);
+      if(plants)plants.grass(plants.understory,s,lat,-.08,4.23,.69+rnd(k+4)*.65,k);
+    }
+    for(const k of [-1,1])yilanStrip(api,a,b,6,()=>[
+      [x+k*1.27,-.12,0,0],[x+k*1.27,.13,0,.42],[x+k*1.61,.13,0,.65],[x+k*1.66,-.12,0,1]
+    ],lining);
+    for(let s=a+16;s<b;s+=77){
+      if(crossing(s,12)||s+4>b)continue;
+      const f=lot(s,x);
+      f(0,0,.11,3.86,3.72,.22,0xaaa596);
+      for(const d of [-1,1]){
+        f(d*1.85,0,.23,.12,3.65,.08,0xd3ccbb);
+        f(0,d*1.58,-.08,4.04,.48,.43,0x717364);
+      }
+      if((s-a-16)%308===0||rnd(s)<.12){
+        const steel=0x50655d;
+        // Screw lift beside a crossing slab. Leave the slab clear for access.
+        for(const d of [-1,1]){
+          f(2.86,d*1.47,.53,.63,.54,1.3,0x918f7f);
+          f(2.86,d*1.47,1.22,.74,.62,.17,0xbdbcb0);
+          f(2.86,d*1.21,.86,.19,.12,1.96,steel);
+          f.bar([2.83,1.19*d,1.41],[2.83,.68*d,1.85],.074,steel);
+        }
+        f(2.86,0,1.86,.24,2.71,.15,steel);
+        f(2.86,0,1.29,.075,.075,2.17,0x8a8778);
+        f(2.86,0,.11,.18,2.44,.36,0x486a64);
+        f(2.86,0,1.99,.31,.42,.17,0x716655);
+        f(2.86,0,2.11,.12,.72,.07,0xd6a141);
+        f(2.86,.32,2.25,.08,.08,.32,0x554a38);
+      }
+    }
+  }
+  const fronds=[];
   for(const [s,x] of [[4757,49],[5210,39],[5705,52],[6722,36],[7260,44],[7640,33],
     [10474,46],[11120,31],[11780,61],[13071,52],[13681,30],[14124,56],[14906,-57],[18972,-35]]){
     if(s>last)continue;
@@ -400,16 +516,31 @@ function valleyFields(api,{lot,pad,garden,crossing,concrete,last}){
       f(2.4*d,-3.97,1.78,3.75,.14,3.45,0x585443);
       f(2.4*d,-4.1,3.05,2.69,.18,.8,0x778e90);
     }
+    // Seam cap, shaded roller doors and the narrow strip of ventilators.
+    f(0,0,4.94,11.69,.32,.17,0x787c73);
+    f(0,-4.29,3.87,11.63,.17,.19,0x747469);
+    f(0,-3.99,.28,10,.24,.53,0x7d7b69);
+    for(const d of [-1,1]){
+      f(4.78*d,-4.08,1.98,.13,.14,3.87,0xb8b9a9);
+      f(2.4*d,-4.14,3.1,.16,.16,.71,0x474d49);
+      for(let j=0;j<7;j++)f(2.4*d,-4.06,.61+.29*j,3.71,.09,.046,0x827c6c);
+      f(d*5.06,0,2.45,.13,3.88,1.18,0x39434a);
+      f(d*5.19,0,1.78,.41,4,.14,0xaead99);
+      for(const j of [-1,0,1])f(d*5.16,1.02*j,2.47,.11,.12,1.17,0x858c84);
+    }
     for(let j=0;j<6;j++){
       const h=7+5*rnd(s+j);
-      f(12+j*2.2,3,h/2,.27,.32,h,0x948268,'taper');
-      for(let p=0;p<6;p++){
-        const t=p*Math.PI/3;
-        f(12+j*2.2+Math.cos(t)*1.03,3+Math.sin(t)*1.03,h,3.13,.66,.52,
-          p%2?0x486c39:0x698437,'crown',0,.17,-Math.sign(x)*t);
+      const at=s+12+j*2.2,lat=x+Math.sign(x)*3,trunk=lot(at,lat);
+      trunk(0,0,h/2-.13,.21,.22,h+.28,0x887d67,'taper');
+      trunk(0,0,h-.57,.19,.18,1.32,0x7c883d,'round');
+      for(let p=0;p<9;p++){
+        const t=p*2.4+rnd(s+j)*6.28;
+        fronds.push({s:at,lat,h,ry:t,az:-.52+.16*p,
+          sx:2.17+.52*rnd(s+j*37+p),sy:1.94,sz:1.15,c:p<4?0x9ca55d:0xc8d792});
       }
     }
   }
+  valleyFronds(api,fronds);
   for(const s of [4110,4930,5380,5670,6164,6500,6960,7500,10440,10900,11550,12460,13206,13846,14320,14715,18553,19220]){
     if(s>last)continue;
     const sign=s>14500?-1:1;

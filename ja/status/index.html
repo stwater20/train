@@ -2,19 +2,19 @@
 <html lang="ja"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>台湾の鉄道運行情報とサービス稼働状況</title>
-<meta name="description" content="台鉄・高鉄・台北MRTの運行情報、データの更新状況、過去の障害とサイトの稼働状況を確認。">
+<meta name="description" content="台鉄・高鉄・台北MRTの運行情報を確認。路線の運転見合わせ、個別列車の遅れ、データ配信の中断の違いを解説します。">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#f8f8f5">
 <link rel="canonical" href="https://train.sectools.tw/ja/status/"><link rel="icon" href="/icons/icon.svg">
-<meta property="og:title" content="台湾の鉄道運行情報とサービス稼働状況"><meta property="og:description" content="台鉄・高鉄・台北MRTの運行情報、データの更新状況、過去の障害とサイトの稼働状況を確認。">
+<meta property="og:title" content="台湾の鉄道運行情報とサービス稼働状況"><meta property="og:description" content="台鉄・高鉄・台北MRTの運行情報を確認。路線の運転見合わせ、個別列車の遅れ、データ配信の中断の違いを解説します。">
 <meta property="og:url" content="https://train.sectools.tw/ja/status/"><meta property="og:site_name" content="台湾鉄道">
 <meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
 <meta property="og:image" content="https://train.sectools.tw/og/live.jpg"><meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"台湾の鉄道運行情報とサービス稼働状況","url":"https://train.sectools.tw/ja/status/","description":"台鉄・高鉄・台北MRTの運行情報、データの更新状況、過去の障害とサイトの稼働状況を確認。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"台湾鉄道","url":"https://train.sectools.tw/ja/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"台湾鉄道","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"台湾の鉄道運行情報とサービス稼働状況","item":"https://train.sectools.tw/ja/status/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"台湾の鉄道運行情報とサービス稼働状況","url":"https://train.sectools.tw/ja/status/","description":"台鉄・高鉄・台北MRTの運行情報を確認。路線の運転見合わせ、個別列車の遅れ、データ配信の中断の違いを解説します。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"台湾鉄道","url":"https://train.sectools.tw/ja/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"台湾鉄道","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"台湾の鉄道運行情報とサービス稼働状況","item":"https://train.sectools.tw/ja/status/"}]}]}</script>
 <link rel="stylesheet" href="/css/rail-share.css?v=2026122905">
 <link rel="stylesheet" href="/css/rail-pages.css?v=2026122905">
 <link rel="stylesheet" href="/css/rail-status.css?v=2026122905">
-<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/status/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/status/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/status/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/status/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/ja/rail-labels.js?v=aececeb160"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
+<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/status/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/status/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/status/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/status/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/ja/rail-labels.js?v=391ca68b0c"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
 <script defer src="/js/rail-share.js?v=2026122905"></script>
 <script defer src="/js/rail-status.js?v=2026122905"></script>
 </head><body class="rail-status">
@@ -45,7 +45,17 @@
       <p class="helper">台湾の日付を選んで運行情報、台鉄の遅延、稼働状況を確認できます。</p>
       <div id="timeline" class="box"></div>
     </section>
-    <section class="method"><details><summary>表示の見方</summary>
+    <section class="method" id="answers"><h2>今日は予定どおり乗れますか？</h2>
+      <details><summary>運行情報に異常がないのに列車が遅れるのはなぜ？</summary>
+        <p>路線の運行情報と個々の列車の遅れは別々に更新されます。きっぷの列車番号で検索し、最後に報告された位置と時刻を確認しましょう。</p>
+        <p><a href="/ja/delays/">列車番号で台鉄の遅れを検索</a></p></details>
+      <details><summary>遅延データの中断は運休という意味ですか？</summary>
+        <p>当サイトが最新情報を受信できていない状態です。運休か定刻運転かは判断できません。運行情報と更新時刻を比べ、サイトや時刻表の障害時は事業者の発表や駅の表示を確認してください。</p>
+        <p><a href="#services">各データの最終確認時刻を見る</a></p></details>
+      <details><summary>高鉄の地図では到着しているのにホームに列車がいないのはなぜ？</summary>
+        <p>当サイトの高鉄の位置は時刻表による推定です。運行情報も路線全体が対象で、個々の列車の到着は確認できません。乗り換え時間が短いときは駅の表示と放送をご確認ください。</p>
+        <p><a href="/ja/live/thsr/">高鉄の時刻表を確認</a></p></details>
+      <details><summary>表示の見方</summary>
       <p>運行情報は交通部の <a href="https://tdx.transportdata.tw/">TDX</a> から取得しています。平常運転でも個々の列車に遅れが出る場合があります。MRTは駅・方面別のため同一列車を複数回集計することがあります。</p>
       <p>ホーム、地図、路線データは30分ごとに確認。検索時の記録を10〜30分ごとに最長90日保存します。成功率は記録がある時間帯だけを集計し、灰色はデータ不足です。</p>
       <p>更新は保存済みの集計を表示します。各項目を開くと個別に確認できます。時刻は台湾時間です。出発前に公式情報をご確認ください。</p></details>

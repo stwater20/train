@@ -156,6 +156,9 @@ async function run(){
       assert.ok(clip.height>=190);
       const badge=await page.locator('.line-code').boundingBox();
       assert.ok(badge.y>=clip.y+clip.height-5,'Route label covers artwork on '+line);
+      // The valley canvas matches the device density on ResizeObserver's
+      // next frame. Sample the paused *mobile* canvas after it has settled.
+      await canvas.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const still=await pixels();
       await weather.click();
       const options=page.locator('#lobbyPanel [data-env] canvas');
@@ -168,7 +171,7 @@ async function run(){
       await locked.click();
       assert.equal(await locked.getAttribute('aria-expanded'),'true');
       assert(await page.locator('.lock-details:visible progress').isVisible());
-      assert.equal(await pixels(),still,'Preview changed the live artwork');
+      assert.ok(await pixels()===still,line+' preview changed the live artwork');
       await select(line==='alishan'?'mist':'night');
       await changed(still,true);
       await changed(await pixels(),false);

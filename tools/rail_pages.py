@@ -5,7 +5,7 @@ from live_page import timetable_attr
 import json
 
 REV = '2026122905'
-COLLECTION_REV = '2026122905'
+COLLECTION_REV = '2026123176'
 SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg>'
 
 def countries(section,lang='zh',jp=False):
@@ -21,7 +21,7 @@ def countries(section,lang='zh',jp=False):
 def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.jpg',schema=None):
     collection = kind in ('rail-fleet','rail-museum')
     style_rev = COLLECTION_REV if collection else REV
-    page_rev = "2026122911" if kind == "rail-fleet" else style_rev
+    page_rev = "2026123172" if kind == "rail-fleet" else style_rev
     regions = countries(path.split('/')[1]) if collection else ''
     extras = '<a href="/delays/">誤點榜</a><a href="/status/">營運狀態</a>' if collection else ''
     url=site+path
@@ -39,7 +39,8 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
         current=' aria-current="page"' if path.startswith('/'+slug+'/') else ''
         secondary=' class="other-section"' if collection and slug not in ('trains','museum') else ''
         nav+=f'<a href="/{slug}/"{secondary}{current}>{name}</a>'
-    script_rev='2026123081' if kind=='rail-delays' else REV
+    script_rev='2026123175' if kind=='rail-delays' else REV
+    if kind=='rail-delays': page_rev=script_rev
     data_js=f'<script defer src="/js/rail-data.js?v={script_rev}"></script>' if kind=='rail-delays' else ''
     html=f'''<!doctype html>
 <html lang="zh-Hant"{timetable_attr(root) if kind=='rail-delays' else ''}><head>
@@ -97,13 +98,23 @@ def status(root,site,brand):
       <p class="helper">按台灣日期查看當天的公告、臺鐵誤點與服務檢查。</p>
       <div id="timeline" class="box"></div>
     </section>
-    <section class="method"><details><summary>資料如何判讀？</summary>
+    <section class="method" id="answers"><h2>今天能照原訂時間搭車嗎？</h2>
+      <details><summary>沒有營運異常公告，為什麼我的車仍然晚到？</summary>
+        <p>公告說明路線受影響的情形，晚點分鐘來自個別車次回報。兩者的更新時間也可能不同。先看車票上的車次，再查這班車最後回報的位置與時間。</p>
+        <p><a href="/delays/">按車次查台鐵誤點</a></p></details>
+      <details><summary>誤點回報中斷，代表火車停駛嗎？</summary>
+        <p>回報中斷只表示本站暫時收不到最新資料，無法據此判斷停駛或準點。先比對營運公告與資料時間。若只有網站或時刻表異常，請直接查營運單位的公告和現場看板。</p>
+        <p><a href="#services">查看各來源最後檢查時間</a></p></details>
+      <details><summary>高鐵地圖上的車已經到了，為什麼月台還沒有車？</summary>
+        <p>本站用時刻表推算高鐵位置，看板顯示全線公告，兩者都無法確認單一列車已進站。轉乘時間很短時，請以高鐵站的到站資訊與廣播為準。</p>
+        <p><a href="/live/thsr/">查高鐵表訂班次</a></p></details>
+      <details><summary>資料如何判讀？</summary>
       <p>營運狀況來自交通部 <a href="https://tdx.transportdata.tw/">TDX</a> 通阻公告。營運正常時，個別列車仍可能誤點。北捷看板筆數為各站及方向的到站預報，同一列車可能有多筆。</p>
       <p>網站每半小時檢查首頁、地圖和鐵道路網能否讀取。查車時，系統每 10 至 30 分鐘保留一筆各來源的查詢結果，最多保留 90 天。成功比率只計算有樣本的時段。灰色表示沒有足夠資料。</p>
       <p>重新整理只讀取已收集的摘要。展開項目後可單獨查詢該來源。時間為台灣時間，出發前請留意車站廣播與官方資訊。</p></details>
       <p>官方資訊　<a href="https://www.railway.gov.tw/">臺鐵</a>　<a href="https://www.thsrc.com.tw/">高鐵</a>　<a href="https://www.metro.taipei/">台北捷運</a></p>
     </section>'''
-    return page(root,site,brand,'/status/','營運與服務狀態','台鐵誤點、高鐵與北捷營運狀態｜台灣鐵道服務看板',
+    return page(root,site,brand,'/status/','營運與服務狀態','台鐵停駛與誤點怎麼查？高鐵、台北捷運營運公告與資料狀態',
        '查看臺鐵誤點車次、台灣高鐵及台北捷運的營運公告，分辨行車異常與即時資料延遲。另可查閱網站、列車地圖和時刻表的服務檢查歷史。',body,'rail-status')
 
 def delays(root,site,brand):
@@ -134,6 +145,7 @@ def delays(root,site,brand):
           <button data-min="saved" aria-pressed="false">收藏</button>
         </div>
       </div>
+      <div class="arrival-stops" id="arrivalStops" hidden data-original></div>
       <div class="board-head"><h2 id="resultCount" aria-live="polite">誤點車次</h2><a href="/live/#delays">在地圖看榜單</a></div>
       <p id="boardEmpty" class="empty" role="status">等待最新回報…</p>
       <ol id="delayList" aria-label="車次排名"></ol>
@@ -142,11 +154,14 @@ def delays(root,site,brand):
     <p id="saveNote" role="status"></p>
     <section class="explain"><h2>火車誤點幾分鐘？</h2>
       <p>輸入車次可以查詢準點與晚點的列車。輸入站名，像「台北」或「花蓮」，可以找出停靠這一站的誤點車次，並對照表訂和預估時間。按車次會開啟<a href="/live/">列車即時動態地圖</a>。收藏只存在這台裝置的瀏覽器。</p>
+      <h3>在車站等車，哪班會先到？</h3>
+      <p>從「查到站時間」選車站，會依預估到站時間排序，正在停靠的列車排在前面，已離站的略過。起站顯示發車時間。選「含準點」可一起看有回報的準點車次，這份清單不含尚未回報的班次。</p>
+      <p>假設第一班表訂 10:05 抵達，回報晚 12 分，預估 10:17 到。第二班表訂 10:10，晚 2 分，預估 10:12 到。第二班反而可能先進站。轉乘前記得確認目的地、停靠站與票種。</p>
       <h3>名次和抵達時間怎麼看？</h3>
       <p>依臺鐵最新回報的誤點分鐘排序，時間相同就並列。名次為全台排名，篩選後保留原名次。資料超過 5 分鐘、沒有回報分鐘的車次不列入。高鐵與捷運請見<a href="/status/">營運狀態</a>。</p>
       <p>預估時間以今日時刻表加上目前誤點分鐘計算，沿途可能追回時間或繼續延誤。到站後請以現場看板與廣播為準。資料來自<a href="https://data.gov.tw/dataset/161161">交通部 TDX 臺鐵列車即時位置動態</a>。</p>
       <p><a href="/live/route/">查下一班車和票價</a>　<a href="/live/#refund">誤點退費說明</a>　<a href="/status/#services">資料更新狀態</a></p>
     </section>
     <script type="application/json" id="stationNames">'''+names+'''</script>'''
-    return page(root,site,brand,'/delays/','誤點排行榜','台鐵誤點排行榜｜即時查詢火車誤點、停靠站與預計到站時間',
-      '台鐵今天哪班車誤點最久？依車次、車種或停靠站查詢即時誤點排行，對照表訂和預估到站時間，收藏常搭的自強號、區間車，從榜單直接追蹤列車。',body,'rail-delays')
+    return page(root,site,brand,'/delays/','誤點排行榜','台鐵誤點排行榜｜查火車即時誤點、車站待到班次與預估到站時間',
+      '台鐵今天哪班車誤點最久？選車站看即將到站的自強號與區間車，或輸入車次查火車即時動態。比較表訂與預估到站時間、收藏班次並追蹤列車。',body,'rail-delays')

@@ -143,14 +143,43 @@ class Library:
           <strong>{esc(name)}</strong>{esc(item['spot'][self.i])}</span></a>
           <figcaption>{self.credit(key)}</figcaption></figure>'''
 
+    def spotting(self):
+        tr=self.tr
+        pairs=[
+            ('kk1000','kk2100','haneda',1998,
+             tr('京急空港線，從車門認車','Keikyu · Count the doors','京急空港線でドアを数える'),
+             tr('站在月台看一節車廂。京急新 1000 形每側有三扇客門，2100 形只有兩扇，門間是一整排車窗。',
+                'Count the doors on one side of a single car. A Keikyu New 1000 has three. A 2100 has two, with a long row of windows between them.',
+                'ホームから1両の片側を見ると、新1000形は3扉、2100形は2扉。2100形はドアの間に窓がずらりと並びます。'),
+             tr('比較兩款京急列車','Compare both trains','2形式を比較'),
+             tr('羽田的站名變遷','Haneda station names','羽田の駅名の変遷'),
+             tr('試駕京急空港線','Drive to Haneda','京急空港線を運転')),
+            ('e235','e233chuo','yamanote',1925,
+             tr('JR 東京站，找出山手線','JR Tokyo · Spot the Yamanote Line','東京駅で山手線を探す'),
+             tr('山手線 E235 系整扇車門都是黃綠色。看看中央線快速 E233 系，橘色帶沿著車身橫向延伸。',
+                'Look for the lime-green doors of a Yamanote E235. On a Chūō Rapid E233, an orange stripe runs the length of the car.',
+                '山手線のE235系はドア全体が黄緑色。中央線快速のE233系は、車体の側面をオレンジ色の帯が横に走ります。'),
+             tr('比較 E235 和 E233','Compare E235 and E233','E235系とE233系を比較'),
+             tr('山手線如何成環','How the loop closed','山手線が輪になるまで'),
+             tr('試駕山手線','Drive the Yamanote Line','山手線を運転')),
+        ]
+        cards=[]
+        for first,second,line,year,heading,text,compare,history,drive in pairs:
+            a,b=self.articles[first]['id'],self.articles[second]['id']
+            cards.append(f'''<details class="spotting-{line}"><summary>{heading}</summary>
+                <p>{text}</p><div><a href="#compare-{a}-{b}">{compare}</a>
+                <a href="{self.url(MUSEUM)}#year-{year}">{history}</a>
+                <a href="{self.url('/'+line+'/')}">{drive}</a></div></details>''')
+        return '<div class="spotting">'+''.join(cards)+'</div>'
+
     def directory(self):
         num=len(self.stock)
         count=sum(k in self.photos for k in self.stock)
         tr=self.tr
         title=tr('日本列車圖鑑｜新幹線、JR、私鐵、地下鐵與國鐵車型查詢','Japanese train guide – Shinkansen, JR, private rail & subways','日本の車両図鑑｜新幹線・JR・私鉄・地下鉄・国鉄の形式検索')
-        desc=tr(f'查詢日本鐵路 {num:,} 筆車型與系列。從新幹線、山手線、京急、江之電到國鐵蒸汽機車，按車名和車種找實車照片、製造年、軌距與營運速度，並排比較。',
-                f'Browse {num:,} Japanese train records from steam to Shinkansen. Search classes, compare technical data and photographs, or drive selected trains.',
-                f'日本の鉄道車両を{num:,}件収録。新幹線、JR、私鉄、地下鉄、国鉄の形式や愛称を検索し、製造年や軌間、最高運転速度を比較できます。')
+        desc=tr(f'查詢日本鐵路 {num:,} 筆車型與系列。從新幹線、山手線 E235 系、京急新 1000 形、江之電到國鐵蒸汽機車，按車名和車種找實車照片、製造年、軌距與營運速度，並排比較。',
+                f'Browse {num:,} Japanese train records from steam to Shinkansen. Compare the Keikyu New 1000 and 2100, or drive a Yamanote E235.',
+                f'日本の鉄道車両を{num:,}件収録。山手線E235系や京急新1000形などを形式や愛称で検索し、製造年や軌間、最高運転速度を比較できます。')
         caption=self.articles['1694384']['name'][self.i]
         categories=''.join(f'<a href="{self.url(INDEX+g+"/")}">{label}<small>{len(self.groups[g])}</small></a>' for g,label in self.titles.items())
         story=tr('從蒸汽機車到磁浮列車，查照片、比規格，找出你在日本搭過的那班車。','Find a train by name and compare designs from the steam era to maglev.','蒸気機関車からリニアまで。形式や愛称で探し、時代を超えて車両の違いを見比べます。')
@@ -162,7 +191,7 @@ class Library:
           </div>
           <figure><a href="{self.url(feature_path("1694384"))}">{self.icon('1694384',caption,False)}<strong>{caption}</strong></a>
           <figcaption>{self.credit('1694384')}</figcaption></figure></header>
-          {self.form()}<div id="browse"><section id="features"><header><h2>{tr('精選車型','Featured trains','車両特集')}</h2><a href="#shelves">{tr('全部分類','Collections','分類一覧')}</a></header>
+          {self.form()}<div id="browse">{self.spotting()}<section id="features"><header><h2>{tr('精選車型','Featured trains','車両特集')}</h2><a href="#shelves">{tr('全部分類','Collections','分類一覧')}</a></header>
           <div class="portraits">{''.join(map(self.card,self.profile_order[:6]))}</div></section>
           <section id="shelves"><h2>{tr('依鐵道公司與車種瀏覽','Browse by railway and type','鉄道会社・車種から探す')}</h2><div class="stacks">{categories}</div></section>
           <section><h2>{tr('更多列車故事','More train stories','もっと詳しく')}</h2><div class="portraits">{''.join(map(self.card,self.profile_order[6:]))}</div></section></div>'''
@@ -256,7 +285,7 @@ class Library:
         if museum:
             title,desc,h,body=japan_museum.render(self.lang)
             image='/art/enoden.webp'
-            items=[]
+            items=[(f'{year} {tr(*label)}',MUSEUM+'#year-'+str(year)) for year,label,*_ in japan_museum.STOPS]
         elif hub: title,desc,h,body,image,items=self.directory()
         elif article: title,desc,h,body,image,items=self.feature(key.removeprefix('class-'))
         else: title,desc,h,body,image,items=self.section(key)

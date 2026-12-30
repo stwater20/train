@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>運転台のしくみ｜列車運転シミュレーター | SecTools.tw</title>
+<title>運転台図解｜マスコン・ATP・ブレーキと停止練習｜列車運転シミュレーター | SecTools.tw</title>
 <meta name="description" content="全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。"><meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://train.sectools.tw/ja/cab/"><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/cab/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/cab/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/cab/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/cab/">
-<meta property="og:url" content="https://train.sectools.tw/ja/cab/"><meta property="og:title" content="運転台のしくみ"><meta property="og:description" content="全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。">
+<meta property="og:url" content="https://train.sectools.tw/ja/cab/"><meta property="og:title" content="運転台図解｜マスコン・ATP・ブレーキと停止練習"><meta property="og:description" content="全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。">
 <meta property="og:image" content="https://train.sectools.tw/art/cab-guide.webp"><meta property="og:type" content="article"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v=2026122905"><link rel="stylesheet" href="/css/cab-guide.css?v=2026122905"><script defer src="/js/rail-guides.js?v=2026122905"></script>
-<script defer src="/js/locale.js"></script><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"運転台のしくみ","url":"https://train.sectools.tw/ja/cab/","inLanguage":"ja","description":"全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。","image":"https://train.sectools.tw/art/cab-guide.webp"}]}</script></head>
+<link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css"><link rel="stylesheet" href="/css/rail-guides.css?v=2026123101"><link rel="stylesheet" href="/css/cab-guide.css?v=2026123101"><script defer src="/js/rail-guides.js?v=2026123101"></script>
+<script defer src="/js/locale.js"></script><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"運転台のしくみ","url":"https://train.sectools.tw/ja/cab/","inLanguage":"ja","description":"全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。","image":"https://train.sectools.tw/art/cab-guide.webp"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"列車運転シミュレーター","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"運転台のしくみ","item":"https://train.sectools.tw/ja/cab/"}]}]}</script></head>
 <body data-guide="cab"><header><a class="brand" href="/ja/"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>列車運転シミュレーター</a><label class="rail-lang"><span aria-hidden="true">日本語</span><select aria-label="言語を選択"><option value="/cab/" lang="zh-Hant">繁體中文</option><option value="/en/cab/" lang="en">English</option><option value="/ja/cab/" lang="ja" selected>日本語</option></select></label></header>
 <nav><a href="/ja/report/">不具合の報告</a><a href="/ja/cab/" aria-current="page">運転台のしくみ</a><a href="/ja/etiquette/">台湾と日本の乗車マナー</a><a href="/ja/careers/">鉄道の仕事と職階</a><a href="/ja/privacy/">ゲームデータとプライバシー</a></nav>
 <main><div class="intro"><div><b>RAIL GUIDE　/　01</b><h1>運転台のしくみ</h1><p>全景の番号から8つの機器を見てみましょう。計器を読み、ノッチを切り替え、練習台で停車に挑戦できます。</p></div><a class="depart" href="#practice">運転体験</a></div>
@@ -258,11 +258,12 @@
       <input type="range" min="-8" max="5" value="0" id="handle">
       <div class="switches"><button data-step="-1">制動 −</button><button data-step="0">N</button><button data-step="1">力行 +</button></div>
       <button type="button" id="eb">EB · 非常ブレーキ</button>
-      <p id="readout" role="status"></p></div></section><div class="refs cab-sources">
+      <p id="readout" role="status"></p></div></section><section class="field-notes" id="examples"><h2>練習台の数字の読み方</h2><details><summary>ドアを閉めたのに動かない？</summary><p>練習台でDOOR表示とマスコンを確認。閉扉で連動が解除されても、Nのままでは力行しません。P1にすると速度計の針が動き出します。</p><a href="#cab-doors">ドア連動の図へ</a></details><details><summary>同じB2で速度を2倍にすると？</summary><p>練習台では20 km/hからB2で約10.7 m、40 km/hなら約42.7 mと、距離は約4倍です。瞬時に一定の減速度が得られる練習台だけの値で、本編や実車とは異なります。</p><a href="#practice">100 mの停止練習へ</a></details><details><summary>B2の目印が動くのはなぜ？</summary><p>100 m手前で40 km/hから始まります。Nで惰行中も少しずつ減速するので、目印も動きます。残り距離がB2の予測値に近づいたらB2へ。白線を越えたら次は少し早めに。</p><a href="#cab-emergency">B2・B6・EBを比較</a></details></section><div class="refs cab-sources">
     <strong>参考資料</strong>
     <a href="https://www.railway.gov.tw/tra-tip-web/tip/file/4dc252c7-9e50-4b9c-b694-6064ac6dfe01#page=37">台湾鉄路 ｜ ATP</a>
     <a href="https://www.rtri.or.jp/rd/news/vehicle/vehicle_201610.html">鉄道総研 ｜ 空気ブレーキ</a>
     <a href="https://www.jreast.co.jp/esio/our-works/project15.html">JR東日本 ｜ 列車無線</a>
     <a href="https://museum.jr-central.co.jp/materials/_pdf/job_01_a.pdf#page=3">リニア・鉄道館 ｜ 運転士の仕事</a></div>
+
 <a class="depart" href="/ja/hualien/">花東線を運転</a></main>
 <footer><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=ja" target="_blank" rel="noopener">SecTools.tw</a></footer></body></html>

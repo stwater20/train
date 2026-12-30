@@ -39,7 +39,7 @@ HTML_LANG = {'zh': 'zh-Hant', 'en': 'en', 'ja': 'ja'}
 OG_LOCALE = {'zh': 'zh_TW', 'en': 'en_US', 'ja': 'ja_JP'}
 OG_IMAGE = SITE + '/og.jpg'
 GITHUB = 'https://github.com/stwater20/train'
-SIM_UPDATED = '2026-12-30'  # Last substantive simulator/content change, not the build date.
+SIM_UPDATED = '2026-12-31'  # Last substantive simulator/content change, not the build date.
 RAIL_MAP_VERSION = '2026122301'  # js/rail-map/ 的快取版本
 DATE_PUBLISHED = '2026-10-23'   # 第一個 commit 的日期
 # Google AdSense
@@ -134,12 +134,12 @@ TEXT = {
 ROUTE_KEYS = ['hualien', 'thsr', 'pingxi', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'keikyu', 'haneda', 'shinkansen', 'yamanote', 'chuo']
 ROUTE_TEXT = {
   'zh': {
-    'hualien': ('台鐵花東線駕駛模擬｜普悠瑪、莒光號、自強號與區間車', '從花蓮開到壽豐，任選莒光號、推拉式自強號、自強號 3000、普悠瑪號或太魯閣號，體驗過彎、號誌與進站煞車。也能坐在窗邊看花東縱谷。免費 3D 火車遊戲，附新手教學。', '花東線'),
+    'hualien': ('台鐵花東線駕駛模擬｜從花蓮到壽豐、豐田', '開 EMU800 區間車、普悠瑪或自強號 3000，從花蓮過吉安、木瓜溪橋，經志學與平和到壽豐，也能延駛豐田。免費 3D 火車遊戲，附模擬時刻、月台方向與單站停車練習。', '花東線'),
     'pingxi':  ('平溪線駕駛模擬｜三貂嶺經十分老街到菁桐 3D 火車遊戲', '開 DR1000 型柴油客車，從三貂嶺沿基隆河谷上行，鑽過隧道與鐵橋，慢速穿越十分老街，再到平溪與菁桐。夜間可看天燈升空，免安裝、瀏覽器直接玩。', '平溪線'),
     'alishan': ('阿里山小火車駕駛模擬器｜祝山線日出列車 3D 遊戲', '駕駛阿里山林業鐵路祝山線，從阿里山爬到海拔 2,451 公尺的祝山，搭日出列車看雲海與玉山日出，還能解鎖蒸汽機車 SL-31。', '阿里山小火車'),
     'tamsui':  ('台北捷運淡水信義線駕駛模擬｜北投到淡水 3D 捷運遊戲', '用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。', '捷運淡水線'),
     'airport': ('桃園機場捷運駕駛模擬｜林口台地下坡到機場第一航廈 3D 捷運遊戲', '開桃園機場捷運普通車從長庚醫院出發，經過林口、山鼻、坑口，沿著林口台地一路下坡，看桃園平原的埤塘與機場跑道，最後進隧道停進第一航廈地下站。', '機場捷運'),
-    'haneda': ('京急空港線駕駛模擬｜京急蒲田到羽田機場', '開京急紅色電車從京急蒲田經糀谷、大鳥居、穴守稻荷與天空橋，依序停靠羽田機場第三航廈與第一、第二航廈。', '京急空港線'),
+    'haneda': ('京急空港線駕駛模擬｜京急蒲田到羽田機場各航廈', '開京急紅色電車從京急蒲田經糀谷、大鳥居、穴守稻荷與天空橋，依序停靠羽田機場第三航廈與第一、第二航廈。', '京急空港線'),
     'shinkansen': ('東海道新幹線駕駛模擬｜東京到品川', '駕駛 16 輛編組 N700S 沿東京市區高架前往品川，挑戰分段限速與精準停車。', '東海道新幹線'),
     'keikyu':  ('京急線駕駛模擬｜品川到立會川・紅色電車 3D 遊戲', '開京急本線的紅色電車從品川出發，經過八ツ山橋、北品川的平交道與品川宿，在鮫洲等快特超車，到立會川換手。還能解鎖會唱歌的 2100 形。', '京急線'),
     'keiyo':   ('JR 京葉線駕駛模擬｜新木場到舞濱・東京灣高架 3D 電車遊戲', '開 JR 京葉線 E233 系從新木場出發，沿著東京灣的高架雙線，經過葛西臨海公園的摩天輪、舞濱與新浦安，到市川鹽濱換手。', 'JR 京葉線'),
@@ -408,6 +408,12 @@ def seo_block(lang, route=None):
         graph.append({'@type': 'FAQPage', '@id': url + '#faq', 'inLanguage': HTML_LANG[lang], 'mainEntity': [
             {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in FAQ[lang]]})
     if route:
+        # Game stops in the default scenario. Keep this separate from passenger schedules.
+        stops = STATIONS[route]
+        graph.append({'@type':'ItemList', '@id':url+'#game-stops',
+            'name':ABOUT_LABEL[lang]['stations'], 'numberOfItems':len(stops),
+            'itemListElement':[{'@type':'ListItem','position':n,'name':st[LI[lang]]}
+                               for n,st in enumerate(stops,1)]})
         graph.append({'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': TEXT[lang]['name'], 'item': SITE + page_path(lang)},
             {'@type': 'ListItem', 'position': 2, 'name': ROUTE_TEXT[lang][route][2], 'item': url}]})
@@ -442,6 +448,43 @@ def links_p(lang):
     m = re.search(r'<p class="about-links">.*?</p>', TEXT[lang]['about'], re.S)
     return m.group(0) if m else ''
 
+# These notes accompany the static station lists as well as the interactive lobby.
+SCENERY_NOTES = {
+  'yamanote': (
+    ('東京出發，怎麼認得出山手線內環？','先看 E235 系的綠色車頭。過神田後往秋葉原，左邊的招牌越來越密，前方是總武線高架。想比較同一段路，換開<a href="/chuo/">中央線快速</a>，看看哪裡開始轉向御茶之水。'),
+    ('How do I recognise the inner loop?','After Kanda, watch for Akihabara signs on the left and the Sobu viaduct ahead. Try the <a href="/en/chuo/">Chuo Rapid</a> from Tokyo and spot where the two routes diverge.'),
+    ('神田を過ぎたら何が見える？','山手線内回りは秋葉原へ。左に電気街、正面に総武線の高架が見えます。東京発の<a href="/ja/chuo/">中央線快速</a>と進路を比べてみましょう。')),
+  'chuo': (
+    ('神田過後，哪一邊看得到河？','從神田左轉往御茶之水，右邊看神田川。再往四谷，從右窗找市谷的外濠釣魚池。想練過彎後停車，展開御茶之水的站名試一次。'),
+    ('Which side faces the Kanda River?','Take the left curve after Kanda and look right for the river at Ochanomizu. On the way to Yotsuya, look for the Ichigaya fishing ponds on the same side.'),
+    ('神田川はどちら側？','神田を出て左にカーブすると、御茶ノ水の右手に神田川が見えます。四ツ谷へ向かう途中、同じ側に市ヶ谷の釣り堀を探してみましょう。')),
+  'keikyu': (
+    ('普通車為什麼在鮫洲多停一會？','遊戲安排普通車停在鮫洲，讓快特先走。這一站可以換乘客視角看另一班車通過。前一段離開新馬場時，從左窗找目黑川上的紅橋。'),
+    ('Why the longer stop at Samezu?','Your local waits for a faster train to pass at Samezu. Watch it go by from a passenger seat. Earlier, look left after Shimbamba for the red bridge over the Meguro River.'),
+    ('鮫洲で少し長く停まるのはなぜ？','ゲームでは鮫洲で快特を待避します。乗客視点なら通過する列車を眺められます。新馬場を出た後、左側の目黒川に架かる赤い橋にもご注目ください。')),
+  'keiyo': (
+    ('去舞濱，在哪一邊看摩天輪？','新木場開出後坐右邊。越過荒川，找葛西臨海公園的摩天輪。等車頭過了舊江戶川，再看右側的舞濱度假區。'),
+    ('Where can I see the Ferris wheel?','Sit on the right after Shin-Kiba. Watch for the wheel at Kasai Rinkai Park after the Arakawa crossing, then the resort near Maihama beyond the Old Edo River.'),
+    ('舞浜までに観覧車は見える？','新木場から右側に座り、荒川の先で葛西臨海公園の観覧車を探しましょう。旧江戸川を渡ると舞浜のリゾートが見えます。')),
+  'shinkansen': (
+    ('東京到品川，中間還停哪裡？','遊戲裡的新幹線從東京直達品川。途中經過有樂町與濱松町，別把沿途的在來線月台當成停車點。從右側看見高輪 Gateway 的玻璃站房，就快到品川了。'),
+    ('Does the game stop at Yūrakuchō?','No. The Shinkansen passes the local platforms at Yūrakuchō and Hamamatsuchō. Look right for the glass station at Takanawa Gateway before your stop at Shinagawa.'),
+    ('東京から品川までの停車駅は？','この区間の新幹線は有楽町や浜松町の在来線ホームを通過します。右手に高輪ゲートウェイ駅のガラス張りの駅舎が見えたら、まもなく品川です。')),
+  'alishan': (
+    ('祝山線在哪裡看森林？','離開阿里山站先看右窗的檜木林，再換左邊找沼平。遊戲裡的日出列車經過沼平，停靠對高岳後再往祝山，試著從駕駛席看窄軌怎麼繞過山腰。'),
+    ('Which window faces the cypress forest?','Look right leaving Alishan, then left for Zhaoping. The game passes Zhaoping and stops at Duigaoyue before the climb to Zhushan.'),
+    ('祝山線のヒノキ林はどちら側？','阿里山を出て右にヒノキ林、左に沼平が見えます。ゲームでは沼平を通過し、対高岳に停車してから祝山へ登ります。')),
+  'tamsui': (
+    ('往淡水，哪裡能看到關渡大橋？','離開北投先看右邊的大屯山群。接近關渡河岸改看左窗，找紅色拱橋，再看河對面的觀音山。想換一段體驗，從<a href="/metro/r/">淡水信義線導覽</a>挑選車站。'),
+    ('Where is the red bridge?','Leaving Beitou, look right for Mt Datun. Switch to the left for Guandu Bridge and Mt Guanyin across the river. Choose another section in the <a href="/en/metro/r/">Red Line guide</a>.'),
+    ('関渡大橋はどちら側？','北投を出たら右に大屯山、関渡付近は左に赤いアーチ橋と対岸の観音山が見えます。別の区間は<a href="/ja/metro/r/">淡水信義線ガイド</a>から選べます。')),
+  'airport': (
+    ('林口和山鼻之間，為什麼收動力還會加速？','列車正從台地下坡。試著在遊戲裡鬆開動力，看速度表怎麼變化，再練習停靠山鼻。實際搭機前可以先看<a href="/metro/a/">桃園機場捷運各站與轉乘</a>。'),
+    ('Why does the train speed up while coasting?','The line descends from the Linkou plateau. Watch your speed with power off, then practise the stop at Shanbi. See the <a href="/en/metro/a/">Airport MRT guide</a> for connections.'),
+    ('林口を出て惰行中に加速するのはなぜ？','山鼻に向かって台地を下る区間です。ゲームで力行をやめて速度計の変化を見てみましょう。乗り換えは<a href="/ja/metro/a/">桃園空港MRTガイド</a>へ。')),
+}
+
+
 def route_note(lang, route):
     """A short driving tip with links, also used in the interactive lobby."""
     i = LI[lang]
@@ -458,6 +501,18 @@ def route_note(lang, route):
             '從花蓮開往吉安，先看左側白底藍字的「5 吉安」。它表示離月台起點還有 500 公尺，之後每 100 公尺倒數一面。進站後改看儀表的剩餘距離，把車頭停在這班車的停車位置標。想重練這一段，可以選「單站練習」的吉安站。',
             'Leaving Hualien, look for a blue 5 above 吉安 on the left. The platform begins 500 metres ahead. The numbers count down every 100 metres. Once alongside the platform, watch the remaining distance on the cab display to stop at the marker for your train length.',
             '花蓮を出ると左側に青字の「5 吉安」が見えます。ホームの手前500 mを示す標識で、以降は100 mごとに数字が減ります。ホームに入ったら運転台の残り距離を確認し、編成両数に合った停止位置に合わせてください。'
+        )[i]
+        body += (
+            ' 吉安與志學之間，從電影模式找木瓜溪避溢橋和木瓜溪橋。想看列車從壽豐高架降回平地，可以多開一站，選<a href="/hualien/?extended=1">花蓮到豐田 19.9 公里</a>。車頭顯示「往玉里」，你在這一段的最後一站交班。',
+            ' <a href="/en/hualien/?extended=1">Extend the run to Fengtian</a> for a 19.9 km journey. In Cinema, look for the two river crossings between Ji’an and Zhixue, then follow the line down from Shoufeng. The train continues to Yuli after your shift.',
+            ' <a href="/ja/hualien/?extended=1">豊田まで延長</a>すると全長19.9 km。シネマで吉安と志学の間にある二つの橋を探し、寿豊の高架から平地へ下る景色を楽しめます。行先は玉里ですが、運転区間の最後の駅で乗務を交代します。'
+        )[i]
+    elif route == 'haneda':
+        title = ('羽田機場第 3 航廈是終點嗎？','Where do I stop for Haneda Terminal 3?','羽田空港第3ターミナルは終点？')[i]
+        body = (
+            '模擬列車離開天空橋後，先停羽田機場第 3 航廈，最後才到第 1・第 2 航廈共用的車站。想練地下站停車，展開大鳥居，選「練習停靠」。規劃實際旅程可以看<a href="/japan/line/haneda/">京急空港線站序與轉乘</a>，遊戲時刻只供練習。',
+            'After Tenkūbashi, stop at Terminal 3 first. Terminals 1 and 2 share the final station. Select Ōtorii above to practise an underground approach. For travel, see the <a href="/en/japan/line/haneda/">Keikyu Airport Line guide</a>. Game times are simulated.',
+            '天空橋を出るとまず羽田空港第3ターミナル、終点が第1・第2ターミナルです。地下駅での停車は大鳥居を開いて練習できます。時刻はゲーム用です。乗り換えは<a href="/ja/japan/line/haneda/">京急空港線ガイド</a>へ。'
         )[i]
     elif route == 'thsr':
         title=('怎麼試駕 N700ST、從車外看高鐵？','How can I try the N700ST and see it from outside?','N700STの運転と車外からの眺めを楽しむには？')[i]
@@ -479,6 +534,8 @@ def route_note(lang, route):
             'The 3.75 km drive on the Enoshima Electric Railway (Enoden) covers five stations. Look left for Sagami Bay after leaving Inamuragasaki. Past Shichirigahama, watch for the Kamakura-Kōkōmae crossing. In the simulator, slow to 25 km/h on the street after Koshigoe and 15 km/h on the final bend into Enoshima.',
             '江ノ島電鉄（江ノ電）の稲村ヶ崎から江ノ島までは、ゲーム内で3.75 km、全5駅。稲村ヶ崎を出ると左に相模湾が広がり、七里ヶ浜の先には鎌倉高校前の踏切が見えてきます。ゲームでは腰越の先の併用軌道で25 km/h、江ノ島手前のカーブで15 km/hまで減速します。'
         )[i]
+    elif route in SCENERY_NOTES:
+        title,body = SCENERY_NOTES[route][i]
     else:
         return ''
     url = 'https://sectools.tw/archives/2043'
@@ -497,7 +554,7 @@ def route_about(lang, route):
     <h2>{h}</h2>{img}
     <p>{desc}</p>
     <h3>{lab['stations']}</h3>
-    <ol class="about-stations">{sts}</ol>
+    <ol id="game-stops" class="about-stations">{sts}</ol>
     <h3>{lab['howto']}</h3>
     <ul>{howto}</ul>
     {links_p(lang)}

@@ -19,6 +19,17 @@ async function run(){
         await page.goto(base+prefix+'/'+path+'/');
         const here=prefix+'/'+path;
         assert.ok(await page.evaluate(()=>Array.from(document.querySelectorAll('.guide-index a')).every(a=>document.querySelector(a.hash))));
+        const examples=page.locator('#examples details');
+        assert.equal(await examples.count(),3,here);
+        assert.ok(await page.evaluate(()=>JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'].some(node=>node['@type']==='BreadcrumbList')),here);
+        for(const example of await examples.all()){
+          await example.locator('summary').click();
+          assert.ok(await example.locator('p').isVisible(),here);
+          assert.ok(await example.locator('a').evaluate((a,prefix)=>{
+            if(a.getAttribute('href').startsWith('#'))return !!document.querySelector(a.hash);
+            return a.origin===location.origin?a.pathname.startsWith(prefix+'/'):a.protocol==='https:';
+          },prefix),here);
+        }
         for(const width of [320,390,436,670,761,1250]){
           const height=width===320?568:844;
           await page.setViewportSize({width,height});

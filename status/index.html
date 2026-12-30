@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>台鐵誤點、高鐵與北捷營運狀態｜台灣鐵道服務看板</title>
+<title>台鐵停駛與誤點怎麼查？高鐵、台北捷運營運公告與資料狀態</title>
 <meta name="description" content="查看臺鐵誤點車次、台灣高鐵及台北捷運的營運公告，分辨行車異常與即時資料延遲。另可查閱網站、列車地圖和時刻表的服務檢查歷史。">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#f8f8f5">
 <link rel="canonical" href="https://train.sectools.tw/status/"><link rel="icon" href="/icons/icon.svg">
-<meta property="og:title" content="台鐵誤點、高鐵與北捷營運狀態｜台灣鐵道服務看板"><meta property="og:description" content="查看臺鐵誤點車次、台灣高鐵及台北捷運的營運公告，分辨行車異常與即時資料延遲。另可查閱網站、列車地圖和時刻表的服務檢查歷史。">
+<meta property="og:title" content="台鐵停駛與誤點怎麼查？高鐵、台北捷運營運公告與資料狀態"><meta property="og:description" content="查看臺鐵誤點車次、台灣高鐵及台北捷運的營運公告，分辨行車異常與即時資料延遲。另可查閱網站、列車地圖和時刻表的服務檢查歷史。">
 <meta property="og:url" content="https://train.sectools.tw/status/"><meta property="og:site_name" content="台灣鐵道">
 <meta property="og:type" content="website"><meta property="og:locale" content="zh_TW">
 <meta property="og:image" content="https://train.sectools.tw/og/live.jpg"><meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "台灣鐵道", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "營運與服務狀態", "item": "https://train.sectools.tw/status/"}]}, {"@type": "WebPage", "url": "https://train.sectools.tw/status/", "name": "台鐵誤點、高鐵與北捷營運狀態｜台灣鐵道服務看板", "description": "查看臺鐵誤點車次、台灣高鐵及台北捷運的營運公告，分辨行車異常與即時資料延遲。另可查閱網站、列車地圖和時刻表的服務檢查歷史。", "image": "https://train.sectools.tw/og/live.jpg", "inLanguage": "zh-Hant", "isPartOf": {"@id": "https://train.sectools.tw/#website"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "台灣鐵道", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "營運與服務狀態", "item": "https://train.sectools.tw/status/"}]}, {"@type": "WebPage", "url": "https://train.sectools.tw/status/", "name": "台鐵停駛與誤點怎麼查？高鐵、台北捷運營運公告與資料狀態", "description": "查看臺鐵誤點車次、台灣高鐵及台北捷運的營運公告，分辨行車異常與即時資料延遲。另可查閱網站、列車地圖和時刻表的服務檢查歷史。", "image": "https://train.sectools.tw/og/live.jpg", "inLanguage": "zh-Hant", "isPartOf": {"@id": "https://train.sectools.tw/#website"}}]}</script>
 <link rel="stylesheet" href="/css/rail-share.css?v=2026122905">
 <link rel="stylesheet" href="/css/rail-pages.css?v=2026122905">
 <link rel="stylesheet" href="/css/rail-status.css?v=2026122905">
@@ -45,7 +45,17 @@
       <p class="helper">按台灣日期查看當天的公告、臺鐵誤點與服務檢查。</p>
       <div id="timeline" class="box"></div>
     </section>
-    <section class="method"><details><summary>資料如何判讀？</summary>
+    <section class="method" id="answers"><h2>今天能照原訂時間搭車嗎？</h2>
+      <details><summary>沒有營運異常公告，為什麼我的車仍然晚到？</summary>
+        <p>公告說明路線受影響的情形，晚點分鐘來自個別車次回報。兩者的更新時間也可能不同。先看車票上的車次，再查這班車最後回報的位置與時間。</p>
+        <p><a href="/delays/">按車次查台鐵誤點</a></p></details>
+      <details><summary>誤點回報中斷，代表火車停駛嗎？</summary>
+        <p>回報中斷只表示本站暫時收不到最新資料，無法據此判斷停駛或準點。先比對營運公告與資料時間。若只有網站或時刻表異常，請直接查營運單位的公告和現場看板。</p>
+        <p><a href="#services">查看各來源最後檢查時間</a></p></details>
+      <details><summary>高鐵地圖上的車已經到了，為什麼月台還沒有車？</summary>
+        <p>本站用時刻表推算高鐵位置，看板顯示全線公告，兩者都無法確認單一列車已進站。轉乘時間很短時，請以高鐵站的到站資訊與廣播為準。</p>
+        <p><a href="/live/thsr/">查高鐵表訂班次</a></p></details>
+      <details><summary>資料如何判讀？</summary>
       <p>營運狀況來自交通部 <a href="https://tdx.transportdata.tw/">TDX</a> 通阻公告。營運正常時，個別列車仍可能誤點。北捷看板筆數為各站及方向的到站預報，同一列車可能有多筆。</p>
       <p>網站每半小時檢查首頁、地圖和鐵道路網能否讀取。查車時，系統每 10 至 30 分鐘保留一筆各來源的查詢結果，最多保留 90 天。成功比率只計算有樣本的時段。灰色表示沒有足夠資料。</p>
       <p>重新整理只讀取已收集的摘要。展開項目後可單獨查詢該來源。時間為台灣時間，出發前請留意車站廣播與官方資訊。</p></details>
