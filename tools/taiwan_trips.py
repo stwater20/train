@@ -116,7 +116,7 @@ def records():
                 '駅間は台鉄の営業キロ、坑口はトンネル台帳を参照。橋・海岸・配線・勾配・制限速度はゲーム用に調整しています。'),
           tunnels=[[3660,6755],[8588,10999],[11288,13394],[13557,16239]],
           parallelBores=[[3660,6755],[8445,10977],[11210,13420],[13560,16200]],
-          crossings=[],shot=[13504,'L'],coverVersion=2026123164,
+          crossings=[],shot=[13504,'L'],coverVersion=2026123165,
           source='https://www.railway.gov.tw/tra-tip-web/tip/file/e90150be-2093-4a89-ae93-afa34da7d7ed#page=29')
 
 def write_data(root):

@@ -78,25 +78,57 @@ function chongdeGround(api,ballast){
   api.scene.add(ocean);
 }
 
+// Formwork seams, aggregate and runoff on the cuts between staggered portals.
+// The strip's horizontal texture coordinate follows the face up from its toe.
+function chongdeCut({T,tex}){
+  const map=tex(384,512,(c,w,h)=>{
+    c.fillStyle='#8b887c';c.fillRect(0,0,w,h);
+    for(let i=0;i<160;i++){
+      const y=rnd(i*44)*h;
+      c.fillStyle=i%2?'#252e2024':'#39362d24';
+      c.fillRect(w*.945,y,-w*(.06+.76*rnd(i+376)),.5+4*rnd(i+121));
+      c.fillRect(0,y,w*(.02+.28*rnd(i+84)),2+8*rnd(i+7));
+    }
+    for(let i=0;i<22000;i++){
+      c.fillStyle=i%3?'#292c2c32':'#ece5ce42';
+      c.fillRect(w*rnd(i*6),h*rnd(i*6+1),.75+3*rnd(i+18),1+1.2*rnd(i+15));
+    }
+    for(let i=0;i<8;i++){
+      const x=i*2.38*.5*w/10;
+      c.fillStyle='#242c2d66';c.fillRect(x,0,1,h);
+      c.fillStyle='#ded4af66';c.fillRect(x+1,0,1,h);
+    }
+    const tone=c.createLinearGradient(0,0,w,0);
+    tone.addColorStop(0,'#2c30238e');tone.addColorStop(.18,'#4d513414');
+    tone.addColorStop(.77,'#41412609');tone.addColorStop(1,'#18221999');
+    c.fillStyle=tone;c.fillRect(0,0,w,h);
+  },true);
+  return new T.MeshLambertMaterial({map,side:T.DoubleSide});
+}
+
 // Each bore needs its own shoulder, especially at the Heren north
 // portals where the first line stays in daylight for another 143 m.
 function chongdePortals(api,{lot,a,b,start,end,rock}){
   const {tree,shrub}=api;
   // Concrete facing to the exposed inner wall. The benches are kept
   // outside the running envelope even where the tunnel mouths overlap.
-  for(const [q,r] of [[a,start],[b,end]]){
+  for(const [q,r,into] of [[a,start,1],[b,end,-1]]){
     const low=Math.min(q,r),high=Math.max(q,r);
     if(high-low<5)continue;
-    const d=q>r?1:-1;
+    const d=Math.sign(q-r)*into;
     const along=(x,h)=>[4.8+d*x,h,0];
-    const cast=new api.T.MeshLambertMaterial({color:0x827e71,side:api.T.DoubleSide});
-    yilanStrip(api,low,high,3,()=>[along(-.91,-.2),along(-.15,9.5),along(.12,9.5)],cast);
+    const cast=api.chongdeCutMat||(api.chongdeCutMat=chongdeCut(api));
+    yilanStrip(api,low,high,3,()=>[along(-.91,-.2),along(-.15,9.5),along(.12,9.5)],cast,.1);
     for(let s=low+1;s<high;s+=3.68){
       const f=lot(s,0);
       f.bar([0,4.8-d,-.21],[0,4.8-d*.23,9.65],.27,0xa6a494);
-      for(let i=1;i<=4;i++)f(0,4.8-d*(1-i*.19),i*2.38,3.7,.26,.24,0x9e9989);
+      for(let i=1;i<=4;i++){
+        const x=4.8-d*(1-i*.19),y=i*2.38;
+        f(0,x,y,3.7,.26,.24,0x9e9989);
+        f(1.71,x-d*.14,y-.24,.16,.085,.14,0x464843);
+      }
       shrub(s,4.8+d*.9,8.51-1.6*rnd(s+2),1.5+1.1*rnd(s),4+rnd(s+21)*5,s);
-      if(rnd(s+2)<.73)shrub(s,4.8-d*.91,-.14,.64,1+2*rnd(s+42),s+11);
+      if(rnd(s+2)<.73)shrub(s,4.8-d*1.12,-.14,.62,.7+1.3*rnd(s+42),s+11);
     }
   }
   for(const [c,lo,hi,d] of [[0,a,b,-1],[9.6,start,end,1]]){
@@ -169,7 +201,7 @@ function chongdeRock(){
       float lit=smoothstep(-.3,.71,dot(n,sunDir)+.32*(rift-.42));
       float steep=1.-abs(n.y);
       float headland=smoothstep(8100.,8499.,road.y);
-      float scarp=headland*(1.-smoothstep(0.,70.,road.x))*.113;
+      float scarp=headland*(1.-smoothstep(0.,70.,road.x))*.145;
       float face=smoothstep(1.01,1.17,steep*.63+.49*rift+.30*vein+.21*rough+scarp+
         smoothstep(16240.,17130.,road.y)*.24+.05*(branch-.5));
       float band=sin(q.y*3.35+.68*q.x+12.*vein+8.*rough);
@@ -187,7 +219,7 @@ function chongdeRock(){
         schist*=.68+.32*lit;
         c=mix(c,schist,smoothstep(-.1,2.8,-p.y));
       }
-      return mix(c,air,.18*smoothstep(45.,430.,p.y));
+      return mix(c,air,.32*smoothstep(46.,286.,p.y));
     }`,{forest:art.islandRidge.uniforms.forest});
   rock.vertexShader=`varying vec3 p,slope;varying vec2 road;
     void main(){p=position;road=uv;slope=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
@@ -208,23 +240,34 @@ function chongdeLandscape(api){
     return [[-6,-29],[0,-.4],[9,7],[16,16],[25,24],[32,41],[40,44],[54,65],
       [67,84],[75,88],[82,115],[98,131],[120,150],[147,194],[176,216],[204,228],
       [232,177],[252,141],[286,182*back],[348,300*back],[401,280*back],[438,0]].map(([w,h],i)=>{
-        const fold=1+.055*Math.sin(s*.083+w*.051)+.032*Math.sin(s*.127-w*.093);
+        const fold=1+.036*Math.sin(s*.059+w*.051)+.024*Math.sin(s*.092-w*.093);
         return [foot+w+(h>0?(1-fold)*Math.min(83,h):0),h>0?fold*h*(i<18?high:1):h,0];
       });
   },rock);
   for(const [a,b] of ROUTE.tunnels){
     // Fold the outer face behind each portal. The coast is exposed for
     // only a few seconds from a moving train, but persists in cinema mode.
-    yilanStrip(api,a+6,b-6,6,(s,y)=>{
-      const t=Math.min(s-a,b-s),rise=smooth(6,131,t);
+    yilanStrip(api,a+6,b-6,4,(s,y)=>{
+      const t=Math.min(s-a,b-s),rise=smooth(6,120,t);
       const x=chongdeShore(s),h=chongdeSea-y;
-      const peak=side(s)*rise,root=smooth(6,40,t);
-      return [[-x+3,h-.35],[-x+9,h+.46],[-x+15,h+rise*18+1.25],
-        [-x+22,h+rise*47],[-x+28,h+rise*56],[-x+34,h+rise*78],
-        [-x+38,h+rise*102],[-x+43,h+peak*118],[-x+51,h+peak*134],
-        [-14,8+peak*130],[-6,10+peak*151],[3,11+peak*170],[22,12+peak*188],
-        [42,-3+root*13+peak*199],[66,-3+root*8+peak*197],[89,-3+peak*157],[129,-2]
-      ].map(([u,v],i)=>[u+(i<3?0:rise*2.53*Math.sin(.087*s+i)),v*(1+.034*rise*Math.cos(.091*s+i)),0]);
+      const root=smooth(6,51,t);
+      // The spurs descend eastward past the track. Vary the position
+      // of each crest so the portals sit in the flank of a ridge.
+      const profile=[[-x+3,h-.35,0],[-x+9,h+.46,0],[-x+15,h+1.25,14],
+        [-x+22,h,33],[-x+28,h,39],[-x+34,h,54],[-x+38,h,69],
+        [-x+43,h,64],[-x+51,h,86],[-18,8,63],[-12,9,60],[-6,10,70],
+        [1,11,67],[7,11,76],[13,10,88],[18,9,94],[24,7,91],[32,-3+root*9,117],
+        [44,-3+root*7,121],[58,-3+root*6,146],[72,-3,155],[88,-3,183],
+        [105,-3,168],[126,-3,205],[148,-3,188],[172,-3,101],[196,-4,0]];
+      return profile.map(([u,v,z],i)=>{
+        if(i<2)return [u,v,0];
+        const flank=s+u*.77;
+        const fold=.31*Math.sin(flank*.047)+.34*Math.sin(.075*s-.13*u)
+          +.24*Math.sin(.136*s+.188*u)+.11*Math.sin(.19*s-.63*u);
+        const climb=smooth(6,171+13*fold-23*Math.sin(.03*flank),t);
+        const wall=z*climb*(.86+.21*side(flank)+.042*fold+.055*Math.sin(.048*flank));
+        return [u+rise*(1.3*Math.sin(.087*s+i)-2.8*fold),v+wall,0];
+      });
     },rock);
   }
   for(let q=-540;q<18660;q+=7.35){
@@ -235,8 +278,6 @@ function chongdeLandscape(api){
     if(rnd(k+19)>.27)tree(q+4,x+10,4,10+9*rnd(k+63),k+7);
   }
 }
-
-
 
 // Keep the sea visible through gaps in the coastal windbreak, especially
 // from a seated passenger's eye height. Groves follow the beach rather
