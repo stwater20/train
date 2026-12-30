@@ -30,11 +30,15 @@ assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
       assert.equal(await page.evaluate(()=>typeof window.THREE),'undefined');
       assert.equal(await el('speed').textContent(),'300');
       assert.equal(await el('load').textContent(),'977');
+      assert.equal(await el('speedGrade').textContent(),'EX');
+      assert.equal(await el('loadGrade').textContent(),'EX');
+      assert.equal(await el('play').locator('svg').count(),0);
       assert.equal(await el('heroTrain').evaluate(e=>e.src.includes('t700.webp')),true);
       const checks=await page.evaluate(async()=>{
         const byId=id=>document.getElementById(id);
         const rows=JSON.parse(byId('modelData').textContent);
         const titles=new Set(),skills=new Set(),problems=[];
+        const grades=new Set();
         for(const row of rows){
           const p=row.profile;
           const link=document.querySelector('.model[data-key="'+row.key+'"]');
@@ -43,7 +47,8 @@ assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
           link.click();
           const image=byId('heroTrain');
           await image.decode();
-          if(!image.src.includes('/'+row.key+'.webp')||image.getBoundingClientRect().height<150)problems.push(row.key+' image');
+          if(!image.src.includes('/art/folio/'+row.key+'.webp')||image.naturalWidth!==1440||
+             image.getBoundingClientRect().height<150)problems.push(row.key+' image');
           titles.add(p.title);skills.add(p.skill);
           const values={epithet:p.title,talent:p.skill,talentText:p.story,code:row.code,load:p.load.toLocaleString('en-US'),
             loadUnit:p.unit,loadLabel:p.loadLabel,speed:p.speed,speedLabel:p.speedLabel,trainLength:row.length+' m',
@@ -52,6 +57,18 @@ assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
             const item=byId(id);
             if(!value||item.textContent!==String(value)||!item.getClientRects().length)problems.push(row.key+' '+id);
           }
+          for(const field of ['speed','load','detail']){
+            const cells=[...byId(field+'Cuts').cells];
+            const cuts=cells.slice(1).map(c=>Number(c.textContent.replaceAll(',','')));
+            if(cells[0].textContent!==p[field+'Label']||!(0<cuts[0]&&cuts[0]<cuts[1]&&cuts[1]<cuts[2]))
+              problems.push(row.key+' '+field+' thresholds');
+            const raw=byId(field).textContent.replaceAll(',','').match(/[0-9.]+/g).at(-1);
+            const grade=['C','B','A','EX'][cuts.filter(cut=>Number(raw)>=cut).length];
+            const letter=byId(field+'Grade');
+            if(letter.textContent!==grade||!letter.getClientRects().length)problems.push(row.key+' '+field+' grade');
+            grades.add(letter.textContent);
+          }
+          if(/[↗→]/.test(byId('viewer').textContent))problems.push(row.key+' arrow');
           const sources=[...byId('sourceLinks').children];
           if(!sources.length||sources.length!==p.sources.length||sources.some(a=>a.protocol!=='https:'||!a.rel.includes('noopener')))
             problems.push(row.key+' references');
@@ -60,9 +77,9 @@ assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
           }
           if(document.documentElement.scrollWidth>innerWidth)problems.push(row.key+' overflow');
         }
-        return {count:rows.length,titles:titles.size,skills:skills.size,problems};
+        return {count:rows.length,titles:titles.size,skills:skills.size,grades:[...grades].sort(),problems};
       });
-      assert.deepEqual(checks,{count:39,titles:39,skills:39,problems:[]});
+      assert.deepEqual(checks,{count:39,titles:39,skills:39,grades:['A','B','C','EX'],problems:[]});
       if(width<600){
         const swipe=async(from,to)=>{
           for(const [event,x] of [['pointerdown',from],['pointerup',to]])
@@ -93,6 +110,7 @@ assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
     await page.locator('[data-filter="all"]').click();
     await el('references').locator('summary').click();
     assert(await el('sourceLinks').isVisible());
+    assert(await el('speedCuts').isVisible());
     await click('next');
     assert.equal(url().get('train'),'n700st');
     assert.equal(await el('load').textContent(),'975');
@@ -104,6 +122,7 @@ assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
     await press('battle');
     assert.equal(url().get('train'),'n700st');
     await click('studio');await ready();
+    assert.equal(await el('references').isVisible(),false);
     await click('headlights');
     await click('battle');
     await click('prev');

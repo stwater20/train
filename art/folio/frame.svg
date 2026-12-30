@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" width="140" height="140" fill="none" stroke="#754622">
+  <defs>
+    <g id="corner">
+      <path d="M1 66V1H66M5 66V33C22 33 33 22 33 5H66"/>
+      <path d="M5 25V5H25C25 14 14 25 5 25ZM8 54Q14 33 32 32Q33 14 54 8M8 40Q29 34 35 11" stroke-width=".75"/>
+      <path d="M7 7Q12 10 19 9Q14 12 11 19ZM5 30l9-4-5 4ZM30 5l-4 9 4-5ZM28 28l4-2 2-5 1 6 5 2-6 1-2 6-1-6-6-1Z" fill="#754622" stroke="none"/>
+      <circle cx="21" cy="21" r="1.7"/><circle cx="34" cy="34" r="1"/>
+    </g>
+  </defs>
+  <use href="#corner"/><use href="#corner" transform="translate(140) scale(-1 1)"/>
+  <use href="#corner" transform="translate(0 140) scale(1 -1)"/><use href="#corner" transform="translate(140 140) scale(-1)"/>
+  <path d="M65 1H75M65 5H75M65 139H75M65 135H75M1 65V75M5 65V75M139 65V75M135 65V75"/>
+</svg>

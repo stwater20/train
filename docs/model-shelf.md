@@ -12,11 +12,13 @@
 
 ## 戰鬥模式的數據
 
-`tools/model_profiles.py` 按車型代碼指定實車資料和參考連結。製作頁面時會和 `tools/model_talents.py` 的三語稱號、天賦與原理說明一同寫入模型清單。這些資料只用於展示，不參與駕駛計算。圖卡使用專案繪製的模型圖和星盤，瀏覽時不會向資料來源網站請求圖片。
+`tools/model_profiles.py` 按車型代碼指定實車資料和參考連結。製作頁面時會和 `tools/model_talents.py` 的三語稱號、天賦與原理說明一同寫入模型清單。這些資料只用於展示，不參與駕駛計算。插圖與古地圖紙張都存放在站內，瀏覽時不會向資料來源網站請求圖片，也不必啟動 WebGL。
 
 - 速度欄註明引用的是營運、設計、車輛、路線或試車資料。山線區間採用範圍值。請以遊戲行駛當下的路線速限為準。
-- 座位數只算座席，定員可以包含站位。欄名會標明適用於單輛、兩輛一組或整列。捷運估算載客量、林鐵客車範例及資料連結可在「數據說明與來源」查看。
+- 座位數只算座席，定員可以包含站位。欄名會標明適用於單輛、兩輛一組或整列。捷運估算載客量、林鐵客車範例及資料連結可在「評級門檻與資料來源」查看。
 - 京急 2100、600 和 800 形按兩輛先頭車和其餘中間車的定員加總。新 1000 形依不鏽鋼車批次列出中間車定員範圍。遊戲編組的車數、長度與目的地另列。
+- 速度、載客及第三項車型特性均保留原始資料，每項依遊戲自訂的固定門檻換算。達到門檻就取得該級，低於 B 為 C，區間取上限。座席與含站位定員、單輛與整列都分開計算。評級僅表示各項數值的大小。車重較高的列車不一定較快。
+- 以 EMU800 為例，速度 B、A、EX 的門檻依序是 80、120、250 km/h，130 km/h 評為 A。全列定員 1,262 人依 600、1,000、1,500 人的門檻評為 A。全列座位 352 席依 300、500、900 席的門檻評為 B。選車、切換語言和篩選收藏不會改變評級。
 
 ## 車輛與收藏
 
@@ -39,18 +41,22 @@
 
 ```sh
 node tools/render_models.cjs http://127.0.0.1:8161
+node tools/render_folio.cjs http://127.0.0.1:8161
 node tools/render_route_frames.cjs
 node tools/test_rail_scene.cjs http://127.0.0.1:8161
 node tools/test_model_stock.cjs
 node tools/test_model_shelf.cjs http://127.0.0.1:8161
 node tools/test_model_halls.cjs http://127.0.0.1:8161
 node tools/test_model_profiles.cjs http://127.0.0.1:8161
+node tools/test_emu800.cjs http://127.0.0.1:8161
 THREE_JS=$PWD/track/vendor/three.r149.min.js node tools/test_exteriors.cjs http://127.0.0.1:8161
 node tools/test_scenic_stock.cjs http://127.0.0.1:8161
 python3 -B tools/test_pages.py
 ```
 
 渲染器封鎖外部請求和圖片載入，從本機模型產生 `art/models/` 與 `og/models.jpg`。網址後可指定車型代碼，例如 `sl31 hinoki`。只有重繪 EMU800 時會更新分享圖。變更公開資源時記得更新 `tools/model_shelf.py` 的版本號並重新產生頁面。
+
+`render_folio.cjs` 使用相同的模型與車漆，取景時加上後續車廂、鋼軌、枕木與道碴，依受電弓的投影位置保留上方空間。描邊和排線都在本機出圖時完成。每款車的透明插圖位於 `art/folio/`，原創地圖背景 `atlas.webp` 和框線 `frame.svg` 分開鋪設。更新車頭或車身後，兩種渲染器都要執行。可在命令末尾加上車型代碼，只更新指定車款。
 
 `test_model_stock.cjs` 會先逐線讀取遊戲車隊，檢查三語清單、模型卡片和駕駛連結，避免新增車型時漏收。`test_model_halls.cjs` 會逐款建立模型，檢查展示輛數、貼軌高度、頭燈和車廂燈的四種組合。
 

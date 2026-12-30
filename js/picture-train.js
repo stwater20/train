@@ -13,7 +13,14 @@ function roundedCabShell(T,width,height,depth,sweep,series){
   const geo=new T.PlaneGeometry(width,height,nx,ny+rim*2);
   const {position:pos,uv}=geo.attributes;
   for(let i=0;i<pos.count;i++){
-    const u=i%(nx+1)*2/nx-1,row=Math.floor(i/(nx+1))-rim;
+    let u=i%(nx+1)*2/nx-1;
+    const row=Math.floor(i/(nx+1))-rim;
+    // Distribute the last few columns around the return of the EMU800 cab.
+    // The previous last triangle stretched the window frame over 40 cm.
+    if(!series&&Math.abs(u)>.81){
+      const turn=(Math.abs(u)-.81)/.19;
+      u=Math.sign(u)*(1-.19*(1-turn)**2);
+    }
     const v=Math.max(0,Math.min(1,row/ny));
     const edge=Math.abs(u)**6, top=Math.max(0,1-v*7)**2;
     const lower=Math.max(0,(v-.74)/.26)**2;
@@ -170,19 +177,23 @@ function emu800Cab({T,tex,emuLights,windows},width,height,depth,display,tail){
       x.drawImage(map.image,0,0);
       x.restore();
     }else{
-      rect(gradient(0,640,'#9cabb6','#eef3f4','#bdc6ca','#e2e7e7','#787f84'),0,0,512,640);
+      // Match the side painter's 160-unit grid at the cab joint, including
+      // on stock with a different body height. One pane spans each return.
+      const sideY=y=>(.232+(height-.656)*y/160)*640/height;
+      rect(gradient(sideY(0),sideY(154),'#829198','#d3dcdf','#b3bfc1','#cbd1d0','#969896','#afb4b5','#797e82'),0,0,512,640);
       path('M8 0H504C486 305 415 486 256 486S26 305 8 0','#ffcb1b');
+      rect('#ffcb1b',0,sideY(5),512,sideY(11)-sideY(5));
       path('M8 0H504C471 280 404 428 256 428S41 280 8 0',gradient(0,430,'#27569f','#124497','#10408e','#1e52aa'));
       // Two different stripes reach the cab. Only the roof stripe bends
       // around the face. The waist stripes end at the cab side window.
       for(const flip of [false,true]){
         x.save();
         if(flip){x.translate(512,0);x.scale(-1,1);}
-        path('M0 57H13L22 145L15 152L8 77H0Z','#efba21');
-        path('M0 120L6 121L19 292H0Z','#29333d');
-        path('M0 130L5 131L17 285H0Z',gradient(130,283,'#122432','#3f5d74','#213d50'));
-        rect('#f4be29',0,356,1,19);rect('#164781',0,375,1,20);
-        path('M8 335Q24 310 27 358L21 361Q20 330 8 345L5 374L3 365Z','#345580');
+        path('M4 118Q4 112 7 112H15Q17 112 18 122L30 282Q31 293 28 293H7Q4 293 4 284Z','#17232e');
+        path('M6 122H16L28 283H6Z',gradient(122,283,'#122432','#51738a','#213d50'));
+        path('M8 126H13L18 195L9 233Z','#cedfe819');
+        path(`M0 ${sideY(96)}H19L16 ${sideY(102)}H0Z`,'#f4be29');
+        path(`M0 ${sideY(102)}H16L13 ${sideY(108)}H0Z`,'#164781');
         x.restore();
       }
       path('M47 113Q46 100 64 100H448Q466 100 465 113Q462 211 424 265Q420 272 409 272H103Q92 272 88 265Q50 211 47 113Z','#141f2e');
@@ -667,6 +678,9 @@ function buildPictureTrain(options,stock,livery,destination){
   // vestibules on the power car. E200 has a cab at both ends of the locomotive.
   function intercitySide(x,cab,mirror,panes){
     const {box,band,shade,seam,glass,chrome,rail,door}=sideDetails(x,panes);
+    // Opaque side panels need their own base coat. Leaving the canvas
+    // transparent turns unpainted areas black when the map is lit or printed.
+    if(express)band(body,0,160);
     if(chu){
       band(shade(0,5,0,93,'#d4ccbe','#f8ecd4','#f3e7d1','#dfd1b6'),0,93);
       band(shade(0,cab?48:92,0,154,'#de672f','#e87840','#d96632','#ba4e24'),cab?48:92,112);
@@ -695,7 +709,9 @@ function buildPictureTrain(options,stock,livery,destination){
       band('#b8182c',104,4);band('#bd2330',141,3);
       for(let i=0;i<8;i++)seam(0,117+i*2.7,1024,.7);
     }else if(taroko){
-      band(shade(0,38,0,93,'#1a212b','#2d3943','#181f28'),38,55);band(colour,93,14);
+      const start=cab?110:0;
+      box(shade(0,38,0,93,'#1a212b','#2d3943','#181f28'),start,38,1024,55);
+      band(colour,93,14);
     }else if(puyuma){
       box(colour,cab?110:0,116,1024,21);box(colour,cab?110:0,141,1024,7);
     }else{
@@ -750,7 +766,7 @@ function buildPictureTrain(options,stock,livery,destination){
       }
     }else{
       if(cab){
-        glass(2,24,36,44,8);
+        glass(10,24,36,44,8);
         door(58,17,38,134,true);glass(64,32,25,46,5);
       }
       const first=cab?228:67,last=957;
@@ -815,11 +831,12 @@ function buildPictureTrain(options,stock,livery,destination){
       box(shade(a,12,a+w,14,'#ffffff00','#fbf7e523','#27343d10','#27343d00'),a-5,5,w+12,148);
     }
     if(cab){
-      if(!ribbed){
-        box('#27313e',0,23,21,57,3);
-        glass(2,26,16,51,5);
+      if(green){
+        box('#27313e',5,23,21,57,3);
+        glass(7,26,16,51,5);
       }
-      const a=ribbed?10:28;
+      // The EMU800's cab window is already on the contoured nose.
+      const a=green?34:10;
       box(steel,a,17,40,135,2);stripe(a,40);
       door(a,17,40,135,true);glass(a+6,26,28,53,5);
       rail(a-5,85,54);

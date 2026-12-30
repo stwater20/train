@@ -198,7 +198,7 @@
     };
   }
 
-  window.buildModelCar=async function(row){
+  window.buildModelCar=async function(row,{illustration=false}={}){
     const T=window.THREE;
     const {key,line:route,cars,length,gauge,dest,accent}=row;
     const bullet=key==='t700'||key==='n700st'||key==='n700s';
@@ -224,7 +224,7 @@
     let vehicles;
     if(bullet){
       const {highSpeedTrain}=await import('./n700st.js?v=2026123017');
-      vehicles=highSpeedTrain({...options,firstOnly:true},key).consist();
+      vehicles=highSpeedTrain({...options,firstOnly:!illustration},key).consist().slice(0,4);
       roofTrim(T,vehicles[0]);
     }else{
       const metro=route.startsWith('metro-')?route.split('-')[1]:undefined;
@@ -240,11 +240,11 @@
       const dimensions=pictureTrainDimensions(line,stock);
       // The wooden coach distinguishes Hinoki from the same DL-42 alone.
       // A single low-floor tram is made up of five connected modules.
-      const displayCars=articulated?cars:key==='hinoki'?2:1;
+      const displayCars=articulated?cars:illustration?Math.min(cars,4):key==='hinoki'?2:1;
       vehicles=buildPictureTrain({...options,line,displayCars,random:skyline,service:key==='kk2100'?'快特':undefined},
         stock,dimensions,dest);
     }
-    gangway(T,tex,vehicles.at(-1),key,bullet);
+    if(!illustration)gangway(T,tex,vehicles.at(-1),key,bullet);
     const car=new T.Group(),lamps=new Set(),panes=new Set(),halos=[],covers=[],finish=new Set();
     const lampPower={value:0};
     car.name=key;

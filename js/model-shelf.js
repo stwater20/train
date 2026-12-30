@@ -81,7 +81,7 @@ function switches(){
   $('battle').setAttribute('aria-pressed',String(battle));
   document.body.classList.toggle('profiles',battle);
   $('scene').hidden=$('note').hidden=document.querySelector('.specs').hidden=battle;
-  $('legend').hidden=$('abilities').hidden=!battle;
+  $('legend').hidden=$('abilities').hidden=$('references').hidden=!battle;
   const labels=hd?[t('夏日縱谷','Valley','田園'),t('夕照海灣','Sunset bay','夕凪'),t('極光雪夜','Aurora','雪の夜')]:
     [t('晴天','Day','昼'),t('夕照','Dusk','夕方'),t('夜間','Night','夜')];
   ['sun','dusk','moon'].forEach((id,i)=>{
@@ -133,7 +133,7 @@ function fallback(){
 }
 // The profile is a read-only view of the selected train. It also works on
 // devices with no WebGL context, without loading a model or starting scenery.
-function showProfile(m,poster){
+function showProfile(m){
   const p=m.profile;
   const role=['thsr','shinkansen'].includes(m.line)?t('高速系','High speed','高速型'):
     m.line==='alishan'?t('山岳系','Mountain','山岳型'):
@@ -148,18 +148,23 @@ function showProfile(m,poster){
   $('epithet').textContent=p.title;
   $('talent').textContent=p.skill;
   $('talentText').textContent=p.story;
-  $('heroTrain').src=poster.src;
+  $('heroTrain').src=m.plate;
   $('heroTrain').alt=m.code+' '+m.name;
-  $('speedLabel').textContent=p.speedLabel;
-  $('loadLabel').textContent=p.loadLabel;
   $('speed').textContent=p.speed;
   $('load').textContent=p.load.toLocaleString('en-US');
   $('loadUnit').textContent=p.unit;
-  $('detailLabel').textContent=p.detailLabel;
   $('detail').textContent=p.detail;
-  $('speed').classList.toggle('range',typeof p.speed==='string');
-  $('load').classList.toggle('range',typeof p.load==='string');
-  $('routeEnd').textContent='→ '+m.dest;
+  for(const [field,{grade,cuts}] of Object.entries(p.ratings)){
+    const label=p[field+'Label'];
+    $(field+'Label').textContent=label;
+    const rank=$(field+'Grade');
+    rank.textContent=grade;
+    rank.classList.toggle('ex',grade==='EX');
+    const cells=$(field+'Cuts').cells;
+    cells[0].textContent=label;
+    cuts.forEach((cut,i)=>cells[i+1].textContent=cut.toLocaleString('en-US'));
+  }
+  $('routeEnd').textContent=m.dest;
   $('routeEnd').lang=$('destination').lang;
   $('cars').textContent=$('formation').textContent;
   $('trainLength').textContent=m.length+' m';
@@ -176,7 +181,7 @@ function showProfile(m,poster){
   $('sourceLinks').replaceChildren(...p.sources.map((url,i)=>{
     const a=document.createElement('a');
     a.href=url;a.target='_blank';a.rel='noopener noreferrer';
-    a.textContent=(i+1)+' · '+a.hostname.replace(/^www\./,'')+' ↗';
+    a.textContent=(i+1)+' · '+a.hostname.replace(/^www\./,'');
     return a;
   }));
   const panel=$('legend');
@@ -209,13 +214,13 @@ async function choose(m,update=true,refresh=false){
   if(update||hd||battle)updateURL();
   switches();
   sync();
-  const poster=cards[index].querySelector('img');
   if(battle){
     clearTimeout(window.viewerWait);
     $('scene').setAttribute('aria-busy','false');
-    showProfile(m,poster);
+    showProfile(m);
     return;
   }
+  const poster=cards[index].querySelector('img');
   $('still').src=poster.src;$('still').alt=m.code+' '+m.name;
   $('scene').classList.remove('ready','still');
   $('scene').setAttribute('aria-busy','true');

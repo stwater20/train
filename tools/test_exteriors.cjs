@@ -155,6 +155,24 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
               return img&&((img.width===1024&&img.height===160)||(img.width===1536&&img.height===240));
             });
             check(sides.length===2&&sides[0].position.x*sides[1].position.x<0,'missing left or right flank');
+            if(key==='emu800'&&(car===cars[0]||car===cars.at(-1))){
+              // The cab return carries the trapezoidal side glass. The
+              // only pane before the passenger doors is the crew door.
+              for(const {material} of sides){
+                const crew=material.userData.panes.filter(([u])=>u<80);
+                check(crew.length===1&&crew[0][0]>=10,'double window at cab joint');
+              }
+            }
+            if(['puyuma','taroko','emu3000'].includes(key)){
+              // Coat the entire side, including the panel below the driver's
+              // window on both flanks. Even partial alpha darkens the paint.
+              for(const {material} of sides){
+                const image=material.map.image;
+                const y=Math.round(78*image.height/160);
+                const strip=image.getContext('2d').getImageData(0,y,image.width,1).data;
+                for(let x=3;x<strip.length;x+=4)check(strip[x]===255,'missing side paint');
+              }
+            }
           }
           if(!small&&!express){
             const prefix=key==='emu800'?'EMU800':key;

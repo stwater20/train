@@ -1,4 +1,7 @@
 """Reference specifications for the gallery. Never used as driving physics."""
+import re
+from bisect import bisect_right
+
 from model_talents import TALENTS
 
 # Page anchors point to the relevant table, not to third-party art.
@@ -153,11 +156,53 @@ SPECS = {
 }
 
 
+# Inclusive lower bounds for B, A and EX. These are display conventions
+# for the gallery, not manufacturer ratings. They are fixed across editions
+# so changing the filter or adding another train cannot change a grade.
+SPEED_CUTS = (80, 120, 250)  # km/h
+CAR_SEATS = (40, 50, 60)
+CAR_CAPACITY = (100, 140, 160)
+TRAIN_SEATS = (300, 500, 900)
+TRAIN_CAPACITY = (600, 1000, 1500)
+PAIR_CAPACITY = (120, 140, 150)
+LOAD_CUTS = {
+    'train': TRAIN_CAPACITY, 'density': TRAIN_CAPACITY,
+    'seats': TRAIN_SEATS, 'oldSeats': TRAIN_SEATS, 'batch': TRAIN_SEATS,
+    'coachSeats': CAR_SEATS, 'railcarSeats': CAR_SEATS, 'cypressSeats': CAR_SEATS,
+    'middle': CAR_CAPACITY, 'stainless': CAR_CAPACITY, 'accessible': CAR_CAPACITY,
+    'cypress': CAR_CAPACITY, 'pair': PAIR_CAPACITY,
+}
+DETAIL_CUTS = {
+    'seatCount': TRAIN_SEATS, 'seatsPerPair': (45, 55, 65),
+    'coachSeats': CAR_SEATS, 'middleSeats': CAR_SEATS, 'endCar': CAR_CAPACITY,
+    'rated': (1000, 2000, 4000), 'both': (2000, 4000, 6000),  # kW
+    'motor': (100, 150, 200), 'traction': (8, 16, 24),
+    'wheelchair': (2, 4, 8), 'business': (12, 24, 48), 'tilt': (1, 2, 5),
+    'loco': (20, 40, 80), 'tare': (200, 350, 500), 'trainMass': (200, 350, 500),
+    'emergency': (1, 5, 10), 'offWire': SPEED_CUTS, 'sanyo': SPEED_CUTS,
+    'lowFloor': (50, 75, 100), 'greenCars': (1, 2, 4), 'acceleration': (.6, .9, 1.2),
+}
+
+
+def rating(raw, cuts):
+    # Keep the published range, approximation and units on the page. Read
+    # only the upper endpoint for the grade and never infer missing counts.
+    text = str(raw).replace(',', '').split('–')[-1]
+    match = re.fullmatch(r'(?:≈ )?(\d+(?:\.\d+)?)(?:°|%| t| kW| hp| km| km/h| m/s²)?', text)
+    if not match:
+        raise ValueError(f'Unrecognised model specification {raw!r}')
+    return dict(grade=('C', 'B', 'A', 'EX')[bisect_right(cuts, float(match[1]))], cuts=cuts)
+
+
 def profile(key, index):
     speed, basis, load, scope, refs, measure, value = SPECS[key]
     title, skill, story = TALENTS[key][index]
     unit = ('席', 'seats', '席') if scope in SEATED else ('人', 'people', '人')
+    # The railcar's engine is quoted in horsepower, not in kW.
+    feature = (300, 600, 1000) if measure == 'rated' and value.endswith(' hp') else DETAIL_CUTS[measure]
     return dict(title=title, skill=skill, story=story, speed=speed, speedLabel=SPEED[basis][index],
                 load=load, loadLabel=LOAD[scope][index], unit=unit[index], scope=scope,
                 detailLabel=DETAILS[measure][index], detail=value,
+                ratings=dict(speed=rating(speed, SPEED_CUTS), load=rating(load, LOAD_CUTS[scope]),
+                             detail=rating(value, feature)),
                 sources=[SOURCES[ref] for ref in refs.split()])

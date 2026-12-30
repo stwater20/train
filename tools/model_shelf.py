@@ -8,8 +8,8 @@ from model_profiles import profile
 
 PATH = '/trains/models/'
 REV = '2026122920'
-POSTER_REV = '2026123017'
-STAGE_REV = '2026123018'
+POSTER_REV = '2026123020'
+STAGE_REV = '2026123020'
 ICONS = {
     'prev':'M14 5l-7 7 7 7', 'next':'M10 5l7 7-7 7',
     'studio':'m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5M8 4.3l9 5v4',
@@ -29,7 +29,6 @@ ICONS = {
     'capture':'M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Zm12 6a4 4 0 1 0-8 0 4 4 0 1 0 8 0Z',
     'pause':'M8 5v14m8-14v14','run':'M6 4v16l13-8Z',
     'side':'M2 16h20l-2-8q-.3-1-2-1H2Zm1-5h17m-6-4v4m-6-4v4M5 19h2m9 0h2',
-    'arrow':'M4 12h16m-7-7 7 7-7 7',
     'book':'M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
     'plus':'M5 12h14M12 5v14','minus':'M5 12h14',
     'home':'M3 10a9 9 0 1 1 2 8M3 4v6h6',
@@ -53,6 +52,7 @@ def edition(site,lang):
     assert models and len(models)==len({row['key'] for row in models})
     for model in models:
         model['profile'] = profile(model['key'], i)
+        model['plate'] = f"/art/folio/{model['key']}.webp?v={STAGE_REV}"
     name=t('列車模型館','Model railway','鉄道模型館')
     title=name+t('｜3D 展示台、2.5D 風景館與戰鬥模式',' | 3D studio, 2.5D scenery and Battle mode','｜3D展示台・2.5Dジオラマ・戦闘モード')+' | SecTools.tw'
     desc=t('在 3D 展示台轉動台灣與日本的列車模型，到 2.5D 風景館拍下列車駛過海灣的瞬間。切換戰鬥模式，查看每款車的速度、載客量與專屬天賦。',
@@ -78,6 +78,15 @@ def edition(site,lang):
     scripts=['track/vendor/three.r149.min','js/taiwan-cabs','js/japan-cabs','js/picture-train','js/model-car','js/model-scenery','js/model-stage']
     src=[f'/{x}.js?v={REV if j==0 else STAGE_REV}' for j,x in enumerate(scripts)]
     search=t('搜尋車型、路線','Find a train or line','車両・路線を検索')
+    powers = ''
+    thresholds = ''
+    for field, emblem, unit in [('speed', 'speed', 'km/h'), ('load', 'passengers', '<span id="loadUnit"></span>'),
+                                ('detail', 'star', '')]:
+        powers += f'''<div>
+          <dt>{icon(emblem)}<span id="{field}Label"></span></dt>
+          <dd><span><strong id="{field}"></strong> {unit}</span><b class="grade" id="{field}Grade"></b></dd>
+        </div>'''
+        thresholds += f'<tr id="{field}Cuts"><th scope="row"></th><td></td><td></td><td></td></tr>'
     html=f'''<!doctype html>
 <html lang="{LANG[lang]}">
 <head>
@@ -156,18 +165,19 @@ def edition(site,lang):
   <div id="legend" hidden>
     <div class="portrait">
       <div class="honour">
-        <div class="lineage"><svg aria-hidden="true" width="78" height="32" viewBox="0 0 78 32" fill="none" stroke="currentColor" stroke-width="1.4">
-          <path d="M25 11H2l7 5h16M12 18l6 4h8m-6 2 7 3h4M53 11h23l-7 5H53m13 2-6 4h-8m6 2-7 3h-4M39 1l4 5h-8z"/>
-          <circle cx="39" cy="18" r="12"/><circle cx="39" cy="18" r="9" stroke-width=".6"/>
-          <path fill="currentColor" d="m39 10 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" stroke="none"/></svg>
-          <span id="role"></span>
-        </div>
+        <span id="role"></span>
         <strong id="epithet"></strong>
       </div>
-      <img id="heroTrain" width="960" height="540" alt="">
+      <img id="heroTrain" width="1440" height="720" alt="" fetchpriority="high">
     </div>
     <div class="gift">
-      <div class="rune">{icon('star')}</div>
+      <svg class="seal" width="68" height="68" viewBox="0 0 80 80" aria-hidden="true" stroke="currentColor" fill="none">
+        <path d="M40 1 49 6 60 6 65 15 74 20 74 31 79 40 74 49 74 60 65 65 60 74 49 74 40 79 31 74 20 74 15 65 6 60 6 49 1 40 6 31 6 20 15 15 20 6 31 6Z" fill="currentColor"/>
+        <g stroke="#ffe4ac"><circle cx="40" cy="40" r="32" stroke-width="1.5"/><circle cx="40" cy="40" r="29" stroke-dasharray="1 3"/>
+        <path d="M40 15 46 33 64 40 46 47 40 65 34 47 16 40 34 33Z M25 25 55 55 M55 25 25 55"/>
+        <circle cx="40" cy="40" r="14"/><circle cx="40" cy="40" r="10" stroke-width="2"/>
+        <path d="M40 16V64M16 40H64" stroke-width="2"/></g>
+      </svg>
       <div><div class="gift-heading"><span>{t('專屬天賦','Signature talent','固有の才能')}</span><strong id="talent"></strong></div>
       <p id="talentText"></p></div>
     </div>
@@ -177,23 +187,14 @@ def edition(site,lang):
     <div id="identity" aria-live="polite" aria-atomic="true"><h2 id="code">{h(models[0]['code'])}</h2><h3 id="label">{h(models[0]['name'])}</h3></div>
     <p id="note">{h(models[0]['note'])}</p>
     <div id="abilities" hidden>
-      <dl class="powers">
-        <div><dt>{icon('speed')}<span id="speedLabel"></span></dt><dd><strong id="speed"></strong> km/h</dd></div>
-        <div><dt>{icon('passengers')}<span id="loadLabel"></span></dt><dd><strong id="load"></strong> <span id="loadUnit"></span></dd></div>
-      </dl>
-      <dl class="distinction"><dt>{icon('star')}<span id="detailLabel"></span></dt><dd id="detail"></dd></dl>
-      <div class="formation-title"><span>{t('遊戲編組','Simulator formation','ゲームの編成')}</span><span id="routeEnd"></span></div>
+      <div class="rubric"><span>{t('能力評定','Parameters','能力評価')}</span><span>{t('等級','Rank','ランク')}</span></div>
+      <dl class="powers">{powers}</dl>
+      <div class="formation-title"><span>{t('遊戲編組','Simulator formation','ゲームの編成')}</span><span>{t('開往','To','行先')} <span id="routeEnd"></span></span></div>
       <dl class="consist">
         <div><dt>{t('車輛數','Vehicles','車両数')}</dt><dd id="cars"></dd></div>
         <div><dt>{t('全長','Length','全長')}</dt><dd id="trainLength"></dd></div>
         <div><dt id="gaugeLabel">{t('軌距','Gauge','軌間')}</dt><dd id="track"></dd></div>
       </dl>
-      <details id="references">
-        <summary>{t('數據說明與來源','Figures and sources','数値の見方・出典')}</summary>
-        <p>{t('速度與載客量取自實車資料，會因車型批次、改裝或路段而異。稱號與天賦為原創描述。','Speed and capacity refer to real vehicles and may vary by batch, refit or route. Titles and talents are original interpretations.','速度と定員は実車の参考値で、製造時期や改造、区間で異なります。二つ名と才能は独自の表現です。')}</p>
-        <p id="scopeNote"></p>
-        <div id="sourceLinks"></div>
-      </details>
     </div>
     <dl class="specs">
       <div><dt>{t('目的地','Destination','行先')}</dt><dd id="destination"></dd></div>
@@ -201,8 +202,17 @@ def edition(site,lang):
       <div><dt>{t('軌距','Gauge','軌間')}</dt><dd id="gauge"></dd></div>
     </dl>
     <div class="actions">{button('save',t('收藏','Save','お気に入り'),True,True)}{button('share',t('分享','Share','共有'),True)}</div>
-    <div class="journey"><a id="play" href="{models[0]['play']}">{t('前往駕駛','Drive train','運転する')}{icon('arrow')}</a>
+    <div class="journey"><a id="play" href="{models[0]['play']}">{t('前往駕駛','Drive train','運転する')}</a>
     <a id="guide" href="{models[0]['guide']}" rel="noopener" target="_blank">{icon('book')}<span>{t('看實車照片','Real photos','実車の写真')}</span></a></div>
+    <details id="references" hidden>
+      <summary>{t('評級門檻與資料來源','Rank thresholds and sources','ランク基準・出典')}</summary>
+      <p>{t('達到表中數值即取得該級，低於 B 為 C。區間取上限，單位與上方相同。載客量依單車、兩輛或全列，以及座位或含站位的定員分別換算。','Each rank starts at the number shown in the units above. Below B is C. Ranges use the upper end. Capacity thresholds reflect seats or total passengers per car, pair or train.','表の数値以上で各ランクとなり、B未満はC。範囲は上限値を使い、単位は上記と同じです。座席数と立席込みの定員は、1両・2両・全編成ごとに評価します。')}</p>
+      <table><thead><tr><th scope="col">{t('項目','Measure','項目')}</th><th scope="col">B</th><th scope="col">A</th><th scope="col">EX</th></tr></thead>
+      <tbody>{thresholds}</tbody></table>
+      <p>{t('評級、稱號與天賦為遊戲設定。實車數據依批次、改裝或路段而異。','Ranks, titles and talents are original to the game. Vehicle figures may vary by batch, refit or route.','ランク・二つ名・才能はゲーム独自の設定です。実車の数値は製造時期や改造、区間で異なります。')}</p>
+      <p id="scopeNote"></p>
+      <div id="sourceLinks"></div>
+    </details>
   </article>
 </section>
 <section id="shelf" aria-label="{t('選擇模型','Choose a model','模型を選ぶ')}">
