@@ -179,4 +179,6 @@ article.chosen{border-top:2px solid var(--accent);background:linear-gradient(#f7
 .pick:disabled{opacity:.48;cursor:default}
 @media(max-width:720px){.plate-art{width:32%}.dish-title{gap:16px}}
 @media(max-width:350px){html:lang(ja) header a{font-size:13px}.dish-title h2{font-size:21px}}
-.bento .realdirectory{display:grid;grid-column:1/-1;place-items:center;color:var(--accent);font-weight:700;min-height:44px;text-align:center;text-underline-offset:4px}
+.bento .realguides{display:grid;grid-column:1/-1;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.bento .realdirectory{display:grid;font-size:14px;place-items:center;color:var(--accent);font-weight:700;min-height:44px;text-align:center;text-underline-offset:4px}
+.bento .menu aside>.realdirectory{grid-column:1/-1}

@@ -194,3 +194,39 @@ footer a:hover{color:#ffd39b}
 @media(min-height:650px) and (min-width:681px){
   .store,.dish{scroll-margin-top:72px}
 }
+
+/* Route ticket. The game link is independent of a shop's ordering controls. */
+.ride-ticket{display:flex;gap:16px;align-items:center;border:1px solid #becdc0;border-radius:6px;
+  margin:18px 0;background:#edf2e9;padding:10px 14px 10px 10px;text-decoration:none;color:var(--ink);line-height:1.4}
+.ride-ticket img{width:88px;height:56px;object-fit:cover;border-radius:3px}
+.ride-ticket>span{flex:1;min-width:0}
+.ride-ticket small{color:var(--muted);font-size:13px;margin-right:6px;display:inline-block}
+.ride-ticket b{font-size:17px}
+.ride-ticket span span{display:block;font-size:14px;padding-top:3px}
+.ride-ticket strong{border-left:1px dashed #98aca3;padding:10px 0 10px 18px;font-size:14px}
+.ride-ticket strong::before{content:"";display:inline-block;border-left:9px solid currentColor;border-block:6px solid transparent;margin-right:8px}
+.ride-ticket:hover{border-color:var(--rule);color:var(--ink);background:#e0ecda}
+.ride-ticket:hover strong{text-decoration:underline}
+.ride-ticket+.directory{margin-top:26px}
+@media(max-width:550px),(min-width:681px) and (max-width:920px){
+  .ride-ticket{gap:9px;padding:9px}
+  .ride-ticket img{width:59px;height:52px}
+  .ride-ticket small,.ride-ticket b{display:block}
+  .ride-ticket b{font-size:15px}
+  .ride-ticket span span{font-size:13px}
+  .ride-ticket strong{padding:10px 0 10px 9px;font-size:13px;max-width:6em}
+  .ride-ticket strong::before{display:none}
+}
+@media(max-width:355px){
+  .ride-ticket img{width:48px}
+}
+.results .refine{display:none}
+figcaption a{white-space:nowrap}
+@media(max-width:680px){
+ .directory .finder{position:static}
+ .results{position:sticky;top:0;z-index:2;padding:5px 0;background:var(--paper);min-height:48px}
+ .results.away span:last-child{display:none}
+ .results.away .refine{display:inline-flex;align-items:center;padding-inline:10px;min-height:40px;color:var(--red);font-weight:700;font-size:14px}
+ .results.away .refine:before{content:"";width:7px;height:7px;transform:translateY(2px) rotate(45deg);border:solid currentColor;border-width:2px 0 0 2px;margin-right:9px}
+ .dish,.store{scroll-margin-top:64px}
+}

@@ -4,6 +4,7 @@ from html import escape as esc
 from urllib.parse import quote
 from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
+from bento_rides import pairing, ticket, VERSION as REV
 from tw_bento_stores import STORES, BRANCHES, SUSPENDED, ORDER_METHODS, CHECKED
 from tw_bento_store_i18n import STATIONS, STORES_I18N
 from tw_bento_dishes import DISHES
@@ -12,7 +13,6 @@ from tw_bento_history import HISTORY, LOCAL
 from tw_bento_history_i18n import EN_HISTORY, JA_HISTORY, EN_LOCAL, JA_LOCAL
 
 BASE='/taiwan-bento/'
-REV='2026123009'
 SECTIONS={'':('找門市','Shops','売り場'), 'menu/':('六地菜單','Menus','メニュー'),
           'order/':('怎麼訂','Ordering','注文方法'), 'stories/':('便當故事','Stories','駅弁物語')}
 EDITION={'zh':0,'en':1,'ja':2}
@@ -70,7 +70,8 @@ def edition(lang, site, section):
 <select id="area" aria-label="{title}"><option value="">{title}</option>{options(areas)}</select>{price}
 <button type="reset" id="clear">{t('重設','Reset','リセット')}</button></form>
 <div class="results"><span role="status"><b id="count">{len(DISHES if menu else STORES)}</b> {t('筆餐點','menu items','品目') if menu else t('個取餐點','pickup points','受取場所')}</span>
-<span>{t('資料核對','Checked','確認日')} {CHECKED.replace('-','.')}</span></div>
+<a class="refine" href="#{('dishes' if menu else 'shops')}">{t('調整篩選','Edit filters','条件変更')}</a><span>{t('資料核對','Checked','確認日')} {CHECKED.replace('-','.')}</span></div>
+{pairing(lang,'tw')}
 <p hidden id="empty">{t('沒有符合的資料。試試其他關鍵字，或重設條件。','No matches. Try another keyword or reset the filters.','該当する項目がありません。条件を変更してください。')}</p>'''
 
     def contact(s):
@@ -92,7 +93,7 @@ def edition(lang, site, section):
         label=t('聯絡時段','Phone hours','問合せ時間') if branch else t('取餐時段','Pickup hours','受取時間')
         search=esc(' '.join([key,STATIONS[key],s['location'],name,*STORES_I18N[name]]))
         link=path('menu/')+'?area='+quote(BRANCH_NAMES[s['source']])+'#dishes'
-        return f'''<article class="{block}" id="{block}-{index}" data-area="{region}" data-words="{search}">
+        return f'''<article class="{block}" id="{block}-{index}" data-area="{region}" data-stations="{esc(key)}" data-words="{search}">
 <div class="place"><small>{marker}</small><h3>{esc(name)}</h3><p>{esc(where)}</p></div>
 <div class="pickup"><small>{label}</small>{contact(s)}</div>
 <div class="links">{outside(s['source'],more,'official')}<a href="{link}">{station(BRANCH_NAMES[s['source']])} · {t('供餐菜單','Kitchen menu','調製地の献立')}</a></div></article>'''
@@ -106,7 +107,7 @@ def edition(lang, site, section):
         text=t(d['food'],*FOOD[d['source']])
         note=f'<p class="remarks">{note}</p>' if lang=='zh' and note else ''
         search=esc(' '.join([name,d['food'],*FOOD[d['source']],key,STATIONS[key],d['note']]))
-        return f'''<article class="dish" id="dish-{num}" data-price="{d['price']}" data-area="{key}" data-words="{search}">
+        return f'''<article class="dish" id="dish-{num}" data-price="{d['price']}" data-area="{key}" data-stations="{esc(key)}" data-words="{search}">
 <div class="food"><small>{station(key)}</small><h3>{esc(name)}</h3><p>{esc(text)}</p>{note}</div>
 <div class="cost"><strong>NT${d['price']}</strong>{outside(d['source'],t('看官方圖文','Official menu','公式メニュー'),'official')}<a href="{path('order/')}#office-{office}">{t('供餐處電話','Kitchen phone','調製地の電話')}</a></div></article>'''
 
@@ -130,7 +131,7 @@ def edition(lang, site, section):
             (t('訂票時加購','Order with a rail ticket','乗車券と一緒に'),t(ORDER_METHODS[2]['text'],'On eligible trains your journey must cover the full delivery section. Add up to one box per ticket after booking and before payment, by 17:00 the day before departure. Bring the ticket and any meal voucher issued.','指定列車で配達区間をすべて含む乗車が対象です。予約後、支払い前に前日17時まで、乗車券1枚につき1個まで追加可能。乗車券と発行された引換券をお持ちください。'),t('查看列車訂餐規定','On-board order rules','車内受取の規定')),
             (t('團體外送','Group delivery','団体の配達'),t(ORDER_METHODS[1]['text'],'For NT$2,000 or more, ask about free delivery within 3 km of the six kitchen stations. Contact the office on a working weekday at least a day ahead to confirm timing and capacity.','調製駅から3km以内で合計2,000台湾ドル以上なら、無料配達を相談できます。前日までの平日営業日に連絡し、時間や人員の都合をご確認ください。'),t('外送範圍與條件','Delivery details','配達条件'))]
         cards=''.join(f'<article><small>0{i+1}</small><h2>{title}</h2><p>{body}</p>{outside(ORDER_METHODS[k]["source"],label)}</article>' for i,(k,(title,body,label)) in enumerate(zip([0,2,1],steps)))
-        return f'''<section class="methods" id="how">{cards}</section>
+        return f'''<section class="methods" id="how">{cards}</section>{ticket(lang,'pingxi',True)}
 <section class="directory"><h2>{t('六處供餐聯絡電話','Contact the kitchens','調製地の連絡先')}</h2>
 <p>{t('先告訴對方日期、時間和數量，再確認取餐地點。下列地址是聯絡處，取餐請依訂單。','Give the date, time and quantity first. These are office addresses. Collect your order at the location on your confirmation.','日付、時間、数量を伝えてから受取場所をご確認ください。以下の住所は連絡先です。受取場所は予約内容に従ってください。')}</p>
 {''.join(shop(s,i,True) for i,s in enumerate(BRANCHES,1))}</section>'''
@@ -138,7 +139,10 @@ def edition(lang, site, section):
     def stories():
         source=t('閱讀原始資料','Read source','出典を読む')
         def story(row,k):
-            return f'<article><small>{esc(row[k])}</small><div><h3>{esc(row["title"])}</h3><p>{esc(row["body"])}</p>{outside(row["source"],source)}</div></article>'
+            trips={'臺東池上':'chishang','嘉義奮起湖':'fenqihu'}
+            ride=next((trips.get(place['place']) for place in LOCAL if place['source']==row['source']),None)
+            link=ticket(lang,ride) if ride else ''
+            return f'<article><small>{esc(row[k])}</small><div><h3>{esc(row["title"])}</h3><p>{esc(row["body"])}</p>{outside(row["source"],source)}{link}</div></article>'
         return f'''<section id="past" class="chapter"><div><h2>{t('列車上的一餐','Lunch on the train','列車の中の食事')}</h2>{photo('taipei')}</div><div>{''.join(story(s,'year') for s in t(HISTORY,EN_HISTORY,JA_HISTORY))}</div></section>
 <section class="chapter" id="local"><div><h2>{t('跟著車站認味道','Tastes along the line','駅ごとの味')}</h2>{photo('forest')}</div><div>{''.join(story(s,'place') for s in t(LOCAL,EN_LOCAL,JA_LOCAL))}</div></section>'''
 
@@ -215,7 +219,8 @@ def edition(lang, site, section):
 {content}
 <div class="return"><a href="#top">{t('回到頁首','Back to top','先頭に戻る')}</a></div></main>
 <footer><div class="wrap"><p>{caption}</p><p>{credits}</p>
-<div><a href="{local(lang,'/bento/')}">{t('小車長的台日便當圖鑑','Illustrated bento guide','車掌の駅弁図鑑')}</a>
+<div><a href="{local(lang,'/japan-bento/')}">{t('日本鐵路便當','Japan’s ekiben','日本の駅弁')}</a>
+<a href="{local(lang,'/bento/')}">{t('小車長的台日便當圖鑑','Illustrated bento guide','車掌の駅弁図鑑')}</a>
 <a href="{local(lang,'/privacy/')}">{t('隱私權政策','Privacy','プライバシー')}</a>{brand('guide',lang)}</div>
 </div></footer></body></html>'''
 

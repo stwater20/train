@@ -143,6 +143,8 @@ async function checkSharedMenu(page) {
   await page.goto(origin + '/taiwan-bento/');
   const shop = page.locator('article.store').filter({ hasText: '板橋' }).first();
   await shop.locator('a[href*="/menu/"]').click();
+  // The form stays hidden until the deferred script restores the selection.
+  await page.locator('.finder:visible').waitFor();
   const deepLink = new URL(page.url());
   assert.equal(deepLink.pathname, '/taiwan-bento/menu/');
   assert.equal(deepLink.searchParams.get('area'), '臺北');

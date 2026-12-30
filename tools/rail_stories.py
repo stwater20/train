@@ -38,7 +38,7 @@ def page(lang, site, key):
 <meta property="og:image" content="{site+image}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{site+image}">
 <link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/locale.css?v=2026122101">
-<link rel="stylesheet" href="/css/rail-stories.css?v={('2026123009' if meal else REV)}">
+<link rel="stylesheet" href="/css/rail-stories.css?v={('2026123011' if meal else REV)}">
 <script defer src="/js/locale.js"></script><script defer src="/js/rail-stories.js?v={REV}"></script>
 <script type="application/ld+json">{data}</script>
 </head><body class="{key}">
@@ -132,7 +132,8 @@ def bento(t,url):
 <img width="194" height="190" src="/art/guide/conductor.webp" alt=""></button>
 <p id="chat" role="status">{hello}</p></div>
 <button type="button" class="pick" id="pick">{t('請小車長幫我選','Choose for me','車掌におまかせ')}</button>
-<a class="realdirectory" href="{url('/taiwan-bento/')}">{t('查台灣門市與便當菜單','Taiwan shops and menus','台湾の売り場と献立')}</a>
+<div class="realguides"><a class="realdirectory" href="{url('/taiwan-bento/')}">{t('台灣便當門市','Taiwan shops','台湾の駅弁')}</a>
+<a class="realdirectory" href="{url('/japan-bento/')}">{t('日本駅弁圖鑑','Japan ekiben','日本の駅弁')}</a></div>
 <a class="realdirectory" href="{url('/stickers/')}">{t('小車長的 LINE 貼圖','Conductor LINE stickers','車掌のLINEスタンプ')}</a>
 <p class="fine">{t('餐點為示意插畫，價格參考官方菜單。餐旅分處是製作單位，實際售價與供貨請向門市確認。路線為遊戲搭配。','Illustrations and menu prices are a guide. Catering divisions identify kitchens. Confirm price and stock with the seller. Routes are game suggestions.','イラスト・価格は参考です。餐旅分処は調製元です。店頭価格や在庫は各社にご確認ください。おすすめ路線はゲーム内のものです。')}</p>
 </aside><section class="catalogue" aria-label="{t('鐵路便當目錄','Bento list','駅弁一覧')}">
