@@ -77,6 +77,9 @@ if(shots)mkdirSync(shots,{recursive:true});
             const ratios=[];
             let edge=0,lower=0;
             const visible=[],ray=new THREE.Raycaster();
+            nextTick();
+            const hint=box(document.querySelector('.nx-go'));
+            if(hint.width)check(hint.top>=canvas.top-1&&hint.right<=canvas.right+1,'driving hint out of view');
             desk.traverseVisible(m=>{if(m.isMesh)visible.push(m);});
             desk.traverseVisible(m=>{
               if(!m.isMesh||m.geometry.type!=='PlaneGeometry')return;
@@ -96,6 +99,7 @@ if(shots)mkdirSync(shots,{recursive:true});
               check(ray.intersectObjects(visible,false)[0]?.object===m,'obscured monitor '+ratios.length);
               for(const x of [-.5,.5])for(const y of [-.5,.5]){
                 const pt=project(x,y);
+                if(hint.width)check(hint.bottom<canvas.top+canvas.height*(1-pt.y)/2,'driving hint covers screen');
                 edge=Math.max(edge,Math.abs(pt.x));lower=Math.max(lower,-pt.y);
                 if(sourceLink && canvas.left+canvas.width*(1+pt.x)/2<sourceLink.right)
                   check(canvas.top+canvas.height*(1-pt.y)/2<=sourceLink.top+1,'monitor under attribution');

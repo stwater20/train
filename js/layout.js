@@ -27,9 +27,37 @@ function toggleLayout(){
   toast(LAYOUT==='immersive'?L('沉浸式版面，按 I 切回原版','Immersive layout. Press I to go back','没入型レイアウト。I で元に戻ります'):L('原版版面，按 I 切回沉浸式','Classic layout. Press I for immersive','標準レイアウト。I で没入型に戻ります'));
 }
 /* 每一格在 render3d.js 放好駕駛台之後呼叫：把螢幕抬到操作列上方，並回報螢幕上緣給 CSS 用。 */
+// The classic layout puts its hint in the same grid row as the glass.
+// Measure the actual screen tops once per desk and viewport. The Japanese
+// custom desks already account for their own overhead sunshades.
+let hintDesk,hintW,hintH,hintFov;
+function clearInstruments(cam){
+  if(JP||KK||KY||!H)return;
+  const desk=isN700ST()?cam.getObjectByName('N700ST-cab'):R3.cabUI.group;
+  if(!desk||desk===hintDesk&&W===hintW&&H===hintH&&cam.fov===hintFov)return;
+  const hint=document.getElementById('nextStep');
+  if(!hint)return;
+  let clearance=0;
+  const point=new THREE.Vector3();
+  desk.traverseVisible(m=>{
+    if(m.geometry?.type!=='PlaneGeometry')return;
+    const image=m.material.map?.image;
+    if(!image||!(image.width===384&&image.height===224||image.width===640&&image.height===384))return;
+    for(const side of [-.5,.5]){
+      const {width,height}=m.geometry.parameters;
+      m.localToWorld(point.set(width*side,height*.5,0));
+      cam.worldToLocal(point).applyMatrix4(cam.projectionMatrix);
+      clearance=Math.max(clearance,(1+point.y)*H/2);
+    }
+  });
+  if(!clearance)return;
+  hintDesk=desk;hintW=W;hintH=H;hintFov=cam.fov;
+  hint.classList.add('desk-hint');
+  hint.style.setProperty('--desk-top',Math.ceil(clearance)+Math.min(17,Math.ceil(H*.058))+'px');
+}
 let immDesk=0;
 function liftCab(cam){
-  if(!immOn()) return;
+  if(!immOn())return clearInstruments(cam);
   const deck=isN700ST()?cam.getObjectByName('N700ST-cab'):R3.cabUI.group; if(!deck) return;
   const unit=2*1.25*Math.tan(cam.fov*Math.PI/360)/H; // 駕駛台螢幕約在鏡頭前 1.25，換算 1 px 的高度
   deck.position.y+=(IMM_BAR-H*.03)*unit;

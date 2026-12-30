@@ -195,6 +195,7 @@ function islandRoute(base,id){
   }
   const coast=!!trip.coast||['shenao','coast','south'].includes(id);
   return {...base,journey:trip,mountain,coast,name,title:name,desc:(end/1000).toFixed(2)+' km',stations,limits,lineMax,curves,grades,
+    ...(mountain?{tunnels:forestTunnels(trip.kind)}:{}),
     ...(id==='shenao'?{visElevate:true,tunnels:[[2267,2377],[4317,4419]]}:{}),
     ...(trip.double?{visElevate:true,tunnels:trip.tunnels,double:true}:{}),
     loops,blocks,crossings,elev0:trip.stations[0][3],elevScale:1,electric,
@@ -209,4 +210,64 @@ function tripContinuation(){
   const label=next?L('接著開往 ','Continue to ','次の区間へ　')+next.stations.at(-1)[LANG==='en'?1:0]:
     L('選擇下一段旅程','Choose another trip','次の旅を選ぶ');
   return `<p class="trip-next"><a href="${next?LANG_PATH[LANG]+next.base+'/?trip='+next.id:directory}">${label}</a></p>`;
+}
+
+// Each camera sits at a fixed point in track coordinates. The passenger
+// cue faces the subject, which can be opposite the side of the camera.
+function islandView(id){
+  const shots={
+    beimen:[1541,'L',[14,6.3,4,-17,-6,2.3,40],L('北門月台','Beimen platform','北門のホーム'),
+      L('留意木欄盡頭，兩股軌道在出站後逐漸靠攏。','Watch the rails converge beyond the wooden railing.','木の柵の先で二本の線路が寄り添います。')],
+    dulishan:[9635,'F',[14,6.3,4,-17,-6,2.3,40],L('獨立山隧道群','Dulishan tunnels','独立山のトンネル群'),
+      L('剛出洞口，竹林間又露出下一段彎道。','The next bend comes into view through bamboo as the train emerges.','トンネルを抜けると竹林の間に次のカーブが見えます。')],
+    jiaoliping:[3940,'R',[9,-3.1,2.5,-17,3,2.8,34],L('梨園寮山腰','Above the valley at Liyuanliao','梨園寮の山腹'),
+      L('彎道外側，遠山一層層退進霧裡。','Look past the curve to the ridges fading into mist.','カーブの外側に霞む山並みが重なります。')],
+    fenqihu:[3993,'F',[14,6.3,4,-17,-6,2.3,40],L('出隧道，入山林','Out of the mountain','森に開く坑口'),
+      L('穿過連續隧道，沿線木欄在林間接上鐵道。','Wooden rails flank the track after the last of the tunnels.','連続トンネルを抜けると木の柵が線路に沿って続きます。')],
+    shizilu:[1038,'L',[21,9,12,-22,-11,3,39],L('奮起湖茶坡','Tea on the hillside','十字路の茶畑'),
+      L('順著茶樹的行列往上看，林影落在一畦畦茶園上。','Follow the rows of tea uphill into the shade of the forest.','斜面の茶の畝に木立の影が落ちています。')],
+    erwanping:[4539,'R',[14,6.3,4,-17,-6,2.3,40],L('往二萬平的山谷','Erwanping valley','二万平の谷'),
+      L('木欄外的山坡陡然落下，谷地從樹梢間露出。','Beyond the railing the slope drops away to reveal the valley.','木柵の向こうは急斜面。木々の間から谷がのぞきます。')],
+    summit:[2698,'R',[14,6.3,4,-17,-6,2.3,40],L('神木站前彎道','The bend at Shenmu','神木駅の手前'),
+      L('看第二股鋼軌順著山彎伸向站場。','A second track follows the curve into the station.','もう一本の線路がカーブに沿って駅へ入ります。')],
+    zhaoping:[780,'L',[21,9,12,-22,-11,3,39],L('沼平花徑','Zhaoping blossoms','沼平の花道'),
+      L('林木間的粉色花冠沿著軌道一路排開。','Pink blossoms line the way through the evergreens.','常緑樹の間に桜色の花が連なります。')],
+    shenmu:[1520,'R',[21,9,12,-22,-11,3,39],L('神木林下坡','Downhill through the giant trees','巨木の森の下り坂'),
+      L('從車窗看近處的巨大樹根，再抬頭找樹冠。','Look for the flared roots of the giant trees, then follow the trunks up to the canopy.','窓のすぐそばに巨木の根元。幹をたどって梢を探してみましょう。')],
+    sunrise:[1555,'R',[9,-3.1,2.5,-17,3,2.8,34],L('祝山曙色','First light at Zhushan','祝山の夜明け'),
+      L('選擇黎明出發，隔著木欄看山稜逐漸亮起。','Depart at dawn to watch the ridgeline brighten beyond the railing.','夜明けに出発すると、柵の向こうの稜線が明るくなっていきます。')],
+    mianyue:[3472,'F',[14,6.3,4,-17,-6,2.3,40],L('眠月木橋想像','Mianyue bridge, imagined','眠月の木橋を想う'),
+      L('這段歷史想像行程，讓列車再次沿著木橋穿過山林。','This imagined historic run takes the train back across a timber bridge.','往時をイメージした列車が森の木橋を渡ります。')],
+    shuishan:[971,'F',[21,9,12,-22,-11,3,39],L('水山運材棧橋','Shuishan logging trestle','水山の運材橋'),
+      L('兩旁木板向前延伸，棧橋另一頭就是杉林。','Wooden planks lead across the trestle into the cedar grove.','両脇の板が続く桟橋の先は杉林です。')],
+    shenao:[4640,'L',[27,10,6,-38,-12,4,32],L('八斗子海岸','Badouzi waterfront','八斗子の海岸'),
+      L('海面就在月台另一邊，沿欄杆望向海岬。','Look across the platform railings towards the headland.','ホームの柵の向こうに海が広がり、岬が見えます。')],
+    neiwan:[11017,'R',[27,10,6,-38,-12,4,32],L('內灣溪畔','Along the stream at Neiwan','内湾の川辺'),
+      L('水岸就在窗下，沿著溪流找找遠處的吊橋。','Follow the stream past the trees to find the suspension bridge.','川沿いの木々の向こうに吊り橋を探してみましょう。')],
+    liujia:[8662,'R',[28,-9,7,-38,11,4,32],L('六家高架橋旁','Beside the viaduct at Liujia','六家の高架橋'),
+      L('橋墩從窗外掠過，樓房在空隙間斷續出現。','The gaps between bridge piers offer fleeting views of the town.','橋脚の隙間から街並みが見え隠れします。')],
+    coast:[839,'R',[28,-9,7,-38,11,4,32],L('新埔海堤','Xinpu seawall','新埔の海辺'),
+      L('一側是田地，另一側越過海堤就能看見海。','Fields border one side of the railway and the sea lies beyond the seawall on the other.','片側に田畑、反対側には堤防の向こうに海が見えます。')],
+    chengzhui:[715,'L',[27,10,6,-38,-12,4,32],L('成追線交會處','The viaduct on the Chengzhui Line','成追線の高架橋'),
+      L('從電車線下方看過去，高架橋逐漸靠向軌道。','Look beneath the wires as the viaduct draws alongside.','架線の向こうから高架橋が線路に近づいてきます。')],
+    jiji:[9350,'L',[27,10,6,-38,-12,4,32],L('車埕貯木池','Checheng log pond','車埕の貯木池'),
+      L('水面上浮著一排排木材，池邊就是車埕站。','Rows of logs float on the pond by Checheng Station.','車埕駅のそばの池に丸太が並んで浮かんでいます。')],
+    shalun:[4961,'R',[36,-20,22,-44,21,4,39],L('沙崙田間高架','Over the Shalun fields','沙崙の田園と高架橋'),
+      L('隔著一畦畦農田，看高架橋從遠處靠近。','A viaduct approaches across the patchwork of fields.','田畑の向こうから高架橋が近づいてきます。')],
+    south:[4640,'R',[36,-20,22,-44,21,4,39],L('太平洋岸','Along the Pacific','太平洋沿い'),
+      L('堤岸跟著海岸線彎曲，車窗另一側是山腳的田地。','The sea wall curves with the coast. Fields stretch to the foothills on the other side.','海沿いに堤防が続き、反対側には山裾の田畑が広がります。')],
+    chishang:[640,'L',[36,20,22,-44,-21,4,39],L('池上田埂','The paddies of Chishang','池上の水田'),
+      L('留意田埂間一小段一小段的水面，倒映著天空。','Look for the sky reflected in pools between the rice fields.','畦の間の小さな水面に空が映ります。')]
+  };
+  const shot=shots[id];
+  if(!shot)return null;
+  const [at,side,lens,name,note]=shot;
+  return [at,side,name,note,{at,lens}];
+}
+
+// These are the modelled portals, shared by the scenery, lighting and cameras.
+function forestTunnels(kind){
+  const starts={bamboo:[9530,9920,10390,10890,11430,11970,12430,12780],
+    ravine:[630,1080,1440,1820,2250,2670,3160,3700],ridge:[3140,5020,7320],historic:[2880,5010,7300]};
+  return (starts[kind]||[]).map((s,i)=>[s,s+(kind==='ridge'?458:88+i%3*47)]);
 }

@@ -84,9 +84,23 @@ export function lightSaloon(T,group,layout){
       // Geometric derivatives work for both static batches and instances.
       vec3 n=cross(dFdx(coachCoord),dFdy(coachCoord));
       n*=inversesqrt(max(dot(n,n),1.e-20));
+      #ifdef FOREST_TIMBER
+        // Follow the planks around the car. Fade the grain before aliasing
+        // creates a flicker in distant frames, especially on mobile screens.
+        float grainAxis=mix(y,coachCoord.x,abs(n.y));
+        float phase=grainAxis*292.+sin(3.1*coachCoord.z+grainAxis*23.)*1.8;
+        float grain=sin(phase)+.33*sin(phase*2.17);
+        float timber=smoothstep(.04,.20,outgoingLight.r-outgoingLight.b);
+        outgoingLight*=1.+.1*grain*timber*(1.-smoothstep(.05,.44,fwidth(grainAxis)*52.));
+      #endif
       float bevel=abs(n.x)*abs(n.y)+abs(n.x)*abs(n.z);
       float gloss=smoothstep(.04,.45,bevel);
       outgoingLight+=vec3(.131,.151,.17)*gloss*(.19+.81*smoothstep(.85,1.11,y))*(.57+.43*daylight);
+      // Cool linear glints on stainless steel. Keep the saturated
+      // upholstery and signage matt under the same window lighting.
+      float steel=1.-smoothstep(.027,.095,abs(outgoingLight.r-outgoingLight.b));
+      float streak=1.-smoothstep(.02,.215,abs(abs(n.x)-.84));
+      outgoingLight+=vec3(.135,.168,.18)*streak*steel*(.4+.6*daylight);
       outgoingLight+=vec3(.10,.14,.19)*passing*portal*edge;
       outgoingLight*=1.-.13*(1.-smoothstep(.0,.19,abs(y-.06)))*edge;
       outgoingLight+=seat*vec3(.011,.021,.032)*daylight;
@@ -136,6 +150,7 @@ export function lightSaloon(T,group,layout){
       obj.material.addEventListener('dispose',()=>windows.dispose());
     }
     obj.material.extensions={...obj.material.extensions,derivatives:true};
+    if(AL&&TRAIN.key!=='dl')obj.material.defines={...obj.material.defines,FOREST_TIMBER:1};
     obj.material.onBeforeCompile=setup;
   }
   const x=half;
@@ -145,7 +160,7 @@ export function lightSaloon(T,group,layout){
     sun.copy(R3.SUNDIR).applyQuaternion(inv.copy(group.quaternion).invert());
     const across=Math.max(.065,Math.abs(sun.x));
     const station=STATIONS[S.next],last=STATIONS[S.next-1];
-    const pos=S.pos-(layout.offset??14);
+    const pos=S.pos-(TRAIN.loco||0)-(layout.offset??R3x.tokyoWay?.coachOffset??14);
     const covered=railAtmosphere.inside(pos);
     const platform=Math.min(Math.abs((station?.pos??Infinity)-S.pos),Math.abs((last?.pos??-Infinity)-S.pos));
     const directSun=covered?0:clamp((R3.sun.intensity-.3)*.84,0,1);

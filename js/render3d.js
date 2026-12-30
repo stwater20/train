@@ -1083,7 +1083,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   R3x.tokyoWay=tokyoWay;
   if(enoden)enoden.line(S0,S1);
   else if(tokyoWay)tokyoWay.line(S0,S1);
-  else if(!THSR){
+  else if(!THSR&&ROUTE.metro!=='br'){
   const runningEnd=isSuao?13605:S1;
   const BW=AL?.72:1,sleeperWidth=AL?1.45:2;
   // This profile has a sloped shoulder. Convert its unwrapped U back to
@@ -1247,6 +1247,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       const lat=sd*(layer===0? 5.5+rnd(key*13+5)*14 : layer===1? 20+rnd(key*13+5)*25 : 45+rnd(key*13+5)*28);
       if(CROSSINGS.some(x=>Math.abs(x-s)<10) && Math.abs(lat)<30) continue;
       if(inLoop(s,40) && lat>0 && lat<11) continue;
+      if(ROUTE.journey?.kind==='tea'&&lat<0&&lat>-21&&s%200<134)continue;
       if(ZHAOPING_PASS!==null&&Math.abs(s-ZHAOPING_PASS)<101&&lat<0&&lat>-23)continue;
       // Leave a sightline between the coach and the valley. Outside the
       // clearings, stagger stands of cedars rather than lining up a wall.
@@ -1526,7 +1527,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     const a=platformEntry(st), b=platformEnd(st), IS=st.plat==='I', right=platformRight(st), m=v=>right?-v:v, rr=right?Math.PI:0;
     // 停車位置牌：數字是這班車的輛數
     const sm=new T.Group(); sm.add(postMesh(1.3,0.035,M.white)); const smb=board(0.55,0.55,0.04,stopMap); stopBoards.push(smb); smb.position.y=1.3+0.275; sm.add(smb);
-    if(right&&(VALLEY||JP||ROUTE.jpSign||SHENAO||isLuodong))smb.material[5]=smb.material[4];
+    if(right&&(VALLEY||JP||ROUTE.jpSign||SHENAO||isLuodong||ROUTE.metro||AP||TS))smb.material[5]=smb.material[4];
     place(sm,st.pos,m(-2.05),PT,rr); scene.add(sm);
     if(st.dispatchLamp){
       // Hooded platform lamp, separate from the three-aspect line signals.
@@ -1732,6 +1733,14 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   const LIVERY=pictureTrainDimensions();
   const emuLights=[],consists=new Map(),windows=trainWindowLighting(tex);
   const modelOptions={T,tex,scene,cam,rail:RT,emuLights,windows};
+  if(TS&&R3x.metroArt?.stabling){
+    // The depot has its own rail height and non-revenue destination.
+    const cars=buildPictureTrain({...modelOptions,scene:null,rail:.347,windows:null},TRAINS.tamsui[0],LIVERY,'不載客');
+    for(const car of cars)car.traverse(o=>{
+      if(o.material?.emissiveMap)o.material.emissiveIntensity=0;
+    });
+    R3x.metroArt.stabling(cars);
+  }
   const stModel=THSR?fleet.highSpeedTrain(modelOptions,'n700st'):null;
   const regularModel=fleet?.highSpeedTrain(modelOptions,THSR?'t700':'n700s');
   function makeTrain(model){

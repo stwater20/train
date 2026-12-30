@@ -1,7 +1,7 @@
 /* Independent passenger interiors. Local -Z points toward the front of the train. */
 'use strict';
 
-export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rubber,doors}){
+export function buildRailCoach({T,group,batch,box,tube,shape,pad,padGeo,strip,steel,rubber,doors}){
   const highSpeed=ROUTE.key==='shinkansen';
   const cypress=!highSpeed&&TRAIN.key!=='dl';
   const panel=highSpeed?0xf2f0e9:cypress?0xe2b07a:0xeaeae1;
@@ -257,9 +257,121 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
     return {doorZ,seatZ:4*pitch,seated,eyeX:1.145,eyeY:1.277,aisleX:.254,doorEyeX:.66,doorAngle:Math.PI/2};
   }
 
+  // The regular Alishan Express is an air-conditioned 1+2 coach. This
+  // represents a 24-seat bay. The blue print, armrests, cream curtains
+  // and high racks follow the 2024 trip photos. The cloth motif is drawn here.
+  // https://wayfarer.idv.tw/Taiwan/2024/0715/0715.htm
+  // https://www.travel-taiwan-rail.idv.tw/Taiwan_trains/page/AlishanExpress.htm
+  // https://www.xinmedia.com/article/200897
+  if(forestExpress()){
+    const pitch=1.82,panes=[],linen=0xd4c6ab,ink=0x314348,wall=0xe2dccd;
+    const aisleX=-.304,positions=[-1.013,.397,1.013],width=2*pitch;
+    const row=batch(group);
+    const cushion=(...args)=>row.shape(padGeo,...args);
+    const cloth=document.createElement('canvas');
+    cloth.width=256;cloth.height=128;
+    const c=cloth.getContext('2d');
+    c.fillStyle='#f6f6ee';c.fillRect(0,0,256,128);
+    for(let j=0;j<5;j++){
+      const x=22+52*j;
+      c.fillStyle=j%2?'#9dc5bd':'#cae0ce';
+      c.beginPath();c.moveTo(x-47,109);c.lineTo(x,19+j%3*13);c.lineTo(x+48,109);c.fill();
+    }
+    c.fillStyle='#4b4276';c.fillRect(48,82,152,12);c.fillRect(62,49,83,34);c.fillRect(134,25,57,59);
+    c.fillRect(131,20,66,6);c.fillRect(70,33,15,24);c.fillRect(65,30,25,7);
+    c.fillStyle='#e6e9e2';c.fillRect(143,33,36,25);
+    for(const x of [86,123,164]){
+      c.fillStyle='#333550';c.beginPath();c.arc(x,94,17,0,7);c.fill();
+      c.fillStyle='#a25662';c.beginPath();c.arc(x,94,11,0,7);c.fill();
+    }
+    const print=new T.CanvasTexture(cloth);print.encoding=T.sRGBEncoding;
+    const covers=new T.InstancedMesh(new T.PlaneGeometry(.49,.189),
+      new T.MeshBasicMaterial({map:print,toneMapped:false}),24);
+    const transform=new T.Matrix4();
+    for(const [i,x] of positions.entries()){
+      cushion(0x496781,x,.429,-.12,.563,.129,.824);
+      cushion(0x445d60,x,.803,.312,.548,.791,.235,.116);
+      cushion(0x587da2,x,.812,.19,.562,.832,.21,.119);
+      for(const d of [-1,1]){
+        cushion(0x3a607b,x+d*.24,.826,.137,.083,.742,.175,.125);
+        row.box(0x273a45,x+d*.203,.18,0,.071,.362,.31);
+        row.tube(0xa19b86,x+d*.165,.911,.523,.021,.141,Math.PI/2);
+      }
+      row.tube(0xd5cfba,x,.913,.589,.026,.367,0,Math.PI/2);
+      row.box(0x384347,x,.593,.443,.451,.263,.03,.117);
+      for(let j=-6;j<=6;j++)for(const d of [-1,1])
+        row.box(0x968f75,x+.031*j,.587,.462,.005,.21,.006,.114,0,d*.26);
+      row.box(0xaba590,x,.694,.488,.425,.027,.024,.111);
+      cushion(0xeeeee3,x,1.151,.262,.496,.19,.484,.128);
+      for(let j=0;j<8;j++){
+        transform.makeRotationX(.12).setPosition(x,1.128,(j-3.5)*pitch+.52);
+        covers.setMatrixAt(j*3+i,transform);
+      }
+    }
+    covers.frustumCulled=false;group.add(covers);
+    for(const x of [-1.297,-.716,.097,.705,1.299]){
+      row.box(ink,x,.499,.106,.046,.311,.13);
+      cushion(0x615b53,x,.642,-.097,.077,.068,.596);
+      row.box(0xb9b9a7,x,.608,-.097,.073,.031,.58);
+    }
+    const seats=row.finish(8);seats.frustumCulled=false;
+    for(let j=0;j<8;j++)seats.setMatrixAt(j,transform.makeTranslation(0,0,(j-3.5)*pitch));
+    for(const side of [-1,1]){
+      const x=side*X;
+      strip(wall,x,.418,.14,.836);
+      strip(wall,x,2.095,.14,.591);
+      strip(0xc8bea8,side*1.034,1.929,.592,.093);
+      strip(0x766e5d,side*.72,1.948,.069,.128);
+      strip(linen,side*.732,2.203,.057,.331);
+      strip(0xd1ccc2,side*1.035,2.298,.705,.168);
+      strip(0x898879,side*1.305,.882,.089,.035);
+      for(const end of [-1,1]){
+        entrance(side,end);
+        box(wall,x,1.18,end*7.42,.14,2.36,.29);
+        box(wall,x,1.18,end*9.38,.14,2.36,.44);
+      }
+      for(let j=0;j<4;j++){
+        const z=(j-1.5)*width;
+        if(side>0)panes.push([z,width-.397,.875,1.748]);
+        for(const d of [-1,1]){
+          box(wall,x,1.32,z+d*1.742,.14,1.018,.156);
+          box(ink,side*1.319,1.312,z+d*1.649,.052,.946,.059);
+          box(ink,side*1.318,1.312+d*.46,z,.052,.057,3.29);
+          box(0xd0c7b4,side*1.253,1.787,z,.122,.073,3.56);
+          box(0xebe4d4,side*1.224,.838,z,.212,.046,3.61);
+          for(let k=0;k<7;k++){
+            const u=side*(1.246-(k%2)*.039),v=z+d*(1.534+.042*k);
+            box([0xa18f75,0xe1ceb0,0xb9a78b][k%3],u,1.324,v,.059,.944,.06);
+          }
+          box(0x95785d,side*1.177,1.128,z+d*1.668,.068,.053,.326);
+        }
+        for(let k=-2;k<=2;k++)box(0x636355,side*1.134,1.873,z+k*.069,.122,.024,.034);
+        box(0xf2eed9,side*.955,1.871,z,.141,.025,.365);
+        box(0x929185,side*.998,2.16,z+1.75,.465,.417,.035);
+      }
+    }
+    // A channel down the centre of the roof, lighting, and the end bulkheads.
+    strip(0xc7bfae,0,2.35,.491,.076);
+    strip(0x73838a,0,.01,2.82,.016);
+    for(let j=-5;j<=5;j++){
+      box(0x8c887f,0,2.293,j*1.65,.416,.073,1.319);
+      box(0xfffae6,0,2.249,j*1.65,.28,.047,1.222);
+    }
+    for(const d of [-1,1]){
+      box(wall,0,1.19,d*9.548,2.81,2.38,.083);
+      box(ink,aisleX,.996,d*9.491,.921,1.993,.048);
+      box(linen,aisleX,.975,d*9.448,.884,1.932,.044);
+      box(0x405151,aisleX,1.323,d*9.396,.712,.806,.064);
+    }
+    const seated={x:1.013,y:1.18,z:1.5*pitch-.083,glassZ:pitch,yaw:.773,tilt:-.068};
+    return {doorZ,seatZ:pitch+.51,panes,seated,eyeX:.471,portraitX:.089,eyeY:1.286,aisleX,doorEyeX:.132,doorAngle:Math.PI/2};
+  }
+
+  // https://ice2006.pixnet.net/blog/posts/42462715
   // Zhushan cars have seven high windows with sliding top lights, facing benches and end doors.
   // The cypress variant models the heritage bench coaches, not the Formosensis dining train.
   const pitch=2.08;
+  const strapAnchors=cypress?null:Array.from({length:21},(_,i)=>(i-10)*.68);
   box(cypress?0x99623e:0x87bcca,0,-.03,0,2.84,.07,19.2);
   if(cypress)for(let j=-9;j<=9;j++)strip(0x5c3722,j*.14,.006,.008,.004);
   for(const end of [-1,1]){
@@ -294,6 +406,16 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
       }
       box(edge,side*1.327,1.59,z,.084,.048,1.75);
       box(edge,side*1.337,1.71,z,.044,.24,.046);
+      for(const d of [-1,1]){
+        const v=z+d*.893;
+        box(cypress?0xaa7044:steel,side*1.278,1.353,v,.026,.98,.046);
+        box(cypress?0x724125:0x52636d,side*1.289,1.565+d*.021,z,.019,.012,1.746);
+        box(cypress?0x5f3823:0x56636b,side*1.287,1.35,v+d*.024,.017,.91,.009);
+        box(cypress?0xfcbd7f:0xf0f1e8,side*1.263,1.33,v-d*.011,.009,.917,.008);
+      }
+      box(0x516168,side*1.292,1.633,z,.059,.038,.173);
+      box(cypress?0xdba971:0xe1e6e3,side*1.263,1.639,z,.027,.026,.135);
+      box(cypress?0x88502a:0x829196,side*1.233,.807,z,.171,.023,2.064);
       box(cypress?0xedc599:0xe2e4e3,side*1.271,.836,z,.159,.038,2.07);
       if(cypress){
         for(let k=0;k<5;k++){
@@ -307,7 +429,7 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
         for(let k=0;k<13;k++)box(0xb38c5e,side*1.135,1.973,z-.96+k*.16,.464,.015,.025);
         for(let k=0;k<5;k++)box(0xbd9668,side*(.97+.077*k),1.966,z,.017,.017,pitch);
       }else{
-        const color=j===-3?0x986548:0x82b79a;
+        const color=j===-3?0xa35132:0x54c6af;
         box(0x708984,side*1.029,.201,z,.544,.396,pitch);
         pad(color,side*1.012,.423,z,.632,.113,pitch+.003);
         pad(color,side*1.27,.629,z,.122,.369,pitch+.003,0,0,-side*.165);
@@ -336,5 +458,11 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,strip,steel,rub
   // Lateral bench at the centre of a window bay. Coordinates are in the
   // narrow coach's local space, before its width and length are scaled.
   const seated={x:cypress?.986:1.012,y:cypress?1.166:1.176,z:pitch*2,yaw:-1.40,tilt:-.085};
-  return {doorZ,seatZ:pitch*2,seated,eyeX:.392,eyeY:1.325,aisleX:0,doorEyeX:.15,doorAngle:Math.PI/2};
+  return {doorZ,seatZ:pitch*2,seated,eyeX:.241,eyeY:1.285,aisleX:0,doorEyeX:.15,doorAngle:Math.PI/2,
+    strapAnchors,strapX:.713,strapY:2.151,strapColor:0x28457a,strapPriority:0x28457a,
+    isPriority:()=>false,handle(parts,ring){
+      parts.tube(steel,0,-.021,0,.03,.048);
+      parts.box(0x2d4674,0,-.119,0,.034,.196,.026);
+      parts.shape(ring,0x224682,0,-.254,0,1.09,1,1,0,Math.PI/2);
+    }};
 }

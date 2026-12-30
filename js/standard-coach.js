@@ -77,6 +77,15 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     box(0xe9e6de,side*rail,2.014,0,.052,.014,17.4);
     box(0xfff9ec,side*(rail-.07),2.285,0,.115,.013,18.81);
     if(!st)box(0x5f6769,side*(rail+.06),1.885,0,.07,.014,17.38);
+    strip(0xbdbeb7,side*(rail+.12),2.342,.36,.091);
+    strip(0xffffeb,side*(rail-.072),2.298,.186,.037);
+    strip(0xe6e4dd,side*(rail-.195),2.36,.073,.093);
+    for(let i=0;i<4;i++)strip(0x989fa0,side*(rail+.073+.035*i),2.277,.019,.024);
+    for(let j=-5;j<=5;j++){
+      box(0xd3d4cc,side*rail,2.312,j*1.68,.358,.093,.043);
+      box(0x596265,side*(rail+.226),1.881,j*1.52,.094,.016,.257);
+      for(const k of [-1,1])box(0xfff8da,side*(rail+.226),1.869,j*1.52+.061*k,.064,.012,.071);
+    }
     for(let i=0;i<nWin;i++){
       const z=(i-(nWin-1)/2)*length/nWin;
       frames.push([s,z,side<0]);
@@ -295,7 +304,12 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
   // seat of a bay so the pillar falls behind the seated passenger.
   const selectedRow=rows/2+(express?-4:classic?5:4);
   const seated={x:outer,y:THSR?1.206:1.19,z:rowZ(selectedRow)+(express?.06:.025),
-    yaw:st?1.05:THSR?.93:tra?.84:classic?.76:tilt?.94:kq?.85:.77,tilt:-.06};
+    yaw:st?1.05:THSR?.93:tra?.84:classic?.76:tilt?.94:kq?1.165:.77,tilt:-.06};
   if(express)seated.glassZ=-seatZ;
-  return {panes,seated,doorPaint,benchZ:express?seated.z:undefined,seatZ:seatZ+(classic?.128:THSR?-.085:-.158),aisleX,eyeX:span-Math.min(.55,glassW*.78),eyeY:1.184,doorZ:8.94,doorEyeX:.31,doorAngle:Math.PI/2};
+  // The shared Keikyu bay has a central mullion. A camera just ahead
+  // of it lies inside a backrest. Look through the rear pane instead.
+  const eyeZ=seatZ+(kq?.41:classic?.128:THSR?-.116:-.097);
+  const eyeX=span-(kq?.461:Math.min(.638,glassW*.90));
+  return {panes,seated,doorPaint,benchZ:express?seated.z:undefined,seatZ:eyeZ,aisleX,
+    eyeX,portraitX:THSR?.204:.16,eyeY:1.184,doorZ:8.94,doorEyeX:.31,doorAngle:Math.PI/2};
 }

@@ -364,7 +364,120 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
       new T.MeshBasicMaterial({map:disk,transparent:true,depthWrite:false}),shadows);
   }
 
+  // Viewed from the south side of Fuxinggang, the Beitou depot forms a
+  // long foreground of service bays and storage tracks. A scenic yard,
+  // deliberately separate from the two running tracks and stop logic.
+  // https://www.ct.ntust.edu.tw/ct/files/files/CT4207701/CT4207701_ch1.pdf#page=64
+  function beitou(box,lamp){
+    const concrete=new T.MeshLambertMaterial({color:0x8e9289});
+    const strip=(a,b,x,w,h,mat)=>ribbon(a,b,5,[[x-w/2,h],[x+w/2,h]],mat);
+    strip(934,1612,-53,64,.18,concrete);
+    const walk=new T.MeshLambertMaterial({color:0x605f55});
+    const paint=new T.MeshLambertMaterial({color:0xe4bb6a});
+    strip(947,1599,-22.3,2.1,.21,walk);
+    strip(947,1599,-23.15,.082,.22,paint);
+    for(let at=954;at<1597;at+=6){
+      box(at,-21.42,.61,.057,.96,.056,0x4b5760);
+      for(const h of [.55,1.05])box(at+3,-21.42,h,.06,.046,6.05,0x4b5760);
+    }
+    const ballast=tex(256,256,(ctx,w,h)=>{
+      ctx.fillStyle='#938d84';ctx.fillRect(0,0,w,h);
+      for(let i=0;i<7900;i++){
+        ctx.fillStyle=['#615e58','#c2bbb0','#8a837b','#aaa194'][i%4];
+        ctx.fillRect(w*rnd(i),h*rnd(i+11),1+2*rnd(i+91),1+3*rnd(i+51));
+      }
+      for(let i=0;i<6;i++){
+        ctx.fillStyle='#56504a';ctx.fillRect(24,i*h/6,208,18);
+        ctx.fillStyle='#a29e90';ctx.fillRect(24,i*h/6,208,14);
+      }
+    },true);
+    const bed=new T.MeshLambertMaterial({map:ballast,color:0xaba69f});
+    const iron=new T.MeshLambertMaterial({color:0x4c4c46});
+    for(let j=0;j<6;j++){
+      const x=-26-j*5.5,a=957+j*13,b=1570-j*7;
+      ribbon(a,b,4,[[x-1.86,.191],[x-1.57,.242],[x+1.57,.242],[x+1.86,.191]],bed,{u:1/3.72,v:1/4.2});
+      for(const d of [-1,1])strip(a,b,x+d*.72,.13,.347,iron);
+      box(a,x,.58,1.92,.84,.49,0x814835);
+      box(b,x,.58,1.92,.84,.49,0x814835);
+    }
+    // Ribbed sheds, roof monitors, open workshop doors and apron lights.
+    for(const [s,x,len,w,h] of [[1118,-69,132,23,8],[1406,-70,204,22,10],[1510,-39,87,16,7]]){
+      const mat=new T.MeshLambertMaterial({color:0x809299});
+      ribbon(s-len*.5,s+len*.5,4,[[x-w/2-.6,h],[x,h+1.6],[x+w/2+.6,h]],mat);
+      for(let j=0;j<len;j+=8){
+        const at=s-len/2+j+4;
+        box(at,x,h/2,w,h,8.01,0xc6c6b7);
+        box(at,x+w*.5,h*.61,.16,h*.34,7.8,0x4a5d64);
+        for(let k=-3;k<=3;k+=1.5)box(at+k,x+w*.5+.09,h*.61,.15,h*.35,.12,0x899393);
+        box(at,x+w*.5,h*.33,.18,.54,8.05,0x486677);
+        box(at,x+w*.5,h*.55,.27,h*.9,.27,0xe1dbca);
+        if(j%32===0){
+          box(at,x,h+1.4,4.71,1.2,17.4,0xacb7b5);
+          lamp(at,x+w*.5+.14,h*.81,.15,.24,2.2,0xfff1c0);
+        }
+      }
+      for(const side of [-1,1])for(const dir of [-1,1]){
+        const at=s+side*(len/2+.26),u=x+dir*w*.22;
+        box(at,u,h*.4,w*.31,h*.77,1,0x343c3f);
+        box(at,u,h*.79,w*.34,.34,1.13,0xdab24c);
+      }
+    }
+    for(let s=953;s<1603;s+=44){
+      box(s,-22.7,5,.23,10,.23,0x6d797b);
+      box(s,-22.7,10.12,.21,.18,3.39,0x57616b);
+      for(const d of [-1,1])lamp(s+d*1.52,-22.7,10,.56,.27,.74,0xffe3b4);
+    }
+  }
+  // Both parked sets share one six-car model. Follow the chord of
+  // each individual car rather than projecting 141 m onto one tangent.
+  function stabling(template){
+    function axle(s,x){
+      const f=fr(s);
+      return new T.Vector3(f.x+x*f.rx,f.y,f.z+x*f.rz);
+    }
+    for(const [at,x] of [[1002,-31.5],[1376,-53.5]]){
+      let start=axle(at,x);
+      for(const [i,source] of template.entries()){
+        const s=at+source.userData.center,end=axle(s+11.75,x);
+        // Cab ends face outwards. Along this chord, increasing s points to local -Z.
+        const train=template[template.length-1-i].clone();
+        const axis=end.clone().sub(start),len=axis.length();
+        train.position.lerpVectors(start,end,.5);
+        train.rotation.set(Math.asin(axis.y/len),-Math.atan2(axis.x,-axis.z),0,'YXZ');
+        train.scale.z=len/23.5;
+        train.userData.stock='depot-'+i;
+        scene.add(train);
+        details.push({s,range:335,group:train});
+        start=end;
+      }
+    }
+  }
+  // Run the covered power rail below the sill, and keep service boxes
+  // off the platform. The separate Tamsui line already has conductor rails.
+  function wayside(box,lamp,atStation){
+    const top=new T.MeshLambertMaterial({color:0xb9b5a8});
+    for(const d of [-1,1]){
+      const x=d<0?0:LOOP_LAT,e=x+d*1.39;
+      if(AP){
+        ribbon(-180,END+130,2,[[e-.119,.46],[e-.119,.684],[e+.119,.684],[e+.119,.46]],top);
+        for(let s=-180;s<END+130;s+=6)box(s,e,.386,.29,.25,.23,0x464847);
+      }
+      for(let s=27;s<END;s+=24){
+        if(atStation(s)||TS&&s>2580&&s<2748||AP&&s>4390)continue;
+        const lat=x+d*(AP?2.85:2.87);
+        box(s,lat,.224,.35,.28,1.61,0x595855);
+        if((s-27)%96)continue;
+        box(s,lat,.78,.47,1.26,1.21,0xa4a298);
+        box(s,lat,1.42,.5,.084,1.26,0x5f6a6c);
+        for(const h of [.43,.55,.67])box(s,lat-d*.24,h,.053,.054,.78,0x6e6d65);
+        lamp(s+.58,lat-d*.22,1.11,.06,.083,.089,0xffc165);
+      }
+    }
+  }
+
   function river(box,lamp,atStation){
+    wayside(box,lamp,atStation);
+    beitou(box,lamp);
     // 自行車道、低矮的護岸與潮間帶，特意留出能看見河水和對岸的空隙。
     const rail=new T.MeshLambertMaterial({color:0x847864});
     const path=new T.MeshBasicMaterial({color:0x414a50});
@@ -419,7 +532,7 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
         if(s%6===0)box(s,x+side*3.3,.86,.079,1.72,.083,0x495e58);
       }
       if(s<2700){
-        if(rnd(seed+4)>.74){
+        if(rnd(seed+4)>.74&&(s<940||s>1615||s%36===0)){
           const lat=s>1770?-26-rnd(seed+5)*19:-11-rnd(seed+5)*6;
           tree(s,lat,.05,4+rnd(seed+2)*6,seed);
         }
@@ -602,7 +715,37 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
   }
 
   function airport(groundAt,freeway,box,lamp,atStation){
+    wayside(box,lamp,atStation);
     approachFields(groundAt);
+    // Transparent barriers between the elevated railway and freeway.
+    // Keep the station throats open and alternate protected and open views.
+    const rail=new T.MeshLambertMaterial({color:0x4a6168});
+    const glass=new T.MeshPhongMaterial({color:0x689eaa,transparent:true,opacity:.29,
+      specular:0x7e939f,shininess:48,side:T.DoubleSide,depthWrite:false});
+    for(const [a,b,x] of [[75,692,LOOP_LAT+3.47],[1010,1318,-3.47],[1584,1790,-3.47]]){
+      ribbon(a,b,4,[[x,1],[x,2.05]],glass);
+      ribbon(a,b,4,[[x,2.05],[x,2.12]],rail);
+      for(let s=a;s<b;s+=4.1)box(s,x,1.57,.11,1.12,.11,0x576a70);
+    }
+    // Crown silhouettes on the plateau disappear before the rural cut.
+    const towers=[],rooftops=[];
+    for(let i=0,s=45;s<1740;s+=49,i++){
+      const x=(i%4===0?1:-1)*(117+rnd(i+32)*56);
+      const height=23+4*Math.floor(rnd(i+45)*12),h=groundAt(x,s);
+      if(Math.abs(x-freeway(s))<37||corridor.lots.some(([p,u])=>Math.abs(x-u)<28&&Math.abs(s-p)<24))continue;
+      towers.push({s,lat:x,h:h+height*.5-2,sx:19,sy:height+4,sz:27,
+        c:[0xe4dacd,0xc1c8c9,0xd3c2a0,0xccd9db][i%4]});
+      rooftops.push({s,lat:x,h:h+height+.25,sx:20,sy:.52,sz:27.5,c:0xc0bab0},
+        {s:s+2,lat:x+4,h:h+height+1.58,sx:8.5,sy:2.95,sz:14,c:0x82878a});
+      for(let y=height-12;y>8;y-=12)
+        rooftops.push({s,lat:x,h:h+y,sx:19.74,sy:.64,sz:27.5,c:0x736e6c});
+      lamp(s+2,x+4,h+height+3.18,.39,.3,.39,0xff6f55);
+    }
+    const wall=railFacade(T,tex,13,true);
+    lamps.push([wall,0xffe9bc,.77]);
+    inst(new T.BoxGeometry(),wall,towers);
+    inst(new T.BoxGeometry(),new T.MeshLambertMaterial(),rooftops);
+
     runway();
     // 長庚院區通往林口的行道樹為國道與橋墩留出空間，出站後隨台地轉成較密的野林。
     for(let s=16;s<4400;s+=7){
@@ -673,7 +816,7 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
     finish();
   }
 
-  return {ridges,hills,water,plateau,parapet,tree,reeds,river,airport,tunnel,finish,lighting,
+  return {stabling,ridges,hills,water,plateau,parapet,tree,reeds,river,airport,tunnel,finish,lighting,
     tick(s,t){
       weather.time.value=t;
       for(const item of details)item.group.visible=Math.abs(s-item.s)<item.range;

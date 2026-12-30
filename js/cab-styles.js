@@ -107,6 +107,36 @@ function buildCabDesk({T,tex,cam,FONT}){
   const block=(p,m,x,y,z,w,h,d,rx=0)=>mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z,rx);
   const map=(p,texture,x,y,z,w,h,rx=0)=>mesh(p,new T.PlaneGeometry(w,h),
     new T.MeshBasicMaterial({map:texture,toneMapped:false}),x,y,z,rx);
+  // Build a continuous folded lip around a panel. The sloping inner wall
+  // meets the glass below the lip. No extra layer over the screen or dial.
+  function frameShape(profile){
+    const vertices=[],colors=[];
+    let previous;
+    for(const [w,h,r,z,shade] of profile){
+      const ring=[];
+      for(let i=0;i<4;i++)for(let j=0;j<=3;j++){
+        const a=Math.PI*.5*(i+j/3);
+        ring.push([(i===0||i===3?1:-1)*(w/2-r)+r*Math.cos(a),
+          (i<2?1:-1)*(h/2-r)+r*Math.sin(a),z]);
+      }
+      if(previous)for(let j=0;j<ring.length;j++){
+        const next=(j+1)%ring.length;
+        vertices.push(...previous[j],...previous[next],...ring[next],...previous[j],...ring[next],...ring[j]);
+        for(let k=0;k<6;k++)colors.push(shade,shade,shade);
+      }
+      previous=ring;
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    g.computeVertexNormals();
+    return g;
+  }
+  const trim=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+  const rim=frameShape([
+    [.347,.211,.012,.001,0],[.346,.21,.011,.015,.017],[.339,.204,.01,.023,.085],
+    [.335,.20,.009,.024,.14],[.324,.19,.006,.024,.029],[.319,.185,.004,.021,.009]
+  ]);
   const deck=block(group,body,0,-.783,-1.05,3.5,.111,.69,.18);
   block(group,edge,0,-.684,-1.36,3.5,.036,.048);
   const panel=new T.Group();group.add(panel);
@@ -114,6 +144,8 @@ function buildCabDesk({T,tex,cam,FONT}){
   const fascia=tex(1792,288,()=>{});
   const surround=block(panel,edge,0,0,-.033,1.546,.247,.062);
   const skin=map(panel,fascia,0,0,.001,1.532,.237);
+  const lip=mesh(panel,frameShape([[1.555,.26,.014,-.035,0],[1.555,.26,.014,-.008,.041],
+    [1.546,.25,.012,.003,.16],[1.533,.237,.006,.004,.04]]),trim,0,0,0);
   const wings=[],handles=[];
   for(const side of [-1,1]){
     const wing=new T.Group();wings.push(wing);group.add(wing);
@@ -146,8 +178,8 @@ function buildCabDesk({T,tex,cam,FONT}){
   for(let i=0;i<4;i++){
     const texture=tex(384,224,()=>{});
     const unit=new T.Group();panel.add(unit);
-    block(unit,edge,0,0,.011,.341,.202,.019);
-    map(unit,texture,0,0,.022,.319,.185);
+    mesh(unit,rim,trim,0,0,0);
+    map(unit,texture,0,0,.021,.319,.185);
     faces.push({unit,texture,ctx:texture.image.getContext('2d')});
   }
   let profile;
@@ -195,19 +227,29 @@ function buildCabDesk({T,tex,cam,FONT}){
     body.color.setHex(paint);edge.color.setHex(rim);metal.color.setHex(steam?0xb38b4f:0xa1a9ab);
     deck.rotation.x=classic?.125:.18;
     const scale=types.length===3?.796:1;
-    surround.scale.x=skin.scale.x=scale;
+    lip.scale.x=surround.scale.x=skin.scale.x=scale;
     const x=fascia.image.getContext('2d');
     const g=x.createLinearGradient(0,0,0,288);
     for(const [t,c] of [[0,'#e5e5dc'],[.023,'#333e41'],[.067,enamel],[.74,enamel],[1,'#243137']])g.addColorStop(t,c);
     rect(x,0,0,1792,288,g);
     if(steam)for(let i=0;i<155;i++)rect(x,rnd(i)*1550,rnd(i+23)*282,238,1,'#120d0766');
     const sections=types.length;
+    // Vent slots below the screens and countersunk, slotted fasteners.
+    for(let i=0;i<sections;i++){
+      const center=896+(i-(sections-1)/2)*(sections===3?548:421);
+      for(let j=-9;j<=9;j++){
+        const left=center+j*15;
+        rect(x,left,274,10,5,'#ebfaff57');rect(x,left,273,10,4,'#101717c9');
+      }
+    }
     for(let i=0;i<=sections;i++){
       const u=41+1710*i/sections;
       rect(x,u,15,3,260,'#121a1d88');rect(x,u+3,15,2,260,'#fdfdfd3f');
       for(const y of [29,258]){
-        dot(x,u-13,y,8,'#17181a');dot(x,u-13,y,5,steam?'#efba72':'#b5bcbe');
-        rect(x,u-17,y-1,8,2,'#292c2d');
+        x.save();x.translate(u-13,y);
+        dot(x,0,1,9,'#17181a');dot(x,0,0,7,steam?'#efba72':'#b5bcbe');
+        dot(x,0,1,5,steam?'#906435':'#66747b');
+        x.rotate(.8*Math.sin(y+i*12));rect(x,-5,-1,10,2,'#1f2528');x.restore();
       }
     }
     fascia.needsUpdate=true;
@@ -240,7 +282,12 @@ function buildCabDesk({T,tex,cam,FONT}){
     rect(c,0,0,384,224,profile.steam?'#2e2721':'#263236');
     const light=profile.steam?'#ba945e':'#879596';
     const bg=ivory?'#f2e9cf':'#0e171d',fg=ivory?'#2b3233':'#f7fcf9';
-    dot(c,x,y,111,'#080e10');dot(c,x,y,106,light);dot(c,x,y,100,bg);
+    const ring=c.createLinearGradient(x-26,y-108,x+26,y+108);
+    for(const [u,color] of [[0,'#faf2d5'],[.18,light],[.63,'#31393c'],[.95,light],[1,'#596163']])ring.addColorStop(u,color);
+    dot(c,x,y,111,'#080e10');dot(c,x,y,107,ring);dot(c,x,y,102,'#14191b');dot(c,x,y,100,bg);
+    const inset=c.createRadialGradient(x,y+8,65,x,y+8,109);
+    inset.addColorStop(0,'#00000000');inset.addColorStop(1,'#00000085');
+    dot(c,x,y,100,inset);
     for(let i=0;i<=ticks;i++){
       const a=Math.PI*(.75+1.5*i/ticks),u=Math.cos(a),v=Math.sin(a);
       c.strokeStyle=fg;c.lineWidth=i%5?1.6:3;c.beginPath();c.moveTo(x+95*u,y+95*v);

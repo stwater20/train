@@ -115,7 +115,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
       if(JP&&d<17&&(s<452||s>750&&s<1390||s>2648&&s<3012||s>3600))continue;
       if(coastArt?.blocked(s,offset))continue;
       if(JP&&((side<0&&s>480&&s<900&&d>48)||(side<0&&s>1460&&s<2640&&d>35)||s>3070&&d<18))continue;
-      if(TS&&side<0&&s>2820&&d>(s>3100?12:55))continue;
+      if(TS&&side<0&&s>2700)continue;
       if(tokyoArt){
         if(ROUTE.key==='chuo'&&((offset>0&&((s>1980&&s<3620&&d<62)||(s>4340&&s<6290&&d<88)))||
           s>2170&&side<0&&d<39))continue;

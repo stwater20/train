@@ -169,39 +169,97 @@ function islandLandscape(api){
     }
     for(const [n,items] of blocks)batch(cube,facade(n%10,n>=10),items,530,true);
   }
-  if(AL)forestStops({box,tree,shrub,lamp,ribbon,T,clear,kind});
+  if(AL)forestStops({box,tree,shrub,lamp,ribbon,T,clear,kind,batch,tex});
 }
 
 // The main line is split at stations so a phone never has to load 71.6 km of forest.
-function forestStops({box,tree,shrub,lamp,ribbon,T,clear,kind}){
+function forestStops({box,tree,shrub,lamp,ribbon,T,clear,kind,batch,tex}){
   const wood=0x74432b,dark=0x402a24;
   if(kind==='plain'){
-    for(let s=380;s<1550;s+=76){
-      box(s,15,2.3,8,4.6,48,0xc69d75);
-      box(s,15,4.71,9,.36,50,0x566460);
-      for(let k=-21;k<=21;k+=4)box(s+k,10.93,2.38,.16,3.8,3,0x57392e);
+    // Staggered timber sheds on the approach to Beimen. Gaps between lots
+    // leave sight lines through to the town on the other side of the yard.
+    const logs=[];
+    for(let s=380;s<1500;s+=76){
+      const x=15+rnd(s)*2,w=32+Math.floor(rnd(s+7)*11),eave=3.7+.8*rnd(s+8);
+      box(s,x,eave*.5,8,eave,w,s%3?0x96694c:0xb4966a);
+      for(const side of [-1,1]){
+        box(s,x+side*2.29,eave+.49,4.96,.21,w+1.6,side===1?0x515e5c:0x586364,-side*.224);
+        box(s,x+side*3.74,eave-.65,.24,1.6,w+.08,0x513c31);
+      }
+      box(s,x,eave+.98,.35,.23,w+1.76,0x3c4645);
+      for(const d of [-1,1])box(s+d*w*.5,x,eave+.27,6.71,1.1,.12,0x725241);
+      box(s,x-4.38,.22,1.65,.38,w+.6,0x786f61);
+      for(let k=2;k<w-1;k+=4){
+        const z=s+k-w/2;
+        box(z-1.81,x-4.07,eave*.5,.16,eave,.16,0x513327);
+        if((k+Math.floor(s/76))%3){
+          box(z,x-4.08,2.33,.13,1.34,2.85,0x2f3d40);
+          for(let n=-1;n<=1;n++)box(z+n*.74,x-4.17,2.33,.07,1.36,.07,0x9a7854);
+          box(z,x-4.18,1.61,.27,.12,3.1,wood);
+        }else{
+          box(z,x-4.1,1.78,.17,2.98,3.5,0x48322d);
+          box(z,x-4.22,3.33,.32,.1,3.73,0x272624);
+        }
+      }
+      for(let row=0;row<4;row++)for(let j=0;j<5-row;j++){
+        logs.push({s:s+w/2+6,lat:x-2+(j+row*.5)*.51,h:.27+.43*row,ax:Math.PI/2,
+          sx:.25,sz:.25,sy:6+rnd(s+row+j),c:(row+j)%2?0x875739:0x765035});
+      }
+      for(let j=0;j<4;j++)tree(s+w/2+13+j*3,x-4+rnd(s+j)*5,0,5+3*rnd(j+s),j+s);
     }
+    batch(new T.CylinderGeometry(1,1,1,9),new T.MeshLambertMaterial(),logs,230,true);
   }
   if(kind==='giant'||kind==='cedar'||kind==='logging'){
-    for(let i=0;i<12;i++){
-      const s=END-184-i*23.8, x=6.1+rnd(i)*1.5;
-      if(!clear(s))continue;
-      const r=1+rnd(i+15)*1.1;
-      for(let j=0;j<9;j++){
-        const a=2*Math.PI*j/9;
-        box(s+r*Math.sin(a),x+r*Math.cos(a),9.4,.56,24,.71,j%2?0x644534:0x4e3528,.034*Math.cos(a));
-        box(s+1.4*r*Math.sin(a),x+1.4*r*Math.cos(a),.48,.73,3.8,.87,0x553c29,.31*Math.cos(a));
-      }
-      tree(s,x,9,14,i);
+    // A fluted buttress at ground level narrows into a tall taper. The
+    // bottom ring is buried below the slope even on the downhill side.
+    const bark=new T.CylinderGeometry(1,1,1,32,14,true);
+    const pos=bark.attributes.position,colors=[],stems=[],branches=[];
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),z=pos.getZ(i),h=pos.getY(i)+.5,a=Math.atan2(x,z);
+      const rib=Math.cos(9*a+.31*Math.sin(7*h))+.4*Math.sin(a*5);
+      const flare=Math.exp(-Math.abs(h-.15)*11);
+      const r=(1.09-.85*h+.41*flare)*(1+(.1+.094*flare)*rib);
+      pos.setXYZ(i,x*r+.41*h*h,h-.15,z*r+.18*Math.sin(h*5));
+      const v=.7+.18*rib+.14*rnd(i%33);
+      colors.push(v,v+.18*flare,v*.95);
     }
+    bark.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    bark.computeVertexNormals();
+    for(let i=0;i<12;i++){
+      const s=END-184-i*23.8,x=6.2+rnd(i)*1.5;
+      if(!clear(s))continue;
+      const r=1+rnd(i+15)*.69,y=terrainH(s,x),h=19+9*rnd(i+44);
+      stems.push({s,lat:x,h:y,sx:r,sy:h,sz:r,ry:i*2.4,c:i%2?0x885438:0x6f4931});
+      for(let j=0;j<10;j++){
+        const a=j*2.4+i,l=1.12*r;
+        const dx=l*Math.cos(a),dz=l*Math.sin(a);
+        const u=x+dx,z=s+dz,p=terrainH(z,u);
+        // Scaled cylinders lean in the local frame towards the roots.
+        branches.push({s:z,lat:u,h:p+.43,sx:.25*r,sy:3.6*r,sz:.4*r,ry:-a,az:.56,c:0x563f2b});
+        shrub(s+dz*1.55,x+dx*1.55,terrainH(s+dz*1.55,x+dx*1.55),.87,.58+rnd(z),z);
+        const crown=y+h*(.51+.25*rnd(z+34));
+        branches.push({s:z,lat:u,h:crown,sx:.25,sy:3.7,sz:.23,ry:-a,az:-1.03,c:0x57402d});
+        shrub(s+dz*1.44,x+dx*1.44,crown+.32,2.3+rnd(z),3.8+rnd(z)*3,z);
+      }
+    }
+    batch(bark,new T.MeshLambertMaterial({vertexColors:true}),stems,460,true);
+    batch(new T.CylinderGeometry(.46,1,1,7),new T.MeshLambertMaterial(),branches,250,true);
   }
   if(kind==='tea'||kind==='bamboo'||kind==='grove'){
+    const tea=[];
     for(let s=64;s<END-85;s+=5){
       if(!clear(s))continue;
       if(kind==='tea'&&s%200<129){
         for(let row=0;row<6;row++){
           const x=-8-row*2;
-          box(s,x,terrainH(s,x)+.55,1.56,1.04,5.04,row%2?0x739342:0x557337);
+          const y=terrainH(s,x),k=s+row*3;
+          box(s,x,y+.17,1.29,.82,5.04,0x405b26);
+          for(const offset of [-1.25,1.25]){
+            const z=s+offset;
+            tea.push({s:z,lat:x,h:terrainH(z,x)+.47,sx:.86,sy:.57+.17*rnd(z+row),
+              sz:1.89,ax:Math.atan2(terrainH(z+1,x)-terrainH(z-1,x),2),
+              c:[0x708e32,0x7e9b3f,0x769439,0x698532][Math.floor(rnd(k)*4)]});
+          }
         }
       }else for(let j=0;j<4;j++){
         const x=-(5+rnd(s+j)*6),z=s+j*1.17,h=6+3*rnd(z);
@@ -209,6 +267,22 @@ function forestStops({box,tree,shrub,lamp,ribbon,T,clear,kind}){
         box(z,x,base+h/2,.12,h,.13,0x768647,.084*(rnd(s+j)-.5));
         shrub(z,x,base+h*.61,1.51,2.82,s+j);
       }
+    }
+    if(tea.length){
+      const hedge=new T.SphereGeometry(1,9,6),p=hedge.attributes.position,colors=[];
+      for(let i=0;i<p.count;i++){
+        const v=.57+.33*p.getY(i)+.14*rnd(i);
+        colors.push(v,v,v*.88);
+      }
+      hedge.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+      const leaves=tex(256,128,(x,w,h)=>{
+        x.fillStyle='#dfe4da';x.fillRect(0,0,w,h);
+        for(let i=0;i<6600;i++){
+          x.fillStyle=['#8a996a','#ffffe4','#b3c194','#eef7d0'][i%4];
+          x.beginPath();x.ellipse(rnd(i+625)*w,rnd(i)*h,2.7,.96,rnd(i+7)*3,0,7);x.fill();
+        }
+      });
+      batch(hedge,new T.MeshLambertMaterial({vertexColors:true,map:leaves}),tea,240,true);
     }
   }
   if(['historic','logging','ridge','ravine','sun'].includes(kind)){
@@ -222,18 +296,24 @@ function forestStops({box,tree,shrub,lamp,ribbon,T,clear,kind}){
       if(z%8<4)box(z,d*2.81,1.16,.19,2.35,.18,dark);
     }
   }
-  const tunnels={bamboo:[9530,9920,10390,10890,11430,11970,12430,12780],
-    ravine:[630,1080,1440,1820,2250,2670,3160,3700],ridge:[3140,5020,7320],historic:[2880,5010,7300]};
-  const bores=tunnels[kind]||[];
+  const bores=ROUTE.tunnels||[];
   if(!bores.length)return;
-  const arch=[],inner=new T.MeshLambertMaterial({color:0x332e2c,side:T.DoubleSide});
+  const lining=tex(256,256,(x,w,h)=>{
+    x.fillStyle='#635a52';x.fillRect(0,0,w,h);
+    for(let i=0;i<8500;i++){
+      x.fillStyle=i%3?'#211b172b':'#d6c5a62c';
+      x.fillRect(w*rnd(i),h*rnd(i+5),.8+2*rnd(i+81),.5+2*rnd(i+3));
+    }
+    x.fillStyle='#2a211d88';x.fillRect(0,0,w,3);
+    for(let j=0;j<8;j++)x.fillRect(j*32,0,1,h);
+  },true);
+  const arch=[],inner=new T.MeshLambertMaterial({map:lining,side:T.DoubleSide});
   const rim=new T.MeshLambertMaterial({color:0x817665,side:T.DoubleSide});
   arch.push([-2.86,-.25]);
   for(let j=0;j<=12;j++)arch.push([-2.86*Math.cos(j*Math.PI/12),2.73+2.86*Math.sin(j*Math.PI/12)]);
   arch.push([2.86,-.25]);
-  for(const [i,s] of bores.entries()){
-    const end=s+(kind==='ridge'?458:88+i%3*47);
-    ribbon(s,end,3,arch,inner);
+  for(const [s,end] of bores){
+    ribbon(s,end,3,arch,inner,{u:.13,v:.28});
     for(const a of [s,end]){
       ribbon(a-1.35,a+1.35,2,arch.map(([x,y])=>[x*1.1,y*1.08]),rim);
       for(const d of [-1,1])box(a,d*4,2.25,2.2,5.1,2.6,0x6b665b);
@@ -243,12 +323,20 @@ function forestStops({box,tree,shrub,lamp,ribbon,T,clear,kind}){
         box(a+(a===s?-1:1)*1.43,3.18*Math.sin(theta),2.73+3.18*Math.cos(theta),.67,.58,.5,i%3?0x99887a:0xad998a,-theta);
       }
       for(const d of [-1,1]){
-        for(let j=0;j<5;j++)box(a,d*(5.45+j*1.2),1.9-j*.42,1.34,5-j*.59,7.8,0x555743);
+        for(let j=0;j<5;j++){
+          // Plant the portal in the falling bank. A level block here
+          // would leave a visible gap between the wall and the valley.
+          const x=d*(5.45+j*1.2),top=4.4-j*.61,foot=Math.min(-.5,terrainH(a,x)-1.3);
+          box(a,x,(foot+top)/2,1.34,top-foot,7.8,0x555743);
+          const front=a+(a===s?-1:1)*3.88;
+          for(let k=0;k<3;k++)shrub(front+k*.32,x,foot+(top-foot)*k/3,1.22,2.75,a+j*6+k);
+        }
         for(let j=0;j<11;j++)shrub(a+j*.71-3,d*(4.4+rnd(j)*3),3,1.9,3+rnd(j)*3,j*4);
       }
     }
     for(let q=s;q<end;q+=6){
-      box(q,0,6.72,10,2.03,6.3,0x394d2f);
+      const span=Math.min(6,end-q),center=q+span*.5;
+      box(center,0,6.72,10,2.03,span+.18,0x394d2f);
       for(const d of [-1,1])shrub(q,d*2.6,6.31,3.9,4+rnd(q)*4,q);
       if(q%24<6)lamp(q,-2.75,2.35,.09,.18,.32,0xffc98a);
     }

@@ -18,7 +18,7 @@
 // offline poster renderer load these classic scripts in dependency order.
 (() => {
   let pending;
-  window.loadModelRenderer = () => pending ??= Promise.all(["/track/vendor/three.r149.min.js?v=2026122920","/js/taiwan-cabs.js?v=2026123020","/js/japan-cabs.js?v=2026123020","/js/picture-train.js?v=2026123127","/js/model-car.js?v=2026123020","/js/model-scenery.js?v=2026123020","/js/model-stage.js?v=2026123020"].map(src => new Promise(done => {
+  window.loadModelRenderer = () => pending ??= Promise.all(["/track/vendor/three.r149.min.js?v=2026122920","/js/taiwan-cabs.js?v=2026123020","/js/japan-cabs.js?v=2026123168","/js/picture-train.js?v=2026123168","/js/model-car.js?v=2026123020","/js/model-scenery.js?v=2026123020","/js/model-stage.js?v=2026123020"].map(src => new Promise(done => {
     const script = document.createElement('script');
     script.async = false;
     script.src = src;

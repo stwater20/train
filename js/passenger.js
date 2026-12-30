@@ -5,7 +5,8 @@ const rideLabel=L('乘客視角','Passenger','乗客視点');
 const cabLabel=L('駕駛室','Cab','運転台');
 const aisleLabel=L('車廂','Aisle','車内');
 const seatSide=()=>platformRight(STATIONS[S.next])?1:-1;
-const crossSeats=(train=TRAIN)=>THSR||BULLET||['ap2000','emu3000','kk2100','puyuma','ppush','chu','taroko'].includes(train.key);
+const forestExpress=(train=TRAIN)=>train.key==='dl'&&['beimen','dulishan','jiaoliping','fenqihu','shizilu','erwanping','summit'].includes(ROUTE.journey?.id);
+const crossSeats=(train=TRAIN)=>THSR||BULLET||forestExpress(train)||['ap2000','emu3000','kk2100','puyuma','ppush','chu','taroko'].includes(train.key);
 const seatLabel=L('看座椅','Seats','座席');
 const hasFrontSeat=()=>TRAIN.key==='e10'||TRAIN.key==='e500';
 const sitLabel=L('座位','Sit','着席');
@@ -14,7 +15,7 @@ const sitButton=attr=>'<button class="btn" type="button" data-'+attr+'="3" hidde
 const coachBuilders={};
 async function loadCoaches(){
   // Prefetch only the layouts that can be selected without leaving this route.
-  const lighting=import('./kanto-light.js?v=2026123006')
+  const lighting=import('./kanto-light.js?v=2026123168')
     .then(m=>coachBuilders.illuminate=m.lightSaloon)
     .catch(err=>console.warn('Using standard saloon lighting',err));
   if(ROUTE.key==='enoden'){
@@ -23,13 +24,13 @@ async function loadCoaches(){
     return;
   }
   if(AL||BULLET){
-    const [coach]=await Promise.all([import('./rail-coaches.js?v=2026122921'),lighting]);
+    const [coach]=await Promise.all([import('./rail-coaches.js?v=2026123168'),lighting]);
     coachBuilders.rail=coach.buildRailCoach;
     return;
   }
   await Promise.all([lighting,
-    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2026123006').then(m=>coachBuilders.standard=m.buildStandardCoach),
-    !THSR&&import('./commuter.js?v=2026123162').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
+    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2026123168').then(m=>coachBuilders.standard=m.buildStandardCoach),
+    !THSR&&import('./commuter.js?v=2026123168').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
 // On a bench the view across the aisle is on the opposite side of the train.
@@ -249,7 +250,7 @@ function buildCarriage(){
   if(!enoden)standardShell();
   const hasPosters=STATIONS.some(st=>st.spot);
   const build=enoden?coachBuilders.enoden:AL||BULLET?coachBuilders.rail:express?coachBuilders.standard:coachBuilders.commuter;
-  const layout=build({T,group,batch,box,tube,shape,pad,strip,wall,edge,steel,rubber,warm,wood,accent,doors,hasPosters,anchors,railX,railY,TRAIN,THSR});
+  const layout=build({T,group,batch,box,tube,shape,pad,padGeo,strip,wall,edge,steel,rubber,warm,wood,accent,doors,hasPosters,anchors,railX,railY,TRAIN,THSR});
   const aisleX=layout.aisleX??0;
   if(AL)group.scale.set(.8,1,.58);
   // End doors and displays follow the aisle on trains with asymmetric seating.
@@ -269,7 +270,7 @@ function buildCarriage(){
   padGeo.dispose();
   const ring=new T.TorusGeometry(.064,.012,7,20);
   for(const side of [-1,1]){
-    if(express)break;
+    if(!layout.strapAnchors)break;
     const row=new T.Group();
     row.position.set(side*layout.strapX,layout.strapY,0);
     for(const priority of [false,true]){
@@ -371,6 +372,7 @@ function buildCarriage(){
 // handles or seat backs. The view angle shifts the reflection, never the rain.
 function passengerGlass(group,layout,express,wide){
   const T=THREE, planes=[],distance=layout.glassX??(wide?1.692:1.51);
+  const eye=new T.Vector3(),height=express?1.22:1.4;
   let reflection,water;
   function build(droplets){
     const canvas=document.createElement('canvas');
@@ -389,7 +391,7 @@ function passengerGlass(group,layout,express,wide){
       c.shadowColor='#e6f5ff';c.shadowBlur=9;
       c.fillStyle='#fffce2b9';c.fillRect(7,66,497,6);c.fillRect(7,80,497,1);
       c.shadowBlur=0;
-      if(express&&!AL){
+      if(express&&(!AL||forestExpress())){
         for(let x=45;x<512;x+=256){
           c.fillStyle=THSR?'#e4d5c488':'#748fb799';
           c.beginPath();c.moveTo(x-24,256);c.quadraticCurveTo(x-8,166,x+18,168);c.lineTo(x+85,168);
@@ -398,7 +400,7 @@ function passengerGlass(group,layout,express,wide){
         }
       }else{
         c.fillStyle='#cddcef70';c.fillRect(0,94,512,3);c.fillRect(384,84,4,172);
-        if(!AL)for(let x=65;x<512;x+=123){
+        if(layout.strapAnchors)for(let x=65;x<512;x+=123){
           c.fillRect(x,97,3,25);c.strokeStyle='#f6efc5a8';c.lineWidth=4;
           c.beginPath();
           if(layout.handleGeometry){
@@ -408,6 +410,12 @@ function passengerGlass(group,layout,express,wide){
         }
       }
     }
+    if(!droplets){
+      const fade=c.createLinearGradient(0,0,0,256);
+      fade.addColorStop(0,'transparent');fade.addColorStop(.12,'white');
+      fade.addColorStop(.87,'white');fade.addColorStop(1,'transparent');
+      c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,512,256);
+    }
     const tex=new T.CanvasTexture(canvas);
     tex.wrapS=T.RepeatWrapping;tex.repeat.x=3.5;tex.encoding=T.sRGBEncoding;
     const material=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:tex,toneMapped:false,fog:false});
@@ -416,22 +424,29 @@ function passengerGlass(group,layout,express,wide){
       const glass=new T.Mesh(geo,material);
       glass.name=droplets?'window-rain':'window-reflection';
       glass.rotation.y=-side*Math.PI/2;
-      glass.position.set(side*(distance+(droplets?.004:0)),express?1.22:1.4,layout.seatZ);
+      glass.position.set(side*(distance+(droplets?.004:0)),height,layout.seatZ);
       group.add(glass);planes.push({side,glass});
     }
     return material;
   }
   return (shade,wet)=>{
     const visible=Math.abs(Math.sin(S.lookNow))>.34&&!S.lookingAtDoor&&!S.film;
-    if(visible&&shade>.05&&!reflection)reflection=build(false);
+    const center=S.seat===3?(layout.seated.glassZ??layout.seatZ):S.seat===2&&layout.front?layout.front.z:layout.seatZ;
+    if(visible&&!reflection)reflection=build(false);
     if(visible&&wet>.05&&!water)water=build(true);
-    if(reflection){
-      reflection.opacity=.183*shade;
-      reflection.map.offset.x=.13*Math.sin(2*S.lookNow);
+    if(visible){
+      // Project the reflected saloon behind the pane. Only eye displacement
+      // changes parallax, so panning cannot drag the reflection along the glass.
+      group.worldToLocal(eye.copy(R3.cam.position));
+      const side=Math.sign(Math.sin(S.lookNow)),depth=(wide?1.22:.95)/Math.max(.25,distance-side*eye.x);
+      const {repeat,offset}=reflection.map;
+      repeat.set(7.2*(1+depth)/2.45,1.28*(1+depth)/1.96);
+      offset.set(.5+side*(center-eye.z)*depth/2.45-repeat.x*.5,.5+(height-eye.y)*depth/1.96-repeat.y*.5);
+      reflection.opacity=.05+.21*shade;
     }
     if(water)water.opacity=.72*wet;
     for(const {side,glass} of planes){
-      glass.position.z=S.seat===3?(layout.seated.glassZ??layout.seatZ):S.seat===2&&layout.front?layout.front.z:layout.seatZ;
+      glass.position.z=center;
       glass.visible=visible&&side*Math.sin(S.lookNow)>0&&glass.material.opacity>.005&&!(S.doors&&seatSide()===side);
     }
   };
@@ -517,7 +532,7 @@ function passengerCamera(dt){
   const fov=sitting?clamp(2*Math.atan(1.06/aspect)*180/Math.PI,61,86):wideFov-((ROUTE.metro?2:19)*portrait*across)-windowView*(THSR?6-4*portrait:12-6*portrait);
   if(cam.near!==.05||cam.fov!==fov){cam.near=.05;cam.fov=fov;cam.updateProjectionMatrix();}
   const aisle=layout.aisleX??0;
-  let x=side*(layout.eyeX+(transverse?.16:.29)*portrait)+(1-across)*aisle;
+  let x=side*(layout.eyeX+(layout.portraitX??(transverse?.16:.29))*portrait)+(1-across)*aisle;
   let y=(faceSeats?1.49:1.565)*(1-across)+layout.eyeY*across;
   let z=layout.seatZ+(transverse?-.33:.25)*(1-across);
   if(THSR)z+=.075*portrait*windowView;

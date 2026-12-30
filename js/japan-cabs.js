@@ -1,6 +1,6 @@
 // 車端座標 384 × 384。實車照見 art/rolling-stock 及圖鑑 k201、k205、k209。
 // 發光點在繪製燈具時一起登記，使車尾與車頭即使共用燈罩也各自點燈。
-function paintJapanCab({x,W=384,H=384,key,display='',tail=false,colour,paint,body,rect,emit,yellow=false,service='普通',signs,link}){
+function paintJapanCab({x,W=384,H=384,key,display='',tail=false,coupled=false,colour,paint,body,rect,emit,yellow=false,service='普通',signs,link}){
   const keikyu=['kk600','kk800','kk1000','kk2100'].includes(key);
   const enoden=['e10','e300','e500','e1000'].includes(key);
   if(!keikyu&&!enoden&&!['e233','e233chuo','e235','k201','k205','k209'].includes(key))return false;
@@ -90,7 +90,7 @@ function paintJapanCab({x,W=384,H=384,key,display='',tail=false,colour,paint,bod
   }
   // 鍍鉻燈圈、反光杯與燈芯分層，未亮的尾燈保留深紅色玻璃。
   function lamp(a,b,w,h=w,red=false,r=h/2){
-    const on=red===tail,u=a-w/2,v=b-h/2;
+    const on=!coupled&&red===tail,u=a-w/2,v=b-h/2;
     box('#02060bba',u-2.3,v-1.8,w+4.6,h+5.5,r+2.3);
     box(metal(v-1,h+2),u-1.5,v-1.5,w+3,h+3,r+1.5);
     const lens=x.createRadialGradient(a,b-h*.06,0,a,b,Math.max(w,h)*.55);

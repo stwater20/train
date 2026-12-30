@@ -3,8 +3,8 @@
 'use strict';
 
 // 讓燈具、玻璃與車漆沿同一片曲面延伸到兩側，接回車殼。保留正面的 UV 比例。
-function roundedCabShell(T,width,height,depth,sweep,series){
-  const nx=series?72:88,ny=series?56:72,rim=4;
+function roundedCabShell(T,width,height,depth,sweep,series,inner=false){
+  const nx=inner?24:series?72:88,ny=inner?18:series?56:72,rim=4;
   const loco=series==='chu',pp=series==='ppush',puyuma=series==='puyuma';
   const continuous=series==='emu900'||series==='light';
   const temu=puyuma||series==='taroko';
@@ -305,6 +305,9 @@ function trainWindowLighting(tex){
     });
     material.emissiveMap=map;
     material.emissive.setHex(0xffffff);
+    register(material);
+  }
+  function register(material){
     material.emissiveIntensity=level;
     materials.push(material);
   }
@@ -482,7 +485,7 @@ function trainWindowLighting(tex){
     contact.position.y=.018;
     return contact;
   }
-  return {add,update,cityFinish,bogieShade,underbody,underground,flares};
+  return {add,register,update,cityFinish,bogieShade,underbody,underground,flares};
 }
 
 // One transparent batch at the chimney. The caller supplies simulation
@@ -1130,9 +1133,9 @@ function buildPictureTrain(options,stock,livery,destination){
     }
     return coating?coating.cityFinish(mat):mat;
   }
-  function nose(tail){
+  function nose(tail,coupled=false){
     const lamps=[],signs=[],wipers=[];
-    const scale=2;
+    const scale=coupled?1:2;
     const map=tex(384*scale,384*scale,x=>{
       x.scale(scale,scale);
       const W=384,H=384;
@@ -1143,9 +1146,9 @@ function buildPictureTrain(options,stock,livery,destination){
         const mirror=x.getTransform().a<0;
         wipers.push([mirror?W-a:a,b,mirror?W-c:c,d,blade]);
       }
-      const image={x,W,H,key,display,tail,colour,paint,body,rect,pane,led,emit,metro:line.metro,yellow:!!options.yellow,service:options.service,signs,link};
-      if(dmu)diesel(x,tail,emit,link);
-      else if(hauled||express)intercityCab(x,tail,lamps,link);
+      const image={x,W,H,key,display,tail,coupled,colour,paint,body,rect,pane,led,emit,metro:line.metro,yellow:!!options.yellow,service:options.service,signs,link};
+      if(dmu)diesel(x,tail,emit,link,coupled);
+      else if(hauled||express)intercityCab(x,tail,lamps,link,coupled);
       else if(mountain){
         // 林鐵客車尾端的貫通門，不另外加一組駕駛室與行先牌。
         rect(x,wood?'#ab6d39':body,0,0,W,H);rect(x,paint,0,191,W,193);rect(x,paint,0,0,W,23);
@@ -1167,6 +1170,13 @@ function buildPictureTrain(options,stock,livery,destination){
       for(const [i,c] of [[0,'#0004'],[.055,'#fcfbda23'],[.14,'#fff0'],[.86,'#fff0'],[.96,'#fff3'],[1,'#0005']])shade.addColorStop(i,c);
       rect(x,shade,0,0,W,H);
     });
+    if(coupled){
+      // Unoccupied inner cabs sit behind the other unit. Keep the paint
+      // and rubber seals, without a second light map or headlamp flares.
+      const mat=new T.MeshStandardMaterial({map,color:gallery?0xffffff:0xaaaeb2,roughness:.57,metalness:.12});
+      mat.userData.wipers=wipers;
+      return mat;
+    }
     // Keep illuminated glass visible in the dark without lighting the whole bodyshell.
     const glow=tex(384,384,x=>{
       // Use the recorded lens centres. Pale paint should stay dark at night.
@@ -1222,7 +1232,7 @@ function buildPictureTrain(options,stock,livery,destination){
   }
   // Intercity cab ends are drawn in 384 design units, independently of the
   // texture resolution. Lens positions are also used to build the night map.
-  function intercityCab(x,tail,lamps,link){
+  function intercityCab(x,tail,lamps,link,coupled){
     const box=(...v)=>rect(x,...v),ink='#121b24';
     const vertical=(a,b,...colors)=>{
       const grad=x.createLinearGradient(0,a,0,b);
@@ -1241,7 +1251,7 @@ function buildPictureTrain(options,stock,livery,destination){
       x.beginPath();x.arc(a,b,r,0,Math.PI*2);x.fillStyle=c;x.fill();
     }
     function lens(a,b,r,kind='head'){
-      const on=kind===(tail?'rear':'head'),red=kind==='rear';
+      const on=!coupled&&kind===(tail?'rear':'head'),red=kind==='rear';
       disc(a,b,r*1.19,'#0c1018');
       disc(a,b,r*1.06,vertical(b-r,b+r,'#e0e1df','#343f4c','#adb5b8','#303747'));
       disc(a,b,r*.93,ink);
@@ -1454,7 +1464,7 @@ function buildPictureTrain(options,stock,livery,destination){
     finish();
   }
   // DR1000：黃色貫通門、黑框側窗、橘黃 V 形線條和警戒斜紋裙板。
-  function diesel(x,tail,emit,link){
+  function diesel(x,tail,emit,link,coupled){
     const {box,shade,glass}=sideDetails(x);
     const steel=shade(0,0,0,384,'#767e7f','#e1e1d9','#79736b');
     const yellow=shade(0,0,0,384,'#d26e29','#ffbd31','#ffba27','#faaa25','#e27729');
@@ -1477,13 +1487,13 @@ function buildPictureTrain(options,stock,livery,destination){
       x.fill(new Path2D('M0 211H77L122 286V348L53 234H0ZM0 341H123V384H0Z'));
       box('#1a1d1f',13,25,110,186,13);
       glass(16,81,104,127,8);
-      for(const [r,c] of [[20,'#0c0f12'],[16,'#575753'],[13,'#171d22'],[11,tail?'#766958':'#ffebc5'],[7,tail?'#46413f':'#fffff8']])disk(66,54,r,c);
+      for(const [r,c] of [[20,'#0c0f12'],[16,'#575753'],[13,'#171d22'],[11,tail||coupled?'#766958':'#ffebc5'],[7,tail||coupled?'#46413f':'#fffff8']])disk(66,54,r,c);
       box('#14191b',39,204,6,9);
       x.strokeStyle='#0b1317';x.lineWidth=3;
       x.stroke(new Path2D('M42 207L73 146L82 133M46 94L104 177'));
       link(42,207,76,138);link(46,94,104,177,true);
       box(steel,28,257,29,7,2);
-      for(const [r,c] of [[20,'#b46020'],[17,'#ffa923'],[13,'#432a24'],[10,tail?'#f92018':'#44201f'],[6,tail?'#ff9f86':'#241d1c']])disk(42,291,r,c);
+      for(const [r,c] of [[20,'#b46020'],[17,'#ffa923'],[13,'#432a24'],[10,tail&&!coupled?'#f92018':'#44201f'],[6,tail&&!coupled?'#ff9f86':'#241d1c']])disk(42,291,r,c);
       box('#27242b',23,322,35,4);
       box('#422b20',90,260,20,4,1);box('#d9cab4',90,259,20,2);
       for(const y of [240,292,337])for(const a of [9,114])disk(a,y,2,'#905332');
@@ -1492,6 +1502,7 @@ function buildPictureTrain(options,stock,livery,destination){
       const cx=flip?342:42;
       if(tail)emit(cx,291,10,true);else emit(flip?318:66,54,11);
     }
+    if(coupled)return;
     box('#ede9d9',21,79,92,16,1);
     x.textAlign='center';x.fillStyle='#722d24';x.font='bold 13px monospace';
     x.fillText(tail?'DRC 1016':'DRC 1025',67,92);
@@ -1589,8 +1600,8 @@ function buildPictureTrain(options,stock,livery,destination){
   }
   // Commuter stock has a nearly vertical end, with the bodyside curving
   // around to the windscreen. Depth and rake are estimated from 3/4 views.
-  function commuterEnd(depth){
-    const nx=64,ny=44,geo=new T.PlaneGeometry(w,h,nx,ny+2);
+  function commuterEnd(depth,inner=false){
+    const nx=inner?20:64,ny=inner?12:44,geo=new T.PlaneGeometry(w,h,nx,ny+2);
     const {position:p,uv}=geo.attributes;
     const early=key==='k201'||key==='k205',fold=key==='c301'||key==='c371';
     const flat=dmu||key==='c321'||key==='emu500'||early||key==='e1000'||classic;
@@ -1638,7 +1649,7 @@ function buildPictureTrain(options,stock,livery,destination){
   const wheelRadius=light?.26:mountain?.305:.39;
   // Hardware below the cab: the silhouette of the cutout is as distinctive
   // as the windscreen. Build the opening around the actual coupler.
-  function pilot(part,face,half){
+  function pilot(part,face,half,inner=false){
     const dark='#20252a',iron='#444a4d',fog='#c6c9c9';
     function fit(color,x,y,z,b,h,d,angle=0,geo){
       part(color,x,rail+y,face*(half+z),b,h,d,face*angle,geo);
@@ -1698,6 +1709,7 @@ function buildPictureTrain(options,stock,livery,destination){
         fit(iron,s*a*.87,mount-.072,-.12,.234,.155,.27);
         fit('#8d8e86',s*a*.87,mount-.083,.018,.178,.071,.023);
       }
+      if(inner)continue;
       if(open||ends){
         const x=s*(dmu?.89:mountain?.665:.408);
         fit('#816040',x,y+.029,.051,.082,.161,.083,Math.PI/2,smallRound);
@@ -1706,6 +1718,7 @@ function buildPictureTrain(options,stock,livery,destination){
         fit('#181b1d',0,0,0,1,1,1,0,new T.TubeGeometry(line,10,.022,6,false).toNonIndexed());
       }
     }
+    if(inner)return; // the coupling and cables are in connection()
     fit(iron,0,y,-.022,.43,.22,.376);
     fit('#222524',0,y,.16,.339,.318,.099);
     if(red||jr){
@@ -1760,24 +1773,45 @@ function buildPictureTrain(options,stock,livery,destination){
     const mid=start+span*.5, cap=deck+(steam?2.15:2.08);
     // The cab is built from solids, so it has no passenger-window UVs.
     // Fit glass to the inside of each frame, behind the blades and rails.
+    const panes={position:[],normal:[],uv:[]};
     function cabPane(x,y,z,width,height,angle){
-      const glass=prop('crew-glass',()=>{
-        const emissiveMap=tex(96,96,c=>{
-          const glow=c.createLinearGradient(0,0,0,96);
-          for(const [v,col] of [[0,'#47362f'],[.12,'#ffe8b3'],[.25,'#e3b676'],[.86,'#735038'],[1,'#271e21']])
-            glow.addColorStop(v,col);
-          rect(c,glow,0,0,96,96);
-          rect(c,'#fff4d9',7,9,82,3);rect(c,'#3f3329',8,15,80,2);
-          rect(c,'#261f22',18,62,49,44,7);rect(c,'#514238',21,65,43,6,2);
-          rect(c,'#241f24',0,85,96,11);
-        });
-        const mat=new T.MeshStandardMaterial({color:0x203442,metalness:.27,roughness:.21,
-          emissive:0xffebd2,emissiveMap});
-        mat.userData.saloon=true;
-        return mat;
+      const plane=new T.PlaneGeometry(width,height).toNonIndexed().rotateY(angle).translate(x,y,z);
+      for(const attr in panes)panes[attr].push(...plane.attributes[attr].array);
+    }
+    function fitGlass(){
+      const map=tex(144,120,c=>{
+        const sky=c.createLinearGradient(0,0,0,120);
+        for(const [v,col] of [[0,'#101f2b'],[.15,'#405464'],[.36,'#71909f'],[.46,'#465c65'],[.58,'#263843'],[1,'#0d171c']])
+          sky.addColorStop(v,col);
+        rect(c,sky,0,0,144,120);
+        rect(c,'#0b1a2455',91,21,7,93);
+        rect(c,'#151f28ae',21,71,64,71,10);
+        rect(c,'#60707785',27,73,53,5,2);
+        rect(c,'#07101b94',0,98,144,22);
+        c.fillStyle='#d5f6ff2b';
+        c.fill(new Path2D('M0 60L83 0H110L0 74ZM39 120L144 32V39L45 120Z'));
+        c.fillStyle='#08142157';c.fill(new Path2D('M0 21L144 44V46L0 23Z'));
       });
-      const pane=new T.Mesh(new T.PlaneGeometry(width,height),glass);
-      pane.name='crew-window';pane.position.set(x,y,z);pane.rotation.y=angle;g.add(pane);
+      const emissiveMap=tex(96,96,c=>{
+        const glow=c.createLinearGradient(0,0,0,96);
+        for(const [v,col] of [[0,'#47362f'],[.12,'#ffe8b3'],[.25,'#e3b676'],[.86,'#735038'],[1,'#271e21']])
+          glow.addColorStop(v,col);
+        rect(c,glow,0,0,96,96);
+        rect(c,'#fff4d9',7,9,82,3);rect(c,'#3f3329',8,15,80,2);
+        rect(c,'#261f22',18,62,49,44,7);rect(c,'#514238',21,65,43,6,2);
+        rect(c,'#241f24',0,85,96,11);
+      });
+      const material=new T.MeshStandardMaterial({map,metalness:.21,roughness:.22,
+        emissive:gallery?0xffebd2:0x865d3a,emissiveMap,emissiveIntensity:gallery?1:0});
+      material.userData.saloon=true;
+      if(!gallery){
+        coating?.register(material);
+        coating?.cityFinish(material);
+      }
+      const geo=new T.BufferGeometry();
+      for(const attr in panes)geo.setAttribute(attr,new T.Float32BufferAttribute(panes[attr],attr==='uv'?2:3));
+      const glazing=new T.Mesh(geo,material);
+      glazing.name='crew-window';g.add(glazing);
     }
     part(paint,0,deck+.953,mid,w-.135,1.95,span);
     const arch=box.clone(),pos=arch.attributes.position;
@@ -1793,18 +1827,15 @@ function buildPictureTrain(options,stock,livery,destination){
       head(s*.709,cap-.905,start-.087,.037,edge);
       part('#101416',s*.584,cap-.698,start-.088,1,1,1,0,box.clone().scale(.026,.493,.034).rotateZ(s*.551));
       part(glass,s*.566,cap-.601,start-.04,.778,.661,.017);
-      part('#566871',s*.566,cap-.408,start-.059,.755,.211,.017);
       part('#101113',s*.46,cap-.493,start-.106,1,1,1,0,box.clone().scale(.028,.56,.033).rotateZ(-s*.32));
-      part('#566973',s*.298,cap-.514,start-.06,1,1,1,0,box.clone().scale(.053,.387,.01).rotateZ(-.41));
-      if(gallery)cabPane(s*.566,cap-.601,start-.052,.766,.648,Math.PI);
+      cabPane(s*.566,cap-.601,start-.052,.766,.648,Math.PI);
       part(iron,x,cap-.643,mid,.05,.791,span-.23);
       for(let i=-1;i<=1;i++){
         part(glass,x+s*.026,cap-.641,mid+i*(span-.24)/3,.035,.718,(span-.39)/3);
-        part('#4f6061',x+s*.048,cap-.443,mid+i*(span-.24)/3,.014,.227,(span-.46)/3);
-        if(gallery)cabPane(x+s*.057,cap-.641,mid+i*(span-.24)/3,(span-.42)/3,.699,s*Math.PI/2);
+        cabPane(x+s*.057,cap-.641,mid+i*(span-.24)/3,(span-.42)/3,.699,s*Math.PI/2);
       }
       part(edge,x,cap-1.047,mid,.064,.052,span-.13);
-      if(gallery){
+      {
         // Sliding window frames and drip rail along the projecting cab roof.
         for(const j of [-1.5,-.5,.5,1.5]){
           part('#807d73',x+s*.062,cap-.641,mid+j*(span-.24)/3,.025,.751,.029);
@@ -1823,6 +1854,7 @@ function buildPictureTrain(options,stock,livery,destination){
       }
       placard(x+s*.044,deck+.653,mid,.505,.222,s*Math.PI/2,steam?'31':'DL 42');
     }
+    fitGlass();
     if(!steam){
       // DL-42 short hood and the much longer, louvred engine compartment.
       const end=start+span,depth=half-end-.25,base=deck+1.27;
@@ -1832,7 +1864,7 @@ function buildPictureTrain(options,stock,livery,destination){
       part(wine,0,base+.015,end+depth/2,1.865,.134,depth,0,arch);
       part(iron,0,base+.214,end+.751,.237,.305,.324);
       part(edge,0,base+.368,end+.751,.292,.048,.413);
-      if(gallery){
+      {
         // Recessed fan grilles and removable panels on the long hood.
         for(const z of [end+depth*.51,end+depth*.8]){
           part('#8f2927',0,base+.089,z,1.5,.039,1.47);
@@ -1852,11 +1884,9 @@ function buildPictureTrain(options,stock,livery,destination){
           part(red,s*.957,deck+.61,z,.019,1.108,depth/9-.056);
           for(let i=0;i<(j>6?12:4);i++)part('#642623',s*.977,deck+1.078-i*.078,z,.035,.039,depth/9-.142);
           part('#e8e3cf',s*.989,deck+.74,z,.028,.153,depth/9);
-          if(gallery){
-            part('#712320',s*.973,deck+.435,z-.237,.028,.124,.05);
-            part('#b38e79',s*.997,deck+.475,z-.203,.023,.022,.108);
-            for(const dy of [.24,.866])part('#a0332d',s*.975,deck+dy,z+.261,.036,.103,.036);
-          }
+          part('#712320',s*.973,deck+.435,z-.237,.028,.124,.05);
+          part('#b38e79',s*.997,deck+.475,z-.203,.023,.022,.108);
+          for(const dy of [.24,.866])part('#a0332d',s*.975,deck+dy,z+.261,.036,.103,.036);
         }
         part(ivory,s*1.01,deck+.738,(front+start)/2,.025,.155,start-front);
         // Raised fasteners and grab irons at the end of the running board.
@@ -1911,7 +1941,7 @@ function buildPictureTrain(options,stock,livery,destination){
     const along=(c,x,y,z,r,length)=>part(c,x,y,z,r,length,r,Math.PI/2,cylinder);
     part('#252726',0,deck+.851,(start+span+half)/2,w-.232,1.709,half-start-span-.14);
     part(edge,0,deck+1.722,(start+span+half)/2,w-.169,.052,half-start-span-.045);
-    if(gallery){
+    {
       // Water tank seams, inspection cap, ladder and a pair of grab rails.
       const top=deck+1.755;
       for(const [r,y,tone] of [[.442,0,iron],[.38,.065,edge],[.342,.118,'#303133']])
@@ -1921,7 +1951,7 @@ function buildPictureTrain(options,stock,livery,destination){
         const x=s*(w/2-.107);
         for(const dy of [.076,1.611]){
           along('#4d4e4b',x,deck+dy,(start+span+half)/2,.019,half-start-span-.16);
-          for(let z=start+span+.14;z<half-.08;z+=.152)
+          if(gallery)for(let z=start+span+.14;z<half-.08;z+=.152)
             part('#747168',x,deck+dy+.046,z,.02,.033,.033,0,smallRound,true);
         }
         for(const z of [start+span+.119,half-.16]){
@@ -1964,7 +1994,7 @@ function buildPictureTrain(options,stock,livery,destination){
     part(iron,center,axis+.991,stack,.243,.998,.243,0,cylinder);
     part('#2d3031',center,axis+1.407,stack,.302,.406,.302,0,cylinder);
     part(edge,center,axis+1.62,stack,.345,.081,.345,0,cylinder);
-    if(gallery){
+    {
       part('#141518',center,axis+1.663,stack,.26,.008,.26,0,cylinder);
       for(const [dy,r] of [[.621,.296],[.772,.254],[1.212,.323]])
         part('#595853',center,axis+dy,stack,r,.037,r,0,cylinder);
@@ -1990,7 +2020,7 @@ function buildPictureTrain(options,stock,livery,destination){
     // longitudinal shaft on this side of the locomotive.
     const shaftX=w*.5-.026;
     along('#675749',shaftX,rail+.38,0,.073,1.64*half);
-    if(gallery)for(const d of [-1,1]){
+    for(const d of [-1,1]){
       for(const dz of [-.83,.83]){
         const z=d*(half-1.912)+dz;
         along('#9b8667',shaftX,rail+.38,z,.113,.162);
@@ -2002,13 +2032,50 @@ function buildPictureTrain(options,stock,livery,destination){
       for(const [y,r,h,c] of [[1.681,.195,.687,iron],[1.94,.217,.081,edge],[1.481,.203,.067,brass],[.983,.068,.89,steel],[.554,.129,.26,iron]]){
         part(c,shaftX,rail+y,z,r,h,r,0,cylinder);
       }
-      if(gallery){
+      {
         part(edge,shaftX,rail+2.018,z,.17,.074,.17,0,cylinder);
         part(brass,shaftX,rail+2.084,z,.042,.085,.042,0,smallRound);
         part('#5d5347',shaftX+.174,rail+1.228,z,.025,.64,.025,0,smallRound);
         along('#504b48',shaftX,rail+.38,z,.148,.103);
       }
     }
+  }
+  // The shell stops 260 mm short of the coupler on each car. Span the
+  // joint with one set of fittings in the existing per-car draw batch.
+  function connection(part,half,loco,facingCabs){
+    const cast='#3e4549',dark='#1c2327',rubber='#23282c';
+    const y=bottom-(mountain?.165:.075),z=half+.26;
+    if(!light&&(!tram||facingCabs)){
+      // Drawbar, draft gear and the two sagging jumper cables. The two
+      // articulated sections of an Enoden unit share a bogie instead.
+      part(dark,0,y,z,.256,.174,.82);
+      part('#60564c',0,y,z,.338,.235,.174);
+      for(const side of [-1,1]){
+        const x=side*(mountain?.49:.65);
+        part(cast,0,y,z+side*.217,.51,.295,.139);
+        for(const t of [-1,1])part(cast,x,y+.09,z+t*.24,.105,.094,.12);
+        for(let i=-2;i<2;i++){
+          const lo=.055*i*i,hi=.055*(i+1)*(i+1);
+          part('#121719',x,y-.142+(lo+hi)/2,z+.123*(i+.5),.043,.046,
+            Math.hypot(.123,hi-lo)+.014,-Math.atan2(hi-lo,.123));
+        }
+      }
+    }
+    if(loco||facingCabs)return;
+    // Wide flush skirts on low-floor trams, a much narrower fabric
+    // gangway over the centre door on a railcar or a wooden coach.
+    const full=light||medium;
+    const width=w*(light?.925:medium?.818:dmu?.363:mountain?.447:.534);
+    const rise=h*(full?.966:dmu?.884:mountain?.841:.806);
+    const base=bottom+(full?0:.039),mid=base+rise/2;
+    part(rubber,0,mid,z,width,rise,.631);
+    for(let i=0;i<7;i++){
+      const edge=i===0||i===6,at=z+(i-3)*.079;
+      const rim=edge?'#5c6364':full?'#434849':'#393f42',lip=edge?.053:.033;
+      for(const side of [-1,1])part(rim,side*(width/2+.015),mid,at,.069,rise+.021,lip);
+      part(rim,0,base+rise+.015,at,width+.092,.054,lip);
+    }
+    if(!light)part(cast,0,base+.009,z,width+.165,.075,.614);
   }
   const shellLength=half*2;
   function car(cab,tail,pan,twoDeck,n,len,index){
@@ -2017,11 +2084,15 @@ function buildPictureTrain(options,stock,livery,destination){
     const {part,finish,rim}=hardware();
     const steam=mountain&&cab&&key==='sl31',diesel=mountain&&cab&&!steam;
     const engine=hauled&&(cab||push&&tail);
-    const face=tail?1:-1;
-    const inset=cab||(tail&&!chu)?cabDepth:0;
-    // The E200 has two cabs on the locomotive itself. The inner one is
-    // visible when the head car is displayed without the passenger coaches.
-    const backInset=gallery&&chu?inset:0;
+    // A four-car Enoden train is two articulated pairs coupled cab to
+    // cab. Every DR1000 railcar has two driving ends. The E200 also
+    // retains its second cab ahead of the first passenger coach.
+    // https://trafficnews.jp/photo/563928
+    // https://andersonsbookoftrans.blogspot.com/2012/04/dr1000.html
+    const innerCab=!gallery&&!cab&&!tail&&(tram||dmu);
+    const face=tail||innerCab&&tram&&index%2?1:-1;
+    const inset=cab||tail&&!chu||innerCab?cabDepth:0;
+    const backInset=chu||(dmu&&!gallery)?inset:0;
     const slabLength=2*half-inset-backInset,slabZ=-face*(inset-backInset)/2;
     if(!steam&&!diesel){
       const hull=shell.clone();
@@ -2029,7 +2100,7 @@ function buildPictureTrain(options,stock,livery,destination){
         // 駕駛端是車鼻與車頂相接，保留原本車漆。
         hull.geometry=geometry.clone();
         const {position,color}=hull.geometry.attributes;
-        for(let i=0;i<position.count;i++)if(position.getZ(i)*face>0)color.setXYZ(i,1,1,1);
+        for(let i=0;i<position.count;i++)if(backInset||position.getZ(i)*face>0)color.setXYZ(i,1,1,1);
       }
       hull.scale.z=slabLength/shellLength;hull.position.z=slabZ;
       g.add(hull);
@@ -2038,10 +2109,10 @@ function buildPictureTrain(options,stock,livery,destination){
     const commuter500=key==='emu500',commuter900=key==='emu900';
     if(detailed){
       // 車底離軌面不到一公尺，讓設備箱、風缸和側梁各有不同的退縮量。
-      part(frame,0,bottom-.047,-face*inset/2,w*.87,.19,half*2-inset);
+      part(frame,0,bottom-.047,slabZ,w*.87,.19,slabLength);
       const bay=len*(engine?.132:commuter500?.148:.159);
       for(const s of [-1,1]){
-        part(casting,s*(a-.13),bottom-.024,-face*inset/2,.12,.12,half*2-inset);
+        part(casting,s*(a-.13),bottom-.024,slabZ,.12,.12,slabLength);
         part(frame,s*.83,rail+.56,0,.14,.21,bay*2.88);
         part(casting,s*.82,rail+.45,-bay,.17,bay*.78,.17,Math.PI/2,cylinder);
         for(const z of [-1.27,-.73])part(edge,s*.82,rail+.45,bay*z,.184,.058,.184,Math.PI/2,smallRound);
@@ -2090,9 +2161,13 @@ function buildPictureTrain(options,stock,livery,destination){
       part(graphite,0,bottom-.08,-face*inset/2,w*.83,.29,half*2-inset);
       if(mountain&&!cab)part(casting,0,bottom-.246,0,w*.6,.288,len*.265);
     }
-    if(city){
-      const pivot=red?2.79:3.30;
-      const contact=prop('underframe',()=>city.bogieShade(T,w,len,pivot,pivot)).clone();
+    if(!gallery&&coating?.bogieShade){
+      // The contact patch follows the actual body length and bogie
+      // locations, including the short forest locomotive and Jacobs truck.
+      const pivot=light?len*.5:mountain?2.172:tram?2.03:engine?(chu?3.43:2.96):wenhu?2.18:red?2.79:3.30;
+      const leading=tram&&index%2?0:pivot,trailing=tram&&index%2===0?0:pivot;
+      const contact=prop('underframe'+[len,leading,trailing].join('/'),
+        ()=>coating.bogieShade(T,w,len,leading,trailing)).clone();
       contact.position.y+=rail;
       g.add(contact);
     }else if(!gallery){
@@ -2416,38 +2491,44 @@ function buildPictureTrain(options,stock,livery,destination){
       end.position.set(0,bottom,face*(half-inset-.025));
       g.add(end);
       mountWipers(end,[0,153].flatMap(u=>[[u+215,280,u+116,235],[u+96,233,u+196,238,true]]),512,640);
-    }else if(cab||tail){
+    }else if(cab||tail||innerCab){
       // 駕駛室端的車頂斜罩。
       if(dmu){
         const cover=box.clone(),v=cover.attributes.position;
         for(let i=0;i<v.count;i++)if(v.getY(i)>0)v.setX(i,v.getX(i)*.793);
-        part('#676b6c',0,roof+.125,face*half*.899,w*.61,.235,len*.089,-face*.052,cover);
-        part('#40454a',0,roof+.096,face*(half-.084),.353,.086,.053);
+        for(const side of backInset?[face,-face]:[face]){
+          part('#676b6c',0,roof+.125,side*half*.899,w*.61,.235,len*.089,-side*.052,cover);
+          part('#40454a',0,roof+.096,side*(half-.084),.353,.086,.053);
+          if(innerCab||side!==face)pilot(part,side,half,true);
+        }
       }
       if(!steam&&!diesel){
-        const front=new T.Mesh(inset?wrap:faceGeo,prop('f'+tail,()=>nose(tail)));
-        front.name=key+(tail?'-tail':'-front');
-        front.rotation.y=cab?Math.PI:0;
-        if(inset)front.position.set(0,bottom,face*(half-inset-.025));
-        // On a flat cab the end plate coincides with the extruded shell.
-        // Leave a 3 mm lip so the paint survives depth testing at a distance.
-        else front.position.set(0,bottom+h/2-.053,face*(half+.003));
-        front.castShadow=true;front.receiveShadow=true;
-        coating?.flares(T,front,front.material.userData.lenses);
-        g.add(front);
-        mountWipers(front,front.material.userData.wipers);
+        function fitEnd(direction,internal){
+          const rear=direction>0;
+          // The inner cab is mostly hidden by the neighbouring car.
+          // Keep its livery and curvature with a lighter, unlit mesh.
+          const geometry=internal&&!gallery?prop('inner-wrap',()=>chu
+            ?roundedCabShell(T,w,h+.44,inset,.74,key,true)
+            :commuterEnd(inset,true)):inset?wrap:faceGeo;
+          const material=internal?prop('inner-face',()=>nose(false,true)):prop('f'+rear,()=>nose(rear));
+          const front=new T.Mesh(geometry,material);
+          front.name=key+(internal?'-coupled-end':rear?'-tail':'-front');
+          front.rotation.y=rear?0:Math.PI;
+          if(inset)front.position.set(0,bottom,direction*(half-inset-.025));
+          // Separate flat paint from the shell enough to survive the depth test.
+          else front.position.set(0,bottom+h/2-.053,direction*(half+.003));
+          front.castShadow=true;front.receiveShadow=true;
+          g.add(front);
+          if(!internal)coating?.flares(T,front,material.userData.lenses);
+          if(!internal||gallery)mountWipers(front,material.userData.wipers);
+        }
+        fitEnd(face,innerCab);
         if(backInset){
-          const rear=front.clone();
-          rear.name='chu-coupled-end';
-          rear.rotation.set(0,0,0);
-          rear.position.z=-front.position.z;
-          rear.material=front.material.clone();
-          rear.material.emissiveMap=null;
-          rear.material.emissiveIntensity=0;
-          g.add(rear);
-          mountWipers(rear,rear.material.userData.wipers);
-          part('#4d4d49',0,rail+.38,half-.11,2.07,.51,.18);
-          part(graphite,0,bottom+.044,half+.43,.29,.21,.23);
+          fitEnd(-face,true);
+          if(chu){
+            part('#4d4d49',0,rail+.38,half-.11,2.07,.51,.18);
+            if(gallery)part(graphite,0,bottom+.044,half+.43,.29,.21,.23);
+          }
         }
       }
       const z=face*half;
@@ -2499,7 +2580,7 @@ function buildPictureTrain(options,stock,livery,destination){
           hose('#211e1c',.036,[[-.317,-.14,-.022],[-.324,-.36,.118],[-.074,-.432,.17],[.437,-.215,.061],[.522,-.123,-.067]]);
           for(const s of [-1,1])fitting('#8a3329',s*.356,-.124,-.043,.062,.146,.062,Math.PI/2,smallRound);
         }
-      }else if(regional||mountain){
+      }else if((regional||mountain)&&!innerCab){
         pilot(part,face,half);
       }
       // 其餘車輛的燈具已整合在專用端面，林鐵機車保留立體燈殼。
@@ -2539,7 +2620,8 @@ function buildPictureTrain(options,stock,livery,destination){
       }
     }
     if(!tail){
-      if(engine||steam||diesel)part(graphite,0,bottom+.044,half+.24,.38,.29,.54);
+      if(!gallery)connection(part,half,engine||steam||diesel,tram&&index%2);
+      else if(engine||steam||diesel)part(graphite,0,bottom+.044,half+.24,.38,.29,.54);
       else{
         part(graphite,0,bottom+h*.42,half+.24,w*(light?.91:.57),h*(light?.92:.78),.54);
         if(gallery&&light){

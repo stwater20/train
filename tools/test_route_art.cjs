@@ -60,8 +60,13 @@ async function views(){
   const sel=$(first?'filmSite':'filmShot');
   sel.value=first?Array.from(sel.options).find(o=>o.text===first[2]).value:'4';
   sel.dispatchEvent(new Event('change'));
-  const film=shoot(first?.[0]||at);
+  if(first&&($('filmShot').value!=='6'||Math.abs(S.pos-first[4].at)>.05))throw Error('Camera did not seek to '+first[2]);
+  const film=shoot(first?.[4].at??at);
   if(!S.film)throw Error('Missing film view');
+  if(ROUTE.metro&&R3.stopBoards.some((board,i)=>Math.abs(STATIONS[i].pos-S.pos)<24&&board.visible))
+    throw Error('Stop board in front of camera');
+  scenic.end();
+  if(R3.stopBoards.some(board=>!board.visible))throw Error('Stop board missing on return');
   return {cab,pax,film};
 }
 

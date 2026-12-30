@@ -35,6 +35,23 @@ const assert=require('node:assert/strict');
             check(gradeAt(st.pos)===0,'sloping platform '+name);
           }
           check(ROUTE.desc.split(' · ')[0]===(END/1000).toFixed(2)+' km','cab distance for '+trip.id);
+          if(trip.chain!=='yilan'&&trip.chain!=='north'){
+            const spots=TOUR_POI[ROUTE.key],shot=spots.find(p=>p[4]?.lens);
+            check(spots.length>1&&shot,'missing scenic camera');
+            if(shot){
+              const [at,side,name,text,{at:jump,lens}]=shot;
+              check(at===jump&&at>0&&at<END&&name&&text&&['L','R','F'].includes(side),'invalid scenic cue');
+              check(lens.length===7&&lens.every(Number.isFinite)&&!railTunnel(at)&&!railTunnel(at+lens[0]),'blocked scenic camera');
+            }
+            if(AL){
+              const count=({bamboo:8,ravine:8,ridge:3,historic:3})[trip.kind]||0;
+              check((ROUTE.tunnels?.length||0)===count,'mountain tunnel count');
+              for(const [start,end] of ROUTE.tunnels||[]){
+                check(start>0&&end<END&&end>start,'invalid mountain tunnel');
+                check(railAtmosphere.inside(start+1)&&railTunnel(end-1)&&!railAtmosphere.inside(end+1),'inconsistent portal');
+              }
+            }
+          }
           if(trip.chain==='yilan'||trip.chain==='north'){
             const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0,yilanSuao:0,northNanao:7,northHeping:2,northChongde:4,northHualien:0}[trip.id];
             check(ROUTE.tunnels.length===count,'Yilan tunnels');

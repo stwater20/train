@@ -340,7 +340,7 @@ const scenic=(()=>{
     }
     if(R3?.cam&&R3.cam.zoom!==1){R3.cam.zoom=1;R3.cam.updateProjectionMatrix();}
     if(player)player.forEach(g=>g.visible=false);
-    if(THSR)for(const board of R3.stopBoards)for(const child of board.parent.children)child.visible=true;
+    for(const board of R3?.stopBoards||[])for(const child of board.parent.children)child.visible=true;
     R3x.yaw=R3x.yawT=0;
     resize();
   }
@@ -482,6 +482,8 @@ const scenic=(()=>{
         const platform=quiet()?0:1-smooth(6,22,Math.abs(station.pos-S.pos));
         lat=THSR?-2.8-platform*2.15:underground?-2.3:AL?-2.8:-3.24;
         advance=THSR?5.3:4.6;behind=THSR?6.1:3.2;height=AL?2.7:3.27;aim=AL?1.7:2.36;
+        // Keep the camera inside the catenary supports beside the viaduct.
+        if(BULLET)lat=-2.72;
         if(KY){
           // Ease inside the Arakawa arch hangers before the lens reaches them.
           const lensPos=S.pos+advance;
@@ -489,6 +491,10 @@ const scenic=(()=>{
         }
       }
       zoom=1+clamp((1.34-camera.aspect)*.39,0,.29);
+    }
+    if(AL&&routeTubes?.length&&inTunnel(S.pos+advance)){
+      lat=(lat<0?-1:1)*clamp(Math.abs(lat),1.9,2.25);
+      height=Math.min(3.5,height);
     }
     const center=fr(S.pos+advance);
     camera.position.set(center.x+center.rx*lat,center.y+height,center.z+center.rz*lat);
@@ -510,12 +516,12 @@ const scenic=(()=>{
   const trip=ROUTE.journey;
   // On a scenic approach start the pan before reaching a landmark. Release
   // the camera at its centre rather than trying to look through the rear wall.
-  const lineCameras=ROUTE.key==='hualien'||trip?.chain==='yilan'||trip?.chain==='north';
+  const lineCameras=ROUTE.key==='hualien'||!!trip;
   const cameraLead=42;
-  const lineShots=lineCameras?TOUR_POI[ROUTE.key].map(([at,side,,,view])=>view.lens?
+  const lineShots=lineCameras?TOUR_POI[ROUTE.key].filter(p=>p[4]).map(([at,side,,,view])=>view.lens?
     [view.at-cameraLead,view.at+68,6]:side==='F'?
     [at-105,at+100,1]:[at-clamp(Math.abs(view.x)*2.8,72,145),at+7,side==='L'?2:3,at,view.x,visElev(at)+view.h]):[];
-  const takes=lineCameras?lineShots:SHENAO?[[810,970,1],[1080,1210,1],[2200,2267,1],[2920,3090,2],
+  const fallback=ROUTE.key==='hualien'||trip?.chain==='yilan'||trip?.chain==='north'?[]:SHENAO?[[810,970,1],[1080,1210,1],[2200,2267,1],[2920,3090,2],
     [3750,3920,7],[4110,4225,2],[4420,4510,1],[4545,4600,2],[4600,4657,7],[4657,END,2]]:ROUTE.journey?
     [[END*.12,END*.17,1],[END*.4,END*.47,ROUTE.coast?3:7],[END*.75,END*.82,3]]:({
     enoden:[[425,530,1],[530,710,2],[710,842,7],[1380,1622,1],[1622,1680,7],[1680,1810,2],
@@ -534,6 +540,7 @@ const scenic=(()=>{
     airport:[[2960,3440,2],[4180,4560,1]],
     thsr:[[38000,39400,3],[97000,98750,2],[218000,219700,3],[271000,272800,2]]
   })[ROUTE.key]||[];
+  const takes=lineShots.concat(fallback);
   let tilt=0;
   function view(dt){
     if(!S.film)return;
@@ -561,7 +568,7 @@ const scenic=(()=>{
         else if(period>=26&&period<35)shot=3;
       }
     }
-    if(THSR)R3.stopBoards.forEach((board,i)=>{
+    R3.stopBoards.forEach((board,i)=>{
       const visible=shot<4||Math.abs(STATIONS[i].pos-S.pos)>24;
       for(const child of board.parent.children)child.visible=visible;
     });

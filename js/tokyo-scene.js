@@ -325,7 +325,8 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
   }
   const panels=[],bankLights=[];
   let east;
-  function finish(batch){
+  function finish(batch,blocked){
+    backstreets(batch,blocked);
     if(images.east)east=images.east({T,anchored,tex,uniforms});
     if(HANEDA)kamata(batch);
     groundShade(batch);
@@ -859,13 +860,85 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     sign(s+3.25,x+3.328,y+3.53,1.44,1.49,'P','#195073',Math.PI/2);
   }
 
+  // Fill only the gaps behind the surveyed frontage. Dense commuter
+  // suburbs stay low, and the named landmarks keep an open sightline.
+  // Neighbourhood massing, not surveyed buildings.
+  function backstreets(batch,blocked){
+    const lots=[[],[]],occupied=new Map(),skyline=[],vents=[];
+    const reserve=(s,x,w,d)=>{
+      for(let j=Math.floor((s-d/2-2)/24);j<=Math.floor((s+d/2+2)/24);j++){
+        if(!occupied.has(j))occupied.set(j,[]);
+        occupied.get(j).push({s,x,w,d});
+      }
+    };
+    for(const [s,x,,w] of corridor.lots)reserve(s,x,Math.min(45,w*1.32),Math.min(30,w+3));
+    const compact=matchMedia('(pointer:coarse), (max-width:760px)').matches;
+    const coast=KY||JP||ROUTE.key==='keikyu';
+    const edge=JP?2:compact?4:5;
+    for(let side of [-1,1])for(let row=0;row<edge;row++){
+      if(side<0&&JP||KY&&side>0&&row>1)continue;
+      const interval=JP?19:[24,31,42,47,52][row];
+      for(let s=7+row*11;s<END-11;s+=interval){
+        const seed=31*s+side*74+row;
+        if(rnd(seed)<(JP?.33:.18))continue;
+        const x=side*((JP?[46,71]:[52,84,126,186,258])[row]+9*rnd(seed+1));
+        if(Math.abs(kAt(s)*x)>.38||
+           HANEDA&&(s<955||s>2612||airportTunnel(s))||
+           chuo&&x>0&&s>1800&&s<6500||
+           loop&&x>0&&s>2700&&s<5070||
+           loop&&x<0&&s>3350&&s<4840||
+           BULLET&&x>0&&s>2100&&s<4380||
+           KY&&(s>669&&s<1260||s>2220&&s<2630||x>0&&s>1180&&s<3300)||
+           JP&&s>2870&&s<3550||blocked?.(s,x))continue;
+        const w=JP?8+rnd(seed+2)*4:Math.min(31,12+row*2.8+rnd(seed+2)*5);
+        const d=interval*(.45+.23*rnd(seed+5));
+        if(!coast&&reserved(s,x,w,d))continue;
+        let hit=false;
+        for(let j=Math.floor((s-d/2)/24);j<=Math.floor((s+d/2)/24);j++){
+          if(occupied.get(j)?.some(b=>Math.abs(x-b.x)<(b.w+w)*.5+3&&Math.abs(s-b.s)<(b.d+d)*.5+3))hit=true;
+        }
+        if(hit)continue;
+        const y=HANEDA?-12-elevAt(s):JP?0:KY?-12:coast?-8-elevAt(s):-8;
+        const low=JP||HANEDA||row===0&&!(loop||chuo);
+        const office=!low&&row>0&&rnd(seed+7)>.48;
+        const h=low?5.63+3.1*Math.floor(3*rnd(seed+13)):office?
+          21+Math.floor(rnd(seed+13)*(5+row*2))*3.5:9+Math.floor(rnd(seed+3)*6)*3.32;
+        const body={s,lat:x,h:y+h*.5-.41,sx:w,sy:h+.82,sz:d,
+          c:office?0xdde7eb:[0xc8beb1,0xebeadb,0xc2cfd2,0xd6b29a][Math.floor(4*rnd(seed+6))]};
+        if(row>2)skyline.push(body);else lots[Number(office)].push(body);
+        if(row>1)continue;
+        const color=low?[0x50575c,0x665343,0x384656][Math.floor(3*rnd(seed+1))]:0x99948b;
+        vents.push({s,lat:x,h:y+h+.15,sx:w+.64,sy:.39,sz:d+.57,c:color});
+        vents.push({s:s+d*.21,lat:x+w*.13,h:y+h+.74,sx:w*.31,sy:1.48,sz:d*.26,c:0xa1a297});
+        if(row===0&&rnd(seed+8)>.37)tree(s+d*.44,x-side*(w*.5+1.85),y,5+4*rnd(seed+21),seed);
+      }
+    }
+    const cube=new T.BoxGeometry();
+    for(const [i,items] of lots.entries())batch(cube,facades[i],items,740);
+    batch(cube,facades[1],skyline,990);
+    batch(cube,color(0xffffff),vents,520);
+  }
+
   function paving(){
     return tex(512,512,(ctx,w,h)=>{
-      ctx.fillStyle='#8c8e89';ctx.fillRect(0,0,w,h);
-      for(let i=0;i<64;i++)for(let j=0;j<64;j++){
-        const k=i*64+j,r=rnd(k);
-        ctx.fillStyle=['#808686','#848b8a','#8c8f8b','#838686'][Math.floor(r*4)];
-        ctx.fillRect(i*8,j*8,7.87,7.87);
+      const fill=(c,x,y,u,v)=>{ctx.fillStyle=c;ctx.fillRect(x,y,u,v);};
+      fill('#555b60',0,0,w,h);
+      for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+        const x=i*128,y=j*128,k=i*81+j;
+        fill('#a4a29b',x+10,y+10,118,118);
+        fill(['#7d7b73','#8a8983','#777f7a','#888780'][Math.floor(rnd(k)*4)],x+14,y+15,109,108);
+        fill('#e0d9c2',x+5,y+19,1,101);
+        fill('#d9d8cf',x+20,y+5,95,1);
+        for(let q=0;q<6;q++)fill('#d9d8cf',x+q*1.5,y+12,1,4);
+        if(rnd(k+3)<.26){
+          fill('#66765a',x+17,y+16,102,104);
+          fill('#858778',x+17,y+44,102,7);
+        }else{
+          fill('#555956',x+17,y+18,34,98);
+          for(let q=0;q<11;q++)fill('#d2cbba',x+19,y+21+9*q,17,.82);
+          fill('#69745c',x+53,y+17,4,102);
+          fill('#515452',x+57,y+70,62,3);
+        }
       }
       for(let i=0;i<11500;i++){
         ctx.fillStyle=i%2?'#5955532f':'#cfc9c541';

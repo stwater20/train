@@ -589,7 +589,7 @@ def rail_map_block(lang, route):
         tag+='<script src="js/zhushan.js?v=2026123081"></script>\n'
     if route in ('alishan','pingxi'):
         for part in ('trips','scenery','landmarks'):
-            tag+=f'<script src="js/island-{part}.js?v=2026123167"></script>\n'
+            tag+=f'<script src="js/island-{part}.js?v=2026123168"></script>\n'
     if route=='pingxi':
         for part in ('yilan','yilan-villages','yilan-landmarks'):
             tag+=f'<script src="js/{part}.js?v=2026123167"></script>\n'

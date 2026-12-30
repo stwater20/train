@@ -86,8 +86,8 @@ const [origin='http://127.0.0.1:8128',folder,scope]=process.argv.slice(2);
             const car=buildCarriage(),layout=car.layout;
             const bounds=new THREE.Box3().setFromObject(car.group);
             if(!Number.isFinite(bounds.min.x+bounds.max.z+layout.seatZ+layout.eyeY+layout.eyeX+layout.doorZ)||!car.doors.length)throw Error(t.key+' dimensions');
-            if(!crossSeats()&&!AL&&!car.straps.length)throw Error(t.key+' missing straps');
-            if((crossSeats()||AL)&&car.straps.length)throw Error(t.key+' stray straps');
+            const needsStraps=AL?t.key==='dl':!crossSeats();
+            if(!!car.straps.length!==needsStraps)throw Error(t.key+' straps');
             if(!vehicleSource(t)?.url?.startsWith('https://'))throw Error(t.key+' source');
             return t.key;
           });
@@ -95,6 +95,21 @@ const [origin='http://127.0.0.1:8128',folder,scope]=process.argv.slice(2);
           return models;
         });
         console.log(route,keys.join(' '));
+        if(route==='alishan'){
+          await page.goto(origin+'/alishan/?trip=beimen',{waitUntil:'domcontentloaded'});
+          const forestCar=await page.evaluate(async()=>{
+            frame=()=>{};sfxOn=voiceOn=false;await engineReady;await loadCoaches();
+            const previous=R3;
+            R3={scene:new THREE.Scene()};
+            try{
+              configureTrain(TRAINS.alishan.find(t=>t.key==='dl'));
+              const car=buildCarriage();
+              return [crossSeats(),car.straps.length,car.layout.panes.length,car.layout.aisleX];
+            }finally{R3=previous;}
+          });
+          assert.deepEqual(forestCar,[true,0,4,-.304]);
+          console.log('alishan main line transverse seats OK');
+        }
         if(route==='shinkansen'){
           const cars=await page.evaluate(async()=>{
             await startTour(true);

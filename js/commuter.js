@@ -169,6 +169,12 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     }
     pad(rim,side*1.297,sill+.004,z,.096,.036,w+.035);
     box(0xf3f4ec,side*1.284,sill+.024,z,.065,.008,w);
+    // Recess the pane between a bright metal lip and a soft inner gasket.
+    if(!japan)for(const d of [-1,1]){
+      box(0x73818a,side*1.313,y,z+d*(w/2-.012),.025,h-.021,.015);
+      box(0xd7dcdb,side*1.298,y,z+d*(w/2-.005),.021,h-.039,.016);
+      box(0x96a3a6,side*1.31,y+d*(h/2-.009),z,.023,.014,w-.023);
+    }
     if(japan){
       box(0x788184,side*1.296,sill-.027,z,.071,.011,w);
       for(const d of [-1,1]){
@@ -371,6 +377,11 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
         tube(pole,side*.722,railY,z,.023,.087,0,Math.PI/2);
         if(!modern)tube(pole,side*.746,.455,z,.025,.045);
       }
+    }
+    if(!japan){
+      for(let i=0;i<4;i++)box(shade,side*.897,.17+i*.034,c,.037,.016,width-.35);
+      box(0x1b2f39,side*.832,.346,c,.207,.052,width-.339);
+      box(0xc2cbcb,side*.806,.367,c,.171,.028,width-.352);
     }
     if(rack){
       if(japan){
@@ -589,5 +600,6 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     {x,y:1.17,z:benchZ,yaw:-1.34,tilt:-.088};
   return {strapAnchors:anchors,strapX:railX,strapY:railY,strapColor,strapPriority,
     handleGeometry,handle,panes,isPriority:japan?z=>loop?Math.abs(z)>7.9:z<-7.9:undefined,
-    display,drawSign,doorScreens:!!display,doorZ,seatZ,benchZ,seated,eyeX:.21,eyeY:1.31,signZs,dividerZ};
+    display,drawSign,doorScreens:!!display,doorZ,doorAngle:Math.PI/2,doorEyeX:-.04,seatZ:jr?windowZ-(modern?.06:0):seatZ,benchZ,seated,
+    eyeX:modern?.526:.21,portraitX:modern?.063:.29,eyeY:1.352,signZs,dividerZ};
 }
