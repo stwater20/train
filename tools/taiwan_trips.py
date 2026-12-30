@@ -122,8 +122,9 @@ def generate(root,site):
                 route_name=t(*r['name']) if key not in ('main','yilan') else f"{i+1:02}　{label}"
                 endpoints=station(row[0])+' — '+station(row[-1])
                 play=home+r['base']+'/?trip='+r['id']
+                cover_version=f"?v={r['coverVersion']}" if r.get('coverVersion') else ''
                 cards.append(f"""<a class="segment" href="{play}" id="{r['id']}">
-<img src="/art/taiwan/{r['id']}.webp" width="1100" height="660" alt="" loading="lazy">
+<img src="/art/taiwan/{r['id']}.webp{cover_version}" width="1100" height="660" alt="" loading="lazy">
 <div><div class="kicker"><b>{route_name}</b><span>{distance:g} km</span></div>
 <h3>{endpoints}</h3><p>{t(*r['desc'])}</p></div>
 <span class="open">{t('選擇這段','Select trip','この区間を選ぶ')}</span></a>""")

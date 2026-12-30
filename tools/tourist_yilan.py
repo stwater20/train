@@ -83,4 +83,4 @@ def yilan_stages(lines,stops):
         note=('站距採台鐵營業里程，新馬站暫停營運，本段通過不停。坡度、彎道、配線、速限與時刻是遊戲設定。',
               'Distances follow TRA mileage. Trains pass Xinma while service is suspended. Grades, curves, tracks, speeds and timings are simulated.',
               '駅間距離は台鉄の営業キロに基づき、休止中の新馬駅は通過します。勾配・曲線・配線・速度制限・時刻はゲーム用の設定です。'),
-        crossings=[338,569,2814,10749,12678],shot=[4855,'L'],tunnels=[])
+        crossings=[338,569,2814,10749,12678],shot=[4855,'L'],coverVersion=2026123152,tunnels=[])

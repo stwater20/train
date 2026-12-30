@@ -18,6 +18,7 @@ const LINES={
 };
 // The Yilan rides share one route name. Keep them in travel order
 // even when they come from different sets of generated journey data.
+const tripCover=trip=>'/art/taiwan/'+trip.id+'.webp'+(trip.coverVersion?'?v='+trip.coverVersion:'');
 const yilanStages=ROUTE.journey?.chain==='yilan'?
   ISLAND_DATA.filter(t=>t.chain==='yilan').sort((a,b)=>a.stations[0][2]-b.stations[0][2]):[];
 function tripHeader(trip){
@@ -180,7 +181,7 @@ function scenery(){
   const preview=!ROUTE.journey&&typeof lobbyFitting==='function'&&lobbyFitting(ROUTE.key,TRAIN.key);
   return `<div class="landscape${preview?' fitted':''}" data-train="${TRAIN.key}" aria-hidden="true"
       ${preview?`style="background-image:url('${cardPainting(ROUTE.key)}')"`:''}>
-    <img fetchpriority="high" src="${ROUTE.journey?'/art/taiwan/'+ROUTE.journey.id+'.webp':painting(hero)}" alt="">
+    <img fetchpriority="high" src="${ROUTE.journey?tripCover(ROUTE.journey):painting(hero)}" alt="">
     <canvas hidden></canvas>
     <div class="sky-light"></div>
   </div>`;
@@ -457,7 +458,7 @@ function lineRowHTML(){
         const lang=LANG==='en'?1:0;
         const leg=t.stations[0][lang]+'–'+t.stations.at(-1)[lang];
         return `<a class="line-card" data-journey="${t.id}" href="${LANG_PATH[LANG]}${t.base}/?trip=${t.id}" aria-label="${LINE_NAME} · ${leg}" ${t===ROUTE.journey?'aria-current="page"':''}>
-          <img draggable="false" alt="" width="88" height="57" src="/art/taiwan/${t.id}.webp"><b>${leg}</b></a>`;
+          <img draggable="false" alt="" width="88" height="57" src="${tripCover(t)}"><b>${leg}</b></a>`;
       }).join('')}
       ${Object.entries(LINES).map(([key,[region,,,name]])=>{
         const stations=ROUTES[key].stations;
