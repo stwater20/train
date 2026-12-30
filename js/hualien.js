@@ -178,10 +178,11 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   // Use a fixed world-space sea bearing along the east coast. Curves, head turns
   // and the exterior camera must not rotate the horizon with the train.
   const chongde=ROUTE.journey?.id==='northChongde';
-  const heping=chongde||ROUTE.journey?.id==='northHeping';
+  const liwu=ROUTE.journey?.id==='northHualien';
+  const heping=liwu||chongde||ROUTE.journey?.id==='northHeping';
   let pacific;
   if(heping){
-    const {rx,rz}=fr(chongde?10999:16600);
+    const {rx,rz}=fr(liwu?0:chongde?10999:16600);
     pacific=new T.Vector3(-rx,-rz,0);
     skyMat.uniforms.pacific={value:pacific};
   }
@@ -772,7 +773,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   let last=-Infinity;
   function tick(s,t){
     weather.time.value=t;
-    if(pacific)pacific.z=chongde?1:smooth(15000,15400,s);
+    if(pacific)pacific.z=liwu?1-smooth(560,2420,s):chongde?1:smooth(15000,15400,s);
     if(Math.abs(s-last)<8)return;
     last=s;
     for(const {mesh,lo,hi} of batches)mesh.visible=s>lo&&s<hi;
@@ -844,6 +845,10 @@ export function tracksidePlants(T,weather,batch){
             c*=.49+.54*smoothstep(.0,.50,vUV.y);
           #endif
           float haze=smoothstep(0.,mix(mix(1100.,500.,rain),280.,veil),dist);
+          #ifdef IS_TREE
+            // A distant tree should retain its silhouette against a darker ridge.
+            haze*=mix(.66,1.,max(veil,rain));
+          #endif
           gl_FragColor=outputColor(mix(lightAt(c),air,haze));
           #include <encodings_fragment>
         }

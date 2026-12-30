@@ -106,7 +106,7 @@ def records():
     rows=[(*stops[code][:2],round(km*1000),h)
           for (code,km),h in zip(lines['north-link']['st'][6:9],(21,18,19))]
     assert [r[0] for r in rows]==['和平','和仁','崇德']
-    yield dict(id='northChongde',base='pingxi',group='tra',chain='north',kind='northChongde',
+    yield dict(id='northChongde',base='pingxi',group='tra',chain='north',kind='northChongde',next='northHualien',
           name=('北迴線','North-Link Line','北廻線'),stations=rows,double=True,electric=True,
           desc=('過了和仁，兩股軌道分頭鑽進山壁。把視線留給左窗，在大清水、小清水的橋上，太平洋只露面幾秒鐘。最後沿山腳駛入崇德。',
                 'Past Heren the tracks enter separate tunnels. Keep an eye on the left window for a few seconds of Pacific blue at the two Qingshui bridges before Chongde.',
@@ -118,6 +118,23 @@ def records():
           parallelBores=[[3660,6755],[8445,10977],[11210,13420],[13560,16200]],
           crossings=[],shot=[13504,'L'],coverVersion=2026123165,
           source='https://www.railway.gov.tw/tra-tip-web/tip/file/e90150be-2093-4a89-ae93-afa34da7d7ed#page=29')
+
+    # Service distances are measured from Su'aoxin. Local offsets on the
+    # bridges and at station throats are fitted to the simulated stop marks.
+    rows=[(*stops[code][:2],round(km*1000),h)
+          for (code,km),h in zip(lines['north-link']['st'][8:],(19,25,37,21,18))]
+    assert [r[0] for r in rows]==['崇德','新城','景美','北埔','花蓮']
+    yield dict(id='northHualien',base='pingxi',group='tra',chain='north',kind='northHualien',
+          name=('北迴線','North-Link Line','北廻線'),stations=rows,double=True,electric=True,
+          desc=('離開崇德，坐右側看立霧溪從山口流出。過了新城，兩股軌道漸漸分開，各走一座橋跨過三棧溪。沿著田野南下，穿過花蓮車站的白色樹冠。',
+                'Take a right-hand seat for the mouth of the Liwu gorge. Beyond Xincheng the tracks part to cross the Sanzhan River on separate bridges. Fields give way to the white canopy of Hualien Station.',
+                '崇徳を出て右の車窓に立霧渓の谷口。新城を過ぎると上下線が離れ、別々の橋で三棧渓を渡ります。田園を抜けると、花蓮駅の白い屋根が見えてきます。'),
+          note=('站距依台鐵營業里程，橋長參照台鐵橋梁表。沿線地形、平交道位置、站場配線、坡度與限速經遊戲簡化。',
+                'Station intervals and bridge lengths follow TRA records. Terrain, crossings, track layouts, gradients and speeds are approximations for the game.',
+                '駅間は台鉄の営業キロ、橋長は橋梁台帳を参照。地形、踏切位置、配線、勾配、制限速度はゲーム用に調整しています。'),
+          tunnels=[],crossings=[7111,8144,8609,11532,12071,13577,14889,15419,16511,16762,18392,20487],
+          shot=[3178,'R'],coverVersion=2026123166,
+          source='https://www.railway.gov.tw/tra-tip-web/tip/file/e90150be-2093-4a89-ae93-afa34da7d7ed#page=31')
 
 def write_data(root):
     rows=list(records())
@@ -156,8 +173,10 @@ def generate(root,site):
               t('六段可接續駕駛，也能從任一段出發。打開電影模式的「沿線景點」，從猴硐整煤廠、外澳海岸，一路看到羅東林場、冬山站的瓜棚和蘇澳轉車台。',
                 'Drive all six stages or pick a starting point. In Cinema mode, visit Houtong’s coal plant, Wai’ao Beach, the log pond at Luodong, Dongshan’s arches and the Su’ao turntable.',
                 '全6区間を通しても、好きな区間からでも運転できます。映画モードで猴硐の選炭場から外澳海岸、羅東の貯木池、冬山のアーチ、蘇澳の転車台を巡ってみましょう。')),
-            'north':(t('北迴線','North-Link Line','北廻線'),t('蘇澳新到崇德・57.8 公里','Su’aoxin to Chongde · 57.8 km','蘇澳新から崇徳まで・57.8 km'),
-              t('在南澳與和平接續駕駛。從白米溪進山，穿過新觀音隧道抵達漢本海岸。和仁以南，列車在清水斷崖的隧道與溪橋之間穿梭。','Continue at Nan’ao and Heping. Follow the Baimi River, emerge on the coast at Hanben and cross the short bridges between the tunnels of the Qingshui Cliffs.','南澳と和平でつながる全3区間。白米渓から山に入り、漢本で海辺へ。和仁から先は清水断崖のトンネルと橋が続きます。')),
+            'north':(t('北迴線','North-Link Line','北廻線'),t('蘇澳新到花蓮・79.5 公里','Su’aoxin to Hualien · 79.5 km','蘇澳新から花蓮まで・79.5 km'),
+              t('全線四段，在南澳、和平與崇德接續駕駛。從白米溪進山，到漢本看海。穿過清水斷崖後，跨過立霧溪、三棧溪與美崙溪，駛入花蓮市區。',
+                'Drive four stages, changing at Nan’ao, Heping and Chongde. Follow the Baimi River into the hills, meet the coast at Hanben and cross the Qingshui Cliffs. Three rivers mark the final stretch to Hualien.',
+                '南澳・和平・崇徳でつながる全4区間。白米渓から山に入り、漢本で海辺へ。清水断崖を抜け、立霧渓、三棧渓、美崙渓を渡って花蓮まで運転できます。')),
             'main':(t('林鐵本線','Forest Main Line','林鉄本線'),t('嘉義到阿里山・71.6 公里','Chiayi to Alishan · 71.6 km','嘉義から阿里山まで・71.6 km'),
               t('七段都能單獨出發。每段抵達後，點終點畫面的連結就能接著開下一段。','Start at any of seven stages. Follow the link at the end of each run to continue uphill.','全7区間、どこからでも出発できます。到着画面のリンクから次の区間へ。')),
             'branch':(t('園區支線','Park branches','園内支線'),t('從阿里山站出發','From Alishan Station','阿里山駅から出発'),

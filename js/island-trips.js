@@ -13,7 +13,7 @@ function islandRoute(base,id){
   const margin=({beimen:[21,6,70],dulishan:[52,68],jiaoliping:[27,67],fenqihu:[34,75],
     shizilu:[27,65],erwanping:[103],summit:[24,58],zhaoping:[63],shenmu:[61],
     sunrise:[28,55],mianyue:[17,23,61],shuishan:[63],liujia:[7,3,5,6],
-    shalun:[7,6],chengzhui:[13],shenao:[15,4],yilanWest:[18,14,12],yilanSuao:[2,24,60],northNanao:[32,25,36],northHeping:[38,0,29],northChongde:[9,16]})[id];
+    shalun:[7,6],chengzhui:[13],shenao:[15,4],yilanWest:[18,14,12],yilanSuao:[2,24,60],northNanao:[32,25,36],northHeping:[38,0,29],northChongde:[9,16],northHualien:[12,9,9,35]})[id];
   const stations=trip.stations.map(([name,en,km],i)=>({
     name,en,ja:name,pos:km-origin,leg:i?Math.ceil((km-trip.stations[i-1][2])*3.6/(lineMax*.88))+31+(margin?.[i-1]??0):0
   }));
@@ -156,6 +156,26 @@ function islandRoute(base,id){
       [10850,11310,75],[13230,13910,70],[16210,16910,65],[17420,end,50]])
       limits.push({s,e,v});
     [280,300,230].forEach((n,i)=>stations[i].platformLength=n);
+  }
+  if(id==='northHualien'){
+    // Fit the TRA polyline through the Liwu plain. Keep bridge seats level
+    // and all five platforms on tangents, including the curve into Hualien.
+    curves.length=grades.length=limits.length=0;
+    for(const [s,e,deg] of [[480,1310,-25],[1580,2310,40],[5680,6400,25],
+      [7940,8710,-27],[9310,9870,-7],[10950,11450,-8],[16050,16660,-12],
+      [17400,17860,-11],[18000,18460,4],[20000,20750,34]]){
+      const ease=54;
+      curves.push({s,e,k:deg*Math.PI/180/(e-s-ease),ease});
+    }
+    for(const [s,e,g] of [[300,1300,5],[1500,2500,1],[5760,7760,5],[7970,8470,4],
+      [11000,13000,-3],[13900,16400,-4],[17600,18600,2],[19800,21050,-4]])
+      grades.push({s,e,g});
+    for(const [s,e,v] of [[0,410,55],[1580,2310,70],[4810,5600,70],[7940,8710,75],
+      [16430,17400,70],[19950,20750,65],[20750,end,45]])
+      limits.push({s,e,v});
+    [230,315,210,335,330].forEach((n,i)=>stations[i].platformLength=n);
+    Object.assign(stations[2],{plat:'I',trackSpacing:14});
+    Object.assign(stations[3],{plat:'I',trackSpacing:11.2});
   }
   if(id==='shenao'){
     // Successive changes of heading from the local TRA polyline, in degrees.

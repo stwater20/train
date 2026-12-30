@@ -5,7 +5,7 @@
 function northBoreOffset(s){
   if(ROUTE.journey.id==='northChongde')
     return 5.4*smooth(8325,8445,s)*(1-smooth(17220,17360,s));
-  if(ROUTE.journey.id==='northHeping'||s<2230||s>17129)return 0;
+  if(ROUTE.journey.id!=='northNanao'||s<2230||s>17129)return 0;
   const zone=(a,b)=>smooth(a-102,a,s)*(1-smooth(b,b+110,s));
   return 5.4*(zone(2338,3719)+zone(5480,9501)+zone(11733,17019));
 }
@@ -45,6 +45,7 @@ function northGround(api){
   const {T,S0,S1,M,ribbon}=api;
   const gravel=M.ballast.clone();
   gravel.color=new T.Color(0x938f82);
+  if(ROUTE.journey.id==='northHualien')return huabeiGround(api,gravel);
   if(ROUTE.journey.id==='northChongde')return chongdeGround(api,gravel);
   const clear=ROUTE.journey.id==='northHeping'?
     [[S0,-19,29,288],[3270,-16,20,4030],[15600,-25,28,17350],[20250,-25,52,S1]]:
@@ -67,8 +68,9 @@ function northLandscape(api){
   api.cliff=R3x.valleyArt?.islandRidge||new api.T.MeshLambertMaterial({color:0x476751,side:api.T.DoubleSide});
   if(ROUTE.journey.id==='northChongde'&&R3x.valleyArt?.kit)api.cliff=chongdeRock();
   northRiver(api);
-  northTunnels(api);
-  if(ROUTE.journey.id==='northChongde')chongdeLandscape(api);
+  if(ROUTE.journey.id!=='northHualien')northTunnels(api);
+  if(ROUTE.journey.id==='northHualien')huabeiLandscape(api);
+  else if(ROUTE.journey.id==='northChongde')chongdeLandscape(api);
   else if(ROUTE.journey.id==='northHeping')hepingLandscape(api);
   else northRelief(api);
   northTowns(api);
@@ -615,6 +617,11 @@ function northTowns(api){
         f(a+j*3.5,.82,4.44,.16,.46,8.96,0x819092);
       }
     }
+  }
+  if(ROUTE.journey.id==='northHualien'){
+    huabeiTowns(api,{lot,pad,road,home,works,concrete});
+    finish();
+    return;
   }
   if(ROUTE.journey.id==='northChongde'){
     chongdeTowns(api,{lot,pad,road,home,asphalt});

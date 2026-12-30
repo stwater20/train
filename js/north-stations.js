@@ -12,6 +12,7 @@ function northStation(api,st,sign,pools){
   const {lot,flush}=touristLots(api),pi=Math.PI;
   const yong=st.name==='永樂',dong=st.name==='東澳',last=st.name==='南澳';
   const heren=st.name==='和仁',chongde=st.name==='崇德';
+  const huabei=ROUTE.journey.id==='northHualien'&&!chongde;
   const south=(ROUTE.journey.id==='northHeping'&&!last)||st.name==='和平',hanben=st.name==='漢本',wuta=st.name==='武塔';
   const a=platformEntry(st),b=platformEnd(st),mid=yong?5088:dong?10776:st.pos-117;
   const ivory=0xeee8d9,milk=0xfbf7ed,ash=0xb8b4a9,gray=0x908b80,steel=0x536267;
@@ -19,7 +20,7 @@ function northStation(api,st,sign,pools){
   const gold=0xeaae3c,bulb=0xffefc8,sides=[-1,1];
   const paint=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide});
   const cement=paint(0xaaa89f),roof=paint(yong?0xb9c0b4:dong?0xc9bf9e:hanben?0x8a9b93:south?0xb6b3a2:0xb6a497);
-  const floor=paint(heren||chongde?0x9b9892:0xe4e1d7),letters=[],pillars=[];
+  const floor=paint(heren||chongde||huabei?0x9b9892:0xe4e1d7),letters=[],pillars=[];
   floor.map=tex(256,256,(c,w,h)=>{
     c.fillStyle='#b1a99c';c.fillRect(0,0,w,h);
     for(let i=0;i<8;i++)for(let j=0;j<8;j++){
@@ -31,7 +32,9 @@ function northStation(api,st,sign,pools){
     }
   },true);
   function lit(map){
-    return new T.MeshLambertMaterial({map,emissiveMap:map,emissive:0x454545,alphaTest:.3});
+    const mat=new T.MeshLambertMaterial({map,emissiveMap:map,emissive:0x454545,alphaTest:.3});
+    if(huabei)mat.onBeforeRender=()=>mat.emissive.setHex(ENV.night?0xd2cabd:0x454545);
+    return mat;
   }
   function panel(s,x,y,w,h,d,draw){
     const map=tex(1024,256,draw);
@@ -113,14 +116,15 @@ function northStation(api,st,sign,pools){
     for(let i=0;i<7;i++)f(-4.88+i*.39,x,.096,.16,2.22,.058,0x88847a);
     pools.push([s-3.1,x,5,4.75,PT+.135,0xffdfa6]);
   }
-  function platform(side){
+  function platform(side,plan){
     const west=side===1,shore=yong&&!west;
-    const start=a+(dong&&west?21:0),end=b+(dong&&west?21:0);
-    const left=hanben?1.72:west?(yong?10.12:5.92):shore?-8:heren?-12.28:-9.48;
-    const right=hanben?9.48:west?(yong?17.88:13.68):-1.72,x=(left+right)/2;
+    const start=plan?.start??a+(dong&&west?21:0),end=plan?.end??b+(dong&&west?21:0);
+    const left=plan?.left??(hanben?1.72:west?(yong?10.12:5.92):shore?-8:heren?-12.28:-9.48);
+    const right=plan?.right??(hanben?9.48:west?(yong?17.88:13.68):-1.72),x=(left+right)/2;
     ribbon(start,end,3,[[left+.19,-.1],[left+.19,PT-.22],[right-.19,PT-.22],[right-.19,-.1]],cement,{caps:true});
     ribbon(start,end,3,[[left,PT-.23],[left,PT],[right,PT],[right,PT-.23]],floor,{u:.25,v:.25,caps:true});
     for(const d of sides){
+      if(d<0&&plan?.side)continue;
       if(d<0&&shore){
         rail(start,mid-25,left+.23);rail(mid+25,end,left+.23);continue;
       }
@@ -132,6 +136,7 @@ function northStation(api,st,sign,pools){
         box(q,edge-d*.095,PT/2,.24,PT-.19,.26,0x9e968a);
       }
     }
+    if(plan)return;
     // Heren's dispatch room occupies the wider seaward island. Chongde
     // has its own beam profile and its stairs at the north end.
     if(heren||chongde){
@@ -203,8 +208,8 @@ function northStation(api,st,sign,pools){
   }
   function signs(){
     const i=STATIONS.indexOf(st);
-    const prev=STATIONS[i-1]?.name||(st.name==='和平'?'漢本':'東澳');
-    const next=STATIONS[i+1]?.name||(last?'武塔':chongde?'新城':'和仁');
+    const prev=STATIONS[i-1]?.name||(st.name==='和平'?'漢本':chongde?'和仁':'東澳');
+    const next=STATIONS[i+1]?.name||(last?'武塔':chongde?'新城':huabei?'吉安':'和仁');
     const small=tex(128,512,(c,w,h)=>{
       c.fillStyle='#244e78';c.fillRect(0,0,w,h);
       c.fillStyle='#f7efe2';c.textBaseline='middle';c.textAlign='center';c.font='900 97px system-ui';
@@ -215,12 +220,18 @@ function northStation(api,st,sign,pools){
     for(const d of sides){
       const map=tex(768,320,c=>{
         c.drawImage(sign.map.image,0,0);
+        if(huabei&&st.name==='新城'){
+          c.fillStyle='#f6f4ec';c.fillRect(0,0,768,205);
+          c.textAlign='center';c.textBaseline='middle';c.fillStyle='#1c2b2e';
+          c.font='800 96px system-ui';c.fillText('新城（太魯閣）',384,79,714);
+          c.font='600 48px system-ui';c.fillText('Xincheng (Taroko)',384,168,700);
+        }
         c.fillStyle='#f6f4ec';c.fillRect(0,240,768,80);
         c.fillStyle='#16704d';c.fillRect(0,205,768,35);
         c.fillStyle='#fffbe9';c.beginPath();c.moveTo(384+287*d,208);c.lineTo(384+357*d,222);c.lineTo(384+287*d,237);c.fill();
         c.fillStyle='#1e3634';c.font='bold 43px system-ui';c.textBaseline='middle';c.textAlign='center';
-        c.fillText(prev,384-d*246,279);
-        c.fillText(next,384+d*246,279);
+        c.fillText(prev,384-d*246,279,244);
+        c.fillText(next,384+d*246,279,244);
       });
       batch(new T.PlaneGeometry(3.11,1.3),lit(map),letters.filter(e=>Math.sign(e.ry)===d),350);
     }
@@ -543,6 +554,14 @@ function northStation(api,st,sign,pools){
         label.board(0,-5.66,3.99,8.32,1.25,e>0?'雜　貨　店':dong?'海　產':'小　吃　店',e>0?'#566b59':'#974937');
       }
     }
+  }
+  if(huabei){
+    huabeiStation(api,{lot,st,a,b,board,platform,benches,pillars,underpass,pools,panel,lamp,floor});
+    signs();
+    const from=api.scene.children.length;
+    flush();
+    huabeiLights(api.scene.children.slice(from));
+    return;
   }
   platform(-1);
   if(!hanben)platform(1);

@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const {chromium}=require('playwright');
 const base=process.argv[2]||'http://127.0.0.1:8157';
 const folder=process.argv[3];
-const north=['northNanao','northHeping','northChongde'];
+const north=['northNanao','northHeping','northChongde','northHualien'];
 const yilan=['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','yilanSuao'];
 (async()=>{
   const browser=await chromium.launch({channel:'chrome'});
@@ -26,7 +26,7 @@ const yilan=['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','
         img.loading='eager';await img.decode();
         return [a.id,a.href,img.naturalWidth];
       })));
-      assert.equal(new Set(routes.map(r=>r[0])).size,30);
+      assert.equal(new Set(routes.map(r=>r[0])).size,31);
       assert.equal(await p.locator('#main a').count(),7);
       await fits('directory'+width);
       await snap('catalogue'+width);
@@ -53,7 +53,8 @@ const yilan=['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','
         if(id==='yilanPlain')assert.equal(trip[4],root+'pingxi/?trip=yilanLuodong');
         if(id==='yilanLuodong')assert.equal(trip[4],root+'pingxi/?trip=yilanSuao');
         if(id==='northHeping')assert.equal(trip[4],root+'pingxi/?trip=northChongde');
-        if(id==='yilanSuao'||id==='northChongde')assert.equal(trip[4],root+'taiwan/');
+        if(id==='northChongde')assert.equal(trip[4],root+'pingxi/?trip=northHualien');
+        if(id==='yilanSuao'||id==='northHualien')assert.equal(trip[4],root+'taiwan/');
         if(id.startsWith('yilan')||id.startsWith('north')){
           const shelf=p.locator('.line-shelf [data-journey]');
           assert.deepEqual(await shelf.evaluateAll(nodes=>nodes.map(a=>a.href)),

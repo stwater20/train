@@ -581,7 +581,7 @@ def rail_map_block(lang, route):
                f'if({json.dumps(maps + others, separators=(",", ":"))}.indexOf(r)>=0)k=r}}catch(e){{}}'
                f'if({json.dumps(others, separators=(",", ":"))}.indexOf(k)<0)'
                f"document.write('<script src=\"js/rail-map/'+k+'.js?v={RAIL_MAP_VERSION}\"><\\/script>')}})()</script>\n")
-    tag+='<script src="js/island-data.js?v=2026123165"></script>\n'
+    tag+='<script src="js/island-data.js?v=2026123166"></script>\n'
     if not route or route=='alishan':
         tag+='<script src="js/alishan-stations.js?v=2026123162"></script>\n'
         tag+='<script src="js/alishan-ridges.js?v=2026123162"></script>\n'
@@ -589,16 +589,17 @@ def rail_map_block(lang, route):
         tag+='<script src="js/zhushan.js?v=2026123081"></script>\n'
     if route in ('alishan','pingxi'):
         for part in ('trips','scenery','landmarks'):
-            tag+=f'<script src="js/island-{part}.js?v=2026123164"></script>\n'
+            tag+=f'<script src="js/island-{part}.js?v=2026123166"></script>\n'
     if route=='pingxi':
         for part in ('yilan','yilan-villages','yilan-landmarks'):
-            tag+=f'<script src="js/{part}.js?v=2026123164"></script>\n'
+            tag+=f'<script src="js/{part}.js?v=2026123166"></script>\n'
         # Load only the modules for the selected journey.
         tag+=('<script>{const trip=new URLSearchParams(location.search).get("trip");'
               'const parts=trip==="northNanao"?["yilan-plain","yilan-suao-town","north-track","north-stations","north-river","north"]:'
+              'trip==="northHualien"?["yilan-plain","north-track","huabei-track","north-stations","chongde-stations","huabei-stations","north-river","huabei-river","north","huabei"]:'
               'trip==="northChongde"?["yilan-plain","north-track","north-stations","heping-stations","chongde-stations","north-river","chongde-river","north","chongde"]:'
               'trip==="northHeping"?["yilan-plain","north-track","north-stations","heping-stations","north-river","heping-river","north","heping"]:[];'
-              'for(const part of parts)document.write(\'<script src="/js/\'+part+\'.js?v=2026123165"><\\/script>\')}</script>\n')
+              'for(const part of parts)document.write(\'<script src="/js/\'+part+\'.js?v=2026123166"><\\/script>\')}</script>\n')
         # Keep large scenes off unrelated routes. Only literal module names
         # reach the parser, never a string supplied by the URL.
         tag+=('<script>{const id=new URLSearchParams(location.search).get("trip");'

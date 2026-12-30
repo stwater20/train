@@ -24,6 +24,11 @@ function northRiver(api){
   },true);
   const bed=new T.MeshLambertMaterial({map:gravel,side:T.DoubleSide,vertexColors:true});
 
+  if(ROUTE.journey.id==='northHualien'){
+    huabeiBridges(api,{lot,paint,concrete,beam,bed,water});
+    flush();
+    return;
+  }
   if(ROUTE.journey.id==='northChongde'){
     chongdeBridges(api,{lot,paint,concrete,beam,bed,water});
     flush();

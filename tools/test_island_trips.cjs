@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');
     const visit=path=>page.goto(base+path,{waitUntil:'domcontentloaded'});
     await visit('/alishan/?trip=beimen');
     const trips=await page.evaluate(()=>ISLAND_DATA);
-    assert.equal(trips.length,30);
+    assert.equal(trips.length,31);
     assert.equal(new Set(trips.map(t=>t.id)).size,trips.length);
     let total=0;
     for(const trip of trips){
@@ -36,7 +36,7 @@ const assert=require('node:assert/strict');
           }
           check(ROUTE.desc.split(' · ')[0]===(END/1000).toFixed(2)+' km','cab distance for '+trip.id);
           if(trip.chain==='yilan'||trip.chain==='north'){
-            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0,yilanSuao:0,northNanao:7,northHeping:2,northChongde:4}[trip.id];
+            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0,yilanSuao:0,northNanao:7,northHeping:2,northChongde:4,northHualien:0}[trip.id];
             check(ROUTE.tunnels.length===count,'Yilan tunnels');
             check(ROUTE.double&&ROUTE.electric&&ROUTE.visElevate,'Yilan track profile');
             for(const [a,b] of ROUTE.tunnels){
@@ -67,6 +67,20 @@ const assert=require('node:assert/strict');
               check(loopLat(s)===han.trackSpacing&&!kAt(s),'Hanben platform clearance '+s);
             check(hepingRivers.every(([a,b])=>a<b&&![a+1,b-1].some(railTunnel)),'clear bridge sites');
             check(TOUR_POI[ROUTE.key].length===13,'Heping views');
+          }
+          if(trip.id==='northHualien'){
+            check(STATIONS.map(st=>st.pos).join(',')==='0,5300,10600,17100,21700','Chongde to Hualien distances');
+            check(STATIONS.map(st=>Number(platformRight(st))).join('')==='00110','island platform doors');
+            check(TOUR_POI[ROUTE.key].length===13,'Liwu viewpoints');
+            check(CROSSINGS.length===12&&huabeiLeftRail(18392)===-4.48,'port crossing');
+            for(const st of STATIONS)for(let s=platformEntry(st);s<=platformEnd(st);s+=2){
+              check(Math.abs(loopLat(s)-(st.trackSpacing||LOOP_LAT))<.001,'island track spacing '+s);
+              check(gradeAt(s)===0&&kAt(s)===0,'straight platform '+s);
+            }
+            for(const [i,[a,b]] of huabeiRivers.entries()){
+              check(CROSSINGS.every(c=>c+5<a||c-5>b),'road on bridge '+a);
+              for(const s of [a,(a+b)/2,b])check(gradeAt(s)===0&&Math.abs(loopLat(s)-(i===1?14:LOOP_LAT))<.001,'bridge clearance '+s);
+            }
           }
           if(trip.id==='northChongde'){
             check(STATIONS.map(st=>st.pos).join(',')==='0,7900,17900','Heren and Chongde distances');
@@ -160,7 +174,7 @@ const assert=require('node:assert/strict');
               check(S.phase==='end'&&Math.abs(S.pos-END)<1.5,tag+' ended '+S.phase+' at '+S.pos+'/'+END);
               check(S.log.length===STATIONS.length-1&&S.log.every((s,i)=>!s.miss&&s.name===STATIONS[i+1].name&&Math.abs(s.err)<=1.5&&Number.isFinite(s.late)),tag+' stops '+JSON.stringify(S.log));
               check(!S.spad&&!S.pens.spad,tag+' passed stop signal');
-              if(trip.id==='northHeping'||trip.id==='northChongde')
+              if(trip.id==='northHeping'||trip.id==='northChongde'||trip.id==='northHualien')
                 check(Math.abs(S.log.at(-1).late)<=5,tag+' pacing through consecutive North-Link limits');
               runs.push({tag,time:Math.round(S.t),scheduled:STATIONS.at(-1).arr,late:S.log.map(s=>Math.round(s.late)),maxError:Math.max(...S.log.map(s=>Math.abs(s.err))).toFixed(2)});
             }

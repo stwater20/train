@@ -455,8 +455,8 @@ function yilanStations(api){
       c.fillStyle='#16704d';c.fillRect(0,205,w,35);
       c.fillStyle='#fffbe9';c.beginPath();c.moveTo(671,208);c.lineTo(741,222);c.lineTo(671,237);c.fill();
       c.fillStyle='#1e3634';c.font='bold 43px system-ui';
-      const next=STATIONS[i+1]?.name||({南澳:'武塔',和平:'和仁',崇德:'新城',瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結',羅東:'冬山'})[st.name];
-      const prev=STATIONS[i-1]?.name||({和平:'漢本',南澳:'東澳',瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳',宜蘭:'四城',羅東:'中里'})[st.name];
+      const next=STATIONS[i+1]?.name||({南澳:'武塔',和平:'和仁',崇德:'新城',花蓮:'吉安',瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結',羅東:'冬山'})[st.name];
+      const prev=STATIONS[i-1]?.name||({崇德:'和仁',和平:'漢本',南澳:'東澳',瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳',宜蘭:'四城',羅東:'中里'})[st.name];
       if(prev)c.fillText(prev,138,279,246);
       if(next)c.fillText(next,w-138,279,246);
     });
@@ -703,6 +703,7 @@ function yilanViews(id){
   if(id==='northNanao')return northViews();
   if(id==='northHeping')return hepingViews();
   if(id==='northChongde')return chongdeViews();
+  if(id==='northHualien')return huabeiViews();
   const views={
     yilanSuao:[
       [2814,-22,1,L("珍珠一路平交道","Zhenzhu 1st Road","珍珠一路踏切"),
