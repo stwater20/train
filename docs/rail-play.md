@@ -45,6 +45,8 @@ workerd test tools/test_rail_world.capnp
 
 ## 上線方式
 
+`/live/play/` 整頁都是觸控遊戲區，底部有搖桿和發車按鈕。本頁以 `script-src` 限制外部腳本，保留同站遊戲模組與 Cloudflare 統計，避免 Zaraz 載入的自動廣告擋住操作。其他頁面的廣告設定不變。
+
 首頁和即時地圖的遊戲入口可見時，每 30 秒查詢一次 `https://rail-play.sectools.tw/status`，只讀取連線數、未到站班次數及是否已滿，不會替訪客建立玩家或列出玩家身分。遊戲介面目前僅有繁體中文。
 
 前端仍使用 GitHub Pages。遊戲用的 Worker 是獨立的 `rail-play`，設定檔位於 `workers/rail-play/wrangler.jsonc`。首次發布時先確認 Cloudflare 帳號和自訂網域 `rail-play.sectools.tw`，在該目錄執行 `npx wrangler deploy`，再發布前端。正式 WebSocket 端點為 `wss://rail-play.sectools.tw/ws`，僅接受來自 `https://train.sectools.tw` 的瀏覽器來源和本機開發用的回環網址。既有的 `rail-live`、TDX 金鑰與綁定都不需要更動。路網更新時一併重建 Worker 和前端，讓雙方使用同一版資料。
