@@ -33,7 +33,7 @@ function metroArchitecture(st,i){
 }
 
 function metroPlatforms({T,scene,ribbon,inst,M,tex,prints,FONT}){
-  const metal=[],lit=[],leaves=[],round=[],shadows=[];
+  const metal=[],lit=[],leaves=[],round=[],shadows=[],pools=[],risers=[];
   const ink=0x243440, steel=0xaab8ba;
   const palette=new Map();
   function color(c){
@@ -64,13 +64,29 @@ function metroPlatforms({T,scene,ribbon,inst,M,tex,prints,FONT}){
   function shadow(s,x,w,d){
     shadows.push({s,lat:x,h:PT+.018,sx:w,sy:1,sz:d});
   }
+  // A single shared sprite handles diffuse spill and strip-light sheen
+  // on the floor. No live lights or reflective render pass on phones.
+  const spill=tex(128,128,ctx=>{
+    const g=ctx.createRadialGradient(64,64,1,64,64,64);
+    for(const [t,c] of [[0,'#ffffff47'],[.4,'#ffffff2d'],[.73,'#ffffff0d'],[1,'#ffffff00']])g.addColorStop(t,c);
+    ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+  });
+  function wash(s,x,w,d,c){
+    pools.push({s,lat:x,h:PT+.022,sx:w,sy:1,sz:d,c:color(c)});
+  }
   const deck=material(tex(384,768,(ctx,w,h)=>{
     const tile=32;
     ctx.fillStyle='#92948e'; ctx.fillRect(0,0,w,h);
     for(let y=0;y<h;y+=tile) for(let x=0;x<w;x+=tile){
-      const v=177+Math.floor(rnd(y*71+x)*12);
+      const v=155+Math.floor(rnd(y*71+x)*16);
       ctx.fillStyle='rgb('+v+','+(v+2)+','+(v-2)+')';
       ctx.fillRect(x+.7,y+.7,tile-1.3,tile-1.3);
+      ctx.fillStyle='#ffffff26';ctx.fillRect(x+1,y+1,tile-2,.86);
+      for(let i=0;i<27;i++){
+        const seed=x*127+y*97+i;
+        ctx.fillStyle=i%2?'#f8f7e93c':'#43515d35';
+        ctx.fillRect(x+rnd(seed)*tile,y+rnd(seed+19)*tile,1.3,.93);
+      }
     }
     const g=ctx.createLinearGradient(0,0,w,0);
     for(const [u,c] of [[0,'#ffffff33'],[.21,'#fffadd38'],[.36,'#34465434'],[.73,'#43546325'],[1,'#132735a1']]) g.addColorStop(u,c);
@@ -108,6 +124,12 @@ function metroPlatforms({T,scene,ribbon,inst,M,tex,prints,FONT}){
       const g=ctx.createLinearGradient(0,0,0,h);
       for(let i=0;i<=4;i++) g.addColorStop(i*.25,i%2?'#fff0bb30':'#26344060');
       ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+      // Concealed coves cast light down from above the sign rail.
+      const cove=ctx.createLinearGradient(181,0,272,0);
+      cove.addColorStop(0,'#ffedc700');cove.addColorStop(.8,'#fff8da73');
+      cove.addColorStop(1,'#fff5d3ba');
+      ctx.fillStyle=cove;ctx.fillRect(181,0,91,h);
+      ctx.fillStyle='#10202a58';ctx.fillRect(272,0,14,h);
     },"tile"));
     walls.set(theme,tile);
     return tile;
@@ -117,19 +139,43 @@ function metroPlatforms({T,scene,ribbon,inst,M,tex,prints,FONT}){
     ctx.fillStyle='#ffbf45';ctx.font='800 65px '+FONT;
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('出口   EXIT',216,51,390);
   }));
+  // Recessed aluminium panels on the approach side of lift and stair
+  // cores. The same texture is used on both sides of each platform.
+  const cladding=material(tex(192,256,(ctx,w,h)=>{
+    const skin=ctx.createLinearGradient(0,0,w,0);
+    for(const [t,c] of [[0,'#293744'],[.12,'#5f757f'],[.53,'#889ea5'],[1,'#465a61']])skin.addColorStop(t,c);
+    ctx.fillStyle=skin;ctx.fillRect(0,0,w,h);
+    for(let i=0;i<=w;i+=48){
+      ctx.fillStyle='#112633';ctx.fillRect(i,0,2,h);
+      ctx.fillStyle='#91a0a4';ctx.fillRect(i+2,0,1,h);
+    }
+    ctx.fillStyle='#263642';ctx.fillRect(0,0,w,57);ctx.fillRect(0,h-18,w,18);
+    for(let i=0;i<7;i++){
+      ctx.fillStyle='#637580';ctx.fillRect(9,6+6*i,w-18,3);
+    }
+    ctx.fillStyle=ROUTE.color;ctx.fillRect(0,63,w,8);
+    const g=ctx.createLinearGradient(0,70,0,h);
+    g.addColorStop(0,'#dae2db55');g.addColorStop(.25,'#dae2db00');g.addColorStop(1,'#04172188');
+    ctx.fillStyle=g;ctx.fillRect(0,70,w,h-70);
+  }));
   const panelGeo=new T.PlaneGeometry(1,1);
   function face(s,x,y,w,h,yaw,mat){
     const panel=new T.Mesh(panelGeo,mat);
     panel.scale.set(w,h,1);place(panel,s,x,y,yaw);scene.add(panel);
   }
   function stationName(st){
+    const local=metroSceneName(st);
     return material(tex(640,160,(ctx,w,h)=>{
-      ctx.fillStyle='#112130';ctx.fillRect(0,0,w,h);
-      ctx.fillStyle=ROUTE.color;ctx.fillRect(0,0,w,12);
-      ctx.fillStyle='#f0f4ef';ctx.fillRect(18,30,152,112);
+      ctx.fillStyle='#101e2a';ctx.fillRect(0,0,w,h);
+      ctx.fillStyle=ROUTE.color;ctx.fillRect(0,0,w,9);
       ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillStyle='#132331';ctx.font='800 54px Arial';ctx.fillText(st.code,94,89,142);
-      ctx.fillStyle='#fff';ctx.font='800 86px '+FONT;ctx.fillText(st.name,398,86,420);
+      ctx.fillStyle='#eff3ee';ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(19,33,135,102,16);else ctx.rect(19,33,135,102);
+      ctx.fill();
+      ctx.fillStyle='#122535';ctx.font='800 51px Arial';ctx.fillText(st.code,86,86,122);
+      ctx.fillStyle='#fff';ctx.font='800 72px '+FONT;ctx.fillText(st.name,400,62,430);
+      ctx.fillStyle='#b9d2de';ctx.font='600 33px '+FONT;
+      ctx.fillText(local!==st.name?local:ROUTE.name,400,121,431);
     }));
   }
   function wayfinding(st){
@@ -190,6 +236,11 @@ function metroPlatforms({T,scene,ribbon,inst,M,tex,prints,FONT}){
       strip(1.75,PT-.105,.09,.18,0xd9dbd4);
       strip(1.77,PT-.36,.08,.23,dark);
       strip(1.78,PT-.68,.1,.085,steel);
+      strip(1.727,PT-.27,.067,.045,0xb8bec1);
+      for(let s=a+1.5;s<b-1.4;s+=5.7){
+        box(s,X(1.713),PT-.44,.08,.21,.58,ink);
+        led(s,X(1.669),PT-.44,.023,.11,.41,0xffe6a8);
+      }
       ribbon(a,b,6,[[X(1.73),PT],[X(span),PT]],deck,{u:1/(span-1.73),v:1/14.4});
       ribbon(a,b,6,[[X(2.18),PT+.012],[X(2.48),PT+.012]],tactile,{u:1/.3,v:1/.6});
       strip(1.87,PT+.008,.17,.014,0xfff9e2);
@@ -199,6 +250,9 @@ function metroPlatforms({T,scene,ribbon,inst,M,tex,prints,FONT}){
         strip(span-.08,roof-.25,.18,.21,trim);
         strip(span-.14,roof-.46,.24,.13,dark);
         bulb(span-.26,roof-.52,.08,.05,lightColor);
+        strip(span-.088,PT+.34,.156,.07,steel);
+        strip(span-.122,PT+.22,.201,.16,frame);
+        strip(span-.088,PT+.091,.17,.05,ink);
       }else{
         strip(span-.13,PT+.21,.25,.42,frame);
         for(const y of [.5,.76,1.02,1.28]) strip(span-.1,PT+y,.08,.06,steel);
@@ -229,6 +283,15 @@ function metroPlatforms({T,scene,ribbon,inst,M,tex,prints,FONT}){
       for(const x of [inner+.24,postX+.84,span-1.1]){
         box(z,X(x),Y(x)-.22,.26,.15,len,ink);
         led(z,X(x),Y(x)-.304,.155,.044,len,lightColor);
+      }
+      if(underground){
+        for(let s=start+3;s<end-2;s+=6){
+          wash(s,X(3.21),3.74,8.21,warm?0xd3aa77:0x9db4c0);
+          wash(s,X(3.21),.27,6.67,warm?0xf2dbb3:0xd8e7e7);
+          wash(s,X(6.12),1.78,7.41,warm?0xf1c392:0xaeccdf);
+          const px=inner+.24;
+          box(s,X(px),Y(px)-.335,.24,.038,.116,frame);
+        }
       }
       function facingPoster(s,x,w,angle){
         const h=w/2.4, z=Math.cos(angle), dx=Math.sin(angle);
@@ -263,6 +326,7 @@ function metroPlatforms({T,scene,ribbon,inst,M,tex,prints,FONT}){
             boxTo(metal,s,x+dx,PT+H/2+.82,.14,.09,Math.hypot(H,run),ink,0,0,slope);
           }
         }
+        risers.push({s:s+(lift?1.324:2.91),lat:x,h:PT+H*.5,sx:lift?2.32:2.16,sy:H,ry:Math.PI});
         shadow(s,x,3.4,6.6);
         for(const dx of [-.97,.97]){
           box(s-3.18,x+dx,PT+(2.98+H)/2,.055,H-2.98,.055,steel);
@@ -306,6 +370,10 @@ function metroPlatforms({T,scene,ribbon,inst,M,tex,prints,FONT}){
         function lightbox(at,y,w,h,graphic){
           box(at,rear,y,.18,h+.14,w+.14,ink);
           face(at,rear-side*.095,y,w,h,yaw,graphic);
+          if(underground){
+            box(at,rear,y-h*.5-.104,.23,.045,w+.21,frame);
+            if(graphic===ad)wash(at,X(span-1),2.68,w+.6,0xd2b592);
+          }
           box(at,rear,y+h/2+.09,.21,.045,w+.17,steel);
           if(!underground){
             for(const dz of [-w*.38,w*.38]) box(at+dz,rear,PT+.6,.115,1.2,.115,frame);
@@ -373,17 +441,21 @@ function metroPlatforms({T,scene,ribbon,inst,M,tex,prints,FONT}){
   }
   function finish(){
     inst(solid,shaded,metal);
+    inst(panelGeo,cladding,risers);
     inst(new T.BoxGeometry(1,1,1),bright,lit);
     const column=new T.CylinderGeometry(1,1,1,16);
     const tones=[];
     for(let i=0;i<column.attributes.position.count;i++){
-      const v=.55+.24*column.attributes.normal.getZ(i)+.14*column.attributes.position.getY(i);
+      const nx=column.attributes.normal.getX(i),nz=column.attributes.normal.getZ(i);
+      const v=.46+.19*nz+.071*nx+.24*column.attributes.position.getY(i)+.26*Math.pow(Math.abs(nx*.72+nz*.69),8);
       tones.push(v,v,v);
     }
     column.setAttribute('color',new T.Float32BufferAttribute(tones,3));
     inst(column,shaded,round);
     inst(new T.IcosahedronGeometry(.62,0),bright,leaves);
-    inst(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false,toneMapped:false}),shadows);
+    const flat=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+    inst(flat,new T.MeshBasicMaterial({map:spill,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}),pools);
+    inst(flat,new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false,toneMapped:false}),shadows);
   }
   return {platform,finish};
 }

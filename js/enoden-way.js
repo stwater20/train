@@ -21,7 +21,10 @@ export function railway({T,M,scene,tex,ribbon,classic,coastArt,localChunks,block
       for(let i=0;i<n;i++){
         const [a,y]=profile[i],k=j*n+i;
         pos.push(f.x+f.rx*(a+x),f.y+y+dy,f.z+f.rz*(a+x));
-        uv.push(a*.6,s*.6);
+        // Use the same across-head and chainage coordinates as the main
+        // running surface. An absolute lateral offset shifts the wear band.
+        if(material===tread)uv.push(a-profile[0][0],s);
+        else uv.push(a*.6,s*.6);
         if(i&&j)index.push(k-n-1,k-1,k-n,k-n,k-1,k);
       }
     }
@@ -35,7 +38,7 @@ export function railway({T,M,scene,tex,ribbon,classic,coastArt,localChunks,block
   }
   function line(start,end){
     M.ballast.color.setHex(0xa58d79);
-    const ties=[],fasteners=[],clips=[],grass=[];
+    const ties=[],sharedTies=[],fasteners=[],clips=[],grass=[];
     for(const l of [null,...ROUTE.loops]){
       const a=l?l.s:start,b=l?l.e:end,path=l?loopLat:null;
       railPath(a,b,[[-2.13,0],[-1.29,.303],[1.29,.303],[2.13,0]],M.ballast,path,l?-.003:0);
@@ -73,7 +76,7 @@ export function railway({T,M,scene,tex,ribbon,classic,coastArt,localChunks,block
         const x=l?offset:0;
         const wood=shared||s>770&&s<1390||s>1490&&s<1910||s>2210&&s<2930;
         const shades=wood?[0x705143,0x604337,0x725549,0x675047]:[0xa79d8c,0xb3aa9b,0xbcb6aa,0x9f9a8d];
-        ties.push({s,lat:shared?offset/2:x,h:.342,sx:2.04+(shared?offset:0),sy:.102,sz:.214,c:shades[Math.floor(rnd(i)*4)]});
+        (shared?sharedTies:ties).push({s,lat:shared?offset/2:x,h:.342,sx:2.04+(shared?offset:0),sy:.102,sz:.214,c:shades[Math.floor(rnd(i)*4)]});
         if(!block&&s>-100&&s<END+100){
           for(const rail of [-half,half]){
             fasteners.push({s,lat:x+rail,h:.403,sx:.315,sy:.022,sz:.163,c:0x433b34});
@@ -90,7 +93,29 @@ export function railway({T,M,scene,tex,ribbon,classic,coastArt,localChunks,block
       }
     }
     const flat=new T.MeshLambertMaterial();
-    batch(unit,flat,ties,250);
+    // A separate finish on the sleepers keeps the edge of each timber
+    // legible against the ballast. Shared long bearers receive no fixed
+    // rail-seat marks, since those would drift with a turnout's width.
+    const tie=new T.MeshLambertMaterial();
+    if(!block)tie.map=tex(256,64,(c,w,h)=>{
+      const rim=c.createLinearGradient(0,0,0,h);
+      for(const [i,col] of [[0,'#786b60'],[.049,'#fff8e6'],[.12,'#e1ddd3'],
+          [.81,'#eae5dd'],[.92,'#cec5b9'],[1,'#756961']])rim.addColorStop(i,col);
+      c.fillStyle=rim;c.fillRect(0,0,w,h);
+      for(let j=0;j<950;j++){
+        c.fillStyle=j%2?'#3b312b32':'#fff8ec42';
+        c.fillRect(w*rnd(j+84),h*rnd(j-47),.4+3*rnd(j),.5+1.2*rnd(j+11));
+      }
+      for(const side of [-1,1]){
+        const cx=w*(.5+side*half/2.04);
+        const rust=c.createLinearGradient(cx-39,0,cx+39,0);
+        for(const [u,col] of [[0,'#61351600'],[.3,'#86432081'],[.5,'#382c23dd'],[.7,'#8d421c87'],[1,'#77482500']])
+          rust.addColorStop(u,col);
+        c.fillStyle=rust;c.fillRect(cx-39,0,78,h);
+      }
+    });
+    batch(unit,tie,ties,250);
+    if(sharedTies.length)batch(unit,flat,sharedTies,250);
     batch(unit,flat,fasteners,62);
     batch(unit,flat,clips,32);
     batch(unit,flat,grass,62);
@@ -257,6 +282,22 @@ export function railway({T,M,scene,tex,ribbon,classic,coastArt,localChunks,block
         sills.push({s:p,lat:-2.704,h:.671,sx:.076,sy:.86,sz:.075,c:0x716c5e});
         for(const y of [.51,.83,1.07])sills.push({s:p+1.625,lat:-2.704,h:y,sx:.067,sy:.059,sz:3.27,c:0x67604f});
       }
+    }
+    // Carry the planted railway boundary inland after the coastal path.
+    // The curb stops at the actual edge of the Shichirigahama platform.
+    const end=platformEntry(STATIONS[1])-.67;
+    ribbon(895,end,2,[[-2.91,.026],[-2.91,.31],[-2.61,.31],[-2.61,.026]],concrete);
+    for(let s=896;s<end;s+=2.5){
+      const k=Math.floor(s*10),len=Math.min(2.5,end-s);
+      sills.push({s,lat:-2.75,h:.696,sx:.065,sy:.83,sz:.065,c:0x576460});
+      for(const y of [.57,1.05])sills.push({s:s+len/2,lat:-2.75,h:y,sx:.048,sy:.052,sz:len+.035,c:0x66716d});
+      if(rnd(k+11)>.18)hedge(s,-3.84,.016,.68+.44*rnd(k),k+37);
+      for(let j=0;j<3;j++)brush.push({s:s+.77*j,lat:-2.35,h:.03,sx:1.08,sy:.37+.26*rnd(k+j),sz:1.45,
+        ry:rnd(k+j+37),c:j%2?0x99b56a:0x85a14d});
+    }
+    for(let s=end-29;s<end+46;s+=3.33){
+      hedge(s,-7.27,.02,1.36+.41*rnd(s),s);
+      if(rnd(s+501)>.58)coastArt?.tree(s,-9.45,.01,4.6+3.6*rnd(s+7),s+210);
     }
     // Signal cabinets, crossing relays and orange conduit.
     for(const [s,x] of [[50,3.55],[944,2.44],[1500,2.66],[1689,5.9],[1869,3.11],[2012,2.88],[2906,-2.43],[3663,5.4]]){

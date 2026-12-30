@@ -358,6 +358,31 @@ function northTowns(api){
       }
     }
   }
+  // The freight fan gives way to a fenced maintenance lane. Taper the
+  // fence with the switches, leaving both routes out of Su’aoxin clear.
+  const verge=s=>46-35*smooth(65,362,s);
+  for(let s=54;s<507;s+=4){
+    const x=verge(s),f=lot(s,x);
+    f(0,0,.73,.13,.13,1.64,0x86877c);
+    for(const h of [.38,1.21])f.bar([0,0,h],[4,verge(s+4)-x,h],.064,tin);
+    if(rnd(s+103)>.28)shrub(s,x+1.62,0,1.4+1.8*rnd(s),.9+1.04*rnd(s+81),s);
+  }
+  for(const s of [138,253,377,446]){
+    const x=verge(s)+5.3, f=lot(s,x);
+    f(0,0,1.37,4.43,2.83,2.89,0xc7c2ac);
+    f(0,0,2.87,4.96,3.22,.22,0x446272);
+    f(0,-1.48,1.08,1.09,.15,2.18,0x656860);
+    for(const d of [-1,1]){
+      f(1.31*d,-1.47,1.68,.91,.17,.79,0x324b58);
+      f(1.31*d,-1.58,2.17,1.17,.45,.11,tin);
+    }
+    tree(s-5,x,-.03,5+5*rnd(s+8),s);
+  }
+  for(let s=145;s<467;s+=5.1){
+    const x=-17-.000173*Math.max(0,s-294)**2;
+    if(rnd(s)>.18)shrub(s,x,0,1.91+rnd(s+7),1.2+rnd(s-7),s);
+    if(s<338&&rnd(s)>.72)tree(s,x-4,-.15,5.8+rnd(s+61)*3,s);
+  }
   road(292,962,27,5);
   road(996,1785,-23,4);
   for(let q=320;q<980;q+=17){

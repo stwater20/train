@@ -35,7 +35,10 @@ if(shots)mkdirSync(shots,{recursive:true});
         await engineReady;frame=()=>{};voiceOn=sfxOn=false;
         await startGame(false,{mode:'tour',film:true});
         if(!R3||!S.film)throw Error('Could not start film '+ROUTE.key);
-        scenic.pause();resize();
+        // This test freezes requestAnimationFrame. Draw the actual first frame
+        // before interacting with the controls under the loading screen.
+        scenic.pause();resize();render(.03);
+        if(!$('loading').hidden)throw Error('Loading screen still covers film controls');
         return TOUR_POI[ROUTE.key].filter(p=>p[4]).map(p=>({label:p[2],...p[4]}));
       });
       assert.equal(views.length,expected);

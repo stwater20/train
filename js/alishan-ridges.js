@@ -28,13 +28,13 @@ function alishanRidges(T,scene,artwork,BLOCK){
     if(layer===2)return .169+fold*.028-gully*.018+pine;
     return [.223,.18,.169,.092][layer]+fold*.047-gully*.034+pine;
   };
-  const forest=artwork?.forest;
+
   const air={value:new T.Color()},dawn={value:0},sunrise={value:0};
   for(let layer=0;layer<4;layer++){
     const radius=[7200,4350,795,538][layer];
     const pos=[],tints=[],idx=[],uv=[];
     const segments=BLOCK?200:848,rows=BLOCK?3:5;
-    const deep=new T.Color([0x7195b7,0x476f88,0x25556a,0x153f42][layer]);
+    const deep=new T.Color([0x5e96b8,0x396b89,0x19546c,0x164947][layer]);
     const haze=new T.Color(0xd5e4e9);
     const paint=new T.Color();
     for(let i=0;i<=segments;i++){
@@ -48,7 +48,7 @@ function alishanRidges(T,scene,artwork,BLOCK){
         let y=summit-t*(.35+layer*.04)+.041*Math.sin(t*Math.PI)*(face-.32);
         if(BLOCK)y=Math.round(y*53)/53;
         pos.push(dx*r,y*radius,dz*r);
-        uv.push((i/segments)*[40,31,21,18][layer],y*5.1);
+        uv.push((i/segments)*[28,24,21,18][layer],y*4.1);
         const valley=smooth(.008,.21,summit-y);
         paint.copy(deep).multiplyScalar(.67+.48*face+.19*rnd(i%segments+j*3));
         paint.lerp(haze,(.1-layer*.032)+valley*(.47-.09*layer));
@@ -66,23 +66,27 @@ function alishanRidges(T,scene,artwork,BLOCK){
     g.setAttribute('color',new T.Float32BufferAttribute(tints,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);
     const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false});
-    if(forest&&!BLOCK){
-      material.map=forest;
+    if(!BLOCK){
+      // Sample the cloud noise as valley-wide light and shadow. The old
+      // forest texture repeated across the sky in regular horizontal rows.
       material.onBeforeCompile=shader=>{
-        Object.assign(shader.uniforms,{mistTint:air,warm:sunrise});
-        shader.vertexShader='varying vec3 ridge;\n'+shader.vertexShader.replace(
-          '#include <begin_vertex>','#include <begin_vertex>\nridge=position;');
-        shader.fragmentShader='varying vec3 ridge; uniform vec3 mistTint; uniform float warm;\n'+
+        Object.assign(shader.uniforms,{mistTint:air,warm:sunrise,foldMap:{value:noise}});
+        shader.vertexShader='varying vec3 ridge; varying vec2 ridgeUV;\n'+shader.vertexShader.replace(
+          '#include <begin_vertex>','#include <begin_vertex>\nridge=position; ridgeUV=uv;');
+        shader.fragmentShader='varying vec3 ridge; varying vec2 ridgeUV; uniform sampler2D foldMap; uniform vec3 mistTint; uniform float warm;\n'+
           shader.fragmentShader.replace('#include <color_fragment>',`
           #include <color_fragment>
-          float treetops=texture2D(map,vUv*vec2(2.5,3.5)).g;
           vec3 direction=normalize(ridge);
-          float east=pow(max(.0,dot(direction.xz,vec2(.923,-.384))),5.);
+          vec2 uv=ridgeUV+direction.y*vec2(.49,1.7);
+          vec2 fold=texture2D(foldMap,uv).rg;
+          float treetops=texture2D(foldMap,uv*6.+vec2(.097*fold.r,direction.y*5.)).r;
+          float east=pow(max(.0,dot(direction.xz,vec2(-.62,-.78))),5.);
           float ridgeFog=1.-smoothstep(.0,.091,abs(direction.y-.032+treetops*.045));
-          diffuseColor.rgb*=.73+1.2*treetops;
-          diffuseColor.rgb=mix(diffuseColor.rgb,mistTint,.15*ridgeFog);
+          float light=smoothstep(.19,.8,fold.r*.86+fold.g*.14);
+          diffuseColor.rgb*=mix(vec3(.61,.74,.86),vec3(1.18,1.12,1.),light)*(.88+.24*treetops);
+          diffuseColor.rgb=mix(diffuseColor.rgb,mistTint,.16*ridgeFog*(1.34-fold.g));
           diffuseColor.rgb+=vec3(.24,.082,.022)*east*warm*(.42+treetops+ridgeFog*.9);
-        `).replace('#include <map_fragment>','');
+        `);
       };
     }
     const mesh=new T.Mesh(g,material);
@@ -178,7 +182,7 @@ function alishanRidges(T,scene,artwork,BLOCK){
           '#include <project_vertex>','#include <project_vertex>\nslope=position; bankDistance=length(mvPosition.xyz);');
         shader.fragmentShader=coords+'uniform sampler2D shadeMap; uniform vec3 mistTint; uniform float warm,blueHour;\n'+
           shader.fragmentShader.replace('#include <output_fragment>',`
-            float farBank=smoothstep(95.,595.,bankDistance);
+            float farBank=smoothstep(63.,525.,bankDistance);
             vec2 patchUV=slope.xz*.018+slope.y*vec2(.004,.007);
             vec2 fine=texture2D(shadeMap,patchUV).rg;
             vec2 grove=texture2D(shadeMap,patchUV*.148).rg;
@@ -187,7 +191,7 @@ function alishanRidges(T,scene,artwork,BLOCK){
             outgoingLight*=mix(vec3(.53,.68,.82),vec3(1.34,1.14,.79),sunlit);
             outgoingLight+=diffuseColor.rgb*vec3(.12,.19,.39)*blueHour;
             outgoingLight+=diffuseColor.rgb*vec3(.69,.36,.10)*sunlit*warm;
-            float haze=farBank*(.11+.11*pockets+.08*grove.x);
+            float haze=farBank*(.04+.08*pockets+.07*grove.x);
             vec3 reflected=mistTint*vec3(.42,.62,.89);
             outgoingLight=mix(outgoingLight,reflected,haze);
             #include <output_fragment>

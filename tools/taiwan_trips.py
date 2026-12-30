@@ -82,7 +82,7 @@ def records():
                 'Distances use TRA mileage. Tunnel lengths follow the original alignment where possible. Portals, bridges, tracks, grades and speeds are approximations.',
                 '駅間は台鉄の営業キロに準拠。トンネルは旧線の長さを参考に、坑口・橋・配線・勾配・制限速度はゲーム用に調整しています。'),
           tunnels=[[2338,2537],[2585,2698],[3145,3351],[3480,3719],[5480,9501],[10424,10542],[11733,17019]],
-          crossings=[],shot=[10250,'L'],coverVersion=2026123161,
+          crossings=[],shot=[10250,'L'],coverVersion=2026123162,
           source='https://www.railway.gov.tw/tra-tip-web/tip/file/e90150be-2093-4a89-ae93-afa34da7d7ed#page=22')
 
 def write_data(root):

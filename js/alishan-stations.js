@@ -144,6 +144,7 @@ function alishanStations({batch,tex,T,box,lamp,ribbon,M,cube,facades,BLOCK}){
   // The travelling camera sees these from both directions. Texture the side
   // walls as well as the station entrance; keep lamps under the eaves.
   const branches=[],flowers=[],sprays=[],walls=[],plinths=[],pools=[],roofTiles=[],lanterns=[];
+  if(!BLOCK&&(!ROUTE.journey||ROUTE.mountain))alishanGrove({T,batch,tex,box,plinths});
   const wood=0x744c35,frame=0x4e3425,pale=0xb68c5b;
   const pass=ZHAOPING_PASS,kind=ROUTE.journey?.kind;
   const hallTex=lit=>tex(512,384,(c,w,h)=>{
@@ -526,4 +527,89 @@ function alishanStations({batch,tex,T,box,lamp,ribbon,M,cube,facades,BLOCK}){
   spray.computeVertexNormals();
   batch(spray,new T.MeshLambertMaterial({map:blossom,alphaTest:.43,side:T.DoubleSide}),sprays,230);
 
+}
+
+// Young stands on both banks. Each curved section spans several trunks;
+// the mature cedars retain their individual branches in the foreground.
+function alishanGrove({T,batch,tex,box,plinths}){
+  const needles=tex(512,384,(c,w,h)=>{
+    c.lineCap='round';
+    for(let tree=0;tree<20;tree++){
+      const k=tree*107,x=43+(tree*163)%426,top=8+119*rnd(k+96)+6.5*tree;
+      const bottom=330+43*rnd(k+1),radius=52+32*rnd(k+73);
+      c.strokeStyle='#353c30';c.lineWidth=4;
+      c.beginPath();c.moveTo(x,top);c.lineTo(x,bottom+9);c.stroke();
+      const light=.61+.30*rnd(k-29);
+      const tones=['#1c3932','#22443f','#2d6044','#47724c','#69894c','#90ad63','#b5c872'];
+      for(let j=0;j<48;j++){
+        const seed=k+j,t=1-j/48,a=top+(bottom-top)*.8*t;
+        const reach=(j%2?-1:1)*(.5+.47*rnd(seed+76))*radius*(.13+.87*Math.sqrt(t));
+        for(let n=0;n<13;n++){
+          const u=n/13,f=seed*13+n;
+          const px=x+reach*u,py=a+u*(15+t*9)+9*Math.sin(u*3.14);
+          const tone=Math.floor(clamp(3.8*light*(1-t)+2.37*u+1.42*rnd(f)-.37,0,6));
+          c.strokeStyle=tones[tone];c.lineWidth=2.72+4.1*rnd(f+13);
+          c.beginPath();c.moveTo(px,py);
+          c.lineTo(px+.21*reach,py+16*rnd(f+23)-8);c.stroke();
+        }
+      }
+    }
+  });
+  const stands=[],dyes=[0x8bb7ac,0x94c0b5,0xbcd6ac,0xc4d9bf,0xe2cd8e];
+  for(const d of [-1,1])for(let row=0;row<3;row++){
+    const step=row?10:8;
+    for(let i=-12;i*step<END+120;i++){
+      const k=i*57+d*555+row*17,s=i*step+4*rnd(k+44);
+      const lat=d*([18,33,51][row]+(row?17:8)*rnd(k+23));
+      if(CROSSINGS.some(q=>Math.abs(s-q)<18&&Math.abs(lat)<38))continue;
+      if(!row&&(
+         STATIONS.some(st=>s>=platformEntry(st)-31&&s<=platformEnd(st)+31)||
+         ZHAOPING_PASS!==null&&Math.abs(s-ZHAOPING_PASS)<116))continue;
+      const gap=d>0?alishanView(s):0;
+      const width=(row?25:14)+rnd(k+4)*6;
+      const high=(row?19:7)*(1-.29*gap)*(.71+.59*rnd(k+32));
+      // Sink the root skirt into the local slope. A smaller lower layer
+      // allows glimpses across the valley without exposing the bare bank.
+      const skirt=width*.53;
+      stands.push({s,lat,terr:true,h:(high-skirt)/2,sx:width,sy:high+skirt,sz:width*.42,
+        ry:d*1.57+.96*rnd(k+60)-.48,c:dyes[Math.floor(rnd(k+16)*5)]});
+    }
+  }
+  const card=new T.PlaneGeometry(1,1,3,1),v=card.attributes.position;
+  for(let i=0;i<v.count;i++)v.setZ(i,.21-1.27*v.getX(i)**2);
+  card.computeVertexNormals();
+  const leaves=new T.MeshLambertMaterial({map:needles,emissiveMap:needles,
+    emissive:0x556771,side:T.DoubleSide,alphaTest:.41});
+  batch(card,leaves,stands,590);
+
+  // Retain the uphill cutting, then support the outside road edge over
+  // the ravine. Reuse the masonry courses from the station plinths.
+  for(const s of CROSSINGS){
+    for(const d of [-1,1]){
+      const q=s+d*3.87;
+      for(let i=0;i<5;i++){
+        const x=-(8.92+2.89*i),height=d>0?1.61:.42;
+        box(q,x,height*.5-.11,2.96,height+.24,.48,0x787a69);
+        box(q,x,height+.02,2.96,.126,.61,0xb6af96);
+        plinths.push({s:q-.278,lat:x,h:height*.46,sx:2.92,sy:height,ry:0});
+        if(d<0){
+          box(q,x,.57,.19,.73,.2,0xdbdbbe);
+          box(q,x,.86,.2,.11,.21,0xe9a627);
+        }
+      }
+      for(let i=0;i<9;i++){
+        const x=5.64+i*1.92,depth=.36-Math.min(terrainH(q,x+1.5),-.1);
+        box(q,x,-depth*.5,1.97,depth,.42,0x787a69);
+        for(let j=0;j<depth;j+=1.42){
+          plinths.push({s:q+d*.282,lat:x,h:-j-.7,sx:1.94,sy:1.43,ry:d<0?0:Math.PI});
+        }
+        if(i%2===0)box(q,x-.84,-depth*.5,.23,depth,.72,0x838277);
+        box(q,x,.144,1.98,.19,.61,0xa9ad9d);
+        box(q,x,.54,.15,.92,.17,0x4c544f);
+        box(q,x,.99,1.99,.13,.16,0x98a39f);
+        box(q,x,.59,1.99,.11,.14,0x6f7f7d);
+        if(i%2===0)box(q,x,1.14,.09,.18,.14,0xdbaf4c);
+      }
+    }
+  }
 }

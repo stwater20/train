@@ -57,15 +57,94 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
   profile.quadraticCurveTo(1.249,.926,1.286,.918);
   profile.lineTo(1.308,.902);profile.lineTo(1.267,.416);
   profile.lineTo(1.23,.372);profile.lineTo(.79,.372);profile.closePath();
-  const seat=new T.ExtrudeGeometry(profile,{depth:.92,bevelEnabled:true,bevelSize:.011,bevelThickness:.03,bevelSegments:2,curveSegments:4});
-  seat.translate(0,0,-.46);
-  const pos=seat.attributes.position;
-  for(let i=0;i<pos.count;i++){
-    const u=pos.getZ(i)*2,v=pos.getY(i);
-    pos.setY(i,v+(padded?.013:.021)*u*u);
-    if(v>.54)pos.setX(i,pos.getX(i)-.018*u*u);
+  // Extrusion alone puts all wide faces between the two ends: translating
+  // the ends by u² therefore lifts the whole pan. Sweep actual intermediate
+  // sections across the width, using one shared mesh for every local seat.
+  const seats=[];
+  const seat=japan?new T.ExtrudeGeometry(profile,{depth:.92,bevelEnabled:true,bevelSize:.011,bevelThickness:.03,bevelSegments:2,curveSegments:4}):null;
+  if(seat){
+    seat.translate(0,0,-.46);
+    const pos=seat.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const u=pos.getZ(i)*2,v=pos.getY(i);
+      pos.setY(i,v+.013*u*u);
+      if(v>.54)pos.setX(i,pos.getX(i)-.018*u*u);
+    }
+    seat.computeVertexNormals();
   }
-  seat.computeVertexNormals();
+  function chair(c,x,z,width,yaw){
+    if(japan)shape(seat,c,x,0,z,1,1,width,0,yaw);
+    else seats.push({c,x,z,width,yaw});
+  }
+  function buildBench(){
+    if(!seats.length)return;
+    const cloth=padded,vertices=[],tints=[],uv=[],indices=[];
+    const rows=profile.getPoints(6);
+    if(rows[0].equals(rows.at(-1)))rows.pop();
+    const n=rows.length,arc=[0];
+    for(let j=1;j<n;j++)arc.push(arc[j-1]+rows[j].distanceTo(rows[j-1]));
+    const slices=[-.491,-.485,-.465,-.432,-.357,-.21,0,.21,.357,.432,.465,.485,.491];
+    const bell=v=>Math.exp(-v*v);
+    for(const [i,z] of slices.entries()){
+      const u=z*2,r=u*u,edge=Math.abs(u);
+      const seam=Math.max(0,(edge-.93)/.052);
+      for(let j=0;j<n;j++){
+        const {x,y}=rows[j];
+        const back=Math.max(0,Math.min(1,(y-.48)/.19));
+        const pan=1-Math.min(1,Math.max(0,(y-.43)/.13));
+        const lip=(cloth?.014:.023)*r;
+        const radius=.011*seam*seam;
+        vertices.push(x-(cloth?.022:.035)*r*back+radius*back,
+          y+lip*(pan+.24*back)-radius,z);
+        // Piping catches the ceiling lights. Reduce fill at seat gaps,
+        // beneath the window ledge and inside the seat/back junction.
+        const join=bell((x-1.142)/.082)*bell((y-.488)/.101);
+        const bevel=bell((edge-.925)/.043);
+        const sheen=bell((y-.852+.035*r)/.062)*back;
+        const front=bell((x-.804)/.091)*pan;
+        const ambient=.93+.08*back+.06*pan-.48*join-.14*r-.43*seam;
+        const l=(ambient+.37*bevel+(cloth?.27:.52)*sheen+.28*front)
+          *(y<.421?.61:1)*(y>.899?.82:1);
+        tints.push(l,l,l);
+        if(cloth)uv.push(z+.5,arc[j]*.93);
+        if(i>0){
+          const a=i*n+j,b=i*n+(j+1)%n;
+          indices.push(a-n,a,b,a-n,b,b-n);
+        }
+      }
+    }
+    const far=(slices.length-1)*n;
+    for(const [a,b,c] of T.ShapeUtils.triangulateShape(rows,[]))indices.push(a,c,b,a+far,b+far,c+far);
+    const geom=new T.BufferGeometry();
+    geom.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geom.setAttribute('color',new T.Float32BufferAttribute(tints,3));
+    if(cloth)geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    geom.setIndex(indices);
+    let map=null;
+    if(cloth){
+      const canvas=document.createElement('canvas');canvas.width=256;canvas.height=512;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#f0f0f0';ctx.fillRect(0,0,256,512);
+      for(let i=0;i<9600;i++){
+        ctx.fillStyle=i%2?'#ffffff78':'#191e2318';
+        ctx.fillRect(256*rnd(329+i),512*rnd(i+741),1+2*rnd(i+32),1+4*rnd(i+98));
+      }
+      for(let j=0;j<512;j+=3){ctx.fillStyle='#4d536414';ctx.fillRect(0,j,256,1);}
+      for(const x of [14,241]){
+        ctx.fillStyle='#2831434d';ctx.fillRect(x,0,1.5,512);
+        ctx.fillStyle='#ffffffa6';
+        for(let j=0;j<512;j+=6)ctx.fillRect(x-1,j,1.2,3.8);
+      }
+      map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.wrapT=T.RepeatWrapping;
+    }
+    const mat=new T.MeshBasicMaterial({map,vertexColors:true,toneMapped:false,fog:false});
+    const row=new T.InstancedMesh(geom,mat,seats.length),matrix=new T.Matrix4();
+    seats.forEach(({c,x,z,width,yaw},i)=>{
+      matrix.makeRotationY(yaw).scale(new T.Vector3(1,1,width));matrix.setPosition(x,0,z);
+      row.setMatrixAt(i,matrix);row.setColorAt(i,new T.Color(c));
+    });
+    row.name='commuter-seat-shells';row.frustumCulled=false;group.add(row);
+  }
   // One continuous frame around an actual opening; there is no picture plane
   // over the window. A recessed rubber gasket and the sill catch the light.
   const frames=new Map();
@@ -194,14 +273,14 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     // A three-place bench with a transverse pair backing onto each end.
     box(0x51616a,side*1.061,.207,c,.477,.31,1.4);
     box(rim,side*1.054,.353,c,.573,.051,1.414);
-    for(const i of [-1,0,1])shape(seat,fabric,0,0,c+i*.47,1,1,.467,0,side<0?Math.PI:0);
+    for(const i of [-1,0,1])chair(fabric,0,c+i*.47,.467,side<0?Math.PI:0);
     for(const d of [-1,1]){
       const edge=c+d*.752;
       box(0x536572,side*.906,.205,edge+d*.277,.65,.304,.335);
       box(rim,side*.887,.352,edge+d*.293,.884,.05,.543);
       for(const k of [0,1]){
         const color=side===d?priority:fabric;
-        shape(seat,color,side*(.667+k*.441),0,edge+d*1.352,1,1,.438,0,d*Math.PI/2);
+        chair(color,side*(.667+k*.441),edge+d*1.352,.438,d*Math.PI/2);
       }
       pad(0xd9e2e4,side*.885,.696,edge,.897,.51,.047);
       tube(steel,side*.883,.956,edge,.021,.889,0,Math.PI/2);
@@ -274,10 +353,10 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       if(selected&&(benchZ==null||Math.abs(z-target)<Math.abs(benchZ-target)))benchZ=z;
       const reserved=japan?outer&&(loop||a<0):outer||(side===1?i===0:i===n-1);
       const color=reserved?priority:fabric;
-      shape(seat,color,0,0,z,1,1,span,0,side<0?Math.PI:0);
+      chair(color,0,z,span,side<0?Math.PI:0);
       if(japan)cushions.push({side,z,span,reserved});
       if(keikyu&&!classic&&i===Math.floor(n/2))pad(0xdfcab6,side*.97,.561,z-span/2,.385,.177,.046);
-      if(padded){
+      if(japan){
         // Narrow piping on the leading edge and vertical seams in the moquette.
         box(shade,side*.752,.407,z,.007,.012,span*.91);
         for(const d of [-1,1])box(rim,side*1.185,.787,z+d*span*.463,.014,.188,.004,0,0,-side*.3);
@@ -501,7 +580,8 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     }
     geom.dispose();
   }
-  wing?.dispose();insert?.dispose();seat.dispose();
+  buildBench();
+  wing?.dispose();insert?.dispose();seat?.dispose();
   for(const g of frames.values())g.dispose();
   const x=1.034;
   const seated=rack?

@@ -282,13 +282,17 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
         }`
     });
   }
+  // The Hualien approach runs through the city. Rural branch lines leave
+  // their station apron sooner, each with its own mix of wet and dry plots.
+  const district=ROUTE.journey?.id||'';
+  const plotSeed=[...district].reduce((v,c)=>(v*31+c.charCodeAt(0))%4093,0);
   const field=surface(`
     uniform sampler2D rice, panorama;
     vec3 surfaceColor(float d){
       vec2 cell=vec2(road.x/26.,road.y/32.);
       vec2 plot=floor(cell);
       vec2 inPlot=fract(cell);
-      float k=hash(plot);
+      float k=hash(plot+vec2(${plotSeed}.0,0.));
       if(road.y>16220.){
         k=hash(floor(cell*vec2(.43,.63)));
         if(abs(road.x-350.)<18.)return vec3(.29,.36,.31)+.08*valueNoise(p.xz*.14);
@@ -296,7 +300,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
       vec2 sampleAt=p.xz*.124;
       float wind=sin(p.x*.45+p.z*.2+time*1.7)*.45+sin(p.z*.72+time*2.35);
       vec3 crop=texture2D(rice,sampleAt+vec2(wind*.008,.0)).rgb;
-      if(road.y<450.)return mix(vec3(.24,.32,.32),vec3(.55,.60,.45),crop.g);
+      if(road.y<${district?"78.":"450."})return mix(vec3(.24,.32,.32),vec3(.55,.60,.45),crop.g);
       // 風走過成片稻浪，遠處的稻行淡出去，避免列車行駛時的摩爾紋。
       float light=valueNoise(p.xz*.019+time*.003);
       float ripeness=smoothstep(.05,.84,k+.19*(light-.5));

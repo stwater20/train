@@ -61,34 +61,46 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
   const chrome=new T.MeshStandardMaterial({color:0xbcbab4,roughness:.32,metalness:.42,side:T.DoubleSide});
   const seat=new T.MeshLambertMaterial({color:0xefe8df});
   const trackTint=new T.Color();
-  const light={sky:{value:new T.Color()},glint:{value:new T.Color()},wet:{value:0}};
-  // The steel crown sees the sky at grazing angles. Lateral wear bands
-  // and the short highlights under each light are fixed to the railway.
+  const light={sky:{value:new T.Color()},glint:{value:new T.Color()},wet:{value:0},
+    railSun:{value:new T.Vector3()}};
+  // A polished wheel path between two dark rolled lips. The broad glint
+  // follows the actual viewing direction and the sun, so turning away or
+  // running into shade removes it. No repeated lights on open track.
   function polish(mat){
     mat.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,light);
       shader.vertexShader='varying vec2 treadUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\n treadUV=uv;');
-      shader.fragmentShader='varying vec2 treadUV;uniform vec3 sky,glint;uniform float wet;\n'+shader.fragmentShader.replace(
+      shader.fragmentShader='varying vec2 treadUV;uniform vec3 sky,glint,railSun;uniform float wet;\n'+shader.fragmentShader.replace(
         '#include <output_fragment>',
-        `float incidence=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+        `vec3 eye=normalize(vViewPosition);
+         float incidence=clamp(dot(normal,eye),0.,1.);
          float graze=pow(1.-incidence,3.);
-         float flash=pow(.5+.5*cos(treadUV.y*.524),8.);
-         float streak=1.-.42*smoothstep(.012,.033,abs(treadUV.x-.035));
-         outgoingLight=outgoingLight*streak+sky*graze*streak*(.36+.43*wet)
-           +glint*flash*streak/(1.+.00023*dot(vViewPosition,vViewPosition));
+         float lip=smoothstep(.015,.033,abs(treadUV.x-.035));
+         float sunward=max(0.,dot(reflect(-eye,normal),mat3(viewMatrix)*railSun));
+         float sheen=pow(sunward,12.)+.7*pow(sunward,48.);
+         float lightLevel=dot(outgoingLight,vec3(.25,.6,.15));
+         float exposure=smoothstep(.04,.65,lightLevel);
+         float polish=.95+.05*cos(treadUV.y*2.47+treadUV.x*31.);
+         vec3 worn=outgoingLight*mix(vec3(.89,.91,.94),vec3(.39,.29,.22),lip);
+         vec3 horizon=sky*graze*(.13+.21*wet)+glint*sheen;
+         outgoingLight=worn+horizon*polish*(1.-.84*lip)*(.16+.84*exposure);
          #include <output_fragment>`);
     };
     mat.customProgramCacheKey=()=> 'jp-rail-head';
   }
   polish(chrome);
   if(tread)polish(tread);
+  // Soft contact along the platform fascia. Bake this on the existing
+  // shoulder vertices once. The centre of an island must stay clear.
+  const aprons=STATIONS.map(st=>({a:platformEntry(st),b:platformEnd(st),island:st.plat==='I'}));
   // Indexed strips share the samples on either edge. A single draw per
   // material and section keeps long JR services affordable on phones.
   function profile(a,b,offset,shape,mat,name,step=1.6,texture=1){
     const varying=typeof shape==='function';
     for(let start=a;start<b;start+=360){
       const end=Math.min(start+360,b),steps=Math.ceil((end-start)/step),verts=[],uv=[],ix=[],tones=[];
+      let apron=0;
       const same=n=>verts[n]===verts[n-3]&&verts[n+1]===verts[n-2]&&verts[n+2]===verts[n-1];
       for(let i=0;i<=steps;i++){
         const s=start+(end-start)*i/steps,lat=offset(s),f=fr(s);
@@ -96,6 +108,10 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
         // Long repair patches cross mesh boundaries and differ between
         // parallel tracks. Use static vertex colours, no extra texture reads.
         const patina=mat.vertexColors?rnd(Math.floor(s/13)+Math.round(lat)*371):0;
+        while(apron<aprons.length&&s>aprons[apron].b+2)apron++;
+        const st=aprons[apron];
+        const shade=mat===formation&&st?smooth(st.a-2,st.a+1,s)*(1-smooth(st.b-1,st.b+2,s)):0;
+        const far=shade?loopLat(s):0;
         for(let j=0;j<count;j++){
           const [x,y,u=x-row[0][0]]=row[j],k=i*count+j;
           verts.push(f.x+(lat+x)*f.rx,f.y+y,f.z+(lat+x)*f.rz);
@@ -106,7 +122,10 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
               const scale=(.64+.35*patina+.17*grain)*(y>.47?.7:y<.41?.54:1);
               tones.push(scale,scale*.97,scale*.96);
             }else{
-              const v=(.68+.27*patina+.18*grain)*(mat===formation&&y<.27?.81:1);
+              const wall=shade?Math.min(Math.abs(lat+x-(st.island?1.75:-1.75)),
+                Math.abs(lat+x-far+(st.island?1.75:-1.75))):0;
+              const contact=shade*(1-smooth(.06,1.46,wall));
+              const v=(.68+.27*patina+.18*grain)*(mat===formation&&y<.27?.81:1)*(1-.64*contact);
               tones.push(v,v*(1.04-.09*patina),v*(1.12-.2*patina));
             }
           }
@@ -469,7 +488,28 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
   }
   // On the JR Yamanote and at the airport, leaves retract into the pockets.
   // Track-coordinate translations keep the gaps on a curved platform aligned.
-  const moving=new T.MeshStandardMaterial({color:0xaebbc0,metalness:.28,roughness:.39});
+  const moving=new T.MeshStandardMaterial({color:0xc5cdd0,metalness:.22,roughness:.42});
+  // One finish shared by both sliding leaves. The baked seam, recessed
+  // face and rubber strips move with the panel, without extra meshes.
+  function leafFinish(c,w,h){
+    const fill=(x,y,a,b,col)=>{c.fillStyle=col;c.fillRect(x,y,a,b);};
+    const steel=c.createLinearGradient(0,0,0,h);
+    for(const [y,col] of [[0,'#dce3e0'],[.08,'#acc0c4'],[.38,'#f1f4ef'],[.85,'#dce0db'],[1,'#838f95']])
+      steel.addColorStop(y,col);
+    fill(0,0,w,h,steel);
+    for(let j=0;j<230;j++)fill(0,rnd(j+36)*h,w,.73,j%2?'#ffffff20':'#36485213');
+    fill(0,0,w,9,'#485357');fill(0,9,w,3,'#f4faf6');fill(0,h-24,w,24,'#747f80');
+    fill(0,h-23,w,3,'#abb8b8');fill(0,h-13,w,3,'#41494c');
+    const band=loop?'#8eb638':BULLET?'#535a60':'#24456d';
+    fill(0,14,w,15,band);
+    c.strokeStyle='#59696e';c.lineWidth=2;
+    c.beginPath();c.roundRect(14,42,w-28,h-82,5);c.stroke();
+    c.strokeStyle='#f6faf4';c.beginPath();c.roundRect(16,44,w-32,h-86,4);c.stroke();
+    for(const x of [0,w-6]){
+      fill(x,0,6,h,'#354045');fill(x+2,0,1,h,'#66737b');
+      for(const y of [49,h-48])fill(x<1?18:w-22,y,4,4,'#74828a');
+    }
+  }
   const dummy=new T.Object3D();
   // The playable saloon is the second coach. Both its doorways and the
   // platform openings use the same offset from a correctly stopped nose.
@@ -500,6 +540,7 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
       }
       prev=c+half;
     }
+    if(!moving.map)moving.map=tex(192,256,leafFinish);
     const mesh=new T.InstancedMesh(unit,moving,centers.length*2);
     mesh.name=opposite?'jp-opposite-gates':'jp-platform-gates';mesh.receiveShadow=true;mesh.castShadow=true;
     mesh.frustumCulled=false;
@@ -597,7 +638,9 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     seat.color.setHex(0xf4ede7).multiplyScalar(1-.42*wet);
     chrome.roughness=.34-.19*wet;
     light.sky.value.setHex(L.hor).lerp(trackTint.setHex(0xffb872),warm*.53).multiplyScalar(.95);
-    light.glint.value.setHex(0xffcc86).multiplyScalar(.03+warm*.23+night*.17+wet*.19);
+    light.railSun.value.copy(R3.SUNDIR);
+    light.glint.value.setHex(0xfff7df).lerp(trackTint.setHex(0xffb264),warm)
+      .multiplyScalar(Math.min(1,L.sunI)*(.35+.39*warm+.23*wet));
     light.wet.value=wet;
   }
   function tick(s){

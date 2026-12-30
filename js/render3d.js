@@ -146,11 +146,80 @@ function loopLat(s){
   }
   for(const L of (ROUTE.loops||[])){ if(s>L.s && s<L.e){const taper=L.taper||45; return (L.spacing||LOOP_LAT)*smooth(L.s,L.s+taper,s)*(1-smooth(L.e-taper,L.e,s));} } return ROUTE.double?LOOP_LAT+ISL_W*islSpread(s):0; }
 const inLoop=(s,pad)=> ROUTE.double || (ROUTE.loops||[]).some(L=>s>L.s-(pad||0) && s<L.e+(pad||0));
+// Bake the wheels, roof pillars and lamps once for all the crossing queues.
+// A local -Z nose points at the closed gate after render3d places the car.
+function makeCrossingCars(T){
+  const models=[];
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.19});
+  const box=new T.BoxGeometry().toNonIndexed();
+  const wheel=new T.CylinderGeometry(.5,.5,1,12).rotateZ(Math.PI/2).toNonIndexed();
+  const swatch=[0xeeebe1,0x434e58,0xb33c28,0x6b96aa,0x98978f];
+  function body(id){
+    const points=[],normals=[],colors=[],v=new T.Vector3(),tint=new T.Color();
+    const paint=swatch[id],tall=id%2;
+    function part(x,y,z,w,h,d,c,pitch=0,geom=box){
+      tint.setHex(c);
+      const rot=new T.Matrix4().makeRotationX(pitch);
+      for(let i=0;i<geom.attributes.position.count;i++){
+        v.fromBufferAttribute(geom.attributes.position,i);
+        v.set(v.x*w,v.y*h,v.z*d).applyMatrix4(rot);
+        points.push(v.x+x,v.y+y,v.z+z);
+        v.fromBufferAttribute(geom.attributes.normal,i).applyMatrix4(rot);
+        normals.push(v.x,v.y,v.z);
+        colors.push(tint.r,tint.g,tint.b);
+      }
+    }
+    const trim=0x293139,lid=1.41+.15*tall;
+    part(0,.33,0,1.72,.21,4.08,trim);
+    part(0,.64,0,1.79,.61,4.26,paint);
+    part(0,.92,-1.67,1.74,.11,.91,paint,-.08);
+    part(0,.95,1.84,1.72,.09,.53,paint,.12);
+    part(0,.355,2.162,1.76,.18,.12,trim);
+    part(0,.655,2.141,.46,.16,.04,0xe4e4d5);
+    part(0,lid+.078,1.508+.302*tall,1.57,.063,.21,paint);
+    part(0,1.05,1.608+.302*tall,1.58,.075,.052,trim);
+    part(0,(lid+.9)/2,.4,1.65,lid-.86,2.38+.61*tall,0x253a47);
+    part(0,lid,.38,1.72,.1,2.38+.64*tall,paint);
+    part(0,1.16,-.96-tall*.29,1.62,.075,.75,0x466171,-.76);
+    part(0,.58,-2.15,.89,.21,.05,trim);
+    for(const d of [-1,1]){
+      part(d*.64,.77,-2.15,.43,.16,.06,0xfff2bd);
+      part(d*.68,.78,2.14,.39,.2,.06,0x8f1017);
+      part(d*.68,.815,2.176,.27,.048,.026,0xf4b065);
+      part(d*.85,1.16,1.515+tall*.285,.07,.53,.156,paint);
+      part(d*.904,.73,1.024,.034,.04,.185,trim);
+      part(d*.904,.73,-.034,.034,.04,.185,trim);
+      for(const z of [-1.38,1.38]){
+        part(d*.835,.328,z,.22,.65,.65,0x222326,0,wheel);
+        part(d*.952,.328,z,.02,.36,.36,0xa6acaa,0,wheel);
+      }
+      part(d*.842,1.18,.23,.07,.59,.13,trim);
+      part(d*.833,1.16,-.96-tall*.29,.072,.088,.78,paint,-.76);
+      part(d*.94,1.04,-.91,.19,.13,.19,paint);
+    }
+    const g=new T.BufferGeometry();
+    for(const [attr,a] of [['position',points],['normal',normals],['color',colors]])g.setAttribute(attr,new T.Float32BufferAttribute(a,3));
+    return g;
+  }
+  return (group,index)=>{
+    const type=index%swatch.length;
+    const car=new T.Mesh(models[type]??=body(type),mat);
+    car.castShadow=car.receiveShadow=true;
+    group.add(car);
+  };
+}
+
 /* 阿里山線地形：左側是往上的山壁，右側是往下的山谷；車站一帶整平 */
 function terrainH(s,lat){
   if(ROUTE.journey&&!ROUTE.mountain)return 0;
   let d=ZHAOPING_PASS===null?Infinity:Math.max(0,Math.abs(s-ZHAOPING_PASS)-100); for(const st of STATIONS){ const a=st.pos-260, b=st.pos+90; d=Math.min(d, s<a?a-s : s>b?s-b : 0); }
-  const fl=3.2+21*(1-smooth(0,90,d));
+  let fl=3.2+21*(1-smooth(0,90,d));
+  // Cut back the uphill shoulder at forest roads so the approach and its
+  // waiting vehicle sit on the same grade. The downhill side has a wall.
+  if(AL&&lat<-fl)for(const c of CROSSINGS){
+    const gap=Math.abs(s-c);
+    if(gap<25)fl=Math.max(fl,28*(1-smooth(9,25,gap)));
+  }
   if(lat<-fl){ const x=-lat-fl, n=Math.min(1,x/40); return Math.min(220, x*0.4 + n*(Math.sin(s*0.021)*3+Math.sin(lat*0.09+s*0.007)*5)); }
   const r0=inLoop(s,60)?8.5:3.6;
   if(lat>r0){ const x=lat-r0, n=Math.min(1,x/40); return -Math.min(190, x*0.78) + n*Math.sin(s*0.017+lat*0.05)*4; }
@@ -358,6 +427,24 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     yellow:std({color:0xf0c21a}), black:std({color:0x161616}), building:std({color:0xece4d4}), tileRoof:std({color:0x7a3d2f,roughness:0.7}),
     wire:new T.LineBasicMaterial({color:0x2a3034}), pole:std({color:0x8c8a84}),
   };
+  // Ground cover has two spatial scales. The broad layer stays in world
+  // space so repeated strips don't restart a checkerboard at every curve.
+  if(!BLOCK)M.grass.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec2 vVerge;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvVerge=(modelMatrix*vec4(position,1.)).xz;');
+    shader.fragmentShader='varying vec2 vVerge;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      vec2 p=vVerge;
+      vec2 folds=vec2(sin(dot(p,vec2(.091,.067))),sin(dot(p,vec2(.038,-.153))));
+      float sunPatch=.50+.23*folds.x+.17*folds.y+.10*sin(dot(p,vec2(.371,.247)));
+      vec2 detail=mat2(.8,.6,-.6,.8)*p*.21+.037*folds;
+      vec3 blades=texture2D(map,detail).rgb;
+      vec3 mass=texture2D(map,p*.023+folds*.031).rgb;
+      vec3 cover=mix(mass,blades,.61);
+      vec3 straw=mix(vec3(.72,.86,.95),vec3(1.21,1.12,.79),sunPatch);
+      diffuseColor.rgb*=straw*cover;
+    `);
+  };
   // Three intersecting leaf sprays per tree. All routes share one cutout atlas.
   if(!BLOCK){
     const foliage=tex(512,512,x=>{
@@ -407,7 +494,9 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       const a=prof[j], b=prof[(j+1)%np], base=vi;
       for(let i=0;i<ns;i++){ const s=s0+(s1-s0)*i/(ns-1), f=fr(s);
         pos.push(f.x+f.rx*a[0],a[1]+f.y,f.z+f.rz*a[0], f.x+f.rx*b[0],b[1]+f.y,f.z+f.rz*b[0]);
-        uv.push(L[j]*(o.u||1),s*(o.v||1), L[j+1]*(o.u||1),s*(o.v||1)); vi+=2; }
+        if(o.fields)uv.push(a[0],s,b[0],s);
+        else uv.push(L[j]*(o.u||1),s*(o.v||1),L[j+1]*(o.u||1),s*(o.v||1));
+        vi+=2; }
       for(let i=0;i<ns-1;i++){ const k=base+i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); }
     }
     if(o.caps){ for(const s of [s0,s1]){ const f=fr(s), base=vi; for(const p of prof){ pos.push(f.x+f.rx*p[0],p[1]+f.y,f.z+f.rz*p[0]); uv.push(0,0); vi++; } for(let j=1;j<np-1;j++) idx.push(base,base+j,base+j+1); } }
@@ -1110,7 +1199,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     const ribbonL=(s0,s1,prof,mat,o)=>{ o=o||{}; const step=1, ns=Math.max(2,Math.ceil((s1-s0)/step)+1), pos=[], uv=[], idx=[]; let vi=0;
       let u=0;
       for(let j=0;j<prof.length-1;j++){ const a=prof[j], b=prof[j+1], base=vi;
-        const end=u+(mat===trackBed?.6*Math.hypot(b[0]-a[0],b[1]-a[1]):1);
+        const end=u+(o.u?o.u*Math.hypot(b[0]-a[0],b[1]-a[1]):1);
         for(let i=0;i<ns;i++){ const sv=s0+(s1-s0)*i/(ns-1), f=fr(sv), L=loopLat(sv); pos.push(f.x+f.rx*(a[0]+L),a[1]+f.y,f.z+f.rz*(a[0]+L), f.x+f.rx*(b[0]+L),b[1]+f.y,f.z+f.rz*(b[0]+L)); uv.push(u,sv*(o.v||0.6),end,sv*(o.v||0.6)); vi+=2; }
         u=end;
         for(let i=0;i<ns-1;i++){ const k=base+i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } }
@@ -1119,14 +1208,14 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     const sl2=[];
     segs.forEach(L=>{
       if(isLuodong||isSuao||isNorth){
-        ribbonL(L.s,L.e,[[-2.8,0],[-1.9,.3],[1.9,.3],[2.8,0]],trackBed);
+        ribbonL(L.s,L.e,[[-2.8,0],[-1.9,.3],[1.9,.3],[2.8,0]],trackBed,{u:.6});
       }else if(ROUTE.journey&&ROUTE.double){
         // Both directions use the same ballast UVs and sleeper-contact shading.
         const x=LOOP_LAT;
         ribbon(L.s,L.e,1,[[x-2.8*BW,0],[x-1.9*BW,.3],[x+1.9*BW,.3],[x+2.8*BW,0]],trackBed,{u:.6,v:.6});
       }else ribbonL(L.s,L.e,[[-1.9*BW,0.0],[-1.6*BW,0.29],[1.6*BW,0.29],[2.4*BW,0.0]],M.ballast);
-      for(const g of [-ROUTE.gauge/2,ROUTE.gauge/2]){ ribbonL(L.s,L.e,[[g-0.04,0.38],[g-0.04,RT-0.012],[g+0.04,RT-0.012],[g+0.04,0.38]],M.rust); ribbonL(L.s,L.e,[[g-0.034,RT],[g+0.034,RT]],M.steel); }
-      for(let sv=Math.ceil(L.s/0.6)*0.6; sv<L.e; sv+=0.6){ if(CROSSINGS.some(c=>Math.abs(c-sv)<4.3)) continue; const lt=loopLat(sv); if(lt<2.2) continue; sl2.push({s:sv,lat:lt,h:0.34,ry:isLuodong||isSuao||isNorth?-Math.atan2(loopLat(sv+1)-loopLat(sv-1),2):0,c:AL?0x55432f:0xb0aea7}); }
+      for(const g of [-ROUTE.gauge/2,ROUTE.gauge/2]){ ribbonL(L.s,L.e,[[g-0.04,RT-.012],[g+0.04,RT-.012],[g+0.04,.38],[g-0.04,.38],[g-0.04,RT-.012]],web,{u:1/.416}); ribbonL(L.s,L.e,[[g-0.034,RT],[g+0.034,RT]],M.steel,{u:1/.068}); }
+      for(let sv=Math.ceil(L.s/0.6)*0.6; sv<L.e; sv+=0.6){ if(CROSSINGS.some(c=>Math.abs(c-sv)<4.3)) continue; const lt=loopLat(sv); if(lt<2.2) continue; sl2.push({s:sv,lat:lt,h:0.34,ry:isLuodong||isSuao||isNorth?-Math.atan2(loopLat(sv+1)-loopLat(sv-1),2):0,c:AL?0x55432f:rnd(Math.round(sv/.6))>.5?0xb8b6af:0xaba9a2}); }
     });
     inst(sleeperGeo,sleeperMat,sl2,{receive:true});
     // 通過線（京急鮫洲）：從我們這條軌道分岔到左邊外側
@@ -1415,7 +1504,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
 
   /* level crossings */
   const xings=[];
-  const plainCar=(ROUTE.journey?.id==='yilanPlain'||isLuodong||isSuao)?yilanCrossingCars(T):null;
+  const waitingCar=CROSSINGS.length&&!coastArt?makeCrossingCars(T):null;
   const buckTex=tex(256,256,(x,w,h)=>{ x.translate(w/2,h/2); for(const a of [0.62,-0.62]){ x.save(); x.rotate(a); x.fillStyle='#151515'; x.fillRect(-120,-20,240,40); x.fillStyle='#f2c418'; x.fillRect(-114,-14,228,28); x.restore(); } });
   const armTex=tex(256,16,(x,w,h)=>{ for(let i=0;i<8;i++){ x.fillStyle=i%2?'#151515':'#f2c418'; x.fillRect(i*32,0,32,h); } });
   const armMat=new T.MeshStandardMaterial({map:armTex,roughness:0.6});
@@ -1450,24 +1539,23 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
         const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff3a2a,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(dx,2.35,0.2); gl.scale.set(1.6,1.6,1); g.add(gl); X.lamps.push({m:l,gl}); });
       // The warning lights face approaching road traffic, not the cab.
       if(JP)enoden.gate(s,lat,dir);
-      place(g,s,lat,JP?.42:0,(JP||isLuodong||isSuao)?-dir*Math.PI/2:0); scene.add(g);
+      place(g,s,lat,JP?.42:AL?-terrainH(s,lat):0,(JP||isLuodong||isSuao)?-dir*Math.PI/2:0); scene.add(g);
       const piv=new T.Group(); const arm=new T.Mesh(new T.BoxGeometry(8.6,0.13,0.13),armMat); arm.position.x=4.3; arm.castShadow=true; piv.add(arm);
       const f=fr(s); piv.position.set(f.x+f.rx*lat,(JP?1.47:1.05)+f.y,f.z+f.rz*lat);
       const outer=new T.Group(); outer.position.copy(piv.position); piv.position.set(0,0,0); outer.add(piv);
       outer.rotation.y = dir>0 ? Math.PI/2-f.th : -Math.PI/2-f.th; scene.add(outer); X.gates.push(piv);
     });
     const car=new T.Group();
-    if(plainCar)plainCar(car,xings.length);
+    if(waitingCar)waitingCar(car,xings.length);
     else if(scenicCrossing&&coastArt?.streetCar)coastArt.streetCar(T,car,0xebe9df,true);
-    else if(coastArt)coastArt.vehicle(car,0x917557,false);
-    else { const body=new T.Mesh(new T.BoxGeometry(1.75,0.75,4.2),std({color:0xc23b2f,roughness:0.4,metalness:0.3})); body.position.y=0.6; body.castShadow=true;
-    const cab=new T.Mesh(new T.BoxGeometry(1.55,0.6,2.2),std({color:0x22292d,roughness:0.2})); cab.position.set(0,1.25,0.2); car.add(body,cab); }
+    else coastArt.vehicle(car,0x917557,false);
     // Vehicles in Japan queue on the left. At the T junction they wait inland.
     if(JP||ROUTE.key==='keikyu'||nuannuan)place(car,c-2,second+11,scenicCrossing?1.29:0,Math.PI/2);
-    else place(car,c-2,-11,plainCar ? .06 : 0,-Math.PI/2);
+    // The road deck follows the track datum, not the hillside beneath it.
+    else place(car,c-2,-11,.06-(AL?terrainH(c-2,-11):0),-Math.PI/2);
     if(scenicCrossing)car.rotateX(-.0947);
     car.visible=false; scene.add(car); X.car=car;
-    if(plainCar||VALLEY||coastArt)for(const obj of scene.children.slice(crossStart))if(obj.isGroup&&obj!==car)localChunks.push([obj,c,c]);
+    if(waitingCar||VALLEY||coastArt)for(const obj of scene.children.slice(crossStart))if(obj.isGroup&&obj!==car)localChunks.push([obj,c,c]);
     xings.push(X);
   });
 

@@ -51,6 +51,21 @@ function buildMetroScene(kit){
     }
     ctx.fillStyle='#131c26';ctx.fillRect(0,0,w,4);
   },'tile')});
+  // Service walkways, with the same 12 m fixture phase as the wall.
+  const ledge=new T.MeshBasicMaterial({map:tex(96,512,(ctx,w,h)=>{
+    const wash=ctx.createLinearGradient(0,0,0,h);
+    for(const [t,c] of [[0,'#748793'],[.27,'#354652'],[.5,'#1e2d37'],[.73,'#354652'],[1,'#748793']])wash.addColorStop(t,c);
+    ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=64){
+      ctx.fillStyle='#0b1521aa';ctx.fillRect(0,y,w,2);
+      ctx.fillStyle='#ced9df55';ctx.fillRect(0,y+2,w,1);
+      for(let i=0;i<4;i++){
+        ctx.fillStyle='#09182b9c';ctx.fillRect(14,10+y+i*12,41,5);
+      }
+    }
+    ctx.fillStyle='#142535b0';ctx.fillRect(0,0,9,h);
+    ctx.fillStyle='#e6ce91';ctx.fillRect(w-13,0,7,h);
+  },'tile')});
   const ribs=[];
   function tunnel(a,b){
     tubes.push([a,b,true]);
@@ -58,13 +73,16 @@ function buildMetroScene(kit){
     for(const side of [-1,1]){
       const x=side<0?-3.7:7.9;
       ribbon(a,b,3,[[x,.08],[x,4.4],[x-side*.57,5.45],[x-side*1.43,6.08],[x-side*2.08,6.3]],tubeWall,{u:1/7.35,v:1/12});
-      ribbon(a,b,4,[[x,1.25],[x-side*.56,1.25],[x-side*.56,.18]],wall);
+      const lip=x-side*.56;
+      ribbon(a,b,4,[[x,1.25],[lip,1.25]],ledge,{u:1/.56,v:1/12});
+      ribbon(a,b,4,[[lip,1.25],[lip,.18]],wall);
       ribbon(a,b,4,[[x-side*.56,1.22],[x-side*.56,1.12]],lining);
       for(const y of [1.88,2.16,3.08]){
         ribbon(a,b,4,[[x,y],[x-side*.18,y],[x-side*.18,y+.12],[x,y+.12]],ceiling);
       }
       for(let s=Math.ceil(a/6)*6;s<b;s+=6){
         add(ribs,s,x-side*.12,2.75,.22,3.25,.16,0x405361);
+        for(const h of [2.02,3.15]) add(ribs,s,x-side*.22,h,.074,h<3?.56:.25,.135,0x88969c);
         if(s%12===0&&s+1.8<b){
           add(ribs,s,x-side*.18,4.09,.23,.38,3.45,0x102231);
           add(lamps,s,x-side*.31,4.08,.095,.145,3.22,0xe0f7ff);
@@ -86,10 +104,19 @@ function buildMetroScene(kit){
       for(const side of [-1,1]){
         add(boxes,s,2.1+side*8.62,4.75,5.7,9.6,.42,0x434e59);
         add(ribs,s,2.1+side*5.78,3.02,.36,6,.51,0x263540);
+        // Recessed portal, steel jambs and anti-slip edge at the refuge.
+        const jamb=2.1+side*5.78;
+        add(ribs,s,jamb+side*1.29,3.48,1.94,3.83,.52,0x364655);
+        add(ribs,s,jamb+side*1.29,2.98,1.41,2.98,.55,0x182633);
+        add(ribs,s,jamb+side*1.29,4.11,1.25,.32,.58,0x697c81);
+        add(ribs,s,jamb+side*.65,3.02,.047,3.01,.59,0x7b8785);
+        for(const h of [1.71,2.29,2.87])add(ribs,s,jamb+side*.52,h,1,.047,.72,0x84949b);
         add(lamps,s,2.1+side*5.57,2.47,.08,2.72,.54,0xffc66a);
       }
       add(boxes,s,2.1,7.7,12,3.4,.42,0x323d47);
       add(ribs,s,2.1,5.99,11.71,.32,.5,0x213241);
+      add(ribs,s,2.1,6.26,11.71,.16,.6,0x506572);
+      for(const x of [0,4.2])add(lamps,s,x,5.88,2.7,.05,.55,0xd5e6d9);
     }
   }
   function outsideTrack(a,b,st){
@@ -352,8 +379,19 @@ function metroExposure(s){
   const segments=R3x.tubes;
   const tube=segments.find(([a,b])=>s>=a&&s<=b);
   const morning=R3x.outdoor;
-  const shade=tube?smooth(0,28,Math.min(s-tube[0],tube[1]-s)):0;
-  const dim=tube?.[2]?shade:0;
+  // Both ends of an underground stop join a tunnel. Interpolate from
+  // skylight only at a surface portal, never between tunnel and platform.
+  const station=.6;
+  let dim=0;
+  if(tube){
+    if(!tube[2])dim=station;
+    else{
+      const i=segments.indexOf(tube);
+      const left=segments[i-1]?.[1]===tube[0]?station:0;
+      const right=segments[i+1]?.[0]===tube[1]?station:0;
+      dim=Math.min(lerp(left,1,smooth(0,34,s-tube[0])),lerp(right,1,smooth(0,34,tube[1]-s)));
+    }
+  }
   R3.sun.intensity=lerp(morning.sun,.065,dim);
   R3.hemi.intensity=lerp(morning.hemi,.23,dim);
   R3.hemi.color.copy(morning.color).lerp(R3x.tunnelTint,dim);
