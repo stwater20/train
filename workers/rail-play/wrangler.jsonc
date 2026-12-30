@@ -1,0 +1,13 @@
+{
+  "name": "rail-play",
+  "main": "worker.js",
+  "compatibility_date": "2026-04-01",
+  "workers_dev": false,
+  "durable_objects": {
+    "bindings": [{ "name": "WORLD", "class_name": "RailWorld" }]
+  },
+  "migrations": [
+    { "tag": "rail-play-v1", "new_sqlite_classes": ["RailWorld"] }
+  ],
+  "routes": [{ "pattern": "rail-play.sectools.tw", "custom_domain": true }]
+}
