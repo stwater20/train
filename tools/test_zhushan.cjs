@@ -94,6 +94,33 @@ if(out)fs.mkdirSync(out,{recursive:true});
       }
       const [download]=await Promise.all([page.waitForEvent('download'),get('#zsPhoto').click()]);
       assert.equal(download.suggestedFilename(),'Zhushan-'+(sunny?'sunrise':'clouds')+'.png');
+      assert.equal(await get('#zsMagic').isVisible(),!sunny);
+      if(!sunny){
+        assert.equal(await get('#zsScore').getAttribute('src'),null);
+        await get('#zsMagic').click();
+        await page.waitForFunction(()=>+$('zsTime').value<2);
+        assert.equal(await get('#zsMagic').isVisible(),false);
+        assert.equal(await get('#zsMusic').getAttribute('aria-pressed'),'false','respect disabled game audio');
+        await get('#zsMusic').click();
+        await page.waitForFunction(()=>!$('zsScore').paused&&$('zsScore').currentTime>.1);
+        await get('#zsPause').click();
+        assert.equal(await page.evaluate(()=>$('zsScore').paused),true);
+        await sample(8.7);await snap('meteor');
+        assert.ok(await sample(16) > 500,'the meteor must become a sun');
+        assert.ok(await page.evaluate(()=>Math.abs($('zsScore').currentTime-16)<.1));
+        assert.equal(await page.evaluate(()=>S.sunrise.clear),false);
+        assert.equal(await count(),1);
+        const [picture]=await Promise.all([page.waitForEvent('download'),get('#zsPhoto').click()]);
+        assert.equal(picture.suggestedFilename(),'Zhushan-magic.png');
+        await get('#zsReplay').click();
+        await page.waitForFunction(()=>!$('zsScore').paused&&$('zsScore').currentTime<2);
+        await get('#zsMusic').click();
+        assert.equal(await page.evaluate(()=>$('zsScore').paused),true);
+        await get('#zsExit').click();
+        await get('#zhushanLookout').waitFor({state:'detached'});
+        await get('#sunriseFilm').click();
+        await get('#zsMagic').waitFor();
+      }
       await get('#zsReplay').click();
       await page.waitForFunction(()=>+$('zsTime').value<5);
       await get('#zsPause').click();
@@ -126,6 +153,27 @@ if(out)fs.mkdirSync(out,{recursive:true});
     await forecast(80);assert.equal(await count(),1);
     await page.reload({waitUntil:'domcontentloaded'});
     assert.equal(await get('#zhushanLookout').count(),0);
+    // A browser that requires a gesture still offers the entire musical cue.
+    await page.addInitScript(()=>{
+      if(new URLSearchParams(location.search).get('cinema')!=='magic')return;
+      const play=HTMLMediaElement.prototype.play;
+      let first=true;
+      HTMLMediaElement.prototype.play=function(){
+        if(this.id==='zsScore'&&first){
+          first=false;
+          return Promise.reject(new DOMException('Gesture required','NotAllowedError'));
+        }
+        return play.call(this);
+      };
+    });
+    await goto('/alishan/?weather=dawn&cinema=magic');
+    await get('#zsListen').click();
+    await page.waitForFunction(()=>!$('zsScore').paused&&$('zsScore').currentTime>.2);
+    assert.ok(await page.evaluate(()=>Math.abs($('zsScore').duration-26)<.1&&Math.abs($('zsScore').currentTime-$('zsTime').value)<.3));
+    await get('#zsExit').click();
+    await get('#zhushanLookout').waitFor({state:'detached'});
+    assert.equal(await count(),1);
+    console.log('Gesture fallback and magic preview with synchronised music passed.');
     await goto('/?vs=450A');
     assert.equal(await get('#zhushanInvite').count(),0);
     // Check the real first visit in each edition, including two phone layouts.

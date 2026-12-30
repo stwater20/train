@@ -1,5 +1,6 @@
 /* At the lookout. Pixel scenery is built once, then projected at different
    depths. The light, moving cloud banks and sun all follow the same playhead. */
+import {createSpell} from './zhushan-spell.js?v=2026123081';
 const lengthSec=26, tau=Math.PI*2;
 const mix=(a,b,t)=>a+(b-a)*t, sat=x=>Math.max(0,Math.min(1,x));
 const ease=x=>x*x*(3-2*x);
@@ -359,13 +360,19 @@ function landscape(view,clear){
   const place=(img,x,y,alpha=1)=>{
     g.globalAlpha=alpha;g.drawImage(img,x,y);g.globalAlpha=1;
   };
-  function draw(t){
-    const p=t/lengthSec,light=ramp(0,.84,p),heat=ramp(.24,.68,p),lift=ramp(.08,1,p);
+  const spell=clear?null:createSpell(g,{texture,box,glow,ramp,random,pixelLine});
+  function draw(t,magic){
+    const sun=clear?1:magic?ramp(11.1,12.7,t):0;
+    const veil=clear?0:magic?1-ramp(9.8,13.8,t):1;
+    const p=t/lengthSec,light=ramp(0,.84,p),heat=sun*ramp(.24,.68,p),lift=ramp(.08,1,p);
     const travel=reduce?0:ramp(0,1,p);
     const pan=reduce?0:Math.sin((p-.66)*2.4);
     const time=reduce?6:t, sx=Math.round(mid+pan*1.1);
-    const sy=horizon+h*(.088-.239*lift),r=Math.round(Math.min(.056*h,.094*w));
-    const dawn=(night,sun,mist)=>rgb(night,clear?sun:mist,light);
+    const sy=horizon+h*(.088-.239*lift),r=Math.max(1,Math.round(Math.min(.056*h,.094*w)*sun));
+    const dawn=(night,warm,mist)=>{
+      const channel=s=>Math.round(mix((warm>>s)&255,(mist>>s)&255,veil));
+      return rgb(night,(channel(16)<<16)|(channel(8)<<8)|channel(0),light);
+    };
     g.imageSmoothingEnabled=false;
     // Twilight, the Belt of Venus and the golden band on the eastern horizon.
     box(g,0,0,w,h,wash(g,h,[
@@ -380,10 +387,10 @@ function landscape(view,clear){
     }
     g.globalAlpha=1;
     glow(g,sx,h*.48,h*.58,'#ff6838',.44+.35*light);
-    place(high.img,-64+time*.58,high.y,(clear?.62:.88)*(.52+light*.48));
-    if(clear){
-      glow(g,sx,sy,h*.31,'#ff7924',.64+.3*heat);
-      glow(g,sx,sy,h*.14,'#ffb22a',.85);
+    place(high.img,-64+time*.58,high.y,(.62+.26*veil)*(.52+light*.48));
+    if(sun){
+      glow(g,sx,sy,h*.31,'#ff7924',.64*sun+.3*heat);
+      glow(g,sx,sy,h*.14,'#ffb22a',.85*sun);
       const ray=g.createRadialGradient(sx,sy,0,sx,sy,.54*h);
       ray.addColorStop(0,'#fff4b6');ray.addColorStop(.54,'#ffd89283');ray.addColorStop(1,'#ffcc7f00');
       for(const [a,width,alpha] of beams){
@@ -398,25 +405,26 @@ function landscape(view,clear){
         box(g,sx-size,sy+i,size*2+1,1,rgb(0xfffff2,0xffec98,(i+r)/(2*r)));
       }
     }
-    place(streak.img,-48-time*.78,streak.y,clear?.19:.94);
-    if(!clear)place(high.img,-73+time*1.3,h*.14,.81);
+    place(streak.img,-48-time*.78,streak.y,.19+.75*veil);
+    if(veil)place(high.img,-73+time*1.3,h*.14,.81*veil);
     // Each bank of mist passes in front of one ridge and behind the next.
     for(let i=0;i<ridges.length;i++){
       place(ridges[i].canvas,-62+pan*[1,2,4,8,12][i],0);
       if(i===1||i===2||i===3){
         const bank=banks[i-1];
-        place(bank.img,-65+(i===2?-1:1)*time*(.36+i*.51),bank.y,clear?.92:1);
+        place(bank.img,-65+(i===2?-1:1)*time*(.36+i*.51),bank.y,.92+.08*veil);
       }
     }
-    if(!clear){
-      place(banks[1].img,-20-time*1.5,h*.32,.86);
-      place(banks[0].img,-67+time*1.28,h*.405,.82);
+    if(veil){
+      place(banks[1].img,-20-time*1.5,h*.32,.86*veil);
+      place(banks[0].img,-67+time*1.28,h*.405,.82*veil);
     }
     // Shadow colour falls away from blue through mauve to warm haze.
-    g.globalAlpha=clear?.57-.56*light:.53-.31*light;
-    box(g,0,0,w,h,clear?'#111d4b':'#25355a');g.globalAlpha=1;
-    glow(g,sx,horizon,h*.4,clear?'#ff5a1a':'#ef9478',clear?.28+.53*heat:.39);
-    if(clear){
+    g.globalAlpha=mix(.57-.56*light,.53-.31*light,veil);
+    box(g,0,0,w,h,rgb(0x111d4b,0x25355a,veil));g.globalAlpha=1;
+    glow(g,sx,horizon,h*.4,'#ef9478',veil*.39);
+    glow(g,sx,horizon,h*.4,'#ff5a1a',sun*(.28+.53*heat));
+    if(sun){
       const edge=ramp(horizon+r,horizon-r,sy);
       glow(g,sx,h*.556,h*.24,'#ffbc59',edge*.43);
       glow(g,sx,Math.min(horizon,sy),r*2.7,'#ff8226',edge*.74);
@@ -436,7 +444,7 @@ function landscape(view,clear){
     }
     // The dolly moves closer to the deck than to the trees beyond it.
     g.drawImage(trees,-6+5*pan,0,w+12,h);
-    glow(g,sx,h*.6,h*.34,'#ff8736',clear?.24*heat:.09);
+    glow(g,sx,h*.6,h*.34,'#ff8736',.24*heat+.09*veil);
     const zoom=1+travel*.14;
     g.drawImage(pines,-w*.08+pan*.035*w,-travel*h*.04,w*1.16,h*1.05);
     const m=Math.min(1.09,h/400,w/286);
@@ -446,7 +454,7 @@ function landscape(view,clear){
     // Extend the rail beyond both edges in wide shots.
     const scale=Math.max(1,(w+110)/(wide*z));
     g.drawImage(floor,-wide*scale/2,-80,wide*scale,330);
-    if(clear){
+    if(sun){
       // Project the gaps between the posts onto the boards below.
       g.fillStyle=wash(g,110,[[0,'#ffaa58'],[1,'#ee794400']]);
       for(let i=-10;i<=10;i++){
@@ -458,15 +466,15 @@ function landscape(view,clear){
       g.globalAlpha=1;
     }
     const leftSpace=mid/(m*1.14);
+    const couple=leftSpace>(clear?180:224);
     for(const sign of [-1,1]){
-      if(leftSpace<=180&&sign===-1)continue;
+      if(!couple&&sign===-1)continue;
       const x=Math.round(58*scale*sign);
       lantern(g,x,-58,.94-.52*light);
     }
     if(leftSpace>194)signboard(g,137,-60);
     else signboard(g,Math.min(106,leftSpace-47),-48);
     // Shadows stretch towards the camera as the sun edges over the summit.
-    const couple=leftSpace>180;
     const person=(x,i,size)=>{
       const base=i?2:5;
       const lean=Math.round(Math.sin(time*1.65+i)*.56);
@@ -479,17 +487,23 @@ function landscape(view,clear){
       }
       g.drawImage(people[i],Math.round(x-size*.31),Math.round(base-size+lean),Math.round(size*.62),size);
     };
-    const x=-Math.round(couple?Math.min(122,leftSpace*.56):leftSpace*.54);
-    if(couple)person(x-22,0,94);
-    person(x+(couple?15:0),1,81);
+    const x=-Math.round(couple?Math.min(clear?122:158,leftSpace*(clear ? .56 : .64)):leftSpace*.54);
+    const change=magic?ramp(.6,2,t):0;
+    if(couple)person(x-22-16*change,0,94);
+    const hero=x+(couple?15+12*change:0);
+    let wand;
+    if(magic&&t>=1.24)wand=spell.mage(hero,t,reduce);
+    else person(hero,1,81);
+    if(magic)spell.transform(hero,t,reduce);
     g.restore();
+    if(wand)spell.meteor(t,w,h,{x:centre+z*wand.x,y:foot+z*wand.y},{x:sx,y:horizon},reduce);
     box(g,0,0,w,h,wash(g,h,[[0,'#0e132729'],[.22,'#0e132700'],[.62,'#0e132700'],[1,'#080e275c']]));
-    const rim=clear?.32*heat:.08*light;
+    const rim=.32*heat+.08*light*veil;
     glow(g,sx,h*.77,h*.38,'#ff6b28',rim);
     const spread=1+travel*.24;
     g.drawImage(boughs,mid*(1-spread)+Math.sin(time*.52),-h*(.032+.044*travel),w*spread,h);
     for(const [x,y,f,s] of dust){
-      const a=clear?.65:.35;
+      const a=.65-.30*veil;
       g.globalAlpha=a*(.55+.44*Math.sin(f+time*.92));
       box(g,(x+time*(.5+s)+w)%w,h*(.7+.28*y)+Math.sin(f+time*.62)*5-time*.42,1,1,'#ffda92');
     }
@@ -498,7 +512,7 @@ function landscape(view,clear){
     context.drawImage(sky,0,0,view.width,view.height);
     // A gentle optical veil at native resolution softens only the highlights.
     const unit=view.height/h;
-    if(clear)glow(context,sx*unit,sy*unit,r*unit*2.4,'#ffb45f',heat*.24);
+    if(sun)glow(context,sx*unit,sy*unit,r*unit*2.4,'#ffb45f',heat*.24);
     const vignette=context.createRadialGradient(view.width/2,view.height*.45,view.height*.17,view.width/2,view.height*.45,Math.hypot(view.width,view.height)*.57);
     vignette.addColorStop(0,'#070a2200');vignette.addColorStop(.65,'#070a221d');vignette.addColorStop(1,'#02062085');
     box(context,0,0,view.width,view.height,vignette);
@@ -529,7 +543,7 @@ function mountainWind(){
 
 // Separate from the driver's replay. Nothing here runs the train clock,
 // writes a score or rebuilds the end card when the visitor steps back.
-export function openLookout(clear,{preview=false}={}){
+export function openLookout(clear,{preview=false,magic=false}={}){
   const dialog=document.createElement('dialog');
   dialog.id='zhushanLookout';
   const title=L('祝山觀日平台','Zhushan Lookout','祝山展望台');
@@ -537,26 +551,94 @@ export function openLookout(clear,{preview=false}={}){
   const seek=L('播放進度','Playback position','再生位置');
   const photo=L('儲存風景照','Save photo','写真を保存');
   const replay=L('重播','Replay','もう一度');
+  const scoreName=L('祝山初光','First Light at Zhushan','祝山の初光');
+  const spellLabel=L('變身魔法師，丟隕石變太陽','Cast a meteor into a sun','魔法使いに変身して隕石を太陽に');
+  const spellDescription=L('小魔法師揮動星杖，隕石越過雲海，化成一輪金色太陽。','A little wizard sends a meteor over the clouds and turns it into a golden sun.','小さな魔法使いが星の杖を振り、雲海の上の隕石を金色の太陽に変えます。');
   dialog.setAttribute('aria-label',title+' · '+L('電影模式','Cinema','シネマ'));
-  dialog.innerHTML=`<canvas role="img" aria-label="${clear?
+  dialog.innerHTML=`<canvas role="img" aria-label="${magic?spellDescription:clear?
     L('太陽越過玉山群峰，照亮雲海和木造觀日平台。','The sun rises over the Yushan peaks, lighting the clouds and the wooden lookout.','玉山の山並みから昇る朝日が、雲海と木の展望台を照らします。'):
     L('日出藏在厚雲後，山谷間流動的雲海漸漸亮起。','Daylight reaches the cloud-filled valley while the sun stays hidden.','雲に隠れた朝日が、谷を流れる雲海を淡く照らします。')}"></canvas>
     <div class="zs-top"><div><small>ZHUSHAN · 2,451 M</small>${title}</div>
       <button id="zsExit" type="button">${back}</button></div>
+    <audio id="zsScore" preload="none"></audio>
+    <div class="zs-extra">
+      <button id="zsMagic" type="button" hidden>${liIcon('star')}${spellLabel}</button>
+      <button id="zsListen" type="button" hidden></button>
+    </div>
     <div class="zs-bar">
       <button id="zsPause" type="button" autofocus></button>
       <button id="zsReplay" type="button" title="${replay}" aria-label="${replay}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 0 5"/></svg></button>
       <input type="range" id="zsTime" min="0" max="${lengthSec}" value="0" step="0.1" aria-label="${seek}">
       <output for="zsTime" aria-live="off"></output>
+      <button id="zsMusic" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/>
+          <path class="zs-slash" d="M3 3l18 18"/>
+        </svg></button>
       <button id="zsPhoto" type="button" title="${photo}" aria-label="${photo}">${liIcon('camera')}</button>
     </div>`;
   document.body.append(dialog);
   const view=dialog.querySelector('canvas'),output=dialog.querySelector('output');
   const button=$('zsPause'),bar=$('zsTime');
+  const score=$('zsScore'),music=$('zsMusic'),listen=$('zsListen'),cast=$('zsMagic');
+  const musicKey='cabZhushanMusic';
+  let enabled=sfxOn&&load(musicKey,true),blocked=false,attempt=0,scoreFile,objectURL;
   let t=0,last=0,playing=true,frame=0,idle=0,draw,wind;
+  function musicUI(){
+    cast.hidden=clear||magic;
+    music.hidden=!cast.hidden;
+    music.setAttribute('aria-pressed',String(enabled&&!blocked));
+    const label=enabled&&!blocked?L('關閉配樂','Mute score','音楽をオフ'):L('開啟配樂','Play score','音楽をオン');
+    music.title=label+' · '+scoreName;
+    music.setAttribute('aria-label',music.title);
+    listen.hidden=!blocked;
+    listen.textContent=!scoreFile?L('重新載入配樂','Retry music','音楽を再読み込み'):
+      L('♫ 有聲重播《祝山初光》','♫ Replay with music','♫ 音楽付きで再生');
+  }
+  async function syncScore(){
+    const id=++attempt;
+    if(!enabled||blocked||!playing||document.hidden||(!clear&&!magic)){
+      score.pause();return;
+    }
+    try{
+      if(!score.src||score.error){
+        // A complete local blob stays seekable even on static hosts without
+        // byte ranges. Never reset a stream to zero trying to seek ahead.
+        const url=new URL('../live/music/zhushan-first-light.mp3',import.meta.url);
+        scoreFile??=fetch(url).then(response=>{
+          if(!response.ok)throw Error('Score unavailable');
+          return response.blob();
+        });
+        const file=await scoreFile;
+        if(id!==attempt||!dialog.open)return;
+        if(objectURL)URL.revokeObjectURL(objectURL);
+        score.src=objectURL=URL.createObjectURL(file);
+      }
+      score.currentTime=t;
+      await score.play();
+    }catch(error){
+      if(id!==attempt||!dialog.open||error.name==='AbortError')return;
+      // A direct URL can open without a user gesture. Keep the film going
+      // and let a single tap replay it with sound from the opening note.
+      if(error.name!=='NotAllowedError')scoreFile=null;
+      blocked=true;musicUI();
+    }
+  }
+  function restart(){t=0;play(true);}
+  cast.onclick=()=>{
+    magic=true;view.setAttribute('aria-label',spellDescription);
+    musicUI();button.focus();restart();
+  };
+  listen.onclick=()=>{
+    enabled=true;blocked=false;musicUI();button.focus();restart();
+  };
+  music.onclick=()=>{
+    enabled=blocked||!enabled;blocked=false;
+    save(musicKey,enabled);musicUI();syncScore();reveal();
+  };
   function paint(){
-    draw(t);
+    draw(t,magic);
     if(playing&&!document.hidden){
       // A direct link can start before the first gesture enables web audio.
       if(!wind&&typeof AU!=='undefined'&&AU.ready&&sfxOn)wind=mountainWind();
@@ -583,6 +665,8 @@ export function openLookout(clear,{preview=false}={}){
     if(!last||now-last>=1000/30-1){
       if(last)t=Math.min(lengthSec,t+(now-last)/1000);
       last=now;
+      // Movie time also controls the score after a buffer delay or a seek.
+      if(!score.paused&&!score.seeking&&score.readyState>=2&&Math.abs(score.currentTime-t)>.18)score.currentTime=t;
       paint();
     }
     if(t>=lengthSec)play(false);
@@ -595,6 +679,7 @@ export function openLookout(clear,{preview=false}={}){
       if(t>=lengthSec)t=0;
       frame=requestAnimationFrame(tick);
     }else wind?.pause();
+    syncScore();
     button.innerHTML=liIcon(on?'pause':'play');
     button.title=on?L('暫停','Pause','一時停止'):t>=lengthSec?replay:L('播放','Play','再生');
     button.setAttribute('aria-label',button.title);
@@ -603,6 +688,8 @@ export function openLookout(clear,{preview=false}={}){
   const visibility=()=>{if(playing)play(true);};
   const observer=new ResizeObserver(resize);
   dialog.onclose=()=>{
+    attempt++;score.pause();score.removeAttribute('src');score.load();
+    if(objectURL)URL.revokeObjectURL(objectURL);
     wind?.close();
     clearTimeout(idle);cancelAnimationFrame(frame);observer.disconnect();
     document.removeEventListener('visibilitychange',visibility);
@@ -619,11 +706,15 @@ export function openLookout(clear,{preview=false}={}){
   dialog.onpointermove=dialog.onpointerdown=dialog.onfocusin=reveal;
   $('zsExit').onclick=()=>dialog.close();
   button.onclick=()=>play(!playing);
-  $('zsReplay').onclick=()=>{t=0;play(true);};
-  bar.oninput=()=>{t=Number(bar.value);last=0;paint();if(t>=lengthSec||!playing)play(false);};
+  $('zsReplay').onclick=restart;
+  bar.oninput=()=>{
+    t=Number(bar.value);last=0;paint();
+    if(score.src&&score.readyState>=1)score.currentTime=t;
+    if(t>=lengthSec||!playing)play(false);
+  };
   $('zsPhoto').onclick=()=>{
     const link=document.createElement('a');
-    link.download='Zhushan-'+(clear?'sunrise':'clouds')+'.png';
+    link.download='Zhushan-'+(magic?'magic':clear?'sunrise':'clouds')+'.png';
     link.href=view.toDataURL();link.click();
   };
   try{
@@ -631,7 +722,7 @@ export function openLookout(clear,{preview=false}={}){
     S.viewingSunrise=true;
     resize();observer.observe(dialog);
     document.addEventListener('visibilitychange',visibility);
-    play(true);
+    musicUI();play(true);
     return dialog;
   }catch(error){dialog.close();dialog.remove();throw error;}
 }

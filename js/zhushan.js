@@ -4,7 +4,7 @@
 window.zhushan=(()=>{
   const key='cabZhushanMisses', chances=[60,80,100];
   const service=()=>ROUTE.key==='alishan'&&(!ROUTE.journey||ROUTE.journey.id==='sunrise')&&ENV.key==='dawn';
-  const loadFilm=()=>import('./zhushan-film.js?v=2026123051');
+  const loadFilm=()=>import('./zhushan-film.js?v=2026123081');
   let latest;
   function misses(){
     const n=latest??load(key,0);
@@ -71,13 +71,13 @@ window.zhushan=(()=>{
     };
   }
   // A preview doesn't create a run, roll the weather or settle a ticket.
-  async function preview(){
+  async function preview(magic){
     const loading=$('loading');
     loading.hidden=false;
     ov.inert=true;
     try{
       const film=await loadFilm();
-      const screen=film.openLookout(true,{preview:true});
+      const screen=film.openLookout(!magic,{preview:true,magic});
       routeScene?.pause(true);
       screen.addEventListener('close',()=>{
         routeScene?.pause(ovCard.classList.contains('motion-off'));
@@ -140,7 +140,8 @@ window.zhushan=(()=>{
   document.addEventListener('DOMContentLoaded',()=>{
     if(!window.cabBooted||OG_MODE||S.phase!=='title'||loadingCab||document.querySelector('dialog[open]'))return;
     const params=new URLSearchParams(location.search);
-    if(window.FORCE_ROUTE==='alishan'&&service()&&params.get('cinema')==='sunrise')return preview();
+    const cinema=params.get('cinema');
+    if(window.FORCE_ROUTE==='alishan'&&service()&&['sunrise','magic'].includes(cinema))return preview(cinema==='magic');
     if(window.FORCE_ROUTE||location.hash||[...params.keys()].some(k=>!k.startsWith('utm_')))return;
     invite();
   },{once:true});

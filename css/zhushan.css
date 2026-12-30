@@ -66,10 +66,33 @@ body:has(#zhushanLookout[open]){overflow:hidden}
 #zhushanLookout .zs-top button{gap:6px;font-size:14px;padding-inline:15px}
 #zhushanLookout button:hover{background:#2c3d56}
 #zhushanLookout button svg{width:19px;height:19px}
+#zhushanLookout #zsMusic[aria-pressed=true]{color:#ffd384;border-color:#ffd384b0}
+#zsMusic[aria-pressed=true] .zs-slash{display:none}
+#zhushanLookout .zs-extra{
+  position:absolute;z-index:1;bottom:max(78px,calc(65px + env(safe-area-inset-bottom)));
+  left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 22px)
+}
+#zhushanLookout .zs-extra button{
+  padding:8px 18px;font-size:15px;gap:9px;line-height:1.3;
+  background:linear-gradient(130deg,#2c2351ef,#39275cf7);color:#fff0c7;
+  box-shadow:0 3px 16px #0e092c66,0 0 18px #ffda8530 inset;border:1px solid #fcd393d9
+}
+#zhushanLookout .zs-extra button:hover{background:#534087}
+#zhushanLookout .zs-extra svg{color:#ffce73;fill:currentColor;flex:none}
+#zhushanLookout #zsListen{background:#151832dc;border-color:#ffd38fab}
 #zhushanLookout .zs-bar input{accent-color:#ffce88;flex:0 1 30rem;min-width:36px;height:40px;cursor:pointer}
 #zhushanLookout output{font:600 14px/1 var(--f-digit);white-space:nowrap}
 #zhushanLookout.quiet{cursor:none}
 #zhushanLookout.quiet :is(.zs-bar,.zs-top){opacity:0;pointer-events:none}
+@media(max-width:410px){
+  #zhushanLookout .zs-bar{gap:4px;padding-inline:8px}
+  #zhushanLookout output{font-size:12px}
+  #zhushanLookout .zs-extra button{font-size:14px}
+  #zhushanLookout .zs-top{letter-spacing:0;gap:4px}
+}
+@media(min-width:640px){
+  #zhushanLookout .zs-extra{top:max(16px,env(safe-area-inset-top));bottom:auto}
+}
 @media(prefers-reduced-motion:reduce){
   #zhushanLookout .zs-top,#zhushanLookout .zs-bar{transition:none}
 }
