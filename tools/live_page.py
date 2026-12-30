@@ -9,7 +9,7 @@ from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122605'
 MAP_VERSION = '2026122801'
-TRACKER_VERSION = '2026122919'
+TRACKER_VERSION = '2026123003'
 MAP_NAME = '火車即時動態地圖'
 TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
 DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'
@@ -201,7 +201,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
   <div id="map" aria-label="台灣鐵道路網與即時列車位置"></div>
   <canvas id="trains" aria-hidden="true"></canvas>
   <div id="mapActions" data-skip="{non_passenger_stops(root)}" role="group" aria-label="地圖操作"><button type="button" id="replayOpening" hidden aria-haspopup="dialog" title="重播台灣鐵道開場" aria-label="重播台灣鐵道開場"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7"/><path d="M10 8.4v7.2l5.8-3.6Z" stroke-width="1" fill="currentColor"/></svg><span>片頭</span></button></div>
-  <div id="loading" class="loading" role="status">正在鋪設全台軌道…</div>
+{Path(__file__).with_name('live_loading.html').read_text(encoding='utf-8')}
   <button id="mapRestore" hidden type="button" data-original></button>
   <p id="alerts" class="alerts" role="status" hidden></p>
   <p id="note" class="note" hidden></p>

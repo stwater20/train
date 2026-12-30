@@ -3,6 +3,8 @@
 const $=id=>document.getElementById(id);
 const lang=document.documentElement.lang;
 const t=(zh,en,ja)=>lang==='en'?en:lang==='ja'?ja:zh;
+// Recover the interaction hint if deferred scripts arrived after the timeout.
+if($('scene').classList.contains('still'))$('hint').textContent=t('拖曳旋轉模型','Drag to rotate','ドラッグで回転');
 const models=JSON.parse($('modelData').textContent);
 const cards=[...document.querySelectorAll('.model')],tabs=[...document.querySelectorAll('[data-filter]')];
 const keyFor=m=>m.mapped?'rail-models-'+m.country:'rail-models-display';
@@ -28,7 +30,7 @@ const read=key=>{
   }catch{}
   return new Set();
 };
-let saved={},current,filtered=[],filter='all',timer,stage;
+let saved={},current,filtered=[],filter='all',timer,stage,loadId=0;
 const has=m=>saved[keyFor(m)].has(m.id);
 function message(text){
   clearTimeout(timer);$('notice').textContent=text;
@@ -64,11 +66,15 @@ function sync(){
   $('next').disabled=$('prev').disabled=!filtered.length||filtered.length===1&&filtered[0]===current;
 }
 function fallback(){
+  clearTimeout(window.viewerWait);
+  $('scene').setAttribute('aria-busy','false');
   $('scene').classList.add('still');$('scene').classList.remove('ready');
   $('hint').textContent=t('靜態模型預覽','Static preview','静止画プレビュー');
 }
 async function choose(m,update=true){
   if(!m)return;
+  if(m===current&&!$('scene').classList.contains('still'))return;
+  const token=++loadId;
   current=m;
   const index=models.indexOf(m);
   const country=m.country==='jp'?t('日本','Japan','日本'):t('台灣','Taiwan','台湾');
@@ -87,12 +93,17 @@ async function choose(m,update=true){
   sync();
   const poster=cards[index].querySelector('img');
   $('still').src=poster.src;$('still').alt=m.code+' '+m.name;
-  $('scene').classList.remove('ready');
+  $('scene').classList.remove('ready','still');
+  $('scene').setAttribute('aria-busy','true');
+  $('building').textContent=t('組裝 '+m.code+' 模型','Building '+m.code,m.code+' を組み立て中');
+  clearTimeout(window.viewerWait);
+  window.viewerWait=setTimeout(fallback,12000);
   try{
     if(!stage)stage=window.modelStage($('scene'),fallback);
     await stage.show(m);
+    if(token===loadId)clearTimeout(window.viewerWait);
   }catch(error){
-    if(m===current)fallback();
+    if(token===loadId)fallback();
   }
 }
 function step(d){

@@ -1,0 +1,67 @@
+// node tools/test_loading_views.cjs http://127.0.0.1:8191 [screenshot folder]
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {mkdirSync}=require('node:fs');
+const {join}=require('node:path');
+const base=process.argv[2]||'http://127.0.0.1:8128',out=process.argv[3];
+if(out)mkdirSync(out,{recursive:true});
+(async()=>{
+  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--mute-audio']});
+  try{
+    const page=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,serviceWorkers:'block'});
+    const issues=[];
+    page.on('pageerror',e=>issues.push(e.message));
+    page.on('console',e=>{if(/THREE.WebGLProgram: Shader Error|INVALID_FRAMEBUFFER_OPERATION/.test(e.text()))issues.push(e.text())});
+    await page.route('**/*',r=>{
+      const u=r.request().url();
+      return u.startsWith(base+'/')?r.continue():r.abort();
+    });
+    page.setDefaultTimeout(30000);
+    const go=async path=>{
+      await page.goto(base+path,{waitUntil:'domcontentloaded'});
+      await page.waitForSelector('#ovGo');
+    };
+    await go('/');
+    assert.equal(await page.evaluate(()=>STYLE),'smooth');
+    assert.equal(await page.locator('.scene-preview').getAttribute('href'),'/about/');
+    assert.deepEqual(await page.locator('.play-shelf a').evaluateAll(list=>list.map(a=>a.pathname)),['/track/','/dispatch/','/lofi/','/trains/models/']);
+    for(const style of ['block','smooth']){
+      await page.locator('#cabPicks [data-dialog=style]').click();
+      await page.locator('[data-style='+style+']').click();
+      assert.equal(await page.evaluate(()=>STYLE),style);
+    }
+    for(const [path,mode] of [['/hualien/','driver'],['/ja/enoden/','passenger'],['/en/thsr/','film'],['/metro/drive/?line=bl','metro']]){
+      await go(path);
+      assert.equal(await page.evaluate(()=>STYLE),'smooth');
+      const result=page.evaluate(async mode=>{
+        frame=()=>{};sfxOn=voiceOn=false;
+        const steps=[],ld=document.getElementById('loading');
+        const observe=new MutationObserver(()=>{
+          const s=ld.querySelector('.ld-step');
+          if(!ld.hidden&&s)steps.push(+s.textContent[0]);
+        });
+        observe.observe(ld,{subtree:true,childList:true});
+        if(mode==='film')setEnv('night');
+        await startGame(false,mode==='passenger'?{mode:'tour',ride:true}:mode==='film'?{mode:'tour',film:true}:{mode:'regular'});
+        observe.disconnect();
+        if(!R3)throw Error('Could not initialize the cab');
+        resize();const prev=R3.rt;resize();render(.02);
+        const gl=R3.renderer.getContext();
+        return {steps:[...new Set(steps)],hidden:ld.hidden,passenger:!!S.passenger,film:!!S.film,
+          sized:prev===R3.rt&&cv.width===Math.floor(W*R3.ratio)&&cv.height===Math.floor(H*R3.ratio),
+          error:gl.getError(),overflow:document.documentElement.scrollWidth>innerWidth+1};
+      },mode);
+      if(out&&mode==='driver'){
+        await page.waitForSelector('#loading.preparing');
+        await page.screenshot({path:join(out,'loading.png')});
+      }
+      const run=await result;
+      assert.deepEqual(run,{steps:[1,2,3,4,5],hidden:true,passenger:mode==='passenger',film:mode==='film',sized:true,error:0,overflow:false});
+      if(out)await page.screenshot({path:join(out,mode+'.png')});
+      console.log(mode,path,'OK');
+    }
+    assert.deepEqual(issues,[]);
+    console.log('Default, style persistence, 5 stages, resize, first frame on mobile OK');
+  }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

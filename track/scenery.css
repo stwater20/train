@@ -1,0 +1,10 @@
+#view{overflow:clip;overflow-clip-margin:4px}
+#markers{overflow:hidden}
+#magnify{position:absolute;top:4px;right:4px;display:flex;background:#fffcf0f5;color:#173e35;border:1px solid #25493338;box-shadow:0 3px 9px #0b231521;border-radius:12px;overflow:hidden}
+#magnify button{min-height:40px;min-width:40px;box-shadow:none;background:none;border:0;padding:6px;border-radius:0;color:inherit}
+#magnify button+button{border-left:1px solid #153e391a}
+#magnify button[hidden]{display:none}
+#magnify button[aria-pressed=true]{background:#176050;color:#fff}
+#magnify button:focus-visible{outline-offset:-3px}
+#scene.panning{cursor:grab}#scene.panning:active{cursor:grabbing}
+@media(max-height:580px){#magnify{top:1px;right:0}#magnify button{min-width:34px;min-height:34px}}

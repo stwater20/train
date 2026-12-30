@@ -62,18 +62,27 @@ if(typeof document!=='undefined') (async function(){
   const t=(...words)=>words[index], base=(index?'/'+lang:'')+'/japan/';
   const page=document.body.dataset;
   const query=new URLSearchParams(location.search);
-  const status=$('load');
+  const status=$('load'), step=status.querySelector('[role=status]');
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),18000);
+  $('planner').inert=true;
+  function failed(){
+    status.hidden=false;
+    step.textContent=t('無法顯示路網圖，請重新載入。','Could not display the map. Please reload.','地図を表示できません。再読み込みしてください。');
+    status.classList.add('failed');
+  }
   let network;
   try{
-    const response=await fetch('/japan/network.json?v=2026122102');
+    const response=await fetch('/japan/network.json?v=2026122102',{signal:controller.signal});
     if(!response.ok)throw new Error(response.status);
     network=await response.json();
+    if(!network?.stations?.tokyo||!network.lines||!network.land)throw new Error('Invalid rail map');
   }catch{
-    status.innerHTML=t('路網暫時無法載入','Map unavailable','地図を読み込めません')+' <button>'+t('重試','Retry','再読み込み')+'</button>';
-    status.querySelector('button').onclick=()=>location.reload();
-    $('find').disabled=true;
+    failed();
     return;
-  }
+  }finally{clearTimeout(timeout);}
+  step.textContent=t('正在繪製路線與車站','Drawing routes and stations','路線と駅を描画中');
+  try{
   const {lines,stations,drives,trips}=network;
   const ids=Object.keys(stations);
   const known=id=>Object.hasOwn(stations,id)?id:'';
@@ -104,7 +113,10 @@ if(typeof document!=='undefined') (async function(){
 
   let selected='',picked='',legs=[];
   const route=japanRouter(network);
-  const map=japanMap(network,name,chooseStation);
+  const map=japanMap(network,name,chooseStation,()=>{
+    status.hidden=true;
+    $('planner').inert=false;
+  },failed);
   const routeHeading=page.from&&page.to&&document.querySelector('.plan h1');
   const defaultHeading=routeHeading&&routeHeading.textContent;
   const shelf=window.routeShelf?.({
@@ -317,20 +329,40 @@ if(typeof document!=='undefined') (async function(){
   const filter=query.get('line')||page.line;
   resetView(Object.hasOwn(lines,filter)?filter:'',query.has('line')?'':page.focus);
   if(!query.has('line')&&$('from').dataset.id&&$('to').dataset.id)search(false);
-  status.hidden=true;
+  }catch(error){
+    console.warn('Rail map unavailable',error);
+    failed();
+  }
 })();
 
 
 /* Draw in metres, reserving screen-space boxes for labels at each zoom.
    The map is inert between interactions. No tiles, polling or geolocation. */
-function japanMap({lines,stations,land},name,select){
-  const canvas=document.getElementById('map'),ctx=canvas.getContext('2d');
+function japanMap({lines,stations,land},name,select,ready,failed){
+  const canvas=document.getElementById('map'),ctx=canvas.getContext('2d',{alpha:false});
   const xy=id=>stations[id].xy;
   const paths={},hubs=['tokyo','shinjuku','shibuya','ikebukuro','ueno','shinagawa','asakusa','akihabara','ginza','yokohama','kamakura','odawara','haneda-airport-t3','narita-airport-t1','nagoya','kyoto','shin-osaka','maihama','kichijoji','chiba','roppongi','nippori','shin-yokohama','fujisawa','enoshima'];
-  const rank=id=>hubs.includes(id)?120-hubs.indexOf(id):Object.keys(stations[id].codes).length;
-  const order=Object.keys(stations).sort((a,b)=>rank(b)-rank(a));
+  const ranks=Object.fromEntries(Object.keys(stations).map(id=>[id,hubs.includes(id)?120-hubs.indexOf(id):Object.keys(stations[id].codes).length]));
+  const order=Object.keys(stations).sort((a,b)=>ranks[b]-ranks[a]);
+  // Compile the 31 line paths once. Only the camera transform changes during a drag.
+  function polyline(segments){
+    const path=new Path2D();
+    for(const points of segments){
+      path.moveTo(...points[0]);
+      for(let i=1;i<points.length;i++)path.lineTo(...points[i]);
+    }
+    return path;
+  }
+  const rails={},bounds={},widths=new Map();
   for(const [key,l] of Object.entries(lines)){
     paths[key]=l.track.map((p,i)=>[xy(l.stops[i]),...p,xy(l.stops[i+1])]);
+    rails[key]=polyline(paths[key]);
+    let west=Infinity,east=-Infinity,north=Infinity,south=-Infinity;
+    for(const segment of paths[key])for(const [u,v] of segment){
+      west=Math.min(west,u);east=Math.max(east,u);
+      north=Math.min(north,v);south=Math.max(south,v);
+    }
+    bounds[key]={west,east,north,south};
   }
   const drawOrder=Object.keys(lines).sort((a,b)=>Number(['yamanote','chuo'].includes(a))-Number(['yamanote','chuo'].includes(b)));
   const terrain=new Path2D();
@@ -339,19 +371,19 @@ function japanMap({lines,stations,land},name,select){
     for(const p of ring)terrain.lineTo(...p);
     terrain.closePath();
   }
-  const parks=[
+  const parks=polyline([
     [[-3390,-1310],[-2100,-1050],[-1510,-1840],[-500,-970],[-560,170],[-1240,660],[-2090,405],[-2310,-380],[-3000,-650]],
     [[-7170,-50],[-5740,-350],[-5380,455],[-6140,1170],[-7170,1320]],
     [[-5490,-730],[-4460,-735],[-4040,-130],[-5320,-125]],
     [[-100,-4460],[710,-4610],[805,-3610],[220,-3010],[-110,-3210]],
     [[-2310,1680],[-1620,1410],[-1300,1990],[-2340,2190]]
-  ];
+  ]);
   const rivers=[
     [[-9310,-12510],[-6300,-7550],[-1360,-6020],[2430,-6940],[4140,-5340],[4600,-2580],[3670,-1810],[3330,480],[2440,1400],[1800,2770],[230,4700]],
     [[-14350,-14380],[-5700,-10800],[2300,-10400],[6460,-5710],[8200,-2400],[10300,2550],[10300,4900]],
     [[-5870,-2380],[-3710,-3140],[-2300,-2430],[-1450,-2750],[0,-2100],[900,-1980],[2140,-1800],[3550,-1690]],
     [[-30200,-11200],[-26400,4580],[-19500,11100],[-12000,13250],[-7900,17000],[3630,17500]]
-  ];
+  ].map(p=>polyline([p]));
   let x=0,y=0,scale=.04,w=1,h=1,pending=false,active='',legs=[],station='',picked='',hits=[];
   const limit=s=>Math.min(.6,Math.max(.00045,s));
   const screen=([u,v])=>[(u-x)*scale+w/2,(v-y)*scale+h/2];
@@ -360,99 +392,105 @@ function japanMap({lines,stations,land},name,select){
     pending=true;
     requestAnimationFrame(()=>{
       pending=false;
-      const ratio=canvas.width/w;
-      ctx.setTransform(ratio,0,0,ratio,0,0);
-      ctx.fillStyle='#bedde3';ctx.fillRect(0,0,w,h);
-      ctx.save();
-      ctx.translate(w/2-x*scale,h/2-y*scale);
-      ctx.scale(scale,scale);
-      ctx.fillStyle='#f4f1e6';ctx.fill(terrain,'evenodd');
-      ctx.lineJoin=ctx.lineCap='round';
-      const path=points=>{
-        ctx.moveTo(...points[0]);
-        for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);
-      };
-      ctx.fillStyle='#dce7ce';
-      for(const p of parks){ctx.beginPath();path(p);ctx.fill();}
-      rivers.forEach((p,i)=>{
-        ctx.beginPath();path(p);
-        ctx.strokeStyle='#bedde3';ctx.lineWidth=[95,220,28,190][i];ctx.stroke();
-      });
-      const chosen=legs.length>0||!!active;
-      function stroke(segments,color,width,alpha=1){
-        ctx.globalAlpha=alpha;ctx.lineWidth=width/scale;ctx.strokeStyle=color;ctx.beginPath();
-        for(const points of segments)path(points);
-        ctx.stroke();
-      }
-      for(const k of drawOrder){
-        const primary=['chuo','yamanote','keikyu','enoden','keiyo','shinkansen','haneda'].includes(k);
-        const width=primary?3.8:scale>.062?2.8:1.95;
-        if(!chosen&&primary)stroke(paths[k],'#fffff6',width+2.5);
-        stroke(paths[k],chosen?'#728580':lines[k].color,chosen?1.35:width,chosen?.28:primary?1:scale>.048?.72:.56);
-      }
-      const points=[];
-      if(active){
-        stroke(paths[active],'white',8);stroke(paths[active],lines[active].color,4.8);
-        points.push(...lines[active].stops);
-      }
-      const pins=[];
-      for(const leg of legs){
-        const k=leg[0].key;
-        const segments=leg.map(e=>k==='walk'?[xy(e.from),xy(e.to)]:paths[k][e.index]);
-        stroke(segments,'white',8.8);
-        if(k==='walk')ctx.setLineDash([3/scale,6/scale]);
-        stroke(segments,lines[k]?.color||'#30444a',5);
-        ctx.setLineDash([]);
-        pins.push(leg[0].from,leg.at(-1).to);
-        points.push(leg[0].from,...leg.map(e=>e.to));
-      }
-      ctx.globalAlpha=1;ctx.restore();
-      const occupied=[[0,0,Math.min(w-50,235),57],[w-65,0,w,60],[w-60,h-175,w,h],[w-165,h-20,w,h]];
-      if(active)occupied.push([0,h-62,w-56,h]);
-      if(picked)occupied.push([0,h-170,Math.min(335,w-50),h]);
-      const priority=[picked,station,...pins].filter(Boolean);
-      const list=[...new Set([...priority,...order.filter(id=>points.includes(id)),...order])];
-      const labels=[];hits=[];
-      ctx.lineJoin='round';ctx.textBaseline='middle';
-      for(const id of list){
-        const [u,v]=screen(xy(id)), main=priority.includes(id), on=points.includes(id);
-        if(u<0||v<0||u>w||v>h)continue;
-        if(chosen&&!on&&!main&&scale<.14)continue;
-        const major=rank(id)>50;
-        const r=main?6.8:major?4.2:on?3.5:rank(id)>1?3.1:2.4;
-        const big=main||major;
-        const font=(big?'750 ':'600 ')+(main?15:major?13:11.5)+'px system-ui, sans-serif';
-        const label=name(id);
-        ctx.font=font;
-        const width=ctx.measureText(label).width;
-        let b;
-        if(big||on||scale>.07||rank(id)>1&&scale>.02){
-          for(const [left,top] of [[u+8,v-10],[u-8-width,v-10],[u-width/2,v-31],[u-width/2,v+11]]){
-            if(left<4||top<3||left+width>w-5||top>h-25)continue;
-            if(occupied.some(([x1,y1,x2,y2])=>left<x2&&top<y2&&left+width>x1&&top+20>y1))continue;
-            b=[left-5,top-2,left+width+5,top+21];occupied.push(b);
-            labels.push({label,font,left,top,main,major,on});break;
-          }
-        }
-        if(!main&&!b&&(scale<.021||!on&&scale<.047||hits.some(hit=>Math.hypot(u-hit.u,v-hit.v)<13)))continue;
-        hits.push({u,v,id,b});
-        ctx.fillStyle=main?'#ef672f':'#fffcf2';
-        ctx.strokeStyle=main?'white':major||on?'#183f40':'#687f79';
-        ctx.lineWidth=main?2.8:major||on?1.9:1.1;
-        ctx.beginPath();ctx.arc(u,v,r,0,2*Math.PI);ctx.fill();ctx.stroke();
-      }
-      for(const {label,font,left,top,main,major,on} of labels){
-        ctx.font=font;ctx.lineWidth=4;ctx.strokeStyle='#fbf9f0';
-        ctx.strokeText(label,left,top+10);
-        ctx.fillStyle=main?'#a03115':major||on?'#123e3d':'#415958';
-        ctx.fillText(label,left,top+10);
-      }
-      const units=[100,250,500,1000,2000,5000,10000,20000,50000,100000].find(n=>n*scale>=42)||100000;
-      if(!active&&!picked){
-        ctx.fillStyle='#274342';ctx.font='600 10px system-ui';
-        ctx.fillText(units>=1000?units/1000+' km':units+' m',14,h-22);ctx.fillRect(14,h-13,scale*units,2);
+      try{
+        paint();
+        if(ready){ready();ready=null;}
+      }catch(error){
+        console.warn('Could not draw the rail map',error);
+        failed();
       }
     });
+  }
+  function paint(){
+    const ratio=canvas.width/w;
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    const left=w/2-x*scale,top=h/2-y*scale;
+    ctx.fillStyle='#bedde3';ctx.fillRect(0,0,w,h);
+    ctx.save();
+    ctx.translate(left,top);
+    ctx.scale(scale,scale);
+    ctx.lineJoin=ctx.lineCap='round';
+    ctx.fillStyle='#f4f1e6';ctx.fill(terrain,'evenodd');
+    ctx.fillStyle='#dce7ce';ctx.fill(parks);
+    rivers.forEach((p,i)=>{
+      ctx.strokeStyle='#bedde3';ctx.lineWidth=[95,220,28,190][i];ctx.stroke(p);
+    });
+    const chosen=legs.length>0||!!active;
+    function stroke(path,color,width,alpha=1){
+      ctx.globalAlpha=alpha;ctx.lineWidth=width/scale;ctx.strokeStyle=color;
+      ctx.stroke(path);
+    }
+    for(const k of drawOrder){
+      const b=bounds[k];
+      if(b.east*scale+left< -5||b.west*scale+left>w+5||b.south*scale+top< -5||b.north*scale+top>h+5)continue;
+      const primary=['chuo','yamanote','keikyu','enoden','keiyo','shinkansen','haneda'].includes(k);
+      const width=primary?3.8:scale>.062?2.8:1.95;
+      if(!chosen&&primary)stroke(rails[k],'#fffff6',width+2.5);
+      stroke(rails[k],chosen?'#728580':lines[k].color,chosen?1.35:width,chosen?.28:primary?1:scale>.048?.72:.56);
+    }
+    const points=[];
+    if(active){
+      stroke(rails[active],'white',8);stroke(rails[active],lines[active].color,4.8);
+      points.push(...lines[active].stops);
+    }
+    const pins=[];
+    for(const {leg,segments} of journey){
+      const k=leg[0].key;
+      stroke(segments,'white',8.8);
+      if(k==='walk')ctx.setLineDash([3/scale,6/scale]);
+      stroke(segments,lines[k]?.color||'#30444a',5);
+      ctx.setLineDash([]);
+      pins.push(leg[0].from,leg.at(-1).to);
+      points.push(leg[0].from,...leg.map(e=>e.to));
+    }
+    ctx.globalAlpha=1;ctx.restore();
+    const occupied=[[0,0,Math.min(w-50,235),57],[w-65,0,w,60],[w-60,h-175,w,h],[w-165,h-20,w,h]];
+    if(active)occupied.push([0,h-62,w-56,h]);
+    if(picked)occupied.push([0,h-170,Math.min(335,w-50),h]);
+    const priority=[picked,station,...pins].filter(Boolean);
+    const served=new Set(points);
+    const list=priority.length||served.size?[...new Set([...priority,...order.filter(id=>served.has(id)),...order])]:order;
+    const labels=[];hits=[];
+    ctx.lineJoin='round';ctx.textBaseline='middle';
+    for(const id of list){
+      const [u,v]=screen(xy(id)), main=priority.includes(id), on=served.has(id);
+      if(u<0||v<0||u>w||v>h)continue;
+      if(chosen&&!on&&!main&&scale<.14)continue;
+      const major=ranks[id]>50;
+      const r=main?6.8:major?4.2:on?3.5:ranks[id]>1?3.1:2.4;
+      const big=main||major;
+      const font=(big?'750 ':'600 ')+(main?15:major?13:11.5)+'px system-ui, sans-serif';
+      const label=name(id);
+      let b;
+      if(big||on||scale>.07||ranks[id]>1&&scale>.02){
+        const key=font+id;
+        if(!widths.has(key)){ctx.font=font;widths.set(key,ctx.measureText(label).width);}
+        const width=widths.get(key);
+        for(const [left,top] of [[u+8,v-10],[u-8-width,v-10],[u-width/2,v-31],[u-width/2,v+11]]){
+          if(left<4||top<3||left+width>w-5||top>h-25)continue;
+          if(occupied.some(([x1,y1,x2,y2])=>left<x2&&top<y2&&left+width>x1&&top+20>y1))continue;
+          b=[left-5,top-2,left+width+5,top+21];occupied.push(b);
+          labels.push({label,font,left,top,main,major,on});break;
+        }
+      }
+      if(!main&&!b&&(scale<.021||!on&&scale<.047||hits.some(hit=>Math.hypot(u-hit.u,v-hit.v)<13)))continue;
+      hits.push({u,v,id,b});
+      ctx.fillStyle=main?'#ef672f':'#fffcf2';
+      ctx.strokeStyle=main?'white':major||on?'#183f40':'#687f79';
+      ctx.lineWidth=main?2.8:major||on?1.9:1.1;
+      ctx.beginPath();ctx.arc(u,v,r,0,2*Math.PI);ctx.fill();ctx.stroke();
+    }
+    for(const {label,font,left,top,main,major,on} of labels){
+      ctx.font=font;ctx.lineWidth=4;ctx.strokeStyle='#fbf9f0';
+      ctx.strokeText(label,left,top+10);
+      ctx.fillStyle=main?'#a03115':major||on?'#123e3d':'#415958';
+      ctx.fillText(label,left,top+10);
+    }
+    const units=[100,250,500,1000,2000,5000,10000,20000,50000,100000].find(n=>n*scale>=42)||100000;
+    if(!active&&!picked){
+      ctx.fillStyle='#274342';ctx.font='600 10px system-ui';
+      ctx.fillText(units>=1000?units/1000+' km':units+' m',14,h-22);ctx.fillRect(14,h-13,scale*units,2);
+    }
   }
   function fit(){
     const all=legs.length?legs.flatMap(group=>group.flatMap(e=>e.key==='walk'?[xy(e.from),xy(e.to)]:paths[e.key][e.index])):
@@ -470,8 +508,11 @@ function japanMap({lines,stations,land},name,select){
     draw();
   }
   function resize(){
-    w=canvas.clientWidth;h=canvas.clientHeight;
+    const nextWidth=canvas.clientWidth,nextHeight=canvas.clientHeight;
     const ratio=Math.min(window.devicePixelRatio||1,2);
+    if(!nextWidth||!nextHeight)return;
+    if(w===nextWidth&&h===nextHeight&&canvas.width===Math.round(w*ratio)&&canvas.height===Math.round(h*ratio))return;
+    w=nextWidth;h=nextHeight;
     canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);fit();
   }
   new ResizeObserver(resize).observe(canvas);
@@ -499,9 +540,14 @@ function japanMap({lines,stations,land},name,select){
   canvas.onpointerup=e=>{
     touches.delete(e.pointerId);if(dragged)return;
     const u=e.offsetX,v=e.offsetY;
-    const byLabel=hits.find(({b})=>b&&u>b[0]&&v>b[1]&&u<b[2]&&v<b[3]);
-    const point=hits.map(p=>[p.id,Math.hypot(p.u-u,p.v-v)]).sort((a,b)=>a[1]-b[1])[0];
-    select(byLabel?.id||(point?.[1]<16?point[0]:''));
+    const inside=b=>b&&u>b[0]&&v>b[1]&&u<b[2]&&v<b[3];
+    const byLabel=hits.find(p=>inside(p.b));
+    let nearest='',dist=16*16;
+    if(!byLabel)for(const p of hits){
+      const d=(p.u-u)**2+(p.v-v)**2;
+      if(d<dist){nearest=p.id;dist=d;}
+    }
+    select(byLabel?.id||nearest);
   };
   canvas.onpointercancel=e=>touches.delete(e.pointerId);
   canvas.onwheel=e=>{
@@ -518,6 +564,11 @@ function japanMap({lines,stations,land},name,select){
     }else return;
     e.preventDefault();
   };
+  let journey=[];
   resize();
-  return {fit,zoom,pick(id){picked=id;draw();},show(k,route,id){active=k;legs=route;station=id;fit();}};
+  return {fit,zoom,pick(id){picked=id;draw();},show(k,route,id){
+    active=k;legs=route;station=id;
+    journey=legs.map(leg=>({leg,segments:polyline(leg.map(e=>e.key==='walk'?[xy(e.from),xy(e.to)]:paths[e.key][e.index]))}));
+    fit();
+  }};
 }

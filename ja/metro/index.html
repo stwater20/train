@@ -13,7 +13,7 @@
 <link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v=2026122904">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"台北MRT路線図・運賃・所要時間","url":"https://train.sectools.tw/ja/metro/","description":"駅を押すだけで乗り方、運賃、所要時間、終電がわかる路線図です。台北MRT、環状線、ライトレール、桃園空港線を一枚に収録。どの区間も3Dで運転できます。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"台湾鉄道","url":"https://train.sectools.tw/ja/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"台湾鉄道","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"台北MRT路線図・運賃・所要時間","item":"https://train.sectools.tw/ja/metro/"}]}]}</script>
 <!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/metro/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/metro/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/metro/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/metro/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/ja/metro-labels.js?v=bca6c81255"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
-<script defer src="/js/ja/metro-network.js?v=2026122904"></script><script defer src="/js/metro-time.js?v=2026122904"></script><script defer src="/js/metro-map.js?v=2026122904"></script><link rel="stylesheet" href="/css/route-shelf.css?v=2026122904"><script defer src="/js/route-shelf.js?v=2026122904"></script><script defer src="/js/metro-guide.js?v=2026122904"></script><script defer src="/js/metro-atlas.js?v=2026122904"></script>
+<script defer src="/js/ja/metro-network.js?v=2026122904"></script><script defer src="/js/metro-time.js?v=2026122904"></script><script defer src="/js/metro-map.js?v=2026122904"></script><link rel="stylesheet" href="/css/route-shelf.css?v=2026122904"><script defer src="/js/route-shelf.js?v=2026122904"></script><script defer src="/js/metro-guide.js?v=2026122904"></script><link rel="stylesheet" href="/css/metro-atlas.css?v=2026123001"><script defer src="/js/metro-atlas.js?v=2026123001"></script>
 </head><body class="guide">
 <header><nav class="wrap"><a href="/ja/" class="brand"><img src="/icons/icon.svg" width="31" height="31" alt=""><span>鉄道運転シミュレーター</span></a>
 <a class="section-name" href="/ja/metro/">MRTガイド</a><!--LANG--><label class="rail-lang"><span aria-hidden="true">日本語</span><select aria-label="言語を選択"><option value="/metro/" lang="zh-Hant">繁體中文</option><option value="/en/metro/" lang="en">English</option><option value="/ja/metro/" lang="ja" selected>日本語</option></select></label><!--/LANG--><button class="theme-btn" id="themeBtn" type="button" aria-label="配色を切り替え" title="配色を切り替え"></button></nav></header>
@@ -28,6 +28,29 @@
       <div id="itinerary" aria-live="polite"></div></div>
       <div class="atlas" tabindex="0" role="group" aria-label="MRT路線図。矢印キーで移動、プラスとマイナスで拡大・縮小">
         <svg></svg>
+        <div class="atlas-load" hidden>
+          <div aria-hidden="true"><img src="/icons/rail-loader.svg" width="72" height="24" alt=""></div>
+          <span role="status"></span><button type="button" hidden></button>
+        </div>
+        <script>
+        // Keep this independent of the routing data, so a failed script can be retried.
+        (() => {
+          const panel=document.querySelector('.atlas-load'),label=panel.querySelector('span'),retry=panel.querySelector('button');
+          const words={
+            en:['Loading the metro map','The map is taking longer than usual.','Could not load the map.','Reload'],
+            ja:['路線図を読み込み中','読み込みに時間がかかっています','路線図を読み込めませんでした','再読み込み']
+          }[document.documentElement.lang]||['正在載入捷運路網圖','地圖載入時間較長，請稍候。','捷運路網圖載入失敗。','重新載入'];
+          label.textContent=words[0];panel.hidden=false;
+          retry.textContent=words[3];retry.onclick=()=>location.reload();
+          function warn(i){
+            if(panel.hidden)return;
+            label.textContent=words[i];retry.hidden=false;
+          }
+          const slow=setTimeout(()=>warn(1),8000);
+          // All data and the map are deferred scripts, ready before this event.
+          document.addEventListener('DOMContentLoaded',()=>{clearTimeout(slow);warn(2);},{once:true});
+        })();
+        </script>
         <div class="atlas-count" hidden><div role="group" aria-label="駅に表示する数字"><button type="button" data-count="fare">運賃</button><button type="button" data-count="time">時間</button></div><p></p></div>
         <div class="atlas-tools"><button type="button" data-zoom="in" aria-label="拡大" title="拡大"><svg aria-hidden="true" class="ico i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" data-zoom="out" aria-label="縮小" title="縮小"><svg aria-hidden="true" class="ico i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button type="button" data-zoom="all" aria-label="全体を表示" title="全体を表示"><svg aria-hidden="true" class="ico i-fit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" data-zoom="full" aria-label="全画面" title="全画面" aria-pressed="false"><svg aria-hidden="true" class="ico i-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>
         <p class="atlas-tip" aria-hidden="true"></p></div>

@@ -4,7 +4,9 @@
 'use strict';
 (()=>{
   const page=document.querySelector('#map'), frame=page?.querySelector('.atlas');
-  if(!frame||typeof METRO_MAP!=='object') return;
+  if(!frame||typeof METRO_MAP!=='object'||!window.metroView||typeof METRO!=='object') return;
+  const loader=frame.querySelector('.atlas-load');
+  loader.querySelector('span').textContent=say('正在標示車站與票價','Placing stations and fares','駅名と運賃を表示中');
   const NS='http://www.w3.org/2000/svg', {stops,paths,tags}=METRO_MAP;
   const svg=frame.querySelector('svg'), desk=page.querySelector('.desk'), row=page.querySelector('.line-row'), sheet=page.querySelector('#itinerary');
   const latin=guideLanguage.lang==='en', size=latin?14:17, lead=latin?15:19;
@@ -139,7 +141,7 @@
 
   // ---- 每站的數字：和面板裡查到的一樣，沒有官方資料的站不標 ----
   const countBox=frame.querySelector('.atlas-count'), countNote=countBox.querySelector('p');
-  let wish='fare', values=new Map(), from=null, far=null, routes=new Map(), late=new Set(), hours='';
+  let wish='fare', values=new Map(), from=null, far=false, routes=new Map(), late=new Set(), hours='';
   try{ if(localStorage.getItem('metroCount')==='time') wish='time'; }catch{}
   const has=kind=>[...values.values()].some(v=>v[kind]!=null);
   const mode=()=>has(wish)?wish:wish==='fare'&&has('time')?'time':wish==='time'&&has('fare')?'fare':null;
@@ -187,7 +189,7 @@
       node.link.setAttribute('aria-label',[node.place.name,node.place.codes.map(c=>c.code).join(' '),here?pinText.textContent:value==null?'':kind==='fare'?say(value+' 元','NT$'+value,value+'元'):minuteText(value),late.has(node.place.name)&&say('末班車已過','last train has gone','終電は終了')].filter(Boolean).join(' '));
     }
     if(from) pin.setAttribute('data-at',stops[from.id].slice(0,2));
-    for(const b of countBox.querySelectorAll('button')){
+    for(const b of countBox.querySelectorAll('[data-count]')){
       b.setAttribute('aria-pressed',b.dataset.count===kind);
       b.disabled=!has(b.dataset.count);
     }
@@ -198,7 +200,7 @@
     pinned();
   }
   countBox.onclick=e=>{
-    const button=e.target.closest('button');
+    const button=e.target.closest('[data-count]');
     if(!button||button.disabled) return;
     wish=button.dataset.count;
     try{ localStorage.setItem('metroCount',wish); }catch{}
@@ -228,13 +230,21 @@
     const [x,y]=stops[from.id], need=12/12.5/view.k;
     pin.setAttribute('transform',`translate(${x} ${y}) scale(${(view.k<.62?need:Math.min(1.12,Math.max(1,need))).toFixed(3)})`);
   }
+  let queued=0,lastScale=0;
+  function deferPaint(){
+    if(!queued)queued=requestAnimationFrame(()=>{queued=0;paint();});
+  }
   function paint(){
+    if(queued){cancelAnimationFrame(queued);queued=0;}
     const {width,height}=box();
     if(!width) return;
     view.k=Math.min(2.6,Math.max(least(),view.k));
     // 不讓地圖整張拖出畫面
     view.x=Math.min(right,Math.max(left,view.x)); view.y=Math.min(floor,Math.max(roof,view.y));
-    svg.setAttribute('viewBox',[view.x-width/2/view.k,view.y-height/2/view.k,width/view.k,height/view.k].map(n=>n.toFixed(1)).join(' '));
+    const bounds=[view.x-width/2/view.k,view.y-height/2/view.k,width/view.k,height/view.k].map(n=>n.toFixed(1)).join(' ');
+    if(svg.getAttribute('viewBox')!==bounds)svg.setAttribute('viewBox',bounds);
+    if(lastScale===view.k)return;
+    lastScale=view.k;
     // 縮得太小時數字改回圓點，只留轉乘站或起訖站的名字，並放大到看得清楚
     svg.classList.toggle('far',view.k<.62);
     svg.classList.toggle('tiny',view.k<.34);
@@ -294,10 +304,9 @@
     const r=box(), px=(cx??r.left+r.width/2)-r.left-r.width/2, py=(cy??r.top+r.height/2)-r.top-r.height/2, before=view.k;
     cancelAnimationFrame(still);
     settle=null;
-    view.k*=factor;
-    paint();
+    view.k=Math.min(2.6,Math.max(least(),view.k*factor));
     view.x+=px/before-px/view.k; view.y+=py/before-py/view.k;
-    paint();
+    deferPaint();
   }
 
   // ---- 拖曳：滑鼠直接拖；手機單指上下滑留給頁面，左右拖或兩指才動地圖，全螢幕時不限 ----
@@ -334,13 +343,14 @@
     settle=null;
     const now=middle();
     view.x-=(now.x-last.x)/view.k; view.y-=(now.y-last.y)/view.k;
-    if(now.d&&last.d) zoom(now.d/last.d,now.x,now.y); else paint();
+    if(now.d&&last.d) zoom(now.d/last.d,now.x,now.y); else deferPaint();
     last=now;
   });
   for(const type of ['pointerup','pointercancel']) addEventListener(type,e=>{
     if(!touches.delete(e.pointerId)) return;
     if(type==='pointercancel'&&e.pointerType==='touch'&&!moved) hint(say('用兩指移動地圖','Use two fingers to move the map','2本指で地図を動かせます'));
-    if(touches.size) last=middle(); else svg.classList.remove('drag');
+    if(touches.size) last=middle();
+    else{svg.classList.remove('drag');if(queued)paint();}
   });
   // 手指常常點在圓點旁邊，取最近的一站
   svg.addEventListener('click',e=>{
@@ -487,9 +497,14 @@
       }
     };
     // 走到 e（0 到 1）：線亮到這裡，經過的站也亮
-    const light=({path,rim,stops,size},e)=>{
+    const light=(stroke,e)=>{
+      if(stroke.done)return;
+      const {path,rim,stops,size}=stroke;
       for(const p of [rim,path]) if(p){ p.style.visibility=''; if(rim) p.style.strokeDasharray=e<1?size*e+' '+size*2:''; }
-      for(const {link,at} of stops) if(at<=e+.001) link.classList.remove('ahead');
+      stroke.next??=0;
+      while(stroke.next<stops.length&&stops[stroke.next].at<=e+.001)
+        stops[stroke.next++].link.classList.remove('ahead');
+      stroke.done=e>=1;
     };
     const tick=now=>{
       let left=now-start, i=0;
@@ -500,7 +515,10 @@
       runner.style.setProperty('--route',stroke.leg.key?METRO.lines[stroke.leg.key].color:'var(--muted)');
       // 停著轉乘時光暈放大一下，看得出在這裡換車
       runner.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(Math.max(1,.75/view.k)*(go?1:1+.5*Math.sin(Math.PI*t))).toFixed(3)})`);
-      if(minutes) total.dataset.now=Math.min(minutes,Math.round((from+(to-from)*(go?e:t))/60));
+      if(minutes){
+        const minute=String(Math.min(minutes,Math.round((from+(to-from)*(go?e:t))/60)));
+        if(total.dataset.now!==minute)total.dataset.now=minute;
+      }
       running=requestAnimationFrame(tick);
     };
     tick(start);
@@ -538,5 +556,9 @@
   countBox.hidden=false;
   page.style.setProperty('--row',row.offsetHeight+'px');
   show(true);
-  new ResizeObserver(()=>{ page.style.setProperty('--row',row.offsetHeight+'px'); settle?.(true); paint(); }).observe(frame);
+  new ResizeObserver(()=>{
+    page.style.setProperty('--row',row.offsetHeight+'px');
+    if(settle)settle(true);else paint();
+  }).observe(frame);
+  loader.hidden=true;
 })();

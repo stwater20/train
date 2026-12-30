@@ -224,8 +224,7 @@
     return {path:error ? path : next,error};
   }
 
-  function sample(level,path,time) {
-    const result = plan(level,path);
+  function sample(level,path,time,result=plan(level,path)) {
     const {steps,finished,duration} = result;
     const t = Math.min(level.limit,Math.max(0,+time||0));
     const tick = Math.round(t*100000) / 1000;

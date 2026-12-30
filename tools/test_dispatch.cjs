@@ -77,9 +77,16 @@ const base=process.argv[2]||'http://127.0.0.1:8119';
 
   const phone=await browser.newPage({hasTouch:true,viewport:{width:320,height:568},reducedMotion:'reduce'});
   phone.on('pageerror',e=>errors.push(e.message));
+  await phone.route('**/dispatch/dispatch.js*',r=>r.abort(),{times:1});
+  await phone.goto(base+'/dispatch/');
+  await phone.waitForSelector('#mapRetry');
+  assert.equal(await phone.textContent('#mapStatus'),'調度地圖載入失敗。');
+  await phone.tap('#mapRetry');
+  await phone.waitForSelector('#loading',{state:'hidden'});
   for(const [prefix,tip] of [['','點 1 切到 CD'],['en/','Tap 1 for CD'],['ja/','1 を押して CD へ']]){
     await phone.goto(base+'/'+prefix+'dispatch/');
     await phone.waitForFunction(()=>document.getElementById('loading')?.hidden);
+    assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&$('play').getBoundingClientRect().bottom<=innerHeight));
     await phone.selectOption('#track','local');
     const original=await phone.evaluate(()=>orders.slice());
     await phone.tap('#points button:nth-child(2)');

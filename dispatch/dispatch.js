@@ -139,7 +139,7 @@ function reset(replay=false){
   $('bpm').textContent=tempo();
   $('cue').textContent='';$('tip').textContent=local('把列車送到同字母的車站。踩準節拍切換可加分，錯站三次結束。','Match trains to station letters. Switch on the beat for a bonus. Three misses end the shift.','同じ文字の駅へ誘導。拍に合わせて切り替えると加点。誤着3回で終了。');
   document.querySelectorAll('.choices button').forEach((b,i)=>b.setAttribute('aria-pressed',i===stage));
-  interlocks();sync();guideRoute();paint();
+  interlocks();sync();guideRoute();paint();wake();
 }
 function sync(){
   $('arrived').textContent=good+' / '+orders.length;
@@ -168,7 +168,7 @@ function start(){
   $('tip').textContent=matchMedia('(pointer: coarse)').matches
     ?local('點地圖或下方數字切換道岔。暫停發車後，在途列車會繼續行駛。','Tap a switch on the map or below it. Hold only stops new departures.','地図か下の数字をタップ。発車を保留しても走行中の列車は進みます。')
     :'按 1、2、3 切換道岔，空白鍵暫停發車，P 暫停遊戲。';
-  advance(0);paint();
+  advance(0);paint();wake();
 }
 function tell(text,duration=1.6){
   $('cue').textContent=text;noticeEnd=beat+duration;
@@ -204,7 +204,7 @@ function advance(delta){
   if(mode!=='run')return;
   beat+=delta;
   const c=config();
-  if(beat>=noticeEnd)$('cue').textContent='';
+  if(beat>=noticeEnd)updateText('cue','');
   if(!hold&&sent<orders.length&&beat>=depart){
     trains.push({at:depart,dest:orders[sent++],fork:null,to:null});
     depart+=c.gap;sync();burst(0,'#b1f9ff');
@@ -261,6 +261,7 @@ $('modal').onclose=()=>{
   if(mode==='end'||$('modal').returnValue==='retry'){start();return}
   mode=pausedFrom;
   if(mode==='run'){soundtrack.resume();sound.start(beat);last=performance.now()}
+  wake();
 };
 $('hold').onclick=()=>{
   if(mode!=='run')return;
@@ -274,7 +275,7 @@ $('sound').onclick=()=>{
   $('sound').textContent=muted?'音樂 關':'音樂 開';$('sound').setAttribute('aria-pressed',!muted);
 };
 document.querySelectorAll('.choices button').forEach((b,i)=>b.onclick=()=>{stage=i;reset()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else wake()});
 document.addEventListener('keydown',e=>{
   if(e.target.matches?.('select,input,textarea')||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
   if($('modal').open){
@@ -297,8 +298,21 @@ function city(x){
   const scale=Math.max(.62,W/1160);
   x.fillStyle='#071829';x.fillRect(0,0,W,H);
   x.save();x.translate(W*.35,H*.44);x.rotate(-.29);x.scale(scale,scale);
+  // Cull in screen space but consume exactly the same random stream. Resizing
+  // or rotating the phone must not change any building, window or reflection.
+  const cos=Math.cos(.29)*scale,sin=Math.sin(.29)*scale;
   for(let i=-24;i<26;i++)for(let j=-26;j<24;j++){
     const u=i*76,v=j*58;
+    const px=W*.35+cos*u+sin*v,py=H*.44-sin*u+cos*v;
+    if(px>W+4*scale||py>H+25*scale||px< -92*scale||py< -60*scale){
+      random();
+      for(let k=0;k<6;k++){
+        if(random()<.17)continue;
+        random();random();random();
+        for(let n=0;n<4;n++)if(random()<.27)random();
+      }
+      continue;
+    }
     x.fillStyle='#162d40';x.fillRect(u,v,74,56);
     x.fillStyle=random()<.12?'#103333':'#0e2031';x.fillRect(u+3,v+3,68,50);
     for(let k=0;k<6;k++){
@@ -381,7 +395,9 @@ function track(a,b){
   return {line,point};
 }
 function layout(){
-  W=map.clientWidth;H=map.clientHeight;D=Math.min(2,devicePixelRatio||1);
+  const width=map.clientWidth,height=map.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(!width||!height||width===W&&height===H&&D===dpr)return;
+  W=width;H=height;D=dpr;
   back.width=map.width=Math.round(W*D);back.height=map.height=Math.round(H*D);
   ctx.setTransform(D,0,0,D,0,0);
   const x=back.getContext('2d');x.scale(D,D);city(x);
@@ -410,7 +426,8 @@ function layout(){
     x.fillStyle='#324b5e';x.fillRect(u-17,v+i*8-3,35,6);x.fillStyle='#83b9c4';x.fillRect(u-17,v+i*8-3,35,1);
   }
   paint();
-  $('loading').hidden=true;
+  $('loading').hidden=true;$('setup').inert=false;
+  wake();
 }
 function dot(x,y,r,color){
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
@@ -501,18 +518,32 @@ function paint(){
     if(b.style.height!==height)b.style.height=height;
   });
 }
+// Keep the running clock on every frame. A preview has no input timing
+// requirements, and paused, hidden and reduced-motion menus can sleep.
+let pending=0,inView=true;
+function wake(){
+  if(pending||!paths||document.hidden)return;
+  if(mode==='run'||mode==='intro'&&!reduce.matches&&inView)
+    pending=requestAnimationFrame(frame);
+}
 function frame(now){
-  const elapsed=clamp((now-last)/1000,0,.25);last=now;
+  pending=0;
+  if(document.hidden)return;
   if(mode==='run'){
+    const elapsed=clamp((now-last)/1000,0,.25);last=now;
     const sec=60/tempo();
     if(soundtrack.selected())advance(soundtrack.seconds()/sec);
     else {advance(elapsed/sec);sound.tick(beat,sec,stage)}
-    paint();
-  }else if(mode==='intro'&&!reduce.matches){
-    beat+=elapsed*tempo()/60;
-    if(beat>=noticeEnd)$('cue').textContent='';
+    if(inView)paint();
+  }else if(mode==='intro'&&!reduce.matches&&inView&&now-last>=32){
+    beat+=clamp((now-last)/1000,0,.25)*tempo()/60;last=now;
     paint();
   }
-  requestAnimationFrame(frame);
+  wake();
 }
-reset();new ResizeObserver(layout).observe(map);requestAnimationFrame(frame);
+reduce.addEventListener('change',()=>{paint();wake()});
+if(window.IntersectionObserver)new IntersectionObserver(([entry])=>{
+  inView=entry.isIntersecting;wake();
+}).observe(map);
+$('mapStatus').textContent=local('正在繪製港都線與道岔','Drawing tracks and switches','港都線と分岐を描画中');
+reset();new ResizeObserver(layout).observe(map);

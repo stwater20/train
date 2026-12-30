@@ -23,9 +23,23 @@ if(shots)mkdirSync(shots,{recursive:true});
       const snap=async type=>{if(shots)await page.screenshot({path:join(shots,type+'-'+width+'.jpg'),quality:94});};
       const ready=async()=>{
         await el('#scene.ready').waitFor();
+        assert.equal(await el('#scene').getAttribute('aria-busy'),'false');
+        assert.equal(await el('#building').isVisible(),false);
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       };
-      await open();await ready();
+      if(width===390){
+        let release;
+        const gate=new Promise(resolve=>release=resolve);
+        await page.route('**/js/model-shelf.js*',async r=>{await gate;await r.continue();},{times:1});
+        const loading=open();
+        try{
+          await el('#building').waitFor();
+          assert.equal(await el('#scene').getAttribute('aria-busy'),'true');
+          await page.waitForFunction(()=>getComputedStyle(document.querySelector('#building')).opacity==='1');
+          await snap('loading');
+        } finally {release();await loading;}
+      }else await open();
+      await ready();
       await snap('studio');
       await el('#cab').click();await snap('front');
       assert.equal(await el('#cab').getAttribute('aria-pressed'),'true');
@@ -70,6 +84,7 @@ if(shots)mkdirSync(shots,{recursive:true});
         await page.goto(origin+'/trains/models/?train=n700s');
         await el('#scene.still').waitFor();
         assert.equal(await el('#hint').innerText(),'靜態模型預覽');
+        assert(await el('#retryModel').isVisible());
         await el('#next').click();await ready();
         assert.equal(await el('#hint').innerText(),'拖曳旋轉模型');
         assert(await el('#display').evaluate(c=>c.width>200&&c.height>100));

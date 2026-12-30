@@ -7,6 +7,7 @@ from japan_data import STATIONS, LINES, DRIVES, TRIPS, WALKS, GUIDED
 from metro import brand
 
 REV='2026122904'
+MAP_REV='2026123001'
 MLIT='https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html'
 INDEX='/japan/'
 def sid(name):
@@ -168,10 +169,10 @@ def page(site,lang,a,b):
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#f9f8f2">
 <script type="application/ld+json">{compact(graph)}</script>
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="/css/locale.css?v={REV}"><link rel="stylesheet" href="/css/japan.css?v={REV}">
+<link rel="stylesheet" href="/css/locale.css?v={REV}"><link rel="stylesheet" href="/css/japan.css?v={MAP_REV}">
 <script defer src="/js/locale.js?v={REV}"></script><script defer src="/js/rail-share.js?v={REV}"></script>
 <link rel="stylesheet" href="/css/route-shelf.css?v={REV}">
-<script defer src="/js/route-shelf.js?v={REV}"></script><script defer src="/js/japan.js?v={REV}"></script>
+<script defer src="/js/route-shelf.js?v={REV}"></script><script defer src="/js/japan.js?v={MAP_REV}"></script>
 </head>
 <body style="--accent:{color}" data-focus="{sid(focus) if focus else ''}" data-line="{line}" data-from="{sid(start) if start else ''}" data-to="{sid(end) if end else ''}">
 <header><a class="logo" href="{local(lang,'/')}" aria-label="{tr('首頁','Home','ホーム')}"><img width="36" height="36" src="/icons/icon.svg" alt=""></a>
@@ -194,7 +195,9 @@ def page(site,lang,a,b):
 </form></section>
 <section class="carto" aria-label="{maplabel}">
 <canvas id="map" aria-label="{maplabel}" tabindex="0"></canvas>
-<div id="load" role="status">{tr('繪製路網中','Drawing the map','地図を描画中')}</div>
+<div id="load"><div class="arriving"><img src="/icons/rail-loader.svg" width="72" height="24" alt=""></div>
+<span role="status">{tr('正在載入日本鐵道路網','Loading the Japan rail map','日本の路線図を読み込み中')}</span>
+<a href="">{tr('重新載入','Reload','再読み込み')}</a></div>
 <div class="map-select"><select id="filter" aria-label="{legend}"><option value="">{tr("全部路線","All lines","すべての路線")}</option>{''.join(f'<option value="{k}">{name(k)}</option>' for k in LINES)}</select></div>
 <button id="expand" aria-label="{large}" title="{large}"><svg width="21" height="21" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9V3H9M13 3H19V9M19 13V19H13M9 19H3V13"/></svg></button>
 <div class="zoom"><button id="plus" aria-label="{tr('放大','Zoom in','拡大')}">+</button><button id="minus" aria-label="{tr('縮小','Zoom out','縮小')}">−</button><button id="fit">{tr('重設','Fit','全体')}</button></div>

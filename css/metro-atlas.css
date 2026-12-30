@@ -1,0 +1,11 @@
+/* Extra styles used only on the interactive atlas. Keep all type as live SVG. */
+.guide .atlas-load:not([hidden]){position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--ink);background:var(--land);font-weight:700;gap:12px;text-align:center;padding:8px;animation:atlas-fade .12s .12s backwards}
+.guide .atlas-load:not([hidden])~.atlas-tools{visibility:hidden}
+.atlas-load div{width:132px;border-bottom:2px solid var(--muted);padding-bottom:1px}
+.atlas-load img{display:block;margin-inline:auto;animation:atlas-approach 1.6s ease-in-out infinite alternate}
+.atlas-load:has(button:not([hidden])) img{animation:none}
+.atlas-load button{background:var(--ink);color:var(--paper);font-size:15px;padding:8px 16px;min-height:42px;border-radius:10px}
+@keyframes atlas-fade{from{opacity:0}}
+@keyframes atlas-approach{from{transform:translateX(-26px)}to{transform:translateX(26px)}}
+@media(prefers-reduced-motion:reduce){.atlas-load img{animation:none}}
+@media(min-width:861px){.guide .atlas-load:not([hidden]){padding-left:385px;padding-bottom:80px}}

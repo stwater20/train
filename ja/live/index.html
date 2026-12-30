@@ -23,13 +23,13 @@
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/css/live-film.css?v=2026122919">
+<link rel="stylesheet" href="/css/live-film.css?v=2026123003">
 <link rel="stylesheet" href="/css/live-traffic.css?v=2026122801">
-<link rel="stylesheet" href="/css/live-shell.css?v=2026122919">
+<link rel="stylesheet" href="/css/live-shell.css?v=2026123003">
 <script defer src="/js/rail-data.js?v=2026122801"></script>
 <script defer src="/js/live-music.js?v=2026122605"></script>
-<script defer src="/js/live-film.js?v=2026122919"></script>
-<script defer src="/js/live-opening.js?v=2026122919"></script>
+<script defer src="/js/live-film.js?v=2026123003"></script>
+<script defer src="/js/live-opening.js?v=2026123003"></script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/js/live-photos.js?v=2026122801"></script>
 <script type="application/json" id="busAreas">{"Twin": "雙北市", "Taipei": "台北市", "NewTaipei": "新北市", "Keelung": "基隆市", "Taoyuan": "桃園市", "Hsinchu": "新竹市", "HsinchuCounty": "新竹縣", "MiaoliCounty": "苗栗縣", "Taichung": "台中市", "ChanghuaCounty": "彰化縣", "NantouCounty": "南投縣", "YunlinCounty": "雲林縣", "Chiayi": "嘉義市", "ChiayiCounty": "嘉義縣", "Tainan": "台南市", "Kaohsiung": "高雄市", "PingtungCounty": "屏東縣", "YilanCounty": "宜蘭縣", "HualienCounty": "花蓮縣", "TaitungCounty": "台東縣", "PenghuCounty": "澎湖縣", "KinmenCounty": "金門縣", "LienchiangCounty": "連江縣", "InterCity": "公路客運（全台）"}</script>
@@ -38,14 +38,14 @@
 <link rel="stylesheet" href="/css/live-weather.css?v=2026122801">
 <link rel="stylesheet" href="/css/live-timeline.css?v=2026122801">
 <link rel="stylesheet" href="/css/live-reminder.css?v=2026122801">
-<link rel="stylesheet" href="/css/live-health.css?v=2026122919">
-<link rel="stylesheet" href="/css/live-follow.css?v=2026122919">
+<link rel="stylesheet" href="/css/live-health.css?v=2026123003">
+<link rel="stylesheet" href="/css/live-follow.css?v=2026123003">
 <link rel="stylesheet" href="/css/live-trends.css?v=2026122801">
 <script defer src="/js/live-weather.js?v=2026122801"></script>
 <script defer src="/js/live-timeline.js?v=2026122801"></script>
 <script defer src="/js/live-reminder.js?v=2026122801"></script>
 <script defer src="/js/live-trends.js?v=2026122801"></script>
-<script defer src="/js/live.js?v=2026122919"></script>
+<script defer src="/js/live.js?v=2026123003"></script>
 </head><body class="live">
 <dialog id="railOpening" aria-labelledby="openingName">
     <canvas class="sky" aria-hidden="true"></canvas>
@@ -97,6 +97,13 @@
 <script>
 /* First in the body, before the search form or map can paint. */
 (() => {
+  // Share this static file with the opening and the map, including direct links.
+  // It can download while the browser waits for the deferred map engine.
+  window.liveNetwork = fetch('/live/net.json?v=' + document.documentElement.dataset.net).then(r => {
+    if (!r.ok) throw Error('network ' + r.status);
+    return r.json();
+  });
+  window.liveNetwork.catch(() => {});
   const scene = document.getElementById('railOpening');
   const key = 'live-opening-seen', query = new URLSearchParams(location.search);
   const manual = query.get('intro') === '1';
@@ -119,11 +126,6 @@
     const timer = setTimeout(() => scene.close(), 6200);
     for (const event of ['keydown','pointerdown','close']) scene.addEventListener(event, () => clearTimeout(timer), {once:true});
   }
-  window.liveNetwork = fetch('/live/net.json?v=' + document.documentElement.dataset.net).then(r => {
-    if (!r.ok) throw Error('network ' + r.status);
-    return r.json();
-  });
-  window.liveNetwork.catch(() => {});
 })();
 </script>
 
@@ -154,7 +156,60 @@
   <div id="map" aria-label="台湾の路線と列車位置"></div>
   <canvas id="trains" aria-hidden="true"></canvas>
   <div id="mapActions" data-skip="1001,5170,5998,5999,7140" role="group" aria-label="地図の操作"><button type="button" id="replayOpening" hidden aria-haspopup="dialog" title="オープニングを再生" aria-label="オープニングを再生"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7"/><path d="M10 8.4v7.2l5.8-3.6Z" stroke-width="1" fill="currentColor"/></svg><span>冒頭映像</span></button></div>
-  <div id="loading" class="loading" role="status">路線を読み込み中…</div>
+  <div id="loading" class="loading" role="status" aria-atomic="true" data-original>
+    <div class="map-ticket">
+      <div class="map-stage">
+        <img src="/icons/rail-loader.svg" width="72" height="36" alt="">
+        <strong data-original>路線を読み込み中…</strong>
+      </div>
+      <div class="map-line" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p hidden data-original></p><button type="button" hidden data-original></button>
+    </div>
+  </div>
+  <script>
+  // Run before deferred scripts. The slow-connection control must still work if a CDN stalls.
+  (() => {
+    const lang = document.documentElement.lang;
+    const text = (zh,en,ja) => lang === 'en' ? en : lang === 'ja' ? ja : zh;
+    const box = document.getElementById('loading'), title = box.querySelector('strong');
+    const message = box.querySelector('p'), button = box.querySelector('button');
+    const reload = () => {
+      button.textContent = text('重新載入','Reload','再読み込み');
+      button.onclick = () => location.reload();
+      button.hidden = message.hidden = false;
+    };
+    function step(n, label) {
+      if (box.hidden || box.classList.contains('trouble')) return;
+      box.dataset.step = n;
+      title.textContent = label;
+    }
+    step(1, text('正在載入地圖','Loading map','地図を読み込み中'));
+    const timer = setTimeout(() => {
+      message.textContent = text('載入時間較長，可以繼續等候或重新載入。','This is taking longer than usual. You can wait or reload.','読み込みに時間がかかっています。そのまま待つか、再読み込みしてください。');
+      reload();
+    }, 12000);
+    function fail(reason) {
+      if (box.hidden) return;
+      clearTimeout(timer);
+      box.classList.add('trouble');
+      title.textContent = text('無法開啟地圖','Map unavailable','地図を開けません');
+      message.textContent = reason;
+      reload();
+    }
+    function missing(event) {
+      if (/\/(live|rail-data)\.js(?:\?|$)/.test(event.target.src || '')) {
+        fail(text('地圖程式下載失敗，請檢查網路連線。','Could not download the map app. Check your connection.','地図のプログラムを取得できません。通信状況をご確認ください。'));
+      }
+    }
+    document.addEventListener('error', missing, true);
+    window.liveMapLoad = {step, fail, done() {
+      clearTimeout(timer);
+      document.removeEventListener('error', missing, true);
+      box.hidden = true;
+    }};
+  })();
+  </script>
+
   <button id="mapRestore" hidden type="button" data-original></button>
   <p id="alerts" class="alerts" role="status" hidden></p>
   <p id="note" class="note" hidden></p>

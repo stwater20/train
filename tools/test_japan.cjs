@@ -36,13 +36,23 @@ for(const id of Object.keys(network.stations)){
       await p.waitForSelector('#load[hidden]',{state:'attached'});
       await p.waitForTimeout(250);
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      assert(await p.evaluate(()=>{
+        const box=id=>document.getElementById(id).getBoundingClientRect();
+        return box('filter').right<box('expand').left;
+      }),'Line picker overlaps fullscreen control');
     };
     const snap=async key=>{if(process.argv[3])await p.screenshot({path:process.argv[3]+'jp-'+key+'.jpg',quality:90});};
     const enter=async (field,value)=>{
       await p.fill('#'+field,value);
       await p.locator('#'+field+'-list [data-id]').first().tap();
     };
-    await go('/japan/');
+    await p.route('**/japan/network.json*',r=>r.fulfill({status:503,body:''}),{times:1});
+    await p.goto(base+'/japan/');
+    await p.waitForSelector('#load.failed a:visible');
+    assert(await p.evaluate(()=>document.getElementById('planner').inert));
+    await p.tap('#load a');
+    await p.waitForSelector('#load[hidden]',{state:'attached'});
+    assert.equal(await p.evaluate(()=>document.getElementById('planner').inert),false);
     await snap('atlas');
     await enter('from','JY01');
     await enter('to','江之島');
@@ -108,6 +118,7 @@ for(const id of Object.keys(network.stations)){
     assert.doesNotMatch(await p.innerText('.trip-summary'),/0 駅/);
     await p.setViewportSize({width:320,height:690});
     await go('/en/japan/station/haneda-airport-t1-t2/');
+    assert(await p.isVisible('#pin'));
     assert(!errors.length);
     console.log('Atlas, mobile controls, station lookup, walking, loop, transfers, language and share OK');
   }finally{await browser.close();}

@@ -1,0 +1,53 @@
+  <div id="loading" class="loading" role="status" aria-atomic="true" data-original>
+    <div class="map-ticket">
+      <div class="map-stage">
+        <img src="/icons/rail-loader.svg" width="72" height="36" alt="">
+        <strong data-original>正在鋪設全台軌道…</strong>
+      </div>
+      <div class="map-line" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p hidden data-original></p><button type="button" hidden data-original></button>
+    </div>
+  </div>
+  <script>
+  // Run before deferred scripts. The slow-connection control must still work if a CDN stalls.
+  (() => {
+    const lang = document.documentElement.lang;
+    const text = (zh,en,ja) => lang === 'en' ? en : lang === 'ja' ? ja : zh;
+    const box = document.getElementById('loading'), title = box.querySelector('strong');
+    const message = box.querySelector('p'), button = box.querySelector('button');
+    const reload = () => {
+      button.textContent = text('重新載入','Reload','再読み込み');
+      button.onclick = () => location.reload();
+      button.hidden = message.hidden = false;
+    };
+    function step(n, label) {
+      if (box.hidden || box.classList.contains('trouble')) return;
+      box.dataset.step = n;
+      title.textContent = label;
+    }
+    step(1, text('正在載入地圖','Loading map','地図を読み込み中'));
+    const timer = setTimeout(() => {
+      message.textContent = text('載入時間較長，可以繼續等候或重新載入。','This is taking longer than usual. You can wait or reload.','読み込みに時間がかかっています。そのまま待つか、再読み込みしてください。');
+      reload();
+    }, 12000);
+    function fail(reason) {
+      if (box.hidden) return;
+      clearTimeout(timer);
+      box.classList.add('trouble');
+      title.textContent = text('無法開啟地圖','Map unavailable','地図を開けません');
+      message.textContent = reason;
+      reload();
+    }
+    function missing(event) {
+      if (/\/(live|rail-data)\.js(?:\?|$)/.test(event.target.src || '')) {
+        fail(text('地圖程式下載失敗，請檢查網路連線。','Could not download the map app. Check your connection.','地図のプログラムを取得できません。通信状況をご確認ください。'));
+      }
+    }
+    document.addEventListener('error', missing, true);
+    window.liveMapLoad = {step, fail, done() {
+      clearTimeout(timer);
+      document.removeEventListener('error', missing, true);
+      box.hidden = true;
+    }};
+  })();
+  </script>

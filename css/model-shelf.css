@@ -29,6 +29,15 @@ h1{font-size:22px;font-weight:810;letter-spacing:.02em;line-height:1.1}
 #scene.still #display{display:none}
 #scene:not(.ready) :is(.btns,#hint){visibility:hidden}
 #scene.still #hint{visibility:visible}
+#scene:not(.ready) #display{visibility:hidden}
+#scene:not(.still) #retryModel,#scene.still .btns{display:none}
+#retryModel,#building{background:#fffdf1ea;border:1px solid #173c3829;padding:0 10px;font-weight:700;font-size:13px;color:#173a38;pointer-events:auto}
+#building{display:none;gap:8px;align-items:center;position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:8px;padding-block:6px}
+#scene[aria-busy=true] #building{display:flex;animation:assembly .13s .18s backwards}
+#building:before{content:"";width:10px;height:10px;border:2px solid #aac6b6;border-top-color:#185d54;border-radius:50%;animation:wheel .8s linear infinite}
+@keyframes wheel{to{transform:rotate(360deg)}}
+@keyframes assembly{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){#building:before{animation:none}}
 .strip,.bottom{justify-content:space-between;position:absolute;inset:18px 20px auto;gap:12px;pointer-events:none}
 .bottom{inset:auto 20px 18px}
 #serial{font:bold 13px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em;border-bottom:2px solid currentColor;padding:4px 0}

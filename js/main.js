@@ -2,8 +2,10 @@
 'use strict';
 
 /* ---------- loop ---------- */
-let last=performance.now(), accum=0;
+let last=performance.now(), accum=0, lastStill=0;
 function frame(now){
+  // Don't animate the hidden poster while geometry, signs and shaders load.
+  if(loadingCab||document.hidden){last=now;requestAnimationFrame(frame);return;}
   const dt=Math.min(0.1,(now-last)/1000); last=now;
   // 大廳只更新可見的路線插畫。發車後釋放海報畫布，交給 3D 駕駛台。
   if(S.phase==='title' && !OG_MODE){
@@ -19,6 +21,10 @@ function frame(now){
     return;
   }
   if(routeScene){ routeScene.dispose(); routeScene=null; }
+  if((S.paused||S.phase==='end')&&!S.film&&!S.replay&&now-lastStill<120){
+    requestAnimationFrame(frame);return;
+  }
+  lastStill=now;
   if(S.replay){runBook.tick(dt);audioTick(dt);render(dt);requestAnimationFrame(frame);return;}
   if(S.phase==='run' && !S.paused && !S.coachHold){ accum+=dt*(S.tour&&typeof tourSpeed!=='undefined'?tourSpeed:1); while(accum>=1/60){ if(S.tour) tourDrive(); step(1/60); accum-=1/60; if(S.phase!=='run') break; } }
   else accum=0;
@@ -122,6 +128,7 @@ function boot(data){
 function loadEngine(){
   return new Promise(resolve=>{
     const script=document.createElement('script');
+    script.fetchPriority='low';
     script.src=document.getElementById('engineSrc').href;
     script.onload=script.onerror=()=>resolve();
     document.head.appendChild(script);
@@ -133,11 +140,33 @@ async function prepareCab(){
   const TIPS=[L('停車誤差 3 m 內可以蓋到車站紀念章','Stop within 3 m to collect the station stamp','誤差 3 m 以内で駅スタンプ獲得'),
     ATC?L('看車內 ATC 速限，顯示提高後再加速','Accelerate only when the cab ATC limit rises.','車内のATC速度が上がってから加速します。'):ROUTE.mrt?L('確認車門關閉即可起步，行駛時看車內 ATP 速限','Depart once the doors close. Follow the ATP speed in the cab.','ドアが閉まれば発車できます。車内のATP制限速度に従いましょう。'):L('速限要等整列車尾端通過才解除','A limit ends only when the rear of the train has passed','制限は最後尾が抜けるまで続きます'),
     L('雨天軌道濕滑，起步用 P2–P3 比較不會空轉','On wet rails, start with P2–P3 to avoid wheel slip','雨の日は P2–P3 で起動すると空転しにくい'),
-    ROUTE.mrt?L('車內速限提高後再加速','Wait for the cab limit to rise before accelerating.','車内の制限速度が上がってから加速しましょう。'):L('平交道前的鳴笛標過後按 H 鳴笛有加分','Sound the horn after the whistle board for a bonus','汽笛標識の後で警笛を鳴らすと加点'),
+    CAB_SIGNAL?L('車內速限提高後再加速','Wait for the cab limit to rise before accelerating.','車内の制限速度が上がってから加速しましょう。'):L('平交道前的鳴笛標過後按 H 鳴笛有加分','Sound the horn after the whistle board for a bonus','汽笛標識の後で警笛を鳴らすと加点'),
     L('專業模式拿到好成績可以解鎖新車種','Good results in Pro mode unlock new trains','上級モードの好成績で新車両が解除されます')];
   const ld=document.getElementById('loading'), tip=document.getElementById('ldTip');
   if(ld){ ld.querySelector('.ld-title').textContent=ROUTE.title; tip.textContent=TIPS[(Math.random()*TIPS.length)|0]; }
-  ld.hidden=false;
+  const stages=[
+    L('載入路線地圖與列車','Loading map and train','路線図と車両を読み込み中'),
+    L('繪製沿線地形','Drawing the landscape','沿線の地形を描画中'),
+    L('鋪設軌道與架線','Building tracks and wires','線路と架線を設置中'),
+    L('設置車站與號誌','Placing stations and signals','駅と信号を配置中'),
+    L('準備車廂和光影','Preparing the train and lighting','車内と光を準備中')
+  ];
+  let step=ld.querySelector('.ld-step');
+  if(!step){
+    step=document.createElement('div');step.className='ld-step';
+    ld.querySelector('.ld-bar').before(step);
+  }
+  const stage=i=>{
+    step.textContent=(i+1)+' / '+stages.length+'　'+stages[i];
+    ld.style.setProperty('--progress',((i+1)*100/stages.length)+'%');
+  };
+  const paint=i=>{
+    stage(i);
+    return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  };
+  stage(0);
+  const slow=setTimeout(()=>{tip.textContent=L('連線較慢，仍在讀取這條路線的檔案。','Still downloading this route. Your connection may be slow.','路線データの読み込みに時間がかかっています。');},5500);
+  ld.classList.add('preparing');ld.hidden=false;
   if(curOv==='title') ov.inert=true;
   // 3D 招牌是畫在 canvas 上的，要先把會用到的中文字形載入，不然會用到系統字型而跑版
   const glyphs=STATIONS.map(s=>s.name+s.en).join('')+Object.values(SIGHTS).flat().join('')+'開車站鳴◀▶→‰L0123456789.';
@@ -168,23 +197,39 @@ async function prepareCab(){
       KY||KK?inTime(import('./kanto-desk.js?v=2026122921')).then(m=>{window.buildKantoDesk=m.buildKantoDesk;})
         .catch(err=>console.warn('Using the standard desk',err)):null,
       (KY||KK)&&STYLE!=='block'?inTime(import('./kanto-stops.js?v=2026122923'))
-        .catch(err=>console.warn('Using the standard station signs',err)):null
+        .catch(err=>console.warn('Using the standard station signs',err)):null,
     ]);
+    clearTimeout(slow);
     filesReady=true;
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    if(window.THREE) init3D(buildArt,fleet,way,kanto,stops);
+    if(window.THREE){
+      await paint(1);
+      await init3D(buildArt,fleet,way,kanto,stops,paint);
+    }
   }catch(err){ console.error(err); R3=null; }
+  clearTimeout(slow);
   loadingCab=false;
   ov.inert=false;
-  ld.hidden=true;
-  if(!R3){
+  // Resolve after the first actual draw, including in a passenger or cinema view.
+  if(R3) R3.onFirstFrame=()=>{
+    ld.hidden=true;
+    ld.classList.remove('preparing');
+  };
+  else {
+    ld.hidden=true;
+    ld.classList.remove('preparing');
     const msg=!filesReady
       ? L('有檔案沒有載入，請確認網路後重新整理頁面。','Some files did not load. Check your connection and reload the page.','一部のファイルを読み込めませんでした。接続を確認して再読み込みしてください。')
       : window.THREE
       ? L('無法啟動 3D 畫面，請確認瀏覽器支援 WebGL。','3D is unavailable. Check WebGL support in your browser.','3Dを起動できません。WebGL の設定をご確認ください。')
       : L('3D 引擎載入失敗，請確認網路後重試。','The 3D engine could not load. Check your connection and try again.','3Dエンジンを読み込めません。接続を確認して再試行してください。');
     const error=document.getElementById('cabError');
-    if(error){ error.hidden=false; error.textContent=msg; }
+    if(error){
+      error.hidden=false;error.textContent=msg+' ';
+      const retry=document.createElement('button');
+      retry.className='btn';retry.type='button';retry.textContent=L('重新載入','Reload','再読み込み');
+      retry.onclick=()=>location.reload();error.append(retry);
+      error.scrollIntoView({block:'nearest'});
+    }
     if(!window.THREE) engineReady=loadEngine();
   }
   return !!R3;

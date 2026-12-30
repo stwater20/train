@@ -237,11 +237,14 @@ async function loadTimetables(ttTry = 0) {
   const missing = ['tra','thsr'].filter(sys => show[sys] && !trains[sys].length);
   let fail;
   const retries = {};
+  // During a recovery publish the timetable and clear its old outage notice
+  // together. On the initial load show each operator as soon as it arrives.
+  const incoming = ttTry ? {} : trains;
   try {
     await Promise.all(missing.map(async (sys,i) => {
       if (i) await new Promise(resolve => setTimeout(resolve,650));
       if (!show[sys] || document.hidden) return;
-      try { trains[sys] = unpack(sys,await dailyRows(sys)); }
+      try { incoming[sys] = unpack(sys,await dailyRows(sys)); }
       catch (e) { fail = feed.ttErrors[sys] = e; retries[sys] = e.retryAt || 0; }
     }));
     if (fail) {
@@ -252,11 +255,12 @@ async function loadTimetables(ttTry = 0) {
             !railSystems.every(sys => Array.isArray(snapshot[sys]) && snapshot[sys].length)) throw Error('invalid timetable snapshot');
         example = snapshot;
         if (example.date === serviceDate()) {
-          for (const sys of missing) if (!trains[sys].length) trains[sys] = unpack(sys, example[sys]);
+          for (const sys of missing) if (!incoming[sys]?.length) incoming[sys] = unpack(sys, example[sys]);
         }
       } catch {}
     }
   } finally { ttBusy = false; }
+  if (ttTry) Object.assign(trains,incoming);
   for (const sys of missing) if (trains[sys].length) delete feed.ttErrors[sys];
   feed.tt = trains.tra.length || trains.thsr.length ? 'ok' : 'down';
   const absent = ['tra','thsr'].filter(sys => show[sys] && !trains[sys].length);
@@ -508,7 +512,10 @@ function toScreen(x, y) { const p = map.project(unproj(x, y)); return [p.x, p.y]
 function resize() {
   W = cv.clientWidth; H = cv.clientHeight;
   if (sim.on) feedUI();
-  cv.width = W * DPR(); cv.height = H * DPR();
+  // Assigning even the same value clears the backing store on mobile rotation.
+  const w = Math.floor(W * DPR()), h = Math.floor(H * DPR());
+  if (cv.width !== w) cv.width = w;
+  if (cv.height !== h) cv.height = h;
 }
 function overviewPadding() {
   if (innerWidth > 760) return {top:innerWidth < 1180 && innerHeight > 550 ? 180 : 100,bottom:85,left:$('side').offsetWidth + 24,right:60};
@@ -1050,8 +1057,33 @@ function drawCluster({x,y,group}) {
   ctx.restore();
 }
 let shown = [], expireAt=0;
+// At island scale trains move much less than a pixel per second. Leave full
+// resolution intact and sleep between samples until the next user/camera move.
+const handheld = matchMedia('(pointer: coarse), (max-width: 760px)');
+let frameRequest = 0, sleepTimer = 0;
+function wakeMap() {
+  clearTimeout(sleepTimer);
+  if (!frameRequest && ready && !document.hidden) frameRequest = requestAnimationFrame(frame);
+}
+function scheduleFrame() {
+  if (!document.hidden) {
+    const overview = handheld.matches && !follow && !chase && !showEffects() &&
+      !map.isMoving?.() && (!sim.on || sim.x <= 1);
+    if (overview && sim.on && sim.x === 0) sleepTimer = setTimeout(wakeMap, 460);
+    else if (overview && map.getZoom() < 10.5) sleepTimer = setTimeout(wakeMap, eco ? 300 : 160);
+    else wakeMap();
+  }
+}
 function frame(ts) {
-  requestAnimationFrame(frame);
+  frameRequest = 0;
+  if (document.hidden) return;
+  // The opaque intro entirely covers the map. A close event wakes it at once.
+  // Keep sampling if a train reminder/follow was active when replay was opened.
+  if ($('railOpening')?.open && !follow) {
+    sleepTimer = setTimeout(wakeMap, 500);
+    return;
+  }
+  scheduleFrame();
   if (ts - last < (eco ? 65 : 33)) return; last = ts;
   if (!net || !map) return;
   const now = curSec();
@@ -2947,6 +2979,7 @@ mapShortcuts();
 let ready = false;
 function loadTrouble(text) {
   if (ready) return;
+  if (window.liveMapLoad) return window.liveMapLoad.fail(text);
   const box = $('loading'), message = document.createElement('p'), button = document.createElement('button');
   message.textContent = text;
   button.type = 'button';
@@ -2962,6 +2995,7 @@ const script = src => new Promise((ok,no) => {
 });
 async function mapLibrary() {
   if (window.maplibregl) return;
+  window.liveMapLoad?.step(1, mapText('切換備用地圖來源','Trying a backup source','予備の配信元に接続中'));
   const file = 'maplibre-gl@4.7.1/dist/maplibre-gl.js';
   await script('https://cdn.jsdelivr.net/npm/' + file).catch(() => script('https://unpkg.com/' + file + '?retry'));
   if (!window.maplibregl) throw new Error('map library missing');
@@ -2978,12 +3012,17 @@ async function readNetwork() {
     return r.json();
   };
   try { return await (window.liveNetwork ||= read(url)); }
-  catch { await new Promise(r => setTimeout(r, 1200)); return window.liveNetwork = read(url + '&retry=1', {cache:'reload'}); }
+  catch {
+    window.liveMapLoad?.step(2, mapText('重新讀取鐵道路網','Retrying rail network','路線を再読み込み中'));
+    await new Promise(r => setTimeout(r, 1200));
+    return window.liveNetwork = read(url + '&retry=1', {cache:'reload'});
+  }
 }
-const slow = setTimeout(() => loadTrouble(mapText('地圖載入得比較久，請檢查網路，或重新載入看看。',
+const slow = !window.liveMapLoad && setTimeout(() => loadTrouble(mapText('地圖載入得比較久，請檢查網路，或重新載入看看。',
   'The map is taking a while. Check your connection or try reloading.', '読み込みに時間がかかっています。通信環境を確認するか、再読み込みしてください。')), 15000);
 (async () => {
   await mapLibrary();
+  window.liveMapLoad?.step(2, mapText('正在讀取鐵道路網','Loading rail network','路線を読み込み中'));
   // ?from=臺北&to=新竹：打開查路線
   // ?t=07:30：直接從那個時間開始看時刻表回放（可分享尖峰時段的畫面）
   const qt = new URLSearchParams(location.search).get('t');
@@ -3037,9 +3076,13 @@ const slow = setTimeout(() => loadTrouble(mapText('地圖載入得比較久，�
     box.classList.remove('maplibregl-compact-show'); box.removeAttribute('open');
     map.off('sourcedata', fold);
   });
-  requestAnimationFrame(frame);
   // 等樣式就緒就先畫路網，底圖圖磚慢或讀不到時仍看得到列車
   const [n] = await Promise.all([readNetwork(), new Promise(r => map.once('style.load', r))]);
+  if (window.liveMapLoad) {
+    window.liveMapLoad.step(3, mapText('正在標示車站與軌道','Drawing stations and tracks','駅と線路を描画中'));
+    // Give the browser a chance to paint before constructing the route graph.
+    if (!document.hidden) await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve,0)));
+  }
   net = n;
   for (const k of ['tra', 'thsr', 'trtc']) buildGraph(k);
   metroSetup();
@@ -3050,8 +3093,16 @@ const slow = setTimeout(() => loadTrouble(mapText('地圖載入得比較久，�
   });
   window.liveTraffic?.attach(map, sim.on);
   if (is3d) set3d(true);
-  ready = true; clearTimeout(slow);
-  $('loading').hidden = true;
+  ready = true;
+  if (window.liveMapLoad) window.liveMapLoad.done();
+  else { clearTimeout(slow); $('loading').hidden = true; }
+  map.on('move', wakeMap);
+  map.on('resize', wakeMap);
+  document.addEventListener('visibilitychange', wakeMap);
+  document.addEventListener('close', wakeMap, true);
+  document.addEventListener('click', wakeMap, true);
+  document.addEventListener('input', wakeMap, true);
+  wakeMap();
   // 同一來源同時最多一筆請求。隱藏、離線和回放期間不輪詢。
   function schedule(fn, enabled, healthy, interval, initial) {
     let due = Date.now() + initial, busy = false, failures = 0;

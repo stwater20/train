@@ -116,9 +116,15 @@ function resize(){
   const cap=typeof immOn==='function'&&immOn()?Math.max(1,Math.sqrt(4.5e6/(W*H))):2;
   const dpr=Math.min(window.devicePixelRatio||1, W<700?1.5:2, cap), px=pxSize(), pix=MODE!=='hq';
   cv.classList.toggle('pix',pix); fx.classList.toggle('pix',pix);
-  if(pix){ fx.width=Math.max(1,Math.round(W/px)); fx.height=Math.max(1,Math.round(H/px)); } else { fx.width=Math.round(W*dpr); fx.height=Math.round(H*dpr); }
+  const ratio=pix?1:dpr,fw=Math.max(1,Math.round(pix?W/px:W*dpr)),fh=Math.max(1,Math.round(pix?H/px:H*dpr));
+  if(fx.width!==fw)fx.width=fw;
+  if(fx.height!==fh)fx.height=fh;
   fctx.setTransform(fx.width/W,0,0,fx.height/H,0,0); fctx.imageSmoothingEnabled=!pix; drawFrame();
-  if(R3){ R3.renderer.setPixelRatio(pix?1:dpr); R3.renderer.setSize(W,H,false);
+  if(R3){
+    if(R3.drawW!==W||R3.drawH!==H||R3.ratio!==ratio){
+      R3.renderer.setDrawingBufferSize(W,H,ratio);
+      R3.drawW=W;R3.drawH=H;R3.ratio=ratio;
+    }
     const rw=Math.max(1,Math.round(W/px)), rh=Math.max(1,Math.round(H/px));
     if(R3.rt.width!==rw||R3.rt.height!==rh){ R3.rt.dispose(); if(R3.rt.depthTexture) R3.rt.depthTexture.dispose(); R3.rt=R3.makeRT(rw,rh); R3.blitMat.uniforms.tDiffuse.value=R3.rt.texture; }
     R3.blitMat.uniforms.res.value.set(rw,rh); const asp=W/H; R3.cam.aspect=asp;
@@ -163,7 +169,7 @@ function drawFrame(){
   fctx.fillStyle=vg; fctx.fillRect(0,0,W,H);
 }
 
-function init3D(buildArt,fleet,way,kanto,stopArt){
+async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   const BLOCK = STYLE==='block';
   if(!window.THREE){ toast(L('3D 引擎載入失敗，請重新整理頁面','3D engine failed to load, please reload','3Dエンジンを読み込めません。再読み込みしてください'),'bad'); return; }
   const T=THREE;
@@ -823,6 +829,7 @@ function init3D(buildArt,fleet,way,kanto,stopArt){
   }
   R3x.alpine=AL&&(!ROUTE.journey||ROUTE.mountain)?alishanRidges(T,scene,artwork,BLOCK):null;
 
+  await paint(2);
   /* ground */
   const sceneryStart=scene.children.length;
   const S0=PMIN+30, S1=PMAX-30;
@@ -1107,6 +1114,7 @@ function init3D(buildArt,fleet,way,kanto,stopArt){
   }
 
   } // THSR builds track with its streamed scenery
+  await paint(3);
   /* signs */
   const numTex=(txt,bg,fg,border)=>signTex(256,200,(x,w,h)=>{ x.fillStyle=border||bg; x.fillRect(0,0,w,h); x.fillStyle=bg; x.fillRect(14,14,w-28,h-28); x.fillStyle=fg; x.font='700 128px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,w/2,h/2+8); });
   function signAt(s,lat,hBoard,w,h,map,reflective=false,pole){
@@ -1483,6 +1491,7 @@ function init3D(buildArt,fleet,way,kanto,stopArt){
     }
   }
 
+  await paint(4);
   /* 對向列車：每條路線不同塗裝 */
   const LIVERY=pictureTrainDimensions();
   const emuLights=[],consists=new Map(),windows=trainWindowLighting(tex);
@@ -1947,5 +1956,6 @@ function render(dt){
   if(R3.pressure && (!glass || MODE!=='hq')){
     R3.pressure.dispose();R3.pressure=null;uniforms.tDiffuse.value=rt.texture;
   }
+  if(R3.onFirstFrame){R3.onFirstFrame();R3.onFirstFrame=null;}
 }
 

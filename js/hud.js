@@ -87,10 +87,12 @@ const el={clock:$('clock'),score:$('score'),next:$('roNext'),nextEn:$('roNextEn'
   err:$('roErr'),ptr:$('errPtr'),pred:$('predPtr'),door:$('pDoor'),atp:$('pAtp'),pn:$('pNotch'),acc:$('accFill'),done:$('routeDone'),mark:$('trainMark'),
   speed:$('roSpeed'),hSpd:$('hSpd'),hLim:$('hLim'),hDist:$('hDist'),hNext:$('hNext'),hNextLab:$('hNextLab'),hNotch:$('hNotch'),hEta:$('hEta'),hEtaLab:$('hEtaLab'),hSlack:$('hSlack'),hNL:$('hNL'),hNLv:$('hNLv'),hNLd:$('hNLd'),hErr:$('hErr'),hPred:$('hPred'),hErrBox:$('hErrBox'),hDistLab:$('hDistLab'),bDoor:$('bDoor'),bc:$('pBc'),grade:$('pGrade'),slip:$('pSlip')};
 const SIGNAME={G:L('綠燈','Green','進行'),Y:L('黃燈','Yellow','注意'),R:L('紅燈','Red','停止')};
-let lastHud=0, lastStop=-1;
+let lastHud=0, lastStop=-1, lastAhead='';
+let gaugeVisible=true;
+new ResizeObserver(([entry])=>{gaugeVisible=entry.contentRect.width>0;}).observe(gcv);
 function hud(now){
   const lim=currentLimit();
-  drawGauge(lim);
+  if(gaugeVisible)drawGauge(lim);
   if(now-lastHud<90) return; lastHud=now;
   if(typeof nextTick==='function') nextTick();
   if(S.express){if(S.phase==='run')zeroTrain.hud();return;}
@@ -157,7 +159,8 @@ function hud(now){
   CROSSINGS.forEach(c=>{ const d=c-p; if(d>0 && d<700) items.push([d,L('平交道','Level crossing','踏切')]); const dw=WHISTLES[CROSSINGS.indexOf(c)]-p; if(dw>0&&dw<500) items.push([dw,L('鳴笛標','Whistle board','汽笛標識')]); });
   GRADES.forEach((G,k)=>{ const d=G.s-p, pg=GRADES[k-1]; if(k>0 && d>0 && d<900 && pg.g!==G.g) items.push([d, G.g>0?L('上坡 ','Up ','上り ')+G.g+'‰':G.g<0?L('下坡 ','Down ','下り ')+(-G.g)+'‰':L('坡度變水平','Level track','平坦')]); });
   items.sort((a,b)=>a[0]-b[0]);
-  el.ahead.innerHTML = items.length ? items.slice(0,2).map(([d,t])=>'<div>'+t+' · <span>'+Math.round(d)+' m</span></div>').join('') : '<div>'+L('線路淨空','Line clear','前方異常なし')+'</div>';
+  const upcoming = items.length ? items.slice(0,2).map(([d,t])=>'<div>'+t+' · <span>'+Math.round(d)+' m</span></div>').join('') : '<div>'+L('線路淨空','Line clear','前方異常なし')+'</div>';
+  if(lastAhead!==upcoming){el.ahead.innerHTML=upcoming;lastAhead=upcoming;}
   el.door.textContent=L('車門 ','Doors ','ドア ')+(S.doors?L('開','open','開'):L('關','closed','閉')); el.door.classList.toggle('on',S.doors);
   const atp=S.atpOver||S.atpSig||S.spad; el.atp.textContent= ATC?(atp?L('ATC 介入','ATC active','ATC作動'):L('ATC 正常','ATC normal','ATC正常')):atp ? L('ATP 介入','ATP active','ATP作動') : L('ATP 正常','ATP normal','ATP正常'); el.atp.classList.toggle('alert',atp);
   const bc=brakePressure(); el.bc.textContent='BC '+bc+' kPa'; el.bc.classList.toggle('on',bc>20);

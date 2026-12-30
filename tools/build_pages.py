@@ -17,6 +17,8 @@ import greetings
 import scenery_update
 import taiwan_trips
 import track_game
+import about_page
+import lofi
 import japan
 import japan_school
 import japan_collection
@@ -33,7 +35,7 @@ HTML_LANG = {'zh': 'zh-Hant', 'en': 'en', 'ja': 'ja'}
 OG_LOCALE = {'zh': 'zh_TW', 'en': 'en_US', 'ja': 'ja_JP'}
 OG_IMAGE = SITE + '/og.jpg'
 GITHUB = 'https://github.com/stwater20/train'
-SIM_UPDATED = scenery_update.DATE  # Last substantive simulator/content change, not the build date.
+SIM_UPDATED = '2026-12-30'  # Last substantive simulator/content change, not the build date.
 RAIL_MAP_VERSION = '2026122301'  # js/rail-map/ 的快取版本
 DATE_PUBLISHED = '2026-10-23'   # 第一個 commit 的日期
 # Google AdSense
@@ -359,7 +361,9 @@ def nav_html(lang, route=None):
           'ja':['台鉄の遅延ランキング','経路と運賃','運行状況','車両図鑑','鉄道歴史館']}[lang]
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{label}</a></li>'
         for slug,label in zip(['live','dispatch','thanks','delays','live/route','status','trains','museum'],[*extra,*more]))
-    directories = [('track','森町鐵道','Forest Rails','森町鉄道'),
+    directories = [('about','遊戲實景介紹','Game preview','ゲーム紹介'),
+                   ('lofi','鐵道放映室','Railway Lo-fi','鉄道シアター'),
+                   ('track','森町鐵道','Forest Rails','森町鉄道'),
                    ('trains/japan','日本列車圖鑑','Japanese train guide','日本の車両図鑑'),
                    ('museum/japan','日本鐵道歷史館','Japan railway history','日本鉄道歴史館'),
                    ('live/tra','台鐵即時動態','TRA train tracker','台鉄の運行情報'),
@@ -683,6 +687,8 @@ def main():
     urls += greetings.generate(ROOT,SITE)
     urls += scenery_update.generate(ROOT,SITE)
     urls += taiwan_trips.generate(ROOT,SITE)
+    urls += about_page.generate(ROOT,SITE)
+    urls += lofi.generate(ROOT,SITE)
     urls += track_game.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)

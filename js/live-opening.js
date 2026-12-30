@@ -38,9 +38,12 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
 
     // 畫遠山、聚落和近景橋墩。固定亂數種子，只有尺寸改變才重畫。
     const sky = get('.sky');
+    let previousWidth, previousHeight, previousScale;
     function landscape() {
       const w = scene.clientWidth, h = scene.clientHeight;
       const scale = Math.min(devicePixelRatio, 2);
+      if (w === previousWidth && h === previousHeight && scale === previousScale) return;
+      previousWidth = w; previousHeight = h; previousScale = scale;
       sky.width = w * scale; sky.height = h * scale;
       const c = sky.getContext('2d');
       c.scale(scale, scale);

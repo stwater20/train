@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Railway Lo-fi · An animated train clock | SecTools.tw</title>
+<meta name="description" content="Follow the train past a sunset bay, summer fields or a snowy mountain town. A full-screen clock with station time and temperature forecasts, mellow lo-fi music or your own YouTube pick.">
+<meta name="theme-color" content="#091538">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://train.sectools.tw/en/lofi/"><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/lofi/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/lofi/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/lofi/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/lofi/">
+<meta property="og:type" content="website"><meta property="og:title" content="Railway Lo-fi · An animated train clock | SecTools.tw">
+<meta property="og:url" content="https://train.sectools.tw/en/lofi/"><meta property="og:description" content="Follow the train past a sunset bay, summer fields or a snowy mountain town. A full-screen clock with station time and temperature forecasts, mellow lo-fi music or your own YouTube pick.">
+<meta property="og:image" content="https://train.sectools.tw/art/lofi/coast.jpg">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://train.sectools.tw/art/lofi/coast.jpg">
+<link rel="icon" href="/icons/icon.svg">
+<link rel="stylesheet" href="/css/lofi.css?v=2026123005">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","image":"https://train.sectools.tw/art/lofi/coast.jpg","name":"Railway Lo-fi","url":"https://train.sectools.tw/en/lofi/","description":"Follow the train past a sunset bay, summer fields or a snowy mountain town. A full-screen clock with station time and temperature forecasts, mellow lo-fi music or your own YouTube pick.","inLanguage":"en"}]}</script>
+<script defer src="/js/locale.js"></script>
+<script type="module" src="/js/lofi.js?v=2026123005"></script>
+</head><body>
+<main>
+<div id="land" aria-hidden="true"><img id="backdrop" alt="">
+<canvas id="tide"></canvas><div id="coach"><img alt=""></div><canvas id="near"></canvas></div>
+<header class="ui">
+<a class="home" href="/en/" aria-label="Back to lobby"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg#train"/></svg><h1>Railway Lo-fi</h1></a>
+<label class="choice scenes">
+<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 19l7-12 4 7 3-5 6 10ZM14 5a2 2 0 1 1 4 0 2 2 0 1 1-4 0"/></svg>
+<span id="viewName">Dusk Bay</span><svg class="down" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+<select id="theme" aria-label="Choose scenery">
+<option value="bay">Dusk Bay</option>
+<option value="valley">Summer Valley</option>
+<option value="snow">Snowy Village</option>
+</select></label>
+<label class="rail-lang"><span aria-hidden="true">EN</span><select aria-label="Language"><option value="/lofi/" lang="zh-Hant">繁體中文</option><option value="/en/lofi/" lang="en" selected>English</option><option value="/ja/lofi/" lang="ja">日本語</option></select></label>
+<button id="screen" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg class="playIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg><svg class="pauseIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg></button>
+</header>
+<section class="clock">
+<div id="date"></div><time id="time">--:--</time>
+<div class="forecast">
+<label class="choice"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21C-7 5 13-3 18 6q5 6-6 15Zm3-11a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>
+<span id="station">Hualien</span><svg class="down" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+<select id="city" aria-label="Station time and forecast">
+<option value="hualien">Hualien</option>
+<option value="taipei">Taipei</option>
+<option value="kaohsiung">Kaohsiung</option>
+<option value="tokyo">Tokyo</option>
+<option value="kamakura">Kamakura</option>
+</select></label>
+<span id="temp">—</span>
+</div>
+</section>
+<section id="ytBox" hidden>
+<div><strong>YouTube</strong><a id="ytOpen" target="_blank" rel="noopener noreferrer" hidden>Open video</a>
+<button id="ytClose" aria-label="Close player"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div id="ytFrame" hidden></div>
+<form id="ytForm"><input id="ytURL" type="text" autocomplete="off" inputmode="url" placeholder="Paste a YouTube link" aria-label="YouTube URL"><button>Play</button></form>
+</section>
+<p id="sceneryMsg" role="status"></p>
+<p id="musicMsg" role="status"></p>
+<footer>
+<div class="ui toolbar">
+<button id="play" aria-label="Play" aria-pressed="false"><svg class="playIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4v16l13-8z"/></svg><svg class="pauseIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 5v14m8-14v14"/></svg></button>
+<label class="choice track"><small>LO-FI　/　YouTube</small><strong id="song">Station Lo-fi</strong> <svg class="down" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+<select id="mix" aria-label="Choose music"><option value="city">Station Lo-fi</option><option value="hills">Over the Ridge</option><option value="coast">Coastal Night</option><option value="youtube">YouTube</option></select></label>
+<label id="volumeRow"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M11 4 5 9H2v6h3l6 5zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><input type="range" id="volume" min="0" max="100" value="42" aria-label="Volume"></label>
+<div class="right">
+<button id="awake" title="Keep screen awake" aria-label="Keep screen awake" aria-pressed="false" hidden><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Zm7 14v4m-4 0h8M9 10h6m-3-3v6"/></svg></button>
+<button id="motion" aria-label="Pause animation" title="Pause animation" aria-pressed="false"><svg class="playIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 5v14m8-14v14"/></svg><svg class="pauseIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 5v14l12-7z"/></svg><span>Scene</span></button>
+</div></div>
+<div class="credits"><a class="ui" href="/en/privacy/">Privacy</a>
+<a href="https://www.met.no/" target="_blank" rel="noopener noreferrer">Forecast · MET Norway</a>
+<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+<a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=en" target="_blank" rel="noopener">SecTools.tw</a></div>
+</footer>
+</main></body></html>

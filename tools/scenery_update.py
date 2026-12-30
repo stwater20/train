@@ -156,7 +156,7 @@ def generate(root,site):
 <div class="cover">
 <div><div class="issue"><time datetime="{DATE}">2026.12.29</time>　{t('遊戲更新','Game update','ゲーム更新')}</div>
 <h1>{title}</h1><p>{intro}</p>
-<nav><a href="#shenao">{t('深澳線 4 組','Shen’ao · 4 views','深澳線の4組')}</a><a href="#now">{t('本次 8 組對照','8 new comparisons','今回の8組')}</a><a href="#previous">{t('上一輪 10 組','10 earlier views','前回の10組')}</a><a href="#sit">{t('乘客座位','Take a seat','乗客の座席')}</a></nav></div>
+<nav><a href="#shenao">{t('深澳線 4 組','Shen’ao · 4 views','深澳線の4組')}</a><a href="#now">{t('本次 8 組對照','8 new comparisons','今回の8組')}</a><a href="#previous">{t('上一輪 10 組','10 earlier views','前回の10組')}</a><a href="#sit">{t('乘客座位','Take a seat','乗客の座席')}</a><a href="{home}about/">{t('遊戲實景','Game preview','ゲーム紹介')}</a></nav></div>
 <img width="1100" height="660" fetchpriority="high" src="/art/scenery/cover.jpg" alt="{t('京葉線的夜間電影模式','Night cinema on the Keiyō Line','京葉線の夜景')}">
 </div>
 <div class="reading">

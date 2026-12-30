@@ -148,6 +148,8 @@ window.modelStage=function(panel,fallback){
   scene.add(key,fill,rim);
   let current=null,subject=null,epoch=0,night=false,auto=false,visible=true;
   let yaw,pitch,zoom,frame=0,last=0,drag=null,front=false;
+  let backdrop='';
+  const coarse=matchMedia('(pointer:coarse)');
   const origin=new T.Vector3(),size=new T.Vector3();
   function defaults(){yaw=.99;pitch=.29;zoom=1;}
   defaults();
@@ -168,6 +170,8 @@ window.modelStage=function(panel,fallback){
   }
   function tick(t){
     frame=0;
+    if(!visible||document.hidden)return;
+    if(auto&&coarse.matches&&last&&t-last<32){request();return;}
     if(auto){yaw+=Math.min(50,t-(last||t))*.00039;last=t;}
     draw();
     if(auto)request();
@@ -180,11 +184,18 @@ window.modelStage=function(panel,fallback){
     if(value)cab(false);
     auto=value;last=0;button('spin').setAttribute('aria-pressed',String(auto));request();
   }
+  function scenery(){
+    if(!current||!sky.clientWidth||!sky.clientHeight)return;
+    const key=[current.line,night,sky.clientWidth,sky.clientHeight,devicePixelRatio].join('/');
+    if(backdrop===key)return;
+    landscape(sky,current,night);
+    backdrop=key;
+  }
   function resize(){
     const dpr=Math.min(window.devicePixelRatio,1.8);
-    renderer.setSize(Math.max(1,Math.round(canvas.clientWidth*dpr)),Math.max(1,Math.round(canvas.clientHeight*dpr)),false);
-    if(current)landscape(sky,current,night);
-    request();
+    const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
+    scenery();
+    if(canvas.width!==w||canvas.height!==h){renderer.setSize(w,h,false);request();}
   }
   function setNight(n){
     night=!!n;panel.classList.toggle('night',night);
@@ -193,7 +204,7 @@ window.modelStage=function(panel,fallback){
     fill.intensity=night?.46:.92;fill.color.set(night?0x8eb7ec:0xe3f3ff);
     rim.intensity=night?.72:.48;rim.color.set(night?0xf1b475:0xf2fdff);
     subject?.lights(night?1:0);
-    if(current)landscape(sky,current,night);
+    scenery();
     request();
   }
   function scale(factor){
@@ -238,16 +249,22 @@ window.modelStage=function(panel,fallback){
   };
   document.addEventListener('visibilitychange',()=>{last=0;request();});
   if(window.IntersectionObserver)new IntersectionObserver(([entry])=>{
+    if(visible===entry.isIntersecting)return;
     visible=entry.isIntersecting;last=0;request();
   }).observe(panel);
   new ResizeObserver(resize).observe(panel);
   function reveal(){
-    if(subject?.token!==epoch||renderer.getContext().isContextLost())return;
+    if(subject?.token!==epoch)return;
+    if(renderer.getContext().isContextLost())return fallback?.();
     // The static fallback hides the canvas. Show it before measuring it.
     panel.classList.remove('still');
     button('hint').textContent=hint;
     renderer.shadowMap.needsUpdate=true;
-    resize();draw();panel.classList.add('ready');
+    resize();
+    // A newly selected model is drawn synchronously. Cancel any redraw
+    // requested by the camera, illumination or sizing pass for this same frame.
+    cancelAnimationFrame(frame);frame=0;draw();
+    panel.classList.add('ready');panel.setAttribute('aria-busy','false');
   }
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();spin(false);fallback?.();

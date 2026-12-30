@@ -48,6 +48,13 @@
 <script>
 /* First in the body, before the search form or map can paint. */
 (() => {
+  // Share this static file with the opening and the map, including direct links.
+  // It can download while the browser waits for the deferred map engine.
+  window.liveNetwork = fetch('/live/net.json?v=' + document.documentElement.dataset.net).then(r => {
+    if (!r.ok) throw Error('network ' + r.status);
+    return r.json();
+  });
+  window.liveNetwork.catch(() => {});
   const scene = document.getElementById('railOpening');
   const key = 'live-opening-seen', query = new URLSearchParams(location.search);
   const manual = query.get('intro') === '1';
@@ -70,10 +77,5 @@
     const timer = setTimeout(() => scene.close(), 6200);
     for (const event of ['keydown','pointerdown','close']) scene.addEventListener(event, () => clearTimeout(timer), {once:true});
   }
-  window.liveNetwork = fetch('/live/net.json?v=' + document.documentElement.dataset.net).then(r => {
-    if (!r.ok) throw Error('network ' + r.status);
-    return r.json();
-  });
-  window.liveNetwork.catch(() => {});
 })();
 </script>

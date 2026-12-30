@@ -7,6 +7,7 @@ from model_stock import stock
 
 PATH = '/trains/models/'
 REV = '2026122920'
+STAGE_REV = '2026123001'
 ICONS = {
     'prev':'M14 5l-7 7 7 7', 'next':'M10 5l7 7-7 7',
     'moon':'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z',
@@ -51,7 +52,7 @@ def edition(site,lang):
           <div class="mini"><img src="/art/models/{key}.webp?v={REV}" width="960" height="540" loading="{'eager' if j<5 else 'lazy'}" alt=""><small>{j+1:02}</small>{icon('save')}</div>
           <strong>{code}</strong><span>{label}</span></a>'''
     scripts=['track/vendor/three.r149.min','js/taiwan-cabs','js/japan-cabs','js/picture-train','js/model-car','js/model-stage','js/model-shelf']
-    script_rev={'js/picture-train':'2026122923','js/model-car':'2026122923'}
+    script_rev={'js/picture-train':'2026122923','js/model-car':'2026122923','js/model-stage':STAGE_REV,'js/model-shelf':STAGE_REV}
     src=''.join(f'<script defer src="/{x}.js?v={script_rev.get(x,REV)}"></script>' for x in scripts)
     search=t('搜尋車型、路線','Find a train or line','車両・路線を検索')
     html=f'''<!doctype html>
@@ -67,7 +68,7 @@ def edition(site,lang):
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
 <meta property="og:image" content="{preview}"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{compact(schema)}</script>
-<link rel="stylesheet" href="/css/model-shelf.css?v={REV}">
+<link rel="stylesheet" href="/css/model-shelf.css?v={STAGE_REV}">
 {src}
 </head>
 <body>
@@ -76,16 +77,29 @@ def edition(site,lang):
 <a href="{prefix}/trains/japan/">{t('日本圖鑑','Japan guide','日本の図鑑')}</a></nav>{switch(lang,PATH)}</div></header>
 <main class="wrap">
 <section id="viewer" aria-labelledby="code">
-  <div id="scene">
+  <div id="scene" aria-busy="true">
     <canvas id="land" aria-hidden="true"></canvas>
     <img id="still" src="/art/models/{models[0]['key']}.webp?v={REV}" alt="" width="960" height="540" fetchpriority="high">
     <canvas id="display" tabindex="0" aria-label="{t('拖曳或按方向鍵旋轉模型，按加減鍵縮放','Drag or use arrow keys to rotate. Use plus and minus to zoom.','ドラッグまたは矢印キーで回転、プラス・マイナスキーで拡大縮小')}"></canvas>
     <div class="strip"><span id="serial"></span>
       <div class="btns">{button('cab',t('看車頭','Front','正面'),True,True)}{button("moon",t('夜間','Night','夜間'),False,True)}{button('spin',t('自動旋轉','Auto rotate','自動回転'),False,True)}</div>
     </div>
-    <div class="bottom"><span id="hint">{t('拖曳旋轉模型','Drag to rotate','ドラッグで回転')}</span>
+    <div class="bottom">
+      <span id="hint">{t('拖曳旋轉模型','Drag to rotate','ドラッグで回転')}</span>
+      <button id="retryModel" onclick="location.reload()">{t('重新載入','Reload','再読み込み')}</button>
       <div class="btns">{button('minus',t('縮小','Zoom out','縮小'))}{button('plus',t('放大','Zoom in','拡大'))}{button('home',t('重設視角','Reset view','視点を戻す'))}</div>
     </div>
+    <div id="building" role="status">{t('載入 3D 展示台','Loading the 3D viewer','3D 展示台を読み込み中')}</div>
+    <script>
+    // Deferred scripts can be delayed or blocked before the viewer can start.
+    window.viewerWait = setTimeout(()=>{{
+      const scene=document.getElementById('scene');
+      if(scene.getAttribute('aria-busy')!=='true')return;
+      scene.classList.add('still');
+      scene.setAttribute('aria-busy','false');
+      document.getElementById('hint').textContent='{t("靜態模型預覽","Static preview","静止画プレビュー")}';
+    }},12000);
+    </script>
   </div>
   <article>
     <div class="top"><span id="country"></span><div class="arrows">{button('prev',t('上一款','Previous train','前へ'))}{button('next',t('下一款','Next train','次へ'))}</div></div>

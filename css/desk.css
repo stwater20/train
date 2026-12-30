@@ -134,10 +134,10 @@ body.playing{background:#0a1116;--line:#33434b;--muted:#9eafb7;--amber:#ffc368;-
 .lobby .live-entry svg{flex:none}
 .lobby .live-entry b{color:#ffb766}
 .lobby .live-entry:hover{border-color:#ffb766}
-.lobby .lobby-entries .dispatch-entry{background:linear-gradient(104deg,#142c36,#102134 70%,#1a293c);border-color:#325262}
-.lobby .dispatch-entry svg{flex:none}
-.lobby .dispatch-entry b{color:#71e8da}
-.lobby .dispatch-entry:hover{border-color:#71e8da}
+.lobby .lobby-entries .fare-entry{background:linear-gradient(104deg,#142c36,#102134 70%,#1a293c);border-color:#325262}
+.lobby .fare-entry svg{flex:none}
+.lobby .fare-entry b{color:#71e8da}
+.lobby .fare-entry:hover{border-color:#71e8da}
 @media(max-width:920px){
  .lobby .lobby-entries{grid-template-columns:1fr;gap:0}
  .lobby .lobby-entries a{margin-top:12px;gap:9px;padding:12px}
@@ -207,3 +207,26 @@ body.playing #bDoor.boarding kbd{display:none}
 @media(max-width:640px){
  .playing .stage .fact{max-height:42%;overflow:auto;overscroll-behavior:contain}
 }
+
+/* Route loading shares one motion cue with both network maps. */
+#loading.preparing{overflow:auto;background:radial-gradient(ellipse at 50% 56%,#173547,#101e2b 55%,#09131c)}
+#loading.preparing .ld-in{position:relative;width:min(94vw,460px);gap:14px;padding:22px 16px}
+#loading.preparing .ld-in:before,#loading.preparing .ld-logo{display:none}
+#loading.preparing .ld-title{font-size:clamp(21px,5vw,29px);letter-spacing:.08em;line-height:1.3;text-wrap:balance}
+.ld-step{font-weight:600;font-size:15px;color:#ffda99;letter-spacing:.025em;font-variant-numeric:tabular-nums}
+#loading:not(.preparing) .ld-step{display:none}
+#loading.preparing .ld-in:after{
+  content:"";grid-row:1;width:min(100%,328px);height:76px;
+  background:url(/icons/rail-loader.svg) 54% calc(100% - 3px)/126px 42px no-repeat,
+    repeating-linear-gradient(90deg,#e2b879 0 3px,transparent 3px 10px) 0 100% / 100% 4px no-repeat,
+    linear-gradient(transparent calc(100% - 5px),#d7ac75 0, #d7ac75 calc(100% - 3px), transparent 0),
+    url(/icons/rail-ridge.svg) 0 bottom/304px 76px repeat-x;
+  mask-image:linear-gradient(90deg,transparent,#000 11% 89%,transparent);
+  animation:ldRoute 10s linear infinite
+}
+@keyframes ldRoute{to{background-position:54% calc(100% - 3px),-880px bottom,0 0,-304px bottom}}
+#loading.preparing .ld-bar{width:min(76vw,292px);height:4px;background:#ffffff29}
+#loading.preparing .ld-bar i{animation:none;transform:none;width:var(--progress);background:#ffc06d;transition:width .18s}
+#loading.preparing .ld-tip{font-size:14px;line-height:1.6;text-wrap:balance;color:#c4d3da}
+@media(max-height:365px){#loading.preparing .ld-in{gap:7px;padding-block:10px}}
+@media(prefers-reduced-motion:reduce){#loading.preparing .ld-in:after{animation:none}#loading.preparing .ld-bar i{transition:none}}

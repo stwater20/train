@@ -1,0 +1,281 @@
+"""Three localized simulator showcases. Build with python3 -B tools/about_page.py."""
+from html import escape
+from pathlib import Path
+
+from i18n import LANG, alternatives, compact, local, switch, write
+from metro import brand
+
+PAGE = '/about/'
+REV = '2026123002'
+
+
+def edition(lang, site):
+    def t(zh, en, ja):
+        return {'zh': zh, 'en': en, 'ja': ja}[lang]
+
+    def url(path):
+        return path if path.startswith("#") else local(lang, path)
+
+    def links(items):
+        return ''.join(f'<a href="{url(path)}">{label}</a>' for path, label in items)
+
+    game = t('列車駕駛模擬器', 'Train Simulator', '電車運転シミュレーター')
+    title = t('列車駕駛模擬器介紹｜台日路線遊戲實拍與美術演進',
+              'Train Simulator in Taiwan and Japan | Gameplay and scenery',
+              '電車運転シミュレーターの見どころ｜台湾と日本の車窓と風景の変遷') + ' | SecTools.tw'
+    desc = t('從新幹線駕駛台到江之電的海景，翻看遊戲實拍，拖曳比較台日五組場景的美術變化。手機和電腦都能免費開車、搭乘或看電影模式。',
+             'Sit in the Shinkansen cab, ride the Enoden coast and compare five before-and-after scenes. Drive, ride or watch in your browser, free on mobile and desktop.',
+             '新幹線の運転台から江ノ電の海沿いまで。ゲーム画面を見ながら、台湾と日本の風景の変化を5組の画像で比較できます。スマホでもパソコンでも無料で遊べます。')
+    canonical = site + url(PAGE)
+    locale = LANG[lang]
+    cover = '/art/about/yamanote-763-6-dusk.jpg'
+    shots = [
+        ('/art/about/shinkansen-depart.jpg', '/shinkansen/', 'N700S',
+         t('新幹線駕駛台', 'Cab view', '新幹線の運転台'),
+         t('東京站，等候發車', 'Tokyo Station, ready to depart', '東京駅、発車を待つ'),
+         t('先看右下角的速限與煞車段位。想練習進站，在大廳選「單站練習」，試著把車頭停在指定位置。',
+           'Check the speed limit and brake notch at the lower right. Try single-stop practice to learn where to begin braking.',
+           '右下の制限速度とブレーキ段を確認。ひと駅だけの練習なら、ブレーキをかけ始める位置を何度も試せます。')),
+        ('/art/scenery/shenao-bend-after.webp', '/pingxi/?trip=shenao', 'TW · TRA',
+         t('深澳線', 'Shen’ao', '深澳線'),
+         t('從瑞芳開進山林', 'Out of Ruifang, into the hills', '瑞芳から山あいへ'),
+         t('列車沿著山壁轉彎，兩旁的枝葉收攏。留意枕木上忽明忽暗的樹影，彎道盡頭才會慢慢露出下一段軌道。',
+           'Branches close in as the train rounds the hillside. Watch the shadows cross the sleepers and the next stretch of track emerge from the bend.',
+           '山肌に沿って曲がると、木々の枝が線路の上にかぶさります。枕木に落ちる木陰の向こうに、カーブの先の線路が少しずつ見えてきます。')),
+        ('/art/scenery/bench.webp', '/metro/', 'TW · MRT',
+         t('捷運座位', 'Metro seat', 'MRTの座席'),
+         t('往松山的藍色座椅', 'A seat on the way to Songshan', '松山行きの青い座席'),
+         t('選「乘客視角」讓列車自動行駛。從車廂裡換個座位，看對面車門上方的吊環和下一站的月台。',
+           'Let the train drive in passenger view. Change seats and look across the aisle as the next platform comes into view.',
+           '乗客視点では列車が自動で走ります。席を移り、向かいのドアのつり革越しに次の駅のホームを眺めてみましょう。')),
+        ('/art/scenery/shichiri-after.webp', '/enoden/', 'JP · ENODEN',
+         t('江之電', 'Enoden', '江ノ電'),
+         t('七里濱，左窗看海', 'Sea views from Shichirigahama', '七里ヶ浜、左の窓から海へ'),
+         t('在電影模式選左窗。七里濱開往鎌倉高校前的路上，帆船會從樹影後面露出來。',
+           'In cinema mode, choose the left window. Watch for sails between the trees on the way to Kamakurakōkōmae.',
+           'シネマモードで左の窓を選択。七里ヶ浜から鎌倉高校前へ向かう途中、木々の間から白い帆が見えてきます。')),
+        ('/art/about/yamanote-sotobori.jpg', '/yamanote/', 'JP · E235',
+         t('山手線', 'Yamanote', '山手線'),
+         t('站在竜閑櫻橋上等車', 'Trainspotting from Ryukan Sakura Bridge', '竜閑さくら橋から列車を待つ'),
+         t('在電影模式的「設定」打開「沿線景點」，選「從竜閑櫻橋看列車過河」。列車駛過時，橋拱下還能看見日本橋川的水光。',
+           'Open Scenic spots in cinema settings and select Trains from Ryukan Sakura Bridge. Look for reflections under the arch as the E235 rolls past.',
+           'シネマモードの設定で「沿線の見どころ」から「竜閑さくら橋から見る列車」を選択。電車が通るアーチの下に日本橋川の水面が見えます。'))
+    ]
+    pairs = [
+        ('/art/scenery/badouzi-{}.webp','/pingxi/?trip=shenao',
+         t('深澳線・八斗子站', 'Shen’ao · Badouzi Station', '深澳線・八斗子駅'),
+         t('原本筆直的岸邊，換成層層伸進海裡的岬角。把分隔線拉到左邊，能看到山側的林帶和遠方的島影。',
+           'The straight shore gives way to a series of headlands. Drag left to see the trees on the hillside and an island offshore.',
+           '一直線だった海岸に岬の重なりが生まれました。左に動かすと、山側の木立や沖の島影が見えます。')),
+        ('/art/about/{}-shinkansen-2700-4-night.jpg','/shinkansen/',
+         t('東海道新幹線・夜間車頭', 'Tokaido Shinkansen · After dark', '東海道新幹線・夜の先頭車'),
+         t('同一段夜路，先看駕駛窗。新版把擋風玻璃、翼形頭燈與白色車鼻的明暗分開，轉折處多了一道柔光。',
+           'Watch the windscreen. The new lighting separates the glass, wing-shaped lights and white nose, with a softer highlight along the curve.',
+           '運転台の窓に注目。ガラスと翼のような前照灯、白い先頭部の明るさを描き分け、曲面に柔らかな光を加えました。')),
+        ('/art/about/{}-haneda-725-7.jpg','/haneda/',
+         t('京急空港線・蒲田高架', 'Keikyu Airport Line · Kamata', '京急空港線・蒲田の高架'),
+         t('看列車右側的道路。車道線、路樹與廂型車讓人更容易看出高架橋和街道的距離。',
+           'Look to the right of the tracks. Lane markings, street trees and delivery vans help convey the height of the viaduct.',
+           '線路の右側へ。道路の白線、街路樹、配送車が加わり、高架と道路の高低差が伝わります。')),
+        ('/art/about/{}-yamanote-760-7-night.jpg','/yamanote/',
+         t('山手線・日本橋川夜景', 'Yamanote · Nihonbashi River', '山手線・日本橋川の夜景'),
+         t('沿著第一節車廂看過去，綠色車門和車頭在夜裡更清楚了。高架下也能看見水面與車燈。',
+           'Follow the leading car. The green doors and cab stand out under the bridge, with water and headlights visible below.',
+           '先頭車に沿って見ると、夜でも緑のドアや車両前面がくっきり。高架の下には水面と車のライトが見えます。')),
+        ('/art/scenery/shichiri-{}.webp','/enoden/',
+         t('江之電・七里濱海岸', 'Enoden · Shichirigahama coast', '江ノ電・七里ヶ浜の海岸'),
+         t('這次把視線放遠。海面上添了幾艘帆船，讓窗邊的樹、沿海公路和遠處的海有了前後距離。',
+           'Look beyond the road. White sails give the distant sea a sense of depth as the trees pass the window.',
+           '今度は遠くへ。海に浮かぶ白い帆を目印にすると、手前の木、海岸道路、遠くの海の奥行きが伝わります。')),
+    ]
+    thumb = gallery = ''
+    sizes = ((1190, 808), (1100, 660), (1090, 660), (1100, 660), (1152, 672))
+    for i,(photo,route,tag,label,heading,body) in enumerate(shots):
+        w, h = sizes[i]
+        thumb += f'<button type="button" aria-controls="view{i}"><img src="{photo}" width="148" height="86" loading="lazy" alt=""><span>{label}</span></button>'
+        gallery += f'''<figure id="view{i}">
+  <img src="{photo}" width="{w}" height="{h}" alt="{heading}" loading="lazy" decoding="async">
+  <figcaption><div><small>{tag}</small><h3>{heading}</h3><p>{body}</p></div><a class="ride" href="{url(route)}">{t("試玩這條線","Try this line","この路線へ")}</a></figcaption>
+</figure>'''
+    prev, nxt = t('上一組','Previous pair','前の組'), t('下一組','Next pair','次の組')
+    older, newer, compare = t('更新前','Before','更新前'), t('更新後','After','更新後'), t('對照','Compare','比較')
+    options = frames = ''
+    for i,(src,route,label,story) in enumerate(pairs,1):
+        old,new = ('old','new') if src.endswith('jpg') else ('before','after')
+        w,h = (1088,618) if src.endswith('jpg') else (1100,660)
+        options += f'<option value="pair{i}">0{i}　{label}</option>'
+        frames += f'''<figure id="pair{i}">
+  <div class="pair">
+    <img width="{w}" height="{h}" decoding="async" loading="lazy" src="{src.format(new)}" alt="{label} · {newer}">
+    <img width="{w}" height="{h}" decoding="async" loading="lazy" src="{src.format(old)}" alt="{label} · {older}">
+    <div class="divider" aria-hidden="true"><span></span></div>
+    <span class="pair-status" hidden data-loading="{t('載入對照圖中…','Loading comparison…','画像を読み込み中…')}" data-failed="{t('圖片載入失敗','Image unavailable','画像を読み込めません')}"></span>
+    <input type="range" min="0" max="100" value="50" aria-label="{label} · {compare}">
+  </div>
+  <figcaption><div class="controls">
+    <button type="button" data-pos="100">{older}</button><button type="button" data-pos="50">{compare}</button><button type="button" data-pos="0">{newer}</button>
+  </div><a href="{url(route)}">{t('試玩這條線','Try this line','この路線へ')}</a></figcaption>
+  <h3>{label}</h3><p>{story}</p>
+</figure>'''
+    videos = ''
+    for key,poster,caption in [
+        ('uoe7EuVtslY','/art/scenery/view-phone-thsr.webp',t('試駕台灣高鐵與日本新幹線','Drive Taiwan HSR and Japan’s Shinkansen','台湾高鉄と日本の新幹線を運転')),
+        ('Msi_5xJDEtM','/art/about/live-map.jpg',t('在即時地圖追蹤高鐵 0621 次','Follow THSR 0621 on the map','地図で高鉄0621列車を追跡'))]:
+        direct = f'https://www.youtube.com/shorts/{key}'
+        videos += f'''<figure>
+  <div class="reel"><a href="{direct}" data-short="{key}" aria-label="{t('載入影片','Load video','動画を読み込む')} · {caption}">
+    <img src="{poster}" loading="lazy" alt=""><span aria-hidden="true"></span>
+  </a></div>
+  <figcaption><h3>{caption}</h3><a href="{direct}" target="_blank" rel="noopener">{t('前往 YouTube','Open on YouTube','YouTube で見る')}</a></figcaption>
+</figure>'''
+    choices = [
+        ('/live/',t('即時列車地圖','Live train map','列車マップ'),
+         t('輸入車站或車次，查看誤點與推估位置。台鐵、高鐵與北捷的資料來源不同，搭車前請核對營運單位公告。',
+           'Search by station or train number for delays and estimated positions. Check the operator’s information before travelling.',
+           '駅名や列車番号で遅延と推定位置を確認。乗車前は各社の案内もご確認ください。')),
+        ('/track/',t('森町鐵道','Forest Rails','森町鉄道'),
+         t('拖曳鋪軌、搭橋接客，再按發車。四季山城裡有 16 關等你解開。',
+           'Lay track, bridge rivers and collect passengers across 16 puzzles. The clock starts when you depart.',
+           '線路を引き、橋を架けて乗客を迎える全16ステージ。時計は発車から動きます。')),
+        ('/dispatch/',t('夜班調度室','Night Dispatch','夜間指令室'),
+         t('俯瞰港都路網，跟著節拍切換道岔，把列車送到同一個字母的車站。',
+           'Switch points to the beat and guide each train to the matching letter on the harbour map.',
+           '港町の路線図でリズムに合わせて分岐を操作し、同じ文字の駅まで列車を案内します。')),
+        ('/trains/models/',t('3D 列車模型館','3D train models','3D鉄道模型館'),
+         t('轉動模型看車頭和側面塗裝，再從館內挑一輛可以試駕的車。',
+           'Rotate a model to see the cab and livery, then choose a train to drive.',
+           '模型を回して先頭部や側面の塗装を眺め、運転できる車両を選びましょう。'))
+    ]
+    extra = ''.join(f'<a href="{url(href)}"><h3>{heading}</h3><p>{txt}</p></a>' for href,heading,txt in choices)
+    more = links([
+        ('/lofi/',t('鐵道放映室','Railway Lo-fi','鉄道シアター')),
+        ('/taiwan/',t('台灣鐵道旅行','Taiwan routes','台湾の鉄道旅')),
+        ('/metro/',t('捷運導覽','Metro guide','MRTガイド')),
+        ('/japan/',t('日本鐵道路網','Japan rail map','日本の鉄道路線図')),
+        ('/trains/',t('列車圖鑑','Train guide','車両図鑑')),
+        ('/museum/',t('鐵道歷史館','Rail history','鉄道の歴史')),
+        ('/cab/',t('駕駛設備','Cab controls','運転台')),
+        ('/hualien/?zero=1',t('零號列車','Train Zero','零号列車'))
+    ])
+    schema = compact({'@context':'https://schema.org','@graph':[{
+        '@type':'AboutPage','url':canonical,'name':title,'inLanguage':locale,'description':desc,
+        'image':site+cover,'mainEntity':{'@type':'VideoGame','name':game,'url':site+url('/'),'isAccessibleForFree':True}
+    }]})
+    bridge = Path(__file__).with_name('about_bridge.svg').read_text(encoding='utf-8')
+    pause = t('暫停插畫動畫','Pause animation','アニメーションを一時停止')
+    play = t('播放插畫動畫','Play animation','アニメーションを再生')
+    return f'''<!doctype html>
+<html lang="{locale}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{escape(title)}</title>
+<meta name="description" content="{escape(desc)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="{canonical}">{alternatives(site,PAGE)}
+<meta property="og:type" content="website"><meta property="og:url" content="{canonical}">
+<meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(desc)}">
+<meta property="og:image" content="{site+cover}"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#102738">
+<link rel="icon" href="/icons/icon.svg">
+<link rel="stylesheet" href="/css/locale.css">
+<link rel="stylesheet" href="/css/scenery-update.css?v=2026122902">
+<link rel="stylesheet" href="/css/about.css?v={REV}">
+<script defer src="/js/locale.js"></script>
+<script defer src="/js/scenery-update.js?v=2026122902"></script>
+<script defer src="/js/about.js?v={REV}"></script>
+<script type="application/ld+json">{schema}</script>
+</head>
+<body>
+<div class="reading-progress" aria-hidden="true"></div>
+<button id="motion" hidden data-pause="{pause}" data-play="{play}" aria-label="{pause}"></button>
+<header><a href="{url('/')}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>{game}</a>{switch(lang,PAGE)}</header>
+<main>
+<div class="lead sketch">
+  <div class="motes" aria-hidden="true"></div>
+  <div class="inner">
+    <div class="intro">
+      <div class="issue">{t('台灣・日本　／　遊戲實拍','TAIWAN & JAPAN　/　GAMEPLAY','台湾・日本　／　ゲーム画面')}</div>
+      <h1>{t('從駕駛席<br><strong>看台日鐵道</strong>','From the cab<br><strong>Taiwan &amp; Japan</strong>','運転席から見る<br><strong>台湾と日本の鉄道</strong>')}</h1>
+      <p>{t('東京站出發。過了這座橋，下一站就是神田。','Leaving Tokyo Station. Across the bridge, the next stop is Kanda.','東京駅を出発。橋を渡れば、次は神田です。')}</p>
+      <nav>{links([('/',t('開始駕駛','Start driving','運転を始める')),('#evolution',t('美術演進','Before & after','新旧比較')),('#shorts',t('試玩影片','Shorts','プレイ動画'))])}</nav>
+    </div>
+    <figure><img src="{cover}" fetchpriority="high" width="1088" height="618" alt="{t('夕暮的山手線列車駛過日本橋川','A Yamanote train crossing the Nihonbashi River at dusk','夕暮れの日本橋川を渡る山手線')}"><figcaption>JR {t('山手線　東京 — 神田','Yamanote Line　Tokyo — Kanda','山手線　東京 — 神田')}</figcaption></figure>
+  </div>
+  <a class="read" href="#views">{t('往下看','Explore','続きを見る')}</a>
+</div>
+<div class="reading">
+  <section id="views">
+    <div class="chapter">01　/　ON BOARD</div>
+    <h2>{t('今天，想坐在哪裡？','Where would you sit?','今日は、どの席に座りますか？')}</h2>
+    <p>{t('在東京站的駕駛室裡，望出去是直直的兩條鋼軌。鬆開煞車、推上動力，月台一根根柱子開始往後退。接下來，得看號誌、守速限，還得把車頭停在指定的位置。',
+      'Two rails stretch ahead of the cab at Tokyo Station. Release the brakes, notch up the power and watch the platform pillars slip past. Read the signals, hold the speed limit and bring the train to a halt at the marker.',
+      '東京駅の運転台から、まっすぐに伸びる二本のレールが見えます。ブレーキを緩めて力行すると、ホームの柱が一本ずつ後ろへ。信号と制限速度を確かめながら、停止位置にぴたりと合わせます。')}</p>
+    <p>{t('也有只想看海的時候。換到江之電的窗邊，或從橋上等一班山手線。乘客視角和電影模式會自動行駛。點選下方實拍，換個位置看看。',
+      'Some days you just want to see the sea. Take a window seat on the Enoden or wait on a bridge for the Yamanote Line. Passenger and cinema modes drive for you. Pick a view below.',
+      '海だけを見ていたい日は、江ノ電の窓際へ。橋の上から山手線を待つこともできます。乗客視点とシネマモードなら自動運転。下のゲーム画面から、お好きな席をどうぞ。')}</p>
+    <div class="contact" role="group" aria-label="{t('切換場景','Choose a scene','場面を選ぶ')}">{thumb}</div>
+    <div class="stills" aria-live="polite">{gallery}</div>
+  </section>
+</div>
+<div class="crossing sketch">{bridge}</div>
+<div class="paper">
+  <section id="evolution" class="album reading">
+    <div class="chapter">02　/　BEFORE &amp; AFTER</div>
+    <h2>{t('那段海岸，後來變了樣','The changing coastline','あの海岸が変わるまで')}</h2>
+    <p>{t('八斗子站旁的海，最早只有一條筆直的岸線。後來我們加上岬角和遠方的小島。再坐回車廂，往窗外一看，才感覺得到海有多遠。',
+      'At first, the sea at Badouzi ended at a single straight shore. We added a series of headlands and a small island offshore. From the carriage window you could finally feel the distance.',
+      '八斗子駅のそばの海は、最初は一直線の海岸でした。そこに岬を重ね、沖に小さな島を描きました。車窓から眺めたとき、ようやく海の奥行きが感じられたのです。')}</p>
+    <p>{t('左右拖曳白線，比較海岸、車燈和街道的改變。選單裡有五組畫面，左側是早期版本，右側是更新後的遊戲實拍。',
+      'Drag the white line to see how the coast, headlights and streets changed. Choose from five pairs, with the earlier build on the left and the update on the right.',
+      '白い線を左右に動かすと、海岸や前照灯、街並みの変化が分かります。全5組のうち、左が旧版、右が更新後のゲーム画面です。')}</p>
+    <div class="picker"><button aria-label="{prev}" data-step="-1"><i></i></button><select aria-label="{compare}">{options}</select><button aria-label="{nxt}" data-step="1"><i></i></button></div>
+    <div class="frames" aria-live="polite">{frames}</div>
+    <aside><a href="{url('/updates/scenery/')}">{t('翻閱前一期・台日 22 組風景對照','Previous issue · Compare 22 views','前号を読む・台湾と日本の風景22組')}</a>
+    <small>{t('沿線地形與建物經過簡化。遊戲畫面不代表現場實景。','Routes and scenery are simplified for gameplay.','地形や建物はゲーム用に簡略化しています。')}</small></aside>
+  </section>
+</div>
+<div class="reading">
+  <section id="shorts">
+    <div class="chapter">03　/　YOUTUBE SHORTS</div>
+    <h2>{t('從駕駛台到即時地圖','From the cab to the map','運転台から列車マップへ')}</h2>
+    <p>{t('第一支影片帶你試開台灣高鐵和日本新幹線。第二支換個角度，輸入 0621 次，看地圖怎麼跟著高鐵走。',
+      'Try driving Taiwan HSR and Japan’s Shinkansen in the first short. In the second, follow train 0621 across Taiwan on the live map.',
+      '1本目は台湾高鉄と日本の新幹線の運転。2本目は列車番号「0621」を入力して、地図上で台湾高鉄を追いかけます。')}</p>
+    <p>{t('點封面才會連線到 YouTube 載入播放器。第二支封面取自時刻表回放。',
+      'Select a cover to load the YouTube player. The second cover shows a timetable replay of the live map.',
+      '表紙を押すと YouTube のプレーヤーを読み込みます。2本目の表紙は時刻表の再生画面です。')}</p>
+    <div class="reels">{videos}</div>
+    <div class="source">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a></div>
+  </section>
+  <section id="explore">
+    <div class="chapter">04　/　BEYOND THE CAB</div>
+    <h2>{t('離開駕駛室，還能去哪？','Beyond the cab','運転席を離れたら')}</h2>
+    <img src="/art/enoden.webp" width="1254" height="414" loading="lazy" alt="{t('江之電沿海行駛的插畫','Illustration of the Enoden by the sea','海沿いを走る江ノ電のイラスト')}">
+    <div class="extras">{extra}</div><div class="more">{more}</div>
+  </section>
+  <section class="last">
+    <h2>{t('下一班，換你開。','Your turn to drive.','次は、あなたの番です。')}</h2>
+    <p>{t('手機、電腦打開就能玩，免費免安裝。','Play free in your browser on mobile or desktop.','スマホでもパソコンでも、インストール不要で無料です。')}</p>
+    <a class="ride" href="{url('/')}">{t('選一條路線','Choose a route','路線を選ぶ')}</a>
+    <a class="letter" href="{url('/thanks/')}">{t('讀一封給未來列車長的信','A letter to a future conductor','未来の車掌へ、手紙を読む')}</a>
+  </section>
+</div>
+</main>
+<footer><a href="{url('/')}">{t('回出發大廳','Back to the lobby','出発ロビーへ')}</a>{brand('guide',lang)}</footer>
+</body></html>
+'''
+
+
+def generate(root, site):
+    urls = ''
+    refs = alternatives(site,PAGE).replace('<link ', '<xhtml:link ').replace('">','"/>')
+    for lang in LANG:
+        path = local(lang,PAGE)
+        write(Path(root)/path.strip('/')/'index.html', edition(lang,site))
+        urls += f'\n  <url><loc>{site+path}</loc><lastmod>2026-12-30</lastmod>{refs}</url>'
+    return urls
+
+
+if __name__ == '__main__':
+    generate(Path(__file__).resolve().parents[1], 'https://train.sectools.tw')

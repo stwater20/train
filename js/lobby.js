@@ -98,6 +98,7 @@ function lobbyHeader(){
         <div id="guideLinks">
           <section>
             <h2>${guide}</h2>
+            ${item('about',L('遊戲介紹與影片','Game preview & videos','ゲーム紹介・動画'))}
             <button type="button" id="ovTut">${lobbyLabel.tutorial}</button>
             <button type="button" data-dialog="help">${lobbyLabel.help}</button>
             ${item('cab',L('駕駛設備介紹','Inside the cab','運転台の機器'))}
@@ -176,7 +177,7 @@ function entryMap(kind){
       <path d="M0 43h154l37-22h65" stroke="#df7827" stroke-width="4"/>
       <path d="M83 0v81M144 0v81" stroke="#639cae" opacity=".55"/>
       <g stroke="#699335" fill="var(--panel)"><circle cx="74" cy="43" r="6"/><circle cx="114" cy="12" r="4"/><circle cx="153" cy="12" r="4"/><circle cx="145" cy="67" r="5"/><circle cx="175" cy="31" r="6"/></g>`,
-    dispatch:`<path d="M0 36h65m89 0h98M9 49h54m91 0h90M65 36l26-24h77l28 24M65 49l26 23h77l28-23" opacity=".53"/>
+    fare:`<path d="M0 36h65m89 0h98M9 49h54m91 0h90M65 36l26-24h77l28 24M65 49l26 23h77l28-23" opacity=".53"/>
       <path d="M0 43h145q12 0 22-10l13-12q8-7 18-7h56" stroke="#179e98" stroke-width="4"/>
       <path d="M152 43q9 0 18 8l13 11q8 7 18 7h51" stroke="#db902d" stroke-width="4"/>
       <path d="M81 18v14M75 18h12M204 22v13m-6 0h12"/>
@@ -190,7 +191,7 @@ function entryMap(kind){
   return `<svg class="entry-map" viewBox="0 0 252 84" aria-hidden="true" stroke="currentColor" stroke-width="3" stroke-linejoin="round" fill="none">
     ${diagrams[kind]}
     <g class="mini-car"><rect x="89" y="36" width="38" height="14" rx="6" fill="#fff9e9" stroke="#1d3648"/>
-    <path d="M95 43h26" stroke="${({japan:'#dd732a',dispatch:'#14988c',metro:'#318bd8'})[kind]}" stroke-width="6"/>
+    <path d="M95 43h26" stroke="${({japan:'#dd732a',fare:'#14988c',metro:'#318bd8'})[kind]}" stroke-width="6"/>
     <path d="M103 38v10m10-10v10" stroke="#1d3648" stroke-width="2"/></g>
   </svg>`;
 }
@@ -223,6 +224,7 @@ function heroHTML(){
       ${zeroTrain.button()}
       <p id="cabError" role="alert" hidden></p>
     </div></div>
+    <a class="scene-preview" href="${LANG_PATH[LANG]}about/">${liIcon('film')}${L('遊戲實景','Game preview','ゲーム紹介')}</a>
     <button type="button" id="sceneMotion"></button>
   </section>`;
 }
@@ -769,6 +771,26 @@ function openLobbyDialog(kind,tab=0){
 const japanRoute=['yamanote','chuo','keiyo','shinkansen','keikyu','haneda','enoden'].includes(ROUTE.key);
 let requestedTrain=(japanRoute||hasIntercity)&&selectedStock();
 
+function playShelf(){
+  const games=[
+    ['track','track',L('森町鐵道','Forest Rails','森町鉄道'),
+      L('鋪軌載客，限時抵達終點。','Lay track, pick up passengers and beat the clock.','線路を敷き、乗客を乗せて時間内に終点へ。')],
+    ['dispatch','dispatch',L('夜班調度室','Night Dispatch','夜の運行指令室'),
+      L('跟著節拍切換道岔，引導列車進站。','Switch tracks to the beat and guide trains home.','リズムに合わせてポイントを切り替えよう。')],
+    ['lofi','lofi',L('鐵道放映室','Railway Lo-fi','鉄道シアター'),
+      L('聽 Lo-fi，搭上開往海灣、縱谷或雪山的列車。','A train, a clock and music by the sea, in the fields or in the snow.','海、田園、雪山を走る列車を眺めながら、音楽でひと息。')],
+    ['models','trains/models',L('列車模型館','Model trains','鉄道模型館'),
+      L('轉動模型，細看車身塗裝。','Spin each model to explore its shape and livery.','模型を回して、車両の形や塗装を見てみよう。')]
+  ];
+  return `<section class="platform play-shelf" aria-labelledby="playTitle">
+    <h2 id="playTitle" class="hall-title">${L('鐵道遊樂室','Games & more','鉄道の遊び場')}</h2>
+    <div>${games.map(([key,link,title,note])=>`<a class="${key}-entry" href="${LANG_PATH[LANG]}${link}/">
+      <div><img alt="" loading="lazy" decoding="async" width="640" height="300" src="/art/lobby/${key}.jpg${artVersion}"></div>
+      <span><strong>${title}</strong><small>${note}</small></span>
+    </a>`).join('')}</div>
+  </section>`;
+}
+
 function showLobby(){
   const request=requestedTrain;
   requestedTrain=null;
@@ -788,7 +810,9 @@ function showLobby(){
       <div class="prepare"><div id="cabPicks" class="platform"></div></div>
       ${ROUTE.journey?`<p class="platform travel-summary">${ROUTE.journey.group==='past'?L('歷史想像・現無客運　','Historical trip · No service · ','歴史再現・現在運休　'):''}${L(...ROUTE.journey.desc)}</p>`:''}
       ${runBook.desk()}
-      <div class="platform lobby-entries">
+      ${playShelf()}
+      <h2 class="platform hall-title" id="travelTitle">${L('查車與轉乘','Maps & journey planning','時刻・乗換案内')}</h2>
+      <div class="platform lobby-entries" role="group" aria-labelledby="travelTitle">
         <a class="live-entry" href="${LANG_PATH[LANG]}live/">
           <svg viewBox="0 0 52 40" width="48" aria-hidden="true" fill="none" stroke-width="3">
             <path stroke="#8796a5" d="M30 3c-6 6-14 8-15 16s9 10 8 18"/>
@@ -798,7 +822,7 @@ function showLobby(){
             <circle cx="21" cy="14" r="10" stroke="#e0603a" stroke-width="1.5" opacity=".45"/>
           </svg>
           <span><strong>${L('台鐵・高鐵即時動態','Live Taiwan train map','台湾の列車マップ')}</strong>
-          <small>${L('查火車誤點、高鐵時刻與票價，在地圖上追蹤列車','Find departures and follow trains','台湾鉄道・高鉄の時刻と運賃')}</small></span>
+          <small>${L('看地圖追蹤列車位置、查詢誤點','Find departures and follow trains','台湾鉄道・高鉄の時刻と運賃')}</small></span>
           <svg class="live-preview" viewBox="0 0 252 84" aria-hidden="true" fill="none">
             <path d="M9 76L56 29 115 57 148 38 187 61 229 21M72 0l48 84m82 0L158 0M43 0l51 84M139 84L92 0" stroke="currentColor" stroke-width=".9" opacity=".23"/>
             <path d="M0 15h45q10 0 17 7l28 28q7 7 18 7h53q10 0 17 7l23 23" stroke="#279881" stroke-width="3"/>
@@ -815,21 +839,22 @@ function showLobby(){
             <g fill="var(--panel)" stroke="currentColor" stroke-width="2"><circle cx="11" cy="22" r="4"/><circle cx="41" cy="14" r="4"/><circle cx="25" cy="39" r="3.5"/></g>
           </svg>
           <span><strong>${L('日本鐵道路網','Japan rail map','日本の鉄道路線図')}</strong>
-          <small>${L('查東京圈轉乘與機場路線，試開山手線和中央線','Tokyo transfers, airports and 3D routes','首都圏の乗換・空港アクセスと3D運転')}</small></span>
+          <small>${L('找東京圈轉乘與機場路線','Tokyo transfers, airports and 3D routes','首都圏の乗換・空港アクセスと3D運転')}</small></span>
           ${entryMap('japan')}
           <b>${L('查轉乘','Explore','乗換案内')}</b>
         </a>
-        <a class="dispatch-entry" href="${LANG_PATH[LANG]}dispatch/">
-          <svg viewBox="0 0 52 40" width="48" aria-hidden="true" fill="none" stroke-width="3">
-            <path stroke="#65eade" d="M3 20h11C26 20 22 7 35 7h12"/>
-            <path stroke="#ffba54" d="M14 20c12 0 8 13 21 13h12"/>
-            <circle cx="14" cy="20" r="5" fill="#142432" stroke="#f3f5ec"/>
-            <circle cx="46" cy="7" r="4" fill="#65eade"/><circle cx="46" cy="33" r="4" fill="#ffba54"/>
+        <a class="fare-entry" href="${LANG_PATH[LANG]}live/route/">
+          <svg viewBox="0 0 52 44" width="48" aria-hidden="true" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 11h40v7a4 4 0 0 0 0 8v7H6v-7a4 4 0 0 0 0-8Z" stroke="#358ca7"/>
+            <path d="M16 14v2m0 5v2m0 5v2" stroke="#358ca7"/>
+            <path d="M24 22h14" stroke="#e59c42"/>
+            <circle cx="24" cy="22" r="2" fill="var(--panel)" stroke="currentColor"/>
+            <circle cx="38" cy="22" r="2" fill="var(--panel)" stroke="currentColor"/>
           </svg>
-          <span><strong>${L('夜班調度室','Night Dispatch','夜の運行指令室')}</strong>
-          <small>${L('俯視港都路網，跟著節拍切換道岔','Route trains to the beat','リズムに合わせて進路を切替')}</small></span>
-          ${entryMap('dispatch')}
-          <b>${L('開始調度','Play','プレイ')}</b>
+          <span><strong>${L('台鐵・高鐵時刻與票價','Taiwan routes & fares','台湾の時刻表と運賃')}</strong>
+          <small>${L('從出發站到目的地，比較車程與票價','Compare trip times and fares','所要時間と運賃を比較')}</small></span>
+          ${entryMap('fare')}
+          <b>${L('查路線','Routes','経路検索')}</b>
         </a>
         <div class="metro-entry"><a href="${LANG_PATH[LANG]}metro/">
           <span class="route-bars" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -839,6 +864,7 @@ function showLobby(){
           <b>${L('捷運導覽','Explore','路線一覧')}</b>
         </a></div>
       </div>
+      <h2 class="platform hall-title">${L('鐵道資訊與指南','Rail information & guides','鉄道情報とガイド')}</h2>
       <nav class="platform rail-pages" aria-label="${L('鐵道資訊與指南','Rail information and guides','鉄道情報とガイド')}">
         <a href="${LANG_PATH[LANG]}delays/">${liIcon('clock')}${L('誤點榜','Delays','遅延情報')}</a>
         <a href="${LANG_PATH[LANG]}status/">${liIcon('signal')}${L('營運狀態','Status','運行状況')}</a>
@@ -846,7 +872,6 @@ function showLobby(){
         <a href="${LANG_PATH[LANG]}museum/${japanRoute?'japan/':''}">${liIcon('station')}${L('鐵道歷史館','History','鉄道の歴史')}</a>
         <a href="${LANG_PATH[LANG]}cab/">${liIcon('diff')}${L('駕駛設備','Cab controls','運転台')}</a>
         <a href="${LANG_PATH[LANG]}etiquette/">${liIcon('handle')}${L('乘車禮儀','Etiquette','乗車マナー')}</a>
-        <a href="${LANG_PATH[LANG]}track/">${liIcon('track')}${L('森町鐵道','Forest Rails','森町鉄道')}</a>
         <a href="${LANG_PATH[LANG]}careers/">${liIcon('staff')}${L('鐵路職務','Careers','鉄道の仕事')}</a>
       </nav>
       <aside class="platform lobby-journal" aria-label="${L('旅行與更新','Trips and updates','旅行とお知らせ')}">

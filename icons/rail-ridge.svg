@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304 76" width="304" height="76">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff1ba"/><stop offset="1" stop-color="#ffa854"/></linearGradient>
+    <path id="tree" d="M0 0l4 9h-2l4 7H3l4 8H1v5h-2v-5h-6l4-8h-3l4-7h-2z"/>
+  </defs>
+  <circle fill="url(#sun)" cx="210" cy="23" r="20"/>
+  <path fill="#446379" d="M0 43l22-15 8 2 23-15 5 1 7-3 42 23 12-3 14 3 30-17 9 1 13-6 26 17 6-1 29 11 20-9 16 2 22 9v33H0z"/>
+  <path fill="#8295a4" d="M33 30l20-15 5 1 7-3 19 11-16-5 2 5-15-4zM140 33l23-14 9 1 13-6 18 12-19-6-9 5-8-1z"/>
+  <path fill="#294958" d="M0 51q25-18 58-10t61-1q36-12 67-3t54 9q16-2 33-1t31 6v25H0z"/>
+  <g fill="#112c39">
+    <use href="#tree" x="16" y="30"/><use href="#tree" x="29" y="37"/><use href="#tree" x="278" y="32"/>
+    <use href="#tree" x="265" y="39"/><use href="#tree" x="86" y="29"/><use href="#tree" x="176" y="36"/>
+    <path d="M0 56h40V45l10-7 11 7v9h26v-5l9-5 10 5v9h116V48l12-8 13 8v9h6l10-7 10 7h31v19H0Z"/>
+  </g>
+  <path stroke="#ffd596" stroke-width="4" stroke-dasharray="3 4" d="M43 49h15m168 3h18m15 7h10m-175-6h7"/>
+</svg>

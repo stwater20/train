@@ -140,6 +140,7 @@ async function desktop(browser) {
   await p.waitForSelector('#resume',{state:'hidden'});
   await p.waitForSelector('dialog[open] #next',{timeout:18000});
   await p.click('#next');
+  await ready(p);
   assert.notEqual(await p.innerText('#title'),first);
   await p.reload({waitUntil:'domcontentloaded'});
   await ready(p);
@@ -148,6 +149,7 @@ async function desktop(browser) {
   assert.equal(await levels.count(),16);
   assert.ok(await levels.nth(1).isEnabled());
   await levels.first().click();
+  await ready(p);
   assert.equal(await p.innerText('#title'),first);
   assert.match(await p.innerText('#stars'),/★★★/);
   console.log('Desktop pause, next stage and saved stars passed');
@@ -166,8 +168,10 @@ async function mobile(browser) {
   await p.tap('#go');
   await p.waitForSelector('dialog[open] #next',{timeout:18000});
   await p.tap('#next');
+  await ready(p);
   await p.tap('#levels');
   await p.tap('dialog button[data-level="0"]');
+  await ready(p);
   assert.match(await p.innerText('#stars'),/★★★/);
   console.log('Mobile tap, drag and victory passed');
   for(const locale of ['en','ja']){
@@ -179,6 +183,7 @@ async function mobile(browser) {
     await checkLayout(p,390,844);
     await p.tap('#levels');
     await p.tap('dialog button[data-level="0"]');
+    await ready(p);
     assert.match(await p.innerText('#stars'),/★★★/);
   }
   // Exercise the same gestures on the flat renderer a phone gets without WebGL.
@@ -186,6 +191,7 @@ async function mobile(browser) {
     contentType:'text/javascript',body:'/* WebGL unavailable */'
   }));
   await p.goto(base+'/track/?level=1');
+  await p.waitForSelector('#loading',{state:'hidden'});
   await p.waitForSelector('#scene.flat canvas');
   if(await p.isEnabled('#clear')) await p.tap('#clear');
   await drag(p,line);

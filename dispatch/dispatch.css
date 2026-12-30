@@ -98,10 +98,14 @@ h2{margin:4px 0 10px}.actions{justify-content:flex-end;margin-top:20px}.actions 
 #video iframe{display:block;border:0}
 .workspace:has(#video:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,26vw,356px);gap:12px}
 #video:not([hidden])+.board{grid-row:1;grid-column:1}
-#loading:not([hidden]){position:fixed;inset:0;z-index:20;background:#071420;display:grid;place-content:center;justify-items:center;gap:18px;color:#bfd4e6}
-#loading img,#loading:before{grid-area:1/1;align-self:center}
-#loading:before,#trackState.busy:before{content:"";width:86px;aspect-ratio:1;border:3px solid #304b60;border-top-color:var(--gold);border-radius:50%;animation:orbit .85s linear infinite}
-#trackState.busy:before{width:13px;border-width:2px}
+#loading:not([hidden]){position:absolute;inset:0;z-index:20;background:#071420;display:grid;place-content:center;justify-items:center;gap:10px;padding:0 12px;text-align:center;color:#dbe8ec;animation:showMapStatus .12s .15s backwards}
+#loading .shuttle{animation:shuttle 1.8s ease-in-out infinite alternate}
+#loading:has(button:not([hidden])) .shuttle{animation:none}
+#mapRetry{min-height:40px;padding:5px 16px;color:var(--gold)}
+@container (height < 145px){#loading:has(button:not([hidden])) svg{display:none}}
+@keyframes showMapStatus{from{opacity:0}}
+@keyframes shuttle{to{transform:translateX(20px)}}
+#trackState.busy:before{content:"";width:13px;aspect-ratio:1;border:2px solid #304b60;border-top-color:var(--gold);border-radius:50%;animation:orbit .85s linear infinite}
 @keyframes orbit{to{transform:rotate(360deg)}}
 @media(max-width:740px) and (orientation:portrait),(max-width:620px){
  .workspace:has(#video:not([hidden])){grid-template-columns:minmax(0,1fr);grid-template-rows:200px 1fr;gap:7px}
@@ -113,7 +117,7 @@ h2{margin:4px 0 10px}.actions{justify-content:flex-end;margin-top:20px}.actions 
  .workspace:has(#video:not([hidden])){grid-template-columns:minmax(0,1fr) 204px;gap:6px;grid-template-rows:1fr}
  #video:not([hidden])+.board{grid-row:1}
 }
-@media(prefers-reduced-motion:reduce){#loading:before,#trackState.busy:before{animation:none}}
+@media(prefers-reduced-motion:reduce){#loading .shuttle,#trackState.busy:before{animation:none}}
 #trackState a{color:var(--gold);text-underline-offset:3px}
 @media(max-width:740px) and (orientation:portrait){
  #run{align-items:stretch}
@@ -197,4 +201,7 @@ footer a{flex:none}
  .stop b{font-size:15px;line-height:17px;padding:3px 6px}
  #cue{font-size:11px;top:10%;left:18%;padding:2px 6px;width:max-content;max-width:34%;line-height:1.25;white-space:normal;text-align:center}
  #points button{width:31px;height:31px;font-size:15px}
+}
+@media(max-width:740px){
+  #trackState:not(:empty){flex:1;min-width:0;line-height:1.25}
 }

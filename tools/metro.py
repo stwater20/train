@@ -160,6 +160,31 @@ def line_row():
     return f'<nav class="line-row" aria-label="捷運路線"><div class="line-shelf">{cards}</div></nav>'
 
 
+ATLAS_LOAD = """<div class="atlas-load" hidden>
+          <div aria-hidden="true"><img src="/icons/rail-loader.svg" width="72" height="24" alt=""></div>
+          <span role="status"></span><button type="button" hidden></button>
+        </div>
+        <script>
+        // Keep this independent of the routing data, so a failed script can be retried.
+        (() => {
+          const panel=document.querySelector('.atlas-load'),label=panel.querySelector('span'),retry=panel.querySelector('button');
+          const words={
+            en:['Loading the metro map','The map is taking longer than usual.','Could not load the map.','Reload'],
+            ja:['路線図を読み込み中','読み込みに時間がかかっています','路線図を読み込めませんでした','再読み込み']
+          }[document.documentElement.lang]||['正在載入捷運路網圖','地圖載入時間較長，請稍候。','捷運路網圖載入失敗。','重新載入'];
+          label.textContent=words[0];panel.hidden=false;
+          retry.textContent=words[3];retry.onclick=()=>location.reload();
+          function warn(i){
+            if(panel.hidden)return;
+            label.textContent=words[i];retry.hidden=false;
+          }
+          const slow=setTimeout(()=>warn(1),8000);
+          // All data and the map are deferred scripts, ready before this event.
+          document.addEventListener('DOMContentLoaded',()=>{clearTimeout(slow);warn(2);},{once:true});
+        })();
+        </script>"""
+
+
 def atlas():
     """整個第一畫面：路網圖鋪滿，左上是起訖與結果，下緣是路線。圖由 js/metro-atlas.js 畫。"""
     tool = lambda name,label,glyph,extra='': f'<button type="button" data-zoom="{name}" aria-label="{label}" title="{label}"{extra}>{icon(glyph)}</button>'
@@ -168,6 +193,7 @@ def atlas():
       <div id="itinerary" aria-live="polite"></div></div>
       <div class="atlas" tabindex="0" role="group" aria-label="捷運路網圖，方向鍵移動、加減鍵縮放">
         <svg></svg>
+        {ATLAS_LOAD}
         <div class="atlas-count" hidden><div role="group" aria-label="站上的數字"><button type="button" data-count="fare">票價</button><button type="button" data-count="time">時間</button></div><p></p></div>
         <div class="atlas-tools">{tool('in','放大','plus')}{tool('out','縮小','minus')}{tool('all','顯示全圖','fit')}{tool('full','全螢幕','full',' aria-pressed="false"')}</div>
         <p class="atlas-tip" aria-hidden="true"></p></div>
@@ -384,7 +410,7 @@ def build_metro(root, site, src):
         early = ''.join(f'<script defer src="/js/{name}.js?v={VERSION}"></script>' for name in extra)
         if 'id="planner"' in body:
             early += f'<link rel="stylesheet" href="/css/route-shelf.css?v={VERSION}"><script defer src="/js/route-shelf.js?v={VERSION}"></script>'
-        late = f'<script defer src="/js/metro-atlas.js?v={VERSION}"></script>' if 'id="map"' in body else ''
+        late = '<link rel="stylesheet" href="/css/metro-atlas.css?v=2026123001"><script defer src="/js/metro-atlas.js?v=2026123001"></script>' if 'id="map"' in body else ''
         trail = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,
                      'name':label,'item':site+url} for i,(label,url) in enumerate(crumbs)]}
         data = json.dumps({'@context':'https://schema.org','@graph':[trail,{**schema,'url':site+path,'description':desc}]},ensure_ascii=False)

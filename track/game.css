@@ -37,9 +37,23 @@ canvas{display:block;width:100%;height:100%}
 #guideCell{position:absolute;inset:0 auto auto 0;transform-origin:0 0;width:1px;height:1px}
 #guideCell:before{content:"";position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(.01);width:80px;height:80px;border:5px solid #fffbd2;border-radius:12px;background:#fffcaf55}
 #guideCell.hint:before{border-color:#fffdf7;background:#ffbd1b94;box-shadow:0 0 0 4px #b76410}
-#loading,#toast{position:absolute;background:var(--ink);color:white;border-radius:12px;padding:12px 17px;top:5%;box-shadow:0 5px 20px #1234;max-width:94%;font-size:15px;pointer-events:none;text-align:center}
-#loading:before{content:"";display:inline-block;border:2px solid #ffffff57;border-top-color:#ffdc83;border-radius:50%;width:14px;height:14px;vertical-align:middle;animation:spin .9s linear infinite;margin-right:10px}
-@keyframes spin{to{transform:rotate(360deg)}}
+#toast{position:absolute;background:var(--ink);color:white;border-radius:12px;padding:12px 17px;top:5%;box-shadow:0 5px 20px #1234;max-width:94%;font-size:15px;pointer-events:none;text-align:center}
+nav[inert],#ticket[inert],#view[inert]{visibility:hidden}
+#loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;text-align:center}
+#loading .arrival{width:min(216px,76%);height:40px;overflow:hidden;position:relative;margin-bottom:10px}
+#loading .arrival:after{content:"";position:absolute;inset:auto 0 0;height:4px;border-top:2px solid currentColor;background:repeating-linear-gradient(90deg,#99775b 0 4px,transparent 4px 9px)}
+.arrival img{display:block;margin:auto;animation:station-arrival 2.5s ease-in-out infinite}
+@keyframes station-arrival{0%,28%{transform:translateX(0)}59%{transform:translateX(170%)}60%{transform:translateX(-170%)}to{transform:translateX(0)}}
+#destination{font-size:clamp(21px,5vw,28px);letter-spacing:.03em}
+#step{font-size:15px;font-weight:600}
+body[data-theme=dusk] #loading{color:#fff;background:#24395cb0}
+.stops{width:144px;height:3px;background:currentColor;display:flex;justify-content:space-between;align-items:center;margin:14px}
+.stops i{background:var(--card);border-radius:50%;width:12px;height:12px;border:2px solid currentColor}
+.stops i:first-child,[data-phase=build] i:nth-child(2),[data-phase=draw] i{background:#e98836}
+[data-phase=error] .stops{display:none}
+[data-phase=error] .arrival img{animation:none}
+#reload{background:var(--card);color:var(--green);padding:11px 22px;border-radius:10px;text-decoration:none;font-weight:700;margin-top:6px}
+@media(max-height:440px){#loading .arrival{margin:0}#loading{gap:2px}#destination{font-size:19px}}
 #tools{display:flex;gap:6px;padding:6px;background:#eff4dfaf;border:1px solid #ffffffc9;border-radius:16px;backdrop-filter:blur(8px);box-shadow:0 5px 12px #16382612}
 #tools button{font-size:14px}
 #ticket,dialog{background:var(--card);box-shadow:0 22px 66px -20px #173b394a,0 3px 0 #ad9e7b;border-radius:20px;color:var(--ink);padding:clamp(20px,2vw,30px);border:1px solid #ffffffd9}
@@ -57,7 +71,7 @@ em{font-style:normal;font-size:14px;font-weight:600;color:var(--soft)}
 #clock{font-weight:850;font-size:23px;letter-spacing:-.02em}
 #timeLabel{font-size:13px;font-weight:700;color:var(--soft)}
 .meter{height:8px;border-radius:8px;overflow:hidden;background:#dce3d5;margin-top:8px}
-.meter i{display:block;background:var(--green);height:100%;border-radius:8px}
+.meter i{display:block;background:var(--green);height:100%;border-radius:8px;transform-origin:left}
 .over #clock,#guide.error{color:#a03920}.over .meter i{background:var(--orange)}
 #guide{font-size:15px;line-height:1.65;min-height:3.3em;margin:18px 0;color:#3d564e}
 .actions{gap:9px}
@@ -156,3 +170,6 @@ dialog .medal{color:#b46704;font-size:38px;text-align:center;letter-spacing:.14e
 @media(max-width:820px) and (orientation:portrait){
   #markers .passenger{gap:2px}
 }
+/* Keep waiting passengers visible on the larger maps. */
+#markers.compact .passenger{width:17px;height:17px;padding:0;font-size:11px;justify-content:center}
+#markers.compact .passenger:before{display:none}

@@ -2,6 +2,9 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const R=window.TrackRules, B=window.BoardScene, modal=$('modal'), surface=$('scene');
+if(!R||!B){mapLoad.fail();return;}
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let loading=false, frame=0, timer=0;
 const lang=['zh-Hant','en','ja'].indexOf(document.documentElement.lang);
 const t=(zh,en,ja)=>[zh,en,ja][lang];
 const names=[t('花東春日','Spring valley','花東の春'),t('夏日海岸','Summer coast','海辺の夏'),t('山林秋色','Autumn hills','山の秋'),t('暮色列車','Twilight','夕暮れ')];
@@ -101,7 +104,7 @@ function open(title,html){
   $('dismiss').onclick=()=>modal.close();
   if(!modal.open)modal.showModal();
 }
-modal.onclose=()=>{paused=false;lastTick=performance.now();};
+modal.onclose=()=>{paused=false;lastTick=performance.now();schedule();};
 const name=i=>R.levels[i].name[lang];
 function levelPicker(){
   let html='';
@@ -131,6 +134,7 @@ $('stars').onclick=()=>{
 };
 $('help').onclick=()=>{
   const lessons=[
+    t('雙指縮放或移動地圖。點過地圖後，也可以用 + 放大、− 縮小、0 顯示全圖。','Pinch to zoom and drag with two fingers to pan. With the map focused, press + or − to zoom and 0 to fit.','ピンチで拡大・縮小、2 本指で移動。地図を選択した状態で + と − で拡大・縮小、0 で全体表示。'),
     t('從紅色火車開始，拖曳或點相鄰格鋪軌。經過數字月台接客，接到方格旗終點。','Drag from the red train or tap adjacent tiles. Visit numbered platforms and finish at the chequered flag.','赤い列車からドラッグするか、隣のマスをタップ。数字の駅で乗客を乗せ、旗のある終点を目指そう。'),
     t('點已鋪的格子就退回該處。山林和建物要繞開，跨一格水需要一座橋。','Tap existing track to trim it. Avoid trees and buildings. Each water tile uses one bridge.','敷いた線路をタップしてそこまで戻れます。山や建物は避け、水のマスごとに橋が1つ必要です。'),
     t('規劃不限時，發車後才計時。轉彎、過橋與上下車會花時間。加速播放不改變成績。','Plan freely. The clock starts at departure. Curves, bridges and boarding take time. Playback speed does not change the score.','計画は時間無制限。出発後はカーブ、橋、乗車に時間がかかります。倍速でも記録は変わりません。'),
@@ -158,10 +162,10 @@ function stats(){
 }
 function clock(){
   const n=running?Math.max(0,level.limit-elapsed):plan.duration;
-  $('clock').textContent=running?n.toFixed(1)+t(' 秒',' s',' 秒'):sec(n);
-  $('timeLabel').textContent=(running?t('剩餘時間','Remaining','残り時間'):t('預計用時','Estimate','予想時間'))+' / '+sec(level.limit);
+  const time=running?n.toFixed(1)+t(' 秒',' s',' 秒'):sec(n);
+  if($('clock').textContent!==time)$('clock').textContent=time;
   $('time').classList.toggle('over',running?n<2:n>level.limit);
-  $('time').querySelector('i').style.width=Math.min(100,n/level.limit*100)+'%';
+  $('time').querySelector('i').style.transform='scaleX('+Math.min(1,n/level.limit)+')';
 }
 function guide(){
   const need=level.goal-plan.passengers;
@@ -193,6 +197,7 @@ function refresh(){
   $('speed').title=t('播放速度','Playback speed','再生速度');
   label('go',running?'pause':'play',running?t('暫停','Pause','一時停止'):t('發車','Depart','発車'));
   $('go').disabled=!running&&!plan.finished;
+  $('timeLabel').textContent=(running?t('剩餘時間','Remaining','残り時間'):t('預計用時','Estimate','予想時間'))+' / '+sec(level.limit);
   clock();
 }
 function rebuild(){
@@ -201,29 +206,62 @@ function rebuild(){
     stats();
     $('stats').dataset.index=String(index);
   }
-  B.track(path);B.render(state,performance.now(),true);
+  B.track(path);B.render(state,performance.now());
   toast('');hinting=false;refresh();save();
 }
-function load(i){
-  index=i;level=R.levels[i];running=paused=false;redo=[];elapsed=0;gesture=null;
-  path=layouts[i]||[R.start(level)];
-  B.set(level,t('起','GO','発'),t('終','END','終'));
-  $('chapter').textContent='NO. '+pad(i+1)+'　/　'+names[i>>2];
-  $('title').textContent=name(i);rebuild();
-  history.replaceState(null,'',location.pathname+'?level='+(index+1));
+function explainFlat(){
+  toast(t('3D 顯示無法使用，已切換為平面地圖。','3D unavailable. Playing on the overhead map.','3D 表示が使えないため、平面マップに切り替えました。'));
 }
-function build(cell,quiet=false){
+surface.addEventListener('flatmap',()=>{if(!loading)explainFlat();});
+// Yield a paint before geometry creation and shader compilation. No artificial wait.
+const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+async function load(i){
+  if(loading)return;
+  loading=true;
+  const panel=$('loading'), nav=document.querySelector('nav');
+  nav.inert=$('view').inert=$('ticket').inert=true;
+  panel.hidden=false;
+  if(i!==index)redo=[];
+  index=i;level=R.levels[i];running=paused=false;elapsed=0;gesture=null;
+  document.body.dataset.theme=level.theme;
+  path=layouts[i]||[R.start(level)];
+  $('chapter').textContent='NO. '+pad(i+1)+'　/　'+names[i>>2];
+  $('title').textContent=name(i);
+  $('destination').textContent=pad(i+1)+'　'+name(i);
+  panel.dataset.phase='build';
+  $('step').textContent=t('正在建立地圖','Building the map','マップを作成中');
+  try{
+    history.replaceState(null,'',location.pathname+'?level='+(index+1));
+    await paint();
+    B.set(level,t('起','GO','発'),t('終','END','終'));
+    panel.dataset.phase='draw';
+    $('step').textContent=t('正在繪製車站與軌道','Drawing stations and tracks','駅と線路を描画中');
+    await paint();
+    rebuild();
+    mapLoad.ready();
+    nav.inert=$('view').inert=$('ticket').inert=false;
+    loading=false;
+    if(B.flat)explainFlat();
+    schedule();
+  }catch(error){
+    console.error(error);
+    mapLoad.fail();
+  }
+}
+function build(cell,batch=false){
   if(running)return;
   const out=R.extend(level,path,cell);
-  if(out.error){if(!quiet&&errors[out.error])toast(errors[out.error]);return false;}
+  if(out.error){if(errors[out.error])toast(errors[out.error]);return false;}
   if(out.path.length===path.length)return true;
   if(out.path.length<path.length){
-    redo.push(...path.slice(out.path.length).reverse());fx('undo');
+    redo.push(...path.slice(out.path.length).reverse());
   }else{
     if(String(redo.at(-1))===String(cell))redo.pop();else redo=[];
-    fx('rail');
   }
-  path=out.path;rebuild();return true;
+  if(!batch)fx(out.path.length<path.length?'undo':'rail');
+  path=out.path;
+  if(!batch)rebuild();
+  return true;
 }
 $('undo').onclick=()=>{if(path.length>1)build(path.at(-2));};
 $('redo').onclick=()=>{if(redo.length)build(redo.at(-1));};
@@ -266,27 +304,36 @@ $('go').onclick=()=>{
   if(running)return pause();
   if(!plan.finished)return;
   gesture=null;elapsed=0;lastTick=performance.now();running=true;paused=false;
-  state=R.sample(level,path,0);B.point(null,true);B.point(null);hinting=false;toast('');
-  fx('depart');refresh();
+  state=R.sample(level,path,0,plan);B.point(null,true);B.point(null);hinting=false;toast('');
+  fx('depart');refresh();schedule();
 };
+function schedule(){
+  if(timer)clearTimeout(timer);
+  if(frame)cancelAnimationFrame(frame);
+  timer=frame=0;
+  if(loading||modal.open||paused||document.hidden)return;
+  if(running)frame=requestAnimationFrame(loop);
+  else if(!motion.matches&&!B.flat)timer=setTimeout(()=>{frame=requestAnimationFrame(loop);},68);
+}
 function loop(now){
-  if(!modal.open&&!paused&&!document.hidden){
+  frame=timer=0;
+  if(!loading&&!modal.open&&!paused&&!document.hidden){
     if(running){
       elapsed+=Math.max(0,now-lastTick)*rate/1000;
       const prev=state;
-      state=R.sample(level,path,elapsed);state.path=path;
+      state=R.sample(level,path,elapsed,plan);state.path=path;
       if(state.passengers!==prev.passengers){
         $('pax').textContent=state.passengers;fx('board');
       }
       if(prev.stopped!==state.stopped){
         $('guide').textContent=state.stopped?t('乘客上車中…','Boarding…','乗車中…'):guide();
       }
-      clock();B.render(state,now,true);
+      clock();B.render(state,now);
       if(state.phase!=='run')finish();
     }else B.render(state,now);
   }
   lastTick=now;
-  requestAnimationFrame(loop);
+  schedule();
 }
 const round=c=>c.map(Math.round);
 const inside=([x,z])=>x>=0&&z>=0&&x<level.rows[0].length&&z<level.rows.length;
@@ -296,7 +343,9 @@ surface.onpointerdown=e=>{
   e.preventDefault();surface.focus({preventScroll:true});surface.setPointerCapture(e.pointerId);
   const pos=B.coords(e),cell=round(pos);
   gesture={pos,id:e.pointerId,last:cell,active:false,cut:path.findIndex(c=>String(c)===String(cell))};
-  if(gesture.cut<0)gesture.active=build(cell);
+  // A second finger may be starting a pinch. Commit a touch on release or drag.
+  if(gesture.cut<0&&e.pointerType==='touch')gesture.pending=true;
+  else if(gesture.cut<0)gesture.active=build(cell);
   else if(gesture.cut===path.length-1)gesture.active=true;
 };
 surface.onpointermove=e=>{
@@ -305,6 +354,12 @@ surface.onpointermove=e=>{
   if(!gesture){if(!hinting)B.point(inside(cell)?cell:null);return;}
   if(gesture.id!==e.pointerId)return;
   const from=gesture.pos, dist=Math.hypot(pos[0]-from[0],pos[1]-from[1]);
+  const before=path;
+  if(gesture.pending){
+    if(dist<.12)return;
+    gesture.pending=false;
+    gesture.active=build(gesture.last,true);
+  }
   const n=Math.ceil(dist*5);gesture.pos=pos;
   for(let i=1;i<=n;i++){
     const p=round([from[0]+(pos[0]-from[0])*i/n,from[1]+(pos[1]-from[1])*i/n]);
@@ -313,23 +368,27 @@ surface.onpointermove=e=>{
     if(!inside(p))continue;
     if(!gesture.active&&gesture.cut>=0){
       // A drag starting on existing track can retrace or branch off it.
-      build(path[gesture.cut]);gesture.active=true;
+      build(path[gesture.cut],true);gesture.active=true;
     }
     const tip=path.at(-1);
     if(Math.abs(tip[0]-p[0])+Math.abs(tip[1]-p[1])===1){
-      if(build(p,false))gesture.active=true;
+      if(build(p,true))gesture.active=true;
     }
   }
+  // A single touch event can cross many cells. Commit only its final layout.
+  if(path!==before){fx(path.length<before.length?'undo':'rail');rebuild();}
 };
 surface.onpointerup=e=>{
   if(gesture?.id!==e.pointerId)return;
-  if(!gesture.active&&gesture.cut>=0)build(path[gesture.cut]);
+  if(gesture.pending)build(gesture.last);
+  else if(!gesture.active&&gesture.cut>=0)build(path[gesture.cut]);
   gesture=null;B.point(null);
 };
 surface.onpointercancel=surface.onlostpointercapture=()=>{gesture=null;B.point(null);};
+surface.addEventListener('cancelrail',surface.onpointercancel);
 surface.onpointerleave=()=>B.point(null);
 document.addEventListener('keydown',e=>{
-  if(modal.open||e.altKey||e.metaKey||e.ctrlKey||e.target.matches('select,input'))return;
+  if(loading||modal.open||e.altKey||e.metaKey||e.ctrlKey||e.target.matches('select,input'))return;
   if(e.key==='Escape'){pause();return;}
   if(e.code==='Space'&&!e.target.matches('button,a')){
     e.preventDefault();if(!e.repeat)$('go').click();return;
@@ -339,11 +398,10 @@ document.addEventListener('keydown',e=>{
   if(step){e.preventDefault();surface.focus({preventScroll:true});build(step.map((v,i)=>v+path.at(-1)[i]));}
   if(e.key==='Backspace'){e.preventDefault();$('undo').click();}
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();schedule();});
+motion.addEventListener('change',schedule);
 const requested=Number(new URLSearchParams(location.search).get('level'))-1;
 const first=Number.isInteger(requested)&&R.levels[requested]?requested:
     Number.isInteger(saved.index)&&R.levels[saved.index]?saved.index:0;
 load(first);
-$('loading').hidden=true;
-requestAnimationFrame(loop);
 })();

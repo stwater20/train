@@ -109,11 +109,32 @@
 .live .zoom button{height:40px}
 .live .maplibregl-ctrl-attrib.maplibregl-compact,.live .maplibregl-ctrl-attrib a{color:var(--muted)!important}
 
-/* 載入失敗 */
-.live .loading.trouble{pointer-events:auto;z-index:6;letter-spacing:0;padding:24px;text-align:center;color:var(--ink)}
-.live .loading.trouble:before{display:none}
-.live .loading.trouble p{max-width:26em;margin:0 0 4px;padding:14px 18px;border-radius:16px;background:var(--glass-2);line-height:1.6;font-size:15px}
-.live .loading.trouble button{height:44px;padding:0 22px;border:0;border-radius:999px;background:var(--fill);color:var(--accent-ink);font-weight:700}
+/* 地圖載入進度與錯誤狀態 */
+.live #loading{letter-spacing:0;z-index:6;color:var(--ink);inset:54px 54px 66px min(32vw,360px)}
+.live #loading::before{display:none}
+.live #loading .map-ticket{max-width:min(100%,302px);padding:14px 18px 17px;border:1px solid var(--stroke-2);border-radius:16px;background:var(--bg);box-shadow:var(--shadow);text-align:center}
+.live #loading .map-stage{display:flex;align-items:center;justify-content:center;gap:12px;text-align:start;font-size:15px;line-height:1.4}
+.live #loading img{flex:none;object-fit:contain}
+.live #loading .map-line{position:relative;display:flex;align-items:center;justify-content:space-between;margin-top:11px}
+.live #loading .map-line:before,.live #loading .map-line:after{content:"";position:absolute;inset:4px 4px;height:2px;background:var(--stroke-2)}
+.live #loading .map-line:after{transform-origin:left;transform:scaleX(0);background:var(--warm);transition:transform .25s}
+.live #loading .map-line i{position:relative;z-index:1;width:10px;height:10px;border-radius:50%;border:2px solid var(--muted);background:var(--bg)}
+.live #loading[data-step="2"] .map-line:after{transform:scaleX(.5)}
+.live #loading[data-step="3"] .map-line:after{transform:scaleX(1)}
+.live #loading .map-line i:first-child,.live #loading[data-step="2"] i:nth-child(2),.live #loading[data-step="3"] i{background:var(--warm);border-color:var(--warm)}
+.live #loading.trouble .map-line{display:none}
+.live #loading p{margin:12px 0;color:var(--muted);line-height:1.55;text-wrap:pretty}
+.live #loading button{pointer-events:auto;min-height:44px;padding:0 22px;border:0;border-radius:999px;background:var(--fill);color:var(--accent-ink);font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+  .live #loading:not(.trouble) img{animation:map-train 1.8s ease-in-out infinite alternate}
+  @keyframes map-train{from{transform:translateX(-4px)}to{transform:translateX(4px)}}
+}
+@media(max-width:760px) and (min-height:501px){.live #loading{inset:64px 14px 146px}}
+@media(max-height:500px){
+  .live #loading{inset:56px 4px;align-content:start;overflow:auto}
+  .live #loading .map-ticket{padding:8px 14px}
+  .live #loading p{margin:5px 0}
+}
 
 /* 視窗夠寬時，左側面板不會碰到時間軸，可以一路延伸到底 */
 @media(min-width:1360px){

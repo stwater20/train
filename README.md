@@ -1,5 +1,11 @@
 # 台灣與日本鐵道・列車駕駛模擬器
 
+**共同作者**　陳勝舢（Sheng-Shan Chen）、蔡宗霖
+
+[遊戲實景與美術演進](https://train.sectools.tw/about/) · [鐵道放映室](https://train.sectools.tw/lofi/) · [森町鐵道](https://train.sectools.tw/track/)
+
+鐵道放映室是一個獨立的全螢幕桌鐘。從[海灣暮色](https://train.sectools.tw/lofi/?scene=bay)、[夏日縱谷](https://train.sectools.tw/lofi/?scene=valley)、[雪夜山城](https://train.sectools.tw/lofi/?scene=snow)選一幅動態插畫。可另選五個車站的當地時間與氣溫預報，選站不會改變風景。點播放可聽站內三首循環配樂，在選曲選單選 YouTube 可以貼自己的影片連結。森町鐵道支援雙指縮放和平移，也能用 +、− 和 0 調整地圖。
+
 [問題回報專區](https://train.sectools.tw/report/) 可預覽內容並前往 [GitHub Issues](https://github.com/stwater20/train/issues) 送出。請勿在公開回報附加密碼、進度備份或聯絡資料。
 
 ## 遊戲與路線

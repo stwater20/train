@@ -17,4 +17,6 @@ The lobby illustrations and thumbnails were generated from the original Hualien 
 
 The listed terms continue to apply to the photographs and any adaptations of them. The software MIT license does not cover these assets. See the linked file pages for source details.
 
-[EMU800](emu800.webp) 是[原版花東線封面](../hualien.webp)的縮圖。[EMU500](emu500-valley.webp) 和[縮圖](emu500.webp)另繪，造型比對[宜蘭線實車照片](https://commons.wikimedia.org/wiki/File:TRA_EMU500_running_a_local_train_service_on_the_Yilan_Line_approaching_Yilan_Station.jpg)。
+[花東線封面](../hualien.webp)、[路線縮圖](../thumbs/hualien.webp)及[選車縮圖](emu800.webp)重繪 EMU800，車頭比例、車燈及腰帶參考[橋頭站 ED827 實車照片](https://commons.wikimedia.org/wiki/File:TRA_ED827_at_Qiaotou_Station_20140502.jpg)（Rsa，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)）。畫面改為反方向行駛、重繪光影與縱谷景色，這三張圖依相同授權提供。
+
+[EMU500](emu500-valley.webp) 和[縮圖](emu500.webp)另繪，造型比對[宜蘭線實車照片](https://commons.wikimedia.org/wiki/File:TRA_EMU500_running_a_local_train_service_on_the_Yilan_Line_approaching_Yilan_Station.jpg)。

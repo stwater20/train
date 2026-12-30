@@ -15,12 +15,11 @@
 <meta property="og:type" content="website"><meta property="og:description" content="港の線路を見渡しながらポイントを切り替え、音楽に合わせて列車を正しい駅へ導くゲームです。">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://train.sectools.tw/og/dispatch.jpg">
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="/dispatch/dispatch.css?v=2026122905">
+<link rel="stylesheet" href="/dispatch/dispatch.css?v=2026123001">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"夜間指令室・鉄道リズムゲーム","url":"https://train.sectools.tw/ja/dispatch/","description":"港の線路を見渡しながらポイントを切り替え、音楽に合わせて列車を正しい駅へ導くゲームです。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"台湾鉄道","url":"https://train.sectools.tw/ja/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"台湾鉄道","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"夜間指令室・鉄道リズムゲーム","item":"https://train.sectools.tw/ja/dispatch/"}]}]}</script>
 <!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/dispatch/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/dispatch/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/dispatch/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/dispatch/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/ja/extra-labels.js?v=b945148b86"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
 </head>
 <body>
-<div id="loading" role="status"><img src="/icons/icon.svg" width="60" height="60" alt="">指令画面を読み込み中</div>
 <main>
 <header>
 <a href="/ja/" aria-label="ホームへ" title="ホームへ"><img src="/icons/icon.svg" alt="" width="39" height="39"></a>
@@ -41,6 +40,15 @@
 <div><small>得点</small><b id="score">00000</b></div>
 </div>
 <div id="city">
+<div id="loading">
+  <svg width="144" height="34" viewBox="0 0 144 34" fill="none" aria-hidden="true">
+    <g stroke="#65eade" stroke-width="3"><path d="M4 17h56c17 0 15-11 32-11h48"/><path d="M60 17c17 0 15 11 32 11h48" stroke="#ffd46f"/></g>
+    <g fill="#071829" stroke-width="3"><circle cx="5" cy="17" r="3.5" stroke="#65eade"/><circle cx="139" cy="6" r="3.5" stroke="#65eade"/><circle cx="139" cy="28" r="3.5" stroke="#ffd46f"/></g>
+    <g class="shuttle"><path fill="#f8f5ea" d="M16 12h14q4 0 6 6v4H16z"/><path fill="#173c48" d="M19 14h5v4h-5zm8 0h4l2 4h-6z"/></g>
+  </svg>
+  <span id="mapStatus" role="status" data-original>指令画面を読み込み中</span>
+  <button id="mapRetry" hidden></button>
+</div>
 <canvas id="map" aria-label="港の線路図。ポイントを操作して、車庫から各駅へ列車を誘導します。"></canvas>
 <div id="stations"></div>
 <div id="points"></div>
@@ -53,7 +61,7 @@
 </div>
 </section>
 </div>
-<section id="setup">
+<section id="setup" inert>
 <div class="choices" aria-label="難易度"><button>各停</button><button>ラッシュ</button><button>終電</button></div>
 <p id="record"></p><button class="start" id="play">指令開始</button>
 </section>
@@ -64,8 +72,34 @@
 <footer><span id="tip">列車と同じ文字の駅へ誘導。拍に合わせてポイントを切り替えると加点。</span><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=ja" target="_blank" rel="noopener">SecTools.tw</a></footer>
 </main>
 <dialog id="modal"><form method="dialog"><small id="eyebrow">NIGHT DISPATCH</small><h2 id="title"></h2><div id="summary"></div><div class="actions"><button id="exit" value="exit">メニュー</button><button class="start" id="ok" value="resume">再開</button></div></form></dialog>
+<script>
+(() => {
+  const panel=document.getElementById('loading'),retry=document.getElementById('mapRetry');
+  const labels={
+    en:['The map is taking longer than usual.','Could not load the map.','Reload'],
+    ja:['マップの読み込みに時間がかかっています','マップを読み込めませんでした','再読み込み']
+  }[document.documentElement.lang]||['地圖仍在載入，請稍候。','調度地圖載入失敗。','重新載入'];
+  function warn(index){
+    if(panel.hidden)return;
+    document.getElementById('mapStatus').textContent=labels[index];
+    retry.textContent=labels[2];retry.hidden=false;
+    retry.onclick=()=>location.reload();
+  }
+  const timer=setTimeout(()=>warn(0),12000);
+  function fail(e){
+    if(panel.hidden||!(e.target instanceof HTMLScriptElement||e.filename?.includes('/dispatch/')))return;
+    clearTimeout(timer);warn(1);
+  }
+  window.addEventListener('error',fail,true);
+  const done=new MutationObserver(()=>{
+    if(!panel.hidden)return;
+    clearTimeout(timer);window.removeEventListener('error',fail,true);done.disconnect();
+  });
+  done.observe(panel,{attributes:true,attributeFilter:['hidden']});
+})();
+</script>
 <script src="/dispatch/music.js?v=2"></script>
 <script src="/dispatch/youtube.js?v=2"></script>
-<script src="/dispatch/dispatch.js?v=2026122905"></script>
+<script src="/dispatch/dispatch.js?v=2026123001"></script>
 </body>
 </html>
