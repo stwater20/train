@@ -3,26 +3,13 @@ import net from '../../live/net.json';
 import { createNetwork } from '../../live/play/network.mjs';
 import { World } from '../../live/play/world.mjs';
 
-// Hibernation attachments are limited to 2 KiB. Store the toy field names
-// once for the whole carriage. A rider stores only their own pose and role.
-function attachment(player, seen) {
-  const train=player.train, cabin=train?.cabin;
-  if(!cabin?.items.length)return {player, seen};
-  const keys=[...new Set(cabin.items.flatMap(Object.keys))];
-  const items=cabin.items.map(item=>keys.map(key=>item[key]));
-  return {player:{...player,train:{...train,cabin:{...cabin,items}}},keys,seen};
-}
-
-function unpack({player, keys, seen}) {
-  if(keys){
-    const cabin=player.train.cabin;
-    cabin.items=cabin.items.map(row=>{
-      const item={};
-      keys.forEach((key,i)=>{if(row[i]!==undefined)item[key]=row[i];});
-      return item;
-    });
-  }
-  return {player,seen};
+// The WebSocket attachment holds only a player's identity and pose. While
+// moving, the simulation timer keeps the object awake. Parked cabins are
+// checkpointed once on entering idle, never on every physics frame.
+function attachment(player,seen) {
+  if(!player.train)return {player,seen};
+  const {shift,cabin,...route}=player.train;
+  return {player:{...player,train:route},seen};
 }
 
 export default {
@@ -46,13 +33,34 @@ export class RailWorld {
     this.world = new World(createNetwork(net));
     this.clients = new Map();
     this.sockets = new Map();
+    this.parked=new Set();
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'));
+    ctx.blockConcurrencyWhile(async()=>{
+      const records=await ctx.storage.list({prefix:'trip:'});
+      this.restore(ctx,records);
+    });
+  }
+
+  restore(ctx,records) {
     for (const ws of ctx.getWebSockets()) {
-      const {player, seen} = unpack(ws.deserializeAttachment());
+      const {player,seen,keys}=ws.deserializeAttachment();
+      if(player.train){
+        const key='trip:'+player.train.id;
+        const saved=records.get(key);
+        if(saved){
+          Object.assign(player.train,saved);
+          this.parked.add(key);
+        }else if(keys){
+          // Socket accepted by the previous version.
+          player.train.cabin.items=player.train.cabin.items.map(row=>
+            Object.fromEntries(keys.map((k,i)=>[k,row[i]])));
+        }
+      }
       this.clients.set(ws, {id: player.id, seen, window: 0, count: 0});
       this.sockets.set(player.id, ws);
       this.world.restore(player, msg => this.send(ws, msg));
     }
-    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'));
+    for(const key of records.keys())if(!this.parked.has(key))ctx.storage.delete(key);
     this.schedule();
   }
 
@@ -64,6 +72,7 @@ export class RailWorld {
     const id = this.world.join(msg => this.send(ws, msg));
     this.clients.set(ws, {id, seen: Date.now(), window: 0, count: 0});
     this.sockets.set(id, ws);
+    this.save(ws);
     this.schedule();
     return new Response(null, {status: 101, webSocket: client});
   }
@@ -83,17 +92,52 @@ export class RailWorld {
     ws.serializeAttachment(attachment(this.world.players.get(id),seen));
   }
 
-  schedule() {
-    // Save only the human's current role and train for hibernation. No route
-    // polylines, personal data or trip history are written to a database.
-    for (const ws of this.clients.keys()) this.save(ws);
-    if (this.timer || !this.world.moving) return;
-    this.timer = setTimeout(() => {
-      this.timer = null;
-      this.prune();
-      this.world.tick();
-      this.schedule();
-    }, 500);
+  checkpoint(driver) {
+    const {id,cabin,shift}=driver.train;
+    if(!cabin&&!shift)return;
+    const key='trip:'+id;
+    this.ctx.storage.put(key,{cabin,shift});
+    this.parked.add(key);
+  }
+
+  schedule(changed) {
+    if(this.timer)return;
+    if(!this.world.moving){
+      for(const ws of this.clients.keys())this.save(ws);
+      const live=new Set();
+      for(const {driver} of this.world.cars.values()){
+        if(!driver?.train)continue;
+        const key='trip:'+driver.train.id;
+        live.add(key);
+        if(!this.parked.has(key)||changed===driver.train.id)this.checkpoint(driver);
+      }
+      for(const key of this.parked)if(!live.has(key)){
+        this.ctx.storage.delete(key);
+        this.parked.delete(key);
+      }
+      return;
+    }
+    // No checkpoint is needed during motion. Drop records from prior stops.
+    for(const key of this.parked)this.ctx.storage.delete(key);
+    this.parked.clear();
+    this.nextMap=Date.now()+500;
+    const step=()=>{
+      const now=Date.now();
+      if(now>=this.nextMap){
+        this.prune();
+        this.world.tick();
+        this.nextMap=now+500;
+      }else this.world.animate();
+      if(!this.world.moving){
+        this.timer=null;
+        this.world.tick();
+        this.schedule();
+        return;
+      }
+      const fast=Array.from(this.world.cars.values()).some(c=>c.driver?.train?.shift?.active);
+      this.timer=setTimeout(step,fast?100:Math.max(1,this.nextMap-now));
+    };
+    this.timer=setTimeout(step,100);
   }
 
   prune() {
@@ -116,19 +160,14 @@ export class RailWorld {
     try { msg = JSON.parse(raw); }
     catch { return this.send(ws, {type: 'error', message: '無法讀取操作。'}); }
     client.seen = now;
-    this.world.send(client.id, msg);
-    // Local actions do not tick the whole railway. Only shared cabin changes
-    // need to refresh the driver's attachment as well as the sender's.
-    if(['move','place','gesture','react','interact','ping'].includes(msg?.type)){
-      this.save(ws);
-      if(msg.type==='interact'){
-        const {ride}=this.world.players.get(client.id);
-        const driver=this.world.cars.get(ride)?.driver;
-        if(driver)this.save(this.sockets.get(driver.id));
-      }
+    const player=this.world.players.get(client.id);
+    const before=player.train?.id||player.ride;
+    this.world.send(client.id,msg);
+    if(['move','gesture','react','ping'].includes(msg?.type)){
+      if(!this.timer)this.save(ws);
       return;
     }
-    this.schedule();
+    this.schedule(before||player.train?.id||player.ride);
   }
 
   remove(ws, code, reason) {
@@ -136,9 +175,10 @@ export class RailWorld {
     if (!client) return;
     this.clients.delete(ws);
     this.sockets.delete(client.id);
+    const trip=this.world.players.get(client.id)?.ride;
     this.world.leave(client.id);
     try { ws.close(code, reason); } catch { /* socket already closed */ }
-    this.schedule();
+    this.schedule(trip);
   }
 
   webSocketClose(ws) { this.remove(ws, 1000, ''); }
