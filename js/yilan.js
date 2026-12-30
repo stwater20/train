@@ -53,7 +53,7 @@ function yilanStrip({T,scene},a,b,step,section,mat,uvScale=.12){
     scene.add(mesh);R3x.yilanTiles.push([mesh,start,end]);
   }
 }
-function yilanTide(T){
+function yilanTide(T,haze=.93){
   const env=R3x.valleyArt?.islandRidge?.uniforms;
   if(!env)return new T.MeshLambertMaterial({color:0x347f91,side:T.DoubleSide});
   // Highlights are sampled in world coordinates. The foam phase is tied to
@@ -87,7 +87,7 @@ function yilanTide(T){
       blue=mix(blue,vec3(.28,.44,.49),rain*.72);
       blue+=(l-.52)*.24*(1.-smoothstep(80.,560.,dist));
       blue=mix(blue,vec3(.92,.97,.97),clamp(.92*foam+smoothstep(.73,.9,l)*(.46+gleam),0.,1.));
-      blue=mix(blue,air,smoothstep(380.,2700.,dist)*.93);
+      blue=mix(blue,air,smoothstep(380.,2700.,dist)*${haze});
       blue=mix(blue,vec3(.026,.093,.16)+.16*blue,night);
       gl_FragColor=vec4(pow(max(blue,vec3(.0)),vec3(2.2)),1.);
       #include <encodings_fragment>
@@ -455,8 +455,8 @@ function yilanStations(api){
       c.fillStyle='#16704d';c.fillRect(0,205,w,35);
       c.fillStyle='#fffbe9';c.beginPath();c.moveTo(671,208);c.lineTo(741,222);c.lineTo(671,237);c.fill();
       c.fillStyle='#1e3634';c.font='bold 43px system-ui';
-      const next=STATIONS[i+1]?.name||({南澳:'武塔',和平:'和仁',瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結',羅東:'冬山'})[st.name];
-      const prev=STATIONS[i-1]?.name||({南澳:'東澳',瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳',宜蘭:'四城',羅東:'中里'})[st.name];
+      const next=STATIONS[i+1]?.name||({南澳:'武塔',和平:'和仁',崇德:'新城',瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結',羅東:'冬山'})[st.name];
+      const prev=STATIONS[i-1]?.name||({和平:'漢本',南澳:'東澳',瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳',宜蘭:'四城',羅東:'中里'})[st.name];
       if(prev)c.fillText(prev,138,279,246);
       if(next)c.fillText(next,w-138,279,246);
     });
@@ -702,6 +702,7 @@ function yilanRiverMaterial(T,tex){
 function yilanViews(id){
   if(id==='northNanao')return northViews();
   if(id==='northHeping')return hepingViews();
+  if(id==='northChongde')return chongdeViews();
   const views={
     yilanSuao:[
       [2814,-22,1,L("珍珠一路平交道","Zhenzhu 1st Road","珍珠一路踏切"),

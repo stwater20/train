@@ -13,7 +13,7 @@ function islandRoute(base,id){
   const margin=({beimen:[21,6,70],dulishan:[52,68],jiaoliping:[27,67],fenqihu:[34,75],
     shizilu:[27,65],erwanping:[103],summit:[24,58],zhaoping:[63],shenmu:[61],
     sunrise:[28,55],mianyue:[17,23,61],shuishan:[63],liujia:[7,3,5,6],
-    shalun:[7,6],chengzhui:[13],shenao:[15,4],yilanWest:[18,14,12],yilanSuao:[2,24,60],northNanao:[32,25,36],northHeping:[38,0,29]})[id];
+    shalun:[7,6],chengzhui:[13],shenao:[15,4],yilanWest:[18,14,12],yilanSuao:[2,24,60],northNanao:[32,25,36],northHeping:[38,0,29],northChongde:[9,16]})[id];
   const stations=trip.stations.map(([name,en,km],i)=>({
     name,en,ja:name,pos:km-origin,leg:i?Math.ceil((km-trip.stations[i-1][2])*3.6/(lineMax*.88))+31+(margin?.[i-1]??0):0
   }));
@@ -137,6 +137,25 @@ function islandRoute(base,id){
       limits.push({s,e,v});
     [245,260,260,280].forEach((n,i)=>stations[i].platformLength=n);
     Object.assign(stations[2],{plat:'I',trackSpacing:11.2});
+  }
+  if(id==='northChongde'){
+    // Smooth TRA graph bearings across both ends of the Heren yard.
+    // Curves and grades are fitted, with level platforms and bridge seats.
+    curves.length=grades.length=limits.length=0;
+    for(const [s,e,deg] of [[418,842,4],[1030,1440,5],[2225,2610,-10],
+      [4020,4630,28],[4700,5180,3],[5980,6360,8],[7240,7550,-11],
+      [7980,8450,-15],[8700,9220,17],[11320,11780,13],[13240,14140,-27],
+      [15110,15750,-16],[16260,16625,-14],[16700,16910,6],[17160,17480,5]]){
+      const ease=54;
+      curves.push({s,e,k:deg*Math.PI/180/(e-s-ease),ease});
+    }
+    for(const [s,e,g] of [[300,2300,-3],[3100,4600,6],[4600,6600,-3],
+      [8180,10180,5],[10300,10800,-2],[11320,13320,3],[13600,16100,-4],[16270,16770,-8]])
+      grades.push({s,e,g});
+    for(const [s,e,v] of [[0,530,55],[3120,3570,75],[7180,7530,70],[7980,8510,65],
+      [10850,11310,75],[13230,13910,70],[16210,16910,65],[17420,end,50]])
+      limits.push({s,e,v});
+    [280,300,230].forEach((n,i)=>stations[i].platformLength=n);
   }
   if(id==='shenao'){
     // Successive changes of heading from the local TRA polyline, in degrees.

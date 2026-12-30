@@ -90,7 +90,7 @@ def records():
     rows=[(*stops[code][:2],round(km*1000),h)
           for (code,km),h in zip(lines['north-link']['st'][3:7],(32,26,15,21))]
     assert [r[0] for r in rows]==['南澳','武塔','漢本','和平']
-    yield dict(id='northHeping',base='pingxi',group='tra',chain='north',kind='northHeping',
+    yield dict(id='northHeping',base='pingxi',group='tra',chain='north',kind='northHeping',next='northChongde',
           name=('北迴線','North-Link Line','北廻線'),stations=rows,double=True,electric=True,
           desc=('從南澳的田邊出發，跨過兩道溪流。穿過十公里長的新觀音隧道，左窗外就是漢本的海岸。越過和平溪，在水泥廠旁進站。',
                 'Cross the rivers of Nan’ao and enter the 10 km Xin Guanyin Tunnel. Look left for the Pacific at Hanben, then cross the Heping River to the cement works.',
@@ -100,6 +100,24 @@ def records():
                 '駅間距離・トンネル・南澳踏切は台鉄のキロ程を参照。地形・海岸までの距離・橋の位置・配線・勾配・制限速度はゲーム用に調整しています。'),
           tunnels=[[1583,3217],[5197,15504]],crossings=[382],shot=[15563,'L'],coverVersion=2026123163,
           source='https://www.railway.gov.tw/tra-tip-web/tip/file/e90150be-2093-4a89-ae93-afa34da7d7ed#page=25')
+
+    # TRA inventory pp.153–154. The original and new single bores have
+    # separate portal chainages. Retain the surveyed lengths when rounding.
+    rows=[(*stops[code][:2],round(km*1000),h)
+          for (code,km),h in zip(lines['north-link']['st'][6:9],(21,18,19))]
+    assert [r[0] for r in rows]==['和平','和仁','崇德']
+    yield dict(id='northChongde',base='pingxi',group='tra',chain='north',kind='northChongde',
+          name=('北迴線','North-Link Line','北廻線'),stations=rows,double=True,electric=True,
+          desc=('過了和仁，兩股軌道分頭鑽進山壁。把視線留給左窗，在大清水、小清水的橋上，太平洋只露面幾秒鐘。最後沿山腳駛入崇德。',
+                'Past Heren the tracks enter separate tunnels. Keep an eye on the left window for a few seconds of Pacific blue at the two Qingshui bridges before Chongde.',
+                '和仁を過ぎると上下線は別々のトンネルへ。大清水と小清水の橋で一瞬、左の車窓に太平洋が広がります。山裾に沿って崇徳に到着します。'),
+          note=('站距依台鐵營業里程，洞口參考台鐵隧道表。橋位、海岸距離、配線、坡度和限速為遊戲近似值。',
+                'Station distances and portals follow TRA records. Bridges, coastline, track layouts, grades and speeds are approximations.',
+                '駅間は台鉄の営業キロ、坑口はトンネル台帳を参照。橋・海岸・配線・勾配・制限速度はゲーム用に調整しています。'),
+          tunnels=[[3660,6755],[8588,10999],[11288,13394],[13557,16239]],
+          parallelBores=[[3660,6755],[8445,10977],[11210,13420],[13560,16200]],
+          crossings=[],shot=[13504,'L'],coverVersion=2026123164,
+          source='https://www.railway.gov.tw/tra-tip-web/tip/file/e90150be-2093-4a89-ae93-afa34da7d7ed#page=29')
 
 def write_data(root):
     rows=list(records())
@@ -138,8 +156,8 @@ def generate(root,site):
               t('六段可接續駕駛，也能從任一段出發。打開電影模式的「沿線景點」，從猴硐整煤廠、外澳海岸，一路看到羅東林場、冬山站的瓜棚和蘇澳轉車台。',
                 'Drive all six stages or pick a starting point. In Cinema mode, visit Houtong’s coal plant, Wai’ao Beach, the log pond at Luodong, Dongshan’s arches and the Su’ao turntable.',
                 '全6区間を通しても、好きな区間からでも運転できます。映画モードで猴硐の選炭場から外澳海岸、羅東の貯木池、冬山のアーチ、蘇澳の転車台を巡ってみましょう。')),
-            'north':(t('北迴線','North-Link Line','北廻線'),t('蘇澳新到和平・39.9 公里','Su’aoxin to Heping · 39.9 km','蘇澳新から和平まで・39.9 km'),
-              t('兩段可在南澳接著開。前段從白米溪進山，後段穿過新觀音隧道，到漢本看太平洋。','Continue at Nan’ao or start there. Follow the Baimi River into the hills, then emerge from Xin Guanyin Tunnel by the Pacific at Hanben.','南澳でつながる全2区間。白米渓に沿って山に入り、新観音トンネルを出ると漢本の海が見えてきます。')),
+            'north':(t('北迴線','North-Link Line','北廻線'),t('蘇澳新到崇德・57.8 公里','Su’aoxin to Chongde · 57.8 km','蘇澳新から崇徳まで・57.8 km'),
+              t('在南澳與和平接續駕駛。從白米溪進山，穿過新觀音隧道抵達漢本海岸。和仁以南，列車在清水斷崖的隧道與溪橋之間穿梭。','Continue at Nan’ao and Heping. Follow the Baimi River, emerge on the coast at Hanben and cross the short bridges between the tunnels of the Qingshui Cliffs.','南澳と和平でつながる全3区間。白米渓から山に入り、漢本で海辺へ。和仁から先は清水断崖のトンネルと橋が続きます。')),
             'main':(t('林鐵本線','Forest Main Line','林鉄本線'),t('嘉義到阿里山・71.6 公里','Chiayi to Alishan · 71.6 km','嘉義から阿里山まで・71.6 km'),
               t('七段都能單獨出發。每段抵達後，點終點畫面的連結就能接著開下一段。','Start at any of seven stages. Follow the link at the end of each run to continue uphill.','全7区間、どこからでも出発できます。到着画面のリンクから次の区間へ。')),
             'branch':(t('園區支線','Park branches','園内支線'),t('從阿里山站出發','From Alishan Station','阿里山駅から出発'),
@@ -155,7 +173,7 @@ def generate(root,site):
             for i,r in enumerate(v for v in data if v.get('chain',v['group'])==key):
                 row=r['stations']
                 distance=(row[-1][2]-row[0][2])/1000
-                route_name=t(*r['name']) if key not in ('main','yilan') else f"{i+1:02}　{label}"
+                route_name=t(*r['name']) if key not in ('main','yilan','north') else f"{i+1:02}　{label}"
                 endpoints=station(row[0])+' — '+station(row[-1])
                 play=home+r['base']+'/?trip='+r['id']
                 cover_version=f"?v={r['coverVersion']}" if r.get('coverVersion') else ''

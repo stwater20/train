@@ -2,6 +2,7 @@
 // North-Link station throats. The opposing main clears one extra road at
 // Yongle and the central island at Hanben. Trains, wire and ties share it.
 function northPassing(s){
+  if(ROUTE.journey.id==='northChongde')return 0;
   if(ROUTE.journey.id==='northHeping')
     return (11.2-LOOP_LAT)*smooth(16072,16270,s)*(1-smooth(16672,16872,s));
   return 4.2*smooth(4515,4630,s)*(1-smooth(5300,5378,s));
@@ -18,7 +19,7 @@ function northTrack(api){
   const {lot,flush}=touristLots(api);
   const gray=0x969f9e,steel=0x52636a,iron=0x353b3c,oxide=0x784e36;
   const half=ROUTE.gauge/2,paths=[],beds=new Map(),ties=[];
-  const heping=ROUTE.journey.id==='northHeping';
+  const heping=ROUTE.journey.id==='northHeping',chongde=ROUTE.journey.id==='northChongde';
   const player=()=>0,other=loopLat;
   const ballast=M.trackBed||M.ballast;
   const uvCentre=Math.hypot(.9,.3)+1.9;
@@ -168,13 +169,38 @@ function northTrack(api){
       turnout(a,1,len,path,from);
       turnout(b,-1,len,path,to);
     }
-    const east=loop(20463,21285,-11.2,126,137,player);
-    ladder(east,2,-1,20590,21148,49,1);
+    hepingFan(21000);
+  }
+
+  // Shared island roads and freight aprons on arrival and departure.
+  function hepingFan(s){
+    const east=loop(s-537,s+285,-11.2,126,137,player);
+    ladder(east,2,-1,s-410,s+148,49,1);
     // The outer receiving line opens before the island loops. Its
     // western ladder carries the long rows of cement wagons.
-    const west=loop(20447,21391,11.2,144,141,other);
-    const receiving=loop(20261,21532,4.48,100,99,west,true);
-    ladder(receiving,6,1,20371,21424,50,1);
+    const west=loop(s-553,s+391,11.2,144,141,other);
+    const receiving=loop(Math.max(PMIN+36,s-739),s+532,4.48,100,99,west,true);
+    ladder(receiving,6,1,s-629,s+424,50,1);
+  }
+
+  // Both station throats have freight sidings on the ocean and mountain
+  // sides. Heren's wider second platform carries the station office.
+  // https://jp-shitman.blogspot.com/2013/07/blog-post_23.html
+  // https://jp-shitman.blogspot.com/2013/07/blog-post_6121.html
+  // https://www.openstreetmap.org/#map=17/24.24225/121.71182
+  // https://www.openstreetmap.org/#map=17/24.17199/121.65536
+  function cliffYards(){
+    hepingFan(0);
+    // Between the Heren River and the diverging tunnel approaches.
+    const ocean=loop(7296,8320,-14,157,145,player);
+    const mill=loop(7290,8319,11.2,130,122,other);
+    ladder(ocean,5,-1,7453,8175,43,1);
+    ladder(mill,5,1,7420,8197,44,1);
+    // Chongde: the opposing main closes the gap only after the bridge.
+    const shore=loop(17457,18298,-11.2,134,148,player);
+    const mountain=loop(17429,18429,11.2,141,149,other);
+    ladder(shore,2,-1,17592,18149,57,1);
+    ladder(mountain,3,1,17571,18279,52,1);
   }
 
   // The Yilan pair leaves on the driver's left. The station itself uses
@@ -182,7 +208,8 @@ function northTrack(api){
   const branchEnd=1088,lastArm=1016; // continue both rails behind the wooded slope
   const exit=s=>-.000173*Math.max(0,s-294)**2;
   const outer=s=>exit(s)-11*smooth(-560,-336,s)+6.5*smooth(114,294,s);
-  if(heping)southernYards();
+  if(chongde)cliffYards();
+  else if(heping)southernYards();
   else{
     const east=loop(-560,branchEnd,-11,224,0,player,true,outer);
     const west=loop(-580,325,11,224,196,other);
@@ -224,13 +251,13 @@ function northTrack(api){
         g.addColorStop(u,'rgba(18,21,26,'+a+')');
       ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
     })});
-  function rake(start,x,n,covered){
+  function rake(start,x,n,covered,aggregate=false){
     const deep=0x31383b,cream=0xe2e0d0,dark=0x242a2d,frame=0x54575a;
     const spacing=covered?12.12:10.98,w=spacing-1.34;
     api.ribbon(start-spacing*.44,start+spacing*(n-.56),8,[[x-1.94,RT+.01],[x+1.94,RT+.01]],
       shade,{u:1/3.88,v:0,receive:false});
     for(let i=0;i<n;i++){
-      const s=start+spacing*i,f=lot(s,x),panel=covered?0xc9cdca:i%3?0x9b9d95:0x858884;
+      const s=start+spacing*i,f=lot(s,x),panel=covered?0xc9cdca:aggregate?0x3e4547:i%3?0x9b9d95:0x858884;
       // Axle positions are fixed in each bogie; the running diameter
       // includes the flange below rail level. The end ladders stand clear.
       f(0,0,1.583,spacing-.86,2.42,.24,deep);
@@ -265,7 +292,7 @@ function northTrack(api){
         const ribs=covered?13:5;
         for(let j=0;j<=ribs;j++){
           const off=w*(j/ribs-.5);
-          f(off,d*1.293,2.225+h*.5,.078,.096,h,covered?cream:gray);
+          f(off,d*1.293,2.225+h*.5,.078,.096,h,covered?cream:aggregate?steel:gray);
         }
         f(-w*.31,d*1.329,2.59,1.48,.039,.34,deep);
         for(const u of [-1,1])f(-w*.31,d*1.36,2.59+u*.076,.92,.038,.04,cream);
@@ -280,8 +307,16 @@ function northTrack(api){
         for(let j=0;j<8;j++)f(-w*.5-.189,0,1.996+j*.341,.069,.78,.058,frame);
       }else{
         f(0,0,roof+.075,w-.17,2.4,.084,deep);
-        for(let j=-2;j<=2;j++)f(j*1.68,0,roof+.058,2.43,2.38,.52,0x555953,'rock');
-        for(const d of [-1,1])f(0,d*1.365,2.78,1.73,.053,.13,0x82493b);
+        for(let j=-2;j<=2;j++)f(j*1.68,0,roof+.058,2.43,2.38,.52,aggregate?0x9d9a88:0x555953,'rock');
+        for(const d of [-1,1]){
+          f(0,d*1.365,2.78,1.73,.053,.13,aggregate?0xddd7c5:0x82493b);
+          if(!aggregate)continue;
+          // Ribbed black aggregate wagons have a pale side brake wheel.
+          f(w*.42,d*1.37,2.11,.43,.43,.061,0xd5d4c9,'round',Math.PI/2);
+          f(w*.42,d*1.405,2.11,.34,.34,.046,deep,'round',Math.PI/2);
+          f(w*.42,d*1.444,2.11,.41,.042,.043,cream);
+          f(w*.42,d*1.444,2.11,.043,.042,.41,cream);
+        }
       }
     }
   }
@@ -304,12 +339,111 @@ function northTrack(api){
     }
   }
   const tin=0x717e7e;
-  if(heping){
+  // Heren loading plant, west of the islands. The closed conveyor from
+  // the hillside passes over the approach to the pedestrian underpass.
+  // Keep the wagon roads below the open bays clear of columns and wire.
+  // https://jp-shitman.blogspot.com/2013/07/blog-post_23.html
+  function herenLoader(){
+    const f=lot(7921,0),ivory=0xe5dfc9,taupe=0xaea899,dust=0xc8c2af;
+    const coal=0x373936,slate=0x525954,rail=0xbfa55d;
+    f(0,48,-.013,123,17.3,.13,0x958f7c);
+    // Two ranks of discharge chutes, each framed by a lintel with
+    // chamfered shoulders. The up-line half is enclosed with panels.
+    for(let i=0;i<=18;i++){
+      const z=i*6-54;
+      for(const x of [31.08,40.45,51.1]){
+        f(z,x,5.73,.81,.89,11.73,taupe);
+        f(z,x,.42,1.19,1.31,1,0x848378);
+        for(const k of [-1,1])if(Math.abs(z+k)<54)
+          f.bar([z,x,7.71],[z+k*1.64,x,9.63],.69,dust,'box',.86);
+      }
+      f(z,41,10.24,.99,20.76,1.54,taupe);
+      if(i%3===1){
+        f(z,30.47,8.27,.16,.22,7.94,steel);
+        f(z,30.15,12.13,.26,.88,.19,tin);
+      }
+      if(!i)continue;
+      for(const x of [33.32,37.8]){
+        f(z-3,x,8.38,3.88,3.91,2.62,slate,'taper',Math.PI);
+        f(z-3,x,6.95,1.87,1.83,.57,coal);
+      }
+      if(i<11){
+        f(z-3,31.08,7.25,5.98,.99,8.7,i%3?0xd4d1c5:0xcac8bc);
+        for(let j=0;j<5;j++)f(z-3,30.57,3.8+j*1.73,6,.09,.066,taupe);
+      }
+      f(z-3,31.08,10.81,5.93,1,2.38,dust);
+      f(z-3,30.56,10.84,5.27,.08,.64,coal);
+      f(z-3,30.36,12.89,.11,.09,1.12,rail);
+    }
+    f(0,41,12.21,110,22.4,.32,taupe);
+    // Covered loading shed, steel vents and the maintenance handrail.
+    f(0,41,13.81,109,18.3,2.72,slate);
+    f(0,41,15.35,110,21.71,.36,dust);
+    for(let z=-52;z<=52;z+=4)f(z,30.64,13.97,.17,.24,2.83,tin);
+    for(const y of [12.88,13.34])f(0,30.36,y,109,.08,.074,rail);
+    for(const x of [32,50])f(0,x,13.97,109,2.55,2.86,0xc5c3b5);
+    for(const z of [-38,22,49]){
+      f(z,41,16.9,9,10,9.3,ivory);
+      f(z,41,21.63,9.47,10.46,.46,taupe);
+      for(let i=-1;i<=1;i++)f(z+2.27*i,35.95,18.9,1.58,.13,1.4,slate);
+    }
+    // The continuous box and its dark inspection catwalk sit above
+    // separate triangulated steel supports along the western ladder.
+    f(-124,40.15,17.96,363,3.35,2.25,ivory);
+    f(-124,40.15,19.21,363,3.66,.27,0xd4d4c6);
+    f(-124,40.15,16.56,363,3.95,.59,slate);
+    for(let i=-303;i<57;i+=6)f(i,38.46,18.11,.66,.16,.49,coal);
+    // Widen the bay to clear the tiled entrance centred at 7755 m.
+    for(const i of [-297,-264,-231,-198,-175,-142,-109,-76]){
+      for(const x of [40.12,43.52]){
+        f(i,x,8.12,.51,.46,16.4,gray);
+        f(i,x,.37,1.19,.93,.95,taupe);
+      }
+      for(let j=0;j<5;j++)
+        f.bar([i,j%2?40.12:43.52,j*3.2],[i,j%2?43.52:40.12,j*3.2+3.2],.21,steel);
+      f(i,40.6,16.1,.68,6.66,.49,steel);
+    }
+    // The covered hillside conveyor climbs away above the road and
+    // disappears into the wooded cut at the back of the yard.
+    const turn=lot(7616,40.15);
+    turn(0,0,19.11,7.4,6.86,6.7,dust);
+    turn(0,0,22.56,7.98,7.17,.29,taupe);
+    for(const z of [-2.71,2.71])for(const x of [-2.44,2.44])
+      turn(z,x,8.24,.49,.51,16.76,steel);
+    turn.bar([0,0,19.34],[-67,96,41.5],3.13,ivory,'box',1.92);
+    turn.bar([0,0,18.35],[-67,96,40.51],3.28,slate,'box',.88);
+    for(const a of [.13,.5,.79]){
+      const z=-67*a,x=96*a,h=18.3+22.16*a;
+      for(const d of [-1,1])turn(z+d*1.36,x,h*.5,.51,.65,h,steel);
+      turn(z,x,h-.36,4.26,4.18,.61,taupe);
+    }
+    for(let i=0;i<7;i++){
+      const z=7894+12*i;
+      const p=lot(z,28);
+      p(0,1.8,11.86,.72,.94,.32,tin);
+      p(0,1.77,11.65,.57,.78,.15,0xffe3af,'arch');
+    }
+  }
+  function hepingRakes(s){
+    serviceWalk(s-280,s+160,35.56);
+    rake(s-365,28.84,16,true);
+    rake(s-154,42.28,14,false);
+  }
+  if(chongde){
+    hepingRakes(0);
+    herenLoader();
+    // Low dark open wagons beneath the limestone loader. Break the
+    // seaward row into two cuts so the platform has glimpses of blue.
+    rake(7665,-27.44,10,false,true);
+    rake(7831,-31.92,9,false,true);
+    rake(7800,33.32,16,false,true);
+    rake(17708,24.36,10,false,true);
+    serviceWalk(7594,8038,-20.72);
+    serviceWalk(17684,18116,22.12);
+  }else if(heping){
     serviceWalk(16170,16855,-3.9);
-    serviceWalk(20720,21160,35.56);
     rake(16280,-17.68,9,false);
-    rake(20635,28.84,16,true);
-    rake(20846,42.28,14,false);
+    hepingRakes(21000);
   }else{
     rake(4863,28.56,12,false);
     rake(10743,24.36,12,true);
@@ -367,7 +501,7 @@ function northTrack(api){
   }
   function support(s){
     const f=lot(s,0),wires=[0,other(s)],roads=wires.slice();
-    const split=!heping&&s>530&&s<branchEnd;
+    const split=!heping&&!chongde&&s>530&&s<branchEnd;
     if(split&&s<lastArm-16)yilanArms(f,s);
     for(const p of paths){
       if(s<=p.a||s>=p.b||split&&(p.axis===outer||p.axis===exit))continue;
@@ -382,18 +516,21 @@ function northTrack(api){
       arm(f,other(s),1);
     }
   }
-  function daylight(a,b){
+  function daylight(a,b,side=0,entering=false){
     const n=Math.max(1,Math.round((b-a)/42));
     for(let i=0;i<=n;i++){
       const s=a+(b-a)*i/n;
-      // Clear the pedestrian spans without doubling the support spacing.
-      if(heping)support(Math.abs(s-3583)<9?3573:Math.abs(s-382)<8?370:s);
+      // The common segment already supplies one of the end supports.
+      if(side&&i===(entering?0:n))continue;
+      if(side)arm(lot(s,0),side<0?0:other(s),side);
+      else if(chongde)support(s);
+      else if(heping)support(Math.abs(s-3583)<9?3573:Math.abs(s-382)<8?370:s);
       else if((s<-159||s>-119)&&(s<5080||s>5096))support(s);
     }
     // The same wire material draws the vertical droppers. They follow
     // each diverging road, not a straight line between two supports.
     for(let s=a+6;s<b;s+=8){
-      const g=bundle(s,M.wire),f=fr(s),wires=[0,other(s)];
+      const g=bundle(s,M.wire),f=fr(s),wires=side===0?[0,other(s)]:[side<0?0:other(s)];
       for(const p of paths)if(p.wired&&s>p.a&&s<p.b)wires.push(p.axis(s));
       for(const x of wires){
         const k=g.p.length/3;
@@ -403,11 +540,16 @@ function northTrack(api){
     }
   }
   let first=PMIN+36;
-  for(const [a,b] of ROUTE.tunnels){
-    daylight(first,a-5);
-    first=b+5;
+  // Separate portals at Heren and Qingshui can differ by over 100 m.
+  // Keep the masts on the exposed road only, never inside the other bore.
+  for(const [i,[a,b]] of ROUTE.tunnels.entries()){
+    const [u,v]=ROUTE.journey.parallelBores?.[i]||[a,b];
+    daylight(first,Math.min(a,u)-5);
+    if(Math.abs(u-a)>20)daylight(Math.min(a,u)-5,Math.max(a,u)-5,a>u?-1:1,true);
+    if(Math.abs(v-b)>20)daylight(Math.min(b,v)+5,Math.max(b,v)+5,b<v?-1:1);
+    first=Math.max(b,v)+5;
   }
   daylight(first,PMAX-36);
-  if(!heping)yilanArms(lot(lastArm,0),lastArm);
+  if(!heping&&!chongde)yilanArms(lot(lastArm,0),lastArm);
   complete();
 }

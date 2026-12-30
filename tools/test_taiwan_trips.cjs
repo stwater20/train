@@ -5,6 +5,8 @@ const {join}=require('node:path');
 const {chromium}=require('playwright');
 const base=process.argv[2]||'http://127.0.0.1:8157';
 const folder=process.argv[3];
+const north=['northNanao','northHeping','northChongde'];
+const yilan=['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','yilanSuao'];
 (async()=>{
   const browser=await chromium.launch({channel:'chrome'});
   try{
@@ -24,7 +26,7 @@ const folder=process.argv[3];
         img.loading='eager';await img.decode();
         return [a.id,a.href,img.naturalWidth];
       })));
-      assert.equal(new Set(routes.map(r=>r[0])).size,29);
+      assert.equal(new Set(routes.map(r=>r[0])).size,30);
       assert.equal(await p.locator('#main a').count(),7);
       await fits('directory'+width);
       await snap('catalogue'+width);
@@ -35,7 +37,7 @@ const folder=process.argv[3];
       for(const [id,href,w] of routes){
         assert(w>=390);
         assert(href.startsWith(root)&&href.endsWith('?trip='+id));
-        if(lang&&!id.startsWith('yilan')&&!['beimen','mianyue','chishang','jiji','northNanao','northHeping'].includes(id))continue;
+        if(lang&&!id.startsWith('yilan')&&!['beimen','mianyue','chishang','jiji',...north].includes(id))continue;
         await p.goto(href,{waitUntil:'domcontentloaded'});
         await p.waitForSelector('.pick-line');
         await fits(id);
@@ -50,12 +52,12 @@ const folder=process.argv[3];
         assert.equal(trip[4],trip[5]?routes.find(r=>r[0]===trip[5])[1]:root+'taiwan/');
         if(id==='yilanPlain')assert.equal(trip[4],root+'pingxi/?trip=yilanLuodong');
         if(id==='yilanLuodong')assert.equal(trip[4],root+'pingxi/?trip=yilanSuao');
-        if(id==='yilanSuao')assert.equal(trip[4],root+'taiwan/');
+        if(id==='northHeping')assert.equal(trip[4],root+'pingxi/?trip=northChongde');
+        if(id==='yilanSuao'||id==='northChongde')assert.equal(trip[4],root+'taiwan/');
         if(id.startsWith('yilan')||id.startsWith('north')){
           const shelf=p.locator('.line-shelf [data-journey]');
           assert.deepEqual(await shelf.evaluateAll(nodes=>nodes.map(a=>a.href)),
-            (id.startsWith('north')?['northNanao','northHeping']:
-              ['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','yilanSuao']).map(key=>root+'pingxi/?trip='+key));
+            (id.startsWith('north')?north:yilan).map(key=>root+'pingxi/?trip='+key));
           assert.equal(await p.locator('.line-shelf [aria-current]').getAttribute('data-journey'),id);
           assert.equal(await p.locator('.line-shelf [aria-current]').count(),1);
           if(id==='yilanHills')await snap(id+width);
@@ -70,10 +72,12 @@ const folder=process.argv[3];
       await p.locator('#lineSearch').fill('Fenqihu');
       await p.locator('.trip-matches a').first().waitFor();
       assert.equal(await p.locator('.trip-matches a').count(),2);
-      await p.locator('#lineSearch').fill('Yilan Line');
-      await p.waitForFunction(()=>document.querySelectorAll('.trip-matches a').length===6);
-      assert.deepEqual(await p.locator('.trip-matches a').evaluateAll(list=>list.map(a=>a.href)),
-        ['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','yilanSuao'].map(key=>root+'pingxi/?trip='+key));
+      for(const [query,keys] of [['Yilan Line',yilan],['North-Link Line',north]]){
+        await p.locator('#lineSearch').fill(query);
+        await p.waitForFunction(n=>document.querySelectorAll('.trip-matches a').length===n,keys.length);
+        assert.deepEqual(await p.locator('.trip-matches a').evaluateAll(list=>list.map(a=>a.href)),
+          keys.map(key=>root+'pingxi/?trip='+key));
+      }
       console.log(root+' directory, trip links, language, stages and route search OK');
     }
     assert.deepEqual(errors,[]);

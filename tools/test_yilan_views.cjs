@@ -7,7 +7,7 @@ const shots=process.argv[3];
 (async()=>{
   const chrome=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
   try{
-    for(const [id,width,height] of [['yilanWest',390,844],['yilanHills',1280,820],['yilanCoast',844,390],['yilanPlain',390,844],['yilanLuodong',390,844],['yilanSuao',390,844],['northNanao',390,844],['northHeping',390,844]]){
+    for(const [id,width,height] of [['yilanWest',390,844],['yilanHills',1280,820],['yilanCoast',844,390],['yilanPlain',390,844],['yilanLuodong',390,844],['yilanSuao',390,844],['northNanao',390,844],['northHeping',390,844],['northChongde',390,844]]){
       const page=await chrome.newPage({viewport:{width,height},locale:'zh-TW',hasTouch:true,serviceWorkers:'block'});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -26,13 +26,16 @@ const shots=process.argv[3];
       assert.equal(await page.evaluate(()=>typeof dongshanStation==='function'),id==='yilanSuao',id+' conditional arch station');
       assert.equal(await page.evaluate(()=>typeof northTrack==='function'),id.startsWith('north'),id+' conditional mountain assets');
       assert.equal(await page.evaluate(()=>typeof hepingGround==='function'),id==='northHeping',id+' conditional coast');
+      assert.equal(await page.evaluate(()=>typeof chongdeGround==='function'),id==='northChongde',id+' conditional cliffs');
       await snap('lobby');
       const details=await page.evaluate(async()=>{
         frame=()=>{};voiceOn=sfxOn=false;
         await engineReady;await startGame(false,{mode:'regular'});
         if(!R3)throw Error($('cabError').textContent);
         const [at]=ROUTE.journey.shot;
+        // Sample an in-motion frame without the departure toast or the initial brake.
         S.pos=at;S.sig=signalAhead(at,null);S.v=6;S.t=40;S.doors=false;S.lead=null;
+        S.notch=S.eff=0;S.depOK=true;toastEl.setAttribute('data-off','');
         S.next=STATIONS.findIndex(st=>st.pos>at);
         resize();render(.033);hud(performance.now());
         if(/\.\d{2,}‰/.test(el.grade.textContent+el.ahead.textContent))throw Error('Grade display overflow');
@@ -42,7 +45,10 @@ const shots=process.argv[3];
       await snap('cab');
       if(id.startsWith('north')){
         await page.evaluate(()=>{
-          S.pos=7100;S.next=2;S.sig=signalAhead(S.pos,null);render(.033);hud(performance.now());
+          S.pos=ROUTE.journey.id==='northChongde'?9320:7100;
+          S.next=2;
+          if(!railTunnel(S.pos)||S.pos<=STATIONS[1].pos||S.pos>=STATIONS[2].pos)throw Error('Expected second-leg tunnel');
+          S.sig=signalAhead(S.pos,null);render(.033);hud(performance.now());
         });
         await snap('tunnel');
       }
@@ -62,7 +68,7 @@ const shots=process.argv[3];
       }
       const passenger=await page.evaluate(async()=>{
         await startTour(true);
-        const at={yilanWest:1569,yilanHills:4335,yilanCoast:21030,yilanPlain:8390,yilanLuodong:4672,yilanSuao:4862,northNanao:10250,northHeping:17462}[ROUTE.journey.id];
+        const at={yilanWest:1569,yilanHills:4335,yilanCoast:21030,yilanPlain:8390,yilanLuodong:4672,yilanSuao:4862,northNanao:10250,northHeping:17462,northChongde:13492}[ROUTE.journey.id];
         S.pos=at;S.t=45;S.doors=false;S.v=8;S.next=STATIONS.findIndex(st=>st.pos>at);
         tourLook(ROUTE.journey.shot[1]==='R'?1:-1);tourTickPOI();resize();render(.04);hud(performance.now());
         return S.passenger&&!tourCapEl.hidden&&R3.carriage.group.visible;
@@ -125,6 +131,27 @@ const shots=process.argv[3];
       await snap('night');
       assert.deepEqual(errors,[]);
       console.log(id,width+'x'+height,'driver, passenger, window caption, cinema and rain visibility OK');
+      await page.close();
+    }
+    // The optional scenery download can time out on a phone. Missing art
+    // must not prevent the base railway from loading or drawing a frame.
+    for(const id of ['northNanao','northHeping','northChongde']){
+      const page=await chrome.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+      await page.route('**/*',r=>{
+        const u=new URL(r.request().url());
+        return u.origin===base&&!u.pathname.endsWith('/hualien.js')?r.continue():r.abort();
+      });
+      await page.goto(base+'/pingxi/?trip='+id,{waitUntil:'domcontentloaded'});
+      const ok=await page.evaluate(async()=>{
+        frame=()=>{};voiceOn=sfxOn=false;
+        await engineReady;await startGame(false,{mode:'regular'});
+        if(!R3)throw Error($('cabError').textContent);
+        S.pos=ROUTE.journey.shot[0];S.next=STATIONS.findIndex(st=>st.pos>S.pos);
+        resize();render(.03);
+        return !R3x.valleyArt&&R3x.yilanTiles.length>0&&!R3.renderer.getContext().getError();
+      });
+      assert(ok,id+' basic terrain without the painted textures');
+      console.log(id,'fallback OK');
       await page.close();
     }
   }finally{await chrome.close()}

@@ -70,6 +70,9 @@ const skyFragment=weatherGLSL+`
     #ifdef HEPING_SKY
       // Fade the silhouettes into the coastal haze near the two headlands.
       float openSea=pacific.z*smoothstep(-.065,.08,dot(d.xz,pacific.xy));
+      // The panorama ends at the horizon. Below it, soften the last
+      // row into haze instead of stretching it into vertical streaks.
+      c=mix(c,hor,openSea*(1.-smoothstep(0.,.038,h)));
     #else
       const float openSea=0.;
     #endif
@@ -172,12 +175,13 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   // Avoid a full-sky mip on the panorama seam in side views.
   Object.assign(skyMat.uniforms.panorama.value,{wrapS:T.RepeatWrapping,
     minFilter:T.LinearFilter,generateMipmaps:false,anisotropy:1});
-  // Use a fixed world-space sea bearing at Hanben. Curves, head turns
+  // Use a fixed world-space sea bearing along the east coast. Curves, head turns
   // and the exterior camera must not rotate the horizon with the train.
-  const heping=ROUTE.journey?.id==='northHeping';
+  const chongde=ROUTE.journey?.id==='northChongde';
+  const heping=chongde||ROUTE.journey?.id==='northHeping';
   let pacific;
   if(heping){
-    const {rx,rz}=fr(16600);
+    const {rx,rz}=fr(chongde?10999:16600);
     pacific=new T.Vector3(-rx,-rz,0);
     skyMat.uniforms.pacific={value:pacific};
   }
@@ -768,7 +772,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   let last=-Infinity;
   function tick(s,t){
     weather.time.value=t;
-    if(pacific)pacific.z=smooth(15000,15400,s);
+    if(pacific)pacific.z=chongde?1:smooth(15000,15400,s);
     if(Math.abs(s-last)<8)return;
     last=s;
     for(const {mesh,lo,hi} of batches)mesh.visible=s>lo&&s<hi;

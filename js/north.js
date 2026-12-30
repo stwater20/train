@@ -3,6 +3,8 @@
 // pair of single-track bores. The short Dong’ao tunnel takes both lines.
 // In the Su’ao group the offset is held across the short daylight gaps.
 function northBoreOffset(s){
+  if(ROUTE.journey.id==='northChongde')
+    return 5.4*smooth(8325,8445,s)*(1-smooth(17220,17360,s));
   if(ROUTE.journey.id==='northHeping'||s<2230||s>17129)return 0;
   const zone=(a,b)=>smooth(a-102,a,s)*(1-smooth(b,b+110,s));
   return 5.4*(zone(2338,3719)+zone(5480,9501)+zone(11733,17019));
@@ -43,6 +45,7 @@ function northGround(api){
   const {T,S0,S1,M,ribbon}=api;
   const gravel=M.ballast.clone();
   gravel.color=new T.Color(0x938f82);
+  if(ROUTE.journey.id==='northChongde')return chongdeGround(api,gravel);
   const clear=ROUTE.journey.id==='northHeping'?
     [[S0,-19,29,288],[3270,-16,20,4030],[15600,-25,28,17350],[20250,-25,52,S1]]:
     [[S0,-26,46,145],[145,-10,34,240],[240,-8,20,320],
@@ -60,9 +63,13 @@ function northGround(api){
 function northLandscape(api){
   yilanStations(api);
   northTrack(api);
+  // Keep the base terrain available if the optional painted assets time out.
+  api.cliff=R3x.valleyArt?.islandRidge||new api.T.MeshLambertMaterial({color:0x476751,side:api.T.DoubleSide});
+  if(ROUTE.journey.id==='northChongde'&&R3x.valleyArt?.kit)api.cliff=chongdeRock();
   northRiver(api);
   northTunnels(api);
-  if(ROUTE.journey.id==='northHeping')hepingLandscape(api);
+  if(ROUTE.journey.id==='northChongde')chongdeLandscape(api);
+  else if(ROUTE.journey.id==='northHeping')hepingLandscape(api);
   else northRelief(api);
   northTowns(api);
 }
@@ -75,8 +82,9 @@ function northTunnels(api){
   const {T,M,scene,tex,ribbon,tree,shrub}=api;
   const {lot,flush}=touristLots(api),pools=[];
   const heping=ROUTE.journey.id==='northHeping';
-  const labels=heping?['新武塔','新觀音']:['蘇澳一號','蘇澳二號','蘇澳三號','蘇澳四號','永春','東澳','南澳'];
-  const rock=R3x.valleyArt.islandRidge;
+  const chongde=ROUTE.journey.id==='northChongde';
+  const labels=chongde?['新和平','和仁','清水','崇德']:heping?['新武塔','新觀音']:['蘇澳一號','蘇澳二號','蘇澳三號','蘇澳四號','永春','東澳','南澳'];
+  const rock=api.cliff;
   const metal=0x4a5152,old=0x847d70,coping=0xb3aea1,iron=0x323838;
   const paint=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide});
   const sill=paint(0x5c605e),edge=paint(0xaba492),wire=paint(0x222426);
@@ -231,8 +239,7 @@ function northTunnels(api){
   }
   // The two ventilation adits distinguish Xin Guanyin from the shorter
   // Wuta bore. Their chainages, the lamp pitch and the service bays are
-  // scenic approximations. Distances on the plates use this route's 18.9
-  // km origin at Nan’ao, never the start of the tunnel.
+  // scenic approximations. Distance markers use TRA line mileage.
   // https://www.rb.gov.tw/public/files/artsinfo/1526565319-0.pdf#page=15
   function gallery(a,b,c,r,profile,length,long,period){
     const recesses=[];
@@ -295,13 +302,14 @@ function northTunnels(api){
   // One shared atlas for the reflective route markers. The icon is a
   // general walkway cue, without inventing distances to an exit.
   let markerMaterial;
+  const kmFirst=chongde?44:21;
   function markers(a,b,c,r){
     if(!markerMaterial)markerMaterial=new T.MeshBasicMaterial({toneMapped:false,map:tex(512,512,g=>{
       for(let k=0;k<14;k++){
         const u=(k%4)*128,v=Math.floor(k/4)*128;
         g.fillStyle='#eee8d5';g.fillRect(u,v,128,128);
         g.fillStyle='#25333d';g.textAlign='center';g.textBaseline='middle';
-        g.font='bold 92px sans-serif';g.fillText(21+k,u+64,v+53);
+        g.font='bold 92px sans-serif';g.fillText(kmFirst+k,u+64,v+53);
         g.font='bold 27px sans-serif';g.fillText('km',u+64,v+109);
       }
       g.fillStyle='#15785f';g.fillRect(256,384,128,128);
@@ -325,8 +333,8 @@ function northTunnels(api){
       }
       for(let s=Math.ceil(start/100)*100;s<end;s+=100){
         if(s-a<8||b-s<8)continue;
-        const km=(s+18900)/1000;
-        if(Number.isInteger(km))board(s,km-21,-1);
+        const km=(s+ROUTE.journey.stations[0][2])/1000;
+        if(Number.isInteger(km))board(s,km-kmFirst,-1);
         else board(s,14,(s/100)%2?-1:1);
       }
       if(p.length)section(start,end,p,uv,idx,markerMaterial);
@@ -339,8 +347,8 @@ function northTunnels(api){
     profile.push([c+r,-.18]);
     const length=profile.slice(1).reduce((v,[x,h],i)=>v+Math.hypot(x-profile[i][0],h-profile[i][1]),0);
     const period=heping&&number?40:32;
-    if(heping){
-      gallery(a,b,c,r,profile,length,number===1,period);
+    if(heping||chongde){
+      gallery(a,b,c,r,profile,length,heping&&number===1,period);
       markers(a,b,c,r);
     }else ribbon(a,b,4,profile,mat,{u:1/length,v:1/32,cast:true});
     for(const d of [-1,1]){
@@ -377,14 +385,14 @@ function northTunnels(api){
         for(let k=0;k<4;k++)f(0,x,6.97+k*.108,.24,.26,.061,0x6f574a);
         for(const offset of [0,9,18,27])if(s+offset<b)api.box(s+offset,x,6.395,.024,.86,.024,metal);
       }
-      if(heping)continue;
+      if(heping||chongde)continue;
       const x=c-r+.21;
       f(0,x,1.91,.44,.061,.38,0x4e8275);
       f(0,x+.05,1.96,.32,.033,.081,0xceffcd,'light');
     }
     for(const [s,dir] of [[a,1],[b,-1]]){
       const f=lot(s,0);f.at=s;
-      if(heping){doublePortal(f,c,r,profile,dir,number);continue}
+      if(heping||chongde&&wide){doublePortal(f,c,r,profile,dir,number);continue}
       const top=spring+ry+1.73,margin=wide?8.2:4.81;
       const brick=c?coping:old;
       for(const d of [-1,1]){
@@ -409,7 +417,7 @@ function northTunnels(api){
       g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();
       const face=new T.Mesh(g,edge);face.receiveShadow=true;scene.add(face);R3x.yilanTiles.push([face,s,s]);
       f(.25*dir,c,top,.93,2*margin,.4,0x81847b);
-      if(c&&!wide)for(const side of [-1,1])f.bar([0,c+side*1.1,top+.09],[0,c+side*4.59,top+1.14],.42,coping);
+      if(c&&!wide&&!chongde)for(const side of [-1,1])f.bar([0,c+side*1.1,top+.09],[0,c+side*4.59,top+1.14],.42,coping);
       plaque(f,c,top-.85,(c&&!wide?'新':'')+labels[number]+'隧道',dir);
       for(const side of [-1,1])if(wide||(!c&&side<0)||(c&&side>0)){
         for(let j=0;j<6;j++){
@@ -421,9 +429,17 @@ function northTunnels(api){
     }
   }
   ROUTE.tunnels.forEach(([a,b],i)=>{
-    const wide=heping||i===5;
+    const wide=heping||i===5||(chongde&&i===0);
     if(wide)bore(a,b,2.1,true,i);
-    else {bore(a,b,0,false,i);bore(a,b,9.6,false,i)}
+    else {
+      bore(a,b,0,false,i);
+      const [start,end]=ROUTE.journey.parallelBores?.[i]||[a,b];
+      bore(start,end,9.6,false,i);
+      if(chongde){
+        chongdePortals(api,{lot,a,b,start,end,rock:api.cliff});
+        return;
+      }
+    }
     const right=wide?10:14.4;
     yilanStrip(api,a,b,5,s=>{
       const t=Math.min(s-a,b-s),lift=(i===5?18:41)*smooth(0,56,t);
@@ -476,7 +492,7 @@ function northFoot(s,d){
   return l[k]+(r[k]-l[k])*smooth(l[0],r[0],s);
 }
 function northRelief(api){
-  const {M,tree,shrub}=api,bank=R3x.valleyArt.islandRidge;
+  const {M,tree,shrub}=api,bank=api.cliff;
   const open=(s,w=8)=>!northRivers.some(([a,b])=>s>a-w&&s<b+w);
   const height=(s,x,d)=>{
     const k=s+d*x*.53;
@@ -599,6 +615,11 @@ function northTowns(api){
         f(a+j*3.5,.82,4.44,.16,.46,8.96,0x819092);
       }
     }
+  }
+  if(ROUTE.journey.id==='northChongde'){
+    chongdeTowns(api,{lot,pad,road,home,asphalt});
+    finish();
+    return;
   }
   if(ROUTE.journey.id==='northHeping'){
     hepingTowns(api,{lot,pad,road,home,pools,asphalt,concrete});

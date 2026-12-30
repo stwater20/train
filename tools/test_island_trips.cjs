@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');
     const visit=path=>page.goto(base+path,{waitUntil:'domcontentloaded'});
     await visit('/alishan/?trip=beimen');
     const trips=await page.evaluate(()=>ISLAND_DATA);
-    assert.equal(trips.length,29);
+    assert.equal(trips.length,30);
     assert.equal(new Set(trips.map(t=>t.id)).size,trips.length);
     let total=0;
     for(const trip of trips){
@@ -36,7 +36,7 @@ const assert=require('node:assert/strict');
           }
           check(ROUTE.desc.split(' · ')[0]===(END/1000).toFixed(2)+' km','cab distance for '+trip.id);
           if(trip.chain==='yilan'||trip.chain==='north'){
-            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0,yilanSuao:0,northNanao:7,northHeping:2}[trip.id];
+            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0,yilanSuao:0,northNanao:7,northHeping:2,northChongde:4}[trip.id];
             check(ROUTE.tunnels.length===count,'Yilan tunnels');
             check(ROUTE.double&&ROUTE.electric&&ROUTE.visElevate,'Yilan track profile');
             for(const [a,b] of ROUTE.tunnels){
@@ -67,6 +67,28 @@ const assert=require('node:assert/strict');
               check(loopLat(s)===han.trackSpacing&&!kAt(s),'Hanben platform clearance '+s);
             check(hepingRivers.every(([a,b])=>a<b&&![a+1,b-1].some(railTunnel)),'clear bridge sites');
             check(TOUR_POI[ROUTE.key].length===13,'Heping views');
+          }
+          if(trip.id==='northChongde'){
+            check(STATIONS.map(st=>st.pos).join(',')==='0,7900,17900','Heren and Chongde distances');
+            check(STATIONS.map(st=>st.platformLength).join(',')==='280,300,230','Chongde platform lengths');
+            check(STATIONS.every(st=>!platformRight(st))&&!CROSSINGS.length,'left doors and no level crossings');
+            check(ROUTE.tunnels.map(([a,b])=>b-a).join(',')==='3095,2411,2106,2682','Heping and cliff tunnel lengths');
+            const bores=ROUTE.journey.parallelBores;
+            check(bores.length===ROUTE.tunnels.length,'paired tunnel count');
+            for(const [i,[a,b]] of ROUTE.tunnels.entries()){
+              const [u,v]=bores[i];
+              check(u<v&&Math.max(a,u)<Math.min(b,v),'paired portals '+i);
+              for(let s=Math.min(a,u);s<=Math.max(b,v);s+=10)
+                check(Math.abs(loopLat(s)-(i?9.6:LOOP_LAT))<.001,'track spacing in tunnel '+s);
+            }
+            for(const st of STATIONS)for(let s=platformEntry(st);s<=platformEnd(st);s++)
+              check(loopLat(s)===LOOP_LAT&&gradeAt(s)===0,'station clearance '+s);
+            check(chongdeRivers.length===5,'five river crossings');
+            for(const [i,[a,b]] of chongdeRivers.entries()){
+              check(a<b&&[...ROUTE.tunnels,...bores].every(([u,v])=>b<u||a>v),'bridge outside both bores '+a);
+              check([a,(a+b)/2,b].every(s=>Math.abs(loopLat(s)-(i<2?LOOP_LAT:9.6))<.001),'bridge track spacing '+a);
+            }
+            check(TOUR_POI[ROUTE.key].length===13,'Chongde views');
           }
           if(trip.id==='yilanPlain'){
             check(STATIONS.map(st=>st.pos).join(',')==='0,2200,6300,11000,14700','plain distances');
@@ -138,8 +160,8 @@ const assert=require('node:assert/strict');
               check(S.phase==='end'&&Math.abs(S.pos-END)<1.5,tag+' ended '+S.phase+' at '+S.pos+'/'+END);
               check(S.log.length===STATIONS.length-1&&S.log.every((s,i)=>!s.miss&&s.name===STATIONS[i+1].name&&Math.abs(s.err)<=1.5&&Number.isFinite(s.late)),tag+' stops '+JSON.stringify(S.log));
               check(!S.spad&&!S.pens.spad,tag+' passed stop signal');
-              if(trip.id==='northHeping')
-                check(Math.abs(S.log.at(-1).late)<=5,tag+' pacing through consecutive Heping limits');
+              if(trip.id==='northHeping'||trip.id==='northChongde')
+                check(Math.abs(S.log.at(-1).late)<=5,tag+' pacing through consecutive North-Link limits');
               runs.push({tag,time:Math.round(S.t),scheduled:STATIONS.at(-1).arr,late:S.log.map(s=>Math.round(s.late)),maxError:Math.max(...S.log.map(s=>Math.abs(s.err))).toFixed(2)});
             }
           }

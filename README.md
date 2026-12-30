@@ -145,7 +145,7 @@
 
 ## 台灣鐵道旅行
 
-[台灣鐵道旅行](https://train.sectools.tw/taiwan/) 收錄 29 段旅程。嘉義到阿里山分成 7 段，抵達後可接著開下一段。園區有沼平、神木、祝山，另收錄兩段歷史想像和 17 段台鐵特色區間。路線取景、折返、停站、坡度、限速和時刻經過簡化，歷史旅程不代表現有客運服務。
+[台灣鐵道旅行](https://train.sectools.tw/taiwan/) 收錄 30 段旅程，各段遊戲里程合計約 321 公里。嘉義到阿里山分成 7 段，抵達後可接著開下一段。園區有沼平、神木、祝山，另收錄兩段歷史想像和 18 段台鐵特色區間。路線取景、折返、停站、坡度、限速和時刻經過簡化，歷史旅程不代表現有客運服務。
 
 [宜蘭線](https://train.sectools.tw/taiwan/#yilan)從八堵到蘇澳分為六段。八堵到瑞芳看暖江橋，瑞芳到福隆看猴硐整煤廠與三貂嶺河谷，福隆到頭城從左窗看外澳。[頭城到宜蘭](https://train.sectools.tw/pingxi/?trip=yilanPlain) 經過礁溪、蘭陽平原和宜蘭河。[宜蘭到羅東](https://train.sectools.tw/pingxi/?trip=yilanLuodong) 參考[台鐵濁北高架橋工程紀錄](https://www.railway.gov.tw/tra-tip-web/tip/file/b805e746-9353-412c-8551-234566fc4a83#page=110)重現高架爬坡、蘭陽溪橋和下坡進二結的過程。二結和中里為島式月台，進羅東前可從右窗看貯木池。平交道參考[台鐵公開資料](https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-6?activePage=20)，頂埔路第二平交道因遊戲停車位置移至月台前。電影模式可在「設定」的「沿線景點」選擇鏡位。隧道參考[臺鐵里程資料](https://tip.railway.gov.tw/tra-tip-web/tip/file/f941ae3d-d26b-4085-92dc-9c78e8be37ee#page=152)，部分平行單線隧道在遊戲中合併呈現。建築位置、遠景距離、坡度、彎道、速限和停站時刻均有簡化。
 
@@ -154,6 +154,10 @@
 [北迴線蘇澳新到南澳](https://train.sectools.tw/pingxi/?trip=northNanao) 全長 18.9 公里。從蘇澳新分岔，沿白米溪進入永樂貨場，穿過永春隧道到東澳，再從南澳隧道駛進平原。電影模式有 13 處取景點，可在東澳站前看魚雕，或到南澳看白色長廊。取景參考台鐵的[車站照片](https://www.railway.gov.tw/tra-tip-web/tip/file/e90150be-2093-4a89-ae93-afa34da7d7ed#page=22)、[隧道表](https://www.railway.gov.tw/tra-tip-web/tip/file/f941ae3d-d26b-4085-92dc-9c78e8be37ee#page=153)和[橋梁表](https://www.railway.gov.tw/tra-tip-web/tip/file/1a29a443-f64f-476b-8bd4-f488afd063e9#page=59)。兩股線共用遊戲里程，長隧道參考舊線長度，並排洞口、東澳短隧道、站場配線、地形及行車條件均經簡化。
 
 [北迴線南澳到和平](https://train.sectools.tw/pingxi/?trip=northHeping) 可從南澳接著開，全程 21 公里，停靠武塔、漢本、和平。跨過南澳北溪、南澳南溪，穿越 10,307 公尺的新觀音隧道，再從左窗看漢本海岸。電影模式的 13 處取景點包含武塔天橋、和平溪口和港區輸送廊道。站距採營業里程，南澳平交道依[台鐵 K19+282 紀錄](https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-6-detail?activePage=22&number=220)。造景參考[車站照片](https://www.railway.gov.tw/tra-tip-web/tip/file/e90150be-2093-4a89-ae93-afa34da7d7ed#page=26)、[隧道表](https://www.railway.gov.tw/tra-tip-web/tip/file/f941ae3d-d26b-4085-92dc-9c78e8be37ee#page=153)、[橋梁表](https://www.railway.gov.tw/tra-tip-web/tip/file/1a29a443-f64f-476b-8bd4-f488afd063e9#page=59)、[蘇花改紀錄](https://ws.thb.gov.tw/001/Upload/OldFile/resource/upload/FlipBook/7572bd95-0415-4682-ab55-8a92eeb61c11.pdf#page=108)及[和平港空拍](https://www.oca.gov.tw/filedownload?dsid=ebook&file=ebook%2F202309261747411.pdf&flag=ebook#page=27)。橋位、地形、配線、橫坑位置、坡度與限速為遊戲近似值。
+
+[北迴線和平到崇德](https://train.sectools.tw/pingxi/?trip=northChongde) 全程 17.9 公里。從和平出發，穿過 3,095 公尺的新和平隧道，在第 7.9 公里抵達和仁，站務室就在海側月台上。接下來 10 公里，兩股軌道分頭穿過清水斷崖。切到乘客視角看左窗，列車駛上大清水、小清水兩處溪橋時，能短暫看見太平洋。從[蘇澳新到崇德](https://train.sectools.tw/taiwan/#north)三段接續駕駛，共 57.8 公里。
+
+站距依[台鐵營業里程表](https://tip-tr4cdn.cdn.hinet.net/tra-tip-web/static/file/T-table1140508/mile.pdf#page=2)，站房與沿線設施參考[車站照片](https://www.railway.gov.tw/tra-tip-web/tip/file/e90150be-2093-4a89-ae93-afa34da7d7ed#page=29)、[隧道表](https://www.railway.gov.tw/tra-tip-web/tip/file/f941ae3d-d26b-4085-92dc-9c78e8be37ee#page=153)、[橋梁表](https://www.railway.gov.tw/tra-tip-web/tip/file/1a29a443-f64f-476b-8bd4-f488afd063e9#page=61)及[西小清水溪橋重建紀錄](https://www.railway.gov.tw/tra-tip-web/tip/file/02893999-0b93-4abf-baec-6ed37ebada37#page=17)。溪谷與海岸取景參考[匯德步道介紹](https://www.taroko.gov.tw/ch/trailsAttractions/trail-list/39)和[清水隧道實拍](https://www.pcl.org.tw/Pin.Since1979/2022/09/4142/)。遊戲讓兩股線共用里程，調整洞口和橋位，縮短海岸與軌道間的距離。站場配線、建築尺度、彎道、坡度和限速均為近似值。
 
 [深澳線](https://train.sectools.tw/pingxi/?trip=shenao) 可在海科館開車後切到左窗。站距依照[台鐵里程表](https://tip-tr4cdn.cdn.hinet.net/tra-tip-web/static/file/T-table1140508/mile.pdf#page=5)，隧道位置參考[台鐵工程資料](https://tip.railway.gov.tw/tra-tip-web/tip/file/f941ae3d-d26b-4085-92dc-9c78e8be37ee#page=152)，沿線高差與地標參考[瑞芳在地紀錄](https://rueifang.com/xuite-153262260/)。出瑞芳的彎道另參考[鐵道局調查](https://www.rb.gov.tw/public/upimgs/E01/50_1070520_Accident_investigation.pdf#page=9)。其餘曲線依站內路網的方向變化重建，地景為原創 3D 模擬。
 

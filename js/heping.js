@@ -63,7 +63,7 @@ function hepingLandscape(api){
         return [[-4,-21],[0,-.42],[8,6],[18,13],[37,38],[53,39],[74,68],[88,67],
           [108,90],[137,135],[157,139],[183,167],[215,142],[235,68],[244,-13]].map(([v,h])=>
             [d*(x+v),h>0?h*scale*(1+.048*Math.sin(s*.079+v*.087)+.012*Math.sin(s*.19+v*.22))-.4:h,0]);
-      },R3x.valleyArt.islandRidge);
+      },api.cliff);
       for(let s=a+3;s<b;s+=7.9){
         if(railTunnel(s)||hepingRivers.some(([a,b])=>s>a-5&&s<b+5))continue;
         const foot=hepingFoot(s,d),k=d*s;

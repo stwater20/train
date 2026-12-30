@@ -482,6 +482,11 @@ const scenic=(()=>{
         const platform=quiet()?0:1-smooth(6,22,Math.abs(station.pos-S.pos));
         lat=THSR?-2.8-platform*2.15:underground?-2.3:AL?-2.8:-3.24;
         advance=THSR?5.3:4.6;behind=THSR?6.1:3.2;height=AL?2.7:3.27;aim=AL?1.7:2.36;
+        if(KY){
+          // Ease inside the Arakawa arch hangers before the lens reaches them.
+          const lensPos=S.pos+advance;
+          lat+=1.04*smooth(855,889,lensPos)*(1-smooth(1031,1065,lensPos));
+        }
       }
       zoom=1+clamp((1.34-camera.aspect)*.39,0,.29);
     }
