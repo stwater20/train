@@ -16,7 +16,7 @@ function huabeiStation(api,{lot,st,a,b,board,platform,benches,pillars,underpass,
   const blue=0x39546a,steel=0x53626c,wood=0xab6134,oak=0xd09158,light=0xfff2d4;
   // Centre of the cross-station concourse. The single islands at
   // Jingmei and Beipu sit between the two main lines.
-  const hall=21482;
+  const hall=st.pos-218;
   function island(left,right,no,side=false){
     const x=(left+right)/2,half=(right-left)/2-.16;
     const start=a+(side?18:0),end=b-(side?28:0);
@@ -673,13 +673,15 @@ function huabeiLights(batches){
     const mat=mesh.material;
     if(!mat.isMeshLambertMaterial||!/-(box|round|arch):/.test(mesh.name))continue;
     if(mesh.name.includes('-arch:')){
-      mat.onBeforeRender=()=>mat.emissive.setHex(ENV.night?0x998068:ENV.key==='dusk'?0x584638:0);
+      mat.onBeforeRender=()=>mat.emissive.setHex(VALLEY?
+        (ENV.night?0xc1a88c:ENV.key==='dusk'?0x957960:0x6f665c):
+        (ENV.night?0x998068:ENV.key==='dusk'?0x584638:0));
     }else{
       mat.onBeforeCompile=shader=>{
         shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
           '#include <emissivemap_fragment>\n totalEmissiveRadiance*=diffuseColor.rgb;');
       };
-      mat.onBeforeRender=()=>mat.emissive.setHex(ENV.night?0x424552:ENV.key==='dusk'?0x35332b:0);
+      mat.onBeforeRender=()=>mat.emissive.setHex(ENV.night?(VALLEY?0x776957:0x424552):ENV.key==='dusk'?0x35332b:0);
     }
   }
 }

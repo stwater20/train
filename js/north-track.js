@@ -20,8 +20,8 @@ function northTrack(api){
   const {lot,flush}=touristLots(api);
   const gray=0x969f9e,steel=0x52636a,iron=0x353b3c,oxide=0x784e36;
   const half=ROUTE.gauge/2,paths=[],beds=new Map(),ties=[];
-  const heping=ROUTE.journey.id==='northHeping',chongde=ROUTE.journey.id==='northChongde';
-  const huabei=ROUTE.journey.id==='northHualien';
+  const id=ROUTE.journey?.id;
+  const heping=id==='northHeping',chongde=id==='northChongde',huabei=id==='northHualien';
   const player=()=>0,other=loopLat;
   const ballast=M.trackBed||M.ballast;
   const uvCentre=Math.hypot(.9,.3)+1.9;
@@ -67,7 +67,7 @@ function northTrack(api){
     for(let start=a;start<b;){
       // Wider sampling on the unwired outer yard roads keeps the dense
       // fan at Hualien light without changing sleeper or turnout spacing.
-      const step=huabei&&!wired?3.2:1.65;
+      const step=(huabei||VALLEY)&&!wired?3.2:1.65;
       const end=Math.min(b,(Math.floor(start/400)+1)*400),count=Math.ceil((end-start)/step);
       // Left and right rails share their material buffer. Each strip
       // must connect to its own previous section across that interleave.
@@ -95,7 +95,7 @@ function northTrack(api){
     }
     for(let i=Math.ceil(a/.6);i*.6<b;i++){
       const s=i*.6,x=axis(s),delta=x-base(s),gap=Math.abs(delta);
-      if(gap<.55)continue;
+      if(gap<.55||VALLEY&&CROSSINGS.some(c=>Math.abs(c-s)<4.3))continue;
       // An extended timber meets the stock rail on a switch. Keep its
       // edge clear of the existing through sleepers to avoid flicker.
       const w=Math.min(2,gap);
@@ -216,7 +216,8 @@ function northTrack(api){
   const branchEnd=1088,lastArm=1016; // continue both rails behind the wooded slope
   const exit=s=>-.000173*Math.max(0,s-294)**2;
   const outer=s=>exit(s)-11*smooth(-560,-336,s)+6.5*smooth(114,294,s);
-  if(huabei)chongdeFan(0);
+  if(VALLEY)valleyTrack(api,loop);
+  else if(huabei)chongdeFan(0);
   else if(chongde)cliffYards();
   else if(heping)southernYards();
   else{
@@ -442,7 +443,9 @@ function northTrack(api){
     rake(s-192,24.36,10,false,true);
     serviceWalk(s-216,s+216,22.12);
   }
-  if(huabei){
+  if(VALLEY){
+    valleyYards({lot,rake,serviceWalk,ribbon:api.ribbon,shade});
+  }else if(huabei){
     chongdeRakes(0);
     huabeiTrack({player,other,loop,ladder,lot,rake,serviceWalk});
   }else if(chongde){
@@ -472,10 +475,10 @@ function northTrack(api){
     f(a,x,5.32,.314,.314,.112,steel,'round');
     f(a,x,7.39,.318,.318,.159,steel,'round');
   }
-  function arm(f,m,d,tilt=0,span=3){
+  function arm(f,m,d,tilt=0,span=3,pole=true){
     const p=(u,h)=>[-d*u*Math.sin(tilt),m+d*u*Math.cos(tilt),h];
     const [a,x]=p(span,0);
-    mast(f,a,x);
+    if(pole)mast(f,a,x);
     f.bar(p(span,6.82),p(-.39,6.82),.069,tin);
     f.bar(p(span,7.39),p(.22,6.82),.056,steel);
     f.bar(p(span,5.32),p(.65,6.82),.076,steel);
@@ -486,13 +489,13 @@ function northTrack(api){
       f.bar(p(u-.024,6.82),p(u+.024,6.82),.176,oxide);
     }
   }
-  function portal(f,wires,roads,s){
+  function portal(f,wires,roads,s,mounts=[]){
     const bounds=[Math.min(...wires),Math.max(...wires)].map((x,i)=>{
       const d=i?1:-1;
       // If a siding is peeling off at this section, shift the support
       // to the first clear bay rather than placing it in the turnout.
       // Keep the eastern masts off Yongle's tactile paving.
-      let m=x+d*(i===0&&x===0?3:2.24);
+      let m=mounts[i]??x+d*(i===0&&x===0?3:2.24);
       // The outer road at Xincheng runs beside an extra side platform.
       if(huabei&&!i&&s>4920&&s<5400)m=-15.97;
       while(roads.some(r=>Math.abs(r-m)<2))m+=.25*d;
@@ -504,11 +507,12 @@ function northTrack(api){
     for(let i=0;i<n;i++){
       f.bar([0,left+w*i/n,i%2?7.34:7.99],[0,left+w*(i+1)/n,i%2?7.99:7.34],.064,tin);
     }
-    for(const x of wires){
-      f(0,x,6.69,.081,.081,1.45,steel);
-      f(0,x,5.99,.067,.96,.065,tin);
-      for(let k=0;k<4;k++)f(0,x,7.2-k*.073,.19,.19,.045,oxide);
-    }
+    for(const x of wires)suspend(f,x);
+  }
+  function suspend(f,x){
+    f(0,x,6.69,.081,.081,1.45,steel);
+    f(0,x,5.99,.067,.96,.065,tin);
+    for(let k=0;k<4;k++)f(0,x,7.2-k*.073,.19,.19,.045,oxide);
   }
   function yilanArms(f,s){
     for(const axis of [outer,exit]){
@@ -517,8 +521,8 @@ function northTrack(api){
     }
   }
   function support(s){
-    const f=lot(s,0),wires=[0,other(s)],roads=wires.slice();
-    const split=!huabei&&!heping&&!chongde&&s>530&&s<branchEnd;
+    const f=lot(s,0),wires=VALLEY?[0]:[0,other(s)],roads=wires.slice();
+    const split=!VALLEY&&!huabei&&!heping&&!chongde&&s>530&&s<branchEnd;
     if(split&&s<lastArm-16)yilanArms(f,s);
     for(const p of paths){
       if(s<=p.a||s>=p.b||split&&(p.axis===outer||p.axis===exit))continue;
@@ -532,6 +536,7 @@ function northTrack(api){
       roads.push(x);
       if(p.wired&&wires.every(v=>Math.abs(x-v)>.62))wires.push(x);
     }
+    if(VALLEY)return valleySupport({s,f,wires,roads,arm,portal,suspend});
     // The two concrete cantilevers at Jingmei stand in the narrow
     // gaps between the running roads and the unwired outer sidings.
     if(huabei&&s>=10311&&s<=10804){
@@ -551,6 +556,7 @@ function northTrack(api){
       // The common segment already supplies one of the end supports.
       if(side&&i===(entering?0:n))continue;
       if(side)arm(lot(s,0),side<0?0:other(s),side);
+      else if(VALLEY)support(valleyMast(s));
       else if(huabei)support(huabeiMast(s));
       else if(chongde)support(s);
       else if(heping)support(Math.abs(s-3583)<9?3573:Math.abs(s-382)<8?370:s);
@@ -559,7 +565,7 @@ function northTrack(api){
     // The same wire material draws the vertical droppers. They follow
     // each diverging road, not a straight line between two supports.
     for(let s=a+6;s<b;s+=8){
-      const g=bundle(s,M.wire),f=fr(s),wires=side===0?[0,other(s)]:[side<0?0:other(s)];
+      const g=bundle(s,M.wire),f=fr(s),wires=VALLEY?[0]:side===0?[0,other(s)]:[side<0?0:other(s)];
       for(const p of paths)if(p.wired&&s>p.a&&s<p.b)wires.push(p.axis(s));
       for(const x of wires){
         const k=g.p.length/3;
@@ -571,14 +577,14 @@ function northTrack(api){
   let first=PMIN+36;
   // Separate portals at Heren and Qingshui can differ by over 100 m.
   // Keep the masts on the exposed road only, never inside the other bore.
-  for(const [i,[a,b]] of ROUTE.tunnels.entries()){
-    const [u,v]=ROUTE.journey.parallelBores?.[i]||[a,b];
+  for(const [i,[a,b]] of (ROUTE.tunnels||[]).entries()){
+    const [u,v]=ROUTE.journey?.parallelBores?.[i]||[a,b];
     daylight(first,Math.min(a,u)-5);
     if(Math.abs(u-a)>20)daylight(Math.min(a,u)-5,Math.max(a,u)-5,a>u?-1:1,true);
     if(Math.abs(v-b)>20)daylight(Math.min(b,v)+5,Math.max(b,v)+5,b<v?-1:1);
     first=Math.max(b,v)+5;
   }
   daylight(first,PMAX-36);
-  if(!huabei&&!heping&&!chongde)yilanArms(lot(lastArm,0),lastArm);
+  if(!VALLEY&&!huabei&&!heping&&!chongde)yilanArms(lot(lastArm,0),lastArm);
   complete();
 }

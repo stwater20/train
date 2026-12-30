@@ -43,17 +43,19 @@ const ROUTES = {
     power:0.95, ebDecel:1.45, brakeStep:0.13,
     envs:['morning','dusk','night','rain'],
     stations:[
-      {name:'花蓮', en:'Hualien', ja:'花蓮', pos:0, dispatchLamp:true},
-      {name:'吉安', en:"Ji'an", ja:'吉安', pos:3400, leg:300},
-      {name:'志學', en:'Zhixue', ja:'志学', pos:12400, leg:480},
-      {name:'平和', en:'Pinghe', ja:'平和', pos:15300, leg:210},
+      {name:'花蓮', en:'Hualien', ja:'花蓮', pos:0, platformLength:330, dispatchLamp:true},
+      {name:'吉安', en:"Ji'an", ja:'吉安', pos:3400, platformLength:316, leg:300},
+      {name:'志學', en:'Zhixue', ja:'志学', pos:12400, plat:'I', leg:480},
+      {name:'平和', en:'Pinghe', ja:'平和', pos:15300, plat:'R', platformLength:120, leg:210},
       {name:'壽豐', en:'Shoufeng', ja:'寿豊', pos:17200, leg:165},
     ],
     // 花東雙軌可行性研究圖 4.2-4。兩處降速範圍按圖資彎道展開，起站保留教學用慢行。
     limits:[{s:0,e:300,v:45},{s:2090,e:2560,v:90},{s:8380,e:8910,v:80}],
     curves:[], // 10 m bearings from the mapped railway, via kAt.
-    crossings:[992,2248,3063,4269,5063,5870,6352,11306,15164],
-    loops:[{s:3100,e:3600,st:1},{s:12040,e:12610,st:2}],
+    // The Zhongshan Rd crossing (TRA K3+063) is shifted north in the
+    // simulator to clear the station throat and all five countdown boards.
+    crossings:[992,2248,2836,4269,5063,5870,6352,11306,15164],
+    loops:[{s:2952,e:3860,st:1},{s:11953,e:12802,st:2}],
     // Gameplay blocks, not surveyed signal locations or identifiers.
     blocks:[1190,2640,3910,5360,6760,8110,9620,11040,12830,13840,14900,15570,16630],
     lead:{stop:3, releaseAfter:12830, dwell:125},
@@ -63,7 +65,7 @@ const ROUTES = {
       {s:3200,e:3520,g:0},{s:3520,e:4650,g:12},{s:4650,e:6080,g:9},{s:6080,e:7650,g:13},
       {s:7650,e:8660,g:8},{s:8660,e:10020,g:0},{s:10020,e:11100,g:-14},
       {s:11100,e:12200,g:-11},{s:12500,e:13680,g:-10},{s:13680,e:14400,g:3},
-      {s:14400,e:15060,g:5},{s:15060,e:15400,g:0},{s:15400,e:15900,g:-6},{s:15900,e:16800,g:6},{s:16800,e:99999,g:0}
+      {s:14400,e:15060,g:5},{s:15060,e:15500,g:0},{s:15500,e:16620,g:6.4},{s:16620,e:99999,g:0}
     ],
   },
   alishan:{
@@ -318,16 +320,18 @@ if(!ROUTE.metro&&new URLSearchParams(location.search).get('extended')==='1'){
     ROUTE.extended=true;
     ROUTE.stations.push({name:'豐田',ja:'豊田',en:'Fengtian',pos:19900,leg:195});
     ROUTE.blocks.push(17760,19000);
-    ROUTE.grades.pop();
-    ROUTE.grades.push({s:17500,e:18540,g:4},{s:18600,e:19600,g:2});
-    // Approximate the southwest tangent between Shoufeng and Fengtian
-    // from vertices 886–890 of live/net.json. Zoning and grades are illustrative.
+    ROUTE.grades.at(-1).e=17440;
+    ROUTE.grades.push({s:17440,e:18200,g:-9.5},{s:18200,e:19600,g:2});
+    // Southbound centreline, mrad relative to Hualien. Fit the nearly
+    // straight valley alignment rather than continuing the station curve.
+    // © OpenStreetMap contributors, ways 871807321 / 549750563 / 312194836.
+    // Smooth the changes of tangent across the bogies, sampling every 10 m.
     const m=RAIL_MAP.hualien;
+    const ease=(i,start,end)=>(1-Math.cos(Math.PI*Math.max(0,Math.min(1,(i-start)/(end-start)))))/2;
     for(let i=1;i<=270;i++){
-      const town=i<46||i>225;
-      m.bearing.push(158+Math.round(73*(1-Math.cos(Math.PI*Math.min(1,i/50)))/2));
-      m.left+=town?'B':'F';m.right+=town?'B':'F';
-      if(town&&i%4===0)m.lots.push([17200+i*10,i%8?34:-45,7+i%13,12]);
+      m.bearing.push(Math.round(158-5*ease(i,47,68)+18*ease(i,154,179)-11*ease(i,223,242)));
+      m.left+=i<62||i>227?'B':'f';
+      m.right+=i<80||i>210?'B':'f';
     }
   }
 }

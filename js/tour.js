@@ -7,13 +7,47 @@ const nihonbashiView=[765,'L',L('日本橋川與竜閑櫻橋','Ryukan Sakura Bri
   {at:748,mode:2}];
 const TOUR_POI={
   hualien:[
-    [200,'R',L('中央山脈','Central Mountain Range','中央山脈'),L('右手邊是台灣的屋脊，3,000 公尺以上的高山連綿不斷。','On your right is the spine of Taiwan, peak after peak over 3,000 m.','右手は台湾の背骨。3,000 m 級の山々が連なります。')],
-    [3780,'R',L('吉安鄉','Ji’an','吉安郷'),L('吉安車站西北方的慶修院，留有日治時期的木造佛堂。','Qingxiu Temple lies northwest of Ji’an Station.','吉安駅の北西には、日本統治時代の木造仏堂が残る慶修院があります。')],
-    [7400,'L',L('海岸山脈','Coastal Mountain Range','海岸山脈'),L('左邊較低的山脈另一側就是太平洋，花東縱谷就夾在兩座山脈之間。','Beyond the lower range on your left lies the Pacific; the East Rift Valley runs between the two ranges.','左の低い山並みの向こうは太平洋。花東縦谷は二つの山脈に挟まれています。')],
-    [9620,'F',L('木瓜溪','Mugua River','木瓜渓'),L('從吉安往志學，列車跨過木瓜溪的寬闊河床。','The line crosses the wide Mugua riverbed on the way to Zhixue.','吉安から志学に向かう途中、木瓜渓の広い河原を渡ります。')],
-    [12750,'L',L('東華大學方向','Towards Dong Hwa University','東華大学方面'),L('東華大學在志學站東側，從車站還要往東走一段路。','The university campus is east of Zhixue Station.','東華大学のキャンパスは志学駅から東に進んだ所にあります。')],
-    [16200,'R',L('鯉魚潭方向','Towards Liyu Lake','鯉魚潭方面'),L('壽豐往西是鯉魚潭，花蓮最大的內陸湖。','West of Shoufeng is Liyu Lake, Hualien’s largest inland lake.','寿豊の西には花蓮最大の湖、鯉魚潭があります。')],
-  ],
+    [200,'R',L('花蓮南站場','Hualien south yard','花蓮駅南側の構内'),
+      L('往右看，月台外一排排股道逐漸併入往吉安的單線。','Watch the tracks on the right converge into the single line to Ji’an.','右手の何本もの線路が、吉安へ向かう単線にまとまります。'),[51,-15,9,-77,13,4,24]],
+    [1435,'F',L('永吉橋下','Below Yongji Bridge','永吉橋の下'),
+      L('離開站場後，列車從永吉橋下穿過。回頭還看得到花蓮市區的屋頂。','Past the yard we slip under Yongji Bridge, with the rooftops of Hualien behind us.','構内を出て永吉橋をくぐります。後ろには花蓮の街並みが残ります。'),[44,-8,11,-66,7,5,29]],
+    [2361,'R',L('田浦舊站','Tianpu station site','田浦駅跡'),
+      L('中華路平交道過後，右邊有一座小站亭。那是舊田浦站的紀念設施，列車不停靠。','Look right after Zhonghua Road for a little shelter commemorating Tianpu, a former stop.','中華路踏切を過ぎた右手に、かつての田浦駅をしのぶ小さな駅舎が見えます。'),[22,37,9,-17,4,4,37]],
+    [3190,'L',L('吉安站股道','Ji’an sidings','吉安駅の側線'),
+      L('左側月台外還有幾股側線。這一段把貨車留在站內，讓區間車進站。','Look past the left platform for a row of sidings with freight wagons in our scene.','左のホームの先にも側線が続きます。ゲームではそこに貨車を留置しています。'),[51,-25,14,-56,13,4,34]],
+    [3780,'R',L('吉安南端','South of Ji’an','吉安駅の南端'),
+      L('出了月台，注意右側的道岔，列車又要回到單線了。','Follow the turnout on the right as the tracks narrow to one again.','ホームを出ると右の分岐器を通り、再び単線になります。'),[52,10,6,-49,-11,4,25]],
+    [5500,'R',L('稻香田間','Daoxiang fields','稲香の田畑'),
+      L('右手邊的水圳順著鐵路延伸，田埂把水田分成一格一格。','An irrigation ditch follows the tracks on the right, beside a patchwork of paddies.','右の線路沿いに用水路が走り、あぜ道が水田を区切っています。'),[60,32,10,-51,-30,4,31]],
+    [7400,'L',L('吉豐路並行段','Along Jifeng Road','吉豊路と並走'),
+      L('左窗外是台九線。公路和鐵路在干城附近靠得很近，再一起往木瓜溪走。','Highway 9 runs close on the left near Gancheng as we approach the Mugua River.','干城付近で左に台9線が寄り添い、ともに木瓜渓へ向かいます。'),[43,-16,6,-53,18,4,29]],
+    [8995,'R',L('木瓜溪避溢橋','Mugua floodway','木瓜渓の放水路橋'),
+      L('先過避溢橋，再穿過一段林地。木瓜溪主河道還在前方。','We cross the floodway first. A wooded stretch separates it from the main channel.','先に放水路を渡ります。林を抜けた先に木瓜渓の本流が待っています。'),[61,-40,13,-46,35,4,35]],
+    [9620,'L',L('木瓜溪橋','Mugua River Bridge','木瓜渓橋'),
+      L('左邊的公路橋又長又直，腳下的溪水卻在大片礫石灘間分了好幾道。','Look left towards the highway bridge. Below, streams weave through bars of pale gravel.','左には長い道路橋。足元では白い砂礫の間を何筋もの流れが縫います。'),[44,35,10,-42,-36,5,31],9730],
+    [10853,'R',L('志學北口','The approach to Zhixue','志学の北側'),
+      L('過溪後往右看，山腳愈來愈近，鐵路沿著田邊一路下坡。','After the bridge the foothills close in on the right as we descend past the fields.','橋を渡ると右の山裾が近づき、田んぼの横を下っていきます。'),[45,26,9,-56,-29,4,30]],
+    [12185,'L',L('志學工務側線','Zhixue maintenance siding','志学の保線側線'),
+      L('左窗外找找黃色的工務車。這輛車是依照動力軌道吊桿車的外形製作。','Spot the yellow maintenance vehicle on the left, modelled after a self-propelled rail crane.','左手に黄色い保線車両。軌道用クレーン車をモデルにしています。'),[19,-2.16,2.99,32,-4.48,2.5,39]],
+    [12750,'R',L('志學山麓','Zhixue foothills','志学の山裾'),
+      L('右側的山坡貼近線路，出了站場，視野又慢慢打開。','The slope hugs the right side of the yard, then recedes as the valley opens out.','構内の右手まで迫る山が遠ざかり、谷の景色が開けてきます。'),[40,-12,7,-54,13,4,27]],
+    [13570,'R',L('縱谷水田','Valley paddies','縦谷の水田'),
+      L('從農舍旁望出去，右邊水田映著天空，遠處是中央山脈。','Look past the farmhouses to the right for sky reflected in the fields below the Central Range.','右手の農家の向こうに、空を映す水田と中央山脈が広がります。'),[55,34,9,-66,-33,5,31]],
+    [15251,'R',L('平和小月台','Pinghe platform','平和の小さなホーム'),
+      L('平和只有一座短短的岸式月台，請往右看。','Look right for Pinghe’s single short side platform.','右手に平和駅の短いホームが一つだけあります。'),[27,-10,6,-28,8,4,37]],
+    [15741,'L',L('荖溪與和榮大橋','Lao Creek and Herong Bridge','荖渓と和栄大橋'),
+      L('台九線從鐵路上方斜跨過來，接著我們也過荖溪。','Highway 9 sweeps over the railway just before our crossing of Lao Creek.','台9線が線路を斜めにまたぎ、列車は荖渓を渡ります。'),[28,-58,10,-15,8,3,39]],
+    [16200,'R',L('壽豐上坡段','Climb to Shoufeng','寿豊への上り坂'),
+      L('田野漸漸低過車窗。前方的鐵道要爬上壽豐高架站。','Watch the fields drop below the window as we climb towards Shoufeng.','田畑が車窓の下に遠ざかり、寿豊の高架駅へ上っていきます。'),[47,-14,5,-47,13,2,31]],
+    [17085,'F',L('壽豐站天窗','Shoufeng skylight','寿豊駅の天窓'),
+      L('沿著屋頂中央的天窗往前看，一道道鋼梁從頭頂掠過。','Follow the strip of skylights between the steel roof trusses.','頭上を次々と通り過ぎる鉄骨の間に、細長い天窓が続きます。'),[18,2.02,2.5,-14,1,3.9,55]],
+    [17768,'L',L('壽豐南引道','Shoufeng south ramp','寿豊の南側'),
+      L('列車沿著引道回到地面，左邊的樹梢回到視線上方。','We roll back down to ground level as treetops rise above the left window.','坂を下るにつれ、左の木々の梢が再び窓より高くなります。'),[12,-41,4,-18,1,0,43]],
+    [18800,'L',L('豐田田野','Fengtian fields','豊田の田園'),
+      L('往左看最後一段水田，台九線已經換到右邊與鐵路並行。','Look left across the last paddies. Highway 9 now follows the line on the right.','最後の水田が左に広がり、台9線は今度は右側を走っています。'),[43,-24,8,-53,24,4,33]],
+    [19816,'L',L('豐田站','Fengtian station','豊田駅'),
+      L('兩座月台分列雙線兩側。這班延駛列車就在豐田停靠。','Two side platforms flank the tracks at Fengtian, the end of this extended run.','複線を挟んでホームが向かい合う豊田駅。この延長運転はここまでです。'),[51,-15,8,-58,15,5,32]]
+  ].filter(([at])=>ROUTE.key==='hualien'&&at<END).map(([at,side,name,note,lens,frame=at])=>[at,side,name,note,{at:frame,lens}]),
   pingxi:[
     [780,'R',L('三貂嶺瀑布群','Sandiaoling waterfalls','三貂嶺の滝めぐり'),L('步道從這附近上山，沿線有合谷、摩天和枇杷洞三座瀑布。','The trail climbs from near here past the Hegu, Motian and Pipa Cave falls.','この付近から合谷・摩天・枇杷洞の三つの滝を巡る遊歩道が延びています。')],
     [2300,'F',L('隧道與鐵橋','Tunnel and bridge','トンネルと鉄橋'),L('列車過橋後馬上鑽進隧道。這一段彎道最急，圖資量到的半徑約 81 公尺。','The line crosses a bridge straight into a tunnel. The tightest bend here measures about 81 m in radius on the map data.','橋を渡るとすぐトンネル。この先が最も急なカーブで、地図データ上の半径は約81 mです。')],
@@ -109,9 +143,8 @@ const TOUR_POI={
   ],
 };
 
-if(ROUTE.extended){
-  if(ROUTE.key==='hualien')TOUR_POI.hualien.push([18800,'R',L('豐田田野','Fengtian fields','豊田の田園'),L('壽豐以南，田野一路延伸到豐田站。','South of Shoufeng, the fields stretch towards Fengtian.','寿豊から豊田まで田園が広がります。')]);
-  else TOUR_POI.yamanote.push([6940,'R',L('田端站場','Tabata rail yard','田端の車両基地'),L('山手線在田端轉向駒込。','The line turns toward Komagome at Tabata.','田端から駒込方面へカーブします。')]);
+if(ROUTE.extended&&ROUTE.key==='yamanote'){
+  TOUR_POI.yamanote.push([6940,'R',L('田端站場','Tabata rail yard','田端の車両基地'),L('山手線在田端轉向駒込。','The line turns toward Komagome at Tabata.','田端から駒込方面へカーブします。')]);
 }
 if(ROUTE.journey){
   const t=ROUTE.journey;

@@ -565,9 +565,10 @@ function northTowns(api){
     }
   }
   function home(s,x,level,w,tile=false){
-    const k=x+s*2,f=lot(s,x),h=3.3*level,c=pick(caps,k-8),z=10+4*rnd(k+41),l=-z/2;
+    const y=VALLEY?-valleyLift(s):0;
+    const k=x+s*2,f=lot(s,x,y),h=3.3*level,c=pick(caps,k-8),z=10+4*rnd(k+41),l=-z/2;
     if(!rows.has(level))rows.set(level,[]);
-    rows.get(level).push({s,lat:x,h:h/2-.3,sx:z,sy:h+.66,sz:w,c:pick(colors,k)});
+    rows.get(level).push({s,lat:x,h:y+h/2-.3,sx:z,sy:h+.66,sz:w,c:pick(colors,k)});
     if(tile){
       for(const d of [-1,1])f(0,d*z*.25,h+.061*z,w+.81,z*.56+.41,.29,c,'box',-d*.25);
       f(0,0,h+.128*z,w+1.31,.41,.28,dark);
@@ -617,6 +618,11 @@ function northTowns(api){
         f(a+j*3.5,.82,4.44,.16,.46,8.96,0x819092);
       }
     }
+  }
+  if(VALLEY){
+    valleyTowns(api,{lot,pad,road,home,works,asphalt,concrete,pools});
+    finish();
+    return;
   }
   if(ROUTE.journey.id==='northHualien'){
     huabeiTowns(api,{lot,pad,road,home,works,concrete});

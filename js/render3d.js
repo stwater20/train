@@ -133,6 +133,7 @@ function islSpread(s){ let v=0; for(const st of ISLANDS){ const a=st.pos-(PL-25)
 const PASS_ST=STATIONS.find(x=>x.overtake && x.plat==='I'), PASS_LAT=-4.4;
 function passLat(s){ if(!PASS_ST) return LOOP_LAT; const a=PASS_ST.pos-(PL-25), b=PASS_ST.pos+25; return PASS_LAT*smooth(a-170,a-40,s)*(1-smooth(b+40,b+170,s)); }
 function loopLat(s){
+  if(VALLEY)return valleySecond(s);
   if(isNorth)return LOOP_LAT+northPassing(s)+northBoreOffset(s);
   // The second road enters the 20 m turntable one spoke over.
   if(isSuao&&s>13587)return LOOP_LAT+(10*Math.sin(.22)-LOOP_LAT)*smooth(13587,13605.24,s);
@@ -145,7 +146,7 @@ function loopLat(s){
     return LOOP_LAT;
   }
   for(const L of (ROUTE.loops||[])){ if(s>L.s && s<L.e){const taper=L.taper||45; return (L.spacing||LOOP_LAT)*smooth(L.s,L.s+taper,s)*(1-smooth(L.e-taper,L.e,s));} } return ROUTE.double?LOOP_LAT+ISL_W*islSpread(s):0; }
-const inLoop=(s,pad)=> ROUTE.double || (ROUTE.loops||[]).some(L=>s>L.s-(pad||0) && s<L.e+(pad||0));
+const inLoop=(s,pad)=> VALLEY?valleySecond(s)>0:ROUTE.double || (ROUTE.loops||[]).some(L=>s>L.s-(pad||0) && s<L.e+(pad||0));
 // Bake the wheels, roof pillars and lamps once for all the crossing queues.
 // A local -Z nose points at the closed gate after render3d places the car.
 function makeCrossingCars(T){
@@ -481,7 +482,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   /* geometry helpers */
   // Track and platform geometry still loads if the optional city art times out.
   const localChunks=[],chunked=THSR||VALLEY||!!buildArt||!!kanto;
-  if(isYilan)R3x.yilanTiles=localChunks;
+  if(isYilan||VALLEY)R3x.yilanTiles=localChunks;
   function ribbon(s0,s1,step,prof,mat,o){
     if((ROUTE.metro||chunked||JR_CITY) && s1-s0>1100 && !(HANEDA&&o?.continuous)){
       for(let s=s0;s<s1;s+=450) ribbon(s,Math.min(s1,s+450),step,prof,mat,o);
@@ -1034,38 +1035,8 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     // 場景模組載入失敗時仍有可行駛的草地。
     if(!artwork)ribbon(S0,S1,8,[[-420,-.05],[-40,-.05],[40,-.05],[420,-.05]],M.grass,{u:.2,v:.2});
   }
-  else if(!AL){
-  // Track-level ground follows the vertical profile, dropping under the bridges.
-  const banks=[S0,2460,2540,8770,9130,9560,10000,15710,15860,16220,S1];
-  for(let i=0;i<banks.length-1;i++){
-    const a=banks[i],b=banks[i+1],low=i%2||a===16220;
-    const level=low?-7:-.025;
-    if(!valleyArt||!low||a===16220)
-      ribbon(a,b,10,[[-350,level],[-65,level],[65,level],[350,level]],M.ground,valleyArt?{}:{u:1/GS,v:1/GS});
-    if(!low){
-      ribbon(a,b,4,[[-9,.015],[-2.7,.015]],M.grass,{u:.25,v:.25});
-      ribbon(a,b,4,[[2.7,.015],[12,.015]],M.grass,{u:.25,v:.25});
-    }else{
-      ribbon(a,b,5,[[-2.75,.05],[-2.75,-1.1],[2.75,-1.1],[2.75,.05]],M.concrete);
-      for(let q=a+12;q<b;q+=25){
-        const pier=new T.Mesh(new T.CylinderGeometry(1.1,1.42,6,10),M.concrete);
-        place(pier,q,0,-4);scene.add(pier);
-      }
-    }
-  }
-  const verge=[];
-  if(!valleyArt)for(let i=0;i<END/2;i++){
-    const s=i*2+rnd(716+i), side=i%2?1:-1;
-    if(classic.river(s)||CROSSINGS.some(c=>Math.abs(s-c)<6)||STATIONS.some(st=>s<st.pos+4 && s>st.pos-PL-6)) continue;
-    const h=0.18+0.32*rnd(i+157);
-    verge.push({s,lat:side*(2.9+rnd(i+750)*1.8),h:h/2,sy:h,sx:0.1+rnd(i+319)*0.45,sz:0.3+rnd(i+81),
-      c:[0x548342,0x8aa03b,0xd2b447,0x618440][Math.floor(rnd(i+51)*4)]});
-  }
-  inst(BLOCK?new T.BoxGeometry():new T.ConeGeometry(0.65,1,5),std({color:0xffffff}),verge,{receive:true});
-  for(const [a,b] of [[4530,5780],[6440,7940],[10400,11050],[13100,14800]]){
-    ribbon(a,b,4,[[9.6,.03],[10.8,.03]],M.water);
-    for(const x of [9.4,10.8])ribbon(a,b,4,[[x,.03],[x,.25],[x+.2,.25],[x+.2,.03]],M.concrete);
-  }
+  else if(VALLEY){
+    valleyGround({T,scene,M,ribbon,S0,S1,tex});
   } else {
     // 近景沿軌道法線取樣，遠景沿整條路線的中間朝向延伸。
     // 急彎內側若繼續使用法線，超過曲線半徑後山坡會反摺，從駕駛室看見破洞。
@@ -1169,7 +1140,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     }
   });
   const sleeperGeo=new T.BoxGeometry(sleeperWidth,.13,.24),sleeperMat=std({map:sleeperTex});
-  if(isNorth)Object.assign(M,{trackBed,sleeperMat});
+  if(isNorth||VALLEY)Object.assign(M,{trackBed,sleeperMat});
   const tieUV=sleeperGeo.attributes.uv;
   // BoxGeometry orders +Y third. Do not wrap the tie plates over the sides.
   for(let i=0;i<tieUV.count;i++)if(i<8||i>=12)tieUV.setY(i,.96+tieUV.getY(i)*.04);
@@ -1192,7 +1163,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     ribbon(S0,runningEnd,1,[[g-.034,RT],[g+.034,RT]],M.steel,{u:1/.068});
   }
   /* 會車側線（或雙線）的軌道 */
-  if(ROUTE.loops || ROUTE.double){
+  if(!VALLEY&&(ROUTE.loops || ROUTE.double)){
     const segs = ROUTE.metro||tokyoArt||(coastArt||ROUTE.journey)&&ROUTE.double
       ? Array.from({length:Math.ceil((runningEnd-S0)/450)},(_,i)=>({s:S0+i*450,e:Math.min(runningEnd,S0+(i+1)*450)}))
       : ROUTE.double ? [{s:S0,e:S1}] : ROUTE.loops;
@@ -1245,7 +1216,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},ROUTE.wireGaps);
   }else if(ROUTE.electric && !ROUTE.thirdRail){
   const masts=[], arms=[], feet=[];
-  for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(isNorth||isLuodong||isSuao||(isYilan&&railTunnel(s))||tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)||
+  for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(VALLEY||isNorth||isLuodong||isSuao||(isYilan&&railTunnel(s))||tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)||
     (SOUTH_LINK&&STATIONS.some(st=>s>=st.pos-249&&s<=st.pos+59))) continue;
     const ml=JP&&inLoop(s,10)?loopLat(s)+3.2:inLoop(s,10)?7.4:VALLEY&&classic.river(s)?2.56:3.05, aw=ml/3.05;
     masts.push({s,lat:ml,h:3.9}); arms.push({s,lat:ml/2-0.1,h:RT+6.25,sx:aw}); arms.push({s,lat:ml/2,h:RT+6.95,az:0.18/aw,sx:0.95*aw}); feet.push({s,lat:ml,h:0.2}); }
@@ -1259,18 +1230,8 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   else{
     wl(0,RT+5.45,4); wl(0,RT+6.3,4);
     if(tokyoArt||(coastArt||isYilan)&&ROUTE.double){wl(loopLat,RT+5.45,4);wl(loopLat,RT+6.3,4);}
-    else wl(3.3,RT+7.7,4);
+    else if(!VALLEY)wl(3.3,RT+7.7,4);
   }
-  }
-
-  /* provincial highway on the east side, with utility poles */
-  if(VALLEY){
-  ribbon(8770,15080,4,[[-86,0.05],[-74,0.05]],M.road,{u:1/8,v:1/12});
-  const poles=[], parms=[];
-  for(let s=10320; s<15080; s+=40){ poles.push({s,lat:-87.5,h:5}); parms.push({s,lat:-87.5,h:9.3}); }
-  inst(new T.CylinderGeometry(0.12,0.16,10,7),M.pole,poles,{cast:true});
-  inst(new T.BoxGeometry(1.6,0.1,0.1),M.pole,parms,{cast:true});
-  for(const lat of [-88.2,-86.8]){ const pts=[]; for(let s=10320;s<=15040;s+=5){ const f=fr(s), u=((s%40)+40)%40/40, sag=0.5*4*u*(1-u); pts.push(new T.Vector3(f.x+f.rx*lat,9.35-sag+f.y,f.z+f.rz*lat)); } line(pts); }
   }
 
   /* scenery */
@@ -1304,23 +1265,6 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       ctrunks.push({s,lat,h:-.48,sx:R*.065,sy:bark+H*.24+.48,sz:R*.065,terr:true});
     }
   }
-  if(VALLEY) for(let c=Math.floor(S0/14); c*14<S1; c++){
-    for(const sd of [-1,1]) for(const layer of [0,1]){
-      const key=c*4+(sd>0?1:0)+layer*2; if(rnd(key)<(layer?0.55:0.3)) continue;
-      const s=c*14+rnd(key*7+3)*14;
-      const lat=sd*(layer? 70+rnd(key*13+5)*260 : 8+rnd(key*13+5)*60);
-      if(classic.river(s)||classic.cover(s,sd)==='B')continue;
-      if(s>8750&&s<15100&&lat>-95&&lat<-68)continue;
-      if(sd<0 && nearStn(s) && lat>-36) continue;
-      if(sd>0 && lat<9) continue;
-      if(CROSSINGS.some(x=>Math.abs(x-s)<9) && Math.abs(lat)<100) continue;
-      const t=rnd(key*29+11), r1=rnd(key*31+7);
-      if(valleyArt&&t<.85){valleyArt.tree(s,lat,0,5+r1*6,key);continue;}
-      if(t<0.26){ const h=8+r1*5; palms.push({s,lat,h:0,sy:h}); palmTops.push({s,lat,h:h-0.1,ry:r1*6,sx:0.85+r1*0.3,sy:0.85+r1*0.3,sz:0.85+r1*0.3,c:[0x3f7d36,0x4c8a3c,0x5a9642][(r1*3)|0]}); }
-      else if(t<0.85){ const sc=1.8+r1*1.6; trunks.push({s,lat,h:0,sy:2.4+r1}); crowns.push({s,lat,h:2.4+r1+sc*0.75,ry:r1*9,sx:sc*1.15,sy:sc,sz:sc*1.1,c:[0x4a8540,0x5b9550,0x3f7340,0x6a9a48][(r1*4)|0]}); }
-      else { const w=7+r1*4, d=6+rnd(key+4)*3; houses.push({s,lat,h:0,sx:d,sy:3.3,sz:w,c:[0xf2ede2,0xe2dccd,0xf0e9d6,0xd8dfe0][(r1*4)|0]}); roofs.push({s,lat,h:3.3,sx:d+0.8,sy:1.4,sz:w+0.6,c:[0x3a7ea6,0x2f8784,0xb0533c,0x7d8a92][(rnd(key+5)*4)|0]}); }
-    }
-  }
   const trunkG=GEO.trunk(0.13,0.2,7);
   inst(trunkG,M.trunk,palms,{cast:true});
   const fronds=[]; for(let k=0;k<10;k++){ const g=new T.PlaneGeometry(1.0,3.8,2,7); const p=g.attributes.position; const droop=0.13+rnd(k+40)*0.06;
@@ -1345,7 +1289,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   }
 
   /* 軌道旁的花草：江之電是紫陽花，花東線是野花，阿里山是蕨類 */
-  if(!valleyArt){
+  if(!valleyArt&&!VALLEY){
     const nearStnX=p=>STATIONS.some(st=>p>st.pos-PL-5 && p<st.pos+35);
     const loopAt=p=>(ROUTE.loops||[]).some(L=>p>L.s-20 && p<L.e+20) || !!ROUTE.double;
     const bush=[], bloom=[];
@@ -1513,14 +1457,14 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     const crossStart=scene.children.length;
     // The seaside crossing meets Route 134. On the Keikyu Main Line the
     // right-hand barrier and pavement must clear both tracks.
-    const XW=AL||PINGXI||SHENAO||isYilan?22:KK||JP?40:160;
+    const XW=AL||PINGXI||SHENAO||isYilan||VALLEY?22:KK||JP?40:160;
     const scenicCrossing=JP&&c===ROUTE.seasideCrossing;
     const nuannuan=ROUTE.journey?.id==='yilanWest'&&c===1396;
     const leftRoad=nuannuan?-10:scenicCrossing?-6.2:-XW;
     // The port line also crosses Jialin Village road. Its road stop line,
     // approach ramp, waiting car and gate must all clear the outer rail.
-    const first=ROUTE.journey?.id==='northHualien'?huabeiLeftRail(c):0;
-    const second=ROUTE.key==='keikyu'||isYilan?loopLat(c):0;
+    const first=VALLEY?valleyLeftRail(c):ROUTE.journey?.id==='northHualien'?huabeiLeftRail(c):0;
+    const second=ROUTE.key==='keikyu'||isYilan||VALLEY?loopLat(c):0;
     // Meet the deck flush. Ramps finish before the painted stop lines.
     const deck=RT-.015;
     if(!scenicCrossing)ribbon(c-4,c+4,.5,[[leftRoad,.06],[first-7,.06]],M.asphalt);
@@ -1543,7 +1487,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
         const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff3a2a,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(dx,2.35,0.2); gl.scale.set(1.6,1.6,1); g.add(gl); X.lamps.push({m:l,gl}); });
       // The warning lights face approaching road traffic, not the cab.
       if(JP)enoden.gate(s,lat,dir);
-      place(g,s,lat,JP?.42:AL?-terrainH(s,lat):0,(JP||isLuodong||isSuao||isNorth)?-dir*Math.PI/2:0); scene.add(g);
+      place(g,s,lat,JP?.42:AL?-terrainH(s,lat):0,(JP||VALLEY||isLuodong||isSuao||isNorth)?-dir*Math.PI/2:0); scene.add(g);
       const piv=new T.Group(); const arm=new T.Mesh(new T.BoxGeometry(8.6,0.13,0.13),armMat); arm.position.x=4.3; arm.castShadow=true; piv.add(arm);
       const f=fr(s); piv.position.set(f.x+f.rx*lat,(JP?1.47:1.05)+f.y,f.z+f.rz*lat);
       const outer=new T.Group(); outer.position.copy(piv.position); piv.position.set(0,0,0); outer.add(piv);
@@ -1582,7 +1526,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     const a=platformEntry(st), b=platformEnd(st), IS=st.plat==='I', right=platformRight(st), m=v=>right?-v:v, rr=right?Math.PI:0;
     // 停車位置牌：數字是這班車的輛數
     const sm=new T.Group(); sm.add(postMesh(1.3,0.035,M.white)); const smb=board(0.55,0.55,0.04,stopMap); stopBoards.push(smb); smb.position.y=1.3+0.275; sm.add(smb);
-    if(right&&(JP||ROUTE.jpSign||SHENAO||isLuodong))smb.material[5]=smb.material[4];
+    if(right&&(VALLEY||JP||ROUTE.jpSign||SHENAO||isLuodong))smb.material[5]=smb.material[4];
     place(sm,st.pos,m(-2.05),PT,rr); scene.add(sm);
     if(st.dispatchLamp){
       // Hooded platform lamp, separate from the three-aspect line signals.
@@ -1605,7 +1549,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       dispatchLamps.push({lamp,glow,i});
     }
     // 捷運採用自己的月台建築與導視，保留共用的停車位置牌。
-    if(ROUTE.metro||isYilan) return;
+    if(ROUTE.metro||isYilan||VALLEY) return;
     if(enoden){enoden.station(st,i);return;}
     const indoor=HANEDA&&tokyoArt&&st.pos>=4600;
     tokyoWay?.platform(st,i);
@@ -1719,7 +1663,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
 
   /* traffic on the highway */
   const cars=[]; const carCols=[0xf2f2f2,0x2c3e50,0xb33a2f,0x8a9aa6,0xe0b03a,0x355f4a];
-  for(let i=0;i<(AL||KK||PINGXI||SHENAO||isYilan||ROUTE.metro?0:KY||AP?28:JP?14:10);i++){ const g=new T.Group(); const col=carCols[i%carCols.length];
+  for(let i=0;i<(AL||KK||PINGXI||SHENAO||isYilan||VALLEY||ROUTE.metro?0:KY||AP?28:JP?14:10);i++){ const g=new T.Group(); const col=carCols[i%carCols.length];
     const big=i%(JP?8:4)===0;
     if(JP&&!big&&coastArt)coastArt.streetCar(T,g,col,i%3===0);
     else if(coastArt)coastArt.vehicle(g,col,big);
@@ -1821,7 +1765,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   }
   /* 單線會車：對向車先在側線等，我們到站後它出發、從右邊錯車而過 */
   const leadCars=VALLEY?makeTrain('lead'):[];
-  const meets=(ROUTE.loops||[]).map(L=>({L, cars:makeTrain(L.meet?'minegahara':null), front:L.meet??(STATIONS[L.st].pos-(JP?46:15)), v:0, state:'wait', st:L.st, tooted:false, passed:false}));
+  const meets=(ROUTE.loops||[]).map(L=>({L, cars:makeTrain(L.meet?'minegahara':null), front:L.meet??(STATIONS[L.st].pos-(VALLEY?Math.min(244,TRAIN_LEN-15):JP?46:15)), v:0, state:'wait', st:L.st, tooted:false, passed:false}));
   /* 雙線：對向列車一班接一班從對面開過來 */
   const streams = ROUTE.double ? [0,1].map(i=>({cars:makeTrain(THSR&&i===1?'n700st':null), front:1e9, v:0, wait:0})) : [];
   /* 京急鮫洲：停車等快特從左邊超車（同方向） */
@@ -2111,7 +2055,7 @@ function render(dt){
   // 對向列車
   const placeTrain=(cars,front)=>{ cars.forEach((g,k)=>{ const sc=front+(g.userData.center??(k+.5)*R3.LIVERY.len); g.visible=sc>S.pos-600 && sc<S.pos+1600; if(!g.visible)return;
     place(g,sc,loopLat(sc),0,Math.PI);
-    if(isNorth||isLuodong||isSuao){
+    if(VALLEY||isNorth||isLuodong||isSuao){
       // Match the tangent of the diverging track at both bogies.
       g.rotation.order='YXZ';
       g.rotation.y-=Math.atan2(loopLat(sc+8)-loopLat(sc-8),16);
@@ -2219,7 +2163,7 @@ function render(dt){
   const blink=Math.floor(S.t*2.6)%2;
   xings.forEach(X=>{
     const active=S.express || S.pos>X.c-450 && S.pos<X.c+TRAIN_LEN+5;
-    const target=active?0:1.45; if(S.express||(JP||isLuodong||isSuao||isNorth)&&active&&S.pos>X.c-120)X.ang=0; X.ang+=(target-X.ang)*Math.min(1,dt*1.6);
+    const target=active?0:1.45; if(S.express||(JP||VALLEY||isLuodong||isSuao||isNorth)&&active&&S.pos>X.c-120)X.ang=0; X.ang+=(target-X.ang)*Math.min(1,dt*1.6);
     X.gates.forEach(p=>{ p.rotation.z=X.ang; });
     X.lamps.forEach((L,k)=>{ const on=active && (k%2)===blink; L.m.material.color.setHex(on?0xff3a2a:0x4a1c18); L.gl.visible=on; });
     X.car.visible=active;

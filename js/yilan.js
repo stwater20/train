@@ -444,7 +444,7 @@ function yilanStations(api){
   }
   for(const [i,st] of STATIONS.entries()){
     const a=platformEntry(st),b=platformEnd(st);
-    const warm=st.name==='暖暖',cat=st.name==='猴硐',coast=ROUTE.journey.id==='yilanCoast';
+    const warm=st.name==='暖暖',cat=st.name==='猴硐',coast=ROUTE.journey?.id==='yilanCoast';
     const small=['頂埔','石城','大里','龜山','外澳','牡丹','三貂嶺','暖暖'].includes(st.name);
     const tone=st.name==='礁溪'?0x596065:st.name==='四城'?0xb6ad96:st.name==='頂埔'?0x9fa79c:warm?jade:cat?0x664944:coast?(i%2?0x467181:0x48686d):i%2?0x5d7773:blue;
     const board=tex(768,320,(c,w,h)=>{
@@ -455,8 +455,8 @@ function yilanStations(api){
       c.fillStyle='#16704d';c.fillRect(0,205,w,35);
       c.fillStyle='#fffbe9';c.beginPath();c.moveTo(671,208);c.lineTo(741,222);c.lineTo(671,237);c.fill();
       c.fillStyle='#1e3634';c.font='bold 43px system-ui';
-      const next=STATIONS[i+1]?.name||({南澳:'武塔',和平:'和仁',崇德:'新城',花蓮:'吉安',瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結',羅東:'冬山'})[st.name];
-      const prev=STATIONS[i-1]?.name||({崇德:'和仁',和平:'漢本',南澳:'東澳',瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳',宜蘭:'四城',羅東:'中里'})[st.name];
+      const next=STATIONS[i+1]?.name||({壽豐:'豐田',豐田:'林榮新光',南澳:'武塔',和平:'和仁',崇德:'新城',花蓮:'吉安',瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結',羅東:'冬山'})[st.name];
+      const prev=STATIONS[i-1]?.name||({花蓮:'北埔',崇德:'和仁',和平:'漢本',南澳:'東澳',瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳',宜蘭:'四城',羅東:'中里'})[st.name];
       if(prev)c.fillText(prev,138,279,246);
       if(next)c.fillText(next,w-138,279,246);
     });
@@ -466,8 +466,8 @@ function yilanStations(api){
       southIsland(api,st,mat,pools);
       continue;
     }
-    if(isNorth){
-      if(i===0&&ROUTE.journey.id==='northNanao')suaoTownStation(api,st,mat,pools);
+    if(isNorth||VALLEY){
+      if(i===0&&ROUTE.journey?.id==='northNanao')suaoTownStation(api,st,mat,pools);
       else northStation(api,st,mat,pools);
       continue;
     }
@@ -532,19 +532,19 @@ function yilanStations(api){
     if(warm||cat)bridge(st,cat);
     // Broken rows of windbreaks leave the platform sight lines open.
     for(let q=a;q<b;q+=10){
-      if(isSuao||isLuodong||ROUTE.journey.id==='yilanPlain'||secondReserve(ROUTE.journey.id,q,1)||cat||warm||st.name==='大里')continue;
+      if(isSuao||isLuodong||ROUTE.journey?.id==='yilanPlain'||secondReserve(ROUTE.journey?.id,q,1)||cat||warm||st.name==='大里')continue;
       if(rnd(q)>.3)tree(q,19+rnd(q+7)*7,0,8+rnd(q+11)*9,q);
       shrub(q,15.2,.01,2.6,2.67+rnd(q+34),q);
     }
   }
-  if(ROUTE.journey.id==='yilanWest'){
+  if(ROUTE.journey?.id==='yilanWest'){
     for(let i=-1;i<=1;i++)pools.push([1568+i*27,-18.6,23,16,-1.48]);
     for(const d of [-1,1]){
       for(let j=-3;j<=3;j++)pools.push([1568+d*5,-68.5+j*10.6,9,17,-1.38,0xffb878]);
     }
     for(let j=0;j<18;j++)pools.push([1377+j*30,-29,25,14,-1.46,0xb7cbd1]);
   }
-  if(ROUTE.journey.id==='yilanHills'){
+  if(ROUTE.journey?.id==='yilanHills'){
     for(let s=4310;s<4690;s+=21)if(Math.abs(s-4527)>12)pools.push([s,-18,16,9,.089]);
   }
   yilanPools(api,pools);

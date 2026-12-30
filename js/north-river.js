@@ -6,11 +6,7 @@
 // © OpenStreetMap contributors https://www.openstreetmap.org/copyright
 const northRivers=[[2019,2063],[4317,4509],[10156,10344],[11142,11366],[17688,17752],[18508,18562]];
 
-function northRiver(api){
-  const {T,scene,tex,ribbon,tree,shrub}=api;
-  const heping=ROUTE.journey.id==='northHeping';
-  const {lot,flush}=touristLots(api);
-  const sides=[-1,1],zinc=0x94a2a3,shadow=0x566262;
+function railBridgeMaterials({T,tex}){
   const paint=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide});
   const concrete=paint(0xb4b2a8),metal=paint(0x798b8e),beam=paint(0x83817a);
   const water=yilanRiverMaterial(T,tex);water.side=T.DoubleSide;
@@ -23,6 +19,61 @@ function northRiver(api){
     }
   },true);
   const bed=new T.MeshLambertMaterial({map:gravel,side:T.DoubleSide,vertexColors:true});
+  return {paint,concrete,metal,beam,water,riffles,bed};
+}
+
+function railBridgeBatch({T,scene},bed,water){
+  const hard=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true});
+  // [chainage, lateral offset, relative height, tint]. One indexed mesh
+  // per material and sector, in the same moving frame as the rails.
+  function batch(a,b,mat){
+    const p=[],uv=[],rgb=[],idx=[],tint=new T.Color();
+    function strip(n,section){
+      if(n<1)return;
+      for(let j=0;j<=n;j++){
+        const row=section(j/n),m=row.length;
+        for(let k=0;k<m;k++){
+          const [s,x,h,c]=row[k],f=fr(s),i=p.length/3;
+          p.push(f.x+f.rx*x,f.y+h,f.z+f.rz*x);
+          if(mat===water)uv.push((s-a)*.085,x*.061);
+          else if(mat===bed)uv.push((s-a)*.091,x*.102);
+          if(mat.vertexColors){
+            tint.setHex(c);
+            if(mat===bed)tint.multiplyScalar(.71+.44*rnd(i+Math.floor(a)));
+            rgb.push(tint.r,tint.g,tint.b);
+          }
+          if(k&&j)idx.push(i-m-1,i-m,i-1,i-1,i-m,i);
+        }
+      }
+    }
+    function finish(){
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+      if(rgb.length)g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+      if(uv.length)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      g.setIndex(idx);g.computeVertexNormals();
+      const m=new T.Mesh(g,mat);m.castShadow=mat===hard;m.receiveShadow=true;
+      scene.add(m);R3x.yilanTiles.push([m,a,b]);
+    }
+    return {strip,finish};
+  }
+  bed.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+      vec3 shale=texture2D(map,vUv).rgb;
+      vec3 gravel=texture2D(map,vec2(vUv.y,-vUv.x)*.182).rgb;
+      vec3 sand=texture2D(map,vUv*.046+shale.xy*.009).rgb;
+      diffuseColor.rgb*=shale*(gravel*.88+.27)*(sand*1.1+.09);
+    `);
+  };
+  return {hard,batch};
+}
+
+function northRiver(api){
+  const {T,scene,tex,ribbon,tree,shrub}=api;
+  const heping=ROUTE.journey.id==='northHeping';
+  const {lot,flush}=touristLots(api);
+  const sides=[-1,1],zinc=0x94a2a3,shadow=0x566262;
+  const {paint,concrete,metal,beam,water,riffles,bed}=railBridgeMaterials(api);
 
   if(ROUTE.journey.id==='northHualien'){
     huabeiBridges(api,{lot,paint,concrete,beam,bed,water});

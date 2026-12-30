@@ -72,11 +72,11 @@ function touristLots({T,scene,tex,M}){
       mesh.receiveShadow=mesh.castShadow=shape!=='light'&&shape!=='foliage';
       // Apply the route's distance limit as well as frustum culling. In
       // open country, a forward view can otherwise draw several towns.
-      if(isNorth||ROUTE.journey.id==='yilanPlain'||ROUTE.journey.id==='yilanLuodong'||ROUTE.journey.id==='yilanSuao'){
+      if(VALLEY||isNorth||ROUTE.journey.id==='yilanPlain'||ROUTE.journey.id==='yilanLuodong'||ROUTE.journey.id==='yilanSuao'){
         const from=sector*720;
         R3x.yilanTiles.push([mesh,from,from+720]);
       }
-      mesh.name='scenic-'+ROUTE.journey.id+'-'+key;
+      mesh.name='scenic-'+(ROUTE.journey?.id||ROUTE.key)+'-'+key;
       scene.add(mesh);
     }
   }

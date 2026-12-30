@@ -307,7 +307,7 @@ const scenic=(()=>{
       // The default 95 m run-up is inside the tunnel at Houtong.
       let view=null;
       if(shot?.at>0&&shot.at<END){
-        if(yilan)view={...shot,mode:shot.lens?6:side==='L'?2:side==='R'?3:1};
+        if(lineCameras)view={...shot,mode:shot.lens?6:side==='L'?2:side==='R'?3:1};
         else if(R3x.tokyoArt||R3x.coastArt)view=shot;
       }
       const existing=sites.find(p=>Math.abs(p.pos-pos)<15);
@@ -369,7 +369,7 @@ const scenic=(()=>{
   function inTunnel(pos){
     if(THSR)return R3x.highSpeed.inside(pos);
     if(HANEDA)return airportTunnel(pos);
-    if(PINGXI||SHENAO||yilan)return railTunnel(pos);
+    if(PINGXI||SHENAO||lineCameras)return railTunnel(pos);
     if(AP)return pos>4500;
     return ROUTE.metro&&R3x.tubes.some(([a,b])=>pos>=a&&pos<=b);
   }
@@ -510,12 +510,12 @@ const scenic=(()=>{
   const trip=ROUTE.journey;
   // On a scenic approach start the pan before reaching a landmark. Release
   // the camera at its centre rather than trying to look through the rear wall.
-  const yilan=trip?.chain==='yilan'||trip?.chain==='north';
+  const lineCameras=ROUTE.key==='hualien'||trip?.chain==='yilan'||trip?.chain==='north';
   const cameraLead=42;
-  const lineShots=yilan?yilanViews(trip.id).map(([at,side,,,view])=>view.lens?
-    [at-cameraLead,at+68,6]:side==='F'?
+  const lineShots=lineCameras?TOUR_POI[ROUTE.key].map(([at,side,,,view])=>view.lens?
+    [view.at-cameraLead,view.at+68,6]:side==='F'?
     [at-105,at+100,1]:[at-clamp(Math.abs(view.x)*2.8,72,145),at+7,side==='L'?2:3,at,view.x,visElev(at)+view.h]):[];
-  const takes=yilan?lineShots:SHENAO?[[810,970,1],[1080,1210,1],[2200,2267,1],[2920,3090,2],
+  const takes=lineCameras?lineShots:SHENAO?[[810,970,1],[1080,1210,1],[2200,2267,1],[2920,3090,2],
     [3750,3920,7],[4110,4225,2],[4420,4510,1],[4545,4600,2],[4600,4657,7],[4657,END,2]]:ROUTE.journey?
     [[END*.12,END*.17,1],[END*.4,END*.47,ROUTE.coast?3:7],[END*.75,END*.82,3]]:({
     enoden:[[425,530,1],[530,710,2],[710,842,7],[1380,1622,1],[1622,1680,7],[1680,1810,2],
@@ -526,7 +526,6 @@ const scenic=(()=>{
     keikyu:[[170,760,1],[1020,1190,3,1170,48,1.8],[1190,1240,3],[1240,1400,1],[1400,1466,2,1440,-31,elevAt(1440)-.8],[2410,2700,1],[2750,2820,2]],
     haneda:[[200,558,1],[1200,1570,1],[2270,2618,1],[3030,3560,1],[4230,4650,1],[6100,6490,1]],
     shinkansen:[[315,532,3],[600,925,2],[2600,3260,1],[3260,3780,3,3780,254,73],[3780,4350,1],[5590,5850,3,5800,64,8.5],[5970,6430,1]],
-    hualien:[[9220,9510,1],[9510,9950,7],[12350,12850,2]],
     alishan:[[1340,1540,3],[3010,3200,1]],
     tamsui:[[2700,2770,1],[2770,3050,2,3045,-491,13],[3050,3310,2],[4200,4500,2]],
     pingxi:[[4580,4730,3,4690,60,31],[4730,4860,1],[4860,4980,7],
@@ -545,14 +544,14 @@ const scenic=(()=>{
     const atStation=S.doors||S.v<4||STATIONS[S.next]?.pos-S.pos<130;
     const underground=inTunnel(S.pos);
     const station=STATIONS.reduce((a,b)=>Math.abs(a.pos-S.pos)<Math.abs(b.pos-S.pos)?a:b);
-    if(yilan&&mode===6&&anchor?.view?.lens&&S.pos>anchor.pos+TRAIN_LEN+20)angle(0);
+    if(lineCameras&&mode===6&&anchor?.view?.lens&&S.pos>anchor.view.at+TRAIN_LEN+20)angle(0);
     let shot=mode||rhythm(atStation,underground);
     const still=quiet();
     const approach=!S.doors&&((KY||KK)&&S.v>3||JP&&S.pos>=1850&&S.pos<1942||SHENAO&&S.pos>4545||PINGXI&&S.v>1);
-    const take=!shot&&!still&&!underground&&!hooks.replay&&(!atStation||approach||yilan&&S.v>1&&!S.doors)&&
+    const take=!shot&&!still&&!underground&&!hooks.replay&&(!atStation||approach||lineCameras&&S.v>1&&!S.doors)&&
       takes.find(([a,b])=>S.pos>=a&&S.pos<b);
     if(take)shot=take[2];
-    const framedSite=yilan&&shot===6&&(take?sites.find(site=>site.pos===take[0]+cameraLead):anchor);
+    const framedSite=lineCameras&&shot===6&&(take?sites.find(site=>site.view?.at===take[0]+cameraLead):anchor);
     const framing=framedSite?.view?.lens?framedSite.view:null;
     if(!shot&&!still){
       if(THSR&&isN700ST()&&elapsed<11)shot=4;

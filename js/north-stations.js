@@ -12,8 +12,8 @@ function northStation(api,st,sign,pools){
   const {lot,flush}=touristLots(api),pi=Math.PI;
   const yong=st.name==='永樂',dong=st.name==='東澳',last=st.name==='南澳';
   const heren=st.name==='和仁',chongde=st.name==='崇德';
-  const huabei=ROUTE.journey.id==='northHualien'&&!chongde;
-  const south=(ROUTE.journey.id==='northHeping'&&!last)||st.name==='和平',hanben=st.name==='漢本',wuta=st.name==='武塔';
+  const huabei=VALLEY||(ROUTE.journey?.id==='northHualien'&&!chongde);
+  const south=(ROUTE.journey?.id==='northHeping'&&!last)||st.name==='和平',hanben=st.name==='漢本',wuta=st.name==='武塔';
   const a=platformEntry(st),b=platformEnd(st),mid=yong?5088:dong?10776:st.pos-117;
   const ivory=0xeee8d9,milk=0xfbf7ed,ash=0xb8b4a9,gray=0x908b80,steel=0x536267;
   const ink=0x233339,glass=0x38565f,teal=0x507078,ruby=0xb74437,blue=0x254e7b;
@@ -124,7 +124,7 @@ function northStation(api,st,sign,pools){
     ribbon(start,end,3,[[left+.19,-.1],[left+.19,PT-.22],[right-.19,PT-.22],[right-.19,-.1]],cement,{caps:true});
     ribbon(start,end,3,[[left,PT-.23],[left,PT],[right,PT],[right,PT-.23]],floor,{u:.25,v:.25,caps:true});
     for(const d of sides){
-      if(d<0&&plan?.side)continue;
+      if(plan?.side&&d===(plan.wall??-1))continue;
       if(d<0&&shore){
         rail(start,mid-25,left+.23);rail(mid+25,end,left+.23);continue;
       }
@@ -208,8 +208,8 @@ function northStation(api,st,sign,pools){
   }
   function signs(){
     const i=STATIONS.indexOf(st);
-    const prev=STATIONS[i-1]?.name||(st.name==='和平'?'漢本':chongde?'和仁':'東澳');
-    const next=STATIONS[i+1]?.name||(last?'武塔':chongde?'新城':huabei?'吉安':'和仁');
+    const prev=STATIONS[i-1]?.name||(VALLEY?'北埔':st.name==='和平'?'漢本':chongde?'和仁':'東澳');
+    const next=STATIONS[i+1]?.name||(VALLEY?(st.name==='豐田'?'林榮新光':'豐田'):last?'武塔':chongde?'新城':huabei?'吉安':'和仁');
     const small=tex(128,512,(c,w,h)=>{
       c.fillStyle='#244e78';c.fillRect(0,0,w,h);
       c.fillStyle='#f7efe2';c.textBaseline='middle';c.textAlign='center';c.font='900 97px system-ui';
@@ -556,7 +556,8 @@ function northStation(api,st,sign,pools){
     }
   }
   if(huabei){
-    huabeiStation(api,{lot,st,a,b,board,platform,benches,pillars,underpass,pools,panel,lamp,floor});
+    const build=VALLEY&&st.name!=='花蓮'?valleyStation:huabeiStation;
+    build(api,{lot,st,a,b,board,platform,benches,pillars,underpass,pools,panel,lamp,floor});
     signs();
     const from=api.scene.children.length;
     flush();

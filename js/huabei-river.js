@@ -10,48 +10,7 @@ function huabeiBridges(api,{lot,water,bed}){
   const {T,scene,tree,shrub}=api;
   const compact=typeof matchMedia==='function'&&matchMedia('(pointer:coarse), (max-width:760px)').matches;
   const stone=0xb1afa6,iron=0x737d7c,salt=0xc6c7bc,shade=0x78796f,sides=[-1,1];
-  const hard=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true});
-  // Single indexed strip batch per crossing. All four sites have straight
-  // level track. Use the track frame even for the skew highway approaches.
-  function batch(a,b,mat){
-    const p=[],uv=[],rgb=[],idx=[],tint=new T.Color();
-    function strip(n,section){
-      if(n<1)return;
-      for(let j=0;j<=n;j++){
-        const row=section(j/n),m=row.length;
-        for(let k=0;k<m;k++){
-          const [s,x,h,c]=row[k],f=fr(s),i=p.length/3;
-          p.push(f.x+f.rx*x,f.y+h,f.z+f.rz*x);
-          if(mat===water)uv.push((s-a)*.085,x*.061);
-          else if(mat===bed)uv.push((s-a)*.091,x*.102);
-          if(mat.vertexColors){
-            tint.setHex(c);
-            if(mat===bed)tint.multiplyScalar(.71+.44*rnd(i+Math.floor(a)));
-            rgb.push(tint.r,tint.g,tint.b);
-          }
-          if(k&&j)idx.push(i-m-1,i-m,i-1,i-1,i-m,i);
-        }
-      }
-    }
-    function finish(){
-      const g=new T.BufferGeometry();
-      g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-      if(rgb.length)g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-      if(uv.length)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-      g.setIndex(idx);g.computeVertexNormals();
-      const m=new T.Mesh(g,mat);m.castShadow=mat===hard;m.receiveShadow=true;
-      scene.add(m);R3x.yilanTiles.push([m,a,b]);
-    }
-    return {strip,finish};
-  }
-  bed.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-      vec3 shale=texture2D(map,vUv).rgb;
-      vec3 gravel=texture2D(map,vec2(vUv.y,-vUv.x)*.182).rgb;
-      vec3 sand=texture2D(map,vUv*.046+shale.xy*.009).rgb;
-      diffuseColor.rgb*=shale*(gravel*.88+.27)*(sand*1.1+.09);
-    `);
-  };
+  const {hard,batch}=railBridgeBatch(api,bed,water);
   // Liwu's broad pale fan has several shallow cuts separated by gravel
   // bars. Sanzhan and Meilun instead have tree cover almost to the water.
   const floor=(i,x)=>[-17.3+.013*x,-10.1+.0065*x,-7+.0037*x,-4.88][i];

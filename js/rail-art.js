@@ -61,8 +61,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
   const cover=(s,side)=>corridor[side<0?'left':'right'][clamp(Math.round(s/10),0,corridor.left.length-1)];
   const atStation=s=>STATIONS.some(st=>s>st.pos-PL+10&&s<st.pos+35);
   const crossing=s=>CROSSINGS.some(x=>Math.abs(s-x)<11);
-  const bridges=[[2460,2540],[8770,9130],[9560,10000],[15710,15860]];
-  const river=s=>valley&&(s>=16220||bridges.some(([a,b])=>s>=a&&s<=b));
+  const river=s=>valley&&valleyClearance(s);
   // The additional detail is only submitted to WebGL near the train.
   function batch(geometry,mat,list,range=760,cast=false){
     const chunks=new Map(),width=JP&&range<200?96:320;
@@ -117,7 +116,6 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
       if(coastArt?.blocked(s,offset))continue;
       if(JP&&((side<0&&s>480&&s<900&&d>48)||(side<0&&s>1460&&s<2640&&d>35)||s>3070&&d<18))continue;
       if(TS&&side<0&&s>2820&&d>(s>3100?12:55))continue;
-      if(valley&&s>8750&&s<15100&&side<0&&d>=64&&d<96)continue;
       if(tokyoArt){
         if(ROUTE.key==='chuo'&&((offset>0&&((s>1980&&s<3620&&d<62)||(s>4340&&s<6290&&d<88)))||
           s>2170&&side<0&&d<39))continue;
@@ -133,7 +131,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
       if(BULLET&&side<0&&d-width*.5<15||TS&&side>0&&d<27)continue;
       // The JR streets follow the grade of the spline. Only the airport and
       // coastal approaches keep their ground at a fixed world elevation.
-      const x=offset, sink=PINGXI?3:0, ground=PINGXI?(valleyArt?.groundAt(s,x)??0)-.2:valley&&s>=16220?-7:HANEDA?-12-elevAt(s):tokyoArt?-8:KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
+      const x=offset, sink=PINGXI?3:0, ground=PINGXI?(valleyArt?.groundAt(s,x)??0)-.2:HANEDA?-12-elevAt(s):tokyoArt?-8:KK?-8-elevAt(s):KY?-12:AP?api.groundAt(x,s):0;
       tokyoArt?.parcel(s,x,ground,width,depth,k);
       const h=Math.max(3.6,city?city.heightAt(s,x,height):PINGXI?3.7+rnd(k+17)*(s>11150&&s<11520?6.6:3.2):height),top=ground+h;
       const glass=height>32&&(KK||AP||KY)&&rnd(k)>.36;
@@ -144,8 +142,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
       groups.get(mat).push({s,lat:x,h:ground+(h-sink)/2,sx:width,sy:h+sink,sz:depth,c:glass?0xcce2f1:tint});
       // Pavement and retaining walls keep urban lots out of the grass.
       if((d<140||h>15)&&!PINGXI)box(s,x,ground+.066,width+2.5,.18,depth+2.6,0x686b65);
-      if(h<10&&(JP||KK||valley||PINGXI)&&rnd(k+85)>(valley?.78:PINGXI?.3:tokyoArt ? .48 : .25)){
-        roofs.push({s,lat:x,h:top+.78,sx:width+.8,sy:1.6,sz:depth+.8,c:valley||PINGXI?rnd(k)>.5?0x794138:0x355b66:tokyoArt?[0x44596c,0x924f3f,0x2a525a,0x51536c][Math.floor(rnd(k+31)*4)]:0x303947});
+      if(h<10&&(JP||KK||PINGXI)&&rnd(k+85)>(PINGXI?.3:tokyoArt ? .48 : .25)){
+        roofs.push({s,lat:x,h:top+.78,sx:width+.8,sy:1.6,sz:depth+.8,c:PINGXI?rnd(k)>.5?0x794138:0x355b66:tokyoArt?[0x44596c,0x924f3f,0x2a525a,0x51536c][Math.floor(rnd(k+31)*4)]:0x303947});
         if(d<36){
           box(s,x-side*(width*.5+.54),ground+2.5,1.22,.15,depth*.88,rnd(k)>.7?0x913f30:0x264e50);
           box(s,x-side*(width*.5+.13),ground+1,.36,2,1.33,0x4b3731);
@@ -157,7 +155,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
           box(s,x,top+1,width*.41,1.9,depth*.41,0x919796);
         }
         if(h<=14&&d<90){
-          const waterTank=valley||TS||AP;
+          const waterTank=TS||AP;
           if(waterTank){
             box(s+1,x+width*.22,top+1.2,1.67,1.73,1.63,0x929794);
             box(s+1,x+width*.22,top+2.09,1.72,.13,1.68,0xa3aeae);
@@ -199,19 +197,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
       for(const j of [-1,1])box(s+j*sz*.43,x,h+1.32,.16,2.65,.16,0x523526);
       if(valleyArt&&Math.abs(lat)<95){
         const sign=Math.sign(lat),k=Math.floor(s*12+lat);
-        // 稻田墊高後，農舍前也要有高過田面的基座和晒穀埕。
-        if(valley&&Math.abs(lat)>20&&cover(s,sign)!=='B'){
-          const front=lat-sign*(sx*.5+3.4),edge=s-sz*.5-1.95;
-          box(s-.25,lat-sign*1.05,h+.26,sx+4.8,.64,sz+3.64,0x776f5b);
-          box(s-.25,lat-sign*1.05,h+.59,sx+4.75,.085,sz+3.58,0xbdb6a3);
-          box(edge,lat-sign*1.14,h+.74,sx+4.48,.28,.27,0x827f72);
-          for(const j of [-1,1]){
-            const z=s+j*(sz*.25+1);
-            box(z,front,h+.79,.21,.34,sz*.5,0x6b736c);
-            shrub(z,front-sign*.45,h,.9+rnd(k+j),1.14+rnd(k+j+14)*.76,k+j);
-          }
-          shrub(edge-1.4,lat+sign*(sx*.42),h,2.7,1.34,k+2);
-        }else box(s,lat,h+.28,sx+1.07,.56,sz+.85,0x797c74);
+        box(s,lat,h+.28,sx+1.07,.56,sz+.85,0x797c74);
         box(s,lat,h+sy-.04,sx+.9,.22,sz+.61,0x47595e);
         box(s,lat,h+sy+1.38,.39,.21,sz+.81,0x53686c);
         if(Math.abs(lat)>18){
@@ -631,114 +617,6 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
       lamp((a+b)/2,xx-span*.35,roof-.05,.16,.08,b-a,0xfff4cd);
     }
   }
-  function valleyLine(){
-    if(valleyArt){
-      valleyArt.station(box,lamp);
-      valleyArt.viaduct(box,lamp);
-    }
-    // 吉安溪、木瓜溪避溢橋、木瓜溪主橋、荖溪。
-    const water=new T.MeshPhongMaterial({color:0x387f91,shininess:39});
-    const gravel=new T.MeshLambertMaterial({color:0x978e78});
-    function simpleBed(a,b){
-      ribbon(a,b,5,[[-345,-6.8],[345,-6.8]],gravel);
-      // Gravel bars separate the shallow, braided channels.
-      for(const [start,end] of [[.11,.21],[.46,.74],[.81,.86]]){
-        const strip=ribbon(a+start*(b-a),a+end*(b-a),4,Array.from({length:51},(_,i)=>[13*i-325,-6.65]),water);
-        const pos=strip.geometry.attributes.position;
-        for(let i=0;i<pos.count;i++){
-          const wave=Math.sin((pos.getX(i)+pos.getZ(i)*.2)*.037)*(b-a)*.052;
-          pos.setZ(i,pos.getZ(i)+wave);
-        }
-        strip.geometry.computeVertexNormals();
-      }
-      for(let i=0;i<240;i++){
-        const s=a+4+rnd(a+i)*(b-a-8),lat=(rnd(i*3)-.5)*410;
-        box(s,lat,-6.69,.8+rnd(i)*5,.24,1+rnd(i+35)*2,0xb3ae9b);
-      }
-    }
-    for(const [a,b] of bridges){
-      if(valleyArt)valleyArt.riverbed(a,b);else simpleBed(a,b);
-      // Drift lines and reeds at both margins, clear of the maintenance walk.
-      for(const bank of [a-4,b+4])for(let x=-245;x<=245;x+=4){
-        if(Math.abs(x)<9||Math.abs(x+80)<10)continue;
-        const k=bank+x;
-        shrub(bank+rnd(k)*4-2,x,-.35,2.8+rnd(k+1)*2,1.6+rnd(k+5)*3,k);
-        if(rnd(k+18)>.57)tree(bank,x,0,3+rnd(k)*7,k);
-      }
-      for(const side of [-1,1]){
-        ribbon(a,b,4,[[side*1.65,.13],[side*2.52,.13],[side*2.52,.4],[side*1.65,.4]],M.concrete);
-        for(const h of [.62,1.04,1.46])ribbon(a,b,4,[[side*2.37,h],[side*2.37,h+.085]],M.post);
-        for(let s=a;s<=b;s+=2.5)box(s,side*2.37,.97,.09,1.21,.095,0x445357);
-      }
-    }
-    // The highway runs alongside the railway on the east side of the Mugua.
-    for(const [a,b] of bridges.slice(1,3)){
-      box((a+b)/2,-80,-.72,12,1.4,b-a,0x858886);
-      for(const x of [-86,-74])box((a+b)/2,x,.54,.26,1.08,b-a,0xb6b5aa);
-      for(let s=a+9;s<b;s+=26)box(s,-80,-4.2,6.4,6,2.1,0x767a76);
-    }
-    // Shoufeng viaduct and the canopies of the two larger stations.
-    const shoufeng=STATIONS[4].pos;
-    for(const side of [-1,1]){
-      // Keep the platform edge clear when running through to Fengtian.
-      const walls=side>0?[[16220,END+200]]:[[16220,shoufeng-PL]];
-      if(side<0&&END>shoufeng)walls.push([shoufeng+56,END-PL]);
-      for(const [a,b] of walls)ribbon(a,b,6,[[side*2.6,0],[side*2.76,0],[side*2.76,1.18],[side*2.6,1.18]],M.concrete);
-      for(let s=16224;s<END-PL;s+=4){
-        if(s>shoufeng-PL&&s<shoufeng+56)continue;
-        box(s,side*2.64,.57,.06,1.12,.13,0x778686);
-      }
-    }
-    for(const [station,width] of [[0,34],[shoufeng,20]]){
-      for(let s=station-174;s<=station+42;s+=12){
-        const rise=station===0?Math.sin((s+174)*.055)*.75:0;
-        box(s,0,10+rise,width,.32,12.2,station?0xbabebe:0xe1ded3);
-        box(s,0,9.55+rise,width,.6,.26,0x58646a);
-        for(const side of [-1,1]){
-          box(s,side*8,5, .42,10+rise,.5,0xbcc5c6);
-          lamp(s,side*5,9.3+rise,.15,.09,10,0xffefcd);
-        }
-      }
-    }
-    // Low concrete road overpass near Pinghe, above the contact wire.
-    box(15635,0,8.3,130,1.05,13,0x909596);
-    for(const x of [-45,-18,18,45])box(15635,x,4,2,8,9,0xa5a8a8);
-    for(const z of [-6,6])box(15635+z,0,9.32,130,1,.28,0xbbbdbb);
-    // Shelter belts at field edges, set back from the open floodplain.
-    for(const [a,b] of [[4200,6250],[6450,7770],[10100,11500],[12900,15000]]){
-      for(let s=a;s<b;s+=32)for(const side of [-1,1]){
-        if(crossing(s)||cover(s,side)==='B')continue;
-        const x=side*(110+Math.sin(s*.008)*15);
-        for(let i=0;i<5;i++)tree(s+6*i,x+rnd(i+s)*5,0,6+rnd(i+s+1)*7,s+i);
-      }
-    }
-    const crop=valleyArt?null:new T.MeshLambertMaterial({map:tex(256,256,(ctx,w,h)=>{
-      ctx.fillStyle='#899541';ctx.fillRect(0,0,w,h);
-      for(let j=0;j<32;j++)for(let i=0;i<32;i++){
-        ctx.fillStyle=['#b4bd51','#c6b94b','#8d9e37','#788f35'][Math.floor(rnd(i+j*44)*4)];
-        ctx.fillRect(i*8,j*8,6,7);
-      }
-    },'tile')});
-    for(let s=0;s<END;s+=32)for(const side of [-1,1]){
-      if(river(s)||river(s+32)||crossing(s)||crossing(s+32))continue;
-      const land=cover(s,side);
-      if(land==='f'||(land==='-'&&s>3600)){
-        if(valleyArt){valleyArt.paddy(s,side);continue;}
-        const x=side<0?-29:46;
-        const hue=[0x879844,0xa9ae54,0x6a883c,0x709691][Math.floor(rnd(s+side)*4)];
-        box(s+16,side*74,.03,54,.06,31,hue);
-        ribbon(s,s+31,3,[[side*12,.09],[x,.09]],crop,{u:.11,v:.11});
-        for(let j=0;j<6;j++)box(s+15,side*(12+j*2.74),.17,.13,.24,31,0x64752b);
-      }
-      if(land==='B'){
-        const x=side*(side<0?7.1:12.2);
-        if(!atStation(s)&&!atStation(s+32)){
-          box(s+16,x,.66,.19,1.32,31,0x77776d);
-          for(let j=0;j<4;j++)box(s+j*8,x,.8,.4,1.6,.41,0x696961);
-        }
-      }
-    }
-  }
   function forestLine(){
     const ferns=[],rocks=[],floor=[];
     const retaining=BLOCK?null:new T.MeshLambertMaterial({map:tex(256,768,(c,w,h)=>{
@@ -919,7 +797,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
       // Leave the shared street's shop entrances open along both sidewalks.
       if(JP&&coastArt&&ROUTE.street&&s+18>ROUTE.street.s&&s<ROUTE.street.e)continue;
       const x=side*(near-1.5);
-      if(JP||valley){
+      if(JP){
         box(s+9,x,base+.51,.26,1.05,18.13,0x777871);
         if(valleyArt)box(s+9,x,base+1.05,.34,.078,18.15,0x465b60);
         for(let i=0;i<3;i++)shrub(s+i*5.8,x+side,base+.65,1.08,1.55+rnd(s+i),s+i);
@@ -1193,9 +1071,11 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
     }
   }
   function finish(){
-    if(!ROUTE.journey&&!BULLET&&!HANEDA&&!JR_CITY&&!PINGXI)streets();
-    town();
-    if(valley)valleyLine();
+    if(valley)valleyLandscape({batch,T,scene,tex,box,lamp,inst,ribbon,M,tree,shrub,facade});
+    else {
+      if(!ROUTE.journey&&!BULLET&&!HANEDA&&!JR_CITY&&!PINGXI)streets();
+      town();
+    }
     if(TS)riverside();
     if(AL)alishanStations({batch,tex,T,box,lamp,ribbon,M,cube,facades,BLOCK});
     if(AL&&(!ROUTE.journey||ROUTE.mountain))forestLine();
@@ -1229,7 +1109,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
         }
       }
     }
-    if(!ROUTE.journey&&!AL&&!BULLET&&!HANEDA&&!JR_CITY&&!PINGXI)for(let s=4;s<END;s+=9)for(const side of [-1,1]){
+    if(!valley&&!ROUTE.journey&&!AL&&!BULLET&&!HANEDA&&!JR_CITY&&!PINGXI)for(let s=4;s<END;s+=9)for(const side of [-1,1]){
       if(R3x.metroArt&&(AP||TS&&s>2700))continue; // 河濱單車道及國道沿線已按路緣獨立種植
       if(coastArt?.blocked(s,side*12)||atStation(s)||river(s)||crossing(s)||AP&&s>4350||JP&&side<0||KK&&s<550)continue;
       const ground=KK?-8-elevAt(s):KY?-12:AP?-9:0;

@@ -134,6 +134,25 @@ function loadEngine(){
     document.head.appendChild(script);
   });
 }
+// Keep the valley's station and track builders off the front page until
+// departure. Download in parallel, execute in order and retry failed files
+// individually so that a retry never redeclares a loaded global constant.
+const valleyScripts=new Map();
+function loadValley(){
+  return Promise.all(['yilan','yilan-landmarks','yilan-plain','north-track','valley-track',
+    'north-stations','huabei-stations','valley-stations','north-river','valley-river','north','valley'
+  ].map(key=>{
+    if(!valleyScripts.has(key))valleyScripts.set(key,new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.async=false;
+      script.src=new URL('js/'+key+'.js?v=2026123167',siteRoot);
+      script.onload=resolve;
+      script.onerror=()=>{valleyScripts.delete(key);reject(new Error('Missing scenery: '+key))};
+      document.head.appendChild(script);
+    }));
+    return valleyScripts.get(key);
+  }));
+}
 let loadingCab=false, engineReady=loadEngine();
 async function prepareCab(){
   loadingCab=true;
@@ -177,7 +196,7 @@ async function prepareCab(){
   try{
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
-    const modulePath=VALLEY||THSR||AL||ROUTE.journey?'./hualien.js?v=2026123166':PINGXI?'./pingxi-scene.js?v=2026122905':
+    const modulePath=VALLEY||THSR||AL||ROUTE.journey?'./hualien.js?v=2026123167':PINGXI?'./pingxi-scene.js?v=2026122905':
       HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026122923':
       JP||KY||KK?'./coastal-japan.js?v=2026122923':
       TS||AP||ROUTE.metro?'./metro-horizon.js?v=2026122903':null;
@@ -198,6 +217,7 @@ async function prepareCab(){
         .catch(err=>console.warn('Using the standard desk',err)):null,
       (KY||KK)&&STYLE!=='block'?inTime(import('./kanto-stops.js?v=2026122923'))
         .catch(err=>console.warn('Using the standard station signs',err)):null,
+      VALLEY?inTime(loadValley()):null,
     ]);
     clearTimeout(slow);
     filesReady=true;

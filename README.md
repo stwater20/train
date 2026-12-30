@@ -45,9 +45,11 @@
 
 平溪線由 `tools/build_pingxi_map.py` 產生 [js/rail-map/pingxi.js](js/rail-map/pingxi.js)：線形、河道、橋梁、隧道與房屋位置取自 OpenFreeMap 2026-12-20 圖資，對齊[車站營業里程](https://zh.wikipedia.org/wiki/平溪線)後每 10 m 取樣。地形由 [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 以 60 m 網格取樣，坡度由地形推估。車輛外觀參考 [DR1000 型柴油客車](https://zh.wikipedia.org/wiki/台鐵DR1000型柴油客車)的公開照片。街屋、瀑布水幕、吊橋和天燈是示意，主圖是遊戲畫面。
 
-花東線以[臺東線車站里程](https://zh.wikipedia.org/wiki/臺東線)定位花蓮、吉安、志學、平和、壽豐（0、3.4、12.4、15.3、17.2 km），將圖資軌道分段對齊後每 10 m 取樣。九處平交道參照[臺鐵平交道清單](https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-6?activePage=20&number=111)。山形由 [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 Skadi N23E121 以 200 m 網格取樣，圖面以花蓮站為原點。地貌、植被與建物為簡化模型。
+花東線以[臺東線車站里程](https://zh.wikipedia.org/wiki/臺東線)定位花蓮、吉安、志學、平和、壽豐及延駛終點豐田（0、3.4、12.4、15.3、17.2、19.9 km），將圖資軌道分段對齊後每 10 m 取樣。九處平交道參照[臺鐵平交道清單](https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-6?activePage=24&number=333)。遊戲以車頭停車位置為基準，吉安站北側中山路平交道由 K3+063 調到遊戲里程 2.836 km，留出道岔及月台倒數牌所需空間。山形由 [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 Skadi N23E121 以 200 m 網格取樣，圖面以花蓮站為原點。地貌、植被與建物為簡化模型。
 
-花東線參考[花東雙軌可行性研究表 4.2-4 及圖 4.2-4](https://www.ey.gov.tw/File/96FF49170F750F87#page=175)的南下區間車運轉圖。一般路段 110 km/h，吉安前、木瓜溪前分別為 90、80 km/h。限制起訖依曲線位置估算，起站 300 m 保留教學慢行。縱坡依圖中高低趨勢與地形高程推估，車站整平。時刻、號誌、會車與橋梁為遊戲安排，未套用即時施工或臨時速限。
+花東線參考[花東雙軌可行性研究表 4.2-4 及圖 4.2-4](https://www.ey.gov.tw/File/96FF49170F750F87#page=175)的南下區間車運轉圖。一般路段 110 km/h，吉安前、木瓜溪前分別為 90、80 km/h。限制起訖依曲線位置估算，起站 300 m 保留教學慢行。縱坡依圖中高低趨勢與地形高程推估，車站整平。時刻、號誌與會車為遊戲安排，未套用即時施工或臨時速限。
+
+[花蓮至豐田延駛版](https://train.sectools.tw/hualien/?extended=1)經木瓜溪避溢橋和主橋，壽豐上高架，豐田回到地面。橋位與跨度參考[臺鐵橋梁清冊第 62 頁](https://www.railway.gov.tw/tra-tip-web/tip/file/1a29a443-f64f-476b-8bd4-f488afd063e9#page=62)，公路橋參考[公路局木瓜溪橋照片](https://ws.thb.gov.tw/001/Upload/436/ebook/ebook_155241/pdf/full.pdf#page=9)。股道與沿線道路參照 [OpenStreetMap](https://www.openstreetmap.org/copyright)，月台長度、進站道岔、施工狀態、坡度及停放車輛依遊戲場景調整。
 
 支援**中文、English、日本語**：標題畫面右上角切換，或用網址 `?lang=zh`、`?lang=en`、`?lang=ja`。第一次進站會依瀏覽器語言自動選擇。
 
