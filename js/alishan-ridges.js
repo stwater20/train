@@ -23,14 +23,18 @@ function alishanRidges(T,scene,artwork,BLOCK){
     const fold=Math.sin(3*a+k)+.58*Math.sin(7*a-k)+.32*Math.cos(17*a+k*7);
     const gully=Math.abs(Math.sin(12*a+fold+layer))+.37*Math.abs(Math.cos(35*a+k));
     const pine=.006*Math.sin(107*a+k)+.002*Math.sin(216*a-k)+.005*(rnd(Math.round(a*169+layer*194)%1062)-.5);
-    return [.194,.122,.087,.016][layer]+fold*.047-gully*.034+pine;
+    // A middle range screens the return leg of a switchback. Its saddles
+    // must sit above the graded line on the opposite side of the ravine.
+    if(layer===2)return .169+fold*.028-gully*.018+pine;
+    return [.223,.18,.169,.092][layer]+fold*.047-gully*.034+pine;
   };
   const forest=artwork?.forest;
+  const air={value:new T.Color()},dawn={value:0},sunrise={value:0};
   for(let layer=0;layer<4;layer++){
-    const radius=[7200,4350,2300,1130][layer];
+    const radius=[7200,4350,795,538][layer];
     const pos=[],tints=[],idx=[],uv=[];
     const segments=BLOCK?200:848,rows=BLOCK?3:5;
-    const deep=new T.Color([0x7c9eb7,0x476f88,0x285974,0x1a4d52][layer]);
+    const deep=new T.Color([0x7195b7,0x476f88,0x25556a,0x153f42][layer]);
     const haze=new T.Color(0xd5e4e9);
     const paint=new T.Color();
     for(let i=0;i<=segments;i++){
@@ -45,10 +49,12 @@ function alishanRidges(T,scene,artwork,BLOCK){
         if(BLOCK)y=Math.round(y*53)/53;
         pos.push(dx*r,y*radius,dz*r);
         uv.push((i/segments)*[40,31,21,18][layer],y*5.1);
-        const valley=smooth(.008,.27,summit-y);
+        const valley=smooth(.008,.21,summit-y);
         paint.copy(deep).multiplyScalar(.67+.48*face+.19*rnd(i%segments+j*3));
         paint.lerp(haze,(.1-layer*.032)+valley*(.47-.09*layer));
-        tints.push(paint.r,paint.g,paint.b);
+        // The sun catches the east-facing shoulders above the cloud deck.
+        const rim=Math.exp(-11*t)*(.22+.78*face);
+        tints.push(paint.r+.036*rim,paint.g+.048*rim,paint.b+.039*rim);
         if(i&&j){
           const v=i*(rows+1)+j,prev=v-rows-1;
           idx.push(prev-1,v-1,v,prev-1,v,prev);
@@ -63,8 +69,20 @@ function alishanRidges(T,scene,artwork,BLOCK){
     if(forest&&!BLOCK){
       material.map=forest;
       material.onBeforeCompile=shader=>{
-        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
-          'diffuseColor.rgb*=.83+.57*texture2D(map,vUv).g;');
+        Object.assign(shader.uniforms,{mistTint:air,warm:sunrise});
+        shader.vertexShader='varying vec3 ridge;\n'+shader.vertexShader.replace(
+          '#include <begin_vertex>','#include <begin_vertex>\nridge=position;');
+        shader.fragmentShader='varying vec3 ridge; uniform vec3 mistTint; uniform float warm;\n'+
+          shader.fragmentShader.replace('#include <color_fragment>',`
+          #include <color_fragment>
+          float treetops=texture2D(map,vUv*vec2(2.5,3.5)).g;
+          vec3 direction=normalize(ridge);
+          float east=pow(max(.0,dot(direction.xz,vec2(.923,-.384))),5.);
+          float ridgeFog=1.-smoothstep(.0,.091,abs(direction.y-.032+treetops*.045));
+          diffuseColor.rgb*=.73+1.2*treetops;
+          diffuseColor.rgb=mix(diffuseColor.rgb,mistTint,.15*ridgeFog);
+          diffuseColor.rgb+=vec3(.24,.082,.022)*east*warm*(.42+treetops+ridgeFog*.9);
+        `).replace('#include <map_fragment>','');
       };
     }
     const mesh=new T.Mesh(g,material);
@@ -105,7 +123,7 @@ function alishanRidges(T,scene,artwork,BLOCK){
     for(let j=0;j<=rows;j++){
       const t=j/rows, r=105+3190*t*t, x=r*dx,z=r*dz;
       const roll=Math.sin(x*.008+seed)*Math.cos(z*.009)+.6*Math.sin(z*.019+x*.012);
-      p.push(x,-90+roll*12+25*t,z);
+      p.push(x,-75+roll*12+25*t,z);
       uv.push(x/375,z/375);
       if(i&&j){
         const k=i*(rows+1)+j,v=k-rows-1;
@@ -128,11 +146,12 @@ function alishanRidges(T,scene,artwork,BLOCK){
       void main(){
         vec2 a=texture2D(cloudMap,coord*.53+vec2(drift,.04)).rg;
         vec2 b=texture2D(cloudMap,coord*1.44+vec2(drift*1.3,a.r*.12)).rg;
-        float density=smoothstep(.21,.67,.7*a.r+.3*b.r);
-        float rim=.72*a.g+.28*b.g;
-        vec3 col=mix(vec3(.29,.44,.65),vec3(1.,.99,.99),.68*density+.32*rim);
+        vec2 c=texture2D(cloudMap,coord*3.8+vec2(drift*1.8,b.r*.21)).rg;
+        float density=smoothstep(.26,.69,.57*a.r+.3*b.r+.13*c.r);
+        float rim=.56*a.g+.29*b.g+.15*c.g;
+        vec3 col=mix(vec3(.17,.32,.50),vec3(1.,.99,.99),.68*density+.32*rim);
         col*=tint;
-        col+=mixLight*vec3(.34,.145,.052)*rim*density;
+        col+=mixLight*vec3(.45,.165,.052)*rim*density;
         float fade=smoothstep(.30,1.18,length(coord))*(1.-smoothstep(5.7,8.3,length(coord)));
         gl_FragColor=vec4(col,fade*(.27+.7*density));
         #include <encodings_fragment>
@@ -142,14 +161,69 @@ function alishanRidges(T,scene,artwork,BLOCK){
   cloud.name='Alishan cloud banks';scene.add(cloud);
   const high=(!ROUTE.journey||ROUTE.elev0>850);
   return {
+    // Turn the uphill edge away behind the last row of cedars. A bank rising
+    // all the way out to 700 m used to span the valley on sharp switchbacks.
+    slope(th,d){
+      const fall=smooth(76,210,d);
+      return th*(1-fall)-fall*(31+d*.28);
+    },
+    // Ground follows the same mesh as the train, so roots, abutments and the
+    // switchbacks stay put. Atmospheric perspective hides distant repetition.
+    ground(mat){
+      if(BLOCK)return;
+      mat.onBeforeCompile=shader=>{
+        Object.assign(shader.uniforms,{mistTint:air,shadeMap:{value:noise},warm:sunrise,blueHour:dawn});
+        const coords='varying vec3 slope; varying float bankDistance;\n';
+        shader.vertexShader=coords+shader.vertexShader.replace(
+          '#include <project_vertex>','#include <project_vertex>\nslope=position; bankDistance=length(mvPosition.xyz);');
+        shader.fragmentShader=coords+'uniform sampler2D shadeMap; uniform vec3 mistTint; uniform float warm,blueHour;\n'+
+          shader.fragmentShader.replace('#include <output_fragment>',`
+            float farBank=smoothstep(95.,595.,bankDistance);
+            vec2 patchUV=slope.xz*.018+slope.y*vec2(.004,.007);
+            vec2 fine=texture2D(shadeMap,patchUV).rg;
+            vec2 grove=texture2D(shadeMap,patchUV*.148).rg;
+            float sunlit=smoothstep(.32,.71,fine.x*.54+grove.x*.46);
+            float pockets=smoothstep(.35,.59,grove.y*.72+fine.y*.28);
+            outgoingLight*=mix(vec3(.53,.68,.82),vec3(1.34,1.14,.79),sunlit);
+            outgoingLight+=diffuseColor.rgb*vec3(.12,.19,.39)*blueHour;
+            outgoingLight+=diffuseColor.rgb*vec3(.69,.36,.10)*sunlit*warm;
+            float haze=farBank*(.11+.11*pockets+.08*grove.x);
+            vec3 reflected=mistTint*vec3(.42,.62,.89);
+            outgoingLight=mix(outgoingLight,reflected,haze);
+            #include <output_fragment>
+          `).replace('#include <fog_fragment>',`
+            #ifdef USE_FOG
+              // Keep relief in the distant hillside during daybreak. In
+              // actual mist, preserve the dense fog's shorter sightline.
+              float fog=smoothstep(fogNear,fogFar,vFogDepth);
+              float thickAir=1.-smoothstep(270.,520.,fogFar);
+              float scatter=mix(.3+.18*pockets+.18*fine.y,1.,thickAir);
+              gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fog*scatter);
+            #endif
+          `);
+      };
+    },
     light(L){
       const mist=ENV.key==='mist';
+      const rising=ENV.key==='dawn',k=rising?dawnK():0;
+      dawn.value=rising?1-k:0;
+      sunrise.value=rising?smooth(.1,.8,k):0;
+      air.value.setHex(L.fog[0]);
+      if(rising){
+        // Under the canopy, skylight arrives before the direct sun reaches
+        // the track. Bring the shaded side of the timber out of solid black.
+        R3.hemi.color.lerp(new T.Color(0x99b4e1),.57*(1-k));
+        R3.hemi.groundColor.lerp(new T.Color(0x656077),.58*(1-k));
+        R3.hemi.intensity+=.14*(1-k);
+        R3.scene.fog.near=26+52*k;
+        R3.scene.fog.far=790+880*k;
+      }
       for(const [i,m] of ranges.entries()){
         m.visible=!mist;
         m.material.color.setHex(L.mt);
-        if(ENV.key==='dawn'){
-          m.material.color.lerp(new T.Color(0xffc697),(.04+.33*dawnK())*(1-i*.15));
-          m.material.color.b+=.1;
+        if(rising){
+          m.material.color.lerp(new T.Color(0xffc697),(.07+.33*k)*(1-i*.15));
+          m.material.color.b+=.15;
         }
       }
       cloud.visible=high&&!mist;
@@ -159,7 +233,7 @@ function alishanRidges(T,scene,artwork,BLOCK){
     move(f,t){
       for(const [i,mesh] of ranges.entries()){
         const y=(i+1)*.16;
-        mesh.position.set(f.x-28*Math.sin(f.z*.001+i),f.y*(1-y*.18),f.z+95*Math.sin(f.z*.00083+i));
+        mesh.position.set(f.x-28*Math.sin(f.z*.001+i),f.y*(1-y*.10),f.z+73*Math.sin(f.z*.00083+i));
       }
       material.uniforms.drift.value=t*.0008;
       cloud.position.set(f.x,f.y,f.z);

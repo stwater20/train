@@ -8,3 +8,16 @@
 #magnify button:focus-visible{outline-offset:-3px}
 #scene.panning{cursor:grab}#scene.panning:active{cursor:grabbing}
 @media(max-height:580px){#magnify{top:1px;right:0}#magnify button{min-width:34px;min-height:34px}}
+#magnify [data-zoom=orbit]{gap:3px;display:inline-flex;align-items:center;justify-content:center;padding-inline:8px}
+#magnify b{font:700 12px/1 system-ui}
+#scene.orbiting{cursor:grab}
+#scene.orbiting:active{cursor:grabbing}
+#orbitTip{position:absolute;top:52px;right:4px;max-width:calc(100% - 8px);font:600 13px/1.45 system-ui;color:#fffef6;background:#12372dee;box-shadow:0 2px 9px #13271d28;border-radius:8px;padding:6px 10px;pointer-events:none}
+#markers.low span{opacity:.77}
+@media(max-height:580px){#orbitTip{top:39px;font-size:12px}}
+body{isolation:isolate}
+#skyline{position:fixed;inset:0 auto 0 -4%;width:108%;height:100%;z-index:-2;pointer-events:none;opacity:.84}
+body[data-theme=dusk] #skyline{opacity:1}
+main:before,main:after{display:none}
+#scene:before{inset:31% 14% 9%;background:#14352539;filter:blur(31px)}
+@media(orientation:portrait){#skyline{height:68vh;mask-image:linear-gradient(#000 85%,transparent)}}

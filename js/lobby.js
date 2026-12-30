@@ -407,9 +407,10 @@ function lineRowHTML(){
       ${Object.entries(LINES).map(([key,[region,,,name]])=>{
         const stations=ROUTES[key].stations;
         return `<a class="line-card" href="${lobbyURL(LANG,key)}" data-route="${key}" data-region="${region}" title="${stName(stations[0])} ${L('至','to','〜')} ${stName(stations.at(-1))}" ${key===ROUTE.key?'aria-current="page"':''}>
-          <img alt="" width="88" height="57" src="${cardPainting(key)}"><b>${name}</b></a>`;
+          <img draggable="false" alt="" width="88" height="57" src="${cardPainting(key)}"><b>${name}</b></a>`;
       }).join('')}
     </nav>
+    <span class="shelf-position" aria-hidden="true"><i></i></span>
     <button type="button" id="prevLines" aria-label="${L('往前瀏覽路線','Previous routes','前の路線')}">${liIcon('left')}</button>
     <button type="button" id="nextLines" aria-label="${L('往後瀏覽路線','Next routes','次の路線')}">${liIcon('right')}</button>
   </div>`;
@@ -654,8 +655,15 @@ function bindTheme(){
 function bindCatalogue(){
   bindTheme();
   const shelf=ovCard.querySelector('.line-shelf'), prev=$('prevLines'), next=$('nextLines');
+  const slider=shelf.nextElementSibling.firstElementChild;
   // 兩端還有路線時才出現箭頭
   function arrows(){
+    const width=shelf.scrollWidth;
+    if(!width||!shelf.clientWidth)return;
+    const ratio=Math.min(1,shelf.clientWidth/width);
+    slider.parentElement.hidden=ratio>=1;
+    slider.style.width=(100*ratio)+'%';
+    slider.style.transform='translateX('+(100*Math.max(0,Math.min(width-shelf.clientWidth,shelf.scrollLeft))/shelf.clientWidth)+'%)';
     prev.hidden=shelf.scrollLeft<=4;
     next.hidden=shelf.scrollLeft+shelf.clientWidth>=shelf.scrollWidth-4;
   }
@@ -712,6 +720,7 @@ function openLobbyDialog(kind,tab=0){
   if(kind==='settings'){
     $('sfxTog').onchange=e=>{ setSfx(e.target.checked); syncSound(); };
     $('voiceTog').onchange=e=>setVoice(e.target.checked);
+    bindVoiceChoices(area);
     $('subsTog').onchange=e=>setSubs(e.target.checked);
     window.jpPA?.bindSettings(area);
     if(typeof bindLayoutPick==='function')bindLayoutPick();
@@ -776,16 +785,20 @@ function playShelf(){
     ['track','track',L('森町鐵道','Forest Rails','森町鉄道'),
       L('鋪軌載客，限時抵達終點。','Lay track, pick up passengers and beat the clock.','線路を敷き、乗客を乗せて時間内に終点へ。')],
     ['dispatch','dispatch',L('夜班調度室','Night Dispatch','夜の運行指令室'),
-      L('跟著節拍切換道岔，引導列車進站。','Switch tracks to the beat and guide trains home.','リズムに合わせてポイントを切り替えよう。')],
+      L('從港口到雪山，跟著節拍挑戰六個夜班。','Guide trains through six shifts, from port to mountain.','港から雪山まで、リズムに乗って6つの夜勤に挑戦。')],
     ['lofi','lofi',L('鐵道放映室','Railway Lo-fi','鉄道シアター'),
-      L('聽 Lo-fi，搭上開往海灣、縱谷或雪山的列車。','A train, a clock and music by the sea, in the fields or in the snow.','海、田園、雪山を走る列車を眺めながら、音楽でひと息。')],
+      L('聽 Lo-fi，沿海灣、縱谷與雪山慢行。','A train, a clock and music by the sea, in the fields or in the snow.','海、田園、雪山を走る列車を眺めながら、音楽でひと息。')],
+    ['zero','zero',L('零號列車','Train Zero','零号列車'),
+      L('突破音速，或選無盡模式繞行到天亮。','Break the sound barrier or ride until dawn.','音速を超えて、朝までエンドレス運転。')],
+    ['bento','bento',L('鐵路便當','Railway bento','駅弁図鑑'),
+      L('跟小車長挑便當，配一趟台日鐵道旅行。','Pick a railway lunch and a route to match.','小さな車掌とお弁当に合う路線を選ぼう。')],
     ['models','trains/models',L('列車模型館','Model trains','鉄道模型館'),
       L('轉動模型，細看車身塗裝。','Spin each model to explore its shape and livery.','模型を回して、車両の形や塗装を見てみよう。')]
   ];
   return `<section class="platform play-shelf" aria-labelledby="playTitle">
     <h2 id="playTitle" class="hall-title">${L('鐵道遊樂室','Games & more','鉄道の遊び場')}</h2>
     <div>${games.map(([key,link,title,note])=>`<a class="${key}-entry" href="${LANG_PATH[LANG]}${link}/">
-      <div><img alt="" loading="lazy" decoding="async" width="640" height="300" src="/art/lobby/${key}.jpg${artVersion}"></div>
+      <div><img alt="" loading="lazy" decoding="async" width="640" height="300" src="/art/${key==='zero'||key==='bento'?'guide/'+key+'.webp':'lobby/'+key+'.jpg'}${artVersion}"></div>
       <span><strong>${title}</strong><small>${note}</small></span>
     </a>`).join('')}</div>
   </section>`;
@@ -874,17 +887,6 @@ function showLobby(){
         <a href="${LANG_PATH[LANG]}etiquette/">${liIcon('handle')}${L('乘車禮儀','Etiquette','乗車マナー')}</a>
         <a href="${LANG_PATH[LANG]}careers/">${liIcon('staff')}${L('鐵路職務','Careers','鉄道の仕事')}</a>
       </nav>
-      <aside class="platform lobby-journal" aria-label="${L('旅行與更新','Trips and updates','旅行とお知らせ')}">
-        <div class="journey-links">
-          <a href="${LANG_PATH[LANG]}taiwan/">${liIcon('tour')}<span>${tripLabel()}</span></a>
-        </div>
-        <div class="scenery-notice">
-          <a href="${LANG_PATH[LANG]}updates/scenery/">
-            <small>${L('更新介紹','Game update','更新情報')}</small>
-            <span>${L('全線開放乘客座位，滑動比較台日 22 組風景','Take a seat on any line and compare 22 scenes','全路線の着席視点と台日22か所の新旧比較')}</span>
-          </a>
-        </div>
-      </aside>
       <section class="platform route-guide"><h2>${LINE_NAME} · ${lobbyLabel.stops}</h2><div id="lineNotes"></div></section>
       <div class="platform lobby-note"></div>
     </main>

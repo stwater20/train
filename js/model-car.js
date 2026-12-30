@@ -61,7 +61,7 @@
     const options={T,tex,rail:0,windows,emuLights,firstOnly:true};
     let vehicle;
     if(bullet){
-      const {highSpeedTrain}=await import('./n700st.js?v=2026122923');
+      const {highSpeedTrain}=await import('./n700st.js?v=2026123006');
       [vehicle]=highSpeedTrain(options,key).consist();
     }else{
       const line={
@@ -81,7 +81,7 @@
     car.name=key;
     vehicle.visible=true;
     vehicle.traverse(mesh=>{
-      if(!mesh.isMesh)return;
+      if(!mesh.isMesh||mesh.name==='lens-scatter')return;
       mesh.castShadow=mesh.receiveShadow=true;
       const m=mesh.material;
       if(m.emissiveMap&&m.emissiveMap.image.height!==120)lamps.add(m);
@@ -98,7 +98,7 @@
     }
     function lights(n){
       n=T.MathUtils.clamp(n,0,1);
-      windows.update(1.16*n);
+      windows.update(1.16*n,route.startsWith('metro-')||route==='keikyu'||route==='chuo'||route==='yamanote'||route==='keiyo');
       for(const toggle of emuLights)toggle(n>=.5);
       for(const mat of lamps)mat.emissiveIntensity=.86+.53*n;
       for(const mat of projectors)mat.color.setScalar(.84+.44*n);

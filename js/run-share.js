@@ -11,15 +11,15 @@
     if(kind==='badge')return {kind,badges:[]};
     if(S.phase!=='end'||S.tour||S.practice||S.liveLink||S.replay)return;
     const zero=kind==='zero';
-    if(zero?(!S.express||S.pos<END):(kind!=='run'||S.express||!/^[SABCD]$/.test(grade)))return;
+    if(zero?(!S.express||(!S.endless&&S.pos<END)):(kind!=='run'||S.express||!/^[SABCD]$/.test(grade)))return;
     // Build the replay path from route configuration, never location.search
     // (which can contain challenges, campaign tags or a previous share).
     const url=new URL(shareUrl());
     const badges=lastNew.map(label).filter(a=>a&&!!a.zero===zero).slice(0,3).map(badge);
     return {kind,route:recordRoute,path:url.pathname+url.search,
-      line:text(LINE_NAME),from:text(stName(STATIONS[0])),to:text(stName(STATIONS.at(-1))),train:text(TRAIN.name),
-      meters:Math.round(END),time:Math.round(S.t*100),speed:Math.round((S.maxV||0)*3.6),
-      ...(zero?{power:S.multiplier}:{grade,score:Math.round(S.score)}),badges};
+      line:text(LINE_NAME+(zero&&S.endless?' · ∞'+S.laps+L(" 圈"," laps"," 周"):"")),from:text(stName(STATIONS[0])),to:text(stName(STATIONS.at(-1))),train:text(TRAIN.name),
+      meters:Math.round(zero&&S.endless?S.laps*END+S.pos:END),time:Math.round(S.t*100),speed:Math.round((S.maxV||0)*3.6),
+      ...(zero?{power:S.multiplier,...(S.endless?{endless:true}:{})}:{grade,score:Math.round(S.score)}),badges};
   }
   function publicURL(record){
     const bytes=new TextEncoder().encode(JSON.stringify(record));

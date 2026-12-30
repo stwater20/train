@@ -71,11 +71,11 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
             const shader={vertexShader:'',fragmentShader:'',uniforms:{}};
             material.onBeforeCompile(shader);
             const night=shader.uniforms.cityNight;
-            check(!!night===tokyo,'wrong reflection profile');
-            if(night)cityLights.add(night);
+            check(night&&shader.uniforms.tunnel,'missing exterior daylight or tunnel response');
+            cityLights.add(night);
           }
+          check(cityLights.size===1,'multiple lighting clocks');
           if(tokyo){
-            check(cityLights.size===1,'multiple lighting clocks');
             for(const car of cars){
               const shade=car.getObjectByName('bogie-contact');
               check(shade&&shade.position.y>0&&shade.position.y<.04&&!shade.material.depthWrite,
@@ -88,6 +88,21 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
           options.windows.update(0);
           check([...lit].every(m=>m.emissiveIntensity===0),'daylight reset');
           for(const light of cityLights)check(light.value===0,'night reflections in daylight');
+          options.windows.underground(1);
+          check([...lit].every(m=>m.emissiveIntensity>.5),'tunnel window lights');
+          options.windows.underground(0);
+          check([...lit].every(m=>m.emissiveIntensity===0),'window lights on leaving tunnel');
+          if(key==='emu800'){
+            const front=cars[0].getObjectByName('EMU800-front');
+            const lenses=front.getObjectByName('lens-scatter');
+            check(lenses?.geometry.index.count===24,'four projected lenses on EMU800');
+            for(const toggle of options.emuLights)toggle(true);
+            const ctx=front.material.emissiveMap.image.getContext('2d');
+            // The illuminated map must cover the entire 512 x 640 cab,
+            // including the coupling cover below the painted smile.
+            check(ctx.getImageData(328,505,1,1).data[0]>10,'displaced cab texture');
+            for(const toggle of options.emuLights)toggle(false);
+          }
           if(!express){
             // Reflect each leading end through its car centre. This also
             // checks asymmetric formations, e.g. a short loco and coaches.

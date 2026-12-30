@@ -116,12 +116,28 @@ function baseboard(T,bounds,gauge){
   const count=Math.floor(l/.64),ties=new T.InstancedMesh(new T.BoxGeometry(gauge+1,.13,.24),
     new T.MeshStandardMaterial({color:0x908a7d}),count);
   for(let i=0;i<count;i++)ties.setMatrixAt(i,new T.Matrix4().makeTranslation(0,-.211,(i-(count-1)*.5)*.64));
-  ties.receiveShadow=true;base.add(ties);
+  ties.receiveShadow=true;ties.castShadow=true;base.add(ties);
+  // Pair of spring clips, a tie plate and bolt heads at every rail seat.
+  // Hardware repeats along the board and needs only two instanced draws.
+  const plates=new T.InstancedMesh(new T.BoxGeometry(.32,.019,.21),
+    new T.MeshStandardMaterial({color:0x473a31}),count*2);
+  const clips=new T.InstancedMesh(new T.CylinderGeometry(.035,.039,.053,6),
+    new T.MeshStandardMaterial({color:0x9a7456,metalness:.34,roughness:.4}),count*4);
+  let j=0;
+  for(let i=0;i<count;i++)for(const d of [-1,1]){
+    const x=d*(gauge+.07)/2,z=(i-(count-1)*.5)*.64;
+    plates.setMatrixAt(j,new T.Matrix4().makeTranslation(x,-.136,z));
+    for(const e of [0,1])clips.setMatrixAt(j*2+e,new T.Matrix4().makeTranslation(x+(e-.5)*.205,-.112,z));
+    j++;
+  }
+  plates.receiveShadow=clips.receiveShadow=true;base.add(plates,clips);
   for(const side of [-1,1]) {
     const x=side*(gauge+.07)/2;
     block(.135,.04,l-.32,-.128,0x5d473b).position.x=x;
     block(.055,.08,l-.32,-.076,0x6e5346).position.x=x;
-    block(.093,.044,l-.32,-.022,0xc0c3c0).position.x=x;
+    const top=block(.093,.044,l-.32,-.022,0xc0c3c0);
+    top.position.x=x;
+    top.material.metalness=.39;top.material.roughness=.26;
   }
   return base;
 }
@@ -145,7 +161,11 @@ window.modelStage=function(panel,fallback){
   const fill=new T.HemisphereLight(0xe3f3ff,0xd4c7bd,.92);
   const rim=new T.DirectionalLight(0xf2fdff,.48);
   rim.position.set(12,6,10);
-  scene.add(key,fill,rim);
+  // Grazing light brings out the window gaskets and bogies against the
+  // night sky. A second, warm pool is aimed under the nose at rail level.
+  const platform=new T.PointLight(0xffd7a6,0,13,1.6);
+  const pool=new T.SpotLight(0xffdfad,0,6.5,.67,.88,1.38);
+  scene.add(key,fill,rim,platform,pool,pool.target);
   let current=null,subject=null,epoch=0,night=false,auto=false,visible=true;
   let yaw,pitch,zoom,frame=0,last=0,drag=null,front=false;
   let backdrop='';
@@ -203,6 +223,8 @@ window.modelStage=function(panel,fallback){
     key.intensity=night?.42:1.05;key.color.set(night?0xbddeff:0xfff3da);
     fill.intensity=night?.46:.92;fill.color.set(night?0x8eb7ec:0xe3f3ff);
     rim.intensity=night?.72:.48;rim.color.set(night?0xf1b475:0xf2fdff);
+    platform.intensity=night?.93:.12;
+    pool.intensity=night?2.21:0;
     subject?.lights(night?1:0);
     scenery();
     request();
@@ -281,6 +303,9 @@ window.modelStage=function(panel,fallback){
       group.add(built.car);
       const bounds=new T.Box3().setFromObject(built.car,true);
       group.add(baseboard(T,bounds.getSize(size),row.gauge));
+      platform.position.set(-4.8,3.2,bounds.min.z+3.8);
+      pool.position.set(0,2.18,bounds.min.z-.11);
+      pool.target.position.set(0,0,bounds.min.z-.56);
       bounds.setFromObject(group,true);bounds.getCenter(origin);bounds.getSize(size);
       subject={...built,group,token};scene.add(group);
       setNight(night);reveal();

@@ -4,7 +4,7 @@
 
 // 讓燈具、玻璃與車漆沿同一片曲面延伸到兩側，接回車殼。保留正面的 UV 比例。
 function roundedCabShell(T,width,height,depth,sweep,series){
-  const nx=56,ny=series?48:32,rim=4;
+  const nx=series?56:88,ny=series?48:72,rim=4;
   const loco=series==='chu',pp=series==='ppush',puyuma=series==='puyuma';
   const temu=puyuma||series==='taroko';
   const [yc,ry,rx]=loco?[.205,.084,.91]:pp?[.31,.089,.81]:puyuma?[.216,.095,.831]:
@@ -49,6 +49,18 @@ function roundedCabShell(T,width,height,depth,sweep,series){
       // Slightly sink the glass into the metal surround.
       z-=.025*Math.max(0,1-((v-yc)/ry)**4)*Math.max(0,1-(u/rx)**6);
     }
+    if(!series){
+      // EMU800: the lower lamps sit proud of the nose, while the centre
+      // of the windshield sits just behind its rubber surround.
+      const a=Math.abs(u)*256,b=v*640;
+      const rx=Math.min(1,Math.max(0,(210-44*v-a)/14));
+      const ry=Math.min(1,Math.max(0,(b-103)/15),Math.max(0,(266-b)/14));
+      z-=.032*rx*ry;
+      for(const [ax,by,r] of [[132,58,22],[56,346,29],[122,335,29]]){
+        const rad=Math.hypot(a-ax,b-by)/r;
+        if(rad<1.29)z+=.025*(1-rad*.47)+.020*Math.exp(-((rad-.83)**2)*23);
+      }
+    }
     // 上下沿各延伸四排頂點，從側邊繞回車殼裡，保留正面燈具的 UV 比例。
     if(row<0||row>ny){
       const t=(row<0?-row:row-ny)/rim;
@@ -69,7 +81,7 @@ function roundedCabShell(T,width,height,depth,sweep,series){
   return geo;
 }
 // EMU800 藍面車，連結器藏在有通風孔的兩片罩板內。
-function emu800Cab({T,tex,emuLights},width,height,depth,display,tail){
+function emu800Cab({T,tex,emuLights,windows},width,height,depth,display,tail){
   const geo=roundedCabShell(T,width,height,depth,.52);
   // 512 × 640。內側下燈稍低，外側是尾燈。白天點亮上燈，低照度再開下燈。
   function paint(x,light){
@@ -117,8 +129,10 @@ function emu800Cab({T,tex,emuLights},width,height,depth,display,tail){
       // 依底漆保留微弱的環境反射，避免月台背光時只剩懸空的燈點。
       rect('#000',0,0,512,640);
       x.save();
-      x.globalAlpha=light==='night'?.34:.16;
-      x.drawImage(map.image,0,0,384,384);
+      x.globalAlpha=light==='night'?.22:.10;
+      // Use the EMU800's own aspect ratio. Resizing to the generic square
+      // cab atlas projects a second, displaced lamp cluster on the glass.
+      x.drawImage(map.image,0,0);
       x.restore();
     }else{
       rect(gradient(0,640,'#9cabb6','#eef3f4','#bdc6ca','#e2e7e7','#787f84'),0,0,512,640);
@@ -145,7 +159,7 @@ function emu800Cab({T,tex,emuLights},width,height,depth,display,tail){
       path('M210 110V260','#1425357d',2);
       x.font='bold 16px sans-serif';x.fillStyle='#f5f7fb';x.fillText(tail?'ED828':'ED827',75,130);
       for(const z of [0,153]){
-        x.save();x.translate(z,0);x.lineCap='round';
+        x.save();x.translate(z,0);x.lineCap='round';x.globalAlpha=.32;
         path('M215 280L110 235M96 233L196 238','#101b27',5);
         path('M214 278L121 237','#657785',1.3);
         circle('#17232d',215,280,6);x.restore();
@@ -170,8 +184,16 @@ function emu800Cab({T,tex,emuLights},width,height,depth,display,tail){
   const map=layer(null),day=layer('day'),night=layer('night');
   const mat=new T.MeshStandardMaterial({map,roughness:.43,metalness:.17,
     emissive:0xffffff,emissiveMap:day,emissiveIntensity:1.18});
-  emuLights.push(on=>{mat.emissiveMap=on?night:day;});
+  const dipped={value:0};
+  emuLights.push(on=>{mat.emissiveMap=on?night:day;dipped.value=+on;});
+  windows?.cityFinish(mat);
   const cab=new T.Mesh(geo,mat);
+  const lenses=[];
+  for(const d of [-1,1]){
+    if(tail)lenses.push([256+d*122,335,20,true]);
+    else lenses.push([256+d*132,58,20,false],[256+d*56,346,19,false,true]);
+  }
+  windows?.flares(T,cab,lenses,512,640,dipped);
   cab.name=tail?'EMU800-tail':'EMU800-front';
   cab.castShadow=true;cab.receiveShadow=true;
   return cab;
@@ -184,7 +206,8 @@ function emu800Cab({T,tex,emuLights},width,height,depth,display,tail){
 // Materials are shared across instances. Changing weather only updates a scalar.
 function trainWindowLighting(tex){
   const materials=[];
-  const cityNight={value:0};
+  const cityNight={value:0},urban={value:0},tunnel={value:0};
+  let outdoor=0;
   let level=0;
   function add(material,panes,mirror=false,width=1024,height=160){
     if(!panes.length)return;
@@ -219,24 +242,105 @@ function trainWindowLighting(tex){
     material.emissiveIntensity=level;
     materials.push(material);
   }
-  function update(lamps){
-    level=Math.min(.66,lamps*.57);
-    cityNight.value=Math.min(1,Math.max(0,(lamps-.18)/1.23));
+  function lighting(){
+    const lamps=outdoor+(Math.max(1.36,outdoor)-outdoor)*tunnel.value;
+    level=Math.min(.87,lamps*.68);
+    cityNight.value=Math.min(1,Math.max(0,(lamps-.12)/1.06));
     for(const material of materials)material.emissiveIntensity=level;
   }
-  // Tokyo's built-up corridors. Approximate broad pools of light reflected
+  function update(lamps,builtUp=false){
+    outdoor=lamps;urban.value=+!!builtUp;
+    lighting();
+  }
+  function underground(shade){
+    shade=shade<.003?0:shade>.997?1:shade;
+    if(shade===tunnel.value||shade>0&&shade<1&&Math.abs(tunnel.value-shade)<.003)return;
+    tunnel.value=shade;
+    lighting();
+  }
+  // Place one batch of small, depth-tested optical haloes exactly on the
+  // painted lenses. Barycentric UV lookup works for both flat fronts and
+  // swept fairings. Billboard offsets stay out of the turntable bounding box.
+  function flares(T,mesh,lenses,width=384,height=384,dipped={value:1},direction=1){
+    const {position:p,uv}=mesh.geometry.attributes,index=mesh.geometry.index;
+    if(!lenses.length||!index)return;
+    const pos=[],params=[],corners=[],tri=[];
+    for(const [a,b,r,red,low] of lenses){
+      const u=a/width,v=1-b/height;
+      for(let i=0;i<index.count;i+=3){
+        const j=index.getX(i),k=index.getX(i+1),l=index.getX(i+2);
+        const x=uv.getX(j),y=uv.getY(j),dx=uv.getX(k)-x,dy=uv.getY(k)-y;
+        const ex=uv.getX(l)-x,ey=uv.getY(l)-y,det=dx*ey-ex*dy;
+        if(Math.abs(det)<1e-9)continue;
+        const t=((u-x)*ey-(v-y)*ex)/det,s=((v-y)*dx-(u-x)*dy)/det;
+        if(s<-.0001||t<-.0001||s+t>1.0001)continue;
+        const point=['getX','getY','getZ'].map(f=>(1-s-t)*p[f](j)+t*p[f](k)+s*p[f](l));
+        const q=pos.length/3;
+        for(const corner of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+          pos.push(...point);corners.push(...corner);
+          params.push(Math.min(.84,Math.max(.31,18*r/width)),+!!red,+!!low);
+        }
+        tri.push(q,q+1,q+2,q,q+2,q+3);
+        break;
+      }
+    }
+    if(!tri.length)return;
+    const g=new T.BufferGeometry();
+    for(const [key,array,size] of [['position',pos,3],['uv',corners,2],['lens',params,3]])
+      g.setAttribute(key,new T.Float32BufferAttribute(array,size));
+    g.setIndex(tri);
+    const mat=new T.ShaderMaterial({
+      uniforms:{cityNight,dipped,forward:{value:direction}},
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
+      vertexShader:`
+        attribute vec3 lens;
+        uniform float cityNight,dipped,forward;
+        varying vec2 coord;
+        varying vec4 tint;
+        void main(){
+          vec4 point=modelViewMatrix*vec4(position,1.);
+          vec3 axis=normalize(modelViewMatrix[2].xyz)*forward;
+          float face=dot(axis,normalize(-point.xyz));
+          float activeLamp=mix(1.,dipped,lens.z);
+          float power=smoothstep(.15,.91,face)*activeLamp*(.09+.83*cityNight);
+          power*=1.-smoothstep(95.,240.,-point.z);
+          tint=vec4(mix(vec3(1.,.78,.46),vec3(1.,.09,.018),lens.y),power);
+          coord=uv;
+          point.xy+=uv*lens.x*vec2(1.32,1.);
+          gl_Position=projectionMatrix*point;
+          // Pull only the depth forward. Moving the actual point would
+          // displace the flare relative to the lens on close three-quarter views.
+          vec4 bias=projectionMatrix*(point+vec4(0.,0.,.39,0.));
+          gl_Position.z=bias.z*gl_Position.w/max(.01,bias.w);
+        }`,
+      fragmentShader:`
+        varying vec2 coord;
+        varying vec4 tint;
+        void main(){
+          float d=length(coord);
+          float falloff=max(0.,1.-d);
+          float scatter=falloff*falloff*(.33+.58*exp(-17.*d*d));
+          float slit=exp(-abs(coord.y)*41.)*falloff*.24;
+          gl_FragColor=vec4(tint.rgb,tint.a*(scatter+slit));
+        }`
+    });
+    const halo=new T.Mesh(g,mat);
+    halo.name='lens-scatter';mesh.add(halo);
+  }
+  // Approximate broad pools of light reflected
   // from the street in the polished metal and glass. A view-dependent sample
   // in world space lets the highlights travel across a moving consist without
   // a cube camera, new textures or draw calls. Keep the unlit areas between.
   function cityFinish(material){
     material.onBeforeCompile=shader=>{
       shader.uniforms.cityNight=cityNight;
+      shader.uniforms.urban=urban;shader.uniforms.tunnel=tunnel;
       shader.vertexShader='varying vec3 streetPoint;\n'+shader.vertexShader.replace(
         '#include <project_vertex>',
         '#include <project_vertex>\nstreetPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
-      shader.fragmentShader='varying vec3 streetPoint;\nuniform float cityNight;\n'+
+      shader.fragmentShader='varying vec3 streetPoint;\nuniform float cityNight,urban,tunnel;\n'+
         shader.fragmentShader.replace('#include <output_fragment>',`
-          vec3 sight=normalize(vViewPosition);
+          vec3 sight=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
           vec3 mirror=inverseTransformDirection(reflect(-sight,normal),viewMatrix);
           vec3 wall=streetPoint+mirror*17.;
           float bay=dot(wall.xz,vec2(.553,.893));
@@ -249,10 +353,21 @@ function trainWindowLighting(tex){
           // Dark, polished glazing retains a little more reflected light.
           float glass=1.-smoothstep(.012,.084,dot(diffuseColor.rgb,vec3(.3,.6,.1)));
           vec3 city=mix(vec3(.52,.78,1.),vec3(1.,.78,.52),wash);
-          vec3 bounce=(.058+.053*wash)*vec3(.85,.94,1.);
+          float built=max(urban,tunnel);
+          float pool=.5+.5*cos(dot(streetPoint.xz,vec2(.43,.57)));
+          float skylight=(.36+.64*sky)*(1.-.82*tunnel);
+          vec3 ambient=vec3(.56,.78,1.)*(.039+.047*wash+.033*skylight);
+          vec3 sodium=mix(vec3(1.,.61,.32),vec3(.74,.91,1.),tunnel);
+          vec3 bounce=ambient+sodium*(.034+.088*tunnel)*pool*pool*(.28+.72*built);
           outgoingLight+=cityNight*diffuseColor.rgb*bounce;
+          float horizon=.15+.062*sin(.36*bay)+.021*cos(1.025*bay);
+          float bank=smoothstep(horizon-.072,horizon+.061,mirror.y);
+          float edge=1.-smoothstep(.0,.046,abs(mirror.y-horizon));
+          vec3 terrain=mix(vec3(.12,.21,.19),vec3(.59,.81,1.),bank);
+          float reflection=(.004+.067*glass+.092*shine)*(1.-.69*cityNight);
+          outgoingLight+=terrain*reflection*(.73+.27*wash+.37*edge);
           outgoingLight+=shine*(.76+.95*glass)*(
-            vec3(.62,.80,1.)*(.010+.031*sky)+city*lamp*(.043+.084*stripe)*(.51+.49*cityNight));
+            vec3(.62,.80,1.)*(.010+.031*sky)+city*lamp*(.043+.084*stripe)*(.51+.49*cityNight)*(.21+.79*built));
           #include <output_fragment>
         `);
     };
@@ -293,7 +408,7 @@ function trainWindowLighting(tex){
     contact.position.y=.018;
     return contact;
   }
-  return {add,update,cityFinish,bogieShade,underbody};
+  return {add,update,cityFinish,bogieShade,underbody,underground,flares};
 }
 
 function pictureTrainDimensions(line=ROUTE,stock=TRAINS[line.key][0]){
@@ -317,6 +432,7 @@ function buildPictureTrain(options,stock,livery,destination){
   const airport=key==='ap1000'||key==='ap2000',classic=key==='kk800';
   const japanese=!!(jr||red||tram);
   const city=(jr||red)&&!firstOnly&&options.windows;
+  const coating=options.windows;
   const metroFleet=light||medium||wenhu||airport||/^c3(01|21|71|81)$/.test(key);
   const silver='#c9d1d5',ivory='#fff3d5';
   const colour={
@@ -875,7 +991,8 @@ function buildPictureTrain(options,stock,livery,destination){
       commuterSide(x,cab,mirror,panes);
     });
     const mat=new T.MeshStandardMaterial({map,roughness:.49,metalness:.15});
-    if(jr||red){
+    mat.userData.panes=panes;
+    if(panes.length){
       // A lower roughness on glass lets the sunlight move across the panes.
       mat.roughness=1;
       mat.roughnessMap=tex(512,80,(x,w,h)=>{
@@ -891,7 +1008,7 @@ function buildPictureTrain(options,stock,livery,destination){
       const glazing=panes.filter(([a])=>(!cab||mountain||light||a>crewWidth)&&(!dmu||a<964));
       options.windows?.add(mat,glazing,mirror);
     }
-    return city?city.cityFinish(mat):mat;
+    return coating?coating.cityFinish(mat):mat;
   }
   function nose(tail){
     const lamps=[],signs=[];
@@ -973,7 +1090,8 @@ function buildPictureTrain(options,stock,livery,destination){
       x.putImageData(pixels,0,0);
     });
     const mat=new T.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:glow,roughness:.42,metalness:.12});
-    return city?city.cityFinish(mat):mat;
+    mat.userData.lenses=lamps.map(([a,b,r,red=tail])=>[a,b,r,red]);
+    return coating?coating.cityFinish(mat):mat;
   }
   // Intercity cab ends are drawn in 384 design units, independently of the
   // texture resolution. Lens positions are also used to build the night map.
@@ -1249,7 +1367,7 @@ function buildPictureTrain(options,stock,livery,destination){
   // One batch of coloured hardware for a whole car. Reuse it across the consist.
   const box=new T.BoxGeometry(1,1,1).toNonIndexed(),cylinder=new T.CylinderGeometry(1,1,1,16).toNonIndexed();
   const partsMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.54,metalness:.26});
-  if(city)city.underbody(partsMaterial);
+  coating?.underbody(partsMaterial);
   function hardware(){
     const points=[],colours=[],p=new T.Vector3();
     function part(col,x,y,z,a,b,c,angle=0,shape=box,side=false){
@@ -1261,6 +1379,33 @@ function buildPictureTrain(options,stock,livery,destination){
         points.push(x+p.x,y+p.y,z+p.z);colours.push(color.r,color.g,color.b);
       }
     }
+    // Coaming around each pane, including the door glass. The outside
+    // edge is polished and the bevel into the glass is dark vulcanised
+    // rubber. Share the hardware batch instead of drawing a mesh per pane.
+    function rim(x,y,z,w,h,r,d){
+      const lip=.017,outer=[],inner=[];
+      for(let i=0;i<4;i++){
+        const sy=i===0||i===3?1:-1,sz=i<2?1:-1;
+        for(let j=0;j<3;j++){
+          const t=(i+j*.5)*Math.PI/2;
+          const dy=Math.cos(t),dz=Math.sin(t);
+          const cy=y+sy*(h/2-r),cz=z+sz*(w/2-r);
+          outer.push([x,cy+dy*r,cz+dz*r]);
+          inner.push([x+d*lip,cy+dy*(r-lip),cz+dz*(r-lip)]);
+        }
+      }
+      const rimColor=new T.Color(mountain?'#796451':'#68767e');
+      for(let i=0;i<outer.length;i++){
+        const j=(i+1)%outer.length;
+        const strip=d===1?[outer[i],outer[j],inner[j],inner[j],inner[i],outer[i]]:
+          [outer[i],inner[i],inner[j],inner[j],outer[j],outer[i]];
+        for(const point of strip){
+          points.push(...point);
+          const v=point[0]===x?.93:.19;
+          colours.push(v*rimColor.r,v*rimColor.g,v*rimColor.b);
+        }
+      }
+    }
     function finish(){
       const geo=new T.BufferGeometry();
       geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
@@ -1268,10 +1413,10 @@ function buildPictureTrain(options,stock,livery,destination){
       geo.computeVertexNormals();
       return new T.Mesh(geo,partsMaterial);
     }
-    return {part,finish};
+    return {part,finish,rim};
   }
   const mats=new Map(),shellMat=new T.MeshStandardMaterial({color:japanese||dmu||mountain?0x969b9e:body,roughness:.55,metalness:.16});
-  if(city)city.cityFinish(shellMat);
+  coating?.cityFinish(shellMat);
   const prop=(name,build)=>{if(!mats.has(name))mats.set(name,build());return mats.get(name);};
   const profile=new T.Shape();
   const a=w/2;
@@ -1501,6 +1646,12 @@ function buildPictureTrain(options,stock,livery,destination){
           part('#e8e3cf',s*.989,deck+.74,z,.028,.153,depth/9);
         }
         part(ivory,s*1.01,deck+.738,(front+start)/2,.025,.155,start-front);
+        // Raised fasteners and grab irons at the end of the running board.
+        for(const z of [front+.073,start-.134]){
+          part('#b1a58e',s*1.064,deck+.488,z,.016,.955,.016,0,smallRound);
+          for(const y of [.093,.921])part('#807965',s*1.032,deck+y,z,.082,.024,.024);
+        }
+        part('#c6b695',s*1.064,deck+.96,(front+start-.061)/2,.033,.033,start-front-.176);
         part(ivory,s*(a-.057),deck+.738,mid,.025,.156,span);
         part('#514339',s*1.076,deck+.465,end+.071,.028,.971,.033);
         part('#a69973',s*1.076,deck+.465,end+.503,.028,.971,.033);
@@ -1523,6 +1674,7 @@ function buildPictureTrain(options,stock,livery,destination){
         }
       });
       const plate=new T.Mesh(new T.PlaneGeometry(2.015,1.268),new T.MeshStandardMaterial({map,roughness:.65}));
+      coating?.cityFinish(plate.material);
       plate.rotation.y=Math.PI;plate.position.set(0,deck+.633,front-.01);g.add(plate);
       placard(0,base-.171,front-.028,.444,.152,Math.PI,'DL 42');
       for(const s of [-1,1]){
@@ -1584,7 +1736,7 @@ function buildPictureTrain(options,stock,livery,destination){
   function car(cab,tail,pan,twoDeck,n,len,index){
     const half=(len-.52)/2;
     const g=new T.Group();
-    const {part,finish}=hardware();
+    const {part,finish,rim}=hardware();
     const steam=mountain&&cab&&key==='sl31',diesel=mountain&&cab&&!steam;
     const engine=hauled&&(cab||push&&tail);
     const face=tail?1:-1;
@@ -1749,6 +1901,21 @@ function buildPictureTrain(options,stock,livery,destination){
       sides.material.polygonOffset=true;
       sides.material.polygonOffsetUnits=-2;
       sides.rotation.y=d*Math.PI/2;sides.position.set(d*(a+.06),bottom+h/2-.077,slabZ);
+      const scaleU=slabLength/1024,scaleV=(h-.216)/160;
+      for(const [u,v,p,q,r=5] of sides.material.userData.panes){
+        if(p<14||q<16||u<3||u+p>1021)continue;
+        const z=slabZ+d*(mirror?1:-1)*scaleU*(u+p/2-512);
+        rim(d*(a+.061),bottom+h-.232-(v+q/2)*scaleV,z,p*scaleU,q*scaleV,
+          Math.min(.18,.45*p*scaleU,.45*q*scaleV,Math.max(.04,r*scaleV)),d);
+      }
+      // Rubber drip edge, aluminium roof gutter and folded lower sill.
+      if(!mountain&&!light){
+        const span=slabLength-.26;
+        part('#343f48',d*(a+.058),roof-.245,slabZ,.034,.039,span);
+        part('#abb2b3',d*(a+.063),roof-.214,slabZ,.042,.027,span);
+        part('#68747c',d*(a+.043),bottom+.018,slabZ,.063,.047,span);
+      }
+      sides.receiveShadow=true;
       g.add(sides);
       if(mountain){
         if(d===1){
@@ -1945,6 +2112,30 @@ function buildPictureTrain(options,stock,livery,destination){
       end.rotation.y=cab?Math.PI:0;
       end.position.set(0,bottom,face*(half-inset-.025));
       g.add(end);
+      // Both pivots, links and blades follow the windshield curvature.
+      // Read the actual surface instead of treating the whole cab as flat.
+      const {position,uv}=end.geometry.attributes;
+      function mount(x,y,offset){
+        const u=x/512,v=1-y/640;
+        let nearest=Infinity,idx=0;
+        for(let j=0;j<position.count;j++){
+          const dist=(uv.getX(j)-u)**2+(uv.getY(j)-v)**2;
+          if(dist<nearest){idx=j;nearest=dist;}
+        }
+        return new T.Vector3(face*(2*u-1)*(a+.055),bottom+v*(h+.44)-.44,end.position.z+face*(position.getZ(idx)+offset));
+      }
+      function arm(p,q,width,color){
+        const delta=q.clone().sub(p),mid=p.clone().lerp(q,.5);
+        const bar=box.clone().scale(width,width,delta.length());
+        bar.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),delta.normalize()));
+        part(color,mid.x,mid.y,mid.z,1,1,1,0,bar);
+      }
+      for(const u of [0,153]){
+        const pivot=mount(u+215,280,.024),hinge=mount(u+116,235,.062);
+        part('#28303c',pivot.x,pivot.y,pivot.z,.039,.071,.039,Math.PI/2,cylinder);
+        arm(pivot,hinge,.026,'#333e46');
+        arm(mount(u+96,233,.056),mount(u+196,238,.056),.031,'#18222a');
+      }
     }else if(cab||tail){
       // 駕駛室端的車頂斜罩。
       if(dmu){
@@ -1961,7 +2152,8 @@ function buildPictureTrain(options,stock,livery,destination){
         // On a flat cab the end plate coincides with the extruded shell.
         // Leave a 3 mm lip so the paint survives depth testing at a distance.
         else front.position.set(0,bottom+h/2-.053,face*(half+.003));
-        front.castShadow=true;
+        front.castShadow=true;front.receiveShadow=true;
+        coating?.flares(T,front,front.material.userData.lenses);
         g.add(front);
         if(backInset){
           const rear=front.clone();
@@ -2035,6 +2227,7 @@ function buildPictureTrain(options,stock,livery,destination){
           part(alloy,x,y,z+face*.09,r*1.12,.02,r*1.12,Math.PI/2,cylinder);
           const light=new T.Mesh(new T.CircleGeometry(r,20),tail?tailGlow:headGlow);
           light.position.set(x,y,z+face*.11);light.rotation.y=cab?Math.PI:0;g.add(light);
+          coating?.flares(T,light,[[.5,.5,.039,tail]],1,1);
         };
         if(steam)marker(-.121,bottom+1.78,-half+.234,.093);
         else if(diesel){
@@ -2058,7 +2251,9 @@ function buildPictureTrain(options,stock,livery,destination){
         }
       }
     }
-    g.add(finish());
+    const fittings=finish();
+    fittings.receiveShadow=true;
+    g.add(fittings);
     return g;
   }
   const library=new Map();

@@ -8,9 +8,12 @@
 正確到站|Arrivals|到着
 連續到站|Streak|連続
 調度得分|Score|得点
-港都鐵道俯視圖。列車從機廠出發，道岔 1 通往上方或下方支線，道岔 2 連接 A 和 B，道岔 3 連接 C 和 D。|Harbor rail yard. Switch points to route trains from the depot to the right station.|港の線路図。ポイントを操作して、車庫から各駅へ列車を誘導します。
+調度路網俯視圖。列車從機廠出發，道岔 1 通往上方或下方支線，道岔 2 連接 A 和 B，道岔 3 連接 C 和 D。|Railway map. Switch points to route trains from the depot to the right station.|路線図。ポイントを操作して、車庫から各駅へ列車を誘導します。
 待發|Ready|待機中
-班次難度|Difficulty|難易度
+選擇關卡|Choose a level|ステージ選択
+林間接駁|Forest|森の駅
+雪原快線|Snow|雪原
+午夜特急|Midnight|夜行
 緩行|Local|各停
 尖峰|Rush hour|ラッシュ
 末班衝刺|Last train|終電

@@ -4,9 +4,43 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8128';
 const lines=['enoden','hualien','pingxi','keikyu','tamsui','airport','alishan','keiyo','haneda','shinkansen','yamanote','chuo','thsr'];
+async function checkRouteShelf(browser){
+  const p=await browser.newPage({locale:'zh-TW',isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+  const client=await p.context().newCDPSession(p);
+  const send=(type,touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const shelf=p.locator('.line-shelf');
+  const offset=()=>shelf.evaluate(el=>el.scrollLeft);
+  const swipe=async direction=>{
+    const rect=await shelf.boundingBox();
+    const y=rect.y+rect.height*.42;
+    const finger=step=>[{x:rect.x+rect.width*(.5+direction*(.29-.058*step)),y}];
+    await send('touchStart',finger(0));
+    for(let n=1;n<=10;n++)await send('touchMove',finger(n));
+    await send('touchEnd',[]);
+    await p.waitForTimeout(550); // Allow native momentum and scroll snap to settle.
+  };
+  for(const [width,height] of [[320,568],[390,844],[844,390]]){
+    await p.setViewportSize({width,height});
+    await p.goto(base+'/',{waitUntil:'domcontentloaded'});
+    await shelf.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await p.locator('.shelf-position:visible').waitFor({timeout:5000});
+    const before=await offset(),url=p.url();
+    await swipe(1);
+    const moved=await offset();
+    assert(moved>before+50,'Cannot swipe to later lines at '+width);
+    assert(await p.locator('.shelf-position i').evaluate(el=>el.getBoundingClientRect().left>el.parentElement.getBoundingClientRect().left));
+    await swipe(-1);
+    assert(await offset()<moved-50,'Cannot swipe back at '+width);
+    assert.equal(p.url(),url,'A swipe must not open a route');
+    console.log(width+'px touch route shelf OK');
+  }
+  await client.detach();await p.close();
+}
 async function run(){
   const browser=await chromium.launch({channel:'chrome'});
   try{
+    await checkRouteShelf(browser);
     const page=await browser.newPage({locale:'zh-TW',serviceWorkers:'block'});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
@@ -33,7 +67,7 @@ async function run(){
       const layout = () => page.evaluate(() => {
         const rect = q => document.querySelector(q).getBoundingClientRect();
         return rect('.line-row').top >= rect('.journey').bottom - 1 &&
-          rect('.lobby-journal').top >= rect('.rail-pages').bottom - 1 &&
+          !document.querySelector('.lobby-journal,.scenery-notice,.journey-links') &&
           getComputedStyle(document.querySelector('.nav-map'),'::before').content === 'none' &&
           document.querySelectorAll('.lobby-entries a').length === 4 &&
           document.querySelectorAll('.rail-pages a').length === 7;

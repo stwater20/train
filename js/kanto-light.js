@@ -1,25 +1,28 @@
 // Project a soft, moving sun patch through the actual window pattern. The mask
 // is generated once per saloon. No off-screen renderer or extra draw calls.
 export function lightSaloon(T,group,layout){
-  const bullet=TRAIN.key==='n700s',kq=TRAIN.key==='kk2100';
+  const bullet=TRAIN.key==='n700s',express=crossSeats();
+  const half=layout.glassX??(bullet||THSR?1.58:1.33);
+  const span=layout.glassX?layout.offset*2:19.2;
   const canvas=document.createElement('canvas');
   canvas.width=1024;canvas.height=128;
   const ctx=canvas.getContext('2d');
   const panes=layout.panes||[];
   if(!panes.length){
     for(let j=bullet?-7:-3;j<=(bullet?7:3);j++){
-      panes.push(bullet?[1.04*j,.51,1.009,1.563]:[1.78*j,1.54,.791,1.581]);
+      panes.push(bullet?[1.04*j,.51,1.009,1.563]:[2.08*j,1.67,.88,1.84]);
     }
   }
   ctx.fillStyle='#fff';ctx.filter='blur(2px)';
   for(const [z,w,sill,top] of panes){
-    ctx.beginPath();ctx.roundRect((.5+(z-w/2)/19.2)*1024,sill*50,w*1024/19.2,(top-sill)*50,5);ctx.fill();
+    ctx.beginPath();ctx.roundRect((.5+(z-w/2)/span)*1024,sill*50,w*1024/span,(top-sill)*50,5);ctx.fill();
   }
   const windows=new T.CanvasTexture(canvas);windows.flipY=false;
   const sun=new T.Vector3(),direct=new T.Vector3(),inv=new T.Quaternion();
   const power={value:0};
   const uniforms={windowLight:{value:windows},beamSlope:{value:sun},beamColor:{value:direct},
-    daylight:power,coachWidth:{value:bullet?1.58:1.33},bench:{value:bullet||kq?0:1}};
+    daylight:power,coachWidth:{value:half},bench:{value:express?0:1},coachLength:{value:span},
+    passingLight:{value:new T.Vector3()}};
   const setup=shader=>{
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader=`
@@ -45,17 +48,26 @@ export function lightSaloon(T,group,layout){
       #endif
       uniform sampler2D windowLight;
       uniform vec3 beamSlope, beamColor;
-      uniform float daylight,coachWidth,bench;
+      uniform float daylight,coachWidth,bench,coachLength;
+      uniform vec3 passingLight;
     `+shader.fragmentShader.replace('#include <output_fragment>',`
       // Each material has baked overhead lighting. Direct light only reaches
       // interior surfaces whose path to the sky clears a window reveal.
       float gap=max(0.,abs(beamSlope.x)-coachCoord.x*sign(beamSlope.x));
       vec2 hit=coachCoord.zy+beamSlope.zy*gap;
-      vec2 uvWin=vec2(.5+hit.x/19.2,hit.y/2.56);
+      vec2 uvWin=vec2(.5+hit.x/coachLength,hit.y/2.56);
       float sky=texture2D(windowLight,uvWin).r*smoothstep(.0,.25,gap);
       float x=abs(coachCoord.x),y=coachCoord.y;
       float edge=smoothstep(coachWidth-.48,coachWidth,x);
-      float ambient=1.-.23*(1.-daylight)*(1.-smoothstep(.7,2.3,y));
+      float ambient=.79+.10*daylight-.27*(1.-daylight)*(1.-smoothstep(.68,2.37,y));
+      // Occlusion along the wall plinths, under the overhead shelf and below
+      // the sill. Cool diffuse fill comes from the uncovered parts of the sky.
+      ambient*=1.-.23*edge*(1.-smoothstep(.03,.27,abs(y-.89)));
+      float portal=1.-smoothstep(.64,1.22,abs(y-1.38));
+      float passing=passingLight.x*(.5+.5*cos(coachCoord.z*.58+passingLight.y));
+      ambient+=portal*.13*passing;
+      float canopy=1.-passingLight.z*(.5+.5*cos(1.36*coachCoord.z+passingLight.y));
+      sky*=canopy;
       float luggage=1.-smoothstep(.0,.31,abs(y-1.93));
       float floorContact=1.-smoothstep(.0,.27,y);
       ambient*=1.-edge*(.26*luggage+.26*floorContact);
@@ -67,6 +79,16 @@ export function lightSaloon(T,group,layout){
       float windowSide=1.-smoothstep(.04,.69,abs(y-1.42));
       vec3 reflected=vec3(.018,.033,.041)*daylight*windowSide*(1.-edge);
       outgoingLight=outgoingLight*(ambient+beamColor*sky)+reflected;
+      outgoingLight*=mix(vec3(.98,.94,.895),vec3(.95,.992,1.04),daylight);
+      // Careful satin highlights on handrails, window reveals and seat edges.
+      // Geometric derivatives work for both static batches and instances.
+      vec3 n=cross(dFdx(coachCoord),dFdy(coachCoord));
+      n*=inversesqrt(max(dot(n,n),1.e-20));
+      float bevel=abs(n.x)*abs(n.y)+abs(n.x)*abs(n.z);
+      float gloss=smoothstep(.04,.45,bevel);
+      outgoingLight+=vec3(.131,.151,.17)*gloss*(.19+.81*smoothstep(.85,1.11,y))*(.57+.43*daylight);
+      outgoingLight+=vec3(.10,.14,.19)*passing*portal*edge;
+      outgoingLight*=1.-.13*(1.-smoothstep(.0,.19,abs(y-.06)))*edge;
       outgoingLight+=seat*vec3(.011,.021,.032)*daylight;
       // A softly lit cove and the rack's darker underside give each wall
       // a vertical falloff, including when the train enters a tunnel.
@@ -74,14 +96,16 @@ export function lightSaloon(T,group,layout){
         float cove=smoothstep(2.1,2.39,y);
         float strip=1.-smoothstep(.04,.58,abs(x-.78));
         outgoingLight*=1.-.31*luggage*edge-.19*cove*(1.-strip);
-        outgoingLight+=cove*strip*vec3(.38,.33,.26);
+        outgoingLight+=cove*strip*vec3(.39,.36,.31);
+        float lamp=1.-smoothstep(.04,.22,abs(x-.78));
+        outgoingLight+=lamp*cove*vec3(.17,.15,.11);
       }
       #ifdef SALOON_AISLE
         // Mirror the same window stencil around the floor. The view vector
         // is in car space so the reflections stay fixed while looking around.
         vec3 eye=coachEye-coachCoord;
         float ratio=(coachWidth+coachCoord.x*sign(eye.x))/max(.065,abs(eye.x));
-        vec2 mirror=vec2(.5+(coachCoord.z-ratio*eye.z)/19.2,ratio*eye.y/2.56);
+        vec2 mirror=vec2(.5+(coachCoord.z-ratio*eye.z)/coachLength,ratio*eye.y/2.56);
         float glint=texture2D(windowLight,mirror).r*daylight;
         float wear=fract(outgoingLight.g*6.);
         float wash=1.-smoothstep(.025,.32,abs(abs(coachCoord.x-eye.x*2.38/max(.4,eye.y))-.74));
@@ -99,29 +123,38 @@ export function lightSaloon(T,group,layout){
       #include <output_fragment>
     `);
   };
+  let attached=false;
   for(const obj of group.children){
     if(!obj.isMesh||obj.material.transparent||!obj.material.isMeshBasicMaterial)continue;
-    if(obj.name==='lit-coach-floor'){
+    if(['lit-coach-floor','enoden-timber','enoden-linoleum'].includes(obj.name)){
       // Bake the floor transform into positions for the same coordinate frame.
       obj.updateMatrix();obj.geometry.applyMatrix4(obj.matrix);obj.position.setScalar(0);obj.rotation.set(0,0,0);
       obj.material.defines={SALOON_AISLE:1,...(bullet?{SHINKANSEN_AISLE:1}:{})};
-      obj.material.addEventListener('dispose',()=>windows.dispose());
     }else if(!obj.material.vertexColors||obj.position.lengthSq()>0)continue;
+    if(!attached){
+      attached=true;
+      obj.material.addEventListener('dispose',()=>windows.dispose());
+    }
+    obj.material.extensions={...obj.material.extensions,derivatives:true};
     obj.material.onBeforeCompile=setup;
   }
-  const x=TRAIN.key==='n700s'?1.58:1.33;
+  const x=half;
   const previous=layout.updateInterior;
   layout.updateInterior=dt=>{
     previous?.(dt);
     sun.copy(R3.SUNDIR).applyQuaternion(inv.copy(group.quaternion).invert());
     const across=Math.max(.065,Math.abs(sun.x));
     const station=STATIONS[S.next],last=STATIONS[S.next-1];
-    const covered=HANEDA&&airportTunnel(S.pos);
+    const pos=S.pos-(layout.offset??14);
+    const covered=railAtmosphere.inside(pos);
     const platform=Math.min(Math.abs((station?.pos??Infinity)-S.pos),Math.abs((last?.pos??-Infinity)-S.pos));
     const directSun=covered?0:clamp((R3.sun.intensity-.3)*.84,0,1);
-    const level=directSun*clamp((across-.06)*1.85,0,1)*(.29+.71*smooth(36,135,platform));
+    const canopy=1-smooth(36,135,platform);
+    const level=directSun*clamp((across-.06)*1.85,0,1)*(1-.68*canopy);
+    const motion=!reduceMotion.matches&&!S.express;
+    uniforms.passingLight.value.set(motion&&covered?.42:0,motion?(pos*.58)%(Math.PI*2):0,motion?.28+.18*canopy:0);
     power.value=directSun;
-    direct.set(R3.sun.color.r,R3.sun.color.g,R3.sun.color.b).multiplyScalar(level*.79);
-    sun.set(sun.x<0?-x:x,Math.max(0,sun.y)/across,sun.z/across);
+    direct.set(R3.sun.color.r,R3.sun.color.g,R3.sun.color.b).multiplyScalar(level*1.23);
+    sun.set(sun.x<0?-x:x,Math.max(0,sun.y)/across*group.scale.x/group.scale.y,sun.z/across*group.scale.x/group.scale.z);
   };
 }

@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07121d">
 <title>夜間指令室・鉄道リズムゲーム</title>
-<meta name="description" content="港の線路を見渡しながらポイントを切り替え、音楽に合わせて列車を正しい駅へ導くゲームです。">
+<meta name="description" content="港、街、森、雪原の6ステージで列車を正しい駅へ。リズムに合わせてポイントを切り替えよう。">
 <link rel="canonical" href="https://train.sectools.tw/ja/dispatch/">
 <meta property="og:title" content="夜間指令室・鉄道リズムゲーム">
 <meta property="og:image" content="https://train.sectools.tw/og/dispatch.jpg">
 <meta property="og:url" content="https://train.sectools.tw/ja/dispatch/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:site_name" content="台湾鉄道"><meta property="og:locale" content="ja_JP">
-<meta property="og:type" content="website"><meta property="og:description" content="港の線路を見渡しながらポイントを切り替え、音楽に合わせて列車を正しい駅へ導くゲームです。">
+<meta property="og:type" content="website"><meta property="og:description" content="港、街、森、雪原の6ステージで列車を正しい駅へ。リズムに合わせてポイントを切り替えよう。">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://train.sectools.tw/og/dispatch.jpg">
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="/dispatch/dispatch.css?v=2026123001">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"夜間指令室・鉄道リズムゲーム","url":"https://train.sectools.tw/ja/dispatch/","description":"港の線路を見渡しながらポイントを切り替え、音楽に合わせて列車を正しい駅へ導くゲームです。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"台湾鉄道","url":"https://train.sectools.tw/ja/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"台湾鉄道","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"夜間指令室・鉄道リズムゲーム","item":"https://train.sectools.tw/ja/dispatch/"}]}]}</script>
-<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/dispatch/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/dispatch/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/dispatch/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/dispatch/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/ja/extra-labels.js?v=b945148b86"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
+<link rel="stylesheet" href="/dispatch/dispatch.css?v=2026123006">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"夜間指令室・鉄道リズムゲーム","url":"https://train.sectools.tw/ja/dispatch/","description":"港、街、森、雪原の6ステージで列車を正しい駅へ。リズムに合わせてポイントを切り替えよう。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"台湾鉄道","url":"https://train.sectools.tw/ja/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"台湾鉄道","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"夜間指令室・鉄道リズムゲーム","item":"https://train.sectools.tw/ja/dispatch/"}]}]}</script>
+<!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/dispatch/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/dispatch/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/dispatch/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/dispatch/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/ja/extra-labels.js?v=d59e4f3cf4"></script><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
 </head>
 <body>
 <main>
@@ -49,7 +49,7 @@
   <span id="mapStatus" role="status" data-original>指令画面を読み込み中</span>
   <button id="mapRetry" hidden></button>
 </div>
-<canvas id="map" aria-label="港の線路図。ポイントを操作して、車庫から各駅へ列車を誘導します。"></canvas>
+<canvas id="map" aria-label="路線図。ポイントを操作して、車庫から各駅へ列車を誘導します。"></canvas>
 <div id="stations"></div>
 <div id="points"></div>
 <div id="cue" role="status"></div>
@@ -62,7 +62,7 @@
 </section>
 </div>
 <section id="setup" inert>
-<div class="choices" aria-label="難易度"><button>各停</button><button>ラッシュ</button><button>終電</button></div>
+<div class="choices" aria-label="ステージ選択"><button>各停</button><button>ラッシュ</button><button>終電</button><button>森の駅</button><button>雪原</button><button>夜行</button></div>
 <p id="record"></p><button class="start" id="play">指令開始</button>
 </section>
 <section id="run" hidden>
@@ -100,6 +100,8 @@
 </script>
 <script src="/dispatch/music.js?v=2"></script>
 <script src="/dispatch/youtube.js?v=2"></script>
-<script src="/dispatch/dispatch.js?v=2026123001"></script>
+<script src="/dispatch/shifts.js?v=2026123006"></script>
+<script src="/dispatch/diorama.js?v=2026123006"></script>
+<script src="/dispatch/dispatch.js?v=2026123006"></script>
 </body>
 </html>

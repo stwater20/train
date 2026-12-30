@@ -1,3 +1,4 @@
+import {skyLight} from './lofi-sky.js?v=2026123006';
 import {weather} from './lofi-weather.js?v=2026123005';
 import {player} from './lofi-player.js?v=2026123005';
 
@@ -26,6 +27,19 @@ try{
 }catch{}
 station.addEventListener('change',select);
 select();
+// The clock hides a ticket. It never navigates or changes the music on its own.
+const ticket=$('nightTicket');
+function ticketOpen(show){
+  ticket.hidden=!show;
+  $('watch').setAttribute('aria-expanded',String(show));
+}
+$('watch').onclick=()=>ticketOpen(ticket.hidden);
+document.addEventListener('pointerdown',event=>{
+  if(!event.target.closest('#nightTicket,#watch'))ticketOpen(false);
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!ticket.hidden){ticketOpen(false);$('watch').focus()}
+});
 let minute;
 function update(){
   clearTimeout(minute);
@@ -40,7 +54,37 @@ player(lang);
 const tide=$('tide').getContext('2d'),near=$('near').getContext('2d');
 const coach=$('coach'), reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const root=document.documentElement, theme=$('theme');
-let scene,request=0;
+let scene,request=0,stage,sky;
+const canvas=$('rail3d'),camera=$('camera');
+
+function fallback(){
+  stage?.dispose();stage=null;
+  camera.parentElement.hidden=true;
+  root.dataset.render='flat';
+  $('backdrop').removeAttribute('style');
+  size();
+}
+async function upgrade(){
+  try{
+    const [{cinema}]=await Promise.all([import('./lofi-cinema.js?v=2026123006'),import('../track/vendor/three.r149.min.js')]);
+    stage=cinema(window.THREE,canvas);
+    if(scene)buildStage();
+  }catch(error){console.warn('Railway scene unavailable',error.message);fallback()}
+}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});
+canvas.addEventListener('webglcontextrestored',upgrade);
+camera.addEventListener('change',()=>{
+  $('angleName').textContent=camera.selectedOptions[0].textContent;
+
+  if(scene)draw();
+});
+function buildStage(){
+  if(stage)try{
+    stage.change(scene,coach.firstChild);
+    root.dataset.render='rail';camera.parentElement.hidden=false;
+  }catch(error){console.warn('Railway scene unavailable',error.message);fallback()}
+  size();
+}
 let W,H,scale,deck,length,span,speed,height,far,bank,elapsed=0,raf=0,last=0,paused=reduce.matches;
 function texture(w,h,paint){
   const c=document.createElement('canvas');c.width=w;c.height=h;
@@ -132,6 +176,7 @@ function size(){
   height=length/3;
   span=Math.max(100,Math.round(length*.36));
   speed=length*.137;
+  if(stage){sky=skyLight(tide.canvas,scene);stage.resize(w,h);draw();return}
   far=texture(span,H-deck,bridge);
   bank=texture(Math.max(W,560),Math.ceil(H*.127),foliage);
   coach.style.width=(length/scale)+'px';
@@ -169,7 +214,37 @@ function flurry(g,front){
   }
   g.globalAlpha=1;
 }
+function landscape(t,yaw){
+  const img=$('backdrop');
+  const zoom=Math.max(W/img.naturalWidth,H/img.naturalHeight)*1.075;
+  const w=img.naturalWidth*zoom,h=img.naturalHeight*zoom;
+  const x=(W-w)*((scene==='valley'?.46:W<H?.92:.7)+.035*Math.sin(t*.12)+.0006*yaw);
+  const y=(H-h)*(.51+.08*Math.sin(t*.112));
+  if(stage){
+    img.style.width=w/scale+'px';img.style.height=h/scale+'px';
+    img.style.transform='translate3d('+x/scale+'px,'+y/scale+'px,0)';
+    sky(t,{x,y,w,h});
+  }
+}
+
 function draw(){
+  if(stage){
+    try{
+      const yaw=stage.draw(elapsed,camera.value);
+      landscape(elapsed,yaw);
+      near.clearRect(0,0,W,H);
+      if(scene==='snow'){flurry(near,false);flurry(near,true)}
+      if(scene==='valley'){
+        near.fillStyle='#fff5ad';
+        for(let i=0;i<48;i++){
+          near.globalAlpha=.4+.29*Math.sin(elapsed+i);
+          near.fillRect(W-((elapsed*speed*.55+i*72.7)%W),H*(.75+.17*Math.sin(i*8.7))+Math.sin(i+elapsed*.7)*11,2,2);
+        }
+        near.globalAlpha=1;
+      }
+    }catch(error){console.warn('Railway scene unavailable',error.message);fallback()}
+    return;
+  }
   const x=W*(.80+.044*Math.sin(elapsed*.142)) - length*.989;
   const y=deck-height*(scene==='valley'?553:558)/724+Math.sin(elapsed*6)*Math.min(.5,scale*.6);
   coach.style.transform='translate3d('+(x/scale)+'px,'+(y/scale)+'px,0)';
@@ -256,7 +331,7 @@ async function changeScene(next,link){
     clearTimeout(notice);msg.textContent='';
     land.id='backdrop';
     $('backdrop').replaceWith(land);coach.replaceChildren(train);
-    scene=next;root.dataset.scene=next;size();motion();
+    scene=next;root.dataset.scene=next;buildStage();motion();
   }catch{
     if(id!==request)return;
     clearTimeout(notice);
@@ -283,6 +358,7 @@ const requested=new URL(location.href).searchParams.get('scene');
 let saved;
 try{saved=localStorage.getItem('loungeScene')}catch{}
 changeScene([requested,saved,'bay'].find(s=>scenes.includes(s)),false);
+upgrade();
 
 let sleep,keyboard=false;
 addEventListener('pointerdown',()=>{keyboard=false});

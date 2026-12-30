@@ -124,3 +124,27 @@ form button{width:auto;padding:0 12px;background:var(--gold);color:#172136;font-
   .clock{top:max(18%,59px)}
 }
 #sceneryMsg button{width:100%;height:auto;min-height:44px;border:0;border-radius:8px}
+
+#rail3d{display:none}
+[data-render=rail] #rail3d{display:block}
+[data-render=rail] #coach{display:none}
+[data-render=rail] #backdrop{inset:auto;top:0;left:0;will-change:transform}
+.angles{font-weight:600;font-size:14px;background:#06132d88;padding:0 15px;border-radius:24px;border:1px solid #ffffff42}
+.angles svg{width:18px}
+.angles .down{width:14px}
+@media(max-width:910px){.angles{padding:0;justify-content:center;width:44px;flex:none}.angles span,.angles .down{display:none}}
+@media(max-width:740px){#volumeRow{display:none}}
+@media(max-width:380px){
+  .toolbar{gap:5px}
+  .right{gap:3px}
+  .right button,.right #motion,.angles{width:39px;height:42px;min-height:42px}
+  #play{width:41px;height:41px}
+  .track{gap:0;grid-template-columns:minmax(0,1fr) 13px}
+  .track strong{font-size:13px;white-space:nowrap}
+}
+#watch,#watch:hover,#watch[aria-expanded]{display:block;padding:0;min-height:0;height:auto;width:auto;min-width:0;border:none;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;color:inherit;text-shadow:inherit}
+#time{text-shadow:inherit}
+#nightTicket{position:absolute;top:100%;left:0;color:#ffdf9f;background:#0b1c32ed;padding:9px 16px;text-decoration:none;border:1px solid #ffcd77a8;border-radius:6px;font-size:15px;font-weight:650;letter-spacing:.02em;text-shadow:none;white-space:nowrap}
+#nightTicket b{padding-inline:6px}
+@media(prefers-reduced-motion:no-preference){#nightTicket{animation:nightTicket .35s ease-out}}
+@keyframes nightTicket{from{translate:0 -6px;opacity:0}}

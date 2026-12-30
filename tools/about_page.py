@@ -6,7 +6,78 @@ from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
 
 PAGE = '/about/'
-REV = '2026123002'
+REV = '2026123006'
+
+
+def tokyo_title(definitions):
+    """Concentric skyline layers follow the train at different speeds."""
+    skyline=[]
+    for layer, (color, floor, count) in enumerate((('#bb777b',423,53),('#824e69',449,36),('#4f405f',526,27))):
+        blocks=[]
+        for i in range(count):
+            x=i*1690//count-45
+            width=1690//count+2
+            away=min(1,abs(944-x)/370)
+            h=34+(i*61+layer*53)%128+int(away*(80+35*layer))
+            y=floor-h
+            blocks.append(f'<path d="M{x} {floor}V{y}h{width}v{h}Z M{x+5} {y}v-9h{width//2}v9Z"/>')
+            if i%4==2:
+                blocks.append(f'<path d="M{x+8} {y}v-32m5 32v-18m-9-8h8" stroke="{color}" stroke-width="2"/>')
+                blocks.append(f'<circle cx="{x+8}" cy="{y-33}" r="1.4" fill="#ffdda0"/>')
+            if layer:
+                blocks.append(f'<rect x="{x+3}" y="{y+7}" width="{width-8}" height="{h-10}" fill="url(#tokyo-tile)" opacity="{.3*layer}"/>')
+                blocks.append(f'<path d="M{x} {y}h{width-3}v{h}" fill="none" stroke="#fec287" opacity=".6"/>')
+        skyline.append(f'<g class="horizon-{layer}" fill="{color}">{"".join(blocks)}</g>')
+    piers=''.join(f'<use href="#tokyo-arch" x="{k*458}"/>' for k in range(-1,4))
+    wires=''.join(f'<use href="#tokyo-portal" x="{k*458}"/>' for k in range(-1,4))
+    return f'''<svg class="rush" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+{definitions}
+<rect width="1440" height="585" fill="url(#tokyo-dusk)"/>
+<circle cx="936" cy="275" r="277" fill="url(#tokyo-halo)"/>
+<circle cx="936" cy="275" r="59" fill="#fff5bf"/>
+<g class="haze-band" fill="#ffb998">
+  <path d="M495 192l73-7 23-6 60 1 48-14 39 3 9 5 32 1 40 10 58 5Z M897 224l56-9 30 3 59-14 27 6 20 7 113 7Z M705 253l91-12 57 1 86 10Z"/>
+  <path d="M872 143l125-7 51-10 59 2 72-24 43 10 23-3 77 19 85 5-116 12-74-6-56 7Z M340 116l116-22 51 2 66 21Z" opacity=".44"/>
+  <path stroke="#ffe2a0" opacity=".8" stroke-width="3" d="M654 194h109m53-1h48m79 32h248M808 252h127M643 266h189m17 0h37M951 278h125"/>
+</g>
+<path d="M250 152h2m174-80h1m295 14h3m62 41h2m14-56h1m83-14h3m156 26h2m70-48h2m183 54h3" stroke="#ffe5a7" stroke-width="3"/>
+<g class="terns" stroke="#382d4a" stroke-width="2.6" fill="none" stroke-linecap="round">
+  <path d="M810 176q12-2 16 6 6-13 18-14m-94-24q8-1 13 5 3-9 12-9m10 25q5-2 8 3 3-7 10-7"/>
+</g>
+{skyline[0]}
+<g transform="translate(1080 103)" fill="#633f5b" stroke="#623854">
+  <path d="M0 0V80M-10 125l-19 173h57L9 125Z" stroke-width="3"/>
+  <path stroke="#ffa370" d="M-8 128l-12 141M5 137l13 140M0 156v110"/>
+  <path d="M-15 72h30l-6 12H-9ZM-6 53h12v50H-6Zm-18 47h48l-14 24h-21Z"/>
+  <path d="M-9 85v15H9V85M-20 110h40" stroke-width="4"/>
+  <path d="M-19 108h38M-10 78h20M-3 42h6" stroke="#ffba80" stroke-width="3"/>
+  <circle cx="0" cy="4" r="3" fill="#ffc196" stroke="none"/>
+</g>
+{skyline[1]}{skyline[2]}
+<path fill="#182343" d="M0 514h1440v46H0z"/>
+<rect y="540" width="1440" height="280" fill="url(#tokyo-water)"/>
+<g class="river-lights" fill="none" stroke-width="3" stroke-linecap="round">
+  <path stroke="#ef9c85" stroke-dasharray="12 4 36 15 4 8 5 39 71 29" d="M-36 574h1530m-1501 7h1451M-71 611h1520M-52 653h1550M-20 693h1520M0 753h1460"/>
+  <path stroke="#ffcd85" stroke-dasharray="2 5 22 14 5 8 11 3 68 35" d="M732 624h561M825 634h486M849 651h331M851 681h375M790 695h380M843 738h452"/>
+</g>
+<g transform="translate(0 550) skewY(-4)">
+  <g class="arches">{piers}</g>
+  <path d="M0 0h1440v27H0z" fill="#17243b"/>
+  <path d="M0 3h1440M0 16h1440" stroke="#de866e" stroke-width="3"/>
+  <path d="M0 9h1440" stroke="#9f706d" stroke-width="8" stroke-dasharray="2 9"/>
+  <g class="electric">{wires}</g>
+  <g class="flying">
+    <path d="M13-130l175-1 42-40-39 0 31 25-18 15" fill="none" stroke="#3e3253" stroke-width="3"/>
+    <use href="#tokyo-coach"/><use href="#tokyo-coach" x="574"/>
+    <use href="#tokyo-head"/>
+  </g>
+  <path d="M0 0h1440" stroke="#ffc188" stroke-width="3"/>
+</g>
+<g class="parapet" stroke="#121b33" fill="none" stroke-width="11">
+  <path d="M-60 784l1660-111m-1660 141 1660-111M-60 860l1660-111"/>
+  <path d="M-60 837l1660-111" stroke-dasharray="8 113" stroke-width="115"/>
+</g>
+</svg>'''
 
 
 def edition(lang, site):
@@ -138,9 +209,9 @@ def edition(lang, site):
            'Lay track, bridge rivers and collect passengers across 16 puzzles. The clock starts when you depart.',
            '線路を引き、橋を架けて乗客を迎える全16ステージ。時計は発車から動きます。')),
         ('/dispatch/',t('夜班調度室','Night Dispatch','夜間指令室'),
-         t('俯瞰港都路網，跟著節拍切換道岔，把列車送到同一個字母的車站。',
-           'Switch points to the beat and guide each train to the matching letter on the harbour map.',
-           '港町の路線図でリズムに合わせて分岐を操作し、同じ文字の駅まで列車を案内します。')),
+         t('從港口到雪山，跟著節拍切換道岔，挑戰六個夜班。',
+           'Switch points to the beat through six shifts, from the harbour to the snowy mountains.',
+           '港から雪山まで、リズムに合わせて分岐を切り替え、6つの夜勤に挑戦。')),
         ('/trains/models/',t('3D 列車模型館','3D train models','3D鉄道模型館'),
          t('轉動模型看車頭和側面塗裝，再從館內挑一輛可以試駕的車。',
            'Rotate a model to see the cab and livery, then choose a train to drive.',
@@ -155,13 +226,16 @@ def edition(lang, site):
         ('/trains/',t('列車圖鑑','Train guide','車両図鑑')),
         ('/museum/',t('鐵道歷史館','Rail history','鉄道の歴史')),
         ('/cab/',t('駕駛設備','Cab controls','運転台')),
-        ('/hualien/?zero=1',t('零號列車','Train Zero','零号列車'))
+        ('/bento/',t('鐵路便當','Railway bento','駅弁図鑑')),
+        ('/zero/',t('零號列車','Train Zero','零号列車'))
     ])
     schema = compact({'@context':'https://schema.org','@graph':[{
         '@type':'AboutPage','url':canonical,'name':title,'inLanguage':locale,'description':desc,
         'image':site+cover,'mainEntity':{'@type':'VideoGame','name':game,'url':site+url('/'),'isAccessibleForFree':True}
     }]})
     bridge = Path(__file__).with_name('about_bridge.svg').read_text(encoding='utf-8')
+    shared=bridge[bridge.index('<defs>'):bridge.index('</defs>')+7]
+    bridge=bridge.replace('  '+shared,'').replace(shared,'')
     pause = t('暫停插畫動畫','Pause animation','アニメーションを一時停止')
     play = t('播放插畫動畫','Play animation','アニメーションを再生')
     return f'''<!doctype html>
@@ -200,7 +274,7 @@ def edition(lang, site):
       <p>{t('東京站出發。過了這座橋，下一站就是神田。','Leaving Tokyo Station. Across the bridge, the next stop is Kanda.','東京駅を出発。橋を渡れば、次は神田です。')}</p>
       <nav>{links([('/',t('開始駕駛','Start driving','運転を始める')),('#evolution',t('美術演進','Before & after','新旧比較')),('#shorts',t('試玩影片','Shorts','プレイ動画'))])}</nav>
     </div>
-    <figure><img src="{cover}" fetchpriority="high" width="1088" height="618" alt="{t('夕暮的山手線列車駛過日本橋川','A Yamanote train crossing the Nihonbashi River at dusk','夕暮れの日本橋川を渡る山手線')}"><figcaption>JR {t('山手線　東京 — 神田','Yamanote Line　Tokyo — Kanda','山手線　東京 — 神田')}</figcaption></figure>
+    <figure>{tokyo_title(shared)}<figcaption>JR {t('山手線　東京 — 神田','Yamanote Line　Tokyo — Kanda','山手線　東京 — 神田')}</figcaption></figure>
   </div>
   <a class="read" href="#views">{t('往下看','Explore','続きを見る')}</a>
 </div>

@@ -81,7 +81,7 @@ let lastNew=[];
 function unlockAch(id){
   const a=ACHS.find(x=>x.id===id);
   if(a?.zero){
-    if(!S.express||S.phase!=='end'||S.pos!==END)return false;
+    if(!S.express||S.phase!=='end'||(S.endless?!(S.laps>=1):S.pos!==END))return false;
   }else if(S.practice||observingRun())return false;
   if(ACH[id]) return false;
   ACH[id]=Date.now(); save('cabAch',ACH); lastNew.push(id);
@@ -124,20 +124,122 @@ function annSay(m, radio, cap){
 }
 /* 語音：挑對的聲音（中文優先台灣國語），手機第一次要在點擊時先「暖機」才會出聲 */
 let VOICES=[];
-function loadVoices(){ try{ VOICES=speechSynthesis.getVoices()||[]; }catch(e){} }
-if('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
+const voiceChoice=load('cabVoices',{}),voiceAvailable=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
+const voiceKey=v=>JSON.stringify([v.lang,v.name,v.voiceURI]);
+const voiceBase=lang=>lang.toLowerCase().split(/[-_]/)[0];
+function loadVoices(){
+  try{ VOICES=speechSynthesis.getVoices()||[]; }catch{ VOICES=[]; }
+  // Chrome and some Android devices populate the list after the dialog opens.
+  document.getElementById('cabVoices')?.refresh?.();
+}
+if(voiceAvailable){
+  loadVoices();
+  if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',loadVoices);
+  else speechSynthesis.onvoiceschanged=loadVoices;
+}
 /* 避開 macOS 的趣味聲音（Eddy、Flo、Grandma…），優先用標準的女聲／男聲 */
 const NOVELTY=/^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox)/i;
 const PREF={'ja-jp':/Kyoko|O-?ren|Otoya|Hattori|Google 日本語/i, 'zh-tw':/美佳|Mei-?Jia|Meijia|Google 國語/i, 'en-us':/Samantha|Alex|Google US English/i};
-function pickVoice(lang){
+function pickVoice(lang,automatic=false){
   const L2=lang.toLowerCase(), base=L2.split('-')[0];
+  const choice=voiceChoice[base];
+  if(!automatic&&choice){
+    const selected=VOICES.find(v=>voiceBase(v.lang)===base&&voiceKey(v)===choice);
+    if(selected)return selected;
+  }
   const ok=VOICES.filter(v=>!NOVELTY.test(v.name));
   const same=ok.filter(v=>v.lang.toLowerCase().replace('_','-')===L2);
   const fam= base==='zh' ? ok.filter(v=>/zh[-_](tw|hk|hant)/i.test(v.lang)) : ok.filter(v=>v.lang.toLowerCase().startsWith(base));
   const pool=same.length?same:fam;
   return pool.find(v=>PREF[L2]&&PREF[L2].test(v.name)) || pool.find(v=>v.localService) || pool[0] || null;
 }
-function speak(txt,lang){ if(!txt) return; const u=new SpeechSynthesisUtterance(txt); u.lang=lang; const v=pickVoice(lang); if(v) u.voice=v; u.rate=lang.startsWith('ja')?1.0:0.95; speechSynthesis.speak(u); }
+function speak(txt,lang,preview){
+  if(!txt||!voiceAvailable||voiceChoice[voiceBase(lang)]==='off')return;
+  const u=new SpeechSynthesisUtterance(txt),v=pickVoice(lang);
+  u.lang=v?.lang.replace('_','-')||lang;
+  if(v)u.voice=v;
+  u.rate=lang.startsWith('ja')?1.0:0.95;
+  if(preview){u.onend=preview;u.onerror=preview;}
+  speechSynthesis.speak(u);
+}
+function bindVoiceChoices(area){
+  const panel=area.querySelector('#cabVoices'),toggle=area.querySelector('#voiceTog');
+  const notice=panel.querySelector('small');
+  const help=L('廣播先用當地語言，指差喚呼也會使用所選聲音。','Announcements start in the local language. Driver calls use the same voices.','放送は現地の言語から始まります。指差喚呼にも選んだ声を使います。');
+  const noVoice=L('裝置未提供可選的語音，廣播將嘗試使用系統預設。','No voices listed. Announcements will try the system default.','選べる音声がないため、システム標準の音声で放送を試みます。');
+  const failed=L('無法試聽這個聲音，請換一個或檢查裝置的語音設定。','Preview unavailable. Try another voice or check your device settings.','試聴できません。別の音声を選ぶか端末の音声設定をご確認ください。');
+  if(!voiceAvailable){
+    toggle.checked=false;toggle.disabled=true;
+    notice.textContent=L('這個瀏覽器不支援語音，可使用廣播字幕。','Speech is unavailable in this browser. Announcement subtitles are available.','このブラウザーでは音声を利用できません。放送字幕をご利用ください。');
+    return;
+  }
+  let active=null;
+  function reset(){
+    if(!active)return;
+    active.button.textContent=L('試聽','Preview','試聴');
+    active=null;
+  }
+  function stop(){
+    if(!active)return;
+    reset();
+    try{speechSynthesis.cancel();}catch{}
+  }
+  const dialog=area.closest('dialog');
+  dialog.addEventListener('close',stop,{once:true});
+  const languages=[
+    ['zh-TW',L('中文','Chinese','中国語'),'列車即將開車，請留意車門。'],
+    ['ja-JP',L('日文','Japanese','日本語'),'まもなく発車します。閉まるドアにご注意ください。'],
+    ['en-US',L('英文','English','英語'),'The train is about to depart. Please stand clear of the doors.']
+  ];
+  const refreshers=languages.map(([lang,name,sample])=>{
+    const base=voiceBase(lang),row=document.createElement('div');
+    const label=document.createElement('label'),select=document.createElement('select');
+    const button=document.createElement('button');
+    label.textContent=name;label.htmlFor=select.id='cabVoice-'+base;
+    button.type='button';button.textContent=L('試聽','Preview','試聴');
+    button.setAttribute('aria-label',L('試聽或停止','Play or stop','試聴・停止')+' · '+name);
+    row.append(label,select,button);panel.append(row);
+    select.onchange=()=>{
+      stop();
+      voiceChoice[base]=select.value;save('cabVoices',voiceChoice);
+      notice.textContent=VOICES.length?help:noVoice;
+      button.disabled=select.options.length===2||select.value==='off';
+    };
+    button.onclick=()=>{
+      const playing=active?.button===button;
+      stop();if(playing)return;
+      const token=active={button};
+      button.textContent=L('停止','Stop','停止');
+      notice.textContent=help;
+      const done=e=>{
+        if(active!==token)return;
+        reset();
+        if(e.type==='error'&&!['interrupted','canceled'].includes(e.error))notice.textContent=failed;
+      };
+      try{speechSynthesis.cancel();speak(sample,lang,done);}catch{done({type:'error'});}
+    };
+    return ()=>{
+      const voices=VOICES.filter(v=>voiceBase(v.lang)===base),auto=pickVoice(lang,true);
+      const system=voices.length?L('自動','Auto','自動')+(auto?' · '+auto.name:''):L('系統預設','System default','端末標準');
+      select.replaceChildren(new Option(system,''),new Option(L('關閉','Off','オフ'),'off'));
+      for(const v of voices){
+        const online=v.localService===false?L(' · 線上',' · Online',' · オンライン'):'';
+        select.add(new Option(v.name+' · '+v.lang+online,voiceKey(v)));
+      }
+      select.value=voiceChoice[base]||'';
+      // Keep a missing device preference for when it becomes available again.
+      if(select.selectedIndex<0)select.value='';
+      button.disabled=!voices.length||select.value==='off';
+    };
+  });
+  panel.refresh=()=>{
+    panel.hidden=!voiceOn;
+    notice.textContent=VOICES.length?help:noVoice;
+    refreshers.forEach(refresh=>refresh());
+  };
+  toggle.addEventListener('change',()=>{stop();panel.refresh();});
+  loadVoices();
+}
 function unlockSpeech(){ if(!voiceOn || !('speechSynthesis' in window)) return; try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){} }
 const nm = st => ({zh:st.name, en:st.en||st.code||st.name, ja:st.ja||st.name});
 const ANN = {
@@ -469,6 +571,7 @@ function settingsHTML(){
   return `<div class="pickrow"><span class="lab">${L('聲音','Sound','サウンド')}</span><div class="toggles"><label class="toggle"><input type="checkbox" id="sfxTog"${sfxOn?' checked':''}> ${L('列車音效','Train sounds','走行音')}</label>
     <label class="toggle"><input type="checkbox" id="voiceTog"${voiceOn?' checked':''}> ${L('車內語音廣播','Onboard announcements','車内放送')}</label>
     <label class="toggle"><input type="checkbox" id="subsTog"${subsOn?' checked':''}> ${L('顯示廣播字幕','Show announcement subtitles','放送の字幕を表示')}</label></div></div>
+    <div class="pickrow" id="cabVoices"><span class="lab">${L('廣播與喚呼聲音','Announcement and driver voices','放送と喚呼の音声')}</span><small role="status"></small></div>
     ${window.jpPA?.settingsHTML()||''}
     ${typeof nextPickHTML==='function'?nextPickHTML():''}
     ${typeof layoutPickHTML==='function'?layoutPickHTML():''}

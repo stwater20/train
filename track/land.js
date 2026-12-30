@@ -152,7 +152,48 @@
       }
       flowers(x-.13,z+.328,4);
     }
+    // Local pools of light stay on the platform and porch as the camera
+    // turns. A single instanced pass handles all lamps, without extra lights.
+    const lights=[];
+    const dusk=theme==='dusk';
+    function addBloom(){
+      if(!lights.length)return;
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+      const g=canvas.getContext('2d');
+      const falloff=g.createRadialGradient(32,32,0,32,32,32);
+      falloff.addColorStop(0,'#ffe59eee');falloff.addColorStop(.34,'#fbb74e93');
+      falloff.addColorStop(1,'#fc6a1400');
+      g.fillStyle=falloff;g.fillRect(0,0,64,64);
+      const texture=new T.CanvasTexture(canvas);
+      texture.encoding=T.sRGBEncoding;
+      const mat=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,
+        blending:T.AdditiveBlending,opacity:dusk?.68:.19});
+      const glow=new T.InstancedMesh(new T.PlaneGeometry(1,1),mat,lights.length);
+      lights.forEach(([x,z,r],i)=>glow.setMatrixAt(i,transform(x,.013,z,r,r*.81,1,0,-Math.PI*.5)));
+      group.add(glow);
+    }
+    // Low-contrast turf and darker cut edges are visible when looking close
+    // along the board. The centre stays unobstructed for track selection.
+    function groundFinish(geometry){
+      const tile=document.createElement('canvas');tile.width=tile.height=96;
+      const g=tile.getContext('2d');
+      let seed=232;
+      const noise=()=>((seed=Math.imul(seed,1103515245)+12345>>>0)/4294967296);
+      const shade=g.createRadialGradient(46,46,23,48,48,64);
+      shade.addColorStop(0,'#fff');shade.addColorStop(.74,'#eef6ee');shade.addColorStop(1,'#cfdddc');
+      g.fillStyle=shade;g.fillRect(0,0,96,96);
+      for(let j=0;j<290;j++){
+        g.fillStyle=j%3?'#3b663313':'#8a64431c';
+        g.fillRect(Math.floor(96*noise()),Math.floor(96*noise()),noise()*4,noise()*2);
+      }
+      const uv=[],a=geometry.attributes.position;
+      for(let j=0;j<a.count;j++)uv.push(.5+a.getX(j),.5+a.getZ(j));
+      geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      const map=new T.CanvasTexture(tile);map.encoding=T.sRGBEncoding;
+      return new T.MeshLambertMaterial({map});
+    }
     function house(x,z) {
+      lights.push([x,z+.32,.88]);
       const dark=0x63392a, wall=pick([0xffedc3,0xfbd39a,0xeeb375]), tile=c.roof;
       const rz=z-.061;
       fleck(c.turf,x,.003,rz,.79,.005,.64);
@@ -196,6 +237,14 @@
         fleck(dark,lantern,.223,z+.309,.045,.016,.045);
       }
       box(tile[0],x,.765,rz,.874,.054,.066);
+      // Ridge caps and an attic window at either gable end.
+      for(const dir of [-1,1]){
+        const sx=x+dir*.328;
+        box(dark,sx,.534,rz,.024,.112,.152);
+        shine(0xffd784,sx+dir*.013,.534,rz,.018,.074,.118);
+        fleck(dark,sx+dir*.024,.534,rz,.01,.076,.011);
+      }
+      for(let i=-3;i<=3;i++)fleck(tile[2],x+.106*i,.793,rz,.013,.016,.071);
       box(0xad6b4e,x-.219,.727,rz-.119,.091,.202,.101);
       box(dark,x-.219,.835,rz-.119,.119,.044,.128);
       flowers(x+.21,z+.297,4);
@@ -239,6 +288,7 @@
       for(let i=0;i<3;i++)fleck(cream,x,.046,z+.239+i*.076,.159,.071-i*.025,.072);
     }
     function gate(x,z) {
+      lights.push([x-.28,z+.32,.68],[x+.28,z+.32,.68]);
       const ink=0x24253a, red=0xd43c25;
       tree(x-.215,z-.208,.783,true);
       tree(x+.226,z-.204,.948,false);
@@ -314,6 +364,7 @@
       if((tile==='#'||tile==='H') && (theme==='dusk'||rand()<.23))
         motion.push({x:x+.28*sign(),y:.44+rand()*.34,z:z+.22,phase:rand()*6,kind:'mote',color:theme==='dusk'?0xffed85:cream});
     }
+    addBloom();
     // One instanced draw per primitive, even with dense foliage.
     for (const [type,entries] of batches) {
       let geometry;
@@ -325,7 +376,8 @@
         case 'crag': geometry=new T.CylinderGeometry(.286,.5,1,6).toNonIndexed(); geometry.computeVertexNormals();break;
         default: geometry=new T.BoxGeometry();
       }
-      const mesh=new T.InstancedMesh(geometry,type==='light'?lit:mat,entries.length);
+      const material=type==='turf'?groundFinish(geometry):type==='light'?lit:mat;
+      const mesh=new T.InstancedMesh(geometry,material,entries.length);
       mesh.name='land-'+type;
       mesh.castShadow=!['turf','detail','light'].includes(type);
       mesh.receiveShadow=type!=='light';

@@ -48,15 +48,17 @@ def generate(root, site):
 <meta property="og:title" content="{title}"><meta property="og:description" content="{info}">
 <meta property="og:url" content="{url}"><meta property="og:type" content="website">
 <meta property="og:image" content="{site}/og/track.jpg"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/track/game.css?v=2">
-<link rel="stylesheet" href="/track/scenery.css?v=2026123001">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/track/game.css?v=2026123006">
+<link rel="stylesheet" href="/track/scenery.css?v=2026123006">
+<link rel="stylesheet" href="/track/music.css?v=2026123006">
 <script type="application/ld+json">{schema}</script>
 </head>
 <body>
 <header>
 <a class="brand" href="{prefix}/" aria-label="{home}"><img src="/icons/icon.svg" width="38" height="38" alt=""><h1>{name}</h1></a>
-<nav inert><button id="levels"></button><button id="sound"></button><button id="help"></button>
+<nav inert><button id="levels"></button><button id="music" aria-expanded="false" aria-controls="musicPanel" hidden></button><button id="sound"></button><button id="help"></button>
 <select id="language" aria-label="Language">{options.replace('lang="'+code+'"','lang="'+code+'" selected')}</select></nav>
+<section id="musicPanel" hidden></section>
 </header>
 <main>
 <div id="loading" data-phase="read"><div class="arrival"><img src="/icons/rail-loader.svg" width="96" height="32" alt=""></div>
@@ -97,12 +99,13 @@ const mapLoad = (() => {{
 </script>
 <script defer src="/track/vendor/three.r149.min.js"></script>
 <script defer data-required src="/track/rules.js?v=2"></script>
-<script defer src="/track/land.js?v=2026123001"></script>
-<script defer src="/track/rail.js?v=1"></script><script defer data-required src="/track/scene.js?v=2"></script>
-<script defer src="/track/zoom.js?v=2026123001"></script>
-<script defer data-required src="/track/game.js?v=2"></script>
+<script defer src="/track/land.js?v=2026123006"></script>
+<script defer src="/track/rail.js?v=2026123006"></script><script defer data-required src="/track/scene.js?v=2026123006"></script>
+<script defer src="/track/zoom.js?v=2026123006"></script>
+<script defer src="/track/music.js?v=2026123006"></script>
+<script defer data-required src="/track/game.js?v=2026123006"></script>
 </body></html>
 '''
         (path / 'index.html').write_text(html, encoding='utf8')
-        urls += f'\n  <url><loc>{url}</loc><lastmod>2026-12-29</lastmod>' + links.replace('<link ', '<xhtml:link ').replace('">','"/>') + '</url>'
+        urls += f'\n  <url><loc>{url}</loc><lastmod>2026-12-30</lastmod>' + links.replace('<link ', '<xhtml:link ').replace('">','"/>') + '</url>'
     return urls

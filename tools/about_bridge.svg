@@ -48,6 +48,115 @@
       <circle cx="-9" cy="-14" r="27" fill="url(#haze)"/><circle cx="-9" cy="-14" r="3.2" fill="#fffcc7"/>
       <circle cx="489" cy="-13" r="2.2" fill="#f24f4d"/>
     </g>
+    <!-- Opening illustration, Tokyo. Time and motion live outside these symbols
+         so the first screen can pause independently of the valley crossing. -->
+    <linearGradient id="tokyo-dusk" x2=".08" y2="1">
+      <stop stop-color="#102749"/><stop offset=".23" stop-color="#665986"/>
+      <stop offset=".37" stop-color="#d77d86"/><stop offset=".47" stop-color="#ffb06c"/>
+      <stop offset=".6" stop-color="#ffe6a6"/><stop offset="1" stop-color="#f57b57"/>
+    </linearGradient>
+    <radialGradient id="tokyo-halo">
+      <stop stop-color="#fffcd6"/><stop offset=".12" stop-color="#ffe683" stop-opacity=".92"/>
+      <stop offset=".43" stop-color="#ffac4d" stop-opacity=".65"/><stop offset="1" stop-color="#ff6b3b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tokyo-water" x2="0" y2="1">
+      <stop stop-color="#ca777b"/><stop offset=".24" stop-color="#905c78"/><stop offset=".65" stop-color="#403e68"/><stop offset="1" stop-color="#0b1d31"/>
+    </linearGradient>
+    <linearGradient id="tokyo-clay" x2=".07" y2="1">
+      <stop stop-color="#533a5c"/><stop offset=".5" stop-color="#352d4f"/><stop offset="1" stop-color="#131e39"/>
+    </linearGradient>
+    <linearGradient id="tokyo-steel" x2=".04" y2="1">
+      <stop stop-color="#ffecb4"/><stop offset=".08" stop-color="#e6a589"/><stop offset=".17" stop-color="#9d7e84"/>
+      <stop offset=".31" stop-color="#a08785"/><stop offset=".71" stop-color="#ddb095"/><stop offset=".78" stop-color="#bf9c92"/>
+      <stop offset=".97" stop-color="#775678"/><stop offset="1" stop-color="#503e5f"/>
+    </linearGradient>
+    <linearGradient id="tokyo-glass" x2=".47" y2="1">
+      <stop stop-color="#0f1b38"/><stop offset=".38" stop-color="#2f304c"/><stop offset=".62" stop-color="#785161"/>
+      <stop offset=".8" stop-color="#f5a55a"/><stop offset="1" stop-color="#ffc868"/>
+    </linearGradient>
+    <linearGradient id="tokyo-grass" x2="0" y2="1">
+      <stop stop-color="#fff26b"/><stop offset=".3" stop-color="#aac645"/><stop offset=".72" stop-color="#8aab39"/><stop offset="1" stop-color="#688032"/>
+    </linearGradient>
+    <pattern id="tokyo-tile" width="72" height="44" patternUnits="userSpaceOnUse">
+      <path stroke="#f89d75" opacity=".38" stroke-width="6" stroke-dasharray="5 3 4 3 11 6 2 5" d="M2 4h68M-7 15h77M7 26h62M1 37h69"/>
+      <path stroke="#ffdc8a" stroke-width="4" stroke-dasharray="7 28 3 34" d="M8 15h61M-23 26h78M22 37h49"/>
+      <path stroke="#442d55" opacity=".59" stroke-width="1.5" d="M0 0h72M0 11h72M0 22h72M0 33h72M0 0v44m35 0V0m33 0v44"/>
+    </pattern>
+    <pattern id="tokyo-brick" width="42" height="18" patternUnits="userSpaceOnUse">
+      <path stroke="#201e3b" opacity=".6" stroke-width="1.5" d="M0 0h42M0 9h42M10 0v9m21 0v9"/>
+      <path stroke="#fc936d" opacity=".15" stroke-width="1" d="M0 1h42M0 10h42"/>
+    </pattern>
+    <g id="tokyo-arch">
+      <path id="tokyo-span" d="M0 0h458v250h-44v-77c0-173-370-173-370 0v77H0Z" fill="url(#tokyo-clay)"/>
+      <path d="M0 0h458v250h-44v-77c0-173-370-173-370 0v77H0Z" fill="url(#tokyo-brick)"/>
+      <path d="M44 220v-49c0-170 370-170 370 0v52h-25v-45c0-120-336-111-336 3v40Z" fill="#101a33"/>
+      <path d="M40 210v-41c0-175 378-175 378 0v41" fill="none" stroke="#a26968" stroke-width="12"/>
+      <path d="M40 210v-41c0-175 378-175 378 0v41" fill="none" stroke="#563655" stroke-width="13" stroke-dasharray="2 11"/>
+      <path d="M33 208v-41c0-182 392-182 392 0v41" fill="none" stroke="#f6a67d" stroke-width="2"/>
+      <path d="M0 197h64v43H0Zm395 0h63v43h-63Z" fill="#1b233e"/>
+    </g>
+    <g id="tokyo-portal" fill="none" stroke="#22304a">
+      <path stroke-width="5" d="M0 0v-240h14V0M-50-237h135M10-188l46-48M0-161h64"/>
+      <path stroke-width="2" d="M0-200l14-22-14-16m0 38 14 22-14 22 14 22-14 22 14 22-14 22 14 22-14 22 14 22M-50-230H85M12-164l48-32M5-163l-32-32"/>
+      <path stroke="#ffc994" stroke-width="2" d="M-2-239V0M-48-241H87"/>
+      <path stroke-width="1.5" d="M0-228q230 25 458 0M0-176h458M68-176v-45m72 4v41m70 0v-40m70 0v40m70 0v-42m65-6v48"/>
+    </g>
+    <g id="tokyo-bogie">
+      <rect x="-32" y="-24" width="68" height="17" rx="2" fill="#161937"/>
+      <g fill="#11132c" stroke="#664660" stroke-width="2"><circle cx="-20" cy="-12" r="11"/><circle cx="24" cy="-12" r="11"/></g>
+      <path d="M-30-17h64l-3 9h-58Z" fill="#423048" stroke="#987065" stroke-width="1.5"/>
+      <path d="M-24-14h9m34 0h9" stroke="#c29076" stroke-width="5"/>
+    </g>
+    <g id="tokyo-bay">
+      <rect x="0" y="-117" width="46" height="91" rx="2" fill="url(#tokyo-grass)" stroke="#55354c" stroke-width="2"/>
+      <path d="M23-26v-90M3-31h40" stroke="#464150" stroke-width="2"/>
+      <g fill="url(#tokyo-glass)" stroke="#17243c" stroke-width="2.6">
+        <rect x="5" y="-109" width="14" height="44" rx="2"/>
+        <rect x="27" y="-109" width="14" height="44" rx="2"/>
+        <rect x="56" y="-109" width="88" height="44" rx="4"/>
+      </g>
+      <path stroke="#fae1a5" stroke-width="3.5" d="M6-104h12m10 0h12m20 0h81"/>
+      <path fill="#40344a" d="M87-67v-12q3-4 6-4v-6q6-10 12 0v6l6 3v13m5 0v-14h11v14"/>
+      <path stroke="#292944" stroke-width="3" d="M96-109v45m-42 1h91"/>
+      <path d="M74-108h16L66-67H56v-9Zm39 0h6L96-67h-6Z" fill="#fff1ba" opacity=".25"/>
+      <path d="M50-113v80m97-80v80" stroke="#ffe5bb" opacity=".33"/>
+      <path d="M0-23h149M0-51h149" stroke="#ecc791" opacity=".7"/>
+      <path d="M59-39h69" stroke="#634357" stroke-width="1.5"/>
+    </g>
+    <g id="tokyo-coach">
+      <use href="#tokyo-bogie" x="85"/><use href="#tokyo-bogie" x="504"/>
+      <path d="M9-36h551v12H9Zm148 10h136v19H157Zm155 0h111v18H312Z" fill="#252442"/>
+      <path d="M163-21h124m31 0h94" stroke="#9e7070" stroke-width="4" stroke-dasharray="22 4"/>
+      <path d="M0-31v-91l17-9h535l11 8V-26H0" fill="url(#tokyo-steel)" stroke="#4b3855" stroke-width="2"/>
+      <path d="M4-121h559m-556 2h553M3-27h560" stroke="#5e475d" stroke-width="2"/>
+      <path d="M6-126h551" stroke="#ffe6a5" stroke-width="3"/>
+      <path d="M168-132v-10l6-7h183l8 11v6" fill="#816274" stroke="#433b51" stroke-width="2"/>
+      <path d="M176-146h178" stroke="#ffe294" stroke-width="2"/>
+      <path d="M182-138h165" stroke="#343350" stroke-width="5" stroke-dasharray="3 2 3 2 7 4"/>
+      <use href="#tokyo-bay" x="53"/><use href="#tokyo-bay" x="204"/><use href="#tokyo-bay" x="355"/>
+      <use href="#tokyo-bay" x="506" clip-path="url(#tokyo-door-cut)"/>
+      <path d="M563-116h11v86h-11Z" fill="#201c38"/>
+      <path d="M565-113v80m4-80v80" stroke="#c38667"/>
+      <path d="M0-103h43v41H0Z" fill="url(#tokyo-glass)" stroke="#2d2137" stroke-width="3"/>
+      <path d="M7-41h17m-16 4h10" stroke="#a6b84d" stroke-width="4"/>
+      <rect x="124" y="-117" width="21" height="6" rx="1" fill="#333452"/>
+    </g>
+    <clipPath id="tokyo-door-cut"><rect x="503" y="-122" width="54" height="100"/></clipPath>
+    <g id="tokyo-head">
+      <path d="M-92-28v-94q0-11 10-11h76q12 0 12 13v94l-13 3h-76Z" fill="url(#tokyo-grass)" stroke="#4b4a49" stroke-width="3"/>
+      <path d="M-87-123q0-5 5-5h76q6 0 6 7v71l-6 7h-75l-6-7Z" fill="url(#tokyo-glass)"/>
+      <path d="M-86-119h84v21h-84ZM-86-72h84v22h-84Z" fill="#0d192e"/>
+      <path d="M-85-69h83" stroke="#cbda50" stroke-width="5" stroke-dasharray="1 2"/>
+      <path d="M-85-63h83" stroke="#afc446" stroke-width="6" stroke-dasharray="1 3"/>
+      <path d="M-84-56h83" stroke="#acbc4e" stroke-width="6" stroke-dasharray="1 4"/>
+      <path d="M-68-98h28l-19 25h-24Zm38 0h8l-18 25h-8Z" fill="#fce7bf" opacity=".27"/>
+      <path stroke="#161832" stroke-width="1.7" d="M-69-73l17-9m-25 4 21 4m28 2 16-11m-23 6 18 2"/>
+      <path d="M-80-26h77v14l-8 6h-60l-9-5Z" fill="#27304c" stroke="#121d32" stroke-width="3"/>
+      <path d="M-55-20h27v12h-27Z" fill="#0f162c"/>
+      <text x="-44" y="-107" text-anchor="middle" fill="#fff4bd" font-size="9" font-weight="bold">山手線</text>
+      <g fill="url(#haze)"><circle cx="-77" cy="-118" r="24"/><circle cx="-11" cy="-118" r="24"/></g>
+      <g fill="#fff8d3"><circle cx="-77" cy="-118" r="4.1"/><circle cx="-11" cy="-118" r="4.1"/></g>
+    </g>
   </defs>
   <path fill="url(#sky)" d="M0 0h1440v319H0z"/>
   <path d="M207 48h3m99 38h2m22-56h2m160 38h4m92 21h2m80-50h2m48 78h2m38-56h2m141 33h2m104-45h2m126 42h3m47-66h2m52 33h2" stroke="#ffdf99" stroke-width="2" opacity=".75"/>

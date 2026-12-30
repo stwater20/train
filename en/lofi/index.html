@@ -12,14 +12,14 @@
 <meta property="og:image" content="https://train.sectools.tw/art/lofi/coast.jpg">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://train.sectools.tw/art/lofi/coast.jpg">
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="/css/lofi.css?v=2026123005">
+<link rel="stylesheet" href="/css/lofi.css?v=2026123006">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","image":"https://train.sectools.tw/art/lofi/coast.jpg","name":"Railway Lo-fi","url":"https://train.sectools.tw/en/lofi/","description":"Follow the train past a sunset bay, summer fields or a snowy mountain town. A full-screen clock with station time and temperature forecasts, mellow lo-fi music or your own YouTube pick.","inLanguage":"en"}]}</script>
 <script defer src="/js/locale.js"></script>
-<script type="module" src="/js/lofi.js?v=2026123005"></script>
+<script type="module" src="/js/lofi.js?v=2026123006"></script>
 </head><body>
 <main>
 <div id="land" aria-hidden="true"><img id="backdrop" alt="">
-<canvas id="tide"></canvas><div id="coach"><img alt=""></div><canvas id="near"></canvas></div>
+<canvas id="tide"></canvas><canvas id="rail3d"></canvas><div id="coach"><img alt=""></div><canvas id="near"></canvas></div>
 <header class="ui">
 <a class="home" href="/en/" aria-label="Back to lobby"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg#train"/></svg><h1>Railway Lo-fi</h1></a>
 <label class="choice scenes">
@@ -34,7 +34,7 @@
 <button id="screen" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg class="playIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg><svg class="pauseIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg></button>
 </header>
 <section class="clock">
-<div id="date"></div><time id="time">--:--</time>
+<div id="date"></div><button id="watch" type="button" aria-expanded="false" aria-controls="nightTicket" title="Midnight service"><time id="time">--:--</time></button>
 <div class="forecast">
 <label class="choice"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21C-7 5 13-3 18 6q5 6-6 15Zm3-11a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>
 <span id="station">Hualien</span><svg class="down" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
@@ -47,6 +47,7 @@
 </select></label>
 <span id="temp">—</span>
 </div>
+<a id="nightTicket" href="/en/zero/" hidden>00:00 <b>Platform Zero</b> ∞</a>
 </section>
 <section id="ytBox" hidden>
 <div><strong>YouTube</strong><a id="ytOpen" target="_blank" rel="noopener noreferrer" hidden>Open video</a>
@@ -63,6 +64,16 @@
 <select id="mix" aria-label="Choose music"><option value="city">Station Lo-fi</option><option value="hills">Over the Ridge</option><option value="coast">Coastal Night</option><option value="youtube">YouTube</option></select></label>
 <label id="volumeRow"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M11 4 5 9H2v6h3l6 5zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><input type="range" id="volume" min="0" max="100" value="42" aria-label="Volume"></label>
 <div class="right">
+<label class="choice angles" hidden>
+<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM16 10l6-4v12l-6-4"/></svg>
+<span id="angleName">Auto camera</span><svg class="down" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+<select id="camera" aria-label="Choose camera">
+<option value="auto">Auto camera</option>
+<option value="front">Leading cab</option>
+<option value="rear">Rear view</option>
+<option value="high">From above</option>
+<option value="wide">Panorama</option>
+</select></label>
 <button id="awake" title="Keep screen awake" aria-label="Keep screen awake" aria-pressed="false" hidden><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Zm7 14v4m-4 0h8M9 10h6m-3-3v6"/></svg></button>
 <button id="motion" aria-label="Pause animation" title="Pause animation" aria-pressed="false"><svg class="playIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 5v14m8-14v14"/></svg><svg class="pauseIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 5v14l12-7z"/></svg><span>Scene</span></button>
 </div></div>

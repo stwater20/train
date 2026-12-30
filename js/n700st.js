@@ -8,7 +8,7 @@
  * The sections below are fitted by eye, not manufacturer drawings. */
 export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},model){
   const classic=model==='t700',japan=model==='n700s';
-  const city=japan&&!firstOnly&&windows?.cityFinish&&windows;
+  const city=windows?.cityFinish&&windows;
   const clamp=T.MathUtils.clamp,smooth=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
   const satin=(color,props={})=>new T.MeshStandardMaterial({color,roughness:.43,...props});
   const ink=color=>new T.MeshBasicMaterial({color,toneMapped:false});
@@ -402,15 +402,22 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     });
     return satin(0xffffff,{map,emissiveMap,emissive:0xffffff,emissiveIntensity:2.7});
   }
-  function headlights(parent,length,mat){
+  function headlights(parent,length,mat,tail){
+    // The apron and the swept wing each have a different lens position.
+    // Both UVs run upward along the nose, matching the flipped canvas map.
+    const pair=classic?[[110,129,69,tail],[272,129,68,tail]]:[[104,94,56,tail],[261,101,56,tail]];
+    function fit(nx,ny,d,at){
+      const wing=patch(parent,mat,nx,ny,d,at);
+      windows?.flares?.(T,wing,pair,384,256,undefined,-1);
+    }
     if(classic){
-      for(const d of [-1,1])patch(parent,mat,14,10,d,(u,v)=>{
+      for(const d of [-1,1])fit(14,10,d,(u,v)=>{
         const inset=.036*(1-Math.sqrt(1-(2*v-1)**8));
         return glazing(.165+inset+(.575-2*inset)*u,.014+.192*v,length,.023);
       });
       return;
     }
-    for(const d of [-1,1])patch(parent,mat,18,14,d,(u,v)=>{
+    for(const d of [-1,1])fit(18,14,d,(u,v)=>{
       const shoulder=.012+.394*(4*v*(1-v))**.81;
       const s=.86+1.226*v+.241*(u-.5)*Math.sin(v*Math.PI),r=section(s);
       const x=.831+.455*v+(u-.5)*shoulder;
@@ -421,6 +428,7 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
   // Bake small opaque metal parts once, retaining the source face normals.
   // Each bogie or collector remains one draw call on mobile.
   const hardware=satin(0xffffff,{vertexColors:true,roughness:.52,metalness:.12});
+  windows?.underbody?.(hardware);
   function join(group){
     const positions=[],normals=[],colors=[],indices=[],p=new T.Vector3();
     for(const m of group.children){
@@ -521,13 +529,13 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     function make(end,tail=false,skin=middle){
       const g=new T.Group(),len=end?endLength:25;
       body(g,end,len,end?(tail?rearSkin:frontSkin):skin);
-      if(city)g.add((end?endShadow:middleShadow).clone());
+      if(city&&!firstOnly)g.add((end?endShadow:middleShadow).clone());
       else if(!firstOnly)mesh(g,new T.PlaneGeometry(3.6,len),end?endShadow:middleShadow,0,-.117,0).rotation.x=-Math.PI/2;
       for(const z of [end?-6.1:-8.71,len/2-3.79]){
         const b=trucks.clone();b.position.z=z;g.add(b);
       }
       if(end){
-        canopy(g,len,windscreen);headlights(g,len,lens(tail));
+        canopy(g,len,windscreen);headlights(g,len,lens(tail),tail);
         box(g,shell,0,3.674,1.24,.118,.167,.43);
         box(g,silver,0,3.604,1.24,.25,.065,.6);
       }
@@ -807,7 +815,8 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
         route.map.needsUpdate=true;
       }
     }
-    return {desk,panel,update};
+    const ui={desk,panel,group:desk,update};
+    return typeof lightCabDesk==='function'?lightCabDesk(T,ui):ui;
   }
   let consoleST;
   function cab(visible,dt,factor){

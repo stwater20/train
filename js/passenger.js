@@ -14,21 +14,22 @@ const sitButton=attr=>'<button class="btn" type="button" data-'+attr+'="3" hidde
 const coachBuilders={};
 async function loadCoaches(){
   // Prefetch only the layouts that can be selected without leaving this route.
+  const lighting=import('./kanto-light.js?v=2026123006')
+    .then(m=>coachBuilders.illuminate=m.lightSaloon)
+    .catch(err=>console.warn('Using standard saloon lighting',err));
   if(ROUTE.key==='enoden'){
-    coachBuilders.enoden=(await import('./enoden-coach.js?v=2026122913')).buildEnodenCoach;
+    const [coach]=await Promise.all([import('./enoden-coach.js?v=2026123006'),lighting]);
+    coachBuilders.enoden=coach.buildEnodenCoach;
     return;
   }
-  const lighting=(KY||KK)&&import('./kanto-light.js?v=2026122921')
-    .then(m=>coachBuilders.kanto=m.lightSaloon)
-    .catch(err=>console.warn('Using standard saloon lighting',err));
   if(AL||BULLET){
     const [coach]=await Promise.all([import('./rail-coaches.js?v=2026122921'),lighting]);
     coachBuilders.rail=coach.buildRailCoach;
     return;
   }
   await Promise.all([lighting,
-    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2026122921').then(m=>coachBuilders.standard=m.buildStandardCoach),
-    !THSR&&import('./commuter.js?v=2026122921').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
+    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2026123006').then(m=>coachBuilders.standard=m.buildStandardCoach),
+    !THSR&&import('./commuter.js?v=2026123006').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
 // On a bench the view across the aisle is on the opposite side of the train.
@@ -233,7 +234,7 @@ function buildCarriage(){
     }
     const floorTex=new T.CanvasTexture(floor);floorTex.encoding=T.sRGBEncoding;floorTex.wrapT=T.RepeatWrapping;floorTex.repeat.y=4;
     const mat=new T.Mesh(new T.PlaneGeometry(width,19.1),new T.MeshBasicMaterial({map:floorTex,toneMapped:false}));
-    if(KY||KK)mat.name='lit-coach-floor';
+    mat.name='lit-coach-floor';
     mat.rotation.x=-Math.PI/2;mat.position.y=.002;if(!AL)group.add(mat);
     if(!st)for(let i=-7;i<=7;i++){
       box(0xb1b6af,0,2.386,i*1.22,1.36,.012,.012);
@@ -359,7 +360,7 @@ function buildCarriage(){
     const cruising=new T.Color(0xfff4cf),approach=new T.Color(0xd1e7ff);
     arrival=dist=>light.color.lerpColors(cruising,approach,1-smooth(100,1100,dist));
   }
-  coachBuilders.kanto?.(T,group,layout);
+  coachBuilders.illuminate?.(T,group,layout);
   R3.scene.add(group);
   const glass=passengerGlass(group,layout,express,wide);
   return {group,doors,straps,swing,updateSign,arrival,layout,glass};

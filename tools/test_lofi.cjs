@@ -4,15 +4,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 const base=process.argv[2]||'http://127.0.0.1:8191', out=process.argv[3];
 if(out)fs.mkdirSync(out,{recursive:true});
 (async()=>{
-  const b=await chromium.launch({channel:'chrome',args:['--mute-audio']});
+  const b=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   try{
     for(const [width,height,lang] of [[1440,900,''],[390,844,''],[320,568,'ja/'],[844,390,'en/'],[1280,720,'en/']]){
       const p=await b.newPage({viewport:{width,height},isMobile:width<900,hasTouch:true,reducedMotion:width===320?'reduce':'no-preference',serviceWorkers:'block'});
       const errors=[],loads=[];
-      p.setDefaultTimeout(6500);
+      p.setDefaultTimeout(25000);
       p.on('pageerror',e=>errors.push(e.message));
       await p.route('**/*',r=>{
         const u=r.request().url();
+        if(width===844&&u.includes('lofi-cinema.js'))return r.abort();
         if(u.includes('/music/')||u.includes('youtube'))loads.push(u);
         if(u.startsWith(base+'/'))return r.continue();
         if(u.startsWith('https://api.met.no/'))return r.fulfill({json:{properties:{timeseries:[{time:new Date(Math.floor(Date.now()/3600000)*3600000).toISOString(),data:{instant:{details:{air_temperature:19}}}}]}}});
@@ -25,8 +26,16 @@ if(out)fs.mkdirSync(out,{recursive:true});
       await p.waitForSelector('html[data-scene=bay]');
       await p.waitForTimeout(150);await snap('');
       assert.equal(loads.length,0);
+      await p.click('#watch');
+      assert.equal(await p.locator('#nightTicket').getAttribute('href'),'/'+lang+'zero/');
+      await p.keyboard.press('Escape');
+      assert(await p.locator('#nightTicket').isHidden());
       assert(await p.evaluate(()=>document.documentElement.scrollWidth===innerWidth && [...document.images].every(i=>i.naturalWidth>100)));
-      const scene=()=>p.locator('#coach').evaluate(e=>e.style.transform);
+      if(width!==844){
+        await p.waitForSelector('html[data-render=rail] #rail3d');
+        await p.selectOption('#camera','rear'); await p.selectOption('#camera','auto');
+      }
+      const scene=()=>p.locator(width===844?'#coach':'#backdrop').evaluate(e=>e.style.transform);
       const a=await scene();await p.waitForTimeout(200);
       assert.equal(a===await scene(),width===320);
       if(width!==320)await p.locator('#motion').click();

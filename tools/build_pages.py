@@ -19,6 +19,7 @@ import taiwan_trips
 import track_game
 import about_page
 import lofi
+import rail_stories
 import japan
 import japan_school
 import japan_collection
@@ -362,6 +363,8 @@ def nav_html(lang, route=None):
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{label}</a></li>'
         for slug,label in zip(['live','dispatch','thanks','delays','live/route','status','trains','museum'],[*extra,*more]))
     directories = [('about','遊戲實景介紹','Game preview','ゲーム紹介'),
+                   ('zero','零號列車','Train Zero','零号列車'),
+                   ('bento','鐵路便當','Railway bento','駅弁図鑑'),
                    ('lofi','鐵道放映室','Railway Lo-fi','鉄道シアター'),
                    ('track','森町鐵道','Forest Rails','森町鉄道'),
                    ('trains/japan','日本列車圖鑑','Japanese train guide','日本の車両図鑑'),
@@ -577,8 +580,8 @@ def rail_map_block(lang, route):
                f"document.write('<script src=\"js/rail-map/'+k+'.js?v={RAIL_MAP_VERSION}\"><\\/script>')}})()</script>\n")
     tag+='<script src="js/island-data.js?v=2026122903"></script>\n'
     if not route or route=='alishan':
-        tag+='<script src="js/alishan-stations.js?v=2026122908"></script>\n'
-        tag+='<script src="js/alishan-ridges.js?v=2026122908"></script>\n'
+        tag+='<script src="js/alishan-stations.js?v=2026123006"></script>\n'
+        tag+='<script src="js/alishan-ridges.js?v=2026123006"></script>\n'
     if route in ('alishan','pingxi'):
         for part in ('trips','scenery','landmarks'):
             tag+=f'<script src="js/island-{part}.js?v=2026122910"></script>\n'
@@ -689,6 +692,7 @@ def main():
     urls += taiwan_trips.generate(ROOT,SITE)
     urls += about_page.generate(ROOT,SITE)
     urls += lofi.generate(ROOT,SITE)
+    urls += rail_stories.generate(ROOT,SITE)
     urls += track_game.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)

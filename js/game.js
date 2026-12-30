@@ -333,12 +333,12 @@ async function startGame(tut=false,options={}){
   if(first && !(typeof nextOn==='function'&&nextOn())) tut=true;
   S=fresh(); S.phase='run'; S.tut=tut===true; S.first=first && !S.tut; S.tour=options.mode==='tour';
   S.express=options.mode==='express';
-  if(S.express)S.multiplier=zeroTrain.powerFor(options.multiplier);
+  if(S.express){ S.multiplier=zeroTrain.powerFor(options.multiplier); S.endless=options.endless===true; }
   S.liveLink=!!options.liveLink; S.excerpt=S.liveLink;
   hideOverlay(); beginService(options); if(ENV.key==='showers')applyEnv(); renderLever(); setPlaying(true);
   extrasStart(); if(typeof driveStart==='function') driveStart(); if(typeof eggStart==='function') eggStart();
   runBook.start(options);
-  if(S.express)zeroTrain.start();
+  if(S.express)zeroTrain.start(options.endless);
   else if(S.incident)toast(runBook.names[S.incident.event]);
   else if(S.tour){ tourBegin(options.ride); if(options.film)scenic.begin(); }
   else if(S.practice) toast(stName(STATIONS[S.next])+' · '+L('停穩後按開門','Open doors after stopping','停車後にドア開'));

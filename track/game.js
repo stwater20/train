@@ -134,6 +134,7 @@ $('stars').onclick=()=>{
 };
 $('help').onclick=()=>{
   const lessons=[
+    t('按 360° 後拖曳，左右環繞、上下調整角度。再按一次回到鋪軌。也可以用滑鼠右鍵拖曳、雙指旋轉，或按 Q、E 旋轉和 W、S 俯仰。','Tap 360° and drag to orbit or tilt. Tap again to build. Right-drag, twist with two fingers, or press Q/E and W/S.','360° で回転。左右にドラッグで旋回、上下で角度調整。もう一度押すと線路を敷けます。右ドラッグ、2 本指の回転、Q・E と W・S にも対応。'),
     t('雙指縮放或移動地圖。點過地圖後，也可以用 + 放大、− 縮小、0 顯示全圖。','Pinch to zoom and drag with two fingers to pan. With the map focused, press + or − to zoom and 0 to fit.','ピンチで拡大・縮小、2 本指で移動。地図を選択した状態で + と − で拡大・縮小、0 で全体表示。'),
     t('從紅色火車開始，拖曳或點相鄰格鋪軌。經過數字月台接客，接到方格旗終點。','Drag from the red train or tap adjacent tiles. Visit numbered platforms and finish at the chequered flag.','赤い列車からドラッグするか、隣のマスをタップ。数字の駅で乗客を乗せ、旗のある終点を目指そう。'),
     t('點已鋪的格子就退回該處。山林和建物要繞開，跨一格水需要一座橋。','Tap existing track to trim it. Avoid trees and buildings. Each water tile uses one bridge.','敷いた線路をタップしてそこまで戻れます。山や建物は避け、水のマスごとに橋が1つ必要です。'),

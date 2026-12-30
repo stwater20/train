@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07121d">
 <title>夜班調度室｜俯視列車調度音樂遊戲</title>
-<meta name="description" content="從高空俯瞰港都鐵路，切換道岔把列車送到正確車站。搭配 Midnight Drift 或內建電子配樂挑戰三種班距，連續正確到站、跟著節拍換軌得高分。手機和電腦都能玩。">
+<meta name="description" content="在港口、城市、森林與雪原調度列車，跟著音樂切換道岔。六個關卡包含不等班距、連續到站、節拍加分與零錯站挑戰。支援手機和電腦。">
 <link rel="canonical" href="https://train.sectools.tw/dispatch/">
 <meta property="og:title" content="夜班調度室｜跟著節拍切換道岔">
 <meta property="og:image" content="https://train.sectools.tw/og/dispatch.jpg">
 <meta property="og:url" content="https://train.sectools.tw/dispatch/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:site_name" content="台灣鐵道"><meta property="og:locale" content="zh_TW">
-<meta property="og:type" content="website"><meta property="og:description" content="從高空俯瞰港都鐵路，切換道岔把列車送到正確車站。搭配 Midnight Drift 或內建電子配樂挑戰三種班距，連續正確到站、跟著節拍換軌得高分。手機和電腦都能玩。">
+<meta property="og:type" content="website"><meta property="og:description" content="在港口、城市、森林與雪原調度列車，跟著音樂切換道岔。六個關卡包含不等班距、連續到站、節拍加分與零錯站挑戰。支援手機和電腦。">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://train.sectools.tw/og/dispatch.jpg">
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="dispatch.css?v=2026123001">
+<link rel="stylesheet" href="dispatch.css?v=2026123006">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"VideoGame","name":"夜班調度室","genre":"列車調度模擬","url":"https://train.sectools.tw/dispatch/","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Web","isAccessibleForFree":true}]}</script>
 <!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/dispatch/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/dispatch/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/dispatch/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/dispatch/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
 </head>
@@ -49,7 +49,7 @@
   <span id="mapStatus" role="status" data-original>載入調度地圖</span>
   <button id="mapRetry" hidden></button>
 </div>
-<canvas id="map" aria-label="港都鐵道俯視圖。列車從機廠出發，道岔 1 通往上方或下方支線，道岔 2 連接 A 和 B，道岔 3 連接 C 和 D。"></canvas>
+<canvas id="map" aria-label="調度路網俯視圖。列車從機廠出發，道岔 1 通往上方或下方支線，道岔 2 連接 A 和 B，道岔 3 連接 C 和 D。"></canvas>
 <div id="stations"></div>
 <div id="points"></div>
 <div id="cue" role="status"></div>
@@ -62,7 +62,7 @@
 </section>
 </div>
 <section id="setup" inert>
-<div class="choices" aria-label="班次難度"><button>緩行</button><button>尖峰</button><button>末班衝刺</button></div>
+<div class="choices" aria-label="選擇關卡"><button>緩行</button><button>尖峰</button><button>末班衝刺</button><button>林間接駁</button><button>雪原快線</button><button>午夜特急</button></div>
 <p id="record"></p><button class="start" id="play">開始調度</button>
 </section>
 <section id="run" hidden>
@@ -100,6 +100,8 @@
 </script>
 <script src="music.js?v=2"></script>
 <script src="youtube.js?v=2"></script>
-<script src="dispatch.js?v=2026123001"></script>
+<script src="shifts.js?v=2026123006"></script>
+<script src="diorama.js?v=2026123006"></script>
+<script src="dispatch.js?v=2026123006"></script>
 </body>
 </html>

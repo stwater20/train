@@ -37,7 +37,7 @@ const folder=process.argv[3];
         assert(href.startsWith(root)&&href.endsWith('?trip='+id));
         if(lang&&!['beimen','mianyue','chishang','jiji'].includes(id))continue;
         await p.goto(href,{waitUntil:'domcontentloaded'});
-        await p.waitForSelector('.journey-links');
+        await p.waitForSelector('.pick-line');
         await fits(id);
         const trip=await p.evaluate(()=>{
           const t=ROUTE.journey;
@@ -51,9 +51,9 @@ const folder=process.argv[3];
         if(id==='mianyue'||id==='chishang')await snap(id+width);
       }
       await p.goto(root,{waitUntil:'domcontentloaded'});
-      await p.locator('.journey-links a').waitFor();
-      assert.equal(await p.locator('.journey-links a').evaluate(a=>a.href),root+'taiwan/');
       await p.locator('.pick-line').click();
+      assert.equal(await p.locator('.journey-links,.scenery-notice').count(),0);
+      assert.equal(await p.locator('.trip-directory').evaluate(a=>a.href),root+'taiwan/');
       await p.locator('#lineSearch').fill('Fenqihu');
       await p.locator('.trip-matches a').first().waitFor();
       assert.equal(await p.locator('.trip-matches a').count(),2);

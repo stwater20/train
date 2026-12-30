@@ -7,7 +7,7 @@ from model_stock import stock
 
 PATH = '/trains/models/'
 REV = '2026122920'
-STAGE_REV = '2026123001'
+STAGE_REV = '2026123006'
 ICONS = {
     'prev':'M14 5l-7 7 7 7', 'next':'M10 5l7 7-7 7',
     'moon':'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z',
@@ -52,7 +52,7 @@ def edition(site,lang):
           <div class="mini"><img src="/art/models/{key}.webp?v={REV}" width="960" height="540" loading="{'eager' if j<5 else 'lazy'}" alt=""><small>{j+1:02}</small>{icon('save')}</div>
           <strong>{code}</strong><span>{label}</span></a>'''
     scripts=['track/vendor/three.r149.min','js/taiwan-cabs','js/japan-cabs','js/picture-train','js/model-car','js/model-stage','js/model-shelf']
-    script_rev={'js/picture-train':'2026122923','js/model-car':'2026122923','js/model-stage':STAGE_REV,'js/model-shelf':STAGE_REV}
+    script_rev={'js/picture-train':STAGE_REV,'js/model-car':STAGE_REV,'js/model-stage':STAGE_REV,'js/model-shelf':STAGE_REV}
     src=''.join(f'<script defer src="/{x}.js?v={script_rev.get(x,REV)}"></script>' for x in scripts)
     search=t('搜尋車型、路線','Find a train or line','車両・路線を検索')
     html=f'''<!doctype html>

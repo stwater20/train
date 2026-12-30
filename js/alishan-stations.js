@@ -143,7 +143,7 @@ function alishanStations({batch,tex,T,box,lamp,ribbon,M,cube,facades,BLOCK}){
 
   // The travelling camera sees these from both directions. Texture the side
   // walls as well as the station entrance; keep lamps under the eaves.
-  const branches=[],flowers=[],sprays=[],walls=[],plinths=[],pools=[],roofTiles=[];
+  const branches=[],flowers=[],sprays=[],walls=[],plinths=[],pools=[],roofTiles=[],lanterns=[];
   const wood=0x744c35,frame=0x4e3425,pale=0xb68c5b;
   const pass=ZHAOPING_PASS,kind=ROUTE.journey?.kind;
   const hallTex=lit=>tex(512,384,(c,w,h)=>{
@@ -170,6 +170,23 @@ function alishanStations({batch,tex,T,box,lamp,ribbon,M,cube,facades,BLOCK}){
   });
   const windows=new T.MeshLambertMaterial({map:hallTex(false),emissiveMap:hallTex(true),emissiveIntensity:.93});
   facades.set('alishan-windows',windows);
+  if(!BLOCK){
+    // Weathered, narrow pavers. The edge strip and its tactile surface use
+    // separate materials and keep their high contrast.
+    M.tile.map=tex(384,384,c=>{
+      c.fillStyle='#645746';c.fillRect(0,0,384,384);
+      for(let y=0;y<10;y++)for(let x=-1;x<4;x++){
+        const u=x*96+y%2*48,v=y*38.4;
+        c.fillStyle=['#ae9880','#ae9883','#a58e79','#ab967d','#bcab93'][Math.floor(rnd(5*y+x+12)*5)];
+        c.fillRect(u,v,94.7,37.1);
+        c.fillStyle='#ffe7ca61';c.fillRect(u,v,94,1.1);
+      }
+      for(let i=0;i<4400;i++){
+        c.fillStyle=i%2?'#50280d17':'#ffedd729';
+        c.fillRect(rnd(i)*384,rnd(i+72)*384,1+3*rnd(i+45),1.8);
+      }
+    },true);
+  }
   const stone=new T.MeshLambertMaterial({map:tex(256,156,c=>{
     c.fillStyle='#282f31';c.fillRect(0,0,256,156);
     for(let i=-1;i<7;i++)for(let j=0;j<6;j++){
@@ -283,6 +300,7 @@ function alishanStations({batch,tex,T,box,lamp,ribbon,M,cube,facades,BLOCK}){
           lamp(z,lat,y-.47,.2,.055,1.53,0xffd28e);
         }
         pools.push({s:z,lat:-5.4,h:PT+.018,sx:6.6,sz:9.6});
+        lanterns.push({s:z,lat:-4.28,h:y-.58,sx:2.35,sy:1.54});
       }
     }
     for(let z=start+4.2;z<end-1.7;z+=12.2){
@@ -296,6 +314,31 @@ function alishanStations({batch,tex,T,box,lamp,ribbon,M,cube,facades,BLOCK}){
       box(z,-4.1,(top+y)/2,.05,top-y,.05,frame);
     }
     const signs=[];
+    // The departure end faces both the cab and the platform. Continue the
+    // eave detail above the benches, outside the train and footpath.
+    for(const d of [-1,1])box(st.pos+12,-4.34+d*1.19,PT+2.98,.04,.62,.04,frame);
+    signs.push([st.pos+12,-4.34,PT+2.36,0,3.04]);
+    box(st.pos+12.06,-4.34,PT+2.36,3.13,.98,.09,frame);
+    for(const dz of [-6,5,17]){
+      const z=st.pos+dz,lat=-5.15,h=PT+2.36;
+      box(z,lat,h+.31,.75,.098,.49,frame);
+      box(z,lat,h-.26,.45,.081,.44,wood);
+      lamp(z,lat,h,.34,.48,.34,0xffcf83);
+      for(const dx of [-1,1])for(const dz of [-1,1])
+        box(z+.165*dz,lat+.165*dx,h,.032,.51,.032,frame);
+      lanterns.push({s:z-.21,lat,h,sx:2.12,sy:2.64});
+      pools.push({s:z,lat:-5.2,h:PT+.018,sx:7.26,sz:12.2});
+    }
+    if(timber||st.name==='奮起湖'){
+      // Glazed waiting room beside the station's open timber structure.
+      for(let k=0;k<6;k++){
+        const s=st.pos-6.5+k*4.76;
+        walls.push({s,lat:-8.58,h:PT+1.61,ry:Math.PI/2,sx:4.8,sy:3.19});
+        box(s,-8.74,PT+1.61,.27,3.24,4.78,wood);
+        box(s+2.36,-8.55,PT+1.61,.22,3.27,.19,frame);
+        box(s,-8.31,PT+.92,.64,.095,4.72,pale);
+      }
+    }
     for(const q of [start+3,end-3]){
       const height=roof(q);
       signs.push([q,-4.33,height-.95]);
@@ -430,9 +473,18 @@ function alishanStations({batch,tex,T,box,lamp,ribbon,M,cube,facades,BLOCK}){
     const a=c.createRadialGradient(32,32,1,32,32,32);
     a.addColorStop(0,'#ffbb61');a.addColorStop(1,'#ffce6b00');c.fillStyle=a;c.fillRect(0,0,64,64);
   });
-  batch(new T.PlaneGeometry().rotateX(-Math.PI/2),new T.MeshBasicMaterial({
-    map:glow,transparent:true,opacity:.21,depthWrite:false,blending:T.AdditiveBlending
-  }),pools,165);
+  const poolLight=new T.MeshBasicMaterial({
+    map:glow,transparent:true,opacity:.30,depthWrite:false,blending:T.AdditiveBlending
+  });
+  const halo=poolLight.clone();
+  // All glows share one alpha texture and fade with station lighting.
+  halo.onBeforeRender=poolLight.onBeforeRender=()=>{
+    const lit=ENV.key==='dawn'||ENV.key==='first'?1-dawnK():ENV.key==='night'?1:.08;
+    poolLight.opacity=.08+.43*lit;
+    halo.opacity=.018+.26*lit;
+  };
+  batch(new T.PlaneGeometry().rotateX(-Math.PI/2),poolLight,pools,165);
+  batch(new T.PlaneGeometry(),halo,lanterns,135);
   if(!flowers.length)return;
   const cherryWood=BLOCK?new T.BoxGeometry(2,1,2):new T.CylinderGeometry(.68,1.2,1,6);
   batch(cherryWood,new T.MeshLambertMaterial(),branches,295,true);

@@ -155,7 +155,9 @@ export function buildEnodenCoach({T,group,batch,box,tube,shape,pad,doors,TRAIN})
     outline.holes.push(cut);
     const g=new T.ShapeGeometry(outline,6);frames.set(id,g);return g;
   }
+  const openings=[];
   function pane(s,z,w,pocket){
+    if(s===1)openings.push([z,w-.076,sill+.038,top-.038]);
     const yaw=-s*pi/2,x=s*inner;
     const sash=(low,high,r,arch=false)=>{
       const y=(low+high)/2,h=high-low;
@@ -496,7 +498,7 @@ export function buildEnodenCoach({T,group,batch,box,tube,shape,pad,doors,TRAIN})
   const windowZ=-(centre+(single?0:(b-a)/6.2));
   const x=inner-.265,benchZ=windowZ+.926;
   return {
-    offset:half,doorZ:-near,doorAngle:pi/2,doorEyeX:-.15,seatZ:windowZ,eyeX:.279,eyeY:1.32,glassX:width/2,
+    panes:openings,offset:half,doorZ:-near,doorAngle:pi/2,doorEyeX:-.15,seatZ:windowZ,eyeX:.279,eyeY:1.32,glassX:width/2,
     benchZ,seated:{x,y:1.199,z:benchZ,glassZ:windowZ,yaw:-Math.atan2(x+inner,benchZ-windowZ),tilt:-.068},
     front,signZs,display,drawSign,strapX,strapY,strapAnchors,isPriority:z=>!retro&&z<0&&z>-near,
     handleGeometry,handle,onBuilt,updateInterior

@@ -59,7 +59,7 @@ class Rail:
           '/status/':('Taiwan rail alerts and service status','Check TRA, THSR and Taipei Metro alerts, train data availability, service checks and incident history.','台湾の鉄道運行情報とサービス稼働状況','台鉄・高鉄・台北MRTの運行情報、データの更新状況、過去の障害とサイトの稼働状況を確認。'),
           '/trains/':('Taiwan train guide – TRA, THSR and MRT','Identify trains by photos and compare formations, top speeds and design details across Taiwan’s railways.','台湾の車両図鑑・台鉄、高鉄、MRT','台湾を走る鉄道車両の写真を見ながら、編成・速度・外観の特徴を比較できます。'),
           '/museum/':('Taiwan railway history museum','Explore the railways of Taiwan through an illustrated timeline and maps showing how the network grew.','台湾鉄道歴史館','台湾の鉄道が島を一周するまでの歩みを、年表と時代別の路線図でたどります。'),
-          '/dispatch/':('Night Dispatch – a railway rhythm game','Control switches above a harbor rail yard. Route trains to matching platforms and time your moves to the music.','夜間指令室・鉄道リズムゲーム','港の線路を見渡しながらポイントを切り替え、音楽に合わせて列車を正しい駅へ導くゲームです。'),
+          '/dispatch/':('Night Dispatch – a railway rhythm game','Dispatch trains across six railway challenges in a harbour, city, forest and snowy mountains. Time your switches to the music.','夜間指令室・鉄道リズムゲーム','港、街、森、雪原の6ステージで列車を正しい駅へ。リズムに合わせてポイントを切り替えよう。'),
           '/thanks/':('A salute to my friend Tsai Tsung-lin','An illustrated letter of thanks to my friend from Zuoying, who helped shape the simulator and dreams of becoming a conductor in Japan.','友人の蔡宗霖へ、感謝を込めて','左営で出会い、運転シミュレーターにたくさんの助言をくれた友人へ。日本で車掌を目指す彼に贈るイラスト付きの手紙。')}
 
     def l(self,en,ja):

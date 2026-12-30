@@ -4,7 +4,7 @@
 window.makeRail = (T, group, level) => {
   const steel = 0x32404a, brass = 0xffb735, red = 0xd53429, cream = 0xffefc7,
     coal = 0x1f2a34, glass = 0x284758, ash = 0x667984;
-  const mat = new T.MeshStandardMaterial({vertexColors:true, roughness:.69});
+  const mat = new T.MeshStandardMaterial({vertexColors:true, roughness:.57});
   const block = new T.BoxGeometry(), tube = new T.CylinderGeometry(1,1,1,12),
     gem = new T.IcosahedronGeometry(1,0);
   const transform = new T.Matrix4(), vec = new T.Vector3(), col = new T.Color();
@@ -57,8 +57,23 @@ window.makeRail = (T, group, level) => {
         cyl(coal,x,.086+r,side*.134,r,.045,'z');
         cyl(engine?0xa42720:ash,x,.086+r,side*.16,r*.79,.012,'z');
         cyl(brass,x,.086+r,side*.17,r*.28,.017,'z');
+        if(engine&&x<0)for(let j=0;j<3;j++){
+          box(0xdf8362,x,.086+r,side*.167,.134,.009,.006,0,j*Math.PI/3);
+        }
       }
-      if(engine)box(0xbfc3b8,-.071,.17,side*.184,.39,.026,.018);
+      if(engine){
+        box(brass,-.226,.314,side*.19,.094,.056,.013);
+        for(const k of [-1,0,1])box(cream,-.226+k*.019,.314,side*.198,.008,.034,.005);
+        box(steel,-.329,.199,side*.21,.11,.022,.051);
+        for(const y of [.261,.443])box(brass,-.306,y,side*.19,.012,.012,.014);
+        box(cream,-.342,.262,side*.197,.014,.13,.014);
+        box(cream,-.224,.444,side*.19,.012,.118,.009);
+        for(const y of [.401,.51])box(0xad5c2a,-.226,y,side*.19,.201,.012,.009);
+        for(const x of [-.016,.073,.183])cyl(brass,x,.302,side*.137,.013,.012,'z');
+        // Copper steam pipe and small brackets along the boiler.
+        cyl(0xba6d38,.091,.314,side*.153,.012,.345,'x');
+        for(const x of [.019,.215])box(steel,x,.314,side*.154,.022,.031,.032);
+      }
     }
     box(engine?red:0x1b735f,0,.211,0,.734,.043,.383);
     box(cream,0,.237,0,.74,.012,.387);
@@ -71,6 +86,15 @@ window.makeRail = (T, group, level) => {
       cyl(steel,.37,.346,0,.096,.017,'x');
       cyl(brass,.39,.348,0,.05,.033,'x');
       cyl(cream,.407,.348,0,.039,.008,'x');
+      // Headlamp housing, retaining ring and pilot handrails.
+      cyl(coal,.355,.495,0,.049,.066,'x');
+      cyl(brass,.39,.495,0,.049,.012,'x');
+      cyl(cream,.398,.495,0,.038,.009,'x');
+      for(const s of [-1,1]){
+        box(brass,.338,.284,s*.166,.013,.101,.013);
+        box(steel,.317,.339,s*.166,.058,.012,.012);
+        cyl(steel,.362,.348,s*.109,.011,.018,'x');
+      }
       cyl(coal,.263,.532,0,.052,.173);
       cyl(steel,.263,.607,0,.076,.052);
       cyl(brass,.263,.64,0,.073,.016);
@@ -102,6 +126,15 @@ window.makeRail = (T, group, level) => {
         box(0x689f9f,i*.13,.452,0,.097,.018,.374);
       }
       box(glass,0,.418,0,.691,.101,.189);
+      for(const side of [-1,1]){
+        box(0xf9ce82,0,.359,side*.19,.671,.013,.01);
+        for(let i=-2;i<=2;i++)box(cream,i*.13,.42,side*.188,.009,.098,.007);
+        for(const n of [-1,1]){
+          const x=.306*n;
+          box(brass,x,.299,side*.187,.044,.023,.015);
+          box(steel,.33*n,.177,side*.199,.083,.015,.076);
+        }
+      }
       box(0x194c48,0,.504,0,.747,.044,.41);
       box(0xeee2c9,0,.543,0,.741,.039,.39);
       box(cream,0,.568,0,.735,.021,.288);
@@ -253,6 +286,41 @@ window.makeRail = (T, group, level) => {
   }
 
   const loco=vehicle(true),coach=vehicle(false);
+  const rods=build();
+  for(const side of [-1,1]){
+    rods.box(0xdfe7dc,-.052,.174,side*.19,.437,.023,.015);
+    for(const x of [-.23,-.046,.156])rods.cyl(brass,x,.174,side*.198,.021,.018,'z');
+  }
+  const linkage=rods.mesh(loco);
+  linkage.castShadow=false;
+  const night=level.theme==='dusk';
+  const headlight=new T.SpotLight(0xffcb69,night?3.1:.88,1.74,.52,.62,1.45);
+  headlight.position.set(.425,.495,0);headlight.target.position.set(1.43,.014,0);
+  loco.add(headlight,headlight.target);
+  const lens=new T.Mesh(new T.SphereGeometry(.033,8,6),new T.MeshBasicMaterial({color:0xfff9d2}));
+  lens.position.set(.402,.495,0);loco.add(lens);
+  // A small, depth-tested halo stays attached to the brass lamp even at
+  // grazing angles. Its transparent perimeter fades before the train roof.
+  const disk=document.createElement('canvas');disk.width=disk.height=64;
+  const brush=disk.getContext('2d');
+  const radial=brush.createRadialGradient(32,32,0,32,32,32);
+  radial.addColorStop(0,'#fff6cef4');radial.addColorStop(.19,'#ffc55c86');
+  radial.addColorStop(.51,'#f9a64024');radial.addColorStop(1,'#ff8f1900');
+  brush.fillStyle=radial;brush.fillRect(0,0,64,64);
+  const map=new T.CanvasTexture(disk);map.encoding=T.sRGBEncoding;
+  const glow=new T.Sprite(new T.SpriteMaterial({map,blending:T.AdditiveBlending,
+    transparent:true,depthWrite:false,opacity:night?1:.73}));
+  glow.position.set(.435,.495,0);glow.scale.setScalar(night?.48:.3);loco.add(glow);
+  if(night){
+    const b=build();
+    for(const side of [-1,1])for(let i=-2;i<=2;i++){
+      const x=i*.13;
+      for(const dx of [-.025,.025])b.box(0xffcd74,x+dx,.411,side*.187,.038,.071,.004);
+    }
+    const windows=b.mesh(coach);
+    windows.material=new T.MeshBasicMaterial({vertexColors:true});
+    windows.castShadow=windows.receiveShadow=false;
+  }
   const drawbar=new T.Mesh(block,new T.MeshStandardMaterial({color:steel}));
   group.add(drawbar);
   const steam=Array.from({length:5},(_,i)=>{
@@ -275,6 +343,8 @@ window.makeRail = (T, group, level) => {
     const i=Math.floor(u), now=segments[i].mid, later=segments[i+1]?.mid??now;
     const distance=now+(u-i)*(later-now);
     pose(loco,distance);
+    const crank=distance/.091;
+    linkage.position.set(.033*Math.sin(crank),.033*Math.cos(crank),0);
     // The carriage rolls out of the start parcel as the steam engine departs.
     drawbar.visible=coach.visible=distance>.35;
     if(coach.visible){

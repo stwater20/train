@@ -4,7 +4,7 @@ from metro import brand
 from i18n import LANG, alternatives, compact, local, switch, write
 
 PATH = '/lofi/'
-REV = '2026123005'
+REV = '2026123006'
 
 
 def page(lang, site):
@@ -45,7 +45,7 @@ def page(lang, site):
 </head><body>
 <main>
 <div id="land" aria-hidden="true"><img id="backdrop" alt="">
-<canvas id="tide"></canvas><div id="coach"><img alt=""></div><canvas id="near"></canvas></div>
+<canvas id="tide"></canvas><canvas id="rail3d"></canvas><div id="coach"><img alt=""></div><canvas id="near"></canvas></div>
 <header class="ui">
 <a class="home" href="{local(lang,'/')}" aria-label="{t('回出發大廳','Back to lobby','出発ロビーへ')}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg#train"/></svg><h1>{name}</h1></a>
 <label class="choice scenes">
@@ -60,7 +60,7 @@ def page(lang, site):
 <button id="screen" title="{full}" aria-label="{full}" aria-pressed="false">{icon('M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5','playIcon')}{icon('M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5','pauseIcon')}</button>
 </header>
 <section class="clock">
-<div id="date"></div><time id="time">--:--</time>
+<div id="date"></div><button id="watch" type="button" aria-expanded="false" aria-controls="nightTicket" title="{t('午夜班次','Midnight service','真夜中の列車')}"><time id="time">--:--</time></button>
 <div class="forecast">
 <label class="choice">{icon('M12 21C-7 5 13-3 18 6q5 6-6 15Zm3-11a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}
 <span id="station">{t('花蓮','Hualien','花蓮')}</span>{icon('m6 9 6 6 6-6','down')}
@@ -73,6 +73,7 @@ def page(lang, site):
 </select></label>
 <span id="temp">—</span>
 </div>
+<a id="nightTicket" href="{local(lang,'/zero/')}" hidden>00:00 <b>{t('零號月台','Platform Zero','0 番線')}</b> ∞</a>
 </section>
 <section id="ytBox" hidden>
 <div><strong>YouTube</strong><a id="ytOpen" target="_blank" rel="noopener noreferrer" hidden>{t('另開影片','Open video','動画を開く')}</a>
@@ -89,6 +90,16 @@ def page(lang, site):
 <select id="mix" aria-label="{t('選擇音樂','Choose music','音楽を選ぶ')}"><option value="city">{t('站前午後','Station Lo-fi','駅前の午後')}</option><option value="hills">{t('越過山稜','Over the Ridge','山稜を越えて')}</option><option value="coast">{t('海線末班','Coastal Night','海辺の終電')}</option><option value="youtube">YouTube</option></select></label>
 <label id="volumeRow">{icon('M11 4 5 9H2v6h3l6 5zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12')}<input type="range" id="volume" min="0" max="100" value="42" aria-label="{t('音量','Volume','音量')}"></label>
 <div class="right">
+<label class="choice angles" hidden>
+{icon('M4 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM16 10l6-4v12l-6-4')}
+<span id="angleName">{t('自動運鏡','Auto camera','おまかせ')}</span>{icon('m6 9 6 6 6-6','down')}
+<select id="camera" aria-label="{t('切換鏡位','Choose camera','カメラを選ぶ')}">
+<option value="auto">{t('自動運鏡','Auto camera','おまかせ')}</option>
+<option value="front">{t('車頭跟拍','Leading cab','先頭車')}</option>
+<option value="rear">{t('車尾追景','Rear view','最後尾')}</option>
+<option value="high">{t('高空俯瞰','From above','俯瞰')}</option>
+<option value="wide">{t('沿線遠景','Panorama','沿線の風景')}</option>
+</select></label>
 <button id="awake" title="{awake}" aria-label="{awake}" aria-pressed="false" hidden>{icon('M5 3h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Zm7 14v4m-4 0h8M9 10h6m-3-3v6')}</button>
 <button id="motion" aria-label="{pause}" title="{pause}" aria-pressed="false">{icon('M8 5v14m8-14v14','playIcon')}{icon('M7 5v14l12-7z','pauseIcon')}<span>{t('動畫','Scene','風景')}</span></button>
 </div></div>

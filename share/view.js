@@ -58,8 +58,8 @@
       result.power=t.power;
     }
     if(t.kind==='zero'||t.speed!=null)result.speed=int(t.speed,0,10000000);
-    if(t.kind==='zero'||t.time!=null)result.time=int(t.time,0,99999999);
-    if(t.meters!=null)result.meters=int(t.meters,0,9999999);
+    if(t.kind==='zero'||t.time!=null)result.time=int(t.time,0,99999999999);
+    if(t.meters!=null)result.meters=int(t.meters,0,999999999999);
     return {...result,...destination(t)};
   }
   function destination(t) {
@@ -72,6 +72,14 @@
     const args=new URLSearchParams(query),out=new URLSearchParams();
     const only=keys=>check([...args.keys()].every(k=>keys.includes(k)&&args.getAll(k).length===1));
     let key=base?base.slice(0,-1):id,art;
+    const stock=branch=>{
+      if(!args.has('train'))return;
+      const pick=args.get('train');
+      const fleet=['emu800','chukuang','e1000','emu3000','puyuma','taroko'];
+      if(!branch)fleet.push('emu500','emu900');
+      check(fleet.includes(pick));
+      out.set('train',pick);
+    };
     if(key==='metro/drive'){
       only(['line','start','end']);
       const line=args.get('line'),start=args.get('start'),end=args.get('end');
@@ -84,10 +92,11 @@
       check(routes.has(key));
       art=scene(key);
       if(args.has('trip')){
-        only(['trip']);
+        only(['trip','train']);
         const trip=ISLAND_DATA.find(x=>x.base===key&&x.id===args.get('trip'));
         check(trip&&(!id||id===key||id==='trip-'+trip.id));
         out.set('trip',trip.id);
+        if(args.has('train')){ check(['coast','south','chishang'].includes(trip.id)); stock(true); }
         art=scene('taiwan/'+trip.id);
       }else{
         check(!id||id===key);
@@ -97,7 +106,14 @@
           check(train==='t700'||train==='n700st');
           out.set('train',train);
           if(train==='n700st')art=scene(train);
-        }else if((key==='hualien'||key==='yamanote')&&args.has('extended')){
+        }else if(key==='hualien'){
+          only(['extended','train']);
+          if(args.has('extended')){
+            check(args.get('extended')==='1');
+            out.set('extended','1');
+          }
+          stock(false);
+        }else if(key==='yamanote'&&args.has('extended')){
           only(['extended']);
           check(args.get('extended')==='1');
           out.set('extended','1');
@@ -105,7 +121,10 @@
       }
     }
     if(t.kind==='run'&&t.score>=0)out.set('vs',String(t.score)+t.grade);
-    if(t.kind==='zero')out.set('zero','1');
+    if(t.kind==='zero'){
+      out.set('zero','1');
+      if(t.endless===true)out.set('endless','1');
+    }
     return {art,href:prefix+key+'/'+(out.size?'?'+out:'')};
   }
   function time(cs){

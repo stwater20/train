@@ -205,3 +205,65 @@ footer a{flex:none}
 @media(max-width:740px){
   #trackState:not(:empty){flex:1;min-width:0;line-height:1.25}
 }
+
+.radio-voice{margin-left:auto;display:flex;gap:6px;align-items:center;white-space:nowrap}
+#radioVoice{font:inherit;width:clamp(120px,14vw,196px);color:#edf8ff;background:#102333;border:1px solid var(--line);border-radius:6px;padding:5px}
+#stationNotice{font:inherit;flex:0 1 auto;color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+.site-credit{white-space:nowrap}
+/* Keep the map stationary while the footer message changes. */
+footer{min-height:1.45em}
+.choices button{white-space:nowrap;padding:8px clamp(9px,1.15vw,15px);position:relative}
+.choices button[data-medal="1"]:after{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);position:absolute;top:4px;right:5px}
+#setup #play{padding-inline:clamp(12px,2vw,36px);white-space:nowrap}
+#record{font-variant-numeric:tabular-nums}
+#service{letter-spacing:.02em}
+#modal .actions button{padding:8px 12px;min-height:40px}
+@media(max-width:1050px){
+  #setup{flex-wrap:wrap;gap:5px 10px}
+  #record{width:100%;order:3;text-align:center}
+  .choices{flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,1fr)}
+  .choices button{font-size:13px;padding:5px 1px}
+}
+@media(max-width:740px){
+  footer{min-height:2.9em}
+  .tracks #track,.tracks:has(#trackState:not(:empty)) #track{max-width:43vw}
+  #radioVoice{width:24vw}
+  #trackState:not(:empty){order:3;flex:1 1 100%;justify-content:center}
+  .choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+  #setup .choices button{min-height:34px;padding:2px;font-size:12px}
+  #setup #play{font-size:14px;min-height:68px}
+  #record{font-size:12px;padding-top:0}
+  #service{font-size:10px}
+}
+@media(max-width:375px){
+  #setup #play{padding-inline:8px}
+  #setup .choices button{font-size:11px}
+  .tracks{gap:3px}
+  .tracks #track,.tracks:has(#trackState:not(:empty)) #track{max-width:39vw}
+  .radio-voice{gap:3px}
+}
+@media(max-width:740px) and (orientation:portrait) and (max-height:600px){
+  #video:not([hidden])+.board{min-height:200px}
+  .tracks{margin-bottom:3px}
+}
+@media(orientation:landscape) and (max-height:570px){
+  #setup{gap:2px 6px}
+  #trackState:not(:empty){order:0;flex:1 1 0;min-width:0;font-size:11px;line-height:1.15}
+  .tracks #track,.tracks:has(#trackState:not(:empty)) #track{max-width:32vw}
+  .radio-voice{margin-left:auto}
+  .choices{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #setup .choices button{min-height:33px;padding:3px 0;font-size:11px}
+  #setup #play{min-height:36px;padding:4px 9px}
+  #record{font-size:11px;line-height:1.1}
+  #radioVoice{padding:1px}
+  /* The record row is hidden in landscape. Keep the active challenge visible. */
+  main:has(#setup:not([hidden])) #routeGuide #until{display:none}
+  main:has(#setup:not([hidden])) #routeGuide:after{content:attr(data-goal);margin-left:auto;color:var(--gold)}
+}
+@container (width < 650px){
+  .stop{flex-direction:column;gap:2px;font-size:11px}
+  .stop b{font-size:16px;padding:3px 7px}
+}
+@container (height < 245px){
+  .stop span{display:none}
+}

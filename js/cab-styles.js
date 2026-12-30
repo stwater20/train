@@ -2,9 +2,100 @@
    Cab photos linked in vehicle-sources.js guide the family layouts. Panel
    sizes and control travel are adapted for the common camera and touch HUD. */
 'use strict';
+// Powder coating reflects broad bands of sky across the worktop. Keep these
+// separate from the illuminated displays, including on the two Japanese desks
+// which set their own ambient exposure. No additional geometry or light pass.
+function lightCabDesk(T,ui,hasAmbience=false){
+  const incoming=new T.Vector3(),warm=new T.Vector3(),inv=new T.Quaternion();
+  const uniforms={cabRay:{value:incoming},cabTint:{value:warm},cabPower:{value:new T.Vector3()}};
+  const setup=shader=>{
+    Object.assign(shader.uniforms,uniforms);
+    shader.vertexShader=`
+      varying vec3 deskP,deskN;
+    `+shader.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      deskP=mvPosition.xyz;
+      deskN=normalMatrix*normal;
+    `);
+    shader.fragmentShader=`
+      varying vec3 deskP,deskN;
+      uniform vec3 cabTint,cabPower,cabRay;
+    `+shader.fragmentShader.replace('#include <output_fragment>',`
+      vec3 n=normalize(deskN);
+      vec3 eye=normalize(-deskP);
+      float day=cabPower.x;
+      float sun=cabPower.y;
+      float side=deskP.x*(cabRay.x<0.?-1.:1.);
+      // Soft silhouette of the pillar, moving with the angle to the sun.
+      float mask=side+.37*(deskP.z+1.2)+.29*deskP.y-.55*abs(cabRay.x);
+      float beam=sun*smoothstep(-.40,-.12,mask)*(1.-smoothstep(.37,.5,mask));
+      float across=1.-smoothstep(.22,1.41,abs(side));
+      #ifdef DESK_SCREEN
+        float rim=1.-smoothstep(.0,.064,min(min(vUv.x,1.-vUv.x),min(vUv.y,1.-vUv.y)));
+        outgoingLight*=1.-rim*.22;
+        // The glass edge catches a faint glint. Preserve dial legibility.
+        float edge=1.-smoothstep(.0,.32,abs(vUv.x-.21-.38*vUv.y));
+        outgoingLight+=vec3(.006,.011,.016)*edge*day+beam*cabTint*.009;
+      #else
+        float top=clamp(n.y,0.,1.);
+        float up=clamp(n.y*.53+n.z*.32+.50,0.,1.);
+        float reflection=clamp(dot(n,normalize(eye+vec3(.32,.65,.19))),0.,1.);
+        float gloss=pow(reflection,20.);
+        float occlusion=.77+.23*across;
+        // A long recess below the instrument binnacle and a rolled leading edge.
+        float seam=1.-smoothstep(.035,.155,abs(deskP.z+1.22));
+        float edge=1.-smoothstep(.0,.036,abs(deskP.z+.879));
+        occlusion*=1.-top*(.5*seam+.14*edge);
+        float charge=dot(outgoingLight,vec3(.23,.68,.09));
+        vec3 room=mix(vec3(.23,.26,.34),vec3(.96,1.,1.04),day);
+        #ifdef DESK_AMBIENT
+          room=mix(vec3(1.),room,.32);
+        #endif
+        outgoingLight*=occlusion*((.42+.66*up)*room+cabTint*beam*(.45+.82*top));
+        outgoingLight+=cabTint*(.009+day*.054)*gloss;
+        outgoingLight+=vec3(.055,.094,.122)*(.2+.8*day)*top*(.56+.43*across);
+        outgoingLight+=vec3(.03,.065,.073)*(1.-day)*across*top*(1.-smoothstep(.0,.19,abs(deskP.z+1.08)));
+        // A fine, static stipple on the low-gloss enamel.
+        vec2 grain=floor(deskP.xz*510.+deskP.y*223.);
+        float noise=fract(52.982*fract(dot(grain,vec2(.06711,.00584))))-.5;
+        outgoingLight*=1.+.069*noise*smoothstep(.026,.125,charge);
+      #endif
+      #include <output_fragment>
+    `);
+  };
+  const seen=new Set();
+  ui.group.traverse(m=>{
+    const mat=m.material;
+    if(!mat?.isMeshBasicMaterial||!m.geometry.attributes.normal||seen.has(mat))return;
+    seen.add(mat);
+    const image=mat.map?.image;
+    if(image?.height===224||image?.height===384&&image.width<=640)mat.defines={...mat.defines,DESK_SCREEN:1};
+    else if(hasAmbience)mat.defines={...mat.defines,DESK_AMBIENT:1};
+    mat.onBeforeCompile=setup;
+  });
+  const update=ui.update;
+  ui.update=(...args)=>{
+    update(...args);
+    if(!R3)return;
+    incoming.copy(R3.SUNDIR).applyQuaternion(inv.copy(R3.cam.quaternion).invert());
+    const sun=R3.sun;
+    const covered=railAtmosphere.inside(S.pos);
+    const shade=R3.atmosphere?.shade??+covered;
+    const night=ENV.key==='night'?1:ENV.key==='dusk'?.49:ENV.night?1-dawnK():0;
+    const day=(1-shade)*(1-night);
+    const last=STATIONS[S.next-1],next=STATIONS[S.next];
+    const distance=Math.min(Math.abs(S.pos-(last?.pos??-Infinity)),Math.abs(S.pos-(next?.pos??Infinity)));
+    const awning=.26+.74*smooth(25,105,distance);
+    const spill=covered?0:clamp((sun.intensity-.22)*.93,0,1)*awning;
+    warm.set(sun.color.r,sun.color.g,sun.color.b);
+    uniforms.cabPower.value.set(day,spill,0);
+  };
+  return ui;
+}
+
 function buildCabDesk({T,tex,cam,FONT}){
-  if(ROUTE.key==='enoden'&&window.buildEnodenDesk)return window.buildEnodenDesk({T,tex,cam,FONT});
-  if((KY||KK)&&window.buildKantoDesk)return window.buildKantoDesk({T,tex,cam});
+  if(ROUTE.key==='enoden'&&window.buildEnodenDesk)return lightCabDesk(T,window.buildEnodenDesk({T,tex,cam,FONT}),true);
+  if((KY||KK)&&window.buildKantoDesk)return lightCabDesk(T,window.buildKantoDesk({T,tex,cam}),true);
   const group=new T.Group();cam.add(group);
   const mesh=(parent,geo,mat,x,y,z,rx=0)=>{
     const m=new T.Mesh(geo,mat);
@@ -337,5 +428,5 @@ function buildCabDesk({T,tex,cam,FONT}){
     }
     ui.speed=speed;ui.bc=bc;
   };
-  return ui;
+  return lightCabDesk(T,ui);
 }

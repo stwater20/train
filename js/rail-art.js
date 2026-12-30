@@ -254,6 +254,34 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
   }
   function cedars(list,trunks){
     // The trunk and its foliage must enter the visible window together.
+    // The lower branches of mature cedars die back. Around a clearing leave
+    // just the lifted crowns, with younger saplings filling sheltered spots.
+    const roots=[],saplings=[],snags=[];
+    for(let i=0;i<list.length;i++){
+      const crown=list[i],stem=trunks[i],n=i*23,thick=.96+.85*rnd(n+32);
+      const lift=(rnd(n+19)-.45)*crown.sy*.29;
+      crown.h+=lift;crown.sy-=lift;
+      stem.sx*=thick;stem.sz*=thick;
+      crown.sx*=.85+.35*rnd(n+72);crown.sz*=.82+.43*rnd(n+27);
+      if(Math.abs(stem.lat)>29)continue;
+      const {s,lat}=stem;
+      if(lat<-6&&rnd(n+13)>.31){
+        const sc=.86+1.37*rnd(n+15);
+        saplings.push({s:s+2.32,lat:lat-2.1,h:-.19,sx:sc,sz:sc,sy:sc*3.8,ry:n,terr:true,
+          c:rnd(n+43)>.55?0x9bc9a8:0xd4e69f});
+      }
+      for(let j=0;j<4;j++){
+        const f=n+j,a=j*Math.PI*.5+rnd(f)*.64;
+        const radius=stem.sx,reach=Math.min(1.41,radius*(2.5+2*rnd(f+51)));
+        const base=terrainH(s,lat);
+        const dz=Math.sin(a)*reach,dx=Math.cos(a)*reach;
+        const top=base+.86,bottom=terrainH(s+dz,lat+dx)-.25;
+        roots.push({s:s+dz*.5,lat:lat+dx*.5,h:(top+bottom)/2,
+          sx:radius*.8,sy:Math.hypot(reach,top-bottom),sz:radius*.91,az:Math.atan2(reach,top-bottom),ry:a});
+        if(j<2&&stem.sy>5)snags.push({s:s+Math.sin(a)*radius,lat:lat+Math.cos(a)*radius,
+          h:base+crown.h*(.51+.34*rnd(f+7)),sx:.059,sy:.56+rnd(f+4)*.76,sz:.07,az:.94,ry:a});
+      }
+    }
     const bark=tex(192,384,(x,w,h)=>{
       x.fillStyle='#674d38';x.fillRect(0,0,w,h);
       for(let i=0;i<920;i++){
@@ -271,15 +299,15 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
       x.beginPath();x.moveTo(192,16);x.lineTo(192,767);x.stroke();
       x.lineCap='round';
       // Rows of drooping branches. Tips catch the light, the inner crown stays blue.
-      const shades=['#1c3833','#28493c','#385e44','#4c7346','#628451','#88a854','#c4c177'];
-      for(let j=0;j<152;j++){
-        const t=1-j/152,side=j%2?1:-1,b=8+t*652;
-        const reach=side*(10+160*Math.pow(t,.67))*(.46+.54*rnd(j+88));
-        const dy=9+Math.abs(reach)*(.16+rnd(j+946)*.29);
-        for(let n=0;n<82;n++){
-          const u=n/82,z=j*82+n,dx=side*(4+19*rnd(z+158));
-          const w=192+reach*u,h=b+dy*u+Math.sin(u*Math.PI)*t*28;
-          const light=Math.floor(clamp(2.5*u+2*(1-t)+rnd(z+15)*2.4-.7,0,6));
+      const shades=['#122e2d','#224438','#336449','#558050','#6b9856','#a5b967','#ede19a'];
+      for(let j=0;j<89;j++){
+        const t=1-j/89,side=j%2?1:-1,b=9+t*648+rnd(j+733)*12;
+        const reach=side*(9+168*Math.pow(t,.8))*(.34+.66*rnd(j+88));
+        const dy=8+Math.abs(reach)*(.06+rnd(j+946)*.31);
+        for(let n=0;n<76;n++){
+          const u=n/76,z=j*76+n,dx=side*(5+16*rnd(z+158));
+          const w=192+reach*u,h=b+dy*u+Math.sin(u*Math.PI)*t*35;
+          const light=Math.floor(clamp(3.2*u+1.42*(1-t)+rnd(z+15)*2.2-.84,0,6));
           x.strokeStyle=shades[light];x.lineWidth=2+4*rnd(z);
           x.beginPath();x.moveTo(w,h);x.lineTo(w+dx,h+(rnd(z+9)*32-7)*(1.35-u));x.stroke();
           x.strokeStyle=shades[Math.min(6,light+1)];x.lineWidth=1.5;
@@ -289,10 +317,13 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
     });
     const g=M.canopy.clone(),p=g.attributes.position;
     for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)/2.31+.5);
-    const m=new T.MeshLambertMaterial({map:needles,alphaTest:.31,emissive:0x101912});
-    batch(g,m,list,690,true);
+    const m=new T.MeshLambertMaterial({map:needles,alphaTest:.47,emissiveMap:needles,emissive:0x546a71});
+    // Keeping saplings in the same batches means no extra draw passes.
+    batch(g,m,list.concat(saplings),690,true);
     const stem=new T.CylinderGeometry(.72,1.25,1,7).translate(0,.5,0);
-    batch(stem,new T.MeshLambertMaterial({map:bark}),trunks,690,true);
+    const timber=new T.MeshLambertMaterial({map:bark,emissiveMap:bark,emissive:0x4f4540});
+    batch(stem,timber,trunks,690,true);
+    batch(new T.CylinderGeometry(.29,1.24,1,5),timber,roots.concat(snags),86);
   }
   function pines(list){
     for(const o of list){
@@ -572,7 +603,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
       }
     }
     // Tokyo uses the side lightbox for travel art and the canopy for the station name.
-    if(!stops){
+    if(!stops&&!AL){
       const group=new T.Group(),w=island?4.4:3.6,h=w/2.4;
       function part(geo,mat,px,py,pz){
         const o=new T.Mesh(geo,mat);o.position.set(px,py,pz);group.add(o);
@@ -709,7 +740,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
     }
   }
   function forestLine(){
-    const ferns=[],rocks=[];
+    const ferns=[],rocks=[],floor=[];
     const retaining=BLOCK?null:new T.MeshLambertMaterial({map:tex(256,768,(c,w,h)=>{
       c.fillStyle='#303a2e';c.fillRect(0,0,w,h);
       for(let i=0;i<6;i++)for(let j=-1;j<12;j++){
@@ -740,6 +771,15 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
           sx:.74+rnd(s),sy:.36+rnd(s+13),sz:.45+1.5*rnd(s+9),c:[0x48503b,0x665f44,0x575d51][Math.floor(rnd(s+24)*3)]});
         for(const d of [-1,1]){
           if(d>0&&inLoop(s,30))continue;
+          const p=s*7+d*19;
+          // Low bracken and moss occupy the gap between the crowns and the
+          // bank. Offsets leave the narrow-gauge line and track signs clear.
+          for(let j=0;j<(d<0?5:2);j++){
+            const n=p+j*76,h=.68+.72*rnd(n+27);
+            const lat=d*(j<2?3.34+rnd(n)*2:7.2+j*1.76+6*rnd(n));
+            floor.push({s:s+3*rnd(n+15),lat,h:h*.47,sx:h*1.51,sy:h*.68,sz:h*1.54,terr:true,
+              ry:6*rnd(n+3),c:[0x255033,0x386236,0x6e8337,0x759345][Math.floor(rnd(n+8)*4)]});
+          }
           for(let j=0;j<4;j++){
             const n=s*13+d*5+j,lat=d*(j<2?2.25+.7*rnd(n+1):4+rnd(n+7)*6);
             const h=(j<2?.28:.66)+rnd(n+145)*(j<2?.53:1.01);
@@ -780,7 +820,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
     });
     const blades=M.canopy.clone(),p=blades.attributes.position;
     for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)/2.31+.5);
-    batch(blades,new T.MeshLambertMaterial({map:fronds,alphaTest:.37}),ferns,230);
+    batch(M.canopy,M.leaves,floor,205);
+    batch(blades,new T.MeshLambertMaterial({map:fronds,alphaTest:.37,emissiveMap:fronds,emissive:0x414f50}),ferns,230);
     batch(new T.IcosahedronGeometry(1,0),plain,rocks,280);
   }
   function riverside(){

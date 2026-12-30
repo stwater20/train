@@ -60,6 +60,8 @@ def main():
     pages['/dispatch/']='zh'
     pages['/about/']='zh'
     pages['/lofi/']='zh'
+    pages['/zero/']='zh'
+    pages['/bento/']='zh'
     pages['/track/']='zh'
     pages['/status/']='zh'
     pages['/delays/']='zh'
@@ -85,7 +87,7 @@ def main():
     pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'),'zh'))
     pages.update(dict.fromkeys(japan.paths(), "zh"))
     pages["/japan/guide/"]="zh"
-    localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/about/','/track/','/dispatch/','/thanks/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'))]
+    localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/zero/','/bento/','/about/','/track/','/dispatch/','/thanks/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'))]
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
         pages.update({f'/{lang}'+path:lang for path in localized})

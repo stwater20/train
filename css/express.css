@@ -259,3 +259,19 @@ body.playing.zero-run #bDoor:not(.ready):active{background:var(--z-paper)}
  .zero-alarm span{display:none}
  .zero-alarm .zero-reclaim{padding-inline:8px;font-size:14px}
 }
+
+/* Extra service options, kept reachable in compact landscape windows. */
+.zero-loop,.zero-loop label,.zero-stamps a{display:flex;align-items:center;gap:8px}
+.zero-loop,.zero-stamps a{justify-content:space-between;flex-wrap:wrap}
+.zero-loop{margin-top:9px;border-block:1px dashed #92aca9;font-size:14px;color:#104d54}
+.zero-loop label{font-weight:800;cursor:pointer;min-height:44px}
+.zero-loop input{accent-color:#0a6563;width:19px;height:19px;margin:0}
+.zero-loop a{font-size:13px;color:#145663;padding:9px 0;text-underline-offset:3px}
+.zero-stamps{margin-block:12px;display:flex;flex-wrap:wrap;gap:6px}
+.zero-stamps a,#zeroFinish{width:100%;border-radius:6px;background:#10485c;color:#fff8e2;padding:12px;font-weight:700;cursor:pointer;text-decoration:none;border:none;box-sizing:border-box}
+.zero-stamps a span{font-size:12px;border-bottom:1px solid}
+.zero-stamps>span{color:#185366;font-weight:700;border:1px solid;border-radius:30px;padding:5px 10px;font-size:13px}
+#zeroFinish{margin-top:14px;background:#0d655d;font-size:15px}
+body.zero-run #tripStrip #zeroStatus{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.zero-run #tripStrip>b{white-space:nowrap}
+@media(max-height:650px){#zeroPass .zero-buttons{position:sticky;bottom:-1px;padding:9px 0;background:#faf4e6;z-index:2}}

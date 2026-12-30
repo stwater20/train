@@ -13,7 +13,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
   const trim=st?0xb4c1cf:THSR?0x948e85:0x829098;
   const glassW=st?.51:THSR?.70:tra?.81:taroko?.65:puyuma?.74:chu?1.36:1.54, glassH=st?.525:THSR?.59:tra?.63:tilt?.68:.79;
   const sill=1.186-glassH/2, nWin=paired?rows/2:rows;
-  const places=[],arms=[],handles=[],frames=[];
+  const places=[],arms=[],handles=[],frames=[],panes=[];
   const outer=span-.285;
   const rowZ=i=>(i-(rows-1)/2)*pitch;
   const seatZ=(classic?5:paired?4:4.5)*pitch;
@@ -80,6 +80,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     for(let i=0;i<nWin;i++){
       const z=(i-(nWin-1)/2)*length/nWin;
       frames.push([s,z,side<0]);
+      if(side===1)panes.push([z,glassW,sill,sill+glassH]);
       const top=sill+glassH;
       box(0xb8b0a7,s-side*.012,top+.006,z,.037,.046,glassW-.115);
       pad(0xe1dcd7,s-side*.06,top-.008,z,.032,.03,.144);
@@ -296,5 +297,5 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
   const seated={x:outer,y:THSR?1.206:1.19,z:rowZ(selectedRow)+(express?.06:.025),
     yaw:st?1.05:THSR?.93:tra?.84:classic?.76:tilt?.94:kq?.85:.77,tilt:-.06};
   if(express)seated.glassZ=-seatZ;
-  return {seated,doorPaint,benchZ:express?seated.z:undefined,seatZ:seatZ+(classic?.128:THSR?-.085:-.158),aisleX,eyeX:span-Math.min(.55,glassW*.78),eyeY:1.184,doorZ:8.94,doorEyeX:.31,doorAngle:Math.PI/2};
+  return {panes,seated,doorPaint,benchZ:express?seated.z:undefined,seatZ:seatZ+(classic?.128:THSR?-.085:-.158),aisleX,eyeX:span-Math.min(.55,glassW*.78),eyeY:1.184,doorZ:8.94,doorEyeX:.31,doorAngle:Math.PI/2};
 }

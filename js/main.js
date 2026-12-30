@@ -120,7 +120,7 @@ function boot(data){
   document.getElementById('ldFail')?.setAttribute('hidden','');
   document.getElementById('loading').hidden=true;
   if(OG_MODE || S.phase!=='title') prepareCab();
-  else if(new URLSearchParams(location.search).get('zero')==='1' && $('ovExpress')) zeroTrain.open();
+  else if(new URLSearchParams(location.search).get('zero')==='1' && $('ovExpress')) zeroTrain.open(new URLSearchParams(location.search).get('endless')==='1');
   else if(autoTut && ROUTE.key==='hualien') startTutorial();
   requestAnimationFrame(t=>{ last=t; frame(t); });
 }
@@ -187,7 +187,7 @@ async function prepareCab(){
     ]) : null;
     const [[,,buildArt],fleet,,way,,kanto,,stops]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
-      THSR||BULLET?inTime(import('./n700st.js?v=2026122923')):null,
+      THSR||BULLET?inTime(import('./n700st.js?v=2026123006')):null,
       inTime(loadCoaches()),
       JP?inTime(import('./enoden-way.js?v=2026122916')):null,
       JP?inTime(import('./enoden-desk.js?v=2026122913')).then(m=>{window.buildEnodenDesk=m.buildEnodenDesk;window.drawEnodenFrame=m.drawEnodenFrame;})

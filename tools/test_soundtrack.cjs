@@ -29,7 +29,7 @@ const base=process.argv[2]||'http://127.0.0.1:8119';
       onYouTubeIframeAPIReady();`}));
     await p.goto(base+'/dispatch/',{waitUntil:'commit'});
     await p.waitForSelector('#loading');
-    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('#loading'),'::before').animationName),'orbit');
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('#loading .shuttle')).animationName),'shuttle');
     release();
     await p.click('#play');
     await p.waitForFunction(()=>window.mock);

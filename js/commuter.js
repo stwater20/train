@@ -83,7 +83,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     const g=new T.ShapeGeometry(outer,5);frames.set(id,g);return g;
   }
   function glass(side,z,w){
-    if(japan&&side===1)panes.push([z,w-.102,sill+.052,top-.052]);
+    if(side===1)panes.push([z,w-.102,sill+.052,top-.052]);
     const h=top-sill,y=(top+sill)/2,rad=light?.125:.091;
     for(const [x,c,t] of [[1.326,rim,.028],[1.337,rubber,.052]]){
       shape(frame(w,h,rad,t),c,side*x,y,z,1,1,1,0,-side*Math.PI/2);
@@ -121,10 +121,8 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       b.shape(frame(gap+.01,1.05,.068,.042),rubber,-side*.041,1.305,0,1,1,1,0,yaw);
       b.box(rubber,-side*.023,1.014,-leaf*(leafWidth/2-.009),.055,2.028,.021);
       if(!japan)b.box(trim,-side*.041,.679,0,.006,.041,leafWidth-.04);
-      else{
-        b.box(steel,-side*.042,.064,0,.006,.11,leafWidth-.022);
-        if(side===1)panes.push([z+(singleLeaf?0:leaf*leafWidth/2),gap-.084,.83,1.78]);
-      }
+      else b.box(steel,-side*.042,.064,0,.006,.11,leafWidth-.022);
+      if(side===1)panes.push([z+(singleLeaf?0:leaf*leafWidth/2),gap-.084,.83,1.78]);
       b.box(0xf6c433,-side*.044,1.919,-leaf*(leafWidth/2-.164),.008,.058,.233);
       if(jr||light)b.box(0xf2b22a,-side*.042,1.007,-leaf*(leafWidth/2-.03),.01,1.96,.019);
       b.finish();
