@@ -332,7 +332,8 @@ body:not(.fp) #reactions{clear:both;padding-top:10px}
 #receipt{margin:8px 0 15px;padding:14px;border-radius:14px;background:var(--well)}
 #total{font-size:22px;color:var(--accent)}
 #totals,#checks{font-size:13px}
-#checks{margin:8px 0;color:var(--muted)}
+#checks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px;color:var(--muted)}
+#checks span{padding:3px 6px;white-space:nowrap;border-radius:7px;background:var(--hover)}
 #awards .row{padding-top:8px;margin-top:8px;border-top:1px dashed var(--stroke)}
 #mission{position:absolute;inset:0;pointer-events:none;user-select:none}
 #mission button{pointer-events:auto;touch-action:manipulation;font-size:14px;font-weight:650;gap:7px}
@@ -530,9 +531,10 @@ body.pocket{
 .pocket #ticket :is(svg,b){color:var(--gold)}
 .pocket #ticket #points{color:inherit;font-size:13px;border-color:#ffffff38;padding-left:7px}
 .pocket #guide{left:var(--left);top:calc(var(--top) + 51px);padding:6px 9px;gap:8px;max-width:calc(100% - var(--left) - var(--right) - 68px)}
+.pocket #emergency:disabled:not([hidden])~#guide{max-width:calc(100% - var(--left) - var(--right) - 93px)}
 .pocket #formation b{color:#dbe7f1;background:#ffffff1f;font-size:12px;min-width:21px}
 .pocket #formation b.here{color:var(--night);background:var(--gold)}
-.pocket #guide #objective{font-size:13px;line-height:1.38}
+.pocket #guide #objective{font-size:13px;line-height:1.38;text-wrap:balance}
 .pocket #guide #objective.urgent{color:#ffae9b}
 .pocket #map #emergency{right:var(--right);top:calc(var(--top) + 51px);color:#fff;background:#992e26e8;padding:0 8px;gap:3px;min-height:40px;font-size:13px}
 .pocket #map #emergency:disabled{background:#382c30cb;color:#ffd8d4}
@@ -558,7 +560,7 @@ body.pocket{
 .pocket #keys{display:none}
 .pocket #map #notice,.pocket #map #down{top:auto;bottom:calc(var(--foot) + 132px);left:50%;right:auto;width:max-content;max-width:91%;font-size:13px;padding:7px 12px}
 .pocket #map #rally{top:calc(var(--top) + 100px);left:var(--left);min-height:40px;font-size:13px}
-.pocket #map #toolbox{right:var(--right);max-height:calc(100% - var(--top) - var(--bottom));border-radius:18px}
+.pocket #map #toolbox{right:var(--right);max-height:calc(100% - var(--top) - var(--bottom));border-radius:18px;background:var(--panel)}
 .pocket #toolbox .actions button{min-height:43px}
 .pocket #lookHint{display:none}
 .pocket .zoom{bottom:calc(var(--foot) + 5px);right:var(--right)}
@@ -596,7 +598,7 @@ body.pocket{
 @media(min-width:560px) and (max-height:540px){
   body.pocket{--sheet:calc(100dvh - var(--bar) - env(safe-area-inset-top));--dock:56px;--foot:var(--bottom)}
   .pocket.sheet header,.pocket.sheet #panel{left:auto;width:min(420px,90vw)}
-  .pocket #dock{left:50%;right:auto;transform:translateX(-50%);width:min(350px,100% - 460px);padding:5px}
+  .pocket #dock{left:50%;right:auto;transform:translateX(-50%);width:min(350px,100% - 430px - var(--left) - var(--right));padding:5px}
   .pocket #routeToggle{gap:5px;padding-left:5px}
   .pocket #dockTrip{font-size:14px}
   .pocket #dockInfo{font-size:11px}

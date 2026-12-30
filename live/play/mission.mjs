@@ -64,7 +64,16 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,t
     if(s){
       label('total',s.score+' 分');
       label('totals','送達 '+s.delivered+' / '+s.orders.length+'　急煞 '+s.brakes+'　跌倒 '+s.falls);
-      label('checks',s.orders.map(o=>(o.done?'✓ ':'○ ')+carNumber(o.z)+' 車 '+seatNumber(o.id)).join('　'));
+      const checks=$('checks');
+      const rows=s.orders.map(o=>(o.done?'✓ ':'○ ')+carNumber(o.z)+' 車 '+seatNumber(o.id));
+      if(checks.dataset.orders!==rows.join()){
+        checks.dataset.orders=rows.join();
+        checks.replaceChildren(...rows.map(text=>{
+          const tag=document.createElement('span');
+          tag.textContent=text;
+          return tag;
+        }));
+      }
       const awards=$('awards');
       awards.replaceChildren();
       for(const a of s.awards){
@@ -156,7 +165,7 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,t
     const forward=goal=>(p.z-goal.z)*Math.cos(p.yaw)+(p.x-goal.x)*Math.sin(p.yaw);
     const heading=goal=>{
       const ahead=forward(goal);
-      return (ahead<-.25?'身後 ':ahead>.25?'前方 ':'旁邊 ')+dist(goal).toFixed(1)+' m';
+      return (ahead<-.25?'身後':ahead>.25?'前方':'旁邊')+'\u00a0'+dist(goal).toFixed(1)+'\u202fm';
     };
     label('quota',(!trip?'試玩 · ':'')+s.delivered+' / '+s.orders.length);
     label('points',s.score+' 分');
@@ -202,7 +211,7 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,t
       hint='拿著'+names[held.kind];
       set('放下','drop');
     }else{
-      const pick=goal&&dist(goal)<=2?goal:nearby||goal;
+      const pick=goal&&(s.smoke||dist(goal)<=2)?goal:nearby||goal;
       hint=s.smoke?(extinguisher?carNumber(extinguisher.z)+' 車滅火器　'+heading(extinguisher):carNumber(s.smoke.z)+' 車冒煙　'+heading(s.smoke)):
         meal?(here===carNumber(meal.z)?'':carNumber(meal.z)+' 車')+'便當　'+heading(meal):'隊友正在送餐';
       if(pick&&dist(pick)>2)face(names[pick.kind],pick);

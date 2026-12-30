@@ -223,9 +223,19 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
     clearTimeout(timeout);lost=false;
     if(!broken){notice('3D 畫面已恢復');wake();}
   });
-  new ResizeObserver(wake).observe(canvas);
+  const resize=new ResizeObserver(wake);
+  resize.observe(canvas);
   document.addEventListener('visibilitychange',wake);
   return {
+    dispose(){
+      broken=true;
+      clearTimeout(timeout);
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      document.removeEventListener('visibilitychange',wake);
+      model?.dispose();
+      renderer.dispose();
+    },
     set(train,seat,open,trains=[]){
       if(train?.id!==t?.id||seat!==mode)reset();
       t=train;mode=seat;visible=open;

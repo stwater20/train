@@ -129,12 +129,13 @@ async function start(){
     text('dockInfo',mine?(mine.arrived?'已抵達':Math.round(t.speed)+' km/h · 剩 '+km(t.path.length-t.pos))+' · '+(1+t.riders.length)+' 人':
       label(plan)+' · 選站'+(ready?' · '+$('online').textContent:' · 連線中'));
     $('quickPlay').disabled=!mine&&!ready&&!broken;
-    text('quickPlay',mine?(t.arrived?'下車':pilot(t)?'行車控制':'同車玩家'):!ready?'選擇班次':available?available+' 班可上車':'發車接單');
+    text('quickPlay',broken?'重試 3D':mine?(t.arrived?'下車':pilot(t)?'行車控制':'同車玩家'):!ready?'選擇班次':available?available+' 班可上車':'發車接單');
     $('routeToggle').title=mine?'列車資訊與下車':'選擇路線與玩家列車';
     $('sitHere').hidden=!pocket.matches||seat!=='walk'||$('eye').hidden;
   }
   $('routeToggle').onclick=()=>sheet(true);
   $('quickPlay').onclick=()=>{
+    if(broken)return $('retryView').click();
     if(mine?.arrived)return $('leave').click();
     if(mine||!ready||trains.some(v=>!v.arrived))return sheet(true);
     $('drive').click();
@@ -266,7 +267,30 @@ async function start(){
     $('retryView').hidden=false;
     notice('3D 車廂暫時無法顯示，仍可使用地圖。');
   }
-  $('retryView').onclick=()=>location.reload();
+  async function loadEye(retry=false){
+    const button=$('retryView');
+    button.disabled=true;
+    try{
+      const {createView}=await import('./first-person.mjs?v=2026123101');
+      if(retry){
+        // Keep the socket, trip, and inputs alive even after a GPU reset.
+        eye?.dispose();
+        eye=null;
+        const canvas=$('eye');
+        canvas.replaceWith(canvas.cloneNode(false));
+      }
+      eye=createView($('eye'),net,asset,viewFailed,interact,controls.rotate,notice);
+      broken=false;
+      button.hidden=true;
+      if(retry){
+        sheet(false);
+        showView(motion.self.mode);
+        notice('已重新開啟 3D 視角');
+      }else if(!$('eye').hidden)showView(seat);
+    }catch(error){viewFailed(error);}
+    finally{button.disabled=false;}
+  }
+  $('retryView').onclick=()=>{sheet(false);loadEye(true);};
   for(const b of views)b.onclick=()=>{
     const v=b.dataset.view;
     if(v==='map')showView('map');
@@ -594,10 +618,7 @@ async function start(){
     }
   }
   select('tra');fleet();showView('walk');
-  import('./first-person.mjs?v=2026123101').then(({createView})=>{
-    eye=createView($('eye'),net,asset,viewFailed,interact,controls.rotate,notice);
-    if(!$('eye').hidden)showView(seat);
-  }).catch(viewFailed);
+  loadEye();
   if(preview){
     send=preview.connect(receive,{
       plan:()=>({sys:plan.sys,from:plan.from,to:plan.to,mission:'bento',risk:job.risk}),

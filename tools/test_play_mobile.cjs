@@ -17,7 +17,10 @@ async function test(engine){
     const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,
       isMobile:true,hasTouch:true,locale:'zh-TW',colorScheme:'dark'});
     p.on('pageerror',e=>errors.push(e.message));
-    p.on('console',m=>{if(/Train view unavailable|Shader Error|GL_INVALID/.test(m.text()))errors.push(m.text());});
+    p.on('console',m=>{
+      const text=m.text();
+      if(/Train view unavailable|Shader Error|GL_INVALID/.test(text)&&!text.includes('WebGL restore timeout'))errors.push(text);
+    });
     p.setDefaultTimeout(20000);
     await p.goto(origin+'/live/play/');
     await p.waitForFunction(()=>document.querySelector('#eye').width>300&&!document.querySelector('#drive').disabled);
@@ -129,7 +132,7 @@ async function test(engine){
     await go(a,()=>document.querySelector('#coachNo').textContent==='3 車');
     await b.locator('#formation b:nth-child(3).occupied').waitFor();
     await check(a,'rear');
-    await go(a,()=>/3 車 [23]C 座.*(前方 0\.|旁邊|身後)/.test(document.querySelector('#objective').textContent));
+    await go(a,()=>/3 車 [23]C 座.*(前方\s0\.|旁邊|身後)/.test(document.querySelector('#objective').textContent));
     await a.tap('#mainAction');
     await until(a,'#points','100');await until(b,'#points','100');
     await check(a,'delivered');
@@ -141,6 +144,23 @@ async function test(engine){
     await check(b,'front');
     await b.setViewportSize({width:844,height:390});
     await check(b,'front-landscape');
+    if(chrome){
+      // No automatic restoration this time. The fallback must keep the
+      // current socket and passengers while replacing the damaged canvas.
+      const who=await a.locator('#who').textContent();
+      await a.evaluate(()=>{
+        const eye=document.getElementById('eye');
+        const gl=eye.getContext('webgl2')||eye.getContext('webgl');
+        gl.getExtension('WEBGL_lose_context').loseContext();
+      });
+      await until(a,'#quickPlay','重試');
+      await a.tap('#quickPlay');
+      await a.locator('body.fp.inTrip').waitFor();
+      await a.locator('#formation b:nth-child(1).occupied').waitFor();
+      assert.equal(await a.locator('#who').textContent(),who);
+      await until(b,'#role','2 人');
+      await check(a,'retry');
+    }
     await b.tap('#routeToggle');await b.tap('#leave');
     await b.locator('body:not(.inTrip)').waitFor();
     await until(a,'#role','1 人');
