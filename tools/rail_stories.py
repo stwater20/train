@@ -133,6 +133,7 @@ def bento(t,url):
 <p id="chat" role="status">{hello}</p></div>
 <button type="button" class="pick" id="pick">{t('請小車長幫我選','Choose for me','車掌におまかせ')}</button>
 <a class="realdirectory" href="{url('/taiwan-bento/')}">{t('查台灣門市與便當菜單','Taiwan shops and menus','台湾の売り場と献立')}</a>
+<a class="realdirectory" href="{url('/stickers/')}">{t('小車長的 LINE 貼圖','Conductor LINE stickers','車掌のLINEスタンプ')}</a>
 <p class="fine">{t('餐點為示意插畫，價格參考官方菜單。餐旅分處是製作單位，實際售價與供貨請向門市確認。路線為遊戲搭配。','Illustrations and menu prices are a guide. Catering divisions identify kitchens. Confirm price and stock with the seller. Routes are game suggestions.','イラスト・価格は参考です。餐旅分処は調製元です。店頭価格や在庫は各社にご確認ください。おすすめ路線はゲーム内のものです。')}</p>
 </aside><section class="catalogue" aria-label="{t('鐵路便當目錄','Bento list','駅弁一覧')}">
 <div class="filters">

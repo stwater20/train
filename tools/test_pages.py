@@ -85,10 +85,11 @@ def main():
     live_ln = {LINE_INDEX} | {ln_path(l['slug']) for l in RAIL_LINES}
     pages.update(dict.fromkeys(live_ln, 'zh'))
     pages['/thanks/']='zh'
+    pages['/stickers/']='zh'
     pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'),'zh'))
     pages.update(dict.fromkeys(japan.paths(), "zh"))
     pages["/japan/guide/"]="zh"
-    localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/zero/','/bento/','/taiwan-bento/','/about/','/track/','/dispatch/','/thanks/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'))]
+    localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/zero/','/bento/','/taiwan-bento/','/about/','/track/','/dispatch/','/thanks/','/stickers/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'))]
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
         pages.update({f'/{lang}'+path:lang for path in localized})
@@ -120,6 +121,13 @@ def main():
             graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',html).group(1))
             game = next(node for node in graph['@graph'] if node['@type']=='VideoGame')
             assert {p['name'] for p in game['author']} == {'陳勝舢','蔡宗霖'},path
+        if key=='/stickers/':
+            assert 'https://line.me/S/shop/sticker/author/6892363' in html
+            for pack, size in [('d',24), ('w',16)]:
+                images=re.findall(f'<img [^>]*src="/art/stickers/({pack}[0-9][0-9].webp)" [^>]*loading="lazy"',html)
+                assert images==[f'{pack}{i:02}.webp' for i in range(1,size+1)], path
+                assert all((root/'art/stickers'/image).is_file() for image in images)
+            assert html.count('data-message="')==40 and html.count('aria-pressed="true"')==2
         if key=='/privacy/':
             assert 'MET Norway' in html and 'privacy-policy"' in html and '366' in html and '15' in html, path
         if key in localized:

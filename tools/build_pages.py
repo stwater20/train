@@ -14,6 +14,7 @@ from metro import build_metro, brand, GUIDE
 from live_page import live_page
 import rail_pages
 import greetings
+import stickers
 import scenery_update
 import taiwan_trips
 import track_game
@@ -689,6 +690,7 @@ def main():
     urls += model_shelf.generate(ROOT,SITE)
     urls += rail_guides.generate(ROOT,SITE,ROUTE_TEXT)
     urls += greetings.generate(ROOT,SITE)
+    urls += stickers.generate(ROOT,SITE)
     urls += scenery_update.generate(ROOT,SITE)
     urls += taiwan_trips.generate(ROOT,SITE)
     urls += about_page.generate(ROOT,SITE)

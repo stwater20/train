@@ -110,6 +110,7 @@ function lobbyHeader(){
             ${item('careers',L('鐵路職務與職級','Railway careers','鉄道の仕事'))}
             ${item('trains',L('列車圖鑑','Train guide','車両図鑑'))}
             ${item('museum',L('鐵道歷史館','History','鉄道の歴史'))}
+            ${item('stickers',L('列車長的 LINE 貼圖','Conductor LINE stickers','車掌のLINEスタンプ'))}
           </section>
         </div>
       </div>
@@ -906,6 +907,7 @@ function showLobby(){
       <a href="${LANG_PATH[LANG]}privacy/">${L('遊戲資料與隱私','Game data & privacy','ゲームデータとプライバシー')}</a>
       <a href="${projectHost}/privacy-policy" target="_blank" rel="noopener">${L('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
       <a href="${LANG_PATH[LANG]}thanks/">${L('特別致謝','Special thanks','スペシャルサンクス')}</a>
+      <a href="${LANG_PATH[LANG]}stickers/">${L('LINE 貼圖','LINE stickers','LINEスタンプ')}</a>
       <a href="${LANG_PATH[LANG]}greetings/">${L('節慶賀圖','Holiday cards','グリーティングカード')}</a>
       <a class="site-credit" href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>
     </footer>
