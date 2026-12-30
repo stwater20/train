@@ -61,13 +61,18 @@ function toast(msg, kind){ toastEl.textContent=msg; toastEl.className='toast'+(k
 function penal(p,key,msg){ if(S.tour) return; p=Math.round(p*DIFF.penK); S.score-=p; S.pens[key]=(S.pens[key]||0)+p; toast(msg+' −'+p,'bad'); }
 
 /* ---------- simulation ---------- */
-// In cab-signalled gameplay, speed codes change at the section boundary.
-const limitEnd=zone=>zone.e+(CAB_SIGNAL?0:TRAIN_LEN);
+// TRA uses the front of the train for speed changes. Block occupation
+// still depends on the leading train's full physical length (blockAspect).
+const limitEnd=zone=>zone.e+(CAB_SIGNAL||TRA_LINE?0:TRAIN_LEN);
 const inSpeedZone=(zone,p)=>p>=zone.s && p<limitEnd(zone);
+function sectionLimit(p,zones,maximum){
+  let limit=maximum;
+  for(const z of zones) if(inSpeedZone(z,p)) limit=Math.min(limit,z.v);
+  return limit;
+}
 function currentLimit(p=S.pos){
   if(S.express)return LINE_MAX*S.multiplier;
-  let lim=LINE_MAX;
-  for(const L of activeLimits()) if(inSpeedZone(L,p)) lim=Math.min(lim,L.v);
+  let lim=sectionLimit(p,activeLimits(),LINE_MAX);
   if(S.yellowUntil>0 && p<S.yellowUntil) lim=Math.min(lim,45);
   return lim;
 }
@@ -77,35 +82,18 @@ function traWarningActive(){
     ((aspect==='Y'||aspect==='R') && pos-S.pos<760) ||
     S.obs?.state==='active' || S.obs?.state==='stopped';
 }
-// Only a physical clearance that raises the effective limit merits a call.
-// A caution ending on its own is a signal change, not a speed-board release.
-function updateTraRelease(prev,oldLimit){
-  const r=S.release;
-  if(r && (S.t>=r.until || S.pos<r.end || currentLimit()!==r.limit)) S.release=null;
-  if(traWarningActive()){
-    S.release=null;
-    return;
-  }
-  const zone=activeLimits().find(z=>z.v===oldLimit && inSpeedZone(z,prev) && S.pos>=limitEnd(z));
-  if(!zone)return;
-  const limit=currentLimit();
-  if(limit<=oldLimit)return;
-  const end=limitEnd(zone);
-  S.release={end,limit,until:S.t+5,temporary:!!zone.work || S.incident?.limit===zone};
-}
-// Shared by the cab display and the compact phone readout. Round up so the
-// counter can never show zero while the last car is still in the zone.
+// Preview the next effective number. Never advise an increase under a
+// warning, across another restriction, or at the terminal stop.
 function traLimitNotice(limit){
-  if(!TRA_LINE || S.tour || traWarningActive())return '';
-  const r=S.release;
-  if(r && r.limit===limit && S.pos>=r.end && S.t<r.until)
-    return r.temporary?L('慢行解除','Order lifted','徐行解除'):L('速限解除','Limit lifted','制限解除');
-  const z=activeLimits().find(z=>z.v===limit && inSpeedZone(z,S.pos));
-  if(!z)return '';
-  if(S.pos>=z.e)return L('車尾 ','Rear ','最後尾 ')+Math.ceil(limitEnd(z)-S.pos)+' m';
-  if(z.e-S.pos>160)return '';
-  const label=z.work || z.s===0 ? L('綠牌','Board','緑標') : L('區間末','End','終端');
-  return label+' '+Math.ceil(z.e-S.pos)+' m';
+  if(!TRA_LINE || S.tour || S.express || traWarningActive())return '';
+  let boundary=END;
+  for(const z of activeLimits()){
+    if(z.s>S.pos)boundary=Math.min(boundary,z.s);
+    if(z.e>S.pos)boundary=Math.min(boundary,z.e);
+  }
+  if(boundary>=END || boundary-S.pos>160)return '';
+  const next=currentLimit(boundary);
+  return next===limit?'':L('下段 ','Next ','次区間 ')+next;
 }
 // Flat-track rates are net values. Apply rolling resistance only while coasting.
 function tractionAt(t,v,mass=1){
@@ -211,7 +199,6 @@ function step(dt){
 
   serviceStep(prev);
   if(S.incident?.limit)runBook.incident(dt);
-  if(TRA_LINE && !S.practice && !S.tour) updateTraRelease(prev,lim);
   if(typeof driveStep==='function'){ driveStep(dt,prev); if(S.phase!=='run') return; }
   // 新手模式：前方有較低速限、該開始減速時提醒一次
   const cueToast=DIFF.guide && !S.tour && S.phase==='run' && !(typeof nextUsable==='function'&&nextUsable()); // 有「下一步」按鈕時不再跳同樣的提示

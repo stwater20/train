@@ -2,25 +2,30 @@
 'use strict';
 
 // The manual and tutorial share the same on-track landmark in every locale.
-const releaseMarker=TRA_LINE
-  ? L('白邊綠色圓牌','green disc with a white rim','白い縁の緑色の丸い標識')
-  : ROUTE.japan||ROUTE.jpSign
+const traLimitTip=L('車頭進入下一段時，依駕駛台顯示的新限速行駛。','When the front enters a new section, follow the speed limit shown in the cab.','先頭が次の区間に入ったら、運転台に表示される制限速度に従います。');
+const traSpeedMarker=L('白底黑字的速限牌','white speed board','白地に黒い数字の速度標識');
+const releaseMarker=ROUTE.japan||ROUTE.jpSign
   ? L('上下黑、左右白的四個三角形','black triangles above and below, white on both sides','上下が黒、左右が白の三角模様')
   : L('黑色斜線牌','black diagonal stripe','黒い斜線の標識');
+const traPlateHelp=ROUTE.key==='hualien' ? L(
+  '看到上下兩面速限牌時，普悠瑪號和太魯閣號看上方紅框牌，其他車種看下方白牌。',
+  ' Where two boards are stacked, Puyuma and Taroko use the red-rimmed upper board. Other trains use the white board below.',
+  '上下に並ぶ場合、普悠瑪号と太魯閣号は上段の赤枠、ほかの列車は下段の白い標識に従います。'
+) : '';
 const speedHelp=CAB_SIGNAL
   ? L(ATC?'<li>請依車內 ATC 速限行駛，留意下一段限速與煞車距離。</li>':'<li>確認車門關妥即可起步。以駕駛台的 <b>ATP 速限</b>為準，看到速限提高後再加速。</li>',
       ATC?'<li>Follow the ATC speed limit in the cab. Accelerate once the limit rises.</li>':'<li>Depart as soon as the doors close. Follow the <b>ATP speed limit</b> in the cab and accelerate only once it rises.</li>',
       ATC?'<li>車内のATC表示を確認し、制限速度が上がってから加速します。</li>':'<li>ドアが閉まれば発車できます。運転台の<b>ATP制限速度</b>を確認し、表示が上がってから加速します。</li>')
   : TRA_LINE
-  ? L(`<li>${ROUTE.key==='pingxi'?'彎道前的白底黑字圓牌就是速限。'+stName(STATIONS[0]):'彎道前有兩面圓牌，上方紅框給傾斜式列車，下方白底黑字給一般列車。普悠瑪號、太魯閣號看上牌，其餘車種看下牌。花蓮'}出站的教學慢行和施工區用<b>${releaseMarker}</b>標示慢行終點。</li>
-       <li>車頭通過後看「車尾」倒數。等全列通過，再確認新速限。遇到另一段限速或黃燈時，仍要遵守較低的速度。</li>
-       <li>遊戲出現「速限解除」時，按 <kbd>C</kbd> 或點提示喚呼。開啟語音可聽到國語讀出新速限。標誌位置和喚呼為遊戲模擬。</li>`,
-      `<li>${ROUTE.key==='pingxi'?'White discs before the bends show the speed limit.':'Before a curve the red-rimmed upper disc is for tilting trains. Puyuma and Taroko use that disc. Other trains use the white disc below.'} A <b>${releaseMarker}</b> marks the end of the training slow order out of ${stName(STATIONS[0])} and each work zone.</li>
-       <li>Watch the rear countdown. Once the last car clears, check the new cab limit. A lower restriction or caution still applies.</li>
-       <li>Press <kbd>C</kbd> or tap the release prompt. With voice on, you’ll hear the new limit in Mandarin. Locations and calls are simulated.</li>`,
-      `<li>${ROUTE.key==='pingxi'?'曲線手前の白い丸い標識が制限速度です。'+stName(STATIONS[0]):'曲線の手前では上段の赤枠が振り子式車両用、下段の白い標識が一般車両用です。普悠瑪号と太魯閣号は上段、ほかの列車は下段に従います。花蓮'}出発時の練習用徐行と工事区間では<b>${releaseMarker}</b>が徐行区間の終点です。</li>
-       <li>先頭が通過したら最後尾の残り距離を確認。最後尾が抜けても他の制限や注意信号があれば、低い方の速度を守ります。</li>
-       <li>解除の表示をタップするか <kbd>C</kbd> で喚呼。音声をオンにすると新しい制限速度を中国語で読み上げます。標識位置と喚呼はゲーム用の設定です。</li>`)
+  ? L(`<li><b>${traSpeedMarker}</b>標示下一段限速。${traPlateHelp}</li>
+       <li>遊戲中，車頭進入下一區間時，速限立即更新。遇到降速要提前煞車，提速則等駕駛台的「目前限速」提高後再加速。</li>
+       <li>施工慢行結束時也看下一段的數字牌。遇到黃燈或其他限速，仍須遵守較低的速度。</li>`,
+      `<li>The <b>${traSpeedMarker}</b> shows the next section’s limit.${traPlateHelp}</li>
+       <li>In the game, the limit changes when the front of the train reaches the section boundary. Brake in advance for a lower limit. Wait for the cab limit to rise before accelerating.</li>
+       <li>Look for the next speed board at the end of a work zone, too. A lower limit from a caution signal or another restriction still applies.</li>`,
+      `<li><b>${traSpeedMarker}</b>は次の区間の制限速度を示します。${traPlateHelp}</li>
+       <li>ゲームでは列車の先頭が区間の境界に達すると制限速度が切り替わります。速度が下がるときは手前で減速し、上がるときは運転台の表示を確認してから加速しましょう。</li>
+       <li>工事による徐行区間の終点でも、次の区間の数字を確認します。注意信号などでさらに低い制限があれば、そちらを守りましょう。</li>`)
   : L(`<li>白底黑字的數字牌是限速標。解除標的特徵是<b>${releaseMarker}</b>。</li><li>等車尾通過解除標，再看「目前限速」。下方會倒數剩餘距離。</li>`,
       `<li>Black numbers on white boards show speed limits. Look for <b>${releaseMarker}</b> on the end board.</li><li>Wait for the rear of the train to pass, then check the new limit. The panel counts down the remaining metres.</li>`,
       `<li>白地に黒い数字が速度制限標識です。解除標識は<b>${releaseMarker}</b>が目印です。</li><li>最後尾が通過したら制限速度を確認しましょう。残り距離はパネルに表示されます。</li>`);

@@ -337,7 +337,7 @@ let TRAIN_LEN = ROUTE.trainLen;
 const STATIONS = ROUTE.stations;
 /* 時刻表：依難度模式放寬或收緊 */
 // Per-leg running seconds measured in the simulator. Include the departure signal,
-// braking and the full train clearing speed boards. Dwell is budgeted separately.
+// braking and route-specific speed changes. Dwell is budgeted separately.
 const timedRuns={
   pingxi:[[368,351,190,227,139,189],[372,353,192,230,142,192]],
   yamanote:[[119,72,86,69,100,95],[125,79,93,74,106,102]],
@@ -384,6 +384,7 @@ function buildSchedule(k,train,weather,mode){
 }
 const END = STATIONS[STATIONS.length-1].pos;
 // Keep the two trackside plates fixed even when the driver changes trains.
+const TRA_TILT_MAX=120;
 const upperPlates={2090:115,8380:105};
 const tiltLimits=ROUTE.key==='hualien'?ROUTE.limits.map(z=>({...z,v:upperPlates[z.s]??z.v})):null;
 let LINE_MAX=ROUTE.lineMax, LIMITS=ROUTE.limits;
@@ -620,9 +621,9 @@ function formationText(t){
 function configureTrain(t){
   TRAIN=t;
   // 120 is the simulated Hualien ceiling for tilting stock. Temporary
-  // restrictions, signals and the rear-clear rule still override both plates.
+  // restrictions and signals can still override both plates.
   const upper=!!(tiltLimits&&t.tilt);
-  LINE_MAX=upper?120:ROUTE.lineMax;
+  LINE_MAX=upper?TRA_TILT_MAX:ROUTE.lineMax;
   LIMITS=upper?tiltLimits:ROUTE.limits;
   buildSchedule(DIFF.timeK,t,ENV);
   Object.assign(ROUTE,{power:t.power, brakeStep:t.brakeStep, ebDecel:t.ebDecel});

@@ -38,11 +38,17 @@ function buildTut(){
     text:L('以車內顯示的速限為準。數字提高後再推動力檔。停站時車門關妥就可以出發。','Use the speed shown in the cab. Add power once the limit rises. You can depart as soon as the doors close.','車内の制限速度が上がってから力行しましょう。停車後はドアが閉まれば発車できます。'),
     doing:()=>currentLimit()<=lim0?L('保持目前速度','Hold speed','速度を維持'):L('速限提高，可以加速','Limit raised — apply power','制限速度上昇、力行へ'),
     cond:()=>S.pos>=e0&&S.notch>0
+  }:TRA_LINE?{
+    title:L('看下一段速限','Read the next speed board','次の区間の制限速度'),hi:['#roLimit','#hLim'],when:()=>S.pos>=e0-35,
+    text:L(`看左側的<b>${traSpeedMarker}</b>。車頭到達牌子前，速度要保持在 ${lim0} km/h 以下。車頭一到，確認「目前限速」提高再加速。`,
+           `Look left for the <b>${traSpeedMarker}</b>. Stay at or below ${lim0} km/h until the front of the train reaches the board. Check that the cab limit has risen before applying power.`,
+           `左側の<b>${traSpeedMarker}</b>に注目。先頭が標識に達するまで ${lim0} km/h 以下を守ります。運転台の制限速度が上がったら力行しましょう。`),
+    doing:()=>S.pos<e0?L('車頭到達速限牌前，保持目前限速','Hold the limit until the front reaches the board','先頭が標識に達するまで制限速度を守る'):L('速限提高，可以加速','Limit raised — apply power','制限速度上昇、力行へ'),
+    cond:()=>S.pos>=e0 && (currentLimit()<=lim0 || S.notch>0)
   }:{title:L('解除標與車尾距離','Wait for the rear to clear','解除標識と最後尾'), hi:['#roLimit','#hLim'], when:()=>S.pos>=e0-20,
    text:L(`看左側的<b>${releaseMarker}</b>。這班車長 ${TRAIN_LEN} m，車頭通過後仍要守住 ${lim0} km/h。等<b>車尾</b>通過、限速提高，再推動力檔。`,
           `Look left for the <b>${releaseMarker}</b>. This train is ${TRAIN_LEN} m long. Hold ${lim0} km/h or less until the rear passes and the limit rises.`,
-          `左側の<b>${releaseMarker}</b>に注目。列車の長さは ${TRAIN_LEN} m です。最後尾が通過して制限速度が上がるまで ${lim0} km/h 以下を守りましょう。`)
-      +(TRA_LINE?L('出現「速限解除」時，按 <kbd>C</kbd> 或點提示喚呼。',' Press <kbd>C</kbd> or tap the release prompt to call out the new limit.','解除の表示が出たら <kbd>C</kbd> またはタップで喚呼できます。'):''),
+          `左側の<b>${releaseMarker}</b>に注目。列車の長さは ${TRAIN_LEN} m です。最後尾が通過して制限速度が上がるまで ${lim0} km/h 以下を守りましょう。`),
    doing:()=>S.pos<clearAt || currentLimit()<=lim0 ? L('保持目前限速，等車尾通過','Hold the limit until the rear clears','制限を守って最後尾の通過を待つ') : L('速限提高，可以加速','Limit raised — apply power','制限速度上昇、力行へ'),
    cond:()=>S.pos>=clearAt && currentLimit()>lim0 && S.notch>0},
   ];
@@ -156,7 +162,7 @@ function tutTick(){
   if(T_.state==='wait'){ if(!st.when || st.when()) tutShowHold(); return; }
   if(T_.state==='hold') return;
   if(st.cond()){ T_.i++; T_.state='wait'; tutHi([]); coachEl.hidden=true; tutTick(); return; }
-  if(S.cue?.key==='dep1'||S.cue?.key.startsWith('release')){ coachEl.hidden=true; return; }
+  if(S.cue?.key==='dep1'){ coachEl.hidden=true; return; }
   const msg=st.doing ? st.doing() : st.title;
   if(coachEl.dataset.msg!==msg){ coachEl.dataset.msg=msg; coachEl.hidden=false; coachEl.innerHTML=`<span class="eyebrow">${L('教學','Tutorial','チュートリアル')} ${T_.i+1}/${TUT_STEPS.length}</span><b>${msg}</b>`; }
 }

@@ -164,9 +164,8 @@ body.playing{background:#0a1116;--line:#33434b;--muted:#9eafb7;--amber:#ffc368;-
 .cab-signal #roLimit:not(.warn){color:#91f9cc}
 
 /* On phones retain the signal, stopping gauge and next restriction. Use
-   the passenger/comfort space for the rear-clearance indication. */
+   the passenger/comfort space for the next section’s speed. */
 .playing :is(#roLimitSub,.limit-note).counting{color:#ffce83}
-.playing :is(#roLimitSub,.limit-note).cleared{color:#81e7ba;font-weight:700}
 #tripStrip .limit-note{display:none}
 @media(max-width:640px),(max-height:500px){
   #tripStrip:has(.limit-note) > span:is(:nth-of-type(2),:nth-of-type(3)){display:none}

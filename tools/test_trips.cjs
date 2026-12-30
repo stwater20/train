@@ -110,10 +110,10 @@ async function main(){
           start('works');
           const z=workZones[0];
           if(currentLimit(z.e-.1)!==z.v||currentLimit(z.e)!==LINE_MAX)throw Error('Metro work zone limit');
-        }else if(ROUTE.key==='hualien'){
+        }else if(TRA_LINE){
           start('regular');
           if(['G','Y','R'].map(aspect=>CALLS.sig(aspect).zh).join('/')!=='閉塞 All Right！/閉塞注意！/閉塞險阻！')throw Error('Block call mismatch');
-          if(S.depOK||!inSpeedZone(LIMITS[0],LIMITS[0].e+1))throw Error('Railway departure or rear clearance');
+          if(S.depOK||inSpeedZone(LIMITS[0],LIMITS[0].e))throw Error('TRA dispatch or front boundary');
         }
 
         const bonuses=[];

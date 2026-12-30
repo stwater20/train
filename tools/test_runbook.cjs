@@ -101,12 +101,13 @@ const day=20826; // 2027-01-08 in Taiwan. Hualien, rain restriction in the 13-ro
       Object.assign(S,{pos:a.start+40,t:120,v:8.5,notch:0,eff:0,curF:0});
       runBook.sample(true);step(.02);
       const limit=currentLimit();
-      Object.assign(S,{pos:a.end+1,t:210});step(.02);
-      const waitForTail=!a.done;
-      Object.assign(S,{pos:limitEnd(a.limit)+1,t:235});step(.02);runBook.sample(true);
-      return [limit,a.limit.v,waitForTail,a.done,a.failed];
+      Object.assign(S,{pos:a.end-1,t:210});step(.02);
+      const active=!a.done && currentLimit()===a.limit.v;
+      Object.assign(S,{pos:a.end,t:211});step(.02);runBook.sample(true);
+      // The rain order ends inside the 90 km/h curve.
+      return [limit,a.limit.v,active,a.done,a.failed,currentLimit()];
     });
-    assert.deepEqual(slow,[slow[1],slow[1],true,true,false]);
+    assert.deepEqual(slow,[55,55,true,true,false,90]);
     const result=await page.evaluate(()=>{
       const offsets=[.1,-.2,.3,-.4];
       for(let i=1;i<STATIONS.length;i++){

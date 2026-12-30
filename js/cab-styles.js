@@ -399,7 +399,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     }
     if(note){
       rect(c,0,175,384,49,'#13343b');
-      label(c,note,192,199,33,S.release?green:amber,365);
+      label(c,note,192,199,33,amber,365);
     }
     c.restore();
     face.texture.needsUpdate=true;

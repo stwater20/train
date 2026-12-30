@@ -30,7 +30,7 @@ async function run(){
     await page.keyboard.press('Escape');
     await page.evaluate(async()=>{
       frame=()=>{};sfxOn=false;voiceOn=false;
-      await startGame(true);resize();
+      await startGame(true);resize();render(1/30);
     });
     await page.click('#coachGo');
     await page.click('#coachGo');
@@ -47,15 +47,15 @@ async function run(){
       tutContinue();setNotch(3);tutTick();
       S.pos=180;S.v=10;tutTick();tutContinue();
       setNotch(0);tutTick();S.pos=280;tutTick();
-      if(!S.coachHold || !coachEl.textContent.includes('白邊綠色圓牌'))throw Error('wrong tutorial landmark');
+      if(!S.coachHold || !coachEl.textContent.includes(traSpeedMarker))throw Error('wrong tutorial landmark');
       tutContinue();
-      Object.assign(S,{pos:limitEnd(LIMITS[0])-.01,v:10,notch:0});
-      step(1/60);tutTick();hud(lastHud+120);
+      Object.assign(S,{pos:299.99,v:10,notch:0});
+      hud(lastHud+120);
       const note=document.querySelector('#tripStrip .limit-note');
-      return [S.cue?.c.zh,note?.textContent,note?.offsetWidth>0,$('hLim').textContent];
-    }),['速限解除，限速 110！','速限解除',true,'110']);
-    await page.click('.callcue');
-    assert.equal(await page.evaluate(()=>S.calls.ok),2);
+      const approaching=[note?.textContent,note?.offsetWidth>0,$('hLim').textContent];
+      step(1/60);tutTick();hud(lastHud+120);
+      return [...approaching,S.cue,S.calls.ok,!!document.querySelector('#tripStrip .limit-note'),$('hLim').textContent];
+    }),['下段 110',true,'45',null,1,false,'110']);
     await page.setViewportSize({width:1060,height:730});
     const result=await page.evaluate(async()=>{
       const check=(ok,message)=>{if(!ok) throw Error(message);};
@@ -87,13 +87,9 @@ async function run(){
         check(Math.abs(dx*f.dx+dz*f.dz)<1e-6 && dx*f.rx+dz*f.rz< -2,name+' left of track at correct chainage');
         return post;
       };
-      const disc=sign('tra-release-300',300);
-      const texture=disc.children.find(m=>m.material.map).material.map.image.getContext('2d');
-      const [red,green]=texture.getImageData(128,128,1,1).data;
-      check(green>red && texture.getImageData(6,128,1,1).data[0]>230,'green disc, white rim');
       const discs=post=>post.children.filter(m=>m.material.map);
-      check(discs(disc).length===1,'single release board');
-      for(const [s,regular,tilt] of [[1930,90,115],[8220,80,105]]){
+      check(R3.speedSigns.children.length===5 && !R3.scene.getObjectByName('tra-release-300'),'all numeric speed boards');
+      for(const [s,regular,tilt] of [[300,110,120],[1930,90,115],[2560,110,120],[8220,80,105],[8910,110,120]]){
         const post=sign('tra-limit-'+s,s);
         const [lower,upper]=discs(post).sort((a,b)=>a.position.y-b.position.y);
         check(discs(post).length===2 && lower.name==='standard-'+regular && upper.name==='tilting-'+tilt,'paired curve limits '+s);
@@ -128,24 +124,25 @@ async function run(){
         pickTrain(t);
         check(TRAIN_LEN===t.length && ROUTE.cars===t.cars,'formation '+t.key);
         check(!changed || R3.stopBoards.every(b=>b.material[4].map!==old),'stop boards '+t.key);
-        const end=LIMITS[0].e+t.length;
+        const end=LIMITS[0].e;
         const cap=t.tilt?120:110;
-        check(currentLimit(end-.01)===45 && currentLimit(end)===cap && currentLimit(end+.01)===cap,'rear clears '+t.key);
+        check(currentLimit(end-.01)===45 && currentLimit(end)===cap && currentLimit(end+.01)===cap,'front crosses '+t.key);
         S=fresh();S.phase='run';beginService({mode:'regular'});driveStart();
         check(currentLimit(2090)===(t.tilt?115:90) && currentLimit(8380)===(t.tilt?105:80),'curve limits '+t.key);
         Object.assign(S,{depOK:true,pos:end-.01,notch:0,v:10,obs:null});
         hud(lastHud+100);
-        check($('roLimitSub').textContent==='車尾 1 m' && !S.cue,'hold last metre '+t.key);
+        check($('roLimitSub').textContent==='下段 '+cap && !S.cue,'preview '+t.key);
         tick(1);hud(lastHud+100);
-        check(S.release.end===end && S.cue.c.zh==='速限解除，限速 '+cap+'！' && $('roLimitSub').textContent==='速限解除','release '+t.key);
-        const spoken=[],originalSpeak=speak;
-        speak=(text,lang)=>spoken.push([text,lang]);voiceOn=t.key==='emu800';
-        driveCall();driveCall();tick(1);
-        check(S.score===3 && S.calls.ok===1 && S.calls.tot===1 && !S.cue,'one call per zone');
-        check(voiceOn?spoken.length===1 && spoken[0].join('/')==='速限解除，限速 110！/zh-TW':!spoken.length,'speech preference');
-        speak=originalSpeak;voiceOn=false;
-        tick(301);hud(lastHud+100);
-        check(!S.release && $('roLimitSub').textContent==='km/h','release expires');
+        check(!S.cue && $('hLim').textContent===String(cap) && $('roLimitSub').textContent==='km/h','front limit and no release prompt '+t.key);
+        // Run above the old ceiling while the rear is still well inside the slow zone.
+        S.v=64/3.6;tick(70);
+        check(S.pos<end+t.length && S.pens.atp===0 && S.pens.over===0 && !S.atpOver,'no stale penalty '+t.key);
+        check(S.calls.tot===0 && !S.cue,'no extra calls '+t.key);
+        for(const zone of LIMITS.slice(1)){
+          check(currentLimit(zone.e-.01)===zone.v && currentLimit(zone.e)===cap,'curve exit '+t.key);
+        }
+        S=fresh();S.phase='run';beginService({mode:'works'});
+        check(currentLimit(2169.99)===40 && currentLimit(2170)===(t.tilt?115:90),'work to curve '+t.key);
         S=fresh();S.phase='run';S.tour=true;beginService({mode:'tour'});driveStart();
         // Give the slower E200 a chance to reach the same occupied block.
         if(t.key==='chu')S.lead.dwell+=30;
@@ -175,23 +172,31 @@ async function run(){
       check(!S.release && currentLimit()===35,'adjacent lower limit');
       approach(firstEnd-.01,'works');tick(1);
       check(S.cue?.c.zh==='限速 35！','imminent slow order wins');
-      for(const z of workZones){
-        check(discs(sign('tra-slow-'+z.s,z.s)).length===1 && discs(sign('tra-release-'+z.e,z.e)).length===1,'single temporary discs '+z.s);
-      }
+      check(!R3.speedSigns.visible && R3.workSigns.visible,'work mode swaps the speed boards');
+      const posted=at=>discs(R3.workSigns.children.find(post=>post.userData.boundary===at)).map(m=>m.name).join('/');
+      check(posted(510)==='standard-35' && posted(660)==='standard-110/tilting-120','first work zone');
+      check(posted(2000)==='standard-40' && posted(2170)==='standard-90/tilting-115','second work zone');
+      check(!R3.workSigns.children.some(post=>post.userData.boundary===2090 || post.name.includes('release')),'no conflicting work-zone sign');
       approach(1985,'works');tick(1);hud(lastHud+100);
-      check(!S.cue && !$('roAhead').textContent.includes('90'),'no contradictory 90 call under 40 slow order');
-      approach(limitEnd(workZones[1])-.01,'works');tick(1);
-      check(S.cue?.c.zh==='閉塞 All Right！' && currentLimit()===90,'block call first');
+      check(!S.cue && currentLimit(2090)===40 && $('roAhead').textContent.includes('40'),'slow order overrides curve');
+      approach(2169.99,'works');hud(lastHud+100);
+      check($('roLimitSub').textContent==='下段 90','effective limit under overlap');
+      tick(1);
+      check(!S.cue && currentLimit()===90,'no extra call at end of temporary limit');
+      S.pos=2221;tick(1); // The signal at 2640 enters the 420 m call range.
+      check(S.cue?.c.zh==='閉塞 All Right！','normal signal call preserved');
       driveCall();tick(1);
-      check(S.cue?.c.zh==='慢行解除，限速 90！','work clears onto curve');
+      check(!S.cue,'no release call after block call');
       S.yellowUntil=S.pos+30;tick(1);
-      check(!S.cue && !S.release,'withdraw stale call');
+      check(!S.cue && currentLimit()===45 && !traLimitNotice(45),'caution retains priority');
       approach(limitEnd(LIMITS[1])-.01);tick(1);
-      check(!R3.workSigns.visible && S.release?.limit===110,'normal curve release and work signs hidden');
+      check(!R3.workSigns.visible && R3.speedSigns.visible && currentLimit()===110,'normal curve and work signs hidden');
       approach(firstEnd-.01);S.obs={state:'active',c:650};tick(1);
       check(!S.release && !S.cue,'no release during obstruction');
       approach(firstEnd-.01);S.lead.front=1400;tick(1);
-      check(!S.release && S.cue?.c.zh==='閉塞險阻！','approaching a red takes precedence');
+      check(!S.cue && S.sig.aspect==='R','no premature call outside the signal range');
+      S.pos=S.sig.pos-759;tick(1);
+      check(S.cue?.c.zh==='閉塞險阻！','approaching a red takes precedence');
       S=fresh();S.phase='run';beginService({mode:'regular'});driveStart();S.depOK=true;S.obs=null;
       S.pos=13839.96;S.v=10;S.next=3;tick(1);
       const colors=()=>BLOCKS.map((b,i)=>blockAspect(i)).join('');
@@ -227,8 +232,25 @@ async function run(){
       await load(lang+'/hualien');
       assert.equal(await page.evaluate(()=>CALLS.dep().zh),'出發 All Right！');
       assert.ok(await page.evaluate(()=>drivingManual().includes('5 吉安')&&signName(STATIONS[2])==='志學'));
-      assert.ok(await page.evaluate(()=>drivingManual().includes(releaseMarker)&&buildTut().some(s=>s.text.includes(releaseMarker))));
+      assert.ok(await page.evaluate(()=>drivingManual().includes(traSpeedMarker)&&buildTut().some(s=>s.text.includes(traSpeedMarker))));
     }
+    await load('pingxi');
+    await page.evaluate(async()=>{
+      frame=()=>{};voiceOn=sfxOn=false;
+      await startGame(false,{mode:'regular'});
+      const check=(ok,message)=>{if(!ok)throw Error(message);};
+      const at=(group,position,v)=>{
+        const entries=group.children.filter(post=>post.userData.boundary===position);
+        check(entries.length===1 && entries[0].getObjectByName('standard-'+v),'number at '+position);
+      };
+      const boards=R3.speedSigns;
+      at(boards,180,50);at(boards,2380,30);at(boards,2540,50);at(boards,7950,40);at(boards,10160,35);
+      check(!boards.children.some(b=>b.userData.boundary>=END || b.name.includes('release')),'no end-of-line board');
+      check(currentLimit(2379.99)===40 && currentLimit(2380)===30 && currentLimit(2540)===50,'consecutive zones');
+      beginService({mode:'works'});
+      at(R3.workSigns,3840,50);at(R3.workSigns,7150,45);
+      check(currentLimit(7149.99)===30 && currentLimit(7150)===45,'work to curve');
+    });
     await load('enoden');
     await page.evaluate(async()=>{
       frame=()=>{};voiceOn=sfxOn=false;
@@ -239,6 +261,7 @@ async function run(){
       const white=(x,y)=>tex.getImageData(x,y,1,1).data[0]>200;
       if(!white(25,100)||!white(215,100)||white(120,40)||white(120,160))throw Error('Japanese end board orientation');
       if(!drivingManual().includes('上下黑、左右白'))throw Error('Japanese sign in manual');
+      if(limitEnd(LIMITS[0])!==160+TRAIN_LEN || currentLimit(160)!==LIMITS[0].v)throw Error('Japanese rear clearance');
       S.pos=limitEnd(LIMITS[0])-.01;S.v=5;step(1/60);
       if(S.release || currentLimit()!==LINE_MAX)throw Error('TRA prompt leaked onto Enoden');
     });
@@ -248,7 +271,7 @@ async function run(){
     await load('tamsui');
     assert.deepEqual(await page.evaluate(()=>{driveStart();return [S.depOK,BLOCKS.length];}),[true,0]);
     assert.deepEqual(errors,[]);
-    console.log('TRA dispatch, calls, rolling release, ATP, practice and route isolation OK');
+    console.log('TRA dispatch, calls, front-of-train speed changes, ATP, practice and route isolation OK');
   }finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

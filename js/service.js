@@ -51,7 +51,7 @@ const activeLimits=()=>S.job?.limits||LIMITS;
 const jobText={
   peak:L('載重會影響加速。停妥後依月台方向開門，每站第一次都要選對。','Extra weight changes acceleration. Choose the platform side correctly on your first try at every stop.','乗客の重さで加速が変わります。全駅で最初から正しい側のドアを開けましょう。'),
   eco:L(`加速後回 N 檔，累積滑行 ${coastTarget} m（全程 ${ecoPct}%）。`,`Coast in neutral for ${coastTarget} m (${ecoPct}% of the route).`,`加速したら N に戻し、合計 ${coastTarget} m（全線の ${ecoPct}%）を惰行。`),
-  works:TRA_LINE?L('橙黃圓牌下的白三角表示全列慢行。等車尾通過綠色圓牌，再看駕駛台限速。','A white triangle under the amber disc means the whole train must slow down. Check the cab limit once the rear clears the green disc.','橙色の丸い標識の下に白い三角板があれば全車両が徐行。最後尾が緑の丸い標識を通過したら運転台の制限速度を確認します。'):
+  works:TRA_LINE?L('橙黃圓牌標示施工慢行。車頭通過下一面數字牌時，依駕駛台限速行駛。','The amber disc marks a work zone. When the front passes the next speed board, follow the cab limit.','橙色の丸い標識から工事徐行です。先頭が次の速度標識を通過したら、運転台の制限速度に従いましょう。'):
     ATC?L('施工區依車內 ATC 速限行車。','Follow cab ATC limits through work zones.','工事区間では車内のATCを確認。'):ROUTE.mrt?L('依車內 ATP 速限通過施工區，看到速限提高後再加速。','Follow the temporary ATP limit in the cab. Accelerate only when it rises.','工事区間では車内のATP制限速度に従い、表示が上がってから加速します。'):L('遵守兩段橘色臨時速限，車尾通過解除牌後才可加速。','Observe both orange limits until the rear of the train clears each end board.','オレンジ色の徐行区間が2か所。最後尾が解除標を通過するまで制限を守りましょう。'),
 };
 function jobStars(n){
@@ -230,6 +230,7 @@ function beginService(options){
   }
   $('doorChoice').hidden=true;
   $('tripStrip').hidden=S.tour;
+  if(R3?.speedSigns) R3.speedSigns.visible=mode!=='works';
   if(R3?.workSigns) R3.workSigns.visible=mode==='works';
   if(!CAB_SIGNAL && mode==='works' && !R3.workSigns) buildWorkSigns();
   if(!S.express)serviceHud();
@@ -294,7 +295,7 @@ function serviceProgress(){
     case 'eco':return Math.floor(j.coast)+' / '+coastTarget+' m · '+nLabel(S.eff);
     case 'works':{
       const z=workZones.find(z=>S.pos<limitEnd(z));
-      if(!z) return L('已解除','Clear','解除');
+      if(!z) return L('已通過','Passed','通過済み');
       return z.v+' km/h · '+(S.pos<z.s?Math.ceil(z.s-S.pos)+' m':L('剩 ','Left ','残り ')+Math.ceil(limitEnd(z)-S.pos)+' m');
     }
     default:return serviceLabels.stops+' '+S.log.filter(r=>!r.miss).length+'/'+stopCount;
@@ -311,7 +312,7 @@ function serviceHud(note=''){
   const content=label+'|'+status+'|'+comfort+'|'+loadText+'|'+note;
   if(strip.dataset.value!==content){
     strip.dataset.value=content;
-    const limitNote=note?`<span class="limit-note ${S.release?'cleared':'counting'}">${note}</span>`:'';
+    const limitNote=note?`<span class="limit-note counting">${note}</span>`:'';
     strip.innerHTML=`<b>${label}</b><span>${status}</span><span>${loadText}</span><span>${comfort}</span>${limitNote}${liIcon('right')}`;
   }
   strip.classList.toggle('active',j.mode==='eco'&&S.eff===0&&S.v>0);
@@ -403,11 +404,12 @@ function serviceUI(){
 
 // 施工區間的兩端各有一面實體標牌，停用任務後整組隱藏。
 function buildWorkSigns(){
-  const T=THREE, signs=new T.Group();
   if(TRA_LINE){
-    for(const z of workZones)signs.add(traSpeedPost(z.s,'slow',z.v),traSpeedPost(z.e,'release'));
-    R3.scene.add(signs);R3.workSigns=signs;return;
+    R3.workSigns=traSpeedSigns(workZones);
+    R3.scene.add(R3.workSigns);
+    return;
   }
+  const T=THREE, signs=new T.Group();
   const pole=new T.BoxGeometry(.08,2.45,.08);
   const dark=new T.MeshStandardMaterial({color:0x414748});
   const board=new T.PlaneGeometry(1.05,1.26);

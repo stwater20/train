@@ -24,10 +24,42 @@ const signName = st => (JP||ROUTE.jpSign) ? st.ja : st.name;
 const platformEnd = st => st.pos+(JP?4:SHENAO&&st===STATIONS[1]?12:25);
 const platformEntry = st => platformEnd(st)-(JP?(st.platformCars===3?42:59):PL);
 const traBoardPosition = (st,n) => platformEntry(st)-100*n;
+// One physical board per change, independent of the selected train and
+// signal aspect. A work zone may end on a curve or span its entire approach.
+function traSpeedSigns(temporary=[]){
+  const signs=new THREE.Group();
+  const normal=ROUTE.limits.concat(temporary);
+  const tilt=tiltLimits?.concat(temporary);
+  const boundaries=[...new Set(normal.flatMap(z=>[z.s,z.e]))].sort((a,b)=>a-b);
+  let previous=0;
+  for(const at of boundaries){
+    if(at<=0 || at>=END)continue;
+    const before=sectionLimit(previous,normal,ROUTE.lineMax);
+    const lower=sectionLimit(at,normal,ROUTE.lineMax);
+    const upper=tilt && sectionLimit(at,tilt,TRA_TILT_MAX);
+    if(lower===before && (!tilt || upper===sectionLimit(previous,tilt,TRA_TILT_MAX)))continue;
+    const work=temporary.some(z=>z.s===at && z.v===lower);
+    // Show a reduction up to 160 m early. On short sections keep the board
+    // after the preceding boundary. A rise is posted right where it applies.
+    let s=lower<before && !work ? at-Math.min(160,(at-previous)/2) : at;
+    // The station's 5–1 countdown boards share this side of the track.
+    if(s<at)for(const st of STATIONS.slice(1)){
+      for(let n=5;n>=1;n--){
+        const mark=traBoardPosition(st,n);
+        if(Math.abs(s-mark)<12)s=Math.min(at,mark+20);
+      }
+    }
+    const post=traSpeedPost(s,work?'slow':'limit',lower,upper!==lower?upper:null);
+    post.userData.boundary=at;
+    signs.add(post);
+    previous=at;
+  }
+  return signs;
+}
 // TRA conventional speed board and temporary slow-order discs. White triangle
 // on the entry post denotes a slow order applying to the whole consist.
 function traSpeedPost(s,kind,limit,tiltLimit){
-  const T=THREE, g=new T.Group(), entry=kind==='slow', end=kind==='release';
+  const T=THREE, g=new T.Group(), entry=kind==='slow';
   const y=entry?2.88:2.48, radius=kind==='limit' ? .4 : .43;
   // Keep the playable limit above the console on short landscape displays.
   const top=tiltLimit?y+2*radius+.11:y;
@@ -42,15 +74,13 @@ function traSpeedPost(s,kind,limit,tiltLimit){
     const c=document.createElement('canvas');c.width=c.height=256;
     const x=c.getContext('2d');
     x.fillStyle=tilting?'#e54a13':'#fffef6';x.fillRect(0,0,256,256);
-    if(tilting||entry||end){
-      x.fillStyle=tilting?'#fffef6':end?'#00804a':'#ffab12';
+    if(tilting||entry){
+      x.fillStyle=tilting?'#fffef6':'#ffab12';
       x.beginPath();x.arc(128,128,tilting?101:110,0,Math.PI*2);x.fill();
     }
-    if(speed){
-      x.fillStyle='#11191c';x.textAlign='center';x.textBaseline='middle';
-      x.font=tilting?'bold 139px Arial, sans-serif':'bold 154px Arial, sans-serif';
-      x.fillText(String(speed),128,137,tilting?166:174);
-    }
+    x.fillStyle='#11191c';x.textAlign='center';x.textBaseline='middle';
+    x.font=tilting?'bold 139px Arial, sans-serif':'bold 154px Arial, sans-serif';
+    x.fillText(String(speed),128,137,tilting?166:174);
     for(const v of tiltLimit?[45,211]:[23,233]){
       x.fillStyle='#515b5d';x.beginPath();x.arc(128,v,3.5,0,Math.PI*2);x.fill();
       x.fillStyle='#ccd0ca';x.fillRect(126,v-2,4,2);
@@ -59,7 +89,7 @@ function traSpeedPost(s,kind,limit,tiltLimit){
     const face=new T.Mesh(new T.CircleGeometry(radius,48),new T.MeshStandardMaterial({
       map:tex,roughness:.69,emissiveMap:tex,emissive:0x888888
     }));
-    if(speed)face.name=(tilting?'tilting-':'standard-')+speed;
+    face.name=(tilting?'tilting-':'standard-')+speed;
     face.position.set(0,height,.025);g.add(rim,face);
   }
   disc(y,limit);
@@ -1217,14 +1247,12 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     if(chunked)localChunks.push([g,s,s]);
     return g;
   }
-  if(TRA_LINE){
-    // The first 300 m are a simulated slow order. On the two bends mark
-    // the approach 160 m ahead, without inventing a permanent release sign.
-    // Both discs are fixed in place. configureTrain selects the applicable row.
-    for(const z of ROUTE.limits){
-      const s=z.s===0?z.e:z.s-160;
-      const sign=z.s===0?traSpeedPost(s,'release'):traSpeedPost(s,'limit',z.v,ROUTE.key==='hualien'?upperPlates[z.s]:undefined);
-      scene.add(sign);localChunks.push([sign,s,s]);
+  const speedSigns=TRA_LINE?traSpeedSigns():null;
+  if(speedSigns){
+    scene.add(speedSigns);
+    for(const post of speedSigns.children){
+      const at=post.userData.boundary;
+      localChunks.push([post,at,at]);
     }
   }else if(!CAB_SIGNAL){
     const japanese=JP||ROUTE.jpSign;
@@ -1726,7 +1754,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
         gl_FragColor=vec4(clamp(c,0.0,1.0),1.0); }`});
   const blitScene=new T.Scene(), blitCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const bq=new T.Mesh(new T.PlaneGeometry(2,2),blitMat); bq.frustumCulled=false; blitScene.add(bq);
-  R3={makeTrain,stModel,emuLights,windows,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
+  R3={speedSigns,makeTrain,stModel,emuLights,windows,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
     hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI};
   applyEnv(); resize();
 }
