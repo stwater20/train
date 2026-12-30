@@ -1,5 +1,5 @@
 """Shared link to the Traditional Chinese multiplayer game."""
-ASSETS = ('<link rel="stylesheet" href="/css/play-entry.css?v=2026123101">'
+ASSETS = ('<link rel="stylesheet" href="/css/play-entry.css?v=2026123102">'
           '<script defer src="/js/play-entry.js?v=2026123101"></script>')
 
 def entry(lang):
