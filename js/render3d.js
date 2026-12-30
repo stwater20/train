@@ -18,7 +18,7 @@ const AL = ROUTE.key==='alishan', JP = !!ROUTE.japan, TS = ROUTE.key==='tamsui',
 // Both Zhushan services pass through Zhaoping. Only the short game compresses the approach.
 const ZHAOPING_PASS=AL?(!ROUTE.journey?730:ROUTE.journey.id==='sunrise'?1300:null):null;
 // 平溪線的隧道區間來自 OpenStreetMap。
-const isYilan=ROUTE.journey?.chain==='yilan';
+const isYilan=ROUTE.journey?.chain==='yilan', isLuodong=ROUTE.journey?.id==='yilanLuodong';
 const routeTubes=ROUTE.journey?ROUTE.tunnels:PINGXI?corridor.tunnels:null;
 const railTunnel=s=>!!routeTubes?.some(([a,b])=>s>=a&&s<=b);
 const signName = st => (JP||ROUTE.jpSign) ? st.ja : st.name;
@@ -130,7 +130,16 @@ function islSpread(s){ let v=0; for(const st of ISLANDS){ const a=st.pos-(PL-25)
 /* 京急鮫洲：普通車停島式月台，快特走月台外側（左邊）的通過線 */
 const PASS_ST=STATIONS.find(x=>x.overtake && x.plat==='I'), PASS_LAT=-4.4;
 function passLat(s){ if(!PASS_ST) return LOOP_LAT; const a=PASS_ST.pos-(PL-25), b=PASS_ST.pos+25; return PASS_LAT*smooth(a-170,a-40,s)*(1-smooth(b+40,b+170,s)); }
-function loopLat(s){ for(const L of (ROUTE.loops||[])){ if(s>L.s && s<L.e){const taper=L.taper||45; return (L.spacing||LOOP_LAT)*smooth(L.s,L.s+taper,s)*(1-smooth(L.e-taper,L.e,s));} } return ROUTE.double?LOOP_LAT+ISL_W*islSpread(s):0; }
+function loopLat(s){
+  if(isLuodong){
+    for(const st of ISLANDS){
+      const a=platformEntry(st)-15,b=platformEnd(st)+10;
+      if(s>=a-152&&s<=b+138)
+        return LOOP_LAT+(st.trackSpacing-LOOP_LAT)*smooth(a-152,a,s)*(1-smooth(b,b+138,s));
+    }
+    return LOOP_LAT;
+  }
+  for(const L of (ROUTE.loops||[])){ if(s>L.s && s<L.e){const taper=L.taper||45; return (L.spacing||LOOP_LAT)*smooth(L.s,L.s+taper,s)*(1-smooth(L.e-taper,L.e,s));} } return ROUTE.double?LOOP_LAT+ISL_W*islSpread(s):0; }
 const inLoop=(s,pad)=> ROUTE.double || (ROUTE.loops||[]).some(L=>s>L.s-(pad||0) && s<L.e+(pad||0));
 /* 阿里山線地形：左側是往上的山壁，右側是往下的山谷；車站一帶整平 */
 function terrainH(s,lat){
@@ -1099,13 +1108,15 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       const m=new T.Mesh(g,mat); m.receiveShadow=true; scene.add(m); if(tokyoArt||coastArt||ROUTE.journey)localChunks.push([m,s0,s1]); };
     const sl2=[];
     segs.forEach(L=>{
-      if(ROUTE.journey&&ROUTE.double){
+      if(isLuodong){
+        ribbonL(L.s,L.e,[[-2.8,0],[-1.9,.3],[1.9,.3],[2.8,0]],trackBed);
+      }else if(ROUTE.journey&&ROUTE.double){
         // Both directions use the same ballast UVs and sleeper-contact shading.
         const x=LOOP_LAT;
         ribbon(L.s,L.e,1,[[x-2.8*BW,0],[x-1.9*BW,.3],[x+1.9*BW,.3],[x+2.8*BW,0]],trackBed,{u:.6,v:.6});
       }else ribbonL(L.s,L.e,[[-1.9*BW,0.0],[-1.6*BW,0.29],[1.6*BW,0.29],[2.4*BW,0.0]],M.ballast);
       for(const g of [-ROUTE.gauge/2,ROUTE.gauge/2]){ ribbonL(L.s,L.e,[[g-0.04,0.38],[g-0.04,RT-0.012],[g+0.04,RT-0.012],[g+0.04,0.38]],M.rust); ribbonL(L.s,L.e,[[g-0.034,RT],[g+0.034,RT]],M.steel); }
-      for(let sv=Math.ceil(L.s/0.6)*0.6; sv<L.e; sv+=0.6){ if(CROSSINGS.some(c=>Math.abs(c-sv)<4.3)) continue; const lt=loopLat(sv); if(lt<2.2) continue; sl2.push({s:sv,lat:lt,h:0.34,c:AL?0x55432f:0xb0aea7}); }
+      for(let sv=Math.ceil(L.s/0.6)*0.6; sv<L.e; sv+=0.6){ if(CROSSINGS.some(c=>Math.abs(c-sv)<4.3)) continue; const lt=loopLat(sv); if(lt<2.2) continue; sl2.push({s:sv,lat:lt,h:0.34,ry:isLuodong?-Math.atan2(loopLat(sv+1)-loopLat(sv-1),2):0,c:AL?0x55432f:0xb0aea7}); }
     });
     inst(sleeperGeo,sleeperMat,sl2,{receive:true});
     // 通過線（京急鮫洲）：從我們這條軌道分岔到左邊外側
@@ -1135,7 +1146,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},ROUTE.wireGaps);
   }else if(ROUTE.electric && !ROUTE.thirdRail){
   const masts=[], arms=[], feet=[];
-  for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(isYilan&&railTunnel(s)||tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)||
+  for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(isLuodong||(isYilan&&railTunnel(s))||tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)||
     (SOUTH_LINK&&STATIONS.some(st=>s>=st.pos-249&&s<=st.pos+59))) continue;
     const ml=JP&&inLoop(s,10)?loopLat(s)+3.2:inLoop(s,10)?7.4:VALLEY&&classic.river(s)?2.56:3.05, aw=ml/3.05;
     masts.push({s,lat:ml,h:3.9}); arms.push({s,lat:ml/2-0.1,h:RT+6.25,sx:aw}); arms.push({s,lat:ml/2,h:RT+6.95,az:0.18/aw,sx:0.95*aw}); feet.push({s,lat:ml,h:0.2}); }
@@ -1394,7 +1405,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
 
   /* level crossings */
   const xings=[];
-  const plainCar=ROUTE.journey?.id==='yilanPlain'?yilanCrossingCars(T):null;
+  const plainCar=(ROUTE.journey?.id==='yilanPlain'||isLuodong)?yilanCrossingCars(T):null;
   const buckTex=tex(256,256,(x,w,h)=>{ x.translate(w/2,h/2); for(const a of [0.62,-0.62]){ x.save(); x.rotate(a); x.fillStyle='#151515'; x.fillRect(-120,-20,240,40); x.fillStyle='#f2c418'; x.fillRect(-114,-14,228,28); x.restore(); } });
   const armTex=tex(256,16,(x,w,h)=>{ for(let i=0;i<8;i++){ x.fillStyle=i%2?'#151515':'#f2c418'; x.fillRect(i*32,0,32,h); } });
   const armMat=new T.MeshStandardMaterial({map:armTex,roughness:0.6});
@@ -1429,7 +1440,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
         const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff3a2a,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(dx,2.35,0.2); gl.scale.set(1.6,1.6,1); g.add(gl); X.lamps.push({m:l,gl}); });
       // The warning lights face approaching road traffic, not the cab.
       if(JP)enoden.gate(s,lat,dir);
-      place(g,s,lat,JP?.42:0,JP?-dir*Math.PI/2:0); scene.add(g);
+      place(g,s,lat,JP?.42:0,(JP||isLuodong)?-dir*Math.PI/2:0); scene.add(g);
       const piv=new T.Group(); const arm=new T.Mesh(new T.BoxGeometry(8.6,0.13,0.13),armMat); arm.position.x=4.3; arm.castShadow=true; piv.add(arm);
       const f=fr(s); piv.position.set(f.x+f.rx*lat,(JP?1.47:1.05)+f.y,f.z+f.rz*lat);
       const outer=new T.Group(); outer.position.copy(piv.position); piv.position.set(0,0,0); outer.add(piv);
@@ -1469,7 +1480,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     const a=platformEntry(st), b=platformEnd(st), IS=st.plat==='I', right=platformRight(st), m=v=>right?-v:v, rr=right?Math.PI:0;
     // 停車位置牌：數字是這班車的輛數
     const sm=new T.Group(); sm.add(postMesh(1.3,0.035,M.white)); const smb=board(0.55,0.55,0.04,stopMap); stopBoards.push(smb); smb.position.y=1.3+0.275; sm.add(smb);
-    if(right&&(JP||ROUTE.jpSign||SHENAO))smb.material[5]=smb.material[4];
+    if(right&&(JP||ROUTE.jpSign||SHENAO||isLuodong))smb.material[5]=smb.material[4];
     place(sm,st.pos,m(-2.05),PT,rr); scene.add(sm);
     if(st.dispatchLamp){
       // Hooded platform lamp, separate from the three-aspect line signals.
@@ -1996,7 +2007,14 @@ function render(dt){
     if(car.visible) place(car,s,0,0);
   });
   // 對向列車
-  const placeTrain=(cars,front)=>{ cars.forEach((g,k)=>{ const sc=front+(g.userData.center??(k+.5)*R3.LIVERY.len); g.visible=sc>S.pos-600 && sc<S.pos+1600; if(g.visible) place(g,sc,loopLat(sc),0,Math.PI); }); };
+  const placeTrain=(cars,front)=>{ cars.forEach((g,k)=>{ const sc=front+(g.userData.center??(k+.5)*R3.LIVERY.len); g.visible=sc>S.pos-600 && sc<S.pos+1600; if(!g.visible)return;
+    place(g,sc,loopLat(sc),0,Math.PI);
+    if(isLuodong){
+      // Match the tangent of the diverging track at both bogies.
+      g.rotation.order='YXZ';
+      g.rotation.y-=Math.atan2(loopLat(sc+8)-loopLat(sc-8),16);
+      g.rotation.x=-Math.atan2(visElev(sc+8)-visElev(sc-8),16);
+    } }); };
   R3.meets.forEach(m=>{
     const st=STATIONS[m.st];
     // No boarding event at Minegahara. Wait until the rear clears the points.
@@ -2096,7 +2114,7 @@ function render(dt){
   const blink=Math.floor(S.t*2.6)%2;
   xings.forEach(X=>{
     const active=S.express || S.pos>X.c-450 && S.pos<X.c+TRAIN_LEN+5;
-    const target=active?0:1.45; if(S.express||JP&&active&&S.pos>X.c-120)X.ang=0; X.ang+=(target-X.ang)*Math.min(1,dt*1.6);
+    const target=active?0:1.45; if(S.express||(JP||isLuodong)&&active&&S.pos>X.c-120)X.ang=0; X.ang+=(target-X.ang)*Math.min(1,dt*1.6);
     X.gates.forEach(p=>{ p.rotation.z=X.ang; });
     X.lamps.forEach((L,k)=>{ const on=active && (k%2)===blink; L.m.material.color.setHex(on?0xff3a2a:0x4a1c18); L.gl.visible=on; });
     X.car.visible=active;

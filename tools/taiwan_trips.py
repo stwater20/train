@@ -100,10 +100,10 @@ def generate(root,site):
                'Follow the Yilan Line past Houtong and Wai’ao Beach, or climb from Chiayi to Alishan. Drive, take a window seat or enjoy the scenery in Cinema mode.',
                '宜蘭線で猴硐の山あいから外澳の海岸へ。嘉義から阿里山へ登る森林鉄道も、運転席・客席・映画モードで楽しめます。')
         groups={
-            'yilan':(t('宜蘭線','Yilan Line','宜蘭線'),t('八堵到宜蘭・71.3 公里','Badu to Yilan · 71.3 km','八堵から宜蘭まで・71.3 km'),
-              t('四段可以接著開，也可從瑞芳、福隆或頭城出發。到電影模式的「沿線景點」，從猴硐的整煤廠一路看到蘭陽平原的水田。',
-                'Drive all four stages or start at Ruifang, Fulong or Toucheng. In Cinema mode, explore the coal plant at Houtong and the rice fields of the Lanyang Plain.',
-                '全4区間を続けて運転するほか、瑞芳・福隆・頭城からも出発できます。映画モードで猴硐の選炭場や蘭陽平野の水田を眺めてみましょう。')),
+            'yilan':(t('宜蘭線','Yilan Line','宜蘭線'),t('八堵到羅東・80.1 公里','Badu to Luodong · 80.1 km','八堵から羅東まで・80.1 km'),
+              t('五段可接續駕駛，也能從任一段出發。打開電影模式的「沿線景點」，從猴硐整煤廠、外澳海岸，一路看到蘭陽溪和羅東林場。',
+                'Drive all five stages or pick a starting point. In Cinema mode, visit Houtong’s coal plant, Wai’ao Beach, the Lanyang River and Luodong’s log pond.',
+                '全5区間を通しても、好きな区間からでも運転できます。映画モードで猴硐の選炭場から外澳海岸、蘭陽渓、羅東の貯木池を巡ってみましょう。')),
             'main':(t('林鐵本線','Forest Main Line','林鉄本線'),t('嘉義到阿里山・71.6 公里','Chiayi to Alishan · 71.6 km','嘉義から阿里山まで・71.6 km'),
               t('七段都能單獨出發。每段抵達後，點終點畫面的連結就能接著開下一段。','Start at any of seven stages. Follow the link at the end of each run to continue uphill.','全7区間、どこからでも出発できます。到着画面のリンクから次の区間へ。')),
             'branch':(t('園區支線','Park branches','園内支線'),t('從阿里山站出發','From Alishan Station','阿里山駅から出発'),

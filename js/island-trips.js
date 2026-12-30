@@ -60,6 +60,21 @@ function islandRoute(base,id){
     if(!forest)for(let s=a+1130;s<b-550;s+=1550)blocks.push(s);
   }
   if(trip.crossings)crossings.push(...trip.crossings);
+  if(id==='yilanLuodong'){
+    // The published north ramp climbs at 8.971 per mille. The long
+    // level section ends at the south abutment of the Lanyang River.
+    // https://www.railway.gov.tw/tra-tip-web/tip/file/b805e746-9353-412c-8551-234566fc4a83#page=110
+    grades.length=curves.length=0;
+    grades.push({s:490,e:1364,g:8.971},{s:5064,e:5624,g:-8.337});
+    // Bearings from the TRA graph: leave the city heading SSW, swing
+    // southeast at Xiaoshe Rd and straighten before the river crossing.
+    // Retain the new bearing on long tangents, including over the bridge.
+    for(const [s,e,degrees] of [[270,1040,-44.1],[3450,3860,13.15],[6010,6400,13.45]]){
+      curves.push({s,e,k:degrees*Math.PI/180/(e-s-65),ease:65});
+    }
+    Object.assign(stations[1],{plat:'I',trackSpacing:11});
+    Object.assign(stations[2],{plat:'I',trackSpacing:8.8});
+  }
   if(id==='shenao'){
     // Successive changes of heading from the local TRA polyline, in degrees.
     // kAt eases each arc for 40 m at either end. Keep both platforms straight.

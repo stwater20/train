@@ -1,4 +1,4 @@
-"""Yilan Line stages from Badu to Yilan.
+"""Yilan Line stages from Badu to Luodong.
 
 Station distances use TRA mileage. Terrain, gradients and station layouts
 are approximations. Tunnels and crossings use metres from each stage's
@@ -10,7 +10,7 @@ YILAN=('宜蘭線','Yilan Line','宜蘭線')
 
 
 def yilan_stages(lines,stops):
-    rows=[(*stops[code][:2],round(km*1000)) for code,km in lines['yilan']['st']]
+    rows=[(stops[code][0],stops[code][1].removesuffix('_Yilan'),round(km*1000)) for code,km in lines['yilan']['st']]
     names=[row[0] for row in rows]
 
     def stage(key,start,end,heights,desc,source,**opts):
@@ -56,4 +56,17 @@ def yilan_stages(lines,stops):
               'Station distances follow TRA mileage. The second Dingpu Road crossing is shifted to clear the platform.',
               '駅間距離は台鉄の営業キロに基づきます。頂埔路第二踏切はホームと重ならないよう手前に移しました。'),
         crossings=[318,725,1654,2008,2460,4127,4745,5057,6522,7165,7554,10124,10561,11218,11866,12783,14247],
-        shot=[8390,'R'],tunnels=[])
+        shot=[8390,'R'],next='yilanLuodong',tunnels=[])
+
+    # Station K71+300 to K80+100. TRA crossing inventory pp.21–22:
+    # 校舍路 K71+755, 五結中路 K77+194. 中興路 K78+476 per TRA annual report.
+    # https://tip.railway.gov.tw/tra-tip-web/tip/file/6f5427dc-3c99-418d-bb99-b298b8dead23#page=80
+    yield stage('yilanLuodong','宜蘭','羅東',[9,12,12,12],
+        ('過校舍路平交道，列車爬上高架，田地漸漸落到腳下。跨過蘭陽溪，在二結和中里停靠，進羅東前往右看貯木池。',
+         'Climb out of Yilan above the fields and cross the Lanyang River. Stop at Erjie and Zhongli, then look right for the log pond on the way into Luodong.',
+         '宜蘭を出ると、高架の下に田園が広がります。蘭陽渓を渡って二結と中里に停車。羅東の手前では右手の貯木池にご注目。'),
+        'https://www.railway.gov.tw/tra-tip-web/tip/file/b805e746-9353-412c-8551-234566fc4a83#page=110',
+        note=('站距依台鐵營業里程，高架坡度參考台鐵工程紀錄。站場配線、沿線建築和行車時刻為遊戲重現。',
+              'Distances follow TRA station mileage and the viaduct grades draw on TRA engineering records. Track layouts, buildings and running times are simulated.',
+              '駅間距離は台鉄の営業キロ、高架の勾配は工事記録を参考にしました。構内配線、建物、運転時刻はゲーム用に再構成しています。'),
+        crossings=[455,5894,7176],shot=[4672,'R'],tunnels=[])

@@ -15,6 +15,7 @@ const yilanCoastline=s=>{
 };
 function yilanClearance(s){
   const id=ROUTE.journey.id;
+  if(id==='yilanLuodong')return s<=165||s>=490&&s<=5900||s>=6550&&s<=6594||s>=8380;
   if(id==='yilanPlain')return s>=YILAN_PLAIN_RIVER[0]&&s<=YILAN_PLAIN_RIVER[1]||s>=9118&&s<=9176;
   return id==='yilanWest'&&(s>4415&&s<4625||s>5235&&s<5415)
       ||id==='yilanHills'&&s>7215&&s<7390;
@@ -452,13 +453,19 @@ function yilanStations(api){
       c.fillStyle='#16704d';c.fillRect(0,205,w,35);
       c.fillStyle='#fffbe9';c.beginPath();c.moveTo(671,208);c.lineTo(741,222);c.lineTo(671,237);c.fill();
       c.fillStyle='#1e3634';c.font='bold 43px system-ui';
-      const next=STATIONS[i+1]?.name||({瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結'})[st.name];
-      const prev=STATIONS[i-1]?.name||({瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳'})[st.name];
+      const next=STATIONS[i+1]?.name||({瑞芳:'猴硐',福隆:'石城',頭城:'頂埔',宜蘭:'二結',羅東:'冬山'})[st.name];
+      const prev=STATIONS[i-1]?.name||({瑞芳:'四腳亭',福隆:'貢寮',頭城:'外澳',宜蘭:'四城'})[st.name];
       if(prev)c.fillText(prev,138,279,246);
       if(next)c.fillText(next,w-138,279,246);
     });
     const mat=new T.MeshLambertMaterial({map:board,emissiveMap:board,emissive:0x404040});
     const signPos=[];
+    if(isLuodong&&st.plat==='I'){
+      southIsland(api,st,mat,pools);
+      continue;
+    }
+    const concourse=isLuodong&&st.name==='羅東';
+    const canopyColor=concourse?0xd0c0aa:tone;
     for(const d of [-1,1]){
       const x=m=>(d>0?LOOP_LAT:0)+d*m;
       const edge=warm&&d<0?8.2:small?6.3:8.1;
@@ -468,19 +475,25 @@ function yilanStations(api){
       deck([[1.7,PT+.005],[1.89,PT+.005]],M.white);
       deck([[2.05,PT+.008],[2.36,PT+.008]],M.tact,{u:4,v:5});
       const start=st.pos-(small?98:cat?149:Math.min(PL-32,191)),end=st.pos-(small?22:13);
-      for(let q=a+2;q<b;q+=3){
+      const passing=isLuodong&&d<0;
+      if(passing){
+        deck([[edge-.2,PT+.005],[edge-.02,PT+.005]],M.white);
+        deck([[edge-.66,PT+.008],[edge-.35,PT+.008]],M.tact,{u:4,v:5});
+      }
+      for(let q=a+2;!passing&&q<b;q+=3){
+        if(concourse&&q>=8667&&q<=8740)continue;
         box(q,x(edge-.17),PT+.55,.085,1.1,.087,tone);
         if(q+3<=b)for(const h of [.43,1.07])box(q+1.5,x(edge-.17),PT+h,.069,.066,3.04,tone);
       }
       const overpass=cat||warm||st.name==='頂埔';
-      const spans=overpass?[[start,st.pos-(cat?90:73)],[st.pos-(cat?56:41),end]]:[[start,end]];
+      const spans=concourse?[[start,8670],[8740,end]]:overpass?[[start,st.pos-(cat?90:73)],[st.pos-(cat?56:41),end]]:[[start,end]];
       for(const [left,right] of spans){
         if(right<left+4)continue;
         const roof=[[1.77,3.55],[4.42,3.26],[edge+.21,3.53],[edge+.21,3.72],[4.42,3.45],[1.77,3.74]];
-        ribbon(left,right,3,roof.map(([u,h])=>[x(u),PT+h]),paint(tone),{caps:true,closed:true,cast:true});
+        ribbon(left,right,3,roof.map(([u,h])=>[x(u),PT+h]),paint(canopyColor),{caps:true,closed:true,cast:true});
         for(let q=left+2;q<right-1;q+=8.4){
           for(const [h,w] of [[1.57,.28],[.29,.44],[3.11,.46]])
-            box(q,x(4.57),PT+h,w,h===1.57?3.17:.43,w,warm?jade:h===1.57?(st.name==='礁溪'?0xa29e97:ivory):tone);
+            box(q,x(4.57),PT+h,w,h===1.57?3.17:.43,w,concourse?0xc99f94:warm?jade:h===1.57?(st.name==='礁溪'?0xa29e97:ivory):tone);
           box(q,x(4.3),PT+3.14,4.96,.16,.28,tone);
           box(q,x(2.88),PT+3,.28,.19,2.44,0x596867);
           lamp(q,x(2.88),PT+2.89,.24,.058,2.39,0xffefc5);
@@ -494,6 +507,7 @@ function yilanStations(api){
         }
       }
       for(let q=st.pos-9;q>=a+3;q-=54){
+        if(concourse&&q>=8670&&q<=8740)continue;
         if(overpass&&Math.abs(q-(st.pos-(cat?73:57)))<13)continue;
         const center=x(3.91);
         box(q,center,PT+1.98,.145,1.38,3.19,0x354748);
@@ -505,7 +519,7 @@ function yilanStations(api){
     if(warm||cat)bridge(st,cat);
     // Broken rows of windbreaks leave the platform sight lines open.
     for(let q=a;q<b;q+=10){
-      if(ROUTE.journey.id==='yilanPlain'||secondReserve(ROUTE.journey.id,q,1)||cat||warm||st.name==='大里')continue;
+      if(isLuodong||ROUTE.journey.id==='yilanPlain'||secondReserve(ROUTE.journey.id,q,1)||cat||warm||st.name==='大里')continue;
       if(rnd(q)>.3)tree(q,19+rnd(q+7)*7,0,8+rnd(q+11)*9,q);
       shrub(q,15.2,.01,2.6,2.67+rnd(q+34),q);
     }
@@ -674,6 +688,24 @@ function yilanRiverMaterial(T,tex){
 // values give distance, lateral offset and height relative to the rail bed.
 function yilanViews(id){
   const views={
+    yilanLuodong:[
+      [435,-39,3,L('校舍路平交道','Xiaoshe Road','校舎路踏切'),
+        L('出站後循著左彎，過平交道就開始爬坡。','Follow the left curve out of the station. The climb begins beyond the crossing.','宜蘭駅を出て左へ。踏切を過ぎると上り勾配です。')],
+      [2780,-65,-4,L('濁北高架橋','Zhuobei Viaduct','濁北高架橋'),
+        L('田間的小路從橋下穿過，一塊塊水田映著雲影。','Watch the farm lanes pass beneath the track and the clouds reflect in the paddies.','高架下を横切る農道。水を張った田んぼに雲が映ります。')],
+      [4672,48,-2,L('蘭陽溪橋','Lanyang River bridge','蘭陽渓橋'),
+        L('看右邊的蘭陽大橋。公路和鐵路並肩跨過寬闊的河床。','Look right at Lanyang Bridge. Road and rail cross the wide riverbed side by side.','右手の蘭陽大橋と並んで、広い河原を渡ります。')],
+      [5740,-34,4,L('二結穀倉','Erjie granary','二結穀倉'),
+        L('二結站的東邊，穀倉見證了蘭陽平原的稻作歷史。','The granary east of Erjie Station tells the story of rice farming on the plain.','二結駅東側の穀倉に蘭陽平野の米作りの歴史が残ります。')],
+      [6962,-18,4,L('中里天橋','Zhongli footbridge','中里駅の跨線橋'),
+        L('順著月台走到南端，綠色天橋通往中里路。','The green footbridge at the south end of the platform leads to Zhongli Road.','ホーム南端の緑の跨線橋を渡ると中里路です。')],
+      [7790,69,1,L('羅東林場','Luodong log pond','羅東林場'),
+        L('右側是昔日存放木材的貯木池。池畔還能看到林鐵的車輛。','Look right for the old log pond and the forest railway vehicles by the bank.','右手にかつての貯木池。岸辺には森林鉄道の車両も見えます。')],
+      [8010,113,3,L('竹林車站','Zhulin Station','竹林駅'),
+        L('隔著池水，綠色客車停在竹林車站前。太平山的木材曾由森林鐵路運到這裡。','Across the pond, green coaches stand by Zhulin Station. The forest railway once brought timber here from Taipingshan.','池の向こう、竹林駅前に緑の客車が並びます。かつて太平山から森林鉄道で木材が運ばれてきました。')],
+      [8720,31,9,L('羅東車站','Luodong Station','羅東駅'),
+        L('月台上方就是橫跨股道的車站大廳。','The station concourse spans the tracks above the platforms.','ホームの上には線路をまたぐ駅のコンコースがあります。')]
+    ],
     yilanPlain:[
       [2151,0,4,L('頂埔天橋','Dingpu footbridge','頂埔の跨線橋'),
         L('平交道後面就是月台。兩邊月台之間的行人天橋，從駕駛席也看得見。','The platforms begin just past the crossing. Look ahead for the footbridge linking the two sides.','踏切の先がホームです。左右のホームを結ぶ跨線橋が見えてきます。')],
@@ -723,6 +755,14 @@ function yilanViews(id){
   // the cab. Each tuple gives camera and target offsets (along, across, up)
   // and the vertical field of view on a landscape screen.
   const lenses={
+    435:[39,-17,9,5,0,2.8,42],
+    2780:[32,17,13,-31,-22,2,35],
+    4672:[35,-22,8,-31,6,-.15,33],
+    5740:[-34,4,13,25,-25,4,36],
+    6962:[-39,-19,13,21,3,2,36],
+    7790:[34,-21,19,-23,24,0,36],
+    8010:[-27,81,4,-7,121,3,38],
+    8720:[-10,83,14,-15,20,7.8,37],
     2151:[23,14,11,-17,0,4,42],
     6195:[10,48.7,6,-1,25,4,48],
     8390:[25,-19,10,-8,8,3.6,40],

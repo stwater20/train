@@ -6,7 +6,11 @@
 function yilanCity(api){
   const {T,scene,tex,M,batch,facade,tree,shrub,box,ribbon}=api;
   const {lot,flush}=touristLots(api),pools=[];
-  const at=14609,f=lot(at,0),angle=-fr(at).th;
+  const origin=STATIONS.find(st=>st.name==='宜蘭').pos;
+  const crossing=origin-453;
+  // Preserve the same houses and vegetation on arrival and departure.
+  const citySeed=s=>s-origin+14700;
+  const at=origin-91,f=lot(at,0),angle=-fr(at).th;
   const sand=0xcac0a9,ivory=0xe8e1cc,granite=0x867f73,stone=0x929796;
   const brick=0xa66046,iron=0x404d52,slate=0x404c55,ink=0x263036;
   const glass=0x42606a,bronze=0x806441;
@@ -14,7 +18,7 @@ function yilanCity(api){
     const mesh=new T.Mesh(g,m);
     mesh.position.copy(f.point(a,x,y));
     mesh.rotation.y=angle+side*Math.PI/2;
-    mesh.receiveShadow=true;scene.add(mesh);R3x.yilanTiles.push([mesh,14120,15000]);
+    mesh.receiveShadow=true;scene.add(mesh);R3x.yilanTiles.push([mesh,origin-580,origin+300]);
     return mesh;
   };
   function facing(map,night=0x181818){
@@ -269,7 +273,7 @@ function yilanCity(api){
   function sheds(){
     // The restored warehouses sit north of the station along Yixing Road.
     for(let k=0;k<3;k++){
-      const s=14446+35*k,d=lot(s,24);
+      const s=origin-254+35*k,d=lot(s,24);
       d(0,0,2.61,30,12.5,5.65,k===2?0x945b43:0xb4a992);
       d(0,0,.31,30.42,12.9,.72,granite);
       for(let j=0;j<8;j++)d(0,0,5.31+j*.253,29.97,12.47-(j+.1)*1.53,.265,0x997454);
@@ -317,16 +321,16 @@ function yilanCity(api){
     }
   }
   function forecourt(){
-    ribbon(14410,14742,6,[[13,.062],[49,.062]],pavers,{u:.32,v:.32});
-    ribbon(14558,14690,6,[[-43,.063],[-11,.063]],new T.MeshLambertMaterial({color:0xbdb7a8}));
+    ribbon(origin-290,origin+42,6,[[13,.062],[49,.062]],pavers,{u:.32,v:.32});
+    ribbon(origin-142,origin-10,6,[[-43,.063],[-11,.063]],new T.MeshLambertMaterial({color:0xbdb7a8}));
     // The rail crossing built in render3d.js stops at +/-22 m. Extend it
     // through both intersections without covering the gates or stop lines.
     for(const [x,w] of [[54,12],[-48,13]]){
       const edge=Math.sign(x);
-      ribbon(14243,14251,2,[[edge*22,.06],[x,.081],[edge*163,.081]],M.asphalt);
-      ribbon(14246.88,14247.12,.24,[[edge*22,.07],[x-edge*(w/2+2),.09]],M.yellow);
-      for(let i=-4;i<=4;i++)box(14247+i*.81,x-edge*(w/2+1.5),.1,2.19,.016,.36,ivory);
-      const plot=lot(14247,edge*.01);
+      ribbon(crossing-4,crossing+4,2,[[edge*22,.06],[x,.081],[edge*163,.081]],M.asphalt);
+      ribbon(crossing-.12,crossing+.12,.24,[[edge*22,.07],[x-edge*(w/2+2),.09]],M.yellow);
+      for(let i=-4;i<=4;i++)box(crossing+i*.81,x-edge*(w/2+1.5),.1,2.19,.016,.36,ivory);
+      const plot=lot(crossing,edge*.01);
       for(const d of [-1,1]){
         // Concrete drains, cabling and striped bases of the roadside poles.
         const near=Math.abs(x)-w/2;
@@ -338,21 +342,20 @@ function yilanCity(api){
           plot(d*6.42,m,.13,.14,span,.21,sand);
         }
         for(const r of [17,39,72,98,124,150]){
-          const y=14247+d*5.74;
           plot(d*5.74,r,3.51,.21,.21,7.1,stone,'round');
           for(let j=0;j<5;j++)plot(d*5.74,r,.36+j*.4,.246,.246,.397,j%2?0xe3b449:ink,'round');
           plot.bar([d*5.74,r,6.14],[d*4.04,r,6.82],.095,stone);
           plot(d*3.72,r,6.81,.84,.41,.15,0xfde3b3,'arch');
-          if(r<90)pools.push([y-d*2,edge*r,10,17,.129]);
+          if(r<90)pools.push([crossing+d*3.74,edge*r,10,17,.129]);
         }
         for(let i=0;i<8;i++){
           const r=[15,22,30,39,63,72,81,93][i];
-          tree(14247+d*9.84,r*edge,.01,5.1+rnd(r+d)*4,r+d*501);
-          shrub(14247+d*7.5,r*edge,.04,2.63,1.13+rnd(r+17*d),r+d*40);
+          tree(crossing+d*9.84,r*edge,.01,5.1+rnd(r+d)*4,r+d*501);
+          shrub(crossing+d*7.5,r*edge,.04,2.63,1.13+rnd(r+17*d),r+d*40);
         }
-        for(let j=0;j<7;j++)tree(14247+d*(1+j*4),edge*(157+4*rnd(j)),0,9+6*rnd(j+d*5),291+j*d);
+        for(let j=0;j<7;j++)tree(crossing+d*(1+j*4),edge*(157+4*rnd(j)),0,9+6*rnd(j+d*5),291+j*d);
       }
-      for(const [a,b] of [[14120,14243],[14251,15000]]){
+      for(const [a,b] of [[origin-580,crossing-4],[crossing+4,origin+300]]){
         ribbon(a,b,6,[[x-w/2,.081],[x+w/2,.081]],M.asphalt);
         for(const d of [-1,1]){
           const u=x+w/2*d;
@@ -431,10 +434,10 @@ function yilanCity(api){
       }
     }
     for(const side of [-1,1]){
-      for(let s=14137;s<14990;s+=15){
-        if(Math.abs(14247-s)<20)continue;
-        const k=s+72*side;
-        const front=side<0?s<14548||s>14696:s<14403||s>14749;
+      for(let s=origin-563;s<origin+290;s+=15){
+        if(Math.abs(crossing-s)<20)continue;
+        const k=citySeed(s)+72*side;
+        const front=side<0?s<origin-152||s>origin-4:s<origin-297||s>origin+49;
         if(front&&rnd(k)>.18)house(s,side*(25+rnd(k+6)*5),rnd(k+20)>.53?3:5,11.96+2.5*rnd(k+35),11,k);
         if(front&&rnd(k*3)>.48)tree(s+7,side*15.3,0,5+6*rnd(k+11),k);
         if(front){
@@ -447,17 +450,17 @@ function yilanCity(api){
         }
         if(!front&&side<0&&Math.abs(s-at)>36)tree(s,-14,0,6.6+6*rnd(k+2),k);
       }
-      for(const [a,b] of [[14120,14241],[14253,14409],[14750,15000]]){
+      for(const [a,b] of [[origin-580,crossing-6],[crossing+6,origin-291],[origin+50,origin+300]]){
         const x=side*(side<0?12:14);
         ribbon(a,b,6,[[x-.13,-.21],[x-.13,.54],[x+.13,.54],[x+.13,-.21]],M.concrete,{caps:true});
         for(let s=a+2;s<b;s+=6){
           box(s,x,.45,.38,1.12,.38,stone);
-          if(rnd(s*side)>.34)shrub(s+1.54,x-side*1.2,.02,1.65,.92+rnd(s),s);
+          if(rnd(citySeed(s)*side)>.34)shrub(s+1.54,x-side*1.2,.02,1.65,.92+rnd(citySeed(s)),citySeed(s));
         }
       }
-      for(let s=14135;s<14981;s+=23){
-        if(Math.abs(s-14247)<26||Math.abs(s-at)<42)continue;
-        const k=s*side;
+      for(let s=origin-565;s<origin+281;s+=23){
+        if(Math.abs(s-crossing)<26||Math.abs(s-at)<42)continue;
+        const k=citySeed(s)*side;
         house(s,side*(74+4*rnd(k)),rnd(k+84)>.41?5:3,20.73,15,k);
         if(rnd(k+77)>.48)house(s+1,side*(102+23*rnd(k+88)),rnd(k+988)>.44?9:5,21,19,k+100);
         tree(s-5,side*63,0,7+5*rnd(k+421),k+4);

@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');
     const visit=path=>page.goto(base+path,{waitUntil:'domcontentloaded'});
     await visit('/alishan/?trip=beimen');
     const trips=await page.evaluate(()=>ISLAND_DATA);
-    assert.equal(trips.length,25);
+    assert.equal(trips.length,26);
     assert.equal(new Set(trips.map(t=>t.id)).size,trips.length);
     let total=0;
     for(const trip of trips){
@@ -36,7 +36,7 @@ const assert=require('node:assert/strict');
           }
           check(ROUTE.desc.split(' · ')[0]===(END/1000).toFixed(2)+' km','cab distance for '+trip.id);
           if(trip.chain==='yilan'){
-            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0}[trip.id];
+            const count={yilanWest:3,yilanHills:8,yilanCoast:8,yilanPlain:0,yilanLuodong:0}[trip.id];
             check(ROUTE.tunnels.length===count,'Yilan tunnels');
             check(ROUTE.double&&ROUTE.electric&&ROUTE.visElevate,'Yilan track profile');
             for(const [a,b] of ROUTE.tunnels){
@@ -53,6 +53,18 @@ const assert=require('node:assert/strict');
             check(STATIONS.map(st=>st.pos).join(',')==='0,2200,6300,11000,14700','plain distances');
             check(CROSSINGS.length===17&&CROSSINGS[0]===318&&CROSSINGS.at(-1)===14247,'plain crossings');
             check(TOUR_POI[ROUTE.key].length===6,'plain views');
+          }
+          if(trip.id==='yilanLuodong'){
+            check(STATIONS.map(st=>st.pos).join(',')==='0,5800,7000,8800','Luodong distances');
+            check(CROSSINGS.join(',')==='455,5894,7176','Luodong crossing positions');
+            check(Math.abs(gradeAt(940)-8.971)<.01&&gradeAt(4600)===0&&Math.abs(gradeAt(5230)+8.337)<.01,'viaduct profile');
+            check(kAt(455)<0&&kAt(4650)===0,'crossing bend and straight river span');
+            check(STATIONS.map(platformRight).join(',')==='false,true,true,false','island doors');
+            for(const st of STATIONS.slice(1,3)){
+              for(let s=platformEntry(st);s<=platformEnd(st);s++)check(loopLat(s)===st.trackSpacing&&gradeAt(s)===0,'island clearance '+s);
+            }
+            check(loopLat(4640)===LOOP_LAT&&loopLat(7176)===LOOP_LAT,'bridge and gate clearances');
+            check(TOUR_POI[ROUTE.key].length===8,'Luodong views');
           }
           if(trip.id==='shenao'){
             check(SHENAO&&END===4700&&STATIONS[1].pos===4300,'Shenao distances');
