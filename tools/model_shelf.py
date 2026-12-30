@@ -4,15 +4,20 @@ from pathlib import Path
 from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
 from model_stock import stock
+from model_profiles import profile
 
 PATH = '/trains/models/'
 REV = '2026122920'
 POSTER_REV = '2026123017'
-STAGE_REV = '2026123017'
+STAGE_REV = '2026123018'
 ICONS = {
     'prev':'M14 5l-7 7 7 7', 'next':'M10 5l7 7-7 7',
     'studio':'m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5M8 4.3l9 5v4',
     'hd':'M3 19V5h18v14zM4 16l5-6 4 5 3-3 5 6M16 8h.1',
+    'battle':'M12 2l8.5 3v6q0 6-8.5 11Q3.5 17 3.5 11V5ZM12 6l1.2 3.8L17 11l-3.8 1.2L12 16l-1.2-3.8L7 11l3.8-1.2Z',
+    'speed':'M3 18a10 10 0 1 1 18 0H3Zm9-5 5-5M5 12h1m6-7v1m6 6h1M14 15a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+    'passengers':'M13 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM2 20v-1a7.5 6 0 0 1 15 0v1M16 5a3.5 3.5 0 0 1 0 6.7M18 14q4 1 4 6',
+    'star':'M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4ZM4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
     'sun':'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19',
     'softbox':'M4 9V5q0-2 2-2h12q2 0 2 2v4q0 2-2 2H6q-2 0-2-2ZM12 11v10m-6 0 6-6 6 6',
     'headlights':'M11 5c-10 0-10 14 0 14 3 0 3-14 0-14Zm5 3 5-2m-5 6 6-2m-6 6 6-2m-6 6 5-2',
@@ -46,11 +51,13 @@ def edition(site,lang):
     url=site+prefix+PATH
     models=stock(lang)
     assert models and len(models)==len({row['key'] for row in models})
+    for model in models:
+        model['profile'] = profile(model['key'], i)
     name=t('列車模型館','Model railway','鉄道模型館')
-    title=name+t('｜台日列車 3D 展示台與 2.5D 風景館',' | Taiwan & Japan in 3D and 2.5D','｜台湾と日本の3D模型と2.5Dジオラマ')+' | SecTools.tw'
-    desc=t('在 3D 展示台轉動台灣與日本的列車模型，或進入 2.5D 風景館，看列車駛過夏日縱谷、夕照海灣和極光雪夜。拍下喜歡的角度，再到模擬器親自駕駛。',
-        'Inspect trains from Taiwan and Japan in 3D or set them in motion in a 2.5D landscape. Photograph your favourite model and try the driving simulator.',
-        '台湾と日本の列車を3Dでじっくり観察。2.5Dジオラマでは夏の田園、夕暮れの海辺、雪の夜を走る姿を撮影できます。お気に入りの車両で運転体験も。')
+    title=name+t('｜3D 展示台、2.5D 風景館與戰鬥模式',' | 3D studio, 2.5D scenery and Battle mode','｜3D展示台・2.5Dジオラマ・戦闘モード')+' | SecTools.tw'
+    desc=t('在 3D 展示台轉動台灣與日本的列車模型，到 2.5D 風景館拍下列車駛過海灣的瞬間。切換戰鬥模式，查看每款車的速度、載客量與專屬天賦。',
+        'Explore trains from Taiwan and Japan in 3D, photograph them in 2.5D scenery and open Battle mode for profiles with real speeds, capacities and signature talents.',
+        '台湾と日本の列車を3Dで観察し、2.5Dジオラマで走行風景を撮影。戦闘モードでは実車の速度や定員、車両ごとの固有の才能を楽しめます。')
     preview=site+'/og/models.jpg'
     schema={'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':name,'description':desc,
         'inLanguage':LANG[lang],'url':url,'image':preview,'mainEntity':{'@type':'ItemList',
@@ -68,8 +75,8 @@ def edition(site,lang):
         cards+=f'''<a class="model" href="?train={key}" data-key="{key}" style="--paint:{m["accent"]}">
           <div class="mini"><img src="/art/models/{key}.webp?v={POSTER_REV}" width="960" height="540" loading="{'eager' if j<5 else 'lazy'}" alt=""><small>{j+1:02}</small>{icon('save')}</div>
           <strong>{code}</strong><span>{label}</span></a>'''
-    scripts=['track/vendor/three.r149.min','js/taiwan-cabs','js/japan-cabs','js/picture-train','js/model-car','js/model-scenery','js/model-stage','js/model-shelf']
-    src=''.join(f'<script defer src="/{x}.js?v={REV if j==0 else STAGE_REV}"></script>' for j,x in enumerate(scripts))
+    scripts=['track/vendor/three.r149.min','js/taiwan-cabs','js/japan-cabs','js/picture-train','js/model-car','js/model-scenery','js/model-stage']
+    src=[f'/{x}.js?v={REV if j==0 else STAGE_REV}' for j,x in enumerate(scripts)]
     search=t('搜尋車型、路線','Find a train or line','車両・路線を検索')
     html=f'''<!doctype html>
 <html lang="{LANG[lang]}">
@@ -85,7 +92,24 @@ def edition(site,lang):
 <meta property="og:image" content="{preview}"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{compact(schema)}</script>
 <link rel="stylesheet" href="/css/model-shelf.css?v={STAGE_REV}">
-{src}
+<link rel="stylesheet" href="/css/model-profile.css?v={STAGE_REV}">
+<script>
+// Direct profile links need only a poster. The two live halls and the
+// offline poster renderer load these classic scripts in dependency order.
+(() => {{
+  let pending;
+  window.loadModelRenderer = () => pending ??= Promise.all({compact(src)}.map(src => new Promise(done => {{
+    const script = document.createElement('script');
+    script.async = false;
+    script.src = src;
+    script.onload = () => done(true);
+    script.onerror = () => done(false);
+    document.head.append(script);
+  }}))).then(results => results.every(Boolean));
+  if (new URLSearchParams(location.search).get('view') !== 'battle') window.loadModelRenderer();
+}})();
+</script>
+<script defer src="/js/model-shelf.js?v={STAGE_REV}"></script>
 </head>
 <body>
 <header><div class="wrap mast"><a href="{prefix}/" class="logo" aria-label="{t('回首頁','Home','ホーム')}"><img src="/icons/icon.svg" width="38" height="38" alt=""></a>
@@ -93,6 +117,7 @@ def edition(site,lang):
 <div id="halls" role="group" aria-label="{t('選擇展館','Exhibition','展示を選ぶ')}">
   <button type="button" id="studio" aria-pressed="true">{icon('studio')}{t('3D 展示台','3D studio','3D 展示台')}</button>
   <button type="button" id="hd" aria-pressed="false">{icon('hd')}{t('2.5D 風景館','2.5D scenery','2.5D ジオラマ')}</button>
+  <button type="button" id="battle" aria-pressed="false">{icon('battle')}{t('戰鬥模式','Battle mode','戦闘モード')}</button>
 </div>
 <nav><a href="{prefix}/trains/">{t('台灣圖鑑','Taiwan guide','台湾の図鑑')}</a>
 <a href="{prefix}/trains/japan/">{t('日本圖鑑','Japan guide','日本の図鑑')}</a></nav>{switch(lang,PATH)}</div></header>
@@ -128,10 +153,48 @@ def edition(site,lang):
     }},12000);
     </script>
   </div>
+  <div id="legend" hidden>
+    <div class="portrait">
+      <div class="honour">
+        <div class="lineage"><svg aria-hidden="true" width="78" height="32" viewBox="0 0 78 32" fill="none" stroke="currentColor" stroke-width="1.4">
+          <path d="M25 11H2l7 5h16M12 18l6 4h8m-6 2 7 3h4M53 11h23l-7 5H53m13 2-6 4h-8m6 2-7 3h-4M39 1l4 5h-8z"/>
+          <circle cx="39" cy="18" r="12"/><circle cx="39" cy="18" r="9" stroke-width=".6"/>
+          <path fill="currentColor" d="m39 10 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" stroke="none"/></svg>
+          <span id="role"></span>
+        </div>
+        <strong id="epithet"></strong>
+      </div>
+      <img id="heroTrain" width="960" height="540" alt="">
+    </div>
+    <div class="gift">
+      <div class="rune">{icon('star')}</div>
+      <div><div class="gift-heading"><span>{t('專屬天賦','Signature talent','固有の才能')}</span><strong id="talent"></strong></div>
+      <p id="talentText"></p></div>
+    </div>
+  </div>
   <article>
     <div class="top"><span id="country"></span><span id="serial"></span><div class="arrows">{button('prev',t('上一款','Previous train','前へ'))}{button('next',t('下一款','Next train','次へ'))}</div></div>
     <div id="identity" aria-live="polite" aria-atomic="true"><h2 id="code">{h(models[0]['code'])}</h2><h3 id="label">{h(models[0]['name'])}</h3></div>
     <p id="note">{h(models[0]['note'])}</p>
+    <div id="abilities" hidden>
+      <dl class="powers">
+        <div><dt>{icon('speed')}<span id="speedLabel"></span></dt><dd><strong id="speed"></strong> km/h</dd></div>
+        <div><dt>{icon('passengers')}<span id="loadLabel"></span></dt><dd><strong id="load"></strong> <span id="loadUnit"></span></dd></div>
+      </dl>
+      <dl class="distinction"><dt>{icon('star')}<span id="detailLabel"></span></dt><dd id="detail"></dd></dl>
+      <div class="formation-title"><span>{t('遊戲編組','Simulator formation','ゲームの編成')}</span><span id="routeEnd"></span></div>
+      <dl class="consist">
+        <div><dt>{t('車輛數','Vehicles','車両数')}</dt><dd id="cars"></dd></div>
+        <div><dt>{t('全長','Length','全長')}</dt><dd id="trainLength"></dd></div>
+        <div><dt id="gaugeLabel">{t('軌距','Gauge','軌間')}</dt><dd id="track"></dd></div>
+      </dl>
+      <details id="references">
+        <summary>{t('數據說明與來源','Figures and sources','数値の見方・出典')}</summary>
+        <p>{t('速度與載客量取自實車資料，會因車型批次、改裝或路段而異。稱號與天賦為原創描述。','Speed and capacity refer to real vehicles and may vary by batch, refit or route. Titles and talents are original interpretations.','速度と定員は実車の参考値で、製造時期や改造、区間で異なります。二つ名と才能は独自の表現です。')}</p>
+        <p id="scopeNote"></p>
+        <div id="sourceLinks"></div>
+      </details>
+    </div>
     <dl class="specs">
       <div><dt>{t('目的地','Destination','行先')}</dt><dd id="destination"></dd></div>
       <div><dt>{t('編組','Cars','編成')}</dt><dd id="formation"></dd></div>
