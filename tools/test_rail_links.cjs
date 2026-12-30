@@ -43,6 +43,7 @@ const {base,screenshots,offline,setupOffline}=require('./live_test_fixtures.cjs'
    assert.equal(await el('.vehicle').count(),12);
    await goto('/live/?t=09:30#st-thsr-1000');
    await el('#bList [data-no]').first().tap();
+   await el('#fDetails').tap();
    await el('#photoButton').tap();await el('#photoGuide').tap();await el('.specs').waitFor();
    assert.match(p.url(),/\/trains\/700t\//);
    await goto('/live/?t=09:30');
