@@ -1117,9 +1117,9 @@ function createRailScene(root,key){
   const visible=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;last=0;});
   visible.observe(root);
   // Paint at the displayed pixel density instead of having the compositor
-  // skip most of the source pixels when a valley painting fits a phone.
+  // skip most of the source pixels when a painting fits a phone.
   let resizePending=true;
-  const fit=key==='hualien'&&typeof ResizeObserver!=='undefined'
+  const fit=typeof ResizeObserver!=='undefined'
     ?new ResizeObserver(()=>{resizePending=true;}):null;
   fit?.observe(root);
   function tick(now){
@@ -1133,7 +1133,7 @@ function createRailScene(root,key){
     if(resizePending){
       resizePending=false;
       const w=image.naturalWidth,h=image.naturalHeight;
-      const k=fit?Math.min(1,devicePixelRatio*Math.max(root.clientWidth/w,root.clientHeight/h)):1;
+      const k=fit?Math.min(1,Math.min(2,devicePixelRatio)*Math.max(root.clientWidth/w,root.clientHeight/h)):1;
       const width=Math.max(1,Math.round(w*k)),height=Math.max(1,Math.round(h*k));
       if(canvas.width!==width||canvas.height!==height){
         canvas.width=width;canvas.height=height;
@@ -1147,7 +1147,7 @@ function createRailScene(root,key){
     last=paused?0:now;
     draw(ctx,env,time);
     painted=env;
-    canvas.hidden=false;
+    if(canvas.hidden){root.classList.remove('warming');canvas.hidden=false;}
   }
   function previews(panel){
     if(!image.complete){

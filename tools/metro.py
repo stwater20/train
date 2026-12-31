@@ -479,6 +479,7 @@ def build_metro(root, site, src):
     map_scripts(root, slug)
     driver = re.sub(r'<!--SEO-->.*?<!--/SEO-->', '<title>捷運模擬駕駛｜火車駕駛模擬器</title>\n<meta name="robots" content="noindex,follow">',src,flags=re.S)
     driver = re.sub(r'<!--ABOUT-->.*?<!--/ABOUT-->', f'<p class="foot"><a href="/metro/">捷運導覽</a> · {brand("metro-drive")}</p>',driver,flags=re.S)
+    driver = driver.replace('id="routeArt" data-line="hualien"', 'id="routeArt" data-line=""')
     driver = driver.replace('</head>',f'<link rel="stylesheet" href="/css/metro.css?v={VERSION}">\n</head>')
     driver = re.sub(r'    <a class="rail-source".*?</a>\n', '', driver)
     driver = re.sub(r'<!--RAILMAP-->.*?<!--/RAILMAP-->\n', '', driver, flags=re.S)

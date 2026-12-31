@@ -9,9 +9,11 @@ if(ROUTE.metro) LINE_COLOR[ROUTE.key]=ROUTE.color;
 const ROUTE_ICON={thsr:'🚄',yamanote:'🚃',chuo:'🚃',haneda:'✈️',shinkansen:'🚅',airport:'✈️',hualien:'🚃',pingxi:'🏮',alishan:'🌲',tamsui:'🚇',keiyo:'🎡',keikyu:'🔴',enoden:'🌊'};
 
 /* ---------- 連結 ---------- */
-function shareUrl(params){
-  const u=new URL(SITE_URL+(ROUTE.url||pagePath(LANG,ROUTE.key)));
-  if(ROUTE.journey)u.searchParams.set('trip',ROUTE.journey.id);
+function shareUrl(params,{replay=false}={}){
+  // v1 scorecards validate the base route and a case-sensitive trip parameter.
+  const trip=ROUTE.journey?.id;
+  const u=new URL(SITE_URL+(ROUTE.url||pagePath(LANG,ROUTE.key,replay?null:trip)));
+  if(replay&&trip)u.searchParams.set('trip',trip);
   if(ROUTE.extended)u.searchParams.set('extended','1');
   if(THSR||hasIntercity)u.searchParams.set('train',trainSlug(TRAIN));
   Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));

@@ -92,7 +92,7 @@ async function run(){
           !document.querySelector('.lobby-journal,.scenery-notice,.journey-links') &&
           getComputedStyle(document.querySelector('.nav-map'),'::before').content === 'none' &&
           document.querySelectorAll('.lobby-entries a').length === 4 &&
-          document.querySelectorAll('.rail-pages a').length === 7;
+          document.querySelectorAll('.rail-pages a').length === 8;
       });
       assert.ok(await layout(),line+' desktop catalogue');
       const footer=page.locator('.lobby footer');
@@ -100,7 +100,7 @@ async function run(){
       assert.equal(await footer.locator('.project-gift').getAttribute('href'),'https://sectools.tw/support');
       assert.equal(await footer.locator('a[href$="/privacy-policy"]').count(),1);
       assert.equal(await page.title().then(t=>t.endsWith('SecTools.tw')),true);
-      if(line==='enoden')await page.locator('.lobby-note .route-note a').waitFor();
+      if(line==='enoden')await page.locator('.lobby-note .route-note a').first().waitFor();
       if(line==='thsr'){
         // 700T has a curved windshield. Neither reflections nor the second pair
         // of headlights should land on the white panel beside the cab.

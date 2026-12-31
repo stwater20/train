@@ -96,7 +96,7 @@
         const trip=ISLAND_DATA.find(x=>x.base===key&&x.id===args.get('trip'));
         check(trip&&(!id||id===key||id==='trip-'+trip.id));
         out.set('trip',trip.id);
-        if(args.has('train')){ check(['coast','south','chishang'].includes(trip.id)); stock(true); }
+        if(args.has('train')){ check(['coast','south','chishang','yilanWest'].includes(trip.id)); stock(true); }
         art=scene('taiwan/'+trip.id);
       }else{
         check(!id||id===key);

@@ -4,13 +4,17 @@
 /* 與各語言獨立網址的標題、靜態內文保持一致，兼容舊版語言分享連結。 */
 const LANGS={zh:'中文',en:'English',ja:'日本語'};
 const LANG=window.FORCE_LANG||'zh';
+// A dedicated trip page owns its itinerary, even if a stale ?trip= is appended.
+const requestedTrip=window.FORCE_TRIP||new URLSearchParams(location.search).get('trip');
 // Old shared URLs used ?lang=en on the Chinese path. Keep the selected
 // language and other game options on that edition's canonical path.
 if(typeof METRO==='undefined' && location.protocol!=='file:'){
   const legacyURL=new URL(location.href);
   const choice=legacyURL.searchParams.get('lang');
   if(Object.hasOwn(LANGS,choice)){
-    legacyURL.pathname=pagePath(window.FORCE_LANG||choice,window.FORCE_ROUTE);
+    const trip=requestedTrip&&typeof ISLAND_DATA!=='undefined'&&ISLAND_DATA.find(t=>t.base===window.FORCE_ROUTE&&t.id===requestedTrip);
+    legacyURL.pathname=pagePath(window.FORCE_LANG||choice,window.FORCE_ROUTE,trip?.id);
+    if(trip)legacyURL.searchParams.delete('trip');
     legacyURL.searchParams.delete('lang');
     location.replace(legacyURL.href);
   }
@@ -20,22 +24,24 @@ document.documentElement.lang = LANG==='zh'?'zh-Hant':LANG;
 const L=(zh,en,ja)=> LANG==='en'?en : LANG==='ja'?(ja??en) : zh;
 /* 每個語言有自己的網址：/、/en/、/ja/（方便搜尋引擎收錄） */
 const LANG_PATH={zh:'/',en:'/en/',ja:'/ja/'};
-function setLang(l){
-  try{ localStorage.setItem('cabLang',l); }catch(e){}
-  const url=new URL(lobbyURL(l,window.FORCE_ROUTE||null),location.href);
+function editionURL(l){
+  const url=new URL(lobbyURL(l,window.FORCE_ROUTE,ROUTE.journey?.id),location.href);
   const challenge=new URLSearchParams(location.search).get('vs');
   if(challenge) url.searchParams.set('vs',challenge);
   if(THSR||hasIntercity) url.searchParams.set('train',trainSlug(TRAIN));
-  if(ROUTE.journey)url.searchParams.set("trip",ROUTE.journey.id);
   if(ROUTE.extended)url.searchParams.set('extended','1');
-  location.href=url.href;
+  return url.href;
+}
+function setLang(l){
+  try{ localStorage.setItem('cabLang',l); }catch(e){}
+  location.href=editionURL(l);
 }
 const stName = st => L(st.name, st.en, st.ja||st.name);
 /* 停車位置牌上的數字＝這班車的輛數 */
 const CARS = () => String(ROUTE.cars||4);
 
 /* ---------- route data ---------- */
-/* 兩條路線：花東線區間車、阿里山林業鐵路祝山線。用 localStorage 記住選擇，切換時重新載入頁面 */
+/* 切換路線時前往該路線的專屬網址。 */
 const ROUTES = {
   hualien:{
     key:'hualien', cars:8, continues:true, dest:{ja:'玉里',name:'玉里',en:'Yuli'}, name:L('花東線','Hualien–Taitung Line','花東線'), title:L('花東線駕駛室','Hualien Line Cab','花東線運転台'), train:L('區間車 8 輛編成','8-car local EMU','区間車 8両編成'), desc:L('花蓮至壽豐 · 17.2 km','Hualien to Shoufeng · 17.2 km','花蓮〜寿豊 · 17.2 km'),
@@ -292,13 +298,12 @@ for(const key of ['yamanote','chuo']){
     crossings:[],curves:[],signal:null
   };
 }
-let ROUTE = LANG==='ja' ? ROUTES.enoden : ROUTES.hualien; // 日文版預設先開江之電
-try{ const k=JSON.parse(localStorage.getItem('cabRoute')); if(Object.hasOwn(ROUTES,k)) ROUTE=ROUTES[k]; }catch(e){}
-/* 路線專屬網頁（例如 /ja/enoden/）會指定路線 */
-if(Object.hasOwn(ROUTES,window.FORCE_ROUTE)){ ROUTE=ROUTES[window.FORCE_ROUTE]; try{ localStorage.setItem('cabRoute',JSON.stringify(ROUTE.key)); }catch(e){} }
+// Match the rail map and hero loaded by build_pages.py. Each language starts
+// on the Hualien line unless the URL points to a specific route.
+let ROUTE = Object.hasOwn(ROUTES,window.FORCE_ROUTE) ? ROUTES[window.FORCE_ROUTE] : ROUTES.hualien;
 // A custom interval is not one of the permanent routes in the achievement book.
 if(typeof metroRoute==='function') ROUTE=metroRoute(ROUTES.tamsui,location.search);
-if(typeof islandRoute==='function'&&!ROUTE.metro)ROUTE=islandRoute(ROUTE,new URLSearchParams(location.search).get('trip'));
+if(typeof islandRoute==='function'&&!ROUTE.metro)ROUTE=islandRoute(ROUTE,requestedTrip);
 // The sunrise service resumed direct runs in 2023. Both game courses keep
 // the extra stop for practice. https://afrch.forest.gov.tw/AllNews/0072615
 if(ROUTE.key==='alishan'&&(!ROUTE.journey||ROUTE.journey.id==='sunrise'))
@@ -335,10 +340,14 @@ if(!ROUTE.metro&&new URLSearchParams(location.search).get('extended')==='1'){
     }
   }
 }
-function pagePath(lang,route){ return (lang==='zh'?'/':'/'+lang+'/')+(route?route+'/':''); }
+function pagePath(lang,route,tripId){
+  const root=lang==='zh'?'/':'/'+lang+'/';
+  if(tripId)return root+'taiwan/'+tripId.toLowerCase()+'/';
+  return root+(route?route+'/':'');
+}
 const siteRoot=new URL('../',document.currentScript.src);
-function lobbyURL(lang,route){
-  const path=pagePath(lang,route);
+function lobbyURL(lang,route,tripId){
+  const path=pagePath(lang,route,tripId);
   return location.protocol==='file:'?new URL(path.slice(1)+'index.html',siteRoot).href:path;
 }
 

@@ -72,7 +72,7 @@ const trains=[
   assert.equal(prints.unique,8);
   for(const dims of prints.results)assert.deepEqual(dims,[2172,724,3]);
   console.log('8 train illustrations and 24 weather previews OK');
-  for(const path of ['/hualien/?','/pingxi/?trip=coast&','/pingxi/?trip=south&','/pingxi/?trip=chishang&']){
+  for(const path of ['/hualien/?','/pingxi/?trip=coast&','/pingxi/?trip=south&','/pingxi/?trip=chishang&','/taiwan/yilanwest/?']){
     await visit(path+'train=chukuang');
     for(const [slug,key,cars,coaches,announcement] of trains){
       await p.click('#depotTicket');
@@ -95,7 +95,7 @@ const trains=[
   }
   await p.click('.pick-line');
   await p.fill('#lineSearch','TEMU2000');
-  assert.equal(await p.locator('.trip-matches a[href*="train=puyuma"]').count(),3);
+  assert.equal(await p.locator('.trip-matches a[href*="train=puyuma"]').count(),4);
   assert.equal(await p.locator('.pick-row:not([hidden])').count(),1);
   await p.fill('#lineSearch','E1000');
   assert.equal(await p.locator('.pick-row:not([hidden])').getAttribute('data-line'),'hualien');

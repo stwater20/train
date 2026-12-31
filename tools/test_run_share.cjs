@@ -97,6 +97,16 @@ const origin=new URL(process.argv[2]||'http://127.0.0.1:8157').origin;
     await click('#ovShare');
     await el('#shareBox').waitFor();
     assert.match(await el('#shLine').getAttribute('href'),/share/);
+    await open('/taiwan/yilanwest/?train=puyuma',390,844);
+    await page.evaluate(async()=>{
+      await startGame(false,{mode:'regular'});
+      Object.assign(S,{score:360,t:1570.6,maxV:20,pos:END});
+      endGame();
+    });
+    const coastSave=await stored();
+    await click('#shareRun');
+    const coast=await verify('run','zh',coastSave);
+    assert.equal(coast.path,'/pingxi/?trip=yilanWest&train=puyuma');
     await open('/metro/drive/?line=g&start=G01&end=G03',568,320);
     const metroScore=await page.evaluate(async()=>{
       await startGame(false,{mode:'regular'});

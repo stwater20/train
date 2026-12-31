@@ -47,6 +47,7 @@ const lobbyLabel={
   lines:L('選擇路線','Choose a route','路線を選択'),stops:L('停靠車站','Station stops','停車駅'),
 };
 const lobbyPaths={
+  speaker:'M3 9h4l6-5v16l-6-5H3zM16 8a6 6 0 0 1 0 8m3-11a10.5 10.5 0 0 1 0 14',
   track:'M9 3 5 21M15 3l4 18M6 6h12M5 11h14M3 17h18',
   signal:'M12 17v5m-4 0h8M8 6a4 4 0 0 1 8 0v7a4 4 0 1 1-8 0zM11 6h2m-2 6h2',
   staff:'M6 9 3 6l9-4 9 4-3 3H6Zm1 0v3a5 5 0 0 0 10 0V9M4 22v-1c0-2 2-3 4-3l4 4 4-4c2 0 4 1 4 3v1',
@@ -88,8 +89,8 @@ function liIcon(key){
   const solid=key==='play'||key==='pause';
   return `<svg class="li-icon" viewBox="0 0 24 24" aria-hidden="true" fill="${solid?'currentColor':'none'}" stroke="currentColor" stroke-width="${solid?0:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${lobbyPaths[key]}"/></svg>`;
 }
-// 使用與腳本相同的版本，避免部署期間 CDN 暫存舊圖或 404。
-const artVersion=new URL(document.currentScript.src).search;
+// Share a cache key with the early poster preload, independently of UI updates.
+const artVersion='?v='+document.getElementById('routeArt').dataset.rev;
 const painting=k=>new URL('art/'+k+'.webp'+artVersion,siteRoot).href;
 // 路線列與換線選單用小縮圖（tools/route_thumbs.py 產生），主圖只在進入該路線時下載。
 const cardPainting=k=>painting('thumbs/'+(k==='thsr'&&isN700ST()?'n700st':k));
@@ -97,6 +98,9 @@ const cardPainting=k=>painting('thumbs/'+(k==='thsr'&&isN700ST()?'n700st':k));
 const trainLogo=`<svg viewBox="0 0 64 64" aria-hidden="true"><image width="64" height="64" href="/icons/icon.svg?v=2026122106"/></svg>`;
 
 const homeLabel=L('回首頁','Home','ホームに戻る');
+function announcementLink(){
+  return LANG_PATH[LANG]+'announcements/?line='+(ROUTE.metro?'tamsui':ROUTE.key);
+}
 function lobbyHeader(){
   const brand=L('列車駕駛模擬器','Train Simulator','電車運転シミュレーター');
   const root=LANG_PATH[LANG];
@@ -124,6 +128,7 @@ function lobbyHeader(){
           </section>
           <section>
             <h2>${L('鐵道知識','Rail guides','鉄道ガイド')}</h2>
+            <a href="${announcementLink()}">${L('車上廣播教學','Onboard announcements','車内放送の練習')}</a>
             ${item('etiquette',L('台日乘車禮儀','Train etiquette','乗車マナー'))}
             ${item('careers',L('鐵路職務與職級','Railway careers','鉄道の仕事'))}
             ${item('trains',L('列車圖鑑','Train guide','車両図鑑'))}
@@ -177,15 +182,58 @@ function postmark(){
   </svg>`;
 }
 
+// Let the browser handle the link. Only an explicit change of line gets a
+// cross-document dissolve. No animation on reload, back, or paused posters.
+let requestedLine;
+document.addEventListener('click',event=>{
+  const link=event.target.closest?.('a.line-card,a.pick-target,.trip-matches a');
+  requestedLine=null;
+  if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||
+    event.altKey||event.shiftKey||link.hasAttribute('aria-current')||link.target||
+    link.origin!==location.origin||link.hasAttribute('download'))return;
+  if(link.href===location.href)return;
+  requestedLine=link.href;
+  link.closest('dialog')?.close();
+});
+window.addEventListener('pageswap',event=>{
+  if(event.viewTransition&&(!requestedLine||event.activation?.entry?.url!==requestedLine||
+    reduceMotion.matches||ovCard.classList.contains('motion-off')||curOv!=='title'))
+    event.viewTransition.skipTransition();
+  requestedLine=null;
+});
+window.addEventListener('pageshow',()=>{requestedLine=null;});
+
+function revealPoster(root){
+  const image=root.querySelector('img');
+  // A failed request must not keep a view transition alive indefinitely.
+  if(!image.complete)setTimeout(()=>{
+    if(root.isConnected&&root.classList.contains('warming'))document.documentElement.classList.add('poster-timeout');
+  },750);
+  function show(){
+    if(image.naturalWidth)root.classList.remove('warming');
+  }
+  function failed(){
+    image.hidden=true;
+    root.classList.remove('warming');
+  }
+  if(image.complete){image.naturalWidth?show():failed();return;}
+  image.addEventListener('error',failed,{once:true});
+  image.addEventListener('load',()=>{
+    if(image.decode)image.decode().then(show,show);
+    else show();
+  },{once:true});
+}
+
 let routeScene;
 function scenery(){
   const valley=ROUTE.key==='hualien'&&TRAIN.key!=='emu800';
   const hero=valley?'depot/'+TRAIN.key+'-valley':isN700ST()?'n700st':ROUTE.key;
   // Use a finished route preview until the animation's first painted frame.
   const preview=!ROUTE.journey&&typeof lobbyFitting==='function'&&lobbyFitting(ROUTE.key,TRAIN.key);
-  return `<div class="landscape${preview?' fitted':''}" data-train="${TRAIN.key}" aria-hidden="true"
-      ${preview?`style="background-image:url('${cardPainting(ROUTE.key)}')"`:''}>
-    <img fetchpriority="high" src="${ROUTE.journey?tripCover(ROUTE.journey):painting(hero)}" alt="">
+  const thumb=ROUTE.journey?tripCover(ROUTE.journey):valley?painting('depot/'+TRAIN.key):cardPainting(ROUTE.key);
+  return `<div class="landscape warming${preview?' fitted':''}" data-train="${TRAIN.key}" aria-hidden="true"
+      style="background-image:url('${thumb}')">
+    <img fetchpriority="high" decoding="async" src="${ROUTE.journey?tripCover(ROUTE.journey):painting(hero)}" alt="">
     <canvas hidden></canvas>
     <div class="sky-light"></div>
   </div>`;
@@ -282,7 +330,7 @@ function vehicleLinks(train=TRAIN,compact=false){
 // Only show the game's own unbranded renders on tickets and selection buttons.
 // Original photographs and their credits are available through the guide.
 function modelPreview(train){
-  return `<img width="960" height="540" src="${painting('models/'+train.key)}" alt="">`;
+  return `<img width="960" height="540" fetchpriority="low" src="${painting('models/'+train.key)}" alt="">`;
 }
 const traStock={
   chu:['E200','#c85f2f',L('1 輛機車牽引 8 輛客車','1 locomotive + 8 coaches','機関車1両＋客車8両')],
@@ -432,7 +480,7 @@ function lineRowHTML(){
       ${routeStages.map(t=>{
         const lang=LANG==='en'?1:0;
         const leg=t.stations[0][lang]+'–'+t.stations.at(-1)[lang];
-        return `<a class="line-card" data-journey="${t.id}" href="${LANG_PATH[LANG]}${t.base}/?trip=${t.id}" aria-label="${LINE_NAME} · ${leg}" ${t===ROUTE.journey?'aria-current="page"':''}>
+        return `<a class="line-card" data-journey="${t.id}" href="${lobbyURL(LANG,t.base,t.id)}" aria-label="${LINE_NAME} · ${leg}" ${t===ROUTE.journey?'aria-current="page"':''}>
           <img draggable="false" alt="" width="88" height="57" src="${tripCover(t)}"><b>${leg}</b></a>`;
       }).join('')}
       ${Object.entries(LINES).map(([key,[region,,,name]])=>{
@@ -471,7 +519,7 @@ function linePickerHTML(){
     <div class="pick-filters">${Object.entries(filters).map(([key,text])=>`<button type="button" data-filter="${key}" aria-pressed="${key==='all'}">${text}</button>`).join('')}</div>
   </div>
   <div class="pick-results">
-    <a class="trip-directory" href="${LANG_PATH[LANG]}taiwan/">${tripLabel()}</a>
+    <a class="trip-directory" href="${lobbyURL(LANG,'taiwan')}">${tripLabel()}</a>
     <div class="trip-matches"></div>
     <nav class="pick-list" aria-label="${lobbyLabel.lines}">${['TW','JP'].map(region=>`
       <h3 data-group="${region}">${regionName(region)}</h3>
@@ -575,8 +623,8 @@ function bindLinePicker(area,dialog){
       (regional&&intercityTrips.includes(t.id))||[t.id,...t.name,...t.stations.flatMap(st=>st.slice(0,2))].some(v=>lineSearchKey(v).includes(query))):[];
     matches.innerHTML=sections.map(t=>{
       const name=st=>st[LANG==='en'?1:0];
-      const car=regional&&intercityTrips.includes(t.id)?'&amp;train='+trainSlug(stock):'';
-      return `<a href="${lobbyURL(LANG,t.base)}?trip=${t.id}${car}">${L(...t.name)} · ${name(t.stations[0])} — ${name(t.stations.at(-1))}</a>`;
+      const car=regional&&intercityTrips.includes(t.id)?'?train='+trainSlug(stock):'';
+      return `<a href="${lobbyURL(LANG,t.base,t.id)}${car}">${L(...t.name)} · ${name(t.stations[0])} — ${name(t.stations.at(-1))}</a>`;
     }).join('');
     const count=groups.TW+groups.JP+sections.length;
     for(const h of list.querySelectorAll('[data-group]'))h.hidden=!groups[h.dataset.group];
@@ -645,7 +693,10 @@ function stopReadingHTML(i){
   const rail=L('月台','Platform','ホーム');
   const facts=st.note||(!ROUTE.journey&&!ROUTE.metro&&FACTS[st.name]?.t);
   // Each stretch owns its points once. A departure has no preceding stretch.
-  const sights=(TOUR_POI[ROUTE.key]||[]).filter(([at,,,copy])=>copy&&at<=st.pos&&(!prev||at>prev.pos));
+  // The tour's opening narration already appears in the trip summary.
+  const summary=ROUTE.journey&&L(...ROUTE.journey.desc);
+  const sights=(TOUR_POI[ROUTE.key]||[]).filter(([at,,,copy])=>
+    copy&&copy!==summary&&at<=st.pos&&(!prev||at>prev.pos));
   const place=stName(st),sign=st.no||st.code;
   const side={L:L('看左邊','Left window','左側'),R:L('看右邊','Right window','右側'),F:L('看前方','Ahead','前方')};
   const entry=(label,value)=>`<div><dt>${label}</dt><dd>${value}</dd></div>`;
@@ -709,6 +760,7 @@ function updateDeparture(){
     landscape.outerHTML=scenery();
     const next=ovCard.querySelector('.landscape');
     if(THSR)ovCard.querySelector('.line-card[aria-current] img').src=cardPainting(ROUTE.key);
+    revealPoster(next);
     routeScene=createRailScene(next,ROUTE.key);
     $('sceneMotion').hidden=!routeScene;
     motionState(ovCard.classList.contains('motion-off'));
@@ -937,7 +989,12 @@ function showLobby(){
   routeScene?.dispose();
   routeScene=null;
   if(ROUTE.metro) return showMetroLobby();
-  if(ROUTE.journey)document.title=LINE_NAME+' · '+stName(STATIONS[0])+' — '+stName(STATIONS.at(-1))+' | SecTools.tw';
+  // Old ?trip= links carry the parent line's static article. Only a
+  // dedicated trip page supplies its own summary, tips and neighbouring legs.
+  const dedicatedTrip=ROUTE.journey&&ROUTE.journey.id===window.FORCE_TRIP;
+  const about=!ROUTE.journey||dedicatedTrip?document.querySelector('.app .about'):null;
+  const summary=dedicatedTrip&&about?.querySelector(':scope > p:first-of-type');
+  if(ROUTE.journey&&!dedicatedTrip)document.title=LINE_NAME+' · '+stName(STATIONS[0])+' — '+stName(STATIONS.at(-1))+' | SecTools.tw';
   ov.scrollTop=0;
   ovCard.className='lobby';
   ovCard.innerHTML=`${lobbyHeader()}
@@ -947,7 +1004,8 @@ function showLobby(){
       ${heroHTML()}
       ${lineRowHTML()}
       <div class="prepare"><div id="cabPicks" class="platform"></div></div>
-      ${ROUTE.journey?`<p class="platform travel-summary">${ROUTE.journey.group==='past'?L('歷史想像・現無客運　','Historical trip · No service · ','歴史再現・現在運休　'):''}${L(...ROUTE.journey.desc)}${ROUTE.journey.note?' '+L(...ROUTE.journey.note):''}</p>`:''}
+      ${summary?`<div class="platform line-intro travel-summary">${summary.outerHTML}</div>`:
+        ROUTE.journey?`<p class="platform travel-summary">${ROUTE.journey.group==='past'?L('歷史想像・現無客運　','Historical trip · No service · ','歴史再現・現在運休　'):''}${L(...ROUTE.journey.desc)}${ROUTE.journey.note?' '+L(...ROUTE.journey.note):''}</p>`:''}
       ${runBook.desk()}
       ${playShelf()}
       <h2 class="platform hall-title" id="travelTitle">${L('查車與轉乘','Maps & journey planning','時刻・乗換案内')}</h2>
@@ -1010,6 +1068,7 @@ function showLobby(){
         <a href="${LANG_PATH[LANG]}trains/${japanRoute?'japan/':''}">${liIcon('go')}${L('列車圖鑑','Train guide','車両図鑑')}</a>
         <a href="${LANG_PATH[LANG]}museum/${japanRoute?'japan/':''}">${liIcon('station')}${L('鐵道歷史館','History','鉄道の歴史')}</a>
         <a href="${LANG_PATH[LANG]}cab/">${liIcon('diff')}${L('駕駛設備','Cab controls','運転台')}</a>
+        <a href="${announcementLink()}">${liIcon('speaker')}${L('車上廣播','Train audio','車内放送')}</a>
         <a href="${LANG_PATH[LANG]}etiquette/">${liIcon('handle')}${L('乘車禮儀','Etiquette','乗車マナー')}</a>
         <a href="${LANG_PATH[LANG]}careers/">${liIcon('staff')}${L('鐵路職務','Careers','鉄道の仕事')}</a>
       </nav>
@@ -1043,12 +1102,13 @@ function showLobby(){
   // Reuse the localized HTML so the lobby and the no-script edition
   // show the same route information and answer the same questions.
   const intro=ovCard.querySelector('.lobby-note');
-  const about=document.querySelector('.app .about');
-  if(about&&!ROUTE.journey){
-    const guide=document.createElement('section');
-    guide.className='line-intro';
-    for(const node of about.querySelectorAll(':scope > h2:first-child, :scope > p:first-of-type'))guide.append(node.cloneNode(true));
-    intro.append(guide);
+  if(about){
+    if(!dedicatedTrip){
+      const guide=document.createElement('section');
+      guide.className='line-intro';
+      for(const node of about.querySelectorAll(':scope > h2:first-child, :scope > p:first-of-type'))guide.append(node.cloneNode(true));
+      intro.append(guide);
+    }
     const note=about.querySelector('.route-note');
     if(note)intro.append(note.cloneNode(true));
     const faq=about.querySelector('.faq');
@@ -1069,14 +1129,16 @@ function showLobby(){
   }
   for(const link of document.querySelectorAll('.app .seolinks a[hreflang]')){
     const a=link.cloneNode(true);
-    if(ROUTE.journey)a.search='?trip='+ROUTE.journey.id;
+    if(ROUTE.journey)a.href=editionURL(a.hreflang.split('-')[0]);
     if(a.hreflang===document.documentElement.lang)a.setAttribute('aria-current','page');
     ovCard.querySelector('.edition-links').append(a);
   }
   updateDeparture();
   bindCatalogue();
   syncSound();
-  if(!ROUTE.journey&&typeof createRailScene==='function') routeScene=createRailScene(ovCard.querySelector('.landscape'),ROUTE.key);
+  const hero=ovCard.querySelector('.landscape');
+  revealPoster(hero);
+  if(!ROUTE.journey&&typeof createRailScene==='function') routeScene=createRailScene(hero,ROUTE.key);
   $('sceneMotion').hidden=!routeScene;
   motionState(reduceMotion.matches||load('cabStill',false));
   $('sceneMotion').onclick=()=>{
@@ -1112,8 +1174,8 @@ function routeNotesHTML(){
     if(ROUTE.journey){
       const trip=ROUTE.journey;
       const source=trip.source?`<a class="rail-source" href="${trip.source}" target="_blank" rel="noopener noreferrer">${L('查閱路線資料','Route reference','路線資料を見る')}</a>`:'';
-      return `<p class="story">${L(...trip.desc)} ${trip.note?L(...trip.note):''}
-        ${L('沿線地景、時刻、坡度與限速採遊戲設定。','Scenery, schedules, grades and speeds are simulated.','景観、ダイヤ、勾配、速度はゲーム用の設定です。')}
+      if(window.FORCE_TRIP===trip.id)return source?`<p class="story">${source}</p>`:'';
+      return `<p class="story">${L('沿線地景、時刻、坡度與限速採遊戲設定。','Scenery, schedules, grades and speeds are simulated.','景観、ダイヤ、勾配、速度はゲーム用の設定です。')}
         ${source}</p>`;
     }
     const AL=ROUTE.key==='alishan', first=stName(STATIONS[0]), last=stName(STATIONS[STATIONS.length-1]), mids=STATIONS.slice(1,-1).map(stName).join(L('、',', ','、')), hhmm=fmtClock(BASE_CLOCK).slice(0,5);

@@ -152,7 +152,7 @@ E1000 推拉式列車兩端各有一輛電力機車。火車進入終點站後�
 進出隧道時，車頭在做什麼？|Why the long nose?|長い先頭部の役割は？
 列車高速進入隧道，前方的空氣受到擠壓。由細到寬的車頭能讓空氣逐步往兩側流動。700T 的最高營運速度為每小時 300 公里，一列有 12 節車廂。|A train entering a tunnel compresses the air ahead of it. The tapered nose gradually diverts the air to either side.|トンネルに入ると前方の空気が圧縮されます。細い先端から徐々に広がる形が空気を両側へ逃がします。
 認車筆記|Spotting tip|見分け方
-高鐵和 EMU3000 都有 12 輛。只看車廂數分不出兩者，從鼻尖到駕駛窗的距離就很不一樣。|Both the 700T and EMU3000 have 12 cars. Compare the distance from the nose to the windscreen.|700TとEMU3000はともに12両。先端から運転台の窓までの長さを比べてください。
+700T 和 N700ST 都是 12 輛一列。看看車側的橘色線條，哪一款的橘線一路延伸到鼻尖？|The 700T and N700ST both have 12 cars. On which train does the orange stripe reach the tip of the nose?|700TもN700STも12両編成です。側面のオレンジの帯が車体の先端まで伸びているのはどちらでしょうか。
 延伸閱讀|Further reading|参考資料
 台灣高鐵｜營運概況|THSR operations|台湾高鉄・運行概要
 台灣高鐵｜車廂配置|THSR layout|台湾高鉄・車内配置
@@ -269,7 +269,12 @@ N700ST 以日本 N700S 為基礎，採 12 輛編組。列車已完成時速 300 
 台灣高鐵｜時速 300 公里測試|THSR · 300 km/h test run|台湾高鉄・時速300kmの走行試験
 與 700T 比較|Compare with 700T|700Tと比較
 接著看　700T|Next · 700T|次は700T
-試駕 N700ST|Drive the N700ST|N700STを運転
+試駕台灣高鐵|Drive Taiwan HSR|台湾高鉄を運転
+試駕中和新蘆線|Drive the Orange Line|中和新蘆線を運転
+試駕淡水信義線|Drive the Red Line|淡水信義線を運転
+花東線取得 A 或 S 評價後，就能解鎖 EMU900。|Earn an A or S on the Hualien line to unlock the EMU900.|花東線で評価AまたはSを取ると、EMU900の運転が解放されます。
+與 N700ST 比較|Compare with N700ST|N700STと比較
+接著看　N700ST|Next · N700ST|次はN700ST
 遊戲的駕駛台參考 N700S 與台灣高鐵模擬機。儀表配置和加減速性能為推估。|The simulated cab draws on the N700S and the THSR simulator. Instrument layout, acceleration and braking are approximate.|運転台はN700Sと台湾高鉄のシミュレーターを参考にしています。計器配置と加減速性能は推定です。
 選擇地區|Region|地域
 台灣|Taiwan|台湾

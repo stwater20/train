@@ -18,8 +18,10 @@ import greetings
 import stickers
 import scenery_update
 import taiwan_trips
+import trip_pages
 import track_game
 import about_page
+import announcements
 import lofi
 import rail_stories
 import tw_bento
@@ -135,39 +137,39 @@ TEXT = {
 ROUTE_KEYS = ['hualien', 'thsr', 'pingxi', 'alishan', 'enoden', 'tamsui', 'airport', 'keiyo', 'keikyu', 'haneda', 'shinkansen', 'yamanote', 'chuo']
 ROUTE_TEXT = {
   'zh': {
-    'hualien': ('台鐵花東線駕駛模擬｜從花蓮到壽豐、豐田', '開 EMU800 區間車、普悠瑪或自強號 3000，從花蓮過吉安、木瓜溪橋，經志學與平和到壽豐，也能延駛豐田。免費 3D 火車遊戲，附模擬時刻、月台方向與單站停車練習。', '花東線'),
-    'pingxi':  ('平溪線駕駛模擬｜三貂嶺經十分老街到菁桐 3D 火車遊戲', '開 DR1000 型柴油客車，從三貂嶺沿基隆河谷上行，鑽過隧道與鐵橋，慢速穿越十分老街，再到平溪與菁桐。夜間可看天燈升空，免安裝、瀏覽器直接玩。', '平溪線'),
-    'alishan': ('阿里山小火車駕駛模擬器｜祝山線日出列車 3D 遊戲', '駕駛阿里山林業鐵路祝山線，從阿里山爬到海拔 2,451 公尺的祝山，搭日出列車看雲海與玉山日出，還能解鎖蒸汽機車 SL-31。', '阿里山小火車'),
-    'tamsui':  ('台北捷運淡水信義線駕駛模擬｜北投到淡水 3D 捷運遊戲', '用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。', '捷運淡水線'),
-    'airport': ('桃園機場捷運駕駛模擬｜林口台地下坡到機場第一航廈 3D 捷運遊戲', '開桃園機場捷運普通車從長庚醫院出發，經過林口、山鼻、坑口，沿著林口台地一路下坡，看桃園平原的埤塘與機場跑道，最後進隧道停進第一航廈地下站。', '機場捷運'),
-    'haneda': ('京急空港線駕駛模擬｜京急蒲田到羽田機場各航廈', '開京急紅色電車從京急蒲田經糀谷、大鳥居、穴守稻荷與天空橋，依序停靠羽田機場第三航廈與第一、第二航廈。', '京急空港線'),
-    'shinkansen': ('東海道新幹線駕駛模擬｜東京到品川', '駕駛 16 輛編組 N700S 沿東京市區高架前往品川，挑戰分段限速與精準停車。', '東海道新幹線'),
-    'keikyu':  ('京急線駕駛模擬｜品川到立會川・紅色電車 3D 遊戲', '開京急本線的紅色電車從品川出發，經過八ツ山橋、北品川的平交道與品川宿，在鮫洲等快特超車，到立會川換手。還能解鎖會唱歌的 2100 形。', '京急線'),
-    'keiyo':   ('JR 京葉線駕駛模擬｜新木場到舞濱・東京灣高架 3D 電車遊戲', '開 JR 京葉線 E233 系從新木場出發，沿著東京灣的高架雙線，經過葛西臨海公園的摩天輪、舞濱與新浦安，到市川鹽濱換手。', 'JR 京葉線'),
-    'enoden':  ('江之電駕駛模擬｜從稻村崎經鎌倉高校前到江之島', '免費的江之電（江之島電鐵、江ノ電）3D 駕駛遊戲。從稻村崎沿相模灣開往江之島，停靠七里濱、鎌倉高校前與腰越，挑戰路面電車區間。也能切到乘客視角看海。', '江之電'),
+    'hualien': ('台鐵花東線模擬器｜花蓮到壽豐、豐田，試駕區間車與普悠瑪', '開 EMU800 區間車、普悠瑪或自強號 3000，從花蓮過吉安、木瓜溪橋，經志學與平和到壽豐，也能延駛豐田。免費 3D 火車遊戲，附模擬時刻、月台方向與單站停車練習。', '花東線'),
+    'pingxi':  ('台鐵平溪線模擬器｜開 DR1000 從三貂嶺經十分到菁桐', '開 DR1000 型柴油客車，從三貂嶺沿基隆河谷上行，鑽過隧道與鐵橋，慢速穿越十分老街，再到平溪與菁桐。夜間可看天燈升空，免安裝、瀏覽器直接玩。', '平溪線'),
+    'alishan': ('阿里山小火車模擬器｜祝山線日出列車與森林鐵路', '駕駛阿里山林業鐵路的日出列車，在遊戲的 3.6 公里縮短版祝山線練習爬坡與彎道煞車。從阿里山出發，加停對高岳，再到祝山看日出。', '阿里山小火車'),
+    'tamsui':  ('台北捷運模擬器｜淡水信義線北投到淡水，練習手動停車', '用手動駕駛模式開台北捷運，從北投到淡水，沿途看關渡平原、紅色的關渡大橋、淡水河紅樹林與觀音山，雙線區間對向列車呼嘯而過。', '捷運淡水線'),
+    'airport': ('桃園機場捷運模擬器｜普通車從 A8 長庚醫院到 A12 機場第一航廈', '開桃園機場捷運普通車從長庚醫院出發，經過林口、山鼻、坑口，沿著林口台地一路下坡，看桃園平原的埤塘與機場跑道，最後進隧道停進第一航廈地下站。', '機場捷運'),
+    'haneda': ('京急空港線模擬器｜京急蒲田到羽田機場第 1・第 2 航廈', '開京急紅色電車從京急蒲田經糀谷、大鳥居、穴守稻荷與天空橋，依序停靠羽田機場第三航廈與第一、第二航廈。', '京急空港線'),
+    'shinkansen': ('東海道新幹線模擬器｜駕駛 N700S 從東京到品川', '駕駛 16 輛編組 N700S 沿東京市區高架前往品川，挑戰分段限速與精準停車。', '東海道新幹線'),
+    'keikyu':  ('京急本線模擬器｜品川到立會川，在鮫洲等快特通過', '開京急本線的紅色電車從品川出發，經過八ツ山橋、北品川的平交道與品川宿，在鮫洲等快特超車，到立會川換手。還能解鎖會唱歌的 2100 形。', '京急線'),
+    'keiyo':   ('JR 京葉線模擬器｜新木場經舞濱到市川鹽濱', '開 JR 京葉線 E233 系從新木場出發，沿著東京灣的高架雙線，經過葛西臨海公園的摩天輪、舞濱與新浦安，到市川鹽濱換手。', 'JR 京葉線'),
+    'enoden':  ('江之電模擬器｜稻村崎經鎌倉高校前到江之島', '在免費 3D 鐵道遊戲裡駕駛江之島電鐵（江ノ電）。從稻村崎沿相模灣開往江之島，停靠七里濱、鎌倉高校前與腰越，挑戰路面電車區間。也能切到乘客視角看海。', '江之電'),
   },
   'en': {
-    'hualien': ('Hualien Line Train Simulator | Taiwan express and local trains', 'Drive the Puyuma, Taroko, Chu-Kuang or Tze-Chiang express from Hualien to Shoufeng. Try a local train or ride by the window in this free 3D browser game.', 'Hualien Line'),
+    'hualien': ('Hualien Line Train Simulator | Hualien to Shoufeng and Fengtian', 'Drive a local or Puyuma express from Hualien to Shoufeng, then extend your run to Fengtian. Try a window seat in this free 3D train game.', 'Hualien Line'),
     'pingxi':  ('Pingxi Line Train Simulator | Drive through Shifen Old Street', 'Drive a DR1000 diesel railcar from Sandiaoling up the Keelung River gorge, through tunnels, over steel bridges and down the middle of Shifen Old Street to Jingtong. Watch sky lanterns rise at night. Free in your browser.', 'Pingxi Line'),
-    'alishan': ('Alishan Forest Railway Simulator | Sunrise train to Zhushan', 'Drive the Alishan Forest Railway Zhushan Line up to Zhushan at 2,451 m, the highest station in Taiwan, and watch the sunrise over a sea of clouds. Unlock the SL-31 steam locomotive.', 'Alishan Forest Railway'),
+    'alishan': ('Alishan Forest Railway Simulator | Sunrise train to Zhushan', 'Drive from Alishan to Zhushan for sunrise. This shortened 3.6 km course adds a practice stop at Duigaoyue on the climb through the forest.', 'Alishan Forest Railway'),
     'tamsui':  ('Taipei Metro Simulator | Drive the Tamsui Line from Beitou to Tamsui', 'Drive a Taipei Metro train in manual mode from Beitou to Tamsui, past the Guandu plain, the red Guandu Bridge, the mangroves of the Tamsui River and Guanyin Mountain.', 'Taipei Metro Tamsui Line'),
-    'airport': ('Taoyuan Airport MRT Simulator | Drive down the Linkou plateau to Terminal 1', 'Drive a Taoyuan Airport MRT train from Chang Gung Hospital down the 40‰ Linkou plateau, past the ponds and runways of the Taoyuan plain, into underground Terminal 1.', 'Airport MRT'),
-    'haneda': ('Keikyu Airport Line Simulator | Drive from Kamata to Haneda Airport', 'Drive a red Keikyu train from Keikyu Kamata to Haneda Airport via Otorii and Tenkubashi, stopping at Terminal 3 and then Terminals 1 & 2. Free 3D train game in your browser.', 'Keikyu Airport Line'),
+    'airport': ('Taoyuan Airport MRT Simulator | A8 to Airport Terminal 1', 'Drive a commuter train from Chang Gung Memorial Hospital (A8) down the Linkou plateau via Shanbi and Kengkou to Airport Terminal 1 (A12).', 'Airport MRT'),
+    'haneda': ('Keikyu Airport Line Simulator | Keikyu Kamata to Haneda Airport', 'Drive a red Keikyu train from Keikyu Kamata to Haneda Airport via Otorii and Tenkubashi, stopping at Terminal 3 and then Terminals 1 & 2. Free 3D train game in your browser.', 'Keikyu Airport Line'),
     'shinkansen': ('Tokaido Shinkansen Simulator | Drive the N700S from Tokyo to Shinagawa', 'Drive a 16-car N700S Shinkansen from Tokyo Station through central Tokyo, keep to the speed limits and brake to a precise stop at Shinagawa. Free 3D train game in your browser.', 'Tokaido Shinkansen'),
-    'keikyu':  ('Keikyu Line Simulator | Drive the red train from Shinagawa', 'Drive a red Keikyu train from Shinagawa over the Yatsuyama bridge and the Kita-shinagawa crossings, let an express overtake at Samezu, and unlock the singing 2100.', 'Keikyu Line'),
-    'keiyo':   ('JR Keiyo Line Simulator | Drive along Tokyo Bay from Shin-Kiba to Maihama', 'Drive a JR Keiyo Line E233 on elevated double track along Tokyo Bay, past the Kasai Rinkai Park Ferris wheel, Maihama and Shin-Urayasu to Ichikawashiohama.', 'JR Keiyo Line'),
-    'enoden':  ('Enoden Train Simulator | Kamakura to Enoshima', 'Drive Japan’s Enoden from Inamuragasaki to Enoshima along Sagami Bay, past the famous Kamakura-Kokomae crossing and through the street-running section, with Mt Fuji ahead.', 'Enoden'),
+    'keikyu':  ('Keikyu Main Line Simulator | Shinagawa to Tachiaigawa', 'Drive a red Keikyu train from Shinagawa over the Yatsuyama bridge and the Kita-shinagawa crossings, let an express overtake at Samezu, and unlock the singing 2100.', 'Keikyu Line'),
+    'keiyo':   ('JR Keiyo Line Simulator | Shin-Kiba to Ichikawashiohama', 'Drive a JR Keiyo Line E233 on elevated double track along Tokyo Bay, past the Kasai Rinkai Park Ferris wheel, Maihama and Shin-Urayasu to Ichikawashiohama.', 'JR Keiyo Line'),
+    'enoden':  ('Enoden Train Simulator | Inamuragasaki to Enoshima', 'Drive Japan’s Enoden from Inamuragasaki to Enoshima along Sagami Bay, past the famous Kamakura-Kokomae crossing and through the street-running section, with Mt Fuji ahead.', 'Enoden'),
   },
   'ja': {
-    'hualien': ('台湾・花東線 運転シミュレーター｜普悠瑪号・自強号・区間車', '普悠瑪号・太魯閣号・莒光号・自強号・区間車で花蓮から寿豊まで。吉安・志学・平和に停車しながら、速度制限・信号・停止位置ピタ止めを学べます。インストール不要の無料ブラウザゲーム。', '台湾・花東線'),
+    'hualien': ('台湾・花東線 運転シミュレーター｜花蓮から寿豊・豊田へ', '普悠瑪号や区間車で花蓮から寿豊へ。豊田まで一駅延長することもできます。吉安・志学・平和に停車しながら、速度制限・信号・停止位置ピタ止めを学べます。インストール不要の無料ブラウザゲーム。', '台湾・花東線'),
     'pingxi':  ('台湾・平渓線 運転シミュレーター｜十分老街を走るローカル線', 'DR1000形気動車で三貂嶺から基隆河の渓谷をさかのぼり、トンネルと鉄橋を越えて、軒先すれすれの十分老街を徐行。平渓を経て菁桐へ。夜はランタンが空に昇ります。インストール不要の無料ブラウザゲーム。', '台湾・平渓線'),
-    'alishan': ('阿里山森林鉄道 運転シミュレーター｜祝山線ご来光列車', '阿里山森林鉄道 祝山線を運転して、台湾最高所の祝山駅（標高 2,451 m）へ。ご来光列車で雲海と玉山の日の出を。蒸気機関車 SL-31 も解除できます。', '阿里山森林鉄道'),
+    'alishan': ('阿里山森林鉄道 運転シミュレーター｜祝山線ご来光列車', '阿里山から祝山まで日の出列車を運転。ゲーム用に3.6kmに短縮した区間で、対高岳に練習のため停車し、森林の急勾配を上ります。', '阿里山森林鉄道'),
     'tamsui':  ('台北MRT 淡水線 運転シミュレーター｜北投から淡水へ', '台北MRT淡水信義線を手動運転で北投から淡水へ。関渡平原、赤い関渡大橋、淡水河のマングローブ、観音山の眺め。インストール不要の無料ブラウザゲーム。', '台北MRT淡水線'),
-    'airport': ('桃園空港MRT 運転シミュレーター｜林口台地を下って空港第一ターミナルへ', '桃園空港MRTの普通車で長庚医院から林口・山鼻・坑口を経て、林口台地の下り勾配を走り、桃園平野のため池と空港の滑走路を眺めながら地下の第一ターミナル駅へ。', '桃園空港MRT'),
-    'haneda': ('京急空港線 運転シミュレーター｜京急蒲田から羽田空港へ', '京急蒲田から糀谷、大鳥居、穴守稲荷、天空橋を経て羽田空港第3ターミナル、第1・第2ターミナルへ。', '京急空港線'),
+    'airport': ('桃園空港MRT 運転シミュレーター｜長庚医院から空港第1ターミナルへ', '桃園空港MRTの普通車で長庚医院から林口・山鼻・坑口を経て、林口台地の下り勾配を走り、桃園平野のため池と空港の滑走路を眺めながら地下の第一ターミナル駅へ。', '桃園空港MRT'),
+    'haneda': ('京急空港線 運転シミュレーター｜京急蒲田から羽田空港第1・第2ターミナルへ', '京急蒲田から糀谷、大鳥居、穴守稲荷、天空橋を経て羽田空港第3ターミナル、第1・第2ターミナルへ。', '京急空港線'),
     'shinkansen': ('東海道新幹線 運転シミュレーター｜東京から品川へ', '16両編成のN700Sを運転。都心を走る東海道新幹線の速度制限を守り、品川で定位置停止を目指そう。', '東海道新幹線'),
-    'keikyu':  ('京急線 運転シミュレーター｜品川から赤い電車をブラウザで運転', '京急本線の赤い電車で品川を出発し、八ツ山橋、北品川の踏切と品川宿を抜け、鮫洲で快特の通過待ち、立会川で乗務員交代。歌う電車2100形も解除できます。無料ブラウザゲーム。', '京急線'),
-    'keiyo':   ('京葉線 運転シミュレーター｜新木場から舞浜・東京湾沿いの高架をブラウザで運転', 'JR京葉線のE233系で新木場から東京湾沿いの高架複線を走り、葛西臨海公園の観覧車、舞浜、新浦安を経て市川塩浜まで。インストール不要の無料ブラウザゲーム。', 'JR京葉線'),
+    'keikyu':  ('京急本線 運転シミュレーター｜品川から立会川へ、鮫洲で快特を待避', '京急本線の赤い電車で品川を出発し、八ツ山橋、北品川の踏切と品川宿を抜け、鮫洲で快特の通過待ち、立会川で乗務員交代。歌う電車2100形も解除できます。無料ブラウザゲーム。', '京急線'),
+    'keiyo':   ('JR京葉線 運転シミュレーター｜新木場から舞浜を経て市川塩浜へ', 'JR京葉線のE233系で新木場から東京湾沿いの高架複線を走り、葛西臨海公園の観覧車、舞浜、新浦安を経て市川塩浜まで。インストール不要の無料ブラウザゲーム。', 'JR京葉線'),
     'enoden':  ('江ノ電運転シミュレーター｜稲村ヶ崎から江ノ島へ', '江ノ電を稲村ヶ崎から江ノ島まで運転。相模湾の海沿い、鎌倉高校前の踏切、腰越〜江ノ島の併用軌道、富士山と江の島の眺め。インストール不要の無料ブラウザゲーム。', '江ノ電'),
   },
 }
@@ -193,17 +195,17 @@ CAB_TITLE = {
   'keikyu':  ('京急線駕駛室', 'Keikyū Line Cab', '京急線運転台'),
 }
 CAB_DESC = {
-  'hualien': ('花蓮至壽豐 · 17.2 km', 'Hualien to Shoufeng · 17.2 km', '花蓮〜寿豊 · 17.2 km'),
-  'pingxi':  ('三貂嶺至菁桐 · 12.9 km', 'Sandiaoling to Jingtong · 12.9 km', '三貂嶺〜菁桐 · 12.9 km'),
+  'hualien': ('花東縱谷 · 17.2 km', 'East Rift Valley · 17.2 km', '花東縦谷 · 17.2 km'),
+  'pingxi':  ('基隆河谷 · 12.9 km', 'Keelung River valley · 12.9 km', '基隆河の渓谷 · 12.9 km'),
   'alishan': ('762 mm 窄軌登山鐵道', '762 mm narrow-gauge mountain railway', '762 mm 軌間の登山鉄道'),
   'enoden':  ('沿海單線・路面併用軌道', 'coastal single track with street running', '海沿いの単線・併用軌道'),
   'tamsui':  ('雙線・第三軌供電', 'double track, third rail', '複線・第三軌条'),
   'airport': ('林口台地下坡・高架雙線・第三軌', 'down the Linkou plateau, elevated double track, third rail', '林口台地の下り勾配・高架複線・第三軌条'),
   'keiyo':   ('高架雙線・沿東京灣', 'elevated double track along Tokyo Bay', '高架複線・東京湾沿い'),
-  'haneda': ('羽田機場各航廈', 'Airport terminals', '羽田空港へ'),
+  'haneda': ('機場地下段', 'Airport tunnels', '空港地下区間'),
   'thsr': ('西部走廊','Western corridor','西部縦貫'),
   'shinkansen': ('市區高架', 'Urban viaduct', '都心の高架'),
-  'keikyu':  ('品川出發・高架與平交道', 'from Shinagawa, viaducts and level crossings', '品川発・高架と踏切'),
+  'keikyu':  ('高架與平交道', 'Viaducts and level crossings', '高架と踏切'),
 }
 STATIONS = {
   'hualien': [('花蓮','Hualien','花蓮'),('吉安',"Ji'an",'吉安'),('志學','Zhixue','志学'),('平和','Pinghe','平和'),('壽豐','Shoufeng','寿豊')],
@@ -218,16 +220,16 @@ STATIONS = {
   'keikyu':  [('品川','Shinagawa','品川'),('北品川','Kita-shinagawa','北品川'),('新馬場','Shimbamba','新馬場'),('青物橫丁','Aomono-yokochō','青物横丁'),('鮫洲','Samezu','鮫洲'),('立會川','Tachiaigawa','立会川')],
 }
 STATIONS['thsr']=thsr.track(ROOT)
-ROUTE_TEXT['zh']['thsr']=('台灣高鐵駕駛模擬｜700T、N700ST 南港到左營','免費駕駛 12 輛編組的 700T 或試駕 N700ST，從南港到左營停靠全線 12 站。穿越台北地下段、苗栗丘陵和嘉南平原，挑戰時速 300 公里與車內限速。','台灣高鐵')
-ROUTE_TEXT['en']['thsr']=('Taiwan High Speed Rail simulator | 700T & N700ST','Drive a 12-car 700T or preview the N700ST from Nangang to Zuoying, calling at all 12 stations. Follow cab speed limits up to 300 km/h over the western plains.','Taiwan High Speed Rail')
-ROUTE_TEXT['ja']['thsr']=('台湾高鉄 運転シミュレーター｜700T・N700ST','台湾高速鉄道の700T型とN700ST型で南港から左営まで全12駅に停車。台北の地下区間から嘉南平原へ、最高時速300kmの運転を体験できます。','台湾高鉄')
+ROUTE_TEXT['zh']['thsr']=('台灣高鐵模擬器｜700T、N700ST 駕駛與進站挑戰','用手機或電腦免費玩 3D 高鐵駕駛遊戲。選 700T 或 N700ST 試駕版，從南港到左營停靠 12 站。也能直接玩進站挑戰，從時速 300 公里開始減速，把停車誤差控制在 3 公尺內。','台灣高鐵')
+ROUTE_TEXT['en']['thsr']=('Taiwan High Speed Rail Simulator | 700T & N700ST','Drive a 700T or preview the N700ST from Nangang to Zuoying in a free 3D game. Try all 12 stops or brake from 300 km/h to within 3 metres of the stop mark.','Taiwan High Speed Rail')
+ROUTE_TEXT['ja']['thsr']=('台湾高鉄 運転シミュレーター｜700T・N700STで停車チャレンジ','台湾高速鉄道の700T型とN700ST型の試乗版を選べる無料の3D運転ゲーム。南港から左営まで全12駅に停車するコースのほか、時速300kmから減速して誤差3m以内を目指す停車チャレンジも楽しめます。','台湾高鉄')
 for key in japan.CAB_MARKS:
     STATIONS[key]=[japan.STATIONS[n]['names'] for n in japan.cab_stops(key)]
 CAB_TITLE.update(yamanote=('山手線駕駛室','Yamanote Line Cab','山手線運転台'),chuo=('中央線快速駕駛室','Chuo Rapid Cab','中央線快速運転台'))
 CAB_DESC.update(yamanote=('內環・上野方向','Inner loop via Ueno','内回り・上野方面'),chuo=('御茶之水・四谷停車','Via Ochanomizu and Yotsuya','御茶ノ水・四ツ谷停車'))
 ROUTE_TEXT['zh'].update(
-    yamanote=('JR 山手線駕駛模擬｜東京經上野到日暮里','駕駛 11 輛 E235 系內環列車，在秋葉原穿過總武線高架，沿上野公園開往日暮里。可切換乘客視角與觀光自動駕駛。','山手線'),
-    chuo=('JR 中央線快速駕駛模擬｜東京到新宿','從東京開出 12 輛 E233 系快速列車，挑戰神田彎道、御茶之水和四谷停車，沿外濠前進新宿。','中央線快速'))
+    yamanote=('JR 山手線模擬器｜東京經上野到日暮里，駕駛 E235 系內環列車','駕駛 11 輛 E235 系內環列車，在秋葉原穿過總武線高架，沿上野公園開往日暮里。可切換乘客視角與觀光自動駕駛。','山手線'),
+    chuo=('JR 中央線快速模擬器｜駕駛 E233 系從東京到新宿','從東京開出 12 輛 E233 系快速列車，挑戰神田彎道、御茶之水和四谷停車，沿外濠前進新宿。','中央線快速'))
 ROUTE_TEXT['en'].update(
     yamanote=('Yamanote Line train simulator | Tokyo to Nippori','Drive an 11-car E235 on the inner loop via Akihabara and Ueno. Switch to the passenger seat or ride the guided tour to Nippori.','Yamanote Line'),
     chuo=('Chuo Rapid train simulator | Tokyo to Shinjuku','Drive a 12-car E233 out of Tokyo. Take the bend at Kanda, stop at Ochanomizu and Yotsuya, then approach Shinjuku.','Chuo Rapid'))
@@ -353,7 +355,7 @@ def page_path(lang, route=None):
     return ('/' if lang == 'zh' else f'/{lang}/') + (f'{route}/' if route else '')
 
 def nav_html(lang, route=None):
-    items = ''.join(f'<li><a href="{page_path(lang, r)}">{ROUTE_TEXT[lang][r][2]}</a></li>' for r in ROUTE_KEYS)
+    items = ''.join(f'<li><a href="{page_path(lang, r)}">{escape(ROUTE_TEXT[lang][r][2])}</a></li>' for r in ROUTE_KEYS)
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{rail_guides.label(slug,lang)}</a></li>' for slug in rail_guides.TITLES)
     items+=f'<li><a href="{page_path(lang)}taiwan/">{taiwan_trips.TITLE[["zh","en","ja"].index(lang)]}</a></li>'
     items+=f'<li><a href="{page_path(lang)}updates/scenery/">{scenery_update.TITLE[["zh","en","ja"].index(lang)]}</a></li>'
@@ -367,6 +369,7 @@ def nav_html(lang, route=None):
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{label}</a></li>'
         for slug,label in zip(['live','dispatch','thanks','delays','live/route','status','trains','museum'],[*extra,*more]))
     directories = [('about','遊戲實景介紹','Game preview','ゲーム紹介'),
+                   ('announcements','列車廣播教學','Train announcements','車内放送の聞き取り'),
                    ('zero','零號列車','Train Zero','零号列車'),
                    ('bento','鐵路便當','Railway bento','駅弁図鑑'),
                    ('lofi','鐵道放映室','Railway Lo-fi','鉄道シアター'),
@@ -381,20 +384,35 @@ def nav_html(lang, route=None):
 
 SUPPORT_LABELS = {"zh": "小額贊助", "en": "Donate", "ja": "少額で応援"}
 
-def seo_block(lang, route=None):
+def trip_stops(trip):
+    # The game shows the local station name in both Japanese and Chinese.
+    return [(station[0], station[1], station[0]) for station in trip['stations']]
+
+def seo_block(lang, route=None, trip=None):
     t = dict(TEXT[lang])
-    if route: t['title'], t['desc'], t['name'] = ROUTE_TEXT[lang][route][0], ROUTE_TEXT[lang][route][1], ROUTE_TEXT[lang][route][0].split('｜')[0].split(' | ')[0]
+    if route:
+        t['title'], t['desc'], short = trip_pages.metadata(trip, lang) if trip else ROUTE_TEXT[lang][route]
+        t['name'] = short if trip else t['title'].split('｜')[0].split(' | ')[0]
     t['title'] += ' | SecTools.tw'
     url = SITE + page_path(lang, route)
     og_file = f'og/{lang}-{route or "home"}.jpg'
-    og = SITE + '/' + og_file if os.path.exists(os.path.join(ROOT, og_file)) else SITE+'/art/thsr.webp' if route=='thsr' else OG_IMAGE
+    has_shot = os.path.isfile(os.path.join(ROOT, og_file))
+    if trip:
+        og, width, height = f"{SITE}/art/taiwan/{trip['id']}.webp", 1100, 660
+        has_shot = True
+    elif has_shot:
+        og, width, height = SITE + '/' + og_file, 1200, 630
+    elif route == 'thsr':
+        og, width, height = SITE + '/art/thsr.webp', 1672, 941
+    else:
+        og, width, height = OG_IMAGE, 1200, 628
     alts = '\n'.join(f'<link rel="alternate" hreflang="{HTML_LANG[l]}" href="{SITE+page_path(l, route)}">' for l in PATHS)
     org = {'@type': 'Organization', '@id': 'https://sectools.tw/#org', 'name': 'SecTools.tw', 'url': 'https://sectools.tw/', 'logo': SITE + '/icons/icon-512.png'}
     site = {'@type': 'WebSite', '@id': SITE + '/#website', 'url': SITE + '/', 'name': '台灣鐵道',
             'alternateName': [TEXT['zh']['name'], TEXT['en']['name'], TEXT['ja']['name'], 'train.sectools.tw'], 'inLanguage': list(HTML_LANG.values()), 'publisher': {'@id': org['@id']}}
     game = {
         '@type': 'VideoGame', '@id': url + '#game', 'name': t['name'], 'url': url,
-        'description': t['desc'], 'inLanguage': HTML_LANG[lang], 'image': og, 'screenshot': og,
+        'description': t['desc'], 'inLanguage': HTML_LANG[lang], 'image': og,
         'genre': ['Simulation', 'Train simulator'], 'gamePlatform': ['Web browser', 'PC', 'Mobile'], 'applicationCategory': 'GameApplication', 'operatingSystem': 'Any',
         'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'datePublished': DATE_PUBLISHED,
         'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
@@ -403,6 +421,8 @@ def seo_block(lang, route=None):
         'publisher': {'@id': org['@id']}, 'isPartOf': {'@id': site['@id']},
         'sameAs': [GITHUB],
     }
+    if has_shot:
+        game['screenshot'] = og
     game['dateModified'] = SIM_UPDATED
     graph = [org, site, game]
     if not route and FAQ[lang]:
@@ -410,39 +430,41 @@ def seo_block(lang, route=None):
             {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in FAQ[lang]]})
     if route:
         # Game stops in the default scenario. Keep this separate from passenger schedules.
-        stops = STATIONS[route]
+        stops = trip_stops(trip) if trip else STATIONS[route]
         graph.append({'@type':'ItemList', '@id':url+'#game-stops',
             'name':ABOUT_LABEL[lang]['stations'], 'numberOfItems':len(stops),
             'itemListElement':[{'@type':'ListItem','position':n,'name':st[LI[lang]]}
                                for n,st in enumerate(stops,1)]})
         graph.append({'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': TEXT[lang]['name'], 'item': SITE + page_path(lang)},
-            {'@type': 'ListItem', 'position': 2, 'name': ROUTE_TEXT[lang][route][2], 'item': url}]})
+            {'@type': 'ListItem', 'position': 2, 'name': short, 'item': url}]})
     ld = {'@context': 'https://schema.org', '@graph': graph}
     locale_alts = '\n'.join(f'<meta property="og:locale:alternate" content="{OG_LOCALE[l]}">' for l in PATHS if l != lang)
+    title, desc = escape(t['title']), escape(t['desc'])
+    structured = json.dumps(ld, ensure_ascii=False).replace('<', r'\u003c')
     return f'''<!--SEO-->
-<title>{t['title']}</title>
-<meta name="description" content="{t['desc']}">
+<title>{title}</title>
+<meta name="description" content="{desc}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="{url}">
 {alts}
 <link rel="alternate" hreflang="x-default" href="{SITE+page_path('zh', route)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="台灣鐵道">
-<meta property="og:title" content="{t['title']}">
-<meta property="og:description" content="{t['desc']}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{og}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{t['title']}">
+<meta property="og:image:width" content="{width}">
+<meta property="og:image:height" content="{height}">
+<meta property="og:image:alt" content="{title}">
 <meta property="og:locale" content="{OG_LOCALE[lang]}">
 {locale_alts}
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{t['title']}">
-<meta name="twitter:description" content="{t['desc']}">
+<meta name="twitter:title" content="{title}">
+<meta name="twitter:description" content="{desc}">
 <meta name="twitter:image" content="{og}">
-<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+<script type="application/ld+json">{structured}</script>
 <!--/SEO-->'''
 
 def links_p(lang):
@@ -516,11 +538,17 @@ def route_note(lang, route):
             '天空橋を出るとまず羽田空港第3ターミナル、終点が第1・第2ターミナルです。地下駅での停車は大鳥居を開いて練習できます。時刻はゲーム用です。乗り換えは<a href="/ja/japan/line/haneda/">京急空港線ガイド</a>へ。'
         )[i]
     elif route == 'thsr':
-        title=('怎麼試駕 N700ST、從車外看高鐵？','How can I try the N700ST and see it from outside?','N700STの運転と車外からの眺めを楽しむには？')[i]
-        body=(
-            '在「列車車種」選擇 <a href="/thsr/?train=n700st">N700ST</a>，或到<a href="/trains/n700st/">圖鑑比較兩代車頭</a>。進入「電影模式」後點「自動運鏡」切到車外，選嘉義站出發看嘉南平原。全程各站停靠約 348 公里，駕駛時依車內 ATC 顯示提前減速。線形與站距參考路網，地景、坡度、限速與時刻為模擬設定。也能查<a href="/live/thsr/">高鐵即時動態</a>。',
-            'Select the <a href="/en/thsr/?train=n700st">N700ST</a> or <a href="/en/trains/n700st/">compare it with the 700T</a>. In Cinema, tap Auto for the exterior view and start from Chiayi to see the Chianan Plain. This all-stops route covers about 348 km. Track and distances are approximate. Scenery, speed codes, grades and times are simulated. See the <a href="/en/live/">live rail map</a>.',
-            '「車両」で<a href="/ja/thsr/?train=n700st">N700ST</a>を選び、シネマで「自動」を押すと車外に切り替わります。嘉義からは嘉南平原が広がります。<a href="/ja/trains/n700st/">700Tとの比較はこちら</a>。全駅停車で約348km。線形と駅間距離は概算で、風景・勾配・速度・時刻はゲーム用です。<a href="/ja/live/">列車マップ</a>もご覧ください。')[i]
+        title = ('第一次玩高鐵，怎麼挑戰時速 300 公里進站？','How do I try a stop from 300 km/h?','時速300kmからの停車に挑戦するには？')[i]
+        body = (
+            '選「300 km/h 進站挑戰」，從桃園站前 12 公里接手。看車內 ATC，先後減速到 220、125 km/h，全程守住限速，停在目標前後 3 公尺內再開門。想看嘉南平原，改用電影模式從嘉義出發。',
+            'Choose the 300 km/h challenge and take over 12 km before Taoyuan. Follow the cab display down to 220 and then 125 km/h. Keep within the limits and stop within 3 metres of the marker before opening the doors. For views of the Chianan Plain, start Cinema at Chiayi.',
+            '「300 km/h 停車チャレンジ」で桃園の12km手前から運転します。車内のATC表示に合わせて220、125km/hと減速し、制限速度を守って目標の前後3m以内に停車したらドアを開けます。嘉南平原を眺めるならシネマで嘉義から出発しましょう。'
+        )[i]
+        body += (
+            ' <a href="/thsr/?train=n700st">試駕 N700ST</a>，或看<a href="/trains/n700st/">兩代高鐵車頭的差異</a>。試駕版的儀表與加減速為推估，沿線限速與時刻為遊戲設定。搭車請查<a href="/live/thsr/">高鐵時刻與推估位置</a>。',
+            ' <a href="/en/thsr/?train=n700st">Try the N700ST preview</a> or <a href="/en/trains/n700st/">compare it with the 700T</a>. Its instruments and performance are estimates. Speed codes and timings are simulated. For travel, check <a href="/en/live/thsr/">THSR schedules and estimated positions</a>.',
+            ' <a href="/ja/thsr/?train=n700st">N700STの試乗版</a>の計器と加減速は推定で、速度制限と時刻はゲーム用です。<a href="/ja/trains/n700st/">700Tとの外観の違い</a>や、<a href="/ja/live/thsr/">台湾高鉄の時刻と推定位置</a>も確認できます。'
+        )[i]
     elif route == 'pingxi':
         title = ('平溪線哪裡要慢下來、哪裡風景最好？','Where to slow down and what to look for on the Pingxi Line','平渓線の徐行区間と見どころ')[i]
         body = (
@@ -539,21 +567,41 @@ def route_note(lang, route):
         title,body = SCENERY_NOTES[route][i]
     else:
         return ''
-    url = 'https://sectools.tw/archives/2043'
-    label = ('SecTools.tw 的台日鐵道玩法介紹','Railway game guide on SecTools.tw (Chinese)','台日路線の遊び方を SecTools.tw で読む（中国語）')[i]
-    return f'<aside class="route-note"><h2>{title}</h2><p>{body}</p><a href="{url}" target="_blank" rel="noopener">{label}</a></aside>'
+    # Link to the wider network without implying that it is all drivable.
+    related = {
+        'hualien': ('taiwan/#north', '從蘇澳新到花蓮，分四段試駕北迴線', 'Drive the North Link Line to Hualien in four stages', '北廻線で花蓮までの4区間を運転'),
+        'alishan': ('taiwan/#branch', '換開 6.25 公里的祝山線或沼平線', 'Try the 6.25 km Zhushan route or the Zhaoping Line', '6.25kmの祝山線や沼平線を運転'),
+        'pingxi': ('taiwan/#tra', '探索更多台鐵支線與海岸風景', 'Explore other TRA branches and coastal routes', '台湾鉄路の支線と海岸の風景を探す'),
+        'thsr': ('shinkansen/', '換開 N700S，從東京到品川', 'Drive the N700S from Tokyo to Shinagawa', 'N700Sで東京から品川まで運転'),
+        'shinkansen': ('thsr/', '到台灣高鐵試試 300 km/h 進站挑戰', 'Try the 300 km/h stopping challenge in Taiwan', '台湾高鉄で時速300kmからの停車に挑戦'),
+        'haneda': ('keikyu/', '換開京急本線，在鮫洲等快特通過', 'Wait for a faster train at Samezu on the Keikyu Main Line', '京急本線で鮫洲の快特待避を体験'),
+        'enoden': ('japan/line/enoden/', '查看江之電全線站序與轉乘', 'See the full Enoden line and connections', '江ノ電全線の駅順と乗り換えを見る'),
+        'yamanote': ('japan/line/yamanote/', '對照山手線內環與外環方向', 'Compare the two directions of the Yamanote loop', '山手線の内回りと外回りを確認'),
+        'chuo': ('japan/line/chuo/', '查看中央線快速平日與假日停靠差異', 'Compare weekday and weekend Chuo Rapid stops', '中央線快速の平日と土休日の停車駅を確認'),
+        'keikyu': ('japan/line/keikyu/', '搭京急到鮫洲，怎麼選停靠的車種？', 'Which Keikyu services stop at Samezu?', '鮫洲に停まる京急の列車種別を確認'),
+        'keiyo': ('japan/line/keiyo/', '查京葉線站序與東京站轉乘提示', 'Find Keiyo Line stops and transfer tips for Tokyo', '京葉線の駅順と東京駅での乗り換えを確認'),
+    }
+    more = ''
+    if route in related:
+        slug, *labels = related[route]
+        more = f'<a href="{page_path(lang)}{slug}">{escape(labels[i])}</a>'
+    elif not route:
+        label = ('SecTools.tw 的台日鐵道玩法介紹','Railway game guide on SecTools.tw (Chinese)','台日路線の遊び方を SecTools.tw で読む（中国語）')[i]
+        more = f'<a href="https://sectools.tw/archives/2043" target="_blank" rel="noopener">{label}</a>'
+    return f'<aside class="route-note"><h2>{escape(title)}</h2><p>{body}</p>{more}</aside>'
+
 
 def route_about(lang, route):
     title, desc, short = ROUTE_TEXT[lang][route]
     h = title.split('｜')[0].split(' | ')[0]
     lab = ABOUT_LABEL[lang]
-    sts = ''.join(f'<li>{st[LI[lang]]}</li>' for st in STATIONS[route])
-    howto = ''.join(f'<li>{x}</li>' for x in HOWTO[lang])
+    sts = ''.join(f'<li>{escape(st[LI[lang]])}</li>' for st in STATIONS[route])
+    howto = ''.join(f'<li>{escape(x)}</li>' for x in HOWTO[lang])
     shot = f'/og/{lang}-{route}.jpg'
-    img = f'\n    <img class="about-shot" src="{shot}" width="1200" height="630" loading="lazy" decoding="async" alt="{lab["shot"].format(short)}">' if os.path.exists(os.path.join(ROOT, shot.strip('/'))) else ''
+    img = f'\n    <img class="about-shot" src="{shot}" width="1200" height="630" loading="lazy" decoding="async" alt="{escape(lab["shot"].format(short))}">' if os.path.exists(os.path.join(ROOT, shot.strip('/'))) else ''
     return f'''<section class="about">
-    <h2>{h}</h2>{img}
-    <p>{desc}</p>
+    <h2>{escape(h)}</h2>{img}
+    <p>{escape(desc)}</p>
     <h3>{lab['stations']}</h3>
     <ol id="game-stops" class="about-stations">{sts}</ol>
     <h3>{lab['howto']}</h3>
@@ -561,15 +609,19 @@ def route_about(lang, route):
     {links_p(lang)}
   </section>'''
 
-def header_block(s, lang, route):
+def header_block(s, lang, route, trip=None):
     i = LI[lang]
-    if route:
+    if trip:
+        sts = trip_stops(trip)
+        distance = (trip['stations'][-1][2] - trip['stations'][0][2]) / 1000
+        h1, sub = trip['name'][i], f'{sts[0][i]} → {sts[-1][i]} · {distance:g} km'
+    elif route:
         sts = STATIONS[route]
         h1, sub = CAB_TITLE[route][i], f'{sts[0][i]} → {sts[-1][i]} · {CAB_DESC[route][i]}'
     else:
         h1, sub = TEXT[lang]['name'], HOME_SUB[lang]
-    s = re.sub(r'<h1 id="hTitle">[^<]*</h1>', lambda m: f'<h1 id="hTitle">{h1}</h1>', s, count=1)
-    return re.sub(r'<p id="hSub">[^<]*</p>', lambda m: f'<p id="hSub">{sub}</p>', s, count=1)
+    s = re.sub(r'<h1 id="hTitle">[^<]*</h1>', lambda m: f'<h1 id="hTitle">{escape(h1)}</h1>', s, count=1)
+    return re.sub(r'<p id="hSub">[^<]*</p>', lambda m: f'<p id="hSub">{escape(sub)}</p>', s, count=1)
 
 NOT_FOUND = '''<!doctype html>
 <html lang="zh-Hant">
@@ -627,18 +679,12 @@ def ads_block():
 def rail_map_block(lang, route):
     """沿線資料每條路線一個檔案，只載入這一頁會用到的那份。
 
-    首頁沿用上次選的路線，規則和 js/data.js 的 ROUTE 一致。高鐵、山手線與中央線另有軌道資料，沒有這個檔案。
+    三語首頁都從花東線出發，獨立路線頁以網址為準。
     """
-    maps = [r for r in ROUTE_KEYS if os.path.exists(os.path.join(ROOT, f'js/rail-map/{r}.js'))]
-    if route:
-        tag = f'<script src="js/rail-map/{route}.js?v={RAIL_MAP_VERSION}"></script>\n' if route in maps else ''
-    else:
-        first = 'enoden' if lang == 'ja' else 'hualien'
-        others = [r for r in ROUTE_KEYS if r not in maps]
-        tag = (f'<script>(function(){{var k="{first}";try{{var r=JSON.parse(localStorage.getItem("cabRoute"));'
-               f'if({json.dumps(maps + others, separators=(",", ":"))}.indexOf(r)>=0)k=r}}catch(e){{}}'
-               f'if({json.dumps(others, separators=(",", ":"))}.indexOf(k)<0)'
-               f"document.write('<script src=\"js/rail-map/'+k+'.js?v={RAIL_MAP_VERSION}\"><\\/script>')}})()</script>\n")
+    key = route or 'hualien'
+    tag = ''
+    if os.path.exists(os.path.join(ROOT, f'js/rail-map/{key}.js')):
+        tag = f'<script src="js/rail-map/{key}.js?v={RAIL_MAP_VERSION}"></script>\n'
     tag+='<script src="js/island-data.js?v=2026123167"></script>\n'
     if not route or route=='thsr':
         tag+='<link rel="stylesheet" href="css/thsr-approach.css?v=2026123169">\n'
@@ -650,12 +696,12 @@ def rail_map_block(lang, route):
         tag+='<script src="js/zhushan.js?v=2026123081"></script>\n'
     if route in ('alishan','pingxi'):
         for part in ('trips','scenery','landmarks'):
-            tag+=f'<script src="js/island-{part}.js?v=2026123168"></script>\n'
+            tag+=f'<script src="js/island-{part}.js?v=2026123181"></script>\n'
     if route=='pingxi':
         for part in ('yilan','yilan-villages','yilan-landmarks'):
             tag+=f'<script src="js/{part}.js?v=2026123167"></script>\n'
         # Load only the modules for the selected journey.
-        tag+=('<script>{const trip=new URLSearchParams(location.search).get("trip");'
+        tag+=('<script>{const trip=window.FORCE_TRIP||new URLSearchParams(location.search).get("trip");'
               'const parts=trip==="northNanao"?["yilan-plain","yilan-suao-town","north-track","north-stations","north-river","north"]:'
               'trip==="northHualien"?["yilan-plain","north-track","huabei-track","north-stations","chongde-stations","huabei-stations","north-river","huabei-river","north","huabei"]:'
               'trip==="northChongde"?["yilan-plain","north-track","north-stations","heping-stations","chongde-stations","north-river","chongde-river","north","chongde"]:'
@@ -663,7 +709,7 @@ def rail_map_block(lang, route):
               'for(const part of parts)document.write(\'<script src="/js/\'+part+\'.js?v=2026123167"><\\/script>\')}</script>\n')
         # Keep large scenes off unrelated routes. Only literal module names
         # reach the parser, never a string supplied by the URL.
-        tag+=('<script>{const id=new URLSearchParams(location.search).get("trip");'
+        tag+=('<script>{const id=window.FORCE_TRIP||new URLSearchParams(location.search).get("trip");'
               'const parts=id==="yilanPlain"?["plain","jiaoxi","river","city"]:'
               'id==="yilanLuodong"?["plain","city","lanyang","erjie","luodong","south"]:'
               'id==="yilanSuao"?["plain","luodong","dongshan-river","dongshan","suao-town","wulaokeng","suao-track","suao"]:[];'
@@ -717,16 +763,28 @@ def write_zh_sitemaps():
 
 def main():
     src = io.open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
-    pages = []
+    trips = {trip_pages.slug(row): row for row in taiwan_trips.records()}
+    entries = [None, *ROUTE_KEYS, *trips]
     for lang in ('zh', 'en', 'ja'):
-        for route in [None] + ROUTE_KEYS:
+        for route in entries:
+            trip = trips.get(route)
+            base = trip['base'] if trip else route
             s = src
             s = re.sub(r'<html lang="[^"]*">', f'<html lang="{HTML_LANG[lang]}">', s, count=1)
-            s = between(s, 'SEO', seo_block(lang, route))
+            s = between(s, 'SEO', seo_block(lang, route, trip))
+            if base:
+                attributes = f'id="routeArt" data-line="{base}"'
+                if trip:
+                    version = f"?v={trip['coverVersion']}" if trip.get('coverVersion') else ''
+                    attributes += f''' data-poster="/art/taiwan/{trip['id']}.webp{version}"'''
+                s = s.replace('id="routeArt" data-line="hualien"', attributes, 1)
             s = between(s, 'ADS', ads_block())
-            s = between(s, 'RAILMAP', rail_map_block(lang, route))
-            about = route_about(lang, route) if route else TEXT[lang]['about']
-            about = about.replace('<p class="about-links">', route_note(lang, route) + '<p class="about-links">', 1)
+            s = between(s, 'RAILMAP', rail_map_block(lang, base))
+            if trip:
+                about = trip_pages.about(trip, lang).replace('<!--TRIPLINKS-->', links_p(lang))
+            else:
+                about = route_about(lang, route) if route else TEXT[lang]['about']
+                about = about.replace('<p class="about-links">', route_note(lang, route) + '<p class="about-links">', 1)
             if not route and FAQ[lang]:
                 about = about.replace('<p class="about-links">', faq_html(lang) + '\n    <p class="about-links">', 1)
             credit = f'<p class="foot"><a href="{page_path(lang)}metro/" hreflang="{HTML_LANG[lang]}">{escape(GUIDE[lang])}</a> · {brand("guide", lang)}</p>'
@@ -735,11 +793,12 @@ def main():
             credit += (f'\n  <p class="foot"><a href="{host}/support" target="_blank" rel="noopener noreferrer">{SUPPORT_LABELS[lang]}</a>'
                        f' · <a href="{host}/privacy-policy" target="_blank" rel="noopener">{policy}</a></p>')
             s = between(s, 'ABOUT', '<!--ABOUT-->\n  ' + about + '\n  ' + nav_html(lang, route) + '\n  ' + credit + '\n  <!--/ABOUT-->')
-            s = header_block(s, lang, route)
+            s = header_block(s, lang, route, trip)
             s = localize_ui(s, lang)
             force = ''
             if lang != 'zh': force += f'<script>window.FORCE_LANG="{lang}";</script>\n'
-            if route: force += f'<script>window.FORCE_ROUTE="{route}";</script>\n'
+            if base: force += f'<script>window.FORCE_ROUTE="{base}";</script>\n'
+            if trip: force += f'<script>window.FORCE_TRIP={json.dumps(trip["id"])};</script>\n'
             s = re.sub(r'<!--FORCE-->\n(?:<script>window\.FORCE_[A-Z]+=.*?</script>\n)*', lambda m: '<!--FORCE-->\n' + force, s)
             path = page_path(lang, route)
             depth = path.strip('/').count('/') + 1 if path != '/' else 0
@@ -749,16 +808,15 @@ def main():
             os.makedirs(os.path.dirname(out), exist_ok=True)
             if not depth: src_out = s
             io.open(out, 'w', encoding='utf-8').write(s)
-            pages.append(route)
     if ADSENSE_CLIENT:
         io.open(os.path.join(ROOT, 'ads.txt'), 'w', encoding='utf-8').write('google.com, ' + ADSENSE_CLIENT.replace('ca-', '') + ', DIRECT, f08c47fec0942fa0\n')
     io.open(os.path.join(ROOT, '404.html'), 'w', encoding='utf-8').write(not_found_page())
     urls = ''
-    for route in [None] + ROUTE_KEYS:
+    for route in entries:
         links = ''.join(f'\n    <xhtml:link rel="alternate" hreflang="{HTML_LANG[l]}" href="{SITE+page_path(l, route)}"/>' for l in PATHS)
         links += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE+page_path("zh", route)}"/>'
         for l in PATHS:
-            og_file = f'og/{l}-{route or "home"}.jpg'
+            og_file = f"art/taiwan/{trips[route]['id']}.webp" if route in trips else f'og/{l}-{route or "home"}.jpg'
             img = f'\n    <image:image><image:loc>{SITE}/{og_file}</image:loc></image:image>' if os.path.exists(os.path.join(ROOT, og_file)) else ''
             urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>\n    <lastmod>{SIM_UPDATED}</lastmod>{links}{img}\n  </url>'
     guide_paths = build_metro(ROOT, SITE, src_out)
@@ -778,6 +836,7 @@ def main():
     urls += scenery_update.generate(ROOT,SITE)
     urls += taiwan_trips.generate(ROOT,SITE)
     urls += about_page.generate(ROOT,SITE)
+    urls += announcements.generate(ROOT,SITE,ROUTE_TEXT)
     urls += lofi.generate(ROOT,SITE)
     urls += rail_stories.generate(ROOT,SITE)
     urls += tw_bento.generate(ROOT,SITE)

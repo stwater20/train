@@ -13,7 +13,7 @@ import stickers
 from metro import BY_NAME, brand, LINES, station_path, slug
 from metro_fares import pairs, fare, trip, minutes, DATA as TRTC
 from metro_spots import SPOTS
-from build_pages import ROOT, SITE, PATHS, ROUTE_KEYS, page_path
+from build_pages import ROOT, SITE, PATHS, ROUTE_KEYS, page_path, taiwan_trips, trip_pages
 from live_page import load_stations, st_path
 from rail_collection import BY_KEY
 from live_route import load_od, rt_path
@@ -54,12 +54,16 @@ def main():
     assert (root/photo_credits.DIRECTORY/'CREDITS.md').read_text()==photo_credits.render(root)
     credited={lang:set() for lang in PATHS}
     pages = {page_path(lang,key):lang for lang in PATHS for key in [None]+ROUTE_KEYS}
+    trips = {page_path('zh',trip_pages.slug(t)):t for t in taiwan_trips.records()}
+    assert len(trips) == 31
+    pages.update({page_path(lang, trip_pages.slug(t)):lang for t in trips.values() for lang in PATHS})
     guide = {'/metro/'} | {f'/metro/{key}/' for key in LINES} | {station_path(name) for name in BY_NAME}
     fares = {'/metro/fare/'} | {f'/metro/fare/{slug(a)}-{slug(b)}/' for a,b in pairs()}
     guide |= fares
     pages.update(dict.fromkeys(guide,'zh'))
     pages['/dispatch/']='zh'
     pages['/about/']='zh'
+    pages['/announcements/']='zh'
     pages['/lofi/']='zh'
     pages['/zero/']='zh'
     pages['/bento/']='zh'
@@ -97,7 +101,7 @@ def main():
     pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'),'zh'))
     pages.update(dict.fromkeys(japan.paths(), "zh"))
     pages["/japan/guide/"]="zh"
-    localized=[p for p in pages if p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/zero/','/bento/','/taiwan-bento/','/japan-bento/','/about/','/track/','/dispatch/','/thanks/','/stickers/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'))]
+    localized=[p for p in pages if p not in trips and p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/zero/','/bento/','/taiwan-bento/','/japan-bento/','/about/','/announcements/','/track/','/dispatch/','/thanks/','/stickers/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'))]
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
         pages.update({f'/{lang}'+path:lang for path in localized})
@@ -127,12 +131,20 @@ def main():
             assert f'hreflang="{hl}" href="{SITE}{prefix}{key}"' in html, (path,hl)
         credit = brand("metro", key.strip("/")) if key in guide else brand("live") if key.startswith("/live/") else brand("guide", lang)
         assert credit in html and f'rel="canonical" href="{SITE}{path}"' in html, path
-        if key in {page_path('zh',k) for k in [None]+ROUTE_KEYS}:
+        if key in trips:
+            row = trips[key]
+            assert f'window.FORCE_TRIP="{row["id"]}"' in html and '<!--TRIPLINKS-->' not in html, path
+            assert f'window.FORCE_ROUTE="{row["base"]}"' in html, path
+            assert f'/art/taiwan/{row["id"]}.webp' in html.split('</head>',1)[0], path
+        if key in trips or key in {page_path('zh',k) for k in [None]+ROUTE_KEYS}:
             assert ' | SecTools.tw</title>' in html, path
             assert html.index('js/photo-stickers.js?') < html.index('js/share.js?') and 'css/photo-stickers.css?' in html, path
             assert f'href="{page_path(lang)}privacy/"' in html, path
             assert '/privacy-policy"' in html and '/support"' in html, path
             graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',html).group(1))
+            if key in trips:
+                stops = next(node for node in graph['@graph'] if node['@type']=='ItemList')
+                assert [s['name'] for s in stops['itemListElement']] == [s[int(lang=='en')] for s in row['stations']], path
             game = next(node for node in graph['@graph'] if node['@type']=='VideoGame')
             assert {p['name'] for p in game['author']} == {'陳勝舢','蔡宗霖'},path
         if key in ('/stickers/', '/stickers/teaser/'):

@@ -10,6 +10,8 @@ function simulate(line,lang,trip=''){
   const context=vm.createContext({
     URL,URLSearchParams,location:new URL('https://train.test/'+line+'/?trip='+trip),
     document:{documentElement:{},currentScript:{src:'https://train.test/js/data.js'}},
+    // The separate approach challenge does not run during a peak service.
+    createThsrApproach:()=>({}),
     FORCE_LANG:lang,FORCE_ROUTE:line,AL:line==='alishan',S:{},R3:null,$:()=>({}),
   });
   context.window=context;

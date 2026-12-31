@@ -152,6 +152,7 @@ def write_data(root):
 
 
 def generate(root,site):
+    from trip_pages import slug
     write_data(root)
     data=list(records())
     count=len(data)
@@ -194,7 +195,7 @@ def generate(root,site):
                 distance=(row[-1][2]-row[0][2])/1000
                 route_name=t(*r['name']) if key not in ('main','yilan','north') else f"{i+1:02}　{label}"
                 endpoints=station(row[0])+' — '+station(row[-1])
-                play=home+r['base']+'/?trip='+r['id']
+                play=home+slug(r)+'/'
                 cover_version=f"?v={r['coverVersion']}" if r.get('coverVersion') else ''
                 cards.append(f"""<a class="segment" href="{play}" id="{r['id']}">
 <img src="/art/taiwan/{r['id']}.webp{cover_version}" width="1100" height="660" alt="" loading="lazy">

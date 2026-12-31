@@ -206,10 +206,10 @@ function tripContinuation(){
   const trip=ROUTE.journey;
   if(!trip)return '';
   const next=ISLAND_DATA.find(t=>t.id===trip.next);
-  const directory=LANG_PATH[LANG]+'taiwan/';
+  const href=next?lobbyURL(LANG,next.base,next.id):lobbyURL(LANG,'taiwan');
   const label=next?L('接著開往 ','Continue to ','次の区間へ　')+next.stations.at(-1)[LANG==='en'?1:0]:
     L('選擇下一段旅程','Choose another trip','次の旅を選ぶ');
-  return `<p class="trip-next"><a href="${next?LANG_PATH[LANG]+next.base+'/?trip='+next.id:directory}">${label}</a></p>`;
+  return `<p class="trip-next"><a href="${href}">${label}</a></p>`;
 }
 
 // Each camera sits at a fixed point in track coordinates. The passenger

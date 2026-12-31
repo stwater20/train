@@ -6,8 +6,8 @@
   if (template) {
     const card=document.getElementById('ovCard'), row=link.parentElement;
     const mount=()=>{
-      const hero=card.querySelector('main > .journey');
-      if (hero && hero.nextElementSibling!==row) hero.after(row);
+      const games=card.querySelector('main > .play-shelf');
+      if (games && games.nextElementSibling!==row) games.after(row);
     };
     new MutationObserver(mount).observe(card,{childList:true});
     mount();

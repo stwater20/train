@@ -39,7 +39,32 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .journey .platform{display:flex;align-items:center;min-height:clamp(385px,30.5vw,535px);padding-block:36px}
 .landscape,.landscape:after,.sky-light{position:absolute;inset:0;pointer-events:none}
 .landscape{z-index:-1;left:16%;--xpos:45%;--ypos:50%}
-.landscape.fitted{background-position:center;background-size:cover}
+/* Keep the navigation native, including history and the Safari back gesture. */
+@media(prefers-reduced-motion:no-preference){
+  .lobby .journey{view-transition-name:line-poster}
+  ::view-transition-group(line-poster){animation-duration:.32s;animation-timing-function:ease-out}
+  ::view-transition-old(line-poster),::view-transition-new(line-poster){animation-duration:.32s}
+  /* Keep the previous painting until the new image is usable. Only the
+     landscape waits. Navigation and text are already live. */
+  html:has(.landscape.warming):not(.poster-timeout)::view-transition-old(line-poster),
+  html:has(.landscape.warming):not(.poster-timeout)::view-transition-new(line-poster){animation-play-state:paused}
+  /* Keep labels and controls legible while the scenery dissolves. */
+  .lobby .journey>.platform{view-transition-name:line-controls}
+  ::view-transition-group(line-controls){animation:none}
+  ::view-transition-old(line-controls),::view-transition-old(root){animation:none;opacity:0}
+  ::view-transition-new(line-controls),::view-transition-new(root){animation:none}
+  .lobby:not(.motion-off) .landscape:before{transition:opacity .26s ease-out}
+  .lobby:not(.motion-off) .landscape:not(.fitted)>img{transition:opacity .26s ease-out}
+  .lobby:not(.motion-off) .landscape canvas:not([hidden]){animation:poster-ink .25s ease-out}
+}
+@keyframes poster-ink{from{opacity:0}to{opacity:1}}
+/* An already cached route card fills the frame on a slow connection. */
+.landscape{background-position:center;background-size:cover}
+.landscape:before{content:"";position:absolute;inset:0;background:inherit;filter:blur(12px);transform:scale(1.06);opacity:0}
+.landscape.warming:before{opacity:1}
+.landscape.warming>img{opacity:0}
+.landscape>img{position:relative}
+html.has-lobby:not(.og) .app .about-shot{display:none}
 .landscape.fitted>img{opacity:0}
 .landscape canvas{position:absolute;inset:0}
 .landscape :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover;object-position:var(--xpos) var(--ypos)}
@@ -975,7 +1000,7 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
 .play-shelf strong{font-size:19px;line-height:1.4}
 .play-shelf small{font-size:14px;color:var(--subtle);line-height:1.6;text-wrap:balance}
 .lobby .platform.lobby-entries{margin-top:0}
-.lobby .rail-pages{grid-template-columns:repeat(7,minmax(0,1fr));margin-top:0;padding-top:0}
+.lobby .rail-pages{grid-template-columns:repeat(8,minmax(0,1fr));margin-top:0;padding-top:0}
 .lobby .rail-pages a{max-width:none}
 @media(prefers-reduced-motion:no-preference){
   .play-shelf img{transition:transform .4s}
@@ -988,7 +1013,6 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
   .play-shelf small{font-size:13px}
   .lobby .rail-pages{grid-template-columns:repeat(8,minmax(0,1fr))}
   .lobby .rail-pages a{grid-column:span 2}
-  .lobby .rail-pages a:nth-child(5){grid-column:2/span 2}
 }
 @media(max-width:720px){
   .lobby .scene-preview{top:max(12px,env(safe-area-inset-top));left:var(--gutter);right:auto;min-height:36px;font-size:13px;gap:6px;padding:6px 11px}

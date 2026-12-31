@@ -16,7 +16,7 @@ FLEET=[
  ('700t','thsr','700T','台灣高鐵','高速電聯車',12,'#bc5016','橘色腰帶和長長的鼻尖',
   '看車窗下方那條橘帶，一路往前接到低低的鼻尖。700T 的駕駛窗在鼻尖後上方，從月台側面最容易看清車頭的長度。',
   '進出隧道時，車頭在做什麼？','列車高速進入隧道，前方的空氣受到擠壓。由細到寬的車頭能讓空氣逐步往兩側流動。700T 的最高營運速度為每小時 300 公里，一列有 12 節車廂。',
-  '高鐵和 EMU3000 都有 12 輛。只看車廂數分不出兩者，從鼻尖到駕駛窗的距離就很不一樣。','hs seats start','emu3000'),
+  '700T 和 N700ST 都是 12 輛一列。看看車側的橘色線條，哪一款的橘線一路延伸到鼻尖？','hs seats start','n700st'),
  ('puyuma','tra','TEMU2000','普悠瑪號','傾斜式電聯車',8,'#b22336','白底上一道寬紅弧',
   '先看車頭。普悠瑪用大面積的紅色包住前端，再把弧線帶回白色車身。這道弧和太魯閣的橘色線條，是兩款車最容易辨認的差別。',
   '車體為什麼會傾斜？','在彎道上，讓車體往彎道內側傾斜，可以減輕乘客感受到的側向力。這一列的 8 輛車中有 4 輛動力車，另外 4 輛沒有牽引馬達。列車的推進工作由多輛車一起分擔。',
@@ -59,8 +59,24 @@ FLEET=[
   'N700ST 以日本 N700S 為基礎，採 12 輛編組。列車已完成時速 300 公里的測試，台灣高鐵預計於 2027 年投入營運。想和 700T 比一比，先看橘線有沒有繞過鼻尖。','stDesign stDelivery stTest','700t'),
 ]
 BY_KEY={r[0]:r for r in FLEET}
-# Catalogue URLs use the public train slugs. The game artwork uses stock IDs.
-DRIVE_ART={'puyuma':'puyuma','taroko':'taroko','chukuang':'chu','e1000':'ppush','emu3000':'emu3000'}
+# Reuse the model shelf's exact simulator URLs, including stock aliases and
+# metro intervals. A similar vehicle on the same line is not a match.
+def drive_card(model,code):
+    if not model:
+        return ''
+    key=model['key']
+    if model['line']=='hualien':
+        title='體驗花東線駕駛'
+        art=f'/art/depot/{key}.webp?v=2026122911'
+        width,height=352,184
+    else:
+        title={'t700':'試駕台灣高鐵','n700st':'試駕台灣高鐵',
+               'c371':'試駕中和新蘆線','c381':'試駕淡水信義線'}[key]
+        art=f'/art/models/{key}.webp'
+        width,height=960,540
+    return f'''<a class="fleet-drive" href="{esc(model['play'])}">
+      <span><small>{code}</small><strong>{title}</strong></span>
+      <img src="{art}" width="{width}" height="{height}" loading="lazy" alt=""></a>'''
 
 def refs(keys):
     return ''.join(f'<a href="{esc(SOURCES[k][1])}" target="_blank" rel="noopener">{SOURCES[k][0]}</a>' for k in keys.split())
@@ -133,6 +149,9 @@ EXHIBIT_STOPS = {
 
 
 def collection(root,site,brand):
+    # model_stock resolves its guide URLs against BY_KEY at import time.
+    from model_stock import stock
+    playable={m['id']:m for m in stock('zh') if m['country']=='tw' and m['mapped']}
     pictures=photos(root)
     # Keep the simulator illustration out of the live train photo catalogue.
     pictures['n700st']={'illustration':'/art/n700st.webp','source':SOURCES['stDesign'][1]}
@@ -179,13 +198,12 @@ def collection(root,site,brand):
         media='插畫' if art else '照片'
         note='實車照片供辨識參考，當日用車以現場為準。'
         if k=='n700st':
-            route,action='/thsr/?train=n700st','試駕 N700ST'
             note='遊戲的駕駛台參考 N700S 與台灣高鐵模擬機。儀表配置和加減速性能為推估。'
-        try_train=''
-        if k in DRIVE_ART:
-            try_train=f'''<a class="fleet-drive" href="/hualien/?train={k}">
-              <span><small>{code}</small><strong>體驗花東線駕駛</strong></span>
-              <img src="/art/depot/{DRIVE_ART[k]}.webp?v=2026122911" width="352" height="184" alt=""></a>'''
+        # Avoid implying a scheduled N700ST service on the current departures board.
+        live_link='' if k=='n700st' else f'<a href="{route}">{action}</a>'
+        try_train=drive_card(playable.get(k),code)
+        if k=='emu900':
+            try_train+='<p>花東線取得 A 或 S 評價後，就能解鎖 EMU900。</p>'
         body=f'''<article class="record" style="--livery:{col}">
           <a class="crumb" href="/trains/">列車圖鑑</a>　/　{SYSTEMS[sys]}
           <div class="spec-title"><h1>{code}<small>{label}</small></h1><span>NO. {index:02}</span></div>
@@ -196,15 +214,23 @@ def collection(root,site,brand):
           <div class="refs"><h3>延伸閱讀</h3>{refs(keys)}</div></div>
           <aside class="specs">{try_train}<div class="eyebrow">TECHNICAL NOTES</div><h2>車輛小檔案</h2>
           <dl><div><dt>營運單位</dt><dd>{SYSTEMS[sys]}</dd></div><div><dt>車種</dt><dd>{kind}</dd></div><div><dt>編組</dt><dd>{desc}</dd></div></dl>{diagram}
-          <a class="ink-btn" href="/trains/#compare-{k}-{other}">與 {sibling} 比較</a><a href="{route}">{action}</a>
+          <a class="ink-btn" href="/trains/#compare-{k}-{other}">與 {sibling} 比較</a>{live_link}
           <p>{note}</p></aside></div>
           <div class="next"><a href="/trains/">回到圖鑑</a><a href="/trains/{other}/">接著看　{sibling}</a></div>
         </article>'''
         heading=f'{code} {label}｜{SYSTEMS[sys]}實車照片、編組與辨識重點'
         description=f'{SYSTEMS[sys]} {code} {label}的實車圖鑑。{intro}了解{kind}的特色，對照 {sibling} 的車頭與編組。'
-        if art:
-            heading=f'{code} {label}｜車頭設計、編組與模擬試駕'
-            description=f'{intro}對照 {sibling} 的車頭與編組，試駕 {code} 從南港到左營。'
+        if sys=='thsr':
+            heading=f'台灣高鐵 {code}｜車頭設計、12 輛編組與模擬試駕'
+            description=f'{intro}對照 {sibling} 的車頭與編組，在台灣高鐵模擬器試駕 {code}，從南港開到左營。'
+        elif k in playable:
+            if sys=='trtc':
+                section='南勢角到迴龍' if k=='c371' else '北投到淡水'
+                description+=f'在台北捷運模擬器試駕 {code}，從{section}。'
+            elif k=='emu900':
+                description+='在花東線模擬駕駛取得 A 或 S 評價，解鎖 EMU900。'
+            else:
+                description+=f'在花東線模擬器試駕 {code}，從花蓮開到壽豐。'
         paths.append(page(root,site,brand,f'/trains/{k}/',code+' '+label,heading,description,body,'rail-fleet',image))
     return paths
 

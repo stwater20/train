@@ -120,9 +120,19 @@ class Rail:
                 model=self.words.get(BY_KEY[key][2],BY_KEY[key][2])
                 title=model+self.l(' – photos and specifications','の写真・車両データ')
                 desc=self.l(f'Explore the {model} in Taiwan. See photographs, identifying details and technical specifications, then compare with other trains.',f'台湾の{model}を写真で紹介。外観の特徴、編成や性能を確認し、ほかの列車と比較できます。')
-                if key=='n700st':
+                if key=='700t':
+                    title=self.l('THSR 700T – photos, formation and driving simulator','台湾高鉄700Tの写真・編成・運転体験')
+                    desc=self.l('See the orange stripe on the 700T, compare its nose with the N700ST and drive the 12-car 700T from Nangang to Zuoying in the simulator.','700Tのオレンジの帯を写真で確認し、N700STの先頭形状と比較。シミュレーターで12両編成の700Tを南港から左営まで運転できます。')
+                elif key=='n700st':
                     title=self.l('THSR N700ST – design, formation and driving simulator','台湾高鉄N700STの外観・編成・運転体験')
                     desc=self.l('Compare the N700ST and 700T noses, explore standard class and try the 12-car N700ST in the Taiwan high-speed rail simulator.','台湾高鉄のN700STと700Tの先頭形状を比較。普通車の設備を知り、12両編成のN700STをシミュレーターで運転できます。')
+                elif key in ('c371','c381'):
+                    segment=self.l('Nanshijiao to Huilong','南勢角から迴龍') if key=='c371' else self.l('Beitou to Tamsui','北投から淡水')
+                    desc=self.l(f'Spot the {model} in Taipei Metro photos, compare cab details and drive from {segment} in the simulator.',f'台北MRTの{model}を写真で紹介。先頭車の特徴を見比べ、シミュレーターで{segment}まで運転できます。')
+                elif key=='emu900':
+                    desc=self.l('Identify the EMU900 by its curved green stripe, see the ten-car formation and learn how to unlock it in the Hualien line simulator.','緑のラインが目印のEMU900。10両編成の写真と、花東線の運転シミュレーターでの解放条件を紹介します。')
+                elif key in ('emu3000','puyuma','taroko','chukuang','e1000'):
+                    desc=self.l(f'See photos and identifying details of the {model}, compare formations and drive from Hualien to Shoufeng in the simulator.',f'{model}の写真を見て、外観や編成をほかの列車と比較。シミュレーターで花蓮から寿豊まで運転できます。')
             words=self.extra if standalone else self.words
             if path=='/trains/':
                 # Keep the shelf's static label out of the shared live data bundle.

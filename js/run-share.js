@@ -14,7 +14,7 @@
     if(zero?(!S.express||(!S.endless&&S.pos<END)):(kind!=='run'||S.express||!/^[SABCD]$/.test(grade)))return;
     // Build the replay path from route configuration, never location.search
     // (which can contain challenges, campaign tags or a previous share).
-    const url=new URL(shareUrl());
+    const url=new URL(shareUrl({},{replay:true}));
     const badges=lastNew.map(label).filter(a=>a&&!!a.zero===zero).slice(0,3).map(badge);
     return {kind,route:recordRoute,path:url.pathname+url.search,
       line:text(LINE_NAME+(zero&&S.endless?' · ∞'+S.laps+L(" 圈"," laps"," 周"):"")),from:text(stName(STATIONS[0])),to:text(stName(STATIONS.at(-1))),train:text(TRAIN.name),
