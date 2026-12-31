@@ -60,31 +60,34 @@
  @keyframes arrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
  @keyframes dissolve{from{opacity:.35}to{opacity:1}}
 }
-.tickets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;padding-block:42px}
+.tickets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;padding-top:42px}
 .ticket{--line:#23747c;--tint:#e6f2eb;display:flex;align-items:center;gap:3%;color:var(--ink);background:var(--tint);border-radius:10px;text-decoration:none;position:relative;border:1px solid #16344c26;box-shadow:inset 0 4px var(--line)}
 .ticket.work{--line:#a44229;--tint:#ffedd7}
 .ticket img{width:30%;padding:14px 0 10px 2.5%}
 .ticket div{padding:21px 0;flex:1}
 .ticket small{color:var(--line);font-size:13px;letter-spacing:.15em;font-weight:750}
 .ticket h2{font-size:clamp(19px,1.7vw,25px);margin-block:2px;line-height:1.4}
-.ticket p{font-size:15px}
-.ticket span{color:var(--line);display:grid;align-content:center;text-align:center;flex:0 0 15%;align-self:stretch;border-left:2px dashed #15345030;position:relative;font-weight:700}
+.ticket p{font-size:15px;text-wrap:balance}
+.ticket .buy{position:relative;z-index:1;margin-top:12px;padding:6px 16px;min-height:44px;font-size:15px;gap:7px}
+.ticket .sample{display:grid;min-width:44px;flex:0 0 15%;align-self:stretch;color:var(--line);text-decoration:none;font-weight:700}
+.sample:after{content:"";position:absolute;inset:0;border-radius:10px}
+.ticket span{display:grid;align-content:center;text-align:center;border-left:2px dashed #15345030;position:relative}
 .ticket span:before,.ticket span:after{content:"";position:absolute;width:16px;height:16px;left:-9px;top:-9px;border-radius:100%;background:var(--paper)}
 .ticket span:after{top:auto;bottom:-9px}
 .ticket b{font:20px/1 system-ui}
-.ticket:hover{outline:2px solid var(--line)}
-.souvenir{display:flex;align-items:center;gap:20px;border-block:1px dashed #bfb8a9;padding:25px 2%}
+.sample:hover:after{outline:2px solid var(--line)}
+.souvenir{display:flex;align-items:center;gap:20px;border-top:1px dashed #bfb8a9;padding:25px 2%}
 .souvenir h2{font-size:20px}
 .souvenir a{margin-left:auto;color:var(--accent);text-decoration:none;font-weight:700;flex:none}
 .souvenir a:hover{text-decoration:underline}
 .souvenir svg{flex:none;color:var(--accent)}
-.souvenir+.shop{margin:0 auto;border:none;padding-block:32px}
+.terms{text-align:center;margin:18px auto 32px;color:#536578;text-wrap:balance;font-size:15px}
 @media(min-width:1600px){.prologue .rail{width:80%;max-width:1500px}}
 @media(max-width:960px){
  .prologue .rail{min-height:444px;width:90%;padding-block:18px}
  .cover,.story{width:48%}
  .cover .actions{font-size:15px;gap:20px}
- .tickets{gap:16px;padding-block:25px}
+ .tickets{gap:16px;padding-top:25px}
  .ticket p{font-size:14px}
  .ticket h2{font-size:18px}
  .ticket span{font-size:14px}
@@ -96,7 +99,8 @@
  .tickets{grid-template-columns:1fr;gap:15px}
  .ticket img{width:28%;max-width:142px;padding:10px 0 6px 2.4%}
  .ticket h2{font-size:20px}
- .ticket span{font-size:16px;flex-basis:17%}
+ .ticket span{font-size:16px}
+ .ticket .sample{flex-basis:17%}
  .ticket div{padding:14px 0}
  .souvenir{text-align:center;display:block;padding:22px 0;text-wrap:balance}
  .souvenir p{margin:6px 0 12px}
@@ -136,14 +140,18 @@
  .ticket img{width:31%}
  .ticket h2{font-size:clamp(16px,4.55vw,20px)}
  .ticket small,.ticket p{font-size:13px}
- .ticket span{font-size:14px;flex-basis:15%}
- .tickets{padding-block:21px}
+ .ticket span{font-size:14px}
+ .ticket .sample{flex-basis:15%}
+ .ticket .buy{font-size:13px;padding:6px 12px;gap:5px;margin-top:9px}
+ .terms{font-size:14px;margin:14px auto 22px}
+ .tickets{padding-top:21px}
 }
 @media(max-width:365px){
  .ticket h2{font-size:15px}
  .ticket p{font-size:12px}
  .ticket img{width:29%}
  .ticket div{padding:12px 0}
+ .ticket .buy{padding-inline:8px;gap:3px}
  .cover .actions{gap:17px;font-size:14px}
  .transport #end{padding-inline:7px}
 }

@@ -29,9 +29,9 @@ header .rail-lang{border:0;min-height:44px}
 h1{font:600 clamp(42px,5.2vw,76px)/1.05 "Baskerville","Georgia","YuMincho",serif;margin:22px 0 14px;text-wrap:balance}
 h1 img{width:93%;margin-left:-1.8%}
 .intro p{font-size:clamp(17px,1.55vw,22px);font-weight:500;letter-spacing:.06em;text-wrap:balance}
-.try,.shop a{display:inline-flex;gap:26px;align-items:center;justify-content:center;border-radius:50px;font-size:16px;font-weight:750;min-height:48px;text-decoration:none;padding:10px 24px}
+.try,.buy{display:inline-flex;gap:26px;align-items:center;justify-content:center;border-radius:50px;font-size:16px;font-weight:750;min-height:48px;text-decoration:none;padding:10px 24px}
 .try{margin-top:30px;background:var(--paper);color:var(--ink)}
-.try span,.shop a span{font:22px/1 system-ui,sans-serif}
+.try span,.buy b{font:22px/1 system-ui,sans-serif}
 .try:hover{background:#ffe3af}
 .guest{position:absolute;bottom:4.5%;left:59%;width:min(21%,220px);filter:drop-shadow(0 5px 6px #061d3736);transform:translateX(-50%) rotate(5deg)}
 #preview{scroll-margin-top:8px}
@@ -63,11 +63,9 @@ h1 img{width:93%;margin-left:-1.8%}
 .ready .grid button[aria-pressed=true]{background:#ffedd2;box-shadow:inset 0 0 0 2px #ce5934}
 @media (hover:hover){.ready .grid button:hover{background-color:#f2e9d8}}
 @media (prefers-reduced-motion:no-preference) and (hover:hover){.ready .grid button img{transition:transform .15s}.ready .grid button:hover img{transform:translateY(-3px)}}
-.shop{display:flex;align-items:center;gap:24px;justify-content:space-between;margin-top:36px;border-block:1px dashed #bfb8a9;padding:26px 2%}
-.shop strong{font-size:22px;letter-spacing:.05em}
-.shop p{margin-top:4px;font-size:16px}
-.shop a{background:#087e48;color:white;flex:none}
-.shop a:hover{background:#046338}
+.buy{background:#087747;color:white;gap:10px}
+.buy:hover{background:#045b37}
+.sheet .buy{display:flex;width:fit-content;margin:18px auto 0}
 footer .rail{justify-content:space-between;min-height:85px;font-size:14px;flex-wrap:wrap}
 footer small{color:#c9d3d9;font-size:13px}
 @media(min-width:1600px){.hero .rail{width:80%;max-width:1460px}}
@@ -113,10 +111,7 @@ footer small{color:#c9d3d9;font-size:13px}
  .grid button{scroll-snap-align:start;padding:3px;border-radius:10px}
  .grid button:focus-visible{outline-offset:-1px}
  .grid img,.work .grid img{width:100%;max-width:122px}
- .shop{margin-top:18px;padding:21px 0 23px;display:block;text-align:center}
- .shop strong{font-size:20px}
- .shop p{font-size:15px;text-wrap:balance}
- .shop a{margin-top:16px;font-size:15px}
+ .sheet .buy{margin-top:8px;font-size:15px;min-height:44px;padding-inline:18px}
  footer .rail{padding:20px 0;gap:8px;font-size:13px}
  footer small{order:3;width:100%;text-align:center}
 }
@@ -173,15 +168,13 @@ canvas[data-art=valley]{z-index:-1}
 .scene p{max-width:92%}
 .take{display:flex;align-items:center;justify-content:center;gap:15px;min-height:46px;text-decoration:none;color:#fffaf1;background:#173c57;font-weight:650;letter-spacing:.04em}
 .take:hover{background:#23557a}
-.camera-tip{margin:24px auto 0;color:#536578;text-align:center;font-size:15px;text-wrap:balance}
-.camera-tip+.shop{margin-top:26px;border-bottom:0}
+.camera-tip{margin:24px auto 28px;color:#536578;text-align:center;font-size:15px;text-wrap:balance}
 @media(max-width:760px){
  .actions{margin-top:19px;gap:16px;font-size:14px}
  .scene p{max-width:52%}
  .chat .motion{top:auto;bottom:1px;right:auto;left:6px;width:40px;height:40px;background:transparent;border:0}
  .chat .motion:hover{background:#fff2}
  .camera-tip{font-size:14px;margin-top:10px}
- .camera-tip+.shop{margin-top:18px}
  .take{font-size:14px;min-height:42px;padding:0 44px}
 }
 @media(max-width:540px){

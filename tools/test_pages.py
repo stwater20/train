@@ -149,8 +149,16 @@ def main():
             assert {p['name'] for p in game['author']} == {'陳勝舢','蔡宗霖'},path
         if key in ('/stickers/', '/stickers/teaser/'):
             assert not re.search(r'href="/(?:(?:en|ja)/)?thanks/"',html), path
+            assert 'https://line.me/S/shop/sticker/author/6892363' in html, path
+            assert not re.search(r'上架後|貼圖預告|予告編|発売後|after release|STICKER TEASER', html), path
+            locale = 'zh-Hant' if lang == 'zh' else lang
+            for pack, product in [('daily', 39162952), ('work', 39162945)]:
+                block = 'album' if key == '/stickers/' else 'ticket'
+                item = html.split(f'class="{block} {pack}"', 1)[1].split(f'class="{block} ', 1)[0]
+                url = f'https://store.line.me/stickershop/product/{product}/{locale}'
+                assert item.count(f'href="{url}"') == html.count(f'href="{url}"') == 1, (path, pack)
         if key=='/stickers/teaser/':
-            assert '/thanks/conductor.webp' in html and '/og/window-stickers.jpg' in html, path
+            assert '/thanks/conductor.webp' in html and '/og/window-sets.jpg' in html, path
             replies=re.findall(r'<img class="reply" src="/art/stickers/([dw][0-9]{2})\.webp"',html)
             assert len(set(replies))==4 and sorted(r[0] for r in replies)==list('ddww'),path
             assert 'js/sticker-window.js' in html and 'data-art="window"' in html, path
@@ -160,7 +168,6 @@ def main():
                 assert f'href="{path.removesuffix("teaser/")}{anchor}"' in html, path
         if key=='/stickers/':
             assert html.count('data-art="valley"') == 2 and 'js/sticker-motion.js' in html, path
-            assert 'https://line.me/S/shop/sticker/author/6892363' in html
             for pack, size in [('d',24), ('w',16)]:
                 images=re.findall(f'<img [^>]*src="/art/stickers/({pack}[0-9][0-9].webp)" [^>]*loading="lazy"',html)
                 assert images==[f'{pack}{i:02}.webp' for i in range(1,size+1)], path

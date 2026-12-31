@@ -6,7 +6,8 @@ from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
 
 PATH = '/stickers/'
-REV = '20261230e'
+REV = '20261231a'
+PRODUCTS = {'daily': 39162952, 'work': 39162945}
 SHOP = 'https://line.me/S/shop/sticker/author/6892363'
 # Caption on the actual image, followed by the other person's message in each locale.
 DAILY = [
@@ -80,12 +81,24 @@ def header(lang,path,t,link,url,title,desc,alternates,image,ld,extras):
 
 
 def foot(lang,link,t):
-    return f"""<footer><div class="rail"><a href="{link('/')}">{t('回出發大廳','Back to departures','出発ロビーに戻る')}</a><small>© 2026 Tanji’s Home</small>{brand('guide', lang)}</div></footer>
+    return f"""<footer><div class="rail"><a href="{link('/')}">{t('回出發大廳','Back to departures','出発ロビーに戻る')}</a><small>© 2026 <a href="{SHOP}" target="_blank" rel="noopener noreferrer">Tanji’s Home</a></small>{brand('guide', lang)}</div></footer>
 </body></html>"""
 
 
 def motion(t):
     return f"""<button hidden type="button" class="motion" data-stop="{t('暫停插畫','Pause illustration','イラストを一時停止')}" data-start="{t('播放插畫','Animate illustration','イラストを再生')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zm8 0h4v16h-4z"/><path class="go" d="M6 3l14 9-14 9Z"/></svg></button>"""
+
+
+def purchase(key, lang, t, label, compact=False):
+    url = f'https://store.line.me/stickershop/product/{PRODUCTS[key]}/{LANG[lang]}'
+    action = t('在 LINE 購買', 'Buy on LINE', 'LINEで購入')
+    if compact:
+        text = action
+    else:
+        edition = t('日常版','Chibi Conductor','日常編') if key == 'daily' else t('職場版','On Duty','お仕事編')
+        text = t(f'{action}{edition} · NT$42', f'Buy {edition} on LINE', f'{edition}を{action}')
+    return (f'<a class="buy" href="{url}" target="_blank" rel="noopener noreferrer" '
+            f'aria-label="{text} — {label}">{text} <b aria-hidden="true">↗</b></a>')
 
 
 def generate(root, site):
@@ -145,6 +158,7 @@ def generate(root, site):
   <div class="sheet">
     <h2>{label} · {qty}</h2>
     <div class="grid">{''.join(buttons)}</div>
+    {purchase(key,lang,t,label)}
   </div>
 </section>""")
         url = site + link(PATH)
@@ -166,7 +180,7 @@ def generate(root, site):
     <h1>{h1}</h1>
     <p>{t('慢慢來，<span>靠窗的位子幫你留了。</span>','Take your time. I saved you the window seat.','ゆっくりでいいよ。窓ぎわの席を取っておくね。')}</p>
     <div class="actions"><a class="try" href="#preview">{t('試貼看看','Try a sticker','会話で試す')}<span aria-hidden="true">↓</span></a>
-    <a class="film" href="{link('/stickers/teaser/')}"><span aria-hidden="true">▶</span> {t('看預告','Teaser','予告編')}</a></div>
+    <a class="film" href="{link('/stickers/teaser/')}"><span aria-hidden="true">▶</span> {t('看短片','Film','動画')}</a></div>
   </div>
   <img class="guest" src="/art/stickers/d06.webp" width="240" height="208" alt="{t('小車長端著熱騰騰的排骨便當招呼大家吃飯','The little conductor brings a warm bento.','お弁当を手に、ちび車掌がごはんに誘います。')}">
 </div></section>
@@ -175,15 +189,11 @@ def generate(root, site):
 <p class="hint">{t('點一張貼圖，看看怎麼回。','Pick a sticker to see it in a chat.','スタンプを選んで会話を見てみよう。')}</p>
 {''.join(panels)}
 <p class="camera-tip">{t('把喜歡的貼圖帶進遊戲。駕駛時點相機或按 K，就能和沿途風景一起拍。','Take a sticker into the game. Tap the camera or press K while driving to add it to your photo.','お気に入りをゲームに持っていこう。運転中にカメラか K キーで、風景にスタンプを添えられます。')}</p>
-<div class="shop">
- <div><strong>{name}</strong><p>{t('兩套分開販售。上架後，請在「碳吉的家」找《靠窗的約定》。','Each set will appear in Tanji’s Home when it goes on sale.','2セットは別売りです。発売後は「碳吉的家」のページに並びます。')}</p></div>
- <a href="{SHOP}" target="_blank" rel="noopener noreferrer">{t('逛 LINE 貼圖小舖','View creator on LINE','LINEで作者を見る')} <span aria-hidden="true">↗</span></a>
-</div>
 </div></main>
 {foot(lang,link,t)}
 """)
         urls.append(f'\n  <url><loc>{url}</loc>{hreflangs}</url>')
-        urls.append(teaser(root, site, lang, t, link, name, h1))
+        urls.append(teaser(root, site, lang, t, link, h1))
     return ''.join(urls)
 
 
@@ -195,14 +205,14 @@ def harbor(root):
     return f'<svg class="harbor" data-shot="port" viewBox="370 0 865 410" preserveAspectRatio="xMaxYMax slice" hidden><defs>{drawing}</svg>'
 
 
-def teaser(root, site, lang, t, link, name, h1):
+def teaser(root, site, lang, t, link, h1):
     path = PATH + 'teaser/'
     url = site + link(path)
-    title = t('靠窗的約定｜LINE 貼圖預告', 'A Window Seat for You | LINE sticker preview', '窓ぎわの約束｜LINEスタンプ予告編')
-    desc = t('《靠窗的約定》LINE 貼圖。從同事間的「收到，謝謝」到朋友間的「幫你留位」，搶先試貼 16 張職場問候和 24 張日常貼圖。',
-             'Preview A Window Seat for You, two Traditional Chinese LINE sticker sets. Try 16 replies for work and 24 for everyday chats.',
+    title = t('靠窗的約定｜日常聊天與職場問候 LINE 貼圖', 'A Window Seat for You | LINE stickers for friends and work', '窓ぎわの約束｜日常とお仕事のLINEスタンプ紹介')
+    desc = t('《靠窗的約定》兩套 LINE 貼圖已上架。回同事一句「收到，謝謝」，或是幫朋友留個靠窗的位子。看短片、試貼 16 張職場問候和 24 張日常貼圖。',
+             'Watch the short film and try both sets of Traditional Chinese LINE stickers. Choose from 16 replies for work and 24 for everyday chats.',
              '「窓ぎわの約束」LINEスタンプを会話でお試し。車掌のお仕事ことば16個と、ちび車掌の日常24個。全40個の繁体字中国語スタンプです。')
-    image = site + '/og/window-stickers.jpg'
+    image = site + '/og/window-sets.jpg'
     alternates = alternatives(site, path)
     hreflangs = alternates.replace('<link ', '<xhtml:link ').replace('">', '"/>')
     ld = compact({'@context': 'https://schema.org', '@graph': [
@@ -231,13 +241,15 @@ def teaser(root, site, lang, t, link, name, h1):
       </div>""")
     tickets = []
     for key, count, label, line, sticker, caption in [
-        ('work',16,t('列車長的職場問候','On duty','車掌のお仕事ことば'),t('跟夥伴說聲「辛苦了」。','A thank-you at the end of a shift.','一日の終わりに、お疲れさま。'),'w04','辛苦了'),
-        ('daily',24,t('小車長的日常','Off duty','ちび車掌の日常'),t('替朋友留一個靠窗的位子。','Save a friend the window seat.','友だちに窓ぎわの席を。'),'d14','幫你留位'),
+        ('work',16,t('列車長的職場問候','On Duty','車掌のお仕事ことば'),t('跟夥伴說聲「辛苦了」。','A thank-you at the end of a shift.','一日の終わりに、お疲れさま。'),'w04','辛苦了'),
+        ('daily',24,t('Q 版小車長的日常','Chibi Conductor','ちび車掌の日常'),t('幫朋友留個靠窗的位子。','Save a friend the window seat.','友だちに窓ぎわの席を。'),'d14','幫你留位'),
     ]:
-        tickets.append(f"""<a class="ticket {key}" href="{link(PATH)}#{key}">
+        tickets.append(f"""<article class="ticket {key}">
         <img src="/art/stickers/{sticker}.webp" width="240" height="208" lang="zh-Hant" alt="{caption}">
-        <div><small>{count} {t('張','STICKERS','個')}</small><h2>{label}</h2><p>{line}</p></div>
-        <span>{t('試貼','Try','試す')} <b aria-hidden="true">→</b></span></a>""")
+        <div><small>{count} {t('張','STICKERS','個')}</small><h2>{label}</h2><p>{line}</p>
+          {purchase(key,lang,t,label,compact=True)}</div>
+        <a class="sample" href="{link(PATH)}#{key}" aria-label="{t('試貼','Try','試す')} · {label}">
+          <span>{t('試貼','Try','試す')} <b aria-hidden="true">→</b></span></a></article>""")
     write(Path(root)/link(path).strip('/')/'index.html', f"""{header(lang,path,t,link,url,title,desc,alternates,image,ld,extras)}
 <main>
 <section class="prologue" aria-label="{title}">
@@ -256,11 +268,11 @@ def teaser(root, site, lang, t, link, name, h1):
   <div class="rail">
     <div class="cover">
       <span class="portrait-description" role="img" aria-label="{t('晨光穿過山谷，列車長在月台上微笑敬禮。','Sunlight fills the valley as the conductor smiles and salutes from the platform.','朝日に包まれたホームで車掌が笑顔で敬礼しています。')}"></span>
-      <div class="kicker">{t('LINE 貼圖預告','LINE STICKER TEASER','LINE スタンプ予告編')}</div>
+      <div class="kicker">{t('LINE 貼圖・已上架','NOW ON LINE STORE','LINE スタンプ発売中')}</div>
       <h1>{h1}</h1>
       <p>{t('職場問候 16 張・日常聊天 24 張','16 for work · 24 for everyday chats','お仕事16個・日常24個')}</p>
       <div class="actions">
-        <button hidden type="button" id="start" data-replay="{t('再看一次','Replay','もう一度')}"><span aria-hidden="true">▶</span> <b>{t('播放預告','Play preview','予告を見る')}</b></button>
+        <button hidden type="button" id="start" data-replay="{t('再看一次','Replay','もう一度')}"><span aria-hidden="true">▶</span> <b>{t('播放短片','Play film','動画を見る')}</b></button>
         <a href="{link(PATH)}#work">{t('試貼 40 張','Try all 40','全40個を試す')} <span aria-hidden="true">→</span></a>
       </div>
     </div>
@@ -278,6 +290,7 @@ def teaser(root, site, lang, t, link, name, h1):
 </section>
 <div class="rail">
   <div class="tickets">{''.join(tickets)}</div>
+  <p class="terms">{t('兩套繁體中文貼圖分開販售，台灣 LINE STORE 每套 NT$42，也可以送給朋友。','These two sets of Traditional Chinese stickers are sold separately. You can also send either set as a gift.','繁体字中国語のスタンプは2セット別売りです。お友だちにもプレゼントできます。')}</p>
   <div class="window">
     <canvas data-art="window" role="img" aria-label="{t('靠窗望出去，電線桿和沿海小鎮的燈火一盞盞往後退。','From the window seat, lights in a coastal town drift past at dusk.','窓ぎわの席から眺める、夕暮れの海辺の町。灯りが一つずつ後ろへ流れていく。')}"></canvas>
     {motion(t)}
@@ -288,10 +301,6 @@ def teaser(root, site, lang, t, link, name, h1):
       <p>{t('駕駛時點相機或按 K，挑一張貼圖，和窗外的風景一起存下來。','Tap the camera or press K while driving. Pick a sticker and save a photo of the view.','運転中にカメラか K キーを押し、スタンプを選んで車窓の景色と一緒に保存しよう。')}</p></div>
     <a href="{link('/')}?sticker=w14">{t('帶「一起加油」進遊戲','Drive with “Let’s do this!”','「一緒に頑張ろう」で運転する')} →</a>
   </section>
-  <div class="shop">
-    <div><strong>{name}</strong><p>{t('兩套繁體中文貼圖分開販售。上架後，在「碳吉的家」就能找到。','Two Traditional Chinese sets, sold separately. Find them at Tanji’s Home after release.','繁体字中国語の2セットは別売りです。発売後は「碳吉的家」に並びます。')}</p></div>
-    <a href="{SHOP}" target="_blank" rel="noopener noreferrer">{t('逛 LINE 貼圖小舖','View creator on LINE','LINEで作者を見る')} ↗</a>
-  </div>
 </div>
 </main>
 {foot(lang,link,t)}
