@@ -31,9 +31,9 @@
   })();
 </script>
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="./style.css?v=2026123101">
+<link rel="stylesheet" href="./style.css?v=2026123102">
 <script type="importmap">{"imports":{"three":"./vendor/three-0.160.0.module.min.js","./walk.mjs":"./walk.mjs?v=2026123101","./interactions.mjs":"./interactions.mjs?v=2026123101"}}</script>
-<script type="module" src="./app.mjs?v=2026123101"></script>
+<script type="module" src="./app.mjs?v=2026123102"></script>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -130,6 +130,7 @@
       <small>要送餐，請拿餐車上的便當。點玩家可以推人，點玩具可以踢回去。</small>
     </aside>
     <div id="notice" role="status" hidden></div>
+    <div id="relink" role="alert" hidden></div>
     <div id="dock">
       <button id="routeToggle" type="button" aria-controls="panel" aria-expanded="false">
         <svg><use href="#rail"/></svg><span><strong id="dockTrip"></strong><small id="dockInfo"></small></span>
@@ -168,13 +169,13 @@
       </div>
       <div class="row summary"><span id="length"></span><button class="text" id="viewRoute">地圖選站</button></div>
       <div id="orders" role="group" aria-label="選擇便當訂單">
-        <button data-risk="0" aria-pressed="true">便當快送<small>3 份</small></button>
-        <button data-risk="1" aria-pressed="false">尖峰加單<small>5 份</small></button>
+        <button data-risk="0" aria-pressed="true">便當快送<small>每份 100</small></button>
+        <button data-risk="1" aria-pressed="false">尖峰加單<small>每份 160</small></button>
       </div>
       <button class="primary" id="drive" disabled><svg><use href="#rail"/></svg>發車接單<span class="spacer"></span><svg><use href="#arrow"/></svg></button>
     </div>
     <div id="aboard" hidden>
-      <div class="row roles"><b id="role"></b><button class="text" id="leave"></button></div>
+      <div class="row roles"><b id="role"></b><div class="tripActions"><button class="text" id="leave"></button><button class="text" id="crewBtn" hidden>請人下車</button></div></div>
       <div id="journey">
       <div class="row meters"><div><b id="speed"></b> km/h</div><div id="remaining"></div></div>
       <progress id="progress" value="0" max="1" aria-label="行程進度"></progress>
@@ -202,16 +203,21 @@
     <div id="checks"></div><div id="awards"></div>
   </section>
   <div id="how">
-    <p>全台玩家共用一張地圖。發車後列車自動巡航，朋友隨時能上車。駕駛座空著時，任何人都能接手。</p>
+    <p>全台玩家共用一張地圖。發車後列車自動巡航，朋友隨時能上車。駕駛座空著時，任何人都能接手。斷線會保留座位 30 秒，車主沒回來就由同車玩家接手。</p>
     <p><b>穿越三節車廂</b>　從 2 車餐車出發，面向車頭往 1 車，轉身往 3 車。沿走道直走，車門會自動打開。上方亮色是你的位置，綠點代表同伴。</p>
-    <p><b>送便當</b>　點餐車上的便當，走到標示的座位送餐。朝目標丟進去另加 30 分。尖峰時段每份 160 分，普通每份 100 分。</p>
-    <p><b>製造混亂</b>　推餐車、丟行李、點隊友推人。急煞前記得鎖輪、蹲下扶穩。冒煙時拿紅色滅火器靠近噴灑。</p>
+    <p><b>送便當</b>　點餐車上的便當，走到標示的座位送餐。朝目標丟進去另加 30 分。沿途會陸續有人點餐，到站結算。普通每份 100 分，尖峰每份 160 分，一次來更多單。</p>
+    <p><b>製造混亂</b>　推餐車、丟行李、點隊友推人。急煞前記得鎖輪、蹲下扶穩。急煞 8 秒後會自動復駛，乘客每 45 秒能拉一次。冒煙時拿紅色滅火器靠近噴灑。</p>
     <p><b>手機操作</b>　左下搖桿推到底就能跑，拖曳畫面轉頭。點底部站名選班次，點左上角的便當看任務。</p>
     <p><b>鍵盤操作</b>　WASD 移動，Shift 跑步。X 拿取／送餐、F 丟、Z 放下、P 推車、L 鎖輪、C 扶穩、B 急煞、V 換視角、E 坐下。</p>
     <p><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">SecTools.tw</a></p>
   </div>
-  <button class="primary" id="again" hidden>再接一批</button>
+  <button class="primary" id="again" hidden>再練一次</button>
+  <p id="wait" hidden>等車主開回程，或下車換一班。</p>
   <button id="backToGame">回車廂</button>
+</dialog>
+<dialog id="crew" aria-labelledby="crewTitle">
+  <div class="row"><h2 id="crewTitle">同車乘客</h2><button class="icon" id="closeCrew" aria-label="關閉"><svg><use href="#close"/></svg></button></div>
+  <div id="crewList"></div>
 </dialog>
 <dialog id="picker" aria-labelledby="pickerTitle">
   <div class="row"><h2 id="pickerTitle"></h2><button class="icon" id="closePicker" aria-label="關閉"><svg><use href="#close"/></svg></button></div>

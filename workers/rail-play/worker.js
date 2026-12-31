@@ -1,7 +1,7 @@
 // One shared map. No train or passenger outlives the human driving that train.
 import net from '../../live/net.json';
 import { createNetwork } from '../../live/play/network.mjs';
-import { World } from '../../live/play/world.mjs';
+import { World, allowMessage } from '../../live/play/world.mjs';
 
 // The WebSocket attachment holds only a player's identity and pose. While
 // moving, the simulation timer keeps the object awake. Parked cabins are
@@ -60,31 +60,41 @@ export class RailWorld {
             Object.fromEntries(keys.map((k,i)=>[k,row[i]])));
         }
       }
-      this.clients.set(ws, {id: player.id, seen, window: 0, count: 0});
+      this.clients.set(ws, {id: player.id, seen});
       this.sockets.set(player.id, ws);
       this.world.restore(player, msg => this.send(ws, msg));
     }
+    this.world.settle();
     for(const key of records.keys())if(!this.parked.has(key))ctx.storage.delete(key);
     this.schedule();
   }
 
   fetch(request) {
     this.prune();
-    if (new URL(request.url).pathname === '/status') {
+    const url = new URL(request.url);
+    if (url.pathname === '/status') {
       let available=0;
-      for (const {driver} of this.world.cars.values()) {
-        if (driver?.train && !driver.train.arrived) available++;
+      for (const {driver, members} of this.world.cars.values()) {
+        if (driver?.train && !driver.train.arrived && [...members].some(p => !p.awayAt)) available++;
       }
       return Response.json({online:this.clients.size, available, full:this.clients.size>=128},{
         headers:{'Access-Control-Allow-Origin':'https://train.sectools.tw',
           'Cache-Control':'public, max-age=5'}
       });
     }
-    if (this.clients.size >= 128) return new Response('線上人數已滿', {status: 503});
+    // A returning player keeps the same seat, also when a phone changes
+    // networks before Cloudflare notices that its old connection is dead.
+    const seat = url.searchParams.get('seat');
+    if (this.clients.size >= 128 && !this.world.find(seat)) return new Response('線上人數已滿', {status: 503});
     const [client, ws] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(ws);
-    const id = this.world.join(msg => this.send(ws, msg));
-    this.clients.set(ws, {id, seen: Date.now(), window: 0, count: 0});
+    const id = this.world.join(msg => this.send(ws, msg), seat);
+    const old = this.sockets.get(id);
+    if (old) {
+      this.clients.delete(old);
+      try { old.close(4001, 'Continued elsewhere'); } catch { /* already gone */ }
+    }
+    this.clients.set(ws, {id, seen: Date.now()});
     this.sockets.set(id, ws);
     this.save(ws);
     this.schedule();
@@ -115,6 +125,16 @@ export class RailWorld {
   }
 
   schedule(changed) {
+    const wait=this.world.holding;
+    if(wait===undefined){
+      // Everyone is back. Let the object sleep.
+      clearTimeout(this.held);
+      this.held=null;
+    }else if(!this.held)this.held=setTimeout(()=>{
+      this.held=null;
+      this.world.tick();
+      this.schedule();
+    },Math.max(0,wait)+20);
     if(this.timer)return;
     if(!this.world.moving){
       for(const ws of this.clients.keys())this.save(ws);
@@ -158,7 +178,8 @@ export class RailWorld {
     const now = Date.now();
     for (const [ws, client] of this.clients) {
       const ping = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0;
-      if (now - Math.max(client.seen, ping) > 120000) this.remove(ws, 1001, 'Timeout');
+      const last = Math.max(client.seen, ping);
+      if (now - last > 120000) this.remove(ws, 1001, 'Timeout', last);
     }
   }
 
@@ -166,9 +187,8 @@ export class RailWorld {
     const client = this.clients.get(ws);
     if (!client) return;
     const now = Date.now();
-    if (now - client.window >= 1000) { client.window = now; client.count = 0; }
     // 10 Hz walking plus changes of seat, the controller and social actions.
-    if (++client.count > 20) return this.remove(ws, 1008, 'Rate limit');
+    if (!allowMessage(client, now)) return this.remove(ws, 1008, 'Rate limit');
     if (typeof raw !== 'string' || raw.length > 512) return this.remove(ws, 1009, 'Invalid frame');
     let msg;
     try { msg = JSON.parse(raw); }
@@ -184,13 +204,13 @@ export class RailWorld {
     this.schedule(before||player.train?.id||player.ride);
   }
 
-  remove(ws, code, reason) {
+  remove(ws, code, reason, since) {
     const client = this.clients.get(ws);
     if (!client) return;
     this.clients.delete(ws);
     this.sockets.delete(client.id);
     const trip=this.world.players.get(client.id)?.ride;
-    this.world.leave(client.id);
+    this.world.drop(client.id, since);
     try { ws.close(code, reason); } catch { /* socket already closed */ }
     this.schedule(trip);
   }

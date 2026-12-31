@@ -6,7 +6,7 @@ import { createPassingTrain } from './passing.mjs';
 import { positionAt } from './line.mjs';
 import { createToys } from './toys.mjs';
 import { lifetime } from './interactions.mjs';
-import { peopleInCoach } from './travellers.mjs?v=2026123101';
+import { peopleInCoach } from './travellers.mjs?v=2026123102';
 import { createShiftProps } from './shift-props.mjs?v=2026123101';
 import { coachPitch } from './walk.mjs';
 

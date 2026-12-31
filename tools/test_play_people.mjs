@@ -87,11 +87,11 @@ test('movement accepts 10 Hz input, rejects invalid fields and caps catch-up ind
   advance(30000);
   const start=a.last().person.z;
   for(let seq=11;seq<99;seq++)a.send({...movement,seq,run:true,dt:.25});
-  assert.ok(Math.abs(start-a.last().person.z-3.4*.4)<1e-6);
+  assert.ok(Math.abs(start-a.last().person.z-3.4*1.5)<1e-6);
   assert.equal(a.last().person.seq,98);
   a.send({...walk,x:0,z:9});
   assert.equal(a.last().person.z,b.last().person.z);
-  assert.ok(Math.abs(start-a.last().person.z-3.4*.4)<1e-6);
+  assert.ok(Math.abs(start-a.last().person.z-3.4*1.5)<1e-6);
 });
 
 for(const sys of ['tra','trtc','thsr'])test(sys+': exclusive seats, hibernation order and disembarking',t=>{

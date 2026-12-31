@@ -1,11 +1,11 @@
-import { mission } from './mission.mjs?v=2026123101';
+import { mission } from './mission.mjs?v=2026123102';
 import { createNetwork } from './network.mjs';
 import { makeMap } from './map.mjs?v=2026123001';
 import { positionAt } from './line.mjs';
 import { emptyCabin, changeCabin, toggles, lifetime, toyPose } from './interactions.mjs';
 import { cabinEffects } from './effects.mjs?v=2026123002';
 import { cabinLayout, spawnAt, carNumber, seatNumber } from './walk.mjs';
-import { createMotion } from './motion.mjs?v=2026123101';
+import { createMotion } from './motion.mjs?v=2026123102';
 import { walkControls } from './controls.mjs';
 
 const $ = id => document.getElementById(id);
@@ -52,7 +52,8 @@ async function start(){
   const title=t=>st(t.sys,t.from)+' → '+st(t.sys,t.to);
   const label=t=>t.sys==='trtc'?metro[line(t.from)]:systems[t.sys].label;
   let plan,me=null,trains=[],mine=null,send=null,picking=null;
-  let ready=false,wantLeave=false;
+  let ready=false,wantLeave=false,farewell='';
+  let holding=0; // Until when a lost connection can still return to this seat.
   const relief=new Image();
   const map=makeMap($('atlas'),net,graph,relief,onPick,()=>setFollowing(false));
   relief.src=asset('/live/relief.webp');
@@ -65,7 +66,7 @@ async function start(){
   const motion=createMotion(act);
   const system=()=>mine?.sys||plan.sys;
   const pocket=matchMedia('(max-width:760px), (max-height:540px), (pointer:coarse) and (max-width:1024px)');
-  const walking=()=>!$('eye').hidden&&seat==='walk'&&motion.self?.mode==='walk'&&!$('picker').open&&!$('brief').open&&$('toolbox').hidden&&$('sheetShade').hidden;
+  const walking=()=>!holding&&!$('eye').hidden&&seat==='walk'&&motion.self?.mode==='walk'&&!$('picker').open&&!$('brief').open&&$('toolbox').hidden&&$('sheetShade').hidden;
   const controls=walkControls($('stick'),motion,walking,()=>{job.update();eye?.wake();});
   let rallyTimer;
   function score(){
@@ -111,7 +112,10 @@ async function start(){
   $('dance').onclick=()=>gesture('dance');
   $('turn').onclick=()=>controls.rotate(Math.PI);
   const sound=cabinEffects($('fxSwitch'));
-  const job=mission({motion,train:()=>mine,send:act,notice,sound,redraw:syncSeat,walk:()=>moveTo('walk'),
+  const owner=()=>!!mine&&mine.driver===me?.id;
+  // A train whose whole crew lost its connection may end at any moment.
+  const joinable=t=>!t.arrived&&!(t.away&&t.riders.every(p=>p.away));
+  const job=mission({motion,train:()=>mine,owner,send:act,notice,sound,redraw:syncSeat,walk:()=>moveTo('walk'),
     pitch:()=>eye?.pitch||0,stop:()=>controls.stop(),turn:controls.rotate});
   function sheet(open){
     controls.stop();tools(false);
@@ -124,20 +128,20 @@ async function start(){
   function dock(){
     const t=mine||plan;
     if(!t)return;
-    const available=trains.filter(v=>!v.arrived).length;
+    const available=trains.filter(joinable).length;
     text('dockTrip',title(t));
     text('dockInfo',mine?(mine.arrived?'已抵達':Math.round(t.speed)+' km/h · 剩 '+km(t.path.length-t.pos))+' · '+(1+t.riders.length)+' 人':
       label(plan)+' · 選站'+(ready?' · '+$('online').textContent:' · 連線中'));
     $('quickPlay').disabled=!mine&&!ready&&!broken;
-    text('quickPlay',broken?'重試 3D':mine?(t.arrived?'下車':pilot(t)?'行車控制':'同車玩家'):!ready?'選擇班次':available?available+' 班可上車':'發車接單');
+    text('quickPlay',broken?'重試 3D':mine?(t.arrived?(owner()&&t.shift?'開回程':'下車'):pilot(t)?'行車控制':'同車玩家'):!ready?'選擇班次':available?available+' 班可上車':'發車接單');
     $('routeToggle').title=mine?'列車資訊與下車':'選擇路線與玩家列車';
     $('sitHere').hidden=!pocket.matches||seat!=='walk'||$('eye').hidden;
   }
   $('routeToggle').onclick=()=>sheet(true);
   $('quickPlay').onclick=()=>{
     if(broken)return $('retryView').click();
-    if(mine?.arrived)return $('leave').click();
-    if(mine||!ready||trains.some(v=>!v.arrived))return sheet(true);
+    if(mine?.arrived)return owner()&&mine.shift?act({type:'return'}):$('leave').click();
+    if(mine||!ready||trains.some(joinable))return sheet(true);
     $('drive').click();
   };
   $('sheetShade').onclick=$('closeSheet').onclick=()=>sheet(false);
@@ -271,7 +275,7 @@ async function start(){
     const button=$('retryView');
     button.disabled=true;
     try{
-      const {createView}=await import('./first-person.mjs?v=2026123101');
+      const {createView}=await import('./first-person.mjs?v=2026123102');
       if(retry){
         // Keep the socket, trip, and inputs alive even after a GPU reset.
         eye?.dispose();
@@ -325,7 +329,7 @@ async function start(){
       text('pickTitle',title(train));
       map.show(train);
       actions.append(button('看路線',()=>map.fitPath(train.path)));
-      if(!mine&&!train.arrived)actions.append(button('搭這班車',()=>board(train.id)));
+      if(!mine&&joinable(train))actions.append(button('搭這班車',()=>board(train.id)));
       else if(mine?.id===train.id)actions.append(button('跟車',()=>{hidePick();follow();}));
     }else{
       picking=null;map.show(plan);
@@ -419,7 +423,7 @@ async function start(){
   $('search').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('options').querySelector('button')?.click();};
 
   function act(message){
-    if(!ready||!send){notice('等待多人伺服器連線');return;}
+    if(!ready||!send){if(!holding)notice('等待多人伺服器連線');return;}
     send(message);
   }
   $('drive').onclick=()=>act({type:'drive',sys:plan.sys,from:plan.from,to:plan.to,mission:'bento',risk:job.risk});
@@ -428,10 +432,33 @@ async function start(){
     if(mine.driver===me.id&&mine.riders.length&&!mine.arrived&&!confirm('結束駕駛後，同車的乘客也會下車。確定要結束嗎？'))return;
     wantLeave=true;act({type:'leave'});
   };
+  let crewKey;
+  function crew(){
+    const guests=owner()?mine.riders:[];
+    $('crewBtn').hidden=!guests.length;
+    if(!guests.length){if($('crew').open)$('crew').close();return;}
+    // Keep the button under the finger while the train is moving.
+    const key=guests.map(p=>p.id+p.away).join();
+    if(key===crewKey)return;
+    crewKey=key;
+    $('crewList').replaceChildren(...guests.map(p=>{
+      const row=document.createElement('div'),name=document.createElement('b');
+      row.className='row';
+      name.textContent=p.name+(p.away?' · 重新連線中':'');
+      const out=button('請下車',()=>{
+        if(confirm('請 '+p.name+' 下車？對方不能再搭這班車。'))act({type:'kick',id:p.id});
+      });
+      out.setAttribute('aria-label','請 '+p.name+' 下車');
+      row.append(name,out);
+      return row;
+    }));
+  }
+  $('crewBtn').onclick=()=>{controls.stop();$('crew').showModal();};
+  $('closeCrew').onclick=()=>$('crew').close();
   for(const b of all('[data-level]'))b.onclick=()=>act({type:'power',level:Number(b.dataset.level)});
   $('pace').onclick=()=>act({type:'pace',pace:mine.pace===1?3:mine.pace===3?12:1});
   function keyboard(e){
-    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||$('picker').open||$('brief').open)return;
+    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||$('picker').open||$('brief').open||$('crew').open)return;
     const key=e.key.toLowerCase();
     if(!$('sheetShade').hidden){if(key==='escape')sheet(false);return;}
     if(key==='m'&&!broken){
@@ -484,15 +511,15 @@ async function start(){
   let fleetKey;
   function fleet(){
     // Retain focused controls when only speeds and positions change.
-    const key=[ready,mine?.id,...trains.map(t=>t.id+':'+t.arrived+':'+t.riders.length)].join('|');
+    const key=[ready,mine?.id,...trains.map(t=>t.id+':'+joinable(t)+':'+t.arrived+':'+t.riders.length)].join('|');
     if(key===fleetKey)return;
     fleetKey=key;
     text('count',trains.length);$('fleet').replaceChildren();
     $('empty').hidden=!!trains.length||!ready;
-    const available=!mine&&trains.some(t=>!t.arrived);
+    const available=!mine&&trains.some(joinable);
     $('panel').classList.toggle('hasDepartures',available);
     text('boardHint',mine?'點選查看路線':available?'上車一起送餐':'點選列車看路線');
-    const listed=available?[...trains].sort((a,b)=>Number(a.arrived)-Number(b.arrived)):trains;
+    const listed=available?[...trains].sort((a,b)=>joinable(b)-joinable(a)):trains;
     for(const t of listed){
       const row=document.createElement('div');row.className='trainRow '+t.sys;
       const b=button('',()=>{sheet(false);showView('map');onPick({train:trains.find(x=>x.id===t.id)});map.fitPath(t.path);},'fleetInfo');
@@ -501,16 +528,17 @@ async function start(){
       const tripType=t.arrived?'已抵達':t.risk?'尖峰加單':t.pilot?'便當快送':'';
       b.querySelector('small').textContent=t.name+' · '+(1+t.riders.length)+' 人'+(tripType?' · '+tripType:'');
       row.append(b);
-      if(!mine&&!t.arrived)row.append(button('上車',()=>board(t.id),'join'));
+      if(!mine&&joinable(t))row.append(button('上車',()=>board(t.id),'join'));
       if(mine?.id===t.id)row.append(button('跟車',()=>{sheet(false);showView('map');hidePick();follow();},'join'));
       $('fleet').append(row);
     }
   }
   function instruments(){
-    const t=mine,driving=pilot(t),owner=t.driver===me.id;
+    const t=mine,driving=pilot(t);
     const next=t.path.stops.findIndex(s=>s.pos>t.pos+.01);
     text('role',(driving?'你是司機員':'你是乘客')+(t.arrived?' · 已抵達':' · '+(1+t.riders.length)+' 人同車'));
-    text('leave',owner?'結束車次':'下車');
+    text('leave',owner()?'結束車次':'下車');
+    crew();
     text('speed',Math.round(t.speed));
     const remaining=Math.max(0,t.path.length-t.pos);
     text('remaining',t.arrived?'已抵達 '+st(t.sys,t.to):'剩 '+(remaining<1000?Math.ceil(remaining)+' m':km(remaining)));
@@ -523,13 +551,21 @@ async function start(){
     $('pace').disabled=!driving||t.arrived;
     $('pace').title=driving?'切換全車時間倍率 1×、3×、12×':'由司機調整時間倍率';
     for(const b of all('[data-level]'))b.setAttribute('aria-pressed',String(Number(b.dataset.level)===t.level));
-    const crew=[{id:t.driver,name:t.name},...t.riders],engineer=t.pilot||t.driver;
-    const teammates=crew.filter(p=>p.id!==engineer).map(p=>{
+    const crowd=everyone(t),engineer=t.pilot||t.driver;
+    const teammates=crowd.filter(p=>p.id!==engineer).map(p=>{
       const person=t.people?.find(v=>v.id===p.id);
-      return (p.id===me.id?'你':p.name)+(person?' · '+carNumber(person.z)+' 車':'');
+      return (p.id===me.id?'你':p.name)+(p.away?' · 重新連線中':person?' · '+carNumber(person.z)+' 車':'');
     });
-    text('company','司機 '+(driving?'你':crew.find(p=>p.id===engineer)?.name)+(teammates.length?'　同車 '+teammates.join('、'):'　等待其他玩家上車'));
+    text('company','司機 '+(driving?'你':crowd.find(p=>p.id===engineer)?.name)+(teammates.length?'　同車 '+teammates.join('、'):'　等待其他玩家上車'));
     text('service',label(t)+' · '+(t.arrived?'已抵達':!t.speed&&!t.level?'停車中':'行駛中'));
+  }
+  const everyone=t=>[{id:t.driver,name:t.name,away:t.away},...t.riders];
+  function connections(before,after){
+    const was=new Map(everyone(before).map(p=>[p.id,p.away]));
+    const names=away=>everyone(after).filter(p=>was.has(p.id)&&!p.away===!away&&!was.get(p.id)===!!away)
+      .map(p=>p.name).join('、');
+    const gone=names(true),back=names(false);
+    return gone?gone+' 斷線了，座位保留 30 秒':back&&back+' 回來了';
   }
   function updateWorld(msg){
     const now=performance.now(),old=mine;
@@ -559,11 +595,12 @@ async function start(){
       showView(motion.self.mode);
       if(mine){
         follow();
-        notice(mine.shift?'拿餐車上的便當，送到標記的座位！':'已上車，拖搖桿或用 WASD 走動');
+        notice(mine.shift?(mine.shift.more?'送到標記的座位，沿途還有新訂單！':'拿餐車上的便當，送到標記的座位！'):'已上車，拖搖桿或用 WASD 走動');
       }else{
         map.fitAll();
-        if(ready)notice(wantLeave?'已離開列車':'司機已離開，這班車已結束');
-        wantLeave=false;
+        crew();
+        if(ready||farewell)notice(farewell||(wantLeave?'已離開列車':'車主已離開，這班車已結束'));
+        wantLeave=false;farewell='';
       }
     }else if(mine||trains.length||prior.size){
       if(mine)clockOffset=msg.time-now;
@@ -576,16 +613,32 @@ async function start(){
     if(mine){
       instruments();
       if(mine.arrived&&!old?.arrived)notice('抵達 '+st(mine.sys,mine.to)+'，謝謝搭乘！');
+      else if(old?.id===mine.id&&old.driver!==mine.driver)
+        notice(owner()?'車主沒有回來，列車交給你了！':mine.name+' 接手成為車主');
+      else if(old?.id===mine.id&&connections(old,mine))notice(connections(old,mine));
       else if(old&&old.riders.length<mine.riders.length)notice(seat==='cab'?'有乘客上車了，按 V 去車廂見面！':'有乘客上車了！');
     }
     fleet();dock();
   }
+  let seatKey='';
+  try{seatKey=sessionStorage.getItem('rail-play-seat')||'';}catch{}
+  function relink(){
+    const left=Math.ceil((holding-Date.now())/1000);
+    $('relink').hidden=!holding;
+    if(holding)text('relink','連線中斷，正在重新連線。座位保留 '+Math.max(0,left)+' 秒');
+  }
   function receive(msg){
     if(msg.type==='hello'){
-      me=msg;ready=true;
+      if(holding&&msg.resumed)notice('連線恢復，回到原本的座位');
+      else if(holding)farewell='原本的座位已經讓出，請重新上車';
+      holding=0;relink();
+      motion.resync();
+      me=msg;ready=true;seatKey=msg.key||'';
+      try{sessionStorage.setItem('rail-play-seat',seatKey);}catch{}
       text('who',me.name);$('offline').hidden=true;$('drive').disabled=false;
       $('connection').classList.add('ready');$('connection').disabled=true;
     }else if(msg.type==='state')updateWorld(msg);
+    else if(msg.type==='kicked')farewell='車主請你下車了，換一班車吧';
     else if(msg.type==='shift'&&mine&&msg.id===mine.id){
       const now=performance.now();
       clockOffset=msg.time-now;
@@ -637,35 +690,69 @@ async function start(){
   const endpoint=local
     ?(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws':'wss://rail-play.sectools.tw/ws';
   let retry,attempt=0,socket,lastReply=0,paused=false;
+  function lobby(){
+    holding=0;relink();
+    me=null;
+    updateWorld({online:0,trains:[]});
+  }
+  // Keep the carriage on screen while the seat is held. The train is still
+  // running on the server and the next connection continues from there.
+  function lost(ws){
+    if(ws!==socket)return;
+    socket=null;ready=false;send=null;wantLeave=false;
+    ws.close();
+    if(paused)return;
+    if(mine&&!holding){holding=Date.now()+30000;controls.stop();}
+    relink();
+    if(!holding)lobby();
+    $('drive').disabled=true;dock();
+    text('who','');text('online','重新連線');$('connection').disabled=false;
+    $('connection').classList.remove('ready');$('offline').hidden=false;
+    text('offline','多人連線中斷，正在重試。你仍可查看路網與規劃路線。');
+    retry=setTimeout(connect,(holding?1000:Math.min(30000,1500*2**attempt++))+Math.random()*600);
+  }
   function connect(){
     clearTimeout(retry);
-    if(paused)return;
+    if(paused||socket)return;
     text('online','連線中');$('connection').disabled=true;
-    const ws=socket=new WebSocket(endpoint);
+    const ws=socket=new WebSocket(endpoint+(seatKey?'?seat='+encodeURIComponent(seatKey):''));
     lastReply=Date.now();
     ws.onmessage=e=>{
       if(ws!==socket)return;
       lastReply=Date.now();attempt=0;receive(JSON.parse(e.data));
     };
-    ws.onclose=()=>{
-      if(ws!==socket||paused)return;
-      socket=null;ready=false;send=null;me=null;wantLeave=false;
-      updateWorld({online:0,trains:[]});$('drive').disabled=true;
-      text('who','');text('online','重新連線');$('connection').disabled=false;
-      $('connection').classList.remove('ready');$('offline').hidden=false;
-      text('offline','多人連線中斷，正在重試。你仍可查看路網與規劃路線。');
-      retry=setTimeout(connect,Math.min(30000,1500*2**attempt++)+Math.random()*800);
+    ws.onclose=e=>{
+      if(ws!==socket)return;
+      if(e.code!==4001)return lost(ws);
+      // The same seat is now open in another tab. Do not fight over it.
+      socket=null;ready=false;send=null;seatKey='';
+      farewell='已在另一個分頁繼續這趟車';
+      lobby();
+      $('drive').disabled=true;$('connection').disabled=false;
+      $('connection').classList.remove('ready');text('online','重新連線');
+      notice('已在另一個分頁繼續這趟車');
     };
     send=m=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(m));};
   }
   setInterval(()=>{
-    if(!socket||paused)return;
-    if(Date.now()-lastReply>55000)socket.close();
-    else send({type:'ping'});
-  },20000);
+    if(paused)return;
+    if(holding){
+      relink();
+      if(Date.now()>=holding){farewell='離線太久，座位已經讓出';lobby();}
+    }
+    if(!socket||document.hidden&&!holding)return;
+    // A running train reports twice a second. Eight quiet seconds mean the
+    // phone has lost its network, long before the browser closes the socket.
+    const quiet=Date.now()-lastReply;
+    if(quiet>(holding?6000:mine&&(mine.speed||mine.level)?8000:55000))lost(socket);
+  },1000);
+  setInterval(()=>{if(socket&&!paused&&ready)send({type:'ping'});},20000);
   $('connection').onclick=connect;
+  const wake=()=>{if(!document.hidden){lastReply=Math.max(lastReply,Date.now()-5000);if(!socket)connect();}};
+  window.addEventListener('online',wake);
+  document.addEventListener('visibilitychange',wake);
   window.addEventListener('pagehide',()=>{
-    paused=true;ready=false;me=null;socket?.close();socket=null;
+    paused=true;ready=false;me=null;holding=0;relink();socket?.close();socket=null;
     updateWorld({online:0,trains:[]});$('drive').disabled=true;
   });
   window.addEventListener('pageshow',()=>{if(paused){paused=false;connect();}});

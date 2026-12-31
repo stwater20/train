@@ -10,7 +10,16 @@ const round = n => Math.round(n * 1000) / 1000;
 const size = { // half-length, height, mass
   bento:[.11,.10,.55], cart:[.45,.9,19], case:[.12,.45,5], extinguisher:[.095,.42,3]
 };
-const brakeDelay = 8000;
+const brakeDelay = 8000;      // Everyone waits for the brake to reset. The train then restarts itself.
+const passengerBrake = 45000; // A passenger's own wait between two emergency stops.
+const cruise = {tra:90, thsr:220, trtc:55};
+const lastCall = 25;          // No new orders this many seconds before the terminal.
+
+// Real seconds to the terminal at cruising speed, including accelerated time.
+function timeLeft(train) {
+  const speed = Math.max(train.speed, cruise[train.sys]) / 3.6 * (train.pace || 1);
+  return (train.length - train.pos) / speed;
+}
 
 function announce(s, text, now) {
   s.notice = text;
@@ -38,10 +47,54 @@ function unstack(s, item) {
   }
 }
 
-export function createShift(train, now, risk = false) {
+function random(s) {
+  s.seed = (Math.imul(s.seed, 1103515245) + 12345) >>> 0;
+  return s.seed >>> 16;
+}
+
+// Every order brings one bento, stacked on the lowest free place on the cart.
+function addOrders(train, s, seats) {
+  const cart = s.items[0];
+  // Only recent deliveries are needed for the report on a long journey.
+  const old = s.orders.filter(o => o.done).slice(0, -3);
+  s.orders = s.orders.filter(o => !old.includes(o));
+  for (const {id, x, z} of seats) {
+    const used = s.items.filter(o => o.cart).map(o => o.slot);
+    let slot = 0;
+    while (used.includes(slot)) slot++;
+    const box = {...object('bento', cart.x, 0, 'bento' + s.called++), slot, cart:true};
+    stack(box, cart);
+    s.items.push(box);
+    s.orders.push({id, x, z, done:false});
+  }
+}
+
+// More passengers get hungry along the way. A quick crew is called sooner.
+function nextOrders(train, s, now) {
+  const open = s.orders.filter(o => !o.done);
+  const wave = s.risk ? 3 : 2, wait = now - s.waveAt;
+  s.more = timeLeft(train) > lastCall;
+  if (!s.more || open.length + wave > (s.risk ? 6 : 4) ||
+      wait < (open.length < 2 ? 7000 : s.risk ? 20000 : 30000)) return;
+  const metro = train.sys === 'trtc', seats = [];
+  while (seats.length < wave) {
+    const r = random(s);
+    const seat = resolveSeat(train.sys, seatId(1 + r % 3,
+      2 + (r >>> 2) % (metro ? 16 : 14) + (metro ? 'AB' : 'BC')[(r >>> 7) % 2]));
+    // Keep marked rows apart so a throw can only match one of them.
+    if ([...open, ...seats].every(o => Math.abs(o.z - seat.z) > 1.2)) seats.push(seat);
+  }
+  addOrders(train, s, seats);
+  s.waveAt = now;
+  announce(s, '新訂單！' + seats.map(o => carNumber(o.z) + ' 車 ' + seatNumber(o.id)).join('、'), now);
+}
+
+// A single round has no journey: it is the practice coach before departure.
+export function createShift(train, now, risk = false, single = false) {
   const {aisleX} = cabinLayout(train.sys);
   const metro = train.sys === 'trtc';
-  const count = risk === true ? 5 : 3;
+  const full = risk === true ? 5 : 3, left = timeLeft(train);
+  const count = single ? full : Math.max(1, Math.min(full, Math.floor(left / 12)));
   const number = (train.shift?.round || 0) + 1;
   // Per-train variation, reproducible across hibernation. Start with one easy
   // delivery between the two spawn points and alternate sides of the aisle.
@@ -49,25 +102,21 @@ export function createShift(train, now, risk = false) {
   for (const c of train.id) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
   const odd = seed % 2;
   const rows = [[2,metro?13:12],[3,2+odd],[1,(metro?17:15)-odd],[1,7-odd],[3,10+odd]];
-  const orders = rows.slice(0, count).map(([car,row], i) => {
-    const column = (metro ? 'AB' : 'BC')[i % 2];
-    const {id, x, z} = resolveSeat(train.sys,seatId(car,row+column));
-    return {id, x, z, done:false};
-  });
+  const seats = rows.slice(0, count).map(([car,row], i) =>
+    resolveSeat(train.sys, seatId(car, row + (metro ? 'AB' : 'BC')[i % 2])));
   const cart = {...object('cart', aisleX, 4.6), locked:false};
   const items = [cart, object('case', aisleX, 1.6), object('extinguisher', aisleX, -1.5)];
-  for (let i = 0; i < count; i++) {
-    const box = {...object('bento', aisleX, 0, 'bento' + i), slot:i, cart:true};
-    stack(box, cart);
-    items.push(box);
-  }
-  return train.shift = {
-    risk:count === 5, round:number, items, orders, smoke:null, spray:null, score:0,
+  const s = train.shift = {
+    risk:risk === true, single, round:number, items, orders:[], called:0, more:!single && left > lastCall,
+    waveAt:now, seed, smoke:null, smokes:0, spray:null, score:0,
     delivered:0, falls:0, brakes:0, notice:'', noticeAt:0, finished:false, awards:[],
     active:false, time:now, start:now, speed:train.speed, offset:train.pos,
     brakeUntil:train.shift?.brakeUntil || 0, canResume:!!train.shift?.canResume,
-    nextSmoke:now + 18000 + seed % 12000, smokeZ:(seed%3-1)*coachPitch+(odd?-3.8:.5), leaders:{}
+    nextSmoke:single || left > 45 ? now + 18000 + seed % 12000 : 0,
+    smokeZ:(seed%3-1)*coachPitch+(odd?-3.8:.5), leaders:{}
   };
+  addOrders(train, s, seats);
+  return s;
 }
 
 function credit(s, p, category) {
@@ -82,7 +131,7 @@ function credit(s, p, category) {
 function finish(s, now) {
   if (s.finished) return;
   s.finished = true;
-  const all = s.delivered === s.orders.length;
+  const all = s.delivered === s.called;
   if (all && !s.smoke) s.score += 100;
   for (const [category, title] of [['delivery','便當達人'],['rescue','全車救星'],['chaos','最大亂源']]) {
     const leader = s.leaders[category];
@@ -109,11 +158,13 @@ function release(s, p, item) {
   s.active = true;
 }
 
+export function letGo(train, p) {
+  const item = train?.shift && p.pose && held(train.shift, p);
+  if (item) release(train.shift, p, item);
+}
+
 export function leaveShift(train, p) {
-  if (train?.shift && p.pose) {
-    const item = held(train.shift, p);
-    if (item) release(train.shift, p, item);
-  }
+  letGo(train, p);
   delete p.shiftStats;
 }
 
@@ -126,12 +177,15 @@ function deliver(s, p, order, box, now, thrown = false) {
   s.score += points;
   credit(s, p, 'delivery');
   announce(s, p.name + (thrown ? ' 把便當投進 ' : ' 送到 ') + carNumber(order.z)+' 車 '+seatNumber(order.id) + '！+' + points, now);
-  if (s.delivered === s.orders.length) finish(s, now);
+  if (s.delivered === s.called) {
+    if (s.single) finish(s, now);
+    else if (!s.more) announce(s, '全數送達！到站結算', now);
+  }
 }
 
 function fall(train, p, dir, now) {
   const s = train.shift, pose = p.pose;
-  if (pose.mode !== 'walk' || pose.braced || now < pose.fallUntil + 900) return false;
+  if (p.awayAt || pose.mode !== 'walk' || pose.braced || now < pose.fallUntil + 900) return false;
   const item = held(s, p);
   if (item) {
     release(s, p, item);
@@ -161,10 +215,13 @@ function emergency(train, members, p, now) {
   const s = train.shift;
   if (train.arrived || train.speed < 5) return '時速達 5 公里才能急煞。';
   if (s.brakeUntil > now) return '緊急煞車正在復位。';
+  // The owner can always stop the train. Passengers cannot keep it from arriving.
+  if (!p.train && p.brakeUntil > now) return '再等 ' + Math.ceil((p.brakeUntil - now) / 1000) + ' 秒才能拉急煞。';
   const impulse = -clamp(train.speed / 12, 2.4, 8);
   train.speed = train.level = s.speed = 0;
   s.canResume = true;
   s.brakeUntil = now + brakeDelay;
+  p.brakeUntil = now + passengerBrake;
   s.active = true;
   if (!s.finished) s.brakes++;
   credit(s, p, 'chaos');
@@ -191,9 +248,9 @@ export function actShift(train, members, p, m, now) {
   const near = (obj, range) => dist(pose, obj) <= range;
   switch (action) {
     case 'restart':
-      if (!s.finished || train.arrived) return '完成這批訂單後，抵達終點前才能再接單。';
+      if (!s.single || !s.finished) return '到站後由車主開回程。';
       for (const member of members) member.pose.carry = '';
-      createShift(train, now, s.risk);
+      createShift(train, now, s.risk, true);
       announce(train.shift, '新一批便當上車了！', now);
       break;
     case 'brake': {
@@ -269,7 +326,7 @@ export function actShift(train, members, p, m, now) {
       break;
     case 'shove': {
       if (now - p.lastShove < 1800) return '稍等一下再推人。';
-      const other = [...members].filter(v => v !== p && v.pose.mode === 'walk' &&
+      const other = [...members].filter(v => v !== p && !v.awayAt && v.pose.mode === 'walk' &&
         (m.target == null || v.id === m.target) && near(v.pose, 1.8))
         .sort((a, b) => dist(pose, a.pose) - dist(pose, b.pose))[0];
       if (!other) return '靠近走道上的玩家再推。';
@@ -287,6 +344,11 @@ export function actShift(train, members, p, m, now) {
       s.active = true;
       if (s.smoke && near(s.smoke, 3.2)) {
         s.smoke = null;
+        if (!s.single) {
+          const r = random(s);
+          s.nextSmoke = now + 40000 + r % 25000;
+          s.smokeZ = (r % 3 - 1) * coachPitch + (r & 4 ? -3.8 : .5);
+        }
         if (!s.finished) s.score += 50;
         credit(s, p, 'rescue');
         announce(s, p.name + ' 排除了濃煙！' + (s.finished ? '' : '+50'), now);
@@ -415,13 +477,21 @@ export function advanceShift(train, members, now, curve = 0) {
   const accel = dt ? clamp((train.speed - s.speed) / (3.6 * dt * (train.pace || 1)), -1.1, .95) : 0;
   const lateral = clamp(curve, -1, 1) * Math.min(5, (train.speed / 40) ** 2);
   if (train.level || train.arrived) s.canResume = false;
+  else if (s.canResume && now >= s.brakeUntil) {
+    train.level = 2;
+    s.canResume = false;
+    announce(s, '煞車復位，列車自動復駛', now);
+  }
   if (!s.finished && !train.arrived) {
-    if (s.nextSmoke && (now >= s.nextSmoke || train.pos - s.offset >= .20 * (train.length - s.offset))) {
+    if (!s.single) nextOrders(train, s, now);
+    const early = !s.smokes && train.pos - s.offset >= .20 * (train.length - s.offset);
+    if (s.nextSmoke && (now >= s.nextSmoke || early) && (s.more || !s.smokes)) {
       s.smoke = {x:cabinLayout(train.sys).aisleX, z:s.smokeZ};
       s.nextSmoke = 0;
+      s.smokes++;
       announce(s, carNumber(s.smoke.z)+' 車冒煙了！拿紅色滅火器，靠近濃煙再噴。', now);
     }
-    const box = s.items.findLast(o => o.cart);
+    const box = s.items.filter(o => o.cart).sort((a, b) => b.slot - a.slot)[0];
     if (box && !cart.locked && Math.abs(lateral) > (s.risk ? 2.1 : 3.1) &&
         now - (s.curveAt ?? s.start) > 9000) {
       spill(s, box, -3.4);
@@ -457,10 +527,10 @@ export function advanceShift(train, members, now, curve = 0) {
 // values are copied, so a later step cannot mutate an already sent snapshot.
 export function shiftView(train) {
   const s = train.shift;
-  const {time, round:number, risk, score, delivered, brakes, falls, active, finished,
+  const {time, round:number, risk, score, delivered, called, more, brakes, falls, active, finished,
     brakeUntil, canResume, notice, noticeAt, smoke, spray} = s;
   return {
-    time, round:number, risk, score, delivered, brakes, falls, active, finished,
+    time, round:number, risk, score, delivered, called, more, brakes, falls, active, finished,
     brakeUntil, canResume, notice, noticeAt, smoke:smoke && {...smoke}, spray:spray && {...spray},
     awards:s.awards.map(a => ({...a})), orders:s.orders.map(o => ({...o})),
     items:s.items.map(({id,kind,x,y,z,vx,vy,vz,held,cart,locked}) => ({

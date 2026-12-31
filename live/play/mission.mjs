@@ -1,6 +1,6 @@
 // Use the same items, reach and collisions for the stationary practice coach.
 // A practice player has no socket and can never score on a public journey.
-import { createShift, advanceShift, actShift } from './shift.mjs?v=2026123101';
+import { createShift, advanceShift, actShift } from './shift.mjs?v=2026123102';
 import {carNumber,seatNumber} from './walk.mjs';
 
 const $=id=>document.getElementById(id);
@@ -8,7 +8,7 @@ const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
 const names={bento:'便當',case:'行李箱',extinguisher:'滅火器'};
 const keys={x:'mainAction',z:'dropHeld',p:'pushCart',l:'lockCart',c:'brace',b:'emergency',j:'shove'};
 
-export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,turn}){
+export function mission({motion,train,owner,send,notice,sound,redraw,walk,pitch,stop,turn}){
   let recoveryAt=0,recoveryTimer;
   let selected=false,practice,actor,frame,source,messageAt,round,summary,latest,buttonAction;
   const report=$('brief');
@@ -21,7 +21,7 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,t
     source=null;
     practice.shift=null;
     actor={id:'local',name:'你',pose:motion.self};
-    createShift(t,performance.now(),selected);
+    createShift(t,performance.now(),selected,true);
     // Practice is untimed. No emergency arrives while the route is being chosen.
     practice.shift.nextSmoke=Infinity;
   }
@@ -58,12 +58,12 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,t
   function reportView(){
     const s=current();
     const result=!!s?.finished;
-    label('briefTitle',!s?'玩法說明':result?(s.delivered===s.orders.length?'全數送達！':'列車到站'):(s.risk?'尖峰加單':'便當快送'));
+    label('briefTitle',!s?'玩法說明':result?(s.delivered===s.called?'全數送達！':'列車到站'):(s.risk?'尖峰加單':'便當快送'));
     $('receipt').hidden=!s;
     $('how').hidden=result;
     if(s){
       label('total',s.score+' 分');
-      label('totals','送達 '+s.delivered+' / '+s.orders.length+'　急煞 '+s.brakes+'　跌倒 '+s.falls);
+      label('totals','送達 '+s.delivered+' / '+s.called+'　急煞 '+s.brakes+'　跌倒 '+s.falls);
       const checks=$('checks');
       const rows=s.orders.map(o=>(o.done?'✓ ':'○ ')+carNumber(o.z)+' 車 '+seatNumber(o.id));
       if(checks.dataset.orders!==rows.join()){
@@ -83,8 +83,9 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,t
         row.append(badge,name);awards.append(row);
       }
     }
-    $('again').hidden=!result||!!train()?.arrived;
-    label('again',train()?'再接一批':'再練一次');
+    $('again').hidden=!result||!!train()&&!owner();
+    label('again',train()?'開回程，再送一趟':'再練一次');
+    $('wait').hidden=!result||!train()||owner();
     label('backToGame',!train()?'繼續試玩':'回到列車');
   }
   function openReport(){
@@ -92,7 +93,11 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,t
     if(!report.open)report.showModal();
   }
   $('ticket').onclick=$('helpBtn').onclick=openReport;
-  $('again').onclick=()=>{report.close();action('restart');};
+  $('again').onclick=()=>{
+    report.close();
+    if(train())send({type:'return'});
+    else action('restart');
+  };
   $('closeBrief').onclick=$('backToGame').onclick=()=>report.close();
   $('mainAction').onclick=()=>{
     if(buttonAction==='report')return openReport();
@@ -167,9 +172,9 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,t
       const ahead=forward(goal);
       return (ahead<-.25?'身後':ahead>.25?'前方':'旁邊')+'\u00a0'+dist(goal).toFixed(1)+'\u202fm';
     };
-    label('quota',(!trip?'試玩 · ':'')+s.delivered+' / '+s.orders.length);
+    label('quota',(!trip?'試玩 · ':'')+s.delivered+' / '+s.called);
     label('points',s.score+' 分');
-    const cooldown=Math.ceil((s.brakeUntil-s.time)/1000);
+    const cooldown=Math.ceil((Math.max(s.brakeUntil,p.brakeUntil||0)-s.time)/1000);
     $('emergency').hidden=!trip||trip.arrived;
     $('emergency').disabled=!s.canResume&&(cooldown>0||trip?.speed<5);
     $('emergency').classList.toggle('resume',s.canResume);
@@ -192,19 +197,20 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,t
     const faceAway=(target,reach)=>dist(target)>reach&&forward(target)<dist(target)*.45;
     const face=(title,target)=>set((forward(target)<dist(target)*.45?'轉向':'找')+title,
       'face',target.z>p.z?Math.PI:0,Math.max(1,Math.round(Math.abs(target.z-p.z))));
+    const idle=s.more?'等下一批訂單':'全數送達，準備到站';
     let hint;
     if(s.finished&&!held){
       hint='本輪結算 · '+s.score+' 分';
       set('看成績');buttonAction='report';
     }else if(!onFoot){
-      hint=s.smoke?'車廂冒煙了！':'還有 '+(s.orders.length-s.delivered)+' 份便當';
+      hint=s.smoke?'車廂冒煙了！':s.called>s.delivered?'還有 '+(s.called-s.delivered)+' 份便當':idle;
       set(p.mode==='sit'?'起身':'進車廂');
     }else if(held?.kind==='bento'&&order){
       hint=carNumber(order.z)+' 車 '+seatNumber(order.id)+' 座　'+heading(order);
       if(faceAway(order,1.35))face('座位',order);
       else set('送到 '+seatNumber(order.id),'deliver',order.id);
     }else if(held?.kind==='extinguisher'){
-      hint=s.smoke?carNumber(s.smoke.z)+' 車冒煙　'+heading(s.smoke):'對準走道噴灑';
+      hint=s.smoke?carNumber(s.smoke.z)+' 車冒煙　'+heading(s.smoke):s.called>s.delivered?'已滅火，放下滅火器送餐':'對準走道噴灑';
       if(s.smoke&&faceAway(s.smoke,3.2))face('濃煙',s.smoke);
       else set('噴灑','spray');
     }else if(held){
@@ -213,7 +219,7 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,t
     }else{
       const pick=goal&&(s.smoke||dist(goal)<=2)?goal:nearby||goal;
       hint=s.smoke?(extinguisher?carNumber(extinguisher.z)+' 車滅火器　'+heading(extinguisher):carNumber(s.smoke.z)+' 車冒煙　'+heading(s.smoke)):
-        meal?(here===carNumber(meal.z)?'':carNumber(meal.z)+' 車')+'便當　'+heading(meal):'隊友正在送餐';
+        meal?(here===carNumber(meal.z)?'':carNumber(meal.z)+' 車')+'便當　'+heading(meal):order?'隊友正在送餐':idle;
       if(pick&&dist(pick)>2)face(names[pick.kind],pick);
       else if(pick)set('拿'+names[pick.kind],'take',pick.id);
       else set(p.braced?'放手':'扶穩','brace');
@@ -226,7 +232,8 @@ export function mission({motion,train,send,notice,sound,redraw,walk,pitch,stop,t
     demo,action,hit,update,
     key(k){
       if(!current()||!Object.hasOwn(keys,k))return false;
-      const el=$(keys[k]);
+      // A suitcase is put down with the main button.
+      const el=$(k==='z'&&$('dropHeld').hidden&&buttonAction?.[0]==='drop'?'mainAction':keys[k]);
       if(!el.hidden)el.click();
       return true;
     },

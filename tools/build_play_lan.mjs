@@ -26,7 +26,7 @@ const licenses = [
 
 // This function is bundled into the command. It has no access to the project
 // directory and its HTTP handler serves only the supplied in-memory map.
-function runtime({ World, createNetwork, createServer, WebSocketServer, networkInterfaces, isIPv4, spawn, gunzipSync }) {
+function runtime({ World, allowMessage, createNetwork, createServer, WebSocketServer, networkInterfaces, isIPv4, spawn, gunzipSync }) {
   function privateIP(ip) {
     if (!isIPv4(ip)) return false;
     const [a, b] = ip.split('.').map(Number);
@@ -71,23 +71,28 @@ function runtime({ World, createNetwork, createServer, WebSocketServer, networkI
       res.end(req.method === 'HEAD' ? undefined : file.body);
     }
     function allowUpgrade(req) {
-      return req.method === 'GET' && req.url === '/ws' && allowed(req) &&
+      return req.method === 'GET' && /^\/ws(\?seat=[\w-]*)?$/.test(req.url) && allowed(req) &&
         req.headers.origin === origin && world.players.size < 128;
     }
-    function connect(socket) {
+    const live = new Map();
+    function connect(socket, seat) {
       const send = msg => {
         if (socket.readyState !== 1) return;
         if (socket.bufferedAmount > 1048576) return socket.terminate();
         socket.send(JSON.stringify(msg));
       };
       socket.on('error', () => socket.terminate());
-      const id = world.join(send);
-      socket.once('close', () => world.leave(id));
-      let since = Date.now(), count = 0;
+      const id = world.join(send, seat), client = {};
+      const old = live.get(id);
+      live.set(id, socket);
+      old?.close(4001);
+      socket.once('close', () => {
+        if (live.get(id) !== socket) return;
+        live.delete(id);
+        world.drop(id);
+      });
       socket.on('message', (data, binary) => {
-        const now = Date.now();
-        if (now - since >= 1000) { since = now; count = 0; }
-        if (++count > 20 || binary) return socket.close(1008);
+        if (binary || !allowMessage(client, Date.now())) return socket.close(1008);
         let msg;
         try { msg = JSON.parse(data.toString()); }
         catch { return send({ type:'error', message:'無法讀取操作。' }); }
@@ -96,7 +101,10 @@ function runtime({ World, createNetwork, createServer, WebSocketServer, networkI
     }
     let step=0;
     return { origin, page, allowUpgrade, connect, tick() {
-      if(!world.moving)return;
+      if(!world.moving){
+        if(world.holding<=0)world.tick();
+        return;
+      }
       if(++step%5)world.animate();
       else world.tick();
     } };
@@ -122,7 +130,7 @@ function runtime({ World, createNetwork, createServer, WebSocketServer, networkI
       sockets.handleUpgrade(req, socket, head, ws => {
         ws.alive = true;
         ws.on('pong', () => { ws.alive = true; });
-        game.connect(ws);
+        game.connect(ws, new URL(req.url, game.origin).searchParams.get('seat'));
       });
     });
     server.listen(0, iface.address, () => {
@@ -201,7 +209,7 @@ const server = buildSync({
   alias:{ ws:require.resolve('ws') },
   define:{ 'process.env.WS_NO_BUFFER_UTIL':'true', 'process.env.WS_NO_UTF_8_VALIDATE':'true' },
   stdin:{ resolveDir:common.absWorkingDir, contents:`
-    import {World} from './world.mjs';
+    import {World,allowMessage} from './world.mjs';
     import {createNetwork} from './network.mjs';
     import {createServer} from 'node:http';
     import {WebSocketServer} from 'ws';
@@ -209,7 +217,7 @@ const server = buildSync({
     import {isIPv4} from 'node:net';
     import {spawn} from 'node:child_process';
     import {gunzipSync} from 'node:zlib';
-    export const game = (${runtime})({ World,createNetwork,createServer,WebSocketServer,networkInterfaces,isIPv4,spawn,gunzipSync });
+    export const game = (${runtime})({ World,allowMessage,createNetwork,createServer,WebSocketServer,networkInterfaces,isIPv4,spawn,gunzipSync });
   ` },
 });
 for (const dep of Object.values(server.metafile.outputs)[0].imports) {
@@ -243,13 +251,16 @@ function verify() {
   assert.equal(response('/', 'other.invalid').status, 403);
   assert.equal(response('/../README.md').status, 404);
   assert.equal(response('/__proto__').status, 404);
-  function player() {
+  assert.ok(game.allowUpgrade({...request,url:'/ws?seat=1b9d6bcd-bbfd'}));
+  assert.ok(!game.allowUpgrade({...request,url:'/ws/../status?seat=1'}));
+  function player(seat) {
     const socket = new EventEmitter();
     const messages = [];
     socket.readyState = 1;
     socket.send = s => messages.push(JSON.parse(s));
-    game.connect(socket);
-    return { messages, send:m => socket.emit('message', Buffer.from(JSON.stringify(m)),false),
+    socket.close = code => { socket.code = code; };
+    game.connect(socket, seat);
+    return { messages, socket, send:m => socket.emit('message', Buffer.from(JSON.stringify(m)),false),
       close:() => socket.emit('close') };
   }
   const a = player(), b = player();
@@ -261,8 +272,16 @@ function verify() {
   assert.equal(a.messages.at(-1).trains[0].riders.length, 1);
   b.send({type:'interact',action:'tray'});
   assert.equal(a.messages.at(-1).props.tray, true);
+  const {id,key} = b.messages[0];
   b.close();
   assert.equal(a.messages.at(-1).online, 1);
+  assert.equal(a.messages.at(-1).trains[0].riders[0].away, true);
+  const back = player(key), other = player(key);
+  assert.deepEqual([back.messages[0].id, other.messages[0].id], [id, id]);
+  assert.equal(back.socket.code, 4001);
+  back.close();
+  assert.equal(a.messages.at(-1).online, 2);
+  assert.equal(a.messages.at(-1).trains[0].riders[0].away, undefined);
   a.close();
 }
 verify();

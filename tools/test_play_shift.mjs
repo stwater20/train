@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World } from '../live/play/world.mjs';
-import { spawnAt, standAt, cabinLayout, carNumber } from '../live/play/walk.mjs';
+import { spawnAt, standAt, cabinLayout, carNumber, resolveSeat } from '../live/play/walk.mjs';
 import { createShift, advanceShift, actShift, leaveShift, shiftView } from '../live/play/shift.mjs';
 
-function game(sys = 'tra', risk = false) {
+function game(sys = 'tra', risk = false, single = false) {
   let now = 1800000000000;
-  const train = {id:'train', sys, length:10000, pos:0, speed:75, pace:3, level:2};
+  const train = {id:'train', sys, length:60000, pos:0, speed:75, pace:3, level:2};
   const crew = new Set();
   const join = () => {
     const id = 'p' + crew.size;
@@ -24,13 +24,13 @@ function game(sys = 'tra', risk = false) {
     assert.equal(send(p, action, data), undefined, action);
     tick();
   };
-  createShift(train, now, risk);
+  createShift(train, now, risk, single);
   return {train, crew, join, tick, send, doIt, state:() => shiftView(train)};
 }
 
 for (const sys of ['tra','thsr','trtc']) {
-  test(sys + ': finish a full round, get credit and play again before the terminal', () => {
-    const {join, doIt, send, state, train, tick} = game(sys, sys !== 'tra');
+  test(sys + ': finish a practice round, get credit and play again', () => {
+    const {join, doIt, send, state, train, tick} = game(sys, sys !== 'tra', true);
     const driver = join();
     const before = state();
     assert.equal(before.orders.length, before.risk ? 5 : 3);
@@ -61,9 +61,86 @@ for (const sys of ['tra','thsr','trtc']) {
     train.arrived = true;
     tick(500);
     assert.ok(state().finished);
-    assert.ok(send(driver, 'restart'));
+  });
+
+  test(sys + ': new orders keep coming until the terminal', () => {
+    for (const risk of [false, true]) {
+      const {join, doIt, send, state, train, tick} = game(sys, risk);
+      const p = join(), seen = new Set();
+      let waves = 0, called = state().called;
+      assert.equal(called, risk ? 5 : 3);
+      for (let i = 0; i < 400 && !train.arrived; i++) {
+        const s = state(), open = s.orders.filter(o => !o.done);
+        const boxes = s.items.filter(o => o.kind === 'bento');
+        assert.equal(boxes.length, open.length, 'one bento for each open order');
+        assert.equal(new Set(s.items.map(o => o.id)).size, s.items.length);
+        assert.equal(new Set(boxes.filter(o => o.cart).map(o => o.x + ',' + o.y + ',' + o.z)).size, boxes.length);
+        assert.ok(open.length <= 6 && s.orders.length <= 9);
+        for (const [k, o] of open.entries()) {
+          assert.deepEqual([o.x, o.z], [resolveSeat(sys, o.id).x, resolveSeat(sys, o.id).z]);
+          assert.ok(open.every((v, j) => j === k || Math.abs(v.z - o.z) > .9), 'a throw can match two rows');
+        }
+        if (s.called > called) { waves++; called = s.called; assert.match(s.notice, /新訂單/); }
+        if (open.length) {
+          Object.assign(p.pose, spawnAt(sys, 0));
+          doIt(p, 'take', {itemId:'cart'});
+          Object.assign(p.pose, standAt(sys, open[0].id));
+          doIt(p, 'deliver', {itemId:open[0].id});
+          seen.add(open[0].id);
+        }
+        // An early finish would leave most of the route without a job.
+        assert.equal(state().finished, false);
+        train.pos = Math.min(train.length, train.pos + train.length / 150);
+        if (train.pos === train.length) { train.arrived = true; train.speed = train.level = 0; }
+        tick(1500);
+      }
+      const end = state();
+      assert.ok(waves >= 5, 'only ' + waves + ' waves');
+      assert.ok(seen.size > 8 && end.finished && end.delivered === end.called);
+      assert.equal(end.score, end.called * (risk ? 160 : 100) + (end.smoke ? 0 : 100));
+      assert.ok(send(p, 'restart'));
+    }
   });
 }
+
+test('short hops get fewer orders and the last seconds are left for delivering', () => {
+  const now = 1800000000000;
+  const hop = (sys, length) => createShift({id:'hop', sys, length, pos:0, speed:0, pace:3, level:2}, now, false);
+  assert.equal(hop('trtc', 366).orders.length, 1);
+  assert.equal(hop('trtc', 366).more, false);
+  assert.equal(hop('trtc', 366).nextSmoke, 0);
+  assert.equal(hop('tra', 2000).orders.length, 2);
+  assert.equal(hop('tra', 11900).orders.length, 3);
+  const {train, tick, state} = game();
+  train.pos = train.length - 1000;
+  tick(40000);
+  assert.equal(state().called, 3);
+  assert.equal(state().more, false);
+});
+
+test('passengers cannot hold the train with the emergency brake, its owner always can', () => {
+  const {train, join, send, tick, state} = game();
+  const owner = join(), guest = join(), other = join();
+  owner.train = train;
+  assert.equal(send(guest, 'brake'), undefined);
+  assert.equal(train.speed, 0);
+  // Nobody presses resume: the train restarts by itself.
+  for (let i = 0; i < 85; i++) tick(100);
+  assert.equal(train.level, 2);
+  assert.equal(state().canResume, false);
+  train.speed = 75;
+  assert.match(send(guest, 'brake'), /秒才能拉急煞/);
+  assert.equal(send(other, 'brake'), undefined);
+  tick(8100);
+  train.speed = 75;
+  assert.equal(send(owner, 'brake'), undefined);
+  tick(8100);
+  train.speed = 75;
+  assert.equal(send(owner, 'brake'), undefined);
+  tick(30000);
+  train.speed = 75;
+  assert.equal(send(guest, 'brake'), undefined);
+});
 
 test('a pushed trolley carries its whole stack into the rear car',()=>{
   const {join,doIt,tick,state}=game();

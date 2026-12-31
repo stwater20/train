@@ -3,8 +3,8 @@ import worker from '../workers/rail-play/worker.js';
 export { RailWorld } from '../workers/rail-play/worker.js';
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function join(env, tag) {
-  const req = new Request('https://rail-play.sectools.tw/ws?room=' + tag, {
+async function join(env, query) {
+  const req = new Request('https://rail-play.sectools.tw/ws?' + query, {
     headers: {Origin: 'https://train.sectools.tw', Upgrade: 'websocket'}
   });
   const res = await worker.fetch(req, env);
@@ -21,8 +21,8 @@ async function join(env, tag) {
     }
     throw new Error('Timeout waiting for ' + pred + ' after ' + JSON.stringify(messages.slice(-3)));
   }
-  const {id}=await waitFor(m => m.type === 'hello');
-  return {id,socket,waitFor,send:m=>socket.send(JSON.stringify(m)),clear:()=>{ messages.length=0; }};
+  const {id,key,resumed}=await waitFor(m => m.type === 'hello');
+  return {id,key,resumed,socket,waitFor,send:m=>socket.send(JSON.stringify(m)),clear:()=>{ messages.length=0; }};
 }
 
 // Use the same two sockets as the legacy ride, so stale role or carriage
@@ -86,8 +86,7 @@ async function bentoService(owner, guest) {
     return t?.shift?.canResume && t.speed===0 && t.level===0 && t.shift.brakes===1 &&
       t.shift.falls===0 && carries(t.shift,guest.id);
   });
-  // Let the loose luggage stop. The Worker now saves the parked carriage,
-  // then starts its simulation timer again when a passenger releases the brake.
+  // Let the loose luggage stop, then release the brake before it resets.
   await both(m => m.trains?.[0]?.shift?.canResume && !m.trains[0].shift.active);
   action(guest,'resume');
   await both(m => {
@@ -120,7 +119,7 @@ export default {
     await check(url, 'http://localhost:8080', 403);
     await check('http://localhost:8787/ws', 'http://localhost.invalid:8080', 403);
     // Even different URL parameters must lead to the same empty world.
-    const a = await join(env, 'a'), b = await join(env, 'b');
+    const a = await join(env, 'room=a'), b = await join(env, 'room=b');
     await a.waitFor(m => m.online === 2 && !m.trains.length);
     await boardCount(2,0);
     b.send({type: 'ping'});
@@ -174,11 +173,46 @@ export default {
     a.send({...forward,seq:2});
     await b.waitFor(m=>m.type==='person'&&m.person.id===a.id&&m.person.seq===2);
     await bentoService(a,b);
+    // The owner's phone drops off. The seat, train and score must survive.
+    b.clear();
     a.socket.close(1000, 'bye');
-    await b.waitFor(m => m.online === 1 && !m.trains.length);
-    await boardCount(1,0);
-    // A burst may straddle the fixed one-second rate window.
-    for(let i=0;i<41;i++)b.send({type:'place',mode:'walk'});
+    const held=await b.waitFor(m => m.type==='state' && m.online === 1 && m.trains[0]?.away);
+    if(held.trains[0].driver!==a.id||!held.trains[0].shift.score)throw new Error('The held train changed');
+    if(JSON.stringify(held).includes(a.key))throw new Error('A seat key reached another player');
+    await boardCount(1,1);
+    const c=await join(env,'seat='+a.key);
+    if(c.id!==a.id||c.key!==a.key||!c.resumed)throw new Error('Did not return to the same seat');
+    await b.waitFor(m => m.type==='state' && m.online === 2 && m.trains[0]?.driver===a.id && !m.trains[0].away);
+    // A phone can return on another network while its old socket looks alive.
+    let d=await join(env,'seat='+a.key);
+    if(d.id!==a.id)throw new Error('Could not take over the stale connection');
+    await c.waitFor(m => m.type==='closed' && m.code===4001);
+    await boardCount(2,1);
+    const e=await join(env,'seat=not-a-key');
+    if(e.resumed||e.id===a.id)throw new Error('An unknown key must join as a new player');
+    e.socket.close(1000);
+    // Two and a half seconds of queued walking arrive at once. Stay aboard.
+    d.send({type:'place',mode:'walk'});
+    await d.waitFor(m => m.trains?.[0]?.people?.some(p=>p.id===a.id&&p.mode==='walk'));
+    d.clear();
+    for(let i=0;i<40;i++)d.send({type:'move',seq:100+i,forward:0,right:0,yaw:i/10,dt:.1,run:false});
+    await d.waitFor(m => m.type==='person' && m.person.id===a.id && m.person.seq===139);
+    // A sustained flood is still cut off, and frees the place in the end.
+    for(let i=0;i<140;i++)b.send({type:'place',mode:'walk'});
     await b.waitFor(m=>m.type==='closed'&&m.code===1008);
+    await d.waitFor(m=>m.type==='state'&&m.online===1&&m.trains[0]?.riders[0]?.away);
+    // A train with nobody left on it is held but no longer advertised.
+    d.socket.close(1000);
+    // Nobody is left to report when the server has handled the close.
+    await new Promise(resolve=>setTimeout(resolve,300));
+    await boardCount(0,0);
+    d=await join(env,'seat='+a.key);
+    if(d.id!==a.id||!d.resumed)throw new Error('The empty train was not held');
+    await boardCount(1,1);
+    d.send({type:'leave'});
+    await d.waitFor(m=>m.type==='state'&&!m.trains.length);
+    await boardCount(1,0);
+    // An open socket or a pending timer would keep this test process alive.
+    d.socket.close(1000);
   }
 };

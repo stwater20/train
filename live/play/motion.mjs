@@ -46,8 +46,10 @@ export function bodyMotion(p,now){
   };
 }
 
+const inFlight=15; // 1.5 seconds of walking without an answer
+
 export function createMotion(send){
-  let sys,online,me,sequence,yaw,accumulated,unconfirmed,turning,dirty,sentAt;
+  let sys,online,me,sequence,yaw,accumulated,unconfirmed,turning,dirty,sentAt,stalledAt;
   const remotes=new Map();
   function reset(system,person,connected){
     sys=system;
@@ -56,7 +58,7 @@ export function createMotion(send){
     sequence=person.seq||0;
     yaw=person.yaw;
     unconfirmed=[];
-    accumulated=0;sentAt=-Infinity;
+    accumulated=stalledAt=0;sentAt=-Infinity;
     turning=dirty=false;
     remotes.clear();
   }
@@ -110,13 +112,25 @@ export function createMotion(send){
     p.until=now+({jump:620,dance:3800,throw:670,kick:610}[gesture]||1700);
   }
   let last={forward:0,right:0,run:false,yaw:0};
+  // In a dead spot the browser queues every step and sends them all at once
+  // on recovery. Wait here instead of walking on and being pulled back.
+  function stalled(now){
+    if(!online||unconfirmed.length<inFlight){stalledAt=0;return false;}
+    stalledAt||=now;
+    if(now-stalledAt<8000)return true;
+    unconfirmed=[];stalledAt=0;
+    return false;
+  }
+  // Steps sent on a lost connection will never be answered.
+  function resync(){
+    unconfirmed=[];accumulated=stalledAt=0;dirty=turning=false;
+  }
   function flush(now=performance.now()){
-    if(!dirty||me.mode!=='walk')return;
+    if(!dirty||me.mode!=='walk'||stalled(now))return;
     sentAt=now;
     const input={...last,yaw,dt:Math.min(.2,Math.max(.001,accumulated)),seq:++sequence,type:'move'};
     accumulated=0;dirty=false;
     if(!online)return;
-    if(unconfirmed.length>=40)unconfirmed.shift();
     unconfirmed.push(input);
     send(input);
   }
@@ -128,6 +142,7 @@ export function createMotion(send){
     if(me.mode!=='walk')return;
     if(now<me.downUntil){turning=false;return;}
     if(input.turn)rotate(input.turn*dt*2.32);
+    if(stalled(now))return;
     const {forward,right,run}=input;
     if(forward||right||turning){
       if(forward||right)me.braced=false;
@@ -159,6 +174,6 @@ export function createMotion(send){
     return trainSeats(sys).filter(s=>(!side||s.side===side)&&!taken.has(s.id)&&canSit(sys,me,s))
       .sort((a,b)=>dist(a)-dist(b))[0];
   }
-  return {reset,advance,emote,rotate,flush,snapshot,accept,change,nearby,
+  return {reset,resync,advance,emote,rotate,flush,snapshot,accept,change,nearby,
     get self(){return me;},get others(){return [...remotes.values()];}};
 }

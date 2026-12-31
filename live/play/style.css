@@ -328,6 +328,14 @@ body:not(.fp) #reactions{clear:both;padding-top:10px}
 #brief h2{font-size:21px}
 #brief p{line-height:1.7;margin:12px 0}
 #brief p:last-child{font-size:13px;color:var(--muted)}
+#relink{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:6;max-width:88%;padding:14px 20px;text-align:center;font-weight:650;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:14px;box-shadow:0 14px 50px #0007;pointer-events:none}
+.tripActions{display:flex;gap:4px 14px}
+#crew h2{font-size:19px}
+#crewList{max-height:55dvh;overflow:auto;margin-top:8px}
+#crewList .row{padding:9px 0;border-top:1px solid var(--stroke)}
+#crewList b{font-size:14px;min-width:0;overflow-wrap:anywhere}
+#crewList button{flex:none;min-height:40px;padding:0 14px;border-radius:9px;background:var(--well);color:var(--bad);font-weight:650;font-size:14px}
+#brief #wait{margin:0 0 4px;text-align:center;color:var(--muted)}
 #backToGame{width:100%;color:var(--accent);background:var(--soft);margin-top:10px;font-weight:600}
 #receipt{margin:8px 0 15px;padding:14px;border-radius:14px;background:var(--well)}
 #total{font-size:22px;color:var(--accent)}
@@ -492,11 +500,11 @@ body.pocket{
 .pocket.sheet #journey{display:block;margin-block:10px}
 .pocket.sheet .caption,.pocket.sheet #reactions{display:flex}
 .pocket.sheet progress,.pocket.sheet #company{display:block;margin-block:10px;white-space:normal;max-height:70px;overflow:auto}
-.pocket.sheet #controls button,.pocket.sheet .systems button,.pocket.sheet #orders button,.pocket.sheet #reactions button,.pocket.sheet #leave{min-height:42px;font-size:14px}
+.pocket.sheet #controls button,.pocket.sheet .systems button,.pocket.sheet #orders button,.pocket.sheet #reactions button,.pocket.sheet .tripActions button{min-height:42px;font-size:14px}
 .pocket.sheet #pace{float:right;width:51px;min-height:42px;margin-left:10px}
 .pocket.sheet #reactions{clear:both;padding-top:10px}
 .pocket.sheet #reactions button{font-size:20px}
-.pocket.sheet #leave{padding-inline:12px;background:var(--well)}
+.pocket.sheet .tripActions button{padding-inline:12px;background:var(--well)}
 .pocket.sheet .text{min-height:38px}
 .pocket.sheet .primary{min-height:48px}
 .pocket.sheet :is(#role,#speed){font-size:16px}
