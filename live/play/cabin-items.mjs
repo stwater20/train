@@ -145,7 +145,7 @@ function partyLamp(group, { aisleX, texture }) {
 
 export function buildCabinItems(group, options) {
   const adjust = { ...windowShades(group, options), tray: trayTables(group, options) };
-  const ball = partyLamp(group, options);
+  const ball = options.explore ? null : partyLamp(group, options);
   const lights = [-1,1].map(side => {
     const bulb = mat({ color: 0xfffcdf });
     control(group, 'light', new T.BoxGeometry(.202,.025,19.08), bulb, side*.708,2.283,0);
@@ -174,7 +174,7 @@ export function buildCabinItems(group, options) {
       if (key === 'light') changed = true;
       else adjust[key](ease(fraction));
     }
-    const party = !!props.disco;
+    const party = !!ball && !!props.disco;
     if (party) {
       time += delta;
       ball.rotation.y = time * 1.5;

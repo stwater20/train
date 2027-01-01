@@ -1,0 +1,127 @@
+/* The scene is the cover. Keep the centre open for the train and the valley. */
+#lobby #toTour{padding:0 13px;color:white;background:#0a294dd9;border-radius:20px}
+body.touring{--glass:#0c3339eb;--paper:#fff9e9;--lime:#ffd467;--night:#163236;--gold:#ffd467}
+body.touring #map{--glass:#0c3339eb;--gold:#ffd467;--night:#163236}
+body.pocket.outside #map :is(#cameraBar,#dock,#steps,#hands,#keys,#lookHint,.zoom,.legend,#pick,.credits){display:none}
+body.outside #map #stick{bottom:calc(var(--bottom) + 14px);left:calc(var(--left) + 6px);background:#153d42a6}
+body.outside #map #notice{top:calc(var(--top) + 76px);bottom:auto;max-width:min(92%,440px);background:var(--glass);border-radius:20px;padding:9px 14px;color:var(--paper)}
+body.tripCover #map #notice{top:49%}
+body.pocket.tripCover #map:after{background:linear-gradient(#062e3cc4,transparent 39%,transparent 54%,#062f38d9 88%,#072c34f5)}
+body.tripCover #map{background:linear-gradient(#3a90ad,#8ac4c7 50%,#123e3c)}
+body.tripCover #eye{pointer-events:none}
+body.outside #map:has(#tour[data-rest]) #stick{display:none}
+#preparing{position:fixed;inset:0;background:linear-gradient(165deg,#1f6565,#113b43);display:grid;place-content:center;justify-items:center;gap:16px;color:#fff7de;z-index:1000;font-weight:bold;letter-spacing:.12em}
+#preparing svg{width:42px;height:42px;color:#ffd467}
+#tour{position:absolute;inset:0;pointer-events:none;color:var(--paper);font-weight:650;user-select:none;-webkit-user-select:none}
+#tour button,#tourPanel button{min-height:46px;min-width:44px;font-weight:700;pointer-events:auto}
+#tour button{border:1px solid #ffffff40;box-shadow:0 2px 9px #08262c2e;border-radius:24px;background:var(--glass);line-height:1.35}
+#tour button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#tour .board{background:var(--lime);color:#183639;border-color:#ffedb3;box-shadow:0 3px 0 #c48632,0 6px 16px #07232155}
+#tour svg{width:22px;height:22px}
+.tripLogo,.tripStart{position:absolute;display:grid;text-align:center;width:min(84%,348px);left:50%;transform:translateX(-50%);justify-items:center}
+.tripLogo{top:max(calc(var(--top) + 18px),7%);text-shadow:0 1px 3px #052335,0 2px 8px #052335af;color:#fffae9;line-height:1.2}
+.tripLogo small{font-size:clamp(11px,3.5vw,14px);letter-spacing:.25em;display:flex;align-items:center;gap:13px}
+.tripLogo i{display:inline-block;width:31px;height:2px;background:currentColor;position:relative;box-shadow:0 1px 2px #082f3899}
+.tripLogo i:after{position:absolute;content:'';width:7px;height:7px;right:0;top:-2px;background:currentColor;border-radius:50%}
+.tripLogo i:last-child:after{left:0}
+.tripLogo strong{font:900 clamp(45px,min(15.5vw,9dvh),77px)/1.45 'Songti TC','Noto Serif TC',serif;letter-spacing:.08em;padding-left:.08em;text-shadow:0 3px #0c4c4f,0 4px 9px #0a383cb0}
+.tripLogo span{letter-spacing:.12em;font-size:15px}
+.tripStart{bottom:calc(var(--bottom) + 1.4dvh);gap:13px}
+.chooseStop,.tripLinks,.tripTools,#topTrip,#stationActions>div{display:flex;align-items:center;justify-content:center}
+.chooseStop{padding:4px;background:#0b3138d9;border:1px solid #fff7;border-radius:32px}
+#tour .chooseStop button{background:none;border-color:transparent;box-shadow:none;flex-direction:column;gap:0;width:108px;font-size:17px;letter-spacing:.10em}
+#tour .chooseStop small{font-size:10px;letter-spacing:.11em}
+#tour .chooseStop [aria-pressed=true]{background:var(--paper);color:#125154}
+#tour #startTrip{min-height:58px;width:100%;border-radius:30px;font-size:20px;letter-spacing:.06em;padding:0 21px}
+#startTrip span{flex:1}
+.tripLinks{gap:12px}
+#tour .tripLinks button{background:none;border-color:transparent;box-shadow:none;padding-inline:7px;font-size:15px;text-shadow:0 2px 4px #082731}
+#tour .tripLinks svg{width:19px}
+#topTrip{position:absolute;top:var(--top);left:var(--left);right:var(--right);justify-content:space-between;align-items:start;gap:4px}
+#tour #stationGuide{gap:8px;padding:6px 11px;border-radius:20px;text-align:left}
+#stationGuide b,#stationGuide small{display:block;white-space:nowrap}
+#stationGuide b{font-size:18px;letter-spacing:.06em}
+#stationGuide small{font-size:12px;color:#d6eddd}
+#tour #stationGuide svg:first-child{width:27px;height:27px;color:var(--lime)}
+#tour #stationGuide svg:last-child{width:15px;transform:rotate(180deg)}
+.tripTools{border-radius:25px;background:var(--glass);border:1px solid #ffffff40;box-shadow:0 3px 8px #04172229}
+#tour .tripTools button{background:none;border:0;box-shadow:none;width:46px}
+#tour .tripTools #takePhoto{background:var(--paper);color:#0e4848}
+#stationActions{position:absolute;bottom:calc(var(--bottom) + 19px);right:calc(var(--right) + 4px);display:grid;justify-items:end;gap:12px}
+#stationActions>div{gap:7px}
+#tour #goTrain,#tour #salute,#tour #nearby{padding-inline:16px;font-size:16px;min-height:52px;border-radius:28px}
+#tour #salute{flex-direction:column;gap:0;font-size:12px;padding:0;width:52px}
+#tour #nearby{background:var(--paper);color:#11423c}
+#tour #cancelWalk{position:absolute;top:calc(var(--top) + 77px);left:var(--left);padding:0 14px;min-height:44px;font-size:14px}
+#tour #inviteRide{position:absolute;top:calc(var(--top) + 56px);left:var(--left);padding-inline:13px}
+body.touring.inTrip #tourSky,body.touring.inTrip [data-use=disco]{display:none}
+body.touring.inTrip #map #dock,body.touring.inTrip #map #cameraBar,body.touring.inTrip #map #hands{background:#0c3339eb}
+body.touring.inTrip #map #dock{border-radius:22px}
+body.touring.inTrip #map #quickPlay{background:#ffd467;color:#183639}
+body.touring.inTrip #map #steps #jump{background:#ffd467}
+#map:has(#toolbox:not([hidden])) #tour{display:none}
+body.touring.inTrip #map #hands{top:calc(var(--top) + 56px)}
+
+body.touring.inTrip:not(.fp) #tour{display:none}
+body.touring.inTrip #map #notice{top:calc(var(--top) + 111px);bottom:auto}
+body.touring.inTrip #map #rally{top:calc(var(--top) + 162px)}
+body.touring.inTrip:not(.fp) #map .legend{display:none}
+#tourPanel{background:#fffaee;color:#164644;border:none;border-radius:26px;padding:18px 20px 22px;max-height:calc(100dvh - 32px);overscroll-behavior:contain}
+#tourPanel::backdrop{background:#041e29a1}
+#tourPanel h2{font-size:22px;letter-spacing:.04em}
+#tourPanel #closeTour{background:#12454010;border-radius:50%}
+#tourOptions p{font-size:14px;color:#4d6764;margin:8px 0 16px}
+#tourOptions button{width:100%;text-align:left;gap:12px;font-size:16px;border-top:1px solid #16464426;border-radius:0;min-height:56px}
+#tourOptions span{flex:1}
+#tourOptions small{color:#6d7668;font-size:13px}
+#tourOptions svg:first-child{color:#b95331}
+#tourOptions svg:last-child{width:16px}
+.tripSnack{display:grid;place-items:center;margin-top:12px;border-radius:20px;height:152px;background:repeating-linear-gradient(45deg,#dce5c8 0 12px,#e6edda 12px 24px)}
+.tripSnack>*{grid-area:1/1}
+.tripSnack div{width:170px;height:98px;border-radius:16px;background:radial-gradient(circle at 76% 36%,#f3af42 8%,#fff8da 9% 14%,transparent 15%),radial-gradient(ellipse at 85% 30%,#4c9763 24%,transparent 25%),#fffdf1;border:6px solid #efc880;box-shadow:0 6px #be8349,0 13px 14px #0a382735;transform:rotate(-9deg)}
+.tripSnack span{width:85px;height:66px;margin-right:52px;border-radius:46% 32% 58% 28%;background:repeating-linear-gradient(-25deg,#a45432 0 4px,#bd663b 5px 16px);box-shadow:inset 0 -6px #793e2a,0 3px #97694855}
+.tripSnack i{height:4px;width:152px;background:#bc7d44;box-shadow:0 9px #ad7337;transform:translate(18px,43px) rotate(-12deg)}
+.tripSnack.rice div{width:94px;height:94px;border:3px solid #fffbf3;background:radial-gradient(#b5686c 9%,transparent 10%) 0 0/13px 15px,#fffbee;border-radius:25% 53% 33% 54%;box-shadow:6px 6px #ded2b7;transform:rotate(45deg)}
+.tripSnack.rice span{margin:65px 0 0;width:46px;height:40px;background:#234239;border-radius:3px;box-shadow:0 5px #102b2b}
+.tripSnack.rice i{display:none}
+@media (hover:hover){
+  #tour button:hover{filter:brightness(1.13)}
+  #tourOptions button:hover{background:#184f490a}
+}
+@media(max-width:380px){
+  #tour .tripTools button{width:42px;min-width:42px}
+  #tour #stationGuide svg:last-child{display:none}
+  #tour #stationGuide{gap:4px;padding-inline:7px}
+  #tour #goTrain{padding-inline:11px;font-size:15px;gap:4px}
+  #tour #salute{width:46px}
+  body.touring.inTrip #map #cameraBar button{padding-inline:6px}
+  body.touring.inTrip #tour .tripTools #tripBook{display:none}
+  body.outside #map #stick{width:85px;height:85px;left:var(--left)}
+}
+@media(max-height:650px) and (orientation:portrait){
+  .tripStart{gap:8px;bottom:var(--bottom)}
+  .tripLogo{top:calc(var(--top) + 8px)}
+  #tour #startTrip{min-height:49px}
+}
+@media(orientation:landscape) and (max-height:570px){
+  body.pocket.tripCover #map:after{background:linear-gradient(90deg,#042c34e6,transparent 80%)}
+  .tripStart,.tripLogo{left:max(24px,var(--left));width:min(40%,320px);transform:none}
+  .tripLogo{top:var(--top)}
+  .tripLogo strong{font-size:clamp(34px,12dvh,56px)}
+  .tripLogo small{font-size:11px}
+  .tripLogo span{font-size:13px}
+  .tripStart{bottom:var(--bottom);gap:8px}
+  #tour .tripLinks button{font-size:13px;padding-inline:3px;gap:4px}
+  #tour #startTrip{min-height:48px;font-size:17px}
+  #tour .chooseStop button{width:92px;font-size:16px;min-height:40px}
+  body.touring.inTrip #map #notice{top:var(--top);max-width:38%}
+  body.outside #map #notice{top:auto;bottom:calc(var(--bottom) + 105px);max-width:66%}
+  body.touring.inTrip #map #steps #turn{display:none}
+  body.touring.inTrip #map #dock{left:calc(var(--left) + 106px);right:calc(var(--right) + 108px);width:auto;max-width:400px;transform:none;margin-inline:auto}
+}
+@media(min-width:850px) and (min-height:571px){
+  body.touring{--top:24px;--bottom:20px;--left:27px;--right:27px}
+  body.touring.inTrip #map #dock{max-width:480px;left:50%;transform:translateX(-50%)}
+  body.touring.inTrip #map #steps,body.touring.inTrip #map #stick{bottom:var(--bottom)}
+  body.touring.inTrip.sheet header,body.touring.inTrip.sheet #panel{margin-inline:auto;max-width:600px}
+}

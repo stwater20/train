@@ -1,6 +1,7 @@
 // Both touch and keyboard feed the same prediction loop. No packets while idle.
 export function walkControls(pad,motion,active,redraw){
   const keys=new Set();
+  let route=[],blocked=0,walking=false;
   let x=0,y=0,pointer=null,last=0,frame=0,lookUntil=0;
   function next(){
     if(!frame&&active())frame=requestAnimationFrame(tick);
@@ -17,20 +18,47 @@ export function walkControls(pad,motion,active,redraw){
       turn:down('arrowleft','q')-down('arrowright'),
       run:keys.has('shift')||Math.hypot(x,y)>.94
     };
+    const p=motion.self,point=route[0];
+    if(point){
+      const dx=point.x-p.x,dz=point.z-p.z,dist=Math.hypot(dx,dz);
+      const angle=(dist>.18?Math.atan2(-dx,-dz):point.yaw??p.yaw)-p.yaw;
+      const turn=Math.atan2(Math.sin(angle),Math.cos(angle));
+      // A packet represents one direction for its entire duration. Flush at
+      // transitions so turning in place cannot erase the last few steps.
+      const move=dist>.18&&Math.abs(turn)<.55;
+      if(move!==walking)motion.flush(now);
+      walking=move;
+      if(turn)motion.rotate(Math.sign(turn)*Math.min(dt*3.1,Math.abs(turn)));
+      if(dist<=.18){
+        if(Math.abs(turn)<.06){route.shift();blocked=0;}
+      }else if(move){
+        // Stay on the centre line even while the camera finishes its turn.
+        const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
+        // Floating-point projection can exceed 1 by an ulp on a straight
+        // segment. Match the same strict limits as keyboard and touch input.
+        input.forward=Math.max(-1,Math.min(1,(-dx*sin-dz*cos)/dist));
+        input.right=Math.max(-1,Math.min(1,(dx*cos-dz*sin)/dist));
+        input.run=true;
+        const d=Math.round(dist*20);
+        blocked=point.last===d?blocked+dt:0;
+        point.last=d;
+        if(blocked>1.5)route=[];
+      }
+    }
     motion.advance(input,dt,now);
     redraw();
-    if(keys.size||pointer!==null||now<lookUntil)next();
+    if(route.length||keys.size||pointer!==null||now<lookUntil)next();
     else {motion.flush();last=0;}
   }
   function key(k,pressed){
     if(!['w','a','s','d','q','shift','arrowup','arrowdown','arrowleft','arrowright'].includes(k))return false;
-    if(pressed&&active()){keys.add(k);next();return true;}
+    if(pressed&&active()){route=[];keys.add(k);next();return true;}
     keys.delete(k);
     return false;
   }
   function rotate(dx){
     if(!active()||!dx)return;
-    lookUntil=performance.now()+100;
+    route=[];lookUntil=performance.now()+100;
     motion.rotate(dx);
     next();
   }
@@ -49,13 +77,13 @@ export function walkControls(pad,motion,active,redraw){
     pointer=null;x=y=0;thumb.style.transform='';
   }
   function stop(){
-    keys.clear();release();last=lookUntil=0;
+    route=[];walking=false;keys.clear();release();last=lookUntil=0;
     if(frame){cancelAnimationFrame(frame);frame=0;}
     motion.flush();
   }
   pad.addEventListener('pointerdown',e=>{
     if(pointer!==null||!active())return;
-    e.preventDefault();pointer=e.pointerId;pad.setPointerCapture(pointer);slide(e);
+    e.preventDefault();route=[];pointer=e.pointerId;pad.setPointerCapture(pointer);slide(e);
   });
   pad.addEventListener('pointermove',slide);
   for(const type of ['pointerup','pointercancel','lostpointercapture'])
@@ -63,5 +91,6 @@ export function walkControls(pad,motion,active,redraw){
   window.addEventListener('keyup',e=>key(e.key.toLowerCase(),false));
   window.addEventListener('blur',stop);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
-  return {stop,key,rotate};
+  return {stop,key,rotate,get guiding(){return !!route.length;},
+    follow(points){stop();blocked=0;route=points;next();}};
 }

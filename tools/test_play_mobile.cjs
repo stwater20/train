@@ -23,6 +23,7 @@ async function test(engine){
     });
     p.setDefaultTimeout(20000);
     await p.goto(origin+'/live/play/');
+    await p.tap('#partyLink');
     await p.tap('#practice');
     await p.waitForFunction(()=>document.querySelector('#eye').width>300&&!document.querySelector('#drive').disabled);
     return p;

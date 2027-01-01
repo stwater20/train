@@ -277,12 +277,16 @@ export function createPassenger(style){
   return {mesh,update};
 }
 
-export function createAvatar({id,name,driver=false}){
+export function createAvatar({id,name,driver=false,outfit,hat,bag:gear}){
   const pick=identity(id);
-  const [coat,trim,pants]=driver?[0x263d62,gold,0x1c304d]:suits[pick(suits.length)];
+  // The room owner is still the driver for permissions, but a traveller can
+  // choose their own clothes. Older journeys keep the original uniform.
+  const uniform=driver&&outfit==null;
+  const [coat,trim,pants]=uniform?[0x263d62,gold,0x1c304d]:suits[outfit]||suits[pick(suits.length)];
   const skin=[0xffc698,0xe9a677,0xffd1aa,0xb47050][pick(4)];
   const hair=[0x382630,0x563426,0x24243a,0x86452e][pick(4)];
-  const style=driver?0:1+pick(4),glasses=pick(4)===1;
+  const style=uniform?0:1+pick(4),glasses=pick(4)===1;
+  const pack=gear??(uniform?0:1);
   const group=new T.Group(),{part,bone,finish}=rig();
   const hips=bone(null,0,.657,0),chest=bone(hips),head=bone(chest,0,.394,0);
   const bag=bone(chest),limbs=[];
@@ -291,10 +295,10 @@ export function createAvatar({id,name,driver=false}){
   part(hips,pants,0,.001,0,.25,.138,.199);
   part(chest,coat,0,.201,0,.306,.394,.233,.52,0,0,14);
   part(chest,skin,0,.383,0,.147,.118,.136);
-  part(chest,driver?cream:trim,0,.359,-.01,.291,.079,.247);
-  part(chest,driver?0xd95745:cream,0,.244,-.116,.022,.207,.017);
+  part(chest,uniform?cream:trim,0,.359,-.01,.291,.079,.247);
+  part(chest,uniform?0xd95745:cream,0,.244,-.116,.022,.207,.017);
   part(chest,trim,-.067,.264,-.117,.059,.034,.012,.36);
-  if(driver){
+  if(uniform){
     part(chest,cream,0,.31,-.108,.118,.105,.025,.46,pi/4);
     part(chest,0xbd3832,0,.271,-.133,.049,.136,.023);
     part(chest,ink,0,.06,0,.313,.046,.234);
@@ -302,10 +306,34 @@ export function createAvatar({id,name,driver=false}){
   }else{
     part(chest,coat,0,.318,.086,.34,.157,.171,.77);
     part(chest,trim,.041,.311,-.133,.062,.143,.038,.67,-.34);
+  }
+  if(pack===1){
     part(bag,pants,0,.199,.145,.269,.311,.161,.51);
     part(bag,trim,0,.243,.218,.242,.128,.051,.53);
     part(bag,coat,0,.12,.23,.219,.097,.055,.56);
     part(bag,cream,0,.182,.25,.047,.051,.025,.4);
+    if(gear===1){
+      // A rolled picnic mat on top of the hiking pack.
+      part(bag,0x92c8a0,0,.364,.171,.344,.091,.107,.75);
+      for(const s of [-1,1])part(bag,0x70442e,.099*s,.364,.171,.025,.101,.118);
+    }
+  }else if(pack===2){
+    const leather=0xa65426;
+    part(chest,leather,0,.225,-.14,.039,.355,.029,.45,-.66);
+    part(chest,leather,0,.225,.136,.039,.355,.029,.45,-.66);
+    part(chest,leather,-.091,.11,-.144,.204,.153,.093,.46,-.12);
+    part(chest,0xffb661,-.091,.145,-.19,.21,.093,.024,.47,-.12);
+    part(chest,leather,-.091,.103,-.207,.038,.062,.019,.35,-.12);
+    part(chest,cream,-.091,.103,-.219,.02,.019,.01,.99);
+  }else if(pack===3){
+    // Wrist-sized film camera and leather neck strap.
+    for(const s of [-1,1])part(chest,0x713e2d,s*.071,.273,-.132,.021,.199,.026,.51,-s*.08);
+    part(chest,ink,0,.174,-.169,.211,.137,.115,.39);
+    part(chest,cream,0,.218,-.185,.216,.046,.106,.35);
+    part(chest,0xcce5df,.015,.16,-.23,.101,.101,.051,.94);
+    part(chest,ink,.015,.16,-.252,.078,.078,.04,.95);
+    part(chest,0x61c8db,.008,.179,-.271,.027,.026,.01,.99);
+    part(chest,0xe66237,-.072,.218,-.24,.046,.026,.012,.53);
   }
   for(const s of [-1,1]){
     const thigh=bone(hips,.069*s,0,0),shin=bone(thigh,0,-.284,0);
@@ -314,11 +342,11 @@ export function createAvatar({id,name,driver=false}){
     limbs.push({s,thigh,shin,ankle,arm,elbow});
     part(thigh,pants,0,-.143,0,.133,.367,.156,.58);
     part(shin,pants,0,-.126,0,.124,.304,.136,.57);
-    part(shin,driver?ink:cream,0,-.282,0,.103,.093,.108);
-    part(ankle,driver?ink:coat,0,-.021,-.022,.137,.095,.217,.62);
-    part(ankle,driver?0x101e2b:cream,0,-.064,-.026,.14,.038,.222,.41);
-    part(ankle,driver?0x44506a:trim,0,.003,-.075,.112,.02,.061,.52);
-    if(!driver)part(chest,pants,s*.104,.23,-.10,.035,.274,.033,.53,.12*s);
+    part(shin,uniform?ink:cream,0,-.282,0,.103,.093,.108);
+    part(ankle,uniform?ink:coat,0,-.021,-.022,.137,.095,.217,.62);
+    part(ankle,uniform?0x101e2b:cream,0,-.064,-.026,.14,.038,.222,.41);
+    part(ankle,uniform?0x44506a:trim,0,.003,-.075,.112,.02,.061,.52);
+    if(pack===1)part(chest,pants,s*.104,.23,-.10,.035,.274,.033,.53,.12*s);
     part(arm,coat,0,-.082,0,.109,.252,.122,.77);
     part(elbow,coat,0,-.065,0,.101,.182,.116,.62);
     part(elbow,trim,0,-.143,0,.105,.044,.117);
@@ -336,7 +364,7 @@ export function createAvatar({id,name,driver=false}){
     part(head,skin,s*.212,.15,.002,.07,.111,.082,.97);
     part(head,hair,s*.193,.233,-.091,.067,.174,.087,.78,-s*.23);
     part(head,hair,s*.128,.318,-.135,.163,.096,.119,.87,-s*.55);
-    if(style===3)part(head,hair,s*.164,.361,.084,.171,.164,.177,.99);
+    if(style===3&&!hat)part(head,hair,s*.164,.361,.084,.171,.164,.177,.99);
   }
   if(style===3)for(const s of [-1,1]){
     part(head,hair,s*.181,.146,.086,.108,.326,.159,.75,-s*.12);
@@ -344,16 +372,22 @@ export function createAvatar({id,name,driver=false}){
   }
   part(head,hair,.035,.316,-.165,.195,.091,.104,.89,.38);
   if(style===4)part(head,hair,.113,.306,-.157,.143,.097,.101,.83,-.58);
-  if(driver||style===1){
-    const cap=driver?ink:coat;
+  if(uniform||hat===1||hat==null&&style===1){
+    const cap=uniform?ink:coat;
     part(head,cap,0,.39,.015,.48,.144,.441,.65,0,0,16);
-    part(head,driver?gold:cream,0,.367,0,.49,.026,.462,.69,0,0,16);
-    part(head,driver?0x101e2b:trim,0,.336,-.185,.378,.039,.224,.8,0,.08,14);
+    part(head,uniform?gold:cream,0,.367,0,.49,.026,.462,.69,0,0,16);
+    part(head,uniform?0x101e2b:trim,0,.336,-.185,.378,.039,.224,.8,0,.08,14);
     part(head,trim,0,.394,-.201,.074,.066,.032,.93);
-  }else if(style===2){
+  }else if(hat===2||hat==null&&style===2){
     part(head,coat,0,.382,.013,.47,.169,.419,.86,0,0,14);
     part(head,trim,0,.345,.009,.495,.083,.466,.68,0,0,14);
     part(head,cream,0,.465,.036,.079,.079,.079,1);
+  }else if(hat===3){
+    part(head,0xe8a149,0,.412,.009,.475,.214,.442,.72,0,0,16);
+    part(head,coat,0,.387,.008,.493,.074,.451,.7,0,0,16);
+    part(head,0xffd480,0,.358,.003,.713,.052,.626,.8,0,0,20);
+    part(head,0xf26f39,.206,.397,-.135,.081,.087,.053,.84);
+    part(head,cream,.203,.396,-.165,.033,.032,.017,.9);
   }
   // Three glints orbit the player's head during a knockdown. Use one more
   // bone in the existing mesh instead of extra materials or sprites.
@@ -383,7 +417,7 @@ export function createAvatar({id,name,driver=false}){
     if(Number.isFinite(best))out.push({object:mesh,distance:best,point:ray.at(best,new T.Vector3())});
   };
   const face=expression(head,glasses);
-  const label=nameplate(name,driver,trim);
+  const label=nameplate(name,uniform,trim);
   group.add(label);
   let stride=0,lastGesture=null,started=0,brace=0;
   const axis=new T.Vector3(),up=new T.Vector3(0,1,0),twist=new T.Quaternion(),offset=new T.Vector3();

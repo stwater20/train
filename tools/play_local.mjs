@@ -25,6 +25,7 @@ const scratch = mkdtempSync(join(tmpdir(), 'rail-play-'));
 process.on('exit', () => rmSync(scratch, {recursive: true, force: true}));
 const assets = join(scratch, 'public');
 for (const file of ['live/play', 'live/net.json', 'live/relief.webp', 'icons', 'art/hualien', 'js/standard-coach.js',
+  ...(existsSync(join(root,'js/thsr-drinks.js'))?['js/thsr-drinks.js']:[]),
   'art/hualien.webp', 'art/thsr.webp', 'art/tamsui.webp']) {
   cpSync(join(root, file), join(assets, file), {
     recursive: true,

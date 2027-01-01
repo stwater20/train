@@ -1,16 +1,101 @@
 import * as T from 'three';
+import { createVillage } from './village.mjs?v=2027010111';
 import { createCockpit } from './cockpit.mjs?v=2026123101';
-import { createCarriage } from './carriage.mjs?v=2027010105';
-import { createCorridor, disposeTree } from './corridor.mjs';
+import { createCarriage } from './carriage.mjs?v=2027010111';
+import { createCorridor, disposeTree } from './corridor.mjs?v=2027010111';
 import { createPassingTrain } from './passing.mjs';
 import { positionAt } from './line.mjs';
 import { createToys } from './toys.mjs';
 import { lifetime } from './interactions.mjs';
-import { peopleInCoach } from './travellers.mjs?v=2027010105';
+import { peopleInCoach } from './travellers.mjs?v=2027010111';
 import { createShiftProps, createCustomers } from './shift-props.mjs?v=2027010105';
 import { coachPitch, carNumber } from './walk.mjs';
 
 const clamp=(lo,hi,v)=>Math.max(lo,Math.min(hi,v));
+
+// Local rain volume. Leave the carriage and covered platforms dry.
+function rainVolume(parent,coach=false){
+  const n=850,points=new Float32Array(n*6);
+  for(let i=0;i<points.length;i+=6){
+    let x=17*(Math.random()-.5);
+    if(coach&&Math.abs(x)<1.7)x+=Math.sign(x)*1.7;
+    const y=Math.random()*9,z=24*(Math.random()-.5);
+    points.set([x,y,z,x-.026,y-.27,z],i);
+  }
+  const geometry=new T.BufferGeometry();
+  const attr=new T.BufferAttribute(points,3);
+  geometry.setAttribute('position',attr);
+  const drops=new T.LineSegments(geometry,new T.LineBasicMaterial({color:0xe9f8ff,transparent:true,opacity:.48,depthWrite:false}));
+  drops.frustumCulled=false;
+  parent.add(drops);
+  return (enabled,dt,p)=>{
+    drops.visible=!!enabled;
+    if(!enabled)return;
+    drops.position.set(coach?0:p.x,-.1,p.z);
+    for(let i=1;i<points.length;i+=6){
+      const y=(points[i]+9-dt*10)%9;
+      points[i]=y;points[i+3]=y-.27;
+    }
+    attr.needsUpdate=true;
+  };
+}
+
+function stationView(scene,id){
+  const village=createVillage(scene,id);
+  const camera=new T.PerspectiveCamera(76,1,.04,720);
+  const walkers=peopleInCoach(scene,'tra');
+  const rain=rainVolume(scene);
+  const ray=new T.Raycaster(),hit=new T.Vector3();
+  const destinations=[
+    ['stamp','紀念章台',-5,1,19,1.5,2.2,2.2],
+    ['hall','候車室',-10.45,.55,-5.2,3.6,1.2,1.25],
+    ['shop','車站商店',-13.6,2,3,1.7,4.3,4.8],
+    ['vista','稻田展望台',13.3,1,11,1.2,2,1.4],
+    ['train','乘車處',1.6,1.44,-5,3,3.2,60],
+  ].map(([itemId,title,x,y,z,a,b,c])=>({itemId,title,action:'landmark',
+    box:new T.Box3().setFromCenterAndSize(new T.Vector3(x,y,z),new T.Vector3(a,b,c))}));
+  let paused=false,docked=false;
+  function pick(x,y){
+    if(paused)return;
+    ray.setFromCamera({x,y},camera);
+    let distance=22,picked;
+    for(const item of destinations){
+      if(item.itemId==='train'&&!docked)continue;
+      if(!ray.ray.intersectBox(item.box,hit))continue;
+      const d=hit.distanceTo(camera.position);
+      if(d<distance){distance=d;picked=item;}
+    }
+    return picked;
+  }
+  let last=0,active=false;
+  function place(t,d,mode,w,h,look,tilt,trains,now){
+    const dt=clamp(.001,.08,(now-last)/1000);
+    last=now;
+    const p=t.self,pose=walkers.pose(p,now);
+    const wet=t.weather==='rain'&&p.y>=0&&(p.x>-.2||p.z< -6||p.z>7);
+    const remaining=clamp(0,1,(t.trainDue-now)/4000);
+    const trainOffset=remaining>0?-90*remaining*remaining:0;
+    paused=t.rest||t.zoom||p.y<0;docked=!remaining;
+    village.update({now,light:t.light,weather:t.weather,position:p,trainVisible:true,trainOffset});
+    rain(wet,dt,p);
+    active=walkers.update(t,true,dt,now)||wet||now<t.trainDue+650||now<p.until||now<p.walkUntil;
+    camera.aspect=w/h;
+    camera.fov=(t.zoom?39:w<h?80:66);
+    camera.updateProjectionMatrix();
+    let yaw=pose.yaw;
+    if(t.zoom){
+      camera.position.set(14.18,1.82,11);yaw=-Math.PI/2;
+    }else if(t.rest==='hall'){
+      camera.position.set(-10.5,1.23,-4.97);yaw=Math.PI;
+    }else if(t.rest==='bench'){
+      camera.position.set(-5.02,1.23,25.5);yaw=-Math.PI/2;
+    }else camera.position.set(pose.x,t.rest?pose.y-.36:pose.y+.06,pose.z);
+    camera.rotation.set((t.pitch??-.035)+tilt,yaw+look,pose.roll,'YXZ');
+    return camera;
+  }
+  return {place,pick,get animating(){return active;},
+    dispose(){village.dispose?.();disposeTree(scene);}};
+}
 
 // All objects use metres and Y up. The front of a car points down its local -Z.
 // Keep the driver's eye and the whole saloon in the train frame so a head turn
@@ -20,7 +105,8 @@ export function buildView(scene,net,trip,asset,refresh){
   scene.fog=new T.FogExp2(0xc2e3ee,.0047);
   const sun=new T.DirectionalLight(0xfff0d6,2.05);
   sun.position.set(-210,280,120);
-  scene.add(sun,new T.HemisphereLight(0xfffaff,0xcad2d8,1.93));
+  const ambient=new T.HemisphereLight(0xfffaff,0xcad2d8,1.93);
+  scene.add(sun,ambient);
   const line=createCorridor(scene,trip,net,asset,refresh);
   const passing=new Map();
   function traffic(t,d,trains,now){
@@ -52,6 +138,7 @@ export function buildView(scene,net,trip,asset,refresh){
   const camera=new T.PerspectiveCamera(62,1,.038,1650);
   const cab=createCockpit(trip.sys);
   const interior=new T.Group();
+  const rain=trip.explore?rainVolume(interior,true):null;
   const travellers=peopleInCoach(interior,trip.sys);
   const customers=createCustomers(interior,trip.sys);
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -69,7 +156,7 @@ export function buildView(scene,net,trip,asset,refresh){
     traffic(t,d,trains,now);
     const driving=mode==='cab';
     if(!driving&&!coach){
-      coach=createCarriage(t.sys);
+      coach=createCarriage(t.sys,t.explore);
       interior.add(coach.group);
     }
     if(coach)coach.group.visible=!driving;
@@ -96,9 +183,18 @@ export function buildView(scene,net,trip,asset,refresh){
     const warning=s?.mode==='survival'&&!s.finished&&!s.waiting&&s.nextImpact&&
       clock>=s.nextImpact-(s.forceMove?8000:3000)&&clock<s.nextImpact;
     const danger=warning?s.impactCar:0;
-    const sunset=s?.endsAt&&!s.waiting?clamp(0,1,(clock-s.start)/(s.endsAt-s.start)):0;
+    const sunset=t.light==='sunset'?1:s?.endsAt&&!s.waiting?clamp(0,1,(clock-s.start)/(s.endsAt-s.start)):0;
     sun.color.setRGB(1,.871-.32*sunset,.672-.4*sunset);
     sun.position.y=280-210*sunset;
+    if(t.explore){
+      const night=t.light==='night',gold=t.light==='sunset',wet=t.weather==='rain';
+      line.lighting(t.light,wet);
+      sun.intensity=night?.24:wet?.7:2.05;
+      sun.color.setHex(night?0x8aabff:gold?0xff985e:0xfff0d6);
+      ambient.intensity=night?1.08:1.93;
+      ambient.color.setHex(night?0xb4cbff:gold?0xffdfcb:0xfffaff);
+      rain(wet&&scene.fog.density<.008,dt,pose);
+    }
     animating=driving?cab.update(t,dt):coach.update(t.props||{light:true},dt,pose.z,{
       clock,sunset,danger,force:s?.forceMove,braced:t.self?.braced,eye:pose.z,
       disco:t.props?.disco,tunnel:scene.fog.density>.008
@@ -114,6 +210,7 @@ export function buildView(scene,net,trip,asset,refresh){
         animating=true;
       }
     }else warnedAt=0;
+    if(t.explore&&t.weather==='rain')animating=true;
     if(travellers.update(t,!driving,dt,now))animating=true;
     if(!driving&&(now<t.self?.walkUntil||now<t.self?.until))animating=true;
     if(!driving){
@@ -154,8 +251,8 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:touch?'default':'high-performance'});
   renderer.outputColorSpace=T.SRGBColorSpace;
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let scene,model,routeKey,t,others=[],mode='cab',visible=false,look=0,tilt=0,drag,frame,broken=false,previous=0;
-  let lost=false,timeout,scale=touch?1.4:1.6,slow=0;
+  let lastCamera,scene,model,routeKey,t,others=[],mode='cab',visible=false,look=0,tilt=0,drag,frame,broken=false,previous=0;
+  let idle, lost=false,timeout,scale=touch?1.4:1.6,slow=0;
   function wake(){
     if(!frame&&visible&&!lost&&!broken&&!document.hidden)frame=requestAnimationFrame(paint);
   }
@@ -169,38 +266,42 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     try{
-      const key=[t.sys,t.from,t.to].join('/');
+      const key=t.village?'station/'+t.village:[t.sys,t.from,t.to,t.explore].join('/');
       if(key!==routeKey){
         model?.dispose();
         scene=new T.Scene();
-        model=buildView(scene,net,t,asset,wake);
+        lastCamera=null;
+        model=t.village?stationView(scene,t.village):buildView(scene,net,t,asset,wake);
         routeKey=key;
       }
       const dpr=Math.min(scale,window.devicePixelRatio||1,Math.sqrt((touch?1050000:2200000)/(w*h)));
       const px=Math.floor(w*dpr),py=Math.floor(h*dpr);
       if(canvas.width!==px||canvas.height!==py)renderer.setSize(px,py,false);
-      const s=positionAt(t,now);
+      const s=t.village?0:positionAt(t,now);
       const moving=(now<t.received+505&&t.start!==t.pos)||
         others.some(v=>v.start!==v.pos&&now<v.received+505);
       if(!(moving||model.animating)||now-previous>=(reduce?40:15)||drag){
         const cam=model.place(t,s,mode,w,h,look,tilt,others,now);
+        lastCamera=cam;
         renderer.render(scene,cam);
         if(touch&&moving&&now-previous>45&&now-previous<300){
           if(++slow>22){scale=Math.max(1,scale-.2);slow=0;}
         }else slow=Math.max(0,slow-1);
         previous=now;
       }
+      clearTimeout(idle);
       if(moving||model.animating)wake();
+      else if(t.village&&!reduce)idle=setTimeout(wake,110);
     }catch(err){fail(err);}
   }
   function reset(){look=tilt=0;wake();}
   function pan(dx,dy){
-    if(mode==='walk')onRotate(dx);
+    if(mode==='walk'||mode==='station'&&!t.rest&&!t.zoom)onRotate(dx);
     else {
-      const range=mode==='cab'?.42:mode==='sit'?2.35:1.27;
+      const range=t.zoom?.48:mode==='cab'?.42:mode==='sit'||t.rest?2.35:1.27;
       look=clamp(-range,range,look+dx);
     }
-    tilt=mode==='walk'||mode==='sit'?clamp(-1.20,1.1,tilt+dy):clamp(-.47,.37,tilt+dy);
+    tilt=mode==='station'||mode==='walk'||mode==='sit'?clamp(-1.20,1.1,tilt+dy):clamp(-.47,.37,tilt+dy);
     wake();
   }
   function target(e){
@@ -227,7 +328,7 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
     if(!canvas.hasPointerCapture(e.pointerId))return;
     if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
     drag.moved=true;
-    const walk=mode==='walk'||mode==='sit';
+    const walk=mode==='walk'||mode==='sit'||mode==='station';
     pan((e.clientX-drag.x)*(walk?4.4:1.9)/canvas.clientWidth,(e.clientY-drag.y)*(walk?2.35:1.4)/canvas.clientHeight);
     drag.x=e.clientX;drag.y=e.clientY;
   });
@@ -256,7 +357,7 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
     dispose(){
       broken=true;
       clearTimeout(timeout);
-      cancelAnimationFrame(frame);
+      clearTimeout(idle);cancelAnimationFrame(frame);
       resize.disconnect();
       document.removeEventListener('visibilitychange',wake);
       model?.dispose();
@@ -266,13 +367,18 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
       if(train?.id!==t?.id||seat!==mode)reset();
       t=train;mode=seat;visible=open;
       // Leave the GPU asleep at the platform when distant trains move.
-      others=trains.filter(v=>{
+      others=t.village?[]:trains.filter(v=>{
         if(v.sys!==t.sys||v.id===t.id)return false;
         const start=t.path.oncoming(v.path,v.start),end=t.path.oncoming(v.path,v.pos);
         return (start===null||start>=t.start-240)&&(end===null||end<=t.pos+420)&&
           (start!==null||end!==null);
       });
       if(open)wake();
+    },
+    capture(){
+      if(!visible||!lastCamera||lost||broken)return null;
+      renderer.render(scene,lastCamera);
+      return canvas.toDataURL('image/jpeg',.91);
     },
     pan,reset,wake,get pitch(){return tilt;}
   };

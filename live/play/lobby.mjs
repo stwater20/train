@@ -7,7 +7,7 @@ const games={
   hide:['列車捉迷藏','2–4 人 · 60 秒','先給你 10 秒找地方躲。鬼靠近才能看見你，別被抓到！再玩一局就換人當鬼。'],
   ride:['自由搭車','自由行程','開車看風景、選個靠窗座位，或穿過三節車廂找朋友。從下方站名可以更換路線。']
 };
-export const gameName=t=>t.mode?games[t.mode]?.[0]:t.pilot?(t.risk?'尖峰加單':'便當快送'):'自由搭車';
+export const gameName=t=>t.explore?'鐵道漫遊':t.mode?games[t.mode]?.[0]:t.pilot?(t.risk?'尖峰加單':'便當快送'):'自由搭車';
 const $=id=>document.getElementById(id);
 const set=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s;};
 const online=t=>Number(!t.away)+t.riders.filter(p=>!p.away).length;
@@ -54,7 +54,7 @@ export function boarding({title,label,act,stop,practice,canJoin,onVisibility,ret
     span.append(info);button.append(span,join);
     button.onclick=()=>{if(broken)return retry();act({type:'board',id:t.id});};
   }
-  function update({mine,trains,me,plan,connected,failed,onlineText,force=false}){
+  function update({mine,trains,me,plan,connected,failed,onlineText,exploring,force=false}){
     const old=current;
     current=mine;
     ready=connected;
@@ -63,6 +63,8 @@ export function boarding({title,label,act,stop,practice,canJoin,onVisibility,ret
       if(mine.mode)choose(mine.mode);
       set('shareTrip','複製邀請');
     }
+    if(exploring){open(false);return;}
+    $('toTour').hidden=!!mine;
     if(mine?.gather){
       if(!old?.gather){page();open(true);}
     }else if(mine){

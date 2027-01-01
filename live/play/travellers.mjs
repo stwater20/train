@@ -1,10 +1,11 @@
 import * as T from 'three';
-import { createAvatar } from './avatars.mjs?v=2027010105';
-import { bodyMotion } from './motion.mjs?v=2027010105';
+import { createAvatar } from './avatars.mjs?v=2027010111';
+import { bodyMotion } from './motion.mjs?v=2027010111';
 import { disposeTree } from './corridor.mjs';
 import { trainSeats, canSit, seatEye } from './walk.mjs';
 
-// One local eye. Only other occupants have visible bodies in this view.
+// The same bodies can be used by the carriage and the outdoor camera.
+// Only a third-person camera requests its own body with t.showSelf.
 export function peopleInCoach(parent,sys){
   const live=new Map(),chairs=trainSeats(sys);
   const floors=new T.Vector3(),direction=new T.Vector3(),worldToCoach=new T.Matrix4();
@@ -12,43 +13,52 @@ export function peopleInCoach(parent,sys){
   let current,eye,eyeMoving=false;
   function update(t,visible,dt,now){
     current=t.self;
-    let animating=visible&&current?.mode==='walk'&&eyeMoving;
+    const outside=current?.mode==='station';
+    let animating=visible&&(current?.mode==='walk'||outside)&&eyeMoving;
     const seen=new Set();
-    for(const p of t.others||[]){
-      if(p.id===current?.id||p.mode==='cab')continue;
+    const people=t.showSelf&&current?[current,...(t.others||[])]:t.others||[];
+    for(const p of people){
+      const own=p.id===current?.id;
+      if(own&&!t.showSelf||seen.has(p.id)||p.mode==='cab')continue;
+      if((p.mode==='station')!==outside||outside&&p.station!==current.station)continue;
       seen.add(p.id);
       let entry=live.get(p.id);
+      const look=[p.outfit,p.hat,p.bag,p.driver,p.name].join('/');
+      if(entry&&entry.look!==look){
+        disposeTree(entry.group);
+        entry=null;
+      }
       if(!entry){
         const avatar=createAvatar(p);
         avatar.group.name='rider-'+p.id;
         parent.add(avatar.group);
-        entry={...avatar,x:p.x,z:p.z,yaw:p.yaw,mode:p.mode};
+        entry={...avatar,look,x:p.x,y:p.y||0,z:p.z,yaw:p.yaw,mode:p.mode};
         live.set(p.id,entry);
       }
       const a=entry;
       // Smooth the gaps between packets without interpolating through a seat.
       const body=bodyMotion(p,now);
-      const snap=p.mode!==a.mode||!visible||(!body.down&&Math.hypot(p.x-a.x,p.z-a.z)>2);
+      const snap=own||p.mode!==a.mode||!visible||(!body.down&&Math.hypot(p.x-a.x,p.z-a.z)>2);
       const k=snap?1:1-Math.exp(-dt*(body.down?10:17));
       const dist=Math.hypot(p.x-a.x,p.z-a.z),angle=p.yaw-a.yaw;
       const turn=Math.atan2(Math.sin(angle),Math.cos(angle));
-      const moving=!snap&&!body.down&&dist>.014;
-      a.x+=(p.x-a.x)*k;a.z+=(p.z-a.z)*k;a.yaw+=turn*k;
+      const moving=!body.down&&(own?dist>.001||now<p.walkUntil:!snap&&dist>.014);
+      a.x+=(p.x-a.x)*k;a.y+=((p.y||0)-a.y)*k;a.z+=(p.z-a.z)*k;a.yaw+=turn*k;
       a.mode=p.mode;
-      a.group.position.set(a.x,0,a.z);
+      a.group.position.set(a.x,outside?a.y:0,a.z);
       a.group.rotation.y=a.yaw;
       const gap=current?Math.hypot(a.x-current.x,a.z-current.z):6;
-      a.group.visible=visible&&gap>.29;
+      a.group.visible=visible&&(own||gap>.29);
       if(a.label){
         const s=t.shift,r=s?.roster?.find(r=>r.id===p.id);
         const role=r?.out?'出局':s?.mode==='versus'?(r?.team?'藍隊':'橘隊'):
           s?.mode==='hide'?(r?.seeker?'鬼':'躲藏'):s?.mode==='rush'&&p.braced&&!p.carry?'接餐':'';
         a.label.setRole(role);
-        a.label.visible=gap>.7&&gap<9;
+        a.label.visible=!own&&gap>.7&&gap<(outside?14:9);
       }
       if(!a.group.visible)continue;
       const gesture=!body.down&&now<p.until?p.gesture:null;
-      const active=a.update({...body,moving,speed:moving?Math.min(3.4,dist*k/dt):0,
+      const active=a.update({...body,moving,speed:moving?Math.min(3.4,dist*k/Math.max(dt,.001)):0,
         seated:p.mode==='sit',gesture},dt,now);
       if(active||gesture||dist>.002||Math.abs(turn)>.002)animating=true;
     }
@@ -79,7 +89,7 @@ export function peopleInCoach(parent,sys){
       ?Math.sin(Math.PI*Math.min(1,actionAge/340)):0;
     const shake=reduced?0:impact;
     const tilt=dir*(fall*.17+shake*.052);
-    return {x:eye.x,y:1.49+moving*.024*Math.sin(self.stride||0)+jump+dance*.037
+    return {x:eye.x,y:(self.mode==='station'?self.y||0:0)+1.49+moving*.024*Math.sin(self.stride||0)+jump+dance*.037
         -1.08*fall+.047*shake-.25*eye.brace-.044*recoil,
       z:eye.z,yaw:self.yaw,pitch:-.132+fall*.16+Math.cos(self.yaw)*tilt-.047*recoil,
       roll:reduced?0:dance*.038+tilt*(.66+.42*Math.sin(self.yaw)),fov:74};

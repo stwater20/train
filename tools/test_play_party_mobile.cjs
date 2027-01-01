@@ -37,7 +37,7 @@ async function go(p,done){
  const browser=isWebkit?await webkit.launch():await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  const a=await create(browser),b=await create(browser);
  try{
-  await a.goto(url);await clickable(a,'#playNow');
+  await a.goto(url);await a.tap('#partyLink');await clickable(a,'#playNow');
   for(const [width,height] of [[320,568],[360,640],[430,932],[568,320],[844,390],[1280,820],[390,844]]){
     await a.setViewportSize({width,height});
     await shot(a,'home-'+width);

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { buildStandardCoach } from '../../js/standard-coach.js?v=2026123101';
-import { buildCabinItems } from './cabin-items.mjs?v=2026123101';
+import { buildCabinItems } from './cabin-items.mjs?v=2027010111';
 import { cabinLayout, coachPitch, carNumber } from './walk.mjs';
 
 // The original coach paints its upholstery in sRGB and uses the r149 name
@@ -461,7 +461,7 @@ function seatCulling(group){
   };
 }
 
-function saloon(sys) {
+function saloon(sys,explore) {
   const high = sys === 'thsr', metro = sys === 'trtc';
   const span = high ? 1.575 : 1.34, width = 2 * span + .115;
   const group = new T.Group();
@@ -514,7 +514,7 @@ function saloon(sys) {
       yaw: -side * (Math.PI / 2 - .078), pitch: metro ? -.055 : -.02, fov: metro ? 74 : 76,
     };
   }
-  const fittingsUpdate = buildCabinItems(group, { sys, span, aisleX, panes, batch, texture });
+  const fittingsUpdate = buildCabinItems(group, { sys, explore, span, aisleX, panes, batch, texture });
   const illuminate=floorLights(group,sys,aisleX);
   const white=new T.Color(0xffffff),dusk=new T.Color(0xffba79),cool=new T.Color(0x95b4d3);
   const tint=new T.Color(),base=[shell,carpet,windows].map(({material})=>({material,original:material.color.clone()}));
@@ -538,8 +538,8 @@ function saloon(sys) {
 
 // At most one connecting door can be open from this viewpoint. Reuse the
 // same outer saloon behind the two closed doors instead of drawing 240 seats.
-export function createCarriage(sys){
-  const group=new T.Group(),middle=saloon(sys);
+export function createCarriage(sys,explore=false){
+  const group=new T.Group(),middle=saloon(sys,explore);
   const openDoors=passages(group,sys,fittings());
   group.add(middle.group);
   let outer;
@@ -548,7 +548,7 @@ export function createCarriage(sys){
     const distance=Math.abs(eyeZ);
     middle.group.visible=distance<coachPitch/2+doorRange;
     if(!outer&&distance>coachPitch/2-doorRange){
-      outer=saloon(sys);
+      outer=saloon(sys,explore);
       group.add(outer.group);
     }
     let active=middle.update(props,dt,env);

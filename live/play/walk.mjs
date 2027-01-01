@@ -11,6 +11,64 @@ const reach = 1.9;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const finite = (n, fallback = 0) => Number.isFinite(n) ? n : fallback;
 
+// Both stations use the same metre-scale layout. Keep the two platforms
+// separate at street level: the tunnel floor is the only way across the rails.
+const clearance = .24;
+const ramps = [[-5.7,-2.9],[9,11.8]];
+const furniture = [
+  [-5.8,-4.4,18,20],   // stamp desk
+  [-15,-13,.5,5.5],    // shop counter
+  [-12,-9,-5.7,-4.7],  // hall bench
+  [12.95,13.65,10.65,11.35], // binoculars
+  [-5.7,-4.7,24,27]    // platform bench
+];
+const rampAt = x => ramps.some(([left,right]) => x >= left + clearance && x <= right - clearance);
+
+export function spawnStation(index = 0, arriving = false) {
+  const row = Math.floor(index / 4);
+  // Stand side by side on arrival so the next passenger's head never
+  // fills the view of the station sign when friends leave together.
+  if(arriving)return {x:[-2.3,-3.15,-1.45,-.6][row%4],y:0,
+    z:[1,-1,3,5][index%4]+8*Math.floor(row/4),yaw:Math.PI/2};
+  return {x:[-3.2,-2.35,-1.5,-.65][index%4],y:0,z:35.05-row,yaw:-.23};
+}
+
+function onPlatform(x, z) {
+  const c = clearance;
+  const platform = Math.abs(z) <= 36 - c &&
+    (x >= -6 + c && x <= -c || x >= 7.4 + c && x <= 14 - c);
+  const hall = x >= -15 + c && x <= -c && z >= -6 + c && z <= 7 - c;
+  if (!platform && !hall) return false;
+  if (z < -8 && z > -22 - c &&
+      ramps.some(([left,right]) => x > left - c && x < right + c)) return false;
+  return !furniture.some(([l,r,a,b]) => x > l-c && x < r+c && z > a-c && z < b+c);
+}
+
+function inTunnel(x,z) {
+  if (z >= -8 || z < -26 + clearance) return false;
+  return rampAt(x) || z <= -22 - clearance && x >= -5.7 + clearance && x <= 11.8 - clearance;
+}
+
+function stepStation(pose, dx, dz, yaw) {
+  let {x,z} = pose;
+  let below = pose.y < 0;
+  if (!(below ? inTunnel(x,z) : onPlatform(x,z))) return spawnStation();
+  // Walk into a ramp from its upper landing only. The same X,Z coordinates
+  // at its foot may also describe a player standing on the roof of the tunnel.
+  const steps = Math.ceil(Math.hypot(dx,dz) / .05);
+  for (let i=0; i<steps; i++) {
+    const nextX = x + dx / steps;
+    if (below ? inTunnel(nextX,z) : onPlatform(nextX,z)) x = nextX;
+    const nextZ = z + dz / steps;
+    const enter = !below && z >= -8 && nextZ < -8 && rampAt(x);
+    if (enter || below && nextZ < -8) {
+      if (inTunnel(x,nextZ)) { z = nextZ; below = true; }
+    } else if (onPlatform(x,nextZ)) { z = nextZ; below = false; }
+  }
+  const y = below ? -4.3 * Math.min(1, (-z - 8) / 14) : 0;
+  return {x,y,z,yaw};
+}
+
 function layout(sys) {
   const metro = sys === 'trtc', high = sys === 'thsr';
   const aisleX = high ? -.256 : 0;
@@ -88,10 +146,7 @@ function legalX(car, x, z) {
 }
 
 export function stepWalk(sys, pose, input, dt) {
-  const car = trains.get(sys);
   const yaw = finite(input?.yaw, finite(pose?.yaw));
-  let z = clamp(finite(pose?.z), -trainEnd, trainEnd);
-  let x = legalX(car, finite(pose?.x, car.aisleX), z);
   const forward = clamp(finite(input?.forward), -1, 1);
   const right = clamp(finite(input?.right), -1, 1);
   const scale = (input?.run === true ? 3.4 : 1.9) * clamp(finite(dt), 0, 20) /
@@ -99,6 +154,10 @@ export function stepWalk(sys, pose, input, dt) {
   const sin = Math.sin(yaw), cos = Math.cos(yaw);
   const dx = (right * cos - forward * sin) * scale;
   const dz = (-forward * cos - right * sin) * scale;
+  if (pose?.mode === 'station') return stepStation(pose, dx, dz, yaw);
+  const car = trains.get(sys);
+  let z = clamp(finite(pose?.z), -trainEnd, trainEnd);
+  let x = legalX(car, finite(pose?.x, car.aisleX), z);
   // Short, separate axis sweeps let the walker slide along a seat back until
   // they reach the aisle. Test the crossed edge instead of snapping X into
   // the aisle, including after a delayed server tick.

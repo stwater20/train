@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1016">
-<meta name="description" content="和朋友搭上台鐵、高鐵或台北捷運，在三節車廂接力送便當、挑戰生存戰、分隊搶單或玩捉迷藏。手機、電腦直接開玩，也能自由搭車和駕駛。">
+<meta name="description" content="在池上和關山的月台自由散步，收集車站紀念章、拍下稻田，和朋友一起搭車穿越花東縱谷。">
 <!--PUBLIC-->
 <!-- The full page is a playing surface. Allow the local game modules and
      Cloudflare analytics, without loading external auto-ad overlays here. -->
 <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com">
 <link rel="canonical" href="https://train.sectools.tw/live/play/">
-<meta property="og:title" content="列車大亂鬥｜台灣鐵路派對遊戲">
-<meta property="og:description" content="三節車廂，四人同樂。接力送便當、分隊搶單、生存戰和捉迷藏，這次換誰當鬼？">
+<meta property="og:title" content="鐵道漫遊｜台灣鐵道自由探索">
+<meta property="og:description" content="從池上到關山，在花東縱谷和朋友一起逛車站、蓋章、搭車看風景。">
 <meta property="og:image" content="https://train.sectools.tw/og/play.jpg">
 <meta property="og:url" content="https://train.sectools.tw/live/play/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/live/play/">
 <link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/live/play/">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"VideoGame","name":"列車大亂鬥","url":"https://train.sectools.tw/live/play/","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"MultiPlayer","isAccessibleForFree":true,"image":"https://train.sectools.tw/og/play.jpg"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"VideoGame","name":"鐵道漫遊","url":"https://train.sectools.tw/live/play/","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"MultiPlayer","isAccessibleForFree":true,"image":"https://train.sectools.tw/og/play.jpg"}]}</script>
 <!--/PUBLIC-->
-<title>列車大亂鬥｜列車駕駛模擬器 | SecTools.tw</title>
+<title>鐵道漫遊｜列車駕駛模擬器 | SecTools.tw</title>
 <script>
   // Match the theme used on the train home page and /live before first paint.
   (() => {
@@ -34,8 +34,10 @@
 <link rel="stylesheet" href="./style.css?v=2027010105">
 <link rel="stylesheet" href="./party-hud.css?v=2027010105">
 <link rel="stylesheet" href="./lobby.css?v=2027010105">
-<script type="importmap">{"imports":{"three":"./vendor/three-0.160.0.module.min.js","./walk.mjs":"./walk.mjs?v=2026123101","./interactions.mjs":"./interactions.mjs?v=2026123101","./party.mjs":"./party.mjs?v=2027010105"}}</script>
-<script type="module" src="./app.mjs?v=2027010106"></script>
+<link rel="stylesheet" href="./travel.css?v=2027010111">
+<link rel="stylesheet" href="./journal.css?v=2027010111">
+<script type="importmap">{"imports":{"three":"./vendor/three-0.160.0.module.min.js","./walk.mjs":"./walk.mjs?v=2027010111","./interactions.mjs":"./interactions.mjs?v=2026123101","./party.mjs":"./party.mjs?v=2027010105"}}</script>
+<script type="module" src="./app.mjs?v=2027010111"></script>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -57,11 +59,13 @@
   <symbol id="copy" viewBox="0 0 24 24"><path d="M15 8h1a6 6 0 1 1 0 12H9m0-4H8A6 6 0 0 1 8 4h7M7 12h10"/></symbol>
   <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 </defs></svg>
+<div id="preparing" role="status"><svg aria-hidden="true"><use href="#rail"/></svg>正在準備月台…</div>
 <section id="lobby" aria-label="列車大亂鬥遊戲大廳">
   <div class="lobbyWrap">
     <div class="poster">
       <div class="skyBar">
         <a href="/" id="homeRail" aria-label="回鐵路首頁"><svg><use href="#rail"/></svg>鐵路首頁</a>
+        <button id="toTour">自由探索</button>
         <span id="lobbyStatus" role="status">連線中</span>
       </div>
       <div class="scene">

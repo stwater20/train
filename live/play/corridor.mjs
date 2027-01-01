@@ -423,7 +423,13 @@ export function createCorridor(scene,trip,net,asset,refresh){
       }
     }
   }
-  return {pose,update,dispose(){
+  return {pose,update,lighting(light,rain){
+    const dark=light==='night',warm=light==='sunset';
+    const tint=dark?0x365582:warm?0xffad83:rain?0x9cadbc:0xffffff;
+    sky.traverse(obj=>obj.material?.color?.setHex(tint));
+    background.setHex(dark?0x162747:warm?0xfbc491:rain?0x9ebacb:0xc6e8f8);
+    if(scene.fog.density===density)scene.fog.color.copy(background);
+  },dispose(){
     disposeTree(root,shared);
     const textures=new Set();
     for(const item of shared){

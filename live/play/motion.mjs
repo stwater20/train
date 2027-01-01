@@ -2,6 +2,7 @@
 import { trainSeats, resolveSeat, canSit, standAt, stepWalk } from './walk.mjs';
 
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
+const onFoot = p => p.mode==='walk' || p.mode==='station';
 
 // Convert the server's clock to the same monotonic timeline as requestAnimationFrame.
 // Stamp a new action only once. Later snapshots must not restart a fall or an
@@ -90,7 +91,7 @@ export function createMotion(send){
       yaw=p.yaw;
       return changed;
     }
-    if(p.mode==='walk'){
+    if(onFoot(p)){
       for(const input of unconfirmed)Object.assign(me,stepWalk(sys,me,input,input.dt));
       if(accumulated>0)Object.assign(me,stepWalk(sys,me,last,accumulated));
       if(unconfirmed.some(i=>i.forward||i.right)||accumulated>0&&(last.forward||last.right))me.braced=false;
@@ -126,7 +127,7 @@ export function createMotion(send){
     unconfirmed=[];accumulated=stalledAt=0;dirty=turning=false;
   }
   function flush(now=performance.now()){
-    if(!dirty||me.frozen||me.mode!=='walk'||stalled(now))return;
+    if(!dirty||me.frozen||!onFoot(me)||stalled(now))return;
     sentAt=now;
     const input={...last,yaw,dt:Math.min(.2,Math.max(.001,accumulated)),seq:++sequence,type:'move'};
     accumulated=0;dirty=false;
@@ -135,11 +136,11 @@ export function createMotion(send){
     send(input);
   }
   function rotate(amount){
-    if(me.frozen||me.mode!=='walk')return;
+    if(me.frozen||!onFoot(me))return;
     me.yaw=yaw=wrap(yaw+amount);turning=true;
   }
   function advance(input,dt,now){
-    if(me.frozen||me.mode!=='walk')return;
+    if(me.frozen||!onFoot(me))return;
     if(now<me.downUntil){turning=false;return;}
     if(input.turn)rotate(input.turn*dt*2.32);
     if(stalled(now))return;
@@ -160,6 +161,7 @@ export function createMotion(send){
     turning=false;
   }
   function change(mode,id){
+    if(me.mode==='station'||mode==='station')return;
     if(mode===me.mode&&mode!=='sit')return;
     flush();
     if(online){send({type:'place',mode,seat:id});return;}
@@ -169,6 +171,7 @@ export function createMotion(send){
     accept({...me,mode,seat:mode==='sit'?id:null,x:pose.x,z:pose.z,yaw:pose.yaw},0);
   }
   function nearby(side){
+    if(me.mode==='station')return;
     const taken=new Set([...remotes.values()].map(p=>p.seat));
     const dist=s=>Math.hypot(s.x-me.x,s.z-me.z)+(s.window?0:1.2);
     return trainSeats(sys).filter(s=>(!side||s.side===side)&&!taken.has(s.id)&&canSit(sys,me,s))

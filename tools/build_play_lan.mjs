@@ -195,6 +195,8 @@ function add(path, mime, body = read(path)) {
 add('/live/play/index.html', 'text/html; charset=utf-8', html);
 add('/live/play/style.css', 'text/css; charset=utf-8');
 add('/live/play/party-hud.css', 'text/css; charset=utf-8');
+add('/live/play/travel.css', 'text/css; charset=utf-8');
+add('/live/play/journal.css', 'text/css; charset=utf-8');
 add('/live/play/lobby.css', 'text/css; charset=utf-8');
 add('/live/play/express.svg', 'image/svg+xml');
 add('/live/play/lan.js', 'text/javascript; charset=utf-8', 'window.railLAN=true;');
