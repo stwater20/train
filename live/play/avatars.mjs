@@ -18,7 +18,7 @@ function identity(id){
 
 // Bake local solids into one indexed mesh with a rigid weight per joint.
 // No per-frame vertex uploads, external model or per-limb draw calls.
-function rig(){
+function rig(compact=false){
   const positions=[],colors=[],indices=[],joints=[],weights=[],bones=[];
   const p=new T.Vector3(),normal=new T.Vector3(),paint=new T.Color(),rot=new T.Euler();
   const power=(v,e)=>Math.sign(v)*Math.abs(v)**e;
@@ -32,6 +32,7 @@ function rig(){
   }
   // A superellipsoid interpolates between round cheeks and boxy luggage.
   function part(b,color,x,y,z,w,h,d,shape=.65,rz=0,rx=0,n=10){
+    if(compact)n=Math.max(6,Math.ceil(n*.71));
     const start=positions.length/3,m=Math.max(4,Math.floor(n*.6)),id=bones.indexOf(b);
     const origin=b.matrixWorld.elements;
     paint.set(color);
@@ -277,7 +278,7 @@ export function createPassenger(style){
   return {mesh,update};
 }
 
-export function createAvatar({id,name,driver=false,outfit,hat,bag:gear}){
+export function createAvatar({id,name,driver=false,outfit,hat,bag:gear,incognito=false}){
   const pick=identity(id);
   // The room owner is still the driver for permissions, but a traveller can
   // choose their own clothes. Older journeys keep the original uniform.
@@ -287,7 +288,7 @@ export function createAvatar({id,name,driver=false,outfit,hat,bag:gear}){
   const hair=[0x382630,0x563426,0x24243a,0x86452e][pick(4)];
   const style=uniform?0:1+pick(4),glasses=pick(4)===1;
   const pack=gear??(uniform?0:1);
-  const group=new T.Group(),{part,bone,finish}=rig();
+  const group=new T.Group(),{part,bone,finish}=rig(incognito);
   const hips=bone(null,0,.657,0),chest=bone(hips),head=bone(chest,0,.394,0);
   const bag=bone(chest),limbs=[];
   const heart=bone(chest,0,.331,-.377);
@@ -398,7 +399,15 @@ export function createAvatar({id,name,driver=false,outfit,hat,bag:gear}){
   }
   const mesh=finish();
   group.add(mesh);
-  mesh.userData={action:'shove',itemId:id,title:'推一下 · '+name};
+  if(incognito){
+    // Keep both crowds and players on the same rig, with less exaggerated
+    // proportions and changes in stature independent of the outfit.
+    head.scale.set(.70,.72,.70);
+    group.scale.set(1.06,1.15+.016*pick(7),1.06);
+    mesh.material.fog=true;
+  }
+  mesh.userData={action:'shove',itemId:id,title:incognito?'觀察這位旅客':'推一下 · '+name};
+  if(incognito&&!uniform)mesh.userData.look={outfit:outfit??0,hat:hat??0,bag:gear??0};
   // Native SkinnedMesh picking deforms every triangle on the CPU. A few
   // bone-local spheres provide a cheap moving target on pointer hover.
   const volumes=[[head,headY,.225],[chest,.239,.174],[hips,0,.15]];
@@ -417,14 +426,14 @@ export function createAvatar({id,name,driver=false,outfit,hat,bag:gear}){
     if(Number.isFinite(best))out.push({object:mesh,distance:best,point:ray.at(best,new T.Vector3())});
   };
   const face=expression(head,glasses);
-  const label=nameplate(name,uniform,trim);
+  const label=incognito?new T.Group():nameplate(name,uniform,trim);
   group.add(label);
   let stride=0,lastGesture=null,started=0,brace=0;
   const axis=new T.Vector3(),up=new T.Vector3(0,1,0),twist=new T.Quaternion(),offset=new T.Vector3();
   function update(pose={},dt=0,now=0){
     const {moving=false,speed=0,seated=false,gesture=null,down=false,fall=0,impact=0,
       dir=-1,age=0,braced=false,action,actionAge=0,carry}=pose;
-    mesh.userData.action=seated||down?undefined:'shove';
+    mesh.userData.action=incognito?'spot':seated||down?undefined:'shove';
     brace=down||seated?0:brace+(Number(braced)-brace)*(1-Math.exp(-dt*17));
     const pushing=action==='push'||action==='shove';
     const reaching=['take','deliver','drop','lock'].includes(action);
@@ -460,6 +469,12 @@ export function createAvatar({id,name,driver=false,outfit,hat,bag:gear}){
       step*.12+swing*(seated?.09:.24),-swing*.15);
     head.rotation.set(.04*Math.abs(step)+bendBody*.66-.11*dir*facing*fall,
       -.095*step,.055*step+(wave?.09:0)+swing*.14+impact*.18);
+    if(incognito){
+      const breath=now*.0024+skin*.001;
+      chest.scale.y+=.009*Math.sin(breath);
+      head.rotation.y+=.16*Math.sin(breath*.62);
+      head.rotation.x+=.04*Math.cos(breath*.9);
+    }
     glints.quaternion.copy(hips.quaternion).invert();
     glints.position.set(0,.57,0).add(offset.set(0,.411,0).applyQuaternion(glints.quaternion));
     glints.quaternion.multiply(twist.setFromAxisAngle(up,age*.005));
@@ -490,6 +505,9 @@ export function createAvatar({id,name,driver=false,outfit,hat,bag:gear}){
       }else if(carry){
         a=1.01+.25*spray+.55*reach+.14*brace;
         b=.058;e=.99-.51*spray-.46*reach;f=-.21;
+      }else if(uniform&&seated&&incognito){
+        // One hand rests on the desk while the other follows the throttle.
+        a=1.23+(s>0?.25*reach:0);b=.076;e=.53-.30*reach;
       }else if(reaching){
         a+=1.29*reach;e+=.24*reach;b=.09;
       }else if(brace>.01){
@@ -513,5 +531,5 @@ export function createAvatar({id,name,driver=false,outfit,hat,bag:gear}){
       gesture==='clap'||tossing||t<.62&&(gesture==='jump'||gesture==='kick'));
   }
   update();
-  return {group,label,update};
+  return {group,label:incognito?null:label,mesh,update};
 }

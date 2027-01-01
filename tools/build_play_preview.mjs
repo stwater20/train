@@ -16,10 +16,14 @@ const image = (path, type) => 'data:image/' + type + ';base64,' + read(path).toS
 const icon = image('icons/icon.svg', 'svg+xml');
 const assets = {};
 for (const path of ['art/hualien.webp', 'art/thsr.webp', 'art/tamsui.webp', 'live/relief.webp',
-  ...['sky','rice','trees','hedge','verge'].map(key=>'art/hualien/'+key+'.webp')]) {
+  ...['sky','rice','trees','hedge','verge','forest'].map(key=>'art/hualien/'+key+'.webp')]) {
   assets['/' + path] = image(path, 'webp');
 }
 
+for (const track of ['valley','wheels','platform']){
+  const path='live/play/audio/'+track+'.mp3';
+  assets['/'+path]='data:audio/mpeg;base64,'+read(path).toString('base64');
+}
 function bundle(options) {
   return buildSync({
     absWorkingDir: fileURLToPath(new URL('live/play/', root)),

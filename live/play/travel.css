@@ -52,8 +52,6 @@ body.outside #map:has(#tour[data-rest]) #stick{display:none}
 #tour #goTrain,#tour #salute,#tour #nearby{padding-inline:16px;font-size:16px;min-height:52px;border-radius:28px}
 #tour #salute{flex-direction:column;gap:0;font-size:12px;padding:0;width:52px}
 #tour #nearby{background:var(--paper);color:#11423c}
-#tour #cancelWalk{position:absolute;top:calc(var(--top) + 77px);left:var(--left);padding:0 14px;min-height:44px;font-size:14px}
-#tour #inviteRide{position:absolute;top:calc(var(--top) + 56px);left:var(--left);padding-inline:13px}
 body.touring.inTrip #tourSky,body.touring.inTrip [data-use=disco]{display:none}
 body.touring.inTrip #map #dock,body.touring.inTrip #map #cameraBar,body.touring.inTrip #map #hands{background:#0c3339eb}
 body.touring.inTrip #map #dock{border-radius:22px}
@@ -124,4 +122,44 @@ body.touring.inTrip:not(.fp) #map .legend{display:none}
   body.touring.inTrip #map #dock{max-width:480px;left:50%;transform:translateX(-50%)}
   body.touring.inTrip #map #steps,body.touring.inTrip #map #stick{bottom:var(--bottom)}
   body.touring.inTrip.sheet header,body.touring.inTrip.sheet #panel{margin-inline:auto;max-width:600px}
+}
+
+#tour #homePrefs,#tour #centerLook{position:absolute;right:var(--right);height:46px;width:46px}
+#tour #homePrefs{top:var(--top)}
+#tour #centerLook{top:calc(var(--top) + 62px)}
+.inTrip #tour #centerLook{top:calc(var(--top) + 109px)}
+#preferences{background:#fff9e9;color:#173f40;border:none;border-radius:22px;max-height:calc(100dvh - 36px);padding:18px 22px;overscroll-behavior:contain}
+#preferences h2{font-size:22px}
+#preferences p{color:#476260;font-size:14px;margin:8px 0 16px}
+#preferences label{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+#preferences output{color:#08685d;font-variant-numeric:tabular-nums}
+#preferences input{display:block;width:100%;height:38px;accent-color:#12665d;margin:0 0 7px;touch-action:pan-y}
+#preferences hr{border:none;border-top:1px solid #0c33392c;margin:18px 0}
+#preferences button{background:#1b6a5f14;min-height:45px;flex:1;font-weight:650;padding-inline:8px;border-radius:14px}
+#preferences #closePrefs{border-radius:50%;flex:0 0 45px}
+#preferences [aria-pressed=true],#preferences #defaults{background:#145950;color:#fff8e6}
+@media (max-height:440px){.inTrip #tour #centerLook{top:calc(var(--top) + 55px);right:calc(var(--right) + 53px)}}
+@media (max-width:370px){#tour #homePrefs{top:var(--top);height:43px;min-height:43px}}
+
+/* Keep both thumbs free and the sight line clear while looking for people. */
+#seekTools{display:flex;gap:7px;position:absolute;left:var(--left);top:calc(var(--top) + 62px)}
+#tour #seekTools button{padding-inline:12px;font-size:14px;gap:6px}
+#tour #hunt{border-color:#ffde8b92;background:#133733ed}
+#hunt svg{color:var(--lime)}
+#foundCount{border-radius:13px;padding:2px 6px;min-width:23px;font-size:14px;color:#103c38;background:var(--lime)}
+.inTrip #tour #seekTools{top:calc(var(--top) + 56px)}
+#tour #quitWatch svg{transform:rotate(180deg)}
+#tourOptions .detectives{font-size:15px;background:#edead9;border-radius:14px;padding:12px 14px;line-height:1.7}
+#tourOptions #guessHuman{background:#165e52;color:white;padding-inline:12px;border-radius:14px}
+#guessHuman+button{border:none}
+#tourOptions #guessHuman :is(svg,small){color:#ffe785}
+#map:has(#tour[data-watch]) :is(#onFoot,#cameraBar,#hands,#steps,#keys,#stick,#rally){display:none}
+@media(min-height:571px){
+  body.outside:not(.tripCover) #map #notice{top:calc(var(--top) + 117px)}
+  body.touring.inTrip #map #notice{top:calc(var(--top) + 117px);max-width:calc(100% - 134px)}
+}
+@media(max-width:380px){
+  #tour #seekTools button{font-size:13px;padding-inline:8px;gap:4px}
+  .tripLogo i{width:18px}
+  .tripLogo small{gap:8px;letter-spacing:.18em}
 }

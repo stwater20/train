@@ -3,6 +3,7 @@
 import {changeCabin, emptyCabin, cabinState} from './interactions.mjs';
 import {resolveSeat, stepWalk, spawnAt, spawnStation, canSit, standAt} from './walk.mjs';
 import {createShift, advanceShift, actShift, leaveShift, letGo, shiftView, isPartyMode} from './shift.mjs';
+import {crowdAt} from './crowd.mjs';
 const targets = { tra: [0, 45, 90, 130], thsr: [0, 100, 220, 300], trtc: [0, 30, 55, 80] };
 const names = ['石虎', '山羌', '藍鵲', '黑熊', '水鹿', '白鷺', '飛鼠', '海豚'];
 
@@ -63,7 +64,51 @@ function appearance(p) {
 
 function person(p) {
   return {id:p.id, name:p.name, driver:!!p.train, brakeUntil:p.train ? 0 : p.brakeUntil || 0,
-    ...appearance(p), ...(p.stop && {station:p.stop}), ...p.pose};
+    ...appearance(p), ...(p.stop && {station:p.stop}), ...(p.awayAt&&{away:true}), ...p.pose};
+}
+
+// Only an actual guess needs NPC positions. Nothing on the map tick, in a
+// movement packet or on a sleeping Worker has to simulate a virtual crowd.
+function spot(world,p,group,train,target,now) {
+  const reply=world.receivers.get(p.id);
+  const reject=message=>reply({type:'error',message});
+  const seconds=deadline=>Math.ceil((deadline-now)/1000);
+  if(!p.stop&&!train?.explore)return reject('請先進入漫遊車站或列車。');
+  if(now<p.spotUntil)return reject('再等 '+seconds(p.spotUntil)+' 秒才能猜。');
+  if(typeof target!=='string'||!target||target===p.id)return reject('請選擇其他旅客。');
+  // Bound socket state and wait for space instead of evicting a valid lock.
+  if(p.spotHits)p.spotHits=p.spotHits.filter(([,until])=>until>now);
+  if(p.spotHits?.length>=10)return reject('找得太快了！再等 '+seconds(p.spotHits[0][1])+' 秒。');
+  const cab=target==='cab';
+  let other;
+  if(cab){
+    if(!train?.explore)return reject('上車後才能觀察駕駛室。');
+    if(p.pose.mode==='cab')return reject('你正在駕駛室，不能猜自己。');
+    other=[...group].find(q=>q!==p&&!q.awayAt&&q.pose.mode==='cab');
+  }else{
+    if(p.pose.mode==='cab')return reject('請先回到車廂觀察旅客。');
+    const player=world.players.get(target);
+    if(player&&group.has(player)&&!player.awayAt&&player.pose.mode!=='cab')other=player;
+    const q=other?.pose || (target.startsWith('npc-')&&
+      crowdAt(p.stop?{station:p.stop}:{train:true,people:group},now).find(n=>n.id===target));
+    if(!q)return reject('找不到這位旅客，請重新選擇。');
+    const a=p.pose;
+    if((a.y<0)!==(q.y<0))return reject('請到同一層再觀察。');
+    if(Math.hypot(a.x-q.x,(a.y||0)-(q.y||0),a.z-q.z)>14)return reject('請靠近到 14 公尺內再猜。');
+  }
+  if(other){
+    if(p.handover?.driver===other.id&&p.handover.train===train?.id&&p.handover.until>now)
+      return reject('剛才已確認這位司機，'+seconds(p.handover.until)+' 秒後再猜。');
+    // Key the lock by the actual passenger even when the guess used 'cab'.
+    const hits=p.spotHits??=[];
+    const repeat=hits.find(([id])=>id===other.id);
+    if(repeat)return reject('已找到這位旅客，'+seconds(repeat[1])+' 秒後再猜。');
+    hits.push([other.id,now+60000]);
+    p.spotScore=(p.spotScore||0)+1;
+    world.receivers.get(other.id)({type:'seen',by:p.name});
+  }else p.spotUntil=now+5000;
+  reply({type:'spotted',found:!!other,target,...(other&&{name:other.name}),
+    score:p.spotScore||0,wait:other?60000:5000});
 }
 
 function startPose(sys, index) {
@@ -118,7 +163,15 @@ function place(p,car,m) {
     if(m.mode==='cab'){
       if(!p.train&&!car.driver.train.shift&&!car.driver.train.explore)return '只有司機員能進入駕駛室。';
       for(const other of car.members)if(other!==p&&other.pose.mode==='cab'){
-        if(!other.awayAt)return '駕駛座有人了，等他回到車廂再接手。';
+        if(!other.awayAt){
+          if(car.driver.train.explore){
+            // A refused handover discloses an operator. It must not turn
+            // into a free point, or block guesses about other people.
+            p.handover={driver:other.id,train:car.driver.train.id,until:Date.now()+60000};
+            return '駕駛座有人值勤，這位司機 60 秒內不計分。';
+          }
+          return '駕駛座有人了，等他回到車廂再接手。';
+        }
         other.pose.mode='walk';
       }
     }
@@ -178,7 +231,7 @@ export class World {
       const {id, name} = back;
       delete back.awayAt;
       this.receivers.set(id, receive);
-      receive({type: 'hello', id, name, key, missions:true, resumed:true, ...appearance(back)});
+      receive({type: 'hello', id, name, key, missions:true, resumed:true, spotScore:back.spotScore||0, ...appearance(back)});
       this.tick();
       this.showCabin(back);
       return id;
@@ -187,7 +240,7 @@ export class World {
     const name = names[parseInt(id[0], 16) % names.length] + '・' + id.slice(1, 5).toUpperCase();
     const p = {id, name, key: crypto.randomUUID(), train: null, ride: null, lastReact: 0};
     this.restore(p, receive);
-    receive({type: 'hello', id, name, key: p.key, missions:true, ...appearance(p)});
+    receive({type: 'hello', id, name, key: p.key, missions:true, spotScore:0, ...appearance(p)});
     this.tick();
     return id;
   }
@@ -485,6 +538,7 @@ export class World {
     let boarding = [];
     switch (m?.type) {
       case 'ping': return this.receivers.get(id)({type: 'pong'});
+      case 'spot': return spot(this,p,group,train,m.target,now);
       case 'dress': {
         const fields=clothing.filter(k=>m[k]!==undefined);
         if(!fields.length||fields.some(k=>!Number.isInteger(m[k])||m[k]<0||m[k]>3))

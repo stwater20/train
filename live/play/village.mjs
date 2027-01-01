@@ -1,15 +1,19 @@
 // Walkable station, metres in the same frame as stepStation() in walk.mjs.
 // Every surface is owned by the scene, including the shared station atlas.
 import * as T from 'three';
-import {createKit,seeded,texture,text,pi,ink,teal,brass,cream,amber,red,steel,wood,sandal} from './village-kit.mjs?v=2027010111';
-import {landscape} from './village-valley.mjs?v=2027010111';
-import {localTrain} from './village-train.mjs?v=2027010111';
+import {createKit,seeded,texture,text,pi,ink,teal,brass,cream,amber,red,steel,wood,sandal} from './village-kit.mjs?v=2027010112';
+import {landscape} from './village-valley.mjs?v=2027010112';
+import {villageMaterials} from './village-surface.mjs?v=2027010112';
+import {localTrain} from './village-train.mjs?v=2027010112';
 
 function stationLabels({label},north){
   const name=north?'池上':'關山',roman=north?'Chishang':'Guanshan';
   const theme=north?'#007567':'#27628a';
   const board=label('station',(c,w,h)=>{
-    c.fillStyle='#fffef0';c.fillRect(0,0,w,h);
+    const enamel=c.createLinearGradient(0,0,0,h);
+    enamel.addColorStop(0,'#b9c2b9');enamel.addColorStop(.19,'#eef0e2');
+    enamel.addColorStop(.57,'#fffef2');enamel.addColorStop(1,'#dedcca');
+    c.fillStyle=enamel;c.fillRect(0,0,w,h);
     c.fillStyle=theme;c.fillRect(0,0,w,16);c.fillRect(0,h-83,w,83);
     const dark='#173041';
     text(c,name[0]+'  '+name[1],w/2,104,155,dark);
@@ -26,6 +30,17 @@ function stationLabels({label},north){
       c.lineTo(x+11,128);c.lineTo(x+29,112);c.lineTo(x+58,137);c.closePath();c.fill();
       for(let i=0;i<3;i++)c.fillRect(x-38+i*6,145+i*12,76-i*12,6);
     }
+    for(const x of [17,w-17])for(const y of [31,h-28]){
+      c.fillStyle='#102c35';c.beginPath();c.arc(x,y,6,0,pi*2);c.fill();
+      c.fillStyle='#aab8bc';c.beginPath();c.arc(x,y-1,4,0,pi*2);c.fill();
+      c.fillStyle='#fff';c.fillRect(x-3,y-3,6,2);
+    }
+    const shine=c.createLinearGradient(0,0,w,h);
+    shine.addColorStop(0,'#ffffff16');shine.addColorStop(.389,'#ffffff04');
+    shine.addColorStop(.391,'#ffffff2b');shine.addColorStop(.58,'#ffffff01');
+    shine.addColorStop(.71,'#ffffff03');shine.addColorStop(.718,'#1832400c');shine.addColorStop(1,'#17344219');
+    c.fillStyle=shine;c.fillRect(0,0,w,h);
+    c.strokeStyle='#263e405c';c.lineWidth=9;c.strokeRect(0,0,w,h);
   },1008,344);
   const local=label('local',(c,w,h)=>{
     c.fillStyle=theme;c.fillRect(0,0,w,h);
@@ -44,8 +59,8 @@ function stationLabels({label},north){
   return {board,local,clock};
 }
 
-function paving(parent,b){
-  const {box,shadow}=b;
+function paving(parent,b,art){
+  const {box}=b;
   const rnd=seeded(2341);
   function sheet(map){
     const points=[],uv=[];
@@ -60,7 +75,7 @@ function paving(parent,b){
         const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(points,3));
         g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
         map.wrapS=map.wrapT=T.RepeatWrapping;
-        const m=new T.MeshLambertMaterial({map});parent.add(new T.Mesh(g,m));return m;
+        const m=art.floor(map);parent.add(new T.Mesh(g,m));return m;
       }
     };
   }
@@ -72,8 +87,21 @@ function paving(parent,b){
       c.fillStyle=['#d6d2c2','#cbcbbf','#d6cfc0','#ded9c9'][Math.floor(rnd()*4)];
       c.fillRect(x+2,y+2,62,62);
     }
-    for(let j=0;j<19000;j++){
-      c.fillStyle=j%2?'#4d332420':'#fff8e935';c.fillRect(512*rnd(),512*rnd(),1,1);
+    // Chips and embedded aggregate. Keep the grout in world alignment
+    // across all four slabs alongside the underground entrance.
+    for(let j=0;j<23450;j++){
+      c.fillStyle=j%2?'#4d33243f':'#fff8e955';
+      c.fillRect(512*rnd(),512*rnd(),1+rnd()*.52,1);
+    }
+    for(let j=0;j<246;j++){
+      const x=Math.floor(8*rnd())*64,y=rnd()*512;
+      c.fillStyle='#624c383d';c.fillRect(x-.8,y,1+rnd()*2.4,1+rnd()*1.75);
+    }
+    for(let j=0;j<7;j++){
+      let x=Math.floor(8*rnd())*64,y=rnd()*512;
+      c.beginPath();c.moveTo(x,y);
+      for(let k=0;k<6;k++){x+=1.44+rnd()*3.1;y+=rnd()*7-3.8;c.lineTo(x,y);}
+      c.strokeStyle='#4a41394d';c.lineWidth=.71;c.stroke();
     }
   }));
   function deck(a,t,c,d){
@@ -115,7 +143,6 @@ function paving(parent,b){
     }
     box(0xffde75,-.39,.012,z,.66,.009,1.457);
   }
-  shadow(-3.23,.017,1,5.372,17.38);
   edge.finish();
   return tiles.finish();
 }
@@ -279,23 +306,47 @@ function shelter(b,labels,north){
     box(ink,post,.279,z,.295,.558,.31);
     for(const y of [3.904,3.624])box(y>3.8?wood:sandal,(post+end)/2,y,z,Math.abs(end-post),.151,.239);
     rod(sandal,post,2.534,z,post-side*1.996,3.904,z,.092);
-    box(accent,(post+end)/2,4.024,z,Math.abs(end-post)+.226,.095,.647);
+    const centre=(post+end)/2,length=Math.abs(end-post);
+    box(accent,centre,4.024,z,length+.226,.095,.647);
+    for(const s of [-1,1]){
+      box(ink,centre,4.066,z+s*.297,length+.233,.028,.082);
+      box(brass,centre,3.978,z+s*.317,length+.225,.021,.031);
+      box(0x58311d,centre,3.548,z+s*.098,length,.025,.027);
+      for(const dx of [-1.124,1.124]){
+        box(steel,x+dx,3.602,z+s*.132,.112,.151,.031);
+        box(0xa6b2ab,x+dx,3.602,z+s*.153,.048,.036,.017);
+        box(ink,x+dx,3.383,z+s*.108,.129,.178,.028);
+      }
+      box(ink,end+side*.06,3.783,z+s*.133,.157,.412,.035);
+      for(let i=0;i<2;i++)box(brass,end+side*.06,3.651+i*.235,z+s*.163,.05,.053,.038);
+    }
     for(const s of [-1,1])rod(ink,x+s*1.124,3.126,z,x+s*1.124,3.703,z,.026);
     box(ink,x,2.867,z,2.96,1.059,.199);
     box(brass,x,2.348,z,2.951,.034,.212);
+    box(ink,x,2.307,z,2.978,.037,.242);
+    box(steel,x,3.419,z,3.039,.058,.287);
+    for(const s of [-1,1]){
+      box(0xbfccd0,x,3.442,z+s*.113,3.036,.018,.141);
+      box(0x223c48,x+s*1.463,2.867,z,.06,1.11,.232);
+      box(0x93a7a9,x+s*1.477,2.867,z,.011,1.084,.251);
+      box(0x394c53,x+s*1.079,3.493,z,.076,.148,.106);
+      box(0xbab69b,x+s*1.079,3.488,z,.102,.037,.116);
+    }
     for(const s of [-1,1])sign(labels.board,x,2.863,z+s*.106,2.846,.965,s>0?0:pi);
     const cx=post-side*.589;
-    tube(ink,cx,2.954,z,.436,.25,pi/2);
+    tube(ink,cx,2.954,z,.443,.227,pi/2);
+    tube(0x809398,cx,2.954,z,.427,.25,pi/2);
+    tube(ink,cx,2.954,z,.418,.257,pi/2);
     sign(labels.clock,cx,2.954,z+.13,.806,.806);
     sign(labels.clock,cx,2.954,z-.13,.806,.806,pi);
     const drop=end+side*.057;
     rod(ink,drop,3.73,z,drop,3.381,z,.011);
     tube(ink,drop,3.401,z,.103,.063);
     tube(ink,drop,3.058,z,.103,.064);
-    tube(north?0xff6a31:0x4ab4b7,drop,3.229,z,.148,.303,0,0,true);
+    tube(north?0xef4e1b:0x4ab4b7,drop,3.229,z,.148,.303,0,0,true);
+    for(let j=0;j<4;j++)tube(north?0xb1301c:0x1b7783,drop,3.15+.052*j,z,.15,.008);
     for(const y of [3.111,3.344])tube(0xffcd5e,drop,y,z,.151,.021);
     for(const i of [-1,0,1])rod(brass,drop,3.033,z,drop+.042*i,2.919,z,.013);
-    shadow(x+.611,.012,z-1.3,3.23,.328,.034);
   }
   for(const x of [-2.973,10.831]){
     const post=x<0?-5.84:13.861;
@@ -319,7 +370,8 @@ function shelter(b,labels,north){
     }
   }
   const stamp=label('stamp',(c,w,h)=>{
-    c.fillStyle='#b53f2b';c.fillRect(0,0,w,h);text(c,'紀念戳章',w/2,h*.54,81,'#fff3c2');
+    c.fillStyle='#b53f2b';c.fillRect(0,0,w,h);c.strokeStyle='#f9dca9';c.lineWidth=4;
+    c.strokeRect(8,8,w-16,h-16);text(c,'紀念戳章',w/2,h*.54,81,'#fff3c2');
   });
   box(wood,-5.112,.469,19,1.094,.938,1.809);
   box(sandal,-5.098,.968,19,1.22,.106,1.976);
@@ -327,6 +379,18 @@ function shelter(b,labels,north){
   sign(stamp,-5.579,1.912,19,1.817,.478,pi/2);
   sign(stamp,-5.093,.611,19.91,.972,.27);
   box(cream,-4.867,1.035,19,.426,.041,.772);
+  for(let k=0;k<3;k++){
+    box(0xbda283,-4.861,1.026+k*.011,19,.433,.003,.771);
+    box(0xb35935,-4.862,1.058,18.655+k*.042,.389,.003,.021);
+  }
+  for(const s of [-1,1]){
+    box(wood,-5.58,1.624,19+s*.978,.16,1.43,.123);
+    rod(sandal,-5.545,1.671,19+s*.968,-5.103,2.104,19+s*.965,.043);
+    box(steel,-5.12,2.144,19+s*1.097,1.503,.064,.063);
+    for(let j=-3;j<4;j++){
+      box(0x3e9384,-5.135+j*.188,2.391,19+s*.552,.043,.039,1.162,s*.264);
+    }
+  }
   for(const s of [-1,1]){
     box(teal,-5.136,2.318,19+s*.551,1.433,.111,1.188,s*.264);
     box(ink,-4.794,1.061,19+s*.587,.328,.062,.277);
@@ -361,8 +425,60 @@ function shelter(b,labels,north){
 
 // Warm pools under the station lamps are inexpensive even on WebGL 1.
 // Ground decals and flowers add scale without putting obstacles in the path.
+function blossoms(group,north){
+  const r=seeded(north?76:834);
+  const hue=north?['#fa6755','#ffbb31','#ed6c9d','#fff2d8']:['#ef491e','#ffb238','#fff4c8','#ffce9d'];
+  const flowers=texture(512,192,c=>{
+    for(let i=0;i<165;i++){
+      const x=8+r()*496,y=47+r()*126;
+      c.strokeStyle='#506425';c.lineWidth=1.8;
+      c.beginPath();c.moveTo(x,195);c.quadraticCurveTo(x+19,y+37,x,y);c.stroke();
+      for(let j=0;j<5;j++){
+        const k=r();
+        c.save();c.translate(x,188-k*(188-y));c.rotate((.36+r())*(r()<.5?1:-1));
+        c.fillStyle=['#27513a','#3c682a','#638834','#8fab42'][j%4];
+        c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(13,-15,-3,-27);
+        c.quadraticCurveTo(-12,-16,0,0);c.fill();c.restore();
+      }
+    }
+    for(let j=0;j<59;j++){
+      const x=17+r()*478,y=23+r()*78;
+      c.save();c.translate(x,y);c.rotate(r()*pi);
+      c.scale(.61+r()*.55,.49+r()*.57);
+      const tint=hue[(j+(x/12|0))%4];
+      c.fillStyle='#33160f49';c.beginPath();c.ellipse(1,5,14,17,0,0,pi*2);c.fill();
+      for(let k=0;k<9;k++){
+        c.rotate(pi*2/9);
+        c.fillStyle=tint;c.beginPath();c.ellipse(0,-9,4.1,8,r()*.37,0,pi*2);c.fill();
+        c.fillStyle='#fff6d46e';c.beginPath();c.ellipse(0,-13,2,3,.29,0,pi*2);c.fill();
+      }
+      c.fillStyle='#b85d16';c.beginPath();c.arc(0,0,5.1,0,pi*2);c.fill();
+      c.fillStyle='#fcc83a';c.beginPath();c.arc(-1,-1,3.8,0,pi*2);c.fill();c.restore();
+    }
+  });
+  const bloom=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({
+    map:flowers,alphaTest:.47,side:T.DoubleSide}),40);
+  const tile=new T.Object3D();
+  group.add(bloom);let n=0;
+  return (x,z)=>{
+    for(const i of [-1,0,1]){
+      tile.position.set(x+i*.112,1.159,z);
+      tile.scale.set(2.126,Math.abs(i)===1?.423:.53,1);
+      tile.rotation.set(0,pi/2,i*.084,'YXZ');
+      tile.updateMatrix();bloom.setMatrixAt(n++,tile.matrix);
+    }
+    for(const i of [-1,1]){
+      tile.position.set(x,1.131,z+.946*i);
+      tile.scale.set(.39,.417,1);tile.rotation.set(0,.13*i,0);
+      tile.updateMatrix();bloom.setMatrixAt(n++,tile.matrix);
+    }
+    bloom.count=n;
+  };
+}
+
 function details(group,b,north){
-  const {box,rod,oval,shadow}=b;
+  const {box,rod,shadow}=b;
+  const planter=blossoms(group,north);
   const rnd=seeded(north?83:93);
   const glow=texture(96,96,c=>{
     const g=c.createRadialGradient(48,48,0,48,48,48);
@@ -385,19 +501,31 @@ function details(group,b,north){
     box(wood,x,.734,z,.336,.38,2.094);
     box(sandal,x,.937,z,.371,.068,2.131);
     box(0x532e25,x,.975,z,.271,.034,2.07);
-    for(let i=0;i<19;i++){
-      const at=z-1+i*.111,y=1.11+rnd()*.291;
-      rod(0x4b8041,x,.973,at,x,y,at,.012);
-      oval(i%2?0x388345:0x628e4f,x,1.056,at,.153,.163,.11,0,i);
-      oval([0xff7549,0xffb533,north?0xff709a:0xfff7cd][i%3],x,y,at,.105,.098,.097,0,i);
-      oval(0xffd758,x-Math.sign(x)*.081,y,at,.039,.041,.046);
+    planter(x,z);
+    for(const s of [-1,1]){
+      box(steel,x,.713,z+s*.74,.367,.388,.061);
+      box(0xcab175,x-Math.sign(x)*.187,.748,z+s*.74,.021,.039,.038);
     }
     shadow(x-Math.sign(x)*.163,.018,z,.29,2.317);
   }
-  // A canopy edge and its individual slats break up the long tiled walkway.
-  for(const [x,z] of [[-3.27,28.98],[-3.31,14.4],[10.62,8.85],[10.62,26.3]]){
-    for(let j=0;j<6;j++)shadow(x,.014,z+.273*j,4.796,.081,.321);
+  // Wind gathers dried leaves against the railing, with a few scattered
+  // further out. Both folded sides of each leaf share one vertex buffer.
+  const leaves=[],tints=[],shade=new T.Color();
+  for(let i=0;i<137;i++){
+    const x=-5.841+rnd()**2*4.43,z=i<54?27+8.58*rnd():-35+70*rnd();
+    if(z< -8&&z> -22)continue;
+    const a=2*pi*rnd(),size=.04+rnd()*.074;
+    shade.setHex([0x984f1d,0xbd782a,0xcba135,0x746129,0x9b9428][i%5]);
+    for(const s of [-1,1])for(const [u,v] of [[-.58,0],[.19,.236*s],[.57,0]]){
+      leaves.push(x+size*(Math.cos(a)*u+Math.sin(a)*v),v?.013:.007,z+size*(Math.sin(a)*u-Math.cos(a)*v));
+      const f=s<0?.72:1;tints.push(shade.r*f,shade.g*f,shade.b*f);
+    }
   }
+  const litter=new T.BufferGeometry();
+  litter.setAttribute('position',new T.Float32BufferAttribute(leaves,3));
+  litter.setAttribute('color',new T.Float32BufferAttribute(tints,3));
+  litter.computeVertexNormals();
+  group.add(new T.Mesh(litter,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
   if(!north){
     // A pair of rental bicycles parked outside Guanshan's viewing platform.
     for(const [x,z,c] of [[14.622,13.2,0xff732b],[15.038,14.3,0x3696b5]]){
@@ -423,7 +551,7 @@ function details(group,b,north){
 }
 
 function hall(b,labels,north){
-  const {box,rod,lamp,tube,sign,label,shadow}=b;
+  const {box,rod,lamp,tube,sign,label}=b;
   const paint=north?0xd28347:0x356577,accent=north?teal:0x335186;
   box(cream,-15.075,2.093,.5,.15,4.196,13.15);
   box(cream,-10.56,4.169,.5,9.244,.183,13.206);
@@ -465,14 +593,24 @@ function hall(b,labels,north){
   box(wood,-13.345,1.05,3,.782,.096,4.998);
   for(let i=0;i<18;i++)box(0xda9753,-12.995,.546,.756+i*.263,.041,.854,.206);
   box(ink,-14.94,1.719,3,.17,1.975,4.874);
+  const tins=['茶','米','蜜','梅'].map((str,i)=>label('produce'+i,(c,w,h)=>{
+    const color=['#295534','#8f3e31','#1a6155','#956127'][i];
+    c.fillStyle='#e6d6af';c.fillRect(0,0,w,h);
+    c.strokeStyle=color;c.lineWidth=4;c.strokeRect(5,5,w-10,h-10);
+    text(c,str,w*.5,h*.44,69,color);
+    text(c,north?'池 上':'關 山',w*.5,h*.827,18,color);
+  },120,120));
   for(let j=0;j<3;j++){
     box(sandal,-14.712,1.193+j*.526,3,.477,.113,4.69);
+    box(0x663115,-14.462,1.157+j*.526,3,.049,.038,4.697);
+    lamp(0xffdf8a,-14.604,1.13+j*.526,3,.065,.021,4.457);
     for(let k=0;k<12;k++){
       const z=.913+.384*k,y=1.40+j*.526;
       const color=[0x669b57,red,teal,amber][(k+j)%4];
       tube(color,-14.632,y,z,.121,.303);
       tube(cream,-14.632,y,z,.126,.125);
       tube(wood,-14.632,y+.17,z,.091,.067);
+      sign(tins[(k+j)%4],-14.502,y,z,.171,.151,pi/2);
     }
   }
   if(north)for(let i=0;i<6;i++)for(let j=0;j<=i%3;j++){
@@ -480,6 +618,10 @@ function hall(b,labels,north){
     box(0xf7bd6a,-13.276,y,z,.399,.124,.342);
     box(cream,-13.276,y+.052,z,.412,.04,.357);
     box(red,-13.274,y+.003,z,.417,.146,.059);
+    box(0xad7339,-13.267,y-.044,z,.42,.011,.34);
+    box(0xb78d64,-13.257,y+.057,z,.417,.004,.33);
+    box(0xefc76a,-13.059,y,z,.01,.112,.011);
+    box(0xa8632e,-13.061,y-.024,z+.109,.007,.024,.081);
   }
   else for(let j=0;j<7;j++){
     const z=1.179+j*.566;
@@ -487,15 +629,34 @@ function hall(b,labels,north){
     tube(sandal,-13.27,1.626,z,.091,.103);
     b.cone(0xffeec5,-13.27,1.737,z,.14,.154,.126,pi);
     box(j%2?accent:red,-13.065,1.352,z,.03,.186,.187);
-    sign(label('rice','米',120,120),-13.043,1.352,z,.171,.171,pi/2);
+    sign(label('rice',(c,w,h)=>{
+      c.fillStyle='#245143';c.fillRect(0,0,w,h);
+      c.strokeStyle='#f8db95';c.lineWidth=4;c.strokeRect(6,6,w-12,h-12);
+      text(c,'米',w*.5,h*.41,62,'#fff2c7');
+      text(c,'關 山',w*.5,h*.79,21,'#f9cc77');
+    },120,120),-13.043,1.352,z,.171,.171,pi/2);
   }
   for(let j=0;j<13;j++)box(j%2?cream:red,-13.793,2.876,.737+j*.376,1.639,.175,.382,0,0,-.201);
   const menu=label('bento',(c,w,h)=>{
-    c.fillStyle='#174d49';c.fillRect(0,0,w,h);
+    const paint=c.createLinearGradient(0,0,0,h);
+    paint.addColorStop(0,'#102e33');paint.addColorStop(.69,'#246357');paint.addColorStop(1,'#143d3a');
+    c.fillStyle=paint;c.fillRect(0,0,w,h);
+    c.strokeStyle='#ddb679';c.lineWidth=3;c.strokeRect(7,7,w-14,h-14);
     text(c,north?'池上便當舖':'關山米舖',w/2,h*.39,h*.59,'#ffdc85',w*.923);
     text(c,north?'RAILWAY   BENTO':'GUANSHAN   RICE',w/2,h*.823,h*.223,'#fff3cd');
   },504,184);
   box(wood,-13.39,3.446,3,.156,1.138,3.373);
+  for(const s of [-1,1]){
+    box(0xffd98e,-13.299,2.901,3+s*.775,.108,.043,1.482);
+    box(wood,-13.22,1.911,3+s*2.342,.11,1.892,.115);
+    rod(steel,-13.47,3.901,3+s*1.253,-13.47,4.099,3+s*1.253,.021);
+    box(0x553628,-13.327,.954,3+s*2.166,.83,.051,.151);
+    for(let j=0;j<3;j++){
+      const z=3+s*(1.73+j*.182);
+      box(0x233842,-13.383,1.208,z,.245,.21,.139);
+      box(0xe3b96b,-13.255,1.208,z,.024,.136,.061);
+    }
+  }
   sign(menu,-13.307,3.446,3,3.116,1.032,pi/2);
   sign(menu,-12.966,.624,3,1.952,.651,pi/2);
   box(wood,-14.918,2.098,-3.403,.141,1.983,3.641);
@@ -503,7 +664,11 @@ function hall(b,labels,north){
   const desk=-.555;
   box(wood,-14.93,1.388,desk,.124,2.774,1.812);
   box(0x354859,-14.853,1.753,desk,.036,1.212,1.547);
-  box(0x879896,-14.816,2.109,desk,.052,.32,1.468);
+  b.glazing(-14.84,1.755,desk,.026,1.196,1.492);
+  box(steel,-14.81,2.153,desk,.051,.031,1.468);
+  tube(steel,-14.803,1.715,desk,.139,.031,0,pi/2);
+  tube(ink,-14.772,1.715,desk,.123,.033,0,pi/2);
+  for(let j=-2;j<=2;j++)box(steel,-14.745,1.715+j*.032,desk,.022,.009,.126);
   for(const s of [-1,1])box(sandal,-14.797,1.756,desk+s*.51,.052,1.216,.052);
   box(sandal,-14.799,2.372,desk,.126,.117,1.793);
   box(brass,-14.812,1.085,desk,.359,.104,1.852);
@@ -530,24 +695,26 @@ function hall(b,labels,north){
     sign(print,x,2.249,-5.702,.735,1.114);
     for(const y of [1.674,2.823])box(wood,x,y,-5.698,.813,.044,.067);
   }
-  shadow(-10.51,.019,.5,8.977,12.972);
+
 }
 
-export function createVillage(scene,station){
+export function createVillage(scene,station,asset=path=>path,wake=()=>{}){
   const north=station==='6070';
   const group=new T.Group();group.name='valley-station-'+station;scene.add(group);
-  const kit=createKit(),b=kit.batch(group);
-  const sky=landscape(scene,kit.batch,station);
-  const train=localTrain(group,kit.batch,north?'關山':'池上');
+  const art=villageMaterials(asset,wake);
+  const kit=createKit(art),b=kit.batch(group,art.station);
+  const sky=landscape(scene,kit.batch,station,art.maps);
+  const train=localTrain(group,kit.batch,north?'關山':'池上',art);
   const labels=stationLabels(b,north);
-  const floor=paving(group,b);
+  const floor=paving(group,b,art);
   const lamps=details(group,b,north);
   railway(group,b);
   passage(b,north?teal:0x32678d);
   shelter(b,labels,north);
   hall(b,labels,north);
-  b.finish();
+  b.finish();art.bake(group);
   return {update(state){
+    art.update(state);
     sky(state);train(state);lamps(state);
     floor.color.setHex(state.weather==='rain'?0xb2c1ce:0xffffff);
     kit.signs.color.setHex(state.light==='night'?0xffdeb8:0xffffff);

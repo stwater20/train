@@ -46,6 +46,37 @@ function assembly(parent, build) {
   return mesh;
 }
 
+// In the over-the-shoulder view the full suspension seat is visible.
+// Local origin at the operator's feet, including the sliding tracks.
+export function operatorSeat(parent){
+  return assembly(parent,({box,cylinder})=>{
+    const cloth=0x264753,seam=0x43656a;
+    for(const s of [-1,1]){
+      box(black,.16*s,.045,0,.056,.05,.59);
+      box(steel,.16*s,.074,0,.022,.012,.51);
+    }
+    cylinder(black,0,.11,0,.228,.066);
+    cylinder(steel,0,.32,0,.086,.37);
+    for(let i=0;i<7;i++)cylinder(rubber,0,.20+i*.036,0,.129,.028);
+    box(black,0,.465,-.09,.445,.088,.49);
+    box(cloth,0,.541,-.09,.487,.103,.5);
+    box(black,0,.765,.193,.431,.48,.085,.09);
+    box(cloth,0,.779,.152,.467,.482,.089,.09);
+    cylinder(cloth,0,1.01,.177,.05,.467,'x');
+    for(const s of [-1,1]){
+      box(seam,.216*s,.778,.235,.013,.44,.014,.09);
+      box(black,.237*s,.661,.01,.038,.35,.04);
+      box(rubber,.239*s,.83,-.092,.06,.047,.305);
+      box(cloth,.239*s,.85,-.092,.065,.029,.301);
+      cylinder(steel,.17*s,.632,.239,.012,.026,'z',10);
+    }
+    box(steel,0,.89,.25,.167,.046,.012);
+    box(shadow,0,.89,.258,.154,.032,.01);
+    for(let i=-2;i<=2;i++)box(0xeac276,i*.022,.89,.265,.014,.016,.006);
+    for(let i=0;i<4;i++)box(rubber,0,.724-i*.026,.24,.21,.013,.012);
+  });
+}
+
 function windshield(group) {
   const frame = new T.Group();
   group.add(frame);

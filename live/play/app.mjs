@@ -1,14 +1,15 @@
-import { createTour } from './tour.mjs?v=2027010111';
+import { preferences } from './preferences.mjs?v=2027010112';
+import { createTour } from './tour.mjs?v=2027010112';
 import { mission } from './mission.mjs?v=2027010105';
-import { boarding,gameName } from './lobby.mjs?v=2027010111';
+import { boarding,gameName } from './lobby.mjs?v=2027010112';
 import { createNetwork } from './network.mjs';
 import { makeMap } from './map.mjs?v=2026123001';
 import { positionAt } from './line.mjs';
 import { emptyCabin, changeCabin, toggles, lifetime, toyPose } from './interactions.mjs';
-import { cabinEffects } from './effects.mjs?v=2026123002';
+import { cabinEffects } from './effects.mjs?v=2027010112';
 import { cabinLayout, spawnAt, spawnStation, carNumber, seatNumber } from './walk.mjs';
-import { createMotion } from './motion.mjs?v=2027010111';
-import { walkControls } from './controls.mjs?v=2027010111';
+import { createMotion } from './motion.mjs?v=2027010112';
+import { walkControls } from './controls.mjs?v=2027010112';
 
 const $ = id => document.getElementById(id);
 const all = sel => [...document.querySelectorAll(sel)];
@@ -84,8 +85,8 @@ async function start(){
   const motion=createMotion(act);
   const system=()=>outside()?'tra':mine?.sys||plan.sys;
   const pocket=matchMedia('(max-width:760px), (max-height:540px), (pointer:coarse) and (max-width:1024px)');
-  const walking=()=>!holding&&$('lobby').hidden&&!$('eye').hidden&&!tour.active&&((seat==='walk'&&motion.self?.mode==='walk')||(station&&seat==='station'&&!tour.resting))&&!$('picker').open&&!$('brief').open&&$('toolbox').hidden&&$('sheetShade').hidden;
-  const controls=walkControls($('stick'),motion,walking,()=>{if(station)syncSeat();else{job.update();eye?.wake();}});
+  const walking=()=>!holding&&$('lobby').hidden&&!$('eye').hidden&&!tour.active&&!tour.observing&&((seat==='walk'&&motion.self?.mode==='walk')||(station&&seat==='station'&&!tour.resting))&&!$('picker').open&&!$('brief').open&&$('toolbox').hidden&&$('sheetShade').hidden;
+  const controls=walkControls($('stick'),motion,walking,()=>{sound.step(motion.self);if(station||mine?.explore)syncSeat();else{job.update();eye?.wake();}});
   let rallyTimer;
   function score(){
     clearTimeout(rallyTimer);
@@ -130,7 +131,8 @@ async function start(){
   $('jump').onclick=()=>gesture('jump');
   $('dance').onclick=()=>gesture('dance');
   $('turn').onclick=()=>controls.rotate(Math.PI);
-  const sound=cabinEffects($('fxSwitch'));
+  const sound=cabinEffects($('fxSwitch'),asset);
+  const prefs=preferences({view:()=>eye,sound,stop:controls.stop});
   const soundButton=$('partySound');
   soundButton.hidden=$('fxSwitch').hidden;
   soundButton.onclick=()=>$('fxSwitch').click();
@@ -156,7 +158,7 @@ async function start(){
     showView(home?'station':'walk');
     lobbyState(!home);
   }
-  const tour=createTour({controls,motion,send:act,notice,view:()=>eye,refresh:syncSeat,
+  const tour=createTour({controls,motion,prefs,sound,send:act,notice,view:()=>eye,refresh:syncSeat,
     party:()=>goHome('party'),home:()=>goHome('home'),
     choose:id=>{selected=id;syncSeat();},
     enter:id=>{
@@ -172,6 +174,7 @@ async function start(){
   $('shareTrip').addEventListener('copied',()=>notice('已複製邀請連結，貼給朋友就能上車！'));
   $('partyMenu').onclick=()=>pocket.matches?sheet(true):$('ticket').click();
   function sheet(open){
+    if(open)eye?.cancelLook();
     controls.stop();tools(false);
     document.body.classList.toggle('sheet',open);
     $('sheetShade').hidden=!open;
@@ -179,19 +182,20 @@ async function start(){
     $('map').inert=open;
     if(open){$('panel').scrollTop=0;$('closeSheet').focus({preventScroll:true});}
   }
+  const onlineCount=t=>Number(!t.away)+t.riders.filter(r=>!r.away).length;
   function dock(){
     const t=mine||plan;
     if(!t)return;
     const available=trains.filter(joinable).length;
     text('dockTrip',title(t));
-    text('dockInfo',mine?(mine.arrived?'已抵達':Math.round(t.speed)+' km/h · 剩 '+km(t.path.length-t.pos))+' · '+(1+t.riders.length)+' 人':
+    text('dockInfo',mine?(mine.arrived?'已抵達':Math.round(t.speed)+' km/h · 剩 '+km(t.path.length-t.pos))+' · '+(t.explore?onlineCount(t):1+t.riders.length)+' 人':
       label(plan)+' · 選站'+(ready?' · '+$('online').textContent:' · 連線中'));
     $('quickPlay').disabled=!mine&&!ready&&!broken;
     text('quickPlay',broken?'重試 3D':mine?(t.arrived?(owner()&&t.shift?'開回程':'下車'):pilot(t)?'行車控制':'同車玩家'):!ready?'選擇班次':available?available+' 班可上車':'發車接單');
     $('routeToggle').title=mine?'列車資訊與下車':'選擇路線與玩家列車';
     if(mine?.explore&&!broken){
       text('quickPlay',t.arrived?'下車逛逛':t.docked?(owner()?'發車':'等車主發車'):pilot(t)?'行車控制':'同車玩家');
-      if(t.docked)text('dockInfo','月台候車 · '+(1+t.riders.length)+' 人同車');
+      if(t.docked)text('dockInfo','月台候車 · '+onlineCount(t)+' 人同車');
     }
     $('sitHere').hidden=!(pocket.matches||mine?.explore)||seat!=='walk'||$('eye').hidden;
     if(t.mode){
@@ -221,11 +225,11 @@ async function start(){
   };
   pocket.addEventListener('change',resizeMode);
   resizeMode();
-  const pilot=t=>(t.pilot||t.driver)===me?.id;
+  const pilot=t=>(!t.explore||motion.self?.mode==='cab')&&(t.pilot||t.driver)===me?.id;
   const toyNames={ball:'丟球',duck:'丟小鴨',box:'丟便當'};
   const actions=all('[data-use]'),throwables=all('[data-toy]');
   function tools(open){
-    if(open)controls.stop();
+    if(open){controls.stop();eye?.cancelLook();}
     $('toolbox').hidden=!open;
     $('toolsButton').setAttribute('aria-expanded',String(open));
   }
@@ -250,8 +254,9 @@ async function start(){
     }[action];
     if(phrase&&by&&by!==me?.name)notice(by+'  '+phrase+(['throw','kick'].includes(action)&&seat==='cab'?'，切到車廂看看！':''));
   }
-  function interact(action,x=0,itemId){
+  function interact(action,x=0,itemId,look){
     tools(false);
+    if(action==='spot'&&(station||mine?.explore))return tour.inspect(itemId,look);
     if(station&&action==='landmark')return tour.hit(itemId);
     if(mine?.mode==='hide'&&action==='shove')return job.action('tag',undefined,itemId);
     if(mine?.mode&&!['shift','shove'].includes(action))return;
@@ -306,8 +311,11 @@ async function start(){
   function syncSeat(){
     job.update();
     const landscape=tour.update({home,station,mine,trains,selected,broken,connected:ready&&!!eye});
+    const p=motion.self;
+    sound.scene(home?'title':station?'station':mine?.explore?'train':'party',mine?.speed||0,
+      station&&(p.y<0||p.x< -6),landscape.weather==='rain',!!station&&landscape.trainDue>performance.now());
     eye?.set({...(mine||parked),...landscape,props:cabin.props,items:cabin.items,clockOffset,hornUntil,self:motion.self,others:motion.others},
-      seat,!$('eye').hidden&&!entry.visible,trains);
+      tour.observing?'watch':seat,!$('eye').hidden&&!entry.visible,trains);
   }
   function textHeader(){
     document.querySelector('header h1').textContent=exploring()?'鐵道漫遊':'列車大亂鬥';
@@ -362,7 +370,7 @@ async function start(){
     const button=$('retryView');
     button.disabled=true;
     try{
-      const {createView}=await import('./first-person.mjs?v=2027010111');
+      const {createView}=await import('./first-person.mjs?v=2027010112');
       if(retry){
         // Keep the socket, trip, and inputs alive even after a GPU reset.
         eye?.dispose();
@@ -371,6 +379,7 @@ async function start(){
         canvas.replaceWith(canvas.cloneNode(false));
       }
       eye=createView($('eye'),net,asset,viewFailed,interact,controls.rotate,notice);
+      prefs.apply();
       broken=false;
       entry.status('');
       lobbyState();
@@ -554,6 +563,7 @@ async function start(){
     if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||$('picker').open||$('brief').open||$('crew').open)return;
     const key=e.key.toLowerCase();
     if(!$('sheetShade').hidden){if(key==='escape')sheet(false);return;}
+    if(tour.observing){if(key==='escape')tour.leaveCab();return;}
     if(station){
       if(e.repeat)return;
       if(key==='m')tour.guide();
@@ -640,7 +650,7 @@ async function start(){
   function instruments(){
     const t=mine,driving=pilot(t);
     const next=t.path.stops.findIndex(s=>s.pos>t.pos+.01);
-    text('role',(driving?'你是司機員':'你是乘客')+(t.arrived?' · 已抵達':' · '+(1+t.riders.length)+' 人同車'));
+    text('role',(driving?'你是司機員':'你是乘客')+(t.arrived?' · 已抵達':' · '+(t.explore?onlineCount(t):1+t.riders.length)+' 人同車'));
     text('leave',t.explore?(t.arrived||t.docked?'回到月台':'離開旅程'):owner()?'結束車次':'下車');
     crew();
     text('speed',Math.round(t.speed));
@@ -660,7 +670,7 @@ async function start(){
       const person=t.people?.find(v=>v.id===p.id);
       return (p.id===me.id?'你':p.name)+(p.away?' · 重新連線中':person?' · '+carNumber(person.z)+' 車':'');
     });
-    text('company','司機 '+(driving?'你':crowd.find(p=>p.id===engineer)?.name)+(teammates.length?'　同車 '+teammates.join('、'):'　等待其他玩家上車'));
+    text('company',t.explore?'旅客與司機都可能是真人，點人觀察。':'司機 '+(driving?'你':crowd.find(p=>p.id===engineer)?.name)+(teammates.length?'　同車 '+teammates.join('、'):'　等待其他玩家上車'));
     text('service',label(t)+' · '+(t.arrived?'已抵達':!t.speed&&!t.level?'停車中':'行駛中'));
     $('shareTrip').hidden=!!t.closed||t.arrived||!!preview;
     $('pace').hidden=!!t.mode||!!t.docked;
@@ -721,7 +731,7 @@ async function start(){
         if(!station&&priorStation)$('notice').hidden=true;
         if(station){
           if(old?.arrived)notice('歡迎來到'+st('tra',station.id)+'，紀念車票已收入手帳');
-          else if(!old)notice('拖曳轉頭，搖桿散步。點左上角選地點帶路');
+          else if(!old)notice('左手移動、右手轉頭，雙點回正。點旅客找真人！');
         }else if(!priorStation&&!old?.explore&&(ready||farewell))notice(farewell||(wantLeave?'已離開列車':'車主已離開，這班車已結束'));
         wantLeave=false;farewell='';
       }
@@ -759,11 +769,13 @@ async function start(){
       else if(holding)farewell='原本的座位已經讓出，請重新上車';
       holding=0;relink();
       motion.resync();
+      tour.resume(msg.spotScore);
       me=msg;tour.journal.sync(me);ready=true;seatKey=msg.key||'';
       try{sessionStorage.setItem('rail-play-seat',seatKey);}catch{}
       text('who',me.name);$('offline').hidden=true;$('drive').disabled=$('ride').disabled=false;
       $('connection').classList.add('ready');$('connection').disabled=true;
     }else if(msg.type==='state')updateWorld(msg);
+    else if(msg.type==='spotted'||msg.type==='seen')tour.result(msg);
     else if(msg.type==='kicked')farewell='車主請你下車了，換一班車吧';
     else if(msg.type==='shift'&&mine&&msg.id===mine.id){
       const now=performance.now();

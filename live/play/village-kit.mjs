@@ -23,13 +23,20 @@ export function text(c,words,x,y,size,color='#fff',max=1000){
   c.fillText(words,x,y,max);
 }
 
-export function createKit(){
+export function createKit(art){
   const unlit=new T.MeshBasicMaterial({toneMapped:false});
-  const painted=new T.MeshLambertMaterial();
-  const boxGeo=new T.BoxGeometry(),tubeGeo=new T.CylinderGeometry(1,1,1,10);
+  const paint=new T.MeshLambertMaterial();
+  const boxGeo=new T.BoxGeometry(),tubeGeo=new T.CylinderGeometry(1,1,1,6);
   const rockGeo=new T.IcosahedronGeometry(1,0),coneGeo=new T.CylinderGeometry(.12,1,1,8);
-  const discGeo=new T.CylinderGeometry(1,1,1,24);
-  const shadeMat=new T.MeshBasicMaterial({color:0x23223c,transparent:true,depthWrite:false,opacity:.26});
+  const discGeo=new T.CylinderGeometry(1,1,1,20),potGeo=new T.CylinderGeometry(1,1,1,10);
+  const feather=texture(128,128,c=>{
+    for(let i=0;i<18;i++){
+      const p=2+i*2;
+      c.fillStyle='rgba(255,255,255,.085)';
+      c.beginPath();c.roundRect(p,p,128-p*2,128-p*2,9);c.fill();
+    }
+  });
+  const shadeMat=new T.MeshBasicMaterial({map:feather,color:0x151727,transparent:true,depthWrite:false,opacity:.5});
   const shadowGeo=new T.PlaneGeometry(1,1);
   const atlas=texture(2048,2048,()=>{}),ctx=atlas.image.getContext('2d');
   const signs=new T.MeshBasicMaterial({map:atlas,alphaTest:.35,toneMapped:false});
@@ -52,7 +59,7 @@ export function createKit(){
   }
   const m=new T.Matrix4(),p=new T.Vector3(),size=new T.Vector3(),q=new T.Quaternion(),
     e=new T.Euler(),angle=new T.Vector3(),up=new T.Vector3(0,1,0);
-  function batch(parent){
+  function batch(parent,painted=paint){
     const instances=new Map(),points=[],uv=[];
     function part(geometry,mat,color,x,y,z,w,h,d,rx=0,ry=0,rz=0,orient){
       if(!instances.has(geometry))instances.set(geometry,new Map());
@@ -63,11 +70,12 @@ export function createKit(){
       byMat.get(mat).push([m.clone(),color]);
     }
     const box=(color,...v)=>part(boxGeo,painted,color,...v);
+    const glazing=(...v)=>part(boxGeo,art.glass,0xffffff,...v);
     const lamp=(color,...v)=>part(boxGeo,unlit,color,...v);
     const oval=(color,...v)=>part(rockGeo,painted,color,...v);
     const cone=(color,...v)=>part(coneGeo,painted,color,...v);
-    const tube=(color,x,y,z,r,h,rx,rz,lit=false)=>part(discGeo,lit?unlit:painted,color,x,y,z,r,h,r,rx,0,rz);
-    const shadow=(x,y,z,w,d,yaw=0)=>part(shadowGeo,shadeMat,0xffffff,x,y,z,w,d,1,-pi/2,yaw);
+    const tube=(color,x,y,z,r,h,rx,rz,lit=false)=>part(painted===paint?potGeo:discGeo,lit?unlit:painted,color,x,y,z,r,h,r,rx,0,rz);
+    const shadow=(x,y,z,w,d,yaw=0)=>part(shadowGeo,shadeMat,0xffffff,x,y,z,w*1.65,d*1.65,1,-pi/2,yaw);
     function rod(color,x1,y1,z1,x2,y2,z2,r=.035,lit=false){
       angle.set(x2-x1,y2-y1,z2-z1);
       const length=angle.length();
@@ -97,7 +105,7 @@ export function createKit(){
         parent.add(new T.Mesh(g,signs));
       }
     }
-    return {box,lamp,tube,rod,oval,cone,shadow,label,sign,finish};
+    return {box,glazing,lamp,tube,rod,oval,cone,shadow,label,sign,finish};
   }
   return {batch,signs};
 }

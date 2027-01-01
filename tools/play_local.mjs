@@ -32,7 +32,7 @@ for (const file of ['live/play', 'live/net.json', 'live/relief.webp', 'icons', '
     filter(src) {
       const st = lstatSync(src);
       return !basename(src).startsWith('.') && (st.isDirectory() ||
-        st.isFile() && /\.(?:html|css|m?js|json|svg|webp|png|ico)$/.test(src));
+        st.isFile() && /\.(?:html|css|m?js|json|svg|webp|png|ico|mp3)$/.test(src));
     }
   });
 }

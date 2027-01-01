@@ -30,7 +30,10 @@ export function walkControls(pad,motion,active,redraw){
       walking=move;
       if(turn)motion.rotate(Math.sign(turn)*Math.min(dt*3.1,Math.abs(turn)));
       if(dist<=.18){
-        if(Math.abs(turn)<.06){route.shift();blocked=0;}
+        if(Math.abs(turn)<.06){
+          if(point.pause>0)point.pause-=dt;
+          else {route.shift();blocked=0;}
+        }
       }else if(move){
         // Stay on the centre line even while the camera finishes its turn.
         const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
@@ -38,7 +41,8 @@ export function walkControls(pad,motion,active,redraw){
         // segment. Match the same strict limits as keyboard and touch input.
         input.forward=Math.max(-1,Math.min(1,(-dx*sin-dz*cos)/dist));
         input.right=Math.max(-1,Math.min(1,(dx*cos-dz*sin)/dist));
-        input.run=true;
+        input.run=!point.stroll;
+        if(point.stroll){input.forward*=.74;input.right*=.74;}
         const d=Math.round(dist*20);
         blocked=point.last===d?blocked+dt:0;
         point.last=d;
@@ -57,9 +61,9 @@ export function walkControls(pad,motion,active,redraw){
     return false;
   }
   function rotate(dx){
-    if(!active()||!dx)return;
+    if(!active()||!dx&&!route.length)return;
     route=[];lookUntil=performance.now()+100;
-    motion.rotate(dx);
+    if(dx)motion.rotate(dx);
     next();
   }
   const thumb=pad.querySelector('i');

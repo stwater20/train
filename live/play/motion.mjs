@@ -68,7 +68,7 @@ export function createMotion(send){
       const other=remotes.get(p.id);
       if((other?.seq||0)>(p.seq||0))return false;
       const remote=other||{};
-      Object.assign(remote,p);
+      Object.assign(remote,p,{away:!!p.away});
       equipment(remote,p,now,serverTime);
       if(!other)remotes.set(p.id,remote);
       return false;

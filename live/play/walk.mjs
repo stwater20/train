@@ -29,7 +29,7 @@ export function spawnStation(index = 0, arriving = false) {
   // Stand side by side on arrival so the next passenger's head never
   // fills the view of the station sign when friends leave together.
   if(arriving)return {x:[-2.3,-3.15,-1.45,-.6][row%4],y:0,
-    z:[1,-1,3,5][index%4]+8*Math.floor(row/4),yaw:Math.PI/2};
+    z:index<16?[1,-1,3,5][index%4]:6+(index%4)+4*Math.floor((index-16)/16),yaw:Math.PI/2};
   return {x:[-3.2,-2.35,-1.5,-.65][index%4],y:0,z:35.05-row,yaw:-.23};
 }
 

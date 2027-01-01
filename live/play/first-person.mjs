@@ -1,13 +1,14 @@
 import * as T from 'three';
-import { createVillage } from './village.mjs?v=2027010111';
-import { createCockpit } from './cockpit.mjs?v=2026123101';
+import {createAvatar} from './avatars.mjs?v=2027010112';
+import { createVillage } from './village.mjs?v=2027010112';
+import { createCockpit, operatorSeat } from './cockpit.mjs?v=2027010112';
 import { createCarriage } from './carriage.mjs?v=2027010111';
 import { createCorridor, disposeTree } from './corridor.mjs?v=2027010111';
 import { createPassingTrain } from './passing.mjs';
 import { positionAt } from './line.mjs';
 import { createToys } from './toys.mjs';
 import { lifetime } from './interactions.mjs';
-import { peopleInCoach } from './travellers.mjs?v=2027010111';
+import { peopleInCoach } from './travellers.mjs?v=2027010112';
 import { createShiftProps, createCustomers } from './shift-props.mjs?v=2027010105';
 import { coachPitch, carNumber } from './walk.mjs';
 
@@ -40,8 +41,8 @@ function rainVolume(parent,coach=false){
   };
 }
 
-function stationView(scene,id){
-  const village=createVillage(scene,id);
+function stationView(scene,id,asset,wake){
+  const village=createVillage(scene,id,asset,wake);
   const camera=new T.PerspectiveCamera(76,1,.04,720);
   const walkers=peopleInCoach(scene,'tra');
   const rain=rainVolume(scene);
@@ -56,8 +57,10 @@ function stationView(scene,id){
     box:new T.Box3().setFromCenterAndSize(new T.Vector3(x,y,z),new T.Vector3(a,b,c))}));
   let paused=false,docked=false;
   function pick(x,y){
-    if(paused)return;
     ray.setFromCamera({x,y},camera);
+    ray.far=14;
+    const guest=walkers.pick(ray);
+    if(paused)return guest?.object.userData;
     let distance=22,picked;
     for(const item of destinations){
       if(item.itemId==='train'&&!docked)continue;
@@ -65,7 +68,7 @@ function stationView(scene,id){
       const d=hit.distanceTo(camera.position);
       if(d<distance){distance=d;picked=item;}
     }
-    return picked;
+    return guest&&guest.distance<distance?guest.object.userData:picked;
   }
   let last=0,active=false;
   function place(t,d,mode,w,h,look,tilt,trains,now){
@@ -147,14 +150,32 @@ export function buildView(scene,net,trip,asset,refresh){
   scene.add(interior);
   const toys=createToys();
   interior.add(toys.group);
-  let props;
+  let props,conductor,watching=false,lastNotch,reachAt=-Infinity;
   let coach=null,view='',aspect=0,last=0,animating=false;
   function place(t,d,mode,w,h,look=0,tilt=0,trains=[],now=0){
     const dt=clamp(.001,.06,(now-last)/1000);
     last=now;
     line.update(d);
     traffic(t,d,trains,now);
-    const driving=mode==='cab';
+    watching=mode==='watch';
+    const driving=mode==='cab'||watching;
+    if(watching){
+      if(!conductor){
+        conductor=createAvatar({id:'operator',name:'司機',driver:true,incognito:true});
+        conductor.group.position.set(0,-1.45,-.32);
+        conductor.seat=operatorSeat(interior);
+        conductor.seat.position.copy(conductor.group.position);
+        interior.add(conductor.group);
+        lastNotch=t.level;
+      }
+      // The uniform stays the same when someone takes the controls. Only
+      // the work at the desk (power changes and horn) gives them away.
+      if(lastNotch!==t.level){lastNotch=t.level;reachAt=now;}
+      const age=now-reachAt;
+      conductor.update({seated:true,action:age<560?'take':null,actionAge:age},dt,now);
+      conductor.group.rotation.y=.11*Math.sin(now*.0013)+(t.hornUntil>now?-.34:0);
+    }
+    if(conductor)conductor.seat.visible=conductor.group.visible=watching;
     if(!driving&&!coach){
       coach=createCarriage(t.sys,t.explore);
       interior.add(coach.group);
@@ -163,7 +184,7 @@ export function buildView(scene,net,trip,asset,refresh){
     cab.group.visible=driving;
     // Follow the rail tangent under the passenger. Pivot around the eye so
     // the floor, avatars and tray stay together as the train rounds a bend.
-    const pose=driving?{x:0,y:0,z:0,yaw:0,pitch:-.055,fov:62}
+    const pose=watching?{x:.46,y:.16,z:.77,yaw:.29,pitch:-.27,fov:76}:driving?{x:0,y:0,z:0,yaw:0,pitch:-.055,fov:62}
       :(mode==='walk'||mode==='sit')&&t.self?travellers.pose(t.self,now):coach.pose(mode);
     const pivot=t.self&&!driving?pose.z:0;
     const {x,z,yaw}=line.pose(driving?d:d-16-coachPitch-pivot,driving?-.38:0);
@@ -210,7 +231,7 @@ export function buildView(scene,net,trip,asset,refresh){
         animating=true;
       }
     }else warnedAt=0;
-    if(t.explore&&t.weather==='rain')animating=true;
+    if(watching&&now-reachAt<600||t.explore&&t.weather==='rain')animating=true;
     if(travellers.update(t,!driving,dt,now))animating=true;
     if(!driving&&(now<t.self?.walkUntil||now<t.self?.until))animating=true;
     if(!driving){
@@ -220,7 +241,7 @@ export function buildView(scene,net,trip,asset,refresh){
     camera.position.set(pose.x,pose.y,pose.z);
     camera.rotation.set(pose.pitch+tilt,pose.yaw+look,pose.roll||0,'YXZ');
     if(!driving)coach.clip(camera);
-    if(customers(t,camera,now,!driving))animating=true;
+    if(!t.explore&&customers(t,camera,now,!driving))animating=true;
     if(t.shift&&!driving){
       if(!props){props=createShiftProps();interior.add(props.group);}
       props.group.visible=true;
@@ -235,7 +256,17 @@ export function buildView(scene,net,trip,asset,refresh){
       if(obj.isMesh&&obj.userData.action)candidates.push(obj);
     });
     ray.setFromCamera({x,y},camera);
+    if(watching){
+      ray.far=4;
+      return ray.intersectObject(conductor.mesh,false).length?{action:'spot',itemId:'cab',title:'觀察司機'}:undefined;
+    }
     ray.far=view==='walk'||view==='sit'?4.5:Infinity;
+    if(trip.explore&&view!=='cab'){
+      ray.far=13.6;
+      const guest=travellers.pick(ray);
+      if(guest)return guest.object.userData;
+      ray.far=4.5;
+    }
     const hit=ray.intersectObjects(candidates,false)[0];
     if(['kick','shift','shove'].includes(hit?.object.userData.action)||view!=='walk')return hit?.object.userData;
     const chair=travellers.chairAt(ray.ray);
@@ -245,13 +276,129 @@ export function buildView(scene,net,trip,asset,refresh){
   return {place,pick,get animating(){return animating;},dispose(){props?.dispose();line.dispose();disposeTree(scene);}};
 }
 
+// Only pointers which start on the canvas belong to the camera. In
+// particular, the joystick can keep its own capture on the other thumb.
+export function bindLook(canvas,{mode,pan,tap,hover,level,reset}){
+  const fingers=new Map(),events=new AbortController();
+  const listen=(target,name,fn,capture=false)=>target.addEventListener(name,fn,{capture,signal:events.signal});
+  const doubleDelay=250,slop=7;
+  let owner,pending,lastTouch=-Infinity,sensitivity=1,invertX=false,invertY=false;
+  function configureLook(settings={}){
+    if(Number.isFinite(settings.sensitivity))sensitivity=clamp(.25,3,settings.sensitivity);
+    if(typeof settings.invertX==='boolean')invertX=settings.invertX;
+    if(typeof settings.invertY==='boolean')invertY=settings.invertY;
+  }
+  function forgetTap(){
+    if(pending)clearTimeout(pending.timer);
+    pending=null;
+  }
+  function cancelLook(){
+    forgetTap();
+    owner=null;
+    const ids=[...fingers.keys()];
+    fingers.clear();
+    for(const id of ids)if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+  }
+  function down(e){
+    if(e.button!==0||fingers.has(e.pointerId))return;
+    const direct=e.pointerType==='touch'||e.pointerType==='pen';
+    if(owner&&(!owner.direct||!direct))return;
+    const x=e.clientX,y=e.clientY;
+    const twice=direct&&pending&&e.timeStamp-pending.time<=doubleDelay&&Math.hypot(x-pending.x,y-pending.y)<=30;
+    forgetTap();
+    const finger={x,y,direct,twice,start:e.timeStamp,noTap:!!owner,moved:false};
+    if(owner)owner.noTap=true;
+    else owner=finger;
+    fingers.set(e.pointerId,finger);
+    canvas.setPointerCapture(e.pointerId);
+    if(direct){
+      lastTouch=performance.now();
+      e.preventDefault();
+    }
+  }
+  function drag(e,finger){
+    const x=e.clientX,y=e.clientY;
+    let dx=x-finger.x,dy=y-finger.y;
+    if(finger!==owner){
+      // Rebase a waiting finger continuously. If it takes over, the first
+      // delta starts here, never at the old owner's last screen position.
+      finger.x=x;finger.y=y;
+      return;
+    }
+    if(!finger.moved){
+      const length=Math.hypot(dx,dy);
+      if(finger.direct&&length>5)finger.noTap=true;
+      if(length<(finger.direct?slop:6))return;
+      finger.moved=true;
+      if(finger.direct){
+        dx*=1-slop/length;
+        dy*=1-slop/length;
+      }
+    }
+    finger.x=x;finger.y=y;
+    if(!dx&&!dy)return;
+    const view=mode();
+    if(finger.direct){
+      // Radians per CSS pixel, independent of orientation and render scale.
+      // In this world positive yaw is left, positive pitch is up.
+      const gain=.0044*sensitivity*(view==='zoom'?.5:view==='cab'?.6:1);
+      pan(dx*gain*(invertX?1:-1),dy*gain*(invertY?1:-1));
+    }else{
+      const walk=['walk','sit','station','zoom'].includes(view);
+      pan(dx*(walk?4.4:1.9)/canvas.clientWidth,dy*(walk?2.35:1.4)/canvas.clientHeight);
+    }
+  }
+  function move(e){
+    const finger=fingers.get(e.pointerId);
+    if(finger)drag(e,finger);
+    else if(!owner&&e.pointerType==='mouse')hover(e);
+  }
+  function end(e){
+    const finger=fingers.get(e.pointerId);
+    if(!finger)return;
+    const released=e.type==='pointerup';
+    // Fast swipes can arrive with just a down and an up.
+    if(released&&finger.direct)drag(e,finger);
+    fingers.delete(e.pointerId);
+    if(owner!==finger)return;
+    owner=fingers.values().next().value;
+    if(!released||finger.noTap||finger.moved)return;
+    if(!finger.direct){tap(e)?.();return;}
+    if(e.timeStamp-finger.start>350)return;
+    if(finger.twice){level();return;}
+    // Resolve the exact hit now, but let a second tap cancel boarding,
+    // sitting or using an object. Ignore the action if a panel covered it.
+    const action=tap(e),x=e.clientX,y=e.clientY;
+    const timer=setTimeout(()=>{
+      pending=null;
+      if(action&&document.elementFromPoint(x,y)===canvas)action();
+    },doubleDelay);
+    pending={x,y,time:e.timeStamp,timer};
+  }
+  listen(canvas,'pointerdown',down);
+  listen(canvas,'pointermove',move);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,type,end);
+  listen(canvas,'dblclick',e=>{
+    if(performance.now()-lastTouch>500&&!tap(e))reset();
+  });
+  listen(window,'pointerdown',e=>{
+    if(e.target===canvas)return;
+    forgetTap();
+    if(owner)owner.noTap=true;
+  },true);
+  listen(window,'blur',cancelLook);
+  listen(document,'visibilitychange',cancelLook);
+  return {configureLook,cancelLook,get active(){return !!owner;},
+    dispose(){cancelLook();events.abort();}};
+}
+
 // One renderer per tab, reused on route changes. No simulation runs here.
 export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
   const touch=matchMedia('(pointer:coarse)').matches;
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:touch?'default':'high-performance'});
   renderer.outputColorSpace=T.SRGBColorSpace;
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let lastCamera,scene,model,routeKey,t,others=[],mode='cab',visible=false,look=0,tilt=0,drag,frame,broken=false,previous=0;
+  let lastCamera,scene,model,routeKey,t,others=[],mode='cab',visible=false,look=0,tilt=0,frame,broken=false,previous=0;
   let idle, lost=false,timeout,scale=touch?1.4:1.6,slow=0;
   function wake(){
     if(!frame&&visible&&!lost&&!broken&&!document.hidden)frame=requestAnimationFrame(paint);
@@ -271,7 +418,7 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
         model?.dispose();
         scene=new T.Scene();
         lastCamera=null;
-        model=t.village?stationView(scene,t.village):buildView(scene,net,t,asset,wake);
+        model=t.village?stationView(scene,t.village,asset,wake):buildView(scene,net,t,asset,wake);
         routeKey=key;
       }
       const dpr=Math.min(scale,window.devicePixelRatio||1,Math.sqrt((touch?1050000:2200000)/(w*h)));
@@ -280,22 +427,23 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
       const s=t.village?0:positionAt(t,now);
       const moving=(now<t.received+505&&t.start!==t.pos)||
         others.some(v=>v.start!==v.pos&&now<v.received+505);
-      if(!(moving||model.animating)||now-previous>=(reduce?40:15)||drag){
+      if(!(moving||model.animating)||now-previous>=(reduce?40:15)||input.active){
         const cam=model.place(t,s,mode,w,h,look,tilt,others,now);
         lastCamera=cam;
         renderer.render(scene,cam);
-        if(touch&&moving&&now-previous>45&&now-previous<300){
+        if(touch&&(moving||t.village||t.explore)&&now-previous>45&&now-previous<300){
           if(++slow>22){scale=Math.max(1,scale-.2);slow=0;}
         }else slow=Math.max(0,slow-1);
         previous=now;
       }
       clearTimeout(idle);
       if(moving||model.animating)wake();
-      else if(t.village&&!reduce)idle=setTimeout(wake,110);
+      else if(t.village||t.explore)idle=setTimeout(wake,reduce?190:95);
     }catch(err){fail(err);}
   }
-  function reset(){look=tilt=0;wake();}
+  function reset(){input.cancelLook();look=tilt=0;wake();}
   function pan(dx,dy){
+    if(!visible||!t||lost||broken)return;
     if(mode==='walk'||mode==='station'&&!t.rest&&!t.zoom)onRotate(dx);
     else {
       const range=t.zoom?.48:mode==='cab'?.42:mode==='sit'||t.rest?2.35:1.27;
@@ -311,37 +459,29 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
   }
   const tips={light:'車內照明',horn:'按喇叭',wiper:'雨刷',power:'加速',brake:'煞停',disco:'派對燈',
     shadeL:'拉動左窗簾',shadeR:'拉動右窗簾',tray:'收放餐桌',kick:'踢回去！'};
-  canvas.addEventListener('pointerdown',e=>{
-    if(drag||e.button!==0)return;
-    drag={x:e.clientX,y:e.clientY,moved:false};
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener('pointermove',e=>{
-    if(!drag){
-      if(e.pointerType==='mouse'){
-        const hit=target(e).hit;
-        canvas.style.cursor=hit?.action?'pointer':'grab';
-        canvas.title=hit?.title||tips[hit?.action]||'';
-      }
-      return;
+  const input=bindLook(canvas,{
+    mode:()=>t?.zoom?'zoom':mode,pan,reset,
+    level(){tilt=0;wake();},
+    hover(e){
+      const hit=target(e).hit;
+      canvas.style.cursor=hit?.action?'pointer':'grab';
+      canvas.title=hit?.title||tips[hit?.action]||'';
+    },
+    tap(e){
+      if(!visible||lost||broken)return;
+      const {x,y,hit}=target(e);
+      if(hit)return ()=>onTouch(hit.action,x,hit.itemId,hit.look);
+      if(mode==='aisle'&&y<.55&&e.type!=='dblclick')return ()=>onTouch('throw',x);
     }
-    if(!canvas.hasPointerCapture(e.pointerId))return;
-    if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
-    drag.moved=true;
-    const walk=mode==='walk'||mode==='sit'||mode==='station';
-    pan((e.clientX-drag.x)*(walk?4.4:1.9)/canvas.clientWidth,(e.clientY-drag.y)*(walk?2.35:1.4)/canvas.clientHeight);
-    drag.x=e.clientX;drag.y=e.clientY;
   });
-  canvas.addEventListener('pointerup',e=>{
-    if(!drag||drag.moved||!canvas.hasPointerCapture(e.pointerId))return;
-    const {x,y,hit}=target(e);
-    if(hit)onTouch(hit.action,x,hit.itemId);
-    else if(mode==='aisle'&&y<.55)onTouch('throw',x);
-  });
-  canvas.addEventListener('lostpointercapture',()=>drag=null);
-  canvas.addEventListener('dblclick',e=>{if(!target(e).hit)reset();});
   canvas.addEventListener('webglcontextlost',event=>{
-    event.preventDefault();lost=true;drag=null;
+    event.preventDefault();
+    if(broken)return;
+    lost=true;input.cancelLook();
+    // Dispose against the original renderer state. After a restore Three
+    // cannot delete buffers that belonged to the lost context.
+    model?.dispose();
+    model=scene=lastCamera=routeKey=null;
     scale=1;notice('正在恢復 3D 畫面…');
     clearTimeout(timeout);
     timeout=setTimeout(()=>fail(new Error('WebGL restore timeout')),10000);
@@ -356,6 +496,7 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
   return {
     dispose(){
       broken=true;
+      input.dispose();
       clearTimeout(timeout);
       clearTimeout(idle);cancelAnimationFrame(frame);
       resize.disconnect();
@@ -364,7 +505,9 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
       renderer.dispose();
     },
     set(train,seat,open,trains=[]){
-      if(train?.id!==t?.id||seat!==mode)reset();
+      if(train?.id!==t?.id||seat!==mode||train?.village!==t?.village||
+        train?.rest!==t?.rest||train?.zoom!==t?.zoom)reset();
+      else if(!open&&visible)input.cancelLook();
       t=train;mode=seat;visible=open;
       // Leave the GPU asleep at the platform when distant trains move.
       others=t.village?[]:trains.filter(v=>{
@@ -380,6 +523,7 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
       renderer.render(scene,lastCamera);
       return canvas.toDataURL('image/jpeg',.91);
     },
+    configureLook:input.configureLook,cancelLook:input.cancelLook,
     pan,reset,wake,get pitch(){return tilt;}
   };
 }

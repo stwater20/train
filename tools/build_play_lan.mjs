@@ -195,6 +195,7 @@ function add(path, mime, body = read(path)) {
 add('/live/play/index.html', 'text/html; charset=utf-8', html);
 add('/live/play/style.css', 'text/css; charset=utf-8');
 add('/live/play/party-hud.css', 'text/css; charset=utf-8');
+for(const track of ['valley','wheels','platform'])add('/live/play/audio/'+track+'.mp3','audio/mpeg');
 add('/live/play/travel.css', 'text/css; charset=utf-8');
 add('/live/play/journal.css', 'text/css; charset=utf-8');
 add('/live/play/lobby.css', 'text/css; charset=utf-8');
@@ -205,7 +206,7 @@ add('/live/net.json', 'application/json; charset=utf-8');
 add('/icons/icon.svg', 'image/svg+xml');
 add('/licenses.txt', 'text/plain; charset=utf-8', licenses);
 for (const path of ['/art/hualien.webp','/art/thsr.webp','/art/tamsui.webp','/live/relief.webp',
-  ...['sky','rice','trees','hedge','verge'].map(name => '/art/hualien/' + name + '.webp')]) {
+  ...['sky','rice','trees','hedge','verge','forest'].map(name => '/art/hualien/' + name + '.webp')]) {
   add(path, 'image/webp');
 }
 const data = gzipSync(JSON.stringify(entries)).toString('base64');
