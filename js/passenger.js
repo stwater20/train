@@ -29,9 +29,9 @@ async function loadCoaches(){
     return;
   }
   await Promise.all([lighting,
-    THSR&&!coachBuilders.amenities&&import('./thsr-seat.js?v=2027010102')
+    THSR&&!coachBuilders.amenities&&import('./thsr-seat.js?v=2027010106')
       .then(m=>coachBuilders.amenities??=m.mountAmenities()),
-    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010102').then(m=>coachBuilders.standard=m.buildStandardCoach),
+    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010106').then(m=>coachBuilders.standard=m.buildStandardCoach),
     !THSR&&import('./commuter.js?v=2026123173').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }

@@ -1,3 +1,4 @@
+import {paintDrink} from './thsr-drinks.js?v=2027010106';
 /* Standard class, looking south from Nangang. The windows and seats use the
    same row pitch. Contours and materials are inferred from the linked photos. */
 export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,steel,TRAIN,THSR,thsrStops}){
@@ -52,6 +53,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
       outline(.039,glassW+.019,glassH+.016,.106,0xfdf9ef);
       outline(.043,glassW+.011,glassH+.009,.104,0x736e64);
       outline(.051,glassW,glassH,.103,0x303736);
+      outline(.052,glassW-.014,glassH-.014,.095,0x414444);
     }else{
       outline(.02,width+.002,1.36,.001,wall,true);
       outline(-.019,width-.038,1.33,.085,wall);
@@ -81,6 +83,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     const mesh=new T.InstancedMesh(geo,material,points.length);
     positionAll(mesh,points);group.add(mesh);return mesh;
   }
+  const targetRow=rows/2+4;
   const countSide=side=>side>0&&THSR?3:2;
   for(const side of [-1,1]){
     const s=side*span;
@@ -112,14 +115,16 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
       const top=sill+glassH;
       if(hsr){
         const shade=st?0xdce0e1:0xe9e4d8;
-        pad(shade,s,top-.004,z,.041,.039,glassW-.063);
-        pad(0x8d8881,s-side*.022,top-.005,z,.012,.017,.107);
-        pad(0xf7f3eb,s-side*.033,top-.002,z,.026,.013,.125);
+        if(i!==targetRow){
+          box(shade,s,top-.004,z,.041,.039,glassW-.063);
+          box(0x8d8881,s-side*.022,top-.005,z,.012,.017,.107);
+          pad(0xf7f3eb,s-side*.033,top-.002,z,.026,.013,.125);
+        }
         pad(shade,s-side*.047,sill-.02,z,st?.058:.078,.022,glassW-.086);
         for(const d of [-1,1]){
-          pad(trim,s-side*.039,sill-.052,z+d*glassW*.32,.009,.014,.014);
+          box(trim,s-side*.039,sill-.052,z+d*glassW*.32,.009,.014,.014);
           const hook=z+d*(pitch/2-.105);
-          pad(0x978e81,s-side*.035,1.689,hook,.009,.084,.026);
+          box(0x978e81,s-side*.035,1.689,hook,.009,.084,.026);
           pad(shade,s-side*.04,1.69,hook,.012,.077,.021);
         }
         const count=countSide(side);
@@ -259,16 +264,16 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     tra?['#89888a','#858689','#919294']:express?['#684178','#775285','#6f507f']:['#443676','#453f91','#4a417f'];
   if(hsr&&!st){
     // Short bands are woven in columns of varying heights on the 700T.
-    for(let x=0;x<256;x+=39){
+    for(let x=0;x<256;x+=27){
       for(let y=0;y<512;){
         const seed=Math.floor((1+Math.sin(81*x+43*y))*684);
-        const h=4+seed%8;
+        const h=3+seed%7;
         ctx.fillStyle=palette[y%3===0?seed%2:seed%palette.length];
-        ctx.fillRect(x,y,39,h);y+=h;
+        ctx.fillRect(x,y,27,h);y+=h;
       }
     }
   }else for(let j=0;j<64;j++){
-    const w=hsr?14:st?16:THSR?[51,64,40,84][j%4]:8;
+    const w=hsr?12:st?16:THSR?[51,64,40,84][j%4]:8;
     for(let k=-1;k<=256/w;k++){
       const swatch=hsr?Math.floor((Math.cos(37*k+14*j)+1)*143.8):j*5+k*7+Math.floor(j/4)*3+100;
       ctx.fillStyle=palette[swatch%palette.length];
@@ -276,15 +281,15 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     }
   }
   if(hsr&&st){
-    for(let y=16;y<512;y+=97){
+    for(let y=16;y<512;y+=88){
       for(let i=0;i<6;i++){
         const x=i*50-17+29*Math.cos(y*.2), h=22+11*((i+Math.floor(y/97))%2);
         ctx.fillStyle=i%3?'#2e557f90':'#38597b6e';
         ctx.beginPath();ctx.moveTo(x-19,y+35);ctx.lineTo(x,y+35-h);ctx.lineTo(x+19,y+35);ctx.fill();
       }
     }
-    for(const y of [107,204,302,400]){
-      ctx.fillStyle='#2c3e5190';ctx.fillRect(0,y,256,2);
+    for(const y of [115,203,291,379]){
+      ctx.fillStyle='#2c3e5147';ctx.fillRect(0,y,256,2);
       ctx.fillStyle='#e5f7ffac';ctx.fillRect(0,y+2,256,1);
     }
   }else if(st)for(let y=0;y<512;y+=114)for(let i=0;i<6;i++){
@@ -310,28 +315,49 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
   for(let i=0;i<256;i+=3){ctx.fillStyle='#fcffff19';ctx.fillRect(i,0,1,512);}
   for(let i=0;i<512;i+=2){ctx.fillStyle='#20355021';ctx.fillRect(0,i,256,1);}
   if(hsr){
-    for(let i=1;i<=8000;i++){
-      ctx.fillStyle=i%2?'#f4f7f639':'#15202b4a';
-      ctx.fillRect(i*127%256,(i*211+Math.floor(i/256)*79)%512,1,2);
+    // The fabric changes direction at a welt. The back has a subtle
+    // inset field below the shoulder line and darker reinforcement tape.
+    let seed=9173;
+    const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+    const pixels=ctx.getImageData(0,0,256,512),data=pixels.data;
+    for(let y=0;y<512;y++)for(let x=0;x<256;x++){
+      const stitch=(x+2*y)%5===0?.119:((x+y)%2?.018:-.088);
+      const f=.965+stitch+.29*(rnd()-.5),i=(y*256+x)*4;
+      data[i]*=f;data[i+1]*=f;data[i+2]*=f;
     }
-    for(const x of [25,230]){
-      ctx.fillStyle='#101a2b30';ctx.fillRect(x,0,2,512);
-      ctx.fillStyle='#dbffff35';ctx.fillRect(x+2,0,1,512);
+    ctx.putImageData(pixels,0,0);
+    for(const x of [23,232]){
+      const line=ctx.createLinearGradient(x-5,0,x+5,0);
+      for(const [t,c] of [[0,'#ffffff00'],[.26,'#e4f4ff16'],[.48,'#070f2c75'],[.63,'#07112747'],[1,'#43536500']])line.addColorStop(t,c);
+      ctx.fillStyle=line;ctx.fillRect(x-5,0,10,512);
+      for(let i=2;i<512;i+=4){ctx.fillStyle='#e5f2ff5b';ctx.fillRect(x+.5,i,.68,2);}
+    }
+    if(!st){
+      for(const row of [37,433]){
+        ctx.fillStyle='#17273d86';ctx.fillRect(18,row,220,1.5);
+        ctx.fillStyle='#c1ebff66';ctx.fillRect(18,row-.8,220,.78);
+      }
     }
   }
   const fabric=new T.CanvasTexture(cloth);fabric.encoding=T.sRGBEncoding;fabric.anisotropy=4;
+  const seatLight=[];
   const upholstery=new T.MeshBasicMaterial({map:fabric,vertexColors:true,side:T.DoubleSide,toneMapped:false});
   // Continuous rounded sections, listed as height, centre, width, depth,
   // and forward sweep of the wings. The cloth follows the curvature of the seat.
   function cushion(levels,horizontal=false){
-    const pos=[],color=[],uv=[],idx=[],n=hsr?(horizontal?20:40):32;
+    const pos=[],color=[],uv=[],idx=[],n=hsr?(horizontal?20:32):32;
     for(let j=0;j<levels.length;j++){
       const [y,z,w,d,lip=0]=levels[j];
       for(let i=0;i<=n;i++){
         const a=2*Math.PI*i/n;
         const round=v=>Math.sign(v)*Math.pow(Math.abs(v),hsr?.475:.36);
         const u=round(Math.cos(a)),v=round(Math.sin(a)),x=u*w/2;
-        const slope=z+d*v/2-lip*u*u;
+        let slope=z+d*v/2-lip*u*u;
+        if(hsr&&!horizontal){
+          const edging=Math.exp(-Math.pow((Math.abs(u)-.79)*19,2));
+          slope-=Math.sign(v)*.004*edging;
+          slope+=Math.sign(v)*.0045*Math.sin(y*8)*(1-u*u);
+        }
         pos.push(x,horizontal?slope:y,horizontal?y:slope);
         uv.push(.5+x/.49,(y-levels[0][0])/(levels.at(-1)[0]-levels[0][0])*(horizontal?.55:1));
         let shade=(.96-.23*Math.pow(Math.abs(u),7)+.05*u)*(horizontal?.69+.3*v:.79+.17*(y-.4)+.12*(j===levels.length-2)+.048*Math.sin(2*j));
@@ -341,7 +367,15 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
           shade*=1-.17*seam-.23*Math.pow(Math.abs(u),8);
           if(horizontal)shade*=1-.55*Math.max(0,(y-.02)*6);
           else if(v<0)shade*=.57+.43*Math.min(1,(y-.42)*3.4)+.32*Math.pow(Math.abs(u),3);
-          else if(y<1.055)shade*=.72;
+          else{
+            const lower=smooth(.52,1.18,y);
+            const shoulder=st?0:smooth(1.06,1.18,y)*(1-smooth(.49,.72,Math.abs(u)));
+            shade*=(.51+.44*lower)*(1-.32*shoulder)*(1-.15*Math.abs(u)**3);
+            const clamp=Math.exp(-Math.pow((y-(st?1:.976))/.055,2)-u*u*13);
+            shade*=1-.36*clamp;
+          }
+          shade*=1-.13*Math.cos(3*u)*Math.cos(6.4*y)-.07*Math.pow(u,8);
+          shade+=.067*Math.sin(3*y+u*2);
         }
         color.push(shade,shade,shade);
         const k=pos.length/3-1;
@@ -353,6 +387,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     geo.setIndex(idx);
     const seats=instances(geo,upholstery,places);
     if(hsr){
+      seatLight.push(seats);
       // Bake window fill and contact shade per position, not per frame.
       const c=new T.Color();
       places.forEach(([x,z],i)=>{
@@ -369,6 +404,11 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     [.61,.163,.459,.188,.041],[.71,.187,.452,.16,.041],[.946,.237,.441,.115,.036],
     [1.084,.266,.458,.109,.048],[1.171,.27,.468,.133,.061],[1.22,.26,.477,.152,.071],
     [1.27,.243,.484,.166,.072],[1.297,.229,.479,.136,.068],[1.315,.212,.46,.072,.064],[top,.208,.419,.002,.058]]);
+  else if(hsr)cushion([[.411,.16,.393,.002],[.47,.155,.442,.14,.022],[.564,.16,.449,.17,.03],
+    [.72,.185,.447,.156,.027],[.829,.208,.442,.148,.03],[.96,.231,.436,.14,.03],
+    [1.048,.246,.439,.134,.022],[1.117,.266,.448,.142,.031],[1.174,.28,.458,.155,.032],
+    [1.224,.285,.46,.17,.035],[1.257,.285,.45,.15,.032],
+    [1.279,.285,.43,.105,.031],[1.288,.285,.39,.044,.032],[1.29,.284,.362,.001,.032]]);
   else cushion([[.418,.154,.393,.002],[.47,.155,.448,.14,.022],[.564,.16,.46,.183,.027],[.737,.191,.444,.151,.027],
     [.939,.235,.434,.131,.03],[top-.228,.263,.437,.134,.027],[top-.108,.281,.456,.154,st?.077:.035],
     [top-.057,.288,st?.49:.458,.174,st?.081:.04],[top-.015,.288,.439,.139,st?.068:.04],[top,.286,.386,.002,.035]]);
@@ -386,25 +426,21 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
   soft.computeVertexNormals();
   const detail=(factory,...args)=>factory.shape(soft,...args);
   function standardSeat(){
-    // One small atlas and one instanced draw for every row. A simulator
-    // route diagram replaces the operator's printed notices and adverts.
+    // One small atlas for the net, magazine, safety leaflet and cloth.
     const print=document.createElement('canvas');print.width=512;print.height=512;
     const pen=print.getContext('2d');
-    const paper=pen.createLinearGradient(0,0,0,182);
-    paper.addColorStop(0,'#c8c9c6');paper.addColorStop(.12,'#fffdf6');paper.addColorStop(1,'#e5e5df');
-    pen.fillStyle=paper;pen.fillRect(0,0,512,182);
-    pen.fillStyle='#244052';pen.font='bold 20px sans-serif';
-    pen.fillText('台灣高鐵',19,36);
-    pen.font='bold 15px sans-serif';pen.fillText('Taiwan High Speed Rail',114,35);
-    pen.fillStyle='#ba5519';pen.fillText(st?'N700ST':'700T',433,35);
-    pen.fillStyle='#c56223';pen.fillRect(23,116,466,5);
-    pen.textAlign='center';pen.font='bold 20px sans-serif';
-    thsrStops.forEach((station,i)=>{
-      const x=23+i*466/(thsrStops.length-1);
-      pen.fillStyle='#344856';pen.fillText(station.name,x,i%2?158:97,40);
-      pen.beginPath();pen.arc(x,118,6,0,Math.PI*2);
-      pen.fillStyle='#fff';pen.fill();pen.lineWidth=3;pen.strokeStyle='#ad4f21';pen.stroke();
-    });
+    // Creases run over the crown onto the rear hem, with a muted
+    // graphic woven into the face of the antimacassar.
+    const paper=pen.createLinearGradient(0,0,0,181);
+    for(const [t,c] of [[0,'#c6c3bf'],[.03,'#faf9f2'],[.44,'#f4f2ed'],[.87,'#f6f5f0'],[1,'#deddd7']])paper.addColorStop(t,c);
+    pen.fillStyle=paper;pen.fillRect(0,0,512,181);
+    pen.fillStyle='#9fa5a7';pen.font='24px sans-serif';pen.textAlign='center';pen.fillText('台 灣 高 鐵',256,120);
+    pen.font='15px sans-serif';pen.fillText('Taiwan High Speed Rail',256,141);
+    pen.strokeStyle='#96999a';pen.lineWidth=2;
+    pen.beginPath();pen.moveTo(170,80);pen.lineTo(221,80);pen.lineTo(260,43);pen.lineTo(282,62);
+    pen.lineTo(291,56);pen.lineTo(312,80);pen.lineTo(345,80);pen.stroke();
+    pen.beginPath();pen.arc(208,57,11,0,Math.PI*2);pen.fill();
+    pen.fillStyle='#faf7ee';pen.fillRect(0,385,512,127);
     // Illustrated magazine and the edge of the safety card behind a net.
     pen.fillStyle='#243543';pen.fillRect(0,184,512,200);
     pen.fillStyle='#be4826';pen.fillRect(32,184,335,200);
@@ -419,54 +455,124 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
       pen.moveTo(x,210);pen.lineTo(x+d*100,384);
     }
     pen.stroke();
-    pen.fillStyle='#faf8ef';pen.fillRect(0,385,512,127);
-    for(let i=386;i<512;i+=3){pen.fillStyle='#968e7a13';pen.fillRect(0,i,512,1);}
     pen.fillStyle='#d57a33';pen.fillRect(45,228,91,5);
     pen.fillStyle='#8c4035';pen.font='600 19px sans-serif';pen.fillText('安全須知',95,223);
     pen.fillStyle='#5f635a';pen.font='12px sans-serif';pen.fillText('Safety Guide',95,249);
     for(let y=258;y<360;y+=6)pen.fillRect(57,y,y%9?77:48,1);
-    for(let x=0;x<512;x+=5){
-      pen.fillStyle=x%10?'#c0c6cd19':'#5042340e';pen.fillRect(x,390,2,115);
+    for(const [start,end] of [[0,181],[386,512]]){
+      for(let i=start;i<end;i+=3){pen.fillStyle='#8c8d800b';pen.fillRect(0,i,512,1);}
+      for(let x=1;x<512;x+=3){
+        pen.fillStyle='#60594c0f';pen.fillRect(x,start,1,end-start);
+      }
+      for(const x of [7,504]){
+        pen.fillStyle='#c1bfb8';pen.fillRect(x,start,1,end-start);
+      }
+      pen.fillStyle='#d3d1c9';pen.fillRect(7,end-10,498,2);
+      pen.fillStyle='#fffef9';pen.fillRect(7,end-8,498,2);
     }
     const texture=new T.CanvasTexture(print);texture.encoding=T.sRGBEncoding;
     texture.anisotropy=4;
     const pos=[],col=[],uv=[],idx=[];
     function wrap(width,sections,bend=0){
-      const steps=bend?8:1;
+      const steps=bend===.012?13:bend?5:1;
       sections.forEach(([y,z,pixel,light],row)=>{
         for(let j=0;j<=steps;j++){
           const u=j/steps,edge=(2*u-1)**2;
           const k=pos.length/3;
-          pos.push((u-.5)*width,y,z-bend*edge);
-          const f=light*(bend?1-.13*edge+.043*Math.cos(j*2.4):1);
-          col.push(f,f,f);uv.push(.004+.992*u,1-pixel/512);
+          const drape=bend===.012;
+          const fold=drape?.0022*Math.sin(u*19+.65*row)+.0011*Math.sin(43*u-.2*row):0;
+          const sag=drape?.0032*Math.sin(u*5+.45*row)+.0044*edge:0;
+          pos.push((u-.5)*width,y+sag,z-bend*edge+fold);
+          const f=light*(bend?1-.15*edge+.072*Math.cos(j*2.4+.22*row)+.034*Math.sin(j*1.3):1);
+          col.push(f,f,f);uv.push(.004+.992*(pixel<184?1-u:u),1-pixel/512);
           if(j&&row)idx.push(k-steps-2,k-steps-1,k,k-steps-2,k,k-1);
         }
       });
     }
-    if(!st)wrap(.256,[
-      [1.056,.178,510,.46],[1.06,.175,504,.86],[1.071,.179,495,1],
-      [1.15,.197,459,.9],[1.216,.195,419,.96],[1.237,.196,410,1.08],
-      [1.26,.204,404,1.1],[1.282,.221,395,1.15],[1.295,.286,390,1.2],
-      [1.28,.361,395,1.08],[1.256,.379,426,.93],[1.222,.38,485,.84],[1.217,.379,510,.54]
-    ],.012);
-    const wide=st?.407:.38,paint=st?0xe2e1dd:0xcac8be;
-    const table=batch(group);
-    detail(table,0xb9b7af,0,.852,.321,wide+.012,.313,.022,.16);
-    detail(table,paint,0,.852,.334,wide,.306,.025,.16);
-    detail(backs,0x626668,0,1.011,.367,.073,.029,.022);
-    detail(backs,0xeae6d9,0,1.008,.382,.058,.015,.017);
-    for(const d of [-1,1]){
-      backs.box(0x878886,d*(wide/2-.018),.698,.315,.027,.016,.027,.16);
-      backs.box(0xbbbab5,d*(wide/2-.018),.699,.33,.021,.011,.005,.16);
+    if(!st){
+      // Short canvas drape. The outer surface follows the seat crown
+      // closely, with turned-back lower edges rather than a flat decal.
+      wrap(.254,[
+        [1.047,.178,180,.55],[1.053,.175,176,.96],[1.064,.176,167,.91],
+        [1.128,.186,126,.98],[1.197,.19,68,1],[1.239,.19,36,1.07],
+        [1.264,.197,21,1.12],[1.285,.222,12,1.13],[1.297,.26,5,1.2]
+      ],.012);
+      wrap(.254,[
+        [1.297,.26,390,1.19],[1.296,.305,395,1.14],[1.283,.362,414,1.03],
+        [1.26,.38,432,.95],[1.231,.383,447,.94],[1.197,.377,472,.84],
+        [1.178,.375,487,.79],[1.165,.374,501,.88],[1.162,.373,505,.79],[1.161,.365,510,.45]
+      ],.012);
     }
-
-    detail(backs,0x464c4e,0,.576,.264,.343,.195,.038,.16);
-    wrap(.298,[[.677,.304,186,.9],[.495,.274,380,.52]]);
-    detail(backs,0x333c42,0,.655,.306,.345,.02,.018,.16);
+    // TR31 reference: the folding cup hoop is on the right-hand side,
+    // the hinge brackets remain attached when the tray is lowered.
+    // https://commons.wikimedia.org/wiki/File:THSR_700T_TR31_seat_Table.jpg
+    const wide=st?.403:.378,depth=st?.281:.256,hinge=.706,reach=.344;
+    const rest=.143,paperZ=.011,upper=-.009;
+    const paint=st?0xe7e3db:0xd6d1c7;
+    // Real circular corner arcs, an inset face, a rolled lip and a dark
+    // parting line. Vertex colours vary with the surface slope.
+    function moulding(w,h,r,profile){
+      const p=[],col=[],ids=[],steps=6,N=4*steps;
+      for(let k=0;k<profile.length;k++){
+        const [z,bevel,ink]=profile[k],color=new T.Color(ink);
+        for(let i=0;i<N;i++){
+          const a=(Math.floor(i/steps)+(i%steps)/(steps-1))*Math.PI/2;
+          const x=(i<steps||i>=3*steps?1:-1)*(w/2-r)+(r-bevel)*Math.cos(a);
+          const y=h/2+(i<2*steps?1:-1)*(h/2-r)+(r-bevel)*Math.sin(a);
+          const v=p.length/3,u=i===N-1?v+1-N:v+1;
+          const f=.87+.09*y/h+.072*Math.sin(a)+.031*Math.cos(a);
+          p.push(x,y,z);col.push(color.r*f,color.g*f,color.b*f);
+          if(k)ids.push(v-N,u-N,v,v,u-N,u);
+        }
+      }
+      const m=p.length/3-N;
+      for(let i=1;i<N-1;i++)ids.push(0,i+1,i,m,m+i,m+i+1);
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
+      geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
+      geo.setIndex(ids);return geo;
+    }
+    const trayBody=moulding(wide,depth,.022,[
+      [upper,.009,paint],[upper-.002,.006,0xf1ede2],[upper-.002,.003,0xf8f3e9],
+      [upper,.001,0xe1ddd1],[.002,0,0xadaaa0],[.003,.001,0x878681],
+      [.004,0,0xc9c5bd],[.007,.002,paint],[.009,.006,paint]
+    ]);
+    const traySurface=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+    const folding=instances(trayBody,traySurface,places);folding.name='thsr-trays';
+    const lockY=hinge+depth*Math.cos(rest),lockZ=reach+depth*Math.sin(rest);
+    // Fixed, tapered side supports and metal axle bosses. The crossbar is
+    // just behind the axis, clear of the rotating panel and magazine net.
+    backs.box(0x8e908f,0,hinge-.004,reach-.026,wide+.016,.022,.019);
+    const pivot=new T.CylinderGeometry(1,1,1,12);
+    for(const d of [-1,1]){
+      const x=d*(wide/2+.006);
+      backs.box(0x565858,x,.525,.282,.014,.392,.028,.336);
+      backs.box(0xb6b1a5,x+d*.003,.527,.289,.017,.387,.023,.336);
+      backs.shape(pivot,0xb6b4af,x,hinge,reach,.017,.021,.017,0,0,Math.PI/2);
+      backs.shape(pivot,0x595958,x+d*.011,hinge,reach,.01,.003,.01,0,0,Math.PI/2);
+      backs.shape(pivot,0xe1ddd1,x+d*.013,hinge,reach,.006,.003,.006,0,0,Math.PI/2);
+    }
+    pivot.dispose();
+    // Small turn latch. The lever turns clear *before* the tray drops.
+    detail(backs,0x494c4d,0,lockY+.015,lockZ-.039,.067,.067,.066);
+    detail(backs,0xd6d2c8,0,lockY+.017,lockZ-.022,.062,.058,.052);
+    const latch=new T.Group(),l=batch(latch);
+    detail(l,0x847e74,0,-.013,0,.023,.041,.014);
+    detail(l,0xf3eee3,0,-.011,.003,.021,.038,.013);
+    l.finish();group.add(latch);
+    // The movable lever replaces the one at the selected seat.
+    const substitute=batch(group);
+    detail(substitute,0xddd8ce,0,lockY+.002,lockZ+.016,.021,.039,.014);
+    const fixed=substitute.finish(places.length);positionAll(fixed,places);
+    // Elastic pocket. Give the spine, cover and woven net distinct depths.
+    for(const side of [-1,1])backs.box(0x262a31,side*.169,.577,.274,.008,.182,.011,.17);
+    wrap(.324,[[.691,.301,185,.89],[.659,.301,218,1],[.571,.291,292,.79],[.49,.274,380,.37]],.023);
+    backs.box(0x23282b,0,.653,.304,.346,.009,.009);
     if(st){
-      detail(backs,0xc7c9cd,.119,1.103,.313,.05,.063,.035,.12);
-      detail(backs,0xf2efea,.119,1.089,.333,.05,.021,.032);
+      detail(backs,0x828890,.119,1.103,.313,.05,.063,.035,.12);
+      detail(backs,0xe9e7e1,.119,1.104,.33,.047,.059,.02,.12);
+      detail(backs,0xd9d4ce,.119,1.087,.342,.047,.014,.029);
+      detail(backs,0xf6efdf,.119,1.092,.355,.047,.016,.008);
     }
     // One hinge transform is shared by the tray, its printed back and
     // the recessed cup well. The rest of the coach stays instanced.
@@ -480,9 +586,44 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
       return instances(geo,finish,places);
     }
     printed();
-    wrap(.318,[[.897,.359,3,.99],[.785,.341,178,.9]]);
-    const routeMap=printed(),folding=table.finish(places.length);
-    positionAll(folding,places);folding.name='thsr-trays';
+    // Original miniature coach directory, following the dark information
+    // plaque on the 700T. It is a map of game amenities, not an evacuation plan.
+    // https://commons.wikimedia.org/wiki/File:Train_information_on_the_back_of_a_folding_table_on_the_back_of_a_seat_in_THSR_700T_train_2007-11-11.jpg
+    const card=surface(960,548,(g,w,h)=>{
+      const base=g.createLinearGradient(0,0,0,h);
+      base.addColorStop(0,st?'#445569':'#595752');base.addColorStop(1,st?'#233344':'#393638');
+      g.fillStyle=base;g.fillRect(0,0,w,h);
+      g.fillStyle='#fbf9ed';g.font='bold 38px sans-serif';g.fillText('車上服務資訊',32,59);
+      g.font='22px sans-serif';g.fillText('Onboard information',35,94);
+      g.textAlign='right';g.font='bold 27px sans-serif';g.fillText('台灣高鐵    '+(st?'N700ST':'700T'),919,56);
+      g.font='20px sans-serif';g.fillText('Taiwan High Speed Rail',919,88);
+      g.fillStyle='#ece9dd';g.fillRect(33,112,887,2);
+      g.font='bold 23px sans-serif';g.fillText('南港    ▸',914,155);
+      g.textAlign='left';g.fillText('◂    左營',39,155);
+      g.textAlign='center';
+      for(let i=0;i<12;i++){
+        const n=i+1,x=45+i%4*219,y=176+Math.floor(i/4)*82;
+        g.fillStyle=n===6?'#8a7150':'#ffffff0b';g.strokeStyle='#e8e3d8';g.lineWidth=2;
+        g.beginPath();g.roundRect(x,y,210,67,n===1?[32,3,3,32]:n===12?[3,32,32,3]:3);g.stroke();g.fill();
+        g.fillStyle='white';g.font='bold 26px sans-serif';g.fillText(n,x+37,y+43);
+        g.font='18px sans-serif';
+        g.fillText([1,5,11].includes(n)?'自動販賣機':n===6?'商務車廂':'標準車廂',x+132,y+30);
+        g.fillStyle='#dbd9ce';g.font='14px sans-serif';
+        g.fillText([1,5,11].includes(n)?'Vending':n===6?'Business':'Standard',x+132,y+51);
+      }
+      g.fillStyle='#f0af4b';g.fillRect(48,450,860,3);
+      thsrStops.forEach((station,i)=>{
+        const x=908-i*860/(thsrStops.length-1);
+        g.fillStyle='#f6eee3';g.beginPath();g.arc(x,451,6,0,7);g.fill();
+        g.font='19px sans-serif';g.fillText(station.name,x,482,50);
+      });
+      g.fillStyle='#eac443';g.fillRect(34,496,213,38);g.fillStyle='#2e2a23';g.font='bold 20px sans-serif';
+      g.fillText('餐桌限重 10 公斤',139,523);
+      g.fillStyle='#fbf6ec';g.font='22px sans-serif';g.fillText('請輕聲交談，手機請切換為靜音模式。',568,523);
+    });
+    const face=new T.PlaneGeometry(wide-.037,depth-.068);
+    face.translate(0,depth*.468,paperZ);
+    const routeMap=instances(face,new T.MeshBasicMaterial({map:card,toneMapped:false}),places);
     const reading=new T.Group();
     group.add(reading);
     function surface(w,h,paint){
@@ -496,28 +637,51 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
         transparent,depthWrite:!transparent,side:T.DoubleSide,toneMapped:false}));
       parent.add(m);return m;
     }
-    const laminate=surface(512,384,(g,w,h)=>{
+    const cupX=wide/2-.069,cupZ=.085,topY=-upper+.0006;
+    const laminate=surface(704,512,(g,w,h)=>{
       const c=g.createLinearGradient(0,0,0,h);
-      for(const [t,v] of [[0,'#b2afa5'],[.03,'#dad6ca'],[.06,'#eeece5'],[.1,'#d3d0c5'],[.9,'#e3e0d6'],[1,'#f8f8f4']])
+      for(const [t,v] of [[0,'#a6a194'],[.05,'#c0bbb1'],[.12,'#d8d2c7'],[.36,'#e9e5dd'],[.9,'#e6e1d6'],[1,'#d6d1c5']])
         c.addColorStop(t,v);
       g.fillStyle=c;g.fillRect(0,0,w,h);
-      for(let i=0;i<6500;i++){
-        g.fillStyle=i%2?'#927d5e16':'#ffffff35';g.fillRect(i*87%509,i*i%383,3,1);
+      for(let i=0;i<18000;i++){
+        g.fillStyle=i%2?'#8e7f6d15':'#fffffe2e';g.fillRect(i*87%701,(i*939+Math.floor(i/701)*11)%510,1,1);
       }
-      const ring=g.createRadialGradient(131,252,35,131,252,66);
-      for(const [t,col] of [[0,'#d1cfc4'],[.42,'#c3c1b5'],[.66,'#929081'],[.72,'#f1f0ed'],[.8,'#dbd9cc'],[1,'#d8d6cd']])
+      const x=w*(.5+cupX/(wide-.02)),y=(cupZ-.01)*h/(depth-.02);
+      const ring=g.createRadialGradient(x,y,53,x,y,107);
+      for(const [t,col] of [[0,'#c9c4b9'],[.42,'#c4c0b6'],[.56,'#999386'],[.65,'#f7f3ef'],[.7,'#dad7cc'],[1,'#d8d6cd00']])
         ring.addColorStop(t,col);
-      g.fillStyle=ring;g.beginPath();g.arc(131,252,66,0,Math.PI*2);g.fill();
+      g.fillStyle=ring;g.fillRect(x-108,y-108,216,216);
+      const shade=g.createLinearGradient(0,0,w,0);
+      shade.addColorStop(0,'#f0f3f645');shade.addColorStop(.37,'#fffffd0f');shade.addColorStop(1,'#46362216');
+      g.fillStyle=shade;g.fillRect(0,0,w,h);
     });
-    const desk=plane(reading,laminate,wide-.021,.281);
-    desk.rotation.x=.16;desk.position.set(0,.852,.308);
-    // Short angular travel for the 700T; damp the larger N700ST table.
+    const desk=plane(reading,laminate,wide-.02,depth-.02);
+    desk.position.set(0,depth/2,-topY);desk.rotation.x=Math.PI;
+    // The cup hoop folds flat into the recess. Its two brackets make a
+    // parallelogram so the collar stays parallel to the upper face.
+    const collar=new T.Group(),brackets=new T.Group();
+    if(!st){
+      reading.add(collar,brackets);
+      const hoop=new T.Shape(),cut=new T.Path();
+      hoop.absarc(0,0,.044,0,2*Math.PI);cut.absarc(0,0,.038,0,2*Math.PI,true);hoop.holes.push(cut);
+      const frame=new T.ExtrudeGeometry(hoop,{depth:.003,bevelSize:.0006,bevelThickness:.0007,bevelSegments:1,curveSegments:20});
+      const a=batch(collar),b=batch(brackets);
+      a.shape(frame,0xf3f1ed,0,0,0,1,1,1);frame.dispose();
+      for(const d of [-1,1]){
+        a.box(0xc6c1b5,d*.029,-.038,.0015,.023,.022,.004);
+        b.box(0xe5e1da,d*.033,-.023,.001,.004,.047,.012);
+        b.tube(0x948f86,d*.033,0,.001,.004,.007,0,Math.PI/2);
+        b.tube(0xb5b3a9,d*.033,-.046,.001,.004,.007,0,Math.PI/2);
+      }
+      a.finish();b.finish();
+    }
+    // Soft, warm pool of light under the personal reading lamp.
     const lit=surface(256,256,(g,w,h)=>{
       const l=g.createRadialGradient(126,143,15,128,130,124);
       l.addColorStop(0,'#ffda7ee6');l.addColorStop(.55,'#ffd98c96');l.addColorStop(1,'#ffba4900');
       g.fillStyle=l;g.fillRect(0,0,w,h);
     });
-    const wash=plane(reading,lit,wide,.317,true);
+    const wash=plane(reading,lit,wide,depth,true);
     wash.material.blending=T.AdditiveBlending;
     const low=plane(group,lit,.418,.407,true);
     low.material.blending=T.AdditiveBlending;
@@ -525,21 +689,38 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     // The player only handles the shade at their window. The roller is
     // wound from the top, with a solid, independently moving lower rail.
     const cloth=surface(512,512,(g,w,h)=>{
-      const grad=g.createLinearGradient(0,0,w,0);
-      for(const [t,c] of [[0,'#74716c'],[.06,'#bfb9a8'],[.22,'#e7dfc8'],[.56,'#ede7d6'],[.94,'#d5cbb4'],[1,'#9e9889']])grad.addColorStop(t,c);
-      g.fillStyle=grad;g.fillRect(0,0,w,h);
-      for(let i=0;i<h;i+=3){
-        g.fillStyle='#806e5527';g.fillRect(0,i,w,1);
-        g.fillStyle='#fffbe648';g.fillRect(i,0,1,h);
+      // Fine basket weave and broad bands of transmitted daylight.
+      // Pan across fixed UVs instead of stretching the weave as it reels.
+      const pixels=g.createImageData(w,h),data=pixels.data;
+      let seed=629;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const i=(x+y*w)*4;
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const strands=((x+y)%3===0?-.043:.026)+((x-y)%5===0?-.03:.01);
+        const edge=Math.exp(-Math.min(x,511-x)/22),bottom=Math.exp(-(511-y)/14);
+        const f=.95+strands+.042*Math.sin(x*.026)+.015*Math.sin(x*.07)+.05*(seed/4294967296-.5)-.29*edge-.20*bottom;
+        data.set([239*f,231*f,(st?224:205)*f,255],i);
       }
+      g.putImageData(pixels,0,0);
+      for(const y of [476,479,489]){
+        g.fillStyle='#7368543d';g.fillRect(0,y,w,1);
+        g.fillStyle='#fff9ed45';g.fillRect(0,y-1,w,1);
+      }
+      for(let x=6;x<w;x+=6){g.fillStyle='#655b4933';g.fillRect(x,486,4,1);}
     });
     const shade=plane(group,cloth,glassW+.026,glassH+.025),handle=new T.Group();
     shade.name='thsr-sunshade';shade.rotation.y=Math.PI/2;group.add(handle);
     const pull=batch(handle);
-    pull.box(0xb8b5ad,0,0,0,.019,.026,glassW+.01);
-    pull.box(0x817d77,0,-.014,0,.026,.005,glassW);
-    detail(pull,0xe5e1d7,0,-.016,0,.069,.018,.131);pull.finish();
-
+    pull.box(0x9d998f,0,0,0,.019,.026,glassW+.012);
+    pull.box(0xd8d2c4,0,.005,0,.021,.014,glassW+.012);
+    pull.box(0x7c7668,0,-.012,0,.022,.003,glassW+.011);
+    pull.box(0xbeb9ad,0,-.015,0,.018,.004,glassW+.009);
+    pull.box(0x55524e,0,-.002,0,.025,.017,.114);
+    detail(pull,0xc6beae,0,-.01,0,.047,.017,.136);
+    detail(pull,0xf4ede1,0,-.009,0,.057,.012,.13);
+    for(let j=-1;j<=1;j++)pull.box(0xaaa191,0,-.01,j*.008,.0574,.006,.0018);
+    pull.finish();
+    const other=handle.clone();other.position.set(0,sill+glassH+.011,rowZ(targetRow));group.add(other);
     // Match the three 330 ml cans in the vending machine. The profile,
     // rolled rim and ring pull remain visible when the can tips up.
     const can=new T.Group();can.name='thsr-drink';group.add(can);
@@ -547,42 +728,51 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     const profile=[[0,0],[.028,0],[.028,.002],[.032,.007],[.032,.115],[.028,.12],
       [.028,.123],[.027,.124],[.026,.123],[.026,.12],[0,.12]];
     const body=new T.Mesh(new T.LatheGeometry(profile.map(a=>new T.Vector2(...a)),28),metal);
-    const ring=new T.Mesh(new T.TorusGeometry(.006,.0013,5,16),metal);
-    ring.rotation.x=Math.PI/2;ring.position.y=.122;ring.scale.y=1.64;
-    const tab=new T.Mesh(new T.CircleGeometry(.007,16),new T.MeshBasicMaterial({color:0x545c61}));
-    tab.rotation.x=-Math.PI/2;tab.position.set(0,.1203,.011);tab.scale.x=1.22;
+    // Pressed metal lid with rolled bands, the scored cap and ring pull.
+    const zinc=new T.MeshBasicMaterial({map:surface(256,256,g=>{
+      const brushed=g.createLinearGradient(0,40,256,204);
+      for(const [t,c] of [[0,'#686e73'],[.12,'#c1c8c9'],[.34,'#899697'],[.57,'#eff1ec'],[.82,'#9ba3a9'],[1,'#697578']])brushed.addColorStop(t,c);
+      g.fillStyle=brushed;g.fillRect(0,0,256,256);
+      for(let i=0;i<256;i+=2){g.fillStyle='#3b404112';g.fillRect(0,i,256,1);}
+      for(const [r,c] of [[118,'#687178'],[113,'#d2d6d8'],[108,'#a1a2a3']]){
+        g.beginPath();g.arc(128,128,r,0,Math.PI*2);g.lineWidth=4;g.strokeStyle=c;g.stroke();
+      }
+      g.beginPath();g.ellipse(128,185,47,37,0,0,2*Math.PI);g.strokeStyle='#525355';g.lineWidth=4;g.stroke();
+      g.beginPath();g.ellipse(126,183,50,40,0,0,2*Math.PI);g.strokeStyle='#ffffffac';g.lineWidth=3;g.stroke();
+    }),toneMapped:false});
+    const lid=new T.Mesh(new T.CircleGeometry(.026,40),zinc);
+    lid.rotation.x=-Math.PI/2;lid.position.y=.12025;
+    const loop=new T.Shape(),circle=new T.Path();
+    loop.moveTo(-.006,.001);loop.lineTo(-.006,.011);loop.absarc(0,.011,.006,Math.PI,0,true);
+    loop.lineTo(.006,.001);loop.lineTo(.004,-.006);loop.lineTo(-.004,-.006);loop.closePath();
+    circle.absellipse(0,.0106,.0045,.0052,0,Math.PI*2,false);loop.holes.push(circle);
+    const ring=new T.Mesh(new T.ExtrudeGeometry(loop,{depth:.0006,bevelSize:.00025,
+      bevelThickness:.00025,bevelSegments:1,curveSegments:14}),metal);
+    ring.position.y=.121;ring.rotation.x=-Math.PI/2;
+    const rivet=new T.Mesh(new T.CylinderGeometry(.002,.002,.002,16),metal);
+    rivet.position.y=.121;
+    const tab=new T.Mesh(new T.CircleGeometry(.007,24),new T.MeshBasicMaterial({color:0x202a29}));
+    tab.rotation.x=-Math.PI/2;tab.position.set(0,.12045,.011);tab.scale.x=1.24;
+    can.add(lid,rivet);tab.visible=false;
     const band=new T.Mesh(new T.CylinderGeometry(.0322,.0322,.108,30,1,true),new T.MeshBasicMaterial({toneMapped:false}));
     band.position.y=.061;band.rotation.y=Math.PI/2;
     can.add(body,ring,tab,band);
     const under=plane(group,surface(64,64,(g,w,h)=>{
-      const c=g.createRadialGradient(32,32,10,32,32,32);
-      c.addColorStop(0,'#38291fcf');c.addColorStop(1,'#20181300');
+      const c=g.createRadialGradient(32,32,14,32,32,30);
+      c.addColorStop(0,'#261e19de');c.addColorStop(.18,'#39251293');c.addColorStop(.58,'#39251229');c.addColorStop(1,'#20181300');
       g.fillStyle=c;g.fillRect(0,0,w,h);
     }),.126,.104,true);
     under.rotation.x=-Math.PI/2;
+    const cast=plane(group,surface(128,128,(g,w,h)=>{
+      g.translate(65,63);g.rotate(.38);g.scale(.66,1.12);
+      const shadow=g.createRadialGradient(0,0,20,0,0,59);
+      shadow.addColorStop(0,'#36261d65');shadow.addColorStop(1,'#2f241d00');g.fillStyle=shadow;
+      g.fillRect(-135,-72,270,144);
+    }),.133,.15,true);
+    cast.rotation.x=-Math.PI/2;
     const wraps=new Map();
     function label(id){
-      const [name,en,color,accent]=[
-        ['清泉','SPRING','#3189bb','#b2eff8'],['山霧','OOLONG','#156858','#cdda89'],['日和','YUZU','#dc662d','#ffdb58']
-      ][id];
-      if(!wraps.has(id))wraps.set(id,surface(512,352,(g,w,h)=>{
-        g.scale(2,2);g.fillStyle=color;g.fillRect(0,0,256,176);
-        g.fillStyle=accent;g.beginPath();g.moveTo(0,114);g.bezierCurveTo(65,68,179,179,256,108);
-        g.lineTo(256,176);g.lineTo(0,176);g.fill();g.textAlign='center';
-        for(const x of [64,192]){
-          g.fillStyle='#ffffff36';g.beginPath();g.arc(x,29,13,0,Math.PI*2);g.fill();
-          for(let n=0;n<4;n++){
-            g.fillStyle=color+'87';const a=x-52+n*32;
-            g.beginPath();g.moveTo(a,138);g.lineTo(a+9,124+id*3);g.lineTo(a+21,138);g.fill();
-          }
-          g.fillStyle='white';g.font='bold 34px sans-serif';g.fillText(name,x,73);
-          g.font='bold 13px sans-serif';g.fillText(en,x,97);
-          g.fillStyle='#13232b';g.fillText('330 ml',x,159);
-        }
-        const g2=g.createLinearGradient(0,0,256,0);
-        for(let i=0;i<=4;i++)g2.addColorStop(i/4,i%2?'#ffffff25':'#11130e90');
-        g.fillStyle=g2;g.fillRect(0,0,256,176);
-      }));
+      if(!wraps.has(id))wraps.set(id,surface(512,352,(g,w,h)=>paintDrink(g,w,h,id)));
       band.material.map=wraps.get(id);band.material.needsUpdate=true;
     }
     // Transparent hit proxy covers just the current window including its
@@ -590,69 +780,128 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     const target=new T.Mesh(new T.PlaneGeometry(glassW,glassH),new T.MeshBasicMaterial({
       colorWrite:false,depthWrite:false,transparent:true,opacity:0,side:T.DoubleSide}));
     target.rotation.y=Math.PI/2;group.add(target);
-    let sipping=0;
+    // Keep taps disabled during placement, and target the body rather
+    // than the tiny base of the can on a touch screen.
+    const drinkHit=new T.Mesh(new T.CylinderGeometry(.039,.039,.128,12),target.material);
+    drinkHit.geometry.translate(0,.061,0);group.add(drinkHit);
+    let sipping=0,placing=0;
     const state={tray:false,shade:false,lamp:false,drink:null};
-    const value={tray:0,shade:0,lamp:0},targetRow=rows/2+4;
-    const travel=new T.Matrix4(),point=new T.Matrix4().makeTranslation(0,-.698,-.315);
-    let prev=-1,prevDrink=null,prevPosition=-1;
     const localZ=rowZ(targetRow-1);
     const localSeats=[-outer,outer].map(x=>places.findIndex(([a,b])=>a===x&&b===localZ));
-    const reset=new T.Matrix4();
-    const setMatrix=(i,m)=>{
+    const value={tray:0,shade:0,lamp:0},travel=new T.Matrix4();
+    const hide=new T.Matrix4().makeScale(0,0,0);
+    let prev=-1,prevDrink=null,prevPosition=-1;
+    function pose(i,angle){
+      const [x,z]=places[i];
+      travel.makeRotationX(angle).setPosition(x,hinge,z+reach);
       for(const mesh of [folding,routeMap]){
-        mesh.setMatrixAt(i,m);mesh.instanceMatrix.needsUpdate=true;
+        mesh.setMatrixAt(i,travel);mesh.instanceMatrix.needsUpdate=true;
       }
-    };
+    }
+    places.forEach((_,i)=>pose(i,rest));
+    const easing=t=>t*t*(3-2*t);
+    const lightBase=localSeats.map(i=>new T.Color().fromArray(seatLight[0].instanceColor.array,i*3));
+    const tint=new T.Color();
+    // The first setColorAt allocates an array of zeroes in this Three build.
+    // Unselected trays must retain the original material tint.
+    places.forEach((_,i)=>folding.setColorAt(i,tint));
+    let previousShade=-1;
+    function setBlind(shade,side){
+      const fill=1-shade*.37;
+      for(let i=0;i<2;i++){
+        const value=i===side?fill:1;
+        tint.copy(lightBase[i]).multiplyScalar(value);
+        for(const mesh of seatLight){
+          mesh.setColorAt(localSeats[i],tint);mesh.instanceColor.needsUpdate=true;
+        }
+        tint.setScalar(value);
+        folding.setColorAt(localSeats[i],tint);
+        folding.instanceColor.needsUpdate=true;
+      }
+      desk.material.color.setScalar(fill);previousShade=shade;
+    }
     function update(dt){
       const side=S.benchSide===-1?-1:1,x=side*outer,z=localZ;
       const seat=localSeats[side>0?1:0];
       const moved=prev!==seat;
-      if(moved&&prev>=0)setMatrix(prev,reset.makeTranslation(places[prev][0],0,z));
-      prev=seat;
+      if(moved){
+        if(prev>=0){
+          pose(prev,rest);
+          fixed.setMatrixAt(prev,travel.makeTranslation(places[prev][0],0,z));
+        }
+        fixed.setMatrixAt(seat,hide);fixed.instanceMatrix.needsUpdate=true;prev=seat;
+      }
       for(const k of ['tray','shade','lamp']){
-        const rate=k==='lamp'?4:k==='shade'?1.38:st?1.04:1.6;
+        const rate=k==='lamp'?4:k==='shade'?1.17:st?.975:1.06;
         const step=reduceMotion.matches?1:Math.max(0,dt)*rate;
         value[k]=state[k]?Math.min(1,value[k]+step):Math.max(0,value[k]-step);
       }
-      const easing=t=>t*t*(3-2*t);
-      const open=easing(value.tray),down=easing(value.shade);
-      if(moved||prevPosition!==open){
-        prevPosition=open;
-        travel.makeRotationX(open*(Math.PI/2-.16)).setPosition(x,.698,z+.315).multiply(point);
-        setMatrix(seat,travel);reading.matrixAutoUpdate=false;
+      const down=easing(value.shade);
+      if(moved||previousShade!==down)setBlind(down,side>0?1:0);
+      if(moved||prevPosition!==value.tray){
+        prevPosition=value.tray;
+        const open=smooth(.12,st?1:.8,value.tray);
+        latch.position.set(x,lockY+.015,z+lockZ+.016);
+        latch.rotation.z=smooth(0,.12,value.tray)*Math.PI*.5;
+        pose(seat,rest+(Math.PI/2-rest)*open);
+        reading.matrixAutoUpdate=false;
         reading.matrix.copy(travel);reading.matrixWorldNeedsUpdate=true;
+        desk.visible=open>.01;
+        if(!st){
+          const angle=Math.PI*(1-.5*smooth(.8,1,value.tray));
+          brackets.position.set(cupX,cupZ-.039,-topY-.005);
+          brackets.rotation.x=angle;
+          collar.position.set(cupX,cupZ-.046*Math.cos(angle),-topY-.006-.046*Math.sin(angle));
+        }
+        wash.position.set(0,depth/2,open>.5?-topY-.001:paperZ+.001);
+        low.position.set(x,open>.5?.913:.6,z+(open>.5?.337:.322));
       }
-      desk.visible=open>.04;
-      wash.position.set(0,.852,open>.6?.305:.363);wash.rotation.x=.16;
-      wash.material.opacity=value.lamp*.23;wash.visible=low.visible=value.lamp>.001;
-      low.position.set(x,open>.6?.962:.601,z+(open>.6?.376:.321));
-      low.material.opacity=value.lamp*.3;
+      wash.material.opacity=value.lamp*.22;wash.visible=low.visible=value.lamp>.001;
+      low.material.opacity=value.lamp*.18;
       const extent=down*(glassH+.025);
       shade.position.set(side*(span+.012),sill+glassH+.011-extent/2,rowZ(targetRow));
-      shade.scale.y=down;shade.visible=handle.visible=extent>.001;
+      shade.scale.y=down;
+      shade.visible=extent>.001;
+      cloth.repeat.y=down;
       handle.position.copy(shade.position);handle.position.y-=extent/2;
+      other.position.x=-side*(span+.012);
       target.position.set(side*(span-.036),sill+glassH/2,rowZ(targetRow));
-      if(open>.986||state.drink==null)sipping=Math.max(0,sipping-dt*.88);
+      const ready=value.tray>=.999;
+      if(!ready||(state.drink==null&&sipping<=0))placing=0;
+      else placing=reduceMotion.matches||sipping>0?1:Math.min(1,placing+dt*2.82);
+      if(ready||state.drink==null)sipping=Math.max(0,sipping-dt*.88);
       const serving=sipping>0?prevDrink:state.drink;
-      can.visible=under.visible=serving!=null&&open>.986;
+      can.visible=under.visible=cast.visible=serving!=null&&ready;
+      drinkHit.visible=can.visible&&placing===1;
       if(can.visible){
         if(prevDrink!==serving){prevDrink=serving;label(serving);}
-        const lift=Math.sin(sipping*Math.PI)**2;
-        under.position.set(x-(wide-.021)*.244,.730,z+.42);
-        under.material.opacity=1-lift;
+        const entry=1-smooth(0,.72,placing);
+        const lift=Math.max(1-easing(placing),Math.sin(sipping*Math.PI)**2);
+        const approach=smooth(.22,1,lift);
+        // First lift vertically out of the hoop. Never pivot through it.
+        under.position.set(x+cupX,hinge+topY+.00045,z+reach+cupZ);
+        under.material.opacity=1-lift*.9;
+        cast.position.copy(under.position);cast.position.z+=.033;cast.position.x-=.014;
+        cast.material.opacity=.72*under.material.opacity*(1-.65*down);
         can.position.copy(under.position);
-        can.position.x+=lift*.084;
-        can.position.y+=lift*.247;
-        can.position.z+=lift*.345;
-        can.rotation.x=.89*lift;
-        can.scale.setScalar(Math.min(1,(open-.986)/.014));
+        can.position.x+=entry*.284-approach*.076;
+        can.position.y+=lift*.262;
+        can.position.z+=approach*.448;
+        can.rotation.x=.68*approach*(1-entry);
+        ring.rotation.x=-Math.PI/2+.48*Math.max(0,1-Math.abs(sipping-.9)*10);
+        can.rotation.z=.13*approach;
+        drinkHit.position.copy(can.position);
+        drinkHit.rotation.copy(can.rotation);
       }
       if(st)rackGlow.color.setScalar(.71+.29*(1-smooth(55,740,STATIONS[S.next]?.pos-S.pos||0)));
     }
     cabinControls={
-      set(options){Object.assign(state,options);},
-      targets(){return {tray:folding,trayIndex:prev,shade:target,drink:can};},
-      sip(){if(!reduceMotion.matches&&state.drink!=null){prevDrink=state.drink;label(prevDrink);sipping=1;}},
+      set(options){
+        if(options.drink!=null&&options.drink!==state.drink){tab.visible=false;sipping=0;}
+        Object.assign(state,options);
+      },
+      targets(){return {tray:folding,trayIndex:prev,shade:target,drink:drinkHit};},
+      sip(){tab.visible=true;if(!reduceMotion.matches&&state.drink!=null){prevDrink=state.drink;label(prevDrink);sipping=1;}},
       update
     };
     update(0);

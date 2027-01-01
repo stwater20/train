@@ -3,7 +3,8 @@
  * The window tool and railway police event are game props, not instructions.
  * Only loaded on demand. Borrow the cab canvas, never a second GL context. */
 const T=THREE;
-import {buildVestibule} from './thsr-vestibule.js?v=2027010102';
+import {buildVestibule} from './thsr-vestibule.js?v=2027010106';
+import {deckGrade} from './thsr-grade.js?v=2027010106';
 const labels={
   hall:L('車廂探索','Explore the car','車内探索'),
   vend:L('飲料販賣機','Vending machine','自動販売機'),
@@ -36,6 +37,7 @@ const shots={
   // eye, aim, vertical and minimum horizontal field of view in degrees
   hall:[0,1.42,1.33,0,1.25,-1.9,64,67],
   vend:[.656,1.143,-1.031,-.722,1.12,-.996,74,55],
+  pickup:[-.02,.684,-1.006,-.573,.562,-.964,47,53],
   wc:[-.58,1.31,-1.05,.73,1.14,-1.05,81,57],
   inside:[.82,1.357,-1.04,2.01,.94,-1.04,79,65],
   hammer:[-.452,1.36,-1.999,-.51,1.321,-2.8,61,44],
@@ -49,6 +51,7 @@ export function exploreCoach(ride,abortRide,serve){
   const model=buildVestibule(TRAIN.key,arrival,drinks);
   const {scene,camera}=model;
   const renderer=R3.renderer, canvas=renderer.domElement, home=canvas.parentNode, sibling=canvas.nextSibling;
+  const grade=deckGrade(renderer);
   const dialog=document.createElement('dialog');
   dialog.id='railDeck';
   dialog.setAttribute('aria-labelledby','dkTitle');
@@ -80,7 +83,7 @@ export function exploreCoach(ride,abortRide,serve){
   function go(next){
     const current=page;
     page=next;
-    const target={drop:'vend',collect:'vend',enjoy:'vend',enter:'wc',water:'inside',dry:'inside',flush:'inside',confirm:'hammer'}[page]||page;
+    const target={drop:'pickup',collect:'pickup',enjoy:'vend',enter:'wc',water:'inside',dry:'inside',flush:'inside',confirm:'hammer'}[page]||page;
     dirty=true;
     start=performance.now();
     clearTimeout(timer);
@@ -91,7 +94,7 @@ export function exploreCoach(ride,abortRide,serve){
       transition=start;shot=target;
     }
     dialog.dataset.page=page;
-    find('#dkTitle').textContent=labels[shot==='inside'?'wc':shot];
+    find('#dkTitle').textContent=labels[shot==='inside'?'wc':shot==='pickup'?'vend':shot];
     canvas.setAttribute('aria-label',find('#dkTitle').textContent);
     find('.dk-foot a')?.remove();
     seat.hidden=escort;
@@ -218,15 +221,8 @@ export function exploreCoach(ride,abortRide,serve){
       model.door.position.x=-open*.99;
       model.door.position.z=-open*.099;
       model.inside.visible=shot==='inside';
-      for(const [i,key] of model.lamps)key.material.color.setHex(chosen===i?0xffaf34:0x86daff);
-      model.cans.forEach((o,i)=>{
-        o.visible=i===chosen&&(page==='collect'||page==='drop'&&elapsed>.33);
-        if(!o.visible)return;
-        const p=page==='drop'&&!quiet?stopAt((elapsed-.33)/.41):1;
-        o.position.y=.506+.085*(1-p*p)+.018*Math.abs(Math.sin(p*Math.PI*2))*(1-p);
-        o.position.z=.115+.049*p;
-        o.rotation.x=(1-p)*3;
-      });
+      const drop=page==='drop'&&!quiet?stopAt((elapsed-.44)/.32):1;
+      model.setVending(chosen,page,drop);
       model.water.visible=model.basin.visible=page==='water';
       model.basin.scale.x=.19+(quiet?0:Math.sin(elapsed*25)*.012);
       model.jets.visible=page==='dry';
@@ -242,10 +238,10 @@ export function exploreCoach(ride,abortRide,serve){
         model.leaves.forEach((leaf,i)=>leaf.position.x=(i?1:-1)*(.715+1.04*stopAt(t*3)));
         camera.position.z-=t*1.65;
         camera.lookAt(0,1.445,-2.1);
-        model.officer.position.z=-1.945-t*.52;
+        model.escortPose(t);
       }
       renderer.setRenderTarget(null);
-      renderer.render(scene,camera);
+      grade.render(scene,camera);
     }
     if(AU.ready&&AU.hissUntil&&actx.currentTime>=AU.hissUntil){
       ramp(AU.hiss.g.gain,0,.085);AU.hissUntil=0;
@@ -261,7 +257,7 @@ export function exploreCoach(ride,abortRide,serve){
     home.insertBefore(canvas,sibling);
     canvas.setAttribute('aria-label',startLabel);
     dialog.close();dialog.remove();
-    model.dispose();
+    grade.dispose();model.dispose();
     ride.deckOpen=false;ride.paused=false;
     resize();
     if(S!==ride)return;

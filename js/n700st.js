@@ -38,6 +38,107 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     x.fillStyle=c;x.beginPath();x.roundRect(l,t,w,h,r);x.fill();
   }
 
+  // Use the same weather, ground and tunnel light as the passenger windows.
+  // The clear coat and the laminated cab glass have different reflection
+  // lobes. Neither needs an environment camera or a transparent second pass.
+  function finish(material,glazed=false,nose=false){
+    if(!city)return material;
+    city.cityFinish(material);
+    const coat=material.onBeforeCompile,key=material.customProgramCacheKey();
+    material.customProgramCacheKey=()=>key+(glazed?'-hsr-glass':nose?'-hsr-nose-'+model:'-hsr-pearl');
+    material.onBeforeCompile=(shader,renderer)=>{
+      coat.call(material,shader,renderer);
+      if(glazed){
+        // Reflection in train space. Intersect with the plane of the
+        // contact wire so it bends across the glazing as the camera moves.
+        shader.vertexShader='varying vec3 cabRay;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+          #include <project_vertex>
+          vec3 cabR=reflect(normalize(mvPosition.xyz),normalize(normalMatrix*normal));
+          cabRay=vec3(dot(cabR,modelViewMatrix[0].xyz),dot(cabR,modelViewMatrix[1].xyz),position.x);
+        `);
+        shader.fragmentShader='varying vec3 cabRay;\n'+shader.fragmentShader;
+      }else if(nose){
+        // At the very tip the rising shell is almost tangent to the belt.
+        // Paint the 700T's white cutout in plan view instead of magnifying
+        // a few pixels from the side atlas across the top of the fairing.
+        const center=classic?`
+          float width2=1.48*(1.-exp(-1.57*(z-.051)))+.14*smoothstep(.86,1.53,z);
+          float cut=p.x*p.x-width2;
+          float aa=max(.004,.62*fwidth(cut));
+          float paint=smoothstep(-aa,aa,cut);
+          float roll=smoothstep(.94,1.33,p.y);
+          vec3 tangerine=mix(vec3(.43,.057,.009),vec3(.975,.222,.007),roll);
+          vec3 pearl=mix(vec3(.849,.898,.953),tangerine,paint);
+          float topMask=smoothstep(.914,.985,p.y)*(1.-smoothstep(.78,1.4,z));
+          diffuseColor.rgb=mix(diffuseColor.rgb,pearl,topMask);
+        `:japan?`
+          // A fine split line with one bright bevel. Shade on the shell
+          // itself so it can't flicker against the nose on mobile depth.
+          float aa=max(.003,.65*fwidth(p.x));
+          float seam=1.-smoothstep(.001,.012+aa,abs(p.x));
+          float bevel=1.-smoothstep(0.,.016+aa,abs(p.x-.018));
+          float ridge=(1.-smoothstep(3.35,3.41,z))*smoothstep(.94,1.07,p.y);
+          diffuseColor.rgb*=1.+(.085*bevel-.355*seam)*ridge*min(1.,.017/aa);
+        `:'';
+        shader.vertexShader='varying vec3 noseP;\n'+shader.vertexShader.replace('#include <project_vertex>',
+          '#include <project_vertex>\nnoseP=position;');
+        shader.fragmentShader='varying vec3 noseP;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+          #include <map_fragment>
+          {
+            vec3 p=noseP;
+            float z=p.z+${(endLength/2).toFixed(3)};
+            ${center}
+            float gap=z-${classic?'.97':'.83'};
+            float blur=max(.005,.58*fwidth(gap));
+            float joint=1.-smoothstep(.0,.016+blur,abs(gap));
+            float edge=1.-smoothstep(.0,.018+blur,abs(gap-.021));
+            diffuseColor.rgb*=1.+(.12*edge-.40*joint)*min(1.,.017/blur);
+          }
+        `);
+      }
+      const daylight=shader.uniforms.lineSky?'mix(vec3(.66,.85,1.),lineSky*1.56,.75)':'vec3(.69,.87,1.)';
+      const finishLight=glazed?`
+        // A curved horizon, sky and moving catenary wash over the cabin.
+        // The dark frit at the edge and the lamp apron reflect very little.
+        float band=smoothstep(.005,.038,diffuseColor.g);
+        float openSky=(1.-tunnel)*(1.-.86*cityNight);
+        float high=smoothstep(.08,.83,mirror.y);
+        float glint=.5+.5*sin(mirror.x*11.+.69*cos(mirror.z*21.));
+        float cloud=smoothstep(.55,.91,.61*glint+.39*wash);
+        float treeLine=smoothstep(.015,.052,mirror.y-horizon);
+        vec3 dome=mix(vec3(.39,.63,.81),vec3(.087,.32,.58),high);
+        dome+=cloud*vec3(.24,.21,.17);
+        vec3 groundTint=mix(vec3(.037,.105,.102),vec3(.123,.19,.21),urban);
+        vec3 wind=mix(groundTint,dome,treeLine)*(${daylight});
+        float wire=abs(cabRay.z*cabRay.y+3.45*cabRay.x);
+        float cable=1.-smoothstep(.006,.058,wire);
+        wind*=1.-cable*smoothstep(.13,.38,cabRay.y)*.62;
+        float sheen=(.115+.21*grazing)*openSky*band;
+        float sweep=1.-smoothstep(.004,.071,abs(mirror.y+.11*mirror.x-.76));
+        wind+=vec3(.15,.18,.21)*sweep;
+        outgoingLight*=.76;
+        outgoingLight+=wind*sheen;
+        // Ceiling fittings reflect as narrow streaks under cover.
+        outgoingLight+=tunnel*vec3(.094,.128,.166)*band*lamp*lamp*high;
+      `:`
+        // Preserve the folded shoulders in strong sunlight. A broad cool
+        // skylight above the waist gives way to warm ballast underneath.
+        float paintK=smoothstep(.055,.42,diffuseColor.r);
+        float openSky=(1.-tunnel)*(1.-.83*cityNight);
+        float line=1.-smoothstep(.02,.24,abs(mirror.y-.19));
+        float ridge=1.-smoothstep(.0,.032,abs(mirror.y-.24));
+        float exposure=max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
+        outgoingLight/=1.+.38*max(0.,exposure-.49);
+        vec3 reflected=mix(vec3(.22,.22,.19),vec3(.58,.79,1.),sky);
+        outgoingLight*=1.-paintK*openSky*(.07+.16*(1.-sky));
+        outgoingLight+=reflected*paintK*openSky*(.047+.097*line+.059*ridge)*(.76+.24*wash);
+      `;
+      shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',
+        finishLight+'\n#include <output_fragment>');
+    };
+    return material;
+  }
+
   // UVs on the shell use the actual height so the belt lines meet through
   // the taper. On the windscreen and lamps UVs follow their own outlines.
   function patch(parent,mat,nu,nv,d,point){
@@ -153,13 +254,17 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
         const joint=classic?.97:.83;
         rect(x,'#838f9d',joint,1.83,.012,1.78);
         rect(x,'#ffffffab',joint+.012,1.86,.014,1.5);
-        rect(x,'#4f5b65',3.48,2.73,.54,.082,.04);
-        rect(x,'#9ba6b0',3.51,2.72,.47,.07,.032);
+        if(!classic){
+          rect(x,'#4f5b65',3.48,2.73,.54,.082,.04);
+          rect(x,'#9ba6b0',3.51,2.72,.47,.07,.032);
+        }
       }
       if(classic){
-        x.fillStyle='#ee6716';x.beginPath();
-        x.moveTo(0,end?2.713:2.02);
-        if(end)x.bezierCurveTo(.94,2.135,2.86,2.02,5.3,2.02);
+        // TR26: the orange belt follows the top of the shoulder, with a
+        // recessed access panel and tall vertical grab just before the door.
+        x.fillStyle=gradient(x,1.99,.77,[[0,'#e36514'],[.33,'#fb7512'],[.61,'#ff7f0e'],[.86,'#e55a0b'],[1,'#b54a17']]);x.beginPath();
+        x.moveTo(0,end?2.659:2.02);
+        if(end)x.bezierCurveTo(.79,2.046,2.69,2.02,5.3,2.02);
         x.lineTo(length,2.02);x.lineTo(length,2.32);
         if(end){
           x.lineTo(9.25,2.32);x.bezierCurveTo(8.8,2.32,8.48,2.75,8.24,2.75);
@@ -173,7 +278,24 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
         if(end){
           x.beginPath();x.moveTo(8.16,2.76);x.bezierCurveTo(8.55,2.56,8.67,2.32,9.22,2.32);
           x.lineTo(11.06,2.32);x.bezierCurveTo(10.62,2.32,10.29,2.76,10.1,2.76);x.fill();
-          rect(x,'#8739167a',.97,2.28,.012,.47);
+          rect(x,'#8334167d',.97,2.25,.015,.60);
+          rect(x,'#ffe29b87',.985,2.25,.013,.60);
+          rect(x,'#30343c',7.105,1.187,.104,1.33,.012);
+          rect(x,'#c3c0b7',7.148,1.216,.044,1.257);
+          rect(x,'#eeeae7',7.178,1.216,.024,1.257);
+          rect(x,'#505256',7.278,.575,.766,.032,.012);
+          rect(x,'#343d49',4.886,2.675,.472,.13,.045);
+          rect(x,'#e86615',4.899,2.731,.444,.077,.033);
+          rect(x,'#ffe692',4.932,2.738,.377,.019,.009);
+          for(const pos of [2.83,3.51,4.1,5.47]){
+            rect(x,'#434a58',pos,2.78,.017,.7);
+            for(const y of [2.83,3.13])rect(x,'#283642',pos+.07,y,.028,.028);
+          }
+          for(const [s,w] of [[6.86,.13],[8.31,.34],[9.04,.26]]){
+            rect(x,'#9f3e09',s,2.19,w,.214,.023);
+            rect(x,'#fa8b25',s+.014,2.202,w-.028,.19,.023);
+            for(const y of [2.22,2.343])for(const z of [.03,w-.059])rect(x,'#523729',s+z,y,.025,.025);
+          }
         }
       }else if(japan){
         // J1 at Shinagawa. The upper spear runs behind the driver's door,
@@ -265,9 +387,9 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     });
     const material=paint(map);
     material.vertexColors=true;
-    if(japan){material.roughness=.335;material.metalness=.045;}
+    material.roughness=classic?.37:.335;material.metalness=.045;
     windows?.add(material,panes,false,length,3.8);
-    return city?city.cityFinish(material):material;
+    return finish(material,false,end);
   }
   function body(parent,end,length,mat){
     // Dense sections at the round tip, few vertices over the saloon.
@@ -296,8 +418,10 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
         // prevents loss of the white-on-white folds under a bright sky.
         const tip=end?1-smooth(4.2,8.3,s):0,q=r[1]?w/r[1]:0;
         const wing=tip*smooth(.41,.66,q)*(1-smooth(.66,.87,q));
-        const occlusion=.042*tip+.089*wing+.085*(1-smooth(.18,.34,y));
-        tint.push(.945-occlusion,.964-.78*occlusion,.991-.54*occlusion);
+        const shoulder=tip*smooth(.59,.85,q)*(1-smooth(.87,1,q));
+        const undercut=.39*(1-smooth(.23,1.19,y));
+        const occlusion=.055*tip+.161*wing+undercut;
+        tint.push(.947-occlusion+.064*shoulder,.966-.79*occlusion+.057*shoulder,.998-.58*occlusion+.053*shoulder);
         // Use the top strip of the same atlas for roof panels and channels.
         const height=y>3.33?3.33+(.45-.4*w/1.69)*smooth(3.33,3.56,y):y;
         return [w,y,s+inset-length/2,(s+inset)/length,height/3.8];
@@ -338,10 +462,10 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
       const w=f*(1.077+.15*v+.09*v*v-.13*v**3);
       return [w,top(r,w/r[1])+lift,s-length/2];
     }
-    const front=classic?1.325+.151*edge**2+.387*edge**4+.383*corner:3.56+.48*edge*edge+.55*corner;
+    const front=classic?1.325-.085*edge**2+.281*edge**4+.728*corner:3.56+.48*edge*edge+.55*corner;
     const back=classic?4.418+.05*edge*edge-.755*corner:6.54+.58*edge*edge-.904*corner;
     const s=front+(back-front)*v,r=section(s);
-    const w=f*(classic?.902+.171*Math.sin(v**1.24*2.97):.899+.325*Math.sin(v*2.36));
+    const w=f*(classic?.932+.128*Math.sin(v**1.42*2.97):1.001+.283*v-.192*v*v);
     return [w,top(r,w/r[1])+lift,s-length/2];
   }
   function canopy(parent,length,mat){
@@ -355,16 +479,6 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     const at=(f,v,h)=>new T.Vector3(...glazing(f,v,length,h));
     function strip(points,r,material){
       mesh(trim,new T.TubeGeometry(new T.CatmullRomCurve3(points),points.length-1,r,6),material);
-    }
-    if(japan){
-      // Joint of the opening coupler cover. Follow the actual skin all
-      // the way from the tight nose radius up to the rubber gasket.
-      const seam=ink(0xbfc6ce),lip=ink(0xeaeef1);
-      const run=[.001,.009,.025,.045,.085,.135,.2,.29,.4,.53,.72,.92,1.15,1.7,2.4,3.1,3.41];
-      for(const x of [0,.022]){
-        const points=run.map(s=>new T.Vector3(x,section(s)[2]+.004,s-length/2));
-        strip(points,x?.006:.009,x?lip:seam);
-      }
     }
     for(const d of [-1,1]){
       const edge=[];
@@ -392,46 +506,61 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
   }
   function glass(){
     const map=tex(768,768,(x,w,h)=>{
-      const bottom=classic?571:728;
-      rect(x,'#0e151d',0,0,w,h);
-      rect(x,gradient(x,0,bottom,[[0,'#0e141e'],[.23,'#162331'],[.56,'#233c4b'],[.77,'#142935'],[1,'#0a141d']]),15,27,w-30,bottom-27,42);
+      const bottom=classic?564:728;
+      rect(x,'#070d14',0,0,w,h);
+      // Behind the green laminated pane: light-coloured rear bulkhead,
+      // equipment doorway, empty seat, raised instrument hood and demister.
+      // All layers fit the existing windscreen atlas.
+      rect(x,gradient(x,0,bottom,[[0,'#0c1825'],[.22,'#183142'],[.47,'#38616a'],[.77,'#26434b'],[1,'#0b1821']]),12,20,w-24,bottom-20,46);
+      const rear=classic?410:244,chair=classic?292:405;
+      rect(x,'#132532',rear-72,116,144,bottom-120,21);
+      rect(x,'#264451',rear-64,123,128,bottom-135,16);
+      rect(x,'#102130',rear-49,159,98,170,14);
+      rect(x,'#355663',rear-45,163,90,161,11);
+      rect(x,'#60787a',rear-45,163,90,5);
+      rect(x,'#182a34',chair-49,bottom-332,98,77,17);
+      rect(x,'#36515a',chair-51,bottom-329,98,45,15);
+      rect(x,'#192b33',chair-85,bottom-275,170,188,36);
+      rect(x,'#263d44',chair-76,bottom-265,152,153,31);
+      rect(x,'#637376',chair-64,bottom-262,128,38,12);
+      rect(x,'#416571',61,56,w-122,12,6);
+      rect(x,'#132834',62,71,w-124,33,6);
+      for(let i=0;i<5;i++)rect(x,'#395665',122+i*126,83,111,5);
+      // Dashboard and a pair of narrow windscreen air outlets.
+      rect(x,'#152631',90,bottom-143,w-180,145,38);
+      rect(x,'#324c56',103,bottom-142,w-206,10,5);
+      for(let i=0;i<3;i++){
+        const u=134+i*171;
+        rect(x,'#20333d',u,bottom-124,157,70,8);
+        rect(x,'#3e5660',u+5,bottom-122,147,5,2);
+        for(let j=0;j<12;j++)rect(x,'#0e1c26',u+8+12*j,bottom-105,6,26,3);
+      }
+      rect(x,'#0a1722',64,bottom-50,w-128,46,14);
+      rect(x,'#61757e',74,bottom-49,w-148,4);
       for(const d of [-1,1]){
         x.save();x.translate(w/2,0);x.scale(d,1);
-        // Dashboard under the glazing and dim reflections of the sky.
-        rect(x,'#0b131e96',29,bottom-208,128,172,27);
-        rect(x,'#0a121b',0,bottom-74,209,68,16);
-        rect(x,'#39525d',0,bottom-72,209,5,3);
-        rect(x,'#141c26',29,bottom-103,104,38,8);
-        for(let i=0;i<7;i++)rect(x,'#32404b',42+i*12,bottom-94,7,3);
-        x.beginPath();x.moveTo(0,145);x.quadraticCurveTo(236,151,382,303);
-        x.lineTo(382,434);x.quadraticCurveTo(193,301,0,302);x.fillStyle='#c7ecff1a';x.fill();
-        x.beginPath();x.moveTo(0,152);x.quadraticCurveTo(215,202,360,304);
-        x.lineTo(360,315);x.quadraticCurveTo(195,198,0,158);x.fillStyle='#daeafa36';x.fill();
+        for(let i=0;i<15;i++)rect(x,'#314654',20+i*14,bottom-34,10,13,2);
+        x.beginPath();x.moveTo(0,142);x.quadraticCurveTo(216,142,378,294);
+        x.lineTo(378,353);x.quadraticCurveTo(176,194,0,209);x.fillStyle='#c7ecff19';x.fill();
+        // Rounded slit of the side glass with an inset metal retainer.
         x.beginPath();x.moveTo(210,0);x.bezierCurveTo(239,137,247,421,362,bottom);
         x.lineTo(384,h);x.lineTo(384,0);x.closePath();
-        x.fillStyle='#11202d';x.fill();x.strokeStyle='#0b131f';x.lineWidth=17;x.stroke();
+        x.fillStyle='#0d1924';x.fill();x.strokeStyle='#0b131f';x.lineWidth=17;x.stroke();
         x.strokeStyle='#566573';x.lineWidth=2;x.stroke();
-        x.beginPath();x.moveTo(240,48);x.quadraticCurveTo(390,48,352,bottom-82);
-        x.quadraticCurveTo(275,bottom-108,240,48);
-        x.fillStyle=gradient(x,0,bottom,[[0,'#385067'],[.42,'#1d324c'],[1,'#10212a']]);x.fill();
-        x.strokeStyle='#09141b';x.stroke();
+        x.beginPath();x.moveTo(245,70);x.bezierCurveTo(315,63,387,145,352,bottom-96);
+        x.bezierCurveTo(304,bottom-104,281,373,245,70);
+        x.fillStyle=gradient(x,0,bottom,[[0,'#182a37'],[.48,'#1a3141'],[1,'#101c27']]);x.fill();
+        x.strokeStyle='#4d6473';x.stroke();
         x.restore();
       }
       if(classic)rect(x,gradient(x,bottom,h-bottom,[[0,'#0a1016'],[.2,'#192331'],[1,'#0b1019']]),0,bottom,w,h-bottom);
       rect(x,'#111d2b',0,0,w,20);
       rect(x,'#111d2b',0,h-16,w,16);
-      if(japan){
-        // Let the reflected horizon continue across the side glass.
-        x.beginPath();x.moveTo(0,207);x.bezierCurveTo(160,102,455,145,w,305);
-        x.lineTo(w,389);x.quadraticCurveTo(463,217,0,264);
-        x.fillStyle=gradient(x,120,220,[[0,'#90d8ff7a'],[.64,'#6893bb52'],[1,'#5785b11a']]);x.fill();
-        rect(x,'#e3f6ff55',53,560,w-106,4);
-        for(let i=0;i<29;i++)rect(x,'#8597a6',67+22*i,h-13,4,4,2);
-      }
+      for(let i=0;i<29;i++)rect(x,'#52616d',67+22*i,h-13,4,4,2);
     });
     const mat=paint(map);mat.roughness=.21;mat.metalness=.23;
     mat.userData.glazing=true;
-    return city?city.cityFinish(mat):mat;
+    return finish(mat,true);
   }
 
   // The 700T lights sit inside the apron, while the newer LED projectors
@@ -441,26 +570,29 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     const map=tex(384,256,(x,w,h)=>{
       rect(x,'#111b24',0,0,w,h);
       rect(x,gradient(x,0,h,classic?[[0,'#14202d'],[.4,'#495561'],[.6,'#263543'],[1,'#101921']]:
-        [[0,'#263746'],[.28,'#475665'],[.52,'#8d9ca4'],[.8,'#586b76'],[1,'#cedae0']]),8,6,w-16,h-12,29);
-      if(japan){
+        [[0,'#121c25'],[.28,'#2d414e'],[.52,'#697d88'],[.8,'#465b66'],[1,'#b3c7d0']]),8,6,w-16,h-12,29);
+      if(!classic){
         // Small flutes in the chromed lower reflector catch daylight
         // even when the viewer switches off the LED projectors.
         for(let i=0;i<24;i++){
           x.beginPath();x.moveTo(12+15*i,122);x.lineTo(18+15*i,122);
           x.lineTo(207+5*i,244);x.lineTo(200+5*i,244);
-          x.fillStyle=i%2?'#dcecffaa':'#e6ebf447';x.fill();
+          x.fillStyle=i%2?'#dcecff7a':'#e6ebf42b';x.fill();
         }
       }
       for(const [u,v,r] of pair){
         const g=x.createRadialGradient(u,v,0,u,v,r);
-        const stops=tail?['#962827','#71211a','#461116']:japan?['#cedeea','#516578','#263747']:['#5c6974','#192530','#304252'];
+        const stops=tail?['#962827','#71211a','#461116']:classic?['#bfb398','#594a39','#2e2825']:['#acbdcc','#3c4d5a','#1e2b36'];
         [...stops,'#8997a3','#424f59','#17202a','#83909d','#1f2833'].forEach((c,i)=>g.addColorStop([0,.42,.57,.595,.68,.81,.92,1][i],c));
         x.fillStyle=g;x.beginPath();x.arc(u,v,r,0,7);x.fill();
-        if(japan){
-          x.strokeStyle='#d9f3ffcc';x.lineWidth=6;
-          x.beginPath();x.arc(u,v,r*.77,3.52,5.11);x.stroke();
-          rect(x,'#fff9e9aa',u-16,v-10,32,19,6);
+        for(let i=0;i<16;i++){
+          const a=.3927*i;
+          x.beginPath();x.arc(u,v,r*.81,a,a+.32);
+          x.strokeStyle=i%4===0?'#778697':i%4===1?'#dae8f4':'#c2cbd3';x.lineWidth=8;x.stroke();
         }
+        x.strokeStyle='#e6f8ffdd';x.lineWidth=7;
+        x.beginPath();x.arc(u,v,r*.61,3.52,5.11);x.stroke();
+        rect(x,'#fff9e994',u-16,v-10,32,19,6);
       }
       rect(x,'#e2f6ff38',14,76,w-28,7,4);
       rect(x,'#f6ffff45',22,224,w-44,3);
@@ -472,10 +604,12 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
       rect(x,'#000',0,0,w,h);x.scale(.5,.5);
       x.globalCompositeOperation='lighter';
       for(const [u,v,r] of pair){
-        const spot=x.createRadialGradient(u,v,0,u,v,r*1.37);
+        const spot=x.createRadialGradient(u,v,0,u,v,r*1.13);
         spot.addColorStop(0,tail?'#ff3427':'#fff');
-        spot.addColorStop(.27,tail?'#fa1809':'#fff9eb');
-        spot.addColorStop(.52,tail?'#711609':'#938471');
+        spot.addColorStop(.27,tail?'#fa1809':classic?'#ffebac':'#f2fbff');
+        spot.addColorStop(.48,tail?'#711609':classic?'#f69b37':'#a0c0dc');
+        spot.addColorStop(.59,tail?'#2f0600':classic?'#864621':'#465869');
+        spot.addColorStop(.72,'#090c11');
         spot.addColorStop(1,'#000');
         rect(x,spot,0,0,384,256);
       }

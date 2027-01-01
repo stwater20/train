@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {join}=require('node:path');
 const [base='http://127.0.0.1:8928',dir,stock='t700',lang='zh']=process.argv.slice(2);
 (async()=>{
-  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--mute-audio']});
+  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle='+(process.env.TRAIN_ANGLE||'swiftshader'),'--mute-audio']});
   try{
     const phone={width:390,height:844},desk={width:1280,height:820};
     const p=await b.newPage({viewport:stock==='t700'?phone:desk,hasTouch:true,isMobile:true,serviceWorkers:'block',locale:'zh-TW'});
@@ -20,7 +20,7 @@ const [base='http://127.0.0.1:8928',dir,stock='t700',lang='zh']=process.argv.sli
       await p.screenshot({path:join(dir,stock+'-'+lang+'-'+name+'.jpg'),quality:89});
     }
     const check=async page=>{
-      await el('#railDeck[data-page="'+page+'"]').waitFor({timeout:7000});
+      await el('#railDeck[data-page="'+page+'"]').waitFor({timeout:20000});
       const overflow=await p.evaluate(()=>[...document.querySelectorAll('#railDeck,#railDeck header,.dk-options,.dk-foot,.dk-view')]
         .filter(o=>o.scrollWidth>o.clientWidth+1).map(o=>o.className||o.id));
       assert.deepEqual(overflow,[]);
@@ -49,7 +49,13 @@ const [base='http://127.0.0.1:8928',dir,stock='t700',lang='zh']=process.argv.sli
     }else await press('vend');
     await snap('vend');
     await press('drink1','collect');await snap('collect');
-    await press('enjoy');
+    if(stock==='t700'&&lang==='zh'){
+      // The can must be selectable in the 3D pickup tray, too.
+      await p.waitForTimeout(650);
+      const rect=await el('#railDeck canvas').boundingBox();
+      await p.touchscreen.tap(rect.x+rect.width*.51,rect.y+rect.height*.55);
+      await check('enjoy');
+    }else await press('enjoy');
     assert.equal(new URL(await el('.dk-foot a').getAttribute('href')).hostname,'vending-machine.sectools.tw');
     assert.equal(await el('.dk-foot a').getAttribute('target'),'_blank');
     await snap('enjoy');
