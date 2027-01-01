@@ -1,10 +1,18 @@
 /* 短程高鐵練習沿用全線里程、坡度與車內限速。每次重新進站只重設這一趟的紀錄。 */
 'use strict';
 function createThsrApproach(){
-  const title=L('300 km/h 進站挑戰','300 km/h challenge','300 km/h 停車チャレンジ');
+  const tokaido=ROUTE.key==='shinkansen';
+  const title=tokaido?L('品川進站挑戰','Shinagawa challenge','品川停車チャレンジ'):
+    L('300 km/h 進站挑戰','300 km/h challenge','300 km/h 停車チャレンジ');
   const target=3;
   // With the driving hints, seconds from takeover to opening the doors on dry and wet rails.
-  const courses=[
+  // Three takeovers on the same short Tokyo–Shinagawa leg. Use its own
+  // local speed codes, including the 75 km/h section near the platform.
+  const courses=(tokaido?[
+    [1,.9,[89,93],L('對準停車標','Stop marker','停止位置合わせ')],
+    [1,2.5,[150,155],L('高輪進站','Takanawa','高輪から進入')],
+    [1,5.3,[267,272],L('都心縱走','City run','都心を縦断')]
+  ]:[
     [3,12,[293,318],L('台地埤塘','Plateau ponds','台地のため池')],
     [4,14,[315,338],L('出隧道後的下坡','Downhill out of the tunnel','トンネルを抜けて下り坂')],
     [5,16,[340,362],L('丘陵隧道群','Tunnels in the hills','丘陵の連続トンネル')],
@@ -14,12 +22,13 @@ function createThsrApproach(){
     [9,17,[353,376],L('跨河長直線','Long river crossing','川を渡る長い直線')],
     [10,12,[290,316],L('嘉南平原','Chianan Plain','嘉南平原')],
     [11,16,[374,392],L('終點站穹頂','Terminal canopy','終着駅の大屋根')]
-  ].map(([stop,km,seconds,scene])=>{
+  ]).map(([stop,km,seconds,scene],index)=>{
     const station=STATIONS[stop], start=station.pos-km*1000;
     const limits=LIMITS.filter(z=>z.s>start&&z.s<station.pos&&z.v<sectionLimit(z.s-1,LIMITS,LINE_MAX));
-    return {stop,start,km,seconds,scene,limits,name:stName(station)};
+    const initial=tokaido&&index===0?65:sectionLimit(start,LIMITS,LINE_MAX);
+    return {id:tokaido?index+1:stop,stop,start,km,seconds,scene,limits,initial,name:stName(station)};
   });
-  const featured=courses.filter(c=>[3,8,11].includes(c.stop));
+  const featured=tokaido?courses:courses.filter(c=>[3,8,11].includes(c.stop));
   const selection=all=>all?courses:featured;
   const runTime=c=>c.seconds[ENV.rain?1:0];
   function duration(){
@@ -27,16 +36,16 @@ function createThsrApproach(){
     const range=Math.min(...minutes)+'–'+Math.max(...minutes);
     return L('約 '+range+' 分鐘',range+' min','約'+range+'分');
   }
-  const key=c=>practiceKey(c.stop)+'/atc';
+  const key=c=>practiceKey(c.stop)+'/atc'+(tokaido?'-'+c.id:'');
   const best=(book,c)=>{
     const n=book[key(c)];
     return Number.isFinite(n)&&n>=0&&n<=15?n:null;
   };
   const pb=L('最佳誤差','Best error','最小誤差');
-  const speeds=c=>c.limits.map(z=>z.v).join(' → ')+' km/h';
+  const speeds=c=>c.limits.map(z=>z.v).join(' → ')+(tokaido?'':' km/h');
   const brief=c=>c.name+' · ATC '+speeds(c)+' · ±'+target+' m';
   const launch=c=>startGame(false,{mode:'practice',stop:c.stop,approach:c});
-  const print=c=>`<img src="${new URL('art/thsr/'+STATIONS[c.stop].en.toLowerCase()+'.svg'+artVersion,siteRoot).href}" alt="" width="240" height="144">`;
+  const print=c=>`<img src="${new URL('art/thsr/'+(tokaido?'shinagawa-'+c.id:STATIONS[c.stop].en.toLowerCase())+'.svg'+artVersion,siteRoot).href}" alt="" width="240" height="144">`;
 
   function button(){
     return `<button type="button" class="hsr-launch" data-dialog="approach" aria-haspopup="dialog">
@@ -46,10 +55,15 @@ function createThsrApproach(){
         <path d="M1 6C14 6 24 13 37 24" stroke="currentColor" stroke-width="2.5"/>
         <circle cx="37" cy="24" r="2.8" fill="currentColor"/>
       </svg>
-      <b>${title}</b><small><span>${L('9 站','9 stops','9駅')} · </span><span id="approachTime">${duration()}</span></small>${liIcon('right')}
+      <b>${title}</b><small><span>${tokaido?L('3 關','3 levels','3コース'):L('9 站','9 stops','9駅')} · </span><span id="approachTime">${duration()}</span></small>${liIcon('right')}
     </button>`;
   }
   function panel(){
+    if(tokaido)return `<div class="hsr-conditions"><b>N700S · ${L('東京往品川','Tokyo to Shinagawa','東京発 品川着')}</b><span>${ENV.name} · ${DIFF.name}</span></div>
+      <p class="hsr-brief">${L('從三個地點接手。依 ATC 提示減速，停在品川站標線前後 3 公尺內再開門。全程未超速才記錄最佳誤差，練習不計經驗值。',
+      'Choose a starting point. Follow the ATC limits and open the doors within 3 m of the mark. No speeding for a personal best. No XP.',
+      '3か所から運転開始。ATCの制限を守り、品川の停止位置の前後3 m以内でドアを開けます。速度超過なしでベストを記録。XP対象外です。')}</p>
+      <div class="hsr-list hsr-shinagawa">${rows(courses)}</div>`;
     return `<div class="hsr-stock" role="group" aria-label="${lobbyLabel.train}">
       ${TRAINS.thsr.map(t=>`<button type="button" data-hsr-train="${t.key}" aria-pressed="${t===TRAIN}">
         <img width="90" height="48" src="${painting('models/'+t.key)}" alt="">${t.name}${t.key==='n700st'?`<small>${L('試駕版','Preview','試乗版')}</small>`:''}${liIcon('check')}</button>`).join('')}
@@ -67,11 +81,11 @@ function createThsrApproach(){
     <div class="hsr-list">${rows(featured)}</div>`;
   }
   function rows(list){
-    return list.map(c=>`<button class="hsr-course" type="button" data-approach="${c.stop}">
+    return list.map(c=>`<button class="hsr-course" type="button" data-approach="${c.id}">
       ${print(c)}
       <span class="hsr-route">
-        <span><b>${c.name}</b> <small class="hsr-distance">${c.km} km · ${Math.round(runTime(c)/60)} ${L('分','min','分')}</small></span>
-        <small class="hsr-scene">${c.scene}</small>
+        <span><b>${tokaido?c.scene:c.name}</b> <small class="hsr-distance">${c.km} km · ${Math.round(runTime(c)/60)} ${L('分','min','分')}</small></span>
+        <small class="${tokaido?'hsr-speed-start':'hsr-scene'}">${tokaido?L('接手時速 ','Start at ','開始速度 ')+c.initial+' km/h':c.scene}</small>
         <span class="hsr-limits">ATC ${speeds(c)}</span>
         <small class="hsr-best" hidden></small>
       </span>${liIcon('play')}
@@ -107,7 +121,7 @@ function createThsrApproach(){
     list.onclick=e=>{
       const b=e.target.closest('[data-approach]');
       if(!b)return;
-      const c=selection(all).find(c=>c.stop===Number(b.dataset.approach));
+      const c=selection(all).find(c=>c.id===Number(b.dataset.approach));
       if(c){dialog.close();launch({...c,all});}
     };
     refresh();
@@ -116,8 +130,8 @@ function createThsrApproach(){
     S.job.approach=course;
     S.job.passed=[];
     S.pos=course.start;
-    S.v=LINE_MAX/3.6;
-    S.job.trace=[{pos:S.pos,kmh:LINE_MAX,n:0}];
+    S.v=course.initial/3.6;
+    S.job.trace=[{pos:S.pos,kmh:course.initial,n:0}];
     // Use the same 12-second margin as the full THSR timetable.
     S.t=STATIONS[course.stop].arr-runTime(course)-12;
   }
@@ -174,9 +188,10 @@ function createThsrApproach(){
     const {approach:c,trace,excess,brakeAt}=S.job;
     const end=STATIONS[c.stop].pos;
     const x=p=>clamp((p-c.start)/c.km,0,1000).toFixed(2);
-    const y=v=>(315-v).toFixed(2);
+    const y=v=>(315-v*300/LINE_MAX).toFixed(2);
     const path=trace.map(({pos,kmh})=>x(pos)+' '+y(kmh)).join(' L');
-    const steps=c.limits.map(z=>'H'+x(z.s)+' V'+y(z.v)).join(' ');
+    const steps=[...new Set(LIMITS.flatMap(z=>[z.s,z.e]).filter(p=>p>c.start&&p<end))].sort((a,b)=>a-b)
+      .map(p=>'H'+x(p)+' V'+y(sectionLimit(p,LIMITS,LINE_MAX))).join(' ');
     const focus=excess?.pos??(brakeAt!=null?end-brakeAt:trace.at(-1).pos);
     const index=brakeAt==null&&!excess?trace.length-1:Math.max(0,trace.findIndex(pt=>pt.pos>=focus));
     return `<figure class="hsr-chart">
@@ -189,7 +204,7 @@ function createThsrApproach(){
           <path class="hsr-grid" d="M0 15H1000M0 115H1000M0 215H1000M0 315H1000"/>
           <path class="hsr-fill" d="M${path}V315H0Z"/>
           <path class="hsr-speed" d="M${path}"/>
-          <path class="hsr-atc" d="M0 15${steps}H1000"/>
+          <path class="hsr-atc" d="M0 ${y(sectionLimit(c.start,LIMITS,LINE_MAX))}${steps}H1000"/>
           ${excess?`<path class="hsr-fault" d="M${x(excess.pos)} 0V315"/>`:''}
         </svg>
         <i aria-hidden="true"></i>
@@ -209,7 +224,7 @@ function createThsrApproach(){
       output.textContent=value;
       range.setAttribute('aria-valuetext',value);
       graph.style.setProperty('--at',clamp((pos-c.start)/c.km/10,0,100)+'%');
-      graph.style.setProperty('--speed',(315-kmh)/3.15+'%');
+      graph.style.setProperty('--speed',(315-kmh*300/LINE_MAX)/3.15+'%');
     };
     // Samples are denser close to the marker. Map finger position by
     // distance, but allow keyboard arrows to visit every recorded sample.
@@ -255,7 +270,7 @@ function createThsrApproach(){
       book[key(c)]=Math.abs(r.err);
       save('cabPractice',book);
     }
-    const record=best(book,c), list=selection(c.all), i=list.findIndex(x=>x.stop===c.stop), next=list[i+1];
+    const record=best(book,c), list=selection(c.all), i=list.findIndex(x=>x.id===c.id), next=list[i+1];
     const heading=r.miss?L('過站','Missed stop','通過'):hit?L('挑戰成功','On target','チャレンジ成功'):L('再試一次','Try again','再挑戦');
     const tip=excess?L('下次提早減速，在限速切換前降到目標速度。','Brake sooner to reach the next limit before it changes.','次の制限速度に入る前に減速しましょう。'):
       r.miss||r.err>target?L('試著早一點煞車。','Brake a little earlier.','少し早めにブレーキを。'):
@@ -267,7 +282,7 @@ function createThsrApproach(){
         <span>${pb} · ${record==null?'—':record.toFixed(2)+' m'}</span></div>
       <div class="hsr-actions">
         <button class="btn door big" id="repeatPractice">${L('再開一次','Retry','もう一度')} · ${c.name}</button>
-        ${next?`<button class="btn" id="nextPractice">${L('下一關','Next','次へ')} · ${next.name}</button>`:''}
+        ${next?`<button class="btn" id="nextPractice">${L('下一關','Next','次へ')} · ${tokaido?next.scene:next.name}</button>`:''}
       </div>
       <button class="btn" id="ovTitle">${lobbyLabel.go}</button>${supportHTML()}`;
     bindChart();

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 144" width="240" height="144">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f57862"/><stop offset=".61" stop-color="#ffda9b"/></linearGradient>
+  <g id="nozomi">
+    <path fill="#25364b" d="M0 13h104q27 0 42 10l14 4v4H0z"/>
+    <path fill="#fffdf6" d="M0 4h83q10 0 21 6l19 7q31 3 39 10H0z"/>
+    <path fill="#173754" d="M92 7q16 3 27 10l-21-2-9-7z"/>
+    <path fill="#91bccc" d="M98 8l14 6-9-1z"/>
+    <path d="M0 21h100l37 4H0z" fill="#114795"/>
+    <path d="M0 26h143" stroke="#133879"/><path stroke="#23465a" stroke-width="6" stroke-dasharray="4 3" d="M0 13h69"/>
+    <path d="M76 24V7h7v17" stroke="#a5b3bd" fill="none"/><path d="M80 10v6" stroke="#23465a" stroke-width="3"/>
+    <path d="M123 20l15 1-20 2z" fill="#ffcd76"/>
+  </g>
+</defs>
+<rect width="240" height="144" fill="url(#sky)"/>
+<circle cx="134" cy="36" r="21" fill="#ffedbc"/>
+<path fill="#cc7d73" d="M0 53h12V24h18v41h20V31h17v26h20V14h14v48h21V39h20v29h35V29h23v36h20V15h20v102H0z"/>
+<path fill="#885968" d="M0 41h15v21h30V19h5v-5h8v5h5v48h11V38h13v22h20V25h13v41h30v11h23V45h24V17h15v47h28v40H0z"/>
+<path stroke="#ffebc0" stroke-dasharray="3 4" stroke-width="3" d="M15 32h13m-13 6h13m20-9h14m-14 7h14m15 10h12m23-13h10m-10 6h10m82-15h12m-12 7h12m12-8h16"/>
+<path fill="#5d607c" d="M0 76h240v68H0z"/><path d="M0 81l240 4M0 90l240 5M0 102l240 6" fill="none" stroke="#f1b48c" stroke-width="2"/>
+<g transform="translate(242 43) scale(-1.17 1.2)"><use href="#nozomi"/></g>
+<path d="M0 118l240-10v36H0z" fill="#373c58"/>
+<path d="M12 139V31h178v93M0 48h240M0 42h240M12 36l20 12 16-12 16 12 16-12 16 12 16-12 16 12 16-12 16 12 17-12" stroke="#3c3d57" stroke-width="2" fill="none"/>
+<path fill="#116579" d="M0 90h55l9 10v15H0zM81 102h63v18H81z"/><path stroke="#b7ece9" stroke-width="5" stroke-dasharray="8 4" d="M0 98h50m35 10h55"/>
+<path d="M196 144V88" stroke="#533845" stroke-width="5"/><rect x="187" y="62" width="18" height="39" rx="8" fill="#1f3344"/><circle cx="196" cy="72" r="5" fill="#4ee6ac"/>
+</svg>

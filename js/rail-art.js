@@ -974,36 +974,37 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
     if(BULLET){
       for(const stop of STATIONS){
         const begin=stop.pos-412,end=stop.pos+45;
-        // Continue the neighbouring track past the end of the platform.
-        ribbon(begin-44,end+143,4,[[-5.92,.09],[-2.1,.09]],M.ballast,{u:.28,v:.18});
-        for(const x of [-4.72,-3.29])ribbon(begin-44,end+143,4,[[x,.2],[x,.43],[x+.12,.43]],M.steel);
-        for(const x of [-10.4,24]){
-          const d=x<0?1:-1,rim=x+d*4.41;
-          ribbon(begin-6,end+5,4,[[rim-4*d,-1.08],[rim,-1.08],[rim,1.3],[rim-4*d,1.3]],M.concrete,{closed:true,caps:true});
-          for(let s=stop.pos-412;s<stop.pos+45;s+=12){
-            box(s,x,1.35,8.9,.59,12.1,0x8b9095);
-            box(s,rim-d*.18,1.64,.44,.08,12.05,0xe2dacf);
-            box(s,rim-d*.59,1.66,.31,.05,12.05,0xe4b333);
-            box(s,rim-d*.1,1.45,.31,.09,12.05,0x294f7d);
-            box(s,x,6.47,9.28,.44,.31,0x565e63);
-            box(s,x,6.22,9.4,.064,.48,0x9ca6a8);
-            box(s,rim,6.88,.89,.18,12.09,0xe8e8df);
-            box(s,rim,6.65,.91,.19,12.09,0x274970);
-            box(s,x,4.25,.5,5.4,.5,0x70848a);
-            box(s,x,6.86,9.7,.38,12.11,0x8196a0);
-            lamp(s,x+2.3*d,6.51,.28,.13,11.35,0xeaffff);
-            box(s,x,4.22,.55,.41,.55,0x145292);
-          }
+        // Only use the isolated rails if the independent turnout module
+        // failed to load. The JR commuter viaduct has no platform here.
+        if(!R3x.extraWidth){
+          ribbon(begin-44,end+143,4,[[-5.92,.09],[-2.1,.09]],M.ballast,{u:.28,v:.18});
+          for(const x of [-4.72,-3.29])ribbon(begin-44,end+143,4,[[x,.2],[x,.43],[x+.12,.43]],M.steel);
+        }
+        const x=-10.4,rim=x+4.41;
+        ribbon(begin-6,end+5,4,[[rim-4,-1.08],[rim,-1.08],[rim,1.3],[rim-4,1.3]],M.concrete,{closed:true,caps:true});
+        for(let s=begin;s<end;s+=12){
+          box(s,x,1.35,8.9,.59,12.1,0x8b9095);
+          box(s,rim-.18,1.64,.44,.08,12.05,0xe2dacf);
+          box(s,rim-.59,1.66,.31,.05,12.05,0xe4b333);
+          box(s,rim-.1,1.45,.31,.09,12.05,0x294f7d);
+          box(s,x,6.47,9.28,.44,.31,0x565e63);
+          box(s,x,6.22,9.4,.064,.48,0x9ca6a8);
+          box(s,rim,6.88,.89,.18,12.09,0xe8e8df);
+          box(s,rim,6.65,.91,.19,12.09,0x274970);
+          box(s,x,4.25,.5,5.4,.5,0x70848a);
+          box(s,x,6.86,9.7,.38,12.11,0x8196a0);
+          lamp(s,x+2.3,6.51,.28,.13,11.35,0xeaffff);
+          box(s,x,4.22,.55,.41,.55,0x145292);
         }
       }
       // Along the JR corridor, conventional trains run beside the viaduct.
       for(let i=0;i<4;i++){
-        const x=20+i*4.6,y=i<2?-1.4:-2.3;
-        ribbon(a,b,5,[[x-2.35,y],[x+2.35,y]],M.ballast,{u:.4,v:.18});
-        for(const d of [-.55,.55])ribbon(a,b,5,[[x+d,y+.13],[x+d+.14,y+.13]],M.steel);
+        const x=22.9+i*3.9,y=i<2?-1.4:-2.3;
+        ribbon(a,b,5,[[x-1.95,y],[x+1.95,y]],M.ballast,{u:.4,v:.18});
+        for(const d of [-.55,.55])ribbon(a,b,5,[[x+d-.07,y+.13],[x+d+.07,y+.13]],M.steel);
         if(i===0||i===3)for(let s=a;s<b;s+=32){
-          box(s,x-1.99,y+3.6,.19,7.2,.19,0x696d70);
-          box(s,x+.14,y+6.4,4.5,.13,.15,0x7b8588);
+          box(s,x+(i===0?-1.99:1.99),y+3.6,.19,7.2,.19,0x696d70);
+          box(s,x,y+6.4,4.11,.13,.15,0x7b8588);
         }
       }
       return;

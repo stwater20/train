@@ -73,8 +73,11 @@ function check(key,v){
   });
   if(key==='cabPractice')return entries(v,(id,n)=>{
     const [route,train,diff,env,stop,...more]=id.split('/');
-    if(more.length && !(more.length===1&&more[0]==='atc'&&route==='thsr'&&validTrain(route,train)&&
-      Number(stop)>=3&&Number(stop)<=11&&ROUTES.thsr.envs.includes(env)&&n<=15))return false;
+    if(more.length){
+      const approach=route==='thsr'&&more[0]==='atc'&&Number(stop)>=3&&Number(stop)<=11||
+        route==='shinkansen'&&/^atc-[123]$/.test(more[0])&&stop==='1';
+      if(!approach||more.length!==1||!validTrain(route,train)||!ROUTES[route].envs.includes(env)||n>15)return false;
+    }
     return isRoute(route)&&(!tripFleet.has(route)||validTrain(route,train))&&!!train&&/^[\w-]+$/.test(train)&&Object.hasOwn(DIFFS,diff)&&Object.hasOwn(ENVS,env)&&
       /^[1-9]\d{0,2}$/.test(stop)&&Number.isFinite(n)&&n>=0&&n<1e5;
   });

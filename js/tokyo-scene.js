@@ -440,7 +440,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
   // Background local service, independent of the player's timetable. A single
   // texture atlas covers the flanks, cab ends and roof of all ten cars.
   function localService(){
-    const stripe=loop?'#2295d1':'#edbe26';
+    const stripe=loop||BULLET?'#2295d1':'#edbe26';
     const windows=[];
     const map=tex(1024,256,(ctx,w,h)=>{
       function panel(x,y,width,height,fill){
@@ -472,7 +472,7 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       panel(0,0,92,92,'#e2e2d7');window(3,4,86,60);
       panel(4,64,84,12,stripe);panel(42,7,3,55,'#243640');
       panel(26,7,40,9,'#293139');panel(30,9,27,4,'#eeab58');
-      for(const x of [5,73])panel(x,loop?10:56,14,5,'#fffede');
+      for(const x of [5,73])panel(x,loop||BULLET?10:56,14,5,'#fffede');
     });
     const body=new T.BoxGeometry(2.93,2.92,19.56,1,6,1);
     const {position,uv,normal}=body.attributes;
@@ -498,14 +498,16 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
         if(w>40)ctx.fillRect(x+w*.52,y+4,3,h-8);
       }
       ctx.fillStyle='#fff6db';
-      for(const x of [5,73])ctx.fillRect(x,loop?10:56,14,5);
+      for(const x of [5,73])ctx.fillRect(x,loop||BULLET?10:56,14,5);
     });
     const cars=new T.InstancedMesh(body,lightAtNight(new T.MeshLambertMaterial({map,emissiveMap}),0xd5e7f0),10);
     const equipment=new T.InstancedMesh(new T.BoxGeometry(1,1,1),color(0xffffff),40);
     for(let i=0;i<40;i++)equipment.setColorAt(i,new T.Color(i%4===3?0x9aa2a3:0x2d3843));
     cars.frustumCulled=equipment.frustumCulled=false;
     scene.add(cars,equipment);
-    const pose=new T.Object3D(),lat=loop?26.3:-22,start=loop?0:2180;
+    const pose=new T.Object3D(),lat=BULLET?34.6:loop?26.3:-22,start=loop||BULLET?0:2180;
+    // The outer pair of local tracks beside Takanawa runs a level lower.
+    const bedOffset=BULLET?-1.18:0;
     const front=new T.Vector3(),rear=new T.Vector3(),mid=new T.Vector3(),axis=new T.Vector3();
     function railPoint(point,p){
       const f=fr(p);
@@ -531,10 +533,10 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
         axis.subVectors(front,rear);
         const length=(axis.length()-.38)/19.56;
         pose.rotation.set(-Math.atan2(axis.y,Math.hypot(axis.x,axis.z)),Math.atan2(axis.x,axis.z),0,'YXZ');
-        pose.position.copy(mid);pose.position.y+=1.23;
+        pose.position.copy(mid);pose.position.y+=1.23+bedOffset;
         pose.scale.set(1,1,length);pose.updateMatrix();cars.setMatrixAt(n,pose.matrix);
         for(const [j,z,y,w,h,l] of fittings){
-          pose.position.copy(mid);pose.position.y+=y;pose.translateZ(z*length);
+          pose.position.copy(mid);pose.position.y+=y+bedOffset;pose.translateZ(z*length);
           pose.scale.set(w,h,l*length);pose.updateMatrix();equipment.setMatrixAt(n*4+j,pose.matrix);
         }
         n++;
@@ -716,11 +718,12 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
   function viaduct(a,b,side,box){
     const near=BULLET?17:18.45,far=BULLET?36.95:29.58,y=BULLET?-1.4:-1.12;
     const y2=BULLET?-2.3:y;
+    const step=BULLET?28.72:26.85;
     const profile=[[near+.85,y-1.68],[near,y-1.23],[near,y+.49],
-      [near+.29,y+.49],[near+.29,y-.06],[26.85,y-.06],[27.1,y2-.06],
+      [near+.29,y+.49],[near+.29,y-.06],[step,y-.06],[step+.25,y2-.06],
       [far-.3,y2-.06],[far-.3,y2+.42],[far,y2+.42],[far,y2-1.45]];
     ribbon(a,b,5,profile.map(([x,h])=>[side*x,h]),color(0x848988));
-    if(JR_CITY){
+    if(JR_CITY||BULLET){
       // Use a repeating deck strip for the distant local lines. The ballast
       // remains visible through the spaces between the concrete sleepers.
       if(!localSleepers){
@@ -735,9 +738,10 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
         localSleepers=new T.MeshLambertMaterial({map,alphaTest:.42});
         localWire=color(0x39434c);
       }
-      for(const x of [side*22,side*26.3]){
-        ribbon(a,b,4,[[x-1.125,y+.056],[x+1.125,y+.056]],localSleepers,{u:1/2.25,v:1/.625});
-        for(const h of [3.69,4.81]){
+      for(const x of BULLET?[22.9,26.8,30.7,34.6]:[side*22,side*26.3]){
+        const base=BULLET&&x>step?y2:y;
+        ribbon(a,b,4,[[x-1.125,base+.056],[x+1.125,base+.056]],localSleepers,{u:1/2.25,v:1/.625});
+        for(const h of [base+4.81,base+5.93]){
           ribbon(a,b,4,[[x-.034,h-.015],[x+.034,h+.018]],localWire);
         }
       }
@@ -756,8 +760,8 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     if(BULLET){
       // Existing outside cantilevers leave the middle two tracks uncovered.
       for(let s=a;s<b;s+=32){
-        box(s,24.95,5.11,14.2,.25,.16,0x465363);
-        for(const x of [24.6,29.2])box(s,x,4.19,.07,1.72,.08,0x536072);
+        box(s,28.75,5.11,15.85,.25,.16,0x465363);
+        for(const x of [26.8,30.7])box(s,x,4.19,.07,1.72,.08,0x536072);
       }
     }
   }
@@ -1258,7 +1262,21 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
         posts.push({s,lat:x,h:3.95});
         box(s,x,.45,.5,.93,.53,0x6f7775);
         box(s,x,7.14,.48,.43,.44,0x374b56);
-        box(s,x-d*.75,6.85,.13,2.08,.17,0x566875,-d*.84);
+        if(BULLET){
+          box(s,x-d*.75,6.63,.13,2.08,.17,0xaab8b7,d*.84);
+          box(s,x+d*.37,7.99,.95,.125,.18,0x959e9e);
+          box(s,x+d*.67,7.68,.073,.67,.084,0x545b5b);
+          for(let i=0;i<4;i++)box(s,x+d*.67,7.87-i*.122,.232,.072,.23,0xa6c6bb);
+          // Slender post brackets and occasional trackside junction boxes.
+          box(s,x,5.91,.36,.21,.32,0x555d5c);
+          if((s/42+d)%4===0&&wing===0){
+            const p=x-d*.56;
+            box(s+1.35,p,.71,.56,1.34,1.11,0x9da5a4);
+            box(s+1.35,p,1.42,.608,.093,1.185,0xd9d9cf);
+            box(s+1.35,p,.246,.613,.27,1.186,0x606460);
+            for(let j=0;j<4;j++)box(s+.79,p,1.11-j*.067,.39,.034,.027,0x454b4a);
+          }
+        }else box(s,x-d*.75,6.85,.13,2.08,.17,0x566875,-d*.84);
       }
       if(HANEDA){
         // White tubular portals on the open airport branch, with conductor hangers.
@@ -1271,20 +1289,20 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
         }
         continue;
       }
-      for(const y of [7.31,7.97])box(s,offset/2,y,span+.5,.115,.18,0x415565);
+      for(const y of [7.31,7.97])box(s,offset/2,y,span+.5,.115,.18,BULLET?0xc3ccc9:0x415565);
       const count=Math.ceil(span/.85);
       for(let i=0;i<count;i++)braces.push({s,lat:-3.31-wing+(i+.5)*span/count,h:7.64,
         sx:.073,sy:1.08,sz:.092,az:(i%2?1:-1)*.9});
       for(const x of [0,offset]){
         box(s,x,6.64,.064,1.29,.07,0x344658);
-        for(let i=0;i<3;i++)box(s,x,7.16-i*.117,.24,.072,.23,0xc7d7cd);
+        for(let i=0;i<3;i++)box(s,x,7.16-i*.117,.24,.072,.23,BULLET?0x97c9bf:0xc7d7cd);
         if(!R3x.extraWidth)for(let i=1;i<4;i++)box(s+i*10.5,x,RT+5.875,.026,.87,.026,0x354452);
       }
     }
-    batch(new T.CylinderGeometry(.119,.16,8.2,8),color(HANEDA?0xb2babd:0x617385),posts,690,true);
-    batch(new T.BoxGeometry(1,1,1),color(0x4c5f6c),braces,480);
+    batch(new T.CylinderGeometry(.119,.16,8.2,8),color(HANEDA||BULLET?0xb2babd:0x617385),posts,690,true);
+    batch(new T.BoxGeometry(1,1,1),color(BULLET?0xa8b2b1:0x4c5f6c),braces,480);
     if(BULLET||loop)tower(BULLET);
-    if(loop||chuo)passing=localService();
+    if(loop||chuo||BULLET)passing=localService();
     if(HANEDA){
       airliner=aircraft();
       const tiles=tex(256,256,(ctx,w,h)=>{
@@ -1338,6 +1356,9 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
       box(s,x-d*.22,.21,.25,.19,4.16,0x788287);
       return;
     }
+    // Sound screens alongside the office blocks. Keep the open sections
+    // past the International Forum, Hamarikyu and Takanawa transparent.
+    const opaque=shield&&(s>895&&s<1700||s>4120&&s<5010);
     const tall=shield?1.18:.89;
     box(s,x,tall/2-.12,.26,tall+.24,4.13,rnd(s)>.5?0x899294:0x899498);
     box(s,x,tall,.3,.085,4.16,0x42515a);
@@ -1346,7 +1367,10 @@ function build(images,{T,scene,M,tex,ribbon,skyMat,ANISO}){
     box(s,x-d*.17,tall*.54,.086,tall,.075,0x626c71);
     box(s,x,tall+.33,.087,shield?1.03:.68,.11,0x41515f);
     box(s,x,tall+(shield?.84:.58),.08,.067,4.11,0x4c6270);
-    if(shield)panels.push({s,lat:x,h:tall+.41,sx:.038,sy:.84,sz:4.04});
+    if(opaque){
+      box(s,x,tall+.43,.076,.82,4.04,0xafb6b5);
+      for(const y of [.28,.56])box(s,x-d*.047,tall+y,.028,.038,4.05,0x748184);
+    }else if(shield)panels.push({s,lat:x,h:tall+.41,sx:.038,sy:.84,sz:4.04});
     else box(s,x,tall+.24,.07,.045,4.13,0x5f6e75);
   }
 

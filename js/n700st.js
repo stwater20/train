@@ -176,17 +176,26 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
           rect(x,'#8739167a',.97,2.28,.012,.47);
         }
       }else if(japan){
-        // Broad blue ribbon above the pinstripe, forking at the cab door.
+        // J1 at Shinagawa. The upper spear runs behind the driver's door,
+        // the second one crosses under it towards the first passenger door.
         const start=end?9.84:0;
-        rect(x,'#103577',start,1.92,length-start,.205);
-        rect(x,'#103577',start,2.20,length-start,.072);
+        const blue='#0c3a83';
+        rect(x,blue,start,1.92,length-start,.205);
+        rect(x,blue,start,2.20,length-start,.072);
         if(end){
-          x.fillStyle='#103577';x.beginPath();
-          x.moveTo(4.82,2.26);x.lineTo(7.63,1.92);x.lineTo(9.08,1.92);
-          x.lineTo(8.03,2.079);x.lineTo(8.63,2.14);x.lineTo(7.61,2.105);x.fill();
-          x.beginPath();x.moveTo(8.28,2.083);x.lineTo(9.38,1.92);x.lineTo(start,1.92);
-          x.lineTo(start,2.125);x.lineTo(9.27,2.125);x.fill();
-          x.beginPath();x.moveTo(8.54,2.111);x.lineTo(start,2.20);x.lineTo(start,2.272);x.fill();
+          rect(x,'#9ba8b6',5.036,2.194,.018,.557);
+          rect(x,'#f6fafc',5.054,2.195,.017,.551);
+          rect(x,'#727c86',7.984,1.648,.033,.731,.007);
+          rect(x,'#727c86',8.126,1.638,.036,.631,.008);
+          x.fillStyle=blue;x.beginPath();x.moveTo(4.34,2.198);
+          x.bezierCurveTo(5.48,2.079,7.55,1.743,8.05,1.759);
+          x.quadraticCurveTo(8.54,1.762,9.08,1.824);
+          x.lineTo(7.72,1.968);x.bezierCurveTo(6.88,1.988,5.35,2.151,4.34,2.198);x.fill();
+          x.beginPath();x.moveTo(7.794,2.025);
+          x.quadraticCurveTo(8.93,1.901,start,1.92);
+          x.lineTo(start,2.125);x.quadraticCurveTo(9.39,2.125,8.98,2.139);
+          x.quadraticCurveTo(8.68,2.149,7.794,2.025);x.fill();
+          x.beginPath();x.moveTo(8.52,2.156);x.lineTo(start,2.20);x.lineTo(start,2.272);x.fill();
         }
       }else if(end){
         x.fillStyle='#ff7412';x.beginPath();
@@ -320,6 +329,15 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
   // family has a longer, lower side window sweeping back over each wing.
   function glazing(f,v,length,lift=.014){
     const edge=Math.abs(f),corner=1-Math.sqrt(1-edge**4);
+    if(japan){
+      // J1's screen dips forward in the centre. A scallop in the upper
+      // edge separates the brow from each swept-back side light.
+      const front=3.41+.37*edge**2+.62*edge**4+.49*corner;
+      const back=5.88+.89*smooth(.47,.97,edge)-.64*corner;
+      const s=front+(back-front)*v,r=section(s);
+      const w=f*(1.077+.15*v+.09*v*v-.13*v**3);
+      return [w,top(r,w/r[1])+lift,s-length/2];
+    }
     const front=classic?1.325+.151*edge**2+.387*edge**4+.383*corner:3.56+.48*edge*edge+.55*corner;
     const back=classic?4.418+.05*edge*edge-.755*corner:6.54+.58*edge*edge-.904*corner;
     const s=front+(back-front)*v,r=section(s);
@@ -338,13 +356,23 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     function strip(points,r,material){
       mesh(trim,new T.TubeGeometry(new T.CatmullRomCurve3(points),points.length-1,r,6),material);
     }
+    if(japan){
+      // Joint of the opening coupler cover. Follow the actual skin all
+      // the way from the tight nose radius up to the rubber gasket.
+      const seam=ink(0xbfc6ce),lip=ink(0xeaeef1);
+      const run=[.001,.009,.025,.045,.085,.135,.2,.29,.4,.53,.72,.92,1.15,1.7,2.4,3.1,3.41];
+      for(const x of [0,.022]){
+        const points=run.map(s=>new T.Vector3(x,section(s)[2]+.004,s-length/2));
+        strip(points,x?.006:.009,x?lip:seam);
+      }
+    }
     for(const d of [-1,1]){
       const edge=[];
       for(let i=0;i<=22;i++)edge.push(at(d*Math.sin(i*Math.PI/44),0,.013));
       for(let i=1;i<=18;i++)edge.push(at(d,i/18,.013));
       for(let i=21;i>=0;i--)edge.push(at(d*Math.sin(i*Math.PI/44),1,.013));
       strip(edge,.016,rubber);
-      const x=classic?.471:.05,y=classic?.237:.048;
+      const x=classic?.471:japan?.13:.05,y=classic?.237:.048;
       const arm=[at(d*x,y,.042),at(d*(classic?.404:.105),y+.062,.058),
         at(d*.287,y+.129,.062),at(d*.353,classic?.54:.47,.057)];
       strip(arm,.015,rubber);
@@ -392,6 +420,14 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
       if(classic)rect(x,gradient(x,bottom,h-bottom,[[0,'#0a1016'],[.2,'#192331'],[1,'#0b1019']]),0,bottom,w,h-bottom);
       rect(x,'#111d2b',0,0,w,20);
       rect(x,'#111d2b',0,h-16,w,16);
+      if(japan){
+        // Let the reflected horizon continue across the side glass.
+        x.beginPath();x.moveTo(0,207);x.bezierCurveTo(160,102,455,145,w,305);
+        x.lineTo(w,389);x.quadraticCurveTo(463,217,0,264);
+        x.fillStyle=gradient(x,120,220,[[0,'#90d8ff7a'],[.64,'#6893bb52'],[1,'#5785b11a']]);x.fill();
+        rect(x,'#e3f6ff55',53,560,w-106,4);
+        for(let i=0;i<29;i++)rect(x,'#8597a6',67+22*i,h-13,4,4,2);
+      }
     });
     const mat=paint(map);mat.roughness=.21;mat.metalness=.23;
     mat.userData.glazing=true;
@@ -406,11 +442,25 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
       rect(x,'#111b24',0,0,w,h);
       rect(x,gradient(x,0,h,classic?[[0,'#14202d'],[.4,'#495561'],[.6,'#263543'],[1,'#101921']]:
         [[0,'#263746'],[.28,'#475665'],[.52,'#8d9ca4'],[.8,'#586b76'],[1,'#cedae0']]),8,6,w-16,h-12,29);
+      if(japan){
+        // Small flutes in the chromed lower reflector catch daylight
+        // even when the viewer switches off the LED projectors.
+        for(let i=0;i<24;i++){
+          x.beginPath();x.moveTo(12+15*i,122);x.lineTo(18+15*i,122);
+          x.lineTo(207+5*i,244);x.lineTo(200+5*i,244);
+          x.fillStyle=i%2?'#dcecffaa':'#e6ebf447';x.fill();
+        }
+      }
       for(const [u,v,r] of pair){
         const g=x.createRadialGradient(u,v,0,u,v,r);
-        const stops=tail?['#962827','#71211a','#461116']:['#5c6974','#192530','#304252'];
+        const stops=tail?['#962827','#71211a','#461116']:japan?['#cedeea','#516578','#263747']:['#5c6974','#192530','#304252'];
         [...stops,'#8997a3','#424f59','#17202a','#83909d','#1f2833'].forEach((c,i)=>g.addColorStop([0,.42,.57,.595,.68,.81,.92,1][i],c));
         x.fillStyle=g;x.beginPath();x.arc(u,v,r,0,7);x.fill();
+        if(japan){
+          x.strokeStyle='#d9f3ffcc';x.lineWidth=6;
+          x.beginPath();x.arc(u,v,r*.77,3.52,5.11);x.stroke();
+          rect(x,'#fff9e9aa',u-16,v-10,32,19,6);
+        }
       }
       rect(x,'#e2f6ff38',14,76,w-28,7,4);
       rect(x,'#f6ffff45',22,224,w-44,3);
@@ -631,6 +681,12 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     }),true);
     const worktop=paint(tex(1024,128,(x,w,h)=>{
       rect(x,gradient(x,0,h,[[0,'#151e26'],[.08,'#465058'],[.31,'#7d8588'],[.72,'#59656a'],[1,'#33454f']]),0,0,w,h);
+      for(const u of [180,325,438,586,699,844]){
+        rect(x,'#1c262db0',u,0,1.25,h);rect(x,'#dee6ed80',u+1.25,0,1,h);
+        for(const y of [18,106]){
+          rect(x,'#40494d',u-9,y,5,5,2);rect(x,'#bdc5cc',u-8,y,3,3,1);
+        }
+      }
       for(let i=0;i<30000;i++)rect(x,i%2?'#ffffff17':'#00000010',rnd(i)*w,rnd(i+203)*h,1,1);
     }),true);
     box(panel,fascia,0,0,-.048,3.6,.312,.08);
@@ -666,9 +722,11 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
       for(let i=0;i<12;i++){
         const l=19+80*(i%6),t=22+115*Math.floor(i/6);
         rect(x,'#101820',l,t,68,64,6);
-        rect(x,i===8?'#ca8054':i===3?'#46836f':'#59666b',l+5,t+5,58,54,4);
-        rect(x,'#b3bcc1',l+7,t+6,54,3);
-        rect(x,'#b6c0c7',l+5,t+75,54,6);
+        const cap=i===8?'#b45335':i===3?'#347566':'#46555f';
+        rect(x,gradient(x,t+4,55,[[0,'#cfd4d6'],[.08,cap],[.75,cap],[1,'#17212a']]),l+5,t+5,58,54,4);
+        rect(x,'#ffffff50',l+13,t+11,43,7,2);rect(x,'#13233290',l+14,t+41,39,4,2);
+        rect(x,'#b6c0c7',l+8,t+75,48,4);
+        rect(x,'#84949e',l+16,t+82,32,3);
       }
     }),true);
     for(const d of [-1,1]){
@@ -724,14 +782,16 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
       const base=plate(desk,paint(quadrant,true),x,-.418,-1.219,.173,.294);
       base.rotation.x=-1.47;
       box(desk,graphite,x,-.446,-1.219,.177,.047,.303).rotation.x=.1;
-      const pivot=new T.Group();desk.add(pivot);pivot.position.set(x,-.42,-1.2);
+      // Sink the pivot into the slotted base so both grips clear the last
+      // line of the timetable when the cab is lifted over the control strip.
+      const pivot=new T.Group();desk.add(pivot);pivot.position.set(x,-.433,-1.2);
       handles.push(pivot);
-      rod(pivot,silver,[0,0,0],[0,.081,0],.014);
+      rod(pivot,silver,[0,0,0],[0,.067,0],.014);
       rod(pivot,graphite,[0,0,0],[0,.041,0],.022);
-      rod(pivot,grip,[-.089,.082,0],[.089,.082,0],.023);
+      rod(pivot,grip,[-.089,.068,0],[.089,.068,0],.023);
       for(const p of [-1,1]){
-        rod(pivot,rubber,[p*.08,.082,0],[p*.093,.082,0],.025);
-        rod(pivot,silver,[p*.066,.082,0],[p*.072,.082,0],.0234);
+        rod(pivot,rubber,[p*.08,.068,0],[p*.093,.068,0],.025);
+        rod(pivot,silver,[p*.066,.068,0],[p*.072,.068,0],.0234);
       }
     }
     // The recessed row beneath the speedometer stays below the sight line.
@@ -757,7 +817,7 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
     let prevSpeed,prevSystem,prevRoute;
     function update(dt){
       const notch=S.phase==='run'?S.notch:-8,speed=Math.round(S.v*3.6),bc=brakePressure();
-      const limit=currentLimit(),over=S.atpOver||S.v*3.6>limit+1;
+      const limit=currentLimit(),over=S.atpOver||S.atpSig||S.spad||S.v*3.6>limit+1;
       const kph=over?red:amber,km=(S.pos/1000).toFixed(1);
       const next=STATIONS[S.next]||STATIONS.at(-1);
       const mode=nLabel(notch);
@@ -776,7 +836,7 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
         label(ledX,'km/h',96,339,31,white,'center');
         led.needsUpdate=true;
       }
-      const sys=[mode,bc,S.doors,over].join();
+      const sys=[mode,bc,S.doors,over,thsrInstruments.statusKey()].join();
       if(sys!==prevSystem){
         prevSystem=sys;
         [over?0xff3512:0x58ee89,S.doors?0xffad35:0x6acc96,notch>0?0x67d2fa:0x273339,notch<0?0xffb153:0x273339]
@@ -796,6 +856,13 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
         rect(x,blue,196,228,22,22,11);rect(x,'#17283a',201,233,12,12,6);
         label(x,bc,207,322,48,white,'center');
         field(x,mode,402,105,187,101,notch===-9?red:amber,70);
+        // The two banks follow the brake and power handles independently.
+        for(const [y,side,count,col] of [[238,1,5,blue],[297,-1,9,amber]]){
+          label(x,side>0?'P':'B',382,y+19,29,white,'center');
+          for(let i=0;i<count;i++){
+            rect(x,notch*side>i?(i===8?red:col):'#273547',407+182*i/count,y,182/count-4,35,2);
+          }
+        }
         brakes.map.needsUpdate=true;
         thsrInstruments.status(status.x,'N700ST',bc,over);
         status.map.needsUpdate=true;

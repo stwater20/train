@@ -3,7 +3,7 @@
 export function lightSaloon(T,group,layout){
   const bullet=TRAIN.key==='n700s',express=crossSeats();
   const half=layout.glassX??(bullet||THSR?1.58:1.33);
-  const span=layout.glassX?layout.offset*2:19.2;
+  const span=layout.cabinLength??(layout.glassX?layout.offset*2:19.2);
   const canvas=document.createElement('canvas');
   canvas.width=1024;canvas.height=128;
   const ctx=canvas.getContext('2d');

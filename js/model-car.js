@@ -223,7 +223,7 @@
     const options={T,tex,rail:0,windows,emuLights};
     let vehicles;
     if(bullet){
-      const {highSpeedTrain}=await import('./n700st.js?v=2027010101');
+      const {highSpeedTrain}=await import('./n700st.js?v=2027010102');
       vehicles=highSpeedTrain({...options,firstOnly:!illustration},key).consist().slice(0,4);
       roofTrim(T,vehicles[0]);
     }else{

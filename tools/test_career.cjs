@@ -61,7 +61,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
    save('cabDutyDays',[day-2,day-1,day]);
    save('cabPracticeSeries',{'hualien+/emu800/pro/morning':3,'metro-r-R08-R11/c381/easy/morning':2});
    save('cabPractice',{'thsr/n700st/easy/morning/3':.3,'thsr/n700st/easy/morning/3/atc':1.2,
-     'thsr/t700/pro/rain/5/atc':.4,'thsr/n700st/easy/morning/10/atc':.07});
+     'thsr/t700/pro/rain/5/atc':.4,'thsr/n700st/easy/morning/10/atc':.07,'shinkansen/n700s/easy/morning/1/atc-2':.5});
    save('cabPrecision_hualien+_pro',[
      {train:'emu800',day:day-1,error:.5,comfort:95},
      {train:'emu900',day,error:.5,comfort:80}]);
@@ -84,13 +84,14 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
  assert.match(await page.innerText('.save-panel'),/行車回放與攝影圖鑑縮圖/);
  // Reject invalid local data before it can be exported. The same validation
  // runs after decryption and again before storage replacement.
- for(const bad of ['trialScore','trialTrain','atcTrain','atcStop','future','duplicate','tooManyDays','wrongTrain','comfort','error','ranking','extra','tooManyScores']){
+ for(const bad of ['trialScore','trialTrain','atcTrain','atcStop','badTokaido','future','duplicate','tooManyDays','wrongTrain','comfort','error','ranking','extra','tooManyScores']){
    await page.evaluate(bad=>{
      const days=load('cabDutyDays',[]),key='cabPrecision_hualien+_pro',rows=load(key,[]);
      const today=days.at(-1);
      const trials=load('cabPracticeSeries',{}), practice=load('cabPractice',{});
      window.restoreFixture=()=>{save('cabDutyDays',days);save(key,rows);save('cabPracticeSeries',trials);save('cabPractice',practice);};
      if(bad==='atcTrain')save('cabPractice',{'thsr/emu800/easy/morning/3/atc':0});
+     if(bad==='badTokaido')save('cabPractice',{'shinkansen/n700s/easy/morning/1/atc-4':0});
      if(bad==='atcStop')save('cabPractice',{'thsr/t700/easy/morning/1/atc':0});
      if(bad==='trialScore') save('cabPracticeSeries',{'hualien/emu800/easy/morning':4});
      if(bad==='trialTrain') save('cabPracticeSeries',{'hualien/t700/easy/morning':1});
@@ -158,7 +159,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
  await page.waitForSelector('.career-link');
  assert.deepEqual(await page.evaluate(()=>load('cabPracticeSeries',{})),{'hualien+/emu800/pro/morning':3,'metro-r-R08-R11/c381/easy/morning':2});
  assert.deepEqual(await page.evaluate(()=>load('cabPractice',{})),{'thsr/n700st/easy/morning/3':.3,'thsr/n700st/easy/morning/3/atc':1.2,
-   'thsr/t700/pro/rain/5/atc':.4,'thsr/n700st/easy/morning/10/atc':.07});
+   'thsr/t700/pro/rain/5/atc':.4,'thsr/n700st/easy/morning/10/atc':.07,'shinkansen/n700s/easy/morning/1/atc-2':.5});
  assert(await page.evaluate(()=>load('cabXP',0)===1500&&load('cabRuns',0)===2&&load('cabTours',{}).haneda&&!load('cabSfx',true)));
  assert.deepEqual(await page.evaluate(()=>[
    runBook.streak(),load('cabPrecision_hualien+_pro',[]).map(r=>r.train),load('cabPrecision_thsr_easy',[])[0]?.error,

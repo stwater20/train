@@ -7,7 +7,7 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,padGeo,strip,st
   const panel=highSpeed?0xf2f0e9:cypress?0xe2b07a:0xeaeae1;
   const edge=cypress?0x844823:0x98a5ac;
   const X=highSpeed?1.64:1.41;
-  const doorZ=highSpeed?8.81:8.36;
+  const doorZ=highSpeed?11.06:8.36;
   const trim=0x525e67;
 
   // Single sliding leaf on the Shinkansen, paired hinged leaves on the mountain railway.
@@ -63,198 +63,422 @@ export function buildRailCoach({T,group,batch,box,tube,shape,pad,padGeo,strip,st
   }
 
   if(highSpeed){
-    // Ordinary class, Tokyo to Shinagawa: ocean-side ABC, mountain-side DE.
-    // A reusable row and 1.04 m pitch keep the texture and draw cost independent of seat count.
-    const pitch=1.04,row=batch(group),seatX=[-1.285,-.777,-.269,1.285,.777];
-    // Keep the near shoulder behind the edge of the window, even while looking sideways.
-    const rowZ=j=>(j-7)*pitch+.11;
-    const back=new T.BoxGeometry(1,1,1,12,14,6);
-    const pos=back.attributes.position,uv=back.attributes.uv;
-    for(let i=0;i<pos.count;i++){
-      const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
-      const ax=Math.max(-.37,Math.min(.37,x)),ay=Math.max(-.423,Math.min(.423,y)),az=Math.max(-.21,Math.min(.21,z));
-      const k=Math.hypot((x-ax)/.13,(y-ay)/.077,(z-az)/.29)||1;
-      const u=ax+(x-ax)/k;
-      pos.setXYZ(i,u*(1-.05*Math.cos(y*7)),ay+(y-ay)/k,az+(z-az)/k-.61*u*u-.18*Math.cos(y*9+2));
-      // Unwrap the cloth across the top edge so it follows the foam instead of floating over it.
-      const coverFace=!back.attributes.normal.getX(i)&&back.attributes.normal.getY(i)>=0;
-      const t=y===.5?.5+(z+.5)*.17:z<0?y:.67+(.5-y);
-      if(coverFace)uv.setXY(i,.75+x*.497,(t+.5)/2.17);
-      else uv.setX(i,uv.getX(i)*.496);
+    // Tokaido N700S, ordinary car 2: Tokyo -> Shinagawa. A/B/C on the
+    // Pacific side, D/E on the mountain side. All textures are drawn here.
+    // https://style.design-the-sight.com/?p=3416
+    // https://www.jr-odekake.net/railroad/shinkansen/seat/standard/
+    // https://travel.jr-central.co.jp/plan/tokushu/shinkansen/seat/
+    const pitch=1.04, rows=20, seats=[-1.285,-.777,-.269,1.285,.777];
+    const rowZ=j=>(j-9.5)*pitch-.06, seatCenter=j=>rowZ(j)+.107, aisleX=.254;
+    const matrix=new T.Matrix4(), row=batch(group);
+    function canvasMap(w,h,paint){
+      const canvas=document.createElement('canvas');
+      canvas.width=w;canvas.height=h;
+      paint(canvas.getContext('2d'),w,h);
+      const map=new T.CanvasTexture(canvas);
+      map.encoding=T.sRGBEncoding;map.anisotropy=4;
+      return map;
     }
-    back.computeVertexNormals();
-    // The blue moquette continues around the curved back. A white cloth only
-    // covers the upper front, with a short return over the top.
-    const fabric=document.createElement('canvas');
-    fabric.width=256;fabric.height=512;
-    const ctx=fabric.getContext('2d');
-    ctx.fillStyle='#135798';ctx.fillRect(0,0,256,512);
-    for(let y=0;y<512;y+=4)for(let x=0;x<256;x+=5){
-      const tone=Math.sin((x+2*y)/25)+Math.sin((x-y)/16);
-      ctx.fillStyle=tone>.7?'#4379aa':tone<-.55?'#133773':'#275ba3';
-      ctx.fillRect(x+(y%8)/2,y,3,3);
+    function geometry(pos,idx,uv,col){
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      if(col)g.setAttribute('color',new T.Float32BufferAttribute(col,3));
+      g.setIndex(idx);g.computeVertexNormals();
+      return g;
     }
-    // Woven fabric, with a small shadow under the folded head cloth.
-    for(let i=0;i<6000;i++){
-      ctx.fillStyle=i%2?'#b7e4fa24':'#02163030';
-      ctx.fillRect(rnd(i)*256,rnd(i+7045)*512,1.3,3.2);
+    function instanced(geo,material,name){
+      const mesh=new T.InstancedMesh(geo,material,rows*5);
+      mesh.name=name;
+      for(let j=0;j<rows;j++)for(let i=0;i<5;i++){
+        matrix.makeScale(i===1?1.034:1,1,1);
+        mesh.setMatrixAt(j*5+i,matrix.setPosition(seats[i],0,seatCenter(j)));
+      }
+      group.add(mesh);
     }
-    const white=ctx.createLinearGradient(148,0,236,0);
-    for(const [stop,tone] of [[0,'#d2cfc8'],[.19,'#fffdf1'],[.37,'#eae6dd'],[.73,'#fffdf1'],[1,'#e3e1d7']])white.addColorStop(stop,tone);
-    ctx.fillStyle='#082746';ctx.fillRect(147,219,90,121);
-    ctx.fillStyle=white;ctx.fillRect(148,222,88,114);
-    ctx.fillStyle='#d2cfc8';ctx.fillRect(148,332,88,1);
-    const tex=new T.CanvasTexture(fabric);tex.encoding=T.sRGBEncoding;
-    const shade=[],v=new T.Vector3();
-    for(let i=0;i<pos.count;i++){
-      v.fromBufferAttribute(back.attributes.normal,i);
-      const light=.66+.14*v.y+.085*v.z+pos.getY(i)*.39-.15*Math.abs(pos.getX(i));
-      shade.push(light,light,light);
+    // Long, broken bands of blue yarn. Keep the broad bands below the
+    // weave so the distant rows retain the same hues when mipmapped.
+    const weave=canvasMap(256,512,(c,w,h)=>{
+      c.fillStyle='#145692';c.fillRect(0,0,w,h);
+      const dye=['#123472','#2777b1','#1954a0','#3a86bb','#154886','#195692','#2486c0'];
+      for(let i=0;i<3700;i++){
+        c.fillStyle=dye[Math.floor(rnd(i+437)*dye.length)];
+        c.fillRect(Math.floor(rnd(i)*320)-64,Math.floor(rnd(i+556)*h),10+rnd(i+22)*78,i%3?1:2);
+      }
+      for(let i=0;i<14000;i++){
+        c.fillStyle=i%2?'#c6eeff44':'#0019465a';
+        c.fillRect(rnd(i)*w,rnd(i+300)*h,.9,2.4);
+      }
+      for(const x of [6,249]){
+        c.fillStyle='#00183155';c.fillRect(x,0,2,h);
+        c.fillStyle='#a3dbe277';c.fillRect(x+2,0,1,h);
+      }
+    });
+    const fabric=new T.MeshBasicMaterial({map:weave,vertexColors:true,toneMapped:false,fog:false});
+    // Build a single swept section per cushion. Profile coordinates are
+    // [height, half width, front z, rear z, centre recess].
+    const profile=[
+      [.444,.200,.110,.235,.015],[.484,.227,.069,.254,.014],
+      [.53,.231,.066,.266,.013],[.625,.23,.074,.278,.030],
+      [.789,.23,.111,.295,.030],[1.02,.231,.151,.325,.033],
+      [1.139,.232,.126,.341,.043],[1.228,.24,.097,.352,.044],
+      [1.272,.237,.092,.355,.038],[1.304,.221,.105,.346,.032],
+      [1.317,.197,.135,.334,.018]
+    ];
+    function cushion(profile,back){
+      // Interpolate across the smooth front face and turn just inside
+      // the piped edges. Darker contact patches beneath the tray and bib.
+      const loop=[[-.90,.012],[-.62,0],[0,0],[.62,0],[.90,.012],[.98,.062],[1,.18],[1,.87],
+        [.96,.963],[.87,1],[0,1],[-.87,1],[-.96,.963],[-1,.87],[-1,.18],[-.98,.062]];
+      const p=[],idx=[],uv=[],col=[],n=loop.length;
+      profile.forEach(([y,w,front,rear,bow],j)=>{
+        loop.forEach(([u,t],i)=>{
+          const z=front+(rear-front)*t+bow*(1-t)*(1-u*u);
+          const h=back?y:y-.014*(1-u*u);
+          p.push(u*w,h,z);
+          const wrap=Math.sign(u)*(Math.min(.41,.43*Math.abs(u))+.056*t);
+          uv.push(.5+wrap,back?(y-.43)*1.071+t*.04:.47+z*.83+h*.36);
+          const fold=back&&y>1.02&&t<.2?.18*(1-Math.abs(u)):0;
+          const brightness=back?.63+.37*(y-.6)+.15*u*u-fold:.56+1.6*(y-.38)-.34*z;
+          const k=brightness*(t>.93&&y<1.21?.71:1)*(j===0?.64:1)*(t>.01&&t<.99?.72:1);
+          col.push(k,k,k);
+          const a=n*j+i,b=n*j+(i+1)%n;
+          if(j)idx.push(a-n,a,b-n,b-n,a,b);
+        });
+      });
+      const last=n*(profile.length-1);
+      for(let i=1;i<n-1;i++)idx.push(0,i,i+1,last,last+i+1,last+i);
+      return geometry(p,idx,uv,col);
     }
-    back.setAttribute('color',new T.Float32BufferAttribute(shade,3));
-    const upholstery=new T.InstancedMesh(back,new T.MeshBasicMaterial({
-      map:tex,vertexColors:true,toneMapped:false,fog:false
-    }),75);
-    // The cushion shares the blue fabric atlas, without the strip used for the head cover.
-    const cushion=new T.BoxGeometry(1,1,1,6,4,6);
-    const cushionPos=cushion.attributes.position,cushionShades=[];
-    for(let i=0;i<cushionPos.count;i++){
-      v.fromBufferAttribute(cushionPos,i);
-      const dx=v.x-Math.min(.424,Math.max(-.424,v.x));
-      const dy=v.y-Math.min(.287,Math.max(-.287,v.y));
-      const dz=v.z-Math.min(.417,Math.max(-.417,v.z));
-      const k=1/(Math.hypot(dx/.076,dy/.213,dz/.083)||1)-1;
-      v.x+=dx*k;v.y+=dy*k;v.z+=dz*k;
-      const b=.61+.45*v.y-v.z*.21;
-      cushionShades.push(b,b,b);
-      cushionPos.setXYZ(i,v.x,v.y+Math.abs(v.x)*.118,v.z);
-      cushion.attributes.uv.setXY(i,.25+v.x*.484,.5+v.z*.45+v.y*.14);
+    instanced(cushion(profile,true),fabric,'n700s-backrests');
+    instanced(cushion([[.377,.202,-.302,.14,0],[.404,.228,-.327,.154,0],
+      [.472,.23,-.322,.146,0],[.504,.223,-.310,.14,0],[.522,.2,-.276,.112,0]],false),fabric,'n700s-seat-bases');
+
+    // The head cloth is draped over the cushion. The curved lower hem,
+    // contact shadow and small rear lap remain visible from either side.
+    {
+      const p=[],idx=[],col=[];
+      const bands=[[1.045,.136,.72],[1.05,.136,.91],[1.138,.121,.71],
+        [1.227,.091,.94],[1.27,.086,.95],[1.306,.098,1],[1.323,.131,1.06],
+        [1.323,.327,1.06],[1.307,.355,.94],[1.291,.36,.87]];
+      const n=9;
+      bands.forEach(([y,z,l],j)=>{
+        for(let i=0;i<n;i++){
+          const u=2*i/(n-1)-1,warp=Math.max(0,1-u*u),front=j<6;
+          const bend=front?warp*.019+.011:0;
+          const x=u*(.158+.008*Math.min(1,j*.26));
+          p.push(x,y-(j<3?.012:0)*warp,z+bend);
+          const fold=front?Math.sin(4*u*u-y*21)*(.18-.02*j)-warp*.075:0;
+          const k=l+fold;
+          col.push(k,k*.926,k*.82);
+          const a=j*n+i;
+          if(j&&i)idx.push(a-n-1,a-1,a-n,a-n,a-1,a);
+        }
+      });
+      const cloth=new T.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false,side:T.DoubleSide});
+      instanced(geometry(p,idx,null,col),cloth,'n700s-linen');
     }
-    cushion.setAttribute('color',new T.Float32BufferAttribute(cushionShades,3));
-    const seatsBase=new T.InstancedMesh(cushion,upholstery.material,75);
-    const seat=new T.Object3D();
-    for(let i=0;i<75;i++){
-      seat.position.set(seatX[i%5],.877,.202+rowZ(Math.floor(i/5)));
-      seat.rotation.x=.148;
-      seat.scale.set(i%5===1?.501:.491,.856,.149);
-      seat.updateMatrix();upholstery.setMatrixAt(i,seat.matrix);
-      seat.position.set(seatX[i%5],.443,rowZ(Math.floor(i/5))-.045);
-      seat.rotation.x=.045;seat.scale.set(i%5===1?.501:.491,.14,.502);
-      seat.updateMatrix();seatsBase.setMatrixAt(i,seat.matrix);
+
+    // Rounded, shallow extrusions are much cheaper here than subdividing
+    // a box for each of the 100 folding tables, arm caps and sockets.
+    function trimShape(points,depth,curveSegments=2){
+      const shape=new T.Shape();
+      for(let i=0;i<points.length;i++){
+        const a=points[i];
+        if(a.length===4)shape.quadraticCurveTo(...a);
+        else if(i===0)shape.moveTo(...a);
+        else shape.lineTo(...a);
+      }
+      shape.closePath();
+      return new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments});
     }
-    group.add(upholstery,seatsBase);
-    const shell=0xc2c6c5;
-    const mould=new T.BoxGeometry(1,1,1,4,4,4);
-    for(let i=0;i<mould.attributes.position.count;i++){
-      v.fromBufferAttribute(mould.attributes.position,i);
-      const inner=v.clone().clampScalar(-.375,.375);
-      v.sub(inner).normalize().multiplyScalar(.125).add(inner);
-      mould.attributes.position.setXYZ(i,v.x,v.y,v.z);
-    }
-    mould.computeVertexNormals();
-    const cap=new T.SphereGeometry(1,10,6);
+    const tray=trimShape([[-.199,-.089],[-.199,.096],[-.199,.12,-.175,.12],
+      [-.03,.12],[0,.10,.03,.12],[.175,.12],[.199,.12,.199,.096],
+      [.199,-.089],[.194,-.12,.169,-.12],[-.169,-.12],[-.194,-.12,-.199,-.089]],.026);
+    const holder=trimShape([[-.060,0],[-.060,.052],[-.06,.076,0,.076],[.06,.076,.06,.052],[.06,0]],.023);
+    const arm=trimShape([[-.245,.434],[-.207,.612],[-.198,.67,-.127,.681],
+      [.127,.686,.235,.64],[.248,.634,.246,.617],[.244,.574],[.175,.59],
+      [.089,.629,-.101,.614],[-.145,.609,-.15,.565],[-.158,.477],[.077,.372],[-.125,.36]],.055);
+    const top=trimShape([[-.171,.679],[.077,.70,.236,.648],[.253,.642,.251,.613],
+      [.224,.615],[.095,.663,-.171,.666]],.055);
+    const cap=new T.SphereGeometry(.023,8,6);
+    const pearl=0xffeacf,shadow=0xba9e84;
     for(const side of [-1,1]){
-      const seats=side<0?seatX.slice(0,3):seatX.slice(3);
-      const mid=(seats[0]+seats.at(-1))/2;
-      row.box(0x3e4d59,mid,.34,.04,.49*seats.length,.069,.42);
+      const place=side<0?seats.slice(0,3):seats.slice(3),mid=(place[0]+place.at(-1))/2;
+      row.box(0x46505b,mid,.34,.04,.49*place.length,.069,.42);
       for(const d of [-1,1]){
-        const leg=mid+d*(seats.length*.25-.16);
+        const leg=mid+d*(place.length*.25-.16);
         row.box(trim,leg,.19,.06,.062,.30,.24);
         row.box(0x353f48,leg,.045,.01,.09,.08,.43);
       }
-      for(const x of seats){
-        row.shape(mould,0x838f97,x,.869,.296,.394,.355,.044,.148);
-        row.shape(mould,shell,x,.868,.32,.372,.332,.02,.148);
-        row.box(0x616c73,x,1.035,.358,.075,.032,.022);
-        row.box(0x3977b0,x,.900,.337,.288,.021,.004,.148);
-        for(let i=0;i<11;i++)row.box(0xf3f2eb,x-.123+i*.024,.9,.34,.019,.012,.004,.148);
-        row.box(0x334962,x,.548,.28,.35,.202,.021,.127);
-        row.box(0x60788b,x,.637,.296,.36,.017,.035);
+      for(const x of place){
+        row.shape(tray,0xf5e4cb,x,.995,.333,1,1,1,.131);
+        row.box(0xb4a894,x,.878,.327,.352,.012,.026,.13);
+        row.box(0xfbebcf,x,.891,.338,.351,.017,.013,.13);
+        row.shape(holder,shadow,x,1.11,.343,1,1,1,.114);
+        row.shape(holder,pearl,x,1.116,.348,.91,.88,1,.114);
+        row.box(0x9f8060,x,1.13,.38,.019,.06,.022,.13);
+        row.box(pearl,x,1.133,.389,.016,.06,.011,.135);
+        row.box(pearl,x+side*.169,1.149,.35,.013,.049,.024,.055);
+        row.box(0x18345b,x,.645,.289,.354,.159,.035,.141);
+        row.box(0x303944,x,.731,.303,.356,.016,.035);
         for(const d of [-1,1]){
-          row.box(0x71808c,x+d*.175,1.081,.301,.024,.049,.029,.13);
-          row.box(0xbdc4ca,x+d*.175,1.072,.322,.024,.023,.026,.13);
+          row.box(0xd5cabd,x+d*.189,.767,.314,.014,.265,.021,.137);
+          row.box(pearl,x+d*.189,.897,.341,.021,.042,.019,.14);
         }
-        row.box(0x737d87,x-side*.25,.57,.097,.043,.21,.10,.29);
-        row.shape(mould,0x657382,x-side*.25,.645,-.033,.057,.067,.423);
-        row.shape(mould,0xe6e2d9,x-side*.25,.68,-.033,.056,.014,.407);
-        row.box(0xe2e3db,x-side*.25,.637,-.248,.046,.035,.008);
-        for(const d of [-1,1])row.box(trim,x-side*.25+d*.009,.637,-.254,.004,.016,.004);
+        const ax=x-side*.255;
+        row.shape(arm,0xe8d3b6,ax-.027,0,0,1,1,1,0,Math.PI/2);
+        row.shape(top,pearl,ax-.027,0,0,1,1,1,0,Math.PI/2);
+        row.box(0xb3a594,ax,.597,-.245,.04,.026,.006);
+        row.box(0xf4e9d8,ax,.597,-.249,.033,.021,.004);
+        for(const d of [-1,1])row.box(trim,ax+d*.007,.598,-.252,.003,.012,.002);
       }
-      row.shape(mould,0x77838b,side*1.53,.647,-.034,.048,.068,.405);
-      row.box(0x868e97,side*1.546,.647,.088,.078,.049,.077);
-      row.tube(0x8094a2,seats.at(-1)-side*.181,1.298,.24,.018,.029);
-      row.shape(cap,0xb6c6d4,seats.at(-1)-side*.181,1.317,.24,.025,.022,.025);
+      row.shape(arm,0xe0cdb3,side*1.53-.027,0,0,1,1,.84,0,Math.PI/2);
+      row.shape(top,pearl,side*1.53-.027,0,0,1,1,.84,0,Math.PI/2);
+      row.shape(cap,pearl,place.at(-1)-side*.194,1.326,.256,1,1,1);
     }
-    mould.dispose();cap.dispose();
-    const seating=row.finish(15);
+    for(const g of [tray,holder,arm,top,cap])g.dispose();
+    const seating=row.finish(rows);
     seating.name='n700s-standard-abc-de';
-    const matrix=new T.Matrix4();
-    for(let j=0;j<15;j++)seating.setMatrixAt(j,matrix.makeTranslation(0,0,rowZ(j)));
+    for(let j=0;j<rows;j++)seating.setMatrixAt(j,matrix.makeTranslation(0,0,seatCenter(j)));
 
-    // Extruded reveal around a real opening, not an opaque window decal.
-    const rounded=(path,w,h,r)=>{
-      path.moveTo(-w+r,-h);path.lineTo(w-r,-h);path.quadraticCurveTo(w,-h,w,-h+r);
-      path.lineTo(w,h-r);path.quadraticCurveTo(w,h,w-r,h);
-      path.lineTo(-w+r,h);path.quadraticCurveTo(-w,h,-w,h-r);
-      path.lineTo(-w,-h+r);path.quadraticCurveTo(-w,-h,-w+r,-h);
-      return path;
-    };
-    function frame(w,h,r,a,b,c){
-      const ring=rounded(new T.Shape(),w,h,r);
-      ring.holes.push(rounded(new T.Path(),a,b,c));
-      return new T.ExtrudeGeometry(ring,{depth:.032,bevelEnabled:false,curveSegments:5});
+    const trays=canvasMap(768,384,(c,w,h)=>{
+      c.fillStyle='#f4ead4';c.fillRect(0,0,w,h);
+      c.font='bold 28px sans-serif';c.fillStyle='#25272d';
+      c.fillText('← 博多   Hakata',32,38);c.fillText('東京   Tokyo →',536,38);
+      c.fillStyle='#292c2a';c.fillRect(25,56,716,105);
+      for(const [i,x] of [28,544].entries()){
+        c.fillStyle='#fff6e6';c.fillRect(x,59,194,99);
+        c.fillStyle='#2c3037';c.font='bold 32px sans-serif';
+        c.fillText((i?3:1)+'号車',x+55,121);
+      }
+      c.fillStyle='#fff6e6';c.font='bold 48px sans-serif';c.fillText('2号車',322,124);
+      c.font='bold 25px sans-serif';
+      for(const [i,text] of ['車内ではお静かに','荷物の置き忘れにご注意ください','次の停車駅は車内の表示でご確認ください'].entries()){
+        const y=182+i*63;
+        c.fillStyle=['#c74b38','#414d4b','#305897'][i];c.fillRect(29,y,50,50);
+        c.fillStyle='#fff';c.fillText(['！','▣','i'][i],45,y+34);
+        c.fillStyle='#302f29';c.fillText(text,112,y+34);
+      }
+    });
+    const leaflet=new T.PlaneGeometry(.29,.145);
+    leaflet.rotateX(.131);leaflet.translate(0,.993,.36);
+    instanced(leaflet,new T.MeshBasicMaterial({map:trays,toneMapped:false}),'n700s-trays');
+    const meshPocket=canvasMap(256,128,(c,w,h)=>{
+      c.fillStyle='#142344';c.fillRect(0,0,w,h);
+      for(let i=-100;i<375;i+=9){
+        c.strokeStyle='#5a6a7d';c.lineWidth=1.1;
+        c.beginPath();c.moveTo(i,0);c.lineTo(i+95,h);c.moveTo(i,0);c.lineTo(i-95,h);c.stroke();
+      }
+    });
+    const net=new T.PlaneGeometry(.339,.152);
+    net.rotateX(.141);net.translate(0,.645,.309);
+    instanced(net,new T.MeshBasicMaterial({map:meshPocket,toneMapped:false}),'n700s-pockets');
+
+    // Deep flared reveals taper toward the glass. Matched to the window
+    // centres of the outside texture; lightSaloon also uses these apertures.
+    const panes=[],windowBand=batch(group);
+    const reveal=(()=>{
+      const points=[],idx=[],n=24;
+      const rings=[
+        [.52,.566,.006,.091],[.507,.554,.02,.094],[.332,.39,.17,.094],
+        [.299,.35,.142,.087],[.269,.314,.12,.029],[.263,.306,.119,.021]
+      ];
+      for(const [j,[w,h,r,z]] of rings.entries()){
+        for(let k=0;k<n;k++){
+          const a=(Math.floor(k/6)+(k%6)/5)*Math.PI/2;
+          const x=(k<6||k>=18?1:-1)*(w-r)+Math.cos(a)*r;
+          const y=(k<12?1:-1)*(h-r)+Math.sin(a)*r;
+          points.push(x,y,z+.019*y);
+          if(j){
+            const m=(j-1)*n+k,t=(j-1)*n+(k+1)%n;
+            idx.push(m,t,m+n,t,t+n,m+n);
+          }
+        }
+      }
+      return geometry(points,idx);
+    })();
+    const seal=new T.Shape();
+    function outline(t,w,h,r){
+      t.moveTo(-w+r,-h);t.lineTo(w-r,-h);t.quadraticCurveTo(w,-h,w,-h+r);
+      t.lineTo(w,h-r);t.quadraticCurveTo(w,h,w-r,h);t.lineTo(-w+r,h);
+      t.quadraticCurveTo(-w,h,-w,h-r);t.lineTo(-w,-h+r);t.quadraticCurveTo(-w,-h,-w+r,-h);
+      return t;
     }
-    const outer=frame(.52,.47,.001,.305,.333,.142),lip=frame(.309,.336,.143,.269,.29,.112),seal=frame(.273,.294,.116,.257,.277,.102);
+    outline(seal,.276,.32,.127);
+    seal.holes.push(outline(new T.Path(),.2495,.297,.105));
+    const gasket=new T.ExtrudeGeometry(seal,{depth:.033,bevelEnabled:false,curveSegments:6});
+    const rack=trimShape([[-.324,.021],[-.312,-.021,-.175,-.054],[.291,-.071],
+      [.32,-.041],[.32,.043],[-.304,.043]],1);
     for(const side of [-1,1]){
       const x=side*X;
       for(const end of [-1,1]){
         entrance(side,end);
-        box(panel,x,1.2,end*8.07,.12,2.4,.54);
-        box(panel,x,1.2,end*9.44,.12,2.4,.32);
-        // Leave the forward vestibule open for the reverse-facing seat preview.
-        if(end===1){
-          const inner=.254+side*.42,center=(side*1.58+inner)/2,width=1.58-side*inner;
-          box(panel,center,1.06,7.93,width,2.12,.054);
-          box(edge,inner,1.06,7.93,.043,2.12,.066);
-          box(0x72818f,center,.076,7.93,width,.15,.063);
-        }
+        box(panel,x,1.2,end*10.49,.12,2.4,.33);
+        box(panel,x,1.2,end*12,.12,2.4,.92);
       }
-      box(panel,x,.414,0,.12,.83,15.6);
-      box(panel,x,2.08,0,.12,.68,15.6);
-      strip(0xb9b6af,side*1.23,1.95,.71,.077);
-      strip(0x606f7d,side*.88,1.973,.042,.077);
-      strip(0xc5ced4,side*.89,2.002,.053,.04);
-      // N700S uses a continuous warm indirect band. Several adjacent
-      // diffusers form the soft ceiling wash without another light source.
-      strip(0xd7d5d1,side*1.26,2.346,.77,.109);
-      strip(0x827a6b,side*.045,2.378,.022,.016);
-      strip(0xbab3a5,side*.085,2.378,.05,.016);
-      for(let j=-5;j<=5;j++)box(0xe1dbcf,side*.19,2.365,j*1.62,.39,.027,.052);
-      for(const [i,paint] of [0xffedcb,0xfbe9d5,0xf7e9dc,0xf1e8df].entries()){
-        strip(paint,side*(.684-.092*i),2.39+i*.001,.093,.033);
-        strip(paint,side*(1.004+.069*i),2.30,.07,.025);
-      }
-      strip(0xfff4d9,side*.91,2.317,.092,.055);
-      strip(0xfffbea,side*.81,2.352,.143,.027);
-      for(let j=-7;j<=7;j++){
-        const z=pitch*j;
-        for(const [geo,col,offset] of [[outer,panel,.056],[lip,0xd6dce0,.031],[seal,0x485966,.005]]){
-          shape(geo,col,x-side*offset,1.286,z,1,1,1,0,side*Math.PI/2);
-        }
-        box(0xc9d0d1,side*1.571,1.3,z+.52,.012,1.2,.005);
-        box(0xe3e5e5,side*1.606,1.557,z,.033,.045,.396);
-        box(0x7d959f,side*1.60,1.535,z,.021,.011,.38);
-        box(0xb7b6ad,side*1.57,1.72,z,.009,.018,.118);
-        box(0xddd8cf,side*1.549,.949,z,.131,.046,.49);
-        box(0x979187,side*1.561,.918,z,.079,.014,.43);
-        box(0xb0b7bc,side*1.565,1.607,z+.454,.024,.067,.022);
+      const rot=-side*Math.PI/2;
+      windowBand.shape(reveal,0xfaf2e3,side*1.649,1.283,0,1,1,1,0,rot);
+      windowBand.shape(gasket,0x3d4141,side*1.653,1.283,0,1,1,1,0,rot);
+      windowBand.box(0xb1a897,side*1.553,1.284,.518,.015,1.16,.006);
+      windowBand.box(0xe6decf,side*1.606,1.585,0,.034,.039,.392);
+      windowBand.box(0x85837c,side*1.59,1.568,0,.019,.008,.38);
+      windowBand.box(0xefe9db,side*1.509,.953,0,.128,.033,.545);
+      windowBand.box(0xcabcab,side*1.499,.938,0,.106,.02,.54);
+      windowBand.box(0xc2b7aa,side*1.539,1.582,.424,.051,.022,.038);
+      windowBand.box(0xf7f1e8,side*1.518,1.61,.424,.022,.072,.029,.1);
+      box(0xe4dece,x,.371,0,.126,.75,20.93);
+      box(0x937e69,side*1.56,.068,0,.054,.136,20.93);
+      box(0xe7dfce,x,2.09,0,.12,.58,20.93);
+      box(0xbbb4aa,side*1.566,1.828,0,.19,.073,20.93);
+      // The continuous rounded luggage shelf has a recessed shadow
+      // underneath. A separate cove light brightens just before the stop.
+      shape(rack,0xeee3cd,side*1.222,1.935,-side*10.43,1,1,20.86,0,side<0?Math.PI:0);
+      box(0x807665,side*.899,1.962,0,.024,.014,20.86);
+      box(0xd6cebd,side*.895,1.971,0,.021,.012,20.86);
+      box(0x776f63,side*1.54,1.983,0,.087,.075,20.86);
+      box(0xd8c6af,side*1.535,2.139,0,.128,.36,20.86,0,0,side*.22);
+      box(0xf7ecdb,side*1.45,2.267,0,.126,.241,20.86,0,0,side*.92);
+      box(0xffedd1,side*1.246,2.352,0,.411,.083,20.86,0,0,side*-.13);
+      box(0xc5b9a8,side*.733,2.27,0,.114,.064,20.89);
+      box(0x867b6c,side*.74,2.255,0,.1,.016,20.89);
+      box(0xffe6c6,side*.759,2.23,0,.036,.009,20.89);
+      box(0xf6e4c8,side*.387,2.344,0,.65,.025,20.86,0,0,side*.085);
+      box(0xd6c6ae,side*.041,2.32,0,.078,.016,20.86,0,0,side*.085);
+      box(0xfff9eb,side*.014,2.311,0,.006,.009,20.86);
+    }
+    reveal.dispose();gasket.dispose();rack.dispose();
+    const wall=windowBand.finish(rows);
+    for(let j=0;j<rows;j++){
+      const z=rowZ(j);
+      wall.setMatrixAt(j,matrix.makeTranslation(0,0,z));
+      panes.push([z,.499,.986,1.58]);
+    }
+    for(let j=-5;j<=5;j++)for(const side of [-1,1])
+      box(0xd7ccba,side*.351,2.327,j*1.82,.66,.013,.016,0,0,side*.085);
+
+    // Curved warm-white indirect ceiling and the lighter lip of the overhead bins.
+    const glow=canvasMap(128,2,(c,w,h)=>{
+      const g=c.createLinearGradient(0,0,w,0);
+      for(const [t,s] of [[0,'#d3c4af'],[.17,'#ffefd4'],[.27,'#fff9e0'],[.4,'#fffffc'],
+        [.5,'#fffffd'],[.62,'#fff0d0'],[1,'#b6a88f']])g.addColorStop(t,s);
+      c.fillStyle=g;c.fillRect(0,0,w,h);
+    });
+    const ceiling=new T.MeshBasicMaterial({map:glow,toneMapped:false});
+    const strips=new T.PlaneGeometry(.655,20.92);
+    const rackFace=new T.PlaneGeometry(.48,20.86,5,1),shades=[];
+    for(let k=0;k<12;k++){
+      const value=[1,.95,.78,.6,.51,.40][k%6];shades.push(value,value,value);
+    }
+    rackFace.setAttribute('color',new T.Float32BufferAttribute(shades,3));
+    const rackLight=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+    const cruise=new T.Color('#cfc4b1'),approach=new T.Color('#fffae0');
+    for(const side of [-1,1]){
+      for(const [geo,mat,x,y] of [[strips,ceiling,.762,2.306],[rackFace,rackLight,1.245,1.87]]){
+        const m=new T.Mesh(geo,mat);
+        m.rotation.x=Math.PI/2;m.scale.x=side;m.position.set(side*x,y,0);
+        group.add(m);
       }
     }
-    for(const g of [outer,lip,seal])g.dispose();
-    // Row 11, A/E. Keep the eyes on the window cushion, slightly ahead of
-    // the headrest. The existing straight-out window view stays centred.
-    const seated={x:seatX[3],y:1.246,z:rowZ(11)-.025,yaw:1.01,tilt:-.061};
-    return {doorZ,seatZ:4*pitch,seated,eyeX:1.145,eyeY:1.277,aisleX:.254,doorEyeX:.66,doorAngle:Math.PI/2};
+    function updateLuggageLight(){
+      const d=STATIONS[S.next]?.pos-S.pos;
+      rackLight.color.lerpColors(cruise,approach,Number.isFinite(d)?1-smooth(70,700,d):0);
+    }
+
+    // One atlas for the seat numbers under both shelves. Reading order
+    // flips on the far side to keep window / middle / aisle consistent.
+    {
+      const p=[],uv=[],idx=[];
+      const map=canvasMap(1024,1024,c=>{
+        for(let j=0;j<rows;j++)for(const side of [-1,1]){
+          const u=side<0?0:512,v=j*50,letters=side<0?'ABC':'DE';
+          c.fillStyle='#ddd4c4';c.fillRect(u,v,512,50);
+          c.fillStyle='#212023';c.font='700 31px sans-serif';
+          c.fillText(j+1,u+11,v+37);
+          for(let i=0;i<letters.length;i++){
+            const t=u+83+i*144;
+            c.font='bold 40px sans-serif';c.fillText(letters[i],t,v+40);
+            c.font='bold 18px sans-serif';
+            c.fillText(({A:'窓側',B:'中央',C:'通路側',D:'通路側',E:'窓側'})[letters[i]],t+37,v+22);
+            c.font='17px sans-serif';
+            c.fillText(({A:'Window',B:'Center',C:'Aisle',D:'Aisle',E:'Window'})[letters[i]],t+37,v+42);
+          }
+          const a=p.length/3;
+          for(const [r,s] of [[0,0],[1,0],[0,1],[1,1]]){
+            p.push(side*(.949+.038*s),1.927-.052*s,rowZ(j)+side*.396*(r-.5));
+            uv.push((u+2+508*r)/1024,1-(v+1+48*s)/1024);
+          }
+          idx.push(a,a+2,a+1,a+1,a+2,a+3);
+        }
+      });
+      const m=new T.Mesh(geometry(p,idx,uv),new T.MeshBasicMaterial({map,toneMapped:false,side:T.DoubleSide}));
+      group.add(m);
+    }
+
+    // Light-coloured vestibule doors and the wide black LCD header are
+    // at the ends of the saloon, between the seats and boarding doors.
+    const partition=new T.Group();
+    group.add(partition);
+    const signMap=canvasMap(1024,160,()=>{});
+    const displayFace=new T.MeshBasicMaterial({map:signMap,toneMapped:false});
+    const poster=canvasMap(384,272,(c,w,h)=>{
+      const sky=c.createLinearGradient(0,0,0,h);
+      sky.addColorStop(0,'#0c477f');sky.addColorStop(.73,'#8ebfda');sky.addColorStop(1,'#ffa869');
+      c.fillStyle=sky;c.fillRect(0,0,w,h);
+      c.fillStyle='#fff5c8';c.beginPath();c.arc(290,99,36,0,7);c.fill();
+      c.fillStyle='#346496';c.beginPath();c.moveTo(0,209);c.lineTo(177,84);c.lineTo(360,210);c.fill();
+      c.fillStyle='white';c.beginPath();c.moveTo(117,126);c.lineTo(177,84);
+      c.lineTo(239,127);c.lineTo(188,108);c.lineTo(197,127);c.lineTo(162,107);c.fill();
+      c.fillStyle='#214f75';c.fillRect(0,207,w,65);
+      c.fillStyle='#ff9d66';c.fillRect(0,209,w,4);
+      c.fillStyle='#fff';c.font='bold 31px sans-serif';c.fillText('東海道新幹線',20,48);
+      c.font='21px sans-serif';c.fillText('TOKYO      SHINAGAWA',24,248);
+    });
+    const print=new T.MeshBasicMaterial({map:poster,toneMapped:false});
+    const doorGlass=trimShape([[-.131,.37],[-.12,.541,-.08,.542],[.08,.542],[.12,.54,.132,.37],
+      [.125,-.37],[.116,-.535,.08,-.538],[-.08,-.538],[-.116,-.535,-.125,-.37]],.023);
+    for(const side of [-1,1]){
+      const host=side<0?partition:group,wall=batch(host),z=side*10.476;
+      wall.box(0xebe3d4,0,1.176,z,3.19,2.352,.083);
+      wall.box(0x98907f,0,.074,z-side*.054,3.19,.148,.029);
+      wall.box(0x998e79,aisleX,.997,z-side*.055,.901,2,.048);
+      wall.box(0xf8ecdc,aisleX,.993,z-side*.077,.84,1.978,.04);
+      wall.shape(doorGlass,0x283242,aisleX,1.151,z-side*.132,1,1,1);
+      wall.box(0x292322,0,2.155,z-side*.114,3.15,.316,.184);
+      wall.box(0xab9d80,0,1.989,z-side*.123,3.14,.022,.185);
+      for(let k=0;k<4;k++)for(const d of [-1,1])
+        wall.box(0x130f0d,d*.824,2.088+k*.04,z-side*.208,.176,.023,.01);
+      wall.box(0x837c71,-.65,1.536,z-side*.054,.79,.562,.035);
+      wall.box(0xe7decd,1.002,1.538,z-side*.052,.458,.407,.032);
+      for(let j=0;j<5;j++)wall.box(j?0xc3b9a7:0x9f5251,1.002,1.673-j*.061,z-side*.07,.374,.026,.013);
+      wall.finish();
+      for(const [m,x,y,d,w,h] of [[print,-.65,1.536,.075,.76,.532],[displayFace,0,2.155,.214,1.346,.237]]){
+        const face=new T.Mesh(new T.PlaneGeometry(w,h),m);
+        face.position.set(x,y,z-side*d);face.rotation.y=side>0?Math.PI:0;
+        host.add(face);
+      }
+    }
+    doorGlass.dispose();
+    function drawSign(_,next){
+      const c=signMap.image.getContext('2d');
+      c.fillStyle='#080d14';c.fillRect(0,0,1024,160);
+      c.fillStyle='#1986c9';c.fillRect(9,9,116,142);
+      c.fillStyle='#fcfcff';c.font='bold 106px sans-serif';c.fillText('2',34,119);
+      c.fillStyle='#94f1d5';c.font='bold 45px sans-serif';c.fillText('号車',152,71);
+      c.fillStyle='#e9efed';c.font='32px sans-serif';c.fillText('Car 2',154,123);
+      c.fillStyle='#698185';c.fillRect(279,10,3,140);
+      c.fillStyle='#f4f5fb';c.font='bold 54px sans-serif';c.fillText('新大阪方面   Shin-Osaka',318,66,672);
+      c.fillStyle='#ffbf81';c.font='bold 53px sans-serif';c.fillText((S.doors?'停車中  ':'次は  ')+next.ja+'   '+next.en,318,139,672);
+      signMap.needsUpdate=true;
+    }
+
+    // Cut away the forward partition only for the reverse-facing preview
+    // shot, whose camera is just inside the vestibule.
+    const seatZ=rowZ(14);
+    const seated={x:seats[3],y:1.223,z:seatZ+.014,yaw:1.253,tilt:-.062};
+    return {doorZ,seatZ,seated,eyeX:1.30,portraitX:0,eyeY:1.266,aisleX,doorEyeX:.66,doorAngle:Math.PI/2,
+      offset:39.85,cabinLength:25,panes,glassX:1.666,doorScreens:true,drawSign,
+      updateInterior(){partition.visible=S.seat!==2;updateLuggageLight();}};
   }
 
   // The regular Alishan Express is an air-conditioned 1+2 coach. This

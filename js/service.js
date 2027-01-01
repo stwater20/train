@@ -39,7 +39,7 @@ const workZones=ROUTE.journey ? STATIONS.slice(1).map((st,i)=>{
 const ecoPct=ROUTE.key==='alishan'?8:25;
 const coastTarget=Math.round(END*ecoPct/100);
 const stopCount=STATIONS.length-1;
-const hsrApproach=THSR?createThsrApproach():null;
+const hsrApproach=THSR||ROUTE.key==='shinkansen'?createThsrApproach():null;
 const serviceKey=mode=>[recordRoute,DIFF.key,mode].join('/');
 function serviceRecords(){
   const records=load('cabDuties',{});
@@ -223,7 +223,7 @@ function beginService(options){
     S.next=options.stop;
     const st=STATIONS[S.next];
     S.notch=S.eff=0;
-    if(THSR && options.approach){
+    if(hsrApproach && options.approach){
       hsrApproach.begin(options.approach);
     }else{
       const d=approachDistance(S.next);

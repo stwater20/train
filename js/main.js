@@ -5,7 +5,7 @@
 let last=performance.now(), accum=0, lastStill=0;
 function frame(now){
   // Don't animate the hidden poster while geometry, signs and shaders load.
-  if(loadingCab||document.hidden){last=now;requestAnimationFrame(frame);return;}
+  if(loadingCab||document.hidden||S.deckOpen){last=now;requestAnimationFrame(frame);return;}
   const dt=Math.min(0.1,(now-last)/1000); last=now;
   // 大廳只更新可見的路線插畫。發車後釋放海報畫布，交給 3D 駕駛台。
   if(S.phase==='title' && !OG_MODE){
@@ -198,8 +198,8 @@ async function prepareCab(approach){
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
     const modulePath=VALLEY||THSR||AL||ROUTE.journey?'./hualien.js?v=2026123173':PINGXI?'./pingxi-scene.js?v=2026122905':
-      HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2026123168':
-      JP||KY||KK?'./coastal-japan.js?v=2026123168':
+      HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2027010102':
+      JP||KY||KK?'./coastal-japan.js?v=2027010102':
       TS||AP||ROUTE.metro?'./metro-horizon.js?v=2026123168':null;
     const artReady=modulePath&&(STYLE==='smooth'||PINGXI) ? Promise.race([
       import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),
@@ -207,16 +207,16 @@ async function prepareCab(approach){
     ]) : null;
     const [[,,buildArt],fleet,,way,,kanto,,stops]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
-      THSR||BULLET?inTime(import('./n700st.js?v=2027010101')):null,
+      THSR||BULLET?inTime(import('./n700st.js?v=2027010102')):null,
       inTime(loadCoaches()),
       JP?inTime(import('./enoden-way.js?v=2026123162')):null,
       JP?inTime(import('./enoden-desk.js?v=2026122913')).then(m=>{window.buildEnodenDesk=m.buildEnodenDesk;window.drawEnodenFrame=m.drawEnodenFrame;})
         .catch(err=>console.warn('Using the standard desk',err)):null,
-      JP||KY||KK?inTime(import('./kanto-way.js?v=2026123162'))
+      JP||KY||KK?inTime(import('./kanto-way.js?v=2027010102'))
         .catch(err=>console.warn('Using the standard track',err)):null,
-      KY||KK?inTime(import('./kanto-desk.js?v=2026122921')).then(m=>{window.buildKantoDesk=m.buildKantoDesk;})
+      KY||KK?inTime(import('./kanto-desk.js?v=2027010102')).then(m=>{window.buildKantoDesk=m.buildKantoDesk;})
         .catch(err=>console.warn('Using the standard desk',err)):null,
-      (KY||KK)&&STYLE!=='block'?inTime(import('./kanto-stops.js?v=2026122923'))
+      (KY||KK)&&STYLE!=='block'?inTime(import('./kanto-stops.js?v=2027010102'))
         .catch(err=>console.warn('Using the standard station signs',err)):null,
       VALLEY?inTime(loadValley()):null,
     ]);

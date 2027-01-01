@@ -16,8 +16,9 @@ const text=(c,s,x,y,size,color,w=340)=>{
 };
 const steel='#bbc7c6',black='#0e161d',rim='#39434b',pale='#ecf3ed';
 function plan(k){
-  if(k==='n700s')return {body:'#515662',cover:'#151825',dual:true,bullet:true,
-    faces:[['bc',-445,122,130],['atc',-148,128,184],['train',336,125,168]],handles:[-654,638]};
+  if(k==='n700s')return {body:'#a4a8a9',dual:true,bullet:true,
+    faces:[['bc',-619,111,118],['atc',-218,141,188],['route',218,139,178],['train',557,125,157]],
+    handles:[-447,32]};
   if(k.startsWith('kk')){
     const old=k==='kk800';
     return {body:old?'#81584a':'#878589',cover:old?'#362d2a':'#343337',keikyu:true,old,
@@ -49,8 +50,99 @@ function button(c,x,y,r,color){
   dot(c,x,y,r-1,blend(c,y-r,2*r,'#fff8','#fff0','#0005'));
   dot(c,x-r*.34,y-r*.52,r*.2,'#ffffff70');
 }
+// N700S public cab view, https://www.traicy.com/posts/20201112188172/
+// The real hood wraps around the seat. Flatten the three glass surfaces
+// facing the camera to preserve legibility in the short mobile viewport.
+function bulletFascia(c,p){
+  const silver=blend(c,-66,172,'#363c46','#d3d2c9','#777b7e','#43484d');
+  const shell=blend(c,-272,262,'#e2e4df','#a9aeb3','#6a717a','#34383e');
+  const cowl=(d,col)=>{
+    c.beginPath();
+    c.moveTo(-875+d,8);c.lineTo(-770+d,-189);
+    c.bezierCurveTo(-738+d,-261+d,-665,-259+d,-496,-263+d);
+    c.bezierCurveTo(-245,-272+d,440,-270+d,672-d,-229+d);
+    c.quadraticCurveTo(752-d,-216+d,771-d,-170);
+    c.lineTo(832-d,8);c.closePath();c.fillStyle=col;c.fill();
+  };
+  cowl(0,shell);
+  cowl(8,blend(c,-259,238,'#787b7b','#454a4c','#24282c'));
+  cowl(13,blend(c,-249,240,'#0a0b0f','#17181b','#2a2b2f','#101316'));
+  // Non-reflective black display surrounds, angled end bays.
+  box(c,-422,-248,429,232,9,blend(c,-255,230,'#101115','#232527','#0a0a0c'));
+  box(c,13,-244,387,245,3,blend(c,-217,225,'#232427','#413f41','#191b1c'));
+  box(c,407,-215,292,219,3,blend(c,-213,211,'#18191d','#343436','#101014'));
+  for(const [kind,x,y,h] of p.faces){
+    if(kind==='bc')continue;
+    const w=h*384/224;
+    box(c,x-w/2-8,-y-h/2-7,w+16,h+17,5,blend(c,-227,191,'#020407','#676965','#adb2ae'));
+    box(c,x-w/2-6,-y-h/2-5,w+12,h+13,4,'#06080a');
+    for(const side of [-1,1])for(const dy of [-1,1])fastener(c,x+side*(w/2+12),-y+dy*h*.44);
+  }
+  for(let i=0;i<10;i++)box(c,-373+32*i,-36,28,19,1,'#323437');
+  for(const x of [-521,-474]){
+    box(c,x-19,-191,38,153,4,'#090b0e');
+    box(c,x-13,-182,25,132,2,blend(c,-180,133,'#686960','#a7ac99','#e6e9db'));
+    for(let y=0;y<18;y++)box(c,x-13,-176+y*7,y%3?6:13,1,0,'#2b3232');
+  }
+  const lamp=c.createRadialGradient(-619,-226,0,-619,-226,64);
+  lamp.addColorStop(0,'#ffffdda6');lamp.addColorStop(.3,'#ffe9b447');lamp.addColorStop(1,'#fff8d000');
+  box(c,-684,-247,130,78,18,lamp);
+  box(c,-640,-228,42,16,8,'#626363');box(c,-631,-226,24,11,5,'#fffbdb');
+  text(c,'BC',-620,-35,16,steel);
+  // Knurled control bank, car count placard and pocket-watch clip.
+  box(c,-417,-12,427,63,4,blend(c,-12,63,'#939393','#464649','#1b1d21'));
+  box(c,-26,-227,47,113,5,'#080a0c');
+  for(let i=0;i<6;i++)box(c,-21,-220+i*17,37,12,1,i<2?'#772b25':'#483934');
+  button(c,-4,-80,25,'#14805a');
+  box(c,381,-147,19,58,2,'#d1a94b');
+  for(let i=0;i<5;i++)box(c,387,-139+i*10,7,6,0,'#574129');
+  button(c,765,-87,23,'#00a282');
+  // Window light falls across the uncluttered worktop up to the low
+  // black selector beside the master controller.
+  box(c,-900,0,1800,201,1,blend(c,0,190,'#46494d','#bfc1c2','#dbdbd8','#393e43'));
+  const side=c.createLinearGradient(-900,0,900,0);
+  ['#050917b0','#ffffff10','#faf7ef16','#02061058'].forEach((v,i)=>side.addColorStop(i/3,v));
+  box(c,-900,0,1800,189,0,side);
+  for(const x of [-710,-417,8,707])box(c,x,0,3,155,0,'#373e48');
+  box(c,732,9,109,62,12,blend(c,9,61,'#151920','#333b41','#939897'));
+  for(let y=0;y<5;y++)box(c,742,15+8*y,84,4,2,'#171b20');
+  // The brake handle pivots on a recessed horizontal quadrant.
+  c.save();c.translate(-446,47);c.scale(1,.39);
+  c.lineWidth=63;c.beginPath();c.arc(0,0,122,Math.PI*.63,Math.PI*1.05);
+  c.strokeStyle='#34373d';c.stroke();
+  for(let i=0;i<10;i++){
+    c.save();c.rotate(-.08-i*.095);
+    box(c,-148,-2,i%4?19:29,5,1,i===9?'#ee7152':'#e3decf');c.restore();
+  }
+  dot(c,0,0,46,'#222830');dot(c,0,0,41,'#8e9598');dot(c,0,0,35,'#252a31');
+  c.restore();
+  for(const x of [-375,-294,-211,-128,-48])button(c,x,12,14,'#edeadf');
+  box(c,-110,20,59,23,2,'#086544');text(c,'16両',-80,32,18,pale);
+  for(const x of [44,224]){
+    box(c,x-54,3,108,111,5,'#2e3135');
+    box(c,x-51,5,102,107,3,silver);
+    box(c,x-34,9,68,98,3,'#060911');
+    for(let j=0;j<6;j++)box(c,x+37,14+j*15,9,3,1,'#252729');
+  }
+  box(c,206,12,36,49,8,blend(c,12,50,'#1f252d','#4d5660','#171a20'));
+  box(c,188,-7,73,40,12,blend(c,-7,40,'#a4a7ad','#252932','#11161a'));
+  // Housing for the cab telephone.
+  box(c,-824,-27,90,118,7,'#252b31');
+  box(c,-811,-33,65,115,13,blend(c,-33,121,'#a4a6a6','#eeebdd','#b3aea8'));
+  box(c,-819,-32,82,32,8,'#dad9d2');box(c,-819,52,82,35,8,'#dcdad3');
+  // Moulded coiled lead casts a short shadow on the desk.
+  dot(c,-741,114,13,'#32373c');dot(c,-741,114,9,'#10151b');
+  for(let i=0;i<21;i++){
+    const x=-750+71*Math.sin(i*.144),y=64+i*2.4;
+    for(const dy of [4,0]){
+      c.beginPath();c.ellipse(x,y+dy,7,10,-.4,0,Math.PI*2);
+      c.lineWidth=4;c.strokeStyle=dy?'#2928308c':'#e7e6d9';c.stroke();
+    }
+  }
+}
 function fascia(c,p){
   c.clearRect(0,0,1800,512);c.save();c.translate(900,308);
+  if(p.bullet){bulletFascia(c,p);c.restore();return;}
   const silver=blend(c,-60,100,'#252c30',steel,'#7f8c90','#454d55','#262d35');
   const hood=blend(c,-244,232,'#090c10',p.cover,p.cover,'#15181e','#0c1014');
   const soft=p.jr||p.dual;
@@ -65,7 +157,7 @@ function fascia(c,p){
   }
   for(const [kind,x,y,h] of p.faces){
     if(p.screen&&(kind==='speed'||kind==='bc'))continue;
-    const monitor=kind==='train'||kind==='atc';
+    const monitor=kind==='train';
     const w=monitor||kind==='status'?h*384/224:h;
     box(c,x-w/2-14,-y-h/2-10,w+28,h+26,8,'#080c11');
     box(c,x-w/2-12,-y-h/2-8,w+24,h+20,7,blend(c,-230,220,'#494e51','#20232b','#34373b'));
@@ -98,9 +190,6 @@ function fascia(c,p){
       grille(c,692,-119,45,81);
       button(c,-56,-166,12,'#bbb9ac');
     }
-  }else if(p.bullet){
-    for(let j=0;j<4;j++)button(c,85,-189+44*j,13,['#8d3138','#eee4d6','#2a744f','#495050'][j]);
-    for(const x of [-640,608])grille(c,x,-146,72,45);
   }else{
     for(const x of [-503,493])grille(c,x,-149,63,54);
     button(c,99,-152,17,'#e7cd99');button(c,99,-91,17,'#903522');
@@ -128,7 +217,7 @@ function fascia(c,p){
     }
   };
   switches(p.jr?-336:p.dual?-332:-657,['灯','照明','前照','切換']);
-  switches(p.jr?481:p.bullet?201:p.dual?163:p.old?606:441,['放送','連絡','確認']);
+  switches(p.jr?481:p.dual?163:p.old?606:441,['放送','連絡','確認']);
   if(p.jr){
     box(c,89,-8,263,83,5,'#494f52');box(c,94,-6,252,74,4,'#11171c');
     box(c,102,6,231,57,2,blend(c,6,57,'#838485','#acaeb3'));
@@ -182,8 +271,80 @@ function gauge(c,v,max,meter,lit,style,alert){
   dot(c,0,0,9,ink);dot(c,0,0,4,'#828581');
   c.beginPath();c.arc(0,0,95,Math.PI*1.08,Math.PI*1.88);c.fillStyle=blend(c,-95,77,'#0a121948','#c3e0ef26','#c3e0ef08');c.fill();
 }
+// JR Central N700S instrument photograph (trafficnews.jp/photo/87362).
+// The additional route and consist pages convey the game's information,
+// not actual menu screens or a real ATC braking curve.
+function bulletScreen(c,kind,{clock,n,speed,limit,alert,dist}){
+  const green='#a4fc8b',yellow='#ffcd6a',red='#ff724f',grey='#acbbce',white='#f5f7ff';
+  const fill=alert?red:yellow;
+  box(c,0,0,384,224,0,'#090c15');
+  if(kind==='atc'){
+    const scale=S.express?expressScale(limit):null,top=scale?.max??400,step=scale?.major??50;
+    const target=16+352*Math.min(1,limit/top),r=scale?64:44;
+    const center=Math.max(r+4,Math.min(380-r,target));
+    const tab=center<162?324:60;
+    c.beginPath();c.strokeStyle=alert?red:green;c.lineWidth=5;
+    if(scale)c.roundRect(center-r,6,r*2,77,16);
+    else c.arc(center,45,40,0,Math.PI*2);
+    c.stroke();
+    text(c,limit,center,48,scale?32:43,alert?red:green,2*r-14);
+    text(c,'ATC',tab,25,26,grey,81);
+    text(c,nLabel(n),tab,62,39,n<0?yellow:white,90);
+    box(c,16,98,352,20,0,'#354357');
+    box(c,16,98,352*Math.min(1,speed/top),20,0,alert?red:white);
+    const ticks=top/step;
+    for(let i=0;i<=ticks*10;i++){
+      const u=16+i*35.2/ticks;
+      box(c,u,98,1,20,0,'#0e10183a');
+      if(i%5===0)box(c,u-1,115,2,i%10?6:10,0,white);
+      if(i%10===0){
+        const v=i*step/10;
+        text(c,v>=1000?v/1000+'k':v,u,135,18,white,Math.min(34,340/ticks));
+      }
+    }
+    c.fillStyle=alert?red:green;c.beginPath();c.moveTo(target-9,86);
+    c.lineTo(target+9,86);c.lineTo(target,104);c.fill();
+    const start=scale?11:115;
+    box(c,start,147,371-start,74,4,'#b4bfcd');
+    box(c,start+3,150,365-start,68,3,'#12141a');
+    if(!scale)text(c,(S.pos/1000).toFixed(1)+' km',56,187,26,grey,108);
+    text(c,speed,(start+298)/2,187,scale?56:70,fill,280-start);
+    text(c,'km/h',328,196,24,white,68);
+  }else if(kind==='route'){
+    const stop=STATIONS[S.next],end=stop?.pos??END;
+    const over=dist.startsWith('+')&&!S.express&&!S.doors;
+    const title=S.express?'ZERO':S.doors?L('停靠','At','停車中'):L('下一站','Next','次駅');
+    box(c,0,0,384,48,0,'#202c42');
+    text(c,title,66,25,27,grey,120);
+    text(c,fmtClock(clock),267,26,33,white,208);
+    text(c,stop?stName(stop):'—',192,84,51,white,354);
+    // Bounded Tokyo–Shinagawa strip. Arrival end and live position share
+    // the simulated 6.8 km chainage, even during the last few metres.
+    const x=21+342*Math.max(0,Math.min(S.pos/Math.max(1,end),1));
+    box(c,21,122,342,5,2,'#455372');box(c,21,122,x-21,5,2,'#94c1e9');
+    for(const at of [21,363])dot(c,at,124,7,white);
+    dot(c,x,124,11,over?red:yellow);dot(c,x,124,5,black);
+    const label=S.doors?L('關門倒數','Closing','戸閉まで'):
+      S.express?L('距車站','Distance','駅まで'):L('距停車點','To stop','停止位置');
+    text(c,label,70,179,25,grey,129);
+    text(c,dist,257,181,52,over?red:yellow,228);
+  }else{
+    box(c,0,0,384,46,0,'#273248');
+    text(c,'N700S',83,25,32,white,144);
+    text(c,'16両',309,25,28,white,111);
+    for(let i=0;i<16;i++){
+      const x=10+i*23;
+      text(c,i+1,x+9,67,17,pale,21);
+      box(c,x,82,20,35,2,'#e3eaf2');box(c,x,96,20,6,0,'#406192');
+      box(c,x,121,20,10,0,S.doors?yellow:green);
+    }
+    box(c,7,144,180,69,3,'#1b2533');box(c,194,144,183,69,3,'#1b2533');
+    text(c,S.doors?L('車門開','Doors open','開扉'):L('車門關','Closed','戸閉'),97,181,34,S.doors?yellow:green,162);
+    text(c,alert?'ATC !':nLabel(n),285,181,46,alert?red:n<0?yellow:green,163);
+  }
+}
 function screen(c,kind,s){
-  const {clock,n,speed,limit,alert}=s;
+  const {clock,n,alert}=s;
   const green='#81ebb7',red='#ff744d';
   box(c,0,0,384,224,5,black);
   if(kind==='status'){
@@ -193,16 +354,6 @@ function screen(c,kind,s){
       box(c,x,y,114,96,4,light?i>3?red:i===0?green:'#e6dda2':rim);
       text(c,['戸閉','力行','制動','切','警告','非常'][i],x+57,y+50,38,light?black:'#839091',108);
     }
-  }else if(kind==='atc'){
-    text(c,'ATC',57,38,33,pale);
-    text(c,speed,190,54,76,alert?red:pale,152);text(c,limit,317,38,44,green,109);
-    const max=S.express?expressScale(limit).max:350;
-    for(let i=0;i<=70;i++){
-      const x=17+i*5;
-      box(c,x,110,4,39,0,i/70<=speed/max?'#f7e395':rim);
-      if(i%10===0)text(c,Math.round(i*max/70),x,177,20,steel,46);
-    }
-    box(c,15+350*limit/max,99,7,57,1,green);
   }else{
     const next=STATIONS[S.next];
     const id=TRAIN.key==='e235'?'INTEROS':TRAIN.key.startsWith('e233')?'TIMS':TRAIN.key.replace(/^kk/,'').toUpperCase();
@@ -229,12 +380,28 @@ export function buildKantoDesk({T,tex,cam}){
   const face=plane(1800,512,0);face.position.y=52;
   const deck=new T.Mesh(new T.BoxGeometry(4400,272,380),new T.MeshBasicMaterial({toneMapped:false}));
   deck.position.set(0,-125,-205);group.add(deck);
-  const handles=Array.from({length:2},()=>{
+  const handles=Array.from({length:2},(_,i)=>{
     const pivot=new T.Group();group.add(pivot);
     const part=(geo,color,y)=>{
       const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.38,metalness:.22}));
       m.position.y=y;pivot.add(m);return m;
     };
+    if(TRAIN.key==='n700s'){
+      if(i===0){
+        // Silver brake arm swings over the ledge from the left pivot.
+        part(new T.CylinderGeometry(27,30,31,20),0x747982,3);
+        const arm=part(new T.BoxGeometry(131,14,21),0xa7afb3,23);
+        arm.position.x=-61;
+        for(const [r,t,h,y,col] of [[22,24,57,38,0xc3c5c5],[23,23,4,65,0x999d9d],[20,22,6,70,0xeceeed]])
+          part(new T.CylinderGeometry(r,t,h,24),col,y).position.x=-124;
+      }else{
+        part(new T.CylinderGeometry(16,21,78,22),0x252b31,30);
+        part(new T.CylinderGeometry(21,18,12,22),0x899198,53);
+        part(new T.CylinderGeometry(22,18,77,26),0x242832,67).rotation.z=Math.PI/2;
+        part(new T.BoxGeometry(55,12,31),0x454c53,83);
+      }
+      return pivot;
+    }
     part(new T.BoxGeometry(22,98,22),0x888f97,32);
     part(new T.CylinderGeometry(22,22,35,20),0x343a42,-12).rotation.z=Math.PI/2;
     part(new T.CylinderGeometry(15,16,134,20),0x34383e,84).rotation.z=Math.PI/2;
@@ -263,12 +430,14 @@ export function buildKantoDesk({T,tex,cam}){
         p.scale.x=style.keikyu&&!style.old?1.5:style.jr?.58:.94;
       });
     }
-    const unit=1.23*Math.tan(Math.PI/9)*factor,lift=Math.max(.062,35*unit/H);
+    const unit=1.23*Math.tan(Math.PI/9)*factor,lift=Math.max(style.bullet?.095:.062,35*unit/H);
     group.position.y=lift-unit;
-    const height=Math.ceil((lift+.253)*H/(2*unit))+8;
+    const height=Math.ceil((lift+(style.bullet?.27:.253))*H/(2*unit))+8;
     if(lastHeight!==height){lastHeight=height;hint?.style.setProperty('--enoden-panel',height+'px');}
     const n=S.phase==='run'?S.notch:-8,bc=brakePressure(),speed=Math.round(S.v*3.6),limit=currentLimit();
-    const alert=S.atpOver||S.atpSig||S.spad||speed>limit+1;
+    const alert=S.atpOver||S.atpSig||S.spad||(style.bullet?S.v*3.6:speed)>limit+1;
+    const dist=!style.bullet?'':S.doors?Math.max(0,Math.ceil(S.dwell))+' s':
+      thsrInstruments.distance(STATIONS[S.next]);
     const clock=Math.floor(BASE_CLOCK+(S.t||0)),night=ENV.night?ENV.key==='night'?1:1-dawnK():ENV.key==='dusk'?.44:0;
     const lit=night>.34,max=S.express?expressScale(limit).max:style.dual?120:160;
     face.material.color.setRGB(1-.82*night,1-.81*night,1-.75*night);
@@ -278,16 +447,27 @@ export function buildKantoDesk({T,tex,cam}){
       const hack=window.HACK&&(kind==='speed'||kind==='atc');
       const v=kind==='speed'?speed:kind==='bc'?bc:kind==='clock'?clock:null;
       const stamp=hack?'hack'+clock:v!=null?[v,max,alert,lit].join('/'):
-        [kind==='train'?clock:S.doors,S.next,n,alert,kind==='atc'?speed:0,limit,S.doors].join('/');
+        style.bullet&&kind==='route'?[clock,S.next,S.doors,dist,S.express].join('/'):
+        style.bullet&&kind==='atc'?[speed,n,limit,alert,(S.pos/1000).toFixed(1)].join('/'):
+        style.bullet?[n,alert,S.doors].join('/'):
+        [kind==='train'?clock:S.doors,S.next,n,alert,S.doors].join('/');
       if(m.userData.stamp===stamp)continue;
       m.userData.stamp=stamp;c.save();c.clearRect(0,0,384,224);
       if(hack)drawHackMon(c,384,224);
       else if(v!=null)gauge(c,v,kind==='bc'?600:max,kind,lit,style,kind==='speed'&&alert);
-      else screen(c,kind,{clock,n,speed,limit,alert});
+      else if(style.bullet)bulletScreen(c,kind,{clock,n,speed,limit,alert,dist});
+      else screen(c,kind,{clock,n,alert});
       c.restore();map.needsUpdate=true;
     }
     handles.forEach((p,i)=>{
       if(!p.visible)return;
+      if(style.bullet){
+        const k=Math.min(1,dt*12);
+        p.position.y=-27+Math.max(0,unit-.49)*40;
+        if(i===0)p.rotation.y+=(.08+Math.max(-n,0)*.095-p.rotation.y)*k;
+        else p.rotation.x+=(-.52+Math.max(n,0)*.26-p.rotation.x)*k;
+        return;
+      }
       const a=style.dual?i?Math.max(n,0)*.129:Math.max(-n,0)*.074:n>0?n*.119:n*.071;
       p.rotation.x+=(a-p.rotation.x)*Math.min(1,dt*12);
       p.position.y=(style.keikyu?-20:2)+Math.max(0,unit-.49)*40;

@@ -1,6 +1,6 @@
 /* 湘南海岸、東京灣與北品川。所有近景依軌道里程建立，沿用行車與相機座標。 */
 import {kasaiWheel,kasaiGarden,regatta} from './bay-landmarks.js?v=2026122901';
-import {prepare as loadCity} from './tokyo-scene.js?v=2026123168';
+import {prepare as loadCity} from './tokyo-scene.js?v=2027010102';
 import {skyFragment,weatherGLSL,tracksidePlants,paintBallast} from './hualien.js?v=2026122903';
 
 export async function prepare(){

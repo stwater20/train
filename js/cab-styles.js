@@ -2,12 +2,75 @@
    Cab photos linked in vehicle-sources.js guide the family layouts. Panel
    sizes and control travel are adapted for the common camera and touch HUD. */
 'use strict';
+// Local cab switches. Their state belongs to the current run, never the
+// saved progress. Both 700T and N700ST read the same three controls.
+const thsrConsole=(()=>{
+  let panel,run,menu,toggle,light,display,mode,summary,station;
+  const settings={lamp:false,level:0,schedule:false};
+  const levels=[1,.49,1.34];
+  function sync(){
+    light.setAttribute('aria-pressed',settings.lamp);
+    mode.setAttribute('aria-pressed',settings.schedule);
+    display.textContent=[L('標準','Normal','標準'),L('低亮','Dim','暗め'),L('高亮','Bright','明るめ')][settings.level];
+    display.setAttribute('aria-label',L('螢幕亮度','Screen brightness','画面の明るさ')+' · '+display.textContent);
+  }
+  function open(on){
+    menu.hidden=!on;toggle.setAttribute('aria-expanded',on);
+  }
+  function mount(){
+    panel=document.createElement('div');panel.className='hsr-console';
+    menu=document.createElement('div');menu.id='hsrSwitches';
+    function button(parent,label,action){
+      const b=document.createElement('button');b.type='button';b.textContent=label;
+      b.onclick=()=>{action();sync();};parent.append(b);return b;
+    }
+    toggle=button(panel,L('儀表','Cab','計器'),()=>open(menu.hidden));
+    toggle.setAttribute('aria-controls',menu.id);
+    panel.append(menu);
+    mode=button(menu,L('班表','Schedule','時刻表'),()=>settings.schedule=!settings.schedule);
+    light=button(menu,L('閱讀燈','Lamp','手元灯'),()=>settings.lamp=!settings.lamp);
+    display=button(menu,'',()=>settings.level=(settings.level+1)%levels.length);
+    display.title=L('切換儀表亮度','Change screen brightness','計器の明るさを切替');
+    summary=document.createElement('span');
+    panel.append(summary);
+    document.querySelector('.stage').append(panel);
+    document.addEventListener('pointerdown',e=>{
+      if(!menu.hidden&&!panel.contains(e.target))open(false);
+    },true);
+    panel.onkeydown=e=>{
+      if(e.key==='Escape'&&!menu.hidden){
+        e.preventDefault();e.stopPropagation();open(false);toggle.focus();
+      }
+    };
+  }
+  function update(){
+    if(!panel)mount();
+    if(run!==S){
+      run=S;settings.level=0;settings.schedule=settings.lamp=false;
+      sync();open(false);
+    }
+    // Mobile gauges are miniature. When the switch bank is folded away,
+    // repeat the next arrival at a readable size along the window edge.
+    const next=settings.schedule?STATIONS[S.next]:null;
+    if(next!==station){
+      station=next;
+      summary.hidden=!next;
+      summary.textContent=next?stName(next)+'  '+fmtClock(BASE_CLOCK+next.arr):'';
+    }
+    const hidden=S.phase!=='run'||S.passenger||S.tour||S.film||S.tut||S.replay||S.express||window.__snap;
+    if(panel.hidden!==!!hidden)panel.hidden=!!hidden;
+    return settings.lamp;
+  }
+  return {update,get brightness(){return levels[settings.level]},
+    get schedule(){return settings.schedule&&!S.express}};
+})();
+
 // Powder coating reflects broad bands of sky across the worktop. Keep these
 // separate from the illuminated displays, including on the two Japanese desks
 // which set their own ambient exposure. No additional geometry or light pass.
 function lightCabDesk(T,ui,hasAmbience=false){
   const incoming=new T.Vector3(),warm=new T.Vector3(),inv=new T.Quaternion();
-  const uniforms={cabRay:{value:incoming},cabTint:{value:warm},cabPower:{value:new T.Vector3()}};
+  const uniforms={cabRay:{value:incoming},cabTint:{value:warm},cabPower:{value:new T.Vector3()},cabBrightness:{value:1}};
   const setup=shader=>{
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader=`
@@ -20,6 +83,7 @@ function lightCabDesk(T,ui,hasAmbience=false){
     shader.fragmentShader=`
       varying vec3 deskP,deskN;
       uniform vec3 cabTint,cabPower,cabRay;
+      uniform float cabBrightness;
     `+shader.fragmentShader.replace('#include <output_fragment>',`
       vec3 n=normalize(deskN);
       vec3 eye=normalize(-deskP);
@@ -36,6 +100,11 @@ function lightCabDesk(T,ui,hasAmbience=false){
         // The glass edge catches a faint glint. Preserve dial legibility.
         float edge=1.-smoothstep(.0,.32,abs(vUv.x-.21-.38*vUv.y));
         outgoingLight+=vec3(.006,.011,.016)*edge*day+beam*cabTint*.009;
+        #ifdef HSR_DESK
+          outgoingLight*=cabBrightness;
+          float glass=1.-smoothstep(.0,.17,abs(deskP.x+.49*deskP.y-.19));
+          outgoingLight+=vec3(.012,.015,.019)*glass*glass*day;
+        #endif
       #else
         float top=clamp(n.y,0.,1.);
         float up=clamp(n.y*.53+n.z*.32+.50,0.,1.);
@@ -59,6 +128,13 @@ function lightCabDesk(T,ui,hasAmbience=false){
         vec2 grain=floor(deskP.xz*510.+deskP.y*223.);
         float noise=fract(52.982*fract(dot(grain,vec2(.06711,.00584))))-.5;
         outgoingLight*=1.+.069*noise*smoothstep(.026,.125,charge);
+        #ifdef HSR_DESK
+          // Two warm pools from the reading lights spill over the controls
+          // and the screen surrounds. Keep glare off the actual displays.
+          vec2 spot=vec2(abs(deskP.x)-.43,deskP.z+1.14)*vec2(1.7,2.5);
+          float pool=1.-smoothstep(.05,1.24,length(spot));
+          outgoingLight+=vec3(1.,.70,.39)*cabPower.z*pool*(.018+.45*charge+.095*top+.033*gloss);
+        #endif
       #endif
       #include <output_fragment>
     `);
@@ -71,10 +147,17 @@ function lightCabDesk(T,ui,hasAmbience=false){
     const image=mat.map?.image;
     if(image?.height===224||image?.height===384&&image.width<=640)mat.defines={...mat.defines,DESK_SCREEN:1};
     else if(hasAmbience)mat.defines={...mat.defines,DESK_AMBIENT:1};
+    if(THSR)mat.defines={...mat.defines,HSR_DESK:1};
     mat.onBeforeCompile=setup;
   });
   const update=ui.update;
   ui.update=(...args)=>{
+    if(THSR){
+      const lamp=thsrConsole.update();
+      const amount=1-Math.exp(-Math.max(0,args[0]||0)*18);
+      uniforms.cabPower.value.z+=(+lamp-uniforms.cabPower.value.z)*amount;
+      uniforms.cabBrightness.value=thsrConsole.brightness;
+    }
     update(...args);
     if(!R3)return;
     incoming.copy(R3.SUNDIR).applyQuaternion(inv.copy(R3.cam.quaternion).invert());
@@ -88,7 +171,7 @@ function lightCabDesk(T,ui,hasAmbience=false){
     const awning=.26+.74*smooth(25,105,distance);
     const spill=covered?0:clamp((sun.intensity-.22)*.93,0,1)*awning;
     warm.set(sun.color.r,sun.color.g,sun.color.b);
-    uniforms.cabPower.value.set(day,spill,0);
+    uniforms.cabPower.value.set(day,spill,uniforms.cabPower.value.z);
   };
   return ui;
 }
@@ -177,8 +260,38 @@ const thsrInstruments=(()=>{
       371,185,45,arrived?(S.doors?yellow:green):overshot?red:yellow,233,'right');
     c.restore();
   }
+  function statusKey(){
+    return thsrConsole.schedule?'plan/'+S.next+'/'+Math.floor(S.t)+'/'+Math.ceil(S.dwell):'monitor';
+  }
+  function timetable(c){
+    const stop=STATIONS[S.next],arrive=stop?.arr??0;
+    const seconds=S.doors?Math.ceil(S.dwell):Math.round(arrive-S.t);
+    const late=seconds<0&&!S.doors;
+    const m=Math.abs(seconds);
+    const time=(late?'+':'')+Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+    block(c,0,0,384,47,'#253a50');
+    label(c,S.doors?L('關門倒數','Doors close in','戸閉まで'):late?L('超過預定','Past due','予定超過'):
+      L('距預定到站','Arrival due in','到着予定まで'),14,25,24,white,222,'left');
+    label(c,time,369,25,30,late?red:yellow,130,'right');
+    // Use only upcoming scheduled stops. The end of a practice run may
+    // be earlier than Zuoying.
+    const stops=STATIONS.slice(S.next,S.next+(S.practice?1:3));
+    stops.forEach((s,i)=>{
+      const y=78+i*55,fg=i?steel:white;
+      block(c,0,y-26,384,52,i?'#0c1929':'#173345');
+      if(!i)block(c,0,y-26,5,52,yellow);
+      label(c,stName(s),15,y,30,fg,188,'left');
+      label(c,fmtClock(BASE_CLOCK+s.arr),369,y,29,i?fg:yellow,163,'right');
+    });
+    if(stops.length===1){
+      label(c,S.practice?L('單站練習','Practice','一区間練習'):L('終點站','Terminus','終着駅'),15,135,24,steel,342,'left');
+      label(c,fmtClock(BASE_CLOCK+S.t),370,193,25,white,174,'right');
+      label(c,L('現在時刻','Clock','現在時刻'),15,193,24,steel,167,'left');
+    }
+  }
   function status(c,model,bc,alert){
     ground(c);
+    if(thsrConsole.schedule&&!alert){timetable(c);c.restore();return;}
     block(c,0,0,384,47,'#253a50');
     label(c,model,15,25,28,white,137,'left');
     label(c,L('車輛監控','Train monitor','車両情報'),370,25,22,white,185,'right');
@@ -198,7 +311,7 @@ const thsrInstruments=(()=>{
     label(c,'BC   '+bc+' kPa',369,199,26,steel,216,'right');
     c.restore();
   }
-  return {speed,distance,route,status};
+  return {speed,distance,route,status,statusKey};
 })();
 
 function buildCabDesk({T,tex,cam,FONT}){
@@ -362,6 +475,17 @@ function buildCabDesk({T,tex,cam,FONT}){
     const g=x.createLinearGradient(0,0,0,288);
     for(const [t,c] of [[0,'#e5e5dc'],[.023,'#333e41'],[.067,enamel],[.74,enamel],[1,'#243137']])g.addColorStop(t,c);
     rect(x,0,0,1792,288,g);
+    if(family==='t700'){
+      // Rolled sill and inset equipment plates, lit by the cab shader.
+      for(let i=0;i<4;i++){
+        const u=48+i*427;
+        const bevel=x.createLinearGradient(u,0,u+421,53);
+        for(const [at,col] of [[0,'#14191d'],[.013,'#677077'],[.2,'#343b40'],[.84,'#454c50'],[1,'#161d22']])bevel.addColorStop(at,col);
+        rect(x,u,17,421,248,bevel);
+        rect(x,u+3,19,415,2,'#9ba2a4');rect(x,u+4,260,412,3,'#1d242c');
+      }
+      for(let i=0;i<14500;i++)rect(x,rnd(i)*1792,rnd(i+37)*288,1,1,i%2?'#ffffff20':'#00000028');
+    }
     if(steam)for(let i=0;i<155;i++)rect(x,rnd(i)*1550,rnd(i+23)*282,238,1,'#120d0766');
     const sections=types.length;
     // Vent slots below the screens and countersunk, slotted fasteners.
@@ -417,6 +541,13 @@ function buildCabDesk({T,tex,cam,FONT}){
     const ring=c.createLinearGradient(x-26,y-108,x+26,y+108);
     for(const [u,color] of [[0,'#faf2d5'],[.18,light],[.63,'#31393c'],[.95,light],[1,'#596163']])ring.addColorStop(u,color);
     dot(c,x,y,111,'#080e10');dot(c,x,y,107,ring);dot(c,x,y,102,'#14191b');dot(c,x,y,100,bg);
+    if(hsr){
+      const glow=c.createRadialGradient(x,y+78,3,x,y+78,131);
+      glow.addColorStop(0,'#cf6e204a');glow.addColorStop(1,'#b5633100');
+      dot(c,x,y,99,glow);
+      c.strokeStyle='#b78043';c.lineWidth=2;
+      c.beginPath();c.arc(x,y,98,.75*Math.PI,2.25*Math.PI);c.stroke();
+    }
     const inset=c.createRadialGradient(x,y+8,65,x,y+8,109);
     inset.addColorStop(0,'#00000000');inset.addColorStop(1,'#00000085');
     dot(c,x,y,100,inset);
@@ -432,6 +563,10 @@ function buildCabDesk({T,tex,cam,FONT}){
     }
     const angle=dialAngle(value,max);
     c.save();c.translate(x,y);c.rotate(angle);
+    if(hsr){
+      rect(c,-43,-4,29,8,'#aaadb0');rect(c,-19,-2,29,4,'#9b9c9b');
+      rect(c,20,4,69,3,'#0009');
+    }
     c.fillStyle=ivory?'#962f22':hsr?'#f5fcff':'#ffb448';c.beginPath();c.moveTo(-16,-5);c.lineTo(93,0);c.lineTo(-16,5);c.fill();
     dot(c,0,0,8,light);dot(c,0,0,4,'#212321');c.restore();
     if(scale){
@@ -491,7 +626,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     const key=kind+'|'+note+'|'+(hsr&&kind==='pressure'?[bc,speed,limit,alert].join('/'):
       hsr&&kind==='bar'?[speed,n,limit,alert,km].join('/'):
       hsr&&kind==='route'?[clock,S.next,S.doors,toStop,S.phase].join('/'):
-      hsr&&kind==='cars'?[S.doors,alert,bc].join('/'):
+      hsr&&kind==='cars'?[S.doors,alert,bc,thsrInstruments.statusKey()].join('/'):
       kind==='pressure'?[bc,n,S.doors,alert].join('/'):kind==='dial'||kind==='ivory'?speed+'/'+(S.express?limit:0):
       kind==='bar'||kind==='atp'?[speed,n,limit,alert,Math.floor(dist/10)].join('/') :
       kind==='load'?Math.round(100*clamp(S.curF/TRAIN.acc,0,1)):kind==='radio'?clock:

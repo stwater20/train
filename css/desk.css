@@ -229,3 +229,28 @@ body.playing #bDoor.boarding kbd{display:none}
 #loading.preparing .ld-tip{font-size:14px;line-height:1.6;text-wrap:balance;color:#c4d3da}
 @media(max-height:365px){#loading.preparing .ld-in{gap:7px;padding-block:10px}}
 @media(prefers-reduced-motion:reduce){#loading.preparing .ld-in:after{animation:none}#loading.preparing .ld-bar i{transition:none}}
+
+/* THSR desk switches live inside the windscreen. In immersive mode use
+   the free edge below the clock, away from the floating stop readouts. */
+.hsr-console{position:absolute;z-index:7;left:8px;top:8px;display:flex;gap:4px;align-items:flex-start;font:600 13px/1.2 var(--f-body)}
+.hsr-console[hidden],#hsrSwitches[hidden],.hsr-console>span,body:not(.playing) .hsr-console,
+body:is(.passenger,.tour,.screening,.zero-run) .hsr-console{display:none}
+body.imm .hsr-console{left:auto;right:var(--edge);top:calc(var(--edge) + 62px);flex-direction:row-reverse}
+#hsrSwitches{display:flex;gap:3px;background:#0a141eed;box-shadow:0 2px 10px #0004;border-radius:8px}
+.hsr-console button{display:flex;align-items:center;gap:6px;font:inherit;min-height:40px;padding:6px 11px;cursor:pointer;touch-action:manipulation;color:#f3f6fa;background:#10202cdb;border:1px solid #c7e0ed52;border-radius:8px;box-shadow:inset 0 1px #ffffff15}
+.hsr-console [aria-expanded]::before{content:'';width:13px;height:10px;border-radius:12px 12px 2px 2px;border:solid 1.5px currentColor;background:linear-gradient(120deg,transparent 48%,currentColor 49% 57%,transparent 58%) center bottom/10px 7px no-repeat}
+.hsr-console [aria-pressed]::before{content:'';width:5px;height:5px;border-radius:50%;background:#8796a0}
+.hsr-console button:is([aria-pressed=true],[aria-expanded=true]){color:#ffda95;background:#283540;border-color:#ffca72}
+.hsr-console [aria-pressed=true]::before{background:#ffca72;box-shadow:0 0 6px #ffca72}
+.hsr-console #hsrSwitches button:last-child::before{content:'';width:11px;height:11px;border-radius:50%;border:1px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.hsr-console button:focus-visible{outline:2px solid #ffe0a1;outline-offset:2px}
+.hsr-console button:hover{border-color:#f9d191}
+@media(max-width:640px),(max-height:500px){
+  .hsr-console{top:5px;left:5px;font-size:12px}
+  .hsr-console button{min-height:38px;padding:4px 7px;gap:4px}
+  #hsrSwitches[hidden]+span:not([hidden]){display:block;align-self:center;max-width:49vw;padding:6px 8px;background:#0d1823e8;color:#ffe1a2;font-variant-numeric:tabular-nums;white-space:pre;border-radius:5px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+}
+@media(max-width:360px){
+  .hsr-console #hsrSwitches button{padding-inline:5px}
+  .hsr-console [aria-expanded]::before{display:none}
+}

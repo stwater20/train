@@ -3,9 +3,20 @@
 const loop=ROUTE.key==='yamanote';
 const pairs=STATIONS.filter(st=>st.bypass||st.paired);
 const pairedEnd=loop?STATIONS.find(st=>st.ja==='田端')?.pos??END+500:0;
+// One pair of outside roads through each modelled throat. Keep the four
+// routes separate until clear of both canopies. The simplified turnouts
+// are scenic and are not working drawings of JR Central's interlockings.
+const bulletFlare=225;
 const spread=(s,st)=>smooth(platformEntry(st)-170,platformEntry(st)-40,s)*
   (1-smooth(platformEnd(st)+40,platformEnd(st)+170,s));
 export function extraWidth(s){
+  if(BULLET){
+    for(const st of STATIONS){
+      const d=Math.max(platformEntry(st)-s,s-platformEnd(st));
+      if(d<bulletFlare)return 4.12*(1-smooth(62,bulletFlare,d));
+    }
+    return 0;
+  }
   if(loop){
     // Northbound Keihin-Tohoku uses the far edge of our left-hand platform.
     let wide=0;
@@ -310,7 +321,7 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     },true);
     deck=new T.MeshStandardMaterial({map:surface,roughness:.96,flatShading:true,vertexColors:!block});
     const islands=STATIONS.some(st=>st.plat==='I');
-    const flanks=loop||pairs.length>0;
+    const flanks=loop||pairs.length>0||BULLET;
     profile(a,b,zero,s=>{
       const w=extraWidth(s),other=loopLat(s),l=-3.65-w,r=other+3.65+w;
       const row=[[l,-1.17,2.46],[l,-.09,3.23],[l+.54,-.09,2.58],[l+.54,.048,.012],
@@ -350,6 +361,102 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
       }
     }
   }
+  // Both stations have a pair of running lines either side of our island,
+  // but Tokyo has open sky between the eaves. At Shinagawa all four lines
+  // duck under a single roof. Keep the steelwork off the running rails.
+  function bulletHall(st){
+    const open=st.pos===0,a=platformEntry(st),b=platformEnd(st);
+    const outer=loopLat(st.pos)+4.12,near=[];
+    const detail=(s,lat,h,sx,sy,sz,c,az=0)=>near.push({s,lat,h,sx,sy,sz,c,az});
+    const steel=0x829299,trim=0xd4d8cf,ink=0x424b51;
+    const path=tex(128,512,(c,w,h)=>{
+      c.fillStyle='#827f79';c.fillRect(0,0,w,h);
+      for(let i=0;i<4400;i++){
+        c.fillStyle=i%2?'#e4dac72d':'#211f1c31';c.fillRect(rnd(i)*w,rnd(i+63)*h,2,2);
+      }
+      for(const x of [9,109]){
+        c.fillStyle='#f2c350';c.fillRect(x,0,9,h);
+        c.fillStyle='#4b4640';c.fillRect(x-5,0,2,h);
+      }
+      for(let y=0;y<h;y+=128){
+        c.fillStyle='#c5bba4';c.fillRect(0,y+3,w,2);c.fillStyle='#292824';c.fillRect(0,y,w,3);
+        for(const x of [27,97])c.fillRect(x,y+8,4,4);
+      }
+    },true);
+    const walk=new T.MeshLambertMaterial({map:path});
+    // The narrow maintenance path runs down the gap, below rail level.
+    for(const x of [-2.06,outer-2.06]){
+      ribbon(a-16,b+16,2,[[x-.42,.36],[x+.42,.36],[x+.42,.15],[x-.42,.15]],
+        walk,{closed:true,caps:true,u:1/.84,v:1/3.6});
+      for(let s=a-12;s<b+14;s+=22.5){
+        detail(s,x,.383,.625,.045,.89,ink);
+        for(let i=0;i<7;i++)detail(s+i*.115-.34,x,.42,.608,.028,.061,steel);
+      }
+    }
+    if(open){
+      const eaves=new T.MeshLambertMaterial({color:trim});
+      for(const [x,d,y] of [[2.24,-1,5.51],[11.16,1,5.51],[-5.98,1,6.63]]){
+        const w=y>6?.67:1.03,z=6.96,lip=x+d*w;
+        ribbon(a+3,b-4,3,[[x,y],[lip,z],[lip,z+.15],[x,y+.15]],eaves,{closed:true,caps:true,cast:true});
+        ribbon(a+3,b-4,3,[[lip-.11,z-.21],[lip+.11,z-.21],[lip+.11,z+.15],[lip-.11,z+.15]],
+          M.steel,{closed:true,caps:true});
+        for(let s=a+5;s<b-5;s+=4){
+          detail(s,x+d*w*.5,(y+z)*.5-.08,Math.hypot(w,z-y)+.11,.134,.13,steel,d*Math.atan2(z-y,w));
+          detail(s,lip,z-.18,.28,.15,.21,ink);
+          box(s,x,y-.12,.29,.14,4.03,steel);
+          lamp(s,x,y-.208,.135,.039,3.73,0xfffae4);
+        }
+      }
+    }else{
+      const from=a-11,to=b+19;
+      ribbon(from,to,3,[[-14.75,8.46],[20.55,8.46],[20.55,8.95],[-14.75,8.95]],
+        M.roof,{closed:true,caps:true,cast:true});
+      // Ventilated spandrels, high clerestory slots and a continuous
+      // cable trunk under the roof. The city still reads through the slots.
+      const wall=new T.MeshLambertMaterial({color:0x919da2});
+      for(const x of [-14.72,20.28]){
+        for(const [lo,hi] of [[.01,3.02],[5.26,6.65],[7.19,8.49]])
+          ribbon(from,to,3,[[x,lo],[x,hi]],wall,{cast:true});
+        for(let s=from+1.5;s<to;s+=3){
+          box(s,x,4.29,.24,8.42,.18,steel);
+          box(s,x,3,.36,.07,3.1,trim);
+          for(let i=0;i<5;i++)detail(s,x,5.36+i*.254,.21,.11,3.03,ink);
+        }
+      }
+      for(let s=from;s<to;s+=12){
+        box(s,2.9,8.11,35.25,.47,.3,ink);
+        for(const y of [7.86,8.35])detail(s,2.9,y,35.24,.074,.5,steel);
+        for(const x of [-10.4,6.65,20.21]){
+          box(s,x,7.18,.53,1.41,.5,steel);
+          for(const d of [-1,1])if(x+d*1.8<20.3)box(s,x+d*.93,7.41,2.11,.17,.23,steel,d*.55);
+        }
+        const run=Math.min(11.92,to-s);
+        for(const x of [-2.06,1.84,11.56,outer-2.06]){
+          box(s+run/2,x,7.7,.35,.24,run,ink);
+          for(let i=0;i<3;i++)lamp(s+run*(i+.5)/3,x,7.564,.18,.044,run*.302,0xfff8e5);
+        }
+      }
+    }
+    // Registration arms and green glass suspension strings on the transverse
+    // beams. The feeder lines use the same stagger phase as catenary().
+    for(let s=a+4;s<b;s+=24){
+      const centre=4.89;
+      if(open){
+        for(const y of [7.49,8.37])box(s,centre,y,30.94,.155,.26,steel);
+        for(let i=0;i<31;i++)detail(s,centre+i-15,7.93,1.36,.115,.12,trim,i%2?.72:-.72);
+        for(const x of [-10.4,6.65,20.18])box(s,x,4.18,.34,8.36,.36,steel);
+      }else box(s,centre,7.57,30.94,.22,.21,steel);
+      for(const base of [-4.12,0,outer-4.12,outer]){
+        const x=base+.123*Math.cos(s*Math.PI/42),d=base<6?-1:1;
+        box(s,x,7.04,.064,.81,.076,ink);
+        box(s,x+d*.48,6.78,.059,1.43,.078,steel);
+        detail(s,x+d*.24,6.05,.53,.052,.068,ink,d*.34);
+        detail(s,x+d*.24,6.51,.72,.054,.068,steel,d*.78);
+        for(let i=0;i<4;i++)detail(s,x,7.34-.127*i,.24,.067,.23,0x91c2b2);
+      }
+    }
+    batch(unit,new T.MeshLambertMaterial(),near,150);
+  }
   function line(a,b){
     if(block){
       formation.map=M.ballast.map.clone();
@@ -360,7 +467,8 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     }
     road(a,b,zero);road(a,b,loopLat);
     viaduct(a,b);
-    const ranges=loop?[[a,Math.min(b,pairedEnd+290),null]]:
+    const ranges=BULLET?STATIONS.map(st=>[platformEntry(st)-bulletFlare,platformEnd(st)+bulletFlare,st]):
+      loop?[[a,Math.min(b,pairedEnd+290),null]]:
       pairs.map(st=>[platformEntry(st)-170,platformEnd(st)+170,st]);
     for(const [first,last,st] of ranges){
       for(const side of [-1,1]){
@@ -369,25 +477,7 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
         if(st)points(st,side,first,last);
       }
     }
-    if(BULLET)for(const st of STATIONS){
-      const from=st.pos-410,to=st.pos+25;
-      // Open station hall and covered approach to the platform ends.
-      for(const s of [from,to])for(const x of [-6,19]){
-        box(s,x,4.3,.56,8.8,.68,0x879495);
-      }
-      const top=st.pos?8.84:10.6;
-      ribbon(from,to,3,[[-7,top],[20,top],[20,top+.42],[-7,top+.42]],M.roof,{closed:true,cast:true});
-      for(let s=from;s<to;s+=12){
-        box(s,6.5,top-.33,27,.53,.25,0x414b52);
-        for(const x of [-5.78,19])box(s,x,top/2,.36,top,.4,0x758088);
-        const run=Math.min(9.8,to-s-1.25);
-        if(run>0)for(const x of [-1.7,1.7,11.7,15.1]){
-          const center=s+.8+run/2;
-          box(center,x,top-.59,.25,.18,run+.13,0x59676b);
-          lamp(center,x,top-.7,.17,.05,run,0xfff6d8);
-        }
-      }
-    }
+    if(BULLET)for(const st of STATIONS)bulletHall(st);
     const tiesTex=tex(256,32,(c,w,h)=>{
       c.fillStyle='#ede8e1';c.fillRect(0,0,w,h);
       for(let i=0;i<700;i++){c.fillStyle=i%2?'#736d603a':'#f8eadc5c';c.fillRect(rnd(i)*w,rnd(i+151)*h,2,1);}
@@ -433,6 +523,19 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
   function catenary(){
     const wire=new T.MeshLambertMaterial({color:0x302f30,side:T.DoubleSide});
     const first=KY||ROUTE.key==='keikyu'?-100:0;
+    if(BULLET){
+      // Outboard feeder on the same 42 m span as the portal steelwork.
+      // Let it sag from one insulator to the next and follow the flare.
+      const a=Math.ceil((platformEnd(STATIONS[0])+10)/42)*42;
+      const b=Math.floor((platformEntry(STATIONS[1])-15)/42)*42;
+      for(const d of [-1,1]){
+        const lat=s=>(d<0?0:loopLat(s))+d*(3.98+extraWidth(s));
+        profile(a,b,lat,s=>{
+          const t=(s%42)/42,y=7.38-1.42*t*(1-t);
+          return [[-.027,y-.021],[.027,y+.021]];
+        },wire,'jp-bullet-feeder',2);
+      }
+    }
     for(const [a,b,offset] of conductors){
       for(let l=a;l<b;l+=420){
         const xyz=[],idx=[],r=Math.min(b,l+420),steps=Math.ceil((r-l)/2.1);
@@ -476,7 +579,7 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     }
     // Open-air platforms need overhead support even when the lineside
     // lattice portals stop short of the canopy.
-    if(JR_CITY||BULLET||HANEDA)for(const st of STATIONS){
+    if(JR_CITY||HANEDA)for(const st of STATIONS){
       for(let s=platformEntry(st)+8;s<platformEnd(st);s+=36){
         if(airportTunnel(s))continue;
         const lip=extraWidth(s),right=loopLat(s)+lip+2.6,left=-lip-2.6;
@@ -505,6 +608,15 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     c.strokeStyle='#59696e';c.lineWidth=2;
     c.beginPath();c.roundRect(14,42,w-28,h-82,5);c.stroke();
     c.strokeStyle='#f6faf4';c.beginPath();c.roundRect(16,44,w-32,h-86,4);c.stroke();
+    if(BULLET){
+      const inset=c.createLinearGradient(0,0,w,h);
+      for(const [k,col] of [[0,'#222a31'],[.36,'#516675'],[.39,'#71858f'],[.64,'#354650'],[1,'#788485']])
+        inset.addColorStop(k,col);
+      for(const y of [51,132]){
+        fill(23,y,w-46,72,'#4a5355');fill(26,y+3,w-52,66,inset);
+        fill(26,y+67,w-52,3,'#bac5c4');
+      }
+    }
     for(const x of [0,w-6]){
       fill(x,0,6,h,'#354045');fill(x+2,0,1,h,'#66737b');
       for(const y of [49,h-48])fill(x<1?18:w-22,y,4,4,'#74828a');
@@ -514,38 +626,81 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
   // The playable saloon is the second coach. Both its doorways and the
   // platform openings use the same offset from a correctly stopped nose.
   const pitch=ROUTE.trainLen/ROUTE.cars;
-  const coachOffset=loop||HANEDA||BULLET?1.5*pitch:undefined;
-  function barrier(st,index,opposite=false){
+  const coachOffset=BULLET?27.35+12.5:loop||HANEDA?1.5*pitch:undefined;
+  function barrier(st,index,opposite=false,outer=false){
     // The opposite platform stays shut, even when our own doors are open.
     const side=(platformRight(st)?1:-1)*(opposite?-1:1);
-    const lat=(opposite?loopLat(st.pos):0)+side*(BULLET?1.91:1.876);
+    const lat=outer?-6.03:(opposite?loopLat(st.pos):0)+side*(BULLET?1.91:1.876);
     const count=ROUTE.cars;
-    const doorX=BULLET?[-8.81,8.81]:loop?[-7.2,-2.4,2.4,7.2]:[-6.3,0,6.3];
+    const doorX=loop?[-7.2,-2.4,2.4,7.2]:[-6.3,0,6.3];
     const centers=[];
-    for(let n=0;n<count;n++)for(const dx of doorX)
-      centers.push(st.pos-pitch*(n+.5)-dx);
+    if(BULLET){
+      // Match the actual door centres of the two end shells and 14 saloons,
+      // not a repeating average car length. Mirror the far side's direction.
+      const at=d=>centers.push(st.pos-(opposite?ROUTE.trainLen-d:d));
+      at(9.63);at(27.35-1.43);
+      for(let n=0;n<14;n++){
+        const start=27.35+25*n;
+        at(start+1.45);at(start+25-1.43);
+      }
+      at(ROUTE.trainLen-27.35+1.18);at(ROUTE.trainLen-9.63);
+    }else for(let n=0;n<count;n++)for(const dx of doorX)centers.push(st.pos-pitch*(n+.5)-dx);
     centers.sort((a,b)=>a-b);
     const half=BULLET?.935:1.045,color=BULLET?0x52565a:loop?0x90b835:0x254570;
     const height=BULLET?1.28:1.32;
-    let prev=centers[0]-half-1.65;
-    for(const c of [...centers,centers.at(-1)+half*2+1.65]){
+    // Tokyo's low, fixed fences leave the boarding gaps clear. Shinagawa
+    // has moving leaves in those gaps and stainless steel storage pockets.
+    const fixed=BULLET&&index===0,slats=[],fence=[];
+    const rail=(s,lat,h,sx,sy,sz,c)=>fence.push({s,lat,h,sx,sy,sz,c});
+    let prev=BULLET?platformEntry(st)+.6:centers[0]-half-1.65;
+    const end=BULLET?platformEnd(st)-.76:centers.at(-1)+half+1.65;
+    for(const c of [...centers,end+half]){
       const len=c-half-prev,mid=prev+len*.5;
+      if(fixed){
+        const count=Math.ceil(len/1.75),pitch=len/count;
+        for(let j=0;j<count;j++){
+          const s=prev+(j+.5)*pitch;
+          for(const y of [.145,1.06])rail(s,lat,PT+y,.105,.084,pitch+.01,0xb0b4b3);
+          for(const d of [-1,1])rail(s+d*(pitch*.5-.045),lat,PT+.546,.093,1.088,.071,0x8b9699);
+          if((j===0||j===count-1)&&len>3){
+            rail(s,lat,PT+.52,.179,1.034,pitch-.022,0xd2d5d0);
+            rail(s,lat,PT+.082,.19,.136,pitch,0x646e72);
+          }else for(let n=1;n<9;n++)
+            slats.push({s:s+pitch*(n/9-.5),lat,h:PT+.597,sx:.042,sy:.91,sz:.038});
+        }
+        prev=c+half;continue;
+      }
       box(mid,lat,PT+height*.5,.21,height,len,loop?0xeff2ee:0xd5d6cf);
       box(mid,lat,PT+height-.025,.239,.056,len,0x495358);
-      box(mid,lat,PT+height-.203,.218,.094,len,color);
+      if(BULLET){
+        for(let z=prev+1.45;z<c-half;z+=1.45){
+          slats.push({s:z,lat,h:PT+.67,sx:.216,sy:1.09,sz:.019,c:0x788184});
+          slats.push({s:z+.08,lat,h:PT+1.06,sx:.217,sy:.041,sz:.04,c:0x40484b});
+        }
+      }else box(mid,lat,PT+height-.203,.218,.094,len,color);
       box(mid,lat,PT+.101,.216,.204,len,0x798083);
-      if(len>2.1){
+      if(BULLET&&len>2.1){
+        for(const d of [-1,1]){
+          const z=mid+d*(len*.5-.36);
+          box(z,lat,PT+.93,.217,.245,.233,0x4d6783);
+          box(z,lat,PT+.95,.219,.068,.151,0xe2f2ff);
+          box(z,lat,PT+1.242,.244,.06,.44,0xddad40);
+        }
+      }else if(len>2.1){
         box(mid,lat,PT+.52,.221,.73,.022,0x717b7f);
         box(mid-.44,lat-side*.113,PT+.79,.022,.19,.29,color);
       }
       prev=c+half;
     }
+    if(fence.length)batch(unit,new T.MeshLambertMaterial(),fence,168);
+    if(slats.length)batch(unit,new T.MeshLambertMaterial({color:fixed?0xaeb9bd:0xffffff}),slats,88);
+    if(fixed)return;
     if(!moving.map)moving.map=tex(192,256,leafFinish);
     const mesh=new T.InstancedMesh(unit,moving,centers.length*2);
-    mesh.name=opposite?'jp-opposite-gates':'jp-platform-gates';mesh.receiveShadow=true;mesh.castShadow=true;
+    mesh.name=outer?'jp-adjacent-gates':opposite?'jp-opposite-gates':'jp-platform-gates';mesh.receiveShadow=true;mesh.castShadow=true;
     mesh.frustumCulled=false;
     scene.add(mesh);localChunks.push([mesh,platformEntry(st),platformEnd(st)]);
-    gates.push({index,centers,mesh,lat,half,opposite,amount:-1});
+    gates.push({index,centers,mesh,lat,half,opposite:opposite||outer,amount:-1});
   }
   const falloff=tex(128,128,(c,w,h)=>{
     const ramp=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
@@ -556,9 +711,10 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
   const pools=[];
   function platform(st,i){
     const a=platformEntry(st),b=platformEnd(st),side=platformRight(st)?1:-1;
-    if(!block&&(loop||HANEDA&&i>=5||BULLET&&i)){
+    if(!block&&(loop||HANEDA&&i>=5||BULLET)){
       barrier(st,i);
       if(ROUTE.double&&!st.overtake)barrier(st,i,true);
+      if(BULLET)barrier(st,i,false,true);
     }
     if(!JP){
       // Foundations, the service conduits at the end face and the yellow

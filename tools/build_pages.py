@@ -549,6 +549,11 @@ def route_note(lang, route):
             ' <a href="/en/thsr/?train=n700st">Try the N700ST preview</a> or <a href="/en/trains/n700st/">compare it with the 700T</a>. Its instruments and performance are estimates. Speed codes and timings are simulated. For travel, check <a href="/en/live/thsr/">THSR schedules and estimated positions</a>.',
             ' <a href="/ja/thsr/?train=n700st">N700STの試乗版</a>の計器と加減速は推定で、速度制限と時刻はゲーム用です。<a href="/ja/trains/n700st/">700Tとの外観の違い</a>や、<a href="/ja/live/thsr/">台湾高鉄の時刻と推定位置</a>も確認できます。'
         )[i]
+        body += (
+            ' 駕駛時點「儀表」查看班表或調整亮度。切到乘客視角，打開「座位設備」就能拉下遮陽簾、開閱讀燈。點「車廂探索」到 5 車玄關挑一罐冷飲，回座後小桌板會自動展開。配置參考<a href="https://www.thsrc.com.tw/ArticleContent/52ffe06e-3e38-4352-8170-93a768905dbd">高鐵車廂設施</a>，擊破器事件為遊戲劇情。',
+            ' Use the cab controls to check your schedule and adjust the displays. In passenger view, select “At seat” to lower the blind or switch on the reading light. Choose “Explore car” to visit the restroom or pick a drink in car 5. Your tray unfolds when you bring a drink back. The layout draws on the <a href="https://www.thsrc.com.tw/ArticleContent/52ffe06e-3e38-4352-8170-93a768905dbd">THSR facilities guide</a>. The emergency hammer event is fictional.',
+            ' 運転中は「計器」で時刻表と画面の明るさを切り替えられます。乗客視点で「座席設備」を開くと、日よけや読書灯を操作できます。「車内探索」で5号車のデッキへ。飲み物を持ち帰るとテーブルが開きます。配置は<a href="https://www.thsrc.com.tw/ArticleContent/52ffe06e-3e38-4352-8170-93a768905dbd">台湾高鉄の車内設備案内</a>を参考にしています。非常用ハンマーのイベントはゲーム内の創作です。'
+        )[i]
     elif route == 'pingxi':
         title = ('平溪線哪裡要慢下來、哪裡風景最好？','Where to slow down and what to look for on the Pingxi Line','平渓線の徐行区間と見どころ')[i]
         body = (
@@ -565,6 +570,12 @@ def route_note(lang, route):
         )[i]
     elif route in SCENERY_NOTES:
         title,body = SCENERY_NOTES[route][i]
+        if route == 'shinkansen':
+            body += (
+                ' 在「品川進站挑戰」從最後 900 公尺開始練習，試著把 16 輛編組停在目標前後 3 公尺內。再從 2.5 或 5.3 公里外接手，比較煞車曲線。限速和時刻為遊戲設定。',
+                ' In the Shinagawa challenge, start with the last 900 m. Aim to stop the 16-car train within 3 m of the marker, then try the 2.5 km and 5.3 km approaches and compare your braking curves. Speeds and times are simulated.',
+                ' 「品川停車チャレンジ」では最後の900mから練習できます。16両編成を目標の前後3m以内に止めたら、2.5kmと5.3kmの手前からも挑戦し、ブレーキのかけ方をグラフで比べてみましょう。制限速度と時刻はゲーム用です。'
+            )[i]
     else:
         return ''
     # Link to the wider network without implying that it is all drivable.
@@ -686,9 +697,11 @@ def rail_map_block(lang, route):
     if os.path.exists(os.path.join(ROOT, f'js/rail-map/{key}.js')):
         tag = f'<script src="js/rail-map/{key}.js?v={RAIL_MAP_VERSION}"></script>\n'
     tag+='<script src="js/island-data.js?v=2026123167"></script>\n'
-    if not route or route=='thsr':
+    if not route or route in ('thsr','shinkansen'):
         tag+='<link rel="stylesheet" href="css/thsr-approach.css?v=2027010101">\n'
-        tag+='<script src="js/thsr-approach.js?v=2027010101"></script>\n'
+        tag+='<script src="js/thsr-approach.js?v=2027010102"></script>\n'
+    if route=='thsr':
+        tag+='<link rel="stylesheet" href="css/thsr-deck.css?v=2027010102">\n'
     if not route or route=='alishan':
         tag+='<script src="js/alishan-stations.js?v=2026123162"></script>\n'
         tag+='<script src="js/alishan-ridges.js?v=2026123162"></script>\n'

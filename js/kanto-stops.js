@@ -181,9 +181,10 @@ function platformDetails(T,tex){
       screens.push({s:z-.044,lat:center,h:PT+.57,sx:island?8.62:6.39,sy:1.015});
       const pillar=(s,lat)=>{
         const side=lat<0?1:-1;
+        const mount=BULLET&&st.pos&&s<=st.pos-14?.343:.196;
         baseShade(s,lat);
-        labels.push({s,lat:lat+side*.232,h:PT+1.64,sx:.282,sy:1.23,ry:side*Math.PI/2});
-        box(s,lat+side*.196,PT+1.64,.052,1.27,.306,0x565e60);
+        labels.push({s,lat:lat+side*(mount+.036),h:PT+1.64,sx:.282,sy:1.23,ry:side*Math.PI/2});
+        box(s,lat+side*mount,PT+1.64,.052,1.27,.306,0x565e60);
       };
       // The opposite platform has an independent spacing for its columns.
       for(let s=start+(other?6:4);s<=st.pos-14;s+=other?11:island?10:12){
@@ -211,7 +212,7 @@ function platformDetails(T,tex){
       for(const y of [.14,.42])box(post,xx,PT+y,.517,.057,.531,0x747d80);
     }
     if(BULLET){
-      bulletGallery({st,box,ribbon,tex,T,lamp,labels});
+      bulletGallery({st,box,ribbon,tex,T,lamp,labels,batch,face,surface,mid,start});
       for(let s=st.pos-412;s<st.pos+45;s+=12)baseShade(s,-10.4,2.12,2.12);
     }
     batch(footprint,soft,contact,92);
@@ -532,8 +533,42 @@ function shinagawaHall({st,box,ribbon,lamp},roof,T,tex){
 
 // The non-playable platform on the left of the two Shinkansen stations is
 // a separate structure. Tie its canopy to the existing 12 m column grid.
-function bulletGallery({st,box,lamp,tex,T,ribbon,labels}){
+function bulletGallery({st,box,lamp,tex,T,ribbon,labels,batch,face,surface,mid,start}){
   const steel=0x71818a,trim=0xcbd0c9,navy=0x354960;
+  // A direction board, not a fabricated real-time departure board. The
+  // opposite face of this simplified island is an up train to Tokyo.
+  const boards=[],jackets=[];
+  const guide=surface(tex(768,192,(c,w,h)=>{
+    c.fillStyle='#192239';c.fillRect(0,0,w,h);c.fillStyle='#404c64';c.fillRect(0,0,w,57);
+    c.fillStyle='#f97c26';c.fillRect(0,0,15,h);
+    c.textBaseline='middle';c.fillStyle='#fcfff5';c.font='bold 39px '+typeface;
+    c.fillText('東海道新幹線',34,30);c.font='600 29px '+typeface;
+    c.fillText('Tokaido Shinkansen',382,29);
+    c.fillStyle='#ffda76';c.font='bold 56px '+typeface;c.fillText('名古屋・新大阪方面',34,100);
+    c.fillStyle='#f6fbff';c.font='600 36px '+typeface;c.fillText('for Nagoya and Shin-Osaka',35,156);
+  }),0xced6e5);
+  for(let s=st.pos-393;s<st.pos-14;s+=50){
+    const x=mid-2.26;
+    for(const d of [-1,1])box(s,x+d*1.17,4.83,.061,.58,.064,steel);
+    box(s,x,4.19,3.42,.89,.195,0x191e28);
+    for(const d of [-1,1])boards.push({s:s+d*.105,lat:x,h:4.19,sx:3.32,sy:.828,ry:d<0?0:Math.PI});
+    // Camera housing under the eave, aimed along the door line.
+    const cam=x-1.59;
+    box(s-2.5,cam,4.89,.059,.46,.065,trim);
+    box(s-2.5,cam,4.59,.184,.18,.39,trim,0,-.35);
+    box(s-2.68,cam,4.52,.113,.118,.084,0x263238,0,-.35);
+  }
+  batch(face,guide,boards,180);
+  if(st.pos){
+    for(let s=start+4;s<=st.pos-14;s+=10){
+      if(Math.abs(s-(st.pos-PL*.52))<10)continue;
+      for(const [h,r,sy,c] of [[2.07,.338,.78,0xb0afaa],[2.43,.35,.064,0x828990],
+          [3.59,.335,2.25,0xe9e5d6],[4.8,.362,.204,trim]]){
+        jackets.push({s,lat:mid,h,sx:r,sz:r,sy,c});
+      }
+    }
+    batch(new T.CylinderGeometry(1,1,1,12),new T.MeshLambertMaterial(),jackets,136);
+  }
   if(st.pos===0){
     const windows=tex(128,768,(c,w,h)=>{
       // Local u goes from the sill up to the lintel, v runs along the track.

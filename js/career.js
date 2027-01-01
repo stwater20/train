@@ -93,7 +93,7 @@ function bindCareer(area,dialog){
     if(b.dataset.log==='3'&&!panel.dataset.loaded){
       panel.textContent=L('載入中…','Loading…','読込中…');
       try{
-        const m=await import('./progress-backup.js?v=2027010101');
+        const m=await import('./progress-backup.js?v=2027010102');
         if(dialog.open&&panel.isConnected&&!panel.dataset.loaded){m.mount(panel,dialog);panel.dataset.loaded='1';}
       }catch{panel.textContent=L('備份工具載入失敗，請確認連線再試。','Check your connection and try again.','通信環境をご確認のうえ、再度お試しください。');}
     }

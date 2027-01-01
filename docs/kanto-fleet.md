@@ -18,7 +18,8 @@
 ## 東海道新幹線
 
 - [JR 東海的 N700S 設計介紹](https://jr-central.co.jp/news/release/_pdf/000034313.pdf)和[車頭特寫](https://toyokeizai.net/articles/-/311142?page=2)用來對照頭罩、玻璃和塗裝反光。[普通車照片](https://commons.wikimedia.org/wiki/File:20210805_Shinkansen_N700S_seat.jpg)可見藍色座布、白色頭枕巾與連續的暖白間接照明。模擬普通車 3 加 2 座位，未包含綠色車廂內裝。
-- [濱松工場公開的 N700A 駕駛室照片](https://trafficnews.jp/post/90179/3)只用來參考同家族的低矮深色儀表罩。遊戲的 N700S 駕駛台、ATC 速度帶、制動指示和編組監看畫面為配合遊戲物理與手機可讀性設計，部分設備位置為推估。
+- 依[品川站的 J1 編組側面](https://commons.wikimedia.org/wiki/File:N700S_J1_leaving_Shinagawa_(20230801164904).jpg)與 [J2 編組斜前方](https://commons.wikimedia.org/wiki/File:Series-N700S-J2.jpg)調整駕駛窗上緣與側窗的曲線、藍帶在乘務員門旁的分岔、鼻端整流罩接縫和頭燈反射面。外形尺寸由照片估算，不指定遊戲內的編組編號。
+- [JR 東海公開 N700S 駕駛台的照片](https://www.traicy.com/posts/20201112188172/)與[東洋經濟的駕駛室報導](https://toyokeizai.net/articles/-/718376?page=2)用來對照環繞式儀表罩、三個顯示區、左側煞車把手和右側主控制器。遊戲把螢幕轉向玩家，讓手機也能看清速度與停車距離。ATC 速度帶、東京至品川的進度條與 16 輛車門狀態依遊戲資料繪製，操作方式和制動曲線均經簡化。
 
 ## 光影與操作
 

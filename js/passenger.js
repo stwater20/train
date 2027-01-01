@@ -15,7 +15,7 @@ const sitButton=attr=>'<button class="btn" type="button" data-'+attr+'="3" hidde
 const coachBuilders={};
 async function loadCoaches(){
   // Prefetch only the layouts that can be selected without leaving this route.
-  const lighting=import('./kanto-light.js?v=2026123168')
+  const lighting=import('./kanto-light.js?v=2027010102')
     .then(m=>coachBuilders.illuminate=m.lightSaloon)
     .catch(err=>console.warn('Using standard saloon lighting',err));
   if(ROUTE.key==='enoden'){
@@ -24,12 +24,14 @@ async function loadCoaches(){
     return;
   }
   if(AL||BULLET){
-    const [coach]=await Promise.all([import('./rail-coaches.js?v=2026123168'),lighting]);
+    const [coach]=await Promise.all([import('./rail-coaches.js?v=2027010102'),lighting]);
     coachBuilders.rail=coach.buildRailCoach;
     return;
   }
   await Promise.all([lighting,
-    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010101').then(m=>coachBuilders.standard=m.buildStandardCoach),
+    THSR&&!coachBuilders.amenities&&import('./thsr-seat.js?v=2027010102')
+      .then(m=>coachBuilders.amenities??=m.mountAmenities()),
+    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010102').then(m=>coachBuilders.standard=m.buildStandardCoach),
     !THSR&&import('./commuter.js?v=2026123173').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
@@ -78,6 +80,10 @@ function rideUI(){
     }else if(S.seat===2&&hasFrontSeat())S.look=clamp(yaw,-1.3,1.3);
     else S.look=crossSeats()?yaw:clamp(yaw,-2.7,2.7);
   });
+  canvas.addEventListener('pointerup',e=>{
+    if(drag?.id===e.pointerId&&!drag.moved&&drag.state===S&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)
+      coachBuilders.amenities?.pick(e);
+  });
   canvas.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=null;});
 }
 
@@ -97,6 +103,7 @@ function updateDoorView(){
 }
 
 function selectSeat(side){
+  if(side!==3)coachBuilders.amenities?.collapse();
   // A cut to the other end of the aisle avoids passing through seat backs.
   const cut=side>=2||S.seat>=2;
   if(side===3){
@@ -134,6 +141,7 @@ function markSeat(side){
 function setPassenger(on,side=3){
   if(!S.passenger&&on&&side===3)S.seat=0;
   S.passenger=on;
+  if(!on)coachBuilders.amenities?.collapse();
   updateDoorView();
   document.body.classList.toggle('passenger',on);
   const b=$('bRide'), next=on?cabLabel:rideLabel;
@@ -245,10 +253,10 @@ function buildCarriage(){
       fc.fillStyle=aisle;fc.fillRect(0,0,256,512);
     }
     const floorTex=new T.CanvasTexture(floor);floorTex.encoding=T.sRGBEncoding;floorTex.wrapT=T.RepeatWrapping;floorTex.repeat.y=4;
-    const mat=new T.Mesh(new T.PlaneGeometry(width,19.1),new T.MeshBasicMaterial({map:floorTex,toneMapped:false}));
+    const mat=new T.Mesh(new T.PlaneGeometry(width,BULLET?24.8:19.1),new T.MeshBasicMaterial({map:floorTex,toneMapped:false}));
     mat.name='lit-coach-floor';
     mat.rotation.x=-Math.PI/2;mat.position.y=.002;if(!AL)group.add(mat);
-    if(!st)for(let i=-7;i<=7;i++){
+    if(!st&&!BULLET)for(let i=-7;i<=7;i++){
       box(0xb1b6af,0,2.386,i*1.22,1.36,.012,.012);
       box(0xf9f7e9,0,2.382,i*1.22+.014,1.36,.009,.009);
     }
@@ -257,7 +265,7 @@ function buildCarriage(){
   }
   const railX=.69,railY=2.13;
   const anchors=Array.from({length:30},(_,i)=>(i-14.5)*.62);
-  const strip=(c,x,y,w,h)=>box(c,x,y,0,w,h,19.2);
+  const strip=(c,x,y,w,h)=>box(c,x,y,0,w,h,BULLET?24.9:19.2);
   if(!enoden)standardShell();
   const hasPosters=STATIONS.some(st=>st.spot);
   const build=enoden?coachBuilders.enoden:AL||BULLET?coachBuilders.rail:express?coachBuilders.standard:coachBuilders.commuter;
@@ -266,7 +274,7 @@ function buildCarriage(){
   const aisleX=layout.aisleX??0;
   if(AL)group.scale.set(.8,1,.58);
   // End doors and displays follow the aisle on trains with asymmetric seating.
-  if(!AL&&!enoden)for(const z of [-9.58,9.58]){
+  if(!AL&&!enoden)for(const z of BULLET?[-12.4,12.4]:[-9.58,9.58]){
     const d=Math.sign(z),face=z-d*.063;
     box(st?0xe3dfd7:wall,0,1.21,z,width,2.42,.09);
     box(0x52616a,aisleX,1.046,face,.971,2.09,.06);
@@ -326,15 +334,15 @@ function buildCarriage(){
   else if(!express)for(const side of [-1,1]) for(const z of layout.signZs) board(side*1.304,2.231,z,-side*Math.PI/2,1.35,.212);
   if(!AL&&!enoden&&!layout.doorScreens){
     const caseBox=new T.Mesh(new T.BoxGeometry(1.49,.33,.145),new T.MeshBasicMaterial({color:rubber}));
-    const z=express?-9.436:0;
+    const z=BULLET?-12.256:express?-9.436:0;
     caseBox.position.set(aisleX,2.217,z);group.add(caseBox);board(aisleX,2.218,z+.077,0,1.43,.243);
   }
   let poster;
   if(hasPosters&&!enoden){
     poster=stationPoster();
     if(Number.isFinite(dividerZ))board(1.036,1.205,dividerZ+.04,0,.43,.645,poster.material);
-    board(.905,1.35,-9.52,0,.56,.84,poster.material);
-    board(-.905,1.35,9.52,Math.PI,.56,.84,poster.material);
+    board(.905,1.35,BULLET?-12.34:-9.52,0,.56,.84,poster.material);
+    board(-.905,1.35,BULLET?12.34:9.52,Math.PI,.56,.84,poster.material);
   }
   function updateSign(){
     const next=STATIONS[S.next]||STATIONS.at(-1);
@@ -526,6 +534,7 @@ function passengerCamera(dt){
   const coachPos=S.pos-(TRAIN.loco||0)-(layout.offset??R3x.tokyoWay?.coachOffset??14), f=fr(coachPos), t=S.t;
   car.group.position.set(f.x,f.y+PT,f.z);
   car.group.rotation.set(0,-f.th,bodyTilt(coachPos),'YXZ');
+  coachBuilders.amenities?.bind(layout);
   layout.updateInterior?.(dt);
   const amt=S.doors?smooth(0,.85,Math.min(t-S.boarded[S.next],S.dwell)):0;
   for(const d of car.doors){
@@ -566,7 +575,7 @@ function passengerCamera(dt){
   if(front){
     ({x,y,z}=front);
   }else if(S.seat===2){
-    x=aisle;y=1.36+bob;z=BULLET?-8.48:-8.86;
+    x=aisle;y=1.36+bob;z=BULLET?-10.76:-8.86;
   }
   if(sitting){
     x=S.benchSide*layout.seated.x;
