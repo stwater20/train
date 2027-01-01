@@ -181,7 +181,8 @@ const html = read('live/play/index.html').toString()
   .replace(/<script type="importmap">[\s\S]*?<\/script>/, '')
   .replace('<a class="brand" href="/">', '<a class="brand">')
   .replace('<a class="real" href="/live/">', '<a class="real" hidden>')
-  .replace(/href="\.\/style\.css(?:\?v=\d+)?"/, 'href="/live/play/style.css"')
+  .replace(/href="\.\/([\w-]+\.css)(?:\?v=\d+)?"/g, 'href="/live/play/$1"')
+  .replace(/src="\.\/express\.svg(?:\?v=\d+)?"/, 'src="/live/play/express.svg"')
   .replace(/<script type="module" src="\.\/app\.mjs(?:\?v=\d+)?"><\/script>/,
     '<script src="/live/play/lan.js"></script>\n<script type="module" src="/live/play/app.mjs"></script>');
 assert.ok(html.includes('/live/play/lan.js') && !html.includes('https://'));
@@ -193,6 +194,9 @@ function add(path, mime, body = read(path)) {
 }
 add('/live/play/index.html', 'text/html; charset=utf-8', html);
 add('/live/play/style.css', 'text/css; charset=utf-8');
+add('/live/play/party-hud.css', 'text/css; charset=utf-8');
+add('/live/play/lobby.css', 'text/css; charset=utf-8');
+add('/live/play/express.svg', 'image/svg+xml');
 add('/live/play/lan.js', 'text/javascript; charset=utf-8', 'window.railLAN=true;');
 add('/live/play/app.mjs', 'text/javascript; charset=utf-8', client.outputFiles[0].contents);
 add('/live/net.json', 'application/json; charset=utf-8');

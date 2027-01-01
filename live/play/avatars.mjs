@@ -81,15 +81,26 @@ function canvasMap(w,h){
 }
 function nameplate(name,driver,tint){
   const map=canvasMap(448,96),c=map.image.getContext('2d');
-  c.beginPath();c.roundRect(4,4,440,88,44);
-  c.fillStyle='#102332ed';c.fill();c.strokeStyle=driver?'#ffce71':'#cedfe9';c.lineWidth=4;c.stroke();
-  c.fillStyle=new T.Color(tint).getStyle();c.beginPath();c.arc(46,48,20,0,tau);c.fill();
-  c.fillStyle='#f9fbff';c.textAlign='center';c.textBaseline='middle';
-  c.font='bold 48px "PingFang TC","Microsoft JhengHei",sans-serif';
-  c.fillText((driver?'司機 ':'')+name,247,50,337);
+  const colors={橘隊:'#ff963e',藍隊:'#6dcfff',鬼:'#ff667a',躲藏:'#7ef0b8',接餐:'#7ef0b8',出局:'#a1adbe'};
+  let previous;
+  function paint(role=''){
+    if(role===previous)return;
+    previous=role;
+    const accent=colors[role]||new T.Color(tint).getStyle();
+    c.clearRect(0,0,448,96);
+    c.beginPath();c.roundRect(4,4,440,88,44);
+    c.fillStyle='#102332ed';c.fill();c.strokeStyle=colors[role]||(driver?'#ffce71':'#cedfe9');c.lineWidth=5;c.stroke();
+    c.fillStyle=accent;c.beginPath();c.arc(46,48,20,0,tau);c.fill();
+    c.fillStyle='#f9fbff';c.textAlign='center';c.textBaseline='middle';
+    c.font='bold 48px "PingFang TC","Microsoft JhengHei",sans-serif';
+    c.fillText((role?role+' ':driver?'司機 ':'')+name,247,50,337);
+    map.needsUpdate=true;
+  }
+  paint();
   const label=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,depthTest:true,toneMapped:false,fog:false}));
   label.scale.set(.675,.145,1);
   label.name='player-label';
+  label.setRole=paint;
   return label;
 }
 
@@ -126,7 +137,8 @@ function expression(head,glasses){
       else arc(x-23,48,x,32,x+22,46,8);
       if(gesture==='dazed'){
         for(const d of [-1,1])arc(x-19,112+d*21,x,112,x+19,112-d*21,11);
-      }else if(gesture==='strain')arc(x-23,119,x,105,x+23,119,12);
+      }else if(gesture==='sleep')arc(x-22,105,x,126,x+22,105,10);
+      else if(gesture==='strain')arc(x-23,119,x,105,x+23,119,12);
       else if(gesture==='heart'){
         c.fillStyle='#e72e56';c.beginPath();c.moveTo(x,141);
         c.bezierCurveTo(x-66,92,x-18,63,x,91);
@@ -144,13 +156,125 @@ function expression(head,glasses){
       }
     }
     oval(192,145,10,5,'#ac4a3e73');
-    if(happy||gesture==='wave'){
+    if(happy||gesture==='wave'||gesture==='heart'){
       oval(192,185,29,21,'#662731');oval(192,194,20,10,'#ff837d');
     }else if(gesture==='dazed'||gesture==='strain')arc(166,193,192,169,218,193,8);
     else if(gesture==='throw'||gesture==='kick'||gesture==='startled')oval(192,184,14,18,'#762c36');
     else arc(166,177,192,201,218,177,8);
     map.needsUpdate=true;
   };
+}
+
+// A compact seated rig, with the same curved face and baked light as players.
+// Each customer costs one mesh for the entire outfit, plus the expression.
+// Turn shoulders and head independently so the feet stay planted in the row.
+const wardrobe=[
+  // Plum cardigan and a silver bun, school uniform, hiker, sleepy commuter,
+  // denim and headphones, cyclist, tea farmer, student with pigtails.
+  [0xcf416a,0xffce78,0xffc491,0x827b91],
+  [0xf9f1d7,0x166d94,0xf4b38c,0x322439],
+  [0x218570,0xffb144,0xd38c62,0x45272c],
+  [0x516385,0xf46e5d,0xf5b889,0x25233a],
+  [0x2365bc,0xff9262,0xc6845f,0x482f2a],
+  [0xed6532,0xffed9d,0xf8b182,0x5c2627],
+  [0x2ca599,0xf9c35c,0xd88b61,0x49332b],
+  [0x8e5ac0,0xffc765,0xffc899,0x482328]
+];
+export function createPassenger(style){
+  const [coat,trim,skin,hair]=wardrobe[style];
+  const {bone,part,finish}=rig(),hips=bone(null,0,.55,0),waist=bone(hips),body=bone(waist),head=bone(body,0,.45,0);
+  const hands=[],glasses=style===0||style===3;
+  const solid=(joint,color,x,y,z,w,h,d,k=.73,rz=0,rx=0,n=8)=>part(joint,color,x,y,z,w,h,d,k,rz,rx,n);
+  solid(waist,coat,0,.134,0,.31,.332,.249,.66);
+  solid(body,coat,0,.208,0,.348,.474,.262,.57,0,0,12);
+  solid(body,cream,0,.36,-.023,.334,.091,.252);
+  solid(body,trim,0,.33,-.14,.08,.098,.042,.48,pi/4);
+  solid(body,style===3?trim:cream,0,.205,-.129,style===3?.05:.019,.21,.027);
+  for(const s of [-1,1]){
+    solid(hips,ink,s*.077,-.012,-.108,.155,.152,.382);
+    solid(hips,ink,s*.077,-.26,-.245,.143,.454,.142);
+    solid(hips,coat,s*.077,-.479,-.288,.149,.098,.23);
+    solid(hips,cream,s*.077,-.519,-.288,.15,.044,.24);
+    const arm=bone(body,s*.169,.311,0),wrist=bone(arm,0,-.205,0);
+    solid(arm,coat,0,-.097,0,.117,.308,.134);
+    solid(wrist,coat,0,-.086,0,.116,.27,.119);
+    solid(wrist,trim,0,-.183,0,.13,.055,.136);
+    solid(wrist,skin,0,-.27,0,.12,.156,.122,.91);
+    solid(wrist,skin,-s*.056,-.258,-.025,.059,.084,.07,.9);
+    hands.push({arm,wrist,s});
+  }
+  solid(head,skin,0,headY,0,headWidth,headHeight,headDepth,roundness,0,0,20);
+  solid(head,hair,0,.207,.084,.459,.406,.326,.8,0,0,14);
+  solid(head,hair,0,.328,.004,.468,.209,.417,.86,0,0,14);
+  for(const s of [-1,1]){
+    solid(head,skin,s*.211,.149,.007,.072,.105,.076,.93);
+    solid(head,hair,s*.191,.229,-.092,.067,.171,.095,.8,-s*.19);
+    solid(head,hair,s*.135,.307,-.138,.133,.086,.123,.86,-s*.56);
+    if(style===1||style===7){
+      solid(head,hair,s*.171,.092,.096,.137,.309,.17,.83,-s*.17);
+      solid(head,trim,s*.19,.19,.064,.139,.051,.148);
+      if(style===7)solid(head,hair,s*.174,.364,.076,.161,.177,.16,.93);
+    }
+    if(style===4)solid(head,trim,s*.227,.166,0,.069,.177,.163);
+    if(style===0)solid(head,gold,s*.215,.088,-.026,.045,.054,.049);
+  }
+  solid(head,hair,.028,.324,-.157,.235,.087,.129,.83,.32);
+  if(style===0){
+    solid(head,trim,0,.415,.071,.205,.075,.191);
+    solid(head,hair,0,.465,.076,.206,.154,.204,.95,0,0,12);
+    solid(head,cream,-.113,.331,-.164,.132,.036,.04,.85,-.56);
+  }else if(style===2||style===6){
+    solid(head,0xe7a042,0,.405,.017,.493,.188,.463,.77,0,0,14);
+    solid(head,coat,0,.381,.017,.51,.064,.474);
+    solid(head,0xffce71,0,.349,-.007,.615,.049,.557,.87,0,0,16);
+  }else if(style===5){
+    solid(head,coat,0,.372,.005,.493,.189,.45,.75,0,0,14);
+    solid(head,trim,0,.35,-.185,.413,.043,.203,.75,0,.08);
+    solid(head,cream,0,.4,-.208,.063,.061,.029);
+  }else if(style===1)solid(head,trim,-.158,.312,-.159,.116,.039,.039,.8,-.68);
+  const mesh=finish(),face=expression(head,glasses);
+  const correction=new T.Quaternion();
+  mesh.name='customer-'+style;
+  function update(seat,camera,now,asking,thanks,urgent){
+    const side=seat.side,metro=seat.yaw!==0;
+    const active=asking||thanks,sleep=!active&&style===3;
+    const phase=now*.001+style*1.8;
+    const wave=Math.sin(phase*(urgent?11:7));
+    // Lean into the aisle, rising just above the seat back when ordering.
+    const space=Math.min(1,Math.max(0,(Math.abs(camera.z-seat.z)-.35)/.8));
+    const lean=active?(metro?.26:.107)*space:0;
+    const x=seat.x-side*(lean+.039),z=seat.z-(metro?0:.065);
+    const yaw=active?Math.atan2(x-camera.x,z-camera.z):seat.yaw+side*(sleep?.09:.49);
+    const turn=Math.atan2(Math.sin(yaw-seat.yaw),Math.cos(yaw-seat.yaw));
+    mesh.position.set(seat.x-side*.039,metro?.028:0,z);
+    mesh.rotation.y=seat.yaw;
+    waist.rotation.set(metro&&active?-.48*space:0,0,!metro&&active?side*.16*space:0);
+    const lift=active?(metro?.103:.245)+(thanks?.04*Math.abs(wave):.011*wave):.033;
+    body.position.set(0,lift,0);
+    body.rotation.set(sleep?-.23:0,turn*.88,0,'YXZ');
+    head.rotation.set(sleep?-.3:thanks?.04+wave*.135:active?.083:.01,turn*.12,
+      sleep?.19:active?.063*wave:0,'YXZ');
+    if(active)head.quaternion.premultiply(correction.copy(waist.quaternion)
+      .multiply(body.quaternion).invert().multiply(body.quaternion));
+    const waving=side*Math.cos(yaw)<0?1:-1;
+    for(const {arm,wrist,s} of hands){
+      const up=active&&s===waving&&space>.3;
+      arm.rotation.set(up?2.37:.65,0,s*(up?.36:.03));
+      wrist.rotation.set(up?.83:1.03,0,s*(up?.28*wave-.08:-.25));
+    }
+    face(thanks?'heart':asking?urgent?'startled':'wave':sleep?'sleep':'idle');
+    mesh.userData.action=asking?'shift':undefined;
+    mesh.userData.itemId='deliver';
+  }
+  // Raycasting every skinned triangle on each move is expensive on phones.
+  const sphere=new T.Sphere(new T.Vector3(),.23),point=new T.Vector3();
+  mesh.raycast=(raycaster,out)=>{
+    sphere.center.set(0,headY,0).applyMatrix4(head.matrixWorld);
+    if(!raycaster.ray.intersectSphere(sphere,point))return;
+    const distance=point.distanceTo(raycaster.ray.origin);
+    if(distance>=raycaster.near&&distance<=raycaster.far)out.push({object:mesh,distance,point:point.clone()});
+  };
+  return {mesh,update};
 }
 
 export function createAvatar({id,name,driver=false}){
@@ -280,7 +404,7 @@ export function createAvatar({id,name,driver=false}){
     const dance=gesture==='dance',swing=dance?Math.sin(t*9):0;
     const jump=gesture==='jump'&&!seated&&t<.62?Math.sin(pi*t/.62):0;
     const kick=gesture==='kick'&&t<.61?Math.sin(pi*t/.61):0;
-    const tossing=action==='throw'?Math.max(0,1-actionAge/600):gesture==='throw'?Math.max(0,1-t/.67):0;
+    const tossing=action==='throw'||action==='pass'?Math.max(0,1-actionAge/600):gesture==='throw'?Math.max(0,1-t/.67):0;
     const front=gesture==='heart'||gesture==='clap';
     const wave=gesture==='wave'||gesture==='bell';
     // Lower the hips as the stance leg extends, then flex the other knee

@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { createAvatar } from './avatars.mjs?v=2026123002';
-import { bodyMotion } from './motion.mjs?v=2026123102';
+import { createAvatar } from './avatars.mjs?v=2027010105';
+import { bodyMotion } from './motion.mjs?v=2027010105';
 import { disposeTree } from './corridor.mjs';
 import { trainSeats, canSit, seatEye } from './walk.mjs';
 
@@ -39,7 +39,13 @@ export function peopleInCoach(parent,sys){
       a.group.rotation.y=a.yaw;
       const gap=current?Math.hypot(a.x-current.x,a.z-current.z):6;
       a.group.visible=visible&&gap>.29;
-      if(a.label)a.label.visible=gap>.7&&gap<9;
+      if(a.label){
+        const s=t.shift,r=s?.roster?.find(r=>r.id===p.id);
+        const role=r?.out?'出局':s?.mode==='versus'?(r?.team?'藍隊':'橘隊'):
+          s?.mode==='hide'?(r?.seeker?'鬼':'躲藏'):s?.mode==='rush'&&p.braced&&!p.carry?'接餐':'';
+        a.label.setRole(role);
+        a.label.visible=gap>.7&&gap<9;
+      }
       if(!a.group.visible)continue;
       const gesture=!body.down&&now<p.until?p.gesture:null;
       const active=a.update({...body,moving,speed:moving?Math.min(3.4,dist*k/dt):0,

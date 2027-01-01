@@ -2,6 +2,8 @@
 // carriage coordinates in metres. Only the train itself runs in accelerated
 // time: walking, falls, cart motion and the trajectory of a throw do not.
 import { cabinLayout, stepWalk, trainEnd, seatId, resolveSeat, coachPitch, carNumber, seatNumber } from './walk.mjs';
+import {isPartyMode, createParty, advanceParty, partyGate, partyView, givePoints, teammates, tag} from './party.mjs';
+export {isPartyMode};
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -65,7 +67,7 @@ function addOrders(train, s, seats) {
     const box = {...object('bento', cart.x, 0, 'bento' + s.called++), slot, cart:true};
     stack(box, cart);
     s.items.push(box);
-    s.orders.push({id, x, z, done:false});
+    s.orders.push({id, x, z, done:false, ...(s.mode && {assigned:'', urgent:s.phase === 3})});
   }
 }
 
@@ -90,11 +92,11 @@ function nextOrders(train, s, now) {
 }
 
 // A single round has no journey: it is the practice coach before departure.
-export function createShift(train, now, risk = false, single = false) {
+export function createShift(train, now, risk = false, single = false, mode) {
   const {aisleX} = cabinLayout(train.sys);
   const metro = train.sys === 'trtc';
   const full = risk === true ? 5 : 3, left = timeLeft(train);
-  const count = single ? full : Math.max(1, Math.min(full, Math.floor(left / 12)));
+  const count = isPartyMode(mode) ? 3 : single ? full : Math.max(1, Math.min(full, Math.floor(left / 12)));
   const number = (train.shift?.round || 0) + 1;
   // Per-train variation, reproducible across hibernation. Start with one easy
   // delivery between the two spawn points and alternate sides of the aisle.
@@ -115,7 +117,8 @@ export function createShift(train, now, risk = false, single = false) {
     nextSmoke:single || left > 45 ? now + 18000 + seed % 12000 : 0,
     smokeZ:(seed%3-1)*coachPitch+(odd?-3.8:.5), leaders:{}
   };
-  addOrders(train, s, seats);
+  if (isPartyMode(mode)) createParty(train, s, mode, now);
+  if (s.items.length) addOrders(train, s, seats);
   return s;
 }
 
@@ -150,8 +153,40 @@ function carry(item, pose) {
   item.z = clamp(pose.z - .42 * Math.cos(pose.yaw), .2-trainEnd, trainEnd-.2);
 }
 
-function release(s, p, item) {
+function unassign(s, box) {
+  if (!box.order) return;
+  const order = s.orders.find(o => o.id === box.order);
+  if (order) order.assigned = '';
+  delete box.order;
+  delete box.relay;
+}
+
+function assign(s, p, box) {
+  // Prefer short trips at first. Once two newer deliveries have passed a
+  // passenger, give them priority so a distant coach cannot starve forever.
+  const free = s.orders.filter(o => !o.done && !o.assigned);
+  const urgent = free.filter(o => o.urgent);
+  const pool = urgent.length ? urgent : free;
+  const delayed = pool.find(o => s.orders.slice(s.orders.indexOf(o) + 1).filter(v => v.done).length >= 2);
+  const order = delayed || pool.sort((a,b) => dist(p.pose, a) - dist(p.pose, b))[0];
+  order.assigned = p.id;
+  box.order = order.id;
+}
+
+function handoff(s, box, receiver, now) {
+  s.orders.find(o => o.id === box.order).assigned = receiver.id;
+  box.held = receiver.id;
+  box.relay = true;
+  box.vx = box.vy = box.vz = 0;
+  delete box.thrownBy;
+  receiver.pose.carry = 'bento';
+  carry(box, receiver.pose);
+  announce(s, receiver.name + ' 接到便當！送達加 50 分', now);
+}
+
+function release(s, p, item, thrown = false) {
   carry(item, p.pose);
+  if (!thrown) unassign(s, item);
   delete item.held;
   p.pose.carry = '';
   item.vx = item.vy = item.vz = 0;
@@ -159,8 +194,15 @@ function release(s, p, item) {
 }
 
 export function letGo(train, p) {
-  const item = train?.shift && p.pose && held(train.shift, p);
-  if (item) release(train.shift, p, item);
+  const s = train?.shift;
+  if (!s) return;
+  const item = p.pose && held(s, p);
+  if (item) release(s, p, item);
+  if (s.mode) for (const box of s.items) {
+    if (box.thrownBy !== p.id) continue;
+    delete box.thrownBy;
+    unassign(s, box);
+  }
 }
 
 export function leaveShift(train, p) {
@@ -173,11 +215,15 @@ function deliver(s, p, order, box, now, thrown = false) {
   s.items.splice(s.items.indexOf(box), 1);
   order.done = true;
   s.delivered++;
-  const points = (s.risk ? 160 : 100) + (thrown ? 30 : 0);
-  s.score += points;
+  const points = ((s.risk ? 160 : 100) + (thrown ? 30 : 0) + (box.relay ? 50 : 0)) * (order.urgent ? 2 : 1);
+  givePoints(s, p.id, points);
+  if (box.relay) {
+    s.relays++;
+    credit(s, p, 'relay');
+  }
   credit(s, p, 'delivery');
   announce(s, p.name + (thrown ? ' 把便當投進 ' : ' 送到 ') + carNumber(order.z)+' 車 '+seatNumber(order.id) + '！+' + points, now);
-  if (s.delivered === s.called) {
+  if (!s.mode && s.delivered === s.called) {
     if (s.single) finish(s, now);
     else if (!s.more) announce(s, '全數送達！到站結算', now);
   }
@@ -198,7 +244,7 @@ function fall(train, p, dir, now) {
   s.active = true;
   if (!s.finished) {
     s.falls++;
-    s.score = Math.max(0, s.score - 5);
+    if (!s.mode) s.score = Math.max(0, s.score - 5);
   }
   return true;
 }
@@ -240,6 +286,10 @@ const meanings = {bento:'便當', case:'行李箱', extinguisher:'滅火器'};
 export function actShift(train, members, p, m, now) {
   const s = train.shift, pose = p.pose;
   if (!s || !pose || ![...members].includes(p)) return '請先上車。';
+  if (s.mode) {
+    const reason = partyGate(s, p, m.action, now);
+    if (reason) return reason;
+  }
   if (pose.fallUntil > now) return '先爬起來再試！';
   if (now - pose.effectAt < 160) return '慢一點，再試一次。';
   const {action, itemId} = m;
@@ -247,6 +297,22 @@ export function actShift(train, members, p, m, now) {
   const item = held(s, p), cart = s.items[0];
   const near = (obj, range) => dist(pose, obj) <= range;
   switch (action) {
+    case 'tag': {
+      if (s.mode !== 'hide') return '只有躲貓貓可以抓人。';
+      const reason = tag(train, [...members], p, m.target, now);
+      if (reason) return reason;
+      break;
+    }
+    case 'pass': {
+      if (!item?.order) return '先拿起限時訂單的便當。';
+      const receiver = [...members].filter(v => teammates(s, p.id, v.id) && !v.awayAt &&
+        (m.target == null || m.target === v.id) && v.pose.mode === 'walk' && !(v.pose.fallUntil > now) &&
+        !held(s, v) && near(v.pose, 4)).sort((a,b) => dist(pose, a.pose) - dist(pose, b.pose))[0];
+      if (!receiver) return '靠近 4 公尺內空手的隊友。';
+      pose.carry = '';
+      handoff(s, item, receiver, now);
+      break;
+    }
     case 'restart':
       if (!s.single || !s.finished) return '到站後由車主開回程。';
       for (const member of members) member.pose.carry = '';
@@ -271,7 +337,7 @@ export function actShift(train, members, p, m, now) {
     case 'take': {
       if (item) return '雙手已滿，先放下手中的物品。';
       const rank = o => dist(pose, o) + (o.kind === 'bento' ? 0 : 3);
-      const pick = s.items.filter(o => o !== cart && !o.held && near(o, 2) &&
+      const pick = s.items.filter(o => o !== cart && !o.held && !o.order && near(o, 2) &&
         (itemId == null || o.id === itemId || itemId === 'cart' && o.cart))
         .sort((a, b) => rank(a) - rank(b))[0];
       if (!pick) return '走到物品 2 公尺內再拿。';
@@ -279,6 +345,7 @@ export function actShift(train, members, p, m, now) {
       delete pick.thrownBy;
       pick.vx = pick.vy = pick.vz = 0;
       pick.held = p.id;
+      if (s.mode && pick.kind === 'bento') assign(s, p, pick);
       pose.carry = pick.kind;
       carry(pick, pose);
       announce(s, p.name + ' 拿起了' + meanings[pick.kind], now);
@@ -287,7 +354,8 @@ export function actShift(train, members, p, m, now) {
     case 'deliver': {
       if (s.finished) return '這批訂單已結算。';
       if (item?.kind !== 'bento') return '先從餐車拿一份便當。';
-      const order = s.orders.filter(o => !o.done && (itemId == null || itemId === o.id) && near(o, 1.35))
+      const order = s.orders.filter(o => !o.done && (!s.mode || item.order === o.id) &&
+        (itemId == null || itemId === o.id) && near(o, 1.35))
         .sort((a, b) => dist(pose, a) - dist(pose, b))[0];
       if (!order) return '靠近點餐座位的標記再送餐。';
       deliver(s, p, order, item, now);
@@ -297,7 +365,7 @@ export function actShift(train, members, p, m, now) {
     case 'drop': {
       if (!item) return '先拿起一件物品。';
       if (m.pitch !== undefined && (!Number.isFinite(m.pitch) || Math.abs(m.pitch) > Math.PI / 2)) return '投擲角度無效。';
-      release(s, p, item);
+      release(s, p, item, action === 'throw');
       if (action === 'throw') {
         const pitch = clamp((m.pitch || 0) + .35, -.65, 1.1);
         const power = item.kind === 'bento' ? 7 : 5.7;
@@ -327,6 +395,7 @@ export function actShift(train, members, p, m, now) {
     case 'shove': {
       if (now - p.lastShove < 1800) return '稍等一下再推人。';
       const other = [...members].filter(v => v !== p && !v.awayAt && v.pose.mode === 'walk' &&
+        !s.roster?.some(r => r.id === v.id && r.out) &&
         (m.target == null || v.id === m.target) && near(v.pose, 1.8))
         .sort((a, b) => dist(pose, a.pose) - dist(pose, b.pose))[0];
       if (!other) return '靠近走道上的玩家再推。';
@@ -344,12 +413,12 @@ export function actShift(train, members, p, m, now) {
       s.active = true;
       if (s.smoke && near(s.smoke, 3.2)) {
         s.smoke = null;
-        if (!s.single) {
+        if (!s.single && !s.mode) {
           const r = random(s);
           s.nextSmoke = now + 40000 + r % 25000;
           s.smokeZ = (r % 3 - 1) * coachPitch + (r & 4 ? -3.8 : .5);
         }
-        if (!s.finished) s.score += 50;
+        if (!s.finished) givePoints(s, p.id, 50);
         credit(s, p, 'rescue');
         announce(s, p.name + ' 排除了濃煙！' + (s.finished ? '' : '+50'), now);
       } else announce(s, s.smoke ? '再靠近冒煙處一些！' : p.name + ' 噴了滿地泡沫', now);
@@ -412,6 +481,7 @@ function integrate(o, sys, dt, accel, lateral) {
 // Along the narrow aisle use a one-dimensional impulse. A locked cart has
 // infinite effective mass and a suitcase can knock another object forward.
 function collide(a, b) {
+  if (a.held || b.held) return;
   const [ra, ha, ma] = size[a.kind], [rb, hb, mb] = size[b.kind];
   const dz = b.z - a.z;
   if (Math.abs(dz) >= ra + rb || Math.abs(a.x - b.x) > .3 ||
@@ -432,9 +502,13 @@ function contact(train, members, o, now) {
   const author = o.pushedBy || o.thrownBy;
   for (const p of members) {
     const v = p.pose;
-    if (p.id === author || v.mode !== 'walk' || Math.abs(o.x - v.x) > .43 ||
+    if (p.id === author || p.awayAt || v.mode !== 'walk' || Math.abs(o.x - v.x) > .43 ||
         (v.z - o.z) * dir < 0 || Math.abs(v.z - o.z) > size[o.kind][0] + .22) continue;
     if (v.braced) {
+      if (o.order && o.thrownBy && teammates(s, author, p.id) && !held(s, p) && !(v.fallUntil > now)) {
+        handoff(s, o, p, now);
+        return;
+      }
       o.vz = 0;
       if (o.kind === 'cart') {
         o.locked = true;
@@ -464,14 +538,71 @@ function step(train, members, dt, accel, lateral, now) {
     for (let j = i + 1; j < loose.length; j++) collide(loose[i], loose[j]);
   for (const o of loose) {
     if (s.finished || o.kind !== 'bento' || !o.thrownBy || o.y < .62) continue;
-    const order = s.orders.find(a => !a.done && Math.abs(a.z - o.z) < .45);
+    const order = s.orders.find(a => !a.done && (!s.mode || o.order === a.id) && Math.abs(a.z - o.z) < .45);
     const player = members.find(p => p.id === o.thrownBy);
     if (order && player) deliver(s, player, order, o, now, true);
   }
 }
 
+function partyOrders(train, s, now) {
+  const open = s.orders.filter(o => !o.done);
+  const urgent = s.phase === 3 && s.waveAt < s.endsAt - 20000;
+  const wait = [0, 15000, 12000, 8000][s.phase];
+  s.more = now < s.endsAt - 4000;
+  if (!s.more || !urgent && now - s.waveAt < wait && open.length >= s.roster.length) return;
+  const seats = [];
+  const metro = train.sys === 'trtc';
+  // Spread the work across all three cars. An occupied or recently completed
+  // seat cannot be drawn twice, including both sides of the same row.
+  const count = Math.min(6 - open.length, Math.max(2, s.roster.length - open.length));
+  for (let i = 0; i < count; i++) {
+    const load = car => [...open, ...seats].filter(o => carNumber(o.z) === car).length;
+    const car = [1,2,3].sort((a,b) => load(a) - load(b))[0];
+    const rows = [];
+    for (let row = 2; row <= (metro ? 17 : 15); row++) {
+      const column = (metro ? 'AB' : 'BC')[(row + s.called) % 2];
+      const seat = resolveSeat(train.sys, seatId(car, row + column));
+      if ([...s.orders, ...seats].every(o => Math.abs(o.z - seat.z) > 1.2)) rows.push(seat);
+    }
+    if (rows.length) seats.push(rows[random(s) % rows.length]);
+  }
+  if (!seats.length && !urgent) return;
+  if (seats.length) addOrders(train, s, seats);
+  s.waveAt = now;
+  if (urgent) {
+    for (const order of open) if (!order.assigned) order.urgent = true;
+    announce(s, '最後 20 秒！急單雙倍分數', now);
+  } else announce(s, '新訂單！' + seats.map(o => carNumber(o.z) + ' 車 ' + seatNumber(o.id)).join('、'), now);
+}
+
+function partyEvents(train, s, cart, now) {
+  partyOrders(train, s, now);
+  const crossed = seconds => s.time < s.start + seconds * 1000 && now >= s.start + seconds * 1000;
+  if (crossed(25)) {
+    s.smoke = {x:cabinLayout(train.sys).aisleX, z:s.smokeZ};
+    s.smokes++;
+    announce(s, carNumber(s.smoke.z)+' 車冒煙！拿滅火器救援加 50 分', now);
+  }
+  if (crossed(44) || crossed(72)) announce(s, '急彎倒數 4 秒！快鎖住餐車', now);
+  if (crossed(48) || crossed(76)) {
+    if (cart.locked) return announce(s, '餐車已鎖穩，安全過彎！', now);
+    const box = s.items.filter(o => o.cart).sort((a,b) => b.slot - a.slot)[0];
+    cart.vz = cart.z > 0 ? -4.5 : 4.5;
+    delete cart.pushedBy;
+    if (box) spill(s, box, -cart.vz);
+    s.active = true;
+    announce(s, '急彎！扶穩攔住餐車！', now);
+  }
+}
+
 export function advanceShift(train, members, now, curve = 0) {
   const s = train.shift, crew = [...members];
+  if (s.mode && !advanceParty(train, crew, now)) {
+    s.time = now;
+    s.speed = train.speed;
+    s.active = !s.finished && crew.some(p => p.pose.fallUntil > now);
+    return;
+  }
   const dt = Math.max(0, (now - s.time) / 1000);
   const cart = s.items[0];
   const accel = dt ? clamp((train.speed - s.speed) / (3.6 * dt * (train.pace || 1)), -1.1, .95) : 0;
@@ -482,7 +613,8 @@ export function advanceShift(train, members, now, curve = 0) {
     s.canResume = false;
     announce(s, '煞車復位，列車自動復駛', now);
   }
-  if (!s.finished && !train.arrived) {
+  if (s.mode) partyEvents(train, s, cart, now);
+  else if (!s.finished && !train.arrived) {
     if (!s.single) nextOrders(train, s, now);
     const early = !s.smokes && train.pos - s.offset >= .20 * (train.length - s.offset);
     if (s.nextSmoke && (now >= s.nextSmoke || early) && (s.more || !s.smokes)) {
@@ -516,11 +648,12 @@ export function advanceShift(train, members, now, curve = 0) {
       if (owner) carry(o, owner.pose);
       else delete o.held;
     }
+    if (o.order && !o.held && !o.thrownBy) unassign(s, o);
   }
   s.time = now;
   s.speed = train.speed;
   s.active = s.items.some(moving) || crew.some(m => m.pose.fallUntil > now) || now < s.spray?.at + 950;
-  if (train.arrived) finish(s, now);
+  if (!s.mode && train.arrived) finish(s, now);
 }
 
 // Keep internal physics, credit and timer fields off the wire. All nested
@@ -530,11 +663,13 @@ export function shiftView(train) {
   const {time, round:number, risk, score, delivered, called, more, brakes, falls, active, finished,
     brakeUntil, canResume, notice, noticeAt, smoke, spray} = s;
   return {
+    ...(s.mode && partyView(s)),
     time, round:number, risk, score, delivered, called, more, brakes, falls, active, finished,
     brakeUntil, canResume, notice, noticeAt, smoke:smoke && {...smoke}, spray:spray && {...spray},
     awards:s.awards.map(a => ({...a})), orders:s.orders.map(o => ({...o})),
-    items:s.items.map(({id,kind,x,y,z,vx,vy,vz,held,cart,locked}) => ({
+    items:s.items.map(({id,kind,x,y,z,vx,vy,vz,held,cart,locked,order,relay}) => ({
       id, kind, x:round(x), y:round(y), z:round(z), vx:round(vx), vy:round(vy), vz:round(vz),
+      ...(order && {order, relay:!!relay}),
       ...(held && {held}), ...(cart && {cart}), ...(locked !== undefined && {locked})
     }))
   };

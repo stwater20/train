@@ -1,0 +1,188 @@
+/* Carriage overlay. Leave the centre clear for steering and throwing. */
+#mission,#brief {
+  --hud-ink:#102036;
+  --hud-night:linear-gradient(130deg,#172f49f5,#091a2eef);
+  --hud-line:1px solid #d0eaff42;
+  --hud-shadow:inset 0 1px #fff1,0 4px 14px #03122742;
+  --hud-sun:#ffca60;
+  --hud-mint:#78f0d0;
+  font-family:ui-rounded,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+#map #mission :is(#ticket,#guide,#down,#countIn){
+  background:var(--hud-night);border:var(--hud-line);color:#f7fbff;
+  box-shadow:var(--hud-shadow);border-radius:16px
+}
+#map #mission #ticket{height:44px;gap:6px;white-space:nowrap}
+#map #mission #ticket :is(b,svg){color:var(--hud-sun)}
+#map #mission #ticket #points{color:#f7fbff;border-color:#fff3}
+#map #mission #guide{gap:8px;padding:7px 10px;border-radius:13px}
+#map #mission #guide #objective{font-size:14px;font-weight:650;line-height:1.4}
+#map #mission #objective.urgent{color:#ffb39e}
+#map #mission #formation b{background:#ffffff1a;color:#d3e2f0;line-height:21px}
+#map #mission #formation b.here{color:var(--hud-ink);background:var(--hud-sun)}
+#map #mission #formation b.danger{background:#d63333;color:white}
+#map #mission #formation b.danger.here{outline:2px solid var(--hud-sun)}
+#map #mission.timed #ticket{
+  display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;
+  grid-template-areas:"clock quota badges" "clock points badges";
+  top:var(--top,14px);left:var(--left,14px);gap:0 12px;padding:7px 13px 9px;height:59px;
+  width:min(265px,100% - var(--left,14px) - var(--right,14px) - 54px);overflow:hidden;text-align:left
+}
+#map #mission.timed #ticket>svg{display:none}
+#map #mission.timed #ticket:has(#roundBadges[hidden]){width:auto;min-width:188px;grid-template-columns:auto 1fr;grid-template-areas:"clock quota" "clock points"}
+#map #mission #ticket #quota .orange{color:#ffb16d}
+#map #mission #ticket #quota .blue{color:#80d8ff}
+#roundClock{grid-area:clock;text-align:center;padding-right:12px;border-right:1px solid #ffffff36}
+#roundTime{display:block;font-size:23px;line-height:1.06;font-weight:850;letter-spacing:.015em;color:var(--hud-mint)}
+#roundPhase{display:block;color:#deecfa;font-size:12px;line-height:1.45;font-weight:650}
+#map #mission.timed #quota{grid-area:quota;font-weight:800;font-size:16px;line-height:1.35}
+#map #mission.timed #ticket #points{grid-area:points;font-size:13px;border:none;padding:0;margin:0}
+#timeBar{position:absolute;bottom:0;left:0;height:3px;background:var(--hud-mint);transition:width .24s linear}
+#ticket.lastCall #timeBar{background:#ff997e}
+#ticket.lastCall #roundTime{color:#ffad95}
+.badges{display:flex;align-items:center;justify-content:center;grid-area:badges;gap:3px}
+#map #mission #ticket .badges svg,.badges svg{width:18px;height:18px;color:#91a3b9;stroke-width:1.6;fill:#ffffff0a}
+#map #mission #ticket .badges svg.lit,.badges svg.lit{color:var(--hud-sun);fill:currentColor;stroke:#ffe7a2}
+#map #mission #ticket .badges[data-kind=heart] svg.lit{color:#ff765f;stroke:#ffb5a6}
+#map #mission.timed #guide{
+  top:calc(var(--top,14px) + 66px);left:var(--left,14px);
+  max-width:calc(100% - var(--left,14px) - var(--right,14px))
+}
+#countIn{
+  position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;
+  padding:14px 22px;max-width:88%;width:max-content
+}
+#countDigit{display:block;color:var(--hud-sun);font-size:38px;line-height:1.1;font-weight:900}
+#countGoal{display:block;margin-top:7px;font-weight:750;font-size:16px}
+#map #mission #down{bottom:calc(var(--foot,40px) + 90px);color:#ffb3a2}
+body.party #map #notice{
+  left:50%;top:auto;bottom:calc(var(--foot,30px) + 154px);max-width:min(420px,94%);
+  line-height:1.4;background:#0d2037f0;color:white;border:1px solid #ffffff38;border-radius:12px
+}
+body.party #map:has(#countIn:not([hidden])) #notice{display:none}
+body.working #keys{max-width:calc(100% - 450px);overflow:hidden;text-overflow:ellipsis}
+body.working #steps{display:none}
+
+/* The primary and secondary actions stay put as the held item changes.
+   Keep optional controls in a separate tray, above the player's thumb. */
+body.working.fp #map #mission #work{
+  --main-width:106px;--side-width:76px;--height:76px;
+  display:flex;align-items:flex-end;gap:10px;padding:0;left:auto;transform:none;
+  bottom:var(--foot,23px);right:var(--right,20px);flex-direction:row-reverse;
+  border:0;background:none;box-shadow:none;pointer-events:none
+}
+body.working #map #mission #work button{
+  font-size:15px;font-weight:750;line-height:1.28;min-height:44px;min-width:44px;
+  color:white;border:var(--hud-line);border-radius:14px;background:var(--hud-night);
+  padding:0 6px;box-shadow:var(--hud-shadow);touch-action:manipulation
+}
+body.working #map #mission #work :is(#mainAction,.secondary){
+  display:flex;flex-direction:column;gap:3px;align-items:center;
+  border:1px solid #edfffbad;color:var(--hud-ink);border-radius:23px;
+  background:linear-gradient(155deg,#b2ffe7,#61e5c8);
+  box-shadow:0 4px #247970,0 7px 15px #02152d57,inset 0 2px #ffffff38;
+  width:var(--side-width);height:calc(var(--height) - 8px)
+}
+body.working #map #mission #work #mainAction{
+  width:var(--main-width);height:var(--height);background:linear-gradient(150deg,#ffe598,#ffb83e);
+  border-color:#ffe9b1;box-shadow:0 4px #b96b18,0 7px 15px #02152d57,inset 0 2px #ffffff47;
+  font-size:17px;letter-spacing:.012em;font-weight:800
+}
+body.working #map #mission #work :is(#mainAction.braced,.secondary[aria-pressed=true]){
+  background:#086f65;color:white;box-shadow:0 4px #054641,0 6px 13px #02152d57
+}
+body.working #map #mission #work #mainAction:disabled{
+  background:var(--hud-night);color:#c7d8e6;opacity:.88;border:var(--hud-line);box-shadow:var(--hud-shadow)
+}
+body.working #map #mission #work :is(#mainAction,.secondary) svg{height:25px;width:25px;stroke-width:2.05}
+body.working #map #mission #work #mainAction svg{height:28px;width:28px}
+body.working #map #mission #work #moreActions{
+  position:absolute;bottom:calc(100% + 12px);right:0;border-radius:50%;width:44px;height:44px;padding:0
+}
+#moreActions svg{width:23px;height:23px;stroke-width:2.5}
+#moreActions[aria-expanded=true] svg{color:var(--hud-mint)}
+#actionTray{
+  position:absolute;right:54px;bottom:calc(100% + 12px);display:grid;grid-template-columns:repeat(3,68px);
+  gap:5px;padding:6px;border-radius:20px;background:var(--hud-night);box-shadow:var(--hud-shadow);
+  border:var(--hud-line);pointer-events:auto
+}
+body.working #map #mission #actionTray button{background:#ffffff14;font-size:14px}
+body.working #map #mission #actionTray button svg{display:none}
+body.working #map #mission #actionTray #jump span{display:inline}
+body.working #map #mission #work #jump.secondary svg{display:block}
+body.working #map #mission #work #jump.secondary span{display:block}
+body.working #map #mission #work button:active:not(:disabled){transform:translateY(2px) scale(.97)}
+@media(hover:hover){
+  body.working #map #mission #work button:hover:not(:disabled){filter:brightness(1.08)}
+}
+@media(max-width:440px){
+  body.working #map #mission #work :is(#actionTray,#moreActions){bottom:calc(100% + 39px)}
+  body.working #map:has(#actionTray:not([hidden])) #notice{display:none}
+}
+@media(max-width:390px){
+  body.working.fp #map #mission #work{--main-width:96px;--side-width:69px;--height:70px;gap:8px}
+  body.working #map #mission #work #mainAction{font-size:16px}
+  #map #mission #guide #objective{font-size:13px}
+}
+@media(max-width:359px){
+  #map #mission.timed #ticket{padding-inline:9px;column-gap:7px}
+  #map #mission.timed #quota{font-size:14px}
+  #roundClock{padding-right:7px}
+  #roundTime{font-size:20px}
+  #map #mission #ticket .badges svg{width:15px;height:15px}
+}
+@media(min-width:560px) and (max-height:540px){
+  body.working.fp #map #mission #work{--height:65px;--main-width:96px;--side-width:68px;bottom:calc(var(--bottom) + 5px)}
+  body.working #map #mission #work #mainAction{font-size:16px}
+  body.working #map #mission #work #mainAction svg{width:23px;height:23px}
+  #map #mission #guide #objective{font-size:13px}
+  body.party #map #notice{left:auto;right:calc(var(--right) + 54px);top:var(--top);bottom:auto;transform:none;max-width:min(40%,100% - 367px)}
+  #countIn{top:52%}
+}
+@container(max-width:820px){body.working #map #keys{display:none}}
+@container(max-width:940px){
+  body.working:not(.pocket) #map #mission:not(.timed) #ticket{height:34px}
+}
+
+/* Post-round ticket and live rules. */
+#brief{
+  border:1px solid #afdbfb55;background:linear-gradient(145deg,#193653,#0d1f35 78%);
+  color:#f4f9ff;padding:18px;border-radius:24px;box-shadow:0 20px 78px #07111f96;
+  --accent:var(--hud-sun);--muted:#b9cfe2;--stroke:#9ecdf534
+}
+#brief::backdrop{background:#040d20a8}
+#brief h2{font-size:22px;font-weight:800}
+#brief #closeBrief{background:#fff1;width:44px;height:44px;border-radius:50%;color:white}
+#brief #receipt{padding:14px;background:#09192d99;border:var(--hud-line);border-radius:17px}
+#brief #total{font-size:23px;font-weight:850;color:var(--hud-sun);white-space:nowrap}
+#brief #totals{text-align:right;color:#d2e2f1;font-size:14px}
+#brief #awards .row{font-size:14px;overflow-wrap:anywhere}
+#brief #awards span{color:var(--hud-mint)}
+#brief #medals{gap:12px;margin:4px 0 16px}
+#brief #medals svg{width:34px;height:34px}
+#brief #medals svg:nth-child(2){width:45px;height:45px}
+#brief.celebrate #medals svg.lit{filter:drop-shadow(0 2px 8px #ffc25070)}
+#brief #how p,#brief #roundHow p{color:#d8e5f4;font-size:15px}
+#brief #how a{color:var(--hud-mint)}
+#brief #wait{font-size:14px;color:#d2e2f1;margin-block:9px}
+#brief :is(#backToGame,#again,#leaveRound){width:100%;min-height:46px;border-radius:14px;font-size:16px;font-weight:760}
+#brief #backToGame{color:var(--hud-mint);background:#74efd51a}
+#brief #again{background:var(--hud-sun);color:var(--hud-ink);border:1px solid #ffdf9a}
+#brief #again:disabled{background:var(--hud-mint);opacity:1;border-color:#ccffef}
+#brief #leaveRound{color:#d6e4f7;margin-top:8px;background:#ffffff0d}
+#brief #backToGame:has(+ #leaveRound:not([hidden])),#brief #leaveRound{display:inline-flex;width:calc(50% - 3px)}
+#brief #leaveRound{margin-left:6px}
+@media(max-width:374px){
+  #brief #receipt>.row{flex-direction:column;gap:2px}
+  #brief #totals{text-align:center}
+  #brief #medals{margin-bottom:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #brief.roundResult[open]{animation:raise-ticket .22s ease-out}
+  #brief.celebrate #medals svg.lit{animation:stamp-star .45s .1s both cubic-bezier(.13,.65,.2,1.4)}
+  #brief.celebrate #medals svg.lit:nth-child(2){animation-delay:.24s}
+  #brief.celebrate #medals svg.lit:nth-child(3){animation-delay:.38s}
+  @keyframes raise-ticket{from{opacity:.1;transform:translateY(12px)}}
+  @keyframes stamp-star{from{opacity:0;transform:scale(.35) rotate(-15deg)}}
+}

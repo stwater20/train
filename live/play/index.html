@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1016">
-<meta name="description" content="和朋友搭上同一班列車，在三節車廂裡送鐵路便當、滅火、接手駕駛。選台鐵、高鐵或台北捷運，手機、電腦都能直接玩。">
+<meta name="description" content="和朋友搭上台鐵、高鐵或台北捷運，在三節車廂接力送便當、挑戰生存戰、分隊搶單或玩捉迷藏。手機、電腦直接開玩，也能自由搭車和駕駛。">
 <!--PUBLIC-->
 <!-- The full page is a playing surface. Allow the local game modules and
      Cloudflare analytics, without loading external auto-ad overlays here. -->
 <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com">
 <link rel="canonical" href="https://train.sectools.tw/live/play/">
-<meta property="og:title" content="列車大亂鬥｜多人便當快送">
-<meta property="og:description" content="在終點前把便當送到三節車廂，急煞時記得扶穩！">
+<meta property="og:title" content="列車大亂鬥｜台灣鐵路派對遊戲">
+<meta property="og:description" content="三節車廂，四人同樂。接力送便當、分隊搶單、生存戰和捉迷藏，這次換誰當鬼？">
 <meta property="og:image" content="https://train.sectools.tw/og/play.jpg">
 <meta property="og:url" content="https://train.sectools.tw/live/play/">
 <meta name="twitter:card" content="summary_large_image">
@@ -31,9 +31,11 @@
   })();
 </script>
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="./style.css?v=2026123102">
-<script type="importmap">{"imports":{"three":"./vendor/three-0.160.0.module.min.js","./walk.mjs":"./walk.mjs?v=2026123101","./interactions.mjs":"./interactions.mjs?v=2026123101"}}</script>
-<script type="module" src="./app.mjs?v=2026123102"></script>
+<link rel="stylesheet" href="./style.css?v=2027010105">
+<link rel="stylesheet" href="./party-hud.css?v=2027010105">
+<link rel="stylesheet" href="./lobby.css?v=2027010105">
+<script type="importmap">{"imports":{"three":"./vendor/three-0.160.0.module.min.js","./walk.mjs":"./walk.mjs?v=2026123101","./interactions.mjs":"./interactions.mjs?v=2026123101","./party.mjs":"./party.mjs?v=2027010105"}}</script>
+<script type="module" src="./app.mjs?v=2027010105"></script>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -49,7 +51,69 @@
   <symbol id="rise" viewBox="0 0 24 24"><path d="M12 17V4M5 11l7-7 7 7M5 20h14"/></symbol>
   <symbol id="bag" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V4h6v3M3 12h18m-9-1v3"/></symbol>
   <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="safety" viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z"/><path d="m13 6-5 7h4l-1 5 5-7h-4Z" fill="currentColor" stroke-width=".7"/></symbol>
+  <symbol id="flags" viewBox="0 0 24 24"><path d="m4 22 15-19m-5 7 7 4 1-8-3-3M20 22 5 3m5 7-7 4-1-8 3-3"/></symbol>
+  <symbol id="seek" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6M5 10q5-7 10 0-5 7-10 0Z"/><circle cx="10" cy="10" r="1" fill="currentColor"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><path d="M15 8h1a6 6 0 1 1 0 12H9m0-4H8A6 6 0 0 1 8 4h7M7 12h10"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 </defs></svg>
+<section id="lobby" aria-label="列車大亂鬥遊戲大廳">
+  <div class="lobbyWrap">
+    <div class="poster">
+      <div class="skyBar">
+        <a href="/" id="homeRail" aria-label="回鐵路首頁"><svg><use href="#rail"/></svg>鐵路首頁</a>
+        <span id="lobbyStatus" role="status">連線中</span>
+      </div>
+      <div class="scene">
+        <img src="./express.svg?v=2027010105" alt="列車長伸手接住台灣黑熊拋來的鐵路便當" width="720" height="500">
+        <div class="logo" aria-label="列車大亂鬥"><b>列車</b>大亂鬥</div>
+      </div>
+    </div>
+    <div class="dispatch">
+      <div class="dispatchInner">
+        <div id="selectGame">
+          <div class="row"><span class="gateLabel">選擇玩法</span><button id="openRooms"><svg><use href="#people"/></svg><span id="roomTotal">加入班次</span></button></div>
+          <div id="games" aria-label="遊戲模式" role="group">
+            <button data-game="rush" aria-pressed="true"><svg><use href="#lunch"/></svg>末班車</button>
+            <button data-game="survival" aria-pressed="false"><svg><use href="#safety"/></svg>生存戰</button>
+            <button data-game="versus" aria-pressed="false"><svg><use href="#flags"/></svg>搶便當</button>
+            <button data-game="hide" aria-pressed="false"><svg><use href="#seek"/></svg>捉迷藏</button>
+            <button data-game="ride" aria-pressed="false"><svg><use href="#rail"/></svg>搭車</button>
+          </div>
+          <div class="briefing" aria-live="polite">
+            <div class="row"><h2 id="gameName">末班車大作戰</h2><span id="gameSize"></span></div>
+            <p id="gameIntro"></p>
+          </div>
+          <button id="invitation" hidden></button>
+          <div class="readyRow">
+            <button id="gather"><svg><use href="#people"/></svg>揪團開房</button>
+            <button class="depart" id="playNow" disabled><span>立即開玩</span><svg><use href="#arrow"/></svg></button>
+          </div>
+          <div class="row shortcuts">
+            <button id="chooseLine"><svg><use href="#rail"/></svg><span id="plannedTrip"></span><svg><use href="#chevron"/></svg></button>
+            <button id="practice">進車廂練習</button>
+          </div>
+        </div>
+        <div id="rooms" hidden>
+          <div class="row"><h2>正在招募的班次</h2><button class="lobbyBack">返回</button></div>
+          <div id="roomList"></div>
+        </div>
+        <div id="waitingRoom" hidden>
+          <div class="row"><h2 id="roomMode"></h2><button id="abandon">離開房間</button></div>
+          <div id="roomRoute"></div>
+          <div id="guests"></div>
+          <div class="readyRow">
+            <button id="invite"><svg><use href="#copy"/></svg>複製邀請</button>
+            <button id="begin" class="depart">全員出發</button>
+          </div>
+          <p class="roomTip">公開房間，其他玩家也能從班次列表上車。</p>
+        </div>
+        <p id="entryError" role="status" hidden></p>
+        <input aria-label="邀請連結" id="roomLink" readonly hidden>
+      </div>
+    </div>
+  </div>
+</section>
 <button type="button" id="sheetShade" aria-label="收起列車面板" hidden></button>
 <header>
   <a class="brand" href="/"><img src="/icons/icon.svg" width="32" height="32" alt="回列車駕駛模擬器首頁"></a>
@@ -76,6 +140,7 @@
       <button id="follow" title="跟隨列車" aria-label="跟隨列車" aria-pressed="false" hidden><svg><use href="#locate"/></svg></button>
     </div>
     <canvas id="eye" tabindex="0" aria-label="第一人稱列車視野，拖曳環顧，雙擊回正" hidden></canvas>
+    <button id="partyMenu" aria-label="列車選單" hidden><svg><use href="#menu"/></svg></button>
     <div id="cameraBar" role="group" aria-label="視角">
       <button data-view="cab" aria-pressed="true" title="按 V 切換車內視角">駕駛室</button>
       <button data-view="walk" aria-pressed="false">進車廂走動</button>
@@ -148,6 +213,7 @@
     <div id="offline" role="status" hidden></div>
     <button id="retryView" hidden>重新載入 3D 車廂</button>
     <div id="setup">
+      <button id="backLobby"><svg><use href="#menu"/></svg>回遊戲大廳</button>
       <div class="row">
         <h2>開一班車</h2><button class="text" id="helpBtn">玩法說明</button>
       </div>
@@ -173,6 +239,7 @@
         <button data-risk="1" aria-pressed="false">尖峰加單<small>每份 160</small></button>
       </div>
       <button class="primary" id="drive" disabled><svg><use href="#rail"/></svg>發車接單<span class="spacer"></span><svg><use href="#arrow"/></svg></button>
+      <button id="ride"><svg><use href="#rail"/></svg>自由搭車與駕駛</button>
     </div>
     <div id="aboard" hidden>
       <div class="row roles"><b id="role"></b><div class="tripActions"><button class="text" id="leave"></button><button class="text" id="crewBtn" hidden>請人下車</button></div></div>
@@ -186,6 +253,7 @@
       </div>
       <button id="pace" title="全車同步切換 1×、3×、12×">1×</button>
       <div id="company"></div>
+      <button id="shareTrip"><svg><use href="#copy"/></svg>複製邀請</button>
       <div id="reactions" class="row" aria-label="和同車玩家打招呼">
         <button data-icon="wave" aria-label="揮手">👋</button><button data-icon="heart" aria-label="愛心">❤️</button>
         <button data-icon="clap" aria-label="鼓掌">👏</button><button data-icon="bell" aria-label="響鈴">🔔</button>
@@ -197,7 +265,7 @@
   </section>
 </main>
 <dialog id="brief" aria-labelledby="briefTitle">
-  <div class="row"><h2 id="briefTitle">便當快送</h2><button class="icon" id="closeBrief" aria-label="關閉任務"><svg><use href="#close"/></svg></button></div>
+  <div class="row"><h2 id="briefTitle">便當快送</h2><button type="button" id="partySound" aria-pressed="true">音效開</button><button class="icon" id="closeBrief" aria-label="關閉任務"><svg><use href="#close"/></svg></button></div>
   <section id="receipt" hidden>
     <div class="row"><strong id="total"></strong><span id="totals"></span></div>
     <div id="checks"></div><div id="awards"></div>

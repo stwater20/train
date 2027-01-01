@@ -1,14 +1,77 @@
 // The shift runs on the server. All meshes here use the same coach coordinates
 // as the seats and avatars, except the small first-person view of a held item.
 import * as T from 'three';
-import { fittings, texture } from './carriage.mjs?v=2026123101';
-import { carNumber, seatNumber } from './walk.mjs';
+import { fittings, texture } from './carriage.mjs?v=2027010105';
+import { createPassenger } from './avatars.mjs?v=2027010105';
+import { carNumber, seatNumber, seatId, resolveSeat } from './walk.mjs';
 import { disposeTree } from './corridor.mjs';
 
 const pi=Math.PI, brass=0xf3bc66, cream=0xfff1ca, ink=0x253446, jade=0x14685f;
 const font=' "PingFang TC","Microsoft JhengHei",sans-serif';
 const material=options=>new T.MeshBasicMaterial({fog:false,toneMapped:false,...options});
 const hit=(itemId,title)=>({action:'shift',itemId,title});
+
+// Reuse a small cast between cars. The server still owns every real seat:
+// if a player sits down, a decorative customer always yields their place.
+export function createCustomers(parent,sys){
+  const cast=[],ambient=[];
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const metro=sys==='trtc';
+  for(const car of [1,2,3]){
+    const rows=metro?[2,5,8,11,13,16]:[2,5,7,9,11,16];
+    rows.forEach((row,i)=>{
+      const seat=resolveSeat(sys,seatId(car,row+(metro?'AB':'BC')[(i+1)%2]));
+      ambient.push({seat,style:[4,3,7,2,1,5][i]});
+    });
+  }
+  let shiftKey,open=new Set(),changedAt=0;
+  const thanks=new Map();
+  return (t,camera,now,visible)=>{
+    for(const c of cast)if(c)c.mesh.visible=false;
+    if(!visible||!t.self)return false;
+    const key=t.id+'-'+t.shift?.round;
+    if(key!==shiftKey){open.clear();thanks.clear();shiftKey=key;changedAt=now;}
+    const orders=t.shift?.orders||[],requests=[];
+    const occupied=new Set((t.others||[]).map(p=>p.seat));
+    occupied.add(t.self.seat);
+    for(const order of orders){
+      if(order.done&&open.has(order.id))thanks.set(order.id,now);
+      if(!order.done&&!open.has(order.id))changedAt=now;
+    }
+    open=new Set(orders.filter(o=>!o.done).map(o=>o.id));
+    for(const [id,at] of thanks)if(now-at>=1750||open.has(id))thanks.delete(id);
+    const eye=camera.position;
+    const visibleSeat=seat=>seat&&!occupied.has(seat.id)&&Math.abs(seat.z-eye.z)<13&&
+      Math.hypot(seat.x-eye.x,seat.z-eye.z)>.33;
+    for(const order of orders){
+      const seat=resolveSeat(sys,order.id);
+      if(!visibleSeat(seat)||(order.done&&(!thanks.has(order.id)||open.has(order.id))))continue;
+      const style=(seat.row-(metro?13:12)+carNumber(seat.z)*4+(seat.side>0?3:0)+16)%8;
+      requests.push({seat,style,asking:!order.done,thanks:order.done,urgent:order.urgent});
+      occupied.add(seat.id);
+    }
+    const distance=a=>Math.abs(a.seat.z-eye.z);
+    requests.sort((a,b)=>distance(a)-distance(b));
+    requests.push(...ambient.filter(a=>visibleSeat(a.seat)).sort((a,b)=>distance(a)-distance(b)));
+    let animate=false;
+    for(const {seat,style,asking,thanks:happy,urgent} of requests.slice(0,8)){
+      const current=cast.findIndex(c=>c?.seat===seat.id&&c.ordered===!!(asking||happy));
+      let i=current===-1?style:current;
+      while(cast[i]?.mesh.visible)i=(i+1)%8;
+      if(!cast[i]){
+        cast[i]=createPassenger(i);
+        parent.add(cast[i].mesh);
+      }
+      const actor=cast[i];
+      actor.seat=seat.id;
+      actor.ordered=!!(asking||happy);
+      actor.mesh.visible=true;
+      actor.update(seat,eye,reduced?0:now,asking,happy,urgent);
+      if(happy||asking&&!reduced&&now-changedAt<2400)animate=true;
+    }
+    return animate;
+  };
+}
 
 function plate(parent,map,w,h,x,y,z,yaw=0){
   const mesh=new T.Mesh(new T.PlaneGeometry(w,h),material({map,alphaTest:.45}));
@@ -180,33 +243,52 @@ function makeHands(parent,batch,both){
 function seatPin(parent){
   const map=texture(384,224,()=>{});
   const pin=plate(parent,map,.38,.222,0,0,0);
+  const inverse=new T.Quaternion();
   pin.name='delivery-seat';
   return (order,carrying,camera,self)=>{
     pin.visible=!!order&&!order.done;
     if(!pin.visible)return;
     const {x,z,id}=order;
-    const close=carrying&&Math.hypot(self.x-x,self.z-z)<=1.35;
-    const key=id+':'+close;
+    const taken=order.assigned&&order.assigned!==self?.id;
+    const close=!!carrying&&(!carrying.order||carrying.order===id)&&!taken&&Math.hypot(self.x-x,self.z-z)<=1.35;
+    const key=id+':'+close+':'+order.urgent+':'+taken;
     if(pin.name!==key){
       pin.name=key;
-      pin.userData=hit('deliver','送到 '+carNumber(z)+' 車 '+seatNumber(id)+' 座');
+      pin.userData=close?hit('deliver','送到 '+carNumber(z)+' 車 '+seatNumber(id)+' 座'):{};
       const c=map.image.getContext('2d');
       c.clearRect(0,0,384,224);
-      c.fillStyle=close?'#0d765b':'#9f3b21';c.strokeStyle='#fff6d9';c.lineWidth=10;
-      c.beginPath();c.roundRect(7,7,370,161,38);c.fill();c.stroke();
-      c.beginPath();c.moveTo(152,161);c.lineTo(192,214);c.lineTo(232,161);c.fill();c.stroke();
-      c.fillRect(146,145,92,17);
-      c.fillStyle='#f6af52';c.beginPath();c.roundRect(31,66,74,52,9);c.fill();
-      c.fillStyle='#fdf3cf';c.fillRect(26,62,84,13);c.fillRect(60,62,16,56);
-      c.fillStyle='#b52820';c.fillRect(64,62,8,56);
-      c.fillStyle='#fff9ed';c.textAlign='center';c.font='bold 118px sans-serif';
-      c.fillText(seatNumber(id),234,131,222);
+      c.fillStyle=taken?'#445c71':close?'#007360':order.urgent?'#bc3530':'#253046';
+      c.strokeStyle=taken?'#e3f0ff':close?'#b8ffcf':order.urgent?'#ffdd9b':'#ffcb5e';c.lineWidth=12;
+      c.beginPath();c.roundRect(8,8,368,157,62);c.fill();c.stroke();
+      c.beginPath();c.moveTo(152,160);c.lineTo(192,210);c.lineTo(232,160);c.fill();c.stroke();
+      c.fillRect(144,145,96,21);
+      c.fillStyle='#ffc459';c.textAlign='center';
+      if(order.urgent||taken){
+        c.fillStyle='#ffebba';c.font='900 81px'+font;c.fillText(taken?'送':'急',75,118);
+      }else{
+        c.beginPath();c.roundRect(45,66,74,52,9);c.fill();
+        c.fillStyle='#fff5d7';c.fillRect(40,61,84,13);c.fillRect(74,62,16,56);
+        c.fillStyle='#e85332';c.fillRect(78,62,8,56);
+      }
+      c.fillStyle='#fff9ed';c.font='900 110px sans-serif';
+      c.fillText(seatNumber(id),231,128,204);
       map.needsUpdate=true;
     }
     const dist=Math.hypot(camera.position.x-x,camera.position.z-z);
-    pin.position.set(x,1.6,z);
+    const side=Math.sign(x-camera.position.x);
+    const metro=Math.abs(x)>.95;
+    pin.position.set(x-side*(metro?.49:.115),metro?1.82:1.91,z);
+    // A small inset keeps the ticket in the narrow phone view as the player
+    // approaches from the aisle. Never pin a seat behind the eye to the HUD.
+    pin.position.sub(camera.position).applyQuaternion(inverse.copy(camera.quaternion).invert());
+    const depth=-pin.position.z,edge=depth*Math.tan(camera.fov*pi/360)*camera.aspect;
+    const scale=T.MathUtils.clamp(dist*.336,.47,1.83);
+    if(depth<.49||Math.abs(pin.position.x)>edge+.37||depth>13){pin.visible=false;return;}
+    const limit=Math.max(.01,edge-.22*scale);
+    pin.position.x=T.MathUtils.clamp(pin.position.x,-limit,limit);
+    pin.position.applyQuaternion(camera.quaternion).add(camera.position);
     pin.quaternion.copy(camera.quaternion);
-    pin.scale.setScalar(T.MathUtils.clamp(dist*.155,.78,1.42));
+    pin.scale.setScalar(scale);
   };
 }
 
@@ -218,11 +300,80 @@ function radial(){
   });
 }
 
+// A single instanced sprite sheet for toss trails, catches and deliveries.
+// The server owns the throw; interpolate only decoration behind its path.
+function sparkles(parent){
+  const map=texture(96,96,c=>{
+    c.translate(48,48);
+    c.lineWidth=5;c.lineJoin='round';c.strokeStyle='#c15a14';c.fillStyle='#ffd74e';
+    c.beginPath();
+    for(let i=0;i<10;i++){
+      const a=i*pi/5,r=i%2?23:44;
+      c.lineTo(Math.sin(a)*r,-Math.cos(a)*r);
+    }
+    c.closePath();c.fill();c.stroke();
+    c.fillStyle='#fff6ba';c.beginPath();c.ellipse(-8,-10,9,5,-.64,0,2*pi);c.fill();
+  });
+  const stars=new T.InstancedMesh(new T.PlaneGeometry(1,1),
+    material({map,transparent:true,alphaTest:.3,depthWrite:false}),72);
+  stars.name='bento-sparkles';stars.frustumCulled=false;
+  parent.add(stars);
+  const node=new T.Object3D(),center=new T.Vector3(),local=new T.Vector3();
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let n=0,open=new Set(),batch=null,bursts=[];
+  function paint(camera,scale,angle){
+    if(n>=72||scale<.003)return;
+    node.scale.setScalar(scale);
+    node.quaternion.copy(camera.quaternion);
+    node.rotateZ(angle);
+    node.updateMatrix();stars.setMatrixAt(n++,node.matrix);
+  }
+  function tail(camera,position,vx,vy,vz){
+    if(reduced)return;
+    for(let i=1;i<=7;i++){
+      const t=i*.023;
+      node.position.set(-vx*t+Math.cos(i*2.5)*.172,.063-vy*t-4.905*t*t,-vz*t).add(position);
+      paint(camera,.064-i*.006,i*1.38);
+    }
+  }
+  function burst(x,z,at){bursts.push({x,z,at});}
+  function update(s,camera,now){
+    const key=s.round+'-'+s.start;
+    if(key!==batch){batch=key;open.clear();bursts=[];}
+    for(const o of s.orders)if(o.done&&open.has(o.id))burst(o.x,o.z,now);
+    open=new Set(s.orders.filter(o=>!o.done).map(o=>o.id));
+    bursts=bursts.filter(b=>now-b.at<850&&now>=b.at-80);
+    for(const b of bursts){
+      center.set(b.x,1.44,b.z).sub(camera.position);
+      if(center.length()>10)continue;
+      const near=center.length()<1.68;
+      if(near)center.set(0,.075,-1.05).applyQuaternion(camera.quaternion);
+      else center.x*=.74;
+      center.add(camera.position);
+      const t=reduced?.52:Math.max(0,(now-b.at)/850);
+      const fade=Math.sin(pi*t)**.55,radius=.13+.34*(1-(1-t)**3);
+      for(let i=0;i<10;i++){
+        const a=2*pi*i/10+t*.38;
+        local.set(Math.cos(a)*radius*(near?Math.min(.72,camera.aspect*1.18):1),
+          Math.sin(a)*radius*(near?.54:.76)+.23*t-.2*t*t,0).applyQuaternion(camera.quaternion);
+        node.position.copy(center).add(local);
+        paint(camera,fade*(near?.057:.128)*(i%2?.64:1),a-1.6*t);
+      }
+    }
+    stars.visible=n>0;
+    stars.count=n;
+    if(n)stars.instanceMatrix.needsUpdate=true;
+    n=0;
+    return bursts.length>0;
+  }
+  return {tail,burst,update};
+}
+
 // One draw call for smoke and another for a short cone of powder.
 function mist(parent,map,spray){
   const count=spray?26:13;
   const puffs=new T.InstancedMesh(new T.PlaneGeometry(1,1),
-    material({map,transparent:true,depthWrite:false,color:spray?0xffffff:0x493e39,opacity:spray?.73:.76}),count);
+    material({map,transparent:true,depthWrite:false,color:spray?0xffffff:0x493e39,opacity:spray?.73:.54}),count);
   puffs.frustumCulled=false;
   if(!spray)puffs.userData=hit('spray','用滅火器撲滅濃煙');
   parent.add(puffs);
@@ -262,6 +413,7 @@ const types={
 
 function setup(group){
   const batch=fittings(),fade=radial();
+  const stars=sparkles(group);
   const smoke=mist(group,fade,false),spray=mist(group,fade,true);
   const shadows=material({map:fade,transparent:true,depthWrite:false,color:0x090d19,opacity:.62});
   const ground=new T.PlaneGeometry(1,1);
@@ -314,6 +466,15 @@ function setup(group){
       shadow.visible=!held&&!item.cart;
       setLock?.(!!item.locked);
       if(entry.held!==held||entry.fresh){
+        if(held&&item.relay&&!entry.fresh){
+          if(held===self?.id)stars.burst(self.x,self.z,now);
+          else if(entry.held){
+            entry.launch=entry.held===self?.id?new T.Vector3(0,-.26,-.76)
+              .applyQuaternion(camera.quaternion).add(camera.position):node.position.clone();
+            entry.passAt=now;
+          }
+        }
+        if(!held||entry.fresh)entry.launch=null;
         // Held items must not steal a click intended for a seat or player.
         model.traverse(mesh=>{
           if(mesh.isMesh&&mesh.userData.itemId!=='lock')mesh.userData=held?{}:hit(item.id,types[kind][1]);
@@ -322,7 +483,7 @@ function setup(group){
       model.rotation.set(0,0,0);
       node.scale.setScalar(1);
       if(held&&held===self?.id){
-        carrying=meal;
+        carrying=meal&&item;
         // Scale the whole near-field rig into the space between the eye and
         // seat backs. Camera-local placement keeps both hands steady in turns.
         const k=Math.min(1,camera.aspect*(meal?1:1.24));
@@ -350,6 +511,14 @@ function setup(group){
           const pos=avatar?.position??p;
           node.position.set(pos.x-.32*Math.sin(yaw),.94-(p.braced?.25:0),pos.z-.32*Math.cos(yaw));
           node.rotation.set(0,yaw,0);
+          if(entry.launch){
+            const u=T.MathUtils.clamp((now-entry.passAt)/260,0,1);
+            node.position.lerp(entry.launch,1-u);
+            node.position.y+=1.2*u*(1-u);
+            model.rotation.z=Math.sin(u*pi)*.18;
+            if(u<1)moving=true;
+            else entry.launch=null;
+          }
         }
       }else{
         const distance=Math.hypot(node.position.x-x,node.position.y-y,node.position.z-z);
@@ -359,6 +528,7 @@ function setup(group){
         node.position.z+=(z-node.position.z)*k;
         moving||=k<1;
         const inAir=!cart&&!item.cart&&y>.012;
+        if(meal&&inAir&&Math.abs(item.vz)>1.5)stars.tail(camera,node.position,item.vx,item.vy,item.vz);
         const lean=inAir?Math.min(.6,y*2):0;
         node.rotation.set(lean*Math.sin(node.position.z*2),cart||item.cart?0:.12,lean*.5);
         shadow.position.set(node.position.x,.01,node.position.z);
@@ -384,7 +554,7 @@ function setup(group){
     });
     const smoking=smoke(shift.smoke,now,camera);
     const spraying=spray(shift.spray,now,camera);
-    return moving||smoking||spraying;
+    return stars.update(shift,camera,now)||moving||smoking||spraying;
   }
   return update;
 }

@@ -38,7 +38,9 @@ let child = text('live/play/index.html')
   .replace(/<script type="importmap">.*?<\/script>/,'')
   .replace('<a class="brand" href="/">', '<a class="brand">')
   .replace('<a class="real" href="/live/">', '<a class="real" hidden>')
-  .replace(/<link rel="stylesheet" href="\.\/style\.css(?:\?v=\d+)?">/, () => '<style>' + text('live/play/style.css') + '</style>')
+  .replace(/<link rel="stylesheet" href="\.\/([\w-]+\.css)(?:\?v=\d+)?">/g, (_,file) => '<style>' + text('live/play/'+file) + '</style>')
+  .replace(/src="\.\/express\.svg(?:\?v=\d+)?"/, () => 'src="' + image('live/play/express.svg','svg+xml') + '"')
+  .replace('href="/" id="homeRail"', 'hidden id="homeRail"')
   .replace(/<script type="module" src="\.\/app\.mjs(?:\?v=\d+)?"><\/script>/, () =>
     '<script>window.railPreview=parent.localPlayer(window.frameElement)</script>' +
     '<script type="module">' + client + '</script>')

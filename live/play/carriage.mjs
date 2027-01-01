@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { buildStandardCoach } from '../../js/standard-coach.js?v=2026123101';
 import { buildCabinItems } from './cabin-items.mjs?v=2026123101';
-import { cabinLayout, coachPitch } from './walk.mjs';
+import { cabinLayout, coachPitch, carNumber } from './walk.mjs';
 
 // The original coach paints its upholstery in sRGB and uses the r149 name
 // for the texture property. Adapt that single texture locally for r160.
@@ -123,6 +123,7 @@ function floor(group, width, sys, aisleX) {
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = .003;
   group.add(mesh);
+  return mesh;
 }
 
 // The two sides have actual openings. A translucent film just outside the
@@ -175,6 +176,53 @@ function glazing(group, panes, span, metro) {
   }
   film.name = 'window-reflections';
   group.add(film);
+  return film;
+}
+
+// Light catches the floor at a slant, disappearing in real tunnel sections.
+// The hazard stripes sit in world space and stop at the affected car's doors.
+function floorLights(group,sys,x){
+  const width=sys==='trtc'?1.36:.54;
+  const shafts=texture(128,256,c=>{
+    c.transform(1,.53,0,1,0,-36);
+    const g=c.createLinearGradient(0,38,0,212);
+    for(const [t,a] of [[0,0],[.08,.8],[.87,.68],[1,0]])g.addColorStop(t,'rgba(255,210,128,'+a+')');
+    c.fillStyle=g;c.fillRect(0,0,128,256);
+  });
+  const hazard=texture(128,256,c=>{
+    c.fillStyle='#ffffff49';c.fillRect(0,0,128,256);
+    c.fillStyle='#fff';
+    for(const x of [0,120])c.fillRect(x,0,8,256);
+    for(const side of [-1,1]){
+      c.save();c.translate(64,128);c.scale(side,1);
+      c.beginPath();c.moveTo(0,-60);c.lineTo(45,-91);c.lineTo(45,-70);
+      c.lineTo(0,-39);c.fill();c.restore();
+    }
+  });
+  const plane=new T.PlaneGeometry(width,19.09);
+  function strip(map,color){
+    map.wrapT=T.RepeatWrapping;map.repeat.y=16;
+    const mat=new T.MeshBasicMaterial({map,color,transparent:true,depthWrite:false,fog:false,toneMapped:false});
+    const m=new T.Mesh(plane,mat);
+    m.rotation.x=-Math.PI/2;m.position.set(x,.005,0);group.add(m);
+    return m;
+  }
+  const light=strip(shafts,0xfff6ec),alert=strip(hazard,0xff4729);
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  return (env,offset)=>{
+    light.visible=!env.tunnel&&sys!=='trtc'&&!env.disco;
+    light.material.opacity=.20+.27*env.sunset;
+    alert.visible=!!env.danger&&env.danger===carNumber(offset);
+    if(alert.visible){
+      const safe=env.braced&&!env.force;
+      alert.material.color.setHex(safe?0x29ffbd:env.force?0xff3217:0xff8922);
+      alert.material.opacity=safe||reduced?.87:.77+.19*Math.sin(env.clock*.009);
+      // Point toward an open gangway, never toward the end wall.
+      const direction=offset?Math.sign(offset):env.eye>0?-1:1;
+      hazard.repeat.y=-direction*16;
+      if(!reduced)hazard.offset.y=env.clock*.00084%1;
+    }
+  };
 }
 
 // Longitudinal metro bays. The commuter simulation's global TRAIN, ROUTE
@@ -372,6 +420,47 @@ function passages(group, sys, batch) {
   };
 }
 
+// A portrait view sees a fraction of a 64–80 seat coach. Compact the static
+// batches *before* Three uploads the instance buffers for this frame. Keep
+// their original bounds so looking back can bring every seat into view.
+function seatCulling(group){
+  const matrix=new T.Matrix4(),frustum=new T.Frustum();
+  const batches=[];
+  for(const mesh of group.children){
+    if(!mesh.isInstancedMesh||mesh.instanceColor||mesh.count<32)continue;
+    const geometry=mesh.geometry;
+    geometry.computeBoundingBox();
+    const slots=new Int16Array(mesh.count);
+    const boxes=Array.from({length:mesh.count},(_,i)=>{
+      slots[i]=i;
+      mesh.getMatrixAt(i,matrix);
+      return geometry.boundingBox.clone().applyMatrix4(matrix);
+    });
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    batches.push({mesh,slots,boxes,original:mesh.instanceMatrix.array.slice()});
+  }
+  return projection=>{
+    if(!group.visible||!batches.length)return;
+    group.updateWorldMatrix(true,false);
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(projection,group.matrixWorld));
+    for(const {mesh,slots,boxes,original} of batches){
+      const buffer=mesh.instanceMatrix;
+      let n=0,changed=false;
+      for(let i=0;i<boxes.length;i++){
+        if(!frustum.intersectsBox(boxes[i]))continue;
+        if(slots[n]!==i){
+          slots[n]=i;
+          buffer.array.set(original.subarray(i*16,(i+1)*16),n*16);
+          changed=true;
+        }
+        n++;
+      }
+      mesh.count=n;
+      if(changed)buffer.needsUpdate=true;
+    }
+  };
+}
+
 function saloon(sys) {
   const high = sys === 'thsr', metro = sys === 'trtc';
   const span = high ? 1.575 : 1.34, width = 2 * span + .115;
@@ -386,17 +475,10 @@ function saloon(sys) {
   });
   const { aisleX, panes } = layout;
   ceiling(parts,width,high?0xf2e7d5:0xe8edec);
-  floor(group, width, sys, aisleX);
-  glazing(group, panes, span, metro);
+  const carpet=floor(group, width, sys, aisleX);
+  const windows=glazing(group, panes, span, metro);
   const shell = parts.finish();
-  if (layout.clipSeats) {
-    // Run the existing coach's per-instance cull before the seat batches draw.
-    const viewProjection = new T.Matrix4();
-    shell.renderOrder = -1;
-    shell.onBeforeRender = (_renderer, _scene, camera) => {
-      layout.clipSeats(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    };
-  }
+  const clip=seatCulling(group);
   group.traverse(obj => {
     if (!obj.isMesh) return;
     obj.material.fog = false;
@@ -432,8 +514,26 @@ function saloon(sys) {
       yaw: -side * (Math.PI / 2 - .078), pitch: metro ? -.055 : -.02, fov: metro ? 74 : 76,
     };
   }
-  const update = buildCabinItems(group, { sys, span, aisleX, panes, batch, texture });
-  return { group, pose, update };
+  const fittingsUpdate = buildCabinItems(group, { sys, span, aisleX, panes, batch, texture });
+  const illuminate=floorLights(group,sys,aisleX);
+  const white=new T.Color(0xffffff),dusk=new T.Color(0xffba79),cool=new T.Color(0x95b4d3);
+  const tint=new T.Color(),base=[shell,carpet,windows].map(({material})=>({material,original:material.color.clone()}));
+  function update(props,dt,env){
+    for(const {material,original} of base)material.color.copy(original);
+    const moving=fittingsUpdate(props,dt);
+    const shade=env.tunnel?cool:dusk;
+    const danger=env.danger===carNumber(group.position.z);
+    if(danger)tint.setHex(env.braced&&!env.force?0xa1ffde:env.force?0xff9285:0xffbf83);
+    else tint.copy(white).lerp(shade,env.tunnel?.57:.12+.56*env.sunset);
+    for(const {material,original} of base){
+      original.copy(material.color);
+      if(!props.disco)material.color.multiply(tint);
+    }
+    windows.material.opacity=env.tunnel?.09:.18+.22*env.sunset;
+    illuminate(env,group.position.z);
+    return moving;
+  }
+  return { group, pose, update, clip };
 }
 
 // At most one connecting door can be open from this viewpoint. Reuse the
@@ -443,7 +543,7 @@ export function createCarriage(sys){
   const openDoors=passages(group,sys,fittings());
   group.add(middle.group);
   let outer;
-  function update(props,dt,eyeZ=0){
+  function update(props,dt,eyeZ=0,env={sunset:0}){
     openDoors(eyeZ);
     const distance=Math.abs(eyeZ);
     middle.group.visible=distance<coachPitch/2+doorRange;
@@ -451,13 +551,20 @@ export function createCarriage(sys){
       outer=saloon(sys);
       group.add(outer.group);
     }
-    let active=middle.update(props,dt);
+    let active=middle.update(props,dt,env);
     if(outer){
       outer.group.position.z=eyeZ<0?-coachPitch:coachPitch;
       outer.group.visible=distance>coachPitch/2-doorRange;
-      active=outer.update(props,dt)||active;
+      active=outer.update(props,dt,env)||active;
     }
     return active;
   }
-  return {group,pose:middle.pose,update};
+  const projection=new T.Matrix4();
+  function clip(camera){
+    camera.updateWorldMatrix(true,false);
+    projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    middle.clip(projection);
+    outer?.clip(projection);
+  }
+  return {group,pose:middle.pose,update,clip};
 }

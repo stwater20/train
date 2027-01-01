@@ -1,11 +1,12 @@
-import { mission } from './mission.mjs?v=2026123102';
+import { mission } from './mission.mjs?v=2027010105';
+import { boarding,gameName } from './lobby.mjs?v=2027010105';
 import { createNetwork } from './network.mjs';
 import { makeMap } from './map.mjs?v=2026123001';
 import { positionAt } from './line.mjs';
 import { emptyCabin, changeCabin, toggles, lifetime, toyPose } from './interactions.mjs';
 import { cabinEffects } from './effects.mjs?v=2026123002';
 import { cabinLayout, spawnAt, carNumber, seatNumber } from './walk.mjs';
-import { createMotion } from './motion.mjs?v=2026123102';
+import { createMotion } from './motion.mjs?v=2027010105';
 import { walkControls } from './controls.mjs';
 
 const $ = id => document.getElementById(id);
@@ -66,7 +67,7 @@ async function start(){
   const motion=createMotion(act);
   const system=()=>mine?.sys||plan.sys;
   const pocket=matchMedia('(max-width:760px), (max-height:540px), (pointer:coarse) and (max-width:1024px)');
-  const walking=()=>!holding&&!$('eye').hidden&&seat==='walk'&&motion.self?.mode==='walk'&&!$('picker').open&&!$('brief').open&&$('toolbox').hidden&&$('sheetShade').hidden;
+  const walking=()=>!holding&&$('lobby').hidden&&!$('eye').hidden&&seat==='walk'&&motion.self?.mode==='walk'&&!$('picker').open&&!$('brief').open&&$('toolbox').hidden&&$('sheetShade').hidden;
   const controls=walkControls($('stick'),motion,walking,()=>{job.update();eye?.wake();});
   let rallyTimer;
   function score(){
@@ -91,6 +92,7 @@ async function start(){
   }
   $('rally').onclick=kick;
   function moveTo(mode,id){
+    if(mine?.mode&&mode!=='walk')return;
     controls.stop();
     if(motion.self.carry&&mode!=='walk'){notice('先把手上的東西放下');return;}
     if(motion.self.mode===mode){showView(mode);return;}
@@ -112,11 +114,28 @@ async function start(){
   $('dance').onclick=()=>gesture('dance');
   $('turn').onclick=()=>controls.rotate(Math.PI);
   const sound=cabinEffects($('fxSwitch'));
+  const soundButton=$('partySound');
+  soundButton.hidden=$('fxSwitch').hidden;
+  soundButton.onclick=()=>$('fxSwitch').click();
+  $('fxSwitch').addEventListener('click',()=>{
+    soundButton.textContent=$('fxSwitch').textContent;
+    soundButton.setAttribute('aria-pressed',$('fxSwitch').getAttribute('aria-pressed'));
+  });
   const owner=()=>!!mine&&mine.driver===me?.id;
   // A train whose whole crew lost its connection may end at any moment.
-  const joinable=t=>!t.arrived&&!(t.away&&t.riders.every(p=>p.away));
+  const joinable=t=>!t.arrived&&!t.closed&&!(t.away&&t.riders.every(p=>p.away));
   const job=mission({motion,train:()=>mine,owner,send:act,notice,sound,redraw:syncSeat,walk:()=>moveTo('walk'),
     pitch:()=>eye?.pitch||0,stop:()=>controls.stop(),turn:controls.rotate});
+  const entry=boarding({title,label,stop:controls.stop,canJoin:joinable,retry:()=>loadEye(true),
+    act:msg=>act(msg.type==='drive'?{...msg,sys:plan.sys,from:plan.from,to:plan.to}:msg),
+    practice:settings=>{showView('walk');if(settings&&pocket.matches)sheet(true);},
+    onVisibility:()=>{if(motion.self)syncSeat();}});
+  function lobbyState(force=false){
+    if(plan)entry.update({mine,trains,me,plan,connected:ready&&!!eye,failed:broken,onlineText:$('online').textContent,force});
+  }
+  $('backLobby').onclick=()=>{sheet(false);lobbyState(true);};
+  $('shareTrip').addEventListener('copied',()=>notice('已複製邀請連結，貼給朋友就能上車！'));
+  $('partyMenu').onclick=()=>pocket.matches?sheet(true):$('ticket').click();
   function sheet(open){
     controls.stop();tools(false);
     document.body.classList.toggle('sheet',open);
@@ -136,10 +155,19 @@ async function start(){
     text('quickPlay',broken?'重試 3D':mine?(t.arrived?(owner()&&t.shift?'開回程':'下車'):pilot(t)?'行車控制':'同車玩家'):!ready?'選擇班次':available?available+' 班可上車':'發車接單');
     $('routeToggle').title=mine?'列車資訊與下車':'選擇路線與玩家列車';
     $('sitHere').hidden=!pocket.matches||seat!=='walk'||$('eye').hidden;
+    if(t.mode){
+      text('dockTrip',gameName(t));
+      text('dockInfo',title(t)+' · '+(1+t.riders.length)+' 人');
+      if(!broken)text('quickPlay',t.arrived?'看成績':t.closed?'同車玩家':'邀朋友');
+    }
   }
   $('routeToggle').onclick=()=>sheet(true);
   $('quickPlay').onclick=()=>{
     if(broken)return $('retryView').click();
+    if(mine?.mode){
+      if(mine.arrived)return $('ticket').click();
+      return mine.closed?sheet(true):$('shareTrip').click();
+    }
     if(mine?.arrived)return owner()&&mine.shift?act({type:'return'}):$('leave').click();
     if(mine||!ready||trains.some(joinable))return sheet(true);
     $('drive').click();
@@ -184,6 +212,8 @@ async function start(){
   }
   function interact(action,x=0,itemId){
     tools(false);
+    if(mine?.mode==='hide'&&action==='shove')return job.action('tag',undefined,itemId);
+    if(mine?.mode&&!['shift','shove'].includes(action))return;
     if(action==='shift')return job.hit(itemId);
     if(action==='shove')return job.action('shove',undefined,itemId);
     if(action==='sit'){moveTo('sit',itemId);return;}
@@ -233,7 +263,7 @@ async function start(){
   function syncSeat(){
     job.update();
     eye?.set({...(mine||parked),props:cabin.props,items:cabin.items,clockOffset,hornUntil,self:motion.self,others:motion.others},
-      seat,!$('eye').hidden,trains);
+      seat,!$('eye').hidden&&!entry.visible,trains);
   }
   function showView(mode){
     controls.stop();
@@ -242,6 +272,8 @@ async function start(){
     if(open)seat=mode;
     document.body.classList.toggle('fp',open);
     document.body.classList.toggle('inTrip',!!mine);
+    document.body.classList.toggle('party',!!mine?.mode);
+    $('partyMenu').hidden=!mine?.mode||!open;
     $('eye').hidden=!open;
     $('onFoot').hidden=!open||seat!=='walk';
     score();
@@ -269,13 +301,15 @@ async function start(){
     broken=true;
     showView('map');
     $('retryView').hidden=false;
+    lobbyState();
+    if(entry.visible)entry.status('3D 車廂載入失敗。請重試，或從選站進入地圖。');
     notice('3D 車廂暫時無法顯示，仍可使用地圖。');
   }
   async function loadEye(retry=false){
     const button=$('retryView');
     button.disabled=true;
     try{
-      const {createView}=await import('./first-person.mjs?v=2026123102');
+      const {createView}=await import('./first-person.mjs?v=2027010105');
       if(retry){
         // Keep the socket, trip, and inputs alive even after a GPU reset.
         eye?.dispose();
@@ -285,6 +319,8 @@ async function start(){
       }
       eye=createView($('eye'),net,asset,viewFailed,interact,controls.rotate,notice);
       broken=false;
+      entry.status('');
+      lobbyState();
       button.hidden=true;
       if(retry){
         sheet(false);
@@ -383,6 +419,8 @@ async function start(){
     seat='walk';
     showView($('eye').hidden?'map':'walk');
     $('drive').disabled=!ready;
+    $('ride').disabled=!ready;
+    lobbyState();
   }
   for(const b of all('[data-sys]')){
     b.onclick=()=>{
@@ -427,9 +465,11 @@ async function start(){
     send(message);
   }
   $('drive').onclick=()=>act({type:'drive',sys:plan.sys,from:plan.from,to:plan.to,mission:'bento',risk:job.risk});
+  $('ride').onclick=()=>act({type:'drive',sys:plan.sys,from:plan.from,to:plan.to});
   function board(id){act({type:'board',id});}
   $('leave').onclick=()=>{
-    if(mine.driver===me.id&&mine.riders.length&&!mine.arrived&&!confirm('結束駕駛後，同車的乘客也會下車。確定要結束嗎？'))return;
+    if(!mine)return;
+    if(!mine.mode&&mine.driver===me.id&&mine.riders.length&&!mine.arrived&&!confirm('結束駕駛後，同車的乘客也會下車。確定要結束嗎？'))return;
     wantLeave=true;act({type:'leave'});
   };
   let crewKey;
@@ -458,10 +498,11 @@ async function start(){
   for(const b of all('[data-level]'))b.onclick=()=>act({type:'power',level:Number(b.dataset.level)});
   $('pace').onclick=()=>act({type:'pace',pace:mine.pace===1?3:mine.pace===3?12:1});
   function keyboard(e){
+    if(entry.visible)return;
     if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||$('picker').open||$('brief').open||$('crew').open)return;
     const key=e.key.toLowerCase();
     if(!$('sheetShade').hidden){if(key==='escape')sheet(false);return;}
-    if(key==='m'&&!broken){
+    if(key==='m'&&!broken&&!mine?.mode){
       if(!e.repeat)showView($('eye').hidden?seat:'map');
       return;
     }
@@ -504,7 +545,9 @@ async function start(){
   }
   window.addEventListener('keydown',keyboard);
   const reactions={};
-  for(const b of all('[data-icon]')){
+  // HUD actions also use data-icon, but only the four social reactions
+  // belong on the react channel. Do not overwrite pass/throw/drop handlers.
+  for(const b of all('#reactions [data-icon]')){
     reactions[b.dataset.icon]=b.textContent;
     b.onclick=()=>act({type:'react',icon:b.dataset.icon});
   }
@@ -525,7 +568,7 @@ async function start(){
       const b=button('',()=>{sheet(false);showView('map');onPick({train:trains.find(x=>x.id===t.id)});map.fitPath(t.path);},'fleetInfo');
       b.innerHTML='<svg aria-hidden="true"><use href="#rail"/></svg><span><b></b><small></small></span>';
       b.querySelector('b').textContent=title(t);
-      const tripType=t.arrived?'已抵達':t.risk?'尖峰加單':t.pilot?'便當快送':'';
+      const tripType=t.arrived?'已抵達':gameName(t);
       b.querySelector('small').textContent=t.name+' · '+(1+t.riders.length)+' 人'+(tripType?' · '+tripType:'');
       row.append(b);
       if(!mine&&joinable(t))row.append(button('上車',()=>board(t.id),'join'));
@@ -558,6 +601,14 @@ async function start(){
     });
     text('company','司機 '+(driving?'你':crowd.find(p=>p.id===engineer)?.name)+(teammates.length?'　同車 '+teammates.join('、'):'　等待其他玩家上車'));
     text('service',label(t)+' · '+(t.arrived?'已抵達':!t.speed&&!t.level?'停車中':'行駛中'));
+    $('shareTrip').hidden=!!t.closed||t.arrived||!!preview;
+    $('pace').hidden=!!t.mode;
+    if(t.mode){
+      $('controls').hidden=true;
+      text('role',gameName(t)+' · '+crowd.length+' 人');
+      text('leave','下車');
+      text('company',crowd.map(p=>p.name+(p.id===me.id?'（你）':p.away?'（斷線）':'')).join('、'));
+    }
   }
   const everyone=t=>[{id:t.driver,name:t.name,away:t.away},...t.riders];
   function connections(before,after){
@@ -595,7 +646,7 @@ async function start(){
       showView(motion.self.mode);
       if(mine){
         follow();
-        notice(mine.shift?(mine.shift.more?'送到標記的座位，沿途還有新訂單！':'拿餐車上的便當，送到標記的座位！'):'已上車，拖搖桿或用 WASD 走動');
+        if(!mine.mode)notice(mine.shift?(mine.shift.more?'送到標記的座位，沿途還有新訂單！':'拿餐車上的便當，送到標記的座位！'):'已上車，拖搖桿或用 WASD 走動');
       }else{
         map.fitAll();
         crew();
@@ -612,13 +663,13 @@ async function start(){
     }
     if(mine){
       instruments();
-      if(mine.arrived&&!old?.arrived)notice('抵達 '+st(mine.sys,mine.to)+'，謝謝搭乘！');
+      if(!mine.mode&&mine.arrived&&!old?.arrived)notice('抵達 '+st(mine.sys,mine.to)+'，謝謝搭乘！');
       else if(old?.id===mine.id&&old.driver!==mine.driver)
-        notice(owner()?'車主沒有回來，列車交給你了！':mine.name+' 接手成為車主');
+        notice(owner()?'你已接手這班列車！':mine.name+' 接手成為車主');
       else if(old?.id===mine.id&&connections(old,mine))notice(connections(old,mine));
       else if(old&&old.riders.length<mine.riders.length)notice(seat==='cab'?'有乘客上車了，按 V 去車廂見面！':'有乘客上車了！');
     }
-    fleet();dock();
+    fleet();dock();lobbyState();
   }
   let seatKey='';
   try{seatKey=sessionStorage.getItem('rail-play-seat')||'';}catch{}
@@ -635,7 +686,7 @@ async function start(){
       motion.resync();
       me=msg;ready=true;seatKey=msg.key||'';
       try{sessionStorage.setItem('rail-play-seat',seatKey);}catch{}
-      text('who',me.name);$('offline').hidden=true;$('drive').disabled=false;
+      text('who',me.name);$('offline').hidden=true;$('drive').disabled=$('ride').disabled=false;
       $('connection').classList.add('ready');$('connection').disabled=true;
     }else if(msg.type==='state')updateWorld(msg);
     else if(msg.type==='kicked')farewell='車主請你下車了，換一班車吧';
@@ -664,7 +715,7 @@ async function start(){
       if(msg.relay?.count===5&&msg.action==='kick')notice('🏆 接力成功！再挑戰十次');
       refreshTools();score();syncSeat();
     }
-    else if(msg.type==='error'){wantLeave=false;notice(msg.message);}
+    else if(msg.type==='error'){wantLeave=false;if(entry.visible)entry.status(msg.message);else notice(msg.message);}
     else if(msg.type==='react'&&mine&&msg.id===mine.id){
       motion.emote(msg.actor,msg.icon,performance.now());eye?.wake();
       notice(msg.name+'  '+reactions[msg.icon]);
@@ -685,6 +736,7 @@ async function start(){
   if(local){
     // The isolated local server serves only the game, not the whole site.
     document.querySelector('.brand').removeAttribute('href');
+    $('homeRail').hidden=true;
     document.querySelector('.real').hidden=true;
   }
   const endpoint=local
@@ -707,6 +759,7 @@ async function start(){
     if(!holding)lobby();
     $('drive').disabled=true;dock();
     text('who','');text('online','重新連線');$('connection').disabled=false;
+    $('ride').disabled=true;lobbyState();
     $('connection').classList.remove('ready');$('offline').hidden=false;
     text('offline','多人連線中斷，正在重試。你仍可查看路網與規劃路線。');
     retry=setTimeout(connect,(holding?1000:Math.min(30000,1500*2**attempt++))+Math.random()*600);
@@ -760,6 +813,7 @@ async function start(){
 }
 start().catch(error=>{
   console.error(error);
+  $('entryError').hidden=false;text('entryError','無法載入遊戲，請確認連線再重新整理。');
   text('online','載入失敗');$('offline').hidden=false;
   text('offline','無法載入多人地圖，請重新整理後再試。');
 });

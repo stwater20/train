@@ -1,7 +1,7 @@
 // One shared map. No train or passenger outlives the human driving that train.
 import net from '../../live/net.json';
 import { createNetwork } from '../../live/play/network.mjs';
-import { World, allowMessage } from '../../live/play/world.mjs';
+import { World, allowMessage, accepting } from '../../live/play/world.mjs';
 
 // The WebSocket attachment holds only a player's identity and pose. While
 // moving, the simulation timer keeps the object awake. Parked cabins are
@@ -75,7 +75,7 @@ export class RailWorld {
     if (url.pathname === '/status') {
       let available=0;
       for (const {driver, members} of this.world.cars.values()) {
-        if (driver?.train && !driver.train.arrived && [...members].some(p => !p.awayAt)) available++;
+        if (accepting(driver?.train,members.size) && [...members].some(p => !p.awayAt)) available++;
       }
       return Response.json({online:this.clients.size, available, full:this.clients.size>=128},{
         headers:{'Access-Control-Allow-Origin':'https://train.sectools.tw',

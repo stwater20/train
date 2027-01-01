@@ -83,7 +83,7 @@ export function createMotion(send){
     // Reapply only input that was still in flight when the server replied.
     Object.assign(me,p);
     equipment(me,p,now,serverTime);
-    if(now<me.downUntil){
+    if(me.frozen||now<me.downUntil){
       // The server has knocked us out of our stride. Inputs already on the
       // wire from before the hit must not drag us upright or past the cart.
       accumulated=0;unconfirmed=[];dirty=turning=false;
@@ -126,7 +126,7 @@ export function createMotion(send){
     unconfirmed=[];accumulated=stalledAt=0;dirty=turning=false;
   }
   function flush(now=performance.now()){
-    if(!dirty||me.mode!=='walk'||stalled(now))return;
+    if(!dirty||me.frozen||me.mode!=='walk'||stalled(now))return;
     sentAt=now;
     const input={...last,yaw,dt:Math.min(.2,Math.max(.001,accumulated)),seq:++sequence,type:'move'};
     accumulated=0;dirty=false;
@@ -135,11 +135,11 @@ export function createMotion(send){
     send(input);
   }
   function rotate(amount){
-    if(me.mode!=='walk')return;
+    if(me.frozen||me.mode!=='walk')return;
     me.yaw=yaw=wrap(yaw+amount);turning=true;
   }
   function advance(input,dt,now){
-    if(me.mode!=='walk')return;
+    if(me.frozen||me.mode!=='walk')return;
     if(now<me.downUntil){turning=false;return;}
     if(input.turn)rotate(input.turn*dt*2.32);
     if(stalled(now))return;

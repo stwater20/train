@@ -2,12 +2,46 @@
 // 500 ms while moving. All positions are metres and speeds are km/h.
 import {changeCabin, emptyCabin, cabinState} from './interactions.mjs';
 import {resolveSeat, stepWalk, spawnAt, canSit, standAt} from './walk.mjs';
-import {createShift, advanceShift, actShift, leaveShift, letGo, shiftView} from './shift.mjs';
+import {createShift, advanceShift, actShift, leaveShift, letGo, shiftView, isPartyMode} from './shift.mjs';
 const targets = { tra: [0, 45, 90, 130], thsr: [0, 100, 220, 300], trtc: [0, 30, 55, 80] };
 const names = ['石虎', '山羌', '藍鵲', '黑熊', '水鹿', '白鷺', '飛鼠', '海豚'];
 
 const seatHeld = 30000;    // A lost connection keeps its place aboard for this long.
 const boardingBrake = 15000;
+const capacity = 4;
+
+// The status endpoint and lobby use exactly the same gate as boarding.
+export function accepting(train, count, now=Date.now()){
+  if (!train || train.arrived) return false;
+  const s=train.shift;
+  if (!s?.mode) return true;
+  return count<capacity && (s.waiting || now < s.start || s.mode==='rush' || s.mode==='versus');
+}
+
+function roundState(train) {
+  const view=shiftView(train);
+  if (view.mode) view.votes=[...(train.votes || [])];
+  return view;
+}
+
+// A distant hider must not appear on the seeker's formation display or in
+// motion events. The same policy applies to reconnects and live updates.
+function visibleTo(viewer, player, shift, now){
+  if(viewer===player || shift?.mode!=='hide' || shift.finished || shift.waiting) return true;
+  if(player.pose.out) return false;
+  if(!viewer.pose.seeker) return true;
+  return now>=shift.tagAt && Math.abs(player.pose.z-viewer.pose.z)<=(player.pose.braced?2:6);
+}
+
+function sendToCrew(world, members, shift, now, packet){
+  if(shift?.mode!=='hide'){
+    const msg=packet(Array.from(members,person));
+    for (const p of members) world.receivers.get(p.id)(msg);
+  } else {
+    const crew=[...members];
+    for(const p of crew) world.receivers.get(p.id)(packet(crew.filter(q=>visibleTo(p,q,shift,now)).map(person)));
+  }
+}
 
 // A phone can deliver everything it queued during a dead spot in one burst.
 // Allow that burst and 20 messages a second after it.
@@ -199,6 +233,10 @@ export class World {
 
   get moving() {
     for (const {train} of this.players.values()) {
+      if(train?.shift?.mode){
+        if(!train.shift.finished&&!train.shift.waiting)return true;
+        continue;
+      }
       if (train && (train.speed || train.level || train.shift?.active || train.shift?.canResume)) return true;
     }
     return false;
@@ -216,14 +254,36 @@ export class World {
 
   advanceCar(car,now){
     const train=car.driver.train;
+    const s=train.shift;
+    if(s?.mode){
+      // The party clock is wall time. A short metro hop and a cross-island
+      // route both get a complete round, independent of power and pace.
+      if(!s.finished){
+        const ratio=s.waiting?0:Math.min(1,Math.max(0,(now-s.start)/Math.max(1,s.endsAt-s.start)));
+        train.pos=train.length*ratio;
+        train.last=now;
+        train.speed=ratio>0 ? targets[train.sys][2]*Math.min(1,ratio*14,(1-ratio)*14):0;
+        advanceShift(train,car.members,now,bend(car.path,train.pos));
+        if(s.finished)train.pos=train.length;
+      }
+      const {roster}=s;
+      for(const player of car.members){
+        const role=roster.find(r=>r.id===player.id);
+        player.pose.seeker=!!role?.seeker;
+        player.pose.out=!!role?.out;
+        player.pose.frozen=!!(s.waiting || s.finished || now<s.start || role?.out || role?.seeker&&now<s.tagAt);
+        if(player.pose.frozen)player.walkUntil=now;
+      }
+      return;
+    }
     advance(train,now);
     if(train.shift)advanceShift(train,car.members,now,bend(car.path,train.pos));
   }
 
   sendShift(car,now){
     const t=car.driver.train;
-    const event={type:'shift',id:t.id,time:now,shift:shiftView(t),people:Array.from(car.members,person)};
-    for(const rider of car.members)this.receivers.get(rider.id)(event);
+    const shift=roundState(t);
+    sendToCrew(this,car.members,shift,now,people=>({type:'shift',id:t.id,time:now,shift,people}));
   }
 
   // The moving props need more frequent updates than the Taiwan map.
@@ -243,10 +303,29 @@ export class World {
     for (const p of this.players.values())
       if (p.awayAt && (now - p.awayAt >= seatHeld || !p.train && !p.ride)) this.remove(p);
     const trains=[], personal=new Map();
-    for (const car of this.cars.values()) {
+    for (const car of [...this.cars.values()]) {
       const {driver:p,members}=car;
       if (!p?.train) continue;
       this.advanceCar(car,now);
+      if(p.train.shift?.mode&&p.train.arrived&&p.train.votes?.length){
+        const present=[...members].filter(m=>!m.awayAt);
+        if(present.length && present.every(m=>p.train.votes.includes(m.id))){
+          const mode=p.train.shift.mode;
+          p.train.votes=[];
+          p.train.gather=present.length<2 && (mode==='hide'||mode==='versus');
+          this.cars.delete(p.train.id);
+          Object.assign(p.train,{pos:0,speed:0,level:2,arrived:false,last:now,id:crypto.randomUUID()});
+          this.cars.set(p.train.id,car);
+          let index=0;
+          for (const member of members){
+            member.pose={...startPose(p.train.sys,index++),mode:'walk'};
+            if(member!==p)member.ride=p.train.id;
+            delete member.shiftStats;
+          }
+          createShift(p.train,now,false,false,mode);
+          this.advanceCar(car,now);
+        }
+      }
       const {id, sys, from, to, pos, speed, level, arrived} = p.train;
       const riders=[];
       for(const rider of members)if(rider!==p)
@@ -257,7 +336,9 @@ export class World {
       if(p.train.shift){
         train.pilot=pilot(car).id;
         train.risk=p.train.shift.risk;
-        personal.set(id,{index:trains.length,members,shift:shiftView(p.train)});
+        if(p.train.shift.mode)Object.assign(train,{mode:p.train.shift.mode,gather:!!p.train.gather,
+          closed:!accepting(p.train,members.size,now),waiting:!!p.train.shift.waiting,endsAt:p.train.shift.endsAt});
+        personal.set(id,{index:trains.length,members,shift:roundState(p.train)});
       }
       else if(!riders.length&&p.pose.mode==='cab'&&!p.pose.seq)train.people=[person(p)];
       else personal.set(id,{index:trains.length,members});
@@ -270,16 +351,19 @@ export class World {
       if(!personal.has(p.train?.id||p.ride))this.receivers.get(p.id)(msg);
     }
     for(const {index,members,shift} of personal.values()){
-      const local={...msg,trains:trains.slice()};
-      local.trains[index]={...trains[index],people:Array.from(members,person)};
-      if(shift)local.trains[index].shift=shift;
-      for(const p of members)this.receivers.get(p.id)(local);
+      sendToCrew(this,members,shift,now,people=>{
+        const local={...msg,trains:trains.slice()};
+        local.trains[index]={...trains[index],people};
+        if(shift)local.trains[index].shift=shift;
+        return local;
+      });
     }
   }
 
   disembark(p) {
     const id=p.train?.id||p.ride;
     const car=this.cars.get(id);
+    if (p.train?.shift?.mode && car.members.size>1) this.handOver(car);
     if (p.train) {
       for (const rider of car.members) {
         rider.ride=rider.pose=null;
@@ -291,6 +375,7 @@ export class World {
       car.members.delete(p);
     }
     p.ride=p.train=p.pose=null;
+    delete p.shiftStats;
   }
 
   // The connection is gone but the player may return with the same key.
@@ -342,6 +427,7 @@ export class World {
     const now = Date.now();
     const trainId=p.train?.id||p.ride,car=this.cars.get(trainId);
     const train=car?.driver?.train;
+    const party=train?.shift?.mode;
     const driving=train&&pilot(car)===p;
     const signal=msg=>{for(const other of car.members)this.receivers.get(other.id)(msg);};
     let boarding = [];
@@ -355,9 +441,14 @@ export class World {
           return error('請選擇同一路網內的不同車站。');
         const path = this.graph.route(sys, from, to);
         if (!path || !Number.isFinite(path.length) || path.length <= 0) return error('這兩站之間沒有可行駛的路線。');
+        if(m.mode!==undefined&&!isPartyMode(m.mode))return error('找不到這個遊戲模式。');
         p.train = {id: crypto.randomUUID(), sys, from, to, length: path.length, pos: 0,
           speed: 0, level: 2, pace: 1, arrived: false, last: now};
-        if(m.mission==='bento'){
+        if(m.mode){
+          p.train.gather=m.gather===true;
+          createShift(p.train,now,false,false,m.mode);
+          p.pose={...startPose(sys,0),mode:'walk'};
+        }else if(m.mission==='bento'){
           p.train.pace=3;
           createShift(p.train,now,m.risk===true);
           p.pose={...startPose(sys,0),mode:'walk'};
@@ -370,6 +461,7 @@ export class World {
         const driver = this.cars.get(m.id)?.driver;
         if (!driver) return error('這班列車已離開。');
         if (driver.train.arrived) return error('這班列車已到終點。');
+        if(!accepting(driver.train,this.cars.get(m.id).members.size,now))return error('這局已開打或客滿，換一班車吧。');
         if (driver.train.out?.includes(p.id.slice(0,8))) return error('車主請你下車了，換一班車吧。');
         p.ride = m.id;
         p.brakeUntil = Math.max(p.brakeUntil || 0, now + boardingBrake);
@@ -377,6 +469,12 @@ export class World {
         boarding=[p];
         break;
       }
+      case 'begin':
+        if(!party||!p.train||!train.gather)return error('由房主開始遊戲。');
+        if((party==='hide'||party==='versus')&&[...car.members].filter(m=>!m.awayAt).length<2)
+          return error('至少需要兩位線上玩家。');
+        train.gather=false;
+        break;
       case 'kick': {
         if (!p.train) return error('只有車主可以請人下車。');
         const rider = this.players.get(m.id);
@@ -388,6 +486,12 @@ export class World {
         break;
       }
       case 'return': {
+        if(party){
+          if(!train.shift.finished)return error('這一局還沒結束。');
+          train.votes??=[];
+          if(!train.votes.includes(id))train.votes.push(id);
+          break;
+        }
         if (!p.train) return error('由車主決定要不要開回程。');
         if (!train.arrived || !train.shift) return error('抵達終點後才能開回程。');
         const {sys, from, to, shift} = train;
@@ -409,6 +513,8 @@ export class World {
       case 'move':
       case 'place': {
         if(!car?.driver)return error('請先上車。');
+        if(party&&m.type==='place')return error('派對對局中請留在走道。');
+        if(party&&p.pose.frozen)return;
         if(p.pose.fallUntil>now){
           if(m.type==='place')return error('先站穩再換位置。');
           return;
@@ -419,7 +525,10 @@ export class World {
         if(reason===false)return;
         if(reason)return error(reason);
         if(train.shift&&m.type==='place'&&(oldMode==='cab'||p.pose.mode==='cab'))break;
-        return signal({type:'person',id:trainId,time:now,person:person(p)});
+        const update={type:'person',id:trainId,time:now,person:person(p)};
+        for(const rider of car.members)
+          if(visibleTo(rider,p,train.shift,now))this.receivers.get(rider.id)(update);
+        return;
       }
       case 'shift': {
         if(!train?.shift)return error('請先加入便當任務。');
@@ -428,11 +537,12 @@ export class World {
         this.advanceCar(car,now);
         const reason=actShift(train,car.members,p,m,now);
         if(reason)return error(reason);
-        if(m.action==='brake'||m.action==='resume')break;
+        if(m.action==='brake'||m.action==='resume'||m.action==='tag')break;
         return this.sendShift(car,now);
       }
       case 'gesture': {
         if(!car?.driver)return error('請先上車。');
+        if(party&&p.pose.frozen)return;
         if(!['jump','dance'].includes(m.gesture))return error('不支援這個動作。');
         if(p.pose.mode!=='walk'||p.pose.fallUntil>now||p.pose.braced)return error('請先站到走道。');
         if(now-p.lastGesture<400)return error('請稍候再做動作。');
@@ -442,6 +552,7 @@ export class World {
       case 'interact': {
         const train=car?.driver?.train;
         if(!train)return error('請先上車。');
+        if(party)return error('自由搭車時可使用車廂道具。');
         if(now-p.lastInteraction<160)return error('慢一點，再試一次。');
         const cabin=train.cabin??=emptyCabin();
         const reason=changeCabin(cabin,m,now,train.sys,p.pose.mode==='cab'?null:p.pose,p.id);
@@ -454,12 +565,14 @@ export class World {
         return signal(event);
       }
       case 'pace':
+        if(party)return error('派對列車自動巡航。');
         if (!driving || train.arrived) return error('只有行駛中的司機員可以調整倍速。');
         if (![1,3,12].includes(m.pace)) return error('不支援這個倍速。');
         this.advanceCar(car,now);
         train.pace=m.pace;
         break;
       case 'power':
+        if(party)return error('派對列車自動巡航。');
         if (!driving) return error('只有司機員可以操作列車。');
         if (!Number.isInteger(m.level) || m.level < 0 || m.level > 3) return error('請選擇有效的速度。');
         this.advanceCar(car,now);

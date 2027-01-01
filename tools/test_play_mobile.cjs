@@ -23,6 +23,7 @@ async function test(engine){
     });
     p.setDefaultTimeout(20000);
     await p.goto(origin+'/live/play/');
+    await p.tap('#practice');
     await p.waitForFunction(()=>document.querySelector('#eye').width>300&&!document.querySelector('#drive').disabled);
     return p;
   }
@@ -121,6 +122,7 @@ async function test(engine){
     await a.locator('#formation b:nth-child(2).occupied').waitFor();
     await check(b,'guest');
     await go(b,()=>!document.querySelector('#shove').hidden);
+    await a.tap('#moreActions');
     await a.locator('#shove').waitFor();
     await a.setViewportSize({width:360,height:640});
     await check(a,'close');
@@ -128,7 +130,7 @@ async function test(engine){
     const response=await a.request.get(origin+'/status');
     assert.deepEqual(await response.json(),{online:2,available:1,full:false});
     await a.tap('#mainAction');await until(a,'#mainAction','送到');
-    await a.tap('#turn');
+    await a.tap('#moreActions');await a.tap('#turn');
     await go(a,()=>document.querySelector('#coachNo').textContent==='3 車');
     await b.locator('#formation b:nth-child(3).occupied').waitFor();
     await check(a,'rear');
@@ -138,7 +140,7 @@ async function test(engine){
     await check(a,'delivered');
     await until(a,'#mainAction','轉向');
     await a.tap('#mainAction');await until(a,'#objective','前方');
-    await b.tap('#turn');
+    await b.tap('#moreActions');await b.tap('#turn');
     await go(b,()=>document.querySelector('#coachNo').textContent==='1 車');
     await a.locator('#formation b:nth-child(1).occupied').waitFor();
     await check(b,'front');

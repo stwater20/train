@@ -1,14 +1,14 @@
 import * as T from 'three';
 import { createCockpit } from './cockpit.mjs?v=2026123101';
-import { createCarriage } from './carriage.mjs?v=2026123101';
+import { createCarriage } from './carriage.mjs?v=2027010105';
 import { createCorridor, disposeTree } from './corridor.mjs';
 import { createPassingTrain } from './passing.mjs';
 import { positionAt } from './line.mjs';
 import { createToys } from './toys.mjs';
 import { lifetime } from './interactions.mjs';
-import { peopleInCoach } from './travellers.mjs?v=2026123102';
-import { createShiftProps } from './shift-props.mjs?v=2026123101';
-import { coachPitch } from './walk.mjs';
+import { peopleInCoach } from './travellers.mjs?v=2027010105';
+import { createShiftProps, createCustomers } from './shift-props.mjs?v=2027010105';
+import { coachPitch, carNumber } from './walk.mjs';
 
 const clamp=(lo,hi,v)=>Math.max(lo,Math.min(hi,v));
 
@@ -53,6 +53,9 @@ export function buildView(scene,net,trip,asset,refresh){
   const cab=createCockpit(trip.sys);
   const interior=new T.Group();
   const travellers=peopleInCoach(interior,trip.sys);
+  const customers=createCustomers(interior,trip.sys);
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let warnedAt=0,impact=0;
   interior.add(cab.group,camera);
   scene.add(interior);
   const toys=createToys();
@@ -83,25 +86,48 @@ export function buildView(scene,net,trip,asset,refresh){
     if(mode!==view||aspect!==w/h){
       aspect=w/h;view=mode;
       camera.aspect=aspect;
-      camera.fov=mode==='walk'?clamp(54,76,pose.fov-24*(aspect-1.6)):pose.fov;
+      const widest=t.sys==='trtc'&&aspect<.62?82:76;
+      camera.fov=mode==='walk'?clamp(54,widest,pose.fov-24*(aspect-1.6)):pose.fov;
       camera.updateProjectionMatrix();
       if(driving)cab.resize?.(aspect);
     }
     toys.group.visible=!driving;
-    animating=driving?cab.update(t,dt):coach.update(t.props||{light:true},dt,pose.z);
+    const clock=now+(t.clockOffset||0),s=t.shift;
+    const warning=s?.mode==='survival'&&!s.finished&&!s.waiting&&s.nextImpact&&
+      clock>=s.nextImpact-(s.forceMove?8000:3000)&&clock<s.nextImpact;
+    const danger=warning?s.impactCar:0;
+    const sunset=s?.endsAt&&!s.waiting?clamp(0,1,(clock-s.start)/(s.endsAt-s.start)):0;
+    sun.color.setRGB(1,.871-.32*sunset,.672-.4*sunset);
+    sun.position.y=280-210*sunset;
+    animating=driving?cab.update(t,dt):coach.update(t.props||{light:true},dt,pose.z,{
+      clock,sunset,danger,force:s?.forceMove,braced:t.self?.braced,eye:pose.z,
+      disco:t.props?.disco,tunnel:scene.fog.density>.008
+    });
+    if(!reduced&&s?.mode==='survival'&&!s.waiting&&!driving){
+      if(warning){
+        warnedAt=s.nextImpact;impact=danger;
+        animating=true;
+      }
+      const age=clock-warnedAt;
+      if(warnedAt&&age>=0&&age<510&&impact===carNumber(pose.z)){
+        pose.roll=(pose.roll||0)+.059*Math.sin(age*.034)*Math.exp(-age*.006);
+        animating=true;
+      }
+    }else warnedAt=0;
     if(travellers.update(t,!driving,dt,now))animating=true;
     if(!driving&&(now<t.self?.walkUntil||now<t.self?.until))animating=true;
     if(!driving){
-      const clock=now+(t.clockOffset||0);
       const items=(t.items||[]).filter(item=>clock-item.born<lifetime);
       animating=toys.update(items,clock,t.sys)||animating||items.length>0;
     }else if(toys.group.children.length)toys.update([],now,t.sys);
     camera.position.set(pose.x,pose.y,pose.z);
     camera.rotation.set(pose.pitch+tilt,pose.yaw+look,pose.roll||0,'YXZ');
+    if(!driving)coach.clip(camera);
+    if(customers(t,camera,now,!driving))animating=true;
     if(t.shift&&!driving){
       if(!props){props=createShiftProps();interior.add(props.group);}
       props.group.visible=true;
-      animating=props.update(t.shift,now+(t.clockOffset||0),t.sys,t.self,t.others,camera)||animating;
+      animating=props.update(t.shift,clock,t.sys,t.self,t.others,camera)||animating;
     }else if(props)props.group.visible=false;
     return camera;
   }
