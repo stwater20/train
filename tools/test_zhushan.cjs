@@ -176,30 +176,18 @@ if(out)fs.mkdirSync(out,{recursive:true});
     console.log('Gesture fallback and magic preview with synchronised music passed.');
     await goto('/?vs=450A');
     assert.equal(await get('#zhushanInvite').count(),0);
-    // Check the real first visit in each edition, including two phone layouts.
+    // A first visit must leave the route picker directly accessible.
     for(const [prefix,width,height] of [['',1280,720],['en/',320,568],['ja/',844,390],['',390,844]]){
-      await page.evaluate(()=>localStorage.removeItem('cabZhushanInvite'));
       await page.setViewportSize({width,height});
       await goto('/'+prefix);
-      await get('#zhushanInvite[open]').waitFor();
-      await get('#zhushanInvite img').evaluate(img=>img.decode());
-      assert.ok(await get('#zhushanInvite').evaluate(el=>el.scrollWidth<=el.clientWidth&&el.scrollHeight<=el.clientHeight+1));
-      assert.equal(await get('#zhushanInvite .zs-board').getAttribute('href'),'/'+prefix+'alishan/?weather=dawn');
-      await snap('invite-'+width);
-      if(width===390){
-        await get('#zhushanInvite .zs-board').click();
-        await page.waitForURL(base+'/alishan/?weather=dawn');
-        await forecast(80);
-      }else if(width===320)await page.keyboard.press('Escape');
-      else await get('#zhushanInvite button').click();
-      await get('#zhushanInvite').waitFor({state:'detached'});
-      await page.goto(base+'/',{waitUntil:'load'});
       await get('.lobby').waitFor();
-      assert.equal(await get('#zhushanInvite').count(),0);
-      if(width===844)await snap('landscape-lobby');
+      assert.equal(await get('dialog[open],#zhushanInvite').count(),0);
+      assert.ok(await page.evaluate(()=>[localStorage,sessionStorage].every(store=>store.getItem('cabZhushanInvite')===null)));
+      await snap('lobby-'+width);
       await get('.pick-line').click();await get('#lobbyDialog[open]').waitFor();
     }
-    console.log('Direct preview, saved chance, one-time home invitation, deep links and boarding passed.');
+    assert.equal(await count(),1);
+    console.log('Direct previews, saved chance, deep links and unobstructed home pages passed.');
     await page.setViewportSize({width:1280,height:720});
     await page.evaluate(()=>localStorage.removeItem('cabZhushanMisses'));
     await visit('/alishan/?weather=dawn',real);await forecast(60);

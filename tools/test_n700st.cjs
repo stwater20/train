@@ -19,7 +19,6 @@ async function test(){
     });
     await page.addInitScript(()=>{
       localStorage.setItem('cabTut_thsr','1');
-      localStorage.setItem('cabZhushanInvite','1');
     });
     const el=s=>page.locator(s);
     const click=s=>el(s).click();
@@ -106,7 +105,6 @@ async function test(){
     await click('#backToCab');
     await page.evaluate(()=>{S.paused=false;togglePause();});
     await returnToLine();
-    if(await el('#zhushanInvite[open]').count())await page.keyboard.press('Escape');
     await page.evaluate(()=>{sfxOn=false;voiceOn=false;});
     await click('#ovFilm');
     await page.waitForFunction(()=>S.film&&R3.scene.children.some(g=>g.name==='N700ST-1'&&g.visible));

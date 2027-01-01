@@ -22,7 +22,6 @@ const dir=process.argv[3];
         assert.deepEqual(issues,[],lang+width);
       };
       await go('');
-      await p.locator('#zhushanInvite button').click();
       if(width>1200)assert.ok(await p.locator('.line-title h2').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>70));
       await p.evaluate(()=>localStorage.setItem('cabFavoriteRoutes','["__proto__",{},1]'));
       await p.click('.pick-line');

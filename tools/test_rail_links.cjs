@@ -20,7 +20,6 @@ const {base,screenshots,offline,setupOffline}=require('./live_test_fixtures.cjs'
  else await p.route('https://rail-api.sectools.tw/**',r=>new URL(r.request().url()).pathname==='/status'?r.continue():r.fulfill({json:[]}));
  try{
    await goto('/');
-   await el('#zhushanInvite button').tap();
    const nav=el('.lobby .rail-pages');
    await nav.waitFor();await nav.scrollIntoViewIfNeeded();await snap('lobby-rail');
    assert.equal(await nav.locator('a').count(),8);

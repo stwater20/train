@@ -25,7 +25,6 @@ async function run(){
     });
     await page.addInitScript(()=>{
       localStorage.setItem('cabRoute',JSON.stringify('pingxi'));
-      localStorage.setItem('cabZhushanInvite','1');
     });
     async function visit(path,line){
       maps.length=0;

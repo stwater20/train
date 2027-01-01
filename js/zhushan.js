@@ -93,57 +93,10 @@ window.zhushan=(()=>{
       message.hidden=false;
     }finally{loading.hidden=true;ov.inert=false;}
   }
-  // Show the invitation once across all three home pages. With storage
-  // blocked, prefer a quiet lobby to showing the same ad on every visit.
-  function invite(){
-    const seen='cabZhushanInvite';
-    let storage;
-    for(const area of ['localStorage','sessionStorage']){
-      try{
-        const store=window[area];
-        if(store.getItem(seen))return;
-        store.setItem(seen,'1');
-        storage=store;
-        break;
-      }catch{}
-    }
-    if(!storage)return;
-    const dialog=document.createElement('dialog');
-    dialog.id='zhushanInvite';
-    dialog.setAttribute('aria-labelledby','zsInviteTitle');
-    dialog.setAttribute('aria-describedby','zsInviteDesc');
-    dialog.innerHTML=`<div class="zs-invite">
-      <img src="${new URL('art/lobby/zhushan.webp',siteRoot).href}" width="1120" height="560" alt="">
-      <button type="button" autofocus aria-label="${L('關閉','Close','閉じる')}">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-      <div class="zs-copy">
-        <div class="zs-kicker">${liIcon('dusk')}${L('超級隱藏彩蛋','Super Secret Easter Egg','超隠しイベント')}</div>
-        <h2 id="zsInviteTitle">${L('到祝山，下車看日出','Step off at Zhushan for sunrise','祝山で降りて、ご来光を見よう')}</h2>
-        <p id="zsInviteDesc">${L(
-          '搭上 04:50 的日出列車，到站後選擇電影模式，在觀日平台等第一道光。要是雲太厚，下一班看見日出的機率就會提高。',
-          'Take the 04:50 Sunrise Train and choose Cinema on arrival to watch dawn from the lookout. If clouds hide the sun, your odds go up on the next trip.',
-          '04:50 発のご来光列車に乗って、到着後はシネマで展望台へ。雲で日の出が見えなかったら、次の列車で見られる確率が上がります。')}</p>
-        <div class="zs-actions">
-          <a class="zs-board" href="${lobbyURL(LANG,'alishan')}?weather=dawn">${liIcon('go')}${L('搭日出列車','Take the Sunrise Train','ご来光列車に乗る')}${liIcon('right')}</a>
-          ${LANG==='zh'?'<a class="zs-story" href="https://sectools.tw/archives/3431">看玩法</a>':''}
-        </div>
-      </div>
-    </div>`;
-    dialog.onclick=e=>{
-      if(e.target===dialog||e.target.closest('button,a'))dialog.close();
-    };
-    dialog.onclose=()=>dialog.remove();
-    ovCard.append(dialog);
-    dialog.showModal();
-  }
   document.addEventListener('DOMContentLoaded',()=>{
-    if(!window.cabBooted||OG_MODE||S.phase!=='title'||loadingCab||document.querySelector('dialog[open]'))return;
-    const params=new URLSearchParams(location.search);
-    const cinema=params.get('cinema');
-    if(window.FORCE_ROUTE==='alishan'&&service()&&['sunrise','magic'].includes(cinema))return preview(cinema==='magic');
-    if(window.FORCE_ROUTE||location.hash||[...params.keys()].some(k=>!k.startsWith('utm_')))return;
-    invite();
+    if(window.FORCE_ROUTE!=='alishan'||!window.cabBooted||OG_MODE||S.phase!=='title'||loadingCab)return;
+    const cinema=new URLSearchParams(location.search).get('cinema');
+    if(['sunrise','magic'].includes(cinema)&&service()&&!document.querySelector('dialog[open]'))preview(cinema==='magic');
   },{once:true});
   window.addEventListener('storage',e=>{
     if(e.key!==key&&e.key!==null)return;

@@ -95,7 +95,6 @@ const yilan=['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','
         if(id==='mianyue'||id==='chishang')await snap(id+width);
       }
       await p.goto(root,{waitUntil:'domcontentloaded'});
-      if(await p.locator('#zhushanInvite[open]').count())await p.keyboard.press('Escape');
       await p.locator('.pick-line').click();
       assert.equal(await p.locator('.journey-links,.scenery-notice').count(),0);
       assert.equal(await p.locator('.trip-directory').evaluate(a=>a.href),root+'taiwan/');

@@ -14,7 +14,6 @@ const base=process.argv[2]||'http://127.0.0.1:8128', dir=process.argv[3];
       if(r.url().startsWith(base+'/')&&r.failure()?.errorText!=='net::ERR_ABORTED')console.error(r.url(),r.failure());
     });
     await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
-    await p.addInitScript(()=>localStorage.setItem('cabZhushanInvite','1'));
     const el=s=>p.locator(s), tap=s=>el(s).tap();
     const snap=name=>dir&&p.screenshot({path:join(dir,'thsr-'+name+'.png')});
     const fit=async()=>assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll(
