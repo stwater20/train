@@ -4,6 +4,7 @@
 const assert = require('node:assert/strict');
 const {join} = require('node:path');
 const {chromium} = require('playwright');
+const {followMore} = require('./live_test_controls.cjs');
 const date = Date.parse(require('../live/timetable.json').date + 'T10:00:00+08:00');
 const sizes = [[320,568], [375,667], [390,844], [520,320], [568,320], [667,375], [761,320], [812,320], [844,390]];
 
@@ -115,9 +116,15 @@ const sizes = [[320,568], [375,667], [390,844], [520,320], [568,320], [667,375],
           await check(['#follow','#fClose','#fBriefStation','#fBriefTime','#fCam','#fDetails'],'preview');
           await page.tap('#fDetails');
         }
-        const controls = ['#follow','#fClose','#fTitle','#fNext','#photoButton','#fPlay','#adOpen','#adPlay','#fCam','#fMovie','#fShare'];
+        const controls = ['#follow','#fClose','#fTitle','#fNext','#photoButton','#fCam','#followMore > summary'];
         if (width>760) controls.push('.timebar');
         await check(controls,'follow');
+        assert.ok(await page.isHidden('#fMovie'));
+        await followMore(page);
+        for (const selector of ['#fPlay','#adOpen','#adPlay','#fMovie','#fShare'])
+          await page.locator('#followMore '+selector).tap({trial:true});
+        assert.ok(await page.locator('#follow').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+        await page.tap('#followMore > summary');
         if(width<=760&&height>500)await page.tap('#fDetails');
       }
       await page.tap('#fClose');

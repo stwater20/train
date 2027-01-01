@@ -66,12 +66,10 @@ html[data-theme=light] .live{--estimated:#125d97;--playback:#6741a5;--source-bg:
   .live .bar #find{padding-inline:7px 3px;gap:3px}
   .live .bar #find:focus-within::before{display:none}
 }
-/* With Nearby in the bottom row, the zoom controls can sit just above the
-   expanded timeline and leave the Layers button clear on short phones. */
+/* Allow room for the location control when the time slider is open. */
 @media(max-width:480px) and (min-height:501px) and (max-height:680px){
-  .live main:has(.side.folded):has(.timebar.open) .zoom{bottom:calc(var(--peek) + 111px)}
   .live main:has(.side.folded):has(.timebar.open) .zoom button{
-    height:clamp(27px,calc((100svh - var(--peek) - var(--ad,0px) - 244px)/5),42px)}
+    height:clamp(27px,calc((100svh - var(--peek) - var(--ad,0px) - 303px)/5),42px)}
 }
 
 .live #liveSources{width:min(380px,calc(100vw - 24px));max-width:none;

@@ -1,18 +1,23 @@
 // Check the expanded player beside the stats, including the YouTube iframe.
 const {chromium}=require('playwright');
+const {playTool,randomTrain,mockVideoPlayer}=require('./live_test_controls.cjs');
+const {base,screenshots,offline,setupOffline}=require('./live_test_fixtures.cjs');
 const assert=require('node:assert/strict');
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-audio-output','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
-  const base = process.argv[2] || 'http://127.0.0.1:8128';
   const page=await browser.newPage({viewport:{width:1200,height:748},colorScheme:'light',locale:'zh-TW'});
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   const el=s=>page.locator(s);
-  const shot=async name=>{if(process.argv[3]) await page.screenshot({path:process.argv[3]+name+'.jpg',quality:94});};
+  const shot=async name=>{if(screenshots) await page.screenshot({path:screenshots+name+'.jpg',quality:94});};
   const wait=ms=>page.waitForTimeout(ms);
   try {
+    if(offline) {
+      await setupOffline(page);
+      await page.addInitScript(mockVideoPlayer);
+    }
     await page.goto(base+'/live/?t=10:00',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>+document.getElementById('sTra').textContent>0);
-    await page.click('#musicBtn');
+    await playTool(page,'#musicBtn');
     await page.click('#sourceVideo');
     await page.click('#mDemo');
     await el('#mVideo iframe').waitFor({timeout:15000});
@@ -35,9 +40,9 @@ const assert=require('node:assert/strict');
     }
     console.log('YouTube',await el('#mState').innerText(), 'Active beat', await page.evaluate(()=>liveBeat.on));
     await page.setViewportSize({width:1200,height:740});
-    // 影片能嵌入的網域才實測 YouTube，離線情境另由 film 測試覆蓋。
+    // Offline tests use the local player clock.
     if (await page.evaluate(()=>liveBeat.on && liveBeat.track==='cg827JeX9ws')) {
-      await page.click('#filmStart');
+      await playTool(page,'#filmStart');
       await page.waitForFunction(()=>window.liveFilm?.target);
       await page.click('#filmDJ');
       await page.waitForFunction(()=>document.getElementById('filmAngle').title.includes(' · '),null,{timeout:19000});
@@ -49,8 +54,8 @@ const assert=require('node:assert/strict');
     await page.click('#sourceScore');
     await page.click('[data-track="1"]');
     await page.waitForFunction(()=>liveBeat.on);
-    await page.click('#musicBtn');
-    await page.click('#filmStart');
+    await playTool(page,'#musicBtn');
+    await playTool(page,'#filmStart');
     await page.waitForFunction(()=>window.liveFilm?.target);
     await wait(4800);
     await shot('daylight');
@@ -85,11 +90,11 @@ const assert=require('node:assert/strict');
     await page.click('#filmDJ');
     await page.click('#filmExit');
     assert.ok(await el('#q').isVisible());
-    await page.click('#randomF');
+    await randomTrain(page);
     await page.click('#fCam');
-    await page.click('#musicBtn');
+    await playTool(page,'#musicBtn');
     await page.click('#scoreDJ');
-    await page.click('#musicBtn');
+    await playTool(page,'#musicBtn');
     await page.evaluate(()=>{window.cuts.length=0;});
     await page.waitForFunction(()=>cuts.some(c=>c.pitch===58),null,{timeout:15000});
     await shot('chase-dj');

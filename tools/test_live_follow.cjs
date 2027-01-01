@@ -1,6 +1,7 @@
 // node tools/test_live_follow.cjs [screenshots-dir]
 // Exercise the real /live pages with local data, synthetic TRA delays and a THSR timetable and no network.
 'use strict';
+const {followMore}=require('./live_test_controls.cjs');
 const assert = require('node:assert/strict');
 const {join} = require('node:path');
 const {chromium} = require('playwright');
@@ -99,6 +100,8 @@ const snapshot = {
       await el('#fCam').tap();await snap('low');
       await el('#fDetails').tap();await el('.stopReminder').waitFor();
       await snap('detail');
+      assert.ok(await el('#fMovie').isHidden());
+      await followMore(page);
       const guide=await el('#fStory').getAttribute('href');
       assert.equal(guide,lang+'/live/'+sys+'/'+(sys==='tra'?'houlong':'taichung')+'/');
       assert.ok(require('node:fs').existsSync(join(__dirname,'..',guide,'index.html')));
@@ -118,7 +121,7 @@ const snapshot = {
     await page.evaluate(()=>window.tapTrain());
     await el('#fDetails').waitFor();
     assert.match(await el('#fBriefStation').textContent(),/南港軟體園區/);
-    await el('#fDetails').tap();
+    await followMore(page);
     await el('#mapSimModes a[href*="/metro/drive/"]').waitFor();
     assert.equal(await el('#fStory').getAttribute('href'),'/metro/station/br23/');
     if(shots)await page.screenshot({path:join(shots,'metro-detail.png')});

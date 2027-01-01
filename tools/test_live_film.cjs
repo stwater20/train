@@ -2,6 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const {playTool,followMore,mockVideoPlayer} = require('./live_test_controls.cjs');
 
 async function test() {
   const base = (process.argv[2] || 'http://127.0.0.1:8128') + '/live/';
@@ -47,7 +48,9 @@ async function test() {
     const gate = new Promise(resolve => { unblock = resolve; });
     const delayed = '**/js/live-opening.js*';
     await page.route(delayed, async r => { await gate; await r.continue(); });
-    const first = go('');
+    // A first visit opens the map directly. Only an explicit intro link may
+    // show the opening before the deferred controls have loaded.
+    const first = go('?intro=1');
     try {
       await el('#railOpening[open]').waitFor({timeout:5000});
       assert.ok(await page.evaluate(() => document.elementFromPoint(10,10).closest('#railOpening') !== null));
@@ -60,7 +63,7 @@ async function test() {
     assert.equal(await el('#railOpening').count(),0, 'deferred scripts must not reopen the intro');
     await go('');
     assert.equal(await el('#railOpening').count(), 0);
-    await click('#replayOpening');
+    await playTool(page,'#replayOpening');
     await el('#railOpening').waitFor();
     await click('#skipOpening');
     await go('?intro=1&t=10:00');
@@ -130,7 +133,7 @@ async function test() {
     await el('#railOpening').waitFor({state:'detached'});
     await page.waitForFunction(() => Number(document.querySelector('#sTra').textContent) > 0);
     await snap('overview-phone');
-    await click('#filmStart');
+    await playTool(page,'#filmStart');
     await train();
     await playing();
     await wait(5100);
@@ -143,7 +146,7 @@ async function test() {
     await el('#q').fill('高鐵');
     await el('#matches .thsr').first().click();
     if (await el('#bTitle').isVisible()) await el('#bList [data-no]').first().click();
-    await click('#fDetails');
+    await followMore(page);
     await el('#fMovie').waitFor();
     const url = page.url();
     await snap('phone-follow');
@@ -157,7 +160,7 @@ async function test() {
     await page.emulateMedia({colorScheme:'light'});
     await go('?t=02:30');
     await el('#empty').waitFor();
-    await click('#filmStart');
+    await playTool(page,'#filmStart');
     await el('#filmPeak').waitFor();
     await playing();
     assert.match(await el('#liveAudio').evaluate(a => a.src), /coast\.mp3/);
@@ -177,8 +180,7 @@ async function test() {
     await el('#empty').waitFor();
     assert.match(await el('#tClock').innerText(),/^02:30/);
     assert.ok(page.url().includes('t=02:30'));
-    await click('#toolsBtn');
-    await click('a[href="/live/?intro=1"]');
+    await playTool(page,'#replayOpening');
     await el('#railOpening').waitFor();
     await wait(3100);
     await snap('small');
@@ -198,29 +200,18 @@ async function test() {
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.setViewportSize({width:1260,height:795});
     await go('');
-    await el('#railOpening').waitFor();
-    await el('#railOpening').waitFor({state:'detached',timeout:9000});
+    assert.equal(await el('#railOpening').count(),0,'fresh visits land directly on the map');
+    await playTool(page,'#replayOpening');
+    await el('#railOpening[open]').waitFor();
+    await click('#skipOpening');
+    await el('#railOpening').waitFor({state:'detached'});
+    assert.ok(await el('#toolsBtn').evaluate(n=>n===document.activeElement));
     assert.ok(await el('#liveAudio').evaluate(a => !a.src && a.paused));
     await snap('desktop');
     // Exercise the iframe API callbacks without streaming a third-party video in CI.
-    await page.evaluate(() => {
-      window.YT = { Player:class {
-        constructor(node,options) {
-          this.events = options.events;
-          this.stamp = performance.now();
-          window.mockVideo = this;
-          setTimeout(()=>this.events.onReady({target:this}),0);
-        }
-        getCurrentTime(){ return (performance.now()-this.stamp)*this.getPlaybackRate()/1000; }
-        getPlaybackRate(){ return 1.25; }
-        isMuted(){ return this.muted; }
-        getVolume(){ return 50; }
-        playVideo(){ this.events.onStateChange({target:this,data:1}); }
-        pauseVideo(){ this.events.onStateChange({target:this,data:2}); }
-        destroy(){ this.pauseVideo(); }
-      } };
-    });
-    await click('#musicBtn');
+    await page.evaluate(mockVideoPlayer);
+    await playTool(page,'#musicBtn');
+    assert.ok(await el('#mClose').evaluate(n=>n===document.activeElement));
     await click('#sourceVideo');
     await click('#mDemo');
     await reactive();
@@ -230,7 +221,8 @@ async function test() {
     await page.evaluate(()=>mockVideo.muted=true); await quiet();
     await page.evaluate(()=>mockVideo.muted=false); await reactive();
     await click('#mClose'); await quiet();
-    await click('#musicBtn');
+    assert.ok(await el('#toolsBtn').evaluate(n=>n===document.activeElement));
+    await playTool(page,'#musicBtn');
     await click('#sourceScore');
     await click('[data-track="0"]'); await playing();
     await click('[data-track="1"]');

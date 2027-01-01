@@ -266,20 +266,15 @@
   }
   function mountPickup() {
     const entry=el('button','pickup',tr('接人模式 · 分享到站時間','Share pickup time','お迎え · 到着時刻を共有'));
-    const quick=el('button','pickupQuick',tr('接人模式','Pickup','お迎え'));
-    quick.setAttribute('aria-label',entry.textContent);
-    for(const button of [entry,quick]){
-      button.hidden=true;
-      button.setAttribute('aria-haspopup','dialog');
-      button.setAttribute('aria-controls','pickupDialog');
-    }
-    entry.onclick=quick.onclick=()=>{
+    entry.hidden=true;
+    entry.setAttribute('aria-haspopup','dialog');
+    entry.setAttribute('aria-controls','pickupDialog');
+    entry.onclick=()=>{
       const t=ctx.follow();
       if(!canPickUp(t))return;
       startPickup({sys:t.sys,no:t.no,date:ctx.day(),id:target?.t===t?target.stopId:null});
     };
-    $('fStops').after(entry);
-    $('fDetails').before(quick);
+    $('followMore').querySelector('summary').after(entry);
     const dlg=el('dialog','pickupDialog'),header=el('header'),actions=el('footer');
     dlg.setAttribute('aria-labelledby','pickupTitle');
     const close=el('button','pickupClose','×');
@@ -381,7 +376,7 @@
     if(!ctx)return;
     const pairs=ctx.commutes.pairs(),t=ctx.follow(),b=ctx.board;
     if(target?.t!==t)target=null;
-    $('pickupQuick').hidden=$('pickup').hidden=!canPickUp(t);
+    $('pickup').hidden=!canPickUp(t);
     updatePickup();
     // Only rescan direct trains on a new minute, report or changed selection.
     const now=Math.ceil(ctx.curSec()/60)*60;

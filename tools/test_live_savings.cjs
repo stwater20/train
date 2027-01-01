@@ -305,7 +305,7 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
     for(const [width,height] of [[320,568],[360,640],[390,844],[480,320],[520,320],[667,375],[768,800],[844,390],[1366,768]]){
       await p.setViewportSize({width,height});
       await el('#alerts .quota a[href*=support]').click({trial:true});
-      for(const id of ['locate','filmStart','layerBtn','zin','zout','z3d','zfit']){
+      for(const id of ['locate','toolsBtn','layerBtn','zin','zout','z3d','zfit']){
         await el('#'+id).click({trial:true});
       }
       if(process.argv[2])await p.screenshot({path:join(process.argv[2],'quota-'+width+'.png')});

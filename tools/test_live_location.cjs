@@ -1,10 +1,11 @@
-// node tools/test_live_location.cjs [base URL] [screenshots directory/]
+// node tools/test_live_location.cjs [base URL] [screenshots directory/] [--offline]
 // Synthetic position only. Reuse the offline rail schedule so this test spends no TDX quota.
 const { chromium } = require('playwright');
+const {playTool} = require('./live_test_controls.cjs');
+const {base,offline,setupOffline,screenshots} = require('./live_test_fixtures.cjs');
 const assert = require('node:assert/strict');
 const schedule = require('../live/timetable.json');
 (async()=>{
-  const base = process.argv[2] || 'http://127.0.0.1:8128';
   const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   const point = {latitude:25.04753,longitude:121.51718,accuracy:16};
   const ctx = await browser.newContext({locale:'zh-TW',hasTouch:true,viewport:{width:390,height:844},
@@ -12,9 +13,10 @@ const schedule = require('../live/timetable.json');
   const page = await ctx.newPage(), errors=[], requests=[];
   page.setDefaultTimeout(12500);
   const el = s=>page.locator(s), tap = s=>el(s).tap(), wait=t=>page.waitForTimeout(t);
-  const snap = async name=>{if(process.argv[3]) await page.screenshot({path:process.argv[3]+name+'.jpg',quality:93});};
+  const snap = async name=>{if(screenshots) await page.screenshot({path:screenshots+name+'.jpg',quality:93});};
   page.on('pageerror',e=>{console.error(e.message); errors.push(e.message)});
   page.on('request',r=>{requests.push(r.url()+' '+(r.postData()||''))});
+  if(offline)await setupOffline(page,{initialize:false});
   await page.addInitScript(({data,point})=>{
     sessionStorage.setItem('live-opening-seen','1');
     const date=new Date(Date.now()+28800000).toISOString().slice(0,10);
@@ -28,7 +30,7 @@ const schedule = require('../live/timetable.json');
   },{data:schedule,point});
   await page.route('https://rail-api.sectools.tw/**',r=>r.fulfill({json:r.request().url().includes('TrainLiveBoard')?{TrainLiveBoards:[]}:[]}));
   const checkControls=async()=>{
-    const targets=['#locate','#layerBtn','#filmStart'];
+    const targets=['#locate','#layerBtn','#toolsBtn'];
     for (const s of targets) {
       await el(s).tap({trial:true});
       assert.ok(await el(s).evaluate(b=>{
@@ -73,7 +75,7 @@ const schedule = require('../live/timetable.json');
     assert.match(await el('#bTitle').innerText(),/台北車站/);
     await tap('#bClose');
     await el('#nearPanel').waitFor({state:'hidden'});
-    await tap('#filmStart');
+    await playTool(page,'#filmStart');
     assert.ok(await el('.location-dot').isHidden());
     await tap('#filmExit');
     await tap('#locate');await tap('#nearClear');

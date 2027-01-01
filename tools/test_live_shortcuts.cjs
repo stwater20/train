@@ -4,6 +4,7 @@ const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const {join} = require('node:path');
 const {base,screenshots,offline,setupOffline} = require('./live_test_fixtures.cjs');
+const {randomTrain} = require('./live_test_controls.cjs');
 assert(offline,'Use the local timetable fixture');
 (async()=>{
   const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
@@ -29,9 +30,11 @@ assert(offline,'Use the local timetable fixture');
       await page.waitForFunction(()=>Number(document.querySelector('#sThsr').textContent)>0);
       assert.equal(await page.evaluate(()=>window.located),0);
       if (screenshots) await page.screenshot({path:join(screenshots,'shortcuts-'+width+'.jpg'),quality:94});
+      assert.equal(await el('#quickTrips,#quickTrain').count(),0);
+      assert.ok(await el('#randomF').isHidden());
       if(width<=760){
         assert.equal(await el('#departPreview').isVisible(),false);
-        for(const sel of ['#locate','#quickTrain','#quickTrips']) {
+        for(const sel of ['#locate','.tabs [data-tab=info]','.tabs [data-tab=trip]']) {
           const result = await el(sel).evaluate(n=>{
             const r=n.getBoundingClientRect();
             return {visible:n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
@@ -43,14 +46,13 @@ assert(offline,'Use the local timetable fixture');
         await el('#nearPanel').waitFor();
         assert.equal(await page.evaluate(()=>window.located),1);
         await el('#nearClose').tap();
-        await el('#quickTrips').tap();
-        await el('.commute[open] button').first().waitFor();
         await el('.tabs [data-tab=trip]').tap();
-        await el('#quickTrain').tap();
+        if (!await el('.commute').evaluate(n=>n.open)) await el('.commute summary').tap();
+        await el('.commute[open] button').first().waitFor();
+        await randomTrain(page);
         await el('#follow').waitFor();
-        assert.equal(await el('#quickTrain').isVisible(),false);
+        assert.equal(await el('#overviewMore').isVisible(),false);
       } else {
-        assert.equal(await el('#quickTrips').isVisible(),false);
         const preview=el('#departPreview');
         await preview.waitFor();
         assert.match(await preview.innerText(),/台中|臺中|Taichung/);

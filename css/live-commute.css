@@ -48,7 +48,6 @@
 .live :is(#smartList,#transferList)>button:first-child{background:var(--accent-soft)}
 .live :is(#smartList,#transferList)>button:first-child b{color:var(--warm)}
 .live #pickup{flex:none;width:100%;background:var(--accent-soft);color:var(--warm);font-size:14px}
-.live #follow .fact #pickupQuick{display:none}
 .live #pickupDialog{
   width:min(370px,calc(100vw - 24px));padding:16px;max-height:calc(100dvh - 30px);overflow:auto;
   border:1px solid var(--stroke-2);border-radius:20px;background:var(--bg);box-shadow:var(--shadow);color:var(--ink)
@@ -66,11 +65,5 @@
 .live #pickupDialog footer button:disabled{background:var(--glass-3);color:var(--muted);cursor:default}
 @media(max-width:760px) and (min-height:501px){
   .live #follow:not(.tall) #pickup,.live #board.low #smartTransfer{display:none}
-  .live #follow:not(.tall,.low):has(#fStops:not(:empty)) .fact:has(#pickupQuick:not([hidden])){
-    grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr)
-  }
-  .live #follow:not(.tall,.low):has(#fStops:not(:empty)) .fact #pickupQuick:not([hidden]){
-    display:inline-flex;background:var(--accent-soft);color:var(--warm)
-  }
   .live main:has(.side:not(.folded) .pane:not([hidden]) #commuteHome:not([hidden])) #empty{display:none}
 }

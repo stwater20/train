@@ -4,10 +4,7 @@
   const $ = id => document.getElementById(id);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const cameraIcon = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4z"/></svg>`;
-  $('fCam').insertAdjacentHTML('afterend', '<button id="fMovie">電影視角</button>');
-  $('toolsPanel').querySelector('.tgame').insertAdjacentHTML('afterend',
-    '<a class="tgame" href="/live/?intro=1">' + cameraIcon + '<b>重播台灣鐵道開場</b></a>');
-  $('mapActions').insertAdjacentHTML('beforeend', `<button id="filmStart">${cameraIcon}電影視角</button>`);
+  $('fShare').insertAdjacentHTML('afterend', '<button id="fMovie" type="button">電影視角</button>');
   document.querySelector('main').insertAdjacentHTML('beforeend', `
     <section id="film" aria-label="電影視角" hidden>
       <div class="filmTop">
@@ -87,7 +84,7 @@
     if (active) return;
     window.liveLocation?.close();
     active = true; next = false; selected = useSelection;
-    source = useSelection ? $('fMovie') : $('filmStart');
+    source = useSelection ? $('fMovie') : $('toolsBtn');
     angle = reduced.matches ? 2 : -1;
     shot.textContent = angle < 0 ? '自動鏡位' : shots[angle].name;
     showStatus('正在尋找行駛中的列車…');

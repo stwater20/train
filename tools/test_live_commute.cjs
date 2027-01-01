@@ -26,6 +26,13 @@ const schedule={
     if(shots)mkdirSync(shots,{recursive:true});
     const shot=async label=>shots && page.screenshot({path:join(shots,'smart-'+label+'.png')});
     const $=id=>page.locator('#'+id);
+    const openPickup=async width=>{
+      if(width<760)await $('fDetails').click();
+      const more=page.locator('details#followMore:not([open]) > summary');
+      if(await more.count())await more.click();
+      await $('pickup').waitFor();
+      await $('pickup').click();
+    };
     const fits=async id=>assert(await $(id).evaluate(node=>node.scrollWidth<=node.clientWidth+1),id+' overflow');
     const expect=async (id,str)=>page.waitForFunction(([id,str])=>document.getElementById(id)?.textContent.includes(str),[id,str]).catch(async e=>{
       console.error(await page.evaluate(()=>[...Array.from(document.querySelectorAll('#loading,#feed,#smartTrip,#tripOut')).map(n=>n.textContent.slice(0,260)),document.documentElement.dataset.timetable]),calls);
@@ -109,18 +116,12 @@ const schedule={
       await page.goto(url+'?utm_source=test#tra-800');
       await $('follow').waitFor();
       if(width<760){
-        assert.ok(await $('pickupQuick').isVisible(),'show pickup with the first service card');
+        assert.equal(await $('pickup').isVisible(),false);
         await fits('follow');
-        await $('pickupQuick').click();
-        await expect('pickupETA','07:38');
-        if(!lang)await expect('pickupETA','約 8 分鐘後');
-        await $('pickupClose').click();
-        await $('fDetails').click();
       }
-      assert.equal(await $('pickupQuick').isVisible(),false);
-      await $('pickup').waitFor();
-      await $('pickup').click();
+      await openPickup(width);
       await expect('pickupETA','07:38');
+      if(!lang)await expect('pickupETA','約 8 分鐘後');
       await $('pickupStop').selectOption('1020');
       await expect('pickupETA','08:00');
       await $('pickupStop').selectOption('1080');
@@ -142,9 +143,7 @@ const schedule={
       await $('transferList').locator('button').first().click();
       await expect('fTitle','102');
       assert.equal(await $('q').inputValue().then(s=>s.endsWith('102')),true);
-      if(width<760)await $('fDetails').click();
-      await $('pickup').waitFor();
-      await $('pickup').click();
+      await openPickup(width);
       await expect('pickupETA','08:12');
       assert.equal(await $('pickupStop').inputValue(),'1000');
       await $('pickupClose').click();
@@ -156,16 +155,14 @@ const schedule={
       await $('follow').waitFor();
       await page.evaluate(()=>window.delta=3600000);
       await page.waitForFunction(()=>document.getElementById('pickup').hidden);
-      assert.equal(await $('pickupQuick').isVisible(),false);
       await page.goto(url+'#pickup-2000-01-01-tra-800-1080');
       await $('pickupDialog').waitFor();
       assert.equal(await $('pickupTrack').isVisible(),false);
       assert.equal(await $('pickupShare').isVisible(),false);
       await page.goto(url+'?t=07:30&x=0#tra-800');
       await $('follow').waitFor();
-      assert.equal(await $('pickupQuick').isVisible(),false);
       if(width<760)await $('fDetails').click();
-      assert.equal(await $('pickup').isVisible(),false);
+      assert.equal(await $('pickup').evaluate(button=>button.hidden),true);
       assert.deepEqual(errors,[]);
       console.log(width,lang||'zh','commute, transfers, pickup, replay passed');
     }

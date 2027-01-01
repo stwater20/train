@@ -1,4 +1,4 @@
-/* /live/ 的片頭。先畫本機的地形與路網，底下的互動地圖可同時載入。 */
+/* 片頭只在使用者選擇重播或開啟 ?intro=1 時播放。 */
 'use strict';
 (() => {
 // A cached page may predate the language bundle. Keep its original controls usable.
@@ -151,6 +151,10 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
     scene.onclose = () => {
       clearInterval(tick); cancelAnimationFrame(raf);
       observer.disconnect();
+      // The opener lives in a now-collapsed menu. Keep Cinema's exit focused
+      // when the user switches directly from the opening into Cinema.
+      if (document.activeElement === document.body && !window.liveFilm?.active)
+        document.getElementById('toolsBtn')?.focus({preventScroll:true});
       if (reduced || !scene.animate) return scene.remove();
       // 先交還焦點與操作權，再讓最後一幀淡出。
       scene.inert = true;

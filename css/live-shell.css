@@ -7,6 +7,30 @@
 .live #find{margin:0 auto 0 14px;width:clamp(230px,32vw,440px)}
 .live #theme{display:grid;place-items:center}
 .live .quick{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.live #toolsBtn[aria-expanded=true]{color:var(--accent);background:var(--accent-soft)}
+.live #toolsPanel .rail-menu>*{padding:7px 9px;line-height:1.32;text-align:center}
+.live #playTools{border-top:1px solid var(--stroke-2);margin-top:12px;padding-top:6px}
+.live #playTools summary{
+  display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;
+  list-style:none;padding:7px 12px;border-radius:11px;font-size:14px;font-weight:650}
+.live #playTools summary::-webkit-details-marker{display:none}
+.live #playTools summary::after{
+  content:"";width:7px;height:7px;margin-right:3px;border:solid currentColor;border-width:0 2px 2px 0;
+  transform:translateY(-2px) rotate(45deg)}
+.live #playTools[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.live #playTools .play-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:5px}
+.live #playTools .play-grid>*{
+  display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;height:auto;
+  padding:7px;border-radius:11px;border:1px solid var(--stroke);background:var(--glass-3);
+  font-size:14px;font-weight:650;line-height:1.3;text-align:center;color:var(--ink);
+  text-decoration:none;box-shadow:none;backdrop-filter:none;white-space:normal}
+.live #playTools button:empty{display:none}
+.live #playTools svg{color:var(--accent);flex:none;width:18px;height:18px}
+.live #playTools :is(summary,button,a):hover{background:var(--glass-4);color:var(--ink)}
+.live #playTools #musicBtn.sounding{background:var(--accent-soft);color:var(--accent)}
+@media(max-width:375px){
+  .live #playTools .play-grid>*,.live #toolsPanel #railTools button{font-size:13px;padding-inline:5px;gap:5px}
+}
 
 /* 左側面板 */
 .live .side{width:var(--panel)}
@@ -333,29 +357,6 @@
 .live #departPreview strong{font-size:16px;line-height:1.4;overflow-wrap:anywhere}
 .live #departPreview time{font-size:21px;font-weight:750;line-height:1.15;color:var(--accent)}
 .live .pane #hubs{margin-bottom:14px}
-.live #quickStops{display:contents}
-.live #quickStops :where(#quickTrips,#quickTrain,.locate-short){display:none}
-@media(max-width:760px){.live #departPreview{display:none}}
-@media(max-width:760px) and (min-height:501px){
-  .live main:has(.side.folded):not(.following,.boarding){--peek:calc(130px + env(safe-area-inset-bottom))}
-  .live main:has(.side.folded) .side.folded{height:calc(78px + env(safe-area-inset-bottom))}
-  .live main:has(.side.folded) #quickStops{
-    position:absolute;bottom:calc(var(--peek) - 46px);left:0;right:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-    padding:3px;gap:2px;border:1px solid var(--stroke);border-radius:17px;background:var(--glass-2);
-    box-shadow:var(--shadow);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
-  .live main:has(.side.folded) #mapActions #quickStops :is(#locate,#quickTrips,#quickTrain){
-    display:flex;align-items:center;justify-content:center;position:static;min-width:0;width:100%;height:42px;
-    border:none;border-radius:13px;background:none;color:var(--ink);font:inherit;font-weight:660;font-size:14px;
-    line-height:1.2;padding:0;gap:5px;box-shadow:none;white-space:nowrap;pointer-events:auto}
-  .live main:has(.side.folded) #mapActions #quickStops #locate{background:#173652;color:#fff}
-  .live main:has(.side.folded) #quickStops .locate-short{display:inline}
-  .live main:has(.side.folded) #quickStops .locate-full,.live main:has(.side.folded) #mapHint{display:none}
-  .live main:has(.side.folded) #mapActions #quickStops svg{width:17px;height:17px;flex:none}
-  .live main:has(.side.folded) #mapActions #quickStops :is(#quickTrips,#quickTrain):is(:hover,:focus-visible){background:var(--accent-soft);color:var(--accent)}
-  .live main:is(.following,.boarding,:has(#nearPanel:not([hidden]),#layerPanel:not([hidden]),.music:not([hidden]),.timebar.day-open)) #mapActions #quickStops{display:none}
-  .live:lang(ja) main:has(.side.folded) #mapActions #quickStops #quickTrips{font-size:13px}
-}
-@media(max-width:385px) and (min-height:501px){
-  .live main:has(.side.folded) #mapActions #quickStops :is(#locate,#quickTrips,#quickTrain){font-size:13px;gap:3px}
-  .live:lang(ja) main:has(.side.folded) #mapActions #quickStops #quickTrips svg{display:none}
+@media(max-width:760px){
+  .live #departPreview,.live main:has(.side.folded) #mapHint{display:none}
 }

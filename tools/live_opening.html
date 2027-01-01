@@ -56,26 +56,16 @@
   });
   window.liveNetwork.catch(() => {});
   const scene = document.getElementById('railOpening');
-  const key = 'live-opening-seen', query = new URLSearchParams(location.search);
-  const manual = query.get('intro') === '1';
-  const direct = location.hash || ['t','from','to','3d','layer'].some(k => query.has(k));
-  let seen = false;
-  try { seen = !!(localStorage.getItem(key) || sessionStorage.getItem(key)); } catch {}
   window.railIntro = scene.cloneNode(true);
-  if (!scene.showModal || (!manual && (seen || direct || matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+  if (!scene.showModal || new URLSearchParams(location.search).get('intro') !== '1') {
     scene.remove();
     return;
   }
   const image = scene.querySelector('[data-src]');
   image.src = image.dataset.src;
   scene.showModal();
-  try { localStorage.setItem(key, '1'); } catch { try { sessionStorage.setItem(key, '1'); } catch {} }
   document.getElementById('skipOpening').onclick = () => scene.close();
   // Escape and the map button work even if later assets fail.
   scene.onclose = () => scene.remove();
-  if (!manual) {
-    const timer = setTimeout(() => scene.close(), 6200);
-    for (const event of ['keydown','pointerdown','close']) scene.addEventListener(event, () => clearTimeout(timer), {once:true});
-  }
 })();
 </script>

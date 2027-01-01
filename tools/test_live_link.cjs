@@ -1,6 +1,7 @@
 // NODE_PATH=/tmp/train-delay-qa/node_modules node tools/test_live_link.cjs [origin] [--offline]
 'use strict';
 const {chromium}=require('playwright');
+const {followMore}=require('./live_test_controls.cjs');
 const assert=require('node:assert/strict');
 const base=(process.argv[2]||'http://127.0.0.1:8128').replace(/\/$/,'');
 const east=require('../live/net.json').st.tra;
@@ -43,7 +44,7 @@ const day={
     });
     const visit=url=>page.goto(base+url,{waitUntil:'domcontentloaded'});
     await visit('/live/?t=10:00#thsr-0811');
-    await page.locator('#fDetails').click();
+    await followMore(page);
     await page.locator('#mapSimModes a').first().waitFor().catch(async e=>{
       console.log(await page.evaluate(()=>['sThsr','fTitle','mapSimInfo','loading','note'].map(id=>[id,document.getElementById(id).hidden,document.getElementById(id).textContent])));
       throw e;

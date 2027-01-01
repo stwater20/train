@@ -1457,7 +1457,13 @@ function gameLinks(t,running){
 }
 // Keep the original information and all its controls in the expanded sheet.
 // The compact readout uses the same service clock as the stop list.
-const followCard=$('follow');
+const followCard=$('follow'), followMore=$('followMore');
+$('overviewMore').querySelector('summary').textContent=mapText('圖例與更多','Legend and more','凡例・その他');
+$('followMore').querySelector('summary').textContent=mapText('分享與更多','Share and more','共有・その他');
+$('playTools').querySelector('summary').textContent=mapText('視聽與遊戲','Media and games','映像・音楽・ゲーム');
+followMore.ontoggle=()=>{
+  if(followMore.open)followMore.scrollIntoView({block:'nearest'});
+};
 function followPart(tag,id,parent){
   const el=document.createElement(tag);
   el.id=id;el.dataset.original='';
@@ -1473,7 +1479,7 @@ const briefTime=followPart('strong','fBriefTime',brief);
 const briefState=followPart('span','fBriefState',brief);
 const details=followPart('button','fDetails',followCard.querySelector('.fact'));
 details.type='button';
-details.setAttribute('aria-controls','fStops photoButton mapSim fStory');
+details.setAttribute('aria-controls','fStops photoButton followMore');
 const story=followPart('a','fStory',followCard);
 $('mapSim').before(story);
 // Transfer stations have a single guide shared by their different line codes.
@@ -1524,7 +1530,9 @@ function panel() {
   const now = curSec(), notYet = !running && now < t.stops[0].dep;
   const departing=nx&&t.pr.f<0&&t.pr.i===t.next;
   const stop=notYet?t.stops[0]:nx||t.stops.at(-1);
+  const minutesLeft=nx&&!departing?Math.ceil((stop.arr+d*60-now)/60):0;
   const caption=notYet?mapText('起站發車','Departs from','始発駅を出発'):departing?mapText('本站開車','Departs','発車'):
+    minutesLeft>0?mapText('下一站 · 約 '+minutesLeft+' 分後','Next · ~'+minutesLeft+' min','次の駅 · 約'+minutesLeft+'分後'):
     nx?mapText('下一站預計到達','Next arrival','次の到着予定'):mapText('終點站','Last stop','終着駅');
   const estimate=nx||notYet?hm((departing||notYet?stop.dep:stop.arr)+d*60):mapText('已抵達','Arrived','到着済');
   const status=sim.on?mapText('回放','Replay','再生中'):!isTra||!t.live?mapText('依時刻表','Scheduled','時刻表'):
@@ -1582,13 +1590,14 @@ function select(t) {
   if (t !== follow && chase) leaveChase();
   if (t !== follow) {
     if (t) {
-      panels.follow(1);
+      panels.follow(1,t);
       window.setLivePhoto?.(t);
       $('follow').style.setProperty('--series',trainColor(t));
       $('fShare').textContent = t.sys === 'trtc' ? '分享下一站' : '分享這班車';
       $('fShare').hidden = t.sys === 'trtc' && !net.st.trtc[t.next];
       if (innerWidth <= 760 && !$('music').hidden) $('music').classList.add('mini');
     }
+    followMore.open = false;
     paintJourney(t);
   }
   // Compute pickup availability in the same frame as the new service card.
@@ -2081,10 +2090,12 @@ for (const id of ['follow','board']) {
   const el = $(id), grip = el.querySelector('.grip');
   const size = i => { el.classList.toggle('low', i === 0); el.classList.toggle('tall', i === 2); grip.setAttribute('aria-expanded', String(i > 0)); };
   if(id==='follow'){
-    const pick=i=>{
+    const pick=(i,service=follow)=>{
       size(i);
       el.scrollTop=0;
-      details.textContent=i===2?mapText('收合','Less','折りたたむ'):mapText('詳情','Details','詳細');
+      if(i!==2)followMore.open=false;
+      details.textContent=i===2?mapText('收合','Less','折りたたむ'):
+        service?.sys==='trtc'?mapText('詳情','Details','詳細'):mapText('各站時間','Stops','停車駅');
       details.setAttribute('aria-expanded',String(i===2));
       if(i===2){
         const list=$('fStops'),cur=list.querySelector('.cur');
@@ -2788,24 +2799,54 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); input.focus();
   }
 });
-// 工具選單：點外面或按 Esc 關閉
+// 打開工具時先顯示查車功能。結束操作後收合視聽與遊戲，保留新視窗的焦點。
 {
-  const btn = $('toolsBtn'), panel = $('toolsPanel');
-  const close = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
-  btn.onclick = e => { e.stopPropagation(); panel.hidden = !panel.hidden; btn.setAttribute('aria-expanded', String(!panel.hidden)); };
-  document.addEventListener('click', e => { if (!panel.hidden && !panel.contains(e.target)) close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  // 手機的標題列只留搜尋、狀態與選單，語言、深淺色、配樂和贊助移到選單第一列
+  const btn = $('toolsBtn'), panel = $('toolsPanel'), play = $('playTools');
+  const close = (restore = false) => {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    play.open = false;
+    btn.setAttribute('aria-expanded', 'false');
+    if (restore) btn.focus({preventScroll:true});
+  };
+  btn.onclick = () => {
+    if (!panel.hidden) return close(true);
+    panel.hidden = false;
+    panel.scrollTop = 0;
+    btn.setAttribute('aria-expanded', 'true');
+  };
+  play.ontoggle = () => {
+    if (play.open && !panel.hidden) panel.scrollTop = Math.max(0, play.offsetTop - 8);
+  };
+  function outside(e) {
+    if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) close();
+  }
+  document.addEventListener('click',outside);
+  document.addEventListener('focusin',outside);
+  document.addEventListener('keydown',e => { if (e.key === 'Escape') close(true); });
+  // Native dialogs restore focus to the element active when showModal runs.
+  // Their menu item will be hidden by then, so remember the visible trigger.
+  panel.addEventListener('click',e => {
+    if (e.target.closest('button[aria-haspopup="dialog"]')) btn.focus({preventScroll:true});
+  },true);
+  panel.addEventListener('click',e => {
+    const item = e.target.closest('#railTools button,#playTools button,#playTools a');
+    if (!item) return;
+    close(panel.contains(document.activeElement) || document.activeElement === document.body);
+    if (item.id === 'musicBtn' && !$('music').hidden) $('mClose').focus({preventScroll:true});
+  });
+  $('mClose').addEventListener('click',() => {
+    if (!window.liveFilm?.active) btn.focus({preventScroll:true});
+  });
+  // 語言、深淺色和贊助在窄螢幕移到選單第一列，配樂在所有尺寸均留在同一個位置。
   const slim = matchMedia('(max-width:580px)'), quick = $('quick');
-  const extras = [header.querySelector('.rail-lang'), $('theme'), $('musicBtn'), header.querySelector('.sponsor')].filter(Boolean);
+  const extras = [header.querySelector('.rail-lang'), $('theme'), header.querySelector('.sponsor')].filter(Boolean);
   const arrange = () => {
     if (slim.matches) quick.append(...extras);
     else { header.insertBefore(extras[0], btn.parentElement); for (const x of extras.slice(1)) header.insertBefore(x, x.matches('.sponsor') ? null : btn.parentElement); }
     quick.hidden = !slim.matches;
   };
   slim.addEventListener('change', arrange); arrange();
-  quick.addEventListener('click', e => { if (e.target.closest('#musicBtn')) close(); });
-  $('railTools')?.addEventListener('click',e => {if(e.target.closest('button')) close();});
 }
 // 手機的時間軸平常只留時刻，展開後才有拖曳與快轉
 function openTime(on) {
@@ -3108,41 +3149,6 @@ $('randomF').onclick = () => {
   const t = shown[Math.floor(Math.random() * shown.length)];
   select(t); map.jumpTo({ center: unproj(t.x, t.y) }); zoomTo = 13;
 };
-
-// Keep the location button inside #nearby so its permission, focus return
-// and outside-tap behaviour are identical on phones and larger screens.
-function mapShortcuts() {
-  const locate = $('locate');
-  if (!locate) return;
-  const group = document.createElement('div');
-  group.id = 'quickStops';
-  locate.before(group);
-  group.append(locate);
-  const original = document.createElement('span');
-  original.className = 'locate-full';
-  for (const child of [...locate.childNodes]) if (child.nodeType === Node.TEXT_NODE) original.append(child);
-  const nearby = document.createElement('span');
-  nearby.className = 'locate-short';
-  nearby.dataset.original = '';
-  nearby.textContent = mapText('附近車站','Nearby','周辺の駅');
-  locate.append(original,nearby);
-  function action(id,label,path,run) {
-    const button = document.createElement('button');
-    button.type = 'button'; button.id = id; button.dataset.original = '';
-    button.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="' + path + '"/></svg>';
-    button.append(label);
-    button.onclick = run;
-    group.append(button);
-  }
-  action('quickTrips',mapText('常用路線','Routes','よく使う区間'),'M4 7h16l-4-4M20 17H4l4 4',()=>{
-    setTab('trip');
-    const saved = document.querySelector('.commute');
-    if (!saved.hidden) { saved.open = true; commutes.refresh(); }
-    $('trip').closest('.pane').scrollTop = 0;
-  });
-  action('quickTrain',mapText('隨機跟車','Random','おまかせ'),'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.5 0 2.5-1 3.5-2.3m5-7.4C16 6 17 6 18 6h3l-3-3m3 3-3 3',()=>$('randomF').click());
-}
-mapShortcuts();
 
 /* ---------- 啟動 ---------- */
 // 地圖程式或路網沒載到時，先自動再試一次，仍失敗就說明原因並提供重新載入

@@ -5,6 +5,7 @@ const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const schedule = require('../live/timetable.json');
 const {base,offline,setupOffline} = require('./live_test_fixtures.cjs');
+const {expand,playTool} = require('./live_test_controls.cjs');
 const only = process.argv.slice(2).filter(x=>x!=='--offline')[1];
 const now = Date.parse(schedule.date + 'T10:05:00+08:00');
 const seconds = s => s.split(':').reduce((sum,x,i) => sum + x * [3600,60][i], 0), at = 10 * 3600 + 300;
@@ -164,7 +165,8 @@ const boards = schedule.tra.filter(r => {
     assert.ok(await el('#tSlider').isHidden());
     // 設定收進工具選單
     await el('#toolsBtn').tap();
-    assert.deepEqual(await reachable(page, ['#quick #theme','#quick select','#quick #musicBtn']), []);
+    assert.deepEqual(await reachable(page, ['#quick #theme','#quick select','#playTools summary']), []);
+    assert.ok(await el('#musicBtn').isHidden());
     await el('#quick #theme').tap();
     assert.deepEqual(errors, []);
     await context.close();
@@ -177,11 +179,17 @@ const boards = schedule.tra.filter(r => {
       await page.waitForTimeout(700);
       const name = path + ' ' + width + 'x' + height;
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' 橫向溢出');
-      assert.deepEqual(await reachable(page, ['#q','#toolsBtn','.tabs [data-tab="trip"]','#locate','#layerBtn','#filmStart','#replayOpening','#zin','#zfit','#ztpe',width > 560 ? '#tSlider' : '#tMore']), [], name + ' 按鈕被蓋住');
+      assert.deepEqual(await reachable(page, ['#q','#toolsBtn','.tabs [data-tab="trip"]','#locate','#layerBtn','#zin','#zfit','#ztpe',width > 560 ? '#tSlider' : '#tMore']), [], name + ' 按鈕被蓋住');
       const small = await page.evaluate(() => [...document.querySelectorAll('.bar button,.tabs button,.timebar button,.sys input')].filter(n => {
         const r = n.getBoundingClientRect(); return r.width && getComputedStyle(n).visibility !== 'hidden' && Math.min(r.width,r.height) < 24;
       }).map(n => n.id || n.className || n.textContent));
       assert.deepEqual(small, [], name + ' 按鈕太小');
+      await page.locator('#toolsBtn').click();
+      assert.ok(!await page.locator('#playTools').evaluate(n=>n.open));
+      await expand(page,'playTools');
+      for (const selector of ['#filmStart','#replayOpening','#musicBtn','#startLapse','#liveAdventure'])
+        await page.locator('#playTools '+selector).click({trial:true});
+      assert.ok(await page.locator('#toolsPanel').evaluate(n=>n.scrollWidth<=n.clientWidth+1),name+' 工具選單溢出');
       assert.deepEqual(errors, [], name);
       await context.close();
     }
@@ -203,7 +211,7 @@ const boards = schedule.tra.filter(r => {
     const name = `${width}x${height} 廣告 ${size}`;
     await page.waitForFunction(limit => document.querySelector('main').getBoundingClientRect().height <= limit, height - size, {timeout:4000});
     await page.waitForTimeout(1600);
-    const buttons = ['#q','#toolsBtn','.tabs [data-tab="trip"]','#locate','#layerBtn','#filmStart','#replayOpening','#zin','#zfit','#ztpe',width > 760 ? '#tSlider' : '#tMore'];
+    const buttons = ['#q','#toolsBtn','.tabs [data-tab="trip"]','#locate','#layerBtn','#zin','#zfit','#ztpe',width > 760 ? '#tSlider' : '#tMore'];
     assert.deepEqual(await reachable(page, buttons), [], name);
     if (width <= 760) {
       const side = () => el('#side').evaluate(n => [n.classList.contains('folded'), n.classList.contains('tall')]);
@@ -215,7 +223,7 @@ const boards = schedule.tra.filter(r => {
     await el('#bList [data-no]').first().waitFor();
     assert.deepEqual(await reachable(page, ['#bClose','#bShare','#bList [data-no]']), [], name + ' 車站看板');
     await el('#bClose').click();
-    await el('#filmStart').click();
+    await playTool(page,'#filmStart');
     await page.waitForFunction(() => window.liveFilm?.target);
     assert.deepEqual(await reachable(page, ['#filmExit','#filmAngle','#filmNext']), [], name + ' 電影視角');
     await el('#filmExit').click();

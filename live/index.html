@@ -15,7 +15,7 @@
 <script>try{var t=localStorage.getItem('theme')||localStorage.getItem('live-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#f2efe8'}catch(e){}</script>
 <link rel="icon" href="/icons/icon.svg">
 <link rel="stylesheet" href="/css/rail-share.css?v=2026122605">
-<link rel="stylesheet" href="/css/live.css?v=2027010107">
+<link rel="stylesheet" href="/css/live.css?v=2027010108">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "火車駕駛模擬器", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "火車即時動態地圖", "item": "https://train.sectools.tw/live/"}]}, {"@type": "WebApplication", "name": "火車即時動態地圖", "url": "https://train.sectools.tw/live/", "description": "輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。地圖依時刻表估算高鐵位置，也可查看台北捷運進站倒數。", "applicationCategory": "TravelApplication", "operatingSystem": "Any", "inLanguage": "zh-Hant", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TWD"}, "publisher": {"@id": "https://sectools.tw/#org"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "台鐵今天哪些車次誤點？", "acceptedAnswer": {"@type": "Answer", "text": "打開「誤點榜」看目前延誤的臺鐵列車，點車次就能在地圖上追蹤。完整排行榜可查停靠站和收藏車次。時刻表回放不套用即時誤點。"}}, {"@type": "Question", "name": "如何查台北捷運進站時間？", "acceptedAnswer": {"@type": "Answer", "text": "在地圖搜尋站名或站碼，例如「南港軟體園區」或「BR23」。選取北捷站後會開啟捷運圖層，顯示各方向的進站資訊。點「釘選」後，下次搜尋時會優先列出這座車站。"}}, {"@type": "Question", "name": "如何設定火車到站提醒？", "acceptedAnswer": {"@type": "Answer", "text": "選取一班行駛中的台鐵或高鐵列車，點停靠站旁的鈴鐺，選擇下車站和提前多久提醒。請保持網頁開啟，提醒依時刻表與可用的誤點資料估算，搭車請留意車內廣播。"}}, {"@type": "Question", "name": "怎麼找離我最近的車站？", "acceptedAnswer": {"@type": "Answer", "text": "按「我的位置」並允許這次定位，地圖會標出你的位置，依直線距離列出附近的臺鐵、高鐵和台北捷運站。點臺鐵或高鐵站能直接查班次。也可以不開定位，直接搜尋站名。"}}, {"@type": "Question", "name": "怎麼查台鐵列車現在跑到哪？", "acceptedAnswer": {"@type": "Answer", "text": "在上方輸入車次（例如 408），或直接點地圖上的列車，就會顯示下一站、預計到站時間與誤點分鐘，地圖會跟著列車移動；按「追蹤視角」會貼近列車一路跟著開。"}}, {"@type": "Question", "name": "怎麼看某個車站接下來有哪些車？", "acceptedAnswer": {"@type": "Answer", "text": "輸入車站名稱（例如 臺北、新竹）或點地圖上的車站，會列出接下來 4 小時每班車的開車時間、誤點和目前位置，可以篩對號、區間與順行、逆行。"}}, {"@type": "Question", "name": "高鐵和捷運的位置怎麼算的？", "acceptedAnswer": {"@type": "Answer", "text": "臺鐵依當天時刻表加上即時誤點推算，約每分鐘更新。高鐵沒有提供逐班即時位置，依時刻表推算。在「圖層」勾選北捷或按「台北」，就能依各站的進站倒數推算捷運位置。"}}, {"@type": "Question", "name": "為什麼深夜地圖上沒有車？", "acceptedAnswer": {"@type": "Answer", "text": "臺鐵末班車大約凌晨 1 點前到站，首班車約 4 點半後發車，捷運也已收班。可以拖曳下方時間軸，依時刻表回放任何時段，或按「從首班車開始看」快轉。"}}, {"@type": "Question", "name": "臺鐵誤點可以退費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。還沒上車時誤點超過 10 分鐘可免手續費退票；已搭乘且原因歸責臺鐵、延誤 45 分鐘以上，指定車次對號票可全額退費或換一張同等級車票；不可歸責臺鐵的延誤要 120 分鐘以上。地圖的「退費」分頁有整理與官方條文連結。"}}, {"@type": "Question", "name": "高鐵延誤怎麼退費？", "acceptedAnswer": {"@type": "Answer", "text": "抵達目的地比時刻表晚 30 分鐘以上未滿 60 分鐘退還實收票價 50%，60 分鐘以上全額退還；天然災害造成的速限延誤不適用。"}}, {"@type": "Question", "name": "可以查兩站之間要多久、多少錢嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。在「查路線」輸入出發和抵達車站，會列出接下來的臺鐵與高鐵班次、行車時間、票價與即時誤點，並附上臺鐵與高鐵訂票連結。"}}, {"@type": "Question", "name": "地圖上方的燈號是什麼意思？", "acceptedAnswer": {"@type": "Answer", "text": "綠燈代表即時資料正常更新；黃燈代表資料延遲或捷運資料暫停；紅燈代表有資料無法取得。本站的 TDX 免費額度用完時，地圖會標示受影響的服務。有今天的時刻表時仍可推算位置，沒有班表時就無法顯示該系統的班次。點一下燈號可以看說明。"}}, {"@type": "Question", "name": "可以一起看公車和國道路況嗎？", "acceptedAnswer": {"@type": "Answer", "text": "按「圖層」分別開啟公車位置或高速公路路況。選擇地區後可以搜尋公車路線、車牌，國道可依方向與交流道篩選。公車顯示最近定位，國道分色表示路段車速。兩者預設關閉，回放和電影視角期間暫停更新。"}}, {"@type": "Question", "name": "資料從哪裡來？", "acceptedAnswer": {"@type": "Answer", "text": "列車時刻、即時誤點、捷運進站倒數、軌道形狀與車站位置來自交通部 TDX。公車資料來自雙北公車動態系統與 TDX，國道路況來自高速公路局。底圖來自 OpenFreeMap 與 OpenStreetMap。"}}, {"@type": "Question", "name": "台北到高雄火車多少錢、要多久？", "acceptedAnswer": {"@type": "Answer", "text": "每條熱門路線都有自己的頁面，例如「台北到高雄火車」會並列高鐵與台鐵的票價、最快與一般行車時間、首末班和直達時刻表；其他兩站可以用左側「查路線」查接下來的班次與票價。"}}, {"@type": "Question", "name": "可以看 3D 地形嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。按右下角的「3D」會打開真實地形與山體陰影並把地圖傾斜，看得到中央山脈，列車沿著山谷、海岸跑；網址加上 ?3d=1 可以直接分享 3D 畫面。"}}, {"@type": "Question", "name": "電影視角怎麼看？", "acceptedAnswer": {"@type": "Answer", "text": "按「電影視角」跟著一班列車看沿線地圖，也能先搜尋車次再進入。開啟 DJ 模式時，自動鏡位會跟著音樂重拍切換。按「節拍運鏡」可改成固定的跟車、側拍或俯瞰。按「離開」就會回到原本的地圖。"}}, {"@type": "Question", "name": "可以邊聽音樂邊追蹤列車嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。按「配樂」選擇原創曲或貼上 YouTube 影片網址。開啟「DJ 模式」後，追蹤視角和電影的自動鏡位會在重拍切鏡。原聲依錄音強弱和節拍運鏡，YouTube 依播放進度和拍速推算，可連點「跟拍」校正。關閉「列車跟拍」就能只聽歌。"}}]}, {"@type": "WebPage", "@id": "https://train.sectools.tw/live/#page", "url": "https://train.sectools.tw/live/", "name": "火車即時動態地圖｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw", "description": "輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。地圖依時刻表估算高鐵位置，也可查看台北捷運進站倒數。", "inLanguage": "zh-Hant", "image": "https://train.sectools.tw/og/live.jpg", "isPartOf": {"@id": "https://train.sectools.tw/#website"}}]}</script>
 <!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/live/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/live/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/live/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/live/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/locale.js?v=2026122101"></script><link rel="stylesheet" href="/css/play-entry.css?v=2026123102"><script defer src="/js/play-entry.js?v=2026123181"></script><!--/LOCALES-->
 <script defer src="/js/rail-share.js?v=2026122605"></script>
@@ -25,11 +25,11 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/css/live-film.css?v=2027010101">
 <link rel="stylesheet" href="/css/live-traffic.css?v=2026122801">
-<link rel="stylesheet" href="/css/live-shell.css?v=2027010101">
+<link rel="stylesheet" href="/css/live-shell.css?v=2027010108">
 <script defer src="/js/rail-data.js?v=2027010101"></script>
 <script defer src="/js/live-music.js?v=2026122605"></script>
-<script defer src="/js/live-film.js?v=2027010101"></script>
-<script defer src="/js/live-opening.js?v=2027010101"></script>
+<script defer src="/js/live-film.js?v=2027010108"></script>
+<script defer src="/js/live-opening.js?v=2027010108"></script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/js/live-photos.js?v=2026122801"></script>
 <script type="application/json" id="busAreas">{"Twin": "雙北市", "Taipei": "台北市", "NewTaipei": "新北市", "Keelung": "基隆市", "Taoyuan": "桃園市", "Hsinchu": "新竹市", "HsinchuCounty": "新竹縣", "MiaoliCounty": "苗栗縣", "Taichung": "台中市", "ChanghuaCounty": "彰化縣", "NantouCounty": "南投縣", "YunlinCounty": "雲林縣", "Chiayi": "嘉義市", "ChiayiCounty": "嘉義縣", "Tainan": "台南市", "Kaohsiung": "高雄市", "PingtungCounty": "屏東縣", "YilanCounty": "宜蘭縣", "HualienCounty": "花蓮縣", "TaitungCounty": "台東縣", "PenghuCounty": "澎湖縣", "KinmenCounty": "金門縣", "LienchiangCounty": "連江縣", "InterCity": "公路客運（全台）"}</script>
@@ -38,20 +38,20 @@
 <link rel="stylesheet" href="/css/live-weather.css?v=2026122801">
 <link rel="stylesheet" href="/css/live-timeline.css?v=2026122801">
 <link rel="stylesheet" href="/css/live-reminder.css?v=2026122801">
-<link rel="stylesheet" href="/css/live-health.css?v=2027010107">
-<link rel="stylesheet" href="/css/live-follow.css?v=2027010101">
+<link rel="stylesheet" href="/css/live-health.css?v=2027010108">
+<link rel="stylesheet" href="/css/live-follow.css?v=2027010108">
 <link rel="stylesheet" href="/css/live-trends.css?v=2026122801">
 <script defer src="/js/live-weather.js?v=2026122801"></script>
 <script defer src="/js/live-timeline.js?v=2027010101"></script>
 <script defer src="/js/live-reminder.js?v=2026122801"></script>
 <script defer src="/js/live-trends.js?v=2026122801"></script>
 <link rel="stylesheet" href="/css/live-desk.css?v=2027010101">
-<link rel="stylesheet" href="/css/live-commute.css?v=2027010107">
+<link rel="stylesheet" href="/css/live-commute.css?v=2027010108">
 <link rel="stylesheet" href="/css/live-adventure.css?v=2027010101">
 <script defer src="/js/live-desk.js?v=2027010101"></script>
-<script defer src="/js/live-commute.js?v=2027010107"></script>
+<script defer src="/js/live-commute.js?v=2027010108"></script>
 <script defer src="/js/live-adventure.js?v=2027010101"></script>
-<script defer src="/js/live.js?v=2027010107"></script>
+<script defer src="/js/live.js?v=2027010108"></script>
 </head><body class="live">
 <dialog id="railOpening" aria-labelledby="openingName">
     <canvas class="sky" aria-hidden="true"></canvas>
@@ -111,27 +111,17 @@
   });
   window.liveNetwork.catch(() => {});
   const scene = document.getElementById('railOpening');
-  const key = 'live-opening-seen', query = new URLSearchParams(location.search);
-  const manual = query.get('intro') === '1';
-  const direct = location.hash || ['t','from','to','3d','layer'].some(k => query.has(k));
-  let seen = false;
-  try { seen = !!(localStorage.getItem(key) || sessionStorage.getItem(key)); } catch {}
   window.railIntro = scene.cloneNode(true);
-  if (!scene.showModal || (!manual && (seen || direct || matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+  if (!scene.showModal || new URLSearchParams(location.search).get('intro') !== '1') {
     scene.remove();
     return;
   }
   const image = scene.querySelector('[data-src]');
   image.src = image.dataset.src;
   scene.showModal();
-  try { localStorage.setItem(key, '1'); } catch { try { sessionStorage.setItem(key, '1'); } catch {} }
   document.getElementById('skipOpening').onclick = () => scene.close();
   // Escape and the map button work even if later assets fail.
   scene.onclose = () => scene.remove();
-  if (!manual) {
-    const timer = setTimeout(() => scene.close(), 6200);
-    for (const event of ['keydown','pointerdown','close']) scene.addEventListener(event, () => clearTimeout(timer), {once:true});
-  }
 })();
 </script>
 
@@ -145,29 +135,35 @@
     <div id="matches" role="listbox" aria-label="車站與車次" hidden></div>
   </form>
   <!--LANG--><label class="rail-lang"><span aria-hidden="true">繁中</span><select aria-label="切換語言"><option value="/live/" lang="zh-Hant" selected>繁體中文</option><option value="/en/live/" lang="en">English</option><option value="/ja/live/" lang="ja">日本語</option></select></label><!--/LANG--><button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式"></button>
-<button id="musicBtn" class="pill" type="button" aria-expanded="false" aria-controls="music" title="原創配樂與 YouTube"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V8.3l-7 1.7v7.5a3 3 0 1 1-2-2.83z"/></svg><span>配樂</span></button>
-  <div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
+  <div class="tmenu"><button id="toolsBtn" class="pill" aria-label="工具" title="工具" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
   <div id="toolsPanel" class="tpanel" hidden>
     <div id="quick" class="quick" role="group" aria-label="設定"></div>
     <div id="railTools" data-original>
       <button id="openDepartures" type="button" aria-haspopup="dialog"></button>
       <button id="openDisruptions" type="button" aria-pressed="false"></button>
-      <button id="startLapse" type="button" aria-haspopup="dialog"></button>
-      <button id="liveAdventure" type="button" aria-haspopup="dialog"></button>
     </div>
-    <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>火車駕駛模擬器</b><small>自己開一班車：花東線、阿里山、捷運、江之電</small></span></a>
     <div class="map-options" data-original><button type="button" id="mapOnly"></button><button type="button" id="eco" aria-pressed="false"></button></div>
-    <div class="rail-menu"><a href="/live/tra/">台鐵即時動態</a><a href="/live/thsr/">高鐵即時動態</a><a href="/status/">營運狀態</a><button id="mapShare" type="button">分享地圖</button><a href="/trains/">列車圖鑑</a><a href="/museum/">鐵道歷史館</a></div>
-    <p class="thead">SecTools.tw 的其他小工具</p>
-    <div class="tgrid"><a href="https://taiwan-holiday-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣連假倒數</b><small>下一個連假請哪幾天最划算</small></a><a href="https://typhoon.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>颱風假機率計算器</b><small>估算明天各縣市放颱風假的機率</small></a><a href="https://taxi.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>計程車跳表估算</b><small>下車轉計程車，先算車資</small></a><a href="https://tpe-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台北垃圾車倒數</b><small>垃圾車幾點到、設提醒</small></a><a href="https://ntpc-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>新北垃圾車倒數</b><small>查住家附近的班表</small></a><a href="https://oil-price.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣油價預測</b><small>下週加油會漲還是跌</small></a><a href="https://airplane.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>資安航空</b><small>從桃園起飛到東京、沖繩</small></a><a href="https://ship.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>戰艦大和</b><small>駕船穿過暴風雨</small></a></div>
-    <a class="tall" href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">看全部 80 多個工具 →</a>
+    <div class="rail-menu"><a href="/live/tra/">台鐵即時動態</a><a href="/live/thsr/">高鐵即時動態</a><a href="/status/">營運狀態</a><button id="mapShare" type="button">分享地圖</button></div>
+    <details id="playTools">
+      <summary data-original>視聽與遊戲</summary>
+      <div class="play-grid">
+        <button id="filmStart" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4z"/></svg><span>電影視角</span></button>
+        <button id="musicBtn" type="button" aria-expanded="false" aria-controls="music" title="原創配樂與 YouTube"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V8.3l-7 1.7v7.5a3 3 0 1 1-2-2.83z"/></svg><span>配樂</span></button>
+        <button type="button" id="replayOpening" hidden aria-haspopup="dialog" title="重播台灣鐵道開場" aria-label="重播台灣鐵道開場"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7"/><path d="M10 8.4v7.2l5.8-3.6Z" stroke-width="1" fill="currentColor"/></svg><span>片頭</span></button>
+        <button id="startLapse" type="button" aria-haspopup="dialog" data-original></button>
+        <button id="liveAdventure" type="button" aria-haspopup="dialog" data-original></button>
+        <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span>火車駕駛模擬器</span></a>
+        <a href="/trains/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span>列車圖鑑</span></a>
+        <a href="/museum/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18L12 3 3 9Zm0 12h18M6 12v6m6-6v6m6-6v6"/></svg><span>鐵道歷史館</span></a>
+      </div>
+    </details>
   </div></div>
   <a class="pill sponsor" href="https://sectools.tw/support" target="_blank" rel="noopener" title="贊助 SecTools.tw，支持這個網站"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span>贊助</span></a>
 </header>
 <main>
   <div id="map" aria-label="台灣鐵道路網與即時列車位置"></div>
   <canvas id="trains" aria-hidden="true"></canvas>
-  <div id="mapActions" data-skip="1001,5170,5998,5999,7140" role="group" aria-label="地圖操作"><button type="button" id="replayOpening" hidden aria-haspopup="dialog" title="重播台灣鐵道開場" aria-label="重播台灣鐵道開場"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7"/><path d="M10 8.4v7.2l5.8-3.6Z" stroke-width="1" fill="currentColor"/></svg><span>片頭</span></button></div>
+  <div id="mapActions" data-skip="1001,5170,5998,5999,7140" role="group" aria-label="地圖操作"></div>
   <div id="loading" class="loading" role="status" aria-atomic="true" data-original>
     <div class="map-ticket">
       <div class="map-stage">
@@ -247,8 +243,10 @@
         <span class="mix" id="lateMix" aria-hidden="true" hidden><i></i><i></i><i></i></span>
         <small id="lateText">看完整誤點榜</small>
       </button>
-      <button id="randomF" class="random" type="button">隨機跟一班車</button>
-      <a class="play-entry" href="/live/play/" hreflang="zh-Hant" data-language="zh">
+      <div class="update-row"><small id="updated">讀取中</small><a href="/status/">營運與服務狀態</a><a href="#about">使用說明</a></div>
+      <details id="overviewMore"><summary data-original>圖例與更多</summary>
+        <button id="randomF" class="random" type="button">隨機跟一班車</button>
+        <a class="play-entry" href="/live/play/" hreflang="zh-Hant" data-language="zh">
         <svg viewBox="0 0 68 58" width="60" height="52" aria-hidden="true">
           <g transform="rotate(-9 34 29)">
             <rect x="4" y="17" width="58" height="37" rx="9" fill="#a84322"/>
@@ -264,17 +262,17 @@
         <span><strong>列車大亂鬥</strong><small>多人連線 · 穿越三節車廂送便當</small></span>
         <b>上車 <span aria-hidden="true">→</span></b></a>
       <details class="key" open><summary>圖例</summary>
-        <ul class="legend">
-          <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
-          <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
-          <li><b class="ring"></b>誤點 3–9 分</li><li><b class="ring hard"></b>10 分以上</li><li><b class="ring none"></b>無回報</li>
-        </ul>
+          <ul class="legend">
+            <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
+            <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
+            <li><b class="ring"></b>誤點 3–9 分</li><li><b class="ring hard"></b>10 分以上</li><li><b class="ring none"></b>無回報</li>
+          </ul>
+        </details>
+        <div class="promo">
+          <a class="pgame" href="/"><b>自己開一班車</b><small>3D 駕駛模擬器</small></a>
+          <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>免費實用小工具</small></a>
+        </div>
       </details>
-      <div class="update-row"><small id="updated">讀取中</small><a href="/status/">營運與服務狀態</a><a href="#about">使用說明</a></div>
-      <div class="promo">
-        <a class="pgame" href="/"><b>自己開一班車</b><small>3D 駕駛模擬器</small></a>
-        <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>免費實用小工具</small></a>
-      </div>
     </section>
     <section class="pane" data-pane="trip" hidden>
       <form id="trip" class="trip" autocomplete="off">
@@ -368,11 +366,15 @@
     </div>
     <button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
     <ol id="fStops" class="fstops"></ol>
-    <div class="map-sim" id="mapSim" hidden>
-      <small id="mapSimInfo"></small>
-      <div id="mapSimModes" hidden><a id="fPlay" data-mode="drive">駕駛</a><a data-mode="ride">搭乘</a><a data-mode="film">電影</a></div>
-    </div>
-    <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button></div>
+    <details id="followMore">
+      <summary data-original>分享與更多</summary>
+      <div class="more-actions"><button type="button" id="fShare">分享這班車</button></div>
+      <div class="map-sim" id="mapSim" hidden>
+        <small id="mapSimInfo"></small>
+        <div id="mapSimModes" hidden><a id="fPlay" data-mode="drive">駕駛</a><a data-mode="ride">搭乘</a><a data-mode="film">電影</a></div>
+      </div>
+    </details>
+    <div class="fact"><button id="fCam">追蹤視角</button></div>
   </section>
 </main>
 <dialog id="photoDialog" aria-labelledby="photoTitle">

@@ -5,6 +5,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {base,screenshots,offline,setupOffline}=require('./live_test_fixtures.cjs');
+const {playTool}=require('./live_test_controls.cjs');
 assert(offline,'Use a local server and --offline');
 const timetable=require('../live/timetable.json');
 const {date}=timetable, start=Date.parse(date+'T10:00:00+08:00');
@@ -84,7 +85,7 @@ const script=readFileSync(join(__dirname,'../js/live.js'),'utf8').replace(
       assert.match(await $('forecastResults').textContent(),/2.*3/);
       await p.keyboard.press('Escape');
       assert.equal(calls.filter(p=>p==='/history/delay').length,1);
-      await click('toolsBtn');await click('startLapse');
+      await playTool(p,'#startLapse');
       await $('dayReplay').waitFor();await fit('dayReplay');
       await click('dayToggle');
       assert.equal(await p.evaluate(()=>checkDesk().sim.x),0);

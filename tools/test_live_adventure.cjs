@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const {resolve}=require('node:path');
 const {chromium}=require('playwright');
 const {base,offline,setupOffline,screenshots}=require('./live_test_fixtures.cjs');
+const {followMore}=require('./live_test_controls.cjs');
 assert(offline,'Use --offline with a local server');
 const day={
   tra:[['4321','6','區間',0,'花蓮','吉安',[['7000','09:56','09:56'],['6250','10:04','10:04']]],
@@ -36,7 +37,7 @@ const day={
     const capture=name=>screenshots&&page.screenshot({path:resolve(screenshots,'missions-'+name+'.png')});
     const open=async()=>{
       await page.locator('#adPlay[href]').waitFor({state:'attached'});
-      if(!await page.isVisible('#adOpen'))await button('#fDetails');
+      await followMore(page);
       await button('#adOpen');
       await page.locator('#railMissions[open]').waitFor();
       assert.ok(await page.locator('#railMissions').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
@@ -71,7 +72,8 @@ const day={
     assert.ok(await page.evaluate(()=>window.liveFilm.active));
     await button('#filmExit');
     await page.evaluate(()=>location.hash='tra-4322');
-    await page.locator('#adPlay[href*="run=4322"]').waitFor();
+    await page.locator('#adPlay[href*="run=4322"]').waitFor({state:'attached'});
+    await followMore(page);
     assert.ok(await page.isVisible('#adOpen'));
     assert.ok(await page.isHidden('#mapSimModes'));
     console.log('PASS passport, duplicate prevention, removal, cinema photo and stamp');

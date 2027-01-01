@@ -10,7 +10,7 @@ from live_guides import AREAS, LINKS, guide
 VERSION = '2026122605'
 MAP_VERSION = '2026122801'
 TRACKER_VERSION = '2027010101'
-FEED_VERSION = '2027010107'
+LIVE_UI_VERSION = '2027010108'
 MAP_NAME = '火車即時動態地圖'
 TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
 DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'
@@ -134,7 +134,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <script>try{{var t=localStorage.getItem('theme')||localStorage.getItem('live-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#f2efe8'}}catch(e){{}}</script>
 <link rel="icon" href="/icons/icon.svg">
 <link rel="stylesheet" href="/css/rail-share.css?v={VERSION}">
-<link rel="stylesheet" href="/css/live.css?v={FEED_VERSION if path == '/live/' else MAP_VERSION if path in OPERATORS else VERSION}">
+<link rel="stylesheet" href="/css/live.css?v={LIVE_UI_VERSION if path == '/live/' else MAP_VERSION if path in OPERATORS else VERSION}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script defer src="/js/rail-share.js?v={VERSION}"></script>
 '''
@@ -155,11 +155,11 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/css/live-film.css?v={TRACKER_VERSION}">
 <link rel="stylesheet" href="/css/live-traffic.css?v={MAP_VERSION}">
-<link rel="stylesheet" href="/css/live-shell.css?v={TRACKER_VERSION}">
+<link rel="stylesheet" href="/css/live-shell.css?v={LIVE_UI_VERSION}">
 <script defer src="/js/rail-data.js?v={TRACKER_VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
-<script defer src="/js/live-film.js?v={TRACKER_VERSION}"></script>
-<script defer src="/js/live-opening.js?v={TRACKER_VERSION}"></script>
+<script defer src="/js/live-film.js?v={LIVE_UI_VERSION}"></script>
+<script defer src="/js/live-opening.js?v={LIVE_UI_VERSION}"></script>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/js/live-photos.js?v={MAP_VERSION}"></script>
 <script type="application/json" id="busAreas">{json.dumps(AREAS, ensure_ascii=False)}</script>
@@ -168,20 +168,20 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="stylesheet" href="/css/live-weather.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-timeline.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-reminder.css?v={MAP_VERSION}">
-<link rel="stylesheet" href="/css/live-health.css?v={FEED_VERSION}">
-<link rel="stylesheet" href="/css/live-follow.css?v={TRACKER_VERSION}">
+<link rel="stylesheet" href="/css/live-health.css?v={LIVE_UI_VERSION}">
+<link rel="stylesheet" href="/css/live-follow.css?v={LIVE_UI_VERSION}">
 <link rel="stylesheet" href="/css/live-trends.css?v={MAP_VERSION}">
 <script defer src="/js/live-weather.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-timeline.js?v={TRACKER_VERSION}"></script>
 <script defer src="/js/live-reminder.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-trends.js?v={MAP_VERSION}"></script>
 <link rel="stylesheet" href="/css/live-desk.css?v={TRACKER_VERSION}">
-<link rel="stylesheet" href="/css/live-commute.css?v={FEED_VERSION}">
+<link rel="stylesheet" href="/css/live-commute.css?v={LIVE_UI_VERSION}">
 <link rel="stylesheet" href="/css/live-adventure.css?v={TRACKER_VERSION}">
 <script defer src="/js/live-desk.js?v={TRACKER_VERSION}"></script>
-<script defer src="/js/live-commute.js?v={FEED_VERSION}"></script>
+<script defer src="/js/live-commute.js?v={LIVE_UI_VERSION}"></script>
 <script defer src="/js/live-adventure.js?v={TRACKER_VERSION}"></script>
-<script defer src="/js/live.js?v={FEED_VERSION}"></script>
+<script defer src="/js/live.js?v={LIVE_UI_VERSION}"></script>
 </head><body class="live">
 {Path(__file__).with_name('live_opening.html').read_text(encoding='utf-8')}
 <header class="bar">
@@ -194,29 +194,35 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
     <div id="matches" role="listbox" aria-label="車站與車次" hidden></div>
   </form>
   <button id="theme" type="button" aria-label="切換淺色／深色模式" title="切換淺色／深色模式"></button>
-<button id="musicBtn" class="pill" type="button" aria-expanded="false" aria-controls="music" title="原創配樂與 YouTube"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V8.3l-7 1.7v7.5a3 3 0 1 1-2-2.83z"/></svg><span>配樂</span></button>
-  <div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
+  <div class="tmenu"><button id="toolsBtn" class="pill" aria-label="工具" title="工具" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
   <div id="toolsPanel" class="tpanel" hidden>
     <div id="quick" class="quick" role="group" aria-label="設定"></div>
     <div id="railTools" data-original>
       <button id="openDepartures" type="button" aria-haspopup="dialog"></button>
       <button id="openDisruptions" type="button" aria-pressed="false"></button>
-      <button id="startLapse" type="button" aria-haspopup="dialog"></button>
-      <button id="liveAdventure" type="button" aria-haspopup="dialog"></button>
     </div>
-    <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>火車駕駛模擬器</b><small>自己開一班車：花東線、阿里山、捷運、江之電</small></span></a>
     <div class="map-options" data-original><button type="button" id="mapOnly"></button><button type="button" id="eco" aria-pressed="false"></button></div>
-    <div class="rail-menu"><a href="/live/tra/">台鐵即時動態</a><a href="/live/thsr/">高鐵即時動態</a><a href="/status/">營運狀態</a><button id="mapShare" type="button">分享地圖</button><a href="/trains/">列車圖鑑</a><a href="/museum/">鐵道歷史館</a></div>
-    <p class="thead">SecTools.tw 的其他小工具</p>
-    <div class="tgrid"><a href="https://taiwan-holiday-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣連假倒數</b><small>下一個連假請哪幾天最划算</small></a><a href="https://typhoon.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>颱風假機率計算器</b><small>估算明天各縣市放颱風假的機率</small></a><a href="https://taxi.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>計程車跳表估算</b><small>下車轉計程車，先算車資</small></a><a href="https://tpe-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台北垃圾車倒數</b><small>垃圾車幾點到、設提醒</small></a><a href="https://ntpc-trash-countdown.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>新北垃圾車倒數</b><small>查住家附近的班表</small></a><a href="https://oil-price.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>台灣油價預測</b><small>下週加油會漲還是跌</small></a><a href="https://airplane.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>資安航空</b><small>從桃園起飛到東京、沖繩</small></a><a href="https://ship.sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>戰艦大和</b><small>駕船穿過暴風雨</small></a></div>
-    <a class="tall" href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener">看全部 80 多個工具 →</a>
+    <div class="rail-menu"><a href="/live/tra/">台鐵即時動態</a><a href="/live/thsr/">高鐵即時動態</a><a href="/status/">營運狀態</a><button id="mapShare" type="button">分享地圖</button></div>
+    <details id="playTools">
+      <summary data-original>視聽與遊戲</summary>
+      <div class="play-grid">
+        <button id="filmStart" type="button">{icon('<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4z"/>',18)}<span>電影視角</span></button>
+        <button id="musicBtn" type="button" aria-expanded="false" aria-controls="music" title="原創配樂與 YouTube"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V8.3l-7 1.7v7.5a3 3 0 1 1-2-2.83z"/></svg><span>配樂</span></button>
+        <button type="button" id="replayOpening" hidden aria-haspopup="dialog" title="重播台灣鐵道開場" aria-label="重播台灣鐵道開場"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7"/><path d="M10 8.4v7.2l5.8-3.6Z" stroke-width="1" fill="currentColor"/></svg><span>片頭</span></button>
+        <button id="startLapse" type="button" aria-haspopup="dialog" data-original></button>
+        <button id="liveAdventure" type="button" aria-haspopup="dialog" data-original></button>
+        <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span>火車駕駛模擬器</span></a>
+        <a href="/trains/">{icon('<path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>',18)}<span>列車圖鑑</span></a>
+        <a href="/museum/">{icon('<path d="M3 9h18L12 3 3 9Zm0 12h18M6 12v6m6-6v6m6-6v6"/>',18)}<span>鐵道歷史館</span></a>
+      </div>
+    </details>
   </div></div>
   <a class="pill sponsor" href="https://sectools.tw/support" target="_blank" rel="noopener" title="贊助 SecTools.tw，支持這個網站"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span>贊助</span></a>
 </header>
 <main>
   <div id="map" aria-label="台灣鐵道路網與即時列車位置"></div>
   <canvas id="trains" aria-hidden="true"></canvas>
-  <div id="mapActions" data-skip="{non_passenger_stops(root)}" role="group" aria-label="地圖操作"><button type="button" id="replayOpening" hidden aria-haspopup="dialog" title="重播台灣鐵道開場" aria-label="重播台灣鐵道開場"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7"/><path d="M10 8.4v7.2l5.8-3.6Z" stroke-width="1" fill="currentColor"/></svg><span>片頭</span></button></div>
+  <div id="mapActions" data-skip="{non_passenger_stops(root)}" role="group" aria-label="地圖操作"></div>
 {Path(__file__).with_name('live_loading.html').read_text(encoding='utf-8')}
   <button id="mapRestore" hidden type="button" data-original></button>
   <p id="alerts" class="alerts" role="status" hidden></p>
@@ -243,19 +249,21 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
         <span class="mix" id="lateMix" aria-hidden="true" hidden><i></i><i></i><i></i></span>
         <small id="lateText">看完整誤點榜</small>
       </button>
-      <button id="randomF" class="random" type="button">隨機跟一班車</button>
-      <details class="key" open><summary>圖例</summary>
-        <ul class="legend">
-          <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
-          <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
-          <li><b class="ring"></b>誤點 3–9 分</li><li><b class="ring hard"></b>10 分以上</li><li><b class="ring none"></b>無回報</li>
-        </ul>
-      </details>
       <div class="update-row"><small id="updated">讀取中</small><a href="/status/">營運與服務狀態</a><a href="#about">使用說明</a></div>
-      <div class="promo">
-        <a class="pgame" href="/"><b>自己開一班車</b><small>3D 駕駛模擬器</small></a>
-        <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>免費實用小工具</small></a>
-      </div>
+      <details id="overviewMore"><summary data-original>圖例與更多</summary>
+        <button id="randomF" class="random" type="button">隨機跟一班車</button>
+        <details class="key" open><summary>圖例</summary>
+          <ul class="legend">
+            <li><i style="--c:#d33b3b"></i>太魯閣・普悠瑪</li><li><i style="--c:#e0603a"></i>自強</li><li><i style="--c:#f0a030"></i>莒光</li>
+            <li><i style="--c:#4f8fe6"></i>區間</li><li><i style="--c:#3fb6c9"></i>區間快</li><li><i style="--c:#ff9a3c"></i>高鐵</li>
+            <li><b class="ring"></b>誤點 3–9 分</li><li><b class="ring hard"></b>10 分以上</li><li><b class="ring none"></b>無回報</li>
+          </ul>
+        </details>
+        <div class="promo">
+          <a class="pgame" href="/"><b>自己開一班車</b><small>3D 駕駛模擬器</small></a>
+          <a class="pst" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=live" target="_blank" rel="noopener"><b>SecTools.tw</b><small>免費實用小工具</small></a>
+        </div>
+      </details>
     </section>
     <section class="pane" data-pane="trip" hidden>
       <form id="trip" class="trip" autocomplete="off">
@@ -349,11 +357,15 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
     </div>
     <button id="fRefund" class="frefund" hidden>誤點 45 分以上，可能可以退費 →</button>
     <ol id="fStops" class="fstops"></ol>
-    <div class="map-sim" id="mapSim" hidden>
-      <small id="mapSimInfo"></small>
-      <div id="mapSimModes" hidden><a id="fPlay" data-mode="drive">駕駛</a><a data-mode="ride">搭乘</a><a data-mode="film">電影</a></div>
-    </div>
-    <div class="fact"><button id="fCam">追蹤視角</button><button id="fShare">分享這班車</button></div>
+    <details id="followMore">
+      <summary data-original>分享與更多</summary>
+      <div class="more-actions"><button type="button" id="fShare">分享這班車</button></div>
+      <div class="map-sim" id="mapSim" hidden>
+        <small id="mapSimInfo"></small>
+        <div id="mapSimModes" hidden><a id="fPlay" data-mode="drive">駕駛</a><a data-mode="ride">搭乘</a><a data-mode="film">電影</a></div>
+      </div>
+    </details>
+    <div class="fact"><button id="fCam">追蹤視角</button></div>
   </section>
 </main>
 <dialog id="photoDialog" aria-labelledby="photoTitle">
