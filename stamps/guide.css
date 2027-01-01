@@ -1,0 +1,102 @@
+@font-face { font-family:Journal; src:url(rail-journal.woff2) format('woff2'); font-display:swap }
+:root {
+  --ink:#203b38; --green:#26665d; --red:#a93825; --faded:#526962; --rule:#c7cdbf;
+  --serif:"Songti TC","Noto Serif TC","Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+  font-family:"PingFang TC","Hiragino Sans","Noto Sans TC","Microsoft JhengHei",Arial,sans-serif;
+  background:#f9f7ef; color:var(--ink); line-height:1.75
+}
+* { box-sizing:border-box }
+body { margin:0 auto; padding:0 4vw; max-width:1220px }
+a { color:inherit; text-decoration:none }
+a:hover,button:hover { text-decoration:underline; text-underline-offset:4px }
+a:focus-visible,button:focus-visible,summary:focus-visible { outline:3px solid var(--green); outline-offset:4px }
+header,.brand,nav,.actions,footer { display:flex; align-items:center; justify-content:space-between; gap:1em }
+header { padding:18px 0; border-bottom:1px solid var(--ink) }
+.brand { font:800 21px/1.25 var(--serif); gap:.55em }
+.brand img { width:50px; height:auto; transform:rotate(-4deg) }
+nav { color:var(--faded); font-size:14px; font-weight:600 }
+nav a { padding:.55em 0 }
+nav a[aria-current] { color:var(--red); text-decoration:underline; text-underline-offset:.45em }
+h1,h2,p,figure { margin:0 }
+article { display:grid; grid-template-columns:minmax(0,1.33fr) minmax(0,1fr); column-gap:5%; padding:clamp(36px,5vw,65px) 0; align-items:center }
+.heading { position:relative; grid-column:2; align-self:end; padding:0 0 20px; border-bottom:1px dashed var(--rule) }
+.route,.roman { font:600 12px/1.4 Arial,sans-serif; color:var(--green); letter-spacing:.12em }
+.route { display:flex; align-items:center; gap:.55em; margin-right:21%; letter-spacing:.04em; flex-wrap:wrap }
+.route b { color:var(--red); font:italic 21px Georgia,serif }
+.route i { display:block; width:31px; height:1px; background:var(--rule); margin:0 .38em }
+h1 { font:800 clamp(38px,4vw,55px)/1.14 var(--serif); max-width:76%; margin:.28em 0 .19em; text-wrap:balance }
+h1:lang(zh) { font:400 clamp(48px,5.5vw,73px)/1.06 Journal,var(--serif); margin:.19em 0 .1em -.055em; transform:rotate(-2deg); -webkit-text-stroke:.011em }
+h1:lang(en) { font-size:clamp(32px,3.1vw,44px); letter-spacing:-.035em }
+.roman { letter-spacing:.22em }
+#seal { position:absolute; width:min(24%,110px); right:0; bottom:14%; transform:rotate(-12deg) }
+#seal svg { width:100%; height:auto; display:block }
+figure { grid-column:1; grid-row:1/3; background:#fffefa; padding:13px 13px 10px; box-shadow:0 3px 15px #43463416,0 0 0 1px #505b4c13; transform:rotate(-.8deg) }
+figure img { width:100%; height:auto; display:block }
+figcaption { margin:9px 3px 0; font-size:12px; line-height:1.5; color:var(--faded) }
+figcaption a,footer a { text-decoration:underline; text-underline-offset:.22em }
+.story { grid-column:2; align-self:start; padding-top:20px }
+h2 { font:900 clamp(20px,2vw,25px)/1.45 var(--serif); text-wrap:pretty }
+.story h2 { color:var(--red) }
+p { margin-top:.7em; text-wrap:pretty }
+.story p { font-size:clamp(16px,1.4vw,18px) }
+aside { border-left:3px solid #69968a; padding-left:.85em; margin:1.3em 0 1.6em; font-size:.95em }
+aside strong { color:var(--green); display:block }
+.actions { justify-content:start; gap:1.6em; flex-wrap:wrap; row-gap:.6em }
+.play { background:var(--red); color:white; text-decoration:none; font-weight:750; border-radius:4px; padding:.75em 1.4em; box-shadow:0 2px #65261a }
+.play:hover { text-decoration:none; background:#882f20 }
+button { background:none; color:var(--green); font:inherit; font-weight:700; font-size:.95em; border:none; padding:10px 0; cursor:pointer }
+input { width:100%; padding:.7em; margin-top:.8em }
+.notes { display:grid; grid-template-columns:1fr 1fr; gap:7%; border-top:1px solid var(--rule); padding:2.3em 0 }
+.notes h2 { color:var(--green); font-size:21px }
+.notes ol { list-style:upper-alpha; padding-left:1.65em; margin:.65em 0 0; font-size:.95em }
+.notes li { padding:.13em .3em }
+.notes li::marker { font-family:Georgia,serif; color:var(--green); font-weight:700 }
+summary { cursor:pointer; font-weight:700; color:var(--red); padding-top:.85em; width:fit-content }
+details p { padding:.65em 1em; background:#eeeee1 }
+details b { display:block; margin-bottom:.2em }
+.links { display:flex; flex-wrap:wrap; gap:0 1.25em; font-size:.94em; color:var(--green); margin-top:.64em }
+.links a { padding:.3em 0; text-decoration:underline; text-underline-offset:.23em; text-decoration-color:#95aaa4 }
+.links .times { font-weight:700 }
+.tour { padding:14px 0; border-top:1px dashed #a4aba1; font-size:16px; color:var(--ink) }
+.tour a:nth-child(2) { color:var(--green); flex:none }
+.tour a:last-child { text-align:right }
+footer { border-top:1px solid var(--rule); color:var(--faded); font-size:12px; padding:22px 0 40px }
+footer span { text-align:right }
+@media (max-width:840px) {
+  body { max-width:690px; padding:0 5vw }
+  article { display:flex; flex-direction:column; align-items:stretch; gap:23px; padding:26px 0 }
+  .heading { align-self:stretch; padding-bottom:0; border:none }
+  .story { padding-top:0; width:100% }
+  #seal { width:min(23%,94px); bottom:4% }
+  h1 { max-width:70% }
+  h1:lang(zh) { font-size:clamp(45px,12vw,67px) }
+  figure { padding:8px; transform:none }
+  figcaption { margin:6px 2px 0; font-size:11px }
+  .notes { display:block; padding:0 }
+  .notes section { margin:1.6em 0 }
+  .notes section+section { padding-top:1.6em; border-top:1px solid var(--rule) }
+  header { gap:.35em; padding:12px 0 }
+  .brand { font-size:17px; gap:.28em }
+  .brand img { width:33px }
+  header nav { font-size:12px; gap:.76em; flex:none }
+  .route { margin-right:26%; font-size:11px }
+  .route i { width:16px; margin:0 }
+  footer { display:block }
+  footer span { display:block; text-align:left; margin-top:.5em }
+  .tour { font-size:14px }
+  .play { padding:.75em 1em }
+}
+@media (max-width:440px) {
+  .brand { font-size:15px }
+  .brand:lang(en),.brand:lang(ja) { max-width:10em }
+  h1:lang(en) { font-size:30px }
+  .actions { font-size:15px; gap:1em }
+  .tour:lang(en) { font-size:13px }
+  .actions:lang(en) { font-size:14px }
+}
+@media (max-width:365px) {
+  .brand img { display:none }
+  header nav { gap:.55em }
+  .actions { font-size:14px }
+  .route { max-width:76% }
+}

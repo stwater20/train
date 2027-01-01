@@ -33,27 +33,48 @@ async function atStation(p,s,lang=0) {
   const url = ['', '/en', '/ja'][lang]+'/live/tra/'+tra[s.id].slug+'/';
   assert.equal(await p.getAttribute('#board','href'),url);
   assert.ok(fs.existsSync(path.join(__dirname,'..',url,'index.html')),url);
-  assert.equal(await p.getAttribute('#more','href'),s.source);
+  assert.equal(await p.getAttribute('#more','href'),['','/en','/ja'][lang]+'/stamps/'+tra[s.id].slug+'/');
   assert.match(s.source,/^https:\/\//);
   await p.locator('#postcard').evaluate(img=>img.decode());
   assert.equal(await p.getAttribute('#postcard','src'),'/stamps/photos/'+s.id+'.webp');
 }
 
 async function collect(p,s,lang=0,retry=false) {
+  const lesson=await p.evaluate(id=>window.railLessons[id],s.id);
   await p.click('#challenge');
   assert.equal(await p.textContent('#dialogTitle'),s.question[lang]);
   const answer = n=>p.locator('.answers button').filter({hasText:s.choices[n][lang]});
   if (retry) {
     await answer(1).click();
     assert.ok(await answer(1).isDisabled());
-    assert.ok((await p.textContent('#hint')).includes(s.story[lang]));
+    assert.ok((await p.textContent('#hint')).includes(lesson.hint[lang]));
     assert.equal(await p.locator('.stop.visited').count(),0);
   }
   await answer(0).click();
+  assert.equal(await p.textContent('.explain'),lesson.why[lang]);
   await p.click('#press');
   await p.locator('.imprint svg').waitFor();
   assert.equal(await p.getAttribute('.imprint svg','aria-label'),s.name+'站 '+s.en.toUpperCase());
   assert.match(await p.textContent('.date'),/^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(await p.textContent('.observe p'),lesson.look[lang]);
+  assert.equal(await p.getAttribute('.resourceLinks a:last-child','href'),'https://www.trc.com.tw/tra-tip-web/tip/tip00H/tipH41/viewStaInfo/'+s.id);
+}
+
+async function bonus(p,s,total,lang=0) {
+  const lesson=await p.evaluate(id=>window.railLessons[id],s.id);
+  const score=await p.textContent('#count');
+  await p.click('#bonus');
+  assert.equal(await p.textContent('#dialogTitle'),lesson.task[lang]);
+  const answer=n=>p.locator('.answers button').filter({hasText:lesson.options[n][lang]});
+  await answer(2).click();
+  assert.ok((await p.textContent('#hint')).includes(lesson.tip[lang]));
+  await answer(0).click();
+  assert.ok((await p.textContent('.solved .explain')).endsWith(lesson.reason[lang]));
+  assert.equal(await p.getAttribute('.reference','href'),lesson.source);
+  assert.equal((await p.textContent('.award')).trim(),total+' / 12');
+  assert.equal(await p.textContent('#count'),score);
+  await p.click('#returnStamp');
+  await p.locator('#bonus.earned').waitFor();
 }
 
 (async()=>{
@@ -96,6 +117,7 @@ async function collect(p,s,lang=0,retry=false) {
       assert.equal(await p.locator('#fullCredit a').last().getAttribute('href'),meta.licenseUrl);
       await p.keyboard.press('Escape');
       await collect(p,s,0,i===0);
+      await bonus(p,s,i+1);
       assert.equal(await p.textContent('#count'),`${i+1} / 12`);
       if (!i) {
         await p.click('details summary');
@@ -113,7 +135,8 @@ async function collect(p,s,lang=0,retry=false) {
         await p.click('#continue');
       }
     }
-    assert.equal(await p.locator('.cell svg').count(),12);
+    assert.equal(await p.locator('.cell svg[role=img]').count(),12);
+    assert.equal(await p.locator('.cell svg.icon').count(),12);
     const [download] = await Promise.all([p.waitForEvent('download'),p.click('#save')]);
     const png = fs.readFileSync(await download.path());
     assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
@@ -124,6 +147,7 @@ async function collect(p,s,lang=0,retry=false) {
     await m.locator('.stop').last().tap();
     await atStation(m,stops[11],1);
     await collect(m,stops[11],1);
+    await bonus(m,stops[11],1,1);
     await m.tap('#close');
     assert.ok(await m.locator('#help').evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
     await m.tap('#help');
@@ -134,12 +158,25 @@ async function collect(p,s,lang=0,retry=false) {
     await atStation(m,stops[11],2);
     assert.equal(await m.textContent('#count'),'1 / 12');
     await collect(m,stops[11],2);
+    await bonus(m,stops[11],1,2);
     assert.equal(await m.textContent('#count'),'1 / 12','Replay duplicated a stamp');
     await m.tap('#close');
     await m.tap('#album');
     await m.locator('.cell').first().tap();
     await atStation(m,stops[0],2);
     await collect(m,stops[0],2);
+    assert.equal(await m.textContent('#count'),'2 / 12');
+    await m.tap('#close');
+    await m.goto(base+'/ja/stamps/houtong/');
+    await m.tap('.play');
+    await atStation(m,stops[11],2);
+    await m.tap('#album');
+    await m.locator('.cell').first().tap();
+    await bonus(m,stops[0],2,2);
+    await m.tap('#back');
+    assert.equal(await m.locator('.cell svg.icon').count(),2);
+    await m.reload();
+    await atStation(m,stops[11],2);
     assert.equal(await m.textContent('#count'),'2 / 12');
     assert.deepEqual(errors,[]);
     console.log('Taiwan rail stamp route, quizzes, album, download and mobile languages OK');

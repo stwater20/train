@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlparse
 from xml.etree import ElementTree
 
 import japan
+import stamp_guides
 import japan_collection
 import photo_credits
 import stickers
@@ -71,6 +72,9 @@ def main():
     pages.update(dict.fromkeys(('/taiwan-bento/', '/taiwan-bento/menu/', '/taiwan-bento/order/', '/taiwan-bento/stories/'),'zh'))
     pages['/track/']='zh'
     pages['/stamps/']='zh'
+    field_guides = {stamp_guides.path(s):s for s in stamp_guides.stations(root)}
+    assert len(field_guides) == 12
+    pages.update(dict.fromkeys(field_guides, 'zh'))
     pages['/status/']='zh'
     pages['/delays/']='zh'
     pages['/museum/']='zh'
@@ -178,9 +182,21 @@ def main():
             assert 'MET Norway' in html and 'privacy-policy"' in html and '366' in html and '15' in html, path
         if key in localized:
             for code,prefix in list(editions.items())[:3]:
-                assert f'value="{prefix+key}" lang="{code}"' in html,path
+                if key in field_guides:
+                    assert f'href="{prefix+key}" lang="{code}" hreflang="{code}"' in html,path
+                else:
+                    assert f'value="{prefix+key}" lang="{code}"' in html,path
+            if key in field_guides:
+                stop = field_guides[key]
+                identifier = stop['id']
+                assert f'/stamps/?start={identifier}"' in html and f'viewStaInfo/{identifier}"' in html, path
+                assert f'<h1>{stamp_guides.station(stop,lang)}</h1>' in html and stop['source'] in unescape(html)
+                assert stop['story'][('zh','en','ja').index(lang)] in unescape(html.split('<article>')[1]), path
+                assert f'/stamps/photos/{identifier}.webp' in html and 'rel="license"' in html, path
             if lang!='zh':
                 for url in re.findall('<(?:a|form) [^>]*(?:action|href)="(/[^"]*)"',html):
+                    if key in field_guides and url in {prefix+key for prefix in editions.values()}:
+                        continue  # Station language switches are ordinary links without JavaScript.
                     if urlparse(url).path.endswith('/'):
                         assert url.startswith('/'+lang+'/') or (key=='/live/' and url=='/live/play/'),(path,url)
         assert html.count('<h1')==1 and 'noindex' not in html, path

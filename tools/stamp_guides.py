@@ -1,0 +1,198 @@
+"""Static station field guides. The game, previews and guides share one set of facts."""
+import json
+import re
+from html import escape
+from pathlib import Path
+
+from i18n import LANG, NATIVE, alternatives, compact, local, write
+from metro import brand
+
+# The station name and series title are added separately.
+TOPICS = {
+    '1000': ('宮殿式屋頂下的地下鐵路', 'Railways beneath a palace roof', '宮殿のような屋根と地下を走る列車'),
+    '1210': ('百年鐘樓與斜屋頂上的老虎窗', 'A clock tower and its dormer windows', '百年の時計塔と屋根の小窓'),
+    '2260': ('檜木站房與「追分成功」車票', 'A cypress station and a lucky ticket', 'ヒノキの駅舎と「追分成功」の切符'),
+    '3360': ('扇形車庫的轉盤怎麼運作？', 'How the roundhouse turntable works', '扇形車庫の転車台の仕組み'),
+    '4080': ('臺鐵與阿里山林鐵的軌距差多少？', 'Two track gauges at one platform', '台鉄と阿里山森林鉄道の線路幅'),
+    '4400': ('下沉式廣場的雲朵天棚', 'A canopy of clouds over the sunken plaza', '地下広場に浮かぶ雲の天井'),
+    '5120': ('屏東線與南迴線交會的漁菓之鄉', 'Where the Pingtung and South Link lines meet', '屏東線と南廻線が出会う町'),
+    '5220': ('沿曙光大道望向太平洋', 'A view down Shuguang Boulevard to the Pacific', '曙光大道の先に広がる太平洋'),
+    '6070': ('池上飯包與穀倉造型的站房', 'Rice, railway bento and a granary roof', '池上弁当と穀倉をかたどった駅舎'),
+    '7000': ('站前廣場的十座迎賓大傘', 'Ten giant umbrellas in the station plaza', '広場で出迎える10本の大傘'),
+    '7190': ('從鐵路宿舍走到幾米廣場', 'From railway housing to Jimmy Square', '鉄道宿舎から幾米広場へ'),
+    '7350': ('貓橋與運煤橋的兩段故事', 'The Cat Bridge and the coal bridge', '猫橋と石炭運搬橋の物語'),
+}
+# Descriptive anchor text distinguishes local history from operator information.
+SOURCES = {
+    '1000': ('臺鐵・臺北車站 PDF', 'Taiwan Railway · Taipei PDF', '台鉄・台北駅 PDF'),
+    '1210': ('客委會・新竹驛', 'Hakka Affairs Council', '客家委員会・新竹駅'),
+    '2260': ('臺中觀光旅遊網', 'Taichung Tourism', '台中観光旅行ネット'),
+    '3360': ('彰化旅遊資訊網・扇形車庫', 'Changhua Tourism · Roundhouse', '彰化観光・扇形車庫'),
+    '4080': ('林鐵處・嘉義車站', 'Alishan Forest Railway', '阿里山森林鉄道・嘉義駅'),
+    '4400': ('高雄畫刊・車站新風貌', 'Kaohsiung City Magazine', '高雄画刊・新駅舎'),
+    '5120': ('交通部觀光署・枋寮鄉', 'Tourism Administration · Fangliao', '観光署・枋寮郷'),
+    '5220': ('交通部觀光署・曙光園區', 'Tourism Administration · Dawn Park', '観光署・曙光園区'),
+    '6070': ('國科會・科普環島列車', 'Taiwan Science Train', '台湾科学列車'),
+    '7000': ('花蓮縣文化局 PDF', 'Hualien Cultural Affairs PDF', '花蓮県文化局 PDF'),
+    '7190': ('宜蘭勁好玩・幾米廣場', 'Yilan Tourism · Jimmy Square', '宜蘭観光・幾米広場'),
+    '7350': ('新北市觀光旅遊網・猴硐貓橋', 'New Taipei Tourism · Cat Bridge', '新北市観光・猫橋'),
+}
+EXTRA = {
+    '1000': ('國家檔案・鐵路地下化', 'National Archives · Underground rail', '国家档案・鉄道の地下化'),
+    '2260': ('臺中市文化資產處・追分車站', 'Taichung Cultural Heritage', '台中市文化資産処'),
+    '5220': ('臺東觀光旅遊網・千禧曙光', 'Taitung Tourism · Millennium Park', '台東観光・千禧曙光記念園区'),
+    '6070': ('農業部・稻穀乾燥 PDF', 'Ministry of Agriculture · Drying rice PDF', '農業部・もみの乾燥 PDF'),
+    '7000': ('澎湖縣文化局・太陽和影子', 'Penghu Cultural Affairs · Shadows', '澎湖県文化局・太陽と影'),
+    '7190': ('臺鐵・宜蘭站周邊 PDF', 'Taiwan Railway · Yilan PDF', '台鉄・宜蘭駅周辺 PDF'),
+    '7350': ('新北市觀光旅遊網・運煤橋', 'New Taipei Tourism · Coal bridge', '新北市観光・石炭運搬橋'),
+}
+
+
+def path(stop):
+    return '/stamps/' + stop['en'].lower() + '/'
+
+
+def read_data(root, file, key):
+    # The assigned value is strict JSON. Never execute author-provided JavaScript.
+    code = (Path(root) / 'stamps' / file).read_text(encoding='utf-8')
+    return json.loads(code.split('window.' + key + ' = ', 1)[1].strip().removesuffix(';'))
+
+
+def stations(root):
+    return read_data(root, 'journey.js', 'stampJourney')
+
+
+def station(s, lang):
+    if lang == 'en':
+        return s['en'] + ' Station'
+    return s['name'] + ('車站' if lang == 'zh' else '駅')
+
+
+def directory(stops, lang):
+    title = {'zh': '12 站實景導覽', 'en': 'Explore all 12 stations', 'ja': '12駅の見どころ'}[lang]
+    links = ''.join(f'<li><a href="{local(lang, path(s))}"><span>{i:02}</span>{station(s, lang)}</a></li>'
+                    for i, s in enumerate(stops, 1))
+    return f'<section id="directory" aria-labelledby="directoryTitle"><h2 id="directoryTitle">{title}</h2><ol>{links}</ol></section>'
+
+
+def sitemap_entry(site, route, lang):
+    links = alternatives(site, route).replace('<link ', '<xhtml:link ').replace('">', '"/>')
+    return f'\n  <url><loc>{site}{local(lang, route)}</loc><lastmod>2027-01-01</lastmod>{links}</url>'
+
+
+def generate(root, site, names, version, stops):
+    lessons = read_data(root, 'lessons.js', 'railLessons')
+    photos = read_data(root, 'photos/credits.js', 'railPhotos')
+    stations_data = json.loads((Path(root)/'tools/live_stations.json').read_text())['tra']
+    urls = ''
+    for idx, (lang, code) in enumerate(LANG.items()):
+        def t(*values):
+            return values[idx]
+        home = local(lang, '/stamps/')
+        name = names[lang]
+        for num, s in enumerate(stops):
+            key = s['id']
+            route = path(s)
+            href = local(lang, route)
+            url = site + href
+            photo, lesson = photos[key], lessons[key]
+            record = stations_data[key]
+            assert record['slug'] == s['en'].lower() and record['name'] == s['name']
+            addr = re.sub(r'^\d+', '', record['addr']).replace(' ', '')
+            image = f'/stamps/photos/{key}.webp'
+            label = station(s, lang)
+            topic = TOPICS[key][idx]
+            title = label + t('｜', ' – ', '｜') + topic + ' | ' + name
+            story = s['story'][idx]
+            description = t(f'{label}實景導覽。', f'Visit {label}. ', f'{label}の見どころ。') + story
+            short = t(s['en'].upper(), s['name']+'車站', s['en'].upper())
+            play = f'{home}?start={key}'
+            timetable = local(lang, '/live/tra/' + record['slug'] + '/')
+            official = 'https://www.trc.com.tw/tra-tip-web/tip/tip00H/tipH41/viewStaInfo/' + key
+            def resource(link, caption):
+                return f'<a href="{escape(link)}" target="_blank" rel="noopener noreferrer">{caption} <span aria-hidden="true">↗</span></a>'
+            links = resource(official, t('臺鐵官方站務資訊', 'Taiwan Railway station info', '台鉄公式・駅情報'))
+            links += resource(s['source'], SOURCES[key][idx])
+            if lesson['source'] != s['source']:
+                links += resource(lesson['source'], EXTRA[key][idx])
+            # The guide stays readable offline. Keep the printed choices stable between visits.
+            choices = ''.join(f'<li>{escape(lesson["options"][(i+num+1)%3][idx])}</li>' for i in range(3))
+            editions = ''.join(f'<a href="{local(l, route)}" lang="{LANG[l]}" hreflang="{LANG[l]}"'
+                               + (' aria-current="page"' if l == lang else '') + f'>{text}</a>'
+                               for l, text in NATIVE.items())
+            prev, nex = stops[num-1], stops[(num+1) % len(stops)]
+            schema = compact({'@context': 'https://schema.org', '@graph': [
+                {'@type':'WebPage', 'url':url, 'name':title, 'description':description, 'inLanguage':code,
+                 'about':{'@type':'TrainStation', 'name':label, 'address':addr, 'sameAs':official},
+                 'primaryImageOfPage':{'@type':'ImageObject', 'contentUrl':site+image,
+                     'name':photo['title'], 'creditText':photo['author'], 'license':photo['licenseUrl'],
+                     'caption':lesson['alt'][idx], 'isBasedOn':photo['source']}},
+                {'@type':'BreadcrumbList','itemListElement':[
+                    {'@type':'ListItem','position':1,'name':name,'item':site+home},
+                    {'@type':'ListItem','position':2,'name':label,'item':url}]}
+            ]})
+            html = f'''<!doctype html>
+<html lang="{code}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{escape(title)}</title>
+<meta name="description" content="{escape(description)}">
+<link rel="canonical" href="{url}">{alternatives(site, route)}
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="article"><meta property="og:url" content="{url}">
+<meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(description)}">
+<meta property="og:image" content="{site}{image}"><meta property="og:image:alt" content="{escape(lesson['alt'][idx])}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/stamps/guide.css?v={version}">
+<script type="application/ld+json">{schema}</script>
+<script defer src="/stamps/seals.js?v={version}"></script><script defer src="/stamps/guide.js?v={version}"></script>
+</head>
+<body>
+<header><a class="brand" href="{home}"><img src="/stamps/train.svg" alt="" width="60" height="44">{name}</a>
+<nav aria-label="{t('語言','Language','言語')}">{editions}</nav></header>
+<main>
+<article>
+  <div class="heading">
+    <div class="route"><b>{num+1:02}</b> / 12 <i></i> {s['line'][idx]}　{key}</div>
+    <h1>{label}</h1><div class="roman">{short}</div>
+    <div id="seal" data-index="{num}" aria-hidden="true"></div>
+  </div>
+  <figure>
+    <img src="{image}" alt="{escape(lesson['alt'][idx])}" fetchpriority="high">
+    <figcaption>© <a href="{escape(photo['source'])}" title="{escape(photo['title'])}">{escape(photo['author'])}</a> · <a href="{escape(photo['licenseUrl'])}" rel="license">{photo['license']}</a> · WebP</figcaption>
+  </figure>
+  <div class="story">
+    <h2>{topic}</h2><p>{escape(story)}</p>
+    <aside><strong>{t('到站找一找','On your visit','駅で探そう')}</strong>{escape(lesson['look'][idx])}</aside>
+    <div class="actions"><a class="play" href="{play}">{t('從這站開始集章', 'Play from this station', 'この駅から遊ぶ')}　→</a>
+    <button hidden id="share" data-copied="{t('已複製連結','Link copied','コピーしました')}">{t('複製連結','Copy link','リンクをコピー')}</button></div>
+    <input hidden id="shareURL" value="{url}" readonly aria-label="URL">
+  </div>
+</article>
+<div class="notes">
+  <section><h2>{t('鐵道小學堂','Think it through','鉄道クイズ')}</h2>
+    <p>{escape(lesson['task'][idx])}</p>
+    <ol>{choices}</ol>
+    <details><summary>{t('看解答與原理','Reveal the answer','答えと解説を見る')}</summary>
+      <p><b>{escape(lesson['options'][0][idx])}</b>{escape(lesson['reason'][idx])}</p>
+    </details>
+  </section>
+  <section><h2>{t('走訪車站','Plan a visit','駅を訪ねる')}</h2>
+    <p lang="zh-Hant">{addr}</p>
+    <div class="links"><a class="times" href="{timetable}">{t('本站列車時刻','Station departures','発車時刻表')} →</a>{links}</div>
+  </section>
+</div>
+<nav class="tour" aria-label="{t('其他集章站','Other featured stations','ほかのスタンプ駅')}">
+<a href="{local(lang,path(prev))}">← {station(prev,lang)}</a>
+<a href="{home}#directory">{t('全部 12 站','All 12 stops','全12駅')}</a>
+<a href="{local(lang,path(nex))}">{station(nex,lang)} →</a>
+</nav>
+</main>
+<footer>{brand('guide', lang)}<span>{t('遊戲自製紀念章。站址資料來自交通部','Unofficial game stamp. Station address from Taiwan MOTC','ゲーム独自のスタンプです。所在地の出典は台湾交通部')} <a href="https://tdx.transportdata.tw/">TDX</a> (2026) · <a href="https://data.gov.tw/license">{t('政府資料開放授權條款第 1 版','Open Government Data License 1.0','政府資料開放授権条項 第1版')}</a></span></footer>
+</body>
+</html>
+'''
+            write(Path(root) / href.strip('/') / 'index.html', html)
+            urls += sitemap_entry(site, route, lang)
+    return urls

@@ -2,16 +2,20 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const stops = window.stampJourney;
+  const lessons = window.railLessons;
   const lang = document.documentElement.lang.split('-')[0];
   const index = ['zh','en','ja'].indexOf(lang);
   const local = values => values[index];
   const t = (...values) => local(values);
   const short = s => lang==='en' ? s.en : s.name;
   const station = s => t(s.name+'站',s.en+' Station',s.name+'駅');
+  const guidePath = s => (lang==='zh'?'':'/'+lang)+'/stamps/'+s.en.toLowerCase()+'/';
+  const official = s => 'https://www.trc.com.tw/tra-tip-web/tip/tip00H/tipH41/viewStaInfo/'+s.id;
   const illustration = s => '/stamps/photos/'+s.id+'.webp';
   const pad = n => String(n).padStart(2,'0');
   const title = document.querySelector('h1').textContent;
   const icons = {
+    star:'<path d="m12 2 3 6.5 7 1-5 5 .9 7-5.9-3.4-5.9 3.4.9-7-5-5 7-1Z" fill="currentColor"/>',
     stamp:'<path d="M5 15h14c-3.4-2-4.5-3.4-3.1-7a4.35 4.35 0 1 0-7.8 0C9.5 11.6 8.4 13 5 15Z"/><path d="M3 15h18v4H3zm2 7h14"/>',
     book:'<path fill="#d8553c" d="M4 20V5q0-3 3-3h12a1 1 0 0 1 1 1v15H6q-2 0-2 2Z"/><path d="M6 22a2 2 0 0 1 0-4h13v4Z" fill="#fff8de"/><path stroke="#ffdf86" d="M9 7h7m-6 4h5"/>',
     on:'<path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8.5q3 3.5 0 7M19 5q6 7 0 14"/>',
@@ -34,20 +38,24 @@
   };
   const state = saved();
   const book = {};
+  const learned = {};
   function merge(data) {
     for (const s of stops) {
       const date = data?.book?.[s.id];
       if (typeof date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) book[s.id]=date;
+      if (book[s.id] && data?.learned?.[s.id]===true) learned[s.id]=true;
     }
   }
   merge(state);
-  let current=Math.max(0,stops.findIndex(s=>s.id===state.current));
+  const start=new URLSearchParams(location.search).get('start');
+  const requested=stops.findIndex(s=>s.id===start);
+  let current=requested>=0?requested:Math.max(0,stops.findIndex(s=>s.id===state.current));
   let muted=state.muted===true, busy=false, stored=true;
   const count=()=>Object.keys(book).length;
   function save() {
     try {
       merge(saved());
-      localStorage.setItem(key,JSON.stringify({current:stops[current].id,muted,book}));
+      localStorage.setItem(key,JSON.stringify({current:stops[current].id,muted,book,learned}));
       stored=true;
     } catch { stored=false; }
   }
@@ -94,6 +102,9 @@
   const map=window.railMap(stops,short,ride);
   const challenge=t('挑戰蓋章','Stamp challenge','クイズに挑戦');
   const album=t('集章冊','Stamp book','スタンプ帳');
+  const bonus=t('進階挑戰','Bonus challenge','応用クイズ');
+  const stationGuide=t('車站導覽','Station guide','駅ガイド');
+  const stars=()=>Object.keys(learned).length+' / '+stops.length;
   const done=t('已集章','Stamped','収集済み');
   const guide=t('玩法說明','How to play','遊び方');
   const openBook=t('查看集章冊','View stamp book','スタンプ帳を見る');
@@ -132,15 +143,14 @@
     $('status').classList.toggle('done',!!date);
     $('feature').textContent=local(s.title);
     $('story').textContent=local(s.story);
-    $('more').href=s.source;
-    const pdf=s.source.includes('.pdf') || s.source.includes('/tip/file/');
-    $('more').innerHTML=(pdf ? t('延伸閱讀','Read','資料')+' PDF' : t('景點介紹','Read more','詳しく'))+icon('link');
+    $('more').href=guidePath(s);
+    $('more').innerHTML=stationGuide+icon('link');
     $('board').href=(lang==='zh'?'':'/'+lang)+'/live/tra/'+s.en.toLowerCase()+'/';
     $('board').innerHTML=icon('train')+t('車站時刻','Departures','時刻表')+icon('link');
     $('postcard').src=illustration(s);
     $('postcard').style.objectPosition='50% '+(window.railPhotos[s.id].focus||50)+'%';
     photoCredit($('credit'),s);
-    $('postcard').alt=station(s)+' · '+local(s.title);
+    $('postcard').alt=local(lessons[s.id].alt);
     label($('enlarge'),t('放大站景','Enlarge photo','駅の風景を拡大')+' · '+station(s));
     $('print').innerHTML=date?window.stationSeal(current):'';
     $('challenge').innerHTML=icon('stamp')+(date?t('再挑戰','Replay','もう一度'):challenge);
@@ -182,6 +192,11 @@
     if ($('atlas').getBoundingClientRect().top < -20) $('atlas').scrollIntoView({block:'start'});
     await map.travel(trip);
     current=i;
+    if (start && location.protocol!=='file:') {
+      const url=new URL(location.href);
+      url.searchParams.delete('start');
+      history.replaceState(null,'',url);
+    }
     busy=false;
     $('stationInfo').scrollTop=0;
     save();
@@ -199,39 +214,61 @@
     if (next<0) openAlbum();
     else ride(next);
   }
-  function quiz() {
-    const s=stops[current], order=[0,1,2];
+  function quiz() { ask(current); }
+
+  function ask(number,back) {
+    const s=stops[number], order=[0,1,2], lesson=lessons[s.id];
+    const choices=back?lesson.options:s.choices;
     for(let i=2;i>0;i--) {
       const j=Math.floor(Math.random()*(i+1));
       [order[i],order[j]]=[order[j],order[i]];
     }
     effect();
-    show('quiz',`
-      <img class="questionPhoto" style="object-position:50% ${window.railPhotos[s.id].focus||50}%" src="${illustration(s)}" alt="">
+    show(back?'quiz bonusQuiz':'quiz',`
+      <img class="questionPhoto" style="object-position:50% ${window.railPhotos[s.id].focus||50}%" src="${illustration(s)}" alt="${local(lesson.alt)}">
       <div id="quizCredit"></div>
-      <p class="eyebrow">${station(s)} · ${t('在地小考','Local quiz','ご当地クイズ')}</p>
-      <h2 id="dialogTitle">${local(s.question)}</h2>
-      <div class="answers">${order.map((n,i)=>'<button><b>'+('ABC'[i])+'</b>'+local(s.choices[n])+'</button>').join('')}</div>
+      <p class="eyebrow">${station(s)} · ${back?bonus:t('在地小考','Local quiz','ご当地クイズ')}</p>
+      <h2 id="dialogTitle">${local(back?lesson.task:s.question)}</h2>
+      <div class="answers">${order.map((n,i)=>'<button><b>'+('ABC'[i])+'</b>'+local(choices[n])+'</button>').join('')}</div>
       <p id="hint" role="status"></p>`);
     photoCredit($('quizCredit'),s);
     content.querySelectorAll('.answers button').forEach((el,i)=>{
       el.onclick=()=>{
         if (order[i]===0) {
           effect('yes');
-          stampPad();
+          if (back) solved(number,back);
+          else stampPad();
           return;
         }
         effect('miss');
         el.disabled=true;
-        $('hint').textContent=t('再試試！','Try again! ','もう一度！')+local(s.story);
+        $('hint').textContent=t('提示　','Hint · ','ヒント　')+local(back?lesson.tip:lesson.hint);
         content.querySelector('.answers button:not(:disabled)').focus({preventScroll:true});
+        $('hint').scrollIntoView({block:'nearest'});
       };
     });
+  }
+
+  function solved(i,back) {
+    const s=stops[i], lesson=lessons[s.id];
+    learned[s.id]=true;
+    save();
+    const all=Object.keys(learned).length===stops.length;
+    show('solved',`<p class="eyebrow">${station(s)} · ${bonus}</p>
+      <div class="award">${icon('star')} ${stars()}</div>
+      <h2 id="dialogTitle">${all?t('12 站全答對了！','All 12 solved!','全12駅クリア！'):t('答對了！','Correct!','正解！')}</h2>
+      <p class="explain"><strong>${local(lesson.options[0])}</strong>${local(lesson.reason)}</p>
+      <a class="reference" href="${lesson.source}" target="_blank" rel="noopener noreferrer">${t('官方延伸閱讀','Official source','公式資料')}${icon('link')}</a>
+      <div class="row"><button id="returnStamp" class="secondary">${t('回看站章','My stamp','スタンプへ')}</button>
+        <button class="primary" id="returnBook">${album}${icon('next')}</button></div>`);
+    $('returnStamp').onclick=back;
+    $('returnBook').onclick=openAlbum;
   }
 
   function stampPad() {
     show('pad',`<p class="eyebrow">${station(stops[current])} · ${t('答對了！','Correct!','正解！')}</p>
       <h2 id="dialogTitle">${t('換你蓋章了！','Make your mark!','スタンプを押そう！')}</h2>
+      <p class="explain">${local(lessons[stops[current].id].why)}</p>
       <button id="press">
         <span class="rubber" aria-hidden="true"><img src="/stamps/press.svg" alt=""></span>
         <span class="primary">${icon('stamp')}${t('用力蓋下去！','Press to stamp!','ポンと押す！')}</span>
@@ -296,16 +333,26 @@
     finally { button.disabled=false; }
   }
 
-  function receipt(i,heading,subhead,actions) {
+  function receipt(i,heading,subhead,actions,back) {
     const s=stops[i], date=book[s.id];
     show('result',`<p class="eyebrow">${subhead}</p>
       <h2 id="dialogTitle">${heading}</h2>
       <div class="imprint">${window.stationSeal(i)}</div>
       <p class="date">${date}</p>
+      <div class="observe">
+        <strong>${t('到站找一找','On your visit','駅で探そう')}</strong>
+        <p>${local(lessons[s.id].look)}</p>
+        <button id="bonus" class="${learned[s.id]?'earned':''}">${icon('star')}${learned[s.id]?t('進階再挑戰','Retry bonus','応用に再挑戦'):bonus}${icon('next')}</button>
+      </div>
       <button id="post" class="post">${icon('download')}${t('下載這站的明信片','Save station postcard','絵はがきを保存')}</button>
       <p role="status" id="note">${stored?'':memoryWarning}</p>
       <div class="row">${actions}</div>
+      <div class="resourceLinks">
+        <a href="${guidePath(s)}" target="_blank" rel="noopener">${stationGuide}${icon('link')}</a>
+        <a href="${official(s)}" target="_blank" rel="noopener noreferrer">${t('臺鐵官網','Taiwan Railway','台鉄公式')}${icon('link')}</a>
+      </div>
       ${stampHistory(s)}`);
+    $('bonus').onclick=()=>ask(i,back||(()=>viewStamp()));
     $('post').onclick=e=>download(e.currentTarget,$('note'),()=>window.saveStationCard(s,i,date,lang,title));
   }
 
@@ -313,25 +360,28 @@
     effect();
     const cells=stops.map((s,i)=>{
       const seal=book[s.id]?window.stationSeal(i):'<span class="empty">'+pad(i+1)+'</span>';
-      return '<button class="cell">'+seal+'<span>'+short(s)+'</span></button>';
+      return '<button class="cell">'+seal+'<span>'+short(s)+'</span>'+(learned[s.id]?icon('star'):'')+'</button>';
     });
-    show('book',`<p class="eyebrow">TAIWAN RAILWAY</p>
+    show('book',`<p class="eyebrow" id="progress">${icon('star')} ${bonus}　${stars()}</p>
       <h2 id="dialogTitle">${album} <small>${count()} / ${stops.length}</small></h2>
       <div id="collection">${cells.join('')}</div>
       <p role="status" id="note">${stored?t('點已收集的章可放大，點空格搭車前往。','Select a stamp to enlarge it or an empty space to ride there.','スタンプはタップで拡大。空欄を押すとその駅へ出発します。'):memoryWarning}</p>
       <button class="primary" id="save" ${count()?'':'disabled'}>${icon('download')}${t('下載集章冊','Save stamp book','スタンプ帳を保存')}</button>`);
     content.querySelectorAll('.cell').forEach((el,i)=>{
-      label(el,station(stops[i])+(book[stops[i].id]?' · '+done:''));
+      label(el,station(stops[i])+(book[stops[i].id]?' · '+done:'')+(learned[stops[i].id]?' · '+bonus+' ✓':''));
       el.onclick=()=>{
         if (!book[stops[i].id]) return ride(i);
-        receipt(i,station(stops[i]),album,
-          `<button class="secondary" id="back">${album}</button>
-          <button class="primary" id="revisit">${i===current?t('再挑戰','Replay','もう一度'):nextLabel(i)}${icon('next')}</button>`);
-        $('back').onclick=openAlbum;
-        $('revisit').onclick=()=>i===current?quiz():ride(i);
+        function revisit() {
+          receipt(i,station(stops[i]),album,
+            `<button class="secondary" id="back">${album}</button>
+            <button class="primary" id="revisit">${i===current?t('再挑戰','Replay','もう一度'):nextLabel(i)}${icon('next')}</button>`,revisit);
+          $('back').onclick=openAlbum;
+          $('revisit').onclick=()=>i===current?quiz():ride(i);
+        }
+        revisit();
       };
     });
-    $('save').onclick=e=>download(e.currentTarget,$('note'),()=>window.saveStampBook(stops,book,lang,title));
+    $('save').onclick=e=>download(e.currentTarget,$('note'),()=>window.saveStampBook(stops,book,lang,title,learned));
   }
 
   function instructions() {
@@ -341,6 +391,7 @@
       <ol>
         <li>${t('點地圖上的站名搭車，或從臺北出發。沿西部海線、南迴和東部幹線，收集 12 枚章。','Start at Taipei or select any station on the map. Collect 12 stamps along the west coast, South Link and eastern routes.','台北から出発するか、地図の駅名をタップ。海岸線、南廻線、東部幹線をめぐり、12個のスタンプを集めよう。')}</li>
         <li>${t('讀車站故事，按「挑戰蓋章」。答對問題後，按下印章，錯了也可以再試。','Read the story and start the stamp challenge. Answer the quiz, then press the stamp. You can retry as often as you like.','駅の物語を読んでクイズに挑戦。正解したらスタンプを押そう。何度でもやり直せます。')}</li>
+        <li>${t('蓋好章後，玩進階挑戰就能拿星星。也可以從集章冊點選已蓋的章，再回來試試。','Try the bonus challenge after stamping to earn a star. Tap a collected stamp to come back later.','スタンプを押したら応用クイズで星を集めよう。スタンプ帳の印からも挑戦できます。')}</li>
         <li>${t('集章冊會存在這個瀏覽器，也能下載成圖片。想親自走訪，可以點開各站介紹和時刻。','Your stamps stay in this browser. Save the book as an image or open the links to plan a visit.','記録はこのブラウザに保存されます。画像を保存したり、紹介や時刻表で旅の計画を立てたりできます。')}</li>
       </ol>
       <p>${t('地圖為示意，站景為實拍。遊戲行程不代表直達班次。紀念章為遊戲原創，非官方站章。','The route uses a schematic map and real photographs. Trips may require transfers. The game stamps are original, unofficial designs.','地図は略図で、各駅の風景は実際の写真です。実際は乗り換えが必要な場合があります。スタンプはゲーム独自のものです。')}</p>
@@ -384,5 +435,6 @@
     if (e.key===key) {merge(saved());if (!busy) render();}
   });
   speaker();
+  if (requested>=0) save();
   render();
 })();

@@ -438,3 +438,45 @@ select { border:1px solid #bca67c; background:#fffdf6; padding:.4em; border-radi
   *,*:before,*:after { animation:none!important; transition:none!important }
   .confetti { display:none }
 }
+
+/* Notes found between stamping and the next ride. */
+.eyebrow { padding-inline:18px; text-wrap:balance }
+.bonusQuiz h2 { font-size:1.22em; line-height:1.55; text-align:start; text-wrap:pretty }
+.bonusQuiz .answers { margin-top:1em }
+.answers button { text-align:start; line-height:1.5 }
+.answers b { flex:none; text-align:center }
+.explain,.observe { background:#edf3eb; border-left:3px solid #45776a; text-align:start; margin:1em auto 0; padding:.78em 1em; color:var(--ink); line-height:1.68 }
+.explain strong,.observe strong { display:block; color:var(--teal); margin-bottom:.2em }
+.pad #press { margin-top:1.24em }
+.pad .rubber { margin-bottom:1.2em; width:clamp(130px,23vh,204px) }
+.result .imprint { width:min(185px,51vw,23dvh); margin:.62em auto .4em }
+.observe { padding:.68em .94em 0; font-size:.97em; margin-top:.86em }
+.observe p { color:var(--ink); font-size:1em }
+#bonus { display:flex; align-items:center; gap:.5em; border-top:1px dashed #97b2a5; margin-top:.62em; color:var(--teal); padding:.67em 0; width:100% }
+#bonus .icon:last-child { margin-left:auto }
+#bonus:is(.earned,:hover) .icon:first-child,#progress .icon,.award .icon { color:#be740e }
+.cell { position:relative }
+.cell svg.icon { position:absolute; top:0; right:0; width:2.1em; height:2.1em; background:var(--paper); padding:.18em; color:#b9660a; border-radius:50%; transform:none }
+.result .row,.solved .row { gap:.7em }
+.resourceLinks { display:flex; justify-content:space-evenly; flex-wrap:wrap; margin-top:.75em; font-size:.89em }
+.resourceLinks a,.reference { display:inline-flex; gap:.32em; align-items:center; color:var(--teal); font-weight:700; padding:.64em .3em }
+.result details { margin-top:.35em; padding-top:.82em }
+.solved .award { font:700 1.2em Georgia,serif; margin:.6em 0; color:#915511 }
+.award .icon { width:1.7em; height:1.7em }
+.solved .reference { margin:.55em 0 1em }
+:lang(en) .result .row button,:lang(en) .solved .row button { font-size:.93em; padding-inline:.6em }
+#directory { max-width:1080px; width:92%; margin:0 auto; padding:2.3em 0 max(3.5em,env(safe-area-inset-bottom)); text-align:center }
+#directory h2 { font:900 1.4em/1.45 var(--display); margin-bottom:1em }
+#directory ol { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:1.2em .8em }
+#directory a { display:flex; gap:.6em; padding:.75em .3em; align-items:center; justify-content:center; border-block:1px solid #9fb3ad; font-weight:700 }
+#directory a span { font:italic 1em Georgia; color:var(--red) }
+#directory a:hover { color:var(--red) }
+@media(max-width:540px) {
+  #directory { font-size:14px }
+  #directory ol { grid-template-columns:1fr 1fr; gap:.62em }
+  #directory a { gap:.3em; font-size:.95em }
+  #directory:lang(en) a span { display:none }
+  .result,.solved { padding:21px 19px }
+  .result .row button,.solved .row button { padding-inline:.63em; font-size:.95em }
+  .bonusQuiz .questionPhoto { height:14dvh }
+}

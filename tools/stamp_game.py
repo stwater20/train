@@ -5,11 +5,12 @@ from pathlib import Path
 
 from i18n import LANG, NATIVE, alternatives, local
 from metro import brand
+import stamp_guides
 
 
 PATH = '/stamps/'
 ART = '/stamps/photos/7350.webp'
-VERSION = '2027010104'
+VERSION = '2027010105'
 NAME = {'zh': '台灣鐵道集章旅', 'en': 'Taiwan Rail Stamp Journey', 'ja': '台湾鉄道スタンプ旅'}
 HOME = {'zh': '回首頁', 'en': 'Back to home', 'ja': 'ホームに戻る'}
 COPY = {
@@ -33,7 +34,7 @@ def entry(lang):
 def generate(root, site):
     body = (Path(root) / 'stamps/body.html').read_text(encoding='utf8')
     links = alternatives(site, PATH)
-    sitemap_links = links.replace('<link ', '<xhtml:link ').replace('">', '"/>')
+    stops = stamp_guides.stations(root)
     urls = ''
     for lang, code in LANG.items():
         label, info, _, _, noscript = COPY[lang]
@@ -69,6 +70,7 @@ def generate(root, site):
 <script type="application/ld+json">{schema}</script>
 <script defer src="/stamps/photos/credits.js?v={VERSION}"></script>
 <script defer src="/stamps/journey.js?v={VERSION}"></script>
+<script defer src="/stamps/lessons.js?v={VERSION}"></script>
 <script defer src="/stamps/seals.js?v={VERSION}"></script>
 <script defer src="/stamps/map.js?v={VERSION}"></script>
 <script defer src="/stamps/souvenir.js?v={VERSION}"></script>
@@ -76,11 +78,12 @@ def generate(root, site):
 </head>
 <body>
 {content}<noscript>{noscript}</noscript>
+{stamp_guides.directory(stops, lang)}
 </body>
 </html>
 '''
         directory = Path(root) / local(lang, PATH).strip('/')
         directory.mkdir(parents=True, exist_ok=True)
         (directory / 'index.html').write_text(html, encoding='utf8')
-        urls += f'\n  <url><loc>{url}</loc><lastmod>2027-01-01</lastmod>{sitemap_links}</url>'
-    return urls
+        urls += stamp_guides.sitemap_entry(site, PATH, lang)
+    return urls + stamp_guides.generate(root, site, NAME, VERSION, stops)

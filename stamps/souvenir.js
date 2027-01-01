@@ -112,7 +112,7 @@
     const dots = '#c9c3a5';
     for(const x of [530,970]) rule(x,277,x,1741,dots,2,[7,9]);
     for(const y of [631,1009,1387]) rule(86,y,1414,y,dots,2,[7,9]);
-    rows.forEach(({stop,date,seal},i) => {
+    rows.forEach(({stop,date,seal,star},i) => {
       const x = 310+(i%3)*440, y = 420+Math.floor(i/3)*378;
       ctx.save();
       ctx.translate(x,y);
@@ -130,6 +130,16 @@
         text(stop.en,0,32,26,faded,'center',210);
       }
       ctx.restore();
+      if (star) {
+        ctx.beginPath();
+        for (let n=0;n<10;n++) {
+          const angle=n*Math.PI/5-Math.PI/2, r=n%2===0?24:12;
+          ctx.lineTo(x+156+r*Math.cos(angle),y-120+r*Math.sin(angle));
+        }
+        ctx.closePath();
+        ctx.fillStyle='#bb6b0a';
+        ctx.fill();
+      }
       // Dates are already local calendar dates. Don't reparse them as UTC.
       text(seal ? date : '—',x,y+174,29,seal?navy:'#b0ac92','center',340,'Courier New');
       for (const sign of [-1,1]) rule(x+sign*120,y+173,x+sign*148,y+173,dots,3);
@@ -156,11 +166,11 @@
 
   // Decorative illustrations can be omitted if unavailable when playing offline.
   const trainArt = () => load('/stamps/train.svg').catch(() => null);
-  window.saveStampBook = async function(stops, collected, language, title) {
+  window.saveStampBook = async function(stops, collected, language, title, learned={}) {
     const art = trainArt();
     const rows = await Promise.all(stops.map(async (stop,i) => {
       const date = collected[stop.id];
-      return {stop,date,seal:date ? await printSeal(i) : null};
+      return {stop,date,star:date && learned[stop.id],seal:date ? await printSeal(i) : null};
     }));
     return download(drawBook(rows,await art,language,title),'taiwan-rail-stamps.png');
   };
