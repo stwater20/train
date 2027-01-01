@@ -31,3 +31,70 @@
 @media(max-height:500px) and (max-width:760px){
   .live #alerts:has(.health-card){max-width:calc(100% - 138px)}
 }
+
+/* The map clock and the header describe the same data. Keep estimates and
+   replay visually separate from service warnings, including in light mode. */
+.live{--estimated:#86c9ff;--playback:#cbb2ff}
+html[data-theme=light] .live{--estimated:#125d97;--playback:#6741a5;--source-bg:var(--live-surface,#fff)}
+.live [data-state=live]{--source-color:var(--ok)}
+.live [data-state=estimate]{--source-color:var(--estimated)}
+.live [data-state=replay]{--source-color:var(--playback)}
+.live :is([data-state=partial],[data-state=stale]){--source-color:var(--warm)}
+.live [data-state=unavailable]{--source-color:var(--bad)}
+.live :is(#feed,#tLive)[data-state]{
+  --tone:var(--source-color,var(--muted));
+  color:var(--tone);background:var(--bg);
+  background:color-mix(in srgb,var(--tone) 9%,var(--source-bg,var(--bg)));
+  border:1px solid var(--stroke);
+  border-color:color-mix(in srgb,var(--tone) 28%,transparent);
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font-variant-numeric:tabular-nums
+}
+.live :is(#feed,#tLive)[data-state]:hover{border-color:currentColor}
+.live #tLive[data-state]{min-width:44px;padding-inline:10px}
+.live #tLive.on::before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.live .bar #feed[data-state]{height:36px;padding-inline:11px;width:auto}
+.live .bar #feed[data-state] span{display:inline;max-width:none}
+.live #q:placeholder-shown{text-overflow:ellipsis}
+@media(max-width:760px){
+  .live .bar #feed[data-state]{height:40px;padding-inline:9px;font-size:12px}
+  .live #tLive[data-state]{padding-inline:7px;font-size:12.5px}
+}
+@media(max-width:380px),(max-height:500px) and (max-width:760px){
+  .live .bar #feed[data-state]{padding-inline:6px;gap:4px}
+  .live #tLive[data-state]{padding-inline:5px;font-size:12px}
+  .live .bar #find{padding-inline:7px 3px;gap:3px}
+  .live .bar #find:focus-within::before{display:none}
+}
+/* With Nearby in the bottom row, the zoom controls can sit just above the
+   expanded timeline and leave the Layers button clear on short phones. */
+@media(max-width:480px) and (min-height:501px) and (max-height:680px){
+  .live main:has(.side.folded):has(.timebar.open) .zoom{bottom:calc(var(--peek) + 111px)}
+  .live main:has(.side.folded):has(.timebar.open) .zoom button{
+    height:clamp(27px,calc((100svh - var(--peek) - var(--ad,0px) - 244px)/5),42px)}
+}
+
+.live #liveSources{width:min(380px,calc(100vw - 24px));max-width:none;
+  max-height:calc(100dvh - 36px);overscroll-behavior:contain;padding:0;
+  border:1px solid var(--stroke-2);border-radius:20px;background:var(--bg);
+  color:var(--ink);box-shadow:var(--shadow),var(--hi)}
+.live #liveSources::backdrop{background:rgba(6,12,22,.48)}
+.live #liveSources>div{padding:16px 20px 10px}
+.live #liveSources header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.live #liveSources h2{margin:0;font-size:18px;line-height:1.25;letter-spacing:-.01em}
+.live #sourceClose{flex:0 0 44px;height:44px;border:1px solid var(--stroke);border-radius:50%;
+  background:var(--glass-3);font:24px/1 system-ui}
+.live #sourceClose:hover{background:var(--glass-4)}
+.live #liveSources small{display:block;color:var(--muted);font-size:12px}
+.live #sourceList{padding:0;list-style:none;margin:16px 0 4px;border-block-end:1px solid var(--stroke-2)}
+.live #sourceList li{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;
+  flex-wrap:wrap;padding:14px 0;border-block-start:1px solid var(--stroke-2)}
+.live #sourceList b{font-size:13px;color:var(--source-color,var(--muted));font-variant-numeric:tabular-nums}
+.live #sourceList p{flex:0 0 100%;color:var(--muted);font-size:13px;margin:0}
+.live #liveSources a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:650;text-decoration:none}
+.live #liveSources a:hover{text-decoration:underline}
+@media(max-height:360px){
+  .live #liveSources>div{padding-block:8px 2px}
+  .live #sourceList{margin:8px 0 0}
+  .live #sourceList li{padding-block:8px;row-gap:2px}
+}

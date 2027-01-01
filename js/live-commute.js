@@ -258,16 +258,28 @@
 
   // A pickup link identifies only a dated public service and a scheduled stop.
   // Keep identifiers in the fragment. Never share coordinates or the search.
+  function canPickUp(t) {
+    if(!isToday()||!systems.includes(t?.sys))return false;
+    const now=ctx.curSec(),last=t.stops.length-1,r=report(t);
+    if(last<1 || t.pr?.t-now>43200)return false;
+    return t.stops[last].arr+(r?.delay||0)*60>now && !passed(t,r,last,true);
+  }
   function mountPickup() {
     const entry=el('button','pickup',tr('接人模式 · 分享到站時間','Share pickup time','お迎え · 到着時刻を共有'));
-    entry.hidden=true;
-    entry.setAttribute('aria-haspopup','dialog');
-    entry.onclick=()=>{
+    const quick=el('button','pickupQuick',tr('接人模式','Pickup','お迎え'));
+    quick.setAttribute('aria-label',entry.textContent);
+    for(const button of [entry,quick]){
+      button.hidden=true;
+      button.setAttribute('aria-haspopup','dialog');
+      button.setAttribute('aria-controls','pickupDialog');
+    }
+    entry.onclick=quick.onclick=()=>{
       const t=ctx.follow();
-      if(!isToday()||!systems.includes(t?.sys))return;
+      if(!canPickUp(t))return;
       startPickup({sys:t.sys,no:t.no,date:ctx.day(),id:target?.t===t?target.stopId:null});
     };
     $('fStops').after(entry);
+    $('fDetails').before(quick);
     const dlg=el('dialog','pickupDialog'),header=el('header'),actions=el('footer');
     dlg.setAttribute('aria-labelledby','pickupTitle');
     const close=el('button','pickupClose','×');
@@ -358,7 +370,7 @@
     $('pickupShare').disabled=!valid;
     const status=arrived?tr('已到或已過站','Arrived or passed','到着・通過済み'):
       remaining<=0?tr('已過預估時間','Past estimated time','到着予定時刻を過ぎました'):
-      tr('約 '+minute(remaining)+' 後',minute(remaining)+' away','あと約 '+minute(remaining));
+      tr('約 '+remaining+' 分鐘後',minute(remaining)+' away','あと約 '+minute(remaining));
     put(eta,clock(arrival)+' · '+status);
     put(detail,source(r)+(r?' · '+tr('更新 ','Updated ','更新 ')+localTime(r.time):
       tr(' · 無即時誤點資料',' · No live delay data',' · リアルタイムの遅延情報なし')));
@@ -369,7 +381,7 @@
     if(!ctx)return;
     const pairs=ctx.commutes.pairs(),t=ctx.follow(),b=ctx.board;
     if(target?.t!==t)target=null;
-    $('pickup').hidden=!t||!systems.includes(t.sys)||!isToday()||t.pr?.t-ctx.curSec()>43200;
+    $('pickupQuick').hidden=$('pickup').hidden=!canPickUp(t);
     updatePickup();
     // Only rescan direct trains on a new minute, report or changed selection.
     const now=Math.ceil(ctx.curSec()/60)*60;

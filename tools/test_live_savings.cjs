@@ -316,6 +316,7 @@ const delay='/v3/Rail/TRA/TrainLiveBoard', metro='/v2/Rail/Metro/LiveBoard/TRTC'
     await p.waitForTimeout(900);
     assert.equal(await el('#sTra').innerText(),'—');
     assert.equal(calls.length,3,'manual retry respects cooldown');
+    await el('#sourceClose').click();
     await el('#layerBtn').click();
     await el('#busArea').evaluate(n=>n.value='Taichung');
     await el('#t-bus').check();

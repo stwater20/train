@@ -249,7 +249,6 @@ html[data-theme=light] .live .maplibregl-ctrl-attrib-button{filter:opacity(.7)}
 .live .timebar button{height:34px;padding:0 13px;border-radius:999px;border:0;background:var(--glass-3);font-weight:650;white-space:nowrap;font-size:13.5px}
 .live .timebar button:hover{background:var(--glass-4)}
 .live .timebar button.on{background:var(--fill);color:var(--accent-ink)}
-.live #tLive.on{background:rgba(255,107,107,.18);color:var(--bad)}
 .live #tSlider{flex:1;min-width:60px;accent-color:var(--fill)}
 .live #tClock{font-size:20px;font-weight:750;font-variant-numeric:tabular-nums;min-width:62px;text-align:center;letter-spacing:-.01em}
 .live.replay #tClock{color:var(--accent)}

@@ -108,7 +108,16 @@ const schedule={
       offset=late=0;
       await page.goto(url+'?utm_source=test#tra-800');
       await $('follow').waitFor();
-      if(width<760)await $('fDetails').click();
+      if(width<760){
+        assert.ok(await $('pickupQuick').isVisible(),'show pickup with the first service card');
+        await fits('follow');
+        await $('pickupQuick').click();
+        await expect('pickupETA','07:38');
+        if(!lang)await expect('pickupETA','約 8 分鐘後');
+        await $('pickupClose').click();
+        await $('fDetails').click();
+      }
+      assert.equal(await $('pickupQuick').isVisible(),false);
       await $('pickup').waitFor();
       await $('pickup').click();
       await expect('pickupETA','07:38');
@@ -145,12 +154,16 @@ const schedule={
       assert.equal(await $('pickupShare').isVisible(),false);
       await $('pickupTrack').click();
       await $('follow').waitFor();
+      await page.evaluate(()=>window.delta=3600000);
+      await page.waitForFunction(()=>document.getElementById('pickup').hidden);
+      assert.equal(await $('pickupQuick').isVisible(),false);
       await page.goto(url+'#pickup-2000-01-01-tra-800-1080');
       await $('pickupDialog').waitFor();
       assert.equal(await $('pickupTrack').isVisible(),false);
       assert.equal(await $('pickupShare').isVisible(),false);
       await page.goto(url+'?t=07:30&x=0#tra-800');
       await $('follow').waitFor();
+      assert.equal(await $('pickupQuick').isVisible(),false);
       if(width<760)await $('fDetails').click();
       assert.equal(await $('pickup').isVisible(),false);
       assert.deepEqual(errors,[]);

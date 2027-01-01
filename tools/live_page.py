@@ -10,6 +10,7 @@ from live_guides import AREAS, LINKS, guide
 VERSION = '2026122605'
 MAP_VERSION = '2026122801'
 TRACKER_VERSION = '2027010101'
+FEED_VERSION = '2027010107'
 MAP_NAME = '火車即時動態地圖'
 TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
 DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'
@@ -133,7 +134,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <script>try{{var t=localStorage.getItem('theme')||localStorage.getItem('live-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#f2efe8'}}catch(e){{}}</script>
 <link rel="icon" href="/icons/icon.svg">
 <link rel="stylesheet" href="/css/rail-share.css?v={VERSION}">
-<link rel="stylesheet" href="/css/live.css?v={MAP_VERSION if path in OPERATORS or path == '/live/' else VERSION}">
+<link rel="stylesheet" href="/css/live.css?v={FEED_VERSION if path == '/live/' else MAP_VERSION if path in OPERATORS else VERSION}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script defer src="/js/rail-share.js?v={VERSION}"></script>
 '''
@@ -167,7 +168,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="stylesheet" href="/css/live-weather.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-timeline.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-reminder.css?v={MAP_VERSION}">
-<link rel="stylesheet" href="/css/live-health.css?v={TRACKER_VERSION}">
+<link rel="stylesheet" href="/css/live-health.css?v={FEED_VERSION}">
 <link rel="stylesheet" href="/css/live-follow.css?v={TRACKER_VERSION}">
 <link rel="stylesheet" href="/css/live-trends.css?v={MAP_VERSION}">
 <script defer src="/js/live-weather.js?v={MAP_VERSION}"></script>
@@ -175,12 +176,12 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <script defer src="/js/live-reminder.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-trends.js?v={MAP_VERSION}"></script>
 <link rel="stylesheet" href="/css/live-desk.css?v={TRACKER_VERSION}">
-<link rel="stylesheet" href="/css/live-commute.css?v={TRACKER_VERSION}">
+<link rel="stylesheet" href="/css/live-commute.css?v={FEED_VERSION}">
 <link rel="stylesheet" href="/css/live-adventure.css?v={TRACKER_VERSION}">
 <script defer src="/js/live-desk.js?v={TRACKER_VERSION}"></script>
-<script defer src="/js/live-commute.js?v={TRACKER_VERSION}"></script>
+<script defer src="/js/live-commute.js?v={FEED_VERSION}"></script>
 <script defer src="/js/live-adventure.js?v={TRACKER_VERSION}"></script>
-<script defer src="/js/live.js?v={TRACKER_VERSION}"></script>
+<script defer src="/js/live.js?v={FEED_VERSION}"></script>
 </head><body class="live">
 {Path(__file__).with_name('live_opening.html').read_text(encoding='utf-8')}
 <header class="bar">
@@ -297,7 +298,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
     <button id="z3d" aria-label="切換 3D 地形" aria-pressed="false" title="3D 地形：看山脈起伏，列車沿著山谷海岸跑">3D</button><button id="zfit" aria-label="看全台">全台</button><button id="ztpe" aria-label="看台北">台北</button>
   </div>
   <div class="timebar" role="group" aria-label="時間">
-    <button id="tLive" class="on">● 即時</button>
+    <button id="tLive" type="button">連線中</button>
     <div class="rail"><svg id="tFlow" viewBox="0 0 144 20" preserveAspectRatio="none" aria-hidden="true"><path/></svg><input type="range" id="tSlider" min="0" max="86340" step="60" aria-label="拖曳看其他時段的列車（依時刻表）"></div>
     <output id="tClock">--:--</output>
     <button id="tMore" type="button" aria-expanded="false" aria-label="展開時間軸">{icon('<path d="M6 14.5l6-6 6 6"/>', 18)}</button>

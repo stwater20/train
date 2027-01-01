@@ -15,7 +15,7 @@
 <script>try{var t=localStorage.getItem('theme')||localStorage.getItem('live-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#f2efe8'}catch(e){}</script>
 <link rel="icon" href="/icons/icon.svg">
 <link rel="stylesheet" href="/css/rail-share.css?v=2026122605">
-<link rel="stylesheet" href="/css/live.css?v=2026122801">
+<link rel="stylesheet" href="/css/live.css?v=2027010107">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"台湾の列車位置マップ・台鉄、高鉄、台北MRT | SecTools.tw","url":"https://train.sectools.tw/ja/live/","description":"駅名・列車番号で台鉄の遅れや到着予想を検索。シネマビューで列車を追跡できます。台湾高鉄の位置は時刻表に基づく推定です。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"台湾鉄道","url":"https://train.sectools.tw/ja/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"台湾鉄道","item":"https://train.sectools.tw/ja/"},{"@type":"ListItem","position":2,"name":"台湾の列車位置マップ・台鉄、高鉄、台北MRT | SecTools.tw","item":"https://train.sectools.tw/ja/live/"}]}]}</script>
 <!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/live/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/live/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/live/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/live/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/ja/rail-labels.js?v=6327a7bc8b"></script><script defer src="/js/locale.js?v=2026122101"></script><link rel="stylesheet" href="/css/play-entry.css?v=2026123102"><script defer src="/js/play-entry.js?v=2026123181"></script><!--/LOCALES-->
 <script defer src="/js/rail-share.js?v=2026122605"></script>
@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="/css/live-weather.css?v=2026122801">
 <link rel="stylesheet" href="/css/live-timeline.css?v=2026122801">
 <link rel="stylesheet" href="/css/live-reminder.css?v=2026122801">
-<link rel="stylesheet" href="/css/live-health.css?v=2027010101">
+<link rel="stylesheet" href="/css/live-health.css?v=2027010107">
 <link rel="stylesheet" href="/css/live-follow.css?v=2027010101">
 <link rel="stylesheet" href="/css/live-trends.css?v=2026122801">
 <script defer src="/js/live-weather.js?v=2026122801"></script>
@@ -46,12 +46,12 @@
 <script defer src="/js/live-reminder.js?v=2026122801"></script>
 <script defer src="/js/live-trends.js?v=2026122801"></script>
 <link rel="stylesheet" href="/css/live-desk.css?v=2027010101">
-<link rel="stylesheet" href="/css/live-commute.css?v=2027010101">
+<link rel="stylesheet" href="/css/live-commute.css?v=2027010107">
 <link rel="stylesheet" href="/css/live-adventure.css?v=2027010101">
 <script defer src="/js/live-desk.js?v=2027010101"></script>
-<script defer src="/js/live-commute.js?v=2027010101"></script>
+<script defer src="/js/live-commute.js?v=2027010107"></script>
 <script defer src="/js/live-adventure.js?v=2027010101"></script>
-<script defer src="/js/live.js?v=2027010101"></script>
+<script defer src="/js/live.js?v=2027010107"></script>
 </head><body class="live">
 <dialog id="railOpening" aria-labelledby="openingName">
     <canvas class="sky" aria-hidden="true"></canvas>
@@ -317,7 +317,7 @@
     <button id="z3d" aria-label="3D地形の切り替え" aria-pressed="false" title="山や谷、海岸を立体表示">3D</button><button id="zfit" aria-label="台湾全域">全域</button><button id="ztpe" aria-label="台北へ">台北</button>
   </div>
   <div class="timebar" role="group" aria-label="時間">
-    <button id="tLive" class="on">● 現在</button>
+    <button id="tLive" type="button">接続中</button>
     <div class="rail"><svg id="tFlow" viewBox="0 0 144 20" preserveAspectRatio="none" aria-hidden="true"><path/></svg><input type="range" id="tSlider" min="0" max="86340" step="60" aria-label="時刻表を再生"></div>
     <output id="tClock">--:--</output>
     <button id="tMore" type="button" aria-expanded="false" aria-label="時間軸を開く"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14.5l6-6 6 6"/></svg></button>

@@ -91,7 +91,7 @@ const stPos = (key, id) => { const s = net.st[key][id]; return s && proj(s[3], s
 const trains = { tra: [], thsr: [], trtc: [] };
 const live = { tra: new Map(), traAt: 0, metro: [], metroAt: 0, alerts: {} };
 /* 資料狀態燈：讓使用者知道現在看的是即時、延遲，還是暫時只能依時刻表推算 */
-const feed = { tra: 'wait', metro: 'wait', tt: 'wait', ttErrors: {}, age: 0 };
+const feed = { tra: 'wait', metro: 'wait', tt: 'wait', ttErrors: {}, lastTraAt: 0 };
 // 僅在管理員核實當月訂閱狀態後設定。改為 null 可提前撤下。
 // serviceDate() 是台灣日期，期限不含 expires 當天。此狀態不推斷任何個別請求的失敗原因。
 const verifiedQuotaMonth = {month:'2026-12', verified:'2026-12-29', expires:'2027-01-01'};
@@ -153,56 +153,134 @@ function quotaNotice(detail, systems = []) {
   return `<span class="quota" data-original=""><strong>${unknown ? outageTitle : quotaTitle}</strong><span>${escapeText(detail)} ${unknown ? outageHint : limitHint}</span>${unknown ? '' : '<span class="appeal">'+supportText+'</span>'}<span class="quota-actions">${links.join('')}</span></span>`;
 }
 
-// The map and timeline share a single source state. A ticking wall clock does
-// not mean live train reports exist (especially when only THSR is enabled).
-function healthTimeline() {
-  const el = $('tLive');
-  const status = feed.timeline || mapText('連線中','Loading','接続中');
-  const text = sim.on ? mapText('回到現在','Now','現在に戻る') : status;
-  el.classList.toggle('on', !sim.on && status === '● 即時');
-  if (el.dataset.text !== text) el.textContent = el.dataset.text = text;
+// The clock keeps ticking even if the selected networks have no current reports.
+// Both buttons and the source list use the same state, independent of UI language.
+const statusLabels = {
+  live: mapText('即時','Live','ライブ'),
+  loading: mapText('連線中','Loading','接続中'),
+  replay: mapText('回放','Replay','再生中'),
+  estimate: mapText('表定推估','Estimated','時刻表で推定'),
+  partial: mapText('部分資料','Partial','一部のみ'),
+  stale: mapText('資料延遲','Stale','更新遅れ'),
+  unavailable: mapText('資料中斷','Offline','配信停止'),
+  disabled: mapText('未選路網','No layers','路線未選択'),
+  closed: mapText('已收班','Closed','運行終了'),
+};
+const sourceTitle = mapText('資料來源與更新時間','Sources and update times','データ提供元と更新時刻');
+const sourceName = {
+  tra: mapText('臺鐵','TRA','台鉄'),
+  thsr: mapText('高鐵','THSR','台湾高鉄'),
+  trtc: mapText('台北捷運','Taipei Metro','台北MRT')
+};
+function sourceState(sys) {
+  if (sys === 'trtc') {
+    if (sim.on) return 'replay';
+    if (feed.metro === 'wait' && navigator.onLine) return 'loading';
+    if (feed.metro !== 'ok' || !navigator.onLine || !live.metro.length) return 'unavailable';
+    if (metroClosed()) return 'closed';
+    return live.metro.some(row => (row.ServiceStatus == null || row.ServiceStatus === 0) &&
+      row.StationID && Number.isFinite(row.EstimateTime) && row.EstimateTime >= 0 &&
+      Date.now() - row.reportedAt < 180000) ? 'live' : 'unavailable';
+  }
+  if (!(sim.sample || trains)[sys].length)
+    return feed.ttErrors[sys] || feed.tt === 'down' ? 'unavailable' : 'loading';
+  if (sim.on) return 'replay';
+  if (sys === 'thsr') return 'estimate';
+  if (feed.tra === 'wait' && navigator.onLine) return 'loading';
+  if ((!navigator.onLine && live.tra.size) || feed.tra === 'stale' || (live.traAt && !window.railData.fresh(live.traAt))) return 'stale';
+  return feed.tra === 'ok' && live.tra.size && navigator.onLine ? 'live' : 'estimate';
+}
+function mapState(sources) {
+  if (sim.on) return 'replay';
+  if (!sources.length) return 'disabled';
+  const states = sources.map(s => s.state);
+  if (states.includes('loading')) return 'loading';
+  if (states.includes('unavailable')) return states.every(s => s === 'unavailable') ? 'unavailable' : 'partial';
+  if (states.includes('stale')) return states.includes('live') ? 'partial' : 'stale';
+  // THSR only offers a timetable. Its normal mode doesn't signal a failure.
+  if (states.includes('live')) return sources.some(s => s.sys === 'tra' && s.state === 'estimate') ? 'partial' : 'live';
+  return states.includes('estimate') ? 'estimate' : 'closed';
+}
+function sourceDetail({sys, state}) {
+  const date = sim.sample?.date || ttDay;
+  if (state === 'loading') return mapText('正在取得資料…','Fetching data…','データを取得中…');
+  if (state === 'unavailable') return sys === 'trtc'
+    ? mapText('暫無進站倒數，稍後自動重試。','No arrivals yet. Retrying automatically.','到着情報を自動で再取得します。')
+    : mapText('無法取得時刻表，稍後自動重試。','Timetable unavailable. Retrying automatically.','時刻表を自動で再取得します。');
+  if (state === 'closed') return mapText('今日營運已結束。','Service has ended for today.','本日の運行は終了しました。');
+  if (state === 'replay') return sys === 'trtc'
+    ? mapText('回放時隱藏捷運。','Metro is hidden during replay.','再生中はMRTを表示しません。')
+    : date + mapText(' 時刻表，不含即時誤點。',' timetable without live delays.',' の時刻表。遅延は反映されません。');
+  if (sys === 'thsr') return date + mapText(' 時刻表，未包含誤點。',' timetable without delay reports.',' の時刻表。遅延は反映されません。');
+  if (state === 'estimate') return mapText('暫無誤點回報，位置依時刻表推算。','No delay reports. Positions follow the timetable.','遅延情報がないため、時刻表から位置を推定しています。');
+  if (state === 'stale' && !navigator.onLine && live.tra.size)
+    return mapText('目前離線，顯示最近一次誤點回報。','Offline. Showing the last delay reports.','オフラインのため、直近の遅延情報を表示しています。');
+  if (state === 'stale') return mapText('誤點回報已過期，改依時刻表推算。','Delay reports expired. Positions follow the timetable.','遅延情報の期限切れのため、時刻表から位置を推定しています。');
+  return sys === 'tra'
+    ? mapText('依時刻表與誤點回報推算位置。','Positions use the timetable and reported delays.','時刻表と遅延情報から位置を推定しています。')
+    : mapText('依各站進站倒數推算位置。','Positions use station arrival estimates.','各駅の到着予測から位置を推定しています。');
+}
+function sourceCaption({sys,state}) {
+  const label = statusLabels[state];
+  const stamp = sys === 'tra' ? live.traAt || feed.lastTraAt : live.metroAt;
+  if (!stamp || !['live','stale'].includes(state)) return label;
+  const day = new Date(stamp + 28800000).toISOString().slice(0,10);
+  return label + ' · ' + (day === serviceDate() ? '' : day + ' ') + window.railData.localTime(stamp);
+}
+function renderSources() {
+  const rows = feed.sources.map(source => `<li data-state="${source.state}"><strong>${sourceName[source.sys]}</strong>
+    <b>${sourceCaption(source)}</b><p>${escapeText(sourceDetail(source))}</p></li>`);
+  $('sourceList').innerHTML = rows.join('') || '<li>' + mapText('請在圖層選擇要看的路網。','Select a network under Layers.','レイヤーで路線を選択してください。') + '</li>';
+}
+function openSources() {
+  let dialog = $('liveSources');
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.id = 'liveSources';
+    dialog.dataset.original = '';
+    dialog.setAttribute('aria-labelledby','sourceTitle');
+    dialog.innerHTML = `<div><header><h2 id="sourceTitle">${sourceTitle}</h2>
+      <button id="sourceClose" type="button" autofocus aria-label="${mapText('關閉','Close','閉じる')}">×</button></header>
+      <small>TDX · ${mapText('台北時間','Taipei time','台北時間')} (UTC+8)</small>
+      <ul id="sourceList" data-original></ul>
+      <a href="${railLocale.path('/status/')}">${mapText('查看營運與服務狀態','Check service status','運行・配信状況を見る')} →</a></div>`;
+    document.body.append(dialog);
+    $('sourceClose').onclick = () => dialog.close();
+    dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+    dialog.onkeydown = e => e.stopPropagation();
+  }
+  if (!feed.sources) feedUI();
+  renderSources();
+  dialog.showModal();
+  if (feed.tt === 'down' && !blockedSchedules().some(sys => quotaError(feed.ttErrors[sys]))) loadTimetables();
 }
 function feedUI() {
-  const el = $('feed'); if (!el) return;
-  let cls = 'ok', txt = '即時', tip = '已開啟的臺鐵和捷運圖層約每分鐘更新一次。';
-  const err = feed.tt === 'down' ? feed.ttErrors.tra || feed.ttErrors.thsr :
-    show.tra && feed.tra === 'down' ? feed.traError :
-    show.trtc && feed.metro === 'down' ? feed.metroError : null;
-  const why = err?.limit ? '資料服務的呼叫次數暫時達到上限' : err?.offline ? '你的網路好像斷了' : '資料服務暫時沒有回應';
-  const quota = quotaImpact();
-  const timetable = mapText('表定推估','Estimated','時刻表で推定');
-  if (sim.sample || (sim.on && !quota)) {
-    cls = 'sim'; txt = sim.sample ? sim.sample.date : innerWidth < 360 ? '回放' : '時刻表回放';
-    tip = '現在看的是依當天時刻表回放，不含即時誤點。';
+  const el = $('feed'), timeline = $('tLive');
+  feed.sources = Object.keys(show).filter(sys => show[sys]).map(sys => ({sys,state:sourceState(sys)}));
+  const state = mapState(feed.sources);
+  const cls = {live:'ok', replay:'sim', unavailable:'bad', partial:'warn', stale:'warn', estimate:'warn'}[state] || 'wait';
+  const quota = quotaImpact(), unknown = unknownOutage(blockedSchedules());
+  const label = quota && state === 'unavailable'
+    ? unknown ? mapText('班表中斷','No schedule','時刻表なし') : mapText('額度受限','TDX limit','上限到達')
+    : statusLabels[state];
+  const tip = label + ' · ' + sourceTitle;
+  const reports = feed.sources.filter(s => s.state === 'live' || s.state === 'stale');
+  $('updated').textContent = reports.map(s => sourceName[s.sys] + ' ' + sourceCaption(s)).join(' / ') || label;
+  el.className = 'feed ' + cls;
+  el.querySelector('span').textContent = label;
+  el.hidden = false;
+  el.dataset.tip = quota ? (unknown ? quota + ' ' + outageHint : quotaWording().title + ' · ' + quota) : tip;
+  timeline.classList.toggle('on',state === 'live');
+  timeline.textContent = sim.on ? mapText('回到現在','Now','現在に戻る') : statusLabels[state];
+  for (const button of [el,timeline]) {
+    button.dataset.state = state;
+    const back = button === timeline && sim.on;
+    button.title = back ? timeline.textContent : button.textContent + ' · ' + sourceTitle;
+    button.setAttribute('aria-label',button.title);
+    if (back) button.removeAttribute('aria-haspopup');
+    else button.setAttribute('aria-haspopup','dialog');
   }
-  else if (quota) {
-    const {title:quotaTitle,hint:limitHint} = quotaWording();
-    const unknown = unknownOutage(blockedSchedules());
-    const estimated = !blockedSchedules().length && show.tra && quotaError(feed.traError) && trains.tra.length;
-    cls = estimated || feed.tt === 'ok' ? 'warn' : 'bad';
-    txt = unknown ? mapText('班表中斷','No schedule','時刻表なし') : estimated ? timetable : mapText('額度受限','TDX limit','上限到達');
-    tip = unknown ? quota + ' ' + outageHint : quotaTitle + ' · ' + quota + ' ' + limitHint;
-  }
-  else if (feed.tt === 'down' && (show.tra || show.thsr)) { cls = 'bad'; txt = '時刻表讀取失敗'; tip = why + '，讀不到今天的時刻表，地圖上暫時沒有臺鐵與高鐵列車。會自動重試。'; }
-  else if (show.tra && (feed.tra === 'down' || (feed.tra === 'ok' && !live.tra.size))) {
-    cls = 'warn'; txt = timetable;
-    tip = mapText('臺鐵暫無誤點回報，位置依時刻表推算。','No TRA delay reports. Positions follow the timetable.','台鉄の遅延情報がないため、時刻表から位置を推定しています。');
-  }
-  else if (show.tra && feed.tra === 'stale') { cls = 'warn'; txt = `資料延遲 ${feed.age} 分`; tip = `臺鐵即時資料上次更新在 ${feed.age} 分鐘前，位置可能不準。`; }
-  else if (show.trtc && feed.metro === 'down') { cls = 'warn'; txt = '捷運資料暫停'; tip = why + '，台北捷運列車先隱藏，臺鐵、高鐵不受影響。'; }
-  else if ((show.tra && feed.tra === 'wait') || (show.trtc && feed.metro === 'wait') || ((show.tra || show.thsr) && feed.tt === 'wait')) { cls = 'wait'; txt = '連線中'; tip = '正在讀取即時資料。'; }
-  else if (!show.tra && !show.trtc) {
-    cls = 'warn';
-    txt = show.thsr ? timetable : mapText('未選路網','No layers','路線未選択');
-    tip = show.thsr ? mapText('高鐵位置依時刻表推算。','THSR positions follow the timetable.','台湾高鉄の位置は時刻表から推定しています。') : txt;
-  }
-  feed.timeline = cls === 'ok' ? '● 即時' :
-    cls === 'wait' ? mapText('連線中','Loading','接続中') :
-    cls === 'bad' ? mapText('資料中斷','Offline','配信停止') :
-    txt === timetable ? timetable : mapText('部分資料','Partial','一部のみ');
-  healthTimeline();
-  el.className = 'feed ' + cls; el.querySelector('span').textContent = txt; el.title = tip; el.dataset.tip = railLocale.message?.(tip)||tip; el.hidden = false;
-  el.setAttribute('aria-label', el.dataset.tip);
+  if ($('liveSources')?.open) renderSources();
   showAlerts();
 }
 
@@ -224,6 +302,7 @@ function checkServiceDay() {
   if (follow && follow.sys !== 'trtc') select(null);
   boardT = 0; lateT = -Infinity;
   feed.tt = 'wait';
+  feedUI();
   loadTimetables();
 }
 async function loadTimetables(ttTry = 0) {
@@ -313,17 +392,14 @@ async function pollTra() {
     feed.traError = null;
     const was = feed.tra;
     feed.tra = !stamp ? 'down' : stale ? 'stale' : 'ok';
-    feed.age = Math.max(0,Math.floor((Date.now()-stamp)/60000)) || 0;
-    if (was === 'down' && feed.tra==='ok') note('即時資料已恢復');
-    $('updated').textContent = !stamp?'即時資料暫停中':feed.tra==='ok' && !rows.size?
-      mapText('尚無誤點回報，依表定推估','No reports. Timetable estimates only.','遅延報告なし・時刻表で推定'):'資料時間 '+window.railData.localTime(stamp);
+    feed.lastTraAt = stamp > 0 && (!stale || Date.now() - stamp >= 300000) ? stamp : 0;
+    if (was === 'down' && feed.tra==='ok' && rows.size) note('即時資料已恢復');
   } catch (e) {
     retryAt = e.retryAt;
     if (feed.tra !== 'down' && !quotaError(e) && trains.tra.length) note(e.limit ? '即時資料的呼叫次數暫時達到上限，先依時刻表推算位置' : '臺鐵即時資料暫時讀不到，先依時刻表推算位置');
     feed.tra = 'down'; feed.traError = e;
     // Do not leave old delays applied while reporting a timetable-only estimate.
     live.tra = new Map(); live.traAt = 0;
-    $('updated').textContent = '即時資料暫停中';
   }
   lateT=-Infinity;
   feedUI();
@@ -1106,13 +1182,21 @@ function frame(ts) {
   shown = [];
   if (live.traAt && Date.now() - live.traAt >= 300000) {
     live.tra.clear(); live.traAt = 0;
-    if (feed.tra === 'ok') {feed.tra = 'stale'; feed.age=5;feedUI();}
+    if (feed.tra === 'ok') { feed.tra = 'stale'; feedUI(); }
   }
   if (ts >= expireAt) {
     expireAt=ts+1000;
     checkServiceDay();
     const clock=Date.now();
+    const hadReports = live.tra.size > 0;
     for (const [no,r] of live.tra) if (!window.railData.fresh(r.time,clock)) live.tra.delete(no);
+    if (hadReports && !live.tra.size) {
+      live.traAt = 0;
+      feed.tra = 'stale';
+      feedUI();
+    }
+    if (show.trtc && feed.metro === 'ok' && !sim.on &&
+        feed.sources?.some(s => s.sys === 'trtc' && s.state !== sourceState('trtc'))) feedUI();
   }
   if (live.metro.length && Date.now() - live.metroAt >= 180000) {
     live.metro = []; feed.metro = 'down'; feedUI();
@@ -1290,7 +1374,6 @@ function timeUI() {
   $('tClock').textContent = hm(now);
   window.liveTimeline?.refresh();
   if (performance.now() - sliding > 800) $('tSlider').value = Math.floor(now);
-  healthTimeline();
   document.querySelectorAll('.speed button').forEach(b => b.classList.toggle('on', sim.on && +b.dataset.x === sim.x));
   document.body.classList.toggle('replay', sim.on);
 
@@ -1508,7 +1591,8 @@ function select(t) {
     }
     paintJourney(t);
   }
-  follow = t; panelKey = ''; panelT = -Infinity;
+  // Compute pickup availability in the same frame as the new service card.
+  follow = t; panelKey = ''; panelT = statT = -Infinity;
   showSave();
   if (t && t.sys !== 'trtc') history.replaceState(null, '', '#' + t.sys + '-' + t.no);
   if (t && map.getZoom() < 10.5) zoomTo = 11.2;
@@ -1785,7 +1869,9 @@ function renderBoard() {
   }
   rows.sort((a, b) => a.rel - b.rel);
   const el = $('bList');
-  $('bSource').textContent = sim.on ? '回放 · ' + hm(now) : board.sys === 'thsr' ? '高鐵時刻表' : $('updated').textContent;
+  $('bSource').textContent = sim.on ? statusLabels.replay + ' · ' + hm(now)
+    : board.sys === 'thsr' ? mapText('高鐵時刻表','THSR timetable','台湾高鉄の時刻表')
+    : sourceCaption({sys:'tra',state:sourceState('tra')});
   $('bLive').hidden = !sim.on;
   const limited = blockedSchedules([board.sys]);
   $('board').classList.toggle('no-timetable', limited.length > 0);
@@ -2731,10 +2817,9 @@ if ($('tMore')) $('tMore').onclick = () => openTime(!document.querySelector('.ti
 $('tClock').onclick = () => { if (phone.matches) $('tMore')?.click(); };
 $('ztpe').onclick = () => { location.hash = 'taipei'; fromHash(); };
 $('fClose').onclick = () => select(null);
-$('feed').onclick = () => {
-  note($('feed').dataset.tip);
-  if (feed.tt === 'down' && !blockedSchedules().some(sys => quotaError(feed.ttErrors[sys]))) loadTimetables();
-};
+$('feed').onclick = openSources;
+window.addEventListener('online', feedUI);
+window.addEventListener('offline', feedUI);
 $('theme').onclick = () => {
   const t = theme() === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.theme = t;
@@ -2787,6 +2872,16 @@ for (const k of ['tra', 'thsr', 'trtc']) $('t-' + k).onchange = e => {
 };
 /* 車站與車次共用搜尋。候選項保存系統別，避免同名站、同號車選錯。 */
 const input = $('q'), matches = $('matches');
+// Status and clear controls change the available space even without a resize.
+if (window.ResizeObserver) {
+  const placeholder = input.placeholder;
+  new ResizeObserver(([entry]) => {
+    const width = entry.contentRect.width;
+    const hint = width < 90 ? mapText('搜尋','Find','検索')
+      : width < 140 ? mapText('站名或車次','Station/train','駅・列車') : placeholder;
+    if (input.placeholder !== hint) input.placeholder = hint;
+  }).observe(input);
+}
 let choices = [], active = -1;
 const sysLabel = sys => sys === 'trtc' ? mapText('北捷','MRT','台北MRT') : sys === 'thsr' ? '高鐵' : '臺鐵';
 const stripNo = no => String(no).replace(/^0+(?=\d)/, '');
@@ -2989,7 +3084,7 @@ function findTrain(raw, sys) {
   }
   select(t); map.jumpTo({ center: unproj(t.x, t.y), zoom: Math.max(map.getZoom(), 11.2) });
 }
-$('tLive').onclick = () => { if (sim.on) goLive(); };
+$('tLive').onclick = () => sim.on ? goLive() : openSources();
 $('tSlider').oninput = e => { sliding = performance.now(); setSim(+e.target.value, sim.on ? sim.x : 1); };
 document.querySelectorAll('.speed button').forEach(b => b.onclick = () => setSim(curSec(), +b.dataset.x));
 $('eFirst').onclick = () => { if (firstTrain) { setSim(firstTrain.stops[0].dep - 90, 30); fit(); } };
