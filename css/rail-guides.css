@@ -161,3 +161,34 @@ main section[id]{scroll-margin-top:14px}
 .field-notes details[open] summary:after{content:"−"}
 .field-notes p{margin:0;max-width:70ch;text-wrap:pretty}
 .field-notes a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:8px;text-decoration:underline;text-underline-offset:4px;font-size:15px;font-weight:650;color:var(--a)}
+
+/* Field guide plates, with the chapter index set like a station diagram. */
+body[data-guide] :focus-visible{outline:3px solid var(--a);outline-offset:3px}
+body[data-guide] nav a:focus-visible{outline-offset:-3px}
+body[data-guide] nav{scroll-snap-type:x proximity;scroll-padding-inline:8px}
+body[data-guide] nav a{scroll-snap-align:start}
+body[data-guide] .intro b{display:inline-flex;align-items:center;gap:10px;letter-spacing:.12em}
+body[data-guide] .intro b::before{content:"";width:24px;height:10px;background:repeating-linear-gradient(110deg,var(--a) 0 4px,transparent 4px 8px);transform:skew(-1deg)}
+body[data-guide] .intro p{line-break:strict;text-wrap:pretty}
+:is([data-guide=careers],[data-guide=etiquette]) .intro{
+ gap:0;background:var(--paper);box-shadow:0 1px 0 var(--line),0 9px 25px -20px #071d3080;
+ overflow:hidden;border-radius:10px;margin-block:24px 18px
+}
+:is([data-guide=careers],[data-guide=etiquette]) .intro>div{padding:clamp(20px,3vw,38px)}
+:is([data-guide=careers],[data-guide=etiquette]) .intro p{margin-bottom:0}
+:is([data-guide=careers],[data-guide=etiquette]) .intro img{border-radius:0;align-self:stretch;min-width:44%;height:auto}
+.guide-index a:before{box-sizing:border-box;background:var(--bg);box-shadow:inset 0 0 0 2.5px var(--a),0 0 0 4px var(--bg)}
+.guide-index a:is(:hover,:focus-visible)::before{background:var(--gold);box-shadow:inset 0 0 0 2.5px var(--a),0 0 0 4px color-mix(in srgb,var(--gold) 26%,var(--bg))}
+.field-notes details[open]{background:var(--paper);padding-inline:14px;box-shadow:inset 3px 0 var(--a)}
+.field-notes details[open] summary{color:var(--a)}
+@media(max-width:670px){
+ :is([data-guide=careers],[data-guide=etiquette]) .intro{margin-block:16px 14px}
+ :is([data-guide=careers],[data-guide=etiquette]) .intro img{height:clamp(128px,40vw,224px)}
+ :is([data-guide=careers],[data-guide=etiquette]) .intro>div{padding:14px 16px 17px}
+ :is([data-guide=careers],[data-guide=etiquette]) h1{font-size:clamp(26px,7.4vw,34px);margin-top:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .guide-index a:before,.guide-index a{transition:box-shadow .2s,background-color .2s,color .2s}
+ :is(.field-notes details[open] p,.round-check p:not(:empty)){animation:guide-unfold .25s ease-out}
+ @keyframes guide-unfold{from{transform:translateY(-3px);opacity:.55}}
+}

@@ -246,7 +246,11 @@ function resize(){
   W=cv.clientWidth; H=cv.clientHeight; if(!W||!H) return;
   // 沉浸式的畫布是整個視窗，總像素壓在約 450 萬以內避免掉格；原版不受影響
   const cap=typeof immOn==='function'&&immOn()?Math.max(1,Math.sqrt(4.5e6/(W*H))):2;
-  const dpr=Math.min(window.devicePixelRatio||1, W<700?1.5:2, cap), px=pxSize(), pix=MODE!=='hq';
+  // Reduce supersampling only after the frame sampler reports sustained
+  // pressure. Keep a native CSS pixel floor, and never rescale the HUD.
+  const economy=window.railFX?.level===0;
+  const budget=economy?Math.max(1,Math.min(1.25,Math.sqrt(1.9e6/(W*H)))):2;
+  const dpr=Math.min(window.devicePixelRatio||1, W<700?1.5:2, cap,budget), px=pxSize(), pix=MODE!=='hq';
   cv.classList.toggle('pix',pix); fx.classList.toggle('pix',pix);
   const ratio=pix?1:dpr,fw=Math.max(1,Math.round(pix?W/px:W*dpr)),fh=Math.max(1,Math.round(pix?H/px:H*dpr));
   if(fx.width!==fw)fx.width=fw;
@@ -263,6 +267,10 @@ function resize(){
     R3.cam.fov=Math.max(40, 2*Math.atan(Math.tan(36*Math.PI/180)/asp)*180/Math.PI); R3.cam.updateProjectionMatrix(); }
 }
 new ResizeObserver(resize).observe(cv);
+window.addEventListener('railfxchange',()=>{
+  // Resize synchronously with the next draw, never clear a frozen frame.
+  if(R3)R3.pendingQuality=true;
+});
 
 function drawFrame(){
   fctx.clearRect(0,0,W,H);
@@ -1061,6 +1069,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   });
   const sky=new T.Mesh(new T.SphereGeometry(11000,32,16),skyMat); sky.renderOrder=-10; scene.add(sky);
   const artwork=buildArt?.({T,scene,M,tex,inst,ribbon,skyMat,ANISO});
+  if(!BLOCK)railAtmosphere.skylight(T,skyMat);
   const valleyArt=VALLEY||PINGXI||ROUTE.journey&&!AL?artwork:null, tokyoArt=HANEDA||BULLET||JR_CITY?artwork:null;
   const coastArt=JP||KY||ROUTE.key==='keikyu'?artwork:null;
   R3x.coastArt=coastArt;
@@ -1638,7 +1647,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   });
 
   /* stations */
-  const exterior=railAtmosphere.exterior(T,scene,M,sun,SUNDIR);
+  const exterior=railAtmosphere.exterior(T,scene,M,sun,SUNDIR,tokyoWay?.wheelPaths);
   const stLights=exterior.lamps, dispatchLamps=[], stopBoards=[];
   let boardCount=CARS();
   const stopTexture=()=>numTex(boardCount,'#1f5fbf','#ffffff','#ffffff');
@@ -1934,9 +1943,26 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   /* 頭燈（夜間） */
   const head=new T.SpotLight(0xfff4e0,0,188,.24,.81,1.6); scene.add(head); scene.add(head.target);
   /* 星空 */
-  const starG=new T.BufferGeometry(), sp=[]; for(let i=0;i<900;i++){ const a=rnd(9000+i)*Math.PI*2, e=Math.asin(0.08+rnd(9100+i)*0.92); sp.push(Math.cos(a)*Math.cos(e)*9000, Math.sin(e)*9000, Math.sin(a)*Math.cos(e)*9000); }
+  // Fixed stellar magnitudes and a softer horizon. Keep the sky still
+  // during a station stop, even when the simulation clock advances.
+  const starG=new T.BufferGeometry(), sp=[],starColors=[];
+  for(let i=0;i<900;i++){
+    const a=rnd(9000+i)*Math.PI*2, e=Math.asin(0.08+rnd(9100+i)*0.92);
+    sp.push(Math.cos(a)*Math.cos(e)*9000, Math.sin(e)*9000, Math.sin(a)*Math.cos(e)*9000);
+    const flux=(.11+1.49*rnd(11240+i)**3)*(.22+.78*smooth(.08,.32,e));
+    const temp=rnd(12330+i);
+    starColors.push(flux*(.57+.55*temp),flux*.79,flux*(1.32-.67*temp));
+  }
   starG.setAttribute('position',new T.Float32BufferAttribute(sp,3));
-  const stars=new T.Points(starG,new T.PointsMaterial({color:0xdfe8ff,size:2,sizeAttenuation:false,fog:false,transparent:true,opacity:0.85,depthWrite:false})); stars.visible=false; stars.renderOrder=-9; scene.add(stars);
+  starG.setAttribute('color',new T.Float32BufferAttribute(starColors,3));
+  const starDot=tex(16,16,c=>{
+    const core=c.createRadialGradient(8,8,0,8,8,8);
+    core.addColorStop(0,'#fff');core.addColorStop(.27,'#ffffffcb');core.addColorStop(1,'#ffffff00');
+    c.fillStyle=core;c.fillRect(0,0,16,16);
+  });
+  const stars=new T.Points(starG,new T.PointsMaterial({map:starDot,vertexColors:true,size:3.2,sizeAttenuation:false,
+    fog:false,transparent:true,opacity:0.85,blending:T.AdditiveBlending,depthWrite:false}));
+  stars.visible=false; stars.renderOrder=-9; scene.add(stars);
   /* 雨絲：跟著攝影機的線段 */
   const RN=1400, rainPos=new Float32Array(RN*6), rainSeed=new Float32Array(RN*3);
   for(let i=0;i<RN;i++){ rainSeed[i*3]=(Math.random()-0.5)*36; rainSeed[i*3+1]=Math.random()*22-8; rainSeed[i*3+2]=-2-Math.random()*48; }
@@ -2029,7 +2055,7 @@ const LOOKS={
   morning:{top:0x306eae,mid:0x80b7dd,hor:0xd9e5e6,sunK:[1,0.93,0.78],sunDir:[-0.72,0.55,-0.25],sunC:0xffebce,sunI:1.5,hs:0xcfe2f8,hg:0x666151,hI:0.72,fog:[0xd9e5e6,140,2300],mt:0xffffff,mtO:1,cl:0xffffff,clO:0.85,head:0,lamps:0,stars:false,rain:false},
   golden: {top:0x4a78b8,mid:0xf0c08a,hor:0xffd9a0,sunK:[1.45,1.0,0.6],sunDir:[0.8,0.26,-0.4],sunC:0xffc47d,sunI:1.51,hs:0xc8d3ea,hg:0x756154,hI:0.69,fog:[0xe8c9a2,300,3200],mt:0xc8b098,mtO:1,cl:0xffdcb0,clO:0.85,head:0.15,lamps:0.15,stars:false,rain:false,sea:0xffe6c8,seaO:0.95},
   dusk:   {top:0x3a5a8c,mid:0xc9a27a,hor:0xf1c48e,sunK:[1.3,0.75,0.4],sunDir:[0.86,0.12,-0.35],sunC:0xffb677,sunI:1.18,hs:0xafbfdf,hg:0x655363,hI:0.62,fog:[0xc4ab95,260,2800],mt:0xa89ca8,mtO:1,cl:0xffc9a0,clO:0.8,head:0.6,lamps:0.4,stars:false,rain:false},
-  night:  {top:0x040914,mid:0x0b152a,hor:0x18243a,sunK:[0.5,0.55,0.7],sunDir:[0.35,0.55,-0.5],sunC:0x8fa8e2,sunI:0.16,hs:0x50688e,hg:0x272637,hI:0.27,fog:[0x101928,50,850],mt:0x1a2335,mtO:1,cl:0x1d2638,clO:0.4,head:2.6,lamps:1.6,stars:true,rain:false},
+  night:  {top:0x040914,mid:0x0b152a,hor:0x18243a,sunK:[0,0,0],sunDir:[0.31,0.225,-.93],sunC:0x9eb9ee,sunI:0.205,hs:0x6c84ac,hg:0x34374c,hI:0.3,fog:[0x14233d,50,980],mt:0x1a2335,mtO:1,cl:0x1d2638,clO:0.4,head:2.6,lamps:1.6,stars:true,rain:false},
   dawn0:  {top:0x0a1430,mid:0x1c2a52,hor:0x4a4a6a,sunK:[0.6,0.4,0.3],sunDir:[-0.62,-0.04,-0.78],sunC:0x8090c0,sunI:0.12,hs:0x3a4a70,hg:0x101418,hI:0.3,fog:[0x2a3350,120,1800],mt:0x3a4868,mtO:1,cl:0x404a70,clO:0.5,head:2.2,lamps:1.4,stars:true,rain:false,sea:0x6a7698,seaO:0.9},
   dawn1:  {top:0x3e6ab0,mid:0xe0a070,hor:0xffc890,sunK:[1.5,0.9,0.5],sunDir:[-0.62,0.1,-0.78],sunC:0xffbf82,sunI:1.25,hs:0xc2d0ed,hg:0x655462,hI:0.66,fog:[0xe9c2a0,300,3200],mt:0x9a8fb0,mtO:1,cl:0xffd0b0,clO:0.8,head:0.3,lamps:0.2,stars:false,rain:false,sea:0xfff0e0,seaO:0.95},
   clear:  {top:0x3d7fd0,mid:0x9cc4e8,hor:0xd6e6f0,sunK:[1,0.95,0.85],sunDir:[-0.5,0.7,-0.5],sunC:0xffefdc,sunI:1.44,hs:0xd0e2f7,hg:0x5c6352,hI:0.73,fog:[0xd6e3ea,250,3500],mt:0xffffff,mtO:1,cl:0xffffff,clO:0.9,head:0,lamps:0,stars:false,rain:false,sea:0xffffff,seaO:0.95},
@@ -2110,6 +2136,7 @@ function applyEnv(){
   R3x.coastArt?.lighting(ENV.key,L);
   R3x.tokyoWay?.lighting(L,wet);
   R3x.metroArt?.lighting(ENV.key,L);
+  R3.exterior.lightChanged();
   document.body.dataset.env=ENV.key;
 }
 // 分享連結可指定本次發車的天色，但不改寫收件人的偏好，也不跳過解鎖條件。
@@ -2139,10 +2166,12 @@ function drawSteam(dt){
 
 function render(dt){
   if(!R3||S.viewingSunrise){ return; }
+  if(R3.pendingQuality){ R3.pendingQuality=false; resize(); }
   // Control handles follow input even while the simulation clock is frozen.
   const controlDt=dt;
   if(S.paused||S.coachHold)dt=0;
   const {renderer,scene,cam,sky,signals,dispatchLamps,xings,cars}=R3;
+  R3.exterior.beginFrame();
   R3x.highSpeed?.tick(S.pos);
   R3x.classic?.nearby(S.pos);
   R3x.localNearby?.(S.pos);
@@ -2181,12 +2210,15 @@ function render(dt){
     const height=!tokyo?1.4:BULLET?1.76:lower?1.45:KY||JR_CITY?3.39:3.21;
     // Give the two overlapping beams a broader apron in the exterior
     // shot; retain the long throw down the line from the driving seat.
-    R3.head.angle=S.film?.39:R3x.tokyoWay?(JP?.254:.29):.24;
-    R3.head.penumbra=S.film?.88:R3x.tokyoWay?(JP?.84:.79):.81;
+    R3.head.angle=S.film?.61:R3x.tokyoWay?(JP?.254:.29):.24;
+    R3.head.penumbra=S.film?.94:R3x.tokyoWay?(JP?.84:.79):.81;
     const f=fr(S.pos);
-    const throwOffset=S.film?.22:1.2;
+    // The paired projectors sit back from the tip of a long nose. Focus
+    // their overlapping pool directly on the 3D bed, including on grades.
+    const throwOffset=S.film?(THSR||BULLET?-3.8:-1.85):1.2;
+    if(S.film)R3.head.intensity*=1.38;
     R3.head.position.set(f.x+dx*throwOffset,RT+height+f.y,f.z+dz*throwOffset);
-    const g=fr(S.pos+(S.film?15:AL?24:tokyo?58:120));
+    const g=fr(S.pos+(S.film?8:AL?24:tokyo?58:120));
     R3.head.target.position.set(g.x,g.y-.4,g.z);
     R3.head.target.updateMatrixWorld();
   }
@@ -2320,7 +2352,7 @@ function render(dt){
     place(c.g,s,lateral+c.lat,AP?-8.76-elevAt(s):KY?-4.56:.06,turn+(c.dir>0?0:Math.PI));
   });
 
-  if(AP){ const k=smooth(4570,4660,S.pos); if(R3.baseExp==null) R3.baseExp=renderer.toneMappingExposure; renderer.toneMappingExposure=R3.baseExp*(1-0.38*k); if(k>0.5) R3.rain.visible=false;
+  if(AP){ const k=smooth(4570,4660,S.pos); if(k>0.5) R3.rain.visible=false;
     const Lx=R3x.lander; if(Lx){ const ph=((S.t||0)+20)%75/75, fw=Lx.fw0+(Lx.fw1-Lx.fw0)*ph, td=0.62; const alt=ph<td?Math.max(0,260*(1-ph/td)):0;
       const F=Lx.F; Lx.g.position.set(F.x+F.rx*Lx.lat+F.dx*fw, Lx.PY+alt, F.z+F.rz*Lx.lat+F.dz*fw); Lx.g.rotation.set(ph<td?-0.05:0, -F.th, 0); Lx.light.visible=ph<td+0.1; } }
   if(typeof driveRender==='function') driveRender(dt);

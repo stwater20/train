@@ -121,3 +121,18 @@
  .arrival-stops:lang(en){font-size:13px}
  .filters:lang(en){flex-wrap:wrap}
 }
+
+/* Recessed departure board. Numeric values stay as live text. */
+.numbers{
+ border-top-color:#e2a454;
+ background:linear-gradient(112deg,#28515b77,transparent 60%),
+  radial-gradient(#b7d4d60e 1px,transparent 1.1px) 0 0/5px 5px,#102833;
+ box-shadow:inset 0 2px 1px #fff2,inset 0 -4px #091c244a,0 9px 17px -11px #0b273969
+}
+.numbers output{font-variant-numeric:tabular-nums;letter-spacing:.012em;text-shadow:0 1px 1px #00141d}
+@media(min-width:601px){
+ .headline .ticket{background-image:repeating-linear-gradient(117deg,#99672209 0 1px,transparent 1px 4px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .filters button,.arrival-stops button{transition:background-color .17s,color .17s,box-shadow .17s}
+}

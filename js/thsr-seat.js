@@ -111,7 +111,7 @@ export function mountAmenities(){
     explore.disabled=true;
     explore.lastElementChild.textContent=L('開門中…','Opening…','開扉中…');
     try{
-      const {exploreCoach}=await import('./thsr-deck.js?v=2027010106');
+      const {exploreCoach}=await import('./thsr-deck.js?v=2027010121');
       if(S===current&&S.phase==='run'&&S.passenger&&!S.paused&&!S.film){
         exploreCoach(current,()=>{
           tutStop();

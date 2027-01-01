@@ -795,11 +795,6 @@ def main():
                 s = s.replace('id="routeArt" data-line="hualien"', attributes, 1)
             s = between(s, 'ADS', ads_block())
             s = between(s, 'RAILMAP', rail_map_block(lang, base))
-            if base in ('thsr', 'shinkansen'):
-                # Upgrade cached entry scripts on high-speed routes without
-                # invalidating the engine for every other route.
-                for script in ('main', 'passenger'):
-                    s = s.replace(f'js/{script}.js?v=2027010102', f'js/{script}.js?v=2027010106')
             if trip:
                 about = trip_pages.about(trip, lang).replace('<!--TRIPLINKS-->', links_p(lang))
             else:

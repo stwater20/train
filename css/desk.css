@@ -254,3 +254,41 @@ body.imm .hsr-console{left:auto;right:var(--edge);top:calc(var(--edge) + 62px);f
   .hsr-console #hsrSwitches button{padding-inline:5px}
   .hsr-console [aria-expanded]::before{display:none}
 }
+
+/* Moulded keys: keep the coloured legends visible in both cab layouts.
+   All relief is inset so the original hit areas and keyboard hints fit. */
+body.playing .console .controls .btn{
+  position:relative;
+  background-image:linear-gradient(168deg,#ffffff11,transparent 47%,#00000019);
+  box-shadow:inset 0 1px #ffffff25,inset 0 -3px #030e1b38,0 1px 1px #01070ca1;
+  text-shadow:0 1px 2px #0914205c
+}
+body.playing .console .controls .btn:is(.held,:active){
+  transform:translateY(1px);box-shadow:inset 0 2px 5px #030b1599,inset 0 0 0 1.5px currentColor;
+  background-image:linear-gradient(170deg,#0001,#ffffff10)
+}
+body.playing .controls .btn:focus-visible{outline:2px solid #ffe1a7;outline-offset:2px;z-index:1}
+body.playing .controls .btn.boarding{
+  background:linear-gradient(#ffde97,#ffb849);color:#261d10;border-color:#ffcd76;text-shadow:none
+}
+body.playing .controls .notch.on:not(.forced){
+  background-image:linear-gradient(#ffffff4a,transparent 52%,#ab46031c);
+  box-shadow:inset 0 -1px #7c47064a,0 0 0 1px #17130569,0 1px 4px #0009
+}
+body.playing .lamp:is(.R,.G,.Y) i{
+  position:relative;background-image:radial-gradient(ellipse 60% 50% at 35% 23%,#fffb,transparent 68%),radial-gradient(closest-side,transparent 49%,#12253336);
+  outline:1px solid #0005;outline-offset:1px
+}
+@media(max-width:640px) and (min-height:501px){
+  body.playing .controls :is(#bUp,#bDown):not(.full):after{
+    content:"";position:absolute;pointer-events:none;left:28%;right:28%;bottom:12%;height:11px;
+    background:repeating-linear-gradient(#020c1466 0 1px,#ffffff24 1px 2px,transparent 2px 4px)
+  }
+  body.playing .controls :is(#bUp,#bDown):is(.held,:active):after{opacity:.4}
+}
+@media(prefers-reduced-motion:no-preference){
+  body.playing .controls .btn{transition:box-shadow .1s,transform .08s,border-color .1s}
+}
+@media(prefers-reduced-motion:reduce){
+  body.playing .console .controls .btn:is(.held,:active){transform:none}
+}

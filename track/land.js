@@ -54,13 +54,14 @@
 
   window.makeLand = (T, group, level) => {
     const {rows,theme} = level;
+    const quality=window.railFX?.level??1;
     const W=rows[0].length, H=rows.length, c=seasons[theme] || seasons.spring;
     let seed=73;
     for (const row of rows) for (const s of row) seed = (Math.imul(seed,31)+s.charCodeAt(0))>>>0;
     const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     const pick=a=>a[Math.floor(rand()*a.length)];
     const sign=()=>rand()<.5?-1:1;
-    const batches = new Map(), motion=[];
+    const batches = new Map(), motion=[], contacts=[];
     const mat = new T.MeshLambertMaterial();
     const lit = new T.MeshBasicMaterial();
     const palette = new Map();
@@ -112,7 +113,7 @@
       else for(let i=-1;i<2;i++) fleck(c.turf, px+.025*i,.022,pz,.015,.038+rand()*.038,.019,0,0,-i*.46);
     }
     function tree(x,z,h,fir) {
-      stone(c.turf,x,.001,z,h*.48,.017,h*.49);
+      contacts.push([x,z,h*.95,h*.9]);
       box(wood,x,h*.23,z,.085*h,.46*h,.085*h);
       if(fir) {
         for(let i=0;i<3;i++) {
@@ -172,6 +173,73 @@
       lights.forEach(([x,z,r],i)=>glow.setMatrixAt(i,transform(x,.013,z,r,r*.81,1,0,-Math.PI*.5)));
       group.add(glow);
     }
+    // Grounding at tree roots and deep eaves on the sunward side, where
+    // the directional shadow runs off the tile. One draw, no shadow pass.
+    function contactShadows(){
+      if(!quality||!contacts.length)return;
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+      const g=canvas.getContext('2d'),shade=g.createRadialGradient(32,32,0,32,32,32);
+      shade.addColorStop(0,'#0a1927a5');shade.addColorStop(.42,'#0f21316b');shade.addColorStop(1,'#15263100');
+      g.fillStyle=shade;g.fillRect(0,0,64,64);
+      const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;
+      const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
+      const shadeMesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),mat,contacts.length);
+      contacts.forEach(([x,z,w,h],i)=>shadeMesh.setMatrixAt(i,transform(x,.003,z,w,h,1,0,-Math.PI*.5)));
+      shadeMesh.renderOrder=-1;group.add(shadeMesh);
+    }
+    // Fir boughs have a bright, slightly uneven skirt and a recessed,
+    // darker underside. Reuse this profile for every tier in the forest.
+    function boughs(){
+      const rings=[],idx=[],n=quality===2?16:10;
+      for(const [j,[r,y]] of [[0,-.42],[.5,-.5],[.36,-.18],[0,.5]].entries()){
+        for(let i=0;i<n;i++){
+          const angle=(i+.32*j)/n*2*Math.PI;
+          const radius=r*(i%2?.83:1);
+          rings.push(Math.cos(angle)*radius,y+(i%2&&j===1?.131:0),Math.sin(angle)*radius);
+          if(j){
+            const a=(j-1)*n+i,b=(j-1)*n+(i+1)%n;
+            idx.push(a,a+n,b,b,a+n,b+n);
+          }
+        }
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(rings,3));
+      geo.setIndex(idx);const flat=geo.toNonIndexed();geo.dispose();
+      flat.computeVertexNormals();return flat;
+    }
+    // One contiguous river surface in world coordinates. A baked shoal
+    // follows both banks even around a convex corner or under a bridge.
+    function waterFinish(geometry){
+      const res=quality===2?88:52;
+      const tile=document.createElement('canvas');tile.width=res*W;tile.height=res*H;
+      const g=tile.getContext('2d');
+      const grad=g.createLinearGradient(0,0,res*W,res*H);
+      grad.addColorStop(0,dusk?'#9fa5db':'#54c3ca');
+      grad.addColorStop(.54,dusk?'#435990':'#186e98');grad.addColorStop(1,dusk?'#7081a9':'#49adba');
+      g.fillStyle=grad;g.fillRect(0,0,tile.width,tile.height);
+      g.scale(res,res);
+      let seq=911;
+      const next=()=>((seq=Math.imul(seq,1664525)+1013904223>>>0)/4294967296);
+      for(let z=0;z<H;z++)for(let x=0;x<W;x++)if(rows[z][x]==='~'){
+        for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const bank=rows[z+dz]?.[x+dx];if(!bank||bank==='~')continue;
+          const u=x+.5+dx*.5,v=z+.5+dz*.5;
+          const shore=g.createLinearGradient(u,v,u-dx*.38,v-dz*.38);
+          shore.addColorStop(0,'#143759bc');shore.addColorStop(.26,dusk?'#aca2df5a':'#77ddd999');shore.addColorStop(1,'#ddffff00');
+          g.fillStyle=shore;g.fillRect(x,z,1,1);
+        }
+        for(let j=0;j<66;j++){
+          const u=x+next(),v=z+next();
+          g.fillStyle=j%3?'#1d467832':'#feffd871';
+          g.fillRect(u,v,.023+next()*.142,.006+next()*.018);
+        }
+      }
+      const uv=[],v=geometry.attributes.position;
+      for(let i=0;i<v.count;i++)uv.push(.5+v.getX(i)/W,.5-v.getZ(i)/H);
+      geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      const map=new T.CanvasTexture(tile);map.encoding=T.sRGBEncoding;
+      return new T.MeshLambertMaterial({map});
+    }
     // Low-contrast turf and darker cut edges are visible when looking close
     // along the board. The centre stays unobstructed for track selection.
     function groundFinish(geometry){
@@ -194,9 +262,10 @@
     }
     function house(x,z) {
       lights.push([x,z+.32,.88]);
+      contacts.push([x,z-.042,1.3,1.18]);
       const dark=0x63392a, wall=pick([0xffedc3,0xfbd39a,0xeeb375]), tile=c.roof;
       const rz=z-.061;
-      fleck(c.turf,x,.003,rz,.79,.005,.64);
+      if(!quality)fleck(c.turf,x,.003,rz,.79,.005,.64);
       box(0x827670,x,.043,rz,.713,.086,.57);
       box(wall,x,.26,rz,.658,.37,.508);
       for(const dx of [-.31,.31]) for(const dz of [-.25,.25])
@@ -205,12 +274,23 @@
       // Timber door, glazed bays, porch, entry path and split rail hedge.
       box(dark,x,.212,rz+.263,.135,.259,.028);
       shine(0xffdf78,x,.254,rz+.279,.081,.101,.012);
+      box(0xe8b558,x+.045,.185,rz+.283,.015,.022,.019);
       for(const dir of [-1,1]) {
         const sx=x+dir*.183;
         box(wood,sx,.26,rz+.265,.172,.158,.024);
         shine(0xffd567,sx,.255,rz+.276,.132,.116,.009);
         fleck(dark,sx,.255,rz+.285,.012,.12,.01);
         fleck(dark,sx,.269,rz+.285,.136,.012,.01);
+        if(quality){
+          box(0x806047,sx,.16,rz+.301,.181,.044,.061);
+          for(let j=-1;j<=1;j++){
+            stone(c.leaves[0],sx+.055*j,.193,rz+.299,.087,.061,.071);
+            fleck(j?0xf4584d:0xffedac,sx+.055*j,.218,rz+.321,.033,.031,.036);
+          }
+          box(dark,sx,.257,rz-.26,.159,.134,.021);
+          shine(0xffca7b,sx,.259,rz-.273,.127,.106,.013);
+          box(wood,sx,.261,rz-.281,.014,.114,.013);
+        }
         box(wood,x+dir*.333,.275,rz,.023,.144,.24);
         for(const dz of [-.056,.056]) shine(0xffc55c,x+dir*.346,.274,rz+dz,.012,.106,.098);
         for(let i=0;i<3;i++)box(wood,x+dir*(.21+i*.102),.078,z+.398,.033,.156,.035);
@@ -234,6 +314,7 @@
         const lantern=x+sign*.319;
         box(dark,lantern,.354,z+.309,.018,.095,.017);
         shine(theme==='dusk'?0xffcf4a:0xf16a37,lantern,.276,z+.309,.071,.091,.071);
+        for(const dy of [-.029,.029])fleck(0xbc4a28,lantern,.276+dy,z+.309,.074,.007,.074);
         fleck(dark,lantern,.223,z+.309,.045,.016,.045);
       }
       box(tile[0],x,.765,rz,.874,.054,.066);
@@ -310,7 +391,7 @@
       shine(0xffcc59,x,.564,z+.199,.032,.092,.008);
     }
     function river(x,z) {
-      fleck(c.water,x,-.1785,z,1,.037,1);
+      if(!quality)fleck(c.water,x,-.1785,z,1,.037,1);
       // Keep the channel grid visible even in the wide coastal bays.
       for (const k of [-1,1]) for(const j of [-1,1]){
         fleck(c.shore,x+j*.397,-.158,z+k*.446,.125,.003,.022);
@@ -364,14 +445,19 @@
       if((tile==='#'||tile==='H') && (theme==='dusk'||rand()<.23))
         motion.push({x:x+.28*sign(),y:.44+rand()*.34,z:z+.22,phase:rand()*6,kind:'mote',color:theme==='dusk'?0xffed85:cream});
     }
-    addBloom();
+    if(quality&&rows.some(row=>row.includes('~'))){
+      const plane=new T.PlaneGeometry(W,H);plane.rotateX(-Math.PI*.5);
+      const surface=new T.Mesh(plane,waterFinish(plane));surface.receiveShadow=true;
+      surface.position.set(midX,-.16,midZ);group.add(surface);
+    }
+    contactShadows();addBloom();
     // One instanced draw per primitive, even with dense foliage.
     for (const [type,entries] of batches) {
       let geometry;
       switch(type) {
         case 'turf': geometry=turfGeometry(T);break;
         case 'stone': geometry=new T.DodecahedronGeometry(.5);break;
-        case 'fir': geometry=new T.ConeGeometry(.5,1,8).toNonIndexed(); geometry.computeVertexNormals();break;
+        case 'fir': geometry=quality?boughs():new T.ConeGeometry(.5,1,8).toNonIndexed(); geometry.computeVertexNormals();break;
         case 'tower': geometry=new T.CylinderGeometry(.5,.5,1,12);break;
         case 'crag': geometry=new T.CylinderGeometry(.286,.5,1,6).toNonIndexed(); geometry.computeVertexNormals();break;
         default: geometry=new T.BoxGeometry();

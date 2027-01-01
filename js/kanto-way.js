@@ -815,5 +815,6 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
       mesh.instanceMatrix.needsUpdate=true;
     }
   }
-  return {line,catenary,platform,lighting,tick,width:extraWidth,coachOffset};
+  return {line,catenary,platform,lighting,tick,width:extraWidth,coachOffset,
+    wheelPaths:tread?[chrome,tread]:[chrome]};
 }

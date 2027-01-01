@@ -347,7 +347,7 @@ function track(a,b){
   return {line,point};
 }
 function layout(force=false){
-  const width=map.clientWidth,height=map.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  const width=map.clientWidth,height=map.clientHeight,dpr=Math.min(window.railFX?.level===0?1.5:2,devicePixelRatio||1);
   if(!width||!height||force!==true&&width===W&&height===H&&D===dpr)return;
   W=width;H=height;D=dpr;
   back.width=map.width=Math.round(W*D);back.height=map.height=Math.round(H*D);
@@ -425,6 +425,7 @@ function frame(now){
   pending=0;
   if(document.hidden)return;
   if(mode==='run'){
+    window.railFX?.sample(now);
     const elapsed=clamp((now-last)/1000,0,.25);last=now;
     const sec=60/tempo();
     if(soundtrack.selected())advance(soundtrack.seconds()/sec);
@@ -437,6 +438,7 @@ function frame(now){
   wake();
 }
 reduce.addEventListener('change',()=>{paint();wake()});
+window.addEventListener('railfxchange',()=>layout());
 if(window.IntersectionObserver)new IntersectionObserver(([entry])=>{
   inView=entry.isIntersecting;wake();
 }).observe(map);

@@ -8,6 +8,8 @@
   let state, elapsed = 0, hint = null, current, fallback, path;
   let redrawShadow = true;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const tier=()=>window.railFX?.level??1;
+  const shadowResolution=()=>tier()===0?512:tier()===2&&box.clientWidth>=760?1536:1024;
   const same = (a,b) => a && b && a[0] === b[0] && a[1] === b[1];
   // Distant ridges deliberately omit roads: the island is the only place
   // where players should try to build. Paint once, not in the WebGL loop.
@@ -63,10 +65,29 @@
       for(let i=0;i<850;i++)rect('#d2fdff55',rand()*w,275+rand()*200,rand()*16,1);
       for(let i=0;i<126;i++)rect('#fff4c5af',cx-36+rand()*70,275+rand()*150,rand()*19,1);
     }
+    // A hillside village sits on terraces. Crop strips and the silhouettes
+    // of distant conifers keep the buildings rooted in each season.
+    if(!coast&&tier()){
+      for(let i=0;i<6;i++){
+        const contour=x=>h*(.735+i*.048+.017*Math.cos(x*.031+i*.4)+.009*Math.sin(x*.047));
+        const bank=g.createLinearGradient(0,h*(.70+i*.048),0,h*(.815+i*.048));
+        bank.addColorStop(0,dusk?'#b2bdd12c':autumn?'#ffca714a':'#d3e99d55');
+        bank.addColorStop(1,'#17234142');
+        for(let x=0;x<w;x++)rect(bank,x,contour(x),1,h*.063);
+      }
+    }
     for(let i=0;i<51;i++){
       const x=rand()*w,y=h*(.75+rand()*.075);
       if(coast)continue;
       const r=5+rand()*12;
+      if(tier()){
+        rect('#101c3255',x-r*.27,y+r*.4,r*1.4,r*.21);
+        for(let n=0;n<5;n++){
+          const px=x-(n+1)*3,py=y+r*.54;
+          const height=r*(.62+.83*((n+i)%7)/7);
+          for(let k=0;k<height;k++)rect(dusk?'#1d2b4c':autumn?'#59483f':'#294f47',px-.17*k,py-height+k,1+.34*k,1);
+        }
+      }
       rect(dusk?'#243048':'#554a3e',x,y,r,r*.6);
       for(let j=0;j<r*.5;j++)rect(dusk?'#733f4b':'#9d5440',x+j,y-j,r-2*j,1);
       for(let j=1;j<r-1;j+=4)rect(dusk?'#ffd482':'#ccaa72',x+j,y+2,2,2);
@@ -130,15 +151,17 @@
       scene=new T.Scene();
       camera=new T.OrthographicCamera(-1,1,1,-1,.1,100);
       const center=new T.Vector3((cols-1)/2,0,(rows-1)/2);
-      const dusk=l.theme==='dusk';
-      scene.add(new T.HemisphereLight(dusk?0xa5b9ff:0xe4f6ff,dusk?0x645484:0xb4a199,dusk?.56:.72));
+      const dusk=l.theme==='dusk',gold=l.theme==='autumn',coast=l.theme==='coast';
+      scene.add(new T.HemisphereLight(dusk?0xc0caff:0xd6edff,dusk?0x786189:0xba9e89,dusk?.51:.68));
       // Cool skylight delineates the rear of the train during an orbit.
-      const rim=new T.DirectionalLight(dusk?0x9dc7ff:0xbadfff,dusk?.58:.29);
+      const rim=new T.DirectionalLight(dusk?0xa6caff:0xbadfff,dusk?.6:.31);
       rim.position.set(3,4,-7);scene.add(rim);
-      sun=new T.DirectionalLight(dusk?0xffa160:0xffe4bc,dusk?.84:1.17);
-      sun.position.copy(center).add(new T.Vector3(-5,dusk?5:10,4));
+      sun=new T.DirectionalLight(dusk?0xffa668:gold?0xffcc92:coast?0xfff5dc:0xffe8be,
+        dusk?.96:gold?1.43:coast?1.08:1.19);
+      sun.position.copy(center).add(new T.Vector3(-5,dusk?4.2:gold?5.8:coast?12:7.6,4));
       sun.target.position.copy(center);
-      sun.castShadow=true; sun.shadow.mapSize.set(1024,1024);
+      const shadowSize=shadowResolution();
+      sun.castShadow=true;sun.shadow.mapSize.set(shadowSize,shadowSize);
       const extent=Math.max(rows,cols)*.78;
       Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.2,far:32});
       sun.shadow.normalBias=.015; sun.shadow.bias=-.00025;
@@ -164,7 +187,7 @@
     if(!level)return;
     const w=box.clientWidth,h=box.clientHeight;
     if(!w||!h)return;
-    const dpr=Math.min(devicePixelRatio||1.0,2,Math.sqrt(1750000/(w*h)));
+    const dpr=Math.min(devicePixelRatio||1.0,tier()===0?1.5:2,Math.sqrt((tier()===0?920000:1750000)/(w*h)));
     const dx=cols/2-.5,dz=rows/2-.5;
     const {k,x:tx,y:ty,yaw=0,pitch=0}=window.boardZoom?.read(w,h)||{k:1,x:0,y:0};
     if(renderer) {
@@ -265,7 +288,7 @@
     if(!state||!path)return;
     if(renderer)try{
       landscape?.(reduce.matches?0:elapsed);
-      rail.update(state,elapsed);
+      rail.update(state,elapsed,reduce.matches);
       renderer.shadowMap.needsUpdate=redrawShadow||state.phase!=='plan';
       renderer.render(scene,camera);
       redrawShadow=false;
@@ -284,6 +307,17 @@
     elapsed=now/1000;draw();
   }
   new ResizeObserver(resize).observe(box);
+  // Leave the puzzle, camera and running train in place when a hot device
+  // needs a lighter frame. Larger scenery batches change at level load.
+  window.addEventListener('railfxchange',()=>{
+    if(!renderer||!sun)return;
+    const n=shadowResolution();
+    if(sun.shadow.mapSize.x!==n){
+      sun.shadow.map?.dispose();sun.shadow.map=null;
+      sun.shadow.mapSize.set(n,n);redrawShadow=true;
+    }
+    resize();
+  });
   new ResizeObserver(()=>{if(level)panorama(level.theme)}).observe(sky);
   window.BoardScene={set,point,track,coords,render,resize,get flat(){return !!fallback;}};
 })();

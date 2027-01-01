@@ -129,7 +129,7 @@ function railArtwork(image,key,variant){
       litDetails:'M817 426Q841 400 916 385L849 417Z M993 416Q1056 373 1182 365L1142 385Z'
     },
     alishan:{
-      rail:[1180,257,.046],
+      rail:[1180,257,.046],windshield:[570,74,182,58],
       lamps:[[550,224,13],[708,222,13],[656,46,4]],
       panes:[
         [933,1015,190,211,236,244,0,[933,938,947,960,966,977,983,992,997,1005,1010,1015]],
@@ -161,7 +161,7 @@ function railArtwork(image,key,variant){
       glass:'M486 184L502 97Q508 68 564 49L550 210Z M606 108H634V181H606Z M689 50Q743 65 743 100L746 180L680 210Z'
     },
     keiyo:{
-      rail:[1210,217,.044],
+      rail:[1210,217,.044],windshield:[496,80,238,80],
       moon:[416,69], lamps:[[531,61,7],[714,56,7]],
       panes:[
         [830,1048,114,183,206,216,0,[831,837,842,848,871,882,884,895,912,916,920,924,936,950,961,964,967,970,975,984,994,997,1001,1004,1010,1016,1022,1029,1034,1038,1042,1046]],
@@ -173,7 +173,7 @@ function railArtwork(image,key,variant){
       sky:[0,474,105]
     },
     keikyu:{
-      rail:[1170,254,.044],
+      rail:[1170,254,.044],windshield:[476,80,260,113],
       moon:[395,63], lamps:[[524,69,13],[706,62,13]],
       panes:[
         [794,975,117,180,207,231,0,[794,801,812,816,822,826,848,861,865,881,885,898,910,914,919,923,938,947,950,961,970,974]],
@@ -185,7 +185,7 @@ function railArtwork(image,key,variant){
       sky:[194,453,71]
     },
     pingxi:{
-      rail:[1276,440,.036], windshield:[1340,284,260,86],
+      rail:[1276,440,.036], windshield:[1340,275,264,97],
       moon:[1327,61], lamps:[[1382,258,9],[1566,258,9]],
       panes:[[1274,1321,383,270,433,428,0,[1275,1279,1281,1285,1288,1293,1297,1303,1306,1311,1315,1320]]],
       body:'M1273 472L1273 382L1322 267V250Q1322 218 1383 217V209L1417 174H1519L1553 207V217Q1620 220 1620 245V512L1616 561L1593 587H1358L1326 556Z',
@@ -270,7 +270,8 @@ function railArtwork(image,key,variant){
     ctx.fillStyle=halo;ctx.fillRect(x-5*r,y-5*r,10*r,10*r);
   }
   function droplets(t,x,y,width,height){
-    for(let i=0;i<128;i++){
+    const count=window.railFX?.level===0?48:128;
+    for(let i=0;i<count;i++){
       const p=cycle(t/(2.5+rand(i)*6)+rand(i+31),1);
       const tail=i%5===0;
       const r=(.65+rand(i+63)*1.4)*width/245;
@@ -350,8 +351,7 @@ function railArtwork(image,key,variant){
     windows(t,key==='thsr'?strength*.55:strength);
     if(weather==='rain'){
       ctx.save();ctx.clip(path(line.glass));
-      const box=line.windshield||[458,68,298,148];
-      droplets(t,...box);
+      droplets(t,...line.windshield);
       ctx.restore();
     }
     if(strength){
@@ -489,35 +489,45 @@ function railArtwork(image,key,variant){
       if(key==='thsr')ctx.globalAlpha=.3;
       ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
     }
-    // 高鐵原畫已有天空與日光倒影，只讓一道柔光沿著弧形前窗移動。
-    if(key==='thsr'){
-      if(daylight){
-        ctx.clip(path(line.glass));
-        const x=835+cycle(t*39,540);
-        const reflection=ctx.createLinearGradient(x,320,x+92,378);
-        reflection.addColorStop(0,'#e8f7ff00');reflection.addColorStop(.5,'#e8f7ff');reflection.addColorStop(1,'#e8f7ff00');
-        ctx.globalAlpha=.07;
-        ctx.fillStyle=reflection;ctx.fillRect(...line.windshield);
-      }
-      ctx.restore();
-      return;
-    }
+    // The illustration sizes and cab positions vary by route. Reflect the
+    // horizon in the local coordinates of the actual windscreen, not the poster.
     ctx.save();
     ctx.clip(path(line.glass));
-    const f=w/1254;
-    ctx.scale(f,f);
-    const y=line.windshield?(line.windshield[1]+line.windshield[3])/f+3:({alishan:131,enoden:217}[key]||190);
-    ctx.globalAlpha=.18;
-    const x=cycle(t*23,320);
-    for(let j=-1;j<2;j++)ctx.drawImage(scenery||image,130,0,306,133,306+x+320*j,y-136,320,144);
-    const dx=cycle(t*59,540);
-    ctx.globalAlpha=.29;
-    ctx.drawImage(trees,dx-160,y-82);
-    ctx.drawImage(trees,dx+380,y-82);
-    ctx.fillStyle='#0e3444';
-    ctx.transform(1,0,-.13,1,380+cycle(t*101,550),0);
-    ctx.fillRect(0,0,5,240);
-    ctx.fillRect(-54,y-83,96,2);
+    const [left,top,width,height]=line.windshield;
+    ctx.transform(width/320,0,0,height/144,left,top);
+    const tier=window.railFX?.level??1, dark=light[weather]?.[6]||0;
+    const express=key==='thsr'||key==='shinkansen';
+    if(!express&&tier>0){
+      // Drift over a single patch of sky so a visible seam never crosses the glass.
+      ctx.globalAlpha=.16*(1-dark);
+      ctx.drawImage(scenery||image,122+65*sin(t*.22),0,306,133,0,0,320,144);
+      const dx=cycle(t*59,540);
+      ctx.globalAlpha=.24;
+      ctx.drawImage(trees,dx-540,52);ctx.drawImage(trees,dx,52);
+      if(tier===2&&key!=='alishan'&&key!=='pingxi'){
+        ctx.save();
+        ctx.transform(1,0,-.13,1,cycle(t*101,550)-100,0);
+        ctx.fillStyle='#0e3444';
+        ctx.fillRect(0,0,4,144);ctx.fillRect(-54,45,96,2);
+        ctx.restore();
+      }
+    }
+    // Long curved windscreens already include a painted reflection. Keep
+    // the moving sky soft and let low sunlight warm the horizon only.
+    if(daylight||weather==='first'||weather==='dawn'){
+      const x=cycle(t*40,600)-180;
+      const glow=ctx.createLinearGradient(x,0,x+109,58);
+      const tint=dark?'#ffdd98':'#c7ebff';
+      glow.addColorStop(0,tint+'00');glow.addColorStop(.48,tint);glow.addColorStop(1,tint+'00');
+      ctx.globalAlpha=express?.075:.135;
+      ctx.fillStyle=glow;ctx.fillRect(0,0,320,144);
+    }
+    ctx.globalAlpha=express?.52:1;
+    const seal=ctx.createLinearGradient(0,0,0,144);
+    seal.addColorStop(0,'#06162975');seal.addColorStop(.13,'#05132400');
+    seal.addColorStop(.58,weather==='night'?'#6d8abe13':'#dcefff1b');
+    seal.addColorStop(1,'#0417342b');
+    ctx.fillStyle=seal;ctx.fillRect(0,0,320,144);
     ctx.restore();
     ctx.restore();
     if(line.front){
@@ -529,7 +539,8 @@ function railArtwork(image,key,variant){
   function water(t,left,right,top,depth){
     ctx.save();
     ctx.lineCap='round';
-    for(let i=0;i<115;i++){
+    const ripples=window.railFX?.level===0?48:115;
+    for(let i=0;i<ripples;i++){
       const d=rand(13+i);
       const x=left+cycle(rand(i+73)*(right-left)+t*(3+9*d),right-left);
       const y=top+d*depth+1.4*sin(2*t+i);
@@ -996,7 +1007,8 @@ function railArtwork(image,key,variant){
   function rain(t){
     ctx.save();ctx.strokeStyle='#e2f2ff88';ctx.lineWidth=1.15;
     ctx.beginPath();
-    for(let i=0;i<300;i++){
+    const count=window.railFX?.level===0?110:300;
+    for(let i=0;i<count;i++){
       const speed=h*(.95+rand(i)*.62);
       const x=cycle(rand(i+3)*w-t*speed*.27,w+16);
       const y=cycle(rand(i+13)*h+t*speed,h+30)-30;
@@ -1126,6 +1138,8 @@ function createRailScene(root,key){
     if(!inView||document.hidden||!image.complete||!image.naturalWidth) return;
     const env=root.parentNode.dataset.env;
     if(paused&&painted===env&&!resizePending) return;
+    const fx=window.railFX;
+    if(!paused)fx?.sample(now,'poster');
     if(!draw){
       draw=railArtwork(image,key,root.dataset.train);
       if(!draw){visible.disconnect();return;}
@@ -1142,7 +1156,8 @@ function createRailScene(root,key){
       ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
       if(fit)ctx.imageSmoothingQuality='high';
     }
-    if(last&&now-last<1000/30-1&&env===painted) return;
+    const fps=fx?.level===0?15:30;
+    if(last&&now-last<1000/fps-1&&env===painted) return;
     if(last) time+=Math.min(now-last,100)/1000;
     last=paused?0:now;
     draw(ctx,env,time);

@@ -320,6 +320,7 @@ function loop(now){
   frame=timer=0;
   if(!loading&&!modal.open&&!paused&&!document.hidden){
     if(running){
+      window.railFX?.sample(now);
       elapsed+=Math.max(0,now-lastTick)*rate/1000;
       const prev=state;
       state=R.sample(level,path,elapsed,plan);state.path=path;

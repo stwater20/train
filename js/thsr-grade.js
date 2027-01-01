@@ -2,9 +2,9 @@
 // still, so there is no reliance on a history buffer or frame jitter.
 export function deckGrade(renderer){
   const direct=(scene,camera)=>renderer.render(scene,camera);
-  if(!renderer.capabilities?.isWebGL2)return {render:direct,dispose(){}};
+  if(!renderer.capabilities?.isWebGL2||window.railFX?.level===0)return {render:direct,dispose(){}};
   const T=THREE,gl=renderer.getContext();
-  const constrained=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4;
+  const constrained=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4||window.railFX?.level===1;
   const hdr=!constrained&&renderer.extensions.has('EXT_color_buffer_float');
   // The implementation limit is not necessarily available to RGBA16F.
   const samples=constrained?0:gl.getInternalformatParameter(gl.RENDERBUFFER,
@@ -137,6 +137,7 @@ export function deckGrade(renderer){
     screen.material=material;renderer.setRenderTarget(target);renderer.render(stage,lens);
   }
   function render(scene,camera){
+    if(window.railFX?.level===0){dispose();return direct(scene,camera);}
     if(released||!camera.isPerspectiveCamera||renderer.getRenderTarget())return direct(scene,camera);
     renderer.getDrawingBufferSize(size);
     const {x:w,y:h}=size;

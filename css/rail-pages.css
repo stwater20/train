@@ -90,3 +90,101 @@ main,.mast>div,.tail>div{width:min(var(--width),100% - 2 * var(--edge));margin-i
  html body .mast.collection-mast nav{gap:12px;font-size:14px}
  .rail-countries a{padding-inline:6px;min-width:46px;font-size:14px}
 }
+
+/* A printed collection cover. The catenary is decorative only, outside the
+   photographs and their independent credits. */
+.mast{box-shadow:0 3px 16px #082f4006}
+.mast nav a::after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:currentColor;transform:scaleX(0);transform-origin:left}
+.mast nav a:is([aria-current],:hover,:focus-visible)::after{transform:scaleX(1)}
+.mast nav a:not([aria-current])::after{background:var(--gold)}
+.mast nav a:focus-visible{outline-offset:-2px}
+.tail a:is(:hover,:focus-visible){color:var(--link);text-decoration:underline}
+body:is(.rail-fleet,.japan-fleet,.rail-museum,.japan-museum){
+ --cover-ink:#fffaf0;--cover-note:#d4e6e9;--cover-gold:#ffcf84;
+ --cover-rail:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 139' fill='none' stroke='%23d7f3ee' stroke-width='1.5'%3E%3Cpath d='M0 120h480M0 124h480M0 31q111 39 209 0q115 40 231-3l40 7M0 55l209-3 231 1 40 2M210 31v21m28-12v13m44-5v5m101-11v11m38-19v19M33 41v14m94-7v5m44-11v11M0 137l84-13m88 13 44-13m208 13-33-13M440 28v24'/%3E%3Cpath stroke-width='3' d='M21 119V21m0 8h45m-45 22 30-22m142 90V19m0 10h62m-62 21 35-21m197 90V18m0 9h46m-46 20 31-20'/%3E%3Cpath d='M0 105l53-21 22 6 31-7 26 5 69-23 24 8 47-8 46 14 28-9 69 26 23-6 42 9'/%3E%3C/svg%3E")
+}
+body.rail-fleet,.rail-museum{--cover-base:#0c3e3e;--cover-lit:#235954}
+body.japan-fleet,.japan-museum{--cover-base:#102f43;--cover-lit:#23556b}
+main :is(.collection-top,.library-cover,.poster,.jm-hero){
+ --panel-inset:clamp(22px,3vw,40px);
+ background:linear-gradient(116deg,var(--cover-base) 6%,var(--cover-lit));
+ margin-block:clamp(18px,2.6vw,34px) 28px;
+ color:var(--cover-ink);border-radius:12px;
+ box-shadow:0 12px 25px -17px #09263285,inset 0 1px #ffffff21
+}
+main :is(.collection-top,.library-cover,.poster,.jm-hero)>div:first-child{
+ position:relative;isolation:isolate;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+ padding:var(--panel-inset);min-width:0
+}
+main :is(.collection-top,.library-cover,.poster,.jm-hero)>div:first-child::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:var(--cover-rail) right bottom/cover no-repeat;opacity:.085;
+ mask-image:linear-gradient(160deg,transparent 22%,#000)
+}
+main :is(.collection-top,.library-cover,.poster,.jm-hero) h1{font-weight:750;color:inherit;overflow-wrap:anywhere}
+main :is(.collection-top,.library-cover,.poster,.jm-hero) p,
+main .library-cover dt{color:var(--cover-note)}
+main :is(.collection-top,.poster,.jm-hero) .eyebrow{color:var(--cover-gold);font:640 12px/1.45 ui-monospace,monospace;letter-spacing:.12em}
+main :is(.collection-top,.library-cover){padding:0;gap:0;grid-template-columns:minmax(0,46fr) minmax(0,54fr)}
+main :is(.collection-top,.library-cover) figure{padding:18px 18px 8px 0;min-width:0}
+main :is(.collection-top,.library-cover) figure>a{border-radius:7px;overflow:hidden;box-shadow:0 2px 9px #04151f36}
+main :is(.collection-top,.library-cover) figure img{border-radius:0}
+main :is(.collection-top,.library-cover) :is(.photo-credit,.photo-rights,.photo-rights a,.photo-rights summary:hover,.photo-rights[open] summary){color:var(--cover-note)}
+main .collection-top .photo-credit{display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 6px}
+main .collection-top .photo-credit cite{margin-right:3px}
+main :is(.collection-top,.library-cover) figure>a>:is(strong,span){border-left:3px solid var(--cover-gold)}
+main .collection-top>div>div>a:not(.ink-btn){color:var(--cover-ink);text-decoration-color:#ffffff78;display:inline-flex;align-items:center;min-height:42px}
+main :is(.collection-top .ink-btn,.library-cover .rail-game a,.poster .ticket){
+ color:#182b32;background:linear-gradient(#ffdc9a,#ffc875);box-shadow:inset 0 1px #fff1ce,0 3px 0 #b4772b,0 6px 12px -4px #031f24a6;font-weight:720
+}
+main .library-cover dl{margin-top:12px}
+main .library-cover dd{color:var(--cover-gold)}
+.rail-fleet .record .spec-title{border-color:var(--livery);border-bottom-width:3px}
+main .record .spec-title>span{font:700 13px/1.45 ui-monospace,monospace;letter-spacing:.08em}
+main .profile header{border-inline-start:4px solid var(--accent);padding-inline-start:16px}
+main .profile figure img,main .real img{box-shadow:0 8px 19px -12px #05192999}
+main .record .specs,main .profile aside{
+ background:var(--page);box-shadow:inset 0 3px var(--livery,var(--accent)),0 6px 18px -13px #06243170
+}
+main .profile aside{padding:18px;border-radius:8px}
+main .profile dl div{border-bottom:1px solid var(--rule);padding-block:4px}
+main :is(.poster,.jm-hero){gap:0;overflow:hidden}
+main .poster{grid-template-columns:minmax(0,39fr) minmax(0,61fr)}
+main .poster img{height:100%;object-fit:cover;border-radius:0}
+main :is(.poster,.jm-hero) h1{font-family:Georgia,"Songti TC","Yu Mincho",serif;font-weight:800}
+main .poster .ticket{--bg:var(--cover-base)}
+main .poster .ticket span{border-color:#5c431f78;font-weight:620}
+main :is(.collection-top,.library-cover,.poster) a:focus-visible{outline-color:#fff5c6}
+main :is(.collection-top .ink-btn,.library-cover .rail-game a,.poster .ticket):active{transform:translateY(2px);box-shadow:0 1px #b4772b}
+@media(min-width:801px){
+ main .collection-top h1{font-size:clamp(32px,4vw,51px)}
+ main .collection-top>div>div:last-child{width:100%}
+ main :is(.collection-top,.library-cover) figure img{aspect-ratio:1.92}
+ main .library-cover figure>a{aspect-ratio:1.92}
+}
+@media(max-width:800px){
+ main :is(.collection-top,.library-cover,.poster,.jm-hero){grid-template-columns:minmax(0,1fr);--panel-inset:clamp(15px,4.5vw,24px);margin-block:14px 22px}
+ main :is(.collection-top,.library-cover) figure{padding:0 var(--panel-inset) 8px}
+ main .library-cover .rail-game{align-self:stretch;margin:8px 0 0}
+ main .library-cover dl{width:100%}
+ main .collection-top>div>div:last-child{font-size:14px}
+ main .collection-top .ink-btn{font-size:14px;min-height:43px;padding:7px 11px}
+ main .collection-top p{margin-bottom:10px}
+ main .collection-top .eyebrow{margin-bottom:4px}
+ main .poster img{height:auto}
+}
+@media(max-width:460px){
+ main .collection-top>div>div:last-child{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px 12px!important;line-height:1.4}
+ main .collection-top>div>div:last-child>a{justify-content:center;text-align:center}
+ main .collection-top .ink-btn{grid-column:1/-1}
+ main .collection-top>div:first-child{padding-bottom:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .mast nav a::after{transition:transform .22s ease-out}
+ main :is(.collection-top .ink-btn,.library-cover .rail-game a,.poster .ticket){transition:transform .18s ease,box-shadow .18s ease}
+ main .collection-top figure img{transition:transform .42s ease}
+ @media(hover:hover){
+  main .collection-top figure>a:is(:hover,:focus-visible) img{transform:scale(1.035)}
+  main :is(.collection-top .ink-btn,.library-cover .rail-game a,.poster .ticket):hover:not(:active){transform:translateY(-2px);box-shadow:0 4px 0 #b4772b,0 8px 14px -4px #031f24b3}
+ }
+}

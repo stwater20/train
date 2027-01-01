@@ -21,6 +21,7 @@ function frame(now){
     return;
   }
   if(routeScene){ routeScene.dispose(); routeScene=null; }
+  if(!S.paused && (S.phase==='run'||S.replay)) window.railFX?.sample(now);
   if((S.paused||S.phase==='end')&&!S.film&&!S.replay&&now-lastStill<120){
     requestAnimationFrame(frame);return;
   }
@@ -212,7 +213,7 @@ async function prepareCab(approach){
       JP?inTime(import('./enoden-way.js?v=2026123162')):null,
       JP?inTime(import('./enoden-desk.js?v=2026122913')).then(m=>{window.buildEnodenDesk=m.buildEnodenDesk;window.drawEnodenFrame=m.drawEnodenFrame;})
         .catch(err=>console.warn('Using the standard desk',err)):null,
-      JP||KY||KK?inTime(import('./kanto-way.js?v=2027010102'))
+      JP||KY||KK?inTime(import('./kanto-way.js?v=2027010121'))
         .catch(err=>console.warn('Using the standard track',err)):null,
       KY||KK?inTime(import('./kanto-desk.js?v=2027010102')).then(m=>{window.buildKantoDesk=m.buildKantoDesk;})
         .catch(err=>console.warn('Using the standard desk',err)):null,

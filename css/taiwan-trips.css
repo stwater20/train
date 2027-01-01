@@ -65,3 +65,17 @@ footer{padding:20px 0 48px;font-weight:700;gap:10px;flex-wrap:wrap}
   section>p,.segment p,aside p{color:#ccd8d6}
   .segment:hover,.segment:target{box-shadow:0 0 0 2px #6bc1a9}
 }
+
+/* Panoramic observation window, with one route-colour stripe on its sill. */
+.vista{background:linear-gradient(118deg,#0b3534,#22605b);box-shadow:0 8px 19px -11px #041f2b99}
+.vista>div{background:linear-gradient(90deg,#efae58 0 16%,#8ad0b9 16% 23%,#acd9e142 23%) left bottom/100% 5px no-repeat}
+.vista img{align-self:stretch}
+nav a:focus-visible{outline-offset:-3px}
+.segment{position:relative}
+.segment .open{justify-self:start}
+.segment .open:after{content:"";display:inline-block;vertical-align:middle;margin-left:9px;width:26px;height:8px;background:radial-gradient(circle closest-side at 4px 4px,currentColor 78%,transparent 85%),radial-gradient(circle closest-side at calc(100% - 4px) 4px,currentColor 78%,transparent 85%),linear-gradient(currentColor,currentColor) center/78% 1px no-repeat}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ .segment .open:after{transition:width .26s}
+ .segment:hover .open:after{width:46px}
+}
+@media(prefers-reduced-motion:reduce){.segment{transition:none}}

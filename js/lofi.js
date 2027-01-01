@@ -66,7 +66,7 @@ function fallback(){
 }
 async function upgrade(){
   try{
-    const [{cinema}]=await Promise.all([import('./lofi-cinema.js?v=2026123006'),import('../track/vendor/three.r149.min.js')]);
+    const [{cinema}]=await Promise.all([import('./lofi-cinema.js?v=2027010121'),import('../track/vendor/three.r149.min.js')]);
     stage=cinema(window.THREE,canvas);
     if(scene)buildStage();
   }catch(error){console.warn('Railway scene unavailable',error.message);fallback()}
@@ -296,7 +296,9 @@ function trackside(){
   for(let x=-(elapsed*speed*1.72%bank.width);x<W;x+=bank.width)near.drawImage(bank,Math.floor(x),H-bank.height);
 }
 function animate(now){
-  if(!last||now-last>1000/25-1){
+  window.railFX?.sample(now,'lofi');
+  const fps=[20,25,30][window.railFX?.level??1];
+  if(!last||now-last>1000/fps-1){
     if(last)elapsed+=Math.min(.12,(now-last)/1000);
     last=now;draw();
   }

@@ -1121,3 +1121,79 @@ html[data-theme=light] .journey:not([data-env=night]) .journey-copy{
 @media(max-width:389px), (min-width:721px) and (max-width:879px){
   .lobby .journey .journey-copy:lang(en) .more-rides{grid-template-columns:1fr .95fr .9fr 1.24fr}
 }
+
+/* The four stops share the same visual rhythm as the cab's selector. */
+.lobby .fx-picker{margin:0;min-inline-size:0;padding:0 0 16px;border:0;border-bottom:1px solid var(--line)}
+.lobby .fx-picker legend{padding:0;margin-bottom:10px;font-size:15px;font-weight:750}
+.fx-picker>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:var(--panel-3);border:1px solid var(--line);padding:3px;border-radius:10px}
+.fx-picker label{position:relative;cursor:pointer}
+.fx-picker input{position:absolute;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.fx-picker span{display:grid;place-items:center;min-height:42px;border-radius:7px;color:var(--subtle);font-weight:650;font-size:14px}
+.fx-picker input:checked+span{background:#123945;color:#ffdc92;box-shadow:0 1px 3px #071b2d44,inset 0 1px #ffffff29}
+.fx-picker input:focus-visible+span{outline:3px solid var(--power);outline-offset:2px}
+.fx-picker small{display:block;margin-top:9px;font-size:13px;line-height:1.55;color:var(--subtle);min-height:3.1em;text-wrap:pretty}
+@media(max-width:420px){
+  .lobby .fx-picker:lang(en) span{font-size:12px}
+  .lobby .fx-picker:lang(ja) span{font-size:13px}
+}
+@media(forced-colors:active){.fx-picker input:checked+span{outline:2px solid Highlight}}
+
+/* Livery colours run from the line number to the selected ticket. */
+.journey,.line-card{--route-ink:#245f8b}
+.lobby :is([data-line=thsr],[data-route=thsr]){--route-ink:#b34410}
+.lobby :is([data-line=pingxi],[data-route=pingxi]){--route-ink:#8b512b}
+.lobby :is([data-line=airport],[data-route=airport]){--route-ink:#524183}
+.lobby :is([data-line=alishan],[data-route=alishan]){--route-ink:#9a382b}
+.lobby :is([data-line=tamsui],[data-route=tamsui]){--route-ink:#bd203b}
+.lobby :is([data-line=enoden],[data-route=enoden]){--route-ink:#126450}
+.lobby :is([data-line=shinkansen],[data-route=shinkansen]){--route-ink:#1d529a}
+.lobby :is([data-line=keikyu],[data-route=keikyu],[data-line=haneda],[data-route=haneda],[data-line=keiyo],[data-route=keiyo]){--route-ink:#ad2338}
+.lobby :is([data-line=yamanote],[data-route=yamanote]){--route-ink:#487414}
+.lobby :is([data-line=chuo],[data-route=chuo]){--route-ink:#b24c0c}
+.lobby .journey .line-code b{
+  background:linear-gradient(#ffffff12,transparent 55%),var(--route-ink);color:white;
+  border-radius:4px;border:1px solid #06253730;box-shadow:0 1px 0 #ffffff50,inset 0 0 0 1px #ffffff2b;
+  padding:6px 10px;font-variant-numeric:tabular-nums
+}
+.lobby .journey .postmark{opacity:.94}
+html[data-theme=light] .journey:not([data-env=night]) .postmark{color:color-mix(in srgb,var(--route-ink),#33434c 12%);opacity:.84}
+.lobby .journey .line-title :is(h1,h2){text-wrap:balance}
+.lobby .journey .pick-line,.lobby .journey .more-rides,.lobby .journey #depotTicket{
+ box-shadow:inset 0 1px 0 #fff2,0 1px 2px #08213712,0 4px 12px #08213706
+}
+.lobby .journey #depotTicket strong{
+  border:0;position:relative;padding-block:10px;
+  background:repeating-linear-gradient(var(--muted) 0 3px,transparent 3px 6px) left/1px 100% no-repeat
+}
+.lobby .journey #depotTicket:is(:hover,:focus-visible) strong{color:var(--ride-icon)}
+.lobby .journey .depart-buttons button{position:relative;overflow:hidden}
+.lobby .depart-buttons #ovGo{
+  background:linear-gradient(180deg,#ffd883,#ffba3f 58%,#ffad25 96%,#e9901b);
+  box-shadow:inset 0 1px #fff3ce, inset 1px 0 #fff6,0 3px var(--key-base),0 6px 10px #683a151c
+}
+.lobby .line-shelf .line-card{position:relative;gap:6px;border-radius:7px}
+.lobby .line-card img{
+  border-radius:6px;box-shadow:0 1px 2px #09182d24,0 0 0 1px #0b314421;
+  filter:saturate(.88) brightness(.96)
+}
+.lobby .line-card[aria-current] img{
+  box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--route-ink),0 5px 10px #09182d24;filter:none
+}
+.lobby .line-card[aria-current] b{background:var(--route-ink);color:#fff;border-radius:4px;letter-spacing:.01em}
+.lobby .line-shelf{padding-top:9px;padding-bottom:10px}
+html:not([data-theme=light]) .line-card[aria-current] img{box-shadow:0 0 0 2px #102333,0 0 0 4px #ffce75}
+@media(max-width:720px){.lobby .line-shelf{padding-top:15px;gap:8px}}
+@media(min-width:721px){.lobby .line-shelf{padding-inline:5px}}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+  .lobby:not(.motion-off) .line-card img,.lobby:not(.motion-off) #depotTicket img{
+    transition:transform .32s cubic-bezier(.24,.7,.26,1),filter .25s,box-shadow .25s}
+  .lobby:not(.motion-off) .line-card:not([aria-current]):is(:hover,:focus-visible) img{
+    filter:none;transform:translateY(-3px);box-shadow:0 6px 9px #0d263830,0 2px var(--route-ink)}
+  .lobby:not(.motion-off) #depotTicket:is(:hover,:focus-visible) img{transform:scale(1.07)}
+  html:not([data-rail-fx=eco]) .lobby:not(.motion-off) .depart-buttons button:before{
+    content:"";pointer-events:none;position:absolute;inset:0;
+    background:linear-gradient(112deg,transparent 21%,#fff2 40%,#fffc 49%,#fff4 54%,transparent 69%);
+    opacity:.55;transform:translateX(-105%)}
+  html:not([data-rail-fx=eco]) .lobby:not(.motion-off) .depart-buttons button:is(:hover,:focus-visible):before{
+    transform:translateX(110%);transition:transform .65s}
+}

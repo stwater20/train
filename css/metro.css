@@ -637,7 +637,10 @@ html[data-theme=light] .guide .action:active{box-shadow:0 1px 0 #a8650a,0 4px 8p
   .guide .line-nav .wrap{width:auto;padding-inline:5vw}
   .guide .intro{font-size:16px}
   .guide .note{padding:12px 14px;gap:9px;font-size:14px}
-  .guide .ways>*{font-size:14px;padding:0 13px 0 10px}
+  .guide .ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .guide .ways>*{font-size:14px;gap:7px;padding:7px 10px;line-height:1.45;overflow-wrap:anywhere}
+  .guide .ways>:nth-child(odd of :not([hidden])):last-child{grid-column:1/-1}
+  .guide .ways .ico{width:18px;height:18px}
   .guide .track>ol>li,.guide .track>ol>li:not(:has(.eta)){grid-template-columns:1fr auto;gap:0 8px;padding-left:36px}
   .guide .track .links{grid-area:2/1/3/-1;justify-content:flex-start;margin:-10px 0 6px 62px}
   .guide .links:empty{display:none!important}
@@ -701,4 +704,68 @@ html[data-theme=light] .guide .action:active{box-shadow:0 1px 0 #a8650a,0 4px 8p
   .guide .walk-stop>div>span{font-size:15px}
   .guide .walk-stop small{font-size:13px}
   .guide .walk-stop .badge{font-size:13px;min-width:36px}
+}
+
+/* The wayfinding display follows the active line. The viaduct sits behind
+   the station names, leaving the original line colours untouched. */
+.guide .station-sign{
+ background:radial-gradient(ellipse at 50% 125%,color-mix(in srgb,var(--route) 34%,#142334),transparent 70%),
+  linear-gradient(180deg,#0f1d2c,#1a3043 79%,#122336);
+ box-shadow:inset 0 2px #ffffff16,0 6px 16px #07182810
+}
+.guide .station-sign::before{
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 440 120' fill='none' stroke='%23b4d7eb' stroke-width='1.15'%3E%3Cpath d='M0 82H440M0 85H440M0 88H440M0 94H440M15 94l21 12v14m28 0v-14l21-12m-54 0 9 6h20l10-6m-28 7v19m16-19v19m177-26 21 12v14m28 0v-14l21-12m-54 0 9 6h20l10-6m-28 7v19m16-19v19M0 78H440M0 74H440'/%3E%3Cpath stroke-dasharray='2 10' stroke-width='7' d='M0 78h440'/%3E%3Cpath opacity='.64' d='M0 85V38h19V22h17V85M76 85V51h27V34h8V14h20V3h2v11h6v71m-20-54v54m40 0V42h7V24h7v-4h17v5h8v60m6 0V36h31v49m52 0V44h27V26h15v59m8 0V53h16V26h13V10h10v17h12v58m13 0V42h8v-7h11v7h7v43'/%3E%3Cpath stroke-dasharray='1 5' stroke-width='4' d='M24 24v43m7-43v43m83-50v26m14-25v48m56-37v39m6-39v39m25-28v21m9-21v21m99-30v41m40-42v34m10-34v34m8-34v34'/%3E%3C/svg%3E") center bottom/auto 60% repeat-x;
+ opacity:.17;mask-image:linear-gradient(90deg,#000,#0005 38% 62%,#000)
+}
+.guide .station-sign::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:linear-gradient(168deg,#e8f4ff10,transparent 38%),
+  radial-gradient(ellipse at top,#f1fdff1a,transparent 58%);
+ box-shadow:inset 0 3px 20px #050f1c42
+}
+.guide .station-face h1,.guide .adjacent b{line-break:strict;text-shadow:0 2px 6px #03142780}
+.guide .adjacent a{min-height:44px}
+.guide .adjacent small{color:#d7e7f2}
+.guide .sign-rail{box-shadow:inset 0 2px #ffffff25,inset 0 -1px #0a182245}
+.guide .sign-rail:before{box-shadow:0 2px 7px #06172642,inset 0 1px 3px #0c1f3336}
+.guide .badge{background-image:linear-gradient(160deg,#fff1,transparent 70%);box-shadow:inset 0 1px #fff3,inset 0 -2px #0715221a}
+.guide .line-tabs a{box-shadow:inset 0 1px #ffffff22,0 2px 6px #0002}
+.guide .line-tabs a[aria-current=true]{box-shadow:inset 0 -3px color-mix(in srgb,var(--route) 65%,white),0 2px 6px #0003}
+.guide .line-hero{box-shadow:inset 0 -1px #ffffff29}
+.guide .local img{box-shadow:0 5px 12px -6px #031c3659}
+@media(min-width:861px) and (max-width:1100px){
+ .guide .local{grid-template-columns:minmax(0,1fr) min(29%,140px)}
+ .guide .local>div{align-self:center}
+}
+@media(min-width:560px) and (max-width:860px){
+ .guide .local img{grid-row:1/4}
+ .guide .local .intro,.guide .local>a{grid-column:1}
+}
+.guide .panel,.guide .desk{
+ background-image:linear-gradient(90deg,#d32946 14%,#ffa332 14% 28%,#148a68 28% 42%,#1673bd 42% 56%,#8653b3 56% 70%,transparent 70%);
+ background-position:21px top;background-size:135px 4px;background-repeat:no-repeat
+}
+.guide .ports{box-shadow:inset 0 2px 4px #122d3d08}
+.guide .panel{border-radius:14px}
+.guide .track>ol>li:after{box-sizing:border-box;pointer-events:none}
+.guide .track>ol>li:focus-within:after{box-shadow:0 0 0 4px color-mix(in srgb,var(--route) 18%,transparent)}
+@media(hover:hover){
+ .guide .track>ol>li:hover:after{box-shadow:0 0 0 4px color-mix(in srgb,var(--route) 18%,transparent)}
+ .guide .adjacent a:hover small{color:inherit}
+}
+@media(prefers-reduced-motion:no-preference){
+ .guide :is(.ways>*,.line-tabs a,.jump a,.line-card .badge){transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+ .guide .track>ol>li:after{transition:box-shadow .22s}
+ .guide .adjacent a{transition:transform .23s ease-out,color .23s}
+ .guide .station-sign .adjacent:not([hidden]){animation:mrt-adjacent .33s ease-out}
+ @keyframes mrt-adjacent{from{opacity:.55;transform:translateY(4px)}}
+ @media(hover:hover){
+  .guide :is(.ways>*,.line-tabs a,.jump a):hover,.guide .line-card:hover .badge{transform:translateY(-2px)}
+  .guide .adjacent div:first-child a:hover{transform:translateX(-4px)}
+  .guide .adjacent div:last-child a:hover{transform:translateX(4px)}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ html:has(.guide){scroll-behavior:auto}
+ .guide .sign-rail{transition:none}
 }

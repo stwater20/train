@@ -127,3 +127,15 @@ article{padding:24px}
  .daily{font-size:13px;gap:5px}
 }
 @media(prefers-color-scheme:dark){body.rail-status{--green:#7cdbb7;--orange:#ffc470;--grey:#b5c3d0;--red:#ff9696}}
+
+/* Signal casing, glass lenses and matching header tab. */
+.signal{background:linear-gradient(120deg,#48606b,#172d37 67%);box-shadow:inset 0 0 0 2px #122832,inset 0 4px 1px #71808980,0 3px 5px #08151e33}
+.signal i{box-shadow:inset 0 2px 3px #020c16,0 1px #ffffff4f}
+:is(.good .signal i:last-child,.amber .signal i:nth-child(2),.grey .signal i:first-child){background:radial-gradient(ellipse at 36% 29%,#fff9,transparent 43%),var(--lit)}
+.parts a:hover{color:var(--ink)}
+.parts a[aria-current]:after{border-radius:2px}
+.banner{background-image:linear-gradient(104deg,transparent 52%,color-mix(in srgb,var(--tone) 7%,transparent))}
+@media(prefers-reduced-motion:no-preference){
+ .parts a[aria-current]:after{transform-origin:left;animation:open-board .22s ease-out}
+ @keyframes open-board{from{transform:scaleX(.25)}}
+}

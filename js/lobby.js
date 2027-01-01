@@ -862,6 +862,38 @@ function motionState(paused){
 }
 reduceMotion.addEventListener('change',()=>{ if(curOv==='title' && $('sceneMotion')) motionState(reduceMotion.matches || load('cabStill',false)); });
 
+const lightingLevels = () => [
+  ['auto',L('自動','Auto','自動')],
+  ['eco',L('省電','Eco','省電力')],
+  ['standard',L('標準','Standard','標準')],
+  ['fine',L('細緻','High','高精細')]
+];
+function lightingPicker(){
+  if(!window.railFX)return '';
+  const title=L('光影與效能','Lighting & performance','光とパフォーマンス');
+  return `<fieldset class="fx-picker">
+    <legend>${title}</legend>
+    <div>${lightingLevels().map(([id,name])=>`<label>
+      <input type="radio" name="railLight" value="${id}"${railFX.mode===id?' checked':''}>
+      <span>${name}</span></label>`).join('')}</div>
+    <small id="fxHint"></small>
+  </fieldset>`;
+}
+function showLightingHint(){
+  const hint=$('fxHint');
+  if(!hint||!window.railFX)return;
+  const level=lightingLevels()[railFX.level+1][1];
+  hint.textContent={
+    auto:L(`目前為${level}。行駛時依畫面流暢度調整光影，保留清晰的儀表與號誌。`,
+      `Now on ${level}. Lighting adapts to frame rate while gauges and signals stay clear.`,
+      `現在は「${level}」。計器や信号の見やすさを保ちながら、走行中の負荷に合わせて光と影を調整します。`),
+    eco:L('減少反光和陰影更新，適合手機發熱或電量偏低時使用。','Fewer reflections and shadow updates to reduce power use.','反射と影の更新を抑え、消費電力を節約します。'),
+    standard:L('保留環境光與近景陰影，減少遠處細節。','Keep ambient light and nearby shadows with less distant detail.','環境光や近くの影を残し、遠景の描画を軽くします。'),
+    fine:L('加強材質反光和動態陰影。手機較耗電，若卡頓可切回自動。','Detailed reflections and shadows use more power. Switch to Auto if needed.','反射と影を細かく描きます。動きが重い場合は自動に戻してください。')
+  }[railFX.mode];
+}
+window.addEventListener('railfxchange',showLightingHint);
+
 function openLobbyDialog(kind,tab=0){
   const dialog=$('lobbyDialog'), area=$('lobbyPanel');
   const fromTicket=kind==='train'&&document.activeElement?.id==='depotTicket';
@@ -870,7 +902,7 @@ function openLobbyDialog(kind,tab=0){
     duties:dutiesHTML,practice:practiceHTML,
     approach:()=>hsrApproach.panel(),
     lines:linePickerHTML,
-    settings:()=>settingsHTML()+adHTML('settings'),
+    settings:()=>lightingPicker()+settingsHTML()+adHTML('settings'),
     collect:()=>careerHTML()+adHTML('collect'),
     about:aboutHTML,
     stops:()=>timetableHTML()+routeNotesHTML()+sightsHTML(),
@@ -893,6 +925,10 @@ function openLobbyDialog(kind,tab=0){
   if(kind==='approach') hsrApproach.bind(area,dialog);
   if(kind==='duties'||kind==='practice'||kind==='stops') bindServiceDialog(area,dialog);
   if(kind==='settings'){
+    showLightingHint();
+    area.querySelectorAll('input[name="railLight"]').forEach(button=>{
+      button.onchange=()=>{ if(button.checked)window.railFX.select(button.value); };
+    });
     $('sfxTog').onchange=e=>{ setSfx(e.target.checked); syncSound(); };
     $('voiceTog').onchange=e=>setVoice(e.target.checked);
     bindVoiceChoices(area);

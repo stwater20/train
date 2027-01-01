@@ -74,7 +74,7 @@ const railAtmosphere=(()=>{
     const {M,head}=R3,city=R3x.highSpeed?.city;
     const pos=S.pos-(S.passenger?14:0),under=inside(pos);
     const night=ENV.key==='night'?1:ENV.key==='dusk'?.46:ENV.key==='golden'?.15:ENV.night?1-dawnK():0;
-    const light=R3.atmosphere??={shade:+under,pos,lights:false};
+    const light=R3.atmosphere??={shade:+under,eye:+under,pos,lights:false};
     if(!light.lights&&night>0){
       cityLights(M,city);
       light.lights=true;
@@ -86,10 +86,14 @@ const railAtmosphere=(()=>{
     }
     // Time-dependent adaptation within the physical portal. Reset on a jump,
     // so a seek from daylight to the middle of a tunnel doesn't flash white.
-    const jump=Math.abs(pos-light.pos)>90||(!dt&&Math.abs(pos-light.pos)>1);
+    const jump=pos<light.pos-3||pos>light.pos+90||(!dt&&Math.abs(pos-light.pos)>1)
+      ||S.express&&Math.abs(pos-light.pos)>60;
     light.pos=pos;light.under=under;light.night=night;
     light.shade+=(+under-light.shade)*(jump?1:1-Math.exp(-dt*(under?3.8:2.4)));
     const shade=light.shade;
+    // The pupil opens gradually inside the bore and takes less time to
+    // settle on leaving it. On a seek, both references reset together.
+    light.eye+=(shade-light.eye)*(jump?1:1-Math.exp(-dt*(under?.84:1.66)));
     const tunnel=isYilan||AL&&routeTubes?.length;
     if(THSR||AP||ROUTE.metro||tunnel){
       const dawn=ENV.key==='first'||ENV.key==='dawn',showers=ENV.key==='showers';
@@ -150,7 +154,8 @@ const railAtmosphere=(()=>{
     const pivots=single?[W*.5]:[W*.27,W*.72];
     const len=Math.min(W*(single?.46:.29),h*.89);
     const speed=S.express?zeroTrain.sensorySpeed():S.v;
-    const rate=wet*(35+speed*2.8)*dt*scale;
+    const eco=window.railFX?.level===0;
+    const rate=wet*(35+speed*2.8)*dt*scale*(eco?.5:1);
     for(let i=rate+Math.random();i>=1;i--){
       const size=(1+Math.random()**2*3.5)*scale;
       DROPS.push({x:W*(.055+.89*Math.random()),y:h*(.052+.948*Math.random()),r:size,vy:0,life:1.4+6*Math.random()});
@@ -182,7 +187,7 @@ const railAtmosphere=(()=>{
       fctx.drawImage(bead,d.x-r,d.y-ry,r*2,ry*2);
       DROPS[count++]=d;
     }
-    DROPS.length=Math.min(count,W<700?240:510);
+    DROPS.length=Math.min(count,eco?(W<700?120:250):(W<700?240:510));
     WIPE.a[0]=WIPE.a[1]=a;
     fctx.lineCap='round';
     for(const x of pivots){
@@ -197,10 +202,95 @@ const railAtmosphere=(()=>{
     }
     fctx.restore();
   }
+  // Work in the sky dome's linear colour, before the display transform.
+  // The panorama, skyline, headlands and route-specific cloud layer stay
+  // intact. A single world-space source lines up with the rail reflections.
+  function skylight(T,sky){
+    const marker='#include <encodings_fragment>';
+    if(!sky.fragmentShader.includes(marker))return;
+    sky.uniforms.skyLight={value:new T.Vector4()};
+    sky.fragmentShader='uniform vec4 skyLight;\n'+sky.fragmentShader.replace(marker,`
+      vec3 sight=normalize(vW);
+      float lift=smoothstep(.04,.20,sight.y);
+      float source=max(0.,dot(sight,sunDir));
+      float front=source*source;
+      front*=front;
+      if(skyLight.x>.001){
+        // Clear air above the horizon, warmer Mie scattering towards the
+        // light. Bright cloud tops retain their texture on the way to white.
+        vec3 hue=mix(vec3(1.,.91,.74),vec3(1.,.49,.18),skyLight.y);
+        float body=dot(gl_FragColor.rgb,vec3(.27,.63,.10));
+        float edge=4.*body*(1.-clamp(body,0.,1.));
+        vec3 rays=hue*(.089+.052*edge+.086*skyLight.y)*front;
+        float blue=lift*(1.-front)*max(0.,1.-body);
+        gl_FragColor.rgb*=1.-skyLight.x*blue*vec3(.19,.117,.031);
+        gl_FragColor.rgb+=rays*skyLight.x*smoothstep(.022,.112,sight.y);
+      }
+      if(skyLight.z>.001){
+        // Soft horizon bounce below a cooler zenith. Light comes from
+        // behind patchy clouds, never from a camera-facing flare sprite.
+        float bank=smoothstep(.007,.062,gl_FragColor.b);
+        float cover=1.-smoothstep(.006,.027,gl_FragColor.r);
+        vec3 silver=vec3(.49,.69,1.);
+        gl_FragColor.rgb+=vec3(.005,.008,.012)*(1.-lift)*skyLight.z*bank;
+        float r=length(sight-sunDir);
+        if(r<.36){
+          float halo=.039/(1.+r*r*216.)+.13/(1.+r*r*2780.);
+          halo*=1.-smoothstep(.19,.36,r);
+          float disc=1.-smoothstep(.0091-skyLight.w,.0091+skyLight.w,r);
+          gl_FragColor.rgb+=skyLight.z*(silver*halo*(.5+.5*cover)
+            +vec3(.98,.97,.89)*disc*(.19+.81*cover));
+        }
+      }
+      #include <encodings_fragment>
+    `);
+  }
+
+  // The headlamp throw follows track direction, not the camera. Light
+  // grazes the polished crowns in front of the nose. Echo a passing train's
+  // beam on its own running line, including while looking through a window.
+  function crownReflection(material,beam){
+    const previous=material.onBeforeCompile;
+    const key=material.customProgramCacheKey();
+    material.customProgramCacheKey=()=>key+'-rail-beam';
+    material.onBeforeCompile=function(shader,renderer){
+      previous.call(this,shader,renderer);
+      Object.assign(shader.uniforms,beam);
+      shader.fragmentShader=`
+        uniform vec3 headAxis,headTone;
+        uniform vec4 headOrigin,meetingOrigin;
+        float reflectedBeam(vec3 delta,vec3 axis){
+          float run=dot(delta,axis);
+          if(run<=.8 || run>=121.) return 0.;
+          vec3 offset=delta-axis*run;
+          float crossTrack=length(offset);
+          float reach=smoothstep(.8,7.,run)*(1.-smoothstep(24.,121.,run));
+          float spot=1.-smoothstep(.53+run*.022,1.87+run*.051,crossTrack);
+          return reach*spot;
+        }
+      `+shader.fragmentShader.replace('#include <output_fragment>',`
+        if(headOrigin.w>0.){
+          vec3 lamp=mix(headTone,vec3(.78,.89,1.),.11);
+          vec3 lineDir=mat3(viewMatrix)*headAxis;
+          vec3 toRail=-vViewPosition-(viewMatrix*vec4(headOrigin.xyz,1.)).xyz;
+          float spill=reflectedBeam(toRail,lineDir);
+          if(meetingOrigin.w>0.){
+            vec3 toOther=-vViewPosition-(viewMatrix*vec4(meetingOrigin.xyz,1.)).xyz;
+            spill+=reflectedBeam(toOther,-lineDir)*meetingOrigin.w;
+          }
+          float rake=clamp(1.-abs(dot(normalize(vViewPosition),normal)),0.,1.);
+          outgoingLight+=lamp*spill*headOrigin.w*(.19+.81*rake*rake);
+        }
+        #include <output_fragment>
+      `);
+    };
+  }
+
   // The same sky illuminates the rail heads, polished rolling stock and wet
   // ground. Uniform objects stay shared when a consist is built mid-journey.
-  function exterior(T,scene,M,sun,dir){
+  function exterior(T,scene,M,sun,dir,wheelPaths=[]){
     const axisX=new T.Vector3(),axisY=new T.Vector3();
+    const surfaceDetail={value:1};
     const specular={
       lineSun:{value:dir},lineSky:{value:new T.Color()},lineBeam:{value:new T.Color()},
       lineWet:{value:0},lineOpen:{value:1}
@@ -212,9 +302,10 @@ const railAtmosphere=(()=>{
       material.customProgramCacheKey=()=>steel?'wheel-path':'wet-paving';
       material.onBeforeCompile=shader=>{
         Object.assign(shader.uniforms,specular);
+        shader.uniforms.surfaceDetail=surfaceDetail;
         shader.fragmentShader=`
           uniform vec3 lineSun,lineSky,lineBeam;
-          uniform float lineWet,lineOpen;
+          uniform float lineWet,lineOpen,surfaceDetail;
         `+shader.fragmentShader.replace('#include <output_fragment>',`
           vec3 eyeLine=normalize(vViewPosition);
           float grazing=1.-abs(dot(eyeLine,normal));
@@ -231,12 +322,55 @@ const railAtmosphere=(()=>{
           `:`
             float film=lineWet*lineOpen*smoothstep(.08,.5,ray.y+grazing*.37);
             float paving=smoothstep(.045,.57,diffuseColor.g);
+            // An uneven film collects between dry patches. Work in world
+            // coordinates so walking around a puddle changes only its glint.
+            if(film>.001 && surfaceDetail>1.5 && vViewPosition.z<138.){
+              vec2 p=cameraPosition.xz-(vViewPosition*mat3(viewMatrix)).xz;
+              float bend=sin(p.x*1.66+p.y*.87)+.48*sin(p.y*2.5-p.x*3.1);
+              float low=sin(p.x*2.16+p.y*.31+bend)+cos(.77*p.y-p.x*.41+bend*.76);
+              float basin=smoothstep(-.41,.37,low);
+              float nearSurface=1.-smoothstep(46.,138.,vViewPosition.z);
+              film*=mix(1.,.31+basin,nearSurface);
+              gleam*=1.+nearSurface*basin*.29;
+            }
             outgoingLight*=1.-film*.29;
             outgoingLight+=gleam*film*gloss*(.28+.39*bright)*(.46+.54*paving);
           `}
           #include <output_fragment>
         `);
       };
+    }
+
+    const beam={
+      headOrigin:{value:new T.Vector4()},headAxis:{value:new T.Vector3()},
+      meetingOrigin:{value:new T.Vector4()},headTone:{value:new T.Color()}
+    };
+    for(const surface of [M.steel,...wheelPaths])crownReflection(surface,beam);
+    function lightsOnTrack(quality){
+      const {head}=R3;
+      const own=beam.headOrigin.value,other=beam.meetingOrigin.value;
+      own.w=other.w=0;
+      if(head.intensity<=0)return;
+      const f=fr(S.pos),lat=ROUTE.gauge*.5;
+      const wet=specular.lineWet.value*specular.lineOpen.value;
+      const power=Math.min(1,head.intensity*.45);
+      // Project to rail height. A low, wide lens washes both wheel paths.
+      own.set(f.x,f.y+RT,f.z,power*(.25+.17*wet)*(.85+lat*.24));
+      beam.headTone.value.copy(head.color);
+      const axis=beam.headAxis.value.set(-f.x,-f.y,-f.z);
+      const g=fr(S.pos+(AL?13:JP?24:48));
+      axis.x+=g.x;axis.y+=g.y;axis.z+=g.z;axis.normalize();
+      if(quality===0)return;
+      let best=160;
+      for(let i=0;i<2;i++)for(const train of i?R3.streams:R3.meets){
+        const distance=Math.abs(train.front-S.pos);
+        if(distance>=best||!train.cars[0]?.visible)continue;
+        const across=loopLat(train.front);
+        if(Math.abs(across)<1.9)continue;
+        const p=fr(train.front);
+        other.set(p.x+across*p.rx,p.y+RT,p.z+across*p.rz,(1-smooth(95,160,distance))*1.32);
+        best=distance;
+      }
     }
 
     // Up to three statically positioned lamps are enough to light the near
@@ -252,9 +386,23 @@ const railAtmosphere=(()=>{
         return new T.Vector3(f.x+x*f.rx,f.y+PT+2.93,f.z+x*f.rz);
       })};
     });
-    let current=null;
+    let current=null,exposureBase,clear=0,low=0,solar=1,beamPower=0;
+    function lightChanged(){
+      solar=sun.intensity;
+      beamPower=R3.head.intensity;
+      exposureBase??=R3.renderer.toneMappingExposure;
+      sun.shadow.needsUpdate=true;
+    }
+    // Restore the weather baseline before each route grades its own lights.
+    // Otherwise a local multiplier compounds if the route has no light tick.
+    function beginFrame(){
+      sun.intensity=solar;
+      R3.head.intensity=beamPower;
+    }
     function weather(L,wet){
       const elevation=smooth(.08,.46,dir.y);
+      clear=smooth(.42,1.14,L.sunI);
+      low=1-elevation;
       specular.lineSky.value.setHex(L.hor).multiplyScalar(.76);
       specular.lineBeam.value.setHex(L.sunC).multiplyScalar((1.14-.55*elevation)*smooth(.38,1.12,L.sunI));
       specular.lineWet.value=wet;
@@ -267,7 +415,35 @@ const railAtmosphere=(()=>{
       }
     }
     function align(shade){
+      const quality=window.railFX?.level??1;
+      surfaceDetail.value=quality;
+      const still=reduceMotion.matches||window.railFX?.reduced;
+      const {renderer,atmosphere,skyMat}=R3;
       specular.lineOpen.value=1-shade;
+      const sky=skyMat.uniforms.skyLight;
+      if(sky)sky.value.set(clear,low,ENV.key==='night'?1:0,clamp(1/Math.max(1,cv.height),.00045,.003));
+      // A softly moving cloud bank cools the sunlit patches along the
+      // right of way. Work in kilometre-scale space to avoid pulsing at
+      // speed. Tunnel and station lighting take precedence on covered lines.
+      const canMove=!still&&!S.express;
+      const p=S.pos*.0037+(canMove?S.t*.015:0);
+      const sunbreak=canMove?smooth(-.84,.96,Math.sin(p)+.48*Math.sin(p*2.57+.72)):.55;
+      const daylight=clear*(1-shade);
+      const lightFactor=1+daylight*(.24*sunbreak-.092);
+      sun.intensity*=lightFactor;
+      const transition=still?0:(atmosphere.eye-shade)*.32*(1-atmosphere.night);
+      const terminal=AP?.38*smooth(4570,4660,S.pos):0;
+      renderer.toneMappingExposure=exposureBase*(1-terminal)*(1+transition
+        +.035*shade+.062*atmosphere.night*(1-shade));
+      lightsOnTrack(quality);
+
+      // Only the near, fixed track and scenery can use a cached shadow.
+      // Exterior shots and moving consists need their shadow on every frame.
+      sun.shadow.autoUpdate=quality>0||S.film||S.passenger||S.express||S.v>16;
+      if(!sun.shadow.autoUpdate){
+        const refresh=renderer.info.render.frame%2===0||Math.abs((lastShadow??Infinity)-S.pos)>.72;
+        if(refresh||sun.shadow.needsUpdate){sun.shadow.needsUpdate=true;lastShadow=S.pos;}
+      }
       if(lamps[0].visible){
         let nearest=null,distance=Infinity;
         for(const stop of stops){
@@ -296,7 +472,8 @@ const railAtmosphere=(()=>{
       sun.position.copy(target).addScaledVector(dir,200);
       sun.target.updateMatrixWorld();
     }
-    return {specular,lamps,weather,align};
+    let lastShadow;
+    return {specular,lamps,weather,align,lightChanged,beginFrame};
   }
-  return {inside,passing,exposure,tick,rain,exterior};
+  return {inside,passing,exposure,tick,rain,skylight,exterior};
 })();

@@ -1,4 +1,4 @@
-import {makeCarriage} from './lofi-carriage.js?v=2026123006';
+import {makeCarriage} from './lofi-carriage.js?v=2027010121';
 import {viaduct,place} from './lofi-rail.js?v=2026123006';
 
 const {sin,cos,PI}=Math;
@@ -82,7 +82,7 @@ export function cinema(T,canvas){
   renderer.outputEncoding=T.sRGBEncoding;
   renderer.setClearColor(0x000000,0);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-  let world,scene,cars,carriers,track,lamps,key,fill,travel,radius;
+  let world,scene,cars,panes,carriers,track,lamps,key,fill,travel,radius;
   const camera=new T.PerspectiveCamera(33,1,.24,260);
   const a=new T.Vector3(),b=new T.Vector3();
   function change(next,img){
@@ -94,6 +94,7 @@ export function cinema(T,canvas){
     radius=snow?-156:summer?-182:-226;
     travel=snow?7.6:summer?10.4:8.9;
     cars=[0,1].map(i=>makeCarriage(T,next,img,i));
+    panes=cars.map(car=>car.getObjectByName('side-glazing'));
     carriers=cars.map((car,i)=>{
       const node=new T.Group();
       place(node,i?-10:10,radius,-21/radius);
@@ -116,12 +117,18 @@ export function cinema(T,canvas){
     const rim=new T.DirectionalLight(snow?0xa7fdff:summer?0xffe3b4:0xff7948,summer?.47:snow?.43:.59);
     rim.position.set(-7,5,-11);world.add(key,fill,rim);
   }
+  let detail,viewportW,viewportH;
   function resize(w,h){
-    const d=Math.min(devicePixelRatio,1.75,Math.sqrt(1950000/(w*h)));
+    viewportW=w;viewportH=h;
+    detail=window.railFX?.level??1;
+    const pixels=[950000,1600000,2200000][detail];
+    const d=Math.min(devicePixelRatio,detail===0?1.25:1.75,Math.sqrt(pixels/(w*h)));
     renderer.setSize(Math.round(w*d),Math.round(h*d),false);
     camera.aspect=w/h;
   }
   function draw(t,view){
+    if(detail!==(window.railFX?.level??1))resize(viewportW,viewportH);
+    const [yaw,elevation,extent]=shot(scene,view,t);
     const pos=t*travel,phase=pos%55;
     for(let i=0;i<track.length;i++){
       const s=(i-3)*55+27.5-phase;
@@ -136,9 +143,18 @@ export function cinema(T,canvas){
     for(let i=0;i<2;i++){
       cars[i].position.y=.009*sin(t*5.4+i)+.011;
       cars[i].rotation.z=.0013*sin(t*2.33-i);
+      // Both cars pass the same lights, 20 metres apart. The rear cab
+      // points in the opposite direction, so reverse its local axis.
+      const glass=panes[i];
+      glass.visible=detail>0;
+      if(glass.visible){
+        const u=glass.material.uniforms;
+        u.offset.value=phase+(i?-10:10)-6.875;
+        u.angle.value=(i?-1:1)*sin(yaw*rad);
+        u.amount.value=detail===2?1:.68;
+      }
     }
     if(scene==='valley')key.intensity=1.47+.18*sin(.73*t)+.17*sin(.46*t);
-    const [yaw,elevation,extent]=shot(scene,view,t);
     const u=yaw*rad,v=elevation*rad,aspect=camera.aspect;
     const portrait=aspect<.94;
     const span=Math.max(extent,Math.min(48,47*cos(u)+7)/Math.max(.86,aspect));

@@ -2,18 +2,18 @@
 (() => {
 'use strict';
 window.makeRail = (T, group, level) => {
+  const quality=window.railFX?.level??1,night=level.theme==='dusk';
   const steel = 0x32404a, brass = 0xffb735, red = 0xd53429, cream = 0xffefc7,
     coal = 0x1f2a34, glass = 0x284758, ash = 0x667984;
   const mat = new T.MeshStandardMaterial({vertexColors:true, roughness:.57});
-  const block = new T.BoxGeometry(), tube = new T.CylinderGeometry(1,1,1,12),
-    gem = new T.IcosahedronGeometry(1,0);
+  const block = new T.BoxGeometry(), tube = new T.CylinderGeometry(1,1,1,12);
   const transform = new T.Matrix4(), vec = new T.Vector3(), col = new T.Color();
   // Merge rigid parts by motion, not by paint. One draw for the entire track.
   function build() {
     const v=[], normals=[], colors=[], idx=[];
-    function part(base, c, x,y,z, a,b,d, yaw,roll) {
+    function part(base, c, x,y,z, a,b,d, yaw,roll, pitch=0) {
       const {position, normal}=base.attributes, offset=v.length/3;
-      transform.makeRotationFromEuler(new T.Euler(0,-yaw,roll,'YXZ'));
+      transform.makeRotationFromEuler(new T.Euler(pitch,-yaw,roll,'YXZ'));
       col.set(c);
       if(T.ColorManagement.legacyMode)col.convertSRGBToLinear();
       for(let i=0;i<position.count;i++){
@@ -29,8 +29,8 @@ window.makeRail = (T, group, level) => {
     }
     return {
       box:(c,x,y,z,a,b,d,yaw=0,roll=0)=>part(block,c,x,y,z,a,b,d,yaw,roll),
+      slope:(c,x,y,z,a,b,d,pitch)=>part(block,c,x,y,z,a,b,d,0,0,pitch),
       cyl:(c,x,y,z,r,h,axis='y')=>part(tube,c,x,y,z,r,h,r,axis==='z'?Math.PI/2:0,axis==='y'?0:-Math.PI/2),
-      rock:(c,x,y,z,r)=>part(gem,c,x,y,z,r,r,r,0,0),
       mesh(parent=group){
         const geo=new T.BufferGeometry();
         for(const [k,data] of [['position',v],['normal',normals],['color',colors]])geo.setAttribute(k,new T.Float32BufferAttribute(data,3));
@@ -41,6 +41,25 @@ window.makeRail = (T, group, level) => {
         return m;
       }
     };
+  }
+
+  // Follow a barrel vault with folded sheet metal, dark rain gutters and
+  // transverse standing seams. All panels are baked into the vehicle mesh.
+  function roof(b,x,y,length,rise,enamel){
+    const count=quality===0?4:8;
+    const profile=t=>y+rise*(1-t*t);
+    const ribs=quality===0?[]:enamel?[-.34,.34]:[-.41,-.15,.15,.41];
+    const half=.21;
+    for(let i=0;i<count;i++){
+      const t=i*2/count-1,u=t+2/count;
+      const dz=(u-t)*half,dy=profile(u)-profile(t);
+      const angle=Math.atan2(-dy,dz),z=half*(t+u)/2,h=(profile(t)+profile(u))/2;
+      const face=enamel?(h>y+.02?0xe4392c:0xb8231d):(night?0xddd1b8:0xe0dac7);
+      const span=Math.hypot(dz,dy)+.002;
+      b.slope(face,x,h,z,length,.024,span,angle);
+      for(const k of ribs)b.slope(enamel?0xff7050:0xaba99a,x+k*length,h+.013,z,.007,.008,span,angle);
+    }
+    for(const side of [-1,1])b.cyl(steel,x,y-.011,side*.205,.01,length,'x');
   }
 
   function vehicle(engine){
@@ -111,12 +130,27 @@ window.makeRail = (T, group, level) => {
       box(glass,-.226,.456,0,.274,.102,.263);
       box(red,-.226,.456,0,.032,.11,.376);
       box(brass,-.226,.317,0,.11,.054,.37);
-      // A red arched cab roof edged in dark green.
-      box(coal,-.226,.54,0,.325,.043,.429);
-      box(red,-.226,.572,0,.338,.037,.426);
-      box(0xec4635,-.226,.597,0,.33,.025,.31);
+      // Sunshades, polished window sills, whistle, boiler door and footplate.
+      box(coal,-.226,.54,0,.325,.043,.407);
+      box(0x89221d,-.226,.56,0,.328,.034,.34);
+      roof(b,-.226,.549,.341,.049,true);
+      for(const s of [-1,1]){
+        box(brass,-.226,.395,s*.196,.246,.014,.013);
+        box(0x7bb1ba,-.226,.484,s*.187,.193,.014,.004);
+        box(steel,-.226,.522,s*.199,.252,.012,.03);
+        box(0xfccb6f,-.244,.259,s*.19,.182,.009,.008);
+        cyl(0xffd485,.238,.438,s*.128,.009,.046,'y');
+        for(let j=0;j<6;j++)box(steel,.395,.143,s*(.015+j*.024),.025,.089,.011,0,.23);
+      }
+      cyl(0xc79547,-.056,.496,-.046,.016,.098);
+      cyl(0xffc963,-.056,.546,-.046,.025,.012);
+      if(quality)for(let n=0;n<12;n++){
+        const a=n*Math.PI/6;
+        cyl(0xc7cbbb,.372,.346+.104*Math.cos(a),.104*Math.sin(a),.007,.015,'x');
+      }
       box(steel,-.239,.615,0,.121,.02,.153);
       box(ash,-.239,.63,0,.102,.014,.129);
+      for(let i=-2;i<=2;i++)box(coal,-.239+i*.019,.64,0,.009,.005,.103);
     } else {
       box(0x207766,0,.297,0,.688,.118,.365);
       box(cream,0,.411,0,.688,.17,.365);
@@ -128,7 +162,13 @@ window.makeRail = (T, group, level) => {
       box(glass,0,.418,0,.691,.101,.189);
       for(const side of [-1,1]){
         box(0xf9ce82,0,.359,side*.19,.671,.013,.01);
+        box(0xe4b557,0,.258,side*.186,.687,.009,.008);
+        box(0x104136,0,.477,side*.193,.696,.013,.018);
         for(let i=-2;i<=2;i++)box(cream,i*.13,.42,side*.188,.009,.098,.007);
+        if(quality)for(let i=-2;i<=2;i++){
+          box(0x0f5e54,i*.13,.294,side*.184,.11,.047,.006);
+          box(0x389180,i*.13,.276,side*.188,.1,.005,.005);
+        }
         for(const n of [-1,1]){
           const x=.306*n;
           box(brass,x,.299,side*.187,.044,.023,.015);
@@ -136,9 +176,13 @@ window.makeRail = (T, group, level) => {
         }
       }
       box(0x194c48,0,.504,0,.747,.044,.41);
-      box(0xeee2c9,0,.543,0,.741,.039,.39);
-      box(cream,0,.568,0,.735,.021,.288);
-      for(const x of [-.2,0,.2])box(ash,x,.593,0,.083,.028,.114);
+      box(0xb8b8ac,0,.534,0,.741,.042,.318);
+      roof(b,0,.521,.745,.047,false);
+      for(const x of [-.2,0,.2]){
+        box(steel,x,.584,0,.091,.017,.127);
+        box(0x95a5a4,x,.596,0,.085,.016,.12);
+        for(let i=-2;i<=2;i++)box(0x425560,x+i*.014,.606,0,.008,.006,.096);
+      }
       for(const s of [-1,1])cyl(red,-.353,.302,s*.124,.018,.031,'x');
     }
     return b.mesh();
@@ -150,6 +194,10 @@ window.makeRail = (T, group, level) => {
     for(const s of [-1,1])box(coal,s*.023,.032,0,.03,.064,.049);
     box(coat,0,.097,0,.095,.097,.072);
     box(0xffcf9a,0,.173,0,.091,.083,.084);
+    for(const s of [-1,1])box(coal,s*.019,.174,.043,.009,.012,.006);
+    box(0x764126,0,.103,-.049,.072,.08,.038);
+    box(0xc08b4a,0,.121,-.068,.075,.029,.005);
+    box(cream,0,.139,.038,.058,.012,.006);
     box(0x633d2a,0,.202,0,.1,.03,.093);
     cyl(i===1?cream:brass,0,.231,0,.056,.042);
     box(i===1?cream:brass,0,.216,.019,.114,.012,.113);
@@ -165,6 +213,9 @@ window.makeRail = (T, group, level) => {
     const depot=kind==='S'||kind==='F', paint=kind==='F'?0xcf3328:kind==='S'?0x188068:0x266daa;
     box(0x746553,0,.049,0,.8,.098,.188);
     box(0xe6d5ac,0,.11,0,.825,.03,.207);
+    for(let i=-3;i<=3;i++)box(0x9c927f,.114*i,.125,-.016,.004,.003,.166);
+    for(let i=-2;i<=2;i++)box(0x534940,.162*i,.048,.096,.092,.06,.009);
+    box(coal,0,.044,.102,.794,.014,.014);
     box(0xffb633,0,.13,.077,.81,.011,.026);
     for(let n=0;n<7;n++)box(cream,n*.12-.36,.132,.075,.058,.011,.014);
     const post=depot?-.29:-.328;
@@ -217,7 +268,10 @@ window.makeRail = (T, group, level) => {
         const x1=a.x-a.dz*offset,z1=a.z+a.dx*offset,x2=q.x-q.dz*offset,z2=q.z+q.dx*offset;
         box(c,(x1+x2)/2,y,(z1+z2)/2,Math.hypot(x2-x1,z2-z1)+.006,height,width,Math.atan2(z2-z1,x2-x1));
       };
-      if(!bridge)beam(0,.011,.021,.435,0x948a73);
+      if(!bridge){
+        beam(0,.005,.011,.465,0x695f56);
+        beam(0,.014,.014,.423,0x938678);
+      }
       for(const side of [-1,1]){
         beam(side*.123,.061,.038,.035,steel);
         beam(side*.123,.084,.012,.03,0xd1d8d4);
@@ -231,6 +285,15 @@ window.makeRail = (T, group, level) => {
     for(let j=0;j<ties;j++){
       const p=at(start+(j+.5)*span/ties), yaw=Math.atan2(p.dz,p.dx);
       box(j%2?0x6d4935:0x785139,p.x,.033,p.z,bridge?.139:.085,.036,bridge?.51:.377,yaw);
+      if(quality)for(const side of [-1,1]){
+        const o=side*.123;
+        box(0x443e3a,p.x-o*p.dz,.052,p.z+o*p.dx,.059,.01,.086,yaw);
+        if(quality>1)box(ash,p.x-o*1.25*p.dz,.059,p.z+o*1.25*p.dx,.018,.013,.013,yaw);
+        if(!bridge){
+          const edge=side*(.202+.022*Math.cos((x+z*33+j)*8.12));
+          box(j%3===1?0x665e58:0xb5aaa0,p.x-edge*p.dz,.013,p.z+edge*p.dx,.043,.021,.034,yaw+j);
+        }
+      }
       if(bridge&&(j===0||j===ties-1||j===2))for(const side of [-1,1]){
         box(0x953322,p.x-side*.244*p.dz,.069,p.z+side*.244*p.dx,.032,.177,.033,yaw);
       }
@@ -293,7 +356,6 @@ window.makeRail = (T, group, level) => {
   }
   const linkage=rods.mesh(loco);
   linkage.castShadow=false;
-  const night=level.theme==='dusk';
   const headlight=new T.SpotLight(0xffcb69,night?3.1:.88,1.74,.52,.62,1.45);
   headlight.position.set(.425,.495,0);headlight.target.position.set(1.43,.014,0);
   loco.add(headlight,headlight.target);
@@ -323,12 +385,21 @@ window.makeRail = (T, group, level) => {
   }
   const drawbar=new T.Mesh(block,new T.MeshStandardMaterial({color:steel}));
   group.add(drawbar);
-  const steam=Array.from({length:5},(_,i)=>{
-    const b=build();
-    b.rock(i%2?0xfff7e7:0xebece6,0,0,0,1);
-    const puff=b.mesh();
-    puff.castShadow=puff.receiveShadow=false;
-    return puff;
+  // A plume made of camera-facing, soft volumetric lobes. No additive
+  // blending here: steam should still be visible against the night sky.
+  const puffMap=document.createElement('canvas');puffMap.width=puffMap.height=96;
+  const air=puffMap.getContext('2d');
+  for(let i=0;i<9;i++){
+    const x=48+Math.sin(i*2.38)*16,y=48+Math.cos(i*2.38)*16,r=i?21+i%3*4:31;
+    const fog=air.createRadialGradient(x,y,1,x,y,r);
+    fog.addColorStop(0,'#fffdf2f0');fog.addColorStop(.49,'#f1f6f5be');fog.addColorStop(1,'#dbe7ef00');
+    air.fillStyle=fog;air.fillRect(0,0,96,96);
+  }
+  const vapor=new T.CanvasTexture(puffMap);vapor.encoding=T.sRGBEncoding;
+  const steam=Array.from({length:[3,5,7][quality]},()=>{
+    const puff=new T.Sprite(new T.SpriteMaterial({map:vapor,depthWrite:false,
+      color:night?0xedd7d6:0xfffdf8}));
+    group.add(puff);return puff;
   });
   function pose(mesh,distance){
     const a=at(distance-.205), b=at(distance+.205);
@@ -336,7 +407,7 @@ window.makeRail = (T, group, level) => {
     mesh.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);
   }
   const clamp=t=>Math.min(1,Math.max(0,t));
-  function update(state,seconds){
+  function update(state,seconds,still){
     if(!segments.length)return;
     const {picked=[],progress=0,phase,stopped}=state;
     const u=Math.min(segments.length-1,Math.max(progress,0));
@@ -365,13 +436,18 @@ window.makeRail = (T, group, level) => {
       drawbar.scale.set(Math.hypot(dx,dz),.047,.062);
     }
     const running=phase==='run'&&!stopped;
+    const count=Math.min(steam.length,3+2*(window.railFX?.level??quality));
     for(let k=0;k<steam.length;k++){
-      const puff=steam[k], t=(seconds*1.23+k/steam.length)%1;
-      const r=(.038+.074*t)*Math.min(1,3.6*(1-t));
+      const puff=steam[k];
+      puff.visible=k<count;
+      if(!puff.visible)continue;
+      const t=((still?0:seconds)*1.23+k/count)%1;
+      const r=.098+.311*t;
       const retreat=.26-t*(running?.63:.25);
       puff.position.set(loco.position.x+Math.cos(loco.rotation.y)*retreat+.045*t,
         .658+.54*t,loco.position.z-Math.sin(loco.rotation.y)*retreat-.12*t*t);
-      puff.rotation.z=2*t+k;
+      puff.material.opacity=.97*Math.sqrt(1-t)*(1-t*t);
+      puff.material.rotation=t*1.11+k;
       puff.scale.setScalar(r);
     }
 
@@ -386,7 +462,7 @@ window.makeRail = (T, group, level) => {
         p.visible=!gone&&walk<1;
         if(!p.visible)return;
         const along=.066+.172*(n-(stop.people.length-1)/2);
-        p.position.set(along,.136+.01*Math.sin(3*seconds+n),.007).applyMatrix4(stop.mesh.matrix);
+        p.position.set(along,.136+(still?0:.01*Math.sin(3*seconds+n)),.007).applyMatrix4(stop.mesh.matrix);
         if(walk){
           p.position.lerp(loco.position,walk);
           p.position.y+=.245*Math.sin(walk*Math.PI);

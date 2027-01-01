@@ -4,7 +4,7 @@ from metro import brand
 from i18n import LANG, alternatives, compact, local, switch, write
 
 PATH = '/lofi/'
-REV = '2026123006'
+REV = '2027010121'
 
 
 def page(lang, site):
@@ -41,6 +41,7 @@ def page(lang, site):
 <link rel="stylesheet" href="/css/lofi.css?v={REV}">
 <script type="application/ld+json">{data}</script>
 <script defer src="/js/locale.js"></script>
+<script defer src="/js/rail-fx.js?v=2027010121"></script>
 <script type="module" src="/js/lofi.js?v={REV}"></script>
 </head><body>
 <main>

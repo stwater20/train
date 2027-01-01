@@ -15,7 +15,7 @@ const sitButton=attr=>'<button class="btn" type="button" data-'+attr+'="3" hidde
 const coachBuilders={};
 async function loadCoaches(){
   // Prefetch only the layouts that can be selected without leaving this route.
-  const lighting=import('./kanto-light.js?v=2027010102')
+  const lighting=import('./kanto-light.js?v=2027010121')
     .then(m=>coachBuilders.illuminate=m.lightSaloon)
     .catch(err=>console.warn('Using standard saloon lighting',err));
   if(ROUTE.key==='enoden'){
@@ -29,7 +29,7 @@ async function loadCoaches(){
     return;
   }
   await Promise.all([lighting,
-    THSR&&!coachBuilders.amenities&&import('./thsr-seat.js?v=2027010106')
+    THSR&&!coachBuilders.amenities&&import('./thsr-seat.js?v=2027010121')
       .then(m=>coachBuilders.amenities??=m.mountAmenities()),
     TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010106').then(m=>coachBuilders.standard=m.buildStandardCoach),
     !THSR&&import('./commuter.js?v=2026123173').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
@@ -458,10 +458,14 @@ function passengerGlass(group,layout,express,wide){
   }
   return (shade,wet)=>{
     const visible=Math.abs(Math.sin(S.lookNow))>.34&&!S.lookingAtDoor&&!S.film;
+    const detail=window.railFX?.level??1;
     const center=S.seat===3?(layout.seated.glassZ??layout.seatZ):S.seat===2&&layout.front?layout.front.z:layout.seatZ;
-    if(visible&&!reflection)reflection=build(false);
+    // Preserve the view of the passing landscape on low-end devices.
+    // Keep the rain on the outer pane even when the inner reflection sleeps.
+    const reflect=visible&&(detail>0||shade>.15);
+    if(reflect&&!reflection)reflection=build(false);
     if(visible&&wet>.05&&!water)water=build(true);
-    if(visible){
+    if(reflect){
       // Project the reflected saloon behind the pane. Only eye displacement
       // changes parallax, so panning cannot drag the reflection along the glass.
       group.worldToLocal(eye.copy(R3.cam.position));
@@ -469,8 +473,11 @@ function passengerGlass(group,layout,express,wide){
       const {repeat,offset}=reflection.map;
       repeat.set(7.2*(1+depth)/2.45,1.28*(1+depth)/1.96);
       offset.set(.5+side*(center-eye.z)*depth/2.45-repeat.x*.5,.5+(height-eye.y)*depth/1.96-repeat.y*.5);
-      reflection.opacity=.05+.21*shade;
-    }
+      // A grazing view reflects more of the lit interior. Increase it
+      // smoothly near a dark portal instead of switching material.
+      const grazing=1-Math.abs(Math.sin(S.lookNow));
+      reflection.opacity=detail===0?.2*(shade-.15):.04+.20*shade+(.08+.12*shade)*grazing*grazing;
+    }else if(reflection)reflection.opacity=0;
     if(water)water.opacity=.72*wet;
     for(const {side,glass} of planes){
       glass.position.z=center;

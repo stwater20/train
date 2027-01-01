@@ -255,3 +255,21 @@ figcaption a{white-space:nowrap}
   .cover .actions a:first-child:before{width:23px;height:23px}
 }
 @media(max-width:400px){.cover .actions a+a:before{display:none}}
+
+/* Ekiben wrappers. Keep photo information independent of the crop. */
+.cover figure{position:relative;min-width:0}
+.cover figure>img{outline:1px solid #402a1724;outline-offset:-1px;box-shadow:0 6px 14px -7px #27190770,0 0 0 5px #fffdf8,0 0 0 6px var(--line)}
+.cover figure>figcaption{margin-top:13px;line-height:1.7}
+.cover .intro{position:relative}
+.cover small{letter-spacing:.12em}
+.cover .actions a+a:hover{box-shadow:0 2px 0 var(--rule);border-color:var(--rule)}
+.directory .finder label:focus-within svg{stroke:var(--red)}
+@media(min-width:761px){
+ .cover{background:repeating-linear-gradient(135deg,var(--rule) 0 5px,transparent 5px 11px,var(--red) 11px 16px,transparent 16px 22px) left 1px bottom 25px/94px 4px no-repeat}
+ .cover .intro{padding-bottom:24px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .cover .actions a{transition:background-color .16s,box-shadow .18s}
+ .cover .actions a:before{transition:transform .17s ease-out}
+ .cover .actions a:is(:hover,:focus-visible):before{transform:translateY(-2px)}
+}

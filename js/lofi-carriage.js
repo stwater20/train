@@ -41,6 +41,7 @@ export function makeCarriage(T, scene, img, index){
       const mesh=new T.Mesh(g,mat);
       mesh.castShadow=mesh.receiveShadow=true;
       group.add(mesh);
+      return mesh;
     }
     return {quad,finish};
   }
@@ -115,6 +116,46 @@ export function makeCarriage(T, scene, img, index){
   }
   side.finish(new T.MeshPhongMaterial({map:map(art),side:T.DoubleSide,emissive:0xffffff,
     emissiveMap:map(bulbs),emissiveIntensity:day?.12:winter?1.3:1.05,shininess:24,specular:0x282539}));
+  // One batch of glazing, cut to the painted apertures. A passing lamp
+  // touches successive panes but never crosses a pillar or a door frame.
+  const glazing=batch();
+  for(const sign of [-1,1])for(const [i,[x,x1]] of panes.entries()){
+    const z=1.458*sign,top=3.46-31*2.42/200;
+    const bottom=top-(i===0||i>=8?56:72)*2.42/200;
+    const l=-9.71+19.14*(x-1048)/1068,r=-9.71+19.14*(x1-1056)/1068;
+    glazing.quad([l,bottom,z],[r,bottom,z],[r,top,z],[l,top,z],0xffffff);
+  }
+  const glass=glazing.finish(new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+    uniforms:{offset:{value:0},angle:{value:0},amount:{value:1},
+      travel:{value:index?-1:1},daylight:{value:day?1:0}},
+    vertexShader:`
+      varying vec2 pane; varying float along;
+      uniform float travel;
+      void main(){
+        pane=uv;
+        along=position.x*travel;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 pane; varying float along;
+      uniform float offset,angle,amount,travel,daylight;
+      void main(){
+        float rim=smoothstep(0.,.13,min(pane.x,1.-pane.x));
+        float high=pane.y-.5;
+        float a=along+offset-angle*2.8-high*travel*.32;
+        float dx=mod(a+13.75,27.5)-13.75;
+        float glint=1./(1.+5.*dx*dx);
+        float tint=(.035+.14*pane.y*pane.y)*(.7+abs(angle));
+        vec3 sky=vec3(.45,.75,1.)*tint;
+        vec3 beam=mix(vec3(1.,.63,.21),vec3(.76,.91,1.),daylight);
+        float reflection=glint*(.65+.35*high)*(1.-daylight*.52);
+        gl_FragColor=vec4(sky+beam*reflection,amount*(.66+.34*rim));
+      }`
+  }));
+  glass.castShadow=glass.receiveShadow=false;
+  glass.material.forceSinglePass=true;
+  glass.name='side-glazing';
   // Curved eaves and tapered corners where the side wraps onto the cab.
   box(-.12,2.24,0,19.28,2.4,2.86,cream);
   box(-.15,1.436,0,19.23,.78,2.88,lacquer);

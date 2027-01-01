@@ -22,7 +22,7 @@ export function lightSaloon(T,group,layout){
   const power={value:0};
   const uniforms={windowLight:{value:windows},beamSlope:{value:sun},beamColor:{value:direct},
     daylight:power,coachWidth:{value:half},bench:{value:express?0:1},coachLength:{value:span},
-    passingLight:{value:new T.Vector3()}};
+    passingLight:{value:new T.Vector3()},coachDetail:{value:1}};
   const setup=shader=>{
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader=`
@@ -48,7 +48,7 @@ export function lightSaloon(T,group,layout){
       #endif
       uniform sampler2D windowLight;
       uniform vec3 beamSlope, beamColor;
-      uniform float daylight,coachWidth,bench,coachLength;
+      uniform float daylight,coachWidth,bench,coachLength,coachDetail;
       uniform vec3 passingLight;
     `+shader.fragmentShader.replace('#include <output_fragment>',`
       // Each material has baked overhead lighting. Direct light only reaches
@@ -64,9 +64,12 @@ export function lightSaloon(T,group,layout){
       // the sill. Cool diffuse fill comes from the uncovered parts of the sky.
       ambient*=1.-.23*edge*(1.-smoothstep(.03,.27,abs(y-.89)));
       float portal=1.-smoothstep(.64,1.22,abs(y-1.38));
-      float passing=passingLight.x*(.5+.5*cos(coachCoord.z*.58+passingLight.y));
+      float passing=0.,canopy=1.;
+      if(coachDetail>.5){
+        passing=passingLight.x*(.5+.5*cos(coachCoord.z*.58+passingLight.y));
+        canopy-=passingLight.z*(.5+.5*cos(1.36*coachCoord.z+passingLight.y));
+      }
       ambient+=portal*.13*passing;
-      float canopy=1.-passingLight.z*(.5+.5*cos(1.36*coachCoord.z+passingLight.y));
       sky*=canopy;
       float luggage=1.-smoothstep(.0,.31,abs(y-1.93));
       float floorContact=1.-smoothstep(.0,.27,y);
@@ -120,7 +123,8 @@ export function lightSaloon(T,group,layout){
         vec3 eye=coachEye-coachCoord;
         float ratio=(coachWidth+coachCoord.x*sign(eye.x))/max(.065,abs(eye.x));
         vec2 mirror=vec2(.5+(coachCoord.z-ratio*eye.z)/coachLength,ratio*eye.y/2.56);
-        float glint=texture2D(windowLight,mirror).r*daylight;
+        float glint=0.;
+        if(coachDetail>.5) glint=texture2D(windowLight,mirror).r*daylight;
         float wear=fract(outgoingLight.g*6.);
         float wash=1.-smoothstep(.025,.32,abs(abs(coachCoord.x-eye.x*2.38/max(.4,eye.y))-.74));
         float underSeat=smoothstep(.50,.91,x);
@@ -132,6 +136,13 @@ export function lightSaloon(T,group,layout){
         #else
           outgoingLight*=.78-.23*underSeat;
           outgoingLight+=(.046*wash*vec3(1.,.96,.9)+.088*vec3(.65,.92,1.)*glint)*(.79+.29*wear);
+          // Glossy floor wax spreads the reflection across the edge of
+          // the window reveal. Warm at sunset, silvery in open shade.
+          if(coachDetail>1.5){
+            vec2 spread=vec2(.105/coachLength,.016);
+            float soft=(texture2D(windowLight,mirror+spread).r+texture2D(windowLight,mirror-spread).r)*.5;
+            outgoingLight+=soft*canopy*(1.-underSeat)*(.042*beamColor+.017*vec3(.67,.81,.97)*daylight);
+          }
         #endif
       #endif
       #include <output_fragment>
@@ -167,6 +178,7 @@ export function lightSaloon(T,group,layout){
     const canopy=1-smooth(36,135,platform);
     const level=directSun*clamp((across-.06)*1.85,0,1)*(1-.68*canopy);
     const motion=!reduceMotion.matches&&!S.express;
+    uniforms.coachDetail.value=window.railFX?.level??1;
     uniforms.passingLight.value.set(motion&&covered?.42:0,motion?(pos*.58)%(Math.PI*2):0,motion?.28+.18*canopy:0);
     power.value=directSun;
     direct.set(R3.sun.color.r,R3.sun.color.g,R3.sun.color.b).multiplyScalar(level*1.23);

@@ -4,7 +4,7 @@
  * Only loaded on demand. Borrow the cab canvas, never a second GL context. */
 const T=THREE;
 import {buildVestibule} from './thsr-vestibule.js?v=2027010106';
-import {deckGrade} from './thsr-grade.js?v=2027010106';
+import {deckGrade} from './thsr-grade.js?v=2027010121';
 const labels={
   hall:L('車廂探索','Explore the car','車内探索'),
   vend:L('飲料販賣機','Vending machine','自動販売機'),
@@ -51,7 +51,7 @@ export function exploreCoach(ride,abortRide,serve){
   const model=buildVestibule(TRAIN.key,arrival,drinks);
   const {scene,camera}=model;
   const renderer=R3.renderer, canvas=renderer.domElement, home=canvas.parentNode, sibling=canvas.nextSibling;
-  const grade=deckGrade(renderer);
+  let grade=deckGrade(renderer),tier=window.railFX?.level;
   const dialog=document.createElement('dialog');
   dialog.id='railDeck';
   dialog.setAttribute('aria-labelledby','dkTitle');
@@ -204,7 +204,14 @@ export function exploreCoach(ride,abortRide,serve){
     const blend=from?ease(stopAt((now-transition)/500)):1;
     const sliding=quiet?1:ease(stopAt(elapsed/.6));
     const moving=blend<1||sliding<1||(!quiet&&(page==='drop'||page==='water'||page==='dry'||page==='flush'||escort&&elapsed<2.25));
-    if(moving||dirty){
+    if(moving||dirty||tier!==window.railFX?.level){
+      if(moving)window.railFX?.sample(now,'deck');
+      if(tier!==window.railFX?.level){
+        tier=window.railFX?.level;
+        grade.dispose();
+        resize();
+        grade=deckGrade(renderer);
+      }
       dirty=moving;
       const dim=shots[shot];
       cameraPose=dim.map((a,i)=>from?from[i]*(1-blend)+a*blend:a);
