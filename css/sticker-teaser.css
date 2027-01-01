@@ -68,7 +68,7 @@
 .ticket small{color:var(--line);font-size:13px;letter-spacing:.15em;font-weight:750}
 .ticket h2{font-size:clamp(19px,1.7vw,25px);margin-block:2px;line-height:1.4}
 .ticket p{font-size:15px;text-wrap:balance}
-.ticket .buy{position:relative;z-index:1;margin-top:12px;padding:6px 16px;min-height:44px;font-size:15px;gap:7px}
+.ticket .buy{position:relative;z-index:1;margin-top:12px;padding:6px 16px;min-height:44px;font-size:15px}
 .ticket .sample{display:grid;min-width:44px;flex:0 0 15%;align-self:stretch;color:var(--line);text-decoration:none;font-weight:700}
 .sample:after{content:"";position:absolute;inset:0;border-radius:10px}
 .ticket span{display:grid;align-content:center;text-align:center;border-left:2px dashed #15345030;position:relative}
@@ -142,7 +142,7 @@
  .ticket small,.ticket p{font-size:13px}
  .ticket span{font-size:14px}
  .ticket .sample{flex-basis:15%}
- .ticket .buy{font-size:13px;padding:6px 12px;gap:5px;margin-top:9px}
+ .ticket .buy{font-size:13px;padding:6px 12px;margin-top:9px}
  .terms{font-size:14px;margin:14px auto 22px}
  .tickets{padding-top:21px}
 }
@@ -151,7 +151,7 @@
  .ticket p{font-size:12px}
  .ticket img{width:29%}
  .ticket div{padding:12px 0}
- .ticket .buy{padding-inline:8px;gap:3px}
+ .ticket .buy{padding-inline:8px}
  .cover .actions{gap:17px;font-size:14px}
  .transport #end{padding-inline:7px}
 }

@@ -98,7 +98,7 @@ def purchase(key, lang, t, label, compact=False):
         edition = t('日常版','Chibi Conductor','日常編') if key == 'daily' else t('職場版','On Duty','お仕事編')
         text = t(f'{action}{edition} · NT$42', f'Buy {edition} on LINE', f'{edition}を{action}')
     return (f'<a class="buy" href="{url}" target="_blank" rel="noopener noreferrer" '
-            f'aria-label="{text} — {label}">{text} <b aria-hidden="true">↗</b></a>')
+            f'aria-label="{text} — {label}">{text}</a>')
 
 
 def generate(root, site):
