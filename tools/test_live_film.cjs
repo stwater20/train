@@ -48,9 +48,8 @@ async function test() {
     const gate = new Promise(resolve => { unblock = resolve; });
     const delayed = '**/js/live-opening.js*';
     await page.route(delayed, async r => { await gate; await r.continue(); });
-    // A first visit opens the map directly. Only an explicit intro link may
-    // show the opening before the deferred controls have loaded.
-    const first = go('?intro=1');
+    // The first visit must be skippable even before deferred scripts load.
+    const first = go('');
     try {
       await el('#railOpening[open]').waitFor({timeout:5000});
       assert.ok(await page.evaluate(() => document.elementFromPoint(10,10).closest('#railOpening') !== null));
@@ -200,7 +199,16 @@ async function test() {
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.setViewportSize({width:1260,height:795});
     await go('');
-    assert.equal(await el('#railOpening').count(),0,'fresh visits land directly on the map');
+    await el('#railOpening[open]').waitFor();
+    await click('#openingName');
+    await page.keyboard.press('Tab');
+    await el('#railOpening').waitFor({state:'detached',timeout:7500});
+    assert.ok(await el('#matches').isHidden(), 'closing the intro leaves the map clear');
+    await page.keyboard.press('/');
+    await page.keyboard.type('176');
+    assert.equal(await el('#q').inputValue(),'176', 'ready for search after the opening');
+    await el('#q').fill('');
+    await page.keyboard.press('Escape');
     await playTool(page,'#replayOpening');
     await el('#railOpening[open]').waitFor();
     await click('#skipOpening');

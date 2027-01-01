@@ -26,12 +26,13 @@
   function timing({t,start}) {
     const now = clock()+ctx.now-start;
     const row = start===clock() ? report(t) : null;
-    const delay = row ? row.delay*60 : 0;
-    const passed = row?.at ? t.stops.findIndex(s => s.id===row.at) : -1;
-    const first = t.stops.findIndex((s,i) => i>Math.max(0,passed) && s.arr+delay>now);
-    return {first,now,delay,row};
+    const times = ctx.estimatedStops(t,row);
+    const at = row?.at ? t.stops.findIndex(s => s.id===row.at) : -1;
+    const passed = row?.status === 0 ? at-1 : at;
+    const first = times.findIndex((s,i) => i>Math.max(0,passed) && s.arr>now);
+    return {first,now,times,row};
   }
-  const eta = (entry,info) => entry.t.stops[entry.i].arr + info.delay;
+  const eta = (entry,info) => info.times[entry.i].arr;
   const reminderLabel = () => tr('到站提醒','Arrival reminder','到着通知');
   const source = info => info.row
     ? tr('含誤點 '+info.row.delay+' 分鐘','Delay included · '+info.row.delay+' min','遅れ '+info.row.delay+'分を反映')

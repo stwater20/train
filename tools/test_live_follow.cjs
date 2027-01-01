@@ -12,10 +12,15 @@ const snapshot = {
     ['0930','07:54','07:54'],['1000','08:24','08:27'],['1210','09:37','09:39'],['1250','09:54','09:55'],
     ['2130','10:08','10:09'],['2170','10:25','10:27'],['2180','10:33','10:34'],['3360','11:22','11:22']
   ]],
+  ['9920','6','區間',1,'竹南','通霄',[
+    ['1250','09:54','09:55'],['2130','10:02','10:03'],['2170','10:12','10:12']
+  ]],
   ...['10:21','10:23','10:30'].map((time,i) => [String(221+i),'6','區間',1,'後龍','通霄',
       [['2130',time,time],['2170','10:45','10:45']]])],
   thsr:[['0117','','',0,'南港','左營',[
     ['0990','09:20','09:20'],['1000','09:28','09:31'],['1010','09:38','09:39'],['1040','10:18','10:20'],['1070','11:05','11:05']
+  ]],['8108','','',0,'南港','板橋',[
+    ['0990','23:58','23:58'],['1000','00:08','00:09'],['1010','00:18','00:18']
   ]]]
 };
 (async () => {
@@ -62,7 +67,8 @@ const snapshot = {
           DestinationStationID:'BR24',DestinationStationName:{Zh_tw:'南港展覽館'},UpdateTime,EstimateTime:1
         }]});
         if (pathname.endsWith('/TRA/TrainLiveBoard')) return route.fulfill({json:{
-          UpdateTime,TrainLiveBoards:[{TrainNo:'113',DelayTime:5}]
+          UpdateTime,TrainLiveBoards:[{TrainNo:'113',DelayTime:5},
+            {TrainNo:'9920',DelayTime:1,StationID:'2130',TrainStationStatus:0}]
         }});
         return route.fulfill({json:[]});
       }
@@ -122,6 +128,23 @@ const snapshot = {
       assert.equal(await el('#follow').isVisible(),false);
     }
     await page.setViewportSize({width:390,height:844});
+    await page.goto('https://site.test/live/?t=00:03&x=0#thsr-8108');
+    await el('#follow').waitFor();
+    assert.equal(await el('#fBriefTime').textContent(),'00:08');
+    assert.match(await el('#fBriefLabel').textContent(),/約 5 分後/,'not 1,445 min after midnight');
+    await page.goto('https://site.test/live/#tra-9920');
+    await page.waitForFunction(()=>document.querySelector('#fBriefTime')?.textContent==='10:05');
+    assert.match(await el('#fBriefStation').textContent(),/後龍/);
+    await el('#fDetails').tap();
+    const current=el('#fStops .cur');
+    assert.equal(await current.locator('em').textContent(),'估 10:05');
+    assert.equal(await el('#fStops li:last-child em').textContent(),'估 10:14');
+    await current.locator('.stopReminder').tap();
+    assert.match(await el('#reminderEstimate').textContent(),/10:05/);
+    await page.keyboard.press('Escape');
+    await el('#stageTrack button:last-child').tap();
+    await el('#connectionTime').waitFor();
+    assert.match(await el('#connectionTime').textContent(),/10:05/);
     await page.goto('https://site.test/live/#taipei');
     await page.waitForFunction(()=>Number(document.querySelector('#sTrtc').textContent)>0);
     await page.evaluate(()=>window.tapTrain());

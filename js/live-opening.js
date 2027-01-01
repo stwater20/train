@@ -1,4 +1,4 @@
-/* 片頭只在使用者選擇重播或開啟 ?intro=1 時播放。 */
+/* 首訪、?intro=1 與手動重播共用同一段片頭，首訪倒數由頁首負責。 */
 'use strict';
 (() => {
 // A cached page may predate the language bundle. Keep its original controls usable.
@@ -153,7 +153,7 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
       observer.disconnect();
       // The opener lives in a now-collapsed menu. Keep Cinema's exit focused
       // when the user switches directly from the opening into Cinema.
-      if (document.activeElement === document.body && !window.liveFilm?.active)
+      if (scene !== original && document.activeElement === document.body && !window.liveFilm?.active)
         document.getElementById('toolsBtn')?.focus({preventScroll:true});
       if (reduced || !scene.animate) return scene.remove();
       // 先交還焦點與操作權，再讓最後一幀淡出。

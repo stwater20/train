@@ -36,8 +36,7 @@
   }
   function passed(t,r,i,arriving) {
     if(!r?.at)return false;
-    const k=t.stops.findIndex(s=>s.id===r.at);
-    return k>i || (k===i && (r.status===2 || (arriving && r.status===1)));
+    return ctx.hasDeparted(t,r,i,ctx.curSec()) || (arriving && r.status===1 && t.stops[i].id===r.at);
   }
   // Compare absolute seconds on the timetable's service day. Do not recycle early
   // departures as tomorrow's trains or rely on an advertised delay for boarding.
@@ -50,10 +49,10 @@
       if(i<0)continue;
       const dep=t.stops[i].dep;
       if(dep<begin || dep>end)continue;
-      const stop=t.stops.find((s,k)=>k>i && s.id===b);
+      const j=t.stops.findIndex((s,k)=>k>i && s.id===b),stop=t.stops[j];
       if(!stop || stop.arr<dep)continue;
-      const r=report(t),late=60*(r?.delay||0);
-      rows.push({t,stop,r,dep,arr:stop.arr,out:dep+late,eta:stop.arr+late,gone:passed(t,r,i,false)});
+      const r=report(t),times=ctx.estimatedStops(t,r);
+      rows.push({t,stop,r,dep,arr:stop.arr,out:times[i].dep,eta:times[j].arr,gone:passed(t,r,i,false)});
     }
     return rows;
   }
@@ -223,7 +222,7 @@
     if(box.hidden){if(!connection||!sys)transferKey='';return;}
     const {train,stop}=connection;
     if(!ctx.trains[train.sys].includes(train)){box.hidden=true;return;}
-    const incoming=report(train),eta=stop.arr+(incoming?.delay||0)*60;
+    const incoming=report(train),eta=ctx.estimatedStops(train,incoming)[train.stops.indexOf(stop)].arr;
     const key=[sys,id,train.sys,train.no,stop.id,ctx.day(),ctx.trains[sys].length].join(':');
     if(transferKey!==key){
       transferKey=key;
@@ -262,7 +261,7 @@
     if(!isToday()||!systems.includes(t?.sys))return false;
     const now=ctx.curSec(),last=t.stops.length-1,r=report(t);
     if(last<1 || t.pr?.t-now>43200)return false;
-    return t.stops[last].arr+(r?.delay||0)*60>now && !passed(t,r,last,true);
+    return ctx.estimatedStops(t,r)[last].arr>now && !passed(t,r,last,true);
   }
   function mountPickup() {
     const entry=el('button','pickup',tr('接人模式 · 分享到站時間','Share pickup time','お迎え · 到着時刻を共有'));
@@ -341,11 +340,11 @@
     const t=trains.find(t=>t.no===no);
     const unknown=tr('找不到這個班次或停靠站','Train or stop not found','列車または停車駅がありません');
     if(!t)return stop(unknown);
-    const now=ctx.curSec(),r=report(t),late=(r?.delay||0)*60;
+    const now=ctx.curSec(),r=report(t),times=ctx.estimatedStops(t,r);
     if(!picker.length){
       for(const [i,s] of t.stops.entries()){
         if(!i || !ctx.net.st[sys][s.id])continue;
-        if(pickup.shared ? s.id!==pickup.id : s.arr+late<=now||passed(t,r,i,true))continue;
+        if(pickup.shared ? s.id!==pickup.id : times[i].arr<=now||passed(t,r,i,true))continue;
         picker.add(new Option(station(sys,s.id),s.id));
       }
       if(!picker.length)return stop(pickup.shared?unknown:tr('沒有後續停靠站','No upcoming stops','これからの停車駅はありません'));
@@ -356,7 +355,7 @@
     if(index===-1)return stop(unknown);
     const name=station(sys,pickup.id);
     put(trip,heading+(pickup.shared?' · '+name:''));
-    const arrival=t.stops[index].arr+late,remaining=Math.ceil((arrival-now)/60);
+    const arrival=times[index].arr,remaining=Math.ceil((arrival-now)/60);
     const arrived=passed(t,r,index,true);
     const valid=!arrived && remaining>0;
     $('pickupLabel').hidden=!!pickup.shared;

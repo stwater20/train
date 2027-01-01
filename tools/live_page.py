@@ -10,7 +10,7 @@ from live_guides import AREAS, LINKS, guide
 VERSION = '2026122605'
 MAP_VERSION = '2026122801'
 TRACKER_VERSION = '2027010101'
-LIVE_UI_VERSION = '2027010109'
+LIVE_UI_VERSION = '2027010110'
 MAP_NAME = '火車即時動態地圖'
 TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
 DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'
@@ -153,10 +153,10 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="preconnect" href="https://rail-api.sectools.tw" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/css/live-film.css?v={TRACKER_VERSION}">
+<link rel="stylesheet" href="/css/live-film.css?v={LIVE_UI_VERSION}">
 <link rel="stylesheet" href="/css/live-traffic.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-shell.css?v={LIVE_UI_VERSION}">
-<script defer src="/js/rail-data.js?v={TRACKER_VERSION}"></script>
+<script defer src="/js/rail-data.js?v={LIVE_UI_VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
 <script defer src="/js/live-film.js?v={LIVE_UI_VERSION}"></script>
 <script defer src="/js/live-opening.js?v={LIVE_UI_VERSION}"></script>
@@ -173,12 +173,12 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="stylesheet" href="/css/live-trends.css?v={MAP_VERSION}">
 <script defer src="/js/live-weather.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-timeline.js?v={TRACKER_VERSION}"></script>
-<script defer src="/js/live-reminder.js?v={MAP_VERSION}"></script>
+<script defer src="/js/live-reminder.js?v={LIVE_UI_VERSION}"></script>
 <script defer src="/js/live-trends.js?v={MAP_VERSION}"></script>
 <link rel="stylesheet" href="/css/live-desk.css?v={TRACKER_VERSION}">
 <link rel="stylesheet" href="/css/live-commute.css?v={LIVE_UI_VERSION}">
 <link rel="stylesheet" href="/css/live-adventure.css?v={TRACKER_VERSION}">
-<script defer src="/js/live-desk.js?v={TRACKER_VERSION}"></script>
+<script defer src="/js/live-desk.js?v={LIVE_UI_VERSION}"></script>
 <script defer src="/js/live-commute.js?v={LIVE_UI_VERSION}"></script>
 <script defer src="/js/live-adventure.js?v={TRACKER_VERSION}"></script>
 <script defer src="/js/live.js?v={LIVE_UI_VERSION}"></script>

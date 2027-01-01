@@ -586,6 +586,8 @@ js/main.js        主迴圈與啟動
 
 ## 列車即時動態地圖 `/live/`
 
+- 第一次直接開啟地圖時會自動播放約 4.5 秒的片頭。按「直接看地圖」或 Esc 可跳過。三種語言共用瀏覽器中的首訪紀錄。車次、車站、路線、回放等連結與偏好減少動態效果的使用者直接進入地圖。可從「工具」的「視聽與遊戲」重播片頭。
+- 按車次查詢時優先比對完整號碼，保留前導零。例如 `0108` 優先找高鐵 `0108`，`108` 優先找臺鐵 `108`。兩家號碼完全相同時請點選營運單位，或在車次前加上台鐵或高鐵。
 - 輸入「台北到花蓮」可直接查兩站間的班次。搜尋也接受全形車次、台鐵或高鐵前綴、北捷站碼、車站與行駛中的臺鐵車種。點選車站可釘選最多六個常用站、切換附近車站或查詢天氣。
 - 點選台鐵或高鐵追蹤卡上的停靠站，查看接續班次。預設留 10 分鐘轉乘，也可改成 5、15 或 30 分鐘，或顯示全部班次。
 - 「查路線」的智慧通勤比較 6 小時內表定可搭的直達車，依預計抵達時間排序。兩個系統可分別設定走到月台的時間，預設各 5 分鐘，另留 2 分鐘。收到新誤點時同步更新推薦和清單。「概況」中的收藏路線在台灣時間 15 時切換回程，可按「反向」調整。
@@ -600,10 +602,13 @@ js/main.js        主迴圈與啟動
 安裝 Playwright 與 Chrome 後，可用模擬資料測試即時地圖，無須 TDX 金鑰。
 
 ```sh
-for test in quota savings metro_mobile reminder trends weather timeline commute; do
+for test in accuracy quota savings metro_mobile reminder trends weather timeline commute follow; do
   node "tools/test_live_${test}.cjs" || exit 1
 done
 # 另在 8128 啟動本機網站，安裝 maplibre-gl 4.7.1 或設定 MAPLIBRE_DIST 指向 dist
+node tools/test_live_search.cjs --offline
+node tools/test_live_mobile.cjs --offline
+node tools/test_live_opening.cjs http://127.0.0.1:8128 --offline
 node tools/test_live_desk.cjs http://127.0.0.1:8128 --offline
 node tools/test_live_adventure.cjs http://127.0.0.1:8128 --offline
 ```
@@ -623,7 +628,8 @@ node tools/test_live_adventure.cjs http://127.0.0.1:8128 --offline
 - `#taipei` 直接看台北。
 
 - 路網：`python3 tools/build_live.py --fresh` 經上面的 Worker 抓臺鐵、高鐵、台北捷運的軌道形狀與車站，簡化成「頂點 + 邊」，車站貼到最近的頂點，產生 `live/net.json`（約 140 KB）。原始回應快取在 `tools/.cache/live/`（不進 repo），省略 `--fresh` 時只讀快取。形狀資料在交會站斷開的地方（八堵、北新竹、竹中、臺東）會自動接起來。
-- 臺鐵：當天時刻表 + `TrainLiveBoard` 的誤點分鐘推算位置，約每分鐘更新。即時資料說已經通過的站，推算位置不會落在它之前。沒有即時資料的車次用虛線標示。
+- 臺鐵依當天時刻表、`TrainLiveBoard` 的誤點分鐘與站點回報推算位置，約每分鐘更新。若列車通過不停靠的車站，會核對該站與行經軌道的距離及剩餘行車時間，再校正站間位置。無法對應時沿用班表與誤點推估。沒有即時資料的車次用虛線標示。
+- 若回報顯示列車仍在進站或停靠，預估時間會考慮此次回報及後續各站的停留時間。地圖、車站看板、轉乘與提醒使用同一組預估。回放只使用原班表。
 - 高鐵：TDX 沒有逐班即時位置，只依當天時刻表推算。
 - 台北捷運：各站進站倒數往回推算（站間行駛與停站秒數來自 `S2STravelTime`），同一班車出現在多站看板上時合併成一班。
 - 頁面由 `tools/live_page.py` 產生（`build_pages.py` 會呼叫），地圖程式在 `js/live.js`、樣式在 `css/live.css` 與 `css/live-shell.css`。

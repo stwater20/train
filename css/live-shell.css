@@ -208,17 +208,24 @@
   .live .picks button{min-height:40px;padding:3px 15px}
   .live .key summary{min-height:44px}
 
-  .live #fold,.live .grip{display:grid;place-items:center;position:absolute;inset:0 0 auto;width:100%;height:24px;padding:0;border:0;background:none;touch-action:none;cursor:grab;z-index:1}
+  .live #fold,.live .grip{display:grid;place-items:center;position:absolute;inset:0 0 auto;width:100%;height:24px;padding:0;border:0;background:none;touch-action:none;cursor:grab;z-index:1;-webkit-tap-highlight-color:transparent}
   .live #fold:hover,.live .grip:hover{background:none}
   .live #fold svg{display:none}
   .live #fold:before,.live .grip:before{content:"";width:38px;height:5px;border-radius:4px;background:var(--dim);opacity:.6}
 
   .live .follow{transition:height .28s cubic-bezier(.2,.8,.2,1);border-width:1px 0 0}
-  .live .board{height:56%;max-height:none;padding:22px 14px max(6px,env(safe-area-inset-bottom))}
+  .live .board{height:56%;max-height:none;padding:24px 14px max(6px,env(safe-area-inset-bottom))}
   .live #follow{max-height:60%;padding-top:22px}
   .live #follow:is(.tall,.low,.dragging){max-height:none}
   .live .follow.tall{height:calc(100% - 78px)}
-  .live .follow.low{height:150px;overflow:hidden}
+  /* 長內容滑到最下面，仍然可以直接拖回地圖。 */
+  .live :is(#board,#follow.tall){scroll-padding-top:24px}
+  .live :is(#board,#follow.tall) .grip{
+    position:sticky;top:-24px;z-index:2;flex:none;margin-top:-24px;background:var(--live-surface);
+  }
+  .live #follow.tall .grip{margin-bottom:-4px}
+  .live #board.low{height:auto;min-height:122px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .live #board.low :is(.segs,#connectionTime,.bsummary,#bList,.bnote){display:none}
 
   /* 上方一列是看圖的方式，右下是定位與縮放 */
   .live #mapActions{inset:74px 10px 0;z-index:4;align-items:flex-start;gap:8px;pointer-events:none}

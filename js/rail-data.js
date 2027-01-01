@@ -101,7 +101,7 @@ function timetableSnapshot() {
     .then(r => r.json()).catch(e => { snapshot = null; throw e; });
   return snapshot;
 }
-async function dailyRows(sys) {
+async function dailyRows(sys, beforeFetch) {
   const rail = sys === 'tra';
   try {
     const day = JSON.parse(localStorage.getItem('live-day-' + sys));
@@ -113,6 +113,7 @@ async function dailyRows(sys) {
     const file = await timetableSnapshot();
     if (file.date === serviceDate() && file[sys]?.length) return file[sys];
   } catch {}
+  if (beforeFetch) await beforeFetch();
   const data = await api(rail ? '/v3/Rail/TRA/DailyTrainTimetable/Today' : '/v2/Rail/THSR/DailyTimetable/Today');
   const date = serviceDate(), list = rail ? data?.TrainTimetables : data;
   if (!Array.isArray(list) || (rail && data.TrainDate!==date)) throw new Error('expired timetable');

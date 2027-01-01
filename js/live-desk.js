@@ -119,9 +119,10 @@ window.liveDesk = (() => {
       if(metro){
         info=tr('北捷進站預估','Metro arrival estimates','台北MRT 到着予測');
         if(!replay) for(const row of c.live.metro){
-          if(row.StationID!==id || (row.ServiceStatus!=null && row.ServiceStatus!==0) ||
-            !Number.isFinite(row.EstimateTime)||row.EstimateTime<0||real-row.reportedAt>=180000)continue;
-          const left=Math.max(0,Math.ceil((row.reportedAt+row.EstimateTime*60000-real)/60000));
+          if(row.StationID!==id)continue;
+          const seconds=c.metroSeconds(row,real);
+          if(seconds==null)continue;
+          const left=Math.ceil(seconds/60);
           list.push({when:now+left*60,train:row.LineID||id,to:name(sys,row.DestinationStationID||row.DestinationStaionID,row.DestinationStationName?.Zh_tw),status:wait(left)});
         }
       }else if(!c.sim.sample && (replay||c.day===c.serviceDate())){
@@ -134,12 +135,9 @@ window.liveDesk = (() => {
           const report=r&&fresh(r.time,real)?r:null;
           const delay=report?.delay||0;
           const stop=train.stops[i], planned=dep?stop.dep:stop.arr;
-          const when=planned+delay*60;
+          const when=c.estimatedStops(train,report)[i][dep?'dep':'arr'];
           if(when<now-30 || when>now+4*3600)continue;
-          if(report?.at){
-            const index=train.stops.findIndex(s=>s.id===report.at);
-            if(index>i || (index===i && report.status===2))continue;
-          }
+          if(c.hasDeparted(train,report,i,now))continue;
           const type=sys==='tra'?c.railLocale.tr(tTra(train)[1]):operators.thsr;
           const status=report?(delay?tr('晚 '+delay+' 分','+'+delay+' min',delay+'分遅れ'):tr('準點','On time','定刻')):source;
           list.push({when,planned,delay,no:train.no,train:type+' '+train.no,
@@ -154,7 +152,7 @@ window.liveDesk = (() => {
         const tag=item.no?'button':'div';
         const tomorrow=item.when>=86400?'<sup>+1</sup>':'';
         return `<${tag} class="wallTrain"${item.no?' type="button" data-run="'+esc(item.no)+'"':''}>
-          <time>${c.hm(item.when)}${tomorrow}${item.delay?'<s>'+c.hm(item.planned)+'</s>':''}</time>
+          <time>${c.hm(item.when)}${tomorrow}${item.planned!=null&&item.when!==item.planned?'<s>'+c.hm(item.planned)+'</s>':''}</time>
           <b>${esc(item.to)}</b><span>${esc(item.train)}</span>
           <strong class="${item.delay?'wallLate':''}">${esc(item.status)}</strong></${tag}>`;
       }).join('');

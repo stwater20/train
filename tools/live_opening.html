@@ -39,8 +39,8 @@
       <h2 id="openingName" tabindex="-1" autofocus>台灣鐵道</h2>
       <p>臺鐵<span></span>高鐵<span></span>台北捷運</p>
       <div class="openingActions">
-        <button id="watchFilm" disabled><svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 2.5v13L15.5 9Z"/></svg>電影視角</button>
         <button id="skipOpening">直接看地圖</button>
+        <button id="watchFilm" disabled><svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 2.5v13L15.5 9Z"/></svg>電影視角</button>
       </div>
     </div>
     <a class="reliefSource" target="_blank" rel="noopener" href="https://registry.opendata.aws/terrain-tiles/">Terrain © Mapzen · NASA · NOAA</a>
@@ -57,9 +57,22 @@
   window.liveNetwork.catch(() => {});
   const scene = document.getElementById('railOpening');
   window.railIntro = scene.cloneNode(true);
-  if (!scene.showModal || new URLSearchParams(location.search).get('intro') !== '1') {
-    scene.remove();
-    return;
+  const query = new URLSearchParams(location.search);
+  const manual = query.get('intro') === '1';
+  const direct = location.hash || ['from','to','depart','t','3d','layer','share','intro'].some(k => query.has(k));
+  if (!scene.showModal || (!manual && (direct || matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+    return scene.remove();
+  }
+  // Share one first visit across all three languages. If neither store can
+  // remember it, leave the map unobstructed and keep manual replay available.
+  const key = 'live-opening-seen';
+  if (!manual) {
+    for (const name of ['localStorage', 'sessionStorage']) {
+      try { if (window[name].getItem(key)) return scene.remove(); } catch {}
+    }
+  }
+  try { localStorage.setItem(key, '1'); } catch {
+    try { sessionStorage.setItem(key, '1'); } catch { if (!manual) return scene.remove(); }
   }
   const image = scene.querySelector('[data-src]');
   image.src = image.dataset.src;
@@ -67,5 +80,10 @@
   document.getElementById('skipOpening').onclick = () => scene.close();
   // Escape and the map button work even if later assets fail.
   scene.onclose = () => scene.remove();
+  if (!manual) {
+    // An incidental touch or keypress must never leave the map blocked.
+    const timer = setTimeout(() => scene.close(), 4500);
+    scene.addEventListener('close', () => clearTimeout(timer), {once:true});
+  }
 })();
 </script>
