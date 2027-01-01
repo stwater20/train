@@ -1,4 +1,4 @@
-// NODE_PATH=/tmp/train-delay-qa/node_modules node tools/test_live_link.cjs [origin]
+// NODE_PATH=/tmp/train-delay-qa/node_modules node tools/test_live_link.cjs [origin] [--offline]
 'use strict';
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -22,7 +22,10 @@ const day={
     const errors=[],weather=[];
     page.setDefaultTimeout(22000);
     page.on('pageerror',error=>{console.error(error.message);errors.push(error.message);});
+    const {offline,setupOffline}=require('./live_test_fixtures.cjs');
+    if(offline)await setupOffline(page,{initialize:false});
     await page.addInitScript(day=>{
+      sessionStorage.setItem('live-opening-seen','1');
       for(const [sys,rows] of Object.entries(day)){
         localStorage.setItem('live-day-'+sys,JSON.stringify({date:new Date(Date.now()+28800000).toISOString().slice(0,10),saved:Date.now(),rows}));
       }
@@ -34,11 +37,13 @@ const day={
         if(weather.length>1)return r.abort();
         return r.fulfill({json:{properties:{timeseries:[{time:new Date().toISOString(),data:{next_1_hours:{details:{precipitation_amount:2}}}}]}}});
       }
+      if(offline)return r.fallback();
       if(url.startsWith(base+'/')||url.includes('three@')||url.includes('maplibre-gl@')||url.startsWith('https://tiles.openfreemap.org/'))return r.continue();
       return r.abort();
     });
     const visit=url=>page.goto(base+url,{waitUntil:'domcontentloaded'});
     await visit('/live/?t=10:00#thsr-0811');
+    await page.locator('#fDetails').click();
     await page.locator('#mapSimModes a').first().waitFor().catch(async e=>{
       console.log(await page.evaluate(()=>['sThsr','fTitle','mapSimInfo','loading','note'].map(id=>[id,document.getElementById(id).hidden,document.getElementById(id).textContent])));
       throw e;

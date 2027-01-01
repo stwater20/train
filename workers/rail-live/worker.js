@@ -4,7 +4,7 @@
  * The public API accepts fixed datasets only. Never fall back to an
  * unmetered upstream call if the binding is missing or unavailable.
  */
-import { sources, sourceNames, dayTW } from './tdx.js';
+import { sources, sourceNames, dayTW, scheduleDate, scheduleReady } from './tdx.js';
 import { num, time, readFreeway } from './freeway.js';
 export { TdxGate } from './tdx.js';
 const METRO = 'TRTC|KRTC|TYMC|KLRT|NTMC|NTALRT|NTDLRT|NTRT';
@@ -163,9 +163,19 @@ async function layer(url, env, ctx, head) {
   return response;
 }
 const left = exp => Math.max(1,Math.ceil((exp-Date.now())/1000));
+
+// Only two writes per day in normal operation. A separate binding makes a
+// verified timetable available to new visitors if the shared object goes down.
+function ready(body,id,day){
+  return typeof body==='string'&&scheduleReady(id,day,body.slice(0,32768),body.slice(-512));
+}
+
 // 同一個 isolate 內只讓第一個訪客更新資料。其他訪客等同一份文字，避免共用串流。
 async function railData(key,path,ttl,env,ctx) {
   let body,error=0,reason,exp;
+  const id=sourceNames.get(path);
+  const day=id?.endsWith('Day')?dayTW(Date.now()):null;
+  const backup=day&&env.RAIL_STATUS?'timetable-v1-'+id+'-'+day:null;
   const hit=await caches.default.match(key);
   if(hit && Number(hit.headers.get('X-Until'))>Date.now()) {
     exp=Number(hit.headers.get('X-Until'));
@@ -178,18 +188,29 @@ async function railData(key,path,ttl,env,ctx) {
     const res=await shared(env,path,ttl);
     exp=Number(res.headers.get('X-Until'));
     body=await res.text();
+    if(backup&&res.headers.get('X-Save-Daily')===day&&body.length<=8000000&&exp>Date.now()+65000)
+      ctx.waitUntil(Promise.resolve().then(()=>env.RAIL_STATUS.put(backup,body,{expiration:Math.floor(exp/1000)})).catch(()=>{}));
   }catch(e){
     error=e.status||502;
     reason=e.reason||'upstream';
     exp=Date.now()+(e.retry||60)*1000;
   }
+  let restored=false;
+  if(backup&&(error||!ready(body,id,day)))try{
+    const saved=await env.RAIL_STATUS.get(backup,'text');
+    if(day===dayTW(Date.now())&&ready(saved,id,day)){
+      body=saved;
+      exp=Date.parse(day+'T00:00:00+08:00')+86400000;
+      error=0;reason=undefined;restored=true;
+    }
+  }catch{} // Preserve the original failure if the backup store is unreachable.
   const headers={'Cache-Control':'public, max-age='+left(exp),'X-Until':String(exp)};
   if(error){
     headers['X-Upstream-Error']=String(error);
     headers['X-Reason']=reason;
   }
   ctx.waitUntil(caches.default.put(key,new Response(body||'',{headers})));
-  return {body,error,reason,exp,state:'MISS'};
+  return {body,error,reason,exp,state:restored?'BACKUP':'MISS'};
 }
 // 狀態頁沿用地圖的回應。只記固定路徑的公開摘要，不儲存查詢、訪客資料或回應原文。
 const recent = new Map(), due = new Map(), reports = new Map();
@@ -200,8 +221,8 @@ function measure(id, result, at) {
   if (result.error) return {state:result.error===429?'limit':result.body?'stale':'down'};
   if (id.endsWith('Day')) {
     // 全日時刻表可能有數 MB，僅檢查服務日期與停靠資料，避免在免費 Worker 解開整份 JSON。
-    const date = result.body.match(/"TrainDate"\s*:\s*"(\d{4}-\d\d-\d\d)"/)?.[1];
-    if (!date || !/"StopTimes"\s*:\s*\[\s*\{/.test(result.body)) return {state:'invalid'};
+    const date=scheduleDate(result.body);
+    if(!date)return {state:'invalid'};
     return {state:date===dayTW(at)?'ok':'stale',date};
   }
   const data = JSON.parse(result.body);
@@ -312,6 +333,27 @@ async function readStatus(env,head) {
   }catch{} // Keep service history available during a gate outage.
   return Response.json({at,missing,rows,usage},{headers:{...head,'Cache-Control':'private, max-age=45'}});
 }
+
+// This endpoint never queries TDX. All callers share a daily summary, so
+// neither train numbers nor visitor identifiers need to be passed to the API.
+async function readHistory(env,head){
+  const at=Date.now(), day=dayTW(at);
+  const end=Date.parse(day+'T00:00:00+08:00')+86400000;
+  try{
+    if(reports.get('delayHistory')?.day!==day){
+      const key='delayHistory:'+day;
+      if(!pending.has(key))pending.set(key,gate(env,'/history/delay').then(async r=>{
+        if(!r.ok)throw Error('history unavailable');
+        return r.text();
+      }).finally(()=>pending.delete(key)));
+      reports.set('delayHistory',{day,body:await pending.get(key)});
+    }
+    return new Response(reports.get('delayHistory').body,{headers:{...head,
+      'Content-Type':'application/json','Cache-Control':'private, max-age='+Math.max(0,Math.floor((end-Date.now())/1000))}});
+  }catch{
+    return Response.json({error:'history unavailable'},{status:503,headers:{...head,'Cache-Control':'no-store'}});
+  }
+}
 export default {
   // 排程只檢查本站靜態頁與路網，不消耗交通 API。沒有訪客查詢的來源保持空白。
   async scheduled(event,env) { await checkSite(env); },
@@ -327,6 +369,7 @@ async function handle(req, env, ctx) {
       return Response.json({ ok: true, configured: !!(env.TDX_CLIENT_ID && env.TDX_CLIENT_SECRET && env.TDX_GATE), shared:!!env.TDX_GATE }, { headers: head });
     }
     if (url.pathname === '/status') return readStatus(env,head);
+    if (url.pathname === '/history/delay') return readHistory(env,head);
     // 只有訪客明確查詢單項服務才要求更新，沿用一般地圖的快取與限流。
     const detail=url.pathname.match(/^\/status\/([a-zA-Z]+)$/)?.[1];
     if (detail && Object.hasOwn(sources,detail)) {

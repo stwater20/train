@@ -1,0 +1,69 @@
+/* The route pane remains usable when the map or an operator has no live reports. */
+.live :is(#smartTrip,#commuteHome,#smartTransfer,#pickupDialog,#pickup){
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:14px;line-height:1.45
+}
+.live :is(#smartTrip,#commuteHome){
+  display:block;margin:10px 0;padding:10px 12px;background:var(--glass-3);border:1px solid var(--stroke);border-radius:15px
+}
+.live #commuteHome{margin-top:0}
+.live :is(#smartTrip,#commuteHome,#smartTransfer,#pickupDialog) select{
+  display:block;color:var(--ink);background:var(--live-surface,var(--bg));border:1px solid var(--stroke-2);
+  border-radius:10px;font:inherit;font-size:16px;min-width:0;width:100%;min-height:42px;padding:4px 7px
+}
+.live :is(#commuteHome,#smartTrip,#smartTransfer,#pickupDialog) button,.live #pickup{
+  font:inherit;font-weight:650;color:var(--ink);min-height:42px;padding:7px 9px;min-width:0;
+  background:var(--glass-3);border:1px solid var(--stroke);border-radius:10px;line-height:1.4
+}
+.live :is(#commuteHome,#smartTrip,#smartTransfer,#pickupDialog) button:is(:hover,:focus-visible),.live #pickup:is(:hover,:focus-visible){
+  border-color:var(--accent);color:var(--accent)
+}
+.live #commuteHome>div,.live #pickupDialog :is(header,footer){
+  display:flex;justify-content:space-between;align-items:center;gap:8px
+}
+.live #commuteHeading,.live #smartTitle{color:var(--accent)}
+.live #commuteHome #commuteFlip{font-size:13px;padding-inline:10px}
+.live #commuteHome #commuteQuery{
+  display:block;text-align:left;width:100%;padding:6px 0 2px;background:none;border:0
+}
+.live #commuteLeg{display:block;font-size:16px}
+.live #commutePair{margin-top:6px}
+.live #smartTrip summary{cursor:pointer;font-size:15px}
+.live #smartTrip summary::marker{color:var(--accent)}
+.live :is(#smartTrip small,#smartFirst,#commuteArrival,#pickupPrivacy){
+  display:block;margin-top:5px;font-size:13px;font-weight:500;color:var(--muted)
+}
+.live #smartTrip[open] #smartFirst{display:none}
+.live #walkSettings{display:flex;gap:7px;margin-top:7px}
+.live #walkSettings label{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px;font-size:13px}
+.live #smartTransfer{margin-top:6px;flex:none}
+.live #connectionTime[hidden]+#smartTransfer,.live #follow:has(#fStops:empty) #pickup{display:none}
+.live #stageTrack i{pointer-events:none}
+.live #smartTransfer label{display:flex;align-items:center;gap:8px;font-weight:650}
+.live #smartTransfer select{flex:1}
+.live #transferAdvice:not(:empty){margin-top:6px;font-size:13px}
+.live #transferAdvice.risk{color:var(--warm)}
+.live :is(#smartList,#transferList)>button{
+  display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;width:100%;font-size:13px;text-align:left;margin-top:6px
+}
+.live :is(#smartList,#transferList)>button:first-child{background:var(--accent-soft)}
+.live :is(#smartList,#transferList)>button:first-child b{color:var(--warm)}
+.live #pickup{flex:none;width:100%;background:var(--accent-soft);color:var(--warm);font-size:14px}
+.live #pickupDialog{
+  width:min(370px,calc(100vw - 24px));padding:16px;max-height:calc(100dvh - 30px);overflow:auto;
+  border:1px solid var(--stroke-2);border-radius:20px;background:var(--bg);box-shadow:var(--shadow);color:var(--ink)
+}
+.live #pickupDialog::backdrop{background:#07111e96}
+.live #pickupDialog h2{font-size:19px;margin:0}
+.live #pickupDialog #pickupClose{font:22px/1 system-ui;width:42px;border-radius:50%}
+.live #pickupTrip,.live #pickupLabel{display:block;margin:12px 0 0}
+.live #pickupStop{margin-top:5px}
+.live #pickupStatus{background:var(--accent-soft);padding:12px;border-radius:12px;margin:12px 0}
+.live #pickupETA{color:var(--warm);font-size:21px;display:block;line-height:1.4}
+.live #pickupSource:not(:empty){display:block;margin-top:4px;font-size:13px}
+.live #pickupDialog footer:has(button:not([hidden])){margin-top:14px}
+.live #pickupDialog footer button{width:100%;background:var(--fill);color:var(--accent-ink);border:none;min-height:44px}
+.live #pickupDialog footer button:disabled{background:var(--glass-3);color:var(--muted);cursor:default}
+@media(max-width:760px) and (min-height:501px){
+  .live #follow:not(.tall) #pickup,.live #board.low #smartTransfer{display:none}
+  .live main:has(.side:not(.folded) .pane:not([hidden]) #commuteHome:not([hidden])) #empty{display:none}
+}

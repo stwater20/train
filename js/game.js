@@ -211,7 +211,7 @@ function step(dt){
     S.dwell-=dt;
     if(S.dwell<=0){
       S.doors=false; doorSound(false);
-      if(S.next>=STATIONS.length-1){ endGame(); return; }
+      if(S.liveTrip?.race || S.next>=STATIONS.length-1){ endGame(); return; }
       S.next++;
       driveDoorsClosed();
       if(!ROUTE.mrt) toast(L('車門關閉，','Doors closed. ','ドア閉。')+departureWait());
@@ -226,7 +226,7 @@ function step(dt){
       if(S.practice){endPractice();return;}
       S.job.brakeAt=null;
       toast(L('過站！未停靠 ','Overran! Missed ','通過！停車せず ')+stName(st)+' −'+mp,'bad');
-      if(S.next>=STATIONS.length-1){ endGame(); return; }
+      if(S.liveTrip?.race || S.next>=STATIONS.length-1){ endGame(); return; }
       S.next++; extrasDepart();
     }
   }
@@ -259,13 +259,14 @@ function action(side=0){
   if(!confirmPlatform(side)) return;
   const ae=Math.abs(err); let pp, rank;
   if(ae<=0.5){pp=100;rank='完美';} else if(ae<=1){pp=80;rank='優秀';} else if(ae<=3){pp=55;rank='良好';} else if(ae<=8){pp=25;rank='普通';} else {pp=5;rank='勉強';}
-  const late=S.t-st.arr; let tp, trank;
+  const late=S.t-(S.liveTrip?.race?.target??st.arr); let tp, trank;
   if(late<-20 && !DIFF.guide){tp=20;trank='早到';} /* 新手模式早到也算準點 */ else if(late<=5){tp=40;trank='準點';} else {tp=Math.max(0,Math.round(40-(late-5)*1.5));trank='延誤';}
   S.score+=pp+tp;
   S.log.push({name:st.name, err, rank, pp, late, trank, tp, total:pp+tp});
   if(S.practice){endPractice();return;}
   if(typeof driveDoorsOpen==='function') driveDoorsOpen();
   S.doors=true; doorSound(true); S.dwell = S.next>=STATIONS.length-1 ? 3 : st.overtake ? 16 : 7.5; S.boarded[S.next]=S.t;
+  if(S.liveTrip?.race){S.dwell=3;setNotch(-4);return;}
   // Regulate early running at intermediate stops. Include the buzzer in the
   // measured leg, not the dwell. Late trains can still recover at the next stop.
   if(timedRoute&&!DIFF.guide&&S.next<STATIONS.length-1){

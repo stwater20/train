@@ -63,6 +63,30 @@ async function api(p, signal) {
   throw err;
 }
 const serviceDate = () => new Date(Date.now() + 28800000).toISOString().slice(0,10);
+
+// All runs share one anonymized history file, with today's partial day omitted.
+// A missing endpoint during a rolling deployment should never block the map.
+let delaySummary;
+function delayHistory() {
+  const today=serviceDate();
+  if(delaySummary?.date===today&&delaySummary.until>Date.now())return delaySummary.request;
+  const entry=delaySummary={date:today,until:Infinity};
+  entry.request=api('/history/delay').then(data=>{
+    const end=Date.parse(today+'T00:00:00+08:00');
+    const prior=n=>new Date(end-n*86400000+28800000).toISOString().slice(0,10);
+    if(!data?.runs||data.to!==prior(1)||data.from!==prior(30)||serviceDate()!==today)
+      throw Error('invalid history date');
+    const runs={};
+    for(const [no,item] of Object.entries(data.runs)) {
+      if(!/^\d{1,6}$/.test(no)||!Number.isInteger(item?.days)||item.days<1||item.days>30||
+        !Number.isInteger(item.onTime)||item.onTime<0||item.onTime>item.days||
+        !Number.isFinite(item.avg)||item.avg<0||item.avg>9999)continue;
+      runs[no]={days:item.days,onTime:item.onTime,avg:item.avg};
+    }
+    return {from:data.from,to:data.to,runs};
+  }).catch(()=>{entry.until=Date.now()+60000;return null;});
+  return entry.request;
+}
 function unpack(sys, records, stationName) {
   return records.map(([no,code,detail,dir,from,head,list]) => ({
     sys, no, code, detail, typeName:detail.replace(/\(.*\)/,''), dir, from, head,
@@ -90,12 +114,19 @@ async function dailyRows(sys) {
     if (file.date === serviceDate() && file[sys]?.length) return file[sys];
   } catch {}
   const data = await api(rail ? '/v3/Rail/TRA/DailyTrainTimetable/Today' : '/v2/Rail/THSR/DailyTimetable/Today');
-  const date = rail ? data.TrainDate : data[0]?.TrainDate;
-  if (date !== serviceDate()) throw new Error('expired timetable');
-  const rows = (rail ? data.TrainTimetables : data).map(t => {
+  const date = serviceDate(), list = rail ? data?.TrainTimetables : data;
+  if (!Array.isArray(list) || (rail && data.TrainDate!==date)) throw new Error('expired timetable');
+  const time = value => typeof value==='string' && /^\d\d:[0-5]\d(?:$|:)/.test(value);
+  const valid = list.filter(t=>{
+    const info = rail ? t?.TrainInfo : t?.DailyTrainInfo;
+    return info?.TrainNo && (rail || t.TrainDate===date) && Array.isArray(t.StopTimes) &&
+      t.StopTimes.length>=2 && t.StopTimes.every(s=>s?.StationID &&
+        time(s.ArrivalTime || s.DepartureTime) && time(s.DepartureTime || s.ArrivalTime));
+  });
+  const rows = valid.map(t => {
     const info = rail ? t.TrainInfo : t.DailyTrainInfo;
     return [info.TrainNo, String(info.TrainTypeCode || ''), info.TrainTypeName?.Zh_tw || '', info.Direction,
-      info.StartingStationName.Zh_tw, info.EndingStationName.Zh_tw,
+      info.StartingStationName?.Zh_tw || '', info.EndingStationName?.Zh_tw || '',
       t.StopTimes.map(s => [s.StationID, s.ArrivalTime, s.DepartureTime])];
   });
   if (!rows.length) throw new Error('empty timetable');
@@ -157,5 +188,5 @@ function saveTrain(no){
   saved=list;
   return true;
 }
-return {API,api,serviceDate,dailyRows,timetableSnapshot,unpack,hm,toSec,tTra,readReports,rank,reportPlace,saveTrain,savedTrains,escapeText,localTime,fresh,listKey,timestamp};
+return {API,api,serviceDate,dailyRows,timetableSnapshot,unpack,hm,toSec,tTra,readReports,delayHistory,rank,reportPlace,saveTrain,savedTrains,escapeText,localTime,fresh,listKey,timestamp};
 })();

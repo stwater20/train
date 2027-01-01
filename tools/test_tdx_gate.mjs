@@ -22,8 +22,11 @@ globalThis.fetch=async (url,opts)=>{
   assert.equal(opts.redirect,'manual');
   const path=new URL(url).pathname.slice('/api/basic'.length);
   calls.push(path);
-  if(path===match('traDay'))
-    return Response.json({TrainDate:dayTW(now),StopTimes:[{}],padding},{headers:{'Content-Length':'100000'}});
+  if(path===match('traDay')){
+    const StopTimes=[{StationID:'1000',DepartureTime:'09:15'},{StationID:'1020',ArrivalTime:'09:28'}];
+    return Response.json({TrainDate:dayTW(now),TrainTimetables:[{TrainInfo:{TrainNo:'101'},StopTimes}],padding},
+      {headers:{'Content-Length':'100000'}});
+  }
   if(path===match('arrivals'))return new Response(null,{status:429,headers:{'Retry-After':'360'}});
   if(path===match('delay'))return Response.json({TrainLiveBoards:[]});
   return Response.json([]);

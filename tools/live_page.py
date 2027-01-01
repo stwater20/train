@@ -9,7 +9,7 @@ from live_guides import AREAS, LINKS, guide
 
 VERSION = '2026122605'
 MAP_VERSION = '2026122801'
-TRACKER_VERSION = '2026123085'
+TRACKER_VERSION = '2027010101'
 MAP_NAME = '火車即時動態地圖'
 TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
 DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'
@@ -171,9 +171,15 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="stylesheet" href="/css/live-follow.css?v={TRACKER_VERSION}">
 <link rel="stylesheet" href="/css/live-trends.css?v={MAP_VERSION}">
 <script defer src="/js/live-weather.js?v={MAP_VERSION}"></script>
-<script defer src="/js/live-timeline.js?v={MAP_VERSION}"></script>
+<script defer src="/js/live-timeline.js?v={TRACKER_VERSION}"></script>
 <script defer src="/js/live-reminder.js?v={MAP_VERSION}"></script>
 <script defer src="/js/live-trends.js?v={MAP_VERSION}"></script>
+<link rel="stylesheet" href="/css/live-desk.css?v={TRACKER_VERSION}">
+<link rel="stylesheet" href="/css/live-commute.css?v={TRACKER_VERSION}">
+<link rel="stylesheet" href="/css/live-adventure.css?v={TRACKER_VERSION}">
+<script defer src="/js/live-desk.js?v={TRACKER_VERSION}"></script>
+<script defer src="/js/live-commute.js?v={TRACKER_VERSION}"></script>
+<script defer src="/js/live-adventure.js?v={TRACKER_VERSION}"></script>
 <script defer src="/js/live.js?v={TRACKER_VERSION}"></script>
 </head><body class="live">
 {Path(__file__).with_name('live_opening.html').read_text(encoding='utf-8')}
@@ -191,6 +197,12 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
   <div class="tmenu"><button id="toolsBtn" class="pill" type="button" aria-expanded="false" aria-controls="toolsPanel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>工具</span></button>
   <div id="toolsPanel" class="tpanel" hidden>
     <div id="quick" class="quick" role="group" aria-label="設定"></div>
+    <div id="railTools" data-original>
+      <button id="openDepartures" type="button" aria-haspopup="dialog"></button>
+      <button id="openDisruptions" type="button" aria-pressed="false"></button>
+      <button id="startLapse" type="button" aria-haspopup="dialog"></button>
+      <button id="liveAdventure" type="button" aria-haspopup="dialog"></button>
+    </div>
     <a class="tgame" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 10h16M8 21l2-4m6 4-2-4M8 13.5h.01M16 13.5h.01"/></svg><span><b>火車駕駛模擬器</b><small>自己開一班車：花東線、阿里山、捷運、江之電</small></span></a>
     <div class="map-options" data-original><button type="button" id="mapOnly"></button><button type="button" id="eco" aria-pressed="false"></button></div>
     <div class="rail-menu"><a href="/live/tra/">台鐵即時動態</a><a href="/live/thsr/">高鐵即時動態</a><a href="/status/">營運狀態</a><button id="mapShare" type="button">分享地圖</button><a href="/trains/">列車圖鑑</a><a href="/museum/">鐵道歷史館</a></div>
@@ -381,6 +393,11 @@ def main_page(root, site, brand, stations, routes=''):
   <p>要搭自強號或區間車，可在<a href="/live/tra/">台鐵即時動態</a>輸入車次，查詢誤點分鐘與預計到站時間。搭高鐵則可在<a href="/live/thsr/">高鐵即時動態</a>選站，查看接下來 4 小時的班次。高鐵位置依時刻表推估。</p>
   <p>輸入車次就能追蹤列車。想知道常搭的區間車或自強號今天晚幾分鐘，可以在<a href="/delays/">台鐵誤點排行榜</a>輸入站名，對照表訂與預估到站時間。若多班列車同時延誤，可查看<a href="/status/">營運公告與資料更新狀態</a>。</p>
   <p>前往車站接人，可以先查<a href="/live/tra/taipei/">臺北車站的臺鐵班次</a>或<a href="/live/thsr/taipei/">高鐵台北站時刻表</a>。如果只知道起訖站，可以從<a href="/live/route/">台鐵與高鐵路線票價、時刻表</a>找直達車。</p>
+  <h2>從出門到接人</h2>
+  <p>在「查路線」展開「智慧通勤」，分別設定走到臺鐵和高鐵月台的時間，找出預計最早到達的直達車。儲存路線後，「概況」會在下午 3 點切換回程，也能手動反向。追蹤列車後，點停靠站可選轉乘目的地，或按「接人模式」分享當天的到站倒數。</p>
+  <p>在「工具」開啟大字看板或誤點地圖。地圖上的數字是該站回報的最長誤點分鐘，色線標出列車可能行經的區間。從「誤點榜」查看特定車次近 30 天的紀錄，有 3 天以上樣本才會顯示歷史誤點率。</p>
+  <h2>一分鐘看全天班次</h2>
+  <p>「工具」的全日縮時會播放已開啟的臺鐵和高鐵班表，直到末班車抵達。進入「鐵道任務」可以挑戰單站準點停車、拍攝指定車種，或在護照手動登記搭過的路線。選好列車後，也可以帶著該班車的起訖站進入列車大亂鬥。</p>
   <p>地圖上的箭頭是正在行駛的列車，尖端是行進方向；拉近會看到依車種塗裝畫出的整列車。臺鐵列車依「當天時刻表 + 即時誤點」推算位置，約每分鐘更新；高鐵沒有提供逐班即時位置，依時刻表推算；台北捷運由各站的進站倒數往回推算。點一下列車可以看下一站、預計到站時間和整班車的停靠站，地圖會跟著它走；按「追蹤視角」鏡頭會貼近列車、地圖跟著轉，讓列車一路朝上往前開。搜尋車站（或點地圖上的車站）會列出接下來 4 小時每班車的開車時間、誤點和現在跑到哪，可以篩對號、區間與順逆行，點一班車就在地圖上追蹤。深夜收班或想看尖峰時段，可以拖曳下方時間軸，依當天時刻表回放任何時段，也能 10 倍、60 倍快轉看全台列車跑來跑去（回放不含捷運）。</p>
   <p>位置是推算值，實際以車站廣播與營運單位公告為準。資料來源：交通部 <a href="https://tdx.transportdata.tw/" rel="noopener">TDX 運輸資料流通服務</a>；軌道形狀與車站位置同樣來自 TDX；底圖 <a href="https://openfreemap.org/" rel="noopener">OpenFreeMap</a> © OpenMapTiles，地圖資料 © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 貢獻者。</p>
   <h2>接駁公車與國道路況</h2>

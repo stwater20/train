@@ -39,8 +39,8 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
         current=' aria-current="page"' if path.startswith('/'+slug+'/') else ''
         secondary=' class="other-section"' if collection and slug not in ('trains','museum') else ''
         nav+=f'<a href="/{slug}/"{secondary}{current}>{name}</a>'
-    script_rev='2026123175' if kind=='rail-delays' else REV
-    if kind=='rail-delays': page_rev=script_rev
+    script_rev='2027010101' if kind in ('rail-delays','rail-status') else REV
+    if kind in ('rail-delays','rail-status'): page_rev=script_rev
     data_js=f'<script defer src="/js/rail-data.js?v={script_rev}"></script>' if kind=='rail-delays' else ''
     html=f'''<!doctype html>
 <html lang="zh-Hant"{timetable_attr(root) if kind=='rail-delays' else ''}><head>

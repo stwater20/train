@@ -1,0 +1,92 @@
+/* The mission sheet lives above map and cinema using the native dialog stack. */
+.live .rail-mission{
+  width:min(430px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 32px);
+  margin:auto;padding:16px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;
+  color:var(--ink);background:var(--bg);border:1px solid var(--stroke-2);border-radius:20px;
+  box-shadow:var(--shadow);font-size:14px
+}
+.live .rail-mission::backdrop{background:rgba(4,13,24,.65)}
+.live .rail-mission :is(header,.ad-row,.ad-history li),.live #adFollow{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.live .rail-mission h2,.live .rail-mission h3{margin:0;font-size:20px;line-height:1.35}
+.live .rail-mission h3{font-size:18px;margin:4px 0 8px}
+.live .rail-mission p{margin:8px 0 12px}
+.live .rail-mission small{display:block;margin-top:6px;font-size:13px;color:var(--muted)}
+.live .rail-mission :is(button,select,a),.live #adFollow>*{
+  display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:6px 10px;
+  font:inherit;font-weight:670;line-height:1.35;text-align:center;min-height:44px;border-radius:11px;
+  text-decoration:none;border:1px solid var(--stroke-2);background:var(--glass-3);color:var(--ink)
+}
+.live .rail-mission :is(button,a):hover,.live #adFollow>*:hover{border-color:var(--accent)}
+.live .rail-mission :is(button,a):disabled{opacity:.5;cursor:default}
+.live .rail-mission header button{width:44px;border-radius:50%;font-size:22px;font-weight:400}
+.live .rail-mission .ad-row>*,.live #adFollow>*{min-width:0;flex:1}
+.live #adFollow{margin-top:6px;gap:5px}
+.live #adFollow>*{font-size:13px;padding-inline:4px}
+.live:lang(en) #adPlay{word-break:keep-all;text-wrap:balance}
+@media(max-width:760px) and (min-height:501px) and (max-height:615px){
+  .live:not(.is-film) main #follow.tall:has(#fStops:empty){gap:3px;padding-top:20px}
+  .live #follow.tall:has(#fStops:empty) :is(.focusCard,.map-sim){margin:0}
+  .live #follow.tall:has(#fStops:empty) :is(#mapSimModes,#adFollow){margin-top:4px}
+}
+@media(min-width:520px) and (max-width:760px) and (max-height:500px){
+  .live main.following #follow:has(#fStops:empty){
+    max-height:min(70svh,calc(100% - 82px));padding-block:7px max(7px,env(safe-area-inset-bottom));row-gap:4px
+  }
+  .live #follow:has(#fStops:empty) :is(#mapSimModes,#adFollow){margin-top:4px}
+  .live #follow:has(#fStops:empty) #adFollow>*{padding:2px;line-height:1.2}
+}
+/* On short, wide screens the metro card shares the viewport with the clock.
+   Keep simulator and mission actions on one row above the camera controls. */
+@media(min-width:761px) and (max-height:500px){
+  .live main.following:has(#fStops:empty){--follow-width:420px}
+  .live #follow:has(#fStops:empty) #mapSim{
+    display:grid;grid-template-columns:repeat(3,minmax(0,.6fr)) repeat(2,minmax(0,1.1fr));gap:4px
+  }
+  .live #follow:has(#fStops:empty) #mapSimInfo{grid-column:1/-1}
+  .live #follow:has(#fStops:empty) :is(#mapSimModes:not([hidden]),#adFollow){display:contents}
+  .live #follow:has(#fStops:empty) #adFollow>*{padding:2px;font-size:12px;line-height:1.2}
+  .live #follow:has(#fStops:empty) #mapSimModes a{font-size:13px;padding:2px}
+}
+@media(min-width:761px) and (max-height:360px){
+  .live main.following #follow:has(#fStops:empty){row-gap:3px}
+  .live #follow:has(#fStops:empty) #photoButton #fPhoto{max-height:55px}
+  .live #follow:has(#fStops:empty) #fDelay{margin-block:1px;line-height:1.2}
+}
+.live .ad-tabs{margin:12px 0}
+.live .ad-tabs button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.live .rail-mission .ad-action{background:var(--fill);color:var(--accent-ink);border-color:transparent}
+.live :is(#adRace,#adPhoto,#adLog:not(:empty)){
+  padding:15px;border:1px solid var(--stroke-2);border-radius:15px;background:var(--glass-3);margin-top:12px
+}
+.live #adRace{background:linear-gradient(125deg,var(--accent-soft),transparent)}
+.live #adPhoto{background:linear-gradient(125deg,rgba(75,177,232,.14),transparent)}
+.live :is(#adTasks,#adLog) button{width:100%}
+.live .ad-kicker{font-weight:700;font-size:13px;color:var(--accent)}
+.live #adPhoto .ad-kicker{color:color-mix(in srgb,#54b1e2 40%,var(--ink))}
+.live .ad-clock{display:flex;align-items:center;gap:12px;font-weight:680;font-variant-numeric:tabular-nums}
+.live .ad-clock i{flex:1;display:flex;align-items:center;justify-content:space-between;height:2px;background:var(--accent)}
+.live .ad-clock i:before,.live .ad-clock i:after{content:"";width:7px;height:7px;border-radius:50%;border:2px solid var(--accent);background:var(--bg)}
+.live :is(.ad-summary,.ad-stamps){display:grid;text-align:center;gap:4px;grid-template-columns:repeat(3,1fr);font-size:13px}
+.live .ad-summary b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.live .ad-stamps{list-style:none;grid-template-columns:repeat(5,1fr);padding:16px 0;border-block:1px dashed var(--stroke-2);color:var(--muted);font-size:12px}
+.live .ad-stamps b{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 5px;border-radius:50%;border:1px dashed currentColor;font-size:15px}
+.live .ad-stamps .earned{color:var(--accent);font-weight:700}
+.live .ad-stamps .earned b{background:var(--accent-soft);border:3px double currentColor;transform:rotate(-9deg)}
+.live #adLog select{display:block;width:100%;margin:3px 0 12px;background:var(--bg);text-align:start;font-size:16px;padding:4px}
+.live #adPassport summary{cursor:pointer;font-weight:650;padding-block:14px}
+.live .ad-history{list-style:none;margin:0;padding:0}
+.live .ad-history li{padding-block:10px;border-top:1px solid var(--stroke)}
+.live .ad-history button{flex:none;font-size:13px}
+.live #adMessage{position:sticky;bottom:0;padding:10px;background:var(--bg);color:var(--accent)}
+.live #film .filmControls #adCamera{width:44px;flex:none;padding:0}
+.live .film-photo{width:min(660px,calc(100vw - 24px))}
+.live .film-photo img{display:block;width:100%;max-height:55dvh;object-fit:contain;border-radius:10px;margin:14px auto}
+.live .film-photo .ad-row{margin-top:12px}
+@media(max-width:420px),(max-height:440px) and (orientation:landscape){
+  .live #film .filmControls{gap:5px}
+  .live #film .filmControls button{padding-inline:8px;gap:4px}
+}
+@media(max-width:355px){
+  .live .rail-mission{padding:12px}
+  .live :is(#adRace,#adPhoto,#adLog:not(:empty)){padding:10px}
+}

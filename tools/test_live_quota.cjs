@@ -38,11 +38,15 @@ async function scenario(browser, lang, target, mode) {
   const page = await browser.newPage({viewport:{width:390,height:844}, isMobile:true,
     hasTouch:true, reducedMotion:'reduce', colorScheme:'light', serviceWorkers:'block'});
   const name = [lang.path.slice(1)||'zh', target===board?'board':'trip', mode].join('-');
-  const errors = [], calls = [];
+  const errors = [], calls = [], diagnostics = [];
   let recovered = false;
   try {
     page.setDefaultTimeout(5000);
     page.on('pageerror', e => errors.push(e.message));
+    page.on('console', msg => {
+      if (msg.type()==='error' && !msg.text().startsWith('Failed to load resource'))
+        diagnostics.push(msg.text());
+    });
     await page.clock.install({time:now});
     await page.addInitScript(offline => {
       if (offline) Object.defineProperty(navigator, 'onLine', {value:false});
@@ -170,7 +174,7 @@ async function scenario(browser, lang, target, mode) {
     }
   } catch (e) {
     if (process.argv[2]) await page.screenshot({path:join(process.argv[2],name+'-failure.png')});
-    throw new Error(name+': '+e.message,{cause:e});
+    throw new Error([name+': '+e.message, 'Timetable calls: '+calls.join(', '), ...diagnostics].join('\n'),{cause:e});
   } finally {
     await page.close();
     assert.deepEqual(errors,[],name);

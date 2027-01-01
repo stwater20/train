@@ -32,11 +32,11 @@ function status(at,date) {
     arrivals:row({timeAt:at,total:2,counts:{板南線:2}}),traDay:row({date}),thsrDay:row({date})
   }};
 }
-async function setupOffline(page) {
+async function setupOffline(page,{initialize=true}={}) {
   const {date} = require('../live/timetable.json');
   const at = Date.parse(date+'T10:00:00+08:00');
   const origin = new URL(base).origin;
-  await page.addInitScript(start=>{
+  if(initialize)await page.addInitScript(start=>{
     Date.now=()=>start+Math.floor(performance.now());
     sessionStorage.setItem('live-opening-seen','1');
   },at);

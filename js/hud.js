@@ -99,7 +99,9 @@ function hud(now){
   const note=traLimitNotice(lim);
   serviceHud(note);
   el.clock.textContent=fmtClock(BASE_CLOCK+S.t);
-  el.score.textContent=Math.round(S.score);
+  const race=S.liveTrip?.race;
+  if(race)liveRaceHud(race);
+  else el.score.textContent=Math.round(S.score);
   const st=STATIONS[S.next];
   const dist=st ? st.pos-S.pos : 0;
   if(S.doors){ el.nextLab.textContent=L('停車中','Stopped at','停車中'); el.next.textContent=stName(st); el.nextEn.textContent=L('旅客上下車 · '+Math.ceil(S.dwell)+' 秒後關門','Boarding · doors close in '+Math.ceil(S.dwell)+' s','乗降中 · '+Math.ceil(S.dwell)+' 秒後にドア閉'); }
@@ -119,8 +121,8 @@ function hud(now){
     if(pe!=null && dist<300){ el.pred.hidden=false; el.pred.style.left=((clamp(pe,-15,15)+15)/30*100)+'%';
       if(dist>=80) el.distSub.textContent=L('預計停在 ','Predicted stop ','停止予測 ')+fmtErr(pe); }
     else el.pred.hidden=true;
-    el.sched.textContent=fmtClock(BASE_CLOCK+st.arr);
-    const slack=st.arr-S.t;
+    el.sched.textContent=fmtClock(BASE_CLOCK+(race?.target??st.arr));
+    const slack=(race?.target??st.arr)-S.t;
     el.slack.textContent= slack>=0 ? L('尚有 ','Time left ','残り ')+fmtDur(slack) : L('已延誤 ','Late by ','遅れ ')+fmtDur(slack);
     el.slack.classList.toggle('warn',slack<0);
   }
@@ -203,7 +205,7 @@ function hud(now){
   if(S.sig.aspect==='Y' && dSig<1200 && lim>45 && (!nl || S.sig.pos<nl.s)) nl={s:S.sig.pos,v:45};
   el.hNL.hidden=!nl; if(nl){ el.hNLv.textContent=nl.v; el.hNLd.textContent=Math.round(nl.s-p)+' m'; }
   // 手機版畫面上的小儀表：下一站、檔位、停車誤差
-  if(st){ el.hEta.textContent=fmtClock(BASE_CLOCK+st.arr).slice(0,5); el.hEtaLab.textContent=L('預定到達','Due','到着予定'); const sl=st.arr-S.t;
+  if(st){ el.hEta.textContent=fmtClock(BASE_CLOCK+(race?.target??st.arr)).slice(0,5); el.hEtaLab.textContent=L('預定到達','Due','到着予定'); const sl=(race?.target??st.arr)-S.t;
     el.hSlack.textContent= sl>=0 ? L('尚有 ','in ','あと ')+fmtDur(sl) : L('延誤 ','late ','遅れ ')+fmtDur(sl); el.hSlack.classList.toggle('warn',sl<0); }
   if(st){ el.hNext.textContent=stName(st); el.hNextLab.textContent=S.doors?L('停車中','Stopped','停車中'):L('下一站','Next','次駅'); }
   el.hNotch.textContent=nLabel(S.eff); el.hNotch.className='hud-notch '+(S.eff>0?'p':S.eff<0?(S.eff===-9?'e':'b'):'n');

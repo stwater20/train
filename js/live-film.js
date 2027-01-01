@@ -401,7 +401,7 @@
   new MutationObserver(syncPanel).observe($('music'), {attributes:true, attributeFilter:['hidden']});
   $('filmExit').onclick = leave;
   window.addEventListener('keydown', e => {
-    if (active && e.key === 'Escape') { e.stopPropagation(); leave(); }
+    if (active && e.key === 'Escape' && !e.target?.closest?.('dialog')) { e.stopPropagation(); leave(); }
   }, true);
   window.addEventListener('hashchange', leave);
   window.liveFilm = {

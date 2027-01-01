@@ -115,7 +115,7 @@ const sizes = [[320,568], [375,667], [390,844], [520,320], [568,320], [667,375],
           await check(['#follow','#fClose','#fBriefStation','#fBriefTime','#fCam','#fDetails'],'preview');
           await page.tap('#fDetails');
         }
-        const controls = ['#follow','#fClose','#fTitle','#fNext','#photoButton','#fPlay','#fCam','#fMovie','#fShare'];
+        const controls = ['#follow','#fClose','#fTitle','#fNext','#photoButton','#fPlay','#adOpen','#adPlay','#fCam','#fMovie','#fShare'];
         if (width>760) controls.push('.timebar');
         await check(controls,'follow');
         if(width<=760&&height>500)await page.tap('#fDetails');

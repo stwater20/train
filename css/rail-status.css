@@ -49,6 +49,10 @@ h2{font-size:22px}
 .usage-breakdown small{font:inherit;display:inline-block;margin-left:12px}
 .usage-breakdown p{margin-top:12px}
 .usage-breakdown p span{display:block}
+.usage-forecast{display:grid;gap:6px;padding:4px 0 14px;margin-bottom:8px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.usage-forecast b,.usage-forecast output{color:var(--ink)}
+.usage-forecast label{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.usage-forecast input{width:8em;max-width:100%;min-height:40px;padding:6px 10px;background:var(--page);color:var(--ink);font:inherit;font-size:16px;border:1px solid var(--grey);border-radius:8px}
 summary{gap:15px;padding:21px 24px}
 summary:hover{background:color-mix(in srgb,var(--ink) 2%,transparent)}
 .name{margin-right:auto;font-size:19px;line-height:1.5;font-weight:720}

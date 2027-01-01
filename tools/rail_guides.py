@@ -212,7 +212,15 @@ def guide_body(key, t, routes):
             '戰績票的網址包含該趟行車資料與新勳章，成就票僅包含你挑選的勳章。任何取得網址的人都能查看與轉傳，無法遠端收回。清除本站的瀏覽器資料會一併移除本機紀錄，請先下載要保留的進度與照片。從地圖開啟的模擬連結會帶入班次或路線、時間與推估區間。分享前請先確認網址。GitHub 問題回報會公開，請勿附上密碼或備份檔。其他服務請參閱主站政策。',
             'Run links contain that trip and its new badges. Badge links include only the badges you choose. Anyone with the link can view or forward it. Links cannot be revoked. Clear site data in your browser to remove local records. Download any progress and photos you want to keep first. Simulator links from the map include a service or line, time and estimated leg. Check the URL before sharing. GitHub issues are public. Keep passwords and backups private. See the main policy for other services.',
             '乗務記録のURLにはその運転の情報と新しい実績が、実績のURLには選んだ実績だけが含まれます。URLを知る人は閲覧・転送できます。発行後の取り消しはできません。ブラウザのサイトデータを消去すると記録も消えます。残したい進行状況や写真は先に保存してください。地図から開くURLには列車番号または路線、時刻、推定区間が含まれるため、共有前にご確認ください。GitHubの報告は公開されます。パスワードやバックアップは添付しないでください。その他のサービスは本サイトの方針をご覧ください。'),
-            (t('SecTools.tw 隱私權政策','SecTools.tw privacy policy','SecTools.tw プライバシーポリシー'),policy)))
+            (t('SecTools.tw 隱私權政策','SecTools.tw privacy policy','SecTools.tw プライバシーポリシー'),policy))) + pair(4,t('通勤與鐵道任務','Commuting and rail missions','通勤と鉄道ミッション'),
+          card(t('接人與通勤','Pickup and commute','お迎えと通勤'),t(
+            '常用路線與到月台的時間保存在這個瀏覽器。接人連結包含日期、鐵路系統、車次與接人站。收到連結的人可以查看與轉傳當天的到站預估。誤點預估讀取全站共用的公開車次統計，查詢時無須上傳收藏。',
+            'Saved routes and walking times stay in this browser. Pickup links include the date, operator, train and stop. Anyone with a link can view or forward that day’s estimate. Delay outlooks use shared public train statistics without uploading your favourites.',
+            '保存した経路と移動時間はブラウザに残ります。お迎えリンクには日付、事業者、列車番号と駅が含まれ、受け取った人は当日の予想を閲覧・転送できます。遅延予測には全員共通の公開統計を利用し、お気に入りは送信しません。')),
+          card(t('護照與挑戰','Passport and challenges','乗車手帳とチャレンジ'),t(
+            '手動登記的乘車區間、車次、車種與日期、最近 366 個攝影任務完成日和單站挑戰最佳成績留在本機。挑戰起點與時間存在目前分頁。紀念照在裝置上產生，可自行下載。進入列車大亂鬥時，網址會帶入列車或路線代碼與起訖站。',
+            'Ride details, dates, the last 366 photo mission dates and the best one-stop score stay on this device. Challenge starting details stay in this tab. Souvenir photos are created locally for download. Multiplayer links include the service or line and both endpoints.',
+            '記録した乗車区間・列車番号・車種・日付、直近366回の撮影達成日、一駅運転の最高点は端末に保存します。開始位置と時刻はこのタブに保持します。記念写真は端末で作成してダウンロードできます。対戦ゲームへのリンクには列車または路線の番号と両端の駅が含まれます。')))
     if key == 'report':
         fields=[
             ('title',t('一句話說明問題','Issue title','タイトル'),t('例如：山手線在神田站晚到','Example — Late at Kanda on the Yamanote Line','例　山手線の神田駅で遅れる'),True),

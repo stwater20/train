@@ -1,0 +1,99 @@
+/* Map tools, timetable display and historical reports. */
+.live #railTools,.live .railInspect{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 10px}
+.live #quick:not([hidden])+#railTools,.live .railInspect{margin-top:10px}
+.live :is(#railTools,.railInspect,#delayAreas,.railDialog,#dayReplay) button,.live #bLarge,.live #tDayPanel #tdLapse{
+  border:1px solid var(--stroke-2);border-radius:11px;background:var(--glass-3);min-height:42px;padding:7px 10px;font-weight:650;line-height:1.3
+}
+.live :is(#railTools,.railInspect) button,.live #bLarge{display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px}
+.live #railTools button{min-height:48px}
+.live #railTools button:empty{display:none}
+.live :is(#railTools,.railInspect,#bLarge) svg{color:var(--accent);flex:none}
+.live :is(#railTools,.railInspect,#delayAreas,.railDialog,#dayReplay) button:hover,.live #bLarge:hover{background-color:var(--glass-4)}
+.live :is(#railTools,.railInspect) button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:currentColor}
+.live #delayAreas{background:var(--glass-3);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.live #delayAreas :is(p,small){display:block;color:var(--muted);font-size:13px;line-height:1.5;margin:2px 0}
+.live #delayAreas button{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:start;border:0;border-top:1px solid var(--stroke);border-radius:0;padding-inline:2px;gap:6px;background-color:transparent}
+.live #delayAreas button:hover{color:var(--accent)}
+.live #delayAreas strong{color:var(--warm);font-size:14px;flex:none}
+.live #delayAreas strong.wallLate,.live .wallTrain .wallLate{color:var(--bad)}
+.live #delayAreas .delayKey{margin-top:6px}
+.live .delayKey i{display:inline-block;width:9px;height:9px;background:#eaa127;border-radius:50%;margin-right:5px}
+.live .delayKey i+i{background:#ed4545}
+.live #bLarge{min-height:36px;width:38px;padding:4px;flex:none}
+.live #bCount{margin-inline-start:auto}
+.live dialog.railDialog{
+  color:var(--ink);background:var(--bg);border:1px solid var(--stroke-2);border-radius:22px;box-shadow:var(--shadow);
+  width:min(460px,calc(100% - 22px));max-width:none;max-height:92dvh;padding:0 clamp(14px,3vw,26px) 20px;overscroll-behavior:contain;
+  font-variant-numeric:tabular-nums;overflow:auto
+}
+.live dialog.railDialog::backdrop{background:#050810a8;backdrop-filter:blur(6px)}
+.live .railDialog header,.live .wallInfo,.live .forecastRate{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.live .railDialog header{position:sticky;top:0;padding:12px 0;background:var(--bg);z-index:1}
+.live .railDialog h2{margin:0;font-size:18px}
+.live .railDialog header button{border-radius:50%;width:42px;font-size:23px;line-height:1}
+.live .railDialog :is(select,input){background:var(--glass-3);color:var(--ink);font:inherit;min-width:0;min-height:44px;border:1px solid var(--stroke-2);border-radius:10px;padding:6px 8px}
+.live .railDialog option,.live .railDialog optgroup{background-color:var(--bg)}
+.live #stationDisplay{width:min(1100px,calc(100% - 24px));height:92dvh}
+.live .wallControls{display:flex;gap:8px;flex-wrap:wrap}
+.live #wallStation{flex:2 1 230px}
+.live :is(#wallDir,#wallMode){flex:1 1 100px}
+.live .wallInfo{margin:12px 0 0;line-height:1.25}
+.live .wallInfo h3,.live #wallClock{font-size:clamp(27px,4vw,44px);margin:0;overflow-wrap:anywhere}
+.live #wallClock,.live .wallTrain time,.live #dayReplay time{font-weight:750;letter-spacing:.01em;color:var(--warm)}
+.live #wallSource,.live #wallRows p{color:var(--muted);font-size:14px;margin:4px 0 14px}
+.live #wallRows .wallTrain{width:100%;display:grid;align-items:center;text-align:start;gap:.5em;padding:.65em .35em;
+  grid-template-columns:4.6em 1.25fr 1fr .93fr;background:transparent;border:0;border-top:1px solid var(--stroke-2);border-radius:0;
+  font-size:clamp(18px,2.6vw,30px);line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.live #wallRows button.wallTrain:hover{background:var(--accent-soft)}
+.live .wallTrain time{font-size:1.16em;white-space:nowrap}
+.live .wallTrain sup{font-size:.5em}
+.live .wallTrain :is(s,small){display:block;font-size:max(12px,.54em);font-weight:500;color:var(--muted)}
+.live .wallTrain span{font-size:.84em;font-weight:550}
+.live .wallTrain strong{font-size:.82em;text-align:end}
+.live #forecastForm{display:flex;align-items:flex-end;gap:10px}
+.live #forecastForm label{font-size:14px;font-weight:650;flex:1;min-width:0}
+.live #forecastForm input{display:block;width:100%;font-size:18px;margin-top:5px}
+.live #forecastForm button,.live #dayReplay #dayToggle{background:var(--fill);color:var(--accent-ink);min-height:44px}
+.live #forecastSaved{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.live #forecastSaved button{border-radius:24px;min-height:38px}
+.live #forecastResults{margin-top:18px;border-top:1px solid var(--stroke-2);padding-top:12px}
+.live #forecastResults p{margin:4px 0}
+.live .forecastLead{display:flex;gap:16px;margin-bottom:8px;align-items:center}
+.live .forecastLead b,.live .forecastRate b{font-size:27px}
+.live .forecastRate b{color:var(--warm)}
+.live #forecastResults progress{width:100%;accent-color:var(--fill)}
+.live #forecastResults small,.live #railForecast>p{display:block;font-size:13px;color:var(--muted);margin:12px 0 0}
+
+.live #tDayPanel #tdLapse{width:100%;color:var(--accent);margin-top:6px}
+.live.in-lapse{overflow:hidden}
+.live.in-lapse .bar,.live.in-lapse main>:not(#map,#trains,#dayReplay){display:none!important}
+.live.in-lapse main{min-height:0;height:100dvh}
+.live #dayReplay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;z-index:7;
+  padding:max(10px,env(safe-area-inset-top)) 10px max(34px,env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+.live #dayReplay>div{background:var(--glass-2);backdrop-filter:var(--blur);border-radius:19px;border:1px solid var(--stroke-2);padding:10px 16px;box-shadow:var(--shadow);width:min(100%,520px)}
+.live #dayReplay .dayReadout{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.live #dayReplay time{font-size:clamp(24px,6.8vw,38px);white-space:nowrap;line-height:1.2}
+.live #dayReplay small{display:block;font-size:13px;color:var(--muted)}
+.live #dayReplay input{display:block;width:100%;height:32px;margin:0;accent-color:var(--fill);cursor:pointer}
+.live #dayReplay .dayLimits,.live #dayReplay .dayActions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.live #dayReplay .dayActions button{flex:1}
+@media(max-width:620px){
+  .live #stationDisplay{width:calc(100% - 12px);height:96dvh;max-height:96dvh;padding:0 11px 12px;border-radius:16px}
+  .live #wallStation{flex-basis:100%}
+  .live #wallSource{font-size:12px}
+  .live #wallRows .wallTrain{grid-template-columns:4.4em 1fr .73fr;gap:3px 7px;font-size:clamp(17px,5vw,24px);padding:.65em 0}
+  .live .wallTrain time{grid-row:1/3}
+  .live .wallTrain strong{grid-row:1/3;grid-column:3}
+  .live .wallTrain span{grid-column:2;font-size:.76em;color:var(--muted)}
+}
+@media(max-height:480px){
+  .live #dayReplay>div{padding:5px 12px}
+  .live #dayReplay .dayControls{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+  .live #dayReplay .dayActions{grid-area:1/2/3/3}
+}
+.live dialog#dayReplay{position:fixed;background:transparent;border:0;margin:0;width:100%;max-width:none;max-height:none;height:100dvh;color:var(--ink)}
+.live #dayReplay:not([open]){display:none}
+.live #dayReplay::backdrop{background:none}
+.live #dayCount span::before{content:"";display:inline-block;vertical-align:.07em;margin-right:5px;width:.6em;height:.6em;border-radius:50%;background:#63bbff;box-shadow:0 0 0 1px #15283c66}
+.live #dayCount .day-thsr::before{background:#ff982e}
+.live #dayCount{font-size:clamp(13px,3.7vw,16px)}

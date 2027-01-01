@@ -102,11 +102,56 @@
   const local=(zh,en,ja)=>lang==='en'?en:lang==='ja'?ja:zh;
   const amount=n=>n.toLocaleString(lang,{maximumFractionDigits:4});
   const count=n=>Number.isFinite(n)&&n>=0;
+  let trialBudget='';
+  const budgetLabel=()=>local('本站月預算','Site monthly budget','当サイトの月間予算');
+  function exhaustion(u) {
+    const f=u.forecast, configured=count(f.budget)&&f.budget>0;
+    const budget=configured?f.budget:Number(trialBudget);
+    if(!configured&&!trialBudget)return local('輸入本月可用點數以試算。僅供本頁預覽。','Enter a point allowance to preview the date on this page.','試算するには今月の利用可能ポイントを入力してください。このページでのみ有効です。');
+    if(!count(budget)||budget<=0)return local('請輸入正數。','Use a positive number.','正の数を入力してください。');
+    const remaining=budget-u.month.points;
+    if(remaining<=0)return local('本月估計已用完這筆預算。','Estimated usage has reached this budget.','今月はすでに予算に達した見込みです。');
+    if(!count(f.projected)||!count(f.perDay)||f.perDay===0)
+      return local('用量資料不足。','Not enough usage data.','使用量の記録が足りません。');
+    if(f.projected<=budget)return local('照目前用量，預計可用到月底。','At this pace the budget should last through month-end.','現在のペースなら月末まで利用できる見込みです。');
+    const date=configured?f.depletionDay:day(f.asOf+86400000*(remaining/f.perDay));
+    if(!/^\d{4}-\d\d-\d\d$/.test(date))return '';
+    return local('預計用完日期','Estimated depletion','予測消尽日')+' '+date;
+  }
+  function forecastView(u,paused) {
+    const f=u.forecast;
+    if(!f||!count(f.asOf)||day(f.asOf)!==u.day)return '';
+    const points=v=>amount(v)+' '+local('點','pts','pt');
+    const projection=count(f.projected)?points(f.projected):'—';
+    const configured=count(f.budget)&&f.budget>0;
+    const estimate=local('按本月日均用量推估，不足一天按一天計。','Based on this month’s daily average, counting at least one day.','今月の1日平均から推定します。1日未満は1日として計算します。');
+    const partial=f.partial?local('本月只計入開始統計後的用量。','Only usage since tracking began is included.','今月の集計開始前の使用量は含まれません。'):'';
+    const pace=f.saving&&!paused?local('已放慢部分資料更新，優先保留臺鐵誤點查詢。','Some feeds update less often to prioritize TRA delay reports.','台鉄の遅延情報を優先し、一部の更新頻度を抑えています。'):'';
+    const configuredLabel=configured?budgetLabel()+' '+points(f.budget)+' · '+
+      local('估計剩餘','Est. remaining','推定残高')+' '+points(Math.max(0,f.budget-u.month.points)):'';
+    return `<div class="usage-forecast">
+      <b>${local('預估月底用量','Projected month-end usage','月末の予測使用量')}　${projection}</b>
+      ${configured?'<span>'+configuredLabel+'</span>':
+        `<label>${local('試算月預算（點）','Try a monthly budget (pts)','月間予算の試算（pt）')}
+          <input id="trial-budget" type="number" step="any" min="0" inputmode="decimal" autocomplete="off" value="${html(trialBudget)}" aria-describedby="trial-date">
+        </label>`}
+      <output id="trial-date" aria-live="polite">${html(exhaustion(u))}</output>
+      <span>${[estimate,partial,pace].filter(Boolean).join(' ')}</span>
+    </div>`;
+  }
+  traffic.addEventListener('input',e=>{
+    if(e.target.id!=='trial-budget'||!usage?.forecast)return;
+    trialBudget=e.target.value;
+    $('trial-date').textContent=exhaustion(usage);
+  });
   quota.innerHTML=local('TDX 查詢量已達上限，即時資料暫停更新。地圖先依時刻表推算列車位置，恢復後會自動更新。','TDX has reached its query limit, so live data is paused. The map estimates positions from the timetable until updates resume.','TDX の利用上限に達したため、運行データの更新を休止しています。地図は復旧まで時刻表から列車位置を推定します。')+
     ' <a href="https://sectools.tw/support" target="_blank" rel="noopener">'+local('小額贊助資料費用','Help fund the data','データ費用を少額で応援')+'</a>';
   function trafficView(u) {
     if (!u || u.day!==day(Date.now()) || ![u.today,u.month].every(p=>count(p?.points)&&count(p.calls)&&count(p.bytes))) return '';
     const paused=cooldown>Date.now();
+    const saving=u.forecast?.saving;
+    const mode=paused?local('已達上限','Limit reached','上限に達しました'):
+      saving?local('節省用量','Saving data','節約中'):local('正常','Normal','通常');
     const units=local('點','pts','pt');
     const total=(p,title)=>`<span class="usage-total"><span>${title}</span><b>${amount(p.points)} ${units}</b></span>`;
     const title=local('TDX 查詢用量','TDX data usage','TDX データ使用量');
@@ -121,9 +166,9 @@
       local('統計起點','Tracking since','集計開始')+' '+dt(u.since).slice(0,16).replace('T',' ')+' UTC+8':'';
     const note=local('點數由本站查詢量估算，實際用量與餘額以 TDX 會員中心為準。','Points are estimated from this site’s requests. Check TDX for official usage and balance.','ポイントは当サイトの通信量に基づく推定値です。実際の使用量と残高は TDX 会員ページでご確認ください。');
     return `<details class="box" id="tdx-usage" data-original>
-      <summary><span class="usage-heading"><b>${title}</b>${tag(paused?'amber':'good',paused?local('已達上限','Limit reached','上限に達しました'):local('正常','Normal','通常'))}</span>
+      <summary><span class="usage-heading"><b>${title}</b>${tag(paused||saving?'amber':'good',mode)}</span>
         ${total(u.today,today)}${total(u.month,month)}${arrow}</summary>
-      <div class="usage-breakdown"><table>
+      <div class="usage-breakdown">${forecastView(u,paused)}<table>
         <thead><tr><th>${local('期間','Period','期間')}</th><th>${local('請求次數','Requests','リクエスト数')}</th><th>${local('傳輸量','Data','通信量')}</th></tr></thead>
         <tbody>${row(u.today,today)}${row(u.month,month)}</tbody>
         ${sources.length?'<tbody><tr><th colspan="3">'+local('今天各來源用量','Today by source','今日の内訳')+'</th></tr>'+
@@ -193,7 +238,8 @@
     history();
     for(const id of expanded) if($(id)) $(id).open=true;
     if (restore) document.querySelector('#'+restore)?.focus({preventScroll:true});
-    if(focus?.closest('#tdx-usage')) $('tdx-usage')?.querySelector('summary').focus({preventScroll:true});
+    if(focus?.id==='trial-budget'&&$('trial-budget')) $('trial-budget').focus({preventScroll:true});
+    else if(focus?.closest('#tdx-usage')) $('tdx-usage')?.querySelector('summary').focus({preventScroll:true});
     clearTimeout(unlockTimer);
     // Expire reports locally even while the next five-minute network check is pending.
     const time=Date.now();

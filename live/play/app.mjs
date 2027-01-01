@@ -49,6 +49,18 @@ async function start(){
   });
   const graph=createNetwork(net);
   const stations=Object.fromEntries(Object.keys(systems).map(sys=>[sys,graph.stations(sys)]));
+  // Import only public route information. Seats, crews and the decision to
+  // board remain entirely under the normal multiplayer flow.
+  function readMapTrip(){
+    const q=new URLSearchParams(location.search);
+    if(preview||window.railLAN||!['src','from','to','run'].every(k=>q.getAll(k).length===1))return null;
+    const sys=q.get('src'),from=q.get('from'),to=q.get('to'),run=q.get('run');
+    if(!Object.hasOwn(systems,sys)||!compatible(sys,from,to)||!graph.route(sys,from,to))return null;
+    if(sys==='trtc'?line(from)!==run||!Object.hasOwn(metro,run):!/^\d{1,6}$/.test(run))return null;
+    return {sys,from,to,run};
+  }
+  const mapTrip=readMapTrip();
+  const matchesMap=t=>!!mapTrip&&t.sys===mapTrip.sys&&t.from===mapTrip.from&&t.to===mapTrip.to;
   const st=(sys,id)=>net.st[sys][id][0];
   const title=t=>st(t.sys,t.from)+' → '+st(t.sys,t.to);
   const label=t=>t.sys==='trtc'?metro[line(t.from)]:systems[t.sys].label;
@@ -382,7 +394,7 @@ async function start(){
       $('cover').dataset.art=art;
       $('cover').src=asset('/art/'+art+'.webp');
     }
-    text('service',label(t)+'  ·  '+(mine?'行駛中':'直達'));
+    text('service',label(t)+'  ·  '+(mine?'行駛中':matchesMap(t)?mapTrip.run+' 模擬班次':'直達'));
     text('trip',title(t));
   }
   function choose(key,station,sys){
@@ -562,7 +574,7 @@ async function start(){
     const available=!mine&&trains.some(joinable);
     $('panel').classList.toggle('hasDepartures',available);
     text('boardHint',mine?'點選查看路線':available?'上車一起送餐':'點選列車看路線');
-    const listed=available?[...trains].sort((a,b)=>joinable(b)-joinable(a)):trains;
+    const listed=available?[...trains].sort((a,b)=>joinable(b)-joinable(a)||matchesMap(b)-matchesMap(a)):trains;
     for(const t of listed){
       const row=document.createElement('div');row.className='trainRow '+t.sys;
       const b=button('',()=>{sheet(false);showView('map');onPick({train:trains.find(x=>x.id===t.id)});map.fitPath(t.path);},'fleetInfo');
@@ -571,7 +583,7 @@ async function start(){
       const tripType=t.arrived?'已抵達':gameName(t);
       b.querySelector('small').textContent=t.name+' · '+(1+t.riders.length)+' 人'+(tripType?' · '+tripType:'');
       row.append(b);
-      if(!mine&&joinable(t))row.append(button('上車',()=>board(t.id),'join'));
+      if(!mine&&joinable(t))row.append(button(matchesMap(t)?'同程上車':'上車',()=>board(t.id),'join'));
       if(mine?.id===t.id)row.append(button('跟車',()=>{sheet(false);showView('map');hidePick();follow();},'join'));
       $('fleet').append(row);
     }
@@ -721,7 +733,12 @@ async function start(){
       notice(msg.name+'  '+reactions[msg.icon]);
     }
   }
-  select('tra');fleet();showView('walk');
+  if(mapTrip){
+    select(mapTrip.sys,mapTrip.from,mapTrip.to);
+    notice('已帶入 '+mapTrip.run+' 的起訖站，可發車或加入同程玩家');
+    document.querySelector('.real').href='/live/#'+(mapTrip.sys==='trtc'?'st-trtc-'+mapTrip.from:mapTrip.sys+'-'+mapTrip.run);
+  }else select('tra');
+  fleet();showView('walk');
   loadEye();
   if(preview){
     send=preview.connect(receive,{

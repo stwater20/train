@@ -1,4 +1,18 @@
-# 國道路況中繼站
+# 列車即時地圖中繼站
+
+## 2027-01-01 新增的 TDX 用量預估、班表備援與誤點統計
+
+前端和 Worker 各自發布。2027-01-01 已更新 `rail-live`，沿用原有的 `TDX_GATE`、`RAIL_STATUS` 和金鑰，沒有新增 migration。部署後確認健康檢查通過，當月用量保留，誤點歷史端點回傳前 30 天的日期範圍，首日尚無已結算樣本。
+
+- `/status` 的 `usage.forecast` 按台灣時間，以本月記錄的日均點數推估月底用量。若本月尚未完整記錄，計算從開始統計時算起，不足一天按一天計。這個估計只涵蓋本站，TDX 會員中心才有帳戶實際餘額。
+- 可以把分配給本站的每月點數設為 Worker 一般環境變數 `TDX_MONTHLY_BUDGET`。只接受有限正數，設定值和估計餘額都會公開。留空、非正數或無效值不指定預算。未設定時，可在「網站服務 → TDX 查詢用量」輸入點數試算，輸入內容只保留在當前分頁，不會改動站台。舊的 `TDX_MONTHLY_POINTS` 不會生效。
+- 達到預算的 80%，或本月至少有一天的統計且推估會超支時，延長部分 TDX 共用快取。即使沒設預算，上游傳回 429 時也會先遵守冷卻時間，恢復後再節流 30 分鐘。北捷進站與 TDX 公車快取延長至 120 秒，營運公告至 30 分鐘。臺鐵車次動態仍用 60 秒快取，每分鐘 5 次的最後一筆保留給它。達到試算預算不會停止查詢。
+- 取得當天第一份有效臺鐵或高鐵班表時，另外將它寫入 `RAIL_STATUS`，台灣時間午夜過期，通常一天寫兩次。共用物件故障或回傳過期班表時，邊緣節點可用同日備份，首次恢復的回應會標示 `X-Cache: BACKUP`。沒有新班表就沒有當日備份。更新前已存進共用快取的班表會在下次向 TDX 取得新資料時才建立備份。
+- `GET /history/delay` 回傳前 30 個完整台灣日期的臺鐵車次摘要，起訖日為 `from`、`to`。每個 `runs[車次]` 有取樣日數 `days`、誤點不到三分鐘的天數 `onTime`、含準點日在內的平均誤點分鐘 `avg`。共用物件利用既有查詢，按日期和車次保留當日最後一筆有效回報。採 31 個輪替儲存格，包含尚未結算的今天。沒人查詢、抓取失敗或沒有回報就不列入。這是歷史觀測，不能代表正式抵達紀錄。全站共用同一份摘要，無需上傳訪客查詢或收藏，也不會定時加查 TDX。
+
+部署後檢查 `https://rail-api.sectools.tw/status` 是否有 `usage.forecast`，再查 `https://rail-api.sectools.tw/history/delay` 是否有正確的起訖日期。第一天的 `runs` 可以是空物件，隔日才會納入今天的取樣。前端若尚未收到新版回應，會沿用現有用量資料，不顯示試算。
+
+## 2026-12-29 國道路況備援
 
 更新於 2026-12-29。GitHub Pages 與 Cloudflare 的 `rail-live` 已套用國道路況備援。現有綁定與 TDX 用量紀錄均保留。部署後每隔約一分鐘檢查一次，四次各有 464 筆。第三次回傳標示為暫存的上次資料，第四次恢復新資料。這是短期抽測，仍要觀察長期的上游連線情形。
 
@@ -6,11 +20,12 @@
 
 需要 Node.js 22.19 以上、Wrangler，以及能管理 `sectools.tw` 的 Cloudflare 帳號。登入要由帳號本人操作。
 
-1. 取得最新程式，先跑離線測試。四個都要通過，不會連到外部服務：
+1. 取得最新程式後，先跑五個 Worker 離線測試。有安裝 Playwright 和 Chrome 的環境也能執行三語用量頁的模擬測試。
 
    ```bash
-   git pull
-   for t in freeway_worker live_worker tdx_gate status_worker; do node tools/test_$t.mjs || break; done
+   for t in freeway_worker live_worker tdx_gate tdx_resilience status_worker; do node tools/test_$t.mjs || break; done
+   node tools/test_status_usage.cjs
+   node tools/test_live_quota.cjs
    ```
 
 2. 登入，並記下目前線上的版本 ID，萬一要退回時會用到：

@@ -149,7 +149,9 @@
 
 按播放列的「YouTube」貼上影片網址，或選〈Midnight Drift〉。按下播放後才會連線到 YouTube。影片若限制嵌入，可另開 YouTube，或改選站內原聲〈越過山稜〉、〈站前午後〉、〈海線末班〉。切換鏡位不中斷配樂，加速列車時音樂保持原速。電影暫停或結束時，內嵌播放器和原聲也會跟著暫停或停止，另開的分頁則需自行控制。
 
-從[即時地圖](https://train.sectools.tw/live/)點選已支援的班次，可選駕駛、搭乘或電影。高鐵與花東線支援已建模的南下區間，台北捷運依支援路線與行車方向開啟。帶入的是當下的推估位置與時鐘，後續採遊戲班表與可用車型，無法確認當班實際編組。這趟體驗不計成績。沿線降雨預報預設關閉，開啟後才以固定城市向 [MET Norway](https://api.met.no/doc/locationforecast/HowTO) 查詢，成功快取一小時，失敗後十五分鐘內不重試。
+從[即時地圖](https://train.sectools.tw/live/)點選已支援的班次，可選駕駛、搭乘或電影。高鐵與花東線支援已建模的南下區間，台北捷運依支援路線與行車方向開啟。帶入的是當下的推估位置與時鐘，後續採遊戲班表與可用車型，無法確認當班實際編組。這三種體驗不計成績。沿線降雨預報預設關閉，開啟後才以固定城市向 [MET Norway](https://api.met.no/doc/locationforecast/HowTO) 查詢，成功快取一小時，失敗後十五分鐘內不重試。
+
+「鐵道任務」另提供單站準點挑戰。支援高鐵與花東線模擬器中相鄰的南下停站。出發時以當日班表、推估進度和可用誤點設定目標，途中沿用這份估算。停準與準點各占 50 分，違規扣分。每日最佳成績獨立保存在裝置上。
 
 [查看沿線更新與前後對照](https://train.sectools.tw/updates/scenery/)，可切換 22 組同里程的遊戲畫面，包含深澳線初稿和新版的對比，也可展開上一輪相簿。取景參考[品川神社](https://shinagawa-kanko.or.jp/spot/shinagawajinja/)、[關渡大橋](https://www.tylin.com.tw/ProjectPage?ID=D7AB4C3356DD3C56C299FEB3521B888F)與[沼平站](https://afrch.forest.gov.tw/AllNews/0072790)，建築位置與比例依模擬路線調整。
 
@@ -567,12 +569,14 @@ js/main.js        主迴圈與啟動
 - 臺鐵誤點和北捷進站看板各快取 60 秒。路網與單筆票價快取一天，臺鐵和高鐵的當日班表依台灣日期共用至午夜。無人使用時不抓班表。地圖和誤點榜優先使用瀏覽器或 `live/timetable.json` 中日期相符的班表。舊日期範例僅供標有日期的回放使用。日內臨時異動請以車站和官方公告為準。
 - 部署 `TdxGate` 後，各節點先查自己的快取，未命中時共用同一個 SQLite Durable Object。每個滾動 60 秒最多發出 5 筆資料請求，其中最後一筆保留給臺鐵誤點。上游回 429 時，所有 TDX 來源至少冷卻 120 秒，並遵守更長的 `Retry-After`。地圖、誤點榜和按需開啟的公車圖層會等到冷卻結束。雙北公車和國道使用獨立來源。
 - `/status/#services` 顯示當日各來源的次數與流量，以及本月合計。點數以每 1,500 次加上每 150 MB 各一點估算，優先採回應長度，缺少時採解壓後大小，失敗時仍計一次請求。只統計本站代理送出的資料請求，實際用量與餘額以 TDX 會員中心為準。命中快取仍計入 Cloudflare Worker 請求數。
+- 狀態頁會推估月底用量。可用一般環境變數 `TDX_MONTHLY_BUDGET` 設定分配給本站的每月點數目標，目標與推估餘額會公開。留空時仍可在狀態頁輸入預算試算耗盡日期。用到目標的 80%、有一天紀錄且預估超支，或上游 429 冷卻後的 30 分鐘內，北捷和 TDX 公車共用快取延長到 120 秒，公告延長到 30 分鐘。臺鐵誤點維持 60 秒。
+- 當日有效班表另存到現有的 `RAIL_STATUS`，共用物件失敗或回傳無效班表時，使用同一台灣日期的備份，午夜到期。部署與測試細節見 [HANDOFF.md](HANDOFF.md)。離線驗證可執行 `node tools/test_tdx_resilience.mjs`。
+- `GET /history/delay` 彙整臺鐵前 30 個完整日的公開回報。各車次每天只取最後一筆有效樣本，晚 3 分鐘以上算誤點。取樣點不固定，不能當作特定車站的到站紀錄。只使用原有查詢，沒有回報的日期不列入分母。
 - 站內不設每日或每月上限，用量完全取決於 TDX 帳號方案。TDX 回 429 時，地圖改依時刻表推算位置，地圖、誤點榜和狀態頁會顯示提示與[小額贊助](https://sectools.tw/support)連結，冷卻結束後自動恢復。本站每分鐘 5 次的保護不會觸發提示。
 - `/layers/freeway` 讀取高公局開放資料。Cloudflare 節點連這個來源常逾時（香港節點也會），所以由同一類別、名為 `freeway` 的另一個共用物件（`locationHint: apac`）統一抓取，程式在 `workers/rail-live/freeway.js`。5 秒沒回應就重試一次，仍失敗時回上一份並加上 `stale: true`，資料超過 15 分鐘就回 503。地圖會標示「暫用上次資料」與資料時間。這個物件不使用 TDX 額度，部署時不需要新的綁定或 migration。離線測試執行 `node tools/test_freeway_worker.mjs`。
 - `/layers/bus/<區域>` 讀取指定縣市或 `InterCity` 公路客運。區域採白名單。執行 `node tools/test_live_worker.mjs` 可離線檢查快取、合併請求、限流和資料解析。
 - 只允許 `https://train.sectools.tw` 與 localhost 跨站讀取；可用環境變數 `ALLOWED_ORIGINS`（逗號分隔）調整。
 - `GET /health` 的 `configured` 表示兩項密鑰和共用物件均已設定，`shared` 表示已綁定物件。`GET /status` 只讀摘要，不會查 TDX。
-- 目前有一次尚未完成的 Worker 部署，步驟與背景見 [HANDOFF.md](HANDOFF.md)。
 - GitHub Pages 與 Worker 分開部署。把 `workers/rail-live/wrangler.example.jsonc` 複製成同目錄的 `wrangler.jsonc`，填入既有 `train-service-status` 的 KV ID，確認現有網域與排程設定。保留原有密鑰。首次部署使用 `new_sqlite_classes` 建立免費方案支援的 SQLite 物件。缺少綁定時代理會停止轉送 TDX 查詢。
 - 在該目錄先執行 `wrangler deploy --dry-run`，確認後以已登入的 Wrangler 執行 `wrangler deploy`。更新後檢查 `/health` 與 `/status` 的 `usage`。可在專案根目錄執行 `node tools/test_tdx_gate.mjs`、`node tools/test_status_worker.mjs` 進行離線驗證。
 
@@ -580,6 +584,10 @@ js/main.js        主迴圈與啟動
 
 - 輸入「台北到花蓮」可直接查兩站間的班次。搜尋也接受全形車次、台鐵或高鐵前綴、北捷站碼、車站與行駛中的臺鐵車種。點選車站可釘選最多六個常用站、切換附近車站或查詢天氣。
 - 點選台鐵或高鐵追蹤卡上的停靠站，查看接續班次。預設留 10 分鐘轉乘，也可改成 5、15 或 30 分鐘，或顯示全部班次。
+- 「查路線」的智慧通勤比較 6 小時內表定可搭的直達車，依預計抵達時間排序。兩個系統可分別設定走到月台的時間，預設各 5 分鐘，另留 2 分鐘。收到新誤點時同步更新推薦和清單。「概況」中的收藏路線在台灣時間 15 時切換回程，可按「反向」調整。
+- 智慧轉乘在選擇目的地和轉乘間隔後，會提醒可能錯過的原定班次，並比較接下來 4 小時的替代方案。追蹤臺鐵或高鐵時可用接人模式分享當日倒數。連結只含乘車日期、系統、車次和接人站。
+- 工具選單的大字看板可切換車站與到發方向。誤點地圖依回報站顯示班數、最長誤點和推估路段。「誤點榜」的誤點預估至少要有 3 天紀錄才顯示歷史比例。全日縮時用 60 秒播放已開啟的鐵路班表，跨午夜以 +1 標示，可暫停、拖曳或重播。
+- 在「鐵道任務」可挑戰準點駕駛、拍攝指定車種，或用鐵道護照手動登記區間，蒐集車站、車種、路線與章。紀錄保存在本機。追蹤列車時也可將起訖站帶進列車大亂鬥，再自行發車或加入同程玩家。
 - 地圖上方「工具」可切換只看地圖或省電模式。按時間軸的時鐘查看全日班次分布。回放時可用空白鍵暫停、方向鍵前後移動 5 分鐘，按住 Shift 則移動 30 分鐘。
 - 到站提醒限目前頁面，重新整理或關閉分頁後會清除。誤點走勢可比較最多三個車次，資料來自本機近三天收到的回報。點選天氣才會傳送車站的固定座標給 MET Norway。
 - `/live/bus/` 和 `/live/freeway/` 是獨立的公車、國道路況查詢入口。只在按下查詢後才載入指定圖層。頁面由 `tools/live_guides.py` 產生，開發時可用 `node tools/test_live_guides.cjs http://127.0.0.1:8128` 檢查轉入地圖的條件。
@@ -588,9 +596,12 @@ js/main.js        主迴圈與啟動
 安裝 Playwright 與 Chrome 後，可用模擬資料測試即時地圖，無須 TDX 金鑰。
 
 ```sh
-for test in quota savings metro_mobile reminder trends weather timeline; do
+for test in quota savings metro_mobile reminder trends weather timeline commute; do
   node "tools/test_live_${test}.cjs" || exit 1
 done
+# 另在 8128 啟動本機網站，安裝 maplibre-gl 4.7.1 或設定 MAPLIBRE_DIST 指向 dist
+node tools/test_live_desk.cjs http://127.0.0.1:8128 --offline
+node tools/test_live_adventure.cjs http://127.0.0.1:8128 --offline
 ```
 
 `/live/` 在台灣底圖（MapLibre GL + [OpenFreeMap](https://openfreemap.org/) 向量圖磚，免金鑰，從 unpkg 載入 maplibre-gl 4.7.1；樣式在 `js/live.js` 的 `mapStyle()` 自己配色：深色石墨夜色、淺色米白紙感，含 3D 建築）上顯示全台列車，列車畫在上層畫布：遠看是車頭亮燈的小膠囊加光尾，拉近依車種塗裝（`LIVERY`）畫出整列車；停站時車站會亮起。

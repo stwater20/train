@@ -1,4 +1,4 @@
-// node tools/test_live_film.cjs http://127.0.0.1:8128 [screenshot-directory/]
+// node tools/test_live_film.cjs http://127.0.0.1:8128 [screenshot-directory/] [--offline]
 'use strict';
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -12,6 +12,7 @@ async function test() {
     // Keep the local timetable valid even when testing without a live data connection.
     if (process.argv.includes('--offline')) {
       const {date} = require('../live/timetable.json');
+      await require('./live_test_fixtures.cjs').setupOffline(page,{initialize:false});
       await page.clock.setFixedTime(new Date(date + 'T10:00:00+08:00'));
       await page.route('https://rail-api.sectools.tw/**', r => r.abort());
     }
@@ -142,6 +143,7 @@ async function test() {
     await el('#q').fill('高鐵');
     await el('#matches .thsr').first().click();
     if (await el('#bTitle').isVisible()) await el('#bList [data-no]').first().click();
+    await click('#fDetails');
     await el('#fMovie').waitFor();
     const url = page.url();
     await snap('phone-follow');

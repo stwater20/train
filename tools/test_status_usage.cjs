@@ -1,12 +1,14 @@
 // node tools/test_status_usage.cjs http://127.0.0.1:8239 [screenshot directory]
 'use strict';
 const assert=require('node:assert/strict');
+const {join}=require('node:path');
 const {chromium}=require('playwright');
-const origin=new URL(process.argv[2]||'http://127.0.0.1:8239').origin;
+const origin=new URL(process.argv[2]||'https://site.test').origin;
 const at=Date.parse('2026-12-22T13:00:00+08:00');
 const today={points:0.08,calls:93,bytes:2700000,bySource:{
   delay:{calls:92,bytes:2699999},fare:{calls:1,bytes:1},'<img>':{calls:1,bytes:1}}};
 const usage={day:'2026-12-22',since:at-86400000,mode:'normal',cooldownUntil:0,
+  forecast:{asOf:at,perDay:1.33,projected:13.9,partial:true,budget:null,saving:false},
   today,month:{points:1.33,calls:1392,bytes:60000000}};
 const data={at,rows:{site:{now:{state:'ok',at},days:{}}},usage};
 (async()=>{
@@ -19,7 +21,11 @@ const data={at,rows:{site:{now:{state:'ok',at},days:{}}},usage};
     await p.clock.install({time:at});
     await p.route('**/*',route=>{
       const url=new URL(route.request().url());
-      if(url.origin===origin)return route.continue();
+      if(url.origin===origin){
+        if(process.argv[2])return route.continue();
+        if(!/^\/(?:css|js|icons|status|en\/status|ja\/status)\//.test(url.pathname))return route.abort();
+        return route.fulfill({path:join(__dirname,'..',url.pathname,url.pathname.endsWith('/')?'index.html':'')});
+      }
       if(url.origin!=='https://rail-api.sectools.tw')return route.abort();
       requests.push(url.pathname);
       if(url.pathname==='/status')return route.fulfill({json:data});
@@ -38,6 +44,11 @@ const data={at,rows:{site:{now:{state:'ok',at},days:{}}},usage};
       assert.ok(await quota.isHidden(),'no donation prompt while live data works');
       await panel.locator('summary').click();
       assert.ok((await panel.innerText()).includes(source));
+      assert.match(await panel.locator('.usage-forecast').innerText(),/13\.9/);
+      await panel.locator('#trial-budget').fill('2.66');
+      assert.match(await panel.locator('#trial-date').innerText(),/2026-12-23/);
+      await panel.locator('#trial-budget').fill('50');
+      assert.doesNotMatch(await panel.locator('#trial-date').innerText(),/2026-12-23/);
       assert.equal(await panel.locator('img').count(),0);
       for(const width of [320,390,768,1280]) {
         await p.setViewportSize({width,height:900});
@@ -47,6 +58,15 @@ const data={at,rows:{site:{now:{state:'ok',at},days:{}}},usage};
       }
     }
     assert.deepEqual(requests,['/status','/status','/status'],'expanding the breakdown must not make any requests');
+    usage.forecast={...usage.forecast,saving:true,budget:2.66,depletionDay:'2026-12-23'};
+    await go('');
+    assert.ok(await quota.isHidden());
+    assert.match(await panel.innerText(),/節省用量/);
+    await panel.locator('summary').click();
+    assert.equal(await panel.locator('#trial-budget').count(),0);
+    assert.match(await panel.innerText(),/優先保留臺鐵誤點/);
+    assert.match(await panel.locator('#trial-date').innerText(),/2026-12-23/);
+    delete usage.forecast; // A frontend deployment can precede its Worker.
     usage.mode='limited';
     usage.cooldownUntil=at+90000;
     for(const [prefix,label] of [['/en','query limit'],['/ja','利用上限'],['','查詢量已達上限']]){
@@ -103,6 +123,6 @@ const data={at,rows:{site:{now:{state:'ok',at},days:{}}},usage};
       if(process.argv[3])await p.screenshot({path:process.argv[3]+'/expired-'+(prefix.slice(1)||'zh')+'.jpg'});
     }
     assert.deepEqual(errors,[]);
-    console.log('Status usage, limit notice, donation link, three languages, responsive layout, expiry and retry windows OK');
+    console.log('Status usage, forecast, calculator, limit notice, donation link, three languages, responsive layout, expiry and retry windows OK');
   } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
