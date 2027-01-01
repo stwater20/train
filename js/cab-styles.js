@@ -93,6 +93,114 @@ function lightCabDesk(T,ui,hasAmbience=false){
   return ui;
 }
 
+// The 700T trainer shows a green ATC target above an amber moving bar,
+// a digital repeater and a dark pressure gauge (TVBS, 2026-01-28).
+// https://news.tvbs.com.tw/life/3113196
+// Adapt those cues for the game, including the larger N700ST concept desk.
+// Numbers are simulation values. The stop-distance strip is a driving aid.
+const thsrInstruments=(()=>{
+  const white='#edf5f8',green='#94fb95',yellow='#ffca58',red='#ff785f',steel='#b2c5d5';
+  const label=(c,s,x,y,px,color,max,align='center')=>{
+    c.font='bold '+px+'px Arial,'+SHARE_FONT;
+    c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y,max);
+  };
+  const block=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+  function ground(c){
+    c.save();
+    const {width,height}=c.canvas,k=Math.min(width/384,height/224);
+    block(c,0,0,width,height,'#070e17');
+    c.translate((width-384*k)/2,(height-224*k)/2);
+    c.scale(k,k);
+  }
+  function speed(c,v,limit,mode,over,km,range){
+    ground(c);
+    const scale=S.express?expressScale(limit):null;
+    const top=scale?.max??range,step=scale?.major??50;
+    const atc=over?red:green,lit=over?red:yellow;
+    const target=17+350*clamp(limit/top,0,1);
+    // At approach speeds the marker can sit on the left. Keep the digits
+    // centred inside the glass and the pointer on the correct graduation.
+    const r=scale?58:44,center=clamp(target,r+6,378-r);
+    const tab=center<167?375:10,align=center<167?'right':'left';
+    label(c,'ATC',tab,26,22,atc,64,align);
+    label(c,mode,tab,61,31,mode==='EB'?red:white,59,align);
+    c.strokeStyle=atc;c.lineWidth=3;
+    c.beginPath();
+    if(scale)c.roundRect(center-r,9,r*2,76,15);
+    else c.arc(center,48,40,0,2*Math.PI);
+    c.stroke();
+    label(c,limit,center,50,scale?Math.min(36,181/String(limit).length):40,atc,r*2-12);
+    c.fillStyle=atc;c.beginPath();c.moveTo(target-8,94);c.lineTo(target+8,94);c.lineTo(target,106);c.fill();
+    block(c,17,108,350,16,'#2e4054');
+    const ticks=top/step;
+    const fill=350*clamp(v/top,0,1);
+    block(c,17,108,fill,16,lit);
+    for(let i=0;i<=ticks*10;i++){
+      const x=17+i*35/ticks;
+      block(c,x,108,1,16,'#09152871');
+      if(!(i%5))block(c,x,108,1.5,i%10?4:8,white);
+      if(!(i%10)){
+        const value=i*step/10;
+        label(c,value>=1000?value/1000+'k':value,x,137,16,white,Math.min(34,343/ticks));
+      }
+    }
+    // Leave room for the seven-digit speed range of Zero Train.
+    const start=scale?124:151;
+    block(c,start,155,373-start,61,'#202e3d');
+    block(c,start,155,373-start,2,'#8799a6');
+    const size=scale?Math.min(64,307/String(v).length):64;
+    label(c,v,307,189,size,lit,299-start,'right');
+    label(c,'km/h',364,201,20,white,54,'right');
+    label(c,km+' km',13,193,scale?22:25,steel,start-24,'left');
+    c.restore();
+  }
+  function distance(stop){
+    if(!stop)return '—';
+    const d=stop.pos-S.pos;
+    if(d>=1000)return (d/1000).toFixed(1)+' km';
+    if(d>=100)return Math.round(d)+' m';
+    if(d< -15)return '—';
+    return (d<0?'+':'')+Math.abs(d).toFixed(1)+' m';
+  }
+  function route(c,stop,clock,dist){
+    ground(c);
+    const arrived=S.doors||S.phase==='end';
+    const overshot=dist.startsWith('+');
+    block(c,0,0,384,47,'#253a50');
+    label(c,arrived?L('停靠','At','停車中'):L('下一站','Next','次は'),15,24,24,white,126,'left');
+    label(c,clock,369,25,30,white,184,'right');
+    label(c,stop?stName(stop):'—',192,100,64,white,355);
+    block(c,12,147,360,2,'#394b59');
+    const target=S.express?L('距車站','To station','駅まで'):L('距停車點','To stop','停止位置');
+    label(c,arrived?L('車門','Doors','ドア'):target,14,184,23,steel,109,'left');
+    label(c,arrived?(S.doors?L('開啟','Open','開'):L('關妥','Closed','閉')):dist,
+      371,185,45,arrived?(S.doors?yellow:green):overshot?red:yellow,233,'right');
+    c.restore();
+  }
+  function status(c,model,bc,alert){
+    ground(c);
+    block(c,0,0,384,47,'#253a50');
+    label(c,model,15,25,28,white,137,'left');
+    label(c,L('車輛監控','Train monitor','車両情報'),370,25,22,white,185,'right');
+    const doors=S.doors?yellow:green;
+    for(let i=0;i<12;i++){
+      const u=13+i*30;
+      label(c,i+1,u+13,68,17,white,25);
+      c.fillStyle='#9bafbf';c.beginPath();
+      c.roundRect(u,82,27,26,[i===0?18:3,i===11?18:3,1,1]);c.fill();
+      block(c,u+3,91,21,9,'#1c3345');
+      block(c,u+2,111,23,5,doors);
+    }
+    label(c,S.doors?L('車門開啟','Doors open','開扉'):L('車門關妥','Doors closed','閉扉'),14,145,27,doors,216,'left');
+    block(c,264,127,106,36,alert?'#681b10':'#143429');
+    label(c,'ATC',317,146,25,alert?red:green,97);
+    block(c,13,172,358,2,'#394b59');
+    label(c,'BC   '+bc+' kPa',369,199,26,steel,216,'right');
+    c.restore();
+  }
+  return {speed,distance,route,status};
+})();
+
 function buildCabDesk({T,tex,cam,FONT}){
   if(ROUTE.key==='enoden'&&window.buildEnodenDesk)return lightCabDesk(T,window.buildEnodenDesk({T,tex,cam,FONT}),true);
   if((KY||KK)&&window.buildKantoDesk)return lightCabDesk(T,window.buildKantoDesk({T,tex,cam}),true);
@@ -138,6 +246,28 @@ function buildCabDesk({T,tex,cam,FONT}){
     [.335,.20,.009,.024,.14],[.324,.19,.006,.024,.029],[.319,.185,.004,.021,.009]
   ]);
   const deck=block(group,body,0,-.783,-1.05,3.5,.111,.69,.18);
+  if(THSR){
+    // Fold the worktop down from the instrument sill. This gives the
+    // independent controls room to travel without sinking into the deck.
+    deck.position.y=-.83;
+    const bank=tex(768,96,(c,w,h)=>{
+      const finish=c.createLinearGradient(0,0,0,h);
+      for(const [at,color] of [[0,'#1b252e'],[.04,'#74848a'],[.14,'#43505a'],[.89,'#2f3c46'],[1,'#141c22']])finish.addColorStop(at,color);
+      c.fillStyle=finish;c.fillRect(0,0,w,h);
+      const rim=c.createLinearGradient(0,10,0,84);
+      rim.addColorStop(0,'#e0e9ef');rim.addColorStop(.6,'#51616b');rim.addColorStop(1,'#a0abb4');
+      for(const [i,cap] of ['#20272d','#b63630','#20272d','#3a708d','#50846d','#3a708d'].entries()){
+        const u=92+110*i+(i>2?34:0);
+        for(const [y,r,color] of [[52,40,'#101a1f'],[47,36,rim],[46,31,'#10171b'],[41,28,cap]]){
+          c.fillStyle=color;c.beginPath();c.arc(u,y,r,0,2*Math.PI);c.fill();
+        }
+        c.strokeStyle='#e9f6ff8c';c.lineWidth=3;
+        c.beginPath();c.arc(u,41,24,3.9,5.4);c.stroke();
+      }
+    });
+    block(deck,edge,0,.061,-.155,.724,.011,.099);
+    map(deck,bank,0,.067,-.155,.718,.095,-Math.PI/2);
+  }
   block(group,edge,0,-.684,-1.36,3.5,.036,.048);
   const panel=new T.Group();group.add(panel);
   panel.position.set(0,-.607,-1.229);panel.rotation.x=-.225;
@@ -197,7 +327,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     taroko:['#9eacb0',0x505e63,0x232b2c,['pressure','atp','paper','tcms'],true],
     puyuma:['#7f8b92',0x415058,0x21282c,['radio','atp','pressure','tcms'],true],
     emu3000:['#8595a4',0x53626c,0x252e36,['tcms','atp','route','timetable'],false],
-    t700:['#828895',0x505b6b,0x222738,['pressure','bar','route','cars'],true],
+    t700:['#48525a',0x475460,0x1d242b,['pressure','bar','route','cars'],true],
     n700s:['#9caaba',0x53637a,0x253142,['cars','bar','pressure','route'],true],
     e235:['#858e92',0x444f55,0x242c32,['atp','route','cars','timetable'],false],
     jr:['#67727a',0x415059,0x202d36,['dial','route','cars','timetable'],false],
@@ -225,7 +355,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     const pairedRight=family==='puyuma'||family==='taroko';
     const classic=types.includes('paper')&&!pairedRight,steam=family==='steam';
     body.color.setHex(paint);edge.color.setHex(rim);metal.color.setHex(steam?0xb38b4f:0xa1a9ab);
-    deck.rotation.x=classic?.125:.18;
+    deck.rotation.x=THSR?.31:classic?.125:.18;
     const scale=types.length===3?.796:1;
     lip.scale.x=surround.scale.x=skin.scale.x=scale;
     const x=fascia.image.getContext('2d');
@@ -266,22 +396,24 @@ function buildCabDesk({T,tex,cam,FONT}){
     handles.forEach(({base,pivot,cap,rod},i)=>{
       base.visible=!i||dual;
       // Keep both handles clear of the left and right instruments at full travel.
-      base.position.x=pairedRight?.79+i*.172:(i?1:-1)*(scale*.776);
+      base.position.x=pairedRight?.79+i*.172:(i?1:-1)*(family==='t700'?.515:scale*.776);
+      if(family==='t700')base.position.y=-.852;
       cap.visible=classic&&!i;rod.visible=!cap.visible;
       pivot.rotation.x=0;
     });
     group.name='driver-'+TRAIN.key;
-    const model=({chu:'E200',ppush:'E1000',puyuma:'TEMU2000',taroko:'TEMU1000'})[family]||TRAIN.key.toUpperCase();
+    const model=({chu:'E200',ppush:'E1000',puyuma:'TEMU2000',taroko:'TEMU1000',t700:'700T'})[family]||TRAIN.key.toUpperCase();
     profile={key:TRAIN.key,family,dual,classic,steam,model};
   }
   function dial(c,value,ivory,pressure,limit){
     const scale=S.express&&!pressure?expressScale(limit):null;
-    const max=pressure?600:scale?.max??gaugeMax;
-    const ticks=scale?5*max/scale.major:40;
-    const x=scale?117:192,y=112;
+    const hsr=profile.family==='t700';
+    const max=pressure?(hsr?500:600):scale?.max??gaugeMax;
+    const ticks=scale?5*max/scale.major:hsr?25:40;
+    const x=scale||hsr?117:192,y=112;
     rect(c,0,0,384,224,profile.steam?'#2e2721':'#263236');
     const light=profile.steam?'#ba945e':'#879596';
-    const bg=ivory?'#f2e9cf':'#0e171d',fg=ivory?'#2b3233':'#f7fcf9';
+    const bg=ivory?'#f2e9cf':'#0e171d',fg=ivory?'#2b3233':hsr?'#ffdf98':'#f7fcf9';
     const ring=c.createLinearGradient(x-26,y-108,x+26,y+108);
     for(const [u,color] of [[0,'#faf2d5'],[.18,light],[.63,'#31393c'],[.95,light],[1,'#596163']])ring.addColorStop(u,color);
     dot(c,x,y,111,'#080e10');dot(c,x,y,107,ring);dot(c,x,y,102,'#14191b');dot(c,x,y,100,bg);
@@ -292,7 +424,7 @@ function buildCabDesk({T,tex,cam,FONT}){
       const a=Math.PI*(.75+1.5*i/ticks),u=Math.cos(a),v=Math.sin(a);
       c.strokeStyle=fg;c.lineWidth=i%5?1.6:3;c.beginPath();c.moveTo(x+95*u,y+95*v);
       c.lineTo(x+(i%5?87:81)*u,y+(i%5?87:81)*v);c.stroke();
-      if(!(i%5))label(c,scale?max*i/ticks/1000:Math.round(max*i/ticks),x+68*u,y+68*v,15,fg,35);
+      if(!(i%5))label(c,scale?max*i/ticks/1000:Math.round(max*i/ticks),x+68*u,y+68*v,hsr?19:15,fg,35);
     }
     if(scale){
       const a=dialAngle(limit,max);
@@ -300,17 +432,17 @@ function buildCabDesk({T,tex,cam,FONT}){
     }
     const angle=dialAngle(value,max);
     c.save();c.translate(x,y);c.rotate(angle);
-    c.fillStyle=ivory?'#962f22':'#ffb448';c.beginPath();c.moveTo(-16,-5);c.lineTo(93,0);c.lineTo(-16,5);c.fill();
+    c.fillStyle=ivory?'#962f22':hsr?'#f5fcff':'#ffb448';c.beginPath();c.moveTo(-16,-5);c.lineTo(93,0);c.lineTo(-16,5);c.fill();
     dot(c,0,0,8,light);dot(c,0,0,4,'#212321');c.restore();
     if(scale){
       label(c,'×1000',x,181,20,fg,85);
       label(c,value,304,102,51,'#fff4da',145);
       label(c,'km/h',304,156,23,light,95);
     }else{
-      label(c,value,x,150,33,fg,80);
+      label(c,value,x,hsr?152:150,hsr?29:33,fg,80);
       label(c,pressure?'BC kPa':'km/h',x,190,17,fg);
     }
-    for(const u of [20,364])for(const v of [20,204])dot(c,u,v,5,light);
+    if(!hsr)for(const u of [20,364])for(const v of [20,204])dot(c,u,v,5,light);
   }
   const signal=PROTECTION;
   function tractionMeter(c){
@@ -353,7 +485,14 @@ function buildCabDesk({T,tex,cam,FONT}){
     const next=station?stName(station):'—',dist=station?Math.max(0,Math.round(station.pos-S.pos)):0;
     const ts=station?fmtClock(BASE_CLOCK+station.arr):'—';
     const note=kind==='atp'||(profile.key==='emu500' && kind==='snd')?notice:'';
-    const key=kind+'|'+note+'|'+(kind==='pressure'?[bc,n,S.doors,alert].join('/'):kind==='dial'||kind==='ivory'?speed+'/'+(S.express?limit:0):
+    const hsr=profile.family==='t700';
+    const km=hsr&&kind==='bar'?(S.pos/1000).toFixed(1):'';
+    const toStop=hsr&&kind==='route'?thsrInstruments.distance(station):'';
+    const key=kind+'|'+note+'|'+(hsr&&kind==='pressure'?[bc,speed,limit,alert].join('/'):
+      hsr&&kind==='bar'?[speed,n,limit,alert,km].join('/'):
+      hsr&&kind==='route'?[clock,S.next,S.doors,toStop,S.phase].join('/'):
+      hsr&&kind==='cars'?[S.doors,alert,bc].join('/'):
+      kind==='pressure'?[bc,n,S.doors,alert].join('/'):kind==='dial'||kind==='ivory'?speed+'/'+(S.express?limit:0):
       kind==='bar'||kind==='atp'?[speed,n,limit,alert,Math.floor(dist/10)].join('/') :
       kind==='load'?Math.round(100*clamp(S.curF/TRAIN.acc,0,1)):kind==='radio'?clock:
       kind==='cars'||kind==='tcms'||kind==='switches'?[S.doors,alert,n,Math.round(bc/5)].join('/') :
@@ -366,6 +505,18 @@ function buildCabDesk({T,tex,cam,FONT}){
     rect(c,0,0,384,224,dark);
     const alarm=alert?'#ff6d4b':green;
     if(kind==='hack')drawHackMon(c,384,224);
+    else if(hsr&&kind==='pressure'){
+      dial(c,bc,false,true);
+      rect(c,239,7,138,210,'#121b20');
+      for(const [y,title,value,color] of [[9,'ATC',limit,alarm],[113,'SPEED',speed,alert?alarm:amber]]){
+        label(c,title,308,y+18,21,white);
+        rect(c,246,y+34,124,61,'#050d10');
+        label(c,value,308,y+66,Math.min(50,204/String(value).length),color,116);
+      }
+    }
+    else if(hsr&&kind==='bar')thsrInstruments.speed(c,speed,limit,nLabel(n),alert,km,350);
+    else if(hsr&&kind==='route')thsrInstruments.route(c,station,clock,toStop);
+    else if(hsr&&kind==='cars')thsrInstruments.status(c,profile.model,bc,alert);
     else if(kind==='load')tractionMeter(c);
     else if(kind==='radio')radio(c,clock);
     else if(kind==='pressure'){
@@ -462,9 +613,9 @@ function buildCabDesk({T,tex,cam,FONT}){
     group.position.y=.324-.4*(viewFactor-1)+lift;
     panel.rotation.x=-.225/(viewFactor*viewFactor);
     const inset=clamp((2.45-cam.aspect)/.45,0,1);
-    for(const {base} of handles)base.position.z=-.993-.15*inset;
+    for(const {base} of handles)base.position.z=profile.family==='t700'?-1.02-.084*inset:-.993-.15*inset;
     const n=S.phase==='run'?S.notch:-8,limit=currentLimit(),speed=Math.round(S.v*3.6);
-    const bc=brakePressure(),alert=S.atpOver||S.atpSig||S.spad||speed>limit+1;
+    const bc=brakePressure(),alert=S.atpOver||S.atpSig||S.spad||(profile.family==='t700'?S.v*3.6:speed)>limit+1;
     const station=STATIONS[S.next],clock=fmtClock(BASE_CLOCK+(S.t||0));
     const notice=alert?'':traLimitNotice(limit);
     for(const face of faces)updateFace(face,speed,bc,n,limit,alert,station,clock,notice);

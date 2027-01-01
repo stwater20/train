@@ -681,18 +681,26 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
         box(panel,dark,a,y,.031,.005,.021,.006).rotation.z=j*.32-.5;
       }
     }
-    const lamps=[];
+    // A recessed lens has a broad clear centre and a darker retaining ring.
+    // The panel tint should not dim a lit annunciator inside a tunnel.
+    const lamps=[],lens=tex(64,64,x=>{
+      const glass=x.createRadialGradient(30,28,3,32,32,32);
+      for(const [at,color] of [[0,'#fff'],[.74,'#f6f6f6'],[.84,'#cacaca'],[.91,'#7e7e7e'],[1,'#333']])glass.addColorStop(at,color);
+      rect(x,glass,0,0,64,64);
+      rect(x,'#ffffffa0',18,11,21,5,3);
+    });
     for(let i=0;i<4;i++){
       const y=.092-i*.061;
-      mesh(panel,new T.CircleGeometry(.024,28),dark,.292,y,.008);
-      lamps.push(mesh(panel,new T.CircleGeometry(.016,28),ink(0x38474a),.292,y,.009));
+      const glass=paint(lens,true);glass.defines={DESK_SCREEN:1};
+      mesh(panel,new T.CircleGeometry(.024,28),dark,.262,y,.008);
+      lamps.push(mesh(panel,new T.CircleGeometry(.018,28),glass,.262,y,.009));
     }
     const plaque=tex(128,384,(x,w,h)=>{
       rect(x,'#19262e',0,0,w,h);
-      x.fillStyle='#e3e6e8';x.textAlign='center';x.font='bold 33px Arial';
-      ['ATC','DOOR','PWR','BRK'].forEach((v,i)=>x.fillText(v,64,62+94*i));
+      x.fillStyle='#e3e6e8';x.textAlign='center';x.font='bold 35px Arial';
+      ['ATC','DOOR','PWR','BRK'].forEach((v,i)=>x.fillText(v,64,62+94*i,118));
     });
-    plate(panel,paint(plaque,true),.34,.002,.012,.057,.247);
+    plate(panel,paint(plaque,true),.32,.002,.012,.064,.247);
     // Independent handles: left brake, right power. Their shafts rotate about
     // the pivot beneath each slotted quadrant, not around the grip.
     const handles=[];
@@ -718,12 +726,12 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
       box(desk,graphite,x,-.446,-1.219,.177,.047,.303).rotation.x=.1;
       const pivot=new T.Group();desk.add(pivot);pivot.position.set(x,-.42,-1.2);
       handles.push(pivot);
-      rod(pivot,silver,[0,0,0],[0,.101,0],.014);
-      rod(pivot,graphite,[0,0,0],[0,.055,0],.022);
-      rod(pivot,grip,[-.089,.105,0],[.089,.105,0],.023);
+      rod(pivot,silver,[0,0,0],[0,.081,0],.014);
+      rod(pivot,graphite,[0,0,0],[0,.041,0],.022);
+      rod(pivot,grip,[-.089,.082,0],[.089,.082,0],.023);
       for(const p of [-1,1]){
-        rod(pivot,rubber,[p*.08,.105,0],[p*.093,.105,0],.025);
-        rod(pivot,silver,[p*.066,.105,0],[p*.072,.105,0],.0234);
+        rod(pivot,rubber,[p*.08,.082,0],[p*.093,.082,0],.025);
+        rod(pivot,silver,[p*.066,.082,0],[p*.072,.082,0],.0234);
       }
     }
     // The recessed row beneath the speedometer stays below the sight line.
@@ -751,34 +759,19 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
       const notch=S.phase==='run'?S.notch:-8,speed=Math.round(S.v*3.6),bc=brakePressure();
       const limit=currentLimit(),over=S.atpOver||S.v*3.6>limit+1;
       const kph=over?red:amber,km=(S.pos/1000).toFixed(1);
-      const next=STATIONS[S.next]||STATIONS.at(-1),remain=Math.max(0,next.pos-S.pos);
-      const mode=notch===-9?'EB':notch===0?'N':notch>0?'P'+notch:'B'+(-notch);
+      const next=STATIONS[S.next]||STATIONS.at(-1);
+      const mode=nLabel(notch);
       const response=1-Math.exp(-dt*15);
       handles[0].rotation.x+=(-.42+Math.max(-notch,0)*.105-handles[0].rotation.x)*response;
       handles[1].rotation.x+=(-.38+Math.max(notch,0)*.167-handles[1].rotation.x)*response;
       const sk=[speed,limit,over,km,mode].join();
       if(sk!==prevSpeed){
         prevSpeed=sk;
-        const x=main.x;fill(x);
-        field(x,'ATC',18,14,96,48,over?red:green);
-        field(x,mode,129,14,90,48,notch===-9?red:white);
-        const scale=S.express?expressScale(limit):null;
-        const top=scale?.max??400,step=scale?.major??50;
-        const px=28+584*clamp(limit/top,0,1);
-        const cx=clamp(px,65,575);
-        x.strokeStyle=green;x.lineWidth=4;x.beginPath();x.arc(cx,124,55,0,7);x.stroke();
-        label(x,limit,cx,123,limit>=10000?32:limit>=1000?40:56,green,'center',98);
-        x.fillStyle=green;x.beginPath();x.moveTo(px-14,185);x.lineTo(px+14,185);x.lineTo(px,210);x.fill();
-        for(let i=0;i<80;i++)rect(x,i*top/80<speed?kph:'#435d73',28+i*7.3,218,6.6,21);
-        for(let i=0;i<=top;i+=step)label(x,i,28+584*i/top,260,scale?19:25,white,'center',52);
-        field(x,km+' km',19,318,178,46,'#c4d3e1',31);
-        x.strokeStyle='#b2cce8';x.lineWidth=4;x.strokeRect(331,288,277,81);
-        label(x,speed,514,328,speed>=10000?54:speed>=1000?68:78,kph,'right',172);
-        label(x,'km/h',591,343,23,white,'right');
+        thsrInstruments.speed(main.x,speed,limit,mode,over,km,400);
         main.map.needsUpdate=true;
         fill(ledX);
-        label(ledX,'ATC',96,47,32,green,'center');
-        label(ledX,limit,96,128,limit>=10000?56:limit>=1000?72:84,green,'center',178);
+        label(ledX,'ATC',96,47,32,over?red:green,'center');
+        label(ledX,limit,96,128,limit>=10000?56:limit>=1000?72:84,over?red:green,'center',178);
         label(ledX,speed,96,258,speed>=10000?56:speed>=1000?72:84,kph,'center',178);
         label(ledX,'km/h',96,339,31,white,'center');
         led.needsUpdate=true;
@@ -790,43 +783,28 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
           .forEach((c,i)=>lamps[i].material.color.setHex(c));
         const x=brakes.x;
         title(x,L('制動壓力','Brake pressure','ブレーキ圧力'),'BC   kPa');
-        for(let i=0;i<=5;i++){
-          const a=Math.PI*(.79+i*.283);
+        for(let i=0;i<=25;i++){
+          const a=Math.PI*(.79+i*.0566);
           const px=Math.cos(a),py=Math.sin(a);
-          x.strokeStyle=white;x.lineWidth=4;x.beginPath();x.moveTo(207+px*125,239+py*125);x.lineTo(207+px*109,239+py*109);x.stroke();
-          label(x,i*100,207+px*81,239+py*81,27,white,'center');
+          const inner=i%5?118:108;
+          x.strokeStyle=white;x.lineWidth=i%5?2:4;x.beginPath();x.moveTo(207+px*125,239+py*125);x.lineTo(207+px*inner,239+py*inner);x.stroke();
+          if(!(i%5))label(x,i*20,207+px*81,239+py*81,27,white,'center');
         }
         x.lineWidth=7;x.strokeStyle=blue;x.beginPath();x.arc(207,239,132,.79*Math.PI,2.205*Math.PI);x.stroke();
         const a=Math.PI*(.79+bc*.00283);
         x.strokeStyle=amber;x.beginPath();x.moveTo(207,239);x.lineTo(207+122*Math.cos(a),239+122*Math.sin(a));x.stroke();
+        rect(x,blue,196,228,22,22,11);rect(x,'#17283a',201,233,12,12,6);
         label(x,bc,207,322,48,white,'center');
         field(x,mode,402,105,187,101,notch===-9?red:amber,70);
         brakes.map.needsUpdate=true;
-        const c=status.x;
-        title(c,'N700ST',L('車輛監控','Train monitor','車両情報'));
-        const doors=S.doors?amber:green;
-        for(let i=0;i<12;i++){
-          const x=19+i*50;
-          rect(c,'#9aafc3',x,132,47,51,[i===0?20:4,i===11?20:4,3,3]);
-          rect(c,doors,x+5,151,9,30);rect(c,doors,x+32,151,9,30);
-          label(c,i+1,x+23,105,25,white,'center');
-        }
-        label(c,S.doors?L('車門開啟','Doors open','開扉'):L('車門關妥','Doors closed','閉扉'),24,235,37,doors);
-        field(c,'ATC',428,206,176,57,over?red:green);
-        rect(c,'#354d61',20,281,596,3);
-        label(c,'BC   '+bc+' kPa',27,331,37,white);
-        label(c,mode,603,330,51,amber,'right');
+        thsrInstruments.status(status.x,'N700ST',bc,over);
         status.map.needsUpdate=true;
       }
-      const dist=remain>1000?(remain/1000).toFixed(1)+' km':Math.round(remain)+' m';
-      const clock=fmtClock(BASE_CLOCK+S.t),rk=[clock,S.next,S.doors,dist].join();
+      const dist=thsrInstruments.distance(next);
+      const clock=fmtClock(BASE_CLOCK+S.t),rk=[clock,S.next,S.doors,dist,S.phase].join();
       if(rk!==prevRoute){
         prevRoute=rk;
-        const x=route.x;title(x,L('行車資訊','Service','運行情報'),clock);
-        label(x,S.doors?L('停靠','At','停車中'):L('下一站','Next','次は'),22,110,33,blue);
-        label(x,stName(next),22,189,68,white,'left',593);
-        label(x,dist,610,277,58,amber,'right');
-        label(x,stName(STATIONS.at(-1)),25,346,36,white);
+        thsrInstruments.route(route.x,next,clock,dist);
         route.map.needsUpdate=true;
       }
     }

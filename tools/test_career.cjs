@@ -60,7 +60,8 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
    const day=Math.floor((Date.now()+28800000)/86400000);
    save('cabDutyDays',[day-2,day-1,day]);
    save('cabPracticeSeries',{'hualien+/emu800/pro/morning':3,'metro-r-R08-R11/c381/easy/morning':2});
-   save('cabPractice',{'thsr/n700st/easy/morning/3':.3,'thsr/n700st/easy/morning/3/atc':1.2});
+   save('cabPractice',{'thsr/n700st/easy/morning/3':.3,'thsr/n700st/easy/morning/3/atc':1.2,
+     'thsr/t700/pro/rain/5/atc':.4,'thsr/n700st/easy/morning/10/atc':.07});
    save('cabPrecision_hualien+_pro',[
      {train:'emu800',day:day-1,error:.5,comfort:95},
      {train:'emu900',day,error:.5,comfort:80}]);
@@ -156,7 +157,8 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
  await Promise.all([page.waitForEvent('domcontentloaded'),page.click('.save-confirm')]);
  await page.waitForSelector('.career-link');
  assert.deepEqual(await page.evaluate(()=>load('cabPracticeSeries',{})),{'hualien+/emu800/pro/morning':3,'metro-r-R08-R11/c381/easy/morning':2});
- assert.deepEqual(await page.evaluate(()=>load('cabPractice',{})),{'thsr/n700st/easy/morning/3':.3,'thsr/n700st/easy/morning/3/atc':1.2});
+ assert.deepEqual(await page.evaluate(()=>load('cabPractice',{})),{'thsr/n700st/easy/morning/3':.3,'thsr/n700st/easy/morning/3/atc':1.2,
+   'thsr/t700/pro/rain/5/atc':.4,'thsr/n700st/easy/morning/10/atc':.07});
  assert(await page.evaluate(()=>load('cabXP',0)===1500&&load('cabRuns',0)===2&&load('cabTours',{}).haneda&&!load('cabSfx',true)));
  assert.deepEqual(await page.evaluate(()=>[
    runBook.streak(),load('cabPrecision_hualien+_pro',[]).map(r=>r.train),load('cabPrecision_thsr_easy',[])[0]?.error,

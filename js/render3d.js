@@ -1684,8 +1684,11 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     if(enoden){enoden.station(st,i);return;}
     const indoor=HANEDA&&tokyoArt&&st.pos>=4600;
     tokyoWay?.platform(st,i);
-    if(!specific||AL)classicLightbox(T,scene,st,i,prints,M);
-    classic.platform(st,i);
+    // High-speed stations have their own wayfinding and platform furniture.
+    if(!THSR){
+      if(!specific||AL)classicLightbox(T,scene,st,i,prints,M);
+      classic.platform(st,i);
+    }
     if(IS){ // 島式月台：從我們這條軌道（右邊 1.75 m）到拉開後的對向軌道
       const W=LOOP_LAT+ISL_W;
       ribbon(a,b,2,[[1.75,0],[1.75,PT],[W-1.75,PT],[W-1.75,0]],M.concrete,{closed:true,caps:true,cast:true});

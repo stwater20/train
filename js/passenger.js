@@ -29,7 +29,7 @@ async function loadCoaches(){
     return;
   }
   await Promise.all([lighting,
-    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2026123168').then(m=>coachBuilders.standard=m.buildStandardCoach),
+    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010101').then(m=>coachBuilders.standard=m.buildStandardCoach),
     !THSR&&import('./commuter.js?v=2026123173').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
@@ -233,6 +233,17 @@ function buildCarriage(){
     for(let i=0;i<12500;i++){
       fc.fillStyle=i%2?'#ffffff28':'#070d1b30';fc.fillRect(rnd(i)*256,rnd(i+173)*512,1,wood?15:1.4);
     }
+    if(THSR){
+      // Offset the runner to follow the 2 + 3 layout. The older saloon
+      // has a field of small pale flecks on a darker floor.
+      if(!st)for(let y=0;y<512;y+=6)for(let x=y%12?0:3;x<256;x+=6){
+        fc.fillStyle=rnd(y*256+x)>.6?'#efe0b36b':'#25263567';fc.fillRect(x,y,1.45,1.55);
+      }
+      const aisle=fc.createLinearGradient(0,0,256,0);
+      for(const [x,t] of [[0,.58],[.28,.45],[.33,.17],[.42,0],[.51,.17],[.56,.45],[1,.58]])
+        aisle.addColorStop(x,'rgba(13,23,34,'+t+')');
+      fc.fillStyle=aisle;fc.fillRect(0,0,256,512);
+    }
     const floorTex=new T.CanvasTexture(floor);floorTex.encoding=T.sRGBEncoding;floorTex.wrapT=T.RepeatWrapping;floorTex.repeat.y=4;
     const mat=new T.Mesh(new T.PlaneGeometry(width,19.1),new T.MeshBasicMaterial({map:floorTex,toneMapped:false}));
     mat.name='lit-coach-floor';
@@ -250,7 +261,8 @@ function buildCarriage(){
   if(!enoden)standardShell();
   const hasPosters=STATIONS.some(st=>st.spot);
   const build=enoden?coachBuilders.enoden:AL||BULLET?coachBuilders.rail:express?coachBuilders.standard:coachBuilders.commuter;
-  const layout=build({T,group,batch,box,tube,shape,pad,padGeo,strip,wall,edge,steel,rubber,warm,wood,accent,doors,hasPosters,anchors,railX,railY,TRAIN,THSR});
+  const layout=build({T,group,batch,box,tube,shape,pad,padGeo,strip,wall,edge,steel,rubber,warm,wood,accent,doors,hasPosters,anchors,railX,railY,TRAIN,THSR,
+    thsrStops:THSR?ROUTE.stations:null});
   const aisleX=layout.aisleX??0;
   if(AL)group.scale.set(.8,1,.58);
   // End doors and displays follow the aisle on trains with asymmetric seating.
@@ -348,17 +360,24 @@ function buildCarriage(){
     });
     tex.needsUpdate=true;
   }
-  // A steady change of colour above the racks cues the approach to a stop.
+  // N700ST: brighten the rack as the train approaches. Spill falls off
+  // towards the side wall without a point light or a transparent overlay.
   let arrival;
   if(st){
-    const light=new T.MeshBasicMaterial({color:0xfff4cf,toneMapped:false});
-    const strip=new T.BoxGeometry(.036,.018,17.61);
+    const light=new T.MeshBasicMaterial({color:0xfff4cf,toneMapped:false,vertexColors:true});
+    const strip=new T.PlaneGeometry(.49,17.38,5,1),rgb=[];
+    const wash=[1.08,.84,.59,.43,.33,.21];
+    for(let i=0;i<strip.attributes.position.count;i++){
+      const value=wash[i%wash.length];rgb.push(value,value,value);
+    }
+    strip.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
     for(const d of [-1,1]){
       const lamp=new T.Mesh(strip,light);
-      lamp.position.set(d*1.087,1.899,0);
+      lamp.rotation.x=Math.PI/2;lamp.scale.x=d;
+      lamp.position.set(d*1.31,1.884,0);
       group.add(lamp);
     }
-    const cruising=new T.Color(0xfff4cf),approach=new T.Color(0xd1e7ff);
+    const cruising=new T.Color(0x777c84),approach=new T.Color(0xfff6e6);
     arrival=dist=>light.color.lerpColors(cruising,approach,1-smooth(100,1100,dist));
   }
   coachBuilders.illuminate?.(T,group,layout);
@@ -535,7 +554,9 @@ function passengerCamera(dt){
   let x=side*(layout.eyeX+(layout.portraitX??(transverse?.16:.29))*portrait)+(1-across)*aisle;
   let y=(faceSeats?1.49:1.565)*(1-across)+layout.eyeY*across;
   let z=layout.seatZ+(transverse?-.33:.25)*(1-across);
-  if(THSR)z+=.075*portrait*windowView;
+  // Aisle: clear the raised headrest of the nearest row. Side: keep
+  // the area inside the roller blind in frame on a narrow display.
+  if(THSR)z+=.093*portrait*windowView-.27*(1-across);
   if(door){
     x=S.seat*(layout.doorEyeX??.04);
     z=layout.doorZ-(layout.doorAngle?0:2.26);

@@ -220,9 +220,9 @@ STATIONS = {
   'keikyu':  [('品川','Shinagawa','品川'),('北品川','Kita-shinagawa','北品川'),('新馬場','Shimbamba','新馬場'),('青物橫丁','Aomono-yokochō','青物横丁'),('鮫洲','Samezu','鮫洲'),('立會川','Tachiaigawa','立会川')],
 }
 STATIONS['thsr']=thsr.track(ROOT)
-ROUTE_TEXT['zh']['thsr']=('台灣高鐵模擬器｜700T、N700ST 駕駛與進站挑戰','用手機或電腦免費玩 3D 高鐵駕駛遊戲。選 700T 或 N700ST 試駕版，從南港到左營停靠 12 站。也能直接玩進站挑戰，從時速 300 公里開始減速，把停車誤差控制在 3 公尺內。','台灣高鐵')
-ROUTE_TEXT['en']['thsr']=('Taiwan High Speed Rail Simulator | 700T & N700ST','Drive a 700T or preview the N700ST from Nangang to Zuoying in a free 3D game. Try all 12 stops or brake from 300 km/h to within 3 metres of the stop mark.','Taiwan High Speed Rail')
-ROUTE_TEXT['ja']['thsr']=('台湾高鉄 運転シミュレーター｜700T・N700STで停車チャレンジ','台湾高速鉄道の700T型とN700ST型の試乗版を選べる無料の3D運転ゲーム。南港から左営まで全12駅に停車するコースのほか、時速300kmから減速して誤差3m以内を目指す停車チャレンジも楽しめます。','台湾高鉄')
+ROUTE_TEXT['zh']['thsr']=('台灣高鐵模擬器｜700T、N700ST 駕駛與進站挑戰','用手機或電腦免費玩 3D 高鐵駕駛遊戲。選 700T 或 N700ST 試駕版，從南港開到左營，全線停靠 12 站。也能任選 9 站挑戰從時速 300 公里減速進站，拖曳速度圖回看煞車時機。','台灣高鐵')
+ROUTE_TEXT['en']['thsr']=('Taiwan High Speed Rail Simulator | 700T & N700ST','Drive a 700T or preview the N700ST on a free 3D trip from Nangang to Zuoying. Try 9 stops at 300 km/h and review your braking on a speed chart.','Taiwan High Speed Rail')
+ROUTE_TEXT['ja']['thsr']=('台湾高鉄 運転シミュレーター｜700T・N700STで停車チャレンジ','台湾高速鉄道の700T型とN700ST型の試乗版を選べる無料の3D運転ゲーム。南港から左営まで全12駅に停車するコースに加え、9駅で時速300kmからの停車に挑戦。速度グラフでブレーキのタイミングを振り返れます。','台湾高鉄')
 for key in japan.CAB_MARKS:
     STATIONS[key]=[japan.STATIONS[n]['names'] for n in japan.cab_stops(key)]
 CAB_TITLE.update(yamanote=('山手線駕駛室','Yamanote Line Cab','山手線運転台'),chuo=('中央線快速駕駛室','Chuo Rapid Cab','中央線快速運転台'))
@@ -540,9 +540,9 @@ def route_note(lang, route):
     elif route == 'thsr':
         title = ('第一次玩高鐵，怎麼挑戰時速 300 公里進站？','How do I try a stop from 300 km/h?','時速300kmからの停車に挑戦するには？')[i]
         body = (
-            '選「300 km/h 進站挑戰」，從桃園站前 12 公里接手。看車內 ATC，先後減速到 220、125 km/h，全程守住限速，停在目標前後 3 公尺內再開門。想看嘉南平原，改用電影模式從嘉義出發。',
-            'Choose the 300 km/h challenge and take over 12 km before Taoyuan. Follow the cab display down to 220 and then 125 km/h. Keep within the limits and stop within 3 metres of the marker before opening the doors. For views of the Chianan Plain, start Cinema at Chiayi.',
-            '「300 km/h 停車チャレンジ」で桃園の12km手前から運転します。車内のATC表示に合わせて220、125km/hと減速し、制限速度を守って目標の前後3m以内に停車したらドアを開けます。嘉南平原を眺めるならシネマで嘉義から出発しましょう。'
+            '選「300 km/h 進站挑戰」，先試桃園站前的 12 公里。依車內 ATC 顯示，在限速降到 220、125 km/h 前完成減速，停在標線前後 3 公尺內再開門。拖曳結算圖就能回看車速與煞車檔位。想練下坡或連續隧道，打開「全 9 站」挑戰新竹或苗栗。',
+            'Open the 300 km/h challenge and start 12 km before Taoyuan. Slow down before each ATC change to 220 and then 125 km/h. Stop within 3 metres of the marker and open the doors. Drag across the results chart to review your speed and brake settings. Choose “All 9” to try the descent into Hsinchu or the tunnels near Miaoli.',
+            '「300 km/h 停車チャレンジ」で桃園の12km手前から運転します。ATCの制限が220、125km/hに変わる前に減速し、目標の前後3m以内に停車してドアを開けます。結果のグラフをドラッグすると、速度とノッチを確認できます。「全9駅」から新竹の下り坂や苗栗の連続トンネルにも挑戦できます。'
         )[i]
         body += (
             ' <a href="/thsr/?train=n700st">試駕 N700ST</a>，或看<a href="/trains/n700st/">兩代高鐵車頭的差異</a>。試駕版的儀表與加減速為推估，沿線限速與時刻為遊戲設定。搭車請查<a href="/live/thsr/">高鐵時刻與推估位置</a>。',
@@ -687,8 +687,8 @@ def rail_map_block(lang, route):
         tag = f'<script src="js/rail-map/{key}.js?v={RAIL_MAP_VERSION}"></script>\n'
     tag+='<script src="js/island-data.js?v=2026123167"></script>\n'
     if not route or route=='thsr':
-        tag+='<link rel="stylesheet" href="css/thsr-approach.css?v=2026123169">\n'
-        tag+='<script src="js/thsr-approach.js?v=2026123169"></script>\n'
+        tag+='<link rel="stylesheet" href="css/thsr-approach.css?v=2027010101">\n'
+        tag+='<script src="js/thsr-approach.js?v=2027010101"></script>\n'
     if not route or route=='alishan':
         tag+='<script src="js/alishan-stations.js?v=2026123162"></script>\n'
         tag+='<script src="js/alishan-ridges.js?v=2026123162"></script>\n'

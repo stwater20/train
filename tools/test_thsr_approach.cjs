@@ -18,7 +18,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128', dir=process.argv[3];
     const el=s=>p.locator(s), tap=s=>el(s).tap();
     const snap=name=>dir&&p.screenshot({path:join(dir,'thsr-'+name+'.png')});
     const fit=async()=>assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll(
-      '#ovCard,.journey-copy,.hsr-launch,#lobbyDialog,#lobbyPanel,.hsr-course,.hsr-stock,.hsr-report,.hsr-conditions,#tripStrip'
+      '#ovCard,.journey-copy,.hsr-launch,#lobbyDialog,#lobbyPanel,.hsr-course,.hsr-stock,.hsr-report,.hsr-conditions,.hsr-chart,.hsr-actions,#tripStrip'
     )].filter(x=>x.clientWidth&&x.scrollWidth>x.clientWidth+1).map(x=>[x.id||x.className,x.clientWidth,x.scrollWidth,
       [...x.children].map(c=>[c.id||c.className,c.clientWidth,c.scrollWidth])])),[]);
     const go=async path=>{
@@ -57,6 +57,15 @@ const base=process.argv[2]||'http://127.0.0.1:8128', dir=process.argv[3];
       await fit();
       assert.ok(await el('[data-approach="11"]').evaluate(b=>b.getBoundingClientRect().bottom<=b.closest('dialog').getBoundingClientRect().bottom));
       await snap('picker-'+width);
+      await tap('[data-stops=all]');
+      assert.equal(await el('[data-approach]').count(),9);
+      assert.equal(await el('.hsr-course img').evaluateAll(async imgs=>{
+        await Promise.all(imgs.map(img=>img.decode()));
+        return new Set(imgs.map(img=>img.currentSrc)).size;
+      }),9);
+      await fit();
+      if(width===390)await snap('all-stops');
+      await tap('[data-stops=featured]');
     }
     // Take the normal DOM path into the cab, then accelerate only the test clock.
     await p.evaluate(()=>{sfxOn=false;voiceOn=false;});
@@ -70,6 +79,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128', dir=process.argv[3];
     await el('#loading').waitFor({state:'hidden',timeout:45000});
     assert.ok(await p.evaluate(()=>TRAIN.key==='n700st'&&currentLimit()===300&&S.v*3.6>296&&S.pos>33000&&S.pos<34000));
     assert.equal(await el('#hLim').evaluate(b=>getComputedStyle(b,'::before').content),'"ATC"');
+    assert.match(await el('#tripStrip').innerText(),/起煞/);
     await fit();await snap('cab');
     await p.evaluate(()=>togglePause());
     await el('.hsr-report').waitFor();
@@ -102,6 +112,14 @@ const base=process.argv[2]||'http://127.0.0.1:8128', dir=process.argv[3];
       assert.ok(Math.abs(result.err)<=3);
       assert.equal(await el('.hsr-report .hit').count(),result.passed.length);
       assert.equal(await el('#nextPractice').count(),stop===11?0:1);
+      const graph=el('#hsrReview'), rect=await graph.boundingBox();
+      assert.ok(Number(await graph.getAttribute('max'))>200);
+      await p.touchscreen.tap(rect.x+rect.width*.5,rect.y+rect.height*.5);
+      assert.match(await graph.getAttribute('aria-valuetext'),new RegExp(({3:'6.0',8:'6.5',11:'8.0'})[stop]+' km'));
+      await graph.press('Home');
+      assert.match(await graph.getAttribute('aria-valuetext'),/300\.0 km\/h · N/);
+      await graph.press('End');
+      assert.match(await graph.getAttribute('aria-valuetext'),/· 0\.0 km\/h/);
     }
     const records=()=>p.evaluate(()=>load('cabPractice',{}));
     const saved=await records();
@@ -116,6 +134,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128', dir=process.argv[3];
       S.pos=STATIONS[S.next].pos;S.v=0;action();
     });
     assert.ok(await el('.hsr-over:visible').count());
+    assert.equal(await el('.hsr-fault').count(),1);
     assert.deepEqual(await records(),saved);
     await tap('#repeatPractice');await running(11);
     await p.evaluate(()=>{S.pos=STATIONS[S.next].pos+16;step(1/60);});
@@ -140,6 +159,24 @@ const base=process.argv[2]||'http://127.0.0.1:8128', dir=process.argv[3];
       assert.ok(Math.abs(r.err)<=3);
     }
     assert.deepEqual(Object.keys(await records()).filter(k=>k.includes('t700')).sort(),[11,3,8].map(i=>'thsr/t700/pro/rain/'+i+'/atc'));
+    // Start the longer sequence in the middle. Retrying must not switch
+    // back to the featured list. No brake coaching with the aid disabled.
+    await tap('#ovTitle');await tap('.hsr-launch');await tap('[data-stops=all]');
+    await tap('[data-approach="4"]');await running(4);
+    assert.equal(await el('#tripStrip strong').innerText(),'');
+    for(let stop=4;stop<=11;stop++){
+      if(stop>4){await tap('#nextPractice');await running(stop);}
+      const r=await drive();
+      assert.equal(r.phase,'practiceEnd');
+      assert.equal(r.excess,undefined);
+      assert.ok(r.late<=0&&r.late>=-25&&Math.abs(r.err)<=3,r.station);
+      if(stop===4){
+        await tap('#repeatPractice');await running(4);
+        assert.ok(await p.evaluate(()=>S.job.approach.all&&S.job.trace.length<10));
+        await drive();
+      }
+    }
+    assert.equal(await el('#nextPractice').count(),0);
     await tap('#ovTitle');
     await tap('[data-dialog=practice]');await tap('[data-practice="3"]');
     await p.waitForFunction(()=>S.practice&&S.next===3);

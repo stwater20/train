@@ -24,6 +24,11 @@ const NX_CONTROLS={power:'bUp',brake:'bDown',ease:'bUp',coast:'bN',door:'bDoor',
 /* ---------- 判斷 ---------- */
 let nxMode='cruise'; // cruise 巡航｜power 加速｜brake 減速｜drag 下坡帶煞車
 const nxDist=d=>d>=1000?(d/1000).toFixed(1)+' km':d>=100?Math.round(d/10)*10+' m':Math.max(0,Math.round(d))+' m';
+// Share the approach cue with the high-speed practice display. The display
+// must not call nextAdvice() itself, as that changes the driver's aid state.
+const nxServiceDecel=b1=>Math.min(.5,b1*4);
+const nxBrakeLag=()=>S.eff<0?.25:1.1;
+const nxBrakeStart=.9;
 
 /* 前方要停或要減速的地方。d 是剩餘距離（公尺），v 是到那裡時的車速（公尺／秒）。 */
 function nxTargets(){
@@ -60,8 +65,8 @@ function nextAdvice(){
   if(held && held.until && !held.done && v<.01 && !readyForDoors()) return nxQuiet('wait',L('等行控放行','Wait for dispatch','指令の許可待ち'),L('還有 ','','あと ')+Math.max(0,Math.ceil(held.until-S.t))+L(' 秒',' s left',' 秒'));
 
   // 煞車時按坡度換算實際減速度；尚未煞車時多留一秒的反應距離。
-  const slope=9.81*trainGrade(S.pos)/1000, b1=brakingAt(TRAIN,1,rainLevel()), full=Math.min(.5,b1*4);
-  const lag=S.eff<0?.25:1.1, targets=nxTargets();
+  const slope=9.81*trainGrade(S.pos)/1000, b1=brakingAt(TRAIN,1,rainLevel()), full=nxServiceDecel(b1);
+  const lag=nxBrakeLag(), targets=nxTargets();
   let need=null;
   for(const t of targets) if(v>t.v){
     let a=(v*v-t.v*t.v)/(2*Math.max(.4,t.d-v*lag));
@@ -72,7 +77,7 @@ function nextAdvice(){
   // 最後幾公尺一定煞到停。還遠的時候煞太多，就先放開滑行，等需要的減速度回升再煞。
   const coastDown=Math.max(0,slope+resistanceAt(v)); // 上坡放開動力就會自己慢下來
   const final=need && need.v===0 && need.d<Math.max(6,v*4) && v>.01;
-  const braking=need && (final || (need.a>=full*.9 && need.a>coastDown) || (need.why==='over' && S.notch<=0) || (nxMode==='brake' && need.a>Math.max(full*.55,coastDown) && v>.01));
+  const braking=need && (final || (need.a>=full*nxBrakeStart && need.a>coastDown) || (need.why==='over' && S.notch<=0) || (nxMode==='brake' && need.a>Math.max(full*.55,coastDown) && v>.01));
 
   // 目標車速：不超過限速，也不超過前方目標還能從容煞住的速度。
   const vlim=lim/3.6-Math.min(.6,.15+lim*.009);

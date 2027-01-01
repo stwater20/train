@@ -74,7 +74,7 @@ function check(key,v){
   if(key==='cabPractice')return entries(v,(id,n)=>{
     const [route,train,diff,env,stop,...more]=id.split('/');
     if(more.length && !(more.length===1&&more[0]==='atc'&&route==='thsr'&&validTrain(route,train)&&
-      ['3','8','11'].includes(stop)&&ROUTES.thsr.envs.includes(env)&&n<=15))return false;
+      Number(stop)>=3&&Number(stop)<=11&&ROUTES.thsr.envs.includes(env)&&n<=15))return false;
     return isRoute(route)&&(!tripFleet.has(route)||validTrain(route,train))&&!!train&&/^[\w-]+$/.test(train)&&Object.hasOwn(DIFFS,diff)&&Object.hasOwn(ENVS,env)&&
       /^[1-9]\d{0,2}$/.test(stop)&&Number.isFinite(n)&&n>=0&&n<1e5;
   });

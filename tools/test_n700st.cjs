@@ -17,7 +17,10 @@ async function test(){
       const url=r.request().url();
       return url.startsWith(base+'/')||url.includes('/npm/three@')?r.continue():r.abort();
     });
-    await page.addInitScript(()=>localStorage.setItem('cabTut_thsr','1'));
+    await page.addInitScript(()=>{
+      localStorage.setItem('cabTut_thsr','1');
+      localStorage.setItem('cabZhushanInvite','1');
+    });
     const el=s=>page.locator(s);
     const click=s=>el(s).click();
     const snap=async(name,part)=>{
@@ -34,6 +37,14 @@ async function test(){
       await click('.lobby-choice[data-train="'+key+'"]');
       await el('.landscape[data-train="'+key+'"] canvas').waitFor();
       assert.equal(new URL(page.url()).searchParams.get('train'),key);
+    };
+    // Ending a run returns to Hualien on the home page. Re-enter THSR
+    // through the route shelf and verify that the train was remembered.
+    const returnToLine=async()=>{
+      await click('#ovTitle');
+      await page.waitForURL(base+'/');
+      await click('.line-shelf [data-route=thsr]');
+      await el('.landscape[data-train=n700st] canvas').waitFor();
     };
     page.setDefaultTimeout(45000);
     await goto('/thsr/');
@@ -94,8 +105,7 @@ async function test(){
     await snap('standard','#view');
     await click('#backToCab');
     await page.evaluate(()=>{S.paused=false;togglePause();});
-    await click('#ovTitle');
-    await el('.landscape[data-train=n700st] canvas').waitFor();
+    await returnToLine();
     if(await el('#zhushanInvite[open]').count())await page.keyboard.press('Escape');
     await page.evaluate(()=>{sfxOn=false;voiceOn=false;});
     await click('#ovFilm');
@@ -137,7 +147,7 @@ async function test(){
     await page.waitForFunction(()=>R3.cam.getObjectByName('N700ST-cab')?.visible);
     assert.ok(await page.evaluate(()=>R3.stopBoards.every(b=>b.visible)));
     await page.evaluate(()=>{togglePause();});
-    await click('#ovTitle');
+    await returnToLine();
     await pick('t700');
     await click('#ovGo');
     await page.waitForFunction(()=>S.phase==='run'&&R3.cabUI.group.visible);
