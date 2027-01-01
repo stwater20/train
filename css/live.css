@@ -639,7 +639,7 @@ html[data-theme=light] .rail-guide{--fill:#a35300}
 }
 .live #stageTrack button:hover{border-color:var(--series);background:var(--glass-4)}
 .live #stageTrack i{position:relative;flex:1;height:3px;border-radius:4px;background:var(--stroke-2);color:var(--series)}
-.live #stageTrack i:before{content:"";position:absolute;height:100%;width:var(--fraction);background:currentColor;border-radius:inherit}
+.live #stageTrack i:before{content:"";position:absolute;left:0;top:0;height:100%;width:var(--fraction);background:currentColor;border-radius:inherit}
 .live #stageTrack svg{position:absolute;left:var(--fraction);top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #0004)}
 @media(prefers-reduced-motion:no-preference){
   .live #stageTrack svg{transition:left .48s linear}

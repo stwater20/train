@@ -100,6 +100,12 @@ const snapshot = {
       await el('#fCam').tap();await snap('low');
       await el('#fDetails').tap();await el('.stopReminder').waitFor();
       await snap('detail');
+      assert.equal(await page.evaluate(()=>scrollY),0,'expanding stops must not scroll the document');
+      const track=await el('#stageTrack i').evaluate(rail=>{
+        const progress=getComputedStyle(rail,'::before');
+        return {left:parseFloat(progress.left),width:parseFloat(progress.width),track:rail.clientWidth};
+      });
+      assert.ok(track.left===0 && track.width<=track.track+1,'progress should stay between station buttons');
       assert.ok(await el('#fMovie').isHidden());
       await followMore(page);
       const guide=await el('#fStory').getAttribute('href');
