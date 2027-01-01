@@ -20,6 +20,7 @@ import scenery_update
 import taiwan_trips
 import trip_pages
 import track_game
+import stamp_game
 import about_page
 import announcements
 import lofi
@@ -733,6 +734,7 @@ def rail_map_block(lang, route):
             tag+=f'<script src="js/shenao-{part}.js?v=2026122903"></script>\n'
     if not route:
         tag += play_entry.ASSETS + '\n<template id="playEntry"><div class="platform play-stop">'
+        tag += stamp_game.entry(lang) + '\n'
         tag += play_entry.entry(lang) + '</div></template>\n'
     return '<!--RAILMAP-->\n' + tag + '<!--/RAILMAP-->'
 
@@ -860,6 +862,7 @@ def main():
     urls += tw_bento.generate(ROOT,SITE)
     urls += jp_bento.generate(ROOT,SITE)
     urls += track_game.generate(ROOT,SITE)
+    urls += stamp_game.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
     play = SITE + '/live/play/'

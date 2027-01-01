@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1586" height="992" viewBox="0 0 1586 992" preserveAspectRatio="none">
+  <defs>
+    <path id="island" d="M1213 98l10 3 5 5 8-3 12 13 13 2 5 8 13 7 9-3 7 6 12-3 6 7 12 5-4 9 5 8 18 10-4 7-13 5-4 9-14 6-6 12-8 2-6 17 1 17 14 24-2 16-12 16-2 9-10 6-2 17-11 10-3 13-11 9-8 21-1 12-8 9 8 15-3 13-13 16-9 5-12 21-2 14-7 15 1 18 9 12-4 13-15 25-5 19 1 12-6 8 2 10-5 11-13 11-8 1-12 9-5 14-8 4-3 13-15 16-14 6-7 15 3 14-11 3-5 8-14 3-14 9-12 16-4 15-8 11-2 11 6 17-4 13 1 24-7 19-14 7-8 14 2 11-5 9-9 1-21-10-14-2-12 5-3-11 7-16-2-13-8-12-5-20-8-24-13-17-16-11-26-10-15-11-10-4-9-14-5-18 1-14-10-17-8-6-13-17-11-1-10-8-2-12-7-9 3-14-5-8 4-11 18-12 15-22 7-22-2-19-9-19 2-15 15-27 3-12 7-20 11-13 18-11 15-19 7-20 9-15 22-17 12-15 25-13 13-14 13-24 9-5 9-17 8-4 8-18 22-20 15-24 20-14 27-10 22-4 25-9 14-15 20-11z"/>
+    <clipPath id="land"><use xlink:href="#island"/></clipPath>
+    <pattern id="lines" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path fill="none" stroke="#88aaa2" opacity=".21" d="M0 0H64V64H0Z"/>
+    </pattern>
+    <pattern id="ticks" width="8" height="8" patternTransform="rotate(30)" patternUnits="userSpaceOnUse">
+      <path stroke="#648679" opacity=".18" d="M0 0V8"/>
+    </pattern>
+    <path id="ridge" d="M80 490q25-28 7-60t6-64l3-85q24-20 15-43t15-40q-7-46 20-64t11-33q-9-25 18-33Q175 3 208 0q27 4 15 30t-7 58q9 29-8 53t-2 38q-19 33-11 63t-26 80q7 20-8 42t-13 53q2 42-31 85t-34 79q-22 64-42 56T6 588q-9-28 15-42Z"/>
+  </defs>
+  <path fill="#e5eeeb" d="M0 0H1586V992H0Z"/>
+  <path fill="url(#lines)" d="M0 0H1586V992H0Z"/>
+  <g stroke="#abc3bb" stroke-linejoin="round">
+    <use xlink:href="#island" fill="none" stroke-width="76" opacity=".22"/>
+    <use xlink:href="#island" fill="none" stroke-width="40" opacity=".48"/>
+    <use xlink:href="#island" fill="#faf8ee" stroke="#798e84" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#land)">
+    <path fill="url(#ticks)" d="M724 565Q820 128 1390 56V999H820Z"/>
+    <g transform="translate(1033 135) rotate(12) skewX(-4)" fill="#8aae90" stroke="#789d84" stroke-linejoin="round">
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(1.480 1.18) translate(-132 -343)"/>
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(1.373 1.13) translate(-132 -343)"/>
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(1.266 1.08) translate(-132 -343)"/>
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(1.159 1.03) translate(-132 -343)"/>
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(1.052 0.98) translate(-132 -343)"/>
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(0.945 0.93) translate(-132 -343)"/>
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(0.838 0.88) translate(-132 -343)"/>
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(0.731 0.83) translate(-132 -343)"/>
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(0.624 0.78) translate(-132 -343)"/>
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(0.517 0.73) translate(-132 -343)"/>
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(0.410 0.68) translate(-132 -343)"/>
+      <use xlink:href="#ridge" fill-opacity=".075" stroke-opacity=".47" transform="translate(132 343) scale(0.303 0.63) translate(-132 -343)"/>
+    </g>
+    <path d="M1057 489q-56-19-88-7t-81-23m200-140q-5-15-60-17t-56-23m98 95q-27 10-83-13t-69-5m113 226q-45 70-78 48t-70 32-17 21M1150 300Q1194 332 1203 379" fill="none" stroke="#9ebcba" stroke-width="3"/>
+  </g>
+  <path d="M1273 698l16 5-4 10-17 8 6-9zm-187 128 9 9-20 16-3-6zM740 471l12 6-8 14-14 2 3-10 5 1zm-39 39 7-4 1 18-8-1Z" fill="#fdf8ed" stroke="#8fa598" stroke-width="2"/>
+  <g transform="translate(1432 739)" fill="#567871">
+    <path d="M0-32 12 20 0 9-12 20Z"/><path d="M0-20V6L-7 13Z" fill="#f9f5ea"/>
+    <text y="-43" text-anchor="middle" font-size="20" font-family="Georgia,serif">N</text>
+  </g>
+</svg>

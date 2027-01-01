@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>台灣鐵道集章旅｜火車集章小遊戲 | SecTools.tw</title>
+<meta name="description" content="搭上線上列車，走訪台鐵環島路線的 12 座車站。從新竹車站鐘樓到彰化扇形車庫，答對在地小問答，蓋下原創紀念章，保存自己的集章冊。">
+<link rel="canonical" href="https://train.sectools.tw/stamps/"><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/stamps/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/stamps/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/stamps/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/stamps/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:title" content="台灣鐵道集章旅｜火車集章小遊戲 | SecTools.tw"><meta property="og:description" content="搭上線上列車，走訪台鐵環島路線的 12 座車站。從新竹車站鐘樓到彰化扇形車庫，答對在地小問答，蓋下原創紀念章，保存自己的集章冊。">
+<meta property="og:url" content="https://train.sectools.tw/stamps/"><meta property="og:type" content="website">
+<meta property="og:image" content="https://train.sectools.tw/stamps/photos/7350.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/icon.svg">
+<link rel="preload" href="/stamps/coast.svg" as="image">
+<link rel="stylesheet" href="/stamps/game.css?v=2027010104">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "VideoGame", "name": "台灣鐵道集章旅", "url": "https://train.sectools.tw/stamps/", "description": "搭上線上列車，走訪台鐵環島路線的 12 座車站。從新竹車站鐘樓到彰化扇形車庫，答對在地小問答，蓋下原創紀念章，保存自己的集章冊。", "inLanguage": "zh-Hant", "image": "https://train.sectools.tw/stamps/photos/7350.webp", "gamePlatform": "Web browser", "isAccessibleForFree": true, "author": [{"@type": "Person", "name": "陳勝舢"}, {"@type": "Person", "name": "蔡宗霖"}]}]}</script>
+<script defer src="/stamps/photos/credits.js?v=2027010104"></script>
+<script defer src="/stamps/journey.js?v=2027010104"></script>
+<script defer src="/stamps/seals.js?v=2027010104"></script>
+<script defer src="/stamps/map.js?v=2027010104"></script>
+<script defer src="/stamps/souvenir.js?v=2027010104"></script>
+<script defer src="/stamps/game.js?v=2027010104"></script>
+</head>
+<body>
+<main id="game">
+  <header>
+    <a class="brand" href="/" title="回首頁">
+      <img src="/stamps/train.svg" width="88" height="88" alt="">
+      <div><h1>台灣鐵道集章旅</h1><span aria-hidden="true">TAIWAN RAIL JOURNAL</span></div>
+    </a>
+    <nav>
+      <button id="album" class="control"><span id="albumName"></span><b id="count" dir="ltr"></b></button>
+      <button id="sound" class="control"></button>
+      <button id="help" class="control">?</button>
+    </nav>
+  </header>
+  <div id="atlas">
+    <div id="chart">
+      <img id="sea" src="/stamps/coast.svg" width="1586" height="992" alt="" fetchpriority="high">
+      <svg id="rail" preserveAspectRatio="none" viewBox="0 0 1586 992" aria-hidden="true"></svg>
+      <div id="stops"></div>
+      <div id="train" aria-hidden="true"><img src="/stamps/train.svg" alt=""></div>
+    </div>
+  </div>
+  <section id="ticket" class="paper" aria-labelledby="station">
+    <div id="stationInfo">
+      <div class="stationTitle">
+        <b id="number"></b>
+        <div><h2 id="station"></h2><span id="roman"></span></div>
+        <span id="status"></span>
+      </div>
+      <div id="picture">
+        <button id="enlarge" aria-haspopup="dialog">
+          <img id="postcard" width="1024" height="504" alt="">
+          <svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+        </button>
+        <div id="print"></div>
+      </div>
+      <div id="credit"></div>
+      <div class="storyTop">
+        <h3 id="feature"></h3>
+        <a id="more" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <p id="story"></p>
+    </div>
+    <div id="actions">
+      <a id="board" target="_blank" rel="noopener"></a>
+      <button class="primary" id="challenge"></button>
+      <button class="primary" id="next" hidden></button>
+    </div>
+  </section>
+  <div id="message" role="status" aria-live="polite"></div>
+</main>
+<dialog id="modal" class="paper" aria-labelledby="dialogTitle">
+  <button id="close" class="control">×</button>
+  <div id="content"></div>
+  <footer hidden>
+    <a href="/">回首頁</a>
+    <select id="language" aria-label="Language"><option value="/stamps/" lang="zh-Hant" selected>繁體中文</option><option value="/en/stamps/" lang="en">English</option><option value="/ja/stamps/" lang="ja">日本語</option></select>
+    <a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=zh" target="_blank" rel="noopener">SecTools.tw</a>
+  </footer>
+</dialog>
+<noscript>請啟用 JavaScript 後遊玩。</noscript>
+</body>
+</html>

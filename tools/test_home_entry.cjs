@@ -42,11 +42,15 @@ async function run(){
       assert.equal(await page.evaluate(()=>corridor===RAIL_MAP.hualien&&!!corridor?.bearing.length),true);
       const entry=page.locator('.play-shelf + .play-stop > a.play-entry');
       await entry.waitFor();
+      const stamps=page.locator('.play-stop > .stamps-entry');
+      assert.equal(await stamps.getAttribute('href'),prefix+'stamps/');
       const original=await entry.elementHandle();
       await page.evaluate(()=>showLobby());
       await entry.waitFor();
       assert.equal(await entry.evaluate((node,old)=>node===old,original),true);
       assert.equal(await page.locator(playLink).count(),1);
+      assert.equal(await stamps.count(),1);
+      assert.equal(await stamps.evaluate(a=>a.scrollWidth<=a.clientWidth+1),true);
       assert.equal(await entry.getAttribute('data-language'),lang);
       assert.equal(await page.locator('.play-stop + #travelTitle').count(),1);
       assert.equal(await entry.evaluate(a=>a.scrollWidth<=a.clientWidth+1),true);

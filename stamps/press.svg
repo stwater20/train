@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="368" height="368" viewBox="0 0 240 240" stroke="#103e40" stroke-width="4.5" stroke-linejoin="round">
+  <title>木柄紀念章</title>
+  <g stroke-linecap="round">
+    <path d="M34 83l16 8m-5-27 14 13m-34 26 20 2m148-11 14-8m-24-8 10-13m4 43 18-3" stroke="#cb492f"/>
+    <path d="M41 178v21c4 28 155 28 158 0v-21Z" fill="#a52e1e"/>
+    <path d="M42 190c21 26 131 27 156 1v-15H42Z" fill="#103e40"/>
+    <path d="M28 152v28c10 31 172 31 184 0v-28" fill="#dd923f"/>
+    <path d="M36 177v-13m8 7v11m9-9v12m9-11v12m10-9v12" stroke="#fff1ca" stroke-width="4"/>
+    <path d="M137 184q54-4 73-24v20q-11 17-73 20Z" fill="#ae4b25"/>
+    <path d="M157 183v5m10-7v5m10-7v4" stroke-width="2.4" stroke="#ffd07a"/>
+    <ellipse cx="120" cy="153" rx="92" ry="29" fill="#ffca71"/>
+    <ellipse cx="120" cy="153" rx="81" ry="21" fill="none" stroke-width="2"/>
+    <path d="M71 149c5-16 28-19 24-52C92 81 67 76 67 54c0-44 106-44 106 0 0 22-25 27-28 43-4 33 19 36 24 52-5 18-93 18-98 0Z" fill="#ce4227"/>
+    <path d="M143 28c45 37-15 58-13 76 1 35 25 38-26 52 23 2 45 2 61-7-13-17-37-45-12-70 33-27 15-44-10-51Z" fill="#872f24" stroke="none"/>
+    <path d="M82 51q3-15 26-18m9-2h3M87 68l3 4m9 59q10-11 7-31" stroke="#fff2ca" stroke-width="5.5"/>
+    <path d="M95 95q25 6 50 0v11q-25 6-50 0Z" fill="#f6b847" stroke-width="3"/>
+    <path d="M96 59h48l-6 5h-36zm6 9h36l-6 4h-24Z" stroke="none" fill="#fff3d6"/>
+    <circle cx="120" cy="65" r="13" fill="#f9ba47" stroke-width="2.5"/>
+    <circle cx="120" cy="65" r="7" fill="#103e40" stroke="none"/>
+    <circle cx="120" cy="65" r="3" fill="#fff4ca" stroke="none"/>
+  </g>
+</svg>

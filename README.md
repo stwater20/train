@@ -14,6 +14,10 @@
 
 ## 遊戲與路線
 
+[台灣鐵道集章旅](https://train.sectools.tw/stamps/) 可以在線上搭車環島。西部走海線，再經南迴、花東、北迴和宜蘭線，沿途選了 12 站。讀完故事、答對問題，就能蓋章並下載車站明信片或整本集章冊。進度存在瀏覽器，遊玩不需要定位。
+
+站序和里程取自 [路線資料](tools/live_lines.json)。地圖為路線示意圖，站章為遊戲自製。點選站景可查看實拍照片全圖，[照片清單](stamps/photos/CREDITS.md)列出作者、來源和個別授權，明信片也附有照片出處。繁中標題使用[辰宇落雁體](https://github.com/Chenyu-otf/chenyuluoyan_thin)的字元子集 Rail Journal，隨附 [SIL OFL 1.1](stamps/hand-OFL.txt)。蓋章後可以查閱[臺鐵 2022 年集章活動的設章紀錄](https://www.railway.gov.tw/tra-tip-web/tip/file/e58b6c12-3d4f-4807-870b-ceba80b82082)，目前能否蓋章請向車站確認。維護三語故事與題目請編輯 [journey.js](stamps/journey.js)。啟動本機靜態站後，執行 `node tools/test_stamps.cjs http://127.0.0.1:8874` 測試全程，連接埠依實際網址調整。
+
 「天氣與時段」可選「晴時陣雨」。雲量、視程、雨量、雨刷與雨聲隨模擬時間變化，暫停時同步停止。可用 [江之電陣雨班次](https://train.sectools.tw/enoden/?weather=showers) 體驗。這是本機模擬，無須定位或氣象 API。
 
 高畫質的山手線、中央線快速、東海道新幹線和京急空港線在進入駕駛室時才載入 [東京場景](js/tokyo-scene.js) 與 [插畫貼圖](art/tokyo/)。建築、植栽與地標位置經過美術取捨，並非實景測繪。載入失敗時仍可使用內建地景。

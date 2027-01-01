@@ -1,0 +1,147 @@
+'use strict';
+// node tools/test_stamps.cjs [http://127.0.0.1:8874]
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {chromium} = require('playwright');
+const {lines} = require('./live_lines.json');
+const {tra} = require('./live_stations.json');
+const base = new URL(process.argv[2] || 'http://127.0.0.1:8874').origin;
+
+function checkRoute(stops) {
+  assert.equal(stops.length,12);
+  assert.equal(new Set(stops.map(s=>s.id)).size,12);
+  // Split cross-line legs at Zhunan, Taitung, Su'aoxin and Badu.
+  const via = {1210:'1250',5220:'6000',7000:'7130',7350:'0920'};
+  const distances = Object.values(lines).map(line=>Object.fromEntries(line.st));
+  function km(a,b) {
+    const line = distances.find(d=>a in d && b in d);
+    assert.ok(line,`No railway from ${a} to ${b}`);
+    return Math.abs(line[a]-line[b]);
+  }
+  stops.forEach(({id,name,en,km:leg},i)=>{
+    assert.deepEqual([name,en],[tra[id].name,tra[id].en]);
+    const end = stops[(i+1)%stops.length].id, junction = via[id];
+    const length = junction ? km(id,junction)+km(junction,end) : km(id,end);
+    assert.equal(leg,Number(length.toFixed(1)),name);
+  });
+}
+
+async function atStation(p,s,lang=0) {
+  await p.waitForFunction(story=>document.querySelector('#story').textContent===story,s.story[lang]);
+  assert.equal(await p.textContent('.stop[aria-current="location"]'),lang===1?s.en:s.name);
+  const url = ['', '/en', '/ja'][lang]+'/live/tra/'+tra[s.id].slug+'/';
+  assert.equal(await p.getAttribute('#board','href'),url);
+  assert.ok(fs.existsSync(path.join(__dirname,'..',url,'index.html')),url);
+  assert.equal(await p.getAttribute('#more','href'),s.source);
+  assert.match(s.source,/^https:\/\//);
+  await p.locator('#postcard').evaluate(img=>img.decode());
+  assert.equal(await p.getAttribute('#postcard','src'),'/stamps/photos/'+s.id+'.webp');
+}
+
+async function collect(p,s,lang=0,retry=false) {
+  await p.click('#challenge');
+  assert.equal(await p.textContent('#dialogTitle'),s.question[lang]);
+  const answer = n=>p.locator('.answers button').filter({hasText:s.choices[n][lang]});
+  if (retry) {
+    await answer(1).click();
+    assert.ok(await answer(1).isDisabled());
+    assert.ok((await p.textContent('#hint')).includes(s.story[lang]));
+    assert.equal(await p.locator('.stop.visited').count(),0);
+  }
+  await answer(0).click();
+  await p.click('#press');
+  await p.locator('.imprint svg').waitFor();
+  assert.equal(await p.getAttribute('.imprint svg','aria-label'),s.name+'站 '+s.en.toUpperCase());
+  assert.match(await p.textContent('.date'),/^\d{4}-\d{2}-\d{2}$/);
+}
+
+(async()=>{
+  const browser = await chromium.launch({channel:'chrome'});
+  try {
+    const errors = [];
+    async function game(prefix='',phone=false) {
+      const p = await browser.newPage({reducedMotion:'reduce',isMobile:phone,hasTouch:phone,
+        viewport:phone?{width:390,height:844}:{width:1440,height:810}});
+      p.setDefaultTimeout(8000);
+      p.on('pageerror',e=>errors.push(e.message));
+      p.on('response',r=>{if(r.status()>=400) errors.push(r.url());});
+      await p.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      await p.goto(base+prefix+'/stamps/');
+      await p.click('#sound');
+      // The station buttons are positioned in CSS pixels over a separate SVG track.
+      const drift = await p.locator('#rail .guide').evaluateAll(paths=>paths.map((line,i)=>{
+        const point = line.getPointAtLength(0).matrixTransform(line.getScreenCTM());
+        const r = document.querySelectorAll('.dot')[i].getBoundingClientRect();
+        return Math.hypot(point.x-r.x-r.width/2,point.y-r.y-r.height/2);
+      }));
+      assert.equal(drift.length,12);
+      assert.ok(Math.max(...drift)<2,'Rail and station positions diverge by '+Math.max(...drift)+'px');
+      return p;
+    }
+    const p = await game();
+    const stops = await p.evaluate(()=>window.stampJourney);
+    checkRoute(stops);
+    await p.click('#album');
+    assert.ok(await p.isDisabled('#save'));
+    await p.click('#close');
+    for (const [i,s] of stops.entries()) {
+      await atStation(p,s);
+      const meta=await p.evaluate(id=>window.railPhotos[id],s.id);
+      assert.ok(meta.title && meta.author && meta.license);
+      assert.equal(await p.locator('#credit a').first().getAttribute('href'),meta.source);
+      await p.click('#enlarge');
+      assert.equal(await p.getAttribute('.landscape img','src'),await p.getAttribute('#postcard','src'));
+      assert.ok((await p.textContent('#fullCredit')).includes(meta.title));
+      assert.equal(await p.locator('#fullCredit a').last().getAttribute('href'),meta.licenseUrl);
+      await p.keyboard.press('Escape');
+      await collect(p,s,0,i===0);
+      assert.equal(await p.textContent('#count'),`${i+1} / 12`);
+      if (!i) {
+        await p.click('details summary');
+        assert.match(await p.textContent('details p'),/2022.*服務中心/);
+        const [card] = await Promise.all([p.waitForEvent('download'),p.click('#post')]);
+        assert.equal(card.suggestedFilename(),'taiwan-rail-1000.png');
+        const data = fs.readFileSync(await card.path());
+        assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20)],[1500,1950]);
+        await p.reload();
+        assert.equal(await p.textContent('#count'),'1 / 12');
+        await p.locator('#print svg').waitFor();
+        await p.click('#next');
+      } else {
+        if (i===11) assert.match(await p.textContent('#dialogTitle'),/完成/);
+        await p.click('#continue');
+      }
+    }
+    assert.equal(await p.locator('.cell svg').count(),12);
+    const [download] = await Promise.all([p.waitForEvent('download'),p.click('#save')]);
+    const png = fs.readFileSync(await download.path());
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1500,1950]);
+
+    const m = await game('/en',true);
+    assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await m.locator('.stop').last().tap();
+    await atStation(m,stops[11],1);
+    await collect(m,stops[11],1);
+    await m.tap('#close');
+    assert.ok(await m.locator('#help').evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
+    await m.tap('#help');
+    assert.equal(await m.locator('.sources a').count(),2);
+    assert.equal(await m.locator('.sources a').last().getAttribute('href'),'https://data.gov.tw/license');
+    assert.match(await m.textContent('.sources'),/StationOfLine v3/);
+    await Promise.all([m.waitForURL('**/ja/stamps/'),m.selectOption('#language','/ja/stamps/')]);
+    await atStation(m,stops[11],2);
+    assert.equal(await m.textContent('#count'),'1 / 12');
+    await collect(m,stops[11],2);
+    assert.equal(await m.textContent('#count'),'1 / 12','Replay duplicated a stamp');
+    await m.tap('#close');
+    await m.tap('#album');
+    await m.locator('.cell').first().tap();
+    await atStation(m,stops[0],2);
+    await collect(m,stops[0],2);
+    assert.equal(await m.textContent('#count'),'2 / 12');
+    assert.deepEqual(errors,[]);
+    console.log('Taiwan rail stamp route, quizzes, album, download and mobile languages OK');
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e); process.exitCode=1;});
