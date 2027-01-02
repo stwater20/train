@@ -83,8 +83,8 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   dash.add(cab.group);
   // Dots mark the corners of a grid square without hiding the miniature scenery.
   const marks=new T.Group();
-  const grid=new T.InstancedMesh(new T.CylinderGeometry(.024,.024,.009,8),
-    new T.MeshBasicMaterial({color:0xfff7d8,transparent:true,opacity:.74}),13*(MAX_ROWS+1));
+  const grid=new T.InstancedMesh(new T.CylinderGeometry(.036,.036,.012,8),
+    new T.MeshBasicMaterial({color:0xfff7d8,transparent:true,opacity:.93}),13*(MAX_ROWS+1));
   const pins=new T.InstancedMesh(new T.RingGeometry(.073,.126,24).rotateX(-Math.PI/2),
     new T.MeshBasicMaterial({color:0xff572f}),3*COLS*MAX_ROWS);
   const highlight=new T.Mesh(new T.PlaneGeometry(.96,.96).rotateX(-Math.PI/2),

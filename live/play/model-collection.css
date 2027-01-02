@@ -181,6 +181,34 @@ dialog#modelCollection .mcGold{
   #mcTesting .mcDeck{padding-top:7px}
   #mcTesting .mcScreen{padding-inline:6%}
 }
+/* Keep the moving rollers in view while the driver turns the dial. */
+@media(orientation:landscape) and (min-width:550px) and (max-height:690px){
+  dialog#modelCollection[data-page=Testing]{
+    width:min(940px,calc(100vw - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right))));
+    --mc-pad:8px;--mc-gap:7px
+  }
+  #modelCollection #mcTesting{
+    grid-template-columns:minmax(0,1.25fr) minmax(252px,1fr);
+    grid-template-areas:"bench power" "cars power" "info use";
+    grid-template-rows:auto 46px auto;align-items:center
+  }
+  #mcTesting .mcBench{grid-area:bench;justify-self:center;max-width:100%}
+  #mcTesting .mcBench canvas{max-height:max(100px,calc(100dvh - 218px))}
+  #mcTesting #mcInspect{grid-area:cars}
+  #mcTesting #mcInfo{grid-area:info}
+  #mcTesting #mcUse{grid-area:use}
+  #mcTesting .mcController{grid-area:power}
+  #mcTesting .mcWheel{min-height:148px}
+  #mcTesting #mcDial{width:116px}
+  #mcTesting .mcSwitches button{min-height:44px}
+}
+@media(orientation:landscape) and (min-width:550px) and (max-height:355px){
+  dialog#modelCollection[data-page=Testing]{--mc-pad:5px;--mc-gap:5px}
+  #modelCollection[data-page=Testing] .mcBar{padding-block:0}
+  #mcTesting .mcScreen{padding-block:1px}
+  #mcTesting .mcController{padding:5px}
+  #mcTesting .mcDeck{padding-top:4px}
+}
 @media(prefers-reduced-motion:no-preference){
   #modelCollection #mcTray{animation:mcUnbox .34s ease-out both;transform-origin:50% 0}
   #modelCollection #mcCover canvas{animation:mcPrint .28s ease-out}
@@ -195,4 +223,30 @@ dialog#modelCollection .mcGold{
  #modelTable #modelGaragePanel .mgBody{scroll-padding:0 0 15px;padding-bottom:13px}
  #modelTable #mgOptions{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:7px}
  #modelTable #mgOptions button{flex:0 0 32%;scroll-snap-align:start}
+}
+@media(orientation:landscape) and (min-width:550px) and (max-height:515px){
+  dialog#modelCollection:not([data-page=Testing]){
+    width:min(800px,calc(100vw - max(9px,env(safe-area-inset-left)) - max(9px,env(safe-area-inset-right))));
+    --mc-pad:7px;--mc-gap:6px
+  }
+  #modelCollection :is(#mcShelf,#mcPacking){
+    grid-template-columns:minmax(0,1.08fr) minmax(240px,1fr);column-gap:13px;align-items:center
+  }
+  #modelCollection #mcShelf{grid-template-rows:auto auto auto auto}
+  #modelCollection #mcCover{grid-column:1;grid-row:1/5;max-width:min(100%,66dvh);justify-self:center}
+  #mcCover .mcPrint b{font-size:clamp(19px,3.6vw,28px)}
+  #mcCover .mcPrint small{font-size:11px}
+  #mcCover .mcBand{padding-block:5px;font-size:12px}
+  #mcShelf #mcStory{font-size:13px}
+  #mcShelf .mcBoxRow button{padding:5px 1px}
+  #mcShelf .mcLine strong,#mcShelf #mcStored{font-size:13px}
+  #modelCollection #mcTray{grid-column:1;grid-row:1/6;gap:3px}
+  #modelCollection #mcPacking .mcRow button{font-size:14px;padding-inline:3px}
+  #modelCollection #mcPacking strong{font-size:14px}
+}
+@media(orientation:landscape) and (min-width:550px) and (max-height:355px){
+  #modelCollection[data-page=Packing] .mcBar{padding-block:0}
+  #modelCollection[data-page=Packing]{--mc-pad:5px}
+  #modelCollection #mcTray{padding:3px;gap:2px}
+  #mcPacking .mcFoam button{min-height:44px;padding-block:0}
 }

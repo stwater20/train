@@ -157,3 +157,8 @@ dialog#modelExpo .mxGold{
   #modelExpo .mxBottom button{font-size:14px;padding:0 3px}
   #modelExpo .mxLinks svg{display:none}
 }
+@media(orientation:landscape) and (max-height:440px){
+  #modelExpo .mxScroll #mxPrint{grid-template-columns:1fr 1fr;align-items:center}
+  #modelExpo #mxImage{grid-row:1/3;max-height:51dvh}
+  #modelExpo #mxPrint .mxActions{flex-direction:column}
+}

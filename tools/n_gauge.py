@@ -1,13 +1,14 @@
 """Localized opening and instructions for the N gauge model railway."""
 from html import escape
 from pathlib import Path
+from urllib.parse import urljoin
 
 from i18n import LANG, NATIVE, REV, alternatives, compact, local, write
 from metro import brand
 
 PATH = '/n-gauge/'
 ART = '/og/n-gauge.jpg'
-VERSION = '2027010406'
+VERSION = '2027010407'
 NAMES = {'zh': 'N 規鐵道', 'en': 'N Gauge Railway', 'ja': 'Nゲージ鉄道'}
 COPY = {
     'zh': {
@@ -15,7 +16,7 @@ COPY = {
         'alt': '紅白色的 N 規模型列車駛過溪上的紅色鋼橋',
         'description': '在手機或電腦上玩 N 規鐵道模型。和朋友一起鋪軌、布置風景，從車庫放上自己的列車，切到駕駛室看風景。也能用 9 mm 軌距的精密工作台設計環線、試車。',
         'intro': '和朋友一起鋪軌，開自己的列車。',
-        'buttons': ('回首頁', '開啟聲音', '關閉聲音', '重播', '開始遊戲', '精密鋪軌', '玩法介紹', '切換語言'),
+        'buttons': ('回首頁', '開啟聲音', '關閉聲音', '重播', '開始遊戲', '精密鋪軌', '選擇玩法', '切換語言'),
         'guide': '開出你的第一班車',
         'lead': '第一次玩，先在現有的軌道上跑一圈，再決定下一站要蓋在哪裡。',
         'steps': [
@@ -38,7 +39,7 @@ COPY = {
         'alt': 'A red and white N gauge train crosses a red truss bridge over a stream.',
         'description': 'Build an N gauge layout with friends, add scenery and drive from the cab on a phone or computer. Plan a 9 mm track circuit and test it on the precision workbench.',
         'intro': 'Lay track with friends and drive your own train.',
-        'buttons': ('Home', 'Sound on', 'Sound off', 'Replay', 'Play', 'Precision track', 'How to play', 'Language'),
+        'buttons': ('Home', 'Sound on', 'Sound off', 'Replay', 'Play', 'Precision track', 'Choose a mode', 'Language'),
         'guide': 'Drive your first train',
         'lead': 'Try a lap on the existing track. The controls are in Traditional Chinese. Look for these labels as you play.',
         'steps': [
@@ -61,7 +62,7 @@ COPY = {
         'alt': '小川に架かる赤いトラス橋を渡る、赤と白のNゲージ車両',
         'description': 'スマホやパソコンで遊べるNゲージの鉄道模型。友達と線路を敷いて街を作り、自分の列車の運転台から景色を楽しめます。軌間9 mmの作業台では、ミリ単位でレイアウトを設計して試運転もできます。',
         'intro': '友達と線路をつないで、自分の列車を走らせよう。',
-        'buttons': ('ホームへ', '音を出す', '消音', 'もう一度見る', 'ゲーム開始', '精密な線路設計', '遊び方', '言語を切り替える'),
+        'buttons': ('ホームへ', '音を出す', '消音', 'もう一度見る', 'ゲーム開始', '精密な線路設計', '遊び方を選ぶ', '言語を切り替える'),
         'guide': '最初の列車を走らせよう',
         'lead': 'まずは今ある線路を一周してみましょう。操作画面は中国語（繁体字）です。ボタンに表示される名前を順に紹介します。',
         'steps': [
@@ -90,7 +91,9 @@ def schema(lang, url, image):
         {'@type': 'VideoGame', '@id': url + '#game', 'name': NAMES[lang], 'url': url,
          'description': text['description'], 'image': image, 'inLanguage': 'zh-Hant',
          'genre': 'Simulation', 'gamePlatform': 'Web browser', 'isAccessibleForFree': True,
-         'playMode': ['SinglePlayer', 'MultiPlayer']},
+         'playMode': ['https://schema.org/SinglePlayer', 'https://schema.org/MultiPlayer'],
+         'screenshot': [urljoin(url, '/art/n-gauge/' + key + '.jpg')
+                        for key in ('cab', 'collection', 'precision', 'yard', 'dcc', 'expo')]},
         {'@type': 'FAQPage', '@id': url + '#faq', 'inLanguage': LANG[lang],
          'mainEntity': [{'@type': 'Question', 'name': question,
                          'acceptedAnswer': {'@type': 'Answer', 'text': answer}}
@@ -128,6 +131,28 @@ def generate(root, site):
             'en':('Model railway exhibition', 'Visit three working layouts, ride in the cab or take a souvenir postcard. You can exhibit your own layout from the table menu.', 'Visit exhibition'),
             'ja':('鉄道模型展', '朝霧の橋から灯りの街へ。運転台で景色を楽しんだり、絵はがきを撮ったりできます。自分の作品も模型卓のメニューから出展できます。', '模型展を見る')
         }[lang]
+        cab, boxes, dcc = {
+            'zh': [
+                ('從駕駛室出發', '坐上公開桌的列車，看鋼橋和月台從窗邊掠過。有朋友在開車時，你可以同乘，或從車庫放上自己的車。', '進入駕駛室'),
+                ('開箱與試車', '選一盒喜歡的列車，把車頭和車廂逐節放上試車台。轉動直流電源旋鈕，試試起步、煞車和換向。', '打開收藏車盒'),
+                ('同一條線，兩班列車', '用 DCC 數位控制分別操作兩列車的速度、燈光和鳴笛。設定停站時間，觀察列車如何在八個閉塞區間輪流通行。', '開啟 DCC 控制室')],
+            'en': [
+                ('Ride up front', 'Watch bridges and platforms pass from a cab on the public table. Ride along with another driver or add your own train from the garage.', 'Enter the cab'),
+                ('Unbox a train', 'Set the cars on the test track one by one. Use the DC power pack to get rolling, brake and change direction.', 'Open a train set'),
+                ('Two trains on one line', 'Set speeds, lights and horns separately with Digital Command Control. Choose a station dwell time and watch two trains share eight blocks.', 'Try DCC control')],
+            'ja': [
+                ('運転台からの眺め', '公開テーブルの列車に乗って、鉄橋やホームを車窓から眺めましょう。誰かが運転中なら、そのまま同乗するか、車庫から自分の列車を出せます。', '運転台に乗る'),
+                ('車両セットを開封', 'お気に入りの車両を一両ずつ試運転台に並べます。直流パワーパックのつまみを回して、発車やブレーキ、方向転換を試しましょう。', '車両セットを開く'),
+                ('一本の線路に二つの列車', 'DCC で速度やライト、警笛を別々に操作。停車時間を決めて、二つの列車が八つの閉そく区間を走る様子を眺められます。', 'DCC で運転する')]
+        }[lang]
+        modes = [('cab', cab), ('collection', boxes), ('precision', (*text['precision'], precision)),
+                 ('yard', (yard_title, yard_copy, yard_button)), ('dcc', dcc),
+                 ('expo', (expo_name, expo_info, expo_entry))]
+        cards = ''.join(
+            f'<a class="ngMode" data-ng="{key}" href="#{key}">'
+            f'<img src="/art/n-gauge/{key}.jpg" width="720" height="360" loading="lazy" decoding="async" alt="">'
+            f'<h3>{escape(label)}</h3><p>{escape(info)}</p><span>{escape(action)}</span></a>'
+            for key, (label, info, action) in modes)
         html = f'''<!doctype html>
 <html lang="{code}">
 <head>
@@ -149,7 +174,7 @@ def generate(root, site):
 <meta name="twitter:image" content="{image}">
 <meta name="twitter:image:alt" content="{text['alt']}">
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="/live/play/model-expo.css?v=2027010406">
+<link rel="stylesheet" href="/live/play/model-expo.css?v=2027010407">
 <link rel="stylesheet" href="/css/n-gauge.css?v={VERSION}">
 <script type="application/ld+json">{schema(lang, url, image)}</script>
 <script type="importmap">{{"imports":{{"three":"/live/play/vendor/three-0.160.0.module.min.js"}}}}</script>
@@ -178,11 +203,10 @@ def generate(root, site):
     <a class="ngMore" href="#guide">{guide}<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 6 6 6-6"/></svg></a>
   </div>
   <article id="guide">
+    <h2>{guide}</h2>
+    <div class="ngModes">{cards}</div>
     <header><h2>{text['guide']}</h2><p>{text['lead']}</p></header>
     <ol class="ngSteps">{steps}</ol>
-    <section class="ngPrecision"><h2>{text['precision'][0]}</h2><p>{text['precision'][1]}</p><button data-ng="precision">{precision}</button></section>
-    <section class="ngPrecision ngYard"><h2>{yard_title}</h2><p>{yard_copy}</p><button data-ng="yard">{yard_button}</button></section>
-    <section class="ngPrecision ngExpo"><h2>{expo_name}</h2><p>{expo_info}</p><button data-ng="expo">{expo_entry}</button></section>
     <section class="ngFAQ" id="faq"><h2>{text['faq']}</h2>{answers}</section>
     <div class="ngActions"><button data-ng="model">{play}</button></div>
   </article>

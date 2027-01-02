@@ -24,7 +24,7 @@ const wrangler = installed || globSync('*/node_modules/.bin/wrangler', {cwd: cac
 const scratch = mkdtempSync(join(tmpdir(), 'rail-play-'));
 process.on('exit', () => rmSync(scratch, {recursive: true, force: true}));
 const assets = join(scratch, 'public');
-for (const file of ['live/play','art/lobby/n-gauge.jpg','n-gauge','en/n-gauge','ja/n-gauge','css/n-gauge.css','js/n-gauge.mjs','js/locale.js',
+for (const file of ['live/play','art/lobby/n-gauge.jpg','art/n-gauge','n-gauge','en/n-gauge','ja/n-gauge','css/n-gauge.css','js/n-gauge.mjs','js/locale.js',
   ...(existsSync(join(root,'og/n-gauge.jpg'))?['og/n-gauge.jpg']:[]),'live/net.json', 'live/relief.webp', 'icons', 'art/hualien', 'js/standard-coach.js',
   ...(existsSync(join(root,'js/thsr-drinks.js'))?['js/thsr-drinks.js']:[]),
   'art/hualien.webp', 'art/thsr.webp', 'art/tamsui.webp']) {

@@ -63,7 +63,7 @@ async function play(replay=false){
   const id=++film;
   try{
     const [{createModelView},{createLayout,editLayout,advanceLayout}]=await Promise.all([
-      import('/live/play/model-view.mjs?v=2027010403'),import('/live/play/layout.mjs?v=2027010402')
+      import('/live/play/model-view.mjs?v=2027010407'),import('/live/play/layout.mjs?v=2027010404')
     ]);
     if(id!==film||game)return;
     const canvas=$('ngFilm');
@@ -87,7 +87,7 @@ reduced.addEventListener('change',()=>{if(reduced.matches)stop();else play();});
 function enter(hash,activity='',push=false){
   if(game)return;
   stop();audio(false);
-  if(push)history.pushState({table:true},'',hash);
+  if(push)history.pushState({table:true},'',activity?'#'+activity:hash);
   game=document.createElement('iframe');
   game.id='ngGame';game.title=document.querySelector('h1').textContent;
   game.allow='fullscreen; clipboard-write; web-share';
@@ -110,7 +110,7 @@ async function visit(code){
   const id=film;
   try{
     if(!expo){
-      const {createExpo}=await import('/live/play/model-expo.mjs?v=2027010406');
+      const {createExpo}=await import('/live/play/model-expo.mjs?v=2027010407');
       if(id!==film||!visiting)return;
       const host=document.createElement('div');
       document.body.append(host);
@@ -134,7 +134,7 @@ function route(){
   }
   if(visiting){visiting=false;expo?.close();if(!game)play();}
   if(/^#model(?:-room=[a-f0-9]{32}|=N[1-4][\w-]{1,1500})?$/.test(h))enter(h);
-  else if(h==='#precision'||h==='#yard')enter('#model',h.slice(1));
+  else if(/^#(cab|precision|yard|collection|dcc)$/.test(h))enter('#model',h.slice(1));
   else exit();
 }
 window.addEventListener('message',e=>{
@@ -151,7 +151,9 @@ window.addEventListener('pageshow',e=>{if(e.persisted){if(!game&&!view)play();sy
 window.addEventListener('popstate',route);
 window.addEventListener('hashchange',route);
 for(const b of document.querySelectorAll('[data-ng]')){
-  b.onclick=()=>{
+  b.onclick=e=>{
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();
     if(b.dataset.ng==='expo'){history.pushState(null,'','#expo');visit();}
     else enter('#model',b.dataset.ng==='model'?'':b.dataset.ng,true);
   };

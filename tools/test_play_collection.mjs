@@ -114,6 +114,15 @@ if(process.env.COLLECTION_UI){
       await tap('#mcSave');
       await tap('#mcTest');
       await check('drive');
+      if(width===390){
+        for(const [w,h] of [[568,320],[667,375],[844,390]]){
+          await page.setViewportSize({width:w,height:h});
+          await check('landscape'+w+'-');
+          const car=await page.locator('.mcBench').boundingBox();
+          const dial=await page.locator('#mcDial').boundingBox();
+          assert.ok(car.x+car.width<=dial.x&&car.y+car.height>dial.y);
+        }
+      }
       await tap('#mcLamp');
       await tap('#mcHorn');
       await tap('#mcDial');
@@ -126,6 +135,7 @@ if(process.env.COLLECTION_UI){
       await tap('#mcReverse');
       assert.match(await page.textContent('#mcReverse'),/倒車/);
       await tap('#mcUse');
+      if(width===390)await page.setViewportSize({width,height});
       const a=await page.evaluate(()=>actions);
       assert.ok(a.includes('horn'));
       assert.equal(a.at(-2),'back');

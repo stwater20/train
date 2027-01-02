@@ -1,8 +1,8 @@
 import {collectionBoxes} from './model-boxes.mjs?v=2027010404';
 import {createModelRooms} from './model-rooms.mjs?v=2027010403';
 import {smartTrack,findParking} from './model-assist.mjs?v=2027010402';
-import {createModelView,openEnds} from './model-view.mjs?v=2027010404';
-import {createModelSave} from './model-save.mjs?v=2027010402';
+import {createModelView,openEnds} from './model-view.mjs?v=2027010407';
+import {createModelSave} from './model-save.mjs?v=2027010407';
 import {createGarage} from './model-garage.mjs?v=2027010404';
 import {TILES,MAX_ROWS,focusLayout,trainForDriver,manualTrains,occupied} from './layout.mjs?v=2027010404';
 import {tabs,accessories,createBench} from './model-controller.mjs?v=2027010402';
@@ -16,7 +16,7 @@ const icons={
   sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
   leave:'M10 3H4v18h6M8 12h13m-5-5 5 5-5 5',
   exit:'M20 12H4m7-7-7 7 7 7',
-  menu:'M3 6h18M3 12h18M3 18h18',
+  menu:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   share:'M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3',
   cab:'M3 20V6q0-3 9-3t9 3v14H3Zm1-13h16M4 15h16m-8 0V7M7 18h1m8 0h1',
   track:'M9 3 5 21m10-18 4 18M6 6h12M5 10h14M4 15h16M2 20h20',
@@ -44,11 +44,14 @@ function caption(id,value){
   if($(id).textContent!==String(value))$(id).textContent=value;
 }
 
-export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailable=false,getRoom=()=>'',changeRoom}){
+export function modelTable({sound,openAudio,asset,send,redraw,park,reconnect,roomsAvailable=false,getRoom=()=>'',changeRoom}){
   const d=document.createElement('dialog');
   d.id='modelTable';
   d.setAttribute('aria-label','N 規鐵道');
   const tools=[...TILES,'erase','place'];
+  const card=(id,key,title,sub)=>'<button id="model'+id+'">'+
+    (roomsAvailable?'<img loading="lazy" alt="" src="/art/n-gauge/'+key+'.jpg">':'')+
+    '<b>'+title+'</b><small>'+sub+'</small></button>';
   d.innerHTML=`
     <div class="mtHead">
       ${button('exit','Leave','返回鐵道漫遊')}
@@ -57,7 +60,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
       <button id="modelView" title="切換微縮視角">${icon('camera')}跟拍</button>
       <button id="modelLight" title="切換光影">${icon('sun')}<span>夕照</span></button>
       <button id="modelGarage" aria-label="開啟列車庫" aria-haspopup="dialog">${icon('garage')}車庫</button>
-      ${button('share','Share','複製同桌連結')}${button('menu','Menu','N 規鐵道選單')}
+      ${button('share','Share','複製同桌連結')}<button id="modelMenu" aria-label="玩法與設定" aria-expanded="false">${icon('menu')}玩法</button>
     </div>
     <div class="mtStage"><canvas id="modelCanvas" aria-label="模型桌，選零件再點格子鋪軌，雙指縮放"></canvas>
       <div class="mtToast" role="status" hidden id="modelToast"></div>
@@ -94,19 +97,25 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     </div>
     <div id="modelPanel" hidden>
       <div class="mtPaper">
-        <div class="mtTitle">N 規鐵道選單${button('close','Close','關閉選單')}</div>
+        <div class="mtTitle">玩法與設定${button('close','Close','關閉選單')}</div>
         <p id="modelCrew"></p>
-        <button id="modelOpenRooms" hidden>模型室 · 擴建、分區與邀請</button>
-        <button id="modelPrecisionEntry">精密鋪軌 · 毫米制工作台</button>
-        <button id="modelYardEntry">禾風調車場 · 連掛與解聯</button>
-        <button id="modelCollectionEntry">收藏車盒 · 開盒與試車</button>
-        <button id="modelDCCEntry">DCC 控制室 · 雙車自動運轉</button>
-        <button id="modelExpoEntry">鐵道模型展 · 展出與參觀</button>
-        <button id="modelOpenGarage">列車庫 · 放車和換車</button>
-        <button id="modelMyWorks">我的作品 · 存檔與分享</button>
-        <button id="modelExample">示範作品 · 花谷夜行</button>
-        <button id="modelInvite">複製同桌連結</button>
-        <button id="modelTime">切換光影 · 夕照</button>
+        <button id="modelOpenRooms" hidden>我的模型室 · 擴建、分區與邀請</button>
+        <div class="mtShowcase">
+          ${card('OpenGarage','cab','列車庫','放車或換車')}
+          ${card('CollectionEntry','collection','收藏車盒','開箱與試車')}
+          ${card('PrecisionEntry','precision','精密鋪軌','拼裝 9 mm 環線')}
+          ${card('YardEntry','yard','禾風調車場','連掛與解聯')}
+          ${card('DCCEntry','dcc','DCC 控制室','雙車自動運轉')}
+          ${card('ExpoEntry','expo','鐵道模型展','展出與參觀')}
+        </div>
+        <div class="mtTools">
+          <button id="modelMyWorks">我的作品</button>
+          <button id="modelAudio">${icon('horn')}音量設定</button>
+          <button id="modelInvite">複製同桌連結</button>
+          <button id="modelTime">切換光影 · 夕照</button>
+          <button id="modelExample">示範 · 花谷夜行</button>
+          <button id="modelRelease">停車並交棒</button>
+        </div>
         <details><summary>操作說明</summary>
         <p><b>開車</b>　按發車，或到車庫選自己的車。車頭金色號碼是你在開的車。按駕駛室看前方，滑動畫面環顧。</p>
         <p><b>鋪軌</b>　點軌道末端的下一格，自動接軌。想轉彎就用「選軌型」。橙色圓圈是未接通的軌端。雙指縮放後，用一指移動桌面。</p>
@@ -114,7 +123,6 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
         <p><b>工坊</b>　編組可混搭一輛車頭和最多四節車廂。造景可佈置空地，工程可在直軌加蓋橋樑、隧道或轉車台。</p>
         <p><b>調度</b>　在工坊選「工程 → 複線」後自動發車，也可讓自動貨車與大家共用路線。點直軌裝號誌，再點亮紅燈，第三次移除。感應器可自動停站 4 秒。</p>
         <p><b>控制</b>　時速表可叫出旋鈕，也能操作道岔。進車內再點控制桿開車，拖曳看窗外，輕點前窗回正。</p></details>
-        <button id="modelRelease">停車並交棒</button>
         <button id="modelReset">恢復示範環線</button>
         <button id="confirmReset" hidden>確定清除目前軌道並恢復環線</button>
         <button id="modelExitRoom">離開模型桌 · 返回鐵道漫遊</button>
@@ -122,6 +130,14 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
       </div>
     </div>`;
   document.body.append(d);
+  // Put instructions between the zoom and view controls when the device is
+  // sideways. Keeping a single live label also handles rotation mid-build.
+  const shortScreen=matchMedia('(orientation:landscape) and (max-height:490px)');
+  function placeTip(){
+    if(shortScreen.matches)$('modelView').before($('modelTip'));
+    else d.querySelector('.mtStatus').append($('modelTip'));
+  }
+  shortScreen.addEventListener('change',placeTip);placeTip();
   let view,layout,me,selected='smart',cab=false,timer,lost=false,returnView='orbit',retryTimer;
   let light=1,second=false,incoming,restoreRevision=null,board,watch=0,placing;
   const owner=()=>!!me&&me===layout?.driver;
@@ -137,7 +153,8 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
   }
   const embedded=window.parent!==window&&new URLSearchParams(location.search).has('n-gauge');
   let launch=embedded?new URLSearchParams(location.search).get('activity'):'';
-  let seed,expanding,copying=false;
+  const localEntry={precision:'Precision',yard:'Yard',collection:'Collection',dcc:'DCC'};
+  let solo=Object.hasOwn(localEntry,launch),pendingBox,seed,expanding,copying=false;
   const rooms=roomsAvailable?createModelRooms({parent:d,getRoom,getState:()=>board,online:()=>!!(me&&board&&!lost),notify,
     jump(start){camera('table');view?.focusBlock(start);},
     enter(key,code){
@@ -180,12 +197,12 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     update();
     view?.update(layout);
     if(library.active)library.sync();
-    if(!d.dataset.activity)sound.scene('train',layout.speed*40);
+    if(!d.dataset.activity)sound.scene('train',Math.max(layout.speed,layout.auto?.speed||0)*40);
   }
   function panel(open){
     $('modelPanel').hidden=!open;
     for(const el of d.querySelectorAll('.mtHead,.mtFoot,.mtStage'))el.inert=open;
-    if(open)$('modelClose').focus();
+    if(open){d.querySelector('.mtPaper').scrollTop=0;$('modelClose').focus({preventScroll:true});}
     $('confirmReset').hidden=true;
     $('modelLink').hidden=true;
     $('modelReset').hidden=!owner()||layout.people.length>1;
@@ -215,9 +232,9 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     const manual=TILES.includes(key);
     $('modelTrackRack').classList.toggle('mtManual',manual);
     $('modelManual').querySelector('small').textContent=manual?'返回':'選軌型';
-    if(key==='smart')caption('modelTip','點空地鋪軌，點缺口接通');
+    if(key==='smart')caption('modelTip','自動接軌 · 點軌端旁的空格');
     if(key==='spawn')caption('modelTip',placing?.private?'點空軌放私人車':'點空軌放共用車');
-    if(tools.includes(key))caption('modelTip',key==='erase'?'點軌道拆除':key==='place'?'點軌道放車':'點格子鋪軌・雙指縮放');
+    if(tools.includes(key))caption('modelTip',key==='erase'?'點軌道拆除':key==='place'?'點軌道放車':d.querySelector('[data-tool="'+key+'"]').title+' · 點格子鋪軌');
   }
   let lastDriveState=-1;
   function drivingState(L){
@@ -231,7 +248,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
   }
   function update(){
     const L=layout,drive=owner();
-    caption('modelPeople',me&&L?(rooms?(getRoom()?'私人':'公開')+' · ':drive?'駕駛 ':L.driver?'同乘 ':'')+(watch+1)+' 號 · '+L.people.length+' 人':'連線中');
+    caption('modelPeople',me&&L?(rooms?(getRoom()?'私人 ':'公開 '):'')+(drive?'駕駛':L.driver?'同乘':'空車')+(watch+1)+' · '+L.people.length+'人':'連線中');
     $('modelPower').hidden=$('modelBrake').hidden=$('modelReverse').hidden=!drive;
     drivingState(L);
     $('modelRelease').hidden=!drive||L?.private;
@@ -243,7 +260,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     $('modelRiding').hidden=drive||!L?.driver;
     const driver=L?.people.find(p=>p.id===L.driver)?.name;
     $('modelRiding').title='你正在同乘 '+(watch+1)+' 號車，點此選車駕駛';
-    caption('modelCrew',drive?'你在開 '+(watch+1)+' 號'+(L.private?'私人車，停穩後到車庫收車':'共用車，停妥後可以交棒'):driver?driver+' 正在駕駛，你可以選車、鋪軌或同乘':'這列車空著，按「接手駕駛」就能開車');
+    caption('modelCrew',drive?'你在開 '+(watch+1)+' 號'+(L.private?'私人車，停穩後到車庫收車':'共用車，停妥後可以交棒'):driver?driver+' 正在駕駛，從車庫放車就能自己開':'這列車空著，按「接手駕駛」就能開車');
     d.querySelector('[data-tool="place"]').disabled=!drive;
     if(!drive&&selected==='place')select('smart');
     if(!L)return;
@@ -282,6 +299,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     }
     sound('click');
   }
+  const backToTrain=()=>embedded||!!getRoom();
   function camera(mode){
     const value=mode==='cab';
     if(!view)return;
@@ -289,7 +307,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     if(value&&!cab)returnView=d.dataset.camera;
     cab=value;
     d.dataset.camera=mode;
-    const back=mode==='table'&&getRoom();
+    const back=mode==='table'&&backToTrain();
     $('modelLeave').innerHTML=icon(back?'exit':'leave');
     $('modelLeave').title=back?'返回跟拍':embedded?'返回 N 規鐵道':'離開模型桌，返回鐵道漫遊';
     $('modelLeave').setAttribute('aria-label',$('modelLeave').title);
@@ -362,7 +380,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     action('join',{v:4,maxRows:MAX_ROWS});
   }
   function disconnect(taken=false){
-    if(!d.open)return;
+    if(!d.open||solo)return;
     if(taken)clearWait();else waiting();
     lost=true;me=null;rooms?.refresh();garage.sync(null,null);select('smart');
     if(layout){
@@ -388,11 +406,15 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
       notify('朋友已加裝新桌板 · 選單可跳到新區');
     if(!previous){
       rooms?.arrived();
+      if(!mine&&next.driver&&incoming===undefined)notify('同乘中 · 到車庫放車就能自己開');
       if(embedded){
         window.parent.postMessage({type:'rail-model-open',hash:location.hash},location.origin);
-        const entry={precision:'Precision',yard:'Yard'}[launch];
+        if(launch==='cab')camera('cab');
         launch='';
-        if(entry)requestAnimationFrame(()=>$('model'+entry+'Entry')?.click());
+        if(pendingBox){
+          const box=pendingBox;pendingBox=null;
+          deployBox(...box);
+        }
       }
       if(seed){
         if(next.revision===0&&next.people.length===1&&owner()){
@@ -455,16 +477,23 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     }catch(error){
       close(!!getRoom());throw error;
     }
-    setLight(light);camera(incoming===undefined?'orbit':'table');update();connect(id);
+    setLight(light);camera(incoming===undefined?'orbit':'table');update();
+    // Opening a workbench directly should never occupy a multiplayer seat.
+    if(solo)$('model'+localEntry[launch]+'Entry').click();
+    else connect(id);
     if(!window.railPreview&&!getRoom()&&location.hash!=='#model'&&location.hash!=='#diorama')history.replaceState(history.state,'','#model');
   }
-  $('modelLeave').onclick=()=>d.dataset.camera==='table'&&getRoom()?camera('orbit'):close();
+  $('modelLeave').onclick=()=>d.dataset.camera==='table'&&backToTrain()?camera('orbit'):close();
   $('modelExitRoom').onclick=()=>{panel(false);close();};
   const activities=new Map();
   d.addEventListener('modelreturn',()=>{
     d.removeAttribute('data-activity');
+    if(solo){
+      solo=false;launch='';
+      connect(null);reconnect();
+    }
     view?.suspend(false);
-    if(layout)sound.scene('train',layout.speed*40);
+    if(layout)sound.scene('train',Math.max(layout.speed,layout.auto?.speed||0)*40);
   });
   async function activity(id,load){
     if(d.dataset.activity)return;
@@ -484,6 +513,9 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
   $('modelYardEntry').onclick=()=>activity('yard',async()=>
     (await import('./model-yard.mjs?v=2027010403')).createYard(d));
   function deployBox({name,consist},paint){
+    if(!board&&!me&&!lost){
+      pendingBox=[{name,consist},paint];notify('正帶列車前往模型桌…',true);return;
+    }
     if(lost||!board||!me)return notify('請等模型桌連線完成，再從收藏車盒放車。');
     const mine=trainForDriver(board,me);
     if(mine?.speed||mine?.level||mine?.private){
@@ -500,10 +532,11 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     return createCollection(d,{sound,use:train=>deployBox(train,1+collectionBoxes.findIndex(box=>box.name===train.name))});
   });
   $('modelDCCEntry').onclick=()=>activity('dcc',async()=>
-    (await import('./model-dcc.mjs?v=2027010405')).createDCC(d,{asset,sound,notify}));
+    (await import('./model-dcc.mjs?v=2027010407')).createDCC(d,{asset,sound,notify}));
   $('modelExpoEntry').onclick=()=>activity('expo',async()=>
-    (await import('./model-expo.mjs?v=2027010406')).createExpo(d,{asset,sound,notify,getState:()=>board,copy:code=>library.open(code)}));
+    (await import('./model-expo.mjs?v=2027010407')).createExpo(d,{asset,sound,notify,getState:()=>board,copy:code=>library.open(code)}));
   $('modelMenu').onclick=()=>panel(true);
+  $('modelAudio').onclick=openAudio;
   $('modelClose').onclick=()=>panel(false);
   $('modelPanel').onclick=e=>{if(e.target===$('modelPanel'))panel(false);};
   $('modelShare').onclick=async()=>{
@@ -547,5 +580,5 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     const key={ArrowUp:'power',ArrowDown:'brake',h:'horn',r:'reverse'}[e.key];
     if(typeof key==='string'){e.preventDefault();control(key);}
   };
-  return {open,connect,receive,disconnect,notify,error(message){copying=false;expanding=restoreRevision=null;notify(message);},get active(){return d.open;}};
+  return {open,connect,receive,disconnect,notify,error(message){copying=false;expanding=restoreRevision=null;notify(message);},get solo(){return solo;},get active(){return d.open;}};
 }

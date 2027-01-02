@@ -1,4 +1,4 @@
-import { preferences } from './preferences.mjs?v=2027010112';
+import { preferences } from './preferences.mjs?v=2027010407';
 import { createTour } from './tour.mjs?v=2027010303';
 import { mission } from './mission.mjs?v=2027010105';
 import { boarding,gameName } from './lobby.mjs?v=2027010112';
@@ -219,8 +219,8 @@ async function start(net){
     controls.stop();
     try{
       if(!table){
-        const {modelTable}=await import('./model-table.mjs?v=2027010406');
-        table=modelTable({sound,asset,send:act,roomsAvailable,getRoom:()=>room,
+        const {modelTable}=await import('./model-table.mjs?v=2027010407');
+        table=modelTable({sound,openAudio:prefs.openAudio,asset,send:act,roomsAvailable,getRoom:()=>room,
           changeRoom:key=>switchWorld(key,true),reconnect(){
           if(socket)lost(socket);
           connect();
@@ -951,7 +951,7 @@ async function start(net){
   }
   function connect(){
     clearTimeout(retry);
-    if(paused||socket)return;
+    if(paused||socket||table?.solo)return;
     text('online','連線中');$('connection').disabled=true;
     const query=new URLSearchParams();
     if(room)query.set('room',room);

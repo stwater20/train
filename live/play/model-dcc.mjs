@@ -395,7 +395,7 @@ export function createDCC(parent,{sound=()=>{},asset,notify=()=>{}}={}){
     panel(dccOccupancy(state));
     document.addEventListener('visibilitychange',visible);
     try{
-      const {createDCCView}=await import('./model-dcc-view.mjs?v=2027010405');
+      const {createDCCView}=await import('./model-dcc-view.mjs?v=2027010407');
       if(!d.open||!canvas.isConnected)return;
       view=createDCCView(canvas,{asset,sound,markers,wake,failed(lost){
         failed=lost;last=0;message(lost?'畫面中斷，正在恢復…':'',0);

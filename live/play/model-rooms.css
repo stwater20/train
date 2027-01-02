@@ -65,3 +65,8 @@
 #modelRoomPanel #mrBuild.mrThird{grid-template-columns:repeat(3,1fr)}
 #modelRoomPanel #mrBuild:has(#mrRename[hidden]):has(#mrJump[hidden]){grid-template-columns:1fr}
 #modelTable #mrBuild.mrThird button{font-size:14px;padding-inline:3px}
+#modelTable .mtHead button.mtLogo{max-width:215px}
+@media(max-width:360px){
+ #modelTable.mtCinemaOn .mtHead button.mtLogo{padding-inline:5px}
+ #modelTable.mtCinemaOn .mtHead #modelPeople{font-size:10px}
+}

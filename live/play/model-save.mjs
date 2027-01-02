@@ -35,7 +35,7 @@ const draw=(layout)=>{
     g.fillRect(x-.06,y-.06,.12,.12);
     if(!tile)return;
     const [a,b]=[...activeRail(tile)].map(k=>edges[k]);
-    g.lineWidth=.16;g.strokeStyle=tile.length===4?'#ffaf55':'#f1e5c3';
+    g.lineWidth=Math.max(.18,rows/76);g.strokeStyle=tile.length===4?'#ffaf55':'#f1e5c3';
     g.beginPath();g.moveTo(x+a[0],y+a[1]);
     g.quadraticCurveTo(x,y,x+b[0],y+b[1]);g.stroke();
     if(i===layout.sensor){
@@ -68,12 +68,15 @@ export function createModelSave({parent,send,notice,getState,isDriver,getRoom=()
       <input id="modelSaveLink" hidden readonly aria-label="作品連結">
       <div id="modelSaveMain">
         <div id="modelIncoming"></div>
-        <form id="modelSaveForm">
-          <input id="modelSaveName" maxlength="24" placeholder="為這座模型取名" aria-label="作品名稱">
-          <button class="msPrimary" id="modelSaveNow">存成新作</button>
-        </form>
-        <button id="modelShareNow">分享目前桌面</button>
-        <div id="modelPrivateNotice" role="status" hidden>存檔和分享只收錄桌面與共用列車。私人列車留在各自的車庫。</div>
+        <details id="modelDeskActions" open>
+          <summary id="modelDeskSummary">另存或分享目前桌面</summary>
+          <form id="modelSaveForm">
+            <input id="modelSaveName" maxlength="24" placeholder="為目前桌面取名" aria-label="作品名稱">
+            <button class="msPrimary" id="modelSaveNow">存成新作</button>
+          </form>
+          <button id="modelShareNow">分享目前桌面</button>
+          <div id="modelPrivateNotice" role="status" hidden>存檔和分享只收錄桌面與共用列車。私人列車留在各自的車庫。</div>
+        </details>
         <div class="msLabel">這台裝置的作品 <span id="modelSaveCount"></span></div>
         <div id="modelSaveList"></div>
       </div>
@@ -108,15 +111,18 @@ export function createModelSave({parent,send,notice,getState,isDriver,getRoom=()
     }catch{status('瀏覽器未開放本機儲存，仍可複製連結。');}
     return found.sort((a,b)=>b.time-a.time);
   }
-  function save(code,name){
+  function save(code,name,copy=false){
     if(!code)return status('請等模型桌連線完成再儲存。');
     const time=Date.now();
     const key=prefix+time+'-'+Math.random().toString(36).slice(2);
     try{localStorage.setItem(key,JSON.stringify({name,time,code}));}
     catch{return status('儲存失敗，請檢查瀏覽器空間，或改用分享連結。');}
-    el('SaveName').value='';
+    if(copy){
+      shared=null;
+      el('SaveTitle').textContent='我的作品';
+    }else el('SaveName').value='';
     list();
-    status('已儲存「'+name+'」');
+    status('已儲存「'+name+'」'+(copy?'到這台裝置。目前桌面保持原樣。':''));
   }
   async function share(code){
     if(!code)return status('尚未收到桌面資料。');
@@ -157,19 +163,38 @@ export function createModelSave({parent,send,notice,getState,isDriver,getRoom=()
     const copy=document.createElement('div');
     copy.append(title,meta);box.append(draw(layout),copy);
     if(buttons){
+      const actions=document.createElement(work.key?'div':'form');
+      actions.className='msActions';
       const row=document.createElement('div');row.className='msRow';
       function button(action,label,click){
         const b=document.createElement('button');
+        b.type=action==='import'?'submit':'button';
         b.dataset.op=action;b.textContent=label;b.onclick=click;row.append(b);
       }
+      if(!work.key){
+        // The copy belongs to the incoming blueprint, even if another player
+        // changes the live board while this sheet is open.
+        const label=document.createElement('label'),input=document.createElement('input');
+        label.textContent='副本名稱 · 只存在這台裝置';
+        input.id='modelImportName';input.maxLength=24;input.autocomplete='off';
+        input.placeholder=work.example?name:'朋友的作品 '+(items.length+1);
+        input.value=work.draft||'';
+        input.oninput=()=>work.draft=input.value;
+        label.append(input);actions.append(label);
+        actions.onsubmit=e=>{
+          e.preventDefault();
+          if(shared===work)save(code,input.value.trim()||input.placeholder,true);
+        };
+        button('import','存到作品庫',null);
+      }
       if(openPrivate&&!getRoom()&&/^N[34]/.test(code))
-        button('load','在新室開啟',()=>{close();openPrivate(name,code);});
-      else button('load','載入',()=>confirm(work,false));
+        button('load','在新室開啟',()=>{close();openPrivate(work.draft?.trim()||name,code);});
+      else button('load',work.key?'載入':'載入到桌面',()=>confirm(work,false));
       if(work.key){
         button('link','複製連結',()=>share(code));
         button('delete','刪除',()=>confirm(work,true));
-      }else button('import','存到作品庫',()=>save(code,work.example?name:'朋友的作品 '+(items.length+1)));
-      box.append(row);
+      }
+      actions.append(row);box.append(actions);
     }
     return box;
   }
@@ -231,6 +256,9 @@ export function createModelSave({parent,send,notice,getState,isDriver,getRoom=()
       if(layout)shared={layout,name:example?'花谷夜行 · 雙環示範':'朋友分享的作品',code,example};
       else status('無法讀取這份作品，請確認連結是否完整。');
     }
+    el('SaveTitle').textContent=shared?'建立作品副本':'我的作品';
+    el('DeskActions').open=!shared;
+    el('DeskSummary').hidden=!shared;
     list();
     if(!d.open)d.showModal();
     body.scrollTop=0;

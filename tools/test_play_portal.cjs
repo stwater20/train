@@ -21,7 +21,7 @@ async function run(engine){
     await p.waitForTimeout(850);
     await img(section+(lang.slice(0,2)||'zh'));
     await p.tap('.ngCopy [data-ng='+section+']');
-    await game.locator('#modelCanvas[aria-busy=false]').waitFor();
+    await game.locator(section==='precision'?'#mpAdd':'#modelCanvas[aria-busy=false]').waitFor();
   }
   try{
     await open('model');await tap('modelMenu');await tap('modelYardEntry');

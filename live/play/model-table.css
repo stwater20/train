@@ -108,7 +108,6 @@
   #modelTable .mtRack button{min-height:43px}
   #modelTable .mtDrive button{min-height:44px}
   #modelTable .mtHead button{min-height:40px}
-  #modelTip{display:none}
 }
 @media(max-width:660px) and (orientation:landscape){
   #modelTable:not(.mtCab){grid-template-columns:1fr 164px}
@@ -489,4 +488,61 @@
 @media(min-width:980px){
   #modelTable.mtCinemaOn.mtTuning .mtFoot{display:grid;grid-template-columns:460px 460px}
   #modelTable.mtCinemaOn.mtTuning .mtBuild{grid-row:1/3;grid-column:2}
+}
+
+/* Keep the chosen rail visible above the layout even on short landscape screens. */
+#modelTable #modelMenu{color:var(--brass);font-size:14px;white-space:nowrap;padding:0 11px}
+#modelTable #modelMenu svg{width:18px;height:18px}
+#modelTable #modelTip{color:#ffdf99}
+@media(max-width:850px){
+  #modelTable .mtHead #modelMenu{display:flex;flex-direction:column;gap:1px;font-size:12px;min-width:42px;padding:0 5px}
+}
+@media(max-width:375px){
+  #modelTable:not(.mtCinemaOn) .mtHead #modelMenu{min-width:38px;padding:0 2px}
+}
+@media(max-height:490px) and (orientation:landscape){
+  #modelTable.mtCinemaOn .mtHead #modelTip{display:none}
+  #modelTable:not(.mtCinemaOn) .mtHead #modelTip{
+    display:block;flex:1;min-width:0;text-align:center;text-wrap:balance;
+    font-weight:680;font-size:13px;line-height:1.35;max-height:2.7em;overflow:hidden
+  }
+  #modelTable:not(.mtCinemaOn) .mtHead .mtLogo{display:none}
+  #preferences:has(#lookPrefs[hidden]){max-height:calc(100dvh - 12px);padding:9px 18px}
+  #preferences:has(#lookPrefs[hidden]) input{height:34px;margin:0}
+  #preferences:has(#lookPrefs[hidden]) label{line-height:1.25}
+}
+#modelPanel{padding:max(9px,env(safe-area-inset-top)) var(--pad-r) max(9px,env(safe-area-inset-bottom)) var(--pad-l)}
+#modelPanel .mtPaper{
+  width:min(100%,640px);max-height:100%;grid-template-columns:minmax(0,1fr);
+  gap:10px;padding:0 16px 16px;overscroll-behavior:contain;background:#102f35
+}
+#modelPanel .mtTitle{background:#102f35;position:sticky;top:0;z-index:2;padding:7px 0;border-bottom:1px solid #719d9344}
+#modelPanel #modelOpenRooms{color:#a2ebcc;background:#1b4849;border-color:#56857c}
+#modelPanel .mtShowcase,#modelPanel .mtTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#modelPanel .mtShowcase button{
+  background:#1b4348;display:flex;flex-direction:column;gap:0;justify-content:flex-end;
+  align-items:start;overflow:hidden;padding:0 0 10px;text-align:left
+}
+#modelPanel .mtShowcase img{width:100%;height:86px;object-fit:cover;display:block}
+#modelPanel .mtShowcase b{font-size:16px;letter-spacing:.028em;margin:9px 10px 4px;color:#ffdf9b}
+#modelPanel .mtShowcase small{font-size:13px;color:#d4e4df;margin-inline:10px;font-weight:520}
+#modelPanel .mtTools button{font-size:14px;min-height:46px;padding:4px 6px}
+#modelPanel .mtShowcase button:is(:hover,:focus-visible){border-color:var(--brass)}
+#modelPanel #modelExitRoom{color:#c1dfdb}
+#modelPanel details{border-block:1px solid var(--trim)}
+@media(max-width:560px){
+  #modelPanel .mtPaper{padding-inline:12px}
+  #modelPanel .mtShowcase,#modelPanel .mtTools{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #modelPanel .mtShowcase img{height:clamp(55px,8.8dvh,95px)}
+  #modelPanel .mtShowcase b{font-size:15px;margin:7px 8px 3px}
+  #modelPanel .mtShowcase small{margin-inline:8px;font-size:12px}
+  #modelPanel .mtShowcase button{padding-bottom:8px}
+  #modelPanel #modelCrew{font-size:13px}
+}
+@media(max-height:490px) and (orientation:landscape){
+  #modelPanel .mtShowcase img{height:47px}
+  #modelPanel .mtShowcase small{display:none}
+  #modelPanel .mtShowcase b{margin-block:7px 0;font-size:14px}
+  #modelPanel .mtTitle{padding-block:2px}
+  #modelPanel .mtPaper{gap:6px}
 }

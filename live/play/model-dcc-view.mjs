@@ -2,7 +2,7 @@ import * as T from 'three';
 import {createLayout,layoutPoses,makeAuto} from './layout.mjs?v=2027010404';
 import {createLighting} from './model-light.mjs?v=2027010402';
 import {createDiorama} from './model-scenery.mjs?v=2027010404';
-import {blocks,dccPose,stations} from './model-dcc.mjs?v=2027010405';
+import {blocks,dccPose,stations} from './model-dcc.mjs?v=2027010407';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 function lampTexture(){
@@ -64,7 +64,7 @@ export function createDCCView(canvas,{asset,markers,sound,wake,failed}){
     scene.add(unit);
     return unit;
   });
-  let width,height,angle=.54,elevation=.51,zoom=1,mode=false,look=-1,lastBell=0;
+  let width,height,orbit=0,elevation=.64,zoom=1,mode=false,look=-1,lastBell=0;
   const anchor=new T.Vector3(),screen=new T.Vector3(),offset=new T.Vector3();
   function resize(){
     width=canvas.clientWidth;height=canvas.clientHeight;
@@ -77,13 +77,19 @@ export function createDCCView(canvas,{asset,markers,sound,wake,failed}){
     let span;
     if(follow){
       const a=poses[reverse?2:0],b=poses[1];
+      // Both station buildings sit outside the loop. View the cars from
+      // inside its 9 × 5 spans and keep the player's drag as a relative orbit.
+      const angle=Math.atan2((5.5-b.x)/4.5,(3.5-b.z)/2.5)+orbit;
+      // Rise over the wooded hill beside North Shore, then ease back down.
+      const hill=1-T.MathUtils.smoothstep(Math.hypot(b.x-8,b.z-1),1.5,4);
+      const pitch=Math.min(1.38,elevation+.31*hill);
       anchor.set(a.x*.46+b.x*.54,.16,a.z*.46+b.z*.54);
-      span=clamp(3.75*height/width,2,4.2)/zoom;
-      const lift=span*(height>width?.107:.038);
-      anchor.y+=lift*Math.cos(elevation);
-      anchor.x-=lift*Math.sin(elevation)*Math.sin(angle);
-      anchor.z-=lift*Math.sin(elevation)*Math.cos(angle);
-      offset.setFromSphericalCoords(9,Math.PI*.5-elevation,angle);
+      span=clamp(3.75*height/width,2,3.95)/zoom;
+      const lift=span*(height>width?-.075:-.015);
+      anchor.y+=lift*Math.cos(pitch);
+      anchor.x-=lift*Math.sin(pitch)*Math.sin(angle);
+      anchor.z-=lift*Math.sin(pitch)*Math.cos(angle);
+      offset.setFromSphericalCoords(9,Math.PI*.5-pitch,angle);
     }else{
       const turn=width<height*1.08,pitch=turn?.92:.81,side=19*Math.sqrt(1-pitch*pitch);
       const cell=Math.min(width/(turn?8.4:12.45),height/((turn?12:8)*pitch+.68));
@@ -164,7 +170,7 @@ export function createDCCView(canvas,{asset,markers,sound,wake,failed}){
     drag.set(e.pointerId,e);
     if(gap)zoom=clamp(zoom*distance()/gap,.6,2.5);
     else{
-      angle-=(e.clientX-old.clientX)*.008;
+      orbit-=(e.clientX-old.clientX)*.008;
       elevation=clamp(elevation+(e.clientY-old.clientY)*.006,.18,1.38);
     }
     wake();
