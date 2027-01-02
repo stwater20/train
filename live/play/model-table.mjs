@@ -594,7 +594,7 @@ export function modelTable({sound,openAudio,asset,send,redraw,park,reconnect,roo
     }
   }
   $('modelPrecisionEntry').onclick=()=>activity('precision',async()=>
-    (await import('./model-precision.mjs?v=2027010501')).createPrecision(d,{sound,notify}));
+    (await import('./model-precision.mjs?v=2027010503')).createPrecision(d,{sound,notify}));
   $('modelYardEntry').onclick=()=>activity('yard',async()=>
     (await import('./model-yard.mjs?v=2027010403')).createYard(d));
   function deployBox({name,consist},paint){

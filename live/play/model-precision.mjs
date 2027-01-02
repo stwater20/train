@@ -1,10 +1,12 @@
 import {PARTS,createGauge,inspectGauge,previewGauge,placeGauge,removeGauge,switchGauge,gaugeRoute,
   gaugeCapacity,GAUGE_CAR_STEP,GAUGE_END,encodeGauge,decodeGauge,starterGauge,ovalGauge,OVAL_PARTS} from './model-gauge.mjs?v=2027010501';
-import {createGaugeView} from './model-gauge-view.mjs?v=2027010501';
+import {createGaugeView} from './model-gauge-view.mjs?v=2027010503';
+
+import {openPlanner,downloadSheet} from './model-planner.mjs?v=2027010503';
 
 const $=s=>document.getElementById('mp'+s);
 const store='rail-play-precision/1';
-const preference=store+'/cars';
+const preference=store+'/cars',fitKey=store+'/fit';
 const mm=n=>Math.round(n).toLocaleString('en-US')+' mm';
 const button=(key,title)=>'<button id="mp'+key+'">'+title+'</button>';
 function partIcon(id){
@@ -29,7 +31,7 @@ export function createPrecision(parent,{sound,notify}){
     </div>
     <div class="mpDeck">
       <div id="mpEdit">
-        <div class="mpLine" id="mpTabs">${button('Straight','直軌')}${button('Curve','彎軌')}${button('Turnout','道岔')}${button('Preset','圖樣')}</div>
+        <div class="mpLine" id="mpTabs">${button('Straight','直軌')}${button('Curve','彎軌')}${button('Turnout','道岔')}${button('Planner','配軌')}${button('Preset','圖樣')}</div>
         <div class="mpLine" id="mpRack"></div>
         <div class="mpLine" id="mpSelection" hidden>${button('Discard','拆下這段')}${button('Switch','切換道岔')}${button('Done','取消選取')}</div>
         <div class="mpLine" id="mpActions">${button('Undo','復原')}${button('Rotate','反接')}${button('Add','接上')}${button('Drive','試車')}</div>
@@ -43,22 +45,28 @@ export function createPrecision(parent,{sound,notify}){
       <div id="mpBody"></div>
     </dialog>`;
   parent.append(d);
-  let board,view,part,target,entry,orientation,plan,moving,lens,guide,paused,saved,history=[],radius=282;
+  let board,fit,view,part,target,entry,orientation,plan,moving,lens,guide,paused,saved,history=[],radius=282;
   const info=()=>inspectGauge(board);
   const selected=()=>target?.id&&target.port==null&&board.pieces.find(p=>p.id===target.id);
   function save(){
     const code=encodeGauge(board);
     saved=false;
-    try{if(code){localStorage.setItem(store,code);saved=true;}}catch{}
+    try{
+      if(code){
+        localStorage.setItem(store,code);saved=true;
+        if(fit)localStorage.setItem(fitKey,JSON.stringify({...fit,width:board.width,height:board.height}));
+        else localStorage.removeItem(fitKey);
+      }
+    }catch{}
   }
-  function snapshot(){return {code:encodeGauge(board),target,part,entry,orientation,guide};}
+  function snapshot(){return {code:encodeGauge(board),target,part,entry,orientation,guide,fit};}
   function commit(item){
     if(item.code)history.push(item);
     if(history.length>36)history.shift();
     save();sound('click');render();
   }
-  function setup(next,tutorial){
-    board=next;entry=orientation=0;guide=tutorial;part='S248';
+  function setup(next,tutorial,settings=null){
+    fit=settings;board=next;entry=orientation=0;guide=tutorial;part='S248';
     target=info().open.find(p=>p.port===1)||null;
     if(guide)recommend();
   }
@@ -123,6 +131,7 @@ export function createPrecision(parent,{sound,notify}){
       $('Info').textContent=mm(moving.length);
       $('Status').textContent=limit===1?'短軌限單輛，接長軌道可加掛':'點輛數換編組 · 最多 '+limit+' 輛含車頭';
     }
+    $('Guide').hidden=stats.closed&&!target&&!moving;
     $('Goal').textContent=goal;$('Hint').textContent=hint;
     $('Guide').classList.toggle('mpBad',!!(plan&&!plan.ok&&!moving));
     $('Edit').hidden=!!moving;$('DrivePanel').hidden=!moving;
@@ -156,7 +165,7 @@ export function createPrecision(parent,{sound,notify}){
     const prev=history.pop();
     if(!prev)return;
     board=decodeGauge(prev.code);
-    ({target,part,entry,orientation,guide}=prev);
+    ({target,part,entry,orientation,guide,fit}=prev);
     if(PARTS[part].type==='curve')radius=PARTS[part].radius;
     save();render();
   };
@@ -211,17 +220,25 @@ export function createPrecision(parent,{sound,notify}){
   function box(title){
     $('Heading').textContent=title;
     const body=$('Body');body.replaceChildren();
-    $('Box').showModal();
+    $('Box').showModal();$('Box').scrollTop=0;
     return body;
   }
   function option(body,title,click){
     const b=document.createElement('button');
     b.textContent=title;b.onclick=click;body.append(b);return b;
   }
+  $('Planner').onclick=()=>{
+    const body=box('量桌配軌 · 試算');
+    openPlanner(body,board,fit,(next,settings)=>{
+      const prev=snapshot();
+      setup(next,false,settings);$('Box').close();commit(prev);camera('top');view.fit();
+    });
+  };
   $('List').onclick=()=>{
     const body=box('零件單 · 9 mm 軌距'),stats=info();
     const total=board.pieces.reduce((s,p)=>s+PARTS[p.part].length,0);
     body.innerHTML='<p>主線軌長合計 '+mm(total)+' · '+(Number.isFinite(stats.minRadius)?'最小 R'+Math.round(stats.minRadius):'無彎道')+'</p><p>可填入每款持有數量，空白代表不限。</p>';
+    option(body,'下載桌面圖與零件單 · SVG',()=>downloadSheet(board)).id='mpSheet';
     const form=document.createElement('form');
     for(const t of stats.bom){
       const label=document.createElement('label');
@@ -284,8 +301,17 @@ export function createPrecision(parent,{sound,notify}){
     let stored;
     try{stored=decodeGauge(localStorage.getItem(store));}catch{}
     const n=stored?.pieces.length;
-    const tutorial=!stored||n>0&&n<14&&stored.pieces.every((p,i)=>p.part===OVAL_PARTS[i]&&p.id===i+1);
-    setup(stored||starterGauge(),tutorial);
+    const tutorial=!stored||n>0&&n<14&&!inspectGauge(stored).closed&&stored.pieces.every((p,i)=>p.part===OVAL_PARTS[i]&&p.id===i+1);
+    // G1 remains a physical layout. Remember the planning inputs locally
+    // so reopening the fitting panel doesn't silently change a chosen radius.
+    let settings;
+    try{
+      const f=JSON.parse(localStorage.getItem(fitKey));
+      if(stored&&f&&f.width===stored.width&&f.height===stored.height&&
+        Number.isInteger(f.margin)&&f.margin>=0&&f.margin<=200&&[0,249,282,315].includes(f.radius))
+        settings={margin:f.margin,radius:f.radius};
+    }catch{}
+    setup(stored||starterGauge(),tutorial,settings);
     const canvas=$('Canvas').cloneNode(false);$('Canvas').replaceWith(canvas);
     history=[];moving=null;
     d.showModal();

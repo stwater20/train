@@ -8,7 +8,7 @@ from metro import brand
 
 PATH = '/n-gauge/'
 ART = '/og/n-gauge.jpg'
-VERSION = '2027010502'
+VERSION = '2027010503'
 NAMES = {'zh': 'N 規鐵道', 'en': 'N Gauge Railway', 'ja': 'Nゲージ鉄道'}
 COPY = {
     'zh': {
@@ -20,11 +20,11 @@ COPY = {
         'guide': '開出你的第一班車',
         'lead': '第一次玩，先在現有的軌道上跑一圈，再決定下一站要蓋在哪裡。',
         'steps': [
-            ('編一列自己的車', '停穩後打開「車庫」，點「改這列」，從單輛機車到 12 輛長列車都能混搭。要另外放一列車，先留一段空軌，再從車庫選車按「自動放車」。'),
-            ('進駕駛室', '切到「駕駛室」，點右邊綠色手柄加速，左邊紅色手柄煞車。滑動看窗外，輕點前窗回正。回到跟拍，四輛以上可按「看全列」。'),
-            ('接到下一站', '回到「鋪軌」，找標著橙色圓圈的軌端。點旁邊一格延長線路，轉彎就點「選軌型」。用「造景」添上樹木和房屋，再開一趟看看。'),
+            ('編一列自己的車', '停穩後打開「車庫」，點「改這列」，從單輛機車到 12 輛長列車都能混搭。要分開跑兩列，可先在車庫預覽並加鋪第二環線，再按「自動放車」。'),
+            ('進駕駛室', '切到「駕駛室」，點右邊綠色手柄加速，左邊紅色手柄煞車。滑動看窗外，雙指放大遠景，輕點前窗回正。回到跟拍，四輛以上可按「看全列」。'),
+            ('接到下一站', '回到「鋪軌」，找標著橙色圓圈的軌端。點橙圈延長線路，轉彎就點「選軌型」。找不到缺口時，按「檢查」放大定位。'),
         ],
-        'precision': ('用毫米規劃一圈鐵道', '精密鋪軌採用 9 mm 軌距，提供 17 種直軌、彎軌和道岔。跟著亮起的接頭拼出第一圈，按「試車」看列車過彎。「零件單」會列出主線長度和最小彎道半徑。'),
+        'precision': ('用毫米規劃一圈鐵道', '精密鋪軌採用 9 mm 軌距，提供 17 種直軌、彎軌和道岔。按「配軌」，用公分輸入桌面尺寸與留白，預覽環線、核對缺件。套用後就能試車，從「零件單」可下載目前桌面的 SVG 配軌圖。'),
         'faq': '常見問題',
         'answers': [
             ('怎麼和朋友在同一張桌上開車？', '在「模型室」建立私人模型室，把邀請連結傳給朋友。大家共用同一片風景，各自從車庫放車。拿到連結的人都能加入和修改，請只分享給一起玩的朋友。'),
@@ -44,10 +44,10 @@ COPY = {
         'lead': 'Try a lap on the existing track. The controls are in Traditional Chinese. Look for these labels as you play.',
         'steps': [
             ('Build your train', 'Stop and open the garage (車庫). Tap 改這列 to change the train you drive, from a single engine to 12 vehicles including the engine. To add a separate train, leave enough clear track and select 自動放車.'),
-            ('Ride in the cab', 'Tap 發車 to set off, then 駕駛室 to enter the cab. Drag to look around. Tap the front window to face forward again.'),
-            ('Extend the line', 'In track mode (鋪軌), find an orange ring at the end of a rail. Tap the next square to extend the line, or choose 選軌型 for a curve. Add trees and houses with 造景 and ride through your new scenery.'),
+            ('Ride in the cab', 'Tap 發車 to set off, then 駕駛室 to enter the cab. Drag to look around or pinch to zoom. Tap the front window to face forward again.'),
+            ('Extend the line', 'In track mode (鋪軌), find an orange ring at the end of a rail. Tap the next square to extend the line, or choose 選軌型 for a curve. Tap 檢查 to locate gaps or repair a missing piece.'),
         ],
-        'precision': ('Plan a layout in millimetres', 'The 9 mm workbench has 17 types of straight track, curves and turnouts. Follow the highlighted joints to build a loop. Tap 試車 for a test run, then check the parts list (零件單) for the main line length and tightest curve.'),
+        'precision': ('Plan a layout in millimetres', 'The 9 mm workbench has 17 track pieces. Tap 配軌 and enter your table dimensions in centimetres. Preview a loop, check your stock, then download the plan and parts list as an SVG. Apply the loop and tap 試車 for a test run.'),
         'faq': 'Common questions',
         'answers': [
             ('How do we drive together?', 'Open 模型室, create a private room and send the invitation link to friends. Everyone can place a train from their own garage. Anyone with the link can join and edit the layout, so share it only with your group.'),
@@ -67,10 +67,10 @@ COPY = {
         'lead': 'まずは今ある線路を一周してみましょう。操作画面は中国語（繁体字）です。ボタンに表示される名前を順に紹介します。',
         'steps': [
             ('列車を編成する', '停車して「車庫」を開き、「改這列」を押すと、機関車単機から最長12両まで編成を変えられます。もう一本走らせるには、空き線路を確保してから「自動放車」を押します。'),
-            ('運転台に乗る', '「發車」で出発し、「駕駛室」で運転台に切り替えます。画面をドラッグして周りを見渡し、前面窓をタップすると正面に戻ります。'),
-            ('次の駅まで線路を延ばす', '「鋪軌」に戻り、オレンジの輪が付いた線路の端を探します。隣のマスをタップして延ばし、曲がるときは「選軌型」を選びます。「造景」で木や家を置いたら、もう一度走ってみましょう。'),
+            ('運転台に乗る', '「發車」で出発し、「駕駛室」で運転台に切り替えます。ドラッグで周りを見渡し、ピンチで拡大。前面窓をタップすると正面に戻ります。'),
+            ('次の駅まで線路を延ばす', '「鋪軌」に戻り、オレンジの輪が付いた線路の端を探します。隣のマスをタップして延ばし、曲がるときは「選軌型」を選びます。途切れた箇所は「檢查」で探せます。'),
         ],
-        'precision': ('ミリ単位で線路を設計', '軌間9 mmの作業台には、直線・曲線・ポイントが合わせて17種類あります。光るつなぎ目に沿って一周分を組み、「試車」で試運転。「零件單」では本線の長さと最小曲線半径を確認できます。'),
+        'precision': ('ミリ単位で線路を設計', '軌間9 mmの作業台では17種類の線路を使えます。「配軌」で机の幅と奥行き、端の余白を cm で入力し、周回線と不足部品を確認できます。図面と部品表を SVG で保存したり、線路を敷いて「試車」で試運転したりできます。'),
         'faq': 'よくある質問',
         'answers': [
             ('友達と一緒に運転するには？', '「模型室」でプライベートルームを作り、友達に招待リンクを送ります。それぞれの車庫から列車を出せます。リンクを知っている人は誰でも参加して編集できるので、一緒に遊ぶ相手だけに送りましょう。'),

@@ -332,13 +332,15 @@ function village(parent,kit,board,items){
     if(spans.some(([a,c])=>distance({x,y},a,c)<reach+19))return false;
     occupied.push({x,y,reach});return true;
   }
-  for(const {piece} of items){
+  // Try the inside as well on narrow tables where the platform cannot
+  // fit between the outer rail and the edge of the wood.
+  platform:for(const side of [-49,49])for(const {piece} of items){
     if(piece.part!=='S248')continue;
-    const spots=[-111,-74,-37,0,37,74,111].map(dx=>shift(piece,124+dx,-49));
+    const spots=[-111,-74,-37,0,37,74,111].map(dx=>shift(piece,124+dx,side));
     if(!spots.every(p=>Math.min(p.x,p.y,w-p.x,h-p.y)>31&&
         !spans.some(([a,c])=>distance(p,a,c)<47)))continue;
     for(const p of spots)occupied.push({...p,reach:37});
-    station(parent,kit,{...spots[3],angle:piece.angle});break;
+    station(parent,kit,{...spots[3],angle:piece.angle});break platform;
   }
   function tree(x,z,height,pink=false){
     b.shade(x,z,height*1.55,height*.95);
