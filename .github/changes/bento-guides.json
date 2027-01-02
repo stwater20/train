@@ -1,0 +1,28 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "按預算選鐵路便當，試做三種配法",
+    "en": "Find a railway bento by budget and try three recipes",
+    "ja": "予算で探す駅弁と、アレンジできる三つの盛り付け例"
+  },
+  "items": [
+    {
+      "area": "guide",
+      "text": {
+        "zh": "在鐵路便當圖鑑選台幣或日圓預算，就能看到符合的菜單。還能比較台鐵六地的便當價格，或查日本六座車站的價位和買法。",
+        "en": "Choose a budget in Taiwan dollars or yen to see matching menus. Compare six Taiwan Railway kitchens or check prices and buying tips for six stations in Japan.",
+        "ja": "台湾元と日本円の予算別に駅弁を探せます。台鉄の調製地6か所の価格を比べたり、日本の6駅で価格帯や買い方を確認したりできます。"
+      },
+      "url": "/bento/#budget"
+    },
+    {
+      "area": "game",
+      "text": {
+        "zh": "「自己做鐵路便當」新增排骨、照燒雞腿和鹽烤鮭魚三種配法。點選成品就能換菜，按「復原」可回到剛才做的便當。",
+        "en": "Try a pork chop, teriyaki chicken or grilled salmon bento. Select one to swap dishes, or use Undo to return to the bento you were making.",
+        "ja": "排骨、鶏の照り焼き、鮭の塩焼きの3種類から、好きな駅弁を選んでおかずを入れ替えられます。「戻す」で直前のお弁当に戻れます。"
+      },
+      "url": "/bento/make/"
+    }
+  ]
+}

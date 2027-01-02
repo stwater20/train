@@ -4,9 +4,10 @@ from pathlib import Path
 
 from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
+from bento_seo import breadcrumbs
 
 PATH = '/bento/make/'
-VERSION = '2027010203'
+VERSION = '2027010205'
 MENU = {
     'box': [
         ('wood', '懷舊木盒', 'Cedar box', '木の弁当箱'),
@@ -54,6 +55,41 @@ def icon(name):
     return f'<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[name]}"/></svg>'
 
 
+EXAMPLES = (
+    ('wood', 'white', 'pork', 'greens', 'egg', 'curd'),
+    ('steel', 'sticky', 'chicken', 'broccoli', 'egg', 'pickle'),
+    ('red', 'purple', 'salmon', 'omelet', 'shiitake', 'greens'),
+)
+
+
+def examples(t, url):
+    labels = {key: t(*names) for rows in MENU.values() for key, *names in rows}
+    choices = []
+    for recipe in EXAMPLES:
+        box, rice, main, *sides = recipe
+        title = labels[main] + t('便當', ' bento', '弁当')
+        foods = t('、<wbr>', ', ', '、<wbr>').join(labels[k] for k in (rice, *sides))
+        alt = t(f'{labels[box]}裡的{title}', f'{title} in a {labels[box].lower()}',
+                f'{labels[box]}に詰めた{title}')
+        link = url(PATH + '#v1.' + '.'.join(recipe))
+        choices.append(f'''<a class="example-bento" href="{link}">
+<img src="/art/bento-maker/{main}.webp" width="600" height="407" loading="lazy" decoding="async" alt="{alt}">
+<div><h3>{title}</h3><p>{foods}</p><span>{t('用這盒換菜','Remix this bento','この駅弁をアレンジ')} →</span></div></a>''')
+    return f'''<section class="examples" aria-labelledby="examples-title">
+<h2 id="examples-title">{t('三種鐵路便當配法','Three bento ideas to try','駅弁の盛り付け例')}</h2>
+<p>{t('挑一盒當起點，換掉不愛吃的菜。想找回剛才做的便當，按「復原」就好。','Start with a sample and swap any dish. Choose Undo to bring back the bento you were making.','好きな一箱を選んで、おかずを入れ替えましょう。「戻す」で直前のお弁当に戻れます。')}</p>
+<div class="example-list">{''.join(choices)}</div></section>
+<section class="maker-notes"><h2>{t('怎麼玩便當小遊戲？','How to play','駅弁作りの遊び方')}</h2>
+<div><h3>{t('從空盒開始','Start with an empty box','空の弁当箱から')}</h3>
+<p>{t('選好便當盒，先鋪飯，再放一道主菜。配菜最多三樣，點第四樣會換掉最早放的那一道。再點一次選好的菜就能取下。','Pick a box, spread the rice and add a main. Tap a side again to remove it. Once you have three, a fourth replaces the first.','弁当箱を選び、ごはんを敷いて主菜をのせます。おかずは3品まで。4品目を選ぶと最初の1品と入れ替わります。選んだおかずはもう一度押すと外せます。')}</p></div>
+<div><h3>{t('把同一盒傳給朋友','Share a bento with a friend','友だちに送るには')}</h3>
+<p class="share-help">{t('選好主菜就能按「分享我的便當」。下載圖片可以留一張鐵道明信片，複製連結則能讓朋友接著換菜。朋友改好再分享，原連結仍會保留你的配法。','After choosing a main, select Share my bento. Save a postcard or copy the link so a friend can swap dishes. Your original link keeps your choices.','主菜を選んだら「駅弁をシェア」を押します。絵はがきを保存したり、リンクを送って友だちにおかずを選び直してもらったりできます。元のリンクの中身は変わりません。')}</p></div>
+<div><h3>{t('想在車站買便當？','Buying lunch at the station?','駅でお弁当を買うなら')}</h3>
+<p>{t('上面是遊戲配方。出發前可以查','These are game creations. Before you travel, check','上の3品はゲームの作例です。旅行の前に')}
+<a href="{url('/taiwan-bento/')}">{t('台鐵便當門市與取餐時間','Taiwan Railway pickup locations and hours','台湾の売り場と受取時間')}</a>{t('，或按車站找',' or look up','や')}
+<a href="{url('/japan-bento/stations/')}">{t('日本駅弁販售地點','Japanese ekiben by station','日本の駅別の売り場')}</a>{t('。','.','をご確認ください。')}</p></div></section>'''
+
+
 def page(lang, site):
     idx = list(LANG).index(lang)
     def t(*items):
@@ -63,14 +99,15 @@ def page(lang, site):
         return escape(local(lang, path))
 
     heading = t('自己做鐵路便當', 'Make a railway bento', '自分だけの駅弁作り')
-    title = heading + t('｜挑便當盒、選菜，分享你的鐵道明信片', ' | Pack and share your lunch', '｜おかずを詰めて絵はがきに')
-    desc = t('挑一只懷舊木盒或復古鐵盒，鋪飯、選主菜，配上三樣小菜。把手作鐵路便當存成明信片，或傳給朋友一起換菜。',
-             'Pick a lunch box, a rice base, a main and up to three sides. Save your railway bento as a postcard or share a link so friends can make their own version.',
-             '木の弁当箱や丸いアルミ弁当箱を選び、ごはんと主菜に好きなおかずを3品まで。オリジナル駅弁の絵はがきを保存したり、友だちにリンクを送ったりできます。')
+    title = t('自己做鐵路便當｜免費線上便當小遊戲，選菜、裝盒、分享', 'Railway Bento Maker | Free online lunch box game', '自分だけの駅弁作り｜無料のお弁当ゲーム')
+    desc = t('從空盒開始做排骨、雞腿或鮭魚便當。挑盒型、鋪飯、選主菜和最多三樣配菜，下載鐵道明信片，或把配方連結傳給朋友一起換菜。',
+             'Pack a pork chop, chicken or salmon bento in your browser. Choose rice and up to three sides, save a railway postcard or send friends a link to remix your lunch.',
+             '空の弁当箱にごはんを敷いて、排骨や照り焼きチキン、鮭におかずを3品まで。完成した駅弁は絵はがきに保存でき、友だちにリンクを送ってアレンジも楽しめます。')
     canonical = site + local(lang, PATH)
     image = site + '/art/bento-maker/poster.jpg'
     data = compact({'@context':'https://schema.org', '@graph':[
-        {'@type':'WebApplication','applicationCategory':'EntertainmentApplication','operatingSystem':'Any',
+        {'@type':'WebApplication','applicationCategory':'GameApplication','operatingSystem':'Any','isAccessibleForFree':True,
+         'screenshot':[site+'/art/bento-maker/'+r[2]+'.webp' for r in EXAMPLES],
          'image':image,'name':heading,'url':canonical,'description':desc,'inLanguage':LANG[lang]}]})
     tabs = []
     groups = []
@@ -96,11 +133,12 @@ def page(lang, site):
 <meta property="og:type" content="website"><meta property="og:title" content="{title}">
 <meta property="og:url" content="{canonical}"><meta property="og:description" content="{desc}">
 <meta property="og:image" content="{image}">
+<meta property="og:image:alt" content="{t('木盒排骨便當和海岸列車插畫','A pork chop bento and a coastal train','木箱の排骨弁当と海沿いを走る列車')}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{image}">
 <link rel="icon" href="/art/tw-bento/box.svg">
 <link rel="stylesheet" href="/css/locale.css?v=2026122101"><link rel="stylesheet" href="/css/bento-maker.css?v={VERSION}">
 <script defer src="/js/locale.js"></script><script type="module" src="/js/bento-maker.js?v={VERSION}"></script>
-<script type="application/ld+json">{data}</script></head>
+<script type="application/ld+json">{data}</script>{breadcrumbs(lang,site,PATH)}</head>
 <body>
 <header><a href="{url('/bento/')}">{icon('back')} {t('鐵路便當圖鑑','Railway bento guide','駅弁図鑑')}</a>{switch(lang,PATH)}</header>
 <main>
@@ -123,6 +161,7 @@ def page(lang, site):
 <button class="primary" id="share" disabled>{icon('share')}{t('分享我的便當','Share my bento','駅弁をシェア')}</button></div>
 </div>
 <noscript>{t('請開啟 JavaScript 來製作便當。','Enable JavaScript to make a bento.','JavaScriptを有効にしてください。')}</noscript>
+{examples(t,url)}
 </main>
 <dialog aria-labelledby="share-title"><div class="sheet"><div class="cap"><h2 id="share-title">{t('我的鐵道明信片','My railway postcard','私の駅弁絵はがき')}</h2><button id="close" aria-label="{t('關閉','Close','閉じる')}" autofocus>{icon('close')}</button></div>
 <canvas id="card" width="1200" height="1200" role="img"></canvas>

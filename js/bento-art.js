@@ -31,15 +31,16 @@ const crops={
         [4,844,399,402],[410,844,414,402],[844,844,402,402]]
 };
 
-function portion(c,group,index,x,y,size,angle=0) {
+function portion(c,group,index,x,y,size,angle=0,stretch=1) {
   const [sx,sy,w,h]=crops[group][index];
   const ratio=size/Math.max(w,h);
   c.save();
   c.translate(x,y);
   c.rotate(angle);
-  c.shadowColor='#44210066';
-  c.shadowOffsetY=size*.027;
-  c.shadowBlur=size*.044;
+  c.scale(stretch,1);
+  c.shadowColor='#44210088';
+  c.shadowOffsetY=size*.021;
+  c.shadowBlur=size*.034;
   c.drawImage(images[group+'s'],sx,sy,w,h,-w*ratio/2,-h*ratio/2,w*ratio,h*ratio);
   c.restore();
 }
@@ -114,44 +115,67 @@ function shell(c,box) {
   }
 }
 
+// The main sits across the rice and overlaps the inner edges of the sides.
+// Each cut has a different silhouette. Use the same crop order as the atlas.
+const mains = [
+  // x, y, size, tilt, horizontal scale
+  [-158, 10, 558, -.18, 1.10], // pork
+  [-127, -4, 612, -.22, 1.04], // chicken
+  [-111, 16, 700, -.22, 1],    // salmon
+  [ -62,  6, 670,  .59, 1],    // prawns
+  [-164,  0, 561, -.07, 1.04], // eel
+  [-145,  1, 612,  .08, 1.03]  // tofu
+];
+
+const tinMains = [
+  [-64,51,460,-.37],
+  [-44,58,488,-.39],
+  [-37,64,510,-.32],
+  [-31,38,509, .32],
+  [-62,46,421,-.22],
+  [-51,56,463,-.09]
+];
+
+// Reserve the gaps beside each main from the first side onwards. Adding another
+// dish doesn't move the previous one, and a full box doesn't shrink the meat.
+const sidesByCut = {
+  tin:      [[-120,-150,338],[129,-131,332],[132,128,343]],
+  chicken:  [[ -54, 142,356],[193,-121,412],[291,100,380]],
+  diagonal: [[-281,-112,393],[274,-105,400],[191,119,410]],
+  wide:     [[ 143,-131,378],[292, -59,352],[212,123,392]]
+};
+
+function toppings(c,{box,main,side}) {
+  const round=box==='steel';
+  const scale=box==='green' ? .94 : box==='red' ? .98 : 1;
+  const spots=round ? sidesByCut.tin : main===1 ? sidesByCut.chicken :
+    main===2 || main===3 ? sidesByCut.diagonal : sidesByCut.wide;
+  side.forEach((index,i)=>{
+    const [x,y,s]=spots[i];
+    const amount=index===6 ? .94 : 1; // Radish slices sit in a smaller pile.
+    portion(c,'side',index,x*scale,y*scale,s*scale*amount,[-.24,.19,-.12][i]);
+  });
+  const [x,y,size,tilt,stretch]=(round?tinMains:mains)[main];
+  portion(c,'main',main,side.length?x*scale:0,side.length?y:0,size*scale,tilt,stretch);
+}
+
 function pack(c,recipe) {
-  const {box,main,side}=recipe;
-  const {w,h}=boxes[box], round=box==='steel', oval=box==='green';
+  const {box,main}=recipe;
+  const {w,h}=boxes[box];
   shell(c,box);
   if(recipe.rice<0) return;
   c.save();
   rim(c,box,25);
   c.clip();
   rice(c,recipe.rice,-w/2,-h/2,w,h,352);
-  rim(c,box,24);
-  c.lineWidth=16;
-  c.strokeStyle='#54260157';
-  c.shadowColor='#5426048f';
-  c.shadowBlur=32;
+  if(main>=0) toppings(c,recipe);
+  // The inside lip casts a shadow on both the rice and the food tucked under it.
+  rim(c,box,22);
+  c.lineWidth=14;
+  c.strokeStyle='#54260150';
+  c.shadowColor='#5426049c';
+  c.shadowBlur=24;
   c.stroke();
-  c.shadowColor='transparent';
-  if(main<0) {
-    c.restore();
-    return;
-  }
-
-  // The round tin packs the sides along the rim. Other boxes keep a free patch of rice.
-  const spots=round ? [
-    [], [[140,-110,252]], [[98,-163,247],[157,78,244]],
-    [[-28,-185,242],[163,-85,239],[140,132,240]]
-  ] : [
-    [], [[199,-39,320]], [[190,-113,289],[209,118,277]],
-    [[64,-132,271],[oval?279:292,oval?-24:-85,oval?245:269],[158,130,286]]
-  ];
-  side.forEach((index,i)=>{
-    const [x,y,s]=spots[side.length][i];
-    portion(c,'side',index,x,y,s,[-.16,.17,-.08][i]);
-  });
-  const n=side.length;
-  const x=round?[0,-68,-86,-86][n]:[0,-137,-158,-179][n];
-  const y=round?[0,72,47,80][n]:[0,6,14,22][n];
-  const size=(round?[530,459,420,388][n]:[578,529,521,506][n])*(main===2?1.08:1);
-  portion(c,'main',main,x,y,size,[-.13,-.27,-.5,-.19,-.16,.12][main]);
   c.restore();
 }
 

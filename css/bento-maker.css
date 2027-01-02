@@ -67,6 +67,30 @@ button:not(:disabled):active,#download:active{transform:translateY(2px)}
 }
 footer{flex-wrap:wrap;gap:12px 26px;padding:18px 0 32px;margin-top:26px;border-top:1px dashed var(--line);font-weight:600;font-size:14px;color:var(--soft)}
 .site-credit{margin-left:auto}
+.examples,.maker-notes{border-top:1px dashed var(--line);margin-top:32px;padding-top:26px}
+.examples h2,.maker-notes h2{font:750 clamp(23px,2.4vw,31px)/1.28 var(--display)}
+.examples p,.maker-notes p{margin-top:6px;color:var(--soft);line-height:1.7}
+.example-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:18px}
+.example-bento{display:flex;flex-direction:column;gap:12px;text-decoration:none}
+.example-bento img{display:block;width:100%;height:auto;border-radius:10px}
+.example-bento div{flex:1;display:flex;flex-direction:column;align-items:start}
+.example-bento p{font-size:15px;margin:3px 0 7px;word-break:keep-all;text-wrap:balance}
+.examples>p,.maker-notes p{text-wrap:pretty}
+.example-bento span{margin-top:auto;font-size:15px;color:var(--red);font-weight:700}
+.example-bento:hover span{text-decoration:underline}
+.maker-notes{display:grid;grid-template-columns:1fr 2.2fr;gap:20px 32px}
+.maker-notes h2{grid-row:span 3}
+.examples h3,.maker-notes h3{font-size:18px;margin:0;line-height:1.4}
+.maker-notes a{color:var(--green);font-weight:700}
+@media(max-width:740px){
+ .examples,.maker-notes{margin:22px 6px 0;padding-top:18px;font-size:15px}
+ .example-list,.maker-notes{grid-template-columns:1fr;gap:18px}
+ .example-bento{flex-direction:row;align-items:center;gap:12px}
+ .example-bento img{width:42%;border-radius:7px}
+ .examples h3,.maker-notes h3{font-size:16px}
+ .example-bento p,.example-bento span{font-size:14px;line-height:1.45}
+ .maker-notes h2{grid-row:auto}
+}
 dialog{color:var(--ink);background:var(--paper);width:min(500px,96%);max-width:none;max-height:96vh;max-height:96dvh;border:0;border-radius:15px;padding:0;overscroll-behavior:contain}
 body:has(dialog[open]){overflow:hidden}
 dialog::backdrop{background:#172f2bcc}

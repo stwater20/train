@@ -18,8 +18,10 @@ const preview = (page, id = 'tray') => page.locator('canvas#' + id).evaluate(can
   const thumbnail = document.createElement('canvas');
   thumbnail.width = 64;
   thumbnail.height = 48;
-  thumbnail.getContext('2d').drawImage(canvas, 0, 0, 64, 48);
-  return thumbnail.toDataURL();
+  const ctx = thumbnail.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(canvas, 0, 0, 64, 48);
+  // Compare the actual RGBA pixels, independent of how Chrome encodes the PNG.
+  return String.fromCharCode(...ctx.getImageData(0, 0, 64, 48).data);
 });
 
 async function openGroup(page, group) {
@@ -66,12 +68,69 @@ async function checkWidth(page) {
   assert.deepEqual(overflow, [], page.url());
 }
 
+async function checkRiceCoverage(page) {
+  const ratios = await page.evaluate(async () => {
+    const { prepareArt, drawTray } = await import('/js/bento-art.js');
+    await prepareArt();
+    const canvas = document.querySelector('#tray').cloneNode(false);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const ids = group => [...document.querySelectorAll(`[data-group="${group}"] button[data-id]`)]
+      .map(b => b.dataset.id);
+    const sides = ids('side');
+    const sets = ['broccoli egg pickle', 'omelet greens shiitake', 'corn sausage curd'];
+
+    // A rice pixel changes when white rice is swapped for purple. Compare that
+    // change with and without toppings so shadows do not count as opaque food.
+    function riceContrast(box, main, side) {
+      function pixels(rice) {
+        drawTray(canvas, { box, rice, main, side });
+        return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      }
+      const white = pixels(0), purple = pixels(1);
+      const contrast = new Uint16Array(white.length / 4);
+      for (let i = 0; i < white.length; i += 4) {
+        contrast[i / 4] = Math.abs(white[i] - purple[i]) +
+          Math.abs(white[i + 1] - purple[i + 1]) + Math.abs(white[i + 2] - purple[i + 2]);
+      }
+      return contrast;
+    }
+
+    const result = {};
+    for (const box of ids('box')) {
+      const plain = riceContrast(box, -1, []);
+      const riceArea = plain.reduce((n, value) => n + (value >= 50), 0);
+      if (riceArea < plain.length / 5) throw new Error('Missing rice in ' + box);
+      for (const [main, name] of ids('main').entries()) {
+        for (const set of sets) {
+          const meal = riceContrast(box, main, set.split(' ').map(id => sides.indexOf(id)));
+          let covered = 0;
+          for (let i = 0; i < plain.length; i++) {
+            if (plain[i] >= 50 && meal[i] * 4 < plain[i]) covered++;
+          }
+          result[`${box} ${name} ${set}`] = covered / riceArea;
+        }
+      }
+    }
+    return result;
+  });
+  const values = Object.values(ratios);
+  assert.equal(values.length, groups.box * groups.main * 3);
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  const percent = value => (value * 100).toFixed(1) + '%';
+  console.log(values.length, 'bentos, rice covered:', percent(Math.min(...values)),
+    'to', percent(Math.max(...values)), 'mean', percent(mean));
+  for (const [meal, ratio] of Object.entries(ratios))
+    assert(ratio >= 0.70, meal + ' covers only ' + percent(ratio) + ' of the rice');
+  assert(mean >= 0.75, 'mean coverage below 75%');
+}
+
 async function testMaker(context, lang, prefix) {
   const page = await context.newPage();
   const home = origin + maker(prefix);
   await page.goto(home);
   await ready(page);
   assert.equal(await page.getAttribute('html', 'lang'), lang);
+  if (!prefix) await checkRiceCoverage(page); // All editions use the same renderer.
   const defaults = await selected(page);
   assert.deepEqual(defaults, ['wood']);
   assert(await page.isVisible('[data-group=box]'));
@@ -84,6 +143,21 @@ async function testMaker(context, lang, prefix) {
   await page.tap('[data-id=steel]');
   const tin = await preview(page);
   assert.notEqual(tin, wood);
+  const examples = page.locator('.example-bento');
+  assert.equal(await examples.count(), 3);
+  for (const sample of await examples.all()) {
+    const url = new URL(await sample.getAttribute('href'), home);
+    await sample.tap();
+    assert.equal(page.url(), url.href);
+    assert.deepEqual(await selected(page), url.hash.slice(1).split('.').slice(1).sort());
+    assert(await page.isVisible('[data-group=side]'));
+    assert(await page.isEnabled('#share'));
+    await page.tap('#undo');
+    assert.equal(new URL(page.url()).hash, '#v1.steel');
+    assert.deepEqual(await selected(page), ['steel']);
+    assert(await page.isVisible('[data-group=box]'));
+    assert(await preview(page) === tin, 'Undo did not restore the empty tin for ' + url.hash);
+  }
   await checkDraft(page, 'v1.steel', ['steel']);
 
   await openGroup(page, 'rice');
@@ -240,7 +314,8 @@ async function testMaker(context, lang, prefix) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: 'chrome' });
+  // Keep the rasterizer consistent across canvases when comparing exact pixels.
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-accelerated-2d-canvas'] });
   try {
     const context = await browser.newContext({
       serviceWorkers: 'block', reducedMotion: 'reduce', hasTouch: true,

@@ -9,12 +9,14 @@ from tw_bento_stores import STORES, BRANCHES, SUSPENDED, ORDER_METHODS, CHECKED
 from tw_bento_store_i18n import STATIONS, STORES_I18N
 from tw_bento_dishes import DISHES
 import bento_photos as photos
+import bento_seo
 from tw_bento_food_i18n import FOOD
 from tw_bento_history import HISTORY, LOCAL
 from tw_bento_history_i18n import EN_HISTORY, JA_HISTORY, EN_LOCAL, JA_LOCAL
 from stamp_food import MEALS, STORY_LINKS
 
 BASE='/taiwan-bento/'
+CSS_VERSION='2027010201'
 SECTIONS={'':('找門市','Shops','売り場'), 'menu/':('六地菜單','Menus','メニュー'),
           'order/':('怎麼訂','Ordering','注文方法'), 'stories/':('便當故事','Stories','駅弁物語')}
 EDITION={'zh':0,'en':1,'ja':2}
@@ -126,8 +128,35 @@ def edition(lang, site, section):
 <aside class="notice"><h3>{t('暫停販售','Sales suspended','販売休止中')}</h3><ul>{closed}</ul>
 <p>{t('鳳山店與鳳山便當體驗店是兩個不同據點。體驗店列在上方取餐清單。','The Fengshan Bento Experience Store is a separate location. See the pickup list above.','鳳山店と鳳山弁当体験店は別の店舗です。体験店は上の一覧をご覧ください。')}</p></aside></section>'''
 
+    def kitchen_prices():
+        cards=[]
+        for key in BRANCH_NAMES.values():
+            prices=[dish['price'] for dish in DISHES if dish['branch']==key]
+            low,high=min(prices),max(prices)
+            span=f'NT${low}–{high}' if low!=high else f'NT${low}'
+            link=path('menu/')+'?area='+quote(key)+'#dishes'
+            count=t(f'{len(prices)} 筆',f'{len(prices)} items',f'{len(prices)} 品')
+            cards.append(f'<li><a href="{link}"><b>{station(key)}</b><span>{count}</span><strong>{span}</strong></a></li>')
+        west=path()+'?q='+quote('臺北 西3門')+'#shops'
+        onboard=path('menu/')+'?area='+quote('高雄')+'&amp;q='+quote('素食 列車供應')+'#dishes'
+        pickup=t(f'<a href="{west}">臺北站西 3 門</a>有兩個取餐點。臺鐵便當舖 1 號店由臺北供餐，台北夢工場則由七堵供餐。',
+                 f'At <a href="{west}">Taipei Station’s West Gate 3</a>, the Taipei kitchen supplies Bento Shop No. 1. The Qidu kitchen supplies 台北夢工場.',
+                 f'<a href="{west}">台北駅の西3門</a>には受取場所が2か所。臺鐵便當舖1號店は台北、台北夢工場は七堵で調製した弁当を扱います。')
+        train=t(f'高雄供餐的<a href="{onboard}">列車限定素食便當</a>在車站販賣臺買不到。想在車上取餐，請先查可加購的車次。',
+                f'The <a href="{onboard}">onboard vegetarian bento from Kaohsiung</a> is sold only on trains. Check that your train offers meal orders before booking.',
+                f'高雄で調製する<a href="{onboard}">車内限定の素食弁当</a>は駅の売店では買えません。予約時に対象列車を確認しましょう。')
+        return f'''<section class="price-guide" id="prices">
+<div class="price-title"><h2>{t('六地價位速查','Prices by kitchen','調製地別の価格帯')}</h2>
+<time datetime="{CHECKED}">{t('資料核對','Checked','確認日')} {CHECKED.replace('-','.')}</time></div>
+<p>{t('點製作地看菜單。七堵由臺北餐旅分處負責，臺東由花蓮餐旅分處負責。價位包含門市及列車餐盒，各站供貨不同，這裡沒有即時庫存。',
+      'Choose a kitchen to see its menu. The Taipei division runs the Qidu kitchen, and the Hualien division runs Taitung. Prices include shop and onboard listings. Stock varies by station and is not tracked live.',
+      '調製地を選ぶとメニューが開きます。七堵は台北餐旅分処、台東は花蓮餐旅分処の管轄です。価格帯には店頭販売と車内販売を含みます。各駅の在庫はリアルタイムでは確認できません。')}</p>
+<ul class="kitchen-prices">{''.join(cards)}</ul>
+<div class="pickup-notes"><p><b>{t('在車站取餐','Station pickup','駅で受け取る')}</b>{pickup}</p>
+<p><b>{t('在列車取餐','On the train','車内で受け取る')}</b>{train} <a href="{path('order/')}#how">{t('查看訂餐方式','How to order','注文方法を見る')}</a></p></div></section>'''
+
     def menus():
-        return f'''<section class="directory" id="dishes"><h2>{t('找一盒想吃的','Choose a bento','好きな駅弁を探す')}</h2>
+        return f'''{kitchen_prices()}<section class="directory" id="dishes"><h2>{t('找一盒想吃的','Choose a bento','好きな駅弁を探す')}</h2>
 <p>{t('同名便當在不同地方製作，配菜和供應方式可能不同。價格為官方網頁標示的新臺幣售價。照片取自國營臺灣鐵路股份有限公司，點圖可放大。實際菜色以出餐為準。有飲食限制，請直接核對商品頁及包裝。','The same name can mean different sides or sales channels. Prices are listed in Taiwan dollars. Tap a Taiwan Railway Corporation photo to enlarge. Contents may vary. Check labels for dietary needs.','同じ名前でも調製地によりおかずや販売方法が異なります。価格は公式サイトの台湾ドル表記です。写真提供元は台湾鉄路会社です。写真をタップすると拡大できます。実際の内容は商品表示をご確認ください。')}</p>
 {filters(True)}<div class="meal-list tw-menu">{''.join(dish(d) for d in DISHES)}</div></section>'''
 
@@ -177,9 +206,9 @@ def edition(lang, site, section):
         content=directory()
     elif section=='menu/':
         image='pork'
-        heading=t('六地便當菜單','Bento menus','六つの調製地の駅弁')
+        heading=t('台鐵便當菜單','Taiwan Railway bento menus','台鉄弁当のメニュー')
         title=t('台鐵便當菜單與價格｜臺北、七堵、臺中、高雄、花蓮、臺東','Taiwan Railway bento menus, ingredients and prices','台鉄弁当の種類・中身と価格｜台湾各地のメニュー')
-        lead=t(f'滷排骨，配菜飯還是白飯？從臺北、七堵、臺中、高雄、花蓮和臺東的 {len(DISHES)} 筆菜單，挑一盒合口味的。', f'Pork chop with plain rice or seasoned rice? Compare {len(DISHES)} listings from six Taiwan Railway kitchens, with ingredients, prices and sales notes.',f'排骨に合わせるのは白飯、それとも炊き込みご飯？ 台鉄の六つの調製地から、{len(DISHES)} 件の献立を価格や食材で探せます。')
+        lead=t(f'臺北、七堵、臺中、高雄、花蓮和臺東的便當各賣多少錢？比較六地的 {len(DISHES)} 筆餐點，按預算、菜名或食材找一盒帶上車。', f'Compare prices and ingredients across {len(DISHES)} listings from six Taiwan Railway kitchens. Check which bentos are sold at stations or served on trains.',f'台鉄の六つの調製地から、{len(DISHES)} 件の献立を予算や食材で検索。駅の売店で買えるものと車内販売の違いも確認できます。')
         actions=[('#dishes',t('挑便當','Browse dishes','駅弁を選ぶ')),(path('order/'),buy)]
         content=menus()
     elif section=='order/':
@@ -220,9 +249,9 @@ def edition(lang, site, section):
 <meta property="og:image" content="{src}"><meta property="og:image:alt" content="{t(*MEDIA[image][-1])}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{src}">
 <link rel="icon" href="/art/tw-bento/box.svg"><link rel="stylesheet" href="/css/locale.css?v=2026122101">
-<link rel="stylesheet" href="/css/tw-bento.css?v={REV}">
+<link rel="stylesheet" href="/css/tw-bento.css?v={CSS_VERSION}">
 {photos.assets(REV) if section=='menu/' else ''}<script defer src="/js/locale.js"></script><script defer src="/js/tw-bento.js?v={REV}"></script>
-<script type="application/ld+json">{graph}</script>
+<script type="application/ld+json">{graph}</script>{bento_seo.breadcrumbs(lang,site,BASE+section)}
 </head><body id="top"><header><div class="wrap">
 <a class="identity" href="{path()}"><img width="44" height="44" alt="" src="/art/tw-bento/box.svg">{home}</a>
 <nav>{nav}</nav>{switch(lang,BASE+section)}</div></header>
@@ -234,6 +263,7 @@ def edition(lang, site, section):
 <footer><div class="wrap"><p>{caption}</p><p>{credits}</p>
 <div><a href="{local(lang,'/japan-bento/')}">{t('日本鐵路便當','Japan’s ekiben','日本の駅弁')}</a>
 <a href="{local(lang,'/bento/')}">{t('小車長的台日便當圖鑑','Illustrated bento guide','車掌の駅弁図鑑')}</a>
+<a href="{local(lang,'/bento/make/')}">{t('自己做鐵路便當','Make a railway bento','自分だけの駅弁を作る')}</a>
 <a href="{local(lang,'/privacy/')}">{t('隱私權政策','Privacy','プライバシー')}</a>{brand('guide',lang)}</div>
 </div></footer></body></html>'''
 
@@ -246,8 +276,7 @@ def generate(root,site):
         for lang in LANG:
             loc=local(lang,base)
             write(Path(root)/loc.strip('/')/'index.html',edition(lang,site,key))
-            modified = '2027-01-02' if key in ('', 'stories/') else CHECKED
-            urls += f'\n  <url><loc>{site+loc}</loc><lastmod>{modified}</lastmod>{links}</url>'
+            urls += f'\n  <url><loc>{site+loc}</loc><lastmod>2027-01-02</lastmod>{links}</url>'
     return urls
 
 

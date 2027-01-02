@@ -6,9 +6,10 @@ from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
 import bento_photos as photos
 from bento_rides import VERSION as BENTO_REV
+from bento_seo import breadcrumbs
 
 REV = '2026123006'
-GUIDE_REV = '2027010201'
+GUIDE_REV = '2027010206'
 
 
 def page(lang, site, key):
@@ -23,10 +24,18 @@ def page(lang, site, key):
     canon = site+local(lang,path)
     meal = key=='bento'
     rev = GUIDE_REV if meal else REV
-    title = t('台日鐵路便當圖鑑｜台鐵便當、日本駅弁與沿線玩法','Railway bento guide to Taiwan and Japan','台湾の鉄道弁当と日本の駅弁図鑑') if meal else t('零號列車｜無盡模式與萬倍超頻攻略','Train Zero | Endless mode and the last train','零号列車｜エンドレス運転と最終列車への道')
-    desc = t('跟著小車長挑一盒鐵路便當，認識台鐵排骨飯和日本駅弁的食材、車站、選購方式與沿線風景，再挑一段台灣或日本鐵道親自駕駛。','Explore the dishes, stations and stories behind railway lunches in Taiwan and Japan. Pick a bento, then drive a matching route in the simulator.','小さな車掌と台湾・日本の駅弁を巡る旅。おかずの特徴や販売情報を確かめて、おすすめの路線を運転してみよう。') if meal else t('搭上零號列車，從花東線突破音速，解鎖七種倍率、隱藏空域與萬倍電影片尾。在無盡模式保留速度繞行，隨時結算並分享里程。','Drive Train Zero through the sound barrier. Explore seven speed settings, hidden encounters, the final credits and endless laps.','零号列車で音速を超えよう。7段階の倍率、空の隠しイベント、終幕の解放条件とエンドレス運転をゲーム画面で紹介。')
+    title = t('鐵路便當圖鑑｜台鐵便當與日本駅弁的價格、車站與買法','Taiwan railway bento and Japanese ekiben | Prices and stations','台湾と日本の駅弁図鑑｜価格・販売駅・買い方') if meal else t('零號列車｜無盡模式與萬倍超頻攻略','Train Zero | Endless mode and the last train','零号列車｜エンドレス運転と最終列車への道')
+    desc = t('帶 NT$100 能買哪一款台鐵便當？東京站的炸雞便當和深川飯差多少？按預算挑菜單，查門市與取餐方式，再到小遊戲自己配一盒。',
+             'Compare Taiwan Railway lunch boxes and Japanese ekiben by budget. Find station shops, plan pickup, try a train route or make a virtual bento.',
+             '台湾で100元、東京駅で1,000円なら何が買える？予算別に駅弁を探し、売り場や受け取り方を確認。好きなおかずで駅弁作りも楽しめます。') if meal else t('搭上零號列車，從花東線突破音速，解鎖七種倍率、隱藏空域與萬倍電影片尾。在無盡模式保留速度繞行，隨時結算並分享里程。','Drive Train Zero through the sound barrier. Explore seven speed settings, hidden encounters, the final credits and endless laps.','零号列車で音速を超えよう。7段階の倍率、空の隠しイベント、終幕の解放条件とエンドレス運転をゲーム画面で紹介。')
     image = f'/art/guide/{key}.webp'
-    data = compact({'@context':'https://schema.org','@graph':[{'@type':'CollectionPage' if meal else 'WebPage','image':site+image,'name':title,'url':canon,'description':desc,'inLanguage':LANG[lang]}]})
+    schema = {'@type':'CollectionPage' if meal else 'WebPage','image':site+image,'name':title,'url':canon,'description':desc,'inLanguage':LANG[lang]}
+    if meal:
+        from bento_menu import MENU
+        schema['mainEntity'] = {'@type':'ItemList','numberOfItems':len(MENU),'itemListElement':[
+            {'@type':'ListItem', 'position':i, 'name':t(*m['name']), 'url':canon+'#'+m['id']}
+            for i,m in enumerate(MENU,1)]}
+    data = compact({'@context':'https://schema.org','@graph':[schema]})
     inner = bento(t,url) if meal else zero(t,url)
     other = '/zero/' if meal else '/bento/'
     label = t('零號列車','Train Zero','零号列車') if meal else t('鐵路便當','Railway bento','駅弁図鑑')
@@ -44,7 +53,7 @@ def page(lang, site, key):
 <link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/locale.css?v=2026122101">
 <link rel="stylesheet" href="/css/rail-stories.css?v={rev}">{photos.assets(BENTO_REV) if meal else ''}
 <script defer src="/js/locale.js"></script><script defer src="/js/rail-stories.js?v={rev}"></script>
-<script type="application/ld+json">{data}</script>
+<script type="application/ld+json">{data}</script>{breadcrumbs(lang,site,path) if meal else ''}
 </head><body class="{key}">
 <header><a href="{url('/')}"><img width="36" height="36" alt="" src="/icons/icon.svg">{t('列車駕駛模擬器','Train Simulator','鉄道運転シミュレーター')}</a>{switch(lang,path)}</header>
 <main>{inner}</main>
@@ -88,6 +97,46 @@ def zero(t,url):
 <section class="forever"><div><small>03 &nbsp; / &nbsp; ∞</small><h2>{t('終點站，再出發','One more lap','終着駅からもう一周')}</h2>
 <p>{t('開啟無盡模式，過了豐田就接回花蓮。車速和里程接著累積，至少跑完一圈才算完賽。想收班時按「暫停」再選「結束旅程」，就能分享紀念票。','In Endless, roll through Fengtian back to Hualien without losing speed or distance. Complete at least one lap to qualify. Pause, then choose Finish run to share your ticket.','エンドレスでは豊田を過ぎると花蓮へ。速度と累計距離を保ち、1周以上で完走扱いです。一時停止から「運転を終了」を選ぶと記念券をシェアできます。')}</p>
 <a class="buy" href="{endless}">{t('開啟無盡模式','Try Endless','エンドレスへ')}</a></div></section>'''
+
+
+def budgets(t, url, picks, tw, jp):
+    """Use the same price limits as the two menu filters. Never count an unpriced dish."""
+    def price_links(rows, path, unit, limits):
+        links = []
+        for limit in limits:
+            count = sum(d['price'] is not None and d['price'] <= limit for d in rows)
+            price = f'{unit}{limit:,}'
+            cap = t(f'{price} 以內', f'Up to {price}', f'{price}以下')
+            total = t(f'{count} 筆', f'{count} listings', f'{count}件')
+            links.append(f'<a href="{url(path)}?price={limit}#dishes"><b>{cap}</b><span>{total} →</span></a>')
+        return '<div class="caps">' + ''.join(links) + '</div>'
+
+    selected = {m['id']:m for m in picks}
+    pork, chicken, clams = (selected[k] for k in ('taipei-pork-chop','tokyo-chicken','tokyo-fukagawa'))
+    price = 'NT$' + str(pork['price'])
+    chicken_price, clam_price = (f"{dish['price']:,}" for dish in (chicken, clams))
+    diff = clams['price'] - chicken['price']
+    return f'''<details class="budgets">
+<summary><b>{t('按預算找鐵路便當','Find a bento by budget','予算で駅弁を探す')}</b>
+<span>{t('台幣、日圓分開查','NT$ and ¥','台湾元・日本円')}</span></summary>
+<div class="budget-body" id="budget">
+<section><h2>{t('台鐵便當多少錢？','Taiwan Railway prices','台湾鉄道弁当の価格')}</h2>
+<p>{t(f'臺北分處的懷舊排骨菜飯標價 {price}，菜飯用蝦米和油蔥酥提香。想在出發前買一盒，先查車站門市，再核對供餐分處。',
+      f'Taipei’s {price} pork chop bento comes with rice seasoned with dried shrimp and fried shallots. Check the station counter and which kitchen supplies it.',
+      f'台北調製の懐旧排骨菜飯は{price}。干しエビと揚げエシャロットが香るごはんです。利用する駅の売り場と調製元を確かめましょう。')}</p>
+{price_links(tw,'/taiwan-bento/menu/','NT$',(100,120,150))}
+<div class="budget-links"><a href="{url('/taiwan-bento/menu/#prices')}">{t('比較六地菜單','Six kitchens','6か所のメニュー')}</a>
+<a href="{url('/taiwan-bento/#shops')}">{t('找車站門市','Station shops','駅の売り場')}</a>
+<a href="{url('/taiwan-bento/order/')}">{t('台鐵便當怎麼訂','How to order','注文方法')}</a></div></section>
+<section><h2>{t('東京站的駅弁怎麼挑？','What to buy at Tokyo Station','東京駅で選ぶなら？')}</h2>
+<p>{t(f'「駅弁屋 祭」的炸雞便當配番茄飯，售價 ¥{chicken_price}。用蛤蜊高湯煮飯的深川めし售價 ¥{clam_price}，兩款差 ¥{diff}。下方預算涵蓋全日本收錄品項。',
+      f'At Ekibenya Matsuri, fried chicken with tomato rice costs ¥{chicken_price}. Fukagawa-meshi with clam rice is ¥{clam_price}, a difference of ¥{diff}. The budgets below cover all of Japan.',
+      f'「駅弁屋 祭」で唐揚げとトマト風味のごはんが入ったチキン弁当は{chicken_price}円。あさりの旨みを楽しめる深川めしは{clam_price}円で、差額は{diff}円です。下の予算別一覧は全国が対象です。')}</p>
+{price_links(jp,'/japan-bento/','¥',(1000,1500,2000))}
+<div class="budget-links"><a href="{url('/japan-bento/guide/#prices')}">{t('比較六站價位','Six station guides','6駅の価格帯')}</a>
+<a href="{url('/japan-bento/stations/')}">{t('按車站找駅弁','Browse by station','駅から探す')}</a>
+<a href="{url('/japan-bento/guide/#buy')}">{t('取餐與預訂','Pickup and reservations','受取・予約')}</a></div></section></div>
+<p class="fine">{t('按兩地完整菜單的標價累計，未標價品項不列入。同名便當可能分開計算，實際價格與供應請向店家確認。','Counts include all priced listings at or below each limit. Names can repeat across kitchens. Check current price and availability with the seller.','各金額以下の掲載件数です。価格不明の品は除き、同じ名前でも調製元ごとに数えます。価格と在庫は店頭でご確認ください。')}</p></details>'''
 
 
 def bento(t,url):
@@ -151,14 +200,15 @@ def bento(t,url):
 <p><b>{t('小車長選線','Conductor’s pick','車掌のおすすめ')}</b>{ride}</p></div></article>''')
     hello=t('挑一盒便當，我來配一段風景。','Pick a bento. I’ll find a view to go with it.','お弁当に合う車窓を選ぶよ。')
     return f'''<section class="table">
-<img class="cover" src="/art/guide/bento.webp" fetchpriority="high" alt="{t('車窗邊的排骨便當和日式燒賣便當插畫','Illustration of two railway lunches by a train window','車窓と排骨弁当、シウマイ弁当のイラスト')}">
+<img class="cover" src="/art/guide/bento.webp" width="1672" height="941" fetchpriority="high" alt="{t('車窗邊的排骨便當和日式燒賣便當插畫','Illustration of two railway lunches by a train window','車窓と排骨弁当、シウマイ弁当のイラスト')}">
 <div class="plate"><small>TAIWAN &nbsp; × &nbsp; JAPAN</small>
-<h1>{t('鐵路便當','Railway bento','駅弁の旅')}</h1>
+<h1>{t('鐵路便當圖鑑','Railway bento','日台の駅弁図鑑')}</h1>
 <p>{t('從一盒飯，挑一段想去的路。','A lunch box, a window seat, a new route.','お弁当から、次の旅を選ぼう。')}</p>
 <a class="make-bento" href="{url('/bento/make/')}">
 <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><rect x="3" y="8" width="22" height="16" rx="4"/><path d="M3 4h22M14 8v16M14 16h11"/><circle cx="8.5" cy="16" r="2"/></svg>
 {t('自己做鐵路便當','Make a bento','自分で駅弁を作る')}<span aria-hidden="true">→</span></a></div>
 </section>
+{budgets(t,url,MENU,tw_dishes,jp_dishes)}
 <div class="menu"><aside><div class="host"><button type="button" id="chef" aria-label="{t('小車長的私房推薦','Ask the conductor','車掌に聞く')}">
 <img width="194" height="190" src="/art/guide/conductor.webp" alt=""></button>
 <p id="chat" role="status">{hello}</p></div>

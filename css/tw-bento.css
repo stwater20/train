@@ -45,6 +45,39 @@ figure img{display:block;width:100%;height:auto;object-fit:cover;border-radius:4
 figcaption{color:var(--muted);margin-top:7px;font-size:12px;line-height:1.65}
 .directory,.chapter,.methods{border-top:4px double var(--rule);padding-top:30px}
 .directory>p{margin:9px 0 20px;max-width:58em;font-size:15px}
+.price-guide{border-top:4px double var(--rule);padding:24px 0 30px}
+.price-title{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 18px}
+.price-title time{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.price-guide p{font-size:15px}
+.price-guide>p{margin-top:8px;max-width:60em}
+.kitchen-prices{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:0;margin:18px 0}
+.kitchen-prices a{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:3px 5px;padding:10px 13px;color:var(--ink);background:#fffdf7;border:1px solid var(--line);border-radius:5px;text-decoration:none}
+.kitchen-prices a:is(:hover,:focus-visible){background:#edf2e9;border-color:var(--rule)}
+.kitchen-prices b{font-size:17px;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
+.kitchen-prices span{font-size:13px;color:var(--muted)}
+.kitchen-prices strong{grid-column:1/-1;color:var(--red);font:700 20px/1.4 Georgia,serif;font-variant-numeric:lining-nums}
+.pickup-notes{display:grid;grid-template-columns:1fr 1fr;gap:10px 4%}
+.pickup-notes b{display:block;color:var(--ink);font-size:16px}
+.pickup-notes a{color:var(--ink);font-weight:600}
+@media(max-width:1220px){
+  .kitchen-prices{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:680px){
+  .price-guide{padding:18px 0}
+  .price-title time{font-size:13px}
+  .price-guide p{font-size:14px}
+  .kitchen-prices{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:14px 0}
+  .kitchen-prices a{padding:7px 9px;gap:2px 4px}
+  .kitchen-prices b{font-size:15px}
+  .kitchen-prices span{font-size:12px}
+  .kitchen-prices strong{font-size:18px}
+  .pickup-notes{grid-template-columns:1fr}
+}
+@media(max-width:360px){
+  .kitchen-prices:lang(en) a{padding-inline:6px}
+  .kitchen-prices:lang(en) b{font-size:14px}
+}
+.kitchen-prices a:hover b,.pickup-notes a:hover{color:var(--red)}
 .finder,.finder label{display:flex;align-items:center}
 .finder{gap:12px;margin:24px 0 20px}
 .finder label{flex:1;position:relative;min-width:0}

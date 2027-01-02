@@ -1,4 +1,4 @@
-import {prepareArt, drawTray, drawOption, postcard} from './bento-art.js?v=2027010202';
+import {prepareArt, drawTray, drawOption, postcard} from './bento-art.js?v=2027010204';
 
 const $=id=>document.getElementById(id);
 const t=(zh,en,ja)=>({en,ja})[document.documentElement.lang]||zh;
@@ -13,9 +13,9 @@ const dialog=document.querySelector('dialog');
 let recipe, tab=0, download;
 // Shorter prefixes preserve work in progress without adding unchosen ingredients.
 const encode=r=>['v1',r.box,r.rice,r.main,...r.side].filter(Boolean).join('.');
-function decode() {
-  const [version,box,rice=null,main=null,...side]=location.hash.slice(1,100).split('.');
-  if(location.hash.length>99 || version!=='v1' || !ids('box').includes(box)
+function decode(hash=location.hash) {
+  const [version,box,rice=null,main=null,...side]=hash.slice(1,100).split('.');
+  if(hash.length>99 || version!=='v1' || !ids('box').includes(box)
     || (rice!==null && !ids('rice').includes(rice)) || (main!==null && !ids('main').includes(main))
     || side.length>3 || new Set(side).size!==side.length
     || !side.every(id=>ids('side').includes(id))) return start;
@@ -187,6 +187,18 @@ async function init() {
   };
   restore();
   window.addEventListener('hashchange',restore);
+  // Use the same recipe URLs as shared links. A normal tap keeps the player's undo history.
+  for(const example of document.querySelectorAll('.example-bento')) {
+    example.addEventListener('click',event=>{
+      if(event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      const sample=decode(example.hash);
+      if(!sample.main) return;
+      event.preventDefault();
+      if(encode(sample)===encode(recipe)) switchGroup(3);
+      else change(sample,3);
+      focusTray();
+    });
+  }
   $('loading').hidden=true;
   $('random').disabled=false;
 }

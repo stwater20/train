@@ -21,6 +21,31 @@ async function checkGuide(page, target, prefix) {
     if (output) await page.screenshot({path:output+'/'+(prefix.slice(1)||'zh')+'-'+width+'.png'});
   }
   await page.setViewportSize({width:390,height:844});
+  const budgets = page.locator('.budgets');
+  await target.goto(home+'#budget');
+  await target.locator('#budget .caps a').first().waitFor({state:'visible'});
+  await budgets.locator('summary').click();
+  const linksByPrice = budgets.locator('.caps a');
+  assert.equal(await linksByPrice.count(), 6);
+  for (const width of [320, 390, 768, 1024, 1366]) {
+    await page.setViewportSize({width, height:844});
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (output && [320, 390, 1366].includes(width))
+      await budgets.screenshot({path:output+'/'+(prefix.slice(1)||'zh')+'-budget-'+width+'.png'});
+  }
+  for (const link of await linksByPrice.all()) {
+    const url = new URL(await link.getAttribute('href'),home);
+    const limit = url.searchParams.get('price');
+    const expected = parseInt(await link.locator('span').innerText(),10);
+    await target.goto(url.href);
+    assert.equal(await target.inputValue('#price'),limit);
+    const amounts = await target.locator('article.dish:visible').evaluateAll(
+      rows=>rows.map(row=>Number(row.dataset.price)));
+    assert.equal(amounts.length,expected,url.href);
+    assert(amounts.every(price=>price>0 && price<=Number(limit)),url.href);
+  }
+  await budgets.locator('summary').click();
+  await page.setViewportSize({width:390,height:844});
   const search = page.locator('#search');
   for (const [query,n] of [['台北車站 排骨',1], ['ＴＡＩＰＥＩ Station',1], ['東京駅',2],
                            ['東京 炸雞',1], ['横浜',1], ['橫濱站',1], ['蔬食',1],

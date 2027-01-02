@@ -1,0 +1,19 @@
+{
+  "level": "patch",
+  "title": {
+    "zh": "鐵路便當擺盤",
+    "en": "Packing a railway bento",
+    "ja": "駅弁の盛り付け"
+  },
+  "items": [
+    {
+      "area": "game",
+      "text": {
+        "zh": "「自己做鐵路便當」原本加配菜時主菜會跟著縮小，露出大片米飯。現在主菜維持原本大小，配菜沿盒邊填入空隙，分享明信片也會呈現相同的擺法。",
+        "en": "Adding sides used to shrink the main and leave much of the rice exposed. The main now stays the same size, and sides fill the gaps around it. Shared postcards show the same arrangement.",
+        "ja": "「自分だけの駅弁作り」でおかずを足すと主菜が小さくなり、ごはんが広く見えてしまう問題を修正しました。主菜の大きさはそのままに、箱の縁に沿っておかずが並びます。絵はがきにも同じ盛り付けが反映されます。"
+      },
+      "url": "/bento/make/"
+    }
+  ]
+}

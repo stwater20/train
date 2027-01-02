@@ -1,5 +1,6 @@
 """Japan ekiben guide. Keep products distinct from locations and game suggestions."""
 import bento_photos as photos
+import bento_seo
 from collections import defaultdict
 from html import escape as e
 from pathlib import Path
@@ -14,6 +15,7 @@ from jp_bento_west import DATA as WEST
 from jp_bento_editorial import BUY, PHRASES, STORIES, MARKET, MULTI, TOKAIDO, MEDIA, photo, credits_markdown
 
 BASE='/japan-bento/'
+CSS_VERSION='2027010201'
 CHECKED='2026-12-30'
 SECTIONS={'':('找便當','Menu','駅弁を探す'),'stations/':('找車站','Stations','駅から探す'),
           'guide/':('怎麼買','Buying tips','買い方'),'stories/':('駅弁故事','Stories','駅弁物語')}
@@ -139,10 +141,45 @@ def page(site,lang,section):
     def item(k,title,desc,url):
         return f'<article><small>{k}</small><div><h3>{title[i]}</h3><p>{desc[i]}</p>{outside(url,t("查原始資料","View source","出典を見る"))}</div></article>'
 
+    price_label=t('六站價位與購買提醒','Prices and buying tips at six stations','6駅の価格帯と購入のヒント')
+    price_link=f'<a class="price-link" href="{path("guide/")}#prices">{price_label}</a>'
+
+    def station_prices():
+        # Select a useful example per stop. Price ranges include multi-station listings.
+        examples=[
+            ('札幌','やまべ鮭寿し'),
+            ('東京','チキン弁当'),
+            ('横浜','シウマイ弁当'),
+            ('名古屋','でら厚いみそかつ弁当'),
+            ('新大阪','点天餃子弁当'),
+            ('新神戸','500系ひっぱりだこ飯'),
+        ]
+        rows=[]
+        for key,name in examples:
+            entries=DIRECTORY[key]
+            example=next(d for d in entries if d['name']==name)
+            prices=[d['price'] for d in entries if d['price'] is not None]
+            low,high=min(prices),max(prices)
+            span=f'¥{low:,}–{high:,}' if low!=high else f'¥{low:,}'
+            n=len(entries)
+            label=t(f'看{station_title(key)} {n} 款便當',f'View {n} {"bento" if n==1 else "bentos"} at {station(key)}',f'{station_title(key)}の{n}種類を見る')
+            rows.append(f'''<li>
+<h3>{station_title(key)} <span>{span}</span></h3>
+<p class="sample"><b lang="ja">{e(name)}</b> <strong>¥{example['price']:,}</strong></p>
+<p>{e(example['where'][i])}</p><a href="{sale(key)}">{label}</a></li>''')
+        return f'''<section class="price-guide" id="prices">
+<div class="price-title"><h2>{price_label}</h2>
+<time datetime="{CHECKED}">{t('資料核對','Checked','確認日')} {CHECKED.replace('-','.')}</time></div>
+<p>{t('各站價位按圖鑑內已標價的餐點計算。每站舉一款，說明去哪裡買、什麼時候要先預留。當天價格與庫存請向店家確認。',
+      'Ranges cover the priced items in this guide. Each station has one example with tips on where or when to buy it. Check current prices and stock with the seller.',
+      '価格帯は図鑑に掲載した価格確認済みの商品から集計しました。各駅の一品を例に、売り場や入荷・取り置きの条件を紹介します。当日の価格と在庫は売店でご確認ください。')}</p>
+<ul class="station-prices">{''.join(rows)}</ul>
+<p>{t('「改札内」是驗票後的區域，「改札外」在閘門外。轉車前，先確認車票能進入哪個區域。','Look for 改札内 (inside the gates) or 改札外 (outside). Check which area your ticket covers before planning your connection.','売り場が改札内か改札外か、きっぷで入れる場所かを確認して、乗り換えに余裕を持たせましょう。')}</p></section>'''
+
     def guide():
         rows=''.join(item(*x) for x in BUY)
         phrases=''.join(f'<article><h3 lang="ja">{s}</h3><span>{roman}</span><p>{translation[i]}</p></article>' for s,roman,translation in PHRASES)
-        return f'''{feature(t('先看閘門，再找櫃檯','Check the gates first','改札と売り場'),'omi',rows,'buy')}
+        return f'''{station_prices()}{feature(t('先看閘門，再找櫃檯','Check the gates first','改札と売り場'),'omi',rows,'buy')}
 <div class="reserve">{outside(MARKET,t('到 JR 東海預訂東京站取餐','Tokyo pickup at JR Central Market','東京駅受取を予約'))}
 <a href="{sale('東京')}">{t('東京站的便當','Tokyo menu','東京駅の駅弁')}</a></div>
 <section class="phrases"><h2>{t('買便當用得到的日文','Four phrases for the counter','売り場で使う表現')}</h2><div>{phrases}</div></section>
@@ -172,7 +209,7 @@ def page(site,lang,section):
         # Lead with viewable photographs and keep the original order within each group.
         menu=sorted(DISHES,key=lambda d:(d['name'], d['source']) not in photos.JAPAN)
         content=f'''<section id="dishes" class="directory"><h2>{t('哪一站，吃什麼？','What’s for lunch?','どの駅で何を食べる？')}</h2>
-<p>{t('點圖放大，年份為拍攝時間，菜色可能已更動。未取得轉載授權的照片，請到官網查看。日圓價格供參考，部分餐點須預訂。設定預算後，只會顯示已標價的餐點。','Tap to enlarge dated photos. Contents may change. For photos without reuse permission, follow the official link. Prices in yen. A budget excludes unpriced items. Check pickup notes for advance booking or limited sales.','写真はタップで拡大できます。撮影当時の内容です。転載許諾のない写真は公式サイトでご覧ください。価格は事業者の掲載額です。予算の指定で価格未確認の商品は除かれます。予約や販売日の条件は各商品の案内をご確認ください。')}</p>
+<p>{t('點圖放大，年份為拍攝時間，菜色可能已更動。未取得轉載授權的照片，請到官網查看。日圓價格供參考，部分餐點須預訂。設定預算後，只會顯示已標價的餐點。','Tap to enlarge dated photos. Contents may change. For photos without reuse permission, follow the official link. Prices in yen. A budget excludes unpriced items. Check pickup notes for advance booking or limited sales.','写真はタップで拡大できます。撮影当時の内容です。転載許諾のない写真は公式サイトでご覧ください。価格は事業者の掲載額です。予算の指定で価格未確認の商品は除かれます。予約や販売日の条件は各商品の案内をご確認ください。')} {price_link}</p>
 {controls(True)}<div class="meal-list">{''.join(meal(d) for d in menu)}</div></section>'''
     elif section=='stations/':
         image='matsuri'
@@ -182,14 +219,14 @@ def page(site,lang,section):
         links=[('#shops',t('找車站','Find a station','駅を探す')),(path('guide/'),t('購買攻略','Buying tips','買い方'))]
         cards=''.join(counter(k) for r in REGIONS for k,v in STOPS.items() if r==v[0])
         content=f'''<section class="directory" id="shops"><h2>{t('從北海道到九州','Hokkaido to Kyushu','北海道から九州まで')}</h2>
-<p>{t('同一款可能在多站販售。點選車站看收錄的完整品項與業者資訊。','One box may appear at several stations. Select a station for the full list and shop information.','複数の駅で扱う商品もあります。各駅の一覧から売り場と販売元をご覧ください。')}</p>
+<p>{t('同一款可能在多站販售。點選車站看收錄的完整品項與業者資訊。','One box may appear at several stations. Select a station for the full list and shop information.','複数の駅で扱う商品もあります。各駅の一覧から売り場と販売元をご覧ください。')} {price_link}</p>
 {controls(False)}<div class="station-list">{cards}</div></section>'''
     elif section=='guide/':
         image='beef'
-        title=t('日本駅弁購買攻略｜東京、新大阪、事前預訂與取餐日文','How to buy ekiben | Tokyo, Shin-Osaka, reservations and Japanese phrases','駅弁の買い方｜東京駅・新大阪駅の売り場と予約・受け取り')
+        title=t('日本駅弁購買攻略｜東京、新大阪等六站價位、預訂與取餐日文','How to buy ekiben | Prices at six stations, reservations and Japanese phrases','駅弁の買い方｜東京・新大阪など6駅の価格帯、売り場と予約')
         heading=t('上車前買便當','Before boarding','乗る前に駅弁を')
-        lead=t('「改札内」是驗票後的區域，「改札外」在閘門外。先看取餐地點和車票能進的區域，再安排轉車時間。','Look for 改札内 (inside the gates) or 改札外 (outside). Check which area your ticket covers before planning your connection.','売り場が改札内か改札外か、きっぷで入れる場所かを確認して、乗り換えに余裕を持たせましょう。')
-        links=[('#buy',t('看取餐方式','Pickup options','受取方法')),(path('stations/'),t('找車站','Stations','駅を探す'))]
+        lead=t('東京站的炸雞便當可以預留嗎？新大阪的餃子便當幾點開賣？比較六站的價位，先看櫃檯位置和預訂方式，再安排轉車時間。','Can you reserve the chicken bento at Tokyo Station? When does the gyoza bento arrive at Shin-Osaka? Compare prices at six stations and plan your pickup.','東京駅のチキン弁当は取り置きできる？ 新大阪駅の餃子弁当は何時から？ 6駅の価格帯と売り場、予約の条件を比べて乗り換えの時間を決めましょう。')
+        links=[('#prices',t('比較六站價位','Compare prices','6駅の価格帯')),('#buy',t('看取餐方式','Pickup options','受取方法'))]
         content=guide()
     else:
         image='kama'
@@ -221,9 +258,9 @@ def page(site,lang,section):
 <meta property="og:image" content="{src}"><meta property="og:image:alt" content="{MEDIA[image][-1][i]}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{src}">
 <link rel="icon" href="/art/tw-bento/box.svg"><link rel="stylesheet" href="/css/locale.css?v=2026122101">
-<link rel="stylesheet" href="/css/tw-bento.css?v={VERSION}"><link rel="stylesheet" href="/css/jp-bento.css?v={VERSION}">
+<link rel="stylesheet" href="/css/tw-bento.css?v={CSS_VERSION}"><link rel="stylesheet" href="/css/jp-bento.css?v={CSS_VERSION}">
 {photos.assets(VERSION) if not section else ''}<script defer src="/js/locale.js"></script><script defer src="/js/tw-bento.js?v={VERSION}"></script>
-<script type="application/ld+json">{data}</script>
+<script type="application/ld+json">{data}</script>{bento_seo.breadcrumbs(lang,site,BASE+section)}
 </head><body id="top"><header><div class="wrap">
 <a class="identity" href="{path()}"><img width="44" height="44" alt="" src="/art/tw-bento/box.svg">{home}</a>
 <nav>{nav}</nav>{switch(lang,BASE+section)}</div></header>
@@ -234,6 +271,7 @@ def page(site,lang,section):
 <footer><div class="wrap"><p>{note}</p><p>{credits}</p>
 <div><a href="{local(lang,'/taiwan-bento/')}">{t('台灣鐵路便當','Taiwan Railway Bento','台湾の駅弁')}</a>
 <a href="{local(lang,'/bento/')}">{t('小車長的台日便當圖鑑','Illustrated bento guide','車掌の駅弁図鑑')}</a>
+<a href="{local(lang,'/bento/make/')}">{t('自己做鐵路便當','Make a railway bento','自分だけの駅弁を作る')}</a>
 <a href="{local(lang,'/japan/')}">{t('日本鐵道路網','Japan rail map','日本の鉄道路線')}</a>
 <a href="{local(lang,'/privacy/')}">{t('隱私權政策','Privacy','プライバシー')}</a>{brand('guide',lang)}</div>
 </div></footer></body></html>'''
@@ -249,7 +287,7 @@ def generate(root,site):
         for lang in LANG:
             loc=local(lang,base)
             write(Path(root)/loc.strip('/')/'index.html',page(site,lang,key))
-            urls+=f'\n  <url><loc>{site+loc}</loc><lastmod>{CHECKED}</lastmod>{links}</url>'
+            urls+=f'\n  <url><loc>{site+loc}</loc><lastmod>2027-01-02</lastmod>{links}</url>'
     return urls
 
 

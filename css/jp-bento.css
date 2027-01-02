@@ -35,6 +35,22 @@ body{border-top-color:var(--ink)}
 .sources a,.see-list{font-weight:700;font-size:15px;display:inline-flex;align-items:center;min-height:44px}
 .store p{margin-bottom:6px}
 .see-list{width:fit-content;color:var(--red);margin-top:auto}
+.price-link{color:var(--red);font-weight:700;display:inline-block}
+.station-prices{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 3%}
+.station-prices li{display:flex;flex-direction:column;border-top:1px solid var(--rule);padding-top:14px}
+.station-prices h3{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font:900 23px/1.4 var(--serif)}
+.station-prices h3 span{font:700 20px/1.4 Georgia,serif;color:var(--red)}
+.station-prices .sample{margin:7px 0;color:var(--ink)}
+.sample strong{display:inline-block;margin-left:4px;font-variant-numeric:tabular-nums}
+.station-prices a{display:inline-flex;align-items:center;min-height:44px;width:fit-content;color:var(--red);margin-top:auto;font-weight:700;font-size:15px}
+@media(max-width:960px){
+  .station-prices{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+  .station-prices{grid-template-columns:1fr;gap:7px}
+  .station-prices h3{font-size:21px}
+  .station-prices .sample{margin:4px 0}
+}
 .reserve{margin:22px 0 32px;flex-wrap:wrap;justify-content:flex-end;gap:24px}
 .phrases{border-top:4px double var(--rule);padding:24px 0}
 .phrases>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4%}
