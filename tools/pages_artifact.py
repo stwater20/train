@@ -17,7 +17,7 @@ STATIC = {
 # Keep configuration, credentials and project notes out of the published tree.
 PUBLIC_FILES = {
     "CNAME", "LICENSE", "ads.txt", "robots.txt", "manifest.webmanifest",
-    "releases.json", "japan/network.json", "trains/japan/stock.json",
+    "build.json", "releases.json", "japan/network.json", "trains/japan/stock.json",
     "live/bus-routes.json", "live/fares.json", "live/freeways.json",
     "live/music/dynamics.json", "live/net.json", "live/timetable.json",
     "live/play/vendor/three-LICENSE.txt", "track/vendor/three.LICENSE.txt",

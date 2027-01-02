@@ -74,7 +74,8 @@
   const motion=document.getElementById('motion'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
   let paused=reduced.matches;
   function sync() {
-    motion.hidden=!document.querySelector('.sketch.playing');
+    // The short practice-ticket animation plays once without covering the text.
+    motion.hidden=!document.querySelector('.sketch.playing:not(.segment)');
     motion.classList.toggle('play',paused);
     motion.setAttribute('aria-label',paused?motion.dataset.play:motion.dataset.pause);
     document.body.classList.toggle('paused',paused||document.hidden);

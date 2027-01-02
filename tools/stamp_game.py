@@ -26,7 +26,7 @@ COPY = {
 def entry(lang):
     _, _, note, _ = COPY[lang]
     return f'''<a class="stamps-entry" href="{local(lang, PATH)}">
-        <div><img src="/stamps/train.svg" width="112" height="82" alt="" loading="lazy" decoding="async"></div>
+        <div><img src="/art/lobby/stamps.svg" width="1200" height="630" alt="" loading="lazy" decoding="async"></div>
         <span><strong>{NAME[lang]}</strong><small>{note}</small></span></a>'''
 
 

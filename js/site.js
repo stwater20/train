@@ -1,4 +1,4 @@
-/* site.js — 關於遊戲、網站連結與結算畫面
+/* site.js — 網站連結與結算畫面
    GitHub 星星數只在 10 顆以上才顯示，結果在瀏覽器存 6 小時，避免每次開頁都打 GitHub API。 */
 'use strict';
 
@@ -16,7 +16,6 @@ const SICON={
   info:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 11v6M12 7.4v.1"/></svg>',
   close:'<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg>',
 };
-const ICON_SRC='/icons/icon.svg';
 
 /* ---------- GitHub 星星數 ---------- */
 let ghAsk=null;   // 每次開頁最多問 GitHub 一次
@@ -38,32 +37,6 @@ function supportHTML(){
     <span><b>${L('小額贊助','Make a small donation','少額で応援')}</b><small>${L('喜歡這趟車嗎？歡迎支持網站維護與新路線。','Enjoyed the ride? Help keep the site running and add new lines.','楽しんでいただけたら、サイトの運営と新路線の追加を応援してください。')}</small></span></a>`;
 }
 const starCount='<i class="ghn" data-ghstars hidden></i>';
-
-/* ---------- 主選單「關於」分頁 ---------- */
-function aboutHTML(){
-  const feats=[
-    [L('13 條經典路線','13 classic routes','定番の13路線'), L('台灣有高鐵、花東線、平溪線、阿里山祝山線、捷運淡水線與桃園機捷。日本可開江之電、京急本線與空港線、京葉線、山手線、中央線快速及東海道新幹線。','Drive six lines in Taiwan and seven in Japan, from the Hualien valley and Shifen Old Street to the Enoden and Tokaido Shinkansen.','台湾は台湾高鉄・花東線・平渓線・阿里山祝山線・淡水線・桃園空港MRTの6路線。日本は江ノ電・京急本線と空港線・京葉線・山手線・中央線快速・東海道新幹線の7路線です。')],
-    [L('看懂號誌','Reading signals','信号の見方'), L('在京急本線辨認編組牌，換到山手線看車內號誌。列車性能、時刻和防護動作依遊戲簡化。','Read car-count boards on the Keikyū Main Line and cab signals on the Yamanote Line. Train performance, timetables and protection are simplified for play.','京急本線では編成両数の標識、山手線では車内信号を確認。車両性能、ダイヤ、保安装置の動作はゲーム用に簡略化しています。')],
-    [L('輕鬆上手','Easy to start','気軽に遊べる'), L('新手教學一步步帶你開；觀光模式自動駕駛、解說沿線景點；隨時拍照分享。','A step-by-step tutorial, a sightseeing mode that drives for you with landmark notes, and photos to share.','ステップごとのチュートリアル、自動運転で沿線を案内する観光モード、写真の共有。')],
-    [L('哪裡都能玩','Plays anywhere','どこでも'), L('手機、平板、電腦都能玩，可安裝成 App；支援中文、English、日本語。','Phones, tablets and computers, installable as an app; Chinese, English and Japanese.','スマホ・タブレット・PC 対応、アプリとして追加可能。中文・English・日本語。')],
-  ];
-  return `<div class="aboutpane">
-    <div class="ab-hero"><img src="${ICON_SRC}" alt="" width="64" height="64"><div><b>${L('列車駕駛模擬器','Train Driving Simulator','電車運転シミュレーター')}</b><small>${L('免安裝・免費遊玩・原始碼公開','A free 3D train driving game with publicly available source code','無料・ソースコード公開の3D電車運転ゲーム')}</small></div></div>
-    <p class="story">${L('從駕駛室的視角操作主控制器與煞車，守速限、看號誌、趕上時刻表，把車頭停在月台的停車位置標上。停得越準、越準點，分數越高。',
-                         'Drive from the cab: work the master controller and brake, keep to the limits, read the signals, run to time and stop the front of the train on the platform mark. The closer and the more punctual, the higher your score.',
-                         '運転台からマスコンとブレーキを操作し、制限速度と信号を守り、時刻表どおりに走って停止位置目標に先頭を合わせて止めよう。正確で定時なほど高得点。')}</p>
-    <ul class="ab-feats">${feats.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('')}</ul>
-    <p class="story">${L('共同作者','Created by','共同制作')} · ${L('陳勝舢','Sheng-Shan Chen','陳勝舢')}、蔡宗霖</p>
-    <a class="ghcard" href="${GH_URL}" target="_blank" rel="noopener"><span class="ghicon">${SICON.gh}</span><span><b>GitHub</b><small>${starThanks}</small></span><span class="ghstar" data-ghstars hidden></span></a>
-    <details class="howto-box"><summary>${L('資料與隱私','Data and privacy','データとプライバシー')}</summary>
-      <p class="story">${L('遊戲進度、偏好設定與查車紀錄會儲存在這台裝置的瀏覽器，清除網站資料也會移除這些紀錄。即時地圖的「定位」會透過瀏覽器取得當次位置，在裝置上比對附近車站。備份在本機加密與還原，GitHub Issue 回報會公開。地圖、GitHub 星數與 YouTube 播放器會向各服務供應商發出連線請求。','Progress, preferences and recent train searches are saved in this browser. Clearing site data removes them. Locate requests a single position through the browser and matches nearby stations on this device. Maps, GitHub star counts and the YouTube player make requests to their respective providers.','進行状況や設定、列車の検索履歴はこのブラウザに保存され、サイトデータの消去で削除されます。現在地機能はブラウザから一度だけ位置を取得し、端末上で最寄り駅を探します。地図、GitHub のスター数、YouTube の再生には各提供元への通信が発生します。')}</p>
-      <a href="${LANG_PATH[LANG]}privacy/">${L('遊戲資料與隱私','Game data & privacy','ゲームデータとプライバシー')}</a>
-      <a href="${projectHost}/privacy-policy" target="_blank" rel="noopener">SecTools.tw · ${L('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
-    </details>
-    <a class="ab-link" href="${LANG_PATH[LANG]}report/?route=${ROUTE.metro?'metro':ROUTE.key}" target="_blank" rel="noopener">${L('回報問題・許願新路線','Report a bug or request a line','不具合の報告・路線のリクエスト')}</a>
-    ${typeof promoHTML==='function'?promoHTML():''}
-  </div>`;
-}
 
 /* ---------- 結算畫面：請玩家按星星 ---------- */
 function ghPromoHTML(where){

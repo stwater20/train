@@ -170,6 +170,7 @@ function lobbyHeader(){
         <div id="guideLinks">
           <section>
             <h2>${guide}</h2>
+            ${item('games',L('鐵道遊樂室','Railway arcade','鉄道の遊び場'))}
             ${item('about',L('遊戲介紹與影片','Game preview & videos','ゲーム紹介・動画'))}
             <button type="button" id="ovTut">${lobbyLabel.tutorial}</button>
             <button type="button" data-dialog="help">${lobbyLabel.help}</button>
@@ -955,7 +956,6 @@ function openLobbyDialog(kind,tab=0){
     lines:linePickerHTML,
     settings:()=>lightingPicker()+settingsHTML()+adHTML('settings'),
     collect:()=>careerHTML()+adHTML('collect'),
-    about:aboutHTML,
     stops:()=>timetableHTML()+routeNotesHTML()+sightsHTML(),
     help:()=>{
       const template=document.createElement('template');
@@ -995,7 +995,6 @@ function openLobbyDialog(kind,tab=0){
       ib.onclick=()=>{ window.__installPrompt?.prompt(); window.__installPrompt=null; ib.hidden=true; };
     }
   }
-  if(kind==='about') paintStars();
   if(kind==='collect')bindCareer(area,dialog);
   for(const b of area.querySelectorAll('[data-challenge]'))b.onclick=()=>{
     const req=b.dataset.challenge;
@@ -1044,24 +1043,41 @@ const japanRoute=['yamanote','chuo','keiyo','shinkansen','keikyu','haneda','enod
 // interval supplies its own service and stock. Keep the unlock check below.
 let requestedTrain=!ROUTE.metro&&selectedStock();
 
+// Keep each one-tap launch intact, alongside its independently shareable guide.
+function gameTile(launch,slug){
+  const tile=document.createElement('article'),home=document.createElement('a');
+  const title=launch.querySelector('strong').textContent;
+  home.className='game-home';
+  home.href=LANG_PATH[LANG]+'games/'+slug+'/';
+  const label=L('遊戲首頁','Game page','ゲーム紹介');
+  home.setAttribute('aria-label',title+' · '+label);
+  home.innerHTML=liIcon('help')+label;
+  launch.classList.add('game-launch');
+  launch.dataset.action=L('開始','Play','開始');
+  launch.setAttribute('aria-label',L('開始','Play','開始')+' · '+title);
+  launch.replaceWith(tile);
+  tile.append(launch,home);
+  return tile;
+}
+
 function playShelf(){
   const games=[
-    ['track','track',L('森町鐵道','Forest Rails','森町鉄道'),
+    ['track','track/',L('森町鐵道','Forest Rails','森町鉄道'),
       L('鋪軌載客，限時抵達終點。','Lay track, pick up passengers and beat the clock.','線路を敷き、乗客を乗せて時間内に終点へ。')],
-    ['dispatch','dispatch',L('夜班調度室','Night Dispatch','夜の運行指令室'),
+    ['dispatch','dispatch/',L('夜班調度室','Night Dispatch','夜の運行指令室'),
       L('從港口到雪山，跟著節拍挑戰六個夜班。','Guide trains through six shifts, from port to mountain.','港から雪山まで、リズムに乗って6つの夜勤に挑戦。')],
-    ['lofi','lofi',L('鐵道放映室','Railway Lo-fi','鉄道シアター'),
+    ['lofi','lofi/',L('鐵道放映室','Railway Lo-fi','鉄道シアター'),
       L('聽 Lo-fi，沿海灣、縱谷與雪山慢行。','A train, a clock and music by the sea, in the fields or in the snow.','海、田園、雪山を走る列車を眺めながら、音楽でひと息。')],
-    ['zero','zero',L('零號列車','Train Zero','零号列車'),
+    ['zero','hualien/?zero=1',L('零號列車','Train Zero','零号列車'),
       L('突破音速，或選無盡模式繞行到天亮。','Break the sound barrier or ride until dawn.','音速を超えて、朝までエンドレス運転。')],
-    ['bento','bento',L('鐵路便當','Railway bento','駅弁図鑑'),
-      L('跟小車長挑便當，配一趟台日鐵道旅行。','Pick a railway lunch and a route to match.','小さな車掌とお弁当に合う路線を選ぼう。')],
-    ['models','trains/models',L('列車模型館','Model trains','鉄道模型館'),
+    ['bento','bento/make/',L('鐵路便當','Railway bento','鉄道弁当'),
+      L('挑主菜、排配菜，做一盒自己的鐵路便當。','Pack a railway bento with your favorite sides.','主菜とおかずを詰めて、自分だけの駅弁を作ろう。')],
+    ['models','trains/models/',L('列車模型館','Model trains','鉄道模型館'),
       L('轉動模型，細看車身塗裝。','Spin each model to explore its shape and livery.','模型を回して、車両の形や塗装を見てみよう。')]
   ];
   return `<section class="platform play-shelf" aria-labelledby="playTitle">
-    <h2 id="playTitle" class="hall-title">${L('鐵道遊樂室','Games & more','鉄道の遊び場')}</h2>
-    <div>${games.map(([key,link,title,note])=>`<a class="${key}-entry" href="${LANG_PATH[LANG]}${link}/">
+    <h2 id="playTitle" class="hall-title">${L('鐵道遊樂室','Railway arcade','鉄道の遊び場')}<a href="${LANG_PATH[LANG]}games/">${L('全部遊戲','All games','すべて見る')}</a></h2>
+    <div>${games.map(([key,link,title,note])=>`<a class="${key}-entry" data-game="${key}" href="${LANG_PATH[LANG]}${link}">
       <div><img alt="" loading="lazy" decoding="async" width="640" height="300" src="/art/${key==='zero'||key==='bento'?'guide/'+key+'.webp':'lobby/'+key+'.jpg'}${artVersion}"></div>
       <span><strong>${title}</strong><small>${note}</small></span>
     </a>`).join('')}</div>
@@ -1214,19 +1230,26 @@ function showLobby(){
         <button id="ovShareSite" type="button">${liIcon('share')}${L('推薦給朋友','Invite a friend','友だちに教える')}</button>
       </div>
       <nav class="edition-links" aria-label="Language"></nav>
-      <button data-dialog="about" type="button">${lobbyLabel.about}</button>
+      <a href="${LANG_PATH[LANG]}about/">${lobbyLabel.about}</a>
       <a href="${LANG_PATH[LANG]}report/?route=${ROUTE.metro?'metro':ROUTE.key}">${L('問題回報','Report an issue','不具合の報告')}</a>
       <a href="${LANG_PATH[LANG]}privacy/">${L('遊戲資料與隱私','Game data & privacy','ゲームデータとプライバシー')}</a>
       <a href="${projectHost}/privacy-policy" target="_blank" rel="noopener">${L('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
       <a href="${LANG_PATH[LANG]}thanks/">${L('特別致謝','Special thanks','スペシャルサンクス')}</a>
       <a href="${LANG_PATH[LANG]}stickers/">${L('LINE 貼圖','LINE stickers','LINEスタンプ')}</a>
       <a href="${LANG_PATH[LANG]}greetings/">${L('節慶賀圖','Holiday cards','グリーティングカード')}</a>
-      <a class="site-credit" href="${stUrl('lobby')}" rel="noopener" target="_blank">SecTools.tw</a>
+      ${homeLobby&&window.playHomeIntro?`<button data-home-replay type="button">${liIcon('film')}${L('重播片頭','Replay intro','オープニング再生')}</button>`:''}
+      <div class="site-credit">
+        <a href="${stUrl('lobby')}" rel="noopener" target="_blank">${L('由 <b>SecTools.tw</b> 設計與維護','Designed and maintained by <b>SecTools.tw</b>','設計・運営 <b>SecTools.tw</b>')}</a>
+        <a data-site-version href="${GH_URL}/tags" rel="noopener" target="_blank">${L('版本紀錄','Versions','バージョン')}</a>
+      </div>
     </footer>
     <dialog id="lobbyDialog" aria-labelledby="lobbyHeading">
       <header><h2 id="lobbyHeading"></h2><button type="button" aria-label="${L('關閉','Close','閉じる')}">${SICON.close}</button></header>
       <div id="lobbyPanel"></div>
     </dialog>`;
+  for(const link of ovCard.querySelectorAll('.play-shelf [data-game]')){
+    gameTile(link,link.dataset.game);
+  }
   // Reuse the localized HTML so the lobby and the no-script edition
   // show the same route information and answer the same questions.
   const intro=ovCard.querySelector('.lobby-note');

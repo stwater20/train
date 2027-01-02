@@ -6,6 +6,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8128';
   const browser = await chromium.launch({channel:'chrome'});
   try {
     const page = await browser.newPage({serviceWorkers:'block'});
+    await page.addInitScript(()=>localStorage.setItem('home-intro-seen','1'));
     page.setDefaultTimeout(6000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));

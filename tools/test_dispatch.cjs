@@ -6,6 +6,7 @@ const base=process.argv[2]||'http://127.0.0.1:8119';
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try{
   const p=await browser.newPage({locale:'zh-TW',viewport:{width:1380,height:880}});
+    await p.addInitScript(()=>localStorage.setItem('home-intro-seen','1'));
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto(base+'/');

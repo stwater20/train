@@ -10,6 +10,7 @@ if(out)mkdirSync(out,{recursive:true});
   const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--mute-audio']});
   try{
     const page=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,serviceWorkers:'block'});
+    await page.addInitScript(()=>localStorage.setItem('home-intro-seen','1'));
     const issues=[];
     page.on('pageerror',e=>issues.push(e.message));
     page.on('console',e=>{if(/THREE.WebGLProgram: Shader Error|INVALID_FRAMEBUFFER_OPERATION/.test(e.text()))issues.push(e.text())});
@@ -26,8 +27,8 @@ if(out)mkdirSync(out,{recursive:true});
     assert.equal(await page.evaluate(()=>STYLE),'smooth');
     assert.equal(await page.locator('.scene-preview').getAttribute('href'),'/about/');
     await page.waitForSelector('.play-shelf .play-mode');
-    assert.deepEqual(await page.locator('.play-shelf a').evaluateAll(list=>list.map(a=>a.pathname+a.hash)),
-      ['/n-gauge/','/live/play/#roam','/track/','/dispatch/','/lofi/','/zero/','/bento/','/trains/models/','/stamps/']);
+    assert.deepEqual(await page.locator('.play-shelf a.game-launch').evaluateAll(list=>list.map(a=>a.pathname+a.search+a.hash)),
+      ['/n-gauge/','/live/play/#roam','/track/','/dispatch/','/lofi/','/hualien/?zero=1','/bento/make/','/trains/models/','/stamps/']);
     for(const style of ['block','smooth']){
       await page.locator('#cabPicks [data-dialog=style]').click();
       await page.locator('[data-style='+style+']').click();

@@ -5,11 +5,13 @@
   if (!links.length) return;
   if (template) {
     const card=document.getElementById('ovCard'), stamps=template.content.querySelector('.stamps-entry');
+    const modes=Array.from(links,link=>gameTile(link,link.getAttribute('href').endsWith('/n-gauge/')?'n-gauge':'roam'));
+    const album=gameTile(stamps,'stamps');
     const mount=()=>{
       const games=card.querySelector('main > .play-shelf > div');
-      if (games && games!==links[0].parentElement) {
-        games.prepend(...links);
-        games.append(stamps);
+      if (games && games!==modes[0].parentElement) {
+        games.prepend(...modes);
+        games.append(album);
       }
     };
     new MutationObserver(mount).observe(card,{childList:true});

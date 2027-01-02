@@ -40,6 +40,7 @@ async function check(browser,prefix,width,height){
   const mobile=width<=840;
   const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,
     locale:'zh-TW',serviceWorkers:'block',reducedMotion:'reduce'});
+    await page.addInitScript(()=>localStorage.setItem('home-intro-seen','1'));
   page.setDefaultTimeout(7000);
   const name=(prefix.slice(1)||'zh')+'-'+width,home=origin+prefix+'/',live=home+'live/';
   const errors=[];

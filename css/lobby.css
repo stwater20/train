@@ -132,7 +132,10 @@ html.has-lobby:not(.og) .app .about-shot{display:none}
 .lobby footer :is(button,a){display:flex;align-items:center;gap:6px}
 .lobby footer svg{width:17px;height:17px}
 .lobby footer :is(button,a):hover{color:var(--amber)}
-.lobby footer .site-credit{margin-left:auto;color:var(--amber);font-weight:700}
+.lobby footer .site-credit{display:flex;align-items:center;justify-content:center;gap:0 12px;flex-wrap:wrap;margin-left:auto}
+.lobby footer .site-credit a{display:inline-block;min-height:auto;line-height:1.6;text-align:center;text-wrap:balance;padding-block:9px}
+.lobby footer .site-credit b{color:var(--amber);white-space:nowrap}
+.lobby footer a[data-site-version]{font:600 13px/1.45 ui-monospace,monospace;white-space:nowrap}
 /* 對話框共用淺色版面 */
 .overlay.is-title:has(dialog[open]){overflow:hidden}
 .lobby dialog{color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0;width:min(700px,92%);max-height:85dvh;background:var(--panel-2);overscroll-behavior:contain;box-shadow:0 16px 54px #04070b80}
@@ -1064,9 +1067,9 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
 .hall-title:before{content:"";width:11px;height:11px;box-shadow:0 0 0 3px var(--amber) inset;border-radius:50%}
 .hall-title:after{content:"";background:var(--line);height:1px;flex:1}
 .lobby .play-shelf>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.lobby .play-shelf a{display:flex;flex-direction:column;background:var(--panel-2);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-.lobby .play-shelf a:is(:hover,:focus-visible){border-color:var(--amber)}
-.play-shelf a>div{overflow:hidden;aspect-ratio:640/300}
+.lobby .play-shelf .game-launch{display:flex;flex-direction:column;flex:1;padding-bottom:44px}
+.lobby .play-shelf article:is(:hover,:focus-within){border-color:var(--amber)}
+.play-shelf .game-launch>div{overflow:hidden;aspect-ratio:640/300}
 .play-shelf img{display:block;width:100%;height:100%;object-fit:cover}
 .play-shelf span{display:grid;gap:4px;padding:14px 18px 18px}
 .play-shelf strong{font-size:19px;line-height:1.4}
@@ -1091,8 +1094,8 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
   .lobby #sceneMotion{top:max(12px,env(safe-area-inset-top));height:36px;width:36px}
   .lobby .hall-title{margin-block:26px 12px;gap:10px}
   .lobby .play-shelf>div{grid-template-columns:1fr}
-  .lobby .play-shelf a{display:grid;grid-template-columns:37% 1fr;align-items:center;min-height:98px}
-  .play-shelf a>div{height:100%;aspect-ratio:auto}
+  .lobby .play-shelf .game-launch{display:grid;grid-template-columns:37% 1fr;align-items:center;min-height:98px}
+  .play-shelf .game-launch>div{height:100%;aspect-ratio:auto}
   .play-shelf .models-entry img{object-position:10% center}
   .play-shelf small{text-wrap:balance}
   .lobby .platform.lobby-entries{gap:10px}
@@ -1100,7 +1103,7 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
   .lobby .platform.lobby-entries small{font-size:13px;line-height:1.45}
 }
 @media(max-width:365px){
-  .lobby .play-shelf a{grid-template-columns:32% 1fr}
+  .lobby .play-shelf .game-launch{grid-template-columns:32% 1fr}
   .lobby .platform.lobby-entries b{display:none}
 }
 
@@ -1309,4 +1312,33 @@ body.menu .app .ride-book{display:none}
 @media(max-width:380px){
   .ride-spread button .li-icon{display:none}
   .ride-spread figcaption{font-size:13px}
+}
+
+/* Separate, keyboard-accessible links for the guide and quick launch. */
+.play-shelf h2:after{order:1}
+.play-shelf h2 a{order:2;font-size:14px;color:var(--amber);padding:10px 0;white-space:nowrap}
+.play-shelf article{position:relative;display:flex;flex-direction:column;background:var(--panel-2);border-radius:12px;overflow:hidden;border:1px solid var(--line);min-width:0}
+.play-shelf article a:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
+.play-shelf .game-home,.play-shelf .game-launch:after{
+  display:flex;align-items:center;justify-content:center;gap:7px;position:absolute;
+  bottom:0;width:50%;height:44px;border-top:1px solid var(--line);font-size:14px;font-weight:700
+}
+.play-shelf .game-home{left:0;color:var(--subtle)}
+.play-shelf .game-home svg{width:17px;height:17px}
+.play-shelf .game-launch:after{
+  right:0;content:attr(data-action);border-left:1px solid var(--line);
+  color:var(--amber);background:color-mix(in srgb,var(--amber) 6%,transparent);box-sizing:border-box
+}
+.play-shelf .game-home:is(:focus-visible,:hover),.play-shelf .game-launch:is(:focus-visible,:hover):after{background:var(--selected);color:var(--amber)}
+@media(max-width:720px){
+  .lobby .play-shelf .game-launch{grid-template-columns:33% minmax(0,1fr);min-height:116px;padding-bottom:0;align-items:stretch}
+  .play-shelf .game-launch>div{height:auto;position:relative}
+  .play-shelf img{position:absolute;inset:0}
+  .play-shelf span{align-self:center;padding:12px 12px 54px}
+  .play-shelf .game-home,.play-shelf .game-launch:after{width:33.5%;font-size:13px;gap:4px}
+  .play-shelf .game-home{left:33%}
+  .play-shelf .game-home svg{width:15px}
+}
+@media(max-width:365px){
+  .play-shelf .game-home svg{display:none}
 }

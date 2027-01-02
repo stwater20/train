@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from xml.etree import ElementTree
 
+import arcade
 import japan
 import stamp_guides
 import japan_collection
@@ -63,6 +64,7 @@ def main():
     fares = {'/metro/fare/'} | {f'/metro/fare/{slug(a)}-{slug(b)}/' for a,b in pairs()}
     guide |= fares
     pages.update(dict.fromkeys(guide,'zh'))
+    pages.update(dict.fromkeys(arcade.paths(), 'zh'))
     pages['/dispatch/']='zh'
     pages['/about/']='zh'
     pages['/announcements/']='zh'
@@ -109,7 +111,7 @@ def main():
     pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/','/updates/scenery/','/taiwan/'),'zh'))
     pages.update(dict.fromkeys(japan.paths(), "zh"))
     pages["/japan/guide/"]="zh"
-    localized=[p for p in pages if p not in trips and p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/zero/','/bento/','/taiwan-bento/','/japan-bento/','/about/','/announcements/','/track/','/stamps/','/dispatch/','/thanks/','/stickers/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/','/updates/scenery/','/taiwan/'))]
+    localized=[p for p in pages if p not in trips and p.startswith(('/games/','/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/zero/','/bento/','/taiwan-bento/','/japan-bento/','/about/','/announcements/','/track/','/stamps/','/dispatch/','/thanks/','/stickers/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/','/updates/scenery/','/taiwan/'))]
     localized.append('/n-gauge/')
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
@@ -153,6 +155,9 @@ def main():
             for item in faq['mainEntity']:
                 assert item['name'] in unescape(html.split('<article')[1]),path
                 assert item['acceptedAnswer']['text'] in unescape(html.split('<article')[1]),path
+        if key.startswith('/games/'):
+            assert html.count('class="launch"') == (9 if key=='/games/' else 1), path
+            assert 'data-site-version' in html
         if key == '/live/':
             assert html.count('href="/live/play/" hreflang="zh-Hant"')==1,path
             assert html.count(play_entry.ASSETS)==html.count(play_entry.entry(lang))==1,path
@@ -222,6 +227,9 @@ def main():
                     if key in field_guides and url in {prefix+key for prefix in editions.values()}:
                         continue  # Station language switches are ordinary links without JavaScript.
                     if urlparse(url).path.endswith('/'):
+                        if key.startswith('/games/') and url == '/live/play/#roam':
+                            assert f'href="{url}" hreflang="zh-Hant"' in html, path
+                            continue
                         assert url.startswith('/'+lang+'/') or (key,url) in {('/live/','/live/play/'),('/updates/','/live/play/#model')},(path,url)
         assert html.count('<h1')==1 and 'noindex' not in html, path
         assert html.count('rel="canonical"') == 1 and 'max-image-preview:large' in html, path

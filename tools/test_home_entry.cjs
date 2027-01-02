@@ -37,6 +37,7 @@ async function run(){
       return url.startsWith(base+'/')?r.continue():r.abort();
     });
     await page.addInitScript(()=>{
+      localStorage.setItem('home-intro-seen','1');
       localStorage.setItem('cabRoute',JSON.stringify('pingxi'));
       sessionStorage.setItem('live-opening-seen','1');
       // Remain on the same document for repeated taps and keyboard activation.
@@ -124,9 +125,9 @@ async function run(){
       assert.equal(await page.locator('#routeArt').getAttribute('data-line'),'hualien');
       assert.equal(await page.locator('.line-card[aria-current]').getAttribute('data-route'),'hualien');
       assert.equal(await page.evaluate(()=>corridor===RAIL_MAP.hualien&&!!corridor?.bearing.length),true);
-      const games=page.locator('.play-shelf > div > a');
+      const games=page.locator('.play-shelf > div > article > a.game-launch');
       const entry=games.first();
-      const stamps=page.locator('.play-shelf .stamps-entry:last-child');
+      const stamps=page.locator('.play-shelf article:last-child .stamps-entry');
       await stamps.waitFor();
       assert.equal(await games.count(),9);
       assert.equal(await page.locator('.play-mode').count(),2);

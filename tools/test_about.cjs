@@ -44,6 +44,19 @@ if(!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname))throw E
         assert.ok(path.startsWith(prefix+'/'),path);
         assert.ok(existsSync(join(__dirname,'..',path,'index.html')),path);
       }
+      const credit = p.locator('#credits');
+      assert.equal(await credit.locator('.byline').count(),1);
+      const line = await credit.locator('.byline').textContent();
+      assert.ok(line.includes('蔡宗霖') && line.includes(lang==='en'?'Sheng-Shan Chen':'陳勝舢') && line.includes('© 2026–2027'));
+      const hrefs = await credit.locator('a').evaluateAll(items=>items.map(a=>a.getAttribute('href')));
+      for(const target of [prefix+'/report/',prefix+'/privacy/',prefix+'/thanks/','https://github.com/stwater20/train',
+        'https://www.twitch.tv/xiexiegoodboy','https://sectools.tw/tools','https://sectools.tw'+(lang==='en'?'/en':'')+'/support']){
+        assert.ok(hrefs.includes(target),target);
+      }
+      assert.equal(await p.locator('footer a[data-site-version]').count(),1);
+      assert.equal(await p.locator('#practice .ride').getAttribute('href'),prefix+'/hualien/');
+      assert.equal(await p.locator('#practice kbd').count(),4);
+      assert.equal(await p.locator('#explore .ride').getAttribute('href'),prefix+'/games/');
       await p.setViewportSize({width:390,height:844});
       for(const button of await p.locator('.contact button').all()) {
         await button.tap();

@@ -14,6 +14,7 @@ from metro import build_metro, brand, GUIDE
 from live_page import live_page
 import rail_pages
 import play_entry
+import arcade
 import greetings
 import stickers
 import scenery_update
@@ -374,7 +375,7 @@ def nav_html(lang, route=None):
           'ja':['台鉄の遅延ランキング','経路と運賃','運行状況','車両図鑑','鉄道歴史館']}[lang]
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{label}</a></li>'
         for slug,label in zip(['live','dispatch','thanks','delays','live/route','status','trains','museum'],[*extra,*more]))
-    directories = [('about','遊戲實景介紹','Game preview','ゲーム紹介'),
+    directories = [('games',*arcade.NAME), ('about','遊戲實景介紹','Game preview','ゲーム紹介'),
                    ('announcements','列車廣播教學','Train announcements','車内放送の聞き取り'),
                    ('zero','零號列車','Train Zero','零号列車'),
                    ('bento','鐵路便當','Railway bento','駅弁図鑑'),
@@ -800,6 +801,11 @@ def main():
                     attributes += f''' data-poster="/art/taiwan/{trip['id']}.webp{version}"'''
                 s = s.replace('id="routeArt" data-line="hualien"', attributes, 1)
             s = between(s, 'ADS', ads_block())
+            s = between(s, 'INTRO', '<!--INTRO-->' + ('' if route else
+                '<link rel="preload" href="/js/home-intro.js?v=2027010235" as="script">'
+                '<link rel="stylesheet" href="/css/home-intro.css?v=2027010235">') + '<!--/INTRO-->')
+            s = between(s, 'OPENING', '<!--OPENING-->' + ('' if route else
+                '<script src="/js/home-intro.js?v=2027010235"></script>') + '<!--/OPENING-->')
             s = between(s, 'RAILMAP', rail_map_block(lang, base))
             if trip:
                 about = trip_pages.about(trip, lang).replace('<!--TRIPLINKS-->', links_p(lang))
@@ -848,7 +854,7 @@ def main():
             og_file = f"art/taiwan/{trips[route]['id']}.webp" if route in trips else f'og/{l}-{route or "home"}.jpg'
             img = f'\n    <image:image><image:loc>{SITE}/{og_file}</image:loc></image:image>' if os.path.exists(os.path.join(ROOT, og_file)) else ''
             urls += f'\n  <url>\n    <loc>{SITE+page_path(l, route)}</loc>\n    <lastmod>{SIM_UPDATED}</lastmod>{links}{img}\n  </url>'
-    guide_paths = build_metro(ROOT, SITE, src_out)
+    guide_paths = build_metro(ROOT, SITE, between(between(src_out, 'INTRO', ''), 'OPENING', ''))
     live_paths = live_page(ROOT, SITE, brand)
     live_paths.append(rail_pages.status(ROOT, SITE, brand))
     live_paths.append(rail_pages.delays(ROOT, SITE, brand))
@@ -876,6 +882,7 @@ def main():
     urls += stamp_game.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
+    urls += arcade.generate(ROOT,SITE)
     urls += release_page.generate(ROOT,SITE)
     play = SITE + '/live/play/'
     urls += (f'\n  <url><loc>{play}</loc>'

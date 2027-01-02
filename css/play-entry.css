@@ -1,8 +1,6 @@
 /* Keep the locomotive and traveller in frame on narrow game cards. */
 .play-mode[href$="/n-gauge/"] img{object-position:65% center}
 .play-mode[href$="#roam"] img{object-position:44% center}
-.play-shelf .stamps-entry>div{background:linear-gradient(125deg,#ffe1a0,#ffefc8 45%,#f5c06c)}
-.play-shelf .stamps-entry img{object-fit:contain;padding:10%}
 .play-mode .play-meta{display:flex;flex-wrap:wrap;column-gap:10px;font:600 12px/1.5 system-ui,sans-serif;color:var(--subtle)}
 .play-mode .play-presence{font-style:normal}
 .play-mode .play-presence:not(:empty):before{background:var(--amber)}

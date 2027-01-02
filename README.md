@@ -1,6 +1,6 @@
 # 台灣與日本鐵道・列車駕駛模擬器
 
-**共同作者**　陳勝舢、蔡宗霖
+**作者：**陳勝舢、蔡宗霖
 
 [更新紀錄](https://train.sectools.tw/updates/) · [歷史版本](CHANGELOG.md) · [協作規則](AGENTS.md)
 

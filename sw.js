@@ -10,7 +10,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || req.headers.has('range')) return;
   const url = new URL(req.url);
   const cacheable = url.origin === location.origin || /cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.host);
-  if (!cacheable) return;
+  // A release badge must identify the deployment that Pages actually serves.
+  if (!cacheable || url.pathname === '/build.json') return;
   // A game retry must not receive the same partial network file or mixed
   // module versions. Keep the usual fast path for other pages and visits.
   if (url.origin === location.origin && url.pathname === '/live/net.json' && req.cache === 'reload') return;

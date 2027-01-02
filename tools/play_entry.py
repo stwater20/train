@@ -1,6 +1,6 @@
 """Multiplayer links for the home game shelf and live map."""
-ASSETS = ('<link rel="stylesheet" href="/css/play-entry.css?v=2027010403">'
-          '<script defer src="/js/play-entry.js?v=2027010301"></script>')
+ASSETS = ('<link rel="stylesheet" href="/css/play-entry.css?v=2027010404">'
+          '<script defer src="/js/play-entry.js?v=2027010321"></script>')
 
 
 def home(lang):
