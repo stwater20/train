@@ -1093,8 +1093,9 @@ function railArtwork(image,key,variant,finish){
   if(key==='airport'||key==='haneda')scenery=prepareAirport();
   if(key==='enoden')flowers=blossom('blue');
   if(key==='alishan')flowers=blossom('pink');
-  const overlay=finish?.({key,w,h,outsideTrain,body:path(line.body),glass:path(line.glass),
-    windshield:line.windshield,lamps:line.lamps});
+  let landscapeView;
+  const overlay=finish?.({key,variant,w,h,outsideTrain,body:path(line.body),glass:path(line.glass),
+    windshield:line.windshield,lamps:line.lamps,scenery(c){c.setTransform(landscapeView);}});
   return function draw(target,env,time){
     ctx=target;
     weather=env;
@@ -1107,8 +1108,9 @@ function railArtwork(image,key,variant,finish){
     atmosphere();
     localLights(time);
     coachLight(time);
-    // Keep optional foil effects in the same camera and masks as the illustration.
+    // Clip against the moving train first, then return to the scenery for fixed landmarks.
     if(overlay){
+      landscapeView=ctx.getTransform();
       ctx.save();followTrain(time);overlay(ctx,time);ctx.restore();
     }
     if(weather==='rain') rain(time);

@@ -10,6 +10,18 @@
   const first = scene.querySelector('img');
   const initialAlt = first.alt;
   let art, frame, playing, current = 'hualien';
+  // Keep a direct link to the current painting across language changes.
+  // Replacing the fragment leaves the Back button free to return to the game.
+  function rememberScene() {
+    const url = new URL(location.href);
+    url.hash = current === 'hualien' ? '' : current;
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }
+  function openScene() {
+    const key = location.hash.slice(1);
+    choice.value = Array.from(choice.options).some(o => o.value === key) ? key : 'hualien';
+    selectTrain();
+  }
   function paint(now) {
     art.tick(now);
     // A still poster gets the same finish, then releases the animation clock.
@@ -41,6 +53,7 @@
       image.alt = current === 'hualien' ? initialAlt : option.text;
       scene.querySelector('img').replaceWith(image);
       status.textContent = option.text;
+      rememberScene();
     }
     if (typeof createRailScene === 'function' && typeof supportFoil === 'function') {
       art = createRailScene(scene, current === 'n700st' ? 'thsr' : current, supportFoil);
@@ -61,6 +74,7 @@
     image.onerror = () => {
       if (choice.selectedOptions[0] !== option) return;
       choice.value = current;
+      rememberScene();
       status.classList.add('error');
       status.textContent = status.dataset.error;
     };
@@ -86,6 +100,8 @@
   }
   if (first.complete) start();
   else first.addEventListener('load', start, {once:true});
+  window.addEventListener('hashchange', openScene);
+  if (location.hash) openScene();
 })();
 
 // Share the localized game lobby, never the donation page.

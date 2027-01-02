@@ -11,6 +11,36 @@ const editions=[
   ['ja','/ja/','/support/ja','lobby']
 ];
 
+// Hold the original painting's clock still. Motion from the lobby alone
+// would otherwise pass these checks even if a card lost its own animation.
+async function checkArtwork(page,key){
+  const changed=await page.locator('.scene').evaluate((scene,key)=>{
+    const img=scene.querySelector('img');
+    const canvas=document.createElement('canvas');
+    canvas.width=420;canvas.height=140;
+    const c=canvas.getContext('2d',{willReadFrequently:true});
+    let time=0;
+    const draw=railArtwork(img,key==='n700st'?'thsr':key,key,art=>{
+      const effect=supportFoil(art);
+      return target=>effect(target,time);
+    });
+    function sample(t){
+      time=t;
+      const scale=canvas.width/img.naturalWidth;
+      c.setTransform(scale,0,0,scale,0,(canvas.height-img.naturalHeight*scale)/2);
+      draw(c,scene.parentNode.dataset.env,0);
+      return c.getImageData(0,0,canvas.width,canvas.height).data;
+    }
+    const a=sample(0),b=sample(2.6);
+    let pixels=0;
+    for(let i=0;i<a.length;i+=4){
+      if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>32)pixels++;
+    }
+    return pixels;
+  },key);
+  assert.ok(changed>50,key+' has no visible scene-specific motion ('+changed+' pixels)');
+}
+
 async function checkScene(page,label){
   const motion=page.locator('#motion'),choice=page.locator('#trainChoice');
   const canvas=page.locator('.scene canvas:not([hidden])');
@@ -51,6 +81,16 @@ async function checkScene(page,label){
   await train('hualien');
   await choice.selectOption(keys[1]);
   await train(keys[1]);
+  assert.equal(new URL(page.url()).hash,'#'+keys[1],label+' direct link');
+  await page.reload();
+  await train(keys[1]);
+  if(label==='zh 1280'){
+    for(const key of keys){
+      await choice.selectOption(key);
+      await train(key);
+      await checkArtwork(page,key);
+    }
+  }
   await choice.selectOption('hualien');
   await train('hualien');
   await playback(false,'paused after selecting a train');

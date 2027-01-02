@@ -6,7 +6,7 @@ from metro import brand
 
 PATH = '/support/'
 ART = '/art/hualien.webp'
-REV = '2027010301'
+REV = '2027010302'
 DESTINATIONS = {
     'zh': 'https://sectools.tw/support',
     'en': 'https://sectools.tw/en/support',
