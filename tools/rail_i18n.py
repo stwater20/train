@@ -8,11 +8,14 @@ from metro import brand
 def catalogue_words(lang,base):
     """Keep static exhibit text out of the shared live map bundle."""
     import tw_fleet, tw_history, tw_exhibits
+    import coach_local, coach_express, coach_heritage, coach_photos, history_features
     from rail_collection import FLEET, SYSTEMS, MAP_CHANGES
     from rail_notes import NOTES
     en=lang=='en'
     words={**base,**read('collection-static',lang),**tw_fleet.TRANSLATIONS[lang],
            **tw_history.TRANSLATIONS[lang],**tw_exhibits.TRANSLATIONS[lang]}
+    for module in (coach_local,coach_express,coach_heritage,coach_photos,history_features):
+        words.update(module.TRANSLATIONS[lang])
     words.update({note[2]:note[3 if en else 4] for note in NOTES.values()})
     for _,sys,code,label,kind,n,*_ in FLEET:
         system=SYSTEMS[sys]
@@ -167,6 +170,8 @@ class Rail:
             if path.startswith('/trains/') or path=='/museum/':
                 words=self.catalogue
             if path=='/museum/':
+                # Preserve the historical inscriptions on the facsimile in all editions.
+                words={**words,'至':'至','元':'元'}
                 # The general-purpose renderer preserves SVGs verbatim.
                 def map_label(match):
                     text=match[2]

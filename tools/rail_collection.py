@@ -6,12 +6,24 @@ import json
 from rail_pages import page
 import tw_fleet
 import tw_history
+import coach_express
+import coach_heritage
+import coach_local
+import coach_photos
+import history_features
+from museum_displays import special_exhibition
 from tw_exhibits import EXHIBITS, INDEX as ARCHIVE_INDEX
 from rail_notes import ALIASES, HISTORY, NOTES, TRACTION
 
 SOURCES=json.loads(Path(__file__).with_name('data').joinpath('rail_sources.json').read_text(encoding='utf-8'))
 SOURCES.update(tw_fleet.SOURCES)
 SOURCES.update(tw_history.SOURCES)
+PROFILES={}
+for module in (coach_express, coach_heritage, coach_local):
+    assert not PROFILES.keys() & module.PROFILES.keys()
+    PROFILES.update(module.PROFILES)
+    SOURCES.update(module.SOURCES)
+SOURCES.update(history_features.SOURCES)
 SYSTEMS={'tra':'臺鐵','thsr':'台灣高鐵','trtc':'台北捷運'}
 # 依圖庫鍵對照，照片沿用地圖原本的來源與授權。
 BASE_FLEET=[
@@ -32,9 +44,9 @@ BASE_FLEET=[
   '一條多彎的路，怎麼坐得更舒服？','2007 年 5 月，臺鐵第一款傾斜式列車以太魯閣號的名字投入營運。輪對仍沿著鋼軌前進，轉向架上方的車體則可以向彎道內側傾斜。旅客坐在車內，感受到的是過彎時身體較少往外偏。',
   '和普悠瑪相同，太魯閣號也是 8 輛一列。分辨兩款車時，車頭的配色比數車廂更有用。','tar emu','puyuma'),
  ('emu900','tra','EMU900','通勤電聯車','通勤電聯車',10,'#267451','月台邊的一彎綠色微笑',
-  '銀色車殼的前端是一大片黑色玻璃，綠色腰帶在車頭向上彎，像一個笑容。沿著月台看過去，車門有規律地排在車側。',
-  '多停幾站，設計要跟著改嗎？','通勤列車一路有人上車、下車。寬敞的車門區讓人能先往車廂內移動，也讓要下車的人有路可走。EMU900 採用 10 輛編組，通勤尖峰時能一次接走更多乘客。',
-  '試著把同樣長度的車側分成幾段，數一數通勤列車和城際列車各有幾個出入口。','e900 e900d','emu3000'),
+  '綠線沿著銀色車身繞到黑色駕駛窗下。韓國現代樂鐵與 MBD 用這道弧線畫出「微笑迎賓」的表情。',
+  '雨天抬頭看行李架','把淋過雨的背包放上行李架，水會往哪裡滴？EMU900 在行李下方墊了一整片擋板，讓水珠留在板上。再往上看，車內的 LED 燈能感應車外亮度。列車從地下段駛回地面時，可以留意頭頂的光線怎麼跟著變化。',
+  '在 EMU800 上，輪椅空間設在首尾兩車。到了 EMU900，兩端留給自行車，輪椅空間則集中到第 6 車。','e900 e900d','emu3000'),
  ('e1000','tra','E1000','推拉式自強號','電力機車推拉列車',0,'#ac5821','兩端都有一輛機車',
   '月台上先經過一輛橘色機車，中間是一長排有乘客窗的車廂，車尾又出現一輛機車。這就是大家常說的 PP 自強號。',
   '到了終點，誰來拉車？','臺鐵在 1996 年引進 E1000。推拉式列車把電力機車放在兩端，駕駛換到另一頭就能反向出發，省下把一輛機車從車頭移到車尾的過程。PP 來自英文 Push-Pull。',
@@ -57,7 +69,7 @@ BASE_FLEET=[
   '搭車時記下車廂編號，再對照車頭燈和窗框的輪廓。只看腰帶顏色很難分辨 C371 和 C381。','metro capacity','c381'),
  ('c381','trtc','C381','高運量捷運列車','高運量捷運電聯車',6,'#285a79','先找車頭的深色窗框',
   '高運量列車進站，先看駕駛窗，再看左右燈組的輪廓。把 C381 和 C371 的車頭並排，會比從車側的大面積銀色車身好認。',
-  '車型和路線為什麼不能畫上等號？','路線顏色用來辨認行駛方向和轉乘站，車型編號則用來辨認車輛設計。C381 和 C371 都屬高運量列車，採六輛編組。要辨認遇到的車，還得回到實車上的編號與外觀。',
+  '車型和路線為什麼不能畫上等號？','路線顏色用來辨認行駛方向和轉乘站，車型編號則用來辨認車輛設計。C381 和 C371 在幹線上常見六輛編組，C371 另有支線使用的三輛短編組。看車號和車頭，才能知道迎面而來的是哪一款。',
   '把車頭照片放大，看看深色窗框在兩側收尾的位置，再比較另一款車的燈具。','metro capacity','c371'),
  ('n700st','thsr','N700ST','台灣高鐵','高速電聯車',12,'#b94d15','橘線和黑線在哪裡交會？',
   '沿著車窗下方的兩條色帶往車頭看。橘線和黑線在車門下方交錯，前方留出一整片白色。再往前，扁平的車鼻兩側各有一組車燈。',
@@ -190,6 +202,41 @@ EXHIBIT_STOPS = {
 }
 
 
+def detail_photo(p):
+    return f'''<figure class="detail-photo">
+      <a href="{p['src']}" aria-label="放大實車照片"><img src="{p['src']}" width="{p['width']}" height="{p['height']}" loading="lazy" alt="{esc(p['caption'])}"></a>
+      <figcaption>{esc(p['caption'])}
+        <small><a translate="no" data-original href="{esc(p['source'])}" target="_blank" rel="noopener">{esc(p['title'])}</a>
+        <span translate="no" data-original>{esc(p['author'])}</span>
+        <a href="{esc(p['license_url'])}" target="_blank" rel="license noopener">{esc(p['license'])}</a><span>已縮放並轉為 WebP</span></small>
+      </figcaption></figure>'''
+
+
+def onboard():
+    # Leave all notes available in the static document. Selecting a row highlights the matching cars.
+    features=[
+        ('1 10','自行車架','兩端各有 6 個直立式車架，一列共能掛 12 輛自行車。'),
+        ('3 4 7 8','沿窗長椅','這四輛的中段座位靠牆排列，坐下來就會面向走道。'),
+        ('6','輪椅空間','8 處輪椅空間集中在第 6 車，每處都有供電動輪椅使用的 110 V 插座。'),
+    ]
+    cars=''.join(f'<span>{i}</span>' for i in range(1,11))
+    choices=''.join(f'<button type="button" data-cars="{ids}">{label}</button>' for ids,label,_ in features)
+    captions=''.join(f'<p><b>{" · ".join(ids.split())}</b> <span>{note}</span></p>' for ids,_,note in features)
+    return f'''<section id="onboard"><h2>十輛車，哪一節有什麼？</h2>
+       <div hidden class="car-choices" role="group" aria-label="找車廂設備">{choices}</div>
+       <div class="car-strip" aria-hidden="true">{cars}</div><div class="car-info" aria-live="polite">{captions}</div></section>'''
+
+
+def feature_text(key):
+    pictures=coach_photos.PHOTOS[key]
+    first,second=PROFILES[key]['sections']
+    def text(section):
+        return f'<section class="field-note"><h2>{esc(section[0])}</h2><p>{esc(section[1])}</p></section>'
+    extra=onboard() if key=='emu900' else ''
+    return (text(first)+f'<div id="details">{detail_photo(pictures[0])}</div>'+text(second)
+            +extra+''.join(detail_photo(p) for p in pictures[1:]))
+
+
 def collection(root,site,brand):
     # model_stock resolves its guide URLs against BY_KEY at import time.
     from model_stock import stock
@@ -198,6 +245,7 @@ def collection(root,site,brand):
     # Keep the simulator illustration out of the live train photo catalogue.
     pictures['n700st']={'illustration':'/art/n700st.webp','source':SOURCES['stDesign'][1]}
     assert set(BY_KEY)<=set(pictures)
+    assert set(BY_KEY)==PROFILES.keys()==coach_photos.PHOTOS.keys()
     assert len(BY_KEY)==len(FLEET) and set(BY_KEY)==set(HISTORY)==set(TRACTION)
     paths=[]
     featured=['emu800','dr2700','ck124']
@@ -214,11 +262,16 @@ def collection(root,site,brand):
         templates+=f'''<template id="spec-{k}"><div data-original><a href="/trains/{k}/">{img(k,pictures[k])}<b>{code}</b></a>
         {specs}{credit(pictures[k])}</div></template>'''
     body=f'''<section class="collection-top"><div><div class="eyebrow">ROLLING STOCK　/　01—{len(BY_KEY)}</div>
-      <h1>台灣列車圖鑑</h1><p>從蒸汽機車 CK124 到高鐵 N700ST，看車頭、數車廂，找出列車靠什麼往前跑。</p>
+      <h1>台灣列車圖鑑</h1><p>走進 19 款列車的故事，從車號讀懂編組，跟著實拍照片找出座椅、車門和動力設備的差異。</p>
       <div style="display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap"><a href="/trains/models/" class="ink-btn">列車模型館</a>
       <a href="#spotting">看車頭認車型</a><a href="#compare">比較兩款列車</a></div></div>
       <figure><a href="/trains/700t/">{img('700t',pictures['700t'],False)}<span>700T　台灣高鐵</span></a><figcaption>{credit(pictures['700t'])}</figcaption></figure>
     </section>
+    <nav class="focus-links" aria-label="精選車輛故事">
+      <a href="/trains/emu900/#onboard"><b>EMU900</b><span>十輛車，哪一節有什麼？</span></a>
+      <a href="/trains/dr2700/#story"><b>DR2700</b><span>{PROFILES['dr2700']['sections'][0][0]}</span></a>
+      <a href="/trains/n700st/#details"><b>N700ST</b><span>在高雄港看新車上岸</span></a>
+    </nav>
     <section id="fleet"><h2>列車檔案</h2><div class="filters"><div role="group" aria-label="篩選營運單位"><button data-group="all" aria-pressed="true">全部</button>{filters}</div>
       <select id="theme" aria-label="依主題找車"><option value="">所有主題</option><option value="classic">經典老車</option><option value="local">通勤與支線</option>
       <option value="express">歷代自強號</option><option value="diesel">柴油動力</option><option value="drive">模擬器可駕駛</option></select>
@@ -236,6 +289,9 @@ def collection(root,site,brand):
         sibling=BY_KEY[other][2]
         year=HISTORY[k]
         chapter=BY_YEAR[year][1]
+        keys+=' '+PROFILES[k]['sources']
+        facts=''.join(f'<div><dt>{esc(term)}</dt><dd>{esc(value)}</dd></div>' for term,value in PROFILES[k]['facts'])
+        jump='<a href="#onboard">車廂配置</a>' if k=='emu900' else '<a href="#details">實車細節</a>'
         if k in NOTES: keys+=' '+NOTES[k][1]
         if k!='val256': keys+=' gauge'
         if sys=='trtc': keys+=' currentRail'
@@ -261,20 +317,23 @@ def collection(root,site,brand):
         if k=='emu500':
             try_train+='<p>職級升到「司機員」後，就能解鎖 EMU500。</p>'
         body=f'''<article class="record" style="--livery:{col}">
-          <a class="crumb" href="/trains/">列車圖鑑</a>　/　{SYSTEMS[sys]}
-          <div class="spec-title"><h1>{code}<small>{label}</small></h1><span>NO. {index:02}</span></div>
+          <div class="record-top"><div><a class="crumb" href="/trains/">列車圖鑑</a>　/　{SYSTEMS[sys]}</div></div>
+          <div class="record-lead"><div class="spec-title"><h1>{code}<small>{label}</small></h1><span>NO. {index:02}</span></div>
           <figure class="real"><a href="{esc(art or pictures[k]['source'])}" aria-label="開啟{code}完整{media}">{img(k,pictures[k],False)}</a>
-          <figcaption>{credit(pictures[k])}</figcaption></figure>
-          <div class="sheet"><div class="story"><h2>{title}</h2><p>{intro}</p>
-          <h2>{question}</h2><p>{story}</p><aside><b>認車筆記</b><p>{tip}</p></aside>
+          <figcaption><p>{intro}</p><details><summary>影像來源</summary>{credit(pictures[k])}</details></figcaption></figure>
+          <dl class="quick-facts">{facts}</dl>
+          <nav class="read-jumps" aria-label="車輛導覽">{jump}<a href="#specs">車輛小檔案</a><a href="/trains/#compare-{k}-{other}">與 {sibling} 比較</a></nav></div>
+          <div class="sheet"><div class="story" id="story">{feature_text(k)}
+          <section><h2>{question}</h2><p>{story}</p></section><aside><b>認車筆記</b><p>{tip}</p></aside>
           <a class="archive-link" href="/museum/#year-{year}"><small>鐵道歷史館</small><strong>{year}</strong><span>{chapter}</span></a>
-          <div class="refs"><h3>延伸閱讀</h3>{refs(keys)}</div></div>
-          <aside class="specs">{try_train}<div class="eyebrow">TECHNICAL NOTES</div><h2>車輛小檔案</h2>
+          </div>
+          <aside class="specs" id="specs">{try_train}<div class="eyebrow">TECHNICAL NOTES</div><h2>車輛小檔案</h2>
           <dl><div><dt>營運單位</dt><dd>{SYSTEMS[sys]}</dd></div><div><dt>車種</dt><dd>{kind}</dd></div>
           <div><dt>動力來源</dt><dd>{TRACTION[k]}</dd></div><div><dt>軌距或走行方式</dt><dd>{gauge(k,sys)}</dd></div>
           <div><dt>編組</dt><dd>{desc}</dd></div></dl>{diagram(k,n)}
           <a class="ink-btn" href="/trains/#compare-{k}-{other}">與 {sibling} 比較</a>{live_link}
           <p>{note}</p></aside></div>
+          <details class="refs"><summary>延伸閱讀</summary>{refs(keys)}</details>
           <div class="next"><a href="/trains/">回到圖鑑</a><a href="/trains/{other}/">接著看　{sibling}</a></div>
         </article>'''
         heading=f'{code} {label}｜{SYSTEMS[sys]}實車照片、編組與辨識重點'
@@ -429,7 +488,7 @@ def museum(root,site,brand):
     for year,title,story,key,sources in CHAPTERS:
         link=f'<a href="/trains/{key}/">看實車　{BY_KEY[key][2]} {BY_KEY[key][3]}</a>' if key else ''
         if year=='1966':
-            link=('<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/0f536c54-affe-4aa6-b13c-f3b764a18356#page=8">臺鐵史料　DR2700 光華號（PDF）</a>'
+            link=('<a href="https://www.trc.com.tw/tra-tip-web/tip/file/0f536c54-affe-4aa6-b13c-f3b764a18356#page=8">臺鐵史料　DR2700 光華號（PDF）</a>'
                   '<a href="/trains/dr3100/">後來的柴聯車　DR3100 自強號</a>')
         if year=='2007': link+='<a href="/trains/taroko/">看實車　太魯閣號</a>'
         if year=='1935':
@@ -438,6 +497,9 @@ def museum(root,site,brand):
         if year in side_trips:
             dest,name=side_trips[year]
             link+=f'<a href="{dest}">{name}</a>'
+        if year in ('1922','1948','1982'):
+            focus={'1922':'roundhouse','1948':'ticket','1982':'gauge'}[year]
+            link+=f'<a href="#{focus}">{history_features.FEATURES[focus]["title"]}</a>'
         tour=''
         if year in EXHIBIT_STOPS:
             note,href,action=EXHIBIT_STOPS[year]
@@ -453,10 +515,11 @@ def museum(root,site,brand):
     body=f'''<section class="poster"><div><div class="eyebrow">TAIWAN　/　1887 — 2024</div>
       <h1>台灣鐵道<br>歷史館</h1><p>從基隆港的第一段鐵路，到環島幹線與城市捷運。</p>
       <div class="entrances"><a class="ticket" href="#exhibition">進入展覽 <span>第 01 月台</span></a>
-      <div><a href="#archives">館藏影像</a><a href="#timeline">歷史年表</a></div></div></div>
+      <div><a href="#features">互動專題</a><a href="#archives">館藏影像</a><a href="#timeline">歷史年表</a></div></div></div>
       <img src="/art/museum.svg" alt="蒸汽機車牽著客車經過拱橋，遠處是落日與山巒的原創示意插畫" width="1000" height="490">
       </section>
-      <div id="exhibition"><h2>一座島，兩次環島</h2><p>第一次，鋼軌接通。第二次，頭頂的電車線也接通了。兩件事之間，隔了將近三十年。</p></div>
+      <div id="exhibition">{special_exhibition(refs)}</div>
+      <div class="map-intro"><h2>一座島，兩次環島</h2><p>第一次，鋼軌接通。第二次，頭頂的電車線也接通了。兩件事之間，隔了將近三十年。</p></div>
       {historic_map()}
       {archive_index()}
       <section class="stories" id="timeline"><div class="eyebrow">PERMANENT EXHIBITION　/　01—{len(CHAPTERS)}</div><h2>台灣鐵道的三十個時刻</h2>

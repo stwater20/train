@@ -38,7 +38,7 @@ def _t(zh, en, ja):
     return zh
 
 
-_TRA = 'https://www.railway.gov.tw/tra-tip-web/tip/file/'
+_TRA = 'https://www.trc.com.tw/tra-tip-web/tip/file/'
 _MUSEUM = 'https://transport-museum.nat.gov.tw/railway/home.jsp?'
 _GUANGHUA = _TRA + '0f536c54-affe-4aa6-b13c-f3b764a18356'
 _TICKETS = _TRA + '1bdbac06-508d-4249-a400-7ca1d610381f'
@@ -71,7 +71,7 @@ SOURCES = {
                  _TICKETS + '#page=34'],
     'steamSisters': [_t('臺鐵｜CK124 與北海道的姊妹車', 'TRA · CK124 and its sister engine in Hokkaido',
                         '台鉄・CK124と北海道の姉妹機'),
-                     'https://www.railway.gov.tw/tra-tip-web/static/TRA_Sightseeing/page02_class01.html?v=114.10.20'],
+                     'https://www.trc.com.tw/tra-tip-web/static/TRA_Sightseeing/page02_class01.html?v=114.10.20'],
     'dieselR100': [_t('交通博物館｜R100 型柴電機車', 'Transport Museum · R100 diesel-electric locomotive',
                       '交通博物館・R100形ディーゼル機関車'),
                    _MUSEUM + 'class_serno=201512090022&dataserno=201602050101&id=82&mcustomize=cultural_relic_view.jsp'],

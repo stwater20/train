@@ -38,7 +38,7 @@
   }else{
     savedLink.href=home+'#saved';
     if(japan)document.querySelector('.profile header')?.append(bar);
-    else document.querySelector('.spec-title')?.after(bar);
+    else document.querySelector('.record-top')?.append(bar);
   }
   bar.append(savedLink,notice);
   function mark(button){
@@ -78,6 +78,22 @@
   if(!index){
     const id=japan?document.querySelector('.profile a[href*="#v"]')?.hash.slice(2):location.pathname.split('/').filter(Boolean).pop();
     attach(bar,id,document.querySelector('h1').textContent);
+    const choices=document.querySelector('.car-choices');
+    if(choices){
+      const cars=document.querySelectorAll('.car-strip span');
+      const notes=document.querySelectorAll('.car-info p');
+      function select(button){
+        const active=button.dataset.cars.split(' ');
+        cars.forEach(car=>car.classList.toggle('equipped',active.includes(car.textContent)));
+        [...choices.children].forEach((item,i)=>{
+          item.setAttribute('aria-pressed',String(item===button));
+          notes[i].hidden=item!==button;
+        });
+      }
+      for(const button of choices.children)button.onclick=()=>select(button);
+      select(choices.firstElementChild);
+      choices.hidden=false;
+    }
     return;
   }
   if(japan){

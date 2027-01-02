@@ -79,3 +79,46 @@ EMU800 的藍色車頭下有一彎黃線。EMU900 的微笑是綠色的，從車
 蘇澳新到花蓮的鐵軌接上了。往臺東還要換車，因為兩段鐵路的軌距不同。|The North Link joined Su’aoxin and Hualien. Passengers for Taitung still had to change trains because the track gauges differed.|蘇澳新から花蓮まで開通しました。台東へは軌間の違いから、まだ乗り換えが必要でした。
 花東線拓寬軌距|A wider gauge in the valley|花東線の改軌
 同一條縱谷裡，兩條鋼軌拉開到 1,067 毫米，北迴線的列車終於能直通臺東。|Widening the gap between the rails to 1,067 mm let North Link trains run through the valley to Taitung.|谷を走る路線の軌間が1,067ミリに広がり、北廻線の列車が台東まで直通できるようになりました。
+走進 19 款列車的故事，從車號讀懂編組，跟著實拍照片找出座椅、車門和動力設備的差異。|Explore 19 trains. Read car numbers to see how each set fits together and compare seats, doors and running gear in photographs.|19形式の列車を紹介。車番から編成を読み解き、実車写真で座席やドア、動力装置の違いを見つけましょう。
+精選車輛故事|Featured train stories|車両の特集
+在高雄港看新車上岸|Unloading a new train at Kaohsiung|高雄港に新型車両が上陸
+車輛導覽|Explore this train|車両ガイド
+車廂配置|Car layout|車内配置
+實車細節|Photo details|実車の細部
+放大實車照片|Enlarge train photo|車両写真を拡大
+影像來源|Image credit|画像の出典
+綠線沿著銀色車身繞到黑色駕駛窗下。韓國現代樂鐵與 MBD 用這道弧線畫出「微笑迎賓」的表情。|A green line sweeps along the silver body and curls into a smile below the dark windscreen. Hyundai Rotem and the designers at MBD called their concept “A Smiling Welcome”.|銀色の車体を走る緑のラインが黒い運転台の窓の下で笑顔を描きます。現代ロテムとデザインを担当したMBDが掲げたテーマは「笑顔でお出迎え」です。
+雨天抬頭看行李架|Look up on a rainy day|雨の日に荷物棚を見上げると
+把淋過雨的背包放上行李架，水會往哪裡滴？EMU900 在行李下方墊了一整片擋板，讓水珠留在板上。再往上看，車內的 LED 燈能感應車外亮度。列車從地下段駛回地面時，可以留意頭頂的光線怎麼跟著變化。|What happens when a wet backpack goes onto the luggage rack? A solid shelf on the EMU900 catches the drips. Higher still are LED lights that adjust to the light outside. Watch the ceiling as the train comes back above ground.|雨にぬれたリュックを荷物棚に載せると、しずくはどこへ？ EMU900形では一枚板の棚が受け止めます。さらに上のLED照明は車外の明るさに応じて自動で調光します。地下から地上に出るときに天井を見てみましょう。
+在 EMU800 上，輪椅空間設在首尾兩車。到了 EMU900，兩端留給自行車，輪椅空間則集中到第 6 車。|The EMU800 has wheelchair spaces at both ends. The EMU900 has bicycle racks at the ends and groups the wheelchair spaces in car 6.|EMU800形の車いすスペースは両端の車両にあります。EMU900形では両端に自転車ラックを置き、車いすスペースを6号車に集めました。
+十輛車，哪一節有什麼？|Where to look on a ten-car train|10両のどこに何がある？
+找車廂設備|Find facilities by car|設備のある車両を探す
+自行車架|Bike racks|自転車ラック
+沿窗長椅|Benches|ロングシート
+輪椅空間|Wheelchairs|車いす
+兩端各有 6 個直立式車架，一列共能掛 12 輛自行車。|Six vertical racks at each end make room for 12 bicycles per train.|両端の車両に縦置きラックが各6台分あり、1編成で12台の自転車を載せられます。
+這四輛的中段座位靠牆排列，坐下來就會面向走道。|The middle sections of these four cars have seats along the walls, facing the aisle.|この4両の中央部には壁に沿って通路を向く座席があります。
+8 處輪椅空間集中在第 6 車，每處都有供電動輪椅使用的 110 V 插座。|All eight wheelchair spaces are in car 6. Each has a 110 V outlet for a powered wheelchair.|車いすスペースは6号車に8か所あり、それぞれに電動車いす用の110 Vコンセントがあります。
+鐵道現場的三個謎題|Three puzzles from railway history|鉄道の現場に残る三つの謎
+互動專題|Interactive exhibits|体験展示
+選擇互動專題|Choose an interactive exhibit|体験展示を選ぶ
+彰化車庫|Roundhouse|彰化機関庫
+復興號硬票|Paper ticket|復興号の硬券
+吉安換車|Ji’an transfer|吉安の乗換
+對照歷史年表|See the timeline|年表を見る
+拖動滑桿選股道，按「掉頭」看金色箭頭換方向。|Choose a track with the slider, then reverse the engine. The gold arrow marks the front.|スライダーで入庫先を選び、機関車の向きを変えてみましょう。金色の矢印が前方です。
+股道|Track|番線
+掉頭 180°|Turn 180°|180°回転
+依館藏硬票重繪的示意圖。翻面找出發時間和流水號。|A sketch based on the museum ticket. Turn it over to find the departure time and serial number.|収蔵品をもとにした模式図。裏返して出発時刻と通し番号を探しましょう。
+票面示意|Ticket illustration|硬券の模式図
+正面|Front|表面
+背面|Back|裏面
+切換年代，比較吉安以南兩條鋼軌的間距。圖中省略沿線小站。|Switch years to compare rail spacing south of Ji’an. Intermediate stops are omitted.|年代を切り替えて吉安以南のレールの間隔を見比べましょう。途中駅は省略しています。
+花蓮新站|Hualien New Station|花蓮新駅
+吉安|Ji’an|吉安
+臺東|Taitung|台東
+花東線軌距|East Coast line gauge|花東線の軌間
+1980 年換車|1980 · Transfer|1980年・乗換
+1982 年拓寬後|1982 · Widened|1982年・改軌後
+路線顏色用來辨認行駛方向和轉乘站，車型編號則用來辨認車輛設計。C381 和 C371 在幹線上常見六輛編組，C371 另有支線使用的三輛短編組。看車號和車頭，才能知道迎面而來的是哪一款。|Line colours help you navigate the system. Model numbers identify the train design. The C381 and C371 normally run in six-car trains on the main lines. There are also three-car C371 trains for branches. Check the number and cab as the train approaches.|路線の色は行先や乗り換えの目印、形式は車両の設計を示します。C381形とC371形は本線では6両編成が一般的ですが、C371形には支線用の3両編成もあります。車番と前面を見比べてみましょう。
+鐵道局｜柴油聯車的編組與座位|Railway Bureau · Diesel train formations and seating|鉄道局・気動車の編成と座席

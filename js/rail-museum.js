@@ -75,6 +75,53 @@
   window.addEventListener('pageshow',()=>update(visible()));
   window.addEventListener('storage',e=>{if(!e.key||e.key===key)update(visible());});
   if(japan)return;
+  const features=document.getElementById('features');
+  function openFeature(){
+    const entries=[...features.querySelectorAll('article')];
+    const target=entries.find(entry=>'#'+entry.id===location.hash);
+    if(!target && features.querySelector('[aria-current]'))return;
+    const active=target||entries[0];
+    for(const entry of entries)entry.hidden=entry!==active;
+    for(const link of features.querySelectorAll('nav a')){
+      if(link.hash==='#'+active.id)link.setAttribute('aria-current','true');
+      else link.removeAttribute('aria-current');
+    }
+    if(target)features.scrollIntoView();
+  }
+  window.addEventListener('hashchange',openFeature);
+  openFeature();
+  // An existing fragment may be selected again without firing hashchange.
+  for(const link of features.querySelectorAll('nav a')){
+    link.onclick=e=>{
+      if(link.hash===location.hash){e.preventDefault();openFeature();}
+    };
+  }
+  const siding=document.getElementById('siding'),bridge=features.querySelector('.bridge');
+  const bays=features.querySelectorAll('[data-bay]');
+  let reverse=false;
+  function rotate(){
+    const bay=Number(siding.value);
+    const angle=(bay-6.5)*8.25+(reverse?180:0);
+    bridge.style.transform='rotate('+angle+'deg)';
+    features.querySelector('output').value=bay;
+    bays.forEach(el=>el.classList.toggle('selected',Number(el.dataset.bay)===bay));
+  }
+  siding.oninput=rotate;
+  bays.forEach(el=>el.onclick=()=>{siding.value=el.dataset.bay;rotate();});
+  document.getElementById('reverse').onclick=()=>{reverse=!reverse;rotate();};
+  siding.parentElement.hidden=false;
+  rotate();
+  for(const control of features.querySelectorAll('.view-choice')){
+    const frame=control.parentElement;
+    [...control.children].forEach((button,i)=>button.onclick=()=>{
+      for(const option of control.children)option.setAttribute('aria-pressed',String(option===button));
+      if(frame.querySelector('.fare-paper')){
+        frame.querySelector('.fare-face').hidden=i===1;
+        frame.querySelector('.fare-back').hidden=i===0;
+      }else frame.classList.toggle('widened',i===1);
+    });
+    control.hidden=false;
+  }
   const era=document.getElementById('era');
   const prev=document.getElementById('prevEra'), next=document.getElementById('nextEra');
   const steps=[...document.querySelectorAll('[data-caption]')];

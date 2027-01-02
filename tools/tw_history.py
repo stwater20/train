@@ -9,7 +9,7 @@ def _text(zh, en, ja):
     return zh
 
 
-_TRA = 'https://www.railway.gov.tw/tra-tip-web/tip/file/'
+_TRA = 'https://www.trc.com.tw/tra-tip-web/tip/file/'
 _TUNNELS = _TRA + 'f941ae3d-d26b-4085-92dc-9c78e8be37ee#page='
 _POWER = _TRA + '0f536c54-affe-4aa6-b13c-f3b764a18356#page='
 

@@ -57,13 +57,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     assert.deepEqual(await el('#pair b').allInnerTexts(),['TEMU1000','TEMU2000']);
     await el('#compare').scrollIntoViewIfNeeded();
     await snap('compare');
-    const years=new Set();
+    const years=new Set(),photos=new Set();
     for (const path of paths){
       await go(path);
-      await el('figure img').evaluate(i=>i.decode());
+      await el('.real img').evaluate(i=>i.decode());
+      assert.equal(await el('.quick-facts dt').count(),3);
+      assert.equal(await el('.field-note').count(),2);
+      assert.ok(await el('.detail-photo').count());
+      for(const figure of await el('.detail-photo').all()){
+        const image=figure.locator('img');
+        assert.equal(await figure.locator('[rel~=license]').count(),1);
+        assert.equal(await figure.locator('a[data-original]').count(),1);
+        assert.ok((await image.getAttribute('alt')).length>15);
+        await image.scrollIntoViewIfNeeded();
+        await image.evaluate(i=>i.decode());
+        photos.add(await image.getAttribute('src'));
+      }
       if(path==='/trains/n700st/'){
-        assert.equal(await el('figure img').getAttribute('src'),'/art/n700st.webp');
-        assert.match(await el('figcaption').innerText(),/遊戲插畫/);
+        assert.equal(await el('.real img').getAttribute('src'),'/art/n700st.webp');
+        assert.match(await el('.real figcaption').textContent(),/遊戲插畫/);
         assert.equal(await el('a[href="/thsr/?train=n700st"]').count(),1);
       }else assert.ok(await el('figure [rel*=license]').count());
       assert.ok(await el('.refs a').count());
@@ -82,6 +94,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
       await check(path);
       if (path.includes('700t'))await snap('spec');
     }
+    assert.equal(photos.size,30);
+    await page.setViewportSize({width:393,height:852});
+    await go('/trains/emu900/');
+    assert.ok(await page.evaluate(()=>{
+      const story=document.querySelector('.story'),p=story.querySelector('p');
+      return story.offsetTop<document.querySelector('.specs').offsetTop &&
+        p.clientWidth===document.querySelector('.real').clientWidth &&
+        !/pretty|balance/.test(getComputedStyle(p).textWrap);
+    }));
+    await el('a[href="#onboard"]').tap();
+    for(const ids of ['3 4 7 8','6','1 10']){
+      await el('[data-cars="'+ids+'"]').tap();
+      assert.deepEqual(await el('.car-strip .equipped').allInnerTexts(),ids.split(' '));
+      assert.equal(await el('.car-info p:visible').count(),1);
+    }
+    await snap('emu900');
     for (const [width,height] of [[320,640],[390,844],[768,900],[1366,844],[844,390]]) {
       await page.setViewportSize({width,height});
       for(const path of ['/trains/','/museum/','/trains/emu3000/','/status/']){
@@ -94,6 +122,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     }
     await page.setViewportSize({width:390,height:844});
     await go('/museum/');
+    assert.equal(await el('#features article').count(),3);
+    await el('#features a[href="#roundhouse"]').tap();
+    await el('#siding').fill('12');
+    assert.equal(await el('.depot .selected text').textContent(),'12');
+    await el('#reverse').tap();
+    assert.match(await el('.bridge').getAttribute('style'),/225\.375deg/);
+    await el('#features a[href="#ticket"]').tap();
+    await el('#ticket .view-choice button').last().tap();
+    assert.match(await el('.fare-back').innerText(),/1660/);
+    await el('#features a[href="#gauge"]').tap();
+    await el('#gauge .view-choice button').last().tap();
+    assert.ok(await el('.new-gauge').isVisible());
+    await page.reload();
+    await el('#gauge .view-choice').waitFor();
+    assert.equal(await el('#features article:visible').count(),1);
     assert.equal(await el('.stories article').count(),30);
     for(const id of years)assert.equal(await el('#'+id).count(),1);
     assert.equal(await el('.contact-sheet a').count(),9);
@@ -144,7 +187,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
       assert.equal(await el('.archive-link').getAttribute('href'),'/'+lang+'/museum/#year-1966');
     }
     assert.deepEqual(errors,[]);
-    console.log('19 vehicle pages, 30 chapters, 9 archive images, 11 maps, three languages and five viewport sizes OK');
+    console.log('19 vehicles, 30 detail photos, 3 interactive exhibits, 30 chapters, 9 archive images, 11 maps and three languages OK');
   } catch(e){await snap('gallery-fail');throw e}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

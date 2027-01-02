@@ -21,7 +21,7 @@ def countries(section,lang='zh',jp=False):
 def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.jpg',schema=None):
     collection = kind in ('rail-fleet','rail-museum')
     style_rev = COLLECTION_REV if collection else REV
-    page_rev = '2027010217' if collection else style_rev
+    page_rev = '2027010222' if collection else style_rev
     regions = countries(path.split('/')[1]) if collection else ''
     extras = '<a href="/delays/">誤點榜</a><a href="/status/">營運狀態</a>' if collection else ''
     url=site+path
