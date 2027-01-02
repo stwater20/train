@@ -327,15 +327,17 @@ async function startGame(tut=false,options={}){
   extrasStart(); if(typeof driveStart==='function') driveStart(); if(typeof eggStart==='function') eggStart();
   runBook.start(options);
   if(S.express)zeroTrain.start(options.endless);
-  else if(S.incident)toast(runBook.names[S.incident.event]);
   else if(S.tour){ tourBegin(options.ride); if(options.film)scenic.begin(); }
+  window.zhushan?.depart();
+  if(R3.prepareView)await R3.prepareView();
+  if(!R3||S.express||S.tour)return;
+  if(S.incident)toast(runBook.names[S.incident.event]);
   else if(S.job.approach) toast(hsrApproach.brief(S.job.approach));
   else if(S.practice) toast(stName(STATIONS[S.next])+' · '+L('停穩後按開門','Open doors after stopping','停車後にドア開'));
   else if(jobText[S.job.mode]) toast(jobText[S.job.mode]);
   else if(S.tut) tutStart();
   else if(!S.depOK) toast(stName(STATIONS[0])+' · '+departureWait());
   else toast(fmtClock(BASE_CLOCK)+' '+L(STATIONS[0].name+'發車。把主控制器推到動力檔（W / ↑）','Departing '+stName(STATIONS[0])+'. Push the master controller into power (W / ↑)',stName(STATIONS[0])+'発車。マスコンを力行へ（W / ↑）'));
-  window.zhushan?.depart();
 }
 const startTutorial=()=>startGame(true);
 /* 駕駛中把視角與控制器切回畫面頂端。 */

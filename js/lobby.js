@@ -1017,6 +1017,46 @@ function playShelf(){
   </section>`;
 }
 
+// The static edition links directly to both shots. In the lobby keep the
+// current frame visible while decoding the requested one, even on a slow link.
+function showRideBook(source){
+  const book=source.cloneNode(true);
+  book.classList.add('platform');
+  const figure=book.querySelector('figure'),label=figure.querySelector('figcaption span');
+  const views=label.textContent;
+  let caption=views,request=0;
+  label.setAttribute('aria-live','polite');
+  const buttons=Array.from(figure.querySelectorAll('a'),(link,i)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.innerHTML=liIcon(i?'diff':'film');
+    button.append(link.textContent);
+    button.setAttribute('aria-pressed',String(!i));
+    button.onclick=async()=>{
+      const id=++request;
+      const current=figure.querySelector('img');
+      if(current.src===link.href&&current.naturalWidth){label.textContent=caption;return;}
+      const next=new Image(880,495);
+      next.alt=link.dataset.alt;
+      next.src=link.href;
+      label.textContent=L('載入中…','Loading…','読込中…');
+      try{await next.decode();}
+      catch{
+        if(id===request)label.textContent=L('圖片未載入，請再點一次','Tap to retry','再度選択してください');
+        return;
+      }
+      if(id!==request)return;
+      current.replaceWith(next);
+      for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
+      caption=link.dataset.caption||views;
+      label.textContent=caption;
+    };
+    link.replaceWith(button);
+    return button;
+  });
+  ovCard.querySelector('.play-shelf').before(book);
+}
+
 function showLobby(){
   const request=requestedTrain;
   requestedTrain=null;
@@ -1139,6 +1179,8 @@ function showLobby(){
   // show the same route information and answer the same questions.
   const intro=ovCard.querySelector('.lobby-note');
   if(about){
+    const book=about.querySelector('.ride-book');
+    if(book)showRideBook(book);
     if(!dedicatedTrip){
       const guide=document.createElement('section');
       guide.className='line-intro';

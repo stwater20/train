@@ -121,7 +121,7 @@ function boot(data){
   document.getElementById('loading').classList.remove('failed');
   document.getElementById('ldFail')?.setAttribute('hidden','');
   document.getElementById('loading').hidden=true;
-  if(OG_MODE || S.phase!=='title') prepareCab();
+  if(OG_MODE || S.phase!=='title') prepareCab().then(()=>R3?.prepareView?.());
   else if(new URLSearchParams(location.search).get('zero')==='1' && $('ovExpress')) zeroTrain.open(new URLSearchParams(location.search).get('endless')==='1');
   else if(autoTut && ROUTE.key==='hualien') startTutorial();
   requestAnimationFrame(t=>{ last=t; frame(t); });
@@ -147,7 +147,8 @@ function loadValley(){
     if(!valleyScripts.has(key))valleyScripts.set(key,new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.async=false;
-      script.src=new URL('js/'+key+'.js?v=2026123173',siteRoot);
+      const rev=key==='valley'?'2027010206':'2026123173';
+      script.src=new URL('js/'+key+'.js?v='+rev,siteRoot);
       script.onload=resolve;
       script.onerror=()=>{valleyScripts.delete(key);reject(new Error('Missing scenery: '+key))};
       document.head.appendChild(script);
@@ -170,20 +171,49 @@ async function prepareCab(approach){
     L('繪製沿線地形','Drawing the landscape','沿線の地形を描画中'),
     L('鋪設軌道與架線','Building tracks and wires','線路と架線を設置中'),
     L('設置車站與號誌','Placing stations and signals','駅と信号を配置中'),
-    L('準備車廂和光影','Preparing the train and lighting','車内と光を準備中')
+    L('組裝列車','Assembling trains','車両を組み立て中'),
+    L('設定駕駛台與燈光','Setting up the cab and lights','運転台と照明を準備中'),
+    L('計算視野與光影','Preparing visible surfaces','視界と光を調整中'),
+    L('載入可見材質','Uploading textures','テクスチャを転送中'),
+    L('繪製第一個畫面','Drawing the first frame','最初の画面を描画中')
   ];
+  // The last three stages depend on the camera the player selected.
+  // Only a completed WebGL draw earns 100%.
+  const bounds=[4,12,22,36,50,58,64,84,95,100];
+  const bar=ld.querySelector('.ld-bar');
   let step=ld.querySelector('.ld-step');
   if(!step){
     step=document.createElement('div');step.className='ld-step';
-    ld.querySelector('.ld-bar').before(step);
+    bar.before(step);
+    const route=document.createElement('div');
+    route.className='ld-route';
+    route.setAttribute('aria-hidden','true');
+    route.append(document.createElement('i'));
+    ld.querySelector('.ld-in').prepend(route);
   }
-  const stage=i=>{
-    step.textContent=(i+1)+' / '+stages.length+'　'+stages[i];
-    ld.style.setProperty('--progress',((i+1)*100/stages.length)+'%');
+  bar.setAttribute('role','progressbar');
+  bar.setAttribute('aria-label',L('載入進度','Loading progress','読み込みの進捗'));
+  let shown=-1,sliceStart=performance.now();
+  const progress=value=>{
+    bar.setAttribute('aria-valuenow',Math.floor(value));
+    bar.style.setProperty('--progress',value+'%');
   };
-  const paint=i=>{
-    stage(i);
-    return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  const stage=(i,part=0)=>{
+    if(shown!==i){
+      step.textContent=(i+1)+' / '+stages.length+'　'+stages[i];
+      shown=i;
+    }
+    progress(bounds[i]+part*(bounds[i+1]-bounds[i]));
+  };
+  // Always paint a new stage. Within one stage only yield once its work
+  // has used the frame budget. No timer pads a fast device's loading time.
+  const paint=(i,part=0)=>{
+    if(i===shown&&performance.now()-sliceStart<12)return;
+    stage(i,part);
+    return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(()=>{
+      sliceStart=performance.now();
+      resolve();
+    },0)));
   };
   stage(0);
   const slow=setTimeout(()=>{tip.textContent=L('連線較慢，仍在讀取這條路線的檔案。','Still downloading this route. Your connection may be slow.','路線データの読み込みに時間がかかっています。');},5500);
@@ -198,7 +228,7 @@ async function prepareCab(approach){
   try{
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
-    const modulePath=VALLEY||THSR||AL||ROUTE.journey?'./hualien.js?v=2026123173':PINGXI?'./pingxi-scene.js?v=2026122905':
+    const modulePath=VALLEY||THSR||AL||ROUTE.journey?'./hualien.js?v=2026123173':PINGXI?'./pingxi-scene.js?v=2027010206':
       HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2027010102':
       JP||KY||KK?'./coastal-japan.js?v=2027010102':
       TS||AP||ROUTE.metro?'./metro-horizon.js?v=2026123168':null;
@@ -208,14 +238,14 @@ async function prepareCab(approach){
     ]) : null;
     const [[,,buildArt],fleet,,way,,kanto,,stops]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
-      THSR||BULLET?inTime(import('./n700st.js?v=2027010106')):null,
+      THSR||BULLET?inTime(import('./n700st.js?v=2027010206')):null,
       inTime(loadCoaches()),
       JP?inTime(import('./enoden-way.js?v=2026123162')):null,
-      JP?inTime(import('./enoden-desk.js?v=2026122913')).then(m=>{window.buildEnodenDesk=m.buildEnodenDesk;window.drawEnodenFrame=m.drawEnodenFrame;})
+      JP?inTime(import('./enoden-desk.js?v=2027010206')).then(m=>{window.buildEnodenDesk=m.buildEnodenDesk;window.drawEnodenFrame=m.drawEnodenFrame;})
         .catch(err=>console.warn('Using the standard desk',err)):null,
-      JP||KY||KK?inTime(import('./kanto-way.js?v=2027010121'))
+      JP||KY||KK?inTime(import('./kanto-way.js?v=2027010206'))
         .catch(err=>console.warn('Using the standard track',err)):null,
-      KY||KK?inTime(import('./kanto-desk.js?v=2027010102')).then(m=>{window.buildKantoDesk=m.buildKantoDesk;})
+      KY||KK?inTime(import('./kanto-desk.js?v=2027010206')).then(m=>{window.buildKantoDesk=m.buildKantoDesk;})
         .catch(err=>console.warn('Using the standard desk',err)):null,
       (KY||KK)&&STYLE!=='block'?inTime(import('./kanto-stops.js?v=2027010102'))
         .catch(err=>console.warn('Using the standard station signs',err)):null,
@@ -232,10 +262,34 @@ async function prepareCab(approach){
   loadingCab=false;
   ov.inert=false;
   // Resolve after the first actual draw, including in a passenger or cinema view.
-  if(R3) R3.onFirstFrame=()=>{
-    ld.hidden=true;
-    ld.classList.remove('preparing');
-  };
+  if(R3){
+    R3.onFirstFrame=()=>{
+      progress(100);
+      ld.hidden=true;
+      ld.classList.remove('preparing');
+    };
+    R3.prepareView=async()=>{
+      R3.prepareView=null;
+      loadingCab=true;
+      try{
+        await paint(6);
+        await prepareFirstFrame(paint);
+      }catch(error){
+        // The lobby is already closed. Offer a working retry in the loader.
+        console.error(error);
+        R3=null;
+        S.paused=true;
+        ld.classList.remove('preparing');
+        ld.classList.add('failed');
+        const fail=$('ldFail');
+        fail.querySelector('p').textContent=L('無法繪製第一個畫面，請重新載入。','Could not draw the first frame. Please reload.','最初の画面を描画できませんでした。再読み込みしてください。');
+        fail.hidden=false;
+        fail.querySelector('button').focus();
+      }finally{
+        loadingCab=false;
+      }
+    };
+  }
   else {
     ld.hidden=true;
     ld.classList.remove('preparing');

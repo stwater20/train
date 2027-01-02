@@ -1071,8 +1071,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
       for(const d of [-1,1])lamp(END+13.68,x+d*.78,1.15,.18,.18,.06,0xff4f31);
     }
   }
-  function finish(){
-    if(valley)valleyLandscape({batch,T,scene,tex,box,lamp,inst,ribbon,M,tree,shrub,facade});
+  async function finish(progress){
+    if(valley)await valleyLandscape({batch,T,scene,tex,box,lamp,inst,ribbon,M,tree,shrub,facade},progress);
     else {
       if(!ROUTE.journey&&!BULLET&&!HANEDA&&!JR_CITY&&!PINGXI)streets();
       town();
@@ -1080,6 +1080,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
     if(TS)riverside();
     if(AL)alishanStations({batch,tex,T,box,lamp,ribbon,M,cube,facades,BLOCK});
     if(AL&&(!ROUTE.journey||ROUTE.mountain))forestLine();
+    await progress(.72);
     if(ROUTE.journey){
       const api={batch,T,scene,tex,box,lamp,inst,ribbon,M,tree,shrub,facade};
       islandLandscape(api);
@@ -1122,6 +1123,7 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
         shrub(s,x,ground,2,1.2+rnd(s)*1.45,s);
       }
     }
+    await progress(.9);
     coastArt?.finish({batch,box,lamp,atStation,crossing});
     tokyoArt?.finish(batch);
     if(fittings.length)batch(cube,stops.fittings,fittings,355,true);

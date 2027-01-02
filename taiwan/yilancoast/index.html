@@ -81,10 +81,10 @@
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=Share+Tech+Mono&display=swap">
 <link rel="stylesheet" href="../../css/style.css?v=2026122701">
 <link rel="stylesheet" href="../../css/photo-stickers.css?v=2026123042">
-<link rel="stylesheet" href="../../css/lobby.css?v=2027010121">
+<link rel="stylesheet" href="../../css/lobby.css?v=2027010206">
 <link rel="stylesheet" href="../../css/trip.css?v=2026123006">
 <link rel="stylesheet" href="../../css/scenic-music.css?v=2026122801">
-<link rel="stylesheet" href="../../css/desk.css?v=2027010121">
+<link rel="stylesheet" href="../../css/desk.css?v=2027010206">
 <link rel="stylesheet" href="../../css/express.css?v=2026123006">
 <link rel="stylesheet" href="../../css/zero-finale.css?v=2026122907">
 <link rel="stylesheet" href="../../css/run-share.css?v=2026122907">
@@ -214,6 +214,19 @@ body{height:auto;overflow:auto}
     <p>從福隆到頭城，在 3D 鐵道遊戲裡駕駛 24.6 公里。穿出新草嶺隧道，從左窗迎接太平洋。外澳的沙灘前，龜山島從海上浮起。</p>
     <h3>遊戲停靠站</h3>
     <ol id="game-stops" class="about-stations"><li>福隆</li><li>石城</li><li>大里</li><li>大溪</li><li>龜山</li><li>外澳</li><li>頭城</li></ol>
+    <section class="ride-book">
+      <h2 class="hall-title">宜蘭線 · 駕駛筆記</h2>
+      <div class="ride-spread">
+        <figure>
+          <img width="880" height="495" loading="lazy" decoding="async" fetchpriority="low" src="/art/rides/film-yilanCoast.webp" alt="宜蘭線 · 遊戲實拍 · 車外">
+          <figcaption><span>遊戲實拍</span>
+            <a href="/art/rides/film-yilanCoast.webp" data-alt="宜蘭線 · 遊戲實拍 · 車外">車外</a>
+            <a href="/art/rides/cab-yilanCoast.webp" data-alt="宜蘭線 · 遊戲實拍 · 駕駛席 · 接近石城站" data-caption="接近石城站">駕駛席</a>
+          </figcaption>
+        </figure>
+        <div class="ride-entries"><div><h3>試著這樣開</h3><p>大里到大溪有 4.7 公里，大溪到龜山有 4.6 公里。把這兩段當成一組，第二段減少動力和煞車之間的切換，再比較兩次行車時間。</p></div><div><h3>模擬站距</h3><ol><li><span>福隆 – 石城</span><b>5.4 km</b></li><li><span>石城 – 大里</span><b>2.7 km</b></li><li><span>大里 – 大溪</span><b>4.7 km</b></li><li><span>大溪 – 龜山</span><b>4.6 km</b></li><li><span>龜山 – 外澳</span><b>3.5 km</b></li><li><span>外澳 – 頭城</span><b>3.7 km</b></li></ol></div></div>
+      </div>
+    </section>
     <aside class="route-note"><h2>沿途看點與駕駛提示</h2>
       <p>過了石城，先找大里，再找大溪。兩個站名只差一個字。最後一段從外澳往頭城，記得先坐到左側看海。</p>
       <p>站距參考台鐵營業里程，車種、地景、限速與時刻為遊戲設定。</p>
@@ -255,7 +268,7 @@ body{height:auto;overflow:auto}
 <script src="../../js/data.js?v=2026123181"></script>
 <script src="../../js/vehicle-sources.js?v=2026122913"></script>
 <script src="../../js/help.js?v=2026123085"></script>
-<script src="../../js/game.js?v=2027010101"></script>
+<script src="../../js/game.js?v=2027010206"></script>
 <script src="../../js/extras.js?v=2026123006"></script>
 <script src="../../js/jp-pa.js?v=2026122913"></script>
 <script src="../../js/rail-badges.js?v=2026122909"></script>
@@ -273,30 +286,30 @@ body{height:auto;overflow:auto}
 <script src="../../js/tutorial.js?v=2026123081"></script>
 <script src="../../js/audio.js?v=2026122910"></script>
 <script src="../../js/platform.js?v=2026122921"></script>
-<script src="../../js/rail-art.js?v=2027010102"></script>
+<script src="../../js/rail-art.js?v=2027010206"></script>
 <script src="../../js/thsr-scene.js?v=2027010101"></script>
-<script src="../../js/cab-styles.js?v=2027010102"></script>
+<script src="../../js/cab-styles.js?v=2027010206"></script>
 <script src="../../js/taiwan-cabs.js?v=2026123017"></script>
 <script src="../../js/japan-cabs.js?v=2026123168"></script>
 <script src="../../js/picture-train.js?v=2026123172"></script>
 <script src="../../js/rail-fx.js?v=2027010121"></script>
-<script src="../../js/render3d.js?v=2027010121"></script>
-<script src="../../js/hud.js?v=2027010101"></script>
+<script src="../../js/render3d.js?v=2027010206"></script>
+<script src="../../js/hud.js?v=2027010206"></script>
 <script src="../../js/service.js?v=2027010102"></script>
 <script src="../../js/rail-scene.js?v=2027010121"></script>
 <script src="../../js/career.js?v=2027010102"></script>
-<script src="../../js/lobby.js?v=2027010121"></script>
+<script src="../../js/lobby.js?v=2027010206"></script>
 <script src="../../js/passenger.js?v=2027010121"></script>
 <script src="../../js/atmosphere.js?v=2027010121"></script>
 <script src="../../js/live-link.js?v=2027010101"></script>
-<script src="../../js/logbook.js?v=2026122910"></script>
+<script src="../../js/logbook.js?v=2027010206"></script>
 <script src="../../js/run-share.js?v=2026123181"></script>
 <script src="../../js/zero-finale.js?v=2026122907"></script>
 <script src="../../js/zero-sky.js?v=2026123006"></script>
 <script src="../../js/express.js?v=2026123006"></script>
 <script src="../../js/layout.js?v=2026123168"></script>
 <script src="../../js/next-step.js?v=2027010101"></script>
-<script src="../../js/main.js?v=2027010121"></script>
+<script src="../../js/main.js?v=2027010206"></script>
 <span id="lobbyMounted" hidden></span>
 </body>
 </html>

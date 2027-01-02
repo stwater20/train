@@ -19,6 +19,7 @@ import stickers
 import scenery_update
 import taiwan_trips
 import trip_pages
+import ride_notes
 import track_game
 import stamp_game
 import about_page
@@ -800,6 +801,14 @@ def main():
             else:
                 about = route_about(lang, route) if route else TEXT[lang]['about']
                 about = about.replace('<p class="about-links">', route_note(lang, route) + '<p class="about-links">', 1)
+            if route:
+                if trip:
+                    names = [st[1 if lang == 'en' else 0] for st in trip['stations']]
+                    book = ride_notes.notes(trip['id'], lang, trip['name'][LI[lang]], names, trip)
+                else:
+                    names = [st[LI[lang]] for st in STATIONS[route]]
+                    book = ride_notes.notes(route, lang, ROUTE_TEXT[lang][route][2], names)
+                about = about.replace('<aside class="route-note">', book + '\n    <aside class="route-note">', 1)
             if not route and FAQ[lang]:
                 about = about.replace('<p class="about-links">', faq_html(lang) + '\n    <p class="about-links">', 1)
             credit = f'<p class="foot"><a href="{page_path(lang)}metro/" hreflang="{HTML_LANG[lang]}">{escape(GUIDE[lang])}</a> · {brand("guide", lang)}</p>'

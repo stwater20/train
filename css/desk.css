@@ -213,22 +213,31 @@ body.playing #bDoor.boarding kbd{display:none}
 #loading.preparing .ld-in:before,#loading.preparing .ld-logo{display:none}
 #loading.preparing .ld-title{font-size:clamp(21px,5vw,29px);letter-spacing:.08em;line-height:1.3;text-wrap:balance}
 .ld-step{font-weight:600;font-size:15px;color:#ffda99;letter-spacing:.025em;font-variant-numeric:tabular-nums}
-#loading:not(.preparing) .ld-step{display:none}
-#loading.preparing .ld-in:after{
-  content:"";grid-row:1;width:min(100%,328px);height:76px;
-  background:url(/icons/rail-loader.svg) 54% calc(100% - 3px)/126px 42px no-repeat,
-    repeating-linear-gradient(90deg,#e2b879 0 3px,transparent 3px 10px) 0 100% / 100% 4px no-repeat,
-    linear-gradient(transparent calc(100% - 5px),#d7ac75 0, #d7ac75 calc(100% - 3px), transparent 0),
-    url(/icons/rail-ridge.svg) 0 bottom/304px 76px repeat-x;
-  mask-image:linear-gradient(90deg,transparent,#000 11% 89%,transparent);
-  animation:ldRoute 10s linear infinite
+#loading:not(.preparing) :is(.ld-step,.ld-route){display:none}
+.ld-route{
+  position:relative;grid-row:1;width:min(100%,328px);height:76px;overflow:hidden;
+  mask-image:linear-gradient(90deg,transparent,#000 11% 89%,transparent)
 }
-@keyframes ldRoute{to{background-position:54% calc(100% - 3px),-880px bottom,0 0,-304px bottom}}
+.ld-route i{position:absolute;inset:0;background:url(/icons/rail-loader.svg) 54% calc(100% - 3px)/126px 42px no-repeat}
+/* Keep the ridge and sleepers moving on the compositor during WebGL setup. */
+.ld-route:before,.ld-route:after{content:"";position:absolute}
+.ld-route:before{
+  inset:0 -304px 0 0;background:url(/icons/rail-ridge.svg) 0 bottom/304px 76px repeat-x;
+  animation:ldRidge 10s linear infinite
+}
+.ld-route:after{
+  inset:auto -90px 0 0;height:5px;
+  background:linear-gradient(#d7ac75 2px,transparent 2px),repeating-linear-gradient(90deg,#e2b879 0 3px,transparent 3px 10px);
+  animation:ldTies 1s linear infinite
+}
+@keyframes ldRidge{to{transform:translate3d(-304px,0,0)}}
+@keyframes ldTies{to{transform:translate3d(-90px,0,0)}}
 #loading.preparing .ld-bar{width:min(76vw,292px);height:4px;background:#ffffff29}
-#loading.preparing .ld-bar i{animation:none;transform:none;width:var(--progress);background:#ffc06d;transition:width .18s}
+#loading.preparing .ld-bar i{animation:none;transform:translateX(calc(var(--progress,0%) - 100%));width:100%;background:#ffc06d;transition:transform .08s}
+body:has(#loading.preparing) :is(#zeroLaunch,#zeroLaunch *),body:has(#loading.preparing) #zeroLaunch:before{animation-play-state:paused}
 #loading.preparing .ld-tip{font-size:14px;line-height:1.6;text-wrap:balance;color:#c4d3da}
 @media(max-height:365px){#loading.preparing .ld-in{gap:7px;padding-block:10px}}
-@media(prefers-reduced-motion:reduce){#loading.preparing .ld-in:after{animation:none}#loading.preparing .ld-bar i{transition:none}}
+@media(prefers-reduced-motion:reduce){.ld-route:before,.ld-route:after{animation:none}#loading.preparing .ld-bar i{transition:none}}
 
 /* THSR desk switches live inside the windscreen. In immersive mode use
    the free edge below the clock, away from the floating stop readouts. */

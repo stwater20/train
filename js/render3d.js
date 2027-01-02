@@ -243,6 +243,8 @@ let MODE='hq'; try{ localStorage.removeItem('cabMode'); }catch(e){}
 function pxSize(){ if(MODE==='hq') return 1; const b=Math.max(2,Math.round(W/300)); return MODE==='chunky'?b*2:b; }
 function setMode(m){ MODE=m; try{ localStorage.setItem('cabMode',m); }catch(e){} document.getElementById('modeLab').textContent=MODE_LAB[m]; resize(); }
 function resize(){
+  // Media-query events can follow a manual resize. Measure the new layout.
+  if(typeof applyLayout==='function')applyLayout();
   W=cv.clientWidth; H=cv.clientHeight; if(!W||!H) return;
   // 沉浸式的畫布是整個視窗，總像素壓在約 450 萬以內避免掉格；原版不受影響
   const cap=typeof immOn==='function'&&immOn()?Math.max(1,Math.sqrt(4.5e6/(W*H))):2;
@@ -528,6 +530,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   const FONT='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
   const signTex=(w,h,draw)=>tex(w,h,draw);
 
+  await paint(1,.34);
   /* materials */
   const std=(o)=>new T.MeshStandardMaterial(Object.assign({roughness:0.9,metalness:0},o));
   const M={
@@ -1068,7 +1071,8 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     fragmentShader:'uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunK; varying vec3 vW; void main(){ vec3 d=normalize(vW); float h=max(d.y,0.0); vec3 c=mix(hor,mid,smoothstep(0.0,0.18,h)); c=mix(c,top,smoothstep(0.12,0.75,h)); float s=max(dot(d,sunDir),0.0); c+=sunK*(pow(s,900.0)*1.6+pow(s,24.0)*0.18+pow(s,4.0)*0.06); gl_FragColor=vec4(pow(c,vec3(2.2)),1.0);\n#include <encodings_fragment>\n}'
   });
   const sky=new T.Mesh(new T.SphereGeometry(11000,32,16),skyMat); sky.renderOrder=-10; scene.add(sky);
-  const artwork=buildArt?.({T,scene,M,tex,inst,ribbon,skyMat,ANISO});
+  await paint(1,.62);
+  const artwork=await buildArt?.({T,scene,M,tex,inst,ribbon,skyMat,ANISO,terrainProgress:n=>paint(1,.62+.34*n)});
   if(!BLOCK)railAtmosphere.skylight(T,skyMat);
   const valleyArt=VALLEY||PINGXI||ROUTE.journey&&!AL?artwork:null, tokyoArt=HANEDA||BULLET||JR_CITY?artwork:null;
   const coastArt=JP||KY||ROUTE.key==='keikyu'?artwork:null;
@@ -1190,6 +1194,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     terr([2.0,3.6,5,7,10,14,20,30,45,70,110,170,260,420,700]);
   }
 
+  await paint(2,.22);
   /* track */
   const roofG=new T.BufferGeometry(); { const v=[-0.5,0,-0.5, 0.5,0,-0.5, 0,1,-0.5, -0.5,0,0.5, 0.5,0,0.5, 0,1,0.5];
     const ix=[0,2,1, 3,4,5, 0,3,5, 0,5,2, 1,2,5, 1,5,4]; roofG.setAttribute('position',new T.Float32BufferAttribute(v,3)); roofG.setIndex(ix); const ng=roofG.toNonIndexed(); ng.computeVertexNormals(); roofG.copy(ng); }
@@ -1198,7 +1203,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   const tokyoWay=kanto?.buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block:BLOCK,tread:enoden?.tread});
   R3x.tokyoWay=tokyoWay;
   if(enoden)enoden.line(S0,S1);
-  else if(tokyoWay)tokyoWay.line(S0,S1);
+  else if(tokyoWay)await tokyoWay.line(S0,S1,n=>paint(2,.22+.2*n));
   else if(!THSR&&ROUTE.metro!=='br'){
   const runningEnd=isSuao?13605:S1;
   const BW=AL?.72:1,sleeperWidth=AL?1.45:2;
@@ -1295,11 +1300,13 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   M.steel.map=rolledMetal([[0,'#777671'],[.083,'#ded8d1'],[.27,'#fcfdff'],[.72,'#dce3e7'],[.92,'#b9ada1'],[1,'#625955']]);
   const web=std({map:rolledMetal([[0,'#624632'],[.19,'#90644a'],[.2,'#7a5642'],[.24,'#4a342c'],
     [.441,'#9d7051'],[.49,'#563e30'],[.69,'#563e30'],[.75,'#a17756'],[.95,'#453027'],[1,'#74503b']])});
+  await paint(2,.42);
   inst(sleeperGeo,sleeperMat,sl,{receive:true});
   for(const g of [-ROUTE.gauge/2,ROUTE.gauge/2]){
     ribbon(S0,runningEnd,1,[[g-0.04,RT-0.012],[g+0.04,RT-0.012],[g+0.04,0.38],[g-0.04,0.38]],web,{closed:true,u:1/.416});
     ribbon(S0,runningEnd,1,[[g-.034,RT],[g+.034,RT]],M.steel,{u:1/.068});
   }
+  await paint(2,.55);
   /* 會車側線（或雙線）的軌道 */
   if(!VALLEY&&(ROUTE.loops || ROUTE.double)){
     const segs = ROUTE.metro||tokyoArt||(coastArt||ROUTE.journey)&&ROUTE.double
@@ -1315,7 +1322,8 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
       const m=new T.Mesh(g,mat); m.receiveShadow=true; scene.add(m); if(tokyoArt||coastArt||ROUTE.journey)localChunks.push([m,s0,s1]); };
     const sl2=[];
-    segs.forEach(L=>{
+    for(const [i,L] of segs.entries()){
+      await paint(2,.55+.26*i/segs.length);
       if(isLuodong||isSuao||isNorth){
         ribbonL(L.s,L.e,[[-2.8,0],[-1.9,.3],[1.9,.3],[2.8,0]],trackBed,{u:.6});
       }else if(ROUTE.journey&&ROUTE.double){
@@ -1325,7 +1333,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       }else ribbonL(L.s,L.e,[[-1.9*BW,0.0],[-1.6*BW,0.29],[1.6*BW,0.29],[2.4*BW,0.0]],M.ballast);
       for(const g of [-ROUTE.gauge/2,ROUTE.gauge/2]){ ribbonL(L.s,L.e,[[g-0.04,RT-.012],[g+0.04,RT-.012],[g+0.04,.38],[g-0.04,.38],[g-0.04,RT-.012]],web,{u:1/.416}); ribbonL(L.s,L.e,[[g-0.034,RT],[g+0.034,RT]],M.steel,{u:1/.068}); }
       for(let sv=Math.ceil(L.s/0.6)*0.6; sv<L.e; sv+=0.6){ if(CROSSINGS.some(c=>Math.abs(c-sv)<4.3)) continue; const lt=loopLat(sv); if(lt<2.2) continue; sl2.push({s:sv,lat:lt,h:0.34,ry:isLuodong||isSuao||isNorth?-Math.atan2(loopLat(sv+1)-loopLat(sv-1),2):0,c:AL?0x55432f:rnd(Math.round(sv/.6))>.5?0xb8b6af:0xaba9a2}); }
-    });
+    }
     inst(sleeperGeo,sleeperMat,sl2,{receive:true});
     // 通過線（京急鮫洲）：從我們這條軌道分岔到左邊外側
     if(PASS_ST){ const p0=PASS_ST.pos-(PL-25)-175, p1=PASS_ST.pos+25+175;
@@ -1349,6 +1357,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   } // end of the shared track mesh
 
   if(!THSR){
+  await paint(2,.82);
   /* catenary */
   if(ROUTE.metro && ROUTE.electric && !ROUTE.thirdRail){
     buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},ROUTE.wireGaps);
@@ -1372,6 +1381,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   }
   }
 
+  await paint(2,.91);
   /* scenery */
   const nearStn=p=>STATIONS.some(st=>p>st.pos-230 && p<st.pos+60);
   const palms=[], palmTops=[], trunks=[], crowns=[], houses=[], roofs=[];
@@ -1646,6 +1656,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     xings.push(X);
   });
 
+  await paint(3,.15);
   /* stations */
   const exterior=railAtmosphere.exterior(T,scene,M,sun,SUNDIR,tokyoWay?.wheelPaths);
   const stLights=exterior.lamps, dispatchLamps=[], stopBoards=[];
@@ -1660,7 +1671,8 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     for(const b of stopBoards) b.material[4].map=stopMap;
     old.dispose();
   }
-  STATIONS.forEach((st,i)=>{
+  for(const [i,st] of STATIONS.entries()){
+    await paint(3,.15+.25*i/STATIONS.length);
     const stationStart=scene.children.length;
     const specific=AL||SHENAO||SOUTH_LINK||(PINGXI&&valleyArt&&i>=STATIONS.length-2);
     const a=platformEntry(st), b=platformEnd(st), IS=st.plat==='I', right=platformRight(st), m=v=>right?-v:v, rr=right?Math.PI:0;
@@ -1689,8 +1701,8 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
       dispatchLamps.push({lamp,glow,i});
     }
     // 捷運採用自己的月台建築與導視，保留共用的停車位置牌。
-    if(ROUTE.metro||isYilan||VALLEY) return;
-    if(enoden){enoden.station(st,i);return;}
+    if(ROUTE.metro||isYilan||VALLEY) continue;
+    if(enoden){enoden.station(st,i);continue;}
     const indoor=HANEDA&&tokyoArt&&st.pos>=4600;
     tokyoWay?.platform(st,i);
     // High-speed stations have their own wayfinding and platform furniture.
@@ -1794,12 +1806,14 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
         body.position.y=PT+0.9; body.castShadow=true; vm.add(body); place(vm,st.pos-PL*0.62+k*1.1,m(-8.3),0,rr); scene.add(vm); }
     }
     if(chunked)for(const obj of scene.children.slice(stationStart))if(obj.isGroup&&obj.visible)localChunks.push([obj,st.pos-PL,st.pos+30]);
-  });
+  }
 
-  if(classic&&!THSR) classic.finish();
+  await paint(3,.4);
+  if(classic&&!THSR)await classic.finish(part=>paint(3,.4+.3*part));
+  await paint(3,.7);
   if(valleyArt){
     const river=s=>railTunnel(s)||classic.river(s)||yilanClearance(s);
-    valleyArt.finish(isYilan?{...classic,river}:classic);
+    await valleyArt.finish(isYilan?{...classic,river}:classic,part=>paint(3,.7+.28*part));
   }
   if(ROUTE.metro) R3x.showNearby=metroVisibility(T,scene.children.slice(sceneryStart));
 
@@ -1921,6 +1935,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   /* 京急鮫洲：停車等快特從左邊超車（同方向） */
   const otIdx=STATIONS.findIndex(x=>x.overtake), overtake = otIdx>0 ? {cars:makeTrain('overtake'), idx:otIdx, state:'wait', front:0, v:0, passed:false} : null;
 
+  await paint(5);
   /* 鳥群：幾群 V 字形的鳥慢慢飛過 */
   const birds=[];
   for(let f=0;f<4;f++){ const g=new T.Group(); const n=5+((rnd(800+f)*5)|0);
@@ -1970,6 +1985,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   const rain=new T.LineSegments(rainG,new T.LineBasicMaterial({color:0xc4ccd2,transparent:true,opacity:0.35,fog:false,depthWrite:false})); rain.frustumCulled=false; rain.visible=false;
   cam.add(rain); scene.add(cam);
   /* ---------- 駕駛台：主控制器手把、速度表、指示燈、時刻表卡 ---------- */
+  await paint(5,.64);
   const cabUI=buildCabDesk({T,tex,cam,FONT});
 
   const makeRT=(w,h)=>{ const r=new T.WebGLRenderTarget(w,h,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true}); r.depthTexture=new T.DepthTexture(w,h); r.depthTexture.type=T.UnsignedIntType; return r; };
@@ -2164,13 +2180,84 @@ function drawSteam(dt){
   fctx.restore();
 }
 
+// Three r149 compiles synchronously. Prime only materials in the selected
+// camera's first frame, with the actual lights, fog and instancing flags.
+// Compiling the whole scene also prepares every hidden station and train.
+async function primeCabMaterials(paint){
+  const {renderer,scene,cam}=R3,T=THREE;
+  scene.updateMatrixWorld();
+  const volume=new T.Frustum().setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+  const batch=new T.Scene(),seen=new Set(),items=[],textures=new Set();
+  batch.fog=scene.fog;
+  batch.environment=scene.environment;
+  scene.traverseVisible(obj=>{
+    if(!obj.layers.test(cam.layers))return;
+    if(obj.isLight){batch.children.push(obj);return;}
+    if(!obj.material||!obj.geometry)return;
+    if(obj.frustumCulled&&!(obj.isSprite?volume.intersectsSprite(obj):volume.intersectsObject(obj)))return;
+    for(const mat of Array.isArray(obj.material)?obj.material:[obj.material]){
+      if(!mat?.visible)continue;
+      const key=mat.id+':'+!!obj.isInstancedMesh+':'+(obj.geometry.attributes.color?.itemSize||0);
+      if(seen.has(key))continue;
+      seen.add(key);
+      // Borrow one mesh without reparenting it or traversing its descendants.
+      const sample=Object.create(obj);
+      sample.children=[];
+      sample.material=mat;
+      items.push(sample);
+    }
+  });
+  const collect=t=>{
+    if(t?.isTexture&&t.version&&t.image&&!t.isRenderTargetTexture)textures.add(t);
+  };
+  for(const [i,item] of items.entries()){
+    const pause=paint(6,i/items.length);
+    if(pause)await pause;
+    batch.children.push(item);
+    renderer.compile(batch,cam);
+    batch.children.pop();
+    const mat=item.material;
+    for(const slot of ['map','normalMap','alphaMap','emissiveMap','roughnessMap','metalnessMap','bumpMap'])collect(mat[slot]);
+    // Route shaders bind additional landscapes through onBeforeCompile.
+    const uniforms=renderer.properties.get(mat).uniforms;
+    if(uniforms)for(const u of Object.values(uniforms))collect(u?.value);
+  }
+  await paint(7);
+  let i=0;
+  for(const texture of textures){
+    renderer.initTexture(texture);
+    const pause=paint(7,++i/textures.size);
+    if(pause)await pause;
+  }
+}
+
+async function prepareFirstFrame(paint){
+  // Set the camera and initialise passenger / film models once. No physics
+  // step or duplicate render is needed while the loading panel is visible.
+  positionView(0);
+  try{
+    await primeCabMaterials(paint);
+  }catch(error){
+    // A driver without texture preloading can still draw normally.
+    console.warn('Using on-demand material loading',error);
+    await paint(7);
+  }
+  await paint(8);
+  drawView();
+}
+
 function render(dt){
-  if(!R3||S.viewingSunrise){ return; }
+  if(!R3||S.viewingSunrise)return;
+  positionView(dt);
+  drawView();
+}
+function positionView(dt){
   if(R3.pendingQuality){ R3.pendingQuality=false; resize(); }
   // Control handles follow input even while the simulation clock is frozen.
   const controlDt=dt;
   if(S.paused||S.coachHold)dt=0;
-  const {renderer,scene,cam,sky,signals,dispatchLamps,xings,cars}=R3;
+  const {cam,sky,signals,dispatchLamps,xings,cars}=R3;
   R3.exterior.beginFrame();
   R3x.highSpeed?.tick(S.pos);
   R3x.classic?.nearby(S.pos);
@@ -2361,6 +2448,9 @@ function render(dt){
   if(S.film)scenic.view(dt);
   R3.nearTrack?.(cam.position,S.pos,S.v>95,R3.atmosphere?.under?0:rainLevel());
   if(typeof railAtmosphere!=='undefined')railAtmosphere.tick();
+}
+function drawView(){
+  const {renderer,scene,cam}=R3;
   const throughGlass=S.express&&!S.passenger&&!S.film;
   const wave=throughGlass?zeroTrain.wavePhase():-1;
   const level=throughGlass?zeroTrain.fxLevel?.()||0:0;

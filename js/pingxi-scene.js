@@ -15,7 +15,7 @@ const STREET=[5838,6283];
 const FALLS=366;
 const mix=(a,b,k)=>a+(b-a)*k;
 
-function build({T,scene,M,tex,inst,ribbon},nature){
+async function build({T,scene,M,tex,inst,ribbon,terrainProgress},nature){
   const kit=nature?.kit, BLOCK=STYLE==='block';
   const {bridges,tunnels,terrain:grid}=corridor;
   const rows=grid.rows, cols=rows[0].length, CELL=grid.step;
@@ -139,7 +139,7 @@ function build({T,scene,M,tex,inst,ribbon},nature){
 
   /* ---------- 山坡網格：軌道與河邊加密，其他地方維持 60 公尺 ---------- */
   const steps=W<700?10:12,fine=CELL/steps;
-  function hills(){
+  async function hills(){
     const pos=[],flags=[],where=[],index=new Map(),tiles=new Map(),tint=[];
     const wide=cols*steps+1;
     function vertex(a,b){
@@ -164,20 +164,24 @@ function build({T,scene,M,tex,inst,ribbon},nature){
       if(f>0&&f<3&&Math.min(where[a],where[b],where[c])<4)return;
       list.push(a,b,c);
     }
-    for(let j=0;j<rows.length-1;j++)for(let i=0;i<cols-1;i++){
-      if([rows[j][i],rows[j][i+1],rows[j+1][i],rows[j+1][i+1]].some(v=>v==null))continue;
-      const x=grid.x+(i+.5)*CELL,z=grid.z+(j+.5)*CELL;
-      const key=Math.floor(i/4)*1000+Math.floor(j/4);
-      if(!tiles.has(key))tiles.set(key,[]);
-      const list=tiles.get(key);
-      const n=(nearLine(x,z,106)||nearWater(x,z,76))?steps:1,k=steps/n;
-      for(let v=0;v<n;v++)for(let u=0;u<n;u++){
-        const a=i*steps+u*k,b=j*steps+v*k;
-        const p=vertex(a,b),q=vertex(a+k,b),r=vertex(a,b+k),t=vertex(a+k,b+k);
-        if((u+v)&1){tri(list,p,r,q);tri(list,q,r,t);}
-        else{tri(list,p,r,t);tri(list,p,t,q);}
+    for(let j=0;j<rows.length-1;j++){
+      if(j%8===0)await terrainProgress(j/rows.length*.74);
+      for(let i=0;i<cols-1;i++){
+        if([rows[j][i],rows[j][i+1],rows[j+1][i],rows[j+1][i+1]].some(v=>v==null))continue;
+        const x=grid.x+(i+.5)*CELL,z=grid.z+(j+.5)*CELL;
+        const key=Math.floor(i/4)*1000+Math.floor(j/4);
+        if(!tiles.has(key))tiles.set(key,[]);
+        const list=tiles.get(key);
+        const n=(nearLine(x,z,106)||nearWater(x,z,76))?steps:1,k=steps/n;
+        for(let v=0;v<n;v++)for(let u=0;u<n;u++){
+          const a=i*steps+u*k,b=j*steps+v*k;
+          const p=vertex(a,b),q=vertex(a+k,b),r=vertex(a,b+k),t=vertex(a+k,b+k);
+          if((u+v)&1){tri(list,p,r,q);tri(list,q,r,t);}
+          else{tri(list,p,r,t);tri(list,p,t,q);}
+        }
       }
     }
+    await terrainProgress(.76);
     const whole=new T.BufferGeometry(),all=[];
     for(const list of tiles.values())for(const i of list)all.push(i);
     const position=new T.Float32BufferAttribute(pos,3);
@@ -1235,20 +1239,24 @@ function build({T,scene,M,tex,inst,ribbon},nature){
     skyMesh.instanceMatrix.needsUpdate=skyGlow.instanceMatrix.needsUpdate=true;
   }
 
-  const terrain=hills();
+  const terrain=await hills();
+  await terrainProgress(.94);
   river();falls();
   let paper;
-  function finish(){
+  async function finish(classic,progress){
     tunnels.forEach(tunnel);
     bridges.forEach(bridge);
     roadbed();
+    await progress(.23);
     street();
     suspension(6293,-32,-160,0x4579a4);   // 靜安吊橋
     suspension(5236,-26,-84,0x7f8f96);    // 四廣潭吊橋
     suspension(4927.5,-43,43,0x8c5140,true); // 觀瀑吊橋
     furniture();
+    await progress(.55);
     forest();
     skyLanterns();
+    await progress(.79);
     if(kit)kit.grow();
     else{
       const round=BLOCK?new T.BoxGeometry(1.6,1.6,1.6):new T.IcosahedronGeometry(1,1);

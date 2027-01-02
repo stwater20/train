@@ -457,7 +457,7 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     }
     batch(unit,new T.MeshLambertMaterial(),near,150);
   }
-  function line(a,b){
+  async function line(a,b,progress){
     if(block){
       formation.map=M.ballast.map.clone();
       formation.map.repeat.set(.48,.48);
@@ -465,19 +465,26 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
       formation.map=tex(512,512,aggregate,true);
       formation.map.repeat.set(1/4.24,1/(6*railStep));
     }
-    road(a,b,zero);road(a,b,loopLat);
+    await progress(.05);
+    road(a,b,zero);
+    await progress(.2);
+    road(a,b,loopLat);
+    await progress(.35);
     viaduct(a,b);
+    await progress(.45);
     const ranges=BULLET?STATIONS.map(st=>[platformEntry(st)-bulletFlare,platformEnd(st)+bulletFlare,st]):
       loop?[[a,Math.min(b,pairedEnd+290),null]]:
       pairs.map(st=>[platformEntry(st)-170,platformEnd(st)+170,st]);
-    for(const [first,last,st] of ranges){
+    for(const [i,[first,last,st]] of ranges.entries()){
       for(const side of [-1,1]){
         const offset=s=>(side<0?0:loopLat(s))+side*extraWidth(s);
         road(first,last,offset,side);
         if(st)points(st,side,first,last);
       }
+      await progress(.45+.2*(i+1)/ranges.length);
     }
     if(BULLET)for(const st of STATIONS)bulletHall(st);
+    await progress(.7);
     const tiesTex=tex(256,32,(c,w,h)=>{
       c.fillStyle='#ede8e1';c.fillRect(0,0,w,h);
       for(let i=0;i<700;i++){c.fillStyle=i%2?'#736d603a':'#f8eadc5c';c.fillRect(rnd(i)*w,rnd(i+151)*h,2,1);}
@@ -496,6 +503,7 @@ export function buildWay({T,M,tex,scene,classic,inst,ribbon,localChunks,block,tr
     });
     seat.map=tiesTex;
     batch(unit,seat,ties,285);
+    await progress(.82);
     if(bearers.length){
       // The two fixed wear bands on ordinary ties would slide off the
       // rails when stretched to a turnout's changing width.

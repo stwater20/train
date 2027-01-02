@@ -155,13 +155,18 @@ function panel(c,key){
 
 function needle(c,angle,length,width,color){
   c.save();c.rotate(angle);
-  c.fillStyle=color;c.beginPath();c.moveTo(-18,-width);c.lineTo(length,-1.4);
-  c.lineTo(length,1.4);c.lineTo(-18,width);c.fill();c.restore();
+  const tip=width*.56;
+  c.beginPath();c.moveTo(-15,-width);c.lineTo(length,-tip);
+  c.lineTo(length,tip);c.lineTo(-15,width);c.closePath();
+  c.strokeStyle='#fff7df';c.lineWidth=2.7;c.stroke();
+  c.fillStyle=color;c.fill();c.restore();
 }
-function dial(c,kind,value,maximum,divisions,night,scale,compact){
+// Reuse the printed dial when only the pointer moves. The 224 px disc
+// covers just the opaque part of a 384 × 224 instrument texture.
+function printDial(c,kind,maximum,divisions,night,scale,compact){
   const clock=kind==='clock',speed=kind==='speed',brake=kind==='bc';
-  const ink='#1c2422',red='#aa3d28';
-  c.translate(192,112);
+  const ink='#1c2422';
+  c.translate(112,112);
   disc(c,0,0,111,'#0a0c0f');
   disc(c,0,0,107,gradient(c,-69,-92,54,102,'#bcc5c3','#414747','#152022','#7e857f','#c8c9b7'));
   disc(c,0,0,102,'#171e1d');
@@ -171,35 +176,49 @@ function dial(c,kind,value,maximum,divisions,night,scale,compact){
   disc(c,0,0,96,paper);
   const ticks=clock?60:divisions*5;
   c.textAlign='center';c.textBaseline='middle';c.font='bold 15px sans-serif';
-  for(let i=0;i<=ticks;i++){
+  for(let i=clock?1:0;i<=ticks;i++){
     const a=clock?i*Math.PI/30-Math.PI*.5:dialAngle(i,ticks),u=Math.cos(a),v=Math.sin(a);
     const r=i%5?81:74;
     c.strokeStyle=ink;c.lineWidth=i%5?1.8:3;c.beginPath();
     c.moveTo(u*89,v*89);c.lineTo(u*r,v*r);c.stroke();
     if(!(i%5)&&(!compact||clock||i%10===0||i===ticks)){
       c.fillStyle=ink;
-      c.fillText(clock?(i/5||12):maximum*i/ticks/(scale?1000:1),u*61,v*61,34);
+      const radius=!clock&&(i===0||i===ticks)?68:61;
+      c.fillText(clock?i/5:maximum*i/ticks/(scale?1000:1),u*radius,v*radius,i===ticks?23:34);
     }
   }
-  if(clock){
-    needle(c,value*Math.PI/21600-Math.PI/2,44,5,ink);
-    needle(c,value*Math.PI/1800-Math.PI/2,71,4,ink);
-    needle(c,value*Math.PI/30-Math.PI/2,81,2,red);
-  }else{
-    if(brake){
-      c.strokeStyle=red;c.lineWidth=5;c.beginPath();
-      c.arc(0,0,91,dialAngle(640,1000),dialAngle(780,1000));c.stroke();
-    }
-    c.fillStyle=ink;c.font='bold 15px sans-serif';
-    c.fillText(speed?scale?'×1000 km/h':'km/h':brake?'BC   kPa':'負荷  %',0,compact?77:67);
-    // Small number window remains legible on the reduced phone dial.
-    round(c,-44,19,88,compact?47:33,4,ink);c.fillStyle=night?'#ffdb98':'#fcf8dd';
-    c.font=compact?'bold 42px monospace':'bold 28px monospace';c.fillText(value,0,compact?43:36,82);
-    needle(c,dialAngle(value,maximum),85,4.3,brake?red:ink);
+  if(!clock){
+    c.fillStyle=ink;c.font='bold 16px sans-serif';
+    c.fillText(speed?scale?'×1000 km/h':'km/h':brake?'BC  kPa':'負荷  %',0,-25,96);
   }
-  disc(c,0,0,11,ink);disc(c,0,0,6,'#bbb7a4');disc(c,0,0,3,'#484238');
   c.beginPath();c.arc(0,1,95,Math.PI*1.03,Math.PI*1.91);
   c.fillStyle='#eeffff2b';c.fill();
+}
+function dial(face,value,maximum,night,scale,compact,reading){
+  const {kind,c}=face,clock=kind==='clock',brake=kind==='bc';
+  const ink='#151e1c',red='#b0291d';
+  const key=[maximum,night,scale?.major,compact].join('/');
+  if(face.paperKey!==key){
+    const paper=face.paper??=document.createElement('canvas');
+    paper.width=paper.height=224;
+    const divisions=kind==='speed'?(scale?maximum/scale.major:8):10;
+    printDial(paper.getContext('2d'),kind,maximum,divisions,night,scale,compact);
+    face.paperKey=key;
+  }
+  c.drawImage(face.paper,80,0);
+  c.translate(192,112);
+  if(clock){
+    needle(c,value*Math.PI/21600-Math.PI/2,44,6.5,ink);
+    needle(c,value*Math.PI/1800-Math.PI/2,71,5,ink);
+    needle(c,value*Math.PI/30-Math.PI/2,81,3.2,red);
+  }else{
+    // Stay inside the unused 90° arc even at zero and full scale.
+    round(c,-34,40,68,38,5,ink);c.fillStyle=night?'#ffdb98':'#fcf8dd';
+    c.textAlign='center';c.textBaseline='middle';
+    c.font=compact?'bold 36px monospace':'bold 32px monospace';c.fillText(value,0,60,64);
+    drawInstrumentNeedle(c,0,0,dialAngle(reading,maximum),89,brake?red:ink,true);
+  }
+  disc(c,0,0,11,ink);disc(c,0,0,6,'#bbb7a4');disc(c,0,0,3,'#484238');
 }
 function lamps(c,split,flat,closed,braking,alert){
   c.translate(192,112);
@@ -357,13 +376,14 @@ export function buildEnodenDesk({T,tex,cam}){
       const value=kind==='speed'?speed:kind==='bc'?bc:kind==='load'?load:kind==='clock'?clock:
         [S.doors,n,bc>0,alert].join(',');
       const max=kind==='speed'?scale?.max||80:kind==='bc'?1000:100;
-      const stamp=hack?'hack'+clock:[value,lit,max,compact].join('/');
+      const reading=kind==='speed'?Math.round(S.v*36)/10:value;
+      const stamp=hack?'hack'+clock:[value,reading,lit,max,compact].join('/');
       if(stamp===face.last)continue;
       face.last=stamp;
       c.clearRect(0,0,384,224);c.save();
       if(hack)drawHackMon(c,384,224);
       else if(kind==='lamps')lamps(c,split,flat,!S.doors,bc>0,alert);
-      else dial(c,kind,value,max,kind==='speed'?scale?max/scale.major:8:10,lit,scale,compact);
+      else dial(face,value,max,lit,kind==='speed'?scale:null,compact,reading);
       c.restore();map.needsUpdate=true;
     }
     const step=Math.min(1,dt*12);

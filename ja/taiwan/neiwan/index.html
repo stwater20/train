@@ -81,10 +81,10 @@
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=Share+Tech+Mono&display=swap">
 <link rel="stylesheet" href="../../../css/style.css?v=2026122701">
 <link rel="stylesheet" href="../../../css/photo-stickers.css?v=2026123042">
-<link rel="stylesheet" href="../../../css/lobby.css?v=2027010121">
+<link rel="stylesheet" href="../../../css/lobby.css?v=2027010206">
 <link rel="stylesheet" href="../../../css/trip.css?v=2026123006">
 <link rel="stylesheet" href="../../../css/scenic-music.css?v=2026122801">
-<link rel="stylesheet" href="../../../css/desk.css?v=2027010121">
+<link rel="stylesheet" href="../../../css/desk.css?v=2027010206">
 <link rel="stylesheet" href="../../../css/express.css?v=2026123006">
 <link rel="stylesheet" href="../../../css/zero-finale.css?v=2026122907">
 <link rel="stylesheet" href="../../../css/run-share.css?v=2026122907">
@@ -214,6 +214,19 @@ body{height:auto;overflow:auto}
     <p>竹東から內灣へ。3D鉄道ゲームで11.3kmの区間を運転します。合興と富貴を経て、谷沿いに内湾の老街へ。</p>
     <h3>ゲームの停車駅</h3>
     <ol id="game-stops" class="about-stations"><li>竹東</li><li>橫山</li><li>九讚頭</li><li>合興</li><li>富貴</li><li>內灣</li></ol>
+    <section class="ride-book">
+      <h2 class="hall-title">内湾線 · 運転ノート</h2>
+      <div class="ride-spread">
+        <figure>
+          <img width="880" height="495" loading="lazy" decoding="async" fetchpriority="low" src="/art/rides/film-neiwan.webp" alt="内湾線 · ゲーム画面 · 車外">
+          <figcaption><span>ゲーム画面</span>
+            <a href="/art/rides/film-neiwan.webp" data-alt="内湾線 · ゲーム画面 · 車外">車外</a>
+            <a href="/art/rides/cab-neiwan.webp" data-alt="内湾線 · ゲーム画面 · 運転席 · 橫山駅に進入" data-caption="橫山駅に進入">運転席</a>
+          </figcaption>
+        </figure>
+        <div class="ride-entries"><div><h3>運転に挑戦</h3><p>九讚頭から合興と、富貴から内湾はどちらも2.2km。同じ加速で発車して、終点手前の速度制限で何秒差がつくか時計で比べましょう。</p></div><div><h3>ゲーム内の駅間距離</h3><ol><li><span>竹東 – 橫山</span><b>3.5 km</b></li><li><span>橫山 – 九讚頭</span><b>2 km</b></li><li><span>九讚頭 – 合興</span><b>2.2 km</b></li><li><span>合興 – 富貴</span><b>1.4 km</b></li><li><span>富貴 – 內灣</span><b>2.2 km</b></li></ol></div></div>
+      </div>
+    </section>
     <aside class="route-note"><h2>車窓の見どころと運転のヒント</h2>
       <p>合興から富貴は区間内で最短の1.4km。富貴を出たら右の窓に移り、内湾の手前で川沿いの吊り橋を探しましょう。</p>
       <p>駅間距離は台鉄の営業キロに基づき、車両、風景、速度制限、時刻はゲーム用の設定です。</p>
@@ -256,7 +269,7 @@ body{height:auto;overflow:auto}
 <script src="../../../js/data.js?v=2026123181"></script>
 <script src="../../../js/vehicle-sources.js?v=2026122913"></script>
 <script src="../../../js/help.js?v=2026123085"></script>
-<script src="../../../js/game.js?v=2027010101"></script>
+<script src="../../../js/game.js?v=2027010206"></script>
 <script src="../../../js/extras.js?v=2026123006"></script>
 <script src="../../../js/jp-pa.js?v=2026122913"></script>
 <script src="../../../js/rail-badges.js?v=2026122909"></script>
@@ -274,30 +287,30 @@ body{height:auto;overflow:auto}
 <script src="../../../js/tutorial.js?v=2026123081"></script>
 <script src="../../../js/audio.js?v=2026122910"></script>
 <script src="../../../js/platform.js?v=2026122921"></script>
-<script src="../../../js/rail-art.js?v=2027010102"></script>
+<script src="../../../js/rail-art.js?v=2027010206"></script>
 <script src="../../../js/thsr-scene.js?v=2027010101"></script>
-<script src="../../../js/cab-styles.js?v=2027010102"></script>
+<script src="../../../js/cab-styles.js?v=2027010206"></script>
 <script src="../../../js/taiwan-cabs.js?v=2026123017"></script>
 <script src="../../../js/japan-cabs.js?v=2026123168"></script>
 <script src="../../../js/picture-train.js?v=2026123172"></script>
 <script src="../../../js/rail-fx.js?v=2027010121"></script>
-<script src="../../../js/render3d.js?v=2027010121"></script>
-<script src="../../../js/hud.js?v=2027010101"></script>
+<script src="../../../js/render3d.js?v=2027010206"></script>
+<script src="../../../js/hud.js?v=2027010206"></script>
 <script src="../../../js/service.js?v=2027010102"></script>
 <script src="../../../js/rail-scene.js?v=2027010121"></script>
 <script src="../../../js/career.js?v=2027010102"></script>
-<script src="../../../js/lobby.js?v=2027010121"></script>
+<script src="../../../js/lobby.js?v=2027010206"></script>
 <script src="../../../js/passenger.js?v=2027010121"></script>
 <script src="../../../js/atmosphere.js?v=2027010121"></script>
 <script src="../../../js/live-link.js?v=2027010101"></script>
-<script src="../../../js/logbook.js?v=2026122910"></script>
+<script src="../../../js/logbook.js?v=2027010206"></script>
 <script src="../../../js/run-share.js?v=2026123181"></script>
 <script src="../../../js/zero-finale.js?v=2026122907"></script>
 <script src="../../../js/zero-sky.js?v=2026123006"></script>
 <script src="../../../js/express.js?v=2026123006"></script>
 <script src="../../../js/layout.js?v=2026123168"></script>
 <script src="../../../js/next-step.js?v=2027010101"></script>
-<script src="../../../js/main.js?v=2027010121"></script>
+<script src="../../../js/main.js?v=2027010206"></script>
 <span id="lobbyMounted" hidden></span>
 </body>
 </html>

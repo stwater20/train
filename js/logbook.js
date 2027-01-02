@@ -170,7 +170,7 @@ const runBook=(()=>{
     record=null;
     if(S.express||S.tour||S.tut||S.practice||S.liveLink||ROUTE.metro)return;
     plan(options);
-    record={version:1,route:routeId(),env:ENV.key,train:TRAIN.key,samples:[],interval:.5,completed:false};
+    record={version:2,route:routeId(),env:ENV.key,train:TRAIN.key,samples:[],interval:.5,completed:false};
     sample(true);
   }
   let record=null,replaying=null;
@@ -179,7 +179,10 @@ const runBook=(()=>{
     const a=record.samples,last=a.at(-1);
     if(last&&!force&&S.t-last[0]/1000<record.interval&&S.notch===last[3]&&+S.doors===last[5]&&S.next===last[4])return;
     if(a.length>=22000){record.samples=a.filter((_,i)=>i%2===0);record.interval*=2;}
-    const row=[Math.round(S.t*1000),Math.round(S.pos*100),Math.round(S.v*100),S.notch,S.next,+S.doors,Math.round(S.dwell*100),Math.round((S.lead?.front||0)*10),Math.round(S.score),Math.round(S.comfort)];
+    // A lever position alone cannot recover the rising brake pressure or
+    // the delayed release when power is applied. Keep signed effort too.
+    const effort=Math.round(S.curF*10000);
+    const row=[Math.round(S.t*1000),Math.round(S.pos*100),Math.round(S.v*100),S.notch,S.next,+S.doors,Math.round(S.dwell*100),Math.round((S.lead?.front||0)*10),Math.round(S.score),Math.round(S.comfort),effort];
     if(last&&row[0]===last[0])record.samples.pop();
     record.samples.push(row);
   }
@@ -200,10 +203,12 @@ const runBook=(()=>{
   }
   function tape(){
     const r=record?.completed?record:load(tapeKey(),null);
-    if(r?.version!==1||r.route!==routeId()||!ROUTE.envs.includes(r.env)||!Array.isArray(r.samples)||r.samples.length<2||r.samples.length>22000)return;
+    if(![1,2].includes(r?.version)||r.route!==routeId()||!ROUTE.envs.includes(r.env)||!Array.isArray(r.samples)||r.samples.length<2||r.samples.length>22000)return;
     const train=TRAINS[ROUTE.key].find(t=>t.key===r.train);
     if(!train||!trainUnlocked(train)||!envUnlocked(ENVS[r.env]))return;
-    if(!r.samples.every((x,i)=>Array.isArray(x)&&x.length===10&&x.every(Number.isSafeInteger)&&x[0]>=0&&x[0]<=86400000&&(!i||x[0]>r.samples[i-1][0])&&x[1]>=0&&x[1]<=(END+100)*100&&x[2]>=0&&x[2]<=15000&&x[3]>=-9&&x[3]<=5&&x[4]>0&&x[4]<STATIONS.length&&[0,1].includes(x[5])&&x[6]>=-100&&x[6]<=12000&&Math.abs(x[7])<5000000))return;
+    if(!r.samples.every((x,i)=>Array.isArray(x)&&x.length===(r.version===1?10:11)&&x.every(Number.isSafeInteger)
+      &&(r.version===1||Math.abs(x[10])<=30000)
+      &&x[0]>=0&&x[0]<=86400000&&(!i||x[0]>r.samples[i-1][0])&&x[1]>=0&&x[1]<=(END+100)*100&&x[2]>=0&&x[2]<=15000&&x[3]>=-9&&x[3]<=5&&x[4]>0&&x[4]<STATIONS.length&&[0,1].includes(x[5])&&x[6]>=-100&&x[6]<=12000&&Math.abs(x[7])<5000000))return;
     return r;
   }
   function playback(){
@@ -220,6 +225,12 @@ const runBook=(()=>{
     const b=rows[hi],a=t===b[0]?b:rows[lo],k=a===b?0:(t-a[0])/(b[0]-a[0]);
     const lerp=i=>a[i]+(b[i]-a[i])*k;
     Object.assign(S,{t:t/1000,pos:lerp(1)/100,v:lerp(2)/100,notch:a[3],eff:a[3],next:a[4],doors:!!a[5],dwell:Math.max(0,lerp(6)/100),score:a[8],comfort:a[9]});
+    if(replaying.version===2)S.curF=clamp(lerp(10)/10000,-TRAIN.eb,TRAIN.acc);
+    else{
+      // Older replays only recorded the driver's notch.
+      const n=S.doors&&S.notch>=0?-4:S.notch;
+      S.curF=n<0?-brakingAt(TRAIN,-n,rainLevel()):tractionAt(TRAIN,S.v)*n/5;
+    }
     if(S.doors)S.boarded[S.next]=S.t-1;
     if(S.lead)S.lead.front=lerp(7)/10;
     S.sig=signalAhead(S.pos,S.lead);
@@ -248,6 +259,7 @@ const runBook=(()=>{
     document.querySelector('.scenic').append(bar);
     $('reelTime').oninput=e=>seek(+e.target.value);
     seek(0);
+    if(R3.prepareView)await R3.prepareView();
   }
   function tick(dt){
     if(!replaying||S.paused)return;

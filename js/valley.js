@@ -58,9 +58,11 @@ function valleyGround(api){
 function zhixueFoot(s){
   return 272-226*smooth(10680,12140,s)*(1-smooth(12480,13628,s));
 }
-function valleyLandscape(api){
+async function valleyLandscape(api,progress){
   yilanStations(api);
+  await progress(.19);
   northTrack(api);
+  await progress(.35);
   api.cliff=R3x.valleyArt?.islandRidge||api.M.grass;
   api.channelWater=valleyBridges(api);
   // The close foothill above Zhixue comes forward from the original
@@ -81,6 +83,7 @@ function valleyLandscape(api){
     return [[296,-22],[337,level+h*.51],[381,h],[436,h*.79],[610,h*1.19],[812,-35]]
       .map(([x,y])=>[side*x,y,0]);
   },api.cliff);
+  await progress(.47);
   northTowns(api);
 }
 

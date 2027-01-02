@@ -240,41 +240,59 @@ function fascia(c,p){
   for(const x of [-705,-251,216,689])fastener(c,x,141);
   c.restore();
 }
-function gauge(c,v,max,meter,lit,style,alert){
+const gaugeAngle=(clock,f)=>clock?f*Math.PI*2-Math.PI/2:(.81+1.38*f)*Math.PI;
+function printGauge(c,max,meter,lit,style,ink){
   const display=style.screen&&meter!=='clock';
   const ivory=!style.keikyu&&!style.bullet&&meter!=='clock';
   const face=display?'#a9d4ba':ivory?(lit?'#ecd9ac':'#e4e5d8'):'#12151a';
-  const ink=ivory?'#182326':lit?'#ffe6b1':pale;
-  c.translate(192,112);
+  c.translate(112,112);
   if(!display){
     dot(c,0,0,111,black);dot(c,0,0,107,blend(c,-105,210,steel,rim,black,steel));dot(c,0,0,101,black);
   }
   dot(c,0,0,97,face);
   const clock=meter==='clock',ticks=clock?60:meter==='bc'?30:max===160?80:max===120?60:50;
-  const angle=f=>clock?f*Math.PI*2-Math.PI/2:(.81+1.38*f)*Math.PI;
   for(let i=clock?1:0;i<=ticks;i++){
-    const a=angle(i/ticks);
+    const a=gaugeAngle(clock,i/ticks);
     c.save();c.rotate(a);box(c,i%5?84:76,-1,i%5?8:16,i%5?2:4,0,ink);c.restore();
     if(i%(ticks>50&&!clock?10:5)===0)text(c,clock?i/5:Math.round(max*i/ticks)/(max>5000?1000:1),
-      Math.cos(a)*63,Math.sin(a)*63,clock?20:16,ink,35);
+      Math.cos(a)*63,Math.sin(a)*63,clock?20:16,ink,!clock&&i===ticks?23:35);
   }
-  function pointer(f,len,color,w){
-    c.save();c.rotate(angle(f));box(c,-15,-w/2,len+15,w,2,color);c.restore();
-  }
-  if(clock){pointer(v%43200/43200,51,ink,7);pointer(v%3600/3600,80,ink,4);pointer(v%60/60,86,'#ce6753',2);}
-  else{
-    text(c,meter==='bc'?'BC kPa':max>5000?'×1000 km/h':'km/h',0,-27,15,ink,85);
-    pointer(Math.min(1,v/max),86,ivory?'#bb291e':'#ffbc6a',5);
-    const width=v>999?102:76;
-    box(c,-width/2,29,width,41,4,black);text(c,v,0,50,38,alert?'#ff724c':lit?'#ffde94':pale,width-6);
-  }
-  dot(c,0,0,9,ink);dot(c,0,0,4,'#828581');
+  if(!clock)text(c,meter==='bc'?'BC kPa':max>5000?'×1000 km/h':'km/h',0,-27,16,ink,93);
   c.beginPath();c.arc(0,0,95,Math.PI*1.08,Math.PI*1.88);c.fillStyle=blend(c,-95,77,'#0a121948','#c3e0ef26','#c3e0ef08');c.fill();
+}
+function gauge(c,paper,v,reading,max,meter,lit,style,alert){
+  const clock=meter==='clock',ivory=!style.keikyu&&!style.bullet&&!clock;
+  const ink=ivory?'#182326':lit?'#ffe6b1':pale;
+  // The printed face is immutable between changes of stock, scale and light.
+  const key=[meter,max,lit].join('/');
+  if(paper.key!==key){
+    const canvas=paper.canvas??=document.createElement('canvas');
+    canvas.width=canvas.height=224;
+    printGauge(canvas.getContext('2d'),max,meter,lit,style,ink);
+    paper.key=key;
+  }
+  c.drawImage(paper.canvas,80,0);
+  c.translate(192,112);
+  function pointer(f,len,color,w){
+    c.save();c.rotate(gaugeAngle(clock,f));
+    c.beginPath();c.moveTo(-15,-w);c.lineTo(len,-w*.56);
+    c.lineTo(len,w*.56);c.lineTo(-15,w);c.closePath();
+    c.strokeStyle=ivory?'#f5f6e2':'#14181e';c.lineWidth=3;c.stroke();
+    c.fillStyle=color;c.fill();c.restore();
+  }
+  if(clock){
+    pointer(v%43200/43200,51,ink,7);pointer(v%3600/3600,80,ink,5);pointer(v%60/60,86,'#ff7860',3.6);
+  }else{
+    const width=v>999?88:72,top=v>999?45:32;
+    box(c,-width/2,top,width,38,4,black);text(c,v,0,top+20,36,alert?'#ff724c':lit?'#ffde94':pale,width-6);
+    drawInstrumentNeedle(c,0,0,gaugeAngle(false,Math.min(1,reading/max)),91,ivory?'#af2317':'#ffc559',ivory);
+  }
+  dot(c,0,0,10,ink);dot(c,0,0,5,'#828581');
 }
 // JR Central N700S instrument photograph (trafficnews.jp/photo/87362).
 // The additional route and consist pages convey the game's information,
 // not actual menu screens or a real ATC braking curve.
-function bulletScreen(c,kind,{clock,n,speed,limit,alert,dist}){
+function bulletScreen(c,kind,{clock,n,speed,reading,limit,alert,dist}){
   const green='#a4fc8b',yellow='#ffcd6a',red='#ff724f',grey='#acbbce',white='#f5f7ff';
   const fill=alert?red:yellow;
   box(c,0,0,384,224,0,'#090c15');
@@ -291,7 +309,8 @@ function bulletScreen(c,kind,{clock,n,speed,limit,alert,dist}){
     text(c,'ATC',tab,25,26,grey,81);
     text(c,nLabel(n),tab,62,39,n<0?yellow:white,90);
     box(c,16,98,352,20,0,'#354357');
-    box(c,16,98,352*Math.min(1,speed/top),20,0,alert?red:white);
+    const progress=352*Math.min(1,reading/top);
+    box(c,16,98,progress,20,0,alert?red:white);
     const ticks=top/step;
     for(let i=0;i<=ticks*10;i++){
       const u=16+i*35.2/ticks;
@@ -302,6 +321,8 @@ function bulletScreen(c,kind,{clock,n,speed,limit,alert,dist}){
         text(c,v>=1000?v/1000+'k':v,u,135,18,white,Math.min(34,340/ticks));
       }
     }
+    // The upper ATC triangle marks the limit. The lower edge follows speed.
+    box(c,13+progress,98,6,23,1,fill);
     c.fillStyle=alert?red:green;c.beginPath();c.moveTo(target-9,86);
     c.lineTo(target+9,86);c.lineTo(target,104);c.fill();
     const start=scale?11:115;
@@ -413,6 +434,7 @@ export function buildKantoDesk({T,tex,cam}){
     return pivot;
   });
   const faces=Array.from({length:5},()=>plane(384,224,1));
+  const dials=faces.map(()=>({}));
   const ui={group,mcPivot:handles[0]};
   let key,style,lastHeight;
   ui.update=(dt,factor=1)=>{
@@ -420,6 +442,7 @@ export function buildKantoDesk({T,tex,cam}){
       key=TRAIN.key;style=plan(key);group.name='driver-'+key;
       fascia(face.material.map.image.getContext('2d'),style);face.material.map.needsUpdate=true;
       faces.forEach((m,i)=>{
+        dials[i].key=null;
         m.visible=i<style.faces.length;
         if(!m.visible)return;
         const [kind,x,y,h]=style.faces[i];
@@ -446,16 +469,17 @@ export function buildKantoDesk({T,tex,cam}){
       const [kind]=style.faces[i],m=faces[i],map=m.material.map,c=map.image.getContext('2d');
       const hack=window.HACK&&(kind==='speed'||kind==='atc');
       const v=kind==='speed'?speed:kind==='bc'?bc:kind==='clock'?clock:null;
-      const stamp=hack?'hack'+clock:v!=null?[v,max,alert,lit].join('/'):
+      const reading=kind==='speed'||kind==='atc'?Math.round(S.v*36)/10:v;
+      const stamp=hack?'hack'+clock:v!=null?[v,reading,kind==='speed'?max:0,kind==='speed'&&alert,lit].join('/'):
         style.bullet&&kind==='route'?[clock,S.next,S.doors,dist,S.express].join('/'):
-        style.bullet&&kind==='atc'?[speed,n,limit,alert,(S.pos/1000).toFixed(1)].join('/'):
+        style.bullet&&kind==='atc'?[speed,reading,n,limit,alert,(S.pos/1000).toFixed(1),S.express].join('/'):
         style.bullet?[n,alert,S.doors].join('/'):
         [kind==='train'?clock:S.doors,S.next,n,alert,S.doors].join('/');
       if(m.userData.stamp===stamp)continue;
       m.userData.stamp=stamp;c.save();c.clearRect(0,0,384,224);
       if(hack)drawHackMon(c,384,224);
-      else if(v!=null)gauge(c,v,kind==='bc'?600:max,kind,lit,style,kind==='speed'&&alert);
-      else if(style.bullet)bulletScreen(c,kind,{clock,n,speed,limit,alert,dist});
+      else if(v!=null)gauge(c,dials[i],v,reading,kind==='bc'?600:max,kind,lit,style,kind==='speed'&&alert);
+      else if(style.bullet)bulletScreen(c,kind,{clock,n,speed,reading,limit,alert,dist});
       else screen(c,kind,{clock,n,alert});
       c.restore();map.needsUpdate=true;
     }

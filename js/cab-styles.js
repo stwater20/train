@@ -176,6 +176,16 @@ function lightCabDesk(T,ui,hasAmbience=false){
   return ui;
 }
 
+// Keep the number steady at whole km/h, but let the pointer travel between
+// those readings. Quantise the texture cache at the width of the scale.
+function speedPosition(kmh,limit,range){
+  const top=S.express?expressScale(limit).max:range;
+  return Math.round(350*clamp(kmh/top,0,1));
+}
+function drawSpeedPointer(c,x,y,h,color){
+  c.fillStyle='#07141c';c.fillRect(x-6,y-2,12,h+4);
+  c.fillStyle=color;c.fillRect(x-4,y,8,h);
+}
 // The 700T trainer shows a green ATC target above an amber moving bar,
 // a digital repeater and a dark pressure gauge (TVBS, 2026-01-28).
 // https://news.tvbs.com.tw/life/3113196
@@ -195,7 +205,7 @@ const thsrInstruments=(()=>{
     c.translate((width-384*k)/2,(height-224*k)/2);
     c.scale(k,k);
   }
-  function speed(c,v,limit,mode,over,km,range){
+  function speed(c,v,limit,mode,over,km,range,position){
     ground(c);
     const scale=S.express?expressScale(limit):null;
     const top=scale?.max??range,step=scale?.major??50;
@@ -216,7 +226,7 @@ const thsrInstruments=(()=>{
     c.fillStyle=atc;c.beginPath();c.moveTo(target-8,94);c.lineTo(target+8,94);c.lineTo(target,106);c.fill();
     block(c,17,108,350,16,'#2e4054');
     const ticks=top/step;
-    const fill=350*clamp(v/top,0,1);
+    const fill=position??350*clamp(v/top,0,1);
     block(c,17,108,fill,16,lit);
     for(let i=0;i<=ticks*10;i++){
       const x=17+i*35/ticks;
@@ -227,6 +237,7 @@ const thsrInstruments=(()=>{
         label(c,value>=1000?value/1000+'k':value,x,137,16,white,Math.min(34,343/ticks));
       }
     }
+    drawSpeedPointer(c,17+fill,106,19,white);
     // Leave room for the seven-digit speed range of Zero Train.
     const start=scale?124:151;
     block(c,start,155,373-start,61,'#202e3d');
@@ -533,7 +544,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     const scale=S.express&&!pressure?expressScale(limit):null;
     const hsr=profile.family==='t700';
     const max=pressure?(hsr?500:600):scale?.max??gaugeMax;
-    const ticks=scale?5*max/scale.major:hsr?25:40;
+    const ticks=scale?5*max/scale.major:pressure?max/20:max===40?40:30;
     const x=scale||hsr?117:192,y=112;
     rect(c,0,0,384,224,profile.steam?'#2e2721':'#263236');
     const light=profile.steam?'#ba945e':'#879596';
@@ -555,27 +566,21 @@ function buildCabDesk({T,tex,cam,FONT}){
       const a=Math.PI*(.75+1.5*i/ticks),u=Math.cos(a),v=Math.sin(a);
       c.strokeStyle=fg;c.lineWidth=i%5?1.6:3;c.beginPath();c.moveTo(x+95*u,y+95*v);
       c.lineTo(x+(i%5?87:81)*u,y+(i%5?87:81)*v);c.stroke();
-      if(!(i%5))label(c,scale?max*i/ticks/1000:Math.round(max*i/ticks),x+68*u,y+68*v,hsr?19:15,fg,35);
+      if(!(i%5))label(c,scale?max*i/ticks/1000:Math.round(max*i/ticks),x+68*u,y+68*v,hsr?19:17,fg,35);
     }
     if(scale){
       const a=dialAngle(limit,max);
       dot(c,x+92*Math.cos(a),y+92*Math.sin(a),5,'#ef6942');
     }
-    const angle=dialAngle(value,max);
-    c.save();c.translate(x,y);c.rotate(angle);
-    if(hsr){
-      rect(c,-43,-4,29,8,'#aaadb0');rect(c,-19,-2,29,4,'#9b9c9b');
-      rect(c,20,4,69,3,'#0009');
-    }
-    c.fillStyle=ivory?'#962f22':hsr?'#f5fcff':'#ffb448';c.beginPath();c.moveTo(-16,-5);c.lineTo(93,0);c.lineTo(-16,5);c.fill();
-    dot(c,0,0,8,light);dot(c,0,0,4,'#212321');c.restore();
+    const angle=dialAngle(pressure?value:S.v*3.6,max);
+    drawInstrumentNeedle(c,x,y,angle,94,ivory?'#a22016':hsr?'#f5fcff':'#ffb448',ivory);
     if(scale){
       label(c,'×1000',x,181,20,fg,85);
       label(c,value,304,102,51,'#fff4da',145);
       label(c,'km/h',304,156,23,light,95);
     }else{
-      label(c,value,x,hsr?152:150,hsr?29:33,fg,80);
-      label(c,pressure?'BC kPa':'km/h',x,190,17,fg);
+      label(c,value,x,148,hsr?30:33,fg,75);
+      label(c,pressure?'BC kPa':'km/h',x,182,pressure?22:19,fg,94);
     }
     if(!hsr)for(const u of [20,364])for(const v of [20,204])dot(c,u,v,5,light);
   }
@@ -593,7 +598,7 @@ function buildCabDesk({T,tex,cam,FONT}){
       if(!(i%5))label(c,i*5,0,-151,18,'#222a25');
       c.restore();
     }
-    c.rotate((load-.5)*1.62);rect(c,-2,-182,4,138,'#953f26');c.restore();
+    c.rotate((load-.5)*1.62);rect(c,-4,-182,8,138,'#953f26');c.restore();
     rect(c,0,168,384,56,'#24322c');
     label(c,'E200',76,196,29,'#dedfca');
     label(c,'LOAD   '+Math.round(load*100)+'%',267,196,27,'#f5ce84');
@@ -621,19 +626,22 @@ function buildCabDesk({T,tex,cam,FONT}){
     const ts=station?fmtClock(BASE_CLOCK+station.arr):'—';
     const note=kind==='atp'||(profile.key==='emu500' && kind==='snd')?notice:'';
     const hsr=profile.family==='t700';
+    const analog=kind==='dial'||kind==='ivory';
+    const position=analog||kind==='atp'||kind==='bar'
+      ?speedPosition(S.v*3.6,limit,kind==='bar'?350:gaugeMax):0;
     const km=hsr&&kind==='bar'?(S.pos/1000).toFixed(1):'';
     const toStop=hsr&&kind==='route'?thsrInstruments.distance(station):'';
     const key=kind+'|'+note+'|'+(hsr&&kind==='pressure'?[bc,speed,limit,alert].join('/'):
       hsr&&kind==='bar'?[speed,n,limit,alert,km].join('/'):
       hsr&&kind==='route'?[clock,S.next,S.doors,toStop,S.phase].join('/'):
       hsr&&kind==='cars'?[S.doors,alert,bc,thsrInstruments.statusKey()].join('/'):
-      kind==='pressure'?[bc,n,S.doors,alert].join('/'):kind==='dial'||kind==='ivory'?speed+'/'+(S.express?limit:0):
+      kind==='pressure'?[bc,n,S.doors,alert].join('/'):analog?speed+'/'+(S.express?limit:0):
       kind==='bar'||kind==='atp'?[speed,n,limit,alert,Math.floor(dist/10)].join('/') :
       kind==='load'?Math.round(100*clamp(S.curF/TRAIN.acc,0,1)):kind==='radio'?clock:
-      kind==='cars'||kind==='tcms'||kind==='switches'?[S.doors,alert,n,Math.round(bc/5)].join('/') :
+      kind==='cars'||kind==='tcms'||kind==='switches'?[S.doors,alert,n,bc].join('/') :
       kind==='paper'||kind==='timetable'?[S.next,ts].join('/'):[clock,S.next,n,limit,alert,S.doors,Math.floor(dist/10)].join('/'));
-    if(key===face.key)return;
-    face.key=key;
+    if(key===face.key&&position===face.position)return;
+    face.key=key;face.position=position;
     const c=face.ctx;
     c.save();
     const dark='#07141c',white='#f0f7f2',aqua='#77dfed',amber='#ffd174',green='#86edab';
@@ -649,19 +657,22 @@ function buildCabDesk({T,tex,cam,FONT}){
         label(c,value,308,y+66,Math.min(50,204/String(value).length),color,116);
       }
     }
-    else if(hsr&&kind==='bar')thsrInstruments.speed(c,speed,limit,nLabel(n),alert,km,350);
+    else if(hsr&&kind==='bar')thsrInstruments.speed(c,speed,limit,nLabel(n),alert,km,350,position);
     else if(hsr&&kind==='route')thsrInstruments.route(c,station,clock,toStop);
     else if(hsr&&kind==='cars')thsrInstruments.status(c,profile.model,bc,alert);
     else if(kind==='load')tractionMeter(c);
     else if(kind==='radio')radio(c,clock);
     else if(kind==='pressure'){
       dial(c,bc,true,true);
-      label(c,nLabel(n),42,106,33,amber,60);
+      // Keep the notch on traditional desks. On ATP-equipped desks it
+      // already appears beside the speed, so identify the brake gauge here.
+      if(faces.some(f=>f.kind==='atp'))label(c,'BC',44,108,39,white,64);
+      else label(c,nLabel(n),44,108,33,amber,64);
       label(c,'DOOR',342,69,17,white,65);
       dot(c,342,100,12,S.doors?'#6dff84':'#1a4730');
       dot(c,342,141,12,alert?'#f45743':'#562b25');
     }
-    else if(kind==='dial'||kind==='ivory')dial(c,speed,kind==='ivory',false,limit);
+    else if(analog)dial(c,speed,kind==='ivory',false,limit);
     else if(kind==='bar'||kind==='atp'){
       const fast=kind==='bar';
       rect(c,0,0,384,55,fast?'#1c2c47':'#132c39');
@@ -672,12 +683,25 @@ function buildCabDesk({T,tex,cam,FONT}){
         const scale=S.express?expressScale(limit):null;
         const top=scale?.max??350,ticks=scale?5*top/scale.major:35;
         rect(c,19,84,346,19,'#303c50');
-        rect(c,19,84,346*clamp(speed/top,0,1),19,white);
+        rect(c,19,84,346*position/350,19,white);
         for(let i=0;i<=ticks;i++)rect(c,19+i*346/ticks,69,2,i%5?6:13,'#c2d7df');
         rect(c,19+346*clamp(limit/top,0,1),66,4,45,amber);
+        drawSpeedPointer(c,19+346*position/350,82,23,white);
+      }else{
+        // Velocity strip above the station row. The limit stays fixed
+        // while the bright cursor moves with the train, even under power.
+        const target=17+speedPosition(limit,limit,gaugeMax);
+        rect(c,17,147,350,15,'#253b46');
+        rect(c,17,147,position,15,alert?'#ff6d4b':'#28b1bf');
+        for(let i=0;i<=12;i++)rect(c,17+350*i/12,147,2,i%3?4:8,'#c8dadf');
+        rect(c,target-3,142,6,23,amber);
+        drawSpeedPointer(c,17+position,144,20,white);
+        // Retain a separate limit marker when the speed pointer meets it.
+        c.fillStyle=amber;c.beginPath();c.moveTo(target,161);
+        c.lineTo(target+9,172);c.lineTo(target-9,172);c.fill();
       }
-      label(c,speed,147,fast?155:116,fast?87:96,white,229);
-      label(c,'km/h',309,fast?170:139,30,'#afc4cf');
+      label(c,speed,147,fast?155:103,fast?87:92,white,229);
+      label(c,'km/h',309,fast?170:120,30,'#afc4cf');
       if(!fast){
         rect(c,0,175,384,49,'#17404a');
         label(c,next,12,198,29,white,189,'left');label(c,10*Math.floor(dist/10)+' m',369,198,28,amber,159,'right');

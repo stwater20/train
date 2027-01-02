@@ -56,6 +56,10 @@ const yilan=['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','
             shared:[shared.pathname,shared.searchParams.get('vs'),shared.searchParams.has('trip')],
             replay:[replay.pathname,replay.searchParams.get('trip')],
             parent:trip.base,
+            practice:q('.lobby .ride-entries p').textContent,
+            preview:q('.lobby .ride-book img').getAttribute('src'),
+            distances:[...document.querySelectorAll('.lobby .ride-entries li b')].map(b=>parseFloat(b.textContent)),
+            legs:STATIONS.slice(1).map((st,i)=>(st.pos-STATIONS[i].pos)/1000),
             summary:q('.travel-summary').textContent===q('.about > p').textContent,
             storyCount:q('.lobby main').textContent.split(story).length-1,
             tips:q('.lobby-note .route-note').textContent===q('.about .route-note').textContent
@@ -65,6 +69,9 @@ const yilan=['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','
         assert.equal(info.id,id);
         assert(info.title&&info.summary&&info.tips,path);
         assert.equal(info.storyCount,1,path);
+        assert.ok(info.practice.length>24,path);
+        assert.equal(info.preview,'/art/rides/film-'+id+'.webp');
+        assert.deepEqual(info.distances,info.legs,path);
         assert.equal(info.canonical,path);
         assert.equal(info.poster,'/art/taiwan/'+id+'.webp');
         assert.deepEqual(info.editions,['/','/en/','/ja/'].map(s=>s+'taiwan/'+id.toLowerCase()+'/'));

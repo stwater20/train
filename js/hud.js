@@ -6,6 +6,21 @@ const gcv=document.getElementById('gauge'), g=gcv.getContext('2d');
 const gaugeMax=THSR?350:ROUTE.lineMax<=40?40:ROUTE.lineMax<=60?60:120;
 const dialStart=Math.PI*.75, dialEnd=Math.PI*2.25;
 const dialAngle=(v,max)=>dialStart+(dialEnd-dialStart)*clamp(v/max,0,1);
+// Shared geometry for round speed and pressure gauges. A dark outline and
+// a broad tip stay visible after the 3D cab has been scaled down on phones.
+function drawInstrumentNeedle(c,x,y,angle,length,color,lightFace=false){
+  c.save();c.translate(x,y);c.rotate(angle);c.scale(length/100,length/100);
+  c.lineJoin='round';c.lineWidth=2.6;
+  c.strokeStyle=lightFace?'#fff6de':'#08141c';
+  c.fillStyle=color;
+  c.beginPath();c.moveTo(-21,-6);c.lineTo(88,-3.6);c.lineTo(100,0);
+  c.lineTo(88,3.6);c.lineTo(-21,6);c.closePath();c.stroke();c.fill();
+  c.fillStyle=lightFace?'#393834':'#dce5e7';
+  c.beginPath();c.arc(0,0,10,0,Math.PI*2);c.fill();
+  c.fillStyle=lightFace?'#d6ccbc':'#172331';
+  c.beginPath();c.arc(0,0,5.5,0,Math.PI*2);c.fill();
+  c.restore();
+}
 // 共用的高速刻度留一段紅區，速度數字仍以實際 km/h 顯示。
 function expressScale(limit){
   // Keep six to ten major divisions even on the final, seven-digit range.
@@ -74,9 +89,7 @@ function drawGauge(lim){
   const speed=Math.round(kmh);
   g.font='bold '+(speed>=10000?21:speed>=1000?26:33)+'px "Share Tech Mono",monospace';
   g.fillText(speed,0,42,63);
-  g.rotate(a); g.beginPath(); g.moveTo(86,0); g.lineTo(-11,3); g.lineTo(-11,-3); g.closePath(); g.fill();
-  g.beginPath(); g.arc(0,0,6,0,Math.PI*2); g.fill();
-  g.fillStyle='#18232e'; g.beginPath(); g.arc(0,0,3,0,Math.PI*2); g.fill();
+  drawInstrumentNeedle(g,0,0,a,86,color);
   g.restore();
 }
 

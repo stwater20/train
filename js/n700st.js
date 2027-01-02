@@ -958,10 +958,11 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
       const response=1-Math.exp(-dt*15);
       handles[0].rotation.x+=(-.42+Math.max(-notch,0)*.105-handles[0].rotation.x)*response;
       handles[1].rotation.x+=(-.38+Math.max(notch,0)*.167-handles[1].rotation.x)*response;
-      const sk=[speed,limit,over,km,mode].join();
+      const position=speedPosition(S.v*3.6,limit,400);
+      const sk=[speed,position,limit,over,km,mode].join();
       if(sk!==prevSpeed){
         prevSpeed=sk;
-        thsrInstruments.speed(main.x,speed,limit,mode,over,km,400);
+        thsrInstruments.speed(main.x,speed,limit,mode,over,km,400,position);
         main.map.needsUpdate=true;
         fill(ledX);
         label(ledX,'ATC',96,47,32,over?red:green,'center');
@@ -985,9 +986,7 @@ export function highSpeedTrain({T,tex,scene,cam,rail,windows,firstOnly=false},mo
           if(!(i%5))label(x,i*20,207+px*81,239+py*81,27,white,'center');
         }
         x.lineWidth=7;x.strokeStyle=blue;x.beginPath();x.arc(207,239,132,.79*Math.PI,2.205*Math.PI);x.stroke();
-        const a=Math.PI*(.79+bc*.00283);
-        x.strokeStyle=amber;x.beginPath();x.moveTo(207,239);x.lineTo(207+122*Math.cos(a),239+122*Math.sin(a));x.stroke();
-        rect(x,blue,196,228,22,22,11);rect(x,'#17283a',201,233,12,12,6);
+        drawInstrumentNeedle(x,207,239,Math.PI*(.79+bc*.00283),122,amber);
         label(x,bc,207,322,48,white,'center');
         field(x,mode,402,105,187,101,notch===-9?red:amber,70);
         // The two banks follow the brake and power handles independently.

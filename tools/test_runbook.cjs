@@ -87,7 +87,7 @@ const day=20826; // 2027-01-08 in Taiwan. Hualien, rain restriction in the 13-ro
     });
     assert.match(await el('#tripStrip').innerText(),/大雨慢行/);
     await click('#bShot');await el('#pmImg').waitFor();
-    assert.match(await el('.pm-head b').innerText(),/已收入圖鑑.*中央山脈/);
+    assert.match(await el('.pm-head b').innerText(),/已收入圖鑑.*花蓮南站場/);
     await click('#pmClose');await el('#photoModal').waitFor({state:'hidden'});
     assert.ok(await page.evaluate(()=>!S.paused&&localStorage.getItem('railView_hualien_200').startsWith('data:image/jpeg;base64,')));
     await page.keyboard.press('p');
@@ -134,6 +134,7 @@ const day=20826; // 2027-01-08 in Taiwan. Hualien, rain restriction in the 13-ro
     assert.ok(Math.abs(result.error-.25)<.001);
     assert.equal(result.final[8],result.score);
     assert.equal(result.final[9],result.comfort);
+    assert.ok(result.final[10]<0,'The final brake application was not recorded');
     assert.ok(result.size>15);
     assert.match(await el('.run-result').innerText(),/今日完成/);
     assert.match(await el('.run-result').innerText(),/0.25 m/);
@@ -172,6 +173,7 @@ const day=20826; // 2027-01-08 in Taiwan. Hualien, rain restriction in the 13-ro
     await click('#filmPause');
     await page.waitForFunction(()=>S.paused&&S.replay);
     assert.equal(await page.evaluate(()=>S.score),result.score);
+    assert.equal(await page.evaluate(()=>Math.round(S.curF*10000)),result.final[10]);
     await click('#filmExit');
     await page.waitForFunction(()=>S.phase==='title'&&!S.replay&&document.querySelector('.duty-desk'));
     assert.deepEqual(await progress(),saved);
@@ -185,7 +187,7 @@ const day=20826; // 2027-01-08 in Taiwan. Hualien, rain restriction in the 13-ro
     await checkBounds(['#lobbyPanel','.accuracy']);
     await tab(3);
     assert.equal(await el('.photo-sheet img').count(),1);
-    assert.equal(await el('.photo-sheet img').getAttribute('alt'),'中央山脈');
+    assert.equal(await el('.photo-sheet img').getAttribute('alt'),'花蓮南站場');
     assert.equal(await el('.photo-sheet a').getAttribute('download'),'hualien-200.jpg');
     assert.deepEqual(await el('.photo-sheet img').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight];}),[360,203]);
     await shot('album');

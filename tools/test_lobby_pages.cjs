@@ -41,6 +41,25 @@ async function run(){
           assert.equal(info.headings,1,path);
           assert.ok(info.title&&info.intro.length>10&&!info.covered&&!info.cramped,JSON.stringify({path,javaScriptEnabled,info}));
           assert.deepEqual(info.variants,['/','/en/','/ja/'].map(p=>p+route),path);
+          const book=page.locator((javaScriptEnabled?'.lobby':'.app')+' .ride-book');
+          assert.equal(await book.count(),route?1:0,path);
+          if(route){
+            assert.equal(await book.locator('h3').count(),3);
+            const img=book.locator('img');
+            const key=route.slice(0,-1);
+            assert.equal(await img.getAttribute('src'),'/art/rides/film-'+key+'.webp');
+            assert.equal(await img.getAttribute('loading'),'lazy');
+            if(javaScriptEnabled){
+              const buttons=book.locator('button');
+              for(const [i,shot] of [[1,'cab'],[0,'film']]){
+                await buttons.nth(i).click();
+                await book.locator('img[src$="/'+shot+'-'+key+'.webp"]').waitFor();
+                assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true');
+                assert.ok(await img.evaluate(e=>e.naturalWidth>0));
+                assert.ok(await book.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+              }
+            }else assert.equal(await book.locator('a').last().getAttribute('href'),'/art/rides/cab-'+key+'.webp');
+          }
           if(!route)assert.ok(info.faq>=4,path);
           if(lang==='zh-Hant')assert.match(info.title,route==='hualien/'?/花東線/:route?/江之電/:/列車駕駛模擬器/);
         }
