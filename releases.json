@@ -1,6 +1,29 @@
 {
   "releases": [
     {
+      "version": "v3.9.3",
+      "date": "2027-01-02",
+      "level": "patch",
+      "sha": "ff9d556aa84058d0a7fe2e6bba5bd0a4afcab3e9",
+      "title": {
+        "zh": "修正捷運沉浸模式的上下車按鈕",
+        "en": "Fixed metro boarding controls in the immersive cab",
+        "ja": "地下鉄の没入型レイアウトで乗降ボタンを修正"
+      },
+      "items": [
+        {
+          "area": "fix",
+          "text": {
+            "zh": "使用大螢幕駕駛捷運時，「下車」和「上車」按鈕移到操作列上方，煞車桿不再擋住按鈕。下車後也會暫時收起停車誤差表。",
+            "en": "On large screens, Get off and Get on now sit above the brake controls so both buttons can be clicked. The stopping accuracy gauge hides while you are on the platform.",
+            "ja": "大画面では「降りる」「乗る」ボタンを操作パネルの上に移し、ブレーキと重ならないようにしました。ホームにいる間は停止位置の誤差表示も隠れます。"
+          },
+          "url": "/metro/drive/?line=r&start=R14&end=R16"
+        }
+      ],
+      "githubRelease": true
+    },
+    {
       "version": "v3.9.0",
       "date": "2027-01-02",
       "level": "minor",

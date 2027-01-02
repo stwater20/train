@@ -6,6 +6,14 @@
 
 <!-- 這裡可以記下草稿。維護者決定版號後，再整理正式紀錄。 -->
 
+## v3.9.3 · 2027-01-02
+
+**修正捷運沉浸模式的上下車按鈕**
+
+- 使用大螢幕駕駛捷運時，「下車」和「上車」按鈕移到操作列上方，煞車桿不再擋住按鈕。下車後也會暫時收起停車誤差表。 [前往體驗](https://train.sectools.tw/metro/drive/?line=r&start=R14&end=R16)
+
+[網站更新紀錄](https://train.sectools.tw/updates/#v3.9.3) · [本版差異](https://github.com/stwater20/train/compare/v3.9.2...v3.9.3) · [功能提交 ff9d556aa](https://github.com/stwater20/train/commit/ff9d556aa84058d0a7fe2e6bba5bd0a4afcab3e9)
+
 ## v3.9.0 · 2027-01-02
 
 **從捷運駕駛室看沿線風景，停站開門後可上下車**
