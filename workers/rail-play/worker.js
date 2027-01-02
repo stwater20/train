@@ -1,7 +1,15 @@
 // One shared map. No train or passenger outlives the human driving that train.
 import net from '../../live/net.json';
 import { createNetwork } from '../../live/play/network.mjs';
+import { layoutMoving } from '../../live/play/layout.mjs';
 import { World, allowMessage, accepting } from '../../live/play/world.mjs';
+
+// Reassignment, manual placement and changes to a stopped consist must
+// survive a hibernation even when the other train is still in motion.
+function boardKey(l) {
+  return [l.revision,l.driver,l.reverse,l.consist?.join(),l.waiting,
+    l.auto?.waiting,l.auto?.blocked].join('|');
+}
 
 // The WebSocket attachment holds only a player's identity and pose. While
 // moving, the simulation timer keeps the object awake. Parked cabins are
@@ -53,7 +61,7 @@ export class RailWorld {
       this.world.layout={...table};
       const {time,...board}=table;
       this.savedLayout=JSON.stringify(board);
-      this.savedRevision=table.revision;
+      this.savedKey=boardKey(table);
     }
     for (const ws of ctx.getWebSockets()) {
       const {player,seen,keys}=ws.deserializeAttachment();
@@ -74,6 +82,7 @@ export class RailWorld {
       this.world.restore(player, msg => this.send(ws, msg));
     }
     this.world.settle();
+    if(table?.driver&&this.world.layout&&!this.world.layout.driver)this.world.publishLayout();
     for(const key of records.keys())if(key!=='trip:layout'&&!this.parked.has(key))ctx.storage.delete(key);
     this.schedule();
   }
@@ -135,7 +144,7 @@ export class RailWorld {
 
   scheduleLayout() {
     const l=this.world.layout;
-    const rolling=l&&(l.level||l.speed);
+    const rolling=l&&layoutMoving(l);
     if(rolling){
       // Keep a tabletop train off the Taiwan map's simulation clock. In
       // particular, don't purge checkpoints or wake unrelated sockets.
@@ -145,7 +154,7 @@ export class RailWorld {
         this.world.tickLayout();
         this.scheduleLayout();
       },1000);
-      if(l.revision===this.savedRevision)return;
+      if(boardKey(l)===this.savedKey)return;
     }else if(this.tableTimer){
       clearTimeout(this.tableTimer);
       this.tableTimer=null;
@@ -153,18 +162,23 @@ export class RailWorld {
     if(!l){
       if(this.savedLayout)this.ctx.storage.delete('trip:layout');
       this.savedLayout=null;
-      this.savedRevision=null;
+      this.savedKey=null;
       return;
     }
     // Checkpoint construction even during a run, but never write the
     // changing coordinates each second or resume a moving train unattended.
     const {people,time,...board}=l;
     board.level=board.speed=board.target=board.dwellUntil=0;
+    if(l.waiting)Object.assign(board,{level:l.level,target:l.target});
+    if(board.auto){
+      board.auto={...board.auto,speed:0,dwellUntil:0};
+      if(!board.auto.waiting)board.auto.level=board.auto.target=0;
+    }
     const snapshot=JSON.stringify(board);
+    this.savedKey=boardKey(l);
     if(snapshot===this.savedLayout)return;
     this.ctx.storage.put('trip:layout',{...board,time});
     this.savedLayout=snapshot;
-    this.savedRevision=l.revision;
   }
 
   schedule(changed) {
@@ -244,6 +258,7 @@ export class RailWorld {
     this.world.send(client.id,msg);
     if(msg?.type==='layout'||atTable&&msg?.type==='leave'){
       if(atTable!==player.layout||msg.action==='join')this.save(ws);
+      if(msg.action==='place'&&this.world.layout?.driver===client.id)this.savedKey=null;
       this.scheduleLayout();
       return;
     }

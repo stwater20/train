@@ -4,7 +4,8 @@ import {changeCabin, emptyCabin, cabinState} from './interactions.mjs';
 import {resolveSeat, stepWalk, spawnAt, spawnStation, canSit, standAt} from './walk.mjs';
 import {createShift, advanceShift, actShift, leaveShift, letGo, shiftView, isPartyMode} from './shift.mjs';
 import {crowdAt} from './crowd.mjs';
-import {createLayout, advanceLayout, editLayout, releaseLayout, activeRail} from './layout.mjs';
+import {createLayout, advanceLayout, editLayout, releaseLayout, activeRail, layoutMoving, resumeAuto} from './layout.mjs';
+import {restoreLayout} from './blueprint.mjs';
 const targets = { tra: [0, 45, 90, 130], thsr: [0, 100, 220, 300], trtc: [0, 30, 55, 80] };
 const names = ['石虎', '山羌', '藍鵲', '黑熊', '水鹿', '白鷺', '飛鼠', '海豚'];
 
@@ -269,6 +270,12 @@ export class World {
       l.people=[...this.players.values()].filter(p=>p.layout&&!p.awayAt).map(({id,name})=>({id,name}));
       if(!l.people.length)this.layout=null;
       else if(!l.people.some(p=>p.id===l.driver))releaseLayout(l);
+      else {
+        // The worker may have slept at a signal. Never charge a train for
+        // wall-clock time when the simulation was suspended.
+        l.time=Date.now();
+        resumeAuto(l);
+      }
     }
   }
 
@@ -291,7 +298,7 @@ export class World {
       // Version one renders two-letter pieces only. Never expose the
       // unselected branch as an exit (or accept stale edits over a switch).
       if(!this.players.get(id).layoutV2){
-        legacy??={...msg,layout:{...msg.layout,tiles:l.tiles.map(activeRail),level:l.dwellUntil?0:l.level}};
+        legacy??={...msg,layout:{...msg.layout,tiles:l.tiles.map(activeRail),level:l.dwellUntil||l.waiting?0:l.level}};
         this.receivers.get(id)(legacy);
       }else this.receivers.get(id)(msg);
     }
@@ -300,7 +307,7 @@ export class World {
   joinLayout(p,now){
     const l=this.layout??=createLayout(now);
     advanceLayout(l,now);
-    if(!l.people.length)l.driver=p.id;
+    if(!l.people.length){l.driver=p.id;resumeAuto(l);}
     p.layout=true;
     if(!l.people.some(q=>q.id===p.id))l.people.push({id:p.id,name:p.name});
     this.publishLayout();
@@ -319,7 +326,7 @@ export class World {
 
   tickLayout(now=Date.now()){
     const l=this.layout;
-    if(!l||(!l.speed&&!l.level)||now-this.lastLayoutSync<900)return;
+    if(!l||!layoutMoving(l)||now-this.lastLayoutSync<900)return;
     advanceLayout(l,now);
     this.publishLayout();
   }
@@ -327,7 +334,7 @@ export class World {
   tableAction(p,m,now,error){
     if(m.action==='join'){
       if(p.train||p.ride||p.stop)return error('請先回到出發畫面，再加入模型桌。');
-      p.layoutV2=m.v===2;
+      p.layoutV2=m.v===2||m.v===3;
       return this.joinLayout(p,now);
     }
     if(!p.layout)return error('請先加入模型桌。');
@@ -336,10 +343,10 @@ export class World {
       return this.receivers.get(p.id)({type:'layout',time:now,layout:null});
     }
     const l=this.layout;
-    const moving=l.speed||l.level;
+    const moving=layoutMoving(l);
     advanceLayout(l,now);
-    const reason=editLayout(l,p.id,m);
-    if(!reason||moving&&!l.speed&&!l.level)this.publishLayout();
+    const reason=m.action==='restore'?restoreLayout(l,p.id,m):editLayout(l,p.id,m);
+    if(!reason||moving&&!layoutMoving(l))this.publishLayout();
     if(reason)error(reason);
   }
 
@@ -396,7 +403,7 @@ export class World {
   }
 
   get moving() {
-    return !!(this.layout?.speed||this.layout?.level)||this.trainsMoving;
+    return !!(this.layout&&layoutMoving(this.layout))||this.trainsMoving;
   }
 
   get trainsMoving() {

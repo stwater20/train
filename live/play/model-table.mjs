@@ -1,9 +1,12 @@
-import {createModelView,openEnds} from './model-view.mjs?v=2027010208';
-import {TILES} from './layout.mjs?v=2027010208';
-import {tabs,accessories,createBench} from './model-controller.mjs?v=2027010208';
+import {createModelView,openEnds} from './model-view.mjs?v=2027010301';
+import {createModelSave} from './model-save.mjs?v=2027010301';
+import {TILES} from './layout.mjs?v=2027010301';
+import {tabs,accessories,createBench} from './model-controller.mjs?v=2027010301';
 
 const $=id=>document.getElementById(id);
 const icons={
+  camera:'M2 7h5l2-3h6l2 3h5v13H2zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
   exit:'M20 12H4m7-7-7 7 7 7',
   menu:'M3 6h18M3 12h18M3 18h18',
   share:'M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3',
@@ -44,6 +47,14 @@ export function modelTable({sound,asset,send,redraw,park}){
       ${button('exit','Leave','返回鐵道漫遊')}
       <div class="mtLogo"><strong>縱谷模型線</strong><small>N SCALE　/　模型桌</small></div>
       <div class="mtZoom">${button('minus','Out','縮小')}${button('fit','Fit','全桌')}${button('place','Follow','近看列車')}${button('plus','In','放大')}</div>
+      <button id="modelView" title="切換微縮視角">${icon('camera')}跟拍</button>
+      <div class="mtCinema">
+        <button id="modelTableView">俯視</button>
+        <button id="modelOrbit">微縮</button>
+        <button id="modelSide">沿線</button>
+        <button id="modelSubject" hidden>主車</button>
+      </div>
+      <button id="modelLight" title="切換光影">${icon('sun')}<span>夕照</span></button>
       <div class="mtPeople">${icon('people')}<span id="modelPeople">…</span></div>
       ${button('share','Share','複製同桌連結')}${button('menu','Menu','模型桌選單')}
     </div>
@@ -75,7 +86,13 @@ export function modelTable({sound,asset,send,redraw,park}){
         <p id="modelCrew"></p>
         <p>選一段軌道，再點格子鋪上。橙色圓圈是未接通的軌端。雙指縮放後，用一指移動桌面。</p>
         <p><b>道岔</b>　選待避線，確認亮起的路段，再按安裝。點道岔可切換行車方向，列車通過時會鎖定。</p>
-        <p><b>配件</b>　停穩後可換客貨列車。將感應器放到直軌，列車會自動停 4 秒，再次點同一格可拆下。</p>
+        <button id="modelMyWorks">我的作品 · 存檔與分享</button>
+        <button id="modelExample">示範作品 · 花谷夜行</button>
+        <button id="modelInvite">複製同桌連結</button>
+        <button id="modelTime">切換光影 · 夕照</button>
+        <p><b>跟拍</b>　選微縮或沿線鏡頭，滑動環看，雙指縮放。點太陽可以切換光線，俯視回到施工模式。</p>
+        <p><b>工坊</b>　編組可混搭一輛車頭和最多四節車廂。造景可佈置空地，工程可在直軌加蓋橋樑、隧道或轉車台。</p>
+        <p><b>調度</b>　在工坊選「工程 → 複線」後自動發車，或讓兩列共用同一路線。點直軌裝號誌，再點亮紅燈，第三次移除。感應器可自動停站 4 秒。</p>
         <p><b>控制</b>　時速表可叫出旋鈕，也能操作道岔。進車內再點控制桿開車，拖曳看窗外，輕點前窗回正。</p>
         <button id="modelRelease">停車並交棒</button>
         <button id="modelReset">恢復示範環線</button>
@@ -85,6 +102,7 @@ export function modelTable({sound,asset,send,redraw,park}){
     </div>`;
   document.body.append(d);
   let view,layout,me,selected='EW',cab=false,timer,lost=false;
+  let light=1,second=false,incoming,restoreRevision=null;
   const owner=()=>!!me&&me===layout?.driver;
   const action=(action,more={})=>{if(me&&!lost)send({type:'layout',action,...more});};
   function notify(message,sticky=false){
@@ -93,7 +111,9 @@ export function modelTable({sound,asset,send,redraw,park}){
     $('modelToast').hidden=false;
     if(!sticky)timer=setTimeout(()=>$('modelToast').hidden=true,2500);
   }
-  const bench=createBench({root:d,action,owner,sound,notify,tool:select,preview:plan=>view?.preview(plan)});
+  const library=createModelSave({parent:d,notice:notify,getState:()=>layout,isDriver:owner,
+    send:({action:name,...data})=>{restoreRevision=layout?.revision;action(name,data);}});
+  const bench=createBench({root:d,works:()=>library.open(),action,owner,sound,notify,tool:select,preview:plan=>view?.preview(plan)});
   function panel(open){
     $('modelPanel').hidden=!open;
     for(const el of d.querySelectorAll('.mtHead,.mtFoot,.mtStage'))el.inert=open;
@@ -107,7 +127,7 @@ export function modelTable({sound,asset,send,redraw,park}){
     caption('modelSpeed',speed);
     const seconds=Math.ceil((L.dwellUntil-L.time)/1000);
     drivingState(L);
-    caption('modelGear',seconds>0?'停站 '+seconds+' s':L.blocked?'斷軌':L.level?(L.reverse?'倒車':'前進')+' '+L.level:speed?'煞車':L.reverse?'倒車待命':'停車');
+    caption('modelGear',seconds>0?'停站 '+seconds+' s':L.waiting==='train'?'等前車':L.waiting?'紅燈':L.blocked?'斷軌':L.level?(L.reverse?'倒車':'前進')+' '+L.level:speed?'煞車':L.reverse?'倒車待命':'停車');
   }
   function select(key){
     selected=key;
@@ -148,6 +168,9 @@ export function modelTable({sound,asset,send,redraw,park}){
     d.querySelector('[data-tool="place"]').disabled=!drive;
     if(!drive&&selected==='place')select('EW');
     if(!L)return;
+    if(!L.auto)second=false;
+    $('modelSubject').hidden=!L.auto;
+    caption('modelSubject',second?'副車':'主車');
     const gaps=openEnds(L.tiles).length;
     const n=L.tiles.filter(Boolean).length;
     caption('modelRoute',n+' 格 · '+(gaps?gaps+' 處斷軌':n?'全線接通':'選軌道'));
@@ -166,20 +189,44 @@ export function modelTable({sound,asset,send,redraw,park}){
     }
     sound('click');
   }
-  function cabView(value){
+  function camera(mode){
+    const value=mode==='cab';
     if(!view)return;
+    if(!lost&&layout)$('modelToast').hidden=true;
     cab=value;
+    d.dataset.camera=mode;
+    $('modelSubject').setAttribute('aria-label','切換跟拍列車');
+    d.classList.toggle('mtCinemaOn',mode!=='table');
+    for(const [k,id] of [['orbit','modelOrbit'],['side','modelSide']])$(id).setAttribute('aria-pressed',String(mode===k));
     d.classList.toggle('mtCab',value);
     $('modelCab').setAttribute('aria-pressed',String(cab));
     $('modelCab').innerHTML=cab?icon('track')+'<span>回桌面</span>':icon('cab')+'<span>進車內</span>';
     $('modelCanvas').setAttribute('aria-label',cab?'駕駛室，拖曳環顧，輕點前窗回正':'模型桌，選零件再點格子鋪軌，雙指縮放');
-    view.cabView(cab);
+    if(mode==='table'||cab){second=false;view.train(false);caption('modelSubject','主車');}
+    if(mode==='side'||mode==='orbit')$('modelCanvas').setAttribute('aria-label','滑動環看列車，雙指縮放');
+    view.camera(mode);
     d.classList.remove('mtTuning');
     bench.show('Track');
   }
+  const cabView=value=>camera(value?'cab':'table');
+  $('modelView').onclick=$('modelOrbit').onclick=()=>camera('orbit');
+  $('modelTableView').onclick=()=>camera('table');
+  $('modelSide').onclick=()=>camera('side');
+  $('modelSubject').onclick=()=>{
+    second=!second;view?.train(second);
+    caption('modelSubject',second?'副車':'主車');
+    notify(second?'跟拍自動列車 · 下方操控主車':'跟拍主車');
+  };
+  function setLight(v){
+    light=v;view?.light(light);d.dataset.light=v;
+    const title=['晴日','夕照','夜色'][v];
+    $('modelLight').querySelector('span').textContent=title;
+    caption('modelTime','切換光影 · '+title);
+  }
+  $('modelLight').onclick=$('modelTime').onclick=()=>{setLight((light+1)%3);panel(false);};
   $('modelMeter').onclick=()=>{
     const show=bench.tab!=='Control';
-    d.classList.toggle('mtTuning',cab&&show);
+    d.classList.toggle('mtTuning',d.classList.contains('mtCinemaOn')&&show);
     bench.show(show?'Control':'Track');
   };
   function control(name){
@@ -193,13 +240,13 @@ export function modelTable({sound,asset,send,redraw,park}){
   function connect(id){
     me=id;lost=false;
     notify('正在連上模型桌…',true);
-    action('join',{v:2});
+    action('join',{v:3});
   }
   function disconnect(taken=false){
     if(!d.open)return;
     lost=true;me=null;
     if(layout){
-      layout={...layout,level:0,speed:0,target:0,dwellUntil:0};view?.update(layout);bench.sync(layout);
+      layout={...layout,auto:layout.auto?{...layout.auto,speed:0,level:0,target:0,dwellUntil:0}:null,level:0,speed:0,target:0,dwellUntil:0};view?.update(layout);bench.sync(layout);
       sound.scene('train',0);update();
     }
     notify(taken?'已在另一個分頁繼續，請回首頁':'連線中斷，重連中…',true);
@@ -217,20 +264,27 @@ export function modelTable({sound,asset,send,redraw,park}){
     bench.sync(layout);
     update();
     view?.update(next);
+    if(incoming!==undefined){
+      library.open(incoming);incoming=undefined;
+    }
+    if(restoreRevision!=null&&restoreRevision!==next.revision){
+      restoreRevision=null;notify('已載入作品');bench.show('Track');
+    }
     sound.scene('train',next.speed*40);
   }
   function close(){
     if(!d.open)return;
-    action('leave');
+    library.close();restoreRevision=null;action('leave');
     me=layout=null;bench.sync(null);
     clearTimeout(timer);
     view?.dispose();view=null;
     d.close();
-    if(location.hash==='#model')history.replaceState(history.state,'',location.pathname+location.search);
+    if(['#model','#diorama'].includes(location.hash))history.replaceState(history.state,'',location.pathname+location.search);
     redraw();
   }
   function open(id){
     if(d.open)return;
+    incoming=location.hash.startsWith('#model=')?location.hash.slice(7):undefined;
     d.showModal();
     d.classList.remove('mtCab','mtTuning');
     panel(false);
@@ -245,8 +299,8 @@ export function modelTable({sound,asset,send,redraw,park}){
     }catch(error){
       close();throw error;
     }
-    selected='EW';cabView(false);update();connect(id);
-    if(!window.railPreview&&location.hash!=='#model')history.replaceState(history.state,'','#model');
+    selected='EW';setLight(light);camera(location.hash==='#diorama'?'orbit':'table');update();connect(id);
+    if(!window.railPreview&&location.hash!=='#model'&&location.hash!=='#diorama')history.replaceState(history.state,'','#model');
   }
   $('modelLeave').onclick=close;
   $('modelMenu').onclick=()=>panel(true);
@@ -257,7 +311,10 @@ export function modelTable({sound,asset,send,redraw,park}){
     try{await navigator.clipboard.writeText(url);notify('已複製連結，朋友開啟就能同桌');}
     catch{panel(true);$('modelLink').hidden=false;$('modelLink').value=url;$('modelLink').select();}
   };
-  $('modelShare').hidden=!!window.railPreview;
+  $('modelExample').onclick=()=>{panel(false);library.open('valley');};
+  $('modelMyWorks').onclick=()=>{panel(false);library.open();};
+  $('modelInvite').onclick=()=>{panel(false);$('modelShare').click();};
+  $('modelInvite').hidden=$('modelShare').hidden=!!window.railPreview;
   $('modelRelease').onclick=()=>{action('release');panel(false);};
   $('modelClaim').onclick=()=>{action('claim');panel(false);};
   $('modelReset').onclick=()=>{$('modelReset').hidden=true;$('confirmReset').hidden=false;};
@@ -276,7 +333,7 @@ export function modelTable({sound,asset,send,redraw,park}){
   d.oncancel=e=>{
     e.preventDefault();
     if(!$('modelPanel').hidden)panel(false);
-    else if(cab)cabView(false);
+    else if(d.classList.contains('mtCinemaOn'))cabView(false);
     else close();
   };
   d.onkeydown=e=>{

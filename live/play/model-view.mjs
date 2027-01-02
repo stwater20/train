@@ -1,8 +1,9 @@
 import * as T from 'three';
-import {createDiorama} from './model-scenery.mjs?v=2027010208';
-import {createCockpit} from './cockpit.mjs?v=2027010208';
+import {createLighting} from './model-light.mjs?v=2027010301';
+import {createDiorama} from './model-scenery.mjs?v=2027010301';
+import {createCockpit} from './cockpit.mjs?v=2027010301';
 import {disposeTree} from './corridor.mjs?v=2027010111';
-import {layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength} from './layout.mjs?v=2027010208';
+import {autoLayout,layoutMoving,layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength} from './layout.mjs?v=2027010301';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const directions={E:[1,0,'W'],W:[-1,0,'E'],N:[0,-1,'S'],S:[0,1,'N']};
@@ -29,10 +30,9 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   function lights(root){
     const sun=new T.DirectionalLight(0xffe2b4,2.43);
     sun.position.set(-5,10,11);
-    if(root===scene)sun.target.position.set(5.5,0,3.5);
     root.add(sun,sun.target,new T.HemisphereLight(0xfff8e8,0xbab39d,1.92));
   }
-  lights(scene);lights(dash);
+  lights(dash);
   const fog=new T.FogExp2(0xe3edf2,.031);
   const overhead=new T.OrthographicCamera(-6,6,4,-4,.01,90);
   const forward=new T.PerspectiveCamera(67,1,.008,90);
@@ -41,8 +41,15 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   let pending=0,destroyed=false,state,received=0,last=0,revision=-1,tilesKey='',count=0,breaks=0;
   let width,height,turn=false,inCab=false,zoom=1,panX=0,panY=0,cell=1,depth=1;
   let hornUntil=0,yaw=0,pitch=0,props={light:true,wiper:false,disco:false};
-  function wake(){if(!pending&&!destroyed)pending=requestAnimationFrame(render);}
+  let idle;
+  function wake(){clearTimeout(idle);if(!pending&&!destroyed)pending=requestAnimationFrame(render);}
   const world=createDiorama(scene,asset,wake);
+  const lighting=createLighting(scene,renderer,world,fog);
+  const scenic=new T.OrthographicCamera(-4,4,4,-4,.01,90);
+  const tripod=new T.PerspectiveCamera(45,1,.008,90);
+  let lens='table',azimuth=.56,elevation=.53,magnify=1,second=false,twilight=1;
+  const centre=new T.Vector3(),offset=new T.Vector3();
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const cab=createCockpit('model');
   dash.add(cab.group);
   // Dots mark the corners of a grid square without hiding the miniature scenery.
@@ -70,7 +77,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   const branchSamples=samples.clone();
   branch.geometry.setAttribute('position',branchSamples);
   const footprint=new T.InstancedMesh(new T.PlaneGeometry(.94,.94).rotateX(-Math.PI/2),
-    new T.MeshBasicMaterial({color:0x74f6cb,transparent:true,opacity:.42,depthTest:false,depthWrite:false}),8);
+    new T.MeshBasicMaterial({color:0x74f6cb,transparent:true,opacity:.42,depthTest:false,depthWrite:false}),96);
   const indicators=new T.InstancedMesh(new T.RingGeometry(.254,.306,32).rotateX(-Math.PI/2),
     new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,opacity:.82}),96);
   footprint.count=indicators.count=0;
@@ -80,11 +87,11 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     indicators.count=0;
     const color=new T.Color();
     for(const [i,tile] of tiles.entries()){
-      const sensor=state.sensor===i;
-      if(tile.length!==4&&!sensor)continue;
+      const sensor=state.sensor===i,signal=state.signals?.[i];
+      if(tile.length!==4&&!sensor&&!signal)continue;
       const n=indicators.count++;
       indicators.setMatrixAt(n,matrix.makeTranslation(i%12,.068,Math.floor(i/12)));
-      indicators.setColorAt(n,color.setHex(sensor?0x86deff:tile[3]==='0'?0x67f2b3:0xffc146));
+      indicators.setColorAt(n,color.setHex(signal==='red'?0xff4840:sensor?0x86deff:signal?0x8affcc:tile[3]==='0'?0x67f2b3:0xffc146));
     }
     indicators.instanceMatrix.needsUpdate=true;
     if(indicators.instanceColor)indicators.instanceColor.needsUpdate=true;
@@ -104,7 +111,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
       footprint.instanceMatrix.needsUpdate=true;
       footprint.computeBoundingSphere();
     }
-    world.setTiles(previewTiles||state.tiles);
+    world.setTiles(previewTiles||state.tiles);lighting.update();
     signage(previewTiles||state.tiles);
     hover(-1);
   }
@@ -113,7 +120,9 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   function update(L){
     const previous=state;
     state=L;received=performance.now();
-    if(!previous||L.freight!==previous.freight)world.setFreight(!!L.freight);
+    world.setLayout(previewTiles?{...L,tiles:previewTiles}:L);
+    if(!L.auto)second=false;
+    lighting.update();
     const key=L.tiles.join(',');
     if(revision!==L.revision||tilesKey!==key){
       world.setTiles(previewTiles||L.tiles);
@@ -139,8 +148,8 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     width=r.width;height=r.height;
     const aspect=width/height;
     // Keep the cardinal axes stable as the taller power pack slides in.
-    const rotary=canvas.closest('dialog').dataset.rack==='Control';
-    const baseHeight=height+(rotary?(width<=365?39:51):0);
+    const rack=canvas.closest('dialog').dataset.rack;
+    const baseHeight=height+(rack==='Control'?(width<=365?39:51):rack==='Gear'?55:0);
     const rotated=innerWidth<innerHeight&&width<baseHeight*1.12;
     if(turn!==rotated){turn=rotated;zoom=1;panX=panY=0;}
     const ratio=turn?.91:.79;
@@ -160,11 +169,12 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     Object.assign(canvas.dataset,{turn:turn?'1':'0',centerX:r.left+width/2+panX,centerY:r.top+height/2+panY,
       cellX:turn?depth:cell,cellZ:turn?cell:depth});
     canvas.closest('dialog').classList.toggle('mtTurn',turn);
-    forward.aspect=eye.aspect=aspect;
+    forward.aspect=eye.aspect=tripod.aspect=aspect;
+    tripod.updateProjectionMatrix();
     forward.fov=clamp(76/aspect**.42,59,91);
     forward.updateProjectionMatrix();
     eye.updateProjectionMatrix();
-    cab.resize(aspect);
+    if(inCab)cab.resize(aspect);
     const budget=matchMedia('(pointer:coarse)').matches?1250000:2600000;
     const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(budget/(width*height)));
     const w=Math.round(width*dpr),hh=Math.round(height*dpr);
@@ -172,6 +182,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     wake();
   }
   function zoomAt(v,x=0,y=0){
+    if(lens!=='table'){magnify=clamp(v/zoom*magnify,.57,2.25);wake();return;}
     const next=clamp(v,1,3.2);
     panX=x+(panX-x)*next/zoom;
     panY=y+(panY-y)*next/zoom;
@@ -193,48 +204,81 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     if(destroyed||!state||!width||document.hidden||renderer.getContext().isContextLost())return;
     const L=predictLayout(state,state.time+now-received);
     const poses=layoutPoses(L);
+    const auto=autoLayout(L),others=auto?layoutPoses(auto):[];
+    const rolling=layoutMoving(L);
     const front=L.reverse?poses.findLastIndex(Boolean):0;
     const leading=poses[front];
     const speed=Math.round(L.speed*40);
     readout(speed,L);
     renderer.clear();
-    let animating=world.animate(poses,now);
+    world.setSignals(L);
+    let animating=world.animate(poses,now,others);
+    world.placeTrain(inCab?[]:poses,others);
+    const draw=(cam,dist=0,blur=0)=>lighting.draw(cam,now,dist,blur,leading,L.reverse,props.light,rolling||animating);
     if(world.crossing&&now-lastBell>=640){
       sound('crossing');
       lastBell=now;
     }
     if(inCab&&leading){
-      const heading=leading.yaw+(L.reverse?Math.PI:0);
-      forward.position.set(leading.x-Math.sin(heading)*.133,.249,leading.z-Math.cos(heading)*.133);
+      const heading=leading.yaw+world.yawOffset(leading.x,leading.z)+(L.reverse?Math.PI:0);
+      forward.position.set(leading.x-Math.sin(heading)*.133,.249+(leading.y||0),leading.z-Math.cos(heading)*.133);
       // On tight miniature bends, look towards the next piece before the
       // nose reaches it. Blend through the yaw wrap at the south tangent.
       const ahead=layoutPose(L,-front*CAR_SPACING+(L.reverse?-.49:.49));
       const delta=ahead?ahead.yaw-leading.yaw:0;
       const look=Math.atan2(Math.sin(delta),Math.cos(delta))*.55;
-      forward.rotation.set(-.187+pitch,heading+look+yaw,0,'YXZ');
+      forward.rotation.set(-.187+pitch+(leading.pitch||0)*(L.reverse?-1:1),heading+look+yaw,0,'YXZ');
       eye.rotation.set(-.113+pitch,yaw,0,'YXZ');
       const wait=Math.ceil((L.dwellUntil-L.time)/1000);
       const line=L.siding?(L.tiles[15][3]==='1'?'待避線':'主線'):'縱谷模型線';
       animating=cab.update({speed,level:L.level,props,hornUntil,riders:L.people,modelTarget:L.target,
-        modelSign:wait>0?'停站 '+wait+' 秒':L.blocked?'前方不通':L.reverse?'反向行駛':line,
-        modelLength:L.freight?'貨運列車':count+' 格',path:{length:86},pos:L.target||0},(now-last)/1000)||animating;
-      renderer.render(scene,forward);
+        modelSign:wait>0?'停站 '+wait+' 秒':L.waiting?'等待放行':L.blocked?'前方不通':L.reverse?'反向行駛':line,
+        modelLength:L.consist?.[0]==='steam'?'蒸汽列車':L.freight?'貨運列車':count+' 格',path:{length:86},pos:L.target||0},(now-last)/1000)||animating;
+      draw(forward);
       renderer.clearDepth();
       renderer.render(dash,eye);
+    }else if(lens==='table'){
+      draw(overhead);
     }else{
-      world.placeTrain(poses);
-      renderer.render(scene,overhead);
+      // Keep the horizon stable on a half-tile bend. Frame the first coupling
+      // instead of steering the lens around every individual wheelset.
+      const cars=second&&others.length?others:poses;
+      const a=cars[0],b=cars[1]||a;
+      centre.set(a.x*.56+b.x*.44,.154+(a.y||0),a.z*.56+b.z*.44);
+      const side=lens==='side',cam=side?tripod:scenic;
+      const altitude=clamp(elevation,side?.14:.29,1.35);
+      const span=clamp(3.58*height/width,1.91,4.85)/magnify;
+      if(!side){
+        cam.top=span*.5;cam.bottom=-cam.top;cam.right=cam.top*width/height;cam.left=-cam.right;
+        cam.updateProjectionMatrix();
+      }
+      // Keep the focal train near the lower third in portrait. Offset the
+      // framing along camera-up so the measured focal distance stays intact.
+      const lift=span*(height>width?.118:.044);
+      centre.y+=lift*Math.cos(altitude);
+      centre.x-=lift*Math.sin(altitude)*Math.sin(azimuth);
+      centre.z-=lift*Math.sin(altitude)*Math.cos(azimuth);
+      const distance=side?span*.88:9;
+      offset.setFromSphericalCoords(distance,Math.PI/2-altitude,azimuth);
+      cam.position.copy(centre).add(offset);cam.lookAt(centre);
+      draw(cam,distance,side?.84:1);
     }
     last=now;
-    if(animating||((L.level||L.speed)&&now-received<2200))wake();
+    if(animating||(rolling&&now-received<2200))wake();
+    else if(!reduced&&lens!=='table'&&twilight!==0)idle=setTimeout(wake,70);
   }
-  function cabView(value){
-    inCab=value;
+  function camera(mode){
+    lens=mode;inCab=mode==='cab';
+    canvas.dataset.view=lens;
+    zoom=magnify=1;panX=panY=0;
+    azimuth=mode==='side'?.24:.56;
+    elevation=mode==='side'?.245:.53;
+    const value=mode!=='table';
     yaw=pitch=0;
     marks.visible=!value;
     world.setCab(value);
-    if(value)world.placeTrain([]);
-    scene.fog=value?fog:null;
+    hover(-1);lighting.update();
+    scene.fog=inCab||mode==='side'?fog:null;
     fit();
   }
   function local(e){
@@ -288,11 +332,11 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     const [x,y]=local(e);
     pointers.set(e.pointerId,{x,y,startX:x,startY:y});
     drag=pointers.size>1;
-    if(!inCab)hover(drag?-1:pick(e));
+    if(lens==='table')hover(drag?-1:pick(e));
   });
   on(canvas,'pointermove',e=>{
     const p=pointers.get(e.pointerId);
-    if(!p){if(!inCab&&e.pointerType==='mouse')hover(pick(e));return;}
+    if(!p){if(lens==='table'&&e.pointerType==='mouse')hover(pick(e));return;}
     const [x,y]=local(e),dx=x-p.x,dy=y-p.y;
     const old=pointers.size===2?span():0;
     p.x=x;p.y=y;
@@ -307,6 +351,10 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     if(old>8){
       const [a,b]=pointers.values();
       zoomAt(zoom*span()/old,(a.x+b.x)/2,(a.y+b.y)/2);
+    }else if(lens!=='table'){
+      azimuth-=dx*4/width;
+      elevation=clamp(elevation+dy*2/height,lens==='side'?.14:.29,1.35);
+      wake();
     }else{panX+=dx;panY+=dy;fit();}
   });
   on(canvas,'pointerup',e=>{
@@ -314,6 +362,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     hover(-1);
     if(drag||!state)return;
     if(inCab)return cabTap(e);
+    if(lens!=='table')return;
     const i=pick(e);
     if(i>=0)choose(i);
   });
@@ -325,15 +374,17 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     zoomAt(zoom*Math.exp(-e.deltaY*.0017),...local(e));
   });
   on(canvas,'webglcontextlost',e=>{e.preventDefault();failed(true);});
-  on(canvas,'webglcontextrestored',()=>{failed(false);fit();});
+  on(canvas,'webglcontextrestored',()=>{lighting.update();failed(false);fit();});
   on(document,'visibilitychange',wake);
   const observer=new ResizeObserver(fit);
   observer.observe(canvas);
   fit();
-  return {update,cabView,follow,preview,tool(key){tool=key;hover(hoverCell);},zoom:k=>zoomAt(k?zoom*k:1),horn:()=>{hornUntil=performance.now()+700;wake();},
+  return {update,camera,follow,preview,
+    train(value){second=value;wake();},
+    light(value){twilight=value;lighting.look(value);wake();},tool(key){tool=key;hover(hoverCell);},zoom:k=>zoomAt(k?zoom*k:1),horn:()=>{hornUntil=performance.now()+700;wake();},
     dispose(){
-      destroyed=true;cancelAnimationFrame(pending);observer.disconnect();events.abort();
-      world.dispose();disposeTree(marks);disposeTree(dash);
+      destroyed=true;clearTimeout(idle);cancelAnimationFrame(pending);observer.disconnect();events.abort();
+      lighting.dispose();world.dispose();disposeTree(marks);disposeTree(dash);
       renderer.dispose();
       renderer.forceContextLoss();
     }};

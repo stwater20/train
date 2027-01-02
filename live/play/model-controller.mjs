@@ -1,6 +1,7 @@
 // The model railway accessories share the same rails, locomotive and driver as
 // the cab. A kit stays local until the builder confirms its footprint.
-import {TURNOUTS,sidingPlan,sidingReason,occupied} from './layout.mjs?v=2027010208';
+import {createWorkshop,cabinet,trays} from './model-workshop.mjs?v=2027010301';
+import {TURNOUTS,doublePlan,doubleReason,sidingPlan,sidingReason,occupied} from './layout.mjs?v=2027010301';
 
 const $=id=>document.getElementById('model'+id);
 const text=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v;};
@@ -21,7 +22,7 @@ function svg(name){
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+art[name]+'"/></svg>';
 }
 export const tabs='<div class="mtTabs" role="group" aria-label="模型零件與行車">'+
-  [['Track','軌道'],['Points','道岔'],['Gear','配件'],['Control','控制']].map(([id,title])=>
+  [['Track','軌道'],['Points','道岔'],['Gear','工坊'],['Control','控制']].map(([id,title])=>
     '<button id="modelTab'+id+'">'+svg(id)+title+'</button>').join('')+'</div>';
 
 function train(freight){
@@ -44,10 +45,12 @@ export const accessories=`
     <button id="modelBuild">${svg('siding')}裝上待避線</button>
   </div>
   <div class="mtRack" id="modelGearRack" hidden>
-    <button id="modelSensor">${svg('sensor')}<small>停車感應器</small></button>
-    <button id="modelPassenger">${train(false)}<small>旅客列車</small></button>
-    <button id="modelFreight">${train(true)}<small>貨運列車</small></button>
+    <button id="modelSensor">${svg('sensor')}<small>感應器</small></button>
+    <button id="modelPassenger">${train(false)}<small>客車</small></button>
+    <button id="modelFreight">${train(true)}<small>貨車</small></button>
+    ${cabinet}
   </div>
+  ${trays}
   <div id="modelControlRack" hidden>
     <div class="mtRegulator">
       <div class="mtLCD"><small>設定時速</small><strong id="modelSet">0</strong><small>km/h</small></div>
@@ -117,8 +120,14 @@ function turnoutShape(tile){
   const sign=(b-c+4)%4===1?1:-1;
   return '<svg class="mtRail" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate('+(c*90)+' 12 12) translate(12 0) scale('+sign+' 1)"><path d="M-5 4H5M-5 11H4M-5 18H5"/><path d="M-2 1V23M2 1V23M-2 0A14 14 0 0 0 12 14M2 0A10 10 0 0 0 12 10"/></g></svg>';
 }
-export function createBench({root,action,tool,preview,notify,owner,sound}){
+export function createBench({root,action,tool,preview,notify,owner,sound,works}){
   let mode='Track',layout,selected,planning=false,rotation=3,side=1,remote=null;
+  const shop=createWorkshop({root,action,owner,notify,show,select,works,plan(){
+    if(!layout)return;
+    const reason=doubleReason(layout);
+    if(reason)return notify(reason);
+    plan('double');
+  }});
   const point=()=>TURNOUTS.find(t=>t[0]===edges[rotation]&&t[2]===edges[(rotation+side+4)%4]);
   const dial=rotary(speed=>{action('throttle',{speed});sound('detent');});
   const focused=()=>layout?.tiles[remote]?.length===4?remote:
@@ -127,9 +136,10 @@ export function createBench({root,action,tool,preview,notify,owner,sound}){
   function paint(){
     const l=layout,driver=owner(),moving=l&&(l.speed||l.level),i=focused();
     for(const tab of modes){
-      press('Tab'+tab,mode===tab);
+      press('Tab'+tab,mode===tab||(tab==='Gear'&&!modes.includes(mode)));
       $(tab+'Rack').hidden=tab!==mode||planning;
     }
+    shop.paint(l,mode,selected,planning);
     $('Plan').hidden=!planning;
     $('Switch').disabled=i<0;
     $('Siding').disabled=!!l?.siding;
@@ -137,8 +147,10 @@ export function createBench({root,action,tool,preview,notify,owner,sound}){
     press('Switch',selected==='switch');
     press('Point',TURNOUTS.includes(selected));
     press('Sensor',selected==='sensor');
-    press('Passenger',l&&!l.freight);
-    press('Freight',l?.freight);
+    const consist=l?.consist?.join();
+    press('Passenger',consist==='electric,coach,coach');
+    press('Freight',consist==='diesel,container,tank');
+    press('Depot',!!l&&consist!=='electric,coach,coach'&&consist!=='diesel,container,tank');
     $('Passenger').disabled=$('Freight').disabled=!driver||!!moving;
     dial.update(l?.target||0,driver);
     const thrown=i>=0&&l.tiles[i][3]==='1';
@@ -147,9 +159,9 @@ export function createBench({root,action,tool,preview,notify,owner,sound}){
     const locked=i>=0&&(occupied(l,i)||(pair&&occupied(l,i===15?20:15)));
     $('RouteSwitch').disabled=i<0||locked;
     text('RouteLabel',i<0?'無道岔':locked?'鎖定':thrown?(pair?'待避線':'分岔'):'主線');
-    if(mode==='Points'){
-      if(planning)tip('預覽 8 格 · 確認安裝');
-      else if(selected==='switch')tip('點道岔切換路線');
+    if(planning)tip(planning==='double'?'預覽 20 格 · 第二環線':'預覽 8 格 · 確認安裝');
+    else if(mode==='Points'){
+      if(selected==='switch')tip('點道岔切換路線');
       else tip('點格子鋪單岔');
     }else if(mode==='Gear'){
       tip(selected==='sensor'?(l?.sensor!=null?'點原位置拆除或移裝':'點直軌 · 停 4 秒'):driver?(moving?'停穩後可換車':'停穩可換車或裝感應器'):'可裝停車感應器');
@@ -157,7 +169,8 @@ export function createBench({root,action,tool,preview,notify,owner,sound}){
   }
   function plan(on){
     planning=on;
-    preview(on?sidingPlan(layout):null);
+    if(on)$('Build').innerHTML=svg('siding')+(on==='double'?'裝上第二環線':'裝上待避線');
+    preview(on==='double'?doublePlan():on?sidingPlan():null);
     paint();
   }
   function select(k){
@@ -186,19 +199,20 @@ export function createBench({root,action,tool,preview,notify,owner,sound}){
     if(!layout)return;
     const reason=sidingReason(layout);
     if(reason)return notify(reason);
-    plan(true);
+    plan('siding');
   };
   $('UndoPlan').onclick=()=>plan(false);
   $('Build').onclick=()=>{
     if(!layout)return;
-    const revision=layout.revision;
+    const revision=layout.revision,kind=planning;
     plan(false);
-    action('siding',{revision});
-    select('switch');
+    action(kind,{revision});
+    if(kind==='double')show('Dispatch');
+    else select('switch');
   };
   $('Sensor').onclick=()=>select(selected==='sensor'?'inspect':'sensor');
   for(const freight of [false,true])$(freight?'Freight':'Passenger').onclick=()=>{
-    if(layout&&owner()&&!!layout.freight!==freight)action('stock',{freight});
+    if(layout&&owner())action('stock',{freight});
   };
   function flip(index){
     if(index<0||!layout)return;
@@ -209,7 +223,7 @@ export function createBench({root,action,tool,preview,notify,owner,sound}){
   return {
     get tab(){return mode;},
     choose(index,key){
-      if(planning)return true;
+      if(planning||shop.choose(index,key))return true;
       const rail=layout.tiles[index];
       if(key==='sensor'){
         if(rail!=='NS'&&rail!=='EW')notify('請選一段直軌安裝感應器');
@@ -228,7 +242,7 @@ export function createBench({root,action,tool,preview,notify,owner,sound}){
       const old=layout;
       layout=l;
       if(!l){
-        dial.cancel();remote=null;planning=false;mode='Track';
+        shop.close();dial.cancel();remote=null;planning=false;mode='Track';
         root.dataset.rack=mode;paint();return;
       }
       if(planning&&old?.revision!==l.revision){
@@ -245,8 +259,14 @@ export function createBench({root,action,tool,preview,notify,owner,sound}){
         sound('stamp');notify('待避線已裝好，點任一道岔切換');
       }else if(old&&l.sensor!==old.sensor){
         sound('click');notify(l.sensor!=null?'列車會在感應器停 4 秒':'已拆下感應器');
-      }else if(old&&l.freight!==old.freight){
-        sound('stamp');notify(l.freight?'已換上貨運列車':'已換上旅客列車');
+      }else if(old&&l.consist?.join()!==old.consist?.join()){
+        sound('stamp');notify('已換上'+l.consist.length+' 輛編組');
+      }else if(old&&!!old.auto!==!!l.auto){
+        sound('stamp');notify(l.auto?'第二列車已上軌，可用號誌調度':'已收回第二列車');
+      }else if(old&&old.revision!==l.revision){
+        sound('click');
+        const index=Object.keys({...old.signals,...l.signals}).find(i=>old.signals?.[i]!==l.signals?.[i]);
+        if(index)notify(l.signals[index]==='red'?'紅燈停車，再點拆除':l.signals[index]?'自動閉塞，再點轉紅燈':'已移除號誌');
       }
       if(mode==='Points'&&selected==='switch'&&focused()<0)select(point());
       paint();

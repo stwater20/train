@@ -14,6 +14,7 @@ const test :Workerd.Config = (
         (name = "live/play/party.mjs", esModule = embed "../live/play/party.mjs"),
         (name = "live/play/crowd.mjs", esModule = embed "../live/play/crowd.mjs"),
         (name = "live/play/layout.mjs", esModule = embed "../live/play/layout.mjs"),
+        (name = "live/play/blueprint.mjs", esModule = embed "../live/play/blueprint.mjs"),
         (name = "live/play/world.mjs", esModule = embed "../live/play/world.mjs"),
         (name = "live/net.json", json = embed "../live/net.json")
       ],

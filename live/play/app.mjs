@@ -166,14 +166,14 @@ async function start(){
       act({type:'dress',...tour.journal.appearance()});
       act({type:'visit',station:id});
     }});
-  let table,openingTable=false,autoTable=location.hash==='#model';
+  let table,openingTable=false,autoTable=['#model','#diorama'].includes(location.hash)||location.hash.startsWith('#model=');
   async function openTable(){
     if(openingTable||table?.active||!home)return;
     openingTable=true;
     controls.stop();
     try{
       if(!table){
-        const {modelTable}=await import('./model-table.mjs?v=2027010208');
+        const {modelTable}=await import('./model-table.mjs?v=2027010301');
         table=modelTable({sound,asset,send:act,redraw:syncSeat,park:()=>eye?.park()});
       }
       if(home)table.open(ready?me?.id:null);

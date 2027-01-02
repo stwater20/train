@@ -1,7 +1,9 @@
 // A tabletop railway. One tile = 1, +X east, +Z south. The track profiles,
 // rolling stock and all scenery share the same construction datum, y=0.
 import * as T from 'three';
-import {layoutPose} from './layout.mjs?v=2027010208';
+import * as railway from './layout.mjs?v=2027010301';
+import {createAccessories} from './model-props.mjs?v=2027010301';
+const {layoutPose}=railway;
 const pi=Math.PI,half=pi/2,tau=2*pi;
 const iron=0x364447,brass=0xcd9d5b,ivory=0xfff2dc,teal=0x196555,
   timber=0x754229,oak=0xad663c,steel=0x7a8b8b,rust=0x8e4d34,vermilion=0xc54824;
@@ -12,8 +14,10 @@ function seed(value){
 function workshop(owner){
   const lit=owner(new T.MeshLambertMaterial());
   const glow=owner(new T.MeshBasicMaterial());
+  const glass=owner(new T.MeshLambertMaterial());
   const metal=owner(new T.MeshPhongMaterial({shininess:61,specular:0x807060}));
   const cube=owner(new T.BoxGeometry()),tube=owner(new T.CylinderGeometry(1,1,1,8));
+  const drum=owner(new T.CylinderGeometry(1,1,1,32));
   const wire=owner(new T.CylinderGeometry(1,1,1,5,1,true));
   const spike=owner(new T.CylinderGeometry(.05,1,1,7)),clump=owner(new T.IcosahedronGeometry(1));
   const plane=owner(new T.PlaneGeometry());
@@ -29,6 +33,29 @@ function workshop(owner){
     g.addColorStop(0,'#fff');g.addColorStop(.5,'#ffffffc5');g.addColorStop(1,'#ffffff00');
     c.fillStyle=g;c.fillRect(0,0,96,96);
   });
+  // A camera-facing halo belongs to the same instance batch and visibility
+  // rule as its lamp. Buildings in front of a light still occlude it.
+  const aura=owner(new T.ShaderMaterial({
+    uniforms:{brightness:{value:0}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`
+      varying vec2 delta;
+      void main(){
+        delta=uv-.5;
+        vec4 center=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+        center.xy+=position.xy*length(instanceMatrix[0].xyz);
+        center.z+=.028;
+        gl_Position=projectionMatrix*center;
+      }`,
+    fragmentShader:`
+      varying vec2 delta;
+      uniform float brightness;
+      void main(){
+        float r=dot(delta,delta);
+        gl_FragColor=vec4(1.,.54,.13,brightness*(exp(-26.*r)*.27+.58*exp(-290.*r)));
+      }`
+  }));
+  const spill=owner(new T.MeshBasicMaterial({map:blur,transparent:true,color:0xffad4b,
+    blending:T.AdditiveBlending,depthWrite:false}));
   const shade=owner(new T.MeshBasicMaterial({map:blur,transparent:true,opacity:.56,depthWrite:false,color:0x2e211a}));
   const draw=owner(new T.MeshBasicMaterial({vertexColors:false,alphaTest:.17}));
   const labels=new Map();
@@ -62,6 +89,11 @@ function workshop(owner){
   const scratch=new T.Object3D(),v=new T.Vector3(),up=new T.Vector3(0,1,0);
   function batch(parent){
     let condition=null;
+    const basis=new T.Matrix4();
+    let framed=false;
+    function frame(x,y,z,yaw=0){
+      basis.makeRotationY(yaw).setPosition(x,y,z);framed=true;
+    }
     const bins=new Map(),records=[];
     function when(fn){condition=fn;}
     function part(g,m,tint,x,y,z,w=1,h=1,d=1,ry=0,rx=0,rz=0,q=null){
@@ -72,14 +104,21 @@ function workshop(owner){
       scratch.position.set(x,y,z);scratch.scale.set(w,h,d);
       if(q)scratch.quaternion.copy(q);else scratch.rotation.set(rx,ry,rz,'YXZ');
       scratch.updateMatrix();
+      if(framed)scratch.matrix.premultiply(basis);
       items.push({matrix:scratch.matrix.clone(),color:new T.Color(tint),condition});
     }
     const box=(c,...a)=>part(cube,lit,c,...a);
     const lamp=(c,...a)=>part(cube,glow,c,...a);
+    function lantern(x,y,z,w=.58){
+      part(plane,aura,0xffffff,x,y,z,w,w,1);
+      part(plane,spill,0xffffff,x,.008,z,w*1.95,w*1.95,1,0,-half);
+    }
+    const windowPane=(c,...a)=>part(cube,glass,c,...a);
     const alloy=(c,...a)=>part(cube,metal,c,...a);
     const oval=(c,...a)=>part(clump,lit,c,...a);
     const cone=(c,...a)=>part(spike,lit,c,...a);
     const post=(c,x,y,z,r,h,rx=0,rz=0)=>part(tube,lit,c,x,y,z,r,h,r,0,rx,rz);
+    const disk=(c,x,y,z,r,h)=>part(drum,lit,c,x,y,z,r,h,r);
     const shadow=(x,z,w,d,y=.002,ry=0)=>part(plane,shade,0xffffff,x,y,z,w,d,1,ry,-half);
     const sign=(name,x,y,z,w,h,ry=0,rx=0)=>part(labels.get(name),draw,0xffffff,x,y,z,w,h,1,ry,rx);
     const q=new T.Quaternion();
@@ -91,6 +130,8 @@ function workshop(owner){
     function flush(){
       for(const [g,mats] of bins)for(const [m,items] of mats){
         const inst=owner(new T.InstancedMesh(g,m,items.length));
+        inst.castShadow=!!(m===lit||m===metal||m===glass);
+        inst.receiveShadow=inst.castShadow||!!m.isMeshLambertMaterial;
         parent.add(inst);records.push({inst,items});
       }
       const update=tiles=>{
@@ -109,9 +150,9 @@ function workshop(owner){
       };
       return update;
     }
-    return {box,lamp,alloy,oval,post,cone,rod,shadow,sign,when,part,flush};
+    return {box,lamp,lantern,windowPane,alloy,oval,post,disk,cone,rod,shadow,sign,when,part,flush,frame};
   }
-  return {batch,map,owner,lit,glow,metal,cube,plane};
+  return {batch,map,owner,aura,spill,lit,glow,metal,cube,plane,glass,clump};
 }
 
 function river(z){
@@ -262,6 +303,10 @@ function panorama(parent,kit,asset,wake){
       5.5+r*Math.sin(a),h*.5-.58,3.5+r*Math.cos(a),h*1.58,h,1,a);
   }
   cards.flush()();
+  const midnight=new T.Color(0x334173),mist=new T.Color(0x344051);
+  return factor=>stars.traverse(node=>{
+    if(node.material)node.material.color.setHex(0xffffff).lerp(node===dome?midnight:mist,factor);
+  });
 }
 
 
@@ -362,6 +407,7 @@ function rails(parent,kit){
   const matrix=new T.Object3D(),tint=new T.Color();
   function rack(g,m,max){
     const mesh=kit.owner(new T.InstancedMesh(g,m,max));parent.add(mesh);
+    mesh.receiveShadow=true;
     mesh.count=0;
     return mesh;
   }
@@ -372,8 +418,11 @@ function rails(parent,kit){
   const forks=[-1,1].map(hand=>rack(switchSteel(kit,profile,hand),chrome,96));
   const wood=rack(sleeper,kit.lit,26*96),bolts=rack(kit.cube,kit.metal,56*96);
   const items=[wood,bolts,...forks,...tracks.flatMap(t=>[t.floor,...t.rail])];
+  let raised=false;
+  const shift=new T.Matrix4(),incline=new T.Matrix4();
   function put(mesh,c,x,y,z,angle,w=1,h=1,d=1){
     matrix.position.set(x,y,z);matrix.rotation.y=angle;matrix.scale.set(w,h,d);matrix.updateMatrix();
+    if(raised)matrix.matrix.premultiply(incline);
     mesh.setMatrixAt(mesh.count,matrix.matrix);mesh.setColorAt(mesh.count++,tint.setHex(c));
   }
   function fork(key,index){
@@ -402,10 +451,19 @@ function rails(parent,kit){
       tie(-.5+.5*Math.sin(a),.5-.5*Math.cos(a),a,.184);
     }
   }
-  return tiles=>{
+  return (tiles,grades={})=>{
     for(const m of items)m.count=0;
     for(let index=0;index<96;index++){
       const key=tiles[index];
+      const grade=grades[index];
+      if(grade?.kind==='turntable')continue;
+      raised=grade?.kind==='bridge';
+      if(raised){
+        const x=index%12,z=index/12|0;
+        incline.identity();
+        incline.elements[key==='EW'?1:9]=grade.dy;
+        incline.setPosition(x,grade.y,z).multiply(shift.makeTranslation(-x,0,-z));
+      }
       if(key?.length===4){fork(key,index);continue;}
       const kind=kinds.indexOf(key);if(kind<0)continue;
       const x=index%12,z=index/12|0,t=tracks[+(kind>=2)],yaw=kind<2?kind*half:-(kind-2)*half;
@@ -465,7 +523,7 @@ function fittings(parent,kit,material,max,label,dynamic=false){
     mesh.setMatrixAt(mesh.count,matrix.matrix);mesh.setColorAt(mesh.count++,shade.setHex(c));
   }
   function local(p,c,u,y,v,w,h,d,a=0,rz=0){
-    box(c,p.x+p.ux*u+p.vx*v,y,p.z+p.uz*u+p.vz*v,w,h,d,p.yaw-p.hand*a,0,rz);
+    box(c,p.x+p.ux*u+p.vx*v,y+(p.y||0),p.z+p.uz*u+p.vz*v,w,h,d,p.yaw-p.hand*a,0,rz);
   }
   function begin(){mesh.count=0;}
   function end(){
@@ -482,7 +540,7 @@ function controls(parent,kit){
   const led=fittings(parent,kit,kit.glow,96*9+32,'lineside-signals',true);
   const gates=crossings.map(({x,z})=>({x,z,level:0,enabled:false,near:false,seen:false}));
   const beamLength=.418,amber=0xffa327,mint=0x5fffd4;
-  let last=null,warning=false,tiles=[],switches=[],sensor=-1,pickup=null,dirty=true;
+  let last=null,warning=false,tiles=[],grades={},switches=[],sensor=-1,pickup=null,dirty=true;
   function motor(p){
     const put=fixed.local;
     // Cast base, throwbar tunnel, ribbed point motor and hazard markings.
@@ -542,6 +600,7 @@ function controls(parent,kit){
   }
   function reader(){
     const p=pickup;
+    if(p.y)fixed.local(p,0x6b695d,0,-p.y*.5,0,.133,p.y,.102);
     fixed.local(p,0x25383c,0,.024,0,.219,.046,.147);
     fixed.local(p,0x3b78ad,0,.076,0,.174,.069,.116);
     fixed.local(p,0x15283a,0,.107,0,.174,.027,.116);
@@ -566,8 +625,11 @@ function controls(parent,kit){
         side=Math.abs(col+offset-river(row))<.62?-.264:-.185;
       }
       if(!east&&row===4)offset=.339;
+      const g=grades[sensor];
+      if(g?.kind==='bridge'){side=.297;offset=0;}
+      if(g?.kind==='tunnel'){side=-.392;offset=.398;}
       pickup={x:col+(east?offset:-side),z:row+(east?side:offset),ux:east?1:0,uz:east?0:1,
-        vx:east?0:-1,vz:east?1:0,hand:1,yaw:east?0:-half,side,offset};
+        vx:east?0:-1,vz:east?1:0,hand:1,yaw:east?0:-half,side,offset,y:g?.y||0};
       reader();
     }
     fixed.end();
@@ -618,7 +680,8 @@ function controls(parent,kit){
     if(pickup)readSensor(poses);
     metal.end();led.end();dirty=false;
   }
-  function setTiles(next){
+  function setTiles(next,heights={}){
+    grades=heights;
     tiles=next.slice();
     const previous=switches;switches=[];
     for(let i=0;i<tiles.length;i++){
@@ -627,7 +690,7 @@ function controls(parent,kit){
       p.throw=last?.throw??Number(p.selected);switches.push(p);
     }
     for(const g of gates){
-      g.enabled=tiles[g.x+48]==='NS';
+      g.enabled=tiles[g.x+48]==='NS'&&!grades[g.x+48];
       if(g.enabled)g.circuit=approachCircuit(g,tiles);
       else{g.near=false;g.seen=false;g.level=0;}
     }
@@ -638,7 +701,7 @@ function controls(parent,kit){
     if(sensor===next)return;
     sensor=next;install();draw([],last||0);
   }
-  function animate(poses,now){
+  function animate(poses,now,autoPoses){
     const dt=last===null?0:Math.min(200,Math.max(0,now-last));
     last=now;let moving=false;
     for(const p of switches){
@@ -651,7 +714,7 @@ function controls(parent,kit){
     warning=false;
     for(const g of gates){
       if(!g.enabled)continue;
-      const near=triggered(g.circuit,poses);
+      const near=triggered(g.circuit,poses)||triggered(g.circuit,autoPoses);
       const before=g.level;
       if(!g.seen){g.seen=true;g.level=Number(near);}
       else g.level=near?Math.min(1,g.level+dt/489):Math.max(0,g.level-dt/736);
@@ -755,6 +818,7 @@ function scenery(parent,kit){
       sign(main?'花 谷':'北  岸',sx,.315,sz+side*.012,.299,.111,side===1?0:pi);
       post(iron,sx-.159*s,.275,sz,.008,.334);
       lamp(0xfff1af,sx-.159*s,.441,sz,.055,.026,.042);
+      b.lantern(sx-.159*s,.441,sz,.56);
     }
     const canopy=main?1.53:.709;
     for(let j=0;j<=2;j++){
@@ -808,7 +872,7 @@ function scenery(parent,kit){
         box(0x974827,tx,.261,cz+s*.243,.019,.343,.039);
         if(!k)continue;
         box(0x335153,tx,.282,cz+s*.237,.111,.132,.029);
-        box(0x93b7ab,tx,.297,cz+s*.254,.09,.078,.008);
+        b.windowPane(0x93b7ab,tx,.297,cz+s*.254,.09,.078,.008);
         box(0xeae3b9,tx,.286,cz+s*.259,.006,.117,.007);
       }
     }
@@ -887,7 +951,7 @@ function scenery(parent,kit){
       box(0x623b27,x,height+.038,z+s*.208,.526,.024,.031);
       for(let j=-3;j<=3;j++)box(0x775747,x+j*.068,height+.108,z+s*.101,.009,.01,.231,0,s*.412);
       box(0x3f565c,x,height*.57+.04,z+s*.159,.317,.123,.017);
-      box(0x8cb8b7,x,height*.57+.057,z+s*.172,.287,.072,.009);
+      b.windowPane(0x8cb8b7,x,height*.57+.057,z+s*.172,.287,.072,.009);
       for(const i of [-1,0,1])box(0xecdcb5,x+i*.092,height*.57+.039,z+s*.179,.008,.116,.009);
       box(0x794632,x+s*.207,.146,z,.03,.22,.1);
       if(height>.32)box(0x46606c,x+s*.217,.308,z,.019,.082,.168);
@@ -1021,7 +1085,7 @@ function scenery(parent,kit){
     const x=i+1;
     for(const z of [1,6]){
       const s=z===1?-1:1,tz=z-s*.207;
-      when(t=>t[z*12+x]==='EW'&&(z!==1||x<4||x>7||!siding(t)));
+      when(t=>t[z*12+x]==='EW'&&!t.signals?.[z*12+x]&&(z!==1||x<4||x>7||!siding(t)));
       if(i%3===0){
         post(iron,x,.184,tz,.012,.367);
         box(iron,x,.348,tz,.066,.173,.045);
@@ -1036,7 +1100,7 @@ function scenery(parent,kit){
         if(i%3===1)for(const d of [-1,1])sign('30',x+.014*d,.241,tz,.085,.072,d*half);
         const end=i%3===1?1:2;
         if(i+end<9){
-          when(t=>t[z*12+x]==='EW'&&t[z*12+x+end]==='EW'&&(z!==1||!siding(t)));
+          when(t=>t[z*12+x]==='EW'&&t[z*12+x+end]==='EW'&&!t.signals?.[z*12+x]&&!t.signals?.[z*12+x+end]&&(z!==1||!siding(t)));
           for(const d of [-.068,0,.068]){
             rod(iron,x,.419,tz+d,x+end/2,.381,tz+d,.00155);
             rod(iron,x+end/2,.381,tz+d,x+end,.419,tz+d,.00155);
@@ -1056,6 +1120,35 @@ function scenery(parent,kit){
         cone(0x65833b,u,.027,v,.031,h+.012,.021);
         oval([0xffce4b,0xff8866,0xfff1cb][j%3],u,h,v,.021,.021,.023,j*.54);
       }
+    }
+  }
+  // Warm enamel lanterns lead the eye from the river towards the fields.
+  for(const z of [1,6]){
+    const side=z===1?1:-1;
+    for(const x of [2.43,3.9,6.48,8.62,9.36]){
+      const edge=z+side*.366;
+      when(t=>t[z*12+Math.round(x)]==='EW'&&(z===6||!siding(t)));
+      post(iron,x,.171,edge,.012,.34);
+      post(iron,x,.048,edge,.028,.096);
+      box(oak,x,.352,edge,.118,.018,.086);
+      box(iron,x,.426,edge,.105,.016,.101);
+      cone(iron,x,.45,edge,.081,.051,.081,pi*.25);
+      lamp(0xffda79,x,.391,edge,.069,.065,.069);
+      for(const d of [-1,1])box(iron,x+.036*d,.391,edge+.035*d,.006,.073,.006);
+      b.lantern(x,.391,edge,.68);
+    }
+  }
+  // Match-scale verge grasses and tiny wildflowers. All living inside
+  // the ballast margin so the next construction cell stays unobstructed.
+  const flora=seed(2911);
+  for(const z of [1,6])for(let x=2;x<=9;x++){
+    if(x===5||x===6||x===9)continue;
+    when(t=>t[z*12+x]==='EW'&&(z===6||!siding(t)));
+    for(let i=0;i<34;i++){
+      const u=x-.46+.92*flora(),v=z+(z===1?1:-1)*(.228+flora()*.245);
+      const height=.031+.056*flora();
+      cone([0x93a73c,0xa0ad4c,0x82933f,0x5e8236][i%4],u,height*.5,v,.023,height,.012,flora()*3,.48,flora()-.5);
+      if(i%6===2)box(i%4?0xffca65:0xffefce,u,height,v,.018,.019,.019,.6);
     }
   }
   return b.flush();
@@ -1130,7 +1223,7 @@ function coach(parent,kit,number){
         box(blue,s*.104,.19,z,.003,.049,.03);
         box(steel,s*.104,.092,z,.006,.007,.044);
       }else{
-        box(0x3c667a,s*.097,.196,z,.005,.049,.038);
+        b.windowPane(0x3c667a,s*.097,.196,z,.005,.049,.038);
         box(0x87adb2,s*.1,.207,z,.003,.015,.038);
         if(i%2===0)lamp(0xffce83,s*.1,.174,z,.004,.008,.036);
       }
@@ -1167,7 +1260,7 @@ function coach(parent,kit,number){
 function freightCoach(parent,kit,i){
   const car=new T.Group(),b=kit.batch(car);
   car.name=i?'intermodal-flat-'+i:'yard-diesel';parent.add(car);
-  const {box,alloy,post,lamp,rod,shadow,sign}=b;
+  const {box,alloy,post,lamp,rod,shadow,sign,windowPane}=b;
   const diesel=0x116761,chrome=0xa6acaa,lemon=0xffc054,soot=0x243139;
   shadow(0,0,.327,.811,.046);shadow(0,0,.217,.664,.0464);
   box(soot,0,.076,0,.149,.041,.535);
@@ -1197,7 +1290,7 @@ function freightCoach(parent,kit,i){
     for(const s of [-1,1]){
       box(0x70a2a5,0,.251,-.078+s*.076,.139,.055,.006);
       box(diesel,0,.249,-.078+s*.081,.007,.061,.009);
-      box(0x99c2bd,s*.086,.255,-.078,.007,.05,.117);
+      windowPane(0x99c2bd,s*.086,.255,-.078,.007,.05,.117);
       box(diesel,s*.091,.249,-.079,.005,.069,.009);
       box(lemon,s*.086,.169,-.078,.005,.018,.15);
       sign('D 32',s*.088,.132,-.078,.082,.039,s*half);
@@ -1228,6 +1321,79 @@ function freightCoach(parent,kit,i){
       box(steel,.024*Math.cos(a),.238,.158-.024*Math.sin(a),.04,.005,.013,a+.32);
     }
     post(chrome,0,.24,.158,.012,.01);
+  }else if(i===3){
+    car.name='insulated-tank';
+    const pearl=0xeeeade,red=0x994534;
+    for(const d of [-1,1]){
+      box(0x465866,0,.132,d*.162,.154,.074,.036);
+      post(pearl,0,.194,.231*d,.072,.025,half);
+      post(0xc5c8bd,0,.194,.244*d,.054,.012,half);
+      box(red,0,.113,.26*d,.168,.017,.021);
+      lamp(0xcd371c,.062*d,.11,.272,.023,.02,.009);
+    }
+    post(pearl,0,.194,0,.087,.447,half);
+    post(0xd3512a,0,.194,0,.089,.118,half);
+    post(steel,0,.286,0,.037,.033);
+    post(soot,0,.305,0,.046,.01);
+    for(const d of [-1,1]){
+      for(const z of [.08,.176])post(0x9b9e94,0,.194,d*z,.09,.011,half);
+      sign('V R',.09*d,.197,0,.079,.036,d*half);
+      box(chrome,.097*d,.129,0,.009,.013,.417);
+      for(const u of [-1,1])rod(soot,.098*d,.116,.136+u*.027,.098*d,.291,.136+u*.027,.003);
+      for(let j=0;j<6;j++)rod(chrome,.099*d,.127+j*.03,.109,.099*d,.127+j*.03,.163,.003);
+      for(const u of [-1,1])rod(red,.058*d,.264,.087*u,.058*d,.319,.087*u,.003);
+      rod(red,.058*d,.319,-.087,.058*d,.319,.087,.003);
+    }
+  }else if(i===4){
+    car.name='copper-valley-steam';
+    const red=0xb83b23,black=0x172629,gold=0xefb855;
+    // Brass-banded boiler, boxed firebox, cab and bunker.
+    box(red,0,.112,0,.188,.027,.53);
+    post(0x2b393a,0,.208,-.07,.079,.335,half);
+    for(const z of [-.232,-.167,-.042,.049])post(gold,0,.208,z,.081,.011,half);
+    post(black,0,.208,-.247,.076,.019,half);
+    post(steel,0,.208,-.258,.053,.009,half);
+    post(black,0,.208,-.264,.043,.012,half);
+    post(gold,0,.208,-.277,.014,.017,half);
+    post(gold,0,.292,-.235,.028,.03,half);
+    lamp(0xffedb8,0,.292,-.252,.04,.033,.012);
+    post(black,0,.304,-.165,.028,.069);
+    post(0x946032,0,.341,-.165,.036,.019);
+    post(black,0,.357,-.165,.044,.019);
+    post(0x425453,0,.365,-.165,.028,.007);
+    post(brass,0,.299,-.076,.029,.044);
+    post(soot,0,.289,.012,.041,.036);
+    post(gold,0,.31,.012,.042,.012);
+    box(0x174842,0,.198,.136,.181,.178,.154);
+    box(black,0,.262,.136,.174,.079,.16);
+    box(gold,0,.212,.136,.187,.011,.151);
+    box(black,0,.151,.231,.181,.073,.052);
+    for(let j=-2;j<=2;j++)b.oval(0x2d3433,j*.033,.189,.226,.021,.019,.028,j*.425);
+    for(const d of [-1,1]){
+      box(black,d*.048,.326,.133,.109,.024,.198,0,0,-.186*d);
+      box(gold,d*.095,.313,.133,.013,.021,.199);
+      windowPane(0x6e9697,d*.091,.264,.139,.005,.062,.117);
+      box(0x235849,d*.095,.265,.139,.007,.068,.01);
+      sign('V R',d*.093,.161,.139,.078,.043,d*half);
+      rod(gold,d*.079,.223,-.211,d*.079,.223,.064,.004);
+      for(const z of [-.182,-.039,.035])rod(gold,d*.061,.223,z,d*.081,.223,z,.004);
+      post(black,d*.078,.116,-.185,.033,.103,half);
+      for(let j=-1;j<2;j++){
+        const z=j*.089-.005;
+        post(black,d*.078,.092,z,.05,.019,0,half);
+        post(red,d*.089,.092,z,.043,.012,0,half);
+        for(let k=0;k<4;k++)box(0xe06a3d,d*.095,.092,z,.004,.073,.008,0,k*pi*.25);
+        post(gold,d*.097,.092,z,.014,.01,0,half);
+      }
+      rod(chrome,d*.1,.081,-.176,d*.1,.081,.086,.006);
+      rod(steel,d*.1,.077,-.105,d*.1,.111,-.184,.005);
+    }
+    for(let j=-3;j<=3;j++)box(red,.025*j,.088,-.273,.014,.068,.013,.441);
+    box(red,0,.063,-.288,.179,.018,.011);
+    for(const d of [-1,1]){
+      windowPane(0x567780,d*.042,.264,.219,.054,.054,.008);
+      lamp(0xb42f15,d*.073,.118,.267,.019,.015,.009);
+    }
   }else{
     const shell=i===1?0xb4482a:0x22678c;
     const rim=i===1?0xd46b36:0x4685a0;
@@ -1269,46 +1435,146 @@ function freightCoach(parent,kit,i){
   return car;
 }
 
+function rollingStock(world,kit,props){
+  const pool=new Map();
+  const passenger=['electric','coach','coach'];
+  const goods=['diesel','container','tank'];
+  let consists=[[],[]],signature='';
+  let smoke=null;
+  const matrix=new T.Object3D();
+  function engine(key){
+    if(key==='steam'||key==='tank'||key==='diesel')return freightCoach(world,kit,{steam:4,tank:3,diesel:0}[key]);
+    if(key.startsWith('container'))return freightCoach(world,kit,key==='container1'?1:2);
+    return coach(world,kit,key==='electric'?0:key==='trailer'?2:1);
+  }
+  // Lazily cache exactly the models a player has used. Moving a car or
+  // changing its position in a train never requires reallocating its buffers.
+  function select(main=passenger,auto=[]){
+    const key=main.join(',')+'|'+auto.join(',');
+    if(signature===key)return;
+    signature=key;
+    const used={};
+    const previous=consists.map(train=>train.map(car=>({visible:car.visible,p:car.position.clone(),q:car.quaternion.clone()})));
+    for(const cars of pool.values())for(const car of cars)car.visible=false;
+    consists=[main,auto].map((list,t)=>list.map((name,i)=>{
+      const token=name==='coach'&&i===list.length-1?'trailer':name==='container'?name+(1+(i+1)%2):name;
+      if(!pool.has(token))pool.set(token,[]);
+      const cars=pool.get(token),n=used[token]||0;
+      used[token]=n+1;
+      if(!cars[n]){
+        const car=cars[n]=engine(token);
+        car.traverse(obj=>{if(obj.isMesh&&!obj.isInstancedMesh)obj.castShadow=obj.receiveShadow=true;});
+      }
+      const car=cars[n],prior=previous[t][i];
+      if(prior){
+        car.visible=prior.visible;car.position.copy(prior.p);car.quaternion.copy(prior.q);
+      }
+      return car;
+    }));
+    if(smoke)smoke.visible=false;
+  }
+  function placeTrain(poses,autoPoses){
+    for(let t=0;t<2;t++){
+      const train=consists[t],positions=t?autoPoses:poses;
+      for(let i=0;i<train.length;i++){
+        const car=train[i],pose=positions?.[i];
+        car.visible=!!pose;
+        if(pose){
+          car.position.set(pose.x,pose.y||0,pose.z);
+          car.rotation.set(pose.pitch||0,pose.yaw+props.yawOffset(pose.x,pose.z),0,'YXZ');
+        }
+      }
+    }
+    if(smoke)smoke.visible=!!poses?.[0]&&consists[0][0]?.name==='copper-valley-steam'&&smoke.count>0;
+  }
+  function animate(poses,now,grades){
+    const p=poses?.[0];
+    if(!p||consists[0][0]?.name!=='copper-valley-steam')return;
+    if(!smoke){
+      const mat=kit.owner(new T.MeshBasicMaterial({color:0xfff8e9,transparent:true,opacity:.43,depthWrite:false}));
+      smoke=kit.owner(new T.InstancedMesh(kit.clump,mat,7));
+      smoke.name='exhaust';smoke.frustumCulled=false;
+      consists[0][0].add(smoke);
+    }
+    smoke.count=0;
+    if(!grades[Math.round(p.z)*12+Math.round(p.x)]){
+      for(let i=0;i<7;i++){
+        const f=(i/7+now*.00084)%1,r=.029+.064*f;
+        matrix.position.set(.028*Math.sin(f*9),.372+.379*f,-.165+.284*f*f);
+        matrix.rotation.set(f*4,f*5,0);
+        matrix.scale.set(r,r,r*1.28);
+        matrix.updateMatrix();smoke.setMatrixAt(i,matrix.matrix);smoke.count++;
+      }
+    }
+    smoke.visible=!!smoke.count;smoke.instanceMatrix.needsUpdate=true;
+  }
+  select();
+  return {placeTrain,animate,select,passenger,goods};
+}
+
 export function createDiorama(scene,asset=path=>path,wake=()=>{}){
   const owned=new Set();
   const kit=workshop(o=>{owned.add(o);return o;});
   const world=new T.Group(),outside=new T.Group();
   world.name='valley-miniature';outside.visible=false;world.add(outside);scene.add(world);
   tabletop(world,kit,outside);
-  panorama(outside,kit,asset,wake);
+  const sky=panorama(outside,kit,asset,wake);
   const track=rails(world,kit),town=scenery(world,kit);
   const mechanisms=controls(world,kit);
-  const passenger=[0,1,2].map(i=>coach(world,kit,i));
-  let cars=passenger,freight=null;
-  function setFreight(enabled){
-    if(enabled&&!freight)freight=[0,1,2].map(i=>freightCoach(world,kit,i));
-    const next=enabled?freight:passenger;
-    if(cars===next)return;
-    for(let i=0;i<3;i++){
-      next[i].position.copy(cars[i].position);
-      next[i].quaternion.copy(cars[i].quaternion);
-      next[i].visible=cars[i].visible;cars[i].visible=false;
-    }
-    cars=next;
+  function release(parent){
+    parent.removeFromParent();
+    parent.traverse(mesh=>{
+      if(mesh.isInstancedMesh&&owned.delete(mesh))mesh.dispose();
+    });
   }
-  const empty=Array(96).fill(0);
-  track(empty);town(empty);mechanisms.setTiles(empty);
+  const props=createAccessories(world,kit,release);
+  const stock=rollingStock(world,kit,props);
+  let state={},grades={},lastKey='',dusk=-1;
+  function setTiles(tiles){
+    const {decor={},structures={},signals={}}=state;
+    const key=tiles.join(',')+JSON.stringify([decor,structures,Object.keys(signals)]);
+    if(key!==lastKey){
+      lastKey=key;
+      grades=props.update(state,tiles);
+      const occupied=tiles.slice();
+      for(const i of Object.keys(decor))occupied[i]='placed';
+      for(const i of Object.keys(grades))occupied[i]='built';
+      occupied.signals=signals;
+      track(tiles,grades);town(occupied);mechanisms.setTiles(tiles,grades);
+    }
+    props.setSignals(state);
+  }
+  function setLayout(l){
+    state=l;
+    stock.select(l.consist||(l.freight?stock.goods:stock.passenger),l.auto?(l.auto.consist||stock.goods):[]);
+    setTiles(l.tiles);
+    mechanisms.setSensors(l.sensor!=null?[l.sensor]:[]);
+  }
+  function setDusk(factor){
+    if(Math.abs(factor-dusk)<.001)return;
+    dusk=factor;
+    kit.aura.uniforms.brightness.value=factor*factor;
+    kit.spill.opacity=.29*factor*factor;
+    kit.glass.emissive.setHex(0xffb852).multiplyScalar(factor*1.36);
+    kit.glass.color.setScalar(1-factor*.82);
+    sky(factor);
+  }
+  setTiles(Array(96).fill(0));
   return {
-    setTiles(tiles){track(tiles);town(tiles);mechanisms.setTiles(tiles);},
+    setTiles,setLayout,setDusk,
+    setSignals:props.setSignals,
+    heightAt:props.heightAt,
+    yawOffset:props.yawOffset,
     get crossing(){return mechanisms.crossing;},
-    animate:mechanisms.animate,
-    setSensors:mechanisms.setSensors,
-    setFreight,
-    setCab(value){outside.visible=!!value;},
-    placeTrain(poses){
-      for(let i=0;i<cars.length;i++){
-        const car=cars[i],pose=poses?.[i];
-        car.visible=!!pose;
-        if(pose){
-          car.position.set(pose.x,0,pose.z);car.rotation.y=pose.yaw;
-        }
-      }
+    animate(poses,now,autoPoses){
+      stock.animate(poses,now,grades);
+      const moving=props.animate(now);
+      return mechanisms.animate(poses,now,autoPoses)||moving;
     },
+    setSensors:mechanisms.setSensors,
+    setFreight(enabled){stock.select(enabled?['diesel','container','container']:stock.passenger);},
+    setCab(value){outside.visible=!!value;},
+    placeTrain:stock.placeTrain,
     dispose(){
       world.removeFromParent();
       for(const item of owned)item.dispose();

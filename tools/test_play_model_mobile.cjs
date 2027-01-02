@@ -248,7 +248,7 @@ async function sidingTrip(a,b,both){
     await u.p.tap('#modelEntry:enabled');
     await u.p.waitForSelector('#modelTable #modelCanvas');
     await until('fresh table',()=>u.layout?.driver===a.id);
-    assert.equal(u.sent.at(-1).v,2,'new controls require layout protocol v2');
+    assert.equal(u.sent.at(-1).v,3,'new controls require layout protocol v3');
   }
   await both('two people on the demo loop',l=>l.people.length===2&&l.tiles.filter(Boolean).length===28);
   const pair=(l,state)=>l.tiles[15]==='WES'+state&&l.tiles[20]==='EWS'+state;

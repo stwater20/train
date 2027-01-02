@@ -1,6 +1,15 @@
 // The tabletop uses tile widths for distance and server milliseconds for time.
 // Progress is measured from the entry edge towards exit even while reversing.
 export const COLS=12, ROWS=8, CAR_SPACING=.61;
+export const BRIDGE_HEIGHT=.18;
+const passenger=['electric','coach','coach'], goods=['diesel','container','tank'];
+const engines=['electric','diesel','steam'], wagons=['coach','container','tank'];
+const scenery=['home','shop','trees','station','field'];
+const straight=t=>t==='EW'||t==='NS';
+const cars=l=>l.consist?.length||3;
+const separation=.8;
+const validConsist=c=>Array.isArray(c)&&c.length>=1&&c.length<=5&&
+  engines.includes(c[0])&&c.slice(1).every(car=>wagons.includes(car));
 export const TILES=['EW','NS','NE','ES','SW','WN'];
 // Common edge, through edge, diverging edge, selected branch (0 or 1).
 export const TURNOUTS=['WEN0','WES0','EWN0','EWS0','NSE0','NSW0','SNE0','SNW0'];
@@ -27,7 +36,33 @@ export function createLayout(now=Date.now()){
   tiles[13]='ES';tiles[22]='SW';tiles[73]='NE';tiles[82]='WN';
   return {tiles,driver:null,people:[],index:79,exit:'E',progress:.5,time:now,
     speed:0,level:0,reverse:false,blocked:false,revision:0,
-    target:0,siding:false,freight:false,sensor:null,dwellUntil:0};
+    target:0,siding:false,freight:false,sensor:null,dwellUntil:0,waiting:'',
+    consist:passenger.slice(),auto:null,signals:{},decor:{},structures:{}};
+}
+
+export function makeAuto(index,exit,progress){
+  return {index,exit,progress,reverse:false,consist:goods.slice(),freight:true,
+    speed:0,level:1,target:40,blocked:false,dwellUntil:0,waiting:''};
+}
+
+export function autoLayout(l){
+  return l.auto?{...l.auto,tiles:l.tiles,time:l.time,sensor:l.sensor,
+    signals:l.signals,structures:l.structures}:null;
+}
+
+export function layoutMoving(l){
+  const running=p=>!!(p&&(p.speed||p.level&&!p.waiting));
+  return running(l)||running(l?.auto);
+}
+
+function bridgeAt(l,index){
+  if(!l.structures||!straight(l.tiles[index]))return null;
+  if(l.structures[index]==='bridge')return index;
+  const step=l.tiles[index]==='EW'?1:COLS;
+  for(const center of [index-step,index+step]){
+    if(l.structures[center]==='bridge'&&l.tiles[center]===l.tiles[index])return center;
+  }
+  return null;
 }
 
 export function tileLength(tile){
@@ -86,14 +121,15 @@ function trace(layout,distance){
 
 function stop(l){
   l.level=l.speed=l.target=l.dwellUntil=0;
+  l.waiting='';
 }
 
 // The rear coach leads when backing up. An engine placed on a short siding
 // can run by itself until the other coaches fit behind it.
 function leadOffset(l){
   if(!l.reverse)return 0;
-  if(!trace(l,-2*CAR_SPACING).gap)return -2*CAR_SPACING;
-  return trace(l,-CAR_SPACING).gap?0:-CAR_SPACING;
+  for(let i=cars(l)-1;i>0;i--)if(!trace(l,-i*CAR_SPACING).gap)return -i*CAR_SPACING;
+  return 0;
 }
 
 function limit(l,travel,lead=leadOffset(l)){
@@ -143,21 +179,62 @@ function approach(v,target,d,dt){
   return {travel:d-.5*speed*left,speed,arrival:0};
 }
 
-function motion(l,lead,dt){
+// Follow the actual route ahead, comparing each oncoming car's centre in
+// our direction of travel. Neighbouring parallel rails never share a block.
+function obstruction(l,lead,range,otherTrain){
+  let {index,exit,progress}=lead?trace(l,lead):l;
+  const start=index,sign=l.reverse?-1:1;
+  const traffic=[];
+  if(otherTrain)for(let i=0;i<cars(otherTrain);i++){
+    const p=trace(otherTrain,-i*CAR_SPACING);
+    if(!p.gap)traffic.push(p);
+  }
+  let ahead=0,reason='',limit=Infinity;
+  while(ahead<=range+separation){
+    const length=tileLength(l.tiles[index]);
+    const signal=l.signals?.[index];
+    if(signal==='red'||signal==='auto'&&otherTrain&&covers(otherTrain,index)){
+      const d=ahead+sign*(.5-progress);
+      if(d>0&&d-.34<limit){reason='signal';limit=d-.34;}
+    }
+    for(const p of traffic)if(p.index===index){
+      const local=p.exit===exit?p.progress:length-p.progress;
+      const d=ahead+sign*(local-progress);
+      if(d>=0&&d-separation<limit){reason='train';limit=d-separation;}
+    }
+    if(index===start&&ahead>0)break;
+    ahead+=l.reverse?progress:length-progress;
+    const next=neighbour(l.tiles,index,exit,l.reverse);
+    if(!next)break;
+    index=next.index;exit=next.exit;
+    progress=l.reverse?tileLength(l.tiles[index]):0;
+  }
+  return limit<=range+1e-9?{reason,d:Math.max(limit,0)}:null;
+}
+
+function motion(l,lead,dt,otherTrain){
   const v=l.speed,target=l.level?(l.target||speeds[l.level])/40:0;
   const accel=target>v?acceleration:-braking;
   const duration=(target-v)/accel,ramp=Math.min(dt,duration);
   const speed=dt<duration?v+accel*ramp:target;
   const travel=(v+speed)*.5*ramp+target*(dt-ramp);
-  if(target&&l.sensor!=null){
-    const d=sensorAhead(l,lead,travel+speed*speed/(2*braking));
-    if(d)return approach(v,target,d,dt);
+  const range=travel+speed*speed/(2*braking);
+  const sensor=target&&l.sensor!=null?sensorAhead(l,lead,range):0;
+  if(otherTrain||l.signals&&Object.keys(l.signals).length){
+    const block=obstruction(l,lead,range,otherTrain);
+    if(block&&(!sensor||block.d<=sensor)){
+      if(block.d<1e-7)return {travel:0,speed:0,waiting:block.reason};
+      const slowed=approach(v,target,block.d,dt);
+      if(slowed.arrival)return {travel:block.d,speed:0,waiting:block.reason};
+      return slowed;
+    }
   }
+  if(sensor)return approach(v,target,sensor,dt);
   return {travel,speed,arrival:0};
 }
 
 // Advance against the clock at receipt, never the sender's frame time.
-export function advanceLayout(l,now){
+function advanceTrain(l,now,otherTrain){
   if(!Number.isFinite(now)||now<=l.time)return;
   let start=l.time,previousStop=false;
   l.time=now;
@@ -169,11 +246,12 @@ export function advanceLayout(l,now){
       l.dwellUntil=0;
     }
     const lead=leadOffset(l);
-    const {travel,speed,arrival}=motion(l,lead,(now-start)/1000);
+    const {travel,speed,arrival,waiting}=motion(l,lead,(now-start)/1000,otherTrain);
     const gap=limit(l,travel,lead);
     Object.assign(l,trace(l,(l.reverse?-1:1)*Math.max(0,travel-gap)));
     if(gap){stop(l);l.blocked=true;return;}
     l.speed=speed;
+    l.waiting=l.level&&waiting||'';
     if(!arrival)return;
     l.dwellUntil=start+arrival*1000+dwell;
     // After two pickups on an unchanged loop, additional laps repeat the
@@ -184,6 +262,25 @@ export function advanceLayout(l,now){
     }
     previousStop=true;
   }
+}
+
+export function advanceLayout(l,now){
+  if(!l.auto)return advanceTrain(l,now);
+  if(!Number.isFinite(now)||now<=l.time)return;
+  const second=autoLayout(l);
+  // Bound each step to less than a quarter tile even at full power. Each
+  // train must clear the other's last position before entering its block.
+  while(l.time<now){
+    const tick=Math.min(now,l.time+100);
+    advanceTrain(l,tick,second);
+    advanceTrain(second,tick,l);
+    if(!l.speed&&!second.speed&&!l.dwellUntil&&!second.dwellUntil&&
+       (!l.level||l.waiting)&&(!second.level||second.waiting)){
+      l.time=now;break;
+    }
+  }
+  const {tiles,time,sensor,signals,structures,...state}=second;
+  l.auto=state;
 }
 
 // Predict without mutating the packet. Freeze on a lost connection instead
@@ -197,16 +294,24 @@ export function predictLayout(layout,now=layout.time){
 export function layoutPose(layout,offset=0,now=layout.time){
   const l=now>layout.time?predictLayout(layout,now):layout;
   const p=trace(l,offset);
-  return p.gap?null:tilePose(p.index,l.tiles[p.index],p.progress,p.exit);
+  if(p.gap)return null;
+  const pose=tilePose(p.index,l.tiles[p.index],p.progress,p.exit);
+  const bridge=bridgeAt(l,p.index);
+  if(bridge!=null){
+    const dir=Math.sign(bridge-p.index)*('ES'.includes(p.exit)?1:-1);
+    pose.y=BRIDGE_HEIGHT*(dir<0?1-p.progress:dir>0?p.progress:1);
+    pose.pitch=dir*Math.atan(BRIDGE_HEIGHT);
+  }
+  return pose;
 }
 
 export function layoutPoses(layout,now=layout.time){
   const l=now>layout.time?predictLayout(layout,now):layout;
-  return [0,-CAR_SPACING,-2*CAR_SPACING].map(d=>layoutPose(l,d));
+  return Array.from({length:cars(l)},(_,i)=>layoutPose(l,-i*CAR_SPACING));
 }
 
-export function occupied(l,index){
-  for(let i=0;i<3;i++){
+function covers(l,index){
+  for(let i=0;i<cars(l);i++){
     const d=-i*CAR_SPACING;
     if(trace(l,d).index===index||trace(l,d-overhang).index===index||
        trace(l,d+overhang).index===index)return true;
@@ -214,9 +319,140 @@ export function occupied(l,index){
   return false;
 }
 
+export function occupied(l,index){
+  return covers(l,index)||!!(l.auto&&covers(autoLayout(l),index));
+}
+
+export function signalRed(l,index){
+  return l.signals?.[index]==='red'||l.signals?.[index]==='auto'&&occupied(l,Number(index));
+}
+
 export function releaseLayout(l){
   stop(l);
+  if(l.auto)stop(l.auto);
   l.driver=null;
+}
+
+function structureArea(l,index,kind){
+  if(!valid(index)||!straight(l.tiles[index]))return null;
+  if(kind!=='bridge')return [index];
+  const horizontal=l.tiles[index]==='EW';
+  if(horizontal&&(index%COLS===0||index%COLS===COLS-1))return null;
+  const step=horizontal?1:COLS;
+  const area=[index-step,index,index+step];
+  return area.every(i=>l.tiles[i]===l.tiles[index])?area:null;
+}
+
+function equipmentReason(l){
+  const used=new Set();
+  for(const [key,kind] of Object.entries(l.structures)){
+    if(!['bridge','tunnel','turntable'].includes(kind))return '請選擇有效的設施。';
+    const area=structureArea(l,Number(key),kind);
+    if(!area)return kind==='bridge'?'橋梁需要連續三格同方向的直軌。':'請選擇一段直軌。';
+    for(const i of area){
+      if(used.has(i))return '設施不能重疊，請先移開原有設施。';
+      used.add(i);
+    }
+    if(kind==='turntable'&&(l.signals[key]||l.sensor===Number(key)))return '請先移開號誌或感應器。';
+  }
+  return '';
+}
+
+function tooClose(l){
+  if(!l.auto)return false;
+  const other=layoutPoses(autoLayout(l));
+  return layoutPoses(l).some(p=>p&&other.some(q=>q&&Math.hypot(p.x-q.x,p.z-q.z)<.69));
+}
+
+// Validate physical data at the blueprint boundary. Authoritative controls,
+// identities and clocks are reconstructed separately, never imported.
+export function validateLayout(l){
+  if(!Array.isArray(l?.tiles)||l.tiles.length!==COLS*ROWS||
+    !l.tiles.every(t=>t===0||rails.has(t)))return '作品軌道無效。';
+  for(const part of [l.decor,l.structures,l.signals]){
+    if(!part||typeof part!=='object'||Array.isArray(part)||
+      !Object.keys(part).every(k=>valid(Number(k))&&String(Number(k))===k))return '零件位置無效。';
+  }
+  for(const [i,kind] of Object.entries(l.decor)){
+    if(l.tiles[i]||!scenery.includes(kind))return '場景只能放在空地。';
+  }
+  for(const [i,mode] of Object.entries(l.signals)){
+    if(!straight(l.tiles[i])||!['auto','red'].includes(mode))return '號誌位置無效。';
+  }
+  if(l.sensor!==null&&(!valid(l.sensor)||!straight(l.tiles[l.sensor])))return '感應器位置無效。';
+  if(typeof l.siding!=='boolean'||l.siding&&
+    !sidingPlan().every(({index,tile})=>l.tiles[index]===(tile.length===4?
+      tile.slice(0,3)+l.tiles[15][3]:tile)))return '待避線連動異常。';
+  const reason=equipmentReason(l);
+  if(reason)return reason;
+  for(const train of l.auto?[l,l.auto]:[l]){
+    const rail=activeRail(l.tiles[train.index]);
+    if(!validConsist(train.consist)||typeof train.reverse!=='boolean'||
+       !valid(train.index)||!rail||typeof train.exit!=='string'||train.exit.length!==1||
+       !rail.includes(train.exit)||!Number.isFinite(train.progress)||
+       train.progress<0||train.progress>tileLength(rail))return '列車位置或編組無效。';
+  }
+  if(l.auto!==null&&(!l.auto||l.auto.consist.join()!==goods.join()))return '自動列車編組無效。';
+  return tooClose(l)?'兩列車需要保持距離。':'';
+}
+
+// Match the active train's direction on the same circuit. On a separate
+// line both operators start eastbound whenever the track allows it.
+function placement(l,index,automatic=false){
+  const rail=activeRail(l.tiles[index]);
+  if(!rail)return null;
+  let exit=rail==='EW'?'E':rail[1];
+  if(automatic){
+    let p=l;
+    for(let i=0;i<l.tiles.length;i++){
+      if(p.index===index){exit=l.reverse?other(rail,p.exit):p.exit;break;}
+      p=neighbour(l.tiles,p.index,p.exit,false);
+      if(!p||p.index===l.index)break;
+    }
+  }
+  const pose={index,exit,progress:tileLength(rail)/2};
+  const test={tiles:l.tiles,...pose};
+  const behind=-(automatic?2:cars(l)-1)*CAR_SPACING;
+  const missing=trace(test,behind).gap||0;
+  test.exit=other(rail,exit);
+  const alt=trace(test,behind).gap||0;
+  if(automatic&&missing&&alt)return null;
+  if(alt<missing)pose.exit=test.exit;
+  return pose;
+}
+
+function deploy(l,index){
+  if(!valid(index)||occupied(l,index))return null;
+  const p=placement(l,index,true);
+  if(!p)return null;
+  const auto=makeAuto(index,p.exit,p.progress);
+  return tooClose({...l,auto})?null:auto;
+}
+
+export function autoIndex(l){
+  if(l.auto)return -1;
+  if(deploy(l,66))return 66;
+  return l.tiles.map((_,i)=>i).filter(i=>l.tiles[i]).sort((a,b)=>{
+    const distance=i=>Math.hypot(i%COLS-l.index%COLS,(i/COLS|0)-(l.index/COLS|0));
+    return distance(b)-distance(a);
+  }).find(i=>deploy(l,i))??-1;
+}
+
+export function doublePlan(){
+  const plan=[];
+  for(const row of [2,5]){
+    const [left,right]=row===2?['ES','SW']:['NE','WN'];
+    for(let x=2;x<=9;x++)plan.push({index:row*COLS+x,tile:x===2?left:x===9?right:'EW'});
+  }
+  for(const row of [3,4])for(const x of [2,9])plan.push({index:row*COLS+x,tile:'NS'});
+  return plan;
+}
+
+export function doubleReason(l){
+  const plan=doublePlan();
+  if(plan.every(p=>l.tiles[p.index]===p.tile))return '已安裝第二環線。';
+  if(plan.some(p=>l.tiles[p.index]||l.decor[p.index]))return '第二環線範圍已有零件，請先清空。';
+  return '';
 }
 
 export function sidingPlan(){
@@ -227,15 +463,30 @@ export function sidingPlan(){
 export function sidingReason(l){
   if(l.siding)return '已安裝待避線，點兩端任一道岔就能切換。';
   if(!l.tiles.slice(15,21).every(t=>t==='EW'))return '請先恢復北側六格橫軌。';
-  if(l.tiles.slice(27,33).some(Boolean))return '待避線用地已有軌道，請先移開。';
-  if([15,20].includes(l.sensor))return '請先移開道岔位置的感應器。';
+  if(l.tiles.slice(27,33).some(Boolean)||sidingPlan().some(p=>l.decor[p.index]))return '待避線用地已有零件，請先移開。';
+  if([15,20].some(i=>l.sensor===i||l.signals[i]||l.structures[i]||bridgeAt(l,i)!=null))
+    return '請先移開道岔位置的設施。';
   if(occupied(l,15)||occupied(l,20))return '列車佔用道岔位置，請先移開列車。';
   return '';
 }
 
+export function resumeAuto(l){
+  if(l.auto&&l.driver&&!l.auto.blocked&&!l.auto.level)throttle(l.auto,40);
+}
+
+function wakeTraffic(l){
+  l.waiting='';
+  if(l.auto)l.auto.waiting='';
+}
+
 function changed(l){
   l.revision++;
+  wakeTraffic(l);
   if(l.blocked&&!limit(l,.0001))l.blocked=false;
+  if(l.auto?.blocked&&!limit(autoLayout(l),.0001)){
+    l.auto.blocked=false;
+    resumeAuto(l);
+  }
 }
 
 function switchPoints(l,index){
@@ -250,14 +501,75 @@ function switchPoints(l,index){
 function throttle(l,speed){
   l.target=speed;
   l.level=speed===86?3:speed>=54?2:speed>0?1:0;
+  l.waiting='';
   if(speed)l.blocked=false;
   else l.dwellUntil=0;
 }
 
-// The caller establishes membership and advances the clock before invoking
-// this function. Return a localized refusal, or mutate the shared snapshot.
+function equipment(l,m){
+  const {index,kind,action}=m;
+  if(!valid(index))return '請選擇有效的格子。';
+  if(action==='decor'){
+    if((l.decor[index]??null)!==m.expected)return '這格的場景已變更，請再試一次。';
+    if(l.tiles[index])return '請在沒有軌道的空地布置場景。';
+    if(kind==='')delete l.decor[index];
+    else if(scenery.includes(kind))l.decor[index]=kind;
+    else return '找不到這款場景。';
+    return changed(l);
+  }
+  if(!straight(l.tiles[index]))return '請選擇一段直軌。';
+  if(action==='signal'){
+    if(l.structures[index]==='turntable')return '轉車台上不能設置號誌。';
+    const mode=l.signals[index];
+    if(mode==='red')delete l.signals[index];
+    else l.signals[index]=mode?'red':'auto';
+    return changed(l);
+  }
+  if(action==='rotate'){
+    if(l.structures[index]!=='turntable')return '請先裝設轉車台。';
+    if(occupied(l,index)){
+      if(l.index!==index||l.speed||l.level||cars(l)!==1||l.auto&&covers(autoLayout(l),index))
+        return '請將單節機車停穩在轉車台中央再旋轉。';
+      l.progress=.5;
+      l.exit={N:'E',E:'S',S:'W',W:'N'}[l.exit];
+      l.blocked=false;
+    }
+    l.tiles[index]=l.tiles[index]==='EW'?'NS':'EW';
+    return changed(l);
+  }
+  if(!['','bridge','tunnel','turntable'].includes(kind))return '請選擇有效的設施。';
+  const before=l.structures[index];
+  if(kind===''||kind===before)delete l.structures[index];
+  else l.structures[index]=kind;
+  const reason=equipmentReason(l);
+  if(reason)return reason;
+  const area=structureArea(l,index,before==='bridge'?'bridge':kind);
+  if(area.some(i=>occupied(l,i))&&((l.speed||l.level)||l.auto&&area.some(i=>covers(autoLayout(l),i))))
+    return '請等列車離開設施範圍。';
+  return changed(l);
+}
+
+// Validate geometry changes on a draft. Adding a rail or coupling a car
+// can extend a short consist into another train's space on an adjacent tile.
 export function editLayout(l,id,m){
+  const draft={...l,tiles:l.tiles.slice(),decor:{...l.decor},structures:{...l.structures},
+    signals:{...l.signals},auto:l.auto&&{...l.auto}};
+  const reason=apply(draft,id,m);
+  if(reason)return reason;
+  if(tooClose(draft))return '兩列車距離太近，請先移開列車。';
+  Object.assign(l,draft);
+}
+
+function apply(l,id,m){
   const {index,tile}=m;
+  if(['decor','signal','structure','rotate'].includes(m.action))return equipment(l,m);
+  if(m.action==='double'){
+    if(m.revision!==undefined&&m.revision!==l.revision)return '桌面已變動，請再確認第二環線位置。';
+    const reason=doubleReason(l);
+    if(reason)return reason;
+    for(const p of doublePlan())l.tiles[p.index]=p.tile;
+    return changed(l);
+  }
   if(m.action==='siding'){
     if(m.revision!==l.revision)return '桌面剛剛變動了，請重新確認待避線位置。';
     const reason=sidingReason(l);
@@ -268,7 +580,7 @@ export function editLayout(l,id,m){
   }
   if(m.action==='sensor'){
     if(m.expected!==l.sensor)return '感應器位置已變更，請再確認。';
-    if(!valid(index)||!['EW','NS'].includes(l.tiles[index]))return '請在直軌上放置感應器。';
+    if(!valid(index)||!straight(l.tiles[index])||l.structures[index]==='turntable')return '請在直軌上放置感應器。';
     l.sensor=l.sensor===index?null:index;
     return changed(l);
   }
@@ -281,6 +593,8 @@ export function editLayout(l,id,m){
     if(tile.length===4&&m.expected.length===4&&tile.slice(0,3)===m.expected.slice(0,3))
       return switchPoints(l,index);
     if(occupied(l,index))return '列車正停靠或經過這格，請先移開列車。';
+    if(l.decor[index]||l.structures[index]||bridgeAt(l,index)!=null)return '請先移開這格的場景或設施。';
+    delete l.signals[index];
     if(l.siding&&sidingPlan().some(p=>p.index===index))l.siding=false;
     if(l.sensor===index)l.sensor=null;
     l.tiles[index]=tile;
@@ -289,11 +603,27 @@ export function editLayout(l,id,m){
   if(m.action==='claim'){
     if(l.driver&&l.driver!==id)return '已有駕駛，請等對方交棒。';
     l.driver=id;
+    resumeAuto(l);
     return;
   }
   if(l.driver!==id)return '只有駕駛可以操作列車。';
   switch(m.action){
     case 'release': return releaseLayout(l);
+    case 'auto':
+      if(l.auto)return '自動列車已經上軌。';
+      l.auto=deploy(l,index);
+      if(!l.auto)return '請選擇能放下三節車的空軌道。';
+      return changed(l);
+    case 'autoOff':
+      if(!l.auto)return '桌上沒有自動列車。';
+      l.auto=null;
+      return changed(l);
+    case 'consist':
+      if(l.speed||l.level)return '請先停穩再更換編組。';
+      if(!validConsist(m.consist))return '請選一部機車及最多四節車廂。';
+      l.consist=m.consist.slice();
+      l.freight=l.consist.some(car=>car==='container'||car==='tank');
+      return changed(l);
     case 'power':
       if(!Number.isInteger(m.level)||m.level<0||m.level>3)return '請選擇有效的速度。';
       return throttle(l,speeds[m.level]);
@@ -304,7 +634,8 @@ export function editLayout(l,id,m){
       if(l.speed||l.level)return '請先停穩再切換車種。';
       if(typeof m.freight!=='boolean')return '請選擇有效的車種。';
       l.freight=m.freight;
-      return;
+      l.consist=(l.freight?goods:passenger).slice();
+      return wakeTraffic(l);
     case 'reverse':
       if(l.speed||l.level)return '請先停穩再換向。';
       l.reverse=!l.reverse;
@@ -313,13 +644,9 @@ export function editLayout(l,id,m){
     case 'place': {
       if(!valid(index)||!l.tiles[index])return '請選擇有軌道的格子。';
       stop(l);
-      const rail=activeRail(l.tiles[index]);
-      l.index=index;l.progress=tileLength(rail)/2;
+      Object.assign(l,placement(l,index));
       l.reverse=l.blocked=false;
-      l.exit=rail==='EW'?'E':rail[1];
-      // Prefer an orientation that keeps all three cars on the track.
-      const alt={...l,exit:other(rail,l.exit)};
-      if((trace(l,-2*CAR_SPACING).gap||0)>(trace(alt,-2*CAR_SPACING).gap||0))l.exit=alt.exit;
+      wakeTraffic(l);
       return;
     }
     case 'reset':

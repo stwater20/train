@@ -264,3 +264,81 @@
   #modelTable:not(.mtCab) #modelDial{width:61px}
   #modelTable:not(.mtCab) .mtRack button{min-height:41px}
 }
+
+/* The viewing rail takes the place of the construction tools. */
+#modelTable[data-light="1"]{background:radial-gradient(ellipse at 44% 44%,#795539,#423432 66%,#221f29)}
+#modelTable[data-light="2"]{background:radial-gradient(ellipse at 44% 44%,#28354e,#16253c 66%,#101928)}
+#modelTable #modelView,#modelTable #modelLight,.mtCinema{display:flex;align-items:center;white-space:nowrap}
+#modelTable #modelView,#modelTable #modelLight,#modelTable .mtCinema button{font-size:14px;min-height:40px;padding:0 12px}
+#modelTable #modelView{background:linear-gradient(#ffdf9b,#efb967);color:#173040;border-color:#fff0bf}
+#modelTable #modelLight{color:#ffd283}
+#modelTable .mtCinema{gap:4px;margin-right:auto}
+#modelTable .mtCinema button[aria-pressed=true]{background:#265859;color:#ffda92;border-color:#91baa1}
+#modelTable:not(.mtCinemaOn) .mtCinema,#modelTable.mtCinemaOn :is(.mtZoom,#modelView),#modelTable.mtCab #modelSubject{display:none}
+.mtCinemaOn:not(.mtTuning) .mtBuild{display:none}
+.mtCinemaOn.mtTuning :is(.mtTabs,.mtStatus){display:none}
+.mtCinemaOn #modelCanvas{cursor:grab}
+#modelTable #modelGearRack{grid-template-columns:repeat(4,minmax(0,1fr))}
+#modelTable #modelGearRack button:nth-child(n+4){background:#255953;color:#ffe3ad}
+#modelTable #modelGearRack .mtStock{max-width:100%}
+#modelTable .mtTray{grid-template-columns:repeat(7,minmax(0,1fr))}
+#modelTable #modelEngineeringRack{grid-template-columns:repeat(6,minmax(0,1fr))}
+#modelTable #modelDispatchRack{grid-template-columns:repeat(4,minmax(0,1fr))}
+#modelTable .mtTray button:first-child{background:#112f36;color:#b5d5d3}
+#modelTable .mtTray small{font-size:12px}
+#modelTable #modelDepotPanel{
+  width:min(95vw,414px);max-height:93dvh;margin:auto;padding:17px;overflow:auto;
+  color:#f9efce;background:linear-gradient(135deg,#285352,#0b2731);border-radius:20px;
+  border:1px solid #adccba88;box-shadow:0 22px 70px #00101bae
+}
+#modelDepotPanel[open]{display:grid;gap:12px}
+#modelDepotPanel::backdrop{background:#041a24a6}
+#modelTable #modelDepotPanel svg{width:min(55px,95%);height:34px;stroke:#13282d;stroke-width:1.45px}
+#modelTable #modelDepotClose{font-size:14px;padding-inline:13px}
+#modelDepotTip{font-size:14px;color:#c7e2d8}
+.mtStockList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#modelTable .mtStockList button{flex-direction:column;gap:0;background:#295456;padding:8px 0;font-size:14px}
+#modelTable .mtStockList [aria-pressed=true],#modelTable #modelCouple{background:#ffd594;color:#123138}
+#modelFormation{display:flex;min-height:74px;background:#081e28;border:1px solid #598184;border-radius:14px;align-items:center;padding:6px}
+#modelTable #modelFormation button{flex-direction:column;min-width:0;width:20%;border:0;background:none;opacity:1;gap:1px;color:#fdcda1}
+#modelTable #modelFormation button:first-child{padding-bottom:18px}
+@media(max-width:860px){
+  #modelTable .mtHead .mtLogo,#modelTable .mtHead #modelShare{display:none}
+  #modelTable:not(.mtCinemaOn) #modelLight{display:none}
+  #modelTable.mtCab .mtPeople{display:none}
+  #modelTable .mtHead{gap:5px}
+  #modelTable .mtHead #modelLight{gap:4px;padding-inline:6px}
+  #modelTable .mtHead #modelView{padding-inline:8px;gap:4px}
+  #modelTable .mtCinema button{padding-inline:7px}
+}
+@media(max-width:410px){
+  #modelTable .mtHead .mtPeople svg,#modelTable.mtCinemaOn .mtPeople,#modelTable #modelView svg{display:none}
+  #modelTable .mtHead button{min-width:36px}
+  #modelTable .mtHead{gap:3px}
+  #modelTable .mtCinema button{padding-inline:5px;min-width:39px;font-size:13px}
+}
+@media(max-width:365px){
+  #modelTable .mtCinema{gap:2px}
+  #modelTable #modelLight svg{display:none}
+  #modelTable .mtTray small{font-size:11px;white-space:nowrap}
+}
+@media(max-width:979px) and (orientation:landscape){
+  #modelTable:not(.mtCab) .mtTray,#modelTable:not(.mtCab) #modelEngineeringRack{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #modelTable .mtTray small,#modelTable #modelGearRack small{font-size:11px;white-space:nowrap}
+  #modelTable #modelDispatchRack{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #modelTable #modelGearRack .mtStock{width:36px;height:21px}
+  #modelTable.mtCinemaOn:not(.mtCab){grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto}
+  #modelTable.mtCinemaOn:not(.mtCab) .mtFoot{display:flex;align-items:center;flex-direction:row;border-top:1px solid var(--trim);padding-block:5px}
+  #modelTable.mtCinemaOn:not(.mtCab) .mtDrive{display:flex}
+  #modelTable.mtCinemaOn:not(.mtCab) .mtDrive button{min-width:46px;min-height:42px}
+  #modelTable.mtCinemaOn:not(.mtCab) .mtBuild{width:160px}
+  #modelTable.mtCinemaOn:not(.mtCab) #modelDial{width:56px}
+}
+@media(min-width:365px) and (max-width:860px){
+  #modelTable:not(.mtCinemaOn) #modelLight{display:flex}
+  #modelTable:not(.mtCinemaOn) #modelLight svg{display:none}
+}
+@media(max-width:979px) and (orientation:landscape){
+  #modelTable.mtCinemaOn:not(.mtCab) .mtDrive #modelMeter{min-width:60px}
+  #modelTable.mtCinemaOn:not(.mtCab) .mtDrive #modelMeter small{display:inline}
+}
