@@ -118,8 +118,24 @@ export default {
     await check(url, 'https://train.sectools.tw.invalid', 403);
     await check(url, 'http://localhost:8080', 403);
     await check('http://localhost:8787/ws', 'http://localhost.invalid:8080', 403);
-    // Even different URL parameters must lead to the same empty world.
-    const a = await join(env, 'room=a'), b = await join(env, 'room=b');
+    const room='room='+'a'.repeat(32);
+    for(const query of ['room=', 'room=a', 'room='+'A'.repeat(32), room+'&'+room])
+      await check(url+'?'+query,'https://train.sectools.tw',400);
+    const owner=await join(env,room),guest=await join(env,room),other=await join(env,'room='+'b'.repeat(32));
+    for(const c of [owner,guest,other]){
+      await c.waitFor(m=>m.type==='hello'&&m.privateRoom===true);
+      c.send({type:'layout',action:'join',v:4});
+    }
+    await owner.waitFor(m=>m.layout?.people.length===2);
+    guest.send({type:'layout',action:'expand',revision:0,rows:12});
+    await owner.waitFor(m=>m.layout?.tiles.length===144);
+    await other.waitFor(m=>m.layout?.people.length===1&&m.layout.tiles.length===96);
+    await boardCount(0,0);
+    for(const c of [owner,guest,other])c.socket.close();
+
+    // Unrelated URL parameters must still lead to the same empty world.
+    const a = await join(env, 'source=a'), b = await join(env, 'source=b');
+    await a.waitFor(m=>m.type==='hello'&&!('privateRoom' in m));
     await a.waitFor(m => m.online === 2 && !m.trains.length);
     await boardCount(2,0);
     b.send({type: 'ping'});

@@ -1,9 +1,10 @@
-import {smartTrack} from './model-assist.mjs?v=2027010303';
-import {createModelView,openEnds} from './model-view.mjs?v=2027010303';
-import {createModelSave} from './model-save.mjs?v=2027010302';
-import {createGarage} from './model-garage.mjs?v=2027010303';
-import {TILES,focusLayout,trainForDriver,manualTrains,occupied} from './layout.mjs?v=2027010302';
-import {tabs,accessories,createBench} from './model-controller.mjs?v=2027010303';
+import {createModelRooms} from './model-rooms.mjs?v=2027010401';
+import {smartTrack} from './model-assist.mjs?v=2027010401';
+import {createModelView,openEnds} from './model-view.mjs?v=2027010401';
+import {createModelSave} from './model-save.mjs?v=2027010401';
+import {createGarage} from './model-garage.mjs?v=2027010401';
+import {TILES,focusLayout,trainForDriver,manualTrains,occupied} from './layout.mjs?v=2027010401';
+import {tabs,accessories,createBench} from './model-controller.mjs?v=2027010401';
 
 const $=id=>document.getElementById(id);
 const icons={
@@ -12,6 +13,7 @@ const icons={
   spark:'M3 15h4a9 9 0 0 0 9-9M3 20h4A14 14 0 0 0 21 6M6 3v8M2 7h8M17 17v5M14.5 19.5h5',
   camera:'M2 7h5l2-3h6l2 3h5v13H2zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
+  leave:'M10 3H4v18h6M8 12h13m-5-5 5 5-5 5',
   exit:'M20 12H4m7-7-7 7 7 7',
   menu:'M3 6h18M3 12h18M3 18h18',
   share:'M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3',
@@ -41,7 +43,7 @@ function caption(id,value){
   if($(id).textContent!==String(value))$(id).textContent=value;
 }
 
-export function modelTable({sound,asset,send,redraw,park,reconnect}){
+export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailable=false,getRoom=()=>'',changeRoom}){
   const d=document.createElement('dialog');
   d.id='modelTable';
   d.setAttribute('aria-label','N 規鐵道');
@@ -49,7 +51,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
   d.innerHTML=`
     <div class="mtHead">
       ${button('exit','Leave','返回鐵道漫遊')}
-      <div class="mtLogo"><strong>N 規鐵道</strong><small id="modelPeople">連線中</small></div>
+      ${roomsAvailable?'<button class="mtLogo" id="modelRooms" aria-haspopup="dialog"><strong><span id="modelRoomName">我的模型室</span></strong><small id="modelPeople">連線中</small></button>':'<div class="mtLogo"><strong>N 規鐵道</strong><small id="modelPeople">連線中</small></div>'}
       <div class="mtZoom">${button('minus','Out','縮小')}${button('fit','Fit','全桌')}${button('place','Follow','近看列車')}${button('plus','In','放大')}</div>
       <button id="modelView" title="切換微縮視角">${icon('camera')}跟拍</button>
       <button id="modelLight" title="切換光影">${icon('sun')}<span>夕照</span></button>
@@ -63,6 +65,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
     <div class="mtFoot">
       <div class="mtCinema" role="group" aria-label="鋪軌與視角">
         <button id="modelTableView">${icon('track')}鋪軌</button>
+        <button id="modelLandscape">${icon('hills')}造景</button>
         <button id="modelOrbit">${icon('camera')}跟拍</button>
         <button id="modelSide">${icon('hills')}沿線</button>
         <button id="modelSubject" hidden>主車</button>
@@ -92,6 +95,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
       <div class="mtPaper">
         <div class="mtTitle">N 規鐵道選單${button('close','Close','關閉選單')}</div>
         <p id="modelCrew"></p>
+        <button id="modelOpenRooms" hidden>我的模型室 · 建立、擴建與邀請</button>
         <button id="modelOpenGarage">列車庫 · 放車和換車</button>
         <button id="modelMyWorks">我的作品 · 存檔與分享</button>
         <button id="modelExample">示範作品 · 花谷夜行</button>
@@ -107,6 +111,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
         <button id="modelRelease">停車並交棒</button>
         <button id="modelReset">恢復示範環線</button>
         <button id="confirmReset" hidden>確定清除目前軌道並恢復環線</button>
+        <button id="modelExitRoom">離開模型桌 · 返回鐵道漫遊</button>
         <input id="modelLink" readonly hidden aria-label="同桌連結">
       </div>
     </div>`;
@@ -124,7 +129,18 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
     $('modelToast').hidden=false;
     if(!sticky)timer=setTimeout(()=>$('modelToast').hidden=true,2500);
   }
-  const library=createModelSave({parent:d,notice:notify,getState:()=>board,isDriver:owner,
+  let seed,expanding,copying=false;
+  const rooms=roomsAvailable?createModelRooms({parent:d,getRoom,getState:()=>board,online:()=>!!(me&&board&&!lost),notify,
+    enter(key,code){
+      close(true);changeRoom(key);seed=code;open(null);
+    },
+    expand(request){expanding=request;action('expand',request);}
+  }):null;
+  if(rooms){
+    $('modelOpenRooms').hidden=false;
+    $('modelRooms').onclick=$('modelOpenRooms').onclick=()=>{panel(false);rooms.open();};
+  }
+  const library=createModelSave({parent:d,getRoom,openPrivate:rooms?.make,notice:notify,getState:()=>board,isDriver:owner,
     send:({action:name,...data})=>{restoreRevision=layout?.revision;action(name,data);}});
   const bench=createBench({root:d,works:()=>library.open(),action,owner,sound,notify,tool:select,preview:plan=>view?.preview(plan)});
   const garage=createGarage({root:d,action,compose:bench.compose,notice:notify,place(options,index){
@@ -206,7 +222,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
   }
   function update(){
     const L=layout,drive=owner();
-    caption('modelPeople',me&&L?(drive?'駕駛 ':L.driver?'同乘 ':'')+(watch+1)+' 號 · '+L.people.length+' 人':'連線中');
+    caption('modelPeople',me&&L?(rooms?(getRoom()?'私人':'公開')+' · ':drive?'駕駛 ':L.driver?'同乘 ':'')+(watch+1)+' 號 · '+L.people.length+' 人':'連線中');
     $('modelPower').hidden=$('modelBrake').hidden=$('modelReverse').hidden=!drive;
     drivingState(L);
     $('modelRelease').hidden=!drive||L?.private;
@@ -264,6 +280,10 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
     if(value&&!cab)returnView=d.dataset.camera;
     cab=value;
     d.dataset.camera=mode;
+    const back=mode==='table'&&getRoom();
+    $('modelLeave').innerHTML=icon(back?'exit':'leave');
+    $('modelLeave').title=back?'返回跟拍':'離開模型桌，返回鐵道漫遊';
+    $('modelLeave').setAttribute('aria-label',$('modelLeave').title);
     $('modelSubject').setAttribute('aria-label','切換跟拍列車');
     d.classList.toggle('mtCinemaOn',mode!=='table');
     for(const [k,id] of [['orbit','modelOrbit'],['side','modelSide']])$(id).setAttribute('aria-pressed',String(mode===k));
@@ -284,6 +304,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
   const cabView=value=>camera(value?'cab':cab?returnView:'table');
   $('modelView').onclick=$('modelOrbit').onclick=()=>camera('orbit');
   $('modelTableView').onclick=()=>camera('table');
+  $('modelLandscape').onclick=()=>{camera('table');bench.show('Scene');};
   $('modelSide').onclick=()=>camera('side');
   $('modelSubject').onclick=()=>{
     second=!second;view?.train(second);
@@ -334,7 +355,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
   function disconnect(taken=false){
     if(!d.open)return;
     if(taken)clearWait();else waiting();
-    lost=true;me=null;garage.sync(null,null);select('smart');
+    lost=true;me=null;rooms?.refresh();garage.sync(null,null);select('smart');
     if(layout){
       const park=t=>({...t,speed:0,level:0,target:0,dwellUntil:0});
       layout={...park(layout),myId:null,trains:(layout.trains||[]).map(park),auto:layout.auto?park(layout.auto):null};
@@ -354,7 +375,22 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
     if(switched&&placing)select('smart');
     garage.sync(board,me);
     showTrain();
-    if(switched)notify('你在開 '+(watch+1)+' 號'+(mine.private?'私人車':'共用車')+' · 按發車');
+    if(!previous){
+      rooms?.arrived();
+      if(seed){
+        if(next.revision===0&&next.people.length===1&&owner()){
+          copying=true;restoreRevision=next.revision;
+          action('restore',{code:seed,revision:next.revision});
+        }else library.open(seed);
+        seed=null;
+      }
+    }
+    if(previous?.revision!==next.revision||previous?.people.length!==next.people.length||!previous.myId)rooms?.refresh();
+    if(expanding&&previous&&next.tiles.length===expanding.rows*12){
+      expanding=null;
+      camera('table');view?.focusExtension();
+      notify('新桌板已接好 · 點全桌看完整路線');
+    }else if(switched)notify('你在開 '+(watch+1)+' 號'+(mine.private?'私人車':'共用車')+' · 按發車');
     else if(previous?.driver===me&&!mine)notify(previous.private?'已收車，編組保留在車庫':previous.key&&!board.trains.some(t=>t.key===previous.key)?'已收車':'已交車，朋友可以接手');
     else if(layout.blocked&&!previous?.blocked)notify('前方斷軌，接上鐵軌或換向再發車');
     else if(previous?.blocked&&!layout.blocked&&previous.revision!==layout.revision)notify('已接通，可以發車');
@@ -363,22 +399,26 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
       library.open(incoming);incoming=undefined;
     }
     if(restoreRevision!=null&&restoreRevision!==next.revision){
-      restoreRevision=null;notify('已載入作品');bench.show('Track');
+      restoreRevision=null;notify(copying?'已建立私人模型室 · 自動保存':'已載入作品');copying=false;bench.show('Track');
     }
   }
-  function close(){
+  function close(switching=false){
     if(!d.open)return;
+    rooms?.close();expanding=seed=null;copying=false;
     clearWait();
     library.close();restoreRevision=null;action('leave');
     me=layout=board=placing=null;watch=0;garage.sync(null,null);bench.sync(null);
     clearTimeout(timer);
     view?.dispose();view=null;
     d.close();
+    if(switching===true)return;
     if(['#model','#diorama'].includes(location.hash))history.replaceState(history.state,'',location.pathname+location.search);
     redraw();
   }
   function open(id){
     if(d.open)return;
+    rooms?.title();
+    caption('modelInvite',getRoom()?'邀請朋友到私人模型室':'複製同桌連結');
     incoming=location.hash.startsWith('#model=')?location.hash.slice(7):undefined;
     d.showModal();
     d.focus();
@@ -394,16 +434,18 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
         else notify('已恢復畫面');
       }});
     }catch(error){
-      close();throw error;
+      close(!!getRoom());throw error;
     }
     setLight(light);camera(incoming===undefined?'orbit':'table');update();connect(id);
-    if(!window.railPreview&&location.hash!=='#model'&&location.hash!=='#diorama')history.replaceState(history.state,'','#model');
+    if(!window.railPreview&&!getRoom()&&location.hash!=='#model'&&location.hash!=='#diorama')history.replaceState(history.state,'','#model');
   }
-  $('modelLeave').onclick=close;
+  $('modelLeave').onclick=()=>d.dataset.camera==='table'&&getRoom()?camera('orbit'):close();
+  $('modelExitRoom').onclick=()=>{panel(false);close();};
   $('modelMenu').onclick=()=>panel(true);
   $('modelClose').onclick=()=>panel(false);
   $('modelPanel').onclick=e=>{if(e.target===$('modelPanel'))panel(false);};
   $('modelShare').onclick=async()=>{
+    if(getRoom())return rooms.open();
     const url=location.origin+'/live/play/#model';
     try{await navigator.clipboard.writeText(url);notify('已複製連結，朋友開啟就能同桌');}
     catch{panel(true);$('modelLink').hidden=false;$('modelLink').value=url;$('modelLink').select();}
@@ -443,5 +485,5 @@ export function modelTable({sound,asset,send,redraw,park,reconnect}){
     const key={ArrowUp:'power',ArrowDown:'brake',h:'horn',r:'reverse'}[e.key];
     if(typeof key==='string'){e.preventDefault();control(key);}
   };
-  return {open,connect,receive,disconnect,notify,get active(){return d.open;}};
+  return {open,connect,receive,disconnect,notify,error(message){copying=false;expanding=restoreRevision=null;notify(message);},get active(){return d.open;}};
 }

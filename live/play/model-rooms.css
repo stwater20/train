@@ -1,0 +1,62 @@
+/* The station sign opens a shelf of room links, kept only on this device. */
+#modelTable .mtHead button.mtLogo{display:grid;gap:2px;justify-content:start;text-align:left;min-width:0;padding:4px 10px;background:#194247;border:1px solid #73b6a366}
+#modelTable .mtHead button.mtLogo strong{display:flex;align-items:center;min-width:0;color:#ffdfa2;font-size:15px;letter-spacing:.02em}
+#modelRoomName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:14em}
+#modelTable .mtLogo strong:after{content:"";width:6px;height:6px;transform:rotate(45deg);margin:-3px 2px 0 8px;border:solid currentColor;border-width:0 1.6px 1.6px 0;flex:none}
+#modelTable #modelPeople{white-space:nowrap}
+#modelTable.mtCinemaOn .mtCinema #modelLandscape{color:#a7e1bf}
+#modelTable #modelRoomPanel{padding:0;max-height:min(90dvh,760px);width:min(430px,94vw);max-width:none;border:1px solid #6e9a8d;color:#fff4da;border-radius:23px;background:#0d3035;box-shadow:0 20px 70px #031217a6;font:15px/1.5 system-ui;overscroll-behavior:contain}
+#modelTable #modelRoomPanel[open]{display:flex;flex-direction:column}
+#modelRoomPanel::backdrop{background:#041b22ad;backdrop-filter:blur(4px)}
+#modelRoomPanel .mrTop{padding:10px 14px 10px 19px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #9ac5b533}
+#modelRoomPanel h2{margin:0;font-size:20px;letter-spacing:.05em}
+#modelRoomPanel h3{color:#abcec4;margin:17px 0 6px;font-size:14px}
+#modelRoomPanel section{padding:16px 18px 19px;overflow:auto;min-height:0;overscroll-behavior:contain}
+#modelRoomPanel :is(form,#mrHome,#mrPrivate,#mrPreview):not([hidden]){display:grid;gap:10px}
+#modelRoomPanel [hidden],#mrRecent:empty,#mrStatus:empty{display:none!important}
+#modelRoomPanel .mrMap{display:flex;align-items:center;gap:17px;padding:12px;border-radius:15px;background:radial-gradient(ellipse at 25% 20%,#24504b,#0b252d);border:1px solid #91bda532}
+#modelRoomPanel #mrPlan{width:43%;flex:none}
+#modelRoomPanel #mrPlan svg{display:block;width:100%;height:clamp(100px,17dvh,154px)}
+#modelRoomPanel .mrMap div+div{display:grid;gap:4px;min-width:0}
+#modelRoomPanel #mrBadge{color:#9fdfc8;font-size:13px;font-weight:650}
+#modelRoomPanel #mrCurrent{font-size:18px;overflow-wrap:anywhere;line-height:1.3;color:#ffe1a0}
+#modelRoomPanel #mrSize{font:600 14px/1.5 system-ui;color:#d3e9e6}
+#modelRoomPanel p,#modelRoomPanel label{display:block;margin:12px 0;color:#c4ddd6;font-size:14px;line-height:1.6}
+#modelRoomPanel label,#modelRoomPanel #mrPrivate p{margin:0}
+#modelRoomPanel #mrStatus{color:#fbd487;margin-bottom:0}
+#modelTable #modelRoomPanel button{min-height:46px;padding:8px 12px;font-size:15px;text-align:center;white-space:normal;overflow-wrap:anywhere}
+#modelTable #modelRoomPanel #mrClose{min-width:44px;min-height:44px;padding:6px}
+#modelTable #modelRoomPanel .mrGold{color:#112e32;background:linear-gradient(#ffe2a2,#f1bd6d);border-color:#ffdda1}
+#modelTable #modelRoomPanel [aria-pressed=true]{background:#265953;color:#baffde;border-color:#87d6b4}
+#modelRoomPanel .mrPair:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#modelTable #mrRecent button{display:flex;justify-content:space-between;width:100%;margin:5px 0;text-align:left;background:#123e42}
+#mrRecent button:after{content:'進入 ›';flex:none;font-size:13px;color:#9de1c9}
+#modelRoomPanel input{color:#fff6e1;background:#081f26;border:1px solid #7ab7a5;border-radius:12px;width:100%;min-width:0;font:inherit;font-size:16px;padding:11px 13px}
+@media(max-width:850px){
+ #modelTable:not(.mtCinemaOn) .mtHead button.mtLogo{display:none}
+ #modelTable.mtCinemaOn .mtHead button.mtLogo{display:grid;flex:1}
+}
+@media(max-width:455px){
+ #modelTable.mtCinemaOn .mtCinema:has(#modelSubject:not([hidden])) button svg{display:none}
+ #modelTable.mtCinemaOn .mtCinema button{gap:3px;font-size:13px}
+ #modelTable.mtCinemaOn .mtHead button.mtLogo{padding-inline:7px}
+ #modelTable.mtCinemaOn .mtHead #modelPeople{font-size:11px}
+}
+@media(max-width:380px){
+ #modelTable.mtCinemaOn .mtHead #modelGarage svg,#modelTable.mtCinemaOn .mtHead #modelLight svg{display:none}
+ #modelTable.mtCinemaOn .mtHead #modelLight{padding-inline:5px}
+ #modelTable.mtCinemaOn .mtHead button.mtLogo strong{font-size:14px}
+ #modelTable.mtCinemaOn .mtCinema button svg{display:none}
+ #modelTable.mtCinemaOn .mtCinema:has(#modelSubject:not([hidden])) button{font-size:12px}
+ #modelRoomPanel section{padding:12px}
+ #modelRoomPanel .mrMap{gap:10px;padding:9px}
+ #modelTable #modelRoomPanel button{font-size:14px;padding:6px}
+}
+@media(max-height:480px){
+ #modelTable #modelRoomPanel{max-height:96dvh;width:min(94vw,670px)}
+ #modelRoomPanel section{padding:10px 14px}
+ #modelRoomPanel .mrMap{float:left;width:40%;margin-right:15px;display:grid;gap:4px}
+ #modelRoomPanel #mrPlan{width:100%}
+ #modelRoomPanel .mrTop{padding-block:4px}
+ #modelRoomPanel #mrHint{margin-top:0}
+}

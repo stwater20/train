@@ -1,9 +1,10 @@
 // A tabletop railway. One tile = 1, +X east, +Z south. The track profiles,
 // rolling stock and all scenery share the same construction datum, y=0.
 import * as T from 'three';
-import * as railway from './layout.mjs?v=2027010302';
-import {createAccessories} from './model-props.mjs?v=2027010302';
-const {layoutPose}=railway;
+import * as railway from './layout.mjs?v=2027010401';
+import {createAccessories} from './model-props.mjs?v=2027010401';
+const {layoutPose,COLS,ROWS,MAX_ROWS,ROW_STEP}=railway;
+const capacity=COLS*MAX_ROWS;
 const pi=Math.PI,half=pi/2,tau=2*pi;
 const iron=0x364447,brass=0xcd9d5b,ivory=0xfff2dc,teal=0x196555,
   timber=0x754229,oak=0xad663c,steel=0x7a8b8b,rust=0x8e4d34,vermilion=0xc54824;
@@ -158,9 +159,10 @@ function workshop(owner){
 function river(z){
   return 5.32+.43*Math.sin(z*1.32+.64)+.14*Math.cos(z*2.74);
 }
-function tabletop(parent,kit,outside){
+function tabletop(parent,kit,outside,rows){
   const {batch,map,owner,cube,plane}=kit,b=batch(parent);
   const {box,part,alloy,shadow,sign}=b;
+  const mid=(rows-1)*.5;
   const rnd=seed(6733);
   const wood=map(512,128,(c,w,h)=>{
     c.fillStyle='#9b5b31';c.fillRect(0,0,w,h);
@@ -173,34 +175,39 @@ function tabletop(parent,kit,outside){
   wood.repeat.set(3,1);
   const veneer=owner(new T.MeshPhongMaterial({map:wood,specular:0x47322a,shininess:27}));
   // Bevelled walnut edging, varnished cherry veneer and brass fascia.
-  part(cube,veneer,0xffefcb,5.5,-.192,3.5,12.23,.36,8.23);
-  box(0x553220,5.5,-.376,3.5,12.12,.076,8.12);
-  box(0x241916,5.5,-.45,3.5,11.92,.088,7.92);
+  part(cube,veneer,0xffefcb,5.5,-.192,mid,12.23,.36,rows+.23);
+  box(0x553220,5.5,-.376,mid,12.12,.076,rows+.12);
+  box(0x241916,5.5,-.45,mid,11.92,.088,rows-.08);
   for(const s of [-1,1]){
     for(const [h,c,d] of [[-.281,0x60341f,.037],[-.249,brass,.019],[-.065,0x693d29,.012]]){
-      alloy(c,5.5,h,3.5+s*4.113,12.234,d,.018);
-      alloy(c,5.5+s*6.113,h,3.5,.018,d,8.234);
+      alloy(c,5.5,h,mid+s*(rows/2+.113),12.234,d,.018);
+      alloy(c,5.5+s*6.113,h,mid,.018,d,rows+.234);
     }
     for(const a of [-1,1]){
-      const z=3.5+4.116*s;
+      const z=mid+(rows/2+.116)*s;
       alloy(0xb0804c,5.5+a*5.995,-.195,z,.252,.334,.024);
-      alloy(0xb0804c,5.5+a*6.119,-.195,3.5+3.992*s,.021,.334,.265);
+      alloy(0xb0804c,5.5+a*6.119,-.195,mid+(rows/2-.008)*s,.021,.334,.265);
       for(const h of [-.083,-.31])b.post(0x473928,5.5+6.045*a,h,z+.012*s,.021,.013,half);
     }
-    box(0x87502b,5.5,-.009,3.5+4.047*s,12.185,.053,.114);
-    box(0x925f3b,5.5+6.047*s,-.009,3.5,.114,.053,8.108);
-    alloy(brass,5.5,-.001,3.5+s*4.018,12,.014,.012);
+    box(0x87502b,5.5,-.009,mid+(rows/2+.047)*s,12.185,.053,.114);
+    box(0x925f3b,5.5+6.047*s,-.009,mid,.114,.053,rows+.108);
+    alloy(brass,5.5,-.001,mid+s*(rows/2+.018),12,.014,.012);
+    for(let start=ROWS;start<rows;start+=ROW_STEP){
+      const x=5.5+6.05*s;
+      alloy(brass,x,.02,start-.5,.095,.012,.4);
+      for(const t of [-1,1])b.post(iron,x,.027,start-.5+t*.12,.017,.008);
+    }
   }
-  alloy(brass,5.5,-.152,7.633,.926,.199,.021);
-  sign('N 09',5.5,-.152,7.647,.787,.16);
+  alloy(brass,5.5,-.152,rows-.367,.926,.199,.021);
+  sign('N 09',5.5,-.152,rows-.353,.787,.16);
   // The large felt work surface ends below the driver's horizon.
   const desk=kit.batch(outside);
-  desk.part(plane,kit.lit,0x35463f,5.5,-.505,3.5,32,23,1,0,-half);desk.flush()();
-  shadow(5.78,3.1,18,12,-.5);
-  const turf=map(1536,1024,(g,w,h)=>{
+  desk.part(plane,kit.lit,0x35463f,5.5,-.505,mid,32,rows+15,1,0,-half);desk.flush()();
+  shadow(5.78,mid-.4,18,rows+4,-.5);
+  const turf=map(1536,128*rows,(g,w,h)=>{
     g.fillStyle='#9ca958';g.fillRect(0,0,w,h);
     for(let i=0;i<880;i++){
-      const x=rnd()*w,y=rnd()*h,r=13+rnd()*91;
+      const x=rnd()*w,y=rnd()*1024,r=13+rnd()*91;
       const spot=g.createRadialGradient(x,y,1,x,y,r);
       spot.addColorStop(0,['#335e35a6','#47582787','#c9cd6587','#ded8799b'][i%4]);
       spot.addColorStop(1,'#82a55200');g.fillStyle=spot;g.fillRect(x-r,y-r,r*2,r*2);
@@ -222,9 +229,43 @@ function tabletop(parent,kit,outside){
       g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.lineJoin='round';
       g.beginPath();for(const [x,y] of points)g.lineTo(x,y);g.stroke();
     }
+    // The same creek meanders through a tea village, rice paddies and a
+    // cedar grove. Keep each strip's seed independent as the board grows.
+    for(let start=ROWS;start<rows;start+=ROW_STEP){
+      const rand=seed(563+start),lane=start+1.45,district=(start-ROWS)/ROW_STEP;
+      for(let i=0;i<255;i++){
+        const x=12*rand()-.5,z=start+rand()*4-.5;
+        const spot=g.createRadialGradient(x,z,0,x,z,.18+rand()*.54);
+        spot.addColorStop(0,['#304c4990','#556f38a4','#ffdd8882'][i%3]);
+        spot.addColorStop(1,'#82a55200');g.fillStyle=spot;g.fillRect(x-.8,z-.8,1.6,1.6);
+      }
+      for(const side of district===2?[]:[0,1]){
+        const x=side?6.48:.58,z=lane+(side?.46:-1.61);
+        for(let i=0;i<(district?5:3);i++)for(let j=0;j<2;j++){
+          if(i===4&&j===side)continue;
+          const u=x+i*.86,v=z+j*.56;
+          g.fillStyle='#987747';g.fillRect(u,v,.874,.578);
+          const tones=district?['#95b09a','#e5bc54','#de9f38','#c4b944']:['#859d4f','#829246','#95ab4f','#bdb550'];
+          g.fillStyle=tones[(i+side+start/4+j)%4];
+          g.fillRect(u+.026,v+.025,.794,.491);
+          for(let k=0;k<10;k++){
+            g.fillStyle=k%2?'#fff2af42':'#45643841';
+            g.fillRect(u+.051,v+.05+k*.044,.737,.021);
+          }
+        }
+      }
+      const paths=[
+        [[-.5,lane-.14],[2.28,lane],[8.8,lane],[11.5,lane+.23]],
+        [[-.5,lane+.94],[1.92,lane],[6.2,lane],[6.8,lane-.53],[11.5,lane-.71]],
+        [[2.68,lane-.62],[3.61,lane],[5.89,lane],[7.01,lane+.28],[9.46,lane],[11.5,lane-.46]]
+      ];
+      route(paths[district],'#dec493',.263);route(paths[district],'#a88964',.204);
+      if(!district)route([[8.8,lane],[8.46,lane-.83],[7.34,lane-1.17]],'#d6b178',.14);
+      if(district===1)route([[6.8,lane-.53],[6.65,lane-.83]],'#d6b178',.138);
+    }
     const road=[[-.55,3.87],[2.05,3.87],[2.54,4.2],[4.46,4.2],[4.99,3.76],[10.13,3.76],[11.56,3.76]];
     const brook=[];
-    for(let z=-.55;z<7.6;z+=.038)brook.push([river(z),z]);
+    for(let z=-.55;z<rows-.4;z+=.038)brook.push([river(z),z]);
     for(const [c,d] of [['#c0b075',.746],['#8e8e64',.661],['#d2c281',.593],['#387f82',.529],['#498e90',.453],['#4c9f9b',.336]]){
       route(brook,c,d);
     }
@@ -243,7 +284,7 @@ function tabletop(parent,kit,outside){
     }
     g.putImageData(px,0,0);
   });
-  part(plane,owner(new T.MeshLambertMaterial({map:turf})),0xffffff,5.5,0,3.5,12,8,1,0,-half);
+  part(plane,owner(new T.MeshLambertMaterial({map:turf})),0xffffff,5.5,0,mid,12,rows,1,0,-half);
   b.flush()();
 }
 
@@ -412,11 +453,11 @@ function rails(parent,kit){
     return mesh;
   }
   for(const t of tracks){
-    t.floor=rack(t.bank,ballast,96);
-    t.rail=t.strips.map(g=>rack(g,chrome,96));
+    t.floor=rack(t.bank,ballast,capacity);
+    t.rail=t.strips.map(g=>rack(g,chrome,capacity));
   }
-  const forks=[-1,1].map(hand=>rack(switchSteel(kit,profile,hand),chrome,96));
-  const wood=rack(sleeper,kit.lit,26*96),bolts=rack(kit.cube,kit.metal,56*96);
+  const forks=[-1,1].map(hand=>rack(switchSteel(kit,profile,hand),chrome,capacity));
+  const wood=rack(sleeper,kit.lit,26*capacity),bolts=rack(kit.cube,kit.metal,56*capacity);
   const items=[wood,bolts,...forks,...tracks.flatMap(t=>[t.floor,...t.rail])];
   let raised=false;
   const shift=new T.Matrix4(),incline=new T.Matrix4();
@@ -453,7 +494,7 @@ function rails(parent,kit){
   }
   return (tiles,grades={})=>{
     for(const m of items)m.count=0;
-    for(let index=0;index<96;index++){
+    for(let index=0;index<tiles.length;index++){
       const key=tiles[index];
       const grade=grades[index];
       if(grade?.kind==='turntable')continue;
@@ -516,7 +557,7 @@ function fittings(parent,kit,material,max,label,dynamic=false){
   const matrix=new T.Object3D(),shade=new T.Color();
   if(dynamic)mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   // Moving parts always stay within the tabletop clearance envelope.
-  mesh.boundingSphere=new T.Sphere(new T.Vector3(5.5,.25,3.5),7.6);
+  mesh.boundingSphere=new T.Sphere(new T.Vector3(5.5,.25,(MAX_ROWS-1)/2),12.5);
   function box(c,x,y,z,w,h,d,yaw=0,rx=0,rz=0){
     matrix.position.set(x,y,z);matrix.rotation.set(rx,yaw,rz,'YXZ');
     matrix.scale.set(w,h,d);matrix.updateMatrix();
@@ -535,9 +576,9 @@ function fittings(parent,kit,material,max,label,dynamic=false){
 }
 
 function controls(parent,kit){
-  const fixed=fittings(parent,kit,kit.lit,96*28,'switch-machinery');
-  const metal=fittings(parent,kit,kit.metal,96*12+80,'point-blades-and-barriers',true);
-  const led=fittings(parent,kit,kit.glow,96*9+32,'lineside-signals',true);
+  const fixed=fittings(parent,kit,kit.lit,capacity*28,'switch-machinery');
+  const metal=fittings(parent,kit,kit.metal,capacity*12+80,'point-blades-and-barriers',true);
+  const led=fittings(parent,kit,kit.glow,capacity*9+32,'lineside-signals',true);
   const gates=crossings.map(({x,z})=>({x,z,level:0,enabled:false,near:false,seen:false}));
   const beamLength=.418,amber=0xffa327,mint=0x5fffd4;
   let last=null,warning=false,tiles=[],grades={},switches=[],sensor=-1,pickup=null,dirty=true;
@@ -735,7 +776,7 @@ function siding(tiles){
     tiles[27]==='NE'&&tiles[32]==='WN'&&[16,17,18,19,28,29,30,31].every(i=>tiles[i]==='EW');
 }
 
-function scenery(parent,kit){
+function scenery(parent,kit,rows){
   const b=kit.batch(parent),r=seed(481);
   const {box,alloy,rod,lamp,post,oval,cone,shadow,sign,when}=b;
   // A scenic item owns its entire footprint. Editing a cell can remove
@@ -743,7 +784,7 @@ function scenery(parent,kit){
   const occupy=(x,z,dx,dz=dx)=>{
     const cells=[];
     for(let i=Math.max(0,Math.floor(x-dx+.5));i<=Math.min(11,Math.floor(x+dx+.5));i++){
-      for(let j=Math.max(0,Math.floor(z-dz+.5));j<=Math.min(7,Math.floor(z+dz+.5));j++)cells.push(j*12+i);
+      for(let j=Math.max(0,Math.floor(z-dz+.5));j<=Math.min(rows-1,Math.floor(z+dz+.5));j++)cells.push(j*12+i);
     }
     when(tiles=>!cells.some(k=>tiles[k]));
   };
@@ -1044,7 +1085,7 @@ function scenery(parent,kit){
     box(rust,5.13,.085,3.76+s*.151,.947,.018,.021);
     for(let j=0;j<7;j++)box(timber,4.72+j*.137,.053,3.76+s*.15,.022,.053,.022);
   }
-  for(const z of [1,6]){
+  for(const z of [1,6,...Array.from({length:rows-ROWS},(_,i)=>i+ROWS)]){
     const x=river(z);
     when(tiles=>tiles[z*12+Math.round(x)]==='EW'&&(z!==1||!siding(tiles)));
     for(const s of [-1,1]){
@@ -1149,6 +1190,109 @@ function scenery(parent,kit){
       const height=.031+.056*flora();
       cone([0x93a73c,0xa0ad4c,0x82933f,0x5e8236][i%4],u,height*.5,v,.023,height,.012,flora()*3,.48,flora()-.5);
       if(i%6===2)box(i%4?0xffca65:0xffefce,u,height,v,.018,.019,.019,.6);
+    }
+  }
+  // A timber footbridge and a different landmark at each new bend. Use
+  // the usual occupancy masks so track, signals and custom scenery win.
+  for(let start=ROWS;start<rows;start+=ROW_STEP){
+    const section=(start-ROWS)/ROW_STEP,lane=start+1.45,x=river(lane);
+    const trees=[3,0,1][section],roof=roofs[section];
+    for(let i=0;i<34;i++){
+      const z=start-.37+r()*3.76,bank=river(z)+(i%2?1:-1)*(.277+r()*.085);
+      if(Math.abs(z-lane)<.24)continue;
+      occupy(bank,z,.069);
+      oval(i%4?0x867e68:0xbab096,bank,.021,z,.057,.04,.076,r()*4);
+      if(i%5===0)tree(bank,z,.26+.156*r(),trees);
+    }
+    occupy(x,lane,.58,.22);
+    shadow(x,lane,1.51,.472);
+    for(let i=-8;i<=8;i++)box(i%2?oak:timber,x+i*.063,.038,lane,.06,.039,.316);
+    for(const side of [-1,1]){
+      const z=lane+side*.139;
+      box(vermilion,x,.172,z,1.055,.021,.024);
+      box(timber,x,.122,z,1.039,.011,.018);
+      for(let i=-3;i<=3;i++)post(vermilion,x+i*.166,.113,z,.014,.197);
+      for(const end of [-1,1]){
+        post(iron,x+end*.498,.218,z,.023,.094);
+        lamp(0xffd46a,x+end*.498,.274,z,.062,.079,.062);
+        cone(iron,x+end*.498,.337,z,.082,.054,.082,pi/4);
+        b.lantern(x+end*.498,.274,z,.48);
+      }
+    }
+    const plaza=section===1?2.68:8.08,direction=section===1?-1:1;
+    for(let i=-1;i<=1;i++){
+      const h=.262+r()*.083;
+      cottage(plaza+i*.584,lane-direction*(.41+.04*i),h,i?roofs[(i+3)%4]:roof,
+        i?0xe9cb9a:0xffe2b9,i?'':['茶 屋','米 糧 行','鐵 道 便 當'][section]);
+    }
+    for(const x of [plaza-.83,plaza+.83]){
+      const z=lane-direction*.184;
+      occupy(x,z,.093);
+      post(iron,x,.186,z,.014,.375);
+      box(iron,x,.37,z,.113,.032,.118);
+      lamp(0xffdb7b,x,.408,z,.087,.083,.084);
+      cone(iron,x,.477,z,.106,.058,.106,pi/4);
+      b.lantern(x,.408,z,.85);
+    }
+    for(const [u,v] of [[.09,.21],[1.52,2.65],[6.58,.3],[10.81,.87],[10.79,3.12],[.05,3.09]]){
+      for(let i=0;i<4;i++){
+        const tx=u+r()*.46-.23,tz=start+v+r()*.38-.19;
+        occupy(tx,tz,.19);
+        tree(tx,tz,.352+.367*r(),i%3?trees:1);
+      }
+    }
+    const z=start+2.51;
+    if(section===0){
+      cottage(7.32,start+.21,.336,roofs[2]);cottage(8.06,start+.24,.289,roofs[0]);
+      for(let i=0;i<16;i++){
+        const tx=1.23+i*.217,tz=start+1.074+.059*Math.sin(i*2.4);
+        occupy(tx,tz,.083);
+        for(let j=0;j<4;j++){
+          const u=tx+r()*.082,v=tz+r()*.08;
+          cone(0x568039,u,.045,v,.04,.089,.027);
+          oval(j%2?0xffb9b1:0xffe0ad,u,.094,v,.036,.032,.034);
+        }
+      }
+      for(let i=0;i<7;i++){
+        const tx=2.05+i*.278;
+        occupy(tx,z,.134,.54);
+        for(let j=-4;j<=4;j++)oval(j%2?0x396544:0x567c37,tx,.099,z+j*.113,.117,.135,.111);
+      }
+      occupy(3.05,z-.566,1.15,.09);picket(2.001,z-.566,2.091,true);
+    }else if(section===1){
+      for(const tx of [6.42,6.83]){
+        occupy(tx,start+.5,.205);
+        post(0xe1d0a9,tx,.332,start+.5,.173,.664);
+        for(const y of [.099,.504,.64])post(0x39716b,tx,y,start+.5,.182,.034);
+        cone(steel,tx,.745,start+.5,.212,.176,.212);
+        for(let j=0;j<8;j++)box(iron,tx,.102+j*.074,start+.68,.053,.009,.009);
+      }
+    }else{
+      for(let i=0;i<10;i++){
+        const tx=2.2+i%5*.429,tz=z+(i<5?-.274:.235),h=.28+r()*.416;
+        occupy(tx,tz,.346);
+        oval(0x7f8848,tx,-.021,tz,.369,h,.356,i);
+        tree(tx,tz,.454+r()*.342,1,h*.75);
+      }
+      // Roadside shrine, mossy steps and a line of red lanterns.
+      const u=2.64,v=lane-.84;
+      occupy(u,v,.61,.51);
+      shadow(u,v,1.69,1.42);
+      for(let i=0;i<4;i++)box(0x8f8977,u,i*.041,v-i*.06,.92-i*.079,.071,.86-i*.08);
+      box(0x944628,u,.345,v-.106,.517,.361,.325);
+      box(0x392519,u,.32,v+.066,.24,.32,.026);
+      for(const side of [-1,1]){
+        box(teal,u,.59,v-.11+side*.14,.865,.061,.391,0,side*.45);
+        box(brass,u,.519,v-.11+side*.317,.889,.033,.038);
+        post(vermilion,u+.259*side,.34,v+.072,.031,.388);
+        lamp(0xffba58,u+.187*side,.417,v+.134,.072,.129,.071);
+        b.lantern(u+.187*side,.417,v+.134,.55);
+      }
+      box(iron,u,.694,v-.11,.896,.047,.055);
+      for(let i=0;i<18;i++){
+        const tx=i<9?.41+r()*1.19:7.11+r()*3.45,tz=start+(i<9?.33:2.53)+r()*.61;
+        occupy(tx,tz,.224);tree(tx,tz,.41+r()*.465,i%3?1:0);
+      }
     }
   }
   return b.flush();
@@ -1518,13 +1662,33 @@ function rollingStock(world,kit,props){
 }
 
 export function createDiorama(scene,asset=path=>path,wake=()=>{}){
-  const owned=new Set();
-  const kit=workshop(o=>{owned.add(o);return o;});
+  const owned=new Set(),terrain=new Set();
+  let building=false;
+  const kit=workshop(o=>{(building?terrain:owned).add(o);return o;});
   const world=new T.Group(),outside=new T.Group();
   world.name='valley-miniature';outside.visible=false;world.add(outside);scene.add(world);
-  tabletop(world,kit,outside);
-  const sky=panorama(outside,kit,asset,wake);
-  const track=rails(world,kit),town=scenery(world,kit);
+  const deck=new T.Group(),mat=new T.Group(),backdrop=new T.Group();
+  world.add(deck);outside.add(mat,backdrop);
+  const sky=panorama(backdrop,kit,asset,wake);
+  const track=rails(world,kit);
+  let rows=0,town;
+  function resize(next){
+    if(next===rows)return;
+    rows=next;
+    // Only the deck, mat and stationary landscape change size. Keep rolling
+    // stock, rail buffers, sky textures and workshop materials resident.
+    deck.clear();mat.clear();
+    for(const obj of terrain)obj.dispose();
+    terrain.clear();
+    building=true;
+    try{
+      tabletop(deck,kit,mat,rows);
+      town=scenery(deck,kit,rows);
+    }finally{building=false;}
+    const spread=Math.max(1,Math.hypot(6,rows/2)/9);
+    backdrop.scale.set(spread,1,spread);
+    backdrop.position.set(5.5*(1-spread),0,(rows-1)/2-3.5*spread);
+  }
   const mechanisms=controls(world,kit);
   function release(parent){
     parent.removeFromParent();
@@ -1540,6 +1704,7 @@ export function createDiorama(scene,asset=path=>path,wake=()=>{}){
     const key=tiles.join(',')+JSON.stringify([decor,structures,Object.keys(signals)]);
     if(key!==lastKey){
       lastKey=key;
+      resize(tiles.length/COLS);
       grades=props.update(state,tiles);
       const occupied=tiles.slice();
       for(const i of Object.keys(decor))occupied[i]='placed';
@@ -1564,7 +1729,7 @@ export function createDiorama(scene,asset=path=>path,wake=()=>{}){
     kit.glass.color.setScalar(1-factor*.82);
     sky(factor);
   }
-  setTiles(Array(96).fill(0));
+  setTiles(Array(COLS*ROWS).fill(0));
   return {
     setTiles,setLayout,setDusk,
     setSignals:props.setSignals,
@@ -1583,6 +1748,8 @@ export function createDiorama(scene,asset=path=>path,wake=()=>{}){
     placeTrain:stock.placeTrain,
     dispose(){
       world.removeFromParent();
+      for(const item of terrain)item.dispose();
+      terrain.clear();
       for(const item of owned)item.dispose();
       owned.clear();
     }

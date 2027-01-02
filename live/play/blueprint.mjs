@@ -1,6 +1,6 @@
 // Record only the physical layout and shared train positions. Session identity,
 // speed, controls and timers never leave the table. Keep these ordinals stable.
-import {createLayout,validateLayout,makeAuto,MAX_TRAINS,trainForDriver} from './layout.mjs';
+import {COLS,ROWS,ROW_STEP,MAX_ROWS,createLayout,validateLayout,makeAuto,MAX_TRAINS,trainForDriver} from './layout.mjs';
 
 const rails=[0,'EW','NS','NE','ES','SW','WN',
   ...['WEN','WES','EWN','EWS','NSE','NSW','SNE','SNW'].flatMap(t=>[t+'0',t+'1'])];
@@ -11,8 +11,12 @@ const stock=[null,'electric','diesel','steam','coach','container','tank'];
 const edges='NESW';
 // N1: 96 pairs of rail/accessory bytes, sensor, flags, five cars, two
 // 10-byte poses and two check bytes. N2 inserts 16 bytes per additional
-// train before the check. Even six manual trains fit a 512-byte WS frame.
-const baseLength=221,trainLength=16;
+// train before the check. N3 extends just the cell pairs. Each extra
+// section costs 96 bytes, more than five extra trains (80 bytes), so
+// the byte count identifies the number of sections unambiguously.
+const metadata=29,trainLength=16,baseCells=COLS*ROWS,sectionBytes=COLS*ROW_STEP*2;
+const baseLength=baseCells*2+metadata,maxLength=COLS*MAX_ROWS*2+metadata+trainLength*(MAX_TRAINS-1);
+const version=(cells,extra)=>cells>baseCells?'N3':extra?'N2':'N1';
 const encodedLength=n=>2+Math.ceil(n*4/3);
 function check(bytes){
   let value=0;
@@ -20,50 +24,51 @@ function check(bytes){
   return value;
 }
 function text(bytes){
-  const version=bytes.length===baseLength?'N1':'N2';
-  return version+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }
 export function encodeBlueprint(l){
   // Always serialize the original table, never a driver's private cab view.
   if(!l||l.private||l.auto?.private||validateLayout(l))return null;
-  const trains=l.trains.filter(t=>!t.private),length=baseLength+trainLength*trains.length;
+  const cells=l.tiles.length,meta=cells*2,trains=l.trains.filter(t=>!t.private);
+  const length=meta+metadata+trainLength*trains.length;
   const b=new Uint8Array(length),v=new DataView(b.buffer);
-  for(let i=0;i<96;i++){
+  for(let i=0;i<cells;i++){
     b[i*2]=rails.indexOf(l.tiles[i]);
     b[i*2+1]=l.tiles[i]?structures.indexOf(l.structures[i]??null)+4*signals.indexOf(l.signals[i]??null):
       scenery.indexOf(l.decor[i]??null);
   }
-  b[192]=l.sensor??96;
-  b[193]=(l.siding?1:0)|(l.reverse?2:0)|(l.auto?4:0)|(l.auto?.reverse?8:0);
-  l.consist.forEach((part,i)=>b[194+i]=stock.indexOf(part));
+  b[meta]=l.sensor??cells;
+  b[meta+1]=(l.siding?1:0)|(l.reverse?2:0)|(l.auto?4:0)|(l.auto?.reverse?8:0);
+  l.consist.forEach((part,i)=>b[meta+2+i]=stock.indexOf(part));
   function pose(train,at){
     b[at]=train.index;
     b[at+1]=edges.indexOf(train.exit);
     v.setFloat64(at+2,train.progress);
   }
-  pose(l,199);
-  if(l.auto)pose(l.auto,209);
+  pose(l,meta+7);
+  if(l.auto)pose(l.auto,meta+17);
   trains.forEach((train,i)=>{
-    const at=baseLength-2+i*trainLength;
+    const at=meta+metadata-2+i*trainLength;
     b[at]=train.key|(train.reverse?128:0);
     train.consist.forEach((part,j)=>b[at+1+j]=stock.indexOf(part));
     pose(train,at+6);
   });
   v.setUint16(length-2,check(b));
-  return text(b);
+  return version(cells,trains.length)+text(b);
 }
 
 export function decodeBlueprint(code){
-  if(typeof code!=='string'||code.length>encodedLength(baseLength+trainLength*(MAX_TRAINS-1))||
-    !/^N[12][A-Za-z0-9_-]+$/.test(code))return null;
+  if(typeof code!=='string'||code.length>encodedLength(maxLength)||!/^N[123][A-Za-z0-9_-]+$/.test(code))return null;
   const length=Math.floor((code.length-2)*3/4);
-  if(length<baseLength||encodedLength(length)!==code.length||(length-baseLength)%trainLength||
-    (code[1]==='1')!==(length===baseLength))return null;
+  if(length<baseLength||encodedLength(length)!==code.length)return null;
+  const meta=baseCells*2+Math.floor((length-baseLength)/sectionBytes)*sectionBytes,cells=meta/2;
+  const extra=(length-meta-metadata)/trainLength;
+  if(!Number.isInteger(extra)||extra>=MAX_TRAINS||code.slice(0,2)!==version(cells,extra))return null;
   const raw=atob(code.slice(2).replaceAll('-','+').replaceAll('_','/'));
   const b=Uint8Array.from(raw,c=>c.charCodeAt(0)),v=new DataView(b.buffer);
   if(b.length!==length||v.getUint16(length-2)!==check(b))return null;
   const l=createLayout(0);
-  for(let i=0;i<96;i++){
+  for(let i=0;i<cells;i++){
     const rail=b[2*i],part=b[2*i+1];
     if(rail>=rails.length||part>=(rail?12:scenery.length))return null;
     l.tiles[i]=rails[rail];
@@ -71,20 +76,20 @@ export function decodeBlueprint(code){
     if(rail&&part%4)l.structures[i]=structures[part%4];
     if(rail&&part>=4)l.signals[i]=signals[part>>2];
   }
-  l.sensor=b[192]===96?null:b[192];
-  l.siding=!!(b[193]&1);
-  l.reverse=!!(b[193]&2);
+  l.sensor=b[meta]===cells?null:b[meta];
+  l.siding=!!(b[meta+1]&1);
+  l.reverse=!!(b[meta+1]&2);
   function stockAndPose(train,at){
     train.consist=Array.from(b.slice(at,at+5),n=>stock[n]).filter(Boolean);
     train.freight=train.consist.some(car=>car==='container'||car==='tank');
     train.index=b[at+5];train.exit=edges[b[at+6]];train.progress=v.getFloat64(at+7);
   }
-  stockAndPose(l,194);
-  if(b[193]&4){
-    l.auto=makeAuto(b[209],edges[b[210]],v.getFloat64(211));
-    l.auto.reverse=!!(b[193]&8);
+  stockAndPose(l,meta+2);
+  if(b[meta+1]&4){
+    l.auto=makeAuto(b[meta+17],edges[b[meta+18]],v.getFloat64(meta+19));
+    l.auto.reverse=!!(b[meta+1]&8);
   }
-  for(let at=baseLength-2;at<length-2;at+=trainLength){
+  for(let at=meta+metadata-2;at<length-2;at+=trainLength){
     const train={key:b[at]&127,reverse:!!(b[at]&128),driver:null,
       speed:0,level:0,target:0,blocked:false,dwellUntil:0,waiting:''};
     stockAndPose(train,at+1);

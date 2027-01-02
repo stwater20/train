@@ -1,8 +1,8 @@
-import {findParking} from './model-assist.mjs?v=2027010303';
+import {findParking} from './model-assist.mjs?v=2027010401';
 // The shared board owns the physical trains. Only the player's recent
 // formations are kept here, never driver identities or locations.
-import {MAX_TRAINS,manualTrains,trainForDriver} from './layout.mjs?v=2027010302';
-import {sprite} from './model-workshop.mjs?v=2027010302';
+import {MAX_TRAINS,manualTrains,trainForDriver} from './layout.mjs?v=2027010401';
+import {sprite} from './model-workshop.mjs?v=2027010401';
 
 const presets=[['steam','coach','coach'],['electric','coach','coach'],['diesel','container','tank']];
 const labels={steam:'蒸汽機車',electric:'電聯車',diesel:'柴油機車'};

@@ -198,6 +198,7 @@ add('/live/play/party-hud.css', 'text/css; charset=utf-8');
 for(const track of ['valley','wheels','platform'])add('/live/play/audio/'+track+'.mp3','audio/mpeg');
 add('/live/play/travel.css', 'text/css; charset=utf-8');
 add('/live/play/model-table.css', 'text/css; charset=utf-8');
+add('/live/play/model-rooms.css', 'text/css; charset=utf-8');
 add('/live/play/model-save.css', 'text/css; charset=utf-8');
 add('/live/play/journal.css', 'text/css; charset=utf-8');
 add('/live/play/lobby.css', 'text/css; charset=utf-8');

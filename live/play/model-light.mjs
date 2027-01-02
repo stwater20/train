@@ -120,7 +120,7 @@ function specks(scene){
       }`
   }));
   dots.frustumCulled=false;scene.add(dots);
-  return {step(t,strength,scale){
+  return {resize(rows){dots.scale.z=rows/8;},step(t,strength,scale){
     dots.visible=strength>.1;
     uniforms.time.value=t*.001;uniforms.size.value=scale;uniforms.light.value=strength;
   },dispose(){dots.removeFromParent();geo.dispose();dots.material.dispose();}};
@@ -142,11 +142,23 @@ export function createLighting(scene,renderer,world,fog){
   renderer.shadowMap.autoUpdate=false;
   scene.add(sun,sun.target,sky,beam,beam.target,...lamps);
   const post=lensPass(renderer),dust=specks(scene);
-  let dusk=0,changed=true,lastShadow=-Infinity;
+  let dusk=0,changed=true,lastShadow=-Infinity,extent=7.6;
+  const direction=new T.Vector3();
+  function positionSun(){
+    sun.position.copy(sun.target.position).addScaledVector(direction,extent/7.6);
+    changed=true;
+  }
+  function resize(rows){
+    sun.target.position.z=(rows-1)/2;
+    extent=Math.hypot(6,rows/2)+.39;
+    const cam=sun.shadow.camera;
+    Object.assign(cam,{left:-extent,right:extent,bottom:-extent,top:extent,far:27*extent/7.6});
+    cam.updateProjectionMatrix();positionSun();dust.resize(rows);
+  }
   function look(index){
     const [key,fill,bounce,power,ambient,strength,dir,haze]=looks[index];
     sun.color.setHex(key);sun.intensity=power;
-    sun.position.copy(sun.target.position).add(new T.Vector3(...dir));
+    direction.fromArray(dir);positionSun();
     sky.color.setHex(fill);sky.groundColor.setHex(bounce);sky.intensity=ambient;
     fog.color.setHex(haze);fog.density=.026+.02*strength;
     dusk=strength;
@@ -155,7 +167,7 @@ export function createLighting(scene,renderer,world,fog){
     changed=true;
   }
   look(1);
-  return {look,update(){changed=true;},
+  return {look,resize,update(){changed=true;},
     draw(cam,now,focus,blur,lead,reverse,headlight,rolling){
       if(changed||(rolling&&now-lastShadow>54)){
         renderer.shadowMap.needsUpdate=true;

@@ -1,6 +1,11 @@
 // The tabletop uses tile widths for distance and server milliseconds for time.
 // Progress is measured from the entry edge towards exit even while reversing.
 export const COLS=12, ROWS=8, CAR_SPACING=.61;
+// Extra boards attach to the south edge. Column count and all existing cell
+// numbers stay fixed so mounted equipment and moving trains keep their poses.
+export const ROW_STEP=4, MAX_ROWS=20;
+export const validSize=n=>Number.isInteger(n)&&n>=COLS*ROWS&&n<=COLS*MAX_ROWS&&
+  (n-COLS*ROWS)%(COLS*ROW_STEP)===0;
 export const MAX_TRAINS=6;
 export const BRIDGE_HEIGHT=.18;
 const passenger=['electric','coach','coach'], goods=['diesel','container','tank'];
@@ -26,15 +31,13 @@ const speeds=[0,26,54,86];
 const directions={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 const opposite={N:'S',E:'W',S:'N',W:'E'};
 const other=(tile,edge)=>tile[0]===edge?tile[1]:tile[0];
-const valid=i=>Number.isInteger(i)&&i>=0&&i<COLS*ROWS;
+const valid=(l,i)=>Number.isInteger(i)&&i>=0&&i<l.tiles.length;
 const overhang=.27;
 const acceleration=1.55,braking=3.6,dwell=4000;
 
 export function createLayout(now=Date.now()){
   const tiles=Array(COLS*ROWS).fill(0);
-  for(const row of [1,6])tiles.fill('EW',row*COLS+2,row*COLS+10);
-  for(let row=2;row<6;row++)tiles[row*COLS+1]=tiles[row*COLS+10]='NS';
-  tiles[13]='ES';tiles[22]='SW';tiles[73]='NE';tiles[82]='WN';
+  for(const {index,tile} of loopPlan(1,6,1,10))tiles[index]=tile;
   return {tiles,driver:null,people:[],index:79,exit:'E',progress:.5,time:now,
     speed:0,level:0,reverse:false,blocked:false,revision:0,
     target:0,siding:false,freight:false,sensor:null,dwellUntil:0,waiting:'',
@@ -361,7 +364,7 @@ export function releaseLayout(l,id=l.driver){
 }
 
 function structureArea(l,index,kind){
-  if(!valid(index)||!straight(l.tiles[index]))return null;
+  if(!valid(l,index)||!straight(l.tiles[index]))return null;
   if(kind!=='bridge')return [index];
   const horizontal=l.tiles[index]==='EW';
   if(horizontal&&(index%COLS===0||index%COLS===COLS-1))return null;
@@ -399,11 +402,11 @@ function tooClose(l){
 // Validate physical data at the blueprint boundary. Authoritative controls,
 // identities and clocks are reconstructed separately, never imported.
 export function validateLayout(l){
-  if(!Array.isArray(l?.tiles)||l.tiles.length!==COLS*ROWS||
-    !l.tiles.every(t=>t===0||rails.has(t)))return '作品軌道無效。';
+  if(!Array.isArray(l?.tiles)||!validSize(l.tiles.length))return '作品軌道無效。';
+  for(const tile of l.tiles)if(tile!==0&&!rails.has(tile))return '作品軌道無效。';
   for(const part of [l.decor,l.structures,l.signals]){
     if(!part||typeof part!=='object'||Array.isArray(part)||
-      !Object.keys(part).every(k=>valid(Number(k))&&String(Number(k))===k))return '零件位置無效。';
+      !Object.keys(part).every(k=>valid(l,Number(k))&&String(Number(k))===k))return '零件位置無效。';
   }
   for(const [i,kind] of Object.entries(l.decor)){
     if(l.tiles[i]||!scenery.includes(kind))return '場景只能放在空地。';
@@ -411,7 +414,7 @@ export function validateLayout(l){
   for(const [i,mode] of Object.entries(l.signals)){
     if(!straight(l.tiles[i])||!['auto','red'].includes(mode))return '號誌位置無效。';
   }
-  if(l.sensor!==null&&(!valid(l.sensor)||!straight(l.tiles[l.sensor])))return '感應器位置無效。';
+  if(l.sensor!==null&&(!valid(l,l.sensor)||!straight(l.tiles[l.sensor])))return '感應器位置無效。';
   if(typeof l.siding!=='boolean'||l.siding&&
     !sidingPlan().every(({index,tile})=>l.tiles[index]===(tile.length===4?
       tile.slice(0,3)+l.tiles[15][3]:tile)))return '待避線連動異常。';
@@ -428,7 +431,7 @@ export function validateLayout(l){
   for(const train of fleet){
     const rail=activeRail(l.tiles[train.index]);
     if(!validConsist(train.consist)||typeof train.reverse!=='boolean'||
-       !valid(train.index)||!rail||typeof train.exit!=='string'||train.exit.length!==1||
+       !valid(l,train.index)||!rail||typeof train.exit!=='string'||train.exit.length!==1||
        !rail.includes(train.exit)||!Number.isFinite(train.progress)||
        train.progress<0||train.progress>tileLength(rail))return '列車位置或編組無效。';
   }
@@ -466,30 +469,56 @@ function placement(l,index,automatic=false,length=automatic?3:cars(l)){
 }
 
 function deploy(l,index){
-  if(!valid(index)||occupied(l,index))return null;
+  if(!valid(l,index)||occupied(l,index))return null;
   const p=placement(l,index,true);
   if(!p)return null;
   const auto=makeAuto(index,p.exit,p.progress);
   return tooClose({...l,auto})?null:auto;
 }
 
+// A line is closed when both ends of every active rail meet another rail.
+// Share this ordering between garage placement and automatic freight trains.
+export function circuitRanks(tiles,trains){
+  const rank=[];
+  for(let start=0;start<tiles.length;start++){
+    if(!activeRail(tiles[start])||rank[start]!==undefined)continue;
+    const line=new Set([start]);
+    let closed=true;
+    for(const i of line)for(const side of activeRail(tiles[i])){
+      const next=neighbour(tiles,i,side,false);
+      if(next)line.add(next.index);
+      else closed=false;
+    }
+    const value=closed?(trains.some(t=>line.has(t.index))?1:2):0;
+    for(const i of line)rank[i]=value;
+  }
+  return rank;
+}
+
 export function autoIndex(l){
   if(l.auto)return -1;
-  if(deploy(l,66))return 66;
+  const rank=circuitRanks(l.tiles,manualTrains(l));
+  const distance=i=>Math.hypot(i%COLS-l.index%COLS,(i/COLS|0)-(l.index/COLS|0));
   return l.tiles.map((_,i)=>i).filter(i=>l.tiles[i]).sort((a,b)=>{
-    const distance=i=>Math.hypot(i%COLS-l.index%COLS,(i/COLS|0)-(l.index/COLS|0));
-    return distance(b)-distance(a);
+    // Keep the original starting point on the standard inner circuit.
+    return rank[b]-rank[a]||Number(b===66)-Number(a===66)||distance(b)-distance(a);
   }).find(i=>deploy(l,i))??-1;
 }
 
-export function doublePlan(){
+function loopPlan(top,bottom,west,east){
   const plan=[];
-  for(const row of [2,5]){
-    const [left,right]=row===2?['ES','SW']:['NE','WN'];
-    for(let x=2;x<=9;x++)plan.push({index:row*COLS+x,tile:x===2?left:x===9?right:'EW'});
+  for(const row of [top,bottom]){
+    const [left,right]=row===top?['ES','SW']:['NE','WN'];
+    for(let x=west;x<=east;x++)plan.push({index:row*COLS+x,tile:x===west?left:x===east?right:'EW'});
   }
-  for(const row of [3,4])for(const x of [2,9])plan.push({index:row*COLS+x,tile:'NS'});
+  for(let row=top+1;row<bottom;row++)for(const x of [west,east])plan.push({index:row*COLS+x,tile:'NS'});
   return plan;
+}
+
+export function doublePlan(){return loopPlan(2,5,2,9);}
+export function expandPlan(rows){
+  if(!Number.isInteger(rows)||!validSize(rows*COLS)||rows>=MAX_ROWS)return [];
+  return loopPlan(rows,rows+ROW_STEP-2,1,COLS-2);
 }
 
 export function doubleReason(l){
@@ -536,7 +565,7 @@ function changed(l){
 
 function switchPoints(l,index){
   const tile=l.tiles[index];
-  if(!valid(index)||tile?.length!==4)return '請選擇電動道岔。';
+  if(!valid(l,index)||tile?.length!==4)return '請選擇電動道岔。';
   const pair=l.siding&&(index===15||index===20)?[15,20]:[index];
   if(pair.some(i=>occupied(l,i)))return '列車正通過道岔，請等整列通過再切換。';
   for(const i of pair)l.tiles[i]=l.tiles[i].slice(0,3)+(tile[3]==='1'?'0':'1');
@@ -553,7 +582,7 @@ function throttle(l,speed){
 
 function equipment(l,m,id){
   const {index,kind,action}=m;
-  if(!valid(index))return '請選擇有效的格子。';
+  if(!valid(l,index))return '請選擇有效的格子。';
   if(action==='decor'){
     if((l.decor[index]??null)!==m.expected)return '這格的場景已變更，請再試一次。';
     if(l.tiles[index])return '請在沒有軌道的空地布置場景。';
@@ -611,6 +640,20 @@ export function editLayout(l,id,m){
 function apply(l,id,m){
   const {index,tile}=m;
   if(['decor','signal','structure','rotate'].includes(m.action))return equipment(l,m,id);
+  if(m.action==='expand'){
+    if(!id)return '請先加入模型桌。';
+    if(!Number.isSafeInteger(m.revision)||m.revision!==l.revision)return '桌面已變動，請重新確認擴建範圍。';
+    if(m.loop!==undefined&&typeof m.loop!=='boolean')return '請選擇空桌或環線。';
+    const rows=l.tiles.length/COLS;
+    if(!validSize(l.tiles.length)||m.rows!==rows+ROW_STEP||m.rows>MAX_ROWS)
+      return '每次可擴建四列，最多二十列。';
+    l.tiles.push(...Array(COLS*ROW_STEP).fill(0));
+    if(m.loop)for(const p of expandPlan(rows))l.tiles[p.index]=p.tile;
+    // The separate loop has no north-facing ports. Keep pending signals,
+    // blocked trains and timers unchanged on the existing lines.
+    l.revision++;
+    return;
+  }
   if(m.action==='double'){
     if(m.revision!==undefined&&m.revision!==l.revision)return '桌面已變動，請再確認第二環線位置。';
     const reason=doubleReason(l);
@@ -628,12 +671,12 @@ function apply(l,id,m){
   }
   if(m.action==='sensor'){
     if(m.expected!==l.sensor)return '感應器位置已變更，請再確認。';
-    if(!valid(index)||!straight(l.tiles[index])||l.structures[index]==='turntable')return '請在直軌上放置感應器。';
+    if(!valid(l,index)||!straight(l.tiles[index])||l.structures[index]==='turntable')return '請在直軌上放置感應器。';
     l.sensor=l.sensor===index?null:index;
     return changed(l);
   }
   if(m.action==='track'||m.action==='switch'){
-    if(!valid(index))return '請選擇有效的格子。';
+    if(!valid(l,index))return '請選擇有效的格子。';
     if(m.expected!==l.tiles[index])return '這格剛被改過，請確認軌道再試。';
     if(m.action==='switch')return switchPoints(l,index);
     if(tile!==0&&!rails.has(tile))return '請選擇有效的軌道。';
@@ -667,7 +710,7 @@ function apply(l,id,m){
       const consist=m.consist===undefined?(engine==='diesel'?goods:[engine,'coach','coach']):m.consist;
       if(!validConsist(consist)||!engines.includes(engine)||m.private!==undefined&&typeof m.private!=='boolean')
         return '請選擇車庫中的有效編組。';
-      if(!valid(index)||!l.tiles[index]||occupied(l,index))return '請點選沒有列車的軌道。';
+      if(!valid(l,index)||!l.tiles[index]||occupied(l,index))return '請點選沒有列車的軌道。';
       let key=1;
       while(l.trains.some(t=>t.key===key))key++;
       const pose=placement(l,index,true,consist.length);
@@ -726,7 +769,7 @@ function apply(l,id,m){
       train.blocked=false;
       return;
     case 'place': {
-      if(!valid(index)||!l.tiles[index])return '請選擇有軌道的格子。';
+      if(!valid(l,index)||!l.tiles[index])return '請選擇有軌道的格子。';
       stop(train);
       Object.assign(train,placement(trainLayout(l,train),index));
       train.reverse=train.blocked=false;

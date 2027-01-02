@@ -1,6 +1,6 @@
 // The miniature catalogue uses the same names and colours as the pieces on
 // the board. The consist is a local draft until the engineer couples it.
-import {autoIndex} from './layout.mjs?v=2027010302';
+import {autoIndex} from './layout.mjs?v=2027010401';
 const $=key=>document.getElementById('model'+key);
 const symbols={
   Scene:['造景','M3 20h18M6 20v-7M2 13l4-10 4 10H2m9 7V9l5-4 5 4v11m-6 0v-6h3v6'],

@@ -48,7 +48,7 @@
     const retry = 'playRetry';
     const el = id => document.getElementById(id);
     let loading = true;
-    const model = /^#(?:model(?:=|$)|diorama$)/.test(location.hash);
+    const model = /^#(?:model(?:=|-room=|$)|diorama$)/.test(location.hash);
     function reload() {
       if (window.railPreview) return location.reload();
       const next = new URL(location.href);
@@ -127,11 +127,12 @@
 <link rel="stylesheet" href="./party-hud.css?v=2027010105">
 <link rel="stylesheet" href="./lobby.css?v=2027010105">
 <link rel="stylesheet" href="./travel.css?v=2027010303">
-<link rel="stylesheet" href="./model-table.css?v=2027010303">
-<link rel="stylesheet" href="./model-save.css?v=2027010302">
+<link rel="stylesheet" href="./model-table.css?v=2027010401">
+<link rel="stylesheet" href="./model-rooms.css?v=2027010401">
+<link rel="stylesheet" href="./model-save.css?v=2027010401">
 <link rel="stylesheet" href="./journal.css?v=2027010201">
-<script type="importmap">{"imports":{"three":"./vendor/three-0.160.0.module.min.js","./layout.mjs":"./layout.mjs?v=2027010302","./crowd.mjs":"./crowd.mjs?v=2027010112","./walk.mjs":"./walk.mjs?v=2027010112","./interactions.mjs":"./interactions.mjs?v=2026123101","./party.mjs":"./party.mjs?v=2027010105"}}</script>
-<script type="module" src="./app.mjs?v=2027010303"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three-0.160.0.module.min.js","./layout.mjs":"./layout.mjs?v=2027010401","./crowd.mjs":"./crowd.mjs?v=2027010112","./walk.mjs":"./walk.mjs?v=2027010112","./interactions.mjs":"./interactions.mjs?v=2026123101","./party.mjs":"./party.mjs?v=2027010105"}}</script>
+<script type="module" src="./app.mjs?v=2027010401"></script>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>

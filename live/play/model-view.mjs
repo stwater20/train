@@ -1,10 +1,10 @@
-import {smartTrack} from './model-assist.mjs?v=2027010303';
+import {smartTrack} from './model-assist.mjs?v=2027010401';
 import * as T from 'three';
-import {createLighting} from './model-light.mjs?v=2027010302';
-import {createDiorama} from './model-scenery.mjs?v=2027010302';
+import {createLighting} from './model-light.mjs?v=2027010401';
+import {createDiorama} from './model-scenery.mjs?v=2027010401';
 import {createCockpit} from './cockpit.mjs?v=2027010302';
 import {disposeTree} from './corridor.mjs?v=2027010111';
-import {autoLayout,trainLayout,layoutMoving,layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength} from './layout.mjs?v=2027010302';
+import {autoLayout,trainLayout,layoutMoving,layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength,COLS,ROWS,MAX_ROWS,ROW_STEP} from './layout.mjs?v=2027010401';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const directions={E:[1,0,'W'],W:[-1,0,'E'],N:[0,-1,'S'],S:[0,1,'N']};
@@ -66,6 +66,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   const ray=new T.Raycaster();
   let pending=0,destroyed=false,state,received=0,last=0,revision=-1,tilesKey='',count=0,breaks=0;
   let width,height,turn=false,inCab=false,zoom=1,panX=0,panY=0,cell=1,depth=1;
+  let rows=ROWS,midZ=(rows-1)/2;
   let hornUntil=0,yaw=0,pitch=0,props={light:true,wiper:false,disco:false};
   let idle;
   function wake(){clearTimeout(idle);if(!pending&&!destroyed)pending=requestAnimationFrame(render);}
@@ -81,14 +82,15 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   // Dots mark the corners of a grid square without hiding the miniature scenery.
   const marks=new T.Group();
   const grid=new T.InstancedMesh(new T.CylinderGeometry(.024,.024,.009,8),
-    new T.MeshBasicMaterial({color:0xfff7d8,transparent:true,opacity:.74}),13*9);
+    new T.MeshBasicMaterial({color:0xfff7d8,transparent:true,opacity:.74}),13*(MAX_ROWS+1));
   const pins=new T.InstancedMesh(new T.RingGeometry(.073,.126,24).rotateX(-Math.PI/2),
-    new T.MeshBasicMaterial({color:0xff572f}),192);
+    new T.MeshBasicMaterial({color:0xff572f}),3*COLS*MAX_ROWS);
   const highlight=new T.Mesh(new T.PlaneGeometry(.96,.96).rotateX(-Math.PI/2),
     new T.MeshBasicMaterial({color:0xffef90,transparent:true,depthWrite:false,opacity:.42}));
   highlight.visible=false;
   const matrix=new T.Matrix4();
-  for(let i=0;i<13*9;i++)grid.setMatrixAt(i,matrix.makeTranslation(i%13-.5,.057,Math.floor(i/13)-.5));
+  for(let i=0;i<grid.count;i++)grid.setMatrixAt(i,matrix.makeTranslation(i%13-.5,.057,Math.floor(i/13)-.5));
+  grid.count=13*(rows+1);
   // Trace the actual path of the selected piece above the cell contents.
   // Never change the track until the pointer is released and the server agrees.
   const samples=new T.BufferAttribute(new Float32Array(17*3),3);
@@ -103,9 +105,9 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   const branchSamples=samples.clone();
   branch.geometry.setAttribute('position',branchSamples);
   const footprint=new T.InstancedMesh(new T.PlaneGeometry(.94,.94).rotateX(-Math.PI/2),
-    new T.MeshBasicMaterial({color:0x74f6cb,transparent:true,opacity:.42,depthTest:false,depthWrite:false}),96);
+    new T.MeshBasicMaterial({color:0x74f6cb,transparent:true,opacity:.42,depthTest:false,depthWrite:false}),COLS*MAX_ROWS);
   const indicators=new T.InstancedMesh(new T.RingGeometry(.254,.306,32).rotateX(-Math.PI/2),
-    new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,opacity:.82}),96);
+    new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,opacity:.82}),COLS*MAX_ROWS);
   footprint.count=indicators.count=0;
   indicators.renderOrder=2;
   marks.add(branch,footprint,indicators);
@@ -184,6 +186,13 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   function update(L){
     const previous=state;
     state=L;received=performance.now();
+    if(rows!==L.tiles.length/COLS){
+      rows=L.tiles.length/COLS;midZ=(rows-1)/2;
+      previewTiles=null;footprint.count=0;hover(-1);
+      grid.count=13*(rows+1);grid.computeBoundingSphere();
+      zoom=1;panX=panY=0;fit();
+      lighting.resize(rows);
+    }
     world.setLayout(previewTiles?{...L,tiles:previewTiles}:L);
     if(!L.auto)second=false;
     lighting.update();
@@ -214,10 +223,11 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     // Keep the cardinal axes stable as the taller power pack slides in.
     const rack=canvas.closest('dialog').dataset.rack;
     const baseHeight=height+(rack==='Control'?(width<=365?39:51):rack==='Gear'?55:0);
-    const rotated=innerWidth<innerHeight&&width<baseHeight*1.12;
+    const rotated=rows===ROWS?innerWidth<innerHeight&&width<baseHeight*1.12:
+      rows>COLS&&width>baseHeight*1.1;
     if(turn!==rotated){turn=rotated;zoom=1;panX=panY=0;}
-    const ratio=turn?.91:.79;
-    const across=turn?8:12,along=turn?12:8;
+    const ratio=turn||rows>ROWS&&width<baseHeight?.91:.79;
+    const across=turn?rows:COLS,along=turn?COLS:rows;
     cell=zoom*Math.min(width/(across+.46),height/(along*ratio+.72));
     depth=cell*ratio;
     const maxX=Math.max(0,(across+.6)*cell-width)/2;
@@ -227,12 +237,12 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     cam.left=(-width/2-panX)/cell;cam.right=(width/2-panX)/cell;
     cam.top=(height/2+panY)/cell;cam.bottom=(-height/2+panY)/cell;
     const h=Math.sqrt(1-ratio*ratio)*19;
-    cam.position.set(5.5+(turn?h:0),19*ratio,3.5+(turn?0:h));
-    cam.lookAt(5.5,0,3.5);
+    cam.position.set(5.5+(turn?h:0),19*ratio,midZ+(turn?0:h));
+    cam.lookAt(5.5,0,midZ);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
     Object.assign(canvas.dataset,{turn:turn?'1':'0',centerX:r.left+width/2+panX,centerY:r.top+height/2+panY,
-      cellX:turn?depth:cell,cellZ:turn?cell:depth});
+      cellX:turn?depth:cell,cellZ:turn?cell:depth,rows});
     canvas.closest('dialog').classList.toggle('mtTurn',turn);
     forward.aspect=eye.aspect=tripod.aspect=aspect;
     tripod.updateProjectionMatrix();
@@ -248,21 +258,30 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   }
   function zoomAt(v,x=0,y=0){
     if(lens!=='table'){magnify=clamp(v/zoom*magnify,.57,2.25);wake();return;}
-    const next=clamp(v,1,3.2);
+    const next=clamp(v,1,Math.max(3.2,rows*.25));
     panX=x+(panX-x)*next/zoom;
     panY=y+(panY-y)*next/zoom;
     zoom=next;fit();
   }
+  function focus(target,scale){
+    zoom=scale;
+    fit();
+    panX=-(turn?midZ-target.z:target.x-5.5)*cell;
+    panY=-(turn?target.x-5.5:target.z-midZ)*depth;
+    fit();
+  }
   function follow(){
     if(!state)return;
     const poses=layoutPoses(state,state.time+performance.now()-received);
-    const target=poses[1]||poses[0];
-    // Inspect the current consist. A subsequent pan stays under the builder's control.
-    zoom=2.45;
-    fit();
-    panX=-(turn?3.5-target.z:target.x-5.5)*cell;
-    panY=-(turn?target.x-5.5:target.z-3.5)*depth;
-    fit();
+    focus(poses[1]||poses[0],Math.max(2.45,rows*.18));
+  }
+  function focusExtension(){
+    if(rows===ROWS||lens!=='table'||!width)return;
+    // Show the join as well as the new strip. Aim for a finger-sized cell.
+    const seam=rows-ROW_STEP,edge=state.tiles.slice((seam-1)*COLS,seam*COLS);
+    const open=edge.findIndex(tile=>tile&&tile.includes('S'));
+    const scale=clamp(Math.max(46,(turn?width:height)/12)*zoom/cell,1.28,3.2);
+    focus({x:open<0?5.5:open,z:seam+(ROW_STEP-1)/2},scale);
   }
   function render(now){
     pending=0;
@@ -359,8 +378,8 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   function pick(e){
     const [x,y]=local(e);
     const a=(x-panX)/cell,b=(y-panY)/depth;
-    const col=Math.round(5.5+(turn?b:a)),row=Math.round(3.5+(turn?-a:b));
-    return col>=0&&col<12&&row>=0&&row<8?col+row*12:-1;
+    const col=Math.floor(COLS/2+(turn?b:a)),row=Math.floor(rows/2+(turn?-a:b));
+    return col>=0&&col<COLS&&row>=0&&row<rows?col+row*COLS:-1;
   }
   function hover(i){
     hoverCell=i;
@@ -451,7 +470,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   const observer=new ResizeObserver(fit);
   observer.observe(canvas);
   fit();
-  return {update,camera,follow,preview,
+  return {update,camera,follow,focusExtension,preview,
     train(value){second=value;wake();},
     light(value){twilight=value;lighting.look(value);wake();},tool(key){tool=key;hover(hoverCell);},zoom:k=>zoomAt(k?zoom*k:1),horn:()=>{hornUntil=performance.now()+700;wake();},
     dispose(){

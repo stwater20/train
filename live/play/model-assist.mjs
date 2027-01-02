@@ -1,13 +1,13 @@
 // Local hints only. The server still checks the actual track or spawn command.
-import {COLS,ROWS,TILES,MAX_TRAINS,activeRail,editLayout,manualTrains,occupied,trainLayout,
-  layoutPoses,tilePose,tileLength} from './layout.mjs?v=2027010302';
+import {COLS,validSize,TILES,MAX_TRAINS,activeRail,circuitRanks,editLayout,manualTrains,occupied,trainLayout,
+  layoutPoses,tilePose,tileLength} from './layout.mjs?v=2027010401';
 
-const size=COLS*ROWS,steps={N:-COLS,E:1,S:COLS,W:-1};
+const steps={N:-COLS,E:1,S:COLS,W:-1};
 const sides=Object.keys(steps),opposite={N:'S',E:'W',S:'N',W:'E'};
 function next(index,side){
   if(side==='W'&&index%COLS===0||side==='E'&&index%COLS===COLS-1)return -1;
-  const i=index+steps[side];
-  return i>=0&&i<size?i:-1;
+  // Looking past either end of the array gives undefined, never empty ground.
+  return index+steps[side];
 }
 
 // Include the unused branch of a turnout when building, just like the loose
@@ -45,7 +45,7 @@ function bend(tiles,index,choices){
 }
 
 export function smartTrack(tiles,index){
-  if(tiles?.length!==size||!Number.isInteger(index)||tiles[index]!==0)return null;
+  if(!validSize(tiles?.length)||!Number.isInteger(index)||tiles[index]!==0)return null;
   const ends=ports(tiles,index);
   if(!ends.length){
     // A new line starts with two extendable ends. At the edge prefer a
@@ -66,31 +66,12 @@ export function smartTrack(tiles,index){
   return TILES.find(tile=>tile.includes(entry)&&tile.includes(exit))??null;
 }
 
-// A connected component of active rails is a circuit iff every edge has a
-// matching neighbour. Prefer a free circuit, then a shared one, then open track.
-function circuits(tiles,trains){
-  const rails=tiles.map(activeRail),rank=[];
-  for(let start=0;start<size;start++){
-    if(!rails[start]||rank[start]!==undefined)continue;
-    const line=new Set([start]);
-    let closed=true;
-    for(const i of line)for(const side of rails[i]){
-      const j=next(i,side);
-      if(rails[j]&&rails[j].includes(opposite[side]))line.add(j);
-      else closed=false;
-    }
-    const value=closed?(trains.some(t=>line.has(t.index))?1:2):0;
-    for(const i of line)rank[i]=value;
-  }
-  return rank;
-}
-
 export function findParking(board,me,consist){
-  if(!me||board?.tiles?.length!==size||!Array.isArray(consist)||board.trains?.length>=MAX_TRAINS-1)return null;
+  if(!me||!validSize(board?.tiles?.length)||!Array.isArray(consist)||board.trains?.length>=MAX_TRAINS-1)return null;
   const trains=manualTrains(board);
   if(board.auto)trains.push(board.auto);
   if(trains.some(t=>!activeRail(board.tiles[t.index])))return null;
-  const rank=circuits(board.tiles,trains);
+  const rank=circuitRanks(board.tiles,trains);
   const cars=trains.flatMap(t=>layoutPoses(trainLayout(board,t))).filter(Boolean);
   const options=[],equipment=[];
   board.tiles.forEach((tile,index)=>{

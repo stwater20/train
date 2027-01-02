@@ -1,8 +1,13 @@
-// One shared map. No train or passenger outlives the human driving that train.
+// One shared map and isolated, link-only model tables.
 import net from '../../live/net.json';
 import { createNetwork } from '../../live/play/network.mjs';
-import { layoutMoving,manualTrains,trainForDriver } from '../../live/play/layout.mjs';
+import { createLayout,layoutMoving,manualTrains,trainForDriver } from '../../live/play/layout.mjs';
 import { World, allowMessage, accepting } from '../../live/play/world.mjs';
+
+// The private tables never request a route. Only build the read-only
+// Taiwan graph if the public world actually needs it.
+let network;
+const routes={route(...args){return (network??=createNetwork(net)).route(...args);}};
 
 // Reassignment, manual placement and changes to a stopped consist must
 // survive a hibernation even when the other train is still in motion.
@@ -11,9 +16,16 @@ function boardKey(l) {
     [t.key,t.driver,t.reverse,t.consist,t.waiting,t.blocked,!!(t.speed||t.level)])]);
 }
 
-// The WebSocket attachment holds only a player's identity and pose. While
-// moving, the simulation timer keeps the object awake. Parked cabins are
-// checkpointed once on entering idle, never on every physics frame.
+function parked(t) {
+  return {...t,speed:0,dwellUntil:0,level:t.waiting?t.level:0,target:t.waiting?t.target:0};
+}
+
+const {people,time,...emptyTable}=createLayout(0);
+const pristine=JSON.stringify(emptyTable);
+
+// Keep session details on the socket. While moving, the simulation timer
+// keeps the object awake. Parked cabins are checkpointed once on entering
+// idle, never on every physics frame.
 function attachment(player,seen) {
   if(!player.train)return {player,seen};
   const {shift,cabin,...route}=player.train;
@@ -23,7 +35,7 @@ function attachment(player,seen) {
 export default {
   fetch(request, env) {
     const url = new URL(request.url);
-    const room=()=>env.WORLD.get(env.WORLD.idFromName('taiwan'), {locationHint: 'apac'});
+    const room=(name='taiwan')=>env.WORLD.get(env.WORLD.idFromName(name), {locationHint: 'apac'});
     // Read-only arrivals board. Viewing a home or map page must never
     // allocate a player, consume a seat, or receive passenger identifiers.
     if (url.pathname === '/status' && request.method === 'GET') return room().fetch(request);
@@ -34,15 +46,18 @@ export default {
     const local = ['localhost', '127.0.0.1'].includes(url.hostname) &&
       /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
     if (origin !== 'https://train.sectools.tw' && !local) return new Response('Forbidden', {status: 403});
-    // URL parameters never select a different world.
-    return room().fetch(request);
+    // Never fall back to the public map for a malformed invitation.
+    const rooms=url.searchParams.getAll('room');
+    if(rooms.length>1||rooms.length&&!/^[0-9a-f]{32}$/.test(rooms[0]))
+      return new Response('Invalid room',{status:400});
+    return room(rooms.length?'model:'+rooms[0]:'taiwan').fetch(request);
   }
 };
 
 export class RailWorld {
   constructor(ctx) {
     this.ctx = ctx;
-    this.world = new World(createNetwork(net));
+    this.world = new World(routes);
     this.clients = new Map();
     this.sockets = new Map();
     this.parked=new Set();
@@ -56,7 +71,8 @@ export class RailWorld {
   restore(ctx,records) {
     // The shared table has no owner socket. Restore its rails and locomotive
     // once, then let settle() rebuild membership and drop a missing driver.
-    const table=records.get('trip:layout');
+    this.world.privateRoom=records.has('trip:room');
+    const table=records.get('trip:room')||records.get('trip:layout');
     if(table){
       this.world.layout={...table};
       const {time,...board}=table;
@@ -64,7 +80,8 @@ export class RailWorld {
       this.savedKey=boardKey(table);
     }
     for (const ws of ctx.getWebSockets()) {
-      const {player,seen,keys}=ws.deserializeAttachment();
+      const {player,seen,keys,privateRoom,drive}=ws.deserializeAttachment();
+      if(privateRoom)this.world.privateRoom=true;
       if(player.train){
         const key='trip:'+player.train.id;
         const saved=records.get(key);
@@ -80,10 +97,22 @@ export class RailWorld {
       this.clients.set(ws, {id: player.id, seen});
       this.sockets.set(player.id, ws);
       this.world.restore(player, msg => this.send(ws, msg));
+      // Drivers and personal stock last only as long as their own socket.
+      // The durable room record is safe to reopen even after an abrupt loss.
+      if(privateRoom&&player.layout&&drive){
+        const l=this.world.layout;
+        if(drive.train)l.trains.push(drive.train);
+        const t=manualTrains(l).find(t=>(t.key??0)===drive.key);
+        if(t){
+          t.driver=player.id;
+          if(drive.signal)Object.assign(t,drive.signal);
+        }
+      }
     }
     this.world.settle();
-    if(table&&this.world.layout&&boardKey(this.world.layout)!==this.savedKey)this.world.publishLayout();
-    for(const key of records.keys())if(key!=='trip:layout'&&!this.parked.has(key))ctx.storage.delete(key);
+    const l=this.world.layout;
+    if(l?.people.length&&(this.world.privateRoom||table&&boardKey(l)!==this.savedKey))this.world.publishLayout();
+    for(const key of records.keys())if(key!=='trip:layout'&&key!=='trip:room'&&!this.parked.has(key))ctx.storage.delete(key);
     this.schedule();
   }
 
@@ -102,6 +131,7 @@ export class RailWorld {
     }
     // A returning player keeps the same seat, also when a phone changes
     // networks before Cloudflare notices that its old connection is dead.
+    if(url.searchParams.has('room'))this.world.privateRoom=true;
     const seat = url.searchParams.get('seat');
     if (this.clients.size >= 128 && !this.world.find(seat)) return new Response('線上人數已滿', {status: 503});
     const [client, ws] = Object.values(new WebSocketPair());
@@ -131,7 +161,17 @@ export class RailWorld {
 
   save(ws) {
     const {id,seen}=this.clients.get(ws);
-    ws.serializeAttachment(attachment(this.world.players.get(id),seen));
+    const data=attachment(this.world.players.get(id),seen);
+    if(this.world.privateRoom){
+      data.privateRoom=true;
+      const t=trainForDriver(this.world.layout,id);
+      if(t){
+        data.drive={key:t.key??0};
+        if(t.private)data.drive.train=parked(t);
+        if(t.waiting)data.drive.signal={waiting:t.waiting,level:t.level,target:t.target};
+      }
+    }
+    ws.serializeAttachment(data);
   }
 
   checkpoint(driver) {
@@ -170,15 +210,22 @@ export class RailWorld {
     const {people,time,...board}=l;
     board.level=board.speed=board.target=board.dwellUntil=0;
     if(l.waiting)Object.assign(board,{level:l.level,target:l.target});
-    function parked(t){
-      return {...t,speed:0,dwellUntil:0,level:t.waiting?t.level:0,target:t.waiting?t.target:0};
-    }
     board.trains=l.trains.map(parked);
     if(board.auto)board.auto=parked(board.auto);
+    if(this.world.privateRoom){
+      for(const t of manualTrains(l)){
+        const ws=this.sockets.get(t.driver);
+        if(ws)this.save(ws);
+      }
+      board.trains=board.trains.filter(t=>!t.private);
+      for(const t of manualTrains(board))Object.assign(t,{driver:null,level:0,target:0,waiting:''});
+      if(board.auto)Object.assign(board.auto,{level:0,target:0,waiting:''});
+    }
     const snapshot=JSON.stringify(board);
     this.savedKey=boardKey(l);
     if(snapshot===this.savedLayout)return;
-    this.ctx.storage.put('trip:layout',{...board,time});
+    if(this.world.privateRoom&&!this.savedLayout&&snapshot===pristine)return;
+    this.ctx.storage.put(this.world.privateRoom?'trip:room':'trip:layout',{...board,time});
     this.savedLayout=snapshot;
   }
 
@@ -248,7 +295,8 @@ export class RailWorld {
     const now = Date.now();
     // 10 Hz walking plus changes of seat, the controller and social actions.
     if (!allowMessage(client, now)) return this.remove(ws, 1008, 'Rate limit');
-    if (typeof raw !== 'string' || raw.length > 512) return this.remove(ws, 1009, 'Invalid frame');
+    if (typeof raw !== 'string' || raw.length > (this.world.privateRoom?1024:512))
+      return this.remove(ws, 1009, 'Invalid frame');
     let msg;
     try { msg = JSON.parse(raw); }
     catch { return this.send(ws, {type: 'error', message: '無法讀取操作。'}); }
@@ -258,7 +306,8 @@ export class RailWorld {
     const atTable=player.layout;
     this.world.send(client.id,msg);
     if(msg?.type==='layout'||atTable&&msg?.type==='leave'){
-      if(atTable!==player.layout||msg.action==='join')this.save(ws);
+      if(atTable!==player.layout||msg.action==='join'||this.world.privateRoom&&
+        (msg.action==='release'||msg.action==='store'))this.save(ws);
       if(msg.action==='place'&&trainForDriver(this.world.layout,client.id))this.savedKey=null;
       this.scheduleLayout();
       return;

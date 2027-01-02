@@ -184,17 +184,34 @@ async function start(net){
       act({type:'dress',...tour.journal.appearance()});
       act({type:'visit',station:id});
     }});
-  const directModel=home&&(/^#model(?:=|$)/.test(location.hash)||location.hash==='#diorama');
+  // Invite keys live in the fragment, never in the URL of a static page request.
+  const roomsAvailable=!preview&&!window.railLAN;
+  let room=roomsAvailable&&home&&location.hash.match(/^#model-room=([0-9a-f]{32})$/)?.[1]||'';
+  const directModel=home&&(!!room||/^#model(?:=|$)/.test(location.hash)||location.hash==='#diorama');
   let table,openingTable=false,autoTable=false;
   // Opening a shared model link shouldn't take over an active station or cab.
-  let seatSlot=directModel?'rail-play-model-seat':'rail-play-seat';
+  const seatFor=model=>room?'rail-play-room-seat/'+room:model?'rail-play-model-seat':'rail-play-seat';
+  let seatSlot=seatFor(directModel);
   function saveSeat(model){
-    const slot=model?'rail-play-model-seat':'rail-play-seat';
+    const slot=seatFor(model);
     try{
       if(slot!==seatSlot&&sessionStorage.getItem(seatSlot)===seatKey)sessionStorage.removeItem(seatSlot);
       if(seatKey)sessionStorage.setItem(slot,seatKey);
     }catch{}
     seatSlot=slot;
+  }
+  function switchWorld(next,model){
+    if(!roomsAvailable||next===room)return;
+    // Ignore late frames from the old table, including its leave acknowledgement.
+    const previous=socket;
+    socket=null;
+    previous?.close();
+    ready=false;send=me=null;holding=attempt=0;autoTable=false;
+    room=next;seatKey='';seatSlot=seatFor(model);
+    try{seatKey=sessionStorage.getItem(seatSlot)||'';}catch{}
+    history.replaceState(history.state,'',location.pathname+location.search+
+      (room?'#model-room='+room:model?'#model':'#roam'));
+    connect();
   }
   async function openTable(){
     if(openingTable||table?.active||!home)return;
@@ -202,12 +219,14 @@ async function start(net){
     controls.stop();
     try{
       if(!table){
-        const {modelTable}=await import('./model-table.mjs?v=2027010303');
-        table=modelTable({sound,asset,send:act,reconnect(){
+        const {modelTable}=await import('./model-table.mjs?v=2027010401');
+        table=modelTable({sound,asset,send:act,roomsAvailable,getRoom:()=>room,
+          changeRoom:key=>switchWorld(key,true),reconnect(){
           if(socket)lost(socket);
           connect();
         },redraw(){
-          saveSeat(table.active);
+          if(!table.active&&room)switchWorld('',false);
+          else saveSeat(table.active);
           syncSeat();
           if(!table.active&&!eye&&!broken)loadEye();
         },park:()=>eye?.park()});
@@ -820,8 +839,14 @@ async function start(net){
   }
   function receive(msg){
     if(msg.type==='layout'){table?.receive(msg.layout);return;}
-    if(table?.active&&msg.type==='error'){table.notify(msg.message);return;}
+    if(table?.active&&msg.type==='error'){table.error(msg.message);return;}
     if(msg.type==='hello'){
+      if(!!room!==!!msg.privateRoom){
+        // Do not let a legacy server put a private edit on the public board.
+        socket?.close();
+        table?.notify('模型室正在更新，請稍後重新連線。',true);
+        return;
+      }
       if(holding&&msg.resumed)notice('連線恢復，回到原本的座位');
       else if(holding)farewell='原本的座位已經讓出，請重新上車';
       holding=0;relink();
@@ -877,6 +902,16 @@ async function start(net){
     document.querySelector('.real').href='/live/#'+(mapTrip.sys==='trtc'?'st-trtc-'+mapTrip.from:mapTrip.sys+'-'+mapTrip.run);
   }else select('tra');
   fleet();showView(home?'station':'walk');
+  const local=window.railLAN===true||['localhost','127.0.0.1'].includes(location.hostname);
+  if(local){
+    // The isolated local server serves only the game, not the whole site.
+    document.querySelector('.brand').removeAttribute('href');
+    $('homeRail').hidden=true;
+    document.querySelector('.real').hidden=true;
+  }
+  const endpoint=local
+    ?(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws':'wss://rail-play.sectools.tw/ws';
+  let retry,attempt=0,socket,lastReply=0,paused=false;
   // On a model deep link, don't allocate a second WebGL scene under the table.
   if(directModel){
     window.railBoot.loadingModel();
@@ -891,16 +926,6 @@ async function start(net){
     });
     return;
   }
-  const local=window.railLAN===true||['localhost','127.0.0.1'].includes(location.hostname);
-  if(local){
-    // The isolated local server serves only the game, not the whole site.
-    document.querySelector('.brand').removeAttribute('href');
-    $('homeRail').hidden=true;
-    document.querySelector('.real').hidden=true;
-  }
-  const endpoint=local
-    ?(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws':'wss://rail-play.sectools.tw/ws';
-  let retry,attempt=0,socket,lastReply=0,paused=false;
   function lobby(){
     holding=0;relink();
     me=null;
@@ -928,7 +953,10 @@ async function start(net){
     clearTimeout(retry);
     if(paused||socket)return;
     text('online','連線中');$('connection').disabled=true;
-    const ws=socket=new WebSocket(endpoint+(seatKey?'?seat='+encodeURIComponent(seatKey):''));
+    const query=new URLSearchParams();
+    if(room)query.set('room',room);
+    if(seatKey)query.set('seat',seatKey);
+    const ws=socket=new WebSocket(endpoint+(room||seatKey?'?'+query:''));
     lastReply=Date.now();
     ws.onmessage=e=>{
       if(ws!==socket)return;

@@ -213,8 +213,9 @@ function advance(train, now) {
 }
 
 export class World {
-  constructor(graph) {
+  constructor(graph, {privateRoom=false}={}) {
     this.graph = graph;
+    this.privateRoom = privateRoom;
     this.players = new Map();
     this.receivers = new Map();
     this.cars = new Map();
@@ -235,10 +236,10 @@ export class World {
       delete back.awayAt;
       // A resumed tab may load a different client release. Wait for the
       // new socket's layout join before sending it four-letter tiles.
-      delete back.layoutV2;
+      if(!this.privateRoom)delete back.layoutV2;
       this.receivers.set(id, receive);
       receive({type: 'hello', id, name, key, missions:true, resumed:true, spotScore:back.spotScore||0,
-        ...(back.layout&&{layout:true}), ...appearance(back)});
+        ...(this.privateRoom&&{privateRoom:true}), ...(back.layout&&{layout:true}), ...appearance(back)});
       this.tick();
       this.showCabin(back);
       if(back.layout)this.joinLayout(back,Date.now());
@@ -248,7 +249,8 @@ export class World {
     const name = names[parseInt(id[0], 16) % names.length] + '・' + id.slice(1, 5).toUpperCase();
     const p = {id, name, key: crypto.randomUUID(), train: null, ride: null, lastReact: 0};
     this.restore(p, receive);
-    receive({type: 'hello', id, name, key: p.key, missions:true, spotScore:0, ...appearance(p)});
+    receive({type: 'hello', id, name, key: p.key, missions:true, spotScore:0,
+      ...(this.privateRoom&&{privateRoom:true}), ...appearance(p)});
     this.tick();
     return id;
   }
@@ -268,7 +270,7 @@ export class World {
     if(this.layout){
       const l=this.layout={...createLayout(),...this.layout};
       l.people=[...this.players.values()].filter(p=>p.layout&&!p.awayAt).map(({id,name})=>({id,name}));
-      if(!l.people.length)this.layout=null;
+      if(!l.people.length&&!this.privateRoom)this.layout=null;
       else {
         // The worker may have slept at a signal. Never charge a train for
         // wall-clock time when the simulation was suspended.
@@ -324,7 +326,7 @@ export class World {
     l.people=l.people.filter(q=>q.id!==p.id);
     if(!hold){delete p.layout;delete p.layoutV2;}
     if(l.people.length)this.publishLayout();
-    else if(![...this.players.values()].some(q=>q.layout))this.layout=null;
+    else if(!this.privateRoom&&![...this.players.values()].some(q=>q.layout))this.layout=null;
   }
 
   tickLayout(now=Date.now()){
@@ -336,6 +338,7 @@ export class World {
 
   tableAction(p,m,now,error){
     if(m.action==='join'){
+      if(this.privateRoom&&m.v!==4)return error('請更新遊戲後再加入私人模型室。');
       if(p.train||p.ride||p.stop)return error('請先回到出發畫面，再加入模型桌。');
       p.layoutV2=m.v===2||m.v===3||m.v===4;
       return this.joinLayout(p,now);
@@ -345,6 +348,8 @@ export class World {
       this.exitLayout(p);
       return this.receivers.get(p.id)({type:'layout',time:now,layout:null});
     }
+    if(!this.privateRoom&&(m.action==='expand'||m.action==='restore'&&
+      typeof m.code==='string'&&m.code.startsWith('N3')))return error('加大桌面只能在私人模型室使用。');
     const l=this.layout;
     const moving=layoutMoving(l);
     advanceLayout(l,now);
@@ -619,6 +624,7 @@ export class World {
     const error = message => this.receivers.get(id)({type: 'error', message});
     const now = Date.now();
     if(m?.type==='layout'||(p.layout&&m?.type==='leave'))return this.tableAction(p,m,now,error);
+    if(this.privateRoom&&m?.type!=='ping')return error('私人模型室只開放模型桌操作。');
     if(p.layout&&m?.type!=='ping'&&m?.type!=='dress')return error('請先離開模型桌。');
     const trainId=p.train?.id||p.ride,car=this.cars.get(trainId);
     const train=car?.driver?.train;

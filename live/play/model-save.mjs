@@ -1,5 +1,5 @@
-import {encodeBlueprint,decodeBlueprint} from './blueprint.mjs?v=2027010302';
-import {activeRail,createLayout,editLayout,tilePose} from './layout.mjs?v=2027010302';
+import {encodeBlueprint,decodeBlueprint} from './blueprint.mjs?v=2027010401';
+import {COLS,activeRail,createLayout,editLayout,tilePose} from './layout.mjs?v=2027010401';
 
 // Use the builder's own placement rules. A demonstration remains a local
 // preview until a solo driver explicitly confirms replacing the shared table.
@@ -23,13 +23,14 @@ const prefix='rail-table-work-v1/';
 const date=new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
 const draw=(layout)=>{
   const c=document.createElement('canvas');
-  c.width=288;c.height=192;
+  const rows=layout.tiles.length/COLS;
+  c.width=24*COLS;c.height=24*rows;
   const g=c.getContext('2d');
   g.scale(24,24);
-  g.fillStyle='#163f42';g.fillRect(0,0,12,8);
+  g.fillStyle='#163f42';g.fillRect(0,0,COLS,rows);
   const edges={N:[0,-.5],E:[.5,0],S:[0,.5],W:[-.5,0]};
   layout.tiles.forEach((tile,i)=>{
-    const x=i%12+.5,y=Math.floor(i/12)+.5;
+    const x=i%COLS+.5,y=Math.floor(i/COLS)+.5;
     g.fillStyle=layout.decor[i]?'#79b89a':'#39605c';
     g.fillRect(x-.06,y-.06,.12,.12);
     if(!tile)return;
@@ -51,11 +52,11 @@ const draw=(layout)=>{
     g.strokeStyle='#163f42';g.lineWidth=.11;g.stroke();
     g.fillStyle=train===layout.auto?'#94e7d5':'#ff994d';g.fill();
   }
-  c.setAttribute('aria-label','軌道配置與 '+trains.length+' 列車的位置');
+  c.setAttribute('aria-label',COLS+' × '+rows+' 格軌道配置與 '+trains.length+' 列車的位置');
   return c;
 };
 
-export function createModelSave({parent,send,notice,getState,isDriver}){
+export function createModelSave({parent,send,notice,getState,isDriver,getRoom=()=>'',openPrivate}){
   const d=document.createElement('dialog');
   d.id='modelSave';
   d.setAttribute('aria-labelledby','modelSaveTitle');
@@ -161,7 +162,9 @@ export function createModelSave({parent,send,notice,getState,isDriver}){
         const b=document.createElement('button');
         b.dataset.op=action;b.textContent=label;b.onclick=click;row.append(b);
       }
-      button('load','載入',()=>confirm(work,false));
+      if(openPrivate&&!getRoom()&&code.startsWith('N3'))
+        button('load','在新室開啟',()=>{close();openPrivate(name,code);});
+      else button('load','載入',()=>confirm(work,false));
       if(work.key){
         button('link','複製連結',()=>share(code));
         button('delete','刪除',()=>confirm(work,true));

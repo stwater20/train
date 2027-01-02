@@ -1,7 +1,7 @@
 // Player-built scenery. Local X follows the rail. A placement is baked
 // into one instance batch per shared material and primitive, across the board.
 import * as T from 'three';
-import * as line from './layout.mjs?v=2027010302';
+import * as line from './layout.mjs?v=2027010401';
 const pi=Math.PI,half=pi/2;
 const stone=0xa09d8e,chalk=0xfff5d2,lacquer=0x993b22,oak=0x815231,
   forest=0x174844,soot=0x223237,amber=0xfcb43b,copper=0xc37234;
@@ -181,9 +181,9 @@ function signal(b,x,z,y){
 export function createAccessories(world,kit,release){
   let infrastructure=null,grades={},staticKey='',rail=[],lights=[];
   const turntables=new Map(),scratch=new T.Object3D(),paint=new T.Color();
-  const indicators=kit.owner(new T.InstancedMesh(kit.cube,kit.glow,288));
+  const indicators=kit.owner(new T.InstancedMesh(kit.cube,kit.glow,3*line.COLS*line.MAX_ROWS));
   indicators.visible=false;indicators.count=0;
-  indicators.boundingSphere=new T.Sphere(new T.Vector3(5.5,.5,3.5),7.8);
+  indicators.boundingSphere=new T.Sphere(new T.Vector3(5.5,.5,(line.MAX_ROWS-1)/2),12.5);
   world.add(indicators);
   function turn(i,angle){
     let table=turntables.get(i);
