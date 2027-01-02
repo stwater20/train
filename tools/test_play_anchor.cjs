@@ -33,7 +33,7 @@ async function run(engine){
       await p.waitForTimeout(800);await shot('hero-'+width);
     }
     await p.tap('.ngMore');await p.waitForFunction(()=>scrollY>0);
-    await p.tap('.ngMode[data-ng=expo]');await p.waitForSelector('#mxCanvas[aria-busy=false]');
+    await p.locator('.ngMode:has([data-ng=expo])').tap();await p.waitForSelector('#mxCanvas[aria-busy=false]');
     await check('#modelExpo');await shot('expo');
     await p.tap('#mxClose');
     await p.tap('.ngCopy [data-ng=model]');

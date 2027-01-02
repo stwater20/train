@@ -153,9 +153,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted){if(!game&&!view)play();sy
 window.addEventListener('popstate',route);
 window.addEventListener('hashchange',route);
 for(const b of document.querySelectorAll('[data-ng]')){
-  b.onclick=e=>{
-    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-    e.preventDefault();
+  b.onclick=()=>{
     if(b.dataset.ng==='expo'){history.pushState(null,'','#expo');visit();}
     else enter('#model',b.dataset.ng==='model'?'':b.dataset.ng,true);
   };

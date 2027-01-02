@@ -29,7 +29,7 @@ async function run(engine){
     assert.equal(await p.locator('.ngMode').count(),6);
     assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
     for(const [mode,selector] of [['expo','#mxCanvas[aria-busy=false]'],['precision','#mpAdd'],['yard','#ydRight'],['dcc','#dcAll'],['collection','[data-box="1"]']]){
-      await p.locator('.ngMode[data-ng='+mode+']').tap();
+      await p.locator('.ngMode [data-ng='+mode+']').tap();
       await (mode==='expo'?p:game).locator(selector).waitFor();
       assert.equal(sockets.length,0,mode+' should not join a table');
       if(mode==='collection')break;

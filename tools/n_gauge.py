@@ -8,7 +8,7 @@ from metro import brand
 
 PATH = '/n-gauge/'
 ART = '/og/n-gauge.jpg'
-VERSION = '2027010408'
+VERSION = '2027010409'
 NAMES = {'zh': 'N 規鐵道', 'en': 'N Gauge Railway', 'ja': 'Nゲージ鉄道'}
 COPY = {
     'zh': {
@@ -149,9 +149,10 @@ def generate(root, site):
                  ('yard', (yard_title, yard_copy, yard_button)), ('dcc', dcc),
                  ('expo', (expo_name, expo_info, expo_entry))]
         cards = ''.join(
-            f'<a class="ngMode" data-ng="{key}" href="#{key}">'
+            '<section class="ngMode">'
             f'<img src="/art/n-gauge/{key}.jpg" width="720" height="360" loading="lazy" decoding="async" alt="">'
-            f'<h3>{escape(label)}</h3><p>{escape(info)}</p><span>{escape(action)}</span></a>'
+            f'<h3>{escape(label)}</h3><p>{escape(info)}</p>'
+            f'<button type="button" data-ng="{key}">{escape(action)}</button></section>'
             for key, (label, info, action) in modes)
         html = f'''<!doctype html>
 <html lang="{code}">

@@ -94,19 +94,22 @@ html.playing main,html.playing footer{visibility:hidden}
 @media(max-width:390px) and (max-height:650px){html[lang=en] h1{font-size:36px;letter-spacing:0}.ngCopy{margin-bottom:12px}}
 
 .ngModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 22px;margin:24px 0 70px}
-.ngMode{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);background:#123236;border-radius:19px}
+.ngMode{position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);background:#123236;border-radius:19px}
 .ngMode img{width:100%;height:auto;aspect-ratio:2/1;object-fit:cover}
 .ngMode h3{font-size:clamp(21px,1.7vw,26px);line-height:1.27;margin:21px 21px 0;text-wrap:balance}
 #guide .ngMode p{margin:12px 21px 20px;font-size:15px;line-height:1.72}
-.ngMode span{margin:auto 21px 0;padding:14px 0;display:flex;justify-content:space-between;align-items:center;color:var(--brass);border-top:1px solid var(--line);font-weight:700}
-.ngMode span:after{content:"";width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.ngMode button{background:transparent;border:0;min-height:44px;transform:none;text-align:left;margin:auto 21px 0;padding:14px 0;display:flex;justify-content:space-between;align-items:center;color:var(--brass);border-top:1px solid var(--line);font-weight:700}
+.ngMode button:before{content:"";position:absolute;inset:0}
+.ngMode:focus-within{outline:3px solid var(--brass);outline-offset:3px}
+.ngMode button:focus-visible{outline:none}
+.ngMode button:after{content:"";width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
 .ngMode:hover,.ngMode:active{background:#194345;border-color:var(--brass)}
 @media(max-width:1060px){.ngModes{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}
 @media(max-width:610px){
  .ngModes{grid-template-columns:1fr;gap:22px;margin:20px 0 52px}
  .ngMode h3{margin:18px 17px 0}
  #guide .ngMode p{margin:8px 17px 13px}
- .ngMode span{margin-inline:17px;padding:12px 0}
+ .ngMode button{margin-inline:17px;padding:12px 0}
 }
 @media(orientation:landscape) and (max-height:460px){
  #guide{padding-top:19px}
@@ -115,12 +118,18 @@ html.playing main,html.playing footer{visibility:hidden}
  .ngMode img{height:100%;min-height:0;grid-row:1/4}
  .ngMode h3{font-size:19px;margin:12px 16px 0}
  #guide .ngMode p{margin:6px 16px 9px;font-size:14px;line-height:1.55}
- .ngMode span{margin-inline:16px;font-size:15px;padding:9px 0}
+ .ngMode button{margin-inline:16px;font-size:15px;padding:9px 0}
 }
 
 /* Position controls inside the unobstructed part of the screen. */
 html{--ng-top:0px;--ng-bottom:0px;--ng-offset:0px;--ng-space:calc(var(--ng-top) + var(--ng-bottom));scroll-padding-block:var(--ng-top) var(--ng-bottom)}
-#ngOpening{margin-top:var(--ng-offset);height:calc(100svh - var(--ng-space));min-height:390px}
+#ngOpening{margin-top:var(--ng-offset);height:calc(100svh - var(--ng-space));min-height:350px;container-type:size}
 #ngGame,dialog#modelExpo{top:var(--ng-top);bottom:var(--ng-bottom);max-height:calc(100dvh - var(--ng-space))}
 #ngGame{height:calc(100dvh - var(--ng-space))}
+@container (max-height:415px) and (max-width:500px){
+  .ngCopy{padding-top:0;margin-bottom:4px}
+  .ngCopy p{font-size:14px}
+  h1,html[lang=en] h1{font-size:32px;margin:6px 0}
+  .ngActions{margin-top:10px}
+}
 @media(orientation:landscape) and (max-height:550px){#ngOpening{min-height:305px}}
