@@ -1,5 +1,5 @@
-import {encodeBlueprint,decodeBlueprint} from './blueprint.mjs?v=2027010401';
-import {COLS,activeRail,createLayout,editLayout,tilePose} from './layout.mjs?v=2027010401';
+import {encodeBlueprint,decodeBlueprint} from './blueprint.mjs?v=2027010402';
+import {COLS,activeRail,createLayout,editLayout,tilePose} from './layout.mjs?v=2027010402';
 
 // Use the builder's own placement rules. A demonstration remains a local
 // preview until a solo driver explicitly confirms replacing the shared table.
@@ -162,7 +162,7 @@ export function createModelSave({parent,send,notice,getState,isDriver,getRoom=()
         const b=document.createElement('button');
         b.dataset.op=action;b.textContent=label;b.onclick=click;row.append(b);
       }
-      if(openPrivate&&!getRoom()&&code.startsWith('N3'))
+      if(openPrivate&&!getRoom()&&/^N[34]/.test(code))
         button('load','在新室開啟',()=>{close();openPrivate(name,code);});
       else button('load','載入',()=>confirm(work,false));
       if(work.key){

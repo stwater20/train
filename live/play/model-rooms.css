@@ -60,3 +60,8 @@
  #modelRoomPanel .mrTop{padding-block:4px}
  #modelRoomPanel #mrHint{margin-top:0}
 }
+
+#mrBlocks:not([hidden]){display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#modelRoomPanel #mrBuild.mrThird{grid-template-columns:repeat(3,1fr)}
+#modelRoomPanel #mrBuild:has(#mrRename[hidden]):has(#mrJump[hidden]){grid-template-columns:1fr}
+#modelTable #mrBuild.mrThird button{font-size:14px;padding-inline:3px}

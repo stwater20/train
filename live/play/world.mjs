@@ -4,7 +4,7 @@ import {changeCabin, emptyCabin, cabinState} from './interactions.mjs';
 import {resolveSeat, stepWalk, spawnAt, spawnStation, canSit, standAt} from './walk.mjs';
 import {createShift, advanceShift, actShift, leaveShift, letGo, shiftView, isPartyMode} from './shift.mjs';
 import {crowdAt} from './crowd.mjs';
-import {createLayout, advanceLayout, editLayout, releaseLayout, activeRail, layoutMoving, manualTrains, trainForDriver, resumeAuto} from './layout.mjs';
+import {COLS,ROWS,MAX_ROWS,createLayout, advanceLayout, editLayout, releaseLayout, activeRail, layoutMoving, manualTrains, trainForDriver, resumeAuto} from './layout.mjs';
 import {restoreLayout} from './blueprint.mjs';
 const targets = { tra: [0, 45, 90, 130], thsr: [0, 100, 220, 300], trtc: [0, 30, 55, 80] };
 const names = ['石虎', '山羌', '藍鵲', '黑熊', '水鹿', '白鷺', '飛鼠', '海豚'];
@@ -340,6 +340,8 @@ export class World {
     if(m.action==='join'){
       if(this.privateRoom&&m.v!==4)return error('請更新遊戲後再加入私人模型室。');
       if(p.train||p.ride||p.stop)return error('請先回到出發畫面，再加入模型桌。');
+      p.maxRows=m.v===4&&m.maxRows===MAX_ROWS?MAX_ROWS:this.privateRoom?20:ROWS;
+      if(this.layout?.tiles.length>COLS*p.maxRows)return error('這張桌面已擴建，請重新整理後加入。');
       p.layoutV2=m.v===2||m.v===3||m.v===4;
       return this.joinLayout(p,now);
     }
@@ -348,9 +350,11 @@ export class World {
       this.exitLayout(p);
       return this.receivers.get(p.id)({type:'layout',time:now,layout:null});
     }
-    if(!this.privateRoom&&(m.action==='expand'||m.action==='restore'&&
-      typeof m.code==='string'&&m.code.startsWith('N3')))return error('加大桌面只能在私人模型室使用。');
+    if(!this.privateRoom&&m.action==='restore'&&typeof m.code==='string'&&/^N[34]/.test(m.code))
+      return error('請在新模型室開啟加大作品。');
     const l=this.layout;
+    if(m.action==='expand'&&l.people.some(q=>m.rows>(this.players.get(q.id)?.maxRows??(this.privateRoom?20:ROWS))))
+      return error('同桌有人使用較舊的版本，請先重新整理遊戲再擴建。');
     const moving=layoutMoving(l);
     advanceLayout(l,now);
     const reason=m.action==='restore'?restoreLayout(l,p.id,m):editLayout(l,p.id,m);

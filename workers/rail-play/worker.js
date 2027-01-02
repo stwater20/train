@@ -295,7 +295,7 @@ export class RailWorld {
     const now = Date.now();
     // 10 Hz walking plus changes of seat, the controller and social actions.
     if (!allowMessage(client, now)) return this.remove(ws, 1008, 'Rate limit');
-    if (typeof raw !== 'string' || raw.length > (this.world.privateRoom?1024:512))
+    if (typeof raw !== 'string' || raw.length > (this.world.privateRoom?1600:512))
       return this.remove(ws, 1009, 'Invalid frame');
     let msg;
     try { msg = JSON.parse(raw); }

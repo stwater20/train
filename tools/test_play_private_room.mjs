@@ -7,7 +7,7 @@ import {encodeBlueprint} from '../live/play/blueprint.mjs';
 import {layoutMoving,trainForDriver} from '../live/play/layout.mjs';
 
 const layout=(action,data)=>({type:'layout',action,...data});
-test('only a private model room permits extension and N3 import, and it has no map actions',()=>{
+test('legacy public clients cannot expand or import N3 and a private room has no map actions',()=>{
   const room=new World({}, {privateRoom:true}),map=new World({});
   let event;
   const receive=m=>{if(m.type!=='state')event=m;};
@@ -183,4 +183,18 @@ test('the last disconnect parks automation, the first returning driver takes the
   assert.equal(board().driver,b.id);
   assert.equal(board().level,0);
   assert.ok(board().auto.level>0);
+});
+
+test('current clients can extend public tables together without replacing the public map',()=>{
+  const map=new World({});
+  let event;
+  const receive=m=>{if(m.type!=='state')event=m;};
+  const a=map.join(receive),b=map.join(receive);
+  for(const id of [a,b])map.send(id,layout('join',{v:4,maxRows:40}));
+  for(let rows=12;rows<=40;rows+=4){
+    map.send(b,layout('expand',{rows,loop:true,revision:map.layout.revision}));
+    assert.equal(event.layout.tiles.length,rows*12);
+  }
+  map.send(a,layout('leave'));map.send(b,layout('leave'));
+  assert.equal(map.layout,null);
 });

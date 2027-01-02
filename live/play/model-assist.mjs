@@ -1,6 +1,6 @@
 // Local hints only. The server still checks the actual track or spawn command.
 import {COLS,validSize,TILES,MAX_TRAINS,activeRail,circuitRanks,editLayout,manualTrains,occupied,trainLayout,
-  layoutPoses,tilePose,tileLength} from './layout.mjs?v=2027010401';
+  layoutPoses,tilePose,tileLength} from './layout.mjs?v=2027010402';
 
 const steps={N:-COLS,E:1,S:COLS,W:-1};
 const sides=Object.keys(steps),opposite={N:'S',E:'W',S:'N',W:'E'};

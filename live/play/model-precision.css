@@ -1,0 +1,57 @@
+#modelTable #modelPrecision{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;border-radius:0;background:#102f35;color:#fff8df;font:15px/1.4 system-ui;overscroll-behavior:none}
+#modelPrecision[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.mpBar,.mpLine{display:flex;gap:7px;align-items:center}
+.mpBar{padding:calc(7px + env(safe-area-inset-top)) var(--pad-r) 7px var(--pad-l)}
+.mpBar>div{flex:auto;display:grid}
+.mpBar strong{font-weight:800;letter-spacing:.04em}
+.mpBar small,#mpStatus{color:#b1d3c9;font-size:12px}
+#modelPrecision .mpBar button{padding:0 11px;font-size:14px}
+#modelPrecision .mpStage{position:relative;min-height:0;background:#483526;overflow:hidden}
+#mpCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#mpGuide{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:96%;border-radius:13px;padding:7px 14px;pointer-events:none;background:#0a2427ef;box-shadow:0 4px 24px #31190038;text-align:center;border:1px solid #ffdf971f}
+#mpGuide b{display:block;color:#ffe4a6}
+#mpHint{display:block;color:#d5ede1;font-size:13px}
+#mpGuide.mpBad #mpHint{color:#ffaf96}
+.mpDeck{width:min(100%,590px);justify-self:center;padding:8px var(--pad-r) max(6px,env(safe-area-inset-bottom)) var(--pad-l)}
+#mpEdit,#mpDrivePanel,#mpBody,#mpBody form{display:grid;gap:7px}
+#modelPrecision .mpLine button{flex:1;min-width:0;padding:0 5px;font-size:14px}
+#modelPrecision .mpLine button[aria-pressed=true]{color:#a9ffda;border-color:#92e0bd88;background:#26594f}
+#modelPrecision #mpRack button{flex-direction:column;gap:3px;font-size:13px;height:56px;white-space:nowrap}
+#modelPrecision #mpRack svg{height:20px;width:42px}
+#modelPrecision #mpActions #mpAdd{flex:1.6}
+#modelPrecision #mpTabs{border-radius:14px;background:#071f25}
+#modelPrecision #mpTabs button:not([aria-pressed=true]){border-color:transparent;background:transparent}
+#modelTable #modelPrecision button.mpGold{color:#132d2e;background:linear-gradient(#ffe1a0,#efbf6a);border-color:#ffecbc}
+#mpStatus{text-align:center;margin-top:6px}
+#mpDrivePanel label,#mpBody label{display:flex;align-items:center;justify-content:space-between;min-height:42px;gap:12px}
+#mpSpeed{flex:1;min-width:0;accent-color:#ffcd78;min-height:44px}
+#mpRate{font-variant-numeric:tabular-nums}
+#modelTable #mpBox{background:#143a3e;color:#fff5d9;width:min(410px,94vw);max-height:90dvh;overscroll-behavior:contain;padding:0 16px 16px}
+#mpBox .mpLine{position:sticky;z-index:1;top:0;background:#143a3e;padding-block:10px;margin-bottom:5px;border-bottom:1px solid #8cbcac66}
+#mpBox .mpLine b{margin-right:auto;font-size:18px}
+#mpBox #mpDismiss{flex:none;padding-inline:12px}
+#mpBody p{margin:3px 0;font-size:14px;color:#ceddd4}
+#mpBody input,#mpBody textarea{font:16px system-ui;color:#fff4df;background:#081f25;border:1px solid #86c4ac66;border-radius:10px;padding:9px;user-select:text;-webkit-user-select:text}
+#mpBody input{width:80px}
+#mpBody textarea{width:100%;resize:vertical}
+#modelTable #modelPrecisionEntry{background:#285858;border-color:#679a88;color:#ffe4a8}
+@media(max-width:375px){
+ .mpBar,.mpLine{gap:4px}
+ #modelPrecision .mpBar button{padding:0 7px;font-size:13px}
+ #modelPrecision #mpRack button,#modelPrecision .mpLine button{font-size:12px}
+ #mpStatus{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #modelPrecision[open]{grid-template-columns:minmax(0,1fr) min(41vw,350px);grid-template-rows:auto minmax(0,1fr)}
+ .mpBar{grid-column:1/-1;padding-block:max(3px,env(safe-area-inset-top)) 4px}
+ .mpDeck{align-self:center;padding:4px var(--pad-r) 4px 6px;overflow:auto;max-height:100%}
+ #modelPrecision .mpLine{gap:3px}
+ #modelPrecision .mpLine button,#modelPrecision #mpRack button{font-size:12px;padding:0 1px}
+ #modelPrecision #mpRack svg{width:32px}
+ #mpGuide{top:4px;padding:4px 6px;font-size:12px}
+ #mpHint,#mpStatus{font-size:11px}
+}
+
+#mpBody form .mpGold{position:sticky;bottom:0;box-shadow:0 8px 0 6px #143a3e}
+#mpBody label.mpInvalid{color:#ffbf95}
+#mpBody .mpInvalid input{border-color:#ff9360}

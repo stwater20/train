@@ -1,5 +1,5 @@
-import {COLS,ROWS,ROW_STEP,MAX_ROWS,activeRail,expandPlan} from './layout.mjs?v=2027010401';
-import {encodeBlueprint} from './blueprint.mjs?v=2027010401';
+import {COLS,ROWS,ROW_STEP,MAX_ROWS,activeRail,expandPlan} from './layout.mjs?v=2027010402';
+import {encodeBlueprint} from './blueprint.mjs?v=2027010402';
 
 const shelf='rail-play-model-rooms/1',valid=k=>/^[0-9a-f]{32}$/.test(k);
 const $=id=>document.getElementById('mr'+id);
@@ -21,7 +21,7 @@ function miniature(board,add,loop){
     '<g stroke-width="2.3">'+tiles.map((t,i)=>rail(i,t,'#ffda8c')).join('')+
     (add&&loop?expandPlan(rows).map(p=>rail(p.index,p.tile,'#8af4cc')).join(''):'')+'</g></svg>';
 }
-export function createModelRooms({parent,getRoom,getState,enter,expand,online,notify}){
+export function createModelRooms({parent,getRoom,getState,enter,expand,jump,online,notify}){
   const d=document.createElement('dialog');
   d.id='modelRoomPanel';
   d.setAttribute('aria-labelledby','mrTitle');
@@ -35,8 +35,8 @@ export function createModelRooms({parent,getRoom,getState,enter,expand,online,no
       <p id="mrHint"></p>
       <div id="mrHome">
         <button id="mrNew" class="mrGold">＋ 建立私人模型室</button>
+        <div class="mrPair" id="mrBuild"><button id="mrExpand" class="mrGold">擴建桌面</button><button id="mrRename">改暱稱</button><button id="mrJump">分區移動</button></div>
         <div id="mrPrivate">
-          <div class="mrPair"><button id="mrExpand" class="mrGold">擴建桌面</button><button id="mrRename">改暱稱</button></div>
           <button id="mrInvite">複製邀請連結</button>
           <p>持有連結的人都能進入、編輯。請只分享給信任的朋友。</p>
           <input id="mrURL" aria-label="私人邀請連結" readonly hidden>
@@ -44,6 +44,7 @@ export function createModelRooms({parent,getRoom,getState,enter,expand,online,no
         <div id="mrRecent"></div>
         <button id="mrPublic">回到公開桌</button>
       </div>
+      <div id="mrBlocks" hidden></div>
       <form id="mrForm" hidden>
         <label for="mrName">模型室暱稱 · 只在此裝置顯示</label>
         <input id="mrName" maxlength="20" autocomplete="off" placeholder="例如，山海小站">
@@ -111,6 +112,19 @@ export function createModelRooms({parent,getRoom,getState,enter,expand,online,no
     $('Home').hidden=mode!=='Home';
     $('Form').hidden=!(rename||newRoom);
     $('Preview').hidden=!add;
+    $('Blocks').hidden=mode!=='Blocks';
+    $('Rename').hidden=!key;
+    $('Jump').hidden=rows<=ROWS;
+    $('Build').classList.toggle('mrThird',!!key&&rows>ROWS);
+    if(mode==='Blocks'){
+      const blocks=$('Blocks');blocks.replaceChildren();
+      for(let start=0;start<rows;start+=ROW_STEP){
+        const b=document.createElement('button');
+        const count=board.tiles.slice(start*COLS,(start+ROW_STEP)*COLS).filter(Boolean).length;
+        b.textContent=(start+1)+'–'+(start+ROW_STEP)+' 排 · '+count+' 軌';
+        b.onclick=()=>{close();jump(start);};blocks.append(b);
+      }
+    }
     $('Title').textContent=add?'擴建桌面':newRoom?'建立私人模型室':rename?'修改暱稱':'我的模型室';
     $('Private').hidden=$('Public').hidden=!key;
     $('New').textContent=key?'＋ 再建一間':'＋ 建立私人模型室';
@@ -127,7 +141,10 @@ export function createModelRooms({parent,getRoom,getState,enter,expand,online,no
     $('Size').textContent=online()?'12 × '+rows+(add?' → 12 × '+(rows+ROW_STEP):' 格  ·  '+board.people.length+' 人'):'連線中';
     $('Hint').textContent=add?'綠色是加裝範圍。原有軌道和車輛會留在原位。':rename?'暱稱不會變更邀請連結。':
       newRoom?'新桌會自動保存。你也可以複製現有軌道、造景及共用車。':
-      key?'軌道、造景和共用車會自動保存。請收藏網址，換裝置也能回來。':'想留下自己的鐵道？建立模型室就能擴建桌面、自動保存，還能邀朋友一起玩。';
+      key?'軌道、造景和共用車會自動保存。請收藏網址，換裝置也能回來。':'大家都能擴建到 12 × 40 格。公開桌最後一人離開會清空，建立模型室可自動保存。';
+    if(mode==='Blocks'){
+      $('Title').textContent='分區移動';$('Hint').textContent='選一段放大編輯。由桌面起點開始，每區 4 排。';
+    }
     $('Seeds').hidden=rename;
     $('Create').textContent=rename?'儲存暱稱':'建立並進入';
     $('Clone').disabled=!online();
@@ -158,6 +175,7 @@ export function createModelRooms({parent,getRoom,getState,enter,expand,online,no
     catch{$('URL').hidden=false;$('URL').value=url;$('URL').select();}
   };
   function preview(){pinned=getState()?.revision;page('Preview');}
+  $('Jump').onclick=()=>page('Blocks');
   $('Expand').onclick=()=>{loop=true;preview();};
   $('Loop').onclick=$('Empty').onclick=e=>{loop=e.currentTarget===$('Loop');preview();};
   $('Install').onclick=()=>{
@@ -176,6 +194,8 @@ export function createModelRooms({parent,getRoom,getState,enter,expand,online,no
   function refresh(){
     if(!d.open||mode!=='Home')return;
     const board=getState(),rows=(board?.tiles.length||COLS*ROWS)/COLS;
+    $('Jump').hidden=rows<=ROWS;
+    $('Build').classList.toggle('mrThird',!!getRoom()&&rows>ROWS);
     if(seen!==board?.revision){
       $('Plan').innerHTML=miniature(board,false,false);seen=board?.revision;
     }

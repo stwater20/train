@@ -1,8 +1,8 @@
 // A tabletop railway. One tile = 1, +X east, +Z south. The track profiles,
 // rolling stock and all scenery share the same construction datum, y=0.
 import * as T from 'three';
-import * as railway from './layout.mjs?v=2027010401';
-import {createAccessories} from './model-props.mjs?v=2027010401';
+import * as railway from './layout.mjs?v=2027010402';
+import {createAccessories} from './model-props.mjs?v=2027010402';
 const {layoutPose,COLS,ROWS,MAX_ROWS,ROW_STEP}=railway;
 const capacity=COLS*MAX_ROWS;
 const pi=Math.PI,half=pi/2,tau=2*pi;
@@ -204,15 +204,16 @@ function tabletop(parent,kit,outside,rows){
   const desk=kit.batch(outside);
   desk.part(plane,kit.lit,0x35463f,5.5,-.505,mid,32,rows+15,1,0,-half);desk.flush()();
   shadow(5.78,mid-.4,18,rows+4,-.5);
-  const turf=map(1536,128*rows,(g,w,h)=>{
+  const density=rows>32?96:128;
+  const turf=map(12*density,density*rows,(g,w,h)=>{
     g.fillStyle='#9ca958';g.fillRect(0,0,w,h);
     for(let i=0;i<880;i++){
-      const x=rnd()*w,y=rnd()*1024,r=13+rnd()*91;
+      const x=rnd()*w,y=rnd()*density*8,r=13+rnd()*91;
       const spot=g.createRadialGradient(x,y,1,x,y,r);
       spot.addColorStop(0,['#335e35a6','#47582787','#c9cd6587','#ded8799b'][i%4]);
       spot.addColorStop(1,'#82a55200');g.fillStyle=spot;g.fillRect(x-r,y-r,r*2,r*2);
     }
-    g.save();g.scale(128,128);g.translate(.5,.5);
+    g.save();g.scale(density,density);g.translate(.5,.5);
     // Row-cropped fields and access paths, in the same frame as the rails.
     for(const [x,z,n,m] of [[1.84,1.65,3,1],[6.14,4.16,3,2],[.07,2.78,1,2],[7.4,-.38,3,1]]){
       for(let k=0;k<n;k++)for(let j=0;j<m;j++){
@@ -232,7 +233,7 @@ function tabletop(parent,kit,outside,rows){
     // The same creek meanders through a tea village, rice paddies and a
     // cedar grove. Keep each strip's seed independent as the board grows.
     for(let start=ROWS;start<rows;start+=ROW_STEP){
-      const rand=seed(563+start),lane=start+1.45,district=(start-ROWS)/ROW_STEP;
+      const rand=seed(563+start),lane=start+1.45,district=(start-ROWS)/ROW_STEP%3;
       for(let i=0;i<255;i++){
         const x=12*rand()-.5,z=start+rand()*4-.5;
         const spot=g.createRadialGradient(x,z,0,x,z,.18+rand()*.54);
@@ -557,7 +558,7 @@ function fittings(parent,kit,material,max,label,dynamic=false){
   const matrix=new T.Object3D(),shade=new T.Color();
   if(dynamic)mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   // Moving parts always stay within the tabletop clearance envelope.
-  mesh.boundingSphere=new T.Sphere(new T.Vector3(5.5,.25,(MAX_ROWS-1)/2),12.5);
+  mesh.boundingSphere=new T.Sphere(new T.Vector3(5.5,.25,(MAX_ROWS-1)/2),Math.hypot(COLS,MAX_ROWS)/2+1);
   function box(c,x,y,z,w,h,d,yaw=0,rx=0,rz=0){
     matrix.position.set(x,y,z);matrix.rotation.set(rx,yaw,rz,'YXZ');
     matrix.scale.set(w,h,d);matrix.updateMatrix();
@@ -1195,8 +1196,8 @@ function scenery(parent,kit,rows){
   // A timber footbridge and a different landmark at each new bend. Use
   // the usual occupancy masks so track, signals and custom scenery win.
   for(let start=ROWS;start<rows;start+=ROW_STEP){
-    const section=(start-ROWS)/ROW_STEP,lane=start+1.45,x=river(lane);
-    const trees=[3,0,1][section],roof=roofs[section];
+    const block=(start-ROWS)/ROW_STEP,section=block%3,lane=start+1.45,x=river(lane);
+    const trees=[3,0,1,0,3,1,0,1][block],roof=roofs[block%roofs.length];
     for(let i=0;i<34;i++){
       const z=start-.37+r()*3.76,bank=river(z)+(i%2?1:-1)*(.277+r()*.085);
       if(Math.abs(z-lane)<.24)continue;
@@ -1223,7 +1224,7 @@ function scenery(parent,kit,rows){
     for(let i=-1;i<=1;i++){
       const h=.262+r()*.083;
       cottage(plaza+i*.584,lane-direction*(.41+.04*i),h,i?roofs[(i+3)%4]:roof,
-        i?0xe9cb9a:0xffe2b9,i?'':['茶 屋','米 糧 行','鐵 道 便 當'][section]);
+        i?0xe9cb9a:0xffe2b9,i?'':['茶 屋','米 糧 行','鐵 道 便 當','泉 旅 社','山 貨 行','海 岸 食 堂','花 店','月 台 書 局'][block]);
     }
     for(const x of [plaza-.83,plaza+.83]){
       const z=lane-direction*.184;

@@ -1,10 +1,10 @@
-import {smartTrack} from './model-assist.mjs?v=2027010401';
+import {smartTrack} from './model-assist.mjs?v=2027010402';
 import * as T from 'three';
-import {createLighting} from './model-light.mjs?v=2027010401';
-import {createDiorama} from './model-scenery.mjs?v=2027010401';
+import {createLighting} from './model-light.mjs?v=2027010402';
+import {createDiorama} from './model-scenery.mjs?v=2027010402';
 import {createCockpit} from './cockpit.mjs?v=2027010302';
 import {disposeTree} from './corridor.mjs?v=2027010111';
-import {autoLayout,trainLayout,layoutMoving,layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength,COLS,ROWS,MAX_ROWS,ROW_STEP} from './layout.mjs?v=2027010401';
+import {autoLayout,trainLayout,layoutMoving,layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength,COLS,ROWS,MAX_ROWS,ROW_STEP} from './layout.mjs?v=2027010402';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const directions={E:[1,0,'W'],W:[-1,0,'E'],N:[0,-1,'S'],S:[0,1,'N']};
@@ -69,7 +69,8 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   let rows=ROWS,midZ=(rows-1)/2;
   let hornUntil=0,yaw=0,pitch=0,props={light:true,wiper:false,disco:false};
   let idle;
-  function wake(){clearTimeout(idle);if(!pending&&!destroyed)pending=requestAnimationFrame(render);}
+  let suspended=false;
+  function wake(){if(suspended)return;clearTimeout(idle);if(!pending&&!destroyed)pending=requestAnimationFrame(render);}
   const world=createDiorama(scene,asset,wake);
   const lighting=createLighting(scene,renderer,world,fog);
   const scenic=new T.OrthographicCamera(-4,4,4,-4,.01,90);
@@ -275,17 +276,22 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     const poses=layoutPoses(state,state.time+performance.now()-received);
     focus(poses[1]||poses[0],Math.max(2.45,rows*.18));
   }
+  function focusBlock(start){
+    if(!state||!cell)return;
+    const scale=clamp(45*zoom/cell,1,Math.max(3.2,rows*.25));
+    focus({x:5.5,z:start+1.5},scale);
+  }
   function focusExtension(){
     if(rows===ROWS||lens!=='table'||!width)return;
     // Show the join as well as the new strip. Aim for a finger-sized cell.
     const seam=rows-ROW_STEP,edge=state.tiles.slice((seam-1)*COLS,seam*COLS);
     const open=edge.findIndex(tile=>tile&&tile.includes('S'));
-    const scale=clamp(Math.max(46,(turn?width:height)/12)*zoom/cell,1.28,3.2);
+    const scale=clamp(Math.max(46,(turn?width:height)/12)*zoom/cell,1.28,Math.max(3.2,rows*.25));
     focus({x:open<0?5.5:open,z:seam+(ROW_STEP-1)/2},scale);
   }
   function render(now){
     pending=0;
-    if(destroyed||!state||!width||document.hidden||renderer.getContext().isContextLost())return;
+    if(destroyed||suspended||!state||!width||document.hidden||renderer.getContext().isContextLost())return;
     const L=predictLayout(state,state.time+now-received);
     const poses=layoutPoses(L);
     const auto=autoLayout(L),others=auto?layoutPoses(auto):[];
@@ -470,7 +476,8 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   const observer=new ResizeObserver(fit);
   observer.observe(canvas);
   fit();
-  return {update,camera,follow,focusExtension,preview,
+  return {update,camera,follow,focusBlock,focusExtension,preview,
+    suspend(value){suspended=value;if(!value)wake();},
     train(value){second=value;wake();},
     light(value){twilight=value;lighting.look(value);wake();},tool(key){tool=key;hover(hoverCell);},zoom:k=>zoomAt(k?zoom*k:1),horn:()=>{hornUntil=performance.now()+700;wake();},
     dispose(){

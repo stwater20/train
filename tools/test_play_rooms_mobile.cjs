@@ -36,6 +36,7 @@ async function check(engine){
   const errors=[];
   let p;
   async function shot(name){
+    await delay(420);
     if(dir&&p)await p.screenshot({path:dir+'/'+engine+'-'+name+'.png',scale:'css'});
   }
   try{
@@ -60,7 +61,7 @@ async function check(engine){
     await wait('invited',()=>a.board?.people.length===2);
     await p.waitForFunction(()=>document.querySelector('#mrSize').textContent.includes('2 人'));
     assert.match(await p.textContent('#mrInvite'),/已複製/);
-    for(const rows of [12,16,20]){
+    for(const rows of [12,16,20,24,28,32,36,40]){
       await tap('mrExpand');
       if(rows===16)await tap('mrEmpty');
       await size(p,rows===12?390:rows===16?568:320,rows===12?844:rows===16?320:568);
@@ -70,40 +71,48 @@ async function check(engine){
       assert.equal(!!a.board.tiles[(rows-4)*12+1],rows!==16);
       await p.waitForSelector('#modelTable[data-camera=table]');
       await shot('table-'+rows);
-      if(rows<20){await tap('modelMenu');await tap('modelOpenRooms');}
+      if(rows<40){await tap('modelMenu');await tap('modelOpenRooms');}
     }
-    console.log(engine,'three expansions');
+    console.log(engine,'eight expansions');
     await tap('modelLeave');await tap('modelLandscape');
     await tap('modeltrees');await tap('modelFit');
     await delay(350);
     const xy=await p.locator('#modelCanvas').evaluate(canvas=>{
-      const d=canvas.dataset,dx=5.5*d.cellX,dz=9.5*d.cellZ;
+      const d=canvas.dataset,dx=5.5*d.cellX,dz=19.5*d.cellZ;
       return [+d.centerX+(d.turn==='1'?-dz:dx),+d.centerY+(d.turn==='1'?dx:dz)];
     });
     await p.touchscreen.tap(...xy);
-    await wait('scenery',()=>b.board?.decor?.[239]==='trees');
+    await wait('scenery',()=>b.board?.decor?.[479]==='trees');
     await b.p.close();
     await tap('modelMenu');await tap('modelMyWorks');await tap('modelShareNow');
     const code=await p.evaluate(()=>window.copied);
-    assert.ok(code.startsWith(base+'#model=N3')&&!code.includes('room='));
+    assert.ok(code.startsWith(base+'#model=N4')&&!code.includes('room='));
     await tap('modelSaveClose');await tap('modelView');await tap('modelRooms');
     await tap('mrPublic');
     await wait('public untouched',()=>a.board?.tiles.length===96);
     await tap('modelRooms');
     assert.match(await p.textContent('#mrRecent'),/太魯閣/);
     await p.tap('#mrRecent button');
-    await wait('revisited',()=>a.board?.decor?.[239]==='trees');
+    await wait('revisited',()=>a.board?.decor?.[479]==='trees');
     await p.reload();
-    await p.waitForSelector('#modelCanvas[data-rows="20"][aria-busy=false]');
+    await p.waitForSelector('#modelCanvas[data-rows="40"][aria-busy=false]');
     await shot('revisited');
     await p.close();
     const c=await phone(browser,code,390,844,errors);
     p=c.p;
     await p.tap('#modelIncoming [data-op=load]');
-    await wait('blueprint into new room',()=>c.board?.decor?.[239]==='trees');
+    await wait('blueprint into new room',()=>c.board?.decor?.[479]==='trees');
     assert.notEqual(p.url(),invite);
+    await p.tap('#modelRooms');await p.tap('#mrJump');await p.tap('#mrBlocks button:last-child');
+    await p.waitForSelector('#modelTable[data-camera=table]');await shot('last-block');
+    await tap('modelMenu');await tap('modelOpenRooms');await tap('mrPublic');
+    await wait('back to public',()=>c.board?.tiles.length===96);
+    await tap('modelRooms');await tap('mrExpand');await tap('mrInstall');
+    await wait('public extended',()=>c.board?.tiles.length===144);
+    await tap('modelMenu');await tap('modelExitRoom');
+    await wait('public left',()=>c.board===null);
     assert.deepEqual(errors,[]);
-    console.log(engine,'OK private invite / expand / decor / return / N3 snapshot');
+    console.log(engine,'OK private invite / expand / decor / return / N4 snapshot');
   }catch(e){await shot('error');throw e;}
   finally{await browser.close();}
 }

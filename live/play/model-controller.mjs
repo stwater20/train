@@ -1,7 +1,7 @@
 // The model railway accessories share the same rails, locomotive and driver as
 // the cab. A kit stays local until the builder confirms its footprint.
-import {createWorkshop,cabinet,trays} from './model-workshop.mjs?v=2027010401';
-import {TURNOUTS,doublePlan,doubleReason,sidingPlan,sidingReason,occupied} from './layout.mjs?v=2027010401';
+import {createWorkshop,cabinet,trays} from './model-workshop.mjs?v=2027010402';
+import {TURNOUTS,doublePlan,doubleReason,sidingPlan,sidingReason,occupied} from './layout.mjs?v=2027010402';
 
 const $=id=>document.getElementById('model'+id);
 const text=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v;};

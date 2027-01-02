@@ -31,7 +31,7 @@ test('builders can add four empty rows without stopping traffic or overwriting p
   edit(l,'power',{level:3});
   advanceLayout(l,350);
   assert.ok(l.speed>0);
-  for(const rows of [12,16,20]){
+  for(let rows=12;rows<=MAX_ROWS;rows+=4){
     const before=structuredClone(l);
     expand(l);
     assert.equal(l.tiles.length,COLS*rows);
@@ -59,9 +59,10 @@ test('stale, repeated, malformed and over-limit requests leave the entire table 
   reject({...first,revision:l.revision});
   expand(l,true);
   expand(l,true);
-  reject({...first,rows:24,revision:l.revision});
+  while(l.tiles.length<MAX_ROWS*COLS)expand(l,true);
+  reject({...first,rows:MAX_ROWS+4,revision:l.revision});
   assert.deepEqual(expandPlan(MAX_ROWS),[]);
-  for(const index of [-1,240,251,Number.NaN,'100']){
+  for(const index of [-1,480,491,Number.NaN,'100']){
     reject({action:'track',index,tile:'NS',expected:0});
     reject({action:'decor',index,kind:'home',expected:null});
     reject({action:'spawn',index});
@@ -156,16 +157,17 @@ test('all N3 lengths round-trip with sensor at 96, scenery, structures, switches
   edit(l,'structure',{index:109,kind:'tunnel'});
   edit(l,'signal',{index:109});
   edit(l,'decor',{index:110,kind:'field',expected:null});
-  for(const rows of [12,16,20]){
+  for(let rows=12;rows<=MAX_ROWS;rows+=4){
     if(rows>12)expand(l);
     const board=structuredClone(l),end=board.tiles.length;
     for(let i=end-24;i<end;i++)rail(board,i,'EW');
+    if(rows>24)edit(board,'sensor',{index:end-2,expected:96});
     edit(board,'auto',{index:end-20});
     edit(board,'place',{index:end-1});
     for(let n=0;n<MAX_TRAINS;n++){
       if(n)edit(board,'spawn',{index:end-1-2*n,consist:['steam'],private:false},'guest'+n);
       const code=encodeBlueprint(board);
-      assert.match(code,/^N3[\w-]+$/);
+      assert.match(code,rows>20?/^N4[\w-]+$/:/^N3[\w-]+$/);
       const copy=decodeBlueprint(code);
       assert.equal(encodeBlueprint(copy),code);
       for(const key of ['tiles','signals','structures','decor','sensor','index','auto'])
@@ -176,6 +178,7 @@ test('all N3 lengths round-trip with sensor at 96, scenery, structures, switches
       assert.equal(copy.driver,null);
       assert.equal(decodeBlueprint('N2'+code.slice(2)),null);
       assert.equal(decodeBlueprint(code.slice(0,-1)),null);
+      if(rows===40&&n===5)assert.ok(JSON.stringify({type:'layout',action:'restore',revision:Number.MAX_SAFE_INTEGER,code}).length<1600);
       if(rows===20&&n===5){
         assert.equal(code.length,788);
         const m={type:'layout',action:'restore',revision:Number.MAX_SAFE_INTEGER,code};
@@ -218,7 +221,7 @@ test('old N1 and N2 works remain byte-identical',()=>{
 
 test('layouts must be dense and made of whole four-row sections',()=>{
   const l=table();
-  for(const n of [0,95,97,108,143,145,216,239,241,288]){
+  for(const n of [0,95,97,108,143,145,216,239,241,528]){
     assert.equal(validSize(n),false);
     const malformed={...l,tiles:l.tiles.concat(Array(n).fill(0)).slice(0,n)};
     assert.ok(validateLayout(malformed));

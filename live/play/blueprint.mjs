@@ -14,9 +14,11 @@ const edges='NESW';
 // train before the check. N3 extends just the cell pairs. Each extra
 // section costs 96 bytes, more than five extra trains (80 bytes), so
 // the byte count identifies the number of sections unambiguously.
+// N4 extends each index into a spare bit of its adjacent flag byte,
+// keeping N1–N3 identical, including their null sensor convention.
 const metadata=29,trainLength=16,baseCells=COLS*ROWS,sectionBytes=COLS*ROW_STEP*2;
 const baseLength=baseCells*2+metadata,maxLength=COLS*MAX_ROWS*2+metadata+trainLength*(MAX_TRAINS-1);
-const version=(cells,extra)=>cells>baseCells?'N3':extra?'N2':'N1';
+const version=(cells,extra)=>cells>255?'N4':cells>baseCells?'N3':extra?'N2':'N1';
 const encodedLength=n=>2+Math.ceil(n*4/3);
 function check(bytes){
   let value=0;
@@ -37,12 +39,13 @@ export function encodeBlueprint(l){
     b[i*2+1]=l.tiles[i]?structures.indexOf(l.structures[i]??null)+4*signals.indexOf(l.signals[i]??null):
       scenery.indexOf(l.decor[i]??null);
   }
-  b[meta]=l.sensor??cells;
-  b[meta+1]=(l.siding?1:0)|(l.reverse?2:0)|(l.auto?4:0)|(l.auto?.reverse?8:0);
+  const sensor=l.sensor??cells;
+  b[meta]=sensor;
+  b[meta+1]=((sensor>>>8)<<4)|(l.siding?1:0)|(l.reverse?2:0)|(l.auto?4:0)|(l.auto?.reverse?8:0);
   l.consist.forEach((part,i)=>b[meta+2+i]=stock.indexOf(part));
   function pose(train,at){
     b[at]=train.index;
-    b[at+1]=edges.indexOf(train.exit);
+    b[at+1]=edges.indexOf(train.exit)|((train.index>>>8)<<2);
     v.setFloat64(at+2,train.progress);
   }
   pose(l,meta+7);
@@ -58,7 +61,7 @@ export function encodeBlueprint(l){
 }
 
 export function decodeBlueprint(code){
-  if(typeof code!=='string'||code.length>encodedLength(maxLength)||!/^N[123][A-Za-z0-9_-]+$/.test(code))return null;
+  if(typeof code!=='string'||code.length>encodedLength(maxLength)||!/^N[1234][A-Za-z0-9_-]+$/.test(code))return null;
   const length=Math.floor((code.length-2)*3/4);
   if(length<baseLength||encodedLength(length)!==code.length)return null;
   const meta=baseCells*2+Math.floor((length-baseLength)/sectionBytes)*sectionBytes,cells=meta/2;
@@ -76,17 +79,18 @@ export function decodeBlueprint(code){
     if(rail&&part%4)l.structures[i]=structures[part%4];
     if(rail&&part>=4)l.signals[i]=signals[part>>2];
   }
-  l.sensor=b[meta]===cells?null:b[meta];
+  const sensor=b[meta]+((b[meta+1]&16)<<4);
+  l.sensor=sensor===cells?null:sensor;
   l.siding=!!(b[meta+1]&1);
   l.reverse=!!(b[meta+1]&2);
   function stockAndPose(train,at){
     train.consist=Array.from(b.slice(at,at+5),n=>stock[n]).filter(Boolean);
     train.freight=train.consist.some(car=>car==='container'||car==='tank');
-    train.index=b[at+5];train.exit=edges[b[at+6]];train.progress=v.getFloat64(at+7);
+    train.index=b[at+5]+((b[at+6]&4)<<6);train.exit=edges[b[at+6]&3];train.progress=v.getFloat64(at+7);
   }
   stockAndPose(l,meta+2);
   if(b[meta+1]&4){
-    l.auto=makeAuto(b[meta+17],edges[b[meta+18]],v.getFloat64(meta+19));
+    l.auto=makeAuto(b[meta+17]+((b[meta+18]&4)<<6),edges[b[meta+18]&3],v.getFloat64(meta+19));
     l.auto.reverse=!!(b[meta+1]&8);
   }
   for(let at=meta+metadata-2;at<length-2;at+=trainLength){

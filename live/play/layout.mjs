@@ -3,7 +3,7 @@
 export const COLS=12, ROWS=8, CAR_SPACING=.61;
 // Extra boards attach to the south edge. Column count and all existing cell
 // numbers stay fixed so mounted equipment and moving trains keep their poses.
-export const ROW_STEP=4, MAX_ROWS=20;
+export const ROW_STEP=4, MAX_ROWS=40;
 export const validSize=n=>Number.isInteger(n)&&n>=COLS*ROWS&&n<=COLS*MAX_ROWS&&
   (n-COLS*ROWS)%(COLS*ROW_STEP)===0;
 export const MAX_TRAINS=6;

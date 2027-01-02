@@ -1,10 +1,10 @@
-import {createModelRooms} from './model-rooms.mjs?v=2027010401';
-import {smartTrack} from './model-assist.mjs?v=2027010401';
-import {createModelView,openEnds} from './model-view.mjs?v=2027010401';
-import {createModelSave} from './model-save.mjs?v=2027010401';
-import {createGarage} from './model-garage.mjs?v=2027010401';
-import {TILES,focusLayout,trainForDriver,manualTrains,occupied} from './layout.mjs?v=2027010401';
-import {tabs,accessories,createBench} from './model-controller.mjs?v=2027010401';
+import {createModelRooms} from './model-rooms.mjs?v=2027010402';
+import {smartTrack} from './model-assist.mjs?v=2027010402';
+import {createModelView,openEnds} from './model-view.mjs?v=2027010402';
+import {createModelSave} from './model-save.mjs?v=2027010402';
+import {createGarage} from './model-garage.mjs?v=2027010402';
+import {TILES,MAX_ROWS,focusLayout,trainForDriver,manualTrains,occupied} from './layout.mjs?v=2027010402';
+import {tabs,accessories,createBench} from './model-controller.mjs?v=2027010402';
 
 const $=id=>document.getElementById(id);
 const icons={
@@ -95,7 +95,8 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
       <div class="mtPaper">
         <div class="mtTitle">N 規鐵道選單${button('close','Close','關閉選單')}</div>
         <p id="modelCrew"></p>
-        <button id="modelOpenRooms" hidden>我的模型室 · 建立、擴建與邀請</button>
+        <button id="modelOpenRooms" hidden>模型室 · 擴建、分區與邀請</button>
+        <button id="modelPrecisionEntry">精密鋪軌 · 毫米制工作台</button>
         <button id="modelOpenGarage">列車庫 · 放車和換車</button>
         <button id="modelMyWorks">我的作品 · 存檔與分享</button>
         <button id="modelExample">示範作品 · 花谷夜行</button>
@@ -131,6 +132,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
   }
   let seed,expanding,copying=false;
   const rooms=roomsAvailable?createModelRooms({parent:d,getRoom,getState:()=>board,online:()=>!!(me&&board&&!lost),notify,
+    jump(start){camera('table');view?.focusBlock(start);},
     enter(key,code){
       close(true);changeRoom(key);seed=code;open(null);
     },
@@ -171,7 +173,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     update();
     view?.update(layout);
     if(library.active)library.sync();
-    sound.scene('train',layout.speed*40);
+    if(!d.dataset.activity)sound.scene('train',layout.speed*40);
   }
   function panel(open){
     $('modelPanel').hidden=!open;
@@ -350,7 +352,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     me=id;lost=false;
     waiting();
     notify('正在連上模型桌…',true);
-    action('join',{v:4});
+    action('join',{v:4,maxRows:MAX_ROWS});
   }
   function disconnect(taken=false){
     if(!d.open)return;
@@ -375,6 +377,8 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     if(switched&&placing)select('smart');
     garage.sync(board,me);
     showTrain();
+    if(previous&&next.tiles.length>previous.tiles.length&&!expanding&&!restoreRevision)
+      notify('朋友已加裝新桌板 · 選單可跳到新區');
     if(!previous){
       rooms?.arrived();
       if(seed){
@@ -441,6 +445,27 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
   }
   $('modelLeave').onclick=()=>d.dataset.camera==='table'&&getRoom()?camera('orbit'):close();
   $('modelExitRoom').onclick=()=>{panel(false);close();};
+  const activities=new Map();
+  d.addEventListener('modelreturn',()=>{
+    d.removeAttribute('data-activity');
+    view?.suspend(false);
+    if(layout)sound.scene('train',layout.speed*40);
+  });
+  async function activity(id,load){
+    if(d.dataset.activity)return;
+    panel(false);bench.stop();
+    d.dataset.activity=id;
+    view?.suspend(true);sound.scene('train',0);
+    try{
+      if(!activities.has(id))activities.set(id,await load());
+      if(d.open)activities.get(id).open();
+      else d.dispatchEvent(new Event('modelreturn'));
+    }catch(error){
+      console.error(error);d.dispatchEvent(new Event('modelreturn'));notify('暫時無法開啟，請重新整理後再試。');
+    }
+  }
+  $('modelPrecisionEntry').onclick=()=>activity('precision',async()=>
+    (await import('./model-precision.mjs?v=2027010402')).createPrecision(d,{sound,notify}));
   $('modelMenu').onclick=()=>panel(true);
   $('modelClose').onclick=()=>panel(false);
   $('modelPanel').onclick=e=>{if(e.target===$('modelPanel'))panel(false);};
