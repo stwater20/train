@@ -1,6 +1,7 @@
 """Localised railway information, built from the same timetable as the Chinese edition."""
 from i18n import compact,escape,read,write,render,json,re
 from live_page import st_path,load_stations,guide_body,OPERATORS,OPERATOR_NAMES,operator_content
+from live_page import station_time, station_tools
 from live_route import rt_path,load_od,summary,hm,trip_endpoint,daytxt,TRA_BOOK,HSR_BOOK
 from live_line import INDEX,LINES,content,index_content,links_block,ln_path,load_lines,station_links
 from metro import brand
@@ -79,11 +80,11 @@ class Rail:
         for key in od['nodes']:
             self.index[key]=links(a(rt_path(k),self.cities[k.split('-')[1]]) for k in od['pairs'] if k.startswith(key+'-'))
         self.sections={
-          '/live/':('Taiwan live train map – TRA, THSR and Taipei Metro | SecTools.tw','Search Taiwan Railway trains by number or station, check delays and estimated arrivals, and follow a train in cinema view. THSR positions are timetable estimates.','台湾の列車位置マップ・台鉄、高鉄、台北MRT | SecTools.tw','駅名・列車番号で台鉄の遅れや到着予想を検索。シネマビューで列車を追跡できます。台湾高鉄の位置は時刻表に基づく推定です。'),
+          '/live/':('Taiwan live train map – TRA delays and THSR trains | SecTools.tw','Find a train by number or station. See TRA delays, estimated arrivals, THSR positions based on timetables and Taipei Metro arrival countdowns.','台湾の列車位置マップ｜台鉄の遅延・台湾高鉄・台北MRT | SecTools.tw','駅名や列車番号から台鉄の遅れと到着予想、台湾高鉄の推定位置、台北MRTの到着までの時間を確認できます。'),
           '/live/route/':('Taiwan train routes, fares and timetables','Compare TRA and THSR direct trains, fares, first and last departures, travel times and actual boarding stations across Taiwan.','台湾鉄道の経路・運賃・時刻表','出発地から台鉄と台湾高鉄の直通列車を比較。運賃と所要時間、始発・最終、実際の乗車駅を確認できます。'),
           '/live/bus/':('Taiwan bus tracker and route search','Find recent bus positions by city and route and open the live transport map.','台湾のバス現在地・路線検索','台湾の市や県と路線名からバスの位置情報と進行方向を検索して地図で確認できます。'),
           '/live/freeway/':('Taiwan freeway traffic and speeds','View traffic conditions by freeway and direction, with speeds, time stamps and the traffic map.','台湾の高速道路・交通状況','台湾の国道を路線・方向別に確認。走行速度や更新時刻を地図と合わせて表示します。'),
-          '/delays/':('TRA delays and upcoming trains by station in Taiwan','Choose a station to see reported TRA trains in arrival order, including on-time services. Search by train number, check delays and compare expected times.','台鉄の遅延ランキング・駅別の到着予定と列車の遅れ','台湾鉄道の遅れを列車番号や停車駅から確認。定刻と到着予想時刻を比較し、よく乗る列車を端末に保存できます。'),
+          '/delays/':('Taiwan train delays – TRA arrival times by station','Look up a TRA train by number or see which train is due first at your station. Compare scheduled and estimated arrivals using reports from the last five minutes.','台鉄の遅延情報｜遅延ランキングと駅ごとの到着予想','台鉄の列車番号で遅れを調べたり、駅を選んで到着順を確認したりできます。直近5分以内に運行情報が届いた列車の予定時刻と到着予想を比較できます。'),
           '/status/':('Taiwan rail alerts and service status','Check TRA, THSR and Taipei Metro notices. Learn how service alerts differ from individual delays and missing reports, then check the data timeline.','台湾の鉄道運行情報とサービス稼働状況','台鉄・高鉄・台北MRTの運行情報を確認。路線の運転見合わせ、個別列車の遅れ、データ配信の中断の違いを解説します。'),
           '/trains/':('Taiwan train guide – TRA, high-speed rail and Taipei Metro','Compare photos, power, gauge and formations from steam engine CK124 to the first Tze-Chiang and the EMU800. Follow each train into the railway museum.','台湾の車両図鑑・台鉄、高鉄、MRT','蒸気機関車CK124、初代自強号、EMU800形から台湾高鉄や台北MRTまで。写真、動力、軌間、編成を見比べ、歴史館で背景をたどれます。'),
           '/museum/':('Taiwan railway history museum','Trace Taiwan’s railways from 1887 to 2024 through archive photographs, tickets and an interactive map. Explore the Alishan railway, the island loop and the metros.','台湾鉄道歴史館','1887年から2024年までの台湾鉄道史。古写真や切符、年代別の路線図で、阿里山林業鉄道や台湾一周の幹線、MRTの歩みをたどります。'),
@@ -121,7 +122,10 @@ class Rail:
             else:
                 assert path=='/live/'
                 h1=self.l('Taiwan live trains','台湾の列車マップ')
-                article=f'<h2 id="about">{title}</h2><p>{desc}</p>'
+                article='<h2 id="about">'+self.l('How to find your train in Taiwan','台湾で乗る列車の調べ方')+'</h2>'
+                article+=self.l(
+                    '<p>Search by train number or station. At Taipei Main Station, choose <a href="/live/tra/taipei/">TRA trains</a> for local and express services or <a href="/live/thsr/taipei/">THSR trains</a> for high-speed services. The two operators have separate timetables.</p>',
+                    '<p>駅名か列車番号で検索します。台北駅では在来線の区間車や自強号は<a href="/live/tra/taipei/">台鉄台北駅</a>、高速鉄道は<a href="/live/thsr/taipei/">高鉄台北駅</a>の時刻表をご覧ください。</p>')
                 article+=self.l(
                     '<h3>Plan your commute</h3><p>In Trips, open Commute and set the time you need to reach each platform. Compare the earliest arrivals on direct services. Saved routes switch direction at 3 pm Taiwan time. When tracking a train, select a stop to find a connection or use Pickup to share the arrival countdown for that day.</p><p>Open Tools for a station display or the delay map. Numbers show the longest delay reported at each stop in minutes. Lines mark estimated segments. The TRA delay outlook uses at least three sampled days from the past 30 full days.</p><h3>See a day in one minute</h3><p>Use Tools to replay enabled TRA and THSR timetables through the last arrival. Rail missions include a one-stop driving challenge, a daily photo and a passport for logging rides. Select a train to bring its route into the multiplayer game in Chinese.</p>',
                     '<h3>通勤とお迎え</h3><p>「経路」で「通勤」を開き、各ホームまでの移動時間を設定すると、最も早く着く直通列車を比較できます。保存した経路は台湾時間の15時に帰りの方向に切り替わります。追跡中の列車の停車駅から乗り換えを検索したり、「お迎え」で当日の到着までの時間を共有したりできます。</p><p>「ツール」から発着ボードと遅延マップを開けます。数字は各駅の最大遅延分数、色付きの線は推定走行区間です。台鉄の遅延率は前日までの30日間のうち、3日以上の報告がある場合に表示します。</p><h3>一日の運行を1分で再生</h3><p>「ツール」では表示中の台鉄・高鉄のダイヤを終電の到着まで再生できます。「鉄道ミッション」で一駅の定時運転や撮影に挑戦し、乗車手帳に乗った区間を記録しましょう。列車を選ぶと、中国語の対戦ゲームに区間を引き継げます。</p>')
@@ -177,6 +181,16 @@ class Rail:
                     text=match[2]
                     return match[1]+escape(self.station.get(text,words.get(text,text)))+match[3]
                 body=re.sub(r'(<(?:title|text)\b[^>]*>)([^<]+)(</(?:title|text)>)',map_label,body)
+            if path=='/delays/':
+                words={**words,
+                    '查不到車次？到':self.l('Can’t find your train? Choose a station on the ', '列車が見つからないときは、'),
+                    '選站查時刻表，例如':self.l(' or check the timetable for ', 'から駅を選ぶか、'),
+                    '臺北車站':self.l('Taipei Main Station', '台北駅'),
+                    '或':self.l(' or ', 'や'),
+                    '花蓮車站':self.l('Hualien Station', '花蓮駅'),
+                    '。沒有誤點回報不代表準點。':self.l(
+                        '. A missing report does not confirm that a train is on time.',
+                        'の時刻表をご覧ください。報告がない場合、定刻運転かどうかはわかりません。')}
             if path=='/status/':
                 words={**words,
                     '營運公告與誤點':self.l('Alerts and delays','運行情報と遅延'),
@@ -203,19 +217,25 @@ class Rail:
         name=self.station[v['name']]
         system=self.words['高鐵' if k=='thsr' else '臺鐵']
         h1=system+' '+name+L(' Station','駅')
-        title=h1+L(' – departures and train tracker','の発車時刻・列車位置')
+        title=h1+(L(' – train times, departures and delays','の時刻表・次の列車と遅延情報') if k=='tra' else
+                  L(' – next departures and first and last trains','の時刻表・次の列車と始発・終電'))
         def trains(x):
-            return ' / '.join(f'{time} {self.words[t]} → {self.station.get(dest,dest)}' for time,t,dest in v[x])
+            return ' / '.join(f'{station_time(time,self.lang)} {self.words[t]} → {self.station.get(dest,dest)}' for time,t,dest in v[x])
         lines=' / '.join(self.words[l] for l,ids in v['lines'])
-        desc=L(f'Check {h1} departures on the {lines}. Compare the first and last trains, nearby stations, destinations and train positions.',f'{h1}（{lines}）発の列車を検索。始発と最終列車、行き先、隣の駅や列車の位置を確認できます。')
-        if k=='thsr': desc+=L(' Positions are estimates from the timetable.','位置は時刻表からの推定です。')
+        sample=self.st['v']
+        desc=L(f'Check upcoming trains from {h1}',f'{h1}発の次の列車')+(
+            L(' and reported delays.', 'と遅延情報を確認。') if k=='tra' else
+            L(' and their destinations. Times follow the THSR timetable.', 'と行き先を高鉄の時刻表で確認。'))
+        desc+=L(f' See first and last trains in the {sample} sample schedule ({v["n"]} departures).',
+                f'{sample}の参考ダイヤ（発車{v["n"]}本）で始発・終電も確認できます。')
         nearby=[st[s] for _,ids in v['lines'] for s in ids if s in st]
-        body=f'<p>{desc}</p>'
-        body+=links([a(f'/live/{k}/',self.words[OPERATOR_NAMES[k][0]])])
+        body=station_tools(k,v['name'],self.lang)
+        body+='<h2>'+L('First and last trains', '始発・終電')+'</h2>'
+        body+='<p class="bnote">'+L(f'Sample timetable for {sample}. Check today’s departures before travelling.',
+                                    f'{sample}の参考ダイヤです。ご利用日の発車時刻をご確認ください。')+'</p>'
         body+=fields([(L('Station','駅名'),v['name']+' · '+v['en']),(L('Lines','路線'),lines),(L('Address','住所'),escape(v['addr'])),
              (L('First','始発'),trains('first')),(L('Last','最終'),trains('last')),
              (L('Services','列車種別'),' · '.join(self.words[t]+' × '+str(count) for t,count in v['types']))])
-        body+='<p class="bnote">'+L('Sample timetable for ','参考ダイヤ　')+self.st['v']+L('. Check today’s service on the station board.','。当日の運行状況は駅の発車案内をご確認ください。')+'</p>'
         if nearby: body+='<h3>'+L('Adjacent stations','隣の駅')+'</h3>'+links(a(st_path(k,n),self.station[n['name']]) for n in nearby)
         if k=='tra': body+=station_links(self.lines,next(sid for sid,s in st.items() if s is v),self.lang)
         for key,node in self.od['nodes'].items():

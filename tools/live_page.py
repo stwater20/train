@@ -11,15 +11,56 @@ VERSION = '2026122605'
 MAP_VERSION = '2026122801'
 TRACKER_VERSION = '2027010101'
 LIVE_UI_VERSION = '2027010201'
+STATION_VERSION = '2027010251'
+LIVE_CONTENT_DATE = '2027-01-02'
 MAP_NAME = '火車即時動態地圖'
-TITLE = f'{MAP_NAME}｜查台鐵誤點、高鐵班次與到站時間 | SecTools.tw'
-DESC = ('輸入車次或站名，查詢台灣鐵路即時動態。查看台鐵誤點分鐘、預計到站時間，以及高鐵各站班次。'
-        '地圖依時刻表估算高鐵位置，也可查看台北捷運進站倒數。')
+TITLE = f'{MAP_NAME}｜查列車位置、台鐵誤點與高鐵班次 | SecTools.tw'
+DESC = ('火車到哪了？輸入車次或站名，在地圖上追蹤台灣鐵路即時動態，查台鐵誤點、預估到站時間和台北捷運進站倒數。'
+        '高鐵位置依時刻表推算。')
 OPERATORS = {'/live/tra/': 'tra', '/live/thsr/': 'thsr'}
 OPERATOR_NAMES = {
     'tra': ('台鐵即時動態', 'Taiwan Railway (TRA) train tracker', '台鉄の運行情報'),
     'thsr': ('高鐵即時動態', 'Taiwan High Speed Rail (THSR) train tracker', '台湾高鉄の運行情報'),
 }
+
+# These links are also available in the visible, localised navigation and guide text.
+LIVE_RELATED = {
+    '/live/': ('/live/tra/', '/live/thsr/', '/delays/', '/live/route/'),
+    '/live/tra/': ('/live/', '/delays/', '/live/route/', '/status/'),
+    '/live/thsr/': ('/live/', '/live/route/', '/status/', '/live/tra/'),
+    '/delays/': ('/live/', '/live/tra/', '/status/', '/live/route/'),
+}
+
+
+def link_live_schema(graph, site, path, lang):
+    """Use the same page identities in the map, directories and arrival board."""
+    if path not in LIVE_RELATED:
+        return
+    prefix = site + ('' if lang == 'zh' else '/' + lang)
+    index = {'zh': 0, 'en': 1, 'ja': 2}[lang]
+    page = next(node for node in graph if node['@type'] == 'WebPage')
+    crumbs = next(node for node in graph if node['@type'] == 'BreadcrumbList')
+    url = page['url']
+    crumbs['@id'] = url + '#breadcrumb'
+    page.update({'@id': url + '#page', 'breadcrumb': {'@id': crumbs['@id']},
+                 'relatedLink': [prefix + other for other in LIVE_RELATED[path]]})
+    labels = crumbs['itemListElement']
+    map_name = (MAP_NAME, 'Taiwan live trains', '台湾の列車マップ')[index]
+    if path in OPERATORS:
+        if len(labels) == 2:
+            labels.insert(1, {'@type': 'ListItem', 'name': map_name, 'item': prefix + '/live/', 'position': 2})
+        labels[-1].update(name=OPERATOR_NAMES[OPERATORS[path]][index], position=3)
+        return
+    name = map_name if path == '/live/' else ('台鐵誤點排行榜', 'TRA delay rankings', '台鉄の遅延ランキング')[index]
+    labels[-1]['name'] = name
+    page['mainEntity'] = {'@id': url + '#app'}
+    graph.append({'@type': 'WebApplication', '@id': url + '#app', 'name': name, 'url': url,
+                  'description': page['description'], 'inLanguage': page['inLanguage'],
+                  'applicationCategory': 'TravelApplication', 'operatingSystem': 'Any',
+                  'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'},
+                  'publisher': {'@id': 'https://sectools.tw/#org'}})
+
+
 def icon(path, size=20):
     return (f'<svg viewBox="0 0 24 24" width="{size}" height="{size}" fill="none" stroke="currentColor" stroke-width="1.9" '
             f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{path}</svg>')
@@ -70,8 +111,14 @@ def timetable_attr(root):
     return ' data-timetable="' + escape(json.loads(file.read_text(encoding='utf-8'))['date']) + '"'
 
 
+@lru_cache(maxsize=1)
+def net_version(root):
+    net = Path(root) / 'live' / 'net.json'
+    return json.loads(net.read_text(encoding='utf-8')).get('v', '') if net.exists() else ''
+
+
 def guide_body(h1, article, st='', trip='', lang='zh', operator='', line=''):
-    """車站及路線先提供可分享的靜態頁面。只有訪客打開地圖時才需要即時資料。"""
+    """先提供靜態資料。使用者查詢班次或開啟地圖才需要即時資料。"""
     def label(zh, en, ja):
         return {'zh': zh, 'en': en, 'ja': ja}[lang]
     if operator:
@@ -80,8 +127,8 @@ def guide_body(h1, article, st='', trip='', lang='zh', operator='', line=''):
         action = label('開啟全台地圖', 'Open train map', '列車マップを開く')
     elif st:
         link = '#st-' + st
-        section = label('車站指南', 'Station guide', '駅案内')
-        action = label('看本站即時班次', 'Live departures', 'この駅の発車案内')
+        section = label('台鐵時刻表' if st.startswith('tra-') else '高鐵時刻表', 'Station timetable', '駅時刻表')
+        action = label('在地圖看班次', 'View on map', '地図で確認')
     elif trip:
         a, b = trip.split('|')
         link = '?' + urlencode({'from': a, 'to': b})
@@ -95,16 +142,22 @@ def guide_body(h1, article, st='', trip='', lang='zh', operator='', line=''):
         link = '#trip'
         section = label('路線指南', 'Route guide', '路線案内')
         action = label('在地圖查路線', 'Plan a trip', '地図で経路を検索')
+    station = ''
+    if st:
+        station = f'''<div id="stationDepartures" data-station="{escape(st)}" data-nosnippet data-original hidden>
+      <button type="button" aria-controls="stationResults">{label('查下一班車','Next departures','次の発車を調べる')}</button>
+      <div id="stationResults" role="status" aria-live="polite" aria-atomic="true"></div>
+    </div></div>'''
     return f'''<body class="live rail-guide">
 <header class="guide-nav">
   <a href="/" class="rail-home"><img src="/icons/icon.svg" width="34" height="34" alt="">{label('台灣鐵道','Taiwan Rail','台湾鉄道')}</a>
   <button type="button" id="sharePage">{label('分享','Share','共有')}</button>
 </header>
 <main class="about">
-  <div class="guide-heading">
+  {'<div class="station-head">' if st else ''}<div class="guide-heading">
     <div><span>{section}</span><h1>{escape(h1)}</h1></div>
     <a href="/live/{escape(link)}" id="viewLive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" width="21" height="21"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>{action}</a>
-  </div>
+  </div>{station}
   {article}
 </main>
 </body></html>
@@ -112,13 +165,15 @@ def guide_body(h1, article, st='', trip='', lang='zh', operator='', line=''):
 
 
 def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', line=''):
-    net = Path(root) / 'live' / 'net.json'
-    netv = json.loads(net.read_text(encoding='utf-8')).get('v', '') if path == '/live/' and net.exists() else ''
+    netv = net_version(root) if st or path == '/live/' else ''
     image = site + '/og/live.jpg'
     ld['@graph'].append({'@type':'WebPage','@id':site+path+'#page','url':site+path,'name':title,
                          'description':desc,'inLanguage':'zh-Hant','image':image,'isPartOf':{'@id':site+'/#website'}})
+    link_live_schema(ld['@graph'], site, path, 'zh')
+    if st:
+        station_schema(ld['@graph'], site, path, 'zh', h1)
     html = f'''<!doctype html>
-<html lang="zh-Hant" data-net="{netv}"{timetable_attr(root) if path == '/live/' else ''}><head>
+<html lang="zh-Hant" data-net="{netv}"{timetable_attr(root) if st or path == '/live/' else ''}><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(desc)}">
@@ -141,6 +196,10 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
     out = Path(root) / path.strip('/') / 'index.html'
     out.parent.mkdir(parents=True, exist_ok=True)
     if path != '/live/':
+        if st:
+            html += f'''<link rel="stylesheet" href="/css/station-departures.css?v={STATION_VERSION}">
+<script defer src="/js/station-departures.js?v={STATION_VERSION}"></script>
+'''
         if path == '/live/route/':
             from route_choices import SHEET, PICKER
             html += SHEET + PICKER
@@ -395,16 +454,12 @@ def main_page(root, site, brand, stations, routes=''):
         {'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': '火車駕駛模擬器', 'item': site + '/'},
             {'@type': 'ListItem', 'position': 2, 'name': MAP_NAME, 'item': site + path}]},
-        {'@type': 'WebApplication', 'name': MAP_NAME, 'url': site + path, 'description': DESC,
-         'applicationCategory': 'TravelApplication', 'operatingSystem': 'Any', 'inLanguage': 'zh-Hant',
-         'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'},
-         'publisher': {'@id': 'https://sectools.tw/#org'}},
         {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in FAQ]}]}
     faq = ''.join(f'<dt>{escape(q)}</dt><dd>{escape(a)}</dd>' for q, a in FAQ)
     about = f'''<footer class="about">
   <h2 id="about">台灣鐵路即時動態｜火車到哪了？</h2>
-  <p>要搭自強號或區間車，可在<a href="/live/tra/">台鐵即時動態</a>輸入車次，查詢誤點分鐘與預計到站時間。搭高鐵則可在<a href="/live/thsr/">高鐵即時動態</a>選站，查看接下來 4 小時的班次。高鐵位置依時刻表推估。</p>
-  <p>輸入車次就能追蹤列車。想知道常搭的區間車或自強號今天晚幾分鐘，可以在<a href="/delays/">台鐵誤點排行榜</a>輸入站名，對照表訂與預估到站時間。若多班列車同時延誤，可查看<a href="/status/">營運公告與資料更新狀態</a>。</p>
+  <p>輸入車次，例如「408」，點選列車就能看到下一站和預估到站時間。只知道車站名稱？從<a href="/live/tra/">台鐵即時動態</a>或<a href="/live/thsr/">高鐵即時動態</a>選站，點「班次」查看接下來 4 小時的發車時間。</p>
+  <p>想知道哪班車先到站？在<a href="/delays/">台鐵誤點排行榜</a>選站，對照表訂與預估到站時間。只列出近期有回報的車次，沒有回報不代表準點。若多班車同時延誤，可查看<a href="/status/">營運公告與資料更新狀態</a>。</p>
   <p>前往車站接人，可以先查<a href="/live/tra/taipei/">臺北車站的臺鐵班次</a>或<a href="/live/thsr/taipei/">高鐵台北站時刻表</a>。如果只知道起訖站，可以從<a href="/live/route/">台鐵與高鐵路線票價、時刻表</a>找直達車。</p>
   <h2>從出門到接人</h2>
   <p>在「查路線」展開「智慧通勤」，分別設定走到臺鐵和高鐵月台的時間，找出預計最早到達的直達車。儲存路線後，「概況」會在下午 3 點切換回程，也能手動反向。追蹤列車後，點停靠站可選轉乘目的地，或按「接人模式」分享當天的到站倒數。</p>
@@ -453,7 +508,7 @@ def st_title(key, v):
 
 
 def operator_content(key, stations, lang='zh'):
-    """Static station directory with progressive enhancement. Only the map loads live feeds."""
+    """Static station directory with progressive enhancement, no feed requests."""
     index = {'zh': 0, 'en': 1, 'ja': 2}[lang]
 
     def tr(zh, en, ja):
@@ -462,22 +517,22 @@ def operator_content(key, stations, lang='zh'):
     tra = key == 'tra'
     heading = OPERATOR_NAMES[key][index]
     if tra:
-        title = tr('台鐵即時動態｜查火車車次、誤點與到站時間',
-                   'TRA train tracker and delays in Taiwan', '台鉄の運行情報・列車番号と駅名で遅延を検索')
-        desc = tr('輸入台鐵車次追蹤列車，或選擇車站查看接下來 4 小時的班次。台鐵有回報時會顯示誤點分鐘與預估到站時間。',
-                  'Track a Taiwan Railway train by number or find the next four hours of departures at a station. Delays appear when TRA reports them.',
-                  '列車番号で台鉄の列車を追跡したり、駅名で今後4時間の発車案内を確認したりできます。台鉄から情報が届くと遅延時間を表示します。')
+        title = tr('台鐵即時動態｜車次查詢、火車誤點與預估到站時間',
+                   'Taiwan Railway (TRA) train tracker – delays and arrivals', '台鉄の運行情報｜列車番号で遅延と到着予想を検索')
+        desc = tr('輸入台鐵車次，查自強號、區間車等列車的停靠站、誤點分鐘與預估到站時間。也可以選站看接下來 4 小時的發車時刻。',
+                  'Enter a TRA train number to see stops, reported delays and estimated arrivals. Choose a station to check departures in the next four hours.',
+                  '台鉄の列車番号から停車駅や遅れ、到着予想を確認できます。駅を選ぶと、今後4時間の発車時刻がわかります。')
         note = tr('地圖用時刻表和台鐵的誤點回報估算位置。沒有回報時只依時刻表推算，無法據此判斷列車是否準點。',
                   'The map estimates positions using timetables and TRA delay reports. A schedule without a report does not confirm that the train is on time.',
                   '地図上の位置は時刻表と台鉄の遅延情報から推定します。報告がないときは時刻表のみを使うため、定時運行かどうかはわかりません。')
         tools = ('/delays/', tr('台鐵誤點排行榜', 'TRA delay rankings', '台鉄の遅延ランキング'))
         example = '408'
     else:
-        title = tr('高鐵即時動態｜台灣高鐵車次、各站時刻與預估位置',
-                   'Taiwan High Speed Rail tracker and station timetables', '台湾高鉄の運行情報・駅別時刻表と列車の推定位置')
-        desc = tr('輸入高鐵車次，或從南港到左營選站查看接下來 4 小時的班次。地圖依時刻表估算列車位置，未取得即時 GPS 定位。',
-                  'Enter a THSR train number or pick a station from Nangang to Zuoying for the next four hours of departures. Positions are timetable estimates without live GPS.',
-                  '台湾高鉄の列車番号で検索するか、南港から左営までの駅を選んで今後4時間の発車案内を確認できます。位置は時刻表からの推定で、GPSの実測値ではありません。')
+        title = tr('高鐵即時動態｜各站時刻表、車次查詢與停靠站',
+                   'Taiwan High Speed Rail (THSR) timetables and train tracker', '台湾高鉄の時刻表と運行情報｜列車番号で停車駅を確認')
+        desc = tr('輸入台灣高鐵車次查沿途停靠站，或從南港到左營任選一站，查看接下來 4 小時的班次。列車位置依時刻表推算。',
+                  'Look up THSR stops by train number or choose a station from Nangang to Zuoying for the next four hours of departures. Positions follow the timetable.',
+                  '台湾高鉄の列車番号で停車駅を検索できます。南港から左営までの各駅で今後4時間の発車時刻を確認できます。列車の位置は時刻表からの推定です。')
         note = tr('同一方向的高鐵班次可能停靠不同車站。選好車次後請核對沿途停靠站。地圖未反映臨時延誤，請以高鐵營運公告和車站廣播為準。',
                   'Stopping patterns vary. Check the stops for your train before boarding. The map does not reflect unexpected delays. Follow THSR alerts and station announcements.',
                   '同じ方面でも列車によって停車駅が異なります。乗車前に停車駅をご確認ください。急な遅れは地図に反映されないため、運行情報と駅の放送をご確認ください。')
@@ -525,9 +580,9 @@ def operator_content(key, stations, lang='zh'):
         <input id="op-filter" type="search" placeholder="{placeholder}" aria-label="{placeholder}" aria-controls="op-results">
         <span role="status">{count} <b>{len(stations[key])}</b></span>
       </div>
-      <p>{tr('點站名看首末班車和相鄰車站，點「班次」開啟地圖看板。',
-             'Choose a station for first and last trains or select Board for upcoming departures.',
-             '駅名で始発・終電と隣の駅を、「発車案内」で出発予定の列車を確認できます。')}</p>
+      <p>{tr('點站名查下一班車、首末班與相鄰車站，點「班次」開啟地圖看板。',
+             'Choose a station for the next train, first and last departures, or nearby stops. Select Board to open the map.',
+             '駅名を選ぶと次の列車や始発・終電、隣の駅を確認できます。「発車案内」で地図の発車時刻表を開けます。')}</p>
       <p id="op-empty" hidden>{tr('找不到車站，請縮短站名或改用縣市搜尋。', 'No stations found. Try a shorter name or a city.', '該当する駅がありません。駅名の一部や県市名でも検索できます。')}</p>
       <div id="op-results">{"".join(listing)}</div>
     </section>'''
@@ -561,23 +616,64 @@ def station_index(stations):
     return '\n  '.join(out)
 
 
+def station_schema(graph, site, path, lang, name):
+    """Link the visible station to its canonical page and localised directory."""
+    prefix = site + ('' if lang == 'zh' else '/' + lang)
+    page = next(n for n in graph if n['@type'] == 'WebPage')
+    place = next(n for n in graph if n['@type'] == 'TrainStation')
+    crumbs = next(n for n in graph if n['@type'] == 'BreadcrumbList')
+    key = path.split('/')[2]
+    url = prefix + path
+    index = ('zh', 'en', 'ja').index(lang)
+    place.update({'@id': url + '#station', 'url': url, 'name': name})
+    crumbs['@id'] = url + '#breadcrumb'
+    steps = [(crumbs['itemListElement'][0]['name'], '/'),
+             ((MAP_NAME, 'Taiwan live trains', '台湾の列車マップ')[index], '/live/'),
+             (OPERATOR_NAMES[key][index], f'/live/{key}/'), (name, path)]
+    crumbs['itemListElement'] = [
+        {'@type': 'ListItem', 'position': i, 'name': label, 'item': prefix + target}
+        for i, (label, target) in enumerate(steps, 1)]
+    page.update({'@id': url + '#page', 'mainEntity': {'@id': place['@id']},
+                 'breadcrumb': {'@id': crumbs['@id']}})
+
+
+def station_time(value, lang='zh'):
+    # The reference service day extends past midnight.
+    if value >= '04:00':
+        return value
+    return {'zh': '次日 ' + value, 'en': value + ' (next day)', 'ja': '翌日' + value}[lang]
+
+
+def station_tools(key, name, lang='zh'):
+    i = ('zh','en','ja').index(lang)
+    if key == 'tra':
+        dest = '/delays/#' + urlencode({'q':name, 'order':'arrival'})
+        action = ('看本站到站順序與誤點', 'Arrivals and delays here', 'この駅の到着順・遅延情報')[i]
+    else:
+        dest = '/status/'
+        action = ('查看高鐵營運公告', 'THSR service notices', '台湾高鉄の運行情報')[i]
+    return (f'<p><a href="{escape(dest)}">{action}</a> · '
+            f'<a href="/live/{key}/">{OPERATOR_NAMES[key][i]}</a></p>')
+
+
 def station_page(root, site, brand, stations, key, sid, coords, routes='', lines=''):
     v = stations[key][sid]
     name, full = v['name'], st_title(key, v)
     path = st_path(key, v)
     sysname = '高鐵' if key == 'thsr' else '臺鐵'
     types = '、'.join(f'{t} {n} 班' for t, n in v['types'][:5])
-    fmt = lambda rows: '、'.join(f'{t} {ty} 往{h}' if key == 'tra' else f'{t} 往{h}' for t, ty, h in rows)
-    first, last = fmt(sorted(v['first'])), fmt(sorted(v['last']))
+    def fmt(rows):
+        return '、'.join(station_time(t) + (f' {ty}' if key == 'tra' else '') + f' 往{h}'
+                        for t, ty, h in sorted(rows, key=lambda row: (row[0] < '04:00', row[0])))
+    first, last = fmt(v['first']), fmt(v['last'])
     addr = re.sub(r'^\d+\s*', '', v['addr'] or '')
-    t0 = min(r[0] for r in v['first']) if v['first'] else ''
-    t1 = max(r[0] for r in v['last']) if v['last'] else ''
-    title = (f'{full}列車動態｜高鐵{name}站班次、首末班與預估位置' if key == 'thsr'
-             else f'{full}列車動態｜臺鐵{name}站即時到離站、誤點與時刻')
-    detail = '查看發車時間、誤點回報與預估位置。' if key == 'tra' else '查看發車時間與依時刻表估算的位置。'
-    desc = (f'{full}（{sysname}，{v["city"]}）{detail}'
-            f'一天約 {v["n"]} 班從這站出發' + (f'（{types}）' if key == 'tra' else '') +
-            (f'，首班 {t0}、末班 {t1}' if t0 else '') + '，點列車就能在地圖上追蹤。')
+    title = (f'{full}時刻表｜下一班高鐵、首末班車與目的地' if key == 'thsr'
+             else f'{full}台鐵時刻表｜查下一班車、誤點與首末班車')
+    detail = ('查台鐵下一班車的發車時間、目的地和誤點回報，或依預估到站時間接人。' if key == 'tra'
+              else '查下一班高鐵的車次、發車時間和目的地。列車位置依時刻表推算。')
+    sample = stations['v']
+    desc = (f'{full}（{v["city"]}）{detail}'
+            f'參考 {sample} 時刻表，本站發車 {v["n"]} 班。查看各方向的首末班車和鄰近車站。')
     nbs = []
     for line, ids in v['lines']:
         names = [f'<a href="{st_path(key, stations[key][i])}">{escape(st_title(key, stations[key][i]))}</a>' for i in ids if i in stations[key]]
@@ -587,20 +683,20 @@ def station_page(root, site, brand, stations, key, sid, coords, routes='', lines
     same_html = ''.join(f'<a href="{st_path(key, w)}">{escape(w["name"])}</a>' for w in same)
     other = None   # 同名的高鐵站／臺鐵站互相連結
     for i, w in stations['thsr' if key == 'tra' else 'tra'].items():
-        if w['name'] == name or (key == 'thsr' and w['name'] in (name + '新', '新' + name)):
+        if w['name'].replace('臺','台') == name.replace('臺','台'):
             other = ('thsr' if key == 'tra' else 'tra', w)
             break
     faq = [
-        (f'{full}現在有誤點嗎？', f'按「看本站即時班次」可查{full}接下來 4 小時的列車。'
-                                + ('臺鐵有回報時會列出誤點分鐘與預計時間。' if key == 'tra' else '高鐵依時刻表顯示，延誤以高鐵公告為準。')),
-        (f'{full}首班車、末班車是幾點？', (f'依時刻表，首班車 {first}；末班車 {last}。平日與假日略有不同，以當天時刻表為準。' if first else '以當天時刻表為準。')),
-        (f'{full}一天有幾班車？', f'一天約 {v["n"]} 班從{full}出發' + (f'，其中{types}。' if key == 'tra' else '。')),
+        (f'{full}現在有誤點嗎？', ('按「查下一班車」可看台鐵誤點回報。沒有回報時只能確認表訂時間。' if key == 'tra'
+                                 else '本站顯示高鐵表訂發車時間，延誤請看高鐵營運公告。')),
+        (f'{full}首班車、末班車是幾點？', (f'以 {sample} 時刻表為例，首班車為{first}。末班車為{last}。實際班次以當天公告為準。' if first else '以當天時刻表為準。')),
+        (f'{full}一天有幾班車？', f'{sample} 從{full}發車共 {v["n"]} 班' + (f'，其中{types}。' if key == 'tra' else '。')),
         (f'從{full}出發要多久、多少錢？', f'在地圖的「查路線」輸入{name}和目的地，會列出接下來的臺鐵與高鐵班次、行車時間和票價，也能直接連到訂票網站。'),
         ('列車誤點可以退費嗎？', '可以。臺鐵已搭乘且歸責臺鐵、延誤 45 分鐘以上可全額退費；高鐵晚 30 分鐘以上退一半、60 分鐘以上全額退。地圖的「退費」分頁有完整說明與官方條文。'),
     ]
     lon, lat = coords.get(key, {}).get(sid, [None, None, None, None, None])[3:5]
     place = {'@type': 'TrainStation', 'name': full, 'alternateName': v['en'] + (' HSR Station' if key == 'thsr' else ' Station'),
-             'address': addr, 'url': site + path}
+             'address': addr, 'identifier': sid, 'url': site + path}
     if lon:
         place['geo'] = {'@type': 'GeoCoordinates', 'latitude': lat, 'longitude': lon}
     ld = {'@context': 'https://schema.org', '@graph': [
@@ -612,14 +708,14 @@ def station_page(root, site, brand, stations, key, sid, coords, routes='', lines
         place,
         {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]}
     rows = [('所在', escape(addr) if addr.startswith(v['city'][:2]) else f'{escape(v["city"])}・{escape(addr)}'), ('路線', escape('、'.join(l for l, _ in v['lines']) or sysname)),
-            ('一天班次', f'約 {v["n"]} 班' + (f'（{escape(types)}）' if key == 'tra' else ''))]
+            ('發車班次', f'{v["n"]} 班' + (f'（{escape(types)}）' if key == 'tra' else ''))]
     if first:
         rows += [('首班車', escape(first)), ('末班車', escape(last))]
     info = ''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in rows)
-    about = f'''<p>在地圖上查看{escape(full)}接下來 4 小時的列車，選一班車就能追蹤位置與預計到站時間。{'臺鐵有回報時會顯示誤點分鐘。' if key == 'tra' else '高鐵位置依時刻表推算。'}</p>
-  <p><a href="/live/{key}/">{OPERATOR_NAMES[key][0]}</a> · 查車次或切換車站</p>
+    about = f'''{station_tools(key, name)}
+  <h2>{escape(full)}首末班車</h2>
+  <p class="bnote">以下為 {sample} 的參考時刻表。其他日期請查當天班次，以車站公告為準。</p>
   <dl class="stinfo">{info}</dl>
-  <p class="bnote">班次統計依 {stations['v']} 的時刻表，實際以當天時刻表與車站公告為準。</p>
   {f'<h2>相鄰車站</h2><ul class="nb">{"".join(nbs)}</ul>' if nbs else ''}
   {lines}
   {f'<p>同站名的{"高鐵" if other[0] == "thsr" else "臺鐵"}車站：<a href="{st_path(*other)}">{escape(st_title(*other))}列車動態</a></p>' if other else ''}

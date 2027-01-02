@@ -1,7 +1,7 @@
 """Static railway reference pages. The status page also works without MapLibre."""
 from pathlib import Path
 from html import escape as esc
-from live_page import timetable_attr
+from live_page import timetable_attr, link_live_schema
 import json
 
 REV = '2026122905'
@@ -33,6 +33,8 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
         {'@type':'ListItem','position':i,'name':n,'item':site+u} for i,(n,u) in enumerate(crumbs,1)]},
         {'@type':'WebPage','url':url,'name':title,'description':description,'image':site+image,'inLanguage':'zh-Hant','isPartOf':{'@id':site+'/#website'}}]
     if schema: graph.append(schema)
+    if kind == 'rail-delays':
+        link_live_schema(graph, site, path, 'zh')
     ld=json.dumps({'@context':'https://schema.org','@graph':graph},ensure_ascii=False)
     nav=''
     for slug,name in [('live','即時地圖'),('delays','誤點榜'),('status','營運狀態'),('trains','列車圖鑑'),('museum','歷史館')]:
@@ -162,12 +164,12 @@ def delays(root,site,brand):
       <p>輸入車次可以查詢準點與晚點的列車。輸入站名，像「台北」或「花蓮」，可以找出停靠這一站的誤點車次，並對照表訂和預估時間。按車次會開啟<a href="/live/">列車即時動態地圖</a>。收藏只存在這台裝置的瀏覽器。</p>
       <h3>在車站等車，哪班會先到？</h3>
       <p>從「查到站時間」選車站，會依預估到站時間排序，正在停靠的列車排在前面，已離站的略過。起站顯示發車時間。選「含準點」可一起看有回報的準點車次，這份清單不含尚未回報的班次。</p>
-      <p>假設第一班表訂 10:05 抵達，回報晚 12 分，預估 10:17 到。第二班表訂 10:10，晚 2 分，預估 10:12 到。第二班反而可能先進站。轉乘前記得確認目的地、停靠站與票種。</p>
+      <p>查不到車次？到<a href="/live/tra/">台鐵即時動態</a>選站查時刻表，例如<a href="/live/tra/taipei/">臺北車站</a>或<a href="/live/tra/hualien/">花蓮車站</a>。沒有誤點回報不代表準點。</p>
       <h3>名次和抵達時間怎麼看？</h3>
       <p>依臺鐵最新回報的誤點分鐘排序，時間相同就並列。名次為全台排名，篩選後保留原名次。資料超過 5 分鐘、沒有回報分鐘的車次不列入。高鐵與捷運請見<a href="/status/">營運狀態</a>。</p>
       <p>預估時間以今日時刻表加上目前誤點分鐘計算，沿途可能追回時間或繼續延誤。到站後請以現場看板與廣播為準。資料來自<a href="https://data.gov.tw/dataset/161161">交通部 TDX 臺鐵列車即時位置動態</a>。</p>
       <p><a href="/live/route/">查下一班車和票價</a>　<a href="/live/#refund">誤點退費說明</a>　<a href="/status/#services">資料更新狀態</a></p>
     </section>
     <script type="application/json" id="stationNames">'''+names+'''</script>'''
-    return page(root,site,brand,'/delays/','誤點排行榜','台鐵誤點排行榜｜查火車即時誤點、車站待到班次與預估到站時間',
-      '台鐵今天哪班車誤點最久？選車站看即將到站的自強號與區間車，或輸入車次查火車即時動態。比較表訂與預估到站時間、收藏班次並追蹤列車。',body,'rail-delays')
+    return page(root,site,brand,'/delays/','誤點排行榜','台鐵誤點查詢｜即時誤點排行榜與各站預估到站時間',
+      '輸入台鐵車次查火車晚幾分鐘，或選車站查看哪班車先到。比較表訂與預估到站時間，依誤點分鐘查看全台排名。只列出最近 5 分鐘有回報的列車。',body,'rail-delays')

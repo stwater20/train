@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="zh-Hant" data-timetable="2026-12-20"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>台鐵誤點排行榜｜查火車即時誤點、車站待到班次與預估到站時間</title>
-<meta name="description" content="台鐵今天哪班車誤點最久？選車站看即將到站的自強號與區間車，或輸入車次查火車即時動態。比較表訂與預估到站時間、收藏班次並追蹤列車。">
+<title>台鐵誤點查詢｜即時誤點排行榜與各站預估到站時間</title>
+<meta name="description" content="輸入台鐵車次查火車晚幾分鐘，或選車站查看哪班車先到。比較表訂與預估到站時間，依誤點分鐘查看全台排名。只列出最近 5 分鐘有回報的列車。">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#f8f8f5">
 <link rel="canonical" href="https://train.sectools.tw/delays/"><link rel="icon" href="/icons/icon.svg">
-<meta property="og:title" content="台鐵誤點排行榜｜查火車即時誤點、車站待到班次與預估到站時間"><meta property="og:description" content="台鐵今天哪班車誤點最久？選車站看即將到站的自強號與區間車，或輸入車次查火車即時動態。比較表訂與預估到站時間、收藏班次並追蹤列車。">
+<meta property="og:title" content="台鐵誤點查詢｜即時誤點排行榜與各站預估到站時間"><meta property="og:description" content="輸入台鐵車次查火車晚幾分鐘，或選車站查看哪班車先到。比較表訂與預估到站時間，依誤點分鐘查看全台排名。只列出最近 5 分鐘有回報的列車。">
 <meta property="og:url" content="https://train.sectools.tw/delays/"><meta property="og:site_name" content="台灣鐵道">
 <meta property="og:type" content="website"><meta property="og:locale" content="zh_TW">
 <meta property="og:image" content="https://train.sectools.tw/og/live.jpg"><meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "台灣鐵道", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "誤點排行榜", "item": "https://train.sectools.tw/delays/"}]}, {"@type": "WebPage", "url": "https://train.sectools.tw/delays/", "name": "台鐵誤點排行榜｜查火車即時誤點、車站待到班次與預估到站時間", "description": "台鐵今天哪班車誤點最久？選車站看即將到站的自強號與區間車，或輸入車次查火車即時動態。比較表訂與預估到站時間、收藏班次並追蹤列車。", "image": "https://train.sectools.tw/og/live.jpg", "inLanguage": "zh-Hant", "isPartOf": {"@id": "https://train.sectools.tw/#website"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "台灣鐵道", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "台鐵誤點排行榜", "item": "https://train.sectools.tw/delays/"}], "@id": "https://train.sectools.tw/delays/#breadcrumb"}, {"@type": "WebPage", "url": "https://train.sectools.tw/delays/", "name": "台鐵誤點查詢｜即時誤點排行榜與各站預估到站時間", "description": "輸入台鐵車次查火車晚幾分鐘，或選車站查看哪班車先到。比較表訂與預估到站時間，依誤點分鐘查看全台排名。只列出最近 5 分鐘有回報的列車。", "image": "https://train.sectools.tw/og/live.jpg", "inLanguage": "zh-Hant", "isPartOf": {"@id": "https://train.sectools.tw/#website"}, "@id": "https://train.sectools.tw/delays/#page", "breadcrumb": {"@id": "https://train.sectools.tw/delays/#breadcrumb"}, "relatedLink": ["https://train.sectools.tw/live/", "https://train.sectools.tw/live/tra/", "https://train.sectools.tw/status/", "https://train.sectools.tw/live/route/"], "mainEntity": {"@id": "https://train.sectools.tw/delays/#app"}}, {"@type": "WebApplication", "@id": "https://train.sectools.tw/delays/#app", "name": "台鐵誤點排行榜", "url": "https://train.sectools.tw/delays/", "description": "輸入台鐵車次查火車晚幾分鐘，或選車站查看哪班車先到。比較表訂與預估到站時間，依誤點分鐘查看全台排名。只列出最近 5 分鐘有回報的列車。", "inLanguage": "zh-Hant", "applicationCategory": "TravelApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TWD"}, "publisher": {"@id": "https://sectools.tw/#org"}}]}</script>
 <link rel="stylesheet" href="/css/rail-share.css?v=2026122905">
 <link rel="stylesheet" href="/css/rail-pages.css?v=2026122905">
 <link rel="stylesheet" href="/css/rail-delays.css?v=2027010101">
@@ -57,7 +57,7 @@
       <p>輸入車次可以查詢準點與晚點的列車。輸入站名，像「台北」或「花蓮」，可以找出停靠這一站的誤點車次，並對照表訂和預估時間。按車次會開啟<a href="/live/">列車即時動態地圖</a>。收藏只存在這台裝置的瀏覽器。</p>
       <h3>在車站等車，哪班會先到？</h3>
       <p>從「查到站時間」選車站，會依預估到站時間排序，正在停靠的列車排在前面，已離站的略過。起站顯示發車時間。選「含準點」可一起看有回報的準點車次，這份清單不含尚未回報的班次。</p>
-      <p>假設第一班表訂 10:05 抵達，回報晚 12 分，預估 10:17 到。第二班表訂 10:10，晚 2 分，預估 10:12 到。第二班反而可能先進站。轉乘前記得確認目的地、停靠站與票種。</p>
+      <p>查不到車次？到<a href="/live/tra/">台鐵即時動態</a>選站查時刻表，例如<a href="/live/tra/taipei/">臺北車站</a>或<a href="/live/tra/hualien/">花蓮車站</a>。沒有誤點回報不代表準點。</p>
       <h3>名次和抵達時間怎麼看？</h3>
       <p>依臺鐵最新回報的誤點分鐘排序，時間相同就並列。名次為全台排名，篩選後保留原名次。資料超過 5 分鐘、沒有回報分鐘的車次不列入。高鐵與捷運請見<a href="/status/">營運狀態</a>。</p>
       <p>預估時間以今日時刻表加上目前誤點分鐘計算，沿途可能追回時間或繼續延誤。到站後請以現場看板與廣播為準。資料來自<a href="https://data.gov.tw/dataset/161161">交通部 TDX 臺鐵列車即時位置動態</a>。</p>

@@ -16,7 +16,7 @@ ATTR = re.compile(r'((?:alt|title|aria-label|placeholder|data-caption|data-origi
 # Skip code and inline graphics. Never translate data keys, URLs, option values, or IDs.
 PARTS = re.compile(r'(<(?:script|style|svg)\b.*?</(?:script|style|svg)>|<[^>]*>)', re.S)
 LINK = re.compile(r'((?:href|action)=")/(?=[a-z0-9/-]*/(?:[?#"]|$)|")')
-LD = re.compile(r'<script type="application/ld\+json">.*?</script>', re.S)
+LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 
 def compact(d):
     return json.dumps(d,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
@@ -93,7 +93,8 @@ def render(s,translate):
         return ATTR.sub(lambda m:m[1]+escape(translate(unescape(m[2])) or unescape(m[2]))+'"',raw)
     return ''.join((tag if i%2 else text)(v) for i,v in enumerate(PARTS.split(s)))
 
-def head(html,lang,site,path,title,desc):
+def head(html,lang,site,path,title,desc,station_name=None):
+    from live_page import link_live_schema, station_schema
     url=site+local(lang,path)
     name='Taiwan Rail' if lang=='en' else '台湾鉄道'
     schema={'@context':'https://schema.org','@graph':[
@@ -102,6 +103,13 @@ def head(html,lang,site,path,title,desc):
         {'@type':'BreadcrumbList','itemListElement':[
             {'@type':'ListItem','position':1,'name':name,'item':site+local(lang,'/')},
             {'@type':'ListItem','position':2,'name':title,'item':url}]}]}
+    link_live_schema(schema['@graph'],site,path,lang)
+    if station_name:
+        source=json.loads(LD.search(html)[1])['@graph']
+        place=next(n for n in source if n['@type']=='TrainStation')
+        place['alternateName']=place['name']
+        schema['@graph'].append(place)
+        station_schema(schema['@graph'], site, path, lang, station_name)
     html=LD.sub(lambda m:'<script type="application/ld+json">'+compact(schema)+'</script>',html,count=1)
     html=html.replace('lang="zh-Hant"',f'lang="{lang}"',1)
     html=re.sub(r'<title>.*?</title>',lambda m:'<title>'+escape(title)+'</title>',html,count=1)
@@ -113,12 +121,15 @@ def head(html,lang,site,path,title,desc):
 def generate(root,site,paths,ui):
     from metro_i18n import Metro
     from rail_i18n import Rail
+    from live_page import LIVE_CONTENT_DATE, LIVE_RELATED
     root=Path(root)
     editions={}
     for lang in ('en','ja'):
         common=read('ui',lang)
         editions[lang]=(Metro(root,lang,common),Rail(root,lang,common))
     urls=[]
+    stations=editions['en'][1].stops
+    station_date=max(LIVE_CONTENT_DATE, editions['en'][1].st['v'])
     for path in [*paths,'/metro/drive/']:
         source=root/path[1:]/'index.html'
         original=re.sub(r'<!--LOCALES-->.*?<!--/LOCALES-->\n?|<!--LANG-->.*?<!--/LANG-->','',source.read_text(),flags=re.S)
@@ -138,7 +149,8 @@ def generate(root,site,paths,ui):
                     title,desc,body=section.page(path,body)
                     if path in ('/thanks/','/dispatch/'):
                         h=re.sub(r'href="(?=\w+\.css)', 'href="'+path,h)
-                    html=head(h,lang,site,path,title,desc)+'</head>'+body
+                    station_name=unescape(re.search(r'<h1>(.*?)</h1>',body)[1]) if path in stations else None
+                    html=head(h,lang,site,path,title,desc,station_name)+'</head>'+body
                 if path.startswith('/metro/'):
                     html=html.replace('/js/metro-network.js','/js/'+lang+'/metro-network.js')
                 html=LINK.sub(lambda m:m[1]+'/'+lang+'/',html)
@@ -147,5 +159,7 @@ def generate(root,site,paths,ui):
             write(root/dest[1:]/'index.html',html)
             if not drive:
                 links=alternatives(site,path).replace('<link ','<xhtml:link ').replace('">','"/>')
-                urls.append(f'\n  <url><loc>{site}{dest}</loc>{links}</url>')
+                changed=station_date if path in stations else LIVE_CONTENT_DATE if path in LIVE_RELATED else None
+                lastmod=f'<lastmod>{changed}</lastmod>' if changed else ''
+                urls.append(f'\n  <url><loc>{site}{dest}</loc>{lastmod}{links}</url>')
     return ''.join(urls)
