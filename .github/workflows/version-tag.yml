@@ -1,0 +1,59 @@
+name: Tag main push
+on:
+  push:
+    branches: [main]
+
+# This queue is separate from Pages. Keep intermediate pushes when several
+# people publish in quick succession.
+concurrency:
+  group: main-version-tags
+  queue: max
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    if: github.repository == 'stwater20/train' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Tag the pushed commit
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import os, re, subprocess, time
+
+          repo = 'repos/' + os.environ['GITHUB_REPOSITORY']
+          sha = os.environ['GITHUB_SHA']
+          for attempt in range(3):
+              rows = subprocess.check_output([
+                  'gh', 'api', '--paginate', repo + '/tags?per_page=100',
+                  '--jq', '.[] | [.name,.commit.sha] | @tsv'
+              ], text=True)
+              versions = []
+              for row in rows.splitlines():
+                  name, commit = row.split('\t')
+                  if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', name):
+                      continue
+                  if commit == sha:
+                      print(f'{sha} already tagged {name}')
+                      raise SystemExit(0)
+                  versions.append(tuple(map(int, name[1:].split('.'))))
+              if not versions:
+                  raise SystemExit('No existing version tags found')
+              major, minor, patch = max(versions)
+              tag = f'v{major}.{minor}.{patch + 1}'
+              # Only create a new ref. A concurrent tag or an ambiguous response
+              # requires re-reading the remote tags, never moving an existing one.
+              result = subprocess.run([
+                  'gh', 'api', '--silent', '--method', 'POST', repo + '/git/refs',
+                  '-f', 'ref=refs/tags/' + tag, '-f', 'sha=' + sha
+              ])
+              if result.returncode == 0:
+                  print(f'{tag} → {sha}')
+                  break
+              time.sleep(2 ** attempt)
+          else:
+              raise SystemExit('Tag creation failed. Check remote tags and re-run this job.')

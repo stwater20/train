@@ -4,7 +4,7 @@
 
 [更新紀錄](https://train.sectools.tw/updates/) · [歷史版本](CHANGELOG.md) · [協作規則](AGENTS.md)
 
-正式站由 GitHub Pages 直接發布 `main` 的靜態檔案。維護者視需要手動標記版本，日常推送不會自動升版或發布 GitHub Release。
+正式站由 GitHub Pages 直接發布 `main` 的靜態檔案。每次推送自動加上 [Git 版本標籤](https://github.com/stwater20/train/tags)，大改版才另外整理更新內容並發布 [GitHub Release](https://github.com/stwater20/train/releases)。
 
 本專案採用[原始碼可見授權](LICENSE)。歡迎下載研究、在本機試玩與提交修正。分享攻略、上傳遊玩影片或直播時，可以開啟平台廣告分潤、接受觀眾斗內。若要另行架站供人遊玩、散布或販售遊戲，請先取得書面同意。
 

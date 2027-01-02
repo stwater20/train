@@ -1,6 +1,6 @@
 # 列車駕駛模擬器協作規則
 
-**使用者交代本專案的網站修改時，就包含推送上線。** 本機驗收通過後直接提交並推送到 `main`，不必再問是否推送。版號由維護者手動決定，跟網站部署分開。若使用者要求先討論、只做草稿、暫不上線或另開分支，依該次指示處理。
+**使用者交代本專案的網站修改時，就包含推送上線。** 本機驗收通過後直接提交並推送到 `main`，不必再問是否推送。每次推送自動加 Git 版本標籤，大改版才發 GitHub Release。若使用者要求先討論、只做草稿、暫不上線或另開分支，依該次指示處理。
 
 ## 開工與上線
 
@@ -10,9 +10,14 @@
 4. 核對 [Pages 部署](https://github.com/stwater20/train/deployments) 的提交及正式網址，確認修改已生效再回報。若推送或部署失敗，查明原因、修正並重試。只有確實無法繼續時才回報具體阻礙。
 5. 新增開發檔案或目錄時，檢查 [_config.yml](_config.yml) 的排除清單。不要新增 `.nojekyll`，它會略過排除規則。不得提交金鑰或私人素材。Cloudflare Worker 依其獨立流程部署。
 
-## 手動版本紀錄
+## 日常推送
 
-- 一般改動不升版、不新增 `.github/changes/`、不建標籤、不發 GitHub Release，也不用等湊齊一版才推送。過去的更新紀錄、標籤與 Release 保留。
-- 只有維護者指定要標記版本和版號時，才在 [releases.json](releases.json) 首筆加入該版的 `version`、`date`、`level`、三語 `title` 和 `items`，並整理 [CHANGELOG.md](CHANGELOG.md)。可參考既有資料，省略 `sha` 與 `githubRelease`。重新建置並驗收三語 [更新紀錄](https://train.sectools.tw/updates/)。
-- Git 標籤或 GitHub Release 另依維護者明確指示處理。只有已確認存在的正式 Release 才設定 `githubRelease` 為 `true`。
+- [Tag main push](.github/workflows/version-tag.yml) 會替每次推到 `main` 的最後一筆提交加一個 Git 標籤，例 `v3.8.0 → v3.8.1 → v3.8.2`。提交標題不影響版號。它與 Pages 獨立執行，不會改檔案或提交到 `main`。
+- 日常不用整理版本說明、建立 `.github/changes/` 檔案或發 Release。推完用 `git fetch origin --tags` 及 `git tag --points-at <本次提交 SHA>` 核對。若加標籤失敗，檢查並重跑該次標籤任務，保留所有既有標籤。勿為補標籤重推網站。
 - 資源網址的 `?v=`、內容雜湊、存檔格式和授權條款仍各自維護。
+
+## 大改版
+
+1. 集中推出重要玩法、路線或全站改版時，整理這一批的三語 [更新紀錄](releases.json) 與 [CHANGELOG.md](CHANGELOG.md)，再建置、驗收。歷史紀錄、標籤和 Release 保留。日常版本只在 [Git 標籤](https://github.com/stwater20/train/tags) 查閱。
+2. 依更新規模選次版或主版（如 `v3.9.0` 或 `v4.0.0`）。確認遠端尚未使用該版號後，在這次提交建立標籤，用 `git push --atomic origin main refs/tags/v3.9.0` 一起推送，指令中的版號換成實際值。標籤任務看到該提交已有版號就會略過。
+3. 確認正式站與標籤對應同一筆提交，再以該標籤發一次正式 GitHub Release，核對連結。也可直接為已上線的版本標籤發 Release，不需再升版。只有確定有對應 Release 的歷史紀錄才標 `githubRelease: true`。
