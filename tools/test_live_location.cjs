@@ -38,6 +38,19 @@ const schedule = require('../live/timetable.json');
         return r.left>=0 && r.right<=innerWidth && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
       }),s+' obstructed at '+page.viewportSize().width);
     }
+    const alignment=await el('#locate').evaluate(button=>{
+      const b=button.getBoundingClientRect(), icon=button.querySelector('svg').getBoundingClientRect();
+      const zoom=document.querySelector('.zoom').getBoundingClientRect();
+      const x=r=>r.left+r.width/2, y=r=>r.top+r.height/2;
+      return {width:innerWidth,height:innerHeight,iconOnly:getComputedStyle(button).fontSize==='0px',
+        dx:x(icon)-x(b),dy:y(icon)-y(b),column:x(b)-x(zoom),clearance:b.top-zoom.bottom};
+    });
+    const where=JSON.stringify(alignment);
+    assert.ok(Math.abs(alignment.dy)<0.5,where);
+    if(alignment.iconOnly)assert.ok(Math.abs(alignment.dx)<0.5,where);
+    if(alignment.width<=760 && alignment.height>500){
+      assert.ok(Math.abs(alignment.column)<0.5 && alignment.clearance>0,where);
+    }
   };
   try{
     await page.goto(base+'/live/',{waitUntil:'domcontentloaded'});
@@ -119,8 +132,18 @@ const schedule = require('../live/timetable.json');
     await tap('#nearSearch');
     assert.ok(await el('#q').evaluate(e=>e===document.activeElement));
     await el('#matches').waitFor();
+    for(const lang of ['','/en','/ja']){
+      await page.goto(base+lang+'/live/?t=10:00&x=0',{waitUntil:'domcontentloaded'});
+      await el('#locate:enabled').waitFor();
+      await checkControls();
+      await tap('#tMore');
+      await el('#tSlider').waitFor();
+      await checkControls();
+      await tap('#tMore');
+      await snap('aligned-'+(lang.slice(1)||'zh'));
+    }
     assert.deepEqual(errors,[]);
-    console.log('Viewport, cancellation, permission and manual search OK');
+    console.log('Viewport, cancellation, permission, manual search and three-language icon alignment OK');
   }catch(e){await snap('geo-error');throw e}
   finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

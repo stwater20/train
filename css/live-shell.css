@@ -228,12 +228,13 @@
   .live #board.low :is(.segs,#connectionTime,.bsummary,#bList,.bnote){display:none}
 
   /* 上方一列是看圖的方式，右下是定位與縮放 */
-  .live #mapActions{inset:74px 10px 0;z-index:4;align-items:flex-start;gap:8px;pointer-events:none}
+  .live #mapActions{inset:74px 10px 0;z-index:4;align-items:flex-start;gap:0;pointer-events:none}
   .live #mapActions>*{pointer-events:auto}
   .live #nearby,.live #traffic{position:static}
   .live #mapActions :is(#filmStart,#layerBtn){height:40px;padding:0 14px;font-size:13.5px}
-  .live #mapActions #locate{position:absolute;right:0;bottom:calc(var(--peek) + 12px);width:50px;height:50px;padding:0;font-size:0;border-radius:50%}
-  .live #locate svg{width:23px;height:23px}
+  /* 隱藏文字後也移除間距，讓準星與上方縮放列共用同一條中心線。 */
+  .live #mapActions #locate{position:absolute;right:0;bottom:calc(var(--peek) + 12px);width:52px;height:52px;padding:0;gap:0;font-size:0;letter-spacing:0;border-radius:50%}
+  .live #locate svg{width:24px;height:24px;flex:none}
   .live #mapHint{left:0;right:auto;top:auto;bottom:calc(var(--peek) + 70px);max-width:calc(100% - 66px)}
   .live main:has(:is(#nearPanel,#layerPanel):not([hidden])) #mapActions{z-index:7}
   .live main:has(:is(#nearPanel,#layerPanel):not([hidden])) .side{display:flex;visibility:visible}
@@ -242,7 +243,7 @@
   .live #nearList button{min-height:52px}
 
   .live .zoom,.live main:has(#nearPanel:not([hidden])) .zoom{right:10px;bottom:calc(var(--peek) + 74px);padding:3px}
-  .live .zoom button{height:42px}
+  .live .zoom button{height:42px;padding-inline:0}
   .live .zoom button+button{border-top:1px solid var(--stroke);border-radius:0}
 
   .live .timebar{left:10px;right:auto;bottom:calc(var(--peek) + 14px);transform:none;gap:4px;height:46px;padding:5px;width:auto}
@@ -258,7 +259,7 @@
   .live main:has(.timebar.open) #mapHint{display:none}
 
   /* 底圖出處留在面板上緣，不被蓋住 */
-  .live:not(.is-film) .maplibregl-ctrl-bottom-right{right:62px;bottom:calc(var(--peek) + 14px)}
+  .live:not(.is-film) .maplibregl-ctrl-bottom-right{right:68px;bottom:calc(var(--peek) + 14px)}
   .live:not(.is-film) main:has(.timebar.open) .maplibregl-ctrl-bottom-right{bottom:calc(var(--peek) + 66px)}
   .live:not(.is-film) main:is(.following,.boarding) .maplibregl-ctrl-bottom-right{right:4px;bottom:calc(100% - 112px)}
   .live .maplibregl-ctrl-bottom-right .maplibregl-ctrl{margin:0}
