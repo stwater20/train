@@ -1,3 +1,4 @@
+import {collectionBoxes} from './model-boxes.mjs?v=2027010404';
 // A tabletop railway. One tile = 1, +X east, +Z south. The track profiles,
 // rolling stock and all scenery share the same construction datum, y=0.
 import * as T from 'three';
@@ -1300,11 +1301,12 @@ function scenery(parent,kit,rows){
 }
 
 
-function coach(parent,kit,number){
+function coach(parent,kit,number,paint){
   const car=new T.Group();car.name='miniature-'+(number+1);parent.add(car);
   const b=kit.batch(car),{box,rod,post,alloy,lamp,shadow,sign}=b;
   const cab=number===0?-1:number===2?1:0;
-  const orange=0xf05226,yellow=0xf4ad39,blue=0x17344a;
+  const orange=paint?.accent??0xf05226,yellow=paint?.accent??0xf4ad39,blue=0x17344a;
+  const ivory=paint?.body??0xfff2dc;
   shadow(0,0,.32,.854,.046);shadow(0,0,.232,.652,.047);
   box(0x192327,0,.082,0,.155,.044,.525);
   box(0x323838,0,.059,0,.129,.052,.211);
@@ -1322,15 +1324,15 @@ function coach(parent,kit,number){
   const ring=[[-.71,0],[-.94,.053],[-1,.157],[-1,.357],[-1,.391],[-1,.432],[-1,.853],
     [-.97,.887],[-.896,.946],[-.63,.991],[0,1],[.63,.991],[.896,.946],[.97,.887],
     [1,.853],[1,.432],[1,.391],[1,.357],[1,.157],[.94,.053],[.71,0]];
-  const colors=[iron,orange,orange,ivory,yellow,ivory,orange,orange,0xede4cd,0xded7c1,
-    0xded7c1,0xede4cd,orange,orange,ivory,yellow,ivory,orange,orange,iron,iron];
-  const points=[],rgb=[],paint=new T.Color();
+  const colors=[iron,orange,orange,ivory,yellow,ivory,orange,orange,paint?.roof??0xede4cd,paint?.roof??0xded7c1,
+    paint?.roof??0xded7c1,paint?.roof??0xede4cd,orange,orange,ivory,yellow,ivory,orange,orange,iron,iron];
+  const points=[],rgb=[],pigment=new T.Color();
   function vertex(j,k){
     const [z,w,h]=rows[j],p=ring[k%ring.length];
-    points.push(p[0]*w*.5,.079+p[1]*h,z);rgb.push(paint.r,paint.g,paint.b);
+    points.push(p[0]*w*.5,.079+p[1]*h,z);rgb.push(pigment.r,pigment.g,pigment.b);
   }
   for(let k=0;k<ring.length;k++){
-    paint.setHex(colors[k]);
+    pigment.setHex(colors[k]);
     for(let j=0;j<rows.length-1;j++){
       vertex(j,k);vertex(j+1,k);vertex(j,k+1);
       vertex(j,k+1);vertex(j+1,k);vertex(j+1,k+1);
@@ -1402,11 +1404,11 @@ function coach(parent,kit,number){
 // A short centre-cab diesel and two ISO-style ribbed container wagons.
 // The bogie spacing and couplers match the passenger set, so switching a
 // consist leaves all three car centres on the same points of the route.
-function freightCoach(parent,kit,i){
+function freightCoach(parent,kit,i,paint){
   const car=new T.Group(),b=kit.batch(car);
   car.name=i?'intermodal-flat-'+i:'yard-diesel';parent.add(car);
   const {box,alloy,post,lamp,rod,shadow,sign,windowPane}=b;
-  const diesel=0x116761,chrome=0xa6acaa,lemon=0xffc054,soot=0x243139;
+  const diesel=paint?.body??0x116761,chrome=0xa6acaa,lemon=paint?.accent??0xffc054,soot=paint?.roof??0x243139;
   shadow(0,0,.327,.811,.046);shadow(0,0,.217,.664,.0464);
   box(soot,0,.076,0,.149,.041,.535);
   box(0x252b2e,0,.064,0,.084,.019,.577);
@@ -1491,7 +1493,7 @@ function freightCoach(parent,kit,i){
     }
   }else if(i===4){
     car.name='copper-valley-steam';
-    const red=0xb83b23,black=0x172629,gold=0xefb855;
+    const red=0xb83b23,black=paint?.roof??0x172629,gold=paint?.accent??0xefb855;
     // Brass-banded boiler, boxed firebox, cab and bunker.
     box(red,0,.112,0,.188,.027,.53);
     post(0x2b393a,0,.208,-.07,.079,.335,half);
@@ -1509,7 +1511,7 @@ function freightCoach(parent,kit,i){
     post(brass,0,.299,-.076,.029,.044);
     post(soot,0,.289,.012,.041,.036);
     post(gold,0,.31,.012,.042,.012);
-    box(0x174842,0,.198,.136,.181,.178,.154);
+    box(paint?.body??0x174842,0,.198,.136,.181,.178,.154);
     box(black,0,.262,.136,.174,.079,.16);
     box(gold,0,.212,.136,.187,.011,.151);
     box(black,0,.151,.231,.181,.073,.052);
@@ -1588,28 +1590,31 @@ function rollingStock(world,kit,props){
   const exhaust=new WeakMap();
   let vapour;
   const matrix=new T.Object3D();
-  function engine(key){
-    if(key==='steam'||key==='tank'||key==='diesel')return freightCoach(world,kit,{steam:4,tank:3,diesel:0}[key]);
+  function engine(key,paint){
+    if(key==='steam'||key==='tank'||key==='diesel')return freightCoach(world,kit,{steam:4,tank:3,diesel:0}[key],paint);
     if(key.startsWith('container'))return freightCoach(world,kit,key==='container1'?1:2);
-    return coach(world,kit,key==='electric'?0:key==='trailer'?2:1);
+    return coach(world,kit,key==='electric'?0:key==='trailer'?2:1,paint);
   }
   // Lazily cache exactly the models a player has used. Moving a car or
   // changing its position in a train never requires reallocating its buffers.
-  function select(main=passenger,auto=[],trains=[]){
+  function select(main=passenger,auto=[],trains=[],paint){
+    const paints=[paint,null,...trains.map(t=>t.paint)];
     const lists=[main,auto,...trains.map(t=>t.consist)];
-    const key=lists.map(list=>list.join(',')).join('|');
+    const key=lists.map((list,i)=>(paints[i]||0)+':'+list.join(',')).join('|');
     if(signature===key)return;
     signature=key;
     const used={};
     const previous=consists.map(train=>train.map(car=>({visible:car.visible,p:car.position.clone(),q:car.quaternion.clone()})));
     for(const cars of pool.values())for(const car of cars)car.visible=false;
     consists=lists.map((list,t)=>list.map((name,i)=>{
-      const token=name==='coach'&&i===list.length-1?'trailer':name==='container'?name+(1+(i+1)%2):name;
+      const shape=name==='coach'&&i===list.length-1?'trailer':name==='container'?name+(1+(i+1)%2):name;
+      const colors=collectionBoxes[paints[t]-1]?.livery;
+      const token=shape+(colors?'-'+paints[t]:'');
       if(!pool.has(token))pool.set(token,[]);
       const cars=pool.get(token),n=used[token]||0;
       used[token]=n+1;
       if(!cars[n]){
-        const car=cars[n]=engine(token);
+        const car=cars[n]=engine(shape,colors);
         car.traverse(obj=>{if(obj.isMesh&&!obj.isInstancedMesh)obj.castShadow=obj.receiveShadow=true;});
       }
       const car=cars[n],prior=previous[t]?.[i];
@@ -1717,7 +1722,7 @@ export function createDiorama(scene,asset=path=>path,wake=()=>{}){
   }
   function setLayout(l){
     state=l;
-    stock.select(l.consist||(l.freight?stock.goods:stock.passenger),l.auto?(l.auto.consist||stock.goods):[],l.trains);
+    stock.select(l.consist||(l.freight?stock.goods:stock.passenger),l.auto?(l.auto.consist||stock.goods):[],l.trains,l.paint);
     setTiles(l.tiles);
     mechanisms.setSensors(l.sensor!=null?[l.sensor]:[]);
   }

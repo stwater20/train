@@ -1,7 +1,7 @@
 import {smartTrack} from './model-assist.mjs?v=2027010402';
 import * as T from 'three';
 import {createLighting} from './model-light.mjs?v=2027010402';
-import {createDiorama} from './model-scenery.mjs?v=2027010402';
+import {createDiorama} from './model-scenery.mjs?v=2027010404';
 import {createCockpit} from './cockpit.mjs?v=2027010302';
 import {disposeTree} from './corridor.mjs?v=2027010111';
 import {autoLayout,trainLayout,layoutMoving,layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength,COLS,ROWS,MAX_ROWS,ROW_STEP} from './layout.mjs?v=2027010402';

@@ -1,3 +1,4 @@
+import {collectionBoxes} from './model-boxes.mjs?v=2027010404';
 import {findParking} from './model-assist.mjs?v=2027010402';
 // The shared board owns the physical trains. Only the player's recent
 // formations are kept here, never driver identities or locations.
@@ -10,15 +11,26 @@ const number=t=>String((t.key??0)+1).padStart(2,'0');
 const storageKey='rail-garage-v1';
 const valid=c=>Array.isArray(c)&&c.length>=1&&c.length<=5&&typeof c[0]==='string'&&
   Object.hasOwn(labels,c[0])&&c.slice(1).every(k=>['coach','tank','container'].includes(k));
-const formation=c=>'<span class="mgStock">'+c.map(sprite).join('')+'</span>';
+const boxOf=c=>collectionBoxes[c?.paint-1];
+function formation(c){
+  let paint=c.map(sprite).join('');
+  const box=boxOf(c);
+  if(box){
+    const hex=n=>'#'+n.toString(16).padStart(6,'0');
+    paint=paint.replace(/#(?:fff2ce|ffeac2|e89639|2b3a3d)/g,hex(box.livery.body))
+      .replace(/#(?:e05c35|e5763a|efb14b)/g,hex(box.livery.accent));
+  }
+  return '<span class="mgStock">'+paint+'</span>';
+}
 function load(){
   try{
     const entries=JSON.parse(localStorage.getItem(storageKey));
-    if(Array.isArray(entries))return entries.filter(valid).slice(0,6);
+    if(Array.isArray(entries))return entries.map(v=>valid(v?.cars)&&Number.isInteger(v.paint)&&boxOf(v)?
+      Object.assign(v.cars,{paint:v.paint}):v).filter(valid).slice(0,6);
   }catch{}
   return [];
 }
-export function createGarage({root,action,compose,place,ride,notice}){
+export function createGarage({root,action,compose,place,ride,notice,collection}){
   const d=document.createElement('dialog');
   d.id='modelGaragePanel';d.setAttribute('aria-label','列車庫');
   d.innerHTML=`
@@ -26,7 +38,7 @@ export function createGarage({root,action,compose,place,ride,notice}){
     <div class="mgBody">
       <div class="mgHeading"><strong>桌上列車</strong><small id="mgCount"></small></div>
       <div id="mgList"></div>
-      <div class="mgHeading mgPersonal"><strong>我的車庫</strong><button id="mgEdit">自訂編組</button></div>
+      <div class="mgHeading mgPersonal"><strong>我的車庫</strong><button id="mgBoxes">收藏車盒</button><button id="mgEdit">自訂編組</button></div>
       <div id="mgOptions"></div>
       <div class="mgChoice" role="group" aria-label="放車方式">
         <button id="mgPrivate">私人車</button><button id="mgShared">共用車</button>
@@ -36,21 +48,27 @@ export function createGarage({root,action,compose,place,ride,notice}){
     <div class="mgActions"><button id="mgPlace">自己選位置</button><button id="mgAuto">自動放車</button></div>`;
   root.append(d);
   const $=id=>d.querySelector('#mg'+id);
-  let board,me,personal=true,chosen,marked,entries=load(),saved=true,lastList='';
-  function remember(c){
+  let exhibit,board,me,personal=true,chosen,marked,entries=load(),saved=true,lastList='';
+  $('Boxes').onclick=()=>{close();collection();};
+  function remember(c,color){
     if(!valid(c))return;
-    entries=[c.slice(),...entries.filter(v=>v.join()!==c.join())].slice(0,6);
-    try{localStorage.setItem(storageKey,JSON.stringify(entries));saved=true;}
+    const savedCars=c.slice();
+    if(color)savedCars.paint=color;
+    entries=[savedCars,...entries.filter(v=>v.join()!==c.join()||v.paint!==color)].slice(0,6);
+    try{localStorage.setItem(storageKey,JSON.stringify(entries.map(v=>v.paint?{cars:v,paint:v.paint}:v)));saved=true;}
     catch{saved=false;notice('瀏覽器未開放儲存，編組只保留到本次遊戲結束');}
   }
   function choices(){
-    const options=[...entries,...presets.filter(c=>!entries.some(v=>v.join()===c.join()))];
+    const options=[...entries,...presets.filter(c=>!entries.some(v=>!v.paint&&v.join()===c.join()))];
+    if(exhibit)options.unshift(Object.assign(exhibit.consist.slice(),{paint:exhibit.paint}));
     chosen=options[0];
+    if(boxOf(chosen))personal=true;
     $('Options').innerHTML=options.map((c,i)=>
       '<button data-pick="'+i+'" aria-pressed="'+(i===0)+'">'+formation(c)+
-      '<span>'+labels[c[0]]+' · '+c.length+' 輛</span></button>').join('');
+      '<span>'+(boxOf(c)?.name||labels[c[0]])+' · '+c.length+' 輛</span></button>').join('');
     for(const b of $('Options').children)b.onclick=()=>{
       chosen=options[+b.dataset.pick];
+      if(boxOf(chosen))personal=true;
       for(const opt of $('Options').children)opt.setAttribute('aria-pressed',String(opt===b));
       paint();
     };
@@ -77,7 +95,7 @@ export function createGarage({root,action,compose,place,ride,notice}){
       }else if(!t.driver&&!t.private)controls=button('claim','接手',!maySwap);
       else if(!mine)controls=button('ride','同乘');
       return '<div class="mgRow'+(self?' mgMine':'')+(marked===key?' mgSelected':'')+'">'+
-        '<b>'+number(t)+'</b><div><strong>'+labels[t.consist[0]]+' · '+t.consist.length+' 輛</strong>'+
+        '<b>'+number(t)+'</b><div><strong>'+(collectionBoxes[t.paint-1]?.name||labels[t.consist[0]])+' · '+t.consist.length+' 輛</strong>'+
         '<small>'+(t.private?'私人':'共用')+' · '+status+'</small></div>'+controls+'</div>';
     }).join('');
     if(lastList!==list){
@@ -85,6 +103,8 @@ export function createGarage({root,action,compose,place,ride,notice}){
       lastList=list;
     }
     $('Private').setAttribute('aria-pressed',String(personal));
+    const boxed=boxOf(chosen);
+    $('Shared').disabled=!!boxed;
     $('Shared').setAttribute('aria-pressed',String(!personal));
     const why=busy?'請先煞停':mine?.private?'先收回私人車':cars.length>=MAX_TRAINS?'桌上已滿，請先收車':'';
     $('Place').disabled=$('Auto').disabled=!!why;
@@ -95,6 +115,7 @@ export function createGarage({root,action,compose,place,ride,notice}){
     if(mine&&maySwap)$('Note').textContent='放車時會交出 '+number(mine)+' 號車。'+$('Note').textContent;
     if(!saved)$('Note').textContent+=' 目前只能暫存編組。';
     if(!maySwap)$('Note').textContent=why+'，就能換車。';
+    if(boxed)$('Note').textContent=boxed.name+' · '+(maySwap?'按自動放車，或自己選位置':why+'，再按自動放車。');
   }
   function close(){if(d.open)d.close();}
   $('List').onclick=e=>{
@@ -102,7 +123,7 @@ export function createGarage({root,action,compose,place,ride,notice}){
     if(!b||b.disabled)return;
     const key=+b.dataset.key,op=b.dataset.op;
     if(op==='brake'){action('power',{key,level:0});return;}
-    close();
+    if(!exhibit||op!=='store')close();
     if(op==='ride')return ride(key);
     action(op,{key,...(op==='claim'&&{swap:true})});
   };
@@ -114,12 +135,12 @@ export function createGarage({root,action,compose,place,ride,notice}){
       return;
     }
     close();
-    place({consist:chosen.slice(),private:personal,swap:!!trainForDriver(board,me)},index);
+    place({consist:chosen.slice(),...(chosen.paint&&{paint:chosen.paint}),private:personal,swap:!!trainForDriver(board,me)},index);
   }
   $('Place').onclick=()=>put(false);
   $('Auto').onclick=()=>put(true);
   $('Edit').onclick=()=>compose(chosen,c=>{
-    remember(c);choices();paint();
+    exhibit=null;remember(c);choices();paint();
     $('Options').firstElementChild.scrollIntoView({block:'nearest'});
   });
   $('Private').onclick=()=>{personal=true;paint();};
@@ -128,7 +149,8 @@ export function createGarage({root,action,compose,place,ride,notice}){
   d.onkeydown=e=>e.stopPropagation();
   d.oncancel=e=>{e.preventDefault();close();};
   return {
-    open(key){
+    open(key,box=null){
+      exhibit=box;
       if(!board||!me)return;
       marked=key;personal=true;choices();
       d.showModal();paint();d.querySelector('.mgBody').scrollTop=0;
@@ -137,7 +159,7 @@ export function createGarage({root,action,compose,place,ride,notice}){
     sync(next,id){
       const mine=trainForDriver(next,id),old=trainForDriver(board,me);
       if(mine&&(mine.key&&mine.key!==old?.key||old&&old.consist.join()!==mine.consist.join()))
-        remember(mine.consist);
+        remember(mine.consist,mine.paint);
       board=next;me=id;
       if(!me||!board)close();
       else paint();

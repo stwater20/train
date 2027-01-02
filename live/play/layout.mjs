@@ -59,8 +59,8 @@ export function manualTrains(l){return [l,...(l.trains||[])];}
 export function trainForDriver(l,id){
   if(l&&id)return manualTrains(l).find(t=>t.driver===id);
 }
-function trainState({key=0,driver,index,exit,progress,reverse,consist,freight,speed,level,target,blocked,dwellUntil,waiting,private:personal}){
-  return {key,driver,index,exit,progress,reverse,consist,freight,speed,level,target,blocked,dwellUntil,waiting,private:!!personal};
+function trainState({key=0,driver,index,exit,progress,reverse,consist,freight,speed,level,target,blocked,dwellUntil,waiting,private:personal,paint}){
+  return {key,driver,index,exit,progress,reverse,consist,freight,speed,level,target,blocked,dwellUntil,waiting,private:!!personal,...(paint&&{paint})};
 }
 export function focusLayout(l,key){
   const selected=l.trains?.find(t=>t.key===key);
@@ -715,7 +715,10 @@ function apply(l,id,m){
       while(l.trains.some(t=>t.key===key))key++;
       const pose=placement(l,index,true,consist.length);
       if(!pose)return '這段軌道太短，請改用較短的編組或再鋪幾格。';
+      if(m.paint!=null&&(!Number.isInteger(m.paint)||m.paint<1||m.paint>4||m.private===false))
+        return '請從收藏車盒選一列私人車。';
       const next={...makeAuto(index,pose.exit,pose.progress),key,driver:id,private:m.private!==false,
+        ...(m.paint&&{paint:m.paint}),
         consist:consist.slice(),freight:consist.some(c=>c==='container'||c==='tank')};
       stop(next);
       l.trains.push(next);

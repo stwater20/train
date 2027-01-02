@@ -1,9 +1,10 @@
+import {collectionBoxes} from './model-boxes.mjs?v=2027010404';
 import {createModelRooms} from './model-rooms.mjs?v=2027010403';
-import {smartTrack} from './model-assist.mjs?v=2027010402';
-import {createModelView,openEnds} from './model-view.mjs?v=2027010403';
+import {smartTrack,findParking} from './model-assist.mjs?v=2027010402';
+import {createModelView,openEnds} from './model-view.mjs?v=2027010404';
 import {createModelSave} from './model-save.mjs?v=2027010402';
-import {createGarage} from './model-garage.mjs?v=2027010402';
-import {TILES,MAX_ROWS,focusLayout,trainForDriver,manualTrains,occupied} from './layout.mjs?v=2027010402';
+import {createGarage} from './model-garage.mjs?v=2027010404';
+import {TILES,MAX_ROWS,focusLayout,trainForDriver,manualTrains,occupied} from './layout.mjs?v=2027010404';
 import {tabs,accessories,createBench} from './model-controller.mjs?v=2027010402';
 
 const $=id=>document.getElementById(id);
@@ -98,6 +99,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
         <button id="modelOpenRooms" hidden>模型室 · 擴建、分區與邀請</button>
         <button id="modelPrecisionEntry">精密鋪軌 · 毫米制工作台</button>
         <button id="modelYardEntry">禾風調車場 · 連掛與解聯</button>
+        <button id="modelCollectionEntry">收藏車盒 · 開盒與試車</button>
         <button id="modelOpenGarage">列車庫 · 放車和換車</button>
         <button id="modelMyWorks">我的作品 · 存檔與分享</button>
         <button id="modelExample">示範作品 · 花谷夜行</button>
@@ -148,7 +150,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
   const library=createModelSave({parent:d,getRoom,openPrivate:rooms?.make,notice:notify,getState:()=>board,isDriver:owner,
     send:({action:name,...data})=>{restoreRevision=layout?.revision;action(name,data);}});
   const bench=createBench({root:d,works:()=>library.open(),action,owner,sound,notify,tool:select,preview:plan=>view?.preview(plan)});
-  const garage=createGarage({root:d,action,compose:bench.compose,notice:notify,place(options,index){
+  const garage=createGarage({root:d,action,collection:()=>$('modelCollectionEntry').click(),compose:bench.compose,notice:notify,place(options,index){
     if(index!=null){
       camera('orbit');
       action('spawn',{index,...options});
@@ -403,7 +405,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
       expanding=null;
       camera('table');view?.focusExtension();
       notify('新桌板已接好 · 點全桌看完整路線');
-    }else if(switched)notify('你在開 '+(watch+1)+' 號'+(mine.private?'私人車':'共用車')+' · 按發車');
+    }else if(switched)notify(mine.paint?collectionBoxes[mine.paint-1].name+' · '+(watch+1)+' 號私人車 · 按發車':'你在開 '+(watch+1)+' 號'+(mine.private?'私人車':'共用車')+' · 按發車');
     else if(previous?.driver===me&&!mine)notify(previous.private?'已收車，編組保留在車庫':previous.key&&!board.trains.some(t=>t.key===previous.key)?'已收車':'已交車，朋友可以接手');
     else if(layout.blocked&&!previous?.blocked)notify('前方斷軌，接上鐵軌或換向再發車');
     else if(previous?.blocked&&!layout.blocked&&previous.revision!==layout.revision)notify('已接通，可以發車');
@@ -479,6 +481,22 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     (await import('./model-precision.mjs?v=2027010402')).createPrecision(d,{sound,notify}));
   $('modelYardEntry').onclick=()=>activity('yard',async()=>
     (await import('./model-yard.mjs?v=2027010403')).createYard(d));
+  function deployBox({name,consist},paint){
+    if(lost||!board||!me)return notify('請等模型桌連線完成，再從收藏車盒放車。');
+    const mine=trainForDriver(board,me);
+    if(mine?.speed||mine?.level||mine?.private){
+      garage.open(null,{name,consist,paint});
+      return;
+    }
+    const index=findParking(board,me,consist);
+    if(index==null)return notify('目前空軌不足，請延長軌道或改短編組');
+    camera('orbit');action('spawn',{index,paint,private:true,swap:!!mine,consist});
+    notify(name+' · 正在放車');
+  }
+  $('modelCollectionEntry').onclick=()=>activity('collection',async()=>{
+    const {createCollection}=await import('./model-collection.mjs?v=2027010404');
+    return createCollection(d,{sound,use:train=>deployBox(train,1+collectionBoxes.findIndex(box=>box.name===train.name))});
+  });
   $('modelMenu').onclick=()=>panel(true);
   $('modelClose').onclick=()=>panel(false);
   $('modelPanel').onclick=e=>{if(e.target===$('modelPanel'))panel(false);};

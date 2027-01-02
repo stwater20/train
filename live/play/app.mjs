@@ -219,7 +219,7 @@ async function start(net){
     controls.stop();
     try{
       if(!table){
-        const {modelTable}=await import('./model-table.mjs?v=2027010403');
+        const {modelTable}=await import('./model-table.mjs?v=2027010404');
         table=modelTable({sound,asset,send:act,roomsAvailable,getRoom:()=>room,
           changeRoom:key=>switchWorld(key,true),reconnect(){
           if(socket)lost(socket);
