@@ -1,8 +1,8 @@
 import * as T from 'three';
-import {createLayout,layoutPoses,makeAuto} from './layout.mjs?v=2027010404';
+import {createLayout,layoutPoses,makeAuto} from './layout.mjs?v=2027010501';
 import {createLighting} from './model-light.mjs?v=2027010402';
-import {createDiorama} from './model-scenery.mjs?v=2027010404';
-import {blocks,dccPose,stations} from './model-dcc.mjs?v=2027010407';
+import {createDiorama} from './model-scenery.mjs?v=2027010501';
+import {blocks,dccPose,stations} from './model-dcc.mjs?v=2027010501';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 function lampTexture(){
@@ -76,7 +76,7 @@ export function createDCCView(canvas,{asset,markers,sound,wake,failed}){
   function aim(poses,follow,reverse){
     let span;
     if(follow){
-      const a=poses[reverse?2:0],b=poses[1];
+      const a=reverse?poses.at(-1):poses[0],b=(reverse?poses.at(-2):poses[1])??a;
       // Both station buildings sit outside the loop. View the cars from
       // inside its 9 × 5 spans and keep the player's drag as a relative orbit.
       const angle=Math.atan2((5.5-b.x)/4.5,(3.5-b.z)/2.5)+orbit;
@@ -111,6 +111,12 @@ export function createDCCView(canvas,{asset,markers,sound,wake,failed}){
       mode=follow;world.setCab(mode);light.update();
     }
     for(let i=0;i<blocks.length;i++)layout.signals[blocks[i].index]=taken[i]?'red':'green';
+    const [local,freight]=state.trains;
+    if(layout.consist.length!==local.cars||cargo.consist.length!==freight.cars){
+      layout.consist=Array.from({length:local.cars},(_,i)=>i?'coach':'electric');
+      cargo.consist=Array.from({length:freight.cars},(_,i)=>!i?'diesel':i===freight.cars-1?'tank':'container');
+      world.setLayout(layout);light.update();
+    }
     const poses=state.trains.map((t,i)=>layoutPoses({...layout,...dccPose(t),consist:i?cargo.consist:layout.consist}));
     const extra=[poses[1]];
     const changing=world.animate(poses[0],now,[],extra);
@@ -135,19 +141,20 @@ export function createDCCView(canvas,{asset,markers,sound,wake,failed}){
     }
     renderer.clear();
     const train=state.trains[0];
-    light.draw(cam,now,mode?9:0,mode?1:0,poses[0][train.reverse?2:0],train.reverse,train.light,
+    light.draw(cam,now,mode?9:0,mode?1:0,train.reverse?poses[0].at(-1):poses[0][0],train.reverse,train.light,
       state.trains.some(t=>t.speed>0)||changing);
     if(world.crossing&&now-lastBell>650){lastBell=now;sound('crossing');}
     for(let i=0;i<2;i++){
       const marker=markers[i];
       marker.hidden=mode;
       if(mode)continue;
-      const [a,p,b]=poses[i];
-      screen.set(p.x,.27,p.z).project(cam);
+      const mid=(poses[i].length-1)/2;
+      const p=poses[i][Math.floor(mid)],q=poses[i][Math.ceil(mid)];
+      screen.set((p.x+q.x)/2,.27,(p.z+q.z)/2).project(cam);
       const x=(screen.x+1)*.5*width,y=(1-screen.y)*.5*height;
       // Move the chip off the track, particularly on the long stretches
       // running up and down a phone in portrait orientation.
-      const vertical=(Math.abs(a.x-b.x)>Math.abs(a.z-b.z))===(width<height*1.08);
+      const vertical=(Math.abs(Math.sin(p.yaw))>Math.abs(Math.cos(p.yaw)))===(width<height*1.08);
       const dx=vertical?(x<width/2?28:-28):0,dy=vertical?0:y<39?26:-23;
       marker.dataset.side=dx?(dx<0?'left':'right'):dy>0?'bottom':'top';
       marker.style.transform='translate('+Math.round(x+dx-22)+'px,'+Math.round(y+dy-22)+'px)';

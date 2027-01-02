@@ -1,7 +1,7 @@
 // The tabletop is the XZ plane. All track, camera and rolling stock dimensions
 // are in mm. Only the connector handles and tap tolerance use screen pixels.
 import * as T from 'three';
-import {BED_MM,GAUGE_MM,geometry,inspectGauge,sampleGauge} from './model-gauge.mjs?v=2027010402';
+import {BED_MM,GAUGE_MM,GAUGE_CAR_STEP,GAUGE_END,geometry,inspectGauge,sampleGauge,gaugeCapacity} from './model-gauge.mjs?v=2027010501';
 
 const pi=Math.PI,rad=pi/180,clamp=(x,min,max)=>Math.max(min,Math.min(x,max));
 const iron=0x29333b,brass=0xc68f48,steel=0xb6c7cc,cream=0xfff3d5,teal=0x105453,orange=0xf07135;
@@ -388,12 +388,11 @@ function village(parent,kit,board,items){
   b.flush();
 }
 
-// A three-car local train. Bodies are aligned to a chord between bogie
+// Bodies are aligned to a chord between bogie
 // centres, so a long coach overhangs a curve instead of bending with it.
-function carriage(parent,kit,number){
+function carriage(parent,kit,ends){
   const car=new T.Group(),b=kit.batch(car);
   parent.add(car);
-  const end=1-number;
   b.shade(0,0,141,34,3.64);
   b.box(iron,0,11,0,111,4,17);
   b.box(0x1d252d,0,8,0,41,5,13);
@@ -432,7 +431,7 @@ function carriage(parent,kit,number){
     b.box(iron,side*55.5,11,0,5,2.2,4.6);
     b.alloy(teal,side*43,28.6,0,7,.55,16);
   }
-  if(end){
+  for(const end of ends){
     b.box(teal,end*55.1,18,0,2,15,18);
     b.box(iron,end*56.1,21,0,1.2,7,15);
     b.box(0x507580,end*56.9,21,0,.4,5,13);
@@ -446,7 +445,8 @@ function carriage(parent,kit,number){
       b.alloy(steel,end*53,16,side*9.6,.35,6.1,.38);
     }
     b.lamp(0xffc45c,end*56.6,25.2,0,.7,1,6);
-  }else{
+  }
+  if(!ends.length){
     for(const s of [-1,1]){
       b.alloy(iron,0,31,s*3,19,.71,.71,0,.24);
       b.alloy(iron,1,35,s*3,13,.65,.65,0,-.36);
@@ -514,7 +514,24 @@ export function createGaugeView(canvas,{choose}){
   const headlight=new T.SpotLight(0xffd58b,0,111,.56,.74,1.5);
   scene.add(table,track,guide,rolling,headlight,headlight.target,sun,sun.target,
     new T.HemisphereLight(0xfff7e8,0xa9cce4,1.84));
-  const stock=[0,1,2].map(i=>carriage(rolling,kit,i));
+  // Cache the two cab cars, the double-ended railcar and only the trailers
+  // a player actually uses. A change in length reuses the existing meshes.
+  const cars=new Map();
+  let stock=[];
+  function compose(count){
+    for(const car of cars.values())car.visible=false;
+    stock=Array.from({length:count},(_,i)=>{
+      const key=count===1?'single':!i?'lead':i===count-1?'tail':i;
+      if(!cars.has(key)){
+        const ends=key==='single'?[1,-1]:key==='lead'?[1]:key==='tail'?[-1]:[];
+        cars.set(key,carriage(rolling,kit,ends));
+      }
+      const car=cars.get(key);
+      car.visible=true;
+      return car;
+    });
+    canvas.dataset.cars=count;
+  }
   const ring=new T.RingGeometry(.52,1,32).rotateX(-pi/2);
   const dots=new T.InstancedMesh(ring,new T.MeshBasicMaterial({depthTest:false,depthWrite:false}),1539);
   dots.renderOrder=3;dots.frustumCulled=false;dots.count=0;
@@ -579,37 +596,41 @@ export function createGaugeView(canvas,{choose}){
     aim.set(a?(a.x+b.x)/2:W/2,6,a?(a.y+b.y)/2:H/2);
     wake();
   }
-  function run(next,velocity=0){
+  function run(next,velocity=0,count=3){
+    const limit=gaugeCapacity(next);
+    const size=limit?clamp(Number.isInteger(count)?count:3,1,limit):0;
+    if(number!==size){number=size;compose(number);}
     if(route!==next){
-      route=next?.length?next:null;
-      number=!route?0:route.closed?3:clamp(Math.floor(route.length/117),1,3);
-      position=route&&!route.closed?Math.min(route.length/2+58.5*(number-1),58+117*(number-1)):0;
+      route=limit?next:null;
+      position=0;
       direction=1;
     }
+    if(route&&!route.closed)position=Math.max(position,GAUGE_END+GAUGE_CAR_STEP*(number-1));
     speed=route&&Number.isFinite(velocity)?velocity:0;
     rolling.visible=!!route;last=0;dirty=true;wake();
   }
   function roll(dt){
     if(!route){headlight.intensity=0;return;}
-    const min=58+(number-1)*117,max=route.length-58;
+    const min=GAUGE_END+(number-1)*GAUGE_CAR_STEP,max=route.length-GAUGE_END;
     position+=speed*dt*direction;
     if(route.closed)position%=route.length;
     else if(max<min)position=route.length/2;
     else if(position<min||position>max){position=clamp(position,min,max);direction*=-1;}
     for(const [i,car] of stock.entries()){
-      car.visible=i<number;
-      if(!car.visible)continue;
-      const center=position-i*117;
+      // Swap the active cab and its headlight at the end of a shuttle run.
+      const slot=direction>0?i:number-1-i;
+      const center=position-slot*GAUGE_CAR_STEP;
       const p=sampleGauge(route,center);
       const a=sampleGauge(route,center-34)||p,b=sampleGauge(route,center+34)||p;
-      const angle=a===b?p.angle*rad:Math.atan2(b.y-a.y,b.x-a.x);
+      const angle=(a===b?p.angle*rad:Math.atan2(b.y-a.y,b.x-a.x))+(direction<0?pi:0);
       car.position.set((a.x+b.x)*.5,0,(a.y+b.y)*.5);
       car.rotation.y=-angle;
+      // Keep the camera on the same physical cab through a direction change.
+      if(!slot){nose.copy(car.position);nose.y=14;}
       if(!i){
-        nose.copy(car.position);nose.y=14;
         const dx=Math.cos(angle),dz=Math.sin(angle);
-        headlight.position.set(nose.x+58*dx,18,nose.z+58*dz);
-        headlight.target.position.set(nose.x+124*dx,1,nose.z+124*dz);
+        headlight.position.set(car.position.x+58*dx,18,car.position.z+58*dz);
+        headlight.target.position.set(car.position.x+124*dx,1,car.position.z+124*dz);
         headlight.intensity=180;
       }
     }

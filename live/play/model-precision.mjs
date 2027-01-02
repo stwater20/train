@@ -1,9 +1,10 @@
 import {PARTS,createGauge,inspectGauge,previewGauge,placeGauge,removeGauge,switchGauge,gaugeRoute,
-  encodeGauge,decodeGauge,starterGauge,ovalGauge,OVAL_PARTS} from './model-gauge.mjs?v=2027010402';
-import {createGaugeView} from './model-gauge-view.mjs?v=2027010402';
+  gaugeCapacity,GAUGE_CAR_STEP,GAUGE_END,encodeGauge,decodeGauge,starterGauge,ovalGauge,OVAL_PARTS} from './model-gauge.mjs?v=2027010501';
+import {createGaugeView} from './model-gauge-view.mjs?v=2027010501';
 
 const $=s=>document.getElementById('mp'+s);
 const store='rail-play-precision/1';
+const preference=store+'/cars';
 const mm=n=>Math.round(n).toLocaleString('en-US')+' mm';
 const button=(key,title)=>'<button id="mp'+key+'">'+title+'</button>';
 function partIcon(id){
@@ -33,7 +34,7 @@ export function createPrecision(parent,{sound,notify}){
         <div class="mpLine" id="mpSelection" hidden>${button('Discard','拆下這段')}${button('Switch','切換道岔')}${button('Done','取消選取')}</div>
         <div class="mpLine" id="mpActions">${button('Undo','復原')}${button('Rotate','反接')}${button('Add','接上')}${button('Drive','試車')}</div>
       </div>
-      <div id="mpDrivePanel" hidden><div class="mpLine">${button('Park','收車')}${button('Ride','跟拍')}${button('Pause','暫停')}</div>
+      <div id="mpDrivePanel" hidden><div class="mpLine">${button('Park','收車')}<select id="mpCars" aria-label="試車編組輛數，含車頭"></select>${button('Ride','跟拍')}${button('Pause','暫停')}</div>
         <label for="mpSpeed"><span>速度</span><input type="range" id="mpSpeed" min="0" max="320" value="140" step="10"><output id="mpRate"></output></label>
       </div>
       <div id="mpStatus" role="status"></div>
@@ -115,7 +116,13 @@ export function createPrecision(parent,{sound,notify}){
     let hint=step?'接上'+PARTS[OVAL_PARTS[n]].label+'，下一段會自動選好':pick?'拆下或點其他接頭繼續拼裝':stats.closed&&!target?'選試車看列車運行，點軌道可拆卸':hasEnd?'亮色是下一段，點接上固定':target?'選方向後放置，靠近接頭會自動吸附':'點接頭往外接，或點空地放一段新軌';
     if(guide&&!step&&target&&plan)hint='接上後改為自由拼裝，按復原可回教學';
     if(plan&&!plan.ok)hint=plan.reason;
-    if(moving){goal=moving.closed?'環線試車':'往返試車';hint='行駛路段 '+mm(moving.length)+' · '+(paused?'已暫停':'試車中');}
+    if(moving){
+      const limit=gaugeCapacity(moving);
+      goal=(moving.closed?'環線試車':'往返試車')+' · '+$('Cars').value+' 輛';
+      hint='行駛路段 '+mm(moving.length)+' · '+(paused?'已暫停':'試車中');
+      $('Info').textContent=mm(moving.length);
+      $('Status').textContent=limit===1?'短軌限單輛，接長軌道可加掛':'點輛數換編組 · 最多 '+limit+' 輛含車頭';
+    }
     $('Goal').textContent=goal;$('Hint').textContent=hint;
     $('Guide').classList.toggle('mpBad',!!(plan&&!plan.ok&&!moving));
     $('Edit').hidden=!!moving;$('DrivePanel').hidden=!moving;
@@ -165,25 +172,37 @@ export function createPrecision(parent,{sound,notify}){
     const speed=paused?0:Number($('Speed').value);
     $('Rate').textContent=speed+' mm/s';
     $('Pause').textContent=paused?'繼續':'暫停';
-    view.run(moving,speed);
+    view.run(moving,speed,Number($('Cars').value));
   }
+  $('Cars').onchange=()=>{
+    // Save a preferred test train separately. A shorter line may temporarily
+    // reduce the actual number without rewriting the player's G1 blueprint.
+    try{localStorage.setItem(preference,$('Cars').value);}catch{}
+    sound('detent');run();render();
+  };
   $('Speed').oninput=()=>{paused=false;run();render();};
   $('Pause').onclick=()=>{paused=!paused;if(!paused&&!Number($('Speed').value))$('Speed').value=140;run();render();};
   $('Park').onclick=()=>{view.run(null,0);moving=null;camera('top');render();};
   $('Drive').onclick=()=>{
     const from=target?.id?target:info().open[0];
     let path=gaugeRoute(board,from?{id:from.id,port:from.port??0}:undefined);
-    const fallback=path.length<350;
+    const fallback=!gaugeCapacity(path);
     if(fallback){
       for(const t of [...info().open,...board.pieces]){
         const other=gaugeRoute(board,{id:t.id,port:t.port??0});
         if(other.length>path.length)path=other;
-        if(path.length>=350)break;
+        if(gaugeCapacity(path))break;
       }
     }
-    if(path.length<350){
-      $('Hint').textContent='先接出至少 350 mm 的連續軌道，再從接頭試車。';return;
+    const limit=gaugeCapacity(path);
+    if(!limit){
+      $('Hint').textContent='先接出至少 '+mm(GAUGE_CAR_STEP+GAUGE_END)+' 的連續軌道，再從接頭試車。';return;
     }
+    let preferred=3;
+    try{preferred=Number(localStorage.getItem(preference))||3;}catch{}
+    $('Cars').replaceChildren(...Array.from({length:limit},(_,i)=>new Option((i+1)+' 輛',i+1)));
+    $('Cars').value=Math.min(limit,Number.isInteger(preferred)&&preferred>0?preferred:3);
+    $('Cars').disabled=limit===1;
     moving=path;paused=false;
     if(!Number($('Speed').value))$('Speed').value=140;
     run();camera('follow');render();

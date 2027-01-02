@@ -205,6 +205,7 @@ add('/live/play/model-dcc.css', 'text/css; charset=utf-8');
 add('/live/play/model-expo.css', 'text/css; charset=utf-8');
 add('/live/play/model-rooms.css', 'text/css; charset=utf-8');
 add('/live/play/model-save.css', 'text/css; charset=utf-8');
+add('/live/play/model-consist.css', 'text/css; charset=utf-8');
 add('/live/play/journal.css', 'text/css; charset=utf-8');
 add('/live/play/lobby.css', 'text/css; charset=utf-8');
 add('/live/play/express.svg', 'image/svg+xml');

@@ -11,6 +11,7 @@
 #mpGuide{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:96%;border-radius:13px;padding:7px 14px;pointer-events:none;background:#0a2427ef;box-shadow:0 4px 24px #31190038;text-align:center;border:1px solid #ffdf971f}
 #mpGuide b{display:block;color:#ffe4a6}
 #mpHint{display:block;color:#d5ede1;font-size:13px}
+#mpCanvas[data-view=top][data-cars]:not([data-cars="0"]) + #mpGuide{display:none}
 #mpGuide.mpBad #mpHint{color:#ffaf96}
 .mpDeck{width:min(100%,590px);justify-self:center;padding:8px var(--pad-r) max(6px,env(safe-area-inset-bottom)) var(--pad-l)}
 #mpEdit,#mpDrivePanel,#mpBody,#mpBody form{display:grid;gap:7px}
@@ -26,6 +27,13 @@
 #mpDrivePanel label,#mpBody label{display:flex;align-items:center;justify-content:space-between;min-height:42px;gap:12px}
 #mpSpeed{flex:1;min-width:0;accent-color:#ffcd78;min-height:44px}
 #mpRate{font-variant-numeric:tabular-nums}
+#mpCars{
+ appearance:none;-webkit-appearance:none;height:44px;padding:0 20px 0 8px;min-width:74px;
+ color:#ffe2a1;border:1px solid #e9bb72;border-radius:12px;font:700 16px system-ui;cursor:pointer;
+ background:linear-gradient(45deg,transparent 50%,currentColor 51%) right 13px center/5px 5px no-repeat,
+   linear-gradient(135deg,currentColor 50%,transparent 51%) right 8px center/5px 5px no-repeat,#153637
+}
+#mpCars:disabled{opacity:.75}
 #modelTable #mpBox{background:#143a3e;color:#fff5d9;width:min(410px,94vw);max-height:90dvh;overscroll-behavior:contain;padding:0 16px 16px}
 #mpBox .mpLine{position:sticky;z-index:1;top:0;background:#143a3e;padding-block:10px;margin-bottom:5px;border-bottom:1px solid #8cbcac66}
 #mpBox .mpLine b{margin-right:auto;font-size:18px}
@@ -50,6 +58,7 @@
  #modelPrecision #mpRack svg{width:32px}
  #mpGuide{top:4px;padding:4px 6px;font-size:12px}
  #mpHint,#mpStatus{font-size:11px}
+ #mpCars{padding-left:5px;min-width:68px}
 }
 
 #mpBody form .mpGold{position:sticky;bottom:0;box-shadow:0 8px 0 6px #143a3e}

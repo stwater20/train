@@ -29,15 +29,29 @@ async function run(engine){
     await tap('dcF0');await tap('dcF2');assert.match(await game.locator('#dcMessage').innerText(),/08 號 · 鳴笛/);
     assert.notEqual(await game.locator('#dcF0').getAttribute('aria-pressed'),before);
     await tap('dcEStop');await tap('dcSetup');
+    await game.locator('#dcForm [name=cars]').selectOption('12');
+    assert.ok((await game.locator('#dcForm [name=cars]').boundingBox()).height>=44);
+    await img('options');
     await game.locator('#dcForm [name=dwell]').fill('12');await tap('dcSave');
+    assert.match(await game.locator('#dcTarget').innerText(),/12 輛/);
+    await tap('dcFollow');await img('long-freight');
+    await game.locator('.dcTab').first().tap();
+    await tap('dcSetup');await game.locator('#dcForm [name=cars]').selectOption('1');
+    await p.setViewportSize({width:568,height:320});await img('options-wide');
+    await tap('dcSave');await tap('dcReverse');await tap('dcFollow');await tap('dcGo');
+    await img('single');
+    await tap('dcSetup');
+    assert.ok(await game.locator('#dcForm [name=cars]').isDisabled());
+    await tap('dcCancel');
     await tap('dcBack');await tap('modelMenu');await tap('modelDCCEntry');
     await game.locator('.dcTab').nth(1).tap();await tap('dcSetup');
     assert.equal(await game.locator('#dcForm [name=dwell]').inputValue(),'12');
+    assert.equal(await game.locator('#dcForm [name=cars]').inputValue(),'12');
     await tap('dcCancel');await tap('dcBack');
     await game.locator('#modelMenu').waitFor();
     // Restart with an opposing pair and no programmed station pauses.
     await p.evaluate(()=>localStorage.setItem('rail-play-dcc/1',JSON.stringify({
-      trains:[{cruise:126,stops:0},{cruise:126,stops:0,reverse:true}]
+      trains:[{cruise:126,stops:0,cars:12},{cruise:126,stops:0,reverse:true,cars:12}]
     })));
     await p.reload();await game.locator('#modelCanvas[aria-busy=false]').waitFor();
     await tap('modelMenu');await tap('modelDCCEntry');await tap('dcAll');

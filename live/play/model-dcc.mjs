@@ -1,6 +1,6 @@
 // One private circuit and two short-address decoders. The simulation uses the
 // same arc lengths, car spacing and coordinate system as the shared tabletop.
-import {createLayout,tileLength,CAR_SPACING} from './layout.mjs?v=2027010404';
+import {createLayout,tileLength,CAR_SPACING,MAX_CARS} from './layout.mjs?v=2027010501';
 
 const tiles=createLayout(0).tiles;
 const track=[];
@@ -19,14 +19,16 @@ const startOf=i=>track.find(p=>p.index===i).start;
 export const blocks=[74,77,80,58,21,18,15,37].map(index=>({index,start:startOf(index)}));
 export const stations=[{name:'花谷',index:76},{name:'北岸',index:20}].map(station=>
   ({...station,center:startOf(station.index)+.5}));
-const accel=1.48,brake=3.15,end=CAR_SPACING+.28,margin=.1;
+const accel=1.48,brake=3.15,margin=.1;
+const front=t=>(t.cars-1)*CAR_SPACING/2;
+const end=t=>front(t)+.28;
 const within=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
 const blockAt=s=>blocks.findLastIndex(b=>b.start<=wrap(s));
 const safeSteps=n=>within(n,1,126);
 const safeAddress=n=>within(n,1,127);
 
 export function dccPose(train){
-  const s=wrap(train.position+CAR_SPACING);
+  const s=wrap(train.position+front(train));
   const {index,exit,start}=track.findLast(p=>p.start<=s);
   return {index,exit,progress:s-start};
 }
@@ -41,15 +43,35 @@ export function createDCCState(saved){
       cruise:safeSteps(p.cruise)?p.cruise:[93,68][i],
       delay:within(p.delay,0,60)?p.delay:0,
       dwell:within(p.dwell,1,60)?p.dwell:[5,3][i],stops:within(p.stops,0,3)?p.stops:[3,2][i],
-      // Position is the centre of the middle car. Never restore a moving throttle.
+      // The sensor centres the whole train, even with an even number of cars.
+      cars:within(p.cars,1,MAX_CARS)?p.cars:3,
       position:i?startOf(21)+.75:1.05,step:0,speed:0,station:null,wait:0,blocked:false
     };
   });
   return {trains,light:within(saved?.light,0,2)?saved.light:1};
 }
 export function dccSettings(state){
-  return {light:state.light,trains:state.trains.map(({address,light,reverse,cruise,delay,dwell,stops})=>
-    ({address,light,reverse,cruise,delay,dwell,stops}))};
+  return {light:state.light,trains:state.trains.map(({address,light,reverse,cruise,delay,dwell,stops,cars})=>
+    ({address,light,reverse,cruise,delay,dwell,stops,cars}))};
+}
+// Walk each covered block across the origin. A 12-car consist can reserve
+// several blocks even when neither end of the train is in a middle one.
+function reserve(t,result,padding=0){
+  const reach=end(t)+padding;
+  const last=blockAt(t.position+reach);
+  for(let i=blockAt(t.position-reach);;i=(i+1)%blocks.length){
+    if(result[i]!=null)return false;
+    result[i]=t.address;
+    if(i===last)return true;
+  }
+}
+function fits(state,t,cars){
+  if(!within(cars,1,MAX_CARS))return false;
+  if(cars===t.cars)return true;
+  if(t.step||t.speed||t.wait)return false;
+  const occupied=[];
+  reserve(state.trains.find(q=>q!==t),occupied);
+  return reserve({...t,cars},occupied,margin);
 }
 function release(t){
   t.station=null;t.wait=0;t.blocked=false;
@@ -76,9 +98,10 @@ export function commandDCC(state,address,action,value){
     case 'F0':t.light=!t.light;break;
     case 'configure':
       if(!value||!safeAddress(value.address)||state.trains.some(q=>q!==t&&q.address===value.address)||
-        !safeSteps(value.cruise)||!within(value.delay,0,60)||!within(value.dwell,1,60)||!within(value.stops,0,3))return false;
+        !safeSteps(value.cruise)||!within(value.delay,0,60)||!within(value.dwell,1,60)||!within(value.stops,0,3)||
+        value.cars!==undefined&&!fits(state,t,value.cars))return false;
       t.address=value.address;t.dwell=value.dwell;t.stops=value.stops;t.cruise=value.cruise;
-      t.delay=value.delay;
+      t.delay=value.delay;t.cars=value.cars??t.cars;
       if(t.step)t.step=t.cruise;
       if(t.station!==null&&!(t.stops&(1<<t.station)))release(t);
       break;
@@ -94,11 +117,7 @@ export function startDCC(state){
 }
 export function dccOccupancy(state){
   const result=blocks.map(()=>null);
-  for(const t of state.trains){
-    // A three-car train is shorter than any block. A boundary remains
-    // protected until the last car and its overhang have crossed it.
-    result[blockAt(t.position-end)]=result[blockAt(t.position+end)]=t.address;
-  }
+  for(const t of state.trains)reserve(t,result);
   return result;
 }
 function move(t,other,dt){
@@ -110,9 +129,9 @@ function move(t,other,dt){
   if(!t.speed&&!t.step)return;
   const dir=t.reverse?-1:1;
   // Entering a protected block backwards means stopping at its far boundary.
-  const index=blockAt(other.position-dir*end);
+  const index=blockAt(other.position-dir*end(other));
   const edge=blocks[(index+(t.reverse?1:0))%blocks.length].start;
-  const clear=Math.max(0,wrap((edge-t.position)*dir)-end-margin);
+  const clear=Math.max(0,wrap((edge-t.position)*dir)-end(t)-margin);
   let limit=clear,station=null;
   for(let i=0;i<stations.length;i++){
     if(!t.step||!(t.stops&(1<<i)))continue;
@@ -188,13 +207,18 @@ export function createDCC(parent,{sound=()=>{},asset,notify=()=>{}}={}){
         <button id="dcGo"></button>
       </div>
       <div class="dcRow dcActions">
-        <button id="dcSetup">${settings} 位址與停站</button>
+        <button id="dcSetup">${settings} 編組與設定</button>
         <button id="dcAll"></button>
       </div>
     </div>
     <dialog id="dcOptions" aria-labelledby="dcTitle">
       <form id="dcForm">
         <strong id="dcTitle" tabindex="-1" autofocus></strong>
+        <label>編組 <small id="dcLimit"></small>
+          <select name="cars" aria-label="編組輛數，含車頭">
+            ${Array.from({length:MAX_CARS},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' 輛</option>').join('')}
+          </select>
+        </label>
         <label>短位址 <small>1–127</small><input type="number" inputmode="numeric" name="address" min="1" max="127" required></label>
         <label>巡航速度 <small>1–126 級</small><input type="number" inputmode="numeric" name="cruise" min="1" max="126" required></label>
         <label>延遲發車 <small>0–60 秒</small><input type="number" inputmode="numeric" name="delay" min="0" max="60" required></label>
@@ -203,7 +227,7 @@ export function createDCC(parent,{sound=()=>{},asset,notify=()=>{}}={}){
           <legend>感應器自動停站</legend>
           ${stations.map((station,i)=>'<label><input name="stop'+i+'" type="checkbox">'+station.name+'</label>').join('')}
         </fieldset>
-        <p>環線分成 8 個閉塞區間。亮色對應占用該區間的列車，後車會自動停等。勾選的車站會停車倒數，再出發。</p>
+        <p>環線分成 8 個閉塞區間。亮色代表有車占用，整列離開後才放行下一列。</p>
         <div class="dcRow dcActions">
           <button type="button" id="dcCancel">取消</button>
           <button type="submit" id="dcSave">儲存設定</button>
@@ -248,7 +272,7 @@ export function createDCC(parent,{sound=()=>{},asset,notify=()=>{}}={}){
     }
     const stationsOn=stations.filter((s,i)=>t.stops&(1<<i)).map(s=>s.name);
     $('Stops').textContent=stationsOn.length?stationsOn.join('、')+'停 '+t.dwell+' 秒':'通過各站';
-    $('Target').textContent='位址 '+addr(t.address)+' · '+t.step+' 級';
+    $('Target').textContent=addr(t.address)+' 號 · '+t.cars+' 輛 · '+t.step+' 級';
     throttle.setAttribute('aria-label',names[selected]+'速度級位');
     if(Number(throttle.value)!==t.step)throttle.value=t.step;
     throttle.style.setProperty('--fill',t.step/126*100+'%');
@@ -339,18 +363,21 @@ export function createDCC(parent,{sound=()=>{},asset,notify=()=>{}}={}){
     refresh();
   };
   $('Setup').onclick=()=>{
-    const t=train();
+    const t=train(),cars=form.elements.cars;
     $('Title').textContent=names[selected]+' · 位址 '+addr(t.address);
-    for(const key of ['address','delay','dwell','cruise'])form.elements[key].value=t[key];
+    for(const key of ['address','delay','dwell','cruise','cars'])form.elements[key].value=t[key];
+    cars.disabled=!!(t.speed||t.step||t.wait);
+    for(const opt of cars.options)opt.disabled=!fits(state,t,Number(opt.value));
+    $('Limit').textContent=cars.disabled?'停穩後可調整':cars.options[MAX_CARS-1].disabled?'鄰車占用，長度受限':'含車頭';
     form.elements.address.setCustomValidity('');
     for(let i=0;i<stations.length;i++)form.elements['stop'+i].checked=!!(t.stops&(1<<i));
-    options.showModal();sound.scene?.('train',0);
+    options.showModal();options.scrollTop=0;sound.scene?.('train',0);
   };
   form.elements.address.oninput=()=>form.elements.address.setCustomValidity('');
   form.onsubmit=e=>{
     e.preventDefault();
     const data=new FormData(form);
-    const config={address:Number(data.get('address')),dwell:Number(data.get('dwell')),cruise:Number(data.get('cruise')),delay:Number(data.get('delay')),
+    const config={address:Number(data.get('address')),cars:Number(form.elements.cars.value),dwell:Number(data.get('dwell')),cruise:Number(data.get('cruise')),delay:Number(data.get('delay')),
       stops:Number(data.has('stop0'))+2*Number(data.has('stop1'))};
     if(!command('configure',config)){
       form.elements.address.setCustomValidity('另一列車正在使用這個位址。');
@@ -395,7 +422,7 @@ export function createDCC(parent,{sound=()=>{},asset,notify=()=>{}}={}){
     panel(dccOccupancy(state));
     document.addEventListener('visibilitychange',visible);
     try{
-      const {createDCCView}=await import('./model-dcc-view.mjs?v=2027010407');
+      const {createDCCView}=await import('./model-dcc-view.mjs?v=2027010501');
       if(!d.open||!canvas.isConnected)return;
       view=createDCCView(canvas,{asset,sound,markers,wake,failed(lost){
         failed=lost;last=0;message(lost?'畫面中斷，正在恢復…':'',0);

@@ -1,5 +1,5 @@
-import {encodeBlueprint,decodeBlueprint} from './blueprint.mjs?v=2027010402';
-import {COLS,activeRail,createLayout,editLayout,tilePose} from './layout.mjs?v=2027010402';
+import {encodeBlueprint,decodeBlueprint} from './blueprint.mjs?v=2027010501';
+import {COLS,activeRail,createLayout,editLayout,tilePose} from './layout.mjs?v=2027010501';
 
 // Use the builder's own placement rules. A demonstration remains a local
 // preview until a solo driver explicitly confirms replacing the shared table.

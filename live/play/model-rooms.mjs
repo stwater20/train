@@ -1,5 +1,5 @@
-import {COLS,ROWS,ROW_STEP,MAX_ROWS,activeRail,expandPlan} from './layout.mjs?v=2027010402';
-import {encodeBlueprint} from './blueprint.mjs?v=2027010402';
+import {COLS,ROWS,ROW_STEP,MAX_ROWS,activeRail,expandPlan} from './layout.mjs?v=2027010501';
+import {encodeBlueprint} from './blueprint.mjs?v=2027010501';
 
 const shelf='rail-play-model-rooms/1',valid=k=>/^[0-9a-f]{32}$/.test(k);
 const $=id=>document.getElementById('mr'+id);

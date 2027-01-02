@@ -1,6 +1,15 @@
 // A flat N-scale workbench. All distances are physical millimetres. The x axis
 // points right, y points down and positive headings turn clockwise in degrees.
+import {MAX_CARS} from './layout.mjs?v=2027010501';
 export const GAUGE_MM=9, BED_MM=24;
+export const GAUGE_CAR_STEP=117, GAUGE_END=58;
+// Keep at least half a car of travel on shuttles. On a loop the couplers
+// must clear the front of the train when the last vehicle wraps around.
+export function gaugeCapacity(route){
+  if(!Number.isFinite(route?.length))return 0;
+  const available=route.length-(route.closed?0:GAUGE_END);
+  return Math.max(0,Math.min(MAX_CARS,Math.floor(available/GAUGE_CAR_STEP)));
+}
 const RAD=Math.PI/180,EPS=1e-7;
 // Limit imported and editable projects alike so a completed build always fits
 // the local format. A 512-piece layout is over 30 m even with only S62s.

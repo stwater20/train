@@ -165,6 +165,39 @@ test('only shared equipment survives a cold restart, while live sockets keep the
   assert.equal(encodeBlueprint(board()),code);
 });
 
+test('two twelve-car trains brake, resume and survive private room hibernation with their owners',workerOpts,async t=>{
+  const {wake,join,sockets,board,snapshot}=await fixture(t);
+  const a=join(),b=join();
+  const passenger=['electric',...Array(11).fill('coach')];
+  const freight=['steam',...Array(11).fill('container')];
+  a.edit('consist',{consist:passenger});
+  b.edit('spawn',{index:22,consist:freight,private:true});
+  for(const client of [a,b]){
+    assert.deepEqual(client.ws.last.layout.consist,passenger);
+    assert.deepEqual(client.ws.last.layout.trains[0].consist,freight);
+  }
+  assert.equal(snapshot().trains.length,0);
+  assert.deepEqual(snapshot().consist,passenger);
+  b.edit('power',{level:3});
+  t.mock.timers.tick(12000);
+  assert.equal(board().trains[0].waiting,'train');
+  assert.equal(board().trains[0].speed,0);
+  a.edit('power',{level:3});
+  t.mock.timers.tick(2000);
+  assert.ok(board().trains[0].speed>0);
+  for(const c of [a,b])c.edit('power',{level:0});
+  t.mock.timers.tick(2000);
+  wake();
+  assert.deepEqual(trainForDriver(board(),a.id).consist,passenger);
+  assert.deepEqual(trainForDriver(board(),b.id).consist,freight);
+  sockets.clear();
+  wake();
+  assert.deepEqual(board().consist,passenger);
+  assert.equal(board().trains.length,0);
+  const visitor=join();
+  assert.deepEqual(visitor.ws.last.layout.consist,passenger);
+});
+
 test('the last disconnect parks automation, the first returning driver takes the controls',workerOpts,async t=>{
   const {wake,board,join,snapshot}=await fixture(t);
   const a=join();

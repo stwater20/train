@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createLayout,layoutPoses,tileLength} from '../live/play/layout.mjs';
+import {CAR_SPACING,createLayout,layoutPoses,tileLength} from '../live/play/layout.mjs';
 import {blocks,stations,dccPose,dccOccupancy,dccSettings,createDCCState,commandDCC,
   startDCC,emergencyDCC,stepDCC} from '../live/play/model-dcc.mjs';
 
@@ -14,7 +14,9 @@ function checkClear(state){
   const owners=dccOccupancy(state);
   const seen=new Set();
   for(const t of state.trains){
-    for(const offset of [-.89,0,.89]){
+    const edge=(t.cars-1)*CAR_SPACING/2+.28;
+    for(let j=0;j<=2*t.cars;j++){
+      const offset=edge*(j/t.cars-1);
       const distance=(t.position+offset+length)%length;
       const i=blocks.findLastIndex(b=>b.start<=distance);
       assert.equal(owners[i],t.address,'a car entered another decoder’s occupied block');
@@ -148,4 +150,47 @@ test('restore only safe settings, never movement or duplicate decoder addresses'
   assert.deepEqual(dccSettings(restored),saved);
   assert.ok(restored.trains.every(t=>!t.step&&!t.speed&&!t.wait));
   assert.deepEqual(createDCCState({trains:[{address:2,stops:-1},{address:2,dwell:99}]}),createDCCState());
+});
+
+test('a decoder remembers the car count without accepting moving or invalid replacements',()=>{
+  const s=createDCCState(),[a,b]=s.trains;
+  for(const cars of [0,13,-1,2.5,NaN,'8',null]){
+    assert.equal(configure(s,0,{cars,address:45}),false);
+    assert.equal(a.address,3);assert.equal(a.cars,3);
+  }
+  assert.ok(configure(s,0,{cars:12}));
+  assert.ok(configure(s,1,{cars:1}));
+  startDCC(s);stepDCC(s,.1);
+  assert.equal(configure(s,0,{cars:6}),false);
+  assert.equal(a.cars,12);
+  assert.equal(configure(s,0,{dwell:15}),true);
+  assert.deepEqual(createDCCState(dccSettings(s)).trains.map(t=>t.cars),[12,1]);
+  assert.deepEqual(createDCCState({trains:[{cars:30},{}]}).trains.map(t=>t.cars),[3,3]);
+  emergencyDCC(s);
+  assert.ok(configure(s,0,{cars:1}));
+  b.position=3.5;
+  checkClear(s);
+  assert.equal(configure(s,1,{cars:12}),false);
+  assert.equal(b.cars,1);
+});
+
+test('long and single-unit trains reserve all intermediate blocks on curves and across the loop seam',()=>{
+  for(const cars of [[12,12],[1,12],[12,1],[4,9]]){
+    for(const reverse of [true,false]){
+      const s=createDCCState({trains:cars.map((n,i)=>({cars:n,reverse,cruise:i?70:126,stops:0}))});
+      const seen=new Set();
+      startDCC(s);
+      for(let tick=0;tick<1500;tick++){
+        stepDCC(s,.02);checkClear(s);
+        if(tick%5)continue;
+        for(const t of s.trains){
+          const p=dccPose(t);
+          const poses=layoutPoses({...layout,...p,consist:Array(t.cars).fill('coach')});
+          assert.equal(poses.length,t.cars);assert.ok(poses.every(Boolean));
+          seen.add(p.index);
+        }
+      }
+      assert.equal(seen.size,layout.tiles.filter(Boolean).length);
+    }
+  }
 });

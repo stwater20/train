@@ -6,7 +6,7 @@ export const COLS=12, ROWS=8, CAR_SPACING=.61;
 export const ROW_STEP=4, MAX_ROWS=40;
 export const validSize=n=>Number.isInteger(n)&&n>=COLS*ROWS&&n<=COLS*MAX_ROWS&&
   (n-COLS*ROWS)%(COLS*ROW_STEP)===0;
-export const MAX_TRAINS=6;
+export const MAX_TRAINS=6, MAX_CARS=12;
 export const BRIDGE_HEIGHT=.18;
 const passenger=['electric','coach','coach'], goods=['diesel','container','tank'];
 const engines=['electric','diesel','steam'], wagons=['coach','container','tank'];
@@ -14,8 +14,11 @@ const scenery=['home','shop','trees','station','field'];
 const straight=t=>t==='EW'||t==='NS';
 const cars=l=>l.consist?.length||3;
 const separation=.8;
-const validConsist=c=>Array.isArray(c)&&c.length>=1&&c.length<=5&&
-  engines.includes(c[0])&&c.slice(1).every(car=>wagons.includes(car));
+export function validConsist(c){
+  if(!Array.isArray(c)||c.length<1||c.length>MAX_CARS||!engines.includes(c[0]))return false;
+  for(let i=1;i<c.length;i++)if(!wagons.includes(c[i]))return false;
+  return true;
+}
 export const TILES=['EW','NS','NE','ES','SW','WN'];
 // Common edge, through edge, diverging edge, selected branch (0 or 1).
 export const TURNOUTS=['WEN0','WES0','EWN0','EWS0','NSE0','NSW0','SNE0','SNW0'];
@@ -115,6 +118,24 @@ function neighbour(tiles,index,exit,back){
   const entry=opposite[edge],rail=activeRail(tiles[next]);
   if(col<0||col>=COLS||!rail||!rail.includes(entry))return null;
   return {index:next,exit:back?entry:other(rail,entry)};
+}
+
+// Unlike a running train, a new consist cannot wrap around a short circuit
+// and put its last car on top of its engine. Count each rail at most once.
+const tooShort='軌道不夠長，請縮短編組或延長軌道。';
+function fits(l,length){
+  const rear=(length-1)*CAR_SPACING+overhang;
+  const full=rear+overhang;
+  if(tileLength(l.tiles[l.index])-l.progress+1e-8<overhang&&
+      !neighbour(l.tiles,l.index,l.exit,false))return false;
+  let p=l,d=l.progress;
+  while(d+1e-8<full){
+    p=neighbour(l.tiles,p.index,p.exit,true);
+    if(!p)return d+1e-8>=rear;
+    d+=tileLength(l.tiles[p.index]);
+    if(p.index===l.index)return d-l.progress+1e-8>=full;
+  }
+  return true;
 }
 
 // Trace signed distance along the existing orientation. A missing connection
@@ -434,6 +455,9 @@ export function validateLayout(l){
        !valid(l,train.index)||!rail||typeof train.exit!=='string'||train.exit.length!==1||
        !rail.includes(train.exit)||!Number.isFinite(train.progress)||
        train.progress<0||train.progress>tileLength(rail))return '列車位置或編組無效。';
+    // Legacy tables allow an engine on an isolated tile while the rest of
+    // its short formation waits for new rails. Long trains always fit whole.
+    if(cars(train)>5&&!fits(trainLayout(l,train),cars(train)))return tooShort;
   }
   if(l.auto!==null&&(!l.auto||l.auto.consist.join()!==goods.join()))return '自動列車編組無效。';
   return tooClose(l)?'兩列車需要保持距離。':'';
@@ -459,11 +483,15 @@ function placement(l,index,automatic=false,length=automatic?3:cars(l)){
   }
   const pose={index,exit,progress:tileLength(rail)/2};
   const test={tiles:l.tiles,...pose};
+  if(automatic||length>5){
+    if(fits(test,length))return pose;
+    test.exit=other(rail,exit);
+    return fits(test,length)?{...pose,exit:test.exit}:null;
+  }
   const behind=-(length-1)*CAR_SPACING;
   const missing=trace(test,behind).gap||0;
   test.exit=other(rail,exit);
   const alt=trace(test,behind).gap||0;
-  if(automatic&&missing&&alt)return null;
   if(alt<missing)pose.exit=test.exit;
   return pose;
 }
@@ -750,7 +778,8 @@ function apply(l,id,m){
       return changed(l);
     case 'consist':
       if(train.speed||train.level)return '請先停穩再更換編組。';
-      if(!validConsist(m.consist))return '請選一部機車及最多四節車廂。';
+      if(!validConsist(m.consist))return '請選一部機車及最多'+(MAX_CARS-1)+'節車廂。';
+      if(m.consist.length>cars(train)&&!fits(trainLayout(l,train),m.consist.length))return tooShort;
       train.consist=m.consist.slice();
       train.freight=train.consist.some(car=>car==='container'||car==='tank');
       return changed(l);
@@ -773,8 +802,10 @@ function apply(l,id,m){
       return;
     case 'place': {
       if(!valid(l,index)||!l.tiles[index])return '請選擇有軌道的格子。';
+      const pose=placement(trainLayout(l,train),index);
+      if(!pose)return tooShort;
       stop(train);
-      Object.assign(train,placement(trainLayout(l,train),index));
+      Object.assign(train,pose);
       train.reverse=train.blocked=false;
       wakeTraffic(l);
       return;

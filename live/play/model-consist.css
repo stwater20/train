@@ -1,0 +1,101 @@
+/* A formation fits in two rows of six slots, even on a 320px-wide phone. */
+#modelTable #modelDepotPanel{
+  width:min(97vw,462px);max-width:none;max-height:calc(100dvh - max(5px,env(safe-area-inset-top)) - max(5px,env(safe-area-inset-bottom)));
+  padding:14px;gap:12px;grid-template-columns:minmax(0,1fr);
+  background:linear-gradient(140deg,#214b4b,#102d35 68%);overscroll-behavior:contain
+}
+#modelDepotPanel .mtTitle{gap:8px}
+#modelDepotTitle{font-size:18px;letter-spacing:.02em}
+#modelDepotCount{font:700 15px/1.5 system-ui;font-variant-numeric:tabular-nums;color:#ffdc93;margin-right:auto}
+#modelDepotPanel .mtDraft,#modelDepotPanel .mtParts{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+#modelTable #modelFormation{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 3px;
+  background:#071f26;padding:8px;box-shadow:inset 0 3px 8px #0006;border-color:#74958788
+}
+#modelTable #modelFormation>:is(button,span){
+  display:flex;flex-direction:column;justify-content:center;height:60px;
+  width:100%;padding:3px 1px;border-radius:8px;gap:0;font:650 12px/1.2 ui-monospace,monospace
+}
+#modelTable #modelFormation>span{color:#6b938f;border:1px dashed #416061;align-items:center}
+#modelTable #modelFormation>button{background:linear-gradient(#1d4249,#16383e);border:1px solid #457176}
+#modelTable #modelFormation>button:first-child{padding-bottom:3px;background:#374433;border-color:#d4ac61}
+#modelFormation button small{font:inherit;color:#c1ddda;display:flex;width:100%;align-items:center;justify-content:space-between;padding:0 4px}
+#modelFormation button b{font:600 17px/.8 system-ui;color:#ffd39a}
+#modelTable #modelFormation button svg{width:100%;height:33px}
+#modelDepotPanel .mtLength{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#modelTable #modelDepotPanel .mtLength button{min-width:0;font-size:14px;padding:0;border-radius:10px;font-variant-numeric:tabular-nums}
+#modelTable #modelDepotPanel .mtLength [aria-pressed=true]{background:#ffda90;color:#123338;border-color:#ffe4ae}
+#modelTable #modelDepotPanel .mtLength button[id]{font-size:24px;color:#acedd4;background:#1e5252;border-color:#4d8f81}
+#modelDepotTip{margin:0;text-align:center;line-height:1.4;font-size:14px}
+#modelDepotPanel .mtParts>strong{font-size:13px;line-height:1.2;color:#a8d6c8;letter-spacing:.06em}
+#modelTable #modelDepotPanel .mtStockList button{padding:5px 0 8px;gap:2px}
+#modelTable #modelDepotPanel .mtStockList svg{width:min(76px,94%);height:39px}
+#modelTable #modelCouple{min-height:48px;background:linear-gradient(#ffe3a3,#f4c16d);font-size:16px;margin-top:5px}
+#modelTable #modelCouple:disabled{opacity:.72}
+#modelTable #mgEdit{
+  display:grid;gap:2px;text-align:center;min-height:44px;padding:3px 10px;
+  color:#c6f9da;background:#205954
+}
+#modelTable #mgEdit small{font-size:12px;line-height:1.15;color:#bde7d8}
+#modelTable #mgBoxes{min-height:44px;padding-inline:10px;font-size:14px}
+#modelTable #mgList .mgRow div{overflow-wrap:anywhere}
+#modelTable #mgList .mgRow [data-op=edit]{
+  min-width:66px;min-height:46px;display:grid;gap:2px;align-content:center;font-size:15px;
+  color:#19332f;border-color:#ffe4ad;background:linear-gradient(#ffe3a3,#f4c16d)
+}
+#mgList .mgRow [data-op=edit] small{font-size:12px;line-height:1.1;color:#3a4934}
+#mgHandoff{
+  grid-column:1/-1;margin:0;padding-left:9px;border-left:3px solid #f6bf69;
+  font-size:14px;line-height:1.45;color:#ffe4b2;text-wrap:pretty
+}
+#modelTable #modelGaragePanel:has(#mgHandoff:not([hidden])) #mgAuto{background:#24615a;color:#f3fff2;border-color:#79b6a1}
+@media(max-width:399px){
+  #modelTable #modelGaragePanel .mgMine:has([data-op=release]+[data-op=store]){flex-wrap:wrap}
+  #mgList .mgMine:has([data-op=release]+[data-op=store]) div{flex-basis:calc(100% - 50px)}
+  #mgList .mgMine:has([data-op=release]+[data-op=store]) button{flex:1}
+}
+@media(max-width:359px),(max-height:355px){
+  #mgHandoff{font-size:13px;line-height:1.3}
+}
+#modelTable #mgOptions .mgLong{display:grid;grid-template-columns:minmax(0,1fr);width:95%;gap:1px}
+#modelTable .mgLong .mgStock{width:100%;padding:0}
+#modelTable .mgLong .mgStock svg{width:16.666%}
+@media(max-width:379px),(max-height:600px){
+  #modelTable #modelDepotPanel{padding:9px;gap:7px}
+  #modelDepotPanel .mtDraft,#modelDepotPanel .mtParts{gap:6px}
+  #modelTable #modelFormation{gap:3px 2px;padding:5px 2px}
+  #modelTable #modelFormation>:is(button,span){height:50px}
+  #modelTable #modelDepotPanel .mtLength button{font-size:13px}
+  #modelDepotPanel .mtLength{gap:2px}
+  #modelTable #modelDepotPanel .mtStockList button{padding:3px 0 4px;font-size:13px}
+  #modelTable #modelDepotPanel .mtStockList svg{height:30px}
+  #modelTable #modelCouple{margin-top:1px;min-height:44px}
+  #modelTable #mgEdit,#modelTable #mgBoxes{padding-inline:7px}
+  #modelDepotTip{font-size:13px}
+}
+@media(max-width:399px){
+  #modelTable #modelGaragePanel .mgRow{gap:5px;padding:6px}
+  #modelGaragePanel .mgRow div{min-width:0}
+  #mgList .mgMine div small{font-size:11px;letter-spacing:0}
+  #modelTable #mgList .mgRow button{min-width:44px;padding:0 4px}
+}
+@media(orientation:landscape) and (min-width:550px) and (max-height:560px){
+  #modelTable #modelDepotPanel{
+    width:min(800px,calc(100vw - max(5px,env(safe-area-inset-left)) - max(5px,env(safe-area-inset-right))));
+    grid-template-columns:minmax(277px,1.18fr) minmax(0,1fr);gap:7px 13px;padding:7px 10px;align-items:center
+  }
+  #modelDepotPanel .mtTitle{grid-column:1/-1}
+  #modelDepotPanel .mtDraft{gap:10px}
+  #modelTable #modelFormation>:is(button,span){height:60px}
+  #modelTable #modelGaragePanel .mgBody{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+  #modelTable #mgList .mgRow div{min-width:0;flex-basis:calc(100% - 50px)}
+  #modelTable #mgList .mgRow button{min-width:44px;padding-inline:3px}
+}
+
+@media(orientation:landscape) and (max-height:355px){
+  #modelTable #modelGaragePanel{padding-block:6px;gap:4px;max-height:calc(100dvh - 10px)}
+  #modelTable #modelGaragePanel .mgBody{row-gap:4px}
+  #modelTable #mgOptions{display:flex;overflow-x:auto;scroll-snap-type:x proximity}
+  #modelTable #mgOptions button{flex:0 0 calc((100% - 12px)/3);min-height:56px;scroll-snap-align:start}
+  #modelTable #modelGaragePanel #mgNote{font-size:12px;line-height:1.3}
+}

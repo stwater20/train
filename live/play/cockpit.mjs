@@ -12,7 +12,7 @@ const steel = 0x899da6, black = 0x101922, rubber = 0x18232b, shadow = 0x263440;
 const pi = Math.PI, tau = pi * 2;
 
 // Static components have vertex colours and share one draw per moving part.
-function assembly(parent, build) {
+export function assembly(parent, build) {
   const xyz = [], normals = [], colors = [];
   function add(geometry, color, x, y, z) {
     geometry.translate(x, y, z);
@@ -78,7 +78,7 @@ export function operatorSeat(parent){
   });
 }
 
-function windshield(group) {
+export function windshield(group) {
   const frame = new T.Group();
   group.add(frame);
   assembly(frame, ({box, bar, cylinder}) => {

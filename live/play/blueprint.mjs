@@ -1,6 +1,6 @@
 // Record only the physical layout and shared train positions. Session identity,
 // speed, controls and timers never leave the table. Keep these ordinals stable.
-import {COLS,ROWS,ROW_STEP,MAX_ROWS,createLayout,validateLayout,makeAuto,MAX_TRAINS,trainForDriver} from './layout.mjs';
+import {COLS,ROWS,ROW_STEP,MAX_ROWS,createLayout,validateLayout,makeAuto,MAX_TRAINS,MAX_CARS,trainForDriver} from './layout.mjs?v=2027010501';
 
 const rails=[0,'EW','NS','NE','ES','SW','WN',
   ...['WEN','WES','EWN','EWS','NSE','NSW','SNE','SNW'].flatMap(t=>[t+'0',t+'1'])];
@@ -28,6 +28,30 @@ function check(bytes){
 function text(bytes){
   return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }
+
+// Keep the same five bytes for every train. Original 1–5 car codes are
+// byte-for-byte unchanged. Longer trains set the high flag and pack up to
+// twelve 3-bit stock IDs into the remaining 36 payload bits, zero padded.
+function writeStock(view,at,consist){
+  if(consist.length<=5){
+    consist.forEach((part,i)=>view.setUint8(at+i,stock.indexOf(part)));
+    return;
+  }
+  const packed=consist.reduceRight((n,part)=>n*8+stock.indexOf(part),0);
+  view.setUint8(at,128+Math.floor(packed/2**32));
+  view.setUint32(at+1,packed);
+}
+function readStock(view,at){
+  const first=view.getUint8(at);
+  if(!(first&128))return Array.from({length:5},(_,i)=>stock[view.getUint8(at+i)]).filter(Boolean);
+  let packed=(first&15)*2**32+view.getUint32(at+1);
+  const consist=[];
+  for(let i=0;packed&&i<MAX_CARS;i++){
+    consist.push(stock[packed%8]);
+    packed=Math.floor(packed/8);
+  }
+  return consist;
+}
 export function encodeBlueprint(l){
   // Always serialize the original table, never a driver's private cab view.
   if(!l||l.private||l.auto?.private||validateLayout(l))return null;
@@ -42,7 +66,7 @@ export function encodeBlueprint(l){
   const sensor=l.sensor??cells;
   b[meta]=sensor;
   b[meta+1]=((sensor>>>8)<<4)|(l.siding?1:0)|(l.reverse?2:0)|(l.auto?4:0)|(l.auto?.reverse?8:0);
-  l.consist.forEach((part,i)=>b[meta+2+i]=stock.indexOf(part));
+  writeStock(v,meta+2,l.consist);
   function pose(train,at){
     b[at]=train.index;
     b[at+1]=edges.indexOf(train.exit)|((train.index>>>8)<<2);
@@ -53,7 +77,7 @@ export function encodeBlueprint(l){
   trains.forEach((train,i)=>{
     const at=meta+metadata-2+i*trainLength;
     b[at]=train.key|(train.reverse?128:0);
-    train.consist.forEach((part,j)=>b[at+1+j]=stock.indexOf(part));
+    writeStock(v,at+1,train.consist);
     pose(train,at+6);
   });
   v.setUint16(length-2,check(b));
@@ -84,7 +108,7 @@ export function decodeBlueprint(code){
   l.siding=!!(b[meta+1]&1);
   l.reverse=!!(b[meta+1]&2);
   function stockAndPose(train,at){
-    train.consist=Array.from(b.slice(at,at+5),n=>stock[n]).filter(Boolean);
+    train.consist=readStock(v,at);
     train.freight=train.consist.some(car=>car==='container'||car==='tank');
     train.index=b[at+5]+((b[at+6]&4)<<6);train.exit=edges[b[at+6]&3];train.progress=v.getFloat64(at+7);
   }

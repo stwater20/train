@@ -1,8 +1,8 @@
 // An exhibition is an immutable, canonical blueprint. Visitors simulate the
 // trains on their own device and never send driving or editing commands.
 import {COLS,MAX_TRAINS,TILES,activeRail,createLayout,makeAuto,manualTrains,advanceLayout,focusLayout,
-  layoutMoving,circuitRanks,layoutPose} from './layout.mjs?v=2027010404';
-import {encodeBlueprint,decodeBlueprint} from './blueprint.mjs?v=2027010402';
+  layoutMoving,circuitRanks,layoutPose} from './layout.mjs?v=2027010501';
+import {encodeBlueprint,decodeBlueprint} from './blueprint.mjs?v=2027010501';
 
 const at=(x,z)=>x+COLS*z;
 const palette=['晨光','夕照','夜景'];
@@ -367,7 +367,7 @@ export function createExpo(parent,{asset=path=>path,sound=noop,notify=noop,getSt
     enableView(false);
     $('Photo').disabled=true;
     try{
-      const {createModelView}=await import('./model-view.mjs?v=2027010407');
+      const {createModelView}=await import('./model-view.mjs?v=2027010501');
       if(!open||request!==token)return;
       source=document.createElement('canvas');source.id='mxCanvas';
       source.setAttribute('aria-label','展品模型，拖曳環顧，雙指縮放');

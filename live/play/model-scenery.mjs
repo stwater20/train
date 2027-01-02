@@ -2,8 +2,8 @@ import {collectionBoxes} from './model-boxes.mjs?v=2027010404';
 // A tabletop railway. One tile = 1, +X east, +Z south. The track profiles,
 // rolling stock and all scenery share the same construction datum, y=0.
 import * as T from 'three';
-import * as railway from './layout.mjs?v=2027010402';
-import {createAccessories} from './model-props.mjs?v=2027010402';
+import * as railway from './layout.mjs?v=2027010501';
+import {createAccessories} from './model-props.mjs?v=2027010501';
 const {layoutPose,COLS,ROWS,MAX_ROWS,ROW_STEP}=railway;
 const capacity=COLS*MAX_ROWS;
 const pi=Math.PI,half=pi/2,tau=2*pi;

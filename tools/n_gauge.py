@@ -8,7 +8,7 @@ from metro import brand
 
 PATH = '/n-gauge/'
 ART = '/og/n-gauge.jpg'
-VERSION = '2027010409'
+VERSION = '2027010501'
 NAMES = {'zh': 'N 規鐵道', 'en': 'N Gauge Railway', 'ja': 'Nゲージ鉄道'}
 COPY = {
     'zh': {
@@ -20,8 +20,8 @@ COPY = {
         'guide': '開出你的第一班車',
         'lead': '第一次玩，先在現有的軌道上跑一圈，再決定下一站要蓋在哪裡。',
         'steps': [
-            ('從車庫放車', '打開「車庫」，選好列車後按「自動放車」。想自己挑軌道，就按「自己選位置」，再點一段空軌。車頭有金色號碼的就是你的車。'),
-            ('進駕駛室', '按「發車」，再切到「駕駛室」。滑動畫面環顧車窗外，輕點前窗就能看回正前方。'),
+            ('編一列自己的車', '停穩後打開「車庫」，點「改這列」，從單輛機車到 12 輛長列車都能混搭。要另外放一列車，先留一段空軌，再從車庫選車按「自動放車」。'),
+            ('進駕駛室', '切到「駕駛室」，點右邊綠色手柄加速，左邊紅色手柄煞車。滑動看窗外，輕點前窗回正。回到跟拍，四輛以上可按「看全列」。'),
             ('接到下一站', '回到「鋪軌」，找標著橙色圓圈的軌端。點旁邊一格延長線路，轉彎就點「選軌型」。用「造景」添上樹木和房屋，再開一趟看看。'),
         ],
         'precision': ('用毫米規劃一圈鐵道', '精密鋪軌採用 9 mm 軌距，提供 17 種直軌、彎軌和道岔。跟著亮起的接頭拼出第一圈，按「試車」看列車過彎。「零件單」會列出主線長度和最小彎道半徑。'),
@@ -43,7 +43,7 @@ COPY = {
         'guide': 'Drive your first train',
         'lead': 'Try a lap on the existing track. The controls are in Traditional Chinese. Look for these labels as you play.',
         'steps': [
-            ('Pick a train', 'Open the garage (車庫), choose a train and tap 自動放車 to find a spot. To pick the spot yourself, tap 自己選位置 and then an empty track. A gold number marks your train.'),
+            ('Build your train', 'Stop and open the garage (車庫). Tap 改這列 to change the train you drive, from a single engine to 12 vehicles including the engine. To add a separate train, leave enough clear track and select 自動放車.'),
             ('Ride in the cab', 'Tap 發車 to set off, then 駕駛室 to enter the cab. Drag to look around. Tap the front window to face forward again.'),
             ('Extend the line', 'In track mode (鋪軌), find an orange ring at the end of a rail. Tap the next square to extend the line, or choose 選軌型 for a curve. Add trees and houses with 造景 and ride through your new scenery.'),
         ],
@@ -66,7 +66,7 @@ COPY = {
         'guide': '最初の列車を走らせよう',
         'lead': 'まずは今ある線路を一周してみましょう。操作画面は中国語（繁体字）です。ボタンに表示される名前を順に紹介します。',
         'steps': [
-            ('車庫から列車を出す', '「車庫」で列車を選び、「自動放車」で線路に載せます。自分で場所を決めるなら「自己選位置」を押して、空いている線路をタップ。先頭の金色の番号が目印です。'),
+            ('列車を編成する', '停車して「車庫」を開き、「改這列」を押すと、機関車単機から最長12両まで編成を変えられます。もう一本走らせるには、空き線路を確保してから「自動放車」を押します。'),
             ('運転台に乗る', '「發車」で出発し、「駕駛室」で運転台に切り替えます。画面をドラッグして周りを見渡し、前面窓をタップすると正面に戻ります。'),
             ('次の駅まで線路を延ばす', '「鋪軌」に戻り、オレンジの輪が付いた線路の端を探します。隣のマスをタップして延ばし、曲がるときは「選軌型」を選びます。「造景」で木や家を置いたら、もう一度走ってみましょう。'),
         ],

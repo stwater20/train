@@ -1,7 +1,7 @@
 // The model railway accessories share the same rails, locomotive and driver as
 // the cab. A kit stays local until the builder confirms its footprint.
-import {createWorkshop,cabinet,trays} from './model-workshop.mjs?v=2027010402';
-import {TURNOUTS,doublePlan,doubleReason,sidingPlan,sidingReason,occupied} from './layout.mjs?v=2027010402';
+import {createWorkshop,cabinet,trays} from './model-workshop.mjs?v=2027010501';
+import {TURNOUTS,doublePlan,doubleReason,sidingPlan,sidingReason,occupied} from './layout.mjs?v=2027010501';
 
 const $=id=>document.getElementById('model'+id);
 const text=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v;};
@@ -122,7 +122,7 @@ function turnoutShape(tile){
 }
 export function createBench({root,action,tool,preview,notify,owner,sound,works}){
   let mode='Track',layout,selected,planning=false,rotation=3,side=1,remote=null;
-  const shop=createWorkshop({root,action,owner,notify,show,select,works,plan(){
+  const shop=createWorkshop({root,action,owner,notify,show,select,works,sound,plan(){
     if(!layout)return;
     const reason=doubleReason(layout);
     if(reason)return notify(reason);

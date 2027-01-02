@@ -1,6 +1,7 @@
 // The miniature catalogue uses the same names and colours as the pieces on
 // the board. The consist is a local draft until the engineer couples it.
-import {autoIndex} from './layout.mjs?v=2027010402';
+import {autoIndex,MAX_CARS} from './layout.mjs?v=2027010501';
+import {collectionBoxes} from './model-boxes.mjs?v=2027010404';
 const $=key=>document.getElementById('model'+key);
 const symbols={
   Scene:['造景','M3 20h18M6 20v-7M2 13l4-10 4 10H2m9 7V9l5-4 5 4v11m-6 0v-6h3v6'],
@@ -41,52 +42,108 @@ export const trays=Object.entries(groups).map(([k,tools])=>
   '<div class="mtRack mtTray" id="model'+k+'Rack" hidden>'+part('back').replace('modelback','modelBack'+k)+tools.map(part).join('')+'</div>').join('');
 
 const names={electric:'電車',steam:'蒸汽',diesel:'柴油',coach:'客車',container:'貨櫃',tank:'油罐'};
-export function sprite(k){
+const engines=['electric','steam','diesel'],wagons=['coach','container','tank'];
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+// A car is shown in the same livery in the garage, the draft and the parts tray.
+export function sprite(k,color){
+  const livery=collectionBoxes[color-1]?.livery;
+  const body=livery?hex(livery.body):k==='steam'?'#364950':k==='diesel'?'#eda342':'#fff1d5';
+  const stripe=livery?hex(livery.accent):k==='steam'?'#ffc564':'#e56132';
+  const roof=livery?hex(livery.roof):'#8da1a0';
   const paint={
-    electric:'<path fill="#fff2ce" d="M4 20 7 8h29v12z"/><path fill="#386072" d="M8 10h6v5H7zm10 0h14v5H18z"/><path stroke="#e05c35" d="M6 18h30"/>',
-    steam:'<path fill="#2b3a3d" d="M3 20V11h4V5h5v6h11V5h12v15z"/><path d="M21 4h16M3 20h34" stroke="#efb14b"/><path fill="#ffc976" d="M26 8h5v6h-5z"/>',
-    diesel:'<path fill="#e89639" d="M3 20V8h14v4h20v8z"/><path fill="#47737d" d="M6 10h7v5H6z"/><path d="M20 15h14"/>',
-    coach:'<path fill="#ffeac2" d="M3 20V8h34v12z"/><path fill="#437683" d="M6 10h28v5H6z"/><path stroke="#e5763a" d="M3 18h34"/>',
-    container:'<path fill="#c25a3d" d="M4 7h32v13H4z"/><path stroke="#924434" d="M9 9v9m5-9v9m6-9v9m6-9v9m5-9v9"/>',
-    tank:'<rect x="3" y="8" width="34" height="12" rx="6" fill="#a6c6c4"/><path d="M16 5h8v3h-8zm-6 3v12M30 8v12"/>'
+    electric:'<path fill="'+body+'" d="M4 23v-6l4-8h48v14z"/><path fill="'+roof+'" d="M8 9l3-2h43l2 2z"/><path d="m28 7 6-4h7m-7 0 5 4" stroke="#b3c8c4"/><path fill="#365364" d="M9 12h8v5H7zM22 12h8v5h-8zM34 12h8v5h-8zM46 12h6v5h-6z"/><path stroke="'+stripe+'" stroke-width="2.5" d="M6 20h49"/>',
+    steam:'<path fill="'+body+'" d="M5 23V12h5V5h5v7h8V8h6v4h7V6h19v17Z"/><path d="M35 5h21M5 19h49M9 5h7" stroke="'+stripe+'" stroke-width="2"/><path fill="#ffdb8a" d="M41 9h9v7h-9z"/><path fill="#43535a" d="M19 23a5 5 0 1 0 10 0a5 5 0 1 0-10 0M30 23a5 5 0 1 0 10 0a5 5 0 1 0-10 0"/><path d="M13 24h22" stroke="#bfc9c4"/>',
+    diesel:'<path fill="'+body+'" d="M4 23V13h6V7h19v6h27v10Z"/><path fill="'+roof+'" d="M8 5h23v3H8z"/><path fill="#3d646f" d="M13 10h5v5h-5zM21 10h5v5h-5z"/><path d="M34 16h15M34 18h15"/><path stroke="'+stripe+'" stroke-width="2" d="M5 21h49"/>',
+    coach:'<path fill="'+body+'" d="M3 23V9h54v14z"/><path fill="'+roof+'" d="M3 9q2-3 5-3h44q3 0 5 3z"/><path fill="#436677" d="M7 12h6v5H7zM17 12h6v5h-6zM27 12h6v5h-6zM37 12h6v5h-6zM47 12h6v5h-6z"/><path stroke="'+stripe+'" stroke-width="2.5" d="M4 20h52"/>',
+    container:'<path fill="#cb623f" d="M4 7h25v16H4z"/><path fill="#a14b43" d="M31 7h25v16H31z"/><path stroke="#773839" d="M9 10v10m5-10v10m5-10v10m5-10v10m12-10v10m5-10v10m5-10v10m5-10v10"/><path stroke="#ffc587" d="M6 9h21m6 0h21"/>',
+    tank:'<path fill="#829f9d" d="M24 4h12v6H24z"/><rect x="4" y="8" width="52" height="15" rx="7.5" fill="#aacbc8"/><path d="M10 11h40" stroke="#e1f4e8" stroke-width="2"/><path d="M15 8v15M45 8v15M26 10v12m7-12v12m-7-9h7m-7 4h7"/>'
   };
-  return '<svg viewBox="0 0 40 26" aria-hidden="true" stroke="#102834" fill="#23343c" stroke-width="1.6"><path d="M1 21h38"/><circle cx="9" cy="22" r="3"/><circle cx="31" cy="22" r="3"/>'+paint[k]+'</svg>';
+  return '<svg viewBox="0 0 60 32" aria-hidden="true"><g fill="#26353c" stroke="#10242b" stroke-width="1.4"><path d="M1 23h58v2H1z"/>'+
+    [9,16,44,51].map(x=>'<circle cx="'+x+'" cy="26" r="3.4" stroke="#809695"/>').join('')+paint[k]+'</g></svg>';
 }
-export function createWorkshop({root,action,owner,notify,show,select,works,plan}){
-  let state,mode,draft,saveToGarage;
+export function createWorkshop({root,action,owner,notify,show,select,works,plan,sound}){
+  let state,mode,draft,saveToGarage,color,nextCar;
   const depot=document.createElement('dialog');
   depot.id='modelDepotPanel';
-  depot.setAttribute('aria-label','車輛編組');
-  depot.innerHTML='<div class="mtTitle">車輛編組<button id="modelDepotClose">關閉</button></div>'+
-    '<div id="modelFormation"></div><div id="modelDepotTip"></div>'+
-    '<div class="mtStockList">'+Object.keys(names).map(k=>'<button data-car="'+k+'">'+sprite(k)+names[k]+'</button>').join('')+
-    '</div><button id="modelCouple">套用編組</button>';
+  depot.setAttribute('aria-labelledby','modelDepotTitle');
+  const choices=(text,list)=>'<div class="mtStockList" role="group" aria-label="'+text+'">'+
+    list.map(k=>'<button data-car="'+k+'"><span>'+names[k]+'</span></button>').join('')+'</div>';
+  depot.innerHTML=`
+    <div class="mtTitle"><strong id="modelDepotTitle"></strong><span id="modelDepotCount" aria-live="polite"></span><button id="modelDepotClose">關閉</button></div>
+    <div class="mtDraft">
+      <div id="modelFormation" role="group" aria-label="編組預覽"></div>
+      <div class="mtLength" role="group" aria-label="調整列車長度">
+        <button id="modelShorter" aria-label="移除最後一輛">−</button>
+        ${[3,6,8,MAX_CARS].map(n=>'<button data-cars="'+n+'">'+n+' 輛</button>').join('')}
+        <button id="modelLonger">＋</button>
+      </div>
+      <p id="modelDepotTip" role="status"></p>
+    </div>
+    <div class="mtParts">
+      <strong>換車頭</strong>${choices('更換車頭',engines)}
+      <strong>加車廂</strong>${choices('加掛車廂',wagons)}
+      <button id="modelCouple"></button>
+    </div>`;
   root.append(depot);
   function refresh(){
     const ok=!!saveToGarage||owner()&&!state?.speed&&!state?.level;
-    $('Formation').innerHTML=draft.map((k,i)=>'<button aria-label="'+(i?'移除':'車頭')+names[k]+'" '+(i?'':'disabled')+'>'+sprite(k)+(i?'×':'')+'</button>').join('');
-    Array.from($('Formation').children).forEach((b,i)=>{if(i)b.onclick=()=>{draft.splice(i,1);refresh();};});
-    $('DepotTip').textContent=ok?draft.length+' / 5 輛　點上方車廂可解聯':owner()?'請先停穩再套用編組':'駕駛可套用編組';
+    const n=draft.length,full=n>=MAX_CARS;
+    $('DepotCount').textContent=n+' / '+MAX_CARS+' 輛';
+    $('Formation').innerHTML=Array.from({length:MAX_CARS},(_,i)=>{
+      const k=draft[i],number=String(i+1).padStart(2,'0');
+      if(!k)return '<span aria-hidden="true">'+number+'</span>';
+      const label=i?'移除第 '+(i+1)+' 輛'+names[k]:names[k]+'車頭';
+      return '<button aria-label="'+label+'" '+(i?'data-remove="'+i+'"':'disabled')+'><small>'+number+
+        (i?'<b>×</b>':'')+'</small>'+sprite(k,color)+'</button>';
+    }).join('');
+    $('DepotTip').textContent=ok?(full?'已滿編，點車廂可解聯。':'點車廂可解聯，＋ 加掛'+names[nextCar]+'。'):
+      owner()?'請先停穩再套用編組。':'只有駕駛能套用編組。';
     $('Couple').disabled=!ok;
+    $('Shorter').disabled=n===1;
+    $('Longer').disabled=full;
+    $('Longer').setAttribute('aria-label','加掛一輛'+names[nextCar]);
+    for(const b of depot.querySelectorAll('[data-cars]'))b.setAttribute('aria-pressed',String(+b.dataset.cars===n));
     for(const b of depot.querySelectorAll('[data-car]')){
       const k=b.dataset.car;
-      b.setAttribute('aria-pressed',String(k===draft[0]));
-      b.disabled=draft.length>=5&&['coach','container','tank'].includes(k);
+      if(engines.includes(k))b.setAttribute('aria-pressed',String(k===draft[0]));
+      else b.disabled=full;
     }
   }
+  function resize(n){
+    while(draft.length<n)draft.push(nextCar);
+    draft.length=n;
+    sound('click');refresh();
+  }
+  $('Formation').onclick=e=>{
+    const b=e.target.closest('[data-remove]');
+    if(!b)return;
+    const i=+b.dataset.remove;
+    draft.splice(i,1);sound('click');refresh();
+    if(e.detail===0)($('Formation').children[Math.min(i,draft.length-1)]?.closest('[data-remove]')||$('Longer')).focus();
+  };
+  $('Shorter').onclick=()=>resize(draft.length-1);
+  $('Longer').onclick=()=>resize(draft.length+1);
+  for(const b of depot.querySelectorAll('[data-cars]'))b.onclick=()=>resize(+b.dataset.cars);
   for(const b of depot.querySelectorAll('[data-car]'))b.onclick=()=>{
     const k=b.dataset.car;
-    if(['electric','diesel','steam'].includes(k))draft[0]=k;
-    else if(draft.length<5)draft.push(k);
-    refresh();
+    if(engines.includes(k))draft[0]=k;
+    else{nextCar=k;draft.push(k);}
+    sound('click');refresh();
   };
-  function compose(consist,save){
+  function compose(consist,save,paint){
     saveToGarage=save;
+    color=paint;
     draft=consist.slice();
-    $('Couple').textContent=save?'存入我的車庫':'套用編組';
+    nextCar=draft[1]?draft.at(-1):'coach';
+    $('DepotTitle').textContent=save?'新增編組':'編組 '+String((state?.key??0)+1).padStart(2,'0')+' 號';
+    $('Couple').textContent=save?'存入我的車庫':'套用到桌上列車';
+    for(const b of depot.querySelectorAll('[data-car]')){
+      const k=b.dataset.car;
+      b.innerHTML=sprite(k,color)+'<span>'+(engines.includes(k)?'':'＋')+names[k]+'</span>';
+    }
     refresh();depot.showModal();
   }
-  $('Depot').onclick=()=>{if(state)compose(state.consist||['electric','coach','coach']);};
+  $('Depot').onclick=()=>{if(state)compose(state.consist,null,state.paint);};
   $('DepotClose').onclick=()=>depot.close();
   depot.onkeydown=e=>e.stopPropagation();
   $('Couple').onclick=()=>{

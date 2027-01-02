@@ -1,32 +1,25 @@
 import {collectionBoxes} from './model-boxes.mjs?v=2027010404';
-import {findParking} from './model-assist.mjs?v=2027010402';
+import {findParking} from './model-assist.mjs?v=2027010501';
 // The shared board owns the physical trains. Only the player's recent
 // formations are kept here, never driver identities or locations.
-import {MAX_TRAINS,manualTrains,trainForDriver} from './layout.mjs?v=2027010402';
-import {sprite} from './model-workshop.mjs?v=2027010402';
+import {MAX_TRAINS,MAX_CARS,validConsist,manualTrains,trainForDriver} from './layout.mjs?v=2027010501';
+import {sprite} from './model-workshop.mjs?v=2027010501';
 
-const presets=[['steam','coach','coach'],['electric','coach','coach'],['diesel','container','tank']];
+const presets=[['steam','coach','coach'],['electric',...Array(5).fill('coach')],['diesel','container','tank']];
 const labels={steam:'蒸汽機車',electric:'電聯車',diesel:'柴油機車'};
 const number=t=>String((t.key??0)+1).padStart(2,'0');
 const storageKey='rail-garage-v1';
-const valid=c=>Array.isArray(c)&&c.length>=1&&c.length<=5&&typeof c[0]==='string'&&
-  Object.hasOwn(labels,c[0])&&c.slice(1).every(k=>['coach','tank','container'].includes(k));
 const boxOf=c=>collectionBoxes[c?.paint-1];
 function formation(c){
-  let paint=c.map(sprite).join('');
-  const box=boxOf(c);
-  if(box){
-    const hex=n=>'#'+n.toString(16).padStart(6,'0');
-    paint=paint.replace(/#(?:fff2ce|ffeac2|e89639|2b3a3d)/g,hex(box.livery.body))
-      .replace(/#(?:e05c35|e5763a|efb14b)/g,hex(box.livery.accent));
-  }
-  return '<span class="mgStock">'+paint+'</span>';
+  const cars=c.map(k=>sprite(k,c.paint));
+  const row=list=>'<span class="mgStock">'+list.join('')+'</span>';
+  return cars.length<=6?row(cars):'<span class="mgLong">'+row(cars.slice(0,6))+row(cars.slice(6))+'</span>';
 }
 function load(){
   try{
     const entries=JSON.parse(localStorage.getItem(storageKey));
-    if(Array.isArray(entries))return entries.map(v=>valid(v?.cars)&&Number.isInteger(v.paint)&&boxOf(v)?
-      Object.assign(v.cars,{paint:v.paint}):v).filter(valid).slice(0,6);
+    if(Array.isArray(entries))return entries.map(v=>validConsist(v?.cars)&&Number.isInteger(v.paint)&&boxOf(v)?
+      Object.assign(v.cars,{paint:v.paint}):v).filter(validConsist).slice(0,6);
   }catch{}
   return [];
 }
@@ -38,20 +31,24 @@ export function createGarage({root,action,compose,place,ride,notice,collection})
     <div class="mgBody">
       <div class="mgHeading"><strong>桌上列車</strong><small id="mgCount"></small></div>
       <div id="mgList"></div>
-      <div class="mgHeading mgPersonal"><strong>我的車庫</strong><button id="mgBoxes">收藏車盒</button><button id="mgEdit">自訂編組</button></div>
+      <div class="mgHeading mgPersonal"><strong>我的車庫</strong><button id="mgBoxes">收藏車盒</button><button id="mgEdit">新增編組<small>1 至 ${MAX_CARS} 輛</small></button></div>
       <div id="mgOptions"></div>
       <div class="mgChoice" role="group" aria-label="放車方式">
         <button id="mgPrivate">私人車</button><button id="mgShared">共用車</button>
       </div>
       <p id="mgNote"></p>
     </div>
-    <div class="mgActions"><button id="mgPlace">自己選位置</button><button id="mgAuto">自動放車</button></div>`;
+    <div class="mgActions">
+      <p id="mgHandoff" hidden></p>
+      <button id="mgPlace" aria-describedby="mgHandoff">自己選位置</button>
+      <button id="mgAuto" aria-describedby="mgHandoff">自動放車</button>
+    </div>`;
   root.append(d);
   const $=id=>d.querySelector('#mg'+id);
   let exhibit,board,me,personal=true,chosen,marked,entries=load(),saved=true,lastList='';
   $('Boxes').onclick=()=>{close();collection();};
   function remember(c,color){
-    if(!valid(c))return;
+    if(!validConsist(c))return;
     const savedCars=c.slice();
     if(color)savedCars.paint=color;
     entries=[savedCars,...entries.filter(v=>v.join()!==c.join()||v.paint!==color)].slice(0,6);
@@ -89,6 +86,7 @@ export function createGarage({root,action,compose,place,ride,notice,collection})
       if(self){
         if(busy)controls=button('brake',t.level?'煞停':'停車中',!t.level);
         else{
+          controls+=button('edit','改這列<small>1 至 '+MAX_CARS+' 輛</small>');
           if(!t.private)controls+=button('release','交車');
           if(key)controls+=button('store','收車');
         }
@@ -112,10 +110,12 @@ export function createGarage({root,action,compose,place,ride,notice,collection})
     $('Place').textContent='自己選位置';
     $('Note').textContent=personal?'只有你能開，離開時自動收回車庫。':
       '停車後可以交給朋友，離開時列車會留下。';
-    if(mine&&maySwap)$('Note').textContent='放車時會交出 '+number(mine)+' 號車。'+$('Note').textContent;
+    const handoff=mine&&!why?'放新車時，'+number(mine)+' 號會交棒並停在軌道上。可選「改這列」，或先鋪第二環線。':'';
+    $('Handoff').hidden=!handoff;
+    if($('Handoff').textContent!==handoff)$('Handoff').textContent=handoff;
     if(!saved)$('Note').textContent+=' 目前只能暫存編組。';
     if(!maySwap)$('Note').textContent=why+'，就能換車。';
-    if(boxed)$('Note').textContent=boxed.name+' · '+(maySwap?'按自動放車，或自己選位置':why+'，再按自動放車。');
+    if(boxed)$('Note').textContent=boxed.name+' · '+(maySwap?'私人車，離桌時收回車庫。':why+'，再按自動放車。');
   }
   function close(){if(d.open)d.close();}
   $('List').onclick=e=>{
@@ -123,6 +123,11 @@ export function createGarage({root,action,compose,place,ride,notice,collection})
     if(!b||b.disabled)return;
     const key=+b.dataset.key,op=b.dataset.op;
     if(op==='brake'){action('power',{key,level:0});return;}
+    if(op==='edit'){
+      const mine=trainForDriver(board,me);
+      if(!mine||(mine.key??0)!==key)return;
+      close();compose(mine.consist,null,mine.paint);return;
+    }
     if(!exhibit||op!=='store')close();
     if(op==='ride')return ride(key);
     action(op,{key,...(op==='claim'&&{swap:true})});
@@ -139,10 +144,13 @@ export function createGarage({root,action,compose,place,ride,notice,collection})
   }
   $('Place').onclick=()=>put(false);
   $('Auto').onclick=()=>put(true);
-  $('Edit').onclick=()=>compose(chosen,c=>{
-    exhibit=null;remember(c);choices();paint();
-    $('Options').firstElementChild.scrollIntoView({block:'nearest'});
-  });
+  $('Edit').onclick=()=>{
+    const color=chosen.paint;
+    compose(chosen,c=>{
+      exhibit=null;remember(c,color);choices();paint();
+      $('Options').firstElementChild.scrollIntoView({block:'nearest'});
+    },color);
+  };
   $('Private').onclick=()=>{personal=true;paint();};
   $('Shared').onclick=()=>{personal=false;paint();};
   $('Close').onclick=close;

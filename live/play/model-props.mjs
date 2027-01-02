@@ -1,7 +1,7 @@
 // Player-built scenery. Local X follows the rail. A placement is baked
 // into one instance batch per shared material and primitive, across the board.
 import * as T from 'three';
-import * as line from './layout.mjs?v=2027010402';
+import * as line from './layout.mjs?v=2027010501';
 const pi=Math.PI,half=pi/2;
 const stone=0xa09d8e,chalk=0xfff5d2,lacquer=0x993b22,oak=0x815231,
   forest=0x174844,soot=0x223237,amber=0xfcb43b,copper=0xc37234;

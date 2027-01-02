@@ -3,7 +3,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PARTS,GAUGE_MM,BED_MM,OVAL_PARTS,createGauge,starterGauge,ovalGauge,geometry,
   inspectGauge,previewGauge,placeGauge,removeGauge,switchGauge,billOfMaterials,
-  gaugeRoute,sampleGauge,encodeGauge,decodeGauge} from '../live/play/model-gauge.mjs';
+  gaugeRoute,gaugeCapacity,sampleGauge,encodeGauge,decodeGauge} from '../live/play/model-gauge.mjs';
+
+test('test runs use whole cars and reserve space to turn around at the end of an open line',()=>{
+  assert.equal(gaugeCapacity(gaugeRoute(createGauge())),0);
+  assert.equal(gaugeCapacity(gaugeRoute(starterGauge())),1);
+  assert.equal(gaugeCapacity(gaugeRoute(ovalGauge())),12);
+  for(const n of [1,3,8,12]){
+    const length=n*117;
+    assert.equal(gaugeCapacity({length,closed:true}),n);
+    assert.equal(gaugeCapacity({length,closed:false}),n-1);
+    assert.equal(gaugeCapacity({length:length+58,closed:false}),n);
+  }
+});
 
 const close=(a,b,eps=1e-7)=>assert.ok(Math.abs(a-b)<eps,a+' != '+b);
 const at=(p,x,y,angle)=>{

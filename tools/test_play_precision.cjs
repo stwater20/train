@@ -26,6 +26,10 @@ async function run(engine){
   try{
     await p.goto(url);await open();
     await check('starter',390,844);
+    await tap('Drive');
+    assert.equal(await p.inputValue('#mpCars'),'1');
+    assert.ok(await p.isDisabled('#mpCars'));
+    await tap('Park');
     for(let i=1;i<=13;i++){
       if(i===5)await check('curve',320,568);
       await tap('Add');
@@ -33,6 +37,15 @@ async function run(engine){
     assert.match(await p.textContent('#mpInfo'),/14 段 · 已接通/);
     await check('oval',390,844);
     await tap('Drive');await check('ride',390,844);
+    assert.equal(await p.inputValue('#mpCars'),'3');
+    await p.selectOption('#mpCars','12');
+    assert.equal(await p.getAttribute('#mpCanvas','data-cars'),'12');
+    await tap('Fit');await check('twelve',320,568);
+    assert.ok((await p.locator('#mpCars').boundingBox()).height>=44);
+    assert.ok(await p.isHidden('#mpGuide'));
+    await p.selectOption('#mpCars','1');
+    assert.equal(await p.getAttribute('#mpCanvas','data-cars'),'1');
+    await p.selectOption('#mpCars','8');
     await tap('Pause');await tap('View');await check('horizontal',568,320);
     await tap('Park');await tap('Undo');await check('last',568,320);
     await tap('Add');await tap('List');
@@ -41,6 +54,8 @@ async function run(engine){
     await tap('Exit');
     await p.reload();await open();
     assert.match(await p.textContent('#mpInfo'),/14 段 · 已接通/);
+    await tap('Drive');assert.equal(await p.inputValue('#mpCars'),'8');
+    await tap('Park');
     await tap('Preset');await p.getByText('空白工作台',{exact:true}).tap();
     await p.locator('#mpCanvas').tap();
     await tap('Turnout');await tap('Add');

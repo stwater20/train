@@ -1,7 +1,7 @@
 // node --test tools/test_play_save.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createLayout,makeAuto,sidingPlan,TURNOUTS,MAX_TRAINS} from '../live/play/layout.mjs';
+import {createLayout,makeAuto,sidingPlan,TURNOUTS,MAX_TRAINS,MAX_CARS,editLayout} from '../live/play/layout.mjs';
 import {encodeBlueprint,decodeBlueprint,restoreLayout} from '../live/play/blueprint.mjs';
 import {World} from '../live/play/world.mjs';
 
@@ -35,6 +35,39 @@ test('all turnout orientations and dense tracks survive',()=>{
   const l=createLayout(0),options=TURNOUTS.flatMap(t=>[t,t.slice(0,3)+'1']);
   l.tiles=l.tiles.map((_,i)=>i===l.index?'EW':options[i%options.length]);
   assert.deepEqual(decodeBlueprint(encodeBlueprint(l)),l);
+});
+
+test('long mixed trains keep the same link sizes across every N1–N4 layout format',()=>{
+  const l=createLayout(0);
+  l.driver='host';
+  const send=(action,data,id=l.driver)=>assert.equal(editLayout(l,id,{action,...data}),undefined);
+  const train=(length,seed)=>[['electric','diesel','steam'][seed%3],
+    ...Array.from({length:length-1},(_,i)=>['coach','container','tank'][(i+seed)%3])];
+  function roundTrip(prefix){
+    const code=encodeBlueprint(l);
+    assert.equal(code.slice(0,2),prefix);
+    const copy=decodeBlueprint(code);
+    assert.deepEqual(copy.consist,l.consist);
+    assert.deepEqual(copy.trains.map(t=>t.consist),l.trains.map(t=>t.consist));
+    assert.equal(encodeBlueprint(copy),code);
+    const packet=JSON.stringify({type:'layout',action:'restore',revision:Number.MAX_SAFE_INTEGER,code});
+    assert.ok(packet.length<=(prefix==='N1'||prefix==='N2'?512:1600));
+    return code.length;
+  }
+  const length=roundTrip('N1');
+  for(let n=1;n<=MAX_CARS;n++)for(let seed=0;seed<3;seed++){
+    send('consist',{consist:train(n,seed)});
+    assert.equal(roundTrip('N1'),length);
+  }
+  send('spawn',{index:22,consist:train(MAX_CARS,0),private:false},'guest');
+  roundTrip('N2');
+  for(let rows=12;rows<=40;rows+=4){
+    send('expand',{rows,revision:l.revision,loop:true});
+    if(l.trains.length<MAX_TRAINS-1)
+      send('spawn',{index:(rows-4)*12+8,consist:train(MAX_CARS,rows),private:false},'driver-'+rows);
+    roundTrip(rows>20?'N4':'N3');
+  }
+  assert.equal(l.trains.length,MAX_TRAINS-1);
 });
 
 function fleet(){
@@ -142,6 +175,15 @@ function modified(code,change){
   bytes.writeUInt16BE(n,bytes.length-2);
   return code.slice(0,2)+bytes.toString('base64url');
 }
+test('packed rolling stock rejects unused bits, empty couplings and unknown cars',()=>{
+  const l=createLayout(0);
+  l.consist=['diesel',...Array(11).fill('tank')];
+  const code=encodeBlueprint(l);
+  for(const change of [
+    b=>b[194]|=16,b=>b[198]|=7,b=>b[198]&=~(7<<3),b=>b[198]|=7<<3,
+    b=>{b[194]=128;b.writeUInt32BE(1,195);}
+  ])assert.equal(decodeBlueprint(modified(code,change)),null);
+});
 test('N2 rejects duplicate slots, invalid cars and overlapping or invalid train positions',()=>{
   const code=encodeBlueprint(fleet());
   for(const change of [

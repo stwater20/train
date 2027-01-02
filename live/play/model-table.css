@@ -546,3 +546,10 @@
   #modelPanel .mtTitle{padding-block:2px}
   #modelPanel .mtPaper{gap:6px}
 }
+
+#modelTable .mtStage #modelWhole{
+  position:absolute;right:var(--pad-r);bottom:10px;min-height:44px;padding-inline:15px;
+  border-color:#ffe6ad66;border-radius:24px;background:#08262ce6;color:#ffdd97;font-size:14px;
+  box-shadow:0 3px 9px #0003
+}
+#modelTable .mtStage #modelWhole[aria-pressed=true]{background:#f8d697;color:#142e30}

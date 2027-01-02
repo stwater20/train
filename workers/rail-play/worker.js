@@ -1,7 +1,7 @@
 // One shared map and isolated, link-only model tables.
 import net from '../../live/net.json';
 import { createNetwork } from '../../live/play/network.mjs';
-import { createLayout,layoutMoving,manualTrains,trainForDriver } from '../../live/play/layout.mjs';
+import { createLayout,layoutMoving,manualTrains,trainForDriver } from '../../live/play/layout.mjs?v=2027010501';
 import { World, allowMessage, accepting } from '../../live/play/world.mjs';
 
 // The private tables never request a route. Only build the read-only

@@ -1,10 +1,10 @@
-import {smartTrack} from './model-assist.mjs?v=2027010402';
+import {smartTrack} from './model-assist.mjs?v=2027010501';
 import * as T from 'three';
 import {createLighting} from './model-light.mjs?v=2027010402';
-import {createDiorama} from './model-scenery.mjs?v=2027010404';
-import {createCockpit} from './cockpit.mjs?v=2027010302';
+import {createDiorama} from './model-scenery.mjs?v=2027010501';
+import {createCab} from './model-cab.mjs?v=2027010501';
 import {disposeTree} from './corridor.mjs?v=2027010111';
-import {autoLayout,trainLayout,layoutMoving,layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength,COLS,ROWS,MAX_ROWS,ROW_STEP} from './layout.mjs?v=2027010402';
+import {autoLayout,trainLayout,layoutMoving,layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength,COLS,ROWS,MAX_ROWS,ROW_STEP} from './layout.mjs?v=2027010501';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const directions={E:[1,0,'W'],W:[-1,0,'E'],N:[0,-1,'S'],S:[0,1,'N']};
@@ -67,7 +67,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   let pending=0,destroyed=false,state,received=0,last=0,revision=-1,tilesKey='',count=0,breaks=0;
   let width,height,turn=false,inCab=false,zoom=1,panX=0,panY=0,cell=1,depth=1;
   let rows=ROWS,midZ=(rows-1)/2;
-  let hornUntil=0,yaw=0,pitch=0,props={light:true,wiper:false,disco:false};
+  let hornUntil=0,yaw=0,pitch=0,props={light:true,wiper:false,dim:null};
   let idle;
   let suspended=false;
   function wake(){if(suspended)return;clearTimeout(idle);if(!pending&&!destroyed)pending=requestAnimationFrame(render);}
@@ -76,11 +76,11 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   const scenic=new T.OrthographicCamera(-4,4,4,-4,.01,90);
   const tripod=new T.PerspectiveCamera(45,1,.008,90);
   let framing=null;
+  let whole=false;
   let lens='table',azimuth=.56,elevation=.53,magnify=1,second=false,twilight=1;
   const centre=new T.Vector3(),offset=new T.Vector3();
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const cab=createCockpit('model');
-  dash.add(cab.group);
+  let cab;
   // Dots mark the corners of a grid square without hiding the miniature scenery.
   const marks=new T.Group();
   const grid=new T.InstancedMesh(new T.CylinderGeometry(.036,.036,.012,8),
@@ -251,7 +251,10 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     forward.fov=clamp(76/aspect**.42,59,91);
     forward.updateProjectionMatrix();
     eye.updateProjectionMatrix();
-    if(inCab)cab.resize(aspect);
+    if(inCab){
+      if(!cab){cab=createCab();dash.add(cab.group);}
+      cab.resize(aspect);
+    }
     const budget=matchMedia('(pointer:coarse)').matches?1250000:2600000;
     const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(budget/(width*height)));
     const w=Math.round(width*dpr),hh=Math.round(height*dpr);
@@ -319,13 +322,12 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
       const ahead=layoutPose(L,-front*CAR_SPACING+(L.reverse?-.49:.49));
       const delta=ahead?ahead.yaw-leading.yaw:0;
       const look=Math.atan2(Math.sin(delta),Math.cos(delta))*.55;
-      forward.rotation.set(-.187+pitch+(leading.pitch||0)*(L.reverse?-1:1),heading+look+yaw,0,'YXZ');
+      forward.rotation.set(-.24+pitch+(leading.pitch||0)*(L.reverse?-1:1),heading+look+yaw,0,'YXZ');
       eye.rotation.set(-.113+pitch,yaw,0,'YXZ');
       const wait=Math.ceil((L.dwellUntil-L.time)/1000);
-      const line=L.siding?(L.tiles[15][3]==='1'?'待避線':'主線'):'縱谷模型線';
-      animating=cab.update({speed,level:L.level,props,hornUntil,riders:L.people,modelTarget:L.target,
-        modelSign:wait>0?'停站 '+wait+' 秒':L.waiting?'等待放行':L.blocked?'前方不通':L.reverse?'反向行駛':line,
-        modelLength:L.consist?.[0]==='steam'?'蒸汽列車':L.freight?'貨運列車':count+' 格',path:{length:86},pos:L.target||0},(now-last)/1000)||animating;
+      const modelSign=wait>0?'停 '+wait+' 秒':L.waiting==='train'?'等前車':L.waiting?'紅燈':L.blocked?'斷軌':
+        L.siding?(L.tiles[15][3]==='1'?'待避線':'主線'):L.reverse?'反向':L.speed&&!L.level?'煞車':L.level?'行駛':'停車';
+      animating=cab.update({speed,train:L,props,hornUntil,modelSign,night:twilight===2},(now-last)/1000)||animating;
       draw(forward);
       renderer.clearDepth();
       renderer.render(dash,eye);
@@ -343,14 +345,27 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
       centre.set(a.x*.56+b.x*.44,.154+(a.y||0),a.z*.56+b.z*.44);
       const side=lens==='side',cam=side?tripod:scenic;
       const altitude=clamp(elevation,side?.14:.29,1.35);
-      const span=clamp(3.58*height/width,1.91,4.85)/magnify;
+      let span=clamp(3.58*height/width,1.91,4.85);
+      const full=whole&&!side&&!framing&&cars.length>1;
+      if(full){
+        // Use a fixed scale around the entire formation. A changing bounding
+        // box alone would make the camera pump on each miniature bend.
+        let x0=a.x,x1=a.x,z0=a.z,z1=a.z;
+        for(const p of cars)if(p){
+          x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);
+          z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);
+        }
+        centre.set((x0+x1)/2,.22,(z0+z1)/2);
+        span=(CAR_SPACING*(cars.length-1)+1.45)*Math.max(height/width,Math.sin(altitude),.56);
+      }
+      span/=magnify;
       if(!side){
         cam.top=span*.5;cam.bottom=-cam.top;cam.right=cam.top*width/height;cam.left=-cam.right;
         cam.updateProjectionMatrix();
       }
       // Keep the focal train near the lower third in portrait. Offset the
       // framing along camera-up so the measured focal distance stays intact.
-      const lift=span*(framing?.lift??(height>width?.118:.044));
+      const lift=span*(full?.018:framing?.lift??(height>width?.118:.044));
       if(framing){
         const shift=span*framing.offset*width/height;
         centre.x-=shift*Math.cos(azimuth);
@@ -370,7 +385,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     else if(!reduced&&lens!=='table'&&twilight!==0)idle=setTimeout(wake,70);
   }
   function camera(mode){
-    lens=mode;inCab=mode==='cab';
+    whole=false;lens=mode;inCab=mode==='cab';
     canvas.dataset.view=lens;
     zoom=magnify=1;panX=panY=0;
     azimuth=mode==='side'?.24:.56;
@@ -417,7 +432,9 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     ray.setFromCamera({x:x*2/width,y:-y*2/height},eye);
     const hit=ray.intersectObject(cab.group,true).find(v=>v.object.userData.action);
     const name=hit?.object.userData.action;
-    if(name&&Object.hasOwn(props,name))props[name]=!props[name];
+    if(name&&Object.hasOwn(props,name)){
+      props[name]=!(props[name]??(twilight===2));sound('click');
+    }
     else if(name)action(name);
     else yaw=pitch=0;
     wake();
@@ -488,7 +505,8 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
       azimuth=shot.angle;elevation=shot.elevation;magnify=shot.zoom;wake();
     },
     suspend(value){suspended=value;if(!value)wake();},
-    train(value){second=value;wake();},
+    train(value){second=value;whole=false;wake();},
+    whole(value){whole=value;magnify=1;wake();},
     light(value){twilight=value;lighting.look(value);wake();},tool(key){tool=key;hover(hoverCell);},zoom:k=>zoomAt(k?zoom*k:1),horn:()=>{hornUntil=performance.now()+700;wake();},
     dispose(){
       destroyed=true;clearTimeout(idle);cancelAnimationFrame(pending);observer.disconnect();events.abort();

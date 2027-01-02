@@ -4,8 +4,8 @@ import {changeCabin, emptyCabin, cabinState} from './interactions.mjs';
 import {resolveSeat, stepWalk, spawnAt, spawnStation, canSit, standAt} from './walk.mjs';
 import {createShift, advanceShift, actShift, leaveShift, letGo, shiftView, isPartyMode} from './shift.mjs';
 import {crowdAt} from './crowd.mjs';
-import {COLS,ROWS,MAX_ROWS,createLayout, advanceLayout, editLayout, releaseLayout, activeRail, layoutMoving, manualTrains, trainForDriver, resumeAuto} from './layout.mjs';
-import {restoreLayout} from './blueprint.mjs';
+import {COLS,ROWS,MAX_ROWS,createLayout, advanceLayout, editLayout, releaseLayout, activeRail, layoutMoving, manualTrains, trainForDriver, resumeAuto} from './layout.mjs?v=2027010501';
+import {restoreLayout} from './blueprint.mjs?v=2027010501';
 const targets = { tra: [0, 45, 90, 130], thsr: [0, 100, 220, 300], trtc: [0, 30, 55, 80] };
 const names = ['石虎', '山羌', '藍鵲', '黑熊', '水鹿', '白鷺', '飛鼠', '海豚'];
 

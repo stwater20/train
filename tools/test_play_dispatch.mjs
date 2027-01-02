@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import module from 'node:module';
 import {World} from '../live/play/world.mjs';
 import {advanceLayout,autoIndex,autoLayout,BRIDGE_HEIGHT,CAR_SPACING,createLayout,
-  doublePlan,doubleReason,editLayout,layoutMoving,layoutPose,layoutPoses,makeAuto,
+  doublePlan,doubleReason,editLayout,layoutMoving,layoutPose,layoutPoses,makeAuto,MAX_CARS,
   occupied,predictLayout,releaseLayout,signalRed,sidingReason,validateLayout} from '../live/play/layout.mjs';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' ≈ '+b);
@@ -24,10 +24,10 @@ function setup(){
   return {l,send,deny,wait};
 }
 
-test('manual consists carry one engine and up to four cars, including in reverse',()=>{
+test('manual consists validate engine and rolling stock, including in reverse',()=>{
   const {l,send,deny,wait}=setup();
   for(const consist of [[],null,'steam',['tank'],['electric','steam'],['diesel','invalid'],
-    ['electric',...Array(5).fill('coach')]])deny('consist',{consist});
+    ['electric',...Array(MAX_CARS).fill('coach')]])deny('consist',{consist});
   deny('consist',{consist:['steam']},'guest');
   send('consist',{consist:['steam','coach','tank','container','coach']});
   assert.ok(l.freight);
@@ -46,6 +46,65 @@ test('manual consists carry one engine and up to four cars, including in reverse
   assert.equal(l.freight,false);
   send('stock',{freight:true});
   assert.deepEqual(l.consist,['diesel','container','tank']);
+});
+
+test('a twelve-car train protects the rear beyond a bend and stops tail first at a gap',()=>{
+  const {l,send,deny,wait}=setup();
+  const consist=['electric',...Array(11).fill('coach')];
+  send('consist',{consist});
+  assert.equal(MAX_CARS,12);
+  assert.equal(layoutPoses(l).filter(Boolean).length,12);
+  assert.ok(occupied(l,61));
+  deny('track',{index:61,tile:0,expected:'NS'},'guest');
+  send('track',{index:49,tile:0,expected:'NS'},'guest');
+  send('reverse');
+  send('power',{level:3});
+  wait(3000);
+  assert.equal(l.speed,0);
+  assert.ok(l.blocked);
+  near(layoutPoses(l).at(-1).z,4.5+.27);
+  send('consist',{consist:consist.slice(0,6)});
+  assert.ok(!l.blocked);
+  assert.ok(!occupied(l,61));
+  send('track',{index:61,tile:0,expected:'NS'},'guest');
+  deny('consist',{consist});
+  send('reverse');
+  send('power',{level:3});
+  wait(1700);
+  assert.ok(l.speed>0);
+  deny('consist',{consist});
+});
+
+test('a short circuit cannot put a sixth car over the engine, or accept a failed seat swap',()=>{
+  const {l,send,deny}=setup();
+  const short=['steam',...Array(4).fill('coach')],long=[...short,'tank'];
+  for(const [index,tile] of [[39,'ES'],[40,'SW'],[51,'NE'],[52,'WN']])
+    send('track',{index,tile,expected:0});
+  deny('spawn',{index:39,consist:long,swap:true});
+  send('consist',{consist:long});
+  deny('place',{index:39});
+  send('consist',{consist:short});
+  send('place',{index:39});
+  deny('consist',{consist:long});
+  assert.ok(validateLayout({...l,consist:long}));
+  send('consist',{consist:['steam']});
+  assert.equal(layoutPoses(l).length,1);
+});
+
+test('long placement chooses the side that fits the entire train and keeps the tail on the rail',()=>{
+  const {l,send,deny}=setup();
+  const consist=['diesel',...Array(11).fill('tank')];
+  for(let i=0;i<7;i++)send('track',{index:i,tile:'EW',expected:0});
+  send('consist',{consist});
+  deny('place',{index:0});
+  send('track',{index:7,tile:'EW',expected:0});
+  send('place',{index:0});
+  assert.equal(l.exit,'W');
+  assert.ok(layoutPoses(l).every(Boolean));
+  deny('track',{index:7,tile:0,expected:'EW'},'guest');
+  send('place',{index:7});
+  assert.equal(l.exit,'E');
+  deny('track',{index:0,tile:0,expected:'EW'},'guest');
 });
 
 test('a following train brakes behind the last coach, starts again and cannot be placed over another car',()=>{
