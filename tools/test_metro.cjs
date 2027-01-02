@@ -5,6 +5,90 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base='http://127.0.0.1:'+Number(process.argv[2]||8000);
 const only=process.argv[3]?.split(',');
+
+async function checkStationArt(page,go){
+  const designs=new Map();
+  let original;
+  for(const lang of ['zh','en','ja']){
+    await go((lang==='zh'?'/':'/'+lang+'/')+'metro/drive/?line=br&start=BR01&end=BR20');
+    const {stops,places,scenes,stations}=await page.evaluate(()=>{
+      const stations=[],drawn=new Set(),images=new Map();
+      const canvas=document.createElement('canvas');
+      canvas.width=384;canvas.height=112;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      function checkMural(st,style){
+        if(drawn.has(st.slug))return;
+        drawn.add(st.slug);
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        metroMural(ctx,canvas.width,canvas.height,st,style);
+        const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        const colors=new Set();
+        for(let i=0;i<pixels.length;i+=4){
+          if(pixels[i+3]!==255)throw Error('unpainted mural: '+st.slug);
+          if(colors.size<8)colors.add(pixels[i]*65536+pixels[i+1]*256+pixels[i+2]);
+        }
+        if(colors.size<8)throw Error('empty mural: '+st.slug);
+        // Compare renders from this run only. The artwork can change freely.
+        const image=canvas.toDataURL();
+        if(images.has(image))throw Error('duplicate mural: '+st.slug+' and '+images.get(image));
+        images.set(image,st.slug);
+      }
+      // Architecture reads the active line. Keep each route change synchronous
+      // and restore the actual trip before the next animation frame.
+      const active=ROUTE;
+      try{
+        for(const [line,route] of Object.entries(METRO.lines)){
+          for(const path of route.services)for(const codes of [path,[...path].reverse()]){
+            ROUTE=metroRoute(ROUTES.tamsui,new URLSearchParams({line,start:codes[0],end:codes.at(-1)}));
+            const bays=metroBoardingBays(ROUTE);
+            if(bays.some(({d,car},i)=>d<2||d>ROUTE.trainLen||
+              (i>0&&d-bays[i-1].d<3.8)||Boolean(car)!==ROUTE.thirdRail))
+              throw Error('invalid platform boarding position: '+line);
+            if(ROUTE.thirdRail&&new Set(bays.map(b=>b.car)).size!==ROUTE.cars)
+              throw Error('missing platform car number: '+line);
+            ROUTE.stations.forEach((st,i)=>{
+              const {title,...style}=metroArchitecture(st,i);
+              stations.push({line,code:st.code,slug:st.slug,local:metroSceneName(st),
+                island:st.island,platform:st.plat,underground:st.underground,...style});
+              checkMural(st,style);
+            });
+          }
+        }
+      }finally{ROUTE=active;}
+      return {stops:METRO.stops,places:metroPlaces,scenes:metroMuralScenes,stations};
+    });
+    const slugs=new Set(Object.values(stops).map(([,slug])=>slug));
+    assert.deepEqual(new Set(Object.keys(places)),slugs,lang+' station names');
+    assert.deepEqual(new Set(Object.keys(scenes)),slugs,lang+' mural coverage');
+    assert.equal(new Set(Object.values(scenes)).size,slugs.size,'duplicate mural composition');
+    assert.deepEqual(new Set(stations.map(st=>st.code)),new Set(Object.keys(stops)),lang+' route coverage');
+    if(lang==='ja')assert.equal(stops.R10[0],'台北駅');
+    if(original)assert.deepEqual({places,scenes},original,lang+' station data');
+    else original={places,scenes};
+    for(const st of stations){
+      const [name,slug]=stops[st.code],id=st.line+'-'+st.code;
+      assert.equal(st.slug,slug,id);
+      assert.equal(st.local,places[slug][0],id);
+      if(lang!=='ja')assert.equal(name,places[slug][lang==='en'?1:0],id);
+      assert.ok(Number.isInteger(st.seed),id);
+      if(designs.has(id))assert.deepEqual(st,designs.get(id),lang+' station changed: '+id);
+      else designs.set(id,st);
+    }
+  }
+  assert.equal(designs.get('br-BR01').form,'garden');
+  assert.equal(designs.get('br-BR20').form,'wing');
+  assert.equal(designs.get('r-R10').form,'vault');
+  assert.equal(designs.get('r-R10').island,true);
+  assert.equal(designs.get('bl-BL12').platform,'L');
+  assert.equal(designs.get('br-BR20').platform,'R');
+  assert.equal(designs.get('br-BR24').underground,false);
+  assert.equal(designs.get('a-A7').underground,true);
+  assert.deepEqual(await page.evaluate(()=>[true,false].flatMap(forward=>[
+    metroPlatformNumber('bl','BL12',forward),metroPlatformNumber('r','R10',forward)
+  ])),[3,1,4,2]);
+  console.log(Object.keys(original.scenes).length+' distinct station murals and bilingual signs in zh/en/ja');
+}
+
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   try {
@@ -20,7 +104,7 @@ const only=process.argv[3]?.split(',');
       assert.equal(await page.locator('.metro-entry a').getAttribute('href'),path.split('?')[0]+'metro/');
     }
     await go('/metro/');
-    const lines=await page.evaluate(()=>METRO.lines);
+    const {lines,stops}=await page.evaluate(()=>METRO);
     assert.equal(await page.locator('.line-card').count(),Object.keys(lines).length);
     assert.equal(await page.locator('.line-list li').count(),Object.keys(lines).length);
     await go('/metro/r/');
@@ -52,7 +136,9 @@ const only=process.argv[3]?.split(',');
         walk:to('新埔','新埔民生'),planned:!!to('台北車站','八堵')
       };
     });
-    assert.deepEqual(planning,{count:170,disconnected:[],branches:['O12','O54'],coast:['V09','V26'],walk:['Y17'],planned:false});
+    const openStops=Object.values(lines).filter(l=>!l.planned).flatMap(l=>l.services.flat());
+    const count=new Set(openStops.map(code=>stops[code][1])).size;
+    assert.deepEqual(planning,{count,disconnected:[],branches:['O12','O54'],coast:['V09','V26'],walk:['Y17'],planned:false});
     await go('/metro/station/sb22/');
     assert.equal(await page.locator('#planner').count(),0);
     assert.equal(await page.locator('.local').count(),0);
@@ -67,21 +153,7 @@ const only=process.argv[3]?.split(',');
     const designs=new Map();
     let trips=0;
     if(only) assert.ok(only.every(key=>lines[key]),'unknown line: '+only);
-    if(!only||only.includes('br')){
-      // 同一站切換語言，保留原來的月台建築、海報圖版及沿線地標。
-      let original;
-      for(const lang of ['/','/en/','/ja/']){
-        await go(lang+'metro/drive/?line=br&start=BR01&end=BR20');
-        const appearance=await page.evaluate(()=>STATIONS.map((st,i)=>{
-          const {form,seed,sheet,tile}=metroArchitecture(st,i);
-          return [st.code,form,seed,sheet,tile];
-        }));
-        assert.equal(appearance[0][1],'garden');
-        assert.equal(appearance.at(-1)[1],'wing');
-        if(original)assert.deepEqual(appearance,original,lang);
-        original=appearance;
-      }
-    }
+    if(!only||only.includes('br'))await checkStationArt(page,go);
     for(const [key,line] of Object.entries(lines)){
       if(only&&!only.includes(key)) continue;
       for(const path of line.services){
@@ -102,8 +174,13 @@ const only=process.argv[3]?.split(',');
               tourDrive(); step(1/60);
             }
             const platforms=STATIONS.map((st,i)=>{
-              const {title,tile,sheet,form,bay,height,theme}=metroArchitecture(st,i);
-              return {code:st.code,ad:!!title,art:sheet+'-'+tile,form,bay,height,theme};
+              const spacing=st.island?-17.7:ROUTE.thirdRail?-4.2:4.2;
+              for(const s of [st.pos-PL+21,st.pos,st.pos+29]){
+                if(Math.abs(metroReturnTrack(s)-spacing)>1e-6)throw Error('platform clearance '+st.code);
+              }
+              if(platformRight(st)!==(ROUTE.thirdRail&&!st.island))throw Error('boarding side '+st.code);
+              const {title,tile,sheet,form,bay,height,theme,seed}=metroArchitecture(st,i);
+              return {code:st.code,ad:!!title,art:sheet+'-'+tile,form,bay,height,theme,seed};
             });
             return {platforms,codes:STATIONS.map(s=>s.code),stops:S.log.length,done:S.phase==='end',
               missed:S.log.filter(r=>r.miss||Math.abs(r.err)>1.5),url:shareUrl(),pos:S.pos};

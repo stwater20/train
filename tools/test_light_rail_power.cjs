@@ -7,7 +7,7 @@ const vm=require('node:vm');
 const T=require('../track/vendor/three.r149.min.js');
 const source=file=>readFileSync(join(__dirname,'../js',file+'.js'),'utf8');
 const {lines,metroRoute,buildLightRailWires}=vm.runInNewContext(
-  source('metro-network')+'\n'+source('metro-run')+'\n;({lines:METRO.lines,metroRoute,buildLightRailWires})',
+  source('metro-network')+'\n'+source('metro-layout')+'\n'+source('metro-run')+'\n;({lines:METRO.lines,metroRoute,buildLightRailWires})',
   {URLSearchParams,LANG:'zh',LANG_PATH:{zh:'/'},L:s=>s});
 const route=q=>metroRoute({electric:true,thirdRail:true},'?line='+q);
 for(const id in lines)assert.equal(route(id).thirdRail,!['v','k'].includes(id),id);

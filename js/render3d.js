@@ -133,6 +133,7 @@ function islSpread(s){ let v=0; for(const st of ISLANDS){ const a=st.pos-(PL-25)
 const PASS_ST=STATIONS.find(x=>x.overtake && x.plat==='I'), PASS_LAT=-4.4;
 function passLat(s){ if(!PASS_ST) return LOOP_LAT; const a=PASS_ST.pos-(PL-25), b=PASS_ST.pos+25; return PASS_LAT*smooth(a-170,a-40,s)*(1-smooth(b+40,b+170,s)); }
 function loopLat(s){
+  if(ROUTE.metro&&ROUTE.thirdRail)return metroReturnTrack(s);
   if(VALLEY)return valleySecond(s);
   if(isNorth)return LOOP_LAT+northPassing(s)+northBoreOffset(s);
   // The second road enters the 20 m turntable one spoke over.
@@ -611,13 +612,16 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint,tra){
     for(let j=0;j<segs;j++){
       const a=prof[j], b=prof[(j+1)%np], base=vi;
       for(let i=0;i<ns;i++){ const s=s0+(s1-s0)*i/(ns-1), f=fr(s);
-        pos.push(f.x+f.rx*a[0],a[1]+f.y,f.z+f.rz*a[0], f.x+f.rx*b[0],b[1]+f.y,f.z+f.rz*b[0]);
+        // Fitted profiles can widen independently on the two sides of a
+        // station approach. UVs remain on the original material section.
+        const left=o.project?o.project(s,a[0]):a[0],right=o.project?o.project(s,b[0]):b[0];
+        pos.push(f.x+f.rx*left,a[1]+f.y,f.z+f.rz*left, f.x+f.rx*right,b[1]+f.y,f.z+f.rz*right);
         if(o.fields)uv.push(a[0],s,b[0],s);
         else uv.push(L[j]*(o.u||1),s*(o.v||1),L[j+1]*(o.u||1),s*(o.v||1));
         vi+=2; }
       for(let i=0;i<ns-1;i++){ const k=base+i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); }
     }
-    if(o.caps){ for(const s of [s0,s1]){ const f=fr(s), base=vi; for(const p of prof){ pos.push(f.x+f.rx*p[0],p[1]+f.y,f.z+f.rz*p[0]); uv.push(0,0); vi++; } for(let j=1;j<np-1;j++) idx.push(base,base+j,base+j+1); } }
+    if(o.caps){ for(const s of [s0,s1]){ const f=fr(s), base=vi; for(const p of prof){ const x=o.project?o.project(s,p[0]):p[0];pos.push(f.x+f.rx*x,p[1]+f.y,f.z+f.rz*x); uv.push(0,0); vi++; } for(let j=1;j<np-1;j++) idx.push(base,base+j,base+j+1); } }
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
     if(!mat.side || mat.side===T.FrontSide){ mat.side=T.DoubleSide; }
     const m=new T.Mesh(g,mat); m.receiveShadow=o.receive!==false; m.castShadow=!!o.cast; scene.add(m); if(chunked&&!o.managed)localChunks.push([m,s0,s1]); return m;
@@ -637,7 +641,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint,tra){
     }
     const m=new T.InstancedMesh(geo,mat,list.length);
     if(o.interval){ m.userData.interval=o.interval; if(chunked)localChunks.push([m,...o.interval]); }
-    list.forEach((it,i)=>{ const f=fr(it.s); dummy.position.set(f.x+f.rx*it.lat,(it.h||0)+f.y+(AL&&it.terr?terrainH(it.s,it.lat):0),f.z+f.rz*it.lat); dummy.rotation.set(it.ax||0,-f.th+(it.ry||0),it.az||0);
+    list.forEach((it,i)=>{ const f=fr(it.s); dummy.position.set(f.x+f.rx*it.lat,(it.h||0)+f.y+(AL&&it.terr?terrainH(it.s,it.lat):0),f.z+f.rz*it.lat); dummy.rotation.set(it.ax||0,-f.th+(it.ry||0),it.az||0,ROUTE.metro?'YXZ':'XYZ');
       dummy.scale.set(it.sx||1,it.sy||1,it.sz||1); dummy.updateMatrix(); m.setMatrixAt(i,dummy.matrix); if(it.c!==undefined){ tmpC.set(it.c); m.setColorAt(i,tmpC); } });
     m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true;
     m.frustumCulled=false; m.castShadow=!!o.cast; m.receiveShadow=!!o.receive; scene.add(m); return m;
@@ -1321,10 +1325,11 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint,tra){
         for(let i=0;i<ns-1;i++){ const k=base+i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } }
       const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
       const m=new T.Mesh(g,mat); m.receiveShadow=true; scene.add(m); if(tokyoArt||coastArt||ROUTE.journey)localChunks.push([m,s0,s1]); };
-    const sl2=[];
+    const sl2=[],metroPair=ROUTE.metro&&ROUTE.thirdRail;
+    const followReturn=isLuodong||isSuao||isNorth||metroPair;
     for(const [i,L] of segs.entries()){
       await paint(2,.55+.26*i/segs.length);
-      if(isLuodong||isSuao||isNorth){
+      if(followReturn){
         ribbonL(L.s,L.e,[[-2.8,0],[-1.9,.3],[1.9,.3],[2.8,0]],trackBed,{u:.6});
       }else if(ROUTE.journey&&ROUTE.double){
         // Both directions use the same ballast UVs and sleeper-contact shading.
@@ -1332,7 +1337,13 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint,tra){
         ribbon(L.s,L.e,1,[[x-2.8*BW,0],[x-1.9*BW,.3],[x+1.9*BW,.3],[x+2.8*BW,0]],trackBed,{u:.6,v:.6});
       }else ribbonL(L.s,L.e,[[-1.9*BW,0.0],[-1.6*BW,0.29],[1.6*BW,0.29],[2.4*BW,0.0]],M.ballast);
       for(const g of [-ROUTE.gauge/2,ROUTE.gauge/2]){ ribbonL(L.s,L.e,[[g-0.04,RT-.012],[g+0.04,RT-.012],[g+0.04,.38],[g-0.04,.38],[g-0.04,RT-.012]],web,{u:1/.416}); ribbonL(L.s,L.e,[[g-0.034,RT],[g+0.034,RT]],M.steel,{u:1/.068}); }
-      for(let sv=Math.ceil(L.s/0.6)*0.6; sv<L.e; sv+=0.6){ if(CROSSINGS.some(c=>Math.abs(c-sv)<4.3)) continue; const lt=loopLat(sv); if(lt<2.2) continue; sl2.push({s:sv,lat:lt,h:0.34,ry:isLuodong||isSuao||isNorth?-Math.atan2(loopLat(sv+1)-loopLat(sv-1),2):0,c:AL?0x55432f:rnd(Math.round(sv/.6))>.5?0xb8b6af:0xaba9a2}); }
+      for(let sv=Math.ceil(L.s/0.6)*0.6;sv<L.e;sv+=.6){
+        if(CROSSINGS.some(c=>Math.abs(c-sv)<4.3))continue;
+        const lt=loopLat(sv);
+        if(!metroPair&&lt<2.2)continue;
+        const ry=followReturn?-Math.atan2(loopLat(sv+1)-loopLat(sv-1),2):0;
+        sl2.push({s:sv,lat:lt,h:.34,ry,c:AL?0x55432f:rnd(Math.round(sv/.6))>.5?0xb8b6af:0xaba9a2});
+      }
     }
     inst(sleeperGeo,sleeperMat,sl2,{receive:true});
     // 通過線（京急鮫洲）：從我們這條軌道分岔到左邊外側
@@ -2325,7 +2336,7 @@ function positionView(dt){
   // 對向列車
   const placeTrain=(cars,front)=>{ cars.forEach((g,k)=>{ const sc=front+(g.userData.center??(k+.5)*R3.LIVERY.len); g.visible=sc>S.pos-600 && sc<S.pos+1600; if(!g.visible)return;
     place(g,sc,loopLat(sc),0,Math.PI);
-    if(VALLEY||isNorth||isLuodong||isSuao){
+    if(VALLEY||isNorth||isLuodong||isSuao||ROUTE.metro&&ROUTE.thirdRail){
       // Match the tangent of the diverging track at both bogies.
       g.rotation.order='YXZ';
       g.rotation.y-=Math.atan2(loopLat(sc+8)-loopLat(sc-8),16);

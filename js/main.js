@@ -231,7 +231,7 @@ async function prepareCab(approach){
     const modulePath=VALLEY||THSR||AL||ROUTE.journey?'./hualien.js?v=2027010211':PINGXI?'./pingxi-scene.js?v=2027010206':
       HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2027010102':
       JP||KY||KK?'./coastal-japan.js?v=2027010102':
-      TS||AP||ROUTE.metro?'./metro-horizon.js?v=2026123168':null;
+      TS||AP||ROUTE.metro?'./metro-horizon.js?v=2027010225':null;
     const artReady=modulePath&&(STYLE==='smooth'||PINGXI) ? Promise.race([
       import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),
       new Promise(resolve=>setTimeout(resolve,6000))

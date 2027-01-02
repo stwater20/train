@@ -7,12 +7,22 @@ export async function prepare(){
   const images={};
   const names=['sky','trees','forest','rice'];
   if(TS||ROUTE.metro)names.push('verge');
-  await Promise.all(names.map(async name=>{
+  const loads=names.map(async name=>{
     const image=new Image();
     image.src=new URL('../art/hualien/'+name+'.webp',import.meta.url);
     await image.decode();
     images[name]=image;
-  }));
+  });
+  // Only the network simulator needs the building atlases. A missing
+  // facade must not lose the sky, river and trees on the same route.
+  if(ROUTE.metro)for(const name of ['homes','offices']){
+    const image=new Image();
+    image.src=new URL('../art/tokyo/'+name+'.webp',import.meta.url);
+    loads.push(image.decode().then(()=>{ images[name]=image; },()=>{}));
+  }
+  if(ROUTE.metro)loads.push(import('./tokyo-traffic.js?v=2026122923')
+    .then(m=>{ images.motorPool=m.motorPool; },()=>{}));
+  await Promise.all(loads);
   return options=>build(images,options);
 }
 
@@ -48,6 +58,112 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
   Object.assign(skyMat.uniforms,weather,{panorama});
   skyMat.fragmentShader='#define VALLEY_SKY\n'+skyFragment;
   skyMat.toneMapped=false;
+
+  // Each atlas contains four whole elevations. Keep the same masonry
+  // around corners and vary window lighting independently on each face.
+  function frontage(image,office){
+    return new T.ShaderMaterial({
+      uniforms:{...weather,wall:map(image),office:{value:office}},toneMapped:false,
+      vertexShader:`uniform float office;
+        varying vec3 view, tint, n;
+        varying vec2 tiles, corner, st;
+        varying float seed;
+        void main(){
+          vec4 p=instanceMatrix*vec4(position,1.);
+          view=cameraPosition-p.xyz;
+          n=normalize(mat3(instanceMatrix)*normal);
+          tint=instanceColor;
+          st=uv;
+          float id=fract(dot(instanceMatrix[3].xz,vec2(.173,.051)));
+          corner=vec2(step(.5,id),step(.5,fract(id*2.)));
+          seed=fract(id+dot(normal.xz,vec2(.32,.14)));
+          float width=length(abs(normal.x)>.5 ? instanceMatrix[2].xyz : instanceMatrix[0].xyz);
+          float height=length(instanceMatrix[1].xyz);
+          vec2 span=vec2(width,height)/mix(vec2(13.,12.),vec2(16.,18.),office);
+          tiles=uv*max(vec2(1.),floor(span+.5));
+          gl_Position=projectionMatrix*viewMatrix*p;
+        }`,
+      fragmentShader:weatherGLSL+`
+        uniform sampler2D wall;
+        uniform float office;
+        varying vec3 view, tint, n;
+        varying vec2 tiles, corner, st;
+        varying float seed;
+        void main(){
+          vec2 at=corner*.5+.004+fract(tiles)*.492;
+          #if __VERSION__ >= 300
+            vec3 paint=textureGrad(wall,at,dFdx(tiles)*.492,dFdy(tiles)*.492).rgb;
+          #else
+            vec3 paint=texture2D(wall,at).rgb;
+          #endif
+          float d=length(view);
+          vec3 eye=normalize(view);
+          float glass=smoothstep(.038,.22,paint.b-paint.r);
+          float sun=smoothstep(-.28,.56,dot(n,sunDir));
+          float grazing=1.-max(0.,dot(eye,n));
+          float sky=smoothstep(-.36,.31,-eye.y);
+          float glint=pow(max(0.,dot(reflect(-eye,n),sunDir)),36.);
+          vec3 c=paint*(.32+.68*tint);
+          c=mix(c,vec3(.58,.74,.82)*(.48+.52*sky),glass*(.15+.26*grazing+.19*office));
+          c+=glint*glass*(1.-rain)*vec3(.68,.52,.29);
+          c*=mix(vec3(.58,.68,.78),vec3(1.08,1.01,.95),sun);
+          c*=.55+.45*smoothstep(0.,.64,st.y);
+          c=lightAt(c);
+          // The glazing mask leaves brickwork, plants and air conditioners
+          // dark. Group the office lights by floor and the flats by room.
+          vec2 grid=tiles*mix(vec2(4.),vec2(6.-2.*corner.x,5.+.5*max(1.-corner.x,corner.y)),office);
+          vec2 room=floor(grid)+floor(seed*263.);
+          float row=hash(vec2(seed*17.,room.y));
+          float lit=hash(room);
+          float on=smoothstep(.54,.74,mix(lit,row,.62*office));
+          vec2 cell=abs(fract(grid)-.5);
+          float pane=1.-smoothstep(.365,.475,max(cell.x,cell.y));
+          float frame=smoothstep(.01,.046,cell.x);
+          float resolve=1.-smoothstep(90.,265.,d);
+          float glow=glass*mix(.11,pane*on*(.45+.4*frame),resolve);
+          float lamps=night+.64*sunset;
+          vec3 bulb=mix(vec3(1.,.73,.43),vec3(.75,.87,1.),smoothstep(.58,.9,row+.18*office));
+          c+=lamps*(bulb*glow+vec3(.13,.064,.026)*(1.-smoothstep(0.,.25,st.y)));
+          float haze=smoothstep(18.,mix(785.,445.,rain),d);
+          gl_FragColor=outputColor(mix(c,air,haze));
+          #include <encodings_fragment>
+        }`
+    });
+  }
+  const frontages=images.homes&&images.offices?
+    [frontage(images.homes,0),frontage(images.offices,1)]:null;
+
+  // Merge consecutive street segments through station boundaries, but
+  // stop at rivers and portals. Vehicles keep to the right in both lanes.
+  const streets=[[],[]],car=new T.Object3D();
+  const traffic=images.motorPool?.(T,scene,{dark:weather.night,evening:weather.sunset,clouds:weather.rain});
+  function roadside(a,b,x,y){
+    const side=streets[x<0?0:1],prev=side.at(-1);
+    if(prev?.b===a&&prev.x===x)prev.b=b;
+    else side.push({a,b,x,y});
+  }
+  function drive(pos,time){
+    traffic.begin();
+    for(const side of streets)for(const {a,b,x,y} of side){
+      const lo=Math.max(pos-285,a+3),hi=Math.min(pos+285,b-3);
+      if(lo>=hi)continue;
+      for(const dir of [-1,1]){
+        // Constant lane speeds keep gaps stable. Derive only the cars
+        // in view from the simulation clock, so a replay needs no state.
+        const offset=dir*time*(9.2+dir*.87+Math.sign(x)*.61);
+        for(let i=Math.floor((lo-offset)/76);i*76+offset<hi;i++){
+          const key=i*139+dir*47+Math.round(x*80);
+          const s=i*76+offset+10+rnd(key)*54;
+          if(s<lo||s>=hi)continue;
+          place(car,s,x+dir*2.1,y,dir>0?0:Math.PI);
+          car.updateMatrix();
+          traffic.draw(car.matrix,key);
+        }
+      }
+    }
+    traffic.end();
+    fr(pos); // place() reuses the renderer's shared track frame.
+  }
 
   const hills=new T.ShaderMaterial({
     uniforms:{...weather,forest},side:T.DoubleSide,toneMapped:false,
@@ -292,10 +408,13 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
   },'tile')});
 
   const trees=[],grass=[],shadows=[];
-  function tree(s,lat,h,size,key){
+  function footprint(s,lat,h,w,d){
+    shadows.push({s,lat,h:h+.15,sx:w*1.93,sz:d*1.68});
+  }
+  function tree(s,lat,h,size,key,shadow=true){
     trees.push({s,lat,h:h-.24,sx:size*(.72+.27*rnd(key+4)),sy:size,ry:rnd(key)*6,
       c:[0xe0ecce,0xcddeaf,0xa5bfab,0xfff3bf,0x94b897][Math.floor(rnd(key+37)*5)]});
-    if(Math.abs(lat)<27&&(!AP||s<4390))shadows.push({s,lat:lat+size*.1,h:h+.135,sx:size*1.36,sz:size*.9});
+    if(shadow&&Math.abs(lat)<27&&(!AP||s<4390))shadows.push({s,lat:lat+size*.1,h:h+.135,sx:size*1.36,sz:size*.9});
   }
   function reeds(s,lat,h,size,key){
     grass.push({s,lat,h:h-.08,sx:size*2.5,sy:size,ry:rnd(key)*Math.PI,
@@ -816,9 +935,11 @@ function build(images,{T,scene,inst,tex,ribbon,skyMat,ANISO}){
     finish();
   }
 
-  return {stabling,ridges,hills,water,plateau,parapet,tree,reeds,river,airport,tunnel,finish,lighting,
+  return {stabling,ridges,hills,water,plateau,parapet,tree,reeds,river,airport,tunnel,frontages,footprint,finish,lighting,
+    roadside:traffic?roadside:null,
     tick(s,t){
       weather.time.value=t;
+      if(traffic)drive(s,t);
       for(const item of details)item.group.visible=Math.abs(s-item.s)<item.range;
     }};
 }

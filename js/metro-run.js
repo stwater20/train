@@ -35,8 +35,9 @@ function metroRoute(base,search){
       interchanges.get(name).push(route.name);
     }
   }
+  const layout=code=>metroLayout(key,code,line.tunnel.includes(code));
   const stations=codes.map((code,i)=>{
-    const [name,slug]=METRO.stops[code], underground=line.tunnel.includes(code);
+    const [name,slug]=METRO.stops[code], {island,underground}=layout(code);
     let leg=0;
     if(i){
       const j=Math.min(service.indexOf(code),service.indexOf(codes[i-1]));
@@ -44,14 +45,15 @@ function metroRoute(base,search){
       const distance=(light?410:airport?790:540)+seed*52;
       const dir=(a<b?1:-1), turn=(j%2?1:-1)*dir;
       const mid=pos+distance/2;
-      const g=underground===line.tunnel.includes(codes[i-1])?turn*(3+seed):underground?-18:18;
+      const g=underground===layout(codes[i-1]).underground?turn*(3+seed):underground?-18:18;
       curves.push({s:mid-70,e:mid+70,k:turn*(.0012+seed*.00022)});
       grades.push({s:mid-100,e:mid+100,g});
       if(seed===4) limits.push({s:mid-80,e:mid+70,v:lineMax-15});
       pos+=distance;
       leg=Math.round(distance*3.6/lineMax+lineMax/3.6+12+(seed===4?6:0));
     }
-    return {name,code,slug,en:METRO.aliases?name:code,ja:name,pos,leg,underground,note:METRO.notes[name],
+    return {name,code,slug,en:METRO.aliases?name:code,ja:name,pos,leg,underground,island,
+      plat:island||light?'L':'R',note:METRO.notes[name],
       spot:line.planned?null:METRO.spots[name],transfer:interchanges.get(name)?.join('、')};
   });
   // New Taipei LRT uses 750 V DC overhead power. The Binhai/Shalun
@@ -71,10 +73,23 @@ function metroRoute(base,search){
   const params=new URLSearchParams({line:key,start:codes[0],end:codes.at(-1)});
   const title=line.planned?L('規劃路段試駕','Planned line','計画区間'):L('捷運駕駛室','Metro cab','MRT運転台');
   return {...base,key:'metro-'+key+'-'+[codes[0],codes.at(-1)].join('-').replaceAll('/','_'),
-    metro:key,badge:line.badge,planned:line.planned,invalid,color:line.color,name:line.name,title,
+    metro:key,forward:a<b,service,badge:line.badge,planned:line.planned,invalid,color:line.color,name:line.name,title,
     url:LANG_PATH[LANG]+'metro/drive/?'+params,desc:line.alias,train:light?L('低地板輕軌','Low-floor tram','低床電車'):airport?L('機捷普通車','Airport local','空港線普通車'):L('捷運電聯車','Metro EMU','MRT電車'),
     cars,trainLen,lineMax,platLen:Math.max(85,trainLen+34),envs:['morning','dusk','night','rain'],
     thirdRail:!light,wireGaps,visElevate:true,stations,curves,grades,limits};
+}
+
+// Keep the driven track at x=0. On the heavy and medium capacity lines
+// the opposing track is to its left. It eases out around a central platform.
+function metroReturnTrack(s){
+  if(!ROUTE.thirdRail)return 4.2;
+  for(const st of STATIONS){
+    if(s<st.pos-PL+21-140)break;
+    if(!st.island||s>st.pos+169)continue;
+    const gap=Math.max(st.pos-PL+21-s,s-st.pos-29,0);
+    return -4.2-13.5*(1-smooth(0,140,gap));
+  }
+  return -4.2;
 }
 
 function buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},gaps){
@@ -148,6 +163,7 @@ function showMetroLobby(){
       <section id="metroTrial" hidden></section>
       <div><button id="ovGo" class="action">開始駕駛</button>
       <button class="btn" id="ovRide">${liIcon('seat')}乘客視角</button><button class="btn" id="ovTour">${liIcon('tour')}自動駕駛</button>
+      <button class="btn" id="ovPlatforms" aria-haspopup="dialog">${liIcon('camera')}${L('月台巡覽','Platform tour','ホーム見学')}</button>
       <button class="btn" id="ovHelp">${liIcon('help')}操作說明</button></div>
       <p class="ride-tip">${L('選「乘客視角」就能坐著搭車，途中可拖曳看四周或換座。','Choose Passenger view to sit down. Drag to look around or tap Swap to change sides.','「乗客視点」で着席。ドラッグで見回し、「席替え」で反対側に移れます。')} <a href="${LANG_PATH[LANG]}updates/scenery/#sit">${L('座位介紹','Seat guide','座席の案内')}</a></p>
       ${zeroTrain.button()}
@@ -174,5 +190,128 @@ function showMetroLobby(){
   $('ovExpress').onclick=zeroTrain.open;
   $('ovRide').onclick=()=>startTour(true);
   $('ovTour').onclick=()=>startTour();
+  $('ovPlatforms').onclick=visitPlatforms;
   $('ovHelp').onclick=openHelp;
+}
+
+// An on-demand still view of the same scene. Keep the game on the title
+// screen so station changes never step the timetable or record a trip.
+async function visitPlatforms(){
+  if(loadingCab||(!R3&&!(await prepareCab())))return;
+  if(R3.prepareView)await R3.prepareView();
+  if(!R3||S.phase!=='title'||curOv!=='title'||$('platformTour'))return;
+  const dlg=document.createElement('dialog');
+  dlg.id='platformTour';
+  const title=L('月台巡覽','Platform tour','ホーム見学');
+  const views=[L('月台','Platform','ホーム'),L('列車','Train','列車'),L('壁畫','Mural','壁画'),L('候車','Gates','乗り場')];
+  dlg.setAttribute('aria-label',title);
+  dlg.innerHTML=`<header><b>${ROUTE.name}　${ROUTE.planned?L('規劃路段','Planned line','計画区間'):title}</b>
+    <small>${L('拖曳畫面環顧四周','Drag to look around','ドラッグで見回す')}</small>
+    <button aria-label="${L('關閉','Close','閉じる')}" type="button">×</button></header>
+    <canvas role="img"></canvas>
+    <div class="platform-shots">${views.map((text,i)=>`<button type="button" data-shot="${i}">${text}</button>`).join('')}</div>
+    <div class="platform-choose"><button type="button" aria-label="${L('上一站','Previous stop','前の駅')}">${liIcon('left')}</button>
+    <select aria-label="${L('選擇車站','Station','駅を選択')}"></select>
+    <button type="button" aria-label="${L('下一站','Next stop','次の駅')}">${liIcon('right')}</button></div>`;
+  const pick=dlg.querySelector('select'), output=dlg.querySelector('canvas');
+  const [prev,next]=dlg.querySelectorAll('.platform-choose button');
+  const buttons=dlg.querySelectorAll('[data-shot]');
+  STATIONS.forEach((st,i)=>pick.add(new Option(st.code+'　'+st.name,i)));
+  const {renderer,scene}=R3,cam=new THREE.PerspectiveCamera(58,1,.075,14000);
+  const img=output.getContext('2d',{alpha:false});
+  let shot=0,turn=0,pitch=0,drag,request;
+  function point(s,x,h){
+    const f=fr(s);
+    return new THREE.Vector3(f.x+f.rx*x,f.y+PT+h,f.z+f.rz*x);
+  }
+  function draw(){
+    request=0;
+    if(!dlg.open)return;
+    const i=pick.selectedIndex,st=STATIONS[i];
+    const {bay,light,seed}=metroArchitecture(st,i);
+    buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===shot)));
+    output.setAttribute('aria-label',st.name+' · '+views[shot]);
+    const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(2100000/(output.clientWidth*output.clientHeight)));
+    const w=Math.round(output.clientWidth*ratio),h=Math.round(output.clientHeight*ratio);
+    if(!w||!h)return;
+    // Reuse the route's own lighting, train and visible scenery window.
+    const pos=S.pos;
+    try{S.pos=st.pos;positionView(0);}finally{S.pos=pos;}
+    // A pending quality change or rotation can resize the renderer alone.
+    if(output.width!==w||output.height!==h){output.width=w;output.height=h;}
+    if(cv.width!==w||cv.height!==h)renderer.setDrawingBufferSize(w,h,1);
+    const anchor=st.pos-18.56;
+    const side=platformRight(st)?1:-1;
+    cam.aspect=w/h;
+    cam.fov=cam.aspect<1?74:56;
+    if(shot===0){
+      cam.position.copy(point(anchor-bay*.36,side*3.85,1.59));
+      cam.lookAt(point(anchor+bay*.64,side*5.09,1.61));
+    }else if(shot===1){
+      cam.position.copy(point(st.pos+5.9,side*3.09,1.63));
+      cam.lookAt(point(st.pos-2.8,side*1.56,1.39));
+      R3.platformTrain??=R3.makeTrain(TRAIN.key);
+      for(const [k,car] of R3.platformTrain.entries()){
+        car.visible=true;place(car,st.pos+.76-(car.userData.center??(k+.5)*R3.LIVERY.len),0,0);
+      }
+    }else if(shot===2){
+      const mural=anchor+(seed%3===1?-1:1)*(light?1.37:1.64);
+      const rear=light?6.675:st.island?8.68:st.underground?8.635:8.175;
+      cam.position.copy(point(mural,side*(light?2.72:3.01),1.54));
+      cam.lookAt(point(mural,side*rear,1.66));
+      cam.fov=Math.max(44,2*Math.atan((light?2.7:3.28)/(rear-(light?2.72:3.01))/cam.aspect)*180/Math.PI);
+    }else{
+      const door=st.pos-(light?21.2:ROUTE.metro==='br'?19.6:['y','a','lb','sb'].includes(ROUTE.metro)?20.3:21.2);
+      cam.position.copy(point(door,side*5.62,1.55));
+      cam.lookAt(point(door,0,1.53));
+      cam.fov=cam.aspect<1?75:53;
+    }
+    cam.rotateY(turn);cam.rotateX(pitch);cam.updateProjectionMatrix();
+    R3.sky.position.copy(cam.position);R3.stars.position.copy(cam.position);
+    R3.glare.visible=false;
+    // The cab desk belongs to the driving camera, still in the scene.
+    R3.cam.visible=false;
+    try{
+      renderer.setRenderTarget(null);renderer.render(scene,cam);
+      img.drawImage(cv,0,0,w,h);
+    }finally{
+      R3.cam.visible=true;
+      if(R3.platformTrain)for(const car of R3.platformTrain)car.visible=false;
+    }
+  }
+  const schedule=()=>{if(!request)request=requestAnimationFrame(draw);};
+  const reset=()=>{turn=pitch=0;drag=null;schedule();};
+  function selectStation(delta){
+    pick.selectedIndex=clamp(pick.selectedIndex+delta,0,STATIONS.length-1);
+    prev.disabled=pick.selectedIndex===0;
+    next.disabled=pick.selectedIndex===STATIONS.length-1;
+    reset();
+  }
+  pick.onchange=()=>selectStation(0);
+  prev.onclick=()=>selectStation(-1);
+  next.onclick=()=>selectStation(1);
+  buttons.forEach((b,i)=>b.onclick=()=>{shot=i;reset();});
+  output.onpointerdown=e=>{
+    output.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,turn,pitch};
+  };
+  output.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return;
+    turn=drag.turn+(e.clientX-drag.x)*2.6/output.clientWidth;
+    pitch=clamp(drag.pitch+(e.clientY-drag.y)*1.65/output.clientHeight,-1.23,1.23);
+    schedule();
+  };
+  output.onlostpointercapture=()=>{drag=null;};
+  // ResizeObserver also provides the first frame after showModal().
+  const observer=new ResizeObserver(schedule);
+  const pending=[...printSheets.values()].filter(image=>!image.complete);
+  for(const image of pending)image.addEventListener('load',schedule,{once:true});
+  dlg.querySelector('header button').onclick=()=>dlg.close();
+  dlg.onclose=()=>{
+    for(const image of pending)image.removeEventListener('load',schedule);
+    observer.disconnect();cancelAnimationFrame(request);dlg.remove();
+    R3.drawW=0;resize();positionView(0);
+  };
+  prev.disabled=true;
+  ovCard.append(dlg);dlg.showModal();observer.observe(output);
 }

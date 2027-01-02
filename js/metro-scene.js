@@ -1,19 +1,43 @@
-/* Schematic metro guideway. Reuse the cab renderer's track coordinates and lights.
-   The two tracks are at lateral offsets 0 and LOOP_LAT. Keep the full platform envelope clear. */
+/* Draw each half of the guideway around its own running line. The passenger
+   track is always at zero. The return line moves out around island platforms. */
 'use strict';
 function buildMetroScene(kit){
-  const {T,ribbon,inst,M,tex,S0,S1}=kit;
+  const {T,inst,M,tex,S0,S1}=kit;
+  const light=!ROUTE.thirdRail;
+  // The section drawings below use 0 and +4.2, the tram alignment. Mirror
+  // them for right-hand running and keep both outer shoulders full size.
+  // Only the slab and beams spanning the two independent halves stretch.
+  const project=(s,x)=>light?x:x<LOOP_LAT/2?-x:metroReturnTrack(s)+LOOP_LAT-x;
+  const ribbon=light?kit.ribbon:(a,b,step,profile,material,options)=>
+    kit.ribbon(a,b,step,profile,material,{project,...options});
   const platforms=metroPlatforms(kit);
   const boxes=[],lamps=[];
-  const landscape=metroLandscape(kit,boxes,lamps);
+  const cityBoxes=[],cityLamps=[];
+  const landscape=metroLandscape(kit,cityBoxes,cityLamps);
   const {outdoors}=landscape;
-  const wall=new T.MeshBasicMaterial({color:0x25303a});
-  const ceiling=new T.MeshBasicMaterial({color:0x101820});
+  // Skip the tunnel atlas entirely on surface-only trips.
+  const enclosed=STATIONS.some(st=>st.underground);
+  const sheet=(w,h,draw)=>enclosed?new T.MeshBasicMaterial({toneMapped:false,map:tex(w,h,draw,'tile')}):null;
+  const plinth=sheet(96,512,(ctx,w,h)=>{
+    const glow=ctx.createLinearGradient(0,0,0,h);
+    for(const [t,c] of [[0,'#4c626e'],[.33,'#182835'],[.5,'#121e29'],[.67,'#182835'],[1,'#4c626e']])glow.addColorStop(t,c);
+    ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#07131dc4';ctx.fillRect(11,0,7,h);ctx.fillRect(w-21,0,21,h);
+    for(let y=0;y<h;y+=64){
+      ctx.fillStyle='#07121b';ctx.fillRect(0,y,w,2);
+      ctx.fillStyle='#b2c4ca55';ctx.fillRect(0,y+2,w,1);
+      for(const x of [26,62]){
+        ctx.fillStyle='#091824';ctx.fillRect(x,y+8,5,3);
+        ctx.fillStyle='#768997';ctx.fillRect(x,y+8,3,2);
+      }
+    }
+  });
   const lining=new T.MeshBasicMaterial({color:0xbec9ce});
   const led=new T.MeshBasicMaterial({color:0xfff9dd,toneMapped:false});
   const solid=new T.BoxGeometry(1,1,1);
   const add=(list,s,lat,h,sx,sy,sz,c=0xffffff)=>list.push({s,lat,h,sx,sy,sz,c});
   const tubes=R3x.tubes=[];
+  const portals=R3x.metroPortals=[];
   M.roof.color.setHex(0xb9c9d2);
   const slab=new T.MeshLambertMaterial({map:tex(128,384,(ctx,w,h)=>{
     ctx.fillStyle='#8f8c82';ctx.fillRect(0,0,w,h);
@@ -26,44 +50,85 @@ function buildMetroScene(kit){
     ctx.fillStyle='#5d5b55';ctx.fillRect(0,0,2,h);
   },true)});
   ribbon(S0,S1,4,[[-3.5,-1],[-3.5,0],[LOOP_LAT+3.5,0],[LOOP_LAT+3.5,-1]],slab,{closed:true,u:.68,v:1/6});
-  metroGuideway(kit,boxes);
-  // 燈池與環片接縫烘在牆材上，隧道長度不增加即時光源數量。
-  const tubeWall=new T.MeshBasicMaterial({toneMapped:false,map:tex(384,768,(ctx,w,h)=>{
-    ctx.fillStyle='#26323d';ctx.fillRect(0,0,w,h);
-    // UV 的縱軸每 12 m 繞回原點，光暈必須與燈具在同一里程。
+  metroGuideway({...kit,ribbon},boxes);
+  // From the service path up to the crown. Reuse this cross section for
+  // both the cast lining and steel collars, including their UV distance.
+  const shell=[[0,.08],[0,4.2],[.115,4.78],[.394,5.29],[.84,5.74],[1.4,6.08],[2.08,6.3]];
+  const arc=shell.slice(1).reduce((sum,[x,y],i)=>sum+Math.hypot(x-shell[i][0],y-shell[i][1]),0);
+  // Each sheet covers 12 metres. Keep the light pools, ribs and cable
+  // hangers in phase across curves, station approaches and route chunks.
+  const tubeWall=sheet(448,768,(ctx,w,h)=>{
+    const lamp=(4.08-shell[0][1])*w/arc;
+    const tone=ctx.createLinearGradient(0,0,w,0);
+    for(const [t,c] of [[0,'#080f18'],[.31,'#24313a'],[.69,'#283842'],[1,'#172534']])tone.addColorStop(t,c);
+    ctx.fillStyle=tone;ctx.fillRect(0,0,w,h);
     for(const y of [0,h]){
-      const g=ctx.createRadialGradient(209,y,8,209,y,337);
-      g.addColorStop(0,'#e3faf7');g.addColorStop(.21,'#8ca6b2');g.addColorStop(.54,'#485769');g.addColorStop(1,'#26323d00');
-      ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+      ctx.save();ctx.translate(lamp,y);ctx.scale(.78,1.17);
+      const g=ctx.createRadialGradient(0,0,12,0,0,304);
+      for(const [t,c] of [[0,'#fbfff6'],[.19,'#b2e4e7'],[.36,'#7495a5'],[.67,'#485b6bac'],[1,'#34435600']])g.addColorStop(t,c);
+      ctx.fillStyle=g;ctx.fillRect(-312,-312,624,624);ctx.restore();
     }
-    for(let i=0;i<1320;i++){
-      ctx.fillStyle=i%2?'#ffffff14':'#040a1917';
-      ctx.fillRect(rnd(i*7)*w,rnd(i+11)*h,1+rnd(i+7)*9,1+rnd(i+51)*3);
-    }
-    for(let i=0;i<6;i++) for(let j=0;j<3;j++){
-      ctx.strokeStyle='#0a131e99';ctx.lineWidth=2.8;ctx.strokeRect(j*128,i*128,128,128);
-      ctx.strokeStyle='#c3e1d536';ctx.lineWidth=1.5;ctx.strokeRect(j*128+2,i*128+2,124,124);
-      for(const dx of [9,119]) for(const dy of [10,118]){
-        ctx.fillStyle='#162432';ctx.fillRect(j*128+dx,i*128+dy,4,4);
+    // Stagger segment joints. Mineral runs thin out toward the plinth.
+    for(let i=0;i<6;i++)for(let j=-1;j<4;j++){
+      const x=(j+(i%2)*.5)*112,y=i*128;
+      ctx.fillStyle=i%2?'#b1d4f007':'#081c2919';ctx.fillRect(x,y,112,128);
+      ctx.strokeStyle='#08141ec2';ctx.lineWidth=2;ctx.strokeRect(x,y,112,128);
+      ctx.strokeStyle='#dbe2de3b';ctx.lineWidth=1.4;ctx.strokeRect(x+2,y+2,108,124);
+      for(const dx of [14,98])for(const dy of [8,120]){
+        ctx.fillStyle='#142330';ctx.fillRect(x+dx-3,y+dy-2,7,4);
+        ctx.fillStyle='#adc6cb88';ctx.fillRect(x+dx-1,y+dy-1,4,2);
+      }
+      for(let k=0;k<9;k++){
+        const seed=i*113+j*17+k;
+        ctx.fillStyle='#10253619';ctx.fillRect(x+111,y+rnd(seed)*121,-9-rnd(seed+37)*80,1+5*rnd(seed+17));
       }
     }
-    for(const x of [94,108,155]){
-      ctx.fillStyle='#0004';ctx.fillRect(x-5,0,14,h);
-      ctx.fillStyle='#d6e6f536';ctx.fillRect(x+9,0,2,h);
+    for(let i=0;i<3400;i++){
+      ctx.fillStyle=i%2?'#ffffff16':'#040a1924';
+      ctx.fillRect(rnd(i*7)*w,rnd(i+11)*h,1+rnd(i+7)*6,1+rnd(i+51)*3);
     }
-  },'tile')});
-  const soffit=new T.MeshBasicMaterial({map:tex(256,256,(ctx,w,h)=>{
-    const g=ctx.createLinearGradient(0,0,w,0);
-    g.addColorStop(0,'#374758');g.addColorStop(.5,'#182433');g.addColorStop(1,'#374758');
-    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-    for(const x of [23,32,38,111,141,217,223,232]){
-      ctx.fillStyle='#0f1b24';ctx.fillRect(x,0,4,h);
-      ctx.fillStyle='#4b5e67';ctx.fillRect(x,0,1,h);
+    for(const [at,size] of [[1.9,32],[3.07,26]]){
+      const x=at*w/arc,shade=ctx.createLinearGradient(x-size,0,x+8,0);
+      shade.addColorStop(0,'#0a0e1700');shade.addColorStop(1,'#0a0e17ce');
+      ctx.fillStyle=shade;ctx.fillRect(x-size,0,size+8,h);
     }
-    ctx.fillStyle='#131c26';ctx.fillRect(0,0,w,4);
-  },'tile')});
+  });
+  const soffit=sheet(384,512,(ctx,w,h)=>{
+    ctx.fillStyle='#16202a';ctx.fillRect(0,0,w,h);
+    for(const x of [0,w])for(const y of [0,h]){
+      const g=ctx.createRadialGradient(x,y,6,x,y,235);
+      g.addColorStop(0,'#647f8d');g.addColorStop(.56,'#2d3f51');g.addColorStop(1,'#16202a00');
+      ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    }
+    for(let x=0;x<w;x+=64){
+      ctx.fillStyle='#75899759';ctx.fillRect(x,0,1,h);
+      ctx.fillStyle='#0a1019bf';ctx.fillRect(x+1,0,2,h);
+    }
+    for(let y=0;y<h;y+=h/6){
+      ctx.fillStyle='#101924';ctx.fillRect(0,y,w,3);
+      ctx.fillStyle='#7a909e34';ctx.fillRect(0,y+3,w,1);
+    }
+    for(const x of [28,37,44,166,216,336,343,352]){
+      ctx.fillStyle='#08121b';ctx.fillRect(x,0,6,h);
+      ctx.fillStyle='#4c6170';ctx.fillRect(x,0,2,h);
+    }
+  });
+  // Stranded service cables in two shelves. Each rounded jacket and its
+  // reflected light is baked into one strip, without individual tube meshes.
+  const cable=sheet(128,256,(ctx,w,h)=>{
+    ctx.fillStyle='#09121b';ctx.fillRect(0,0,w,h);
+    for(const [x,c] of [[5,'#334354'],[41,'#d77e48'],[57,'#748997'],[73,'#53687b'],[89,'#acc8d4']]){
+      const size=x===5?34:16,g=ctx.createLinearGradient(x,0,x+size,0);
+      for(const [t,col] of [[0,'#071018'],[.42,'#212f39'],[.74,c],[.95,'#152330']])g.addColorStop(t,col);
+      ctx.fillStyle=g;ctx.fillRect(x,0,size,h);
+    }
+    ctx.fillStyle='#7896a2';ctx.fillRect(118,0,2,h);
+    const shade=ctx.createLinearGradient(0,0,0,h);
+    shade.addColorStop(0,'#02111b00');shade.addColorStop(.5,'#02111b96');shade.addColorStop(1,'#02111b00');
+    ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+  });
   // Service walkways, with the same 12 m fixture phase as the wall.
-  const ledge=new T.MeshBasicMaterial({map:tex(96,512,(ctx,w,h)=>{
+  const ledge=sheet(96,512,(ctx,w,h)=>{
     const wash=ctx.createLinearGradient(0,0,0,h);
     for(const [t,c] of [[0,'#748793'],[.27,'#354652'],[.5,'#1e2d37'],[.73,'#354652'],[1,'#748793']])wash.addColorStop(t,c);
     ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
@@ -76,40 +141,116 @@ function buildMetroScene(kit){
     }
     ctx.fillStyle='#142535b0';ctx.fillRect(0,0,9,h);
     ctx.fillStyle='#e6ce91';ctx.fillRect(w-13,0,7,h);
-  },'tile')});
-  const ribs=[];
-  function tunnel(a,b){
+  });
+  const ribs=[],phones=[];
+  function collar(s,x,side,lit){
+    // Follow the changes in curvature up to the beam across the crown.
+    for(let j=2;j<shell.length;j++){
+      const [a,y]=shell[j-1],[b,z]=shell[j],d=Math.hypot(b-a,z-y);
+      const az=Math.atan2(z-y,-side*(b-a));
+      ribs.push({s,lat:x-side*((a+b)/2+.047),h:(y+z)/2-.048,
+        sx:d+.08,sy:.16,sz:.17,az,c:lit?0x536877:0x202e3d});
+    }
+    add(ribs,s,x-side*.13,2.74,.23,3.16,.17,lit?0x4b6573:0x283845);
+    add(ribs,s,x-side*.253,2.74,.026,3.16,.23,lit?0x78909a:0x384855);
+    for(const h of [2.02,3.15])add(ribs,s,x-side*.31,h,.075,.53,.13,lit?0xa4b7bb:0x52616b);
+  }
+  // Build a cutting only where the elevated alignment meets a tunnel.
+  // dir points into the bore, so the reverse trip gets the same wing walls.
+  function cutting(s,dir){
+    portals.push(s);
+    const mid=LOOP_LAT/2,art=R3x.metroArt,tile=.07;
+    const bank=(profile,start=s)=>ribbon(Math.min(start,s+dir*98),Math.max(start,s+dir*98),3,profile,
+      art?.plateau||M.grass,{u:tile,v:tile});
+    add(boxes,s,mid,-5.3,23,10.6,1.02,0x676d68);
+    add(boxes,s,mid,9.54,23.6,.44,1.4,0xd2d2c3);
+    add(boxes,s,mid,8.22,23.16,2.35,.77,0xbcbdb7);
+    add(boxes,s,mid,7.32,23.22,.44,.84,ROUTE.color);
+    add(boxes,s,mid,7.04,23.2,.13,.93,0x535e64);
+    add(boxes,s,mid,9.22,23.32,.12,.95,0x616868);
+    for(let i=-4;i<=4;i++){
+      add(boxes,s,mid+i*2.52,8.37,.041,1.61,.81,0x6a7576);
+      for(const y of [7.89,8.9])add(boxes,s,mid+i*2.52-.16,y,.07,.07,.81,0x68726c);
+    }
+    bank([[mid-11.4,9.28],[mid+11.4,9.28]]);
+    for(const side of [-1,1]){
+      const X=d=>mid+side*d;
+      // Fold the earth down toward the street as the retaining wall steps
+      // down. Texture V measures distance along the same curved alignment.
+      const slope=bank([[X(6.22),6.52],[X(9),6.7],[X(11.4),8.87],[X(13),9.28],[X(17),9.28],
+        [X(47),-9.99],[X(220),-10]],s-dir*24);
+      const {position,uv}=slope.geometry.attributes;
+      const drop=d=>d*(.38+.023*d);
+      for(let i=0;i<position.count;i++){
+        const d=Math.max(0,dir*(s-uv.getY(i)/tile));
+        position.setY(i,position.getY(i)-drop(d));
+      }
+      slope.geometry.computeVertexNormals();
+      for(let i=0;i<8;i++){
+        const at=s-dir*(i+.5)*3,height=6.9-.82*i;
+        add(boxes,at,X(6.1),height/2-5,.77,height+10,3.14,0x9ba4a2);
+        add(boxes,at,X(6.1),height,.96,.24,3.05,0xd1d1bf);
+        add(boxes,at,X(5.7),height/2,.13,height,.21,0x586267);
+        add(lamps,at,X(5.62),height-.34,.08,.12,.46,0xffe7ad);
+      }
+      for(let i=-16;i<53;i++){
+        const k=37*i+side*41,d=12+rnd(k)*(i<0?26:51),offset=i<0?i:1+i*1.6;
+        const h=9.28-19.27*clamp((d-17)/30,0,1)-drop(Math.max(0,-offset));
+        const at=s+dir*offset,size=6+rnd(k+9)*(i<0?5:12);
+        if(art)art.tree(at,project(at,X(d)),h-.7,size,k,false);
+        else add(boxes,at,X(d),h+size*.28,size*.61,size*.72,size*.71,0x476c45);
+      }
+      for(let i=0;i<10;i++){
+        const at=s+dir*(7+i*7);
+        art?.tree(at,project(at,X(1+i)),8.86,3.8+rnd(i)*6,35*i+side,false);
+      }
+      for(let i=0;i<20;i++){
+        const at=s-dir*i;
+        art?.tree(at,project(at,X(7.7+rnd(i+side))),6.05-drop(i),1.3+2.2*rnd(i+51),i+47,false);
+      }
+    }
+  }
+  function tunnel(a,b,entry=0){
     tubes.push([a,b,true]);
-    ribbon(a,b,4,[[-1.63,6.28],[5.83,6.28]],soffit,{u:1/7.46,v:1/3});
+    if(entry)cutting(entry>0?a:b,entry);
+    ribbon(a,b,3,[[-1.63,6.3],[5.83,6.3]],soffit,{u:1/7.46,v:1/12});
     for(const side of [-1,1]){
       const x=side<0?-3.7:7.9;
-      ribbon(a,b,3,[[x,.08],[x,4.4],[x-side*.57,5.45],[x-side*1.43,6.08],[x-side*2.08,6.3]],tubeWall,{u:1/7.35,v:1/12});
+      ribbon(a,b,3,shell.map(([dx,h])=>[x-side*dx,h]),tubeWall,{u:1/arc,v:1/12});
       const lip=x-side*.56;
       ribbon(a,b,4,[[x,1.25],[lip,1.25]],ledge,{u:1/.56,v:1/12});
-      ribbon(a,b,4,[[lip,1.25],[lip,.18]],wall);
-      ribbon(a,b,4,[[x-side*.56,1.22],[x-side*.56,1.12]],lining);
-      for(const y of [1.88,2.16,3.08]){
-        ribbon(a,b,4,[[x,y],[x-side*.18,y],[x-side*.18,y+.12],[x,y+.12]],ceiling);
+      ribbon(a,b,4,[[lip,1.25],[lip,.18]],plinth,{u:1/1.07,v:1/12});
+      ribbon(a,b,4,[[lip-side*.014,1.22],[lip-side*.014,1.15]],lining);
+      for(const y of [1.82,2.95]){
+        const k=x-side*.225;
+        ribbon(a,b,3,[[k+side*.14,y],[k,y],[k,y+.4],[k+side*.09,y+.4]],cable,{u:1/.63,v:1/12});
       }
       for(let s=Math.ceil(a/6)*6;s<b;s+=6){
-        add(ribs,s,x-side*.12,2.75,.22,3.25,.16,0x405361);
-        for(const h of [2.02,3.15]) add(ribs,s,x-side*.22,h,.074,h<3?.56:.25,.135,0x88969c);
-        if(s%12===0&&s+1.8<b){
-          add(ribs,s,x-side*.18,4.09,.23,.38,3.45,0x102231);
-          add(lamps,s,x-side*.31,4.08,.095,.145,3.22,0xe0f7ff);
+        const lit=s%12===0;
+        collar(s,x,side,lit);
+        if(lit&&s-1.8>a&&s+1.8<b){
+          add(ribs,s,x-side*.29,4.09,.25,.36,3.45,0x152938);
+          add(ribs,s,x-side*.419,4.09,.04,.246,3.33,0x6d8d97);
+          add(lamps,s,x-side*.45,4.08,.065,.142,3.22,0xe5ffff);
+          for(const t of [s-1.64,s+1.64])add(ribs,t,x-side*.44,4.08,.13,.3,.09,0x384954);
         }
-        if(s%48===0&&s+3<b){
-          // 設備櫃防護框、把手、反光識別條，均位於檢修步道內側。
+        // Stagger emergency telephones to keep one side of each bay clear.
+        if(s%48===0&&s+3<b&&side===((s/48)%2===0?-1:1)){
           add(ribs,s+2,x-side*.23,2.14,.32,1.82,1.24,0x172130);
           add(ribs,s+2,x-side*.39,2.14,.07,1.75,1.16,0x536676);
           add(ribs,s+2,x-side*.44,2.61,.045,.17,1.13,ROUTE.color);
           add(ribs,s+1.71,x-side*.44,2.04,.064,.28,.05,0xa4bec8);
           add(lamps,s+2.4,x-side*.45,2.81,.036,.073,.16,0x7df6ab);
+          add(ribs,s+2,x-side*.57,3.52,.96,.49,.095,0x142831);
+          for(const d of [-1,1])phones.push({s:s+2+d*.052,lat:x-side*.57,h:3.52,ry:d===1?Math.PI:0});
         }
-        add(lamps,s,x-side*.56,1.2,.09,.12,.36,0xffbb63);
+        add(lamps,s,lip,1.2,.09,.1,.34,0xffbb63);
       }
     }
-    for(let s=a+2;s<b;s+=6) add(ribs,s,2.1,6.18,8.4,.26,.21,0x172331);
+    for(let s=Math.ceil(a/6)*6;s<b;s+=6){
+      add(ribs,s,2.1,6.18,7.56,.18,.17,s%12?0x222f3d:0x384c5c);
+      add(ribs,s,2.1,6.08,7.61,.035,.24,s%12?0x364653:0x68818b);
+    }
     for(const s of [a,b]){
       // 寬肩和拱上實牆完整遮住站體端面，不讓天光從側面穿進來。
       for(const side of [-1,1]){
@@ -122,12 +263,23 @@ function buildMetroScene(kit){
         add(ribs,s,jamb+side*1.29,4.11,1.25,.32,.58,0x697c81);
         add(ribs,s,jamb+side*.65,3.02,.047,3.01,.59,0x7b8785);
         for(const h of [1.71,2.29,2.87])add(ribs,s,jamb+side*.52,h,1,.047,.72,0x84949b);
-        add(lamps,s,2.1+side*5.57,2.47,.08,2.72,.54,0xffc66a);
+        // Chamfer the lintel above the refuge and set amber reflectors
+        // against a dark backing. All trim stays outside the track gauge.
+        ribs.push({s,lat:jamb-side*.42,h:5.79,sx:2.58,sy:1,sz:.45,az:-side*.79,c:0x233447});
+        ribs.push({s,lat:jamb-side*.84,h:5.31,sx:2.64,sy:.52,sz:.61,az:-side*.79,c:0x36495a});
+        ribs.push({s,lat:jamb-side*.91,h:5.22,sx:2.56,sy:.075,sz:.67,az:-side*.79,c:0x82989e});
+        add(ribs,s,jamb-side*.21,2.58,.22,3.02,.63,0x152430);
+        for(let i=0;i<5;i++)add(lamps,s,jamb-side*.21,1.46+i*.56,.15,.31,.66,0xffc66a);
       }
       add(boxes,s,2.1,7.7,12,3.4,.42,0x323d47);
       add(ribs,s,2.1,5.99,11.71,.32,.5,0x213241);
       add(ribs,s,2.1,6.26,11.71,.16,.6,0x506572);
-      for(const x of [0,4.2])add(lamps,s,x,5.88,2.7,.05,.55,0xd5e6d9);
+      add(ribs,s,2.1,6.61,7.79,.54,.47,0x14212f);
+      for(const y of [6.41,6.55,6.69,6.83])add(ribs,s,2.1,y,7.78,.049,.52,0x506575);
+      for(const x of [0,LOOP_LAT]){
+        add(ribs,s,x,5.88,2.97,.17,.54,0x0c1823);
+        add(lamps,s,x,5.85,2.73,.075,.59,0xd5f9ff);
+      }
     }
   }
   const screen=new T.MeshLambertMaterial({color:0x658973});
@@ -153,16 +305,15 @@ function buildMetroScene(kit){
       }
     }
   }
-  const light=!ROUTE.thirdRail;
   let prev=S0, last=STATIONS[0];
   for(const [index,st] of STATIONS.entries()){
     const a=st.pos-PL+21,b=st.pos+29,mid=(prev+a)/2;
     if(last.underground===st.underground){
       if(st.underground) tunnel(prev,a); else outsideTrack(prev,a,st);
     }else if(st.underground){
-      outsideTrack(prev,mid,last); tunnel(mid,a);
+      outsideTrack(prev,mid,last); tunnel(mid,a,1);
     }else{
-      tunnel(prev,mid); outsideTrack(mid,a,st);
+      tunnel(prev,mid,-1); outsideTrack(mid,a,st);
     }
     if(st.underground) tubes.push([a,b]);
     else outdoors(a,b,st,true);
@@ -172,11 +323,29 @@ function buildMetroScene(kit){
   if(last.underground) tunnel(prev,S1); else outsideTrack(prev,S1,last);
   R3x.tunnelTint=new T.Color(0x89afde);
   R3x.tunnelFog=new T.Color(0x070c12);
+  // Project only guideway hardware. Station furniture and the city already
+  // use their final coordinates. Mirror the sloping haunches with the shell.
+  if(!light)for(const list of [boxes,lamps,ribs,phones])for(const item of list){
+    if(item.lat===LOOP_LAT/2){
+      const track=metroReturnTrack(item.s);
+      item.lat=track/2;
+      item.sx+=Math.abs(track)-LOOP_LAT;
+    }else item.lat=project(item.s,item.lat);
+    if(item.az)item.az=-item.az;
+  }
   inst(solid,new T.MeshBasicMaterial({toneMapped:false}),ribs);
+  if(phones.length){
+    const map=tex(256,128,(ctx,w,h)=>{
+      ctx.fillStyle='#07775f';ctx.fillRect(0,0,w,h);
+      ctx.strokeStyle='#eefdf2';ctx.lineWidth=4;ctx.strokeRect(4,4,w-8,h-8);
+      ctx.fillStyle='#ecfff1';ctx.font='bold 78px sans-serif';ctx.textAlign='center';ctx.fillText('SOS',w/2,92);
+    });
+    inst(new T.PlaneGeometry(.884,.43),new T.MeshBasicMaterial({map,toneMapped:false}),phones);
+  }
   platforms.finish();
   landscape.finish();
-  inst(solid,M.white,boxes);
-  inst(solid,led,lamps);
+  inst(solid,M.white,boxes.concat(cityBoxes));
+  inst(solid,led,lamps.concat(cityLamps));
 }
 
 // TRTC work rules §5.2.1 and Neihu CB410 engineering photo log, pp. 1–6.
@@ -185,10 +354,74 @@ function buildMetroScene(kit){
 // Wenhu runs on rubber tyres. Use the same running height as the wheels
 // and platform models. The visible section dimensions are illustrative.
 function metroGuideway({T,ribbon,tex,S0,S1},boxes){
+  const br=ROUTE.metro==='br',mid=LOOP_LAT/2;
+  // Recessed covers between the running tracks. A single strip follows the
+  // gradient. The lighter shoulders are continuous, the grates removable.
+  const channel=new T.MeshLambertMaterial({map:tex(128,512,(ctx,w,h)=>{
+    const rim=ctx.createLinearGradient(0,0,w,0);
+    for(const [p,c] of [[0,'#303538'],[.05,'#c5c6bd'],[.14,'#8c9393'],[.17,'#202629'],
+      [.22,'#666e70'],[.8,'#797e7d'],[.84,'#292d31'],[.89,'#c1c3bc'],[1,'#42484b']])rim.addColorStop(p,c);
+    ctx.fillStyle=rim;ctx.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=128){
+      ctx.fillStyle='#222729';ctx.fillRect(0,y,w,4);
+      ctx.fillStyle='#ced2c7';ctx.fillRect(1,y+4,w-2,2);
+      if(ROUTE.thirdRail){
+        for(let k=0;k<8;k++)for(const x of [30,69]){
+          ctx.fillStyle='#171f24';ctx.fillRect(x,y+11+k*14,29,8);
+          ctx.fillStyle='#b7b7a9';ctx.fillRect(x,y+19+k*14,29,2);
+        }
+      }
+      for(const x of [11,113]){
+        ctx.fillStyle='#252d30';ctx.fillRect(x,y+11,5,6);
+        ctx.fillStyle='#d0cbbf';ctx.fillRect(x+1,y+11,3,3);
+      }
+    }
+    ctx.fillStyle='#edb356';ctx.fillRect(7,41,9,42);ctx.fillRect(111,41,9,42);
+  },'tile')});
+  const top=br?.11:.342;
+  // ribbon starts unwrapping on the vertical return, before the top face.
+  channel.map.offset.x=-Math.hypot(.018,.164)/.732;
+  ribbon(S0,S1,3,[[mid-.384,top-.164],[mid-.366,top],[mid+.366,top],[mid+.384,top-.164]],
+    channel,{u:1/.732,v:1/3,project:ROUTE.thirdRail?(s,x)=>metroReturnTrack(s)/2+mid-x:null});
   if(!ROUTE.thirdRail)return;
-  const br=ROUTE.metro==='br';
-  const material=new T.MeshLambertMaterial({color:0x9c9d99,side:T.DoubleSide});
-  const plate=new T.MeshLambertMaterial({color:br?0x824733:0xbdb9ab,side:T.DoubleSide});
+  // Bake occlusion from the Wenhu running beams and their supports into the deck.
+  if(br){
+    const deck=new T.MeshLambertMaterial({map:tex(384,384,(ctx,w,h)=>{
+      const g=ctx.createLinearGradient(0,0,w,0);
+      for(const x of [0,1])for(const [t,c] of [[0,'#86847a'],[.14,'#747369'],[.2,'#303433'],[.32,'#272d2c'],[.38,'#736f64'],[.43,'#908c80']])
+        g.addColorStop(Math.abs(x-t),c);
+      ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+      for(let i=0;i<3600;i++){
+        ctx.fillStyle=i%2?'#e1d7c12a':'#201d1940';ctx.fillRect(w*rnd(i),h*rnd(i+23),2,1+4*rnd(i+37));
+      }
+      for(const x of [.22*w,.78*w])for(const y of [0,h]){
+        const shadow=ctx.createRadialGradient(x,y,15,x,y,77);
+        shadow.addColorStop(0,'#0b151bcc');shadow.addColorStop(1,'#16202200');
+        ctx.fillStyle=shadow;ctx.fillRect(x-78,y-78,156,156);
+      }
+      ctx.fillStyle='#2a3335';ctx.fillRect(0,0,w,3);ctx.fillRect(w/2,0,3,h);
+      ctx.fillStyle='#e5d9c6';ctx.fillRect(0,3,w,1);ctx.fillRect(w/2+3,0,1,h);
+    },'tile')});
+    for(const x of [0,LOOP_LAT])ribbon(S0,S1,4,[[x-1.7,.021],[x+1.7,.021]],deck,{u:1/3.4,v:1/3});
+  }
+  const material=new T.MeshLambertMaterial({color:0x777975,side:T.DoubleSide});
+  // Longitudinal folded edges, insulated joints and retaining straps on
+  // the side conductors (BR) or the protective third-rail covers.
+  const coverWidth=br?.096:.214,profile=.322+coverWidth,pitch=br?3:6;
+  const plate=new T.MeshLambertMaterial({map:tex(96,512,(ctx,w,h)=>{
+    const g=ctx.createLinearGradient(0,0,w,0);
+    for(const x of [0,1])for(const [at,c] of [[0,'#292d2f'],[.063,'#62615d'],
+      [.103,br?'#813d2b':'#9f9d93'],[.153,br?'#f2b991':'#ece9df'],[.161,br?'#ad5e43':'#bebeb1']])
+      g.addColorStop(Math.abs(x-at/profile),c);
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    for(const [y,size,c] of [[0,17,'#43494c'],[2,13,'#949ba0'],[6,5,'#232a2e'],[13,2,'#efecdf']]){
+      ctx.fillStyle=c;ctx.fillRect(0,y,w,size);
+    }
+    for(const x of [8,82]){
+      ctx.fillStyle='#282b2b';ctx.fillRect(x,4,5,6);
+      ctx.fillStyle='#ecdfbd';ctx.fillRect(x+1,4,3,3);
+    }
+  },'tile'),side:T.DoubleSide});
   const sides=[-1,1];
   function runningFace(metal){
     const map=tex(128,512,(ctx,w,h)=>{
@@ -226,9 +459,9 @@ function metroGuideway({T,ribbon,tex,S0,S1},boxes){
         ribbon(S0,S1,3,[[l,RT],[l,RT-.17],[r,RT-.17],[r,RT]],material);
       }
       // Side conductor on Wenhu, covered third rail on the steel lines.
-      const h=RT+(br?.29:.18),w=br?.048:.107;
-      ribbon(S0,S1,3,[[x-w,h-.161],[x-w,h],[x+w,h],[x+w,h-.161]],plate);
-      for(let s=Math.ceil(S0/3)*3;s<S1;s+=br?3:6){
+      const h=RT+(br?.29:.18),w=coverWidth/2;
+      ribbon(S0,S1,3,[[x-w,h-.161],[x-w,h],[x+w,h],[x+w,h-.161]],plate,{u:1/profile,v:1/pitch});
+      for(let s=Math.ceil(S0/pitch)*pitch;s<S1;s+=pitch){
         boxes.push({s,lat:br?rail+d*.899:x,h:br?.178:.416,
           sx:br?.81:.26,sy:br?.36:.35,sz:br?.44:.25,c:br?0x8e918c:0x4c4e50});
         if(br)boxes.push({s,lat:x,h:.51,sx:.135,sy:.53,sz:.18,c:0xb0aba0});
@@ -265,11 +498,13 @@ function metroRidge(T){
 function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
   const art=R3x.metroArt;
   const light=['k','v'].includes(ROUTE.metro);
+  // Keep each street straight through the points where the rails fan out.
+  const leftLimit=light?0:Math.min(...STATIONS.map(st=>metroReturnTrack(st.pos)));
   const ground=light?-.24:-10;
   const solid=new T.BoxGeometry(1,1,1);
-  const crowns=[],trunks=[],hills=[],blocks=[[],[],[]],tanks=[],roofs=[],landmarks=[];
-  const facades=[railFacade(T,tex,5,false),railFacade(T,tex,10,false),railFacade(T,tex,17,true)];
+  const crowns=[],trunks=[],hills=[],blocks=[[],[],[]],tanks=[],roofs=[],landmarks=[],signs=[];
   const plaster=[0xe5d1b8,0xf7efe4,0xb9c8c8,0xe6c1a9,0xd8dfe4,0xc7b2a3];
+  const glass=[0xaac8df,0x80b3b4,0xccd5df,0xa2aeb8];
   const add=(list,s,lat,h,sx,sy,sz,c,az=0,ry=0,ax=0)=>list.push({s,lat,h,sx,sy,sz,c,az,ry,ax});
   const detail=(...args)=>add(landmarks,...args);
   // 河面細光，與岸線的方向一致。
@@ -292,20 +527,64 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
         r*.82,r*(k===1?1.06:.77),r*.92,colors[base+Math.floor(3*rnd(seed+9+k))+(k===1?1:0)],0,rnd(seed+k)*2);
     }
   }
-  function building(s,x,k,type,side){
+  // Projecting shop signs share one atlas and one instanced draw per
+  // visible section. Both end faces read top to bottom along the street.
+  function shopSigns(){
+    const boards=[['眼鏡','#186578'],['書局','#943626'],['咖啡','#674137'],['茶行','#286151'],
+      ['藥局','#0a8276'],['麵館','#bf381e'],['花店','#af4e66'],['便當','#986026']];
+    const map=tex(768,256,ctx=>{
+      ctx.font='900 75px "PingFang TC","Microsoft JhengHei",sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      boards.forEach(([name,c],i)=>{
+        const x=i*96;
+        ctx.fillStyle=c;ctx.fillRect(x,0,96,256);
+        ctx.strokeStyle='#ffefc2';ctx.lineWidth=2;
+        ctx.strokeRect(x+7,7,82,242);
+        ctx.fillStyle='#fff7d9';
+        for(let j=0;j<name.length;j++)ctx.fillText(name[j],x+48,81+j*95,76);
+      });
+    });
+    const material=new T.MeshLambertMaterial({map,emissiveMap:map,emissiveIntensity:.85});
+    material.onBeforeCompile=shader=>{
+      shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+        #include <uv_vertex>
+        float signNo=floor(fract(dot(instanceMatrix[3].xz,vec2(.241,.071)))*8.);
+        vUv.x=(signNo+.016+.968*uv.x*abs(normal.z))*.125;
+      `);
+    };
+    inst(solid,material,signs);
+    return material;
+  }
+  function building(s,x,k,type,side,shops=false){
     const h=[12,25,46][type]*(.88+rnd(k+3)*.4);
     const w=13+rnd(k+1)*6, d=15+rnd(k+2)*5;
     const y=ground+h;
-    add(blocks[type],s,x,ground+h*.5,w,h,d,type===2?0xb6c7da:plaster[Math.floor(rnd(k+5)*plaster.length)]);
-    add(boxes,s,x,y+.18,w+.6,.39,d+.64,0xb2b2ab);
-    add(boxes,s+1,x+side*1.7,y+1.5,w*.42,2.84,d*.38,0xaaa69e);
+    const office=type===2||(type===1&&art?.frontages&&rnd(k+67)<.24);
+    const palette=office?glass:plaster;
+    const tone=palette[Math.floor(rnd(k+5)*palette.length)];
+    add(blocks[office?2:type],s,x,ground+h*.5,w,h,d,tone);
+    art?.footprint?.(s,x,ground,w,d);
+    add(boxes,s,x,y+.1,w+.48,.3,d+.5,office?0x72838c:0xa7a49a);
+    const lift=2.3+rnd(k+18)*.95;
+    add(boxes,s+1,x+side*1.7,y+lift*.5,w*.42,lift,d*.38,office?0x607485:0x978f7c);
+    if(shops){
+      const facade=x-side*w*.5,shade=[0x347671,0x8b4a3b,0x965d31,0x365775][Math.floor(rnd(k+48)*4)];
+      add(boxes,s,x+side*(1.62-w*.21),y+1.22,.2,2.01,1.24,0x4b6062);
+      add(boxes,s,facade-side*1.08,ground+3.52,2.48,.38,d-.4,shade);
+      add(boxes,s,facade-side*1.92,ground+1.78,.34,3.42,.43,0x9f9581);
+      if(rnd(k+16)<.7){
+        const at=s-d*.32,height=3.7+rnd(k+23)*1.77,base=ground+4.4+rnd(k+25)*Math.min(h-10,5);
+        add(boxes,at,facade-side*1,base+height*.5,2.2,height-.52,.22,0x27383e);
+        add(signs,at,facade-side*1.34,base+height*.5,1.72,height,.37);
+      }
+    }
     if(type===2){
       add(boxes,s-1,x,y+5,.16,9,.16,0x586876);
       add(lamps,s-1,x,y+9.55,.28,.28,.28,0xff6856);
     }else{
-      add(tanks,s-4,x-side*3.6,y+1.44,1.14,2.5,1.14,0x9eacab);
-      if(rnd(k+11)>.46) add(roofs,s,x,y+3.4,w*.58,1.5,d*.75,rnd(k+10)>.5?0x60829a:0xad6047);
-      if(light) add(boxes,s,x-side*w*.5,ground+3.73,2.37,.43,d-.35,rnd(k+14)>.5?0x914038:0x26706f);
+      if(rnd(k+11)>.46)add(roofs,s+1,x+side*1.7,y+lift+.46,w*.53,1.22,d*.55,rnd(k+10)>.5?0x477489:0x994c37);
+      else add(boxes,s+1,x+side*1.7,y+lift,w*.46,.21,d*.44,0x6a7a80);
+      add(tanks,s-4,x-side*3.6,y+1.42,.96,2.36,.96,0xb7c4ca);
     }
   }
   // Crossings are compressed scenery. Sanchong uses the inverted Y of
@@ -351,16 +630,16 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
   // Low riverside embankment, edge path and alternating groups of reed
   // beds break up the view from the side window without hiding the river.
   function embankment(a,b,seed,shore){
-    const y=ground;
-    ribbon(a,b,6,[[-23,y+.06],[-19,y+1.26],[-15.4,y+1.26],[-12,y+.07]],M.concrete);
-    ribbon(a,b,6,[[-19,y+1.285],[-15.4,y+1.285]],path);
+    const y=ground,x=leftLimit;
+    ribbon(a,b,6,[[x-23,y+.06],[x-19,y+1.26],[x-15.4,y+1.26],[x-12,y+.07]],M.concrete);
+    ribbon(a,b,6,[[x-19,y+1.285],[x-15.4,y+1.285]],path);
     for(let s=a+2;s<b;s+=5){
       const k=seed+Math.round(s);
-      add(boxes,s,-18.82,y+1.72,.115,.91,.11,0x666f74);
-      if(art&&rnd(k)>.28)art.reeds(s,-22.31,y+.17,1.38+rnd(k+7)*.86,k);
+      add(boxes,s,x-18.82,y+1.72,.115,.91,.11,0x666f74);
+      if(art&&rnd(k)>.28)art.reeds(s,x-22.31,y+.17,1.38+rnd(k+7)*.86,k);
       if(rnd(k+4)>.87){
-        add(boxes,s,-15.6,y+3.57,.11,4.63,.14,0x425056);
-        add(lamps,s,-15.92,y+5.92,.88,.18,.21,0xffe2a6);
+        add(boxes,s,x-15.6,y+3.57,.11,4.63,.14,0x425056);
+        add(lamps,s,x-15.92,y+5.92,.88,.18,.21,0xffe2a6);
       }
       if(!shore&&Math.round((s-a-2)/5)%5===0&&rnd(k+17)<.66){
         const r=rnd(k+6);
@@ -368,23 +647,87 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
         if(r>.24)building(s,-185-r*27,k+30,r>.77?1:0,-1);
       }
     }
-    ribbon(a,b,5,[[-18.88,y+2.17],[-18.88,y+2.26],[-18.75,y+2.26]],M.gray);
+    ribbon(a,b,5,[[x-18.88,y+2.17],[x-18.88,y+2.26],[x-18.75,y+2.26]],M.gray);
   }
   const sides=[-1,1],path=new T.MeshLambertMaterial({color:0x914d43});
-  function boulevard(a,b,side,edge,seed){
-    const x=edge+side*9.5,y=ground;
-    for(let s=a+11;s<b-5;s+=25){
+  // One 25 m repeat aligns the gutters and the night pool with each
+  // luminaire. The outer half is the paved forecourt of the arcade.
+  let street,district;
+  // The rear streets fall between the rows of buildings, at about
+  // 48 m and 88 m from the track. Use one map for both directions.
+  function districtMaterial(){
+    return new T.MeshLambertMaterial({map:tex(384,384,(ctx,w,h)=>{
+      const rect=(x,y,a,b,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,a,b);};
+      rect(0,0,w,h,'#787774');
+      rect(22,0,122,h,'#888e89');
+      rect(148,0,41,h,'#5e7455');
+      for(let x=196;x<w;x+=19)rect(x,0,1,h,'#525459');
+      for(let y=0;y<h;y+=24){
+        rect(25,y,110,1,'#534e48');
+        rect(195,y,46,1,'#d1cdb6');
+      }
+      rect(42,0,77,h,'#494f56');
+      for(const x of [45,114])rect(x,0,2,h,'#c1c1b2');
+      for(let y=0;y<h;y+=48)rect(80,y,2,22,'#b69c54');
+      rect(0,148,w,67,'#494f56');
+      for(const y of [150,211]){
+        rect(0,y,39,2,'#c0bfae');rect(122,y,w-122,2,'#c0bfae');
+      }
+      for(let x=49;x<113;x+=9){
+        rect(x,127,5,20,'#c2c1b7');rect(x,216,5,20,'#c2c1b7');
+      }
+    },'tile')});
+  }
+  function streetMaterial(){
+    const map=tex(512,512,(ctx,w,h)=>{
+      const stripe=(x,width,c)=>{ctx.fillStyle=c;ctx.fillRect(x,0,width,h);};
+      stripe(0,w,'#545960');
+      for(const x of [9,177])stripe(x,2,'#efebe2');
+      for(const x of [89,95])stripe(x,2,'#edbd4c');
+      stripe(184,328,'#989590');
+      stripe(184,4,'#d3cbbc');stripe(188,3,'#b94839');
+      stripe(214,4,'#bb9758');
+      const shade=ctx.createLinearGradient(0,0,w,0);
+      for(const [p,c] of [[0,'#11172577'],[.18,'#1a243508'],[.41,'#12222b28'],[.72,'#121d2d79'],[1,'#142234aa']])shade.addColorStop(p,c);
+      for(let y=0;y<h;y+=16){
+        ctx.fillStyle='#46465142';ctx.fillRect(191,y,321,1);
+        ctx.fillStyle='#262b32';ctx.fillRect(181,y,3,11);
+      }
+      for(let x=224;x<w;x+=16)stripe(x,1,'#46465142');
+      for(let i=0;i<4500;i++){
+        ctx.fillStyle=i%2?'#fcf5f524':'#090a181c';
+        ctx.fillRect(rnd(i+567)*w,rnd(i)*h,1+rnd(i+31)*3,1+rnd(i+51)*5);
+      }
+      stripe(0,w,shade);
+    },'tile');
+    const emissiveMap=tex(128,128,(ctx,w,h)=>{
+      const g=ctx.createRadialGradient(39,64,2,39,64,38);
+      g.addColorStop(0,'#8f693b');g.addColorStop(.5,'#503728');g.addColorStop(1,'black');
+      ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    },'tile');
+    return new T.MeshLambertMaterial({map,emissiveMap});
+  }
+  function boulevard(a,b,side,edge,seed,country){
+    // At grade the road passes behind the outer platform railings.
+    const curb=edge+side*(light?8.2:5),x=curb+side*4.5,y=ground;
+    if(country)ribbon(a,b,5,[[curb,y+.1],[curb+side*9,y+.1]],M.road,{u:1/9,v:1/13});
+    else ribbon(a,b,5,[[curb,y+.1],[curb+side*25,y+.1]],street||=streetMaterial(),{u:1/25,v:1/25});
+    art?.roadside?.(a,b,x,y+.11);
+    for(let s=Math.ceil((a-12.5)/25)*25+12.5;s<b;s+=25){
       const key=seed+Math.round(s)+side*5;
       add(boxes,s,x+side*4.24,y+3.57,.137,7.04,.137,0x4f5f61);
       add(boxes,s,x+side*3.65,y+7.03,1.3,.14,.149,0x4f5f61);
       add(lamps,s,x+side*2.95,y+6.96,.76,.14,.29,0xffedbd);
-      if(rnd(key)>.49)continue;
-      const lane=x+side*(rnd(key+6)>.5?2.1:-2.1);
+      if(art?.roadside||rnd(key)>(country?.24:.63)||s<a+3||s>b-3)continue;
+      const dir=rnd(key+6)>.5?1:-1,lane=x+dir*2.1;
       const c=[0x627888,0xd0d1ca,0x742e23,0xf1bb4c,0x394454][Math.floor(rnd(key+44)*5)];
       add(boxes,s,lane,y+.73,1.81,.92,4.49,c);
       add(boxes,s,lane,y+1.36,1.71,.57,2.91,0x243b48);
       add(boxes,s,lane,y+1.67,1.74,.1,2.68,c);
-      for(const d of sides)add(boxes,s+1.32*d,lane,y+.42,1.85,.59,.61,0x313033);
+      for(const d of sides){
+        add(boxes,s+1.32*d,lane,y+.42,1.85,.59,.61,0x313033);
+        add(lamps,s+2.25*d,lane,y+.74,1.53,.17,.074,d===dir?0xfff3d6:0xec4326);
+      }
     }
   }
   function ferrisWheel(s){
@@ -449,14 +792,15 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
     const isCoast=coast.has(name), river=isCoast||rivers.has(name);
     const country=['lb','sb','k'].includes(ROUTE.metro)||['山鼻','坑口','大園','橫山','關渡','動物園','萬芳社區','忠義','奇岩','雙城'].includes(name);
     const seed=stationDesign(st,STATIONS.indexOf(st)).seed;
-    ribbon(a,b,10,[[-440,ground],[440,ground]],art?.plateau||M.grass,{u:.07,v:.07});
+    if(country||river)ribbon(a,b,10,[[-440,ground],[440,ground]],art?.plateau||M.grass,{u:.07,v:.07});
     for(const side of [-1,1]){
-      const edge=side===1?LOOP_LAT:0;
+      const edge=side===1?LOOP_LAT:leftLimit;
       const shore=river&&side===-1;
+      if(!country&&!river)ribbon(a,b,10,[[LOOP_LAT/2,ground],[side*440,ground]],district||=districtMaterial(),{u:1/40,v:1/48});
       if(shore){
         embankment(a,b,seed,isCoast);
-        ribbon(a,b,8,[[-(isCoast?370:160),ground+.12],[-16,ground+.12]],water,{u:.052,v:.03});
-        ribbon(a,b,5,[[-16,ground+.18],[-12,ground+.18]],M.concrete);
+        ribbon(a,b,8,[[-(isCoast?370:160),ground+.12],[edge-16,ground+.12]],water,{u:.052,v:.03});
+        ribbon(a,b,5,[[edge-16,ground+.18],[edge-12,ground+.18]],M.concrete);
         if(!isCoast){
           for(let at=a+4;at<b;at+=12){
             const n=seed+Math.round(at-st.pos);
@@ -465,17 +809,24 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
           }
         }
       }else{
-        ribbon(a,b,5,[[edge+side*5,ground+.1],[edge+side*14,ground+.1]],M.road,{u:1/9,v:1/13});
-        boulevard(a,b,side,edge,seed);
+        boulevard(a,b,side,edge,seed,country);
         for(let s=a+13;s<b-7;s+=24){
           const i=seed+Math.round(s-st.pos)+side*17;
           for(let row=0;row<3;row++){
             const k=i+row*103;
-            if(rnd(k)<(country?.71:light?.52:.19)) continue;
             if(name==='劍南路'&&side>0&&Math.abs(st.pos-s)<144) continue;
             if(['坑口','大園'].includes(name)&&side>0) continue;
+            if(rnd(k)<(country?.71:light?.52:.19)){
+              if(art&&!country)for(const dz of [-7,0,6]){
+                art.tree(s+dz,edge+side*(27+row*38+rnd(k+dz)*7),ground,7+8*rnd(k+dz+6),k+dz);
+              }
+              continue;
+            }
             const type=row>0&&!country&&rnd(k+9)>.52?2:country||light||rnd(k+8)<.55?0:1;
-            building(s,edge+side*(30+row*38+rnd(k+4)*11),k,type,side);
+            const shops=row===0&&!country;
+            const setback=shops?(light?31:28)+rnd(k+4)*3:30+row*38+rnd(k+4)*11;
+            building(s,edge+side*setback,k,type,side,shops);
+            if(art&&shops)art.tree(s+6,edge+side*54,ground,8+8*rnd(k+49),k+77);
           }
         }
       }
@@ -487,7 +838,9 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
       for(let s=a+3;s<b;s+=8){
         const k=seed+Math.round(s-st.pos)+side;
         if(rnd(k)<(shore?.78:country?.08:.32)) continue;
-        tree(s,edge+side*((shore?12:16)+rnd(k+5)*2),k,country?1.47:1);
+        const x=edge+side*((shore?12:light?18:15)+rnd(k+5)*1.5);
+        tree(s,x,k,country?1.47:shore?1:.68+.35*rnd(k+63));
+        if(art&&!shore&&rnd(k+12)<.45)art.tree(s+2.1,x+side,ground,2.8+rnd(k+13)*2.5,k+114);
       }
       for(let s=a+25;s<b;s+=96){
         const k=seed+Math.round(s-st.pos);
@@ -499,10 +852,13 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
       }
     }
     if(!light)for(let s=a+6;s<b;s+=24){
-      add(boxes,s,2.1,-6.16,3,8.2,2.41,0x949a98);
-      add(boxes,s,2.1,-2.43,8.85,.88,2.91,0xa9aaa1);
-      add(boxes,s,2.1,-3.06,6.21,.5,2.67,0x888c89);
-      for(const d of sides)add(boxes,s,2.1+d*4.86,-.57,.099,1.1,.12,0x6e7675);
+      const track=metroReturnTrack(s),mid=track/2,extra=Math.abs(track)-LOOP_LAT;
+      if(extra>5){
+        for(const d of sides)add(boxes,s,mid+d*extra/2,-6.16,3,8.2,2.41,0x949a98);
+      }else add(boxes,s,mid,-6.16,3+extra*.4,8.2,2.41,0x949a98);
+      add(boxes,s,mid,-2.43,8.85+extra,.88,2.91,0xa9aaa1);
+      add(boxes,s,mid,-3.06,6.21+extra,.5,2.67,0x888c89);
+      for(const d of sides)add(boxes,s,mid+d*(4.86+extra/2),-.57,.099,1.1,.12,0x6e7675);
     }
     if(!station) return;
     if(river&&!isCoast&&!['文德','大湖公園'].includes(name)) riverBridge(st.pos-55,name);
@@ -512,9 +868,30 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
     if(['坑口','大園'].includes(name)) airportTower(st.pos-46);
   }
   function finish(){
-    for(let i=0;i<blocks.length;i++) inst(solid,facades[i],blocks[i]);
+    const facades=[];
+    if(art?.frontages){
+      inst(solid,art.frontages[0],blocks[0].concat(blocks[1]));
+      inst(solid,art.frontages[1],blocks[2]);
+    }else{
+      for(const [i,list] of blocks.entries())if(list.length){
+        const facade=railFacade(T,tex,[5,10,17][i],i===2);
+        inst(solid,facade,list);
+        facades.push(facade);
+      }
+    }
+    if(signs.length)facades.push(shopSigns());
+    if(street)facades.push(street);
     inst(solid,M.white,landmarks);
-    inst(new T.CylinderGeometry(1,1,1,9),M.post,tanks);
+    if(tanks.length){
+      const map=tex(32,128,ctx=>{
+        ctx.fillStyle='#d8dddf';ctx.fillRect(0,0,32,128);
+        for(const y of [4,13,38,91,116,123]){
+          ctx.fillStyle='#687984';ctx.fillRect(0,y,32,3);
+          ctx.fillStyle='#ffffff';ctx.fillRect(0,y-2,32,2);
+        }
+      });
+      inst(new T.CylinderGeometry(1,1,1,9),new T.MeshPhongMaterial({map,specular:0xc6dce2,shininess:23}),tanks);
+    }
     inst(new T.ConeGeometry(.78,1,4).rotateY(Math.PI/4),M.metalRoof,roofs);
     inst(solid,M.trunk,trunks);
     inst(M.canopy||solid,M.leaves||M.crown,crowns);
@@ -527,6 +904,7 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
 
 // 即時光只照顧玩家附近的軌道、列車與柱體。進隧道漸暗，進站前恢復月台亮度。
 function metroExposure(s){
+  R3x.gateMotion?.();
   const lerp=(a,b,t)=>a+(b-a)*t;
   const segments=R3x.tubes;
   const tube=segments.find(([a,b])=>s>=a&&s<=b);
@@ -547,9 +925,17 @@ function metroExposure(s){
   R3.sun.intensity=lerp(morning.sun,.065,dim);
   R3.hemi.intensity=lerp(morning.hemi,.23,dim);
   R3.hemi.color.copy(morning.color).lerp(R3x.tunnelTint,dim);
-  R3.scene.fog.color.copy(morning.fog).lerp(R3x.tunnelFog,dim);
+  // Culled tunnels must fade out before the last visible track section.
+  // A portal behind the cab should not light the far end of the tunnel.
+  // Passenger and exterior views can turn back towards the entrance.
+  const cover=Math.min(1,dim/station);
+  R3.scene.fog.color.copy(morning.fog).lerp(R3x.tunnelFog,cover);
   R3.scene.fog.near=lerp(120,23,dim);
-  R3.scene.fog.far=lerp(800,227,dim);
+  R3.scene.fog.far=lerp(800,lerp(306,215,dim),cover);
+  const freeLook=S.passenger||S.film||S.phase==='title';
+  R3.sky.visible=!tube||R3x.metroPortals.some(p=>Math.abs(p-s)<285&&(p>=s||freeLook));
+  R3.stars.visible=R3.sky.visible&&LOOKS[ENV.key].stars;
+  R3.scene.background=R3.sky.visible?null:R3.scene.fog.color;
   return !!tube;
 }
 
