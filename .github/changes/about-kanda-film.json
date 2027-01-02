@@ -1,0 +1,19 @@
+{
+  "level": "patch",
+  "title": {
+    "zh": "山手線，下一站神田",
+    "en": "Next stop, Kanda",
+    "ja": "山手線、次は神田"
+  },
+  "items": [
+    {
+      "area": "site",
+      "text": {
+        "zh": "「關於遊戲」從東京站出發，鏡頭跟著山手線 E235 系駛過夕陽下的高架橋。可隨時暫停，開啟減少動態時會先顯示定格畫面。",
+        "en": "The game guide opens with a tracking shot of the Yamanote Line E235 leaving Tokyo at sunset. Pause at any time. Reduced motion starts on a still frame.",
+        "ja": "ゲーム紹介では、夕暮れの東京駅を出発する山手線E235系を追いかけます。いつでも一時停止でき、視差効果を減らす設定では静止画から始まります。"
+      },
+      "url": "/about/"
+    }
+  ]
+}

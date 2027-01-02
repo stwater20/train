@@ -803,10 +803,10 @@ def main():
                 s = s.replace('id="routeArt" data-line="hualien"', attributes, 1)
             s = between(s, 'ADS', ads_block())
             s = between(s, 'INTRO', '<!--INTRO-->' + ('' if route else
-                '<link rel="preload" href="/js/home-intro.js?v=2027010235" as="script">'
-                '<link rel="stylesheet" href="/css/home-intro.css?v=2027010337">') + '<!--/INTRO-->')
+                '<link rel="preload" href="/js/home-intro.js?v=2027010406" as="script">'
+                '<link rel="stylesheet" href="/css/home-intro.css?v=2027010406">') + '<!--/INTRO-->')
             s = between(s, 'OPENING', '<!--OPENING-->' + ('' if route else
-                '<script src="/js/home-intro.js?v=2027010235"></script>') + '<!--/OPENING-->')
+                '<script src="/js/home-intro.js?v=2027010406"></script>') + '<!--/OPENING-->')
             s = between(s, 'RAILMAP', rail_map_block(lang, base))
             if trip:
                 about = trip_pages.about(trip, lang).replace('<!--TRIPLINKS-->', links_p(lang))

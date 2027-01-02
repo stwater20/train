@@ -2,33 +2,34 @@
 from html import escape
 from pathlib import Path
 import re
+from arcade_scenes import SCENES, FEATURES
 from arcade_rides import RIDE_COPY
 from arcade_leisure import LEISURE_COPY
 from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
 
 NAME = ('鐵道遊樂室', 'Railway Arcade', '鉄道の遊び場')
-REV = '2027010336'
+REV = '2027010406'
 COPY = {**RIDE_COPY, **LEISURE_COPY}
-# Internal ID, URL slug, game endpoint, poster, titles, collection, nearby stops.
+# Internal ID, URL slug, game endpoint, titles, collection, nearby stops.
 GAMES = {
-    'model': ('n-gauge','/n-gauge/#model','/art/lobby/n-gauge.jpg',
+    'model': ('n-gauge','/n-gauge/#model',
               ('N 規鐵道','N Gauge Railway','Nゲージ鉄道'),'together',('track','models','roam')),
-    'roam': ('roam','/live/play/#roam','/art/lobby/roam.jpg',
+    'roam': ('roam','/live/play/#roam',
              ('鐵道漫遊','Railway Roam','鉄道漫遊'),'together',('model','stamps','lofi')),
-    'track': ('track','/track/','/art/lobby/track.jpg',
+    'track': ('track','/track/',
               ('森町鐵道','Forest Rails','森町鉄道'),'challenge',('dispatch','model','bento')),
-    'dispatch': ('dispatch','/dispatch/','/art/lobby/dispatch.jpg',
+    'dispatch': ('dispatch','/dispatch/',
                  ('夜班調度室','Night Dispatch','夜の運行指令室'),'challenge',('zero','track','lofi')),
-    'lofi': ('lofi','/lofi/','/art/lobby/lofi.jpg',
+    'lofi': ('lofi','/lofi/',
              ('鐵道放映室','Railway Lo-fi','鉄道シアター'),'slow',('stamps','bento','roam')),
-    'zero': ('zero','/hualien/?zero=1','/art/guide/zero.webp',
+    'zero': ('zero','/hualien/?zero=1',
              ('零號列車','Train Zero','零号列車'),'challenge',('dispatch','roam','track')),
-    'bento': ('bento','/bento/make/','/art/guide/bento.webp',
+    'bento': ('bento','/bento/make/',
               ('鐵路便當','Railway Bento','鉄道弁当'),'slow',('stamps','lofi','track')),
-    'models': ('models','/trains/models/','/art/lobby/models.jpg',
+    'models': ('models','/trains/models/',
                ('列車模型館','Model Train Gallery','鉄道模型館'),'slow',('model','zero','lofi')),
-    'stamps': ('stamps','/stamps/','/art/lobby/stamps.svg',
+    'stamps': ('stamps','/stamps/',
                ('台灣鐵道集章旅','Taiwan Rail Stamp Journey','台湾鉄道スタンプ旅'),'slow',('bento','roam','models')),
 }
 GROUPS = {
@@ -46,6 +47,9 @@ EXTRAS = {
     'models': [('/trains/models/?view=hd&light=moon',('月光下賞車','By moonlight','月明かりで見る'))],
 }
 LAUNCH = {
+    'track': ('開始鋪軌','Lay track','線路を敷く'),
+    'dispatch': ('開始調度','Start shift','勤務開始'),
+    'zero': ('駕駛零號列車','Drive Train Zero','零号列車を運転'),
     'model': ('進入模型桌','Open model table','模型を走らせる'),
     'roam': ('前往月台','Go to the platform','ホームへ向かう'),
     'lofi': ('開始放映','Start watching','上映する'),
@@ -59,6 +63,9 @@ ICONS = {
     'grid': '<path d="M3 3h7v7H3zm0 11h7v7H3zM14 3h7v7h-7zm0 11h7v7h-7z"/>',
     'hint': '<path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zm1 4h4M9 9l3 3 3-3m-3 3v5"/>',
     'book': '<path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>',
+    'zoom': '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
+    'prev': '<path d="m15 5-7 7 7 7"/>',
+    'next': '<path d="m9 5 7 7-7 7"/>',
     'close': '<path d="M5 5l14 14M19 5 5 19"/>',
 }
 
@@ -84,7 +91,7 @@ def page(lang, key, site):
     def entrance(k): return url(path_for(k))
     def game_url(k): return GAMES[k][1] if k=='roam' else url(GAMES[k][1])
     def number(k): return f'{list(GAMES).index(k)+1:02}'
-    def title(k): return GAMES[k][3][n]
+    def title(k): return GAMES[k][2][n]
     def display_title(k):
         # Preserve the two phrases of long names on narrow cards.
         name = escape(title(k))
@@ -97,6 +104,10 @@ def page(lang, key, site):
     def prose(text):
         # Do not split a short control name or a time interval between lines.
         unit = r'「[^」]{1,11}」|[0-9]+ ?[秒分]'
+        if lang == 'zh':
+            unit += r'|岔路|調度|月台|駕駛室|車廂|鐵軌|列車|模型桌|池上|鐵道|便當|明信片|極光|流星雨|車頭|車站|鋪軌|終點|滷蛋|彰化|猴硐|花蓮|豐田|火車頭|集章冊'
+        if lang == 'ja':
+            unit += r'|車窓|友だち|花蓮|豊田|池上|彰化|猴硐|列車|運転席|車両|線路|模型|駅弁|スタンプ|オーロラ'
         if lang == 'en':  # Some games still show Traditional Chinese controls.
             unit += r'|[\u4e00-\u9fff]+(?: · [\u4e00-\u9fff]+)?'
         return re.sub(unit, r'<span class="unit">\g<0></span>', escape(text))
@@ -109,26 +120,57 @@ def page(lang, key, site):
     if key:
         desc = COPY[key]['intro'][n]
         seo = name + '｜' + COPY[key]['tag'][n] + t('玩法與遊戲入口',' · How to play','の遊び方') + ' · ' + hall
-        poster = GAMES[key][2]
+        poster = SCENES[key][0][0]
     else:
         desc = t('一張模型桌、六個夜班、十六枚車站紀念章。從鋪軌解謎到多人鐵道漫遊，九款鐵道遊戲和體驗，打開瀏覽器就能玩。',
                  'Explore nine browser games and railway experiences. Build a layout with friends, dispatch night trains or collect station stamps around Taiwan.',
                  '友だちと広げる鉄道模型、夜の運行指令、台湾一周スタンプ旅。ブラウザですぐ遊べる九つの鉄道ゲームと体験を集めました。')
         seo = t('鐵道遊樂室｜九款免費火車遊戲與鐵道體驗','Railway Arcade | Nine free train games and activities','鉄道の遊び場｜無料の鉄道ゲームと体験9選')
-        poster = GAMES['model'][2]
+        featured, shot = FEATURES['all']
+        poster = SCENES[featured][shot][0]
 
     def start(k,small=False):
-        label = (t('開始','Play','開始') if small else LAUNCH.get(k,('開始遊戲','Play now','ゲーム開始'))[n])
+        label = (t('開始','Play','開始') if small else LAUNCH[k][n])
         chinese = ' hreflang="zh-Hant"' if k=='roam' else ''
         return (f'<a class="launch" href="{escape(game_url(k))}"{chinese} aria-label="{label} · {title(k)}">'
                 f'{icon("play")}{label}</a>')
 
-    def thumbnail(k, eager=False):
-        load = 'fetchpriority="high"' if eager else 'loading="lazy"'
-        return f'<img alt="" {load} decoding="async" width="640" height="300" src="{GAMES[k][2]}">'
+    def thumbnail(k):
+        return f'<img alt="" loading="lazy" decoding="async" width="640" height="360" src="{SCENES[k][0][0]}">'
+
+    def reel(k):
+        label = t('遊戲畫面','Game screenshots','ゲーム画面')
+        expand = t('放大遊戲畫面','Enlarge screenshot','ゲーム画面を拡大')
+        failed = t('圖片讀取失敗，請點選縮圖重試。','Image unavailable. Select it again to retry.','読み込めません。もう一度画像を選んでください。')
+        first = SCENES[k][0]
+        options = ''.join(f'<a href="{src}" data-effect="{fx}" aria-current="{str(i==0).lower()}">'
+                          f'<img src="{src}" alt="" fetchpriority="low" width="112" height="68"><span>{text[n]}</span></a>'
+                          for i,(src,fx,*text) in enumerate(SCENES[k]))
+        return f"""<div class="picture" role="group" aria-label="{label}">
+  <a class="screen" href="{first[0]}" aria-label="{expand}">
+    <img fetchpriority="high" alt="{first[n+2]}" src="{first[0]}" draggable="false">
+    <span class="effect" data-fx="{first[1]}" aria-hidden="true"></span>
+    <span class="expand">{icon('zoom')}</span>
+  </a>
+  <div class="frames">{options}</div>
+  <div class="problem" role="status" data-failed="{failed}"></div>
+  <dialog class="viewer" aria-label="{label}">
+    <img alt="" draggable="false">
+    <div><button data-delta="-1" aria-label="{t('上一張','Previous','前の画像')}">{icon('prev')}</button>
+    <output aria-live="polite"></output>
+    <button data-delta="1" aria-label="{t('下一張','Next','次の画像')}">{icon('next')}</button>
+    <button class="close" autofocus aria-label="{t('關閉','Close','閉じる')}">{icon('close')}</button></div>
+  </dialog>
+</div>"""
+
+    def feature(mode):
+        k, i = FEATURES[mode]
+        src, fx, *_ = SCENES[k][i]
+        return (f'data-shot="{src}" data-fx="{fx}" data-link="{entrance(k)}" '
+                f'data-title="{escape(title(k))}"')
 
     def card(k):
-        code, _, _, _, category, _ = GAMES[k]
+        code, _, _, category, _ = GAMES[k]
         tag = COPY[k]['tag'][n]
         if category=='together' and n:
             if k == 'roam':
@@ -148,9 +190,9 @@ def page(lang, key, site):
             extras += '<span>'+t('', 'Traditional Chinese controls', 'ゲーム本編は繁体字中国語です')+'</span>'
         steps = ''.join(f'<li><h3>{escape(label[n])}</h3><p>{prose(note[n])}</p></li>' for label,note in row['steps'])
         related = ''.join(f'<a class="{GAMES[x][0]}" href="{entrance(x)}">{thumbnail(x)}<span>{display_title(x)}</span></a>'
-                          for x in GAMES[key][5])
+                          for x in GAMES[key][4])
         body = f"""<section class="pass">
-<div class="picture">{thumbnail(key,True)}</div>
+{reel(key)}
 <div class="message">
   <div class="kind">{plate(key)}{row['tag'][n]}</div>
   <h1>{display_title(key)}</h1><p>{prose(desc)}</p>
@@ -171,11 +213,12 @@ def page(lang, key, site):
             'inLanguage':'zh-Hant' if key in ('model','roam') else LANG[lang],
             'image':site+poster,'description':desc}}
     else:
-        buttons = ''.join(f'<button data-mode="{mode}" aria-pressed="{str(mode=="all").lower()}">{label[n]}</button>'
+        buttons = ''.join(f'<button data-mode="{mode}" {feature(mode)} aria-pressed="{str(mode=="all").lower()}">{label[n]}</button>'
                           for mode,label in GROUPS.items())
         body = f"""<section class="arcade-banner">
-<div class="scene" aria-hidden="true"><img class="valley" fetchpriority="high" src="/art/lofi/valley.webp" alt="">
-<div class="bridge"><div class="local-train"><img src="/art/lofi/train.webp" width="2172" height="724" alt=""></div></div></div>
+<div class="scene" aria-hidden="true"><img fetchpriority="high" src="{poster}" alt="">
+<span class="effect" data-fx="{SCENES[featured][shot][1]}"></span></div>
+<a class="featured" href="{entrance(featured)}">{icon('play')}<span>{title(featured)}</span></a>
 <div class="invitation"><h1>{hall}</h1><p>{t('今天想開車、鋪軌，還是坐在窗邊看海？','Drive a train, lay the tracks or watch the sea go by.','運転する？ 線路を敷く？ それとも車窓を楽しむ？')}</p></div></section>
 <div class="filters" hidden role="group" aria-label="{t('依玩法挑選','Filter by activity','遊び方で選ぶ')}">{buttons}</div>
 <div class="collection">{''.join(card(x) for x in GAMES)}</div>"""
@@ -183,9 +226,6 @@ def page(lang, key, site):
                 'itemListElement':[{'@type':'ListItem','position':i,'url':site+entrance(x),'name':title(x)}
                                    for i,x in enumerate(GAMES,1)]}}
 
-    # Use the rendered preview for services that cannot display SVG cards.
-    if key=='stamps':
-        poster = '/og/stamp-journey.jpg'
     crumbs = [(home,url('/')),(hall,entrance(None))]
     if key:
         crumbs.append((name,url(path)))
@@ -218,7 +258,7 @@ def page(lang, key, site):
 <footer><a href="{url('/')}">{t('回出發大廳','Back to the lobby','出発ロビーへ')}</a><a href="{url('/about/')}">{about}</a>
 <div>{credit} <a data-site-version href="https://github.com/stwater20/train/tags">{t('版本紀錄','Versions','バージョン')}</a></div></footer>
 <div class="notice" role="status"></div>
-<dialog aria-label="{t('分享連結','Share link','共有リンク')}"><button aria-label="{t('關閉','Close','閉じる')}">{icon('close')}</button>
+<dialog class="share-link" aria-label="{t('分享連結','Share link','共有リンク')}"><button aria-label="{t('關閉','Close','閉じる')}">{icon('close')}</button>
 <label>{t('複製連結','Copy link','リンクをコピー')}<input readonly type="url" value="{canonical}"></label></dialog>
 </body></html>"""
 

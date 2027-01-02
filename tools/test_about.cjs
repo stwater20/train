@@ -25,7 +25,11 @@ if(!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname))throw E
       await p.goto(origin+prefix+'/about/');
       await p.locator('.enhanced').waitFor();
       await p.locator('.lead.playing').waitFor();
+      const film=p.locator('.lead video');
+      await p.waitForFunction(()=>document.querySelector('.lead video.ready')?.currentTime>0);
+      assert.ok(await film.evaluate(v=>v.muted&&v.loop&&v.currentSrc.endsWith('kanda-848.mp4')));
       await p.tap('#motion');
+      assert.ok(await film.evaluate(v=>v.paused));
       assert.ok(await p.locator('body.paused').count());
       const motion=selector=>p.locator(selector).first().evaluate(el=>getComputedStyle(el).animationPlayState);
       assert.equal(await motion('.motes i'),'paused');
@@ -48,7 +52,7 @@ if(!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname))throw E
               aligned:gutter>=16 && blocks.every(el=>Math.abs(box(el).left-gutter)<1 && Math.abs(innerWidth-box(el).right-gutter)<1),
               caption:box(document.querySelector('.lead figcaption')).bottom < box(document.querySelector('.lead .intro')).top,
               actions:nav.length===4 && nav.every(r=>r.height>=44 && Math.abs(r.top-nav[0].top)<2),
-              cab:box(document.querySelector('.flying')).left>0 && box(document.querySelector('.flying')).left<innerWidth*.7
+              cab:['img','video'].every(tag=>{const el=document.querySelector('.lead '+tag);return box(el).width===innerWidth&&box(el).height>=315&&getComputedStyle(el).objectFit==='cover'})
             };
           });
           assert.deepEqual(layout,{aligned:true,caption:true,actions:true,cab:true},lang+' phone layout '+width+' '+JSON.stringify(layout));
@@ -84,6 +88,7 @@ if(!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname))throw E
       await p.locator('.crossing.playing').waitFor();
       assert.equal(await motion('.motes i'),'paused');
       assert.equal(await motion('.trainpass'),'running');
+      assert.ok(await film.evaluate(v=>v.paused));
       if(out)await cross.screenshot({path:join(out,lang+'-bridge.jpg'),quality:94});
       await p.emulateMedia({reducedMotion:'reduce'});
       await p.locator('body.paused').waitFor();
@@ -117,6 +122,16 @@ if(!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname))throw E
         assert.equal(await p.locator('a[href="https://www.youtube.com/shorts/'+id+'"]').count(),1);
       }
       assert.equal(outside.length,2);
+      await p.emulateMedia({reducedMotion:'reduce'});
+      await p.goto(origin+prefix+'/about/');
+      await p.locator('.lead.playing').waitFor();
+      assert.ok(await film.evaluate(v=>!v.src&&v.paused));
+      assert.ok(await p.locator('.lead img').evaluate(i=>i.naturalWidth>0));
+      await p.route('**/art/about/*.mp4',route=>route.abort());
+      await p.tap('#motion');
+      await p.waitForFunction(()=>!!document.querySelector('.lead video').error);
+      assert.equal(await p.locator('.lead video.ready').count(),0);
+      assert.ok(await p.locator('.lead img').evaluate(i=>i.naturalWidth>0));
       assert.deepEqual(errors,[]);
       await p.close();
       console.log(lang,widths.length,'widths, links, scenes, comparisons and 2 on-demand players passed');

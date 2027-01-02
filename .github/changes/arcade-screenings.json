@@ -1,0 +1,19 @@
+{
+  "level": "patch",
+  "title": {
+    "zh": "鐵道遊樂室的 27 個遊戲場景",
+    "en": "27 scenes from the Railway Arcade",
+    "ja": "鉄道の遊び場で見る27のシーン"
+  },
+  "items": [
+    {
+      "area": "game",
+      "text": {
+        "zh": "九款遊戲各有三個場景。從森町的溪橋到調度室的雪夜，左右滑動就能換景，點開可放大看原圖。電腦也能用方向鍵切換。",
+        "en": "Explore three scenes from each of nine games, from a Forest Rails bridge to a snowy night on dispatch duty. Swipe or use the arrow keys to switch views, then open a shot at full size.",
+        "ja": "9作品それぞれに3つの場面を用意しました。森町の橋や雪の夜の運行指令など、スワイプや矢印キーで切り替え、タップして拡大できます。"
+      },
+      "url": "/games/"
+    }
+  ]
+}

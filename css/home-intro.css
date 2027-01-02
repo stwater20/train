@@ -1,77 +1,34 @@
-/* A single tracking shot over the bay. The sky, bridge and two-car local
-   travel at different speeds. Only transforms and opacity change per frame. */
+/* EMU800 between Zhixue and Pinghe. The poster and film use the same
+   focal point so switching from the still to inline playback never jumps. */
 :root{--home-intro-ready:1}
 #homeIntro{
   --travel:4.5s;
-  --sea:max(108vw,165vh);
-  --cars:min(72vw,101vh);
   position:fixed;inset:0;margin:0;padding:0;border:0;overflow:hidden;
   width:100%;height:100%;max-width:none;max-height:none;isolation:isolate;
-  background:linear-gradient(#071331,#17235a 28%,#825278 45%,#c57962 54%,#163550 56%,#031025);
+  background:linear-gradient(160deg,#081934,#392f50 56%,#172039);
   color:#fff8ec;color-scheme:dark;overscroll-behavior:none;touch-action:none;
   animation:hi-end var(--travel) linear both;
 }
 #homeIntro::backdrop{background:transparent}
-#homeIntro .hi-bay,#homeIntro .hi-train{opacity:0;transition:opacity .2s}
-#homeIntro .ready{opacity:1}
-#homeIntro img{display:block;width:100%;height:auto}
-#homeIntro .hi-bay{
-  position:absolute;width:var(--sea);aspect-ratio:1672/941;
-  top:54%;right:min(-2.5vw,calc(9vw - var(--sea)*.085));
-  transform:translateY(-59%);animation:hi-pan var(--travel) linear both;
+#homeIntro .hi-film,#homeIntro .hi-shade,#homeIntro .hi-film>*{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
 }
-#homeIntro .hi-beacon{
-  position:absolute;top:45.8%;left:91.5%;width:.58%;aspect-ratio:1;border-radius:50%;
-  background:#ffffdb;box-shadow:0 0 6px 2px #ffdd8c,0 0 16px 6px #ffc886a8;
-  transform:translate(-50%,-50%);animation:hi-pulse 2.8s ease-in-out -.83s infinite;
-}
-#homeIntro .hi-beacon::after{
-  content:"";position:absolute;top:-230%;right:50%;width:5100%;height:1150%;
-  background:linear-gradient(90deg,transparent,#ffeeba80);
-  clip-path:polygon(0 0,100% 19%,100% 29%,0 100%);
-}
-#homeIntro .hi-surf{
-  position:absolute;left:69%;top:59.7%;width:7%;height:24%;
-  background:repeating-linear-gradient(0deg,transparent 0 6%,#fff88d 6% 7%,transparent 7% 11%);
-  mask-image:radial-gradient(ellipse at top,#000,transparent 65%);
-  animation:hi-tide 2.5s ease-in-out infinite alternate;
-}
+#homeIntro .hi-film>*{object-fit:cover;object-position:66% 60%;opacity:0;transition:opacity .2s}
+#homeIntro .hi-film .ready{opacity:1}
 #homeIntro .hi-shade{
-  position:absolute;inset:0;
-  background:linear-gradient(0deg,#060e20 0%,transparent 24%,transparent 68%,#050c2388 100%),
-    radial-gradient(ellipse at 23% 32%,#07122bd9 4%,transparent 49%);
+  background:linear-gradient(0deg,#04122091,transparent 27%,transparent 62%,#081333a6),
+    radial-gradient(ellipse at 15% 32%,#0b1729bc 6%,transparent 53%);
+}
+#homeIntro .hi-shade::before,#homeIntro .hi-shade::after{
+  content:"";position:absolute;inset:0;
 }
 #homeIntro .hi-shade::before{
-  content:"";position:absolute;inset:0;background:linear-gradient(#071330 0,#081330 3%,#08133000 14%);
+  background:radial-gradient(ellipse at 87% 18%,#ffdba161,transparent 39%);
+  mix-blend-mode:screen;animation:hi-gold var(--travel) ease-in-out both;
 }
-#homeIntro .hi-shade::after{
-  content:"";position:absolute;inset:0;background:#081330;animation:hi-dusk 1.2s ease-out both;
-}
-#homeIntro .hi-span{position:absolute;top:81%;width:100%;transform:rotate(-2.7deg)}
-#homeIntro .hi-train{
-  position:absolute;top:0;left:0;width:var(--cars);aspect-ratio:3;
-  transform:translate3d(calc(81vw - 100%),-76.4%,0);animation:hi-pass var(--travel) linear both;
-}
-#homeIntro .hi-train::before{
-  content:"";position:absolute;inset:0;background:url(/art/lobby/cab-side.svg) center/100% 100% no-repeat;
-}
-#homeIntro .hi-lamp{
-  position:absolute;left:97.43%;top:33.77%;width:.34%;aspect-ratio:.38;
-  border-radius:50%;transform:translate(-50%,-50%);background:#fffdec;
-  box-shadow:0 0 9px 3px #ffe699,0 0 32px 12px #ffb55277;
-}
-#homeIntro .hi-lamp::after{
-  content:"";position:absolute;left:50%;top:-290%;width:9400%;height:1500%;
-  background:linear-gradient(90deg,#fff6c8a6,transparent);clip-path:polygon(0 18%,100% 0,100% 100%,0 28%);
-}
-#homeIntro .hi-bridge{
-  position:absolute;top:0;left:-6%;width:165%;height:46vh;
-  background:url(/art/lobby/intro-bridge.svg) left top / clamp(240px,46vh,640px) auto repeat-x,
-    linear-gradient(#1b1a2b 0 3%,transparent 3%);
-  animation:hi-track var(--travel) linear both;
-}
+#homeIntro .hi-shade::after{background:#071329;animation:hi-dusk .85s ease-out both}
 #homeIntro .hi-title{
-  position:absolute;top:32%;left:9%;transform:translateY(-50%);
+  position:absolute;top:30%;left:7%;transform:translateY(-50%);
   color:#fff9ea;text-shadow:0 3px 20px #050f31c4;white-space:nowrap;
 }
 #homeIntro .hi-title>div{
@@ -91,7 +48,7 @@
   letter-spacing:.09em;animation:hi-caption 1s .36s cubic-bezier(.13,.6,.22,.99) both;
 }
 #homeIntro:lang(en) h2{letter-spacing:.01em}
-#homeIntro:lang(ja) h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:min(5vw,9vh);letter-spacing:.02em}
+#homeIntro:lang(ja) h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:min(4.4vw,8.3vh);letter-spacing:.02em}
 #homeIntro .hi-bar{
   position:absolute;top:max(4%,env(safe-area-inset-top));left:max(5%,env(safe-area-inset-left));right:max(5%,env(safe-area-inset-right));
   display:flex;align-items:center;justify-content:space-between;gap:12px;font:650 15px/1.3 system-ui,sans-serif;
@@ -104,31 +61,19 @@
 #skipHomeIntro:is(:hover,:focus-visible){color:#ffdc98;border-color:#ffdc98}
 #skipHomeIntro circle:last-of-type{stroke-dasharray:1;animation:hi-counter var(--travel) linear both}
 @keyframes hi-end{0%,89%{opacity:1}100%{opacity:0}}
-@keyframes hi-pan{from{transform:translate3d(4vw,-59%,0)}to{transform:translate3d(-2vw,-59%,0)}}
-@keyframes hi-pulse{0%,60%,100%{opacity:.09}29%{opacity:1}}
-@keyframes hi-tide{from{transform:scaleX(.55);opacity:.45}to{transform:translateY(-3%) scaleX(1.2);opacity:.13}}
+@keyframes hi-gold{0%,100%{opacity:0}36%{opacity:.85}72%{opacity:.28}}
 @keyframes hi-dusk{to{opacity:0}}
-@keyframes hi-pass{
-  from{transform:translate3d(-102%,-76.4%,0)}
-  to{transform:translate3d(calc(124vw - 81%),-76.4%,0)}
-}
-@keyframes hi-track{to{transform:translateX(-30%)}}
 @keyframes hi-caption{from{transform:translateY(1.4rem);opacity:0}to{transform:none;opacity:1}}
 @keyframes hi-route{from{transform:scaleX(.02)}to{transform:scaleX(1)}}
 @keyframes hi-counter{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @media(max-aspect-ratio:11/10){
-  #homeIntro{--sea:max(118vw,117vh);--cars:min(130vw,81vh)}
-  #homeIntro .hi-bay{
-    top:56%;right:min(-2.5vw,calc(14vw - var(--sea)*.085));
-    -webkit-mask-image:linear-gradient(transparent,#000 21%);mask-image:linear-gradient(transparent,#000 21%);
-  }
-  #homeIntro .hi-span{top:76%}
-  #homeIntro .hi-title{left:50%;top:29%;transform:translate(-50%,-50%);text-align:center}
+  #homeIntro .hi-film>*{object-position:67% 60%}
+  #homeIntro .hi-title{left:50%;top:26%;transform:translate(-50%,-50%);text-align:center}
   #homeIntro .hi-title>div{justify-content:center;font-size:clamp(10px,2.6vw,15px)}
   #homeIntro h2{font-size:10.7vw;letter-spacing:.06em;text-indent:.06em}
   #homeIntro:lang(en) h2{font-size:10.5vw}
   #homeIntro:lang(ja) h2{font-size:7.7vw}
-  #homeIntro .hi-shade{background:linear-gradient(0deg,#041127 6%,transparent 25%,transparent 55%,#05153877 70%,#071330 100%)}
+  #homeIntro .hi-shade{background:linear-gradient(0deg,#041127 6%,transparent 25%,transparent 56%,#051538a1 70%,#071330 100%)}
 }
 @media(max-height:460px){
   #homeIntro .hi-title{top:37%}
@@ -138,5 +83,5 @@
 }
 @media(prefers-reduced-motion:reduce){
   #homeIntro,#homeIntro *,#homeIntro *::before,#homeIntro *::after{animation:none!important;transition:none!important}
-  #homeIntro .hi-shade::after{opacity:0}
+  #homeIntro .hi-shade::before,#homeIntro .hi-shade::after{opacity:0}
 }

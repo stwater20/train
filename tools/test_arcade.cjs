@@ -79,11 +79,53 @@ async function test(browser,width,height,mobile) {
         for(const [group,count] of [['together',2],['challenge',3],['slow',4],['all',9]]){
           await page.locator('[data-mode="'+group+'"]').click();
           assert.equal(await page.locator('.collection article:visible').count(),count);
+          await page.waitForFunction(mode=>{
+            const button=document.querySelector('[data-mode="'+mode+'"]');
+            return document.querySelector('.featured').getAttribute('href')===button.dataset.link &&
+              document.querySelector('.scene img:not(.leaving)').getAttribute('src')===button.dataset.shot;
+          },group);
         }
       } else {
         const start = page.locator('.launch').first();
         assert(await start.isVisible(),here+' launch');
         assert.equal(await start.evaluate(a=>a.href),direct(prefix,key),here);
+        const frames=page.locator('.frames a');
+        const stage=page.locator('.screen');
+        const links=await frames.evaluateAll(anchors=>anchors.map(a=>a.href));
+        assert.equal(new Set(links).size,3,here+' three distinct shots');
+        assert.equal(await stage.evaluate(el=>el.href),links[0]);
+        assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),
+          'https://train.sectools.tw'+new URL(links[0]).pathname);
+        await page.locator('.frames img').evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
+        async function checkShot(index) {
+          await page.waitForFunction(href=>document.querySelector('.screen').href===href,links[index]);
+          assert.equal(await frames.nth(index).getAttribute('aria-current'),'true');
+          assert.equal(await stage.locator('.effect').getAttribute('data-fx'),await frames.nth(index).getAttribute('data-effect'));
+          assert.equal(await stage.locator('img:not(.leaving)').evaluate(i=>i.currentSrc),links[index]);
+        }
+        if(mobile)await frames.nth(1).tap();else await frames.nth(1).click();
+        await checkShot(1);
+        await stage.click();
+        const viewer=page.locator('.viewer[open]');
+        await viewer.waitFor();
+        await viewer.locator('[data-delta="1"]').click();
+        await checkShot(2);
+        assert.equal(await viewer.locator('img').evaluate(i=>i.src),links[2]);
+        await page.keyboard.press('ArrowRight');
+        await checkShot(0);
+        await page.keyboard.press('Escape');
+        await viewer.waitFor({state:'hidden'});
+        if(mobile&&key==='track'){
+          await stage.evaluate(el=>{
+            for(const [type,clientX] of [['touchstart',205],['touchend',90]]){
+              const touch=new Touch({target:el,identifier:1,clientY:95,clientX});
+              el.dispatchEvent(new TouchEvent(type,{changedTouches:[touch],touches:type==='touchend'?[]:[touch]}));
+            }
+          });
+          await checkShot(1);
+          assert.equal(await viewer.count(),0);
+        }
+
         const steps = await page.locator('.steps li').allTextContents();
         assert.equal(steps.length,3,here);
         assert(steps.every(step=>step.trim().length>0),here+' empty step');
@@ -112,6 +154,15 @@ async function test(browser,width,height,mobile) {
       await go(intro(key));
       await inspect(intro(key),key);
     }
+    // A failed image must not replace the good one or change the launch target.
+    await page.route('**/art/arcade/track-2.jpg',route=>route.abort());
+    await go('/games/track/');
+    await page.locator('.frames a').nth(1).click();
+    await page.locator('.problem:not(:empty)').waitFor();
+    assert.equal(await page.locator('.screen').getAttribute('href'),'/art/arcade/track-1.jpg');
+    assert.equal(await page.locator('.launch').first().getAttribute('href'),play.track);
+    await page.locator('.frames a').nth(2).click();
+    await page.locator('.frames a[aria-current=true][href$="track-3.jpg"]').waitFor();
     assert.deepEqual(errors,[]);
     console.log('Verified three editions of the shelf, hub and nine game pages at '+width+'×'+height+'.');
   } catch (error) {

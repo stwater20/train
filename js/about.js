@@ -72,7 +72,25 @@
     glow.append(mote);
   }
   const motion=document.getElementById('motion'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
-  let paused=reduced.matches;
+  const film=document.querySelector('.lead video');
+  let paused=reduced.matches||!!navigator.connection?.saveData;
+  let playing=false;
+  film.addEventListener('playing',()=>film.classList.add('ready'));
+  film.addEventListener('error',()=>film.classList.remove('ready'));
+  function roll(active) {
+    if(active===playing)return;
+    playing=active;
+    if(!active){film.pause();return;}
+    if(!film.src) {
+      film.muted=true;
+      film.src=matchMedia('(max-width:710px)').matches||navigator.connection?.saveData
+        ?film.dataset.small:film.dataset.wide;
+    }
+    film.play().catch(error=>{
+      // iOS Low Power Mode can require an explicit tap to start muted video.
+      if(playing&&error.name==='NotAllowedError'){paused=true;sync();}
+    });
+  }
   function sync() {
     // The short practice-ticket animation plays once without covering the text.
     motion.hidden=!document.querySelector('.sketch.playing:not(.segment)');
@@ -80,6 +98,7 @@
     motion.setAttribute('aria-label',paused?motion.dataset.play:motion.dataset.pause);
     document.body.classList.toggle('paused',paused||document.hidden);
     if(!paused)document.body.classList.add('animate');
+    roll(!paused&&!document.hidden&&!!film.closest('.playing'));
   }
   const observer=new IntersectionObserver(changes=>{
     for(const change of changes)change.target.classList.toggle('playing',change.intersectionRatio>=.1);

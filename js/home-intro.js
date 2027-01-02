@@ -17,18 +17,10 @@
     scene.id = 'homeIntro';
     scene.setAttribute('aria-labelledby', 'homeIntroTitle');
     scene.innerHTML = `
-      <div class="hi-bay" aria-hidden="true">
-        <img width="1672" height="941" data-src="/art/lofi/bay.webp" alt="">
-        <div class="hi-beacon"></div><div class="hi-surf"></div>
+      <div class="hi-film" aria-hidden="true">
+        <img width="1344" height="756" src="/art/lobby/hualien-opening.jpg" fetchpriority="high" alt="">
       </div>
       <div class="hi-shade" aria-hidden="true"></div>
-      <div class="hi-span" aria-hidden="true">
-        <div class="hi-train">
-          <img width="2172" height="724" data-src="/art/lofi/train.webp" alt="">
-          <div class="hi-lamp"></div>
-        </div>
-        <div class="hi-bridge"></div>
-      </div>
       <div class="hi-title">
         <div lang="en">TAIWAN<span aria-hidden="true"></span>JAPAN</div>
         <h2 id="homeIntroTitle">${title}</h2>
@@ -43,17 +35,22 @@
           </svg>
         </button>
       </div>`;
-    // Keep the title and controls usable on a slow connection. Never show
-    // a disconnected headlight or a lighthouse floating over the fallback.
-    for (const img of scene.querySelectorAll('img')) {
-      img.onload = () => img.parentElement.classList.add('ready');
-      img.src = img.dataset.src;
-    }
+    // A matching first frame stays behind the film if inline playback fails.
+    const film = scene.querySelector('.hi-film');
+    const still = film.querySelector('img');
+    still.onload = () => still.classList.add('ready');
+    let video;
     const controller = new AbortController();
     const options = {signal: controller.signal};
     const timer = setTimeout(finish, 4600);
     function finish() {
+      if (controller.signal.aborted) return;
       clearTimeout(timer);
+      if (video) {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      }
       controller.abort();
       if (scene.open) scene.close();
       scene.remove();
@@ -70,7 +67,22 @@
     }
     for (const type of ['pagehide','hashchange','popstate']) window.addEventListener(type, finish, options);
     doc.body.append(scene);
-    try { scene.showModal(); } catch { finish(); }
+    try { scene.showModal(); } catch { finish(); return; }
+    if (motion.matches || navigator.connection?.saveData) return;
+    video = doc.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.disablePictureInPicture = true;
+    video.addEventListener('playing', () => video.classList.add('ready'), options);
+    const freeze = () => {
+      video.pause();
+      video.classList.remove('ready');
+    };
+    video.addEventListener('error', freeze, options);
+    motion.addEventListener('change', freeze, options);
+    film.append(video);
+    video.src = '/art/lobby/hualien-opening.mp4';
+    video.play().catch(freeze);
   }
   window.playHomeIntro = play;
   doc.addEventListener('click', event => {

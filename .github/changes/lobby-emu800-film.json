@@ -1,0 +1,19 @@
+{
+  "level": "patch",
+  "title": {
+    "zh": "花東線的黃昏片頭",
+    "en": "A dusk ride on the Hualien Line",
+    "ja": "夕暮れの花東線"
+  },
+  "items": [
+    {
+      "area": "site",
+      "text": {
+        "zh": "第一次進入出發大廳，會看見 EMU800 沿著河岸駛向平和。這段遊戲錄影可以跳過，也可以在大廳重播。",
+        "en": "On your first visit, watch the EMU800 head towards Pinghe along the river. Skip the in-game footage or replay it from the lobby.",
+        "ja": "初回のロビーでは、川沿いを平和駅へ向かうEMU800のゲーム映像が流れます。スキップも再生もできます。"
+      },
+      "url": "/"
+    }
+  ]
+}
