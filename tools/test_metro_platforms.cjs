@@ -101,7 +101,7 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||8000),folder=process.argv
       if(folder)require('node:fs').writeFileSync(join(folder,end+'-opened.jpg'),Buffer.from(check.picture.split(',')[1],'base64'));
       assert.ok(check.mural&&check.clear&&check.alignment,end);
       assert.equal(check.side,line==='br'?1:-1);
-      assert.equal(check.track,line==='bl'?-17.7:line==='br'?-4.2:4.2);
+      assert.equal(check.track,line==='bl'?-17.7:line==='br'?-4.2:-14.7);
       const zero=line==='v'?[]:[0,0,0,0];
       assert.deepEqual(check.shut,zero);
       assert.deepEqual(check.half,line==='v'?[]:[525,525,0,0]);

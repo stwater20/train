@@ -35,9 +35,9 @@ function metroRoute(base,search){
       interchanges.get(name).push(route.name);
     }
   }
-  const layout=code=>metroLayout(key,code,line.tunnel.includes(code));
+  const layout=code=>metroDeckLayout(key,code,a<b,metroLayout(key,code,line.tunnel.includes(code)));
   const stations=codes.map((code,i)=>{
-    const [name,slug]=METRO.stops[code], {island,underground}=layout(code);
+    const [name,slug]=METRO.stops[code], section=layout(code), {underground}=section;
     let leg=0;
     if(i){
       const j=Math.min(service.indexOf(code),service.indexOf(codes[i-1]));
@@ -52,8 +52,8 @@ function metroRoute(base,search){
       pos+=distance;
       leg=Math.round(distance*3.6/lineMax+lineMax/3.6+12+(seed===4?6:0));
     }
-    return {name,code,slug,en:METRO.aliases?name:code,ja:name,pos,leg,underground,island,
-      plat:island||light?'L':'R',note:METRO.notes[name],
+    return {name,code,slug,en:METRO.aliases?name:code,ja:name,pos,leg,...section,
+      note:METRO.notes[name],
       spot:line.planned?null:METRO.spots[name],transfer:interchanges.get(name)?.join('、')};
   });
   // New Taipei LRT uses 750 V DC overhead power. The Binhai/Shalun
@@ -79,45 +79,66 @@ function metroRoute(base,search){
     thirdRail:!light,wireGaps,visElevate:true,stations,curves,grades,limits};
 }
 
-// Keep the driven track at x=0. On the heavy and medium capacity lines
-// the opposing track is to its left. It eases out around a central platform.
-function metroReturnTrack(s){
-  if(!ROUTE.thirdRail)return 4.2;
-  for(const st of STATIONS){
-    if(s<st.pos-PL+21-140)break;
-    if(!st.island||s>st.pos+169)continue;
-    const gap=Math.max(st.pos-PL+21-s,s-st.pos-29,0);
-    return -4.2-13.5*(1-smooth(0,140,gap));
+// The running rail is fixed at zero. Only approach tracks on the
+// same side can join the through track without crossing the train.
+function metroTrackOffset(s,stations,length,nominal){
+  for(const st of stations){
+    if(s<st.pos-length+21-140)break;
+    if(s>st.pos+169)continue;
+    const gap=Math.max(st.pos-length+21-s,s-st.pos-29,0);
+    const t=Math.min(1,gap/140);
+    return nominal+((st.returnX??nominal)-nominal)*(1-t*t*(3-2*t));
   }
-  return -4.2;
+  return nominal;
+}
+function metroReturnTrack(s){
+  return metroTrackOffset(s,STATIONS,PL,-4.2);
 }
 
-function buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},gaps){
+function buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},gaps,route=ROUTE,branches=[]){
   // A shared centre pole keeps the outer platforms, shelters and parapets
   // clear. Both wires follow the rail profile, including the return track.
   const poles=[],feet=[],beams=[],hangers=[];
-  const mid=LOOP_LAT/2, contact=RT+5.29; // top of the light-rail collector in picture-train.js
+  const offset=s=>metroTrackOffset(s,route.stations,route.platLen,-LOOP_LAT);
+  const contact=RT+5.29; // top of the light-rail collector in picture-train.js
   let start=S0;
   for(const [end,next] of [...gaps,[S1,S1]]){
     const tracks=[[],[]],bays=Math.ceil((end-start)/36);
     for(let i=0;i<=bays;i++){
       const s=start+(end-start)*i/bays;
-      poles.push({s,lat:mid,h:(contact+.72)/2});
-      feet.push({s,lat:mid,h:.29});
-      beams.push({s,lat:mid,h:contact+.49});
-      for(const lat of [0,LOOP_LAT])hangers.push({s,lat,h:contact+.245});
+      const far=offset(s),mid=far/2;
+      // A portal clears an island and the short-turn track at Ankang.
+      const spread=far< -4.25;
+      for(const lat of spread?[far-2.86,2.86]:[mid]){
+        poles.push({s,lat,h:(contact+.72)/2});
+        feet.push({s,lat,h:.29});
+      }
+      beams.push({s,lat:mid,h:contact+.49,sx:(-far+(spread?6.05:.68))/(LOOP_LAT+.68)});
+      for(const lat of [0,far])hangers.push({s,lat,h:contact+.245});
+      for(const b of branches)if(b.s<s&&s<b.e&&b.reserved(s)>.5)
+        hangers.push({s,lat:b.lat(s),h:contact+.245});
     }
     // End each contact wire exactly at its last support, including both
     // sides of the battery section. Do not interpolate across the gap.
     const samples=bays*12;
     for(let i=0;i<=samples;i++){
-      const f=fr(start+(end-start)*i/samples);
+      const s=start+(end-start)*i/samples,f=fr(s);
       for(let j=0;j<2;j++){
-        const x=j*LOOP_LAT;
+        const x=j*offset(s);
         tracks[j].push(new T.Vector3(f.x+f.rx*x,f.y+contact,f.z+f.rz*x));
       }
     }
     for(const points of tracks)line(points).name='lrt-contact';
+    for(const b of branches){
+      const a=Math.max(start,b.s),z=Math.min(end,b.e);
+      if(z<=a)continue;
+      const extra=[],n=Math.ceil((z-a)/3);
+      for(let i=0;i<=n;i++){
+        const s=a+(z-a)*i/n,f=fr(s),x=b.lat(s);
+        extra.push(new T.Vector3(f.x+f.rx*x,f.y+contact,f.z+f.rz*x));
+      }
+      line(extra).name='lrt-branch-contact';
+    }
     start=next;
   }
   inst(new T.CylinderGeometry(.074,.106,contact+.72,8),M.mast,poles,{cast:true});
@@ -132,6 +153,7 @@ function stationFeature(st){
     <span><small>${st.code}　${st.name}</small><b>${st.spot.title}</b><span>看本站介紹</span></span></a>`;
 }
 
+let metroTourLink=new URLSearchParams(globalThis.location?.search).get('view');
 function showMetroLobby(){
   const first=STATIONS[0],last=STATIONS.at(-1), url=LANG_PATH[LANG]+'metro/'+ROUTE.metro+'/';
   const choices=(items,current)=>items.map(item=>'<option value="'+item.key+'"'+(item===current?' selected':'')+'>'+item.name+'</option>').join('');
@@ -190,36 +212,125 @@ function showMetroLobby(){
   $('ovExpress').onclick=zeroTrain.open;
   $('ovRide').onclick=()=>startTour(true);
   $('ovTour').onclick=()=>startTour();
-  $('ovPlatforms').onclick=visitPlatforms;
+  $('ovPlatforms').onclick=()=>visitPlatforms();
+  if(!ROUTE.invalid&&(metroTourLink==='levels'||metroTourLink==='gates')){
+    const view=metroTourLink;
+    metroTourLink=null;
+    requestAnimationFrame(()=>visitPlatforms(view));
+  }
   $('ovHelp').onclick=openHelp;
 }
 
 // An on-demand still view of the same scene. Keep the game on the title
 // screen so station changes never step the timetable or record a trip.
-async function visitPlatforms(){
+async function visitPlatforms(view){
   if(loadingCab||(!R3&&!(await prepareCab())))return;
   if(R3.prepareView)await R3.prepareView();
   if(!R3||S.phase!=='title'||curOv!=='title'||$('platformTour'))return;
   const dlg=document.createElement('dialog');
   dlg.id='platformTour';
   const title=L('月台巡覽','Platform tour','ホーム見学');
-  const views=[L('月台','Platform','ホーム'),L('列車','Train','列車'),L('壁畫','Mural','壁画'),L('候車','Gates','乗り場')];
+  const views=[L('月台','Platform','ホーム'),L('列車','Train','列車'),L('壁畫','Mural','壁画'),L('候車','Gates','乗り場'),L('站體','Levels','構内')];
   dlg.setAttribute('aria-label',title);
   dlg.innerHTML=`<header><b>${ROUTE.name}　${ROUTE.planned?L('規劃路段','Planned line','計画区間'):title}</b>
     <small>${L('拖曳畫面環顧四周','Drag to look around','ドラッグで見回す')}</small>
     <button aria-label="${L('關閉','Close','閉じる')}" type="button">×</button></header>
-    <canvas role="img"></canvas>
+    <div class="platform-scene">
+      <canvas role="img"></canvas>
+      <div class="platform-decks" hidden></div>
+      <div class="platform-key" hidden></div>
+    </div>
     <div class="platform-shots">${views.map((text,i)=>`<button type="button" data-shot="${i}">${text}</button>`).join('')}</div>
     <div class="platform-choose"><button type="button" aria-label="${L('上一站','Previous stop','前の駅')}">${liIcon('left')}</button>
     <select aria-label="${L('選擇車站','Station','駅を選択')}"></select>
     <button type="button" aria-label="${L('下一站','Next stop','次の駅')}">${liIcon('right')}</button></div>`;
-  const pick=dlg.querySelector('select'), output=dlg.querySelector('canvas');
+  const pick=dlg.querySelector('.platform-choose select'), output=dlg.querySelector('canvas');
   const [prev,next]=dlg.querySelectorAll('.platform-choose button');
   const buttons=dlg.querySelectorAll('[data-shot]');
   STATIONS.forEach((st,i)=>pick.add(new Option(st.code+'　'+st.name,i)));
   const {renderer,scene}=R3,cam=new THREE.PerspectiveCamera(58,1,.075,14000);
   const img=output.getContext('2d',{alpha:false});
-  let shot=0,turn=0,pitch=0,drag,request;
+  const toolbar=dlg.querySelector('.platform-decks'), legend=dlg.querySelector('.platform-key');
+  let shot=view==='levels'?4:view==='gates'?3:0,turn=0,pitch=0,drag,request,section,focus,bankIndex;
+  function control(label,value,chosen,action){
+    const button=document.createElement('button');
+    button.type='button';button.textContent=label;
+    button.setAttribute('aria-pressed',String(chosen));
+    button.onclick=()=>{action(value);reset();update();};
+    toolbar.append(button);
+  }
+  function update(){
+    const st=STATIONS[pick.selectedIndex];
+    toolbar.replaceChildren();legend.replaceChildren();
+    toolbar.hidden=legend.hidden=true;
+    if(shot===4){
+      section??=metroSectionView(THREE,st);
+      const {data,home}=section;
+      if(data.length>1){
+        toolbar.hidden=false;
+        if(home.length>1)control(L('全站','All','全体'),null,!focus,x=>focus=x);
+        for(const deck of data){
+          const badges=new Set(metroSection(deck).edges.filter(e=>e.key).map(e=>METRO.lines[e.key].badge));
+          const remote=deck.detached&&deck!==st.deck;
+          control((remote?L('另棟 ','Link ','別棟 '):'')+deck.level+' · '+[...badges].join('/'),
+            deck,focus===deck||(!focus&&home.length===1&&deck===st.deck),x=>focus=x);
+        }
+      }
+      legend.hidden=false;
+      for(const deck of focus?[focus]:home){
+        const row=document.createElement('div');
+        const tag=document.createElement('strong');
+        tag.textContent=(deck.detached&&deck!==st.deck?L('另棟 ','Link ','別棟 '):'')+
+          (deck.level||st.code)+(deck.level?.includes('*')?L(' 示意',' Est.',' 想定'):'');
+        row.append(tag);
+        const {rails,edges}=metroSection(deck);
+        for(const bank of edges){
+          if(!bank.key)continue;
+          const {key,line,num,code,terminus,path,forward,express}=metroFaceService(st,bank);
+          const badge=document.createElement('b');
+          badge.style.backgroundColor=line.color;
+          if(line.dark)badge.style.color='#192936';
+          badge.textContent=line.badge+(num?' · '+num:'');
+          const name=document.createElement('span');
+          name.textContent=METRO.stops[terminus][1]===st.slug?L('終點','Arrival','終点'):METRO.stops[terminus][0];
+          if(express)name.textContent=L('直達 ','Express ','快速 ')+name.textContent;
+          // Every label opens the corresponding gate. Other floors may run
+          // on another line or in the opposite direction. Choose the short
+          // two-stop service that really uses this edge.
+          const link=document.createElement('a');
+          link.append(badge,name);
+          const at=path.indexOf(code),step=forward?1:-1;
+          const adjacent=path[at+step];
+          const params=new URLSearchParams({line:key,start:adjacent?code:path[at-step],end:adjacent||code,
+            view:'gates',station:code,edge:bank.index});
+          link.href=LANG_PATH[LANG]+'metro/drive/?'+params;
+          link.title=L('前往月台','Visit platform','ホームへ');
+          if(deck===st.deck)link.onclick=e=>{
+            if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+            e.preventDefault();shot=3;bankIndex=bank.index;update();reset();
+          };
+          row.append(link);
+        }
+        const passing=rails.filter(x=>!edges.some(e=>e.x===x)).length;
+        if(passing){
+          const note=document.createElement('span');
+          note.textContent='＋ '+passing+L(' 股通過線',' through tracks',' 通過線');row.append(note);
+        }
+        legend.append(row);
+      }
+    }else if(shot===3&&st.decks.length){
+      toolbar.hidden=false;
+      for(const [i,bank] of st.banks.entries()){
+        if(!bank.key)continue;
+        const {line,num,terminus,express}=metroFaceService(st,bank);
+        const label=line.badge+(num?' · '+num:'')+' '+(express?L('直達 ','Express ','快速 '):'')+METRO.stops[terminus][0];
+        control(label,i,bankIndex===i,k=>bankIndex=k);
+      }
+    }
+    const selected=toolbar.querySelector('[aria-pressed=true]');
+    toolbar.scrollLeft=selected?selected.offsetLeft+(selected.offsetWidth-toolbar.clientWidth)/2:0;
+    legend.scrollLeft=0;
+  }
   function point(s,x,h){
     const f=fr(s);
     return new THREE.Vector3(f.x+f.rx*x,f.y+PT+h,f.z+f.rz*x);
@@ -228,7 +339,7 @@ async function visitPlatforms(){
     request=0;
     if(!dlg.open)return;
     const i=pick.selectedIndex,st=STATIONS[i];
-    const {bay,light,seed}=metroArchitecture(st,i);
+    const {bay,light,seed,height}=metroArchitecture(st,i);
     buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===shot)));
     output.setAttribute('aria-label',st.name+' · '+views[shot]);
     const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(2100000/(output.clientWidth*output.clientHeight)));
@@ -240,8 +351,12 @@ async function visitPlatforms(){
     // A pending quality change or rotation can resize the renderer alone.
     if(output.width!==w||output.height!==h){output.width=w;output.height=h;}
     if(cv.width!==w||cv.height!==h)renderer.setDrawingBufferSize(w,h,1);
+    if(shot===4){
+      section.draw(renderer,img,w,h,turn,pitch,focus);
+      return;
+    }
     const anchor=st.pos-18.56;
-    const side=platformRight(st)?1:-1;
+    const bank=st.banks[bankIndex],side=shot===3?bank.side:platformRight(st)?1:-1;
     cam.aspect=w/h;
     cam.fov=cam.aspect<1?74:56;
     if(shot===0){
@@ -262,9 +377,11 @@ async function visitPlatforms(){
       cam.fov=Math.max(44,2*Math.atan((light?2.7:3.28)/(rear-(light?2.72:3.01))/cam.aspect)*180/Math.PI);
     }else{
       const door=st.pos-(light?21.2:ROUTE.metro==='br'?19.6:['y','a','lb','sb'].includes(ROUTE.metro)?20.3:21.2);
-      cam.position.copy(point(door,side*5.62,1.55));
-      cam.lookAt(point(door,0,1.53));
-      cam.fov=cam.aspect<1?75:53;
+      // Include the complete fascia under the floor picker, even at the
+      // higher transfer stations. The sign is 3.5 m from the camera.
+      cam.position.copy(point(door,bank.x+side*5.62,1.66));
+      cam.lookAt(point(door,bank.x,light?1.54:1.66+(height*.5-1.47)*1.6));
+      cam.fov=cam.aspect<1?75:light?57:62;
     }
     cam.rotateY(turn);cam.rotateX(pitch);cam.updateProjectionMatrix();
     R3.sky.position.copy(cam.position);R3.stars.position.copy(cam.position);
@@ -285,12 +402,14 @@ async function visitPlatforms(){
     pick.selectedIndex=clamp(pick.selectedIndex+delta,0,STATIONS.length-1);
     prev.disabled=pick.selectedIndex===0;
     next.disabled=pick.selectedIndex===STATIONS.length-1;
-    reset();
+    section?.dispose();section=focus=null;
+    bankIndex=STATIONS[pick.selectedIndex].banks.findIndex(b=>b.boarding);
+    update();reset();
   }
   pick.onchange=()=>selectStation(0);
   prev.onclick=()=>selectStation(-1);
   next.onclick=()=>selectStation(1);
-  buttons.forEach((b,i)=>b.onclick=()=>{shot=i;reset();});
+  buttons.forEach((b,i)=>b.onclick=()=>{shot=i;update();reset();});
   output.onpointerdown=e=>{
     output.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,turn,pitch};
@@ -309,9 +428,16 @@ async function visitPlatforms(){
   dlg.querySelector('header button').onclick=()=>dlg.close();
   dlg.onclose=()=>{
     for(const image of pending)image.removeEventListener('load',schedule);
-    observer.disconnect();cancelAnimationFrame(request);dlg.remove();
+    section?.dispose();observer.disconnect();cancelAnimationFrame(request);dlg.remove();
     R3.drawW=0;resize();positionView(0);
   };
-  prev.disabled=true;
-  ovCard.append(dlg);dlg.showModal();observer.observe(output);
+  ovCard.append(dlg);dlg.showModal();
+  const query=new URLSearchParams(location.search);
+  if(view)pick.selectedIndex=Math.max(0,STATIONS.findIndex(st=>st.code===query.get('station')));
+  selectStation(0);
+  if(shot===3&&query.has('edge')){
+    const edge=Number(query.get('edge'));
+    if(STATIONS[pick.selectedIndex].banks[edge]?.key){bankIndex=edge;update();}
+  }
+  observer.observe(output);
 }

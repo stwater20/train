@@ -48,7 +48,7 @@ async function checkStationArt(page,go){
               throw Error('missing platform car number: '+line);
             ROUTE.stations.forEach((st,i)=>{
               const {title,...style}=metroArchitecture(st,i);
-              stations.push({line,code:st.code,slug:st.slug,local:metroSceneName(st),
+              stations.push({line,forward:ROUTE.forward,code:st.code,slug:st.slug,local:metroSceneName(st),
                 island:st.island,platform:st.plat,underground:st.underground,...style});
               checkMural(st,style);
             });
@@ -66,7 +66,7 @@ async function checkStationArt(page,go){
     if(original)assert.deepEqual({places,scenes},original,lang+' station data');
     else original={places,scenes};
     for(const st of stations){
-      const [name,slug]=stops[st.code],id=st.line+'-'+st.code;
+      const [name,slug]=stops[st.code],id=st.line+'-'+st.code+(st.forward?'':'-reverse');
       assert.equal(st.slug,slug,id);
       assert.equal(st.local,places[slug][0],id);
       if(lang!=='ja')assert.equal(name,places[slug][lang==='en'?1:0],id);
@@ -174,11 +174,11 @@ async function checkStationArt(page,go){
               tourDrive(); step(1/60);
             }
             const platforms=STATIONS.map((st,i)=>{
-              const spacing=st.island?-17.7:ROUTE.thirdRail?-4.2:4.2;
+              const spacing=st.returnX??-4.2;
               for(const s of [st.pos-PL+21,st.pos,st.pos+29]){
                 if(Math.abs(metroReturnTrack(s)-spacing)>1e-6)throw Error('platform clearance '+st.code);
               }
-              if(platformRight(st)!==(ROUTE.thirdRail&&!st.island))throw Error('boarding side '+st.code);
+              if(platformRight(st)!==(st.banks.find(b=>b.boarding).side===1))throw Error('boarding side '+st.code);
               const {title,tile,sheet,form,bay,height,theme,seed}=metroArchitecture(st,i);
               return {code:st.code,ad:!!title,art:sheet+'-'+tile,form,bay,height,theme,seed};
             });

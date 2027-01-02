@@ -13,7 +13,7 @@ from route_choices import SHEET, metro_choices
 from metro_map import scripts as map_scripts, timing
 
 VERSION = '2026122904'
-SCENE_VERSION = '2027010232'
+SCENE_VERSION = '2027010242'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator', 'ja':'台北・新北・基隆・桃園のMRT路線案内'}
 BY_NAME = {n:[] for n in NOTES}
 for key, line in LINES.items():
@@ -492,6 +492,9 @@ def build_metro(root, site, src):
     driver = driver.replace('<!--FORCE-->',f'''
 <script src="/js/metro-network.js?v={VERSION}"></script>
 <script src="/js/metro-layout.js?v={SCENE_VERSION}"></script>
+<script src="/js/metro-levels.js?v={SCENE_VERSION}"></script>
+<script src="/js/metro-decks.js?v={SCENE_VERSION}"></script>
+<script src="/js/metro-section.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-run.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-places.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-mural.js?v={SCENE_VERSION}"></script>

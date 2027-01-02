@@ -18,10 +18,9 @@ function metroBoardingBays(route){
 function metroGates({T,tex,inst,FONT},box,led){
   const flat=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2), panel=new T.PlaneGeometry(1,1);
   const bays=metroBoardingBays(ROUTE);
-  const paint=[],screens=[],numbers=new Map(),stations=[],diagrams=[[],[]],covers=[];
+  const paint=[],screens=[],stations=[],groups=new Map();
   const mat=(map,options={})=>new T.MeshBasicMaterial({map,toneMapped:false,...options});
   const clear={transparent:true,depthWrite:false};
-  const line=METRO.lines[ROUTE.metro], ink=line.dark?'#102230':'#fff';
   const tall=['br','y','a','lb','sb'].includes(ROUTE.metro);
   const H=tall?2.36:1.68, gap=1.05, jamb=.108, tower=.445;
   const metal=(c,w)=>{
@@ -135,9 +134,10 @@ function metroGates({T,tex,inst,FONT},box,led){
   }
   // The same service diagram is reused at all stops. Reverse its station
   // sequence, never its lettering, on the other face of the glass.
-  function stripMap(direction){
-    const stops=ROUTE.service.slice();
-    if(ROUTE.forward!==(direction>0))stops.reverse();
+  function stripMap(direction,service,positive){
+    const {line,path}=service,ink=line.dark?'#102230':'#fff';
+    const stops=path.slice();
+    if(positive!==(direction>0))stops.reverse();
     const transfers=new Map();
     for(const other of Object.values(METRO.lines)){
       if(other===line||other.planned)continue;
@@ -172,7 +172,8 @@ function metroGates({T,tex,inst,FONT},box,led){
       });
     }));
   }
-  function carPanel(car){
+  function carPanel(car,line){
+    const ink=line.dark?'#102230':'#fff';
     return mat(tex(192,tall?1024:720,(c,w,h)=>{
       c.fillStyle='#1115229a';c.fillRect(0,0,w,h);
       c.fillStyle='#181819';c.fillRect(0,h-181,w,181);
@@ -189,7 +190,7 @@ function metroGates({T,tex,inst,FONT},box,led){
   }
   // A rounded enamel housing above each short door. Bake the highlights
   // once into the shared profile, including the bevel along the upper lip.
-  function topCovers(){
+  function topCovers(line,covers){
     const shape=new T.Shape();
     shape.moveTo(-.33,0);shape.lineTo(.33,0);shape.lineTo(.33,.064);
     shape.quadraticCurveTo(.33,.158,.223,.158);shape.lineTo(-.28,.158);
@@ -215,8 +216,12 @@ function metroGates({T,tex,inst,FONT},box,led){
     c.fillStyle='#ffda65';
     for(let x=38;x<60;x+=8)for(let y=37;y<62;y+=8)c.fillRect(x,y,5,5);
   }),clear);
-  function build(st,index,side,X){
-    const boarding=side===(platformRight(st)?1:-1);
+  function build(st,index,side,X,bank,service){
+    const {boarding}=bank;
+    const positive=bank.ahead===service.forward;
+    const key=service.key+positive+service.path.at(-1);
+    if(!groups.has(key))groups.set(key,{service,positive,numbers:new Map(),diagrams:[[],[]],covers:[]});
+    const {numbers,diagrams,covers}=groups.get(key);
     const moves=[[],[]],lights=[];
     let previous=st.pos-1.56;
     // A front-facing panel at +90° reads left to right in the +s direction.
@@ -291,9 +296,11 @@ function metroGates({T,tex,inst,FONT},box,led){
     inst(flat,waiting,paint);
     if(!ROUTE.thirdRail)return;
     inst(panel,fixed,screens);
-    if(covers.length)topCovers();
-    for(const [i,list] of diagrams.entries())if(list.length)inst(panel,stripMap(i?1:-1),list);
-    for(const [car,list] of numbers)inst(panel,carPanel(car),list);
+    for(const {service,positive,numbers,diagrams,covers} of groups.values()){
+      if(covers.length)topCovers(service.line,covers);
+      for(const [i,list] of diagrams.entries())if(list.length)inst(panel,stripMap(i?1:-1,service,positive),list);
+      for(const [car,list] of numbers)inst(panel,carPanel(car,service.line),list);
+    }
     let active;
     R3x.gateMotion=()=>{
       const next=S.doors?stations[S.next]:null;

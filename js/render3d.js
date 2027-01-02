@@ -133,7 +133,7 @@ function islSpread(s){ let v=0; for(const st of ISLANDS){ const a=st.pos-(PL-25)
 const PASS_ST=STATIONS.find(x=>x.overtake && x.plat==='I'), PASS_LAT=-4.4;
 function passLat(s){ if(!PASS_ST) return LOOP_LAT; const a=PASS_ST.pos-(PL-25), b=PASS_ST.pos+25; return PASS_LAT*smooth(a-170,a-40,s)*(1-smooth(b+40,b+170,s)); }
 function loopLat(s){
-  if(ROUTE.metro&&ROUTE.thirdRail)return metroReturnTrack(s);
+  if(ROUTE.metro)return metroReturnTrack(s);
   if(VALLEY)return valleySecond(s);
   if(isNorth)return LOOP_LAT+northPassing(s)+northBoreOffset(s);
   // The second road enters the 20 m turntable one spoke over.
@@ -615,7 +615,8 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint,tra){
         // Fitted profiles can widen independently on the two sides of a
         // station approach. UVs remain on the original material section.
         const left=o.project?o.project(s,a[0]):a[0],right=o.project?o.project(s,b[0]):b[0];
-        pos.push(f.x+f.rx*left,a[1]+f.y,f.z+f.rz*left, f.x+f.rx*right,b[1]+f.y,f.z+f.rz*right);
+        const elevation=f.y+(o.rise?o.rise(s):0);
+        pos.push(f.x+f.rx*left,a[1]+elevation,f.z+f.rz*left, f.x+f.rx*right,b[1]+elevation,f.z+f.rz*right);
         if(o.fields)uv.push(a[0],s,b[0],s);
         else uv.push(L[j]*(o.u||1),s*(o.v||1),L[j+1]*(o.u||1),s*(o.v||1));
         vi+=2; }
@@ -1313,35 +1314,49 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint,tra){
   await paint(2,.55);
   /* 會車側線（或雙線）的軌道 */
   if(!VALLEY&&(ROUTE.loops || ROUTE.double)){
-    const segs = ROUTE.metro||tokyoArt||(coastArt||ROUTE.journey)&&ROUTE.double
+    // An airport passing track or the fourth road at Beitou has its own
+    // easing curve. Cut the same short visibility tiles as the running line.
+    const segs = ROUTE.metro?R3x.metroWay.lines.flatMap(line=>
+      Array.from({length:Math.ceil((line.e-line.s)/450)},(_,i)=>({
+        ...line,s:line.s+i*450,e:Math.min(line.e,line.s+(i+1)*450)
+      })))
+      : tokyoArt||(coastArt||ROUTE.journey)&&ROUTE.double
       ? Array.from({length:Math.ceil((runningEnd-S0)/450)},(_,i)=>({s:S0+i*450,e:Math.min(runningEnd,S0+(i+1)*450)}))
       : ROUTE.double ? [{s:S0,e:S1}] : ROUTE.loops;
-    const ribbonL=(s0,s1,prof,mat,o)=>{ o=o||{}; const step=1, ns=Math.max(2,Math.ceil((s1-s0)/step)+1), pos=[], uv=[], idx=[]; let vi=0;
+    const ribbonL=(section,prof,mat,o)=>{ o=o||{};
+      const {s:s0,e:s1}=section,lat=ROUTE.metro?section.lat:loopLat;
+      const step=1, ns=Math.max(2,Math.ceil((s1-s0)/step)+1), pos=[], uv=[], idx=[]; let vi=0;
+      // Recess turnout ballast below the parent track. Coincident rail
+      // heads at the switch toes must not fight for the same depth.
+      if(ROUTE.metro&&section.reserved)prof=prof.map(([x,h])=>[x,h-(mat===trackBed?.007:.002)]);
       let u=0;
       for(let j=0;j<prof.length-1;j++){ const a=prof[j], b=prof[j+1], base=vi;
         const end=u+(o.u?o.u*Math.hypot(b[0]-a[0],b[1]-a[1]):1);
-        for(let i=0;i<ns;i++){ const sv=s0+(s1-s0)*i/(ns-1), f=fr(sv), L=loopLat(sv); pos.push(f.x+f.rx*(a[0]+L),a[1]+f.y,f.z+f.rz*(a[0]+L), f.x+f.rx*(b[0]+L),b[1]+f.y,f.z+f.rz*(b[0]+L)); uv.push(u,sv*(o.v||0.6),end,sv*(o.v||0.6)); vi+=2; }
+        for(let i=0;i<ns;i++){ const sv=s0+(s1-s0)*i/(ns-1), f=fr(sv), L=lat(sv); pos.push(f.x+f.rx*(a[0]+L),a[1]+f.y,f.z+f.rz*(a[0]+L), f.x+f.rx*(b[0]+L),b[1]+f.y,f.z+f.rz*(b[0]+L)); uv.push(u,sv*(o.v||0.6),end,sv*(o.v||0.6)); vi+=2; }
         u=end;
         for(let i=0;i<ns-1;i++){ const k=base+i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } }
       const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
       const m=new T.Mesh(g,mat); m.receiveShadow=true; scene.add(m); if(tokyoArt||coastArt||ROUTE.journey)localChunks.push([m,s0,s1]); };
-    const sl2=[],metroPair=ROUTE.metro&&ROUTE.thirdRail;
-    const followReturn=isLuodong||isSuao||isNorth||metroPair;
+    const sl2=[],followReturn=isLuodong||isSuao||isNorth||ROUTE.metro;
     for(const [i,L] of segs.entries()){
       await paint(2,.55+.26*i/segs.length);
       if(followReturn){
-        ribbonL(L.s,L.e,[[-2.8,0],[-1.9,.3],[1.9,.3],[2.8,0]],trackBed,{u:.6});
+        ribbonL(L,[[-2.8,0],[-1.9,.3],[1.9,.3],[2.8,0]],trackBed,{u:.6});
       }else if(ROUTE.journey&&ROUTE.double){
         // Both directions use the same ballast UVs and sleeper-contact shading.
         const x=LOOP_LAT;
         ribbon(L.s,L.e,1,[[x-2.8*BW,0],[x-1.9*BW,.3],[x+1.9*BW,.3],[x+2.8*BW,0]],trackBed,{u:.6,v:.6});
-      }else ribbonL(L.s,L.e,[[-1.9*BW,0.0],[-1.6*BW,0.29],[1.6*BW,0.29],[2.4*BW,0.0]],M.ballast);
-      for(const g of [-ROUTE.gauge/2,ROUTE.gauge/2]){ ribbonL(L.s,L.e,[[g-0.04,RT-.012],[g+0.04,RT-.012],[g+0.04,.38],[g-0.04,.38],[g-0.04,RT-.012]],web,{u:1/.416}); ribbonL(L.s,L.e,[[g-0.034,RT],[g+0.034,RT]],M.steel,{u:1/.068}); }
+      }else ribbonL(L,[[-1.9*BW,0.0],[-1.6*BW,0.29],[1.6*BW,0.29],[2.4*BW,0.0]],M.ballast);
+      for(const g of [-ROUTE.gauge/2,ROUTE.gauge/2]){
+        ribbonL(L,[[g-0.04,RT-.012],[g+0.04,RT-.012],[g+0.04,.38],[g-0.04,.38],[g-0.04,RT-.012]],web,{u:1/.416});
+        ribbonL(L,[[g-0.034,RT],[g+0.034,RT]],M.steel,{u:1/.068});
+      }
+      const lat=ROUTE.metro?L.lat:loopLat;
       for(let sv=Math.ceil(L.s/0.6)*0.6;sv<L.e;sv+=.6){
         if(CROSSINGS.some(c=>Math.abs(c-sv)<4.3))continue;
-        const lt=loopLat(sv);
-        if(!metroPair&&lt<2.2)continue;
-        const ry=followReturn?-Math.atan2(loopLat(sv+1)-loopLat(sv-1),2):0;
+        const lt=lat(sv);
+        if(ROUTE.metro?L.reserved&&L.reserved(sv)<1.95:lt<2.2)continue;
+        const ry=followReturn?-Math.atan2(lat(sv+1)-lat(sv-1),2):0;
         sl2.push({s:sv,lat:lt,h:.34,ry,c:AL?0x55432f:rnd(Math.round(sv/.6))>.5?0xb8b6af:0xaba9a2});
       }
     }
@@ -1371,7 +1386,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint,tra){
   await paint(2,.82);
   /* catenary */
   if(ROUTE.metro && ROUTE.electric && !ROUTE.thirdRail){
-    buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},ROUTE.wireGaps);
+    buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},ROUTE.wireGaps,ROUTE,R3x.metroWay.lines.filter(b=>b.reserved));
   }else if(ROUTE.electric && !ROUTE.thirdRail){
   const masts=[], arms=[], feet=[];
   for(let s=Math.ceil(S0/50)*50; s<S1; s+=50){ if(VALLEY||isNorth||isLuodong||isSuao||(isYilan&&railTunnel(s))||tokyoArt||coastArt||CROSSINGS.some(c=>Math.abs(c-s)<8)||
@@ -2336,7 +2351,7 @@ function positionView(dt){
   // 對向列車
   const placeTrain=(cars,front)=>{ cars.forEach((g,k)=>{ const sc=front+(g.userData.center??(k+.5)*R3.LIVERY.len); g.visible=sc>S.pos-600 && sc<S.pos+1600; if(!g.visible)return;
     place(g,sc,loopLat(sc),0,Math.PI);
-    if(VALLEY||isNorth||isLuodong||isSuao||ROUTE.metro&&ROUTE.thirdRail){
+    if(VALLEY||isNorth||isLuodong||isSuao||ROUTE.metro){
       // Match the tangent of the diverging track at both bogies.
       g.rotation.order='YXZ';
       g.rotation.y-=Math.atan2(loopLat(sc+8)-loopLat(sc-8),16);
@@ -2371,7 +2386,13 @@ function positionView(dt){
     if(S.phase!=='run'){ t.cars.forEach(g=>g.visible=false); t.front=1e9; t.wait=i*70+12; R3.lastSpawn=-999; return; }
     // 對向車一次只來一班，而且兩班之間至少隔 60 秒
     if(t.front>S.pos+5000 || t.front<S.pos-700){ t.wait-=dt; const other=R3.streams.some(o=>o!==t && o.front<S.pos+2200 && o.front>S.pos-700); const gapOK=S.t-(R3.lastSpawn??-999)>60;
-      if(t.wait<=0 && !other && gapOK){ t.front=S.pos+1500+Math.random()*400; t.v=17; t.passed=false; R3.lastSpawn=S.t; } else { t.cars.forEach(g=>g.visible=false); return; } }
+      // Don't dispatch a train into a stacked station or another line's
+      // platform. Reserve the full visible approach before the train spawns.
+      const clear=!ROUTE.metro||!R3x.metroWay.closed.some(([a,b])=>a<S.pos+1900+TRAIN_LEN&&b>S.pos-320);
+      if(t.wait<=0 && !other && gapOK && clear){ t.front=S.pos+1500+Math.random()*400; t.v=17; t.passed=false; R3.lastSpawn=S.t; } else { t.cars.forEach(g=>g.visible=false); return; } }
+    if(ROUTE.metro&&R3x.metroWay.closed.some(([a,b])=>a<t.front+TRAIN_LEN&&b>t.front-2)){
+      t.cars.forEach(g=>g.visible=false);t.front=1e9;t.wait=25;return;
+    }
     // 接近對面月台時減速（看起來像要進站）
     let target=19; for(const st of STATIONS){ const d=t.front-(st.pos-PL+20); if(d>-40 && d<220) target=Math.min(target,Math.max(8,d*0.08+8)); }
     t.v+=(target-t.v)*Math.min(1,dt*0.6); const prev=t.front; t.front-=t.v*dt;

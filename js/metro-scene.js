@@ -1,14 +1,108 @@
-/* Draw each half of the guideway around its own running line. The passenger
-   track is always at zero. The return line moves out around island platforms. */
+/* The cab stays on x=0. The outer tracks size the civil works, independently
+   of which of the intermediate tracks is used by a returning train. */
 'use strict';
+function metroTrackPlan(S0,S1){
+  // Section drawings measure positive distances to the left. All routes,
+  // including the light railways, now use the right-hand running track.
+  const lines=[],closed=[],splits=[],rows=[],special=[],stacked=[];
+  let left=-LOOP_LAT,right=LOOP_LAT;
+  for(const st of STATIONS){
+    const a=st.pos-PL+21,b=st.pos+29;
+    const tracks=st.tracks?st.tracks.map(x=>-x):[0,Math.abs(metroReturnTrack(st.pos))];
+    const near=Math.min(...tracks),far=Math.max(...tracks);
+    // At a same-direction interchange the adjacent rails belong to a
+    // different service. Keep the rails, but never send our train down them.
+    const through=st.returnX==null?far:-st.returnX;
+    const blend=s=>1-smooth(0,140,Math.max(a-s,s-b,0));
+    rows.push({a,b,near,far,through,blend,stack:/^Y1[234]$/.test(st.code)?(st.level==='5F'?-8.15:8.15):0});
+    if(st.returnX===null)closed.push([a-140,b+140]);
+    left=Math.min(left,-far);
+    right=Math.max(right,-near);
+    for(const x of tracks){
+      if(!x||x===through)continue;
+      // Pick the nearer stem. Ordered targets stay ordered throughout
+      // the fan, even when both islands sit on one side of the cab.
+      const from=through&&x>through/2?LOOP_LAT:0;
+      const branch=from?through:0;
+      const lat=s=>-from-(x-from)*blend(s);
+      const reserved=s=>Math.abs(x-branch)*blend(s);
+      const side=Math.sign(branch-x);
+      let clearance=0;
+      while(clearance<140&&reserved(a-140+clearance)<3.32)clearance++;
+      lines.push({s:a-140,e:b+140,lat,reserved,side,clearance});
+      if(side===(from?-1:1)){
+        special.push({s:a-140,e:a-140+clearance,from},{s:b+140-clearance,e:b+140,from});
+      }
+    }
+  }
+  // Where the two directions stack, the second bore peels away behind
+  // a dividing wall. Never join it to our running rail or run it through
+  // a platform. Keep only the active track between successive such stops.
+  let start=S0;
+  for(let i=0;i<rows.length;i++){
+    if(rows[i].far)continue;
+    const first=rows[i];
+    while(i+1<rows.length&&!rows[i+1].far)i++;
+    const last=rows[i];
+    const run=first.stack?351:64;
+    const from=first===rows[0]?S0:first.a-run;
+    const to=i===rows.length-1?S1:last.b+run;
+    if(first.stack){
+      // First separate laterally, then gain vertical clearance before
+      // turning back over the other running line in the stacked section.
+      const edge=s=>Math.min(from===S0?Infinity:s-from,to===S1?Infinity:to-s);
+      const lat=s=>-(LOOP_LAT+3.46*smooth(0,86,edge(s)))*(1-smooth(224,351,edge(s)));
+      const rise=s=>first.stack*smooth(70,266,edge(s));
+      stacked.push({from,to,lat,rise,edge});
+      closed.push([from,to]);
+    }
+    if(from>S0){
+      lines.push({s:start,e:from,lat:returnLat,side:-1});
+      if(!first.stack)splits.push({s:from,d:1});
+    }
+    if(to<S1&&!first.stack)splits.push({s:to,d:-1});
+    start=to;
+  }
+  if(start<S1)lines.push({s:start,e:S1,lat:returnLat,side:-1});
+  // Ribbon vertices arrive in longitudinal order, then rewind for the next
+  // face. Cache the row so the long lines need no full station scan per point.
+  let index=0;
+  function row(s){
+    while(index&&s<rows[index].a-140)index--;
+    while(index+1<rows.length&&s>=rows[index+1].a-140)index++;
+    return rows[index];
+  }
+  function farEdge(s,through=false){
+    const r=row(s);
+    if(stacked.length){
+      const bridge=stacked[0],d=bridge.edge(s);
+      if(d>=0)return -bridge.lat(s)*(1-smooth(8,125,d));
+      if(r.stack)return LOOP_LAT;
+    }
+    if(!r.far){
+      const gap=Math.max(r.a-s,s-r.b);
+      if(s<r.a? !rows[index-1]?.far : !rows[index+1]?.far)return 0;
+      return (LOOP_LAT+5.2*(1-smooth(64,140,gap)))*smooth(0,64,gap);
+    }
+    return LOOP_LAT+((through?r.through:r.far)-LOOP_LAT)*r.blend(s);
+  }
+  function returnLat(s){return -farEdge(s,true);}
+  function nearEdge(s){
+    const r=row(s);
+    return r.near*r.blend(s);
+  }
+  const project=(s,x)=>x<LOOP_LAT/2?-nearEdge(s)-x:LOOP_LAT-farEdge(s)-x;
+  special.sort((a,b)=>a.s-b.s);
+  if(splits.length)left=Math.min(left,-9.4);
+  return {lines,closed,splits,special,stacked,left,right,project,nearEdge,farEdge};
+}
+
 function buildMetroScene(kit){
   const {T,inst,M,tex,S0,S1}=kit;
   const light=!ROUTE.thirdRail;
-  // The section drawings below use 0 and +4.2, the tram alignment. Mirror
-  // them for right-hand running and keep both outer shoulders full size.
-  // Only the slab and beams spanning the two independent halves stretch.
-  const project=(s,x)=>light?x:x<LOOP_LAT/2?-x:metroReturnTrack(s)+LOOP_LAT-x;
-  const ribbon=light?kit.ribbon:(a,b,step,profile,material,options)=>
+  const way=R3x.metroWay=metroTrackPlan(S0,S1);
+  const {project}=way;
+  const ribbon=(a,b,step,profile,material,options)=>
     kit.ribbon(a,b,step,profile,material,{project,...options});
   const platforms=metroPlatforms(kit);
   const boxes=[],lamps=[];
@@ -50,7 +144,7 @@ function buildMetroScene(kit){
     ctx.fillStyle='#5d5b55';ctx.fillRect(0,0,2,h);
   },true)});
   ribbon(S0,S1,4,[[-3.5,-1],[-3.5,0],[LOOP_LAT+3.5,0],[LOOP_LAT+3.5,-1]],slab,{closed:true,u:.68,v:1/6});
-  metroGuideway({...kit,ribbon},boxes);
+  metroGuideway(kit,cityBoxes,way);
   // From the service path up to the crown. Reuse this cross section for
   // both the cast lining and steel collars, including their UV distance.
   const shell=[[0,.08],[0,4.2],[.115,4.78],[.394,5.29],[.84,5.74],[1.4,6.08],[2.08,6.3]];
@@ -290,6 +384,13 @@ function buildMetroScene(kit){
     }
     for(const x of [-3.25,LOOP_LAT+3.25]){
       const side=Math.sign(x);
+      if(side>0&&way.stacked.length){
+        const bridge=way.stacked[0];
+        const wall=section=>ribbon(section[0],section[1],4,[[x,0],[x,1.1],[x+.15,1.1],[x+.15,0]],M.gray);
+        for(const span of [[a,Math.min(b,bridge.from)],[Math.max(a,bridge.from+102),Math.min(b,bridge.to-102)],[Math.max(a,bridge.to),b]])
+          if(span[1]>span[0])wall(span);
+        continue;
+      }
       ribbon(a,b,5,[[x,0],[x,1.1],[x+side*.15,1.1],[x+side*.15,0]],R3x.metroArt?.parapet||M.gray,{u:1/1.1,v:1/6});
       ribbon(a,b,5,[[x,1.1],[x,1.17]],lining);
       if(!light){
@@ -325,13 +426,53 @@ function buildMetroScene(kit){
   R3x.tunnelFog=new T.Color(0x070c12);
   // Project only guideway hardware. Station furniture and the city already
   // use their final coordinates. Mirror the sloping haunches with the shell.
-  if(!light)for(const list of [boxes,lamps,ribs,phones])for(const item of list){
+  for(const list of [boxes,lamps,ribs,phones])for(const item of list){
     if(item.lat===LOOP_LAT/2){
-      const track=metroReturnTrack(item.s);
-      item.lat=track/2;
-      item.sx+=Math.abs(track)-LOOP_LAT;
+      const near=way.nearEdge(item.s),far=way.farEdge(item.s);
+      item.lat=-(near+far)/2;
+      if(item.sx>LOOP_LAT)item.sx+=far-near-LOOP_LAT;
     }else item.lat=project(item.s,item.lat);
     if(item.az)item.az=-item.az;
+  }
+  // Y12–14 have a second continuous elevated guideway. Its sleepers,
+  // steel rails, guard walls and piers all sample the same vertical curve.
+  for(const {from,to,lat,rise,edge} of way.stacked){
+    const strip=(shape,mat)=>kit.ribbon(from,to,2,shape,mat,{closed:true,project:(s,x)=>lat(s)+x,rise});
+    strip([[-2.78,-.03],[-2.77,-.56],[-1.64,-1.37],[1.64,-1.37],[2.77,-.56],[2.78,-.03]],M.concrete);
+    for(const side of [-1,1]){
+      const x=side*.72,z=side*2.57;
+      strip([[x-.07,.29],[x-.07,.53],[x+.07,.53],[x+.07,.29]],M.steel);
+      strip([[z-.105,-.05],[z-.105,1.04],[z+.105,1.04],[z+.105,-.05]],M.gray);
+      strip([[z-.14,.86],[z-.14,1.07],[z+.14,1.07],[z+.14,.86]],lining);
+    }
+    for(let s=from;s<to;s+=1.18){
+      const x=lat(s),y=rise(s);
+      add(cityBoxes,s,x,y+.15,2.36,.28,.38,0x7e898f);
+    }
+    for(let s=from+13;s<to;s+=27){
+      const x=lat(s),y=rise(s);
+      if(edge(s)<85||STATIONS.some(st=>s>=st.pos-PL+21&&s<=st.pos+29))continue;
+      if(y>5.6&&x> -4.2){
+        for(const z of [-3.56,3.56])add(cityBoxes,s,z,(y-1.38)/2,.48,y-1.38,.76,0xc3c9cc);
+        add(cityBoxes,s,x/2,y-1.54,8.02-x,.41,1.17,0x87939a);
+      }else if(x<= -4.2){
+        add(cityBoxes,s,x,(y-11.38)/2,1.87,y+8.62,1.86,0x909e9f);
+      }
+    }
+  }
+  // Side-stacked stops: the adjacent bore leaves the visible level behind
+  // this short covered approach. The dark reveal conceals the cut rail ends.
+  for(const {s,d} of way.splits){
+    const x=-9.4;
+    add(cityBoxes,s,x,2.63,6.6,5.38,.34,0x080f15);
+    for(const dir of [-1,1]){
+      const edge=x+dir*3.1;
+      add(cityBoxes,s-d*5.7,edge,2.55,.41,5.25,11.7,0x677580);
+      add(cityBoxes,s-d*11.52,edge,2.5,.51,5.16,.24,0x344451);
+      for(let h=1;h<3;h+=.54)add(cityLamps,s-d*11.67,edge,h,.18,.33,.08,0xffbb59);
+    }
+    add(cityBoxes,s-d*5.7,x,5.23,6.61,.49,11.7,0x6d7d85);
+    add(cityLamps,s-d*11.51,x,4.93,2.46,.07,.15,0xdcf4ff);
   }
   inst(solid,new T.MeshBasicMaterial({toneMapped:false}),ribs);
   if(phones.length){
@@ -353,7 +494,7 @@ function buildMetroScene(kit){
 // https://www.kseco.com.tw/upload/13/2020022715320674743.pdf#page=6
 // Wenhu runs on rubber tyres. Use the same running height as the wheels
 // and platform models. The visible section dimensions are illustrative.
-function metroGuideway({T,ribbon,tex,S0,S1},boxes){
+function metroGuideway({T,ribbon,tex,S0,S1},boxes,way){
   const br=ROUTE.metro==='br',mid=LOOP_LAT/2;
   // Recessed covers between the running tracks. A single strip follows the
   // gradient. The lighter shoulders are continuous, the grates removable.
@@ -381,9 +522,11 @@ function metroGuideway({T,ribbon,tex,S0,S1},boxes){
   const top=br?.11:.342;
   // ribbon starts unwrapping on the vertical return, before the top face.
   channel.map.offset.x=-Math.hypot(.018,.164)/.732;
-  ribbon(S0,S1,3,[[mid-.384,top-.164],[mid-.366,top],[mid+.366,top],[mid+.384,top-.164]],
-    channel,{u:1/.732,v:1/3,project:ROUTE.thirdRail?(s,x)=>metroReturnTrack(s)/2+mid-x:null});
+  for(const line of way.lines)if(!line.reserved)
+    ribbon(line.s,line.e,3,[[mid-.384,top-.164],[mid-.366,top],[mid+.366,top],[mid+.384,top-.164]],
+      channel,{u:1/.732,v:1/3,project:(s,x)=>line.lat(s)/2+mid-x});
   if(!ROUTE.thirdRail)return;
+  const tracks=[{s:S0,e:S1,lat:()=>0,side:1},...way.lines];
   // Bake occlusion from the Wenhu running beams and their supports into the deck.
   if(br){
     const deck=new T.MeshLambertMaterial({map:tex(384,384,(ctx,w,h)=>{
@@ -402,7 +545,8 @@ function metroGuideway({T,ribbon,tex,S0,S1},boxes){
       ctx.fillStyle='#2a3335';ctx.fillRect(0,0,w,3);ctx.fillRect(w/2,0,3,h);
       ctx.fillStyle='#e5d9c6';ctx.fillRect(0,3,w,1);ctx.fillRect(w/2+3,0,1,h);
     },'tile')});
-    for(const x of [0,LOOP_LAT])ribbon(S0,S1,4,[[x-1.7,.021],[x+1.7,.021]],deck,{u:1/3.4,v:1/3});
+    for(const line of tracks)ribbon(line.s,line.e,4,[[-1.7,.021],[1.7,.021]],deck,
+      {u:1/3.4,v:1/3,project:(s,x)=>line.lat(s)+x});
   }
   const material=new T.MeshLambertMaterial({color:0x777975,side:T.DoubleSide});
   // Longitudinal folded edges, insulated joints and retaining straps on
@@ -449,22 +593,37 @@ function metroGuideway({T,ribbon,tex,S0,S1},boxes){
   const runs=br?(split===undefined?[[S0,S1,north]]:
     [[S0,split,Number(STATIONS[0].code.slice(2))>12],[split,S1,Number(STATIONS.at(-1).code.slice(2))>12]]):[];
   if(br)for(const run of runs)run[2]=runningFace(run[2]);
-  for(const rail of [0,LOOP_LAT]){
-    for(const d of br?sides:[rail?1:-1]){
-      const x=rail+d*(br?1.31:1.396);
+  for(const line of tracks){
+    const project=(s,x)=>line.lat(s)+x;
+    for(const d of br?sides:[line.side]){
+      const x=d*(br?1.31:1.396);
       if(br){
-        const l=rail+d*.604,r=rail+d*1.137;
-        for(const [a,b,mat] of runs)
-          ribbon(a,b,3,[[l,RT],[r,RT]],mat,{u:1/Math.abs(r-l),v:1/7.5});
-        ribbon(S0,S1,3,[[l,RT],[l,RT-.17],[r,RT-.17],[r,RT]],material);
+        const l=d*.604,r=d*1.137;
+        for(const [a,b,mat] of runs){
+          const start=Math.max(a,line.s),end=Math.min(b,line.e);
+          if(start<end)ribbon(start,end,3,[[l,RT],[r,RT]],mat,{project,u:1/Math.abs(r-l),v:1/7.5});
+        }
+        ribbon(line.s,line.e,3,[[l,RT],[l,RT-.17],[r,RT-.17],[r,RT]],material,{project});
       }
-      // Side conductor on Wenhu, covered third rail on the steel lines.
+      // Leave a dead section where the points cross the conductor.
       const h=RT+(br?.29:.18),w=coverWidth/2;
-      ribbon(S0,S1,3,[[x-w,h-.161],[x-w,h],[x+w,h],[x+w,h-.161]],plate,{u:1/profile,v:1/pitch});
-      for(let s=Math.ceil(S0/pitch)*pitch;s<S1;s+=pitch){
-        boxes.push({s,lat:br?rail+d*.899:x,h:br?.178:.416,
-          sx:br?.81:.26,sy:br?.36:.35,sz:br?.44:.25,c:br?0x8e918c:0x4c4e50});
-        if(br)boxes.push({s,lat:x,h:.51,sx:.135,sy:.53,sz:.18,c:0xb0aba0});
+      function cover(start,end){
+        if(end<=start)return;
+        ribbon(start,end,3,[[x-w,h-.161],[x-w,h],[x+w,h],[x+w,h-.161]],plate,{project,u:1/profile,v:1/pitch});
+        for(let s=Math.ceil(start/pitch)*pitch;s<end;s+=pitch){
+          boxes.push({s,lat:project(s,br?d*.899:x),h:br?.178:.416,
+            sx:br?.81:.26,sy:br?.36:.35,sz:br?.44:.25,c:br?0x8e918c:0x4c4e50});
+          if(br)boxes.push({s,lat:project(s,x),h:.51,sx:.135,sy:.53,sz:.18,c:0xb0aba0});
+        }
+      }
+      if(line.reserved)cover(line.s+line.clearance,line.e-line.clearance);
+      else{
+        let start=line.s;
+        for(const gap of way.special)if(!!gap.from===(line!==tracks[0])&&gap.s<line.e&&gap.e>start){
+          cover(start,gap.s);
+          start=gap.e;
+        }
+        cover(start,line.e);
       }
     }
   }
@@ -499,7 +658,8 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
   const art=R3x.metroArt;
   const light=['k','v'].includes(ROUTE.metro);
   // Keep each street straight through the points where the rails fan out.
-  const leftLimit=light?0:Math.min(...STATIONS.map(st=>metroReturnTrack(st.pos)));
+  const way=R3x.metroWay;
+  const leftLimit=way.left;
   const ground=light?-.24:-10;
   const solid=new T.BoxGeometry(1,1,1);
   const crowns=[],trunks=[],hills=[],blocks=[[],[],[]],tanks=[],roofs=[],landmarks=[],signs=[];
@@ -794,7 +954,7 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
     const seed=stationDesign(st,STATIONS.indexOf(st)).seed;
     if(country||river)ribbon(a,b,10,[[-440,ground],[440,ground]],art?.plateau||M.grass,{u:.07,v:.07});
     for(const side of [-1,1]){
-      const edge=side===1?LOOP_LAT:leftLimit;
+      const edge=side===1?way.right:leftLimit;
       const shore=river&&side===-1;
       if(!country&&!river)ribbon(a,b,10,[[LOOP_LAT/2,ground],[side*440,ground]],district||=districtMaterial(),{u:1/40,v:1/48});
       if(shore){
@@ -852,10 +1012,19 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
       }
     }
     if(!light)for(let s=a+6;s<b;s+=24){
-      const track=metroReturnTrack(s),mid=track/2,extra=Math.abs(track)-LOOP_LAT;
-      if(extra>5){
-        for(const d of sides)add(boxes,s,mid+d*extra/2,-6.16,3,8.2,2.41,0x949a98);
-      }else add(boxes,s,mid,-6.16,3+extra*.4,8.2,2.41,0x949a98);
+      const near=way.nearEdge(s),far=way.farEdge(s);
+      // A lower return guideway needs the full central opening.
+      if(way.stacked.length&&way.stacked[0].rise(s)<-6.8){
+        for(const x of [-3.38,3.38])add(boxes,s,x,-6.15,1.02,8.4,2.4,0x909fa5);
+        continue;
+      }
+      const mid=-(near+far)/2,extra=far-near-LOOP_LAT;
+      // A long cap over two islands needs intermediate columns.
+      const columns=extra<=5?1:Math.ceil(extra/14)+1;
+      for(let j=0;j<columns;j++){
+        const dx=columns===1?0:extra*(j/(columns-1)-.5);
+        add(boxes,s,mid+dx,-6.16,3,8.2,2.41,0x949a98);
+      }
       add(boxes,s,mid,-2.43,8.85+extra,.88,2.91,0xa9aaa1);
       add(boxes,s,mid,-3.06,6.21+extra,.5,2.67,0x888c89);
       for(const d of sides)add(boxes,s,mid+d*(4.86+extra/2),-.57,.099,1.1,.12,0x6e7675);

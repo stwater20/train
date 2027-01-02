@@ -38,7 +38,7 @@ function simulate(url, html) {
   for (const [,src] of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) {
     const script = new URL(src, url);
     const file = script.pathname;
-    if (script.origin !== origin || !/^\/js\/(?:rail-map\/[\w-]+|(?:en\/|ja\/)?metro-network|metro-layout|metro-run|tokyo-track|thsr-track|island-data|data|vehicle-sources)\.js$/.test(file)) continue;
+    if (script.origin !== origin || !/^\/js\/(?:rail-map\/[\w-]+|(?:en\/|ja\/)?metro-network|metro-layout|metro-levels|metro-decks|metro-run|tokyo-track|thsr-track|island-data|data|vehicle-sources)\.js$/.test(file)) continue;
     if (!scripts.has(file)) scripts.set(file, new vm.Script(read(file), {filename:file}));
     context.document.currentScript = {src:script.href};
     scripts.get(file).runInContext(context);

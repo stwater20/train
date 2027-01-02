@@ -1,6 +1,95 @@
-/* 依路線及站碼判斷，同站轉乘可有不同月臺。遊戲只畫一層、兩股道，
-   島疊、雙島及北投（一島兩側）取島式，側疊取側式。 */
+/* 依路線及站碼判斷，同站轉乘可有不同月臺。 */
 'use strict';
+
+// 北捷車站資訊圖 https://web.metro.taipei/img/ALL/INFOPDF/051.pdf
+// 三位數註記是圖號，替換網址中的 051 即可查閱。樓層只列軌道層。
+// 面向主線 services 正序，T 軌道、P 月臺。每個相鄰的 TP / PT 依序對應
+// 一個月臺邊，+ 正序、- 逆序、* 折返共用。東門紅線正序與橘線反向。
+function metroTaipeiPair(level,line,plan='TPT',first=1){
+  return {level,plan,faces:[line+'-'+(first+1),line+'+'+first]};
+}
+const metroTaipeiDecks={
+  // 跨月臺轉乘，兩層保持同一觀察方向。
+  BL11:[ // 086 西門
+    {level:'B2',plan:'TPT',faces:['bl+1','g+2']},
+    {level:'B3',plan:'TPT',faces:['bl-3','g-4']}
+  ],
+  R08:[ // 042 中正紀念堂
+    {level:'B2',plan:'TPT',faces:['g+2','r+1']},
+    {level:'B3',plan:'TPT',faces:['g-4','r-3']}
+  ],
+  G09:[ // 041 古亭
+    {level:'B2',plan:'TPT',faces:['g+1','o+2']},
+    {level:'B3',plan:'TPT',faces:['g-3','o-4']}
+  ],
+  O06:[ // 134 東門
+    {level:'B2',plan:'TPT',faces:['o+1','r+2'],opposed:'r'},
+    {level:'B4',plan:'TPT',faces:['o-3','r-4'],opposed:'r'}
+  ],
+
+  // 支線。北投第 3 月臺為往大安區間車，第 4 月臺往新北投。
+  R22:[{level:'2F',plan:'PTTPTTP',faces:['r+1','r-2','r-3','r22a*4']}], // 064
+  R22A:[{level:'2F',plan:'TPT',faces:['r22a*2','r22a*1']}], // 065
+  G03:[metroTaipeiPair('B2','g','PTTP')], // 035 七張，往小碧潭共用第 2 月臺
+  G03A:[{level:'4F',plan:'PT',faces:['g03a*1']}], // 032 小碧潭
+
+  // 疊式側式車站。北捷只標上下層者，依各站「車站樓層」表補樓別，
+  // 例如 https://zh.wikipedia.org/wiki/府中站_(臺灣) 。
+  BL06:[ // 081 府中
+    {level:'B3',plan:'PT',faces:['bl+1']},
+    {level:'B5',plan:'PT',faces:['bl-2']}
+  ],
+  O02:[ // 047 景安
+    {level:'B4',plan:'PT',faces:['o+1']},
+    {level:'B6',plan:'PT',faces:['o-2']}
+  ],
+  O03:[ // 046 永安市場
+    {level:'B2',plan:'TP',faces:['o+1']},
+    {level:'B4',plan:'TP',faces:['o-2']}
+  ],
+  O13:[ // 127 台北橋
+    {level:'B4',plan:'PT',faces:['o-2']},
+    {level:'B6',plan:'PT',faces:['o+1']}
+  ],
+
+  // 各線分層設站。部分車站的月臺號碼是兩線合編。
+  BL12:[metroTaipeiPair('B3','bl','TPT',3),metroTaipeiPair('B4','r')], // 051 台北車站
+  // 055 民權西路，紅線半高門、橘線全高門。月臺實景可參考
+  // https://commons.wikimedia.org/wiki/Category:Platforms_at_Minquan_West_Road_Station
+  R13:[metroTaipeiPair('B1','r'),metroTaipeiPair('B3','o','TPT',3)],
+  R11:[metroTaipeiPair('B2','r'),metroTaipeiPair('B4','g','TPT',3)], // 053 中山
+  O08:[metroTaipeiPair('B2','g','PTTP',3),metroTaipeiPair('B4','o')], // 132 松江南京
+  BL14:[metroTaipeiPair('B2','bl'),metroTaipeiPair('B3','o','TPT',3)], // 089 忠孝新生
+  BR09:[metroTaipeiPair('3F','br','PTTP'),metroTaipeiPair('B2','r')], // 011 大安
+  BR10:[metroTaipeiPair('3F','br','PTTP'),metroTaipeiPair('B4','bl')], // 010 忠孝復興
+  BR11:[metroTaipeiPair('3F','br','PTTP'),metroTaipeiPair('B3','g')], // 009 南京復興
+  BR24:[ // 031 南港展覽館，文湖線第 1 月臺下車、第 2 月臺往動物園
+    metroTaipeiPair('3F','br'),
+    {level:'B3',plan:'TPT',faces:['bl*2','bl*1']}
+  ],
+
+  // 與其他系統相接的北捷月臺。
+  R27:[metroTaipeiPair('1F','r','PTTP')], // 070 紅樹林
+  G04:[metroTaipeiPair('B2','g')], // 036 大坪林
+  O15:[metroTaipeiPair('B4','o')], // 125 三重
+  O17:[metroTaipeiPair('B2','o')], // 123 頭前庄
+  BL01:[{level:'B4',plan:'TPT',faces:['bl*2','bl*1']}], // 076 頂埔
+  BL07:[metroTaipeiPair('B3','bl')], // 082 板橋
+  BL22:[metroTaipeiPair('B2','bl')], // 097 南港
+  G13:[metroTaipeiPair('B4','g','PTTP')], // 105 北門，步行轉乘台北車站
+  BL08:[metroTaipeiPair('B2','bl')], // 083 新埔，步行轉乘新埔民生
+  BR01:[metroTaipeiPair('3F','br','PTTP')], // 019 動物園
+  BR20:[metroTaipeiPair('3F','br','PTTP')], // 027 大湖公園
+  R03:[metroTaipeiPair('B2','r')], // 100 台北101/世貿
+  R15:[metroTaipeiPair('2F','r')], // 057 劍潭
+  R28:[{level:'2F',plan:'TPT',faces:['r*2','r*1']}] // 071 淡水
+};
+for(const [other,main] of Object.entries({
+  G12:'BL11',G10:'R08',O05:'G09',R07:'O06',R10:'BL12',O11:'R13',G14:'R11',
+  G15:'O08',O07:'BL14',R05:'BR09',BL15:'BR10',G16:'BR11',BL23:'BR24'
+}))metroTaipeiDecks[other]=metroTaipeiDecks[main];
+
+// 簡化圖示與未另列樓層的車站，按該線一般月臺型式判斷。
 function metroLayout(key,code,underground){
   let island=false;
   // 臺北市《交通志》捷運篇第二章各線車站表。辛亥、南港展覽館的文湖線月臺均在高架。
@@ -39,17 +128,14 @@ function metroLayout(key,code,underground){
   return {island,underground};
 }
 
-// 按 METRO.lines[key].services 的正序、反序列出。只列能從北捷車站資訊圖核對的方向，
-// 端點站若兩側均可發車則不指定。圖號對應 https://web.metro.taipei/img/ALL/INFOPDF/051.pdf 等。
-const metroPlatformPairs={
-  br:{BR10:[1,2],BR20:[1,2]}, // 010、027
-  r:{R03:[1,2],R07:[2,4],R08:[1,3],R10:[1,2],R15:[1,2],R22:[1,2]}, // 100、134、042、051、057、064
-  r22a:{R22:[4,null]}, // 064，僅標往新北投
-  g:{G03:[1,2],G09:[1,3],G10:[2,4],G12:[2,4]}, // 035、041、042、086
-  g03a:{G03:[2,null]}, // 035，僅標往小碧潭
-  o:{O05:[2,4],O06:[1,3]}, // 041、134
-  bl:{BL11:[1,3],BL12:[3,4],BL15:[1,2]} // 086、051、010
-};
+// 端點站兩側均可發車時不指定。支線在轉乘站只標往支線的月臺。
 function metroPlatformNumber(key,code,forward){
-  return metroPlatformPairs[key]?.[code]?.[forward?0:1]??null;
+  if(key==='r22a'&&code==='R22')return forward?4:null;
+  if(key==='g03a'&&code==='G03')return forward?2:null;
+  const prefix=key+(forward?'+':'-');
+  for(const deck of metroTaipeiDecks[code]||[]){
+    const face=deck.faces.find(f=>f.startsWith(prefix));
+    if(face)return Number(face.slice(prefix.length))||null;
+  }
+  return null;
 }

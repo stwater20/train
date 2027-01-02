@@ -6,8 +6,8 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const T=require('../track/vendor/three.r149.min.js');
 const source=file=>readFileSync(join(__dirname,'../js',file+'.js'),'utf8');
-const {lines,metroRoute,buildLightRailWires}=vm.runInNewContext(
-  source('metro-network')+'\n'+source('metro-layout')+'\n'+source('metro-run')+'\n;({lines:METRO.lines,metroRoute,buildLightRailWires})',
+const {lines,metroRoute,buildLightRailWires,metroTrackOffset}=vm.runInNewContext(
+  source('metro-network')+'\n'+source('metro-layout')+'\n'+source('metro-levels')+'\n'+source('metro-decks')+'\n'+source('metro-run')+'\n;({lines:METRO.lines,metroRoute,buildLightRailWires,metroTrackOffset})',
   {URLSearchParams,LANG:'zh',LANG_PATH:{zh:'/'},L:s=>s});
 const route=q=>metroRoute({electric:true,thirdRail:true},'?line='+q);
 for(const id in lines)assert.equal(route(id).thirdRail,!['v','k'].includes(id),id);
@@ -46,18 +46,19 @@ for(const q of ['k','v','v&start=V28&end=V09','v&start=V09&end=V08']){
     const {min,max}=geometry.boundingBox;
     for(const {s,lat,h} of items){
       if(h+min.y<RT+5.28){
-        assert(lat+min.x>1.6&&lat+max.x<LOOP_LAT-1.6,'mast inside track envelope');
+        for(const rail of [0,metroTrackOffset(s,r.stations,r.platLen,-LOOP_LAT)])
+          assert(Math.abs(lat-rail)>1.6+max.x,'mast inside track envelope');
         supports.push(s);
       }
       for(const [a,b] of r.wireGaps)assert(s<=a||s>=b);
     }
   };
-  buildLightRailWires({T,M:{},fr,line,inst,RT,LOOP_LAT,S0,S1},r.wireGaps);
+  buildLightRailWires({T,M:{},fr,line,inst,RT,LOOP_LAT,S0,S1},r.wireGaps,r);
   assert.equal(wires.length,2*(1+r.wireGaps.length));
   for(const [j,points] of wires.entries()){
     assert(supports.includes(points[0].z)&&supports.includes(points.at(-1).z));
     for(const p of points){
-      assert.equal(p.x,(j%2)*LOOP_LAT);
+      assert(Math.abs(p.x-(j%2)*metroTrackOffset(p.z,r.stations,r.platLen,-LOOP_LAT))<1e-6);
       assert(Math.abs(p.y-p.z*.01-RT-5.29)<1e-6);
       for(const [a,b] of r.wireGaps)assert(p.z<=a||p.z>=b);
     }

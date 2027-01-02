@@ -15,6 +15,12 @@ const platformPalettes={
 function metroSceneName(st){
   return metroPlaces[st.slug][0];
 }
+// Circular line station finishes by design section. Public descriptions:
+// https://www.dorts.gov.taipei/cp.aspx?n=980C85299DA2890A&s=3293A4AF14D279A8
+// https://www.cna.com.tw/news/firstnews/202001160221.aspx
+const metroRingColours={Y07:0x69aa55,Y08:0x80a444,Y09:0x91b65d,Y10:0x449bc4,
+  Y11:0xed8434,Y12:0x80b54c,Y13:0xa06543,Y14:0x448dcc,Y15:0xe8893f,
+  Y16:0xae579d,Y17:0x8fc569,Y18:0x80bfdf,Y19:0xab80cb,Y20:0x687683};
 function metroArchitecture(st,i){
   const style=stationDesign(st,i), {theme,seed}=style;
   const light=['k','v'].includes(ROUTE.metro);
@@ -30,7 +36,8 @@ function metroArchitecture(st,i){
     '三峽':'gable','陶瓷老街':'gable','松山':'vault','南港展覽館':'gallery'
   }[metroSceneName(st)];
   const options=st.underground?['vault','timber','gallery','arcade']:light?['sail','garden','wing']:['gable','garden','wing','gallery'];
-  const form=design||options[seed%options.length];
+  const ring=metroRingColours[st.code];
+  const form=ring?'gallery':design||options[seed%options.length];
   const palette=platformPalettes[theme].slice();
   const [key]=metroMuralScenes[st.slug];
   const inks=metroMuralInks[key];
@@ -39,6 +46,9 @@ function metroArchitecture(st,i){
   const main=st.code==='BL12'||st.code==='R10';
   if(main)palette.splice(0,3,0xf1f1ec,0xbabcba,0x596068);
   if(st.code==='BR20')palette.splice(0,3,0xf5f5ef,0x2378b2,0xe2e8e9);
+  if(st.deck.accent)palette[1]=st.deck.accent;
+  if(ring)palette.splice(0,3,0xe9ece6,ring,0x66717a);
+  if(['R13','O11','BL11','G12'].includes(st.code))palette.splice(0,3,0xeeeae2,0xc9cdcb,0x48545b);
   if(st.code==='R15')palette.splice(0,3,0xeee9dc,0x995041,0x5b514e);
   return {...style,form,light,palette,bay:main?12:[11.4,12,12.8,13.4][(seed>>4)&3],
     height:main?3.44:(st.underground?3.85:light?3.05:3.55)+((seed>>7)%4)*.12};
@@ -202,16 +212,15 @@ function metroPlatforms(kit){
   }
   // Physical signs use the line's actual termini even on a two-stop
   // practice trip. The electronic boards still show the simulated service.
-  function fascia(st,boarding,side){
-    const forward=boarding===ROUTE.forward, path=ROUTE.service;
-    const dest=METRO.stops[forward?path.at(-1):path[0]];
+  function fascia(st,bank,service){
+    const {code,key,num,terminus}=service;
+    const dest=METRO.stops[terminus];
     const [zh,en]=metroPlaces[st.slug],[toward,latin]=metroPlaces[dest[1]];
-    const num=metroPlatformNumber(ROUTE.metro,st.code,forward);
-    const line=ROUTE.metro==='bl'?'#0644a9':ROUTE.color;
+    const line=key==='bl'?'#0644a9':service.line.color;
     const main=st.code==='BL12'||st.code==='R10';
     // Looking across the platform edge, the direction of travel depends
     // on which face of the island the passenger is standing on.
-    const left=boarding?side<0:side>0;
+    const left=bank.ahead?bank.side<0:bank.side>0;
     return material(tex(1536,128,(c,w,h)=>{
       const g=c.createLinearGradient(0,0,0,h);
       g.addColorStop(0,'#171d27aa');g.addColorStop(.2,'#00000006');
@@ -223,12 +232,12 @@ function metroPlatforms(kit){
         c.fillStyle='#101925';c.fillRect(x,0,5,h);
         c.fillStyle='#d3d1c7';c.fillRect(x+1,0,2,h);
       }
-      const white=METRO.lines[ROUTE.metro].dark?'#0f2130':'#fffef9';
+      const white=service.line.dark?'#0f2130':'#fffef9';
       c.fillStyle=c.strokeStyle=white;c.textBaseline='middle';
       const label=(text,x,y,size,max,weight=700)=>{
         c.font=weight+' '+size+'px '+FONT;c.fillText(text,x,y,max);
       };
-      const parts=st.code.match(/^([A-Z]+)(.*)$/);
+      const parts=code.match(/^([A-Z]+)(.*)$/);
       c.beginPath();c.lineWidth=4;
       if(c.roundRect)c.roundRect(470,14,84,100,15);else c.rect(470,14,84,100);
       c.stroke();c.textAlign='center';
@@ -240,7 +249,15 @@ function metroPlatforms(kit){
       if(num){
         label(num,938,89,61,50);label('月台',984,74,30,92);label('Platform',982,105,22,89,600);
       }
-      if(dest[1]===st.slug){
+      if(st.level){
+        c.textAlign='center';
+        label(st.level,left?1311:225,service.express?36:65,service.express?41:54,158);
+        if(service.express)label('直達車 Express',left?1311:225,88,29,311);
+      }
+      if(!bank.key){
+        c.textAlign='center';label('非載客月台',left?234:1307,46,50,378);
+        label('Not in service',left?234:1307,94,30,365);
+      }else if(dest[1]===st.slug){
         c.textAlign='center';label('終點站',left?234:1307,46,52,378);
         label('Terminal',left?234:1307,94,30,365);
       }else{
@@ -345,18 +362,18 @@ function metroPlatforms(kit){
   // White enamel nameplate, inset coloured badge and a transit strip.
   // A physical plate keeps both local and romanised names even after the
   // guide changes language. The electronic destination follows the UI.
-  function stationName(st){
+  function stationName(st,key=ROUTE.metro){
     const [local,en]=metroPlaces[st.slug];
-    const transfers=Object.values(METRO.lines).filter(line=>!line.planned&&line!==METRO.lines[ROUTE.metro]&&
+    const transfers=Object.values(METRO.lines).filter(line=>!line.planned&&line!==METRO.lines[key]&&
       line.services.some(codes=>codes.some(code=>METRO.stops[code][1]===st.slug)));
     return material(tex(768,192,(ctx,w,h)=>{
       ctx.fillStyle='#f5f3e9';ctx.fillRect(0,0,w,h);
-      ctx.fillStyle=ROUTE.color;ctx.fillRect(0,0,w,13);
+      ctx.fillStyle=METRO.lines[key].color;ctx.fillRect(0,0,w,13);
       ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.beginPath();
       if(ctx.roundRect)ctx.roundRect(20,37,146,123,20);else ctx.rect(20,37,146,123);
       ctx.fill();
-      ctx.fillStyle=METRO.lines[ROUTE.metro].dark?'#122536':'#fff';ctx.font='800 59px Arial';
+      ctx.fillStyle=METRO.lines[key].dark?'#122536':'#fff';ctx.font='800 59px Arial';
       ctx.fillText(st.code,93,101,136);
       ctx.fillStyle='#15242d';ctx.font='800 79px '+FONT;
       ctx.fillText(local,467,76,534);
@@ -399,19 +416,55 @@ function metroPlatforms(kit){
     }
     ctx.fillStyle='#344048';ctx.fillRect(0,0,w,6);
   },'tile'));
+  // At Zhonghe, Qiaohe and Zhongyuan the two trains run on separate
+  // floors. Carry both decks through the visible approach. Only the level
+  // being driven needs working doors and the detailed passenger fittings.
+  function ringStack(a,b,st,side,trim,roof){
+    const mid=(a+b)/2,len=b-a,upper=st.level==='5F';
+    const offset=upper?-8.15:8.15;
+    const z=side*2.61,steel=0xb8c3c6;
+    const band=(x,y,w,h,c)=>box(mid,x*side,y,w,h,len,c);
+    for(const base of [0,offset]){
+      band(2.61,base-.68,12.98,1.27,0xa9b5b8);
+      band(2.61,base+roof+.33,13.32,.51,0xe0e2dc);
+      band(8.75,base+1.15,.19,2.35,trim);
+      band(-3.58,base+1.54,.26,3.11,0xced9d7);
+      band(-3.58,base+2.65,.31,.57,0xf6bd26);
+      band(-3.58,base+roof-.36,.38,.93,steel);
+      band(8.67,base+roof-.47,.36,1.09,trim);
+      for(let s=a+.42;s<b;s+=6.8){
+        for(const x of [-3.48,8.6]){
+          box(s,side*x,base+roof/2,.32,roof,.49,0xe6e9e4);
+          boxTo(metal,s+3.22,side*x,base+roof/2,.39,.26,Math.hypot(roof,6.45),trim,0,0,
+            Math.atan2(roof,6.45)*(Math.floor((s-a)/6.8)%2?-1:1));
+        }
+        box(s,z,base+roof-.09,12.61,.37,.41,0xb4bcbf);
+      }
+    }
+    band(5.27,offset+PT/2,7.03,PT,0xbcc8c5);
+    band(5.18,offset+PT+.016,6.88,.034,0xe3dfcb);
+    band(2.21,offset+PT+.07,.28,.09,0xffd959);
+    band(2.04,offset+PT+1.15,.15,2.3,0x5c737b);
+    band(2.04,offset+PT+2.28,.22,.32,0xfcd247);
+    for(let s=a+1.8;s<b;s+=3.5)
+      box(s,side*2.04,offset+PT+1.18,.24,2.4,.24,steel);
+    for(let s=a+.87;s<b;s+=9.72){
+      for(const x of [-3.4,8.53])box(s,x*side,offset/2,.51,Math.abs(offset),.58,0xdadee2);
+    }
+  }
   // 主視窗在停車點後方約 18.6 m。中間一跨留給站牌與燈箱，柱列分在兩旁。
   function platform(a,b,st,index){
     const design=metroArchitecture(st,index);
     const {seed,theme,form,palette,bay,height:H,light}=design;
     const [tile,trim,frame,wood]=palette;
     const roof=PT+H, length=b-a, mid=(a+b)/2, anchor=st.pos-18.56;
-    const {underground,island}=st, line=ROUTE.color;
+    const {underground,tracks,banks,bounds}=st;
     const main=st.code==='BL12'||st.code==='R10', boardingSide=platformRight(st)?1:-1;
     const lake=st.code==='BR20',suspended=st.code==='R15';
-    const other=metroReturnTrack(st.pos),center=other/2;
+    const center=(bounds[0]+bounds[1])/2;
     const warm=['timber','gable','garden'].includes(form);
     const lightColor=warm?0xffe8b9:0xe5f9ff;
-    const sign=stationName(st), info=wayfinding(st), ad=prints(st,index);
+    const signs=new Map(), info=wayfinding(st), ad=prints(st,index);
     const transfer=main?interchange(st):null;
     const mural=material(tex(768,224,(ctx,w,h)=>metroMural(ctx,w,h,st,design)));
     mural.name='mural-'+st.code;
@@ -419,10 +472,12 @@ function metroPlatforms(kit){
     const dark=0x25333d;
     face(st.pos+.025,boardingSide*2.05,PT+1.575,.55,.55,Math.PI,markerBack);
     if(suspended)jiantan(a,b,center,roof);
+    const ring=metroRingColours[st.code];
+    if(['Y12','Y13','Y14'].includes(st.code))ringStack(a,b,st,boardingSide,trim,roof);
     // 穹頂或格柵。地下月台的天花板橫跨兩股軌道。
     if(underground){
       const vault=!main&&(form==='vault'||form==='arcade');
-      const half=Math.abs(center)+(island?3.7:span+.2);
+      const half=(bounds[1]-bounds[0])/2+.08;
       const arch=[];
       for(let k=-10;k<=10;k++){
         const t=k/10;
@@ -443,7 +498,8 @@ function metroPlatforms(kit){
           }
         }else box(s,center,roof+.36,2*half,.38,.32,frame);
       }
-      for(const x of [boardingSide*1.32,other-boardingSide*1.32]){
+      for(const rail of tracks){
+        const x=rail+(banks.find(e=>e.x===rail)?.side||1)*1.32;
         box(mid,x,roof+.29,.49,.16,length,dark);
         led(mid,x,roof+.192,.325,.048,length,lightColor);
         for(let s=a+1;s<b;s+=5.4){
@@ -451,10 +507,11 @@ function metroPlatforms(kit){
           box(s,x,roof+.48,.058,.38,.07,steel);
         }
       }
-      if(island){
+      {
         const title=wallName(st);
         for(const side of [-1,1]){
-          const x=side<0?3.7:other-3.7;
+          const x=side<0?bounds[1]:bounds[0];
+          if(Math.abs(x-(side<0?tracks.at(-1):tracks[0]))>4)continue;
           ribbon(a,b,4,[[x,0],[x,roof+.83]],trackTile,{u:1/(roof+.83),v:1/9.6});
           box(mid,x+side*.05,PT+.02,.18,.36,length,0x282522);
           box(mid,x+side*.13,roof-.36,.26,.39,length,0x5a534b);
@@ -469,17 +526,20 @@ function metroPlatforms(kit){
             face(t,x+side*.27,PT+1.58,4.17,ad?1.7:1.23,yaw,ad||mural);
           }
         }
-        // End the public platform at a solid core between the two bores.
-        for(const s of [a+.15,b-.15]){
-          box(s,center,(roof+.68)/2,11.2,roof+.68,.3,0x47484a);
-          box(s,center,(PT+roof)/2,9.1,H,.34,0xc8c7be);
-          for(const dir of [-1,1])face(s+dir*.19,center,PT+1.4,8.7,2.8,dir===1?Math.PI:0,utility);
+        // Each island has its own service core. Keep all running rails clear.
+        for(const bank of banks)if(bank.island&&bank.side===1)for(const s of [a+.15,b-.15]){
+          const core=bank.x+span;
+          box(s,core,(roof+.68)/2,11.2,roof+.68,.3,0x47484a);
+          box(s,core,(PT+roof)/2,9.1,H,.34,0xc8c7be);
+          for(const dir of [-1,1])face(s+dir*.19,core,PT+1.4,8.7,2.8,dir===1?Math.PI:0,utility);
         }
       }
     }
-    for(const side of [-1,1]){
-      const boarding=side===boardingSide;
-      const edge=boarding?0:other, X=x=>edge+side*x;
+    for(const bank of banks){
+      const {side,boarding,island,x:edge}=bank, X=x=>edge+side*x;
+      const service=metroFaceService(st,bank),line=service.line.color;
+      if(!signs.has(service.key))signs.set(service.key,stationName({...st,code:service.code},service.key));
+      const sign=signs.get(service.key);
       const strip=(x,h,w,d,c)=>box(mid,X(x),h,w,d,length,c);
       const bulb=(x,h,w,d,c)=>led(mid,X(x),h,w,d,length,c);
       // 浮築月台、緣石、導盲磚與月台側的連續燈帶。
@@ -497,8 +557,13 @@ function metroPlatforms(kit){
       ribbon(a,b,6,[[X(2.18),PT+.012],[X(2.48),PT+.012]],tactile,{u:1/.3,v:1/.6});
       strip(1.87,PT+.008,.17,.014,0xfff9e2);
       strip(2.51,PT+.006,.042,.014,light?0xffb335:0x6e7779);
-      gates.build(st,index,side,X);
-      crowd.wait(st,side,X,seed);
+      if(bank.key){
+        gates.build(st,index,side,X,bank,service);
+        crowd.wait(st,side,X,seed);
+      }else{
+        for(const y of [.52,.91,1.3])strip(2.01,PT+y,.09,.09,steel);
+        for(let s=a+.1;s<b;s+=2.1)box(s,X(2.01),PT+.66,.09,1.32,.09,steel);
+      }
       if(island){
         if(!underground)strip(span-1.2,-.4,span+2,.8,frame);
       }else if(underground){
@@ -547,7 +612,7 @@ function metroPlatforms(kit){
         ribbon(start,end,10,[[X(x-.18),Y(x)-.313],[X(x+.18),Y(x)-.313]],diffuser,{u:1/.36,v:1/5.4});
       }
       if(!light){
-        const guide=fascia(st,boarding,side), y=roof-.56;
+        const guide=fascia(st,bank,service), y=roof-.56;
         const x=X(2.015);
         box(mid,x,y,.174,.55,length,0x393d43);
         box(mid,x,y+.267,.212,.033,length,steel);
@@ -637,7 +702,16 @@ function metroPlatforms(kit){
         const post=s+bay/2;
         if(post>start&&post<end&&!suspended){
           const col=X(postX), width=form==='timber'?.52:.38;
-          if(form==='vault'||form==='gallery'){
+          if(ring){
+            const band=st.code==='Y16'?[0xd64848,0xf0a33b,0x80bb55,0x3994ba,0x9a67ac][Math.abs(j)%5]:trim;
+            const roundPost=Number(st.code.slice(1))>=16;
+            boxTo(roundPost?round:metal,post,col,PT+H/2,.46,H,.46,0xe5ebe8);
+            boxTo(roundPost?round:metal,post,col,PT+1.36,.48,2.16,.48,band);
+            box(post,col,roof-.41,1.42,.23,.53,band);
+            if(!roundPost&&st.code!=='Y08'&&st.code!=='Y07')for(const sign of [-1,1])
+              box(post,col+.72*sign,roof-.82,1.91,.15,.29,band,sign*.61);
+            box(post,X(8.4),roof-.51,.37,.95,.57,band);
+          }else if(form==='vault'||form==='gallery'){
             boxTo(round,post,col,PT+H/2,.36,H,.36,tile);
             for(const y of [.14,1.76,H-.45]) boxTo(round,post,col,PT+y,.367,.13,.367,y===1.76?line:frame);
           }else{
@@ -680,7 +754,7 @@ function metroPlatforms(kit){
           for(const d of [-1.16,1.16])box(s,x+d,(roof+h+.31)/2,.046,roof-h-.31,.046,steel);
         }
         if(!light && (island?[-1,-3,-4,-7,-9].includes(j):(j===(boarding?-1:-3)||j===-7))){
-          if(boarding||!island)entrance(s);
+          if(!island||side===1)entrance(s);
           continue;
         }
         const rear=X(span-(island?.1:underground?.12:.58)), yaw=-side*Math.PI/2;
@@ -730,7 +804,7 @@ function metroPlatforms(kit){
             facingPoster(s+1.1,X(span-2.11),light?3.24:4.22,.53);
           }else if(!under&&j!==3) lightbox(s,PT+1.8,4.64,1.16,sign);
         }
-        if((theme==='market'||theme==='heritage')&&j!==2){
+        if(!underground&&!ring&&(theme==='market'||theme==='heritage')&&j!==2){
           for(let k=-2;k<=2;k++){
             const t=s+k*1.95;
             if(t<start||t>end) continue;
@@ -739,7 +813,7 @@ function metroPlatforms(kit){
             for(const y of [.559,1.061])box(t,X(6.64),roof-y,.179,.059,.179,ink);
             led(t,X(6.64),roof-1.146,.044,.125,.044,0xeaa354);
           }
-        }else if(j!==2 && (theme==='park'||theme==='river'||form==='garden')){
+        }else if(!underground&&!ring&&j!==2 && (theme==='park'||theme==='river'||form==='garden')){
           const plant=s+(j%2===0&&seed%3===1?4.96:-4.96), px=X(span-1.49);
           box(plant,px,PT+.28,.84,.56,1.16,tile);
           box(plant,px,PT+.55,.93,.12,1.26,frame);
