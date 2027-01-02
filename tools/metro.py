@@ -13,7 +13,7 @@ from route_choices import SHEET, metro_choices
 from metro_map import scripts as map_scripts, timing
 
 VERSION = '2026122904'
-SCENE_VERSION = '2027010251'
+SCENE_VERSION = '2027010252'
 GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator', 'ja':'台北・新北・基隆・桃園のMRT路線案内'}
 BY_NAME = {n:[] for n in NOTES}
 for key, line in LINES.items():

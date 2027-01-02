@@ -6,12 +6,12 @@ const host=(process.argv[2]||'http://127.0.0.1:8123').replace(/\/$/,'');
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   try{
-    const page=await browser.newPage({viewport:{width:1060,height:760},hasTouch:true,serviceWorkers:'block'});
+    const page=await browser.newPage({viewport:{width:1240,height:810},hasTouch:true,serviceWorkers:'block'});
     const errors=[];
     page.on('pageerror',e=>{console.error(e);errors.push(e.message);});
     await page.route('**/*',r=>r.request().url().startsWith(host+'/')?r.continue():r.abort());
     for(const [lang,off,on] of [['','下車','上車'],['/en','Get off','Get on'],['/ja','降りる','乗る']]){
-      await page.setViewportSize({width:1060,height:760});
+      await page.setViewportSize({width:lang==='/en'?1060:1240,height:810});
       await page.goto(host+lang+'/metro/drive/?line=bl&start=BL10&end=BL13',{waitUntil:'domcontentloaded'});
       await page.waitForSelector('.metro-gate');
       await page.evaluate(()=>{sfxOn=voiceOn=false;});
@@ -28,11 +28,18 @@ const host=(process.argv[2]||'http://127.0.0.1:8123').replace(/\/$/,'');
         },passenger);
         await board.waitFor();
         assert.equal(await board.textContent(),off);
+        const checkHit=()=>board.evaluate(b=>{
+          const box=b.getBoundingClientRect();
+          return b.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2));
+        });
+        assert.equal(await page.evaluate(()=>document.body.classList.contains('imm')),!passenger&&lang!=='/en');
+        assert(await checkHit(),'Get off is obscured');
         const before=await page.evaluate(()=>[S.next,S.seat,S.look,S.score,S.pos]);
         if(passenger)await board.tap();else await board.click();
         await page.waitForFunction(()=>S.onPlatform&&R3.cam.near===.06);
         assert.equal(await board.textContent(),on);
         assert(await page.locator('.stage .hud').isHidden());
+        assert(await checkHit(),'Get on is obscured');
         const angle=await page.evaluate(()=>{
           const {t,dwell,pos}=S;
           for(let i=0;i<600;i++)step(1/60);
@@ -48,7 +55,7 @@ const host=(process.argv[2]||'http://127.0.0.1:8123').replace(/\/$/,'');
         await page.mouse.move(box.x+box.width*.6,box.y+box.height*.55);
         await page.mouse.up();
         await page.waitForFunction(q=>R3.cam.quaternion.toArray().some((v,i)=>Math.abs(v-q[i])>.01),angle);
-        if(passenger)await board.tap();else await page.keyboard.press('b');
+        if(passenger)await board.tap();else if(lang)await page.keyboard.press('b');else await board.click();
         await page.waitForFunction(()=>!S.onPlatform&&R3.cam.near!==.06);
         assert.deepEqual(await page.evaluate(()=>[S.next,S.seat,S.look,S.score,S.pos]),before);
         assert.equal(await page.evaluate(()=>S.passenger),passenger);
