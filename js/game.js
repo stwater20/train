@@ -45,7 +45,7 @@ function advanceTraffic(dt){
 const GRADE_A=.72,tripPoints=stationCount=>(stationCount-1)*140;
 function fresh(){
   const lead=newTraffic();
-  return {phase:'title', paused:false, t:0, pos:0, v:0, acc:0, curF:0, notch:-8, eff:-8,
+  return {phase:'title', paused:false, t:0, pos:0, v:0, acc:0, curF:0, notch:-(TRAIN.master?.brake||8), eff:-(TRAIN.master?.brake||8),
     next:1, doors:false, dwell:0, score:0, log:[], pens:{over:0,atp:0,spad:0,eb:0,miss:0}, bonus:0,
     overT:0, overOn:false, atpOver:false, atpSig:false, spad:false,
     lead, sig:signalAhead(0,lead), yellowUntil:-1, hornPos:-9999, crossDone:[], boarded:{}, tut:false, coachHold:false};
@@ -100,7 +100,8 @@ function tractionAt(t,v,mass=1){
   return t.acc*Math.min(1,t.vb/Math.max(v,.01))/mass;
 }
 function brakingAt(t,n,rain){
-  return (n===9?t.eb:t.svc*n/8)*(1-.15*Number(rain||0));
+  const max=t.master?.brake||8;
+  return (n===9?t.eb:t.svc*Math.min(1,n/max))*(1-.15*Number(rain||0));
 }
 function resistanceAt(v){
   if(THSR)return v>.01 ? .01+.00014*v+.000010*v*v : 0;
@@ -137,14 +138,14 @@ function step(dt){
   }
   else{
     if(!S.atpOver && kmh>lim+DIFF.atp){ S.atpOver=true; penal(30,'atp',PROTECTION+L(' 介入，超過限速',' braking due to overspeed','作動（速度超過）')); }
-    if(S.atpOver){ if(kmh<=lim-1){ S.atpOver=false; toast(PROTECTION+L(' 解除，恢復手動',' released, manual control restored','解除、手動に復帰')); } else forced=-8; }
+    if(S.atpOver){ if(kmh<=lim-1){ S.atpOver=false; toast(PROTECTION+L(' 解除，恢復手動',' released, manual control restored','解除、手動に復帰')); } else forced=-(TRAIN.master?.brake||8); }
     if(sg.aspect==='R' && dSig>0 && dSig<700){
 
       if(!S.atpSig && S.v>.6 && brakeDistance(9)>=dSig-10){ S.atpSig=true; penal(30,'atp',PROTECTION+L(' 介入，前方紅燈',' braking for a red signal','作動（前方停止信号）')); }
     }
     if(S.atpSig){
       if(S.v<.01){
-        S.atpSig=false;S.notch=-8;renderLever();
+        S.atpSig=false;S.notch=-(TRAIN.master?.brake||8);renderLever();
       }else if(sg.aspect!=='R') S.atpSig=false;
       else forced=-9;
     }
@@ -156,10 +157,13 @@ function step(dt){
   if(forced){ n = S.notch<forced ? S.notch : forced; }
   if(S.doors && n>=0) n=-4;
   S.eff=n;
+  // ATO commands continuous effort. ATP, interlocks and EB always win.
+  const demand=TRAIN.master&&S.tour&&!forced&&!S.doors&&S.depOK&&n!==-9?S.atoDemand:null;
   let target; S.slip=false;
-  if(n>0){ const mass=S.job?.mode==='peak'?1+.17*S.job.load/S.job.capacity:1; target=tractionAt(TRAIN,S.v,mass)*n/5;
+  if(demand!=null)target=demand>0?tractionAt(TRAIN,S.v)*demand:brakingAt(TRAIN,TRAIN.master.brake,rainLevel())*demand;
+  else if(n>0){ const mass=S.job?.mode==='peak'?1+.17*S.job.load/S.job.capacity:1; target=tractionAt(TRAIN,S.v,mass)*(TRAIN.master?.power[n]??n/5);
     // 雨天軌面濕滑：低速大檔位容易空轉
-    if(rainLevel()>.5 && DIFF.slip && n>=4 && S.v<12){
+    if(rainLevel()>.5 && DIFF.slip && (TRAIN.master?.power[n]??n/5)>=.8 && S.v<12){
       S.slip = Math.sin(S.t*5.3)+Math.sin(S.t*2.1)>0.6;
       // 山線保留爬坡牽引力，滿載時仍能從 62‰ 的坡段起步。
       target*=ROUTE.key==='alishan'?(S.slip ? .85 : .96):(S.slip ? .55 : .8);
@@ -167,11 +171,11 @@ function step(dt){
   else if(n===0) target=0;
   else target=-brakingAt(TRAIN,-n,rainLevel());
   S.curF += (target-S.curF)*Math.min(1, dt/(target<S.curF?0.45:0.7));
-  const res = n===0 ? resistanceAt(S.v) : 0;
+  const res = (demand??n)===0 ? resistanceAt(S.v) : 0;
   S.grade=trainGrade(S.pos);
   const gravity = 9.81*S.grade/1000;
   // 靜止時只要有煞車就不會溜動
-  const held = S.v<0.01 && S.curF<=0.02 && (n<0 || gravity>0);
+  const held = S.v<0.01 && S.curF<=0.02 && ((demand??n)<0 || gravity>0);
   let a = held ? 0 : S.curF-res-gravity;
   if(held) S.v=0;
   S.v+=a*dt; if(S.v<0){ S.v=0; }
@@ -184,7 +188,7 @@ function step(dt){
       S.spad=true;
       S.atpSig=false;
       S.redEnd=sg.end;
-      S.notch=-8;
+      S.notch=-(TRAIN.master?.brake||8);
       renderLever();
       penal(150,'spad',L('冒進號誌！緊急停車','Passed a red signal! Emergency stop','信号冒進！非常停止'));
     }
@@ -207,7 +211,7 @@ function step(dt){
     if(Lm && !S.limCue[Lm.s]){ const vL=Lm.v/3.6, d=Lm.s-S.pos; if(S.v>vL+0.6 && d < brakeDistance(4,vL)+40){ S.limCue[Lm.s]=true; toast(L('🔰 前方限速 '+Lm.v+'，現在開始減速','🔰 Limit '+Lm.v+' ahead — start slowing down','🔰 この先 制限 '+Lm.v+'、減速を開始'),'good'); } } }
   // 新手模式：該開始煞車時提醒一次
   if(cueToast && !S.doors){ const st=STATIONS[S.next]; if(st && S.cueAt!==S.next){ const d=st.pos-S.pos, need=brakeDistance(4)+25;
-    if(S.v>3 && d>0 && d<need+20 && S.notch>=0){ S.cueAt=S.next; toast(L('🔰 現在開始煞車：拉到 B4 左右','🔰 Start braking now: about B4','🔰 ブレーキ開始：B4 くらいへ'),'good'); } } }
+    if(S.v>3 && d>0 && d<need+20 && S.notch>=0){ S.cueAt=S.next; toast(L('🔰 現在開始煞車，拉到約 ','🔰 Start braking at about ','🔰 ブレーキ開始 ')+nLabel(-4),'good'); } } }
   if(S.doors){
     S.dwell-=dt;
     if(S.dwell<=0){
@@ -236,7 +240,8 @@ function step(dt){
 /* ---------- player actions ---------- */
 function setNotch(n){
   if(S.phase!=='run' || S.paused) return;
-  n=clamp(n,-9,5);
+  const master=S.express?undefined:TRAIN.master;
+  n=master&&n!==-9?clamp(Math.round(n),-master.brake,master.power.length-1):clamp(n,-9,5);
   if(n>0 && (S.spad || (S.sig.aspect==='R' && S.v<.01 && S.sig.pos-S.pos<30))){
     toast(L('等待前車出清','Wait for the block to clear','先行列車の通過待ち'));
     return;
@@ -322,7 +327,7 @@ async function startGame(tut=false,options={}){
   if(first && !(typeof nextOn==='function'&&nextOn())) tut=true;
   S=fresh(); S.phase='run'; S.tut=tut===true; S.first=first && !S.tut; S.tour=options.mode==='tour';
   S.express=options.mode==='express';
-  if(S.express){ S.multiplier=zeroTrain.powerFor(options.multiplier); S.endless=options.endless===true; }
+  if(S.express){ S.notch=S.eff=-8; S.multiplier=zeroTrain.powerFor(options.multiplier); S.endless=options.endless===true; }
   S.liveLink=!!options.liveLink; S.excerpt=S.liveLink;
   hideOverlay(); beginService(options); if(ENV.key==='showers')applyEnv(); renderLever(); setPlaying(true);
   extrasStart(); if(typeof driveStart==='function') driveStart(); if(typeof eggStart==='function') eggStart();
@@ -479,17 +484,33 @@ function showOverlay(kind){
 /* ---------- controls ---------- */
 const NOTCHES=[5,4,3,2,1,0,-1,-2,-3,-4,-5,-6,-7,-8,-9];
 const leverEl=document.getElementById('lever');
-NOTCHES.forEach(n=>{
-  const b=document.createElement('button'); b.type='button';
-  b.className='notch '+(n===-9?'eb':n>0?'p':n<0?'b':'n'); b.textContent=nLabel(n); b.dataset.n=n;
-  b.setAttribute('aria-label',L('主控制器 ','Master controller ','マスコン ')+nLabel(n));
-  b.addEventListener('click',()=>setNotch(n)); leverEl.appendChild(b);
-});
+let leverProfile;
+function buildLever(master){
+  leverProfile=master;
+  leverEl.replaceChildren();
+  leverEl.classList.toggle('effort',!!master?.percent);
+  const steps=master?NOTCHES.filter(n=>n===-9||n>=-master.brake&&n<master.power.length):NOTCHES;
+  for(const n of steps){
+    const b=document.createElement('button'); b.type='button';
+    b.className='notch '+(n===-9?'eb':n>0?'p':n<0?'b':'n');
+    b.textContent=nLabel(n); b.dataset.n=n;
+    if(master?.percent&&n&&n!==-9){
+      const amount=document.createElement('span');
+      amount.textContent=b.textContent.slice(1);
+      b.replaceChildren(b.textContent[0],amount);
+    }
+    b.setAttribute('aria-label',L('主控制器 ','Master controller ','マスコン ')+nLabel(n));
+    b.addEventListener('click',()=>setNotch(n)); leverEl.appendChild(b);
+  }
+}
+buildLever(TRAIN.master);
 function renderLever(){
+  const master=S.express?undefined:TRAIN.master;
+  if(master!==leverProfile)buildLever(master);
   leverEl.querySelectorAll('.notch').forEach(b=>{ const n=+b.dataset.n; b.classList.toggle('on',n===S.notch); b.setAttribute('aria-pressed',n===S.notch); b.classList.toggle('forced', S.phase==='run' && n===S.eff && S.eff!==S.notch); });
 }
-const notchUp=()=>setNotch(S.notch===-9?-8:S.notch+1);
-const notchDown=()=>setNotch(S.notch===-9?-9:Math.max(-8,S.notch-1));
+const notchUp=()=>setNotch(S.notch===-9?-(leverProfile?.brake||8):S.notch+1);
+const notchDown=()=>setNotch(S.notch===-9?-9:Math.max(-(leverProfile?.brake||8),S.notch-1));
 document.getElementById('bUp').addEventListener('click',notchUp);
 document.getElementById('bDown').addEventListener('click',notchDown);
 document.getElementById('bDoor').addEventListener('click',()=>action());

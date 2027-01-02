@@ -12,7 +12,6 @@ function metroRoute(base,search){
   const codes=service.slice(Math.min(a,b),Math.max(a,b)+1);
   if(a>b) codes.reverse();
   const light=['k','v'].includes(key), airport=key==='a';
-  const compact=['br','y','lb','sb'].includes(key);
   // Route data loads before TRAINS. Lengths are for a complete consist (m).
   // https://www.dorts.gov.taipei/News_toggle.aspx?PageSize=200&n=2A66A485FACB0D5B&page=1&sms=87415A8B9CE81B16
   // https://www.ntmetro.com.tw/basic/?node=10012
@@ -22,7 +21,9 @@ function metroRoute(base,search){
     v:[5,34.45],k:[5,34.45],r22a:[3,70.5],g03a:[3,70.5],
     sb:[4,72] // Planned line, approximate.
   })[key]||[6,141];
-  const lineMax=light?50:airport?95:compact?70:80;
+  // Y and LB both list an 80 km/h operating ceiling. Local restrictions still apply.
+  // https://www.ntmetro.com.tw/basic/?node=10012
+  const lineMax=light?50:airport?95:key==='br'||key==='sb'?70:80;
   // Use the same geometry for a segment in either direction, including partial trips.
   const curves=[], grades=[], limits=[];
   let pos=0;
@@ -178,6 +179,7 @@ function showMetroLobby(){
       ${challengeHTML()}
       <h2>發車設定</h2>
       <p>車門關妥即可起步。請依駕駛台的 ATP 速限行駛，顯示速度提高後再加速。</p>
+      ${TRAIN.master?.percent?'<p>'+metroControls.note()+'</p>':''}
       <div><label>時段與天氣<select id="metroEnv">${choices(ROUTE.envs.map(k=>ENVS[k]),ENV)}</select></label>
       <label>難度<select id="metroDiff">${choices(Object.values(DIFFS),DIFF)}</select></label>
       <label>駕駛任務<select id="metroDuty"><option value="regular">各站停靠</option>

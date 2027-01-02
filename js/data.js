@@ -621,7 +621,8 @@ if(ROUTE.journey&&ROUTE.electric){
   ROUTE.train=TRAINS[ROUTE.key][0].name;
 }
 Object.values(TRAINS).flat().forEach(t=>{ const sp=SPECS[t.key];
-  if(sp){ [t.acc,t.vb,t.svc,t.eb]=sp; t.est=!!sp[4]; t.power=t.acc; t.brakeStep=t.svc/8; t.ebDecel=t.eb; }
+  if(ROUTE.mrt && typeof metroControls!=='undefined')t.master=metroControls.profile(t.key);
+  if(sp){ [t.acc,t.vb,t.svc,t.eb]=sp; t.est=!!sp[4]; t.power=t.acc; t.brakeStep=t.svc/(t.master?.brake||8); t.ebDecel=t.eb; }
   else { t.acc=t.power; t.vb=9; t.svc=t.brakeStep*8; t.eb=t.ebDecel; t.est=true; } });
 const specText=t=>{ const J=ROUTES[Object.keys(TRAINS).find(k=>TRAINS[k].includes(t))]; const kmh=J&&(J.japan||J.jpSign);
   const f=v=>kmh?(v*3.6).toFixed(1):v.toFixed(2), u=kmh?' km/h/s':' m/s²';
@@ -730,7 +731,7 @@ function bodyTilt(p){
 function rnd(i){ let x=Math.imul((i|0)^0x9e3779b9,0x85ebca6b); x^=x>>>13; x=Math.imul(x,0xc2b2ae35); x^=x>>>16; return (x>>>0)/4294967296; }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
-const nLabel=n=> n>0?'P'+n : n===0?'N' : n===-9?'EB' : 'B'+(-n);
+const nLabel=n=> TRAIN.master&&!S.express?metroControls.label(n):n>0?'P'+n : n===0?'N' : n===-9?'EB' : 'B'+(-n);
 const pad=n=>String(n).padStart(2,'0');
 function fmtClock(sec){ const s=((Math.floor(sec)%86400)+86400)%86400; return pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60); }
 function fmtDur(sec){ const s=Math.round(Math.abs(sec)); return pad(Math.floor(s/60))+':'+pad(s%60); }

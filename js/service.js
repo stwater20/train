@@ -401,7 +401,8 @@ function drivingManual(){
      '停車練習では駅の手前から開始。停車してドアを開けると誤差を確認できます。一時停止からやり直せます。']);
   if(TRA_LINE)tips.push(traBoardTip);
   const section='<section><h3>'+rideLabel+' · '+serviceLabels.duties+'</h3><ul>'+tips.map(t=>'<li>'+t+'</li>').join('')+'</ul></section>';
-  return L(HELP_ZH,HELP_EN,HELP_JA).replace('<div class="help">',m=>m+section);
+  const html=L(HELP_ZH,HELP_EN,HELP_JA).replace('<div class="help">',m=>m+section);
+  return TRAIN.master?metroControls.manual(html):html;
 }
 
 function serviceUI(){

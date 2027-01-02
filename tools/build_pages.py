@@ -10,7 +10,7 @@ import io, json, os, re
 from html import escape
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
-from metro import build_metro, brand, GUIDE
+from metro import build_metro, brand, GUIDE, metro_desks
 from live_page import live_page
 import rail_pages
 import play_entry
@@ -808,6 +808,8 @@ def main():
             s = between(s, 'OPENING', '<!--OPENING-->' + ('' if route else
                 '<script src="/js/home-intro.js?v=2027010406"></script>') + '<!--/OPENING-->')
             s = between(s, 'RAILMAP', rail_map_block(lang, base))
+            if base in ('airport', 'tamsui'):
+                s = metro_desks(s)
             if trip:
                 about = trip_pages.about(trip, lang).replace('<!--TRIPLINKS-->', links_p(lang))
             else:

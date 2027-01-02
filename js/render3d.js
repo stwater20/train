@@ -2402,7 +2402,7 @@ function positionView(dt){
   });
   // Keep the instruments at the base of the windscreen across aspect ratios.
   const viewFactor=Math.tan(cam.fov*Math.PI/360)/Math.tan(Math.PI/9);
-  const showCab=!((typeof OG_MODE!=='undefined' && OG_MODE) || window.__snap || S.passenger || S.tour || S.film);
+  const showCab=!((typeof OG_MODE!=='undefined' && OG_MODE) || window.__snap || S.passenger || (S.tour&&!S.atoCab) || S.film);
   R3.cabUI.group.visible=showCab&&!isN700ST();
   R3.stModel?.cab(showCab&&isN700ST(),controlDt,viewFactor);
   if(R3.cabUI.group.visible)R3.cabUI.update(controlDt,viewFactor);

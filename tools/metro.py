@@ -394,6 +394,17 @@ def station_page(name):
       {sources(k for k,c in pairs)}{DISCOVER.station(pairs)}</div></div>'''
 
 
+def metro_desks(src):
+    """Only the three playable metro entrances need these controllers and panels."""
+    version = '2027010328'
+    shared = 'data|game|main|tour|audio|hud|render3d|passenger|cab-styles|next-step|service|tutorial|logbook|lobby|metro-run'
+    src = re.sub(rf'js/(?:{shared})\.js\?v=\d+', rf'\g<0>&amp;desk={version}', src)
+    src = src.replace('</head>', f'<link rel="stylesheet" href="css/mrt-desk.css?v={version}">\n</head>')
+    tags = ''.join(f'<script src="js/mrt-{name}.js?v={version}"></script>\n'
+                   for name in ('controls', 'trtc', 'air-lrt', 'ato', 'desk'))
+    return src.replace('<script src="js/data.js?', tags + '<script src="js/data.js?')
+
+
 def build_metro(root, site, src):
     root = Path(root)
     paths = []
@@ -513,6 +524,6 @@ def build_metro(root, site, src):
 <script src="/js/metro-platform.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-scene.js?v={SCENE_VERSION}"></script>''')
     driver = driver.replace('<body>',f'<body>\n<template id="metro-scene">{ART}</template>')
-    write('/metro/drive/',driver.replace('src="js/','src="/js/').replace('href="css/','href="/css/'))
+    write('/metro/drive/',metro_desks(driver).replace('src="js/','src="/js/').replace('href="css/','href="/css/'))
     assert len(paths)==len(set(paths))
     return paths

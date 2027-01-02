@@ -161,6 +161,7 @@ function tourUI(){
   tourCapEl=document.createElement('div'); tourCapEl.className='tourcap'; tourCapEl.hidden=true; document.querySelector('.stage').appendChild(tourCapEl);
   tourBar=document.createElement('div'); tourBar.className='tourbar'; tourBar.hidden=true;
   tourBar.innerHTML=`<button type="button" class="btn" data-yaw="-1">${L('看左邊','Left','左')}</button><button type="button" class="btn" data-yaw="0">${L('前方','Ahead','前')}</button><button type="button" class="btn" data-yaw="1">${L('看右邊','Right','右')}</button>
+    ${TRAIN.master?.atoCab?`<button type="button" class="btn" data-yaw="4">${L('駕駛台','Cab','運転台')}</button>`:''}
     <button type="button" class="btn" data-yaw="2" hidden>${seatLabel}</button>
     ${sitButton('yaw')}
     <button type="button" class="btn" id="tourSpd" title="${L('觀光倍速','Tour speed','再生速度')}">1×</button><button type="button" class="btn" id="tourExit">${L('結束觀光','End tour','観光をやめる')}</button>`;
@@ -171,7 +172,9 @@ function tourUI(){
 }
 function tourLook(d){
   if(S.passenger){ selectSeat(d); return; }
-  R3x.yawT=d*1.15;
+  S.atoCab=d===4&&!!TRAIN.master?.atoCab;
+  document.body.classList.toggle('ato-view',S.atoCab);
+  R3x.yawT=S.atoCab?0:d*1.15;
   tourBar?.querySelectorAll('[data-yaw]').forEach(b=>{
     const active=+b.dataset.yaw===d;
     b.classList.toggle('on',active);
@@ -191,7 +194,7 @@ function tourBegin(ride){
     L('自動駕駛中，可切換左右視角','Driving automatically. Look left or right to enjoy the view.','自動運転中。左右の景色もご覧ください。'));
   if(typeof unlockAch==='function') unlockAch('tourist');
 }
-function tourStop(){ scenic.end(); document.body.classList.remove('tour'); if(tourBar) tourBar.hidden=true; if(tourCapEl) tourCapEl.hidden=true; R3x.yawT=0; }
+function tourStop(){ scenic.end(); document.body.classList.remove('tour','ato-view'); if(tourBar) tourBar.hidden=true; if(tourCapEl) tourCapEl.hidden=true; R3x.yawT=0; }
 
 /* 自動駕駛：照速限跑，提早煞車，準確停在停車位置 */
 function tourDrive(){
@@ -234,8 +237,9 @@ function tourDrive(){
   const stopping=approach<=vt;
   vt=Math.min(vt,approach);
   let n;
-  if(S.doors || !S.depOK) n=-4;
-  else if(d<.45 || (sg.aspect==='R' && sg.pos-S.pos<=25)) n=-4;
+  if(S.doors || !S.depOK || d<.45 || (sg.aspect==='R' && sg.pos-S.pos<=25)){
+    n=-4; S.atoDemand=null;
+  }
   else if(S.t<(S.autoNext||0)) n=S.notch;
   else {
     S.autoNext=S.t+.2;
@@ -243,7 +247,10 @@ function tourDrive(){
     const force=slope+1.1*(vt-S.v)-(stopping?decel:0);
     const power=tractionAt(TRAIN,S.v);
     const brake=brakingAt(TRAIN,1,ENV.rain);
-    n=force>0?Math.min(5,Math.round(5*force/power)):Math.max(-8,Math.round(force/brake));
+    if(TRAIN.master){
+      S.atoDemand=clamp(force/(force>0?power:brake*TRAIN.master.brake),-1,1);
+      n=metroControls.position(S.atoDemand,TRAIN.master);
+    }else n=force>0?Math.min(5,Math.round(5*force/power)):Math.max(-8,Math.round(force/brake));
   }
   if(S.notch!==n){ S.notch=n; renderLever(); }
   if(st && !S.doors && S.v<0.01 && d<=1.5 && d>=-15 && S.depOK) action();

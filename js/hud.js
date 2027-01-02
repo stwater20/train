@@ -78,6 +78,10 @@ function drawGauge(lim){
     paintDialFace(dialFace.getContext('2d'),size,scale);
     dialFaceMax=max;
   }
+  if(TRAIN.master&&!TRAIN.master.percent&&!S.express&&typeof paintTrtcGauge==='function'){
+    paintTrtcGauge(g,size,TRAIN.key,Math.round(S.v*3.6),lim,S.atpOver||S.atpSig||S.spad||S.v*3.6>lim+1);
+    return;
+  }
   const kmh=S.v*3.6, a=dialAngle(kmh,max), limit=dialAngle(lim,max);
   const color=kmh>lim+1?'#ff765d':'#ffb23e';
   g.clearRect(0,0,size,size); g.drawImage(dialFace,0,0);

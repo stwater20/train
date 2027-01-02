@@ -170,7 +170,7 @@ const runBook=(()=>{
     record=null;
     if(S.express||S.tour||S.tut||S.practice||S.liveLink||ROUTE.metro)return;
     plan(options);
-    record={version:2,route:routeId(),env:ENV.key,train:TRAIN.key,samples:[],interval:.5,completed:false};
+    record={version:2,master:TRAIN.master?1:undefined,route:routeId(),env:ENV.key,train:TRAIN.key,samples:[],interval:.5,completed:false};
     sample(true);
   }
   let record=null,replaying=null;
@@ -225,11 +225,15 @@ const runBook=(()=>{
     const b=rows[hi],a=t===b[0]?b:rows[lo],k=a===b?0:(t-a[0])/(b[0]-a[0]);
     const lerp=i=>a[i]+(b[i]-a[i])*k;
     Object.assign(S,{t:t/1000,pos:lerp(1)/100,v:lerp(2)/100,notch:a[3],eff:a[3],next:a[4],doors:!!a[5],dwell:Math.max(0,lerp(6)/100),score:a[8],comfort:a[9]});
+    if(TRAIN.master&&!replaying.master&&S.notch!==-9){
+      // Pre-metro recordings used the universal five/eight-step handle.
+      S.notch=S.eff=metroControls.position(a[3]/(a[3]>0?5:8),TRAIN.master);
+    }
     if(replaying.version===2)S.curF=clamp(lerp(10)/10000,-TRAIN.eb,TRAIN.acc);
     else{
       // Older replays only recorded the driver's notch.
-      const n=S.doors&&S.notch>=0?-4:S.notch;
-      S.curF=n<0?-brakingAt(TRAIN,-n,rainLevel()):tractionAt(TRAIN,S.v)*n/5;
+      const n=S.doors&&a[3]>=0?-4:a[3];
+      S.curF=n<0?-brakingAt(TRAIN,n===-9?9:-n*(TRAIN.master?.brake||8)/8,rainLevel()):tractionAt(TRAIN,S.v)*n/5;
     }
     if(S.doors)S.boarded[S.next]=S.t-1;
     if(S.lead)S.lead.front=lerp(7)/10;

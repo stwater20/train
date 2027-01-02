@@ -161,6 +161,8 @@ function setPassenger(on,side=3){
     b.textContent=hasFrontSeat()?L('展望席','Front','展望席'):seatLabel;
   });
   document.querySelectorAll('[data-seat="3"],.tourbar [data-yaw="3"]').forEach(b=>b.hidden=!on);
+  const autoCab=tourBar?.querySelector('[data-yaw="4"]');
+  if(autoCab)autoCab.hidden=on;
   if(tourBar) tourBar.querySelector('[data-yaw="0"]').textContent=on?aisleLabel:L('前方','Ahead','前');
   if(on){
     if(!S.doors||!STATIONS[S.next]?.spot) factEl.hidden=true;

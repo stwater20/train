@@ -103,7 +103,12 @@ function boot(data){
     <path fill="var(--bg)" d="M2 3h4v4H2zm6 0h4v4H8zm6 0h4v4h-4zm6 0h1l3 4h-4z"/>
     <path d="M3 11h5v2H3zm15 0h5v2h-5z"/></svg>`;
   document.querySelector('.ld-logo').outerHTML=trainLogo.replace('<svg ','<svg class="ld-logo" ');
-  if(data && data.S && typeof data.S==='object'){ S=Object.assign(fresh(),data.S); }
+  if(data && data.S && typeof data.S==='object'){
+    S=Object.assign(fresh(),data.S);
+    if(TRAIN.master&&!S.express){
+      for(const key of ['notch','eff'])if(S[key]!==-9)S[key]=clamp(S[key],-TRAIN.master.brake,TRAIN.master.power.length-1);
+    }
+  }
   // The static H1 describes the landing page. The in-game readout is
   // only a label and must not replace it with the last visited route.
   const cabLabel=document.createElement('div');
@@ -161,7 +166,7 @@ async function prepareCab(approach){
   loadingCab=true;
   const TIPS=[L('停車誤差 3 m 內可以蓋到車站紀念章','Stop within 3 m to collect the station stamp','誤差 3 m 以内で駅スタンプ獲得'),
     ATC?L('看車內 ATC 速限，顯示提高後再加速','Accelerate only when the cab ATC limit rises.','車内のATC速度が上がってから加速します。'):ROUTE.mrt?L('確認車門關閉即可起步，行駛時看車內 ATP 速限','Depart once the doors close. Follow the ATP speed in the cab.','ドアが閉まれば発車できます。車内のATP制限速度に従いましょう。'):TRA_LINE?traLimitTip:L('速限要等整列車尾端通過才解除','A limit ends only when the rear of the train has passed','制限は最後尾が抜けるまで続きます'),
-    L('雨天軌道濕滑，起步用 P2–P3 比較不會空轉','On wet rails, start with P2–P3 to avoid wheel slip','雨の日は P2–P3 で起動すると空転しにくい'),
+    TRAIN.master?metroControls.note():L('雨天軌道濕滑，起步用 P2–P3 比較不會空轉','On wet rails, start with P2–P3 to avoid wheel slip','雨の日は P2–P3 で起動すると空転しにくい'),
     !WHISTLES.length?L('確認目前速限提高後再加速','Wait for the speed limit to rise before accelerating.','車内の制限速度が上がってから加速しましょう。'):L('平交道前的鳴笛標過後按 H 鳴笛有加分','Sound the horn after the whistle board for a bonus','汽笛標識の後で警笛を鳴らすと加点'),
     L('專業模式拿到好成績可以解鎖新車種','Good results in Pro mode unlock new trains','上級モードの好成績で新車両が解除されます')];
   const ld=document.getElementById('loading'), tip=document.getElementById('ldTip');

@@ -1,0 +1,22 @@
+/* Keep P and B legible on both sides of neutral, including colour-blind play. */
+body.playing #lever.effort .notch:is(.p,.b){font:700 11px/1.05 Arial,sans-serif;letter-spacing:-.025em}
+@media(min-width:1100px) and (max-width:1279px){
+  body.imm.playing #lever.effort .notch span{display:block;margin-top:3px;font-size:10px}
+}
+/* The forward sightseeing view has a floating readout. In ATO cab view,
+   give it a separate row, so it can never cover the physical instruments. */
+body.playing.tour.ato-view:not(.passenger) .stage{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto
+}
+body.playing.tour.ato-view:not(.passenger) .stage :is(#view,#fx){
+  grid-area:1/1/2/2;min-width:0;min-height:0;height:100%
+}
+body.playing.tour.ato-view:not(.passenger) .stage .rail-source{grid-area:1/1/2/2;bottom:0}
+body.playing.tour.ato-view:not(.passenger) .stage .hud{
+  position:static;grid-area:2/1;min-width:0;max-width:none;border-radius:0;
+  border-width:1px 0 0;justify-content:space-between
+}
+body.playing.tour.ato-view:not(.passenger) .stage :is(.hud-row,.hud-next){min-width:0}
+@media (max-height:500px) and (orientation:landscape){
+  body.playing.tour.ato-view .stage .tourcap{max-height:40%;top:6px;overflow:auto}
+}

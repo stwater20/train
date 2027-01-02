@@ -140,6 +140,11 @@ function buildTut(){
     doing:()=>S.depOK?L('按 C 或點喚呼提示','Press C or tap the call','C または喚呼ボタン'):departureWait(),
     cond:()=>S.depOK && !S.cue
   });
+  if(TRAIN.master)for(const step of steps){
+    if(step.text)step.text=metroControls.text(step.text);
+    const doing=step.doing;
+    if(doing)step.doing=()=>metroControls.text(doing());
+  }
   return steps;
 }
 

@@ -331,6 +331,7 @@ const thsrInstruments=(()=>{
 })();
 
 function buildCabDesk({T,tex,cam,FONT}){
+  if(TRAIN.master&&typeof buildMetroDesk==='function')return lightCabDesk(T,buildMetroDesk({T,tex,cam,FONT}));
   if(ROUTE.key==='enoden'&&window.buildEnodenDesk)return lightCabDesk(T,window.buildEnodenDesk({T,tex,cam,FONT}),true);
   if((KY||KK)&&window.buildKantoDesk)return lightCabDesk(T,window.buildKantoDesk({T,tex,cam}),true);
   const group=new T.Group();cam.add(group);

@@ -119,6 +119,11 @@ function camClick(){ const c=actx, t=c.currentTime, s=c.createBufferSource(); s.
 const RAIL=ROUTE.railLen||100;
 /* VVVF：依馬達頻率決定聲音（非同步載波 → 同步分段 → 單脈衝） */
 function vvvf(kmh,eff,braking){
+  if(TRAIN.master&&!S.express){
+    const p=TRAIN.master;
+    const ratio=eff>0?p.power[eff]:eff/p.brake;
+    eff=5*(S.tour&&!S.atpOver&&!S.atpSig&&!S.spad?(S.atoDemand??ratio):ratio);
+  }
   const fm=Math.max(0.5,kmh*1.55)*AU.pitch;   // 馬達電氣頻率（Hz）
   let carrier, fmDepth, hum=fm*6;
   if(fm<22||TRAIN.sound==='doremi'&&kmh<23){ carrier=AU.carrier; fmDepth=fm*2;          // 起步：固定載波「嗡—」

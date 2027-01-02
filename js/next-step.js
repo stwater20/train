@@ -65,6 +65,7 @@ function nextAdvice(){
   if(held && held.until && !held.done && v<.01 && !readyForDoors()) return nxQuiet('wait',L('等行控放行','Wait for dispatch','指令の許可待ち'),L('還有 ','','あと ')+Math.max(0,Math.ceil(held.until-S.t))+L(' 秒',' s left',' 秒'));
 
   // 煞車時按坡度換算實際減速度；尚未煞車時多留一秒的反應距離。
+  const control=TRAIN.master, maxPower=control?control.power.length-1:5, maxBrake=control?.brake||8;
   const slope=9.81*trainGrade(S.pos)/1000, b1=brakingAt(TRAIN,1,rainLevel()), full=nxServiceDecel(b1);
   const lag=nxBrakeLag(), targets=nxTargets();
   let need=null;
@@ -84,7 +85,7 @@ function nextAdvice(){
   let vc=vlim;
   for(const t of targets) vc=Math.min(vc,Math.sqrt(t.v*t.v+2*full*.55*Math.max(0,t.d-v*1.5)));
   // 加速時要替玩家留反應時間：看一下再過幾秒會多快，前方要減速時看遠一點。
-  const gain=S.notch>0?Math.max(0,tractionAt(TRAIN,v)*S.notch/5-slope-resistanceAt(v)):0, soon=v+gain*(vc<vlim-.3?2.5:.8);
+  const gain=S.notch>0?Math.max(0,tractionAt(TRAIN,v)*(control?.power[S.notch]??S.notch/5)-slope-resistanceAt(v)):0, soon=v+gain*(vc<vlim-.3?2.5:.8);
   // 還踩著動力又快要夠快時，先收動力，喚呼和鳴笛等一下再做。
   const letGo=S.notch>0 && (v>vc+.15 || (nxMode==='power' && soon>=vc-.35));
 
@@ -99,44 +100,46 @@ function nextAdvice(){
   if(braking){
     nxMode='brake';
     const s=nxWhy(need), have=-S.notch*b1+slope;
-    const n=clamp(Math.round((need.a*1.06-slope)/b1),final?2:1,7);
+    const n=clamp(Math.round((need.a*1.06-slope)/b1),final?2:1,Math.min(7,maxBrake));
     if(S.notch<0 && S.notch>-9 && (n===-S.notch || (have>need.a*.84 && have<need.a*1.4) || (final && need.d<1.5)))
       return nxQuiet('hold',L('保持 '+nLabel(S.notch),'Hold '+nLabel(S.notch),nLabel(S.notch)+' を保持'),s);
-    return -n>S.notch && S.notch<0 ? {k:'ease',n:-n,t:L('放鬆到 B'+n,'Ease to B'+n,'B'+n+' へ緩める'),s}
-      : {k:'brake',n:-n,t:L('煞車拉到 B'+n,'Brake to B'+n,'ブレーキ B'+n),s};
+    return -n>S.notch && S.notch<0 ? {k:'ease',n:-n,t:L('放鬆到 '+nLabel(-n),'Ease to '+nLabel(-n),nLabel(-n)+' へ緩める'),s}
+      : {k:'brake',n:-n,t:L('煞車拉到 '+nLabel(-n),'Brake to '+nLabel(-n),'ブレーキ '+nLabel(-n)),s};
   }
   if(nxMode==='brake') nxMode='cruise';
 
   // climb 是撐住速度要的動力檔（陡坡才需要），fall 是下坡滑行時每秒增加的車速。
   const drag=resistanceAt(Math.max(v,1)), fall=-slope-drag;
-  const climb=slope>.2?5*slope/tractionAt(TRAIN,v):0, keep=clamp(Math.round(climb-.1),0,4);
+  const ratio=slope>.2?slope/tractionAt(TRAIN,v):0;
+  const climb=control?metroControls.position(ratio,control):5*ratio;
+  const keep=clamp(Math.round(climb-.1),0,maxPower-1);
   const near=nxNext(targets);
 
   if(v<vc*(keep?.8:.86) && vc-soon>.5) nxMode='power';
   else if(nxMode==='power' && soon>=vc-.35) nxMode='cruise';
   if(nxMode==='power'){
-    const slow=vc<4 && lim>18, n=slow?clamp(Math.ceil(climb+.4),1,5):clamp(Math.ceil(climb+.6),4,5);
+    const slow=vc<4 && lim>18, n=slow?clamp(Math.ceil(climb+.4),1,maxPower):clamp(Math.ceil(climb+.6),4,maxPower);
     const s=slow&&d<60?L(`離停車標還有 ${nxDist(d)}`,`${nxDist(d)} to the stop board`,`停止位置まで ${nxDist(d)}`):L(`加速到 ${Math.round(vc*3.6)} km/h`,`Up to ${Math.round(vc*3.6)} km/h`,`${Math.round(vc*3.6)} km/h まで加速`);
     if(S.notch>=(slow||climb?n:n-1)) return nxQuiet('power',L('加速中','Accelerating','加速中'),s);
-    return {k:'power',n,t:L('動力推到 P'+n,'Power to P'+n,'力行 P'+n),s};
+    return {k:'power',n,t:L('動力推到 '+nLabel(n),'Power to '+nLabel(n),'力行 '+nLabel(n)),s};
   }
   if(fall>.035){ // 下坡：接近限速時輕輕帶住，慢下來再放開
-    const n=clamp(Math.ceil(fall/b1+.2),1,6);
-    if(v>=vlim-.25 && S.notch>-n){ nxMode='drag'; return {k:'brake',n:-n,t:L('煞車拉到 B'+n,'Brake to B'+n,'ブレーキ B'+n),s:L('下坡會越來越快','The downhill keeps adding speed','下り坂で加速します')}; }
+    const n=clamp(Math.ceil(fall/b1+.2),1,Math.min(6,maxBrake));
+    if(v>=vlim-.25 && S.notch>-n){ nxMode='drag'; return {k:'brake',n:-n,t:L('煞車拉到 '+nLabel(-n),'Brake to '+nLabel(-n),'ブレーキ '+nLabel(-n)),s:L('下坡會越來越快','The downhill keeps adding speed','下り坂で加速します')}; }
     if(nxMode==='drag' && S.notch<0 && v>vc*.9) return nxQuiet('hold',L('保持 '+nLabel(S.notch),'Hold '+nLabel(S.notch),nLabel(S.notch)+' を保持'),L('下坡，帶著煞車走','Holding speed downhill','下り坂の抑速'));
   }
   if(nxMode==='drag') nxMode='cruise';
   if(v<=.3){
-    const n=clamp(Math.ceil(climb+.4),1,5);
-    return {k:'power',n,t:L('動力推到 P'+n,'Power to P'+n,'力行 P'+n),s:L(`離停車標還有 ${nxDist(d)}`,`${nxDist(d)} to the stop board`,`停止位置まで ${nxDist(d)}`)};
+    const n=clamp(Math.ceil(climb+.4),1,maxPower);
+    return {k:'power',n,t:L('動力推到 '+nLabel(n),'Power to '+nLabel(n),'力行 '+nLabel(n)),s:L(`離停車標還有 ${nxDist(d)}`,`${nxDist(d)} to the stop board`,`停止位置まで ${nxDist(d)}`)};
   }
   if(keep){
     const s=L('上坡，撐住速度','Hold speed uphill','上り坂で速度を維持');
     const fast=v>vc+.15, early=vc<vlim-.3; // early：前方要減速，先放開動力讓坡度幫忙
-    if(S.notch===keep && !fast) return nxQuiet('hold',L('保持 P'+keep,'Hold P'+keep,'P'+keep+' を保持'),s);
+    if(S.notch===keep && !fast) return nxQuiet('hold',L('保持 '+nLabel(keep),'Hold '+nLabel(keep),nLabel(keep)+' を保持'),s);
     const back=fast&&early?0:S.notch===keep?keep-1:keep;
     if(S.notch===0 && fast) return nxQuiet('hold',L('滑行中','Coasting','惰行中'),near);
-    return S.notch>back?{k:'coast',n:back,t:back?L('收到 P'+back,'Back to P'+back,'P'+back+' へ戻す'):L('回 N 檔','Back to N','N へ戻す'),s:fast&&early?near:fast?L('速度夠了','Fast enough','十分な速度です'):s}:{k:'power',n:keep,t:L('動力推到 P'+keep,'Power to P'+keep,'力行 P'+keep),s};
+    return S.notch>back?{k:'coast',n:back,t:back?L('收到 '+nLabel(back),'Back to '+nLabel(back),nLabel(back)+' へ戻す'):L('回 N 檔','Back to N','N へ戻す'),s:fast&&early?near:fast?L('速度夠了','Fast enough','十分な速度です'):s}:{k:'power',n:keep,t:L('動力推到 '+nLabel(keep),'Power to '+nLabel(keep),'力行 '+nLabel(keep)),s};
   }
   if(S.notch!==0) return {k:'coast',n:0,t:L('回 N 檔滑行','Coast in N','N で惰行'),s:S.notch>0?L('速度夠了','Fast enough','十分な速度です'):L('放開煞車','Release the brake','ブレーキを緩める')};
   return nxQuiet('hold',L('滑行中','Coasting','惰行中'),near);
