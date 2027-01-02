@@ -19,7 +19,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),key+' overflow '+lang);
      }
      if(key==='privacy'){
-       assert.equal(await page.locator('article').count(),6);
+       assert.equal(await page.locator('article').count(),8);
        assert.match(await page.innerText('main'),/MET Norway/);
        assert.equal(await page.locator('a[href$="privacy-policy"]').count(),1);
      }
@@ -54,7 +54,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
    localStorage.setItem('cabTrain_'+ROUTE.key,JSON.stringify(TRAINS.keikyu[1].key));
    save('cabXP',1500);save('cabRuns',2);
    save('cabTours',{haneda:Date.now()});
-   save('cabAch',{[ACHS[0].id]:Date.now()});
+   save('cabAch',{[ACHS[0].id]:Date.now(),airLink:1700000000000,bubbleTea:1700000001000});
    save('cabFlags',{rank2:Date.now()});save('cabBest',{score:250,grade:'B',at:Date.now()});
    save('cabStamps',{'花蓮':Date.now()});
    const day=Math.floor((Date.now()+28800000)/86400000);
@@ -161,6 +161,7 @@ const base=process.argv[2]||'http://127.0.0.1:8128';
  assert.deepEqual(await page.evaluate(()=>load('cabPractice',{})),{'thsr/n700st/easy/morning/3':.3,'thsr/n700st/easy/morning/3/atc':1.2,
    'thsr/t700/pro/rain/5/atc':.4,'thsr/n700st/easy/morning/10/atc':.07,'shinkansen/n700s/easy/morning/1/atc-2':.5});
  assert(await page.evaluate(()=>load('cabXP',0)===1500&&load('cabRuns',0)===2&&load('cabTours',{}).haneda&&!load('cabSfx',true)));
+ assert.deepEqual(await page.evaluate(()=>[ACH.airLink,ACH.bubbleTea]),[1700000000000,1700000001000]);
  assert.deepEqual(await page.evaluate(()=>[
    runBook.streak(),load('cabPrecision_hualien+_pro',[]).map(r=>r.train),load('cabPrecision_thsr_easy',[])[0]?.error,
    localStorage.getItem('railTape_hualien+'),localStorage.getItem('railView_hualien_100'),localStorage.getItem('railRain:25.04,121.52')

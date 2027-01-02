@@ -53,7 +53,8 @@ def action(root, item, lang, n):
     href = translated(item.get('url') or '', lang)
     if not href or not href.startswith('/') or href.startswith('//') or '\\' in href:
         return ''
-    path = urlsplit(href).path
+    target = urlsplit(href)
+    path = target.path
     if '..' in path.split('/') or not path.endswith('/'):
         return ''
     # The model railway is intentionally shared by all three editions.
@@ -62,6 +63,8 @@ def action(root, item, lang, n):
     if path != PATH and not (root / urlsplit(href).path.strip('/') / 'index.html').is_file():
         return ''
     label = GO.get(path, ('前往查看', 'Explore', '詳しく見る'))[n]
+    if path == '/' and target.query.startswith('badges='):
+        label = ('打開成就冊', 'Open badge album', '実績帳を開く')[n]
     language = ''
     if path == '/live/play/' and lang != 'zh':
         language = ' hreflang="zh-Hant"'

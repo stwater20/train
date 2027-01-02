@@ -6,6 +6,7 @@
   const lang = new URLSearchParams(location.search).get('lang');
   const language = ['en','ja'].includes(lang) ? lang : 'zh';
   const prefix = language === 'zh' ? '/' : '/'+language+'/';
+  const albumURL = prefix+'?badges=all';
   const L = (zh,en,ja) => language === 'en' ? en : language === 'ja' ? ja : zh;
   const number = new Intl.NumberFormat('en-US');
   const routes = new Set(['hualien','pingxi','alishan','tamsui','airport','thsr',
@@ -63,7 +64,7 @@
     return {...result,...destination(t)};
   }
   function destination(t) {
-    if(t.kind==='badge'&&!t.path&&!t.route)return {art:scene('hualien'),href:prefix};
+    if(t.kind==='badge'&&!t.path&&!t.route)return {art:scene('hualien'),href:albumURL};
     const id=label(t.route),path=label(t.path,280);
     // Rebuild each URL from a known route and known options. Do not resolve
     // arbitrary paths or carry over referrers, tracking, or launch commands.
@@ -153,13 +154,20 @@
     const zero=kind==='zero',run=kind==='run',badge=kind==='badge';
     const title=zero?L('零號列車紀念票','Train Zero ticket','零号列車記念券'):
       run?L('行車成績單','Driving record','運転成績票'):L('成就紀念票','Achievement ticket','実績記念券');
-    const name=line||(badge?L('鐵道集章冊','Station stamps','鉄道スタンプ帳'):generalTitle);
+    const name=line||(badge?L('鐵道成就冊','Badge album','実績帳'):generalTitle);
     document.title=title+' | SecTools.tw';
     $('record').dataset.kind=kind;
     text('title',title);
     text('source',shared);
-    text('service',zero?'TRAIN ZERO   /   00':run?'DRIVER’S TICKET':'STAMP COLLECTION');
+    text('service',zero?'TRAIN ZERO   /   00':run?'DRIVER’S TICKET':'BADGE COLLECTION');
     text('line',name);
+    // A different ticket can be opened via a hash change on this page.
+    $('badgeDisplay')?.remove();
+    if(badge&&typeof railBadge==='function'){
+      const display=child($('line').parentNode,'div');
+      display.id='badgeDisplay';
+      for(const award of awards)mark(display,award.id);
+    }
     $('stops').hidden=!(from&&to);
     text('from',from);text('to',to);
     const distanceByTrain=run&&meters!=null&&speed!=null&&ticket.time!=null;
@@ -191,11 +199,11 @@
     text('note',L('資料來自分享連結，開啟這張票不會更動你的遊戲進度。',
       'This ticket uses data from the link. Viewing it won’t change your game progress.',
       'リンク内の情報を表示しています。開いてもゲームの進行状況は変わりません。'));
-    const challenge=zero?L('挑戰零號列車','Drive Train Zero','零号列車に挑戦'):
+    const challenge=ticket.href===albumURL?L('打開我的成就冊','Open my badge album','自分の実績帳を開く'):
+      zero?L('挑戰零號列車','Drive Train Zero','零号列車に挑戦'):
       run&&score>=0?L('挑戰同一路線','Take the challenge','同じ路線に挑戦'):
-      ticket.href===prefix?L('換我來開','Start driving','運転してみる'):L('駕駛同一路線','Drive this route','この路線を運転');
+      L('駕駛同一路線','Drive this route','この路線を運転');
     $('challenge').href=ticket.href;text('challenge',challenge);
-    $('home').hidden=ticket.href===prefix;
     $('record').hidden=false;
   }
   function load(){

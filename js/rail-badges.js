@@ -1,5 +1,5 @@
 /* Die-struck railway pins. The drawings are language independent, with a
-   separate die for destinations, proficiency, service and Train Zero. */
+   separate die for destinations, proficiency, service, comedy and Train Zero. */
 window.railBadge = (() => {
   'use strict';
   const ink='#112d3c', navy='#214564', teal='#197774', green='#26604e', jade='#78c59b',
@@ -52,6 +52,11 @@ window.railBadge = (() => {
     p('M-2 -9Q0 -11 2 -9L1 7H-1Z',gold)+l('M-4 10H4',milk,2));
   const wheel=at(40,37,1,c(0,0,19,sky,navy)+repeat(8,i=>g('rotate('+(45*i)+')',l('M0 0V-17',milk)+c(0,-19,3,i%2?red:gold,navy,1)))+
     l('M-11 27L0 0L11 27',navy,3)+c(0,0,4,red,navy,1));
+  const tokyoTower=l('M48 15V31',red,3)+p('M46 24H50Q53 48 67 62H57Q48 43 39 62H29Q43 48 46 24Z',red,ink)+
+    l('M43 40H53M40 47H56',milk,3)+box(39,31,18,5,1,gold,ink);
+  const wave=p('M0 74C36 72 26 37 50 33C73 27 86 51 62 56Q67 45 56 46C42 50 53 76 96 57V96H0Z',blue,navy)+
+    p('M31 55C44 16 87 33 69 53L62 56L65 49L59 51L58 45L47 50L49 43Z',milk)+
+    l('M25 69Q36 67 42 54M38 73L43 66M57 69L72 71',sky,3)+c(52,26,3,milk)+c(43,30,2,milk)+c(63,61,2,milk);
   const scenes={
     first:[sky,c(53,31,14,gold)+ridges+ground(55,gold)+l('M12 61L37 56M18 66L49 56',green)+local(blue,milk,34)],
     pingxi:[navy,c(63,24,6,milk)+ridges+lantern(39,30,1.15)+lantern(61,42,.6)+local(gold,red,23,47)],
@@ -79,7 +84,17 @@ window.railBadge = (() => {
     night:[navy,c(39,31,15,gold)+c(45,25,13,navy)+burst(60,29,6,milk)+burst(28,18,3,milk)+town+local(gold,teal,27,47)],
     goldenrun:[red,c(47,41,22,gold)+ridges+local(gold,navy,24,46)],
     firstrun:[lilac,c(38,41,17,pink)+town+local(milk,blue,21,48)+burst(58,26,8,milk)],
-    overtake:[sky,local(milk,red,30,18)+local(milk,red,13,47)+l('M15 34H25M9 29H19',milk,2.5)]
+    overtake:[sky,local(milk,red,30,18)+local(milk,red,13,47)+l('M15 34H25M9 29H19',milk,2.5)],
+    airLink:[blue,cloud(29,33,.85)+cloud(65,69,1.1)+turn(-18,
+      box(16,30,64,36,5,milk,ink,3)+box(20,34,38,28,2,teal)+aircraft(39,48,.72,-24)+
+      l('M62 31V35M62 41V45M62 51V55M62 61V65',ink)+l('M68 38H73M68 43H73M68 54H73M68 58H73',brass,3))],
+    bulletPair:[sky,c(42,27,11,gold)+at(10,-8,.82,swift('#f37026',true))+ground(52,teal)+
+      g('translate(86 13) scale(-.84 .84)',swift(navy,false))],
+    mountainPair:[navy,c(58,25,7,milk)+ridges+pine(24,69,1.3,ink)+pine(41,74,1.66,ink)+
+      lantern(35,30,1)+lantern(62,44,.72)+local(milk,red,47,53)],
+    tokyoPass:[milk,c(48,35,20,gold)+town+tokyoTower+ground(61,ink)+l('M6 56H30L49 75H90','#a7c84e',5)+
+      l('M6 65H39L48 56H90','#ff823d',5)+l('M5 74H33L42 65H90',red,5)+c(39,65,6,milk,ink)+c(67,56,4,milk,ink)],
+    coastPass:[sky,c(34,27,11,gold)+ridges+ground(55,teal)+wave]
   };
   // Stencil numerals and the S rank are drawn too, so metrics do not depend
   // on the installed fonts, system language or the page's typography.
@@ -104,7 +119,10 @@ window.railBadge = (() => {
     allroutes:[teal,p('M19 30L39 24L57 31L76 25V65L57 71L39 64L19 71Z',milk,ink)+p('M39 24L57 31V71L39 64Z',sky)+l('M27 56H38L52 42H67',red,4)+c(27,56,4,gold,ink)+c(66,42,4,gold,ink)],
     proall:[navy,p('M32 12L49 36L64 12H80L57 49H39L16 12Z',red,ink)+l('M25 12L43 39M72 12L53 39',milk,3)+c(48,55,24,gold,ink)+c(48,55,19,teal,milk)+star(48,54,16)],
     streak3:[red,p('M24 45L29 51Q43 41 41 15Q64 24 61 43L70 32Q86 69 48 77Q17 74 24 45',gold,ink)+number('3',48,54,1.24,ink)],
-    grad:[blue,p('M31 42V60Q48 73 65 60V42Z',teal,ink)+p('M16 36L48 21L80 36L48 51Z',milk,ink,3)+l('M48 36L72 43V59',gold,3)+c(72,61,4,gold)+burst(48,72,6)]
+    grad:[blue,p('M31 42V60Q48 73 65 60V42Z',teal,ink)+p('M16 36L48 21L80 36L48 51Z',milk,ink,3)+l('M48 36L72 43V59',gold,3)+c(72,61,4,gold)+burst(48,72,6)],
+    dualGold:[navy,rays(48,49,blue)+p('M6 18H29L40 47H28ZM43 18H65L44 47H32ZM65 18H89L68 47H56Z',red,ink)+
+      l('M23 18L34 41M55 18L41 40M77 18L65 40',milk,3)+
+      repeat(2,i=>at(34+i*28,50+i*9,1,c(0,0,19,gold,ink,3)+c(0,0,15,brass,milk)+star(0,0,13)))+burst(66,42,7,milk)]
   };
   const calendar=box(25,25,46,47,5,milk,ink,3)+p('M26 36V30Q26 26 31 26H65Q70 26 70 30V36Z',red)+l('M35 20V30M61 20V30',ink,4);
   const target=c(48,48,27,milk,ink)+c(48,48,19,red)+c(48,48,10,milk)+c(48,48,5,ink);
@@ -159,14 +177,44 @@ window.railBadge = (() => {
       repeat(8,i=>box(15+i*9,31,5,4,1,milk)+box(15+i*9,61,5,4,1,milk))+number('10000',48,48,.71,gold))+star(48,77,6,milk)],
     zeroOverride:[black,rush+p('M48 17L74 28Q72 61 48 75Q24 61 22 28Z',red,gold,3)+p('M48 23V69Q66 55 68 32Z',navy)+at(15,12,.68,bolt)]
   };
-  const secret=[navy,p('M21 77V49Q21 16 48 16Q75 16 75 49V77Z',ink,sky,2)+
+  // Light-hearted challenges share a scalloped edge and little comic details.
+  const dial=c(0,0,22,red,ink,3)+c(0,0,17,milk,ink)+l('M0 -11V0L9 4',ink,4)+c(0,0,3,red);
+  const sameTicket=p('M-24 -13H24V-5Q15 0 24 5V13H-24V5Q-15 0 -24 -5Z',gold,ink,2.5)+
+    l('M10 -12V-9M10 -4V-1M10 4V7M10 12V13',ink)+at(-21,-16,.33,cab(red));
+  const comedy={
+    wakeUpCall:[teal,l('M16 37L13 44L19 46L16 54M80 54L83 46L77 44L80 37',gold,3)+turn(-12,
+      l('M35 66L29 72M61 66L67 72M30 28L66 64M66 28L30 64',ink,5)+
+      p('M20 37Q15 13 40 20ZM76 37Q81 13 56 20Z',gold,ink,3)+at(48,50,1,dial))],
+    musicalSeats:[red,p('M23 62Q11 48 23 32L29 42Q43 34 41 16Q58 19 58 40L70 25Q85 54 66 68',gold)+
+      l('M41 39Q46 35 43 30M55 33Q50 29 54 24M62 43Q68 39 65 34',milk,3)+
+      box(46,62,9,12,1,ink)+l('M38 74H63',ink,4)+p('M36 66L24 33Q21 24 36 26L50 54H68Q76 54 72 66Z',blue,ink,3)+
+      p('M28 37Q22 22 36 26L42 36Z',milk,ink)+box(40,47,22,7,3,sky,ink)+l('M47 60H69',sky,3)],
+    clockOut:[gold,l('M16 43H31M13 53H22M19 63H28',milk,4)+turn(-10,
+      box(40,22,19,17,4,brass,ink,3)+box(25,32,49,35,4,brass,ink,3)+p('M25 44V35Q25 32 30 32H69Q74 32 74 35V44L50 51Z',navy,ink)+
+      box(43,44,10,9,2,gold,ink))+at(61,60,.8,dial)],
+    freeWash:[blue,c(27,29,8,sky,milk)+c(62,26,6,sky,milk)+at(4,3,.89,cab(teal))+
+      p('M17 65Q16 51 27 56Q31 47 39 62Q50 55 55 66Q62 59 69 62Q81 51 82 68Q50 82 17 65Z',sky,milk,3)+
+      c(67,49,6,sky,milk)+c(55,23,3,sky,milk)+burst(39,28,9,milk)+burst(76,38,7,milk)+burst(40,67,5,milk)],
+    bubbleTea:[pink,turn(8,l('M52 39L57 19H65',ink,9)+l('M52 39L57 19H65',red,4)+
+      p('M28 34H68L63 72Q48 77 33 72Z','#f5c376',ink,3)+box(24,29,48,8,4,milk,ink,3)+
+      c(39,47,2.8,ink)+c(57,47,2.8,ink)+l('M44 50Q48 56 52 50',ink,2.5)+
+      repeat(5,i=>c(37+5.5*i,i%2?61:67,3.4,ink)))+burst(23,49,7,milk)+burst(72,58,6,milk)],
+    copyStop:[teal,turn(-12,at(44,34,1,sameTicket)+at(50,62,1,sameTicket))+burst(69,20,6,milk)+burst(23,69,7,milk)]
+  };
+  const secret=['round',navy,p('M21 77V49Q21 16 48 16Q75 16 75 49V77Z',ink,sky,2)+
     l('M24 76L37 60M72 76L59 60M31 71H65M37 65H59',sky,2)+l('M37 37C37 23 60 23 60 37Q60 44 49 46V49',milk,5)+c(49,56,3,milk)];
   const dies={
     landscape:'M10 70V39Q10 12 48 10Q86 12 86 39V70Q86 76 80 78L53 86Q48 88 43 86L16 78Q10 76 10 70Z',
     medal:'M48 8L58 14L73 14L78 26L87 34L84 48L87 62L76 72L72 82L58 82L48 88L38 82L24 82L20 72L9 62L12 48L9 34L18 26L23 14L38 14Z',
     round:'M48 9A39 39 0 1 1 48 87A39 39 0 1 1 48 9Z',
+    puff:'M33 15Q48 3 63 15Q81 14 82 32Q93 48 82 64Q81 82 63 81Q48 93 33 81Q15 82 14 64Q3 48 14 32Q15 14 33 15Z',
     zero:'M31 9H65L87 31V65L65 87H31L9 65V31Z'
   };
+  const drawings=new Map();
+  for(const [die,group] of Object.entries({landscape:scenes,medal:medals,round:signs,zero:token,puff:comedy})){
+    for(const [id,face] of Object.entries(group))drawings.set(id,[die,...face]);
+  }
+  const fallback=['round',teal,cab(gold)];
   const metal=['#b2652d','#fff1ae','#e3a441','#fff1b8','#b0662b','#ffe09a'];
   const silver=['#727b82','#e1eceb','#91a7b2','#d2dcdf','#6b818a','#aec0ca'];
   const shadow=p('M8 71Q48 83 88 56V89H8Z','#02192a25');
@@ -174,10 +222,8 @@ window.railBadge = (() => {
   let serial=0;
   return function railBadge(a,owned,fresh){
     // A locked secret cannot disclose its illustration or even its series.
-    const hidden=!owned && a.hidden, id=hidden?'':a.id;
-    const pick=group=>Object.prototype.hasOwnProperty.call(group,id);
-    const die=pick(token)?'zero':pick(medals)?'medal':pick(scenes)?'landscape':'round';
-    const [base,design]=hidden?secret:pick(token)?token[id]:pick(medals)?medals[id]:pick(scenes)?scenes[id]:pick(signs)?signs[id]:[teal,cab(gold)];
+    const hidden=!owned && a.hidden;
+    const [die,base,design]=hidden?secret:drawings.get(a.id)??fallback;
     const name='rail-pin-'+(++serial), edge='url(#'+name+'-rim)',frame=dies[die];
     const state=owned?'is-owned'+(fresh?' is-fresh':''):'is-locked'+(hidden?' is-secret':'');
     const rim=(owned?metal:silver).map((color,i)=>'<stop offset="'+i*20+'%" stop-color="'+color+'"/>').join('');

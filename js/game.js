@@ -330,7 +330,7 @@ async function startGame(tut=false,options={}){
   if(S.express)zeroTrain.start(options.endless);
   else if(S.tour){ tourBegin(options.ride); if(options.film)scenic.begin(); }
   window.zhushan?.depart();
-  if(R3.prepareView)await R3.prepareView();
+  if(R3?.prepareView)await R3.prepareView();
   if(!R3||S.express||S.tour)return;
   if(S.incident)toast(runBook.names[S.incident.event]);
   else if(S.job.approach) toast(hsrApproach.brief(S.job.approach));

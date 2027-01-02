@@ -49,7 +49,7 @@ HTML_LANG = {'zh': 'zh-Hant', 'en': 'en', 'ja': 'ja'}
 OG_LOCALE = {'zh': 'zh_TW', 'en': 'en_US', 'ja': 'ja_JP'}
 OG_IMAGE = SITE + '/og.jpg'
 GITHUB = 'https://github.com/stwater20/train'
-SIM_UPDATED = '2026-12-31'  # Last substantive simulator/content change, not the build date.
+SIM_UPDATED = '2027-01-03'  # Last substantive simulator/content change, not the build date.
 RAIL_MAP_VERSION = '2026122301'  # js/rail-map/ 的快取版本
 DATE_PUBLISHED = '2026-10-23'   # 第一個 commit 的日期
 # Google AdSense

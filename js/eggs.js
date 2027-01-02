@@ -1,4 +1,4 @@
-/* eggs.js — 彩蛋：京急黃色幸福列車、太魯閣號會車、阿里山獼猴、頭頂飛過的飛機、流星、噪音投訴、零誤差、駭客模式 */
+/* eggs.js — 沿線彩蛋與搞笑成就 */
 'use strict';
 
 if(typeof ACHS!=='undefined') ACHS.push(
@@ -11,6 +11,24 @@ if(typeof ACHS!=='undefined') ACHS.push(
   {id:'zero',    icon:'🎯', hidden:true, name:L('神之一停','Dead centre','神の一停'), desc:L('停車誤差 0.00 m','Stop with an error of 0.00 m','停止誤差 0.00 m')},
   {id:'hacker',  icon:'💻', hidden:true, name:L('駭客司機','Hacker driver','ハッカー運転士'), desc:L('找到 SecTools.tw 的隱藏指令','Find the SecTools.tw secret command','SecTools.tw の隠しコマンドを発見')},
 );
+
+// Appended in logbook.js, after the original numbered badges.
+const funnyBadges=[
+  {id:'wakeUpCall',funny:true,icon:'⏰',name:L('全站鬧鐘','Wake-up Call','駅の目覚まし'),
+    desc:L('在起點站發車前鳴笛一次。月台上的鴿子全都準時起床了。','Sound the horn before leaving the first station. Every pigeon on the platform is now wide awake.','始発駅を出る前に警笛をひと吹き。ホームのハトが一斉に起きた。')},
+  {id:'musicalSeats',funny:true,icon:'🪑',name:L('椅子發燙','Hot Seat','熱い座席'),
+    desc:L('同一班車切到乘客視角，按三次「換座」。剛剛那個位子好像比較好。','In Passenger view, tap Swap three times in one run. Actually, the first seat was better.','一度の乗務で乗客視点の「席替え」を3回押す。やっぱり最初の席がよかった。')},
+  {id:'freeWash',funny:true,icon:'🫧',name:L('免費洗車','Free Car Wash','無料洗車'),
+    desc:L('下雨時拍一張照片。洗車費省了，烘乾得等明天。','Take a photo while it’s raining. The wash is free. Come back tomorrow for the blow-dry.','雨が降っているときに写真を撮る。洗車は無料、乾燥は明日。')},
+  {id:'bubbleTea',funny:true,icon:'🧋',name:L('珍奶一滴沒灑','Boba Intact','タピオカ無事'),
+    desc:L('停車誤差在 0.5 m 以內，開門時舒適度達 98。珍珠還在杯底，沒飛到前座。','Stop within 0.5 m and open the doors with at least 98 comfort. All the pearls stayed in the cup.','停止誤差0.5 m以内、快適度98以上でドアを開ける。タピオカは一粒も飛び出さなかった。')},
+  {id:'clockOut',funny:true,hidden:true,icon:'💼',name:L('還沒開就下班','Off Already?','もう退勤？'),
+    hint:L('發車前先拍張照，翻到「日常」貼圖的最後幾張。今天想提早收工嗎？','Before moving, take a photo and check the last few Daily stickers. Ready to clock out?','発車前に写真を撮り、「日常」スタンプの最後のほうを探そう。もう仕事を上がりたい？'),
+    desc:L('發車前拍照，貼上「下班啦」再回到駕駛畫面。本日行駛里程 0 公里。','Before departure, take a photo, add Daily sticker 22 and return to driving. Shift over. Distance travelled today, 0 km.','発車前の写真に「日常」の22番「下班啦」を貼って運転に戻る。本日の走行距離、0 km。')},
+  {id:'copyStop',funny:true,hidden:true,icon:'🎟️',name:L('複製貼上','Copy & Paste','コピペ停車'),
+    hint:L('連續兩站都停在 1 m 以內。再看看兩張成績單上的正負號和小數。','Stop within 1 m twice in a row. Compare the signs and decimals on the two stop reports.','2駅続けて誤差1 m以内に停車。記録の符号と小数点以下に注目。'),
+    desc:L('連續兩站誤差都在 1 m 以內，顯示到小數一位連正負號都一樣。你把月台搬過來了？','At two consecutive stops within 1 m, match the displayed error to the tenth, including the sign. Did you bring the platform with you?','連続2駅で誤差1 m以内、表示が符号も小数第1位も同じ。ホームごと持ってきた？')}
+];
 
 const EGG={yellowStream:null, taroko:null, monkey:null, monkeySeen:false, star:null, nextStar:0, horns:[], seenSpawn:-1};
 
@@ -26,6 +44,8 @@ function restoreRegular(cars){
 
 /* ---------- 每班開始 ---------- */
 function eggStart(){
+  // A tutorial can turn off S.tut midway. Keep eligibility tied to this run.
+  if(!S.tut&&!S.practice&&!S.tour&&!observingRun()) S.fun={swaps:0};
   EGG.horns=[]; EGG.monkeySeen=false; EGG.seenSpawn=-1; EGG.nextStar=(S.t||0)+60+Math.random()*90;
   if(!R3) return;
   if(ROUTE.key==='keikyu'){
@@ -87,10 +107,31 @@ function shootingStar(){
   setTimeout(()=>{ if(S.phase==='run' && unlockAch('wish')) toast(L('🌠 流星！快許個願','🌠 A shooting star — make a wish!','🌠 流れ星！願いごとを'),'good'); },400);
 }
 
-/* ---------- 喇叭與停車 ---------- */
-function eggHorn(){ if(S.phase!=='run') return; const now=performance.now(); EGG.horns=EGG.horns.filter(t=>now-t<10000); EGG.horns.push(now);
+/* ---------- 喇叭、換座、照片與停車 ---------- */
+function funnyRun(){
+  return S.fun&&S.phase==='run'&&!S.paused&&!S.coachHold&&!S.onPlatform;
+}
+function eggSwap(){
+  if(funnyRun()&&S.passenger&&++S.fun.swaps===3) unlockAch('musicalSeats');
+}
+function eggPhoto(sticker){
+  if(!funnyRun())return;
+  if(ENV.rain) unlockAch('freeWash');
+  if(S.pos===0&&sticker==='d22') unlockAch('clockOut');
+}
+function eggHorn(){
+  if(!funnyRun())return;
+  if(S.pos===0) unlockAch('wakeUpCall');
+  const now=performance.now(); EGG.horns=EGG.horns.filter(t=>now-t<10000); EGG.horns.push(now);
   if(EGG.horns.length>=8){ EGG.horns=[]; if(unlockAch('noisy')) toast(L('📢 附近居民打電話來投訴：「司機先生，可以不要一直按喇叭嗎？」','📢 A neighbour phoned in: “Could the driver please stop honking?”','📢 近隣住民から苦情：「運転士さん、警笛を鳴らしすぎです」'),'bad'); } }
-function eggStop(err){ if(Math.abs(err)<0.005 && unlockAch('zero')) setTimeout(()=>toast(L('🎯 神之一停：誤差 0.00 m！','🎯 Dead centre: 0.00 m!','🎯 神の一停：誤差 0.00 m！'),'good'),900); }
+function eggStop(err){
+  if(Math.abs(err)<0.005 && unlockAch('zero')) setTimeout(()=>toast(L('🎯 神之一停：誤差 0.00 m！','🎯 Dead centre: 0.00 m!','🎯 神の一停：誤差 0.00 m！'),'good'),900);
+  if(!funnyRun())return;
+  if(Math.abs(err)<=.5&&Math.round(S.comfort)>=98) unlockAch('bubbleTea');
+  // action() has already appended this stop. A skipped station has no error.
+  const previous=S.log.at(-2)?.err;
+  if(Math.abs(err)<=1&&Math.abs(previous)<=1&&fmtErr(err)===fmtErr(previous)) unlockAch('copyStop');
+}
 
 /* ---------- 駭客模式：輸入 sectools（手機：連點時鐘 7 下） ---------- */
 let HACK=false; try{ HACK=JSON.parse(localStorage.getItem('cabHack'))===true; }catch(e){}
@@ -102,7 +143,12 @@ function toggleHack(){
   if(HACK){ unlockAch('hacker'); toast(L('🟢 ACCESS GRANTED — 駕駛台已切換成終端機模式。這是 SecTools.tw 的小彩蛋，再輸入一次可關閉','🟢 ACCESS GRANTED — cab monitor switched to terminal mode. A little SecTools.tw easter egg; enter it again to turn off','🟢 ACCESS GRANTED — 運転台がターミナル表示に。SecTools.tw の小ネタです（もう一度で解除）'),'good'); }
   else toast(L('終端機模式已關閉','Terminal mode off','ターミナル表示を解除'));
 }
-{ let buf=''; window.addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey||e.altKey||e.key.length!==1) return; buf=(buf+e.key.toLowerCase()).slice(-8); if(buf==='sectools') { buf=''; toggleHack(); } }); }
+{ let buf=''; window.addEventListener('keydown',e=>{
+  if(e.isComposing||e.target.isContentEditable||e.target.closest?.('input,textarea,select')){buf='';return;}
+  if(e.metaKey||e.ctrlKey||e.altKey||e.key.length!==1) return;
+  buf=(buf+e.key.toLowerCase()).slice(-8);
+  if(buf==='sectools'){buf='';toggleHack();}
+}); }
 document.addEventListener('DOMContentLoaded',()=>{ document.body.classList.toggle('hack',HACK);
   const clk=document.getElementById('clock'); if(!clk) return; let n=0, t0=0; clk.style.cursor='default';
   clk.addEventListener('click',()=>{ const now=performance.now(); if(now-t0>1500) n=0; t0=now; if(++n>=7){ n=0; toggleHack(); } }); });

@@ -144,6 +144,8 @@ const day=20826; // 2027-01-08 in Taiwan. Hualien, rain restriction in the 13-ro
     const saved=await progress();
     await click('#watchRun');
     await page.waitForFunction(()=>S.replay&&S.film&&S.t>0);
+    // A slow first WebGL frame can outlast the controls' auto-hide timer.
+    await el('.scenic').hover({position:{x:25,y:25}});
     await click('#filmPause');
     assert.ok(await page.evaluate(()=>S.paused));
     await el('#reelTime').fill('120000');

@@ -260,6 +260,7 @@ async function openPhoto(){
       else{
         S.paused=false;
         if(S.express)zeroTrain.pauseMusic(false);
+        if(typeof eggPhoto==='function')eggPhoto(sticker?.closest('[data-sticker]')?.dataset.sticker);
         if(sticker)photoStickers.flash(sticker);
       }
     }

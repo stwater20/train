@@ -59,9 +59,9 @@ function careerHTML(){
   }).join('');
   const stats=[L('職級','Ranks','ランク'),L('成就','Badges','実績')+' '+n+'/'+ACHS.length,L('紀念章','Stamps','スタンプ')+' '+ns+'/'+all.length,L('備份','Backup','保存')];
   return `<div class="logbook">
-    ${rankHTML(xp)}
     <div class="log-tabs">${stats.map((s,i)=>`<button type="button" data-log="${i}" aria-pressed="${!i}">${s}</button>`).join('')}</div>
     <section data-page="0">
+      ${rankHTML(xp)}
       <p class="earned">${L('已完成 '+load('cabRuns',0)+' 班。每趟正式班次至少可得 20 XP，專業模式的分數乘 1.3 再取整數。行車任務每新增一顆星，再得 60 XP。',load('cabRuns',0)+' runs completed. Earn at least 20 XP per scored run. Pro multiplies the score by 1.3 before rounding. Each new mission star adds 60 XP.',load('cabRuns',0)+' 回完走。通常乗務は最低20 XP。上級は得点を1.3倍し四捨五入します。ミッションの新しい星ごとに60 XPを加算します。')}</p>
       ${load('cabRuns',0)>=10?`<div data-support-invite="runs10" hidden>
         <span>${L('謝謝你陪我們開了這麼多趟。','Thanks for driving with us!','いつも運転してくださり、ありがとうございます。')}</span>
@@ -72,28 +72,22 @@ function careerHTML(){
       <button type="button" class="book-go" data-dialog="book">${L('每日勤務','Daily duty','本日の乗務')} · ${runBook.streak()} ${L('天','days','日')}</button>
       ${dutiesCollection()}
     </section>
-    <section data-page="1" hidden>
-      ${badgeAlbum.feature()}
-      ${typeof showRailShare==='function'?`<button type="button" id="shareBadges" class="rs-entry" aria-haspopup="dialog" ${n?'':'disabled'}>
-        <span>${L('分享我的成就','Share my badges','実績をシェア')}</span>
-        <small>${n?L('挑選最多 3 枚已取得的徽章','Choose up to 3 earned badges','獲得した実績を3個まで選択'):L('取得第一枚徽章後即可分享','Earn a badge to start sharing','実績を獲得するとシェアできます')}</small></button>`:''}
-      <div class="badge-filter">${[L('全部','All','すべて'),L('尚未取得','To earn','未獲得'),L('已取得','Earned','獲得済み'),L('零號列車','Train Zero','零号列車')].map((s,i)=>`<button type="button" data-badges="${i}" aria-pressed="${!i}">${s}</button>`).join('')}</div>
-      ${achGridHTML()}
-      <p class="empty-badges" hidden>${L('這個分類目前沒有成就。','No badges in this group yet.','この分類にはまだ実績がありません。')}</p>
-    </section>
+    <section data-page="1" hidden></section>
     <section data-page="2" hidden>${(ROUTE.journey?[ROUTE,...Object.values(ROUTES)]:Object.values(ROUTES)).map(r=>`<p class="eyebrow">${r.journey?recordTitle:r.name} · ${r.stations.filter(s=>STAMPS[s.name]).length}/${r.stations.length}</p><div class="stampgrid">${r.stations.map(stampHTML).join('')}</div>`).join('')}${sightsHTML()}</section>
     <section data-page="3" hidden></section>
   </div>`;
 }
 
-function bindCareer(area,dialog){
+function bindCareer(area,dialog,tab){
   const book=area.querySelector('.logbook');
   if(!book)return;
   window.showSupportInvite?.(book.querySelector('[data-support-invite]'));
-  book.querySelector('#shareBadges')?.addEventListener('click',()=>showRailShare('badge'));
+  const album=book.querySelector('[data-page="1"]');
   book.querySelectorAll('[data-log]').forEach(b=>b.onclick=async()=>{
     book.querySelectorAll('[data-log]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
     book.querySelectorAll('[data-page]').forEach(t=>t.hidden=t.dataset.page!==b.dataset.log);
+    dialog.scrollTop=0;
+    if(b.dataset.log==='1'&&!album.hasChildNodes())badgeAlbum.mount(album);
     const panel=book.querySelector('[data-page="3"]');
     if(b.dataset.log==='3'&&!panel.dataset.loaded){
       panel.textContent=L('載入中…','Loading…','読込中…');
@@ -103,14 +97,6 @@ function bindCareer(area,dialog){
       }catch{panel.textContent=L('備份工具載入失敗，請確認連線再試。','Check your connection and try again.','通信環境をご確認のうえ、再度お試しください。');}
     }
   });
-  book.querySelectorAll('[data-badges]').forEach(b=>b.onclick=()=>{
-    const filter=b.dataset.badges;
-    book.querySelectorAll('[data-badges]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
-    const cards=book.querySelectorAll('.ach');
-    cards.forEach(c=>c.hidden=filter==='1'?c.classList.contains('on'):filter==='2'?!c.classList.contains('on'):
-      filter==='3'&&!ACHS.find(a=>a.id===c.dataset.pin)?.zero);
-    book.querySelectorAll('.pin-shelf').forEach(s=>s.hidden=!s.querySelector('.pin:not([hidden])'));
-    book.querySelector('.empty-badges').hidden=[...cards].some(c=>!c.hidden);
-  });
+  if(tab===1)book.querySelector('[data-log="1"]').click();
   dialog.addEventListener('close',()=>book.remove(),{once:true});
 }

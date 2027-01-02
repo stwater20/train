@@ -48,6 +48,8 @@ const origin=new URL(process.argv[2]||'http://127.0.0.1:8157').origin;
       await receipt.goto(origin+url.pathname+url.search+url.hash);
       assert.ok(await receipt.locator('#record').isVisible(),kind+' rejected on receiving page: '+JSON.stringify(item));
       assert.equal(await receipt.locator('#awards .rail-badge').count(),item.badges.length);
+      assert.equal(await receipt.locator('#badgeDisplay .rail-badge').count(),kind==='badge'?item.badges.length:0);
+      if(kind==='badge')assert.equal(await receipt.locator('#challenge').getAttribute('href'),(lang==='zh'?'/':'/'+lang+'/')+'?badges=all');
       if(process.argv[3])await receipt.screenshot({path:process.argv[3]+'/ticket-'+kind+'.jpg',quality:90});
       await page.keyboard.press('Escape');
       await el('#runShare').waitFor({state:'detached'});

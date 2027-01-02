@@ -332,3 +332,51 @@ const runBook=(()=>{
   }
   return {desk,bind,start,incident,status,names,sample,finish,summary,tick,replay,pause,photo,streak};
 })();
+
+// Each leg needs one of its listed lines. Use the same permanent-line flags as
+// allroutes and sall, so custom metro sections and branch trips stay separate.
+const lineBadges=(()=>{
+  function pass(id,icon,name,desc,keys){
+    const gold=id==='dualGold';
+    const legs=gold?['TW','JP'].map(region=>ROUTE_KEYS.filter(k=>LINES[k][0]===region)):keys.map(k=>[k]);
+    const at=k=>{
+      const t=FLAGS[(gold?'S_':'done_')+k];
+      return Number.isSafeInteger(t)&&t>0?t:0;
+    };
+    function dates(){
+      return legs.map(keys=>Math.min(...keys.map(at).filter(Boolean)));
+    }
+    return {id,icon,name,desc,legs,at,
+      prog:()=>[legs.filter(keys=>keys.some(at)).length,legs.length],
+      completedAt(){
+        const times=dates();
+        return times.every(Number.isFinite)?Math.max(...times):0;
+      }};
+  }
+  return [
+    pass('airLink','🎫',L('雙城登機證','Boarding pass','二都市の搭乗券'),
+      L('開完桃園機場捷運和京急空港線，串起桃園與羽田。','Finish the Taoyuan Airport MRT and the Keikyu Airport Line to Haneda.','桃園空港MRTと羽田へ向かう京急空港線を完走する。'),['airport','haneda']),
+    pass('bulletPair','🚅',L('台日雙高鐵','Bullet train duo','高速鉄道の競演'),
+      L('開完台灣高鐵和東海道新幹線。','Finish Taiwan High Speed Rail and the Tokaido Shinkansen.','台湾高鉄と東海道新幹線を完走する。'),['thsr','shinkansen']),
+    pass('mountainPair','🏮',L('山城支線','Mountain towns','山あいの支線'),
+      L('開完平溪線和阿里山祝山線，從天燈故鄉爬到雲海之上。','Finish the Pingxi and Alishan lines, from sky lanterns to a sea of clouds.','平渓線と阿里山祝山線を完走し、天灯の里から雲海の上へ。'),['pingxi','alishan']),
+    pass('tokyoPass','🚉',L('東京通勤族','Tokyo commuter','東京通勤定期'),
+      L('開完山手線、中央線、京急本線和京葉線。','Finish the Yamanote, Chuo, Keikyu Main and Keiyo lines.','山手線、中央線、京急本線、京葉線を完走する。'),['yamanote','chuo','keikyu','keiyo']),
+    pass('coastPass','🌊',L('追著海風','Chasing the sea breeze','潮風を追って'),
+      L('開完花東線、淡水線和江之電。','Finish the Hualien, Tamsui and Enoden lines.','花東線、淡水線、江ノ電を完走する。'),['hualien','tamsui','enoden']),
+    pass('dualGold','🌟',L('台日雙金','Double gold','台日ダブル金賞'),
+      L('台灣和日本各有一條路線拿到 S 評價。','Earn an S on one line in Taiwan and one in Japan.','台湾と日本の路線でそれぞれ1回ずつS評価を取る。'))
+  ];
+})();
+
+// Append after the original album so old serial numbers never change.
+ACHS.push(...lineBadges,...funnyBadges);
+// Honour existing saves at the date of the last qualifying leg. Never add
+// retroactive awards to the current run's results or overwrite an earned date.
+for(const badge of lineBadges){
+  const at=badge.completedAt();
+  if(at&&!ACH[badge.id]){
+    ACH[badge.id]=at;
+    save('cabAch',ACH);
+  }
+}

@@ -47,7 +47,6 @@ function driveCall(){
   const k=S.cue.key; S.cue=null;
   if(S.tut) DUI.hidden=true;
   else setTimeout(()=>{ if(!S.cue) DUI.hidden=true; },900);
-  if(S.calls.ok===S.calls.tot && S.calls.tot>=6 && typeof unlockAch==='function') unlockAch('calls');
   return k;
 }
 
@@ -139,6 +138,7 @@ function driveEnd(){
   if(S.driveDone) return; S.driveDone=true;
   const cb=Math.round(Math.max(0,S.comfort-50)*0.8); S.comfortBonus=cb; S.score+=cb; S.bonus+=cb;
   if(S.comfort>=95 && typeof unlockAch==='function') unlockAch('smooth');
+  if(S.calls.ok===S.calls.tot && S.calls.tot>=6 && typeof unlockAch==='function') unlockAch('calls');
   cueClear();
 }
 function driveEndHTML(){

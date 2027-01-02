@@ -1,6 +1,53 @@
 {
   "releases": [
     {
+      "version": "v3.10.0",
+      "date": "2027-01-03",
+      "level": "minor",
+      "title": {
+        "zh": "鐵道成就冊，80 枚徽章與司機的搞笑日常",
+        "en": "The 80-badge album and the lighter side of driving",
+        "ja": "全80個の実績帳と運転士のおもしろ日常"
+      },
+      "items": [
+        {
+          "area": "drive",
+          "text": {
+            "zh": "新增 6 枚搞笑成就。發車前按一聲喇叭，當一次「全站鬧鐘」。停得又準又穩，還能讓乘客的「珍奶一滴沒灑」。其中兩枚藏在問號後面，點開有線索。",
+            "en": "Six new badges celebrate the funny side of driving. Sound the horn before departure for Wake-up Call, or stop gently and precisely for Boba Intact. Tap the two mystery badges for clues.",
+            "ja": "おもしろ実績が6個登場。発車前に警笛を鳴らすと「駅の目覚まし」、ぴたりと滑らかに止まると「タピオカ無事」。隠し実績2個は「？」をタップするとヒントが出ます。"
+          },
+          "url": "/?badges=funny"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "6 枚跨線徽章採計過去的完乘紀錄。開過台灣高鐵的話，點「台日雙高鐵」就能接著去開東海道新幹線。台灣、日本各有一條路線拿到 S，還能獲得「台日雙金」。",
+            "en": "Previous runs count towards six new line challenges. Already driven Taiwan HSR? Open Bullet train duo to head straight to the Tokaido Shinkansen. Earn an S in both Taiwan and Japan for Double gold.",
+            "ja": "路線チャレンジ6個には過去の完走記録も反映されます。台湾高鉄を完走したら「高速鉄道の競演」から東海道新幹線へ。台湾と日本でそれぞれS評価を取ると「台日ダブル金賞」を獲得できます。"
+          },
+          "url": "/?badges=routes"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "從出發大廳打開成就冊，搜尋名稱、條件或編號，也能按完成進度排序。選一枚設為目標，在大廳和結算畫面追蹤。分享時，最多可選 3 枚徽章放在紀念票上。",
+            "en": "Open the album from the lobby. Search by name, requirement or number and sort by progress. Track one goal in the lobby and on the results screen. Put up to three earned badges on your keepsake ticket.",
+            "ja": "ロビーから実績帳を開き、名前・条件・番号で検索したり、達成間近の順に並べたりできます。目標を1つ選ぶとロビーと乗務結果に表示。獲得した実績は3個まで記念きっぷに載せて共有できます。"
+          },
+          "url": "/?badges=all"
+        },
+        {
+          "area": "fix",
+          "text": {
+            "zh": "「指差喚呼達人」改在抵達終點後判定。全程至少 6 次，且每次都完成才會取得。已拿到的徽章會保留。",
+            "en": "Point-and-call pro is now checked at the end of the run. Respond to every prompt, with at least six in total. Previously earned badges are yours to keep.",
+            "ja": "「指差喚呼の達人」は終点到着後に判定します。合計6回以上の指差喚呼をすべて行うと獲得できます。獲得済みの実績はそのまま残ります。"
+          }
+        }
+      ]
+    },
+    {
       "version": "v3.9.5",
       "date": "2027-01-02",
       "level": "patch",

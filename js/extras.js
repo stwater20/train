@@ -44,7 +44,7 @@ const ACHS=[
   {id:'horn',    icon:'📯', name:L('喇叭手','Horn master','警笛マスター'),     desc:L('一班車經過的每個平交道都有鳴笛','Sound the horn before every level crossing on a run','すべての踏切の手前で警笛')},
   {id:'gradeS',  icon:'🏆', name:L('S 級司機員','S-rank driver','Sランク運転士'), desc:L('拿到 S 評價','Get an S grade','S評価を獲得')},
   {id:'proS',    icon:'💎', name:L('專業司機員','Pro driver','プロ運転士'), desc:L('專業模式拿到 S 評價','Get an S grade in Pro mode','上級モードで S 評価')},
-  {id:'stamps',  icon:'📮', name:L('集章達人','Stamp collector','スタンプラリー達人'), desc:L('集滿全部車站紀念章','Collect every station stamp','全駅のスタンプを集める')},
+  {id:'stamps', prog:()=>[allStations().filter(({st})=>STAMPS[st.name]).length,allStations().length],  icon:'📮', name:L('集章達人','Stamp collector','スタンプラリー達人'), desc:L('集滿全部車站紀念章','Collect every station stamp','全駅のスタンプを集める')},
   {id:'redrun',  icon:'🚨', name:L('紅燈戰士','Red-light runner','信号無視'),   desc:L('……闖過紅燈（不太光彩）','…passed a red signal (not proud of it)','……赤信号を冒進（自慢にならない）')},
   {id:'skip',    icon:'💨', name:L('過站不停','Express service','通過列車'),   desc:L('錯過一個車站（旅客很錯愕）','Miss a station (passengers were not amused)','駅を通過してしまう（乗客びっくり）')},
   {id:'night',   icon:'🌙', name:L('夜班司機','Night shift','夜勤'),     desc:L('在夜間開完一班','Finish a run at night','夜の運転を完走')},
@@ -54,8 +54,8 @@ const ACHS=[
   {id:'proall',  icon:'🎖️', name:L('專業全線制霸','Pro on every line','上級で全線制覇'), desc:L('每條路線都用專業模式開完','Finish every line in Pro mode','全路線を上級モードで完走'), prog:()=>[ROUTE_KEYS.filter(k=>FLAGS['pro_'+k]).length,ROUTE_KEYS.length]},
   {id:'runs10',  icon:'🔟', name:L('十班老手','Ten runs','10回乗務'),   desc:L('累計開完 10 班','Finish 10 runs','累計 10 回運転'), prog:()=>[Math.min(10,load('cabRuns',0)),10]},
   {id:'runs30',  icon:'🛤️', name:L('鐵道人生','Life on the rails','鉄道人生'), desc:L('累計開完 30 班','Finish 30 runs','累計 30 回運転'), prog:()=>[Math.min(30,load('cabRuns',0)),30]},
-  {id:'rank3',   icon:'🧢', name:L('資深司機員','Senior driver','ベテラン運転士'), desc:L('司機員等級達到「資深司機員」','Reach the Senior driver rank','ランク「ベテラン運転士」に到達')},
-  {id:'rank5',   icon:'👑', name:L('傳奇司機員','Legendary driver','伝説の運転士'), desc:L('司機員等級達到最高級','Reach the top driver rank','最高ランクに到達')},
+  {id:'rank3', prog:()=>[Math.min(RANKS[2].xp,load('cabXP',0)),RANKS[2].xp],   icon:'🧢', name:L('資深司機員','Senior driver','ベテラン運転士'), desc:L('司機員等級達到「資深司機員」','Reach the Senior driver rank','ランク「ベテラン運転士」に到達')},
+  {id:'rank5', prog:()=>[Math.min(RANKS[4].xp,load('cabXP',0)),RANKS[4].xp],   icon:'👑', name:L('傳奇司機員','Legendary driver','伝説の運転士'), desc:L('司機員等級達到最高級','Reach the top driver rank','最高ランクに到達')},
   {id:'garage',  icon:'🏬', name:L('車庫收藏家','Full depot','車両コンプリート'), desc:L('解鎖全部車種','Unlock every train','すべての車両を解除'), prog:()=>{ const all=Object.values(lineFleets).flat(); return [all.filter(trainUnlocked).length,all.length]; }},
 ];
 const ROUTE_KEYS=Object.keys(ROUTES);
@@ -608,6 +608,7 @@ function endExtrasHTML(info,grade){
     ${info.rankUp?`<div class="unlock rankup">${info.rankUp.icon} ${L('升級！','Promoted! ','昇格！')}<b>${info.rankUp.name}</b><small>${L('更高的等級會解鎖更多車種','Higher ranks unlock more trains','ランクが上がると車両が増えます')}</small></div>`:''}
     ${(info.newTrains||[]).length?`<div class="unlock">🎉 ${L('解鎖新列車','New trains unlocked','新しい車両を解除')}<b>${info.newTrains.map(t=>t.name).join('、')}</b><small>${L('回到該路線，在「列車車種」選擇新列車。','Open Train on the relevant line to select it.','該当する路線の「車両」から選べます。')}</small></div>`:''}
     ${got.length?`<div class="newach"><p class="eyebrow">${L('本班解鎖成就','Unlocked this run','今回解除した実績')}</p>${achGridHTML(lastNew).replace('class="achs"','class="achs only-new"')}</div>`:''}
+    ${badgeAlbum.result()}
     ${rideRealHTML()}
     ${typeof ghPromoHTML==='function'?ghPromoHTML('end'):''}
     ${promoHTML(true)}`;

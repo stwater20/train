@@ -21,6 +21,7 @@ function moreEnd(grade, stops){
   if(stops.filter(r=>Math.abs(r.err)<=0.5).length>=3) unlockAch('perfect3');
   const good=grade==='S'||grade==='A'; const st=good?load('cabStreak',0)+1:0; save('cabStreak',st); if(st>=3) unlockAch('streak3');
   if(grade==='S'){ setFlag('S_'+recordRoute); if(ROUTE_KEYS.filter(k=>FLAGS['S_'+k]).length>=3) unlockAch('sgold'); if(ROUTE_KEYS.every(k=>FLAGS['S_'+k])) unlockAch('sall'); }
+  for(const a of lineBadges)if(!ACH[a.id]&&a.completedAt())unlockAch(a.id);
   const ed=load('cabEnvDone',{}); ed[recordRoute]=ed[recordRoute]||{}; ed[recordRoute][ENV.key]=1; save('cabEnvDone',ed);
   if(['morning','dusk','night','rain'].every(k=>ed[recordRoute][k])) unlockAch('allweather');
   if((S.maxV||0)*3.6>=99) unlockAch('century');

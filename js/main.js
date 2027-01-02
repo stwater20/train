@@ -315,7 +315,15 @@ async function prepareCab(approach){
   return !!R3;
 }
 boot({});
-if(!ROUTE.metro&&new URLSearchParams(location.search).get('duty')==='today')openLobbyDialog('book');
+if(!ROUTE.metro){
+  const query=new URLSearchParams(location.search);
+  if(query.get('duty')==='today')openLobbyDialog('book');
+  else if(query.has('badges')&&!query.has('live')){
+    openLobbyDialog('collect',1);
+    const group=query.get('badges'),filter=group==='funny'?4:group==='routes'?5:0;
+    if(filter)$('lobbyPanel').querySelector('[data-badges="'+filter+'"]').click();
+  }
+}
 if(typeof startLiveLink==='function')startLiveLink();
 
 /* 安裝成 App（PWA）與全螢幕 */

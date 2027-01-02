@@ -107,7 +107,10 @@ function selectSeat(side){
   // A cut to the other end of the aisle avoids passing through seat backs.
   const cut=side>=2||S.seat>=2;
   if(side===3){
-    if(S.seat===3&&S.benchSide)S.benchSide=-S.benchSide;
+    if(S.seat===3&&S.benchSide){
+      S.benchSide=-S.benchSide;
+      if(typeof eggSwap==='function')eggSwap();
+    }
     else S.benchSide??=TS||JP||BULLET?1:-1;
     S.seat=3;S.lookingAtDoor=false;
     // The first frame may still need to build this particular coach.

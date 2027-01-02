@@ -131,3 +131,22 @@ input{width:100%;min-height:44px;padding:8px 10px;border-radius:6px;border:1px s
   #numbers div{padding-inline:13px}dd{font-size:18px}
   .actions button,.primary{font-size:14px;padding-inline:5px}
 }
+/* Badge tickets show the chosen pins at display size, in selection order. */
+[data-kind=badge] .cover{padding:0;color:var(--paper);background:#12304a;min-height:0}
+[data-kind=badge] #art{height:100%;opacity:.38}
+[data-kind=badge] .cover:before{height:100%;background:linear-gradient(#0d2032bf,#132d3b36 60%,#061d32a6)}
+[data-kind=badge] .journey{width:100%;padding:26px 12px 32px;text-align:center;text-shadow:0 2px 4px #0b202c}
+[data-kind=badge] .service{color:#ffda8f;justify-content:center}
+[data-kind=badge] .service i{background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 9px);width:23px}
+[data-kind=badge] h2{font-size:clamp(23px,4vw,35px);margin:8px auto 18px}
+[data-kind=badge] .seal{width:88px}
+[data-kind=badge] .seal b{font-size:24px}
+#badgeDisplay{display:flex;justify-content:center;align-items:center;gap:clamp(4px,2vw,22px);--rail-badge-size:min(20vw,158px)}
+#badgeDisplay svg{filter:drop-shadow(0 6px 5px #091a27a6)}
+#badgeDisplay svg:only-child{--rail-badge-size:174px}
+@media(max-width:800px){
+  [data-kind=badge] .seal{display:none}
+  [data-kind=badge] .journey{padding-block:20px 24px}
+  #badgeDisplay{--rail-badge-size:min(25vw,140px)}
+  #badgeDisplay svg:only-child{--rail-badge-size:136px}
+}

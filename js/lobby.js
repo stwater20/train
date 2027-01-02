@@ -995,7 +995,7 @@ function openLobbyDialog(kind,tab=0){
       ib.onclick=()=>{ window.__installPrompt?.prompt(); window.__installPrompt=null; ib.hidden=true; };
     }
   }
-  if(kind==='collect')bindCareer(area,dialog);
+  if(kind==='collect')bindCareer(area,dialog,tab);
   for(const b of area.querySelectorAll('[data-challenge]'))b.onclick=()=>{
     const req=b.dataset.challenge;
     if(req==='night')setEnv('night');
@@ -1150,6 +1150,7 @@ function showLobby(){
       ${summary?`<div class="platform line-intro travel-summary">${summary.outerHTML}</div>`:
         ROUTE.journey?`<p class="platform travel-summary">${ROUTE.journey.group==='past'?L('歷史想像・現無客運　','Historical trip · No service · ','歴史再現・現在運休　'):''}${L(...ROUTE.journey.desc)}${ROUTE.journey.note?' '+L(...ROUTE.journey.note):''}</p>`:''}
       ${runBook.desk()}
+      ${badgeAlbum.shortcut()}
       ${homeLobby?'':playShelf()}
       <h2 class="platform hall-title" id="travelTitle">${L('查車與轉乘','Maps & journey planning','時刻・乗換案内')}</h2>
       <div class="platform lobby-entries" role="group" aria-labelledby="travelTitle">
