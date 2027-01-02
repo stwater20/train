@@ -7,8 +7,8 @@
 .poster img{display:block;width:100%;height:auto;border-radius:6px}
 .ticket{display:inline-flex;align-items:center;gap:14px;margin-top:22px;background:var(--action,#096b67);color:white;padding:8px 18px;min-height:48px;text-decoration:none;font-weight:600;position:relative;border-radius:5px}
 .ticket span{border-left:1px dashed #ffffff96;font-size:14px;font-weight:480;padding-left:14px}
-.ticket:before,.ticket:after{content:"";position:absolute;top:calc(50% - 6px);background:var(--bg);width:12px;height:12px;border-radius:50%}
-.ticket:before{left:-6px}.ticket:after{right:-6px}
+.ticket:before,.ticket:after{content:"";position:absolute;top:calc(50% - 6px);background:var(--bg);width:6px;height:12px}
+.ticket:before{left:0;border-radius:0 6px 6px 0}.ticket:after{right:0;border-radius:6px 0 0 6px}
 .ticket:hover{background:#075956}
 .entrances{display:flex;gap:6px 20px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .entrances .ticket{margin:0}
@@ -186,7 +186,7 @@ main article[id^="year-"]{scroll-margin-top:80px}
 .feature h4{font-size:18px;line-height:1.5;color:var(--brick);margin:0 0 5px}
 .feature p+h4{margin-top:22px}
 .feature p{font-size:17px;line-height:1.8}
-.feature p:lang(zh),.label p:lang(zh){text-align:justify;text-align-last:start;line-break:strict}
+.feature p:lang(zh),.label p:lang(zh){text-wrap:pretty;line-break:strict}
 .feature-body details{margin:14px 0 4px;border-block:1px solid var(--rule);color:var(--dim);font-size:15px}
 .feature-body summary,.feature-body a{display:flex;align-items:center;min-height:44px;gap:10px;overflow-wrap:anywhere}
 .feature-body summary{justify-content:space-between}

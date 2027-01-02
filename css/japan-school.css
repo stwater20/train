@@ -8,6 +8,7 @@ header{border-bottom:1px solid var(--rule)}
 header>div,footer,.heading,.links,.progress,.keys{display:flex;align-items:center;gap:12px}
 header>div{padding-block:12px}
 header img{display:block}
+header a,header .rail-lang{display:flex;align-items:center;min-height:44px}
 header a,.site-credit,nav a,.links a,.drive a{text-decoration:none;color:var(--ink);font-weight:720}
 .brand{font-size:18px}
 .rail-lang,.site-credit,#kana{margin-left:auto}
@@ -129,9 +130,11 @@ footer{flex-wrap:wrap;padding:22px 0 32px;border-top:1px solid var(--rule);margi
 }
 @media(max-width:640px){
   body{font-size:15px}
+  main{width:100%}
+  main>:not(.hero),header>div,footer{width:calc(100% - 32px);margin-inline:auto}
   header>div{padding-block:9px;gap:9px}
   .brand{font-size:16px}
-  .hero{background:linear-gradient(180deg,#f5efdf00 22vw,#f5efdf 30vw),url('/art/chuo.webp') right top/auto 39vw no-repeat,#f5efdf;margin-top:12px}
+  .hero{background:linear-gradient(180deg,#f5efdf00 22vw,#f5efdf 30vw),url('/art/chuo.webp') right top/auto 39vw no-repeat,#f5efdf;margin:0;border-radius:0}
   .hero>div{padding:29vw 16px 16px;width:auto}
   .hero small{display:none}
   h1{font-size:clamp(23px,6.7vw,33px);margin:6px 0 8px}

@@ -212,7 +212,7 @@ def generate(root,site):
 <link rel="canonical" href="{url}">{tags}
 <meta property="og:url" content="{url}"><meta property="og:title" content="{title}"><meta property="og:image" content="{image}"><meta property="og:description" content="{desc}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css">
-<link rel="stylesheet" href="/css/taiwan-trips.css?v={VERSION}"><script defer src="/js/locale.js"></script>
+<link rel="stylesheet" href="/css/taiwan-trips.css?v=2027010413"><script defer src="/js/locale.js"></script>
 <script type="application/ld+json">{schema}</script></head><body>
 <header><a href="{home}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>{name}</a>{switch(lang,PATH)}</header>
 <main><div class="vista"><img src="/art/taiwan/yilan.webp" width="1100" height="660" alt="" fetchpriority="high">

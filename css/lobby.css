@@ -29,7 +29,13 @@ html:not(.og) body.menu .app{visibility:hidden;overflow:clip}
 .lobby-tools label{gap:8px;position:relative;padding-left:22px;margin-left:9px;height:42px;white-space:nowrap}
 .lobby-tools label:before{content:"";position:absolute;top:10px;bottom:10px;left:0;width:1px;background:var(--line)}
 .lobby-tools label .li-icon:last-of-type{width:15px}
+/* Safari otherwise gives the transparent picker the intrinsic width of its
+   longest option, extending its tap area across neighbouring controls. */
+.lobby-tools select,.metro-gate nav .rail-lang select{
+  -webkit-appearance:none;appearance:none;min-width:0;max-width:100%;margin:0;padding:0;border:0;
+}
 .lobby-tools select{opacity:0;cursor:pointer;position:absolute;inset:0;width:100%;height:100%}
+.lobby-tools label,.metro-gate nav .rail-lang{overflow:clip}
 .lobby .challenge{justify-content:center;border:0;border-radius:0;margin:0;background:var(--selected)}
 .lobby .challenge b,#cabError{color:var(--brake)}
 .lobby #cabError{margin-top:12px;font-weight:700}
@@ -306,7 +312,7 @@ html.has-lobby:not(.og) .app .about-shot{display:none}
   #cabPicks b{font-size:15px}
 }
 @media(max-width:720px){
-  .lobby{--gutter:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+  .lobby{--gutter:max(16px,env(safe-area-inset-left),env(safe-area-inset-right))}
   .lobby :where(h2){font-size:20px}
   .lobby .journey{--art-height:clamp(200px,50vw,312px);background:var(--panel-3)}
   .journey .landscape,.journey[data-line="hualien"] .landscape{left:0;height:var(--art-height)}
@@ -574,7 +580,7 @@ html[data-theme=light] body:not(.playing) .lobby .japan-entry b{color:#28664f}
 .lobby .lobby-logo h1{font:inherit;letter-spacing:inherit}
 .lobby .lobby-note{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:24px 48px;border-top:1px solid var(--line);padding:24px 0 32px}
 .lobby .lobby-note h2{font-size:18px;line-height:1.55}
-.lobby .lobby-note p{font-size:15px;line-height:1.85;color:var(--subtle);max-width:78ch;margin:8px 0}
+.lobby .lobby-note p{line-break:strict;text-wrap:pretty;font-size:15px;line-height:1.85;color:var(--subtle);max-width:78ch;margin:8px 0}
 .lobby .lobby-note a{font-weight:650;text-decoration:underline;text-decoration-color:var(--amber);text-underline-offset:4px}
 .lobby .lobby-faq{grid-column:1/-1;display:grid;grid-template-columns:minmax(140px,22%) 1fr;border-top:1px solid var(--line);padding-top:12px}
 .lobby .lobby-faq h2{padding-top:11px}
@@ -704,7 +710,7 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
   .lobby .rail-pages a{font-size:13px}
 }
 @media(max-width:410px){
-  .lobby .lobby-tools label{padding-left:0;margin:0;min-width:28px;justify-content:center}
+  .lobby .lobby-tools label{padding-left:0;margin:0;min-width:32px;justify-content:center}
   .lobby .lobby-tools label:before{display:none}
   .lobby .lobby-logo{font-size:15px}
   .lobby-tools button{width:33px}
@@ -733,6 +739,7 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
   .lobby-brand{--mark:31px}
   .lobby-head .platform{gap:2px}
   .lobby .menu-toggle{width:32px}
+  .lobby .lobby-tools label{min-width:28px}
   .lobby .lobby-logo .rail-symbol{width:27px}
   :lang(en) .lobby .lobby-logo{font-size:13px}
   :lang(ja) .lobby .lobby-logo{font-size:10px}
@@ -1097,7 +1104,7 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
   .lobby .play-shelf .game-launch{display:grid;grid-template-columns:37% 1fr;align-items:center;min-height:98px}
   .play-shelf .game-launch>div{height:100%;aspect-ratio:auto}
   .play-shelf .models-entry img{object-position:10% center}
-  .play-shelf small{text-wrap:balance}
+  .play-shelf small{text-wrap:pretty;line-break:strict}
   .lobby .platform.lobby-entries{gap:10px}
   .lobby .platform.lobby-entries a{margin-top:0}
   .lobby .platform.lobby-entries small{font-size:13px;line-height:1.45}
@@ -1305,9 +1312,13 @@ body.menu .app .ride-book{display:none}
 }
 @media(max-width:850px){
   .ride-spread{grid-template-columns:minmax(0,1fr);gap:16px}
-  .ride-entries>div{padding-left:32px}
+  .ride-entries>div{padding-left:0}
+  .ride-book .ride-entries h3{padding-left:31px}
+  .ride-book .ride-entries :is(p,li){line-break:strict}
+  .ride-entries>div:before{top:2px}
+  .ride-entries>div+div:before{top:18px}
   .ride-spread figcaption{padding-top:6px}
-  .lobby .ride-spread figcaption button{padding:6px 10px;gap:5px;font-size:14px}
+  .lobby .ride-spread figcaption button{min-height:44px;padding:6px 10px;gap:5px;font-size:14px}
 }
 @media(max-width:380px){
   .ride-spread button .li-icon{display:none}

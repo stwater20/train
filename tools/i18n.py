@@ -65,7 +65,7 @@ def switch(lang,path):
 def chrome(html,lang,site,path):
     # Authored Chinese pages are also input files. Replace managed sections on rebuild.
     block=alternatives(site,path) if path!='/metro/drive/' else ''
-    block+=f'<link rel="stylesheet" href="/css/locale.css?v={REV}">'
+    block+=f'<link rel="stylesheet" href="/css/locale.css?v=2027010413">'
     if lang!='zh':
         scope='metro' if path.startswith('/metro/') else 'extra' if path in ('/dispatch/','/thanks/') else 'rail'
         block+=f'<script defer src="{labels(lang,scope)}"></script>'

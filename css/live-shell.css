@@ -174,6 +174,13 @@
   .live #find{margin-left:4px}
 }
 
+/* A tablet still shows the title. Let the search field take the remaining space. */
+@media(min-width:761px) and (max-width:900px){
+  .live .bar h1{flex:none;font-size:15px;letter-spacing:0}
+  .live .bar #find{flex:1;min-width:0}
+  .live .bar #find input{min-width:0;padding-inline:0}
+}
+
 /* 窄螢幕標題列只留搜尋、狀態與選單 */
 @media(max-width:580px){
   .live .bar{height:56px;gap:8px;padding:0 8px;flex-wrap:nowrap}
@@ -201,11 +208,14 @@
   .live .side .tabs{order:3;margin:0 -4px;padding:3px 0 0;gap:0;border-top:1px solid var(--stroke)}
   .live .side.folded .tabs{border-color:transparent}
   .live .side .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:48px;font-size:12px;line-height:1.2}
-  .live .side .tabs button svg{display:block}
+  .live #side .tabs button{min-width:0;padding:0 2px;font-size:12px;line-height:15px;text-align:center}
+  .live .side .tabs button svg{display:block;flex:none}
   .live .side .tabs button.on{background:none}
   .live .side.folded .tabs button.on{color:var(--muted)}
   .live .pane{padding:0 2px 10px;overscroll-behavior:contain}
   .live .picks button{min-height:40px;padding:3px 15px}
+  .live #hubs button{flex:1 0 auto;min-height:44px;padding-inline:10px}
+  .live #hubs:lang(en) button{flex-basis:28%;padding-inline:4px}
   .live .key summary{min-height:44px}
 
   .live #fold,.live .grip{display:grid;place-items:center;position:absolute;inset:0 0 auto;width:100%;height:24px;padding:0;border:0;background:none;touch-action:none;cursor:grab;z-index:1;-webkit-tap-highlight-color:transparent}

@@ -252,7 +252,7 @@ def page(site, lang):
 <meta property="og:image" content="{site}/og/{lang}-chuo.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#fbfaf5"><link rel="icon" href="/icons/icon.svg">
 <script type="application/ld+json">{compact(schema)}</script>
-<link rel="stylesheet" href="/css/locale.css?v={REV}"><link rel="stylesheet" href="/css/japan-school.css?v={REV}">
+<link rel="stylesheet" href="/css/locale.css?v={REV}"><link rel="stylesheet" href="/css/japan-school.css?v=2027010413">
 <script defer src="/js/locale.js?v={REV}"></script><script defer src="/js/japan-school.js?v={REV}"></script>
 </head>
 <body>

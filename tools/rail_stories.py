@@ -8,7 +8,7 @@ import bento_photos as photos
 from bento_rides import VERSION as BENTO_REV
 from bento_seo import breadcrumbs
 
-REV = '2026123006'
+REV = '2027010413'
 GUIDE_REV = '2027010206'
 
 

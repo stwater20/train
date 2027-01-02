@@ -8,7 +8,7 @@ from i18n import LANG, NATIVE, alternatives, compact, local, write
 from metro import brand
 import stamp_food
 
-GUIDE_REVISION = '2027010203'
+GUIDE_REVISION = '2027010413'
 GUIDE_DATE = '2027-01-02'
 
 # The station name and series title are added separately.

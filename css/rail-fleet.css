@@ -170,7 +170,6 @@ figure img,.vehicle img,#pair img{display:block;width:100%;object-fit:cover}
 .focus-links a:hover span{text-decoration:underline}
 .record{font-size:16px}
 .record :is(p,figcaption){text-wrap:wrap;word-break:normal;line-break:strict}
-.record :is(p,figcaption):lang(zh){text-align:justify;text-align-last:start}
 .record summary{display:flex;align-items:center;gap:8px;color:var(--link);min-height:42px;font-weight:580}
 .record summary::after{content:"＋"}
 .record details[open]>summary::after{content:"−"}

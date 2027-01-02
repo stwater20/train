@@ -174,7 +174,7 @@ def page(site,lang,a,b):
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#f9f8f2">
 <script type="application/ld+json">{compact(graph)}</script>
 <link rel="icon" href="/icons/icon.svg">
-<link rel="stylesheet" href="/css/locale.css?v={REV}"><link rel="stylesheet" href="/css/japan.css?v={MAP_REV}">{SHEET if not a else ""}
+<link rel="stylesheet" href="/css/locale.css?v={REV}"><link rel="stylesheet" href="/css/japan.css?v=2027010413">{SHEET if not a else ""}
 <script defer src="/js/locale.js?v={REV}"></script><script defer src="/js/rail-share.js?v={REV}"></script>
 <link rel="stylesheet" href="/css/route-shelf.css?v={REV}">
 <script defer src="/js/route-shelf.js?v={REV}"></script><script defer src="/js/japan.js?v={MAP_REV}"></script>

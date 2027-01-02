@@ -28,7 +28,7 @@ h1 { font:800 clamp(38px,4vw,55px)/1.14 var(--serif); max-width:76%; margin:.28e
 h1:lang(zh) { font:400 clamp(48px,5.5vw,73px)/1.06 Journal,var(--serif); margin:.19em 0 .1em -.055em; transform:rotate(-2deg); -webkit-text-stroke:.011em }
 h1:lang(en) { font-size:clamp(32px,3.1vw,44px); letter-spacing:-.035em }
 .roman { letter-spacing:.22em }
-#seal { position:absolute; width:min(24%,110px); right:0; bottom:14%; transform:rotate(-12deg) }
+#seal { position:absolute; width:min(24%,110px); right:min(2.5%,12px); bottom:14%; transform:rotate(-12deg) }
 #seal svg { width:100%; height:auto; display:block }
 article figure { grid-column:1; grid-row:1/3; background:#fffefa; padding:13px 13px 10px; box-shadow:0 3px 15px #43463416,0 0 0 1px #505b4c13; transform:rotate(-.8deg) }
 figure img { width:100%; height:auto; display:block }
@@ -91,7 +91,7 @@ html:has(#viewer[open]) { overflow:hidden }
 .meal-nav { margin-top:.8em; display:flex; flex-wrap:wrap; gap:.5em 1.4em; color:var(--green); font-size:15px; font-weight:700 }
 .meal { display:grid; grid-template-columns:36% 1fr; gap:1em; align-items:center }
 .meal img { display:block; width:100%; height:auto }
-.mix:not([hidden]) { display:flex; gap:.6em; align-items:center; color:var(--red); margin-top:1.1em; padding-top:.85em; border-top:1px dashed #bc9777; font-weight:700 }
+.mix:not([hidden]) { display:flex; gap:.6em; align-items:center; color:var(--red); margin-top:1.1em; padding-block:.85em; border-top:1px dashed #bc9777; font-weight:700 }
 .walk h2 { color:var(--green); font-size:22px }
 .walk ol { list-style:none; margin:1em 0 0; padding:0; counter-reset:point }
 .walk li { position:relative; counter-increment:point; padding-left:2.55em }

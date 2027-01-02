@@ -328,7 +328,7 @@ def directions(key,code):
             near,end=STATIONS[path[1]],STATIONS[path[-1]]
             text='試駕' if line['planned'] else '開這段'
             links[end]=f'''<div class="direction"><div><strong>往{end}</strong>
-             <small>下一站　<a href="{station_path(near)}#{key}">{near}</a>　·　距終點 {len(path)-1} 站</small>{last_trains(key,code,path[-1])}</div>
+             <small>下一站 <a href="{station_path(near)}#{key}">{near}</a> · 距終點 {len(path)-1} 站</small>{last_trains(key,code,path[-1])}</div>
              <a class="start" href="{drive(key,code,path[-1])}">{icon('train')}{text}</a></div>'''
     status='（規劃中）' if line['planned'] else ''
     ask='' if line['planned'] or 'class="ends"' in ''.join(links.values()) else f'<p class="ask">首末班車時間請查<a href="{line["source"][1]}">{line["source"][0]}</a></p>'
@@ -431,7 +431,7 @@ def build_metro(root, site, src):
 <meta property="og:url" content="{site}{path}"><meta property="og:type" content="website">
 <meta property="og:image" content="{site}/og.jpg"><meta property="og:locale" content="zh_TW">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1016"><script>try{{var t=localStorage.getItem("theme")||localStorage.getItem("live-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;if(t==="light")document.querySelector("meta[name=theme-color]").content="#f4f6f8"}}catch(e){{}}</script>
-<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v={VERSION}">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v=2027010413">
 <script type="application/ld+json">{data}</script>
 <script defer src="/js/metro-network.js?v={VERSION}"></script>{early}<script defer src="/js/metro-guide.js?v={VERSION}"></script>{late}
 </head><body class="guide">

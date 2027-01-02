@@ -75,7 +75,7 @@ def guide(root, site, brand, bus):
 <meta property="og:locale" content="zh_TW"><meta property="og:url" content="{url}">
 <meta property="og:image" content="{image}"><meta property="og:image:alt" content="{name}地圖操作示意">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{image}">
-<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/traffic-guide.css">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/traffic-guide.css?v=2027010413">
 <script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script>
 </head><body class="{layer}">
 <header><a href="/"><img src="/icons/icon.svg" alt="" width="32" height="32">台灣鐵道</a><a href="/live/">列車即時地圖</a></header>

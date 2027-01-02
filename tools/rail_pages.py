@@ -21,7 +21,7 @@ def countries(section,lang='zh',jp=False):
 def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.jpg',schema=None):
     collection = kind in ('rail-fleet','rail-museum')
     style_rev = COLLECTION_REV if collection else REV
-    page_rev = '2027010222' if collection else style_rev
+    page_rev = '2027010413' if collection or kind=='rail-delays' else style_rev
     regions = countries(path.split('/')[1]) if collection else ''
     extras = '<a href="/delays/">誤點榜</a><a href="/status/">營運狀態</a>' if collection else ''
     url=site+path
@@ -43,7 +43,7 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
         nav+=f'<a href="/{slug}/"{secondary}{current}>{name}</a>'
     script_rev={'rail-delays':'2027010301','rail-status':'2027010202'}.get(kind,REV)
     if collection: script_rev=page_rev
-    if kind in ('rail-delays','rail-status'): page_rev=script_rev
+    if kind=='rail-status': page_rev=script_rev
     data_js=f'<script defer src="/js/rail-data.js?v={script_rev}"></script>' if kind=='rail-delays' else ''
     html=f'''<!doctype html>
 <html lang="zh-Hant"{timetable_attr(root) if kind=='rail-delays' else ''}><head>

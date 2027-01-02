@@ -25,7 +25,7 @@ LEADS = {
 def label(key, lang):
     return TITLES[key][list(LANG).index(lang)]
 
-GUIDE_REV = '2026123101'
+GUIDE_REV = '2027010413'
 
 
 # These short worked examples are static so a train passenger can read them
@@ -353,7 +353,8 @@ def generate(root,site,route_text):
             nav=''
             for k in TITLES:
                 current=' aria-current="page"' if k==key else ''
-                nav+=f'<a href="{home}{k}/"{current}>{label(k,lang)}</a>'
+                nav_label = {'cab':'Cab controls','etiquette':'Train etiquette','careers':'Rail careers','privacy':'Data and privacy','report':'Report issue'}.get(k, label(k,lang)) if lang=='en' else label(k,lang)
+                nav+=f'<a href="{home}{k}/"{current}>{nav_label}</a>'
             graph=[{'@type':'Article','headline':title,'url':url,'inLanguage':LANG[lang],'description':desc,'image':photo}]
             if key in SEARCH_TITLES:
                 graph.append({'@type':'BreadcrumbList','itemListElement':[
