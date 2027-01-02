@@ -147,7 +147,7 @@ function loadValley(){
     if(!valleyScripts.has(key))valleyScripts.set(key,new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.async=false;
-      const rev=key==='valley'?'2027010206':'2026123173';
+      const rev=['valley','valley-stations','valley-river'].includes(key)?'2027010211':'2026123173';
       script.src=new URL('js/'+key+'.js?v='+rev,siteRoot);
       script.onload=resolve;
       script.onerror=()=>{valleyScripts.delete(key);reject(new Error('Missing scenery: '+key))};
@@ -228,7 +228,7 @@ async function prepareCab(approach){
   try{
     const fontsReady=Promise.race([fl.catch(()=>{}), new Promise(r=>setTimeout(r,2000))]);
     // Only fetch the selected landscape. A slow connection can still start with the built-in scenery.
-    const modulePath=VALLEY||THSR||AL||ROUTE.journey?'./hualien.js?v=2026123173':PINGXI?'./pingxi-scene.js?v=2027010206':
+    const modulePath=VALLEY||THSR||AL||ROUTE.journey?'./hualien.js?v=2027010211':PINGXI?'./pingxi-scene.js?v=2027010206':
       HANEDA||BULLET||JR_CITY?'./tokyo-scene.js?v=2027010102':
       JP||KY||KK?'./coastal-japan.js?v=2027010102':
       TS||AP||ROUTE.metro?'./metro-horizon.js?v=2026123168':null;

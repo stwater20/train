@@ -49,6 +49,23 @@ if(shots)mkdirSync(shots,{recursive:true});
       assert.deepEqual(run,{end:extended?19900:17200,doors:[false,false,true,true,false,false].slice(0,extended?6:5),
         crossings:9,track:[false,true,false,true,false,true,true],lift:[0,7.2,0],art:true});
       await snap('cab');
+      // Tier changes must take effect even when parked at a fixed camera.
+      const levels=await page.evaluate(()=>{
+        const mode=railFX.mode;
+        S.pos=13570;S.next=3;ENV=ENVS.morning;applyEnv();
+        const samples=['standard','eco','standard'].map(tier=>{
+          railFX.select(tier);render(.033);
+          let shade=false,rice=false;
+          R3.scene.traverseVisible(mesh=>{
+            const name=mesh.material?.name;
+            if(name==='valley-leaf-shade')shade=true;
+            if(name==='valley-rice')rice=mesh.geometry.drawRange.count/mesh.geometry.index.count;
+          });
+          return [shade,rice,R3.renderer.getContext().getError()];
+        });
+        railFX.select(mode);return samples;
+      });
+      assert.deepEqual(levels,[[true,1,0],[false,1/3,0],[true,1,0]]);
       const passenger=await page.evaluate(async()=>{
         await startTour(true);S.pos=12185;S.t=45;S.next=2;S.doors=false;S.v=8;
         tourLook(-1);tourTickPOI();resize();render(.04);hud(performance.now());
@@ -86,7 +103,8 @@ if(shots)mkdirSync(shots,{recursive:true});
         return m.equals(R3.cam.matrixWorld)&&m.elements.every(Number.isFinite)&&R3.cam.zoom>0;
       }),'Fixed shot did not engage in auto mode');
       await snap('night');
-      assert.equal(scenery.length,4);
+      assert.deepEqual(scenery.sort(),['light','river','stations','track'].map(k=>'/js/valley-'+k+'.js')
+        .concat('/js/valley.js'),'Load each valley module once after departure');
       assert.deepEqual(errors,[]);
       console.log(run.end,width+'x'+height,spots.length,'views, driver, passenger, night and rain OK');
       await page.close();

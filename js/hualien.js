@@ -1,6 +1,8 @@
 /* 花東線及支線共用地景。軌道座標、河川區間及地形來自同一條線，不另建行車模型。 */
 export async function prepare(){
   const images={};
+  const lighting=VALLEY?import('./valley-light.js?v=2027010211')
+    .catch(err=>console.warn('Using standard mountain light',err)):null;
   const layers=AL?['sky','forest']:THSR?['sky','forest','trees','rice']:['sky','forest','trees','verge','hedge','rice'];
   await Promise.all(layers.map(async name=>{
     const image=new Image();
@@ -8,7 +10,8 @@ export async function prepare(){
     await image.decode();
     images[name]=image;
   }));
-  return options=>build(images,options);
+  const light=await lighting;
+  return options=>build(images,options,light);
 }
 
 // 自繪材質以插畫的 sRGB 色票調色，在輸出前轉回線性空間供 Three.js 合成。
@@ -159,7 +162,7 @@ const ridgeFragment='#define VALLEY_SKY\n'+hillside+`
   }
 `;
 
-function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
+function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO},light){
   function map(image,repeat=false){
     const texture=new T.Texture(image);
     if(repeat)texture.wrapS=texture.wrapT=T.MirroredRepeatWrapping;
@@ -189,7 +192,10 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   const ocean=heping?'#define HEPING_SKY\n':ROUTE.journey?.coast===-1?'#define COASTAL_SKY\n':ROUTE.coast&&ROUTE.journey?'#define SHENAO_SKY\n':'';
   skyMat.fragmentShader=ocean+'#define VALLEY_SKY\n'+skyFragment;
   skyMat.toneMapped=false;
+  let last=-Infinity,cropGeometry;
+  const rift=light?.valleyLight(T,weather);
   function forestMaterial(forest){
+    if(rift)return rift.ridge(forest,weatherGLSL);
     return new T.ShaderMaterial({
       side:T.DoubleSide,toneMapped:false,uniforms:{...weather,forest:{value:forest}},
       vertexShader:`varying vec3 p,n;void main(){
@@ -263,7 +269,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
 
   // 植物按里程成批送到 GPU。立木固定在世界座標；草穗有兩個相交的葉面，
   // 根部不動，靠近頂端才會受風。遠處收掉細葉，避免鐵道旁的碎點閃爍。
-  const batches=[],broadleaf=[],verge=[],understory=[],hedges=[],shadows=[];
+  const crowns=[],batches=[],broadleaf=[],verge=[],understory=[],hedges=[],shadows=[];
   function shrub(s,lat,y,r,h,k){
     if(!VALLEY&&lat>10&&lat<14)lat=Math.max(lat,11.1+r*1.16);
     const raised=VALLEY||ROUTE.journey?.double;
@@ -287,6 +293,12 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     const width=height*(.67+.36*rnd(k+3));
     broadleaf.push({s,lat,h:y-.12,sy:height,sx:width,ry:k%6,
       c:[0xfffac9,0xc0dac3,0xe7efd4,0xccdea9,0xc6efe8,0xede6b6][Math.floor(rnd(k+63)*6)]});
+    if(rift&&Math.abs(lat)<130&&y<.1&&!valleyClearance(s)){
+      // Position on the ground strip, carrying its longitudinal grade in
+      // the spare depth scale. Skip trees planted up on the river banks.
+      const grade=(visElev(s+3)-visElev(s-3))/6;
+      crowns.push({s,lat,h:-.058,sy:height,sx:width,sz:1+grade});
+    }
     if(Math.abs(lat)<130)shadows.push({s,lat:lat+width*.24,h:y+(Math.abs(lat)<48 ? .52 : .16),sx:width*1.66,sz:width*1.13});
   }
   const {grass,plants}=tracksidePlants(T,weather,batch);
@@ -379,13 +391,18 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
         float glaze=valueNoise(p.xz*.053+time*vec2(.087,-.14));
         float grain=texture2D(rice,p.xz*.134+vec2(.014*sway,0.)).g;
         float shade=valueNoise(p.xz*.008+time*.006);
+        vec3 seed=texture2D(rice,vec2(x,.86*road.y)*.47).rgb;
+        float waves=.5+.5*sin(x*.68+road.y*.21+time*1.33+glaze*4.);
         float raw=(k>.78?road.y+.11*x:x)+.12*glaze;
         float ridges=sin(raw*8.3+sway*.15);
         float closeup=1.-far;
         vec3 hue=mix(vec3(.23,.48,.24),vec3(.62,.72,.28),smoothstep(.16,.71,k));
         hue=mix(hue,vec3(.90,.68,.26),smoothstep(.68,.93,k));
-        float depth=.26+.59*grain+.15*ripple+.32*glaze+.088*ridges*closeup;
+        float depth=.29+.48*grain+.11*ripple+.29*glaze+.047*ridges*closeup+.19*seed.g;
+        depth+=.085*waves*(.19+.81*closeup);
         vec3 crop=hue*depth;
+        crop=mix(crop,crop*vec3(.83,.82,.69),smoothstep(.43,.83,glaze)*.41);
+        crop+=vec3(.18,.155,.067)*smoothstep(.4,.96,seed.r)*waves;
         // A denser ridge on the far side makes the reflections of the
         // mountain foot darker than the open sky in the shallow paddies.
         if(k<.205||edge<1.21){
@@ -395,7 +412,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
           vec3 sky=texture2D(panorama,vec2(heading,clamp(.042+1.79*height,.04,.6))).rgb;
           float hill=(road.x>0.?.156:.09)+.044*sin(heading*13.)+.013*sin(heading*34.);
           vec3 reflection=mix(vec3(.24,.39,.36),sky,smoothstep(hill-.041,hill+.04,height));
-          vec3 wet=mix(vec3(.25,.34,.27),reflection,.48+.26*glaze);
+          vec3 wet=mix(vec3(.17,.30,.26),reflection,.66+.23*glaze);
           float sprout=smoothstep(.62,.92,ridges)*closeup;
           wet+=vec3(.31,.29,.16)*smoothstep(.74,.86,ripple);
           wet=mix(wet,vec3(.39,.59,.21),sprout*.58);
@@ -408,6 +425,8 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
         mud*=.70+.4*glaze+.14*ripple;
         vec3 c=mix(mud,crop,smoothstep(.37,.59+.22*far,bank));
         c*=.69+.31*smoothstep(.22,1.38,abs(bank-.4));
+        c+=vec3(.15,.12,.045)*smoothstep(.38,.83,grain)*(1.-smoothstep(.17,.46,bank));
+        c*=1.-.27*smoothstep(.21,.36,bank)*(1.-smoothstep(.32,.8,bank));
         return c*mix(vec3(.71,.81,.86),vec3(1.16,1.14,1.07),smoothstep(.22,.80,shade));
       }
     `,{rice:{value:rice},panorama:skyMat.uniforms.panorama});
@@ -612,22 +631,39 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
       if(a>END)continue;
       for(let s=a+2;s<b-2;s+=3.54){
         if(CROSSINGS.some(c=>Math.abs(c-s)<9))continue;
-        for(let x=near;x<Math.min(near+16,39);x+=1.52){
+        for(let x=near+.42;x<Math.min(near+16,39);x+=1.41){
           if((Math.abs(s-6722)<11&&x>28)||(Math.abs(s-11120)<11&&x>23)||
              (Math.abs(s-13681)<11&&x>22)||(Math.abs(s-18972)<11&&x>27))continue;
           const q=s+.11*x,n=Math.floor(q/54);
           if(q-n*54<2.3||q-n*54>51.7)continue;
           const seed=(8*n+Math.floor(n/4)*11+(side<0?13:0))%29;
           const k=s*39+x*122,wet=seed/29<.205;
-          plants.push({s,lat:side*(x+.21*rnd(k+11)),h:-.16,ry:Math.PI/2+.12*(rnd(k)-.5),
-            sx:wet?3.52:4.21,sy:(wet?.29:.88)*(.82+.32*rnd(k+1)),c:colors[seed]});
+          plants.push({s,lat:side*(x+.21*rnd(k+11)),h:-.16,ry:Math.PI/2+.25*(rnd(k)-.5),
+            sx:3.76,sz:1.41,sy:(wet?.27:.72)*(.82+.32*rnd(k+1)),c:colors[seed]});
         }
       }
     }
+    // Stagger short, bent fan-shaped clumps at different depths in each
+    // planting row. The central clump alone remains on distant plots.
+    const patch=new T.BufferGeometry(),positions=[],texcoords=[],indices=[];
+    cropGeometry=patch;
+    for(const row of [1,0,2]){
+      const start=positions.length/3,depth=(row-1)*.31;
+      for(let j=0;j<=4;j++){
+        const k=733*row+j*37,u=j/4,x=u-.5+(row-1)*.042;
+        const z=depth+.129*(rnd(k)-.5),h=.63+.46*rnd(k+1);
+        positions.push(x,0,z,x+.019*(rnd(k+2)-.5),h,z+.14*(rnd(k+3)-.5));
+        texcoords.push(u,0,u,1);
+        if(j){const n=start+2*j;indices.push(n-2,n-1,n,n-1,n+1,n);}
+      }
+    }
+    patch.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    patch.setAttribute('uv',new T.Float32BufferAttribute(texcoords,2));
+    patch.setIndex(indices);
     const blade=new T.ShaderMaterial({
-      uniforms:{...weather,ears:{value:ears}},side:T.DoubleSide,toneMapped:false,
+      uniforms:{...weather,ears:{value:ears},detail:rift?.uniforms.detail??{value:1}},side:T.DoubleSide,toneMapped:false,
       vertexShader:`
-        uniform float time;
+        uniform float time,detail;
         varying vec2 st;
         varying vec3 tint;
         varying float dist,seedlings;
@@ -635,13 +671,17 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
           vec4 root=instanceMatrix[3];
           seedlings=1.-step(.4,length(instanceMatrix[1].xyz));
           dist=length(root.xyz-cameraPosition);
-          float shrink=1.-smoothstep(42.,84.,dist);
-          float wind=sin(dot(root.xz,vec2(.23,.61))+time*1.85);
-          vec3 blade=vec3(position.x,uv.y*shrink*(.96+.11*wind),0.);
-          vec4 world=instanceMatrix*vec4(blade,1.);
-          world.x+=.12*wind*uv.y*shrink;
+          vec4 base=instanceMatrix*vec4(position.x,0.,position.z,1.);
+          float lag=dot(base.xz,vec2(.68,.21));
+          float wind=sin(lag+time*1.33+1.94);
+          float shrink=1.-smoothstep(43.,82.,dist);
+          float center=1.-step(.17,abs(position.z));
+          float spread=1.-smoothstep(23.+detail*15.,40.+detail*15.,dist);
+          float reach=shrink*max(center,spread);
+          vec4 world=instanceMatrix*vec4(position.x,position.y*reach,position.z,1.);
+          world.x+=(.052+.071*wind)*uv.y*reach;
           st=uv;
-          tint=pow(instanceColor,vec3(.4545));
+          tint=pow(instanceColor,vec3(.4545))*(.84+.16*wind+.08*sin(lag*6.3));
           gl_Position=projectionMatrix*viewMatrix*world;
         }`,
       fragmentShader:weatherGLSL+`
@@ -658,13 +698,14 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
             float tuft=abs(fract(st.x*12.+.041*e.r)-.5);
             if(tuft>.11+.27*st.y||st.y>.47+.38*e.r)discard;
           }
-          vec3 c=tint*(.46+.58*e.r)*(.75+.51*st.y);
+          vec3 c=tint*(.36+.71*e.r)*(.69+.62*st.y);
           c+=mix(vec3(.12,.102,.045),vec3(.18,.24,.08),seedlings)*smoothstep(.46,.87,st.y);
           gl_FragColor=outputColor(mix(lightAt(c),air,smoothstep(6.,mix(346.,142.,rain),dist)));
           #include <encodings_fragment>
         }`
     });
-    batch(new T.PlaneGeometry(),blade,plants,90);
+    blade.name='valley-rice';
+    batch(patch,blade,plants,90);
   }
   function finish(classic){
     if(VALLEY)earRows();
@@ -704,7 +745,9 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
   }
   // 把排好的植物送上 GPU。
   function grow(){
-    plants(broadleaf,map(images.trees),890,true);
+    const trees=map(images.trees);
+    plants(broadleaf,trees,890,true);
+    if(crowns.length)batch(new T.PlaneGeometry(),light.canopyMaterial(T,rift.uniforms,trees),crowns,140);
     plants(hedges,map(images.hedge),500,false,VALLEY||SHENAO||ROUTE.journey?.double);
     const meadow=map(images.verge);
     plants(verge,meadow,105);
@@ -722,6 +765,7 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
 
   function lighting(key,L){
     const sunrise=key==='first'||key==='dawn';
+    last=-Infinity;
     weather.night.value=key==='night'?1:sunrise?1-dawnK():0;
     weather.sunset.value=key==='dusk' ? 1 : key==='golden' ? .46 : sunrise ? .66 : 0;
     weather.rain.value=key==='showers'?cloudCover(S.t):key==='rain'?1:key==='mist'?.7:0;
@@ -729,13 +773,24 @@ function build(images,{T,scene,M,tex,inst,ribbon,skyMat,ANISO}){
     const c=weather.air.value;
     c.set(((L.fog[0]>>16)&255)/255,((L.fog[0]>>8)&255)/255,(L.fog[0]&255)/255);
   }
-  let last=-Infinity;
   function tick(s,t){
     weather.time.value=t;
+    const quality=window.railFX?.level??1;
+    if(rift){
+      rift.uniforms.detail.value=quality===0?0:1;
+      if(rift.quality!==quality){
+        // Eco draws just the central row, even on a mid-ride downgrade.
+        if(cropGeometry)cropGeometry.setDrawRange(0,cropGeometry.index.count/(quality===0?3:1));
+        rift.quality=quality;last=-Infinity;
+      }
+    }
     if(pacific)pacific.z=liwu?1-smooth(560,2420,s):chongde?1:smooth(15000,15400,s);
     if(Math.abs(s-last)<8)return;
     last=s;
-    for(const {mesh,lo,hi} of batches)mesh.visible=s>lo&&s<hi;
+    for(const {mesh,lo,hi} of batches){
+      mesh.visible=s>lo&&s<hi&&(mesh.material.name!=='valley-leaf-shade'||
+        (quality>0&&weather.night.value<.9&&weather.rain.value<.9));
+    }
   }
   return {islandRidge:VALLEY||ROUTE.journey?forestMaterial(forest):null,mountains,tree,shrub,roof,overhead,street,finish,lighting,tick,
     paddy:VALLEY?paddy:null,kit:{weather,weatherGLSL,hillside,forest,gravel,rice,map,images,surface,grass,grow,broadleaf,hedges,verge,understory}};

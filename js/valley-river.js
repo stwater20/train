@@ -10,6 +10,86 @@ function valleyLift(s){
   return 7.2*smooth(15500,16620,s)*(1-smooth(17440,18200,s));
 }
 
+// Aerial reference, northbound across Mugua. Pale stone bars, dark damp
+// channels and reeds survive even where no deep water reaches the piers.
+// https://www.motc.gov.tw/ch/app/data/view?id=14&module=news&serno=5515faa7-0c20-46e0-bd7e-aaac02327967
+// Reuse the route's gravel and cloud noise textures. Only these bridge spans
+// need the pier spacing and bed profile. Leave the canals and Lao Creek alone.
+function muguaSurfaces(api,bed,water,i,piers){
+  const [a,b]=valleyRivers[i],weather=R3x.valleyArt.islandRidge.uniforms;
+  const stone=bed.clone(),stream=water.clone();
+  stream.map=weather.grainMap.value;
+  stream.vertexColors=true;
+  const {batch}=railBridgeBatch(api,stone,stream);
+  const pitch=(b-a)/piers;
+  const shade=`
+    uniform float bridgeStart, pierStep, wet;
+    float contact(vec2 p){
+      // Geometry outside the live shadow map still needs contact under
+      // each column, including both carriageways of the parallel road.
+      float s=p.x+bridgeStart;
+      float highway=-55.-31.*smoothstep(8440.,10220.,s);
+      float rx=abs(abs(p.y-highway)-8.25);
+      float roadPitch=1225./23.;
+      float rail=length(vec2(mod(p.x+.5*pierStep,pierStep)-.5*pierStep,p.y*.82));
+      float road=length(vec2(mod(s-8790.+.5*roadPitch,roadPitch)-.5*roadPitch,rx));
+      float foot=min(rail,road*.77);
+      float beam=min(abs(p.y),abs(p.y-highway)*.38);
+      return (.43+.57*smoothstep(.84,4.7,foot))*(.74+.26*smoothstep(1.,8.,beam));
+    }
+  `;
+  for(const mat of [stone,stream]){
+    const isWater=mat===stream;
+    mat.customProgramCacheKey=()=>isWater?'mugua-flow':'mugua-silt';
+    mat.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,{bridgeStart:{value:a},pierStep:{value:pitch},
+        wet:weather.rain,sunTint:weather.sunset,riverTime:weather.time,skyLight:weather.sunDir});
+      if(!isWater){
+        shader.fragmentShader=shade+shader.fragmentShader.replace('#include <map_fragment>',`
+          vec2 p=vUv/vec2(.091,.102);
+          float pebbles=texture2D(map,vUv*1.6).g;
+          float shale=texture2D(map,vUv.yx*.353).r;
+          float wash=texture2D(map,vUv*vec2(.138,.071)+.021*shale).r;
+          vec3 mottling=mix(vec3(.66,.83,.97),vec3(1.,.98,.91),smoothstep(.49,.95,wash));
+          diffuseColor.rgb*=mottling*contact(p)*(.26+.66*pebbles)*(.06+.98*shale)*(1.-.25*wet);
+        `);
+        return;
+      }
+      shader.fragmentShader=shade+`
+        uniform float riverTime,sunTint;
+        uniform vec3 skyLight;
+      `+shader.fragmentShader.replace('#include <color_fragment>','')
+        .replace('#include <map_fragment>',`
+          vec2 p=vUv/vec2(.085,.061);
+          // Interpolate depth between the wetted edges and the channel.
+          float depth=vColor.r;
+          float flow=riverTime*(1.+.3*wet);
+          vec3 eye=normalize(vViewPosition*mat3(viewMatrix));
+          vec4 a=texture2D(map,vUv*vec2(.21,.39)+vec2(.003*flow,.026*flow));
+          vec4 b=texture2D(map,vUv*vec2(.41,.88)+.06*a.rg+vec2(0.,.074*flow));
+          float wave=clamp((a.b+b.a-1.)*1.56+.3*(a.r-.5),-.73,1.);
+          float ripple=smoothstep(.44,.87,wave);
+          vec3 shallow=vec3(.14,.181,.165);
+          vec3 current=mix(shallow,vec3(.039,.182,.189),smoothstep(.09,.94,depth+.27*wave));
+          float sky=1.-smoothstep(.06,.53,eye.y-.112*wave);
+          vec3 blue=mix(vec3(.15,.31,.44),vec3(.73,.43,.26),sunTint);
+          current=mix(current,blue,.49*sky+.076*wave);
+          current=mix(current,vec3(.152,.18,.18),.59*wet);
+          // Current flows east. The twin wakes widen downstream of the piers.
+          float across=abs(mod(p.x+.5*pierStep,pierStep)-.5*pierStep);
+          float wash=1.-smoothstep(.24,1.3,abs(across-(1.59-.19*p.y+.44*wave)));
+          wash*=smoothstep(-18.,-1.,p.y)*(1.-smoothstep(-1.,1.4,p.y));
+          float facing=max(0.,dot(eye,normalize(skyLight*vec3(-1.,1.,-1.))));
+          float sparkle=.48*pow(facing,16.)*(1.-wet)*ripple;
+          float edge=1.-smoothstep(.0,.61,depth);
+          current+=vec3(.71,.79,.82)*(.033*wave+(.38*edge+.43*wash+.043)*ripple+.11*wash+sparkle);
+          diffuseColor.rgb*=current*contact(p);
+        `);
+    };
+  }
+  return [batch(a,b,stone),batch(a,b,stream)];
+}
+
 function valleyBridges(api){
   const {T,tree,shrub}=api;
   const {lot,flush}=touristLots(api);
@@ -23,11 +103,13 @@ function valleyBridges(api){
   // the shorter northern bridge passes over the vegetated overflow
   // channel. The active channels braid across much broader gravel bars.
   const floor=[-4.91,-5.9,-8.72,-12.23,-7.78],slope=[.002,0,.005,.006,.003];
+  const pierCounts=[2,1,14,18,4];
   const riverY=(i,x)=>floor[i]+x*slope[i];
   function basin(i){
     const [a,b]=valleyRivers[i],span=b-a,spill=i===2,main=i===3,small=i===0;
-    const earth=batch(a,b,bed),surface=batch(a,b,water);
-    const datum=fr((a+b)/2).y,green=0x708250,wet=0x7f847a,dry=0xc7c3b6;
+    const mugua=(spill||main)&&!!R3x.valleyArt?.islandRidge?.uniforms.grainMap;
+    const [earth,surface]=mugua?muguaSurfaces(api,bed,water,i,pierCounts[i]):[batch(a,b,bed),batch(a,b,water)];
+    const datum=fr((a+b)/2).y,green=0x708250,wet=mugua?0x616a64:0x7f847a,dry=mugua?0xa4aaa9:0xc7c3b6;
     function section(x){
       const height=riverY(i,x),wobble=Math.sin(x*.036)+.4*Math.cos(x*.094)+.13*Math.sin(x*.193);
       const lobes=main?[
@@ -36,6 +118,14 @@ function valleyBridges(api){
         [.795-.032*wobble-.00018*x,.014+.005*Math.cos(x*.056)]
       ]:spill?[[.42+.039*wobble+.095*Math.sin(x*.018),.021+.007*Math.sin(x*.048)]]:
         [[.5+.028*wobble+.081*Math.sin(x*.019),small?.153:.106]];
+      if(mugua){
+        for(let j=0;j<lobes.length;j++){
+          const bar=lobes[j],last=lobes[j-1];
+          bar[0]+=.0027*Math.sin(.43*x+2.79*j)+.0038*Math.cos(x*.24+j);
+          bar[1]*=.93+.06*Math.sin(.312*x+j*11)+.14*Math.sin(x*.137+j);
+          if(last)bar[0]=Math.max(bar[0],last[0]+last[1]+bar[1]+.058);
+        }
+      }
       const row=[],channels=[];
       const at=(u,h,c)=>{
         const s=a+span*u;
@@ -44,8 +134,8 @@ function valleyBridges(api){
         // the railway gradient, including the rising approach to Lao.
         if(c===dry||c===grass){
           const swale=Math.sin(x*.097+u*52)+.5*Math.cos(x*.38-u*53);
-          if(swale>1)c=c===grass?green:0xabaa98;
-          if(swale<-.86)c=c===grass?0xa7ae74:0x9f998b;
+          if(swale>1)c=c===grass?green:mugua?0xb8b6ae:0xabaa98;
+          if(swale<-.86)c=c===grass?0xa7ae74:mugua?0x798589:0x9f998b;
         }
         return [s,x,datum+height+h-fr(s).y,c];
       };
@@ -58,12 +148,17 @@ function valleyBridges(api){
             at(l*.48,(main?3.48:2.69)+.24*wobble,small?stone:main?0xa7a286:grass),
             at(l*.68,1.62+.32*wobble,spill?green:dry));
         }else for(let j=1;j<9;j++){
-          row.push(at(prev+j*(l-prev)/9,1.12+1.44*Math.sin(j*.34)+.29*Math.cos(x*.12+j)+
+          const u=mugua?prev+lip+j*(l-prev-2*lip)/9:prev+j*(l-prev)/9;
+          row.push(at(u,1.12+1.44*Math.sin(j*.34)+.29*Math.cos(x*.12+j)+
             .44*rnd(x+j),j%3?dry:0xbab8ae));
         }
         row.push(at(l-lip,.59-.23*wobble,dry),at(l,-.09,wet),at(mid,-.98,wet),at(r,-.07,wet),
           at(r+lip,.49+.17*wobble,dry));
-        channels.push([at(l-.36/span,0),at(r+.36/span,0)]);
+        if(mugua){
+          const h=Math.min(w*.8,4/span);
+          channels.push([at(l-.36/span,0,0),at(l+h*.38,0,0xa5a5a5),at(l+h,0,0xffffff),
+            at(r-h,0,0xffffff),at(r-h*.38,0,0xa5a5a5),at(r+.36/span,0,0)]);
+        }else channels.push([at(l-.36/span,0),at(r+.36/span,0)]);
         prev=r;
       }
       row.push(at(prev+.35*(1-prev),1.67-.33*wobble,spill?grass:dry),
@@ -73,30 +168,77 @@ function valleyBridges(api){
       return {row,channels};
     }
     const count=compact?104:166;
-    const rows=Array.from({length:count+1},(_,j)=>section(j*660/count-330));
+    // Spend most of the existing sections on banks closest to the viewer.
+    const offsets=Array.from({length:count+1},(_,j)=>{
+      const t=j*2/count-1;
+      return mugua?330*t*(.53+.47*t*t):j*660/count-330;
+    });
+    const rows=offsets.map(section);
     const sample=t=>rows[Math.round(t*count)];
     earth.strip(count,t=>sample(t).row);
     for(let j=0;j<rows[0].channels.length;j++)surface.strip(count,t=>sample(t).channels[j]);
     earth.finish();surface.finish();
-    const gravel=[0x8d8a7c,0xbfc0b9,0x726d61,0x888e8c,0xa89783];
+    // Sample the same two triangles that railBridgeBatch.strip emitted.
+    // An analytical cross-section here would miss the mesh on low detail.
+    const heights=rows.map(({row})=>row.map(([s,,h])=>[s,fr(s).y+h]));
+    function groundAt(s,x){
+      let j=0,end=count;
+      while(end>j+1){
+        const m=(j+end)>>1;
+        if(offsets[m]>x)end=m;else j=m;
+      }
+      const v=(x-offsets[j])/(offsets[j+1]-offsets[j]);
+      const bottom=heights[j],top=heights[j+1];
+      let k=1;
+      while(bottom[k][0]*(1-v)+top[k][0]*v<s)k++;
+      const [p,h]=bottom[k-1],[q,l]=bottom[k],[r,m]=top[k-1],[t,n]=top[k];
+      return (s<q*(1-v)+r*v
+        ?h*(1-v)+m*v+(l-h)*(s-p*(1-v)-r*v)/(q-p)
+        :l*(1-v)+n*v+(n-m)*(s-q*(1-v)-t*v)/(t-r))-fr(s).y;
+    }
+    if(mugua){
+      // Patches of pale grasses on stable bars. Reuse the moving plant
+      // atlas on the route and attach each tuft to its own root position.
+      const {grass:tuft,understory,verge}=R3x.valleyArt.kit;
+      const patches=main?[[.219,23],[.403,-36],[.445,64],[.673,-21],[.92,46]]:
+        [[.192,-38],[.276,55],[.341,-6],[.555,-34],[.596,36],[.776,-45]];
+      for(const [u,cross] of patches){
+        const center=a+u*span;
+        for(let j=0;j<(compact?35:74);j++){
+          const k=Math.floor(center)*171+11*j,scale=.11+.89*rnd(k),theta=k*2.3999;
+          const x=cross+scale*Math.cos(theta)*(main?15:21);
+          const s=center+scale*Math.sin(theta)*(main?6.4:11)+4*Math.sin(.21*x);
+          const h=groundAt(s,x);
+          if(h+fr(s).y-datum-riverY(i,x)<.43||Math.abs(x)<4.3)continue;
+          const w=(.78+.49*rnd(k+9))*(compact?6.3:4.6);
+          tuft(!compact&&j%3===0?verge:understory,s,x,h-.07,w,.91+1.25*rnd(k+7),k);
+        }
+      }
+    }
+    const gravel=mugua?[0x9a9b98,0xcfd0cb,0x767b7b,0x858d90,0xd7d3c6]:[0x8d8a7c,0xbfc0b9,0x726d61,0x888e8c,0xa89783];
     for(let j=0;j<(main?886:spill?529:small?177:278);j++){
       const k=i*4581+j*31,x=(rnd(k+3)-.5)*(main&&j%2?184:574),u=.044+.912*rnd(k+2),s=a+u*span;
       const edge=Math.min(u,1-u),bar=main&&Math.abs(Math.sin(.047*x+.094*s))>.88;
       const plants=(edge<(main?.096:spill?.332:.21)||bar)&&Math.abs(x)>12;
       if(compact&&!plants&&Math.abs(x)>53&&j%5)continue;
-      const row=section(x).row,index=row.findIndex(p=>p[0]>s);
-      const [p,,h]=row[index-1],[q,,l]=row[index],y=h+(l-h)*(s-p)/(q-p);
-      if(plants&&y>riverY(i,x)+.83&&!(i===4&&(x< -77&&x> -100||x>145&&x<299))
+      const y=groundAt(s,x);
+      if(plants&&fr(s).y+y>datum+riverY(i,x)+.83&&!(i===4&&(x< -77&&x> -100||x>145&&x<299))
         &&!(i>=2&&i<=3&&x< -32&&x> -163)&&!(small&&x>203&&x<247)){
         if(bar&&edge>.096){
           shrub(s,x,y-.48,2.8+2.1*rnd(k+5),1.5+1.7*rnd(k+1),k);
         }else shrub(s,x,y-.66,3.5+6*rnd(k+7),2.7+4*rnd(k+4),k);
         if(!bar&&j%3===0)tree(s,x,y-.8,6+8*rnd(k+6),k+9);
       }else{
-        const r=.24+(main?1.84:1.09)*rnd(k+11);
+        if(mugua&&Math.abs(x)>110&&j%2)continue;
+        const r=.24+(main&&!mugua?1.84:1.09)*rnd(k+11);
         const f=lot(s,x);
         f(0,0,y-r*.16,r*1.61,r*1.75,r,gravel[j%5],'rock',.19*rnd(k+8),0,j);
-        if(main&&!compact&&r>.98&&Math.abs(x)<99){
+        if(mugua&&!compact&&r>.66&&Math.abs(x)<92){
+          for(let l=0;l<2;l++){
+            const p=s+(rnd(k+14+l)-.5)*5,u=x+(rnd(k+23+l)-.5)*11,radius=.16+.54*rnd(k+l);
+            lot(p,u)(0,0,groundAt(p,u)-radius*.11,radius*1.61,radius*1.35,radius,gravel[(j+l)%5],'rock',.21,0,k+l);
+          }
+        }else if(main&&!mugua&&!compact&&r>.98&&Math.abs(x)<99){
           for(const d of sides)f(d*.42*r,d*r*.83,y-.14,.78*r,r,.57*r,gravel[(j+3+d)%5],'rock',.28,0,k+d);
         }
       }
@@ -140,6 +282,7 @@ function valleyBridges(api){
       return profile(e,w,s).map(([x,y,c])=>[s,x,y,c]);
     });
     const cap=station?-1.92:-1.55;
+    const aging=(a===valleyRivers[2][0]||a===valleyRivers[3][0])&&!!R3x.valleyArt;
     strip((e,w,s)=>pierCount?
       [[e,-.057,stone],[w,-.057,stone],[w,-.44,light],[w-.88,-.48,shade],[w-1.15,cap,0x96968e],
         [e+1.15,cap,0x96968e],[e+.88,-.48,shade],[e,-.44,light],[e,-.057,stone]]:
@@ -148,6 +291,10 @@ function valleyBridges(api){
     for(const d of sides){
       const edge=profile=>strip((e,w)=>profile.map(([x,y,c])=>[(d===1?w:e)-d*x,y,c]));
       edge([[0,-.24,shade],[0,.23,light],[.34,.23,light],[.34,-.054,stone]]);
+      if(aging){
+        edge([[-.013,-.34,0x605d57],[-.013,-.185,0x8d8477],[-.006,.085,0xb7b1a0]]);
+        edge([[.88,-.49,0x5c5951],[1.08,-1.33,0x787773],[.92,-1.36,0x88867d],[.92,-1.53,0x6c685d],[1.17,-1.53,shade]]);
+      }
       edge([[.42,-.038,0xa9a89f],[1.56,-.038,0x99988e]]);
       for(const y of [.61,1.14])edge([[.081,y,iron],[.081,y+.083,iron],[.17,y+.083,0xb4c0bc]]);
     }
@@ -188,6 +335,23 @@ function valleyBridges(api){
         for(let q=head-1.46;q>base+3.19;q-=2.46)
           f(0,x,q,r+.021,r*1.3+.021,.047,0x95968e,'round');
         if(!station){
+          if(aging){
+            // Water marks are tied to the stream level rather than the rails.
+            const height=2.28+.68*rnd(j*5);
+            f(0,x,base+height/2,r+.74,r*1.3+.71,height,0x6b6556,'round');
+            f(0,x,base+height-.15,r+.79,r*1.3+.78,.32,0x948575,'round');
+            if(!compact){
+              f(0,x,base+height+.23,r+.055,r*1.3+.065,.55,0x7f7164,'round');
+              f(0,x,head-.78,r+.046,r*1.3+.046,.68,0x979183,'round');
+            }
+            for(const d of sides){
+              const u=d*(w-e)*.43;
+              f(0,u,cap-.56,2.38,.47,.52,0x726d64);
+              f(0,u,cap-.24,2.39,.47,.12,0x988670);
+              f(0,u,0,.108,1.11,.386,0x846d58);
+            }
+            continue;
+          }
           f(0,x,base+1.58,r+.74,r*1.3+.71,2.66,0x818072,'round');
           f(0,x,base+2.83,r+.77,r*1.3+.77,.156,0xa5a394,'round');
         }
@@ -195,7 +359,7 @@ function valleyBridges(api){
     }
   }
   for(const [i,[a,b]] of valleyRivers.entries())
-    structure(a,b,[2,1,14,18,4][i],()=>riverY(i,0)-1.1);
+    structure(a,b,pierCounts[i],s=>riverY(i,0)+fr((a+b)/2).y-fr(s).y-1.1);
   // Retaining walls, open spans over streets, and Shoufeng viaduct.
   // The landing is also built for the shorter run ending here.
   structure(15500,valleyRivers[4][0]);
@@ -289,7 +453,8 @@ function valleyBridges(api){
     for(const s of supports){
       const f=lot(s,0),turn=angle(s),r=width(s);
       const i=valleyRivers.findIndex(([u,v])=>s>u-10&&s<v+10);
-      const y=centre(s)-deep,base=i<0?ground(s)-.42:riverY(i,path(s))-1.47;
+      const datum=mugua&&(i===2||i===3)?fr((valleyRivers[i][0]+valleyRivers[i][1])*.5).y-fr(s).y:0;
+      const y=centre(s)-deep,base=i<0?ground(s)-.42:datum+riverY(i,path(s))-1.47;
       if(Math.abs(path(s))<12.7||y<=base)continue;
       const radius=mugua?3.11:minor?1.82:2.39;
       for(const u of minor?[0]:[-r*.55,r*.55]){
@@ -324,7 +489,8 @@ function valleyBridges(api){
       .map(([u,h])=>[lerp(a,b,t),axis(t)+u,h,iron]));
     pipe.finish();
     for(let j=0;j<=n;j++){
-      const q=j/n,s=lerp(a,b,q),x=axis(q),f=lot(s,x),low=riverY(i,x)-1.08;
+      const q=j/n,s=lerp(a,b,q),x=axis(q),f=lot(s,x);
+      const low=fr((a+b)/2).y-fr(s).y+riverY(i,x)-1.08;
       f(0,0,low/2,1.59,1.9,.16-low,0x9e9e93,'round');
       f(0,0,-.13,1.83,2.61,.63,stone);
       f(0,0,1.28,1.47,1.47,.37,iron,'round',0,Math.PI*.5);
