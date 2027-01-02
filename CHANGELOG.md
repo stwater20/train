@@ -6,6 +6,16 @@
 
 <!-- 此處只保留草稿。已驗收的更新放在 .github/changes/，由 Actions 在正式上線後寫入版本紀錄。 -->
 
+## v3.8.0 · 2027-01-02
+
+**按預算選鐵路便當，試做三種配法**
+
+- 在鐵路便當圖鑑選台幣或日圓預算，就能看到符合的菜單。還能比較台鐵六地的便當價格，或查日本六座車站的價位和買法。 [前往體驗](https://train.sectools.tw/bento/#budget)
+- 「自己做鐵路便當」新增排骨、照燒雞腿和鹽烤鮭魚三種配法。點選成品就能換菜，按「復原」可回到剛才做的便當。 [前往體驗](https://train.sectools.tw/bento/make/)
+- 「自己做鐵路便當」原本加配菜時主菜會跟著縮小，露出大片米飯。現在主菜維持原本大小，配菜沿盒邊填入空隙，分享明信片也會呈現相同的擺法。 [前往體驗](https://train.sectools.tw/bento/make/)
+
+[網站更新紀錄](https://train.sectools.tw/updates/#v3.8.0) · [本版差異](https://github.com/stwater20/train/compare/v3.7.0...v3.8.0) · [部署提交 18058eb61](https://github.com/stwater20/train/commit/18058eb61378e951bf94dfbb635830408a8f8cac)
+
 ## v3.7.0 · 2027-01-02
 
 **台灣鐵道歷史館的老照片、路線圖與車票**

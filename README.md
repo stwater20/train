@@ -2,7 +2,7 @@
 
 **共同作者**　陳勝舢、蔡宗霖
 
-**全站版本**　[v3.7.0](CHANGELOG.md#v370--2027-01-02) · [更新紀錄](https://train.sectools.tw/updates/) · [GitHub Releases](https://github.com/stwater20/train/releases) · [版本管理與協作規則](AGENTS.md)
+**全站版本**　[v3.8.0](CHANGELOG.md#v380--2027-01-02) · [更新紀錄](https://train.sectools.tw/updates/) · [GitHub Releases](https://github.com/stwater20/train/releases) · [版本管理與協作規則](AGENTS.md)
 
 本專案採用[原始碼可見授權](LICENSE)。歡迎下載研究、在本機試玩與提交修正。分享攻略、上傳遊玩影片或直播時，可以開啟平台廣告分潤、接受觀眾斗內。若要另行架站供人遊玩、散布或販售遊戲，請先取得書面同意。
 
