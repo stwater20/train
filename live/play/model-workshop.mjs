@@ -1,6 +1,6 @@
 // The miniature catalogue uses the same names and colours as the pieces on
 // the board. The consist is a local draft until the engineer couples it.
-import {autoIndex} from './layout.mjs?v=2027010301';
+import {autoIndex} from './layout.mjs?v=2027010302';
 const $=key=>document.getElementById('model'+key);
 const symbols={
   Scene:['造景','M3 20h18M6 20v-7M2 13l4-10 4 10H2m9 7V9l5-4 5 4v11m-6 0v-6h3v6'],
@@ -20,7 +20,7 @@ const symbols={
   rotate:['轉向','M4 9a8 8 0 1 1 1 9M4 3v6h6'],
   Double:['複線','M2 9q0-4 4-4h12q4 0 4 4v6q0 4-4 4H6q-4 0-4-4zM6 9h12v6H6z'],
   signal:['號誌','M8 14V3h8v11H8m4 0v7m-4 0h8M12 6h.1m-.1 5h.1'],
-  auto:['放列車','M4 16V6q0-3 8-3t8 3v10H4m0-6h16m-8 1V4M7 19l-3 3m13-3 3 3m-11-2h6'],
+  auto:["放貨車",'M4 16V6q0-3 8-3t8 3v10H4m0-6h16m-8 1V4M7 19l-3 3m13-3 3 3m-11-2h6'],
   Express:['自動發車','M3 3v18l12-9zM20 3v18'],
   back:['返回','M3 12h18M10 5l-7 7 7 7']
 };
@@ -35,13 +35,13 @@ const groups={
 };
 const tips={home:'點空地蓋住宅',shop:'點空地蓋商店',trees:'點空地種樹',station:'點鐵軌旁的空地',field:'點空地開闢稻田',
   clear:'點自製景物移除',bridge:'點三格直軌的中間',tunnel:'點直軌裝卸隧道',turntable:'點直軌裝卸轉車台',
-  rotate:'空台或單輛停穩後轉向',signal:'點直軌切換自動、紅燈、拆除',auto:'點空軌放第二列車'};
+  rotate:'空台或單輛停穩後轉向',signal:'點直軌切換自動、紅燈、拆除',auto:'點空軌放自動貨車'};
 export const cabinet=['Depot','Scene','Engineering','Dispatch','Works'].map(part).join('');
 export const trays=Object.entries(groups).map(([k,tools])=>
   '<div class="mtRack mtTray" id="model'+k+'Rack" hidden>'+part('back').replace('modelback','modelBack'+k)+tools.map(part).join('')+'</div>').join('');
 
 const names={electric:'電車',steam:'蒸汽',diesel:'柴油',coach:'客車',container:'貨櫃',tank:'油罐'};
-function sprite(k){
+export function sprite(k){
   const paint={
     electric:'<path fill="#fff2ce" d="M4 20 7 8h29v12z"/><path fill="#386072" d="M8 10h6v5H7zm10 0h14v5H18z"/><path stroke="#e05c35" d="M6 18h30"/>',
     steam:'<path fill="#2b3a3d" d="M3 20V11h4V5h5v6h11V5h12v15z"/><path d="M21 4h16M3 20h34" stroke="#efb14b"/><path fill="#ffc976" d="M26 8h5v6h-5z"/>',
@@ -53,7 +53,7 @@ function sprite(k){
   return '<svg viewBox="0 0 40 26" aria-hidden="true" stroke="#102834" fill="#23343c" stroke-width="1.6"><path d="M1 21h38"/><circle cx="9" cy="22" r="3"/><circle cx="31" cy="22" r="3"/>'+paint[k]+'</svg>';
 }
 export function createWorkshop({root,action,owner,notify,show,select,works,plan}){
-  let state,mode,draft;
+  let state,mode,draft,saveToGarage;
   const depot=document.createElement('dialog');
   depot.id='modelDepotPanel';
   depot.setAttribute('aria-label','車輛編組');
@@ -63,7 +63,7 @@ export function createWorkshop({root,action,owner,notify,show,select,works,plan}
     '</div><button id="modelCouple">套用編組</button>';
   root.append(depot);
   function refresh(){
-    const ok=owner()&&!state?.speed&&!state?.level;
+    const ok=!!saveToGarage||owner()&&!state?.speed&&!state?.level;
     $('Formation').innerHTML=draft.map((k,i)=>'<button aria-label="'+(i?'移除':'車頭')+names[k]+'" '+(i?'':'disabled')+'>'+sprite(k)+(i?'×':'')+'</button>').join('');
     Array.from($('Formation').children).forEach((b,i)=>{if(i)b.onclick=()=>{draft.splice(i,1);refresh();};});
     $('DepotTip').textContent=ok?draft.length+' / 5 輛　點上方車廂可解聯':owner()?'請先停穩再套用編組':'駕駛可套用編組';
@@ -80,14 +80,20 @@ export function createWorkshop({root,action,owner,notify,show,select,works,plan}
     else if(draft.length<5)draft.push(k);
     refresh();
   };
-  $('Depot').onclick=()=>{
-    if(!state)return;
-    draft=state.consist?.slice()||['electric','coach','coach'];
+  function compose(consist,save){
+    saveToGarage=save;
+    draft=consist.slice();
+    $('Couple').textContent=save?'存入我的車庫':'套用編組';
     refresh();depot.showModal();
-  };
+  }
+  $('Depot').onclick=()=>{if(state)compose(state.consist||['electric','coach','coach']);};
   $('DepotClose').onclick=()=>depot.close();
   depot.onkeydown=e=>e.stopPropagation();
-  $('Couple').onclick=()=>{action('consist',{consist:draft.slice()});depot.close();};
+  $('Couple').onclick=()=>{
+    depot.close();
+    if(saveToGarage)saveToGarage(draft.slice());
+    else action('consist',{consist:draft.slice()});
+  };
   $('Works').onclick=works;
   for(const [name,items] of Object.entries(groups)){
     $(name).onclick=()=>show(name);
@@ -99,14 +105,15 @@ export function createWorkshop({root,action,owner,notify,show,select,works,plan}
     if(!owner()||!state)return;
     if(state.auto)return action('autoOff');
     const index=autoIndex(state);
-    if(index<0)return notify('請先鋪設能容納第二列車的軌道');
+    if(index<0)return notify('請先鋪設能容納自動貨車的軌道');
     action('auto',{index});
   };
   return {
-    close(){depot.close();},
+    compose,close(){depot.close();},
     paint(l,tab,key,planning){
       const old=state;state=l;mode=tab;
-      if(depot.open&&(old?.driver!==l?.driver||!!(old?.speed||old?.level)!==!!(l?.speed||l?.level)))refresh();
+      if(depot.open&&saveToGarage&&!l?.myId)depot.close();
+      if(depot.open&&!saveToGarage&&(old?.driver!==l?.driver||!!(old?.speed||old?.level)!==!!(l?.speed||l?.level)))refresh();
       for(const [name,items] of Object.entries(groups)){
         $(name+'Rack').hidden=tab!==name||planning;
         for(const k of items)if(tips[k])$(k).setAttribute('aria-pressed',String(key===k));
@@ -116,7 +123,7 @@ export function createWorkshop({root,action,owner,notify,show,select,works,plan}
       $('auto').disabled=!owner()||!!l?.auto;
       if(!planning&&Object.hasOwn(groups,mode)){
         $('Tip').textContent=tips[key]||(mode==='Scene'?'選景物，再點空地':mode==='Engineering'?'再點同格可拆卸':
-          l?.auto?(l.auto.waiting?'第二列車等候放行':l.auto.blocked?'第二列車已停駛':'第二列車行駛中'):'自動選位或手動放車');
+          l?.auto?(l.auto.waiting?'自動貨車等候放行':l.auto.blocked?'自動貨車已停駛':'自動貨車行駛中'):'自動選位或手動放車');
       }
     },
     choose(index,key){

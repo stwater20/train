@@ -1,8 +1,8 @@
 // A tabletop railway. One tile = 1, +X east, +Z south. The track profiles,
 // rolling stock and all scenery share the same construction datum, y=0.
 import * as T from 'three';
-import * as railway from './layout.mjs?v=2027010301';
-import {createAccessories} from './model-props.mjs?v=2027010301';
+import * as railway from './layout.mjs?v=2027010302';
+import {createAccessories} from './model-props.mjs?v=2027010302';
 const {layoutPose}=railway;
 const pi=Math.PI,half=pi/2,tau=2*pi;
 const iron=0x364447,brass=0xcd9d5b,ivory=0xfff2dc,teal=0x196555,
@@ -701,7 +701,7 @@ function controls(parent,kit){
     if(sensor===next)return;
     sensor=next;install();draw([],last||0);
   }
-  function animate(poses,now,autoPoses){
+  function animate(poses,now){
     const dt=last===null?0:Math.min(200,Math.max(0,now-last));
     last=now;let moving=false;
     for(const p of switches){
@@ -714,7 +714,7 @@ function controls(parent,kit){
     warning=false;
     for(const g of gates){
       if(!g.enabled)continue;
-      const near=triggered(g.circuit,poses)||triggered(g.circuit,autoPoses);
+      const near=triggered(g.circuit,poses);
       const before=g.level;
       if(!g.seen){g.seen=true;g.level=Number(near);}
       else g.level=near?Math.min(1,g.level+dt/489):Math.max(0,g.level-dt/736);
@@ -1439,8 +1439,9 @@ function rollingStock(world,kit,props){
   const pool=new Map();
   const passenger=['electric','coach','coach'];
   const goods=['diesel','container','tank'];
-  let consists=[[],[]],signature='';
-  let smoke=null;
+  let consists=[],signature='';
+  const exhaust=new WeakMap();
+  let vapour;
   const matrix=new T.Object3D();
   function engine(key){
     if(key==='steam'||key==='tank'||key==='diesel')return freightCoach(world,kit,{steam:4,tank:3,diesel:0}[key]);
@@ -1449,14 +1450,15 @@ function rollingStock(world,kit,props){
   }
   // Lazily cache exactly the models a player has used. Moving a car or
   // changing its position in a train never requires reallocating its buffers.
-  function select(main=passenger,auto=[]){
-    const key=main.join(',')+'|'+auto.join(',');
+  function select(main=passenger,auto=[],trains=[]){
+    const lists=[main,auto,...trains.map(t=>t.consist)];
+    const key=lists.map(list=>list.join(',')).join('|');
     if(signature===key)return;
     signature=key;
     const used={};
     const previous=consists.map(train=>train.map(car=>({visible:car.visible,p:car.position.clone(),q:car.quaternion.clone()})));
     for(const cars of pool.values())for(const car of cars)car.visible=false;
-    consists=[main,auto].map((list,t)=>list.map((name,i)=>{
+    consists=lists.map((list,t)=>list.map((name,i)=>{
       const token=name==='coach'&&i===list.length-1?'trailer':name==='container'?name+(1+(i+1)%2):name;
       if(!pool.has(token))pool.set(token,[]);
       const cars=pool.get(token),n=used[token]||0;
@@ -1465,17 +1467,16 @@ function rollingStock(world,kit,props){
         const car=cars[n]=engine(token);
         car.traverse(obj=>{if(obj.isMesh&&!obj.isInstancedMesh)obj.castShadow=obj.receiveShadow=true;});
       }
-      const car=cars[n],prior=previous[t][i];
+      const car=cars[n],prior=previous[t]?.[i];
       if(prior){
         car.visible=prior.visible;car.position.copy(prior.p);car.quaternion.copy(prior.q);
       }
       return car;
     }));
-    if(smoke)smoke.visible=false;
   }
-  function placeTrain(poses,autoPoses){
-    for(let t=0;t<2;t++){
-      const train=consists[t],positions=t?autoPoses:poses;
+  function placeTrain(poses,autoPoses,extra){
+    for(let t=0;t<consists.length;t++){
+      const train=consists[t],positions=t===0?poses:t===1?autoPoses:extra?.[t-2];
       for(let i=0;i<train.length;i++){
         const car=train[i],pose=positions?.[i];
         car.visible=!!pose;
@@ -1485,21 +1486,21 @@ function rollingStock(world,kit,props){
         }
       }
     }
-    if(smoke)smoke.visible=!!poses?.[0]&&consists[0][0]?.name==='copper-valley-steam'&&smoke.count>0;
   }
-  function animate(poses,now,grades){
-    const p=poses?.[0];
-    if(!p||consists[0][0]?.name!=='copper-valley-steam')return;
+  function puff(engine,p,now,grades,phase){
+    if(!p||engine?.name!=='copper-valley-steam')return;
+    let smoke=exhaust.get(engine);
     if(!smoke){
-      const mat=kit.owner(new T.MeshBasicMaterial({color:0xfff8e9,transparent:true,opacity:.43,depthWrite:false}));
-      smoke=kit.owner(new T.InstancedMesh(kit.clump,mat,7));
+      vapour??=kit.owner(new T.MeshBasicMaterial({color:0xfff8e9,transparent:true,opacity:.43,depthWrite:false}));
+      smoke=kit.owner(new T.InstancedMesh(kit.clump,vapour,7));
       smoke.name='exhaust';smoke.frustumCulled=false;
-      consists[0][0].add(smoke);
+      engine.add(smoke);
+      exhaust.set(engine,smoke);
     }
     smoke.count=0;
     if(!grades[Math.round(p.z)*12+Math.round(p.x)]){
       for(let i=0;i<7;i++){
-        const f=(i/7+now*.00084)%1,r=.029+.064*f;
+        const f=(i/7+now*.00084+phase)%1,r=.029+.064*f;
         matrix.position.set(.028*Math.sin(f*9),.372+.379*f,-.165+.284*f*f);
         matrix.rotation.set(f*4,f*5,0);
         matrix.scale.set(r,r,r*1.28);
@@ -1507,6 +1508,10 @@ function rollingStock(world,kit,props){
       }
     }
     smoke.visible=!!smoke.count;smoke.instanceMatrix.needsUpdate=true;
+  }
+  function animate(poses,now,grades,extra){
+    puff(consists[0][0],poses?.[0],now,grades,0);
+    for(let t=2;t<consists.length;t++)puff(consists[t][0],extra?.[t-2]?.[0],now,grades,t*.061);
   }
   select();
   return {placeTrain,animate,select,passenger,goods};
@@ -1546,7 +1551,7 @@ export function createDiorama(scene,asset=path=>path,wake=()=>{}){
   }
   function setLayout(l){
     state=l;
-    stock.select(l.consist||(l.freight?stock.goods:stock.passenger),l.auto?(l.auto.consist||stock.goods):[]);
+    stock.select(l.consist||(l.freight?stock.goods:stock.passenger),l.auto?(l.auto.consist||stock.goods):[],l.trains);
     setTiles(l.tiles);
     mechanisms.setSensors(l.sensor!=null?[l.sensor]:[]);
   }
@@ -1566,10 +1571,11 @@ export function createDiorama(scene,asset=path=>path,wake=()=>{}){
     heightAt:props.heightAt,
     yawOffset:props.yawOffset,
     get crossing(){return mechanisms.crossing;},
-    animate(poses,now,autoPoses){
-      stock.animate(poses,now,grades);
+    animate(poses,now,autoPoses,extra=[]){
+      stock.animate(poses,now,grades,extra);
       const moving=props.animate(now);
-      return mechanisms.animate(poses,now,autoPoses)||moving;
+      const traffic=extra.length||autoPoses?.length?poses.concat(autoPoses||[],...extra):poses;
+      return mechanisms.animate(traffic,now)||moving;
     },
     setSensors:mechanisms.setSensors,
     setFreight(enabled){stock.select(enabled?['diesel','container','container']:stock.passenger);},

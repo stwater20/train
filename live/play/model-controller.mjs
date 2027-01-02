@@ -1,7 +1,7 @@
 // The model railway accessories share the same rails, locomotive and driver as
 // the cab. A kit stays local until the builder confirms its footprint.
-import {createWorkshop,cabinet,trays} from './model-workshop.mjs?v=2027010301';
-import {TURNOUTS,doublePlan,doubleReason,sidingPlan,sidingReason,occupied} from './layout.mjs?v=2027010301';
+import {createWorkshop,cabinet,trays} from './model-workshop.mjs?v=2027010302';
+import {TURNOUTS,doublePlan,doubleReason,sidingPlan,sidingReason,occupied} from './layout.mjs?v=2027010302';
 
 const $=id=>document.getElementById('model'+id);
 const text=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v;};
@@ -221,6 +221,7 @@ export function createBench({root,action,tool,preview,notify,owner,sound,works})
   }
   $('RouteSwitch').onclick=()=>flip(focused());
   return {
+    compose:shop.compose,
     get tab(){return mode;},
     choose(index,key){
       if(planning||shop.choose(index,key))return true;
@@ -259,10 +260,10 @@ export function createBench({root,action,tool,preview,notify,owner,sound,works})
         sound('stamp');notify('待避線已裝好，點任一道岔切換');
       }else if(old&&l.sensor!==old.sensor){
         sound('click');notify(l.sensor!=null?'列車會在感應器停 4 秒':'已拆下感應器');
-      }else if(old&&l.consist?.join()!==old.consist?.join()){
+      }else if(old&&old.key===l.key&&l.consist?.join()!==old.consist?.join()){
         sound('stamp');notify('已換上'+l.consist.length+' 輛編組');
       }else if(old&&!!old.auto!==!!l.auto){
-        sound('stamp');notify(l.auto?'第二列車已上軌，可用號誌調度':'已收回第二列車');
+        sound('stamp');notify(l.auto?'自動貨車已上軌，可用號誌調度':'已收回自動貨車');
       }else if(old&&old.revision!==l.revision){
         sound('click');
         const index=Object.keys({...old.signals,...l.signals}).find(i=>old.signals?.[i]!==l.signals?.[i]);

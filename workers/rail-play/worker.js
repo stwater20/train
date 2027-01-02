@@ -1,14 +1,14 @@
 // One shared map. No train or passenger outlives the human driving that train.
 import net from '../../live/net.json';
 import { createNetwork } from '../../live/play/network.mjs';
-import { layoutMoving } from '../../live/play/layout.mjs';
+import { layoutMoving,manualTrains,trainForDriver } from '../../live/play/layout.mjs';
 import { World, allowMessage, accepting } from '../../live/play/world.mjs';
 
 // Reassignment, manual placement and changes to a stopped consist must
 // survive a hibernation even when the other train is still in motion.
 function boardKey(l) {
-  return [l.revision,l.driver,l.reverse,l.consist?.join(),l.waiting,
-    l.auto?.waiting,l.auto?.blocked].join('|');
+  return JSON.stringify([l.revision,l.auto?.waiting,l.auto?.blocked,...manualTrains(l).map(t=>
+    [t.key,t.driver,t.reverse,t.consist,t.waiting,t.blocked,!!(t.speed||t.level)])]);
 }
 
 // The WebSocket attachment holds only a player's identity and pose. While
@@ -82,7 +82,7 @@ export class RailWorld {
       this.world.restore(player, msg => this.send(ws, msg));
     }
     this.world.settle();
-    if(table?.driver&&this.world.layout&&!this.world.layout.driver)this.world.publishLayout();
+    if(table&&this.world.layout&&boardKey(this.world.layout)!==this.savedKey)this.world.publishLayout();
     for(const key of records.keys())if(key!=='trip:layout'&&!this.parked.has(key))ctx.storage.delete(key);
     this.schedule();
   }
@@ -170,10 +170,11 @@ export class RailWorld {
     const {people,time,...board}=l;
     board.level=board.speed=board.target=board.dwellUntil=0;
     if(l.waiting)Object.assign(board,{level:l.level,target:l.target});
-    if(board.auto){
-      board.auto={...board.auto,speed:0,dwellUntil:0};
-      if(!board.auto.waiting)board.auto.level=board.auto.target=0;
+    function parked(t){
+      return {...t,speed:0,dwellUntil:0,level:t.waiting?t.level:0,target:t.waiting?t.target:0};
     }
+    board.trains=l.trains.map(parked);
+    if(board.auto)board.auto=parked(board.auto);
     const snapshot=JSON.stringify(board);
     this.savedKey=boardKey(l);
     if(snapshot===this.savedLayout)return;
@@ -258,7 +259,7 @@ export class RailWorld {
     this.world.send(client.id,msg);
     if(msg?.type==='layout'||atTable&&msg?.type==='leave'){
       if(atTable!==player.layout||msg.action==='join')this.save(ws);
-      if(msg.action==='place'&&this.world.layout?.driver===client.id)this.savedKey=null;
+      if(msg.action==='place'&&trainForDriver(this.world.layout,client.id))this.savedKey=null;
       this.scheduleLayout();
       return;
     }

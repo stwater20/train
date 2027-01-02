@@ -173,7 +173,7 @@ async function start(){
     controls.stop();
     try{
       if(!table){
-        const {modelTable}=await import('./model-table.mjs?v=2027010301');
+        const {modelTable}=await import('./model-table.mjs?v=2027010302');
         table=modelTable({sound,asset,send:act,redraw:syncSeat,park:()=>eye?.park()});
       }
       if(home)table.open(ready?me?.id:null);

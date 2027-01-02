@@ -1,6 +1,6 @@
-// N1 records only the physical layout and train positions. Session identity,
+// Record only the physical layout and shared train positions. Session identity,
 // speed, controls and timers never leave the table. Keep these ordinals stable.
-import {createLayout,validateLayout,makeAuto} from './layout.mjs';
+import {createLayout,validateLayout,makeAuto,MAX_TRAINS,trainForDriver} from './layout.mjs';
 
 const rails=[0,'EW','NS','NE','ES','SW','WN',
   ...['WEN','WES','EWN','EWS','NSE','NSW','SNE','SNW'].flatMap(t=>[t+'0',t+'1'])];
@@ -9,19 +9,24 @@ const structures=[null,'bridge','tunnel','turntable'];
 const signals=[null,'auto','red'];
 const stock=[null,'electric','diesel','steam','coach','container','tank'];
 const edges='NESW';
-// 96 pairs of rail/accessory bytes, sensor, flags, five cars, two 10-byte
-// poses and two check bytes. The URL-safe string fits one 512-byte WS frame.
-const length=221;
+// N1: 96 pairs of rail/accessory bytes, sensor, flags, five cars, two
+// 10-byte poses and two check bytes. N2 inserts 16 bytes per additional
+// train before the check. Even six manual trains fit a 512-byte WS frame.
+const baseLength=221,trainLength=16;
+const encodedLength=n=>2+Math.ceil(n*4/3);
 function check(bytes){
   let value=0;
-  for(let i=0;i<length-2;i++)value=(value*31+bytes[i])%65521;
+  for(let i=0;i<bytes.length-2;i++)value=(value*31+bytes[i])%65521;
   return value;
 }
 function text(bytes){
-  return 'N1'+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  const version=bytes.length===baseLength?'N1':'N2';
+  return version+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }
 export function encodeBlueprint(l){
-  if(!l||validateLayout(l))return null;
+  // Always serialize the original table, never a driver's private cab view.
+  if(!l||l.private||l.auto?.private||validateLayout(l))return null;
+  const trains=l.trains.filter(t=>!t.private),length=baseLength+trainLength*trains.length;
   const b=new Uint8Array(length),v=new DataView(b.buffer);
   for(let i=0;i<96;i++){
     b[i*2]=rails.indexOf(l.tiles[i]);
@@ -38,13 +43,23 @@ export function encodeBlueprint(l){
   }
   pose(l,199);
   if(l.auto)pose(l.auto,209);
+  trains.forEach((train,i)=>{
+    const at=baseLength-2+i*trainLength;
+    b[at]=train.key|(train.reverse?128:0);
+    train.consist.forEach((part,j)=>b[at+1+j]=stock.indexOf(part));
+    pose(train,at+6);
+  });
   v.setUint16(length-2,check(b));
   return text(b);
 }
 
 export function decodeBlueprint(code){
-  if(typeof code!=='string'||code.length!==297||!/^N1[A-Za-z0-9_-]+$/.test(code))return null;
-  const raw=atob(code.slice(2).replaceAll('-','+').replaceAll('_','/')+'=');
+  if(typeof code!=='string'||code.length>encodedLength(baseLength+trainLength*(MAX_TRAINS-1))||
+    !/^N[12][A-Za-z0-9_-]+$/.test(code))return null;
+  const length=Math.floor((code.length-2)*3/4);
+  if(length<baseLength||encodedLength(length)!==code.length||(length-baseLength)%trainLength||
+    (code[1]==='1')!==(length===baseLength))return null;
+  const raw=atob(code.slice(2).replaceAll('-','+').replaceAll('_','/'));
   const b=Uint8Array.from(raw,c=>c.charCodeAt(0)),v=new DataView(b.buffer);
   if(b.length!==length||v.getUint16(length-2)!==check(b))return null;
   const l=createLayout(0);
@@ -59,19 +74,28 @@ export function decodeBlueprint(code){
   l.sensor=b[192]===96?null:b[192];
   l.siding=!!(b[193]&1);
   l.reverse=!!(b[193]&2);
-  l.consist=Array.from(b.slice(194,199),n=>stock[n]).filter(Boolean);
-  l.freight=l.consist.some(car=>car==='container'||car==='tank');
-  l.index=b[199];l.exit=edges[b[200]];l.progress=v.getFloat64(201);
+  function stockAndPose(train,at){
+    train.consist=Array.from(b.slice(at,at+5),n=>stock[n]).filter(Boolean);
+    train.freight=train.consist.some(car=>car==='container'||car==='tank');
+    train.index=b[at+5];train.exit=edges[b[at+6]];train.progress=v.getFloat64(at+7);
+  }
+  stockAndPose(l,194);
   if(b[193]&4){
     l.auto=makeAuto(b[209],edges[b[210]],v.getFloat64(211));
     l.auto.reverse=!!(b[193]&8);
+  }
+  for(let at=baseLength-2;at<length-2;at+=trainLength){
+    const train={key:b[at]&127,reverse:!!(b[at]&128),driver:null,
+      speed:0,level:0,target:0,blocked:false,dwellUntil:0,waiting:''};
+    stockAndPose(train,at+1);
+    l.trains.push(train);
   }
   // Re-encoding also checks unused fields, padding and reserved bits.
   return encodeBlueprint(l)===code?l:null;
 }
 
 export function restoreLayout(l,id,m){
-  if(!id||l.driver!==id)return '只有駕駛能載入作品。';
+  if(!id||!trainForDriver(l,id))return '只有駕駛能載入作品。';
   if(l.people.length!==1||l.people[0].id!==id)return '請等其他玩家離桌後再載入作品。';
   if(m.revision!==l.revision)return '桌面已更新，請重新確認後再載入。';
   const next=decodeBlueprint(m.code);

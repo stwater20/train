@@ -31,6 +31,7 @@
 #modelSave .msRow,#modelSaveForm{display:flex;gap:7px;align-items:stretch}
 #modelSave #modelSaveNow{flex:none}
 #modelSave #modelShareNow{width:100%;margin-top:8px}
+#modelPrivateNotice{margin-top:8px;color:#395e5a;font-size:13px;line-height:1.5}
 #modelSave .msPrimary,#modelSave [data-op=load]{background:#1c615a;border-color:#1c615a;color:#fff7db}
 #modelSave #modelSaveNow{background:#ffbd65;color:#352816;border-color:#e6a455}
 #modelSave .msDanger{background:#953f34;color:white;border-color:#873328}

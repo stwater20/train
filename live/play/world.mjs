@@ -4,7 +4,7 @@ import {changeCabin, emptyCabin, cabinState} from './interactions.mjs';
 import {resolveSeat, stepWalk, spawnAt, spawnStation, canSit, standAt} from './walk.mjs';
 import {createShift, advanceShift, actShift, leaveShift, letGo, shiftView, isPartyMode} from './shift.mjs';
 import {crowdAt} from './crowd.mjs';
-import {createLayout, advanceLayout, editLayout, releaseLayout, activeRail, layoutMoving, resumeAuto} from './layout.mjs';
+import {createLayout, advanceLayout, editLayout, releaseLayout, activeRail, layoutMoving, manualTrains, trainForDriver, resumeAuto} from './layout.mjs';
 import {restoreLayout} from './blueprint.mjs';
 const targets = { tra: [0, 45, 90, 130], thsr: [0, 100, 220, 300], trtc: [0, 30, 55, 80] };
 const names = ['石虎', '山羌', '藍鵲', '黑熊', '水鹿', '白鷺', '飛鼠', '海豚'];
@@ -269,11 +269,14 @@ export class World {
       const l=this.layout={...createLayout(),...this.layout};
       l.people=[...this.players.values()].filter(p=>p.layout&&!p.awayAt).map(({id,name})=>({id,name}));
       if(!l.people.length)this.layout=null;
-      else if(!l.people.some(p=>p.id===l.driver))releaseLayout(l);
       else {
         // The worker may have slept at a signal. Never charge a train for
         // wall-clock time when the simulation was suspended.
         l.time=Date.now();
+        for(const t of manualTrains(l)){
+          if(t.driver&&!l.people.some(p=>p.id===t.driver))releaseLayout(l,t.driver);
+        }
+        if(l.auto&&!manualTrains(l).some(t=>t.driver))releaseLayout(l);
         resumeAuto(l);
       }
     }
@@ -317,7 +320,7 @@ export class World {
     if(!p.layout)return;
     const l=this.layout;
     advanceLayout(l,Date.now());
-    if(l.driver===p.id)releaseLayout(l);
+    if(trainForDriver(l,p.id))releaseLayout(l,p.id);
     l.people=l.people.filter(q=>q.id!==p.id);
     if(!hold){delete p.layout;delete p.layoutV2;}
     if(l.people.length)this.publishLayout();
@@ -334,7 +337,7 @@ export class World {
   tableAction(p,m,now,error){
     if(m.action==='join'){
       if(p.train||p.ride||p.stop)return error('請先回到出發畫面，再加入模型桌。');
-      p.layoutV2=m.v===2||m.v===3;
+      p.layoutV2=m.v===2||m.v===3||m.v===4;
       return this.joinLayout(p,now);
     }
     if(!p.layout)return error('請先加入模型桌。');

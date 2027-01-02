@@ -1,7 +1,7 @@
 // node --test tools/test_play_save.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createLayout,makeAuto,sidingPlan,TURNOUTS} from '../live/play/layout.mjs';
+import {createLayout,makeAuto,sidingPlan,TURNOUTS,MAX_TRAINS} from '../live/play/layout.mjs';
 import {encodeBlueprint,decodeBlueprint,restoreLayout} from '../live/play/blueprint.mjs';
 import {World} from '../live/play/world.mjs';
 
@@ -35,6 +35,73 @@ test('all turnout orientations and dense tracks survive',()=>{
   const l=createLayout(0),options=TURNOUTS.flatMap(t=>[t,t.slice(0,3)+'1']);
   l.tiles=l.tiles.map((_,i)=>i===l.index?'EW':options[i%options.length]);
   assert.deepEqual(decodeBlueprint(encodeBlueprint(l)),l);
+});
+
+function fleet(){
+  const l=createLayout(1000);
+  l.driver='driver-a';l.people=[{id:l.driver,name:'私人的暱稱'}];
+  l.auto=makeAuto(70,'S',.5);
+  l.trains=[[76,'E'],[49,'N'],[16,'W'],[20,'W'],[34,'S']].map(([index,exit],i)=>{
+    const driver='guest-'+i;
+    l.people.push({id:driver,name:'同桌玩家 '+i});
+    return {...makeAuto(index,exit,.2+i*.125),key:i+1,driver,reverse:i%2===0,
+      consist:i===2?['steam','coach','tank','coach','container']:['diesel','tank'],
+      speed:.65,level:3,target:86,waiting:'signal',dwellUntil:5000};
+  });
+  return l;
+}
+
+test('N2 preserves all parked train positions and consists but drops player data and driving commands',()=>{
+  const l=fleet();
+  assert.equal(l.trains.length+1,MAX_TRAINS);
+  for(let n=1;n<MAX_TRAINS;n++){
+    const live={...l,trains:l.trains.slice(-n)};
+    const code=encodeBlueprint(live);
+    assert.match(code,/^N2[\w-]+$/);
+    const message={type:'layout',action:'restore',revision:Number.MAX_SAFE_INTEGER,code};
+    assert.ok(Buffer.byteLength(JSON.stringify(message))<=512);
+    const copy=decodeBlueprint(code);
+    const parked=live.trains.map(t=>({...t,driver:null,speed:0,level:0,target:0,waiting:'',dwellUntil:0}));
+    assert.deepEqual(copy,{...createLayout(0),auto:l.auto,trains:parked});
+    assert.equal(encodeBlueprint(copy),code);
+    assert.equal(decodeBlueprint(code.slice(0,-1)),null);
+    assert.equal(decodeBlueprint('N1'+code.slice(2)),null);
+  }
+});
+
+test('saved and shared works omit private trains without changing the live fleet',()=>{
+  const l=fleet();
+  for(const i of [0,2,3])l.trains[i].private=true;
+  const before=structuredClone(l);
+  const code=encodeBlueprint(l);
+  assert.deepEqual(l,before);
+  assert.equal(code,encodeBlueprint({...l,trains:[l.trains[1],l.trains[4]]}));
+  assert.deepEqual(decodeBlueprint(code).trains.map(t=>t.key),[2,5]);
+  for(const t of l.trains)t.private=true;
+  const original=encodeBlueprint({...l,trains:[]});
+  assert.match(original,/^N1/);
+  assert.equal(encodeBlueprint(l),original);
+  assert.equal(encodeBlueprint({...l,private:true}),null);
+});
+
+test('a solo driver of an additional train can restore a work, and N1 replaces the whole fleet',()=>{
+  const l=fleet(),id=l.trains[1].driver;
+  l.trains[1].private=true;
+  const m={code:encodeBlueprint(l),revision:l.revision};
+  const before=structuredClone(l);
+  assert.ok(restoreLayout(l,id,m));
+  assert.deepEqual(l,before);
+  l.people=l.people.filter(p=>p.id===id);
+  l.driver=null;
+  for(const t of l.trains)if(t.driver!==id)t.driver=null;
+  assert.equal(restoreLayout(l,id,m),undefined);
+  assert.equal(l.driver,id);
+  assert.ok(!l.trains.some(t=>t.key===2));
+  assert.ok(l.trains.every(t=>t.driver===null&&!t.level));
+  assert.equal(restoreLayout(l,id,{code:encodeBlueprint(createLayout()),revision:l.revision}),undefined);
+  assert.deepEqual(l.trains,[]);
+  assert.equal(l.auto,null);
+  assert.equal(l.driver,id);
 });
 
 test('restore is atomic and requires the sole current driver and a matching revision',()=>{
@@ -73,8 +140,17 @@ function modified(code,change){
   let n=0;
   for(const b of bytes.subarray(0,-2))n=(n*31+b)%65521;
   bytes.writeUInt16BE(n,bytes.length-2);
-  return 'N1'+bytes.toString('base64url');
+  return code.slice(0,2)+bytes.toString('base64url');
 }
+test('N2 rejects duplicate slots, invalid cars and overlapping or invalid train positions',()=>{
+  const code=encodeBlueprint(fleet());
+  for(const change of [
+    b=>b[219]=0,b=>b[219]=MAX_TRAINS,b=>b[219]=2,b=>b[220]=4,b=>b[222]=42,
+    b=>b.copy(b,225,199,209),b=>b.copy(b,225,209,219),b=>b.copy(b,225,241,251),
+    b=>b[225]=99,b=>b[226]=9,b=>b.writeDoubleBE(NaN,227)
+  ])assert.equal(decodeBlueprint(modified(code,change)),null,change.toString());
+});
+
 test('invalid trains, linked points, sensors and structure placement are rejected before mutation',()=>{
   const code=encodeBlueprint(example());
   for(const change of [

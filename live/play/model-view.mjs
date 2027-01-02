@@ -1,9 +1,9 @@
 import * as T from 'three';
-import {createLighting} from './model-light.mjs?v=2027010301';
-import {createDiorama} from './model-scenery.mjs?v=2027010301';
-import {createCockpit} from './cockpit.mjs?v=2027010301';
+import {createLighting} from './model-light.mjs?v=2027010302';
+import {createDiorama} from './model-scenery.mjs?v=2027010302';
+import {createCockpit} from './cockpit.mjs?v=2027010302';
 import {disposeTree} from './corridor.mjs?v=2027010111';
-import {autoLayout,layoutMoving,layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength} from './layout.mjs?v=2027010301';
+import {autoLayout,trainLayout,layoutMoving,layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength} from './layout.mjs?v=2027010302';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const directions={E:[1,0,'W'],W:[-1,0,'E'],N:[0,-1,'S'],S:[0,1,'N']};
@@ -19,6 +19,31 @@ export function openEnds(tiles){
     }
   });
   return ends;
+}
+
+// Enamel locomotive numbers float just above the roof in the workshop.
+// The texture is shared across frames, even while rotating the phone.
+function numberPlate(key,mine){
+  const c=document.createElement('canvas');c.width=112;c.height=108;
+  const g=c.getContext('2d');
+  g.scale(4,4);
+  g.fillStyle=mine?'#ffd481':'#12363e';
+  g.strokeStyle=mine?'#7d4218':'#f2eed7';
+  g.lineWidth=1.3;
+  g.beginPath();
+  g.moveTo(7,1);g.lineTo(21,1);g.arcTo(27,1,27,7,6);
+  g.lineTo(27,15);g.arcTo(27,21,21,21,6);
+  g.lineTo(10,21);g.lineTo(2,26);g.lineTo(3,19);
+  g.quadraticCurveTo(1,17.5,1,15);g.lineTo(1,7);g.arcTo(1,1,7,1,6);
+  g.fill();g.stroke();
+  g.fillStyle=mine?'#192e33':'#fffbe6';
+  g.font='800 14px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText(String(key+1).padStart(2,'0'),14,11.1);
+  const map=new T.CanvasTexture(c);
+  map.colorSpace=T.SRGBColorSpace;
+  const sign=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false,toneMapped:false}));
+  sign.renderOrder=mine?5:4;
+  return sign;
 }
 
 export function createModelView(canvas,{asset,choose,action,readout,failed,sound}){
@@ -117,6 +142,44 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   }
   marks.add(grid,pins,highlight,ghost);
   scene.add(marks);
+  const numbers=new Map(),seenTrains=[],screen=new T.Vector3();
+  function markTrain(train,poses,myId,show){
+    const key=train.key??0,mine=!!myId&&train.driver===myId;
+    const entry={key,poses,index:train.index};
+    seenTrains.push(entry);
+    if(!show)return;
+    const id=key*2+Number(mine);
+    let tag=numbers.get(id);
+    if(!tag){
+      tag=numberPlate(key,mine);
+      numbers.set(id,tag);marks.add(tag);
+    }
+    const w=clamp(cell*.65,22,32),h=w*27/28,lead=poses[0];
+    tag.visible=true;
+    tag.scale.set(w/cell,h/cell,1);
+    tag.position.set(lead.x,(lead.y||0)+.36,lead.z);
+    // Leave the car visible below the pointer and keep edge numbers legible.
+    screen.copy(tag.position).project(overhead);
+    const x=screen.x*width/2,y=-screen.y*height/2;
+    tag.center.set(clamp(1-(width/2-x-1)/w,2/28,.95),clamp(1-(height/2+y-1)/h,0,.85));
+    entry.tag={x:x+(.5-tag.center.x)*w,y:y-(.5-tag.center.y)*h,w,h};
+  }
+  // Resolve taps against the positions the player saw, not the last packet.
+  // Keep the original cell index available for switches and construction.
+  function trainAt(x,y){
+    let nearest=Math.max(12,cell*.34),hit;
+    for(const train of seenTrains){
+      const tag=train.tag;
+      if(tag&&Math.abs(x-tag.x)<tag.w/2&&Math.abs(y-tag.y)<tag.h/2)return train;
+      for(const p of train.poses){
+        if(!p)continue;
+        screen.set(p.x,(p.y||0)+.17,p.z).project(overhead);
+        const d=Math.hypot(x-screen.x*width/2,y+screen.y*height/2);
+        if(d<nearest){nearest=d;hit=train;}
+      }
+    }
+    return hit;
+  }
   function update(L){
     const previous=state;
     state=L;received=performance.now();
@@ -166,6 +229,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     cam.position.set(5.5+(turn?h:0),19*ratio,3.5+(turn?0:h));
     cam.lookAt(5.5,0,3.5);
     cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
     Object.assign(canvas.dataset,{turn:turn?'1':'0',centerX:r.left+width/2+panX,centerY:r.top+height/2+panY,
       cellX:turn?depth:cell,cellZ:turn?cell:depth});
     canvas.closest('dialog').classList.toggle('mtTurn',turn);
@@ -205,6 +269,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     const L=predictLayout(state,state.time+now-received);
     const poses=layoutPoses(L);
     const auto=autoLayout(L),others=auto?layoutPoses(auto):[];
+    const extra=(L.trains||[]).map(train=>layoutPoses(trainLayout(L,train)));
     const rolling=layoutMoving(L);
     const front=L.reverse?poses.findLastIndex(Boolean):0;
     const leading=poses[front];
@@ -212,8 +277,8 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     readout(speed,L);
     renderer.clear();
     world.setSignals(L);
-    let animating=world.animate(poses,now,others);
-    world.placeTrain(inCab?[]:poses,others);
+    let animating=world.animate(poses,now,others,extra);
+    world.placeTrain(inCab?[]:poses,others,extra);
     const draw=(cam,dist=0,blur=0)=>lighting.draw(cam,now,dist,blur,leading,L.reverse,props.light,rolling||animating);
     if(world.crossing&&now-lastBell>=640){
       sound('crossing');
@@ -238,6 +303,10 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
       renderer.clearDepth();
       renderer.render(dash,eye);
     }else if(lens==='table'){
+      seenTrains.length=0;
+      for(const tag of numbers.values())tag.visible=false;
+      markTrain(L,poses,L.myId,extra.length>0);
+      for(let i=0;i<extra.length;i++)markTrain(L.trains[i],extra[i],L.myId,true);
       draw(overhead);
     }else{
       // Keep the horizon stable on a half-tile bend. Frame the first coupling
@@ -363,8 +432,8 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     if(drag||!state)return;
     if(inCab)return cabTap(e);
     if(lens!=='table')return;
-    const i=pick(e);
-    if(i>=0)choose(i);
+    const i=pick(e),hit=trainAt(...local(e));
+    if(i>=0||hit)choose(i>=0?i:hit.index,hit?.key);
   });
   on(canvas,'lostpointercapture',e=>{if(pointers.delete(e.pointerId))hover(-1);});
   on(canvas,'pointerleave',()=>hover(-1));

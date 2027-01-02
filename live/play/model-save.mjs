@@ -1,5 +1,5 @@
-import {encodeBlueprint,decodeBlueprint} from './blueprint.mjs?v=2027010301';
-import {activeRail,createLayout,editLayout} from './layout.mjs?v=2027010301';
+import {encodeBlueprint,decodeBlueprint} from './blueprint.mjs?v=2027010302';
+import {activeRail,createLayout,editLayout,tilePose} from './layout.mjs?v=2027010302';
 
 // Use the builder's own placement rules. A demonstration remains a local
 // preview until a solo driver explicitly confirms replacing the shared table.
@@ -37,12 +37,21 @@ const draw=(layout)=>{
     g.lineWidth=.16;g.strokeStyle=tile.length===4?'#ffaf55':'#f1e5c3';
     g.beginPath();g.moveTo(x+a[0],y+a[1]);
     g.quadraticCurveTo(x,y,x+b[0],y+b[1]);g.stroke();
-    if(i===layout.index||i===layout.sensor||i===layout.auto?.index){
-      g.beginPath();g.arc(x,y,.29,0,Math.PI*2);
-      g.fillStyle=i===layout.index?'#ff844d':'#94e7d5';g.fill();
+    if(i===layout.sensor){
+      g.beginPath();g.arc(x,y,.2,0,Math.PI*2);
+      g.fillStyle='#94e7d5';g.fill();
     }
   });
-  c.setAttribute('aria-label','軌道配置');
+  const trains=[layout,...layout.trains];
+  if(layout.auto)trains.push(layout.auto);
+  for(const train of trains){
+    const {index,progress,exit}=train;
+    const {x,z}=tilePose(index,layout.tiles[index],progress,exit);
+    g.beginPath();g.arc(x+.5,z+.5,.32,0,Math.PI*2);
+    g.strokeStyle='#163f42';g.lineWidth=.11;g.stroke();
+    g.fillStyle=train===layout.auto?'#94e7d5':'#ff994d';g.fill();
+  }
+  c.setAttribute('aria-label','軌道配置與 '+trains.length+' 列車的位置');
   return c;
 };
 
@@ -63,6 +72,7 @@ export function createModelSave({parent,send,notice,getState,isDriver}){
           <button class="msPrimary" id="modelSaveNow">存成新作</button>
         </form>
         <button id="modelShareNow">分享目前桌面</button>
+        <div id="modelPrivateNotice" role="status" hidden>存檔和分享只收錄桌面與共用列車。私人列車留在各自的車庫。</div>
         <div class="msLabel">這台裝置的作品 <span id="modelSaveCount"></span></div>
         <div id="modelSaveList"></div>
       </div>
@@ -140,8 +150,9 @@ export function createModelSave({parent,send,notice,getState,isDriver}){
     box.className='msCard';
     const title=document.createElement('strong'),meta=document.createElement('small');
     title.textContent=name;
-    meta.textContent=(time?date.format(time)+'　':'')+layout.tiles.filter(Boolean).length+
-      ' 格軌道 · '+(work.example?'蒸汽客車與柴油貨列':layout.consist.length+' 輛編組'+(layout.auto?' · 雙車':''));
+    const count=1+layout.trains.length+Number(!!layout.auto);
+    const summary=work.example?'蒸汽客車與柴油貨列':count>1?count+' 列車':layout.consist.length+' 輛編組';
+    meta.textContent=(time?date.format(time)+'　':'')+layout.tiles.filter(Boolean).length+' 格軌道 · '+summary;
     const copy=document.createElement('div');
     copy.append(title,meta);box.append(draw(layout),copy);
     if(buttons){
@@ -159,8 +170,12 @@ export function createModelSave({parent,send,notice,getState,isDriver}){
     }
     return box;
   }
+  function sync(){
+    el('PrivateNotice').hidden=!getState()?.trains?.some(t=>t.private);
+  }
   function list(){
     pending=null;
+    sync();
     items=read();
     el('SaveMain').hidden=false;
     el('SaveConfirm').hidden=true;
@@ -217,5 +232,5 @@ export function createModelSave({parent,send,notice,getState,isDriver}){
     if(!d.open)d.showModal();
     body.scrollTop=0;
   }
-  return {open,close,get active(){return d.open;},dispose(){close();d.remove();}};
+  return {open,close,sync,get active(){return d.open;},dispose(){close();d.remove();}};
 }
