@@ -11,8 +11,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const cacheable = url.origin === location.origin || /cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.host);
   if (!cacheable) return;
-  // 舊快照會使當日靜態班表失效，迫使地圖再查一次 TDX。離線時才退回快取。
-  if (url.origin === location.origin && url.pathname === '/live/timetable.json') {
+  // 班表和版號皆需取得最新資料。離線時才退回快取。
+  if (url.origin === location.origin && ['/live/timetable.json', '/releases.json'].includes(url.pathname)) {
     e.respondWith((async () => {
       const cached = () => caches.match(req).catch(() => undefined);
       let response;

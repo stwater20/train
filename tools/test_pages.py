@@ -105,10 +105,10 @@ def main():
     for prefix,album in [('d',stickers.DAILY),('w',stickers.WORK)]:
         labels=' '.join(row[0] for row in album)
         assert f"{prefix}:'{labels}'" in picker, prefix
-    pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'),'zh'))
+    pages.update(dict.fromkeys(('/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/','/updates/scenery/','/taiwan/'),'zh'))
     pages.update(dict.fromkeys(japan.paths(), "zh"))
     pages["/japan/guide/"]="zh"
-    localized=[p for p in pages if p not in trips and p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/zero/','/bento/','/taiwan-bento/','/japan-bento/','/about/','/announcements/','/track/','/stamps/','/dispatch/','/thanks/','/stickers/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/scenery/','/taiwan/'))]
+    localized=[p for p in pages if p not in trips and p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/zero/','/bento/','/taiwan-bento/','/japan-bento/','/about/','/announcements/','/track/','/stamps/','/dispatch/','/thanks/','/stickers/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/','/updates/scenery/','/taiwan/'))]
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
         pages.update({f'/{lang}'+path:lang for path in localized})
@@ -201,7 +201,7 @@ def main():
                     if key in field_guides and url in {prefix+key for prefix in editions.values()}:
                         continue  # Station language switches are ordinary links without JavaScript.
                     if urlparse(url).path.endswith('/'):
-                        assert url.startswith('/'+lang+'/') or (key=='/live/' and url=='/live/play/'),(path,url)
+                        assert url.startswith('/'+lang+'/') or (key,url) in {('/live/','/live/play/'),('/updates/','/live/play/#model')},(path,url)
         assert html.count('<h1')==1 and 'noindex' not in html, path
         assert html.count('rel="canonical"') == 1 and 'max-image-preview:large' in html, path
         assert f'property="og:url" content="{SITE}{path}"' in html and 'name="twitter:card"' in html, path

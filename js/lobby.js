@@ -101,16 +101,22 @@ const homeLabel=L('回首頁','Home','ホームに戻る');
 function announcementLink(){
   return LANG_PATH[LANG]+'announcements/?line='+(ROUTE.metro?'tamsui':ROUTE.key);
 }
+function lobbyVersion(){
+  return `<a class="lobby-version" href="${LANG_PATH[LANG]}updates/" title="${L('更新紀錄','Release notes','更新履歴')}"><span>${L('更新','Updates','更新')}</span><b hidden>${L('新','New','新着')}</b></a>`;
+}
 function lobbyHeader(){
   const brand=L('列車駕駛模擬器','Train Simulator','電車運転シミュレーター');
   const root=LANG_PATH[LANG];
   const item=(url,label)=>`<a href="${root}${url}/">${label}</a>`;
   const menu=L('選單','Menu','メニュー'), guide=L('駕駛指南','Learn','運転ガイド');
   return `<header class="lobby-head"><div class="platform">
-    <a class="lobby-logo" href="${lobbyURL(LANG)}" aria-label="${homeLabel}" title="${homeLabel}">
-      <svg class="rail-symbol" aria-hidden="true" viewBox="0 0 64 60"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>
-      <div>${window.FORCE_ROUTE||ROUTE.metro?brand:`<h1>${brand}</h1>`}<small>${LANG==='en'?'TAIWAN & JAPAN':'TRAIN SIMULATOR'}</small></div>
-    </a>
+    <div class="lobby-brand">
+      <a class="lobby-logo" href="${lobbyURL(LANG)}" aria-label="${homeLabel}" title="${homeLabel}">
+        <svg class="rail-symbol" aria-hidden="true" viewBox="0 0 64 60"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>
+        <div>${window.FORCE_ROUTE||ROUTE.metro?brand:`<h1>${brand}</h1>`}<small>${LANG==='en'?'TAIWAN & JAPAN':'TRAIN SIMULATOR'}</small></div>
+      </a>
+      ${lobbyVersion()}
+    </div>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="lobbyLinks" id="navToggle"><i></i>${menu}</button>
     <nav class="station-nav" id="lobbyLinks" aria-label="${menu}">
       <button type="button" data-dialog="lines">${lobbyLabel.lines}${liIcon('down')}</button>
@@ -1345,9 +1351,13 @@ function bindNavigation(){
   },true);
   const sync=()=>{close();guide.hidden=narrow.matches;};
   sync();
-  // The old header is discarded on return from a trip.
-  lobbyResize?.abort();
-  lobbyResize=new AbortController();
-  narrow.addEventListener('change',sync,{signal:lobbyResize.signal});
+  narrow.addEventListener('change',sync,{signal:bindLobbyVersion(head)});
 }
-let lobbyResize;
+// Both lobby headers are discarded on return from a trip.
+let lobbyListeners;
+function bindLobbyVersion(head){
+  lobbyListeners?.abort();
+  lobbyListeners=new AbortController();
+  window.railRelease?.bind(head.querySelector('.lobby-version'),lobbyListeners.signal);
+  return lobbyListeners.signal;
+}

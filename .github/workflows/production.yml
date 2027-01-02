@@ -1,0 +1,112 @@
+name: Website and releases
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: train-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'stwater20/train' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      deploy: ${{ steps.plan.outputs.deploy }}
+      publish: ${{ steps.plan.outputs.publish }}
+      pending: ${{ steps.plan.outputs.pending }}
+      digest: ${{ steps.plan.outputs.digest }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test versioning and release pages
+        run: |
+          python3 -B tools/test_release.py
+          python3 -B tools/test_release_page.py
+      - name: Check successful deployments and plan version
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/release.py prepare
+      - name: Build and check the site
+        run: |
+          python3 -B tools/build_pages.py
+          python3 -B tools/test_pages.py
+          node --check js/release-info.js
+          node --check js/release-page.js
+          node --check js/feedback.js
+      - name: Stage tracked public files
+        if: steps.plan.outputs.deploy == 'true'
+        run: python3 -B tools/pages_artifact.py
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: steps.plan.outputs.deploy == 'true'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  publish:
+    needs: [build, deploy]
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.build.outputs.publish == 'true' &&
+      (needs.deploy.result == 'success' ||
+       (needs.build.outputs.deploy == 'false' && needs.deploy.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verify production and publish releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PENDING: ${{ needs.build.outputs.pending }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          for attempt in {1..18}; do
+            if curl -fsSL --max-time 10 "https://train.sectools.tw/releases.json?build=$GITHUB_SHA-$attempt" -o "$RUNNER_TEMP/releases.json" &&
+              echo "$DIGEST  $RUNNER_TEMP/releases.json" | sha256sum --check; then
+              python3 -B tools/release.py publish
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Live manifest did not match the tested version. Re-run the failed job after checking Pages."
+          exit 1
+      - name: Sync release notes without overwriting a newer push
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- releases.json README.md CHANGELOG.md updates/index.html en/updates/index.html ja/updates/index.html sitemap.xml sitemap-zh-main.xml
+          git commit -m "docs: 記錄正式版 $VERSION [skip ci]"
+          if ! git push origin HEAD:refs/heads/main; then
+            git fetch origin main
+            if [[ "$(git rev-parse origin/main)" == "$GITHUB_SHA" ]]; then exit 1; fi
+            echo "::notice::Main advanced. The next run will sync the published notes from deployment history."
+          fi

@@ -1,4 +1,4 @@
-// No network requests or persistent drafts. GitHub shows its own final review.
+// Only the public release manifest is fetched. Drafts stay on this page until shared.
 (() => {
   const form=document.getElementById('issue'), preview=document.getElementById('draft');
   const lang=document.documentElement.lang;
@@ -8,7 +8,30 @@
   const requested=new URLSearchParams(location.search).get('route');
   const route=field('route');
   if(Array.from(route.options).some(o=>o.value===requested))route.value=requested;
-  const names=['route','steps','actual','expected','device'];
+  const names=['route','steps','actual','expected','version','device','quality'];
+  // Coarse categories only. Never copy user-agent strings or arbitrary storage values.
+  const touch=matchMedia('(pointer: coarse)').matches;
+  const phone=navigator.userAgentData?.mobile || (touch && Math.min(screen.width,screen.height)<600);
+  field('device').value=phone?t('手機','Phone','スマートフォン')
+    :touch?t('平板','Tablet','タブレット'):t('電腦','Computer','パソコン');
+  let style,light;
+  try{
+    style=localStorage.getItem('cabStyle');
+    light=localStorage.getItem('railLightMode');
+  }catch{}
+  const look=style==='"block"'?t('方塊','Blocky','ブロック'):t('寫實','Realistic','リアル');
+  const lighting=light==='eco'?t('省電','Eco','省電力'):light==='standard'?t('標準','Standard','標準')
+    :light==='fine'?t('細緻','High','高精細'):t('自動','Auto','自動');
+  field('quality').value=look+' · '+lighting;
+  const version=field('version');
+  let edited=false;
+  version.addEventListener('input',()=>{edited=true});
+  window.railRelease?.current.then(release=>{
+    if(release && !edited && !version.value){
+      version.value=release.version;
+      draft();
+    }
+  });
   function draft(){
     status.textContent='';
     document.getElementById('copyIssue').textContent=t('複製回報','Copy report','内容をコピー');

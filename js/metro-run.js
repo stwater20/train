@@ -126,7 +126,9 @@ function showMetroLobby(){
   ovCard.className='lobby metro-gate';
   ovCard.style.setProperty('--route',ROUTE.color);
   ovCard.innerHTML=`
-    <nav class="platform"><a href="${LANG_PATH[LANG]}" aria-label="回首頁" style="width:34px">${trainLogo}</a><a href="${url}">${ROUTE.name}・${L('重選區間','Change section','区間を変更')}</a><a href="${LANG_PATH[LANG]}metro/">捷運導覽</a>${document.getElementById('metro-lang')?.innerHTML||''}</nav>
+    <nav class="platform">
+      <div class="metro-brand"><a href="${LANG_PATH[LANG]}" aria-label="回首頁" style="width:34px">${trainLogo}</a>${lobbyVersion()}</div>
+      <a href="${url}">${ROUTE.name}・${L('重選區間','Change section','区間を変更')}</a><a href="${LANG_PATH[LANG]}metro/">捷運導覽</a>${document.getElementById('metro-lang')?.innerHTML||''}</nav>
     <div class="gate-art"><div class="scene">${$('metro-scene').innerHTML}</div><div class="platform">
       <div class="kicker">${ROUTE.name}　/　${ROUTE.desc}</div>
       <div class="heading"><b class="badge" style="--route:${ROUTE.color}">${ROUTE.badge}</b><h1>${heading}</h1></div>
@@ -159,6 +161,7 @@ function showMetroLobby(){
       ${first.spot?stationFeature(first):''}
       <p>${ROUTE.planned?'基隆捷運尚未通車，規劃站名可能調整。':''}場景、時刻與站距為遊戲設定。</p>
     </main><footer class="platform"><a href="${LANG_PATH[LANG]}">列車駕駛模擬器</a><a href="${url}">查看完整站序</a><a class="site-credit" href="${stUrl('metro-drive')}" target="_blank" rel="noopener">SecTools.tw</a></footer>`;
+  bindLobbyVersion(ovCard);
   const previewTrial=()=>{
     const preview=$('metroTrial');
     preview.hidden=$('metroDuty').value!=='trial';

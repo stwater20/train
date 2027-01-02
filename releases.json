@@ -1,0 +1,92 @@
+{
+  "releases": [
+    {
+      "version": "v3.1.0",
+      "date": "2027-01-02",
+      "level": "minor",
+      "sha": "d047735e93c1c61f9b839a9228d04c1566b42661",
+      "title": {
+        "zh": "一起開模型火車，動手做鐵路便當",
+        "en": "Drive together and pack a railway bento",
+        "ja": "みんなで模型を走らせて、駅弁を作ろう"
+      },
+      "items": [
+        {
+          "area": "game",
+          "text": {
+            "zh": "縱谷模型線支援六人同桌駕駛。可以從車庫開出自己的編組，也能停好共用車，換朋友接手。",
+            "en": "Up to six drivers can share a model railway. Bring your own train from the depot or park a shared train for a friend.",
+            "ja": "縦谷の鉄道模型を最大6人で運転できます。車庫から自分の編成を出したり、共用の列車を停めて友達と交代したりできます。"
+          },
+          "url": "/live/play/#model"
+        },
+        {
+          "area": "guide",
+          "text": {
+            "zh": "台日鐵路便當圖鑑可依車站、路線或主菜查詢，出發前先查好哪裡買。",
+            "en": "Find bento in Taiwan and Japan by station, line or main dish, and see where to buy them.",
+            "ja": "台日駅弁図鑑で駅・路線・主菜から検索して、旅の前に販売場所を確認できます。"
+          },
+          "url": "/bento/"
+        },
+        {
+          "area": "game",
+          "text": {
+            "zh": "從空便當盒開始，裝飯、挑菜，再把成品存成明信片，或分享連結讓朋友接著配菜。",
+            "en": "Fill an empty bento box with rice and side dishes, then save a postcard or send a friend a link to change the menu.",
+            "ja": "空のお弁当箱にご飯とおかずを詰めて絵はがきに。リンクを渡すと、友達も続きから盛り付けられます。"
+          },
+          "url": "/bento/make/"
+        }
+      ]
+    },
+    {
+      "version": "v3.0.0",
+      "date": "2027-01-02",
+      "level": "major",
+      "sha": "b2bee349870360ba512b23c4867144020c2d0bb0",
+      "title": {
+        "zh": "山海之間",
+        "en": "Between the mountains and the sea",
+        "ja": "山と海のあいだ"
+      },
+      "items": [
+        {
+          "area": "drive",
+          "text": {
+            "zh": "從花蓮到豐田的 19.9 公里，沿途看吉安站雨棚的鋼梁、木瓜溪橋墩後的水紋，還有平和一帶隨風擺動的稻穗。",
+            "en": "On the 19.9 km drive from Hualien to Fengtian, look for the steel canopy at Ji’an, ripples downstream of the Mugua River bridge and rice swaying near Pinghe.",
+            "ja": "花蓮から豊田までの19.9 km。吉安駅のホーム屋根の鉄骨、木瓜渓の橋脚に広がる波紋、平和付近の風に揺れる稲穂が見どころです。"
+          },
+          "url": "/hualien/?extended=1"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "44 段行程加入三語駕駛筆記和車外、駕駛席實拍。載入進度分成九個階段，也修正部分列車行駛與回放時的指針顯示。",
+            "en": "Explore 44 trips with trilingual driving notes and in-game views inside and outside the cab. Loading now shows nine stages, and gauge needles were corrected for driving and replay.",
+            "ja": "44区間に3言語の運転メモと車外・運転台のゲーム画像を追加。読み込みを9段階で表示し、一部車両の運転・リプレイ時の計器の針を修正しました。"
+          }
+        },
+        {
+          "area": "guide",
+          "text": {
+            "zh": "台灣鐵道集章旅擴充到 16 站，每站都能翻看實景相簿，讀一段車站故事。",
+            "en": "The Taiwan railway stamp tour now covers 16 stations with photo albums and station stories.",
+            "ja": "台湾鉄道スタンプラリーは16駅に拡大。各駅の写真と物語を楽しめます。"
+          },
+          "url": "/stamps/"
+        },
+        {
+          "area": "live",
+          "text": {
+            "zh": "營運看板列出各家公告的更新頻率與待確認原因，查詢受限時也能知道下次可查的時間。",
+            "en": "The status board shows update intervals, why a notice is pending and when you can check again.",
+            "ja": "運行状況のページで各社のお知らせの更新間隔、確認待ちの理由、次に取得できる時刻を確認できます。"
+          },
+          "url": "/status/"
+        }
+      ]
+    }
+  ]
+}

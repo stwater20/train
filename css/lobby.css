@@ -624,6 +624,19 @@ html[data-theme=light] body:not(.playing) .lobby .japan-entry b{color:#28664f}
 .lobby-logo .rail-symbol{width:49px;height:46px;--sun:#ffb644;flex:none}
 html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
 .lobby .lobby-logo small{color:var(--muted);font-weight:700;letter-spacing:.22em}
+.lobby-brand{display:flex;align-items:center;gap:10px}
+.lobby .lobby-version{display:flex;align-items:center;gap:4px;min-height:40px;min-width:85px;
+  color:var(--subtle);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;border-radius:5px}
+.lobby-version span{padding:3px 8px;line-height:1.35;background:var(--panel-3);border:1px solid var(--line);border-radius:20px}
+.lobby-version b{color:var(--amber);font-size:11px}
+.lobby-version:is(:hover,:focus-visible) span{color:var(--amber);border-color:currentColor;background:var(--selected)}
+.metro-brand{display:flex;align-items:center;gap:8px}
+.metro-brand + a{text-wrap:balance}
+@media(max-width:720px){
+  .metro-brand{flex-direction:column;gap:0;padding-block:4px}
+  .lobby .metro-brand .lobby-version{min-width:0;min-height:24px;font-size:11px;white-space:nowrap}
+  .metro-brand .lobby-version span{padding:1px 5px}
+}
 .station-nav,.station-nav>:is(a,button),.guide-group>button{display:flex;align-items:center}
 .station-nav{font-size:15px;gap:clamp(8px,1.55vw,25px)}
 .lobby .station-nav>:is(a,button),.lobby .guide-group>button{gap:7px;min-height:44px;font-weight:680;white-space:nowrap;padding-inline:6px;border-radius:6px}
@@ -660,7 +673,7 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
 }
 @media(max-width:840px){
   .lobby-head .platform{display:flex;justify-content:flex-start;height:66px;gap:8px;width:100%;padding-inline:var(--gutter)}
-  .lobby .lobby-logo{margin-right:auto}
+  .lobby-brand{margin-right:auto}
   .lobby .menu-toggle{display:flex;align-items:center;gap:9px;font-weight:650;order:4;min-height:44px;font-size:14px;padding:0 6px}
   .menu-toggle i{width:18px;height:12px;display:block;position:relative}
   .menu-toggle i:before,.menu-toggle i:after{position:absolute;content:"";height:2px;width:100%;background:currentColor;left:0;top:1px;border-radius:2px}
@@ -701,6 +714,26 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
   .lobby-head .platform{--gutter:3vw}
   .lobby-tools button{width:31px}
   .lobby .rail-pages{grid-template-columns:repeat(3,1fr)}
+}
+/* In tight headers the version takes the subtitle slot, leaving the train and
+   title as a separate home link and keeping the menu in its original place. */
+@media(max-width:1279px){
+  .lobby-brand{--mark:61px;display:grid;justify-items:start;gap:1px}
+  .lobby .lobby-logo{height:auto;position:relative;padding-left:var(--mark)}
+  .lobby-logo .rail-symbol{position:absolute;top:2px;left:0}
+  .lobby-logo small{display:none}
+  .lobby .lobby-version{margin-left:var(--mark);min-height:24px;min-width:0;font-size:11px}
+  .lobby-version span{padding:1px 6px}
+}
+@media(max-width:1120px){.lobby-brand{--mark:49px}}
+@media(max-width:540px){.lobby-brand{--mark:42px}}
+@media(max-width:345px){
+  .lobby-brand{--mark:31px}
+  .lobby-head .platform{gap:2px}
+  .lobby .menu-toggle{width:32px}
+  .lobby .lobby-logo .rail-symbol{width:27px}
+  :lang(en) .lobby .lobby-logo{font-size:13px}
+  :lang(ja) .lobby .lobby-logo{font-size:10px}
 }
 @media(prefers-reduced-motion:no-preference){
   .station-nav :is(button,a),.lobby .rail-pages a,.lobby .lobby-entries a{transition:box-shadow .2s,border-color .2s,color .2s,background-color .2s,transform .2s}

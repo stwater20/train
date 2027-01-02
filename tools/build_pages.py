@@ -17,6 +17,7 @@ import play_entry
 import greetings
 import stickers
 import scenery_update
+import release_page
 import taiwan_trips
 import trip_pages
 import ride_notes
@@ -361,6 +362,7 @@ def nav_html(lang, route=None):
     items = ''.join(f'<li><a href="{page_path(lang, r)}">{escape(ROUTE_TEXT[lang][r][2])}</a></li>' for r in ROUTE_KEYS)
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{rail_guides.label(slug,lang)}</a></li>' for slug in rail_guides.TITLES)
     items+=f'<li><a href="{page_path(lang)}taiwan/">{taiwan_trips.TITLE[["zh","en","ja"].index(lang)]}</a></li>'
+    items+=f'<li><a href="{page_path(lang)}updates/">{release_page.TITLE[["zh","en","ja"].index(lang)]}</a></li>'
     items+=f'<li><a href="{page_path(lang)}updates/scenery/">{scenery_update.TITLE[["zh","en","ja"].index(lang)]}</a></li>'
     items+=f'<li><a href="{page_path(lang)}greetings/">{greetings.label(lang)}</a></li>'
     jp_title={'zh':'日本鐵道路網','en':'Japan rail map','ja':'日本の鉄道路線図'}[lang]
@@ -871,6 +873,7 @@ def main():
     urls += stamp_game.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
+    urls += release_page.generate(ROOT,SITE)
     play = SITE + '/live/play/'
     urls += (f'\n  <url><loc>{play}</loc>'
              f'<xhtml:link rel="alternate" hreflang="zh-Hant" href="{play}"/>'
