@@ -18,7 +18,7 @@ function lobbyFitting(key,variant){
 }
 
 // 主圖和天氣選單的縮圖共用畫稿。繪製不推進時間，以便暫停和靜態預覽。
-function railArtwork(image,key,variant){
+function railArtwork(image,key,variant,finish){
   const w=image.naturalWidth,h=image.naturalHeight;
   let ctx;
   const {sin,cos,PI}=Math, tau=2*PI;
@@ -1093,6 +1093,8 @@ function railArtwork(image,key,variant){
   if(key==='airport'||key==='haneda')scenery=prepareAirport();
   if(key==='enoden')flowers=blossom('blue');
   if(key==='alishan')flowers=blossom('pink');
+  const overlay=finish?.({key,w,h,outsideTrain,body:path(line.body),glass:path(line.glass),
+    windshield:line.windshield,lamps:line.lamps});
   return function draw(target,env,time){
     ctx=target;
     weather=env;
@@ -1105,6 +1107,10 @@ function railArtwork(image,key,variant){
     atmosphere();
     localLights(time);
     coachLight(time);
+    // Keep optional foil effects in the same camera and masks as the illustration.
+    if(overlay){
+      ctx.save();followTrain(time);overlay(ctx,time);ctx.restore();
+    }
     if(weather==='rain') rain(time);
     if(weather==='showers'){
       ctx.save();
@@ -1120,7 +1126,7 @@ function railArtwork(image,key,variant){
   };
 }
 
-function createRailScene(root,key){
+function createRailScene(root,key,finish){
   const image=root.querySelector('img'),canvas=root.querySelector('canvas');
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx||typeof Path2D==='undefined'||typeof IntersectionObserver==='undefined')return null;
@@ -1141,7 +1147,7 @@ function createRailScene(root,key){
     const fx=window.railFX;
     if(!paused)fx?.sample(now,'poster');
     if(!draw){
-      draw=railArtwork(image,key,root.dataset.train);
+      draw=railArtwork(image,key,root.dataset.train,finish);
       if(!draw){visible.disconnect();return;}
     }
     if(resizePending){

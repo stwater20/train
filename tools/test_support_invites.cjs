@@ -12,27 +12,55 @@ const editions=[
 ];
 
 async function checkScene(page,label){
-  const scene=page.locator('.scene'),motion=page.locator('#motion');
-  const train=scene.locator('.train img');
-  const paused=()=>scene.evaluate(s=>s.getAnimations({subtree:true}).every(a=>a.playState==='paused'));
-  assert.ok(await scene.evaluate(s=>[...s.querySelectorAll('img')].every(i=>i.naturalWidth)),label);
-  assert.ok(await paused(),label+' reduced motion');
-  const play=await motion.getAttribute('data-play');
-  assert.equal(await motion.getAttribute('aria-label'),play,label);
-  const start=await train.boundingBox();
+  const motion=page.locator('#motion'),choice=page.locator('#trainChoice');
+  const canvas=page.locator('.scene canvas:not([hidden])');
+  const frame=()=>canvas.evaluate(c=>c.toDataURL('image/jpeg',.8));
+  async function train(key){
+    await page.waitForFunction(key=>{
+      const img=document.querySelector('.scene img');
+      return img.complete&&img.naturalWidth&&new URL(img.currentSrc).pathname==='/art/'+key+'.webp';
+    },key);
+    await canvas.waitFor();
+    assert.equal(await choice.inputValue(),key,label+' train selection');
+  }
+  async function playback(playing,step){
+    await page.locator(playing?'.scene.playing':'.scene:not(.playing)').waitFor();
+    await canvas.waitFor();
+    const action=await motion.getAttribute(playing?'data-pause':'data-play');
+    assert.ok(action,label+' animation control');
+    assert.equal(await motion.getAttribute('aria-label'),action,label+' '+step);
+    const before=await frame();
+    await page.waitForTimeout(300);
+    assert.equal((await frame())!==before,playing,label+' '+step);
+  }
+  await train('hualien');
+  await playback(false,'reduced motion');
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.waitForFunction(x=>document.querySelector('.train img').getBoundingClientRect().x>x+2,start.x);
-  assert.equal(await motion.getAttribute('aria-label'),await motion.getAttribute('data-pause'),label);
+  await playback(true,'automatic playback');
   await motion.click();
-  assert.ok(await paused(),label+' user pause');
-  assert.equal(await motion.getAttribute('aria-label'),play,label);
+  await playback(false,'user pause');
+
+  const keys=await choice.evaluate(s=>Array.from(s.options,o=>o.value));
+  assert.ok(keys.length>1&&keys[0]==='hualien',label+' train options');
+  const original=await frame();
+  await page.click('#prevTrain');
+  await train(keys.at(-1));
+  assert.ok((await frame())!==original,label+' train artwork changed');
+  await playback(false,'paused after switching trains');
+  await page.click('#nextTrain');
+  await train('hualien');
+  await choice.selectOption(keys[1]);
+  await train(keys[1]);
+  await choice.selectOption('hualien');
+  await train('hualien');
+  await playback(false,'paused after selecting a train');
+
   await page.reload();
-  assert.ok(await paused(),label+' saved pause');
+  await playback(false,'saved pause');
   await motion.click();
-  assert.ok(!await paused(),label+' resume');
+  await playback(true,'resume');
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.waitForFunction(()=>!document.querySelector('.scene').classList.contains('playing'));
-  assert.ok(await paused(),label+' changed motion preference');
+  await playback(false,'changed motion preference');
 }
 
 async function check(browser,[lang,root,external,source],width){

@@ -6,12 +6,30 @@ from metro import brand
 
 PATH = '/support/'
 ART = '/art/hualien.webp'
-REV = '2027010202'
+REV = '2027010301'
 DESTINATIONS = {
     'zh': 'https://sectools.tw/support',
     'en': 'https://sectools.tw/en/support',
     'ja': 'https://sectools.tw/support/ja',
 }
+
+# Poster key, lighting, and short train names for the illustrated ticket.
+TRAINS = [
+    ('hualien', 'clear', '花東線 · EMU800', 'Hualien · EMU800', '花東線 · EMU800'),
+    ('pingxi', 'night', '平溪線 · DR1000', 'Pingxi · DR1000', '平渓線 · DR1000'),
+    ('alishan', 'golden', '阿里山小火車', 'Alishan Railway', '阿里山森林鉄道'),
+    ('thsr', 'clear', '台灣高鐵 · 700T', 'THSR · 700T', '台湾高鉄 · 700T'),
+    ('n700st', 'dusk', '台灣高鐵 · N700ST', 'THSR · N700ST', '台湾高鉄 · N700ST'),
+    ('tamsui', 'dusk', '台北捷運 · C381', 'Taipei MRT · C381', '台北MRT · C381'),
+    ('airport', 'clear', '機場捷運 · 1000 型', 'Airport MRT · 1000', '空港MRT · 1000形'),
+    ('enoden', 'clear', '江之電 · 1000 形', 'Enoden · 1000', '江ノ電 · 1000形'),
+    ('shinkansen', 'clear', '新幹線 · N700S', 'Shinkansen · N700S', '新幹線 · N700S'),
+    ('yamanote', 'night', '山手線 · E235', 'Yamanote · E235', '山手線 · E235'),
+    ('chuo', 'golden', '中央線 · E233', 'Chūō · E233', '中央線 · E233'),
+    ('keiyo', 'dusk', '京葉線 · E233', 'Keiyō · E233', '京葉線 · E233'),
+    ('keikyu', 'clear', '京急本線 · 新 1000 形', 'Keikyu · New 1000', '京急本線 · 新1000形'),
+    ('haneda', 'golden', '京急空港線 · 新 1000 形', 'Haneda · New 1000', '京急空港線 · 新1000形'),
+]
 
 
 def generate(root, site):
@@ -40,6 +58,8 @@ def generate(root, site):
         copied = t('已複製遊戲連結', 'Game link copied', 'リンクをコピーしました')
         play = t('播放插畫動畫', 'Play animation', 'アニメーションを再生')
         pause = t('暫停插畫動畫', 'Pause animation', 'アニメーションを一時停止')
+        options = ''.join(f'<option value="{key}" data-env="{env}">{names[n]}</option>'
+                          for key, env, *names in TRAINS)
         schema = compact({'@context': 'https://schema.org', '@graph': [
             {'@type': 'WebPage', 'name': title, 'url': url, 'inLanguage': LANG[lang],
              'description': desc, 'image': site + ART,
@@ -59,6 +79,8 @@ def generate(root, site):
 <script>(()=>{{let mode;try{{mode=localStorage.getItem('theme')||localStorage.getItem('live-theme')}}catch{{}}document.documentElement.dataset.theme=mode||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}})()</script>
 <link rel="stylesheet" href="/css/support-page.css?v={REV}">
 <script defer src="/js/locale.js"></script>{SUPPORT_SCRIPT}
+<script defer src="/js/rail-scene.js?v={REV}"></script>
+<script defer src="/js/support-art.js?v={REV}"></script>
 <script defer src="/js/support-page.js?v={REV}"></script>
 <script type="application/ld+json">{schema}</script></head><body>
 <header>
@@ -66,13 +88,20 @@ def generate(root, site):
 {switch(lang, PATH)}
 </header>
 <main>
+<div class="postcard" data-env="clear">
 <div class="scene">
-<img class="valley" src="/art/lofi/valley.webp" width="1672" height="941" alt="{t('花東線列車駛過山腳下的稻田', 'A train passes rice fields in the East Rift Valley', '花東縦谷の田園を走る列車')}" fetchpriority="high">
-<img class="balloon" src="/art/support-balloon.svg" alt="">
-<div class="train"><img src="/art/lofi/green.webp" width="2172" height="724" alt=""></div>
+<img src="{ART}" width="2172" height="724" alt="{t('花東線列車駛過山腳下的稻田', 'A train passes rice fields in the East Rift Valley', '花東縦谷の田園を走る列車')}" fetchpriority="high">
+<canvas aria-hidden="true" hidden></canvas>
 <button type="button" id="motion" hidden data-play="{play}" data-pause="{pause}">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8z"/><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
 </button>
+</div>
+<div class="fleet" hidden>
+<button type="button" id="prevTrain" aria-label="{t('上一班列車', 'Previous train', '前の列車')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+<select id="trainChoice" aria-label="{t('選擇列車插畫', 'Choose a train illustration', '列車のイラストを選ぶ')}">{options}</select>
+<button type="button" id="nextTrain" aria-label="{t('下一班列車', 'Next train', '次の列車')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+<span role="status" data-error="{t('插畫載入失敗，請再試一次', 'Could not load the illustration. Please try again.', 'イラストを読み込めませんでした。もう一度お試しください。')}"></span>
+</div>
 </div>
 <div class="ticket">
 <div class="letter">

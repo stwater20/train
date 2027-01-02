@@ -1,12 +1,29 @@
-// Respect the lobby's still-image setting without changing it from this page.
+// Train selection is local to this ticket. Never change the game or its motion settings.
 (() => {
   const scene = document.querySelector('.scene');
   const button = document.getElementById('motion');
+  const canvas = scene.querySelector('canvas');
+  const fleet = document.querySelector('.fleet');
+  const choice = document.getElementById('trainChoice');
+  const status = fleet.querySelector('[role="status"]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  function setPlaying(playing) {
+  const first = scene.querySelector('img');
+  const initialAlt = first.alt;
+  let art, frame, playing, current = 'hualien';
+  function paint(now) {
+    art.tick(now);
+    // A still poster gets the same finish, then releases the animation clock.
+    if (playing || canvas.hidden) frame = requestAnimationFrame(paint);
+  }
+  function setPlaying(on) {
+    cancelAnimationFrame(frame);
+    playing = on;
+    if (!art) return;
+    art.pause(!playing);
     scene.classList.toggle('playing', playing);
     button.title = playing ? button.dataset.pause : button.dataset.play;
     button.setAttribute('aria-label', button.title);
+    frame = requestAnimationFrame(paint);
   }
   function syncPreference() {
     let still = false;
@@ -15,14 +32,60 @@
     } catch {}
     setPlaying(!reduce.matches && !still);
   }
-  syncPreference();
-  button.hidden = false;
+  function show(image, option) {
+    art?.dispose();
+    current = option.value;
+    scene.parentNode.dataset.env = option.dataset.env;
+    scene.dataset.train = current;
+    if (image !== first) {
+      image.alt = current === 'hualien' ? initialAlt : option.text;
+      scene.querySelector('img').replaceWith(image);
+      status.textContent = option.text;
+    }
+    if (typeof createRailScene === 'function' && typeof supportFoil === 'function') {
+      art = createRailScene(scene, current === 'n700st' ? 'thsr' : current, supportFoil);
+    }
+    button.hidden = !art;
+    setPlaying(playing);
+  }
+  function selectTrain() {
+    const option = choice.selectedOptions[0];
+    status.classList.remove('error');
+    status.textContent = '';
+    if (option.value === current) return;
+    // Only fetch the chosen painting. A slow response must not undo a newer choice.
+    const image = new Image();
+    image.onload = () => {
+      if (choice.selectedOptions[0] === option && current !== option.value) show(image, option);
+    };
+    image.onerror = () => {
+      if (choice.selectedOptions[0] !== option) return;
+      choice.value = current;
+      status.classList.add('error');
+      status.textContent = status.dataset.error;
+    };
+    image.src = '/art/' + option.value + '.webp';
+  }
+  function step(delta) {
+    choice.selectedIndex = (choice.selectedIndex + choice.length + delta) % choice.length;
+    selectTrain();
+  }
   button.addEventListener('click', () => {
-    const pause = scene.classList.contains('playing');
-    setPlaying(!pause);
-    try { localStorage.setItem('supportStill', String(pause)); } catch {}
+    setPlaying(!playing);
+    try { localStorage.setItem('supportStill', String(!playing)); } catch {}
   });
+  choice.addEventListener('change', selectTrain);
+  document.getElementById('prevTrain').addEventListener('click', () => step(-1));
+  document.getElementById('nextTrain').addEventListener('click', () => step(1));
   reduce.addEventListener('change', syncPreference);
+  syncPreference();
+  choice.value = current;
+  fleet.hidden = false;
+  function start() {
+    if (first.isConnected && first.naturalWidth) show(first, choice.options[0]);
+  }
+  if (first.complete) start();
+  else first.addEventListener('load', start, {once:true});
 })();
 
 // Share the localized game lobby, never the donation page.

@@ -7,22 +7,31 @@
 <meta property="og:image" content="https://train.sectools.tw/art/hualien.webp"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css">
 <script>(()=>{let mode;try{mode=localStorage.getItem('theme')||localStorage.getItem('live-theme')}catch{}document.documentElement.dataset.theme=mode||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
-<link rel="stylesheet" href="/css/support-page.css?v=2027010202">
+<link rel="stylesheet" href="/css/support-page.css?v=2027010301">
 <script defer src="/js/locale.js"></script><script defer src="/js/support-invite.js?v=2027010201"></script>
-<script defer src="/js/support-page.js?v=2027010202"></script>
+<script defer src="/js/rail-scene.js?v=2027010301"></script>
+<script defer src="/js/support-art.js?v=2027010301"></script>
+<script defer src="/js/support-page.js?v=2027010301"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"小額贊助","url":"https://train.sectools.tw/support/","inLanguage":"zh-Hant","description":"小額贊助能幫助我們維護列車駕駛模擬器、開發新路線。遊戲免費開放，分享給朋友也是一份支持。","image":"https://train.sectools.tw/art/hualien.webp","isPartOf":{"@type":"WebSite","name":"列車駕駛模擬器","url":"https://train.sectools.tw/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"列車駕駛模擬器","item":"https://train.sectools.tw/"},{"@type":"ListItem","position":2,"name":"小額贊助","item":"https://train.sectools.tw/support/"}]}]}</script></head><body>
 <header>
 <a href="/"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>列車駕駛模擬器</a>
 <label class="rail-lang"><span aria-hidden="true">繁中</span><select aria-label="切換語言"><option value="/support/" lang="zh-Hant" selected>繁體中文</option><option value="/en/support/" lang="en">English</option><option value="/ja/support/" lang="ja">日本語</option></select></label>
 </header>
 <main>
+<div class="postcard" data-env="clear">
 <div class="scene">
-<img class="valley" src="/art/lofi/valley.webp" width="1672" height="941" alt="花東線列車駛過山腳下的稻田" fetchpriority="high">
-<img class="balloon" src="/art/support-balloon.svg" alt="">
-<div class="train"><img src="/art/lofi/green.webp" width="2172" height="724" alt=""></div>
+<img src="/art/hualien.webp" width="2172" height="724" alt="花東線列車駛過山腳下的稻田" fetchpriority="high">
+<canvas aria-hidden="true" hidden></canvas>
 <button type="button" id="motion" hidden data-play="播放插畫動畫" data-pause="暫停插畫動畫">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8z"/><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
 </button>
+</div>
+<div class="fleet" hidden>
+<button type="button" id="prevTrain" aria-label="上一班列車"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+<select id="trainChoice" aria-label="選擇列車插畫"><option value="hualien" data-env="clear">花東線 · EMU800</option><option value="pingxi" data-env="night">平溪線 · DR1000</option><option value="alishan" data-env="golden">阿里山小火車</option><option value="thsr" data-env="clear">台灣高鐵 · 700T</option><option value="n700st" data-env="dusk">台灣高鐵 · N700ST</option><option value="tamsui" data-env="dusk">台北捷運 · C381</option><option value="airport" data-env="clear">機場捷運 · 1000 型</option><option value="enoden" data-env="clear">江之電 · 1000 形</option><option value="shinkansen" data-env="clear">新幹線 · N700S</option><option value="yamanote" data-env="night">山手線 · E235</option><option value="chuo" data-env="golden">中央線 · E233</option><option value="keiyo" data-env="dusk">京葉線 · E233</option><option value="keikyu" data-env="clear">京急本線 · 新 1000 形</option><option value="haneda" data-env="golden">京急空港線 · 新 1000 形</option></select>
+<button type="button" id="nextTrain" aria-label="下一班列車"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+<span role="status" data-error="插畫載入失敗，請再試一次"></span>
+</div>
 </div>
 <div class="ticket">
 <div class="letter">
