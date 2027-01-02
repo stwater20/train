@@ -46,7 +46,7 @@ function metroSectionView(T,st){
       const {x:z,side,island}=bank;
       const badge=METRO.lines[bank.key]?.color||'#708292';
       const u=n=>z+side*n;
-      const half=['v','k'].includes(bank.key)?7.35:8.85;
+      const half=['v','k','c'].includes(bank.key)?7.35:8.85;
       const width=half-1.74;
       box(0,.49,u(1.74+width/2),84,1.62,width,0xb1bdc1);
       box(0,1.38,u(1.74+width/2),84,.18,width,0xe3e2d6);

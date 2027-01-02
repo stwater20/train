@@ -11,7 +11,7 @@ for(const [code,decks] of Object.entries(metroDeckIndex)){
 }
 function metroSection(deck){
   const {plan,faces}=deck;
-  const light=faces.some(f=>/^[vk][+*-]/.test(f));
+  const light=faces.some(f=>/^[vkc][+*-]/.test(f));
   const half=light?7.35:8.85;
   const rails=[],edges=[];
   let x=0;
@@ -72,6 +72,7 @@ function metroFaceService(st,bank){
   // https://www.tymetro.com.tw/tymetro-new/tw/_pages/service/FAQ.php?v=2
   const express=key==='a'&&(code==='A1'&&[1,2].includes(+num)||code==='A8'&&[2,3].includes(+num));
   let terminus=forward?path.at(-1):path[0];
+  if(line.loop)terminus=path[(path.indexOf(code)+(forward?1:-1)+path.length)%path.length];
   if(code==='R22'&&Number(num)===3)terminus='R05';
   if(express&&forward)terminus='A13';
   return {key,code,line,path,forward,num,terminus,express};

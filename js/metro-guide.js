@@ -2,6 +2,8 @@
 'use strict';
 const guideLanguage=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
 const say=(zh,en,ja)=>({en,ja}[guideLanguage.lang]??zh);
+const stopText=n=>say(n+' 站',n+(n===1?' stop':' stops'),n+'駅');
+const loopLabel=dir=>dir==='cw'?say('順行','Clockwise','時計回り'):say('逆行','Counterclockwise','反時計回り');
 const el=(tag,cls,...kids)=>{ const node=document.createElement(tag); if(cls) node.className=cls; node.append(...kids.filter(k=>k!=null&&k!==false)); return node; };
 // 淺色／深色：跟首頁、即時地圖共用 localStorage theme
 (()=>{
@@ -152,12 +154,24 @@ const store={
     use(0);
   }
   for(const form of forms){
-    const {start,end}=form.elements;
+    const {start,end,dir,line}=form.elements;
     form.querySelector('.swap').onclick=()=>{
       [start.value,end.value]=[end.value,start.value];
+      if(dir)dir.value=dir.value==='cw'?'ccw':'cw';
       form.onchange();
     };
     form.onchange=()=>{
+      if(dir){
+        const key=line.value, path=METRO.lines[key].services[0], i=start.selectedIndex, j=end.selectedIndex;
+        for(const input of dir){
+          const trip=metroLoop(path,i,j,input.value);
+          const next=METRO.stops[path[trip.at(1)]][0];
+          input.parentElement.querySelector('small').textContent='→ '+next;
+          if(input.checked)form.querySelector('output').textContent=i===j?
+            say('環行一圈','Full loop','一周'):stopText(trip.stops);
+        }
+        return;
+      }
       const count=Math.abs(start.selectedIndex-end.selectedIndex);
       end.setCustomValidity(count?'':guideLanguage.tr('請選擇不同的起點和終點。'));
       form.querySelector('output').textContent=count?({en:count+(count===1?' stop':' stops'),ja:count+'駅'}[guideLanguage.lang]||'行駛 '+count+' 站'):'請選不同車站';
@@ -168,9 +182,18 @@ const store={
 
 // ---- 時間與票價：只用臺北捷運公司公開的數字，沒有的路線不估 ----
 const TRTC=['br','r','r22a','g','g03a','o','bl'];
-function rideSeconds(key,service,i,j){
+function rideSeconds(key,service,i,j,dir){
   const data=typeof METRO_TIME==='object'&&METRO_TIME.rides[key]?.[service];
   if(!data) return null;
+  if(METRO.lines[key].loop){
+    const path=METRO.lines[key].services[service];
+    if(!dir)return Math.min(rideSeconds(key,service,i,j,'cw'),rideSeconds(key,service,i,j,'ccw'));
+    const trip=metroLoop(path,i,j,dir);
+    let seconds=0;
+    // The two timing rows use the same edge index, including the closing edge.
+    for(let k=0;k<trip.stops;k++)seconds+=trip.forward?data[0][trip.at(k)]:data[1][trip.at(k+1)];
+    return seconds;
+  }
   const [run,dwell]=data;
   let sum=0;
   for(let k=Math.min(i,j);k<Math.max(i,j);k++) sum+=run[k]+(k>Math.min(i,j)?dwell[k]:0);
@@ -187,7 +210,6 @@ function metroFare(from,to){
 const inMinutes=sec=>Math.max(1,Math.round(sec/60));
 const minuteText=m=>say('約 '+m+' 分','about '+m+' min','約'+m+'分');
 const changeText=n=>n?say('轉乘 '+n+' 次',n+(n===1?' change':' changes'),'乗換 '+n+'回'):say('不用轉乘','Direct','乗換なし');
-const stopText=n=>say(n+' 站',n+(n===1?' stop':' stops'),n+'駅');
 
 // Each ride edge is one uninterrupted trip on a single service. A transfer is
 // necessary even when two branches share a colour. Costs are seconds: official run,
@@ -204,6 +226,13 @@ function routeGraph(){
     if(line.planned) continue;
     line.services.forEach((path,service)=>path.forEach((from,i)=>path.forEach((to,j)=>{
       if(i===j) return;
+      if(line.loop){
+        for(const dir of ['cw','ccw']){
+          const {stops}=metroLoop(path,i,j,dir),sec=rideSeconds(key,service,i,j,dir);
+          add(from,to,{key,service,stops,sec,dir,cost:sec??stops*140});
+        }
+        return;
+      }
       const stops=Math.abs(j-i), sec=rideSeconds(key,service,i,j);
       const slow=key==='a'?190:140;
       add(from,to,{key,service,stops,sec,cost:sec??stops*slow,terminal:METRO.stops[path.at(j>i?-1:0)][0]});
@@ -250,10 +279,12 @@ function planMetro(graph,origin,destination,board){
 }
 function legCodes(leg){
   const path=METRO.lines[leg.key].services[leg.service], i=path.indexOf(leg.from), j=path.indexOf(leg.to);
+  if(leg.dir)return metroLoop(path,i,j,leg.dir).codes();
   return i<j?path.slice(i,j+1):path.slice(j,i+1).reverse();
 }
 // 共線區間兩個方向的車都能搭，終點一起列出來
 function legBound(leg){
+  if(leg.dir)return loopLabel(leg.dir);
   const names=METRO.lines[leg.key].services.map(path=>{
     const i=path.indexOf(leg.from), j=path.indexOf(leg.to);
     return i<0||j<0?null:METRO.stops[path.at(j>i?-1:0)][0];
@@ -393,7 +424,7 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
   const hub=planner.hasAttribute('data-hub');
   const shelf=window.routeShelf?.({
     prefix:'metro',heading:planner.parentElement.querySelector('h1,h2'),t:say,
-    modes:{best:say('建議搭法','Suggested','おすすめ'),few:say('少轉乘','Fewer changes','乗換少なめ'),late:say('末班車','Last train','終電')},
+    modes:{best:say('建議搭法','Suggested','おすすめ'),few:say('少轉乘','Fewer changes','乗換少なめ'),late:say('末班車','Last train','終電'),cw:loopLabel('cw'),ccw:loopLabel('ccw')},
     label:id=>{const p=placeById(id);return p?.open&&p.name;},
     restore(a,b,mode){
       from.value=placeById(a).name;to.value=placeById(b).name;
@@ -402,13 +433,14 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
     afterClear:()=>{if(hub)suggest();}
   });
   let options=[], active=-1, field=null, here=null;   // here：首頁的起點，一定有一站
-  const popular=['r10','g12','bl18','br13','r03','r28','a12'].map(placeById).filter(Boolean);
+  const southern=place=>place?.codes.some(c=>c.key==='c')||false;
+  const popular=place=>(southern(place)?['c1','c5','c11','c14','c21','c24']:['r10','g12','bl18','br13','r03','r28','a12','c1']).map(placeById).filter(Boolean);
   // 首頁的狀態給路網圖用。圖較晚載入，會先讀這一份。
   window.metroView={from:null,trip:null,line:null,at:null};
   const tell=change=>{ Object.assign(window.metroView,{from:here,trip:null,line:null,at:null},change); document.dispatchEvent(new CustomEvent('metro:view')); };
   const address=params=>{ if(hub) history.replaceState(null,'',location.pathname+(params?'?'+new URLSearchParams(params):'')); };
   const pageOf=place=>guideLanguage.path(place.path);
-  const driveTo=(line,start,end)=>guideLanguage.path('/metro/drive/?')+new URLSearchParams({line,start,end});
+  const driveTo=(line,start,end,dir)=>guideLanguage.path('/metro/drive/?')+new URLSearchParams({line,start,end,...dir&&{dir}});
   const button=(cls,label,click)=>{ const b=el('button',cls,label); b.type='button'; b.onclick=click; return b; };
   const anchor=(cls,href,...kids)=>{ const a=el('a',cls,...kids); a.href=href; return a; };
   // 黃色按鈕只給下一步：開這段車
@@ -424,7 +456,8 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
     const typed=input.value&&(typing||!metroPlaces.has(input.value));
     const other=(input===from?to:from).value;
     const recent=store.get('metroRecent').filter(Array.isArray).flatMap(r=>r.slice(0,2)).map(placeById), kept=store.get('metroKept').map(placeById);
-    options=(typed?findPlaces(input.value,true):[...new Set([...kept,...recent,...popular].filter(p=>p?.open))])
+    const origin=exactPlace(other,true)||here;
+    options=(typed?findPlaces(input.value,true):[...new Set([...kept,...recent,...popular(origin)].filter(p=>p?.open&&(!other||southern(p)===southern(origin))))])
       .filter(p=>p.name!==other).slice(0,typed?30:8);
     active=typed&&options.length?0:-1;
     list.replaceChildren(...options.map((place,i)=>{
@@ -498,7 +531,8 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
   planner.querySelector('.swap').onclick=()=>{
     if(hub&&!to.value) return to.focus();
     [from.value,to.value]=[to.value,from.value];
-    if(from.value&&to.value) run(undefined,result.querySelector('.trip-tabs [aria-pressed=true]')?.dataset.mode);
+    const mode=result.querySelector('.trip-tabs [aria-pressed=true]')?.dataset.mode;
+    if(from.value&&to.value) run(undefined,mode==='cw'?'ccw':mode==='ccw'?'cw':mode);
   };
   function message(text){ wipe(); result.append(el('p','plan-msg',text)); if(hub){ tell(); address(); } }
   function run(scroll,mode){
@@ -507,8 +541,15 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
     from.value=a.name; to.value=b.name;
     if(a===b) return hub?about(a):message(say('起點與終點相同。','Start and destination are the same.','出発駅と到着駅が同じです。'));
     if(hub) start(a);
-    const best=planMetro(metroNetwork(),a.name,b.name), direct=planMetro(metroNetwork(),a.name,b.name,2400);
+    const best=planMetro(metroNetwork(),a.name,b.name);
+    if(!best)return message(say('北部捷運與高雄輕軌不相連，請選同一地區的車站。','Choose two stops in the same region. Kaohsiung and the northern network are separate.','高雄と北部の路線は接続していません。同じ地域の駅を選んでください。'));
+    const direct=planMetro(metroNetwork(),a.name,b.name,2400);
     const trips=[[say('建議','Suggested','おすすめ'),best,'best']];
+    if(best[0].dir){
+      const other=metroNetwork().get(a.name).find(l=>l.name===b.name&&l.dir!==best[0].dir);
+      trips[0]=[loopLabel(best[0].dir),best,best[0].dir];
+      trips.push([loopLabel(other.dir),[other],other.dir]);
+    }
     if(direct.filter(l=>l.key).length<best.filter(l=>l.key).length) trips.push([say('少轉乘','Fewer changes','乗換少なめ'),direct,'few']);
     // 夜深了：建議的搭法趕不上時，先給還到得了的走法
     const {at}=taipeiNow(), usual=trips.map(([,t])=>latestFor(t));
@@ -559,7 +600,7 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
       late.fill();
       chips.append(late);
     }
-    const go=rides[0]&&driveButton(rides.length>1?say('開第一段車','Drive first leg','最初の区間を運転'):say('開這段車','Drive this trip','この区間を運転'),driveTo(rides[0].key,rides[0].from,rides[0].to));
+    const go=rides[0]&&driveButton(rides.length>1?say('開第一段車','Drive first leg','最初の区間を運転'):say('開這段車','Drive this trip','この区間を運転'),driveTo(rides[0].key,rides[0].from,rides[0].to,rides[0].dir));
     const legs=el('ol','trip-legs');
     trip.forEach((leg,i)=>{
       const row=el('li',leg.key?'ride':'on-foot'), start=METRO.stops[leg.from][0];
@@ -572,7 +613,7 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
           i>0&&trip[i-1].key&&el('small','',known?say('轉乘步行約 '+change+' 分','Change here, about '+change+' min on foot','乗換 徒歩約'+change+'分'):say('在這裡轉乘','Change here','ここで乗り換え'))));
         const more=el('details','',el('summary','',stopText(leg.stops)+(leg.sec!=null?say('，',', ','、')+minuteText(inMinutes(leg.sec)):'')),
           el('ol','',...codes.slice(1).map(c=>el('li','',el('small','',c),stationLink(c)))));
-        row.append(el('div','run',el('strong','',line.name),el('span','',say('往'+legBound(leg),'To '+legBound(leg),legBound(leg)+'方面')),
+        row.append(el('div','run',el('strong','',line.name),el('span','',leg.dir?loopLabel(leg.dir)+' → '+METRO.stops[codes[1]][0]:say('往'+legBound(leg),'To '+legBound(leg),legBound(leg)+'方面')),
           ends&&el('span','hours',say('首班 '+clock(ends.first)+'　末班 '+clock(ends.last),'First '+clock(ends.first)+' · last '+clock(ends.last),'始発 '+clock(ends.first)+'　終電 '+clock(ends.last))),more,
           leg!==rides[0]&&anchor('start',driveTo(leg.key,leg.from,leg.to),say('開這段','Drive this leg','この区間を運転'))));
       }else{
@@ -608,7 +649,7 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
       setTimeout(()=>{ copy.textContent=say('複製連結','Copy link','リンクをコピー'); },2000);
     });
     const gap=facts.missing.join(say('、',', ','・'));
-    const note=facts.minutes?(gap?say('時間含行車與停站，不含候車，也不含'+gap+'的轉乘步行（官方未公布）。','Includes running and dwell, not waiting or the transfer walk at '+gap+', which is not published.','走行と停車を含み、待ち時間と'+gap+'の乗換徒歩（非公表）は含みません。')
+    const note=trip[0].dir?say('行車時間依高雄捷運公司站間行駛時間加總，不含候車。','Times use Kaohsiung Rapid Transit’s station intervals and exclude waiting. ','高雄捷運の駅間所要時間を合計し、待ち時間は含みません。'):facts.minutes?(gap?say('時間含行車與停站，不含候車，也不含'+gap+'的轉乘步行（官方未公布）。','Includes running and dwell, not waiting or the transfer walk at '+gap+', which is not published.','走行と停車を含み、待ち時間と'+gap+'の乗換徒歩（非公表）は含みません。')
         :say('時間含行車、停站與轉乘步行，不含候車。','Includes running, dwell and transfer walks, not waiting.','走行・停車・乗換徒歩を含み、待ち時間は含みません。'))+say('資料：臺北捷運公司，'+METRO_TIME.updated+'。',' Data: Taipei Metro, '+METRO_TIME.updated+'.','資料：台北MRT、'+METRO_TIME.updated+'。')
       :say('這段路包含沒有公開逐站時間的路線（機捷以普通車計），只列站數。票價請查營運單位。','Part of this trip has no published stop-to-stop times (Airport MRT counted as Commuter service), so only stops are listed. Check the operators for fares.','一部の路線は駅間所要時間が公開されていないため、駅数のみ表示します（空港線は各駅停車）。運賃は各社でご確認ください。');
     const lastNote=by!=null&&taipeiNow().eve?say('跨年夜北捷整晚行駛，新北投與小碧潭支線除外，班次以官方公告為準。',' Taipei Metro runs all night on New Year’s Eve, except the Xinbeitou and Xiaobitan branches. Check official notices.','大晦日は終夜運転です（新北投・小碧潭支線を除く）。運行は公式のお知らせをご確認ください。')
@@ -635,12 +676,13 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
   }
   function aboutLine(key){
     const line=METRO.lines[key], [first]=line.services, name=c=>METRO.stops[c][0];
+    if(southern(here)!==(key==='c')) start(placeById(line.planned?'r10':first[0]),false);
     to.value='';
     result.classList.remove('open');
     show('line-info',el('h2','',lineBadge(key),line.name),[
-      el('p','',name(first[0])+say(' 至 ',' – ',' 〜 ')+line.services.map(p=>name(p.at(-1))).join(say('／',' / ','・'))+' · '+stopText(new Set(line.services.flat()).size)),
+      el('p','',(line.loop?say('全環 22.1 公里','22.1 km loop','一周22.1 km'):name(first[0])+say(' 至 ',' – ',' 〜 ')+line.services.map(p=>name(p.at(-1))).join(say('／',' / ','・')))+' · '+stopText(new Set(line.services.flat()).size)),
       line.planned&&el('p','',say('尚未通車，先用規劃路線試駕。','Not open yet. Try the planned route.','未開業です。計画路線を試運転できます。')),
-      driveButton(say('開這條線','Drive this line','この路線を運転'),driveTo(key,first[0],first.at(-1))),
+      driveButton(say('開這條線','Drive this line','この路線を運転'),driveTo(key,first[0],line.loop?first[0]:first.at(-1))),
       el('div','trip-actions',anchor('plain',guideLanguage.path('/metro/'+key+'/'),say('路線頁','Line page','路線ページ')))],null,{line:key});
     address({line:key});
   }
@@ -667,6 +709,7 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
     if(detail.line&&Object.hasOwn(METRO.lines,detail.line)) return aboutLine(detail.line);
     const place=metroPlaces.get(detail.name);
     if(!place) return;
+    if(place.open&&southern(place)!==southern(here)){start(place);suggest();return about(place);}
     if(!place.open||place===here) return about(place);
     from.value=here.name; to.value=place.name;
     run(false);
@@ -674,14 +717,15 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
 
   function suggest(){
     const chips=[];
+    const origin=here||exactPlace(from.value,true), picks=popular(origin);
     if(hub){
       for(const [a,b,mode] of store.get('metroRecent').filter(Array.isArray).slice(0,3)){
         const x=placeById(a), y=placeById(b);
         if(x?.open&&y?.open) chips.push([x.name+' → '+y.name,()=>{ from.value=x.name; to.value=y.name; run(true,mode); }]);
       }
       const kept=store.get('metroKept').map(placeById).filter(Boolean);
-      for(const p of kept.length?kept.slice(0,4):chips.length?[]:popular.filter(p=>p!==here).slice(0,4)) chips.push([p.name,()=>{ to.value=p.name; run(); }]);
-    }else for(const p of popular.filter(p=>p.name!==planner.dataset.origin).slice(0,4)) chips.push([p.name,()=>{ to.value=p.name; if(from.value) run(); }]);
+      for(const p of kept.length?kept.slice(0,4):chips.length?[]:picks.filter(p=>p!==here).slice(0,4))if(southern(p)===southern(here)) chips.push([p.name,()=>{ to.value=p.name; run(); }]);
+    }else for(const p of picks.filter(p=>p!==origin).slice(0,4)) chips.push([p.name,()=>{ to.value=p.name; if(from.value) run(); }]);
     hints.replaceChildren(...chips.map(([label,go])=>button('',label,go)));
     hints.hidden=!chips.length;
   }
@@ -713,6 +757,11 @@ setInterval(()=>{ const {at}=taipeiNow(); if(at!==minute){ minute=at; document.d
       row.classList.toggle('from',code===start);
       if(code===start){ cell.append(say('出發','Start','出発')); continue; }
       const service=services.findIndex(p=>p.includes(start)&&p.includes(code));
+      if(METRO.lines[key].loop){
+        const best=graph.get(from).filter(l=>l.name===to).sort((a,b)=>a.cost-b.cost)[0];
+        cell.append(minuteText(inMinutes(best.sec)),el('small','',loopLabel(best.dir)));
+        continue;
+      }
       let minutes;
       if(service>=0) minutes=inMinutes(rideSeconds(key,service,services[service].indexOf(start),services[service].indexOf(code)));
       else minutes=tripFacts(planMetro(graph,from,to)).minutes;

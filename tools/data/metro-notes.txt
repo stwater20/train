@@ -1,0 +1,39 @@
+# Station code | English local note | Japanese local note
+C1|At Rueilong Road, the clockwise tram goes to Kaisyuan Rueitian first. In the other direction, LRT Depot is just one stop away.|瑞隆路のホームから時計回りなら次は凱旋瑞田、反時計回りならひと駅で輕軌機廠です。
+C2|From the Rueitian Road junction, look for the white cycle bridge ahead as the tram heads clockwise toward Cianjhen Star.|瑞田路と凱旋四路の交差点を出て前鎮之星へ向かうと、白い自転車橋が見えてきます。
+C3|The white cycle bridge spans Jhongshan 3rd Road. Walk to Kaisyuan (R6) for the Red Line to Kaohsiung Main Station or Siaogang.|中山三路をまたぐ白い自転車橋が目印です。高雄駅や小港へは、歩いて凱旋駅（R6）で紅線に乗り換えます。
+C4|The stop sits at the junction of Kaisyuan and Jhonghua roads. Stay on for one more stop clockwise for the Ferris wheel at Dream Mall.|凱旋四路と中華五路の交差点にある駅です。屋上の観覧車へは時計回りにあとひと駅、夢時代で降ります。
+C5|Look along Shihdai Boulevard from Chenggong Road for the Ferris wheel high above the shopping center.|成功二路から時代大道の方を見ると、ショッピングセンターの屋上に観覧車が見えます。
+C6|The platforms sit near Jhengcin Road. For an event at the exhibition center, ride two stops clockwise via Software Technology Park.|正勤路近くのホームです。高雄展覧館へは時計回りに軟體園區を経て2駅です。
+C7|The offices of Kaohsiung Software Park line the area around Fusing 3rd Road. The next clockwise stop leads to the waterfront.|復興三路の周辺には高雄ソフトウェアパークのオフィスが並びます。時計回りにひと駅乗ると港に出られます。
+C8|Walk toward the harbor to see the exhibition halls under their wave-shaped roof. The main city library is nearby on Singuang Road.|港へ向かうと、波形の屋根の下に展示ホールが広がります。新光路には高雄市立図書館の本館もあります。
+C9|The tram follows Haibian Road past the silver cruise terminal. Check your operator’s boarding instructions before heading to the pier.|海辺路を走る車窓から銀色の旅客ターミナルが見えます。乗船前に船会社の案内で受付場所をご確認ください。
+C10|Walk along the waterfront by Kaohsiung Music Center. Clockwise trams climb out of this stop to cross the Love River.|高雄流行音楽センターの水辺を散歩できます。時計回りの電車はここから高架へ上がり、愛河を渡ります。
+C11|Look back across the mouth of the Love River from the elevated platform to see Glory Pier. Clockwise trams descend toward the Pier-2 warehouses.|高架ホームから愛河の河口を望むと、対岸に光榮碼頭が見えます。時計回りの電車は坂を下って駁二の倉庫群へ向かいます。
+C12|Explore the Dayi warehouses and watch boats from Great Harbor Bridge. For the railway museum, ride one more stop clockwise.|大義倉庫群を巡ったら、大港橋から港の船を眺めてみましょう。鉄道館へは時計回りにあとひと駅です。
+C13|See the working model railway inside the Penglai warehouses, then follow the old tracks outdoors toward Hamasen.|蓬萊倉庫群にあるハマセン台湾鉄道館では鉄道模型が走ります。外には哈瑪星へ続く昔の線路が残っています。
+C14|Change here for the Orange Line at Hamasen (O1). Rows of tracks beside the old Takao station museum hint at the size of the former port yard.|橘線の哈瑪星駅（O1）に乗り換えられます。旧打狗駅のそばに並ぶ線路から、かつての高雄港駅の広さが伝わります。
+C15|At the foot of Shoushan, ALIEN Art Centre occupies former lodgings for troops headed to Kinmen and Matsu.|寿山のふもとの金馬賓館当代美術館は、かつて金門や馬祖へ渡る兵士が宿泊した建物です。
+C16|Walk toward Yancheng from Gushan 1st Road to see the ornate roof of Wenwu Temple and the old streets along Dagong Road.|鼓山一路から塩埕へ向かい、文武聖殿の屋根飾りを見てから大公路の古い街並みを歩けます。
+C17|Near Singlong Road, the tram follows the old West Harbor Line. Stay on for one more stop clockwise to change to TRA at Gushan.|興隆路の近くで、ライトレールは旧西臨港線の跡を走ります。台鉄へは時計回りにひと駅先の鼓山で乗り換えます。
+C18|The tram stays at street level while TRA trains run underground. Follow Tielu Street to the greenway above the railway.|地上にライトレール、地下に台鉄の鼓山駅があります。鉄路街から線路跡の緑道へ出られます。
+C19|Follow the greenway along Makadao Road. Clockwise trams stop at the TRA connection before turning toward the art museum grounds.|馬卡道路に沿って緑道が延びます。時計回りの電車は台鉄との乗換駅に停まり、美術館の方へ曲がります。
+C20|Change here for TRA. For the art museum itself, ride two stops clockwise via Neiwei Arts Center to C21.|台鉄への乗換駅です。高雄市立美術館へは時計回りに內惟藝術中心を経て2駅先の美術館（C21）で降ります。
+C21A|The white curves of the platform echo ripples on Neiwei Pond. Clockwise to C21, branches meet above the rails to form a green tunnel.|白いホームの曲線は内惟埤の水面をイメージしたものです。時計回りにC21へ向かうと、枝が線路の上で重なり緑のトンネルになります。
+C21|The museum grounds include a lakeside path. Ride counterclockwise to Neiwei Arts Center (C21A) for the tunnel of trees.|高雄市立美術館の敷地には湖畔の遊歩道があります。緑のトンネルを車窓から見るなら、反時計回りで內惟藝術中心（C21A）へ。
+C22|The hospital is on Jhonghua 1st Road. Both directions use a single island platform. Take the counterclockwise tram to the art museum.|病院は中華一路沿いにあります。両方向の電車が同じ島式ホームに停まります。美術館へは反時計回りです。
+C23|The tram stops at Dashun and Longsheng roads. Board a clockwise service from the island platform for the Red Line connection at the next stop.|大順一路と龍勝路が交わる所にある島式ホームです。時計回りにひと駅で紅線に乗り換えられます。
+C24|Walk to Aozihdi (R13) for the Red Line. Look for the Hakka paper-cut designs on the glass shelter before heading to the riverside.|博愛路で紅線の凹子底駅（R13）に乗り換えられます。川辺へ歩く前に、待合所のガラスに施された客家の切り絵模様にご注目ください。
+C25|The stop is at Dashun and Zihyou roads. Head west for Heart of Love River or east toward Minzu Road.|大順一路と自由一路の交差点にある駅です。西へ行くと愛河之心、東へ行くと民族一路に出ます。
+C26|Minzu Road crosses Dashun Road here. Clockwise trams continue along Dashun 2nd Road toward Dingshan Street.|民族一路と大順路の交差点です。時計回りの電車はここから大順二路に沿って鼎山街へ向かいます。
+C27|The additional name Dashun Dingshan refers to the intersection by the stop. Follow Dingshan Street to the shops.|副駅名の「大順鼎山」は大順二路と鼎山街の交差点を指します。鼎山街に沿って商店街を歩けます。
+C28|The school entrance is on Jiangong Road, a short walk from Dashun Road. Clockwise trams continue toward Jianxing Road.|大順二路から建工路へ歩くと高雄高工の校門があります。時計回りの電車は建興路へ向かいます。
+C29|The tram passes the campus on Dashun 2nd Road. Ride one stop clockwise to change to TRA at Science and Technology Museum.|大順二路に面した校舎のそばを走ります。台鉄へは時計回りでひと駅先の科工館で乗り換えます。
+C30|Change here for TRA on Dashun 3rd Road. Allow time to walk from the stop to the National Science and Technology Museum.|大順三路で台鉄の科工館駅に乗り換えられます。国立科学工芸博物館までは駅から歩く時間を見込んでください。
+C31|St. Joseph Hospital and St. Dominic Catholic High School are both near the Jianguo Road junction. Both names appear on the sign.|建国一路と大順三路の交差点近くにある聖功医院と道明中学は、どちらも駅名標に記されています。
+C32|Here the line rejoins the former East Harbor Line. Walk about 500 m to either Cultural Center or Wukuaicuo for the Orange Line.|ここから旧東臨港線の跡に入ります。橘線に乗り換えるには、文化中心駅か五塊厝駅まで約500 m歩きます。
+C33|From the city health department, the tracks follow a strip of greenery south along Kaisyuan 2nd Road toward Sanduo Road.|市の衛生局付近から、凱旋二路に沿った緑地を南へ走り、三多二路に向かいます。
+C34|The stop is at Kaisyuan and Sanduo roads. Clockwise trams cross the junction and follow Kaisyuan 3rd Road toward Wuchang Road.|凱旋二路と三多二路の交差点に停まります。時計回りの電車は交差点を越え、凱旋三路を武昌路へ進みます。
+C35|Wuchang Road meets Kaisyuan 3rd Road here. Look south along the old harbor railway corridor toward Cianjhen.|武昌路が凱旋三路と交わる場所です。ホームから南を向くと、かつての臨港線の跡が前鎮へと続きます。
+C36|The tram stops at Ersheng Road in Cianjhen. Clockwise, the next stop is LRT Depot, followed by Lizihnei.|前鎮区の二聖路に停まります。時計回りなら次が輕軌機廠、その次が籬仔內です。
+C37|From the Rueisi Street junction, ride one stop clockwise to Lizihnei (C1) or head counterclockwise toward Kaisyuan Ersheng.|瑞西街と瑞北路の交差点から時計回りにひと駅で籬仔內（C1）に戻ります。反時計回りは凱旋二聖方面です。

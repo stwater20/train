@@ -266,7 +266,9 @@ def main():
                 params = parse_qs(url.query)
                 line = LINES[params['line'][0]]
                 a,b = params['start'][0],params['end'][0]
-                assert a!=b and any(a in s and b in s for s in line['services']), link
+                assert (line['loop'] or a!=b) and any(a in s and b in s for s in line['services']), link
+                if 'dir' in params:
+                    assert line['loop'] and params['dir'][0] in ('cw','ccw'), link
                 drives+=1
             elif url.path.endswith('/'):
                 assert url.path in pages, link

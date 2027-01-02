@@ -228,7 +228,7 @@
       roofTrim(T,vehicles[0]);
     }else{
       const metro=route.startsWith('metro-')?route.split('-')[1]:undefined;
-      const articulated=key==='danhai'||key==='ankeng';
+      const articulated=['danhai','ankeng','urbos'].includes(key);
       const line={
         key:route,cars,trainLen:length,gauge,color:accent,dest:{name:dest},
         tokyoJR:route==='yamanote'||route==='chuo',

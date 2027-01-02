@@ -14,10 +14,10 @@
 'use strict';
 function paintAirportTramPanel(c,i,state){
   const {key,speed,limit,notch,bc,doors,alert,ato,next,dist,clock,font}=state;
-  const express=key==='ap2000',airport=express||key==='ap1000',blue=key==='danhai';
+  const express=key==='ap2000',airport=express||key==='ap1000',blue=key==='danhai',kaohsiung=key==='urbos';
   const cars=express?5:4;
   const paper='#edf6f6',black='#0b1118',cyan='#7df0ff',green='#79f39a',gold='#ffd562',red='#ff584c';
-  const trim=airport?(express?'#753e93':'#145daa'):(blue?'#69d5e6':'#e3c584');
+  const trim=airport?(express?'#753e93':'#145daa'):(kaohsiung?'#a6d871':blue?'#69d5e6':'#e3c584');
   const doorColor=doors?gold:green;
   const doorText=doors?'車門開啟':'車門關閉';
   const mode=ato?'ATO':airport?'SM':'MAN';
@@ -95,7 +95,7 @@ function paintAirportTramPanel(c,i,state){
         poly('#e7f7f8',16,21,62,-2,76,-2,22,21);
         poly('#e0e0d0',18,49,97,74,97,109,13,54);
         if(!express){
-          poly(blue?'#148fa3':airport?'#535da2':'#816b57',14,47,99,60,99,100,63,88);
+          poly(kaohsiung?'#6b9c36':blue?'#148fa3':airport?'#535da2':'#816b57',14,47,99,60,99,100,63,88);
           poly('#a4baca',15,51,99,81,99,87,18,54);
         }
         for(const offset of [25,44,71]){
@@ -237,7 +237,7 @@ function paintAirportTramPanel(c,i,state){
     box(edge,190,99,29,'#061116ca');
     label(left?'L':'R',edge+49,206,21,paper,62,digits);
     box(x,0,278,224,'#16242e');box(x,0,278,32,trim);
-    label(left?'CMS':blue?'淡海輕軌':'安坑輕軌',x+69,17,21,black,128);
+    label(left?'CMS':kaohsiung?'高雄輕軌':blue?'淡海輕軌':'安坑輕軌',x+69,17,21,black,128);
     label(clock,x+211,17,19,black,110,digits);
     if(left){
       camera(x+5,37,164,109,'saloon');
@@ -251,7 +251,7 @@ function paintAirportTramPanel(c,i,state){
       }
       door(x+27,199,.91);
       label(doorText,x+102,200,22,doorColor,110);
-      label(mode,x+221,200,23,paper,78,digits);
+      label(kaohsiung&&doors&&speed<1?'充電中':mode,x+221,200,23,paper,78,digits);
     }else{
       const rail=x+25;
       box(rail-2,39,4,127,trim);circle(rail,66,11,trim);circle(rail,66,5,'#152333');

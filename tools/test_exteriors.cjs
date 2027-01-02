@@ -18,7 +18,7 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
         headers:{'access-control-allow-origin':'*'}}):r.continue();
     });
     const lines=['hualien','alishan','pingxi','tamsui','airport','enoden','keiyo','keikyu','haneda','chuo','yamanote','thsr','shinkansen'];
-    const metro=['br','r','r22a','g','g03a','o','bl','y','v','k','lb','a','sb'];
+    const metro=['br','r','r22a','g','g03a','o','bl','y','v','k','lb','a','c','sb'];
     const seen=new Set();
     for(const path of [...lines.map(k=>'/'+k+'/'),...metro.map(k=>'/metro/drive/?line='+k)]){
       await page.goto(base+path,{waitUntil:'domcontentloaded'});
@@ -73,10 +73,11 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
             buildPictureTrain({...options,yellow},stock,pictureTrainDimensions());
           check(cars.length===(stock.cars||ROUTE.cars),'consist length');
           for(const word of lettering){
-            check(!/^(JR|TRA|TR|THSR|TRTC|N700S?|KEIKYU|ENODEN|[台臺]鐵|[台臺]灣高鐵|阿里山林業鐵路)$|RAILWAY(COMPANY)?$/.test(word),
+            check(!/^(JR|TRA|TR|THSR|TRTC|CAF|N700S?|KEIKYU|ENODEN|[台臺]鐵|[台臺]灣高鐵|阿里山林業鐵路)$|RAILWAY(COMPANY)?$/.test(word),
               'operator or brand lettering on exterior: '+word);
           }
           if(key==='taroko')check(lettering.has('1011')&&lettering.has('1012'),'missing running numbers');
+          if(key==='urbos')check(cars.length===5&&lettering.has('01'),'missing tram modules or running number');
           const lit=new Set();
           for(const car of cars)car.traverse(o=>{
             if(o.material?.emissiveMap?.image?.height===120)lit.add(o.material);
@@ -240,10 +241,10 @@ const [base='http://127.0.0.1:8128',output]=process.argv.slice(2);
     assert.deepEqual(traffic,[6,'traffic-kk1000',8,'traffic-yellow',true,false,8,'traffic-kk2100']);
     assert.deepEqual(errors,[]);
     for(const key of ['e233','e235','k201','k205','k209','e233chuo','e10','e300','e500','e1000',
-      'kk600','kk800','kk1000','kk2100','yellow','n700s','t700','n700st','sl31','hinoki','dl','dr1000']){
+      'kk600','kk800','kk1000','kk2100','yellow','n700s','t700','n700st','sl31','hinoki','dl','dr1000','urbos']){
       assert.ok(seen.has(key),'Missing coverage for '+key);
     }
-    assert.ok(seen.size>=40);
+    assert.ok(seen.size>=41);
     if(output){
       fs.mkdirSync(output,{recursive:true});
       await page.goto('about:blank');

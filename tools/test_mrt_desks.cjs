@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const target=process.argv[2]||'8127';
 const origin=/^\d+$/.test(target)?'http://127.0.0.1:'+target:target.replace(/\/$/,'');
 const heavy=['c301','c321','c371','c381'];
-const lines={br:'c370',y:'medium',lb:'medium',sb:'medium',v:'danhai',k:'ankeng',bl:'c321',r:'c381',o:'c371',a:'ap1000'};
+const lines={br:'c370',y:'medium',lb:'medium',sb:'medium',v:'danhai',k:'ankeng',c:'urbos',bl:'c321',r:'c381',o:'c371',a:'ap1000'};
 const routes=[['/tamsui/',heavy],['/airport/',['ap1000','ap2000']],
   ...Object.entries(lines).map(([line,key])=>['/metro/drive/?line='+line,[key]])];
 

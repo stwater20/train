@@ -148,8 +148,11 @@ function buildMetroScene(kit){
     ctx.fillStyle='#c1bdb1';ctx.fillRect(0,3,w,1);
     ctx.fillStyle='#5d5b55';ctx.fillRect(0,0,2,h);
   },true)});
-  ribbon(S0,S1,4,[[-3.5,-1],[-3.5,0],[LOOP_LAT+3.5,0],[LOOP_LAT+3.5,-1]],slab,{closed:true,u:.68,v:1/6});
-  metroGuideway(kit,cityBoxes,way);
+  if(ROUTE.metro==='c')metroKaohsiungTrack(kit,way,cityBoxes,cityLamps);
+  else{
+    ribbon(S0,S1,4,[[-3.5,-1],[-3.5,0],[LOOP_LAT+3.5,0],[LOOP_LAT+3.5,-1]],slab,{closed:true,u:.68,v:1/6});
+    metroGuideway(kit,cityBoxes,way);
+  }
   // From the service path up to the crown. Reuse this cross section for
   // both the cast lining and steel collars, including their UV distance.
   const shell=[[0,.08],[0,4.2],[.115,4.78],[.394,5.29],[.84,5.74],[1.4,6.08],[2.08,6.3]];
@@ -494,6 +497,7 @@ function buildMetroScene(kit){
       return;
     }
     outdoors(a,b,st);
+    if(ROUTE.metro==='c')return;
     if(!light){
       ribbon(a,b,5,[[-2.7,-.94],[-1.8,-2.16],[6,-2.16],[6.9,-.94]],M.gray);
     }
@@ -830,7 +834,7 @@ function metroRidge(T){
 
 function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
   const art=R3x.metroArt;
-  const light=['k','v'].includes(ROUTE.metro);
+  const light=['k','v','c'].includes(ROUTE.metro);
   // Keep each street straight through the points where the rails fan out.
   const way=R3x.metroWay;
   let ground=light?-.24:-10;
@@ -887,27 +891,27 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
     inst(solid,material,signs);
     return material;
   }
-  function building(s,x,k,type,side,shops=false){
+  function building(s,x,k,type,side,shops=false,base=ground){
     const h=[12,25,46][type]*(.88+rnd(k+3)*.4);
     const w=13+rnd(k+1)*6, d=15+rnd(k+2)*5;
-    const y=ground+h;
+    const y=base+h;
     const office=type===2||(type===1&&art?.frontages&&rnd(k+67)<.24);
     const palette=office?glass:plaster;
     const tone=palette[Math.floor(rnd(k+5)*palette.length)];
-    add(blocks[office?2:type],s,x,ground+h*.5,w,h,d,tone);
-    art?.footprint?.(s,x,ground,w,d);
+    add(blocks[office?2:type],s,x,base+h*.5,w,h,d,tone);
+    art?.footprint?.(s,x,base,w,d);
     add(boxes,s,x,y+.1,w+.48,.3,d+.5,office?0x72838c:0xa7a49a);
     const lift=2.3+rnd(k+18)*.95;
     add(boxes,s+1,x+side*1.7,y+lift*.5,w*.42,lift,d*.38,office?0x607485:0x978f7c);
     if(shops){
       const facade=x-side*w*.5,shade=[0x347671,0x8b4a3b,0x965d31,0x365775][Math.floor(rnd(k+48)*4)];
       add(boxes,s,x+side*(1.62-w*.21),y+1.22,.2,2.01,1.24,0x4b6062);
-      add(boxes,s,facade-side*1.08,ground+3.52,2.48,.38,d-.4,shade);
-      add(boxes,s,facade-side*1.92,ground+1.78,.34,3.42,.43,0x9f9581);
+      add(boxes,s,facade-side*1.08,base+3.52,2.48,.38,d-.4,shade);
+      add(boxes,s,facade-side*1.92,base+1.78,.34,3.42,.43,0x9f9581);
       if(rnd(k+16)<.7){
-        const at=s-d*.32,height=3.7+rnd(k+23)*1.77,base=ground+4.4+rnd(k+25)*Math.min(h-10,5);
-        add(boxes,at,facade-side*1,base+height*.5,2.2,height-.52,.22,0x27383e);
-        add(signs,at,facade-side*1.34,base+height*.5,1.72,height,.37);
+        const at=s-d*.32,height=3.7+rnd(k+23)*1.77,sill=base+4.4+rnd(k+25)*Math.min(h-10,5);
+        add(boxes,at,facade-side*1,sill+height*.5,2.2,height-.52,.22,0x27383e);
+        add(signs,at,facade-side*1.34,sill+height*.5,1.72,height,.37);
       }
     }
     if(type===2){
@@ -1165,8 +1169,16 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
     detail(s-25*dir,x+38*dir,ground+10,17,1,92,0xdfe5e4);
     for(let k=-5;k<6;k++) add(lamps,s+k*9,x-23*dir,ground+.5,.36,.37,.42,0x448cff);
   }
+  const kaohsiung=ROUTE.metro==='c'&&metroKaohsiung({T,inst,ribbon,M,tex,art,water,tree,detail,glow,building,ferrisWheel});
   function outdoors(a,b,st,station=false){
-    const {key,dir,at,parts,crossing}=metroCorridor(a,b,st,station);
+    const corridor=metroCorridor(a,b,st,station);
+    const {key,dir,at,parts,crossing}=corridor;
+    if(kaohsiung){
+      ground=RT-.2;
+      if(kaohsiung(a,b,st,station,corridor))return;
+      for(const part of parts)roadside(part,station,dir);
+      return;
+    }
     const anxin=key==='K08-K09';
     ground=light&&!anxin?-.24:-10;
     for(const part of parts){
@@ -1261,7 +1273,7 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
           }
         }
       }
-      if(art&&(light||shore))for(let s=a+1;s<b;s+=2){
+      if(art&&(light||shore))for(let s=a+1;s<b;s+=ROUTE.metro==='c'?5:2){
         const key=seed+Math.round(s*17)+side;
         if(!shore&&station)continue;
         art.reeds(s,edge+side*(shore?11.66:4.16),ground,.96+rnd(key)*.73,key);
@@ -1273,6 +1285,7 @@ function metroLandscape({T,inst,ribbon,M,tex,BLOCK},boxes,lamps){
         tree(s,x,k,country?1.47:shore?1:.68+.35*rnd(k+63));
         if(art&&!shore&&rnd(k+12)<.45)art.tree(s+2.1,x+side,ground,2.8+rnd(k+13)*2.5,k+114);
       }
+      if(ROUTE.metro==='c'&&!(side===-dir&&['C14','C15','C16','C17','C18','C19','C20'].includes(st.code)))continue;
       for(let s=a+25;s<b;s+=96){
         const k=seed+Math.round(s-st.pos);
         const high=country||river||garden;

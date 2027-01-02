@@ -9,7 +9,7 @@ const {join}=require('node:path');
 const [base='http://127.0.0.1:8161',out,...filter]=process.argv.slice(2);
 const lines=['thsr','hualien','keiyo','alishan','pingxi','tamsui','airport','enoden',
   'keikyu','haneda','chuo','yamanote','shinkansen'];
-const metro=['br','r','r22a','g','g03a','o','bl','y','v','k','lb','a','sb'];
+const metro=['br','r','r22a','g','g03a','o','bl','y','v','k','lb','a','c','sb'];
 assert(['127.0.0.1','localhost'].includes(new URL(base).hostname));
 if(out)mkdirSync(out,{recursive:true});
 (async()=>{
@@ -104,7 +104,7 @@ if(out)mkdirSync(out,{recursive:true});
       console.log(line,models.join(', '),passing.join(', '));
     }
     if(!filter.length){
-      assert.equal(seen.size,39);
+      assert.equal(seen.size,40);
       for(const id of ['meet/traffic-taroko','overtake/traffic-kk2100','oncoming/700T','oncoming/N700ST','oncoming/N700S'])
         assert(traffic.has(id),'Missing '+id);
     }

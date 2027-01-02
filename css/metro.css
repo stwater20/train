@@ -474,6 +474,18 @@ html[data-theme=light] .guide .action:active{box-shadow:0 1px 0 #a8650a,0 4px 8p
 .guide .branches [aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px #0003}
 .guide .fare{display:flex;justify-content:space-between;gap:10px;margin-top:16px;color:var(--muted);font-size:14px}
 .guide .fare output{color:var(--ink);font-weight:650}
+.guide .loop-dir,.guide .loop-rides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 8px}
+.guide .loop-dir label,.guide .loop-rides a{display:grid;grid-template-columns:auto 1fr;gap:3px 9px;align-items:center;padding:11px;border:1px solid var(--edge);border-radius:12px;background:var(--field);cursor:pointer;line-height:1.3;font-weight:700}
+.guide .loop-dir label:has(:checked),.guide .loop-rides a:hover{border-color:var(--route);background:color-mix(in srgb,var(--route) 12%,var(--field))}
+.guide .loop-dir label:focus-within{outline:2px solid var(--amber);outline-offset:2px}
+.guide .loop-dir input{appearance:auto;accent-color:var(--route);width:17px;height:17px;margin:0}
+.guide .loop-dir small,.guide .loop-rides b{grid-column:2;color:var(--muted);font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.guide .loop-rides{margin-bottom:22px}
+.guide .loop-rides .ico{color:var(--route)}
+.guide .loop-dir label,.guide .loop-rides a{overflow-wrap:anywhere}
+.guide .loop-dir+p{font-size:14px;color:var(--muted);margin:6px 0}
+.metro-gate .badge.dark{color:#0a2018;text-shadow:none}
+@media(max-width:460px){.guide .loop-dir label,.guide .loop-rides a{padding:10px 8px;gap:4px 6px;font-size:14px}.guide .loop-dir small,.guide .loop-rides b{grid-column:1/-1}}
 .guide #origins{display:flex;align-items:center;gap:10px;position:relative;min-height:44px;padding:0 12px 0 14px;border:1px solid var(--edge);border-radius:12px;background:var(--field);font-size:14px;color:var(--muted)}
 .guide #origins:focus-within{outline:2px solid var(--amber);outline-offset:1px}
 .guide #origins select{appearance:none;height:42px;padding-right:26px;font-weight:700;color:var(--ink);cursor:pointer;outline:none;max-width:210px;text-overflow:ellipsis}

@@ -12,6 +12,7 @@ const metroWaterways={
   'Y08-Y09':[.49,211,0],     // 新店溪
   'Y17-Y18':[.51,262,-1],    // 大漢溪
   'K08-K09':[.52,214,0],     // 安心橋
+  'C10-C11':[.66,159,0],     // 光榮碼頭至真愛碼頭，愛河口
   // https://www.dorts.ntpc.gov.tw/cdn/file/20220817/42641b02-f5df-4832-86e4-382a31f1a743.pdf#page=103
   'LB03-LB04':[.64,34,0],    // 橫溪
   'LB04-LB05':[.43,105,0],   // 三峽河
@@ -58,6 +59,9 @@ function metroCorridor(a,b,st,station){
     if(key==='R14-R15'||key==='K08-K09'||key==='BR01-BR02')park=2;
     if(key==='R24-R25'||key==='R25-R26'&&t<.35)park=-1;
     if(c==='A11'||c==='A15')park=1;
+    if(c==='C5'||c==='C32'||c==='C37')park=1;
+    if(['C14','C15','C16','C17','C18','C19','C20','C21A','C21','C22'].includes(c))park=-1;
+    if(c==='C24')bank=1;
     parts.push({a:start,b:end,stop,bank:bank*dir,ocean,park:park===2?2:park*dir,wet});
   }
   return {key,dir,at,parts,crossing};

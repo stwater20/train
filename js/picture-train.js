@@ -791,7 +791,7 @@ function buildPictureTrain(options,stock,livery,destination){
   const jr=line.tokyoJR||route==='keiyo',loop=key==='e235',taroko=key==='taroko',puyuma=key==='puyuma';
   const express=key==='emu3000'||taroko||puyuma,chu=key==='chu',push=key==='ppush',hauled=chu||push;
   const smile=key==='emu800',dmu=key==='dr1000',wood=key==='hinoki'||key==='sl31',old=key==='e300'||key==='e10';
-  const light=key==='danhai'||key==='ankeng',medium=key==='medium',wenhu=key==='c370';
+  const light=key==='urbos'||key==='danhai'||key==='ankeng',medium=key==='medium',wenhu=key==='c370';
   const airport=key==='ap1000'||key==='ap2000',classic=key==='kk800';
   const japanese=!!(jr||red||tram);
   const city=(jr||red)&&!gallery&&options.windows;
@@ -802,7 +802,7 @@ function buildPictureTrain(options,stock,livery,destination){
     emu800:'#164781',emu900:'#81ca33',emu3000:'#f6f7f4',emu500:'#173b8b',taroko:'#e67a1b',
     puyuma:'#d62b47',chu:'#e16b32',ppush:'#f57229',
     dr1000:'#e8762c',ap1000:'#1263c4',ap2000:'#bc64a5',c301:'#2358ac',c371:'#2358ac',c381:'#1b68bb',c321:'#2358ac',
-    c370:'#2257a3',danhai:'#53cfe9',ankeng:'#d5bc8a',medium:line.metro==='y'?'#ffd332':'#5cbbe2',
+    c370:'#2257a3',danhai:'#53cfe9',ankeng:'#d5bc8a',urbos:'#eaf1e8',medium:line.metro==='y'?'#ffd332':'#5cbbe2',
     k201:'#39a9d1',e233:'#c21937',k205:'#ac223c',k209:'#bf1637',e233chuo:'#ee5e18',e235:'#92c739',
     e1000:'#99a676',e10:'#293a83',e300:'#32654b',e500:'#13615a'
   }[key]||(mountain?'#a72724':options.yellow?'#f6cf25':red?'#bf1628':line.color||'#3a657b');
@@ -812,7 +812,7 @@ function buildPictureTrain(options,stock,livery,destination){
   const doors=tram||mountain||express||dmu||wenhu||key==='kk2100'?2:
     red&&!classic||route==='hualien'||route==='pingxi'||airport||medium?3:4;
   const count=stock.cars||line.cars, len=(stock.length||line.trainLen)/count;
-  const w=light?2.54:wenhu?2.46:medium?(line.metro==='lb'?2.49:2.54):jr?(key==='k201'||key==='k205'?2.71:2.84):red?2.7:tram?2.36:livery.w;
+  const w=key==='urbos'?2.65:light?2.54:wenhu?2.46:medium?(line.metro==='lb'?2.49:2.54):jr?(key==='k201'||key==='k205'?2.71:2.84):red?2.7:tram?2.36:livery.w;
   const h=light?2.85:wenhu?2.74:jr?2.62:red?2.71:tram?2.63:dmu?2.83:metroFleet?2.99:livery.h;
   const bottom=rail+(light?.36:mountain?.732:jr?1.02:red?.97:dmu?.92:.83),roof=bottom+h;
   const half=(len-.52)/2, gauge=line.gauge||1.435;
@@ -3542,7 +3542,7 @@ function buildPictureTrain(options,stock,livery,destination){
       hauled?(i===0||push&&end?powerLength:coachLength):
       puyuma?(end?(total-20.7*(count-2))/2:20.7):len;
     const pan=chu?i===0:push?end:taroko||puyuma||smile?i===2||i===5:
-      key==='emu3000'?[2,6,9].includes(i):light?i===2:tram?i%2===0:line.electric&&!line.thirdRail&&!twoDeck&&i<count-1&&i%3===1;
+      key==='emu3000'?[2,6,9].includes(i):light?i===2&&key!=='urbos':tram?i%2===0:line.electric&&!line.thirdRail&&!twoDeck&&i<count-1&&i%3===1;
     const args=[i===0,i===count-1,pan,twoDeck,light?Number(i!==2):twoDeck?2:doors,carLen,light||tram?i:0];
     const id=args.join('-');
     if(!library.has(id))library.set(id,car(...args));

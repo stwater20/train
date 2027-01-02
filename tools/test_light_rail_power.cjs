@@ -7,10 +7,17 @@ const vm=require('node:vm');
 const T=require('../track/vendor/three.r149.min.js');
 const source=file=>readFileSync(join(__dirname,'../js',file+'.js'),'utf8');
 const {lines,metroRoute,buildLightRailWires,metroTrackOffset}=vm.runInNewContext(
-  source('metro-network')+'\n'+source('metro-layout')+'\n'+source('metro-levels')+'\n'+source('metro-decks')+'\n'+source('metro-run')+'\n;({lines:METRO.lines,metroRoute,buildLightRailWires,metroTrackOffset})',
+  source('metro-loop')+'\n'+source('metro-network')+'\n'+source('metro-layout')+'\n'+source('metro-levels')+'\n'+source('metro-decks')+'\n'+source('metro-run')+'\n;({lines:METRO.lines,metroRoute,buildLightRailWires,metroTrackOffset})',
   {URLSearchParams,LANG:'zh',LANG_PATH:{zh:'/'},L:s=>s});
 const route=q=>metroRoute({electric:true,thirdRail:true},'?line='+q);
-for(const id in lines)assert.equal(route(id).thirdRail,!['v','k'].includes(id),id);
+for(const id in lines)assert.equal(route(id).thirdRail,!['v','k','c'].includes(id),id);
+const c=route('c');
+assert.equal(c.electric,true);
+assert.equal(c.trainLen,34.16);
+assert.equal(c.cars,5);
+assert.equal(c.lineMax,50);
+// An empty rendering kit would fail immediately if this tried to draw a pole.
+buildLightRailWires({},c.wireGaps,c);
 
 let trips=0;
 for(const id of ['v','k'])for(const path of lines[id].services){

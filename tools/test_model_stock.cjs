@@ -14,7 +14,7 @@ const codes = {
   taroko:'TEMU1000', puyuma:'TEMU2000', chu:'E200', ppush:'E1000',
   dl:'DL-42', sl31:'SL-31', hinoki:'Hinoki', dr1000:'DR1000',
   c301:'C301', c321:'C321', c370:'C370', medium:'117', danhai:'1101',
-  ankeng:'2115', ap1000:'AP1000', ap2000:'AP2000',
+  ankeng:'2115', urbos:'CAF Urbos 3', ap1000:'AP1000', ap2000:'AP2000',
   t700:'700T', n700st:'N700ST', c371:'C371', c381:'C381',
   e1000:'1000', e300:'300', e10:'10', e500:'500', e235:'E235-0',
   e233chuo:'E233-0', e233:'E233-5000', k201:'201', k205:'205', k209:'209-500',
@@ -38,7 +38,7 @@ function simulate(url, html) {
   for (const [,src] of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) {
     const script = new URL(src, url);
     const file = script.pathname;
-    if (script.origin !== origin || !/^\/js\/(?:rail-map\/[\w-]+|(?:en\/|ja\/)?metro-network|metro-layout|metro-levels|metro-decks|metro-alignment|metro-run|tokyo-track|thsr-track|island-data|data|vehicle-sources)\.js$/.test(file)) continue;
+    if (script.origin !== origin || !/^\/js\/(?:rail-map\/[\w-]+|(?:en\/|ja\/)?metro-network|metro-loop|metro-layout|metro-levels|metro-decks|metro-alignment|metro-run|tokyo-track|thsr-track|island-data|data|vehicle-sources)\.js$/.test(file)) continue;
     if (!scripts.has(file)) scripts.set(file, new vm.Script(read(file), {filename:file}));
     context.document.currentScript = {src:script.href};
     scripts.get(file).runInContext(context);
@@ -61,7 +61,10 @@ function checkModel(row, lang, prefix, twIndex) {
   const actual = simulate(url, page(url.pathname, lang));
   assert.equal(actual.lang, lang);
   assert(!actual.invalid, 'Invalid metro interval');
-  for (const field of ['key','line','cars','length','gauge']) assert.equal(row[field], actual[field], field);
+  for (const field of ['key','cars','length','gauge']) assert.equal(row[field], actual[field], field);
+  // The gallery links to the short, clockwise harbor trip. The simulator
+  // also stores its direction in the route key to disambiguate loop saves.
+  assert.equal(row.line+(metroLines[actual.metro]?.loop?'-cw':''),actual.line,'line');
   // Metro displays retain the local Chinese script in all editions. KK2100
   // is displayed as the passing limited express at Samezu.
   const dest = actual.metro ? metroStops[actual.end][0] : actual.dest;

@@ -23,7 +23,7 @@ const metroRingColours={Y07:0x69aa55,Y08:0x80a444,Y09:0x91b65d,Y10:0x449bc4,
   Y16:0xae579d,Y17:0x8fc569,Y18:0x80bfdf,Y19:0xab80cb,Y20:0x687683};
 function metroArchitecture(st,i){
   const style=stationDesign(st,i), {theme,seed}=style;
-  const light=['k','v'].includes(ROUTE.metro);
+  const light=['k','v','c'].includes(ROUTE.metro);
   // 主題呈現在建材和結構上，線色留給導視。
   const design={
     '七張':'timber','小碧潭':'wing','台北車站':'vault','板橋':'vault',
@@ -37,7 +37,8 @@ function metroArchitecture(st,i){
   }[metroSceneName(st)];
   const options=st.underground?['vault','timber','gallery','arcade']:light?['sail','garden','wing']:['gable','garden','wing','gallery'];
   const ring=metroRingColours[st.code];
-  const form=ring?'gallery':design||options[seed%options.length];
+  const ripple=st.code==='C21'||st.code==='C21A';
+  const form=ring?'gallery':ripple?'ripple':st.code==='C11'?'sail':design||options[seed%options.length];
   const palette=platformPalettes[theme].slice();
   const [key]=metroMuralScenes[st.slug];
   const inks=metroMuralInks[key];
@@ -50,6 +51,9 @@ function metroArchitecture(st,i){
   if(ring)palette.splice(0,3,0xe9ece6,ring,0x66717a);
   if(['R13','O11','BL11','G12'].includes(st.code))palette.splice(0,3,0xeeeae2,0xc9cdcb,0x48545b);
   if(st.code==='R15')palette.splice(0,3,0xeee9dc,0x995041,0x5b514e);
+  if(ROUTE.metro==='c')palette.splice(0,3,0xf6f8eb,0x6f9c41,0x4d656a);
+  if(ripple)palette.splice(0,3,0xfafafa,0x7fb3a8,0xc3d4d3);
+  if(st.code==='C11')palette.splice(0,3,0xf6f7f1,0x2989a5,0x728ca1);
   return {...style,form,light,palette,bay:main?12:[11.4,12,12.8,13.4][(seed>>4)&3],
     height:main?3.44:(st.underground?3.85:light?3.05:3.55)+((seed>>7)%4)*.12};
 }
@@ -396,7 +400,11 @@ function metroPlatforms(kit){
       ctx.fillStyle=METRO.lines[ROUTE.metro].dark?'#122536':'white';
       ctx.font='800 49px Arial';ctx.fillText(ROUTE.badge,66,85,114);
       ctx.textAlign='left';ctx.font='bold 56px '+FONT;ctx.fillStyle='#f8f8ed';
-      ctx.fillText(st===STATIONS.at(-1)?L('終點站　','Terminus · ','終点　')+st.name:L('往 ','For ','')+STATIONS.at(-1).name+L('','',' 行き'),158,49,584);
+      const service=metroFaceService(st,st.banks.find(bank=>bank.boarding));
+      if(service.line.loop){
+        const sense=service.forward?L('順行','CW','時計回り'):L('逆行','CCW','反時計回り');
+        ctx.fillText(sense+'  →  '+METRO.stops[service.terminus][0],158,49,584);
+      }else ctx.fillText(st===STATIONS.at(-1)?L('終點站　','Terminus · ','終点　')+st.name:L('往 ','For ','')+STATIONS.at(-1).name+L('','',' 行き'),158,49,584);
       ctx.fillStyle='#829098';ctx.fillRect(155,87,584,2);
       ctx.font='600 38px '+FONT;ctx.fillStyle='#ffcb66';
       ctx.fillText(ROUTE.planned?L('規劃路段','Planned section','計画区間'):(st.transfer?L('轉乘　','Transfer · ','乗換　'):'')+route,159,123,579);
@@ -550,11 +558,12 @@ function metroPlatforms(kit){
       strip((span+1.72)/2,PT-.09,span-1.72,.17,0x909b9c);
       strip(1.75,PT-.105,.09,.18,0xd9dbd4);
       strip(1.77,PT-.36,.08,.23,dark);
-      strip(1.78,PT-.68,.1,.085,steel);
+      if(ROUTE.metro!=='c')strip(1.78,PT-.68,.1,.085,steel);
       strip(1.727,PT-.27,.067,.045,0xb8bec1);
       for(let s=a+1.5;s<b-1.4;s+=5.7){
-        box(s,X(1.713),PT-.44,.08,.21,.58,ink);
-        led(s,X(1.669),PT-.44,.023,.11,.41,0xffe6a8);
+        const lamp=PT-(ROUTE.metro==='c'?.19:.44);
+        box(s,X(1.713),lamp,.08,.21,.58,ink);
+        led(s,X(1.669),lamp,.023,.11,.41,0xffe6a8);
       }
       ribbon(a,b,6,[[X(1.73),PT],[X(span),PT]],deck,{u:1/(span-1.73),v:1/14.4});
       ribbon(a,b,6,[[X(2.18),PT+.012],[X(2.48),PT+.012]],tactile,{u:1/.3,v:1/.6});
@@ -586,6 +595,17 @@ function metroPlatforms(kit){
       // 上蓋有斜翼、雙坡、平頂和開放式花架。輕軌雨棚較短。
       const start=light?Math.max(a,anchor-1.6*bay):a,end=light?Math.min(b,anchor+1.6*bay):b;
       const z=(end+start)/2,len=end-start, inner=light?2.47:1.96;
+      // 低月台兩端設緩坡，真愛碼頭是高架站。
+      if(ROUTE.metro==='c'&&st.code!=='C11'){
+        for(const [edge,dir] of [[a,-1],[b,1]]){
+          const slope=dir*Math.atan2(RT-.04-PT,6);
+          box(edge+dir*3,X(3.45),(PT+RT-.04)/2-.08,2.75,.16,6.03,0xbaafa5,0,0,slope);
+          for(const x of [2.12,4.78]){
+            box(edge+dir*3,X(x),(PT+RT-.04)/2+.93,.065,.065,6.03,steel,0,0,slope);
+            for(let k=0;k<=3;k++)box(edge+dir*2*k,X(x),PT+(RT-.04-PT)*k/3+.45,.062,.95,.062,steel);
+          }
+        }
+      }
       const Y=x=>lake?roof+.61-.065*(x-5.24)**2:roof+pitch*Math.abs(x-postX);
       function beam(x1,x2,thick,c,dy=0){
         const rise=Y(x2)-Y(x1);
@@ -603,6 +623,23 @@ function metroPlatforms(kit){
           box(z,X(x),Y(x)-.16,.16,.09,len,trim);
         }
       }else beam(inner,span,.25,frame);
+      // 內惟藝術中心與美術館的白色漣漪。沿著月台逐榀改變弧形肋條的寬度。
+      // https://khh.travel/zh-tw/attractions/detail/1273/
+      if(form==='ripple'){
+        for(let s=start;s<=end;s+=.47){
+          const wave=Math.sin((s-z)*.38),r=1.13+.72*wave;
+          const front=1.98+.27*wave, back=span+.38-.26*wave;
+          box(s,X((front+back)/2),roof+.21,(back-front),.23,.195,tile);
+          const radius=1.24+.35*wave;
+          for(let i=0;i<6;i++){
+            const theta=(i+.5)*Math.PI/12,dx=radius*Math.cos(theta),dy=r*Math.sin(theta);
+            box(s,X(back-radius+radius*Math.sin(theta)),roof+.21-r+r*Math.cos(theta),
+              Math.hypot(dx,dy)*.272,.21,.196,tile,-side*Math.atan2(dy,dx));
+          }
+          box(s,X(back),roof+.2-r-.37,.22,.81,.196,tile);
+          if(wave>0)led(s,X(front),roof+.16,.08,.091,.198,0xddffff);
+        }
+      }
       const count=main?12:warm?22:10;
       for(let k=0;k<count;k++){
         const step=(span-inner)/count,x=inner+k*step;

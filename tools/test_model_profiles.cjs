@@ -79,7 +79,7 @@ assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
         }
         return {count:rows.length,titles:titles.size,skills:skills.size,grades:[...grades].sort(),problems};
       });
-      assert.deepEqual(checks,{count:39,titles:39,skills:39,grades:['A','B','C','EX'],problems:[]});
+      assert.deepEqual(checks,{count:40,titles:40,skills:40,grades:['A','B','C','EX'],problems:[]});
       if(width<600){
         const swipe=async(from,to)=>{
           for(const [event,x] of [['pointerdown',from],['pointerup',to]])

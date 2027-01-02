@@ -9,7 +9,7 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs
   const paint={
     emu500:local500, emu900:local900,
     c301:taipei, c321:taipei, c371:taipei, c381:taipei, c370:wenhu,
-    ap1000:airport, ap2000:airport, danhai:tram, ankeng:tram,
+    ap1000:airport, ap2000:airport, danhai:tram, ankeng:tram, urbos:kaohsiung,
     medium:metro==='lb'?sanying:circular
   }[key];
   if(!paint)return false;
@@ -363,6 +363,26 @@ function paintTaiwanCab({x,W,H,key,metro,tail,rect,led,display,emit=()=>{},signs
     box('#656b70',137,325,110,4);box('#d6dce0',137,326,110,1.6);
     buffer(334);box(ink,74,353,236,31);box('#b4babe',79,357,33,27,1);
   }
+  function kaohsiung(){
+    const pearl=gradient(0,384,'#cee78c','#a2d149','#96c537','#648d29');
+    box(gradient(0,384,'#fffef7','#e7edeb','#fbfffd','#aabbbb'),0,0,384,384);
+    shape('M0 0H384V242Q333 340 192 336Q51 340 0 242Z',pearl);
+    shape('M23 37Q192 22 361 37L350 198Q346 291 192 301Q38 291 34 198Z',mask);
+    cityGlass('M32 83Q192 76 352 83L343 201Q192 233 41 201Z',83,223);
+    destination(95,44,194,31,'#ffbf58');
+    blade(195,222,273,162,'M273 192L274 101');
+    sides(()=>{
+      shape('M32 216Q50 259 123 282L90 249Q67 228 32 216Z','#080e16');
+      shape('M29 227Q43 276 123 292','#e6f7ef',3);
+      runningLights(93,261,6,67,244,11);
+      shape('M0 289Q59 331 174 339L174 351Q48 335 0 306Z','#668b2c');
+      box('#14212b',34,350,42,7,3);
+    });
+    pair(...(tail?[93,261,6]:[67,244,11]));
+    text('01',192,263,21,'#f1f6f3',58);
+    shape('M128 377L139 345Q192 340 245 345L256 377Z','#344549',1.5);
+    box('#313f42',0,377,384,7);
+  }
   function tram(){
     const blue=key==='danhai';
     box(gradient(0,384,...(blue?['#7ad7ee','#31bade','#30badd','#25a4c9']:['#eedfbb','#dbc8a3','#e4d3b1','#b39e79'])),0,0,384,384);
@@ -445,7 +465,7 @@ function paintMetroSide({x,key,display,cab,mirror,bags,rect,doors,metro,n=0,pane
   const city=['c301','c321','c371','c381'].includes(key),wing=key==='c381';
   const express=key==='ap2000',airport=express||key==='ap1000';
   const wenhu=key==='c370',medium=key==='medium',sanying=medium&&metro==='lb';
-  const danhai=key==='danhai',tram=danhai||key==='ankeng';
+  const danhai=key==='danhai',urbos=key==='urbos',tram=danhai||urbos||key==='ankeng';
   if(!city&&!airport&&!wenhu&&!medium&&!tram)return false;
   const ink='#111923',blue=wing?'#1b66bd':'#2262b7',accent=express?'#b25aa4':'#3c6fc0';
   const trim=sanying?'#459dde':metro==='sb'?'#46b7bf':'#f4d334';
@@ -657,7 +677,13 @@ function paintMetroSide({x,key,display,cab,mirror,bags,rect,doors,metro,n=0,pane
   }
   function articulated(){
     const gold=gradient(0,0,0,159,'#cdb784','#e1d2b3','#e4d6b7','#bda376');
-    band(danhai?frost:gold,0,160);
+    band(danhai||urbos?frost:gold,0,160);
+    if(urbos){
+      band('#a6cf46',0,12);
+      band('#82b139',12,4);
+      band('#94c53f',94,7);
+      band('#7cad39',152,7);
+    }
     if(danhai){
       // The Danhai wrap is a changing pattern of reflected blue ripples.
       for(let j=0;j<8;j++){
@@ -671,7 +697,11 @@ function paintMetroSide({x,key,display,cab,mirror,bags,rect,doors,metro,n=0,pane
     }
     band(dark,18,76);
     if(cab){
-      box(danhai?'#26b7db':gold,0,0,288,160);
+      box(urbos?'#a1ce45':danhai?'#26b7db':gold,0,0,288,160);
+      if(urbos){
+        path('M0 110Q112 153 288 98V160H0Z',frost);
+        path('M0 109Q130 153 288 98','#739b30',4);
+      }
       const glass='M0 93L159 25Q168 18 205 18H289V94Z';
       path(glass,ink);
       path('M27 89L172 29Q186 24 202 24H275V90Z',gradient(0,24,0,92,'#142334','#3f5d70','#233946','#17212d'));

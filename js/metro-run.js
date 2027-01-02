@@ -5,20 +5,23 @@ function metroRoute(base,search){
   const query=new URLSearchParams(search), id=query.get('line');
   const key=Object.hasOwn(METRO.lines,id)?id:'r', line=METRO.lines[key];
   const start=query.get('start'), end=query.get('end');
-  const path=line.services.find(codes=>codes.includes(start)&&codes.includes(end)&&start!==end);
+  const path=line.services.find(codes=>codes.includes(start)&&codes.includes(end)&&(line.loop||start!==end));
   const invalid=(id!==key||!path)&&(query.has('start')||query.has('end')||id!==key);
   const service=path||line.services[0];
-  const a=path?path.indexOf(start):0, b=path?path.indexOf(end):service.length-1;
-  const codes=service.slice(Math.min(a,b),Math.max(a,b)+1);
-  if(a>b) codes.reverse();
-  const light=['k','v'].includes(key), airport=key==='a';
+  const a=path?path.indexOf(start):0, b=path?path.indexOf(end):line.loop?0:service.length-1;
+  const ring=line.loop&&metroLoop(service,a,b,query.get('dir'));
+  const forward=ring?ring.forward:a<b;
+  const codes=ring?ring.codes():service.slice(Math.min(a,b),Math.max(a,b)+1);
+  if(!ring&&!forward) codes.reverse();
+  const light=['k','v','c'].includes(key), airport=key==='a';
   // Route data loads before TRAINS. Lengths are for a complete consist (m).
   // https://www.dorts.gov.taipei/News_toggle.aspx?PageSize=200&n=2A66A485FACB0D5B&page=1&sms=87415A8B9CE81B16
   // https://www.ntmetro.com.tw/basic/?node=10012
   // https://www.tymetro.com.tw/tymetro-new/tw/_pages/travel-guide/introduce.html
   const [cars,trainLen]=({
     br:[4,55.12],y:[4,68.4],lb:[2,35],a:[4,82],
-    v:[5,34.45],k:[5,34.45],r22a:[3,70.5],g03a:[3,70.5],
+    // CAF Urbos 3 · https://mtbu.kcg.gov.tw/FAQs/C004600?PageType=1&id=197ec037-d14b-460e-9c86-f1b677a76d93
+    c:[5,34.16],v:[5,34.45],k:[5,34.45],r22a:[3,70.5],g03a:[3,70.5],
     sb:[4,72] // Planned line, approximate.
   })[key]||[6,141];
   // Y and LB both list an 80 km/h operating ceiling. Local restrictions still apply.
@@ -36,24 +39,36 @@ function metroRoute(base,search){
       interchanges.get(name).push(route.name);
     }
   }
-  const layout=code=>metroDeckLayout(key,code,a<b,metroLayout(key,code,line.tunnel.includes(code)));
+  const layout=code=>metroDeckLayout(key,code,forward,metroLayout(key,code,line.tunnel.includes(code)));
   const stations=codes.map((code,i)=>{
     const [name,slug]=METRO.stops[code], section=layout(code), {underground}=section;
     let leg=0;
     if(i){
-      const j=Math.min(service.indexOf(code),service.indexOf(codes[i-1]));
+      const j=service.indexOf(forward?codes[i-1]:code);
       const seed=(j*7+line.badge.charCodeAt(0))%5;
       const shape=typeof metroAlignment==='function'&&metroAlignment(codes[i-1],code,Math.max(85,trainLen+34));
       const distance=shape?shape.distance:(light?410:airport?790:540)+seed*52;
-      const dir=(a<b?1:-1), turn=(j%2?1:-1)*dir;
+      const dir=forward?1:-1, turn=(j%2?1:-1)*dir;
       const mid=pos+distance/2;
       const g=underground===layout(codes[i-1]).underground?turn*(3+seed):underground?-18:18;
       if(shape)for(const c of shape.curves)curves.push({s:pos+c.s,e:pos+c.e,k:c.k});
       else curves.push({s:mid-70,e:mid+70,k:turn*(.0012+seed*.00022)});
-      grades.push({s:mid-100,e:mid+100,g});
-      if(seed===4) limits.push({s:mid-80,e:mid+70,v:lineMax-15});
+      if(key==='c'){
+        // Only Love Pier is elevated. Approximate the ramps in both directions.
+        if(code==='C11'||codes[i-1]==='C11'){
+          const [lo,hi]=service[j]==='C10'?[.10,.43]:[.25,.75];
+          const s=pos+distance*(forward?lo:1-hi),e=pos+distance*(forward?hi:1-lo);
+          grades.push({s,e,g:(code==='C11'?7000:-7000)/(e-s)});
+        }
+        // Slow down on the sharper urban bends. These are game speed boards.
+        for(const c of shape?.curves||[])if(Math.abs(c.k)>.0025)
+          limits.push({s:pos+c.s,e:pos+c.e,v:Math.abs(c.k)>.004?25:35});
+      }else{
+        grades.push({s:mid-100,e:mid+100,g});
+        if(seed===4) limits.push({s:mid-80,e:mid+70,v:lineMax-15});
+      }
       pos+=distance;
-      leg=Math.round(distance*3.6/lineMax+lineMax/3.6+12+(seed===4?6:0));
+      leg=Math.round(distance*3.6/lineMax+lineMax/3.6+12+(key==='c'?10:seed===4?6:0));
     }
     return {name,code,slug,en:METRO.aliases?name:code,ja:name,pos,leg,...section,
       note:METRO.notes[name],
@@ -74,10 +89,12 @@ function metroRoute(base,search){
     }
   }
   const params=new URLSearchParams({line:key,start:codes[0],end:codes.at(-1)});
+  if(ring)params.set('dir',ring.dir);
   const title=line.planned?L('規劃路段試駕','Planned line','計画区間'):L('捷運駕駛室','Metro cab','MRT運転台');
-  return {...base,key:'metro-'+key+'-'+[codes[0],codes.at(-1)].join('-').replaceAll('/','_'),
-    metro:key,forward:a<b,service,badge:line.badge,planned:line.planned,invalid,color:line.color,name:line.name,title,
-    url:LANG_PATH[LANG]+'metro/drive/?'+params,desc:line.alias,train:light?L('低地板輕軌','Low-floor tram','低床電車'):airport?L('機捷普通車','Airport local','空港線普通車'):L('捷運電聯車','Metro EMU','MRT電車'),
+  const desc=ring?(forward?L('順行','Clockwise','時計回り'):L('逆行','Counterclockwise','反時計回り')):line.alias;
+  return {...base,key:'metro-'+key+'-'+[codes[0],codes.at(-1)].join('-').replaceAll('/','_')+(ring?'-'+ring.dir:''),
+    metro:key,forward,service,badge:line.badge,planned:line.planned,invalid,color:line.color,name:line.name,title,
+    url:LANG_PATH[LANG]+'metro/drive/?'+params,desc,train:light?L('低地板輕軌','Low-floor tram','低床電車'):airport?L('機捷普通車','Airport local','空港線普通車'):L('捷運電聯車','Metro EMU','MRT電車'),
     cars,trainLen,lineMax,platLen:Math.max(85,trainLen+34),envs:['morning','dusk','night','rain'],
     thirdRail:!light,wireGaps,visElevate:true,stations,curves,grades,limits};
 }
@@ -99,6 +116,7 @@ function metroReturnTrack(s){
 }
 
 function buildLightRailWires({T,M,fr,line,inst,S0,S1,RT,LOOP_LAT},gaps,route=ROUTE,branches=[]){
+  if(route.metro==='c')return; // Onboard storage, charged at stops.
   // A shared centre pole keeps the outer platforms, shelters and parapets
   // clear. Both wires follow the rail profile, including the return track.
   const poles=[],feet=[],beams=[],hangers=[];
@@ -160,7 +178,9 @@ let metroTourLink=new URLSearchParams(globalThis.location?.search).get('view');
 function showMetroLobby(){
   const first=STATIONS[0],last=STATIONS.at(-1), url=LANG_PATH[LANG]+'metro/'+ROUTE.metro+'/';
   const choices=(items,current)=>items.map(item=>'<option value="'+item.key+'"'+(item===current?' selected':'')+'>'+item.name+'</option>').join('');
-  const heading=first.name+L(' 至 ',' → ',' → ')+last.name;
+  const loop=first.code===last.code;
+  const count=STATIONS.length-Number(loop);
+  const heading=first.name+(loop?L(' 環行一圈',' · Full loop','から一周'):L(' 至 ',' → ',' → ')+last.name);
   document.title=heading+'｜'+ROUTE.name+'・'+ROUTE.title;
   ov.scrollTop=0;
   ovCard.className='lobby metro-gate';
@@ -169,10 +189,10 @@ function showMetroLobby(){
     <nav class="platform">
       <div class="metro-brand"><a href="${LANG_PATH[LANG]}" aria-label="回首頁" style="width:34px">${trainLogo}</a>${lobbyVersion()}</div>
       <a href="${url}">${ROUTE.name}・${L('重選區間','Change section','区間を変更')}</a><a href="${LANG_PATH[LANG]}metro/">捷運導覽</a>${document.getElementById('metro-lang')?.innerHTML||''}</nav>
-    <div class="gate-art"><div class="scene">${$('metro-scene').innerHTML}</div><div class="platform">
+    <div class="gate-art"><div class="scene">${$(ROUTE.metro==='c'?'kaohsiung-scene':'metro-scene').innerHTML}</div><div class="platform">
       <div class="kicker">${ROUTE.name}　/　${ROUTE.desc}</div>
-      <div class="heading"><b class="badge" style="--route:${ROUTE.color}">${ROUTE.badge}</b><h1>${heading}</h1></div>
-      <p>${TRAIN.name} · ${STATIONS.length} ${L('站 · 模擬','stops · simulated','駅・ゲーム内')} ${(END/1000).toFixed(1)} km</p>
+      <div class="heading"><b class="badge${METRO.lines[ROUTE.metro].dark?' dark':''}" style="--route:${ROUTE.color}">${ROUTE.badge}</b><h1>${heading}</h1></div>
+      <p>${TRAIN.name} · ${count} ${L('站 · 模擬','stops · simulated','駅・ゲーム内')} ${(END/1000).toFixed(1)} km</p>
     </div></div>
     <main class="platform dispatch">
       ${ROUTE.invalid?'<p role="alert">找不到指定的直通區間，已改顯示預設班次。請確認或重選區間。</p>':''}
@@ -199,7 +219,7 @@ function showMetroLobby(){
         <p>${specText(TRAIN)}</p>
         <p>${TRAIN.est?'此車型暫採同級車輛估算。':TRAIN.key==='c370'?'<a href="https://2427junction.com/taiwantaipeicarbt.html" target="_blank" rel="noopener">370 型車輛資料</a>':'<a href="'+railReport+'" target="_blank" rel="noopener">鐵道局車輛規格表 2-6</a>'}　高速牽引力、制動反應時間及路線坡度為模擬值。</p>
       </details>
-      <details><summary>沿途停靠　${STATIONS.length} 站</summary><ol>${STATIONS.map(st=>'<li><a href="'+LANG_PATH[LANG]+'metro/station/'+st.slug+'/#'+ROUTE.metro+'"><small>'+st.code+'</small>'+st.name+'</a></li>').join('')}</ol></details>
+      <details><summary>沿途停靠　${count} 站</summary><ol>${STATIONS.map(st=>'<li><a href="'+LANG_PATH[LANG]+'metro/station/'+st.slug+'/#'+ROUTE.metro+'"><small>'+st.code+'</small>'+st.name+'</a></li>').join('')}</ol></details>
       ${first.spot?stationFeature(first):''}
       <p>${ROUTE.planned?'基隆捷運尚未通車，規劃站名可能調整。':''}場景、時刻與站距為遊戲設定。</p>
     </main><footer class="platform"><a href="${LANG_PATH[LANG]}">列車駕駛模擬器</a><a href="${url}">查看完整站序</a><a class="site-credit" href="${stUrl('metro-drive')}" target="_blank" rel="noopener">SecTools.tw</a></footer>`;
@@ -304,7 +324,7 @@ async function visitPlatforms(view){
           const link=document.createElement('a');
           link.append(badge,name);
           const at=path.indexOf(code),step=forward?1:-1;
-          const adjacent=path[at+step];
+          const adjacent=line.loop?terminus:path[at+step];
           const params=new URLSearchParams({line:key,start:adjacent?code:path[at-step],end:adjacent||code,
             view:'gates',station:code,edge:bank.index});
           link.href=LANG_PATH[LANG]+'metro/drive/?'+params;

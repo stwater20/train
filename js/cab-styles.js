@@ -509,7 +509,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     steam:['#624c3b',0x433631,0x171714,['paper','ivory','pressure'],true]
   };
   const layout=key=>Object.hasOwn(palette,key)?key:AL?'diesel':JP?'coastal':TRA_LINE?'train':
-    key.startsWith('kk')?'keikyu':ROUTE.mrt?(['danhai','ankeng'].includes(key)?'lrt':'metro'):
+    key.startsWith('kk')?'keikyu':ROUTE.mrt?(['danhai','ankeng','urbos'].includes(key)?'lrt':'metro'):
     TRAIN.sound==='resistor'?'oldjr':'jr';
   const rect=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
   const dot=(c,x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill();};

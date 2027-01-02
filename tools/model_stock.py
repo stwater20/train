@@ -20,6 +20,7 @@ _LINES = {
     'metro-y-Y07-Y20': (1.435, '新北產業園區'),
     'metro-v-V01-V11': (1.435, '崁頂'),
     'metro-k-K01-K09': (1.435, '十四張'),
+    'metro-c-C8-C14': (1.435, '哈瑪星'),
     'enoden': (1.067, '藤沢'),
     'yamanote': (1.067, '上野・池袋方面'),
     'chuo': (1.067, '高尾'),
@@ -75,6 +76,8 @@ _TW = (
      ('淡海輕軌', 'Danhai light rail', '淡海ライトレール')),
     ('ankeng', '2115', 'metro-k-K01-K09', 5, 34.45, '#a67a3e',
      ('安坑輕軌', 'Ankeng light rail', '安坑ライトレール')),
+    ('urbos', 'CAF Urbos 3', 'metro-c-C8-C14', 5, 34.16, '#389744',
+     ('高雄輕軌', 'Kaohsiung Light Rail', '高雄ライトレール')),
 )
 
 # Use the existing class ID for favorites, but the route-specific profile
@@ -188,6 +191,10 @@ _NOTES = {
         '香檳金車身配上深色窗帶。前窗下方兩列小燈沿著燈罩向外揚起，門窗一路延伸到踏板旁。',
         'A dark window band contrasts with the champagne body. The lights sweep up at the outer corners and glass doors reach nearly to the step.',
         'シャンパンゴールドの車体に濃い窓帯が続きます。前面のライトは外側へ向かってつり上がり、扉の窓は足元まで伸びています。'),
+    'urbos': (
+        '珍珠綠和白色沿著車側延伸。轉到側面，數一數五節車廂之間的四道黑色風琴罩。',
+        'Pearl green and white run along the sides. Turn the tram sideways and count the four black accordion joints between its five sections.',
+        '車体を彩るパールグリーンと白。横から眺めて、5つの車体をつなぐ黒い蛇腹を4つ探してみましょう。'),
     'c371': (
         '車窗下方的藍帶橫過車頭，左右兩組燈都嵌在帶子裡。',
         'A straight blue band runs below the cab windows, with a pair of lamps set into each side.',

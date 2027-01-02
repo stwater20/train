@@ -1,4 +1,18 @@
 /* Extra styles used only on the interactive atlas. Keep all type as live SVG. */
+.atlas .tag text.loop-name{fill:var(--ink);font-size:23px}
+.atlas .tag text.loop-units{fill:var(--body);font-weight:500}
+.atlas .tag .loop-units,.guide .loop-view .atlas-count,.atlas .far .tag .loop-name{display:none}
+.atlas svg:not(.far) .tag.on .loop-units{display:block}
+.guide .loop-view .atlas .tiny .tag.on,.guide .loop-view .atlas .mini .key:not(.here) .name{display:none}
+.guide .loop-view .atlas .tiny .lines .on{vector-effect:non-scaling-stroke;stroke-width:3}
+.guide .loop-view .atlas .tiny .on .dot{r:14px;vector-effect:non-scaling-stroke;stroke-width:1.5}
+.guide:lang(en) .line-card[data-line=c]{min-width:94px}
+@media(max-width:860px){
+  .guide .loop-view .desk .line-info{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+  .guide .loop-view .line-info :is(h2,p){grid-column:1/-1;margin:0}
+  .guide .loop-view .line-info :is(.action,.trip-actions){margin:0}
+  .guide .loop-view .line-info :is(.action,.plain){font-size:15px;min-height:44px;padding-inline:12px}
+}
 .guide .atlas-load:not([hidden]){position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--ink);background:var(--land);font-weight:700;gap:12px;text-align:center;padding:8px;animation:atlas-fade .12s .12s backwards}
 .guide .atlas-load:not([hidden])~.atlas-tools{visibility:hidden}
 .atlas-load div{width:132px;border-bottom:2px solid var(--muted);padding-bottom:1px}

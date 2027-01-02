@@ -8,6 +8,10 @@ from metro_spots import SPOTS
 
 # Highlights in station order. Not every pair is on the same branch.
 WALKS = {
+    'c': ('C11 C14 C21',
+          '在真愛碼頭看愛河流進高雄港，搭順行列車穿過駁二，到哈瑪星找舊鐵軌。再往北，過了內惟藝術中心，樹冠在車窗外連成一片。',
+          'Watch the Love River meet the harbour at Love Pier. Ride clockwise through Pier-2 to the old tracks at Hamasen. Farther north, look for the canopy beyond Neiwei Arts Center.',
+          '真愛碼頭で愛河が高雄港に注ぐ景色を眺めたら、時計回りで駁二を通り、哈瑪星の旧線路へ。さらに北の内惟芸術センターを過ぎると、車窓に緑のトンネルが広がります。'),
     'br': ('BR02 BR18 BR20',
            '從高架看水岸，再下車走近水邊。木柵有景美溪，文德和大湖公園則各有一座湖，兩站中間只隔著內湖站。',
            'Follow the water from the elevated line. Muzha overlooks the Jingmei River. Wende and Dahu Park each have a lake, with only Neihu Station between them.',
@@ -132,16 +136,19 @@ def same_line(pairs):
             i = service.index(code)
             for sign in (1, -1):
                 choices = service[i+1:] if sign > 0 else service[:i][::-1]
+                if LINES[k]['loop']:
+                    choices = [service[(i+sign*d)%len(service)] for d in range(1,7)]
                 if not choices:
                     continue
                 # Distance, in stops, is measured along this service.
                 picks = sorted(enumerate(choices[:6], 1),
                                key=lambda p: (p[1] not in featured, abs(p[0]-2)))
                 for order, (distance, target) in enumerate(picks[:2]):
-                    ranked.append((order, target not in featured, distance, target, choices[-1]))
+                    direction = ('順行' if sign > 0 else '逆行') if LINES[k]['loop'] else '往'+STATIONS[choices[-1]]
+                    ranked.append((order, target not in featured, distance, target, direction))
         unique = {}
-        for _, _, stops, target, terminus in sorted(ranked):
-            unique.setdefault(target, (target, f'<span>往{STATIONS[terminus]}</span><span>{stops} 站</span>'))
+        for _, _, stops, target, direction in sorted(ranked):
+            unique.setdefault(target, (target, f'<span>{direction}</span><span>{stops} 站</span>'))
         available.append(list(unique.values()))
     # Give each of the lines at a transfer station a turn.
     return [group[i] for i in range(3) for group in available if len(group)>i][:3]

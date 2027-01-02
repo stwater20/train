@@ -44,8 +44,8 @@ if(shots)mkdirSync(shots,{recursive:true});
       await el('#cab').click();await snap('front');
       assert.equal(await el('#cab').getAttribute('aria-pressed'),'true');
       await el('#cab').click();
-      assert.equal(await el('.model').count(),39);
-      assert.equal(await el('[data-filter="tw"] small').innerText(),'24');
+      assert.equal(await el('.model').count(),40);
+      assert.equal(await el('[data-filter="tw"] small').innerText(),'25');
       assert.equal(await el('[data-filter="jp"] small').innerText(),'15');
       assert.equal(await el('.model[aria-current=true]').getAttribute('data-key'),key);
       await el('#moon').click();
@@ -65,7 +65,7 @@ if(shots)mkdirSync(shots,{recursive:true});
       await el('#save').click();await el('#empty').waitFor();
       await el('#empty button').click();
       for(const [query,count] of [['Ｅ１０００',1],['花東線',8],['臺北捷運',5],['祝山線',3],['SL31',1],
-        ['機捷',2],['淡海輕軌',1],['環狀線',1],['Tokaido',1],['Keiyō',4]]){
+        ['機捷',2],['淡海輕軌',1],['高雄輕軌',1],['CAF Urbos 3',1],['環狀線',1],['Tokaido',1],['Keiyō',4]]){
         await el('#search').fill(query);
         assert.equal(await el('.model:visible').count(),count,query);
         if(query==='Ｅ１０００')assert.equal(await el('.model:visible').getAttribute('data-key'),'ppush');

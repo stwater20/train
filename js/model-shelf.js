@@ -26,6 +26,7 @@ const routes={
   'metro-y-Y07-Y20':'新北捷運 環狀線 中運量 環状線 Circular Line New Taipei MRT',
   'metro-v-V01-V11':'新北捷運 淡海輕軌 Danhai LRT ライトレール',
   'metro-k-K01-K09':'新北捷運 安坑輕軌 Ankeng LRT ライトレール',
+  'metro-c-C8-C14':'高雄捷運 高捷 高雄輕軌 高雄環狀輕軌 Kaohsiung LRT 高雄ライトレール',
   enoden:'江之電 江ノ電 江ノ島電鉄 Enoden',
   yamanote:'山手線 Yamanote',chuo:'中央線快速 Chūō',keiyo:'京葉線 Keiyō',
   keikyu:'京急本線 京浜急行 Keikyū',shinkansen:'東海道新幹線 Tōkaidō Shinkansen',
@@ -140,7 +141,7 @@ function showProfile(m){
     m.line==='enoden'?t('海岸系','Coastal','海岸型'):
     m.line==='airport'?t('空港系','Airport','空港型'):
     m.line==='pingxi'?t('支線系','Branch line','支線型'):
-    ['danhai','ankeng'].includes(m.key)?t('輕軌系','Light rail','ライトレール'):
+    ['danhai','ankeng','urbos'].includes(m.key)?t('輕軌系','Light rail','ライトレール'):
     m.line==='tamsui'||m.line.startsWith('metro-')?t('捷運系','Metro','都市型'):
     m.line==='hualien'&&!['emu500','emu800','emu900'].includes(m.key)?t('城際系','Intercity','都市間型'):
     t('通勤系','Commuter','通勤型');

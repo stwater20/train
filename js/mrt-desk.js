@@ -102,7 +102,7 @@ function buildMetroDesk({T,tex,cam,FONT}){
   let key,paint,side,handHeight,travel;
   function stock(){
     key=TRAIN.key;
-    const old=key==='c301'||key==='c321',tram=['ankeng','danhai'].includes(key);
+    const old=key==='c301'||key==='c321',tram=['ankeng','danhai','urbos'].includes(key);
     const backup=['medium','c370'].includes(key),airport=key.startsWith('ap');
     paint=backup?paintAutomatedPanel:tram||airport?paintAirportTramPanel:paintTrtcPanel;
     group.name='driver-'+key;
@@ -112,6 +112,7 @@ function buildMetroDesk({T,tex,cam,FONT}){
       c301:[0x85877c,0x3d4340,0x787a72],c321:[0x77888a,0x344143,0x717b7c],
       c371:[0x52636b,0x263337,0x697880],c381:[0x404e59,0x192229,0x596670],
       ap1000:[0x546571,0x212d36,0x586975],ap2000:[0x585d71,0x202331,0x656477],
+      urbos:[0x6d8b89,0x1c3335,0x568679],
       danhai:[0x82b1c5,0x2a4c5d,0x6b8999],ankeng:[0x839fa9,0x293f47,0x6491a0],
       c370:[0xcccac0,0x666a69,0x929595],medium:[0xd7d6c9,0x747871,0x9a9992]
     }[key];

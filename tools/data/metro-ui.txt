@@ -8,6 +8,19 @@
 路線一覽|All lines|路線一覧
 桃園機捷|Airport MRT|空港線
 桃園捷運|Taoyuan Metro|桃園MRT
+高雄捷運|Kaohsiung Metro|高雄MRT
+順行|Clockwise|時計回り
+逆行|Counterclockwise|反時計回り
+環行一圈|One full loop|一周する
+同站出發與抵達可繞行一圈。|Choose the same stop for both ends to drive a full loop.|出発駅と到着駅を同じにすると一周できます。
+行車方向|Direction|進行方向
+港灣段|Harbor|港エリア
+美術館段|Art Museum|美術館エリア
+全環|Full loop|全線一周
+全環 22.1 公里|22.1 km loop|一周22.1 km
+行車時間依高雄捷運公司站間行駛時間加總，不含候車。|Travel times add up the times between stops published by Kaohsiung Metro. Allow extra time for waiting.|高雄MRTが公表する駅間所要時間を合計しています。待ち時間は含みません。
+順行與逆行可分別查詢。|Check times separately for each direction.|時計回りと反時計回りを別々に調べられます。
+高雄輕軌站間行駛時間|Kaohsiung Light Rail travel times|高雄ライトレールの駅間所要時間
 基隆市政府|Keelung City Government|基隆市政府
 規劃中|Planned|計画中
 （規劃中）|(planned)|（計画中）
@@ -80,7 +93,7 @@
 收藏車站|Save station|駅を保存
 到淡水信義線各站的票價|Fares to Red Line stations|淡水信義線各駅への運賃
 查搭法與票價|Plan a trip|乗り方と運賃
-捷運路線圖與票價|Taipei Metro map & fares|台北MRT路線図と運賃
+捷運路線圖與票價|Metro map & fares|MRT路線図と運賃
 點一個車站，看怎麼去、多少錢、末班車幾點。|Tap a station for the route, fare and last train.|駅を押すと、乗り方・運賃・終電がわかります。
 首末班車取自|First and last trains come from |始発・終電の出典：
 臺北捷運公司開放資料|Taipei Metro open data|台北MRTオープンデータ
@@ -92,4 +105,4 @@
 捷運路線|Metro lines|MRT路線
 開車|Drive|運転
 票價與時間怎麼來的|Where the fares and times come from|運賃と所要時間について
-票價是單程票全票，時間含行車、停站與轉乘步行，不含候車，都取自臺北捷運公司開放資料。環狀線有時間、沒有票價。機場捷運、淡海與安坑輕軌、三鶯線只列站數，請查各營運單位。|Fares are adult single tickets. Times include running, dwell and transfer walks, but not waiting. Both come from Taipei Metro open data. The Circular Line has times but no fares. Airport MRT, Danhai and Ankeng Light Rail and the Sanying Line show stop counts only, so check each operator.|運賃は大人片道、所要時間は走行・停車・乗換徒歩を含み、待ち時間は含みません。出典は台北MRTのオープンデータです。環状線は時間のみ、空港線・淡海ライトレール・安坑ライトレール・三鶯線は駅数のみ表示します。詳しくは各社でご確認ください。
+台北捷運票價為全票單程，時間含行車、停站與轉乘步行，不含候車。環狀線與高雄輕軌只列時間。機場捷運、淡海與安坑輕軌、三鶯線只列站數，請查各營運單位。|Taipei Metro fares are adult single tickets. Times include running, stops and transfer walks, excluding waiting. The Circular Line and Kaohsiung Light Rail show times only. For the Airport MRT, Danhai and Ankeng Light Rail and the Sanying Line, only stop counts are shown. Check with each operator for details.|台北MRTの運賃は大人片道です。所要時間は走行・停車・乗り換えの徒歩を含み、待ち時間は含みません。環状線と高雄ライトレールは時間のみ、空港線・淡海ライトレール・安坑ライトレール・三鶯線は駅数のみ表示します。詳しくは各社でご確認ください。

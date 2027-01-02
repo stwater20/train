@@ -2,7 +2,8 @@
 
 路網圖是示意圖，不照比例。每條線寫成一串：站碼，或 @x,y 的轉角。
 L 是每站的位置與站名方向（八方位）。站名文字由頁面依語言畫上去，這裡只放座標。
-時間、票價、首末班車來自 tools/data/trtc.json（臺北捷運公司開放資料，環狀線也有逐站時間）；
+時間、票價、首末班車來自 tools/data/trtc.json（臺北捷運公司開放資料，環狀線也有逐站時間）。
+高雄輕軌另依高捷公布的順逆行站間時間表（tools/data/klrt.json）。
 沒有逐站時間的路線不放數字，頁面只列站數，不自行估算。
 """
 import json
@@ -11,6 +12,7 @@ from pathlib import Path
 from metro_data import STATIONS, LINES, WALK
 
 DATA = json.loads((Path(__file__).resolve().parent / 'data' / 'trtc.json').read_text(encoding='utf-8'))
+KLRT = json.loads((Path(__file__).resolve().parent / 'data' / 'klrt.json').read_text(encoding='utf-8'))
 
 
 def run(codes, x, y, dx, dy, sides):
@@ -58,12 +60,20 @@ L = {
     **run('A4 A5 A6 A7 A8 A9 A10', 280, 400, -70, 0, ['S', 'N']), 'A11': (-195, 365, 'NE'),
     'A12': (-270, 320, 'N'), 'A13': (-345, 320, 'S'), 'A14a': (-420, 320, 'N'),
     **run('A15 A16 A17 A18 A19 A20 A21 A22', -480, 385, 0, 48, ['E']),
+    # 高雄輕軌，獨立於北部路網，順行從東南側的籬仔內出發
+    **run('C1 C2 C3 C4', 300, 2355, -90, 0, ['S', 'N', 'N', 'S']),
+    **run('C5 C6 C7 C8 C9', -30, 2295, -48, -48, ['W', 'E']),
+    **run('C10 C11 C12 C13', -270, 2055, -80, 0, ['N', 'S']),
+    **run('C14 C15 C16 C17 C18 C19', -560, 2005, 0, -50, ['E']),
+    **run('C20 C21A C21 C22 C23 C24 C25 C26 C27', -490, 1685, 95, 0, ['N', 'S']),
+    **run('C28 C29 C30 C31 C32 C33 C34 C35 C36 C37', 350, 1765, 0, 60, ['W']),
     # 基隆捷運（規劃中）
     'SB33': (1640, 460, 'S'), 'SB13/SB34': (1710, 460, 'NW'),
     **run('SB14 SB15 SB16 SB17 SB18 SB19 SB20 SB21 SB22', 1770, 385, 0, -45, ['E']),
 }
 # 英文站名較長，這幾站換個方向才不會壓到別人
-EN = dict(R12='W', O13='NW', G13='E', O17='NE', G02='E17', O09='NE', V28='W', V10='N', LB07='S')
+EN = dict(R12='W', O13='NW', G13='E', O17='NE', G02='E17', O09='NE', V28='W', V10='N', LB07='S',
+          C28='W20', C29='W22', C30='W18')
 AT = {STATIONS[c]: v for c, v in L.items()}
 
 PATHS = {
@@ -84,12 +94,13 @@ PATHS = {
     'lb': ['LB01 @60,1040 LB02 LB03 LB04 LB05 LB06 LB07 @-400,1040 @-430,1010 LB08 LB09 LB10 LB11 LB12'],
     'a': ['A1 @550,580 A2 @370,400 A3 A4 A5 A6 A7 A8 A9 A10 @-160,400 A11 @-240,320 A12 A13 A14a @-450,320 @-480,350 '
           'A15 A16 A17 A18 A19 A20 A21 A22'],
+    'c': [' '.join(KLRT['stations'])],
     'sb': ['SB31 @1508,580 @1558,530 SB32 SB33 SB13/SB34 @1730,460 @1770,420 SB14 SB15 SB16 SB17 SB18 SB19 SB20 SB21 SB22'],
 }
 # 路線代號牌：畫在端點外側
 TAGS = {'br': [(1325, 1175)], 'r': [(250, -90), (1392, 740)], 'g': [(1160, 1160), (1290, 510)], 'o': [(572, 1030), (30, 530), (405, 115)],
         'bl': [(55, 1000)], 'y': [(360, 326)], 'v': [(-130, -305), (60, -128)], 'k': [(244, 1120)], 'lb': [(-430, 755)],
-        'a': [(-480, 765)], 'sb': [(1770, -20)]}
+        'a': [(-480, 765)], 'sb': [(1770, -20)], 'c': [(-40, 1960)]}
 
 
 def layout(slug):
@@ -102,6 +113,8 @@ def layout(slug):
             row = [[int(v) for v in t[1:].split(',')] if t[0] == '@' else t for t in text.split()]
             codes = [t for t in row if isinstance(t, str)]
             assert codes in (service, service[::-1]), (key, codes, service)
+            if line.get('loop'):
+                row.append(row[0])
             rows.append(row)
         paths[key] = rows
     assert set(AT) == set(STATIONS.values()), set(STATIONS.values()) ^ set(AT)
@@ -132,6 +145,16 @@ def timing(slug):
             rows.append([seconds, [0] + [dwell[t] for t in zip(names, names[1:], names[2:])]])
         else:
             rides[key] = rows
+    # 高捷表的第一列是 C1 順行到各站，第一欄是各站逆行到 C1。
+    # 保留兩組方向各自的時間，第 i 格都對應站 i 和 i+1 間，最後一格跨 C37/C1。
+    assert LINES['c']['services'][0] == list(KLRT['stations'])
+    rides['c'] = [[]]
+    for direction in ('cw', 'ccw'):
+        minutes = KLRT[direction]
+        assert len(minutes) == len(KLRT['stations'])+1 and minutes[0] == 0
+        seconds = [(b-a)*60 for a,b in zip(minutes, minutes[1:])]
+        assert min(seconds) > 0
+        rides['c'][0].append(seconds)
     order = sorted({n for k in DATA['fares'] for n in k.split('|')}, key=slug)
     assert set(order) <= set(STATIONS.values())
     fares = ''
@@ -140,7 +163,8 @@ def timing(slug):
             full, half, _ = DATA['fares']['|'.join(sorted((a, b)))]
             assert full % 5 == 0 and 20 <= full <= 65 and half * 5 == full * 2, (a, b, full, half)
             fares += str(full // 5 - 4)
-    return dict(updated=DATA['updated'], rides=rides, order=[slug(n) for n in order], fares=fares,
+    return dict(updated=DATA['updated'], klrtUpdated=KLRT['timeUpdated'], klrtURL=KLRT['timeURL'],
+                rides=rides, order=[slug(n) for n in order], fares=fares,
                 walk={slug(n): m for n, m in DATA['walk'].items()}, ends=ends())
 
 

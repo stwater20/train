@@ -79,6 +79,13 @@
     const line=METRO.lines[key], t=make('text',{x,y:y+6,'text-anchor':'middle'});
     t.textContent=line.badge;
     const tag=make('g',{class:'tag'+(line.dark?' dark':''),'data-line':key,style:'--route:'+line.color},make('rect',{x:x-19,y:y-14,width:38,height:28,rx:7}),t);
+    if(line.loop){
+      const name=make('text',{class:'loop-name',x,y:y+44,'text-anchor':'middle'});
+      const units=make('text',{class:'loop-units',x,y:y+70,'text-anchor':'middle'});
+      name.textContent=line.name;
+      units.textContent=say('數字為從起點出發的分鐘數','Minutes from the starting stop','出発駅からの所要時間（分）');
+      tag.append(name,units);
+    }
     tag.addEventListener('click',()=>{ if(!moved) pick({line:key}); });
     labels.append(tag);
   }
@@ -141,14 +148,17 @@
 
   // ---- 每站的數字：和面板裡查到的一樣，沒有官方資料的站不標 ----
   const countBox=frame.querySelector('.atlas-count'), countNote=countBox.querySelector('p');
-  let wish='fare', values=new Map(), from=null, far=false, routes=new Map(), late=new Set(), hours='';
+  let wish='fare', values=new Map(), from=null, direction, far=false, routes=new Map(), late=new Set(), hours='';
   try{ if(localStorage.getItem('metroCount')==='time') wish='time'; }catch{}
   const has=kind=>[...values.values()].some(v=>v[kind]!=null);
   const mode=()=>has(wish)?wish:wish==='fare'&&has('time')?'time':wish==='time'&&has('fare')?'fare':null;
-  function count(place){
+  function count(place,dir){
     from=place;
+    direction=dir;
     values=new Map();
-    routes=tripsFrom(metroNetwork(),place.name);
+    // 選定環線方向後，站上的分鐘數也跟著改，避免用較快的另一方向標示目的地。
+    const graph=metroNetwork();
+    routes=dir?new Map(graph.get(place.name).filter(edge=>edge.dir===dir).map(edge=>[edge.name,[edge]])):tripsFrom(graph,place.name);
     for(const [name,legs] of routes){
       if(!legs.length) continue;
       const facts=tripFacts(legs);
@@ -240,7 +250,9 @@
     if(!width) return;
     view.k=Math.min(2.6,Math.max(least(),view.k));
     // 不讓地圖整張拖出畫面
-    view.x=Math.min(right,Math.max(left,view.x)); view.y=Math.min(floor,Math.max(roof,view.y));
+    // 手機的查詢結果會蓋住下半部，最南端的車站也要能移到面板上方。
+    const bottom=(!wide.matches&&sheet.childElementCount)?floor+height*.25/view.k:floor;
+    view.x=Math.min(right,Math.max(left,view.x)); view.y=Math.min(bottom,Math.max(roof,view.y));
     const bounds=[view.x-width/2/view.k,view.y-height/2/view.k,width/view.k,height/view.k].map(n=>n.toFixed(1)).join(' ');
     if(svg.getAttribute('viewBox')!==bounds)svg.setAttribute('viewBox',bounds);
     if(lastScale===view.k)return;
@@ -248,6 +260,7 @@
     // 縮得太小時數字改回圓點，只留轉乘站或起訖站的名字，並放大到看得清楚
     svg.classList.toggle('far',view.k<.62);
     svg.classList.toggle('tiny',view.k<.34);
+    svg.classList.toggle('mini',view.k<.19);
     const need=13/size/view.k;
     svg.style.setProperty('--s',view.k<.62?Math.min(1.6,Math.max(1,need)):1);
     svg.style.setProperty('--sk',Math.max(1,need));
@@ -271,7 +284,8 @@
   function fit(points,now,most=1.15){
     const {w,h}=clear(), xs=points.map(p=>p[0]), ys=points.map(p=>p[1]), dx=Math.max(...xs)-Math.min(...xs), dy=Math.max(...ys)-Math.min(...ys);
     // 邊上留給站名：放大時照地圖的比例，縮小時站名大小固定，照畫面算
-    goalK=Math.min(most,w/(dx+150),h/(dy+90),Math.max(60,w-140)/(dx||1),Math.max(60,h-60)/(dy||1));
+    const ring=page.classList.contains('loop-view'), padding=latin&&ring?145:90;
+    goalK=Math.min(most,w/(dx+150),h/(dy+padding),Math.max(60,w-(ring?110:140))/(dx||1),Math.max(60,h-(ring?48:60))/(dy||1));
     // 起訖與轉乘站的名字寫在哪一側，就往哪一側多留，左右都不切到
     const ends=[...nodes.values()].filter(n=>n.link.classList.contains('key')&&points.some(([x,y])=>x===n.x&&y===n.y)).map(n=>{
       const long=breadth(n), here=n.place===from?pinHalf:0, gap=(n.now.length>1?16:here||10)+8;
@@ -437,9 +451,18 @@
     for(const node of svg.querySelectorAll('[data-line]')) node.classList.toggle('on',node.dataset.line===key);
   }
   function showLine(key){
-    const codes=[...new Set(METRO.lines[key].services.flat())];
-    mark(new Set(codes.map(c=>METRO.stops[c][0])),key,new Set(METRO.lines[key].services.flatMap(p=>[p[0],p.at(-1)]).map(c=>METRO.stops[c][0])));
+    const line=METRO.lines[key], codes=[...new Set(line.services.flat())];
+    // 沒有終點的環線在縮小時標出相隔較遠的代表站，避免把 C1 和 C37 當成兩端。
+    const ends=line.loop?['C1','C14','C24','C32']:line.services.flatMap(p=>[p[0],p.at(-1)]);
+    mark(new Set(codes.map(c=>METRO.stops[c][0])),key,new Set(ends.map(c=>METRO.stops[c][0])));
     return codes.map(spot);
+  }
+  function ridePath(leg){
+    // 高雄的示意圖只用站點連線，直接沿乘車方向走，包含 C37 和 C1 之間的閉合段。
+    if(METRO.lines[leg.key].loop) return legCodes(leg);
+    const row=paths[leg.key][leg.service], i=row.indexOf(leg.from), j=row.indexOf(leg.to);
+    const part=row.slice(Math.min(i,j),Math.max(i,j)+1);
+    return i>j?part.reverse():part;
   }
   let strokes=[];   // 這段路每一截畫出來的線，動畫照這個順序點亮
   function showTrip(legs){
@@ -453,8 +476,7 @@
         names.add(METRO.stops[leg.from][0]).add(leg.name); points.push(...row);
         continue;
       }
-      const row=paths[leg.key][leg.service], i=row.indexOf(leg.from), j=row.indexOf(leg.to), part=row.slice(Math.min(i,j),Math.max(i,j)+1);
-      if(i>j) part.reverse();   // 從上車站畫到下車站
+      const part=ridePath(leg);
       const d=trace(part), rim=make('path',{d,class:'case'}), path=make('path',{d,style:'--route:'+METRO.lines[leg.key].color});
       trip.append(rim,path);
       // 各站在這一截的幾分之幾，光點經過才亮
@@ -537,8 +559,9 @@
   function show(now){
     const {from:start,trip:legs,line,at}=window.metroView;
     finish?.();
+    page.classList.toggle('loop-view',!!METRO.lines[line]?.loop);
     const shifted=start&&start!==from;
-    if(shifted) count(start);
+    if(shifted||direction!==legs?.[0]?.dir) count(start,legs?.[0]?.dir);
     trip.replaceChildren();
     for(const {link,place} of nodes.values()) link.classList.toggle('picked',place===at);
     const points=legs?.length?showTrip(legs):line?showLine(line):null;

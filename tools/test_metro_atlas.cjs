@@ -74,7 +74,36 @@ if(shots)mkdirSync(shots,{recursive:true});
     await p.fill('#destination','淡水');await p.keyboard.press('Enter');
     await p.waitForSelector('.atlas .runner');
     await p.waitForSelector('.atlas .runner',{state:'detached'});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.click('.line-card[data-line="c"]');
+    await p.waitForSelector('.atlas .tag[data-line="c"].on');
+    assert.equal(await p.locator('.atlas .stop[data-keys="c"].on').count(),38);
+    assert.equal(await p.locator('.atlas .stop.count:not([data-keys="c"])').count(),0);
+    assert.equal(await p.inputValue('#origin'),'籬仔內');
+    await snap('atlas-klrt');
+    await p.goto(origin+'/metro/?from=c37&to=c1');
+    await ready();
+    const leg=()=>p.evaluate(()=>{
+      const [ride]=metroView.trip;
+      return [ride.dir,ride.stops,ride.sec,document.querySelector('.trip-line .case').getAttribute('d').split('L').length,
+        document.querySelector('.atlas .goal .num').textContent];
+    });
+    assert.deepEqual(await leg(),['cw',1,120,2,'2']);
+    await p.click('.trip-tabs [data-mode="ccw"]');
+    assert.deepEqual(await leg(),['ccw',37,88*60,38,'88']);
+    await p.goto(origin+'/metro/?from=c20&to=c21');
+    await ready();
+    assert.deepEqual(await p.evaluate(()=>legCodes(metroView.trip[0])),['C20','C21A','C21']);
+    await p.click('.line-card[data-line="r"]');
+    assert.equal(await p.locator('.atlas .stop.count[data-keys="c"]').count(),0);
+    for(const [width,height,lang] of [[320,568,'ja/'],[390,844,'en/']]){
+      await p.setViewportSize({width,height});
+      await p.goto(origin+'/'+lang+'metro/?line=c');
+      await ready();
+      assert.ok(await p.evaluate(()=>document.querySelector('.here .name').getBoundingClientRect().bottom<=document.querySelector('#itinerary').getBoundingClientRect().top));
+      await snap('atlas-klrt-'+width);
+    }
     assert.deepEqual(errors,[]);
-    console.log('Metro atlas loading, retry, theme, mobile pinch batching, fare/time and trip animation OK');
+    console.log('Metro atlas loading, retry, theme, mobile pinch batching, fare/time, trip animation and KLRT loop OK');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

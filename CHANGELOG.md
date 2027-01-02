@@ -6,6 +6,17 @@
 
 <!-- 這裡可以記下草稿。維護者決定版號後，再整理正式紀錄。 -->
 
+## v3.11.0 · 2027-01-03
+
+**高雄輕軌，開過港灣與美術館的綠色隧道**
+
+- 高雄輕軌全環 38 站開放駕駛。選擇順行或逆行，起點和終點設成同一站就能繞一圈。從籬仔內出發，順行第一站是凱旋瑞田，逆行先到輕軌機廠。 [前往體驗](https://train.sectools.tw/metro/c/)
+- 駕駛白綠色的五節低地板列車，從高雄展覽館出發。越過愛河，停靠高架的真愛碼頭，再沿著駁二的倉庫和港邊吊車開往哈瑪星。 [前往體驗](https://train.sectools.tw/metro/drive/?line=c&start=C8&end=C14&dir=cw)
+- 從臺鐵美術館開往聯合醫院，經過 C21A 內惟藝術中心後，兩側的樹冠在軌道上方連成一條綠色隧道。 [前往體驗](https://train.sectools.tw/metro/drive/?line=c&start=C20&end=C22&dir=cw)
+- 在捷運路網圖點選高雄輕軌的兩站，對照順行和逆行的站數與車程。按「開這段車」就能照選好的方向駕駛。 [前往體驗](https://train.sectools.tw/metro/?line=c)
+
+[網站更新紀錄](https://train.sectools.tw/updates/#v3.11.0) · [本版差異](https://github.com/stwater20/train/compare/v3.10.5...v3.11.0)
+
 ## v3.10.0 · 2027-01-03
 
 **鐵道成就冊，80 枚徽章與司機的搞笑日常**

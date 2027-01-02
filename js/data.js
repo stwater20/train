@@ -580,6 +580,7 @@ const SPECS={
   c381:rates(3.6,10,3.6,4.68), c301:rates(3.6,10,3.6,4.68),
   c321:rates(3.6,10,3.6,4.68), c371:rates(3.6,10,3.6,4.68),
   ap1000:rates(3.96,12,3.6,4.68), ap2000:rates(3.96,12,3.6,4.68),
+  urbos:[1.1,10,1.2,2.8,1], // Estimated traction and braking for the low-floor tram.
   danhai:rates(4.104,10,4.32,10.08), ankeng:rates(4.104,10,4.32,10.08),
   c370:rates(3.6,10,3.6,8.46),
   medium:[1,10,1,1.3,1],
@@ -601,6 +602,7 @@ TRAINS.thsr=[
 TRAINS.shinkansen=[{key:'n700s',name:'N700S',power:.72,brakeStep:.105,ebDecel:1.05,sound:'vvvf',pitch:.82,frame:'#102637'}];
 if(ROUTE.metro){
   const fleet={
+    c:['urbos','CAF Urbos 3'],
     a:['ap1000','機捷 1000 型普通車'],v:['danhai','淡海輕軌 行武者號'],k:['ankeng','安坑輕軌'],
     br:['c370','文湖線 370 型'],y:['medium','環狀線中運量電聯車'],lb:['medium','中運量電聯車'],sb:['medium','中運量電聯車'],
     r:['c381','C381 型'],g:['c381','C381 型'],o:['c371','C371 型'],bl:['c321','C321 型'],
@@ -608,8 +610,9 @@ if(ROUTE.metro){
   };
   const [key,name]=fleet[ROUTE.metro]||['medium',ROUTE.train];
   const model=[...TRAINS.airport,...TRAINS.tamsui].find(t=>t.key===key);
-  const localized=model?.name||({ap1000:ROUTE.train,danhai:ROUTE.name,ankeng:ROUTE.name,c370:L(name,'Wenhu 370','文湖線370形'),medium:L(name,'Medium-capacity EMU','中量電車')})[key]||key.toUpperCase();
-  TRAINS[ROUTE.key]=[{...(model||TRAINS.tamsui[0]),key,name:LANG==='zh'?name:localized}];
+  const localized=model?.name||({urbos:name,ap1000:ROUTE.train,danhai:ROUTE.name,ankeng:ROUTE.name,c370:L(name,'Wenhu 370','文湖線370形'),medium:L(name,'Medium-capacity EMU','中量電車')})[key]||key.toUpperCase();
+  const tram={cars:ROUTE.cars,length:ROUTE.trainLen,sound:'vvvf',pitch:1.08,frame:'#132624'};
+  TRAINS[ROUTE.key]=[{...(key==='urbos'?tram:model||TRAINS.tamsui[0]),key,name:LANG==='zh'?name:localized}];
 }
 // Keep branch-line consists separate from long-distance main-line scenarios.
 const lineFleets={...TRAINS};

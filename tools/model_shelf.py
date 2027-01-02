@@ -10,7 +10,7 @@ PATH = '/trains/models/'
 REV = '2026122920'
 STAGE_REV = '2026123020'
 TRAIN_REV = '2027010102'
-MODEL_CAR_REV = '2027010106'
+MODEL_CAR_REV = '2027010450'
 ICONS = {
     'prev':'M14 5l-7 7 7 7', 'next':'M10 5l7 7-7 7',
     'studio':'m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5M8 4.3l9 5v4',
@@ -42,6 +42,8 @@ ICONS = {
 }
 
 def poster_rev(key):
+    if key == 'urbos':
+        return MODEL_CAR_REV
     if key in ('chu', 'ppush'):
         return '2027010220'
     if key in ('puyuma', 'taroko', 'emu3000'):
@@ -85,7 +87,7 @@ def edition(site,lang):
           <div class="mini"><img src="/art/models/{key}.webp?v={poster_rev(key)}" width="960" height="540" loading="{'eager' if j<5 else 'lazy'}" alt=""><small>{j+1:02}</small>{icon('save')}</div>
           <strong>{code}</strong><span>{label}</span></a>'''
     scripts=['track/vendor/three.r149.min','js/taiwan-cabs','js/japan-cabs','js/picture-train','js/model-car','js/model-scenery','js/model-stage']
-    revs={'track/vendor/three.r149.min':REV,'js/picture-train':'2027010220',
+    revs={'track/vendor/three.r149.min':REV,'js/picture-train':MODEL_CAR_REV,'js/taiwan-cabs':MODEL_CAR_REV,
           'js/japan-cabs':TRAIN_REV,'js/model-car':MODEL_CAR_REV}
     src=[f'/{x}.js?v={revs.get(x, STAGE_REV)}' for x in scripts]
     search=t('搜尋車型、路線','Find a train or line','車両・路線を検索')
@@ -129,7 +131,7 @@ def edition(site,lang):
   if (new URLSearchParams(location.search).get('view') !== 'battle') window.loadModelRenderer();
 }})();
 </script>
-<script defer src="/js/model-shelf.js?v={STAGE_REV}"></script>
+<script defer src="/js/model-shelf.js?v={MODEL_CAR_REV}"></script>
 </head>
 <body>
 <header><div class="wrap mast"><a href="{prefix}/" class="logo" aria-label="{t('回首頁','Home','ホーム')}"><img src="/icons/icon.svg" width="38" height="38" alt=""></a>

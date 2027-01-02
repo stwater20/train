@@ -32,7 +32,7 @@ async function loadCoaches(){
     THSR&&!coachBuilders.amenities&&import('./thsr-seat.js?v=2027010121')
       .then(m=>coachBuilders.amenities??=m.mountAmenities()),
     TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010220').then(m=>coachBuilders.standard=m.buildStandardCoach),
-    !THSR&&import('./commuter.js?v=2027010218').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
+    !THSR&&import('./commuter.js?v=2027010450').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
 // On a bench the view across the aisle is on the opposite side of the train.

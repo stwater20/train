@@ -12,9 +12,9 @@ from metro_fares import build_fares, ORDER as FARE_STOPS, DATA as TRTC
 from route_choices import SHEET, metro_choices
 from metro_map import scripts as map_scripts, timing
 
-VERSION = '2026122904'
-SCENE_VERSION = '2027010252'
-GUIDE = {'zh':'北北基捷運・桃園機捷全線導覽', 'en':'Taipei metro guide & simulator', 'ja':'台北・新北・基隆・桃園のMRT路線案内'}
+VERSION = '2027010450'
+SCENE_VERSION = VERSION
+GUIDE = {'zh':'北北基捷運・桃園機捷・高雄輕軌導覽', 'en':'Metro & light rail guide', 'ja':'北台湾のMRT・高雄ライトレール案内'}
 BY_NAME = {n:[] for n in NOTES}
 for key, line in LINES.items():
     for code in line['codes']:
@@ -64,15 +64,18 @@ def line_link(key, code=None):
     return f'<a class="line-link" href="/metro/{key}/">{pill(key, code)}{line["name"]}{status}</a>'
 
 
-def drive(key, start, end):
-    return '/metro/drive/?'+escape(urlencode(dict(line=key, start=start, end=end)))
+def drive(key, start, end, **options):
+    return '/metro/drive/?'+escape(urlencode(dict(line=key, start=start, end=end, **options)))
 
 
 def terminals(line):
+    if line['loop']:
+        return '全環 22.1 公里'
     return STATIONS[line['codes'][0]]+' 至 '+'／'.join(STATIONS[s[-1]] for s in line['services'])
 
 
 ART = (Path(__file__).resolve().parents[1]/'art/metro.svg').read_text(encoding='utf-8')
+HARBOR = '<img class="city" src="/art/kaohsiung.svg" width="960" height="420" alt="">'
 GLYPHS = {
     'search':'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.5 5.5 5.5',
     'chevron':'M9 5l7 7-7 7',
@@ -97,6 +100,13 @@ def chooser(key):
     rows,tabs = '', ''
     for i,service in enumerate(line['services']):
         start, end = service[0], service[-1]
+        controls = ''
+        if line['loop']:
+            end = start
+            controls = '''<div class="loop-dir" role="group" aria-label="行車方向">
+              <label><input type="radio" name="dir" value="cw" checked><span>順行</span><small></small></label>
+              <label><input type="radio" name="dir" value="ccw"><span>逆行</span><small></small></label>
+            </div><p>同站出發與抵達可繞行一圈。</p>'''
         if len(line['services'])>1:
             tabs += f'<button type="button" data-service="{i}" aria-pressed="{str(i==0).lower()}">{STATIONS[end]}端</button>'
         options = ''.join(f'<option value="{code}">{code}　{STATIONS[code]}</option>' for code in service)
@@ -108,7 +118,7 @@ def chooser(key):
           <button type="button" class="swap" aria-label="對調起點與終點" title="對調起點與終點">{icon('swap')}</button>
           <label><span>終點</span><select name="end">{dest}</select>{icon('chevron')}</label>
         </div>
-        <div class="fare"><output>行駛 {len(service)-1} 站</output><span>駕駛・乘客視角</span></div>
+        {controls}<div class="fare"><output aria-live="polite">{'環行一圈' if line['loop'] else f'行駛 {len(service)-1} 站'}</output><span>駕駛・乘客視角</span></div>
         <button class="action">{'規劃路段模擬試駕' if line['planned'] else '前往駕駛室'}</button></form>'''
     return f'''<aside class="panel" id="ride"><h2>{icon('train')}選擇駕駛區間</h2>
       <div class="branches" hidden>{tabs}</div>{rows}
@@ -125,6 +135,8 @@ def sources(keys):
             rows += f'<li><a href="{next(iter(urls))}">{name}</a></li>'
         else:
             rows += f'<li><span>{name}</span>'+''.join(f'<a href="{url}">{LINES[ks[0]]["name"]}</a>' for url,ks in urls.items())+'</li>'
+    if LINES['c']['source'][0] in links:
+        rows += '<li><a href="https://www.krtc.com.tw/KLRT/time_between_train">高雄輕軌站間行駛時間</a></li>'
     return f'<div class="sources"><span>路網資料</span><ul>{rows}</ul></div>'
 
 
@@ -156,8 +168,10 @@ def postcard(name):
 
 
 def line_row():
-    """圖下緣的 13 條路線。沒有 JS 時就是路線頁的連結，有 JS 時改成在圖上標出來。"""
-    cards = ''.join(f'<a class="line-card" data-line="{k}" href="/metro/{k}/">{pill(k)}<b>{line["name"]}</b></a>' for k,line in LINES.items())
+    """圖下緣的路線。沒有 JS 時就是路線頁的連結，有 JS 時改成在圖上標出來。"""
+    # Make both networks reachable without horizontally scrolling the phone shelf.
+    order = ['br','r','c']+[key for key in LINES if key not in ('br','r','c')]
+    cards = ''.join(f'<a class="line-card" data-line="{k}" href="/metro/{k}/">{pill(k)}<b>{LINES[k]["name"]}</b></a>' for k in order)
     return f'<nav class="line-row" aria-label="捷運路線"><div class="line-shelf">{cards}</div></nav>'
 
 
@@ -207,7 +221,7 @@ def line_list():
         tag = '規劃中' if line['planned'] else line['alias']
         whole = line['services'][0]
         rows += f'''<li><a href="/metro/{key}/">{pill(key)}<span><strong>{line['name']}</strong><small>{tag}</small><em>{terminals(line)}</em></span>
-        <span>{len(line['codes'])} 站</span></a><a class="start" href="{drive(key, whole[0], whole[-1])}">{icon('train')}{'試駕' if line['planned'] else '開車'}</a></li>'''
+        <span>{len(line['codes'])} 站</span></a><a class="start" href="{drive(key, whole[0], whole[0] if line['loop'] else whole[-1])}">{icon('train')}{'試駕' if line['planned'] else '開車'}</a></li>'''
     return f'<ul class="line-list">{rows}</ul>'
 
 
@@ -219,7 +233,7 @@ def hub():
       <p class="walk-lead">{HUB[0]}</p><div class="outings">
       {''.join(postcard(n) for n in ('木柵','劍潭','淡水漁人碼頭','東門','龍山寺','機場第二航廈'))}</div></section>
       <section class="wrap" id="about-map"><div class="headrow"><h2>{icon('ticket')}票價與時間怎麼來的</h2><a class="more" href="/metro/fare/">淡水信義線票價表與乘車時間</a></div>
-      <p class="fine">票價是單程票全票，時間含行車、停站與轉乘步行，不含候車，都取自臺北捷運公司開放資料。環狀線有時間、沒有票價。機場捷運、淡海與安坑輕軌、三鶯線只列站數，請查各營運單位。</p>
+      <p class="fine">台北捷運票價為全票單程，時間含行車、停站與轉乘步行，不含候車。環狀線與高雄輕軌只列時間。機場捷運、淡海與安坑輕軌、三鶯線只列站數，請查各營運單位。</p>
       <p class="fine">示意圖，站距與方位未按比例。灰色虛線是站外步行，基隆捷運尚在規劃。</p>
       {sources(LINES)}</section>'''
 
@@ -272,22 +286,28 @@ def line_page(key):
     if key in ('r','r22a'):
         extra+=f'<a href="/metro/fare/">{icon("ticket")}<span>淡水信義線票價表與乘車時間</span></a>'
     extra+=f'<a href="#discover">{icon("walk")}<span>{"規劃路線看點" if line["planned"] else "特色車站"}</span></a>'
+    quick=''
+    if key=='c':
+        for label,start,end in [('港灣段','C8','C14'),('美術館段','C20','C22')]:
+            quick+=f'<a href="{drive(key,start,end,dir="cw")}">{icon("train")}<span>{label}</span><b>{start} → {end}</b></a>'
+        quick=f'<div class="loop-rides">{quick}</div>'
+    time_note='<p class="fine">行車時間依高雄捷運公司站間行駛時間加總，不含候車。</p>' if key=='c' else TIME_NOTE
     origins=''
     if key in TIMED:
         options=''.join(f'<option value="{c}">{STATIONS[c]}</option>' for c in line['codes'])
         origins=f'<label id="origins" data-line="{key}" hidden><span>出發站</span><select>{options}</select>{icon("chevron")}</label>'
     return f'''<div style="--route:{line['color']}"><section class="line-hero">
-      <div class="scene">{ART}</div>
+      <div class="scene">{HARBOR if key=="c" else ART}</div>
       <div class="wrap"><div class="kicker">{line['source'][0]}　/　{line['alias']}</div>
       <div class="heading">{pill(key)}<h1>{line['name']}</h1></div>
       <div class="terminals">{terminals(line)}</div>
       <div class="jump"><a href="#stations">{icon('route')} 全線 {len(line['codes'])} 站</a>
       <a href="#ride">{icon('train')} 區間駕駛</a></div></div></section>{line_nav(key)}
       <div class="wrap split"><article>
-      <p class="intro">{line['intro']}</p><div class="note">{icon('info')}<span>{line['tip']}</span></div><div class="ways">{extra}</div></article>
+      <p class="intro">{line['intro']}</p>{quick}<div class="note">{icon('info')}<span>{line['tip']}</span></div><div class="ways">{extra}</div></article>
       {chooser(key)}
       <div><section class="track" id="stations"><div class="headrow"><h2>{'規劃站序' if line['planned'] else '沿線車站'}</h2>
-      {origins or '<small>選擇站名查看轉乘與周邊</small>'}</div>{tracks}{TIME_NOTE if origins else ''}{sources([key])}</section>{DISCOVER.line(key)}</div></div></div>'''
+      {origins or '<small>選擇站名查看轉乘與周邊</small>'}</div>{tracks}{time_note if origins else ''}{sources([key])}</section>{DISCOVER.line(key)}</div></div></div>'''
 
 
 ENDS_NOTE = f'''<p class="fine">首末班車取自<a href="{TRTC['endsSource']['url']}">臺北捷運公司開放資料</a>（{TRTC['endsUpdated']} 更新），跨年夜等加班日以官方公告為準。</p>
@@ -322,6 +342,13 @@ def directions(key,code):
         if code not in service:
             continue
         i=service.index(code)
+        if line['loop']:
+            for step,direction,label in [(1,'cw','順行'),(-1,'ccw','逆行')]:
+                near=STATIONS[service[(i+step)%len(service)]]
+                links[label]=f'''<div class="direction"><div><strong>{label}</strong>
+                  <small>下一站 <a href="{station_path(near)}#{key}">{near}</a></small></div>
+                  <a class="start" href="{drive(key,code,code,dir=direction)}">{icon('train')}環行一圈</a></div>'''
+            continue
         for path in (service[i:],service[:i+1][::-1]):
             if len(path)<2:
                 continue
@@ -344,6 +371,8 @@ def neighbor(key,code,step):
         if code not in service:
             continue
         i=service.index(code)+step
+        if LINES[key]['loop']:
+            i%=len(service)
         if 0<=i<len(service):
             c=service[i]
             near[c]=STATIONS[c]
@@ -396,7 +425,7 @@ def station_page(name):
 
 def metro_desks(src):
     """Only the three playable metro entrances need these controllers and panels."""
-    version = '2027010328'
+    version = SCENE_VERSION
     shared = 'data|game|main|tour|audio|hud|render3d|passenger|cab-styles|next-step|service|tutorial|logbook|lobby|metro-run'
     src = re.sub(rf'js/(?:{shared})\.js\?v=\d+', rf'\g<0>&amp;desk={version}', src)
     src = src.replace('</head>', f'<link rel="stylesheet" href="css/mrt-desk.css?v={version}">\n</head>')
@@ -417,14 +446,14 @@ def build_metro(root, site, src):
     def page(path, title, desc, body, crumbs, schema):
         paths.append(path)
         crumbs = [('火車駕駛模擬器','/'),('捷運導覽','/metro/')]+crumbs
-        extra = ['metro-time'] if 'id="planner"' in body or 'id="origins"' in body else []
+        extra = ['metro-loop','metro-time'] if 'id="planner"' in body or 'id="origins"' in body else []
         extra += ['metro-map'] if 'id="map"' in body else []
         early = ''.join(f'<script defer src="/js/{name}.js?v={VERSION}"></script>' for name in extra)
         if path == '/metro/':
             early += SHEET
         if 'id="planner"' in body:
             early += f'<link rel="stylesheet" href="/css/route-shelf.css?v={VERSION}"><script defer src="/js/route-shelf.js?v={VERSION}"></script>'
-        late = '<link rel="stylesheet" href="/css/metro-atlas.css?v=2026123001"><script defer src="/js/metro-atlas.js?v=2026123001"></script>' if 'id="map"' in body else ''
+        late = f'<link rel="stylesheet" href="/css/metro-atlas.css?v={VERSION}"><script defer src="/js/metro-atlas.js?v={VERSION}"></script>' if 'id="map"' in body else ''
         trail = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,
                      'name':label,'item':site+url} for i,(label,url) in enumerate(crumbs)]}
         data = json.dumps({'@context':'https://schema.org','@graph':[trail,{**schema,'url':site+path,'description':desc}]},ensure_ascii=False)
@@ -442,7 +471,7 @@ def build_metro(root, site, src):
 <meta property="og:url" content="{site}{path}"><meta property="og:type" content="website">
 <meta property="og:image" content="{site}/og.jpg"><meta property="og:locale" content="zh_TW">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1016"><script>try{{var t=localStorage.getItem("theme")||localStorage.getItem("live-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;if(t==="light")document.querySelector("meta[name=theme-color]").content="#f4f6f8"}}catch(e){{}}</script>
-<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v=2027010413">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/metro.css?v={VERSION}">
 <script type="application/ld+json">{data}</script>
 <script defer src="/js/metro-network.js?v={VERSION}"></script>{early}<script defer src="/js/metro-guide.js?v={VERSION}"></script>{late}
 </head><body class="guide">
@@ -453,8 +482,8 @@ def build_metro(root, site, src):
 </body></html>
 ''')
 
-    page('/metro/','台北捷運路線圖、票價與乘車時間｜新北捷運、桃園機捷',
-         '查台北捷運票價、乘車時間與末班車。從台北車站到桃園機場第一、第二航廈，或到新北投、淡水漁人碼頭，找轉乘站與乘車方向。機捷和輕軌提供路線站序。',
+    page('/metro/','台北捷運路線圖、票價與乘車時間｜新北捷運、桃園機捷、高雄輕軌',
+         '查台北捷運票價、乘車時間與末班車。從台北車站到桃園機場或淡水漁人碼頭，找轉乘站和行車方向。也能查高雄輕軌全環 38 站的站序與時間，選一段模擬駕駛。',
          hub(),[],{'@type':'CollectionPage','name':'捷運路線圖與票價','mainEntity':{'@type':'ItemList','itemListElement':[
              {'@type':'ListItem','position':i+1,'name':line['name'],'url':f'{site}/metro/{key}/'} for i,(key,line) in enumerate(LINES.items())]}})
     for key,line in LINES.items():
@@ -482,7 +511,7 @@ def build_metro(root, site, src):
     build_fares(page, station_path, station_title, slug, drive, icon, pill, brand, DISCOVER)
 
     # Only the guide and metro game load this index. Ignore arbitrary query strings in search engines.
-    network = dict(lines={k:{field:line[field] for field in ['name','badge','color','alias','services','tunnel','planned']} | ({'dark':1} if bright(line['color']) else {})
+    network = dict(lines={k:{field:line[field] for field in ['name','badge','color','alias','services','tunnel','planned','loop']} | ({'dark':1} if bright(line['color']) else {})
                    for k,line in LINES.items()},stops={c:[name,slug(name)] for c,name in STATIONS.items()},
                    notes=NOTES,spots=SPOTS,walk=WALK)
     (root/'js/metro-network.js').write_text('// Generated by tools/build_pages.py\nconst METRO = '+
@@ -505,9 +534,10 @@ def build_metro(root, site, src):
     driver = driver.replace('</head>',f'<link rel="stylesheet" href="/css/metro.css?v={SCENE_VERSION}">\n</head>')
     driver = re.sub(r'    <a class="rail-source".*?</a>\n', '', driver)
     driver = re.sub(r'<!--RAILMAP-->.*?<!--/RAILMAP-->\n', '', driver, flags=re.S)
-    driver = re.sub(r'js/(?:main|render3d|game|passenger|extras)\.js\?v=\d+', rf'\g<0>&amp;metro={SCENE_VERSION}', driver)
+    driver = re.sub(r'js/(?:main|render3d|game|passenger|extras|picture-train|taiwan-cabs|vehicle-sources)\.js\?v=\d+', rf'\g<0>&amp;metro={SCENE_VERSION}', driver)
     driver = driver.replace('<!--FORCE-->',f'''
 <script src="/js/metro-network.js?v={VERSION}"></script>
+<script src="/js/metro-loop.js?v={VERSION}"></script>
 <script src="/js/metro-layout.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-levels.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-decks.js?v={SCENE_VERSION}"></script>
@@ -522,8 +552,9 @@ def build_metro(root, site, src):
 <script src="/js/metro-anxin.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-corridor.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-platform.js?v={SCENE_VERSION}"></script>
+<script src="/js/metro-kaohsiung.js?v={SCENE_VERSION}"></script>
 <script src="/js/metro-scene.js?v={SCENE_VERSION}"></script>''')
-    driver = driver.replace('<body>',f'<body>\n<template id="metro-scene">{ART}</template>')
+    driver = driver.replace('<body>',f'<body>\n<template id="metro-scene">{ART}</template><template id="kaohsiung-scene">{HARBOR}</template>')
     write('/metro/drive/',metro_desks(driver).replace('src="js/','src="/js/').replace('href="css/','href="/css/'))
     assert len(paths)==len(set(paths))
     return paths

@@ -245,7 +245,7 @@ function unlockSpeech(){ if(!voiceOn || !('speechSynthesis' in window)) return; 
 // the bilingual platform signs even when the selected UI is English.
 const nm = st => {
   const place=ROUTE.metro&&typeof metroPlaces!=='undefined'&&metroPlaces[st.slug];
-  if(place)return {zh:place[0],en:place[1],ja:st.ja||place[0]};
+  if(place)return {zh:place[0],en:place[1],ja:LANG==='ja'?st.ja||place[0]:place[0]};
   return {zh:st.name,en:st.en||st.code||st.name,ja:st.ja||st.name};
 };
 const ANN = {
@@ -264,6 +264,10 @@ const ANN = {
       return {zh:`歡迎搭乘${zh}，本班列車開往${end.zh}，下一站，${n.zh}。`, en:`Welcome aboard the ${en} to ${end.en}. Next stop, ${n.en}.`, ja:`${ja}、${end.ja}行きです。次は${n.ja}です。`};
     }
     if(ROUTE.metro){
+      if(ROUTE.metro==='c')return {
+        zh:`歡迎搭乘高雄輕軌${ROUTE.forward?'順行':'逆行'}列車，下一站，${n.zh}。`,
+        en:`Welcome aboard Kaohsiung Light Rail. This tram runs ${ROUTE.forward?'clockwise':'counterclockwise'}. Next stop, ${n.en}.`,
+        ja:`高雄ライトレール、${ROUTE.forward?'時計回り':'反時計回り'}です。次は${n.ja}です。`};
       const line=typeof metroLineNames!=='undefined'&&metroLineNames[ROUTE.metro];
       const zh=line?.[0]||(LANG==='zh'?ROUTE.name:'捷運');
       return {zh:`歡迎搭乘${zh}${ROUTE.planned?'模擬列車':''}，開往${t.zh}，下一站${n.zh}。`,en:`This train is bound for ${t.en}. The next stop is ${n.en}.`,ja:`${t.ja}行きです。次は${n.ja}です。`};
@@ -320,6 +324,13 @@ const ANN = {
     return {zh:'為了您的安全，行車中請勿倚靠車門，並請照顧好身邊的小朋友。', en:'For your safety, please do not lean against the doors while the train is moving, and keep an eye on young children.', ja:'安全のため、走行中はドアに寄りかからないでください。お子様から目を離さないようお願いします。'}; },
   transfer(st){
     if(window.jpPA)return window.jpPA.message('transfer',st);
+    if(ROUTE.metro==='c'){
+      // https://www.krtc.com.tw/Service/faq_more?id=dadec737e1d14ac6931194ab8a2d755d
+      const link=['C3','C24'].includes(st.code)?['捷運紅線','the MRT Red Line','MRT紅線']:
+        ['C14','C32'].includes(st.code)?['捷運橘線','the MRT Orange Line','MRT橘線']:
+        ['C18','C20','C30'].includes(st.code)?['台鐵','Taiwan Railway','台鉄']:null;
+      return link&&{zh:`轉乘${link[0]}的旅客請在本站下車。`,en:`Change here for ${link[1]}.`,ja:`${link[2]}はお乗り換えです。`};
+    }
     if(ROUTE.metro&&st.transfer&&!ROUTE.planned&&typeof metroLineNames!=='undefined'){
       const names=st.transfer.split('、');
       const lines=Object.entries(METRO.lines).filter(([,line])=>names.includes(line.name)).map(([key])=>metroLineNames[key]);

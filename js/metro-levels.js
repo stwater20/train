@@ -3,6 +3,11 @@
    detached 是另棟車站，經天橋、地面或地下通道轉乘。 */
 'use strict';
 const metroOtherDecks={
+  // Kaohsiung MRT, e.g. https://www.krtc.com.tw/KLRT/station_info?n=C22
+  // C11 is elevated. Only C22 and C23 have island platforms.
+  ...Object.fromEntries(METRO.lines.c.services[0].map(code=>[code,[{
+    level:code==='C11'?'2F':'1F',plan:['C22','C23'].includes(code)?'TPT':'PTTP',faces:['c-','c+']
+  }]])),
   // 機場線的建設資料含通過、進出機廠等非旅客股道。樓別與月臺號碼
   // 以桃捷現行「車站立體圖」為準（網址末碼可換站），如林口月臺在 3F。
   // https://www.rb.gov.tw/public/files/artsinfo/1500644721-0.pdf#page=2

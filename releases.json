@@ -1,6 +1,54 @@
 {
   "releases": [
     {
+      "version": "v3.11.0",
+      "date": "2027-01-03",
+      "level": "minor",
+      "title": {
+        "zh": "高雄輕軌，開過港灣與美術館的綠色隧道",
+        "en": "Kaohsiung Light Rail, from the harbor to the tree tunnel",
+        "ja": "高雄ライトレールで港と緑のトンネルへ"
+      },
+      "items": [
+        {
+          "area": "drive",
+          "text": {
+            "zh": "高雄輕軌全環 38 站開放駕駛。選擇順行或逆行，起點和終點設成同一站就能繞一圈。從籬仔內出發，順行第一站是凱旋瑞田，逆行先到輕軌機廠。",
+            "en": "Drive the 38-stop Kaohsiung loop in either direction. Choose the same start and end stop for a full lap. From Lizihnei, the first stop is Kaisyuan Rueitian clockwise or LRT Depot counterclockwise.",
+            "ja": "高雄ライトレール全38駅を時計回りと反時計回りで運転できます。出発駅と到着駅を同じにすると一周。籬仔内を出ると、時計回りは凱旋瑞田、反時計回りは軽軌機廠に停まります。"
+          },
+          "url": "/metro/c/"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "駕駛白綠色的五節低地板列車，從高雄展覽館出發。越過愛河，停靠高架的真愛碼頭，再沿著駁二的倉庫和港邊吊車開往哈瑪星。",
+            "en": "Take a white and green five-section tram from Kaohsiung Exhibition Center. Cross the Love River, stop at elevated Love Pier and pass the warehouses and cranes of Pier-2 on the way to Hamasen.",
+            "ja": "白と緑の5車体連接低床車で高雄展覧館を出発。愛河を渡って高架の真愛碼頭に停車し、駁二の倉庫とクレーンを眺めながら哈瑪星へ向かいます。"
+          },
+          "url": "/metro/drive/?line=c&start=C8&end=C14&dir=cw"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "從臺鐵美術館開往聯合醫院，經過 C21A 內惟藝術中心後，兩側的樹冠在軌道上方連成一條綠色隧道。",
+            "en": "Ride from TRA Museum of Fine Arts to Kaohsiung Municipal United Hospital. Beyond C21A Neiwei Arts Center, the trees meet above the tracks to form a green tunnel.",
+            "ja": "臺鐵美術館から聯合医院へ。C21A 内惟芸術センターを過ぎると、沿線の木々が線路の上で重なり、緑のトンネルになります。"
+          },
+          "url": "/metro/drive/?line=c&start=C20&end=C22&dir=cw"
+        },
+        {
+          "area": "guide",
+          "text": {
+            "zh": "在捷運路網圖點選高雄輕軌的兩站，對照順行和逆行的站數與車程。按「開這段車」就能照選好的方向駕駛。",
+            "en": "Pick two Kaohsiung stops on the metro map to compare stop counts and travel times in both directions. Select “Drive this trip” to follow your chosen route.",
+            "ja": "路線図で高雄ライトレールの2駅を選ぶと、両方向の駅数と所要時間を比較できます。「この区間を運転」で選んだ方向に出発します。"
+          },
+          "url": "/metro/?line=c"
+        }
+      ]
+    },
+    {
       "version": "v3.10.0",
       "date": "2027-01-03",
       "level": "minor",

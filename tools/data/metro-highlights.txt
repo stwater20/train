@@ -169,3 +169,41 @@ a8|Where Guishan and Linkou meet|亀山と林口の境
 a9|Mitsui Outlet Park Linkou|林口のアウトレット
 a18|The aquarium in Qingpu|青埔の水族館
 a19|Taoyuan International Baseball Stadium|桃園国際野球場
+c1|Around Kaohsiung from Cianjhen|前鎮から高雄を一周
+c2|Kaisyuan Road from Rueitian Road|瑞田路から望む凱旋四路
+c3|The white Cianjhen Star cycle bridge|白い前鎮之星自転車橋
+c4|The Jhonghua 5th Road junction|中華五路の交差点
+c5|Dream Mall’s rooftop Ferris wheel|夢時代の屋上観覧車
+c6|North along Chenggong 2nd Road|成功二路を北へ
+c7|Kaohsiung Software Park|高雄ソフトウェアパーク
+c8|The wave-shaped roof by the harbor|港に面した波形の屋根
+c9|Cruise ships at the port|高雄港のクルーズ船
+c10|A walk to Kaohsiung Music Center|高雄流行音楽センターへの散歩道
+c11|The Love River from the elevated platform|高架ホームから望む愛河の河口
+c12|Dayi warehouses and Great Harbor Bridge|大義倉庫群から大港橋へ
+c13|Model trains at Hamasen Museum of Taiwan Railway|ハマセン台湾鉄道館の模型列車
+c14|The tracks of the old Takao station|旧打狗駅の線路群
+c15|ALIEN Art Centre at the foot of Shoushan|山麓の金馬賓館当代美術館
+c16|The temple roof in old Yancheng|塩埕の街並みと廟の屋根
+c17|Along the old West Harbor Line|旧西臨港線を歩く
+c18|Changing to TRA at Gushan|鼓山で台鉄に乗り換え
+c19|A greenway toward the museum|美術館へ続く緑道
+c20|The TRA connection at Qinghai Road|青海路の台鉄乗り換え口
+c21a|White ripples and a canopy of trees|白い波紋のホームと緑のトンネル
+c21|From the tree tunnel to the museum lake|緑のトンネルから湖畔の美術館へ
+c22|An island platform in Gushan|鼓山の島式ホーム
+c23|Dashun Road from Longsheng Road|龍勝路から見る大順一路
+c24|A riverside walk near Aozihdi|凹子底駅近くの愛河散歩
+c25|A stroll down Zihyou Road|自由一路を散策
+c26|Where Minzu and Dashun roads meet|民族一路と大順路の交差点
+c27|Shopping on Dingshan Street|大順鼎山の商店街
+c28|Campus life on Jiangong Road|建工路のキャンパス
+c29|The neighborhood around Jianxing Road|建興路の街並み
+c30|A walk to the science museum|鉄道緑道から国立科学工芸博物館へ
+c31|St. Joseph Hospital and St. Dominic High School|建国一路の聖功医院と道明中学
+c32|A stroll through Kaisyuan Park|凱旋公園を散策
+c33|The green strip on Kaisyuan Road|凱旋二路の緑地
+c34|Sanduo Road street scenes|三多二路の街並み
+c35|Old harbor tracks toward Cianjhen|旧臨港線に沿って前鎮へ
+c36|Trams at the Ersheng Road crossing|二聖路の交差点を通る電車
+c37|One stop back to Lizihnei|籬仔內まであとひと駅

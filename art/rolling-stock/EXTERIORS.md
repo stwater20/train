@@ -45,6 +45,7 @@
 
 ## 捷運與輕軌
 
+- 高雄輕軌採第一階段的 CAF Urbos 3。參照[高雄市捷運局的列車規格與配色](https://mtbu.kcg.gov.tw/FAQs/C004600?PageType=1&id=197ec037-d14b-460e-9c86-f1b677a76d93)與[籬仔內站的實車照片](https://commons.wikimedia.org/wiki/File:20170629_KLRT_Urbos_3_at_C01_Lizihnei_01.jpg)，五節全長 34.16 公尺、車寬 2.65 公尺，每側四組雙扇門。白色車身配珍珠綠車頭與窗帶，車號以 01 示意。依[高雄市政府的行車介紹](https://takao.kcg.gov.tw/article/3107)，列車停站補電，站間沒有架空接觸線。
 - 北捷高運量　[301](https://2427junction.com/taiwantaipeic301.html)、[321](https://2427junction.com/taiwantaipeic321.html)、[371](https://2427junction.com/taiwantaipeic371.html)、[381](https://2427junction.com/taiwantaipeic381.html)，另核對專案內 art/rolling-stock/c371.webp 與 c381.webp。301、371 的折面與 321 的平頭分開處理，調整貫通門、雨刷位置、標識燈、路線顯示。381 為弧形前窗、帶玻璃的逃生門、翼形雙藍帶，下擺採散熱孔。四款每側各四組客門。
 - [文湖 370](https://2427junction.com/taiwantaipeicarbt.html)　一般自動行駛為內側小燈前白後紅，外側大燈不點亮，藍裙邊上方有綠色細帶，雙扇客門每側兩組。
 - 桃捷 [1000](https://2427junction.com/taiwantaoyuancar1000.html)、[2000](https://2427junction.com/taiwantaoyuancar2000.html)　普通與直達分開上色、前窗形狀、中央小窗、白色燈座下緣、弧形銀色鼻端、紫色車頂細帶、每側三組車門。長庚醫院往機場方向的直達車將行李車放在末節（台北端），不設一般客窗。

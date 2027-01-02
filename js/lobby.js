@@ -33,7 +33,7 @@ function tripHeader(trip){
   return ['TW','R'+String(ISLAND_DATA.indexOf(trip)+1).padStart(2,'0'),'TAIWAN',ROUTE.name,
     area[trip.group]||(ROUTE.key==='alishan'?L('嘉義','Chiayi','嘉義'):L('特色路線','Scenic','風景路線'))];
 }
-const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badge,'METRO',ROUTE.name,'北北基桃']:
+const [REGION,LINE_NO,POSTMARK,LINE_NAME,LINE_AREA]=ROUTE.metro?['TW',ROUTE.badge,'METRO',ROUTE.name,ROUTE.metro==='c'?'高雄':'北北基桃']:
   ROUTE.journey?tripHeader(ROUTE.journey):LINES[ROUTE.key];
 const regionName=k=>k==='TW'?L('台灣','Taiwan','台湾'):L('日本','Japan','日本');
 const lobbyLabel={
@@ -1199,7 +1199,7 @@ function showLobby(){
         </a>
         <div class="metro-entry"><a href="${LANG_PATH[LANG]}metro/">
           <span class="route-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span><strong>${L('北北基捷運・桃園機捷','Metro lines & stations','北台湾のMRT案内')}</strong>
+          <span><strong>${L('捷運・機捷・高雄輕軌','Metro & light rail','MRT・高雄ライトレール')}</strong>
           <small>${L('查站名、找轉乘，選一段自己開','Choose a section to drive','駅・乗換検索と区間運転')}</small></span>
           ${entryMap('metro')}
           <b>${L('捷運導覽','Explore','路線一覧')}</b>

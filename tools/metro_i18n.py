@@ -13,6 +13,13 @@ def english(root):
          'y':'Shisizhang|Xiulang Bridge|Jingping|Zhonghe|Qiaohe|Zhongyuan|Banxin|Xinpu Minsheng|Xingfu|New Taipei Industrial Park',
          'v':'Ganzhenlin|Danjin Denggong|Tamkang University|Danjin Beixin|Xinshi 1st Rd.|Tamsui District Office|Binhai Yishan|Binhai Shalun|Danhai New Town|Kanding|Taipei University of Marine Technology|Shalun|Tamsui Fisherman’s Wharf',
          'k':'Shuangcheng|Meigui Zhongguocheng|Taipei Xiaocheng|Cardinal Tien Hospital Ankang|Jinwen University of Science and Technology|Ankang|Sunshine Sports Park|Xinhe Elementary School',
+         # https://www.krtc.com.tw/eng/KLRT/guide_map
+         'c':('Lizihnei|Kaisyuan Rueitian|Cianjhen Star|Kaisyuan Jhonghua|Dream Mall|Commerce and Trade Park|Software Technology Park|'
+              'Kaohsiung Exhibition Center|Cruise Terminal|Glory Pier|Love Pier|Dayi Pier-2|Penglai Pier-2|Hamasen|Shoushan Park|'
+              'Wenwu Temple|Gushan District Office|Gushan|Makadao|TRA Museum of Fine Arts|Neiwei Arts Center|Kaohsiung Museum of Fine Arts|'
+              'Kaohsiung Municipal United Hospital|Longhua Elementary School|Heart of Love River|Sinshang Elementary School|Dashun Minzu|'
+              'Wanzihnei|Kaohsiung Industrial High School|Shu-Te Home-Economics & Commercial High School|Science and Technology Museum|'
+              'St. Joseph Hospital|Kaisyuan Park|Department of Health|Wucyuan Elementary School|Kaisyuan Wuchang|Kaisyuan Ersheng|LRT Depot'),
          'lb':'Mazutian|Changshoushan|Hengxi|Longpu|Sanxia|National Taipei University|Yingge Station|Yingge Ceramics Old Street|Guohua|Yongji Park|Yingtao Fude',
          'a':'Xinzhuang Fuduxin|Taishan|Taishan Guihe|National Taiwan Sport University|Chang Gung Memorial Hospital|Linkou|Shanbi|Kengkou|Airport Terminal 1|Airport Terminal 2|Airport Hotel|Dayuan|Hengshan|Linghang|HSR Taoyuan|Taoyuan Sports Park|Xingnan|Huanbei|Laojie River',
          'sb':'Nanyang Bridge|Zhangshuwan|Xike|Xizhi District Office|Baochangkeng 2|Baochangkeng 1|Wudu|Baifu|Liudu|Qidu|Badu'
@@ -32,8 +39,10 @@ class Metro:
         self.ui=t
         labels=read('metro-highlights',lang)
         assert set(labels)=={slug(n) for n in SPOTS}
+        local_notes=read('metro-notes',lang)
+        assert set(local_notes)==set(LINES['c']['codes'])
         self.pages={}
-        self.pages['/metro/']=('Taipei Metro map with fares and travel times','Find Taipei Metro fares, journey times and last trains. Plan transfers from Taipei Main Station to Taoyuan Airport T1 or T2, Xinbeitou and Tamsui Fisherman’s Wharf.') if en else ('台北MRT路線図・運賃・所要時間','台北MRTの運賃・所要時間・終電を検索。台北駅から桃園空港の第1・第2ターミナル、新北投、淡水漁人碼頭への経路と乗り換えを確認できます。')
+        self.pages['/metro/']=('Taipei Metro map, fares and Kaohsiung Light Rail','Find Taipei Metro fares, travel times and last trains, or plan a trip to Taoyuan Airport. Explore all 38 stops on Kaohsiung Light Rail and drive the loop in either direction.') if en else ('台北MRTの路線図・運賃と高雄ライトレール','台北MRTの運賃・所要時間・終電や、桃園空港への乗り換えを検索。高雄ライトレールは全38駅を掲載し、時計回りでも反時計回りでも一周運転できます。')
         net=json.loads((root/'js/metro-network.js').read_text().split('const METRO = ')[1].rstrip(';\n'))
         net.update(notes={},spots={},aliases={})
         for row in (DATA/'metro-lines.txt').read_text().splitlines():
@@ -43,7 +52,7 @@ class Metro:
             line=LINES[k]
             net['lines'][k].update(name=name,alias=alias)
             for field,v in zip(('name','alias','intro','tip'),[name,alias,intro,tip]): t[line[field]]=v
-            t[terminals(line)]=self.stops(terminals(line))
+            t.setdefault(terminals(line),self.stops(terminals(line)))
             self.pages[f'/metro/{k}/']=(name+' stations, highlights and transfers' if en else name+'の駅一覧・見どころ・乗り換え',intro+(' ' if en else '')+tip)
         aliases=english(root)
         for c,(n,s) in net['stops'].items():
@@ -63,11 +72,14 @@ class Metro:
                 t[spot['title']]=label
                 if spot['place'] and spot['place'] not in names: t[spot['place']]=label
                 net['spots'][name]=dict(spot,title=label,place=label)
-                note=(f'At {name}, follow signs for {lines} ({codes}). ' if en else f'{station}で{lines}（{codes}）の案内をご確認ください。')
-                if len(set(k for k,c in active))>1:
-                    note+=('Check the platform direction when changing lines.' if en else '乗り換えの際はホームの行き先表示をご確認ください。')
+                if codes in local_notes:
+                    note=local_notes[codes]
                 else:
-                    note+=('Use the map below to plan the walk from the station.' if en else '駅からの道順は下の地図で確認できます。')
+                    note=(f'At {name}, follow signs for {lines} ({codes}). ' if en else f'{station}で{lines}（{codes}）の案内をご確認ください。')
+                    if len(set(k for k,c in active))>1:
+                        note+=('Check the platform direction when changing lines.' if en else '乗り換えの際はホームの行き先表示をご確認ください。')
+                    else:
+                        note+=('Use the map below to plan the walk from the station.' if en else '駅からの道順は下の地図で確認できます。')
                 desc=(label+'. ' if en else label+'。')+note
             else:
                 note=desc=f'{name} ({codes}) is a planned Keelung Metro station. It is not open to passengers. The station name and number may change.' if en else f'{station}（{codes}）は基隆MRTの計画駅です。未開業で、駅名や駅番号は変更される場合があります。'

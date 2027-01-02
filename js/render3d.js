@@ -3,7 +3,8 @@
 
 /* ---------- 3D cab view (three.js) ---------- */
 const cv=document.getElementById('view'), fx=document.getElementById('fx'), fctx=fx.getContext('2d');
-const RT=0.52, PT=RT+1.15, CAMX=-0.55, CAMH=2.9;
+// 高雄輕軌 35 公分低月台，駕駛、月台和車廂視角同步下降。
+const RT=0.52, PT=RT+(ROUTE.metro==='c'?.35:1.15), CAMX=-0.55, CAMH=ROUTE.metro==='c'?2.1:2.9;
 let W=0,H=0, R3=null;
 
 /* track centreline integrated from curvature: s → (x,z,heading) */
@@ -1209,7 +1210,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint,tra){
   R3x.tokyoWay=tokyoWay;
   if(enoden)enoden.line(S0,S1);
   else if(tokyoWay)await tokyoWay.line(S0,S1,n=>paint(2,.22+.2*n));
-  else if(!THSR&&ROUTE.metro!=='br'){
+  else if(!THSR&&ROUTE.metro!=='br'&&ROUTE.metro!=='c'){
   const runningEnd=isSuao?13605:S1;
   const BW=AL?.72:1,sleeperWidth=AL?1.45:2;
   if(!BLOCK&&!AL&&!ROUTE.metro)nearTrack=trackHardware(T,scene,ROUTE.gauge,S0,runningEnd);
@@ -1944,7 +1945,8 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint,tra){
     if(model==='overtake')stock=TRAINS.keikyu.find(t=>t.key==='kk2100');
     if(yellow)stock={...stock,cars:8,length:144}; // 1057 編成
     const service=model==='overtake'?'快特':undefined;
-    const dest=service?'三崎口':sameDirection?signName(ROUTE.dest||STATIONS.at(-1)):ROUTE.oppDest||signName(STATIONS[0]);
+    const dest=ROUTE.metro==='c'?(sameDirection===ROUTE.forward?'順行 Clockwise':'逆行 Counterclockwise'):
+      service?'三崎口':sameDirection?signName(ROUTE.dest||STATIONS.at(-1)):ROUTE.oppDest||signName(STATIONS[0]);
     const id=[stock.key,yellow,dest,service].join(':');
     if(!consists.has(id)){
       const priorLights=emuLights.length;

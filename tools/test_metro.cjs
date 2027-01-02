@@ -39,7 +39,7 @@ async function checkStationArt(page,go){
       try{
         for(const [line,route] of Object.entries(METRO.lines)){
           for(const path of route.services)for(const codes of [path,[...path].reverse()]){
-            ROUTE=metroRoute(ROUTES.tamsui,new URLSearchParams({line,start:codes[0],end:codes.at(-1)}));
+            ROUTE=metroRoute(ROUTES.tamsui,new URLSearchParams({line,start:codes[0],end:codes.at(-1),...route.loop&&{dir:codes===path?'cw':'ccw'}}));
             const bays=metroBoardingBays(ROUTE);
             if(bays.some(({d,car},i)=>d<2||d>ROUTE.trainLen||
               (i>0&&d-bays[i-1].d<3.8)||Boolean(car)!==ROUTE.thirdRail))
@@ -131,14 +131,15 @@ async function checkStationArt(page,go){
       const to=(a,b)=>planMetro(network,a,b)?.map(edge=>edge.to);
       return {
         count:network.size,
-        disconnected:[...network.keys()].filter(name=>!to('台北車站',name)),
+        southern:[...network.keys()].filter(name=>!to('台北車站',name)),
+        isolated:[...network.keys()].filter(name=>!to('台北車站',name)&&!to('籬仔內',name)),
         branches:to('迴龍','蘆洲'),coast:to('崁頂','淡水漁人碼頭'),
         walk:to('新埔','新埔民生'),planned:!!to('台北車站','八堵')
       };
     });
     const openStops=Object.values(lines).filter(l=>!l.planned).flatMap(l=>l.services.flat());
     const count=new Set(openStops.map(code=>stops[code][1])).size;
-    assert.deepEqual(planning,{count,disconnected:[],branches:['O12','O54'],coast:['V09','V26'],walk:['Y17'],planned:false});
+    assert.deepEqual(planning,{count,southern:lines.c.services[0].map(c=>stops[c][0]),isolated:[],branches:['O12','O54'],coast:['V09','V26'],walk:['Y17'],planned:false});
     await go('/metro/station/sb22/');
     assert.equal(await page.locator('#planner').count(),0);
     assert.equal(await page.locator('.local').count(),0);
@@ -157,20 +158,22 @@ async function checkStationArt(page,go){
     for(const [key,line] of Object.entries(lines)){
       if(only&&!only.includes(key)) continue;
       for(const path of line.services){
-        for(const codes of [path,[...path].reverse()]){
+        const full=line.loop?[...path,path[0]]:path;
+        for(const codes of [full,[...full].reverse()]){
           const query=new URLSearchParams({line:key,start:codes[0],end:codes.at(-1)});
+          if(line.loop)query.set('dir',codes===full?'cw':'ccw');
           await go('/metro/drive/?'+query);
           await page.waitForSelector('.metro-gate',{timeout:6000});
           assert.equal(await page.locator('.metro-gate .station-feature').count(),line.planned?0:1);
           const rates=await page.evaluate(()=>[TRAIN.acc,TRAIN.svc,TRAIN.eb].map(v=>Math.round(v*100)));
-          const expected={a:[110,100,130],br:[100,100,235],v:[114,120,280],k:[114,120,280]};
+          const expected={a:[110,100,130],br:[100,100,235],v:[114,120,280],k:[114,120,280],c:[110,120,280]};
           assert.deepEqual(rates,expected[key]||[100,100,130],key);
           const res=await page.evaluate(()=>{
             sfxOn=false; voiceOn=false; renderLever=()=>{};
             endGame=()=>{S.phase='end';};
             S=fresh(); S.phase='run'; S.tour=true;
             beginService({mode:'tour'}); driveStart();
-            for(let frame=0;frame<60*4500&&S.phase==='run';frame++){
+            for(let frame=0;frame<60*6000&&S.phase==='run';frame++){
               tourDrive(); step(1/60);
             }
             const platforms=STATIONS.map((st,i)=>{

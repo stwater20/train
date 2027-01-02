@@ -8,7 +8,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
   const dmu=key==='dr1000',tra=key.startsWith('emu')||dmu,airport=key==='ap1000';
   const jr=!!ROUTE.tokyoJR||ROUTE.key==='keiyo',keikyu=key.startsWith('kk');
   const classic=key==='k201'||key==='k205'||key==='kk800';
-  const light=key==='danhai'||key==='ankeng',wenhu=key==='c370',medium=key==='medium';
+  const light=key==='urbos'||key==='danhai'||key==='ankeng',wenhu=key==='c370',medium=key==='medium';
   const circular=ROUTE.metro==='y',japan=jr||keikyu;
   const rack=tra||japan;
   const loop=key==='e235',modern=loop||key.startsWith('e233'),refit=key==='kk600';
@@ -27,6 +27,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     k201:[0x9e5054,0x50608c,0x9c7763],k205:[0x416998,0x98506c,0x668093],
     kk1000:[0xac4353,0x627a9b,0x9c343c],kk600:[0x9c3546,0x5a7390,0x8c3039],
     kk800:[0x984449,0x666f87,0x9c4b3e],
+    urbos:[0x77bfa3,0x576daf,0x66a72f],
     danhai:[0x59c1d7,0x265889,0x2da7c3],ankeng:[0xe7ad41,0x865546,0xd49e40],
     c370:[0x65adc4,0x23487c,0x497e9e],c301:[0x73b9bb,0x214c87,0x688c98],
     c321:[0x77bccc,0x254d89,0x668b9a],c371:[0x79bfca,0x255184,0x6299b2]

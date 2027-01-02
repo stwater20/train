@@ -13,7 +13,7 @@ const metroControls=(()=>{
   function profile(key){
     if(['c301','c321','c371','c381'].includes(key))return heavy;
     if(key==='ap1000'||key==='ap2000')return airport;
-    if(['danhai','ankeng','c370','medium'].includes(key))return percent;
+    if(['danhai','ankeng','urbos','c370','medium'].includes(key))return percent;
   }
   function label(n){
     if(n===0||n===-9)return n===0?'N':'EB';

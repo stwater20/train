@@ -3,31 +3,39 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const context=vm.createContext({URLSearchParams,LANG:'zh',LANG_PATH:{zh:'/'},L:s=>s,LOOP_LAT:4.2,
   smooth:(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);}});
-for(const file of ['network','layout','levels','decks','alignment','run','corridor','scene'])
+for(const file of ['network','loop','layout','levels','decks','alignment','run','corridor','scene'])
   vm.runInContext(fs.readFileSync(__dirname+'/../js/metro-'+file+'.js','utf8'),context);
 const {lines,stops,groups,layouts}=vm.runInContext(
   '({lines:METRO.lines,stops:METRO.stops,groups:metroDeckGroups,layouts:metroDeckIndex})',context);
 const coverage=new Set(),observed=new Map();
-const aligned=new Set(),water=new Map();
+const aligned=new Set(),tramPairs=new Set(),water=new Map();
 let visits=0;
 for(const [key,line] of Object.entries(lines))for(const path of line.services){
-  for(const trip of [path,[...path].reverse()]){
-    const route=context.ROUTE=context.metroRoute({},new URLSearchParams({line:key,start:trip[0],end:trip.at(-1)}));
+  const full=line.loop?[...path,path[0]]:path;
+  for(const trip of [full,[...full].reverse()]){
+    const query=new URLSearchParams({line:key,start:trip[0],end:trip.at(-1)});
+    if(line.loop)query.set('dir',trip===full?'cw':'ccw');
+    const route=context.ROUTE=context.metroRoute({},query);
     const length=context.PL=route.platLen,stations=context.STATIONS=route.stations;
+    if(line.loop){
+      assert.deepEqual(Array.from(stations,s=>s.code),Array.from(trip));
+      assert.equal(stations.at(-1).pos,22102,'TDX KLRT full loop');
+    }
     const plan=context.metroTrackPlan(-660,stations.at(-1).pos+950);
     for(let i=1;i<stations.length;i++){
       const a=stations[i-1],b=stations[i],pair=[a.code,b.code].sort().join('-');
       const shape=context.metroAlignment(a.code,b.code,length);
-      if(['r','r22a','g','g03a','o','bl','br'].includes(key)){
+      if(['r','r22a','g','g03a','o','bl','br','c'].includes(key)){
         assert(shape,pair);
-        aligned.add(pair);
+        (key==='c'?tramPairs:aligned).add(pair);
         assert.equal(b.pos-a.pos,shape.distance,pair);
         const back=context.metroAlignment(b.code,a.code,length);
         assert.equal(back.distance,shape.distance,pair);
-        let end=160;
+        const margin=key==='c'?60:120;
+        let end=margin+40;
         for(const [j,c] of shape.curves.entries()){
-          assert(c.s>=end&&c.e>c.s&&c.e<=shape.distance-length-120,pair);
-          assert(Math.abs(c.k)<=1/280,pair);
+          assert(c.s>=end&&c.e>c.s&&c.e<=shape.distance-length-margin,pair);
+          assert(Math.abs(c.k)<=1/(key==='c'?240:280),pair);
           const mirror=back.curves.at(-j-1);
           assert.equal(mirror.s+c.e,shape.distance+40-length,pair);
           assert.equal(mirror.k,-c.k,pair);
@@ -93,7 +101,14 @@ for(const [key,line] of Object.entries(lines))for(const path of line.services){
   }
 }
 assert.equal(aligned.size,117);
-console.log(aligned.size,'aligned station pairs,',water.size,'two-way surface profiles');
+assert.equal(tramPairs.size,38);
+for(const [start,end,distance] of [['C37','C1',457],['C20','C21',871],['C21A','C21',469]]){
+  for(const [a,b] of [[start,end],[end,start]]){
+    const route=context.metroRoute({},new URLSearchParams({line:'c',start:a,end:b}));
+    assert.equal(route.stations.at(-1).pos,distance,a+' → '+b);
+  }
+}
+console.log(aligned.size,'TRTC and',tramPairs.size,'KLRT station pairs,',water.size,'two-way surface profiles');
 assert.equal(coverage.size,Object.keys(stops).length);
 for(const [id,level,count,side,num] of [
   ['bl:BL11+','B2',2,'R','1'],['g:G12-','B3',2,'R','4'],['bl:BL12-','B3',2,'L','4'],

@@ -91,7 +91,7 @@ if(out)mkdirSync(out,{recursive:true});
       const rows=JSON.parse(document.querySelector('#modelData').textContent);
       for(const row of rows){
         const {car,lights}=await buildModelCar(row);
-        const modules=['danhai','ankeng'].includes(row.key)?5:row.key==='hinoki'?2:1;
+        const modules=['danhai','ankeng','urbos'].includes(row.key)?5:row.key==='hinoki'?2:1;
         if(car.children.length!==modules)throw Error(row.key+' missing vehicles');
         if(row.line==='alishan'&&!car.getObjectByName('crew-window'))throw Error(row.key+' cab lights missing');
         const bounds=new THREE.Box3().setFromObject(car,true);
@@ -120,7 +120,7 @@ if(out)mkdirSync(out,{recursive:true});
       }
       return rows.length;
     });
-    assert.equal(tested,39);assert.deepEqual(errors,[]);
+    assert.equal(tested,40);assert.deepEqual(errors,[]);
     console.log(tested+' models, rail contact and all four power combinations OK');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

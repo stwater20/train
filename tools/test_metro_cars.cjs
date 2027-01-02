@@ -7,7 +7,7 @@ const base=(process.argv[2]||'http://127.0.0.1:8128').replace(/\/$/,'');
 const folder=process.argv[3];
 const routes={
   br:'c370',r:'c381',r22a:'c371',g:'c381',g03a:'c371',o:'c371',bl:'c321',
-  y:'medium',v:'danhai',k:'ankeng',lb:'medium',a:'ap1000',sb:'medium'
+  y:'medium',v:'danhai',k:'ankeng',c:'urbos',lb:'medium',a:'ap1000',sb:'medium'
 };
 
 (async()=>{

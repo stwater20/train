@@ -99,6 +99,10 @@ TALENTS = {
         ('山城的金鹿', '五節平途', '低地板從第一節延伸到第五節。旅客推著輪椅或嬰兒車穿過車廂接縫，途中不必跨越階梯。'),
         ('Golden Stag of the Hills', 'Level Passage', 'A low floor runs through all five sections. A wheelchair or pushchair can cross the joints without meeting a single step.'),
         ('山里の金鹿', '五連の平路', '最初から最後まで5車体を低い床がつなぐ。車いすやベビーカーで連接部を越えても、途中に階段は現れない。')),
+    'urbos': (
+        ('港都的綠光', '停站快充', '乘客上下車的短短幾十秒，車上的超級電容就能補充電力。離站後，列車靠儲存的電力駛向下一站，港邊的天空也少了一道架空線。'),
+        ('Green Light of the Harbor', 'A Charge at Every Stop', 'While passengers board, the tram tops up its supercapacitors. Stored energy carries it to the next stop, leaving the harbor skyline free of overhead wires.'),
+        ('港町の緑の光', '停車中の急速充電', '乗客が乗り降りするわずかな間に、車上のスーパーキャパシタを充電。蓄えた電力で次の駅へ走るので、港の空には架線がありません。')),
     'e1000': (
         ('湘南的望海者', '借景之窗', '兩節相連的車廂開出大片車窗。沿著海岸行駛時，光線和相模灣的海景一起湧進 69 個座位之間。'),
         ('Lookout of Shōnan', 'Windows to the Sea', 'Wide windows open along the articulated pair. On the coast, sunlight and views of Sagami Bay pour in among its 69 seats.'),
