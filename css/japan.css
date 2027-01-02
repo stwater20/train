@@ -139,6 +139,7 @@ footer p{margin-top:8px;font-size:12px}
  .carto{height:clamp(340px,46svh,480px);border-radius:0;border-left:none}
  aside{padding:0 14px 14px;overflow:visible}#context>h2{margin-top:14px}
  .stops li{min-height:52px}.chips a{min-height:40px}.note{margin:11px 6px 18px}
+ main>.route-choices{margin-inline:6px}
  .band{margin:0 6px}.rail-lang{padding:0 7px}
 }
 @media(max-width:360px){header{padding:8px;gap:6px}.brand{font-size:13px}.query select{font-size:12px}}

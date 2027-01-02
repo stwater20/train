@@ -14,10 +14,10 @@
 <link rel="icon" href="/icons/icon.svg">
 <link rel="stylesheet" href="/css/locale.css">
 <link rel="stylesheet" href="/css/scenery-update.css?v=2026122902">
-<link rel="stylesheet" href="/css/about.css?v=2027010302">
+<link rel="stylesheet" href="/css/about.css?v=2027010303">
 <script defer src="/js/locale.js"></script>
 <script defer src="/js/scenery-update.js?v=2026122902"></script>
-<script defer src="/js/about.js?v=2027010302"></script>
+<script defer src="/js/about.js?v=2027010303"></script>
 <script defer src="/js/site-version.js?v=2027010301"></script>
 <script defer src="/js/support-invite.js?v=2027010201"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"AboutPage","url":"https://train.sectools.tw/en/about/","name":"Train Simulator in Taiwan and Japan | Gameplay and scenery | SecTools.tw","inLanguage":"en","description":"Sit in the Shinkansen cab, ride the Enoden coast and compare five before-and-after scenes. Drive, ride or watch in your browser, free on mobile and desktop.","image":"https://train.sectools.tw/art/about/yamanote-763-6-dusk.jpg","mainEntity":{"@type":"VideoGame","name":"Train Simulator","url":"https://train.sectools.tw/en/","isAccessibleForFree":true,"author":[{"@type":"Person","name":"陳勝舢","alternateName":"Sheng-Shan Chen"},{"@type":"Person","name":"蔡宗霖"}]}}]}</script>
@@ -139,61 +139,95 @@
       <path stroke="#ffc994" stroke-width="2" d="M-2-239V0M-48-241H87"/>
       <path stroke-width="1.5" d="M0-228q230 25 458 0M0-176h458M68-176v-45m72 4v41m70 0v-40m70 0v40m70 0v-42m65-6v48"/>
     </g>
-    <g id="tokyo-bogie">
-      <rect x="-32" y="-24" width="68" height="17" rx="2" fill="#161937"/>
-      <g fill="#11132c" stroke="#664660" stroke-width="2"><circle cx="-20" cy="-12" r="11"/><circle cx="24" cy="-12" r="11"/></g>
-      <path d="M-30-17h64l-3 9h-58Z" fill="#423048" stroke="#987065" stroke-width="1.5"/>
-      <path d="M-24-14h9m34 0h9" stroke="#c29076" stroke-width="5"/>
+    <!-- Side elevation of KuHa E235-1. One plane for cab, doors and running gear.
+         x=0 is the leading edge. The rail head is at y=0.
+         Reference: https://railfile.jp/east/car/2015/03/tc_e235-1.html -->
+    <linearGradient id="tokyo-cab" x2=".2" y2="1">
+      <stop stop-color="#121f38"/><stop offset=".55" stop-color="#264661"/><stop offset="1" stop-color="#92606a"/>
+    </linearGradient>
+    <g id="tokyo-axle">
+      <circle cy="-13" r="12.5" fill="#16152a" stroke="#ad7d70" stroke-width="1.1"/>
+      <circle cy="-13" r="8.5" fill="#302c42" stroke="#594152"/>
+      <rect x="-6" y="-19" width="12" height="10" rx="2" fill="#1c1a2e" stroke="#86616a"/>
+      <circle cy="-14" r="3.2" fill="#ad7e71"/>
     </g>
-    <g id="tokyo-bay">
-      <rect x="0" y="-117" width="46" height="91" rx="2" fill="url(#tokyo-grass)" stroke="#55354c" stroke-width="2"/>
-      <path d="M23-26v-90M3-31h40" stroke="#464150" stroke-width="2"/>
-      <g fill="url(#tokyo-glass)" stroke="#17243c" stroke-width="2.6">
-        <rect x="5" y="-109" width="14" height="44" rx="2"/>
-        <rect x="27" y="-109" width="14" height="44" rx="2"/>
-        <rect x="56" y="-109" width="88" height="44" rx="4"/>
+    <g id="tokyo-bogie">
+      <path fill="#211f37" d="M-50-34H50v14L30-14h-60l-20-6Z"/>
+      <use href="#tokyo-axle" x="-36"/><use href="#tokyo-axle" x="36"/>
+      <path fill="#4c3f56" stroke="#8a6064" stroke-width="1.5" d="M-43-24h29l4 4h20l4-4h29v5H29l-7 6h-44l-7-6h-14Z"/>
+      <path stroke="#ad7f74" stroke-width="3" d="M-26-22v6m52-6v6M-8-16H8"/>
+      <path stroke="#1d1b33" stroke-width="4" d="M-20-26v6M20-26v6"/>
+    </g>
+    <g id="tokyo-door">
+      <rect width="46" height="9" y="-115" fill="#9aba4f"/>
+      <rect x="-1" y="-104" width="48" height="68" rx="3" fill="url(#tokyo-grass)" stroke="#5e4b58" stroke-width="2"/>
+      <path d="M23-104v68" stroke="#293247" stroke-width="1.8"/>
+      <path d="M2-103v63m23-63v63m-25 4h46" fill="none" stroke="#fbf6ad" stroke-width="1.3"/>
+      <g fill="url(#tokyo-glass)" stroke="#17243c" stroke-width="2">
+        <rect x="4" y="-99" width="14" height="33" rx="2"/>
+        <rect x="28" y="-99" width="14" height="33" rx="2"/>
       </g>
-      <path stroke="#fae1a5" stroke-width="3.5" d="M6-104h12m10 0h12m20 0h81"/>
-      <path fill="#40344a" d="M87-67v-12q3-4 6-4v-6q6-10 12 0v6l6 3v13m5 0v-14h11v14"/>
-      <path stroke="#292944" stroke-width="3" d="M96-109v45m-42 1h91"/>
-      <path d="M74-108h16L66-67H56v-9Zm39 0h6L96-67h-6Z" fill="#fff1ba" opacity=".25"/>
-      <path d="M50-113v80m97-80v80" stroke="#ffe5bb" opacity=".33"/>
-      <path d="M0-23h149M0-51h149" stroke="#ecc791" opacity=".7"/>
-      <path d="M59-39h69" stroke="#634357" stroke-width="1.5"/>
+      <path stroke="#ffe3a7" stroke-width="2.3" d="M5-96h12m12 0h12"/>
+      <path stroke="#fff5bd" opacity=".65" stroke-width="4" d="M8-88h6m18 0h6"/>
+      <path stroke="#60465a" stroke-width="2" d="M-3-35h52"/>
+    </g>
+    <g id="tokyo-window">
+      <rect y="-99" width="72" height="34" rx="6" fill="url(#tokyo-glass)" stroke="#2d243b" stroke-width="2.6"/>
+      <path d="M3-94h66" stroke="#ffe2a2" stroke-width="2.8"/>
+      <path d="M17-97h12L9-66H4l-2-4Zm23 0h5L25-66h-5Z" fill="#ffecca" opacity=".24"/>
+      <path d="M36-98v32" stroke="#242139" stroke-width="2"/>
+      <path d="M4-63h64" stroke="#fff3be" opacity=".7"/>
+    </g>
+    <g id="tokyo-seat">
+      <path d="M0-66v-7l5-4v-2q-3-11 5-10 7 0 4 10v2l6 4v7" fill="#302b42"/>
+    </g>
+    <g id="tokyo-shell">
+      <path d="M2-33h685v6H2Zm175 6h269v20H175Zm288 0h43v18h-43Z" fill="#211d35"/>
+      <path fill="#493a50" d="M184-26h16v15h-16Zm51 1h101v19H235Zm109 0h79v19h-79Z"/>
+      <path stroke="#b27b70" stroke-width="1.5" d="M234-24h101m9 0h78M184-21h15m-15 4h15m36 6h101m19 0h67"/>
+      <path stroke="#2a2139" stroke-width="2" d="M258-25v20m29-20v20m26-20v20m56-20v20m28-20v20"/>
+      <use href="#tokyo-bogie" x="101"/><use href="#tokyo-bogie" x="590"/>
+      <rect x="1" y="-124" width="688" height="93" rx="3" fill="url(#tokyo-steel)" stroke="#453552" stroke-width="2"/>
+      <path d="M2-121h686M1-105h687M1-61h687" stroke="#ffdfad" stroke-width="1.6" opacity=".9"/>
+      <path d="M2-117h686M2-34h687" stroke="#493751" stroke-width="1.8"/>
+      <path d="M302-124v-11l4-3h136l4 3v11Z" fill="#937584" stroke="#433b51" stroke-width="2"/>
+      <path d="M305-136h138" stroke="#ffe498" stroke-width="2"/>
+      <path d="M376-131h65m-132 2h31" stroke="#343350" stroke-width="4" stroke-dasharray="8 3"/>
+      <path d="M689-110h10v75h-10Z" fill="#1d1b32"/><path d="M694-111v80" stroke="#98746e" stroke-width="2"/>
+      <use href="#tokyo-door" x="236"/><use href="#tokyo-door" x="410"/><use href="#tokyo-door" x="584"/>
+      <use href="#tokyo-window" x="310"/><use href="#tokyo-window" x="484"/>
+      <use href="#tokyo-seat" x="322"/><use href="#tokyo-seat" x="510"/><use href="#tokyo-seat" x="532"/>
+      <rect x="656" y="-99" width="25" height="34" rx="5" fill="url(#tokyo-glass)" stroke="#2d243b" stroke-width="2.5"/>
+      <rect x="335" y="-113" width="21" height="6" rx="1" fill="#1c2138"/>
+      <path stroke="#ffd980" stroke-width="2" stroke-dasharray="3 1" d="M338-110h15"/>
+      <path stroke="#574960" stroke-width="3" d="M339-42h14m279-59h6"/>
+    </g>
+    <g id="tokyo-leading">
+      <use href="#tokyo-shell"/>
+      <path d="M30-125v-9h14v9m98 0v-8h9v8m122 0v-8h5v8" fill="#473849" stroke="#312d46"/>
+      <path d="M31-134h12m99 1h9m122 0h5" stroke="#ffde9e" stroke-width="2"/>
+      <path d="M1-30h27v15l-7 9H-4l4-13h11v-5H-6v-4Z" fill="#26253a" stroke="#161932" stroke-width="2"/>
+      <path d="M-3-7h11l7-11H0Z" fill="#665061"/>
+      <path d="M0-125h14v94H4q-6 0-6-8l2-27Z" fill="url(#tokyo-grass)" stroke="#484048" stroke-width="1.3"/>
+      <path d="M0-42v-82h14" stroke="#fff1aa" fill="none" stroke-width="2"/>
+      <rect x="16" y="-104" width="28" height="21" rx="3.5" fill="url(#tokyo-cab)" stroke="#151d30" stroke-width="2.2"/>
+      <path d="M18-101h10l-10 15Zm15 0h7L29-85h-7Z" fill="#ffdeb4" opacity=".25"/>
+      <path d="M30-104v21" stroke="#1b1e36" stroke-width="1.8"/>
+      <path d="M48-104h26v69H48Z" stroke="#44384b" fill="#766375" stroke-width="1.5"/>
+      <path d="M51-103h20v66H51Z" stroke="#ffdcad" fill="url(#tokyo-steel)"/>
+      <rect x="54" y="-99" width="14" height="26" rx="1.5" fill="url(#tokyo-cab)" stroke="#252138" stroke-width="2"/>
+      <path d="M54-97h13M64-65h5M56-41h10" stroke="#ffdb99" stroke-width="2"/>
+      <path d="M44-35h34m-32 4h30" stroke="#382d46" stroke-width="2"/>
+      <path d="M20-112h9m-9 3h6" stroke="#52606b" stroke-width="2"/>
+      <use href="#tokyo-door" x="109"/>
+      <rect x="183" y="-99" width="25" height="34" rx="5" fill="url(#tokyo-glass)" stroke="#2d243b" stroke-width="2.5"/>
+      <path d="M186-94h19" stroke="#ffe3a7" stroke-width="2.6"/>
     </g>
     <g id="tokyo-coach">
-      <use href="#tokyo-bogie" x="85"/><use href="#tokyo-bogie" x="504"/>
-      <path d="M9-36h551v12H9Zm148 10h136v19H157Zm155 0h111v18H312Z" fill="#252442"/>
-      <path d="M163-21h124m31 0h94" stroke="#9e7070" stroke-width="4" stroke-dasharray="22 4"/>
-      <path d="M0-31v-91l17-9h535l11 8V-26H0" fill="url(#tokyo-steel)" stroke="#4b3855" stroke-width="2"/>
-      <path d="M4-121h559m-556 2h553M3-27h560" stroke="#5e475d" stroke-width="2"/>
-      <path d="M6-126h551" stroke="#ffe6a5" stroke-width="3"/>
-      <path d="M168-132v-10l6-7h183l8 11v6" fill="#816274" stroke="#433b51" stroke-width="2"/>
-      <path d="M176-146h178" stroke="#ffe294" stroke-width="2"/>
-      <path d="M182-138h165" stroke="#343350" stroke-width="5" stroke-dasharray="3 2 3 2 7 4"/>
-      <use href="#tokyo-bay" x="53"/><use href="#tokyo-bay" x="204"/><use href="#tokyo-bay" x="355"/>
-      <use href="#tokyo-bay" x="506" clip-path="url(#tokyo-door-cut)"/>
-      <path d="M563-116h11v86h-11Z" fill="#201c38"/>
-      <path d="M565-113v80m4-80v80" stroke="#c38667"/>
-      <path d="M0-103h43v41H0Z" fill="url(#tokyo-glass)" stroke="#2d2137" stroke-width="3"/>
-      <path d="M7-41h17m-16 4h10" stroke="#a6b84d" stroke-width="4"/>
-      <rect x="124" y="-117" width="21" height="6" rx="1" fill="#333452"/>
-    </g>
-    <clipPath id="tokyo-door-cut"><rect x="503" y="-122" width="54" height="100"/></clipPath>
-    <g id="tokyo-head">
-      <path d="M-92-28v-94q0-11 10-11h76q12 0 12 13v94l-13 3h-76Z" fill="url(#tokyo-grass)" stroke="#4b4a49" stroke-width="3"/>
-      <path d="M-87-123q0-5 5-5h76q6 0 6 7v71l-6 7h-75l-6-7Z" fill="url(#tokyo-glass)"/>
-      <path d="M-86-119h84v21h-84ZM-86-72h84v22h-84Z" fill="#0d192e"/>
-      <path d="M-85-69h83" stroke="#cbda50" stroke-width="5" stroke-dasharray="1 2"/>
-      <path d="M-85-63h83" stroke="#afc446" stroke-width="6" stroke-dasharray="1 3"/>
-      <path d="M-84-56h83" stroke="#acbc4e" stroke-width="6" stroke-dasharray="1 4"/>
-      <path d="M-68-98h28l-19 25h-24Zm38 0h8l-18 25h-8Z" fill="#fce7bf" opacity=".27"/>
-      <path stroke="#161832" stroke-width="1.7" d="M-69-73l17-9m-25 4 21 4m28 2 16-11m-23 6 18 2"/>
-      <path d="M-80-26h77v14l-8 6h-60l-9-5Z" fill="#27304c" stroke="#121d32" stroke-width="3"/>
-      <path d="M-55-20h27v12h-27Z" fill="#0f162c"/>
-      <text x="-44" y="-107" text-anchor="middle" fill="#fff4bd" font-size="9" font-weight="bold">山手線</text>
-      <g fill="url(#haze)"><circle cx="-77" cy="-118" r="24"/><circle cx="-11" cy="-118" r="24"/></g>
-      <g fill="#fff8d3"><circle cx="-77" cy="-118" r="4.1"/><circle cx="-11" cy="-118" r="4.1"/></g>
+      <use href="#tokyo-shell"/>
+      <use href="#tokyo-door" x="62"/><use href="#tokyo-window" x="136"/>
+      <use href="#tokyo-seat" x="175"/>
+      <rect x="10" y="-99" width="25" height="34" rx="5" fill="url(#tokyo-glass)" stroke="#2d243b" stroke-width="2.5"/>
     </g>
   </defs>
 <rect width="1440" height="585" fill="url(#tokyo-dusk)"/>
@@ -231,9 +265,8 @@
   <path d="M0 9h1440" stroke="#9f706d" stroke-width="8" stroke-dasharray="2 9"/>
   <g class="electric"><use href="#tokyo-portal" x="-458"/><use href="#tokyo-portal" x="0"/><use href="#tokyo-portal" x="458"/><use href="#tokyo-portal" x="916"/><use href="#tokyo-portal" x="1374"/></g>
   <g class="flying">
-    <path d="M13-130l175-1 42-40-39 0 31 25-18 15" fill="none" stroke="#3e3253" stroke-width="3"/>
-    <use href="#tokyo-coach"/><use href="#tokyo-coach" x="574"/>
-    <use href="#tokyo-head"/>
+    <use href="#tokyo-leading" x="-92"/>
+    <use href="#tokyo-coach" x="606"/>
   </g>
   <path d="M0 0h1440" stroke="#ffc188" stroke-width="3"/>
 </g>
@@ -249,7 +282,7 @@
   <section id="views">
     <div class="chapter">01　/　ON BOARD</div>
     <h2>Where would you sit?</h2>
-    <p>Two rails stretch ahead of the cab at Tokyo Station. Release the brakes, notch up the power and watch the platform pillars slip past. Read the signals, hold the speed limit and bring the train to a halt at the marker.</p>
+    <p>Two rails stretch ahead of the cab at Tokyo Station. Release the brakes, notch up the power and watch the platform pillars slip past. Read the signals, stay within the speed limit and stop at the marker.</p>
     <p>Some days you just want to see the sea. Take a window seat on the Enoden or wait on a bridge for the Yamanote Line. Passenger and cinema modes drive for you. Pick a view below.</p>
     <div class="contact" role="group" aria-label="Choose a scene"><button type="button" aria-controls="view0"><img src="/art/about/shinkansen-depart.jpg" width="148" height="86" loading="lazy" alt=""><span>Cab view</span></button><button type="button" aria-controls="view1"><img src="/art/scenery/shenao-bend-after.webp" width="148" height="86" loading="lazy" alt=""><span>Shen’ao</span></button><button type="button" aria-controls="view2"><img src="/art/scenery/bench.webp" width="148" height="86" loading="lazy" alt=""><span>Metro seat</span></button><button type="button" aria-controls="view3"><img src="/art/scenery/shichiri-after.webp" width="148" height="86" loading="lazy" alt=""><span>Enoden</span></button><button type="button" aria-controls="view4"><img src="/art/about/yamanote-sotobori.jpg" width="148" height="86" loading="lazy" alt=""><span>Yamanote</span></button></div>
     <div class="stills" aria-live="polite"><figure id="view0">
@@ -272,7 +305,7 @@
       <div class="trial">
         <div class="stub">Hualien Line　/　Practice</div>
         <h3 id="practice-title">Next stop, Ji’an</h3>
-        <p>The departure lamp lights up. Ji’an is just 3.4 km away. Take your time on this first run and see if you can bring the cab right up to the stop marker.</p>
+        <p>The departure lamp lights up. Ji’an is just 3.4&nbsp;km away. Take your time on this first run and see if you can bring the cab right up to the stop marker.</p>
         <div class="segment sketch" aria-hidden="true">
           <b>Hualien</b>
           <div><svg viewBox="0 0 106 28"><g fill="currentColor"><path d="M1 22V8q1-3 5-3h43l3 3v14Zm53 0V8l3-3h37q5 0 7 5l4 9-2 3ZM9 3h18V1H9zm54 0h18V1H63z"/><path d="M5 23h10v3H5zm33 0h10v3H38zm21 0h10v3H59zm31 0h10v3H90z"/></g><path d="M4 16v-6h7v6Zm91-6h3l3 6h-6Z" fill="#fff4ce"/><path stroke="#fff4ce" stroke-width="6" stroke-dasharray="6 3" d="M15 13h33m10 0h33"/><path stroke="#f2b94e" stroke-width="2" d="M1 19h51m2 0h50"/></svg></div>
@@ -437,7 +470,7 @@
         <div class="chapter">05　/　CREDITS</div>
         <h2 id="credits-title">To our fellow travellers</h2>
         <p>Thank you for stopping here. If a signal looks out of place, or there’s a stretch of track you’d love to see from the cab, we’d love to hear from you.</p>
-        <p class="byline">Created by Sheng-Shan Chen and 蔡宗霖 <span>© 2026–2027</span></p>
+        <p class="byline"><b>Created by <bdi>Sheng-Shan Chen</bdi> <bdi>and 蔡宗霖</bdi></b> <span>© 2026–2027</span></p>
         <div class="post-links">
           <a href="/en/thanks/">Special thanks · A letter to a future conductor</a>
           <a href="https://www.twitch.tv/xiexiegoodboy" target="_blank" rel="noopener noreferrer">Visit xiexiegoodboy on Twitch</a>
@@ -451,15 +484,15 @@
         <div class="post-links">
           <a href="/en/report/">Report an issue</a>
           <a href="https://github.com/stwater20/train" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="https://sectools.tw/en/support" target="_blank" rel="noopener noreferrer">Make a donation</a>
+          <a href="https://sectools.tw/en/support" target="_blank" rel="noopener noreferrer">Donate</a>
         </div>
       </div>
       <div>
         <h3>Game data and privacy</h3>
         <p>Progress, preferences and recent searches are stored in this browser. Back up your progress before clearing site data. GitHub issues are public.</p>
         <div class="post-links">
-          <a href="/en/privacy/">Local storage</a>
-          <a href="https://sectools.tw/en/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy</a>
+          <a href="/en/privacy/">Storage</a>
+          <a href="https://sectools.tw/en/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy</a>
           <a href="https://sectools.tw/tools" target="_blank" rel="noopener noreferrer">More tools</a>
         </div>
       </div>

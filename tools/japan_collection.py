@@ -4,7 +4,7 @@ from html import escape as esc
 from pathlib import Path
 from urllib.parse import quote
 import re
-from i18n import LANG, local, alternatives, compact, switch, write
+from i18n import LANG, keep_ending, local, alternatives, compact, switch, write
 from rail_pages import countries, SHARE, COLLECTION_REV as REV
 from metro import brand
 from japan_stock import read, DRIVES, NAMES, ROUTES, ALIASES, KINDS, SHELVES, shelf
@@ -271,8 +271,8 @@ class Library:
           <div><dt>{tr('實車編組','Formation','編成')}</dt><dd>{esc(formation)}</dd></div></dl>
           <a href="{self.url(self.loc(pid))}">{tr('看系列資料與比較','Series data and comparison','系列のデータと比較')}</a>
           {drives}</aside></article>
-          <div class="reading"><section><p>{esc(story)}</p><h2>{tr('看車小訣竅','What to look for','観察のポイント')}</h2>
-          <p>{esc(look)}</p></section><section><h2>{tr('參考資料','References','参考資料')}</h2><ul>{sources}</ul></section></div>
+          <div class="reading"><section><p>{keep_ending(esc(story))}</p><h2>{tr('看車小訣竅','What to look for','観察のポイント')}</h2>
+          <p>{keep_ending(esc(look))}</p></section><section><h2>{tr('參考資料','References','参考資料')}</h2><ul>{sources}</ul></section></div>
           <h2>{tr('接著看','Explore more','こちらもおすすめ')}</h2><div class="portraits">{''.join(map(self.card,related[:3]))}</div>'''
         return title,desc,name,body,self.illustration(group,key),[]
 

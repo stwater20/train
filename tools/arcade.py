@@ -1,13 +1,14 @@
 """A lightweight, shareable entrance for each game. The games keep their original URLs."""
 from html import escape
 from pathlib import Path
+import re
 from arcade_rides import RIDE_COPY
 from arcade_leisure import LEISURE_COPY
 from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
 
 NAME = ('鐵道遊樂室', 'Railway Arcade', '鉄道の遊び場')
-REV = '2027010321'
+REV = '2027010336'
 COPY = {**RIDE_COPY, **LEISURE_COPY}
 # Internal ID, URL slug, game endpoint, poster, titles, collection, nearby stops.
 GAMES = {
@@ -37,7 +38,7 @@ GROUPS = {
     'slow': ('放鬆一下','Unwind','のんびり'),
 }
 EXTRAS = {
-    'model': [('/n-gauge/#precision',('精密鋪軌','Precision track','精密レール')),('/n-gauge/#yard',('禾風調車場','Yard puzzle','入換パズル')),('/n-gauge/',('模型開場','Watch opening','オープニング'))],
+    'model': [('/n-gauge/#precision',('精密鋪軌','Precision','精密レール')),('/n-gauge/#yard',('禾風調車場','Yard puzzle','入換パズル')),('/n-gauge/',('模型開場','Opening','オープニング'))],
     'zero': [('/hualien/?zero=1&endless=1',('無盡模式','Endless mode','エンドレス')),('/zero/',('倍率攻略','Speed guide','倍率ガイド'))],
     'lofi': [('/lofi/?scene=snow',('從雪山開始','Start in the snow','雪山から始める'))],
     'stamps': [('/stamps/?start=3360',('從彰化出發','Start in Changhua','彰化から出発'))],
@@ -84,6 +85,21 @@ def page(lang, key, site):
     def game_url(k): return GAMES[k][1] if k=='roam' else url(GAMES[k][1])
     def number(k): return f'{list(GAMES).index(k)+1:02}'
     def title(k): return GAMES[k][3][n]
+    def display_title(k):
+        # Preserve the two phrases of long names on narrow cards.
+        name = escape(title(k))
+        if k == 'stamps' and lang != 'en':
+            return name[:4] + '<wbr>' + name[4:]
+        if k == 'dispatch' and lang == 'ja':
+            return name.replace('指令室', '<wbr>指令室')
+        return name
+
+    def prose(text):
+        # Do not split a short control name or a time interval between lines.
+        unit = r'「[^」]{1,11}」|[0-9]+ ?[秒分]'
+        if lang == 'en':  # Some games still show Traditional Chinese controls.
+            unit += r'|[\u4e00-\u9fff]+(?: · [\u4e00-\u9fff]+)?'
+        return re.sub(unit, r'<span class="unit">\g<0></span>', escape(text))
 
     hall = NAME[n]
     home = t('列車駕駛模擬器','Train Simulator','電車運転シミュレーター')
@@ -115,10 +131,12 @@ def page(lang, key, site):
         code, _, _, _, category, _ = GAMES[k]
         tag = COPY[k]['tag'][n]
         if category=='together' and n:
-            tag += t('', ' · In Chinese', '・中国語版')
+            if k == 'roam':
+                tag = t('', 'Hide-and-seek', 'かくれんぼ')
+            tag += t('', ' (Chinese)', '（中国語版）')
         return f"""<article class="{code}" data-category="{category}">
 <a class="cover" href="{entrance(k)}"><div class="photo">{thumbnail(k)}</div>
-<div class="caption"><span>{tag}</span><h2>{title(k)}</h2></div></a>{start(k,True)}</article>"""
+<div class="caption"><span>{tag}</span><h2>{display_title(k)}</h2></div></a>{start(k,True)}</article>"""
 
     def plate(k):
         return f'<span class="plate" aria-hidden="true"><b>R</b>{number(k)}</span>'
@@ -127,24 +145,24 @@ def page(lang, key, site):
         row = COPY[key]
         extras = ''.join(f'<a href="{escape(url(link))}">{label[n]}</a>' for link,label in EXTRAS.get(key,()))
         if key in ('model','roam') and n:
-            extras += '<span>'+t('', 'Game interface in Traditional Chinese', 'ゲーム本編は繁体字中国語です')+'</span>'
-        steps = ''.join(f'<li><h3>{escape(label[n])}</h3><p>{escape(note[n])}</p></li>' for label,note in row['steps'])
-        related = ''.join(f'<a class="{GAMES[x][0]}" href="{entrance(x)}">{thumbnail(x)}<span>{title(x)}</span></a>'
+            extras += '<span>'+t('', 'Traditional Chinese controls', 'ゲーム本編は繁体字中国語です')+'</span>'
+        steps = ''.join(f'<li><h3>{escape(label[n])}</h3><p>{prose(note[n])}</p></li>' for label,note in row['steps'])
+        related = ''.join(f'<a class="{GAMES[x][0]}" href="{entrance(x)}">{thumbnail(x)}<span>{display_title(x)}</span></a>'
                           for x in GAMES[key][5])
         body = f"""<section class="pass">
 <div class="picture">{thumbnail(key,True)}</div>
 <div class="message">
   <div class="kind">{plate(key)}{row['tag'][n]}</div>
-  <h1>{name}</h1><p>{escape(desc)}</p>
+  <h1>{display_title(key)}</h1><p>{prose(desc)}</p>
   <div class="actions">{start(key)}
-    <button hidden data-share aria-label="{t('分享遊戲首頁','Share game page','紹介ページを共有')}">{icon('share')}{t('分享','Share','共有')}</button>
+    <button hidden data-share aria-label="{t('分享遊戲首頁','Share game page','紹介ページを共有')}">{icon('share')}<span>{t('分享','Share','共有')}</span></button>
   </div>
   <div class="other">{extras}</div>
 </div></section>
 <section class="directions">
 <h2>{icon('book')}{t('怎麼玩','How to play','遊び方')}</h2>
 <ol class="steps">{steps}</ol>
-<div class="tip">{icon('hint')}<p><strong>{t('小技巧','A tip','ヒント')}</strong> {escape(row['tip'][n])}</p></div>
+<div class="tip">{icon('hint')}<p><strong>{t('小技巧','A tip','ヒント')}</strong> {prose(row['tip'][n])}</p></div>
 </section>
 <section class="next"><h2>{t('下一站','Up next','次の駅')}</h2><div>{related}</div></section>"""
         data = {'@type':'WebPage','mainEntity':{
@@ -157,7 +175,7 @@ def page(lang, key, site):
                           for mode,label in GROUPS.items())
         body = f"""<section class="arcade-banner">
 <div class="scene" aria-hidden="true"><img class="valley" fetchpriority="high" src="/art/lofi/valley.webp" alt="">
-<div class="bridge"><img src="/art/lofi/train.webp" alt=""></div></div>
+<div class="bridge"><div class="local-train"><img src="/art/lofi/train.webp" width="2172" height="724" alt=""></div></div></div>
 <div class="invitation"><h1>{hall}</h1><p>{t('今天想開車、鋪軌，還是坐在窗邊看海？','Drive a train, lay the tracks or watch the sea go by.','運転する？ 線路を敷く？ それとも車窓を楽しむ？')}</p></div></section>
 <div class="filters" hidden role="group" aria-label="{t('依玩法挑選','Filter by activity','遊び方で選ぶ')}">{buttons}</div>
 <div class="collection">{''.join(card(x) for x in GAMES)}</div>"""

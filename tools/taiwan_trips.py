@@ -1,7 +1,7 @@
 """Game journeys. Distances are independent of the simulated running times and scenery."""
 import json
 from pathlib import Path
-from i18n import LANG, local, alternatives, compact, switch, write
+from i18n import LANG, keep_ending, local, alternatives, compact, switch, write
 from metro import brand
 from tourist_alignment import trace_railway
 from tourist_yilan import yilan_stages
@@ -221,7 +221,7 @@ def generate(root,site):
 <nav>{nav}</nav>
 {''.join(sections)}
 <aside><h2>{t('關於這些旅程','About these trips','この旅について')}</h2>
-<p>{t('畫面來自遊戲。宜蘭線、林鐵本線與園區支線依公開站距分段，彎道、隧道、折返、坡度、限速、發車時刻及列車編組經過簡化。台鐵頁面列出可玩的區間，實際班次請查營運單位。','All images are in-game views. The Yilan Line and forest routes use published station distances with simplified curves, tunnels, switchbacks, grades, speeds, schedules and rolling stock. The other trips cover selected sections. Check with the operator for actual services.','画像はゲーム画面です。宜蘭線、林鉄本線と園内支線は公開されている駅間距離を基に、曲線、トンネル、スイッチバック、勾配、制限速度、時刻、編成を簡略化しています。台湾鉄路は一部区間を収録。実際の運行は各社にご確認ください。')}</p>
+<p>{keep_ending(t('畫面來自遊戲。宜蘭線、林鐵本線與園區支線依公開站距分段，彎道、隧道、折返、坡度、限速、發車時刻及列車編組經過簡化。台鐵頁面列出可玩的區間，實際班次請查營運單位。','All images are in-game views. The Yilan Line and forest routes use published station distances with simplified curves, tunnels, switchbacks, grades, speeds, schedules and rolling stock. The other trips cover selected sections. Check with the operator for actual services.','画像はゲーム画面です。宜蘭線、林鉄本線と園内支線は公開されている駅間距離を基に、曲線、トンネル、スイッチバック、勾配、制限速度、時刻、編成を簡略化しています。台湾鉄路は一部区間を収録。実際の運行は各社にご確認ください。'))}</p>
 <a href="{FOREST}">{t('林鐵處路線圖','Forest Railway stations','林鉄路線図')}</a>
 <a href="{WATER}">{t('水山線沿革','Shuishan history','水山線の歴史')}</a>
 <a href="https://www.railway.gov.tw/">{t('台鐵官網','Taiwan Railway','台湾鉄路')}</a></aside></main>

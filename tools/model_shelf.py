@@ -234,7 +234,7 @@ def edition(site,lang):
 </section>
 <noscript>{t('請啟用 JavaScript 旋轉與切換車輛。','Enable JavaScript to rotate and switch trains.','回転や車両の切り替えには JavaScript が必要です。')}</noscript>
 </main>
-<footer class="wrap"><p>{t('模型由遊戲程式繪製，外觀與比例經過簡化。編組與軌距取自模擬器，展台依車型呈現先頭車、機車與客車或整列輕軌。收藏保存在這台裝置的瀏覽器。','These simplified models are rendered by the game. The display shows a leading car, a locomotive with its coach or a complete tram. Formation and gauge come from the simulator. Favourites are saved in this browser.','ゲームで描画した模型は外観と寸法を一部簡略化しています。車両に応じて先頭車、客車を連結した機関車、または路面電車の全編成を展示します。編成と軌間はゲームの設定です。お気に入りはこのブラウザに保存します。')}</p>
+<footer class="wrap"><p>{t('模型由遊戲程式繪製，外觀與比例經過簡化。編組與軌距取自模擬器，展台依車型呈現先頭車、機車與客車或整列輕軌。<br>收藏保存在這台裝置的瀏覽器。','These simplified models are rendered by the game. The display shows a leading car, a locomotive with its coach or a complete tram. Formation and gauge come from the simulator. Favourites are saved in this browser.','ゲームで描画した模型は外観と寸法を一部簡略化しています。車両に応じて先頭車、客車を連結した機関車、または路面電車の全編成を展示します。編成と軌間はゲームの設定です。<br>お気に入りはこのブラウザに保存します。')}</p>
 {brand('guide',lang)}</footer>
 <dialog id="theatre" aria-label="{name}"></dialog>
 <div id="notice" role="status"></div>

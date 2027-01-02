@@ -1,7 +1,7 @@
 """Short, source-linked field guides. All text is available without client rendering."""
 from html import escape
 from pathlib import Path
-from i18n import LANG, local, alternatives, compact, switch, write
+from i18n import LANG, keep_ending, local, alternatives, compact, switch, write
 from metro import brand
 import cab_guide
 
@@ -178,7 +178,7 @@ def precision_panel(t):
 def guide_body(key, t, routes):
     def card(title, body, *sources):
         links = ''.join(f'<a href="{escape(url)}">{name}</a>' for name,url in sources)
-        return f'<article><h3>{title}</h3><p>{body}</p><div class="refs">{links}</div></article>'
+        return f'<article><h3>{title}</h3><p>{keep_ending(body)}</p><div class="refs">{links}</div></article>'
     def pair(i, heading, left, right):
         attrs=f' id="topic-{i}"' if key in ('etiquette','careers') else ''
         addition=luggage_panel(t) if key=='etiquette' and i==3 else ''

@@ -33,10 +33,26 @@ if(!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname))throw E
       assert.equal(await p.locator('body.paused').count(),0);
       assert.equal(await motion('.motes i'),'running');
       const snap=async key=>{if(out)await p.screenshot({path:join(out,lang+'-'+key+'.jpg'),quality:93});};
-      for(const width of [320,390,768,1160,1440]){
+      const widths=[320,360,375,390,430,568,710,768,1160,1440];
+      for(const width of widths){
         await p.setViewportSize({width,height:844});
         assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,lang+' '+width);
         assert.ok(await p.locator('h1 strong').evaluate(el=>el.clientHeight<1.1*parseFloat(getComputedStyle(el).lineHeight)),lang+' headline '+width);
+        if(width<=710){
+          const layout=await p.evaluate(()=>{
+            const box=el=>el.getBoundingClientRect();
+            const gutter=box(document.querySelector('header')).left;
+            const blocks=[...document.querySelectorAll('.lead .intro,.reading,footer')];
+            const nav=[...document.querySelectorAll('.lead nav a')].map(box);
+            return {
+              aligned:gutter>=16 && blocks.every(el=>Math.abs(box(el).left-gutter)<1 && Math.abs(innerWidth-box(el).right-gutter)<1),
+              caption:box(document.querySelector('.lead figcaption')).bottom < box(document.querySelector('.lead .intro')).top,
+              actions:nav.length===4 && nav.every(r=>r.height>=44 && Math.abs(r.top-nav[0].top)<2),
+              cab:box(document.querySelector('.flying')).left>0 && box(document.querySelector('.flying')).left<innerWidth*.7
+            };
+          });
+          assert.deepEqual(layout,{aligned:true,caption:true,actions:true,cab:true},lang+' phone layout '+width+' '+JSON.stringify(layout));
+        }
         if([320,390,1440].includes(width))await snap('about'+width);
       }
       const links=await p.locator('a[href^="/"]').evaluateAll(as=>as.map(a=>new URL(a.href).pathname));
@@ -103,7 +119,7 @@ if(!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname))throw E
       assert.equal(outside.length,2);
       assert.deepEqual(errors,[]);
       await p.close();
-      console.log(lang,'5 widths, links, scenes, comparisons and 2 on-demand players passed');
+      console.log(lang,widths.length,'widths, links, scenes, comparisons and 2 on-demand players passed');
     }
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

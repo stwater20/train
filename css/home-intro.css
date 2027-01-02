@@ -52,13 +52,16 @@
   position:absolute;top:0;left:0;width:var(--cars);aspect-ratio:3;
   transform:translate3d(calc(81vw - 100%),-76.4%,0);animation:hi-pass var(--travel) linear both;
 }
+#homeIntro .hi-train::before{
+  content:"";position:absolute;inset:0;background:url(/art/lobby/cab-side.svg) center/100% 100% no-repeat;
+}
 #homeIntro .hi-lamp{
-  position:absolute;left:96.77%;top:34%;width:1.54%;aspect-ratio:1;
+  position:absolute;left:97.43%;top:33.77%;width:.34%;aspect-ratio:.38;
   border-radius:50%;transform:translate(-50%,-50%);background:#fffdec;
   box-shadow:0 0 9px 3px #ffe699,0 0 32px 12px #ffb55277;
 }
 #homeIntro .hi-lamp::after{
-  content:"";position:absolute;left:50%;top:-180%;width:2200%;height:1000%;
+  content:"";position:absolute;left:50%;top:-290%;width:9400%;height:1500%;
   background:linear-gradient(90deg,#fff6c8a6,transparent);clip-path:polygon(0 18%,100% 0,100% 100%,0 28%);
 }
 #homeIntro .hi-bridge{

@@ -10,7 +10,7 @@ from i18n import LANG, SUPPORT_SCRIPT, alternatives, compact, local, switch, wri
 from metro import brand
 
 PATH = '/updates/'
-REV = '2027010222'
+REV = '2027010301'
 TITLE = ('更新紀錄', 'Release notes', '更新履歴')
 REPO = 'https://github.com/stwater20/train/releases/tag/'
 ART = '/art/hualien.webp'

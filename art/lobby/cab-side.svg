@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2172" height="724" viewBox="0 0 2172 724">
+  <!-- Orthographic cab for the two-car sunset illustration. Keep the same
+       canvas as the coaches, so subpixel motion never separates the panels. -->
+  <defs>
+    <linearGradient id="cream" x2="0" y2="1">
+      <stop stop-color="#a75d37"/><stop offset=".11" stop-color="#edac72"/>
+      <stop offset=".56" stop-color="#f0b276"/><stop offset="1" stop-color="#edaa68"/>
+    </linearGradient>
+    <linearGradient id="tangerine" x2="0" y2="1">
+      <stop stop-color="#ce3922"/><stop offset=".7" stop-color="#ce321d"/><stop offset="1" stop-color="#e84b28"/>
+    </linearGradient>
+    <linearGradient id="curve">
+      <stop stop-color="#ffbc67" stop-opacity="0"/><stop offset=".68" stop-color="#ffc879" stop-opacity=".05"/>
+      <stop offset=".89" stop-color="#ffffdf" stop-opacity=".26"/><stop offset="1" stop-color="#70262c" stop-opacity=".37"/>
+    </linearGradient>
+    <linearGradient id="sunset" x1=".12" y1=".1" x2=".78" y2="1">
+      <stop stop-color="#33314e"/><stop offset=".32" stop-color="#71405c"/>
+      <stop offset=".68" stop-color="#cd6b4d"/><stop offset="1" stop-color="#ffa642"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".04" y2="1">
+      <stop stop-color="#eb9a77"/><stop offset=".19" stop-color="#97879b"/>
+      <stop offset=".42" stop-color="#453f60"/><stop offset=".83" stop-color="#241a2b"/><stop offset="1" stop-color="#4d2a30"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#ed9053"/><stop offset=".33" stop-color="#f39d54"/>
+      <stop offset=".62" stop-color="#ffc97f"/><stop offset="1" stop-color="#693429"/>
+    </linearGradient>
+    <linearGradient id="blend" gradientUnits="userSpaceOnUse" x1="461" x2="491">
+      <stop stop-color="#000"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="blendEdge" maskUnits="userSpaceOnUse" x="452" y="50" width="280" height="540">
+      <path d="M452 50h280v540H452z" fill="url(#blend)"/>
+    </mask>
+    <pattern id="patina" width="67" height="35" patternUnits="userSpaceOnUse">
+      <path d="M4 2h8M17 7h4M40 21h3M30 30h8M58 31h2M8 19h3M54 9h7" stroke="#ffbd87" stroke-width="3" opacity=".05"/>
+    </pattern>
+  </defs>
+  <g transform="translate(1785 190) scale(.5)" stroke-linejoin="round" mask="url(#blendEdge)">
+    <path d="M461 166Q549 134 663 157L674 160V185L705 365V538H461Z" fill="url(#cream)"/>
+    <path d="M461 406H705V423H461ZM461 440H705V537H609L585 558H461Z" fill="url(#tangerine)"/>
+    <path d="M463 165Q549 134 667 155L671 185L705 365V535H463Z" fill="url(#curve)"/>
+    <path d="M457 161Q526 137 670 153L670 187L705 365V535" fill="none" stroke="#241522" stroke-width="7"/>
+    <path d="M468 164Q536 142 665 156M664 166L664 186L698 365V523" fill="none" stroke="#ffdba2" stroke-width="4" opacity=".75"/>
+    <path d="M670 206L696 353H688L661 205Z" fill="#392433"/>
+    <rect x="489" y="190" width="153" height="169" rx="19" fill="url(#steel)" stroke="#643426" stroke-width="5"/>
+    <rect x="496" y="197" width="139" height="154" rx="15" fill="url(#sunset)" stroke="#231426" stroke-width="8"/>
+    <path d="M506 211H624M505 215H625" stroke="#e7966b" stroke-width="3" opacity=".35"/>
+    <path fill="#231b2d" d="M502 347V286Q504 279 523 282L528 298V347ZM581 329L626 306V347H581Z"/>
+    <path d="M582 328L628 304" stroke="#ffbc6d" stroke-width="4"/>
+    <path fill="#ffc996" opacity=".17" d="M507 206H532L578 346H552ZM548 206H555L600 335H594ZM594 206H610L629 267V305Z"/>
+    <path d="M506 346H623" stroke="#f7b66e" stroke-width="4" opacity=".5"/>
+    <path fill="url(#patina)" d="M464 184H657L699 382V532H464Z"/>
+    <path d="M554 76Q596 88 622 147L664 151L660 94Q656 70 628 70Z" fill="url(#steel)" stroke="#26172a" stroke-width="6"/>
+    <path d="M554 81L646 76M615 132L645 132" stroke="#efb582" stroke-width="5"/>
+    <path d="M641 76Q661 78 660 106L661 139H649Z" fill="url(#edge)" stroke="#69342c" stroke-width="4"/>
+    <path d="M655 84Q669 96 663 132L657 133Z" fill="#ffda71"/>
+    <path d="M662 92V124" stroke="#fff9c2" stroke-width="6"/>
+    <path d="M481 445V546M574 443V554" stroke="#a7391f" opacity=".6" stroke-width="2"/>
+    <path d="M464 555H524L535 567" fill="none" stroke="#f97948" stroke-width="4"/>
+    <path d="M681 501H706V526H681Z" fill="url(#steel)" stroke="#481a22" stroke-width="4"/>
+    <path d="M606 536H706" stroke="#481a22" stroke-width="5"/>
+    <path d="M615 543H690" stroke="#f7a357" stroke-width="4"/>
+  </g>
+</svg>

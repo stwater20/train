@@ -3,6 +3,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const schedule=require('../live/timetable.json');
+const {followMore}=require('./live_test_controls.cjs');
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  const base=process.argv[2]||'http://127.0.0.1:8128';
@@ -73,6 +74,7 @@ const schedule=require('../live/timetable.json');
   assert.equal(url.hash,'#st-tra-1000');assert.equal(url.searchParams.get('x'),'10');assert.ok(!url.searchParams.has('utm_source'));
   await shot('station-share');
   await el('#bList [data-no]').first().tap();
+  await followMore(p);
   await tap('#fShare');url=await shared();assert.match(url.hash,/^#tra-\d+/);
   await tap('#fClose');
   await tap('[data-tab=trip]');

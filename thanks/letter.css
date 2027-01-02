@@ -50,7 +50,7 @@ figure svg{display:block;width:100%;min-width:640px;position:relative;left:50%;t
 #letter{--gold:#9c4b33;color:#192f46;background:radial-gradient(ellipse at center,#fffdf5,#f5e8cd);position:relative}
 #letter:before,#letter:after{content:"";display:block;height:7px;background:repeating-linear-gradient(-52deg,#a44c39 0 20px,transparent 20px 38px,#25466a 38px 58px,transparent 58px 76px)}
 #letter article{padding-block:clamp(72px,9vw,144px)}
-#letter h2{margin-left:-.48em}
+@media(min-width:761px){#letter h2:not(:lang(en)){margin-left:-.48em}}
 #letter p:last-child{font-weight:700}
 #japan{position:relative;overflow:hidden}
 .stars{background:radial-gradient(ellipse at 80% 70%,#284a6c66,transparent 70%)}
@@ -77,6 +77,11 @@ footer p{font-size:clamp(14px,4.2vw,20px);letter-spacing:.025em;text-wrap:balanc
 #stamp:hover span:first-child{background:#b85c421a}
 #stamp .seal{width:min(23vw,108px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border:5px double;border-radius:50%;font:900 clamp(13px,3.6vw,19px)/1.5 serif;transform:translate(-50%,-50%) rotate(-15deg);visibility:hidden}
 .seal em{font:inherit;border-top:2px solid}
+#stamp:lang(en) .seal{white-space:normal;font-size:clamp(11px,3.2vw,16px);line-height:1.1;letter-spacing:0}
+.seal:lang(en) em{max-width:95%;margin-top:.2em;padding-top:.16em;text-wrap:balance}
+body:lang(en){letter-spacing:normal}
+article p:lang(en){text-align:start;text-wrap:pretty}
+small:lang(en){letter-spacing:.1em;text-wrap:balance}
 #stamp[aria-pressed=true] span:first-child{visibility:hidden}
 #stamp[aria-pressed=true] .seal{visibility:visible}
 body:not(.paused) #stamp[aria-pressed=true] .seal{animation:press .35s ease-out}
@@ -96,10 +101,20 @@ body:not(.paused) #stamp[aria-pressed=true] .seal{animation:press .35s ease-out}
   .hero{height:78%;object-position:76% top}
   header:after{background:linear-gradient(transparent 39%,#08192c66 55%,var(--ink) 78%),linear-gradient(#06183155,transparent 17%)}
   .sun{display:none}
-  .heading{left:7%;bottom:14%}
+  body{--edge:max(clamp(18px,5.5vw,26px),env(safe-area-inset-left),env(safe-area-inset-right));line-break:strict}
+  nav,.heading{inset-inline:var(--edge)}
+  .heading{bottom:14%;margin-inline:auto}
+  article,footer{padding-inline:var(--edge)}
+  h2:lang(ja){word-break:auto-phrase}
+  footer p:not(:lang(en)) br{display:none}
+  footer p:lang(en){max-width:48ch;margin-inline:auto}
+  article p,.heading p,blockquote{text-align:start;text-wrap:balance}
+  .ticket div{padding-inline:10px 4px;letter-spacing:0;text-wrap:balance}
+  .ticket strong:lang(en){font-size:clamp(17px,5.2vw,25px)}
+  #stamp span:first-child{white-space:normal;width:max-content;max-width:94%;text-wrap:balance}
   h1{font-size:clamp(26px,6vw,38px)}
   .heading p{font-size:16px;letter-spacing:.06em}
-  nav{justify-content:flex-start;gap:12px}
+  nav{justify-content:flex-start;gap:8px}
   .home span{display:none}
   #motion{position:static;font-size:12px}
   .end{margin-top:65px}

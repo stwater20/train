@@ -33,6 +33,16 @@ def read(name,lang):
 def local(lang,path):
     return ('' if lang=='zh' else '/'+lang)+path
 
+def keep_ending(text):
+    """Keep the last few characters together in long CJK reading passages.
+
+    Browsers limit balanced wrapping to short paragraphs. Apply only to
+    already escaped prose, leaving Latin words, links and numbers intact.
+    """
+    if len(text) < 65 or not text.endswith('。') or '<' in text:
+        return text
+    return re.sub(r'((?:(?<=[，、。；])[一-鿿ぁ-ヿ々]{4,12}|[一-鿿ぁ-ヿ々]{3,5})。)\Z', r'<span class="cjk-end">\1</span>', text)
+
 def write(path,s):
     path.parent.mkdir(parents=True,exist_ok=True)
     if not path.exists() or path.read_text()!=s:
@@ -154,6 +164,9 @@ def generate(root,site,paths,ui):
                 if path.startswith('/metro/'):
                     html=html.replace('/js/metro-network.js','/js/'+lang+'/metro-network.js')
                 html=LINK.sub(lambda m:m[1]+'/'+lang+'/',html)
+            if path == '/museum/':
+                # Localise the original sentences before adding line-break hints.
+                html=re.sub(r'<p>([^<>]+。)</p>', lambda m: '<p>'+keep_ending(m[1])+'</p>', html)
             html=chrome(html,lang,site,path)
             dest=local(lang,path)
             write(root/dest[1:]/'index.html',html)

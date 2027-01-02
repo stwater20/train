@@ -111,6 +111,7 @@ footer small{color:#c9d3d9;font-size:13px}
  .grid button{scroll-snap-align:start;padding:3px;border-radius:10px}
  .grid button:focus-visible{outline-offset:-1px}
  .grid img,.work .grid img{width:100%;max-width:122px}
+ .sheet h2{padding-inline:8px;text-wrap:balance}
  .sheet .buy{margin-top:8px;font-size:15px;min-height:44px;padding-inline:18px}
  footer .rail{padding:20px 0;gap:8px;font-size:13px}
  footer small{order:3;width:100%;text-align:center}

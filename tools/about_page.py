@@ -6,7 +6,7 @@ from i18n import LANG, SUPPORT_SCRIPT, alternatives, compact, local, switch, wri
 from metro import brand
 
 PAGE = '/about/'
-REV = '2027010302'
+REV = '2027010303'
 
 
 def tokyo_title(definitions):
@@ -67,9 +67,8 @@ def tokyo_title(definitions):
   <path d="M0 9h1440" stroke="#9f706d" stroke-width="8" stroke-dasharray="2 9"/>
   <g class="electric">{wires}</g>
   <g class="flying">
-    <path d="M13-130l175-1 42-40-39 0 31 25-18 15" fill="none" stroke="#3e3253" stroke-width="3"/>
-    <use href="#tokyo-coach"/><use href="#tokyo-coach" x="574"/>
-    <use href="#tokyo-head"/>
+    <use href="#tokyo-leading" x="-92"/>
+    <use href="#tokyo-coach" x="606"/>
   </g>
   <path d="M0 0h1440" stroke="#ffc188" stroke-width="3"/>
 </g>
@@ -202,19 +201,19 @@ def edition(lang, site):
     host = 'https://sectools.tw' + ('/en' if lang == 'en' else '')
     controls = [
         ('W', t('動力', 'Power', '力行'),
-         t('花蓮站看月台末端的開車燈。完成發車提示後，逐段推到 P 檔。',
+         t('先確認月台末端的開車燈。<span>依照發車提示，逐段推到 P&nbsp;檔。</span>',
            'Watch for the lamp at the end of the platform. Follow the departure prompt, then notch up to P.',
            'ホーム端の発車合図灯と画面の指示を確認し、P段へ一段ずつ進めます。')),
         ('N', t('回 N 檔', 'Neutral', 'N に戻す'),
-         t('接近速限就回 N 檔滑行。下坡時，記得再看一眼速度表。',
+         t('接近速限就回 N&nbsp;檔滑行。<span>下坡時，記得再看一眼速度表。</span>',
            'Coast in N as you approach the limit. Keep an eye on the speedometer on downhill grades.',
            '制限速度に近づいたらNに戻して惰行。下り坂では速度計にも気を配ります。')),
         ('S', t('煞車', 'Brake', 'ブレーキ'),
-         t('留意距停車位置還有多遠。逐段煞車，最後幾公尺用 B1、B2 微調。',
+         t('留意停車距離，逐段煞車。<span>最後幾公尺用 B1、B2 微調。</span>',
            'Watch the distance to the stop. Brake in stages, then use B1 or B2 for the last few metres.',
            '停止位置までの距離を見ながら段階的にブレーキをかけ、最後の数メートルはB1・B2で微調整します。')),
         (t('空白鍵', 'Space', 'Space'), t('開門', 'Doors', 'ドア開'),
-         t('在吉安站停穩再開門。看看停車誤差，下次試著再靠近一點。',
+         t('抵達吉安，等車停穩再開門。<span>看看車頭離停車標還差幾公尺。</span>',
            'Stop fully at Ji’an before opening the doors. Check how close you came to the mark and try again.',
            '吉安駅で完全に停車してからドアを開けます。停止位置とのずれを確認して、次はもう少し近くへ。')),
     ]
@@ -295,7 +294,7 @@ def edition(lang, site):
     <div class="intro">
       <div class="issue">{t('遊戲介紹　／　台灣・日本','GAME GUIDE　/　TAIWAN & JAPAN','ゲーム紹介　／　台湾・日本')}</div>
       <h1>{t('從駕駛席<br><strong>看台日鐵道</strong>','From the cab<br><strong>Taiwan &amp; Japan</strong>','運転席から見る<br><strong>台湾と日本の鉄道</strong>')}</h1>
-      <p>{t('東京站出發。過了這座橋，下一站就是神田。','Leaving Tokyo Station. Across the bridge, the next stop is Kanda.','東京駅を出発。橋を渡れば、次は神田です。')}</p>
+      <p>{t('<span>東京站出發。</span><span>過了這座橋，</span><span>下一站就是神田。</span>','Leaving Tokyo Station. Across the bridge, the next stop is Kanda.','<span>東京駅を出発。</span><span>橋を渡れば、</span><span>次は神田です。</span>')}</p>
       <nav>{links([('/',t('開始駕駛','Drive','運転する')),('#practice',t('第一站','First stop','運転入門')),('#evolution',t('美術演進','Compare','新旧比較')),('#shorts',t('試玩影片','Shorts','プレイ動画'))])}</nav>
     </div>
     <figure>{tokyo_title(shared)}<figcaption>JR {t('山手線　東京 — 神田','Yamanote Line　Tokyo — Kanda','山手線　東京 — 神田')}</figcaption></figure>
@@ -306,8 +305,8 @@ def edition(lang, site):
   <section id="views">
     <div class="chapter">01　/　ON BOARD</div>
     <h2>{t('今天，想坐在哪裡？','Where would you sit?','今日は、どの席に座りますか？')}</h2>
-    <p>{t('在東京站的駕駛室裡，望出去是直直的兩條鋼軌。鬆開煞車、推上動力，月台一根根柱子開始往後退。接下來，得看號誌、守速限，還得把車頭停在指定的位置。',
-      'Two rails stretch ahead of the cab at Tokyo Station. Release the brakes, notch up the power and watch the platform pillars slip past. Read the signals, hold the speed limit and bring the train to a halt at the marker.',
+    <p>{t('從東京站的駕駛室望出去，兩條鋼軌筆直伸向前方。鬆開煞車、推上動力，月台的柱子一根根往後退。一路上要看號誌、守速限，進站時還得把車頭對準停車標。',
+      'Two rails stretch ahead of the cab at Tokyo Station. Release the brakes, notch up the power and watch the platform pillars slip past. Read the signals, stay within the speed limit and stop at the marker.',
       '東京駅の運転台から、まっすぐに伸びる二本のレールが見えます。ブレーキを緩めて力行すると、ホームの柱が一本ずつ後ろへ。信号と制限速度を確かめながら、停止位置にぴたりと合わせます。')}</p>
     <p>{t('也有只想看海的時候。換到江之電的窗邊，或從橋上等一班山手線。乘客視角和電影模式會自動行駛。點選下方實拍，換個位置看看。',
       'Some days you just want to see the sea. Take a window seat on the Enoden or wait on a bridge for the Yamanote Line. Passenger and cinema modes drive for you. Pick a view below.',
@@ -318,9 +317,9 @@ def edition(lang, site):
       <div class="trial">
         <div class="stub">{t('花東線　／　單站練習','Hualien Line　/　Practice','花東線　／　ひと駅の練習')}</div>
         <h3 id="practice-title">{t('第一站，吉安','Next stop, Ji’an','次は吉安駅')}</h3>
-        <p>{t('月台末端亮起開車燈，下一站吉安，只有 3.4 公里。這一趟先不急著趕時間，試著讓車頭剛好停在停車標前。',
-          'The departure lamp lights up. Ji’an is just 3.4 km away. Take your time on this first run and see if you can bring the cab right up to the stop marker.',
-          'ホームの端で発車合図灯が点きました。次の吉安駅まで、わずか3.4 km。最初は時間を気にせず、停止位置目標にぴたりと合わせてみましょう。')}</p>
+        <p>{t('從花蓮到吉安，只有 3.4&nbsp;公里。先別急著趕時間，試著讓車頭剛好停在停車標前。',
+          'The departure lamp lights up. Ji’an is just 3.4&nbsp;km away. Take your time on this first run and see if you can bring the cab right up to the stop marker.',
+          'ホームの端で発車合図灯が点きました。次の吉安駅まで、わずか3.4&nbsp;km。最初は時間を気にせず、停止位置目標にぴたりと合わせてみましょう。')}</p>
         <div class="segment sketch" aria-hidden="true">
           <b>{t('花蓮','Hualien','花蓮')}</b>
           <div><svg viewBox="0 0 106 28"><g fill="currentColor"><path d="M1 22V8q1-3 5-3h43l3 3v14Zm53 0V8l3-3h37q5 0 7 5l4 9-2 3ZM9 3h18V1H9zm54 0h18V1H63z"/><path d="M5 23h10v3H5zm33 0h10v3H38zm21 0h10v3H59zm31 0h10v3H90z"/></g><path d="M4 16v-6h7v6Zm91-6h3l3 6h-6Z" fill="#fff4ce"/><path stroke="#fff4ce" stroke-width="6" stroke-dasharray="6 3" d="M15 13h33m10 0h33"/><path stroke="#f2b94e" stroke-width="2" d="M1 19h51m2 0h50"/></svg></div>
@@ -399,7 +398,7 @@ def edition(lang, site):
         <p>{t('謝謝你在這裡停一站。下一次開車，如果發現一面不對勁的號誌，或是想起哪一段窗景，希望你能告訴我們。',
           'Thank you for stopping here. If a signal looks out of place, or there’s a stretch of track you’d love to see from the cab, we’d love to hear from you.',
           '途中下車してくださって、ありがとうございます。気になる信号や、いつか運転席から見てみたい景色があれば、ぜひ教えてください。')}</p>
-        <p class="byline">{t('作者：陳勝舢、蔡宗霖','Created by Sheng-Shan Chen and 蔡宗霖','作者　陳勝舢・蔡宗霖')} <span>© 2026–2027</span></p>
+        <p class="byline">{t('<b>作者：陳勝舢、蔡宗霖</b>','<b>Created by <bdi>Sheng-Shan Chen</bdi> <bdi>and 蔡宗霖</bdi></b>','<b>作者　陳勝舢・蔡宗霖</b>')} <span>© 2026–2027</span></p>
         <div class="post-links">
           <a href="{url('/thanks/')}">{t('特別致謝・讀一封給未來列車長的信','Special thanks · A letter to a future conductor','特別な感謝を込めて・未来の車掌への手紙')}</a>
           <a href="https://www.twitch.tv/xiexiegoodboy" target="_blank" rel="noopener noreferrer">{t('到 Twitch 跟宗霖打聲招呼','Visit xiexiegoodboy on Twitch','Twitchで宗霖に会いに行く')}</a>
@@ -409,23 +408,23 @@ def edition(lang, site):
     <div class="project">
       <div>
         <h3>{t('一起把鐵道做得更好','Help shape the railway','一緒に鉄道を育てる')}</h3>
-        <p>{t('歡迎回報問題或提議新路線。喜歡這個專案，也歡迎到 GitHub 給我們一顆星，謝謝！',
+        <p>{t('歡迎回報問題，或告訴我們你想開哪條線。也歡迎到 GitHub 給我們一顆星，謝謝！',
           'Report a bug or suggest a new line. If you enjoy the simulator, we’d appreciate a star on GitHub. Thank you!',
           '不具合のご報告や新しい路線のご提案をお待ちしています。気に入ったら、GitHubでスターを付けていただけるとうれしいです。')}</p>
         <div class="post-links">
           <a href="{url('/report/')}">{t('回報問題','Report an issue','不具合の報告')}</a>
           <a href="https://github.com/stwater20/train" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="{host}/support" target="_blank" rel="noopener noreferrer">{t('小額贊助','Make a donation','少額で応援')}</a>
+          <a href="{host}/support" target="_blank" rel="noopener noreferrer">{t('小額贊助','Donate','少額で応援')}</a>
         </div>
       </div>
       <div>
         <h3>{t('遊戲資料與隱私','Game data and privacy','ゲームデータとプライバシー')}</h3>
-        <p>{t('遊戲進度、偏好與查車紀錄存在這台裝置的瀏覽器。清除網站資料前，請先備份進度。GitHub 的問題回報會公開。',
+        <p>{t('遊戲進度、偏好與查車紀錄都存在瀏覽器裡。清除網站資料前，請先備份進度。在 GitHub 回報的問題會公開。',
           'Progress, preferences and recent searches are stored in this browser. Back up your progress before clearing site data. GitHub issues are public.',
           '進行状況、設定、検索履歴はこのブラウザに保存されます。サイトデータを消す前に進行状況をバックアップしてください。GitHubの報告内容は公開されます。')}</p>
         <div class="post-links">
-          <a href="{url('/privacy/')}">{t('本機資料說明','Local storage','端末のデータ')}</a>
-          <a href="{host}/privacy-policy" target="_blank" rel="noopener noreferrer">{t('隱私權政策','Privacy policy','プライバシーポリシー')}</a>
+          <a href="{url('/privacy/')}">{t('本機資料說明','Storage','端末のデータ')}</a>
+          <a href="{host}/privacy-policy" target="_blank" rel="noopener noreferrer">{t('隱私權政策','Privacy','プライバシーポリシー')}</a>
           <a href="https://sectools.tw/tools" target="_blank" rel="noopener noreferrer">{t('更多工具','More tools','ツール一覧')}</a>
         </div>
       </div>

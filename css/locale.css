@@ -129,3 +129,21 @@ html .rail-fleet .filters div{flex-wrap:wrap}
  .guide header .lookup #results{position:fixed;top:60px;left:5vw;width:90vw}
  html:lang(en) .guide .hero .wrap{padding-bottom:clamp(155px,40vw,228px)}
 }
+/* Balance short paragraphs in reading views without changing white-space
+   on timetables, game controls or horizontally scrolling station lists. */
+@media(max-width:710px){
+ :is(.guide,[data-guide],[data-focus],.rail-museum,.rail-fleet,.rail-delays,.rail-status,.japan-museum,.japan-fleet,.bento,.zero) main,
+ main.wrap,main:has(>.hero,>.vista),footer.wrap,.rail-guide .about{
+   & :is(h1,h2,h3,p):is(:lang(zh),:lang(ja)):not(.stlinks){
+     line-break:strict;text-wrap-style:balance
+   }
+ }
+ .cjk-end{display:inline-block;max-width:100%}
+ /* Each route list has a different number of destinations. Keep the
+    short station labels aligned and avoid a one-stop row. */
+ .rail-guide .stlinks:not(:lang(en)):has(>a:nth-child(n+20)[href*="/live/route/"]){
+   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px;
+   &:has(>a:nth-child(4n+1):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+   &>a{display:grid;place-items:center;text-align:center;min-height:44px;text-wrap:balance}
+ }
+}

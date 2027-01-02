@@ -4,7 +4,7 @@ from metro import brand
 from i18n import LANG, local, alternatives, compact, switch, write
 
 PATH = '/updates/scenery/'
-REV = '2026122902'
+REV = '2027010301'
 DATE = '2026-12-29'
 TITLE = ('車窗外的新風景', 'A new view from the train', '車窓に広がる新しい景色')
 
@@ -149,7 +149,7 @@ def generate(root,site):
 <meta property="og:image" content="{photo}"><meta property="og:type" content="article"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css">
 <link rel="stylesheet" href="/css/scenery-update.css?v={REV}"><script defer src="/js/locale.js"></script><script defer src="/js/scenery-update.js?v={REV}"></script>
-<script type="application/ld+json">{schema}</script></head><body>
+<script type="application/ld+json">{schema}</script></head><body class="scenery-story">
 <header><a href="{home}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>{name}</a>{switch(lang,PATH)}</header>
 <main>
 <article>
