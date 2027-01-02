@@ -1,5 +1,5 @@
 import { preferences } from './preferences.mjs?v=2027010112';
-import { createTour } from './tour.mjs?v=2027010112';
+import { createTour } from './tour.mjs?v=2027010201';
 import { mission } from './mission.mjs?v=2027010105';
 import { boarding,gameName } from './lobby.mjs?v=2027010112';
 import { createNetwork } from './network.mjs';
@@ -166,6 +166,23 @@ async function start(){
       act({type:'dress',...tour.journal.appearance()});
       act({type:'visit',station:id});
     }});
+  let table,openingTable=false,autoTable=location.hash==='#model';
+  async function openTable(){
+    if(openingTable||table?.active||!home)return;
+    openingTable=true;
+    controls.stop();
+    try{
+      if(!table){
+        const {modelTable}=await import('./model-table.mjs?v=2027010201');
+        table=modelTable({sound,asset,send:act,redraw:syncSeat,park:()=>eye?.park()});
+      }
+      if(home)table.open(ready?me?.id:null);
+    }catch(error){
+      console.error('Model table unavailable',error);
+      notice('暫時無法開啟模型桌，請重試');
+    }finally{openingTable=false;}
+  }
+  $('modelEntry').onclick=openTable;
   $('toTour').onclick=()=>goHome('home');
   function lobbyState(force=false){
     if(plan)entry.update({mine,trains,me,plan,exploring:outside(),connected:ready&&!!eye,failed:broken,onlineText:$('online').textContent,force});
@@ -312,10 +329,10 @@ async function start(){
     job.update();
     const landscape=tour.update({home,station,mine,trains,selected,broken,connected:ready&&!!eye});
     const p=motion.self;
-    sound.scene(home?'title':station?'station':mine?.explore?'train':'party',mine?.speed||0,
+    if(!table?.active)sound.scene(home?'title':station?'station':mine?.explore?'train':'party',mine?.speed||0,
       station&&(p.y<0||p.x< -6),landscape.weather==='rain',!!station&&landscape.trainDue>performance.now());
     eye?.set({...(mine||parked),...landscape,props:cabin.props,items:cabin.items,clockOffset,hornUntil,self:motion.self,others:motion.others},
-      tour.observing?'watch':seat,!$('eye').hidden&&!entry.visible,trains);
+      tour.observing?'watch':seat,!$('eye').hidden&&!entry.visible&&!table?.active,trains);
   }
   function textHeader(){
     document.querySelector('header h1').textContent=exploring()?'鐵道漫遊':'列車大亂鬥';
@@ -370,7 +387,7 @@ async function start(){
     const button=$('retryView');
     button.disabled=true;
     try{
-      const {createView}=await import('./first-person.mjs?v=2027010112');
+      const {createView}=await import('./first-person.mjs?v=2027010201');
       if(retry){
         // Keep the socket, trip, and inputs alive even after a GPU reset.
         eye?.dispose();
@@ -764,6 +781,8 @@ async function start(){
     if(holding)text('relink','連線中斷，正在重新連線。座位保留 '+Math.max(0,left)+' 秒');
   }
   function receive(msg){
+    if(msg.type==='layout'){table?.receive(msg.layout);return;}
+    if(table?.active&&msg.type==='error'){table.notify(msg.message);return;}
     if(msg.type==='hello'){
       if(holding&&msg.resumed)notice('連線恢復，回到原本的座位');
       else if(holding)farewell='原本的座位已經讓出，請重新上車';
@@ -771,10 +790,15 @@ async function start(){
       motion.resync();
       tour.resume(msg.spotScore);
       me=msg;tour.journal.sync(me);ready=true;seatKey=msg.key||'';
+      if(table?.active)table.connect(me.id);
+      else if(msg.layout)autoTable=true;
       try{sessionStorage.setItem('rail-play-seat',seatKey);}catch{}
       text('who',me.name);$('offline').hidden=true;$('drive').disabled=$('ride').disabled=false;
       $('connection').classList.add('ready');$('connection').disabled=true;
-    }else if(msg.type==='state')updateWorld(msg);
+    }else if(msg.type==='state'){
+      updateWorld(msg);
+      if(autoTable){autoTable=false;if(home)openTable();}
+    }
     else if(msg.type==='spotted'||msg.type==='seen')tour.result(msg);
     else if(msg.type==='kicked')farewell='車主請你下車了，換一班車吧';
     else if(msg.type==='shift'&&mine&&msg.id===mine.id){
@@ -844,6 +868,7 @@ async function start(){
   // running on the server and the next connection continues from there.
   function lost(ws){
     if(ws!==socket)return;
+    table?.disconnect();
     socket=null;ready=false;send=null;wantLeave=false;
     ws.close();
     if(paused)return;
@@ -871,6 +896,7 @@ async function start(){
       if(ws!==socket)return;
       if(e.code!==4001)return lost(ws);
       // The same seat is now open in another tab. Do not fight over it.
+      table?.disconnect(true);
       socket=null;ready=false;send=null;seatKey='';
       farewell='已在另一個分頁繼續這趟車';
       lobby();
@@ -898,6 +924,7 @@ async function start(){
   window.addEventListener('online',wake);
   document.addEventListener('visibilitychange',wake);
   window.addEventListener('pagehide',()=>{
+    table?.disconnect();
     paused=true;ready=false;me=null;holding=0;relink();socket?.close();socket=null;
     updateWorld({online:0,trains:[]});$('drive').disabled=true;
   });

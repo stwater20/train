@@ -194,19 +194,18 @@ function fittingRoom(el){
     fallback.innerHTML=icon('wardrobe');
     fallback.dataset.outfit=look.outfit;
     try{
-      const [T,{createAvatar}]=await Promise.all([import('three'),import('./avatars.mjs?v=2027010111')]);
+      const [T,{createAvatar}]=await Promise.all([import('three'),import('./avatars.mjs?v=2027010201')]);
       if(token!==request)return;
       if(!renderer){
         scene=new T.Scene();
-        camera=new T.OrthographicCamera(-.69,.69,1.81,-.08,.1,10);
+        camera=new T.OrthographicCamera(-.704,.704,1.86,-.068,.1,10);
         camera.position.z=-4;
         camera.lookAt(0,0,0);
         renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
         renderer.setSize(352,482,false);
       }
       clear();
-      avatar=createAvatar({id,name:'旅人',...look});
-      avatar.label.visible=false;
+      avatar=createAvatar({id,name:'旅人',...look,incognito:true});
       avatar.update({gesture:'wave'},0,0);
       scene.add(avatar.group);
       if(field==='bag'||!field)angle=field&&look.bag===1?Math.PI*.78:.32;

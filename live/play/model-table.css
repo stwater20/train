@@ -1,0 +1,153 @@
+/* Station enamel signs and the brass trim of the model railway controller. */
+#tour #modelEntry{min-height:50px;width:100%;padding:0 18px;gap:10px;color:#fff6d9;background:linear-gradient(#1c5557,#0a363d);border-color:#fff0b78c;box-shadow:0 3px #052d33,0 6px 15px #07232142}
+#modelEntry span{font-size:17px;letter-spacing:.035em}
+#modelEntry small{color:#ffdf95;margin-left:auto}
+#modelEntry svg:first-child{color:#ffda83}
+@media(max-width:365px),(orientation:landscape) and (max-height:570px){
+  #tour #modelEntry{min-height:44px;gap:6px;padding-inline:11px}
+  #modelEntry span{font-size:15px}
+  #modelEntry small{font-size:11px}
+  #tour #modelEntry svg{width:17px}
+}
+@media(orientation:landscape) and (max-height:375px){
+  #tour .tripStart{gap:4px;bottom:6px}
+  #tour .tripLogo span{display:none}
+  #tour .tripLogo strong{font-size:32px}
+  #tour .tripLinks button{min-height:40px}
+}
+@media(orientation:landscape) and (max-width:649px){
+  #modelEntry small{display:none}
+  #modelEntry span{flex:1}
+}
+#modelTable{
+  --brass:#ffcf77;--muted:#b0c9c7;--trim:#ffffff21;--case:#14363c;
+  --pad-l:max(9px,env(safe-area-inset-left));--pad-r:max(9px,env(safe-area-inset-right));
+  position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;
+  padding:0;border:0;border-radius:0;overflow:hidden;overscroll-behavior:none;
+  color:#fff9e8;background:radial-gradient(ellipse at 50% 42%,#326361,#143c40 64%,#0e282f);
+  color-scheme:dark;user-select:none;-webkit-user-select:none
+}
+#modelTable[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#modelTable::backdrop{background:#0e282f}
+#modelTable button{min-height:44px;min-width:42px;font-weight:680;line-height:1.2;gap:6px;color:#fff9e8;border:1px solid var(--trim);background:#ffffff0c;border-radius:13px}
+#modelTable button:focus-visible{outline:2px solid #ffe4a1}
+#modelTable button:not(:disabled):active{filter:brightness(1.16)}
+#modelTable svg{width:21px;height:21px}
+.mtHead,.mtFoot{padding-inline:var(--pad-l) var(--pad-r);position:relative;z-index:1}
+.mtHead{display:flex;align-items:center;gap:8px;padding-block:calc(8px + env(safe-area-inset-top)) 8px;background:#0e2c32cc;border-bottom:1px solid var(--trim)}
+.mtLogo{display:grid;gap:4px;margin-right:auto;padding-left:3px;line-height:1.1}
+.mtLogo strong{font-size:19px;font-weight:800;letter-spacing:.12em}
+.mtLogo small{color:var(--brass);font:bold 10px/1.1 system-ui;letter-spacing:.09em}
+.mtPeople{display:flex;align-items:center;gap:6px;font-size:14px;margin-right:5px;font-weight:650}
+.mtPeople svg{color:#91e5c2}
+.mtStage{position:relative;min-width:0;min-height:0;isolation:isolate}
+#modelCanvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:0}
+#modelTable.mtCab #modelCanvas{cursor:grab}
+.mtZoom{display:flex;gap:3px;margin-right:auto;padding-inline:8px}
+#modelTable .mtZoom button{background:#0d3136e6;min-height:40px;min-width:40px}
+#modelTable .mtZoom svg{width:17px;height:17px}
+.mtToast{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:95%;width:max-content;padding:8px 14px;color:#fff7de;background:#0a2a32f2;border:1px solid #fff3;border-radius:16px;box-shadow:0 4px 12px #07161b3b;font-weight:650;text-align:center;pointer-events:none}
+.mtFoot{display:flex;flex-wrap:wrap;align-items:end;justify-content:center;gap:12px 26px;
+  padding-block:10px max(12px,env(safe-area-inset-bottom));background:linear-gradient(#14363c,#0b262c);border-top:1px solid #8cb3a866}
+.mtBuild{display:grid;gap:7px;width:min(100%,484px)}
+.mtStatus{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#c7d9d7;font-weight:550}
+#modelRoute{color:#8ee6ba;letter-spacing:.045em}
+#modelRoute.gap{color:#ffb478}
+.mtRack{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+#modelTable .mtRack button{flex-direction:column;min-width:0;gap:0;min-height:51px;box-shadow:0 3px #061c21,inset 0 1px #ffffff0f;background:#21454c}
+#modelTable .mtRack small{font-size:11px;margin-top:2px}
+#modelTable .mtRail{width:26px;height:26px;stroke-width:2.15}
+.mtRail path:first-child{opacity:.65;stroke-width:3}
+.mtTurn .mtRail{transform:rotate(90deg)}
+#modelTable .mtRack button[aria-pressed=true]{color:#143239;background:var(--brass);box-shadow:0 3px #ad7333,inset 0 1px #fff8d7;border-color:#ffe3ac}
+.mtDrive{display:flex;align-items:stretch;gap:6px;width:min(100%,484px);justify-content:center}
+#modelTable .mtDrive button{white-space:nowrap;padding:0 10px;min-height:52px}
+#modelTable #modelCab,#modelTable #modelClaim{background:#276360;color:white;flex:1}
+#modelTable #modelCab{white-space:nowrap}
+#modelTable #modelPower{background:var(--brass);color:#20373a;box-shadow:0 3px #a66c2c,inset 0 1px #ffe9c7;flex:1}
+#modelTable #modelBrake{background:#7e3933;border-color:#fdab8899}
+#modelTable #modelBrake svg{width:15px;height:15px;fill:currentColor}
+.mtMeter{display:grid;grid-template-columns:auto auto;align-items:baseline;align-content:center;justify-content:center;gap:1px 4px;background:#051d23;border:1px solid #34535b;border-radius:10px;min-width:74px;color:#f9ebbb;line-height:1}
+.mtMeter b{font:700 25px/1 ui-monospace,monospace}
+.mtMeter small{font:650 10px/1 system-ui;color:#a5bfbf}
+#modelGear{grid-column:1/-1;font-size:11px;font-weight:650;letter-spacing:.08em;color:#80dfbd;text-align:center}
+#modelRiding{align-self:center;max-width:35%;font-size:13px;color:#e4e6c8;font-weight:650}
+.mtCab :is(.mtBuild,.mtZoom){display:none}
+#modelPanel{position:absolute;inset:0;background:#071c22b8;display:grid;place-items:center;padding:10px;z-index:4}
+.mtPaper{width:min(100%,360px);max-height:calc(100dvh - 30px);overflow:auto;display:grid;gap:12px;padding:16px 18px 20px;border-radius:23px;background:#14383e;border:1px solid #c6e0d754;box-shadow:0 15px 40px #02131766}
+.mtTitle{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:19px}
+.mtPaper p{margin:0;color:#d4e6e2;font-weight:550;font-size:14px;line-height:1.65}
+#modelCrew{color:var(--brass)}
+#modelTable #confirmReset{background:#894138}
+#modelLink{min-width:0;background:#051d23;border:1px solid #ffffff45;padding:10px}
+@media(min-width:980px){
+  .mtHead{padding-inline:24px}
+  .mtFoot{padding-block:14px 18px}
+  .mtDrive{width:448px}
+  .mtCab .mtDrive{width:530px}
+  #modelTable:not(.mtCab) .mtDrive button{min-height:62px;flex-direction:column}
+  #modelTable:not(.mtCab) .mtDrive{align-self:center}
+}
+@media(max-width:979px) and (orientation:landscape){
+  #modelTable:not(.mtCab){grid-template-columns:1fr 188px;grid-template-rows:auto 1fr}
+  .mtHead{grid-column:1/-1}
+  #modelTable:not(.mtCab) .mtFoot{align-content:center;gap:10px;padding-inline:7px var(--pad-r);border-top:none;border-left:1px solid var(--trim)}
+  .mtRack{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .mtStatus{display:grid;justify-content:center;text-align:center}
+  #modelTable:not(.mtCab) .mtDrive{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #modelTable:not(.mtCab) .mtDrive button{flex-direction:column;min-width:0;padding:0;gap:3px;font-size:13px}
+  #modelTable:not(.mtCab) .mtMeter{min-width:0}
+  #modelTable:not(.mtCab) .mtMeter b{font-size:21px}
+  #modelTable:not(.mtCab) .mtMeter small{display:none}
+  #modelTable:not(.mtCab) .mtMeter span{font-size:10px}
+  #modelTable:not(.mtCab) #modelCab{grid-column:auto}
+  #modelTable:not(.mtCab) #modelRiding{max-width:none;grid-column:span 2}
+  #modelTable:not(.mtCab) #modelClaim{grid-column:span 2}
+}
+@media(max-height:490px){
+  .mtHead{padding-block:max(2px,env(safe-area-inset-top)) 3px}
+  .mtFoot{padding-block:6px max(7px,env(safe-area-inset-bottom))}
+  #modelTable .mtRack button{min-height:43px}
+  #modelTable .mtDrive button{min-height:44px}
+  #modelTable .mtHead button{min-height:40px}
+  #modelTip{display:none}
+}
+@media(max-width:660px) and (orientation:landscape){
+  #modelTable:not(.mtCab){grid-template-columns:1fr 164px}
+  #modelTable .mtZoom{padding:0;gap:1px}
+  #modelTable:not(.mtCab) .mtFoot{gap:7px;padding-inline:4px}
+  #modelTable .mtRack{gap:3px}
+  .mtDrive{gap:4px}
+}
+@media(max-width:545px){
+  .mtHead{gap:5px}
+  #modelTable:not(.mtCab) .mtLogo{display:none}
+  #modelTable .mtZoom{padding:0;gap:1px}
+  #modelTable .mtZoom button{min-width:37px}
+  .mtLogo strong{font-size:17px}
+  .mtPeople{gap:4px;margin-right:2px}
+  #modelTable .mtDrive button{font-size:14px;padding:0 7px;flex-direction:column;gap:3px}
+  #modelTable #modelCab{min-width:62px}
+  #modelTable #modelPower{min-width:50px}
+  .mtDrive{gap:5px}
+  .mtRack{gap:4px}
+}
+@media(max-width:365px){
+  .mtHead,.mtFoot{padding-inline:5px}
+  .mtHead{gap:2px}
+  .mtPeople{margin-right:0}
+  #modelTable .mtZoom button{min-width:36px}
+  #modelTable .mtHead button{min-width:38px}
+  .mtLogo small{font-size:9px}
+  .mtLogo strong{font-size:16px}
+  .mtPeople{font-size:12px}
+  .mtPeople svg{display:none}
+  .mtDrive{gap:3px}
+  #modelTable .mtDrive button{font-size:13px;min-width:37px;padding:0 5px}
+  #modelTable .mtRack{gap:3px}
+  #modelTable .mtRail{width:23px;height:23px}
+  .mtMeter{min-width:57px}
+  .mtMeter b{font-size:21px}
+  .mtMeter small{font-size:9px}
+  .mtStatus{font-size:12px}
+}

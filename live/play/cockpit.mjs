@@ -3,6 +3,7 @@
 import * as T from 'three';
 
 const systems = {
+  model:{name: '縱谷模型線', scale: 120, tint: '#ffcf79', body: 0x315861, levels: [0,26,54,86]},
   tra:  {name: '台鐵', scale: 160, tint: '#70d2ff', body: 0x4f6975, levels: [0,45,90,130]},
   thsr: {name: '台灣高鐵', scale: 320, tint: '#ffb267', body: 0x596177, levels: [0,100,220,300]},
   trtc: {name: '台北捷運', scale: 80, tint: '#d7abff', body: 0x516770, levels: [0,30,55,80]}
@@ -208,9 +209,9 @@ function instruments(panel, spec) {
     const speed = Math.max(0, Math.round(t.speed));
     const target = spec.levels[t.level];
     const stops = t.path?.stops ?? [];
-    const end = stops.at(-1)?.name ?? '';
+    const end = t.modelSign ?? stops.at(-1)?.name ?? '';
     const remaining = Math.max(0, (t.path?.length ?? 0) - t.pos);
-    const distance = remaining < 1000 ? Math.ceil(remaining) + ' m' : (remaining/1000).toFixed(1) + ' km';
+    const distance = t.modelLength ?? (remaining < 1000 ? Math.ceil(remaining) + ' m' : (remaining/1000).toFixed(1) + ' km');
     const fraction = Math.round(380*t.pos / (t.path?.length || 1));
     const riders = t.riders?.length || 0;
     const key = [speed, target, distance, end, fraction, riders, t.arrived].join('/');
@@ -263,11 +264,11 @@ function instruments(panel, spec) {
 
     rect(847,28,396,52,5,'#203845');
     text(spec.name,862,55,29,spec.tint,184,'left');
-    text('乘客 ' + riders,1227,55,27,white,158,'right');
-    text(end + (t.arrived ? ' 到站' : ' 行'),1045,134,60,white,365);
+    text((t.modelSign?'同桌 ':'乘客 ') + riders,1227,55,27,white,158,'right');
+    text(t.modelSign || end + (t.arrived ? ' 到站' : ' 行'),1045,134,60,white,365);
     rect(855,185,380,8,4,'#334852');
     if (fraction > 0) rect(855,185,fraction,8,4,spec.tint);
-    text('距終點',862,234,27,dim,116,'left');
+    text(t.modelSign?'線路':'距終點',862,234,27,dim,116,'left');
     text(distance,1224,231,44,amber,236,'right');
     texture.needsUpdate = true;
   };

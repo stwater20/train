@@ -4,6 +4,7 @@ import {changeCabin, emptyCabin, cabinState} from './interactions.mjs';
 import {resolveSeat, stepWalk, spawnAt, spawnStation, canSit, standAt} from './walk.mjs';
 import {createShift, advanceShift, actShift, leaveShift, letGo, shiftView, isPartyMode} from './shift.mjs';
 import {crowdAt} from './crowd.mjs';
+import {createLayout, advanceLayout, editLayout, releaseLayout} from './layout.mjs';
 const targets = { tra: [0, 45, 90, 130], thsr: [0, 100, 220, 300], trtc: [0, 30, 55, 80] };
 const names = ['石虎', '山羌', '藍鵲', '黑熊', '水鹿', '白鷺', '飛鼠', '海豚'];
 
@@ -217,6 +218,7 @@ export class World {
     this.receivers = new Map();
     this.cars = new Map();
     this.stations = new Map(stops.map(id => [id,new Set()]));
+    this.layout = null;
   }
 
   // The key is sent only to its owner. It is the proof needed to return to
@@ -231,9 +233,11 @@ export class World {
       const {id, name} = back;
       delete back.awayAt;
       this.receivers.set(id, receive);
-      receive({type: 'hello', id, name, key, missions:true, resumed:true, spotScore:back.spotScore||0, ...appearance(back)});
+      receive({type: 'hello', id, name, key, missions:true, resumed:true, spotScore:back.spotScore||0,
+        ...(back.layout&&{layout:true}), ...appearance(back)});
       this.tick();
       this.showCabin(back);
+      if(back.layout)this.joinLayout(back,Date.now());
       return id;
     }
     const id = crypto.randomUUID();
@@ -257,6 +261,12 @@ export class World {
       for (const p of car.members) p.ride = p.pose = null;
       this.cars.delete(id);
     }
+    if(this.layout){
+      const l=this.layout;
+      l.people=[...this.players.values()].filter(p=>p.layout&&!p.awayAt).map(({id,name})=>({id,name}));
+      if(!l.people.length)this.layout=null;
+      else if(!l.people.some(p=>p.id===l.driver))releaseLayout(l);
+    }
   }
 
   restore(player, receive) {
@@ -264,6 +274,61 @@ export class World {
     this.receivers.set(player.id, receive);
     if(player.train||player.ride)this.mount(player);
     else if(player.stop)this.stations.get(player.stop).add(player);
+    else if(player.layout)this.layout??=createLayout();
+  }
+
+  // One shared model table. Keep the board out of both the public map and
+  // individual socket attachments. Only its builders receive these packets.
+  publishLayout(){
+    const l=this.layout;
+    this.lastLayoutSync=l.time;
+    const msg={type:'layout',time:l.time,layout:{...l,tiles:l.tiles.slice(),people:l.people.slice()}};
+    for(const {id} of l.people)this.receivers.get(id)(msg);
+  }
+
+  joinLayout(p,now){
+    const l=this.layout??=createLayout(now);
+    advanceLayout(l,now);
+    if(!l.people.length)l.driver=p.id;
+    p.layout=true;
+    if(!l.people.some(q=>q.id===p.id))l.people.push({id:p.id,name:p.name});
+    this.publishLayout();
+  }
+
+  exitLayout(p,hold=false){
+    if(!p.layout)return;
+    const l=this.layout;
+    advanceLayout(l,Date.now());
+    if(l.driver===p.id)releaseLayout(l);
+    l.people=l.people.filter(q=>q.id!==p.id);
+    if(!hold)delete p.layout;
+    if(l.people.length)this.publishLayout();
+    else if(![...this.players.values()].some(q=>q.layout))this.layout=null;
+  }
+
+  tickLayout(now=Date.now()){
+    const l=this.layout;
+    if(!l||(!l.speed&&!l.level)||now-this.lastLayoutSync<900)return;
+    advanceLayout(l,now);
+    this.publishLayout();
+  }
+
+  tableAction(p,m,now,error){
+    if(m.action==='join'){
+      if(p.train||p.ride||p.stop)return error('請先回到出發畫面，再加入模型桌。');
+      return this.joinLayout(p,now);
+    }
+    if(!p.layout)return error('請先加入模型桌。');
+    if(m.action==='leave'||m.type==='leave'){
+      this.exitLayout(p);
+      return this.receivers.get(p.id)({type:'layout',time:now,layout:null});
+    }
+    const l=this.layout;
+    const moving=l.speed||l.level;
+    advanceLayout(l,now);
+    const reason=editLayout(l,p.id,m);
+    if(!reason||moving&&!l.speed&&!l.level)this.publishLayout();
+    if(reason)error(reason);
   }
 
   exitStation(p) {
@@ -319,6 +384,10 @@ export class World {
   }
 
   get moving() {
+    return !!(this.layout?.speed||this.layout?.level)||this.trainsMoving;
+  }
+
+  get trainsMoving() {
     for (const {train} of this.players.values()) {
       if(train?.shift?.mode){
         if(!train.shift.finished&&!train.shift.waiting)return true;
@@ -388,7 +457,8 @@ export class World {
     const now = Date.now();
     // Nothing is left to hold once the train itself has gone.
     for (const p of this.players.values())
-      if (p.awayAt && (now - p.awayAt >= seatHeld || !p.train && !p.ride && !p.stop)) this.remove(p);
+      if (p.awayAt && (now - p.awayAt >= seatHeld || !p.train && !p.ride && !p.stop && !p.layout)) this.remove(p);
+    this.tickLayout(now);
     const trains=[], personal=new Map();
     for (const car of [...this.cars.values()]) {
       const {driver:p,members}=car;
@@ -459,6 +529,7 @@ export class World {
   }
 
   disembark(p) {
+    this.exitLayout(p);
     this.exitStation(p);
     const id=p.train?.id||p.ride;
     const car=this.cars.get(id);
@@ -482,9 +553,10 @@ export class World {
   drop(id, since = Date.now()) {
     const p = this.players.get(id);
     const car = this.cars.get(p?.train?.id || p?.ride);
-    if (!car?.driver && !p?.stop) return this.leave(id);
+    if (!car?.driver && !p?.stop && !p?.layout) return this.leave(id);
     p.awayAt = since;
     this.receivers.set(id, () => {});
+    this.exitLayout(p,true);
     if (car?.driver) letGo(car.driver.train, p);
     this.tick();
   }
@@ -524,6 +596,8 @@ export class World {
     if (!p) return;
     const error = message => this.receivers.get(id)({type: 'error', message});
     const now = Date.now();
+    if(m?.type==='layout'||(p.layout&&m?.type==='leave'))return this.tableAction(p,m,now,error);
+    if(p.layout&&m?.type!=='ping'&&m?.type!=='dress')return error('請先離開模型桌。');
     const trainId=p.train?.id||p.ride,car=this.cars.get(trainId);
     const train=car?.driver?.train;
     const party=train?.shift?.mode;

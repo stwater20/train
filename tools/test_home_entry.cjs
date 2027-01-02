@@ -4,11 +4,16 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const base=(process.argv[2]||'http://127.0.0.1:8128').replace(/\/$/,'');
 const playLink='a[href="/live/play/"]';
+const labels={
+  zh:['鐵道漫遊',/拼軌.*混入人群.*真人/,/多人連線/],
+  en:['Railway Roam',/Build tracks.*blend in.*real players/,/Multiplayer.*Chinese/],
+  ja:['鉄道漫遊',/線路.*人混み.*プレイヤー/,/マルチプレイ.*中国語版/]
+};
 
 async function run(){
   const browser=await chromium.launch({channel:'chrome'});
   try{
-    const page=await browser.newPage({reducedMotion:'reduce',serviceWorkers:'block'});
+    const page=await browser.newPage({isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'});
     page.setDefaultTimeout(8000);
     const errors=[],maps=[];
     page.on('pageerror',e=>errors.push(e.message));
@@ -16,16 +21,72 @@ async function run(){
       const map=new URL(r.url()).pathname.match(/\/js\/rail-map\/(\w+)\.js$/);
       if(map)maps.push(map[1]);
     });
+    const active={online:12,available:3,full:false};
+    let status=active;
     await page.route('**/*',r=>{
       const url=r.request().url();
       if(url==='https://rail-play.sectools.tw/status')return r.fulfill({
-        headers:{'Access-Control-Allow-Origin':'*'},json:{online:12,available:3,full:false}
+        headers:{'Access-Control-Allow-Origin':'*'},json:status
       });
       return url.startsWith(base+'/')?r.continue():r.abort();
     });
     await page.addInitScript(()=>{
       localStorage.setItem('cabRoute',JSON.stringify('pingxi'));
+      sessionStorage.setItem('live-opening-seen','1');
+      // The Live panel runs normally without downloading maps or external tiles.
+      if(location.pathname.endsWith('/live/'))window.maplibregl={
+        Map:class {
+          on(event,fn){if(event==='load')fn()}
+          once(event,fn){if(event==='style.load')fn()}
+          off(){} resize(){} setSky(){} getLayer(){} getSource(){} addSource(){} addLayer(){}
+          fitBounds(){} easeTo(){} jumpTo(){} setPadding(){} getBearing(){return 0} getPitch(){return 0}
+          getZoom(){return 5} getCenter(){return {lng:121.6,lat:25.05,toArray:()=>[121.6,25.05]}}
+          project(){return {x:-100,y:-100}}
+        },
+        LngLatBounds:class {extend(){}}
+      };
     });
+    async function checkEntry(entry,lang){
+      const [title,game,mode]=labels[lang];
+      assert.equal(await page.locator(playLink).count(),1);
+      assert.equal(await entry.getAttribute('hreflang'),'zh-Hant');
+      assert.equal(await entry.getAttribute('data-language'),lang);
+      assert.equal(await entry.evaluate(a=>a.href),base+'/live/play/');
+      assert.equal(await entry.locator('strong').textContent(),title);
+      const description=await entry.locator('small').textContent();
+      assert.match(description,game);
+      for(const [width,height] of [[1366,844],[320,568],[844,390],[390,844]]){
+        await page.setViewportSize({width,height});
+        if(page.url().includes('/live/')){
+          // Let the map's matchMedia listeners reset the bottom sheet on rotation.
+          await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+          if(await page.getAttribute('#fold','aria-expanded')==='false')await page.tap('#fold');
+          if(!await page.locator('#overviewMore').evaluate(el=>el.open))await page.tap('#overviewMore > summary');
+        }
+        await entry.scrollIntoViewIfNeeded();
+        await page.locator('.play-entry.can-join').waitFor();
+        assert.match(await entry.locator('.play-presence').textContent(),/^12 /);
+        assert.match(await entry.locator('.play-meta').textContent(),mode);
+        assert.ok(await entry.evaluate(a=>{
+          const r=a.getBoundingClientRect();
+          return r.left>=0 && r.right<=innerWidth+1 && r.height>=44 &&
+            [...a.querySelectorAll('.play-copy, strong, small, .play-meta, b'),a]
+              .every(n=>n.scrollWidth<=n.clientWidth+1 && n.scrollHeight<=n.clientHeight+1);
+        }),page.url()+' '+width);
+        await entry.tap({trial:true});
+      }
+      // Refresh the visible card as if returning from another browser tab.
+      status={online:128,available:0,full:true};
+      await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+      await page.locator('.play-entry:not(.can-join) .play-presence').filter({hasText:'128'}).waitFor();
+      assert.equal(await entry.locator('small').textContent(),description);
+      status={online:0,available:0,full:false};
+      await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+      await page.locator('.play-entry:not(.can-join) .play-presence:empty').waitFor({state:'attached'});
+      assert.equal(await entry.locator('small').textContent(),description);
+      assert.match(await entry.locator('.play-meta').textContent(),mode);
+      status=active;
+    }
     async function visit(path,line){
       maps.length=0;
       await page.goto(base+path,{waitUntil:'domcontentloaded'});
@@ -48,19 +109,17 @@ async function run(){
       await page.evaluate(()=>showLobby());
       await entry.waitFor();
       assert.equal(await entry.evaluate((node,old)=>node===old,original),true);
-      assert.equal(await page.locator(playLink).count(),1);
       assert.equal(await stamps.count(),1);
       assert.equal(await stamps.evaluate(a=>a.scrollWidth<=a.clientWidth+1),true);
-      assert.equal(await entry.getAttribute('data-language'),lang);
       assert.equal(await page.locator('.play-stop + #travelTitle').count(),1);
-      assert.equal(await entry.evaluate(a=>a.scrollWidth<=a.clientWidth+1),true);
-      await entry.scrollIntoViewIfNeeded();
-      await page.locator('.play-entry.can-join').waitFor();
-      assert.match(await entry.locator('small').textContent(),/12.*3/);
+      await checkEntry(entry,lang);
       await visit(prefix+'enoden/?vs=652A','enoden');
       assert.deepEqual(maps,['enoden']);
       assert.match(await page.locator('.challenge').textContent(),/652/);
       assert.equal(await page.evaluate(()=>new URL(shareUrl()).pathname),prefix+'enoden/');
+      await page.setViewportSize({width:320,height:568});
+      await page.goto(base+prefix+'live/#taipei',{waitUntil:'domcontentloaded'});
+      await checkEntry(page.locator('#overviewMore a.play-entry'),lang);
     }
     await visit('/?extended=1&vs=730S','hualien');
     assert.equal(await page.evaluate(()=>ROUTE.extended&&CHALLENGE.score===730),true);
@@ -69,7 +128,7 @@ async function run(){
     await visit('/thsr/?train=n700st','thsr');
     assert.equal(await page.evaluate(()=>TRAIN.key),'n700st');
     assert.deepEqual(errors,[]);
-    console.log('Home routes, matching rail maps, single game link on redraw and shared trips OK.');
+    console.log('Home routes and shared trips OK. Railway Roam on all 6 Home/Live pages OK at 320, 390, 844 and 1366 px, including active, full and empty status.');
   }finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

@@ -12,11 +12,11 @@
     new MutationObserver(mount).observe(card,{childList:true});
     mount();
   }
-  const label=link.querySelector('small'), fallback=label.textContent;
+  const presence=link.querySelector('.play-presence');
   const format={
-    zh:(n,c,full)=>n+' 人在線 · '+(full?'目前已滿':c?c+' 班可上車':'開第一班車'),
-    en:(n,c,full)=>n+' online · '+(full?'Full':c?c+' to join':'Start a train')+' · 中文',
-    ja:(n,c,full)=>n+' 人接続中 · '+(full?'満員':c?c+' 本に乗車可':'出発しよう')+' · 中文'
+    zh:(n,full)=>n+' 人在線'+(full?' · 已滿':''),
+    en:(n,full)=>n+' online'+(full?' · Full':''),
+    ja:(n,full)=>n+' 人接続中'+(full?'・満員':'')
   }[link.dataset.language];
   let visible=false, timer, request;
   async function refresh(){
@@ -29,12 +29,13 @@
       const response=await fetch('https://rail-play.sectools.tw/status',{signal:controller.signal});
       if (!response.ok) throw Error();
       const {online,available,full}=await response.json();
+      if (request!==controller) return;
       if (![online,available].every(n=>Number.isInteger(n)&&n>=0)) throw Error();
-      label.textContent=format(online,available,full);
-      link.classList.toggle('can-join',available>0&&!full);
+      presence.textContent=online?format(online,full):'';
+      link.classList.toggle('can-join',online>0&&available>0&&!full);
     } catch {
       if (request!==controller) return;
-      label.textContent=fallback;
+      presence.textContent='';
       link.classList.remove('can-join');
     } finally {
       clearTimeout(timeout);

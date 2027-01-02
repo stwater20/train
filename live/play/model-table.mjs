@@ -1,0 +1,265 @@
+import {createModelView,openEnds} from './model-view.mjs?v=2027010201';
+import {TILES} from './layout.mjs';
+
+const $=id=>document.getElementById(id);
+const icons={
+  exit:'M20 12H4m7-7-7 7 7 7',
+  menu:'M3 6h18M3 12h18M3 18h18',
+  share:'M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3',
+  people:'M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 21v-3q0-4 7-4t7 4v3M17 4a3 3 0 0 1 0 6m1 4q4 0 4 4v2',
+  cab:'M3 20V6q0-3 9-3t9 3v14H3Zm1-13h16M4 15h16m-8 0V7M7 18h1m8 0h1',
+  track:'M9 3 5 21m10-18 4 18M6 6h12M5 10h14M4 15h16M2 20h20',
+  place:'M6 21 9 17m9 4-3-4M5 14V6q0-3 7-3t7 3v8q0 3-3 3H8q-3 0-3-3ZM5 7h14M5 12h14M9 14h.3m5.4 0h.3',
+  erase:'M9 20h12M9 20l-6-6 11-11 7 7-10 10ZM8 9l7 7',
+  reverse:'M4 8h16l-4-4m4 12H4l4 4',
+  power:'m6 6 6 6-6 6m7-12 6 6-6 6',
+  brake:'M5 5h14v14H5z',
+  horn:'M3 9h5l7-5v16l-7-5H3zm16-2q5 5 0 10',
+  close:'M5 5l14 14M19 5 5 19',
+  plus:'M12 4v16M4 12h16',minus:'M4 12h16',
+  fit:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5'
+};
+const icon=key=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[key]+'"/></svg>';
+const button=(key,id,title)=>'<button id="model'+id+'" aria-label="'+title+'" title="'+title+'">'+icon(key)+'</button>';
+const label={EW:'橫軌',NS:'直軌',NE:'右上彎',ES:'右下彎',SW:'左下彎',WN:'左上彎',erase:'拆軌',place:'移車'};
+function rails(key){
+  const straight=key==='EW'||key==='NS';
+  const shape=straight?'<path d="M5 6v12M12 6v12M19 6v12"/><path d="M1 9h22M1 15h22"/>':
+    '<path d="M6 4 18 1.3M11.3 12.7l8.5-8.5M20 18l2.7-12"/><path d="M9 0a15 15 0 0 0 15 15M15 0a9 9 0 0 0 9 9"/>';
+  const a={EW:0,NS:90,NE:0,ES:90,SW:180,WN:270}[key];
+  return '<svg viewBox="0 0 24 24" class="mtRail" aria-hidden="true"><g transform="rotate('+a+' 12 12)">'+shape+'</g></svg>';
+}
+function caption(id,value){
+  if($(id).textContent!==String(value))$(id).textContent=value;
+}
+
+export function modelTable({sound,asset,send,redraw,park}){
+  const d=document.createElement('dialog');
+  d.id='modelTable';
+  d.setAttribute('aria-label','N 規模型桌');
+  const tools=[...TILES,'erase','place'];
+  d.innerHTML=`
+    <div class="mtHead">
+      ${button('exit','Leave','返回鐵道漫遊')}
+      <div class="mtLogo"><strong>縱谷模型線</strong><small>N SCALE　/　模型桌</small></div>
+      <div class="mtZoom">${button('minus','Out','縮小')}${button('fit','Fit','全桌')}${button('place','Follow','近看列車')}${button('plus','In','放大')}</div>
+      <div class="mtPeople">${icon('people')}<span id="modelPeople">…</span></div>
+      ${button('share','Share','複製同桌連結')}${button('menu','Menu','模型桌選單')}
+    </div>
+    <div class="mtStage"><canvas id="modelCanvas" aria-label="模型桌，選零件再點格子鋪軌，雙指縮放"></canvas>
+      <div class="mtToast" role="status" hidden id="modelToast"></div>
+    </div>
+    <div class="mtFoot">
+      <div class="mtBuild">
+        <div class="mtStatus"><strong id="modelRoute">連線中…</strong><span id="modelTip"></span></div>
+        <div class="mtRack" role="group" aria-label="選擇軌道或工具">${tools.map((key,i)=>
+          '<button data-tool="'+key+'" aria-label="'+label[key]+'" title="'+label[key]+'">'+(i<6?rails(key):icon(key)+'<small>'+label[key]+'</small>')+'</button>').join('')}</div>
+      </div>
+      <div class="mtDrive">
+        <button id="modelCab" aria-pressed="false">${icon('cab')}<span>進車內</span></button>
+        <div class="mtMeter"><b id="modelSpeed">0</b><small>km/h</small><span id="modelGear">停車</span></div>
+        <button id="modelReverse">${icon('reverse')}換向</button>
+        ${button('horn','Horn','鳴笛')}
+        <button id="modelBrake">${icon('brake')}煞停</button>
+        <button id="modelPower">${icon('power')}<span>出發</span></button>
+        <button id="modelClaim">接手駕駛</button>
+        <div id="modelRiding"></div>
+      </div>
+    </div>
+    <div id="modelPanel" hidden>
+      <div class="mtPaper">
+        <div class="mtTitle">模型桌選單${button('close','Close','關閉選單')}</div>
+        <p id="modelCrew"></p>
+        <p>選一段軌道，再點格子鋪上。橙色圓圈是未接通的軌端。雙指縮放後，用一指移動桌面。</p>
+        <p>駕駛可將列車移到鋪好的軌道上。進車內後，點控制桿開車，拖曳看窗外，輕點前窗回正。</p>
+        <button id="modelRelease">停車並交棒</button>
+        <button id="modelReset">恢復示範環線</button>
+        <button id="confirmReset" hidden>確定清除目前軌道並恢復環線</button>
+        <input id="modelLink" readonly hidden aria-label="同桌連結">
+      </div>
+    </div>`;
+  document.body.append(d);
+  let view,layout,me,selected='EW',cab=false,timer,lost=false;
+  const owner=()=>!!me&&me===layout?.driver;
+  const action=(action,more={})=>{if(me&&!lost)send({type:'layout',action,...more});};
+  function notify(message,sticky=false){
+    clearTimeout(timer);
+    caption('modelToast',message);
+    $('modelToast').hidden=false;
+    if(!sticky)timer=setTimeout(()=>$('modelToast').hidden=true,2500);
+  }
+  function panel(open){
+    $('modelPanel').hidden=!open;
+    for(const el of d.querySelectorAll('.mtHead,.mtFoot,.mtStage'))el.inert=open;
+    if(open)$('modelClose').focus();
+    $('confirmReset').hidden=true;
+    $('modelLink').hidden=true;
+    $('modelReset').hidden=!owner()||layout.people.length>1;
+    $('modelMenu').setAttribute('aria-expanded',String(open));
+  }
+  function readout(speed,L){
+    caption('modelSpeed',speed);
+    caption('modelGear',L.blocked?'斷軌':L.level?(L.reverse?'倒車':'前進')+' '+L.level:speed?'煞車':L.reverse?'倒車待命':'停車');
+  }
+  function select(key){
+    selected=key;
+    view?.tool(key);
+    for(const b of d.querySelectorAll('[data-tool]')){
+      b.setAttribute('aria-pressed',String(b.dataset.tool===key));
+      const i=tools.indexOf(b.dataset.tool);
+      if(i<6){
+        const k=d.classList.contains('mtTurn')?tools[[1,0,3,4,5,2][i]]:b.dataset.tool;
+        b.title=label[k];b.setAttribute('aria-label',b.title);
+      }
+    }
+    caption('modelTip',key==='erase'?'點軌道拆除':key==='place'?'點軌道放車':'點格子鋪軌・雙指縮放');
+  }
+  function update(){
+    const L=layout,drive=owner(),moving=!!(L?.level||L?.speed);
+    $('modelPeople').textContent=me&&L?L.people.length+' 人':'…';
+    $('modelPower').hidden=$('modelBrake').hidden=$('modelReverse').hidden=!drive;
+    $('modelPower').disabled=L?.level===3;
+    $('modelPower').querySelector('span').textContent=L?.level===3?'全速':L?.level?'加速':'出發';
+    $('modelReverse').disabled=moving;
+    $('modelRelease').hidden=!drive;
+    $('modelReset').hidden=!drive||L.people.length!==1||!$('confirmReset').hidden;
+    if(!drive||L.people.length!==1)$('confirmReset').hidden=true;
+    $('modelClaim').hidden=!me||!L||!!L.driver;
+    $('modelRiding').hidden=drive||!L?.driver;
+    const driver=L?.people.find(p=>p.id===L.driver)?.name;
+    caption('modelRiding',driver?driver+' 駕駛中':'');
+    caption('modelCrew',drive?'你是駕駛，可以交棒給同桌朋友':driver?driver+' 正在駕駛，你可以鋪軌或進車內同乘':'駕駛座空著，按「接手駕駛」就能開車');
+    d.querySelector('[data-tool="place"]').disabled=!drive;
+    if(!drive&&selected==='place')select('EW');
+    if(!L)return;
+    const gaps=openEnds(L.tiles).length;
+    const n=L.tiles.filter(Boolean).length;
+    caption('modelRoute',n+' 格 · '+(gaps?gaps+' 處斷軌':n?'全線接通':'選軌道'));
+    $('modelRoute').classList.toggle('gap',gaps>0);
+  }
+  function choose(index){
+    if(lost||!layout)return;
+    const expected=layout.tiles[index];
+    if(selected==='place'){
+      if(!expected)return notify('先鋪上軌道才能放車');
+      action('place',{index});select('EW');
+    }else{
+      const tile=selected==='erase'?0:selected;
+      if(tile===expected)return;
+      action('track',{tile,expected,index});
+    }
+    sound('click');
+  }
+  function cabView(value){
+    if(!view)return;
+    cab=value;
+    d.classList.toggle('mtCab',value);
+    $('modelCab').setAttribute('aria-pressed',String(cab));
+    $('modelCab').innerHTML=cab?icon('track')+'<span>回桌面</span>':icon('cab')+'<span>進車內</span>';
+    $('modelCanvas').setAttribute('aria-label',cab?'駕駛室，拖曳環顧，輕點前窗回正':'模型桌，選零件再點格子鋪軌，雙指縮放');
+    view.cabView(cab);
+    select(selected);
+  }
+  function control(name){
+    if(name==='horn'){view?.horn();sound('horn');return;}
+    if(!owner())return notify('由駕駛操作，目前可以同乘看風景');
+    if(name==='reverse')action('reverse');
+    if(name==='power')action('power',{level:Math.min(3,layout.level+1)});
+    if(name==='brake')action('power',{level:0});
+    sound(name);
+  }
+  function connect(id){
+    me=id;lost=false;
+    notify('正在連上模型桌…',true);
+    action('join');
+  }
+  function disconnect(taken=false){
+    if(!d.open)return;
+    lost=true;me=null;
+    if(layout){
+      layout={...layout,level:0,speed:0};view?.update(layout);
+      sound.scene('train',0);update();
+    }
+    notify(taken?'已在另一個分頁繼續，請回首頁':'連線中斷，重連中…',true);
+  }
+  function receive(next){
+    if(!next||!d.open||!me)return;
+    if(!layout||$('modelToast').textContent==='正在連上模型桌…')$('modelToast').hidden=true;
+    if(next.blocked&&!layout?.blocked)notify('前方斷軌，接上鐵軌或換向再出發');
+    if(layout?.blocked&&!next.blocked){
+      if(layout.revision!==next.revision)notify('已接通，可以出發');
+      else $('modelToast').hidden=true;
+    }
+    if(layout?.driver&&layout.driver!==me&&!next.driver)notify('駕駛座空出來了，可以接手開車');
+    layout=next;
+    update();
+    view?.update(next);
+    sound.scene('train',next.speed*40);
+  }
+  function close(){
+    if(!d.open)return;
+    action('leave');
+    me=layout=null;
+    clearTimeout(timer);
+    view?.dispose();view=null;
+    d.close();
+    if(location.hash==='#model')history.replaceState(history.state,'',location.pathname+location.search);
+    redraw();
+  }
+  function open(id){
+    if(d.open)return;
+    d.showModal();
+    d.classList.remove('mtCab');
+    panel(false);
+    redraw();park();
+    const canvas=$('modelCanvas').cloneNode(false);
+    $('modelCanvas').replaceWith(canvas);
+    try{
+      view=createModelView(canvas,{asset,choose,action:control,readout,failed(failed){
+        if(failed)notify('3D 畫面中斷，正在恢復…',true);
+        else notify('已恢復畫面');
+      }});
+    }catch(error){
+      close();throw error;
+    }
+    selected='EW';cabView(false);update();connect(id);
+    if(!window.railPreview&&location.hash!=='#model')history.replaceState(history.state,'','#model');
+  }
+  $('modelLeave').onclick=close;
+  $('modelMenu').onclick=()=>panel(true);
+  $('modelClose').onclick=()=>panel(false);
+  $('modelPanel').onclick=e=>{if(e.target===$('modelPanel'))panel(false);};
+  $('modelShare').onclick=async()=>{
+    const url=location.origin+'/live/play/#model';
+    try{await navigator.clipboard.writeText(url);notify('已複製連結，朋友開啟就能同桌');}
+    catch{panel(true);$('modelLink').hidden=false;$('modelLink').value=url;$('modelLink').select();}
+  };
+  $('modelShare').hidden=!!window.railPreview;
+  $('modelRelease').onclick=()=>{action('release');panel(false);};
+  $('modelClaim').onclick=()=>{action('claim');panel(false);};
+  $('modelReset').onclick=()=>{$('modelReset').hidden=true;$('confirmReset').hidden=false;};
+  $('confirmReset').onclick=()=>{action('reset');select('EW');panel(false);};
+  $('modelCab').onclick=()=>cabView(!cab);
+  $('modelPower').onclick=()=>control('power');
+  $('modelBrake').onclick=()=>control('brake');
+  $('modelReverse').onclick=()=>control('reverse');
+  $('modelHorn').onclick=()=>control('horn');
+  $('modelFollow').onclick=()=>view?.follow();
+  $('modelIn').onclick=()=>view?.zoom(1.4);
+  $('modelOut').onclick=()=>view?.zoom(1/1.4);
+  $('modelFit').onclick=()=>view?.zoom(0);
+  for(const b of d.querySelectorAll('[data-tool]'))b.onclick=()=>select(b.dataset.tool);
+  new MutationObserver(()=>select(selected)).observe(d,{attributes:true,attributeFilter:['class']});
+  d.oncancel=e=>{
+    e.preventDefault();
+    if(!$('modelPanel').hidden)panel(false);
+    else if(cab)cabView(false);
+    else close();
+  };
+  d.onkeydown=e=>{
+    if(e.repeat||!$('modelPanel').hidden)return;
+    const key={ArrowUp:'power',ArrowDown:'brake',h:'horn',r:'reverse'}[e.key];
+    if(typeof key==='string'){e.preventDefault();control(key);}
+  };
+  return {open,connect,receive,disconnect,notify,get active(){return d.open;}};
+}

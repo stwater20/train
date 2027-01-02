@@ -10,6 +10,7 @@ import japan
 import stamp_guides
 import japan_collection
 import photo_credits
+import play_entry
 import stickers
 from metro import BY_NAME, brand, LINES, station_path, slug
 from metro_fares import pairs, fare, trip, minutes, DATA as TRTC
@@ -131,7 +132,8 @@ def main():
         key=re.sub('^/(en|ja)/','/',path)
         assert f'<html lang="{("zh-Hant" if lang=="zh" else lang)}"' in html,path
         if key in ('/', '/live/'):
-            assert html.count('href="/live/play/" hreflang="zh-Hant"')==1 and 'js/play-entry.js?' in html,path
+            assert html.count('href="/live/play/" hreflang="zh-Hant"')==1,path
+            assert html.count(play_entry.ASSETS)==html.count(play_entry.entry(lang))==1,path
         for hl,prefix in page_editions(key).items():
             assert f'hreflang="{hl}" href="{SITE}{prefix}{key}"' in html, (path,hl)
         credit = brand("metro", key.strip("/")) if key in guide else brand("live") if key.startswith("/live/") else brand("guide", lang)

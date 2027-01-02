@@ -2,7 +2,7 @@
 // as the seats and avatars, except the small first-person view of a held item.
 import * as T from 'three';
 import { fittings, texture } from './carriage.mjs?v=2027010105';
-import { createPassenger } from './avatars.mjs?v=2027010105';
+import { createPassenger } from './avatars.mjs?v=2027010201';
 import { carNumber, seatNumber, seatId, resolveSeat } from './walk.mjs';
 import { disposeTree } from './corridor.mjs';
 

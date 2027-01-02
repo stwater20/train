@@ -1,10 +1,11 @@
-import {createJournal} from './journal.mjs?v=2027010111';
+import {createJournal} from './journal.mjs?v=2027010201';
 
 const $=id=>document.getElementById(id);
 const text=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
 const names={'6070':'池上','6050':'關山'};
 const next=id=>id==='6070'?'6050':'6070';
 const icons={
+  rail:'M9 3 5 21m10-18 4 18M6 6h12M5 10h14M4 15h16M2 20h20',
   seek:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6M10 7a1.5 1.5 0 1 0 .01 0M7 13q3-4 6 0',
   book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   camera:'M3 6h4l2-3h6l2 3h4q1 0 1 2v11q0 2-2 2H4q-2 0-2-2V8q0-2 1-2ZM17 13a5 5 0 1 0-10 0 5 5 0 0 0 10 0ZM18 9h.5',
@@ -103,6 +104,7 @@ export function createTour({controls,motion,prefs,sound,send,notice,refresh,view
           <button data-stop="6050" aria-pressed="false">關山<small>GUANSHAN</small></button>
         </div>
         <button id="startTrip" class="board">${icon('walk')}<span id="startLabel">準備月台中…</span>${icon('arrow')}</button>
+        <button id="modelEntry">${icon('rail')}<span>N 規模型桌</span><small>一起拼軌・開車</small>${icon('arrow')}</button>
         <div class="tripLinks"><button id="homeBook">${icon('book')}旅行手帳</button><button id="partyLink">${icon('flags')}派對遊戲</button></div>
       </div>
     </div>

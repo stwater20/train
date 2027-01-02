@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {crowdAt} from './crowd.mjs';
-import { createAvatar } from './avatars.mjs?v=2027010112';
+import { createAvatar } from './avatars.mjs?v=2027010201';
 import { bodyMotion } from './motion.mjs?v=2027010112';
 import { disposeTree } from './corridor.mjs';
 import { trainSeats, canSit, seatEye } from './walk.mjs';

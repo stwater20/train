@@ -46,6 +46,15 @@ export class RailWorld {
   }
 
   restore(ctx,records) {
+    // The shared table has no owner socket. Restore its rails and locomotive
+    // once, then let settle() rebuild membership and drop a missing driver.
+    const table=records.get('trip:layout');
+    if(table){
+      this.world.layout={...table};
+      const {time,...board}=table;
+      this.savedLayout=JSON.stringify(board);
+      this.savedRevision=table.revision;
+    }
     for (const ws of ctx.getWebSockets()) {
       const {player,seen,keys}=ws.deserializeAttachment();
       if(player.train){
@@ -65,7 +74,7 @@ export class RailWorld {
       this.world.restore(player, msg => this.send(ws, msg));
     }
     this.world.settle();
-    for(const key of records.keys())if(!this.parked.has(key))ctx.storage.delete(key);
+    for(const key of records.keys())if(key!=='trip:layout'&&!this.parked.has(key))ctx.storage.delete(key);
     this.schedule();
   }
 
@@ -124,7 +133,42 @@ export class RailWorld {
     this.parked.add(key);
   }
 
+  scheduleLayout() {
+    const l=this.world.layout;
+    const rolling=l&&(l.level||l.speed);
+    if(rolling){
+      // Keep a tabletop train off the Taiwan map's simulation clock. In
+      // particular, don't purge checkpoints or wake unrelated sockets.
+      if(!this.tableTimer)this.tableTimer=setTimeout(()=>{
+        this.tableTimer=null;
+        this.prune();
+        this.world.tickLayout();
+        this.scheduleLayout();
+      },1000);
+      if(l.revision===this.savedRevision)return;
+    }else if(this.tableTimer){
+      clearTimeout(this.tableTimer);
+      this.tableTimer=null;
+    }
+    if(!l){
+      if(this.savedLayout)this.ctx.storage.delete('trip:layout');
+      this.savedLayout=null;
+      this.savedRevision=null;
+      return;
+    }
+    // Checkpoint construction even during a run, but never write the
+    // changing coordinates each second or resume a moving train unattended.
+    const {people,time,...board}=l;
+    board.level=board.speed=0;
+    const snapshot=JSON.stringify(board);
+    if(snapshot===this.savedLayout)return;
+    this.ctx.storage.put('trip:layout',{...board,time});
+    this.savedLayout=snapshot;
+    this.savedRevision=l.revision;
+  }
+
   schedule(changed) {
+    this.scheduleLayout();
     const wait=this.world.holding;
     if(wait===undefined){
       // Everyone is back. Let the object sleep.
@@ -136,7 +180,7 @@ export class RailWorld {
       this.schedule();
     },Math.max(0,wait)+20);
     if(this.timer)return;
-    if(!this.world.moving){
+    if(!this.world.trainsMoving){
       for(const ws of this.clients.keys())this.save(ws);
       const live=new Set();
       for(const {driver} of this.world.cars.values()){
@@ -162,7 +206,7 @@ export class RailWorld {
         this.world.tick();
         this.nextMap=now+500;
       }else this.world.animate();
-      if(!this.world.moving){
+      if(!this.world.trainsMoving){
         this.timer=null;
         this.world.tick();
         this.schedule();
@@ -196,7 +240,13 @@ export class RailWorld {
     client.seen = now;
     const player=this.world.players.get(client.id);
     const before=player.train?.id||player.ride;
+    const atTable=player.layout;
     this.world.send(client.id,msg);
+    if(msg?.type==='layout'||atTable&&msg?.type==='leave'){
+      if(atTable!==player.layout)this.save(ws);
+      this.scheduleLayout();
+      return;
+    }
     if(['move','gesture','react','ping'].includes(msg?.type)){
       if(!this.timer)this.save(ws);
       return;

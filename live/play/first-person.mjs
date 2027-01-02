@@ -1,15 +1,15 @@
 import * as T from 'three';
-import {createAvatar} from './avatars.mjs?v=2027010112';
+import {createAvatar} from './avatars.mjs?v=2027010201';
 import { createVillage } from './village.mjs?v=2027010112';
-import { createCockpit, operatorSeat } from './cockpit.mjs?v=2027010112';
+import { createCockpit, operatorSeat } from './cockpit.mjs?v=2027010201';
 import { createCarriage } from './carriage.mjs?v=2027010111';
 import { createCorridor, disposeTree } from './corridor.mjs?v=2027010111';
 import { createPassingTrain } from './passing.mjs';
 import { positionAt } from './line.mjs';
 import { createToys } from './toys.mjs';
 import { lifetime } from './interactions.mjs';
-import { peopleInCoach } from './travellers.mjs?v=2027010112';
-import { createShiftProps, createCustomers } from './shift-props.mjs?v=2027010105';
+import { peopleInCoach } from './travellers.mjs?v=2027010201';
+import { createShiftProps, createCustomers } from './shift-props.mjs?v=2027010201';
 import { coachPitch, carNumber } from './walk.mjs';
 
 const clamp=(lo,hi,v)=>Math.max(lo,Math.min(hi,v));
@@ -194,7 +194,7 @@ export function buildView(scene,net,trip,asset,refresh){
     if(mode!==view||aspect!==w/h){
       aspect=w/h;view=mode;
       camera.aspect=aspect;
-      const widest=t.sys==='trtc'&&aspect<.62?82:76;
+      const widest=t.explore&&aspect<.8?82:t.sys==='trtc'&&aspect<.62?82:76;
       camera.fov=mode==='walk'?clamp(54,widest,pose.fov-24*(aspect-1.6)):pose.fov;
       camera.updateProjectionMatrix();
       if(driving)cab.resize?.(aspect);
@@ -503,6 +503,15 @@ export function createView(canvas,net,asset,onError,onTouch,onRotate,notice){
       document.removeEventListener('visibilitychange',wake);
       model?.dispose();
       renderer.dispose();
+    },
+    park(){
+      // A separate model table is about to use WebGL. Release the hidden
+      // station meshes and full-resolution drawing buffer on small devices.
+      if(visible||broken||lost)return;
+      model?.dispose();
+      model=scene=lastCamera=routeKey=null;
+      renderer.renderLists.dispose();
+      renderer.setSize(1,1,false);
     },
     set(train,seat,open,trains=[]){
       if(train?.id!==t?.id||seat!==mode||train?.village!==t?.village||
