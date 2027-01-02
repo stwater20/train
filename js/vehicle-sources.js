@@ -26,10 +26,11 @@ const vehicleSource=(()=>{
   const fleet={
     emu500:tra('EMU500'),emu800:tra('EMU800'),emu900:tra('EMU900'),emu3000:tra('EMU3000'),
     chu:source(commons,photo('TRA_E229_with_Chu-kuang_Express_at_Xizhi_Station_20140602.jpg'),
-      L('莒光號有多種編組，這裡以 E200 型牽引八節客車。','This example pairs an E200 with eight coaches.','ここではE200形と客車8両を組み合わせています。'),
-      'https://transport-museum.nat.gov.tw/railway/home.jsp?class_serno=&dataserno=201608010012&id=68&mcustomize=cultural_relic_view.jsp'),
+      L('E200 牽引八節莒光號客車。儀表參考同為 GE 製的 E400 駕駛台（圖 1.5-7）。','An E200 hauls eight coaches. Gauges are based on a related GE model, the E400 (Fig. 1.5-7).','E200形が客車8両を牽引。計器は同じGE製のE400形運転台（図1.5-7）を参考にしています。'),
+      photo('TRA_35FPK10500_interior_at_Chaozhou_Station_20160528.jpg')),
     ppush:source(commons,photo('TRA_E1000_Push-pull_Express_train_on_the_Western_Line.jpg'),
-      L('兩端各一輛 E1000，中間十二節客車。','Two E1000s flank twelve coaches.','客車12両の前後にE1000形を連結。'),gallery('Train_interiors_of_TRA_PP')),
+      L('兩端各一輛 E1000，中間十二節客車。駕駛台參考 E1033，螢幕內容為遊戲模擬。','Two E1000s flank twelve coaches. The desk is based on E1033, with simulated displays.','客車12両の前後にE1000形を連結。運転台はE1033を参考にし、画面にはゲーム内の情報を表示します。'),
+      photo('20220714_TRA_PPT1168_Train_interior_04.jpg')),
     puyuma:source(commons,photo('台鐵普悠瑪.jpg'),
       L('紅白塗裝的 TEMU2000 型。','TEMU2000 in red and white.','赤と白のTEMU2000形。'),'https://2427junction.com/taiwantratemu2000int.html'),
     taroko:source(commons,photo('豐村平交道_(32736588913).jpg'),
@@ -86,6 +87,8 @@ const vehicleSource=(()=>{
   // have different equipment. No source image is downloaded by the simulator.
   const forest='https://www.iot.gov.tw/uploads/asset/data/66197f2a367376304acd4ea3/鐵路危害防制實務作業之研析與精進策略.pdf#page=107';
   const cabs={
+    chu:'https://www.ttsb.gov.tw/media/5798/1201臺鐵第611次車鳳林隧道重大鐵道事故調查報告.pdf#page=48',
+    ppush:photo('TRA_E1033_driving_cab_at_Hualien_Station_20141017.jpg'),
     puyuma:'https://www.ey.gov.tw/File/D3299606CDAAF732?A=C#page=61',
     taroko:'https://blair-train.blogspot.com/2010/02/temu1000.html',
     emu3000:'https://tip.railway.gov.tw/tra-tip-web/tip/file/a98d26ac-a185-4ff4-a63d-99a9c0eb813b#page=72',

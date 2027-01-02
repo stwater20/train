@@ -125,13 +125,13 @@ _NOTES = {
         'An orange curve sweeps around the white nose. Turn the model to see how it sits below the dark window band.',
         '白い先頭部に沿ってオレンジの線が弧を描きます。横から黒い窓帯との位置関係を見てみましょう。'),
     'chu': (
-        '這列莒光號由 E200 型電力機車牽引。機車兩端都有駕駛窗，車側則是一排通風口。',
-        'An E200 electric locomotive leads this Chu-Kuang formation. It has cab windows at both ends and vents along its sides.',
-        'この莒光号を牽くのはE200形電気機関車。両端に運転台の窓があり、側面には通風口が並びます。'),
+        'E229 的象牙白飾帶在車頭收成 V 字。沿著平整的機車側面轉一圈，可以看到兩端各有一座駕駛室，車頂中段有斜面格柵。',
+        'An ivory stripe forms a V on the nose of E229. Follow the smooth sides to find a cab at each end and a sloping grille on the roof.',
+        'E229の前面にはアイボリーのV字帯。平らな側面に沿って回すと、両端の運転台や屋根の上の斜めの通風口が見えます。'),
     'ppush': (
-        '橘色機車的側面排滿通風格柵。整列車的另一端也有一輛 E1000。',
-        'Ventilation grilles line the orange locomotive. A second E1000 works at the other end of the train.',
-        'オレンジ色の機関車の側面には通風口がずらり。編成の反対側にもE1000形が連結されます。'),
+        '沿著 E1035 側面的兩條紅線走到駕駛室旁，看它們如何在三角窗下方合成一條。車身上有兩個小方格柵，兩組大型通風箱則在車頂。',
+        'Follow the twin red stripes on E1035 until they meet below the triangular cab window. Look for two small square grilles on the side and two large vent housings on the roof.',
+        'E1035の側面の赤い2本の帯は、運転台の三角窓の下で1本に合流します。側面に小さな通風口が2つ、屋根には大きな通風箱が2つあります。'),
     'dr1000': (
         '黃色車頭中央有一扇窄門。兩盞圓燈高掛在前窗上方，橘線沿著銀色車側延伸。',
         'Two round lamps sit above the windows on either side of the yellow end door. An orange stripe runs down the ribbed silver sides.',

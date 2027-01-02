@@ -170,7 +170,7 @@ function lightCabDesk(T,ui,hasAmbience=false){
     const shade=R3.atmosphere?.shade??+covered;
     const night=ENV.key==='night'?1:ENV.key==='dusk'?.49:ENV.night?1-dawnK():0;
     const day=(1-shade)*(1-night);
-    if(TRA_LINE)uniforms.cabBrightness.value=TRAIN.key==='emu800'?.66+.34*day:ui.intercity?.73+.27*day:1;
+    if(TRA_LINE)uniforms.cabBrightness.value=TRAIN.key==='emu800'?.66+.34*day:ui.loco?.61+.39*day:ui.intercity?.73+.27*day:1;
     const last=STATIONS[S.next-1],next=STATIONS[S.next];
     const distance=Math.min(Math.abs(S.pos-(last?.pos??-Infinity)),Math.abs(S.pos-(next?.pos??Infinity)));
     const awning=.26+.74*smooth(25,105,distance);
@@ -444,8 +444,8 @@ function buildCabDesk({T,tex,cam,FONT}){
   // Thin turned collars sit proud of the painted face. One mesh and one
   // draw for all rings, allocated when the corresponding stock is driven.
   const lampCenters=[73,192,311];
-  let collars,limitedCollars;
-  function emuCollars(limited=false){
+  let collars,limitedCollars,geCollars,ppCollars;
+  function instrumentCollars(type){
     const positions=[],colors=[];
     const geometry=new T.BufferGeometry();
     function ring(x,y,r,d,segments){
@@ -465,10 +465,14 @@ function buildCabDesk({T,tex,cam,FONT}){
       }
     }
     // Keep the raised metal outside the dial face at the steepest phone FOV.
-    ring(.18,0,.092,.0035,48);
-    if(limited){
+    if(type==='chu'||type==='ppush'){
+      const x=type==='chu'?.18:-.54;
+      for(const side of [-1,1])ring(x+side*.319/4,0,.077,.0035,48);
+      if(type==='chu')ring(.54-.319*80/384,0,.089,.0035,48);
+    }else ring(.18,0,.092,.0035,48);
+    if(type==='limited'){
       for(const v of [50,124,197])ring(.18+.319*(38/384-.5),.185*(.5-v/224),.017,.004,24);
-    }else for(const u of lampCenters)ring(.54+.319*(u/384-.5),.185*(.5-177/224),.027,.007,24);
+    }else if(type==='emu800')for(const u of lampCenters)ring(.54+.319*(u/384-.5),.185*(.5-177/224),.027,.007,24);
     geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
     geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     geometry.computeVertexNormals();
@@ -483,10 +487,10 @@ function buildCabDesk({T,tex,cam,FONT}){
     dr1000:['#7b8784',0x4a5754,0x222b2b,['pressure','dial','snd','cars'],false],
     emu900:['#838e97',0x424f58,0x243239,['atp','dial','cars','timetable'],false],
     // TRA locomotives use a retrofitted ATP alongside conventional instruments.
+    chu:['#252628',0x242426,0x171819,['paper','atp','locoPair','geSpeed'],true],
+    ppush:['#404959',0x303b49,0x191e29,['locoPair','atp','ppMonitor','ppRadio'],true],
     // TEMU2000: Executive Yuan, driver’s desk diagram, p.61. The right-hand
     // pressure pair is reduced to BC, the only pressure the game models.
-    chu:['#8c9884',0x45594e,0x293c34,['pressure','atp','load','paper'],true],
-    ppush:['#86898d',0x434850,0x262b35,['pressure','atp','switches','paper'],true],
     taroko:['#625e5f',0x737578,0x292527,['radio','atp','pressure','tcms'],true],
     puyuma:['#574f49',0x544e4a,0x252120,['radio','atp','pressure','tcms'],true],
     emu3000:['#464a51',0x999fa6,0x161a20,['timetable','atp','pressure','tcms'],false],
@@ -517,11 +521,16 @@ function buildCabDesk({T,tex,cam,FONT}){
     const [enamel,paint,rim,types,dual]=palette[family];
     const pairedRight=family==='puyuma'||family==='taroko';
     ui.intercity=pairedRight||family==='emu3000';
+    ui.loco=family==='chu'||family==='ppush';
     const classic=types.includes('paper')&&!pairedRight,steam=family==='steam';
-    if(family==='emu800'&&!collars)collars=emuCollars();
+    if(family==='emu800'&&!collars)collars=instrumentCollars('emu800');
     if(collars)collars.visible=family==='emu800';
-    if(ui.intercity&&!limitedCollars)limitedCollars=emuCollars(true);
+    if(ui.intercity&&!limitedCollars)limitedCollars=instrumentCollars('limited');
     if(limitedCollars)limitedCollars.visible=ui.intercity;
+    if(family==='chu'&&!geCollars)geCollars=instrumentCollars('chu');
+    if(family==='ppush'&&!ppCollars)ppCollars=instrumentCollars('ppush');
+    if(geCollars)geCollars.visible=family==='chu';
+    if(ppCollars)ppCollars.visible=family==='ppush';
     body.color.setHex(paint);edge.color.setHex(rim);metal.color.setHex(steam?0xb38b4f:0xa1a9ab);
     deck.rotation.x=THSR?.31:classic?.125:.18;
     const scale=types.length===3?.796:1;
@@ -530,12 +539,12 @@ function buildCabDesk({T,tex,cam,FONT}){
     const g=x.createLinearGradient(0,0,0,288);
     for(const [t,c] of [[0,'#e5e5dc'],[.023,'#333e41'],[.067,enamel],[.74,enamel],[1,'#243137']])g.addColorStop(t,c);
     rect(x,0,0,1792,288,g);
-    if(family==='t700'||family==='emu800'||ui.intercity){
+    if(family==='t700'||family==='emu800'||ui.intercity||ui.loco){
       // Rolled sill and inset equipment plates, lit by the cab shader.
       for(let i=0;i<4;i++){
         const u=48+i*427;
         const bevel=x.createLinearGradient(u,0,u+421,53);
-        for(const [at,col] of [[0,'#14191d'],[.013,'#677077'],[.2,pairedRight?enamel:'#343b40'],[.84,pairedRight?'#45403d':'#454c50'],[1,'#161d22']])bevel.addColorStop(at,col);
+        for(const [at,col] of [[0,'#14191d'],[.013,'#677077'],[.2,pairedRight||ui.loco?enamel:'#343b40'],[.84,pairedRight?'#45403d':'#454c50'],[1,'#161d22']])bevel.addColorStop(at,col);
         rect(x,u,17,421,248,bevel);
         rect(x,u+3,19,415,2,'#9ba2a4');rect(x,u+4,260,412,3,'#1d242c');
       }
@@ -635,24 +644,119 @@ function buildCabDesk({T,tex,cam,FONT}){
     if(!hsr)for(const u of [20,364])for(const v of [20,204])dot(c,u,v,5,light);
   }
   const signal=PROTECTION;
-  function tractionMeter(c){
-    // Normalized game tractive effort, not an inferred armature current.
-    const load=clamp(S.curF/TRAIN.acc,0,1);
-    rect(c,0,0,384,224,'#24322c');
-    rect(c,12,12,360,157,'#131816');
-    rect(c,18,18,348,145,'#e3e0c7');
-    c.save();c.translate(192,212);
-    for(let i=0;i<=20;i++){
-      c.save();c.rotate((i-10)*.081);
-      rect(c,-1,-184,3,i%5?8:16,i>17?'#ac4a34':'#242923');
-      if(!(i%5))label(c,i*5,0,-151,18,'#222a25');
-      c.restore();
+  // GE has a row of dark dials and a separate bank of telltales (TTSB,
+  // fig. 1.5-7, E400). The simulator models one BC pressure, no reservoir
+  // pressure or motor current. LOAD is net game tractive effort as a percent.
+  function locoDial(c,x,r,value,max,unit,ink,step){
+    const y=112,pp=profile.family==='ppush';
+    const rim=c.createLinearGradient(x-42,y-r,x+42,y+r);
+    for(const [at,col] of [[0,'#b8b8ab'],[.24,'#3f4242'],[.68,'#111516'],[.95,'#adaea1'],[1,'#353739']])rim.addColorStop(at,col);
+    dot(c,x,y,r,'#080a0a');dot(c,x,y,r-2,rim);dot(c,x,y,r-7,'#090b0d');
+    const glass=c.createRadialGradient(x-7,y-15,10,x,y,r-8);
+    glass.addColorStop(0,pp?'#252938':'#2e2e29');glass.addColorStop(.8,pp?'#181b22':'#191b1b');
+    glass.addColorStop(1,'#050607');dot(c,x,y,r-9,glass);
+    // Leave a clear lower sector for the numeric readout even at full
+    // deflection. Four intervals per 20 give a 5 km/h speed division.
+    const angle=v=>Math.PI*(5/6+4/3*clamp(v/max,0,1));
+    const divisions=step===20?4:5,ticks=Math.round(divisions*max/step);
+    const scale=unit==='km/h'&&S.express?1000:1;
+    const fg=pp?'#e2edf8':'#f8eed3';
+    if(pp){
+      c.strokeStyle='#616673';c.lineWidth=11;
+      c.beginPath();c.arc(x,y,r-17,angle(0),angle(max));c.stroke();
     }
-    c.rotate((load-.5)*1.62);rect(c,-4,-182,8,138,'#953f26');c.restore();
-    rect(c,0,168,384,56,'#24322c');
-    label(c,'E200',76,196,29,'#dedfca');
-    label(c,'LOAD   '+Math.round(load*100)+'%',267,196,27,'#f5ce84');
-    for(const x of [13,371])for(const y of [13,211])dot(c,x,y,6,'#737d73');
+    for(let i=0;i<=ticks;i++){
+      const a=angle(i*max/ticks),nx=Math.cos(a),ny=Math.sin(a);
+      const minor=i%divisions,line=minor?5:11;
+      c.strokeStyle=fg;c.lineWidth=minor?1.6:3;
+      c.beginPath();c.moveTo(x+(r-12)*nx,y+(r-12)*ny);
+      c.lineTo(x+(r-12-line)*nx,y+(r-12-line)*ny);c.stroke();
+      if(!minor)label(c,i/divisions*step/scale,x+(r-34)*nx,y+(r-34)*ny,16,fg,31);
+    }
+    // Keep the value below the hub, away from the sweep of the needle.
+    drawInstrumentNeedle(c,x,y,angle(value),r-13,ink);
+    const width=scale===1?61:95;
+    rect(c,x-width/2,y+24,width,31,'#686c66');rect(c,x-width/2,y+23,width,31,'#0a0d0e');
+    label(c,Math.round(value),x,y+38,28,fg,width-5);
+    label(c,scale===1?unit:'×1000 km/h',x,y+65,16,fg,r-10);
+    c.beginPath();c.arc(x,y,r-10,3.46,5.84);c.lineWidth=4;c.strokeStyle='#e9f6ff29';c.stroke();
+  }
+  function locoPair(c,bc,load){
+    const pp=profile.family==='ppush';
+    rect(c,0,0,384,224,pp?'#222630':'#252522');
+    locoDial(c,96,92,load,100,'LOAD %',pp?'#ffca65':'#fff2c4',20);
+    locoDial(c,288,92,bc,600,'BC kPa','#ff7859',100);
+    for(const x of [10,192,374])for(const y of [11,213]){
+      dot(c,x,y,5,'#82847f');rect(c,x-4,y-1,8,2,'#151b1c');
+    }
+  }
+  function geSpeed(c,limit,n,alert,bc){
+    rect(c,0,0,384,224,'#252522');
+    const scale=S.express?expressScale(limit):null;
+    locoDial(c,112,106,S.v*3.6,scale?.max??120,'km/h',alert?'#ff714d':'#fff3d2',scale?.major??20);
+    rect(c,224,9,154,206,'#0a0c0c');
+    const states=[['ATP',alert,'#ff6d48'],[L('關妥','DOOR','戸閉'),!S.doors,'#81e5ac'],
+      ['BC',bc>0,'#ffcc47'],['P',n>0,'#8eccf6'],['EB',n<-8,'#ff6d48'],['N',n===0,'#ece8cf']];
+    states.forEach(([name,on,color],i)=>{
+      const x=230+73*(i%2),y=14+56*Math.floor(i/2);
+      const lens=c.createLinearGradient(x,y,x,y+49);
+      lens.addColorStop(0,color+(on?'d9':'66'));lens.addColorStop(.12,on?color:color+'40');
+      lens.addColorStop(1,color+(on?'aa':'22'));
+      rect(c,x,y,69,50,lens);rect(c,x+3,y+2,63,2,'#fff9dc47');
+      rect(c,x+1,y+46,68,4,'#06060168');
+      label(c,name,x+34,y+25,22,on?'#151916':'#b1ae9f',60);
+    });
+    label(c,'E200',302,197,23,'#e5e0c9',122);
+  }
+  // E1033, Hualien: black monitor, speed repeater, cream emergency unit,
+  // blue radio and the red/yellow pushbuttons. Screen contents use game
+  // states shared by the consist, not fictitious per-unit diagnostics.
+  function ppMonitor(c,clock,next,ts,bc,alert){
+    const text='#d6f4dc',amber='#ffd483',status=S.doors?amber:'#84e9b4';
+    const count=ROUTE.cars-2;
+    rect(c,0,0,384,224,'#111619');
+    rect(c,5,5,374,214,'#102629');
+    rect(c,9,9,366,39,'#254742');
+    label(c,'E1000',18,29,27,text,100,'left');
+    label(c,'TCMS',162,29,21,'#b7d9d0',64);
+    label(c,clock,367,29,26,text,154,'right');
+    for(const dir of [1,-1]){
+      c.save();c.translate(dir===1?15:369,59);c.scale(dir,1);
+      c.beginPath();c.moveTo(0,30);c.lineTo(9,4);c.lineTo(16,0);c.lineTo(44,0);
+      c.lineTo(44,35);c.lineTo(0,35);c.closePath();c.fillStyle=text;c.fill();
+      rect(c,14,6,14,10,'#16302d');rect(c,6,20,38,8,'#f79d50');c.restore();
+    }
+    for(let i=0;i<count;i++){
+      const w=260/count,x=62+i*w;
+      rect(c,x,59,w-3,35,text);rect(c,x+2,66,w-7,10,'#193431');
+      rect(c,x,79,w-3,8,'#f79d50');rect(c,x,99,w-3,7,status);
+    }
+    label(c,next,16,136,36,text,190,'left');
+    label(c,ts,368,136,30,amber,152,'right');
+    rect(c,9,165,366,51,'#1b3736');
+    label(c,S.doors?L('開門','OPEN','開扉'):L('關妥','CLOSED','戸閉'),18,191,27,status,99,'left');
+    label(c,'ATP',175,191,26,alert?'#ff794d':text,54);
+    label(c,'BC '+bc,367,191,27,text,130,'right');
+  }
+  function ppRadio(c,speed,alert,bc){
+    rect(c,0,0,384,224,'#252831');
+    c.save();c.translate(38,8);c.scale(.84,.9);securityBox(c,0,0);c.restore();
+    rect(c,11,94,211,105,'#959da3');rect(c,17,99,199,95,'#477398');
+    rect(c,36,117,77,44,'#1e3d40');rect(c,39,120,71,38,'#48635d');
+    for(let j=0;j<4;j++)for(let k=0;k<4;k++){
+      const x=130+k*23,y=111+j*23;
+      dot(c,x,y+2,9,'#172936');dot(c,x,y,8,k===3?j===3?'#c45951':'#ca9252':'#ccd4d9');
+      if(k<3)label(c,j<3?1+j*3+k:['*',0,'#'][k],x,y+1,11,'#1f3546',12);
+    }
+    for(let y=125;y<156;y+=5)rect(c,40,y,69,2,'#152e2338');
+    for(let i=0;i<5;i++)dot(c,28+19*i,179,6,['#b5684c','#95c9b3','#d7d8d5','#deb768','#adb5b5'][i]);
+    rect(c,231,6,147,102,'#121416');rect(c,237,12,135,64,'#273027');
+    label(c,String(speed).padStart(3,'0'),304,45,53,alert?'#ff8965':'#dbef9c',122);
+    label(c,'km/h',304,93,19,'#e5e5dc',88);
+    for(const [x,text,on,color] of [[267,'ATP',alert,'#f23d21'],[345,'BC',bc>0,'#f7b833']]){
+      cabLamp(c,x,152,color,on);rect(c,x-27,185,54,25,'#c7bc9b');
+      label(c,text,x,198,17,'#272626',48);
+    }
   }
   // TEMU1000: https://blair-train.blogspot.com/2010/02/temu1000.html (駕駛室)
   // TEMU2000: https://www.ey.gov.tw/File/D3299606CDAAF732?A=C#page=61
@@ -671,29 +775,29 @@ function buildCabDesk({T,tex,cam,FONT}){
       dot(c,x,y,29,pool);
     }
   }
+  function securityBox(c,x,y){
+    rect(c,x-4,y-4,212,95,'#1a1c1d');
+    rect(c,x,y,204,87,'#dfc88c');
+    rect(c,x+12,y+7,72,20,'#313332');
+    rect(c,x+32,y+31,56,51,'#932e24');
+    dot(c,x+60,y+55,21,'#e1b765');dot(c,x+60,y+55,11,'#9e372f');
+    for(let j=0;j<5;j++)for(let k=0;k<6;k++)dot(c,x+109+k*7,y+22+j*7,2.2,'#4d4639');
+    for(const u of [119,165]){
+      dot(c,x+u,y+69,11,'#897755');dot(c,x+u,y+68,9,'#1c1a1a');
+      rect(c,x+u-1,y+60,2,5,'#e6dfc8');
+    }
+    for(const u of [7,197])for(const v of [7,80])dot(c,x+u,y+v,2.6,'#695b45');
+  }
   function radio(c,speed,alert){
     const old=profile.family==='taroko';
     rect(c,0,0,384,224,old?'#454143':'#46413e');
-    const security=(x,y)=>{
-      rect(c,x-4,y-4,212,95,'#1a1c1d');
-      rect(c,x,y,204,87,'#dfc88c');
-      rect(c,x+12,y+7,72,20,'#313332');
-      rect(c,x+32,y+31,56,51,'#932e24');
-      dot(c,x+60,y+55,21,'#e1b765');dot(c,x+60,y+55,11,'#9e372f');
-      for(let j=0;j<5;j++)for(let k=0;k<6;k++)dot(c,x+109+k*7,y+22+j*7,2.2,'#4d4639');
-      for(const u of [119,165]){
-        dot(c,x+u,y+69,11,'#897755');dot(c,x+u,y+68,9,'#1c1a1a');
-        rect(c,x+u-1,y+60,2,5,'#e6dfc8');
-      }
-      for(const u of [7,197])for(const v of [7,80])dot(c,x+u,y+v,2.6,'#695b45');
-    };
     if(old){
-      c.save();c.translate(9,208);c.rotate(-Math.PI/2);c.scale(.81,.83);security(0,0);c.restore();
+      c.save();c.translate(9,208);c.rotate(-Math.PI/2);c.scale(.81,.83);securityBox(c,0,0);c.restore();
       rect(c,97,7,218,88,'#212324');
       rect(c,110,14,191,43,'#121d1c');
       label(c,'TEMU1000',206,37,28,'#a6c874',177);
       for(let i=0;i<6;i++)dot(c,125+32*i,75,9,['#688f65','#638ca1','#c6c4b3','#bd9559','#c8c4b0','#99453f'][i]);
-    }else security(65,9);
+    }else securityBox(c,65,9);
     // Recessed, three-place seven-segment speed repeater, including leading zeroes.
     const a=old?97:56;
     rect(c,a,103,218,117,'#252427');rect(c,a+14,113,190,83,'#290f1b');
@@ -785,7 +889,8 @@ function buildCabDesk({T,tex,cam,FONT}){
     drawSpeedPointer(c,17+position,148,18,fg);
     rect(c,0,175,384,49,'#263b55');
     const past=distance.startsWith('+');
-    label(c,past?L('超過停車點','Overshoot','行き過ぎ'):L('距停車點','To stop','停止位置'),12,198,27,fg,174,'left');
+    const targetName=ui.loco&&STATIONS[S.next]?stName(STATIONS[S.next]):L('距停車點','To stop','停止位置');
+    label(c,past?L('超過停車點','Overshoot','行き過ぎ'):targetName,12,198,27,fg,174,'left');
     label(c,distance,369,198,30,past?warning:amber,167,'right');
   }
   function emuStation(c,next,station){
@@ -855,19 +960,20 @@ function buildCabDesk({T,tex,cam,FONT}){
     const hsr=profile.family==='t700';
     const emu=profile.family==='emu800';
     // Approaching the stop marker, do not show "0 m" nine metres early.
-    const precise=(emu||ui.intercity)&&kind==='atp'&&!S.express;
+    const precise=(emu||ui.intercity||ui.loco)&&kind==='atp'&&!S.express;
     const remaining=precise&&station?station.pos-S.pos:null;
     const distance=remaining===null||remaining< -15?'—':remaining>=100?Math.round(remaining)+' m':
       (remaining<0?'+':'')+Math.abs(remaining).toFixed(1)+' m';
     const analog=kind==='dial'||kind==='ivory';
-    const position=analog||kind==='atp'||kind==='bar'
+    const load=kind==='locoPair'?Math.round(200*clamp(S.curF/TRAIN.acc,0,1))/2:0;
+    const position=analog||kind==='atp'||kind==='bar'||kind==='geSpeed'
       ?speedPosition(S.v*3.6,limit,kind==='bar'?350:gaugeMax):0;
     const km=hsr&&kind==='bar'?(S.pos/1000).toFixed(1):'';
     const toStop=hsr&&kind==='route'?thsrInstruments.distance(station):'';
     const key=kind+'|'+note+'|'+(emu&&kind==='snd'?[S.next,S.doors].join('/'):
       emu&&kind==='cars'?[clock,ts,S.doors,bc>0,alert].join('/'):
       ui.intercity&&kind==='pressure'?[bc,S.doors,alert].join('/'):
-      kind==='tcms'?[S.next,clock,ts,S.doors,bc,alert].join('/'):
+      kind==='tcms'||kind==='ppMonitor'?[S.next,clock,ts,S.doors,bc,alert].join('/'):
       emu&&kind==='pressure'?bc:
       precise?[speed,n,limit,alert,S.next,distance].join('/'):
       hsr&&kind==='pressure'?[bc,speed,limit,alert].join('/'):
@@ -876,7 +982,10 @@ function buildCabDesk({T,tex,cam,FONT}){
       hsr&&kind==='cars'?[S.doors,alert,bc,thsrInstruments.statusKey()].join('/'):
       kind==='pressure'?[bc,n,S.doors,alert].join('/'):analog?speed+'/'+(S.express?limit:0):
       kind==='bar'||kind==='atp'?[speed,n,limit,alert,Math.floor(dist/10)].join('/') :
-      kind==='load'?Math.round(100*clamp(S.curF/TRAIN.acc,0,1)):kind==='radio'?[speed,S.doors,alert].join('/'):
+      kind==='locoPair'?bc+'/'+load:
+      kind==='geSpeed'?[speed,n,limit,alert,S.doors,bc>0].join('/'):
+      kind==='ppRadio'?[speed,alert,bc>0].join('/'):
+      kind==='radio'?[speed,S.doors,alert].join('/'):
       kind==='cars'||kind==='switches'?[S.doors,alert,n,bc].join('/') :
       kind==='paper'||kind==='timetable'?[S.next,ts].join('/'):[clock,S.next,n,limit,alert,S.doors,Math.floor(dist/10)].join('/'));
     if(key===face.key&&position===face.position)return;
@@ -909,7 +1018,10 @@ function buildCabDesk({T,tex,cam,FONT}){
     else if(hsr&&kind==='bar')thsrInstruments.speed(c,speed,limit,nLabel(n),alert,km,350,position);
     else if(hsr&&kind==='route')thsrInstruments.route(c,station,clock,toStop);
     else if(hsr&&kind==='cars')thsrInstruments.status(c,profile.model,bc,alert);
-    else if(kind==='load')tractionMeter(c);
+    else if(kind==='locoPair')locoPair(c,bc,load);
+    else if(kind==='geSpeed')geSpeed(c,limit,n,alert,bc);
+    else if(kind==='ppMonitor')ppMonitor(c,clock,next,ts,bc,alert);
+    else if(kind==='ppRadio')ppRadio(c,speed,alert,bc);
     else if(kind==='radio')radio(c,speed,alert);
     else if(ui.intercity&&kind==='pressure')limitedBrake(c,bc,alert);
     else if(kind==='tcms')limitedStatus(c,clock,next,ts,bc,alert);
@@ -971,6 +1083,18 @@ function buildCabDesk({T,tex,cam,FONT}){
         const col=paper?'#2c3735':white;
         label(c,stName(st),14,y,26,col,200,'left');
         label(c,fmtClock(BASE_CLOCK+(j?st.arr:0)),368,y,25,col,150,'right');
+      }
+      if(profile.family==='chu'){
+        // Ruled run sheet and a spring clip over the top margin.
+        const paperLight=c.createLinearGradient(0,0,384,130);
+        for(const [at,tint] of [[0,'#62482755'],[.46,'#fffde71b'],[.53,'#755d421f'],[1,'#27231222']])paperLight.addColorStop(at,tint);
+        rect(c,0,0,384,224,paperLight);rect(c,216,48,2,176,'#69453566');
+        for(let i=0;i<4;i++)rect(c,0,86+43*i,384,2,'#69453566');
+        rect(c,0,47+43*(S.next-start),7,40,'#a3321e');
+        const clip=c.createLinearGradient(0,0,0,29);
+        for(const [at,col] of [[0,'#101514'],[.31,'#adb3ac'],[.58,'#464b48'],[.87,'#e3e6d8'],[1,'#5c5e5e']])clip.addColorStop(at,col);
+        rect(c,140,0,107,36,'#291c1266');rect(c,139,0,105,29,clip);
+        for(const x of [153,230])dot(c,x,12,5,'#343733');
       }
     }else if(kind==='cars'||kind==='switches'){
       const legacy=kind==='switches',count=Math.max(1,ROUTE.cars||1);

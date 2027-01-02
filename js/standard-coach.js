@@ -17,18 +17,22 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
   // Live's walkable bento service uses the EMU3000 seating plan but dyes
   // every CanvasTexture as fabric. Keep the printed atlas simulator-only.
   const limited=intercityTrim&&(tilt||tra);
-  const span=THSR?1.575:1.34, pitch=THSR?1.04:tra||tilt?.98:kq?.89:.94, rows=THSR||tra||classic?16:14;
-  const spacing=THSR?.512:.501, aisleX=THSR?-.256:0, wall=st?0xeeeae4:THSR?0xede8de:chu?0xc4c6c1:pp?0xeae6d8:0xe3e5e6;
+  // Ordinary 52-seat FPK10500 / PPT1000. The saloon starts after the
+  // frosted service window. The 13 rows and the window posts don't coincide.
+  const bay=chu?1.15:1.10, centre=chu?0:.16;
+  const saloonEnds=classic?[centre-6*bay,centre+7*bay]:undefined;
+  const span=THSR?1.575:1.34, pitch=THSR?1.04:tra||tilt?.98:kq?.89:chu?1.06:pp?1.04:.94, rows=classic?13:THSR||tra?16:14;
+  const spacing=THSR?.512:.501, aisleX=THSR?-.256:0, wall=st?0xeeeae4:THSR?0xede8de:chu?0xddd4c0:pp?0xe3e1dd:0xe3e5e6;
   const doorPaint=puyuma?0xb52130:undefined;
   const trim=st?0xb4c1cf:THSR?0x948e85:0x829098;
-  const glassW=st?.51:THSR?.70:tra?.81:taroko?.65:puyuma?.74:chu?1.36:1.54, glassH=st?.525:THSR?.59:tra?.63:tilt?.68:.79;
-  const sill=1.186-glassH/2, nWin=paired?rows/2:rows;
-  const places=[],arms=[],handles=[],frames=[],panes=[],sockets=[];
+  const glassW=st?.51:THSR?.70:tra?.81:taroko?.65:puyuma?.74:classic?1.78:1.54, glassH=st?.525:THSR?.59:tra?.63:tilt?.68:.79;
+  const sill=1.186-glassH/2, nWin=classic?8:paired?rows/2:rows;
+  const places=[],arms=[],handles=[],frames=[],smallFrames=[],panes=[],sockets=[];
   const outer=span-.285;
-  const rowZ=i=>(i-(rows-1)/2)*pitch;
-  const seatZ=(classic?5:paired?4:4.5)*pitch;
+  const rowZ=i=>(i-(rows-1)/2)*pitch+(classic?centre+.45:0);
+  const seatZ=classic?centre+4*bay:(paired?4:4.5)*pitch;
   // Perforated wall with a rounded, recessed reveal. No glass decal over the landscape.
-  function windowPanel(){
+  function windowPanel(width,glassW,points){
     const pos=[],colors=[],indices=[],c=new T.Color();
     const outline=(depth,w,h,r,paint,first=false)=>{
       const at=pos.length/3;
@@ -45,8 +49,20 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
         }
       }
     };
-    const width=pitch*rows/nWin;
-    if(hsr){
+    if(classic){
+      // Rubber seal inside a stainless reveal. Narrow ventilator windows
+      // share the same section, with a smaller opening between posts.
+      const r=chu?.078:.118;
+      outline(.008,width,1.36,.001,0xa49b93,true);
+      outline(-.029,width-.006,1.356,.002,wall);
+      outline(-.036,glassW+.139,glassH+.134,r+.065,wall);
+      outline(-.043,glassW+.107,glassH+.111,r+.05,0x595850);
+      outline(-.046,glassW+.084,glassH+.083,r+.039,0xfaf5e9);
+      outline(-.032,glassW+.066,glassH+.066,r+.034,0xbcb9aa);
+      outline(.025,glassW+.039,glassH+.041,r+.018,0x7a796e);
+      outline(.03,glassW+.033,glassH+.034,r+.013,0x151c20);
+      outline(.058,glassW,glassH,r,0x303031);
+    }else if(hsr){
       // One moulding per window. A narrow glass seal sits on the far edge
       // of the reveal, leaving the rounded sill facing the passenger.
       outline(-.018,width,1.36,.001,0x817e78,true);
@@ -89,7 +105,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
     geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     geo.setIndex(indices);
-    instances(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}),frames);
+    instances(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}),points);
   }
   const mat=new T.Matrix4(),rot=new T.Quaternion(),axis=new T.Vector3(0,1,0),scale=new T.Vector3(1,1,1),p=new T.Vector3();
   function positionAll(mesh,points){
@@ -103,32 +119,69 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     const mesh=new T.InstancedMesh(geo,material,points.length);
     positionAll(mesh,points);group.add(mesh);return mesh;
   }
+  // The platform view is close to the door. Punch the rounded window
+  // through the panel and keep both the metal bead and seal on the leaf.
+  function doorSection(outer,inner,depth){
+    function contour(path,extra){
+      const w=(chu?.224:.203)+extra,h=.393+extra,r=(chu?.072:.107)+extra;
+      path.moveTo(-w+r,-h);path.lineTo(w-r,-h);path.quadraticCurveTo(w,-h,w,-h+r);
+      path.lineTo(w,h-r);path.quadraticCurveTo(w,h,w-r,h);
+      path.lineTo(-w+r,h);path.quadraticCurveTo(-w,h,-w,h-r);
+      path.lineTo(-w,-h+r);path.quadraticCurveTo(-w,-h,-w+r,-h);
+      return path;
+    }
+    const outline=new T.Shape();
+    if(outer===null){
+      outline.moveTo(-.5,-1.31);outline.lineTo(.5,-1.31);
+      outline.lineTo(.5,.72);outline.lineTo(-.5,.72);outline.closePath();
+    }else contour(outline,outer);
+    outline.holes.push(contour(new T.Path(),inner));
+    return new T.ExtrudeGeometry(outline,{depth,curveSegments:5,bevelEnabled:false})
+      .translate(0,0,-depth/2).rotateY(Math.PI/2);
+  }
+  const doorParts=classic?[
+    [wall,doorSection(null,.041,.076)],[0x888882,doorSection(.042,.033,.084)],
+    [0xd8d7cf,doorSection(.034,.023,.09)],[0x212525,doorSection(.024,0,.085)]
+  ]:null;
   const targetRow=rows/2+4;
   const countSide=side=>side>0&&THSR?3:2;
   for(const side of [-1,1]){
     const s=side*span;
     // Side panels, flush roller blind and the rack lip.
-    const length=pitch*rows;
+    const length=classic?2*saloonEnds[1]:pitch*rows;
     box(wall,s,.255,0,.076,.52,length);
     box(wall,s,2.12,0,.072,.53,length);
     box(trim,s-side*.044,.076,0,.05,.152,length);
     const rail=span-.49;
-    box(chu?0x8e7258:pp?0xc8b99c:0xc8c9c6,side*(span-.20),1.932,0,.56,.088,17.38);
-    box(st?0xb0bbc2:hsr?0x158998:THSR?0x3b6069:limited?0xc2c2be:0x7c8991,side*rail,1.951,0,.047,.119,17.4);
-    box(0xe9e6de,side*rail,2.014,0,.052,.014,17.4);
-    box(0xfff9ec,side*(rail-.07),2.285,0,.115,.013,18.81);
-    if(!st)box(0x5f6769,side*(rail+.06),1.885,0,.07,.014,17.38);
-    strip(0xbdbeb7,side*(rail+.12),2.342,.36,.091);
-    strip(0xffffeb,side*(rail-.072),2.298,.186,.037);
-    strip(0xe6e4dd,side*(rail-.195),2.36,.073,.093);
-    for(let i=0;i<4;i++)strip(0x989fa0,side*(rail+.073+.035*i),2.277,.019,.024);
-    for(let j=-5;j<=5;j++){
-      box(0xd3d4cc,side*rail,2.312,j*1.68,.358,.093,.043);
-      if(hsr||limited)continue;
-      box(0x596265,side*(rail+.226),1.881,j*1.52,.094,.016,.257);
-      for(const k of [-1,1])box(0xfff8da,side*(rail+.226),1.869,j*1.52+.061*k,.064,.012,.071);
+    if(!classic){
+      box(0xc8c9c6,side*(span-.20),1.932,0,.56,.088,17.38);
+      box(st?0xb0bbc2:hsr?0x158998:THSR?0x3b6069:limited?0xc2c2be:0x7c8991,side*rail,1.951,0,.047,.119,17.4);
+      box(0xe9e6de,side*rail,2.014,0,.052,.014,17.4);
+      box(0xfff9ec,side*(rail-.07),2.285,0,.115,.013,18.81);
+      if(!st)box(0x5f6769,side*(rail+.06),1.885,0,.07,.014,17.38);
+      strip(0xbdbeb7,side*(rail+.12),2.342,.36,.091);
+      strip(0xffffeb,side*(rail-.072),2.298,.186,.037);
+      strip(0xe6e4dd,side*(rail-.195),2.36,.073,.093);
+      for(let i=0;i<4;i++)strip(0x989fa0,side*(rail+.073+.035*i),2.277,.019,.024);
+      for(let j=-5;j<=5;j++){
+        box(0xd3d4cc,side*rail,2.312,j*1.68,.358,.093,.043);
+        if(hsr||limited)continue;
+        box(0x596265,side*(rail+.226),1.881,j*1.52,.094,.016,.257);
+        for(const k of [-1,1])box(0xfff8da,side*(rail+.226),1.869,j*1.52+.061*k,.064,.012,.071);
+      }
     }
     for(let i=0;i<nWin;i++){
+      if(classic){
+        const z=centre+bay*[-5.5,-4,-2,0,2,4,5.5,6.5][i],small=i===0||i>5,w=small?.68:glassW;
+        (small?smallFrames:frames).push([s,z,side<0]);
+        if(side>0)panes.push([z,w,sill,sill+glassH]);
+        if(i===0||i===(chu?6:7)){
+          box(0x343332,s,1.376,z,.04,.062,w);
+          box(steel,s-side*.022,1.38,z,.033,.041,w);
+        }
+        pad(0xbbb6ac,s-side*.059,sill-.04,z,.076,.025,w+.043);
+        continue;
+      }
       const z=(i-(nWin-1)/2)*length/nWin;
       frames.push([s,z,side<0]);
       if(side===1)panes.push([z,glassW,sill,sill+glassH]);
@@ -184,12 +237,6 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
       box(0x968d7e,s-side*.026,1.18,z+length/nWin/2,.012,1.317,.003);
       if(!st&&THSR)box(0xbcb7a7,s-side*.028,1.805,z+.405,.08,.103,.062);
       if(kq)box(steel,s+.032*side,1.19,z,.063,.8,.028);
-      if(classic){
-        const post=z+pitch;
-        box(chu?0x317969:0x877f70,s-side*.041,1.184,post,.02,1.36,.016);
-        box(steel,s-side*.245,1.996,post,.495,.031,.025,0,0,side*.29);
-        box(steel,s-side*.038,1.877,post,.05,.162,.032);
-      }
     }
     for(let i=0;i<rows;i++){
       const z=rowZ(i), count=countSide(side);
@@ -208,21 +255,159 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     }
     // Vestibules beyond the last window bay.
     for(const d of [-1,1]){
-      const edge=length/2, cz=d*8.94, end=8.415;
+      const edge=classic?Math.abs(saloonEnds[d<0?0:1]):length/2, cz=d*8.94, end=8.415;
       box(wall,s,1.18,d*(edge+end)/2,.085,2.36,end-edge+.008);
       box(wall,s,2.17,cz,.106,.44,1.16);
       for(const k of [-1,1])box(trim,s,1.02,cz+k*.527,.114,2.04,.109);
       const slide=new T.Group(), door=batch(slide);
-      door.box(doorPaint??wall,0,.425,0,.077,.85,1);
-      door.box(doorPaint??wall,0,1.852,0,.076,.254,1);
-      for(const k of [-1,1])door.box(doorPaint??wall,0,1.28,k*.359,.073,.9,.28);
+      if(doorParts){
+        for(const [ink,geo] of doorParts)door.shape(geo,ink,0,1.31,0,1,1,1);
+        for(const k of [-1,1]){
+          door.box(0x373937,0,1.015,k*.489,.081,2.03,.021);
+          box(steel,s-side*.063,1.018,cz+k*.568,.026,2.035,.052);
+          box(0x787c77,s-side*.079,1.018,cz+k*.544,.008,2.035,.009);
+        }
+        door.box(0xa6aba9,0,.156,0,.081,.251,.951);
+      }else{
+        door.box(doorPaint??wall,0,.425,0,.077,.85,1);
+        door.box(doorPaint??wall,0,1.852,0,.076,.254,1);
+        for(const k of [-1,1])door.box(doorPaint??wall,0,1.28,k*.359,.073,.9,.28);
+      }
       door.finish();slide.position.set(s+.046*side,0,cz);group.add(slide);
       doors.push({slide,side,base:cz,leaf:-d,travel:1.05});
       box(0xe8b94c,s-side*.091,.016,cz,.145,.021,1.01);
     }
   }
+  if(doorParts)for(const [,geo] of doorParts)geo.dispose();
   let cabinControls,rackGlow;
-  windowPanel();
+  windowPanel(classic?2*bay:pitch*rows/nWin,glassW,frames);
+  if(classic){
+    windowPanel(bay,.68,smallFrames);
+    classicSaloon();
+  }
+  function classicSaloon(){
+    // Visual references (no photo textures). These two cars have different
+    // racks, partition windows, floors and eras of seat moquette.
+    // https://commons.wikimedia.org/wiki/File:TRA_35FPK10500_interior_at_Chaozhou_Station_20160528.jpg
+    // https://commons.wikimedia.org/wiki/File:20220714_TRA_PPT1168_Train_interior_04.jpg
+    // https://commons.wikimedia.org/wiki/File:20220714_TRA_PPT1168_Train_interior_01.jpg
+    const [front,rear]=saloonEnds,mid=(front+rear)/2,len=rear-front;
+    // One double-sided batch for the curtain folds and arched ceiling.
+    const pos=[],rgb=[],idx=[],paint=new T.Color();
+    function vertex(x,y,z,color,light=1){
+      pos.push(x,y,z);paint.setHex(color);
+      rgb.push(paint.r*light,paint.g*light,paint.b*light);
+    }
+    function grid(rows,cols,point){
+      for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+        const k=pos.length/3;
+        point(j,i);
+        if(j&&i)idx.push(k-cols-2,k-cols-1,k,k-cols-2,k,k-1);
+      }
+    }
+    const arch=[[.398,2.36],[.728,2.36],[1.087,2.354],[1.178,2.333],
+      [1.244,2.285],[1.286,2.207],[1.298,2.118],[1.298,1.917]];
+    const lamp=chu?0xffedbf:0xf9fbff,roof=chu?0xe7d5ad:0xdcdad8;
+    box(chu?0xffebbc:0xf7f5ee,0,2.369,mid,.638,.026,len);
+    for(let i=1;i<10;i++)box(0x969389,0,2.353,front+len*i/10,.634,.005,.007);
+    for(const side of [-1,1]){
+      const beam=(x,y,w,h,c)=>box(c,side*x,y,mid,w,h,len);
+      grid(1,arch.length-1,(j,i)=>{
+        const [x,y]=arch[i];
+        vertex(side*x,y,j?rear:front,roof,i===1?.51:.94-.064*i);
+      });
+      for(let j=1;j<10;j++){
+        const z=front+len*j/10;
+        grid(1,arch.length-1,(r,i)=>{
+          const [x,y]=arch[i];
+          vertex(side*(x-.002),y-.003,z+r*.009,0x938e84);
+        });
+        const x=side*.696;
+        box(0xc6c0b5,x,2.353,z,.168,.013,.16);
+        for(let k=-3;k<=3;k++)box(0x817e74,x,2.345,z+k*.017,.122,.004,.008);
+      }
+      beam(.359,2.336,.161,.088,0x857f72);
+      const shade=[[.289,2.319,.87],[.296,2.285,1.14],[.318,2.267,1.47],[.356,2.26,1.8],
+        [.399,2.267,1.47],[.422,2.285,1.14],[.429,2.319,.87]];
+      for(let j=0;j<14;j++)grid(3,shade.length-1,(r,i)=>{
+        const [x,y,b]=shade[i];
+        vertex(side*x,y,front+(j+[0,.027,.973,1][r])*len/14,lamp,b*(r===0||r===3?.53:1));
+      });
+      // FPK tea-tinted shelf vs the open E1000 passenger car's metal rods.
+      beam(.843,1.877,.045,chu?.069:.038,0x858988);
+      beam(.818,1.88,.012,.023,0xe7e8e6);
+      beam(.811,1.874,.005,.009,0x596468);
+      beam(1.285,1.81,.085,.112,wall);
+      beam(1.242,1.817,.012,.014,chu?0x31685b:0x817e74);
+      beam(1.289,1.746,.049,.019,0x343633);
+      if(chu){
+        beam(1.084,1.881,.453,.012,0x997656);
+        beam(1.084,1.869,.008,.018,0xb6b2aa);
+      }else{
+        for(let i=1;i<len/.056;i++)
+          box(0xb6b8b2,side*1.08,1.878,front+i*.056,.438,.011,.014);
+      }
+      for(let j=0;j<=(chu?24:12);j++)
+        box(steel,side*1.068,1.864,front+j*len/(chu?24:12),.473,.031,.029);
+      beam(1.296,.722,.012,.017,chu?0x367568:0xa89988);
+      beam(1.291,.711,.012,.008,0x585450);
+      // A gathered pair at each window post. The waist and the rolled
+      // hem follow the pleats, narrowing clear of the glass at eye level.
+      const pleats=[[1.746,.203,.52],[1.712,.209,.91],[1.558,.186,1.12],
+        [1.282,.119,.92],[1.167,.079,.62],[1.116,.082,.57],[1.02,.105,1],
+        [.855,.149,.88],[.719,.156,.91],[.712,.156,.44]];
+      for(const post of [-5,-3,-1,1,3,5,6]){
+        const z=centre+post*bay;
+        box(0x6e675a,side*1.214,1.141,z,.03,.056,.217);
+        box(0xbab5a6,side*1.195,1.143,z,.013,.039,.21);
+        box(0x7a7770,side*1.198,1.606,z,.084,.017,.026);
+        box(0xc2c4bb,side*1.156,1.616,z,.018,.046,.027);
+        for(const hand of [-1,1])grid(pleats.length-1,20,(j,i)=>{
+          const [y,w,f]=pleats[j],u=i/20;
+          const phase=u*24+.37*Math.cos(j*.74+u*5+post+hand);
+          const ripple=Math.sin(phase),tuck=.24*Math.sin(phase*2+.6);
+          const x=1.254-(ripple+tuck)*(.01+w*.062)-.008*Math.sin(u*3+j*.54);
+          const dye=chu?(i%7<3?0xcbc9a8:0xf5e2c3):0xdbe5c8;
+          vertex(side*x,y+(j>7?.006*ripple:0),z+hand*(.016+w*u),dye,
+            f*(.78+.31*ripple+.15*Math.cos(phase*1.8))*(i===20?.64:1));
+        });
+      }
+    }
+    // Vestibules are separate from the saloon. Keep the exterior door
+    // camera outside the partition and both aisle cameras within it.
+    for(const d of [-1,1]){
+      const z=d<0?front:rear;
+      const face=(color,x,y,t,w,h,depth)=>box(color,x,y,z-d*t,w,h,depth);
+      box(wall,0,1.19,9.58*d,2.9,2.38,.09);
+      face(wall,0,1.19,0,2.74,2.38,.075);
+      face(0x8b877e,0,1.018,.047,.932,2.035,.031);
+      face(0x393b38,0,1.004,.064,.868,2.008,.013);
+      face(chu?0xc7af8d:0xd3d1c9,0,1.002,.073,.836,1.98,.023);
+      if(chu){
+        for(const [t,w,h,color] of [[.086,.299,.464,0x695440],[.09,.279,.442,0xc3b496],[.093,.263,.425,0x3b332c],[.096,.238,.396,0x393839]]){
+          const disc=new T.CircleGeometry(1,36);
+          shape(disc,color,0,1.304,z-d*t,w,h,1,0,d<0?0:Math.PI);
+          disc.dispose();
+        }
+        face(0x786251,0,.499,.086,.487,.636,.026);
+        for(let i=0;i<14;i++)face(0xcebea9,0,.209+i*.044,.107,.454,.033,.025);
+      }else{
+        pad(0x999995,0,1.308,z-d*.092,.559,.91,.043);
+        pad(0x655c50,0,1.308,z-d*.106,.521,.884,.036);
+        for(let i=-14;i<=14;i++)face(0x867f73,i*.016,1.31,.125,.005,.843-.063*(i/14)**6,.003);
+      }
+      face(0x64655d,.341,1.179,.097,.059,.152,.022);
+      face(0xd7dbbd,.341,1.18,.11,.047,.134,.01);
+      face(0x998c76,0,2.159,.058,.937,.209,.066);
+      face(0x353330,0,2.159,.092,.861,.151,.028);
+      face(0x762c22,-.359,2.315,.078,.069,.069,.049);
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+    g.setIndex(idx);
+    group.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false})));
+  }
   if(limited){
     // Indirect light above the luggage shelves and the central return grille.
     const floor=group.getObjectByName('lit-coach-floor');
@@ -280,24 +465,35 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
       box(0x736958,side*1.102,1.896,0,.035,.021,length);
       box(0xaaa69b,side*1.078,1.887,0,.042,.011,length);
     }
-    // Window A, aisle C / D, window E. Number the model's regular rows
-    // from the Zuoying end. Individual car plans and accessible bays vary.
+  }
+  if(hsr||classic){
+    // One number strip per row. TRA paired odd/even numbers differ from
+    // THSR's window A, aisle C / D, window E. Actual car orientations vary.
     const card=document.createElement('canvas');card.width=512;card.height=512;
     const g=card.getContext('2d'),pos=[],uv=[],idx=[];
     g.fillStyle=st?'#eeece7':'#eee9df';g.fillRect(0,0,512,512);
     g.textAlign='center';g.textBaseline='middle';
     for(const side of [-1,1])for(let i=0;i<rows;i++){
       const u=side>0?256:0,v=i*32,z=rowZ(i);
-      g.fillStyle='#354456';g.fillRect(u+10,v+1,52,30);
-      g.font='bold 27px sans-serif';g.fillStyle='#fff';g.fillText(i+1,u+36,v+17);
-      const letters=side>0?'ABC':'DE';
-      g.fillStyle='#283743';g.font='600 24px sans-serif';
-      for(let k=0;k<letters.length;k++)
-        g.fillText(letters[k],u+155+54*(k-(letters.length-1)/2),v+17);
-      const a=pos.length/3,x=side*(span-.043);
+      if(classic){
+        const first=4*i+(side<0?2:1);
+        g.fillStyle='#264058';g.font='bold 25px sans-serif';
+        g.fillText(first,u+102,v+17);g.fillText(first+2,u+153,v+17);
+        g.fillRect(u+127,v+3,2,26);
+        g.strokeStyle='#526571';g.lineWidth=1.6;g.strokeRect(u+73,v+1,110,30);
+      }else{
+        g.fillStyle='#354456';g.fillRect(u+10,v+1,52,30);
+        g.font='bold 27px sans-serif';g.fillStyle='#fff';g.fillText(i+1,u+36,v+17);
+        const letters=side>0?'ABC':'DE';
+        g.fillStyle='#283743';g.font='600 24px sans-serif';
+        for(let k=0;k<letters.length;k++)
+          g.fillText(letters[k],u+155+54*(k-(letters.length-1)/2),v+17);
+      }
+      const a=pos.length/3,x=side*(classic?1.238:span-.043);
       for(const [dx,dy] of [[-1,1],[1,1],[-1,-1],[1,-1]]){
-        pos.push(x,1.746+dy*.023,z+dx*side*.184);
-        uv.push((u+128+dx*126)/512,1-(v+16-dy*15)/512);
+        if(classic)pos.push(x,1.782+dy*.022,z+dx*side*.081);
+        else pos.push(x,1.746+dy*.023,z+dx*side*.184);
+        uv.push((u+128+dx*(classic?58:126))/512,1-(v+16-dy*15)/512);
       }
       idx.push(a,a+2,a+1,a+1,a+2,a+3);
     }
@@ -316,7 +512,6 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
   const palette=hsr?(st?['#96bad3','#7e9fbf','#c3dce2','#99bfd4','#b6d3e2']:['#418c94','#47828b','#484e68','#39465d','#6da5b0','#31696b','#82859b']):
     st?['#8eb6d2','#a3c7df','#99c1da','#afcfe1','#87afcf']:
     THSR?['#589297','#558189','#5d939b','#416777','#647888']:
-    chu?['#892f40','#982d3c','#a33448']:pp?['#282f6a','#323b74','#384275']:
     taroko?['#23456b','#254d77','#20416b']:puyuma?['#343c59','#222e51','#263964']:
     tra?['#89888a','#858689','#919294']:express?['#684178','#775285','#6f507f']:['#443676','#453f91','#4a417f'];
   if(hsr&&!st){
@@ -329,7 +524,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
         ctx.fillRect(x,y,27,h);y+=h;
       }
     }
-  }else for(let j=0;j<64;j++){
+  }else if(!classic)for(let j=0;j<64;j++){
     const w=hsr?12:st?16:THSR?[51,64,40,84][j%4]:8;
     for(let k=-1;k<=256/w;k++){
       const swatch=hsr?Math.floor((Math.cos(37*k+14*j)+1)*143.8):j*5+k*7+Math.floor(j/4)*3+100;
@@ -357,9 +552,32 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
   if(kq)for(let y=0;y<512;y+=47)for(let x=0;x<256;x+=42){
     ctx.fillStyle='#cb345e';ctx.beginPath();ctx.ellipse(x+13,y+14,6,8,0,0,Math.PI*2);ctx.fill();
   }
-  if(pp)for(let y=0;y<512;y+=21)for(let x=0;x<256;x+=22){
-    ctx.fillStyle=['#b299bb','#ac7b98','#91a9dc'][(x/22+y/21)%3];
-    ctx.fillRect(x+y%2*11,y,4,4);
+  if(classic){
+    // Dark marine waves woven into FPK fabric; the PPT has close vertical
+    // tufts in the red pile instead. Keep both stable between camera cuts.
+    let seed=10500;
+    const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+    ctx.fillStyle=chu?'#12202d':'#b61c3c';ctx.fillRect(0,0,256,512);
+    if(chu){
+      for(let i=0;i<49;i++){
+        const x0=rand()*295-85,y0=rand()*530-10,w=60+rand()*130;
+        ctx.fillStyle=['#298486','#255674','#1c4753','#388c89'][i%4];
+        for(let j=0;j<w;j+=1.5){
+          const y=y0+Math.sin(j*.09+i)*3+Math.sin(j*.21)*1.8+j*.024;
+          const h=(3+rand()*12)*Math.sin(Math.PI*j/w);
+          ctx.fillRect(x0+j,y-h*.5,1.9,h);
+        }
+      }
+    }
+    for(let i=0;i<25400;i++){
+      const x=rand()*256,y=rand()*512;
+      ctx.fillStyle=rand()<.53?'#f3fbfd26':'#0602154d';
+      ctx.fillRect(x,y,chu?1.36:.78,chu?1.66:1+rand()*5);
+    }
+    for(const x of [16,239]){
+      ctx.fillStyle='#211d2b3c';ctx.fillRect(x,0,2,512);
+      for(let y=0;y<512;y+=4){ctx.fillStyle='#e4e6da55';ctx.fillRect(x-1,y,1,2);}
+    }
   }
   if(limited){
     let seed=2441;
@@ -423,11 +641,11 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
   const fabric=new T.CanvasTexture(cloth);fabric.encoding=T.sRGBEncoding;fabric.anisotropy=4;
   const seatLight=[];
   const upholstery=new T.MeshBasicMaterial({map:fabric,vertexColors:true,side:T.DoubleSide,toneMapped:false});
-  if(limited)upholstery.defines={EMU800_CLOTH:1};
+  if(limited||classic)upholstery.defines={EMU800_CLOTH:1};
   // Continuous rounded sections, listed as height, centre, width, depth,
   // and forward sweep of the wings. The cloth follows the curvature of the seat.
   function cushion(levels,horizontal=false){
-    const pos=[],color=[],uv=[],idx=[],n=hsr||limited?(horizontal?20:32):32;
+    const pos=[],color=[],uv=[],idx=[],n=hsr||limited||classic?(horizontal?20:32):32;
     for(let j=0;j<levels.length;j++){
       const [y,z,w,d,lip=0]=levels[j];
       for(let i=0;i<=n;i++){
@@ -443,7 +661,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
         pos.push(x,horizontal?slope:y,horizontal?y:slope);
         uv.push(.5+x/.49,(y-levels[0][0])/(levels.at(-1)[0]-levels[0][0])*(horizontal?.55:1));
         let shade=(.96-.23*Math.pow(Math.abs(u),7)+.05*u)*(horizontal?.69+.3*v:.79+.17*(y-.4)+.12*(j===levels.length-2)+.048*Math.sin(2*j));
-        if(limited){
+        if(limited||classic){
           const wy=top-y;
           shade*=1-.18*Math.pow(Math.abs(u),6);
           if(horizontal)shade*=1-.31*Math.max(0,(y-.03)*5);
@@ -477,7 +695,8 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     for(const [key,data,size] of [['position',pos,3],['color',color,3],['uv',uv,2]])geo.setAttribute(key,new T.Float32BufferAttribute(data,size));
     geo.setIndex(idx);
     const seats=instances(geo,upholstery,places);
-    if(hsr||limited){
+    if(classic&&horizontal)seats.name='saloon-cushions';
+    if(hsr||limited||classic){
       if(hsr)seatLight.push(seats);
       // Bake window fill and contact shade per position, not per frame.
       const c=new T.Color();
@@ -487,7 +706,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
       });
     }
   }
-  const top=st?1.32:THSR?1.29:tra?1.265:tilt?1.244:classic?1.206:1.17;
+  const top=st?1.32:THSR?1.29:tra?1.265:tilt?1.244:classic?1.197:1.17;
   cushion([[-.308,.425,.37,.001],[-.288,.424,.435,.107],[-.254,.42,.455,.146],[.08,.405,.455,.119],[.22,.4,.412,.083],[.23,.4,.37,.001]],true);
   // Standard N700ST: the top rolls towards the passenger and the wings
   // wrap forward. Proportions are inferred from the published preview.
@@ -500,6 +719,9 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     [1.048,.246,.439,.134,.022],[1.117,.266,.448,.142,.031],[1.174,.28,.458,.155,.032],
     [1.224,.285,.46,.17,.035],[1.257,.285,.45,.15,.032],
     [1.279,.285,.43,.105,.031],[1.288,.285,.39,.044,.032],[1.29,.284,.362,.001,.032]]);
+  else if(classic)cushion([[.404,.148,.398,.002],[.452,.149,.454,.141,.014],[.566,.151,.463,.172,.026],
+    [.72,.184,.452,.145,.024],[.95,.227,.446,.12,.014],[1.072,.251,.449,.111,.009],
+    [1.145,.26,.451,.114,.009],[1.176,.26,.436,.094,.009],[1.193,.26,.41,.061,.007],[top,.26,.374,.002,.005]]);
   else if(limited)cushion([[.418,.154,.393,.002],[.47,.155,.448,.14,.022],[.564,.16,.46,.183,.027],[.737,.191,.444,.151,.027],
     [.94,.23,.445,.128,.025],[top-.217,.251,.446,.117,.022],[top-.154,.264,.46,.125,.025],
     [top-.079,.272,.466,.133,.03],[top-.031,.278,.46,.127,.027],[top-.008,.279,.44,.09,.022],[top,.279,.389,.002,.02]]);
@@ -508,12 +730,12 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     [top-.057,.288,st?.49:.458,.174,st?.081:.04],[top-.015,.288,.439,.139,st?.068:.04],[top,.286,.386,.002,.035]]);
   // Three bevel bands suffice on fittings once the fabric and the folding
   // table have their own surfaces. This geometry repeats on every seat.
-  const cuts=hsr||limited?3:5;
+  const cuts=hsr||limited||classic?3:5;
   const backs=batch(group),soft=new T.BoxGeometry(1,1,1,cuts,cuts,cuts),v=new T.Vector3(),r=v.clone();
   const a=soft.attributes.position;
   for(let i=0;i<a.count;i++){
     v.fromBufferAttribute(a,i);
-    if(hsr||limited)for(const axis of ['x','y','z'])if(Math.abs(v[axis])<.3)v[axis]=Math.sign(v[axis])*.355;
+    if(cuts===3)for(const axis of ['x','y','z'])if(Math.abs(v[axis])<.3)v[axis]=Math.sign(v[axis])*.355;
     r.copy(v).clampScalar(-.355,.355);v.sub(r).normalize().multiplyScalar(.145).add(r);
     a.setXYZ(i,v.x,v.y,v.z);
   }
@@ -1000,6 +1222,108 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     };
     update(0);
   }
+  function seatPrint(paper){
+    const pos=[],col=[],uv=[],idx=[];
+    function print(w,section,steps=1,mirror=false){
+      section.forEach(([y,z,px,shade,bend=0],j)=>{
+        for(let i=0;i<=steps;i++){
+          const u=i/steps-.5,k=pos.length/3;
+          const crease=bend?Math.sin(u*15+j*.21):0;
+          pos.push(w*u,y+.002*crease,z-bend*4*u*u+.0012*crease);
+          const tone=shade*(1+.082*crease);
+          col.push(tone,tone,tone);uv.push(.5+(mirror?-.971:.971)*u,1-px/512);
+          if(j&&i)idx.push(k-steps-2,k-steps-1,k,k-steps-2,k,k-1);
+        }
+      });
+    }
+    function finish(){
+      const g=new T.BufferGeometry(),texture=new T.CanvasTexture(paper);
+      texture.encoding=T.sRGBEncoding;texture.anisotropy=4;
+      g.setIndex(idx);
+      for(const [key,values,n] of [['position',pos,3],['uv',uv,2],['color',col,3]])
+        g.setAttribute(key,new T.Float32BufferAttribute(values,n));
+      instances(g,new T.MeshBasicMaterial({vertexColors:true,map:texture,side:T.DoubleSide,toneMapped:false}),places);
+    }
+    return {print,finish};
+  }
+  function classicSeats(){
+    const paper=document.createElement('canvas');
+    paper.width=paper.height=512;
+    const c=paper.getContext('2d'),{print,finish}=seatPrint(paper);
+    const fill=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+    fill('#f4f0e9',0,0,512,512);
+    if(pp){
+      // An original coastal railway vignette on the headrest slip, in
+      // place of the campaign printed on the 2022 reference car.
+      const sky=c.createLinearGradient(0,83,0,275);
+      sky.addColorStop(0,'#e0eef1');sky.addColorStop(1,'#f8d8b5');
+      fill(sky,0,0,512,290);
+      c.fillStyle='#fbbb77';c.beginPath();c.arc(409,173,41,0,2*Math.PI);c.fill();
+      for(let j=0;j<3;j++){
+        c.fillStyle=['#9eb6b9','#668590','#305363'][j];
+        c.beginPath();c.moveTo(0,276);
+        for(let i=0;i<26;i++)c.lineTo(21*i,216+j*13+Math.sin(i*.56+j)*18+Math.sin(i*2+j)*6);
+        c.lineTo(512,276);c.fill();
+      }
+      fill('#62868e',0,254,512,31);
+      for(let i=0;i<20;i++)fill('#ffecd798',i*43%512,255+i*3%29,7+i%11,1.8);
+      fill('#3e4f52',-2,261,309,4);
+      for(let x=0;x<300;x+=31)fill('#54656b',x,265,6,20);
+      fill('#e7ded2',0,236,297,23);fill('#cd512d',0,237,299,14);
+      for(let x=6;x<223;x+=16)fill('#364354',x,240,12,7);
+      fill('#af4027',235,233,48,27);fill('#503d39',278,238,13,9);
+      for(let i=0;i<5;i++)fill('#772f23',245+i*5,239,2,11);
+      c.fillStyle='#243f4c';c.font='bold 43px serif';c.fillText('山海鐵道',38,164);
+      c.font='600 13px sans-serif';c.fillText('TAIWAN   RAIL   JOURNEY',40,187);
+    }
+    for(let x=3;x<512;x+=3)fill('#33302a10',x,0,1,299);
+    for(let y=0;y<300;y+=3)fill('#3931270d',0,y,512,1);
+    fill('#463d344f',0,289,512,2);
+    // Both faces of a thin fabric slip with the hem turning in underneath.
+    const width=chu?.263:.304;
+    print(width,[
+      [1.208,.258,62,1.04,.008],[1.193,.206,84,.98,.008],[1.15,.189,126,.95,.008],
+      [1.098,.18,189,.91,.008],[chu?.95:1.018,chu?.155:.166,288,.84,.008],
+      [chu?.942:1.012,chu?.158:.169,295,.62,.008]
+    ],11,true);
+    print(width,[
+      [1.208,.258,62,1.04,.008],[1.205,.292,78,1.02,.008],[1.187,.319,95,.99,.009],
+      [1.145,.327,126,.95,.01],[1.058,.316,226,.89,.01],[1.002,.307,288,.84,.01],
+      [.998,.305,295,.72,.01],[.998,.293,298,.51,.01]
+    ],11);
+    // The reading pocket is recessed in a hard shell. The table is stowed
+    // in the bulky armrest, not mounted on the seat back.
+    const rim=chu?0x927e66:0x8d8369;
+    detail(backs,rim,0,.763,.277,.39,.315,.036,.15);
+    detail(backs,0x4b473a,0,.762,.293,.36,.262,.018,.15);
+    for(const d of [-1,1]){
+      detail(backs,rim,d*.179,.907,.307,.036,.029,.019,.15);
+      backs.tube(0x655d4c,d*.179,.906,.317,.005,.008,Math.PI/2);
+    }
+    fill(chu?'#645549':'#574e3d',0,307,512,205);
+    fill('#e4dfcd',50,335,199,146);fill('#29526b',56,344,189,118);
+    c.fillStyle='#f8dfbd';c.font='bold 27px serif';c.fillText('鐵道旅行',76,382);
+    fill('#ecdeca',260,357,173,120);fill('#af4a2f',260,357,173,11);
+    for(let i=0;i<6;i++)fill('#8a8274',274,383+i*12,137-19*(i%2),3);
+    c.strokeStyle='#232621';c.lineWidth=4;c.beginPath();
+    for(let i=0;i<11;i++)for(const d of [-1,1]){
+      c.moveTo(i*52,394);c.lineTo(i*52+d*65,512);
+    }
+    c.stroke();fill('#292824',0,390,512,11);fill('#655f53',0,390,512,2);
+    print(.337,[[.875,.322,309,.93],[.758,.315,391,.89],[.63,.287,509,.69]]);
+    detail(backs,0x363631,0,.26,.269,.313,.05,.136,-.22);
+    finish();
+    // Angled grab handles wrap towards the aisle. Only the aisle seats
+    // have them, so instance one pair per row rather than one per place.
+    const grips=batch(group);
+    for(const d of [-1,1]){
+      const x=d*(outer-spacing-.213);
+      detail(grips,rim,x-d*.069,1.019,.238,.025,.157,.032,.16);
+      for(const h of [-1,1])
+        detail(grips,rim,x-d*.035,1.019+h*.091,.238+h*.015,.092,.032,.036,.17,0,d*h*.423);
+    }
+    positionAll(grips.finish(rows),Array.from({length:rows},(_,i)=>[0,rowZ(i),false]));
+  }
   function intercitySeats(){
     // One print run for the entire car. No photographs, operator marks or
     // operational diagrams. The small car strip describes the game consist.
@@ -1067,19 +1391,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     }
     fill(taroko?'#242d3b':'#242425',0,402,512,11);
     fill('#646467',0,402,512,2);
-    const pos=[],col=[],uv=[],idx=[];
-    function print(w,section,steps=1){
-      section.forEach(([y,z,px,shade,bend=0],j)=>{
-        for(let i=0;i<=steps;i++){
-          const u=i/steps-.5,k=pos.length/3;
-          const crease=bend?Math.sin(u*15+j*.21):0;
-          pos.push(w*u,y+.002*crease,z-bend*4*u*u+.0012*crease);
-          const tone=shade*(1+.082*crease);
-          col.push(tone,tone,tone);uv.push(.5+.971*u,1-px/512);
-          if(j&&i)idx.push(k-steps-2,k-steps-1,k,k-steps-2,k,k-1);
-        }
-      });
-    }
+    const {print,finish}=seatPrint(paper);
     if(!taroko){
       const z=tra?.344:.337;
       print(.33,[[trayY+.098,z+.016,157,1],[trayY-.126,z-.02,326,.8]]);
@@ -1095,12 +1407,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     if(taroko)cloth.push([top+.001,.327,9,1.02,.009],[top-.018,.346,17,1,.009],
       [top-.064,.352,48,.92,.01],[top-.169,.339,126,.9,.011],[top-.173,.338,133,.59,.01]);
     print(puyuma?.204:taroko?.224:.265,cloth,10);
-    const g=new T.BufferGeometry(),texture=new T.CanvasTexture(paper);
-    texture.encoding=T.sRGBEncoding;texture.anisotropy=4;
-    g.setIndex(idx);
-    for(const [key,values,n] of [['position',pos,3],['uv',uv,2],['color',col,3]])
-      g.setAttribute(key,new T.Float32BufferAttribute(values,n));
-    instances(g,new T.MeshBasicMaterial({vertexColors:true,map:texture,side:T.DoubleSide,toneMapped:false}),places);
+    finish();
     const grip=batch(group),paint=tra?0x333334:taroko?0x333e44:0xbfb7a9;
     if(taroko)detail(grip,paint,0,top-.088,.303,.078,.161,.075);
     else{
@@ -1109,7 +1416,8 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     }
     positionAll(grip.finish(handles.length),handles);
   }
-  if(limited)intercitySeats();
+  if(classic)classicSeats();
+  else if(limited)intercitySeats();
   else if(!hsr&&!st){
     const clothColor=kq?0xb92940:0xf7f5ee;
     detail(backs,clothColor,0,top-.085,.184,.306,.197,.026,.14);
@@ -1117,16 +1425,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     detail(backs,clothColor,0,top-.037,.373,.308,.076,.013,.11);
   }else if(!hsr)detail(backs,0x506c87,0,top-.008,.275,.287,.018,.046);
   if(hsr)standardSeat();
-  else if(classic){
-    const rim=0x777775;
-    detail(backs,rim,0,.758,.29,.382,.252,.037,.16);
-    detail(backs,0x313a46,0,.765,.31,.354,.216,.019,.16);
-    for(let i=-7;i<=7;i++)for(const d of [-1,1])backs.box(0x697681,i*.021,.761,.321,.004,.183,.004,.16,0,d*.25);
-    detail(backs,rim,0,.864,.349,.373,.026,.031,.16);
-    detail(backs,0xabb3b2,0,.981,.352,.133,.027,.016,.14);
-    detail(backs,0x333637,0,.979,.36,.116,.005,.005);
-    detail(backs,0x393b40,0,.257,.292,.306,.047,.131,-.25);
-  }else if(!kq&&!limited){
+  else if(!kq&&!limited&&!classic){
     const tray=st?0xd4d4d2:tra?0xb4b5b7:0xc3c3bc;
     detail(backs,0x525a61,0,.854,.311,.394,.36,.038,.16);
     detail(backs,tray,0,.854,.333,.38,.336,.034,.16);
@@ -1189,6 +1488,16 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     arch.translate(0,0,-.021).rotateY(-Math.PI/2);
     arm.shape(arch,metal,0,0,0,1,1,1);arch.dispose();
     detail(arm,st?0xf3e9d9:0xaba699,0,.659,-.086,.054,.023,.409,.045);
+  }else if(classic){
+    const base=chu?0xb3a287:0x968c73;
+    detail(arm,base,0,.469,-.019,.054,.312,.497,.006);
+    detail(arm,base,0,.602,-.069,.063,.087,.427,.014);
+    detail(arm,chu?0x574e41:0x514b41,0,.65,-.063,.062,.039,.397,.014);
+    for(const d of [-1,1]){
+      arm.box(0x71674f,d*.027,.484,.018,.003,.121,.338);
+      arm.box(base,d*.03,.484,.021,.004,.107,.326);
+      arm.box(0xd7c8aa,d*.03,.556,.003,.004,.007,.369);
+    }
   }else{
     detail(arm,metal,0,.467,.102,.052,.38,.086,-.14);
     detail(arm,metal,0,.622,-.072,.057,.072,.469,.02);
@@ -1222,7 +1531,7 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
   // Keikyu this places the centre window mullion ahead of the passenger.
   // The 16-row coaches have an even number of windows. Choose the rear
   // seat of a bay so the pillar falls behind the seated passenger.
-  const selectedRow=rows/2+(express?-4:classic?5:4);
+  const selectedRow=classic?10:rows/2+(express?-4:4);
   const seated={x:outer,y:THSR?1.206:1.19,z:rowZ(selectedRow)+(express?.06:.025),
     yaw:hsr?(st?1.23:1.105):st?1.05:THSR?.93:limited?1.10:tra?.84:classic?.76:tilt?.94:kq?1.165:.77,tilt:-.06};
   if(express)seated.glassZ=-seatZ;
@@ -1234,8 +1543,11 @@ export function buildStandardCoach({T,group,batch,box,pad,shape,strip,doors,stee
     box(0x212b34,aisleX,2.217,d*9.436,1.49,.33,.145);
     box(0x75818a,aisleX,2.051,d*9.434,1.49,.018,.145);
   }
-  return {panes,seated,doorPaint,cabinControls,updateInterior:cabinControls?.update,benchZ:express?seated.z:undefined,seatZ:eyeZ,aisleX,
-    doorScreens:hsr,display:hsr?board=>{
+  return {panes,seated,doorPaint,cabinControls,saloonEnds,updateInterior:cabinControls?.update,benchZ:express?seated.z:undefined,seatZ:eyeZ,aisleX,
+    doorScreens:hsr||classic,display:classic?board=>{
+      board(0,2.159,saloonEnds[0]+.108,0,.833,.13);
+      board(0,2.159,saloonEnds[1]-.108,Math.PI,.833,.13);
+    }:hsr?board=>{
       board(aisleX,2.218,-9.359,0,1.43,.243);
       board(aisleX,2.218,9.359,Math.PI,1.43,.243);
     }:undefined,

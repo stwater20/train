@@ -22,6 +22,13 @@ async function inspect(){
       const eye=()=>group.worldToLocal(cam.position.clone());
       check(group.name==='interior-'+t.key&&group.visible,'wrong coach');
       if(t.key==='emu800')check(layout.signZs.length===3&&Number.isFinite(seat?.glassZ),'EMU800 door and rack layout');
+      const classic=t.key==='chu'||t.key==='ppush';
+      if(classic){
+        const cushions=group.getObjectByName('saloon-cushions');
+        check(cushions?.count===52,'standard coach seat count');
+        check(layout.panes.length===8&&layout.panes.filter(([,w])=>w>1).length===5,'saloon window bays');
+        check(layout.saloonEnds?.[1]<layout.doorZ,'vestibule camera inside partition');
+      }
       check(seat&&[seat.x,seat.y,seat.z,seat.yaw,seat.tilt].every(Number.isFinite),'seat data');
       const initial=S.benchSide;
       for(const side of [initial,-initial]){
@@ -37,6 +44,11 @@ async function inspect(){
         const hit=down.intersectObject(group,true)[0];
         const height=hit&&group.worldToLocal(hit.point).y;
         check(height>.37&&height<.55,'no seat cushion, surface at '+height);
+        if(classic){
+          const sight=new THREE.Raycaster(cam.position.clone(),cam.getWorldDirection(new THREE.Vector3()),0,.65);
+          const blocked=sight.intersectObject(group,true).some(h=>!h.object.material.transparent);
+          check(!blocked,'window seat faces a post or a headrest');
+        }
         S.look+=.24;S.sitTilt=.32;
         passengerCamera(1);
         check(eye().distanceTo(p)<1e-5&&Math.abs(S.sitNow-.32)<.01&&Math.abs(S.lookNow-S.look)<.01,'turn in place');
@@ -45,6 +57,7 @@ async function inspect(){
         selectSeat(view);passengerCamera(1);
         check(S.seat===view&&Math.cos(S.lookNow-view*Math.PI/2)>.999,'view '+view);
         if(view===0)check(Math.abs(eye().x-(layout.aisleX??0))<.01&&eye().y>1.48,'aisle');
+        if(classic)check(eye().z>layout.saloonEnds[0]+cam.near&&eye().z<layout.saloonEnds[1]-cam.near,'camera in vestibule');
       }
       selectSeat(3);passengerCamera(.1);
       check(S.seat===3&&S.benchSide===-initial,'return to selected side');

@@ -31,7 +31,7 @@ async function loadCoaches(){
   await Promise.all([lighting,
     THSR&&!coachBuilders.amenities&&import('./thsr-seat.js?v=2027010121')
       .then(m=>coachBuilders.amenities??=m.mountAmenities()),
-    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010219').then(m=>coachBuilders.standard=m.buildStandardCoach),
+    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010220').then(m=>coachBuilders.standard=m.buildStandardCoach),
     !THSR&&import('./commuter.js?v=2027010218').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
@@ -237,7 +237,15 @@ function buildCarriage(){
       for(const [a,b] of [[0,'#07101b66'],[.26,'#26343d44'],[.35,'#fefaea23'],[.51,'#fffcf518'],[.66,'#fdf7df36'],[.76,'#13172240'],[1,'#0408146b']])gloss.addColorStop(a,b);
       fc.fillStyle=gloss;fc.fillRect(0,0,256,512);
     }
-    if(TRAIN.key==='chu'){fc.fillStyle='#b3473de6';fc.fillRect(96,0,64,512);}
+    if(TRAIN.key==='chu'||TRAIN.key==='ppush'){
+      // Waxed vinyl aisle bounded by the dark mounting tracks of each seat pair.
+      const chu=TRAIN.key==='chu',runner=fc.createLinearGradient(0,0,256,0);
+      for(const [x,t] of [[0,'#403b34'],[.375,'#766859'],[.396,'#302822'],[.406,chu?'#83352a':'#537463'],
+        [.51,chu?'#bf5a43':'#8bb79a'],[.594,chu?'#893425':'#628671'],[.604,'#302822'],[.625,'#766859'],[1,'#403b34']])
+        runner.addColorStop(x,t);
+      fc.fillStyle=runner;fc.fillRect(0,0,256,512);
+      for(const x of [100,155]){fc.fillStyle='#bbb7a9';fc.fillRect(x,0,1,512);}
+    }
     for(let i=0;i<12500;i++){
       fc.fillStyle=i%2?'#ffffff28':'#070d1b30';fc.fillRect(rnd(i)*256,rnd(i+173)*512,1,wood?15:1.4);
     }
@@ -274,7 +282,7 @@ function buildCarriage(){
   const aisleX=layout.aisleX??0;
   if(AL)group.scale.set(.8,1,.58);
   // End doors and displays follow the aisle on trains with asymmetric seating.
-  if(!AL&&!enoden)for(const z of BULLET?[-12.4,12.4]:[-9.58,9.58]){
+  if(!AL&&!enoden&&!layout.saloonEnds)for(const z of BULLET?[-12.4,12.4]:[-9.58,9.58]){
     const d=Math.sign(z),face=z-d*.063;
     box(st?0xe3dfd7:wall,0,1.21,z,width,2.42,.09);
     box(0x52616a,aisleX,1.046,face,.971,2.09,.06);
@@ -341,14 +349,34 @@ function buildCarriage(){
   if(hasPosters&&!enoden){
     poster=stationPoster();
     if(Number.isFinite(dividerZ))board(1.036,1.205,dividerZ+.04,0,.43,.645,poster.material);
-    board(.905,1.35,BULLET?-12.34:-9.52,0,.56,.84,poster.material);
-    board(-.905,1.35,BULLET?12.34:9.52,Math.PI,.56,.84,poster.material);
+    if(layout.saloonEnds){
+      const [front,rear]=layout.saloonEnds;
+      board(.903,1.36,front+.056,0,.605,.671,poster.material);
+      board(-.903,1.36,rear-.056,Math.PI,.605,.671,poster.material);
+    }else{
+      board(.905,1.35,BULLET?-12.34:-9.52,0,.56,.84,poster.material);
+      board(-.905,1.35,BULLET?12.34:9.52,Math.PI,.56,.84,poster.material);
+    }
   }
   function updateSign(){
     const next=STATIONS[S.next]||STATIONS.at(-1);
     if(poster) poster.update(next);
     if(layout.drawSign){
       layout.drawSign(ctx,next,seatSide());
+      tex.needsUpdate=true;
+      return;
+    }
+    if(layout.saloonEnds){
+      ctx.fillStyle='#1e1b1a';ctx.fillRect(0,0,1024,160);
+      const chu=TRAIN.key==='chu';
+      ctx.textBaseline='middle';ctx.font='bold 92px '+SHARE_FONT;
+      ctx.fillStyle=ctx.shadowColor=chu?'#ff4b28':'#ffaf4a';ctx.shadowBlur=13;
+      ctx.fillText(S.doors?L('本站','At','停車中'):L('下站','Next','次は'),32,85,241);
+      ctx.fillText(stName(next),330,85,593);
+      ctx.fillText(seatSide()<0?'◀':'▶',919,85,75);
+      ctx.shadowBlur=0;ctx.fillStyle='#28190f73';
+      for(let i=0;i<1024;i+=8)ctx.fillRect(i,0,1.5,160);
+      for(let i=0;i<160;i+=8)ctx.fillRect(0,i,1024,1.5);
       tex.needsUpdate=true;
       return;
     }
@@ -420,7 +448,7 @@ function passengerGlass(group,layout,express,wide){
       c.shadowBlur=0;
       if(express&&(!AL||forestExpress())){
         for(let x=45;x<512;x+=256){
-          c.fillStyle=THSR?'#e4d5c488':'#748fb799';
+          c.fillStyle=THSR?'#e4d5c488':TRAIN.key==='chu'?'#28656d99':TRAIN.key==='ppush'?'#ad354999':'#748fb799';
           c.beginPath();c.moveTo(x-24,256);c.quadraticCurveTo(x-8,166,x+18,168);c.lineTo(x+85,168);
           c.quadraticCurveTo(x+111,166,x+103,256);c.fill();
           c.fillStyle='#fffdfb92';c.fillRect(x+16,165,60,26);
@@ -582,7 +610,7 @@ function passengerCamera(dt){
   if(front){
     ({x,y,z}=front);
   }else if(S.seat===2){
-    x=aisle;y=1.36+bob;z=BULLET?-10.76:-8.86;
+    x=aisle;y=(layout.saloonEnds?1.492:1.36)+bob;z=layout.saloonEnds?layout.saloonEnds[0]+.19:BULLET?-10.76:-8.86;
   }
   if(sitting){
     x=S.benchSide*layout.seated.x;
@@ -590,7 +618,7 @@ function passengerCamera(dt){
     z=layout.seated.z;
     if(!S.paused)S.sitNow+=(S.sitTilt-S.sitNow)*(quiet?1:1-Math.exp(-dt*10));
   }
-  const pitch=sitting?S.sitNow:front?-.018:S.seat===2?-.215:transverse?-.116*(1-across):.011*across;
+  const pitch=sitting?S.sitNow:front?-.018:S.seat===2?(layout.saloonEnds?-.095:-.215):transverse?-.116*(1-across):.011*across;
   cam.position.set(x,y+bob,z).multiply(car.group.scale).applyQuaternion(car.group.quaternion).add(car.group.position);
   cam.rotation.set(pitch,-S.lookNow,quiet?0:.0025*moving*Math.sin(t*2),'YXZ');
   cam.quaternion.premultiply(car.group.quaternion);

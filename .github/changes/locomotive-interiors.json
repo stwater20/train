@@ -1,0 +1,19 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "莒光號和推拉式自強號的客車",
+    "en": "Inside the Chu-Kuang and push-pull coaches",
+    "ja": "莒光号とプッシュプル自強号の客車"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "兩款一般客車都採用 13 排、每排 4 席的配置。坐進莒光號的藍綠色座椅，或看看推拉式自強號紅色椅背上的山海圖案。窗邊還能看到束起的窗簾、行李架與座號。",
+        "en": "Both standard coaches now have 13 rows of four seats. Compare the blue-green fabric on the Chu-Kuang with the red seats and illustrated headrest covers on the push-pull. Look up for the racks and seat numbers beside the tied curtains.",
+        "ja": "両列車の一般客車は横4席、13列の配置に。莒光号の青緑の座席と、プッシュプル自強号の赤い座席に掛かる山と海のイラスト入りカバーを見比べられます。窓側には束ねたカーテンや荷棚、座席番号もあります。"
+      },
+      "url": "/hualien/?train=chukuang"
+    }
+  ]
+}

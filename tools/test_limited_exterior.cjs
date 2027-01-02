@@ -18,7 +18,7 @@ assert.ok(['127.0.0.1','localhost'].includes(new URL(base).hostname));
       await engineReady;
       await startGame(false,{mode:'regular'});
     });
-    for(const key of ['puyuma','taroko','emu3000']){
+    for(const key of ['puyuma','taroko','emu3000','chu','ppush']){
       const {frames,stats}=await page.evaluate(({key,capture})=>{
         configureTrain(TRAINS.hualien.find(t=>t.key===key));
         const T=THREE,stock=R3.makeTrain(key);
@@ -28,6 +28,22 @@ assert.ok(['127.0.0.1','localhost'].includes(new URL(base).hostname));
         const scene=new T.Scene(),cam=new T.PerspectiveCamera(20,1024/650,.1,150);
         const sun=new T.DirectionalLight(0xfff4e0,1.42),sky=new T.HemisphereLight(0xe8f6ff,0x94857d,.98);
         sun.position.set(-3.5,7,-6);scene.add(sun,sky);
+        const chu=key==='chu',push=key==='ppush',hauled=chu||push;
+        if(hauled){
+          if(stock.length!==(chu?9:14))throw Error('Formation changed');
+          const inner=stock[0].getObjectByName(key+'-coupled-end');
+          if(!!inner!==chu||inner?.material.userData.lenses?.length)throw Error('Coupled cab');
+          const sides=stock[1].children.filter(o=>o.material?.userData.panes);
+          if(sides.length!==2)throw Error('Missing side');
+          for(const side of sides){
+            const panes=side.material.userData.panes;
+            const seats=panes.filter(p=>p[5]);
+            if(panes.length!==11||seats.length!==8||seats.filter(p=>p[2]>70).length!==5)
+              throw Error('Expected two doors, one service pane and eight saloon windows');
+          }
+          if(stock[0].children.some(o=>o.material?.userData.panes?.some(p=>p[5])))
+            throw Error('Passenger seats on locomotive');
+        }
         let glazing;
         for(const [i,car] of [...stock.slice(0,3),stock.at(-1)].entries()){
           const tail=i===3;
@@ -44,8 +60,17 @@ assert.ok(['127.0.0.1','localhost'].includes(new URL(base).hostname));
             const arms=face.material.userData.wipers.filter(w=>!w[4]);
             if(key==='puyuma'&&!(arms[0][0]<192&&arms[1][0]>192))
               throw Error('Puyuma wipers must be on different panes');
-            if(!tail)glazing=face.material.roughnessMap;
-            if(!glazing||face.material.roughnessMap!==glazing)throw Error('Missing shared glass mask');
+            if(hauled){
+              const count=chu?(tail?0:4):2;
+              if(arms.length!==count)throw Error('Incorrect number of wiper arms');
+              if(push&&tail&&!(lights[0][0]===103&&lights[1][0]===281))throw Error('Wrong rear lamps');
+            }
+            if(chu&&tail){
+              if(face.geometry.parameters.widthSegments!==1)throw Error('E200 must end with a coach');
+            }else{
+              if(!tail)glazing=face.material.roughnessMap;
+              if(!glazing||face.material.roughnessMap!==glazing)throw Error('Missing shared glass mask');
+            }
           }
           car.traverse(obj=>{
             const p=obj.geometry?.attributes.position;
@@ -76,7 +101,7 @@ assert.ok(['127.0.0.1','localhost'].includes(new URL(base).hostname));
         return {frames,stats};
       },{key,capture:!!dest});
       assert.deepEqual(errors,[]);
-      assert.ok(stats.platform.calls<=17&&stats.platform.triangles<37000,'Three-car geometry budget');
+      assert.ok(stats.platform.calls<=(key==='chu'?18:17)&&stats.platform.triangles<(key==='chu'?39000:37000),'Three-car geometry budget');
       console.log(key,stats.platform);
       if(dest){
         fs.mkdirSync(dest,{recursive:true});

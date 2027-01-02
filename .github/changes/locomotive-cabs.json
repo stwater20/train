@@ -1,0 +1,19 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "兩代電力機車駕駛台",
+    "en": "Two generations of electric locomotive cabs",
+    "ja": "2世代の電気機関車の運転台"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "莒光號駕駛台增加紙本時刻表和指針速度錶。推拉式自強號的編組螢幕可查看車門狀態，右側另有數字車速。兩車的牽引力與煞車缸壓力錶都會隨操作變化。",
+        "en": "The Chu-Kuang cab now pairs a paper timetable with an analogue speedometer. The push-pull cab shows door status across the train and repeats the speed in digits on the right. Both desks have working traction and brake cylinder gauges.",
+        "ja": "莒光号の運転台に紙の時刻表と針式速度計を追加しました。プッシュプル自強号では編成表示でドアの状態を確認でき、右側にも速度をデジタル表示します。どちらも牽引力とブレーキシリンダー圧の針が操作に連動します。"
+      },
+      "url": "/hualien/?train=e1000"
+    }
+  ]
+}
