@@ -1,0 +1,86 @@
+"""Taiwan catalogue notes. Numbers mark positions within the illustrated set, not seat reservations."""
+
+# The links are by theme. A chapter's year is not necessarily a model's debut.
+HISTORY = {
+    'emu3000':'2021', '700t':'2007', 'n700st':'2007', 'puyuma':'2014', 'taroko':'2007',
+    'emu900':'2021', 'e1000':'1996', 'dr3100':'1980', 'chukuang':'1970',
+    'val256':'1997', 'c371':'1997', 'c381':'1997', 'emu800':'2013', 'emu500':'1979',
+    'emu100':'1979', 'dr2700':'1966', 'ck124':'1935', 'dr1000':'1929', 'r100':'1953',
+}
+
+# A service such as Chu-Kuang may be hauled by different types of locomotive.
+POWER = {
+    '架空電車線': ('emu3000','700t','n700st','puyuma','taroko','emu900','emu800','emu500','emu100','e1000'),
+    '柴油引擎': ('dr3100','dr2700','dr1000'),
+    '柴油發電、馬達牽引': ('r100',),
+    '蒸汽': ('ck124',),
+    '機車牽引': ('chukuang',),
+    '電力軌': ('c371','c381','val256'),
+}
+TRACTION = {key:name for name,keys in POWER.items() for key in keys}
+ALIASES = {
+    'emu500':'區間車 通勤 local commuter 区間車', 'emu800':'區間車 笑臉號 微笑號 local smile 区間車',
+    'emu900':'區間車 微笑號 local smile 区間車', 'e1000':'PP push pull', 'dr1000':'平溪 內灣 支線 Pingxi Neiwan 平渓 内湾',
+    'emu100':'英國婆 英國貴婦 British 英国', 'dr2700':'白鐵仔 光華號 光华号 Kuang Hua 光華号',
+    'r100':'藍皮 Breezy Blue', 'ck124':'蒸汽 蒸氣 SL steam 蒸気', 'emu3000':'騰雲 商務 business', 'val256':'木柵 Muzha Matra 文湖線',
+}
+
+# Highlighted positions, source key, and the reason to look there.
+NOTES = {
+    'emu3000': ((6,), 'cloud',
+        '第 6 車是騰雲座艙。走道一側是單人座，另一側是雙人座，全車只有 30 席。',
+        'In car 6, the aisle separates single seats from pairs. This is the 30-seat business car.',
+        '6号車はビジネスクラスの「騰雲座艙」。通路を挟んで1席と2席が並び、全部で30席です。'),
+    '700t': ((6,7), 'seats',
+        '第 6 車是 66 席的商務車廂。往第 7 車走，就能看到無障礙乘車區，兩種空間都在列車中段。',
+        'Car 6 has 66 business-class seats. Next door in car 7 is the wheelchair area. Both are near the middle of the train.',
+        '6号車は66席のビジネス車両。隣の7号車に車いすスペースがあり、どちらも編成の中央に位置します。'),
+    'n700st': ((), 'stDesign',
+        '調整標準車廂的座椅時，椅面會跟著椅背一起移動。商務座椅還有腰墊和加大的腳踏墊。',
+        'In standard class, the seat cushion moves as the back reclines. Business class adds lumbar support and a larger footrest.',
+        '普通車では背もたれを倒すと座面も連動します。ビジネス車両には腰当てと大きなフットレストもあります。'),
+    'taroko': ((1,8), 'layout',
+        '第 1、8 車都設有輪椅空間和無障礙廁所。看臺鐵的編組表，兩端的車型代號都是 40TED1000。',
+        'Cars 1 and 8 have wheelchair spaces and accessible toilets. Look for 40TED1000 at both ends of the TRA formation chart.',
+        '1・8号車には車いすスペースと多目的トイレがあります。台鉄の編成表で両端の形式を読むと、どちらも40TED1000です。'),
+    'puyuma': ((1,8), 'layout',
+        '從哪一端數起，第一輛車都設有輪椅空間。這點和太魯閣號相同，兩款車的無障礙廁所都在第 1、8 車。',
+        'Start at either end and the first car has wheelchair space. Like the Taroko, the Puyuma has accessible toilets in cars 1 and 8.',
+        'どちらの端から数えても最初の車両に車いすスペースがあります。太魯閣号と同じく、多目的トイレは1・8号車にあります。'),
+    'emu900': ((1,10), 'bike',
+        '第 1、10 車各設 6 個直立式自行車架。車廂中段也有變化，第 3、4、7、8 車的中段座椅沿著車壁排成一列。',
+        'Cars 1 and 10 each have six vertical bike racks. Look inside cars 3, 4, 7 and 8 for rows of seats along the side walls in the middle of each car.',
+        '1・10号車には縦置きの自転車ラックが各6台分あります。3・4・7・8号車の中央部では、座席が側壁に沿って並んでいます。'),
+    'e1000': ((), 'layout',
+        '臺鐵的 12 輛客車編組圖裡，第 3、8 車標成 PPH，設有輪椅空間。再加上兩端的機車，從月台數起來是 14 輛。',
+        'In TRA’s example with 12 coaches, cars 3 and 8 are marked PPH and have wheelchair space. Add the locomotives at both ends and you count 14 vehicles.',
+        '台鉄の客車12両の編成例では、車いすスペースのある3・8号車にPPHと記されています。両端の機関車も数えると全部で14両です。'),
+    'chukuang': ((), 'layout',
+        '以臺鐵列出的 FPK11300 至 11600 型客車為例，輪椅空間設在第 1 車。看編組圖時，牽引機車要另外算。',
+        'In TRA’s diagram for the FPK11300 through 11600 coaches, wheelchair space is in coach 1. The locomotive has no passenger car number.',
+        '台鉄のFPK11300～11600形客車の編成例では、車いすスペースは1号車にあります。牽引する機関車は号車番号に含めません。'),
+    'dr3100': ((2,), 'layout',
+        '在編組表上，DR3101 和 DR3102 兩個連號中間，夾著一輛 PDR3151。從這個不同的字首就能找出電源車。',
+        'Between DR3101 and DR3102 on the formation chart is PDR3151. The different prefix picks out the generator car.',
+        '編成表で連番のDR3101とDR3102の間に挟まれているのがPDR3151。先頭の記号で電源車を見つけられます。'),
+    'val256': ((1,2), 'val',
+        '先看前兩節，後面還有相同的一對。再往下看，車底的橡膠輪胎跑在混凝土或鋼製路面上。',
+        'The first two cars form a pair, with another pair behind. Below them, rubber tyres run on concrete or steel surfaces.',
+        '手前の2両でひと組、後ろにもうひと組が続きます。足元ではゴムタイヤがコンクリートや鋼製の走行路を転がります。'),
+    'c371': ((2,5), 'metro',
+        '以六輛編組為例，第 2、5 輛是沒有牽引馬達的拖車。把列車分成兩組，每組都是兩輛動力車夾著一輛拖車。',
+        'In the six-car formation, the second and fifth cars are unpowered trailers. Each three-car unit has a trailer between two motor cars.',
+        '6両編成では前から2両目と5両目が付随車です。3両ずつに分けると、どちらも電動車2両の間に付随車が入ります。'),
+    'c381': ((1,6), 'metro',
+        '兩端的先頭車長 23.71 公尺，中間車長 23.50 公尺。這 21 公分的差距，在 C371 的車輛規格表上就看不到。',
+        'The end cars measure 23.71 m each, compared with 23.50 m for the middle cars. The C371 lists the same length for both.',
+        '先頭車は23.71メートル、中間車は23.50メートル。両者の長さが同じC371形と違い、21センチの差があります。'),
+    'emu800': ((1,8), 'layout',
+        '輪椅空間設在第 1、8 車。換成十輛一列的 EMU900，就得往列車中段的第 6 車找。',
+        'Wheelchair spaces are at the ends in cars 1 and 8. On the ten-car EMU900, look near the middle in car 6.',
+        '車いすスペースは両端の1・8号車。10両編成のEMU900形では中央寄りの6号車にあります。'),
+    'emu500': ((), 'layout',
+        '在組成這列車的四輛車裡，車號以 ET 開頭的是拖車。臺鐵的配置表把輪椅空間標在這一輛。',
+        'Look for a number beginning with ET on one of the four cars. This is the trailer, where the TRA diagram shows the wheelchair space.',
+        '4両のうち車両番号がETで始まるのが付随車。台鉄の配置図では、この車両に車いすスペースが示されています。'),
+}

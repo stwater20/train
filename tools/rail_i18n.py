@@ -5,6 +5,30 @@ from live_route import rt_path,load_od,summary,hm,trip_endpoint,daytxt,TRA_BOOK,
 from live_line import INDEX,LINES,content,index_content,links_block,ln_path,load_lines,station_links
 from metro import brand
 
+def catalogue_words(lang,base):
+    """Keep static exhibit text out of the shared live map bundle."""
+    import tw_fleet, tw_history, tw_exhibits
+    from rail_collection import FLEET, SYSTEMS, MAP_CHANGES
+    from rail_notes import NOTES
+    en=lang=='en'
+    words={**base,**read('collection-static',lang),**tw_fleet.TRANSLATIONS[lang],
+           **tw_history.TRANSLATIONS[lang],**tw_exhibits.TRANSLATIONS[lang]}
+    words.update({note[2]:note[3 if en else 4] for note in NOTES.values()})
+    for _,sys,code,label,kind,n,*_ in FLEET:
+        system=SYSTEMS[sys]
+        name=words.get(code,code)
+        words[system+' · '+label]=words[system]+' · '+words[label]
+        words.setdefault(f'{code} {label}實車',name+' '+words[label])
+        words.setdefault(f'開啟{code}完整照片',f'Enlarge {name} photo' if en else f'{name}の写真を拡大')
+        words.setdefault(f'看實車　{code} {label}',f'See the {name}' if en else f'{name}を見る')
+        words.setdefault(f'與 {code} 比較',f'Compare with {name}' if en else f'{name}と比較')
+        words.setdefault(f'接著看　{code}',f'Next · {name}' if en else f'次は{name}')
+        words[f'{n} 輛一組']=f'{n}-car unit' if en else f'{n}両単位'
+    for year,title,*_ in MAP_CHANGES:
+        words.setdefault(year+'　'+title,year+'　'+words[title])
+        words[f'{year} 年路網圖']=f'{year} rail map' if en else f'{year}年の路線図'
+    return words
+
 def a(url,text):
     return f'<a href="{url}">{escape(text)}</a>'
 
@@ -30,8 +54,8 @@ class Rail:
             t[names[0]]=names[1 if en else 2]
         for topic in ['rail-dynamic','guides','collection']:
             t.update(read(topic,lang))
-        from rail_collection import FLEET,SYSTEMS
-        for _,sys,code,label,*_ in FLEET:
+        from rail_collection import BASE_FLEET,SYSTEMS
+        for _,sys,code,label,*_ in BASE_FLEET:
             system=SYSTEMS[sys]
             t[system+' · '+label]=t[system]+' · '+t[label]
         self.extra={**common,**read('extra',lang)}
@@ -47,6 +71,7 @@ class Rail:
             runtime.setdefault(n,eng if en else n)
         write(root/'js'/lang/'rail-labels.js','window.railLabels='+compact(runtime)+';\n')
         write(root/'js'/lang/'extra-labels.js','window.railLabels='+compact(self.extra)+';\n')
+        self.catalogue=catalogue_words(lang,t)
         self.index={}
         for key in od['nodes']:
             self.index[key]=links(a(rt_path(k),self.cities[k.split('-')[1]]) for k in od['pairs'] if k.startswith(key+'-'))
@@ -57,8 +82,8 @@ class Rail:
           '/live/freeway/':('Taiwan freeway traffic and speeds','View traffic conditions by freeway and direction, with speeds, time stamps and the traffic map.','台湾の高速道路・交通状況','台湾の国道を路線・方向別に確認。走行速度や更新時刻を地図と合わせて表示します。'),
           '/delays/':('TRA delays and upcoming trains by station in Taiwan','Choose a station to see reported TRA trains in arrival order, including on-time services. Search by train number, check delays and compare expected times.','台鉄の遅延ランキング・駅別の到着予定と列車の遅れ','台湾鉄道の遅れを列車番号や停車駅から確認。定刻と到着予想時刻を比較し、よく乗る列車を端末に保存できます。'),
           '/status/':('Taiwan rail alerts and service status','Check TRA, THSR and Taipei Metro notices. Learn how service alerts differ from individual delays and missing reports, then check the data timeline.','台湾の鉄道運行情報とサービス稼働状況','台鉄・高鉄・台北MRTの運行情報を確認。路線の運転見合わせ、個別列車の遅れ、データ配信の中断の違いを解説します。'),
-          '/trains/':('Taiwan train guide – TRA, 700T, N700ST and Taipei Metro','Tell Puyuma from Taroko, compare two generations of high-speed trains and see how TRA express trains are powered.','台湾の車両図鑑・台鉄、高鉄、MRT','普悠瑪号と太魯閣号の見分け方、自強号の動力方式、台湾高鉄700TとN700STの先頭形状を比較できます。'),
-          '/museum/':('Taiwan railway history museum','Trace Taiwan’s rail loop from 1887 to electrification in 2020. Compare maps and drive the North Link and South Link lines in the simulator.','台湾鉄道歴史館','1887年の着工から2020年の環島電化まで、時代別の路線図で台湾の鉄道史をたどり、北廻線と南廻線の運転を体験できます。'),
+          '/trains/':('Taiwan train guide – TRA, high-speed rail and Taipei Metro','Compare photos, power, gauge and formations from steam engine CK124 to the first Tze-Chiang and the EMU800. Follow each train into the railway museum.','台湾の車両図鑑・台鉄、高鉄、MRT','蒸気機関車CK124、初代自強号、EMU800形から台湾高鉄や台北MRTまで。写真、動力、軌間、編成を見比べ、歴史館で背景をたどれます。'),
+          '/museum/':('Taiwan railway history museum','Trace Taiwan’s railways from 1887 to 2024 through archive photographs, tickets and an interactive map. Explore the Alishan railway, the island loop and the metros.','台湾鉄道歴史館','1887年から2024年までの台湾鉄道史。古写真や切符、年代別の路線図で、阿里山林業鉄道や台湾一周の幹線、MRTの歩みをたどります。'),
           '/dispatch/':('Night Dispatch – a railway rhythm game','Dispatch trains across six railway challenges in a harbour, city, forest and snowy mountains. Time your switches to the music.','夜間指令室・鉄道リズムゲーム','港、街、森、雪原の6ステージで列車を正しい駅へ。リズムに合わせてポイントを切り替えよう。'),
           '/thanks/':('A salute to my friend Tsai Tsung-lin','An illustrated letter of thanks to my friend from Zuoying, who helped shape the simulator and dreams of becoming a conductor in Japan.','友人の蔡宗霖へ、感謝を込めて','左営で出会い、運転シミュレーターにたくさんの助言をくれた友人へ。日本で車掌を目指す彼に贈るイラスト付きの手紙。')}
 
@@ -134,9 +159,19 @@ class Rail:
                     desc=self.l(f'Spot the {model} in Taipei Metro photos, compare cab details and drive from {segment} in the simulator.',f'台北MRTの{model}を写真で紹介。先頭車の特徴を見比べ、シミュレーターで{segment}まで運転できます。')
                 elif key=='emu900':
                     desc=self.l('Identify the EMU900 by its curved green stripe, see the ten-car formation and learn how to unlock it in the Hualien line simulator.','緑のラインが目印のEMU900。10両編成の写真と、花東線の運転シミュレーターでの解放条件を紹介します。')
-                elif key in ('emu3000','puyuma','taroko','chukuang','e1000'):
+                elif key=='dr1000':
+                    desc=self.l('Identify the DR1000 diesel railcar, compare it with the DR3100 and drive the Pingxi Line in the simulator.','DR1000形気動車の特徴をDR3100形と比較。シミュレーターで平渓線を運転できます。')
+                elif key in ('emu3000','puyuma','taroko','chukuang','e1000','emu800','emu500'):
                     desc=self.l(f'See photos and identifying details of the {model}, compare formations and drive from Hualien to Shoufeng in the simulator.',f'{model}の写真を見て、外観や編成をほかの列車と比較。シミュレーターで花蓮から寿豊まで運転できます。')
             words=self.extra if standalone else self.words
+            if path.startswith('/trains/') or path=='/museum/':
+                words=self.catalogue
+            if path=='/museum/':
+                # The general-purpose renderer preserves SVGs verbatim.
+                def map_label(match):
+                    text=match[2]
+                    return match[1]+escape(self.station.get(text,words.get(text,text)))+match[3]
+                body=re.sub(r'(<(?:title|text)\b[^>]*>)([^<]+)(</(?:title|text)>)',map_label,body)
             if path=='/status/':
                 words={**words,
                     '營運公告與誤點':self.l('Alerts and delays','運行情報と遅延'),

@@ -1,0 +1,81 @@
+# Static labels for the Taiwan museum and train guide only.
+從蒸汽機車 CK124 到高鐵 N700ST，看車頭、數車廂，找出列車靠什麼往前跑。|From the CK124 steam engine to the N700ST, compare noses, count cars and see what powers each train.|蒸気機関車CK124から台湾高鉄N700STまで。先頭部の形や編成、動力の違いを見比べましょう。
+依主題找車|Browse by theme|テーマで探す
+所有主題|All themes|すべてのテーマ
+經典老車|Heritage trains|往年の名車
+通勤與支線|Local and branch lines|通勤・支線
+歷代自強號|Tze-Chiang generations|歴代の自強号
+柴油動力|Diesel trains|ディーゼル車
+模擬器可駕駛|In the simulator|運転できる車両
+動力來源|Power source|動力・電源
+軌距或走行方式|Gauge or guideway|軌間・走行方式
+辨識特徵|Spotting cue|見分けるポイント
+架空電車線|Overhead wires|架線
+電力軌|Conductor rail|給電レール
+膠輪導引系統|Rubber-tyred guideway|ゴムタイヤ式
+柴油引擎|Diesel engine|ディーゼルエンジン
+柴油發電、馬達牽引|Diesel-electric drive|電気式ディーゼル
+蒸汽|Steam|蒸気
+機車牽引|Locomotive-hauled|機関車牽引
+可單輛行駛或連掛|Single or coupled cars|単行・連結運転
+依牽引任務調整|Depends on the load|牽引する列車による
+照片記錄拍攝當時的樣貌，保存車與紀念列車的塗裝可能不同。|The photograph shows the paint scheme at the time. Preserved vehicles and special trains may wear different colours.|写真は撮影当時の姿です。保存車や記念列車では塗装が異なる場合があります。
+試駕平溪線|Drive the Pingxi Line|平渓線を運転
+查看平溪線|Explore the Pingxi Line|平渓線の路線案内
+職級升到「司機員」後，就能解鎖 EMU500。|Reach the Driver rank to unlock the EMU500.|運転士ランクが「運転士」になるとEMU500形を運転できます。
+桃園軌道願景館｜台灣的軌距|Taoyuan Railway Pavilion · Track gauges in Taiwan|桃園軌道願景館・台湾の軌間
+臺鐵｜各型列車編組與無障礙設施|TRA · Formations and accessibility|台鉄・車両編成とバリアフリー設備
+臺鐵｜EMU3000 騰雲座艙|TRA · EMU3000 business class|台鉄・EMU3000形の騰雲座艙
+臺鐵｜EMU900 座椅與自行車架|TRA · EMU900 seats and bicycle racks|台鉄・EMU900形の座席と自転車ラック
+台北捷運｜高運量與文湖線供電軌|Taipei Metro · Conductor rails|台北MRT・高運量路線と文湖線の給電レール
+臺鐵《北廠》修復老蒸汽火車|TRA · Restoring steam locomotives|台鉄『北廠』蒸気機関車の復元
+兩班區間車，哪一班笑起來是黃色的？|Which local train has a yellow smile?|黄色い笑顔の区間車はどっち？
+EMU800 的藍色車頭下有一彎黃線。EMU900 的微笑是綠色的，從車頭延伸到車側，一列也多了兩輛。|A yellow curve hugs the EMU800’s blue nose. The EMU900 has a green smile that extends along its sides, and two more cars.|EMU800形は青い前面に黄色いカーブ。EMU900形は緑の笑顔が側面まで続き、車両も2両多くなっています。
+光華號和初代自強號，抬頭看哪裡？|How do their roofs tell the Kuang-Hua and the first Tze-Chiang apart?|光華号と初代自強号、屋根の違いは？
+找車頂上接觸電車線的集電弓。EMU100 靠它取電，銀白色的 DR2700 自備柴油引擎。|Look for a pantograph reaching up to the wire. The EMU100 needs one to draw power. The silver DR2700 carries its own diesel engine.|架線に触れるパンタグラフを探しましょう。EMU100形はここから電気を取り入れ、銀色のDR2700形はディーゼルエンジンで走ります。
+六節車廂，哪兩節沒裝牽引馬達？|Which two cars have no traction motors?|6両のうちモーターのない2両は？
+從任一端開始數，兩款車的第 2、5 輛都是拖車。再對照先頭車長度，C381 比 C371 長了 21 公分。|Count from either end. Cars 2 and 5 are trailers on both trains. Now compare the end cars. The C381’s are 21 cm longer.|どちらから数えても2両目と5両目が付随車です。先頭車の長さはC381形の方が21センチ長くなっています。
+從基隆港的第一段鐵路，到環島幹線與城市捷運。|From Keelung’s first railway to the island loop and urban metros.|基隆港から延びた最初の鉄道から、台湾一周の幹線と都市のMRTまで。
+館藏影像|Photo archive|写真と資料
+歷史年表|Timeline|年表
+從一件史料出發|A closer look at the archives|写真と資料でたどる鉄道史
+選一張照片、路線圖或車票，跳到展覽中看細節與出處。|Choose a photograph, map or ticket to read its story and see the original source.|写真、路線図、切符を選ぶと、解説と出典に移動します。
+放大史料影像|Open full-size image|資料を拡大
+約 1890|c. 1890|1890年頃
+1930 年代|1930s|1930年代
+1970 年代|1970s|1970年代
+初代臺北站|First Taipei Station|初代台北駅
+基隆站慶典|Flags at Keelung|基隆駅の式典
+阿里山 27 號|Alishan No. 27|阿里山27号
+俯瞰臺北機廠|Taipei Workshop from above|上空からの台北機廠
+全臺鐵路圖|Railway map of Taiwan|台湾の鉄道路線図
+自強號車廂|Inside a Tze-Chiang|自強号の車内
+玉里站合影|Portrait at Yuli|玉里駅の記念写真
+高鐵單程票|THSR ticket|台湾高鉄の切符
+多良的橋墩|Bridge pier at Duoliang|多良の橋脚
+台灣鐵道的三十個時刻|Taiwan’s railways in 30 moments|台湾鉄道史の30の場面
+1924　東部與支線|1924 · Eastern and branch lines|1924　東部と支線
+1997　捷運與高鐵|1997 · Metros and high speed|1997　MRTと台湾高鉄
+2013　新車與電氣化|2013 · New trains and wires|2013　新型車両と電化
+看實車　DR2700 光華號|See the DR2700 Kuang-Hua|DR2700形光華号を見る
+看實車　EMU100 初代自強號|See the first Tze-Chiang, EMU100|初代自強号EMU100形を見る
+試駕阿里山林鐵|Drive the Alishan Forest Railway|阿里山林業鉄道を運転
+今日的支線柴油客車　DR1000|A modern branch-line railcar · DR1000|今の支線を走るDR1000形
+在臺北機廠重生的 CK124|CK124, restored at Taipei Workshop|台北機廠でよみがえったCK124
+後來的柴電機車　R100|A later diesel-electric · R100|後に登場したR100形ディーゼル機関車
+讀台灣鐵路便當的故事|The story of Taiwan’s railway bentos|台湾の駅弁の物語
+對照西部的光華號|Compare the western Kuang-Hua|西部の光華号と見比べる
+試駕今天的淡水線|Drive the Tamsui Line today|現在の淡水線を運転
+試駕機場捷運|Drive the Airport MRT|空港MRTを運転
+比較 EMU900 和 EMU3000|Compare EMU900 and EMU3000|EMU900形とEMU3000形を比較
+台灣主要幹線建設示意圖|Taiwan’s main railway lines over time|台湾の主な幹線の変遷
+讀這段歷史|Read the story|この時代の物語へ
+宜蘭線全線通車|The Yilan Line opens|宜蘭線全通
+從八堵分出來的鐵軌繞向東北角，一路通到蘇澳。再往南，還不能搭火車到花蓮。|A branch from Badu followed the northeast coast to Su’ao. Trains could go no farther south towards Hualien.|八堵で分かれた線路が北東の海岸を回り、蘇澳に到達。さらに南の花蓮までは、まだ列車で行けません。
+東部的窄軌鐵路|Narrow gauge in the east|東部のナローゲージ
+花蓮和臺東之間先有了自己的鐵路。它的軌距只有 762 毫米，和西部的幹線不同。|Hualien and Taitung had a railway of their own. Its rails were just 762 mm apart, narrower than on the western trunk line.|花蓮と台東が独自の鉄道で結ばれました。レールの間隔は西部の幹線より狭い762ミリです。
+西部幹線電氣化|Wires over the western line|西部幹線の電化
+基隆到高雄的鐵路架起電車線。這次橘線沿著既有的山線和海線走，標示的是供電的變化。|Wires now ran from Keelung to Kaohsiung. Orange follows the existing Mountain and Coast lines to show electrification.|基隆から高雄まで架線がつながりました。今回は既存の山線と海線をなぞるオレンジ色の線が電化を示します。
+蘇澳新到花蓮的鐵軌接上了。往臺東還要換車，因為兩段鐵路的軌距不同。|The North Link joined Su’aoxin and Hualien. Passengers for Taitung still had to change trains because the track gauges differed.|蘇澳新から花蓮まで開通しました。台東へは軌間の違いから、まだ乗り換えが必要でした。
+花東線拓寬軌距|A wider gauge in the valley|花東線の改軌
+同一條縱谷裡，兩條鋼軌拉開到 1,067 毫米，北迴線的列車終於能直通臺東。|Widening the gap between the rails to 1,067 mm let North Link trains run through the valley to Taitung.|谷を走る路線の軌間が1,067ミリに広がり、北廻線の列車が台東まで直通できるようになりました。

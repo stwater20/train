@@ -118,5 +118,29 @@
   "capacity": [
     "運輸研究所｜臺灣鐵道容量手冊",
     "https://www.iot.gov.tw/uploads/asset/data/66196b8a367376304acd4d84/2019%E5%B9%B4%E8%87%BA%E7%81%A3%E9%90%B5%E9%81%93%E5%AE%B9%E9%87%8F%E6%89%8B%E5%86%8A.pdf#page=463"
+  ],
+  "gauge": [
+    "桃園軌道願景館｜台灣的軌距",
+    "https://tyrp.tycg.gov.tw/engineering/"
+  ],
+  "layout": [
+    "臺鐵｜各型列車編組與無障礙設施",
+    "https://tip.railway.gov.tw/tra-tip-web/tip/tip00C/tipC21/view?subCode=8ae4cac38c017e9f018c243cd8673327"
+  ],
+  "cloud": [
+    "臺鐵｜EMU3000 騰雲座艙",
+    "https://www.railway.gov.tw/tra-tip-web/tip/file/a98d26ac-a185-4ff4-a63d-99a9c0eb813b#page=73"
+  ],
+  "bike": [
+    "臺鐵｜EMU900 座椅與自行車架",
+    "https://www.railway.gov.tw/tra-tip-web/tip/file/e2ff88d8-f836-4d88-9453-4c3dcddcbbe3#page=20"
+  ],
+  "currentRail": [
+    "台北捷運｜高運量與文湖線供電軌",
+    "https://ssl.metro.taipei/metroepmgt/inquirydetailattachedfiles/B10A04256/%E5%BB%A0%E5%95%86%E5%AE%89%E5%85%A8%E8%A1%9B%E7%94%9F%E5%B7%A5%E4%BD%9C%E8%A6%8F%E5%AE%9A19%E7%89%88-%E5%A5%91%E7%B4%84%E7%89%88.pdf#page=10"
+  ],
+  "steamShop": [
+    "臺鐵《北廠》修復老蒸汽火車",
+    "https://www.railway.gov.tw/tra-tip-web/tip/file/570c896a-63fb-4c5b-91fe-14685cbe203d#page=22"
   ]
 }

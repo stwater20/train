@@ -103,4 +103,9 @@
   next.onclick=()=>pick(era.selectedIndex+1,true);
   window.addEventListener('hashchange',restore);
   pick(0,false);restore();
+  // A browser following a shared fragment after parsing can align just the
+  // caption at the top, leaving the whole island above the mobile viewport.
+  if(location.hash.startsWith('#map-')){
+    window.addEventListener('load',()=>requestAnimationFrame(restore),{once:true});
+  }
 })();

@@ -39,7 +39,7 @@ const {base,screenshots,offline,setupOffline}=require('./live_test_fixtures.cjs'
    await el('#island').waitFor();
    await el('.mast a[href="/trains/"]').tap();
    await el('.vehicle').first().waitFor();
-   assert.equal(await el('.vehicle').count(),12);
+   assert.equal(await el('.vehicle').count(),19);
    await goto('/live/?t=09:30#st-thsr-1000');
    await el('#bList [data-no]').first().tap();
    await el('#fDetails').tap();

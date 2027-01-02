@@ -1,0 +1,28 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "台灣列車圖鑑的七款新車檔案",
+    "en": "Seven more trains in the Taiwan guide",
+    "ja": "台湾の車両図鑑に7車種を追加"
+  },
+  "items": [
+    {
+      "area": "guide",
+      "text": {
+        "zh": "圖鑑新增 CK124、R100、光華號、初代自強號、DR1000、EMU500 和 EMU800 的實車照片與故事。可按主題找經典老車、支線列車或能試駕的車型。",
+        "en": "See photos and stories of CK124, R100, the Kuang-Hua, the first Tze-Chiang, DR1000, EMU500 and EMU800. Filter for heritage trains, local services or trains you can drive.",
+        "ja": "CK124、R100形、光華号、初代自強号、DR1000形、EMU500形、EMU800形の写真と解説を追加。往年の名車や通勤・支線の車両、運転できる車両を絞り込めます。"
+      },
+      "url": "/trains/"
+    },
+    {
+      "area": "guide",
+      "text": {
+        "zh": "並排比較列車的動力、軌距和編組，再打開車輛檔案，從編組圖找出 EMU3000 的騰雲座艙或 EMU900 的自行車架。",
+        "en": "Compare power, track gauge and formation side by side. Open a profile to locate the EMU3000 business car or the EMU900 bike racks on the train diagram.",
+        "ja": "動力や軌間、編成を並べて比較できます。車両ページの編成図で、EMU3000形のビジネス車両やEMU900形の自転車ラックを探してみましょう。"
+      },
+      "url": "/trains/#compare-emu900-emu3000"
+    }
+  ]
+}

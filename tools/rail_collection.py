@@ -4,11 +4,17 @@ from html import escape as esc
 import re
 import json
 from rail_pages import page
+import tw_fleet
+import tw_history
+from tw_exhibits import EXHIBITS, INDEX as ARCHIVE_INDEX
+from rail_notes import ALIASES, HISTORY, NOTES, TRACTION
 
 SOURCES=json.loads(Path(__file__).with_name('data').joinpath('rail_sources.json').read_text(encoding='utf-8'))
+SOURCES.update(tw_fleet.SOURCES)
+SOURCES.update(tw_history.SOURCES)
 SYSTEMS={'tra':'臺鐵','thsr':'台灣高鐵','trtc':'台北捷運'}
 # 依圖庫鍵對照，照片沿用地圖原本的來源與授權。
-FLEET=[
+BASE_FLEET=[
  ('emu3000','tra','EMU3000','新自強號','城際電聯車',12,'#a23b27','鶯歌彎道上的白色車頭',
   '這是 2021 年 8 月在鶯歌站北側試運轉的 EMU3000。順著彎道看，深色駕駛窗包住白色車頭，兩側車窗連成長帶。這張照片拍在正式營運前，塗裝與後來上線的列車略有不同。',
   '同樣跑長途，為什麼列車有長有短？','EMU3000 一列有 12 輛，比 8 輛一組的太魯閣和普悠瑪多了 4 輛。這讓同一班次能提供更多座位，旅客在月台上也得留意自己的車廂停在哪一端。列車在 2021 年底投入服務，另設騰雲座艙。',
@@ -58,6 +64,7 @@ FLEET=[
   '坐進標準車廂，抬頭會看到什麼？','先看座位上方的雙層行李架，再看車廂端部的彩色資訊螢幕。接近車站時，車內燈光也會提醒乘客準備下車。灰色和青色的座椅旁設有充電插座。',
   'N700ST 以日本 N700S 為基礎，採 12 輛編組。列車已完成時速 300 公里的測試，台灣高鐵預計於 2027 年投入營運。想和 700T 比一比，先看橘線有沒有繞過鼻尖。','stDesign stDelivery stTest','700t'),
 ]
+FLEET=BASE_FLEET+tw_fleet.FLEET
 BY_KEY={r[0]:r for r in FLEET}
 # Reuse the model shelf's exact simulator URLs, including stock aliases and
 # metro intervals. A similar vehicle on the same line is not a match.
@@ -71,7 +78,7 @@ def drive_card(model,code):
         width,height=352,184
     else:
         title={'t700':'試駕台灣高鐵','n700st':'試駕台灣高鐵',
-               'c371':'試駕中和新蘆線','c381':'試駕淡水信義線'}[key]
+               'c371':'試駕中和新蘆線','c381':'試駕淡水信義線','dr1000':'試駕平溪線'}[key]
         art=f'/art/models/{key}.webp'
         width,height=960,540
     return f'''<a class="fleet-drive" href="{esc(model['play'])}">
@@ -79,15 +86,37 @@ def drive_card(model,code):
       <img src="{art}" width="{width}" height="{height}" loading="lazy" alt=""></a>'''
 
 def refs(keys):
-    return ''.join(f'<a href="{esc(SOURCES[k][1])}" target="_blank" rel="noopener">{SOURCES[k][0]}</a>' for k in keys.split())
+    return ''.join(f'<a href="{esc(SOURCES[k][1])}" target="_blank" rel="noopener">{esc(SOURCES[k][0])}</a>' for k in dict.fromkeys(keys.split()))
 
 def photos(root):
     src=(Path(root)/'js/live-photos.js').read_text(encoding='utf-8')
     pairs=re.findall(r'^  "([a-z0-9]+)": (\{.+\}),?$',src,re.M)
-    return {k:json.loads(d) for k,d in pairs}
+    return {**{k:json.loads(d) for k,d in pairs}, **tw_fleet.PHOTOS}
 
 def formation(k,n):
-    return '3 輛一組' if k=='dr3100' else f'{n} 輛' if n else '兩端各一輛機車' if k=='e1000' else '依班次調整'
+    if k in ('dr3100','emu500','emu100'): return f'{n} 輛一組'
+    if k=='dr1000': return '可單輛行駛或連掛'
+    if k in ('ck124','r100'): return '依牽引任務調整'
+    if k=='e1000': return '兩端各一輛機車'
+    return f'{n} 輛' if n else '依班次調整'
+
+
+def gauge(k,system):
+    if k=='val256': return '膠輪導引系統'
+    return '1,067 mm' if system=='tra' else '1,435 mm'
+
+
+def diagram(key,n):
+    marks,_,caption,*_=NOTES.get(key,((),None,''))
+    cars=''
+    if n:
+        bars=''.join(f'<span class="{"marked" if pos in marks else ""}">{pos}</span>' for pos in range(1,n+1))
+        cars=f'<div class="cars" aria-hidden="true">{bars}</div>'
+    elif key=='e1000':
+        cars='<div class="cars locos" aria-hidden="true"><span></span><em>中間客車</em><span></span></div>'
+    if caption:
+        cars+=f'<p class="coach-note">{caption}</p>'
+    return cars
 
 def img(key,photo,lazy=True):
     code,label=BY_KEY[key][2:4]
@@ -105,11 +134,18 @@ def credit(p):
       攝影 <a href="{esc(p["source"])}" title="Wikimedia Commons · {source}" translate="no" data-original target="_blank" rel="noopener">{esc(p["author"])}</a>
       <span class="photo-terms"><a rel="license noopener" target="_blank" href="https://creativecommons.org/licenses/{p["cc"]}/">CC {license}</a><span>已縮放並轉為 WebP</span></span></span>'''
 
-def card(key,p,lazy=True):
+def card(key,p,playable,lazy=True):
     k,sys,code,label,kind,n,col,title,*_=BY_KEY[key]
-    return f'''<article class="vehicle" data-key="{k}" data-system="{sys}" style="--livery:{col}">
+    tags=[]
+    if key in ('emu500','emu800','emu900','dr1000'): tags.append('local')
+    if key in ('emu100','dr2700','ck124','r100'): tags.append('classic')
+    if key in playable: tags.append('drive')
+    if key.startswith('dr') or key=='r100': tags.append('diesel')
+    if key in ('emu100','emu3000','e1000','dr3100','taroko','puyuma'): tags.append('express')
+    return f'''<article class="vehicle" data-key="{k}" data-system="{sys}" data-tags="{' '.join(tags)}" data-alias="{esc(kind+' '+ALIASES.get(k,''))}" style="--livery:{col}">
       <a href="/trains/{k}/"><div class="frame">{img(k,p,lazy)}<span>{SYSTEMS[sys]}</span></div>
-      <h3>{code}<small>{label}</small></h3><p>{title}</p></a>
+      <h3>{code}<small>{label}</small></h3><p>{title}</p>
+      <div class="mini-spec"><span>{TRACTION[k]}</span><span>{formation(k,n)}</span></div></a>
       {credit(p)}</article>'''
 
 def compare(lookup):
@@ -129,6 +165,12 @@ def recognise():
          '先找有沒有獨立的機車。E1000 的兩端各有一輛機車，中間才是客車。EMU3000 是電聯車，牽引設備分布在編組中。'),
         ('700t','n700st','台灣高鐵兩代車頭，橘線在哪裡收尾？',
          '700T 的橘色腰帶一路繞到鼻尖。對照 N700ST 的遊戲插畫，兩條色帶在側門下方交會，前端留白。'),
+        ('emu800','emu900','兩班區間車，哪一班笑起來是黃色的？',
+         'EMU800 的藍色車頭下有一彎黃線。EMU900 的微笑是綠色的，從車頭延伸到車側，一列也多了兩輛。'),
+        ('dr2700','emu100','光華號和初代自強號，抬頭看哪裡？',
+         '找車頂上接觸電車線的集電弓。EMU100 靠它取電，銀白色的 DR2700 自備柴油引擎。'),
+        ('c371','c381','六節車廂，哪兩節沒裝牽引馬達？',
+         '從任一端開始數，兩款車的第 2、5 輛都是拖車。再對照先頭車長度，C381 比 C371 長了 21 公分。'),
     ]
     items=''.join(f'<div><h3>{question}</h3><p>{answer}</p><a href="#compare-{a}-{b}">{BY_KEY[a][2]} × {BY_KEY[b][2]}</a></div>'
                   for a,b,question,answer in examples)
@@ -156,40 +198,47 @@ def collection(root,site,brand):
     # Keep the simulator illustration out of the live train photo catalogue.
     pictures['n700st']={'illustration':'/art/n700st.webp','source':SOURCES['stDesign'][1]}
     assert set(BY_KEY)<=set(pictures)
+    assert len(BY_KEY)==len(FLEET) and set(BY_KEY)==set(HISTORY)==set(TRACTION)
     paths=[]
-    cards=''.join(card(k,pictures[k],i>1) for i,k in enumerate(BY_KEY))
+    featured=['emu800','dr2700','ck124']
+    order=featured+[k for k in BY_KEY if k not in featured]
+    cards=''.join(card(k,pictures[k],playable,i>2) for i,k in enumerate(order))
     filters=''.join(f'<button data-group="{k}" aria-pressed="false">{v}</button>' for k,v in SYSTEMS.items())
     templates=''
     for k,row in BY_KEY.items():
         system,code,label,kind,n=row[1:6]
         display = SYSTEMS[system] if SYSTEMS[system]==label else f'{SYSTEMS[system]} · {label}'
-        templates+=f'''<template id="spec-{k}"><div><a href="/trains/{k}/">{img(k,pictures[k])}<b>{code}</b></a>
-        <div>{display}</div><div>{kind}</div><div>{formation(k,n)}</div><div>{row[7]}</div>{credit(pictures[k])}</div></template>'''
+        fields=[('營運單位',display),('車種',kind),('編組',formation(k,n)),('動力來源',TRACTION[k]),
+                ('軌距或走行方式',gauge(k,system)),('辨識特徵',row[7])]
+        specs=''.join(f'<div><small>{name}</small><span>{value}</span></div>' for name,value in fields)
+        templates+=f'''<template id="spec-{k}"><div data-original><a href="/trains/{k}/">{img(k,pictures[k])}<b>{code}</b></a>
+        {specs}{credit(pictures[k])}</div></template>'''
     body=f'''<section class="collection-top"><div><div class="eyebrow">ROLLING STOCK　/　01—{len(BY_KEY)}</div>
-      <h1>台灣列車圖鑑</h1><p>從一張車頭照，認出你搭的那班車。</p>
+      <h1>台灣列車圖鑑</h1><p>從蒸汽機車 CK124 到高鐵 N700ST，看車頭、數車廂，找出列車靠什麼往前跑。</p>
       <div style="display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap"><a href="/trains/models/" class="ink-btn">列車模型館</a>
       <a href="#spotting">看車頭認車型</a><a href="#compare">比較兩款列車</a></div></div>
       <figure><a href="/trains/700t/">{img('700t',pictures['700t'],False)}<span>700T　台灣高鐵</span></a><figcaption>{credit(pictures['700t'])}</figcaption></figure>
     </section>
     <section id="fleet"><h2>列車檔案</h2><div class="filters"><div role="group" aria-label="篩選營運單位"><button data-group="all" aria-pressed="true">全部</button>{filters}</div>
+      <select id="theme" aria-label="依主題找車"><option value="">所有主題</option><option value="classic">經典老車</option><option value="local">通勤與支線</option>
+      <option value="express">歷代自強號</option><option value="diesel">柴油動力</option><option value="drive">模擬器可駕駛</option></select>
       <input type="search" id="filter" aria-label="搜尋列車" placeholder="車型、暱稱或車種"></div>
       <p id="total" role="status"></p><div class="catalog">{cards}</div></section>
     {recognise()}
     {compare(['emu3000','700t'])}{templates}
     <a class="exhibit" href="/museum/">鐵道歷史館　從第一段鐵路，看見環島路網</a>'''
-    schema={'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':i,'name':r[2]+' '+r[3],'url':site+'/trains/'+r[0]+'/'} for i,r in enumerate(FLEET,1)]}
-    paths.append(page(root,site,brand,'/trains/','台灣列車圖鑑','台灣列車圖鑑｜台鐵自強號、普悠瑪、太魯閣與高鐵 700T、N700ST 比較',
-      '用照片與插畫辨認台鐵 EMU3000、普悠瑪、太魯閣、台灣高鐵 700T、N700ST 和北捷列車。並排比較車頭、動力方式與常見編組，認識不同世代的台灣列車。',body,'rail-fleet','/art/thsr.webp',schema))
+    schema={'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':i,'name':BY_KEY[k][2]+' '+BY_KEY[k][3],'url':site+'/trains/'+k+'/'} for i,k in enumerate(order,1)]}
+    paths.append(page(root,site,brand,'/trains/','台灣列車圖鑑','台灣列車圖鑑｜台鐵光華號、歷代自強號、區間車、高鐵與北捷',
+      '查看 CK124、光華號、初代自強號與 EMU800 的實車照片。比較兩款台鐵、高鐵或北捷列車的軌距、動力與編組，跟著車廂圖找騰雲座艙和自行車架。',body,'rail-fleet','/art/thsr.webp',schema))
     for index,row in enumerate(FLEET,1):
         k,sys,code,label,kind,n,col,title,intro,question,story,tip,keys,other=row
         desc=formation(k,n)
         sibling=BY_KEY[other][2]
-        diagram=''
-        if n:
-            cars=''.join('<span></span>' for _ in range(n))
-            diagram=f'<div class="cars" aria-hidden="true">{cars}</div>'
-        elif k=='e1000':
-            diagram='<div class="cars locos" aria-hidden="true"><span></span><em>中間客車</em><span></span></div>'
+        year=HISTORY[k]
+        chapter=BY_YEAR[year][1]
+        if k in NOTES: keys+=' '+NOTES[k][1]
+        if k!='val256': keys+=' gauge'
+        if sys=='trtc': keys+=' currentRail'
         route='/live/#taipei' if sys=='trtc' else '/live/thsr/taipei/' if sys=='thsr' else '/live/tra/taipei/'
         action='看台北捷運地圖' if sys=='trtc' else '查台北站班次'
         art=pictures[k].get('illustration')
@@ -200,10 +249,17 @@ def collection(root,site,brand):
         if k=='n700st':
             note='遊戲的駕駛台參考 N700S 與台灣高鐵模擬機。儀表配置和加減速性能為推估。'
         # Avoid implying a scheduled N700ST service on the current departures board.
-        live_link='' if k=='n700st' else f'<a href="{route}">{action}</a>'
+        if k=='dr1000': route,action='/live/line/pingxi/','查看平溪線'
+        if k in ('emu100','dr2700','ck124','r100'):
+            live_link=''
+            note='照片記錄拍攝當時的樣貌，保存車與紀念列車的塗裝可能不同。'
+        else:
+            live_link='' if k=='n700st' else f'<a href="{route}">{action}</a>'
         try_train=drive_card(playable.get(k),code)
         if k=='emu900':
             try_train+='<p>花東線取得 A 或 S 評價後，就能解鎖 EMU900。</p>'
+        if k=='emu500':
+            try_train+='<p>職級升到「司機員」後，就能解鎖 EMU500。</p>'
         body=f'''<article class="record" style="--livery:{col}">
           <a class="crumb" href="/trains/">列車圖鑑</a>　/　{SYSTEMS[sys]}
           <div class="spec-title"><h1>{code}<small>{label}</small></h1><span>NO. {index:02}</span></div>
@@ -211,9 +267,12 @@ def collection(root,site,brand):
           <figcaption>{credit(pictures[k])}</figcaption></figure>
           <div class="sheet"><div class="story"><h2>{title}</h2><p>{intro}</p>
           <h2>{question}</h2><p>{story}</p><aside><b>認車筆記</b><p>{tip}</p></aside>
+          <a class="archive-link" href="/museum/#year-{year}"><small>鐵道歷史館</small><strong>{year}</strong><span>{chapter}</span></a>
           <div class="refs"><h3>延伸閱讀</h3>{refs(keys)}</div></div>
           <aside class="specs">{try_train}<div class="eyebrow">TECHNICAL NOTES</div><h2>車輛小檔案</h2>
-          <dl><div><dt>營運單位</dt><dd>{SYSTEMS[sys]}</dd></div><div><dt>車種</dt><dd>{kind}</dd></div><div><dt>編組</dt><dd>{desc}</dd></div></dl>{diagram}
+          <dl><div><dt>營運單位</dt><dd>{SYSTEMS[sys]}</dd></div><div><dt>車種</dt><dd>{kind}</dd></div>
+          <div><dt>動力來源</dt><dd>{TRACTION[k]}</dd></div><div><dt>軌距或走行方式</dt><dd>{gauge(k,sys)}</dd></div>
+          <div><dt>編組</dt><dd>{desc}</dd></div></dl>{diagram(k,n)}
           <a class="ink-btn" href="/trains/#compare-{k}-{other}">與 {sibling} 比較</a>{live_link}
           <p>{note}</p></aside></div>
           <div class="next"><a href="/trains/">回到圖鑑</a><a href="/trains/{other}/">接著看　{sibling}</a></div>
@@ -227,6 +286,10 @@ def collection(root,site,brand):
             if sys=='trtc':
                 section='南勢角到迴龍' if k=='c371' else '北投到淡水'
                 description+=f'在台北捷運模擬器試駕 {code}，從{section}。'
+            elif k=='dr1000':
+                description+='在平溪線模擬器試駕 DR1000。'
+            elif k=='emu500':
+                description+='職級升到司機員後，可在花東線模擬器試駕。'
             elif k=='emu900':
                 description+='在花東線模擬駕駛取得 A 或 S 評價，解鎖 EMU900。'
             else:
@@ -237,7 +300,7 @@ def collection(root,site,brand):
 # 年份、標題、內文、對應列車或展覽、資料來源。
 CHAPTERS=[
 ('1887','從基隆港到臺北城',
- '如果要把一批貨從基隆港送進臺北城，你會選哪條路？清代臺灣巡撫劉銘傳著手興建鐵路，1887 年臺北與基隆之間開工，1891 年通車。到 1893 年，鐵軌已從基隆一路接到新竹。乘火車往西走，第一次有了這麼長一段連續的路。','','qing lines'),
+ '如果要把一批貨從基隆港送進臺北城，你會選哪條路？清代臺灣巡撫劉銘傳著手興建鐵路，1887 年臺北與基隆之間開工，1891 年通車。到 1893 年，鐵軌已從基隆一路接到新竹。乘火車往西走，第一次有了這麼長一段連續的路。','','qing lines histOldStation'),
 ('1908','一張車票，走完西部縱貫線',
  '日治時期，鐵道部改築北部舊線，再從南北兩端鋪設縱貫鐵路。1908 年，基隆和高雄之間的鐵軌終於連上。沿途的車站既接送旅客，也讓貨物能在內陸城鎮與港口之間轉運。','','lines'),
 ('1922','為什麼竹南往南有兩條路？',
@@ -268,31 +331,52 @@ CHAPTERS=[
  '2024 年 1 月 1 日，臺灣鐵路管理局轉型為國營臺灣鐵路股份有限公司。回到今天的月台，銀綠色的通勤電聯車進站，另一側是白色的新自強號。從基隆港旁那段鐵路開始的故事，還在下一張車票上繼續。','emu3000','corp e900d emu2'),
 ]
 
+CHAPTERS=sorted(CHAPTERS+tw_history.CHAPTERS)
+BY_YEAR={chapter[0]:chapter for chapter in CHAPTERS}
+assert len(CHAPTERS)==len(BY_YEAR) and EXHIBITS.keys()<=BY_YEAR.keys()
+
+# Draw the same alignment again for a change of gauge or electrification.
+NORTH='M283 31 267 36 229 45 162 89'
+WEST='M162 89 146 121 157 155 131 196 92 215 68 255 58 302 73 341'
+COAST='M146 121 113 143 92 188 92 215'
+EAST='M248 192 225 240 218 278 181 334'
+SOUTH='M110 393 135 399 165 372 181 334'
+MAP_CHANGES=[
+    ('1893','北部第一段幹線','基隆經臺北到新竹，港口和城鎮第一次由長程鐵路相連。',NORTH),
+    ('1908','縱貫線通車','從新竹繼續南下，經山線到彰化，再通往高雄。',WEST),
+    ('1922','沿海多了一個選擇','海線由竹南沿西岸南下，和山線在彰化一帶會合。',COAST),
+    ('1924','宜蘭線全線通車','從八堵分出來的鐵軌繞向東北角，一路通到蘇澳。再往南，還不能搭火車到花蓮。','M267 36 295 57 285 79 285 109 292 116'),
+    ('1926','東部的窄軌鐵路','花蓮和臺東之間先有了自己的鐵路。它的軌距只有 762 毫米，和西部的幹線不同。',EAST),
+    ('1979','西部幹線電氣化','基隆到高雄的鐵路架起電車線。這次橘線沿著既有的山線和海線走，標示的是供電的變化。',NORTH+WEST+COAST),
+    ('1980','北迴線接上花蓮','蘇澳新到花蓮的鐵軌接上了。往臺東還要換車，因為兩段鐵路的軌距不同。','M285 109 276 158 248 192'),
+    ('1982','花東線拓寬軌距','同一條縱谷裡，兩條鋼軌拉開到 1,067 毫米，北迴線的列車終於能直通臺東。',EAST),
+    ('1991','南迴線完工','枋寮到臺東之間，補上環島鐵路最後一段。隔年正式通車。',SOUTH),
+    ('2014','花東鐵路電氣化','花蓮往南到臺東的路段架起電車線，東部幹線開始有電聯車直達。',EAST),
+    ('2020','環島幹線完成電氣化','南迴線完成電氣化，電聯車也可以沿著幹線繞島一周。',SOUTH),
+]
+
+
 def historic_map():
     # 路段示意，不作當年營運範圍或地理比例的推定。
-    changes=[
-      ('1893','北部第一段幹線','基隆經臺北到新竹，港口和城鎮第一次由長程鐵路相連。','M283 31 229 45 162 89'),
-      ('1908','縱貫線通車','從新竹繼續南下，經山線到彰化，再通往高雄。','M162 89 146 121 157 155 131 196 92 215 68 255 58 302 73 341'),
-      ('1922','沿海多了一個選擇','海線由竹南沿西岸南下，和山線在彰化一帶會合。','M146 121 113 143 92 188 92 215'),
-      ('1980','北迴線接上花蓮','新通車的北迴線穿過蘇澳與花蓮之間的山地。細線標示相接的既有幹線。','M285 109 276 158 248 192'),
-      ('1991','南迴線完工','枋寮到臺東之間，補上環島鐵路最後一段。隔年正式通車。','M110 393 135 399 165 372 181 334'),
-      ('2014','花東鐵路電氣化','花蓮往南到臺東的路段架起電車線，東部幹線開始有電聯車直達。','M248 192 225 240 218 278 181 334'),
-      ('2020','環島幹線完成電氣化','南迴線完成電氣化，電聯車也可以沿著幹線繞島一周。','M110 393 135 399 165 372 181 334'),
-    ]
+    changes=MAP_CHANGES
+    steps={int(change[0]):i for i,change in enumerate(changes)}
     rails=''.join(f'<path data-step="{i}" d="{d}"/>' for i,(*_,d) in enumerate(changes))
     labels=''
-    for x,y,side,name,s in [(283,31,1,'基隆',0),(229,45,-1,'臺北',0),(162,89,-1,'新竹',0),(146,121,-1,'竹南',1),(131,196,1,'臺中',1),(92,215,-1,'彰化',1),(73,341,-1,'高雄',1),(285,109,1,'蘇澳新',3),(248,192,1,'花蓮',3),(110,393,-1,'枋寮',4),(181,334,1,'臺東',3)]:
-        labels+=f'<g data-stop="{s}"><circle cx="{x}" cy="{y}" r="5"/><text x="{x+12*side}" y="{y+5}" text-anchor="{"start" if side==1 else "end"}">{name}</text></g>'
-    choices=''.join(f'<option value="{i}">{y}　{title}</option>' for i,(y,title,_,_) in enumerate(changes))
-    captions=''.join(f'<div data-caption="{i}" id="map-{y}"><span>{y}</span><h3>{title}</h3><p>{intro}</p></div>' for i,(y,title,intro,_) in enumerate(changes))
+    for x,y,side,name,year in [(283,31,1,'基隆',1893),(229,45,-1,'臺北',1893),(162,89,-1,'新竹',1893),
+            (146,121,-1,'竹南',1908),(131,196,1,'臺中',1908),(92,215,-1,'彰化',1908),(73,341,-1,'高雄',1908),
+            (292,116,-1,'蘇澳',1924),(248,192,1,'花蓮',1926),(218,278,1,'玉里',1926),
+            (110,393,-1,'枋寮',1991),(181,334,1,'臺東',1926)]:
+        labels+=f'<g data-stop="{steps[year]}"><circle cx="{x}" cy="{y}" r="5"/><text x="{x+12*side}" y="{y+5}" text-anchor="{"start" if side==1 else "end"}">{name}</text></g>'
+    choices=''.join(f'<option value="{y}">{y}　{title}</option>' for y,title,_,_ in changes)
+    captions=''.join(f'<div data-caption="{i}" id="map-{y}"><span>{y}</span><h3>{title}</h3><p>{intro}</p>'
+                     f'<a href="#year-{"1887" if y=="1893" else y}">讀這段歷史</a></div>' for i,(y,title,intro,_) in enumerate(changes))
     return f'''<section class="map-exhibit" aria-label="互動路網示意圖">
     <svg id="island" viewBox="0 0 360 480" aria-labelledby="mapname" role="img">
       <title id="mapname">台灣主要幹線建設示意圖</title>
       <path class="land" d="M23 304 37 261 44 210 75 171 92 127 121 94 136 60 193 30 216 23 238 8 260 22 305 29 327 48 305 68 303 96 311 114 294 142 271 209 248 250 225 292 205 325 154 390 148 431 131 463 119 429 106 409 86 387 62 363 42 346Z"/>
       <path class="spine" d="M130 387 146 296 128 251 186 193 183 146 243 73 291 49 247 158 197 277Z"/>
       <g class="routes">
-       <path data-connect="3" d="M229 45 245 61 285 79 285 109M248 192 225 240 218 278 181 334"/>
-       <path data-connect="4" d="M73 341 101 356 110 393"/>
+       <path data-connect="{steps[1991]}" d="M73 341 101 356 110 393"/>
        {rails}
       </g>{labels}
     </svg>
@@ -302,39 +386,83 @@ def historic_map():
     <p class="fine">橘線標出本期路段。圖上僅選錄主要工程，線形與站距經簡化。</p><button class="share-here" type="button" id="sendEra">分享這個年代</button></div>
     </section>'''
 
+def archive_index():
+    # Each thumbnail leads to its full caption, attribution and original source.
+    items=''.join(f'''<a href="#year-{year}"><img src="{EXHIBITS[year]['src']}" loading="lazy" alt="">
+        <strong>{date}</strong><span>{title}</span></a>''' for year,(date,title) in ARCHIVE_INDEX.items())
+    return f'''<section id="archives"><div class="eyebrow">FROM THE ARCHIVES</div>
+      <h2>從一件史料出發</h2><p>選一張照片、路線圖或車票，跳到展覽中看細節與出處。</p>
+      <div class="contact-sheet">{items}</div></section>'''
+
+
+def exhibit(year):
+    item=EXHIBITS.get(year)
+    if not item: return ''
+    return f'''<figure class="archive-photo">
+      <a href="{item['src']}" aria-label="放大史料影像" aria-describedby="caption-{year}"><img src="{item['src']}" width="{item['width']}" height="{item['height']}" alt="" loading="lazy"></a>
+      <figcaption><span id="caption-{year}">{esc(item['caption'])}</span>
+        <small><a translate="no" data-original href="{esc(item['source'])}" target="_blank" rel="noopener">{esc(item['title'])}</a>
+        <span translate="no" data-original>{esc(item['author'])}</span>
+        <a href="{item['license_url']}" target="_blank" rel="license noopener">{item['license']}</a><span>已縮放並轉為 WebP</span></small>
+      </figcaption></figure>'''
+
+
 def museum(root,site,brand):
-    eras=[(0,'起點與縱貫線'),(4,'動力的變化'),(8,'環島鐵路'),(11,'高速與電氣化')]
-    jumps=''.join(f'<a href="#year-{CHAPTERS[i][0]}">{CHAPTERS[i][0]}　{name}</a>' for i,name in eras)
+    eras=[('1887','起點與縱貫線'),('1924','東部與支線'),('1948','動力的變化'),('1980','環島鐵路'),
+          ('1997','捷運與高鐵'),('2013','新車與電氣化')]
+    jumps=''.join(f'<a href="#year-{year}">{year}　{name}</a>' for year,name in eras)
+    side_trips={
+        '1912':('/alishan/','試駕阿里山林鐵'),
+        '1929':('/trains/dr1000/','今日的支線柴油客車　DR1000'),
+        '1935':('/trains/ck124/','在臺北機廠重生的 CK124'),
+        '1953':('/trains/r100/','後來的柴電機車　R100'),
+        '1956':('/taiwan-bento/stories/','讀台灣鐵路便當的故事'),
+        '1966':('/trains/dr2700/','看實車　DR2700 光華號'),
+        '1979':('/trains/emu100/','看實車　EMU100 初代自強號'),
+        '1982':('#year-1966','對照西部的光華號'),
+        '1997':('/tamsui/','試駕今天的淡水線'),
+        '2017':('/airport/','試駕機場捷運'),
+        '2021':('/trains/#compare-emu900-emu3000','比較 EMU900 和 EMU3000'),
+    }
+    map_years={y for y,*_ in MAP_CHANGES}
     stories=''
-    for i,(year,title,story,key,sources) in enumerate(CHAPTERS):
+    for year,title,story,key,sources in CHAPTERS:
         link=f'<a href="/trains/{key}/">看實車　{BY_KEY[key][2]} {BY_KEY[key][3]}</a>' if key else ''
         if year=='1966':
             link=('<a href="https://www.railway.gov.tw/tra-tip-web/tip/file/0f536c54-affe-4aa6-b13c-f3b764a18356#page=8">臺鐵史料　DR2700 光華號（PDF）</a>'
                   '<a href="/trains/dr3100/">後來的柴聯車　DR3100 自強號</a>')
         if year=='2007': link+='<a href="/trains/taroko/">看實車　太魯閣號</a>'
-        if year=='1935': link+='<a href="https://www.nrm.gov.tw/" rel="noopener">走訪國家鐵道博物館</a>'
+        if year=='1935':
+            sources+=' steamShop'
+            link+='<a href="https://www.nrm.gov.tw/" rel="noopener">走訪國家鐵道博物館</a>'
+        if year in side_trips:
+            dest,name=side_trips[year]
+            link+=f'<a href="{dest}">{name}</a>'
         tour=''
         if year in EXHIBIT_STOPS:
             note,href,action=EXHIBIT_STOPS[year]
             tour=f'<p>{note}</p>'
             link+=f'<a href="{href}">{action}</a>'
-            if year=='2014':
-                link+='<a href="#map-2014">2014 年路網圖</a>'
+        if year in map_years or year=='1887':
+            date='1893' if year=='1887' else year
+            link+=f'<a href="#map-{date}">{date} 年路網圖</a>'
         stories+=f'''<article id="year-{year}"><div class="year"><a href="#year-{year}">{year}</a></div>
-          <div class="label"><h3>{title}</h3><p>{story}</p>{tour}
+          <div class="label"><h3>{title}</h3><p>{story}</p>{exhibit(year)}{tour}
           <div class="related">{link}</div><details><summary>史料出處</summary>{refs(sources)}</details></div>
           </article>'''
     body=f'''<section class="poster"><div><div class="eyebrow">TAIWAN　/　1887 — 2024</div>
-      <h1>台灣鐵道<br>歷史館</h1><p>臺鐵線上展　・　從基隆到環島</p>
-      <a class="ticket" href="#exhibition">進入展覽 <span>第 01 月台</span></a></div>
+      <h1>台灣鐵道<br>歷史館</h1><p>從基隆港的第一段鐵路，到環島幹線與城市捷運。</p>
+      <div class="entrances"><a class="ticket" href="#exhibition">進入展覽 <span>第 01 月台</span></a>
+      <div><a href="#archives">館藏影像</a><a href="#timeline">歷史年表</a></div></div></div>
       <img src="/art/museum.svg" alt="蒸汽機車牽著客車經過拱橋，遠處是落日與山巒的原創示意插畫" width="1000" height="490">
       </section>
       <div id="exhibition"><h2>一座島，兩次環島</h2><p>第一次，鋼軌接通。第二次，頭頂的電車線也接通了。兩件事之間，隔了將近三十年。</p></div>
       {historic_map()}
-      <section class="stories"><div class="eyebrow">PERMANENT EXHIBITION　/　01</div><h2>臺鐵的十五個時刻</h2>
+      {archive_index()}
+      <section class="stories" id="timeline"><div class="eyebrow">PERMANENT EXHIBITION　/　01—{len(CHAPTERS)}</div><h2>台灣鐵道的三十個時刻</h2>
       <nav aria-label="跳到展覽年代">{jumps}</nav>
       {stories}</section>
       <section class="finish"><h2>下一站，回到月台</h2><p>在車頭找出不同年代的設計，或在即時地圖上沿著今天的鐵路走一趟。</p>
       <div><a href="/trains/">列車圖鑑</a><a href="/live/">即時地圖</a><a href="#exhibition">回到展覽起點</a></div></section>'''
     return page(root,site,brand,'/museum/','鐵道歷史館','台灣鐵道歷史館｜1887 年到臺鐵公司化，從基隆到環島',
-        '台鐵何時能環島？從 1887 年開工、北迴與南迴線通車到 2020 年環島電氣化，沿著互動路網看十五段鐵道史，再到模擬器看清水斷崖和花東縱谷。',body,'rail-museum','/art/hualien.webp')
+        '從 1887 年鐵路開工，到 2024 年臺鐵公司化。看老照片、路線圖與車票，走讀糖鐵、阿里山林鐵、花東線拓寬、高鐵與捷運，沿著互動地圖追溯兩次環島。',body,'rail-museum','/art/hualien.webp')

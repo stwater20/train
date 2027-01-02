@@ -91,22 +91,38 @@
   const group=[...document.querySelectorAll('[data-group]')];
   const vehicles=[...document.querySelectorAll('.vehicle')];
   const input=document.getElementById('filter');
+  const theme=document.getElementById('theme');
+  const clear=document.createElement('button');
+  clear.type='button';
+  clear.textContent=t('清除篩選','Clear filters','絞り込みを解除');
+  clear.onclick=()=>{
+    input.value='';
+    if(theme)theme.value='';
+    clearSavedView();
+    group.find(b=>b.dataset.group==='all').click();
+    input.focus();
+  };
+  bar.append(clear);
+  const normalize=s=>s.normalize('NFKC').toLowerCase().replaceAll('臺','台').replace(/[\s-]+/g,'');
+  const terms=vehicles.map(card=>normalize([card.dataset.key,card.querySelector('a').textContent,
+    card.dataset.alias,card.dataset.key==='e1000'?'PP':''].join(' ')));
   for(const card of vehicles)attach(card,card.dataset.key,card.querySelector('h3').textContent);
   refresh=filter;
   function filter(){
     const active=group.find(b=>b.getAttribute('aria-pressed')==='true').dataset.group;
-    const normalize=s=>s.trim().toLowerCase().replaceAll('臺','台').replace(/\s+/g,'');
     const q=normalize(input.value);
+    clear.hidden=!q&&!theme?.value&&active==='all'&&!onlySaved();
     let count=0;
-    for(const card of vehicles){
-      const text=card.dataset.key+card.querySelector('a').textContent+(card.dataset.key==='e1000'?'PP':'');
-      card.hidden=(onlySaved()&&!saved.has(card.dataset.key))||(active!=='all'&&active!==card.dataset.system)||!normalize(text).includes(q);
+    for(const [i,card] of vehicles.entries()){
+      card.hidden=(onlySaved()&&!saved.has(card.dataset.key))||(active!=='all'&&active!==card.dataset.system)
+        ||(theme?.value&&!card.dataset.tags.split(' ').includes(theme.value))||!terms[i].includes(q);
       if(!card.hidden)count++;
     }
-    document.getElementById('total').textContent=count?'共 '+count+' 款':onlySaved()&&!saved.size?
+    document.getElementById('total').textContent=count?t('共 '+count+' 款',count+(count===1?' train':' trains'),count+'車種'):onlySaved()&&!saved.size?
       t('還沒有收藏。再按一次「我的收藏」，就能回到圖鑑挑選車型。','No saved trains yet. Tap Saved trains again to browse.','お気に入りはまだありません。もう一度押すと図鑑に戻ります。'):
-      '沒有相符的車，試著輸入「自強」或「700T」。';
+      t('沒有相符的車，請更換主題或搜尋條件。','No matches. Try a different theme or search.','該当する車両がありません。テーマや検索条件を変更してください。');
   }
+  if(theme)theme.onchange=filter;
   group.forEach(b=>b.onclick=()=>{group.forEach(x=>x.setAttribute('aria-pressed',x===b));filter()});
   input.oninput=filter;
   function draw(){
