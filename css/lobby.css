@@ -1017,6 +1017,46 @@ html[data-theme=light] .rail-symbol{color:#123447;--sun:#e99015}
 }
 .lobby .scene-preview svg{width:18px;color:#ffce82}
 .lobby .scene-preview:is(:hover,:focus-visible){background:#0e273d;border-color:#ffce82}
+/* A single shortcut in the header, over the poster when the header is full. */
+.lobby .home-map{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;
+  min-height:44px;padding:8px 14px;white-space:nowrap;border-radius:9px;
+  color:#fff;background:#096965;font-size:15px;font-weight:700;line-height:1.3;
+}
+.home-map svg{width:19px;height:19px;flex:none}
+.lobby .home-map:is(:hover,:focus-visible){background:#05514f;color:white}
+@media(min-width:841px){
+  .station-nav:has(+.home-map)>.nav-map{display:none}
+}
+@media(min-width:841px) and (max-width:1360px){
+  .lobby-head:lang(ja) .platform:has(.home-map){--gutter:2vw;gap:6px}
+  .station-nav:lang(ja):has(+.home-map){gap:4px}
+  .lobby .home-map:lang(ja){padding-inline:8px}
+}
+@media(max-width:1040px){
+  .lobby .home-map{font-size:14px;padding-inline:10px;gap:5px}
+  .home-map:lang(ja)+.lobby-tools label span{display:none}
+}
+@media(max-width:720px){
+  /* A resize can reflow the header before the media change listener runs. */
+  .lobby-head .home-map{visibility:hidden}
+  .lobby .home-map{
+    position:absolute;top:10px;left:var(--gutter);padding-inline:12px;
+    border:1px solid #ffffffa6;box-shadow:0 2px 6px #0c273537;
+  }
+  .lobby .home-map+.scene-preview{
+    left:auto;right:calc(var(--gutter) + 44px);top:14px;
+  }
+  .lobby .home-map~#sceneMotion{top:14px}
+}
+@media(max-width:369px){
+  .lobby .home-map{font-size:13px;padding-inline:9px}
+  .lobby .home-map+.scene-preview{font-size:12px;padding-inline:7px;gap:4px}
+}
+@media(max-width:390px){
+  .lobby .home-map+.scene-preview:lang(en){padding-inline:5px;letter-spacing:normal}
+  .lobby .home-map+.scene-preview:lang(en) svg{display:none}
+}
 .lobby .hall-title{
   display:flex;align-items:center;gap:12px;margin-block:36px 16px;
   font-size:clamp(20px,1.6vw,24px);font-weight:800;letter-spacing:.02em;line-height:1.4

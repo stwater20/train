@@ -39,6 +39,12 @@ async function run(){
     await page.addInitScript(()=>{
       localStorage.setItem('cabRoute',JSON.stringify('pingxi'));
       sessionStorage.setItem('live-opening-seen','1');
+      // Remain on the same document for repeated taps and keyboard activation.
+      window.liveEvents=[];
+      window.zaraz={track:(...args)=>{window.liveEvents.push(args);return Promise.resolve()}};
+      document.addEventListener('click',e=>{
+        if(e.target.closest('a[data-live-entry]'))e.preventDefault();
+      });
       // The Live panel runs normally without downloading maps or external tiles.
       if(location.pathname.endsWith('/live/'))window.maplibregl={
         Map:class {
@@ -111,6 +117,8 @@ async function run(){
     for(const [prefix,lang,width] of [['/','zh',1366],['/en/','en',320],['/ja/','ja',390]]){
       await page.setViewportSize({width,height:844});
       await visit(prefix,'hualien');
+      await page.waitForFunction(()=>window.liveEvents.length>0);
+      assert.deepEqual(await page.evaluate(()=>window.liveEvents),[['train_home_live_quick_view']]);
       assert.deepEqual(maps,['hualien'],prefix);
       assert.equal(await page.locator('#routeArt').getAttribute('data-line'),'hualien');
       assert.equal(await page.locator('.line-card[aria-current]').getAttribute('data-route'),'hualien');
@@ -128,10 +136,22 @@ async function run(){
       assert.equal(await entry.evaluate((node,old)=>node===old,original),true);
       assert.equal(await stamps.count(),1);
       assert.equal(await stamps.evaluate(a=>a.scrollWidth<=a.clientWidth+1),true);
-      assert.equal(await page.locator('.play-shelf + #travelTitle').count(),1);
+      assert.equal(await page.locator('#travelTitle + .lobby-entries + .play-shelf').count(),1);
+      await page.locator('.home-map').tap();
+      await page.locator('.home-map').press('Enter');
+      await page.locator('.live-entry').scrollIntoViewIfNeeded();
+      await page.waitForFunction(()=>window.liveEvents.some(([event])=>event==='train_home_live_card_view'));
+      await page.locator('.live-entry').tap();
+      await page.locator('.live-entry').tap();
+      assert.deepEqual(await page.evaluate(()=>window.liveEvents),[
+        ['train_home_live_quick_view'],['train_home_live_quick_click'],
+        ['train_home_live_card_view'],['train_home_live_card_click']
+      ]);
       await checkEntry(entry,lang,'#model');
       await checkEntry(games.nth(1),lang,'#roam');
       await visit(prefix+'enoden/?vs=652A','enoden');
+      assert.equal(await page.locator('[data-live-entry]').count(),0);
+      assert.deepEqual(await page.evaluate(()=>window.liveEvents),[]);
       assert.deepEqual(maps,['enoden']);
       assert.match(await page.locator('.challenge').textContent(),/652/);
       assert.equal(await page.evaluate(()=>new URL(shareUrl()).pathname),prefix+'enoden/');
@@ -140,6 +160,8 @@ async function run(){
       await checkEntry(page.locator('#overviewMore a.play-entry'),lang);
     }
     await visit('/?extended=1&vs=730S','hualien');
+    assert.ok(await page.locator('.home-map').evaluate(el=>
+      el.getBoundingClientRect().top>=document.querySelector('.challenge').getBoundingClientRect().bottom));
     assert.equal(await page.evaluate(()=>ROUTE.extended&&CHALLENGE.score===730),true);
     await visit('/pingxi/?trip=northNanao','pingxi');
     assert.equal(await page.evaluate(()=>ROUTE.journey.id),'northNanao');

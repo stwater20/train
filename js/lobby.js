@@ -98,6 +98,50 @@ const cardPainting=k=>painting('thumbs/'+(k==='thsr'&&isN700ST()?'n700st':k));
 const trainLogo=`<svg viewBox="0 0 64 64" aria-hidden="true"><image width="64" height="64" href="/icons/icon.svg?v=2026122106"/></svg>`;
 
 const homeLabel=L('回首頁','Home','ホームに戻る');
+const homeLobby=location.pathname.replace(/index\.html$/,'')===LANG_PATH[LANG];
+function homeMapLink(){
+  return `<a class="home-map" data-live-entry="quick" href="${LANG_PATH[LANG]}live/">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+    </svg>${L('查車次・看誤點','Trains & delays','列車・遅延情報')}
+  </a>`;
+}
+// One exposure and one activation per position per document. Rebuilding
+// the lobby after a drive must not turn a second tap into a new visit.
+const homeMapEvents=new Set();
+function observeHomeMapLinks(signal){
+  const links=ovCard.querySelectorAll('a[data-live-entry]');
+  function record(link,action){
+    const name='train_home_live_'+link.dataset.liveEntry+'_'+action;
+    if(homeMapEvents.has(name)||typeof window.zaraz?.track!=='function')return;
+    homeMapEvents.add(name);
+    // Keep links native even if analytics is blocked or the request fails.
+    try{Promise.resolve(window.zaraz.track(name)).catch(()=>{});}catch{}
+  }
+  function activate(event){
+    if(!event.isTrusted||event.defaultPrevented||event.button!==(event.type==='click'?0:1))return;
+    record(event.currentTarget,'view');
+    record(event.currentTarget,'click');
+  }
+  for(const link of links){
+    link.addEventListener('click',activate,{signal});
+    link.addEventListener('auxclick',activate,{signal});
+  }
+  if(!window.IntersectionObserver)return;
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!document.hidden&&entry.intersectionRatio>=.5&&entry.target.isConnected)record(entry.target,'view');
+    }
+  },{threshold:.5});
+  function watch(){
+    observer.disconnect();
+    if(!document.hidden)for(const link of links)observer.observe(link);
+  }
+  document.addEventListener('visibilitychange',watch,{signal});
+  window.addEventListener('load',watch,{once:true,signal});
+  signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+  watch();
+}
 function announcementLink(){
   return LANG_PATH[LANG]+'announcements/?line='+(ROUTE.metro?'tamsui':ROUTE.key);
 }
@@ -146,6 +190,7 @@ function lobbyHeader(){
       <button type="button" class="career-link" data-dialog="collect"><span>${L('司機手帳','Logbook','乗務手帳')}</span><b>Lv.${rankOf(load('cabXP',0))+1}</b></button>
     </nav>
 
+    ${homeLobby?homeMapLink():''}
     <div class="lobby-tools">
       <button id="siteTheme" type="button" aria-label="${L('切換淺色／深色','Light / dark mode','ライト／ダーク')}" title="${L('切換淺色／深色','Light / dark mode','ライト／ダーク')}"></button>
       <button id="trainSound" type="button" aria-label="${L('列車音效','Train sounds','走行音')}"></button>
@@ -1089,10 +1134,10 @@ function showLobby(){
       ${summary?`<div class="platform line-intro travel-summary">${summary.outerHTML}</div>`:
         ROUTE.journey?`<p class="platform travel-summary">${ROUTE.journey.group==='past'?L('歷史想像・現無客運　','Historical trip · No service · ','歴史再現・現在運休　'):''}${L(...ROUTE.journey.desc)}${ROUTE.journey.note?' '+L(...ROUTE.journey.note):''}</p>`:''}
       ${runBook.desk()}
-      ${playShelf()}
+      ${homeLobby?'':playShelf()}
       <h2 class="platform hall-title" id="travelTitle">${L('查車與轉乘','Maps & journey planning','時刻・乗換案内')}</h2>
       <div class="platform lobby-entries" role="group" aria-labelledby="travelTitle">
-        <a class="live-entry" href="${LANG_PATH[LANG]}live/">
+        <a class="live-entry" ${homeLobby?'data-live-entry="card"':''} href="${LANG_PATH[LANG]}live/">
           <svg viewBox="0 0 52 40" width="48" aria-hidden="true" fill="none" stroke-width="3">
             <path stroke="#8796a5" d="M30 3c-6 6-14 8-15 16s9 10 8 18"/>
             <path stroke="#f08a2e" d="M37 4c-5 8-12 9-12 17s7 9 6 16" opacity=".8"/>
@@ -1143,6 +1188,7 @@ function showLobby(){
           <b>${L('捷運導覽','Explore','路線一覧')}</b>
         </a></div>
       </div>
+      ${homeLobby?playShelf():''}
       <h2 class="platform hall-title">${L('鐵道資訊與指南','Rail information & guides','鉄道情報とガイド')}</h2>
       <nav class="platform rail-pages" aria-label="${L('鐵道資訊與指南','Rail information and guides','鉄道情報とガイド')}">
         <a href="${LANG_PATH[LANG]}delays/">${liIcon('clock')}${L('誤點榜','Delays','遅延情報')}</a>
@@ -1351,7 +1397,17 @@ function bindNavigation(){
   },true);
   const sync=()=>{close();guide.hidden=narrow.matches;};
   sync();
-  narrow.addEventListener('change',sync,{signal:bindLobbyVersion(head)});
+  const signal=bindLobbyVersion();
+  narrow.addEventListener('change',sync,{signal});
+  if(homeLobby){
+    // Anchor the shortcut to the scene on phones, below any challenge banner.
+    const mobile=matchMedia('(max-width:720px)'), link=head.querySelector('.home-map');
+    const preview=ovCard.querySelector('.scene-preview'), tools=head.querySelector('.lobby-tools');
+    const place=()=> (mobile.matches?preview:tools).before(link);
+    place();
+    mobile.addEventListener('change',place,{signal});
+    observeHomeMapLinks(signal);
+  }
 }
 // Both lobby headers are discarded on return from a trip.
 let lobbyListeners;
