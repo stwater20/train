@@ -1,0 +1,194 @@
+"""Localized opening and instructions for the N gauge model railway."""
+from html import escape
+from pathlib import Path
+
+from i18n import LANG, NATIVE, REV, alternatives, compact, local, write
+from metro import brand
+
+PATH = '/n-gauge/'
+ART = '/og/n-gauge.jpg'
+VERSION = '2027010403'
+NAMES = {'zh': 'N 規鐵道', 'en': 'N Gauge Railway', 'ja': 'Nゲージ鉄道'}
+COPY = {
+    'zh': {
+        'title': '線上鐵道模型遊戲，和朋友鋪軌、開火車',
+        'alt': '紅白色的 N 規模型列車駛過溪上的紅色鋼橋',
+        'description': '在手機或電腦上玩 N 規鐵道模型。和朋友一起鋪軌、布置風景，從車庫放上自己的列車，切到駕駛室看風景。也能用 9 mm 軌距的精密工作台設計環線、試車。',
+        'intro': '和朋友一起鋪軌，開自己的列車。',
+        'buttons': ('回首頁', '開啟聲音', '關閉聲音', '重播', '開始遊戲', '精密鋪軌', '玩法介紹', '切換語言'),
+        'guide': '開出你的第一班車',
+        'lead': '第一次玩，先在現有的軌道上跑一圈，再決定下一站要蓋在哪裡。',
+        'steps': [
+            ('從車庫放車', '打開「車庫」，選好列車後按「自動放車」。想自己挑軌道，就按「自己選位置」，再點一段空軌。車頭有金色號碼的就是你的車。'),
+            ('進駕駛室', '按「發車」，再切到「駕駛室」。滑動畫面環顧車窗外，輕點前窗就能看回正前方。'),
+            ('接到下一站', '回到「鋪軌」，找標著橙色圓圈的軌端。點旁邊一格延長線路，轉彎就點「選軌型」。用「造景」添上樹木和房屋，再開一趟看看。'),
+        ],
+        'precision': ('用毫米規劃一圈鐵道', '精密鋪軌採用 9 mm 軌距，提供 17 種直軌、彎軌和道岔。跟著亮起的接頭拼出第一圈，按「試車」看列車過彎。「零件單」會列出主線長度和最小彎道半徑。'),
+        'faq': '常見問題',
+        'answers': [
+            ('怎麼和朋友在同一張桌上開車？', '在「模型室」建立私人模型室，把邀請連結傳給朋友。大家共用同一片風景，各自從車庫放車。拿到連結的人都能加入和修改，請只分享給一起玩的朋友。'),
+            ('離開後，鋪好的鐵軌還在嗎？', '公開桌最後一人離開就會清空。私人模型室會自動保存軌道、造景和共用車，記得收藏網址。私人車在你離開時會收回車庫。'),
+            ('鋪到桌邊，還能延長嗎？', '打開「模型室」選「擴建桌面」，查看綠色預覽再確認。公開桌和私人模型室都能一次增加 4 排，最多擴到 12 × 40 格。'),
+            ('精密鋪軌的圖樣會和朋友同步嗎？', '精密工作台在這台裝置的瀏覽器裡自動保存。想讓朋友試跑，可以複製圖樣給對方載入。要一起即時修改，請回到多人模型桌。'),
+        ],
+        'noscript': '請啟用 JavaScript 後開始遊戲。',
+    },
+    'en': {
+        'title': 'Build a model railway and drive trains online',
+        'alt': 'A red and white N gauge train crosses a red truss bridge over a stream.',
+        'description': 'Build an N gauge layout with friends, add scenery and drive from the cab on a phone or computer. Plan a 9 mm track circuit and test it on the precision workbench.',
+        'intro': 'Lay track with friends and drive your own train.',
+        'buttons': ('Home', 'Sound on', 'Sound off', 'Replay', 'Play', 'Precision track', 'How to play', 'Language'),
+        'guide': 'Drive your first train',
+        'lead': 'Try a lap on the existing track. The controls are in Traditional Chinese. Look for these labels as you play.',
+        'steps': [
+            ('Pick a train', 'Open the garage (車庫), choose a train and tap 自動放車 to find a spot. To pick the spot yourself, tap 自己選位置 and then an empty track. A gold number marks your train.'),
+            ('Ride in the cab', 'Tap 發車 to set off, then 駕駛室 to enter the cab. Drag to look around. Tap the front window to face forward again.'),
+            ('Extend the line', 'In track mode (鋪軌), find an orange ring at the end of a rail. Tap the next square to extend the line, or choose 選軌型 for a curve. Add trees and houses with 造景 and ride through your new scenery.'),
+        ],
+        'precision': ('Plan a layout in millimetres', 'The 9 mm workbench has 17 types of straight track, curves and turnouts. Follow the highlighted joints to build a loop. Tap 試車 for a test run, then check the parts list (零件單) for the main line length and tightest curve.'),
+        'faq': 'Common questions',
+        'answers': [
+            ('How do we drive together?', 'Open 模型室, create a private room and send the invitation link to friends. Everyone can place a train from their own garage. Anyone with the link can join and edit the layout, so share it only with your group.'),
+            ('What happens when I leave?', 'The public table clears when the last player leaves. A private room saves tracks, scenery and shared trains automatically. Bookmark its link to return. Your private train goes back to your garage when you leave.'),
+            ('Can I build past the edge?', 'In 模型室, choose 擴建桌面 and check the green preview before confirming. Both public and private tables can grow by four rows at a time, up to 12 × 40 squares.'),
+            ('Can friends edit my precision layout?', 'The precision workbench saves in your browser on this device. Send friends a copy of the plan to import and try. Use the multiplayer table to build together in real time.'),
+        ],
+        'noscript': 'Enable JavaScript to play.',
+    },
+    'ja': {
+        'title': '線路をつないで運転できるオンライン鉄道模型ゲーム',
+        'alt': '小川に架かる赤いトラス橋を渡る、赤と白のNゲージ車両',
+        'description': 'スマホやパソコンで遊べるNゲージの鉄道模型。友達と線路を敷いて街を作り、自分の列車の運転台から景色を楽しめます。軌間9 mmの作業台では、ミリ単位でレイアウトを設計して試運転もできます。',
+        'intro': '友達と線路をつないで、自分の列車を走らせよう。',
+        'buttons': ('ホームへ', '音を出す', '消音', 'もう一度見る', 'ゲーム開始', '精密な線路設計', '遊び方', '言語を切り替える'),
+        'guide': '最初の列車を走らせよう',
+        'lead': 'まずは今ある線路を一周してみましょう。操作画面は中国語（繁体字）です。ボタンに表示される名前を順に紹介します。',
+        'steps': [
+            ('車庫から列車を出す', '「車庫」で列車を選び、「自動放車」で線路に載せます。自分で場所を決めるなら「自己選位置」を押して、空いている線路をタップ。先頭の金色の番号が目印です。'),
+            ('運転台に乗る', '「發車」で出発し、「駕駛室」で運転台に切り替えます。画面をドラッグして周りを見渡し、前面窓をタップすると正面に戻ります。'),
+            ('次の駅まで線路を延ばす', '「鋪軌」に戻り、オレンジの輪が付いた線路の端を探します。隣のマスをタップして延ばし、曲がるときは「選軌型」を選びます。「造景」で木や家を置いたら、もう一度走ってみましょう。'),
+        ],
+        'precision': ('ミリ単位で線路を設計', '軌間9 mmの作業台には、直線・曲線・ポイントが合わせて17種類あります。光るつなぎ目に沿って一周分を組み、「試車」で試運転。「零件單」では本線の長さと最小曲線半径を確認できます。'),
+        'faq': 'よくある質問',
+        'answers': [
+            ('友達と一緒に運転するには？', '「模型室」でプライベートルームを作り、友達に招待リンクを送ります。それぞれの車庫から列車を出せます。リンクを知っている人は誰でも参加して編集できるので、一緒に遊ぶ相手だけに送りましょう。'),
+            ('退出しても線路は残りますか？', '公開テーブルは最後の一人が退出するとリセットされます。プライベートルームでは線路や風景、共有車両が自動保存されます。戻れるようにURLをブックマークしておきましょう。自分専用の列車は退出時に車庫に戻ります。'),
+            ('テーブルの端まで来たら広げられますか？', '「模型室」で「擴建桌面」を選び、緑色のプレビューを確認してから確定します。公開・非公開ともに一度に4列ずつ、最大12 × 40マスまで広げられます。'),
+            ('精密な線路設計も友達と共有できますか？', '設計図はこの端末のブラウザに自動保存されます。図面をコピーして友達に送ると、相手も読み込んで試運転できます。同時に編集するにはマルチプレイのテーブルを使ってください。'),
+        ],
+        'noscript': '遊ぶにはJavaScriptを有効にしてください。',
+    },
+}
+
+
+def schema(lang, url, image):
+    text = COPY[lang]
+    return compact({'@context': 'https://schema.org', '@graph': [
+        {'@type': 'WebPage', 'url': url, 'name': NAMES[lang], 'inLanguage': LANG[lang],
+         'mainEntity': {'@id': url + '#game'}, 'hasPart': {'@id': url + '#faq'}},
+        {'@type': 'VideoGame', '@id': url + '#game', 'name': NAMES[lang], 'url': url,
+         'description': text['description'], 'image': image, 'inLanguage': 'zh-Hant',
+         'genre': 'Simulation', 'gamePlatform': 'Web browser', 'isAccessibleForFree': True,
+         'playMode': ['SinglePlayer', 'MultiPlayer']},
+        {'@type': 'FAQPage', '@id': url + '#faq', 'inLanguage': LANG[lang],
+         'mainEntity': [{'@type': 'Question', 'name': question,
+                         'acceptedAnswer': {'@type': 'Answer', 'text': answer}}
+                        for question, answer in text['answers']]},
+    ]})
+
+
+def generate(root, site):
+    pages = []
+    links = alternatives(site, PATH)
+    alternate_xml = links.replace('<link ', '<xhtml:link ').replace('">', '"/>')
+    image = site + ART
+    for lang, code in LANG.items():
+        text = COPY[lang]
+        name = NAMES[lang]
+        title = escape(name + (' | ' if lang == 'en' else '｜') + text['title'] + ' | SecTools.tw')
+        description = escape(text['description'])
+        home, sound_on, sound_off, replay, play, precision, guide, language = text['buttons']
+        home_path, path = local(lang, '/'), local(lang, PATH)
+        url = site + path
+        options = ''.join(f'<option value="{local(key, PATH)}" lang="{LANG[key]}"'
+                          + (' selected' if key == lang else '') + f'>{label}</option>'
+                          for key, label in NATIVE.items())
+        steps = ''.join(f'<li><h3>{escape(label)}</h3><p>{escape(note)}</p></li>'
+                        for label, note in text['steps'])
+        answers = ''.join(f'<details><summary>{escape(question)}</summary><p>{escape(answer)}</p></details>'
+                          for question, answer in text['answers'])
+        yard_title, yard_copy, yard_button = {
+            'zh': ('把貨車送到糧倉', '進入禾風調車場，低速推近穀車，連掛後把車拉出道岔。切換到 B 線，推到綠框內停妥，再解聯交車。', '挑戰調車工作單'),
+            'en': ('Deliver a wagon to the grain depot', 'Couple to the grain wagon at low speed. Pull it clear of the points, switch to track B, then stop inside the green zone and uncouple.', 'Try a shunting job'),
+            'ja': ('貨車を穀物倉庫へ', '低速で穀物車に連結し、ポイントを抜けるまで引き出します。B 線に切り替え、緑の枠内に止めて切り離しましょう。', '入換に挑戦')
+        }[lang]
+        html = f'''<!doctype html>
+<html lang="{code}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{title}</title>
+<meta name="description" content="{description}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="{url}">{links}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SecTools.tw">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{image}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{text['alt']}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{image}">
+<meta name="twitter:image:alt" content="{text['alt']}">
+<link rel="icon" href="/icons/icon.svg">
+<link rel="stylesheet" href="/css/n-gauge.css?v={VERSION}">
+<script type="application/ld+json">{schema(lang, url, image)}</script>
+<script type="importmap">{{"imports":{{"three":"/live/play/vendor/three-0.160.0.module.min.js"}}}}</script>
+<script defer src="/js/locale.js?v={REV}"></script>
+<script type="module" src="/js/n-gauge.mjs?v={VERSION}"></script>
+</head>
+<body>
+<main>
+  <div id="ngOpening">
+    <canvas id="ngFilm" aria-hidden="true"></canvas>
+    <div class="ngTop">
+      <a class="ngBrand" href="{home_path}" aria-label="{home}"><img src="/icons/icon.svg" width="30" height="30" alt="">SecTools.tw</a>
+      <button id="ngAudio" aria-pressed="false" data-on="{sound_off}" data-off="{sound_on}">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7v4M6 4v10M10 2v14M14 6v6"/></svg><span>{sound_on}</span>
+      </button>
+      <button id="ngReplay" aria-label="{replay}">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 3v5h5M2 8a7 7 0 1 1 1 5"/></svg><span>{replay}</span>
+      </button>
+    </div>
+    <div class="ngCopy">
+      <div class="ngKicker">N GAUGE · 9 MM</div>
+      <h1>{name}</h1>
+      <p>{text['intro']}</p>
+      <div class="ngActions"><button data-ng="model">{play}</button><button data-ng="precision">{precision}</button></div>
+    </div>
+    <a class="ngMore" href="#guide">{guide}<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 6 6 6-6"/></svg></a>
+  </div>
+  <article id="guide">
+    <header><h2>{text['guide']}</h2><p>{text['lead']}</p></header>
+    <ol class="ngSteps">{steps}</ol>
+    <section class="ngPrecision"><h2>{text['precision'][0]}</h2><p>{text['precision'][1]}</p><button data-ng="precision">{precision}</button></section>
+    <section class="ngPrecision ngYard"><h2>{yard_title}</h2><p>{yard_copy}</p><button data-ng="yard">{yard_button}</button></section>
+    <section class="ngFAQ" id="faq"><h2>{text['faq']}</h2>{answers}</section>
+    <div class="ngActions"><button data-ng="model">{play}</button></div>
+  </article>
+</main>
+<footer class="ngFooter">
+  <a href="{home_path}">{home}</a>
+  <label class="rail-lang"><select id="ngLanguage" aria-label="{language}">{options}</select></label>
+  {brand('guide', lang)}
+</footer>
+<noscript>{text['noscript']}</noscript>
+</body>
+</html>
+'''
+        write(Path(root) / path.strip('/') / 'index.html', html)
+        pages.append(f'\n  <url><loc>{url}</loc>{alternate_xml}<image:image><image:loc>{image}</image:loc></image:image></url>')
+    return ''.join(pages)

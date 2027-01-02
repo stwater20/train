@@ -31,6 +31,7 @@ AREAS = {
 GO = {
     '/hualien/': ('試開花東線', 'Drive the Hualien Line', '花東線を運転'),
     '/live/play/': ('進入模型桌', 'Model railway', '鉄道模型で遊ぶ'),
+    '/n-gauge/': ('玩 N 規鐵道', 'Play N Gauge Railway', 'Nゲージ鉄道で遊ぶ'),
     '/bento/': ('找鐵路便當', 'Browse railway bento', '駅弁を探す'),
     '/bento/make/': ('自己配便當', 'Make a bento', '駅弁を作る'),
     '/stamps/': ('去集章', 'Collect stamps', 'スタンプを集める'),

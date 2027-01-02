@@ -4,7 +4,7 @@ import {encodeBlueprint} from './blueprint.mjs?v=2027010402';
 const shelf='rail-play-model-rooms/1',valid=k=>/^[0-9a-f]{32}$/.test(k);
 const $=id=>document.getElementById('mr'+id);
 const nameOf=key=>'私房 '+key.slice(-4).toUpperCase();
-const link=key=>location.origin+'/live/play/#model'+(key?'-room='+key:'');
+const link=key=>location.origin+(window.parent!==window&&new URLSearchParams(location.search).has('n-gauge')?'/n-gauge/#model':'/live/play/#model')+(key?'-room='+key:'');
 const ends={N:'5 0',E:'10 5',S:'5 10',W:'0 5'};
 function miniature(board,add,loop){
   const tiles=board?.tiles||Array(COLS*ROWS).fill(0);
@@ -130,7 +130,7 @@ export function createModelRooms({parent,getRoom,getState,enter,expand,jump,onli
     $('New').textContent=key?'＋ 再建一間':'＋ 建立私人模型室';
     $('New').classList.toggle('mrGold',!key);
     $('Expand').disabled=!online()||rows>=MAX_ROWS;
-    $('Expand').textContent=rows>=MAX_ROWS?'已達最大尺寸':'擴建桌面';
+    $('Expand').textContent=rows>=MAX_ROWS?'已達上限':'擴建桌面';
     $('Status').textContent=saved?'':'無法寫入此裝置，請收藏模型室網址。';
     $('URL').hidden=true;
     $('Invite').textContent='複製邀請連結';
@@ -200,7 +200,7 @@ export function createModelRooms({parent,getRoom,getState,enter,expand,jump,onli
       $('Plan').innerHTML=miniature(board,false,false);seen=board?.revision;
     }
     $('Expand').disabled=!online()||rows>=MAX_ROWS;
-    $('Expand').textContent=rows>=MAX_ROWS?'已達最大尺寸':'擴建桌面';
+    $('Expand').textContent=rows>=MAX_ROWS?'已達上限':'擴建桌面';
     $('Size').textContent=online()?'12 × '+rows+' 格  ·  '+board.people.length+' 人':'連線中';
   }
   return {arrived,open,close,make,title,refresh};

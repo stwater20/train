@@ -1,5 +1,5 @@
 """Multiplayer links for the home game shelf and live map."""
-ASSETS = ('<link rel="stylesheet" href="/css/play-entry.css?v=2027010301">'
+ASSETS = ('<link rel="stylesheet" href="/css/play-entry.css?v=2027010403">'
           '<script defer src="/js/play-entry.js?v=2027010301"></script>')
 
 
@@ -12,11 +12,14 @@ def home(lang):
         'ja': ('マルチプレイ・中国語版', ('Nゲージ鉄道', '友達と線路をつなぎ、自分の列車を走らせよう。'),
                ('鉄道漫遊', 'ホームの人混みにまぎれて、ほかのプレイヤーを探そう。')),
     }[lang]
-    return '\n'.join(f'''<a class="play-mode" href="/live/play/#{target}" hreflang="zh-Hant" data-language="{lang}">
+    prefix = '' if lang == 'zh' else '/' + lang
+    return '\n'.join(f'''<a class="play-mode" href="{target}" hreflang="{language}" data-language="{lang}">
         <div><img alt="" loading="lazy" decoding="async" width="640" height="300" src="/art/lobby/{art}.jpg"></div>
         <span><strong>{title}</strong><small>{description}</small>
           <em class="play-meta">{mode}<i class="play-presence"></i></em></span></a>'''
-        for target, art, (title, description) in (('model', 'n-gauge', model), ('roam', 'roam', roam)))
+        for target, language, art, (title, description) in (
+            (prefix + '/n-gauge/', 'zh-Hant' if lang == 'zh' else lang, 'n-gauge', model),
+            ('/live/play/#roam', 'zh-Hant', 'roam', roam)))
 
 
 def entry(lang):

@@ -73,6 +73,7 @@ def main():
     pages.update(dict.fromkeys(('/japan-bento/', '/japan-bento/stations/', '/japan-bento/guide/', '/japan-bento/stories/'),'zh'))
     pages.update(dict.fromkeys(('/taiwan-bento/', '/taiwan-bento/menu/', '/taiwan-bento/order/', '/taiwan-bento/stories/'),'zh'))
     pages['/track/']='zh'
+    pages['/n-gauge/']='zh'
     pages['/stamps/']='zh'
     field_guides = {stamp_guides.path(s):s for s in stamp_guides.stations(root)}
     assert len(field_guides) == 16
@@ -109,6 +110,7 @@ def main():
     pages.update(dict.fromkeys(japan.paths(), "zh"))
     pages["/japan/guide/"]="zh"
     localized=[p for p in pages if p not in trips and p.startswith(('/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/zero/','/bento/','/taiwan-bento/','/japan-bento/','/about/','/announcements/','/track/','/stamps/','/dispatch/','/thanks/','/stickers/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/','/updates/scenery/','/taiwan/'))]
+    localized.append('/n-gauge/')
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
         pages.update({f'/{lang}'+path:lang for path in localized})
@@ -135,9 +137,22 @@ def main():
         if key == '/':
             assert html.count(play_entry.ASSETS)==html.count(play_entry.home(lang))==1,path
             assert 'href="/live/play/"' not in html,path
-            for target, art in (('model', 'n-gauge'), ('roam', 'roam')):
-                assert html.count(f'href="/live/play/#{target}" hreflang="zh-Hant"')==1,path
+            assert html.count(f'href="{path}n-gauge/" hreflang="{"zh-Hant" if lang=="zh" else lang}"')==1,path
+            assert html.count('href="/live/play/#roam" hreflang="zh-Hant"')==1,path
+            for art in ('n-gauge', 'roam'):
                 assert (root/'art/lobby'/f'{art}.jpg').is_file(), (path,art)
+        if key == '/n-gauge/':
+            assert '<canvas id="ngFilm"' in html and '<article id="guide">' in html,path
+            assert html.count('data-ng="model"')==html.count('data-ng="precision"')==2,path
+            assert '9 mm' in html and '12 × 40' in html,path
+            graph=json.loads(re.search(r'<script type="application/ld\+json">(.+?)</script>',html).group(1))['@graph']
+            game=next(item for item in graph if item['@type']=='VideoGame')
+            assert game['url']==SITE+path and game['inLanguage']=='zh-Hant',path
+            faq=next(item for item in graph if item['@type']=='FAQPage')
+            assert len(faq['mainEntity'])==html.count('<details>')>=4,path
+            for item in faq['mainEntity']:
+                assert item['name'] in unescape(html.split('<article')[1]),path
+                assert item['acceptedAnswer']['text'] in unescape(html.split('<article')[1]),path
         if key == '/live/':
             assert html.count('href="/live/play/" hreflang="zh-Hant"')==1,path
             assert html.count(play_entry.ASSETS)==html.count(play_entry.entry(lang))==1,path

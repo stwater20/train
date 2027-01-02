@@ -1,0 +1,98 @@
+/* Station lettering and warm brass on railway green. */
+:root{color-scheme:dark;font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",system-ui,sans-serif;background:#0b2427;color:#fdf5dd;--gap:max(env(safe-area-inset-left),6.3vw,21px);--brass:#ffda87;--line:#ffe8b534}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+a,button,select{font:inherit;color:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,select{cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--brass);outline-offset:4px}
+#ngOpening{height:100vh;height:100svh;min-height:485px;position:relative;display:flex;flex-direction:column;isolation:isolate;overflow:hidden;padding:max(23px,env(safe-area-inset-top)) var(--gap) max(19px,env(safe-area-inset-bottom));background:#16302e url('/og/n-gauge.jpg') center/cover}
+#ngFilm,#ngOpening:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ngFilm{z-index:-2;opacity:0;transition:opacity .6s}
+#ngFilm.ready{opacity:1}
+#ngOpening:after{content:"";z-index:-1;background:linear-gradient(90deg,#031c21c9,transparent 68%),linear-gradient(#05181995,transparent 25%,transparent 53%,#061c20ae 89%,#0b2427)}
+.ngTop,.ngBrand,.ngTop button,.ngMore,.ngActions,.ngFooter{display:flex;align-items:center;gap:12px}
+.ngBrand{margin-right:auto;font-size:18px;letter-spacing:.02em;font-weight:750;text-shadow:0 2px 8px #14302a}
+.ngBrand img{border-radius:9px}
+.ngTop button,.ngActions button,.ngPrecision button,#ngLanguage{display:inline-flex;min-height:46px;align-items:center;justify-content:center;gap:8px;padding:0 18px;background:#0a2026a6;backdrop-filter:blur(12px);border:1px solid #ffedbd5e;border-radius:30px;font-size:14px;font-weight:650;white-space:nowrap}
+.ngTop button[aria-pressed=true]{color:var(--brass)}
+button:active{transform:translateY(2px)}
+.ngCopy{margin:auto 0;max-width:670px;padding:5% 0 0;text-shadow:0 3px 22px #072b2b88}
+.ngKicker{display:flex;gap:16px;align-items:center;font:700 14px/1.2 system-ui;letter-spacing:.21em;color:var(--brass)}
+.ngKicker:before{content:"";width:42px;height:4px;border-block:2px solid}
+h1{font-size:clamp(55px,7.7vw,118px);font-weight:820;line-height:1.16;letter-spacing:.027em;margin:19px 0 15px;text-wrap:balance}
+.ngCopy p{font-size:clamp(16px,1.6vw,23px);font-weight:540;letter-spacing:.025em;text-wrap:balance}
+.ngActions{margin-top:34px;gap:14px}
+.ngActions button,.ngPrecision button{min-height:56px;font-size:17px;letter-spacing:.03em;font-weight:740;padding:0 29px;border-radius:17px}
+.ngActions [data-ng=model],.ngPrecision button{color:#103333;background:linear-gradient(130deg,#ffe5a5,#f4bf6b);border-color:#ffd78b;box-shadow:inset 0 1px #fffa,0 5px 22px #0b211c60}
+.ngActions [data-ng=model]:after{content:"";border-left:9px solid;border-block:6px solid transparent;margin-left:8px}
+.ngMore{align-self:center;justify-content:center;font-size:14px;font-weight:600;letter-spacing:.09em;min-height:44px;color:#e3f0db}
+#guide,.ngFooter{max-width:1190px;width:calc(100% - var(--gap)*2);margin:0 auto}
+#guide{padding:clamp(34px,7vw,93px) 0 60px}
+#guide h2{font-size:clamp(26px,3vw,44px);line-height:1.28;text-wrap:balance;letter-spacing:.025em}
+#guide p{color:#c2d9d1;margin-top:12px;line-height:1.8}
+.ngSteps{display:grid;grid-template-columns:repeat(3,1fr);gap:5%;padding:0;margin:48px 0 68px;list-style:none;counter-reset:station}
+.ngSteps li{border-top:1px solid var(--line);padding-top:21px;counter-increment:station}
+.ngSteps li:before{content:"0" counter(station);font:600 17px/1.5 ui-monospace,monospace;letter-spacing:.16em;color:var(--brass)}
+.ngSteps h3{font-size:22px;margin:10px 0;line-height:1.35}
+.ngPrecision{padding:clamp(23px,4vw,58px);border:1px solid var(--line);border-radius:23px;background:linear-gradient(100deg,#18413f 15%,#143f39aa 60%,#122e31a6),url('/art/lobby/n-gauge.jpg') right center/cover}
+.ngPrecision p{max-width:590px;color:#fff!important}
+.ngPrecision button{margin-top:23px;min-height:48px}
+.ngFAQ{margin:60px 0}
+.ngFAQ h2{margin-bottom:20px}
+details{border-bottom:1px solid var(--line);padding:15px 0}
+summary{cursor:pointer;font-size:18px;font-weight:640;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+summary:after{content:'+';font-size:25px;color:var(--brass)}
+details[open] summary:after{content:'−'}
+summary::-webkit-details-marker{display:none}
+details p{margin:0 0 15px;max-width:800px}
+.ngFooter{border-top:1px solid var(--line);padding:26px 0 max(34px,env(safe-area-inset-bottom));flex-wrap:wrap;gap:14px 24px;font-size:14px}
+.ngFooter>a:last-child{margin-left:auto}
+.ngFooter .rail-lang{position:static}
+#ngGame{position:fixed;inset:0;z-index:20;width:100%;height:100dvh;border:0;background:#123237}
+html.playing{overflow:hidden;overscroll-behavior:none}
+html.playing main,html.playing footer{visibility:hidden}
+@media(orientation:portrait),(max-width:700px){
+ #ngOpening{background-position:70% center}
+ #ngOpening:after{background:linear-gradient(#031b20bf,transparent 24%,transparent 38%,#06262790 61%,#041c20e8 90%,#0b2427)}
+ .ngTop{gap:7px}
+ .ngTop button{font-size:13px;min-height:44px;padding-inline:13px}
+ .ngBrand{font-size:15px;gap:8px}
+ #ngReplay span{display:none}
+ .ngCopy{margin:auto 0 24px}
+ .ngCopy p{font-size:17px}
+ .ngActions{margin-top:23px;gap:9px}
+ .ngActions button{padding:0 10px;flex:1;font-size:16px;white-space:normal;line-height:1.25}
+ .ngActions button:after{display:none}
+ .ngSteps{grid-template-columns:1fr;gap:25px;margin:34px 0}
+ .ngSteps li{padding-top:16px}
+ .ngSteps li:before{float:left;margin:2px 15px 0 0}
+ .ngFooter>a:last-child{margin:0}
+}
+@media(max-width:390px){
+ #ngAudio span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .ngCopy p{font-size:15px}
+ .ngActions button{font-size:14px;min-height:51px}
+ .ngKicker{font-size:12px}
+ h1{font-size:46px;margin:13px 0 8px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #ngOpening{min-height:310px;padding-block:9px}
+ .ngCopy{padding:0;margin:auto 0;max-width:77%}
+ .ngTop button{min-height:44px}
+ .ngActions{margin-top:14px}
+ h1{font-size:43px;margin:8px 0}
+ .ngCopy p{font-size:15px;max-width:80%}
+ .ngActions button{min-height:46px;font-size:15px;flex:initial;padding-inline:20px}
+ .ngMore{position:absolute;bottom:10px;right:4%}
+}
+@media(prefers-reduced-motion:no-preference){
+ .ngCopy>*{animation:arrive .68s both cubic-bezier(.2,.82,.24,1)}
+ .ngCopy h1{animation-delay:.1s}.ngCopy p{animation-delay:.18s}.ngCopy .ngActions{animation-delay:.26s}
+ @keyframes arrive{from{opacity:0;transform:translateY(15px)}}
+ .ngMore svg{animation:invite 2.2s ease-in-out 3}
+ @keyframes invite{50%{transform:translateY(5px)}}
+}
+@media(prefers-reduced-motion:reduce){#ngFilm{transition:none}}
+
+.ngYard{margin-top:18px;background:linear-gradient(115deg,#5b4124,#152f31)}
+@media(max-width:390px) and (max-height:650px){html[lang=en] h1{font-size:36px;letter-spacing:0}.ngCopy{margin-bottom:12px}}

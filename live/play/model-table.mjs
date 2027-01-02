@@ -1,6 +1,6 @@
-import {createModelRooms} from './model-rooms.mjs?v=2027010402';
+import {createModelRooms} from './model-rooms.mjs?v=2027010403';
 import {smartTrack} from './model-assist.mjs?v=2027010402';
-import {createModelView,openEnds} from './model-view.mjs?v=2027010402';
+import {createModelView,openEnds} from './model-view.mjs?v=2027010403';
 import {createModelSave} from './model-save.mjs?v=2027010402';
 import {createGarage} from './model-garage.mjs?v=2027010402';
 import {TILES,MAX_ROWS,focusLayout,trainForDriver,manualTrains,occupied} from './layout.mjs?v=2027010402';
@@ -97,6 +97,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
         <p id="modelCrew"></p>
         <button id="modelOpenRooms" hidden>模型室 · 擴建、分區與邀請</button>
         <button id="modelPrecisionEntry">精密鋪軌 · 毫米制工作台</button>
+        <button id="modelYardEntry">禾風調車場 · 連掛與解聯</button>
         <button id="modelOpenGarage">列車庫 · 放車和換車</button>
         <button id="modelMyWorks">我的作品 · 存檔與分享</button>
         <button id="modelExample">示範作品 · 花谷夜行</button>
@@ -130,6 +131,8 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     $('modelToast').hidden=false;
     if(!sticky)timer=setTimeout(()=>$('modelToast').hidden=true,2500);
   }
+  const embedded=window.parent!==window&&new URLSearchParams(location.search).has('n-gauge');
+  let launch=embedded?new URLSearchParams(location.search).get('activity'):'';
   let seed,expanding,copying=false;
   const rooms=roomsAvailable?createModelRooms({parent:d,getRoom,getState:()=>board,online:()=>!!(me&&board&&!lost),notify,
     jump(start){camera('table');view?.focusBlock(start);},
@@ -284,7 +287,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     d.dataset.camera=mode;
     const back=mode==='table'&&getRoom();
     $('modelLeave').innerHTML=icon(back?'exit':'leave');
-    $('modelLeave').title=back?'返回跟拍':'離開模型桌，返回鐵道漫遊';
+    $('modelLeave').title=back?'返回跟拍':embedded?'返回 N 規鐵道':'離開模型桌，返回鐵道漫遊';
     $('modelLeave').setAttribute('aria-label',$('modelLeave').title);
     $('modelSubject').setAttribute('aria-label','切換跟拍列車');
     d.classList.toggle('mtCinemaOn',mode!=='table');
@@ -381,6 +384,12 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
       notify('朋友已加裝新桌板 · 選單可跳到新區');
     if(!previous){
       rooms?.arrived();
+      if(embedded){
+        window.parent.postMessage({type:'rail-model-open',hash:location.hash},location.origin);
+        const entry={precision:'Precision',yard:'Yard'}[launch];
+        launch='';
+        if(entry)requestAnimationFrame(()=>$('model'+entry+'Entry')?.click());
+      }
       if(seed){
         if(next.revision===0&&next.people.length===1&&owner()){
           copying=true;restoreRevision=next.revision;
@@ -416,12 +425,14 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
     view?.dispose();view=null;
     d.close();
     if(switching===true)return;
+    if(embedded){window.parent.postMessage({type:'rail-model-exit'},location.origin);return;}
     if(['#model','#diorama'].includes(location.hash))history.replaceState(history.state,'',location.pathname+location.search);
     redraw();
   }
   function open(id){
     if(d.open)return;
     rooms?.title();
+    if(embedded)$('modelExitRoom').textContent='離開模型桌 · 回到 N 規鐵道';
     caption('modelInvite',getRoom()?'邀請朋友到私人模型室':'複製同桌連結');
     incoming=location.hash.startsWith('#model=')?location.hash.slice(7):undefined;
     d.showModal();
@@ -466,12 +477,14 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
   }
   $('modelPrecisionEntry').onclick=()=>activity('precision',async()=>
     (await import('./model-precision.mjs?v=2027010402')).createPrecision(d,{sound,notify}));
+  $('modelYardEntry').onclick=()=>activity('yard',async()=>
+    (await import('./model-yard.mjs?v=2027010403')).createYard(d));
   $('modelMenu').onclick=()=>panel(true);
   $('modelClose').onclick=()=>panel(false);
   $('modelPanel').onclick=e=>{if(e.target===$('modelPanel'))panel(false);};
   $('modelShare').onclick=async()=>{
     if(getRoom())return rooms.open();
-    const url=location.origin+'/live/play/#model';
+    const url=location.origin+(embedded?'/n-gauge/#model':'/live/play/#model');
     try{await navigator.clipboard.writeText(url);notify('已複製連結，朋友開啟就能同桌');}
     catch{panel(true);$('modelLink').hidden=false;$('modelLink').value=url;$('modelLink').select();}
   };

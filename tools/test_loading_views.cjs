@@ -27,7 +27,7 @@ if(out)mkdirSync(out,{recursive:true});
     assert.equal(await page.locator('.scene-preview').getAttribute('href'),'/about/');
     await page.waitForSelector('.play-shelf .play-mode');
     assert.deepEqual(await page.locator('.play-shelf a').evaluateAll(list=>list.map(a=>a.pathname+a.hash)),
-      ['/live/play/#model','/live/play/#roam','/track/','/dispatch/','/lofi/','/zero/','/bento/','/trains/models/','/stamps/']);
+      ['/n-gauge/','/live/play/#roam','/track/','/dispatch/','/lofi/','/zero/','/bento/','/trains/models/','/stamps/']);
     for(const style of ['block','smooth']){
       await page.locator('#cabPicks [data-dialog=style]').click();
       await page.locator('[data-style='+style+']').click();

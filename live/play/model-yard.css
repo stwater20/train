@@ -1,0 +1,107 @@
+#modelYard{
+  --ydGold:#ffcd78;--ydPaper:#fff4d8;
+  position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;
+  padding:0;margin:0;overflow:hidden;overscroll-behavior:none;border-radius:0;border:0;
+  background:#123137;color:var(--ydPaper);color-scheme:dark;
+  touch-action:manipulation;user-select:none;-webkit-user-select:none
+}
+#modelYard[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#modelYard::backdrop{background:#122f36}
+#modelYard button{
+  min-height:46px;min-width:0;display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 1px #ffffff0f,0 2px 1px #072126;
+  border-radius:12px;border:1px solid #ffffff27;background:#22464a;
+  font-weight:720;font-size:15px;color:var(--ydPaper);white-space:nowrap;line-height:1.1;padding:0 10px
+}
+#modelYard .ydTop{
+  padding:calc(env(safe-area-inset-top) + 7px) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));
+  display:flex;align-items:center;gap:8px;background:linear-gradient(140deg,#1a4548,#0c272e);
+  border-bottom:2px solid #e7a65b
+}
+#modelYard #ydBack{width:45px}
+#modelYard .ydTitle{display:grid;margin-right:auto;line-height:1.2;gap:2px}
+#modelYard .ydTitle small{font-size:10px;font-weight:750;letter-spacing:.06em;color:var(--ydGold)}
+#modelYard .ydTitle b{font-size:18px;letter-spacing:.15em;font-weight:820}
+#ydStage{position:relative;isolation:isolate;overflow:hidden;min-height:0;background:#a6aa58}
+#ydCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#ydCanvas:active{cursor:grabbing}
+#modelYard .ydMission{
+  position:absolute;top:12px;left:50%;transform:translateX(-50%);width:max-content;
+  max-width:calc(100% - 24px);display:grid;gap:3px;pointer-events:none;padding:10px 16px;
+  border-radius:14px;box-shadow:0 4px 18px #361e1733;
+  border:1px solid #fff9d0bb;background:#fff6deed;color:#193f40;line-height:1.45;text-align:center
+}
+#ydOrder{font-size:16px;font-weight:810;letter-spacing:.035em}
+#ydHint{font-size:14px;font-weight:590}
+#modelYard #ydToast,#modelYard #ydReturn{
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);border-radius:18px;
+  width:max-content;max-width:94%;background:#123036ea;border:1px solid #fff4;padding:7px 16px;
+  font-size:14px;font-weight:720;text-align:center
+}
+#modelYard #ydToast{pointer-events:none}
+#modelYard .ydPanel{
+  display:grid;grid-template-columns:minmax(280px,465px) minmax(320px,430px);align-items:center;
+  justify-content:center;gap:24px;background:linear-gradient(#153d42,#102c32);border-top:1px solid #ffffff52;
+  padding:12px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))
+}
+#modelYard .ydMap{display:flex;background:#0d282ee6;align-items:center;box-shadow:inset 0 2px 4px #001c2188;border-radius:13px}
+#ydPlan{display:block;min-width:0;height:92px;width:0;flex:1}
+#modelYard .ydMeter{line-height:1.15;display:grid;text-align:center;min-width:64px;border-left:1px solid #fff2}
+#ydSpeed{font:800 27px/1.25 ui-monospace,monospace;color:var(--ydGold)}
+#modelYard .ydMeter small{font:600 11px/1.3 system-ui;color:#b1c7bf}
+#modelYard .ydControls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#modelYard .ydControls button{padding-inline:2px}
+#modelYard .ydControls button:nth-child(n+4){font-size:17px;min-height:54px;background:#2e5c5b}
+#modelYard #ydStop{background:#a04b3c;border-color:#b9745f}
+#modelYard .ydControls button.ydNext,#modelYard button.ydNext{color:#233534;background:linear-gradient(#ffdf9c,#ffbd5d);border-color:#ffde99;box-shadow:0 3px #a96a39,inset 0 1px #fff9d7}
+#modelYard .ydControls button.ydRunning,#modelYard #ydSlow[aria-pressed=true]{background:#2d6e61;color:#e2ffec;border-color:#8ecead;box-shadow:inset 0 2px 4px #133c3a}
+#modelYard .ydShade{
+  position:absolute;inset:0;display:grid;place-items:center;z-index:3;background:#0b292f99;
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:12px
+}
+#modelYard .ydPaper{
+  width:min(390px,100%);max-height:88dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  padding:18px;border-radius:20px;background:var(--ydPaper);color:#173d41
+}
+#ydSheetTitle{font-size:21px;font-weight:800;padding-bottom:10px}
+#modelYard .ydPaper p{font-size:14px;margin:12px 0 6px}
+#modelYard .ydPaper small{font-size:13px;color:#536664}
+#modelYard .ydPaper>div{display:flex;gap:8px}
+#modelYard .ydPaper button{flex:1;box-shadow:none;background:#e3e3cb;color:#204540;border-color:#ccd3bf}
+#modelYard #ydList{flex-direction:column}
+#modelYard #ydList button{padding:10px 14px;gap:5px;align-items:start;flex-direction:column;text-align:left;background:#fffaf0}
+#modelYard #ydList button[aria-pressed=true]{background:#fae4b4;border-color:#ddad63}
+#modelYard #ydList span{font-size:14px}
+#modelYard #ydReset,#modelYard #ydResume{margin-top:14px}
+#modelYard #ydResume{background:#195450;color:#fff7e0}
+@media(max-width:740px){
+  #modelYard .ydPanel{grid-template-columns:minmax(0,470px);gap:8px;padding:8px 10px max(12px,env(safe-area-inset-bottom))}
+  #ydPlan{height:62px}
+  #modelYard .ydMeter{min-width:52px}
+  #ydSpeed{font-size:23px}
+}
+@media(max-width:365px){
+  #modelYard .ydTop{gap:5px}
+  #modelYard .ydTop button{padding-inline:7px}
+  #modelYard .ydControls{gap:6px}
+  #modelYard .ydMission{padding:8px 10px;top:8px}
+  #ydOrder{font-size:14px}
+  #ydHint{font-size:13px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #modelYard .ydTop{position:absolute;top:max(5px,env(safe-area-inset-top));left:max(7px,env(safe-area-inset-left));background:none;border:0;padding:0;z-index:2;gap:5px}
+  #modelYard .ydTop button{min-height:44px;background:#13393eea}
+  #modelYard .ydTitle{display:none}
+  #modelYard[open]{grid-template-rows:minmax(0,1fr) auto}
+  #modelYard .ydPanel{gap:9px;grid-template-columns:minmax(0,380px) minmax(301px,370px);padding-block:6px max(8px,env(safe-area-inset-bottom))}
+  #modelYard .ydControls{gap:5px}
+  #modelYard .ydControls button,#modelYard .ydControls button:nth-child(n+4){min-height:44px;font-size:15px}
+  #modelYard .ydMission{top:6px;left:auto;right:max(8px,env(safe-area-inset-right));transform:none;gap:0;padding:5px 12px;line-height:1.28;max-width:calc(100% - 247px)}
+  #ydOrder{font-size:14px}
+  #ydHint{font-size:13px}
+  #ydPlan{height:78px}
+}
+@media(max-height:520px) and (max-width:619px) and (orientation:landscape){
+  #modelYard .ydPanel{grid-template-columns:minmax(0,410px)}
+  #modelYard .ydMap{display:none}
+}

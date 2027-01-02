@@ -75,6 +75,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   const lighting=createLighting(scene,renderer,world,fog);
   const scenic=new T.OrthographicCamera(-4,4,4,-4,.01,90);
   const tripod=new T.PerspectiveCamera(45,1,.008,90);
+  let framing=null;
   let lens='table',azimuth=.56,elevation=.53,magnify=1,second=false,twilight=1;
   const centre=new T.Vector3(),offset=new T.Vector3();
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -222,7 +223,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     width=r.width;height=r.height;
     const aspect=width/height;
     // Keep the cardinal axes stable as the taller power pack slides in.
-    const rack=canvas.closest('dialog').dataset.rack;
+    const rack=(canvas.closest('dialog')||canvas.parentElement).dataset.rack;
     const baseHeight=height+(rack==='Control'?(width<=365?39:51):rack==='Gear'?55:0);
     const rotated=rows===ROWS?innerWidth<innerHeight&&width<baseHeight*1.12:
       rows>COLS&&width>baseHeight*1.1;
@@ -244,7 +245,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     cam.updateMatrixWorld();
     Object.assign(canvas.dataset,{turn:turn?'1':'0',centerX:r.left+width/2+panX,centerY:r.top+height/2+panY,
       cellX:turn?depth:cell,cellZ:turn?cell:depth,rows});
-    canvas.closest('dialog').classList.toggle('mtTurn',turn);
+    (canvas.closest('dialog')||canvas.parentElement).classList.toggle('mtTurn',turn);
     forward.aspect=eye.aspect=tripod.aspect=aspect;
     tripod.updateProjectionMatrix();
     forward.fov=clamp(76/aspect**.42,59,91);
@@ -349,7 +350,12 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
       }
       // Keep the focal train near the lower third in portrait. Offset the
       // framing along camera-up so the measured focal distance stays intact.
-      const lift=span*(height>width?.118:.044);
+      const lift=span*(framing?.lift??(height>width?.118:.044));
+      if(framing){
+        const shift=span*framing.offset*width/height;
+        centre.x-=shift*Math.cos(azimuth);
+        centre.z+=shift*Math.sin(azimuth);
+      }
       centre.y+=lift*Math.cos(altitude);
       centre.x-=lift*Math.sin(altitude)*Math.sin(azimuth);
       centre.z-=lift*Math.sin(altitude)*Math.cos(azimuth);
@@ -477,6 +483,10 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   observer.observe(canvas);
   fit();
   return {update,camera,follow,focusBlock,focusExtension,preview,
+    frame(shot){
+      framing=shot;
+      azimuth=shot.angle;elevation=shot.elevation;magnify=shot.zoom;wake();
+    },
     suspend(value){suspended=value;if(!value)wake();},
     train(value){second=value;wake();},
     light(value){twilight=value;lighting.look(value);wake();},tool(key){tool=key;hover(hoverCell);},zoom:k=>zoomAt(k?zoom*k:1),horn:()=>{hornUntil=performance.now()+700;wake();},

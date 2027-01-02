@@ -58,15 +58,16 @@ async function run(){
         LngLatBounds:class {extend(){}}
       };
     });
-    async function checkEntry(entry,lang,hash=''){
+    async function checkEntry(entry,lang,path='/live/play/'){
       const [roam,both,mode]=labels[lang];
       const [model,build,find,presence]=homeLabels[lang];
-      const title=hash==='#model'?model:roam;
-      const game=hash==='#model'?build:hash==='#roam'?find:both;
-      assert.equal(await page.locator(playLink).count(),hash?0:1);
-      assert.equal(await entry.getAttribute('hreflang'),'zh-Hant');
+      const gauge=path.endsWith('/n-gauge/'), home=path!=='/live/play/';
+      const title=gauge?model:roam;
+      const game=gauge?build:home?find:both;
+      assert.equal(await page.locator(playLink).count(),home?0:1);
+      assert.equal(await entry.getAttribute('hreflang'),gauge&&lang!=='zh'?lang:'zh-Hant');
       assert.equal(await entry.getAttribute('data-language'),lang);
-      assert.equal(await entry.evaluate(a=>a.href),base+'/live/play/'+hash);
+      assert.equal(await entry.evaluate(a=>a.href),base+path);
       assert.equal(await entry.locator('strong').textContent(),title);
       const description=await entry.locator('small').textContent();
       assert.match(description,game);
@@ -79,9 +80,9 @@ async function run(){
           if(!await page.locator('#overviewMore').evaluate(el=>el.open))await page.tap('#overviewMore > summary');
         }
         await entry.scrollIntoViewIfNeeded();
-        await entry.locator('.play-presence').filter({hasText:hash?presence:/^12 /}).waitFor();
+        await entry.locator('.play-presence').filter({hasText:home?presence:/^12 /}).waitFor();
         assert.ok(await entry.evaluate(a=>a.classList.contains('can-join')));
-        if(hash)await entry.locator('img').evaluate(img=>img.decode());
+        if(home)await entry.locator('img').evaluate(img=>img.decode());
         assert.match(await entry.locator('.play-meta').textContent(),mode);
         assert.ok(await entry.evaluate(a=>{
           const r=a.getBoundingClientRect();
@@ -147,8 +148,8 @@ async function run(){
         ['train_home_live_quick_view'],['train_home_live_quick_click'],
         ['train_home_live_card_view'],['train_home_live_card_click']
       ]);
-      await checkEntry(entry,lang,'#model');
-      await checkEntry(games.nth(1),lang,'#roam');
+      await checkEntry(entry,lang,prefix+'n-gauge/');
+      await checkEntry(games.nth(1),lang,'/live/play/#roam');
       await visit(prefix+'enoden/?vs=652A','enoden');
       assert.equal(await page.locator('[data-live-entry]').count(),0);
       assert.deepEqual(await page.evaluate(()=>window.liveEvents),[]);

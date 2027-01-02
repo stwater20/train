@@ -22,6 +22,7 @@ import taiwan_trips
 import trip_pages
 import ride_notes
 import track_game
+import n_gauge
 import stamp_game
 import about_page
 import announcements
@@ -384,6 +385,8 @@ def nav_html(lang, route=None):
                    ('live/tra','台鐵即時動態','TRA train tracker','台鉄の運行情報'),
                    ('live/thsr','高鐵即時動態','THSR train tracker','台湾高鉄の運行情報')]
     items+=''.join(f'<li><a href="{page_path(lang)}{slug}/">{labels[LI[lang]]}</a></li>' for slug,*labels in directories)
+    if not route:
+        items+=f'<li><a href="{page_path(lang)}n-gauge/">{n_gauge.NAMES[lang]}</a></li>'
     langs = ''.join(f'<li><a href="{page_path(l, route)}" hreflang="{HTML_LANG[l]}" lang="{HTML_LANG[l]}">{n}</a></li>' for l, n in (('zh','中文'),('en','English'),('ja','日本語')))
     return f'<nav class="seolinks" aria-label="{NAV_LABEL[lang]}"><ul>{items}</ul><ul>{langs}</ul></nav>'
 
@@ -869,6 +872,7 @@ def main():
     urls += tw_bento.generate(ROOT,SITE)
     urls += jp_bento.generate(ROOT,SITE)
     urls += track_game.generate(ROOT,SITE)
+    urls += n_gauge.generate(ROOT,SITE)
     urls += stamp_game.generate(ROOT,SITE)
     from i18n import generate
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
