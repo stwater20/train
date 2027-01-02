@@ -104,6 +104,27 @@
       1093
     ]
   },
+  "4220": {
+    "focus": [
+      44,
+      70,
+      1.9
+    ],
+    "question": [
+      "臺南老站房入口的圓拱，在哪裡又出現了一整排？",
+      "Where do the arches over the entrances repeat in a row?",
+      "旧駅舎の入口と同じ丸いアーチが、ずらりと並んでいるのはどこ？"
+    ],
+    "answer": [
+      "從三座拱門往上看，二樓的長窗也有圓圓的拱頂。沿著正中間的窗戶往兩邊數，左右的窗戶能一扇扇配對。",
+      "Look above the three arches. The tall upstairs windows have rounded tops too. Starting at the middle window, pair up the windows on either side.",
+      "三つのアーチの上を見ると、2階に並ぶ縦長の窓も上が丸くなっています。真ん中の窓を挟んで、左右の窓が一つずつ対になっています。"
+    ],
+    "size": [
+      1640,
+      1093
+    ]
+  },
   "4400": {
     "focus": [
       41,
@@ -167,6 +188,48 @@
       923
     ]
   },
+  "6000": {
+    "focus": [
+      50,
+      54,
+      2.35
+    ],
+    "question": [
+      "站名和入口之間，什麼東西提醒你別錯過火車？",
+      "Look between the station name and the doors. What helps you catch your train on time?",
+      "駅名と入り口の間に、列車に乗り遅れないよう時間を教えてくれるものがあるよ。何かな？"
+    ],
+    "answer": [
+      "沿著「臺東車站」四個字往下看，兩層弧形棚架的正中央有一座白色圓鐘。照片裡那輛黃色計程車就停在它前方。",
+      "Look below the characters 臺東車站. A white clock hangs in the middle of two tiers of arched canopies, just above the yellow taxi in this photo.",
+      "「臺東車站」の四文字から下に目を移すと、二段のアーチ屋根の真ん中に白い丸時計があります。写真では、その手前に黄色いタクシーが停まっています。"
+    ],
+    "size": [
+      1640,
+      1093
+    ]
+  },
+  "6050": {
+    "focus": [
+      81,
+      29,
+      2.2
+    ],
+    "question": [
+      "關山站右邊白牆上的兩個圓，各是什麼？",
+      "Which two circles can you spot on the right tower?",
+      "右側の白い壁に並ぶ二つの丸は何？"
+    ],
+    "answer": [
+      "左邊是有長短針的時鐘，右邊是藍色的臺鐵標誌。從標誌順著往下讀，就能找到「關山車站」。",
+      "The left circle is a clock and the right one is the blue Taiwan Railway emblem. Read the name vertically beneath it.",
+      "左は針のある時計、右は青い台鉄のマークです。マークの下には「關山車站」と縦に書かれています。"
+    ],
+    "size": [
+      1640,
+      1230
+    ]
+  },
   "6070": {
     "focus": [
       41,
@@ -228,6 +291,27 @@
     "size": [
       1640,
       1230
+    ]
+  },
+  "7290": {
+    "focus": [
+      78,
+      81,
+      2.7
+    ],
+    "question": [
+      "站前右下角，排成斜線的棕色小籃子裝在哪裡？",
+      "What are the brown baskets at the lower right attached to?",
+      "写真の右下に斜めに並ぶ茶色いかごは、何に付いている？"
+    ],
+    "answer": [
+      "籃子後方露出一支支車把，下方還有一排車輪。這些是自行車的前籃。從福隆站出發，還能租車騎到舊草嶺隧道。",
+      "Look just behind the baskets for handlebars and below them for wheels. They’re bicycle baskets. You can rent a bike near Fulong Station and ride out to the Old Caoling Tunnel.",
+      "かごの後ろにはハンドル、下には車輪が見えます。自転車の前かごですね。福隆駅の近くで自転車を借りて、旧草嶺トンネルまで足を延ばせます。"
+    ],
+    "size": [
+      1640,
+      923
     ]
   },
   "7350": {

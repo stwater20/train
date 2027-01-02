@@ -12,6 +12,7 @@ import bento_photos as photos
 from tw_bento_food_i18n import FOOD
 from tw_bento_history import HISTORY, LOCAL
 from tw_bento_history_i18n import EN_HISTORY, JA_HISTORY, EN_LOCAL, JA_LOCAL
+from stamp_food import MEALS, STORY_LINKS
 
 BASE='/taiwan-bento/'
 SECTIONS={'':('找門市','Shops','売り場'), 'menu/':('六地菜單','Menus','メニュー'),
@@ -94,10 +95,14 @@ def edition(lang, site, section):
         label=t('聯絡時段','Phone hours','問合せ時間') if branch else t('取餐時段','Pickup hours','受取時間')
         search=esc(' '.join([key,STATIONS[key],s['location'],name,*STORES_I18N[name]]))
         link=path('menu/')+'?area='+quote(BRANCH_NAMES[s['source']])+'#dishes'
+        stamp = ''
+        if not branch and key in MEALS and MEALS[key][0] == key:
+            guide = local(lang, '/stamps/'+STATIONS[key].lower()+'/')
+            stamp = f'<a href="{guide}">{t("車站導覽與集章","Station & stamp","駅ガイドとスタンプ")}</a>'
         return f'''<article class="{block}" id="{block}-{index}" data-area="{region}" data-stations="{esc(key)}" data-words="{search}">
 <div class="place"><small>{marker}</small><h3>{esc(name)}</h3><p>{esc(where)}</p></div>
 <div class="pickup"><small>{label}</small>{contact(s)}</div>
-<div class="links">{outside(s['source'],more,'official')}<a href="{link}">{station(BRANCH_NAMES[s['source']])} · {t('供餐菜單','Kitchen menu','調製地の献立')}</a></div></article>'''
+<div class="links">{outside(s['source'],more,'official')}<a href="{link}">{station(BRANCH_NAMES[s['source']])} · {t('供餐菜單','Kitchen menu','調製地の献立')}</a>{stamp}</div></article>'''
 
     def dish(d):
         key=d['branch']
@@ -143,7 +148,14 @@ def edition(lang, site, section):
             trips={'臺東池上':'chishang','嘉義奮起湖':'fenqihu'}
             ride=next((trips.get(place['place']) for place in LOCAL if place['source']==row['source']),None)
             link=ticket(lang,ride) if ride else ''
-            return f'<article><small>{esc(row[k])}</small><div><h3>{esc(row["title"])}</h3><p>{esc(row["body"])}</p>{outside(row["source"],source)}{link}</div></article>'
+            anchor = stamp = ''
+            if row['source'] in STORY_LINKS:
+                town, slug, sid = STORY_LINKS[row['source']]
+                anchor = f' id="{slug}"'
+                guide = local(lang, '/stamps/'+slug+'/')
+                play = local(lang, '/stamps/')+'?start='+sid
+                stamp = f' · <a href="{guide}">{t(town+"車站導覽",slug.title()+" Station",town+"駅ガイド")}</a> · <a href="{play}">{t("線上集章","Collect a stamp","スタンプを集める")}</a>'
+            return f'<article{anchor}><small>{esc(row[k])}</small><div><h3>{esc(row["title"])}</h3><p>{esc(row["body"])}</p>{outside(row["source"],source)}{stamp}{link}</div></article>'
         return f'''<section id="past" class="chapter"><div><h2>{t('列車上的一餐','Lunch on the train','列車の中の食事')}</h2>{photo('taipei')}</div><div>{''.join(story(s,'year') for s in t(HISTORY,EN_HISTORY,JA_HISTORY))}</div></section>
 <section class="chapter" id="local"><div><h2>{t('跟著車站認味道','Tastes along the line','駅ごとの味')}</h2>{photo('forest')}</div><div>{''.join(story(s,'place') for s in t(LOCAL,EN_LOCAL,JA_LOCAL))}</div></section>'''
 
@@ -234,7 +246,8 @@ def generate(root,site):
         for lang in LANG:
             loc=local(lang,base)
             write(Path(root)/loc.strip('/')/'index.html',edition(lang,site,key))
-            urls += f'\n  <url><loc>{site+loc}</loc><lastmod>{CHECKED}</lastmod>{links}</url>'
+            modified = '2027-01-02' if key in ('', 'stories/') else CHECKED
+            urls += f'\n  <url><loc>{site+loc}</loc><lastmod>{modified}</lastmod>{links}</url>'
     return urls
 
 

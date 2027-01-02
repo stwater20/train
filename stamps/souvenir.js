@@ -110,15 +110,15 @@
     if (count) rule(1177,225,1177+236*count/rows.length,225,gold,8);
 
     const dots = '#c9c3a5';
-    for(const x of [530,970]) rule(x,277,x,1741,dots,2,[7,9]);
+    for(const x of [420,750,1080]) rule(x,277,x,1741,dots,2,[7,9]);
     for(const y of [631,1009,1387]) rule(86,y,1414,y,dots,2,[7,9]);
     rows.forEach(({stop,date,seal,star},i) => {
-      const x = 310+(i%3)*440, y = 420+Math.floor(i/3)*378;
+      const x = 255+(i%4)*330, y = 425+Math.floor(i/4)*378;
       ctx.save();
       ctx.translate(x,y);
       if (seal) {
         ctx.rotate([-.066,.035,-.024,.057,-.045][i%5]);
-        ctx.drawImage(seal,-151,-151,302,302);
+        ctx.drawImage(seal,-140,-140,280,280);
       } else {
         ctx.beginPath();
         ctx.arc(0,0,141,0,Math.PI*2);
@@ -134,7 +134,7 @@
         ctx.beginPath();
         for (let n=0;n<10;n++) {
           const angle=n*Math.PI/5-Math.PI/2, r=n%2===0?24:12;
-          ctx.lineTo(x+156+r*Math.cos(angle),y-120+r*Math.sin(angle));
+          ctx.lineTo(x+126+r*Math.cos(angle),y-113+r*Math.sin(angle));
         }
         ctx.closePath();
         ctx.fillStyle='#bb6b0a';

@@ -188,18 +188,62 @@ window.stationSeal = (() => {
     line('M64 154H196M84 161H111M126 161H167M95 168H149M103 175H126',3) +
     line('M51 155Q82 189 120 186Q158 189 189 155',5);
 
+  // Tainan's hotel arcade, with the three large arches of the carriage porch.
+  const palm = (x,y,s) => place(x,y,s,line('M0 0Q-7 -30 0 -56',5) +
+    shape('M0 -56Q-15 -75 -24 -55Q-10 -61 0 -53Q-17 -59 -19 -39Q-9 -51 0 -53Q11 -44 13 -35Q20 -52 2 -56Q15 -60 23 -51Q19 -71 1 -57Q10 -70 5 -79Z'));
+  const tainan = cloud(110,75,.8)+gull(158,82,.82)+gull(142,87,.43)+
+    shape('M35 170V116H77V96H163V116H205V170Z')+
+    line('M72 95H168M80 89H160M29 115H212M35 176H205',4)+
+    repeat(5,i=>place(83+i*16,100,1,cut('M0 23V7a5 5 0 0 1 10 0v16Z')))+
+    repeat(2,i=>place(i?169:41,122,1,repeat(3,j=>line('M'+j*10+' 2v33',5,'black'))))+
+    carve('M68 128H172V169M68 128V169',3)+
+    repeat(3,i=>place(76+i*31,134,1,cut('M0 36V13a12 12 0 0 1 24 0V36Z')))+
+    palm(57,171,.87)+palm(187,173,1)+line('M81 182H157M96 188H142',3);
+  // Peinan's crescent-topped monolith and a train leaving the valley.
+  const taitung = dot(148,85,17)+cloud(162,103,.64)+gull(130,62,.65)+
+    shape('M35 152L48 126L75 114L94 125L120 91L143 116L157 109L177 119L200 106V152Z')+
+    carve('M103 121L120 98L131 113M131 130L157 116L170 124M35 148H200',3)+
+    fleet(79,154,.88)+
+    carve('M71 184L63 138L72 61Q83 43 94 66L91 183',9)+
+    shape('M71 180L66 139L73 70Q81 58 87 61Q80 74 93 81L88 135L94 180Z')+
+    carve('M75 153L73 134L79 90M85 161L83 144',3);
+  // Lilong Station's double slope, round vent, wooden siding and small panes.
+  const guanshan = shape('M27 110L68 72L94 88L123 57L144 86L171 69L209 113Z')+
+    carve('M59 94L68 80L78 90M106 84L122 65L139 88M154 91L171 78L183 91',3)+
+    shape('M39 122H201V167H39Z')+repeat(4,i=>carve('M41 '+(130+8*i)+'h158',3))+
+    line('M34 117H206M38 172H201M64 181H178',4)+
+    line('M76 167V117L91 94L119 85L149 94L163 117V167',11,'black')+
+    shape('M77 167V117L93 96L120 87L147 96L163 117V167Z')+
+    cut('M109 109a11 10 0 0 1 22 0ZM96 167V131H144V167Z')+
+    carve('M84 116H156M77 123H163M86 133V161M154 133V161',4)+
+    line('M119 131V167M100 143H141M108 133V155M132 133V155',3);
+  // A paper lunch box on the sand at Fulong.
+  const fulong = dot(88,83,16)+gull(134,78,1.1)+gull(157,88,.65)+
+    shape('M38 103L68 90L106 104L145 100L182 106H211V128H38Z')+
+    carve('M44 114H190M48 122H211',3)+sea(134,28)+
+    cut('M49 126L145 105L190 126V163L97 188L49 162Z')+
+    shape('M54 128L144 110L185 128V160L98 182L54 159Z')+
+    carve('M54 129L98 148L183 128M98 149V181M64 127L145 114L174 126L98 142Z',3)+
+    dot(107,130,7)+dot(107,130,3,'black')+
+    repeat(3,i=>line('M'+(121+i*10)+' '+(124-i*1.2)+'l8 7',5))+
+    line('M142 136L171 84M147 136L183 91',4);
+
   const stamps = [
     ['臺北站','TAIPEI','#c83d2a',taipei],
     ['新竹站','HSINCHU','#265ca0',hsinchu],
     ['追分站','ZHUIFEN','#a15822',zhuifen],
     ['彰化站','CHANGHUA','#57498f',changhua],
     ['嘉義站','CHIAYI','#b53738',chiayi],
+    ['臺南站','TAINAN','#a54d26',tainan],
     ['高雄站','KAOHSIUNG','#097477',kaohsiung],
     ['枋寮站','FANGLIAO','#135f9e',fangliao],
     ['太麻里站','TAIMALI','#c45513',taimali],
+    ['臺東站','TAITUNG','#216779',taitung],
+    ['關山站','GUANSHAN','#91512b',guanshan],
     ['池上站','CHISHANG','#527420',chishang],
     ['花蓮站','HUALIEN','#3951a1',hualien],
     ['宜蘭站','YILAN','#228055',yilan],
+    ['福隆站','FULONG','#b54b20',fulong],
     ['猴硐站','HOUTONG','#bd3424',houtong]
   ];
 

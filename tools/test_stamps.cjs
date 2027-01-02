@@ -9,10 +9,10 @@ const {tra} = require('./live_stations.json');
 const base = new URL(process.argv[2] || 'http://127.0.0.1:8874').origin;
 
 function checkRoute(stops) {
-  assert.equal(stops.length,12);
-  assert.equal(new Set(stops.map(s=>s.id)).size,12);
-  // Split cross-line legs at Zhunan, Taitung, Su'aoxin and Badu.
-  const via = {1210:'1250',5220:'6000',7000:'7130',7350:'0920'};
+  assert.equal(stops.length,16);
+  assert.equal(new Set(stops.map(s=>s.id)).size,16);
+  // Split cross-line legs at Zhunan, Su'aoxin and Badu.
+  const via = {1210:'1250',7000:'7130',7350:'0920'};
   const distances = Object.values(lines).map(line=>Object.fromEntries(line.st));
   function km(a,b) {
     const line = distances.find(d=>a in d && b in d);
@@ -38,6 +38,16 @@ async function checkGuides(p, stops) {
       assert.deepEqual(await p.locator('.history p').allTextContents(),
         [guides[id].history[lang],guides[id].detail[lang]]);
       assert.deepEqual(await p.locator('.walk h3').allTextContents(),guides[id].walk.map(w=>w.place[lang]));
+      assert.equal(await p.locator('.snapshot').count(),2);
+      for (const photo of await p.locator('.snapshot .zoom').all()) {
+        await photo.click();
+        assert.ok(await p.isVisible('#viewer[open]'));
+        assert.equal(await p.getAttribute('#viewer img','src'),await photo.getAttribute('href'));
+        await p.locator('#viewer img').evaluate(img=>img.decode());
+        await p.keyboard.press('Escape');
+        assert.ok(await p.isHidden('#viewer'));
+      }
+      assert.equal(await p.locator('#bento .meal-nav a').count(),2);
       await p.click('.photo-clue summary');
       assert.equal(await p.textContent('.photo-clue p'),clues[id].answer[lang]);
       assert.notEqual(await p.locator('.frame img').evaluate(img=>getComputedStyle(img).transform),'none');
@@ -50,8 +60,9 @@ async function checkGuides(p, stops) {
         const neighbour = hrefs[1+offset];
         assert.ok(Object.values(lines).some(({st})=>{
           const pos = st.findIndex(([code])=>code===id);
-          if (pos<0 || !st[pos+offset]) return false;
-          const [code,km] = st[pos+offset];
+          const edge = id==="6000" ? -1 : offset;
+          if (pos<0 || !st[pos+edge]) return false;
+          const [code,km] = st[pos+edge];
           return neighbour===prefix+'/live/tra/'+tra[code].slug+'/' &&
             distances[i]===Math.abs(km-st[pos][1]).toFixed(1)+' km';
         }),slug+' to '+neighbour);
@@ -67,6 +78,7 @@ async function atStation(p,s,lang=0) {
   assert.equal(await p.getAttribute('#board','href'),url);
   assert.ok(fs.existsSync(path.join(__dirname,'..',url,'index.html')),url);
   assert.equal(await p.getAttribute('#more','href'),['','/en','/ja'][lang]+'/stamps/'+tra[s.id].slug+'/');
+  assert.equal(await p.getAttribute('#food','href'),await p.getAttribute('#more','href')+'#bento');
   assert.match(s.source,/^https:\/\//);
   await p.locator('#postcard').evaluate(img=>img.decode());
   assert.equal(await p.getAttribute('#postcard','src'),'/stamps/photos/'+s.id+'.webp');
@@ -104,7 +116,7 @@ async function bonus(p,s,total,lang=0) {
   await answer(0).click();
   assert.ok((await p.textContent('.solved .explain')).endsWith(lesson.reason[lang]));
   assert.equal(await p.getAttribute('.reference','href'),lesson.source);
-  assert.equal((await p.textContent('.award')).trim(),total+' / 12');
+  assert.equal((await p.textContent('.award')).trim(),total+' / 16');
   assert.equal(await p.textContent('#count'),score);
   await p.click('#returnStamp');
   await p.locator('#bonus.earned').waitFor();
@@ -129,7 +141,7 @@ async function bonus(p,s,total,lang=0) {
         const r = document.querySelectorAll('.dot')[i].getBoundingClientRect();
         return Math.hypot(point.x-r.x-r.width/2,point.y-r.y-r.height/2);
       }));
-      assert.equal(drift.length,12);
+      assert.equal(drift.length,16);
       assert.ok(Math.max(...drift)<2,'Rail and station positions diverge by '+Math.max(...drift)+'px');
       return p;
     }
@@ -151,7 +163,7 @@ async function bonus(p,s,total,lang=0) {
       await p.keyboard.press('Escape');
       await collect(p,s,0,i===0);
       await bonus(p,s,i+1);
-      assert.equal(await p.textContent('#count'),`${i+1} / 12`);
+      assert.equal(await p.textContent('#count'),`${i+1} / 16`);
       if (!i) {
         await p.click('details summary');
         assert.match(await p.textContent('details p'),/2022.*服務中心/);
@@ -160,16 +172,16 @@ async function bonus(p,s,total,lang=0) {
         const data = fs.readFileSync(await card.path());
         assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20)],[1500,1950]);
         await p.reload();
-        assert.equal(await p.textContent('#count'),'1 / 12');
+        assert.equal(await p.textContent('#count'),'1 / 16');
         await p.locator('#print svg').waitFor();
         await p.click('#next');
       } else {
-        if (i===11) assert.match(await p.textContent('#dialogTitle'),/完成/);
+        if (i===stops.length-1) assert.match(await p.textContent('#dialogTitle'),/完成/);
         await p.click('#continue');
       }
     }
-    assert.equal(await p.locator('.cell svg[role=img]').count(),12);
-    assert.equal(await p.locator('.cell svg.icon').count(),12);
+    assert.equal(await p.locator('.cell svg[role=img]').count(),16);
+    assert.equal(await p.locator('.cell svg.icon').count(),16);
     const [download] = await Promise.all([p.waitForEvent('download'),p.click('#save')]);
     const png = fs.readFileSync(await download.path());
     assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
@@ -178,9 +190,9 @@ async function bonus(p,s,total,lang=0) {
     const m = await game('/en',true);
     assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await m.locator('.stop').last().tap();
-    await atStation(m,stops[11],1);
-    await collect(m,stops[11],1);
-    await bonus(m,stops[11],1,1);
+    await atStation(m,stops.at(-1),1);
+    await collect(m,stops.at(-1),1);
+    await bonus(m,stops.at(-1),1,1);
     await m.tap('#close');
     assert.ok(await m.locator('#help').evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
     await m.tap('#help');
@@ -188,31 +200,31 @@ async function bonus(p,s,total,lang=0) {
     assert.equal(await m.locator('.sources a').last().getAttribute('href'),'https://data.gov.tw/license');
     assert.match(await m.textContent('.sources'),/StationOfLine v3/);
     await Promise.all([m.waitForURL('**/ja/stamps/'),m.selectOption('#language','/ja/stamps/')]);
-    await atStation(m,stops[11],2);
-    assert.equal(await m.textContent('#count'),'1 / 12');
-    await collect(m,stops[11],2);
-    await bonus(m,stops[11],1,2);
-    assert.equal(await m.textContent('#count'),'1 / 12','Replay duplicated a stamp');
+    await atStation(m,stops.at(-1),2);
+    assert.equal(await m.textContent('#count'),'1 / 16');
+    await collect(m,stops.at(-1),2);
+    await bonus(m,stops.at(-1),1,2);
+    assert.equal(await m.textContent('#count'),'1 / 16','Replay duplicated a stamp');
     await m.tap('#close');
     await m.tap('#album');
     await m.locator('.cell').first().tap();
     await atStation(m,stops[0],2);
     await collect(m,stops[0],2);
-    assert.equal(await m.textContent('#count'),'2 / 12');
+    assert.equal(await m.textContent('#count'),'2 / 16');
     await m.tap('#close');
     await m.goto(base+'/ja/stamps/houtong/');
     await m.tap('.play');
-    await atStation(m,stops[11],2);
+    await atStation(m,stops.at(-1),2);
     await m.tap('#album');
     await m.locator('.cell').first().tap();
     await bonus(m,stops[0],2,2);
     await m.tap('#back');
     assert.equal(await m.locator('.cell svg.icon').count(),2);
     await m.reload();
-    await atStation(m,stops[11],2);
-    assert.equal(await m.textContent('#count'),'2 / 12');
+    await atStation(m,stops.at(-1),2);
+    assert.equal(await m.textContent('#count'),'2 / 16');
     await checkGuides(m,stops);
     assert.deepEqual(errors,[]);
-    console.log('Taiwan rail stamp route, quizzes, album, download and 36 station guides OK');
+    console.log('Taiwan rail stamp route, quizzes, album, download and 48 station guides OK');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e); process.exitCode=1;});

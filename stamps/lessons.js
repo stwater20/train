@@ -55,6 +55,17 @@ window.railLessons = {
     "reason": ["1,067 減去 762 等於 305 毫米，每 10 毫米是 1 公分，所以相差 30.5 公分。", "Subtract 762 from 1,067 to get 305 mm. Divide by 10 to turn millimeters into centimeters. That gives 30.5 cm.", "1,067から762を引くと305ミリ。10ミリで1センチだから、差は30.5センチです。"],
     "alt": ["嘉義站月台左側是帶白條紋的紅色火車頭，右側是藍黃車頭的銀色列車。", "At Chiayi Station, a red locomotive with a white stripe is on the left of the platform. A silver train with a blue and yellow nose is on the right.", "嘉義駅のホームを挟んで、左には白い帯の入った赤い機関車、右には先頭が青と黄色の銀色の列車が並ぶ。"]
   },
+  "4220": {
+    "source": "https://www.tainan.gov.tw/News_Content.aspx?n=13370&s=8840994&sms=9748",
+    "hint": ["想想哪種地方能讓旅客訂房、領鑰匙。", "Where would a traveller book a room and pick up a key?", "部屋を予約して鍵を受け取るのはどこかな。"],
+    "why": ["鐵道旅館設在車站二樓，旅客下車後，從大廳爬一段樓梯就能辦理住宿。", "The railway hotel was upstairs. Arriving passengers could walk up from the station hall to check in.", "鉄道ホテルは駅の2階にあり、列車を降りた旅人は駅のホールから階段を上がって宿泊の手続きができました。"],
+    "look": ["看看新站的樓層圖，找出大廳和月台各在哪一層。", "On the new station map, find the levels for the concourse and platforms.", "新駅のフロア案内で、コンコースとホームがそれぞれ何階にあるか探そう。"],
+    "task": ["新站月台在 B2，舊旅館在 2 樓。把地面當作 1 樓，沒有 0 樓。兩者相差幾層？", "The new platforms are on B2. The old hotel was on 2F. Ground level is 1F and there is no floor 0. How many levels apart are they?", "新駅のホームは地下2階、旧ホテルは地上2階。地面を1階とし、0階はありません。何階分の差があるかな？"],
+    "options": [["3 層", "3 levels", "3階分"], ["4 層", "4 levels", "4階分"], ["2 層", "2 levels", "2階分"]],
+    "tip": ["從月台往上數，先到 B1，再上去就是地面。", "From B2, count up to B1. The next level is ground level.", "地下2階から一つ上ると地下1階。そのすぐ上が地上だよ。"],
+    "reason": ["從 B2 到 B1 是一層，從 B1 到地面 1 樓又一層，再往上到 2 樓，共差三層。", "Count each step between floors. B2 to B1 is one, B1 to 1F is two, and 1F to 2F makes three.", "地下2階から地下1階へ、そこから地上1階へ、さらに2階へ。階と階の間を数えると、合わせて3階分です。"],
+    "alt": ["臺南老站房正面有三座拱門，二樓一排拱窗上方掛著站名，後方有一棟高樓。", "Tainan’s old station has three arched entrances and a row of upper windows below the station sign. A tower rises behind it.", "台南の旧駅舎の正面に三つのアーチがあり、2階に並ぶ窓の上に駅名が掲げられている。背後には高層ビルが立つ。"]
+  },
   "4400": {
     "source": "https://takao.kcg.gov.tw/article/3529",
     "hint": ["想想飲料罐，哪種材料也能做成薄薄的金屬片？", "Think of a soda can. Which material can be shaped into thin metal sheets?", "飲み物の缶を思い出して。薄い金属の板にできるのはどれかな？"],
@@ -88,6 +99,28 @@ window.railLessons = {
     "reason": ["在上北下南的地圖上，東在右邊。手指朝右，再向左轉 90 度，指尖就朝北了。", "On a north-up map, east is to the right. Turn left 90 degrees from east and you point up, toward north.", "上が北の地図では、右が東です。東を指して左に90度回すと、指は北を向きます。"],
     "alt": ["太麻里平交道的柵欄豎起，越過路面黃色網狀線，可以望見藍色海面。", "Beyond the yellow road markings and raised gates of the Taimali rail crossing, the blue sea meets the sky.", "太麻里の踏切は遮断機が上がり、道路に引かれた黄色い網目模様の先に青い海が見える。"]
   },
+  "6000": {
+    "source": "https://icloud.nmp.gov.tw/Classroom/Articles?a=69",
+    "hint": ["誰會從一塊碎陶片研究古人怎麼生活？", "Who studies how people once lived by examining pieces of broken pottery?", "土器のかけらから、昔の人の暮らしを調べるのは誰かな？"],
+    "why": ["工程可能破壞遺跡，考古學家得趕在現場改變前發掘、記錄，這叫「搶救考古」。", "Archaeologists dig and record finds before construction can disturb a site. This is called rescue archaeology.", "工事で遺跡の様子が変わる前に、考古学者が発掘して記録を残すことを「緊急発掘調査」といいます。"],
+    "look": ["到卑南遺址公園，找找石柱頂端的半圓缺口。", "Look for a semicircular notch at the top of the stone pillar in Peinan Site Park.", "卑南遺跡公園で、石柱のてっぺんにある半円のくぼみを探そう。"],
+    "task": ["兩片陶片的花紋一樣。想知道它們出土時離得多遠，最需要哪一組紀錄？", "Two pottery fragments have the same pattern. Which records tell you how far apart they were when found?", "同じ模様の土器のかけらが二つ。見つかったとき、どれくらい離れていたかを調べるには、どの記録が役立つ？"],
+    "options": [["出土位置和深度", "Location and depth", "出土した位置と深さ"], ["陶片厚度和重量", "Thickness and weight", "厚さと重さ"], ["花紋顏色和寬度", "Pattern color and width", "模様の色と幅"]],
+    "tip": ["從上面看似乎在同一點，會不會一深一淺？", "Two finds could line up on a map. Could one be buried deeper than the other?", "真上から見ると同じ場所でも、埋まっていた深さは違うかもしれないよ。"],
+    "reason": ["平面圖能看出兩片陶片左右、前後相隔多遠，再比對深度，就知道它們上下還差多少。", "A map shows the horizontal gap between the two finds. Compare their depths to find the vertical gap, too.", "平面図で横の方向にどれだけ離れていたかがわかり、深さを比べると上下の差もわかります。"],
+    "alt": ["臺東車站入口上方有一座白色圓鐘，兩層弧形棚架向左右展開，前方停著黃色計程車。", "A white clock hangs above the entrance to Taitung Station. Two rows of arched canopies stretch to either side, with a yellow taxi in front.", "台東駅の入り口の上に白い丸時計があり、二段のアーチ屋根が左右に広がる。手前に黄色のタクシーが停まっている。"]
+  },
+  "6050": {
+    "source": "https://nchdb.boch.gov.tw/assets/advanceSearch/historicalBuilding/20021205000008",
+    "hint": ["想想收成的稻穀要放在哪裡。", "Where would a farmer store grain?", "収穫した穀物をしまう場所を思い出そう。"],
+    "why": ["老站房模仿北美草原上的穀倉。屋頂兩側各有兩種坡度，建築上叫復折式屋頂。", "The design echoes North American barns. With two different slopes on each side, this is called a gambrel roof.", "北米の納屋がモデルです。両側の傾きが途中で変わる形を腰折れ屋根といいます。"],
+    "look": ["在里壠驛的老照片上，沿著屋簷畫出坡度變化。", "Trace the changes in the roofline in a photo of Lilong Station.", "里壠駅の写真で、屋根の傾きが変わるところを指でたどってみよう。"],
+    "task": ["屋脊和兩側屋簷的位置不變，怎麼畫能讓閣樓兩側多出站立的空間？", "Keep the ridge and eaves fixed. Which roof would give you more headroom near the sides of the attic?", "棟と軒の位置は同じです。屋根裏の両端に立てる空間を広げるには？"],
+    "options": [["從屋簷先陡升，再緩緩接到屋脊", "Rise steeply from the eaves, then gently to the ridge", "軒から急に立ち上げ、棟の近くで緩やかにする"], ["從屋簷一路畫直線到屋脊", "Draw a straight slope from eaves to ridge", "軒と棟を直線で結ぶ"], ["從屋簷平平地往內畫，最後才陡升", "Start flat at the eaves, then rise sharply", "軒から水平に伸ばし、最後に急に上げる"]],
+    "tip": ["從靠牆的位置往上看，哪種線條能最快離開你的頭頂？", "Stand by the wall. Which line rises fastest above your head?", "壁際に立ったとき、どの線が一番早く頭上に届くでしょう。"],
+    "reason": ["從屋簷往上，越陡的線越快升高。畫一條直線把屋簷和屋脊連起來，折線高出直線的那塊，就是多出來的空間。", "Draw a straight line from the eaves to the ridge. The space between that line and the higher, bent roof is the extra room you gain.", "軒と棟を直線で結んでみましょう。折れた屋根が直線より上に出た分だけ、屋根裏が広くなります。"],
+    "alt": ["關山車站入口上方有大片橫向格柵，右側白牆掛著時鐘和直排站名。", "Horizontal slats span the entrance to Guanshan Station. A clock and the station name sit on the right.", "関山駅の入口に横長の格子があり、右の白壁には時計と縦書きの駅名があります。"]
+  },
   "6070": {
     "source": "https://kmweb.moa.gov.tw/redirect_files.php?id=443169&theme=knowledgebase#page=5",
     "hint": ["想想飯包裡的白米，收成後要放在哪裡？", "Think of the rice in a bento. Where would the harvest be stored?", "お弁当のご飯を思い出そう。収穫したお米をどこにしまうかな？"],
@@ -120,6 +153,17 @@ window.railLessons = {
     "tip": ["除了原本就有的東西，還要找出新的活動。", "Look for something that stayed and something new that visitors can do.", "残ったものと、新しくできるようになったことの両方を探そう。"],
     "reason": ["老屋留下了宿舍區的記憶，新增的雕塑讓大家有地方欣賞藝術，這就是空間再利用。", "The old house tells us where railway staff lived. The sculptures give the site a new role as an outdoor gallery.", "古い家が宿舎の面影を残し、絵本の像が加わることで、屋外でアートを楽しめる場所になりました。"],
     "alt": ["宜蘭車站的三道拱門上方畫著森林，一隻黃色長頸鹿從左側探出頭來。", "A forest mural covers the wall above Yilan Station’s three arches. A yellow giraffe pokes its head up on the left.", "宜蘭駅の3つのアーチの上には森が描かれ、左手から黄色いキリンが顔をのぞかせている。"]
+  },
+  "7290": {
+    "source": "https://www.necoast-nsa.gov.tw/Attraction-Content.aspx?a=197",
+    "hint": ["旅客拉開車窗，就能伸手接到便當。", "Passengers could open a train window and reach out for their lunch.", "乗客は窓を開けて手を伸ばすと、お弁当を受け取れたよ。"],
+    "why": ["月台就在車廂旁。停車短短幾分鐘，旅客也來得及隔著車窗買便當。", "The platform was right beside the train, so a stop of just a few minutes was enough to buy lunch through the window.", "ホームは列車のすぐ横。ほんの数分の停車中でも、窓越しに駅弁が買えたんだ。"],
+    "look": ["看看站前各家便當店，找出兩種常見配菜。", "Look at the bento shops near the station. Can you find two side dishes they have in common?", "駅前の弁当屋さんを見比べて、店に共通するおかずを二つ探してみよう。"],
+    "task": ["從福隆站騎到舊草嶺隧道。隧道長 2,167 公尺，騎到另一端再原路回來，光在洞裡騎了多遠？", "The Old Caoling Tunnel is 2,167 m long. If you cycle all the way through and back, how far do you ride inside it?", "旧草嶺トンネルを自転車で走るよ。長さは2,167メートル。向こうの出口まで往復すると、トンネルの中だけで何メートル走る？"],
+    "options": [["4,334 公尺", "4,334 m", "4,334メートル"], ["2,167 公尺", "2,167 m", "2,167メートル"], ["4,000 公尺", "4,000 m", "4,000メートル"]],
+    "tip": ["畫出兩個洞口，去和回各走了幾次全長？", "Draw the two entrances. How many full tunnel lengths do you ride on a round trip?", "両方の出入口を描いてみよう。行きと帰りでトンネルを何回通るかな？"],
+    "reason": ["來回各騎一次全長，2,167 加 2,167 等於 4,334 公尺。從車站到洞口的那段另計。", "Each trip through is 2,167 m. Add the two rides to get 4,334 m. The ride between the station and the tunnel is extra.", "片道2,167メートルを2回走るので、合わせて4,334メートル。駅からトンネルまでの道のりは別だよ。"],
+    "alt": ["福隆車站的高簷下掛著四個大字，站前有黃色計程車和一排裝著車籃的自行車。", "Four large characters hang under the canopy of Fulong Station. A yellow taxi and a row of bicycles with baskets stand out front.", "福隆駅の高いひさしの下に「福隆車站」の4文字。駅前には黄色いタクシーと、前かごの付いた自転車が並んでいる。"]
   },
   "7350": {
     "source": "https://newtaipei.travel/zh-tw/attractions/detail/110749",

@@ -1,6 +1,6 @@
 /* Subset of the OFL handwriting face. See hand-OFL.txt. */
 @font-face {
-  font-family:"Rail Journal"; src:url(rail-journal.woff2) format("woff2");
+  font-family:"Rail Journal"; src:url(rail-journal.woff2?v=2027010203) format("woff2");
   font-style:normal; font-weight:400; font-display:swap;
 }
 :root {
@@ -165,7 +165,10 @@ nav { display:flex; gap:clamp(9px,1vw,20px); font-size:clamp(16px,1.27vw,25px) }
 #feature { font-size:1.18em; letter-spacing:.02em; color:var(--red); font-family:var(--display); font-weight:900; line-height:1.36 }
 #story { font-size:1em; line-height:1.76; font-weight:500; text-align:justify; color:#203e3c; text-wrap:pretty }
 :lang(zh) #story { text-align:left }
-#more,#board { display:flex; align-items:center; gap:.34em; color:#456566; font-weight:700; white-space:nowrap; font-size:.83em }
+.read { display:flex; flex-shrink:0; align-items:center; gap:.55em }
+.read a+a { border-left:1px solid #b7b9a8; padding-left:.65em }
+.read a,#board { display:flex; align-items:center; gap:.34em; color:#456566; font-weight:700; white-space:nowrap; font-size:.83em }
+.read a:hover { text-decoration:underline }
 #board { color:var(--ink); font-size:.96em }
 #board .icon { width:1.5em; height:1.5em }
 #actions { position:relative; justify-content:space-between; gap:.6em; margin-top:1.22em; padding-top:1.24em; border-top:2px dashed #cbb995 }
@@ -343,7 +346,8 @@ select { border:1px solid #bca67c; background:#fffdf6; padding:.4em; border-radi
 }
 @media (max-width:535px) {
   dialog { font-size:15px }
-  #collection { grid-template-columns:repeat(3,1fr); gap:6px; margin:.8em auto; max-width:min(44vh,100%) }
+  #collection { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin:.8em auto; max-width:min(52vh,100%) }
+  .cell { min-width:0; overflow-wrap:anywhere }
   .book { padding:21px }
   .cell { font-size:.75em; padding:4px }
   #note { font-size:.85em }
@@ -388,7 +392,7 @@ select { border:1px solid #bca67c; background:#fffdf6; padding:.4em; border-radi
   :lang(en) #station { font-size:1.18em }
 }
 @media (min-aspect-ratio:11/10) and (max-height:550px) and (min-width:540px) {
-  #game { min-height:355px }
+  #game { min-height:320px }
   #ticket { font-size:12px; left:2%; top:56%; padding:1.05em 1.12em; width:36%; display:flex; flex-direction:column; max-height:82% }
   #stationInfo { overflow:auto; scrollbar-width:thin }
   .stationTitle { margin-bottom:.48em; gap:.6em }
@@ -419,6 +423,8 @@ select { border:1px solid #bca67c; background:#fffdf6; padding:.4em; border-radi
   #actions #next { flex-basis:100%; padding:.44em }
   #actions .icon { display:none }
   #more { font-size:10px }
+  .storyTop { flex-wrap:wrap }
+  .read { gap:.75em }
   .stop,:lang(en) .stop { padding:.35em .38em; min-width:0; font-size:11px }
   :lang(en) .stop { font-size:9px }
   .stop.visited:before,.stop.here:not(.visited):before { display:none }

@@ -6,12 +6,17 @@ from pathlib import Path
 
 from i18n import LANG, NATIVE, alternatives, compact, local, write
 from metro import brand
+import stamp_food
 
-GUIDE_REVISION = '2027010202'
+GUIDE_REVISION = '2027010203'
 GUIDE_DATE = '2027-01-02'
 
 # The station name and series title are added separately.
 TOPICS = {
+    '4220': ('老站二樓的鐵道旅館與新站地下月台', 'A railway hotel upstairs and platforms underground', '旧駅舎の鉄道ホテルと新駅の地下ホーム'),
+    '6000': ('岩灣新站與卑南遺址的搶救考古', 'Rescue archaeology at the Peinan Site', '岩湾の新駅と卑南遺跡の発掘調査'),
+    '6050': ('里壠驛的折線屋頂與關山便當', 'A barn roof and a railway bento', '里壠駅の腰折れ屋根と関山弁当'),
+    '7290': ('福隆便當與舊草嶺自行車隧道', 'Station bentos and the Old Caoling Bike Tunnel', '福隆弁当と旧草嶺自転車トンネル'),
     '1000': ('宮殿式屋頂下的地下鐵路', 'Railways beneath a palace roof', '宮殿のような屋根と地下を走る列車'),
     '1210': ('百年鐘樓與斜屋頂上的老虎窗', 'A clock tower and its dormer windows', '百年の時計塔と屋根の小窓'),
     '2260': ('檜木站房與「追分成功」車票', 'A cypress station and a lucky ticket', 'ヒノキの駅舎と「追分成功」の切符'),
@@ -27,6 +32,10 @@ TOPICS = {
 }
 # Descriptive anchor text distinguishes local history from operator information.
 SOURCES = {
+    '4220': ('臺鐵・臺南火車站建築史 PDF', 'Taiwan Railway · Tainan Station history (PDF)', '台鉄・台南駅の建築史 PDF'),
+    '6000': ('原民會・卑南遺址搶救考古', 'Council of Indigenous Peoples · The Peinan rescue dig', '原住民族委員会・卑南遺跡の緊急発掘調査'),
+    '6050': ('關山鎮公所・舊火車站', 'Guanshan Township · Old station', '関山鎮公所・旧駅舎'),
+    '7290': ('新北市漁業處・福隆便當 PDF', 'New Taipei Fisheries Office · Fulong bentos PDF', '新北市漁業処・福隆弁当 PDF'),
     '1000': ('臺鐵・臺北車站 PDF', 'Taiwan Railway · Taipei PDF', '台鉄・台北駅 PDF'),
     '1210': ('客委會・新竹驛', 'Hakka Affairs Council', '客家委員会・新竹駅'),
     '2260': ('臺中觀光旅遊網', 'Taichung Tourism', '台中観光旅行ネット'),
@@ -41,6 +50,10 @@ SOURCES = {
     '7350': ('新北市觀光旅遊網・猴硐貓橋', 'New Taipei Tourism · Cat Bridge', '新北市観光・猫橋'),
 }
 EXTRA = {
+    '4220': ('臺南市政府・地下車站動線', 'Tainan City · Underground station guide', '台南市政府・地下駅の構内案内'),
+    '6000': ('史前館・考古學的「考古」', 'National Museum of Prehistory · How archaeologists work', '国立台湾史前文化博物館・発掘調査の方法'),
+    '6050': ('國家文化資產網・關山舊火車站', 'Bureau of Cultural Heritage · Old Guanshan Station', '文化資産局・関山旧駅舎'),
+    '7290': ('東北角及宜蘭海岸國家風景區・舊草嶺自行車隧道', 'Northeast and Yilan Coast · Old Caoling Tunnel', '東北角・宜蘭海岸国家風景区・旧草嶺自転車トンネル'),
     '1000': ('國家檔案・鐵路地下化', 'National Archives · Underground rail', '国家档案・鉄道の地下化'),
     '2260': ('臺中市文化資產處・追分車站', 'Taichung Cultural Heritage', '台中市文化資産処'),
     '5220': ('臺東觀光旅遊網・千禧曙光', 'Taitung Tourism · Millennium Park', '台東観光・千禧曙光記念園区'),
@@ -72,7 +85,8 @@ def station(s, lang):
 
 
 def directory(stops, lang):
-    title = {'zh': '12 站實景導覽', 'en': 'Explore all 12 stations', 'ja': '12駅の見どころ'}[lang]
+    n = len(stops)
+    title = {'zh': f'{n} 站實景導覽與鐵路便當', 'en': f'{n} stations and their railway bentos', 'ja': f'{n}駅の見どころと駅弁'}[lang]
     links = ''.join(f'<li><a href="{local(lang, path(s))}"><span>{i:02}</span>{station(s, lang)}</a></li>'
                     for i, s in enumerate(stops, 1))
     return f'<section id="directory" aria-labelledby="directoryTitle"><h2 id="directoryTitle">{title}</h2><ol>{links}</ol></section>'
@@ -80,8 +94,7 @@ def directory(stops, lang):
 
 def sitemap_entry(site, route, lang):
     links = alternatives(site, route).replace('<link ', '<xhtml:link ').replace('">', '"/>')
-    date = '2027-01-01' if route == '/stamps/' else GUIDE_DATE
-    return f'\n  <url><loc>{site}{local(lang, route)}</loc><lastmod>{date}</lastmod>{links}</url>'
+    return f'\n  <url><loc>{site}{local(lang, route)}</loc><lastmod>{GUIDE_DATE}</lastmod>{links}</url>'
 
 
 def rail_neighbors(key, lines):
@@ -100,7 +113,9 @@ def rail_neighbors(key, lines):
             for offset in (-1, 1):
                 if 0 <= pos + offset < len(track):
                     neighbor, neighbor_km = track[pos + offset]
-                    edges[offset] = (neighbor, abs(km - neighbor_km))
+                    # Both the South Link and the Taitung Line terminate at Taitung.
+                    direction = -offset if key == '6000' and line == 'hualien-taitung' else offset
+                    edges[direction] = (neighbor, abs(km - neighbor_km))
     return edges[-1], edges[1]
 
 
@@ -138,7 +153,16 @@ def generate(root, site, names, version, stops):
     directory = Path(root) / 'tools' / 'data'
     articles = json.loads((directory/'stamp_guides.json').read_text(encoding='utf8'))
     clues = json.loads((directory/'stamp_photo_notes.json').read_text(encoding='utf8'))
-    assert set(articles) == set(clues) == {s['id'] for s in stops}
+    scenes = json.loads((directory/'stamp_scenes.json').read_text(encoding='utf8'))
+    assert set(articles) == set(clues) == set(scenes) == {s['id'] for s in stops}
+    for key, pair in scenes.items():
+        assert len(pair) == 2
+        for pos, item in enumerate(pair, 1):
+            assert item['source'].startswith('https://commons.wikimedia.org/wiki/File:')
+            assert item['licenseUrl'].startswith('https://creativecommons.org/')
+            assert len(item['caption']) == 3 and item['author']
+            item['path'] = f'/stamps/photos/{key}-{pos}.webp'
+            assert (Path(root)/item['path'][1:]).is_file()
     urls = ''
     for idx, (lang, code) in enumerate(LANG.items()):
         def t(*values):
@@ -151,6 +175,23 @@ def generate(root, site, names, version, stops):
             href = local(lang, route)
             url = site + href
             photo, lesson = photos[key], lessons[key]
+            pair = scenes[key]
+            def scene(item):
+                w, h = item['size']
+                desc = escape(item['caption'][idx])
+                year = str(item['year'])
+                if item['license'] == 'Public domain':
+                    year = t('約 ', 'c. ', '約') + year
+                by = '' if item['license'] in ('CC0','Public domain') else '© '
+                return f'''<figure class="snapshot">
+      <a class="zoom" href="{item['path']}" aria-label="{t('放大照片', 'Enlarge photo', '写真を拡大')} · {desc}">
+        <img src="{item['path']}" width="{w}" height="{h}" alt="{desc}" loading="lazy" decoding="async">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M6.5 10h7M10 6.5v7"/></svg>
+      </a>
+      <figcaption><span>{desc}</span>
+        {year} · {by}<a href="{escape(item['source'])}" title="{escape(item['title'])}">{escape(item['author'])}</a> · <a rel="license" href="{escape(item['licenseUrl'])}">{item['license']}</a> · WebP
+      </figcaption>
+    </figure>'''
             article, clue = articles[key], clues[key]
             x, y, zoom = clue['focus']
             width, height = clue['size']
@@ -196,6 +237,9 @@ def generate(root, site, names, version, stops):
             schema = compact({'@context': 'https://schema.org', '@graph': [
                 {'@type':'WebPage', 'url':url, 'name':title, 'description':description, 'inLanguage':code,
                  'dateModified':GUIDE_DATE,
+                 'image':[{'@type':'ImageObject','contentUrl':site+pic['path'],'name':pic['title'],
+                           'creditText':pic['author'],'license':pic['licenseUrl'],
+                           'caption':pic['caption'][idx],'isBasedOn':pic['source']} for pic in pair],
                  'about':{'@type':'TrainStation', 'name':label, 'address':addr, 'sameAs':official},
                  'primaryImageOfPage':{'@type':'ImageObject', 'contentUrl':site+image,
                      'name':photo['title'], 'creditText':photo['author'], 'license':photo['licenseUrl'],
@@ -227,13 +271,13 @@ def generate(root, site, names, version, stops):
 <main>
 <article>
   <div class="heading">
-    <div class="route"><b>{num+1:02}</b> / 12 <i></i> {s['line'][idx]}　{key}</div>
+    <div class="route"><b>{num+1:02}</b> / {len(stops)} <i></i> {s['line'][idx]}　{key}</div>
     <h1>{label}</h1><div class="roman">{short}</div>
     <div id="seal" data-index="{num}" aria-hidden="true"></div>
   </div>
   <figure style="--focus:{x}% {y}%;--zoom:{zoom}">
     <div class="frame"><img src="{image}" width="{width}" height="{height}" alt="{escape(lesson['alt'][idx])}" fetchpriority="high"></div>
-    <figcaption>© <a href="{escape(photo['source'])}" title="{escape(photo['title'])}">{escape(photo['author'])}</a> · <a href="{escape(photo['licenseUrl'])}" rel="license">{photo['license']}</a> · WebP
+    <figcaption>{str(photo['year'])+' · ' if photo.get('year') else ''}© <a href="{escape(photo['source'])}" title="{escape(photo['title'])}">{escape(photo['author'])}</a> · <a href="{escape(photo['licenseUrl'])}" rel="license">{photo['license']}</a> · WebP
       <details class="photo-clue"><summary>{escape(clue['question'][idx])}</summary>
         <p>{escape(clue['answer'][idx])}</p>
       </details>
@@ -247,17 +291,20 @@ def generate(root, site, names, version, stops):
     <input hidden id="shareURL" value="{url}" readonly aria-label="URL">
   </div>
 </article>
+<section class="history">
+  <div class="kicker">{t('車站往事','Station history','駅の歴史')}</div>
+  <h2>{escape(article['headline'][idx])}</h2>
+  <div class="album">
+    <p>{escape(article['history'][idx])}</p>{scene(pair[0])}
+    <p>{escape(article['detail'][idx])}</p>{scene(pair[1])}
+  </div>
+</section>
 <div class="field-notes">
-  <section class="history">
-    <div class="kicker">{t('車站往事','Station history','駅の歴史')}</div>
-    <h2>{escape(article['headline'][idx])}</h2>
-    <p>{escape(article['history'][idx])}</p>
-    <p>{escape(article['detail'][idx])}</p>
-  </section>
   <section class="walk">
     <h2>{t('跟著車站散步','A walk around the station','駅からの散歩')}</h2>
     <ol>{walk}</ol>
   </section>
+  {stamp_food.panel(s['name'],lang,idx)}
 </div>
 {rail_strip(key, timetable, lang, stations_data, lines)}
 <div class="notes">
@@ -277,10 +324,11 @@ def generate(root, site, names, version, stops):
 </div>
 <nav class="tour" aria-label="{t('其他集章站','Other featured stations','ほかのスタンプ駅')}">
 <a href="{local(lang,path(prev))}">← {station(prev,lang)}</a>
-<a href="{home}#directory">{t('集章路線 12 站','12 stamp stops','全12スタンプ駅')}</a>
+<a href="{home}#directory">{t(f'集章路線 {len(stops)} 站',f'{len(stops)} stamp stops',f'全{len(stops)}スタンプ駅')}</a>
 <a href="{local(lang,path(nex))}">{station(nex,lang)} →</a>
 </nav>
 </main>
+<dialog id="viewer" aria-label="{t('車站照片','Station photo','駅の写真')}"><button autofocus aria-label="{t('關閉','Close','閉じる')}">×</button><div></div></dialog>
 <footer>{brand('guide', lang)}<span>{t('遊戲自製紀念章。站址與路線里程資料來自交通部','Unofficial game stamp. Station addresses and rail distances from Taiwan MOTC','ゲーム独自のスタンプです。所在地と路線距離の出典は台湾交通部')} <a href="https://tdx.transportdata.tw/">TDX</a> (2026) · <a href="https://data.gov.tw/license">{t('政府資料開放授權條款第 1 版','Open Government Data License 1.0','政府資料開放授権条項 第1版')}</a></span></footer>
 </body>
 </html>

@@ -74,7 +74,7 @@ def main():
     pages['/track/']='zh'
     pages['/stamps/']='zh'
     field_guides = {stamp_guides.path(s):s for s in stamp_guides.stations(root)}
-    assert len(field_guides) == 12
+    assert len(field_guides) == 16
     pages.update(dict.fromkeys(field_guides, 'zh'))
     pages['/status/']='zh'
     pages['/delays/']='zh'

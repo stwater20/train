@@ -388,6 +388,87 @@
       }
     ]
   },
+  "4220": {
+    "headline": [
+      "樓上住一晚，樓下趕早車",
+      "A bed upstairs before the morning train",
+      "駅の2階で一泊、翌朝は早い列車に"
+    ],
+    "history": [
+      "臺南第一代木造站房用了三十多年，漸漸容不下來往的旅客。1936 年，新站和樓上的鐵道旅館一起落成。住客從大廳左側上樓，工作人員另有樓梯。二樓北側是客房，南側是餐廳。1965 年旅館歇業後，餐廳還多開了約二十年。",
+      "After more than three decades, Tainan’s first wooden station was running out of room. Its replacement opened in 1936 with a railway hotel upstairs. Guests took the stairs on the left of the concourse. Staff had a separate staircase. Rooms were on the north side, the restaurant on the south. After the hotel closed in 1965, the restaurant stayed open for about two more decades.",
+      "初代の木造駅舎は、三十数年のうちに増える乗客を収容しきれなくなりました。1936年に完成した新しい駅舎の2階には鉄道ホテルが入り、宿泊客はホール左手の階段を、従業員は別の階段を使いました。北側に客室、南側に食堂があり、1965年にホテルが閉館したあとも食堂は約20年にわたって営業を続けました。"
+    ],
+    "detail": [
+      "2026 年 10 月 16 日晚上，145 次列車駛離臺南，地面月台送走了最後一班車。工程人員連夜切換軌道和票務系統。隔天清晨六點半，301 次自強號從地下站準時出發。旅客進站後，改在地下一樓驗票，再下一層才到月台。",
+      "On the evening of 16 October 2026, train 145 was the last to leave Tainan’s ground-level platforms. Crews switched the tracks and ticketing systems overnight. At 6:30 the next morning, Tze-Chiang Express 301 departed on time from the underground station. Passengers now go through the gates on B1 and descend one more level to the platforms.",
+      "2026年10月16日夜、地上ホームから最後の列車となる145号が出発しました。作業員が夜を徹して線路と発券システムを切り替え、翌朝6時半、自強号301号が地下駅から定刻に発車しました。今は地下1階で改札を通り、もう1階下りるとホームです。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "北門路側的老站房",
+          "Old station on Beimen Road",
+          "北門路側の旧駅舎"
+        ],
+        "note": [
+          "在開放區域看看門廊，若遇施工圍擋就對照照片。早年搭車來的旅客在正面下車，行人從兩側進站。",
+          "Look at the porch from a public area, or use the photo if construction screens block the view. Cars once dropped passengers at the front and pedestrians entered from the sides.",
+          "公開エリアから車寄せを眺めましょう。工事の囲いで見えないときは写真をどうぞ。かつて車の乗客は正面で降り、徒歩の人は両脇から入りました。"
+        ]
+      },
+      {
+        "place": [
+          "新站下沉式廣場",
+          "Sunken plaza",
+          "新駅の地下広場"
+        ],
+        "note": [
+          "依現場指標前往下沉式廣場。從廣場看街道和車站大廳的高度，哪一邊和你站在同一層？",
+          "Follow the signs to the sunken plaza. Compare the street above with the station concourse. Which one is level with the plaza?",
+          "案内表示に従って地下広場へ。通りと駅のコンコースを見比べてみましょう。広場と同じ高さにあるのはどちらですか。"
+        ]
+      },
+      {
+        "place": [
+          "地下一樓大廳",
+          "B1 concourse",
+          "地下1階コンコース"
+        ],
+        "note": [
+          "在閘門外找找月台指標。北上、南下的箭頭各配哪個數字？再對照發車看板上的目的地。",
+          "Look for platform signs outside the gates. Which numbers go with the northbound and southbound arrows? Check the destinations on the departure board.",
+          "改札の手前でホームの案内を探しましょう。北行きと南行きの矢印にはそれぞれ何番とありますか。発車案内の行き先と見比べてください。"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "國家文化資產網・臺南火車站",
+          "Bureau of Cultural Heritage · Tainan Station",
+          "国家文化資産網・台南駅"
+        ],
+        "url": "https://nchdb.boch.gov.tw/assets/overview/monument/19981218000001"
+      },
+      {
+        "title": [
+          "臺南市政府・地下化首班車",
+          "Tainan City · The first underground departure",
+          "台南市政府・地下駅の一番列車"
+        ],
+        "url": "https://www.tainan.gov.tw/News_Content.aspx?n=13370&s=8842293&sms=9748"
+      },
+      {
+        "title": [
+          "國史館臺灣文獻館・日治時期的鐵道旅館 PDF",
+          "Taiwan Historica · Railway hotels in Taiwan (PDF)",
+          "国史館台湾文献館・日本統治時代の鉄道ホテル PDF"
+        ],
+        "url": "https://ws.th.gov.tw/002/TH/tjpdf20241015/var/www/html/new_site/05publish/03publishquery/02journal/tj/401073401.pdf#page=15"
+      }
+    ]
+  },
   "4400": {
     "headline": [
       "搬了兩次家的高雄老車站",
@@ -596,6 +677,152 @@
           "農業易遊網・台東・青山農場の金針花"
         ],
         "url": "https://ezgo.ardswc.gov.tw/zh-tw/column/3825/"
+      }
+    ]
+  },
+  "6000": {
+    "headline": [
+      "新站工地上的考古隊",
+      "An excavation at the new station",
+      "新駅の工事現場にやってきた考古学者たち"
+    ],
+    "history": [
+      "臺東的火車曾經一路開進市中心。南迴鐵路通車後，愈來愈多旅客改到岩灣的臺東新站搭車。2001 年，市區的舊站停用，新站接下「臺東車站」的名字。想看看以前的月台，可以從現在的車站轉搭公車，到市區的鐵道藝術村。",
+      "Trains once ran right into downtown Taitung. After the South Link opened, more and more travelers boarded at Taitung New Station in Yanwan. The downtown station closed in 2001 and the new one took the name Taitung Station. To see the old platforms, change to a bus for Taitung Railway Art Village downtown.",
+      "かつて列車は台東の街の中心まで走っていました。南廻線が開通すると、岩湾の台東新駅から乗る人が増えました。2001年に市街地の旧駅が廃止され、新駅が「台東駅」の名を引き継ぎました。昔のホームを見たい人は、今の駅でバスに乗り換えて、市街地の鉄道芸術村へどうぞ。"
+    ],
+    "detail": [
+      "新站工地的搶救考古，起初只排了三個月，最後前後花了八年。其實早在挖土機進場前，地面上就有線索。卑南遺址有根高約四公尺的石柱，頂端原本有個完整的圓孔，後來破損只剩半圓，因為像彎月，大家叫它「月形石柱」。",
+      "The rescue dig at the station was meant to take three months. It ended up spanning eight years. One clue had been visible above ground long before the excavators arrived. A stone pillar some four meters tall at the Peinan Site once had a round hole near the top. Part of the stone broke away, leaving a curve like a crescent moon. That’s how the Moon Pillar got its name.",
+      "新駅の工事に伴う発掘調査は、当初3か月の予定でしたが、終わるまでに8年かかりました。重機が入る前から地上にも手がかりがありました。卑南遺跡に立つ高さ約4メートルの石柱には、上の方に丸い穴がありました。石が欠けて半円だけが残り、月のように見えるため「月形石柱」と呼ばれています。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "臺東站前廣場",
+          "Taitung Station plaza",
+          "台東駅前広場"
+        ],
+        "note": [
+          "在廣場找出站名下方的圓鐘。看看左右兩旁的柱子，數數一根柱子分出幾道支架。",
+          "Find the round clock below the station name. Pick a column on either side and count how many supports branch off it.",
+          "広場から駅名の下の丸時計を見つけよう。左右の柱を一本選んで、屋根を支える腕が何本に分かれているか数えてみよう。"
+        ]
+      },
+      {
+        "place": [
+          "卑南遺址公園",
+          "Peinan Site Park",
+          "卑南遺跡公園"
+        ],
+        "note": [
+          "到車站附近的公園找月形石柱。用手指在空中補上缺掉的弧線，看看原來的圓孔有多大。",
+          "Find the Moon Pillar in the park near the station. Trace the missing curve in the air with a finger. How big was the original hole?",
+          "駅の近くの公園で月形石柱を探そう。欠けた部分を指で空中に描くと、元の丸い穴はどれくらいの大きさかな？"
+        ]
+      },
+      {
+        "place": [
+          "園內考古現場",
+          "Excavation area",
+          "園内の発掘現場"
+        ],
+        "note": [
+          "從參觀區看看地上成排的石頭，再對照園內復原的史前家屋。你能找出一道牆的輪廓嗎？",
+          "From the viewing area, compare the rows of stones with the reconstructed prehistoric house in the park. Can you trace a wall?",
+          "見学エリアから地面に並ぶ石を眺め、公園内に復元された先史時代の住居と見比べよう。壁があった場所がわかるかな？"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "臺東縣政府・新舊站與舊鐵道路廊",
+          "Taitung County · Stations and the former rail corridor",
+          "台東県政府・新旧の駅と線路跡"
+        ],
+        "url": "https://tour.taitung.gov.tw/zh-tw/tour/details/68?page=1"
+      },
+      {
+        "title": [
+          "史前館・月形石柱的故事",
+          "National Museum of Prehistory · The Moon Pillar",
+          "国立台湾史前文化博物館・月形石柱の話"
+        ],
+        "url": "https://icloud.nmp.gov.tw/Library/EPaperContent?a=212&id=234&nid=876"
+      },
+      {
+        "title": [
+          "交通部觀光署・卑南遺址公園",
+          "Tourism Administration · Peinan Site Park",
+          "観光署・卑南遺跡公園"
+        ],
+        "url": "https://www.taiwan.net.tw/m1.aspx?id=9576&sNo=0001123"
+      }
+    ]
+  },
+  "6050": {
+    "headline": [
+      "跟著一粒米，從穀倉走到車窗",
+      "From a barn roof to a bento box",
+      "穀倉の屋根から駅弁のふたまで"
+    ],
+    "history": [
+      "早年從臺東到里壠，貨物搭過靠人推動的輕便車。後來製糖會社鋪設鐵路，1922 年由鐵道部接手經營。找找老站房門口的「里壠驛」，最後一個字在日文裡就是車站的意思。",
+      "Freight once travelled from Taitung to Lilong on carts pushed by hand. A sugar company later laid tracks, and in 1922 the railway department took over. Look for 里壠驛 above the old entrance. The last character is an older Japanese way of writing “station”.",
+      "台東と里壠を結ぶ軽便鉄道では、人が台車を押して荷物を運んでいました。やがて製糖会社が鉄道を敷き、1922年に鉄道部が引き継ぎました。旧駅舎の入口には、駅の旧字体を使った「里壠驛」の文字が残っています。"
+    ],
+    "detail": [
+      "站前便當店也能上一堂稻米課。農業易遊網在 2017 年走訪源昌關山便當，記下店裡選用在地種的 139 號米，配上鹹瓜、青菜和自家滷蛋。下次打開飯盒，先夾一口白飯，試試看單吃和配著鹹瓜吃，米的甜味有什麼不同。",
+      "A bento shop by the station offers a lesson in rice. In 2017, AgriTour Taiwan visited Yuanchang and found locally grown No. 139 rice served with pickled cucumber, greens and a house-braised egg. Try a mouthful of plain rice, then one with pickles. Does the sweetness change?",
+      "駅前の駅弁店ではお米にも注目。農業易遊網が2017年に取材した源昌関山弁当では、地元産の139号米に、キュウリの漬物や青菜、自家製の煮卵を添えていました。ご飯だけで一口、次に漬物と一緒に一口。甘みはどう変わるでしょう。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "關山站前廣場",
+          "Station plaza",
+          "関山駅前広場"
+        ],
+        "note": [
+          "回頭看入口兩邊的白牆，比比看哪邊寫著站名。找找英文站名的第一個字母在哪裡。",
+          "Face the entrance. Which white wall has the station name? Find the G at the start of Guanshan.",
+          "入口の両脇にある白壁を見比べて、駅名と英字の頭文字の G を探してみましょう。"
+        ]
+      },
+      {
+        "place": [
+          "里壠驛",
+          "Old Lilong Station",
+          "里壠駅"
+        ],
+        "note": [
+          "從正面找屋頂下的半圓形氣窗，再往下找方格窗。退幾步看，左右兩邊的窗子有多對稱？",
+          "Find the semicircular vent above the square panes. Step back to compare the two wings.",
+          "四角い窓の上にある半円形の通気窓を見つけて、少し下がって左右の窓を比べてみましょう。"
+        ]
+      },
+      {
+        "place": [
+          "站前便當店",
+          "Bento shops",
+          "駅前の弁当店"
+        ],
+        "note": [
+          "看看飯盒外面的字和插圖，有沒有留下店名或地名？想想在車上吃飯的人，怎麼記住這一站。",
+          "Look for shop names and place names on the boxes. What might remind you of Guanshan after the train pulls away?",
+          "包み紙の店名や地名、絵を見てみましょう。列車が出たあと、何を見れば関山を思い出せそうですか。"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "農業易遊網・關山便當",
+          "AgriTour Taiwan · Guanshan bento",
+          "農業易遊網・関山弁当"
+        ],
+        "url": "https://ezgo.ardswc.gov.tw/zh-tw/column/3294/"
       }
     ]
   },
@@ -831,6 +1058,87 @@
           "蘭陽博物館・初代の空飛ぶ列車"
         ],
         "url": "https://www.lym.gov.tw/ch/about/wushih-wet-land/starry-train/index.html"
+      }
+    ]
+  },
+  "7290": {
+    "headline": [
+      "搭火車去海邊，帶一盒福隆便當",
+      "A train to the beach and a Fulong bento",
+      "列車で海へ、福隆弁当をお供に"
+    ],
+    "history": [
+      "1924 年 12 月 1 日，宜蘭線全線通車，福隆站也在這天開張，當時叫「澳底驛」。隔年六月，雙溪河口的海水浴場正式開放。鐵道部還在海水浴場開放期間推出八折車票。一家人搭車到海邊玩水，回程再坐火車回家，正好玩上一天。",
+      "On 1 December 1924, the full Yilan Line opened, along with a station called Aodi, today’s Fulong. The following June, a bathing beach opened at the mouth of the Shuangxi River. The railway offered 20% off fares during the bathing season. Families could ride the train out to the coast, spend a day by the water and catch a train home.",
+      "1924年12月1日、宜蘭線の全通とともに、今の福隆駅が「澳底駅」の名で開業しました。翌年6月には双渓の河口に海水浴場がオープン。海水浴シーズン中には鉄道部が運賃を2割引きにしました。家族で列車に乗って海へ行き、たっぷり遊んでからまた列車で帰る。日帰り旅行にぴったりでした。"
+    ],
+    "detail": [
+      "福隆便當的故事可以追溯到 1950 年左右。早年月台上的小販胸前掛著木箱，旅客一拉開車窗，就得趁列車停靠的幾分鐘付錢、接過便當。如今到了站前，光看招牌很難選一家。不妨看看菜色，哪家把香腸切得厚？哪家多添了一勺酸菜？",
+      "Fulong bentos date back to around 1950. Vendors carried wooden boxes strapped to their chests. Passengers slid open a train window and had only a few minutes to pay and take their lunch. Today, several shops outside the station sell Fulong bentos. Can’t decide? See who cuts the thickest slices of sausage or gives you an extra spoonful of pickled greens.",
+      "福隆弁当の歴史は1950年ごろまでさかのぼります。かつてホームの売り子は胸元に木箱を下げていました。乗客は列車の窓を開け、停車中のほんの数分で代金を渡して弁当を受け取ります。今、駅前でお店選びに迷ったら、ソーセージの厚さや漬物の盛り具合を比べてみてはいかがでしょう。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "福隆站前",
+          "Outside Fulong Station",
+          "福隆駅前"
+        ],
+        "note": [
+          "看看便當店的菜單，再對照照片裡的香腸便當。哪幾樣配菜相同？你還找得到豆干或滷蛋嗎？",
+          "Compare a shop menu with the sausage bento in the photo. Which sides match? Can you spot pressed tofu or a soy-braised egg?",
+          "駅前の弁当屋さんのメニューと写真のソーセージ弁当を比べてみましょう。同じおかずはどれですか。干し豆腐や煮卵もありますか。"
+        ]
+      },
+      {
+        "place": [
+          "福隆海水浴場",
+          "Fulong Beach",
+          "福隆海水浴場"
+        ],
+        "note": [
+          "找找彎彎的彩虹橋。橋下是雙溪河，隔著一片金黃沙灘，另一頭就是太平洋，兩邊水面看起來有什麼不同？",
+          "Look for the arch of Rainbow Bridge. The Shuangxi River runs beneath it, with the Pacific across the sand. How do the two water surfaces differ?",
+          "弧を描く彩虹橋を探しましょう。橋の下には双渓、砂浜の向こうには太平洋が広がります。二つの水面はどう違って見えますか。"
+        ]
+      },
+      {
+        "place": [
+          "舊草嶺隧道北口",
+          "Old Caoling Tunnel, north entrance",
+          "旧草嶺トンネル北口"
+        ],
+        "note": [
+          "可從福隆站附近租自行車騎到北口，找找「制天險」三字。這條老鐵路隧道在 2008 年改作自行車道。",
+          "For a longer outing, rent a bike near Fulong Station and ride to the north entrance. Look for 制天險 above the portal. This railway tunnel reopened as a bike route in 2008.",
+          "足を延ばすなら、福隆駅の近くで自転車を借りて北口へ。「制天險」の3文字を探しましょう。かつての鉄道トンネルは2008年に自転車道として生まれ変わりました。"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "蘭陽博物館・宜蘭線的澳底驛",
+          "Lanyang Museum · Aodi Station on the Yilan Line",
+          "蘭陽博物館・宜蘭線の澳底駅"
+        ],
+        "url": "https://www.lym.gov.tw/ch/collection/epaper/epaper-detail/98208451-5d50-11f0-9d34-2760f1289ae7/"
+      },
+      {
+        "title": [
+          "臺鐵・月台叫賣便當的聲音 PDF",
+          "Taiwan Railway · Bento vendors on the platform PDF",
+          "台鉄・ホームの駅弁売りの声 PDF"
+        ],
+        "url": "https://www.railway.gov.tw/tra-tip-web/tip/file/a5dab406-5318-4153-9227-c6e4dc89ae4d#page=11"
+      },
+      {
+        "title": [
+          "東北角及宜蘭海岸國家風景區・福隆海水浴場",
+          "Northeast and Yilan Coast · Fulong Beach",
+          "東北角・宜蘭海岸国家風景区・福隆海水浴場"
+        ],
+        "url": "https://www.necoast-nsa.gov.tw/Attraction-Content.aspx?a=193&l=1"
       }
     ]
   },

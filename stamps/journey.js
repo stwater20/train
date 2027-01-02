@@ -47,7 +47,7 @@ window.stampJourney = [
               ["吊車", "A crane", "クレーン"]]
   },
   {
-    "id": "4080", "name": "嘉義", "en": "Chiayi", "km": 108.1,
+    "id": "4080", "name": "嘉義", "en": "Chiayi", "km": 61.4,
     "line": ["縱貫線南段", "West Coast Line", "縦貫線南部"],
     "source": "https://afrch.forest.gov.tw/0000081",
     "title": ["同一月台，兩種軌距", "Two track gauges", "二つの線路幅"],
@@ -56,6 +56,15 @@ window.stampJourney = [
     "choices": [["762 毫米", "762 mm", "762 ミリ"],
               ["1,067 毫米", "1,067 mm", "1,067 ミリ"],
               ["1,435 毫米", "1,435 mm", "1,435 ミリ"]]
+  },
+  {
+    "id": "4220", "name": "臺南", "en": "Tainan", "km": 46.7,
+    "line": ["縱貫線南段", "West Coast Line", "縦貫線南部"],
+    "source": "https://www.railway.gov.tw/tra-tip-web/tip/file/d8e7b68d-7972-4800-ab55-8824da118eca#page=62",
+    "title": ["車站樓上的旅館", "The hotel upstairs", "駅の上のホテル"],
+    "story": ["1936 年的臺南車站，一樓買票搭車，二樓就能住一晚。鐵道旅館早已歇業，老站房保留了下來。2026 年 10 月起，旅客改到新站的地下月台搭車。", "In 1936 you could buy a ticket downstairs at Tainan Station and stay at the hotel upstairs. The hotel closed long ago. The old station still stands, and trains have run underground since October 2026.", "1936年の台南駅では、1階で切符を買い、2階の鉄道ホテルに泊まることができました。ホテルはとうに閉館しましたが、旧駅舎は今も残り、2026年10月からは新駅の地下ホームで列車に乗ります。"],
+    "question": ["臺南老站房的二樓，從前有什麼地方能讓旅客過夜？", "Where could travellers spend the night upstairs at the old station?", "台南の旧駅舎の2階で、旅人が泊まれた施設は？"],
+    "choices": [["鐵道旅館", "Railway hotel", "鉄道ホテル"], ["站員宿舍", "Staff quarters", "駅員宿舎"], ["夜車候車室", "Night train waiting room", "夜行列車の待合室"]]
   },
   {
     "id": "4400", "name": "高雄", "en": "Kaohsiung", "km": 61.2,
@@ -80,7 +89,7 @@ window.stampJourney = [
               ["屏東線", "Pingtung Line", "屏東線"]]
   },
   {
-    "id": "5220", "name": "太麻里", "en": "Taimali", "km": 65.5,
+    "id": "5220", "name": "太麻里", "en": "Taimali", "km": 23.3,
     "line": ["南迴線", "South Link", "南廻線"],
     "source": "https://www.taiwan.net.tw/m1.aspx?id=A12-00495&sNo=0001016",
     "title": ["追一場日出", "Chasing dawn", "朝日を追って"],
@@ -89,6 +98,24 @@ window.stampJourney = [
     "choices": [["音樂會", "A concert", "コンサート"],
               ["帆船賽", "A regatta", "ヨットレース"],
               ["燈籠遊行", "A lantern parade", "ちょうちん行列"]]
+  },
+  {
+    "id": "6000", "name": "臺東", "en": "Taitung", "km": 30.0,
+    "line": ["花東線", "Taitung Line", "花東線"],
+    "source": "https://ihc.cip.gov.tw/EJournal/EJournalCat/704",
+    "title": ["挖土機挖出的三千年", "3,000 years beneath the station", "工事現場に眠る三千年"],
+    "story": ["1980 年，臺東新站整地時，挖土機挖出了約三千年前的石板棺、玉器和陶器。考古隊趕到卑南遺址，和時間賽跑，記錄古人留下的線索。", "In 1980, an excavator clearing land for Taitung’s new station uncovered stone coffins, jade and pottery some 3,000 years old. Archaeologists raced to record the finds at the Peinan Site.", "1980年、台東の新駅の工事で、今から約3千年前の石の棺や玉器、土器が見つかりました。卑南遺跡に駆けつけた考古学者たちは、大急ぎで記録を取りました。"],
+    "question": ["誰趕來記錄臺東新站工地出土的文物？", "Who rushed to record the finds at the station site?", "新駅の工事で出土した品を記録しに来たのは？"],
+    "choices": [["考古學家", "Archaeologists", "考古学者"], ["古生物學家", "Paleontologists", "古生物学者"], ["地質學家", "Geologists", "地質学者"]]
+  },
+  {
+    "id": "6050", "name": "關山", "en": "Guanshan", "km": 12.2,
+    "line": ["臺東線", "Taitung Line", "台東線"],
+    "source": "https://www.guanshan.gov.tw/tour/tour4",
+    "title": ["會轉彎的屋頂", "A roof with a bend", "途中で折れる屋根"],
+    "story": ["從關山站走約一百公尺，還有一座叫「里壠驛」的老車站。它的屋頂像北美洲的穀倉，從屋脊往下畫，斜線走到一半還會轉彎！", "About 100 metres from Guanshan Station stands its predecessor, Lilong. Trace its barn roof down from the peak. The slope changes halfway!", "関山駅から約100メートル先に旧駅舎「里壠駅」があります。北米の納屋に似た屋根を上からたどると、途中で傾きが変わります。"],
+    "question": ["關山舊站的屋頂像什麼？", "What does the roof of old Guanshan Station resemble?", "関山の旧駅舎の屋根は何に似ている？"],
+    "choices": [["穀倉", "A barn", "穀物の倉庫"], ["燈塔", "A lighthouse", "灯台"], ["涼亭的圓頂", "A domed pavilion", "丸屋根のあずまや"]]
   },
   {
     "id": "6070", "name": "池上", "en": "Chishang", "km": 108.7,
@@ -113,7 +140,7 @@ window.stampJourney = [
               ["十二座", "Twelve", "12本"]]
   },
   {
-    "id": "7190", "name": "宜蘭", "en": "Yilan", "km": 57.8,
+    "id": "7190", "name": "宜蘭", "en": "Yilan", "km": 39.3,
     "line": ["宜蘭線", "Yilan Line", "宜蘭線"],
     "source": "https://travel.yilan.gov.tw/zh-tw/attraction/232/",
     "title": ["空中的列車", "A flying train", "空飛ぶ列車"],
@@ -122,6 +149,15 @@ window.stampJourney = [
     "choices": [["鐵路宿舍", "Railway housing", "鉄道宿舎"],
               ["機車庫", "An engine shed", "機関庫"],
               ["貨運月台", "A freight platform", "貨物ホーム"]]
+  },
+  {
+    "id": "7290", "name": "福隆", "en": "Fulong", "km": 18.5,
+    "line": ["宜蘭線", "Yilan Line", "宜蘭線"],
+    "source": "https://fishery.ntpc.gov.tw/upload/ckfinder/files/29-05.pdf#page=7",
+    "title": ["趁火車停靠，買一盒便當", "Lunch at a train stop", "停車中に買う駅弁"],
+    "story": ["從前火車一停靠福隆，小販就在月台上叫賣便當。如今站前好幾家店都賣福隆便當，掀開盒蓋，白飯上常有滷肉、香腸和酸菜。", "When trains stopped at Fulong, vendors called out from the platform selling boxed lunches. Several shops outside the station still make Fulong bentos, often with braised pork, sausage and pickled greens over rice.", "かつて列車が福隆駅に着くと、ホームに駅弁の売り声が響きました。今も駅前の何軒ものお店で福隆弁当を売っています。ご飯の上に豚の煮込みやソーセージ、青菜の漬物がのるのが定番です。"],
+    "question": ["早年火車停靠福隆時，小販在哪裡向車上旅客賣便當？", "Where did vendors stand to sell bentos to passengers when trains stopped at Fulong?", "昔、福隆駅で列車が止まると、売り子はどこから乗客に駅弁を売った？"],
+    "choices": [["月台上", "On the platform", "ホーム"], ["售票窗口", "At the ticket window", "きっぷ売り場"], ["站前廣場", "In the station plaza", "駅前広場"]]
   },
   {
     "id": "7350", "name": "猴硐", "en": "Houtong", "km": 38.1,

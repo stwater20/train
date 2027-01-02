@@ -10,16 +10,16 @@ import stamp_guides
 
 PATH = '/stamps/'
 ART = '/stamps/photos/7350.webp'
-VERSION = '2027010201'
+VERSION = '2027010203'
 NAME = {'zh': '台灣鐵道集章旅', 'en': 'Taiwan Rail Stamp Journey', 'ja': '台湾鉄道スタンプ旅'}
 HOME = {'zh': '回首頁', 'en': 'Back to home', 'ja': 'ホームに戻る'}
 COPY = {
-    'zh': ('火車集章小遊戲', '搭上線上列車，走訪台鐵環島路線的 12 座車站。從新竹車站鐘樓到彰化扇形車庫，答對在地小問答，蓋下原創紀念章，保存自己的集章冊。',
-           '搭火車環島答題，集齊 12 枚紀念章。', '出發', '請啟用 JavaScript 後遊玩。'),
-    'en': ('Station quiz game', 'Visit 12 stations on a virtual train trip around Taiwan. Answer questions about local landmarks, collect original stamps and save your stamp book.',
-           'Answer questions and collect 12 stamps.', 'Play', 'Please enable JavaScript to play.'),
-    'ja': ('駅めぐりクイズ', 'オンラインで台湾鉄道の12駅をめぐるスタンプラリー。各地の名所にまつわるクイズに答えて、オリジナルスタンプを集めよう。スタンプ帳は保存できます。',
-           'クイズに答えて全12駅のスタンプを集めよう。', '出発', 'JavaScript を有効にしてください。'),
+    'zh': ('火車集章小遊戲', '搭上線上列車，走訪台鐵環島路線的 16 座車站。從新竹的鐘樓到福隆的便當，看實景照片、答對在地小問答，蓋下原創紀念章，保存自己的集章冊。',
+           '搭火車環島答題，集齊 16 枚紀念章。', '出發', '請啟用 JavaScript 後遊玩。'),
+    'en': ('Station quiz game', 'Visit 16 stations on a virtual train trip around Taiwan. Answer questions about local landmarks, collect original stamps and save your stamp book.',
+           'Answer questions and collect 16 stamps.', 'Play', 'Please enable JavaScript to play.'),
+    'ja': ('駅めぐりクイズ', 'オンラインで台湾鉄道の16駅をめぐるスタンプラリー。各地の名所にまつわるクイズに答えて、オリジナルスタンプを集めよう。スタンプ帳は保存できます。',
+           'クイズに答えて全16駅のスタンプを集めよう。', '出発', 'JavaScript を有効にしてください。'),
 }
 
 

@@ -39,6 +39,15 @@ window.railPhotos = {
     "license": "政府網站資料開放宣告",
     "licenseUrl": "https://afrch.forest.gov.tw/EN/opendata"
   },
+  "4220": {
+    "title": "Tainan Taiwan TRA-Tainan-Station-01.jpg",
+    "author": "CEphoto, Uwe Aranas",
+    "source": "https://commons.wikimedia.org/wiki/File:Tainan_Taiwan_TRA-Tainan-Station-01.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "year": 2015,
+    "focus": 57
+  },
   "4400": {
     "title": "高雄車站-廣場-20250131.jpeg",
     "author": "Jacky25638",
@@ -61,6 +70,24 @@ window.railPhotos = {
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
   },
+  "6000": {
+    "title": "TRA Taitung Station 20180502.jpg",
+    "author": "Rsa",
+    "source": "https://commons.wikimedia.org/wiki/File:TRA_Taitung_Station_20180502.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "year": 2018,
+    "focus": 56
+  },
+  "6050": {
+    "title": "TRA Guanshan Station June 21st, 2014.jpg",
+    "author": "SSR2000",
+    "source": "https://commons.wikimedia.org/wiki/File:TRA_Guanshan_Station_June_21st,_2014.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "year": 2014,
+    "focus": 47
+  },
   "6070": {
     "title": "Chishang Station-20230504",
     "author": "Rsa",
@@ -82,6 +109,15 @@ window.railPhotos = {
     "license": "CC BY 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
     "focus": 18
+  },
+  "7290": {
+    "title": "TRA Fulong Station 20200621.jpg",
+    "author": "Solomon203",
+    "source": "https://commons.wikimedia.org/wiki/File:TRA_Fulong_Station_20200621.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "year": 2020,
+    "focus": 58
   },
   "7350": {
     "title": "TRA Houtong Station and a black cat 20110604.jpg",

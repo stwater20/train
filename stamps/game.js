@@ -103,6 +103,7 @@
   const album=t('集章冊','Stamp book','スタンプ帳');
   const bonus=t('進階挑戰','Bonus challenge','応用クイズ');
   const stationGuide=t('車站導覽','Station guide','駅ガイド');
+  const bento=t('鐵路便當','Bento','駅弁');
   const stars=()=>Object.keys(learned).length+' / '+stops.length;
   const done=t('已集章','Stamped','収集済み');
   const guide=t('玩法說明','How to play','遊び方');
@@ -128,7 +129,7 @@
     const original=link((full?meta.title+' · ':'')+meta.author,meta.source);
     original.title=meta.title;
     container.className='photoCredit';
-    container.replaceChildren('© ',original,' · ',link(meta.license,meta.licenseUrl),
+    container.replaceChildren(meta.year?meta.year+' · © ':'© ',original,' · ',link(meta.license,meta.licenseUrl),
       full?t(' · 已縮放為 WebP，縮圖依版面裁切',' · Resized to WebP, cropped in previews',' · WebP に縮小、プレビューは一部切り抜き'):'');
   }
 
@@ -144,6 +145,8 @@
     $('story').textContent=local(s.story);
     $('more').href=guidePath(s);
     $('more').textContent=stationGuide;
+    $('food').href=guidePath(s)+'#bento';
+    $('food').textContent=bento;
     $('board').href=(lang==='zh'?'':'/'+lang)+'/live/tra/'+s.en.toLowerCase()+'/';
     $('board').innerHTML=icon('train')+t('車站時刻','Departures','時刻表');
     $('postcard').src=illustration(s);
@@ -255,7 +258,7 @@
     const all=Object.keys(learned).length===stops.length;
     show('solved',`<p class="eyebrow">${station(s)} · ${bonus}</p>
       <div class="award">${icon('star')} ${stars()}</div>
-      <h2 id="dialogTitle">${all?t('12 站全答對了！','All 12 solved!','全12駅クリア！'):t('答對了！','Correct!','正解！')}</h2>
+      <h2 id="dialogTitle">${all?t('16 站全答對了！','All 16 solved!','全16駅クリア！'):t('答對了！','Correct!','正解！')}</h2>
       <p class="explain"><strong>${local(lesson.options[0])}</strong>${local(lesson.reason)}</p>
       <a class="reference" href="${lesson.source}" target="_blank" rel="noopener noreferrer">${t('官方延伸閱讀','Official source','公式資料')}</a>
       <div class="row"><button id="returnStamp" class="secondary">${t('回看站章','My stamp','スタンプへ')}</button>
@@ -291,7 +294,7 @@
   }
   function viewStamp(fresh=false) {
     const s=stops[current], next=nextStop(), complete=next<0;
-    const heading=complete?t('環島集章完成！','All 12 collected!','全駅制覇！'):
+    const heading=complete?t('環島集章完成！','All 16 collected!','全駅制覇！'):
       fresh?t('收集到新章！','New stamp collected!','スタンプ獲得！'):station(s);
     receipt(current,heading,(fresh || complete?station(s)+' · ':'')+count()+' / '+stops.length,
       `${complete?'':'<button class="secondary" id="see">'+album+'</button>'}
@@ -315,7 +318,7 @@
     const location = ({
       1000:t('服務中心','visitor center','サービスセンター'),
       5120:t('行李房','baggage office','手荷物窓口'),
-    })[s.id] || (['2260','6070','7190','7350'].includes(s.id)?
+    })[s.id] || (['2260','6050','6070','7190','7290','7350'].includes(s.id)?
       t('售票窗口','ticket window','きっぷ売り場'):t('服務台','information desk','案内所'));
     const story=t(
       `臺鐵 2022 年「幸福美好 111」活動時，${station(s)}的紀念章就放在${location}。現在想蓋實體章，請先向車站確認。`,
@@ -348,6 +351,7 @@
       <div class="row">${actions}</div>
       <div class="resourceLinks">
         <a href="${guidePath(s)}" target="_blank" rel="noopener">${stationGuide}</a>
+        <a href="${guidePath(s)}#bento" target="_blank" rel="noopener">${bento}</a>
         <a href="${official(s)}" target="_blank" rel="noopener noreferrer">${t('臺鐵官網','Taiwan Railway','台鉄公式')}</a>
       </div>
       ${stampHistory(s)}`);
@@ -388,7 +392,7 @@
     show('help',`<img class="master" src="/stamps/train.svg" alt="">
       <h2 id="dialogTitle">${guide}</h2>
       <ol>
-        <li>${t('點地圖上的站名搭車，或從臺北出發。沿西部海線、南迴和東部幹線，收集 12 枚章。','Start at Taipei or select any station on the map. Collect 12 stamps along the west coast, South Link and eastern routes.','台北から出発するか、地図の駅名をタップ。海岸線、南廻線、東部幹線をめぐり、12個のスタンプを集めよう。')}</li>
+        <li>${t('點地圖上的站名搭車，或從臺北出發。沿西部海線、南迴和東部幹線，收集 16 枚章。','Start at Taipei or select any station on the map. Collect 16 stamps along the west coast, South Link and eastern routes.','台北から出発するか、地図の駅名をタップ。海岸線、南廻線、東部幹線をめぐり、16個のスタンプを集めよう。')}</li>
         <li>${t('讀車站故事，按「挑戰蓋章」。答對問題後，按下印章，錯了也可以再試。','Read the story and start the stamp challenge. Answer the quiz, then press the stamp. You can retry as often as you like.','駅の物語を読んでクイズに挑戦。正解したらスタンプを押そう。何度でもやり直せます。')}</li>
         <li>${t('蓋好章後，玩進階挑戰就能拿星星。也可以從集章冊點選已蓋的章，再回來試試。','Try the bonus challenge after stamping to earn a star. Tap a collected stamp to come back later.','スタンプを押したら応用クイズで星を集めよう。スタンプ帳の印からも挑戦できます。')}</li>
         <li>${t('集章冊會存在這個瀏覽器，也能下載成圖片。想親自走訪，可以點開各站介紹和時刻。','Your stamps stay in this browser. Save the book as an image or open the links to plan a visit.','記録はこのブラウザに保存されます。画像を保存したり、紹介や時刻表で旅の計画を立てたりできます。')}</li>
