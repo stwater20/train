@@ -226,19 +226,25 @@ def describe(note, previous):
     return '\n'.join(lines)
 
 
-def check_release(tag, sha):
-    release = api(f'releases/tags/{tag}')
-    require(not release['draft'] and not release['prerelease'] and release['tag_name'] == tag,
-            f'{tag} must be a published stable release')
+def check_tag(tag, sha):
     obj = api(f'git/ref/tags/{tag}')['object']
     if obj['type'] == 'tag':
         obj = api('git/tags/' + obj['sha'])['object']
     require(obj['type'] == 'commit' and obj['sha'] == sha, f'Remote tag mismatch: {tag}')
+
+
+def check_release(tag, sha):
+    release = api(f'releases/tags/{tag}')
+    require(not release['draft'] and not release['prerelease'] and release['tag_name'] == tag,
+            f'{tag} must be a published stable release')
+    check_tag(tag, sha)
     print(release['html_url'])
 
 
 def publish_release(note, body):
     tag, sha = note['version'], note['sha']
+    payload = dict(tag_name=tag, name=f"{tag} {note['title']['zh']}", body=body,
+                   draft=False, prerelease=False, make_latest='true')
     if tag_target(tag):
         # A previous attempt may have created just the tag. Leave all existing releases intact.
         result = subprocess.run(['gh', 'api', f'repos/{REPO}/releases/tags/{tag}'],
@@ -247,8 +253,10 @@ def publish_release(note, body):
             check_release(tag, sha)
             return
         require('HTTP 404' in result.stderr, result.stderr)
-    payload = dict(tag_name=tag, target_commitish=sha, name=f"{tag} {note['title']['zh']}",
-                   body=body, draft=False, prerelease=False, make_latest='true')
+        # The remote tag is authoritative. Do not ask GitHub to create it again.
+        check_tag(tag, sha)
+    else:
+        payload['target_commitish'] = sha
     subprocess.run(['gh', 'api', '--method', 'POST', f'repos/{REPO}/releases', '--input', '-', '--silent'],
                    input=json.dumps(payload), check=True, text=True)
     check_release(tag, sha)

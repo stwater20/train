@@ -131,6 +131,21 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.entry(dict(self.base, sha=head), other, TODAY)
 
+    def test_new_release_targets_sha_but_existing_tag_is_verified_and_reused(self):
+        note = dict(self.base, title=TEXT)
+        with patch.object(release, 'check_release'), patch.object(release, 'check_tag') as verify, \
+                patch.object(release, 'tag_target', side_effect=[None, note['sha']]), \
+                patch.object(release.subprocess, 'run') as request:
+            release.publish_release(note, 'First attempt')
+            self.assertEqual(json.loads(request.call_args.kwargs['input'])['target_commitish'], note['sha'])
+            request.return_value.returncode = 1
+            request.return_value.stderr = 'gh: Not Found (HTTP 404)'
+            release.publish_release(note, 'Recovery')
+            verify.assert_called_once_with(note['version'], note['sha'])
+            payload = json.loads(request.call_args.kwargs['input'])
+            self.assertEqual(payload['tag_name'], note['version'])
+            self.assertNotIn('target_commitish', payload)
+
     def test_recovery_must_match_uploaded_manifest(self):
         deployed = self.commit('feat: page')
         head = self.commit('docs: notes', 'README.md')

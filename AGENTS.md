@@ -35,6 +35,8 @@
 3. 查看 [Actions 執行結果](https://github.com/stwater20/train/actions/workflows/production.yml)，檢查正式頁面、版本與 Release，回報連結。若部署成功而發版中斷，先重跑失敗的 job，或在最新 main 執行 Run workflow。遇到標籤衝突，保留原標籤並查明原因。不可把測試、草稿、私人影片當成正式紀錄。
 4. 此流程部署 GitHub Pages。獨立的 Cloudflare Worker 仍依服務本身流程部署。若實際更新正式服務，需將核准的服務更新說明與對應公開頁面一起納入同一批發版，並驗證服務。
 
+若補發期間工作流程已更動，GitHub 可能拒絕用內建權杖為舊提交建立標籤。依 [GitHub 發布規則](https://docs.github.com/en/rest/releases/releases#create-a-release)，先比對成功部署的 SHA、網站包和遠端標籤。只有在已獲發布授權、確認缺少標籤時，才用有權限的帳號補上該標籤，再從最新 main 執行 Run workflow。既有標籤會經過遠端驗證後沿用，不要移動它。
+
 ## 玩家看到的版本
 
 - 首頁、路線與捷運大廳的版號連到三語 `/updates/`，保留 `/updates/scenery/` 美術專題。新增功能和主版才顯示一次提醒，修訂版安靜更新。
