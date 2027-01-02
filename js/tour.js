@@ -17,6 +17,8 @@ const TOUR_POI={
       L('左側月台外還有幾股側線。這一段把貨車留在站內，讓區間車進站。','Look past the left platform for a row of sidings with freight wagons in our scene.','左のホームの先にも側線が続きます。ゲームではそこに貨車を留置しています。'),[51,-25,14,-56,13,4,34]],
     [3780,'R',L('吉安南端','South of Ji’an','吉安駅の南端'),
       L('出了月台，注意右側的道岔，列車又要回到單線了。','Follow the turnout on the right as the tracks narrow to one again.','ホームを出ると右の分岐器を通り、再び単線になります。'),[52,10,6,-49,-11,4,25]],
+    [4269,'L',L('吉安南側平交道','Level crossing south of Ji’an','吉安駅南の踏切'),
+      L('從左窗往外看，黑黃相間的遮斷桿後，等候的車子一閃就過去了。','Look left for a glimpse of a car waiting behind the striped barrier.','左の車窓から、黄と黒の遮断かんの向こうに踏切待ちの車が一瞬見えます。'),[16.5,-8.15,2,1.6,0,2.25,29],4264],
     [5500,'R',L('稻香田間','Daoxiang fields','稲香の田畑'),
       L('右手邊的水圳順著鐵路延伸，田埂把水田分成一格一格。','An irrigation ditch follows the tracks on the right, beside a patchwork of paddies.','右の線路沿いに用水路が走り、あぜ道が水田を区切っています。'),[60,32,10,-51,-30,4,31]],
     [7400,'L',L('吉豐路並行段','Along Jifeng Road','吉豊路と並走'),

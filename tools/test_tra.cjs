@@ -23,7 +23,7 @@ async function run(){
     const boardStart=page.locator('#practiceFromBoards');
     const distances=page.locator('[data-practice] [data-distance]');
     assert.ok(await boardStart.isChecked());
-    assert.deepEqual(await distances.allTextContents(),Array(4).fill('800'));
+    assert.deepEqual(await distances.allTextContents(),['836','800','640','800']);
     await boardStart.uncheck();
     assert.deepEqual(await distances.allTextContents(),Array(4).fill('280'));
     await boardStart.check();
@@ -62,10 +62,11 @@ async function run(){
       setDiff('easy');
       await startGame(false,{mode:'regular'});
       // Independently check each post in world space, including the curve at Zhixue.
-      // The near platform edge is 255 m short of the stop mark on this route.
+      // Each stop mark is 25 m before the far edge. The platforms at Ji'an,
+      // Zhixue, Pinghe and Shoufeng span 316, 280, 120 and 280 m respectively.
       const boards=R3.scene.children.filter(o=>o.name.startsWith('tra-approach-'));
       check(boards.length===20&&!R3.scene.getObjectByName('tra-500m'),'four sets of five countdown boards');
-      for(const [i,entry] of [3145,12145,15045,16945].entries()){
+      for(const [i,entry] of [3109,12145,15205,16945].entries()){
         const st=STATIONS[i+1];
         check(st.pos-approachDistance(i+1)===entry-545,'practice before first board '+st.name);
         for(let n=5;n>=1;n--){
@@ -221,7 +222,7 @@ async function run(){
       check(!S.spad && currentLimit()===45,'protected recovery');
       S=fresh();beginService({mode:'practice',stop:3});
       check(!S.lead && currentLimit()===110,'no artificial traffic in stopping practice');
-      check(S.pos===14500,'start before the first Pinghe board');
+      check(S.pos===14660,'start before the first Pinghe board');
       return seen;
     });
     assert.deepEqual(result.map(r=>r[1]),['8','10','12','9','14','8','8','4']);

@@ -310,6 +310,38 @@ function valleyTowns(api,{lot,pad,road,home,asphalt,concrete,pools}){
       f(0,dir*((end+22)*.5),-.04,8,end-21.9,.18,0x636467);
       for(const side of [-1,1])f(3.48*side,dir*((end+22)*.5),.061,.14,end-22,.02,white);
     }
+    if(c===4269){
+      // The camera looks across the gate into the field south of Ji'an.
+      // Leave the signal sightline and both sides of the road open.
+      for(const dir of [-1,1]){
+        for(const side of [-1,1]){
+          const a=side*4.35;
+          f(a,dir*11.4,.59,.12,9.4,.23,0x9fa6a1);
+          f(a,dir*11.4,.695,.148,9.4,.039,0xc9c9bb);
+          for(let i=0;i<5;i++){
+            const x=dir*(6.84+i*2.28);
+            f(a+side*.117,x,-.06,.14,.1,1.41,steel);
+            f(a-side*.065,x,.619,.025,.133,.082,0xffc04a);
+          }
+          for(let i=0;i<6;i++){
+            const seed=c+dir*314+side*18+i;
+            const s=c+side*(5.45+i*.86),x=dir*(3.65+rnd(seed)*1.85);
+            shrub(s,x,-.12,2.21+rnd(seed+22),.61+.45*rnd(seed+66),seed);
+          }
+        }
+        for(let i=0;i<3;i++){
+          const x=dir*(19+15*i);
+          garden(c-8,x,4.9+2*rnd(5+x));
+          garden(c+12,x+dir*2,6+3*rnd(10+x));
+          for(const a of [-9,8])shrub(c+a,x,-.15,3.5,1.36,120+x+a);
+        }
+      }
+      for(let i=0;i<8;i++){
+        const s=c-14-i*5,x=12+2*rnd(i+6);
+        shrub(s,x,-.18,3.5,1.48,rnd(s)*81);
+        if(i%3!==0)garden(s,x+8+4*rnd(s),4.5+3.3*rnd(s+1));
+      }
+    }
   }
   // Winches, caps and rooflines face the running line. The higher skyline
   // thins out south of Ji'an. Long unbuilt intervals are intentional.

@@ -1,0 +1,19 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "台鐵 EMU800 與吉安平交道",
+    "en": "The EMU800 and the crossing south of Ji’an",
+    "ja": "台鉄EMU800形と吉安駅南の踏切"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "EMU800 駕駛台重新配置了車站顯示器、ATP 和煞車壓力錶。最後 100 公尺可讀到 0.1 公尺，剛越過停車點時會用加號標出超過的距離。",
+        "en": "The EMU800 cab has a revised station display, ATP panel and brake gauge. The last 100 metres count down in tenths of a metre. A plus sign shows how far you’ve just passed the stop marker.",
+        "ja": "EMU800形の駅名表示器、ATPモニター、ブレーキ圧力計の配置を見直しました。残り100 mを切ると0.1 m単位で表示し、停止位置を少し過ぎると距離に＋が付きます。"
+      },
+      "url": "/hualien/"
+    }
+  ]
+}

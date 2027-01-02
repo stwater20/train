@@ -147,7 +147,7 @@ function loadValley(){
     if(!valleyScripts.has(key))valleyScripts.set(key,new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.async=false;
-      const rev=['valley','valley-stations','valley-river'].includes(key)?'2027010211':'2026123173';
+      const rev=key==='valley'?'2027010218':['valley-stations','valley-river'].includes(key)?'2027010211':'2026123173';
       script.src=new URL('js/'+key+'.js?v='+rev,siteRoot);
       script.onload=resolve;
       script.onerror=()=>{valleyScripts.delete(key);reject(new Error('Missing scenery: '+key))};
@@ -236,7 +236,7 @@ async function prepareCab(approach){
       import(modulePath).then(m=>m.prepare()).catch(err=>console.warn('Route artwork unavailable',err)),
       new Promise(resolve=>setTimeout(resolve,6000))
     ]) : null;
-    const [[,,buildArt],fleet,,way,,kanto,,stops]=await Promise.all([
+    const [[,,buildArt],fleet,,way,,kanto,,stops,,tra]=await Promise.all([
       Promise.race([Promise.all([engineReady,fontsReady,artReady]),new Promise(r=>setTimeout(()=>r([]),12000))]),
       THSR||BULLET?inTime(import('./n700st.js?v=2027010206')):null,
       inTime(loadCoaches()),
@@ -250,12 +250,16 @@ async function prepareCab(approach){
       (KY||KK)&&STYLE!=='block'?inTime(import('./kanto-stops.js?v=2027010102'))
         .catch(err=>console.warn('Using the standard station signs',err)):null,
       VALLEY?inTime(loadValley()):null,
+      TRA_LINE&&STYLE!=='block'?Promise.race([
+        import('./tra-wayside.js?v=2027010218').catch(err=>console.warn('Using standard signals',err)),
+        new Promise(resolve=>setTimeout(resolve,4500))
+      ]):null,
     ]);
     clearTimeout(slow);
     filesReady=true;
     if(window.THREE){
       await paint(1);
-      await init3D(buildArt,fleet,way,kanto,stops,paint);
+      await init3D(buildArt,fleet,way,kanto,stops,paint,tra);
     }
   }catch(err){ console.error(err); R3=null; }
   clearTimeout(slow);

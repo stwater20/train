@@ -18,7 +18,7 @@
 // offline poster renderer load these classic scripts in dependency order.
 (() => {
   let pending;
-  window.loadModelRenderer = () => pending ??= Promise.all(["/track/vendor/three.r149.min.js?v=2026122920","/js/taiwan-cabs.js?v=2026123020","/js/japan-cabs.js?v=2027010102","/js/picture-train.js?v=2027010102","/js/model-car.js?v=2027010106","/js/model-scenery.js?v=2026123020","/js/model-stage.js?v=2026123020"].map(src => new Promise(done => {
+  window.loadModelRenderer = () => pending ??= Promise.all(["/track/vendor/three.r149.min.js?v=2026122920","/js/taiwan-cabs.js?v=2026123020","/js/japan-cabs.js?v=2027010102","/js/picture-train.js?v=2027010218","/js/model-car.js?v=2027010106","/js/model-scenery.js?v=2026123020","/js/model-stage.js?v=2026123020"].map(src => new Promise(done => {
     const script = document.createElement('script');
     script.async = false;
     script.src = src;
@@ -46,7 +46,7 @@
   <div id="scene" aria-busy="true" data-hall="studio">
     <canvas id="land" aria-hidden="true"></canvas>
     <canvas id="weather" aria-hidden="true"></canvas>
-    <img id="still" src="/art/models/emu800.webp?v=2026123020" alt="" width="960" height="540" fetchpriority="high">
+    <img id="still" src="/art/models/emu800.webp?v=2027010218" alt="" width="960" height="540" fetchpriority="high">
     <canvas id="display" tabindex="0" aria-label="ドラッグまたは矢印キーで回転、プラス・マイナスキーで拡大縮小"></canvas>
     <canvas id="optics" aria-hidden="true"></canvas>
     <div class="strip">
@@ -139,7 +139,7 @@
   <div class="finder"><div id="tabs" role="group" aria-label="絞り込み"><button type="button" data-filter="all" aria-pressed="true">すべて<small></small></button><button type="button" data-filter="tw" aria-pressed="false">台湾<small></small></button><button type="button" data-filter="jp" aria-pressed="false">日本<small></small></button><button type="button" data-filter="saved" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4Z"/></svg>お気に入り<small></small></button></div>
   <label id="query"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6"/></svg><input type="search" id="search" placeholder="車両・路線を検索" aria-label="車両・路線を検索" autocomplete="off"></label></div>
   <div id="models"><a class="model" href="?train=emu800" data-key="emu800" style="--paint:#164781">
-          <div class="mini"><img src="/art/models/emu800.webp?v=2026123020" width="960" height="540" loading="eager" alt=""><small>01</small><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4Z"/></svg></div>
+          <div class="mini"><img src="/art/models/emu800.webp?v=2027010218" width="960" height="540" loading="eager" alt=""><small>01</small><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4Z"/></svg></div>
           <strong>EMU800</strong><span>台鉄区間車</span></a><a class="model" href="?train=emu500" data-key="emu500" style="--paint:#173b8b">
           <div class="mini"><img src="/art/models/emu500.webp?v=2026123020" width="960" height="540" loading="eager" alt=""><small>02</small><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4Z"/></svg></div>
           <strong>EMU500</strong><span>台鉄区間車</span></a><a class="model" href="?train=emu900" data-key="emu900" style="--paint:#609c27">

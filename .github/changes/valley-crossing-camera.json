@@ -1,0 +1,19 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "吉安南側平交道電影鏡位",
+    "en": "A trackside view south of Ji’an",
+    "ja": "吉安駅南の踏切からの眺め"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "花東線電影模式新增「吉安南側平交道」。在設定的「沿線景點」選取這個鏡位，白天看列車掠過田邊，入夜後看頭燈掃過路面。",
+        "en": "In the Hualien Line’s cinema settings, choose “Level crossing south of Ji’an” under Scenic spots. Watch the train pass the fields by day or its headlights sweep across the road at night.",
+        "ja": "花東線のシネマモードで設定を開き、「沿線の見どころ」から「吉安駅南の踏切」を選べます。昼は田畑を走る列車、夜は路面を照らす前照灯をお楽しみください。"
+      },
+      "url": "/hualien/"
+    }
+  ]
+}

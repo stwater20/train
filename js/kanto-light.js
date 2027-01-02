@@ -27,12 +27,12 @@ export function lightSaloon(T,group,layout){
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader=`
       varying vec3 coachCoord;
-      #ifdef SALOON_AISLE
+      #if defined(SALOON_AISLE) || defined(EMU800_FITTINGS)
         varying vec3 coachEye;
       #endif
     `+shader.vertexShader.replace('#include <project_vertex>',`
       #include <project_vertex>
-      #ifdef SALOON_AISLE
+      #if defined(SALOON_AISLE) || defined(EMU800_FITTINGS)
         coachEye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix);
       #endif
       #ifdef USE_INSTANCING
@@ -43,7 +43,7 @@ export function lightSaloon(T,group,layout){
     `);
     shader.fragmentShader=`
       varying vec3 coachCoord;
-      #ifdef SALOON_AISLE
+      #if defined(SALOON_AISLE) || defined(EMU800_FITTINGS)
         varying vec3 coachEye;
       #endif
       uniform sampler2D windowLight;
@@ -83,6 +83,7 @@ export function lightSaloon(T,group,layout){
       vec3 reflected=vec3(.018,.033,.041)*daylight*windowSide*(1.-edge);
       outgoingLight=outgoingLight*(ambient+beamColor*sky)+reflected;
       outgoingLight*=mix(vec3(.98,.94,.895),vec3(.95,.992,1.04),daylight);
+      #ifndef EMU800_CLOTH
       // Careful satin highlights on handrails, window reveals and seat edges.
       // Geometric derivatives work for both static batches and instances.
       vec3 n=cross(dFdx(coachCoord),dFdy(coachCoord));
@@ -98,12 +99,30 @@ export function lightSaloon(T,group,layout){
       #endif
       float bevel=abs(n.x)*abs(n.y)+abs(n.x)*abs(n.z);
       float gloss=smoothstep(.04,.45,bevel);
+      #ifdef EMU800_FITTINGS
+        // A dark rubber handhold should not pick up the same strip of
+        // reflected sky as the stainless rails directly above it.
+        float bright=smoothstep(.04,.2,diffuseColor.g);
+        gloss*=bright;
+        if(coachDetail>.5 && bright>0.){
+          vec3 reflectedRay=reflect(normalize(coachCoord-coachEye),n);
+          float chrome=bright*smoothstep(.046,.085,diffuseColor.b-diffuseColor.r);
+          float rim=1.-smoothstep(.035,.26,abs(abs(reflectedRay.x)-.75));
+          float ceiling=smoothstep(.3,.85,reflectedRay.y);
+          vec3 steelTone=outgoingLight*(.16+.87*ceiling)+vec3(.86,.84,.78)*rim;
+          outgoingLight=mix(outgoingLight,steelTone,chrome);
+        }
+      #endif
       outgoingLight+=vec3(.131,.151,.17)*gloss*(.19+.81*smoothstep(.85,1.11,y))*(.57+.43*daylight);
       // Cool linear glints on stainless steel. Keep the saturated
       // upholstery and signage matt under the same window lighting.
       float steel=1.-smoothstep(.027,.095,abs(outgoingLight.r-outgoingLight.b));
+      #ifdef EMU800_FITTINGS
+        steel*=bright;
+      #endif
       float streak=1.-smoothstep(.02,.215,abs(abs(n.x)-.84));
       outgoingLight+=vec3(.135,.168,.18)*streak*steel*(.4+.6*daylight);
+      #endif
       outgoingLight+=vec3(.10,.14,.19)*passing*portal*edge;
       outgoingLight*=1.-.13*(1.-smoothstep(.0,.19,abs(y-.06)))*edge;
       outgoingLight+=seat*vec3(.011,.021,.032)*daylight;
@@ -162,6 +181,10 @@ export function lightSaloon(T,group,layout){
     }
     obj.material.extensions={...obj.material.extensions,derivatives:true};
     if(AL&&TRAIN.key!=='dl')obj.material.defines={...obj.material.defines,FOREST_TIMBER:1};
+    if(TRAIN.key==='emu800'){
+      if(obj.name==='commuter-seat-shells')obj.material.defines={...obj.material.defines,EMU800_CLOTH:1};
+      if(obj.name==='emu800-fixtures')obj.material.defines={...obj.material.defines,EMU800_FITTINGS:1};
+    }
     obj.material.onBeforeCompile=setup;
   }
   const x=half;

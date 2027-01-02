@@ -1,0 +1,18 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "台鐵平交道與閉塞號誌",
+    "en": "Taiwan Railways crossings and block signals",
+    "ja": "台鉄の踏切と閉そく信号機"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "台鐵沿線換上帶遮光罩與檢修梯的閉塞號誌。平交道紅燈朝道路交替閃爍，遮斷桿隨列車接近放下，也會等前車尾端離開。",
+        "en": "Taiwan Railways block signals now have individual hoods and access ladders. Alternating red lights face the road. Crossing barriers lower on approach and account for the rear of the train ahead.",
+        "ja": "台鉄の閉そく信号機にひさしと点検用のはしごが付きました。踏切の赤い警報灯は道路に向かって交互に点滅し、先行列車の最後尾が通過するまで遮断かんは上がりません。"
+      }
+    }
+  ]
+}

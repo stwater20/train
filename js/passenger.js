@@ -15,7 +15,7 @@ const sitButton=attr=>'<button class="btn" type="button" data-'+attr+'="3" hidde
 const coachBuilders={};
 async function loadCoaches(){
   // Prefetch only the layouts that can be selected without leaving this route.
-  const lighting=import('./kanto-light.js?v=2027010121')
+  const lighting=import('./kanto-light.js?v=2027010218')
     .then(m=>coachBuilders.illuminate=m.lightSaloon)
     .catch(err=>console.warn('Using standard saloon lighting',err));
   if(ROUTE.key==='enoden'){
@@ -32,7 +32,7 @@ async function loadCoaches(){
     THSR&&!coachBuilders.amenities&&import('./thsr-seat.js?v=2027010121')
       .then(m=>coachBuilders.amenities??=m.mountAmenities()),
     TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010106').then(m=>coachBuilders.standard=m.buildStandardCoach),
-    !THSR&&import('./commuter.js?v=2026123173').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
+    !THSR&&import('./commuter.js?v=2027010218').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
 // On a bench the view across the aisle is on the opposite side of the train.

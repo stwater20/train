@@ -8,7 +8,6 @@ from model_profiles import profile
 
 PATH = '/trains/models/'
 REV = '2026122920'
-POSTER_REV = '2026123020'
 STAGE_REV = '2026123020'
 TRAIN_REV = '2027010102'
 MODEL_CAR_REV = '2027010106'
@@ -41,6 +40,10 @@ ICONS = {
     'search':'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
     'check':'M4 12l5 5L20 6',
 }
+
+def poster_rev(key):
+    return '2027010218' if key == 'emu800' else '2026123020'
+
 def icon(name):
     name=name.removesuffix('Full')
     return f'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[name]}"/></svg>'
@@ -75,10 +78,10 @@ def edition(site,lang):
     for j,m in enumerate(models):
         code,label,key=map(h,(m['code'],m['name'],m['key']))
         cards+=f'''<a class="model" href="?train={key}" data-key="{key}" style="--paint:{m["accent"]}">
-          <div class="mini"><img src="/art/models/{key}.webp?v={POSTER_REV}" width="960" height="540" loading="{'eager' if j<5 else 'lazy'}" alt=""><small>{j+1:02}</small>{icon('save')}</div>
+          <div class="mini"><img src="/art/models/{key}.webp?v={poster_rev(key)}" width="960" height="540" loading="{'eager' if j<5 else 'lazy'}" alt=""><small>{j+1:02}</small>{icon('save')}</div>
           <strong>{code}</strong><span>{label}</span></a>'''
     scripts=['track/vendor/three.r149.min','js/taiwan-cabs','js/japan-cabs','js/picture-train','js/model-car','js/model-scenery','js/model-stage']
-    revs={'track/vendor/three.r149.min':REV,'js/picture-train':TRAIN_REV,
+    revs={'track/vendor/three.r149.min':REV,'js/picture-train':'2027010218',
           'js/japan-cabs':TRAIN_REV,'js/model-car':MODEL_CAR_REV}
     src=[f'/{x}.js?v={revs.get(x, STAGE_REV)}' for x in scripts]
     search=t('搜尋車型、路線','Find a train or line','車両・路線を検索')
@@ -139,7 +142,7 @@ def edition(site,lang):
   <div id="scene" aria-busy="true" data-hall="studio">
     <canvas id="land" aria-hidden="true"></canvas>
     <canvas id="weather" aria-hidden="true"></canvas>
-    <img id="still" src="/art/models/{models[0]['key']}.webp?v={POSTER_REV}" alt="" width="960" height="540" fetchpriority="high">
+    <img id="still" src="/art/models/{models[0]['key']}.webp?v={poster_rev(models[0]['key'])}" alt="" width="960" height="540" fetchpriority="high">
     <canvas id="display" tabindex="0" aria-label="{t('拖曳或按方向鍵旋轉模型，按加減鍵縮放','Drag or use arrow keys to rotate. Use plus and minus to zoom.','ドラッグまたは矢印キーで回転、プラス・マイナスキーで拡大縮小')}"></canvas>
     <canvas id="optics" aria-hidden="true"></canvas>
     <div class="strip">

@@ -154,9 +154,20 @@ function comfortSays(){
 }
 
 /* 平交道障礙的畫面：車子停在軌道上、特殊信號閃爍 */
-let obsLamp=null;
 function driveRender(dt){
-  const O=S.obs; if(!R3 || !O) { if(obsLamp) obsLamp.visible=false; return; }
+  if(!R3)return;
+  const O=S.obs;
+  let obsLamp=R3.obsLamp;
+  // The same 3D world survives a restart, a film seek and a change of service.
+  // Restore the waiting car even when the event ended between rendered frames.
+  const on=O?.state==='active'||O?.state==='stopped';
+  const parked=R3.obstructedCar;
+  if(parked&&(!on||parked.event!==O)){
+    parked.car.position.copy(parked.position);
+    parked.car.quaternion.copy(parked.quaternion);
+    R3.obstructedCar=null;
+  }
+  if(!O||O.state==='wait'){if(obsLamp)obsLamp.visible=false;return;}
   const T=THREE;
   if(!obsLamp){
     const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'); const g=x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.25,'rgba(255,255,255,.6)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64);
@@ -166,13 +177,24 @@ function driveRender(dt){
     const head=new T.Mesh(new T.BoxGeometry(0.9,0.9,0.18),new T.MeshStandardMaterial({color:0x151515})); head.position.y=3.6; obsLamp.add(head);
     obsLamp.userData.lamps=[]; [[-0.25,0.25],[0.25,0.25],[0,0],[-0.25,-0.25],[0.25,-0.25]].forEach(([dx,dy])=>{ const m=new T.Mesh(new T.CircleGeometry(0.09,12),new T.MeshBasicMaterial({color:0x3a1010})); m.position.set(dx,3.6+dy,0.1); obsLamp.add(m);
       const s=new T.Sprite(new T.SpriteMaterial({map:tx,color:0xff2a1a,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); s.scale.set(3.2,3.2,1); s.position.set(dx,3.6+dy,0.2); obsLamp.add(s); obsLamp.userData.lamps.push({m,s}); });
-    R3.scene.add(obsLamp); place(obsLamp,O.c-70,-3.2,0,0);
+    R3.obsLamp=obsLamp;
+    R3.scene.add(obsLamp);
   }
-  const on=O.state==='active'||O.state==='stopped';
-  obsLamp.visible=O.state!=='wait';
+  if(obsLamp.userData.crossing!==O.c){
+    place(obsLamp,O.c-70,-3.2,0,0);
+    obsLamp.userData.crossing=O.c;
+  }
+  obsLamp.visible=true;
   const ph=Math.floor(S.t*3)%5;
   obsLamp.userData.lamps.forEach((L,k)=>{ const lit=on && ((k+ph)%5<2); L.m.material.color.setHex(lit?0xff3020:0x3a1010); L.s.visible=lit; });
-  const X=R3.xings && R3.xings[O.i]; if(X && X.car){ if(on){ X.car.visible=true; place(X.car,X.c,0.6,0,-Math.PI/2+0.25); } else if(O.state==='clear' || O.state==='hit'){ X.car.visible=false; } }
+  const X=R3.xings?.[O.i];
+  if(!X?.car)return;
+  const car=X.car;
+  car.visible=on;
+  if(on&&!R3.obstructedCar){
+    R3.obstructedCar={car,event:O,position:car.position.clone(),quaternion:car.quaternion.clone()};
+    place(car,X.c,.6,RT-.015-(AL?terrainH(X.c,.6):0),-Math.PI/2+.25);
+  }
 }
 
 /* 新成就 */

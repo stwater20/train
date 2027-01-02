@@ -81,7 +81,8 @@ if(shots)mkdirSync(shots,{recursive:true});
         ENV=ENVS.morning;applyEnv();
         return TOUR_POI.hualien.map(([at,,,note,view])=>[at,view.at,!!note&&view.lens.length===7]);
       });
-      assert.equal(spots.length,extended?20:17);
+      assert.equal(spots.length,extended?21:18);
+      assert(spots.some(([at,frame])=>at===4269&&frame===4264),'Ji’an crossing run-up');
       for(const [at,frame,valid] of spots){
         assert(valid);
         const result=await page.evaluate(at=>{

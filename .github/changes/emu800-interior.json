@@ -1,0 +1,18 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "EMU800 乘客視角",
+    "en": "Inside the EMU800",
+    "ja": "EMU800形の車内"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "坐進 EMU800，近看座椅的織紋和椅背握把。車門開合時，玻璃上的警示貼紙會跟著門片移動。",
+        "en": "Take a seat in the EMU800 for a closer look at the woven upholstery and seat handles. Window decals now slide with the doors.",
+        "ja": "EMU800形の座席の織り柄や背もたれの取っ手を再現しました。ドアガラスの注意ステッカーも扉と一緒に動きます。"
+      }
+    }
+  ]
+}

@@ -417,7 +417,7 @@ function trackHardware(T,scene,gauge,start,end){
   };
 }
 
-async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
+async function init3D(buildArt,fleet,way,kanto,stopArt,paint,tra){
   const BLOCK = STYLE==='block';
   if(!window.THREE){ toast(L('3D 引擎載入失敗，請重新整理頁面','3D engine failed to load, please reload','3Dエンジンを読み込めません。再読み込みしてください'),'bad'); return; }
   const T=THREE;
@@ -1579,16 +1579,22 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
   }
 
   // Each head protects one block. Culling matches the other trackside furniture.
+  const wayside=tra?.traWayside({T,scene,tex,ribbon,place,glowTex,gauge:ROUTE.gauge,railTop:RT});
   const signals=BLOCKS.map(({pos,number})=>{
     const sig={lamps:{},glows:{}};
-    const g=new T.Group(); g.add(postMesh(4.3,0.09,M.mast));
-    const head=new T.Mesh(new T.BoxGeometry(0.52,1.45,0.34),M.dark); head.position.y=4.45; head.castShadow=true; g.add(head);
-    const plate=board(0.38,0.38,0.04,numTex(String(number),'#f4f4ee','#151515','#151515')); plate.position.set(0,3.45,.105); g.add(plate);
-    [['G',4.9,0x4dff9a],['Y',4.45,0xffd23a],['R',4.0,0xff3b2f]].forEach(([k,y,col])=>{
-      const l=new T.Mesh(new T.SphereGeometry(0.13,16,10),new T.MeshBasicMaterial({color:0x2b2f30})); l.position.set(0,y,0.15); g.add(l);
-      const hood=new T.Mesh(new T.CylinderGeometry(0.17,0.17,0.22,16,1,true,0,Math.PI),M.dark); hood.rotation.x=Math.PI/2; hood.rotation.y=Math.PI; hood.position.set(0,y+0.02,0.25); g.add(hood);
-      const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:col,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(0,y,0.3); gl.scale.set(2.4,2.4,1); g.add(gl);
-      sig.lamps[k]={m:l,col}; sig.glows[k]=gl; });
+    const g=new T.Group();
+    const plateMap=numTex(String(number),'#f4f4ee','#151515','#151515');
+    if(wayside)wayside.signal(g,sig,plateMap);
+    else{
+      g.add(postMesh(4.3,0.09,M.mast));
+      const head=new T.Mesh(new T.BoxGeometry(0.52,1.45,0.34),M.dark); head.position.y=4.45; head.castShadow=true; g.add(head);
+      const plate=board(0.38,0.38,0.04,plateMap); plate.position.set(0,3.45,.105); g.add(plate);
+      [['G',4.9,0x4dff9a],['Y',4.45,0xffd23a],['R',4.0,0xff3b2f]].forEach(([k,y,col])=>{
+        const l=new T.Mesh(new T.SphereGeometry(0.13,16,10),new T.MeshBasicMaterial({color:0x2b2f30})); l.position.set(0,y,0.15); g.add(l);
+        const hood=new T.Mesh(new T.CylinderGeometry(0.17,0.17,0.22,16,1,true,0,Math.PI),M.dark); hood.rotation.x=Math.PI/2; hood.rotation.y=Math.PI; hood.position.set(0,y+0.02,0.25); g.add(hood);
+        const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:col,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(0,y,0.3); gl.scale.set(2.4,2.4,1); g.add(gl);
+        sig.lamps[k]={m:l,col}; sig.glows[k]=gl; });
+    }
     const left=ROUTE.journey?.id==='northHualien'?huabeiLeftRail(pos):0;
     place(g,pos,left<0?-2.24:-2.6,0);
     scene.add(g);
@@ -1613,22 +1619,24 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
     // The port line also crosses Jialin Village road. Its road stop line,
     // approach ramp, waiting car and gate must all clear the outer rail.
     const first=VALLEY?valleyLeftRail(c):ROUTE.journey?.id==='northHualien'?huabeiLeftRail(c):0;
-    const second=ROUTE.key==='keikyu'||isYilan||VALLEY?loopLat(c):0;
+    const second=TRA_LINE||ROUTE.key==='keikyu'||isYilan?loopLat(c):0;
     // Meet the deck flush. Ramps finish before the painted stop lines.
     const deck=RT-.015;
     if(!scenicCrossing)ribbon(c-4,c+4,.5,[[leftRoad,.06],[first-7,.06]],M.asphalt);
     const edge=scenicCrossing?leftRoad:first-7;
-    ribbon(c-4,c+4,.5,[[edge,.06],[first-2.8,deck],[first-2.8,.02],[edge,.02]],M.asphalt,{caps:true,closed:true});
+    if(!wayside)ribbon(c-4,c+4,.5,[[edge,.06],[first-2.8,deck],[first-2.8,.02],[edge,.02]],M.asphalt,{caps:true,closed:true});
     if(scenicCrossing)enoden.slope(c);
     else {
-      ribbon(c-4,c+4,.5,[[second+2.8,deck],[second+7,.06],[second+7,.02],[second+2.8,.02]],M.asphalt,{caps:true,closed:true});
+      if(!wayside)ribbon(c-4,c+4,.5,[[second+2.8,deck],[second+7,.06],[second+7,.02],[second+2.8,.02]],M.asphalt,{caps:true,closed:true});
       ribbon(c-4,c+4,.5,[[second+7,.06],[XW,.06]],M.asphalt);
       ribbon(c-0.12,c+0.12,0.24,[[leftRoad,0.07],[first-7,0.07]],M.yellow,{}); ribbon(c-0.12,c+0.12,0.24,[[second+7,0.07],[XW,0.07]],M.yellow,{});
       ribbon(c-4,c,0.5,[[first-7.4,0.07],[first-7,0.07]],M.white,{}); ribbon(c,c+4,0.5,[[second+7,0.07],[second+7.4,0.07]],M.white,{});
     }
-    ribbon(c-4,c+4,0.5,[[first-2.8,0.06],[first-2.8,deck],[second+2.8,deck],[second+2.8,0.06]],M.gray,{closed:true,caps:true});
+    if(wayside)wayside.deck(c,first,second);
+    else ribbon(c-4,c+4,0.5,[[first-2.8,0.06],[first-2.8,deck],[second+2.8,deck],[second+2.8,0.06]],M.gray,{closed:true,caps:true});
     const X={c,gates:[],lamps:[],ang:1.45,car:null};
     [[c-4.6,first-3.5,1],[c+4.6,second+3.5,-1]].forEach(([s,lat,dir])=>{
+      if(wayside)return wayside.gate(X,lat,dir);
       const g=new T.Group(); g.add(postMesh(3.5,0.07,M.white));
       const bk=new T.Mesh(new T.PlaneGeometry(1.3,1.3),new T.MeshStandardMaterial({map:buckTex,transparent:true,alphaTest:0.5,side:T.DoubleSide})); bk.position.y=3.15; if(!JP)g.add(bk);
       const lb=new T.Mesh(new T.BoxGeometry(0.9,0.12,0.12),M.black); lb.position.y=2.35; g.add(lb);
@@ -1636,7 +1644,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
         const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff3a2a,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false})); gl.position.set(dx,2.35,0.2); gl.scale.set(1.6,1.6,1); g.add(gl); X.lamps.push({m:l,gl}); });
       // The warning lights face approaching road traffic, not the cab.
       if(JP)enoden.gate(s,lat,dir);
-      place(g,s,lat,JP?.42:AL?-terrainH(s,lat):0,(JP||VALLEY||isLuodong||isSuao||isNorth)?-dir*Math.PI/2:0); scene.add(g);
+      place(g,s,lat,JP?.42:AL?-terrainH(s,lat):0,(JP||TRA_LINE)?-dir*Math.PI/2:0); scene.add(g);
       const piv=new T.Group(); const arm=new T.Mesh(new T.BoxGeometry(8.6,0.13,0.13),armMat); arm.position.x=4.3; arm.castShadow=true; piv.add(arm);
       const f=fr(s); piv.position.set(f.x+f.rx*lat,(JP?1.47:1.05)+f.y,f.z+f.rz*lat);
       const outer=new T.Group(); outer.position.copy(piv.position); piv.position.set(0,0,0); outer.add(piv);
@@ -2060,7 +2068,7 @@ async function init3D(buildArt,fleet,way,kanto,stopArt,paint){
         gl_FragColor=vec4(clamp(c,0.0,1.0),1.0); }`});
   const blitScene=new T.Scene(), blitCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const bq=new T.Mesh(new T.PlaneGeometry(2,2),blitMat); bq.frustumCulled=false; blitScene.add(bq);
-  R3={nearTrack,exterior,speedSigns,makeTrain,stModel,emuLights,windows,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,cars,rt,blitMat,blitScene,blitCam,makeRT,
+  R3={nearTrack,exterior,speedSigns,makeTrain,stModel,emuLights,windows,renderer,scene,cam,sun,sky,SUNDIR,signals,dispatchLamps,updateStopBoards,leadCars,stopBoards,xings,updateBarrier:tra?.updateBarrier,cars,rt,blitMat,blitScene,blitCam,makeRT,
     hemi,skyMat,clouds,mountMats:mountMats.concat(jpMounts),M,head,stars,rain,rainSeed,stLights,jpLamp,jpFar,birds,glare,petals,meets,streams,overtake,LIVERY,cabUI};
   applyEnv(); resize();
 }
@@ -2424,8 +2432,12 @@ function positionView(dt){
 
   const blink=Math.floor(S.t*2.6)%2;
   xings.forEach(X=>{
-    const active=S.express || S.pos>X.c-450 && S.pos<X.c+TRAIN_LEN+5;
-    const target=active?0:1.45; if(S.express||(JP||VALLEY||isLuodong||isSuao||isNorth)&&active&&S.pos>X.c-120)X.ang=0; X.ang+=(target-X.ang)*Math.min(1,dt*1.6);
+    const active=R3.updateBarrier?R3.updateBarrier(X,S.t,S.pos,TRAIN_LEN,S.lead,S.express)
+      :S.express||S.pos>X.c-450&&S.pos<X.c+TRAIN_LEN+5;
+    if(!R3.updateBarrier){
+      if(S.express||(JP||TRA_LINE)&&active&&S.pos>X.c-120)X.ang=0;
+      X.ang+=((active?0:1.45)-X.ang)*Math.min(1,dt*1.6);
+    }
     X.gates.forEach(p=>{ p.rotation.z=X.ang; });
     X.lamps.forEach((L,k)=>{ const on=active && (k%2)===blink; L.m.material.color.setHex(on?0xff3a2a:0x4a1c18); L.gl.visible=on; });
     X.car.visible=active;

@@ -1,0 +1,19 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "EMU800 車頭與車身",
+    "en": "EMU800 exterior",
+    "ja": "EMU800形の外観"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "沿著 EMU800 車側的藍黃線條轉到車頭，看看重塑的燈組、雨刷和連結器罩。夜間從月台還能透過車窗看見座椅和吊環。",
+        "en": "Follow the blue and yellow stripes around the EMU800 to see the revised lights, wipers and coupler cover. At night you can see seats and hand straps through the windows.",
+        "ja": "EMU800形の青と黄色の帯をたどると、灯具やワイパー、連結器カバーの形が新しくなっています。夜はホームから座席やつり革も見えます。"
+      },
+      "url": "/trains/models/?train=emu800"
+    }
+  ]
+}

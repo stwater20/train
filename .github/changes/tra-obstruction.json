@@ -1,0 +1,18 @@
+{
+  "level": "patch",
+  "title": {
+    "zh": "平交道事件重置",
+    "en": "Crossing event reset",
+    "ja": "踏切イベントのリセット"
+  },
+  "items": [
+    {
+      "area": "fix",
+      "text": {
+        "zh": "修正平交道障礙事件結束或重新開車後，汽車仍留在軌道上、警示燈留在上一處平交道的問題。",
+        "en": "Fixed a car remaining on the tracks after a crossing event or restart, and a warning light appearing at the previous crossing.",
+        "ja": "踏切支障イベントの終了後や再出発時に車が線路上に残る不具合と、前の踏切に警告灯が表示される不具合を修正しました。"
+      }
+    }
+  ]
+}

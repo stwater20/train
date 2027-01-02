@@ -20,7 +20,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
   // mixed bays for the 301 / 381 and the longitudinal refit for the 321 / 371.
   const mixed=key==='c301'||key==='c381';
   const [fabric,priority,trim]=({
-    emu500:[0x347465,0x636ba1,0x476860], emu800:[0x3f5282,0x85315e,0x3257ad],
+    emu500:[0x347465,0x636ba1,0x476860], emu800:[0x8599cb,0xba6389,0x3656a4],
     emu900:[0x8bbcd2,0xe5a2b7,0x657884],dr1000:[0x3f7f6d,0x6b6a9a,0x5d7a70], ap1000:[0x3699ce,0x563b85,0x2075ab],
     e235:[0x565c65,0x4a4c56,0x81b144],e233chuo:[0x60443b,0x413c3b,0xd77333],
     e233:[0x273965,0x413c3b,0xbf2748],k209:[0x485d90,0xa04759,0x40678a],
@@ -117,7 +117,9 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
         const l=(ambient+.37*bevel+(cloth?.27:.52)*sheen+.28*front)*grain
           *(y<.421?.61:1)*(y>(smile?1.004:.899)?.82:1);
         tints.push(l,l,l);
-        if(cloth)uv.push(z+.5,arc[j]*.93);
+        // Keep the weave continuous around the lumbar roll, with plain
+        // piping at the crown. Don't wrap a second motif onto the headrest.
+        if(cloth)uv.push(z+.5,smile?Math.min(.998,arc[j]/1.24):arc[j]*.93);
         if(i>0){
           const a=i*n+j,b=i*n+(j+1)%n;
           indices.push(a-n,a,b,a-n,b,b-n);
@@ -137,24 +139,29 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       const ctx=canvas.getContext('2d');
       ctx.fillStyle='#f0f0f0';ctx.fillRect(0,0,256,512);
       if(smile){
-        // Broken, interlocking jacquard insets with solid-coloured bolsters.
-        ctx.fillStyle='#b7bcc4';ctx.fillRect(0,0,256,512);
-        ctx.save();ctx.beginPath();ctx.roundRect(30,50,196,390,21);ctx.clip();
-        ctx.fillStyle='#cfcedc';ctx.fillRect(0,0,256,512);
-        for(let n=0;n<1250;n++){
-          const x=rnd(n+251)*256,y=rnd(n+4321)*512;
-          ctx.fillStyle=['#ffffffb0','#373b6b8c','#191e372e','#a0b0cf88'][n%4];
-          ctx.fillRect(x,y,2+16*rnd(84+n),3+8*rnd(77+n));
-        }
-        for(let j=0;j<512;j+=37)for(let k=0;k<7;k++){
-          const x=k*33+(j%2?14:0);
-          ctx.lineWidth=3;ctx.strokeStyle='#fffdee84';ctx.strokeRect(x,j,24,16);
-          ctx.strokeStyle='#181c4d94';ctx.strokeRect(x+11,j+9,20,19);
+        // Short, alternating weft strokes on an indigo ground. A low
+        // contrast rib runs over the bolsters and around the front lip.
+        ctx.fillStyle='#748495';ctx.fillRect(0,0,256,512);
+        ctx.save();ctx.beginPath();ctx.roundRect(32,111,192,309,12);ctx.clip();
+        ctx.fillStyle='#745f95';ctx.fillRect(0,0,256,512);
+        for(let j=0;j<12;j++)for(let k=0;k<6;k++){
+          const id=78+57*j+k,x=18+k*37+10*rnd(id),y=94+j*29+rnd(id+52)*10;
+          ctx.save();ctx.translate(x,y);if((j+k)%2)ctx.rotate(Math.PI/2);
+          for(let n=0;n<5;n++){
+            const f=n+9*id;
+            ctx.fillStyle=['#ddd9dc','#998ea8','#bcb8ba','#534c72'][Math.floor(rnd(f)*4)];
+            ctx.fillRect(rnd(f+923)*6-16,n*4-10,17+13*rnd(f+36),2.8);
+          }
+          ctx.restore();
         }
         ctx.restore();
+        for(let y=0;y<512;y+=3){
+          ctx.fillStyle='#182b454a';ctx.fillRect(0,y,256,1);
+          ctx.fillStyle='#b0bbcd55';ctx.fillRect(0,y+1,256,1);
+        }
       }
       for(let i=0;i<9600;i++){
-        ctx.fillStyle=i%2?'#ffffff78':'#191e2318';
+        ctx.fillStyle=i%2?(smile?'#efefef3c':'#ffffff78'):'#191e2318';
         ctx.fillRect(256*rnd(329+i),512*rnd(i+741),1+2*rnd(i+32),1+4*rnd(i+98));
       }
       for(let j=0;j<512;j+=3){ctx.fillStyle='#4d536414';ctx.fillRect(0,j,256,1);}
@@ -196,6 +203,15 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       shape(frame(w,h,rad,t),c,side*x,y,z,1,1,1,0,-side*Math.PI/2);
     }
     pad(rim,side*1.297,sill+.004,z,.096,.036,w+.035);
+    if(smile){
+      // Line the reveal to the outside skin. Otherwise the white shell
+      // bleeds through the corners of the black gasket at oblique angles.
+      shape(frame(w,h,rad,.018),0x1a2226,side*1.486,y,z,1,1,1,0,-side*Math.PI/2);
+      for(const d of [-1,1]){
+        box(0x555f63,side*1.415,y,z+d*(w*.5-.009),.157,h,.019);
+        box(0x697278,side*1.415,y+d*(h*.5-.009),z,.157,.019,w-.03);
+      }
+    }
     box(0xf3f4ec,side*1.284,sill+.024,z,.065,.008,w);
     // Recess the pane between a bright metal lip and a soft inner gasket.
     if(!japan)for(const d of [-1,1]){
@@ -234,7 +250,7 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     box(shade,side*1.318,2.025,z,.035,.042,doorWidth);
     for(const leaf of singleLeaf?[z>0?-1:1]:[-1,1]){
       const slide=new T.Group(),b=batch(slide),yaw=-side*Math.PI/2;
-      const skin=modern?0xeeeef0:jr?0xbbc2c3:tra?0xc7cdd0:0xd3dadd;
+      const skin=modern?0xeeeef0:jr?0xbbc2c3:smile?0xffffff:tra?0xc7cdd0:0xd3dadd;
       const gap=leafWidth-.155;
       b.box(skin,0,.393,0,.079,.786,leafWidth);
       b.box(skin,0,1.924,0,.079,.202,leafWidth);
@@ -242,18 +258,15 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       b.shape(frame(gap+.01,1.05,.068,.042),rubber,-side*.041,1.305,0,1,1,1,0,yaw);
       b.box(rubber,-side*.023,1.014,-leaf*(leafWidth/2-.009),.055,2.028,.021);
       if(smile){
-        // The warning band moves with each leaf, below the glass.
-        b.box(0xe3ae22,-side*.042,.706,0,.008,.124,leafWidth-.027);
-        b.box(0x77602d,-side*.047,.713,0,.004,.013,leafWidth-.19);
-        b.box(0x77602d,-side*.047,.684,0,.004,.008,leafWidth-.252);
-        b.box(0x758285,-side*.042,.078,0,.006,.109,leafWidth-.018);
-        for(const d of [-1,1])b.box(0xe7e8e3,-side*.042,1.281,d*.239,.004,1.028,.007);
+        b.box(0x758285,-side*.042,.036,0,.006,.058,leafWidth-.018);
+        for(const d of [-1,1])b.box(0xe7e8e3,-side*.042,1.281,d*(gap*.5+.015),.004,1.028,.007);
       }else if(!japan)b.box(trim,-side*.041,.679,0,.006,.041,leafWidth-.04);
       else b.box(steel,-side*.042,.064,0,.006,.11,leafWidth-.022);
       if(side===1)panes.push([z+(singleLeaf?0:leaf*leafWidth/2),gap-.084,.83,1.78]);
       if(!smile)b.box(0xf6c433,-side*.044,1.919,-leaf*(leafWidth/2-.164),.008,.058,.233);
       if(jr||light)b.box(0xf2b22a,-side*.042,1.007,-leaf*(leafWidth/2-.03),.01,1.96,.019);
-      b.finish();
+      const mesh=b.finish();
+      if(smile)smileKit.doorSkin(mesh,side,leafWidth);
       slide.position.set(side*1.413,0,z+(singleLeaf?0:leaf*leafWidth/2));
       group.add(slide);
       doors.push({slide,side,leaf,base:slide.position.z,travel:leafWidth+.016});
@@ -262,6 +275,10 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
       const p=z+leaf*(doorWidth/2+.021);
       box(rim,side*1.33,1.028,p,.049,2.056,.052);
       box(rubber,side*1.3,1.023,p,.009,2.046,.014);
+      if(smile){
+        tube(steel,side*1.254,.78,p,.012,1.08);
+        for(const y of [.24,1.32])tube(steel,side*1.288,y,p,.018,.082,0,Math.PI/2);
+      }
       if(light)tube(0x69c94f,side*1.289,1.08,p+leaf*.042,.046,.027,0,Math.PI/2);
     }
     if(jr&&!classic)box(0xf0be39,side*1.135,.007,z,.35,.009,doorWidth);
@@ -361,10 +378,9 @@ export function buildCommuterInterior({T,group,batch,box,tube,shape,pad,strip,st
     for(const d of [-1,1])box(0x818787,side*.514,.215,center+d*.286,.022,.185,.019);
     box(0x6a777a,side*.86,.317,center,.937,.052,.979);
     box(0x111e34,side*.86,.344,center,.93,.033,.996);
-    for(const facing of [-1,1]){
-      for(const x of [.641,1.097])chair(fabric,side*x,center-facing*1.319,.455,-facing*Math.PI/2);
-      smileKit.shoulder(side,center-facing*.083);
-    }
+    for(const facing of [-1,1])for(const x of [.641,1.097])
+      chair(fabric,side*x,center-facing*1.319,.455,-facing*Math.PI/2);
+    smileKit.shoulder(side,center);
     for(const d of outer?[-sign]:[-1,1]){
       const z=(d<0?a:b)-d*.65;
       const reserved=outer||(sign===side&&d===-sign);
@@ -720,6 +736,41 @@ function emu800Fixtures({T,group,box,tube,shape,pad,strip,steel,signZs,anchors,r
   const returnRail=line([[.73,.018,0],[.73,.624,0],[.772,.718,0],[.885,.762,0],[1.287,.762,0]],.014);
   const ring=new T.TorusGeometry(.682,.018,8,44);
   const grey=0x737e88;
+  // One brushed steel laminate for all sliding leaves. Reserve a white
+  // swatch for the rubber gasket and kick plate in the same draw call.
+  const sheet=document.createElement('canvas');sheet.width=384;sheet.height=1024;
+  const steelFace=sheet.getContext('2d'),gradient=steelFace.createLinearGradient(0,0,0,1024);
+  for(const [y,tint] of [[0,'#62615f'],[.06,'#b9b4a8'],[.1,'#e5dfcc'],[.14,'#9f9f90'],
+    [.42,'#abb4ae'],[.6,'#e0e0d8'],[.68,'#b4aaa0'],[.718,'#fff8e5'],[.741,'#dfd9c8'],
+    [.79,'#96a2a8'],[.92,'#6b7e8b'],[1,'#4e5b65']])gradient.addColorStop(y,tint);
+  steelFace.fillStyle=gradient;steelFace.fillRect(0,0,384,1024);
+  for(let i=0;i<2100;i++){
+    steelFace.fillStyle=i%2?'#fff9d91b':'#22242c20';
+    steelFace.fillRect(rnd(i+412)*512-222,rnd(i+92)*1024,76+210*rnd(i+637),.85);
+  }
+  // Keep text upright in the two opposed local coordinate systems.
+  steelFace.fillStyle='#302911';steelFace.fillRect(15,635,354,65);
+  steelFace.fillStyle='#f3c64a';steelFace.fillRect(17,637,350,61);
+  steelFace.fillStyle='#362e18';steelFace.textAlign='center';
+  steelFace.font='bold 21px sans-serif';steelFace.fillText('小心車門    請勿倚靠',192,664);
+  steelFace.font='bold 13px sans-serif';steelFace.fillText('CAUTION   •   KEEP CLEAR',192,684);
+  for(const x of [50,334]){
+    steelFace.beginPath();steelFace.moveTo(x-20,684);steelFace.lineTo(x,646);
+    steelFace.lineTo(x+20,684);steelFace.closePath();
+    steelFace.lineWidth=3;steelFace.strokeStyle='#362e18';steelFace.stroke();
+    steelFace.font='bold 25px sans-serif';steelFace.fillText('!',x,679);
+  }
+  steelFace.fillStyle='#fff';steelFace.fillRect(133,330,118,118);
+  const laminate=new T.CanvasTexture(sheet);laminate.encoding=T.sRGBEncoding;
+  const doorSkin=(mesh,side,width)=>{
+    const p=mesh.geometry.attributes.position,uv=[];
+    for(let i=0;i<p.count;i++){
+      if(Math.abs(p.getX(i)+side*.0395)<.00001)uv.push(.5+side*p.getZ(i)/width,p.getY(i)/2.025);
+      else uv.push(.5,.62);
+    }
+    mesh.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    mesh.material.map=laminate;
+  };
   // Floor tint, joints and contact shadows are baked into the floor canvas.
   // Keep the existing window projection and reflection shader.
   const floor=group.getObjectByName('lit-coach-floor').material.map;
@@ -772,10 +823,19 @@ function emu800Fixtures({T,group,box,tube,shape,pad,strip,steel,signZs,anchors,r
   const c=lcd.getContext('2d');
   const screen=new T.CanvasTexture(lcd);screen.encoding=T.sRGBEncoding;
   const material=new T.MeshBasicMaterial({map:screen,toneMapped:false,fog:false});
+  const tilt=.40;
+  const housing=new T.BoxGeometry(.694,.368,.334),p=housing.attributes.position;
+  for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+Math.sign(p.getZ(i))*p.getY(i)*Math.tan(tilt));
+  housing.computeVertexNormals();
   for(const z of [-3.15,3.15]){
-    pad(0xe2e2dd,0,2.189,z,.651,.394,.308);
-    for(const d of [-1,1])box(0x313945,0,2.186,z+d*.155,.596,.34,.021);
+    box(0x61686a,0,2.375,z,.704,.027,.49);
+    shape(housing,0xd8d7ce,0,2.184,z,1,1,1);
+    for(const d of [-1,1]){
+      box(0x474c4f,0,2.184,z+d*.168,.593,.337,.014,d*tilt);
+      for(let i=-4;i<=4;i++)box(0x787e7e,d*.348,2.205,z+i*.025,.003,.085,.009);
+    }
   }
+  housing.dispose();
   // Shallow transverse ribs, louvres and the central return-air grilles.
   for(let j=-4;j<=4;j++){
     const z=j*2.11;
@@ -794,10 +854,13 @@ function emu800Fixtures({T,group,box,tube,shape,pad,strip,steel,signZs,anchors,r
   label.fillText('優先席',128,61);label.font='bold 29px sans-serif';label.fillText('Priority seats',128,107);
   const tag=new T.CanvasTexture(badge);tag.encoding=T.sRGBEncoding;
   const decal=new T.MeshBasicMaterial({map:tag,toneMapped:false,fog:false});
-  const knob=new T.SphereGeometry(.051,10,7);
+  const knob=new T.SphereGeometry(.049,14,9);
   const shoulder=(side,z)=>{
-    shape(knob,0x2b3047,side*.45,1.029,z,1,.97,1.1);
-    tube(0x32394f,side*.45,1.004,z,.043,.056);
+    // A single handhold bridges the two opposing backs at the aisle end.
+    box(0x374356,side*.862,.66,z,.872,.656,.059);
+    pad(0x8a9092,side*.416,.567,z,.034,.456,.173);
+    shape(knob,0x201e37,side*.47,1.056,z,.921,.966,1.38,0,0,-side*.28);
+    tube(0x252434,side*.47,1.01,z,.043,.06);
   };
   const labels=[],tints=[];
   const labelsGeo=new T.PlaneGeometry(.294,.147);
@@ -822,7 +885,12 @@ function emu800Fixtures({T,group,box,tube,shape,pad,strip,steel,signZs,anchors,r
   const display=board=>{
     for(const side of [-1,1]){
       for(const z of signZs)board(side*1.283,2.212,z,-side*Math.PI/2,.855,.145);
-      for(const z of [-3.15,3.15])board(0,2.186,z+side*.168,side<0?Math.PI:0,.567,.314,material);
+      for(const z of [-3.15,3.15]){
+        const face=new T.Mesh(new T.PlaneGeometry(.565,.314),material);
+        face.position.set(0,2.184,z+side*.178);
+        face.rotation.set(side*tilt,side<0?Math.PI:0,0);
+        group.add(face);
+      }
     }
     const tr=new T.Matrix4();
     for(const [j,{side,z}] of labels.entries()){
@@ -871,9 +939,12 @@ function emu800Fixtures({T,group,box,tube,shape,pad,strip,steel,signZs,anchors,r
     p.box(color,0,-.196,0,.045,.054,.032);
     p.shape(grip,color,0,-.285,0,1,1,1);
   };
-  return {guard,priority,priorityFloor,shadow,shoulder,anchors:regular,layout:{
+  return {guard,priority,priorityFloor,shadow,shoulder,doorSkin,anchors:regular,layout:{
     display,drawSign,doorScreens:true,handleGeometry:grip,handle,strapAnchors:regular,
     isPriority:z=>Math.abs(z)>7&&Math.abs(z)<8||Math.abs(z)<1.692,
-    onBuilt(){support.dispose();returnRail.dispose();ring.dispose();knob.dispose();}
+    onBuilt(body){
+      body.name='emu800-fixtures';
+      support.dispose();returnRail.dispose();ring.dispose();knob.dispose();
+    }
   }};
 }
