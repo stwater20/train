@@ -1,0 +1,18 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "從座位看自強號",
+    "en": "A seat on the Tze-Chiang",
+    "ja": "自強号の客席から"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "切到乘客視角，近看普悠瑪的紅色椅翼與摺桌、太魯閣的藍綠花布與書報袋，或自強 3000 的灰色座布與椅背握把。三款一般車廂都減少了座椅模型的三角面數。",
+        "en": "Switch to passenger view for the Puyuma’s red seat wings and tray tables, the Taroko’s patterned blue-green upholstery and magazine pockets, or the EMU3000’s grey seats and handholds. All three standard coaches use lighter seat meshes.",
+        "ja": "乗客視点では、普悠瑪号の赤い背もたれとテーブル、太魯閣号の青緑の柄と雑誌入れ、EMU3000形のグレーの座席と取っ手を見比べられます。3形式とも普通車の座席モデルを軽量化しました。"
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "普悠瑪、太魯閣與自強 3000",
+    "en": "Puyuma, Taroko and the EMU3000",
+    "ja": "普悠瑪号・太魯閣号・EMU3000形"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "普悠瑪號的紅色車鼻重新收邊，兩支雨刷分別貼合左右前窗。轉到車側，能看到紅色飄帶沿著車窗延伸。",
+        "en": "The Puyuma has a reshaped red nose and a wiper on each windscreen pane. Turn the model to see the red sweep along its side.",
+        "ja": "普悠瑪号の赤い先頭部の形状を見直し、前面の左右の窓にワイパーを配置しました。車体を回すと、窓に沿って流れる赤いラインが見えます。"
+      },
+      "url": "/trains/models/?train=puyuma"
+    },
+    {
+      "area": "drive",
+      "text": {
+        "zh": "太魯閣號的前窗上方加上突出的雙燈箱，橘色腰帶從車鼻接回側面深色窗帶下方。",
+        "en": "The Taroko’s twin headlights sit in a raised housing above the windscreen. The orange stripe wraps around the nose and runs below the dark window band.",
+        "ja": "太魯閣号の前面窓の上に、張り出した2灯のライトケースを設けました。先頭部から続くオレンジの帯は、側面の黒い窓帯の下を通ります。"
+      },
+      "url": "/trains/models/?train=taroko"
+    },
+    {
+      "area": "drive",
+      "text": {
+        "zh": "自強 3000 換上較修長的白色車鼻與深色面罩。車側細紅線下，一扇扇圓角車窗在夜間透出客艙燈光。",
+        "en": "The EMU3000 has a longer white nose and a tapered dark surround. After dark, the cabin lights show through individual rounded windows below the red pinstripe.",
+        "ja": "EMU3000形は白い先頭部をより長くし、前面の黒い部分も整えました。夜は赤い細帯の下に並ぶ丸みのある窓から客室の光がこぼれます。"
+      },
+      "url": "/trains/models/?train=emu3000"
+    }
+  ]
+}

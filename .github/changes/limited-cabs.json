@@ -1,0 +1,19 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "三款自強號的駕駛台",
+    "en": "Three Tze-Chiang driving desks",
+    "ja": "自強号3形式の運転台"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "普悠瑪和太魯閣的紅字速度表、自強 3000 的電子時刻表都移到駕駛台左側。三款車都能查看煞車缸壓力、車門狀態和編組，最後 100 公尺的停車距離顯示到 0.1 公尺。",
+        "en": "Look left for a red digital speed display on the Puyuma and Taroko, or the electronic timetable on the EMU3000. All three cabs show brake cylinder pressure, door status, car numbers and stopping distance to 0.1 m in the final 100 m.",
+        "ja": "運転台の左側には普悠瑪号と太魯閣号で赤いデジタル速度計、EMU3000形で電子時刻表を配置。3形式ともブレーキシリンダー圧、ドア状態、編成を表示し、残り100 mを切ると停止位置までの距離を0.1 m単位で確認できます。"
+      },
+      "url": "/hualien/"
+    }
+  ]
+}

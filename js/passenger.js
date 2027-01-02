@@ -31,7 +31,7 @@ async function loadCoaches(){
   await Promise.all([lighting,
     THSR&&!coachBuilders.amenities&&import('./thsr-seat.js?v=2027010121')
       .then(m=>coachBuilders.amenities??=m.mountAmenities()),
-    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010106').then(m=>coachBuilders.standard=m.buildStandardCoach),
+    TRAINS[ROUTE.key].some(crossSeats)&&import('./standard-coach.js?v=2027010219').then(m=>coachBuilders.standard=m.buildStandardCoach),
     !THSR&&import('./commuter.js?v=2027010218').then(m=>coachBuilders.commuter=m.buildCommuterInterior)
   ]);
 }
@@ -270,7 +270,7 @@ function buildCarriage(){
   const hasPosters=STATIONS.some(st=>st.spot);
   const build=enoden?coachBuilders.enoden:AL||BULLET?coachBuilders.rail:express?coachBuilders.standard:coachBuilders.commuter;
   const layout=build({T,group,batch,box,tube,shape,pad,padGeo,strip,wall,edge,steel,rubber,warm,wood,accent,doors,hasPosters,anchors,railX,railY,TRAIN,THSR,
-    thsrStops:THSR?ROUTE.stations:null});
+    thsrStops:THSR?ROUTE.stations:null,intercityTrim:true});
   const aisleX=layout.aisleX??0;
   if(AL)group.scale.set(.8,1,.58);
   // End doors and displays follow the aisle on trains with asymmetric seating.

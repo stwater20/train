@@ -113,9 +113,9 @@ _NOTES = {
         'Follow the green stripe to the black cab face, where it curls up at both ends like a smile.',
         '側面の緑の帯をたどると、黒い前面で口角を上げたようなカーブを描きます。'),
     'emu3000': (
-        '深色駕駛窗包住白色車頭，轉到側面，車窗又連成一道長長的黑帶。',
-        'The dark windscreen wraps around the white nose. Along the side, the windows form a continuous black band.',
-        '白い先頭部を包み込む黒い前面窓。横から見ると、客室の窓も長い黒帯に見えます。'),
+        '深色面罩沿著白色車鼻向下收窄。轉到側面，細紅線下方是一扇扇圓角車窗。',
+        'The dark surround tapers towards the white nose. Turn to the side to see individual round-cornered windows below a fine red stripe.',
+        '白い先頭部に沿って黒い部分が下に向かって細くなります。側面には細い赤いラインの下に、角を丸めた窓が一つずつ並びます。'),
     'puyuma': (
         '前窗四周是一大片紅色，經過左右兩組燈具後，紅色一路收窄到車鼻。',
         'The broad red panel around the windscreen narrows as it passes between the two lamp clusters.',

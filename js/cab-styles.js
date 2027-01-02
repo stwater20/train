@@ -170,7 +170,7 @@ function lightCabDesk(T,ui,hasAmbience=false){
     const shade=R3.atmosphere?.shade??+covered;
     const night=ENV.key==='night'?1:ENV.key==='dusk'?.49:ENV.night?1-dawnK():0;
     const day=(1-shade)*(1-night);
-    if(TRA_LINE)uniforms.cabBrightness.value=TRAIN.key==='emu800'?.66+.34*day:1;
+    if(TRA_LINE)uniforms.cabBrightness.value=TRAIN.key==='emu800'?.66+.34*day:ui.intercity?.73+.27*day:1;
     const last=STATIONS[S.next-1],next=STATIONS[S.next];
     const distance=Math.min(Math.abs(S.pos-(last?.pos??-Infinity)),Math.abs(S.pos-(next?.pos??Infinity)));
     const awning=.26+.74*smooth(25,105,distance);
@@ -442,10 +442,10 @@ function buildCabDesk({T,tex,cam,FONT}){
     faces.push({unit,texture,ctx:texture.image.getContext('2d')});
   }
   // Thin turned collars sit proud of the painted face. One mesh and one
-  // draw for all four rings, only allocated when the EMU800 is driven.
+  // draw for all rings, allocated when the corresponding stock is driven.
   const lampCenters=[73,192,311];
-  let collars;
-  function emuCollars(){
+  let collars,limitedCollars;
+  function emuCollars(limited=false){
     const positions=[],colors=[];
     const geometry=new T.BufferGeometry();
     function ring(x,y,r,d,segments){
@@ -466,7 +466,9 @@ function buildCabDesk({T,tex,cam,FONT}){
     }
     // Keep the raised metal outside the dial face at the steepest phone FOV.
     ring(.18,0,.092,.0035,48);
-    for(const u of lampCenters)ring(.54+.319*(u/384-.5),.185*(.5-177/224),.027,.007,24);
+    if(limited){
+      for(const v of [50,124,197])ring(.18+.319*(38/384-.5),.185*(.5-v/224),.017,.004,24);
+    }else for(const u of lampCenters)ring(.54+.319*(u/384-.5),.185*(.5-177/224),.027,.007,24);
     geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
     geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     geometry.computeVertexNormals();
@@ -485,9 +487,9 @@ function buildCabDesk({T,tex,cam,FONT}){
     // pressure pair is reduced to BC, the only pressure the game models.
     chu:['#8c9884',0x45594e,0x293c34,['pressure','atp','load','paper'],true],
     ppush:['#86898d',0x434850,0x262b35,['pressure','atp','switches','paper'],true],
-    taroko:['#9eacb0',0x505e63,0x232b2c,['pressure','atp','paper','tcms'],true],
-    puyuma:['#7f8b92',0x415058,0x21282c,['radio','atp','pressure','tcms'],true],
-    emu3000:['#8595a4',0x53626c,0x252e36,['tcms','atp','route','timetable'],false],
+    taroko:['#625e5f',0x737578,0x292527,['radio','atp','pressure','tcms'],true],
+    puyuma:['#574f49',0x544e4a,0x252120,['radio','atp','pressure','tcms'],true],
+    emu3000:['#464a51',0x999fa6,0x161a20,['timetable','atp','pressure','tcms'],false],
     t700:['#48525a',0x475460,0x1d242b,['pressure','bar','route','cars'],true],
     n700s:['#9caaba',0x53637a,0x253142,['cars','bar','pressure','route'],true],
     e235:['#858e92',0x444f55,0x242c32,['atp','route','cars','timetable'],false],
@@ -514,9 +516,12 @@ function buildCabDesk({T,tex,cam,FONT}){
     const family=TRAIN.sound==='steam'?'steam':layout(TRAIN.key);
     const [enamel,paint,rim,types,dual]=palette[family];
     const pairedRight=family==='puyuma'||family==='taroko';
+    ui.intercity=pairedRight||family==='emu3000';
     const classic=types.includes('paper')&&!pairedRight,steam=family==='steam';
     if(family==='emu800'&&!collars)collars=emuCollars();
     if(collars)collars.visible=family==='emu800';
+    if(ui.intercity&&!limitedCollars)limitedCollars=emuCollars(true);
+    if(limitedCollars)limitedCollars.visible=ui.intercity;
     body.color.setHex(paint);edge.color.setHex(rim);metal.color.setHex(steam?0xb38b4f:0xa1a9ab);
     deck.rotation.x=THSR?.31:classic?.125:.18;
     const scale=types.length===3?.796:1;
@@ -525,12 +530,12 @@ function buildCabDesk({T,tex,cam,FONT}){
     const g=x.createLinearGradient(0,0,0,288);
     for(const [t,c] of [[0,'#e5e5dc'],[.023,'#333e41'],[.067,enamel],[.74,enamel],[1,'#243137']])g.addColorStop(t,c);
     rect(x,0,0,1792,288,g);
-    if(family==='t700'||family==='emu800'){
+    if(family==='t700'||family==='emu800'||ui.intercity){
       // Rolled sill and inset equipment plates, lit by the cab shader.
       for(let i=0;i<4;i++){
         const u=48+i*427;
         const bevel=x.createLinearGradient(u,0,u+421,53);
-        for(const [at,col] of [[0,'#14191d'],[.013,'#677077'],[.2,'#343b40'],[.84,'#454c50'],[1,'#161d22']])bevel.addColorStop(at,col);
+        for(const [at,col] of [[0,'#14191d'],[.013,'#677077'],[.2,pairedRight?enamel:'#343b40'],[.84,pairedRight?'#45403d':'#454c50'],[1,'#161d22']])bevel.addColorStop(at,col);
         rect(x,u,17,421,248,bevel);
         rect(x,u+3,19,415,2,'#9ba2a4');rect(x,u+4,260,412,3,'#1d242c');
       }
@@ -574,9 +579,10 @@ function buildCabDesk({T,tex,cam,FONT}){
     handles.forEach(({base,pivot,cap,rod},i)=>{
       base.visible=!i||dual;
       // Keep both handles clear of the left and right instruments at full travel.
-      base.position.x=pairedRight?.79+i*.172:(i?1:-1)*(family==='t700'?.515:scale*.776);
+      // The ball-ended brake is outboard of the horizontal traction grip.
+      base.position.x=pairedRight?.962-i*.172:(i?1:-1)*(family==='t700'?.515:scale*.776);
       if(family==='t700')base.position.y=-.852;
-      cap.visible=classic&&!i;rod.visible=!cap.visible;
+      cap.visible=(classic||pairedRight)&&!i;rod.visible=!cap.visible;
       pivot.rotation.x=0;
     });
     group.name='driver-'+TRAIN.key;
@@ -648,20 +654,96 @@ function buildCabDesk({T,tex,cam,FONT}){
     label(c,'LOAD   '+Math.round(load*100)+'%',267,196,27,'#f5ce84');
     for(const x of [13,371])for(const y of [13,211])dot(c,x,y,6,'#737d73');
   }
-  function radio(c,clock){
-    rect(c,0,0,384,224,'#333d40');
-    rect(c,10,11,364,112,'#deae4b');
-    rect(c,26,26,174,57,'#182623');
-    label(c,'CH 01',113,54,36,'#b9e084');
-    for(let i=0;i<4;i++)rect(c,26+i*45,93,38,17,i?'#444642':'#923a2c');
-    for(const x of [246,322]){
-      dot(c,x,66,36,'#c48a33');dot(c,x,66,30,'#212629');dot(c,x,66,24,'#383f43');
-      rect(c,x-2,43,4,16,'#d7d7c7');
+  // TEMU1000: https://blair-train.blogspot.com/2010/02/temu1000.html (駕駛室)
+  // TEMU2000: https://www.ey.gov.tw/File/D3299606CDAAF732?A=C#page=61
+  // EMU3000: https://tip.railway.gov.tw/tra-tip-web/tip/file/a98d26ac-a185-4ff4-a63d-99a9c0eb813b#page=72
+  // Modelled indications are game data. No radio channel or independent
+  // main-reservoir pressure is inferred from photographs.
+  function cabLamp(c,x,y,paint,on){
+    dot(c,x,y,17,'#15171b');dot(c,x,y-1,15,'#babbb2');dot(c,x,y-1,13,'#202124');
+    const glass=c.createRadialGradient(x-2,y-5,1,x,y,13);
+    glass.addColorStop(0,on?'#fffbd0':paint+'7a');
+    glass.addColorStop(.66,on?paint:paint+'3b');glass.addColorStop(1,'#08090a45');
+    dot(c,x,y-1,11,glass);
+    if(on){
+      const pool=c.createRadialGradient(x,y,8,x,y,29);
+      pool.addColorStop(0,paint+'65');pool.addColorStop(1,paint+'00');
+      dot(c,x,y,29,pool);
     }
-    rect(c,10,133,364,81,'#111d21');
-    label(c,profile.model,99,175,28,'#c0d0cb',160);
-    label(c,clock,273,175,34,'#f1f4de',175);
   }
+  function radio(c,speed,alert){
+    const old=profile.family==='taroko';
+    rect(c,0,0,384,224,old?'#454143':'#46413e');
+    const security=(x,y)=>{
+      rect(c,x-4,y-4,212,95,'#1a1c1d');
+      rect(c,x,y,204,87,'#dfc88c');
+      rect(c,x+12,y+7,72,20,'#313332');
+      rect(c,x+32,y+31,56,51,'#932e24');
+      dot(c,x+60,y+55,21,'#e1b765');dot(c,x+60,y+55,11,'#9e372f');
+      for(let j=0;j<5;j++)for(let k=0;k<6;k++)dot(c,x+109+k*7,y+22+j*7,2.2,'#4d4639');
+      for(const u of [119,165]){
+        dot(c,x+u,y+69,11,'#897755');dot(c,x+u,y+68,9,'#1c1a1a');
+        rect(c,x+u-1,y+60,2,5,'#e6dfc8');
+      }
+      for(const u of [7,197])for(const v of [7,80])dot(c,x+u,y+v,2.6,'#695b45');
+    };
+    if(old){
+      c.save();c.translate(9,208);c.rotate(-Math.PI/2);c.scale(.81,.83);security(0,0);c.restore();
+      rect(c,97,7,218,88,'#212324');
+      rect(c,110,14,191,43,'#121d1c');
+      label(c,'TEMU1000',206,37,28,'#a6c874',177);
+      for(let i=0;i<6;i++)dot(c,125+32*i,75,9,['#688f65','#638ca1','#c6c4b3','#bd9559','#c8c4b0','#99453f'][i]);
+    }else security(65,9);
+    // Recessed, three-place seven-segment speed repeater, including leading zeroes.
+    const a=old?97:56;
+    rect(c,a,103,218,117,'#252427');rect(c,a+14,113,190,83,'#290f1b');
+    const digits=String(speed).padStart(3,'0');
+    if(digits.length>3)label(c,digits,a+109,155,53,'#ff9192',181);
+    else for(let j=0;j<3;j++){
+      const mask=[63,6,91,79,102,109,125,7,127,111][Number(digits[j])];
+      const x=a+31+57*j;
+      for(const [k,[u,v,w,h]] of [[5,0,30,6],[35,5,6,25],[35,36,6,25],[5,60,30,6],[0,36,6,25],[0,5,6,25],[5,30,30,6]].entries()){
+        if(mask&(1<<k))rect(c,x+u-2,120+v,w+4,h+4,'#ff2c4f6e');
+        rect(c,x+u,122+v,w,h,mask&(1<<k)?'#ff9da4':'#58202a');
+      }
+    }
+    label(c,'km/h',a+109,208,18,'#c8908d',71);
+    cabLamp(c,351,42,'#4ef093',!S.doors);
+    cabLamp(c,351,112,'#ff4728',alert);
+    cabLamp(c,351,182,'#ffc645',S.doors);
+  }
+  function limitedBrake(c,bc,alert){
+    dial(c,bc,true,true);
+    const modern=profile.family==='emu3000';
+    for(const x of [0,309])rect(c,x,0,75,224,modern?'#20252b':'#423f3f');
+    for(const [y,txt,col,on] of [[45,L('關妥','CLOSE','戸閉'),'#36f186',!S.doors],
+        [119,'ATP','#fb4033',alert],[192,'BC','#ffbd39',bc>0]]){
+      label(c,txt,38,y-25,17,'#ecede6',67);cabLamp(c,38,y+5,col,on);
+    }
+    for(const y of [15,208])dot(c,347,y,5,'#92968e');
+    for(let i=0;i<14;i++)rect(c,330,46+10*i,34,5,'#141417');
+  }
+  function limitedStatus(c,clock,next,ts,bc,alert){
+    const count=Math.max(1,ROUTE.cars||1),open=S.doors;
+    const header=profile.family==='taroko'?'#285455':profile.family==='puyuma'?'#324679':'#2f424d';
+    rect(c,0,0,384,224,'#0f1b27');rect(c,0,0,384,40,header);
+    label(c,profile.model,13,20,24,'#f1f3ec',138,'left');
+    label(c,'TCMS',189,20,17,'#c5d5e9',58);
+    label(c,clock,371,20,26,'#f1f3ec',170,'right');
+    for(let i=0;i<count;i++){
+      const w=358/count,x=13+i*w;
+      rect(c,x,54,w-3,34,'#acb7bd');rect(c,x+2,57,w-7,26,'#24394e');
+      label(c,i+1,x+(w-3)/2,71,18,'#eef4f8',w-9);
+      rect(c,x,92,w-3,7,open?'#ffc25e':'#74e4af');
+    }
+    label(c,next,10,132,37,'#ffffff',190,'left');
+    label(c,ts,371,132,30,'#ffdd88',162,'right');
+    rect(c,0,164,384,60,'#203447');
+    label(c,open?L('開門','OPEN','開扉'):L('關妥','CLOSED','戸閉'),14,194,28,open?'#ffc25e':'#74e4af',98,'left');
+    label(c,'ATP',179,194,26,alert?'#ff7a5a':'#cedde1',62);
+    label(c,'BC '+bc,367,194,27,'#a9edff',125,'right');
+  }
+
   // EMU800 desk references: Commons TRA_EMU800_Chauffeur_Room_20150101.jpg
   // and TTSB's Sankuaicuo report, figs. 1.9-2 and 1.9-9. The single BC dial,
   // station distance and indicators use only values modelled in the game.
@@ -773,7 +855,8 @@ function buildCabDesk({T,tex,cam,FONT}){
     const hsr=profile.family==='t700';
     const emu=profile.family==='emu800';
     // Approaching the stop marker, do not show "0 m" nine metres early.
-    const remaining=emu&&kind==='atp'&&!S.express&&station?station.pos-S.pos:null;
+    const precise=(emu||ui.intercity)&&kind==='atp'&&!S.express;
+    const remaining=precise&&station?station.pos-S.pos:null;
     const distance=remaining===null||remaining< -15?'—':remaining>=100?Math.round(remaining)+' m':
       (remaining<0?'+':'')+Math.abs(remaining).toFixed(1)+' m';
     const analog=kind==='dial'||kind==='ivory';
@@ -783,16 +866,18 @@ function buildCabDesk({T,tex,cam,FONT}){
     const toStop=hsr&&kind==='route'?thsrInstruments.distance(station):'';
     const key=kind+'|'+note+'|'+(emu&&kind==='snd'?[S.next,S.doors].join('/'):
       emu&&kind==='cars'?[clock,ts,S.doors,bc>0,alert].join('/'):
+      ui.intercity&&kind==='pressure'?[bc,S.doors,alert].join('/'):
+      kind==='tcms'?[S.next,clock,ts,S.doors,bc,alert].join('/'):
       emu&&kind==='pressure'?bc:
-      emu&&kind==='atp'&&!S.express?[speed,n,limit,alert,S.next,distance].join('/'):
+      precise?[speed,n,limit,alert,S.next,distance].join('/'):
       hsr&&kind==='pressure'?[bc,speed,limit,alert].join('/'):
       hsr&&kind==='bar'?[speed,n,limit,alert,km].join('/'):
       hsr&&kind==='route'?[clock,S.next,S.doors,toStop,S.phase].join('/'):
       hsr&&kind==='cars'?[S.doors,alert,bc,thsrInstruments.statusKey()].join('/'):
       kind==='pressure'?[bc,n,S.doors,alert].join('/'):analog?speed+'/'+(S.express?limit:0):
       kind==='bar'||kind==='atp'?[speed,n,limit,alert,Math.floor(dist/10)].join('/') :
-      kind==='load'?Math.round(100*clamp(S.curF/TRAIN.acc,0,1)):kind==='radio'?clock:
-      kind==='cars'||kind==='tcms'||kind==='switches'?[S.doors,alert,n,bc].join('/') :
+      kind==='load'?Math.round(100*clamp(S.curF/TRAIN.acc,0,1)):kind==='radio'?[speed,S.doors,alert].join('/'):
+      kind==='cars'||kind==='switches'?[S.doors,alert,n,bc].join('/') :
       kind==='paper'||kind==='timetable'?[S.next,ts].join('/'):[clock,S.next,n,limit,alert,S.doors,Math.floor(dist/10)].join('/'));
     if(key===face.key&&position===face.position)return;
     face.key=key;face.position=position;
@@ -802,7 +887,7 @@ function buildCabDesk({T,tex,cam,FONT}){
     rect(c,0,0,384,224,dark);
     const alarm=alert?'#ff6d4b':green;
     if(kind==='hack')drawHackMon(c,384,224);
-    else if(emu&&kind==='atp'&&!S.express)emuATP(c,speed,n,limit,alert,position,distance);
+    else if(precise)emuATP(c,speed,n,limit,alert,position,distance);
     else if(emu&&kind==='snd')emuStation(c,next,station);
     else if(emu&&kind==='cars')emuBank(c,clock,ts,bc,alert);
     else if(emu&&kind==='pressure'){
@@ -825,7 +910,9 @@ function buildCabDesk({T,tex,cam,FONT}){
     else if(hsr&&kind==='route')thsrInstruments.route(c,station,clock,toStop);
     else if(hsr&&kind==='cars')thsrInstruments.status(c,profile.model,bc,alert);
     else if(kind==='load')tractionMeter(c);
-    else if(kind==='radio')radio(c,clock);
+    else if(kind==='radio')radio(c,speed,alert);
+    else if(ui.intercity&&kind==='pressure')limitedBrake(c,bc,alert);
+    else if(kind==='tcms')limitedStatus(c,clock,next,ts,bc,alert);
     else if(kind==='pressure'){
       dial(c,bc,true,true);
       // Keep the notch on traditional desks. On ATP-equipped desks it
@@ -885,19 +972,14 @@ function buildCabDesk({T,tex,cam,FONT}){
         label(c,stName(st),14,y,26,col,200,'left');
         label(c,fmtClock(BASE_CLOCK+(j?st.arr:0)),368,y,25,col,150,'right');
       }
-    }else if(kind==='cars'||kind==='switches'||kind==='tcms'){
-      const legacy=kind==='switches',tcms=kind==='tcms',count=Math.max(1,ROUTE.cars||1);
+    }else if(kind==='cars'||kind==='switches'){
+      const legacy=kind==='switches',count=Math.max(1,ROUTE.cars||1);
       rect(c,0,0,384,224,legacy?'#394448':dark);
-      if(tcms){
-        rect(c,0,0,384,48,profile.key==='taroko'?'#285455':profile.key==='puyuma'?'#324679':'#2f424d');
-        label(c,'TCMS',215,25,24,aqua,88,'left');
-      }
-      label(c,TRAIN.key==='e235'?'INTEROS':profile.model,16,25,29,white,tcms?178:220,'left');
+      label(c,TRAIN.key==='e235'?'INTEROS':profile.model,16,25,29,white,220,'left');
       label(c,nLabel(n),367,26,36,n<0?amber:aqua,78,'right');
       if(!legacy)for(let i=0;i<count;i++){
         const w=351/count,u=17+w*i;
         rect(c,u,63,w-4,39,'#c5d1d1');rect(c,u+2,66,w-8,18,alert?'#d5574c':'#2a4e61');
-        if(tcms)label(c,i+1,u+w/2-2,75,16,white,w-9);
         rect(c,u,108,w-4,8,S.doors?amber:green);
       }
       for(let i=0;i<3;i++){

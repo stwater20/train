@@ -87,6 +87,8 @@ const vehicleSource=(()=>{
   const forest='https://www.iot.gov.tw/uploads/asset/data/66197f2a367376304acd4ea3/鐵路危害防制實務作業之研析與精進策略.pdf#page=107';
   const cabs={
     puyuma:'https://www.ey.gov.tw/File/D3299606CDAAF732?A=C#page=61',
+    taroko:'https://blair-train.blogspot.com/2010/02/temu1000.html',
+    emu3000:'https://tip.railway.gov.tw/tra-tip-web/tip/file/a98d26ac-a185-4ff4-a63d-99a9c0eb813b#page=72',
     emu800:photo('TRA_EMU800_Chauffeur_Room_20150101.jpg'),
     emu900:photo("TR_ED9482_driver's_cab_20240825.jpg"),
     dr1000:photo('TRA_DRC1013_driving_cab_20201208.jpg'),
