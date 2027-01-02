@@ -41,7 +41,7 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
         current=' aria-current="page"' if path.startswith('/'+slug+'/') else ''
         secondary=' class="other-section"' if collection and slug not in ('trains','museum') else ''
         nav+=f'<a href="/{slug}/"{secondary}{current}>{name}</a>'
-    script_rev={'rail-delays':'2027010101','rail-status':'2027010202'}.get(kind,REV)
+    script_rev={'rail-delays':'2027010301','rail-status':'2027010202'}.get(kind,REV)
     if collection: script_rev=page_rev
     if kind in ('rail-delays','rail-status'): page_rev=script_rev
     data_js=f'<script defer src="/js/rail-data.js?v={script_rev}"></script>' if kind=='rail-delays' else ''

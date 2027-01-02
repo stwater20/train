@@ -3,6 +3,7 @@
 // paths, never a visitor's headers, search string, URL or coordinates.
 import { Freeway } from './freeway.js';
 import { recordDelays, delayHistory } from './delay-history.js';
+import { overnightExpiry, overnightKey, overnightTimetable } from './overnight.js';
 const TDX = 'https://tdx.transportdata.tw';
 const MINUTE = 60000, DAY = 86400000, TW = 8 * 3600000;
 const POINT = 150000000, CALL = POINT / 1500, CHUNK = 512*1024;
@@ -111,6 +112,7 @@ function response(result) {
 
 export class TdxGate {
   constructor(ctx,env) {
+    this.ctx=ctx;
     this.kv=ctx.storage.kv;
     this.env=env;
     this.pending=new Map();
@@ -236,6 +238,18 @@ export class TdxGate {
     if(isDay(id)&&ticket?.day&&ticket.day!==dayTW(Date.now()))return failure(502,'upstream',Date.now()+1000);
     if(result.status)this.kv.put('meta:'+path,result);
     else {
+      // Decode only once per validated service day in the shared object.
+      // This separate, optional copy must never delay or fail today's feed.
+      if(result.saveDay&&this.env.RAIL_STATUS&&result.body.byteLength<=8*1024*1024){
+        const sys=id==='traDay'?'tra':'thsr', date=result.saveDay;
+        const save=Promise.resolve().then(()=>{
+          const raw=JSON.parse(new TextDecoder().decode(result.body));
+          const compact=overnightTimetable(sys,date,raw);
+          return this.env.RAIL_STATUS.put(overnightKey(sys,date),JSON.stringify(compact),
+            {expiration:overnightExpiry(date)/1000});
+        }).catch(()=>{});
+        this.ctx.waitUntil?.(save);
+      }
       // A full TRA timetable exceeds the single-row limit on some runtimes.
       // Split bytes, not text. SQLite commits these synchronous writes together.
       const parts=Math.ceil(result.body.byteLength/CHUNK);

@@ -11,7 +11,7 @@ VERSION = '2026122605'
 MAP_VERSION = '2026122801'
 TRACKER_VERSION = '2027010101'
 LIVE_UI_VERSION = '2027010201'
-STATION_VERSION = '2027010251'
+STATION_VERSION = '2027010301'
 LIVE_CONTENT_DATE = '2027-01-02'
 MAP_NAME = '火車即時動態地圖'
 TITLE = f'{MAP_NAME}｜查列車位置、台鐵誤點與高鐵班次 | SecTools.tw'
@@ -215,7 +215,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <link rel="stylesheet" href="/css/live-film.css?v={LIVE_UI_VERSION}">
 <link rel="stylesheet" href="/css/live-traffic.css?v={MAP_VERSION}">
 <link rel="stylesheet" href="/css/live-shell.css?v={LIVE_UI_VERSION}">
-<script defer src="/js/rail-data.js?v={LIVE_UI_VERSION}"></script>
+<script defer src="/js/rail-data.js?v={STATION_VERSION}"></script>
 <script defer src="/js/live-music.js?v={VERSION}"></script>
 <script defer src="/js/live-film.js?v={LIVE_UI_VERSION}"></script>
 <script defer src="/js/live-opening.js?v={LIVE_UI_VERSION}"></script>
@@ -240,7 +240,7 @@ def render(root, site, brand, path, title, desc, h1, ld, about, st='', trip='', 
 <script defer src="/js/live-desk.js?v={LIVE_UI_VERSION}"></script>
 <script defer src="/js/live-commute.js?v={LIVE_UI_VERSION}"></script>
 <script defer src="/js/live-adventure.js?v={TRACKER_VERSION}"></script>
-<script defer src="/js/live.js?v={LIVE_UI_VERSION}"></script>
+<script defer src="/js/live.js?v={STATION_VERSION}"></script>
 </head><body class="live">
 {Path(__file__).with_name('live_opening.html').read_text(encoding='utf-8')}
 <header class="bar">

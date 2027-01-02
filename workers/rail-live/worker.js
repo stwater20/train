@@ -6,6 +6,7 @@
  */
 import { sources, sourceNames, dayTW, scheduleDate, scheduleReady } from './tdx.js';
 import { num, time, readFreeway } from './freeway.js';
+import { overnightExpiry, overnightKey } from './overnight.js';
 export { TdxGate } from './tdx.js';
 const METRO = 'TRTC|KRTC|TYMC|KLRT|NTMC|NTALRT|NTDLRT|NTRT';
 
@@ -354,6 +355,31 @@ async function readHistory(env,head){
     return Response.json({error:'history unavailable'},{status:503,headers:{...head,'Cache-Control':'no-store'}});
   }
 }
+// No date, station or train parameters. Even a cache miss never reaches TDX.
+// Share each pending KV read; retry a miss after KV propagation, at most once
+// per minute per isolate. Only two fixed keys are held in memory.
+async function readOvernight(env,head,sys){
+  const now=Date.now(), date=dayTW(now-86400000), end=overnightExpiry(date);
+  const unavailable=()=>Response.json({error:'overnight unavailable'},{status:503,
+    headers:{...head,'Cache-Control':'no-store','Retry-After':'60'}});
+  if(now>=end||!env.RAIL_STATUS)return unavailable();
+  const key='overnight:'+sys;
+  let entry=reports.get(key);
+  if(entry?.date!==date||entry.until<=now){
+    entry={date,until:end};
+    entry.body=Promise.resolve().then(async()=>{
+      const data=await env.RAIL_STATUS.get(overnightKey(sys,date),'json');
+      if(data?.date!==date||!Array.isArray(data.rows))throw Error('missing timetable');
+      return JSON.stringify({date,rows:data.rows});
+    }).catch(()=>{entry.until=Date.now()+60000;return null;});
+    reports.set(key,entry);
+  }
+  const body=await entry.body;
+  if(!body||Date.now()>=end)return unavailable();
+  return new Response(body,{headers:{...head,'Content-Type':'application/json',
+    'Cache-Control':'private, max-age='+Math.floor((end-Date.now())/1000)}});
+}
+
 export default {
   // 排程只檢查本站靜態頁與路網，不消耗交通 API。沒有訪客查詢的來源保持空白。
   async scheduled(event,env) { await checkSite(env); },
@@ -370,6 +396,8 @@ async function handle(req, env, ctx) {
     }
     if (url.pathname === '/status') return readStatus(env,head);
     if (url.pathname === '/history/delay') return readHistory(env,head);
+    const overnight=url.pathname.match(/^\/overnight\/(tra|thsr)$/);
+    if (overnight) return readOvernight(env,head,overnight[1]);
     // 只有訪客明確查詢單項服務才要求更新，沿用一般地圖的快取與限流。
     const detail=url.pathname.match(/^\/status\/([a-zA-Z]+)$/)?.[1];
     if (detail && Object.hasOwn(sources,detail)) {

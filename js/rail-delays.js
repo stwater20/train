@@ -1,11 +1,11 @@
-/* 台鐵誤點排行榜。只讀列車動態與今天的臺鐵時刻表。 */
+/* 台鐵誤點排行榜。凌晨的回報可能屬於前一日發車的列車。 */
 'use strict';
 (() => {
 // A cached page may predate the language bundle. Keep its original controls usable.
 const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
   const $=id=>document.getElementById(id);
   const {readReports,dailyRows,unpack,tTra,escapeText:esc,reportPlace,localTime,hm,
-    savedTrains,saveTrain,listKey,serviceDate,rank,fresh}=window.railData;
+    savedTrains,saveTrain,listKey,serviceDate,rank,fresh,overnightRows,beforeDawn,previousDate}=window.railData;
   const names=JSON.parse($('stationNames').textContent);
   const chips=[...document.querySelectorAll('.filters button')];
   const input=$('findDelay');
@@ -20,6 +20,7 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
   fallback.innerHTML='<a href="'+railLocale.path('/status/#services')+'">'+say('查看資料服務狀態','Data service status','データ配信状況')+'</a><a href="https://www.railway.gov.tw/">'+say('至臺鐵官網查詢','Check the TRA website','台鉄公式サイトで確認')+'</a>';
   $('boardAlert').after(fallback);
   let byArrival=false;
+  let previous=new Map(), nightUnavailable=false;
   order.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>{byArrival=!!i;changeFilter();});
   const emptyBoard=()=>({rows:new Map(),stamp:0});
   let filter='1', board=emptyBoard(), error='', quota=false, schedule=new Map(), day='', schedulePending=false;
@@ -86,8 +87,7 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
     if (!t||!r) return {};
     const at=t.stops.findIndex(s=>s.id===r.at);
     // A passing report can be for a station skipped by an express.
-    let clock=(Math.floor(r.time/1000)+28800)%86400;
-    if(t.stops.at(-1).arr>=86400 && clock<t.stops[0].dep-43200)clock+=86400;
+    const clock=Math.floor((r.time-Date.parse(day+'T00:00:00+08:00'))/1000);
     const idx=stop>=0?stop:at>=0&&r.status!=null ? at+(r.status===0?0:1)
       : t.stops.findIndex(s=>s.arr+r.delay*60>=clock);
     const s=t.stops[idx];
@@ -111,7 +111,9 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
     const empty=!rows.length;
     $('boardTime').textContent=!empty?'資料時間 '+localTime(board.stamp):
       board.stale||board.stamp&&!valid?'資料已過期':error?'即時資料中斷':valid?'尚無近期車次回報':'正在讀取臺鐵列車動態…';
-    const message=error||(!empty && !schedule.size && !schedulePending?'今日時刻表暫時無法取得，先顯示車次與回報站。':'');
+    const early=beforeDawn();
+    const message=error||(!empty && !schedule.size && !schedulePending?'今日時刻表暫時無法取得，先顯示車次與回報站。':
+      early && byArrival && nightUnavailable ? say('前一日班表暫時無法取得，可能漏列跨日列車。','Some overnight trains may be missing.','前日発の列車が表示されない場合があります。'):'');
     $('boardAlert').textContent=message;
     if(error&&quota){
       const a=document.createElement('a');
@@ -145,7 +147,10 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
     const active=list.contains(document.activeElement)?document.activeElement:null;
     const html=[];
     for(const r of visible){
-      const t=schedule.get(r.no), type=tTra(t||r)[1]||'臺鐵', on=saved.has(r.no);
+      const today=schedule.get(r.no), prior=early && previous.get(r.no);
+      // An overnight report cannot describe a departure later this evening.
+      const t=early && r.time && (!today || today.stops[0].dep>=14400) ? prior : today;
+      const type=tTra(t||r)[1]||'臺鐵', on=saved.has(r.no);
       const matches=(s,exact=false)=>s && [s,railLocale.tr(s)].some(v=>exact?normalize(v)===q:normalize(v).includes(q));
       const stop=q&&t?t.stops.findIndex(s=>matches(s.name,true)):-1;
       if(q && !(byNo?r.no.includes(q):stop>=0 || [type,t?.detail,t?.from,t?.head,!t&&r.atName].some(s=>matches(s)) || t?.stops.some(s=>matches(s.name))))continue;
@@ -158,7 +163,7 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
       const details=[place,estimate].filter(Boolean).join(' · ');
       const train='<span class="rank">'+(upcoming?'':r.rank||'—')+'</span><span class="name"><b>'+esc(type)+' '+r.no+' 次</b><small>'+info+'</small></span>'+
         '<span class="where">'+details+'</span><span class="minutes '+(r.delay>=10?'red':r.delay?'amber':'')+'">'+minutes+'</span>';
-      const link='<a class="run" href="/live/#tra-'+r.no+'">'+train+'</a>';
+      const link='<a class="run" href="/live/#tra-'+r.no+(t?.previous?'@'+previousDate():'')+'">'+train+'</a>';
       html.push({eta,link:'<li data-no="'+r.no+'">'+link+'<button type="button" class="bookmark" aria-pressed="'+on+'" aria-label="收藏 '+r.no+' 次" title="'+(on?'移除收藏':'收藏這班車')+'">'+bookmark+'</button></li>'});
     }
     if(upcoming)html.sort((a,b)=>a.eta-b.eta);
@@ -183,13 +188,20 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
   }
 
   async function timetable(){
-    if(document.hidden || schedulePending || Date.now()<nextDayTry || day===serviceDate())return;
+    if(document.hidden || schedulePending || Date.now()<nextDayTry ||
+       (day===serviceDate() && schedule.size && !(nightUnavailable && beforeDawn())))return;
     schedulePending=true;
-    schedule.clear();
     try {
-      const date=serviceDate(), packed=await dailyRows('tra');
-      const trains=unpack('tra',packed,id=>names[id]||id);
-      schedule=new Map(trains.map(t=>[t.no,t]));day=date;
+      const date=serviceDate();
+      const [night,today]=await Promise.allSettled([overnightRows('tra'),dailyRows('tra')]);
+      if (date!==serviceDate())return;
+      const index=(rows,prior)=>new Map(unpack('tra',rows,id=>names[id]||id,prior).map(t=>[t.no,t]));
+      day=date;
+      nightUnavailable=night.status==='rejected';
+      if (night.value) previous=index(night.value,true);
+      if (today.status==='rejected')throw today.reason;
+      schedule=index(today.value,false);
+      nextDayTry=nightUnavailable ? Date.now()+300000 : 0;
     } catch(e) {nextDayTry=Math.max(Date.now()+300000,e.retryAt||0);}
     finally {schedulePending=false;draw();}
   }
@@ -205,7 +217,7 @@ const railLocale=window.railLocale||{lang:'zh-Hant',tr:x=>x,path:x=>x};
   async function poll(){
     clearTimeout(timer);
     if(document.hidden || requestPending)return;
-    if(day && day!==serviceDate()){day='';schedule.clear();}
+    if(day && day!==serviceDate()){day='';schedule.clear();previous.clear();nextDayTry=0;}
     if(Date.now()<nextPoll){draw();scheduleUpdate();return;}
     requestPending=true;
     let retryAt=0;

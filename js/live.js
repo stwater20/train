@@ -284,7 +284,29 @@ function feedUI() {
 }
 
 let ttTimer, ttBusy = false, example = null, ttDay = serviceDate(), noticeActive = quotaConfirmed(ttDay);
-const unpack = (sys,records) => window.railData.unpack(sys,records,id=>net.st[sys][id]?.[0] || id);
+const unpack = (sys,records,previous=false) => window.railData.unpack(sys,records,id=>net.st[sys][id]?.[0] || id,previous);
+// Keep the service days independent. Replay and explicit daytime trip searches
+// still use the complete timetable that starts today. Do not fold tonight's
+// post-midnight stops back into this morning's map.
+const nightRuns = {tra:[], thsr:[]}, morningTables = {}, nightUnavailable = {};
+function mapTable(sys, at=curSec()) {
+  const today = trains[sys];
+  if (sim.on || at>=14400 || !window.railData.beforeDawn() || !nightRuns[sys]) return today;
+  const prior = nightRuns[sys], reports = live.tra, minute = Math.floor(nowSec()/60);
+  const old = morningTables[sys];
+  if (old?.today===today && old.prior===prior && old.reports===reports && old.minute===minute) return old.rows;
+  // Morning connections look ahead up to six hours. Anything starting at
+  // noon or later belongs to a later search, never to yesterday's service.
+  const rows = today.filter(t=>t.stops[0].dep<43200);
+  for (const t of prior) {
+    const delay = sys==='tra' ? reports.get(t.no)?.delay || 0 : 0;
+    if (t.stops.at(-1).arr+delay*60>=minute*60-120) rows.push(t);
+  }
+  morningTables[sys] = {today,prior,reports,minute,rows};
+  return rows;
+}
+const trainHash = t => t.sys+'-'+t.no+(t.previous ? '@'+window.railData.previousDate() : '');
+const trainPattern = /^#(tra|thsr)-(\d{1,6})(?:@(\d{4}-\d\d-\d\d))?$/;
 function checkServiceDay() {
   // Also expire an open notice if the tab was left in timetable replay.
   const active = quotaConfirmed();
@@ -296,7 +318,8 @@ function checkServiceDay() {
   }
   if (sim.on || ttBusy || ttDay === serviceDate()) return;
   ttDay = serviceDate();
-  trains.tra = []; trains.thsr = []; feed.ttErrors = {}; board.connection = null;
+  trains.tra = []; trains.thsr = []; nightRuns.tra = []; nightRuns.thsr = [];
+  feed.ttErrors = {}; board.connection = null;
   live.tra.clear(); live.traAt = 0;
   if (follow && follow.sys !== 'trtc') select(null);
   boardT = 0; lateT = -Infinity;
@@ -333,12 +356,17 @@ async function loadTimetables(ttTry = 0) {
   try {
     await Promise.all(missing.map(async sys => {
       if (!show[sys] || document.hidden) return;
+      const overnight = window.railData.overnightRows(sys).then(rows=>{
+        if (rows) nightRuns[sys] = unpack(sys,rows,true);
+        nightUnavailable[sys] = false;
+      }).catch(()=>{nightUnavailable[sys] = true;});
       try { incoming[sys] = unpack(sys,await dailyRows(sys,()=>beforeFetch(sys))); }
       catch (e) {
         if (!show[sys] || document.hidden) return;
         fail = feed.ttErrors[sys] = e; retries[sys] = e.retryAt || 0;
         return;
       }
+      finally { await overnight; }
       if (!ttTry && !matches.hidden && missing.some(k=>!trains[k].length)) suggest();
     }));
     if (fail) {
@@ -375,7 +403,7 @@ async function loadTimetables(ttTry = 0) {
   boardT = 0; lateT = -Infinity;
   if (ttTry && !fail) note('時刻表已恢復');
   // 班表重試不可重開使用者已關閉的捷運圖層，或覆蓋手動調整的車站篩選。
-  if (!ttTry || /^#(?:tra|thsr)-\d+$/.test(location.hash) && !follow) fromHash();
+  if (!ttTry || trainPattern.test(location.hash) && !follow) fromHash();
   else if (board.sys) { boardT = 0; renderBoard(); }
   recentUI();
   if (document.activeElement === input && !matches.hidden) suggest();
@@ -417,7 +445,7 @@ async function pollTra() {
   feedUI();
   // 從榜單開啟晚點列車時，先取得回報再定位，避免因表訂已抵達而自動跳入回放。
   if (feed.tra === 'ok' && live.traAt) window.liveTrends?.record(live.tra, live.traAt);
-  if(!sim.on && !follow && !ttBusy && /^#tra-\d+$/.test(location.hash)) fromHash();
+  if(!sim.on && !follow && !ttBusy && trainPattern.exec(location.hash)?.[1]==='tra') fromHash();
   return retryAt;
 }
 async function pollMetro() {
@@ -1314,9 +1342,8 @@ function frame(ts) {
   if (live.metro.length && Date.now() - live.metroAt >= 180000) {
     live.metro = []; feed.metro = 'down'; feedUI();
   }
-  const services = sim.sample || trains;
-  if (show.tra) for (const t of services.tra) if ((t === follow || sim.on || live.tra.has(t.no) || live.traAt === 0 || withinWindow(t, now)) && place(t, now)) shown.push(t);
-  if (show.thsr) for (const t of services.thsr) if (place(t, now)) shown.push(t);
+  if (show.tra) for (const t of sim.sample?.tra || mapTable('tra',now)) if ((t === follow || sim.on || live.tra.has(t.no) || live.traAt === 0 || withinWindow(t, now)) && place(t, now)) shown.push(t);
+  if (show.thsr) for (const t of sim.sample?.thsr || mapTable('thsr',now)) if (place(t, now)) shown.push(t);
   if (show.trtc && !sim.on && live.metro.length) {
     const m = metroTrains();
     if (follow && follow.sys === 'trtc') { const f = m.find(t => t.line === follow.line && t.dest === follow.dest && Math.hypot(t.x - follow.x, t.y - follow.y) < 0.01); if (f) follow = f; }
@@ -1727,7 +1754,7 @@ function select(t) {
   // Compute pickup availability in the same frame as the new service card.
   follow = t; panelKey = ''; panelT = statT = -Infinity;
   showSave();
-  if (t && t.sys !== 'trtc') history.replaceState(null, '', '#' + t.sys + '-' + t.no);
+  if (t && t.sys !== 'trtc') history.replaceState(null, '', '#' + trainHash(t));
   if (t && map.getZoom() < 10.5) zoomTo = 11.2;
 }
 function openMetro(id) {
@@ -1769,11 +1796,18 @@ function fromHash() {
   if (metro && net.st.trtc[metro[1]]) { openMetro(metro[1]); return; }
   const sm = hash.match(/^#st-(tra|thsr)-(\w+)$/);
   if (sm) { if (net.st[sm[1]][sm[2]]) openBoard(sm[1], sm[2]); return; }
-  const m = hash.match(/^#(tra|thsr)-(\w+)$/);
+  const m = hash.match(trainPattern);
   if (!m) return;
-  const t = trains[m[1]].find(t => t.no === m[2]);
+  const [,sys,no,date] = m;
+  const previous = date && date!==serviceDate();
+  if (previous && (date!==window.railData.previousDate() || !window.railData.beforeDawn())) {
+    return note(mapText('此跨日班次已過，請重新查詢。','This overnight service has ended. Check again.','この日付の列車は運行を終了しました。再検索してください。'));
+  }
+  const table = date ? (previous ? nightRuns[sys] : trains[sys]) : mapTable(sys);
+  const t = table.find(t => t.no===no) || (!date && trains[sys].find(t=>t.no===no));
+  if (previous && !t) return note(mapText('查不到這班跨日列車，請回車站頁更新。','Overnight train unavailable. Refresh the station page.','前日発の列車が見つかりません。駅のページで再検索してください。'));
   if (t && t.sys==='tra' && !sim.on && feed.tra==='wait' && !progress(t,curSec())) return;
-  if (t) findTrain(t.no, t.sys);
+  if (t) findTrain(t.no, t.sys, t);
 }
 
 /* ---------- 車站動態看板：接下來每班車的時間、誤點、現在到哪 ---------- */
@@ -1964,8 +1998,8 @@ function closeBoard() {
 // Index each immutable timetable once. A new service day or recovery replaces
 // its array, so neither the station board nor saved trips reuse yesterday's runs.
 const stopsByTable = new WeakMap();
-function trainsAt(sys,id) {
-  const table = trains[sys];
+function trainsAt(sys,id,at) {
+  const table = mapTable(sys,at);
   let byStation = stopsByTable.get(table);
   if (!byStation) {
     byStation = new Map();
@@ -2022,6 +2056,8 @@ function renderBoard() {
     : sourceCaption({sys:'tra',state:sourceState('tra')});
   $('bLive').hidden = !sim.on;
   const limited = blockedSchedules([board.sys]);
+  if (!sim.on && window.railData.beforeDawn() && nightUnavailable[board.sys])
+    $('bSource').textContent += mapText(' · 跨日班表未取得',' · Overnight data unavailable',' · 前日発の情報なし');
   $('board').classList.toggle('no-timetable', limited.length > 0);
   $('bCount').textContent = limited.length ? '—' : gap ?
     mapText(`轉乘 ${rows.length} 班`,`${rows.length} connections`,`乗換 ${rows.length} 本`) : '4 小時內 ' + rows.length + ' 班';
@@ -2392,7 +2428,7 @@ function tripRows(A,B,from) {
   const now = curSec(), upcoming = from >= Math.floor(now/60)*60;
   for (const sys of ['tra', 'thsr']) {
     const a = A[sys], b = B[sys]; if (!a || !b || a === b) continue;
-    for (const {t,i} of trainsAt(sys,a)) {
+    for (const {t,i} of trainsAt(sys,a,from)) {
       const j = t.stops.findIndex(x => x.id === b);
       if (j <= i) continue;
       const report = !sim.on && sys === 'tra' && feed.tra !== 'stale' && live.tra.get(t.no);
@@ -3072,7 +3108,7 @@ $('bShare').onclick = () => shareMap($('bTitle').textContent, 'st-'+board.sys+'-
 $('fShare').onclick = () => {
   if (!follow) return;
   if (follow.sys==='trtc') return shareMap('北捷 '+follow.nextName,'st-trtc-'+follow.next);
-  shareMap(label(follow),follow.sys+'-'+follow.no);
+  shareMap(label(follow),trainHash(follow));
 };
 $('mapShare').onclick = () => {
   $('toolsBtn').click();
@@ -3138,6 +3174,7 @@ function routeQuery(raw) {
 const numbersByTable = new WeakMap();
 function numberPrefix(sys,q) {
   const table = trains[sys];
+  const early = !sim.on && window.railData.beforeDawn() ? mapTable(sys) : table;
   let prefixes = numbersByTable.get(table);
   if (!prefixes) {
     prefixes = new Map();
@@ -3154,7 +3191,10 @@ function numberPrefix(sys,q) {
     }
     numbersByTable.set(table,prefixes);
   }
-  return prefixes.get(q) || [];
+  const matches = prefixes.get(q) || [];
+  if (early===table) return matches;
+  const yesterday = early.filter(t=>t.previous && (t.no.startsWith(q) || stripNo(t.no).startsWith(q)));
+  return yesterday.concat(matches.filter(t=>!yesterday.some(other=>other.no===t.no)));
 }
 const trainTypes = new WeakMap();
 function typeKeys(t) {
@@ -3352,17 +3392,22 @@ $('find').onsubmit = e => {
   if (raw && first && (!first.no || (first.rank<2 && !first.pending && !sameNumber()))) return choose(first);
   if (document.activeElement!==input) input.focus();
 };
-function findTrain(raw, sys) {
+function findTrain(raw, sys, specific) {
   const q = stripNo(raw);
   const hits = (sys ? [sys] : railSystems).flatMap(k=>numberPrefix(k,q));
-  const t = hits.find(t=>t.no===raw) || hits.find(t=>stripNo(t.no)===q);
+  const t = specific || hits.find(t=>t.no===raw) || hits.find(t=>stripNo(t.no)===q);
   if (!t && blockedSchedules(sys ? [sys] : undefined).length) return note($('feed').dataset.tip);
   if (!t) return note('找不到 ' + q + ' 次（只列今天的車次）');
+  const tonight = !sim.on && !t.previous && window.railData.beforeDawn() && t.stops[0].dep>=14400;
+  const located = !tonight && place(t,curSec());
+  if (t.previous && !located) {
+    return note(mapText('這班跨日列車目前無法定位。','This overnight train cannot be located right now.','現在、この列車の位置を確認できません。'));
+  }
   closeBoard();
   input.value = railLocale.tr(sysLabel(t.sys)) + ' ' + t.no;
   remember({ k: 'tr', sys:t.sys, no: t.no, label: (t.sys === 'tra' ? tTra(t)[1] : '高鐵') + ' ' + t.no });
   show[t.sys] = true; $('t-' + t.sys).checked = true; setVisible();
-  if (!place(t, curSec())) {
+  if (!located) {
     const dep = t.stops[0].dep;
     setSim(dep - 60, sim.on ? sim.x : 10); place(t, curSec());
     note('已切換回放 · ' + hm(dep) + ' 從' + t.stops[0].name + '發車');

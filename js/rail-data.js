@@ -10,14 +10,15 @@ const tTra = t => TYPE[t.code] || ['#8fa1b3', t.typeName];
 
 const hm = s => { s = ((s % 86400) + 86400) % 86400; return String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0'); };
 const toSec = t => { const [h, m] = t.split(':'); return h * 3600 + m * 60; };
-function stopsOf(list) {   // 跨午夜的時間往後加一天
+function stopsOf(list,previous) {   // 先依站序展開跨午夜時刻，再換算成相對於今天零時的秒數
   let prev = 0;
+  const offset = previous ? 86400 : 0;
   return list.map(s => {
     let a = toSec(s.ArrivalTime || s.DepartureTime), d = toSec(s.DepartureTime || s.ArrivalTime);
     while (a < prev - 3600) a += 86400;
     while (d < a) d += 86400;
     prev = d;
-    return { id: s.StationID, name: s.StationName.Zh_tw, arr: a, dep: d };
+    return { id: s.StationID, name: s.StationName.Zh_tw, arr: a-offset, dep: d-offset };
   });
 }
 
@@ -62,7 +63,9 @@ async function api(p, signal) {
   }
   throw err;
 }
-const serviceDate = () => new Date(Date.now() + 28800000).toISOString().slice(0,10);
+const serviceDate = (at=Date.now()) => new Date(at + 28800000).toISOString().slice(0,10);
+const beforeDawn = (at=Date.now()) => (at + 28800000) % 86400000 < 4 * 3600000;
+const previousDate = () => serviceDate(Date.now() - 86400000);
 
 // All runs share one anonymized history file, with today's partial day omitted.
 // A missing endpoint during a rolling deployment should never block the map.
@@ -87,12 +90,50 @@ function delayHistory() {
   }).catch(()=>{entry.until=Date.now()+60000;return null;});
   return entry.request;
 }
-function unpack(sys, records, stationName) {
+function unpack(sys, records, stationName, previous=false) {
   return records.map(([no,code,detail,dir,from,head,list]) => ({
-    sys, no, code, detail, typeName:detail.replace(/\(.*\)/,''), dir, from, head,
+    sys, no, code, detail, typeName:detail.replace(/\(.*\)/,''), dir, from, head, previous,
     stops:stopsOf(list.map(([id,arr,dep]) => ({ StationID:id, StationName:{Zh_tw:stationName(id)},
-      ArrivalTime:arr, DepartureTime:dep }))),
+      ArrivalTime:arr, DepartureTime:dep })),previous),
   }));
+}
+const time = value => typeof value==='string' && /^\d\d:[0-5]\d(?:$|:)/.test(value);
+// Only accept the previous Taiwan service date. A successful empty timetable
+// (usually THSR) differs from a missing backup. No station ID goes upstream.
+const pendingNight = new Map();
+async function overnightRows(sys) {
+  if (!beforeDawn()) return null;
+  const date = previousDate(), key = 'live-overnight-' + sys;
+  const valid = data => data?.date === date && Array.isArray(data.rows) && data.rows.every(row =>
+    Array.isArray(row) && /^\d{1,6}$/.test(row[0]) && typeof row[2]==='string' &&
+    Array.isArray(row[6]) && row[6].length >= 2 && row[6].every(stop => Array.isArray(stop) &&
+      /^\d+$/.test(stop[0]) && time(stop[1]||stop[2]) && time(stop[2]||stop[1])));
+  const remember = data => {
+    try { localStorage.setItem(key,JSON.stringify(data)); } catch {}
+    return data.rows;
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (valid(saved)) return saved.rows;
+    // Read before dailyRows can replace the last service day at midnight.
+    const prior = JSON.parse(localStorage.getItem('live-day-' + sys));
+    if (prior?.rows?.length && valid(prior)) {
+      const rows = prior.rows.filter(row=>{
+        const stops = row[6], last = stops.at(-1);
+        const end = toSec(last[2] || last[1]);
+        return end >= (sys==='tra' ? 20 : 24)*3600 || end < toSec(stops[0][2] || stops[0][1]);
+      });
+      return remember({date,rows});
+    }
+  } catch {}
+  const request = sys + date;
+  if (!pendingNight.has(request)) {
+    pendingNight.set(request,api('/overnight/'+sys,AbortSignal.timeout(5500)).then(data=>{
+      if (!valid(data) || previousDate() !== date) throw Error('invalid overnight timetable');
+      return remember(data);
+    }).finally(()=>pendingNight.delete(request)));
+  }
+  return pendingNight.get(request);
 }
 let snapshot;
 function timetableSnapshot() {
@@ -117,10 +158,10 @@ async function dailyRows(sys, beforeFetch) {
   const data = await api(rail ? '/v3/Rail/TRA/DailyTrainTimetable/Today' : '/v2/Rail/THSR/DailyTimetable/Today');
   const date = serviceDate(), list = rail ? data?.TrainTimetables : data;
   if (!Array.isArray(list) || (rail && data.TrainDate!==date)) throw new Error('expired timetable');
-  const time = value => typeof value==='string' && /^\d\d:[0-5]\d(?:$|:)/.test(value);
   const valid = list.filter(t=>{
     const info = rail ? t?.TrainInfo : t?.DailyTrainInfo;
-    return info?.TrainNo && (rail || t.TrainDate===date) && Array.isArray(t.StopTimes) &&
+    return info?.TrainNo && !(+t.SuspendedFlag>0 || +info.SuspendedFlag>0) &&
+      (t.TrainDate===date || (rail && t.TrainDate==null)) && Array.isArray(t.StopTimes) &&
       t.StopTimes.length>=2 && t.StopTimes.every(s=>s?.StationID &&
         time(s.ArrivalTime || s.DepartureTime) && time(s.DepartureTime || s.ArrivalTime));
   });
@@ -128,8 +169,8 @@ async function dailyRows(sys, beforeFetch) {
     const info = rail ? t.TrainInfo : t.DailyTrainInfo;
     return [info.TrainNo, String(info.TrainTypeCode || ''), info.TrainTypeName?.Zh_tw || '', info.Direction,
       info.StartingStationName?.Zh_tw || '', info.EndingStationName?.Zh_tw || '',
-      t.StopTimes.map(s => [s.StationID, s.ArrivalTime, s.DepartureTime])];
-  });
+      t.StopTimes.filter(s=>!(+s.SuspendedFlag>0)).map(s => [s.StationID, s.ArrivalTime, s.DepartureTime])];
+  }).filter(row=>row[6].length>=2);
   if (!rows.length) throw new Error('empty timetable');
   try { localStorage.setItem('live-day-' + sys, JSON.stringify({ date, rows, saved:Date.now() })); } catch {}
   return rows;
@@ -189,5 +230,5 @@ function saveTrain(no){
   saved=list;
   return true;
 }
-return {API,api,serviceDate,dailyRows,timetableSnapshot,unpack,hm,toSec,tTra,readReports,delayHistory,rank,reportPlace,saveTrain,savedTrains,escapeText,localTime,fresh,listKey,timestamp};
+return {API,api,serviceDate,beforeDawn,previousDate,overnightRows,dailyRows,timetableSnapshot,unpack,hm,toSec,tTra,readReports,delayHistory,rank,reportPlace,saveTrain,savedTrains,escapeText,localTime,fresh,listKey,timestamp};
 })();

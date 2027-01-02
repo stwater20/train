@@ -11,7 +11,7 @@
   const tr = text => window.railLocale?.tr(text) || text;
   const base = say('/live/#','/en/live/#','/ja/live/#') + sys + '-';
   const minute = 60000;
-  let day, trains, reports, checkedAt, expiry, cooldown, lastHTML;
+  let day, trains, reports, checkedAt, expiry, cooldown, lastHTML, missingDay, missingNight;
 
   // One TRA feed serves every station in this tab for a minute. The shared
   // client separately caches today's timetable and honours Retry-After.
@@ -31,9 +31,18 @@
   }
 
   async function stationTrains(data) {
-    const rows = await data.dailyRows(sys);
-    const runs = data.unpack(sys, rows.filter(row => row[6].some(([sid],i,list) =>
-      sid === id && i < list.length - 1)), sid => sid);
+    const night = data.beforeDawn();
+    const atStation = (rows,previous) => data.unpack(sys, rows.filter(row => row[6].some(([sid],i,list) =>
+      sid === id && i < list.length - 1)), sid => sid, previous);
+    // Midnight publications can be late. Neither service day blocks the other.
+    const [prior,today] = await Promise.allSettled([
+      night ? data.overnightRows(sys).then(rows=>atStation(rows,true)) : [],
+      data.dailyRows(sys).then(rows=>atStation(rows,false))
+    ]);
+    missingDay = today.status === 'rejected';
+    missingNight = prior.status === 'rejected';
+    if (missingDay && (!night || missingNight)) throw today.reason;
+    const runs = (prior.value || []).concat(today.value || []);
     // A daily record usually supplies a translated destination via the locale
     // bundle. Consult the local network file only for an unknown terminus.
     const missing = runs.filter(t => !t.head || (lang === 'en' && /[\u3400-\u9fff]/.test(tr(t.head))));
@@ -51,14 +60,17 @@
   }
 
   function departures(data, now, current) {
-    const rows = [];
+    const rows = [], seen = new Set();
     for (const t of trains) {
       const no = String(t.no);
-      if (!/^\d{1,6}$/.test(no)) continue;
+      if (!/^\d{1,6}$/.test(no) || (t.previous && now >= 14400)) continue;
       const i = t.stops.findIndex(stop => stop.id === id);
       const dep = t.stops[i].dep;
-      // Keep overnight times above 24:00 for sorting. A report from an
-      // overnight run before dawn is not evidence for this evening's train.
+      // Previous-day departures before midnight are negative until delayed
+      // across midnight. Today's evening run may reuse the same train number.
+      const key = no + '/' + dep;
+      if (seen.has(key)) continue;
+      seen.add(key);
       const report = current && !(now < 14400 && t.stops[0].dep >= 14400) && reports.rows.get(no);
       const live = report && data.fresh(report.time) && Number.isInteger(report.delay) &&
         report.delay >= 0 && report.delay < 1440;
@@ -90,9 +102,16 @@
     const current = tra && reports?.rows.size && data.fresh(reports.stamp,now);
     const local = Math.floor((now / minute + 480) % 1440) * 60;
     const rows = departures(data, local, current);
+    const partial = missingDay && !data.beforeDawn(now)
+      ? say('今日班表暫時無法取得，請重新查詢。','Today’s timetable is unavailable. Check again.','本日の時刻表を取得できません。再検索してください。')
+      : missingDay
+      ? say('今日班表暫時無法取得，僅列跨日列車。','Today’s timetable is unavailable. Only overnight trains are shown.','本日の時刻表を取得できないため、前日発の列車のみ表示しています。')
+      : missingNight && data.beforeDawn(now)
+        ? say('前一日班表暫時無法取得，可能漏列跨日列車。','Yesterday’s timetable is unavailable. Some overnight trains may be missing.','前日の時刻表を取得できないため、日付をまたぐ列車が表示されない場合があります。') : '';
     if (!rows.length) {
-      empty(say('今天的時刻表已無後續發車。','No more departures on today’s timetable.','本日の時刻表にこの後の発車はありません。'));
-      expiry = setTimeout(show, (86400 - local) * 1000 - now % minute + 50);
+      empty(partial || say('今天的時刻表已無後續發車。','No more departures on today’s timetable.','本日の時刻表にこの後の発車はありません。'));
+      const until = data.beforeDawn(now) ? 14400 : 86400;
+      expiry = setTimeout(show, (until - local) * 1000 - now % minute + 50);
       return;
     }
     const esc = data.escapeText;
@@ -101,8 +120,7 @@
     const source = !tra ? say('高鐵時刻表，不含誤點','THSR schedule only, no delay data','台湾高鉄の時刻表・遅延情報なし')
       : current ? say('臺鐵回報','TRA reports','台鉄の運行情報')
       : say('暫無近期回報，僅列表定時間','No recent reports. Scheduled times only.','最新情報なし・時刻表のみ');
-    const note = local < 14400 ? '<p class="dep-note">' +
-      say('不含前一天發車的跨日列車。','Overnight trains that started yesterday are not included.','前日に始発駅を出た夜行列車は含みません。')+'</p>' : '';
+    const note = partial ? '<p class="dep-note">'+partial+'</p>' : '';
     const list = rows.map(({t,no,dep,when,delay}) => {
       const late = delay > 0;
       const state = !tra ? say('表定','Scheduled','時刻表')
@@ -112,9 +130,11 @@
       const name = tr(t.head);
       const dest = name ? say('往'+name,'To '+name,name+'行き') : say('查看停靠站','View stops','停車駅を見る');
       const type = tra ? tr(data.tTra(t)[1]) : tr('高鐵');
-      const nextDay = when >= 86400 ? say('次日','Next day','翌日') : '';
-      return '<li><a href="'+base+no+'"><span>'+
-        (nextDay ? '<small class="dep-day">'+nextDay+'</small>' : '')+'<time>'+data.hm(when)+'</time>'+
+      const label = t.previous ? say('跨日','Overnight','日付越え') : when >= 86400 ? say('次日','Next day','翌日') : '';
+      const date = t.previous ? data.previousDate() : local<14400 && trains.some(run=>run.previous && run.no===no) ? day : '';
+      const href = base+no+(date ? '@'+date : '');
+      return '<li><a href="'+href+'"><span>'+
+        (label ? '<small class="dep-day">'+label+'</small>' : '')+'<time>'+data.hm(when)+'</time>'+
         (late ? '<small>'+say('原定 ','Due ','定刻 ')+data.hm(dep)+'</small>' : '')+'</span>'+
         '<span><strong>'+esc(dest)+'</strong><small>'+esc(type)+' '+no+'</small></span>'+
         '<span class="dep-state'+(late?' dep-late':'')+'">'+state+'</span></a></li>';
@@ -142,23 +162,24 @@
     results.replaceChildren();
     let retry = Date.now() + minute;
     try {
-      if (!window.railData) await import('/js/rail-data.js?v=2027010201');
+      if (!window.railData) await import('/js/rail-data.js?v=2027010301');
       const data = window.railData;
       if (day !== data.serviceDate()) {
         day = data.serviceDate();
         trains = null;
       }
-      trains ||= await stationTrains(data);
+      if (!trains || missingDay || missingNight) trains = await stationTrains(data);
       reports = tra && trains.length ? await trainReports(data).catch(() => null) : null;
       checkedAt = Date.now();
       show();
     } catch (error) {
       retry = error.retryAt || Date.now() + 15000;
-      empty(say('暫時無法取得今天的班次，請稍後重試。','Today’s timetable is unavailable. Try again later.','本日の時刻表を取得できません。しばらくしてから再検索してください。'));
+      empty(say('暫時無法取得班次，請稍後重試。','Departures are unavailable. Try again later.','時刻表を取得できません。しばらくしてから再検索してください。'));
     } finally {
       results.removeAttribute('aria-busy');
       const tick = () => {
-        const sec = Math.ceil((retry - Date.now()) / 1000);
+        const changedDay = day && day !== window.railData?.serviceDate();
+        const sec = changedDay ? 0 : Math.ceil((retry - Date.now()) / 1000);
         button.disabled = sec > 0;
         button.textContent = sec > 0 ? say(sec+' 秒後更新','Refresh in '+sec+'s',sec+'秒後に更新')
           : say('更新班次','Refresh','発車案内を更新');
