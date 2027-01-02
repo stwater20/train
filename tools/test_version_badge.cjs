@@ -2,11 +2,6 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const base = process.argv[2] || 'http://127.0.0.1:8128';
-const key = 'rail-updates-seen';
-const updates = [
-  {version:'v3.10.1',level:'patch',items:['fix']},
-  {version:'v3.10.0',level:'minor',items:['new']}
-];
 (async () => {
   const browser = await chromium.launch({channel:'chrome'});
   try {
@@ -14,26 +9,22 @@ const updates = [
     page.setDefaultTimeout(6000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    let releases = updates;
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.origin !== new URL(base).origin) return route.abort();
-      if (url.pathname === '/releases.json') return route.fulfill({json:{releases}});
+      if (['/releases.json','/js/release-info.js'].includes(url.pathname)) {
+        errors.push('Unexpected automatic version request: '+url.pathname);
+        return route.abort();
+      }
       return route.continue();
     });
     const open = path => page.goto(base + path, {waitUntil:'domcontentloaded'});
-    const updateSeen = value => page.evaluate(([key,value]) => {
-      localStorage.setItem(key, value);
-      window.dispatchEvent(new StorageEvent('storage', {key}));
-    }, [key,value]);
     const link = page.locator('.lobby-version');
     for (const [prefix,route,quality] of [['','/','方塊 · 細緻'],['/en','/thsr/','Blocky · High'],['/ja','/hualien/','ブロック · 高精細']]) {
       await open(prefix + route);
-      await link.locator('span', {hasText:'v3.10.1'}).waitFor();
+      await link.waitFor();
+      assert.equal(await link.textContent(), prefix==='/en' ? 'Updates' : '更新');
       assert.equal(await link.getAttribute('href'), prefix+'/updates/');
-      if (!prefix) assert(await link.locator('b').isVisible());
-      await updateSeen('v3.9.1');
-      assert(await link.locator('b').isVisible());
       for (const width of [320,345,346,360,375,390,412,540,541,840,841,960,961,1121,1181,1279,1280,1440]) {
         await page.setViewportSize({width,height:780});
         const bad = await page.evaluate(() => {
@@ -50,14 +41,13 @@ const updates = [
           await page.locator('.lobby-head').screenshot({path:process.env.SHOTS+'/'+(prefix.slice(1)||'zh')+width+'.png'});
         }
       }
-      await updateSeen('v3.10.0');
-      assert(await link.locator('b').isHidden());
       await page.evaluate(() => {
         localStorage.setItem('cabStyle',JSON.stringify('block'));
         localStorage.setItem('railLightMode','fine');
       });
       await open(prefix+'/report/?route=yamanote');
-      await page.waitForFunction(() => document.querySelector('[name=version]').value === 'v3.10.1');
+      assert.equal(await page.inputValue('[name=version]'),'');
+      await page.fill('[name=version]','v3.10.1');
       assert.equal(await page.inputValue('[name=route]'),'yamanote');
       assert.equal(await page.inputValue('[name=quality]'),quality);
       await page.evaluate(() => { window.open = url => { window.issueURL = url; }; });
@@ -73,38 +63,31 @@ const updates = [
       await submit();
       assert(!(await body()).includes('v3.10.1'));
     }
-    releases = [updates[0],{...updates[1],items:[]}];
-    await updateSeen('v3.9.0');
-    await open('/');
-    await link.locator('span',{hasText:'v3.10.1'}).waitFor();
-    assert(await link.locator('b').isHidden());
-    releases = [{version:'invalid'}];
-    await open('/');
-    await link.waitFor();
-    assert.equal(await link.locator('span').textContent(),'更新');
     assert.deepEqual(errors,[]);
 
-    // Exercise the actual built manifest, touch layout and read marker together.
+    // Verify the mobile link, static history and optional report field.
     const mobile = await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844},serviceWorkers:'block'});
     mobile.setDefaultTimeout(6000);
     await mobile.route('**/*', r => new URL(r.request().url()).origin === new URL(base).origin ? r.continue() : r.abort());
     await mobile.goto(base+'/metro/drive/?line=g&start=G01&end=G03',{waitUntil:'domcontentloaded'});
     const mark = mobile.locator('.lobby-version');
-    await mark.locator('b').waitFor();
-    const version = await mark.locator('span').textContent();
+    assert.equal(await mark.textContent(),'更新');
     await mark.tap();
     await mobile.waitForURL(base+'/updates/');
-    assert.equal(await mobile.locator('body').getAttribute('data-version'),version);
-    await mobile.waitForFunction(([key,v]) => localStorage.getItem(key) === v, [key,version]);
+    assert.equal(await mobile.locator('body').getAttribute('data-version'),null);
+    await mobile.locator('article').first().waitFor();
+    const theme = mobile.locator('header button');
+    const pressed = await theme.getAttribute('aria-pressed');
+    await theme.tap();
+    assert.notEqual(await theme.getAttribute('aria-pressed'),pressed);
     await mobile.goBack({waitUntil:'domcontentloaded'});
-    await mark.locator('span',{hasText:version}).waitFor();
-    assert(await mark.locator('b').isHidden());
+    assert.equal(await mark.textContent(),'更新');
     await mobile.goto(base+'/report/?route=metro',{waitUntil:'domcontentloaded'});
-    await mobile.waitForFunction(v => document.querySelector('[name=version]').value === v,version);
+    assert.equal(await mobile.inputValue('[name=version]'),'');
     assert.equal(await mobile.inputValue('[name=device]'),'手機');
     assert.equal(await mobile.inputValue('[name=quality]'),'寫實 · 自動');
     assert(await mobile.evaluate(() => document.body.scrollWidth <= innerWidth));
-    console.log('Verified lobby versions, update markers and editable GitHub drafts in zh, en and ja.');
+    console.log('Verified static update links, history and editable GitHub drafts in zh, en and ja.');
   } finally {
     await browser.close();
   }

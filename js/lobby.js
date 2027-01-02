@@ -102,7 +102,7 @@ function announcementLink(){
   return LANG_PATH[LANG]+'announcements/?line='+(ROUTE.metro?'tamsui':ROUTE.key);
 }
 function lobbyVersion(){
-  return `<a class="lobby-version" href="${LANG_PATH[LANG]}updates/" title="${L('更新紀錄','Release notes','更新履歴')}"><span>${L('更新','Updates','更新')}</span><b hidden>${L('新','New','新着')}</b></a>`;
+  return `<a class="lobby-version" href="${LANG_PATH[LANG]}updates/" title="${L('更新紀錄','Release notes','更新履歴')}"><span>${L('更新','Updates','更新')}</span></a>`;
 }
 function lobbyHeader(){
   const brand=L('列車駕駛模擬器','Train Simulator','電車運転シミュレーター');
@@ -1355,9 +1355,8 @@ function bindNavigation(){
 }
 // Both lobby headers are discarded on return from a trip.
 let lobbyListeners;
-function bindLobbyVersion(head){
+function bindLobbyVersion(){
   lobbyListeners?.abort();
   lobbyListeners=new AbortController();
-  window.railRelease?.bind(head.querySelector('.lobby-version'),lobbyListeners.signal);
   return lobbyListeners.signal;
 }

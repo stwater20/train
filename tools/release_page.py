@@ -10,7 +10,7 @@ from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
 
 PATH = '/updates/'
-REV = '2027010201'
+REV = '2027010221'
 TITLE = ('更新紀錄', 'Release notes', '更新履歴')
 REPO = 'https://github.com/stwater20/train/releases/tag/'
 ART = '/art/hualien.webp'
@@ -82,14 +82,16 @@ def article(root, release, lang, n, latest):
         groups.setdefault(area, []).append(f'<li>{text}{action(root, item, lang, n)}</li>')
     notes = ''.join(f'<section><h3>{area}</h3><ul>{"".join(items)}</ul></section>'
                     for area, items in groups.items())
-    new = ('最新版本', 'Latest', '最新版')[n]
+    new = ('最近更新', 'Latest entry', '最新の記録')[n]
     flag = f'<strong>{new}</strong>' if latest else ''
+    source = (f'<a class="source" href="{REPO}{version}">GitHub Release <span>{version}</span></a>'
+              if release.get('githubRelease') is True else '')
     return f"""<article id="{version}" tabindex="-1">
 <div class="marker"><a href="#{version}">{version}</a>{flag}</div>
 <h2>{title}</h2>
 <div class="meta"><time datetime="{day}">{day:%Y.%m.%d}</time><span>{level}</span></div>
 {notes}
-<a class="source" href="{REPO}{version}">GitHub Release <span>{version}</span></a>
+{source}
 </article>"""
 
 
@@ -109,7 +111,7 @@ def generate(root, site):
         url = site + local(lang, PATH)
         name = t('列車駕駛模擬器', 'Train Simulator', '列車運転シミュレーター')
         title = TITLE[n]
-        seo = f'{name} · {title} {latest}'
+        seo = f'{name} · {title}'
         desc = t('查看列車駕駛模擬器各版本的新路線、場景改動、功能與修正。從更新紀錄直接試開，或滑動比較台日鐵道的遊戲實拍。',
                  'Explore new routes, scenery, features and fixes in Train Simulator. Try a route from the release notes or compare in-game views across Taiwan and Japan.',
                  '列車運転シミュレーターの新路線、風景の変化、機能追加や修正をバージョンごとに紹介。気になる区間を運転したり、台日各地のゲーム画面を見比べたりできます。')
@@ -135,7 +137,7 @@ def generate(root, site):
 <link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css">
 <script>(()=>{{let mode;try{{mode=localStorage.getItem('theme')||localStorage.getItem('live-theme')}}catch{{}}document.documentElement.dataset.theme=mode||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}})()</script>
 <link rel="stylesheet" href="/css/release-page.css?v={REV}"><script defer src="/js/locale.js"></script><script defer src="/js/release-page.js?v={REV}"></script>
-<script type="application/ld+json">{schema}</script></head><body data-version="{latest}">
+<script type="application/ld+json">{schema}</script></head><body>
 <header><a href="{home}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>{name}</a>
 <button type="button" hidden aria-label="{t('深色模式','Dark mode','ダークモード')}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z"/></svg></button>
 {switch(lang,PATH)}</header>
@@ -143,7 +145,7 @@ def generate(root, site):
 <div class="cover">
 <img alt="" width="2172" height="724" fetchpriority="high" src="{ART}">
 <div><span lang="en">RAIL JOURNAL</span><h1>{title}</h1>
-<a href="#{latest}">{t('最新版本', 'Latest release', '最新版')} <b>{latest}</b></a></div>
+<a href="#{latest}">{t('最近更新', 'Latest entry', '最新の記録')} <b>{updated}</b></a></div>
 </div>
 <div class="columns">
 <div class="timeline">{articles}</div>

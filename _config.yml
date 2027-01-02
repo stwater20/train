@@ -1,0 +1,31 @@
+# GitHub Pages publishes the committed site from main. Keep the existing
+# HTML and attribution files intact and exclude repository-only content.
+theme: null
+plugins: []
+optional_front_matter:
+  enabled: false
+readme_index:
+  enabled: false
+include:
+  - live/play/vendor
+  - track/vendor
+exclude:
+  - .github
+  - .gitignore
+  - tools
+  - docs
+  - worker
+  - workers
+  - tests
+  - dev
+  - private
+  - secrets
+  - node_modules
+  - line-stickers
+  - 社群短片
+  - AGENTS.md
+  - CHANGELOG.md
+  - HANDOFF.md
+  - README.md
+  - art/hualien/README.md
+  - art/tokyo/README.md

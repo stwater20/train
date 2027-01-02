@@ -1,4 +1,4 @@
-// Only the public release manifest is fetched. Drafts stay on this page until shared.
+// Drafts stay on this page until shared. The version field is optional.
 (() => {
   const form=document.getElementById('issue'), preview=document.getElementById('draft');
   const lang=document.documentElement.lang;
@@ -23,15 +23,6 @@
   const lighting=light==='eco'?t('省電','Eco','省電力'):light==='standard'?t('標準','Standard','標準')
     :light==='fine'?t('細緻','High','高精細'):t('自動','Auto','自動');
   field('quality').value=look+' · '+lighting;
-  const version=field('version');
-  let edited=false;
-  version.addEventListener('input',()=>{edited=true});
-  window.railRelease?.current.then(release=>{
-    if(release && !edited && !version.value){
-      version.value=release.version;
-      draft();
-    }
-  });
   function draft(){
     status.textContent='';
     document.getElementById('copyIssue').textContent=t('複製回報','Copy report','内容をコピー');

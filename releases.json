@@ -4,6 +4,7 @@
       "version": "v3.8.0",
       "date": "2027-01-02",
       "level": "minor",
+      "githubRelease": true,
       "sha": "18058eb61378e951bf94dfbb635830408a8f8cac",
       "title": {
         "zh": "按預算選鐵路便當，試做三種配法",
@@ -44,6 +45,7 @@
       "version": "v3.7.0",
       "date": "2027-01-02",
       "level": "minor",
+      "githubRelease": true,
       "sha": "c0afb0bfa58ea92041c5e493c83fe8a0a5fbc803",
       "title": {
         "zh": "台灣鐵道歷史館的老照片、路線圖與車票",
@@ -93,6 +95,7 @@
       "version": "v3.6.0",
       "date": "2027-01-02",
       "level": "minor",
+      "githubRelease": true,
       "sha": "b80f3cef38d490e40457938a7f99a09996d7fca8",
       "title": {
         "zh": "N 規鐵道，第一班車出發",
@@ -141,6 +144,7 @@
       "version": "v3.5.0",
       "date": "2027-01-02",
       "level": "minor",
+      "githubRelease": true,
       "sha": "e127514bc3eda30a69f152390b129f8fc410897a",
       "title": {
         "zh": "莒光號與推拉式自強號",
@@ -190,6 +194,7 @@
       "version": "v3.4.0",
       "date": "2027-01-02",
       "level": "minor",
+      "githubRelease": true,
       "sha": "9f2dc1243e70c9e22cb72901e1316b6f58d03e65",
       "title": {
         "zh": "普悠瑪、太魯閣與自強 3000",
@@ -247,6 +252,7 @@
       "version": "v3.3.0",
       "date": "2027-01-02",
       "level": "minor",
+      "githubRelease": true,
       "sha": "e4eda64ccd9b091ad4c90385f3eb4247faf1f026",
       "title": {
         "zh": "台鐵 EMU800 與吉安平交道",
@@ -311,6 +317,7 @@
       "version": "v3.2.0",
       "date": "2027-01-02",
       "level": "minor",
+      "githubRelease": true,
       "sha": "ca886353c1ab9a13c3cce38a5b50d510c9db55de",
       "title": {
         "zh": "更新紀錄與問題回報",
@@ -342,6 +349,7 @@
       "version": "v3.1.0",
       "date": "2027-01-02",
       "level": "minor",
+      "githubRelease": true,
       "sha": "d047735e93c1c61f9b839a9228d04c1566b42661",
       "title": {
         "zh": "一起開模型火車，動手做鐵路便當",
@@ -382,6 +390,7 @@
       "version": "v3.0.0",
       "date": "2027-01-02",
       "level": "major",
+      "githubRelease": true,
       "sha": "b2bee349870360ba512b23c4867144020c2d0bb0",
       "title": {
         "zh": "山海之間",

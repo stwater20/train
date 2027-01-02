@@ -18,7 +18,7 @@ def test_updates():
             {'area': 'fix', 'text': 'More fixes', 'url': '//example.com/'},
         ],
     }, {
-        'version': 'v3.10.0', 'date': '2027-01-01', 'level': 'minor',
+        'version': 'v3.10.0', 'githubRelease': True, 'date': '2027-01-01', 'level': 'minor',
         'title': {'zh': '列車', 'en': 'Train', 'ja': '列車'},
         'items': [{'area': 'drive', 'text': 'Train test'}],
     }]
@@ -35,13 +35,14 @@ def test_updates():
             html = (root / prefix.strip('/') / 'updates/index.html').read_text()
             assert f'<loc>{site}{prefix}/updates/</loc>' in xml
             assert html.index('id="v3.10.1"') < html.index('id="v3.10.0"')
-            assert 'data-version="v3.10.1"' in html
+            assert 'data-version=' not in html and '2027-01-02' in html
             assert 'Updates &lt;&amp;&gt; &lt;/script&gt;' in html
             assert '手機畫面' in html and 'More fixes' in html and html.count(f'<h3>{label}</h3>') == 1
             assert 'href="/live/play/#model"' in html and '//example.com/' not in html
             assert f'href="{prefix}/hualien/?extended=1"' in html
             assert f'href="{prefix}/updates/scenery/"' in html
-            assert 'https://github.com/stwater20/train/releases/tag/v3.10.1' in html
+            assert 'https://github.com/stwater20/train/releases/tag/v3.10.1' not in html
+            assert 'https://github.com/stwater20/train/releases/tag/v3.10.0' in html
 
 
 if __name__ == '__main__':

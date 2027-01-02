@@ -14,8 +14,8 @@ self.addEventListener('fetch', e => {
   // A game retry must not receive the same partial network file or mixed
   // module versions. Keep the usual fast path for other pages and visits.
   if (url.origin === location.origin && url.pathname === '/live/net.json' && req.cache === 'reload') return;
-  // 班表和版號皆需取得最新資料。離線時才退回快取。
-  if (url.origin === location.origin && ['/live/timetable.json', '/releases.json'].includes(url.pathname)) {
+  // 班表需取得最新資料。離線時才退回快取。
+  if (url.origin === location.origin && url.pathname === '/live/timetable.json') {
     e.respondWith((async () => {
       const cached = () => caches.match(req).catch(() => undefined);
       let response;

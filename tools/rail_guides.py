@@ -227,13 +227,13 @@ def guide_body(key, t, routes):
             ('steps',t('如何重現','Steps to reproduce','再現手順'),t('車站、車型、天氣、難度和操作順序','Station, train, weather, difficulty and actions','駅・車種・天候・難易度と操作の順番'),True),
             ('actual',t('實際發生的狀況','What happened','実際の動作'),'',True),
             ('expected',t('預期結果','Expected result','期待した動作'),'',False),
-            ('version',t('網站版本','Site version','サイトのバージョン'),'',False),
+            ('version',t('網站版本（選填）','Site version (optional)','サイトのバージョン（任意）'),'',False),
             ('device',t('裝置與瀏覽器','Device and browser','端末とブラウザ'),'iPhone · Safari',False),
             ('quality',t('畫面風格與光影設定','Graphics style and lighting','画面スタイルと光の設定'),'',False)]
         controls=''
         for name,text,hint,required in fields:
-            if name == 'version':
-                controls+=f'<p>{t("以下三欄由這台裝置自動填入，送出前可以修改或清空。","You can edit or clear the three details filled in on this device before sharing.","この端末で自動入力された次の3項目は、送信前に変更または削除できます。")}</p>'
+            if name == 'device':
+                controls+=f'<p>{t("以下兩欄由這台裝置自動填入，送出前可以修改或清空。","You can edit or clear the two details filled in on this device before sharing.","この端末で自動入力された次の2項目は、送信前に変更または削除できます。")}</p>'
             tag='input' if name in ('title','version','device','quality') else 'textarea'
             controls+=f'<label><span>{text}</span><{tag} name="{name}" placeholder="{hint}" maxlength="{90 if tag=="input" else 600}" {"required" if required else ""}>'
             controls+=('</textarea>' if tag=='textarea' else '')+'</label>'
@@ -247,8 +247,7 @@ def guide_body(key, t, routes):
         <button id="copyIssue" type="button">{t('複製回報','Copy report','内容をコピー')}</button>
         <p>{t('需要 GitHub 帳號。可在 GitHub 補上截圖，確認後再送出。過長的內容請先複製再貼上。','Sign in to GitHub to submit. You can attach a screenshot there. For long reports, copy and paste the text.','送信にはGitHubアカウントが必要です。画像はGitHubで添付できます。長文はコピーして貼り付けてください。')}</p>
         <div class="refs"><a href="{repo}" rel="noreferrer">{t('查看現有問題','Browse issues','既存の報告を見る')}</a></div></aside></section>
-        <script defer src="/js/release-info.js?v=2027010212"></script>
-        <script defer src="/js/feedback.js?v=2027010212"></script>"""
+        <script defer src="/js/feedback.js?v=2027010221"></script>"""
     if key == 'etiquette':
         jump=guide_tabs(t,[('examples',t('行李問答','Luggage tips','荷物の疑問')),('topic-1',t('飲食','Food & drink','飲食')),('topic-2',t('手機','Phones','携帯電話')),('topic-3',t('行李試算','Luggage check','荷物の判定')),('topic-4',t('月台','Platform','ホーム'))])
         picker=f"""<div class="country-filter" role="group" aria-label="{t('地區','Region','地域')}" hidden>
