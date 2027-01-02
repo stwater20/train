@@ -49,13 +49,14 @@ if(!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname))throw E
             const blocks=[...document.querySelectorAll('.lead .intro,.reading,footer')];
             const nav=[...document.querySelectorAll('.lead nav a')].map(box);
             return {
+              prose:getComputedStyle(document.querySelector('#views p')).textAlign!=='justify',
               aligned:gutter>=16 && blocks.every(el=>Math.abs(box(el).left-gutter)<1 && Math.abs(innerWidth-box(el).right-gutter)<1),
               caption:box(document.querySelector('.lead figcaption')).bottom < box(document.querySelector('.lead .intro')).top,
               actions:nav.length===4 && nav.every(r=>r.height>=44 && Math.abs(r.top-nav[0].top)<2),
               cab:['img','video'].every(tag=>{const el=document.querySelector('.lead '+tag);return box(el).width===innerWidth&&box(el).height>=315&&getComputedStyle(el).objectFit==='cover'})
             };
           });
-          assert.deepEqual(layout,{aligned:true,caption:true,actions:true,cab:true},lang+' phone layout '+width+' '+JSON.stringify(layout));
+          assert.deepEqual(layout,{prose:true,aligned:true,caption:true,actions:true,cab:true},lang+' phone layout '+width+' '+JSON.stringify(layout));
         }
         if([320,390,1440].includes(width))await snap('about'+width);
       }

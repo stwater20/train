@@ -6,7 +6,7 @@ from i18n import LANG, SUPPORT_SCRIPT, alternatives, compact, local, switch, wri
 from metro import brand
 
 PAGE = '/about/'
-REV = '2027010406'
+REV = '2027010411'
 
 
 def edition(lang, site):

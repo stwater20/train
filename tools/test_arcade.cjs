@@ -1,7 +1,7 @@
 // Run after build_pages.py against a local static preview.
 'use strict';
 const assert = require('node:assert/strict');
-const {chromium} = require('playwright');
+const {chromium,webkit} = require('playwright');
 const base = new URL(process.argv[2] || 'http://127.0.0.1:8128').origin;
 const editions = [['', 'zh-Hant'], ['/en', 'en'], ['/ja', 'ja']];
 const play = {
@@ -59,6 +59,21 @@ async function test(browser,width,height,mobile) {
       if (selector==='main article') assert(found[0].all.includes(direct(prefix,key)),key+' missing direct launch');
     }
   }
+  async function checkLayout() {
+    const failures=await page.locator('.collection article:visible').evaluateAll(async cards=>{
+      await document.fonts.ready;
+      return cards.flatMap(card=>{
+        const box=s=>card.querySelector(s).getBoundingClientRect();
+        const photo=box('.photo'), info=box('.caption'), title=box('h2'), label=box('.caption span'), button=box('.launch');
+        const bad=info.top<photo.bottom-1 || label.top<photo.bottom+8 || title.bottom>info.bottom-8 ||
+          Math.max(title.right,label.right)>button.left-6 || button.right>info.right-6 ||
+          button.top<photo.bottom+6 || button.bottom>info.bottom-6 || button.height<44 ||
+          card.scrollWidth>card.clientWidth+1;
+        return bad?[card.querySelector('h2').textContent]:[];
+      });
+    });
+    assert.deepEqual(failures,[],page.url()+' card overlap at '+width+'px');
+  }
   async function inspect(path,key) {
     for (const [prefix,lang] of editions) {
       const here = prefix+path;
@@ -76,9 +91,11 @@ async function test(browser,width,height,mobile) {
         editions.map(([p])=>p+path).sort());
       if (!key) {
         await checkCards('main article',prefix,'a');
+        await checkLayout();
         for(const [group,count] of [['together',2],['challenge',3],['slow',4],['all',9]]){
           await page.locator('[data-mode="'+group+'"]').click();
           assert.equal(await page.locator('.collection article:visible').count(),count);
+          await checkLayout();
           await page.waitForFunction(mode=>{
             const button=document.querySelector('[data-mode="'+mode+'"]');
             return document.querySelector('.featured').getAttribute('href')===button.dataset.link &&
@@ -118,8 +135,10 @@ async function test(browser,width,height,mobile) {
         if(mobile&&key==='track'){
           await stage.evaluate(el=>{
             for(const [type,clientX] of [['touchstart',205],['touchend',90]]){
-              const touch=new Touch({target:el,identifier:1,clientY:95,clientX});
-              el.dispatchEvent(new TouchEvent(type,{changedTouches:[touch],touches:type==='touchend'?[]:[touch]}));
+              // WebKit does not expose a constructible Touch in every context.
+              const touch={target:el,identifier:1,clientY:95,clientX};
+              const event=new Event(type,{bubbles:true,cancelable:true});
+              el.dispatchEvent(Object.assign(event,{changedTouches:[touch],touches:type==='touchend'?[]:[touch]}));
             }
           });
           await checkShot(1);
@@ -174,7 +193,7 @@ async function test(browser,width,height,mobile) {
 }
 
 (async () => {
-  const browser = await chromium.launch({channel:'chrome'});
+  const browser = process.argv.includes('--webkit') ? await webkit.launch() : await chromium.launch({channel:'chrome'});
   try {
     await test(browser,1366,900,false);
     await test(browser,360,800,true);

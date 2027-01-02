@@ -9,7 +9,7 @@ from i18n import LANG, alternatives, compact, local, switch, write
 from metro import brand
 
 NAME = ('鐵道遊樂室', 'Railway Arcade', '鉄道の遊び場')
-REV = '2027010406'
+REV = '2027010411'
 COPY = {**RIDE_COPY, **LEISURE_COPY}
 # Internal ID, URL slug, game endpoint, titles, collection, nearby stops.
 GAMES = {
@@ -177,8 +177,9 @@ def page(lang, key, site):
                 tag = t('', 'Hide-and-seek', 'かくれんぼ')
             tag += t('', ' (Chinese)', '（中国語版）')
         return f"""<article class="{code}" data-category="{category}">
-<a class="cover" href="{entrance(k)}"><div class="photo">{thumbnail(k)}</div>
-<div class="caption"><span>{tag}</span><h2>{display_title(k)}</h2></div></a>{start(k,True)}</article>"""
+<div class="photo">{thumbnail(k)}</div>
+<div class="caption"><a class="cover" href="{entrance(k)}"><span>{tag}</span><h2>{display_title(k)}</h2></a>
+{start(k,True)}</div></article>"""
 
     def plate(k):
         return f'<span class="plate" aria-hidden="true"><b>R</b>{number(k)}</span>'
