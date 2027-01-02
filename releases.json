@@ -1,6 +1,74 @@
 {
   "releases": [
     {
+      "version": "v3.9.0",
+      "date": "2027-01-02",
+      "level": "minor",
+      "sha": "7b9cc1c348811361b4de3bae621bade745d8836c",
+      "title": {
+        "zh": "從捷運駕駛室看沿線風景，停站開門後可上下車",
+        "en": "See the route from the metro cab and step out at stops",
+        "ja": "運転台から沿線の風景を楽しみ、停車駅で乗り降り"
+      },
+      "items": [
+        {
+          "area": "drive",
+          "text": {
+            "zh": "北捷 117 組相鄰站的站距和彎道改以路網軌跡估算。從圓山開往劍潭，跨過基隆河時，右前方可以看到圓山大飯店。反向開車，飯店會換到左側。",
+            "en": "Distances and curves for 117 adjacent pairs of Taipei Metro stations now follow simplified route data. Cross the Keelung River from Yuanshan to Jiantan and look for the Grand Hotel on the right. It appears on the left on the way back.",
+            "ja": "台北メトロの隣り合う117組の駅間距離とカーブを路線データから推定しました。圓山から劍潭へ基隆河を渡ると右手に圓山大飯店が見えます。復路では左手に移ります。"
+          },
+          "url": "/metro/drive/?line=r&start=R14&end=R16"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "從關渡往竹圍，出隧道後能看到紅色的關渡大橋。文湖線沿途可見美麗華摩天輪和大湖公園錦帶橋。地下段補上隧道環片、消防管線和進站燈光。",
+            "en": "See the red arches of Guandu Bridge after leaving the tunnel for Zhuwei. The Wenhu Line passes the Miramar Ferris wheel and the footbridge at Dahu Park. Underground sections now feature tunnel segments, fire pipes and approach lights.",
+            "ja": "關渡から竹圍へ向かう途中、トンネルを抜けると赤い關渡大橋が現れます。文湖線では美麗華の観覧車と大湖公園の錦帯橋が見えます。地下区間には覆工や消火配管、駅手前の照明を追加しました。"
+          },
+          "url": "/metro/drive/?line=r&start=R25&end=R28"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "安坑輕軌從新和國小往十四張，沿著安心橋的鋼桁架和白色斜張索跨越新店溪。",
+            "en": "Cross the Xindian River on the Ankeng LRT between Xinhe Elementary School and Shisizhang, framed by Anxin Bridge’s steel trusses and white cables.",
+            "ja": "安坑ライトレールの新和國小から十四張へ、鋼製トラスと白い斜張ケーブルに囲まれた安心橋で新店渓を渡ります。"
+          },
+          "url": "/metro/drive/?line=k&start=K08&end=K09"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "捷運停妥開門後，按「下車」或 B 鍵到月台，拖曳即可環視。列車和計時會暫停，按「上車」或 B 鍵就能回到原本的駕駛室或座位繼續行程。",
+            "en": "When the metro doors open, select Get off or press B. Drag to look around the platform. The train and clock wait until you select Get on or press B to return to your cab or seat.",
+            "ja": "停車してドアが開いたら「降りる」または B キーでホームに移動し、ドラッグで見回せます。列車と時計は止まります。「乗る」または B キーで元の運転台や座席に戻れます。"
+          },
+          "url": "/metro/drive/?line=bl&start=BL10&end=BL13"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "移除月台人物。進站時和從車窗往外看，可以看到「飛向日本」和「販賣機模擬器」的燈箱海報。",
+            "en": "Passenger figures have been removed from platforms. Look for backlit posters for the flight and vending machine simulators as you pull into a station.",
+            "ja": "ホームの人物モデルを撤去しました。入駅時や車窓から、フライトシミュレーターと自販機シミュレーターの電飾ポスターが見えます。"
+          },
+          "url": "/metro/drive/?line=r&start=R14&end=R15"
+        },
+        {
+          "area": "fix",
+          "text": {
+            "zh": "修正中英文廣播混用站名、轉乘線名和站碼的問題。現在英文廣播會念出 Jiantan，國語廣播也不會多念一次「台北車站」的「站」。",
+            "en": "Mandarin and English announcements now use the correct station and transfer line names. English announcements say Jiantan instead of R15, and Mandarin no longer repeats the last word in Taipei Main Station.",
+            "ja": "中国語と英語の車内放送で駅名と乗換路線名が混在する問題を修正しました。英語では R15 を Jiantan と読み、中国語では台北車站の「站」を繰り返しません。"
+          },
+          "url": "/metro/drive/?line=r&start=R09&end=R11"
+        }
+      ],
+      "githubRelease": true
+    },
+    {
       "version": "v3.8.0",
       "date": "2027-01-02",
       "level": "minor",

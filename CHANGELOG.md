@@ -6,6 +6,19 @@
 
 <!-- 這裡可以記下草稿。維護者決定版號後，再整理正式紀錄。 -->
 
+## v3.9.0 · 2027-01-02
+
+**從捷運駕駛室看沿線風景，停站開門後可上下車**
+
+- 北捷 117 組相鄰站的站距和彎道改以路網軌跡估算。從圓山開往劍潭，跨過基隆河時，右前方可以看到圓山大飯店。反向開車，飯店會換到左側。 [前往體驗](https://train.sectools.tw/metro/drive/?line=r&start=R14&end=R16)
+- 從關渡往竹圍，出隧道後能看到紅色的關渡大橋。文湖線沿途可見美麗華摩天輪和大湖公園錦帶橋。地下段補上隧道環片、消防管線和進站燈光。 [前往體驗](https://train.sectools.tw/metro/drive/?line=r&start=R25&end=R28)
+- 安坑輕軌從新和國小往十四張，沿著安心橋的鋼桁架和白色斜張索跨越新店溪。 [前往體驗](https://train.sectools.tw/metro/drive/?line=k&start=K08&end=K09)
+- 捷運停妥開門後，按「下車」或 B 鍵到月台，拖曳即可環視。列車和計時會暫停，按「上車」或 B 鍵就能回到原本的駕駛室或座位繼續行程。 [前往體驗](https://train.sectools.tw/metro/drive/?line=bl&start=BL10&end=BL13)
+- 移除月台人物。進站時和從車窗往外看，可以看到「飛向日本」和「販賣機模擬器」的燈箱海報。 [前往體驗](https://train.sectools.tw/metro/drive/?line=r&start=R14&end=R15)
+- 修正中英文廣播混用站名、轉乘線名和站碼的問題。現在英文廣播會念出 Jiantan，國語廣播也不會多念一次「台北車站」的「站」。 [前往體驗](https://train.sectools.tw/metro/drive/?line=r&start=R09&end=R11)
+
+[網站更新紀錄](https://train.sectools.tw/updates/#v3.9.0) · [本版差異](https://github.com/stwater20/train/compare/v3.8.13...v3.9.0) · [功能提交 7b9cc1c34](https://github.com/stwater20/train/commit/7b9cc1c348811361b4de3bae621bade745d8836c)
+
 ## v3.8.0 · 2027-01-02
 
 **按預算選鐵路便當，試做三種配法**
