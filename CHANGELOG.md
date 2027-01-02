@@ -6,6 +6,17 @@
 
 <!-- 此處只保留草稿。已驗收的更新放在 .github/changes/，由 Actions 在正式上線後寫入版本紀錄。 -->
 
+## v3.6.0 · 2027-01-02
+
+**N 規鐵道，第一班車出發**
+
+- 首頁「鐵道遊樂室」把「N 規鐵道」與「鐵道漫遊」分成兩個入口。想開模型列車就直達鐵道桌，想找出人群裡的真人就前往月台。 [前往體驗](https://train.sectools.tw/)
+- 進入 N 規鐵道就能近看列車。坐上駕駛座，按「發車」跑第一圈，再從畫面下方切換跟拍、沿線和駕駛室視角。 [前往體驗](https://train.sectools.tw/live/play/#model)
+- 按「鋪軌」後點空地開始新線，點缺口會自動配對直軌或彎軌。在車庫選好編組後，按「自動放車」找空軌，也能自己挑位置，和朋友各開一列。 [前往體驗](https://train.sectools.tw/live/play/#model)
+- 修正遊戲程式、樣式或路網中斷時，畫面可能一直停在「正在準備月台」的問題。載入失敗會重試，仍未成功時可按「重新載入」，保留原本的邀請連結。
+
+[網站更新紀錄](https://train.sectools.tw/updates/#v3.6.0) · [本版差異](https://github.com/stwater20/train/compare/v3.5.0...v3.6.0) · [部署提交 b80f3cef3](https://github.com/stwater20/train/commit/b80f3cef38d490e40457938a7f99a09996d7fca8)
+
 ## v3.5.0 · 2027-01-02
 
 **莒光號與推拉式自強號**
