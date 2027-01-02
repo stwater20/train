@@ -1,0 +1,260 @@
+{
+  "1000": {
+    "focus": [
+      36,
+      41,
+      1.8
+    ],
+    "question": [
+      "橘紅色大屋頂下，哪裡能找到一格格的方框？",
+      "Where do you see a grid beneath the red roof?",
+      "朱色の大屋根の下で、格子模様が見えるのはどこ？"
+    ],
+    "answer": [
+      "看屋簷下方，兩排方格從正面一直繞到側面。再往下看，一根根高柱也排出相同的節奏。",
+      "Two bands of small squares run around the corner beneath the eaves. Look lower down and the tall columns repeat that rhythm on a larger scale.",
+      "軒の下には、小さな四角が二段に並び、正面から側面へと続きます。下に目を移すと、背の高い柱も等間隔に並んでいます。"
+    ],
+    "size": [
+      1640,
+      1230
+    ]
+  },
+  "1210": {
+    "focus": [
+      50,
+      20,
+      2.5
+    ],
+    "question": [
+      "鐘樓兩旁，哪些小窗戶也有自己的屋頂？",
+      "Which windows have roofs of their own?",
+      "時計塔の両脇で、小さな屋根をかぶった窓はどれ？"
+    ],
+    "answer": [
+      "從最亮的鐘面往下看，左右各有一扇圓窗探出斜屋頂。窗頂的裝飾和正門的拱形互相呼應。",
+      "Look below the glowing clock. A round window projects from the sloping roof on each side. The curves above them echo the arch over the entrance.",
+      "光る時計の少し下、左右の斜面から丸窓が一つずつ突き出ています。その上の曲線は、正面玄関のアーチにもよく似ています。"
+    ],
+    "size": [
+      1640,
+      1095
+    ]
+  },
+  "2260": {
+    "focus": [
+      63,
+      40,
+      3
+    ],
+    "question": [
+      "「追」和「分」之間，藏了什麼形狀？",
+      "What shape sits between 追 and 分?",
+      "「追」と「分」の間に見える形は？"
+    ],
+    "answer": [
+      "山牆尖頂的下方有一扇圓窗。再往下看，兩扇方窗排在同一條水平線上。試著用三角形、圓形和方形畫下這面牆。",
+      "A round window sits just below the peak of the gable. Two rectangular windows line up beneath it. Try sketching the façade using only these shapes.",
+      "三角の壁の頂点のすぐ下に丸窓があり、その下には四角い窓が二つ並びます。三角と丸と四角で駅舎を描いてみましょう。"
+    ],
+    "size": [
+      1640,
+      1025
+    ]
+  },
+  "3360": {
+    "focus": [
+      53,
+      64,
+      1.7
+    ],
+    "question": [
+      "哪一道橘線，畫出了轉盤的邊界？",
+      "Which orange line marks the turntable?",
+      "転車台の縁を示すオレンジ色の線はどれ？"
+    ],
+    "answer": [
+      "前景有一道橘色圓弧。沿著它看，中央的鋼梁像一座短橋，兩端只要轉到不同位置，就能接上不同的軌道。",
+      "Follow the orange arc across the foreground. The steel girder in the middle is like a short bridge. Turning its ends into place connects different tracks.",
+      "手前を横切るオレンジ色の弧をたどってみましょう。中央の鋼の桁は短い橋のよう。両端の向きを変えると別の線路につながります。"
+    ],
+    "size": [
+      1640,
+      890
+    ]
+  },
+  "4080": {
+    "focus": [
+      50,
+      49,
+      1.35
+    ],
+    "question": [
+      "兩列車之間，哪一排東西把月台分成兩邊？",
+      "What runs down the middle of the platform?",
+      "赤と青の列車の間で、ホームの中央に並ぶものは？"
+    ],
+    "answer": [
+      "順著月台中央的白色柱子往上看，鋼架往左右分岔，棚頂一邊罩著紅色機車，另一邊伸向藍色列車。",
+      "Look up the white columns between the trains. Branching steelwork carries the roof out toward the red locomotive on one side and the blue train on the other.",
+      "白い柱を上へたどると、鉄骨が左右に枝分かれしています。屋根の片側は赤い機関車の上へ、もう片側は青い列車の方へ伸びています。"
+    ],
+    "size": [
+      1640,
+      1093
+    ]
+  },
+  "4400": {
+    "focus": [
+      41,
+      40,
+      1.32
+    ],
+    "question": [
+      "天花板和地板，重複出現哪種形狀？",
+      "Which shape repeats overhead and underfoot?",
+      "天井と床に共通する形は？"
+    ],
+    "answer": [
+      "天棚上的圓片有大有小，廣場地面則是一圈圈深淺相間的同心圓。找找看，最大的天窗和地面圓心有沒有對齊？",
+      "Discs of different sizes fill the ceiling. On the floor, light and dark rings share a centre. Does the largest skylight appear to line up with it?",
+      "天井には大小の円盤が並び、足元には濃淡の異なる同心円が広がります。いちばん大きな天窓と床の円の中心は重なって見えますか。"
+    ],
+    "size": [
+      1640,
+      923
+    ]
+  },
+  "5120": {
+    "focus": [
+      54,
+      61,
+      2.4
+    ],
+    "question": [
+      "兩尾魚旁邊，還有什麼也被放大了？",
+      "What else is larger than life beside the fish?",
+      "2匹の魚の横で、大きく作られているものは？"
+    ],
+    "answer": [
+      "魚躍出白色浪花，右邊還擺著紅色的水果。站前廣場把附近海裡和果園裡的收成都搬到了一起。",
+      "Look right of the white spray for the red fruit. The sculpture brings two local harvests, one from the sea and one from the orchards, into the same scene.",
+      "白い波しぶきの右には赤い果物もあります。駅前の広場に、海の幸と果樹園の実りが並んでいます。"
+    ],
+    "size": [
+      1640,
+      940
+    ]
+  },
+  "5220": {
+    "focus": [
+      56,
+      66,
+      2.9
+    ],
+    "question": [
+      "路盡頭的黑黃標誌，指向哪一邊？",
+      "What do the black and yellow signs at the far end of the road tell you?",
+      "海を背にした黒と黄色の標識は何を伝えている？"
+    ],
+    "answer": [
+      "兩塊黑黃標誌都指向右邊。照片裡的公路看似直通海面，仔細看，遠端的護欄和標誌已經畫出轉彎的方向。",
+      "Both chevrons point right. The road seems to run straight into the Pacific until you spot the signs and the guardrail following the bend.",
+      "二つの標識はどちらも右向き。海にまっすぐ延びるように見える道も、奥のガードレールと標識を見ればカーブの向きがわかります。"
+    ],
+    "size": [
+      1640,
+      923
+    ]
+  },
+  "6070": {
+    "focus": [
+      41,
+      50,
+      2.1
+    ],
+    "question": [
+      "哪個小屋頂能帶你找到車站入口？",
+      "Which little roof marks the entrance?",
+      "駅の入口の目印になる小さな屋根はどれ？"
+    ],
+    "answer": [
+      "長長的屋簷下，有一個朝向廣場的三角形木門廊。兩側的木柱往上彎，還在尖頂下圍出一道圓弧。",
+      "Under the long eaves, a triangular wooden porch faces the plaza. Trace its posts upward to see the arch tucked beneath the peak.",
+      "長い軒の下、広場に面して三角屋根の木の玄関があります。両脇の柱を上にたどると、三角の中に緩やかなアーチが見えます。"
+    ],
+    "size": [
+      1640,
+      1039
+    ]
+  },
+  "7000": {
+    "focus": [
+      46,
+      46,
+      2
+    ],
+    "question": [
+      "從廣場看，怎麼分辨一把把大傘？",
+      "How can you pick out each canopy from the plaza?",
+      "広場から一つひとつの大傘を見分けるには？"
+    ],
+    "answer": [
+      "先找一根支柱，再看柱頂向外展開的傘骨。相鄰的傘緣在高低起伏處接起來，從遠處看像一整排波浪。",
+      "Start at one column and follow the ribs spreading from its top. At the edges, neighbouring canopies meet in a ripple that looks like a row of waves.",
+      "一本の柱から、先端で広がる傘の骨をたどってみましょう。隣り合う傘の縁がつながり、遠くからは波のように見えます。"
+    ],
+    "size": [
+      1640,
+      842
+    ]
+  },
+  "7190": {
+    "focus": [
+      33,
+      39,
+      2.1
+    ],
+    "question": [
+      "站名旁，哪隻動物把頭伸出了屋頂？",
+      "Who is peeking over the roof beside the station sign?",
+      "駅名の横で、屋根から顔を出している動物は？"
+    ],
+    "answer": [
+      "長頸鹿從左邊拱門上方探出頭。沿著牠的脖子往下看，會發現牆上的森林圖案一路延伸到門邊。",
+      "A giraffe peers out above the left arch. Follow its neck down to see how the painted forest stretches right to the entrance.",
+      "左のアーチの上からキリンが顔を出しています。長い首を下へたどると、壁に描かれた森が入口まで続いています。"
+    ],
+    "size": [
+      1640,
+      1230
+    ]
+  },
+  "7350": {
+    "focus": [
+      53,
+      0,
+      1.34
+    ],
+    "question": [
+      "貓咪身後的兩個站名，哪個字不一樣？",
+      "Which character changes in the two names behind the cat?",
+      "猫の後ろに並ぶ二つの駅名、違うのはどの字？"
+    ],
+    "answer": [
+      "這張 2011 年的照片拍到「侯硐（猴硐）車站」。仔細看第一個字，括號裡的「猴」多了反犬旁。2013 年 12 月 10 日，車站從「侯硐」更名為「猴硐」。",
+      "The 2011 photo shows 侯硐 and 猴硐 side by side. Look at the left edge of the first character. Taiwan Railway changed the official spelling from 侯硐 to 猴硐 on 10 December 2013.",
+      "2011年の写真には「侯硐（猴硐）車站」とあります。最初の字のへんに注目。2013年12月10日、駅名の表記は「侯硐」から「猴硐」に変わりました。"
+    ],
+    "source": "https://www.railway.gov.tw/tra-tip-web/tip/file/b5cdaf11-8deb-471d-8852-8275cfc43cc5#page=31",
+    "caption": [
+      "臺鐵統計年報・站名變更 PDF",
+      "Taiwan Railway · Station names PDF",
+      "台鉄統計年報・駅名変更 PDF"
+    ],
+    "size": [
+      1640,
+      1230
+    ]
+  }
+}

@@ -7,6 +7,9 @@ from pathlib import Path
 from i18n import LANG, NATIVE, alternatives, compact, local, write
 from metro import brand
 
+GUIDE_REVISION = '2027010202'
+GUIDE_DATE = '2027-01-02'
+
 # The station name and series title are added separately.
 TOPICS = {
     '1000': ('宮殿式屋頂下的地下鐵路', 'Railways beneath a palace roof', '宮殿のような屋根と地下を走る列車'),
@@ -77,13 +80,65 @@ def directory(stops, lang):
 
 def sitemap_entry(site, route, lang):
     links = alternatives(site, route).replace('<link ', '<xhtml:link ').replace('">', '"/>')
-    return f'\n  <url><loc>{site}{local(lang, route)}</loc><lastmod>2027-01-01</lastmod>{links}</url>'
+    date = '2027-01-01' if route == '/stamps/' else GUIDE_DATE
+    return f'\n  <url><loc>{site}{local(lang, route)}</loc><lastmod>{date}</lastmod>{links}</url>'
+
+
+def rail_neighbors(key, lines):
+    """Track order in the featured corridor, independent of game stop order."""
+    # Travel via the coastal line through the two junctions. The connecting
+    # lines to Chenggong are shown separately, not as a fourth stop in a row.
+    edges = {}
+    for line, data in lines.items():
+        if line not in ('north', 'coast', 'south', 'pingtung', 'south-link',
+                        'hualien-taitung', 'north-link', 'yilan'):
+            continue
+        track = data['st']
+        for pos, (code, km) in enumerate(track):
+            if code != key:
+                continue
+            for offset in (-1, 1):
+                if 0 <= pos + offset < len(track):
+                    neighbor, neighbor_km = track[pos + offset]
+                    edges[offset] = (neighbor, abs(km - neighbor_km))
+    return edges[-1], edges[1]
+
+
+def rail_strip(key, timetable, lang, records, lines):
+    def t(zh, en, ja):
+        return {'zh':zh, 'en':en, 'ja':ja}[lang]
+
+    def stop(sid, current=False):
+        info = records[sid]
+        slug = local(lang, '/live/tra/' + info['slug'] + '/')
+        label = escape(info['en'] if lang == 'en' else info['name'])
+        return f'<a class="rail-stop{" here" if current else ""}" href="{slug}">{label}</a>'
+
+    (left, before), (right, after) = rail_neighbors(key, lines)
+    extra = ''
+    if key in ('2260', '3360'):
+        line = t('成追線', 'Chengzhui Line', '成追線') if key == '2260' else t('山線', 'Mountain Line', '山線')
+        label = t('成功站', 'Chenggong', '成功駅')
+        extra = f'<p class="junction">{line} · <a href="{local(lang, "/live/tra/chenggong/")}">{label}</a></p>'
+    return f'''<section class="railway">
+  <div class="rail-title"><h2>{t('鐵路相鄰站','Neighbouring stations','前後の駅')}</h2>
+    <a href="{timetable}">{t('本站列車時刻','Station departures','発車時刻表')}</a></div>
+  <div class="rail-diagram">
+    {stop(left)}<span>{before:.1f} km</span>{stop(key, True)}<span>{after:.1f} km</span>{stop(right)}
+  </div>
+  {extra}<p class="rail-note">{t('按站名查看各站時刻。圖中為臺鐵路線里程差，各車次停靠站不同。','Select a station for departures. Distances follow the tracks. Stops vary by train.','駅名を押すと発車時刻を確認できます。距離は線路に沿った駅間距離です。停車駅は列車によって異なります。')}</p>
+</section>'''
 
 
 def generate(root, site, names, version, stops):
     lessons = read_data(root, 'lessons.js', 'railLessons')
     photos = read_data(root, 'photos/credits.js', 'railPhotos')
     stations_data = json.loads((Path(root)/'tools/live_stations.json').read_text())['tra']
+    lines = json.loads((Path(root)/'tools/live_lines.json').read_text())['lines']
+    directory = Path(root) / 'tools' / 'data'
+    articles = json.loads((directory/'stamp_guides.json').read_text(encoding='utf8'))
+    clues = json.loads((directory/'stamp_photo_notes.json').read_text(encoding='utf8'))
+    assert set(articles) == set(clues) == {s['id'] for s in stops}
     urls = ''
     for idx, (lang, code) in enumerate(LANG.items()):
         def t(*values):
@@ -96,6 +151,13 @@ def generate(root, site, names, version, stops):
             href = local(lang, route)
             url = site + href
             photo, lesson = photos[key], lessons[key]
+            article, clue = articles[key], clues[key]
+            x, y, zoom = clue['focus']
+            width, height = clue['size']
+            assert 0 <= x <= 100 and 0 <= y <= 100 and 1 < zoom <= 4
+            assert len(article['walk']) == 3
+            walk = ''.join(f'<li><h3>{escape(step["place"][idx])}</h3><p>{escape(step["note"][idx])}</p></li>'
+                           for step in article['walk'])
             record = stations_data[key]
             assert record['slug'] == s['en'].lower() and record['name'] == s['name']
             addr = re.sub(r'^\d+', '', record['addr']).replace(' ', '')
@@ -104,17 +166,27 @@ def generate(root, site, names, version, stops):
             topic = TOPICS[key][idx]
             title = label + t('｜', ' – ', '｜') + topic + ' | ' + name
             story = s['story'][idx]
-            description = t(f'{label}實景導覽。', f'Visit {label}. ', f'{label}の見どころ。') + story
+            places = [step['place'][idx] for step in article['walk']]
+            description = t(f'{label}實景導覽。{story}散步看點有{"、".join(places)}，附鄰站里程、列車時刻和線上集章。',
+                            f'{label} in photos — {topic[:1].lower() + topic[1:]}. Follow a three-stop walk, check train times and collect a virtual stamp.',
+                            f'{label}の実景ガイド。{topic}。{"、".join(places)}の見どころと駅の歴史を紹介。隣駅までの距離や発車時刻も確認できます。')
             short = t(s['en'].upper(), s['name']+'車站', s['en'].upper())
             play = f'{home}?start={key}'
             timetable = local(lang, '/live/tra/' + record['slug'] + '/')
             official = 'https://www.trc.com.tw/tra-tip-web/tip/tip00H/tipH41/viewStaInfo/' + key
             def resource(link, caption):
                 return f'<a href="{escape(link)}" target="_blank" rel="noopener noreferrer">{caption}</a>'
-            links = resource(official, t('臺鐵官方站務資訊', 'Taiwan Railway station info', '台鉄公式・駅情報'))
-            links += resource(s['source'], SOURCES[key][idx])
+            links = resource(s['source'], SOURCES[key][idx])
             if lesson['source'] != s['source']:
                 links += resource(lesson['source'], EXTRA[key][idx])
+            linked = {official, s['source'], lesson['source']}
+            for ref in article['refs']:
+                if ref['url'] not in linked:
+                    assert ref['url'].startswith('https://')
+                    links += resource(ref['url'], escape(ref['title'][idx]))
+                    linked.add(ref['url'])
+            if clue.get('source') and clue['source'] not in linked:
+                links += resource(clue['source'], escape(clue['caption'][idx]))
             # The guide stays readable offline. Keep the printed choices stable between visits.
             choices = ''.join(f'<li>{escape(lesson["options"][(i+num+1)%3][idx])}</li>' for i in range(3))
             editions = ''.join(f'<a href="{local(l, route)}" lang="{LANG[l]}" hreflang="{LANG[l]}"'
@@ -123,6 +195,7 @@ def generate(root, site, names, version, stops):
             prev, nex = stops[num-1], stops[(num+1) % len(stops)]
             schema = compact({'@context': 'https://schema.org', '@graph': [
                 {'@type':'WebPage', 'url':url, 'name':title, 'description':description, 'inLanguage':code,
+                 'dateModified':GUIDE_DATE,
                  'about':{'@type':'TrainStation', 'name':label, 'address':addr, 'sameAs':official},
                  'primaryImageOfPage':{'@type':'ImageObject', 'contentUrl':site+image,
                      'name':photo['title'], 'creditText':photo['author'], 'license':photo['licenseUrl'],
@@ -144,7 +217,7 @@ def generate(root, site, names, version, stops):
 <meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(description)}">
 <meta property="og:image" content="{site}{image}"><meta property="og:image:alt" content="{escape(lesson['alt'][idx])}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/stamps/guide.css?v={version}">
+<link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/stamps/guide.css?v={GUIDE_REVISION}">
 <script type="application/ld+json">{schema}</script>
 <script defer src="/stamps/seals.js?v={version}"></script><script defer src="/stamps/guide.js?v={version}"></script>
 </head>
@@ -158,9 +231,13 @@ def generate(root, site, names, version, stops):
     <h1>{label}</h1><div class="roman">{short}</div>
     <div id="seal" data-index="{num}" aria-hidden="true"></div>
   </div>
-  <figure>
-    <img src="{image}" alt="{escape(lesson['alt'][idx])}" fetchpriority="high">
-    <figcaption>© <a href="{escape(photo['source'])}" title="{escape(photo['title'])}">{escape(photo['author'])}</a> · <a href="{escape(photo['licenseUrl'])}" rel="license">{photo['license']}</a> · WebP</figcaption>
+  <figure style="--focus:{x}% {y}%;--zoom:{zoom}">
+    <div class="frame"><img src="{image}" width="{width}" height="{height}" alt="{escape(lesson['alt'][idx])}" fetchpriority="high"></div>
+    <figcaption>© <a href="{escape(photo['source'])}" title="{escape(photo['title'])}">{escape(photo['author'])}</a> · <a href="{escape(photo['licenseUrl'])}" rel="license">{photo['license']}</a> · WebP
+      <details class="photo-clue"><summary>{escape(clue['question'][idx])}</summary>
+        <p>{escape(clue['answer'][idx])}</p>
+      </details>
+    </figcaption>
   </figure>
   <div class="story">
     <h2>{topic}</h2><p>{escape(story)}</p>
@@ -170,6 +247,19 @@ def generate(root, site, names, version, stops):
     <input hidden id="shareURL" value="{url}" readonly aria-label="URL">
   </div>
 </article>
+<div class="field-notes">
+  <section class="history">
+    <div class="kicker">{t('車站往事','Station history','駅の歴史')}</div>
+    <h2>{escape(article['headline'][idx])}</h2>
+    <p>{escape(article['history'][idx])}</p>
+    <p>{escape(article['detail'][idx])}</p>
+  </section>
+  <section class="walk">
+    <h2>{t('跟著車站散步','A walk around the station','駅からの散歩')}</h2>
+    <ol>{walk}</ol>
+  </section>
+</div>
+{rail_strip(key, timetable, lang, stations_data, lines)}
 <div class="notes">
   <section><h2>{t('鐵道小學堂','Think it through','鉄道クイズ')}</h2>
     <p>{escape(lesson['task'][idx])}</p>
@@ -180,16 +270,18 @@ def generate(root, site, names, version, stops):
   </section>
   <section><h2>{t('走訪車站','Plan a visit','駅を訪ねる')}</h2>
     <p lang="zh-Hant">{addr}</p>
-    <div class="links"><a class="times" href="{timetable}">{t('本站列車時刻','Station departures','発車時刻表')} →</a>{links}</div>
+    <div class="links">{resource(official, t('臺鐵官方站務資訊', 'Taiwan Railway station info', '台鉄公式・駅情報'))}</div>
+    <h3>{t('資料與延伸閱讀','Sources and further reading','参考資料')}</h3>
+    <div class="links">{links}</div>
   </section>
 </div>
 <nav class="tour" aria-label="{t('其他集章站','Other featured stations','ほかのスタンプ駅')}">
 <a href="{local(lang,path(prev))}">← {station(prev,lang)}</a>
-<a href="{home}#directory">{t('全部 12 站','All 12 stops','全12駅')}</a>
+<a href="{home}#directory">{t('集章路線 12 站','12 stamp stops','全12スタンプ駅')}</a>
 <a href="{local(lang,path(nex))}">{station(nex,lang)} →</a>
 </nav>
 </main>
-<footer>{brand('guide', lang)}<span>{t('遊戲自製紀念章。站址資料來自交通部','Unofficial game stamp. Station address from Taiwan MOTC','ゲーム独自のスタンプです。所在地の出典は台湾交通部')} <a href="https://tdx.transportdata.tw/">TDX</a> (2026) · <a href="https://data.gov.tw/license">{t('政府資料開放授權條款第 1 版','Open Government Data License 1.0','政府資料開放授権条項 第1版')}</a></span></footer>
+<footer>{brand('guide', lang)}<span>{t('遊戲自製紀念章。站址與路線里程資料來自交通部','Unofficial game stamp. Station addresses and rail distances from Taiwan MOTC','ゲーム独自のスタンプです。所在地と路線距離の出典は台湾交通部')} <a href="https://tdx.transportdata.tw/">TDX</a> (2026) · <a href="https://data.gov.tw/license">{t('政府資料開放授權條款第 1 版','Open Government Data License 1.0','政府資料開放授権条項 第1版')}</a></span></footer>
 </body>
 </html>
 '''

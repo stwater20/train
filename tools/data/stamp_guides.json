@@ -1,0 +1,918 @@
+{
+  "1000": {
+    "headline": [
+      "臺北車站東二門的「學生仔車」",
+      "The school train at Taipei’s East Gate 2",
+      "台北駅東2門に残る通学列車"
+    ],
+    "history": [
+      "1941 年落成的第三代臺北驛是座方正的鋼筋混凝土大樓。下了火車，旅客可以寄放行李，吃頓飯，還能到站裡的郵局寄信。1986 年春節疏運結束，舊站歇業。今天的第四代車站就蓋在舊站和東側的扇形車庫之間，1989 年 9 月 2 日通車。",
+      "Taipei’s third station opened in 1941 in a boxy building of reinforced concrete. Travellers could leave their bags, get a meal and post a letter without leaving the station. It closed after the Lunar New Year rush in 1986. The fourth station opened on 2 September 1989, between the old station and the roundhouse to its east.",
+      "1941年に完成した3代目の台北駅は、四角い鉄筋コンクリート造りの建物でした。列車を降りると、駅で荷物を預け、食事をし、構内の郵便局で手紙も出せました。1986年の春節の混雑が一段落すると、駅舎はその役目を終えます。旧駅舎と東側の扇形車庫の間に今の4代目が開業したのは、1989年9月2日です。"
+    ],
+    "detail": [
+      "東二門外有一輛上白下黃的柴油客車。1956 年，臺北機廠受託打造車身，再送到花蓮裝上引擎，隔年 1 月完工。花東的學生常搭它上下學，沿線居民便叫它「學生仔車」。看一眼車身，就知道另一個外號「黃皮仔車」怎麼來的了。",
+      "Outside East Gate 2 stands a railcar painted white above and yellow below. In 1956, the railway commissioned its Taipei workshops to build the body. Workers in Hualien fitted the diesel engine. It was ready in January 1957. So many children rode it to school in eastern Taiwan that locals called it the “school train.” Its other nickname, “yellow skin,” is easy to explain once you see it.",
+      "東2門の外に、上半分が白、下半分が黄色のディーゼルカーがあります。1956年に台北の工場が車体の製造を受け持ちました。花蓮に運んでエンジンを取り付けて、1957年1月に完成しました。花蓮や台東で通学に使う子が多かったことから、地元での愛称は「学生仔車」。もう一つの愛称「黄皮仔車」の由来は、車体を見ればわかりますね。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "一樓大廳",
+          "Main hall",
+          "1階のコンコース"
+        ],
+        "note": [
+          "從售票處旁邊抬頭看，找出大廳中央的天井。沿著天井四周看一圈，數數能看見幾層樓。",
+          "Look up from the ticket counters to find the atrium. How many floors can you see around its edges?",
+          "きっぷ売り場のそばから、中央の吹き抜けを見上げてみましょう。周りは何階まで見えますか。"
+        ]
+      },
+      {
+        "place": [
+          "二樓餐飲區",
+          "Second-floor restaurants",
+          "2階の飲食店街"
+        ],
+        "note": [
+          "在二樓面向大廳的一側，低頭找找剛才的售票處。看看買票的隊伍和趕車的人在哪裡分開。",
+          "On the side overlooking the hall, find the ticket counters again. Where do the queues split off from the stream of people heading for trains?",
+          "ホールを見下ろせる場所で、さっきのきっぷ売り場を探してみましょう。きっぷを買う列と列車に向かう人の流れはどこで分かれますか。"
+        ]
+      },
+      {
+        "place": [
+          "東二門廣場",
+          "East Gate 2 plaza",
+          "東2門前の広場"
+        ],
+        "note": [
+          "找到黑色蒸汽機車，再看它後方的黃白客車。仔細看看車身，能在兩輛車上分別找出 LDK58 和 LDR2201 嗎？",
+          "Find the black steam locomotive and the yellow and white railcar behind it. Can you spot LDK58 on the engine and LDR2201 on the railcar?",
+          "黒い蒸気機関車と、その後ろの黄と白の車両を探しましょう。機関車に「LDK58」、後ろの車両に「LDR2201」の番号が見つかりますか。"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "臺鐵・第三代與第四代臺北車站 PDF",
+          "Taiwan Railway · Taipei’s third and fourth stations PDF",
+          "台鉄・3代目と4代目の台北駅 PDF"
+        ],
+        "url": "https://www.railway.gov.tw/tra-tip-web/tip/file/ef87452a-34df-4808-97c0-c74b05b969a6#page=20"
+      },
+      {
+        "title": [
+          "交通部・東部老火車的故事",
+          "Ministry of Transportation and Communications · Trains from the east coast",
+          "交通部・東部を走った列車の歴史"
+        ],
+        "url": "https://www.motc.gov.tw/ch/app/data/view?id=14&module=news&serno=202209080001"
+      },
+      {
+        "title": [
+          "臺鐵・東二門前的老火車 PDF",
+          "Taiwan Railway · Trains at East Gate 2 PDF",
+          "台鉄・東2門前の展示車両 PDF"
+        ],
+        "url": "https://www.railway.gov.tw/tra-tip-web/tip/file/11fd670c-9390-468d-b8f3-b65b42c74319#page=20"
+      }
+    ]
+  },
+  "1210": {
+    "headline": [
+      "新竹站的圓柱、方柱和一對牛眼窗",
+      "Round columns, square pillars and a pair of bull’s-eye windows",
+      "新竹駅の丸柱と角柱、ふたつの丸窓"
+    ],
+    "history": [
+      "1893 年，從基隆來的鐵路通到新竹，旅客在枕頭山腳下一間土角厝買票，當時叫它「新竹票房」。後來工人把彎曲的鐵路截彎取直，新竹也有了鋪瓦的木造車站。等到縱貫線全線通車，木站房漸漸不敷使用，1913 年，磚造的新竹驛落成。",
+      "When the railway from Keelung reached Hsinchu in 1893, passengers bought tickets in a mud-brick house at the foot of Mount Zhentou. As crews straightened the winding line, a wooden station with a tiled roof took its place. By the time trains ran the full length of the western trunk line, Hsinchu was outgrowing that building too. The brick station opened in 1913.",
+      "1893年に基隆から新竹まで鉄道が通ると、枕頭山のふもとにある日干しれんがの家が「新竹票房」と呼ばれるきっぷ売り場になりました。線路の急なカーブを減らす工事に伴い、瓦ぶきの木造駅舎が建ちました。縦貫線が全通すると手狭になり、1913年にれんが造りの新竹駅が完成しました。"
+    ],
+    "detail": [
+      "如果用手遮住鐘面，還能一眼認出新竹站嗎？從兩側往中央看，牆上一道道橫線像階梯一樣逐段升高。到了入口，半圓拱門兩邊各有一對柱子，內圓外方。順著拱門的弧線往上，正中間那塊特別大的石頭叫做「拱心石」。",
+      "Could you recognise Hsinchu Station with the clock face hidden? Follow the horizontal bands across the front. They climb in steps towards the centre. Each side of the arch has a pair of supports, round on the inside and square on the outside. Trace the curve to the big stone at the very top. That’s the keystone.",
+      "手で時計を隠しても、新竹駅だとわかりますか。正面の壁を両端から中央へと見ていくと、横に走る飾り帯が階段のように高くなります。玄関のアーチには左右に2本ずつ、内側に丸柱、外側に角柱があります。カーブをたどると、てっぺんにひときわ大きな石が見えます。これが「要石」です。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "站前廣場",
+          "Station plaza",
+          "駅前広場"
+        ],
+        "note": [
+          "從廣場望向鐘樓，找出尖頂下方的鐘面。把視線往下移，看看哪兩扇圓窗最像一雙眼睛。",
+          "From the plaza, find the clock beneath the pointed roof. Let your gaze drop until you spot two round windows that look like a pair of eyes.",
+          "広場から尖った屋根の下にある時計を探しましょう。そこから視線を下ろすと、目のように並ぶ丸窓が見つかります。"
+        ]
+      },
+      {
+        "place": [
+          "正門前廊",
+          "Entrance porch",
+          "正面玄関のポーチ"
+        ],
+        "note": [
+          "在門廊旁找一對圓柱和方柱。比比看哪一根比較短，再看柱子頂端有哪些一層層的裝飾。",
+          "Stand to one side of the porch and compare a round column with its square neighbour. Which is shorter? Look for the layers of decoration at the top.",
+          "玄関の脇で、隣り合う丸柱と角柱を見比べましょう。どちらが短いですか。柱の上の方にはどんな飾りが重なっていますか。"
+        ]
+      },
+      {
+        "place": [
+          "候車大廳外牆",
+          "Waiting hall façade",
+          "待合ホールの外壁"
+        ],
+        "note": [
+          "以拱門為中心，挑左邊一扇半圓拱窗。到右邊找找，有沒有一扇位置和大小都相配的窗？",
+          "Take the entrance arch as your centre line. Pick an arched window on the left. Can you find its twin in the same position on the right?",
+          "入口のアーチを中心にして、左側のアーチ窓を一つ選びましょう。右側の同じ位置に、大きさもそっくりの窓がありますか。"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "國家文化資產網・新竹火車站",
+          "National Cultural Heritage Database · Hsinchu Station",
+          "国家文化資産網・新竹駅"
+        ],
+        "url": "https://nchdb.boch.gov.tw/assets/advanceSearch/monument/19980623000001"
+      },
+      {
+        "title": [
+          "臺鐵・枕頭山下的新竹票房 PDF",
+          "Taiwan Railway · Hsinchu’s first ticket office PDF",
+          "台鉄・枕頭山のふもとのきっぷ売り場 PDF"
+        ],
+        "url": "https://www.railway.gov.tw/tra-tip-web/tip/file/824c09f5-7bb7-4051-9f82-749491bf5e3f#page=84"
+      },
+      {
+        "title": [
+          "移民署・新竹火車站的建築特色",
+          "National Immigration Agency · Hsinchu Station’s architecture",
+          "移民署・新竹駅の建築の特徴"
+        ],
+        "url": "https://nit.immigration.gov.tw/Multicultural/Detail/a8912367-ffc5-4adf-8419-b1399269c73c"
+      }
+    ]
+  },
+  "2260": {
+    "headline": [
+      "從車窗認出追分的三角屋頂",
+      "Spot Zhuifen’s gable from the train",
+      "車窓から見つける追分駅の三角屋根"
+    ],
+    "history": [
+      "1919 年，鐵路工人開始修築一條從竹南經大甲到彰化的海線。1922 年海線完工，追分站也在這一年落成。從追分往成功有條短短的聯絡線，原本來回列車得共用一條軌道。2020 年 1 月，第二條軌道啟用，兩個方向的列車終於能在途中交會。",
+      "In 1919, crews began laying the Coast Line from Zhunan through Dajia to Changhua. The line and Zhuifen Station were both finished in 1922. On the short link from Zhuifen to Chenggong, trains once shared a single track in both directions. A second track opened in January 2020, so trains could pass each other between the two stations.",
+      "1919年、竹南から大甲を経て彰化に至る海岸線の工事が始まりました。海岸線と追分駅が完成したのは1922年です。追分と成功を結ぶ短い連絡線では、上りも下りも同じ線路を使っていました。2020年1月に複線になり、駅と駅の間でも列車がすれ違えるようになりました。"
+    ],
+    "detail": [
+      "把追分站的屋頂想像成透明的，就能看出三個房間排成一列。旅客在候車室等車，站員在站務室辦公，旁邊還有信號室。中間的站務室往月台突出，讓整棟站房像個Ｔ字。它上方的三角形山牆，正是從列車上認出追分的好記號。",
+      "Imagine lifting the roof off Zhuifen Station. You’d see three rooms in a row, one for waiting passengers, one for station staff and one for signalling. The station office in the middle juts out towards the platform, giving the building a T-shaped floor plan. From a train, the triangular gable above the office makes Zhuifen easy to spot.",
+      "追分駅の屋根を外して上からのぞくと、待合室、駅務室、信号室の三つが一列に並んでいます。真ん中の駅務室がホーム側に張り出しているので、駅舎全体はT字形です。駅務室の上に見える三角形の壁が、車窓から追分駅を見つけるときの目印です。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "站前簷廊",
+          "Covered walkway",
+          "駅前の軒下"
+        ],
+        "note": [
+          "站在入口前，沿著一根木柱往上看。再順著屋簷看向兩側，找找這條避雨的走廊在哪裡中斷。",
+          "At the entrance, follow a wooden post up to the eaves. Trace the shelter in both directions. Where does the covered walkway end?",
+          "入口の前で木の柱を見上げてから、軒を左右にたどりましょう。雨宿りできる通路はどこで途切れますか。"
+        ]
+      },
+      {
+        "place": [
+          "候車室",
+          "Waiting room",
+          "待合室"
+        ],
+        "note": [
+          "從候車室朝月台看，找找欄杆的位置。想像自己第一次來，哪一條路會把你帶到等車的地方？",
+          "Look towards the platform from the waiting room. How would the railings help a first-time visitor find the way to the train?",
+          "待合室からホームの方を見て、柵の位置を確かめてみましょう。初めて来た人なら、柵に沿ってどちらに進むでしょうか。"
+        ]
+      },
+      {
+        "place": [
+          "月台",
+          "Platform view",
+          "ホームからの眺め"
+        ],
+        "note": [
+          "搭車時從月台回頭望向三角形山牆，找出「追」和「分」兩字。中間那扇像眼睛的圓窗，叫做牛眼窗。",
+          "If you’re catching a train, look back at the triangular gable from the platform. Between the characters 追 and 分 is a round window known as a bull’s-eye.",
+          "列車に乗るときは、ホームから三角の壁を振り返ってみましょう。「追」と「分」の間にある丸い窓は、中国語で「牛眼窗」と呼ばれます。"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "國家文化資產網・追分車站的格局與簷廊",
+          "National Cultural Heritage Database · Zhuifen’s layout and eaves",
+          "国家文化資産網・追分駅の間取りと軒下の通路"
+        ],
+        "url": "https://nchdb.boch.gov.tw/assets/overview/monument/20021126000001"
+      },
+      {
+        "title": [
+          "交通部・成功至追分鐵路雙軌化",
+          "Ministry of Transportation and Communications · A second track from Chenggong to Zhuifen",
+          "交通部・成功・追分間の複線化"
+        ],
+        "url": "https://join.gov.tw/acts/detail/13917e8a-8533-4f95-a750-e9682d2a0a17"
+      }
+    ]
+  },
+  "3360": {
+    "headline": [
+      "彰化扇形車庫裡的修車師傅",
+      "Inside Changhua’s locomotive workshop",
+      "彰化の扇形機関庫で働く整備士たち"
+    ],
+    "history": [
+      "1922 年海線通車，沿著海岸來的火車和走山線的火車在彰化交會。蒸汽機車需要加水、整備，修車師傅也在這裡忙了起來。扇形車庫起初只有六條檢修用的軌道，到 1933 年已經加倍。臺灣曾有六座這樣的車庫，如今只剩彰化這一座。",
+      "When the Coast Line opened in 1922, trains from the coast and the inland route met at Changhua. Steam engines needed water and servicing, keeping the depot crews busy. The roundhouse began with six repair tracks. By 1933 that number had doubled. Of the six roundhouses Taiwan once had, only Changhua’s survives.",
+      "1922年に海岸線が開通し、海岸沿いを走る列車と山側を走る列車が彰化で合流するようになりました。蒸気機関車の給水や整備に、機関区の人たちは大忙し。扇形機関庫の検修用の線路は、当初の6本から1933年には倍に増えました。台湾に6か所あった扇形機関庫で、今も残るのは彰化だけです。"
+    ],
+    "detail": [
+      "火車頭開進又深又長的車庫，師傅怎麼看清裡面的零件？屋頂高低交接處開了一排橫窗，讓光線和風進到深處。1980 年，為了保養柴電和電力機車，第一、二股道旁又改建了向下延伸的三層工作台，方便師傅從不同高度檢查車身。",
+      "How could mechanics see their work deep inside the roundhouse? A strip of windows where the roof changes height lets daylight and fresh air reach the back of the bays. In 1980, tracks 1 and 2 were fitted with sunken, three-level platforms. Crews could now inspect diesel-electric and electric locomotives at different heights.",
+      "奥行きのある庫内で、整備士はどうやって細かな部品まで見分けたのでしょう。屋根の段差に沿って横長の窓を並べ、光と風を奥まで届けました。1980年には1番線と2番線に、地面を掘り下げて3段の作業台を設置。電気式ディーゼル機関車や電気機関車を、さまざまな高さから点検できるようにしました。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "彰化機務段入口",
+          "Depot entrance",
+          "彰化機関区の入口"
+        ],
+        "note": [
+          "依現場公告開放時入內，找找兩個迎賓的機器人。它們是臺鐵員工用廢鐵拼成的，你認得哪些零件？",
+          "Check the visiting notice at the gate. When the depot is open, look for two robots built by railway workers from scrap metal. Can you identify any of the parts?",
+          "入口の案内で見学できるか確かめましょう。公開時に出迎えてくれる2体のロボットは台鉄職員が鉄くずで作ったもの。どんな部品が見つかりますか。"
+        ]
+      },
+      {
+        "place": [
+          "車庫觀賞台",
+          "Roundhouse viewing deck",
+          "機関庫の見学台"
+        ],
+        "note": [
+          "從高處選一扇庫門，沿著鐵軌看向轉車台。再換最遠的一扇門，看看兩條軌道指向哪裡。",
+          "Pick a bay door from the viewing deck and follow its rails towards the turntable. Now choose the door farthest from it. Where do the two tracks point?",
+          "見学台から機関庫の入口を一つ選び、線路を転車台の方へたどりましょう。いちばん離れた入口から伸びる線路も同じ所を向いていますか。"
+        ]
+      },
+      {
+        "place": [
+          "轉車台旁的參觀區",
+          "Turntable viewing area",
+          "転車台そばの見学エリア"
+        ],
+        "note": [
+          "從參觀區看看轉車台上的短軌道。假如火車頭要沿原路反方向開回去，轉車台要轉幾圈？",
+          "From the visitor area, look at the short track on the turntable. How far would it have to turn for an engine to face back the way it came?",
+          "見学エリアから転車台の短い線路を見てみましょう。機関車が来た方向に正面を向けて戻るには、転車台をどれくらい回せばよいでしょう。"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "文化部・彰化扇形車庫國定古蹟公告 PDF",
+          "Ministry of Culture · Changhua Roundhouse national monument listing PDF",
+          "文化部・彰化扇形機関庫の国定古跡指定公告 PDF"
+        ],
+        "url": "https://gazette.nat.gov.tw/EG_FileManager/eguploadpub/eg028144/ch05/type3/gov46/num21/Eg.pdf"
+      },
+      {
+        "title": [
+          "彰化縣政府・扇形車庫導覽圖與年表 PDF",
+          "Changhua County · Roundhouse map and timeline PDF",
+          "彰化県政府・扇形機関庫の案内図と年表 PDF"
+        ],
+        "url": "https://www.chcg.gov.tw/DTO/citytourism/getFile.aspx?did=25613&file=2&file_id=431965&type=2#page=1"
+      }
+    ]
+  },
+  "4080": {
+    "headline": [
+      "往西搭糖鐵，往東上阿里山",
+      "West by sugar train, east to Alishan",
+      "西へは糖業鉄道、東へは阿里山森林鉄道"
+    ],
+    "history": [
+      "假如你在半世紀前到嘉義轉車，光說要搭小火車，站員可能還得問你往哪邊走。往西有臺糖的北港線，沿途停靠新港。往東有森林鐵路，經奮起湖上阿里山。隨著公路客運普及，嘉義到北港成了全臺最後一條載客的糖鐵路線。",
+      "Half a century ago, asking for the little train at Chiayi might have prompted a question from the station staff. Which way? Taiwan Sugar ran trains west to Beigang via Xingang. The forest railway climbed east to Alishan via Fenqihu. As buses grew more popular, the Chiayi–Beigang line became the last sugar railway in Taiwan to carry regular passengers.",
+      "半世紀前の嘉義駅で「小さな列車に乗りたい」と言ったら、駅員さんに行き先を聞き返されたかもしれません。西へ行けば新港を経て北港に向かう台糖の列車、東へ行けば奮起湖を経て阿里山に登る森林鉄道。路線バスが広まるなか、台湾の糖業鉄道で最後まで旅客を運んだのが、嘉義と北港を結ぶ路線でした。"
+    ],
+    "detail": [
+      "嘉義前站建於 1933 年，1998 年和第一月台一起列為古蹟。後來整修售票大廳，設計師順著挑高的環樑加了一圈燈帶。旅客平視時，能從燈帶下方找到售票和乘車資訊。順著燈光抬頭，還看得見老站房的高窗引進日光。",
+      "Built in 1933, the front station building gained heritage status in 1998 along with Platform 1. During a later renovation, designers added a band of light that follows the beam high around the ticket hall. At eye level, signs below the lights help you buy a ticket and find your train. Look up and you can see daylight pouring through the old high windows.",
+      "1933年に建てられた嘉義駅の表駅舎は、1998年に第1ホームとともに古跡に指定されました。その後の改修で、切符売り場の吹き抜けを囲む梁に沿って、帯状の照明が取り付けられました。照明の下には切符や乗り場の案内が並び、光をたどって見上げると、昔ながらの高窓から日が差し込んでいます。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "前站廣場",
+          "Station forecourt",
+          "表駅舎前の広場"
+        ],
+        "note": [
+          "在廣場上正對入口，從中央的時鐘往左右兩邊數窗戶，看看哪幾扇剛好能配成一對。",
+          "Face the entrance and count the windows outwards from the clock. Which ones have a matching window on the other side?",
+          "広場から入口に向かい、中央の時計を起点に左右の窓を数えてみましょう。反対側に同じ形の窓が見つかりますか。"
+        ]
+      },
+      {
+        "place": [
+          "候車大廳",
+          "Waiting hall",
+          "待合室"
+        ],
+        "note": [
+          "等車時先看看腳下的地磚，再抬頭找門窗和天花板。這幾樣都是整修時特地留下的。",
+          "While you wait, take a look at the floor tiles, then the doors, windows and ceiling. All survived the renovation by design.",
+          "列車を待つ間に、足元のタイルから扉や窓、天井へと目を移してみましょう。どれも改修の際に大切に残されたものです。"
+        ]
+      },
+      {
+        "place": [
+          "第一月台北端",
+          "North end of Platform 1",
+          "第1ホーム北端"
+        ],
+        "note": [
+          "持票進站後，找找「林業鐵路起點」的標誌。月台到了北端，東西兩側都能停靠列車。",
+          "Once through the gates, look for the sign 林業鐵路起點 marking the start of the forest railway. At this end, trains can stop on both sides.",
+          "改札を通ったら「林業鐵路起點」の標識を探してみましょう。ホームの北端では、東西どちら側にも列車が停まれます。"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "臺鐵通訊・嘉義地面車站最後巡禮 PDF",
+          "Taiwan Railway · A tour of Chiayi’s ground-level station PDF",
+          "台鉄通信・地上駅時代の嘉義駅を訪ねて PDF"
+        ],
+        "url": "https://www.railway.gov.tw/tra-tip-web/tip/file/4cfd2074-72be-465d-a785-00d6f41c0084#page=13"
+      },
+      {
+        "title": [
+          "檔案管理局・糖業鐵路",
+          "National Archives · Taiwan’s sugar railways",
+          "国家檔案局・台湾の糖業鉄道"
+        ],
+        "url": "https://art.archives.gov.tw/tw/art/1152.html"
+      },
+      {
+        "title": [
+          "交通部・嘉義車站微改造",
+          "Ministry of Transportation and Communications · Renovating Chiayi Station",
+          "交通部・嘉義駅の改修"
+        ],
+        "url": "https://www.motc.gov.tw/ch/app/data/view?id=14&module=news&serno=202207290003"
+      }
+    ]
+  },
+  "4400": {
+    "headline": [
+      "搬了兩次家的高雄老車站",
+      "The station that moved twice",
+      "二度引っ越した高雄の旧駅舎"
+    ],
+    "history": [
+      "高雄車站南側那棟戴著大屋頂的老站房，1941 年就開始迎接旅客。2002 年為了蓋捷運、讓鐵路走地下，工程人員花了 17 天，把站房主體整座移到一旁。通勤族改到臨時站搭車。直到 2021 年 9 月，老站房才搬回新車站的中軸線上。",
+      "The old building with the sweeping roof on the south side of Kaohsiung Station first welcomed passengers in 1941. In 2002, crews spent 17 days moving the main hall intact to make room for the metro and underground railway. Commuters switched to a temporary station. In September 2021, the hall made a second journey, this time to the centre line of the new station.",
+      "高雄駅の南側で大きな屋根をいただく旧駅舎は、1941年に開業しました。2002年、地下鉄の建設と鉄道の地下化に伴い、駅舎の主要部分を丸ごと移す工事が17日かけて行われました。通勤客の乗り場は仮駅舎へ。旧駅舎が再び移動し、新駅の中心線上に落ち着いたのは2021年9月のことです。"
+    ],
+    "detail": [
+      "站在下沉式廣場中央，視線可以一路穿過人群，這麼大的屋頂靠什麼撐住？2024 年底啟用的天棚，拱頂挑高 23 公尺。工程師把鋼材接成能跨越廣場的桁架，再用 79 支向上分岔的花柱承重，把中央的空間留給來往的人。",
+      "Stand in the sunken plaza and you can see straight across the crowd. What holds up all that roof? The canopy, opened in late 2024, arches 23 metres overhead. Engineers joined steel beams into trusses that span the plaza. Seventy-nine branching columns support the canopy, leaving the centre clear for people to cross.",
+      "くぼんだ広場の中央に立つと、人波の向こうまで見渡せます。あれほど大きな屋根を何が支えているのでしょう。2024年末に完成した大屋根は、アーチの高さが23メートル。鋼材を組んだトラスを広場に架け渡し、上に向かって枝分かれする79本の柱で支えることで、中央に人が自由に行き交える空間が生まれました。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "帝冠式舊站房",
+          "The old Imperial Crown station",
+          "帝冠様式の旧駅舎"
+        ],
+        "note": [
+          "從南側看老站房，把目光從方正的正門移到層層出挑的屋簷。哪一段輪廓最像一頂冠帽？",
+          "From the south, let your eye travel from the square lines of the entrance to the broad, layered eaves. Which part looks most like a crown?",
+          "南側から旧駅舎を眺め、直線的な玄関から幾重にも張り出す軒へと目を移してみましょう。どの部分が冠に見えますか。"
+        ]
+      },
+      {
+        "place": [
+          "下沉式廣場",
+          "Sunken plaza",
+          "サンクン広場"
+        ],
+        "note": [
+          "挑兩支相鄰的花柱，順著柱身往上看，找找它們分岔的位置和枝條伸展的方向有何不同。",
+          "Pick two neighbouring columns and follow them upwards. Where does each one fork, and which way do the branches reach?",
+          "隣り合う柱を2本選んで見上げましょう。枝分かれする高さや、枝が伸びる向きにどんな違いがありますか。"
+        ]
+      },
+      {
+        "place": [
+          "高雄綠之丘",
+          "Kaohsiung Green Hill",
+          "高雄緑之丘"
+        ],
+        "note": [
+          "從屋頂花園往南找老站房，看看剛才遮住視線的屋簷，從高處看又露出了幾層屋面。",
+          "Look south from the rooftop garden for the old station. How many sections of roof can you see now that you are above the eaves?",
+          "屋上庭園から南を向いて旧駅舎を探しましょう。下からは軒に隠れていた屋根の重なりが、何段見えますか。"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "高雄市文化局・新驛境．鐵道記憶",
+          "Kaohsiung Bureau of Cultural Affairs · Moving the old station",
+          "高雄市文化局・旧駅舎の移転と鉄道地下化の記録"
+        ],
+        "url": "https://khcc.kcg.gov.tw/rwd_home04.aspx?AP=%240063_HISTORY-0%5E%240063_PN-1&DATA=66544&EXEC=D&ID=%240063&IDK=2"
+      },
+      {
+        "title": [
+          "鐵道局・高雄新車站廣場與天棚啟用",
+          "Railway Bureau · Kaohsiung’s new plaza and canopy",
+          "鉄道局・高雄駅の広場と大屋根の供用開始"
+        ],
+        "url": "https://www.rb.gov.tw/zh-TW/main/main_188/news/main_347/artsinfo_4847/"
+      }
+    ]
+  },
+  "5120": {
+    "headline": [
+      "車過枋寮，從客運到藍皮火車",
+      "Through Fangliao by bus and blue train",
+      "枋寮を行くバスと青い列車"
+    ],
+    "history": [
+      "1972 年，詩人余光中搭客運經過枋寮，寫下後來收進國文課本的〈車過枋寮〉。當時從西部南下的火車，開到這裡就到了終點。1991 年南迴線通車，三十年後，臺鐵把老車頭和藍色客車修好，開出往臺東的「藍皮解憂號」。",
+      "In 1972, a bus ride inspired Yu Kwang-chung to write “Passing Through Fangliao”, a poem that later appeared in schoolbooks. Back then, southbound trains on the west coast ended their journey here. The South Link Line opened in 1991. Thirty years later, Taiwan Railway restored a vintage locomotive and blue coaches for the Breezy Blue service to Taitung.",
+      "1972年、詩人の余光中はバスで枋寮を通り、のちに国語の教科書に載る詩「車過枋寮」を書きました。当時、西海岸を南下する列車はここが終点でした。1991年に南廻線が開通。その30年後、台鉄は昔の機関車と青い客車を修復し、台東行きの観光列車「藍皮解憂号」を走らせました。"
+    ],
+    "detail": [
+      "枋寮這兩個字，藏著早年伐木人家的住處。臺語把木板叫作「木枋」，從福建漳州來的移民就用木枋搭寮。後來，海邊多了養石斑、白蝦的魚塭，田裡常見的甘蔗和稻米也漸漸換成蓮霧和芒果。今天逛一趟市場，就能看見小鎮的轉變。",
+      "The name Fangliao recalls the homes of early loggers. In Taiwanese, the word for a plank is written 木枋. Settlers from Zhangzhou in Fujian built huts, or 寮, from these planks. Over time, ponds for grouper and shrimp appeared along the coast, and wax apples and mangoes took the place of many rice and sugarcane fields. A stroll through the market tells the story.",
+      "枋寮という地名には、かつての木こりの暮らしが残っています。台湾語で板を表す漢字は「木枋」。福建省の漳州から来た人々は、その板で小屋を意味する「寮」を建てました。やがて海辺にはハタやエビの養殖池が増え、サトウキビ畑や水田の多くはレンブやマンゴーの果樹園に。市場を歩くと、そんな町の移り変わりが見えてきます。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "站房正面",
+          "Station entrance",
+          "駅舎正面"
+        ],
+        "note": [
+          "出站後回頭看看站名兩旁，排得密密的直條格柵像一片片木板，還記得地名裡的哪個字嗎？",
+          "Turn back towards the station sign. The closely spaced slats on either side look like planks. Which character in 枋寮 do they recall?",
+          "駅を出たら振り返り、駅名の両脇に並ぶ縦格子を見ましょう。板を並べたような姿は「枋寮」のどちらの字を思わせますか。"
+        ]
+      },
+      {
+        "place": [
+          "藍皮意象館",
+          "Breezy Blue Station",
+          "藍皮意象館"
+        ],
+        "note": [
+          "站旁的臺鐵員工宿舍在 2022 年改成展館。開放時，到裡頭找找模仿藍皮車廂的座位。",
+          "A former staff dormitory beside the station became a gallery in 2022. When it’s open, look for the seating modelled on a blue railway coach.",
+          "駅のそばの台鉄職員宿舎は、2022年に展示館に生まれ変わりました。開館中なら、青い客車をかたどった席を探してみてください。"
+        ]
+      },
+      {
+        "place": [
+          "枋寮漁港",
+          "Fangliao Fishing Harbour",
+          "枋寮漁港"
+        ],
+        "note": [
+          "在岸上找橫跨港口的藍色拱橋，再看防波堤伸向哪裡。試著用眼睛跟著一艘漁船出海。",
+          "From the shore, find the blue arch bridge and trace the line of the breakwater. See if you can follow a fishing boat as it heads out to sea.",
+          "岸から港に架かる青いアーチ橋を探し、防波堤がどちらに延びているか見てみましょう。出港する漁船があれば、目で追ってみてください。"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "臺鐵・枋寮車站與周邊街區 PDF",
+          "Taiwan Railway · Fangliao Station and its neighbourhood PDF",
+          "台鉄・枋寮駅とその周辺 PDF"
+        ],
+        "url": "https://tip.railway.gov.tw/tra-tip-web/tip/file/f8afa555-1824-4fde-acc5-d381ffef36b6#page=6"
+      }
+    ]
+  },
+  "5220": {
+    "headline": [
+      "末班車開走，南迴線的夜班才開始",
+      "After the last train on the South Link Line",
+      "南廻線の終列車を見送って"
+    ],
+    "history": [
+      "太麻里月台上方的電車線，是趁旅客熟睡時一段段架起來的。為了讓南迴線白天照常行車，工班得等末班車通過、封鎖路線並斷電後才能進場。有些工地連公路都到不了，人和機具全靠軌道工程車運送。2020 年 12 月 20 日，環島鐵路終於全線電氣化。",
+      "Crews put up the wires above Taimali’s tracks a section at a time while passengers slept. To keep the South Link Line running by day, they waited for the last train, the line closure and the power cut before starting work. Where no road reached the worksite, rail vehicles carried the crew and equipment. On 20 December 2020, the electric railway circuit around Taiwan was complete.",
+      "太麻里駅の線路の上に延びる架線は、乗客が眠る間に少しずつ張られました。昼間の運行を続けるため、作業員は終列車が通り過ぎ、線路が閉鎖されて送電が止まるのを待ちました。道路のない現場へは人も機材も工事用の車両で運びました。2020年12月20日、ついに台湾を一周する鉄道の電化が完了しました。"
+    ],
+    "detail": [
+      "從車站往山裡望，太麻里還有一種得趕在花開前完成的工作。金針山上，農人趁花苞還沒張開就採下來，加熱、乾燥，成了湯裡常見的金針。青山農場的老木屋曾是乾燥工廠。如今農場留下一大片田不採，才有秋天滿坡的橙黃花海。",
+      "In the hills behind the station, another job has a deadline set by nature. On Jinzhen Mountain, growers pick daylily buds before they open, then heat and dry them for soups. The old wooden building at Qingshan Farm once housed a drying factory. Today the farm leaves a whole field unpicked, giving the hillside its sweep of orange and gold in autumn.",
+      "駅の裏手の山には、花が開く前に済ませる仕事があります。金針山の農家は金針花をつぼみのうちに摘み、熱を加えて乾燥させます。台湾のスープでおなじみの金針菜です。青山農場の古い木造の建物も、かつては乾燥工場でした。今は収穫せずに残す畑があり、秋には斜面いっぱいに山吹色の花が咲きます。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "太麻里站月台",
+          "Taimali platform",
+          "太麻里駅ホーム"
+        ],
+        "note": [
+          "候車時從安全線內抬頭看看，找出沿著鐵軌延伸的電線。電車進站時，車頂哪個部位碰著它？",
+          "From behind the safety line, spot the wire running above the rails. When an electric train arrives, which part of its roof touches the wire?",
+          "安全線の内側で、線路に沿って延びる架線を探しましょう。電車が入ってくると、屋根のどの部分が架線に触れていますか。"
+        ]
+      },
+      {
+        "place": [
+          "站前廣場",
+          "Station forecourt",
+          "駅前広場"
+        ],
+        "note": [
+          "從廣場順著曙光大道望向太平洋。用手指在空中描出兩邊的路緣，看看它們在哪裡靠攏。",
+          "From the forecourt, look along Shuguang Boulevard towards the Pacific. Trace both edges of the road in the air. Where do they seem to meet?",
+          "駅前広場から曙光大道の先に太平洋を眺めます。道の両端を指先でなぞると、どのあたりで重なって見えますか。"
+        ]
+      },
+      {
+        "place": [
+          "千禧曙光紀念園區",
+          "Millennium Sunrise Memorial Park",
+          "千禧曙光記念公園"
+        ],
+        "note": [
+          "在園區找找面海的漂流木鞦韆，看看木頭上還剩幾個枝節，想像它原來是一棵什麼樣的樹。",
+          "Look for the driftwood swing facing the sea. Count the places where branches once grew and imagine the tree they belonged to.",
+          "海に向かって立つ流木のブランコを探しましょう。枝の跡がいくつ残っているか数え、もとはどんな木だったのか想像してみてください。"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "鐵道局・南迴鐵路電氣化工程",
+          "Railway Bureau · Electrifying the South Link Line",
+          "鉄道局・南廻線の電化工事"
+        ],
+        "url": "https://www.rb.gov.tw/zh-TW/main/main_28/20250505_152320/20251104_134001/20250505_155256/"
+      },
+      {
+        "title": [
+          "農業易遊網・臺東青山農場的金針花",
+          "AgriTour Taiwan · Daylilies at Qingshan Farm",
+          "農業易遊網・台東・青山農場の金針花"
+        ],
+        "url": "https://ezgo.ardswc.gov.tw/zh-tw/column/3825/"
+      }
+    ]
+  },
+  "6070": {
+    "headline": [
+      "月台上的三角飯糰",
+      "A rice ball for the long ride",
+      "ホームで売っていた三角おにぎり"
+    ],
+    "history": [
+      "從前，火車從花蓮開到臺東得花上八個小時。早在 1939 年，池上月台就有人叫賣飯包。最初的飯包是竹葉裹的三角飯糰，裡頭藏著肉乾和酸梅。後來改用木盒盛飯，配菜還曾用上大坡池捕來的蝦。",
+      "The train from Hualien to Taitung once took eight hours. By 1939, vendors were calling out to passengers on the platform at Chishang. The first lunches they sold were triangles of rice wrapped in bamboo leaves, with dried meat and a sour plum tucked inside. Later, rice came in wooden boxes with side dishes that sometimes included shrimp caught in nearby Dapo Pond.",
+      "かつて花蓮から台東まで、列車で8時間もかかりました。1939年にはもう、池上駅のホームに弁当売りの声が響いていました。最初の弁当は、干し肉と梅干しを入れて竹の葉で包んだ三角おにぎり。やがて木の折箱にご飯を詰めるようになり、近くの大坡池でとれたエビがおかずに並ぶこともありました。"
+    ],
+    "detail": [
+      "池上站改建時，原本打算往北搬，好騰出更大的空間。為了讓車站留在老街道的盡頭，設計團隊把新站房蓋在原地，連搬不走的機房也一起收進屋簷下。站房拉長了，裡頭就有地方鋪設緩坡，接起高度不同的廣場和月台。",
+      "Early plans called for moving Chishang Station north to a larger site. The architects wanted to keep the station at the end of the town’s main street, so they built on the same spot, fitting the roof over an equipment room that had to stay put. Stretching the building out gave them room for a gentle ramp between the plaza and the platform.",
+      "池上駅には広い土地を求めて北へ移転する計画がありました。設計チームは昔からの通りの突き当たりに駅を残そうと、元の場所で建て替え、移せない機械室も一つ屋根の下に収めました。駅舎を横に長くしたおかげで、高さの違う駅前広場とホームを緩やかなスロープで結べました。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "車站長廊",
+          "Station corridor",
+          "駅の長い通路"
+        ],
+        "note": [
+          "沿著長廊走，感覺一下腳下的坡度。從月台一路走到廣場，這道緩坡怎麼幫上拉行李箱的旅客？",
+          "Feel the gentle slope as you walk along the corridor. How does it help someone wheeling a suitcase from the platform to the plaza?",
+          "長い通路を歩きながら、足元の傾きを感じてみよう。スーツケースを引いてホームから広場に向かうとき、どんなところが便利かな？"
+        ]
+      },
+      {
+        "place": [
+          "站前廣場",
+          "Station plaza",
+          "駅前広場"
+        ],
+        "note": [
+          "回頭看站房正面，找出玻璃和木板交替的地方。從外面看得見候車大廳的哪一段？",
+          "Turn back to the station and see where the glass gives way to wood panels. How much of the waiting hall can you see from outside?",
+          "駅を振り返り、ガラスと木の板が切り替わるところを探そう。外から待合ホールのどこまで見えるかな？"
+        ]
+      },
+      {
+        "place": [
+          "池上飯包文化故事館",
+          "Chishang Lunchbox Museum",
+          "池上飯包文化故事館"
+        ],
+        "note": [
+          "中正路和忠孝路口有臺鐵退役車廂。館裡還保存著早年做飯包的爐灶，猜猜一次能煮幾人份？",
+          "Spot the retired Taiwan Railway cars at the corner of Zhongzheng and Zhongxiao roads. Inside the museum, look for the old stove. How many lunches do you think it could cook at once?",
+          "中正路と忠孝路の交差点には引退した台鉄の客車があります。館内に残る昔のかまどでは、一度に何人分のご飯が炊けたかな？"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "池上鄉公所・池上火車站的設計",
+          "Chishang Township Office · Station design",
+          "池上郷公所・池上駅の設計"
+        ],
+        "url": "https://www.cs.gov.tw/home/huo-dong-tui-jian/chi-shang-huo-che-zhan"
+      },
+      {
+        "title": [
+          "經濟部創意生活網・池上飯包的起源",
+          "Ministry of Economic Affairs · Origins of the Chishang lunchbox",
+          "経済部・池上弁当の始まり"
+        ],
+        "url": "https://keid.nat.gov.tw/creativelife/information/enjoy_ct?id=212"
+      },
+      {
+        "title": [
+          "臺東觀光旅遊網・池上飯包文化故事館",
+          "Taitung Travel · Chishang Lunchbox Museum",
+          "台東観光旅行網・池上飯包文化故事館"
+        ],
+        "url": "https://tour.taitung.gov.tw/zh-tw/attraction/details/487"
+      }
+    ]
+  },
+  "7000": {
+    "headline": [
+      "一座城，兩個花蓮站",
+      "When Hualien had two stations",
+      "花蓮駅が二つあったころ"
+    ],
+    "history": [
+      "1980 年北迴鐵路通車，花蓮市裡一度有兩座花蓮站。北迴線的列車停靠新站，往臺東的窄軌列車從舊站發車。當時從臺北南下的旅客，還能一路坐到花蓮新站南邊的吉安，換乘窄軌小火車。直到 1982 年東線拓寬，舊站才退場。",
+      "When the North Link opened in 1980, two stations in town shared the name Hualien. North Link trains called at the new station, while narrow-gauge trains for Taitung left from the old one. Passengers from Taipei could even ride past the new station to Ji’an and change to a narrow-gauge train there. The old station closed in 1982 when the eastern line got wider tracks.",
+      "1980年に北廻線が開通すると、花蓮の街には一時、花蓮駅が二つありました。北廻線の列車は新駅に停まり、旧駅からは線路幅の狭い台東線の列車が出発しました。台北から新駅の先の吉安まで乗り、そこで小さな列車に乗り換えることもできました。1982年に東部の線路幅が広がり、旧駅は役目を終えました。"
+    ],
+    "detail": [
+      "2018 年啟用的站房把候車大廳抬到三樓，候車空間擴大到原來的六倍半。另有一條自由通道橫跨鐵路，串起東、西兩邊的街區。旅客往月台走，來接人的家人可以在通道上看著一節節車廂從腳下駛過。",
+      "The station building that opened in 2018 put the waiting hall on the third floor and expanded the waiting space to six and a half times its former size. A public walkway bridges the tracks, linking the neighborhoods to the east and west. As passengers head down to the platforms, families meeting a train can watch its roof slide into view below.",
+      "2018年に開業した駅舎では、待合ホールを3階に設け、列車を待つスペースが以前の6.5倍に広がりました。線路をまたぐ自由通路は駅の東西の街を結びます。乗客がホームへ下りていく間、お迎えの家族は通路から、列車の屋根がすっと入ってくるのを眺められます。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "一樓迎賓大廳",
+          "Ground-floor entrance hall",
+          "1階の玄関ホール"
+        ],
+        "note": [
+          "低頭找地上的拼貼畫《洄瀾鯨奇》。認出一大一小兩隻鯨魚後，再找找周圍的飛魚。",
+          "Look down at the floor mosaic, 洄瀾鯨奇. Once you spot the two whales, one large and one small, see if you can find the flying fish around them.",
+          "床のモザイク画「洄瀾鯨奇」に目を向けよう。大きなクジラと小さなクジラを見つけたら、周りのトビウオも探してみよう。"
+        ]
+      },
+      {
+        "place": [
+          "售票區",
+          "Ticket hall",
+          "きっぷ売り場"
+        ],
+        "note": [
+          "找找林惺嶽的《天佑花蓮》。先站遠一點看整幅畫，再走近看看磁磚之間一道道接縫。",
+          "Look for Lin Hsin-yueh’s painting 天佑花蓮. Step back to see the whole scene, then come closer to see the tiles that make up the image.",
+          "林惺嶽の「天佑花蓮」を探そう。少し離れて絵全体を眺めたら、近づいて絵を形作る一枚一枚のタイルを見てみよう。"
+        ]
+      },
+      {
+        "place": [
+          "東西自由通道",
+          "East–west walkway",
+          "東西自由通路"
+        ],
+        "note": [
+          "從通道往下看，找出一列停靠月台的火車。試著從車頭數到車尾，看看一共連著幾節車廂。",
+          "Look down from the walkway for a train at a platform. Count the cars from one end to the other. How many are coupled together?",
+          "通路からホームに停まっている列車を見下ろしてみよう。先頭から最後尾まで、全部で何両つながっているかな？"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "花蓮縣政府・花蓮舊站與鐵道文化園區",
+          "Hualien County · The old station and railway park",
+          "花蓮県政府・旧花蓮駅と鉄道文化園区"
+        ],
+        "url": "https://hk.hl.gov.tw/News_Content.aspx?n=39458&s=175434&sms=28561"
+      },
+      {
+        "title": [
+          "臺鐵・臺東線的拓寬與轉乘 PDF",
+          "Taiwan Railway · Changing trains on the Taitung Line PDF",
+          "台鉄・台東線の改軌と乗り換え PDF"
+        ],
+        "url": "https://www.railway.gov.tw/tra-tip-web/tip/file/f941ae3d-d26b-4085-92dc-9c78e8be37ee#page=45"
+      },
+      {
+        "title": [
+          "花蓮縣政府・新站啟用與公共藝術",
+          "Hualien County · New station and public art",
+          "花蓮県政府・新駅舎とパブリックアート"
+        ],
+        "url": "https://www.hl.gov.tw/News_Content.aspx?n=32725&s=112713"
+      }
+    ]
+  },
+  "7190": {
+    "headline": [
+      "第一列飛天火車去了哪裡？",
+      "Where did the first flying train go?",
+      "初代の空飛ぶ列車はどこへ？"
+    ],
+    "history": [
+      "1919 年，宜蘭人已經能搭火車沿平原南下蘇澳，往北要接上基隆港和臺北，還得等工人鑿穿山脈。全長 2,167 公尺的草嶺隧道在當時是全臺最長的鐵路隧道。1924 年 12 月 1 日，從八堵到蘇澳的宜蘭線終於全線通車。",
+      "By 1919, people in Yilan could ride south across the plain to Su’ao. A rail link north to the port of Keelung and Taipei had to wait until crews cut through the mountains. At 2,167 meters, the Caoling Tunnel was then the longest railway tunnel in Taiwan. On December 1, 1924, the entire Yilan Line opened between Badu and Su’ao.",
+      "1919年、宜蘭の人々は列車で平野を南下し、蘇澳まで行けるようになりました。北の基隆港や台北と鉄道で結ぶには、山を掘り抜く必要がありました。全長2,167メートルの草嶺トンネルは当時台湾最長の鉄道トンネル。1924年12月1日、八堵と蘇澳を結ぶ宜蘭線が全線開通しました。"
+    ],
+    "detail": [
+      "幾米繪本《星空》裡的火車，2014 年飛進了宜蘭站前的鋼鐵森林。第一代小火車是木頭做的。2022 年，公園換上新材質的列車，舊車經過整修，2024 年搬到蘭陽博物館的烏石港驛站旁。這回，車上的男孩和女孩朝著海出發了。",
+      "In 2014, a train from Jimmy Liao’s picture book The Starry Starry Night took flight among the steel trees outside Yilan Station. That first train was wooden. A new version made with different materials arrived in 2022. In 2024, the restored wooden train moved next to Wushi Harbor Station at Lanyang Museum. This time, the boy and girl on board are heading out to sea.",
+      "2014年、幾米（ジミー）の絵本『星空』に登場する列車が、宜蘭駅前の鋼鉄の森に飛び込みました。初代は木製です。2022年に素材を変えた新しい列車が登場し、初代は修復されて2024年に蘭陽博物館の烏石港駅のそばに移りました。乗っている男の子と女の子は、今度は海へ向かって出発です。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "宜蘭站正面",
+          "Station entrance",
+          "宜蘭駅の正面"
+        ],
+        "note": [
+          "從站前看看三道拱門上方的森林。找找哪一邊有長頸鹿探出頭，牠的脖子比拱門高嗎？",
+          "Look at the forest above the three arches. Which side is the giraffe peeking out from? Does its neck look taller than the arches?",
+          "駅前から三つのアーチの上に広がる森を見よう。キリンが顔を出しているのはどっち？ 首の長さとアーチの高さを比べてみよう。"
+        ]
+      },
+      {
+        "place": [
+          "丟丟噹森林公園",
+          "Diudiudang Forest Park",
+          "丟丟噹森林公園"
+        ],
+        "note": [
+          "在站對面的公園裡，沿著樹幹往上看，數數有幾棵鋼鐵大樹。答案藏在宜蘭的舊稱「九芎城」裡。",
+          "In the park opposite the station, follow the steel trunks with your eyes and count the trees. Yilan’s old name, 九芎城, starts with the character for nine.",
+          "駅の向かいの公園で鋼鉄の幹を見上げて、木が何本あるか数えよう。宜蘭の昔の呼び名「九芎城」に答えが隠れているよ。"
+        ]
+      },
+      {
+        "place": [
+          "幾米廣場",
+          "Jimmy Square",
+          "幾米広場"
+        ],
+        "note": [
+          "往車站南側找一對等公車的男孩和女孩。他們也來自《星空》，你會想帶他們搭車去哪裡？",
+          "South of the station, find the boy and girl waiting for a bus. They’re from the same book as the flying train. Where would you take them?",
+          "駅の南側でバスを待つ男の子と女の子を探そう。二人も『星空』の登場人物。いっしょにバスに乗るなら、どこへ行きたい？"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "蘭陽博物館・宜蘭線通車百年",
+          "Lanyang Museum · A century of the Yilan Line",
+          "蘭陽博物館・宜蘭線全線開通百年"
+        ],
+        "url": "https://www.lym.gov.tw/ch/collection/epaper/epaper-detail/Page1760000949204/"
+      },
+      {
+        "title": [
+          "蘭陽博物館・星空飛天小火車",
+          "Lanyang Museum · The original flying train",
+          "蘭陽博物館・初代の空飛ぶ列車"
+        ],
+        "url": "https://www.lym.gov.tw/ch/about/wushih-wet-land/starry-train/index.html"
+      }
+    ]
+  },
+  "7350": {
+    "headline": [
+      "一車煤怎麼卸下來？",
+      "How do you empty a cart of coal?",
+      "トロッコの石炭をどうやって降ろす？"
+    ],
+    "history": [
+      "1920 年，猴硐站為了運送煤礦和金礦石而設。兩年後，車站東側的整煤廠開始運作。礦業最興盛的時候，瑞三每天有超過五百名礦工下坑。剛挖出的煤送到廠裡，還得分出等級、洗去雜質，才能裝上貨車，沿鐵路送往各地。",
+      "Houtong Station opened in 1920 to ship coal and gold ore. Two years later, a coal preparation plant began operating east of the station. At its peak, the Ruisan mining company sent more than 500 miners underground each day. Workers at the plant sorted the coal by grade and washed out impurities before loading it onto freight trains bound for towns across Taiwan.",
+      "石炭と金鉱石を運ぶため、1920年に猴硐駅が開業しました。2年後には駅の東側で選炭工場が動き始めます。最盛期の瑞三鉱業では、毎日500人を超える鉱員が坑内に入りました。掘り出した石炭を工場で等級ごとに分け、洗って不純物を取り除いてから、貨車に積んで各地へ送りました。"
+    ],
+    "detail": [
+      "裝滿煤的礦車進廠後，翻車機會把整輛車翻轉，一次倒出車裡的煤。整煤廠在 1990 年停工。後來，修復團隊翻找老照片，請老員工回想當年的工作情形。到了 2026 年，運煤坡道修好了，木造的翻車機也照原來的大小重做了一座。",
+      "At the plant, a machine called a tippler turned an entire mine cart over to empty the coal in one go. The plant shut in 1990. Years later, a restoration team studied old photographs and asked former workers how they did their jobs. By 2026, the team had repaired the coal ramp and built a full-size wooden replica of the tippler.",
+      "石炭を満載したトロッコが工場に着くと、「翻車機」という機械がトロッコごとひっくり返し、一気に石炭を降ろしました。工場は1990年に操業を終えました。後に修復チームが古い写真を調べ、元従業員から仕事の様子を聞き取りました。2026年には運搬用の斜路が修復され、木製の翻車機も実物大で再現されました。"
+    ],
+    "walk": [
+      {
+        "place": [
+          "猴硐站前",
+          "Station forecourt",
+          "猴硐駅前"
+        ],
+        "note": [
+          "出站找找廠房上「產煤裕國」四個大字。站在這裡讀一遍，想想這些字是寫給誰看的。",
+          "Outside the station, find the four characters 產煤裕國 on the plant. They mean “Mine coal to enrich the nation.” Who do you think was meant to read them?",
+          "駅を出たら、工場に掲げた「產煤裕國」の四文字を探そう。「石炭を産出して国を豊かにする」という言葉を、誰に読んでほしかったのかな？"
+        ]
+      },
+      {
+        "place": [
+          "瑞三鑛業整煤廠",
+          "Ruisan Coal Preparation Plant",
+          "瑞三鉱業選炭工場"
+        ],
+        "note": [
+          "從廠裡往車站看，找出橫跨鐵路的貓橋。把貓橋、進站的列車和山坡上的貓村一起拍進照片。",
+          "Look back toward the station from the plant. Try to fit the Cat Bridge, an arriving train and the hillside Cat Village into one photo.",
+          "工場から駅の方を眺め、線路をまたぐ猫橋を探そう。橋と駅に入る列車、山の斜面の猫村を一枚の写真に収めてみよう。"
+        ]
+      },
+      {
+        "place": [
+          "運煤坡道",
+          "Coal ramp",
+          "石炭運搬用の斜路"
+        ],
+        "note": [
+          "從參觀平台看坡道上的鐵軌，再找找翻車機。用手指沿著軌道比畫，猜猜煤會在哪裡落下。",
+          "From the viewing platform, find the rails on the ramp and the tippler. Trace the route in the air with your finger. Where would the coal fall?",
+          "見学デッキから斜路のレールと翻車機を探そう。空中でレールを指でたどると、石炭が落ちるのはどのあたりかな？"
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "title": [
+          "臺鐵・鐵道小鎮巡禮之猴硐車站 PDF",
+          "Taiwan Railway · Houtong Station PDF",
+          "台鉄・鉄道の町を訪ねて 猴硐駅 PDF"
+        ],
+        "url": "https://www.railway.gov.tw/tra-tip-web/tip/file/edc85d27-8b3a-460a-918d-505828583233#page=6"
+      },
+      {
+        "title": [
+          "新北市觀光旅遊網・瑞三鑛業整煤廠",
+          "New Taipei City Travel · Ruisan Coal Preparation Plant",
+          "新北市観光旅行網・瑞三鉱業選炭工場"
+        ],
+        "url": "https://newtaipei.travel/zh-tw/attractions/detail/110750"
+      },
+      {
+        "title": [
+          "新北市觀光旅遊網・猴硐的礦業與貓村",
+          "New Taipei City Travel · Houtong’s mines and Cat Village",
+          "新北市観光旅行網・猴硐の炭鉱と猫村"
+        ],
+        "url": "https://newtaipei.travel/zh-tw/column/1085"
+      }
+    ]
+  }
+}
