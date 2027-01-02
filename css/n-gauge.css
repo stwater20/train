@@ -25,7 +25,7 @@ h1{font-size:clamp(55px,7.7vw,118px);font-weight:820;line-height:1.16;letter-spa
 .ngActions button{min-height:56px;font-size:17px;letter-spacing:.03em;font-weight:740;padding:0 29px;border-radius:17px}
 .ngActions [data-ng=model]{color:#103333;background:linear-gradient(130deg,#ffe5a5,#f4bf6b);border-color:#ffd78b;box-shadow:inset 0 1px #fffa,0 5px 22px #0b211c60}
 .ngActions [data-ng=model]:after{content:"";border-left:9px solid;border-block:6px solid transparent;margin-left:8px}
-.ngMore{align-self:center;justify-content:center;font-size:14px;font-weight:600;letter-spacing:.09em;min-height:44px;color:#e3f0db}
+.ngMore{background:none;border:0;padding:0;align-self:center;justify-content:center;font-size:14px;font-weight:600;letter-spacing:.09em;min-height:44px;color:#e3f0db}
 #guide,.ngFooter{max-width:1190px;width:calc(100% - var(--gap)*2);margin:0 auto}
 #guide{padding:clamp(34px,7vw,93px) 0 60px}
 #guide h2{font-size:clamp(26px,3vw,44px);line-height:1.28;text-wrap:balance;letter-spacing:.025em}
@@ -117,3 +117,10 @@ html.playing main,html.playing footer{visibility:hidden}
  #guide .ngMode p{margin:6px 16px 9px;font-size:14px;line-height:1.55}
  .ngMode span{margin-inline:16px;font-size:15px;padding:9px 0}
 }
+
+/* Position controls inside the unobstructed part of the screen. */
+html{--ng-top:0px;--ng-bottom:0px;--ng-offset:0px;--ng-space:calc(var(--ng-top) + var(--ng-bottom));scroll-padding-block:var(--ng-top) var(--ng-bottom)}
+#ngOpening{margin-top:var(--ng-offset);height:calc(100svh - var(--ng-space));min-height:390px}
+#ngGame,dialog#modelExpo{top:var(--ng-top);bottom:var(--ng-bottom);max-height:calc(100dvh - var(--ng-space))}
+#ngGame{height:calc(100dvh - var(--ng-space))}
+@media(orientation:landscape) and (max-height:550px){#ngOpening{min-height:305px}}

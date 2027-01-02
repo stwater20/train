@@ -129,6 +129,8 @@ async function visit(code){
 }
 function route(){
   const h=location.hash;
+  // A temporary interstitial fragment isn't a request to leave the table.
+  if(h==='#google_vignette')return;
   if(h==='#expo'||h.startsWith('#exhibit=')){
     visit(h==='#expo'?undefined:h.slice(9));return;
   }
@@ -157,5 +159,53 @@ for(const b of document.querySelectorAll('[data-ng]')){
     if(b.dataset.ng==='expo'){history.pushState(null,'','#expo');visit();}
     else enter('#model',b.dataset.ng==='model'?'':b.dataset.ng,true);
   };
+}
+document.querySelector('.ngMore').onclick=()=>{
+  $('guide').scrollIntoView({block:'start'});
+};
+
+// The same top/bottom anchors used by the live map can slide in after the
+// first frame. Fit the game to the available viewport, including the handle.
+function fitScreen(){
+  const root=document.documentElement;
+  let top=0,bottom=0;
+  for(const anchor of document.querySelectorAll('ins[data-anchor-status]')){
+    const r=anchor.getBoundingClientRect();
+    if(!r.width||!r.height||r.height>innerHeight*.8)continue;
+    if(r.top+r.height/2>innerHeight/2){
+      if(r.top<=innerHeight+4)bottom=Math.max(bottom,innerHeight-r.top+26);
+    }else if(r.bottom>=-4)top=Math.max(top,r.bottom+26);
+  }
+  const padding=parseFloat(getComputedStyle(document.body).paddingTop)||0;
+  for(const [key,value] of [['top',top],['bottom',bottom],['offset',Math.max(0,top-padding)]]){
+    const size=Math.ceil(value)+'px';
+    if(root.style.getPropertyValue('--ng-'+key)!==size)root.style.setProperty('--ng-'+key,size);
+  }
+}
+{
+  const watched=new WeakSet();
+  let frameId,settled;
+  function resize(){
+    cancelAnimationFrame(frameId);
+    frameId=requestAnimationFrame(fitScreen);
+    clearTimeout(settled);
+    settled=setTimeout(fitScreen,800);
+  }
+  const anchors=new MutationObserver(resize);
+  function observe(){
+    for(const el of document.querySelectorAll('ins.adsbygoogle,ins[data-anchor-status]')){
+      if(watched.has(el))continue;
+      watched.add(el);
+      anchors.observe(el,{attributes:true,attributeFilter:['style','data-anchor-status','class']});
+      el.addEventListener('transitionend',resize);
+    }
+    resize();
+  }
+  const insertions=new MutationObserver(observe);
+  for(const el of [document.documentElement,document.body])insertions.observe(el,{childList:true});
+  anchors.observe(document.body,{attributes:true,attributeFilter:['style']});
+  window.addEventListener('resize',resize);
+  window.addEventListener('pageshow',resize);
+  observe();
 }
 route();if(!game)play();

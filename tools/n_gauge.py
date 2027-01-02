@@ -8,7 +8,7 @@ from metro import brand
 
 PATH = '/n-gauge/'
 ART = '/og/n-gauge.jpg'
-VERSION = '2027010407'
+VERSION = '2027010408'
 NAMES = {'zh': 'N 規鐵道', 'en': 'N Gauge Railway', 'ja': 'Nゲージ鉄道'}
 COPY = {
     'zh': {
@@ -200,7 +200,7 @@ def generate(root, site):
       <p>{text['intro']}</p>
       <div class="ngActions"><button data-ng="model">{play}</button><button data-ng="precision">{precision}</button></div>
     </div>
-    <a class="ngMore" href="#guide">{guide}<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 6 6 6-6"/></svg></a>
+    <button class="ngMore" aria-controls="guide">{guide}<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 6 6 6-6"/></svg></button>
   </div>
   <article id="guide">
     <h2>{guide}</h2>
