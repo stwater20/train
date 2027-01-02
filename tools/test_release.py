@@ -131,6 +131,19 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.entry(dict(self.base, sha=head), other, TODAY)
 
+    def test_recovery_must_match_uploaded_manifest(self):
+        deployed = self.commit('feat: page')
+        head = self.commit('docs: notes', 'README.md')
+        prior = [[deployed, TODAY]]
+        digest = self.prepare([self.base], deployed)['digest']
+        with patch.object(release, 'output') as result:
+            release.prepare([self.base], prior, head, '2027-01-04', {deployed: digest})
+            self.assertEqual(result.call_args.kwargs['digest'], digest)
+            self.assertEqual(result.call_args.kwargs['deploy'], 'false')
+            self.assertEqual(result.call_args.kwargs['publish'], 'true')
+        with self.assertRaises(ValueError):
+            release.prepare([self.base], prior, head, TODAY, {deployed: 'wrong'})
+
     def test_fragment_validation(self):
         path = '.github/changes/note.json'
         for bad in [dict(area='unknown'), dict(text={'zh': 'only'}),

@@ -17,6 +17,7 @@ jobs:
     permissions:
       contents: read
       deployments: read
+      actions: read
     outputs:
       deploy: ${{ steps.plan.outputs.deploy }}
       publish: ${{ steps.plan.outputs.publish }}
@@ -46,7 +47,11 @@ jobs:
           node --check js/feedback.js
       - name: Stage tracked public files
         if: steps.plan.outputs.deploy == 'true'
-        run: python3 -B tools/pages_artifact.py
+        env:
+          DIGEST: ${{ steps.plan.outputs.digest }}
+        run: |
+          python3 -B tools/pages_artifact.py
+          echo "$DIGEST  _site/releases.json" | sha256sum --check
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.plan.outputs.deploy == 'true'
         with:
@@ -86,17 +91,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PENDING: ${{ needs.build.outputs.pending }}
           DIGEST: ${{ needs.build.outputs.digest }}
-        run: |
-          for attempt in {1..18}; do
-            if curl -fsSL --max-time 10 "https://train.sectools.tw/releases.json?build=$GITHUB_SHA-$attempt" -o "$RUNNER_TEMP/releases.json" &&
-              echo "$DIGEST  $RUNNER_TEMP/releases.json" | sha256sum --check; then
-              python3 -B tools/release.py publish
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "::error::Live manifest did not match the tested version. Re-run the failed job after checking Pages."
-          exit 1
+        run: python3 -B tools/release.py publish
       - name: Sync release notes without overwriting a newer push
         env:
           VERSION: ${{ needs.build.outputs.version }}

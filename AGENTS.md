@@ -31,7 +31,7 @@
 ## 正式上線流程
 
 1. 推送前確認已獲上線授權。推送到 `main` 後，[Website and releases](.github/workflows/production.yml) 序列化執行。它會核對 GitHub Pages 成功部署的提交與前版標籤，從上次上線到本次提交計算差異。一批只發一版，取消或失敗的部署不占版號。
-2. 通過升版測試、全站建置與頁面檢查才會部署 Pages。線上 `releases.json` 必須與驗收版本完全相符，才會用實際部署 SHA 發布正式 GitHub Release、驗證標籤，再寫回 README、CHANGELOG、版本資料和三語更新頁。自動寫回不會再次發版。若期間有人先推送，下一次執行會按已成功部署的紀錄補齊，禁止強推。
+2. 通過升版測試、全站建置與頁面檢查才會部署 Pages。先比對網站包內 `releases.json` 的雜湊，等 Pages 部署成功後才用實際部署 SHA 發布正式 GitHub Release、驗證標籤，再寫回 README、CHANGELOG、版本資料和三語更新頁。自動寫回不會再次發版。若期間有人先推送，下一次執行會按已成功部署的紀錄補齊，並核對尚未過期的 Pages 產物，禁止強推。
 3. 查看 [Actions 執行結果](https://github.com/stwater20/train/actions/workflows/production.yml)，檢查正式頁面、版本與 Release，回報連結。若部署成功而發版中斷，先重跑失敗的 job，或在最新 main 執行 Run workflow。遇到標籤衝突，保留原標籤並查明原因。不可把測試、草稿、私人影片當成正式紀錄。
 4. 此流程部署 GitHub Pages。獨立的 Cloudflare Worker 仍依服務本身流程部署。若實際更新正式服務，需將核准的服務更新說明與對應公開頁面一起納入同一批發版，並驗證服務。
 

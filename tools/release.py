@@ -7,7 +7,10 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tarfile
+from tempfile import TemporaryFile
 from urllib.parse import urlsplit
+from zipfile import ZipFile
 
 from pages_artifact import is_public
 
@@ -108,7 +111,31 @@ def entry(previous, sha, date):
                 sha=sha, title=title, items=items)
 
 
-def history(base):
+def deployed_manifest(sha, status):
+    """For recovery, read the actual Pages upload from the successful deployment's run."""
+    match = re.match(rf'https://github.com/{REPO}/actions/runs/(\d+)/', status.get('log_url', ''))
+    require(match, 'Expected a GitHub Actions deployment')
+    artifacts = api(f'actions/runs/{match[1]}/artifacts?name=github-pages')['artifacts']
+    active = [a for a in artifacts if not a['expired'] and a['name'] == 'github-pages']
+    if not active:
+        print('::warning::Pages artifact expired. Using the successful deployment record.')
+        return None
+    require(len(active) == 1 and active[0]['workflow_run']['head_sha'] == sha,
+            f'Unexpected Pages artifact for {sha}')
+    url = f"repos/{REPO}/actions/artifacts/{active[0]['id']}/zip"
+    with TemporaryFile() as tmp:
+        subprocess.run(['gh', 'api', url], stdout=tmp, check=True)
+        with ZipFile(tmp) as archive, archive.open('artifact.tar') as stream:
+            with tarfile.open(fileobj=stream, mode='r|') as site:
+                for member in site:
+                    if member.name in ('releases.json', './releases.json') and member.isfile():
+                        raw = site.extractfile(member).read()
+                        require(json.loads(raw)['releases'][0]['sha'] == sha, 'Deployed SHA mismatch')
+                        return raw
+    raise ValueError(f'Missing releases.json in Pages upload for {sha}')
+
+
+def history(base, artifacts=None):
     """Recover only successful Pages deployments since the last recorded release."""
     found = []
     for page in range(1, 11):
@@ -119,9 +146,16 @@ def history(base):
             if row['ref'] not in ('main', 'refs/heads/main', row['sha']):
                 continue
             statuses = api(f"deployments/{row['id']}/statuses")
-            if any(s['state'] == 'success' for s in statuses):
+            success = next((s for s in statuses if s['state'] == 'success'), None)
+            if success:
                 local = dt.datetime.fromisoformat(row['created_at'].replace('Z', '+00:00')).astimezone(TZ)
-                found.append([row['sha'], local.date().isoformat()])
+                date = local.date().isoformat()
+                if artifacts is not None and git('ls-tree', row['sha'], '--', str(MANIFEST)):
+                    raw = deployed_manifest(row['sha'], success)
+                    if raw:
+                        date = json.loads(raw)['releases'][0]['date']
+                        artifacts[row['sha']] = hashlib.sha256(raw).hexdigest()
+                found.append([row['sha'], date])
         if len(rows) < 100:
             break
     raise ValueError(f'Last recorded deployment {base} missing from Pages. Inspect history before retrying.')
@@ -160,9 +194,13 @@ def output(**values):
                 print(line, file=stream)
 
 
-def prepare(releases, prior, head, today):
+def prepare(releases, prior, head, today, artifacts=None):
     steps = prior + [[head, today]]
-    added = extend(releases, prior)
+    added = []
+    for sha, date in prior:
+        added.extend(extend(releases, [[sha, date]]))
+        if artifacts and sha in artifacts:
+            require(save(releases) == artifacts[sha], f'Recovered manifest mismatch for {sha}')
     current = extend(releases, [[head, today]])
     output(pending=json.dumps(steps, separators=(',', ':')), digest=save(releases),
            deploy=str(bool(current)).lower(), publish=str(bool(current or added)).lower(),
@@ -260,17 +298,9 @@ def main():
             print('Superseded by a newer main commit. Skipping this deployment.')
             return
         check_release(latest['version'], latest['sha'])
-        prior = history(latest['sha'])
-        # A build may start before midnight in Taipei and finish the following day.
-        # Restore the original day only for independently verified deployment SHAs.
-        if prior and git('ls-tree', prior[-1][0], '--', str(MANIFEST)):
-            live = json.loads(subprocess.check_output([
-                'curl', '-fsSL', '--retry', '3', '--max-time', '15',
-                f'{SITE}/releases.json?recover={prior[-1][0]}']))
-            dates = {r['sha']: dt.date.fromisoformat(r['date']).isoformat() for r in live['releases']}
-            for step in prior:
-                step[1] = dates.get(step[0], step[1])
-        prepare(releases, prior, head, dt.datetime.now(TZ).date().isoformat())
+        artifacts = {}
+        prior = history(latest['sha'], artifacts)
+        prepare(releases, prior, head, dt.datetime.now(TZ).date().isoformat(), artifacts)
     elif sys.argv[1] == 'publish':
         publish(releases, json.loads(os.environ['PENDING']), os.environ['DIGEST'])
     else:
