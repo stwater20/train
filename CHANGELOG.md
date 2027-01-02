@@ -6,6 +6,18 @@
 
 <!-- 此處只保留草稿。已驗收的更新放在 .github/changes/，由 Actions 在正式上線後寫入版本紀錄。 -->
 
+## v3.4.0 · 2027-01-02
+
+**普悠瑪、太魯閣與自強 3000**
+
+- 普悠瑪號的紅色車鼻重新收邊，兩支雨刷分別貼合左右前窗。轉到車側，能看到紅色飄帶沿著車窗延伸。 [前往體驗](https://train.sectools.tw/trains/models/?train=puyuma)
+- 太魯閣號的前窗上方加上突出的雙燈箱，橘色腰帶從車鼻接回側面深色窗帶下方。 [前往體驗](https://train.sectools.tw/trains/models/?train=taroko)
+- 自強 3000 換上較修長的白色車鼻與深色面罩。車側細紅線下，一扇扇圓角車窗在夜間透出客艙燈光。 [前往體驗](https://train.sectools.tw/trains/models/?train=emu3000)
+- 普悠瑪和太魯閣的紅字速度表、自強 3000 的電子時刻表都移到駕駛台左側。三款車都能查看煞車缸壓力、車門狀態和編組，最後 100 公尺的停車距離顯示到 0.1 公尺。 [前往體驗](https://train.sectools.tw/hualien/)
+- 切到乘客視角，近看普悠瑪的紅色椅翼與摺桌、太魯閣的藍綠花布與書報袋，或自強 3000 的灰色座布與椅背握把。三款一般車廂都減少了座椅模型的三角面數。
+
+[網站更新紀錄](https://train.sectools.tw/updates/#v3.4.0) · [本版差異](https://github.com/stwater20/train/compare/v3.3.0...v3.4.0) · [部署提交 9f2dc1243](https://github.com/stwater20/train/commit/9f2dc1243e70c9e22cb72901e1316b6f58d03e65)
+
 ## v3.3.0 · 2027-01-02
 
 **台鐵 EMU800 與吉安平交道**

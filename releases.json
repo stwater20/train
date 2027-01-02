@@ -1,6 +1,63 @@
 {
   "releases": [
     {
+      "version": "v3.4.0",
+      "date": "2027-01-02",
+      "level": "minor",
+      "sha": "9f2dc1243e70c9e22cb72901e1316b6f58d03e65",
+      "title": {
+        "zh": "普悠瑪、太魯閣與自強 3000",
+        "en": "Puyuma, Taroko and the EMU3000",
+        "ja": "普悠瑪号・太魯閣号・EMU3000形"
+      },
+      "items": [
+        {
+          "area": "drive",
+          "text": {
+            "zh": "普悠瑪號的紅色車鼻重新收邊，兩支雨刷分別貼合左右前窗。轉到車側，能看到紅色飄帶沿著車窗延伸。",
+            "en": "The Puyuma has a reshaped red nose and a wiper on each windscreen pane. Turn the model to see the red sweep along its side.",
+            "ja": "普悠瑪号の赤い先頭部の形状を見直し、前面の左右の窓にワイパーを配置しました。車体を回すと、窓に沿って流れる赤いラインが見えます。"
+          },
+          "url": "/trains/models/?train=puyuma"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "太魯閣號的前窗上方加上突出的雙燈箱，橘色腰帶從車鼻接回側面深色窗帶下方。",
+            "en": "The Taroko’s twin headlights sit in a raised housing above the windscreen. The orange stripe wraps around the nose and runs below the dark window band.",
+            "ja": "太魯閣号の前面窓の上に、張り出した2灯のライトケースを設けました。先頭部から続くオレンジの帯は、側面の黒い窓帯の下を通ります。"
+          },
+          "url": "/trains/models/?train=taroko"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "自強 3000 換上較修長的白色車鼻與深色面罩。車側細紅線下，一扇扇圓角車窗在夜間透出客艙燈光。",
+            "en": "The EMU3000 has a longer white nose and a tapered dark surround. After dark, the cabin lights show through individual rounded windows below the red pinstripe.",
+            "ja": "EMU3000形は白い先頭部をより長くし、前面の黒い部分も整えました。夜は赤い細帯の下に並ぶ丸みのある窓から客室の光がこぼれます。"
+          },
+          "url": "/trains/models/?train=emu3000"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "普悠瑪和太魯閣的紅字速度表、自強 3000 的電子時刻表都移到駕駛台左側。三款車都能查看煞車缸壓力、車門狀態和編組，最後 100 公尺的停車距離顯示到 0.1 公尺。",
+            "en": "Look left for a red digital speed display on the Puyuma and Taroko, or the electronic timetable on the EMU3000. All three cabs show brake cylinder pressure, door status, car numbers and stopping distance to 0.1 m in the final 100 m.",
+            "ja": "運転台の左側には普悠瑪号と太魯閣号で赤いデジタル速度計、EMU3000形で電子時刻表を配置。3形式ともブレーキシリンダー圧、ドア状態、編成を表示し、残り100 mを切ると停止位置までの距離を0.1 m単位で確認できます。"
+          },
+          "url": "/hualien/"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "切到乘客視角，近看普悠瑪的紅色椅翼與摺桌、太魯閣的藍綠花布與書報袋，或自強 3000 的灰色座布與椅背握把。三款一般車廂都減少了座椅模型的三角面數。",
+            "en": "Switch to passenger view for the Puyuma’s red seat wings and tray tables, the Taroko’s patterned blue-green upholstery and magazine pockets, or the EMU3000’s grey seats and handholds. All three standard coaches use lighter seat meshes.",
+            "ja": "乗客視点では、普悠瑪号の赤い背もたれとテーブル、太魯閣号の青緑の柄と雑誌入れ、EMU3000形のグレーの座席と取っ手を見比べられます。3形式とも普通車の座席モデルを軽量化しました。"
+          }
+        }
+      ]
+    },
+    {
       "version": "v3.3.0",
       "date": "2027-01-02",
       "level": "minor",
