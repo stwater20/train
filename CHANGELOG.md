@@ -6,6 +6,17 @@
 
 <!-- 此處只保留草稿。已驗收的更新放在 .github/changes/，由 Actions 在正式上線後寫入版本紀錄。 -->
 
+## v3.7.0 · 2027-01-02
+
+**台灣鐵道歷史館的老照片、路線圖與車票**
+
+- 歷史館從 15 個年份擴充到 30 個。從初代臺北站照片、1950 年路線圖或高鐵試營運車票出發，讀糖鐵、林鐵、鐵路便當和捷運的故事。 [前往體驗](https://train.sectools.tw/museum/#archives)
+- 在 11 個年代的路網圖之間切換。對照 1926、1982 和 2014 年的花東線，看看鋪軌、拓寬和電氣化分別改變了什麼。 [前往體驗](https://train.sectools.tw/museum/#map-1982)
+- 圖鑑新增 CK124、R100、光華號、初代自強號、DR1000、EMU500 和 EMU800 的實車照片與故事。可按主題找經典老車、支線列車或能試駕的車型。 [前往體驗](https://train.sectools.tw/trains/)
+- 並排比較列車的動力、軌距和編組，再打開車輛檔案，從編組圖找出 EMU3000 的騰雲座艙或 EMU900 的自行車架。 [前往體驗](https://train.sectools.tw/trains/#compare-emu900-emu3000)
+
+[網站更新紀錄](https://train.sectools.tw/updates/#v3.7.0) · [本版差異](https://github.com/stwater20/train/compare/v3.6.0...v3.7.0) · [部署提交 c0afb0bfa](https://github.com/stwater20/train/commit/c0afb0bfa58ea92041c5e493c83fe8a0a5fbc803)
+
 ## v3.6.0 · 2027-01-02
 
 **N 規鐵道，第一班車出發**

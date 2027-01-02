@@ -1,6 +1,55 @@
 {
   "releases": [
     {
+      "version": "v3.7.0",
+      "date": "2027-01-02",
+      "level": "minor",
+      "sha": "c0afb0bfa58ea92041c5e493c83fe8a0a5fbc803",
+      "title": {
+        "zh": "台灣鐵道歷史館的老照片、路線圖與車票",
+        "en": "Photographs, maps and tickets in the Taiwan railway museum",
+        "ja": "台湾鉄道歴史館の古写真、路線図、切符"
+      },
+      "items": [
+        {
+          "area": "guide",
+          "text": {
+            "zh": "歷史館從 15 個年份擴充到 30 個。從初代臺北站照片、1950 年路線圖或高鐵試營運車票出發，讀糖鐵、林鐵、鐵路便當和捷運的故事。",
+            "en": "The timeline now covers 30 dates. Start with a photo of the first Taipei Station, a 1950 map or an early high-speed ticket, then explore sugar lines, forest railways, railway bentos and metros.",
+            "ja": "年表を15項目から30項目に拡充。初代台北駅の写真、1950年の路線図、台湾高鉄の試験営業中の切符から、糖業鉄道や林業鉄道、駅弁、MRTの歴史へ進めます。"
+          },
+          "url": "/museum/#archives"
+        },
+        {
+          "area": "guide",
+          "text": {
+            "zh": "在 11 個年代的路網圖之間切換。對照 1926、1982 和 2014 年的花東線，看看鋪軌、拓寬和電氣化分別改變了什麼。",
+            "en": "Step through 11 railway maps. Compare the Hualien–Taitung line in 1926, 1982 and 2014 to see when the rails met, the gauge widened and the wires went up.",
+            "ja": "11の年代の路線図を切り替えられます。1926年、1982年、2014年の花東線を見比べて、全通、改軌、電化の歩みをたどれます。"
+          },
+          "url": "/museum/#map-1982"
+        },
+        {
+          "area": "guide",
+          "text": {
+            "zh": "圖鑑新增 CK124、R100、光華號、初代自強號、DR1000、EMU500 和 EMU800 的實車照片與故事。可按主題找經典老車、支線列車或能試駕的車型。",
+            "en": "See photos and stories of CK124, R100, the Kuang-Hua, the first Tze-Chiang, DR1000, EMU500 and EMU800. Filter for heritage trains, local services or trains you can drive.",
+            "ja": "CK124、R100形、光華号、初代自強号、DR1000形、EMU500形、EMU800形の写真と解説を追加。往年の名車や通勤・支線の車両、運転できる車両を絞り込めます。"
+          },
+          "url": "/trains/"
+        },
+        {
+          "area": "guide",
+          "text": {
+            "zh": "並排比較列車的動力、軌距和編組，再打開車輛檔案，從編組圖找出 EMU3000 的騰雲座艙或 EMU900 的自行車架。",
+            "en": "Compare power, track gauge and formation side by side. Open a profile to locate the EMU3000 business car or the EMU900 bike racks on the train diagram.",
+            "ja": "動力や軌間、編成を並べて比較できます。車両ページの編成図で、EMU3000形のビジネス車両やEMU900形の自転車ラックを探してみましょう。"
+          },
+          "url": "/trains/#compare-emu900-emu3000"
+        }
+      ]
+    },
+    {
       "version": "v3.6.0",
       "date": "2027-01-02",
       "level": "minor",
