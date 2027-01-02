@@ -159,7 +159,7 @@ export class RailWorld {
     // Checkpoint construction even during a run, but never write the
     // changing coordinates each second or resume a moving train unattended.
     const {people,time,...board}=l;
-    board.level=board.speed=0;
+    board.level=board.speed=board.target=board.dwellUntil=0;
     const snapshot=JSON.stringify(board);
     if(snapshot===this.savedLayout)return;
     this.ctx.storage.put('trip:layout',{...board,time});
@@ -243,7 +243,7 @@ export class RailWorld {
     const atTable=player.layout;
     this.world.send(client.id,msg);
     if(msg?.type==='layout'||atTable&&msg?.type==='leave'){
-      if(atTable!==player.layout)this.save(ws);
+      if(atTable!==player.layout||msg.action==='join')this.save(ws);
       this.scheduleLayout();
       return;
     }

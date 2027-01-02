@@ -9,6 +9,7 @@ const {setTimeout:delay}=require('node:timers/promises');
 const host='127.0.0.1:'+Number(process.argv[2]||8811),url='http://'+host+'/live/play/';
 const folder=process.argv[3];
 if(folder)mkdirSync(folder,{recursive:true});
+const layoutIssues=[];
 
 // Observe the same messages as a real client. All commands come from taps.
 async function player(browser,errors,direct=false){
@@ -25,7 +26,10 @@ async function player(browser,errors,direct=false){
     socket.on('framereceived',({payload})=>{
       const m=JSON.parse(payload);
       if(m.type==='hello')user.id=m.id;
-      if(m.type==='layout')user.layout=m.layout;
+      if(m.type==='layout'){
+        user.layout=m.layout;
+        if(m.layout)user.trip?.push(m.layout);
+      }
       if(m.type==='error')errors.push(m.message);
     });
     socket.on('framesent',({payload})=>{
@@ -81,7 +85,11 @@ async function checkControls(p){
     }
     return issues;
   });
-  assert.deepEqual(problems,[],JSON.stringify(p.viewportSize())+' model controls '+JSON.stringify(problems));
+  // Keep testing touch input and synchronization when a size check fails.
+  if(problems.length){
+    layoutIssues.push([p.viewportSize(),problems]);
+    console.error('Model control layout',p.viewportSize(),problems);
+  }
   if(await p.getAttribute('#modelCab','aria-pressed')==='false'){
     const covered=(await cells(p)).flatMap(({hit},i)=>hit?[]:[i]);
     assert.deepEqual(covered,[],JSON.stringify(p.viewportSize())+' grid cells blocked by controls');
@@ -115,12 +123,16 @@ function changed(before,after,label){
   assert.ok(ratio>.15,'only '+Math.round(ratio*100)+'% of the scene changed on '+label);
 }
 
+async function tapCell(p,index){
+  const point=(await cells(p))[index];
+  assert.ok(point.hit,'cell '+index+' not visible '+JSON.stringify(point));
+  await p.touchscreen.tap(point.x,point.y);
+}
+
 async function tile(user,peer,tool,index){
   const {p}=user,expected=user.layout.tiles[index],start=user.sent.length;
   await p.tap('#modelTable [data-tool="'+tool+'"]');
-  const point=(await cells(p))[index];
-  assert.ok(point.hit,tool+' '+index+' not visible '+JSON.stringify(point));
-  await p.touchscreen.tap(point.x,point.y);
+  await tapCell(p,index);
   const action=tool==='place'?'place':'track',value=tool==='erase'?0:tool;
   await until(tool+' at '+index+' on both players',()=>[user,peer].every(({layout:l})=>
     action==='place'?l.index===index:l.tiles[index]===value));
@@ -207,6 +219,104 @@ async function buildAndDrive(a,b,both){
   await a.p.tap('#modelCab');
 }
 
+// The rotary control spans 0–86 km/h, with 43 at twelve o'clock. Use real
+// Chrome contact movement as well as the direct taps supported by both engines.
+async function dial(a,both){
+  const {p}=a;
+  const r=await p.locator('#modelDial').boundingBox();
+  assert.ok(r&&r.width>=44&&r.height>=44,'rotary controller is not reachable');
+  const x=r.x+r.width/2,y=r.y+r.height/2,radius=Math.min(r.width,r.height)*.36;
+  if(p.context().browser().browserType()===chromium){
+    const c=await p.context().newCDPSession(p);
+    const turn=(type,angle)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:angle==null?[]:
+      [{id:1,x:x+radius*Math.sin(angle),y:y-radius*Math.cos(angle)}]});
+    try{
+      await turn('touchStart',0);
+      for(const theta of [.25,.5,.75,1])await turn('touchMove',theta);
+      await turn('touchEnd');
+      await both('clockwise rotation increases target speed',l=>l.target>43);
+    }finally{await c.detach();}
+  }
+  await p.touchscreen.tap(x,y-radius);
+  await both('rotary dial at twelve',l=>l.target===43);
+}
+
+// A new table is required. The kit occupies the same cells as the upper
+// section of the independent line that was built by hand in the first game.
+async function sidingTrip(a,b,both){
+  for(const u of [a,b]){
+    await u.p.tap('#modelEntry:enabled');
+    await u.p.waitForSelector('#modelTable #modelCanvas');
+    await until('fresh table',()=>u.layout?.driver===a.id);
+    assert.equal(u.sent.at(-1).v,2,'new controls require layout protocol v2');
+  }
+  await both('two people on the demo loop',l=>l.people.length===2&&l.tiles.filter(Boolean).length===28);
+  const pair=(l,state)=>l.tiles[15]==='WES'+state&&l.tiles[20]==='EWS'+state;
+  const revision=a.layout.revision;
+  await b.p.tap('#modelTabPoints');
+  await b.p.tap('#modelSiding');
+  await b.p.waitForSelector('#modelBuild');
+  await picture(b.p,'siding-preview');
+  assert.equal(a.layout.revision,revision,'preview modified the shared track');
+  await b.p.tap('#modelBuild');
+  await both('installed passing loop',l=>l.siding&&pair(l,0));
+  for(const u of [a,b])assert.deepEqual(u.layout.tiles.slice(27,33),['NE','EW','EW','EW','EW','WN']);
+  await tapCell(b.p,15);
+  await both('west turnout selects siding',l=>pair(l,1));
+  await b.p.tap('#modelSwitch');
+  await tapCell(b.p,20);
+  await both('east turnout restores main',l=>pair(l,0));
+  await a.p.tap('#modelTabControl');
+  await a.p.tap('#modelRouteSwitch');
+  await both('remote turnout selects siding',l=>pair(l,1));
+  await a.p.tap('#modelTabGear');
+  await a.p.tap('#modelFreight');
+  await both('freight consist',l=>l.freight);
+  await a.p.tap('#modelPassenger');
+  await both('passenger consist',l=>!l.freight);
+  await b.p.tap('#modelTabGear');
+  await b.p.tap('#modelSensor');
+  await tapCell(b.p,29);
+  await both('station installed on the passing track',l=>l.sensor===29);
+  await a.p.tap('#modelTabTrack');
+  await tile(a,b,'place',14);
+  await a.p.tap('#modelTabControl');
+  await picture(a.p,'controller');
+  for(const u of [a,b])u.trip=[];
+  await dial(a,both);
+  await a.p.tap('#modelCab');
+  await a.p.waitForSelector('#modelCab[aria-pressed=true]');
+  await a.p.locator('#modelDial').waitFor({state:'hidden'});
+  await both('stopped on the passing track',l=>l.index===29&&l.dwellUntil>l.time&&l.speed===0&&l.target===43);
+  const departure=a.layout.dwellUntil,commands=a.sent.length;
+  assert.equal(b.layout.dwellUntil,departure);
+  await picture(a.p,'station-stop-cab');
+  await picture(b.p,'station-stop-table');
+  await both('automatic departure',l=>l.time>=departure&&!l.dwellUntil&&l.speed>0);
+  await both('east turnout back to main line',l=>[20,21,22].includes(l.index)&&l.speed>0);
+  assert.equal(a.sent.length,commands,'departure required extra driver input');
+  for(const u of [a,b]){
+    const stopped=u.trip.find(l=>l.dwellUntil);
+    assert.ok(stopped.dwellUntil-stopped.time>2500&&stopped.dwellUntil-stopped.time<=4000,'missing 4 s dwell');
+    assert.ok(u.trip.some(l=>[27,28].includes(l.index)&&l.time<stopped.time),'missed the west branch');
+    assert.ok(u.trip.some(l=>[30,31,32].includes(l.index)&&l.time>=departure),'missed the east branch');
+    assert.ok(!u.trip.some(l=>l.blocked||l.driver!==a.id),'unexpected stop or change of driver');
+    assert.ok(u.trip.filter(l=>l.time>=stopped.time&&l.time<departure).every(l=>l.index===29&&!l.speed),
+      'train moved while stopped at station');
+    delete u.trip;
+  }
+  await a.p.tap('#modelMeter');
+  await a.p.waitForSelector('#modelDial');
+  await a.p.tap('#modelBrake');
+  await both('brake after rejoining',l=>!l.target&&!l.speed);
+  await a.p.tap('#modelCab');
+  await b.p.tap('#modelSensor');
+  await tapCell(b.p,29);
+  await both('removed station sensor',l=>l.sensor===null);
+  await leave(b);
+  await leave(a);
+}
+
 async function run(engine){
   const browser=await engine.launch(engine===webkit?{}:{channel:'chrome',args:['--enable-unsafe-swiftshader']});
   const errors=[],players=[];
@@ -290,8 +400,10 @@ async function run(engine){
     assert.deepEqual(a.layout.tiles,original.tiles);
     await leave(a);
     await picture(a.p,'back-at-station');
+    await sidingTrip(a,b,both);
+    assert.deepEqual(layoutIssues,[]);
     assert.deepEqual(errors,[]);
-    console.log('PASS',engine.name(),'96 cells, zoom, close-up, three cars, edits, cab handle, custom loop, stop and repair, guest cab, handover and exit');
+    console.log('PASS',engine.name(),'96 cells, zoom, close-up, three cars, edits, cab handle, custom loop, stop and repair, guest cab, handover, siding, points, dial and automatic station stop');
   }catch(error){
     console.error(engine.name(),errors);
     for(const [i,u] of players.entries()){

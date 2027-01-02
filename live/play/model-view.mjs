@@ -1,8 +1,8 @@
 import * as T from 'three';
-import {createDiorama} from './model-scenery.mjs?v=2027010201';
-import {createCockpit} from './cockpit.mjs?v=2027010201';
+import {createDiorama} from './model-scenery.mjs?v=2027010208';
+import {createCockpit} from './cockpit.mjs?v=2027010208';
 import {disposeTree} from './corridor.mjs?v=2027010111';
-import {layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,tilePose,tileLength} from './layout.mjs';
+import {layoutPose,layoutPoses,predictLayout,CAR_SPACING,TILES,TURNOUTS,activeRail,tilePose,tileLength} from './layout.mjs?v=2027010208';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const directions={E:[1,0,'W'],W:[-1,0,'E'],N:[0,-1,'S'],S:[0,1,'N']};
@@ -11,7 +11,7 @@ export function openEnds(tiles){
   tiles.forEach((tile,i)=>{
     if(!tile)return;
     const x=i%12,z=Math.floor(i/12);
-    for(const edge of tile){
+    for(const edge of tile.slice(0,3)){
       const [dx,dz,opposite]=directions[edge],next=tiles[i+dz*12+dx];
       if(x+dx<0||x+dx>=12||!next||!next.includes(opposite))
         ends.push([x+dx*.45,z+dz*.45]);
@@ -20,7 +20,7 @@ export function openEnds(tiles){
   return ends;
 }
 
-export function createModelView(canvas,{asset,choose,action,readout,failed}){
+export function createModelView(canvas,{asset,choose,action,readout,failed,sound}){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
   renderer.autoClear=false;
   renderer.outputColorSpace=T.SRGBColorSpace;
@@ -64,14 +64,60 @@ export function createModelView(canvas,{asset,choose,action,readout,failed}){
   const ghost=new T.Line(path,new T.LineBasicMaterial({color:0xfff5cf,depthTest:false,transparent:true}));
   ghost.renderOrder=2;
   ghost.frustumCulled=false;
-  let tool='EW',hoverCell=-1;
+  let tool='EW',hoverCell=-1,previewTiles=null,lastBell=-Infinity;
+  const branch=ghost.clone();
+  branch.geometry=new T.BufferGeometry();
+  const branchSamples=samples.clone();
+  branch.geometry.setAttribute('position',branchSamples);
+  const footprint=new T.InstancedMesh(new T.PlaneGeometry(.94,.94).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({color:0x74f6cb,transparent:true,opacity:.42,depthTest:false,depthWrite:false}),8);
+  const indicators=new T.InstancedMesh(new T.RingGeometry(.254,.306,32).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,opacity:.82}),96);
+  footprint.count=indicators.count=0;
+  indicators.renderOrder=2;
+  marks.add(branch,footprint,indicators);
+  function signage(tiles){
+    indicators.count=0;
+    const color=new T.Color();
+    for(const [i,tile] of tiles.entries()){
+      const sensor=state.sensor===i;
+      if(tile.length!==4&&!sensor)continue;
+      const n=indicators.count++;
+      indicators.setMatrixAt(n,matrix.makeTranslation(i%12,.068,Math.floor(i/12)));
+      indicators.setColorAt(n,color.setHex(sensor?0x86deff:tile[3]==='0'?0x67f2b3:0xffc146));
+    }
+    indicators.instanceMatrix.needsUpdate=true;
+    if(indicators.instanceColor)indicators.instanceColor.needsUpdate=true;
+    indicators.computeBoundingSphere();
+  }
+  function preview(plan){
+    if(!state)return;
+    footprint.count=plan?.length||0;
+    previewTiles=null;
+    if(plan){
+      zoomAt(1);
+      previewTiles=state.tiles.slice();
+      for(const [n,{index,tile}] of plan.entries()){
+        previewTiles[index]=tile;
+        footprint.setMatrixAt(n,matrix.makeTranslation(index%12,.05,Math.floor(index/12)));
+      }
+      footprint.instanceMatrix.needsUpdate=true;
+      footprint.computeBoundingSphere();
+    }
+    world.setTiles(previewTiles||state.tiles);
+    signage(previewTiles||state.tiles);
+    hover(-1);
+  }
   marks.add(grid,pins,highlight,ghost);
   scene.add(marks);
   function update(L){
+    const previous=state;
     state=L;received=performance.now();
+    if(!previous||L.freight!==previous.freight)world.setFreight(!!L.freight);
     const key=L.tiles.join(',');
     if(revision!==L.revision||tilesKey!==key){
-      world.setTiles(L.tiles);
+      world.setTiles(previewTiles||L.tiles);
+      signage(previewTiles||L.tiles);
       tilesKey=key;revision=L.revision;
       const ends=openEnds(L.tiles);
       pins.count=breaks=ends.length;
@@ -79,6 +125,10 @@ export function createModelView(canvas,{asset,choose,action,readout,failed}){
       pins.instanceMatrix.needsUpdate=true;
       pins.computeBoundingSphere();
       count=L.tiles.filter(Boolean).length;
+    }
+    if(!previous||L.sensor!==previous.sensor){
+      world.setSensors(L.sensor!=null?[L.sensor]:[]);
+      signage(previewTiles||L.tiles);
     }
     wake();
   }
@@ -88,7 +138,10 @@ export function createModelView(canvas,{asset,choose,action,readout,failed}){
     if(!r.width||!r.height)return;
     width=r.width;height=r.height;
     const aspect=width/height;
-    const rotated=aspect<.96;
+    // Keep the cardinal axes stable as the taller power pack slides in.
+    const rotary=canvas.closest('dialog').dataset.rack==='Control';
+    const baseHeight=height+(rotary?(width<=365?39:51):0);
+    const rotated=innerWidth<innerHeight&&width<baseHeight*1.12;
     if(turn!==rotated){turn=rotated;zoom=1;panX=panY=0;}
     const ratio=turn?.91:.79;
     const across=turn?8:12,along=turn?12:8;
@@ -145,7 +198,11 @@ export function createModelView(canvas,{asset,choose,action,readout,failed}){
     const speed=Math.round(L.speed*40);
     readout(speed,L);
     renderer.clear();
-    let animating=false;
+    let animating=world.animate(poses,now);
+    if(world.crossing&&now-lastBell>=640){
+      sound('crossing');
+      lastBell=now;
+    }
     if(inCab&&leading){
       const heading=leading.yaw+(L.reverse?Math.PI:0);
       forward.position.set(leading.x-Math.sin(heading)*.133,.249,leading.z-Math.cos(heading)*.133);
@@ -156,9 +213,11 @@ export function createModelView(canvas,{asset,choose,action,readout,failed}){
       const look=Math.atan2(Math.sin(delta),Math.cos(delta))*.55;
       forward.rotation.set(-.187+pitch,heading+look+yaw,0,'YXZ');
       eye.rotation.set(-.113+pitch,yaw,0,'YXZ');
-      animating=cab.update({speed,level:L.level,props,hornUntil,riders:L.people,
-        modelSign:L.blocked?'前方斷軌':L.reverse?'反向行駛':'縱谷模型線',modelLength:count+' 格',
-        path:{length:3},pos:L.level},(now-last)/1000);
+      const wait=Math.ceil((L.dwellUntil-L.time)/1000);
+      const line=L.siding?(L.tiles[15][3]==='1'?'待避線':'主線'):'縱谷模型線';
+      animating=cab.update({speed,level:L.level,props,hornUntil,riders:L.people,modelTarget:L.target,
+        modelSign:wait>0?'停站 '+wait+' 秒':L.blocked?'前方不通':L.reverse?'反向行駛':line,
+        modelLength:L.freight?'貨運列車':count+' 格',path:{length:86},pos:L.target||0},(now-last)/1000)||animating;
       renderer.render(scene,forward);
       renderer.clearDepth();
       renderer.render(dash,eye);
@@ -190,16 +249,19 @@ export function createModelView(canvas,{asset,choose,action,readout,failed}){
   }
   function hover(i){
     hoverCell=i;
-    highlight.visible=i>=0;
-    ghost.visible=i>=0&&TILES.includes(tool);
+    highlight.visible=i>=0&&!previewTiles;
+    branch.visible=highlight.visible&&TURNOUTS.includes(tool);
+    ghost.visible=branch.visible||(highlight.visible&&TILES.includes(tool));
     highlight.material.color.setHex(tool==='erase'?0xff6955:tool==='place'?0x65e8ff:0xffef90);
-    if(ghost.visible){
-      for(let j=0;j<samples.count;j++){
-        const p=tilePose(i,tool,tileLength(tool)*j/(samples.count-1));
-        samples.setXYZ(j,p.x,.086,p.z);
+    function curve(attr,tile){
+      for(let j=0;j<attr.count;j++){
+        const p=tilePose(i,tile,tileLength(tile)*j/(attr.count-1));
+        attr.setXYZ(j,p.x,.086,p.z);
       }
-      samples.needsUpdate=true;
+      attr.needsUpdate=true;
     }
+    if(ghost.visible)curve(samples,activeRail(tool));
+    if(branch.visible)curve(branchSamples,activeRail(tool.slice(0,3)+'1'));
     if(i>=0)highlight.position.set(i%12,.078,Math.floor(i/12));
     wake();
   }
@@ -268,7 +330,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed}){
   const observer=new ResizeObserver(fit);
   observer.observe(canvas);
   fit();
-  return {update,cabView,follow,tool(key){tool=key;hover(hoverCell);},zoom:k=>zoomAt(k?zoom*k:1),horn:()=>{hornUntil=performance.now()+700;wake();},
+  return {update,cabView,follow,preview,tool(key){tool=key;hover(hoverCell);},zoom:k=>zoomAt(k?zoom*k:1),horn:()=>{hornUntil=performance.now()+700;wake();},
     dispose(){
       destroyed=true;cancelAnimationFrame(pending);observer.disconnect();events.abort();
       world.dispose();disposeTree(marks);disposeTree(dash);

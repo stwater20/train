@@ -6,7 +6,7 @@ import { createNetwork } from './network.mjs';
 import { makeMap } from './map.mjs?v=2026123001';
 import { positionAt } from './line.mjs';
 import { emptyCabin, changeCabin, toggles, lifetime, toyPose } from './interactions.mjs';
-import { cabinEffects } from './effects.mjs?v=2027010112';
+import { cabinEffects } from './effects.mjs?v=2027010208';
 import { cabinLayout, spawnAt, spawnStation, carNumber, seatNumber } from './walk.mjs';
 import { createMotion } from './motion.mjs?v=2027010112';
 import { walkControls } from './controls.mjs?v=2027010112';
@@ -173,7 +173,7 @@ async function start(){
     controls.stop();
     try{
       if(!table){
-        const {modelTable}=await import('./model-table.mjs?v=2027010201');
+        const {modelTable}=await import('./model-table.mjs?v=2027010208');
         table=modelTable({sound,asset,send:act,redraw:syncSeat,park:()=>eye?.park()});
       }
       if(home)table.open(ready?me?.id:null);

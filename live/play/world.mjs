@@ -4,7 +4,7 @@ import {changeCabin, emptyCabin, cabinState} from './interactions.mjs';
 import {resolveSeat, stepWalk, spawnAt, spawnStation, canSit, standAt} from './walk.mjs';
 import {createShift, advanceShift, actShift, leaveShift, letGo, shiftView, isPartyMode} from './shift.mjs';
 import {crowdAt} from './crowd.mjs';
-import {createLayout, advanceLayout, editLayout, releaseLayout} from './layout.mjs';
+import {createLayout, advanceLayout, editLayout, releaseLayout, activeRail} from './layout.mjs';
 const targets = { tra: [0, 45, 90, 130], thsr: [0, 100, 220, 300], trtc: [0, 30, 55, 80] };
 const names = ['石虎', '山羌', '藍鵲', '黑熊', '水鹿', '白鷺', '飛鼠', '海豚'];
 
@@ -232,6 +232,9 @@ export class World {
     if (back) {
       const {id, name} = back;
       delete back.awayAt;
+      // A resumed tab may load a different client release. Wait for the
+      // new socket's layout join before sending it four-letter tiles.
+      delete back.layoutV2;
       this.receivers.set(id, receive);
       receive({type: 'hello', id, name, key, missions:true, resumed:true, spotScore:back.spotScore||0,
         ...(back.layout&&{layout:true}), ...appearance(back)});
@@ -262,7 +265,7 @@ export class World {
       this.cars.delete(id);
     }
     if(this.layout){
-      const l=this.layout;
+      const l=this.layout={...createLayout(),...this.layout};
       l.people=[...this.players.values()].filter(p=>p.layout&&!p.awayAt).map(({id,name})=>({id,name}));
       if(!l.people.length)this.layout=null;
       else if(!l.people.some(p=>p.id===l.driver))releaseLayout(l);
@@ -283,7 +286,15 @@ export class World {
     const l=this.layout;
     this.lastLayoutSync=l.time;
     const msg={type:'layout',time:l.time,layout:{...l,tiles:l.tiles.slice(),people:l.people.slice()}};
-    for(const {id} of l.people)this.receivers.get(id)(msg);
+    let legacy;
+    for(const {id} of l.people){
+      // Version one renders two-letter pieces only. Never expose the
+      // unselected branch as an exit (or accept stale edits over a switch).
+      if(!this.players.get(id).layoutV2){
+        legacy??={...msg,layout:{...msg.layout,tiles:l.tiles.map(activeRail),level:l.dwellUntil?0:l.level}};
+        this.receivers.get(id)(legacy);
+      }else this.receivers.get(id)(msg);
+    }
   }
 
   joinLayout(p,now){
@@ -301,7 +312,7 @@ export class World {
     advanceLayout(l,Date.now());
     if(l.driver===p.id)releaseLayout(l);
     l.people=l.people.filter(q=>q.id!==p.id);
-    if(!hold)delete p.layout;
+    if(!hold){delete p.layout;delete p.layoutV2;}
     if(l.people.length)this.publishLayout();
     else if(![...this.players.values()].some(q=>q.layout))this.layout=null;
   }
@@ -316,6 +327,7 @@ export class World {
   tableAction(p,m,now,error){
     if(m.action==='join'){
       if(p.train||p.ride||p.stop)return error('請先回到出發畫面，再加入模型桌。');
+      p.layoutV2=m.v===2;
       return this.joinLayout(p,now);
     }
     if(!p.layout)return error('請先加入模型桌。');

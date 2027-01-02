@@ -151,3 +151,116 @@
   .mtMeter small{font-size:9px}
   .mtStatus{font-size:12px}
 }
+
+/* The equipment tray stays in the same place as the basic track pieces. */
+.mtTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#0b2328;border-radius:13px;padding:3px;border:1px solid #ffffff14}
+#modelTable .mtTabs button{gap:5px;min-height:36px;min-width:0;border-color:transparent;background:none;font-size:14px;border-radius:10px;color:#bad3d3;letter-spacing:.035em}
+#modelTable .mtTabs button[aria-pressed=true]{background:#36605e;border-color:#82ada05e;color:#ffe2a5;box-shadow:inset 0 1px #fff2,0 1px 3px #0317168c}
+#modelTable .mtTabs svg{width:17px;height:17px}
+#modelTable #modelMeter{display:grid;gap:2px 4px;align-items:baseline;justify-content:center;line-height:1;background:#051d23;border-color:#446067;color:#f8e6b2;min-width:74px}
+#modelMeter small{text-decoration:underline dotted #93c7c2;text-underline-offset:3px}
+#modelTable[data-rack=Control] #modelMeter{border-color:#ffdc92}
+#modelTable .mtBuild{min-width:0}
+#modelTable .mtStatus{line-height:1.25;gap:3px}
+.mtPoints{grid-template-columns:repeat(5,minmax(0,1fr))}
+#modelTable .mtPoints button{gap:2px}
+#modelTable .mtPoints small,#modelTable #modelGearRack small{font-size:12px}
+#modelTable #modelPointShape svg{width:22px;height:22px}
+#modelTable #modelSiding{background:#26635f;border-color:#96d9b866}
+#modelTable #modelPlan{grid-template-columns:1fr 2fr}
+#modelTable #modelBuild{flex-direction:row;gap:6px;background:#ffd081;color:#123039}
+#modelGearRack{grid-template-columns:repeat(3,minmax(0,1fr))}
+#modelTable .mtRack svg.mtStock{width:60px;height:26px}
+#modelTable #modelGearRack button:disabled[aria-pressed=true]{opacity:.88}
+#modelTable #modelControlRack{
+  display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,24px);padding:4px 8px;
+  background:linear-gradient(155deg,#25464b,#152f36 64%);border:1px solid #466268;
+  border-radius:18px;box-shadow:inset 0 2px #ffffff0b,0 3px 0 #081b21
+}
+.mtRegulator{display:flex;align-items:center;gap:14px}
+.mtLCD{display:grid;place-content:center;grid-template-columns:auto auto;gap:2px 5px;
+  min-width:90px;height:61px;padding:4px 7px;background:linear-gradient(#081618,#0c2328);
+  border:1px solid #456062;border-radius:9px;color:#fff1b0;
+  box-shadow:inset 0 3px 4px #020c0e,0 1px #ffffff16}
+.mtLCD small{font-size:10px;line-height:1.2;font-weight:650;color:#acd4cb;align-self:end}
+.mtLCD small:first-child{font-size:11px;letter-spacing:.14em;grid-column:1/-1}
+.mtLCD strong{font:700 26px/1 ui-monospace,monospace;text-align:right;text-shadow:0 0 10px #ffd37555}
+#modelDial{--angle:-136deg;width:92px;aspect-ratio:1;position:relative;cursor:grab;touch-action:none;flex:none;
+  border-radius:50%;background:radial-gradient(circle,#041316 59%,transparent 61%)}
+#modelDial:active{cursor:grabbing}
+#modelDial:focus-visible{outline:2px solid #ffe3a7;outline-offset:2px}
+#modelDial[aria-disabled=true]{opacity:.65;cursor:default}
+.mtTick,.mtRotor{position:absolute;display:block;pointer-events:none;border-radius:50%}
+.mtTick{inset:1px;background:repeating-conic-gradient(from -137deg,#cbdfda 0 2deg,transparent 2deg 8.5deg);
+  mask:radial-gradient(transparent 58%,#000 59%),conic-gradient(#000 136deg,transparent 137deg 222deg,#000 223deg);mask-composite:intersect}
+.mtRotor{inset:13%;transform:rotate(var(--angle));background:repeating-conic-gradient(#172025 0 3deg,#414e50 3deg 6deg);
+  box-shadow:0 0 0 2px #091c20}
+.mtRotor:before{content:"";position:absolute;inset:8%;border-radius:50%;border:1px solid #99a29e;
+  background:radial-gradient(closest-side,#424f52 74%,#364145 84%,#293337 95%);
+  box-shadow:inset 0 1px #fff4,0 0 0 1px #17282c}
+.mtRotor:after{content:"";position:absolute;width:7%;height:34%;top:3%;left:46.5%;border-radius:6px;
+  background:#ffcb69;box-shadow:0 0 4px #ffbc5c55}
+#modelTable #modelRouteSwitch{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:74px;min-height:72px;padding:5px 6px;background:linear-gradient(#172b31,#20363c);border-color:#537276;color:#b6f4d9;font-size:13px;box-shadow:0 2px #091d22}
+#modelTable #modelRouteSwitch[aria-pressed=true]{color:var(--brass)}
+.mtRocker{width:54px;height:26px;border-radius:7px;position:relative;background:#09171b;box-shadow:0 1px #7b9693,inset 0 3px #030e12}
+.mtRocker:before{content:"";position:absolute;inset:4px 28px 4px 4px;border-radius:4px;background:linear-gradient(#e5f2eb,#6db8aa);box-shadow:0 1px 2px #0009}
+[aria-pressed=true] .mtRocker:before{transform:translateX(24px);background:linear-gradient(#ffe9b6,#e7953f)}
+.mtCab.mtTuning .mtBuild{display:grid}
+.mtCab.mtTuning .mtTabs,.mtCab.mtTuning .mtStatus{display:none}
+@media(max-width:545px){
+  #modelTable #modelMeter{padding:0 3px;min-width:62px}
+  #modelTable .mtTabs button{font-size:13px;letter-spacing:0}
+}
+@media(max-width:365px){
+  #modelTable #modelMeter{min-width:54px}
+  .mtRegulator{gap:8px}
+  #modelDial{width:80px}
+  .mtLCD{min-width:76px}
+  .mtBuild{gap:5px}
+  .mtFoot{gap:9px}
+  #modelTable .mtTabs button{gap:2px}
+  #modelTable .mtTabs svg{width:15px;height:15px}
+}
+@media(max-width:979px) and (orientation:landscape){
+  #modelTable:not(.mtCab){grid-template-columns:minmax(0,1fr) calc(179px + var(--pad-r))}
+  #modelTable:not(.mtCab) .mtBuild{gap:5px}
+  #modelTable:not(.mtCab) .mtFoot{display:flex;flex-direction:column;justify-content:center;align-items:stretch;flex-wrap:nowrap}
+  #modelTable .mtTabs{padding:1px;gap:2px;border:0}
+  #modelTable .mtTabs button{min-width:0;font-size:13px;letter-spacing:0}
+  #modelTable .mtTabs svg{display:none}
+  #modelTable:not(.mtCab) #modelMeter{min-width:0;padding:0}
+  #modelTable .mtPoints{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #modelTable #modelSiding small{white-space:nowrap}
+  #modelTable #modelPoint{grid-row:span 2}
+  #modelTable #modelGearRack small{font-size:11px;max-width:3em}
+  #modelTable .mtRack svg.mtStock{width:44px;height:23px}
+  #modelTable #modelBuild{font-size:13px;gap:2px;flex-direction:column}
+  #modelTable #modelControlRack{padding:3px;gap:5px}
+  #modelTable:not(.mtCab) .mtRegulator{flex-direction:column-reverse;gap:0}
+  #modelTable:not(.mtCab) #modelDial{width:77px}
+  #modelTable:not(.mtCab) .mtLCD{height:22px;padding:1px 5px;min-width:72px}
+  #modelTable:not(.mtCab) .mtLCD small:first-child{display:none}
+  #modelTable:not(.mtCab) .mtLCD strong{font-size:17px}
+  #modelTable:not(.mtCab) #modelRouteSwitch{min-width:62px;padding-inline:2px}
+  #modelTable.mtTuning .mtFoot{display:grid;grid-template-columns:212px minmax(0,484px);align-items:center;gap:8px}
+  #modelTable.mtTuning .mtRegulator{position:relative}
+  #modelTable.mtTuning .mtLCD{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);z-index:1;pointer-events:none;min-width:0;height:auto;background:none;box-shadow:none;border:0;padding:0;display:block}
+  #modelTable.mtTuning .mtLCD small{display:none}
+  #modelTable.mtTuning .mtLCD strong{font-size:15px;color:#fffde3;text-shadow:0 1px 2px #15262a}
+  #modelTable.mtTuning #modelDial{width:72px}
+  #modelTable.mtTuning #modelRouteSwitch{min-height:60px}
+  #modelTable.mtTuning .mtDrive button{flex-direction:column;padding-inline:4px;font-size:13px}
+  #modelTable.mtTuning #modelMeter{min-width:56px}
+}
+@media(max-width:660px) and (orientation:landscape){
+  #modelTable:not(.mtCab){grid-template-columns:minmax(0,1fr) calc(160px + var(--pad-r))}
+  #modelTable:not(.mtCab) .mtFoot{padding-right:var(--pad-r);padding-left:4px}
+  #modelTable.mtTuning .mtFoot{grid-template-columns:166px minmax(0,1fr)}
+}
+@media(max-height:358px) and (orientation:landscape){
+  #modelTable:not(.mtCab) .mtFoot{gap:5px;padding-block:4px}
+  #modelTable:not(.mtCab) .mtBuild{gap:3px}
+  #modelTable:not(.mtCab) .mtStatus{font-size:11px}
+  #modelTable:not(.mtCab) #modelDial{width:61px}
+  #modelTable:not(.mtCab) .mtRack button{min-height:41px}
+}

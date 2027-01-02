@@ -1,6 +1,7 @@
 // A tabletop railway. One tile = 1, +X east, +Z south. The track profiles,
 // rolling stock and all scenery share the same construction datum, y=0.
 import * as T from 'three';
+import {layoutPose} from './layout.mjs?v=2027010208';
 const pi=Math.PI,half=pi/2,tau=2*pi;
 const iron=0x364447,brass=0xcd9d5b,ivory=0xfff2dc,teal=0x196555,
   timber=0x754229,oak=0xad663c,steel=0x7a8b8b,rust=0x8e4d34,vermilion=0xc54824;
@@ -36,12 +37,12 @@ function workshop(owner){
     for(const [name,bg,fg,sub] of [
       ['花 谷','#fffae7','#265345','HUAGU'],['縱 谷 模 型 線','#143d36','#ffde94','VALLEY RAIL'],
       ['月 台 1','#28455b','#fff6da','PLATFORM'],['30','#f2e8c8','#313633',''],
-      ['平交道','#edb438','#302619','停　看　聽'],['山 町','#fcf8e9','#22585c','YAMAMACHI'],
-      ['N 09','#87472b','#ffe7ae','MINIATURE RAILWAY'],['慢 行','#fbf2cc','#974624',''],
+      ['平交道','#edb438','#302619','停　看　聽'],['谷 運','#fdf5df','#1f4b52','VALLEY CARGO'],
+      ['N 09','#87472b','#ffe7ae','MINIATURE RAILWAY'],['D 32','#164444','#ffe5a3',''],
       ['米 糧 行','#8b3122','#fff6d3',''],['茶 屋','#214642','#fff4cf',''],
       ['鐵 道 便 當','#ac4728','#ffe5ba',''],['信 號 所','#4a686c','#fff5c3',''],
       ['區間車','#171e27','#ffca65',''],['V R','#1b3235','#ffefbb',''],
-      ['北  岸','#fbf5e2','#20425a','NORTH BANK'],['45','#f3ebd2','#282c31','']
+      ['北  岸','#fbf5e2','#20425a','NORTH BANK'],['貨 運','#25363c','#ffda81','']
     ]){
       const x=i%4*256,y=(i>>2)*128;i++;
       c.save();c.translate(x+128,y+64);
@@ -290,6 +291,45 @@ function section(kit,bend,profile,closed=false){
   g.setAttribute('color',new T.Float32BufferAttribute(color,3));g.computeVertexNormals();
   return g;
 }
+// A turnout is modelled in its own right-handed frame. Local +U is
+// straight on from the common end, +V always points down the branch.
+// The mirror sign reverses the winding as well as the handedness.
+const cardinal={E:[1,0],S:[0,1],W:[-1,0],N:[0,-1]};
+function turnout(key,index){
+  const [ux,uz]=cardinal[key[1]],[vx,vz]=cardinal[key[2]];
+  return {x:index%12,z:index/12|0,ux,uz,vx,vz,yaw:Math.atan2(-uz,ux),
+    hand:ux*vz-uz*vx,index,key:key.slice(0,3),selected:key[3]==='1'};
+}
+const pointLength=.174,pointAngle=.321;
+function switchSteel(kit,profile,hand){
+  const xyz=[],rgb=[],tint=new T.Color();
+  function run(curved,centre,from,to,segments){
+    function vertex(i,j){
+      const [a,y,c]=profile[j],v=centre+a;
+      const t=from+(to-from)*i/segments;
+      if(curved)xyz.push(-.5+(.5-v)*Math.sin(t),y,hand*(.5-(.5-v)*Math.cos(t)));
+      else xyz.push(t-.5,y,hand*v);
+      tint.setHex(c);rgb.push(tint.r,tint.g,tint.b);
+    }
+    for(let i=0;i<segments;i++)for(let j=0;j<profile.length-1;j++){
+      const a=hand>0?j:j+1,b=hand>0?j+1:j;
+      vertex(i,a);vertex(i,b);vertex(i+1,a);vertex(i+1,a);vertex(i,b);vertex(i+1,b);
+    }
+  }
+  // The pair of stock rails run to the heel. Interrupt each crossing rail
+  // for its flangeway. The two missing toes are supplied by moving blades.
+  const frog=Math.acos(.449/.551),cross=.551*Math.sin(frog);
+  run(false,-.051,0,1,1);run(true,.051,0,half,18);
+  run(false,.051,pointLength,cross-.011,1);run(false,.051,cross+.011,1,1);
+  run(true,-.051,pointAngle,frog-.019,4);run(true,-.051,frog+.019,half,13);
+  run(false,-.032,.224,.426,1);
+  run(true,.032,.432,.801,5);
+  const g=kit.owner(new T.BufferGeometry());
+  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();
+  return g;
+}
+
 function rails(parent,kit){
   const rnd=seed(705);
   const stones=kit.map(256,256,(c,w,h)=>{
@@ -329,16 +369,45 @@ function rails(parent,kit){
     t.floor=rack(t.bank,ballast,96);
     t.rail=t.strips.map(g=>rack(g,chrome,96));
   }
-  const wood=rack(sleeper,kit.lit,18*96),bolts=rack(kit.cube,kit.metal,36*96);
-  const items=[wood,bolts,...tracks.flatMap(t=>[t.floor,...t.rail])];
+  const forks=[-1,1].map(hand=>rack(switchSteel(kit,profile,hand),chrome,96));
+  const wood=rack(sleeper,kit.lit,26*96),bolts=rack(kit.cube,kit.metal,56*96);
+  const items=[wood,bolts,...forks,...tracks.flatMap(t=>[t.floor,...t.rail])];
   function put(mesh,c,x,y,z,angle,w=1,h=1,d=1){
     matrix.position.set(x,y,z);matrix.rotation.y=angle;matrix.scale.set(w,h,d);matrix.updateMatrix();
     mesh.setMatrixAt(mesh.count,matrix.matrix);mesh.setColorAt(mesh.count++,tint.setHex(c));
   }
+  function fork(key,index){
+    const p=turnout(key,index);
+    const {x,z,yaw,ux,uz,vx,vz,hand}=p;
+    const bend=kinds.findIndex(k=>k.includes(key[0])&&k.includes(key[2]));
+    put(tracks[0].floor,0xffffff,x,0,z,yaw);
+    put(tracks[1].floor,0xffffff,x,-.0007,z,-(bend-2)*half);
+    put(forks[hand>0?1:0],0xffffff,x,0,z,yaw);
+    // Extended timbers support both routes together until they diverge.
+    const tie=(u,v,a,len,wide=false)=>{
+      const X=x+ux*u+vx*v,Z=z+uz*u+vz*v,Y=yaw-hand*a;
+      put(wood,wide?0x60412e:0x774f35,X,.0228,Z,Y,.027,.012,len);
+      const m=wide?.092-len*.5:0;
+      for(const offset of [m-.051,m+.051]){
+        put(bolts,0x594839,X+hand*Math.sin(Y)*offset,.0295,Z+hand*Math.cos(Y)*offset,Y,.022,.005,.035);
+      }
+    };
+    for(let j=0;j<18;j++){
+      const t=(j+.5)/18;
+      const extra=t<.417?.5-Math.sqrt(.25-t*t):0;
+      tie(t-.5,extra*.5,0,.184+extra,!!extra);
+    }
+    for(let j=0;j<7;j++){
+      const a=half-(j+.5)*.109;
+      tie(-.5+.5*Math.sin(a),.5-.5*Math.cos(a),a,.184);
+    }
+  }
   return tiles=>{
     for(const m of items)m.count=0;
     for(let index=0;index<96;index++){
-      const kind=kinds.indexOf(tiles[index]);if(kind<0)continue;
+      const key=tiles[index];
+      if(key?.length===4){fork(key,index);continue;}
+      const kind=kinds.indexOf(key);if(kind<0)continue;
       const x=index%12,z=index/12|0,t=tracks[+(kind>=2)],yaw=kind<2?kind*half:-(kind-2)*half;
       put(t.floor,0xffffff,x,0,z,yaw);
       for(const m of t.rail)put(m,0xffffff,x,0,z,yaw);
@@ -358,6 +427,249 @@ function rails(parent,kit){
       if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.computeBoundingSphere();}
     }
   };
+}
+
+// Small moving parts are pooled by finish. Four barriers, both sets of
+// flashing signals, every switch blade and the pickup use two draw calls,
+// independent of the number of turnouts. No per-frame mesh allocation.
+const crossings=[{x:1,z:3.87},{x:10,z:3.76}];
+// Rebuild the approach circuit along the selected route on each edit.
+// Adjacent tracks must never ring the bell. The samples overlap by a
+// few millimetres on the straight and follow curves in either direction.
+function approachCircuit(g,tiles){
+  const origin={tiles,index:48+g.x,progress:g.z-3.5,exit:'S',time:0};
+  const points=[];
+  for(let i=-8;i<=8;i++){
+    const p=layoutPose(origin,i*1.55/8);
+    if(p)points.push(p);
+  }
+  return points;
+}
+function triggered(points,poses){
+  for(const pose of poses||[])if(pose)for(const p of points){
+    const dx=p.x-pose.x,dz=p.z-pose.z;
+    if(dx*dx+dz*dz<.01)return true;
+  }
+  return false;
+}
+function fittings(parent,kit,material,max,label,dynamic=false){
+  const mesh=kit.owner(new T.InstancedMesh(kit.cube,material,max));
+  mesh.name=label;mesh.visible=false;mesh.count=0;parent.add(mesh);
+  const matrix=new T.Object3D(),shade=new T.Color();
+  if(dynamic)mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  // Moving parts always stay within the tabletop clearance envelope.
+  mesh.boundingSphere=new T.Sphere(new T.Vector3(5.5,.25,3.5),7.6);
+  function box(c,x,y,z,w,h,d,yaw=0,rx=0,rz=0){
+    matrix.position.set(x,y,z);matrix.rotation.set(rx,yaw,rz,'YXZ');
+    matrix.scale.set(w,h,d);matrix.updateMatrix();
+    mesh.setMatrixAt(mesh.count,matrix.matrix);mesh.setColorAt(mesh.count++,shade.setHex(c));
+  }
+  function local(p,c,u,y,v,w,h,d,a=0,rz=0){
+    box(c,p.x+p.ux*u+p.vx*v,y,p.z+p.uz*u+p.vz*v,w,h,d,p.yaw-p.hand*a,0,rz);
+  }
+  function begin(){mesh.count=0;}
+  function end(){
+    mesh.visible=mesh.count>0;
+    if(!mesh.count)return;
+    mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
+  }
+  return {box,local,begin,end};
+}
+
+function controls(parent,kit){
+  const fixed=fittings(parent,kit,kit.lit,96*28,'switch-machinery');
+  const metal=fittings(parent,kit,kit.metal,96*12+80,'point-blades-and-barriers',true);
+  const led=fittings(parent,kit,kit.glow,96*9+32,'lineside-signals',true);
+  const gates=crossings.map(({x,z})=>({x,z,level:0,enabled:false,near:false,seen:false}));
+  const beamLength=.418,amber=0xffa327,mint=0x5fffd4;
+  let last=null,warning=false,tiles=[],switches=[],sensor=-1,pickup=null,dirty=true;
+  function motor(p){
+    const put=fixed.local;
+    // Cast base, throwbar tunnel, ribbed point motor and hazard markings.
+    put(p,0x4e4840,-.257,.017,-.202,.321,.032,.199);
+    put(p,0x282e2f,-.268,.046,-.204,.289,.046,.173);
+    put(p,0x8b8b76,-.271,.074,-.207,.237,.025,.145);
+    put(p,0x222f33,-.271,.095,-.211,.219,.018,.129);
+    for(const k of [-1,1]){
+      put(p,0xf1bc49,-.268+k*.129,.076,-.207,.02,.032,.15);
+      put(p,0xe4b660,-.268+k*.097,.101,-.211,.012,.011,.093);
+      put(p,steel,-.348,.025,k*.078,.034,.013,.054);
+    }
+    for(let i=0;i<3;i++)put(p,iron,-.153+i*.025,.049,-.204,.008,.052,.148);
+    // The two-aspect indicator clears the vehicle envelope on both routes.
+    put(p,iron,-.066,.11,-.253,.026,.217,.025);
+    put(p,0xf5ad23,-.066,.103,-.253,.029,.063,.028);
+    put(p,0x142328,-.066,.252,-.253,.059,.115,.122);
+    put(p,0x455256,-.066,.316,-.253,.098,.011,.142);
+    put(p,0x1f332d,-.066,.243,-.253,.105,.012,.129);
+    // Reversible reflective chevrons by the two exits.
+    put(p,0x2c3634,.308,.019,.107,.147,.037,.069);
+    put(p,0x2c3634,.107,.019,.323,.069,.037,.146);
+  }
+  function blades(p){
+    const t=p.throw;
+    const put=metal.local;
+    const toe=-.5+pointLength;
+    put(p,0x6b7166,-.411,.036,-.095+t*.029,.017,.011,.322);
+    put(p,0xf4cb7b,-.411,.043,-.128+t*.03,.036,.012,.039);
+    // Two independently tapered blades, both attached at the heel.
+    // The open side leaves clearance for the wheel flange.
+    for(let i=0;i<4;i++){
+      const a=i/4,b=(i+1)/4;
+      const u=-.5+pointLength*a;
+      const n=(1-a)*(1-a),m=(1-b)*(1-b);
+      const v=.051-.025*t*n,d=.051-.025*t*m;
+      put(p,0xd6cfb7,(u+toe+pointLength*(b-1))*.5,.039,(v+d)*.5,
+        Math.hypot(pointLength*.25,d-v)+.001,.012,.005+i*.002,Math.atan2(d-v,pointLength*.25));
+      const x1=-.5+.551*Math.sin(pointAngle*a),x2=-.5+.551*Math.sin(pointAngle*b);
+      const y1=.5-.551*Math.cos(pointAngle*a)+.024*(1-t)*n;
+      const y2=.5-.551*Math.cos(pointAngle*b)+.024*(1-t)*m;
+      put(p,0xe0d7b9,(x1+x2)*.5,.039,(y1+y2)*.5,
+        Math.hypot(x2-x1,y2-y1)+.001,.012,.005+i*.002,Math.atan2(y2-y1,x2-x1));
+    }
+    const colour=p.selected?amber:mint;
+    const direction=t*half;
+    led.local(p,colour,-.271,.108,-.211,.125,.011,.025,direction);
+    for(const s of [-1,1]){
+      const u=.034*Math.cos(direction)-s*.022*Math.sin(direction);
+      const v=.034*Math.sin(direction)+s*.022*Math.cos(direction);
+      led.local(p,colour,u-.271,.11,v-.211,.066,.011,.022,direction-s*.718);
+    }
+    led.local(p,p.selected?0x122e27:mint,-.066,.272,-.253,.066,.041,.079);
+    led.local(p,p.selected?amber:0x54311b,-.066,.221,-.253,.066,.033,.079);
+    led.local(p,p.selected?0x415753:mint,.308,.041,.107,.11,.009,.021);
+    led.local(p,p.selected?amber:0x5d4b3a,.107,.041,.323,.021,.009,.11);
+  }
+  function reader(){
+    const p=pickup;
+    fixed.local(p,0x25383c,0,.024,0,.219,.046,.147);
+    fixed.local(p,0x3b78ad,0,.076,0,.174,.069,.116);
+    fixed.local(p,0x15283a,0,.107,0,.174,.027,.116);
+    fixed.local(p,ivory,0,.126,0,.131,.016,.098);
+    fixed.local(p,0x143e54,0,.137,0,.119,.009,.079);
+    fixed.local(p,0x818077,0,.023,-Math.sign(p.side)*.077,.037,.027,.099);
+    for(const s of [-1,1])fixed.local(p,brass,s*.085,.092,0,.018,.012,.117);
+    // The magnetic contact sits between the rails, clear of both flanges.
+    fixed.local(p,0x384342,-p.offset,.032,-p.side,.144,.013,.044);
+    fixed.local(p,0xabb2a9,-p.offset,.039,-p.side,.114,.007,.033);
+  }
+  function install(){
+    fixed.begin();
+    for(const p of switches)motor(p);
+    pickup=null;
+    if(sensor>=0&&(tiles[sensor]==='EW'||tiles[sensor]==='NS')){
+      const east=tiles[sensor]==='EW',row=sensor/12|0,col=sensor%12;
+      let side=.221,offset=0;
+      // Keep the pickup outside the island platform and away from gates.
+      if(east&&(row===6||row===1)){
+        offset=.251;
+        side=Math.abs(col+offset-river(row))<.62?-.264:-.185;
+      }
+      if(!east&&row===4)offset=.339;
+      pickup={x:col+(east?offset:-side),z:row+(east?side:offset),ux:east?1:0,uz:east?0:1,
+        vx:east?0:-1,vz:east?1:0,hand:1,yaw:east?0:-half,side,offset};
+      reader();
+    }
+    fixed.end();
+  }
+  function atSensor(poses){
+    for(const car of poses||[]){
+      if(car&&Math.abs(car.x-sensor%12)<.306&&Math.abs(car.z-(sensor/12|0))<.306)return true;
+    }
+    return false;
+  }
+  function readSensor(poses){
+    const p=pickup,aligned=atSensor(poses);
+    const glow=aligned?0xffba4d:0x58e3ff;
+    for(const s of [-1,1])led.local(p,glow,s*.084,.11,0,.014,.021,.117);
+    // Luminous stop bars, visible from above.
+    for(const s of [-1,1])led.local(p,glow,s*.021,.143,0,.02,.008,.061);
+    led.local(p,glow,-p.offset,.044,-p.side,.043,.007,.023);
+    p.lit=aligned;
+  }
+  function barrier(g,now){
+    const on=g.near||g.level>0;
+    const side=Math.floor(now/374)%2?1:-1;
+    const t=g.level*g.level*(3-2*g.level);
+    for(const s of [-1,1]){
+      const x=g.x+.252*s,z=g.z+.202*s,angle=s*(1-t)*1.42;
+      const cos=Math.cos(angle),sin=Math.sin(angle);
+      // Orient the striped pole around the fixed gearbox pivot, including
+      // the short steel counterweight behind it.
+      const slat=(c,d,len,w,h)=>metal.box(c,x,.138+sin*d*s,z-cos*d*s,w,h,len,0,angle);
+      slat(0xe4e0cc,.5*beamLength,beamLength,.021,.025);
+      slat(0x38423f,-.036,.074,.039,.049);
+      for(let i=0;i<7;i++)slat(i%2?0xe74b2f:0xffc551,.036+i*.059,.029,.023,.027);
+      // Two faces on each mast make the alternating lamps readable both
+      // from the driver's eye and from across the table.
+      for(const k of [-1,1]){
+        const light=on&&k===side;
+        led.box(light?0xff240b:0x551f19,x+k*.038,.263,z,.045,.041,.067);
+        if(light)led.box(0xffb788,x+k*.038,.264,z,.019,.022,.069);
+      }
+      led.box(on?0xf33c15:0x719790,x,.289,z,.074,.009,.047);
+      if(on)led.box(side*s>0?0xff3414:0xffab2f,x,.138+sin*beamLength*s,z-cos*beamLength*s,.027,.027,.029);
+    }
+  }
+  function draw(poses,now){
+    metal.begin();led.begin();
+    for(const p of switches)blades(p);
+    for(const g of gates)if(g.enabled)barrier(g,now);
+    if(pickup)readSensor(poses);
+    metal.end();led.end();dirty=false;
+  }
+  function setTiles(next){
+    tiles=next.slice();
+    const previous=switches;switches=[];
+    for(let i=0;i<tiles.length;i++){
+      if(tiles[i]?.length!==4)continue;
+      const p=turnout(tiles[i],i),last=previous.find(q=>q.index===i&&q.key===p.key);
+      p.throw=last?.throw??Number(p.selected);switches.push(p);
+    }
+    for(const g of gates){
+      g.enabled=tiles[g.x+48]==='NS';
+      if(g.enabled)g.circuit=approachCircuit(g,tiles);
+      else{g.near=false;g.seen=false;g.level=0;}
+    }
+    install();draw([],last||0);
+  }
+  function setSensors(indices){
+    const next=indices?.[0]??-1;
+    if(sensor===next)return;
+    sensor=next;install();draw([],last||0);
+  }
+  function animate(poses,now){
+    const dt=last===null?0:Math.min(200,Math.max(0,now-last));
+    last=now;let moving=false;
+    for(const p of switches){
+      const goal=Number(p.selected);
+      if(p.throw===goal)continue;
+      const step=dt/176;
+      p.throw=goal?Math.min(1,p.throw+step):Math.max(0,p.throw-step);
+      moving=moving||p.throw!==goal;dirty=true;
+    }
+    warning=false;
+    for(const g of gates){
+      if(!g.enabled)continue;
+      const near=triggered(g.circuit,poses);
+      const before=g.level;
+      if(!g.seen){g.seen=true;g.level=Number(near);}
+      else g.level=near?Math.min(1,g.level+dt/489):Math.max(0,g.level-dt/736);
+      const phase=Math.floor(now/374)%2;
+      if(before!==g.level||near!==g.near||(near||g.level>0)&&phase!==g.phase)dirty=true;
+      g.phase=phase;
+      g.near=near;warning=warning||near||g.level>0;
+    }
+    if(pickup&&pickup.lit!==atSensor(poses))dirty=true;
+    if(dirty)draw(poses,now);
+    return warning||moving;
+  }
+  return {setTiles,setSensors,animate,get crossing(){return warning;}};
+}
+
+function siding(tiles){
+  return tiles[15]?.startsWith?.('WES')&&tiles[20]?.startsWith?.('EWS')&&
+    tiles[27]==='NE'&&tiles[32]==='WN'&&[16,17,18,19,28,29,30,31].every(i=>tiles[i]==='EW');
 }
 
 function scenery(parent,kit){
@@ -481,7 +793,7 @@ function scenery(parent,kit){
       oval(0x3c281d,sx,.252,sz,.021,.015,.021);
     }
     const dz=z+side;
-    when(tiles=>ids.every(i=>tiles[i]==='EW')&&[x-1,x,x+1].every(k=>!tiles[Math.round(k)+dz*12]));
+    when(tiles=>(ids.every(i=>tiles[i]==='EW')||(!main&&siding(tiles)))&&[x-1,x,x+1].every(k=>!tiles[Math.round(k)+dz*12]));
     const cz=z+side*.719;
     shadow(x+.057,cz-.032,1.77,.942);
     box(0xdacfaf,x,.041,cz,1.41,.082,.594);
@@ -507,6 +819,62 @@ function scenery(parent,kit){
   }
   station(4,6,1,true);station(8,1,-1,false);
 
+  // Both tracks serve a single island platform. Its ends clear the
+  // overhang of vehicles leaving either set of points.
+  when(siding);
+  const mid=5.5,z0=1.5;
+  shadow(mid,z0,4.68,1.325);
+  box(0x4d4940,mid,.051,z0,3.398,.091,.689);
+  box(0x887f68,mid,.093,z0,3.43,.032,.729);
+  box(0xcfc19d,mid,.111,z0,3.432,.016,.714);
+  for(const s of [-1,1]){
+    const edge=z0+.329*s;
+    box(0xedb434,mid,.122,edge,3.423,.008,.024);
+    for(let i=-8;i<=8;i++){
+      box(ivory,mid+i*.196,.124,edge+s*.018,.13,.006,.011);
+      box(steel,mid+i*.196,.071,edge+s*.028,.019,.074,.019);
+    }
+    for(const j of [-1,1]){
+      const x=mid+j*1.425;
+      for(const d of [-1,1])post(iron,x+d*.148,.236,z0+s*.177,.01,.231);
+      box(iron,x,.339,z0+s*.177,.346,.125,.033);
+      sign('北  岸',x,.339,z0+s*.195,.325,.108,s<0?pi:0);
+      box(0x3a4f4d,x,.399,z0+s*.177,.381,.018,.067);
+      if(s<0)continue;
+      box(0x784524,x,.151,z0,.702,.065,.17);
+      for(let i=-3;i<4;i++){
+        oval(i%2?0x678241:0x487339,x+i*.084,.207,z0,.084,.066,.077,i*.34);
+        oval(i%3===1?0xfa7351:0xf4b644,x+i*.084,.267,z0,.035,.039,.037);
+      }
+    }
+    box(0x275d65,mid,.482,z0+s*.119,1.936,.027,.262,0,s*.256);
+    box(0xd9b384,mid,.446,z0+s*.242,1.96,.028,.021);
+    lamp(0xffe2a6,mid,.421,z0+s*.183,1.814,.012,.022);
+    for(let k=-7;k<=7;k++)box(0x548580,mid+k*.124,.502,z0+s*.118,.012,.011,.256,0,s*.256);
+    for(let j=-1;j<=1;j++){
+      const x=mid+j*.824;
+      box(iron,x,.279,z0+s*.064,.041,.327,.042);
+      rod(oak,x,.315,z0+s*.064,x,.457,z0+s*.219,.017);
+      if(s>0)box(timber,x,.438,z0,.047,.041,.442);
+    }
+    sign('月 台 1',mid,.366,z0+s*.122,.328,.101,s<0?pi:0);
+  }
+  box(0x183f41,mid,.516,z0,1.96,.032,.047);
+  box(0x183f41,mid,.371,z0,.348,.132,.234);
+  for(const s of [-1,1]){
+    const x=mid+s*.415;
+    box(timber,x,.192,z0,.431,.034,.145);
+    box(oak,x,.229,z0,.438,.082,.015);
+    for(const k of [-1,1])box(iron,x+.136*k,.151,z0,.03,.076,.129);
+  }
+  for(let i=0;i<6;i++){
+    const x=mid+(i-2.5)*.345,z=z0+(i%2?.211:-.192);
+    box([0x215869,0xc84929,0xd99936][i%3],x,.199,z,.037,.072,.038);
+    oval(0xd29263,x,.255,z,.023,.024,.021);
+    oval(0x412f23,x,.27,z,.023,.016,.022);
+    for(const s of [-1,1])rod(iron,x+s*.012,.122,z,x+s*.01,.176,z,.008);
+    box(0x7c503a,x+.041,.146,z,.032,.052,.031);
+  }
 
   function cottage(x,z,height,c,wall=0xeec792,shop=''){
     occupy(x,z,.241,.196);
@@ -578,21 +946,31 @@ function scenery(parent,kit){
   }
   post(brass,7.611,1.402,2.132,.014,.26);
   // A road crossing and the creek bridge.
-  for(const x of [1,10]){
-    const z=x===1?3.87:3.76;
+  for(const {x,z} of crossings){
     when(t=>t[48+x]==='NS');
     for(const s of [-1,1]){
-      const tx=x+s*.24,tz=z+s*.19;
-      box(0x8c7865,x+s*.113,.025,z,.099,.034,.271);
-      box(iron,tx,.177,tz,.019,.351,.021);
-      for(let k=0;k<4;k++)box(0xffbc2f,tx,.062+k*.062,tz,.023,.031,.025);
+      const tx=x+s*.252,tz=z+s*.202;
+      shadow(tx+.017,tz-.025,.19,.22);
+      box(0x786759,x+s*.113,.024,z,.099,.035,.296);
+      for(let k=0;k<4;k++)box(0xa99884,x+s*.113,.042,z-.111+k*.074,.098,.002,.064);
+      box(steel,tx,.024,tz,.109,.044,.097);
+      post(iron,tx,.211,tz,.014,.389);
+      for(let k=0;k<5;k++)post(0xfcb02f,tx,.062+k*.061,tz,.015,.029);
+      box(0x7b471d,tx,.107,tz,.086,.135,.061);
+      box(0xffb327,tx,.116,tz,.09,.107,.064);
+      post(iron,tx,.138,tz,.032,.107,0,half);
+      post(steel,tx,.138,tz,.021,.114,0,half);
       for(const f of [-1,1]){
-        box(f<0?0xe59f27:0xffcc39,tx,.333,tz,.16,.025,.014,0,0,f*.687);
-        box(iron,tx+f*.031,.247,tz,.062,.069,.043);
-        lamp(f*s===1?0xff5134:0x8e221b,tx+f*.031,.247,tz-s*.025,.037,.031,.015);
+        box(0x232f34,tx,.355,tz+f*.005,.205,.033,.014,0,0,f*.653);
+        box(0xfbc132,tx,.355,tz+f*.005,.191,.022,.017,0,0,f*.653);
+        box(iron,tx+f*.038,.263,tz,.074,.066,.058);
+        box(iron,tx+f*.038,.291,tz,.065,.013,.078);
       }
-      box(0xb13624,tx,.132,z,.015,.021,.324);
-      for(let j=0;j<5;j++)box(ivory,tx,.132,z-.114+j*.059,.017,.023,.026);
+      box(iron,tx,.206,tz,.121,.054,.025);
+      for(const d of [-1,1])sign('平交道',tx,.206,tz+d*.014,.119,.051,d>0?0:pi);
+      post(steel,tx,.434,tz,.028,.048);
+      post(iron,tx,.45,tz,.033,.016);
+      box(0xfff4df,x+s*.394,.006,z,.023,.009,.29);
     }
     box(0x857464,x,.023,z,.073,.031,.274);
   }
@@ -604,7 +982,7 @@ function scenery(parent,kit){
   }
   for(const z of [1,6]){
     const x=river(z);
-    when(tiles=>tiles[z*12+Math.round(x)]==='EW');
+    when(tiles=>tiles[z*12+Math.round(x)]==='EW'&&(z!==1||!siding(tiles)));
     for(const s of [-1,1]){
       const u=z+s*.15;
       box(0x63382b,x,.026,u,.973,.053,.035);
@@ -643,7 +1021,7 @@ function scenery(parent,kit){
     const x=i+1;
     for(const z of [1,6]){
       const s=z===1?-1:1,tz=z-s*.207;
-      when(t=>t[z*12+x]==='EW');
+      when(t=>t[z*12+x]==='EW'&&(z!==1||x<4||x>7||!siding(t)));
       if(i%3===0){
         post(iron,x,.184,tz,.012,.367);
         box(iron,x,.348,tz,.066,.173,.045);
@@ -658,7 +1036,7 @@ function scenery(parent,kit){
         if(i%3===1)for(const d of [-1,1])sign('30',x+.014*d,.241,tz,.085,.072,d*half);
         const end=i%3===1?1:2;
         if(i+end<9){
-          when(t=>t[z*12+x]==='EW'&&t[z*12+x+end]==='EW');
+          when(t=>t[z*12+x]==='EW'&&t[z*12+x+end]==='EW'&&(z!==1||!siding(t)));
           for(const d of [-.068,0,.068]){
             rod(iron,x,.419,tz+d,x+end/2,.381,tz+d,.00155);
             rod(iron,x+end/2,.381,tz+d,x+end,.419,tz+d,.00155);
@@ -671,7 +1049,7 @@ function scenery(parent,kit){
     for(let i=0;i<6;i++){
       const x=2+i*1.389;
       if(Math.abs(x-river(z))<.4)continue;
-      when(t=>t[Math.round(z)*12+Math.round(x)]==='EW');
+      when(t=>t[Math.round(z)*12+Math.round(x)]==='EW'&&(z>2||!siding(t)));
       for(let j=0;j<13;j++){
         const u=x+j*.029,v=z+.041*Math.sin(j*1.814);
         const h=.031+.034*r();
@@ -783,6 +1161,114 @@ function coach(parent,kit,number){
 }
 
 
+// A short centre-cab diesel and two ISO-style ribbed container wagons.
+// The bogie spacing and couplers match the passenger set, so switching a
+// consist leaves all three car centres on the same points of the route.
+function freightCoach(parent,kit,i){
+  const car=new T.Group(),b=kit.batch(car);
+  car.name=i?'intermodal-flat-'+i:'yard-diesel';parent.add(car);
+  const {box,alloy,post,lamp,rod,shadow,sign}=b;
+  const diesel=0x116761,chrome=0xa6acaa,lemon=0xffc054,soot=0x243139;
+  shadow(0,0,.327,.811,.046);shadow(0,0,.217,.664,.0464);
+  box(soot,0,.076,0,.149,.041,.535);
+  box(0x252b2e,0,.064,0,.084,.019,.577);
+  box(0x46565a,0,.093,0,.184,.025,.546);
+  for(const side of [-1,1]){
+    box(soot,0,.066,side*.168,.135,.044,.133);
+    box(iron,0,.064,side*.271,.058,.027,.054);
+    for(const x of [-1,1]){
+      for(const d of [-1,1]){
+        const z=side*.168+d*.043;
+        post(0x1c2427,.052*x,.066,z,.026,.024,0,half);
+        post(0x91887b,.067*x,.066,z,.012,.009,0,half);
+      }
+      box(iron,.07*x,.068,side*.168,.015,.017,.114);
+    }
+    for(let j=-2;j<3;j++)box(lemon,.094*side,.09,j*.087,.008,.012,.041);
+  }
+  if(!i){
+    // Short hood at the nose, long hood behind the crew cab.
+    box(diesel,0,.153,.027,.129,.104,.443);
+    box(0x123e42,0,.206,.092,.122,.015,.286);
+    box(0x2e7470,0,.198,-.208,.127,.022,.092);
+    box(soot,0,.062,0,.132,.052,.175);
+    box(diesel,0,.156,-.078,.168,.114,.151);
+    box(0x183b44,0,.246,-.078,.17,.081,.15);
+    for(const s of [-1,1]){
+      box(0x70a2a5,0,.251,-.078+s*.076,.139,.055,.006);
+      box(diesel,0,.249,-.078+s*.081,.007,.061,.009);
+      box(0x99c2bd,s*.086,.255,-.078,.007,.05,.117);
+      box(diesel,s*.091,.249,-.079,.005,.069,.009);
+      box(lemon,s*.086,.169,-.078,.005,.018,.15);
+      sign('D 32',s*.088,.132,-.078,.082,.039,s*half);
+      box(lemon,s*.067,.164,.123,.008,.023,.249);
+      box(0x263839,s*.069,.153,.171,.008,.069,.1);
+      for(let k=0;k<7;k++)alloy(steel,s*.074,.154,.129+.014*k,.004,.057,.007);
+      box(lemon,s*.068,.166,-.203,.008,.028,.095);
+      lamp(0xffebac,s*.055,.134,-.25,.026,.019,.011);
+      for(const [a,z] of [[-.253,-.174],[.018,.249]]){
+        rod(lemon,s*.089,.179,a,s*.089,.179,z,.004);
+        for(const t of [a,z])rod(lemon,s*.089,.106,t,s*.089,.18,t,.004);
+      }
+      box(soot,0,.111,.268*s,.184,.056,.018);
+      for(let k=-2;k<=2;k++)box(lemon,k*.037,.111,.279*s,.017,.062,.007,0,0,-.42*s);
+    }
+    box(ivory,0,.294,-.078,.193,.021,.194);
+    box(lemon,0,.304,-.078,.172,.009,.181);
+    box(0xe0a340,0,.309,-.078,.069,.008,.078);
+    lamp(0xffeda9,0,.289,-.175,.042,.017,.008);
+    box(0x0b3a43,0,.167,-.248,.127,.074,.015);
+    sign('貨 運',0,.166,-.258,.089,.042,pi);
+    post(chrome,0,.232,.037,.026,.042);
+    post(soot,0,.26,.037,.03,.025);
+    post(chrome,0,.219,.158,.056,.019);
+    post(soot,0,.231,.158,.049,.009);
+    for(let j=0;j<6;j++){
+      const a=j*pi/3;
+      box(steel,.024*Math.cos(a),.238,.158-.024*Math.sin(a),.04,.005,.013,a+.32);
+    }
+    post(chrome,0,.24,.158,.012,.01);
+  }else{
+    const shell=i===1?0xb4482a:0x22678c;
+    const rim=i===1?0xd46b36:0x4685a0;
+    const rib=i===1?0x96361e:0x1e567b;
+    for(const s of [-1,1]){
+      box(0xb78d61,0,.108,s*.235,.177,.013,.056);
+      box(0x3a4249,s*.085,.115,0,.012,.019,.476);
+    }
+    const n=i===1?1:2;
+    for(let j=0;j<n;j++){
+      const len=n===1?.487:.236,z=n===1?0:(j-.5)*.25;
+      const hue=j?0xd9ab45:shell,trim=j?0xf7c968:rim;
+      box(hue,0,.192,z,.165,.161,len);
+      box(trim,0,.275,z,.172,.009,len);
+      for(let k=1;k<len/.029;k++){
+        const at=z-len/2+.029*k;
+        box(hue,0,.282,at,.152,.006,.013);
+        for(const s of [-1,1])box(j?0xb28234:rib,s*.083,.193,at,.005,.145,.013);
+      }
+      for(const s of [-1,1]){
+        box(trim,s*.085,.272,z,.009,.018,len);
+        box(trim,s*.085,.124,z,.009,.018,len);
+        box(soot,s*.089,.193,z,.007,.063,.138);
+        sign(j?'V R':'谷 運',s*.094,.193,z,.132,.061,s*half);
+        const back=z+s*len*.5;
+        box(rib,0,.191,back,.165,.141,.009);
+        box(trim,0,.195,back+s*.006,.005,.14,.005);
+        for(const d of [-1,1]){
+          box(trim,.082*d,.192,back,.012,.166,.014);
+          alloy(chrome,.036*d,.191,back+s*.007,.005,.134,.006);
+          box(brass,.036*d,.171,back+s*.011,.021,.006,.006);
+          box(0xe5cc98,.076*d,.281,back,.019,.008,.021);
+        }
+      }
+    }
+    if(i===2)for(const s of [-1,1])lamp(0xff4e33,s*.066,.104,.277,.018,.017,.011);
+  }
+  b.flush()();car.visible=false;
+  return car;
+}
+
 export function createDiorama(scene,asset=path=>path,wake=()=>{}){
   const owned=new Set();
   const kit=workshop(o=>{owned.add(o);return o;});
@@ -791,11 +1277,28 @@ export function createDiorama(scene,asset=path=>path,wake=()=>{}){
   tabletop(world,kit,outside);
   panorama(outside,kit,asset,wake);
   const track=rails(world,kit),town=scenery(world,kit);
-  const cars=[0,1,2].map(i=>coach(world,kit,i));
+  const mechanisms=controls(world,kit);
+  const passenger=[0,1,2].map(i=>coach(world,kit,i));
+  let cars=passenger,freight=null;
+  function setFreight(enabled){
+    if(enabled&&!freight)freight=[0,1,2].map(i=>freightCoach(world,kit,i));
+    const next=enabled?freight:passenger;
+    if(cars===next)return;
+    for(let i=0;i<3;i++){
+      next[i].position.copy(cars[i].position);
+      next[i].quaternion.copy(cars[i].quaternion);
+      next[i].visible=cars[i].visible;cars[i].visible=false;
+    }
+    cars=next;
+  }
   const empty=Array(96).fill(0);
-  track(empty);town(empty);
+  track(empty);town(empty);mechanisms.setTiles(empty);
   return {
-    setTiles(tiles){track(tiles);town(tiles);},
+    setTiles(tiles){track(tiles);town(tiles);mechanisms.setTiles(tiles);},
+    get crossing(){return mechanisms.crossing;},
+    animate:mechanisms.animate,
+    setSensors:mechanisms.setSensors,
+    setFreight,
     setCab(value){outside.visible=!!value;},
     placeTrain(poses){
       for(let i=0;i<cars.length;i++){

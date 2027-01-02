@@ -207,7 +207,7 @@ function instruments(panel, spec) {
   let previous = '';
   return t => {
     const speed = Math.max(0, Math.round(t.speed));
-    const target = spec.levels[t.level];
+    const target = t.modelTarget ?? spec.levels[t.level];
     const stops = t.path?.stops ?? [];
     const end = t.modelSign ?? stops.at(-1)?.name ?? '';
     const remaining = Math.max(0, (t.path?.length ?? 0) - t.pos);
@@ -494,7 +494,7 @@ export function createCockpit(sys) {
       else mat.emissive.setHex(0);
     }
     brake.pivot.rotation.x=t.level===0?.36:-.18;
-    power.pivot.rotation.x=.31-t.level*.21;
+    power.pivot.rotation.x=.31-(t.modelTarget==null?t.level*.21:t.modelTarget/86*.63);
     brake.tag.material.map.offset.y=t.level===0?0:.5;
     power.tag.material.map.offset.y=t.level>0?0:.5;
     return !!(disco||wiper||phase||horn||press);

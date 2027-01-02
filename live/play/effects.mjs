@@ -127,6 +127,17 @@ export function cabinEffects(button,asset){
       const source=context.createBufferSource();
       source.buffer=buf;source.connect(fx);source.start();
       source.onended=()=>source.disconnect();
+    }else if(action==='crossing'){
+      // A metal crossing bell, struck once per clapper stroke.
+      tone('sine',936,932,.39,.045);
+      tone('sine',2208,2203,.15,.012);
+      tone('sine',3430,3390,.08,.006);
+    }else if(action==='points'){
+      tone('triangle',208,63,.056,.21);
+      tone('square',390,81,.029,.026,.049);
+      tone('triangle',307,65,.048,.16,.096);
+    }else if(action==='detent'){
+      tone('triangle',670,295,.022,.058);
     }else if(action==='horn'){
       tone('sawtooth',227,234,.68,.034);
       tone('triangle',304,309,.77,.058);
