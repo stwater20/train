@@ -42,11 +42,13 @@ function metroRoute(base,search){
     if(i){
       const j=Math.min(service.indexOf(code),service.indexOf(codes[i-1]));
       const seed=(j*7+line.badge.charCodeAt(0))%5;
-      const distance=(light?410:airport?790:540)+seed*52;
+      const shape=typeof metroAlignment==='function'&&metroAlignment(codes[i-1],code,Math.max(85,trainLen+34));
+      const distance=shape?shape.distance:(light?410:airport?790:540)+seed*52;
       const dir=(a<b?1:-1), turn=(j%2?1:-1)*dir;
       const mid=pos+distance/2;
       const g=underground===layout(codes[i-1]).underground?turn*(3+seed):underground?-18:18;
-      curves.push({s:mid-70,e:mid+70,k:turn*(.0012+seed*.00022)});
+      if(shape)for(const c of shape.curves)curves.push({s:pos+c.s,e:pos+c.e,k:c.k});
+      else curves.push({s:mid-70,e:mid+70,k:turn*(.0012+seed*.00022)});
       grades.push({s:mid-100,e:mid+100,g});
       if(seed===4) limits.push({s:mid-80,e:mid+70,v:lineMax-15});
       pos+=distance;

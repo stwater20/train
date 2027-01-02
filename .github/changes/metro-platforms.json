@@ -1,0 +1,19 @@
+{
+  "level": "patch",
+  "title": {
+    "zh": "捷運月台燈箱換上新海報",
+    "en": "New posters on metro platforms",
+    "ja": "地下鉄ホームの新しいポスター"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "移除月台人物。進站時和從車窗往外看，可以看到「飛向日本」和「販賣機模擬器」的燈箱海報。",
+        "en": "Passenger figures have been removed from platforms. Look for backlit posters for the flight and vending machine simulators as you pull into a station.",
+        "ja": "ホームの人物モデルを撤去しました。入駅時や車窓から、フライトシミュレーターと自販機シミュレーターの電飾ポスターが見えます。"
+      },
+      "url": "/metro/drive/?line=r&start=R14&end=R15"
+    }
+  ]
+}

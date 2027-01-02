@@ -2489,6 +2489,7 @@ function positionView(dt){
   if(typeof driveRender==='function') driveRender(dt);
   if(!S.express && typeof eggTick==='function') eggTick(dt);
   passengerCamera(dt);
+  window.metroBoarding?.frame();
   if(S.film)scenic.view(dt);
   R3.nearTrack?.(cam.position,S.pos,S.v>95,R3.atmosphere?.under?0:rainLevel());
   if(typeof railAtmosphere!=='undefined')railAtmosphere.tick();

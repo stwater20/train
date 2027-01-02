@@ -1,0 +1,19 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "開門後可以上下車",
+    "en": "Step off and back on when the doors open",
+    "ja": "ドアが開いたら乗り降りできます"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "捷運停妥開門後，按「下車」或 B 鍵到月台，拖曳即可環視。列車和計時會暫停，按「上車」或 B 鍵就能回到原本的駕駛室或座位繼續行程。",
+        "en": "When the metro doors open, select Get off or press B. Drag to look around the platform. The train and clock wait until you select Get on or press B to return to your cab or seat.",
+        "ja": "停車してドアが開いたら「降りる」または B キーでホームに移動し、ドラッグで見回せます。列車と時計は止まります。「乗る」または B キーで元の運転台や座席に戻れます。"
+      },
+      "url": "/metro/drive/?line=bl&start=BL10&end=BL13"
+    }
+  ]
+}

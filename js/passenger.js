@@ -57,13 +57,13 @@ function rideUI(){
   const canvas=$('view');
   let drag=null;
   canvas.addEventListener('pointerdown',e=>{
-    if(!S.passenger||S.paused||!e.isPrimary||e.button!==0) return;
+    if(!S.passenger||S.onPlatform||S.paused||!e.isPrimary||e.button!==0) return;
     drag={id:e.pointerId,state:S,x:e.clientX,y:e.clientY,yaw:S.look,tilt:S.sitTilt||0};
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove',e=>{
     if(!drag||drag.id!==e.pointerId||!canvas.hasPointerCapture(e.pointerId)) return;
-    if(drag.state!==S||!S.passenger||S.paused){drag=null;return;}
+    if(drag.state!==S||!S.passenger||S.onPlatform||S.paused){drag=null;return;}
     if(!drag.moved){
       // A tap or a shaky finger must not cancel the platform-door view.
       if(Math.abs(e.clientX-drag.x)<5&&(S.seat!==3||Math.abs(e.clientY-drag.y)<5))return;
@@ -546,7 +546,7 @@ function stationPoster(){
 }
 
 function passengerCamera(dt){
-  const {cam}=R3, active=S.passenger&&S.phase==='run';
+  const {cam}=R3, active=(S.passenger||S.onPlatform)&&S.phase==='run';
   if(!active){
     if(R3.carriage?.group.visible){
       R3.carriage.group.visible=false;
@@ -580,6 +580,7 @@ function passengerCamera(dt){
   const moving=Math.min(1,S.v/10), quiet=reduceMotion.matches;
   const lean=quiet?0:clamp(-Math.atan(S.acc/9.81),-.2,.2)+Math.sin(3*t)*.027*moving;
   car.swing(lean);
+  if(S.onPlatform)return; // Preserve the original seat, head angle and view across the aisle.
   const sitting=S.seat===3;
   if(sitting&&S.seatedModel!==TRAIN.key)faceFromSeat(layout.seated);
   const diff=S.look-S.lookNow;

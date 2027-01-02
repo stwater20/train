@@ -55,7 +55,7 @@ function metroArchitecture(st,i){
 }
 
 function metroPlatforms(kit){
-  const {T,scene,ribbon,inst,tex,prints,FONT}=kit;
+  const {T,scene,ribbon,inst,tex,FONT}=kit;
   const metal=[],lit=[],leaves=[],lanterns=[],round=[],shadows=[],pools=[],risers=[];
   const ink=0x243440, steel=0xaab8ba;
   const palette=new Map();
@@ -88,9 +88,6 @@ function metroPlatforms(kit){
   function shadow(s,x,w,d){
     shadows.push({s,lat:x,h:PT+.018,sx:w,sy:1,sz:d});
   }
-  // r149 caches USE_INSTANCING_COLOR per material. Commuters carry all
-  // colours on their vertices, unlike the tinted columns and ceiling.
-  const crowd=metroCommuters(kit,shaded.clone(),shadow,gates.bays);
   // A single shared sprite handles diffuse spill and strip-light sheen
   // on the floor. No live lights or reflective render pass on phones.
   const spill=tex(128,128,ctx=>{
@@ -101,6 +98,12 @@ function metroPlatforms(kit){
   function wash(s,x,w,d,c){
     pools.push({s,lat:x,h:PT+.022,sx:w,sy:1,sz:d,c:color(c)});
   }
+  // 每班車只繪製兩次，進站端、側牆和背牆燈箱共用圖面。
+  const posters=['airplane','vending'].map(site=>{
+    const mat=material(tex(1152,480,(c,w,h)=>metroPoster(c,w,h,site,FONT)));
+    mat.name='metro-poster-'+site;
+    return mat;
+  });
   const deck=material(tex(512,1024,(ctx,w,h)=>{
     const tile=32;
     ctx.fillStyle='#767771'; ctx.fillRect(0,0,w,h);
@@ -464,7 +467,7 @@ function metroPlatforms(kit){
     const center=(bounds[0]+bounds[1])/2;
     const warm=['timber','gable','garden'].includes(form);
     const lightColor=warm?0xffe8b9:0xe5f9ff;
-    const signs=new Map(), info=wayfinding(st), ad=prints(st,index);
+    const signs=new Map(), info=wayfinding(st), ad=posters[seed&1],other=posters[1-(seed&1)];
     const transfer=main?interchange(st):null;
     const mural=material(tex(768,224,(ctx,w,h)=>metroMural(ctx,w,h,st,design)));
     mural.name='mural-'+st.code;
@@ -523,7 +526,7 @@ function metroPlatforms(kit){
             const t=s+bay*.5;
             box(t,x+side*.13,PT+1.58,.23,1.89,4.39,0x262322);
             led(t,x+side*.25,PT+1.58,.019,1.75,4.24,0xfff5dd);
-            face(t,x+side*.27,PT+1.58,4.17,ad?1.7:1.23,yaw,ad||mural);
+            face(t,x+side*.27,PT+1.58,4.17,1.735,yaw,Math.round((s-anchor)/bay)%2?other:ad);
           }
         }
         // Each island has its own service core. Keep all running rails clear.
@@ -559,7 +562,6 @@ function metroPlatforms(kit){
       strip(2.51,PT+.006,.042,.014,light?0xffb335:0x6e7779);
       if(bank.key){
         gates.build(st,index,side,X,bank,service);
-        crowd.wait(st,side,X,seed);
       }else{
         for(const y of [.52,.91,1.3])strip(2.01,PT+y,.09,.09,steel);
         for(let s=a+.1;s<b;s+=2.1)box(s,X(2.01),PT+.66,.09,1.32,.09,steel);
@@ -639,13 +641,14 @@ function metroPlatforms(kit){
           box(s,X(px),Y(px)-.335,.42,.038,.08,frame);
         }
       }
-      function facingPoster(s,x,w,angle){
+      function facingPoster(s,x,w,angle,graphic=ad){
         const h=w/2.4, z=Math.cos(angle), dx=Math.sin(angle);
         box(s,x,PT+1.44,w+.16,h+.16,.16,ink,0,-side*angle);
-        face(s-.09*z,x-side*.09*dx,PT+1.44,w,h,-side*angle,ad);
+        face(s-.09*z,x-side*.09*dx,PT+1.44,w,h,-side*angle,graphic);
         for(const t of [-1,1]) box(s-side*t*dx,x+t*z,PT+.47,.11,.94,.11,steel);
         shadow(s,x,w*1.2,2.65);
       }
+      if(boarding)facingPoster(a+.91,X(light?4.98:5.64),light?3.86:4.8,.12,other);
       // 月台出入口。錯開兩側的站務設施，保留站前觀景窗及停車牌淨空。
       function entrance(s){
         const x=X(island?span:span-1.48);
@@ -763,7 +766,7 @@ function metroPlatforms(kit){
           face(at,rear-side*.095,y,w,h,yaw,graphic);
           if(underground){
             box(at,rear,y-h*.5-.104,.23,.045,w+.21,frame);
-            if(graphic===ad)wash(at,X(span-1),2.68,w+.6,0xd2b592);
+            if(graphic===ad||graphic===other)wash(at,X(span-1),2.68,w+.6,0xd2b592);
           }
           box(at,rear,y+h/2+.09,.21,.045,w+.17,steel);
           if(!underground||island){
@@ -774,9 +777,9 @@ function metroPlatforms(kit){
         if(j%2===0){
           const orient=seed%3===1?1:-1;
           lightbox(s+orient*(light?2.85:3.35),PT+1.78,light?3.04:3.72,light?.76:.93,sign);
-          const art=ad&&(j===0?!boarding:j%4!==0)?ad:mural;
+          const art=(j===0?!boarding:j%4!==0)?(j%8<0?other:ad):mural;
           const w=light?4.65:5.78;
-          lightbox(s-orient*(light?1.37:1.64),PT+1.72,w,art===ad?w/2.4:w*224/768,art);
+          lightbox(s-orient*(light?1.37:1.64),PT+1.72,w,art===mural?w*224/768:w/2.4,art);
           // 長凳靠站名牌，畫面中央保留視線。
           const seat=s+orient*3.26;
           for(const dz of [-1.08,1.08]){
@@ -787,10 +790,10 @@ function metroPlatforms(kit){
           for(let k=0;k<3;k++) box(seat,X(span-1.3+k*.018),PT+.58+.117*k,.07,.1,2.72,wood);
           shadow(seat,X(span-1.55),1.86,3.85);
         }else{
-          // 側面燈箱以外，進站時另有朝向駕駛的站名牌和旅行海報。
+          // 側面燈箱以外，進站時另有朝向駕駛的站名牌和廣告燈箱。
           const under=s>start+2&&s<end-2;
           const panelX=X(postX-.12);
-          const angled=ad&&j===-3&&boarding;
+          const angled=j===-3&&boarding;
           if(under&&!angled&&!(j===3&&boarding)){
             const h=PT+Math.min(H-.75,2.63);
             // 對向月台只掛站名，避免誤標本班車的終點。
@@ -829,7 +832,6 @@ function metroPlatforms(kit){
   }
   function finish(){
     gates.finish();
-    crowd.finish();
     inst(solid,shaded,metal);
     inst(panelGeo,cladding,risers);
     inst(new T.BoxGeometry(1,1,1),bright,lit);
@@ -877,99 +879,4 @@ function metroPlatforms(kit){
     inst(flat,new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false,toneMapped:false}),shadows);
   }
   return {platform,finish};
-}
-
-// Small groups gather to either side of a door, leaving its centreline
-// clear. Each outfit is one indexed mesh, reused across the whole route.
-function metroCommuters({T,inst},shaded,shadow,bays){
-  const coats=[0x286877,0xb4714e,0xe6dfce,0x46516f,0x814555,0x74866d,0xd3a345,0x516882];
-  const groups=coats.map(()=>[]);
-  function model(index){
-    const pos=[],rgb=[],faces=[];
-    // Horizontal elliptical sections [height, half width, half depth,
-    // forward offset, lateral shift]. Bake soft overhead light into rings.
-    function sweep(colour,x,rings,n=7){
-      const base=new T.Color(colour);
-      const first=pos.length/3;
-      for(const [j,[y,w,d,z=0,shift=0]] of rings.entries()){
-        for(let k=0;k<n;k++){
-          const theta=(k+.25)*Math.PI*2/n,cs=Math.cos(theta),sn=Math.sin(theta);
-          const lit=(.78+.14*sn+.19*cs)*(j===0?.64:j===rings.length-1?1.24:1);
-          pos.push(x+shift+w*cs,y,z+d*sn);
-          rgb.push(base.r*lit,base.g*lit,base.b*lit);
-          if(j){
-            const a=first+(j-1)*n+k,b=first+(j-1)*n+(k+1)%n;
-            faces.push(a,a+n,b,b,a+n,b+n);
-          }
-        }
-      }
-      const end=first+(rings.length-1)*n;
-      for(let k=2;k<n;k++)faces.push(first,first+k-1,first+k,end,end+k,end+k-1);
-    }
-    const long=index%3===1,phone=index%3!==0,backpack=index%2===0;
-    const shirt=coats[index],trousers=[0x353842,0x39455c,0x75685b][index%3];
-    const skin=[0xe4b292,0xc88c6f,0xf1c6a4][index%3],hair=index%3?0x322929:0x1e2128;
-    for(const d of [-1,1]){
-      const x=d*.096,z=.047*d;
-      sweep(0x313a44,x,[[.008,.064,.127,z+.036],[.04,.069,.14,z+.036],[.112,.058,.086,z]],7);
-      sweep(trousers,x,[[.09,.062,.075,z],[.46,.072,.099,.022],[.79,.092,.123],[.92,.09,.113]],7);
-      sweep(shirt,d*.194,[[1.06,.057,.068,.014,d*.022],[1.29,.067,.077],[1.383,.052,.074,0,-d*.033]]);
-      if(phone){
-        sweep(shirt,d*.214,[[1.038,.053,.073,.025],[1.092,.064,.074,.086],[1.207,.054,.079,.245,-d*.129]],6);
-        sweep(skin,d*.074,[[1.16,.047,.049,.242],[1.222,.043,.062,.264],[1.265,.025,.045,.278]],6);
-      }else{
-        sweep(shirt,d*.213,[[.845,.046,.062,.064],[1.094,.058,.068,.017]],6);
-        sweep(skin,d*.217,[[.72,.028,.04,.086],[.786,.044,.05,.075],[.88,.034,.038,.061]],6);
-      }
-    }
-    sweep(shirt,0,[[long?.63:.84,long?.231:.192,.149],[1.07,.164,.124],[1.31,.194,.14],[1.37,.204,.115],[1.424,.075,.084]],9);
-    if(backpack){
-      sweep(0x233947,0,[[.92,.134,.059,-.171],[.98,.179,.108,-.175],[1.27,.164,.101,-.176],[1.369,.109,.084,-.153]],8);
-      sweep(0x425362,0,[[.985,.134,.036,-.254],[1.117,.127,.038,-.254]],7);
-      for(const d of [-1,1])sweep(0x273944,d*.12,[[1.06,.014,.02,.081],[1.31,.027,.024,.113],[1.423,.022,.056,.02]],6);
-    }
-    if(phone)sweep(0x1f262d,0,[[1.17,.058,.026,.296],[1.329,.058,.021,.326]],5);
-    if(index===1||index===7){
-      // Upright carry-on with a telescoping handle.
-      for(const d of [-1,1])sweep(0xa3adb4,.374+d*.064,[[.52,.012,.012],[.85,.012,.012]],5);
-      sweep(0x313745,.374,[[.83,.091,.019],[.861,.091,.019]],6);
-      sweep(index===1?0x49748b:0xb27840,.374,[[.031,.12,.184],[.077,.135,.2],[.514,.135,.2],[.55,.121,.174]],8);
-    }
-    sweep(skin,0,[[1.372,.064,.068],[1.525,.062,.068,.01]],7);
-    const tilt=phone?.045:0;
-    sweep(skin,0,[[1.447,.05,.059,.057+tilt],[1.507,.1,.103,.02+tilt],[1.617,.107,.117,tilt],[1.681,.078,.091,tilt]],10);
-    sweep(hair,0,[[1.516,.101,.092,tilt-.04],[1.604,.121,.134,tilt-.014],[1.661,.113,.121,tilt],[1.709,.074,.082,tilt],[1.72,.025,.043,tilt]],10);
-    if(long)sweep(hair,0,[[1.322,.097,.063,-.095],[1.51,.12,.095,-.053],[1.623,.113,.076,-.044]],8);
-    for(const d of [-1,1])sweep(hair,d*.04,[[1.553,.011,.011,.119+tilt],[1.572,.011,.011,.119+tilt]],5);
-    sweep(index%2?0xb4cfd5:0xe6e7e2,0,[[1.448,.052,.05,.071+tilt],[1.52,.095,.064,.083+tilt],[1.542,.089,.044,.084+tilt]],8);
-    const geometry=new T.BufferGeometry();
-    geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-    geometry.setIndex(faces);
-    return geometry;
-  }
-  function wait(st,side,X,seed){
-    if(ROUTE.planned)return;
-    const busy=st.transfer||st.spot?.art==='flight';
-    for(const [i,{d}] of bays.entries()){
-      const k=seed+23*i+side*37;
-      if(i!==0&&i!==1&&rnd(k)>(busy?.67:.36))continue;
-      const sign=rnd(k+1)>.5?1:-1;
-      const s=st.pos-d+sign*1.34;
-      if(side===(platformRight(st)?1:-1)&&(Math.abs(st.pos-s-18.56)<2.22||Math.abs(st.pos-s-23)<1.2))continue;
-      const count=busy&&rnd(k+2)<.49?2:1;
-      for(let j=0;j<count;j++){
-        const key=k+j*11,lat=X(2.91+.74*j+.18*rnd(key+4));
-        const size=.9+rnd(key+7)*.16;
-        const version=Math.floor(rnd(key+9)*groups.length);
-        const at=s+sign*(j*.22+rnd(key+3)*.13);
-        groups[version].push({s:at,lat,h:PT+.013,sx:size,sy:size,sz:size,
-          ry:-side*Math.PI/2+(rnd(key+6)-.5)*1.04});
-        shadow(at,lat,1.22,1.08);
-      }
-    }
-  }
-  return {wait,finish(){
-    groups.forEach((list,i)=>{if(list.length)inst(model(i),shaded,list);});
-  }};
 }

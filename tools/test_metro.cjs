@@ -98,8 +98,8 @@ async function checkStationArt(page,go){
     const go=async url=>page.goto(base+url,{waitUntil:'domcontentloaded'});
     for(const path of ['/?lang=zh','/en/','/ja/']){
       await go(path);
-      const credit=page.locator('.lobby footer .site-credit:last-child');
-      assert.equal(await credit.textContent({timeout:6000}),'SecTools.tw');
+      const credit=page.locator('.lobby footer .site-credit a:first-child');
+      assert.equal(await credit.locator('b').textContent({timeout:6000}),'SecTools.tw');
       assert.match(await credit.getAttribute('href'),/^https:\/\/sectools\.tw\/\?.*utm_campaign=lobby/);
       assert.equal(await page.locator('.metro-entry a').getAttribute('href'),path.split('?')[0]+'metro/');
     }

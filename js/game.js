@@ -113,6 +113,7 @@ function brakeDistance(n,to=0){
   return S.v*.65+(S.v*S.v-to*to)/(2*Math.max(.1,net));
 }
 function step(dt){
+  if(S.onPlatform)return; // Keep the train, doors and timetable together while off the train.
   if(S.express)return zeroTrain.step(dt);
   S.t+=dt;
   if(ENV.rain)S.ranInRain=true;
@@ -342,6 +343,7 @@ async function startGame(tut=false,options={}){
 const startTutorial=()=>startGame(true);
 /* 駕駛中把視角與控制器切回畫面頂端。 */
 function setPlaying(on){
+  window.metroBoarding?.reset();
   setPassenger(false); document.body.classList.toggle('playing',on);
   zeroTrain.display(on && S.express);
   if(on){ window.scrollTo(0,0); fitStopNames(); }

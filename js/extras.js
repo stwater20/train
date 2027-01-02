@@ -241,7 +241,13 @@ function bindVoiceChoices(area){
   loadVoices();
 }
 function unlockSpeech(){ if(!voiceOn || !('speechSynthesis' in window)) return; try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){} }
-const nm = st => ({zh:st.name, en:st.en||st.code||st.name, ja:st.ja||st.name});
+// A metro run stores display names in the UI language. Speak the names on
+// the bilingual platform signs even when the selected UI is English.
+const nm = st => {
+  const place=ROUTE.metro&&typeof metroPlaces!=='undefined'&&metroPlaces[st.slug];
+  if(place)return {zh:place[0],en:place[1],ja:st.ja||place[0]};
+  return {zh:st.name,en:st.en||st.code||st.name,ja:st.ja||st.name};
+};
 const ANN = {
   welcome(){
     if(window.jpPA)return window.jpPA.message('welcome');
@@ -257,7 +263,11 @@ const ANN = {
       const [zh,en,ja]=ROUTE.journey.name, end=nm(STATIONS.at(-1));
       return {zh:`歡迎搭乘${zh}，本班列車開往${end.zh}，下一站，${n.zh}。`, en:`Welcome aboard the ${en} to ${end.en}. Next stop, ${n.en}.`, ja:`${ja}、${end.ja}行きです。次は${n.ja}です。`};
     }
-    if(ROUTE.metro) return {zh:`歡迎搭乘${ROUTE.name}${ROUTE.planned?'模擬列車':''}，開往${t.zh}，下一站${n.zh}。`,en:`This train is bound for ${t.en}. The next stop is ${n.en}.`,ja:`${t.ja}行きです。次は${n.ja}です。`};
+    if(ROUTE.metro){
+      const line=typeof metroLineNames!=='undefined'&&metroLineNames[ROUTE.metro];
+      const zh=line?.[0]||(LANG==='zh'?ROUTE.name:'捷運');
+      return {zh:`歡迎搭乘${zh}${ROUTE.planned?'模擬列車':''}，開往${t.zh}，下一站${n.zh}。`,en:`This train is bound for ${t.en}. The next stop is ${n.en}.`,ja:`${t.ja}行きです。次は${n.ja}です。`};
+    }
     if(ROUTE.key==='yamanote')return {ja:'山手線内回り、上野・池袋方面行きです。次は神田です。',en:'Yamanote Line inner loop for Ueno and Ikebukuro. Next stop, Kanda.',zh:'山手線內環，往上野、池袋方向。下一站，神田。'};
     if(ROUTE.key==='chuo')return {ja:'中央線快速、高尾行きです。次は神田です。',en:'Chuo Line Rapid for Takao. Next stop, Kanda.',zh:'中央線快速，開往高尾。下一站，神田。'};
     if(ROUTE.key==='haneda'||ROUTE.key==='shinkansen') return {ja:`${ROUTE.key==='haneda'?'京急空港線':'東海道新幹線'}、${t.ja}行きです。次は${n.ja}です。`,en:`This train is bound for ${t.en}. Next stop, ${n.en}.`,zh:`本列車開往${t.zh}，下一站，${n.zh}。`};
@@ -292,9 +302,10 @@ const ANN = {
       ? {zh:`終點站${n.zh}到了，請全部旅客下車，別忘了您的隨身物品。`, en:`This is the terminal station, ${n.en}. All passengers please leave the train, and remember your belongings.`, ja:`終点、${n.ja}です。お忘れ物のないようご注意ください。`}
       : {zh:`${n.zh}站到了，下車時請小心月台間隙。`, en:`Arriving at ${n.en}. Please mind the gap when you exit the train.`, ja:`まもなく${n.ja}です。お降りの際は足元にご注意ください。`};
     if(ROUTE.key==='alishan' && !ROUTE.journey && last) return {zh:`祝山站快到了，海拔 2,451 公尺，是全台最高的火車站。下車後步行就能到觀日平台，請小心腳步。`, en:`We are arriving at Zhushan, 2,451 m above sea level — the highest station in Taiwan. The sunrise viewing platform is a short walk away. Please watch your step.`, ja:`まもなく祝山です。標高 2,451 m、台湾で最も高い駅です。展望台へは歩いてすぐです。足元にお気をつけください。`};
+    const station=ROUTE.metro&&n.zh.endsWith('站')?n.zh:n.zh+'站';
     return (last && !ROUTE.continues)
       ? {zh:`本列車即將抵達終點站${n.zh}，請帶好隨身行李，下車時請注意月台間隙，謝謝搭乘。`, en:`We are arriving at ${n.en}, the terminal station. Please take all your belongings and mind the gap. Thank you for travelling with us.`, ja:`まもなく終点${n.ja}です。お忘れ物のないよう、また足元にご注意ください。ご乗車ありがとうございました。`}
-      : {zh:`${n.zh}站快到了，要下車的旅客請準備，下車時請注意月台間隙。`, en:`We are now arriving at ${n.en}. Please mind the gap when leaving the train.`, ja:`まもなく${n.ja}です。お降りの際は足元にご注意ください。`}; },
+      : {zh:`${station}快到了，要下車的旅客請準備，下車時請注意月台間隙。`, en:`We are now arriving at ${n.en}. Please mind the gap when leaving the train.`, ja:`まもなく${n.ja}です。お降りの際は足元にご注意ください。`}; },
   late(min){ return {zh:`本列車目前延誤約 ${min} 分鐘，造成您的不便，敬請見諒。`, en:`This train is running about ${min} minute${min>1?'s':''} late. We apologise for the inconvenience.`, ja:`ただいまこの電車は約${min}分遅れております。ご迷惑をおかけしております。`}; },
   doors(){
     if(window.jpPA)return window.jpPA.message('doors');
@@ -309,6 +320,15 @@ const ANN = {
     return {zh:'為了您的安全，行車中請勿倚靠車門，並請照顧好身邊的小朋友。', en:'For your safety, please do not lean against the doors while the train is moving, and keep an eye on young children.', ja:'安全のため、走行中はドアに寄りかからないでください。お子様から目を離さないようお願いします。'}; },
   transfer(st){
     if(window.jpPA)return window.jpPA.message('transfer',st);
+    if(ROUTE.metro&&st.transfer&&!ROUTE.planned&&typeof metroLineNames!=='undefined'){
+      const names=st.transfer.split('、');
+      const lines=Object.entries(METRO.lines).filter(([,line])=>names.includes(line.name)).map(([key])=>metroLineNames[key]);
+      if(lines.length&&lines.every(Boolean)){
+        const zh=lines.map(line=>line[0]).join('、');
+        const en=lines.map(line=>line[1]).join(' and ');
+        return {zh:`轉乘${zh}的旅客請在本站下車。`,en:`Change here for ${en}.`,ja:`${st.transfer}はお乗り換えです。`};
+      }
+    }
     if(st.transfer&&!ROUTE.planned) return {zh:`轉乘${st.transfer}的旅客請在本站下車。`,en:`Change here for ${st.transfer}.`,ja:`${st.transfer}はお乗り換えです。`};
     const T={ '機場第一航廈':{zh:'前往第一航廈的旅客請在本站下車，搭乘飛機的旅客請預留報到時間。',en:'Passengers for Terminal 1, please get off here. If you are flying today, please allow time to check in.',ja:'第一ターミナルをご利用のお客様はお降りください。ご搭乗のお客様はお早めに手続きを。'},
               '江之島':{ja:'湘南モノレールはお乗り換えです。',en:'Please change here for the Shonan Monorail.',zh:'轉乘湘南單軌電車的旅客請在本站下車。'},

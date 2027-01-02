@@ -1,0 +1,37 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "從捷運駕駛室看沿線風景，停站開門後可上下車",
+    "en": "See the route from the metro cab and step out at stops",
+    "ja": "運転台から沿線の風景を楽しみ、停車駅で乗り降り"
+  },
+  "items": [
+    {
+      "area": "drive",
+      "text": {
+        "zh": "北捷 117 組相鄰站的站距和彎道改以路網軌跡估算。從圓山開往劍潭，跨過基隆河時，右前方可以看到圓山大飯店。反向開車，飯店會換到左側。",
+        "en": "Distances and curves for 117 adjacent pairs of Taipei Metro stations now follow simplified route data. Cross the Keelung River from Yuanshan to Jiantan and look for the Grand Hotel on the right. It appears on the left on the way back.",
+        "ja": "台北メトロの隣り合う117組の駅間距離とカーブを路線データから推定しました。圓山から劍潭へ基隆河を渡ると右手に圓山大飯店が見えます。復路では左手に移ります。"
+      },
+      "url": "/metro/drive/?line=r&start=R14&end=R16"
+    },
+    {
+      "area": "drive",
+      "text": {
+        "zh": "從關渡往竹圍，出隧道後能看到紅色的關渡大橋。文湖線沿途可見美麗華摩天輪和大湖公園錦帶橋。地下段補上隧道環片、消防管線和進站燈光。",
+        "en": "See the red arches of Guandu Bridge after leaving the tunnel for Zhuwei. The Wenhu Line passes the Miramar Ferris wheel and the footbridge at Dahu Park. Underground sections now feature tunnel segments, fire pipes and approach lights.",
+        "ja": "關渡から竹圍へ向かう途中、トンネルを抜けると赤い關渡大橋が現れます。文湖線では美麗華の観覧車と大湖公園の錦帯橋が見えます。地下区間には覆工や消火配管、駅手前の照明を追加しました。"
+      },
+      "url": "/metro/drive/?line=r&start=R25&end=R28"
+    },
+    {
+      "area": "drive",
+      "text": {
+        "zh": "安坑輕軌從新和國小往十四張，沿著安心橋的鋼桁架和白色斜張索跨越新店溪。",
+        "en": "Cross the Xindian River on the Ankeng LRT between Xinhe Elementary School and Shisizhang, framed by Anxin Bridge’s steel trusses and white cables.",
+        "ja": "安坑ライトレールの新和國小から十四張へ、鋼製トラスと白い斜張ケーブルに囲まれた安心橋で新店渓を渡ります。"
+      },
+      "url": "/metro/drive/?line=k&start=K08&end=K09"
+    }
+  ]
+}

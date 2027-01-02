@@ -1,0 +1,19 @@
+{
+  "level": "patch",
+  "title": {
+    "zh": "修正捷運車內廣播的站名",
+    "en": "Corrected station names in metro announcements",
+    "ja": "地下鉄の車内放送で駅名を修正"
+  },
+  "items": [
+    {
+      "area": "fix",
+      "text": {
+        "zh": "修正中英文廣播混用站名、轉乘線名和站碼的問題。現在英文廣播會念出 Jiantan，國語廣播也不會多念一次「台北車站」的「站」。",
+        "en": "Mandarin and English announcements now use the correct station and transfer line names. English announcements say Jiantan instead of R15, and Mandarin no longer repeats the last word in Taipei Main Station.",
+        "ja": "中国語と英語の車内放送で駅名と乗換路線名が混在する問題を修正しました。英語では R15 を Jiantan と読み、中国語では台北車站の「站」を繰り返しません。"
+      },
+      "url": "/metro/drive/?line=r&start=R09&end=R11"
+    }
+  ]
+}
