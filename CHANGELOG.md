@@ -6,6 +6,17 @@
 
 <!-- 此處只保留草稿。已驗收的更新放在 .github/changes/，由 Actions 在正式上線後寫入版本紀錄。 -->
 
+## v3.5.0 · 2027-01-02
+
+**莒光號與推拉式自強號**
+
+- 繞著莒光號的 E229 看一圈，從車頭的雙燈箱、V 字飾帶和外露風管，看到車頂的斜面格柵。最後一節客車也換上橢圓窗貫通門與紅色尾燈。 [前往體驗](https://train.sectools.tw/trains/models/?train=chu)
+- 推拉式自強號兩端的 E1000 換上長斜車頭。轉到側面，可以看到三角窗下方交會的兩條紅線，以及移到車頂的兩組大型通風箱。 [前往體驗](https://train.sectools.tw/trains/models/?train=ppush)
+- 莒光號駕駛台增加紙本時刻表和指針速度錶。推拉式自強號的編組螢幕可查看車門狀態，右側另有數字車速。兩車的牽引力與煞車缸壓力錶都會隨操作變化。 [前往體驗](https://train.sectools.tw/hualien/?train=e1000)
+- 兩款一般客車都採用 13 排、每排 4 席的配置。坐進莒光號的藍綠色座椅，或看看推拉式自強號紅色椅背上的山海圖案。窗邊還能看到束起的窗簾、行李架與座號。 [前往體驗](https://train.sectools.tw/hualien/?train=chukuang)
+
+[網站更新紀錄](https://train.sectools.tw/updates/#v3.5.0) · [本版差異](https://github.com/stwater20/train/compare/v3.4.0...v3.5.0) · [部署提交 e127514bc](https://github.com/stwater20/train/commit/e127514bc3eda30a69f152390b129f8fc410897a)
+
 ## v3.4.0 · 2027-01-02
 
 **普悠瑪、太魯閣與自強 3000**

@@ -1,6 +1,55 @@
 {
   "releases": [
     {
+      "version": "v3.5.0",
+      "date": "2027-01-02",
+      "level": "minor",
+      "sha": "e127514bc3eda30a69f152390b129f8fc410897a",
+      "title": {
+        "zh": "莒光號與推拉式自強號",
+        "en": "Chu-Kuang and push-pull Tze-Chiang",
+        "ja": "莒光号とプッシュプル自強号"
+      },
+      "items": [
+        {
+          "area": "drive",
+          "text": {
+            "zh": "繞著莒光號的 E229 看一圈，從車頭的雙燈箱、V 字飾帶和外露風管，看到車頂的斜面格柵。最後一節客車也換上橢圓窗貫通門與紅色尾燈。",
+            "en": "Look around E229 on the Chu-Kuang to see its twin headlight housing, V stripe, exposed hoses and sloping roof grille. The last coach has an oval window in the end door and red tail lights.",
+            "ja": "莒光号のE229には、前面の2灯式ライトケース、V字帯、ホースや屋根上の傾斜した通風口を再現しました。最後尾の客車には楕円窓の貫通扉と赤い尾灯が付きました。"
+          },
+          "url": "/trains/models/?train=chu"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "推拉式自強號兩端的 E1000 換上長斜車頭。轉到側面，可以看到三角窗下方交會的兩條紅線，以及移到車頂的兩組大型通風箱。",
+            "en": "Both E1000 locomotives on the push-pull Tze-Chiang now have a longer, sloping nose. Turn the model to see the red lines meet beneath the triangular cab window and the two vent housings on the roof.",
+            "ja": "プッシュプル自強号の両端に立つE1000形の前面を、傾斜の長い形に改めました。側面からは三角窓の下で合流する赤い帯と、屋根上の2つの通風箱が見えます。"
+          },
+          "url": "/trains/models/?train=ppush"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "莒光號駕駛台增加紙本時刻表和指針速度錶。推拉式自強號的編組螢幕可查看車門狀態，右側另有數字車速。兩車的牽引力與煞車缸壓力錶都會隨操作變化。",
+            "en": "The Chu-Kuang cab now pairs a paper timetable with an analogue speedometer. The push-pull cab shows door status across the train and repeats the speed in digits on the right. Both desks have working traction and brake cylinder gauges.",
+            "ja": "莒光号の運転台に紙の時刻表と針式速度計を追加しました。プッシュプル自強号では編成表示でドアの状態を確認でき、右側にも速度をデジタル表示します。どちらも牽引力とブレーキシリンダー圧の針が操作に連動します。"
+          },
+          "url": "/hualien/?train=e1000"
+        },
+        {
+          "area": "drive",
+          "text": {
+            "zh": "兩款一般客車都採用 13 排、每排 4 席的配置。坐進莒光號的藍綠色座椅，或看看推拉式自強號紅色椅背上的山海圖案。窗邊還能看到束起的窗簾、行李架與座號。",
+            "en": "Both standard coaches now have 13 rows of four seats. Compare the blue-green fabric on the Chu-Kuang with the red seats and illustrated headrest covers on the push-pull. Look up for the racks and seat numbers beside the tied curtains.",
+            "ja": "両列車の一般客車は横4席、13列の配置に。莒光号の青緑の座席と、プッシュプル自強号の赤い座席に掛かる山と海のイラスト入りカバーを見比べられます。窓側には束ねたカーテンや荷棚、座席番号もあります。"
+          },
+          "url": "/hualien/?train=chukuang"
+        }
+      ]
+    },
+    {
       "version": "v3.4.0",
       "date": "2027-01-02",
       "level": "minor",
