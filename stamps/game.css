@@ -167,8 +167,7 @@ nav { display:flex; gap:clamp(9px,1vw,20px); font-size:clamp(16px,1.27vw,25px) }
 :lang(zh) #story { text-align:left }
 #more,#board { display:flex; align-items:center; gap:.34em; color:#456566; font-weight:700; white-space:nowrap; font-size:.83em }
 #board { color:var(--ink); font-size:.96em }
-#board .icon:first-child { width:1.5em; height:1.5em }
-#more .icon,#board .icon:last-child { width:1em; height:1em }
+#board .icon { width:1.5em; height:1.5em }
 #actions { position:relative; justify-content:space-between; gap:.6em; margin-top:1.22em; padding-top:1.24em; border-top:2px dashed #cbb995 }
 
 #actions:after { right:-1.27em }
@@ -186,7 +185,7 @@ nav { display:flex; gap:clamp(9px,1vw,20px); font-size:clamp(16px,1.27vw,25px) }
 #challenge.replay { font-size:.94em; background:none; box-shadow:none; border:none; outline-offset:1px; text-shadow:none; color:var(--ink); padding:.5em .2em }
 #next { font-size:1em; flex:1; padding:.78em .2em; gap:.3em }
 .finished #board { font-size:.82em }
-.finished #board .icon:first-child { display:none }
+.finished #board .icon { display:none }
 :lang(en) #station { font-size:1.35em; letter-spacing:-.03em }
 :lang(en) #story { text-align:left; line-height:1.48 }
 :lang(en) #challenge,:lang(ja) #challenge { padding:.88em .5em; font-size:.96em; letter-spacing:0 }
@@ -297,7 +296,7 @@ select { border:1px solid #bca67c; background:#fffdf6; padding:.4em; border-radi
   #ticket { left:2%; width:35% }
   #actions { font-size:12px }
   #next { font-size:.95em }
-  #board .icon:first-child { display:none }
+  #board .icon { display:none }
   .storyTop { font-size:.9em }
   nav { font-size:14px }
 }
@@ -337,7 +336,6 @@ select { border:1px solid #bca67c; background:#fffdf6; padding:.4em; border-radi
   #actions .primary { font-size:1.06em; padding:.67em .26em }
   #actions .replay { font-size:.88em }
   :lang(en) #actions .primary,:lang(ja) #actions .primary { font-size:.98em }
-  :lang(en) .finished #board .icon:last-child { display:none }
 }
 @media (min-aspect-ratio:63/100) and (max-aspect-ratio:11/10) {
   #chart { width:129%; transform:translateX(-60%) }
@@ -385,7 +383,7 @@ select { border:1px solid #bca67c; background:#fffdf6; padding:.4em; border-radi
   #status .icon { display:none }
   #actions { font-size:.92em }
   :lang(en) #actions { font-size:.85em }
-  #board .icon:first-child { display:none }
+  #board .icon { display:none }
   #next { font-size:.88em }
   :lang(en) #station { font-size:1.18em }
 }

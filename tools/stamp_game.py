@@ -10,7 +10,7 @@ import stamp_guides
 
 PATH = '/stamps/'
 ART = '/stamps/photos/7350.webp'
-VERSION = '2027010105'
+VERSION = '2027010201'
 NAME = {'zh': '台灣鐵道集章旅', 'en': 'Taiwan Rail Stamp Journey', 'ja': '台湾鉄道スタンプ旅'}
 HOME = {'zh': '回首頁', 'en': 'Back to home', 'ja': 'ホームに戻る'}
 COPY = {

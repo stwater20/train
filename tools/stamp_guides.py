@@ -110,7 +110,7 @@ def generate(root, site, names, version, stops):
             timetable = local(lang, '/live/tra/' + record['slug'] + '/')
             official = 'https://www.trc.com.tw/tra-tip-web/tip/tip00H/tipH41/viewStaInfo/' + key
             def resource(link, caption):
-                return f'<a href="{escape(link)}" target="_blank" rel="noopener noreferrer">{caption} <span aria-hidden="true">↗</span></a>'
+                return f'<a href="{escape(link)}" target="_blank" rel="noopener noreferrer">{caption}</a>'
             links = resource(official, t('臺鐵官方站務資訊', 'Taiwan Railway station info', '台鉄公式・駅情報'))
             links += resource(s['source'], SOURCES[key][idx])
             if lesson['source'] != s['source']:

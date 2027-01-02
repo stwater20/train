@@ -21,7 +21,6 @@
     on:'<path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8.5q3 3.5 0 7M19 5q6 7 0 14"/>',
     off:'<path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/>',
     next:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
-    link:'<path d="M14 4h6v6M11 13l9-9M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/>',
     train:'<rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M9 7h6m-7 8h.1m7.8 0h.1M8 18l-3 4m11-4 3 4"/>',
     download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
     check:'<path d="m4 12 5 5L20 6"/>'
@@ -144,9 +143,9 @@
     $('feature').textContent=local(s.title);
     $('story').textContent=local(s.story);
     $('more').href=guidePath(s);
-    $('more').innerHTML=stationGuide+icon('link');
+    $('more').textContent=stationGuide;
     $('board').href=(lang==='zh'?'':'/'+lang)+'/live/tra/'+s.en.toLowerCase()+'/';
-    $('board').innerHTML=icon('train')+t('車站時刻','Departures','時刻表')+icon('link');
+    $('board').innerHTML=icon('train')+t('車站時刻','Departures','時刻表');
     $('postcard').src=illustration(s);
     $('postcard').style.objectPosition='50% '+(window.railPhotos[s.id].focus||50)+'%';
     photoCredit($('credit'),s);
@@ -258,7 +257,7 @@
       <div class="award">${icon('star')} ${stars()}</div>
       <h2 id="dialogTitle">${all?t('12 站全答對了！','All 12 solved!','全12駅クリア！'):t('答對了！','Correct!','正解！')}</h2>
       <p class="explain"><strong>${local(lesson.options[0])}</strong>${local(lesson.reason)}</p>
-      <a class="reference" href="${lesson.source}" target="_blank" rel="noopener noreferrer">${t('官方延伸閱讀','Official source','公式資料')}${icon('link')}</a>
+      <a class="reference" href="${lesson.source}" target="_blank" rel="noopener noreferrer">${t('官方延伸閱讀','Official source','公式資料')}</a>
       <div class="row"><button id="returnStamp" class="secondary">${t('回看站章','My stamp','スタンプへ')}</button>
         <button class="primary" id="returnBook">${album}${icon('next')}</button></div>`);
     $('returnStamp').onclick=back;
@@ -323,7 +322,7 @@
       `During Taiwan Railway’s 2022 stamp rally, the stamp at ${station(s)} was at the ${location}. Ask station staff about availability today.`,
       `2022年の台鉄スタンプラリーでは、${station(s)}のスタンプは${location}にありました。現在の設置状況は駅でご確認ください。`);
     return `<details><summary>${t('這站的實體章曾放在哪裡？','Where was the physical stamp?','当時の駅スタンプはどこに？')}</summary>
-      <p>${story} <a href="https://www.railway.gov.tw/tra-tip-web/tip/file/e58b6c12-3d4f-4807-870b-ceba80b82082" target="_blank" rel="noopener noreferrer">${t('臺鐵紀錄','Official list','台鉄の記録')} PDF ${icon('link')}</a></p></details>`;
+      <p>${story} <a href="https://www.railway.gov.tw/tra-tip-web/tip/file/e58b6c12-3d4f-4807-870b-ceba80b82082" target="_blank" rel="noopener noreferrer">${t('臺鐵紀錄','Official list','台鉄の記録')} PDF</a></p></details>`;
   }
 
   async function download(button,note,generate) {
@@ -348,8 +347,8 @@
       <p role="status" id="note">${stored?'':memoryWarning}</p>
       <div class="row">${actions}</div>
       <div class="resourceLinks">
-        <a href="${guidePath(s)}" target="_blank" rel="noopener">${stationGuide}${icon('link')}</a>
-        <a href="${official(s)}" target="_blank" rel="noopener noreferrer">${t('臺鐵官網','Taiwan Railway','台鉄公式')}${icon('link')}</a>
+        <a href="${guidePath(s)}" target="_blank" rel="noopener">${stationGuide}</a>
+        <a href="${official(s)}" target="_blank" rel="noopener noreferrer">${t('臺鐵官網','Taiwan Railway','台鉄公式')}</a>
       </div>
       ${stampHistory(s)}`);
     $('bonus').onclick=()=>ask(i,back||(()=>viewStamp()));
