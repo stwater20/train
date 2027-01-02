@@ -53,6 +53,18 @@ async function player(browser,width,height,errors){
   await p.waitForSelector('#modelTable[open] #modelCanvas');
   await wait('connected to table',()=>user.id&&user.l);
   assert.equal(user.commands.find(m=>m.action==='join')?.v,4);
+  await p.waitForSelector('#modelOrbit[aria-pressed=true]');
+  await p.waitForSelector('#modelCanvas[aria-busy=false]');
+  assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource')
+    .some(r=>r.name.includes('/first-person.mjs'))),false,'model link loaded a second 3D view');
+  await picture(p,'welcome-'+width,true);
+  if(user.l.driver===user.id){
+    await p.tap('#modelPower');
+    await wait('one tap to depart',()=>user.l.speed>0);
+    await p.tap('#modelBrake');
+    await wait('stopped',()=>!user.l.level&&!user.l.speed);
+  }
+  await p.tap('#modelTableView');
   return user;
 }
 
@@ -174,10 +186,28 @@ async function run(engine){
     await inspectGarage(b.p,568,320);
     await inspectGarage(b.p,320,568);
 
+    await openGarage(b.p);
+    await b.p.tap('#mgAuto');
+    await both('automatic placement clear of the host', (l,t)=>t?.driver===b.id&&t.private&&l.driver===a.id);
+    await b.p.waitForSelector('#modelOrbit[aria-pressed=true]');
+    await b.p.tap('#modelPower');
+    await both('automatic placement can depart',(l,t)=>t?.speed>0&&!l.level);
+    await b.p.tap('#modelBrake');
+    await both('guest stopped',(l,t)=>t&&!t.speed&&!t.level);
+    await garageAction(b.p,'store',b.l.trains[0].key);
+    await both('guest brought their train home',l=>!l.trains.length);
+    await b.p.tap('#modelTableView');
+    await cell(b.p,41);
+    await both('start a line on empty ground',l=>l.tiles[41]==='EW');
+    await b.p.tap('[data-tool="erase"]');await cell(b.p,41);
+    await both('remove the test piece',l=>!l.tiles[41]);
+    await b.p.tap('[data-tool="smart"]');
+
     // Both participants can build while the driver keeps the original train.
     await workshop(a.p,'Engineering');await a.p.tap('#modelDouble');await a.p.tap('#modelBuild');
     await both('shared inner loop',l=>l.tiles[66]==='EW');
     await a.p.tap('#modelTabTrack');
+    await b.p.tap('#modelManual');
     await b.p.tap('[data-tool="EW"]');await cell(b.p,41);
     await both('guest track',l=>l.tiles[41]==='EW');
     // Build a one-locomotive consist locally before taking any controls.

@@ -33,16 +33,105 @@
     if (theme === 'light') document.querySelector('meta[name=theme-color]').content = '#f2efe8';
   })();
 </script>
+<style>
+  /* Keep both recovery and dismissal usable even if the main CSS is missing. */
+  [hidden]{display:none!important}
+  #preparing{position:fixed;inset:0;z-index:1000;background:linear-gradient(165deg,#1f6565,#113b43);display:grid;place-content:center;justify-items:center;gap:16px;color:#fff7de;font:bold 16px/1.5 system-ui,sans-serif;text-align:center;padding:20px;letter-spacing:.06em}
+  #preparing svg{width:42px;height:42px;fill:none;stroke:#ffd467;stroke-width:1.8}
+  #bootRetry{min-height:48px;border:0;border-radius:24px;padding:0 28px;cursor:pointer;background:#ffd467;color:#183639;font:inherit}
+</style>
+<script>
+  // A failed static import never reaches app.mjs. Keep recovery independent of
+  // the module graph and install it before any render-blocking sheets.
+  window.railBoot = (() => {
+    const url = new URL(location.href);
+    const retry = 'playRetry';
+    const el = id => document.getElementById(id);
+    let loading = true;
+    const model = /^#(?:model(?:=|$)|diorama$)/.test(location.hash);
+    function reload() {
+      if (window.railPreview) return location.reload();
+      const next = new URL(location.href);
+      next.searchParams.set(retry, Date.now());
+      location.replace(next.href);
+    }
+    function fail(message) {
+      clearTimeout(timer);
+      if (!el('bootRetry')) {
+        document.addEventListener('DOMContentLoaded', () => fail(message), {once: true});
+        return;
+      }
+      el('preparing').hidden = false;
+      el('bootStatus').textContent = message;
+      el('bootRetry').hidden = false;
+      el('bootRetry').onclick = reload;
+    }
+    function failedImport(event) {
+      const script = event.target;
+      if (script.rel === 'stylesheet' && script.href && !script.dataset.retried) {
+        script.dataset.retried = 'true';
+        const fresh = new URL(script.href);
+        fresh.searchParams.set('retry', '1');
+        script.href = fresh.href;
+        return;
+      }
+      // WebKit leaves filename empty when a cached dependency lacks an export.
+      const missingExport = !event.filename && event.error && event.error.name === 'SyntaxError' &&
+        /Importing binding name/.test(event.message);
+      const moduleError = event.filename && event.filename.includes('/live/play/') && event.filename.includes('.mjs');
+      if (!loading || !(script.type === 'module' && script.src || moduleError || missingExport)) return;
+      loading = false;
+      if (!window.railPreview && !url.searchParams.has(retry)) return reload();
+      fail('遊戲程式載入失敗，請確認網路連線。');
+    }
+    window.addEventListener('error', failedImport, true);
+    const watch = () => setTimeout(() => {
+      // A stalled stylesheet also blocks first paint, including the retry button.
+      for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+        if (!link.sheet && !link.dataset.retried) {
+          link.dataset.retried = 'true';
+          link.media = 'print';
+          link.addEventListener('load', () => { link.media = 'all'; }, {once: true});
+        }
+      }
+      fail('載入時間較長，可以繼續等候或重新載入。');
+    }, 12000);
+    let timer = watch();
+    return {
+      start() {
+        loading = false;
+        clearTimeout(timer);
+        window.removeEventListener('error', failedImport, true);
+        el('bootRetry').hidden = true;
+        el('bootStatus').textContent = model ? '正在準備 N 規鐵道…' : '正在準備月台…';
+      },
+      fail,
+      loadingModel() {
+        el('bootStatus').textContent = '正在準備 N 規鐵道…';
+        timer = watch();
+      },
+      ready() {
+        clearTimeout(timer);
+        el('preparing').hidden = true;
+        if (url.searchParams.has(retry)) {
+          const current = new URL(location.href);
+          current.searchParams.delete(retry);
+          history.replaceState(history.state, '', current.href);
+        }
+      }
+    };
+  })();
+</script>
 <link rel="icon" href="/icons/icon.svg">
 <link rel="stylesheet" href="./style.css?v=2027010105">
 <link rel="stylesheet" href="./party-hud.css?v=2027010105">
 <link rel="stylesheet" href="./lobby.css?v=2027010105">
-<link rel="stylesheet" href="./travel.css?v=2027010112">
-<link rel="stylesheet" href="./model-table.css?v=2027010302">
+<link rel="stylesheet" href="./travel.css?v=2027010303">
+<link rel="stylesheet" href="./model-table.css?v=2027010303">
 <link rel="stylesheet" href="./model-save.css?v=2027010302">
 <link rel="stylesheet" href="./journal.css?v=2027010201">
 <script type="importmap">{"imports":{"three":"./vendor/three-0.160.0.module.min.js","./layout.mjs":"./layout.mjs?v=2027010302","./crowd.mjs":"./crowd.mjs?v=2027010112","./walk.mjs":"./walk.mjs?v=2027010112","./interactions.mjs":"./interactions.mjs?v=2026123101","./party.mjs":"./party.mjs?v=2027010105"}}</script>
-<script type="module" src="./app.mjs?v=2027010302"></script>
+<script type="module" src="./app.mjs?v=2027010303"></script>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -64,7 +153,11 @@
   <symbol id="copy" viewBox="0 0 24 24"><path d="M15 8h1a6 6 0 1 1 0 12H9m0-4H8A6 6 0 0 1 8 4h7M7 12h10"/></symbol>
   <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 </defs></svg>
-<div id="preparing" role="status"><svg aria-hidden="true"><use href="#rail"/></svg>正在準備月台…</div>
+<div id="preparing">
+  <svg aria-hidden="true"><use href="#rail"/></svg>
+  <span id="bootStatus" role="status">正在準備月台…</span>
+  <button id="bootRetry" type="button" hidden>重新載入</button>
+</div>
 <section id="lobby" aria-label="列車大亂鬥遊戲大廳">
   <div class="lobbyWrap">
     <div class="poster">

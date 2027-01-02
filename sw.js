@@ -11,6 +11,9 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const cacheable = url.origin === location.origin || /cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.host);
   if (!cacheable) return;
+  // A game retry must not receive the same partial network file or mixed
+  // module versions. Keep the usual fast path for other pages and visits.
+  if (url.origin === location.origin && url.pathname === '/live/net.json' && req.cache === 'reload') return;
   // 班表和版號皆需取得最新資料。離線時才退回快取。
   if (url.origin === location.origin && ['/live/timetable.json', '/releases.json'].includes(url.pathname)) {
     e.respondWith((async () => {
@@ -28,8 +31,20 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(CACHE).then(ca => ca.put(req, c)); return r; }).catch(() => caches.match(req).then(r => r || caches.match('/'))));
     return;
   }
-  e.respondWith(caches.match(req).then(hit => {
-    const net = fetch(req).then(r => { if (r && (r.ok || r.type === 'opaque')) { const c = r.clone(); caches.open(CACHE).then(ca => ca.put(req, c)); } return r; }).catch(() => hit);
-    return hit || net;
+  e.respondWith(caches.match(req).then(async hit => {
+    let retry = false;
+    if (e.clientId && url.origin === location.origin &&
+        url.pathname.startsWith('/live/play/') && /\.(?:m?js|css)$/.test(url.pathname)) {
+      const client = await self.clients.get(e.clientId).catch(() => null);
+      retry = client && new URL(client.url).searchParams.has('playRetry');
+    }
+    const net = fetch(req, retry ? {cache:'reload'} : {}).then(r => {
+      if (r && (r.ok || r.type === 'opaque')) {
+        const c = r.clone();
+        caches.open(CACHE).then(ca => ca.put(req, c)).catch(() => {});
+      }
+      return r;
+    }).catch(() => hit);
+    return retry ? net : hit || net;
   }));
 });

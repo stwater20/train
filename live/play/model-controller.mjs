@@ -183,7 +183,7 @@ export function createBench({root,action,tool,preview,notify,owner,sound,works})
     if(tab!=='Control')dial.cancel();
     mode=tab;
     root.dataset.rack=mode;
-    select(mode==='Track'?'EW':mode==='Points'?(focused()>=0?'switch':point()):'inspect');
+    select(mode==='Track'?'smart':mode==='Points'?(focused()>=0?'switch':point()):'inspect');
   }
   for(const name of modes)$('Tab'+name).onclick=()=>show(name);
   function setPoint(){

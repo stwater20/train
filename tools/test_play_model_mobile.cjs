@@ -40,6 +40,11 @@ async function player(browser,errors,direct=false){
   await p.goto(url+(direct?'#model':''));
   if(!direct)await p.tap('#modelEntry:enabled');
   await p.waitForSelector('#modelTable #modelCanvas');
+  await p.waitForSelector('#modelOrbit[aria-pressed=true]');
+  await p.waitForSelector('#modelCanvas[aria-busy=false]');
+  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  await picture(p,'first-view');
+  await p.tap('#modelTableView');
   await p.waitForFunction(()=>Number(document.querySelector('#modelCanvas').dataset.cellX)>0);
   await until('player identity from local /ws',()=>user.id);
   return user;
@@ -131,7 +136,9 @@ async function tapCell(p,index){
 
 async function tile(user,peer,tool,index){
   const {p}=user,expected=user.layout.tiles[index],start=user.sent.length;
-  await p.tap('#modelTable [data-tool="'+tool+'"]');
+  const selector='#modelTable [data-tool="'+tool+'"]';
+  if(!await p.isVisible(selector))await p.tap('#modelManual');
+  await p.tap(selector);
   await tapCell(p,index);
   const action=tool==='place'?'place':'track',value=tool==='erase'?0:tool;
   await until(tool+' at '+index+' on both players',()=>[user,peer].every(({layout:l})=>
@@ -246,7 +253,7 @@ async function dial(a,both){
 async function sidingTrip(a,b,both){
   for(const u of [a,b]){
     await u.p.tap('#modelEntry:enabled');
-    await u.p.waitForSelector('#modelTable #modelCanvas');
+    await u.p.tap('#modelTableView');
     await until('fresh table',()=>u.layout?.driver===a.id);
     assert.equal(u.sent.at(-1).v,4,'new controls require layout protocol v4');
   }

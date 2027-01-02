@@ -1,0 +1,45 @@
+{
+  "level": "minor",
+  "title": {
+    "zh": "N 規鐵道，第一班車出發",
+    "en": "All aboard N Gauge Railway",
+    "ja": "Nゲージ鉄道、最初の列車を走らせよう"
+  },
+  "items": [
+    {
+      "area": "game",
+      "text": {
+        "zh": "首頁「鐵道遊樂室」把「N 規鐵道」與「鐵道漫遊」分成兩個入口。想開模型列車就直達鐵道桌，想找出人群裡的真人就前往月台。",
+        "en": "Games & more now has two separate entrances. Open N Gauge Railway to drive a miniature train, or Railway Roam to spot other players on the platform.",
+        "ja": "ホームの「鉄道の遊び場」に2つの入口を用意しました。「Nゲージ鉄道」から模型の世界へ、「鉄道漫遊」からはプレイヤーを探す駅のホームへ直行できます。"
+      },
+      "url": "/"
+    },
+    {
+      "area": "game",
+      "text": {
+        "zh": "進入 N 規鐵道就能近看列車。坐上駕駛座，按「發車」跑第一圈，再從畫面下方切換跟拍、沿線和駕駛室視角。",
+        "en": "N Gauge Railway opens with a close-up of the train. Take the controls, start your first lap and switch between follow, trackside and cab views from the bottom bar.",
+        "ja": "Nゲージ鉄道は列車を追う視点から始まります。運転席に着いたら発車ボタンで最初の一周へ。画面下で追尾・沿線・運転台の視点を切り替えられます。"
+      },
+      "url": "/live/play/#model"
+    },
+    {
+      "area": "game",
+      "text": {
+        "zh": "按「鋪軌」後點空地開始新線，點缺口會自動配對直軌或彎軌。在車庫選好編組後，按「自動放車」找空軌，也能自己挑位置，和朋友各開一列。",
+        "en": "Tap open ground to start a line or a gap to fit a straight or curved piece. Choose a train in the garage and let the game find free track, or pick your own spot to drive alongside friends.",
+        "ja": "空き地をタップして新しい路線を敷き、線路の隙間には直線や曲線を自動でつなげます。車庫で編成を選んだら、自動または手動で空いた線路に置いて友達と運転できます。"
+      },
+      "url": "/live/play/#model"
+    },
+    {
+      "area": "fix",
+      "text": {
+        "zh": "修正遊戲程式、樣式或路網中斷時，畫面可能一直停在「正在準備月台」的問題。載入失敗會重試，仍未成功時可按「重新載入」，保留原本的邀請連結。",
+        "en": "Fixed a stuck platform screen when scripts, styles or network data failed to load. The game retries and offers a reload button that keeps your invitation link.",
+        "ja": "ゲームのプログラムやスタイル、路線データの読み込みに失敗すると、ホームの準備画面から進めなくなる問題を修正しました。再試行後も読み込めない場合は、招待リンクを保ったまま再読み込みできます。"
+      }
+    }
+  ]
+}

@@ -737,9 +737,8 @@ def rail_map_block(lang, route):
         for part in ('coast','stations'):
             tag+=f'<script src="js/shenao-{part}.js?v=2026122903"></script>\n'
     if not route:
-        tag += play_entry.ASSETS + '\n<template id="playEntry"><div class="platform play-stop">'
-        tag += stamp_game.entry(lang) + '\n'
-        tag += play_entry.entry(lang) + '</div></template>\n'
+        tag += play_entry.ASSETS + '\n<template id="playEntry">'
+        tag += play_entry.home(lang) + '\n' + stamp_game.entry(lang) + '</template>\n'
     return '<!--RAILMAP-->\n' + tag + '<!--/RAILMAP-->'
 
 def between(s, tag, body):

@@ -15,20 +15,19 @@ NAME = {'zh': '台灣鐵道集章旅', 'en': 'Taiwan Rail Stamp Journey', 'ja': 
 HOME = {'zh': '回首頁', 'en': 'Back to home', 'ja': 'ホームに戻る'}
 COPY = {
     'zh': ('火車集章小遊戲', '搭上線上列車，走訪台鐵環島路線的 16 座車站。從新竹的鐘樓到福隆的便當，看實景照片、答對在地小問答，蓋下原創紀念章，保存自己的集章冊。',
-           '搭火車環島答題，集齊 16 枚紀念章。', '出發', '請啟用 JavaScript 後遊玩。'),
+           '搭火車環島答題，集齊 16 枚紀念章。', '請啟用 JavaScript 後遊玩。'),
     'en': ('Station quiz game', 'Visit 16 stations on a virtual train trip around Taiwan. Answer questions about local landmarks, collect original stamps and save your stamp book.',
-           'Answer questions and collect 16 stamps.', 'Play', 'Please enable JavaScript to play.'),
+           'Answer questions and collect 16 stamps.', 'Please enable JavaScript to play.'),
     'ja': ('駅めぐりクイズ', 'オンラインで台湾鉄道の16駅をめぐるスタンプラリー。各地の名所にまつわるクイズに答えて、オリジナルスタンプを集めよう。スタンプ帳は保存できます。',
-           'クイズに答えて全16駅のスタンプを集めよう。', '出発', 'JavaScript を有効にしてください。'),
+           'クイズに答えて全16駅のスタンプを集めよう。', 'JavaScript を有効にしてください。'),
 }
 
 
 def entry(lang):
-    _, _, note, action, _ = COPY[lang]
+    _, _, note, _ = COPY[lang]
     return f'''<a class="stamps-entry" href="{local(lang, PATH)}">
-        <img src="/stamps/train.svg" width="288" height="288" alt="" loading="lazy" decoding="async">
-        <span><strong>{NAME[lang]}</strong><small>{note}</small></span>
-        <b>{action} <span aria-hidden="true">→</span></b></a>'''
+        <div><img src="/stamps/train.svg" width="112" height="82" alt="" loading="lazy" decoding="async"></div>
+        <span><strong>{NAME[lang]}</strong><small>{note}</small></span></a>'''
 
 
 def generate(root, site):
@@ -37,7 +36,7 @@ def generate(root, site):
     stops = stamp_guides.stations(root)
     urls = ''
     for lang, code in LANG.items():
-        label, info, _, _, noscript = COPY[lang]
+        label, info, _, noscript = COPY[lang]
         url = site + local(lang, PATH)
         title = escape(NAME[lang] + (' | ' if lang == 'en' else '｜') + label + ' | SecTools.tw')
         schema = json.dumps({'@context': 'https://schema.org', '@graph': [{

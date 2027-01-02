@@ -132,7 +132,13 @@ def main():
         html = (root/path.strip('/')/'index.html').read_text(encoding='utf-8')
         key=re.sub('^/(en|ja)/','/',path)
         assert f'<html lang="{("zh-Hant" if lang=="zh" else lang)}"' in html,path
-        if key in ('/', '/live/'):
+        if key == '/':
+            assert html.count(play_entry.ASSETS)==html.count(play_entry.home(lang))==1,path
+            assert 'href="/live/play/"' not in html,path
+            for target, art in (('model', 'n-gauge'), ('roam', 'roam')):
+                assert html.count(f'href="/live/play/#{target}" hreflang="zh-Hant"')==1,path
+                assert (root/'art/lobby'/f'{art}.jpg').is_file(), (path,art)
+        if key == '/live/':
             assert html.count('href="/live/play/" hreflang="zh-Hant"')==1,path
             assert html.count(play_entry.ASSETS)==html.count(play_entry.entry(lang))==1,path
         for hl,prefix in page_editions(key).items():

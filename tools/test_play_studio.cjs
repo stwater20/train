@@ -267,6 +267,7 @@ async function run(engine){
       assert.equal(await a.p.innerText('#modelLight span'),next);
     }
     await enter(b);
+    await b.p.tap('#modelTableView');
     await studio(a,b);
     await saveAndShare(a,b);
     await enter(a,base+'#model=valley');

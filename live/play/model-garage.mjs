@@ -1,3 +1,4 @@
+import {findParking} from './model-assist.mjs?v=2027010303';
 // The shared board owns the physical trains. Only the player's recent
 // formations are kept here, never driver identities or locations.
 import {MAX_TRAINS,manualTrains,trainForDriver} from './layout.mjs?v=2027010302';
@@ -32,7 +33,7 @@ export function createGarage({root,action,compose,place,ride,notice}){
       </div>
       <p id="mgNote"></p>
     </div>
-    <button id="mgPlace">選軌放車</button>`;
+    <div class="mgActions"><button id="mgPlace">自己選位置</button><button id="mgAuto">自動放車</button></div>`;
   root.append(d);
   const $=id=>d.querySelector('#mg'+id);
   let board,me,personal=true,chosen,marked,entries=load(),saved=true,lastList='';
@@ -59,7 +60,7 @@ export function createGarage({root,action,compose,place,ride,notice}){
     const mine=trainForDriver(board,me),busy=mine&&(mine.speed||mine.level);
     const cars=manualTrains(board).sort((a,b)=>(a.key??0)-(b.key??0));
     const maySwap=!busy&&!mine?.private;
-    $('Count').textContent=cars.length+' / '+MAX_TRAINS+' 列手動車 · '+board.people.length+' 人';
+    $('Count').textContent=cars.length+' / '+MAX_TRAINS+' 列 · '+board.people.length+' 人同桌';
     // Keep the focused button stable while the room ticks.
     const list=cars.map(t=>{
       const key=t.key??0,self=t===mine;
@@ -86,10 +87,12 @@ export function createGarage({root,action,compose,place,ride,notice}){
     $('Private').setAttribute('aria-pressed',String(personal));
     $('Shared').setAttribute('aria-pressed',String(!personal));
     const why=busy?'請先煞停':mine?.private?'先收回私人車':cars.length>=MAX_TRAINS?'桌上已滿，請先收車':'';
-    $('Place').disabled=!!why;
-    $('Place').textContent=why||(mine?'交出 '+number(mine)+' 號，':'')+'選軌放車';
-    $('Note').textContent=personal?'只有你能開。離桌或斷線會收車，編組保留在此裝置，不存進作品。':
-      '停妥交車後，大家都能接手。離桌時車會留下，也會存進作品。';
+    $('Place').disabled=$('Auto').disabled=!!why;
+    $('Auto').textContent=why||'自動放車';
+    $('Place').textContent='自己選位置';
+    $('Note').textContent=personal?'只有你能開，離開時自動收回車庫。':
+      '停車後可以交給朋友，離開時列車會留下。';
+    if(mine&&maySwap)$('Note').textContent='放車時會交出 '+number(mine)+' 號車。'+$('Note').textContent;
     if(!saved)$('Note').textContent+=' 目前只能暫存編組。';
     if(!maySwap)$('Note').textContent=why+'，就能換車。';
   }
@@ -103,10 +106,18 @@ export function createGarage({root,action,compose,place,ride,notice}){
     if(op==='ride')return ride(key);
     action(op,{key,...(op==='claim'&&{swap:true})});
   };
-  $('Place').onclick=()=>{
+  function put(auto){
+    const index=auto?findParking(board,me,chosen):null;
+    if(auto&&index==null){
+      $('Note').textContent='找不到合適空位，請先延長軌道或縮短編組。';
+      $('Note').scrollIntoView({block:'nearest'});
+      return;
+    }
     close();
-    place({consist:chosen.slice(),private:personal,swap:!!trainForDriver(board,me)});
-  };
+    place({consist:chosen.slice(),private:personal,swap:!!trainForDriver(board,me)},index);
+  }
+  $('Place').onclick=()=>put(false);
+  $('Auto').onclick=()=>put(true);
   $('Edit').onclick=()=>compose(chosen,c=>{
     remember(c);choices();paint();
     $('Options').firstElementChild.scrollIntoView({block:'nearest'});

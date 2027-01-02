@@ -1,20 +1,13 @@
-.lobby .platform.play-stop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
-.play-stop a.play-entry{margin:0}
-.play-stop .stamps-entry{
-  display:flex;align-items:center;gap:14px;overflow:hidden;min-height:104px;
-  color:#183d3a;background:linear-gradient(112deg,#ffe8ab,#fff6dc 40%);border:1px solid #ddc698;border-radius:16px;
-  padding:0 18px 0 10px;box-shadow:0 4px 12px #081b2a16
-}
-.stamps-entry img{width:min(26%,96px);height:auto;align-self:center}
-.stamps-entry>span{padding-block:10px}
-.stamps-entry strong,.stamps-entry small{display:block;text-wrap:balance;line-height:1.4}
-.stamps-entry strong{font-weight:800;font-size:18px}
-.stamps-entry small{color:#485a4f;font-weight:500;font-size:13px;margin-top:3px}
-.stamps-entry b{margin-left:auto;white-space:nowrap;padding:11px 17px;background:#126552;color:white;border-radius:12px;font-size:15px}
-.stamps-entry:is(:hover,:focus-visible) b{background:#074939}
-@media(max-width:1000px){
-  .lobby .platform.play-stop{grid-template-columns:1fr;gap:12px}
-}
+/* Keep the locomotive and traveller in frame on narrow game cards. */
+.play-mode[href$="#model"] img{object-position:65% center}
+.play-mode[href$="#roam"] img{object-position:44% center}
+.play-shelf .stamps-entry>div{background:linear-gradient(125deg,#ffe1a0,#ffefc8 45%,#f5c06c)}
+.play-shelf .stamps-entry img{object-fit:contain;padding:10%}
+.play-mode .play-meta{display:flex;flex-wrap:wrap;column-gap:10px;font:600 12px/1.5 system-ui,sans-serif;color:var(--subtle)}
+.play-mode .play-presence{font-style:normal}
+.play-mode .play-presence:not(:empty):before{background:var(--amber)}
+.play-mode.can-join .play-presence:before{background:#28b78a}
+
 a.play-entry{display:flex;align-items:center;gap:14px;border:1px solid #ffffff26;border-radius:16px;
   background:linear-gradient(112deg,#155957,#103341 65%,#10454c);padding:10px 18px 10px 10px;margin:14px 0;
   text-align:left;line-height:1.4;color:#fff;text-decoration:none;box-shadow:0 4px 12px #081b2a16}
@@ -25,16 +18,11 @@ a.play-entry .play-meta{display:flex;align-items:center;flex-wrap:wrap;column-ga
   font-size:12px;color:#b9deda;margin-top:4px;font-weight:500}
 a.play-entry .play-presence{white-space:nowrap;color:#ffdc9d}
 a.play-entry.can-join .play-presence{color:#98f3cb}
-a.play-entry .play-presence:not(:empty):before{content:"";display:inline-block;background:currentColor;
+.play-presence:not(:empty):before{content:"";display:inline-block;background-color:currentColor;
   width:6px;height:6px;margin:0 5px 2px 0;border-radius:50%}
 a.play-entry b{margin-left:auto;white-space:nowrap;padding:11px 17px;background:#ffbd68;color:#142337;border-radius:12px;font-size:15px}
 a.play-entry:is(:hover,:focus-visible) b{background:#ffdf97}
 @media(max-width:600px){
-  .lobby .platform.play-stop{margin-top:12px}
-  .play-stop .stamps-entry{gap:10px;padding-right:10px;border-radius:13px}
-  .stamps-entry strong{font-size:16px}
-  .stamps-entry small{font-size:12px}
-  .stamps-entry b{font-size:14px;padding:11px 9px}
   a.play-entry{padding:10px;gap:8px;border-radius:13px}
   a.play-entry svg{width:min(23%,76px)}
   a.play-entry strong{font-size:16px}
@@ -42,9 +30,8 @@ a.play-entry:is(:hover,:focus-visible) b{background:#ffdf97}
   a.play-entry b{padding:11px 9px;font-size:14px}
 }
 @media(max-width:420px){
-  .play-stop .stamps-entry{gap:8px}
-  .stamps-entry b,a.play-entry b{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;font-size:0;border-radius:50%}
-  .stamps-entry b span,a.play-entry b span{font-size:18px}
+  a.play-entry b{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;font-size:0;border-radius:50%}
+  a.play-entry b span{font-size:18px}
 }
 #randomF + a.play-entry{padding:10px;gap:8px}
 #randomF + a.play-entry svg{width:min(22%,68px)}

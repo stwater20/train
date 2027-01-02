@@ -1,7 +1,7 @@
 // node tools/test_home_entry.cjs [origin] — run against the generated site.
 'use strict';
 const assert=require('node:assert/strict');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const base=(process.argv[2]||'http://127.0.0.1:8128').replace(/\/$/,'');
 const playLink='a[href="/live/play/"]';
 const labels={
@@ -9,9 +9,14 @@ const labels={
   en:['Railway Roam',/Build tracks.*blend in.*real players/,/Multiplayer.*Chinese/],
   ja:['鉄道漫遊',/線路.*人混み.*プレイヤー/,/マルチプレイ.*中国語版/]
 };
+const homeLabels={
+  zh:['N 規鐵道',/鋪軌.*自己的列車/,/月台.*真人/,/全服 12 人在線/],
+  en:['N Gauge Railway',/track.*your own train/,/crowd.*players/,/12 online in total/],
+  ja:['Nゲージ鉄道',/線路.*自分の列車/,/人混み.*プレイヤー/,/全体で 12 人接続中/]
+};
 
 async function run(){
-  const browser=await chromium.launch({channel:'chrome'});
+  const browser=process.env.ENGINE==='webkit'?await webkit.launch():await chromium.launch({channel:'chrome'});
   try{
     const page=await browser.newPage({isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'});
     page.setDefaultTimeout(8000);
@@ -22,12 +27,13 @@ async function run(){
       if(map)maps.push(map[1]);
     });
     const active={online:12,available:3,full:false};
-    let status=active;
+    let status=active, polls=0;
     await page.route('**/*',r=>{
       const url=r.request().url();
-      if(url==='https://rail-play.sectools.tw/status')return r.fulfill({
-        headers:{'Access-Control-Allow-Origin':'*'},json:status
-      });
+      if(url==='https://rail-play.sectools.tw/status'){
+        polls++;
+        return r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:status});
+      }
       return url.startsWith(base+'/')?r.continue():r.abort();
     });
     await page.addInitScript(()=>{
@@ -46,12 +52,15 @@ async function run(){
         LngLatBounds:class {extend(){}}
       };
     });
-    async function checkEntry(entry,lang){
-      const [title,game,mode]=labels[lang];
-      assert.equal(await page.locator(playLink).count(),1);
+    async function checkEntry(entry,lang,hash=''){
+      const [roam,both,mode]=labels[lang];
+      const [model,build,find,presence]=homeLabels[lang];
+      const title=hash==='#model'?model:roam;
+      const game=hash==='#model'?build:hash==='#roam'?find:both;
+      assert.equal(await page.locator(playLink).count(),hash?0:1);
       assert.equal(await entry.getAttribute('hreflang'),'zh-Hant');
       assert.equal(await entry.getAttribute('data-language'),lang);
-      assert.equal(await entry.evaluate(a=>a.href),base+'/live/play/');
+      assert.equal(await entry.evaluate(a=>a.href),base+'/live/play/'+hash);
       assert.equal(await entry.locator('strong').textContent(),title);
       const description=await entry.locator('small').textContent();
       assert.match(description,game);
@@ -64,8 +73,9 @@ async function run(){
           if(!await page.locator('#overviewMore').evaluate(el=>el.open))await page.tap('#overviewMore > summary');
         }
         await entry.scrollIntoViewIfNeeded();
-        await page.locator('.play-entry.can-join').waitFor();
-        assert.match(await entry.locator('.play-presence').textContent(),/^12 /);
+        await entry.locator('.play-presence').filter({hasText:hash?presence:/^12 /}).waitFor();
+        assert.ok(await entry.evaluate(a=>a.classList.contains('can-join')));
+        if(hash)await entry.locator('img').evaluate(img=>img.decode());
         assert.match(await entry.locator('.play-meta').textContent(),mode);
         assert.ok(await entry.evaluate(a=>{
           const r=a.getBoundingClientRect();
@@ -77,15 +87,19 @@ async function run(){
       }
       // Refresh the visible card as if returning from another browser tab.
       status={online:128,available:0,full:true};
+      const before=polls;
       await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
-      await page.locator('.play-entry:not(.can-join) .play-presence').filter({hasText:'128'}).waitFor();
+      await entry.locator('.play-presence').filter({hasText:'128'}).waitFor();
+      assert.equal(await entry.evaluate(a=>a.classList.contains('can-join')),false);
+      assert.equal(polls,before+1,'only one request for both games');
       assert.equal(await entry.locator('small').textContent(),description);
       status={online:0,available:0,full:false};
       await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
-      await page.locator('.play-entry:not(.can-join) .play-presence:empty').waitFor({state:'attached'});
+      await entry.locator('.play-presence:empty').waitFor({state:'attached'});
       assert.equal(await entry.locator('small').textContent(),description);
       assert.match(await entry.locator('.play-meta').textContent(),mode);
       status=active;
+      await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
     }
     async function visit(path,line){
       maps.length=0;
@@ -101,9 +115,12 @@ async function run(){
       assert.equal(await page.locator('#routeArt').getAttribute('data-line'),'hualien');
       assert.equal(await page.locator('.line-card[aria-current]').getAttribute('data-route'),'hualien');
       assert.equal(await page.evaluate(()=>corridor===RAIL_MAP.hualien&&!!corridor?.bearing.length),true);
-      const entry=page.locator('.play-shelf + .play-stop > a.play-entry');
-      await entry.waitFor();
-      const stamps=page.locator('.play-stop > .stamps-entry');
+      const games=page.locator('.play-shelf > div > a');
+      const entry=games.first();
+      const stamps=page.locator('.play-shelf .stamps-entry:last-child');
+      await stamps.waitFor();
+      assert.equal(await games.count(),9);
+      assert.equal(await page.locator('.play-mode').count(),2);
       assert.equal(await stamps.getAttribute('href'),prefix+'stamps/');
       const original=await entry.elementHandle();
       await page.evaluate(()=>showLobby());
@@ -111,8 +128,9 @@ async function run(){
       assert.equal(await entry.evaluate((node,old)=>node===old,original),true);
       assert.equal(await stamps.count(),1);
       assert.equal(await stamps.evaluate(a=>a.scrollWidth<=a.clientWidth+1),true);
-      assert.equal(await page.locator('.play-stop + #travelTitle').count(),1);
-      await checkEntry(entry,lang);
+      assert.equal(await page.locator('.play-shelf + #travelTitle').count(),1);
+      await checkEntry(entry,lang,'#model');
+      await checkEntry(games.nth(1),lang,'#roam');
       await visit(prefix+'enoden/?vs=652A','enoden');
       assert.deepEqual(maps,['enoden']);
       assert.match(await page.locator('.challenge').textContent(),/652/);
@@ -128,7 +146,7 @@ async function run(){
     await visit('/thsr/?train=n700st','thsr');
     assert.equal(await page.evaluate(()=>TRAIN.key),'n700st');
     assert.deepEqual(errors,[]);
-    console.log('Home routes and shared trips OK. Railway Roam on all 6 Home/Live pages OK at 320, 390, 844 and 1366 px, including active, full and empty status.');
+    console.log('Home routes and shared trips OK. Both game cards and the Live banner passed in all 3 languages at 320, 390, 844 and 1366 px, including active, full and empty status.');
   }finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

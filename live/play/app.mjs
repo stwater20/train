@@ -1,5 +1,5 @@
 import { preferences } from './preferences.mjs?v=2027010112';
-import { createTour } from './tour.mjs?v=2027010201';
+import { createTour } from './tour.mjs?v=2027010303';
 import { mission } from './mission.mjs?v=2027010105';
 import { boarding,gameName } from './lobby.mjs?v=2027010112';
 import { createNetwork } from './network.mjs';
@@ -44,11 +44,29 @@ function notice(message){
   timer=setTimeout(()=>$('notice').hidden=true,2800);
 }
 
-async function start(){
-  const net=preview?.net || await fetch('/live/net.json',{cache:'no-cache'}).then(r=>{
-    if(!r.ok)throw Error('Missing rail network');
-    return r.json();
-  });
+async function loadNetwork(){
+  if(preview?.net)return preview.net;
+  // Abort the body read too. A connection can stall after the HTTP headers.
+  for(const retry of [false,true]){
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),retry?9000:5000);
+    try{
+      const response=await fetch('/live/net.json'+(retry?'?retry=1':''),{
+        cache:retry?'reload':'no-cache',signal:controller.signal
+      });
+      if(!response.ok)throw Error('Missing rail network');
+      const net=await response.json();
+      if(!Object.keys(systems).every(key=>net?.sys?.[key]?.V?.length&&net.sys[key].E?.length&&net.st?.[key]))
+        throw Error('Incomplete rail network');
+      return net;
+    }catch(error){
+      if(retry)throw error;
+      text('bootStatus','路網資料載入中斷，正在重試…');
+    }finally{clearTimeout(timeout);}
+  }
+}
+
+async function start(net){
   const graph=createNetwork(net);
   const stations=Object.fromEntries(Object.keys(systems).map(sys=>[sys,graph.stations(sys)]));
   // Import only public route information. Seats, crews and the decision to
@@ -166,19 +184,39 @@ async function start(){
       act({type:'dress',...tour.journal.appearance()});
       act({type:'visit',station:id});
     }});
-  let table,openingTable=false,autoTable=['#model','#diorama'].includes(location.hash)||location.hash.startsWith('#model=');
+  const directModel=home&&(/^#model(?:=|$)/.test(location.hash)||location.hash==='#diorama');
+  let table,openingTable=false,autoTable=false;
+  // Opening a shared model link shouldn't take over an active station or cab.
+  let seatSlot=directModel?'rail-play-model-seat':'rail-play-seat';
+  function saveSeat(model){
+    const slot=model?'rail-play-model-seat':'rail-play-seat';
+    try{
+      if(slot!==seatSlot&&sessionStorage.getItem(seatSlot)===seatKey)sessionStorage.removeItem(seatSlot);
+      if(seatKey)sessionStorage.setItem(slot,seatKey);
+    }catch{}
+    seatSlot=slot;
+  }
   async function openTable(){
     if(openingTable||table?.active||!home)return;
     openingTable=true;
     controls.stop();
     try{
       if(!table){
-        const {modelTable}=await import('./model-table.mjs?v=2027010302');
-        table=modelTable({sound,asset,send:act,redraw:syncSeat,park:()=>eye?.park()});
+        const {modelTable}=await import('./model-table.mjs?v=2027010303');
+        table=modelTable({sound,asset,send:act,reconnect(){
+          if(socket)lost(socket);
+          connect();
+        },redraw(){
+          saveSeat(table.active);
+          syncSeat();
+          if(!table.active&&!eye&&!broken)loadEye();
+        },park:()=>eye?.park()});
       }
       if(home)table.open(ready?me?.id:null);
     }catch(error){
       console.error('Model table unavailable',error);
+      if(directModel&&!$('preparing').hidden)throw error;
+      if(!table&&!eye&&!broken)loadEye();
       notice('暫時無法開啟模型桌，請重試');
     }finally{openingTable=false;}
   }
@@ -774,7 +812,7 @@ async function start(){
     if(!station)exitTo='';
   }
   let seatKey='';
-  try{seatKey=sessionStorage.getItem('rail-play-seat')||'';}catch{}
+  try{seatKey=sessionStorage.getItem(seatSlot)||'';}catch{}
   function relink(){
     const left=Math.ceil((holding-Date.now())/1000);
     $('relink').hidden=!holding;
@@ -791,8 +829,9 @@ async function start(){
       tour.resume(msg.spotScore);
       me=msg;tour.journal.sync(me);ready=true;seatKey=msg.key||'';
       if(table?.active)table.connect(me.id);
-      else if(msg.layout)autoTable=true;
-      try{sessionStorage.setItem('rail-play-seat',seatKey);}catch{}
+      else if(msg.layout&&location.hash==='#roam')act({type:'layout',action:'leave'});
+      else if(msg.layout&&!openingTable)autoTable=true;
+      saveSeat(table?.active||autoTable||openingTable);
       text('who',me.name);$('offline').hidden=true;$('drive').disabled=$('ride').disabled=false;
       $('connection').classList.add('ready');$('connection').disabled=true;
     }else if(msg.type==='state'){
@@ -838,8 +877,11 @@ async function start(){
     document.querySelector('.real').href='/live/#'+(mapTrip.sys==='trtc'?'st-trtc-'+mapTrip.from:mapTrip.sys+'-'+mapTrip.run);
   }else select('tra');
   fleet();showView(home?'station':'walk');
-  $('preparing').hidden=true;
-  loadEye();
+  // On a model deep link, don't allocate a second WebGL scene under the table.
+  if(directModel){
+    window.railBoot.loadingModel();
+    await openTable();
+  }else loadEye();
   if(preview){
     send=preview.connect(receive,{
       plan:()=>({sys:plan.sys,from:plan.from,to:plan.to,mission:'bento',risk:job.risk}),
@@ -931,10 +973,16 @@ async function start(){
   window.addEventListener('pageshow',()=>{if(paused){paused=false;connect();}});
   connect();
 }
-start().catch(error=>{
-  $('preparing').hidden=true;
-  console.error(error);
-  $('entryError').hidden=false;text('entryError','無法載入遊戲，請確認連線再重新整理。');
-  text('online','載入失敗');$('offline').hidden=false;
-  text('offline','無法載入多人地圖，請重新整理後再試。');
-});
+async function boot(){
+  window.railBoot.start();
+  let net;
+  try{
+    net=await loadNetwork();
+    await start(net);
+    window.railBoot.ready();
+  }catch(error){
+    console.error(error);
+    window.railBoot.fail(net?'遊戲啟動失敗，請重新載入。':'路網資料載入失敗，請確認網路連線。');
+  }
+}
+boot();

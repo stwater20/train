@@ -1,6 +1,23 @@
-"""Shared link to the Traditional Chinese multiplayer game."""
-ASSETS = ('<link rel="stylesheet" href="/css/play-entry.css?v=2027010201">'
-          '<script defer src="/js/play-entry.js?v=2027010201"></script>')
+"""Multiplayer links for the home game shelf and live map."""
+ASSETS = ('<link rel="stylesheet" href="/css/play-entry.css?v=2027010301">'
+          '<script defer src="/js/play-entry.js?v=2027010301"></script>')
+
+
+def home(lang):
+    mode, model, roam = {
+        'zh': ('多人連線', ('N 規鐵道', '和朋友一起鋪軌，開自己的列車。'),
+               ('鐵道漫遊', '混入月台人群，找出藏在旅客裡的真人。')),
+        'en': ('Multiplayer · In Chinese', ('N Gauge Railway', 'Lay track with friends and drive your own train.'),
+               ('Railway Roam', 'Blend into the crowd and spot the other players on the platform.')),
+        'ja': ('マルチプレイ・中国語版', ('Nゲージ鉄道', '友達と線路をつなぎ、自分の列車を走らせよう。'),
+               ('鉄道漫遊', 'ホームの人混みにまぎれて、ほかのプレイヤーを探そう。')),
+    }[lang]
+    return '\n'.join(f'''<a class="play-mode" href="/live/play/#{target}" hreflang="zh-Hant" data-language="{lang}">
+        <div><img alt="" loading="lazy" decoding="async" width="640" height="300" src="/art/lobby/{art}.jpg"></div>
+        <span><strong>{title}</strong><small>{description}</small>
+          <em class="play-meta">{mode}<i class="play-presence"></i></em></span></a>'''
+        for target, art, (title, description) in (('model', 'n-gauge', model), ('roam', 'roam', roam)))
+
 
 def entry(lang):
     title, description, mode, action = {

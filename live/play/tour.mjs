@@ -104,7 +104,7 @@ export function createTour({controls,motion,prefs,sound,send,notice,refresh,view
           <button data-stop="6050" aria-pressed="false">關山<small>GUANSHAN</small></button>
         </div>
         <button id="startTrip" class="board">${icon('walk')}<span id="startLabel">準備月台中…</span>${icon('arrow')}</button>
-        <button id="modelEntry">${icon('rail')}<span>N 規模型桌</span><small>一起拼軌・開車</small>${icon('arrow')}</button>
+        <button id="modelEntry">${icon('rail')}<span>N 規鐵道</span><small>一起鋪軌・開車</small>${icon('arrow')}</button>
         <div class="tripLinks"><button id="homeBook">${icon('book')}旅行手帳</button><button id="partyLink">${icon('flags')}派對遊戲</button></div>
       </div>
     </div>

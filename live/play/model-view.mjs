@@ -1,3 +1,4 @@
+import {smartTrack} from './model-assist.mjs?v=2027010303';
 import * as T from 'three';
 import {createLighting} from './model-light.mjs?v=2027010302';
 import {createDiorama} from './model-scenery.mjs?v=2027010302';
@@ -332,6 +333,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
       cam.position.copy(centre).add(offset);cam.lookAt(centre);
       draw(cam,distance,side?.84:1);
     }
+    if(canvas.getAttribute('aria-busy')==='true')canvas.setAttribute('aria-busy','false');
     last=now;
     if(animating||(rolling&&now-received<2200))wake();
     else if(!reduced&&lens!=='table'&&twilight!==0)idle=setTimeout(wake,70);
@@ -364,7 +366,8 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     hoverCell=i;
     highlight.visible=i>=0&&!previewTiles;
     branch.visible=highlight.visible&&TURNOUTS.includes(tool);
-    ghost.visible=branch.visible||(highlight.visible&&TILES.includes(tool));
+    const piece=tool==='smart'?smartTrack(state?.tiles,i):tool;
+    ghost.visible=branch.visible||(highlight.visible&&TILES.includes(piece));
     highlight.material.color.setHex(tool==='erase'?0xff6955:tool==='place'?0x65e8ff:0xffef90);
     function curve(attr,tile){
       for(let j=0;j<attr.count;j++){
@@ -373,7 +376,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
       }
       attr.needsUpdate=true;
     }
-    if(ghost.visible)curve(samples,activeRail(tool));
+    if(ghost.visible)curve(samples,activeRail(piece));
     if(branch.visible)curve(branchSamples,activeRail(tool.slice(0,3)+'1'));
     if(i>=0)highlight.position.set(i%12,.078,Math.floor(i/12));
     wake();

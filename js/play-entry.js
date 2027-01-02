@@ -1,28 +1,38 @@
-// Keep one link and one poller, including when a route change redraws the lobby.
+// Reuse the cards and one status request when a route change redraws the lobby.
 (() => {
   const template=document.getElementById('playEntry');
-  const link=(template?.content||document).querySelector('.play-entry');
-  if (!link) return;
+  const links=template?template.content.querySelectorAll('.play-mode'):document.querySelectorAll('.play-entry');
+  if (!links.length) return;
   if (template) {
-    const card=document.getElementById('ovCard'), row=link.parentElement;
+    const card=document.getElementById('ovCard'), stamps=template.content.querySelector('.stamps-entry');
     const mount=()=>{
-      const games=card.querySelector('main > .play-shelf');
-      if (games && games.nextElementSibling!==row) games.after(row);
+      const games=card.querySelector('main > .play-shelf > div');
+      if (games && games!==links[0].parentElement) {
+        games.prepend(...links);
+        games.append(stamps);
+      }
     };
     new MutationObserver(mount).observe(card,{childList:true});
     mount();
   }
-  const presence=link.querySelector('.play-presence');
+  // /status reports both games together, not the population of either mode.
   const format={
-    zh:(n,full)=>n+' 人在線'+(full?' · 已滿':''),
-    en:(n,full)=>n+' online'+(full?' · Full':''),
-    ja:(n,full)=>n+' 人接続中'+(full?'・満員':'')
-  }[link.dataset.language];
-  let visible=false, timer, request;
+    zh:(n,full)=>template?'全服 '+n+(full?' 人 · 已滿':' 人在線'):n+' 人在線'+(full?' · 已滿':''),
+    en:(n,full)=>n+' online'+(template?' in total':'')+(full?' · Full':''),
+    ja:(n,full)=>(template?'全体で ':'')+n+' 人接続中'+(full?'・満員':'')
+  }[links[0].dataset.language];
+  function show(text,joinable){
+    for (const link of links) {
+      link.querySelector('.play-presence').textContent=text;
+      link.classList.toggle('can-join',joinable);
+    }
+  }
+  const visible=new Set();
+  let timer, request;
   async function refresh(){
     clearTimeout(timer);
     request?.abort();
-    if (!visible || document.hidden) return;
+    if (!visible.size || document.hidden) return;
     const controller=request=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),5000);
     try {
@@ -31,20 +41,23 @@
       const {online,available,full}=await response.json();
       if (request!==controller) return;
       if (![online,available].every(n=>Number.isInteger(n)&&n>=0)) throw Error();
-      presence.textContent=online?format(online,full):'';
-      link.classList.toggle('can-join',online>0&&available>0&&!full);
+      show(online?format(online,full):'',online>0&&available>0&&!full);
     } catch {
       if (request!==controller) return;
-      presence.textContent='';
-      link.classList.remove('can-join');
+      show('',false);
     } finally {
       clearTimeout(timeout);
-      if (request===controller && visible && !document.hidden) timer=setTimeout(refresh,30000);
+      if (request===controller && visible.size && !document.hidden) timer=setTimeout(refresh,30000);
     }
   }
-  new IntersectionObserver(([entry])=>{
-    visible=entry.isIntersecting;
-    refresh();
-  }).observe(link);
+  const observer=new IntersectionObserver(entries=>{
+    const wasVisible=visible.size>0;
+    for (const e of entries) {
+      if (e.isIntersecting) visible.add(e.target);
+      else visible.delete(e.target);
+    }
+    if (wasVisible!==(visible.size>0)) refresh();
+  });
+  for (const link of links) observer.observe(link);
   document.addEventListener('visibilitychange',refresh);
 })();

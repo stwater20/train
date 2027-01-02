@@ -25,7 +25,9 @@ if(out)mkdirSync(out,{recursive:true});
     await go('/');
     assert.equal(await page.evaluate(()=>STYLE),'smooth');
     assert.equal(await page.locator('.scene-preview').getAttribute('href'),'/about/');
-    assert.deepEqual(await page.locator('.play-shelf a').evaluateAll(list=>list.map(a=>a.pathname)),['/track/','/dispatch/','/lofi/','/zero/','/bento/','/trains/models/']);
+    await page.waitForSelector('.play-shelf .play-mode');
+    assert.deepEqual(await page.locator('.play-shelf a').evaluateAll(list=>list.map(a=>a.pathname+a.hash)),
+      ['/live/play/#model','/live/play/#roam','/track/','/dispatch/','/lofi/','/zero/','/bento/','/trains/models/','/stamps/']);
     for(const style of ['block','smooth']){
       await page.locator('#cabPicks [data-dialog=style]').click();
       await page.locator('[data-style='+style+']').click();
