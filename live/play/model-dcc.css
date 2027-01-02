@@ -1,0 +1,140 @@
+#modelTable #modelDCC{
+  --mint:#8ee3c2;--amber:#ffcc7b;--tint:var(--mint);
+  position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;
+  padding:0;margin:0;border:0;border-radius:0;background:#102d33;color:#fff9e9;
+  font:15px/1.32 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  overflow:hidden;overscroll-behavior:none
+}
+#modelDCC[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#modelDCC [data-train="0"]{--tint:var(--mint)}
+#modelTable #modelDCC[data-train="1"],#modelDCC [data-train="1"]{--tint:var(--amber)}
+#modelDCC .dcHead,#modelDCC .dcRow,#modelDCC .dcRead,#modelDCC .dcRail{
+  display:flex;align-items:center;gap:7px
+}
+#modelTable #modelDCC button{padding:0 9px;min-width:0;white-space:nowrap;font-size:14px;touch-action:manipulation}
+#modelDCC .dcHead{
+  padding:calc(7px + env(safe-area-inset-top)) var(--pad-r) 7px var(--pad-l);
+  background:linear-gradient(#1c4649,#113338);border-bottom:1px solid #0004;position:relative;z-index:1
+}
+#modelDCC .dcHead strong{margin-right:auto;letter-spacing:.045em}
+#modelDCC .dcHead button{min-width:44px}
+#modelTable #modelDCC #dcEStop{background:linear-gradient(#c44532,#9a3428);border:1px solid #ff996c91;box-shadow:0 2px 0 #4b2219}
+#modelDCC .dcStage{
+  position:relative;min-height:0;min-width:0;overflow:hidden;
+  background:radial-gradient(ellipse,#538880,#153b3d 80%)
+}
+#modelDCC[data-light="2"] .dcStage{background:radial-gradient(ellipse,#2a4357,#0c1827)}
+#dcCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#modelTable #modelDCC .dcMark{position:absolute;left:0;top:0;border:0;background:none;width:44px;height:44px;padding:0}
+#modelDCC .dcMark span{
+  position:relative;font-size:13px;line-height:21px;padding:0 5px;font-weight:800;
+  border:1px solid var(--tint);border-radius:7px;background:#102d33ef;color:var(--tint);
+  box-shadow:0 2px 5px #0006
+}
+#modelDCC .dcMark[aria-pressed=true] span{color:#0b2729;background:var(--tint)}
+#modelDCC .dcMark span:after{content:"";position:absolute;top:100%;left:calc(50% - 5px);border:5px solid transparent;border-top-color:var(--tint)}
+#modelDCC .dcMark[data-side=left] span:after{top:calc(50% - 5px);left:100%;transform:rotate(-90deg)}
+#modelDCC .dcMark[data-side=right] span:after{top:calc(50% - 5px);left:-10px;transform:rotate(90deg)}
+#modelDCC .dcMark[data-side=bottom] span:after{top:-10px;transform:rotate(180deg)}
+#modelDCC .dcMark.dcHorn span{box-shadow:0 0 0 5px #fff8ae6b,0 0 0 11px #fff8ae45}
+#dcMessage{
+  position:absolute;top:12px;left:50%;transform:translateX(-50%);pointer-events:none;
+  width:max-content;max-width:94%;border-radius:12px;padding:8px 15px;
+  border:1px solid #fef5ce3d;background:#071f24ed;color:#ffe6ac;
+  font-size:14px;text-align:center;box-shadow:0 2px 18px #1d0b073d
+}
+#modelDCC .dcRack{
+  position:relative;display:grid;gap:8px;align-content:center;width:min(100%,650px);
+  justify-self:center;padding:9px var(--pad-r) max(10px,env(safe-area-inset-bottom)) var(--pad-l);
+  background:linear-gradient(#21494b,#102d33);box-shadow:inset 0 1px #ffffff1f
+}
+#modelDCC .dcRail{gap:4px;font-size:12px;font-weight:700;color:#b7d2ca}
+#modelDCC .dcRail span{margin-right:3px}
+#modelDCC .dcRail i{
+  font-style:normal;line-height:18px;flex:1;border-radius:4px;text-align:center;
+  background:#0c282e;color:#a3bcb9
+}
+#modelDCC .dcRail i:not([data-train="-1"]){background:var(--tint);color:#102d33;box-shadow:inset 0 2px #ffffff47}
+#modelDCC .dcTrains{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#modelTable #modelDCC .dcTab{
+  padding:8px 10px;gap:8px;text-align:start;background:#092930d9;border-color:#badbc12b;min-height:62px
+}
+#modelTable #modelDCC .dcTab[aria-pressed=true]{border-color:var(--tint);box-shadow:inset 0 0 0 1px var(--tint),0 2px 5px #0003}
+#modelDCC .dcNum{font-size:17px;color:#0c292c;background:var(--tint);font-weight:800;border-radius:7px;padding:5px 4px}
+#modelDCC .dcName small,#modelDCC .dcSpeed small{display:block;font-size:12px;color:#b3cec7;font-weight:500;margin-top:3px}
+#modelDCC .dcWaiting .dcName small{color:#ffab8d;font-weight:700}
+#modelDCC .dcSpeed{margin-left:auto;text-align:end}
+#modelDCC .dcSpeed b{font-size:23px;line-height:1;color:var(--tint)}
+#modelDCC .dcSpeed small{font-size:10px;margin-top:1px}
+#modelDCC .dcDial{padding:3px 1px 0}
+#modelDCC .dcRead{justify-content:space-between;font-size:13px;color:#c6dbd5;padding:0 3px}
+#modelDCC #dcTarget{color:var(--tint);font-size:14px}
+#modelTable #modelDCC #dcPlus,#modelTable #modelDCC #dcMinus{flex:0 0 44px;border:0;background:none;font-size:23px}
+#dcThrottle{
+  flex:1;appearance:none;-webkit-appearance:none;cursor:pointer;min-width:0;height:44px;
+  margin:0;touch-action:none;border:0;padding:0;background:
+    linear-gradient(to right,var(--tint) var(--fill),#061f23 var(--fill)) center / 100% 8px no-repeat,
+    repeating-linear-gradient(90deg,#8ba4a45e 0 1px,transparent 1px calc(100% / 18)) center / 100% 19px no-repeat
+}
+#dcThrottle::-webkit-slider-thumb{appearance:none;width:27px;height:34px;border:2px solid #fff5db;border-radius:8px;background:linear-gradient(#fff5db,#c49660);box-shadow:0 3px 6px #001c22}
+#dcThrottle::-moz-range-thumb{width:24px;height:30px;border:2px solid #fff5db;border-radius:8px;background:linear-gradient(#fff5db,#c49660);box-shadow:0 3px 6px #001c22}
+#modelDCC .dcRow button{flex:1}
+#modelTable #modelDCC .dcKeys button{padding:0 3px;gap:5px}
+#modelDCC .dcKeys svg{width:17px;height:17px}
+@media(max-width:390px),(orientation:landscape) and (max-width:1340px){
+  #modelDCC .dcKeys svg{display:none}
+}
+#modelTable #modelDCC .dcKeys button[aria-pressed=true],#modelTable #modelDCC .dcKeys .dcHorn{color:var(--tint);border-color:var(--tint);background:#0b302f}
+#modelTable #modelDCC #dcGo{background:var(--tint);color:#103034}
+#modelTable #modelDCC #dcAll,#modelTable #modelDCC #dcSave{background:linear-gradient(#ffe2a1,#edb76c);color:#2a2721;box-shadow:0 2px #965430}
+#modelTable #dcOptions{
+  width:min(94%,390px);max-height:92dvh;margin:auto;padding:19px;border-radius:19px;
+  background:#14393d;color:#fff9e9;border:1px solid #b9d3d04a;overscroll-behavior:contain
+}
+#dcOptions::backdrop{background:#021619be}
+#dcForm{display:grid;gap:10px}
+#dcTitle{font-size:18px;color:var(--tint)}
+#dcForm label{display:flex;align-items:center;gap:7px;min-height:42px;font-weight:650}
+#dcForm small,#dcForm p{font-size:13px;color:#c1dcd4;line-height:1.6;margin:0}
+#dcForm input[type=number]{width:86px;margin-left:auto;font-size:17px;padding:8px 10px;border-radius:9px;background:#09292d;border:1px solid #ffffff46}
+#dcForm fieldset{display:flex;align-items:center;gap:16px;padding:3px 10px;margin:0;border-radius:10px;border:1px solid #ffffff38}
+#dcForm legend{font-size:14px}
+#dcForm input[type=checkbox]{accent-color:var(--tint);height:20px;width:20px}
+@media(max-width:389px){
+  #modelTable #modelDCC .dcTab{padding:7px;gap:5px;font-size:13px}
+  #modelDCC .dcName small{font-size:11px}
+  #modelDCC .dcHead strong span{display:none}
+  #modelDCC .dcRack,#modelDCC .dcHead{gap:5px}
+}
+@media(max-width:344px){
+  #modelTable #modelDCC .dcHead button{padding-inline:7px;font-size:13px}
+  #modelTable #modelDCC .dcTab{padding:5px;gap:4px}
+  #modelDCC .dcNum{font-size:14px}
+  #modelDCC .dcSpeed b{font-size:18px}
+}
+@media(min-width:740px) and (orientation:landscape){
+  #modelDCC[open]{grid-template-columns:minmax(0,1fr) clamp(335px,32%,445px);grid-template-rows:auto minmax(0,1fr)}
+  #modelDCC .dcHead{grid-column:1/-1}
+  #modelDCC .dcRack{height:100%;padding:10px var(--pad-r) max(10px,env(safe-area-inset-bottom)) 12px;gap:12px;overflow:auto;align-content:safe center}
+  #modelTable #modelDCC .dcTab{padding:8px;gap:6px}
+}
+@media(min-width:740px) and (orientation:landscape) and (min-height:600px){
+  #modelDCC .dcRack{padding-inline:20px max(20px,env(safe-area-inset-right));gap:20px}
+  #modelDCC .dcTrains{grid-template-columns:1fr;gap:12px}
+  #modelTable #modelDCC .dcTab{padding:17px;gap:14px;font-size:17px}
+  #modelDCC .dcName small{font-size:14px}
+  #modelDCC .dcNum{font-size:23px;padding:7px}
+  #modelDCC .dcSpeed b{font-size:32px}
+  #modelDCC .dcDial{padding-bottom:7px}
+  #modelDCC .dcRead{margin-bottom:10px}
+  #modelTable #modelDCC .dcRow button{min-height:48px}
+}
+@media(orientation:landscape) and (max-height:599px){
+  #modelDCC[open]{grid-template-columns:minmax(0,1fr) max(311px,38vw);grid-template-rows:auto minmax(0,1fr)}
+  #modelDCC .dcHead{grid-column:1/-1;padding-block:max(3px,env(safe-area-inset-top)) 3px}
+  #modelDCC .dcRack{height:100%;gap:5px;overflow:auto;align-content:safe center;padding-block:5px max(5px,env(safe-area-inset-bottom))}
+  #modelTable #modelDCC .dcTab{padding:6px;gap:5px;font-size:13px;min-height:53px}
+  #modelDCC .dcNum{font-size:15px}
+  #modelDCC .dcSpeed b{font-size:19px}
+  #modelTable #modelDCC .dcRow button{padding-inline:4px}
+}
