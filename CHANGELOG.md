@@ -6,6 +6,15 @@
 
 <!-- 此處只保留草稿。已驗收的更新放在 .github/changes/，由 Actions 在正式上線後寫入版本紀錄。 -->
 
+## v3.2.0 · 2027-01-02
+
+**更新紀錄與問題回報**
+
+- 點出發大廳左上方的版號，就能依版本查看更新、直接試玩。看過的新功能提醒會自動收起，日常修正不打擾你。 [前往體驗](https://train.sectools.tw/)
+- 回報問題時會自動填入網站版本、裝置與畫質設定。你可以先預覽、修改，再送到 GitHub。 [前往體驗](https://train.sectools.tw/report/)
+
+[網站更新紀錄](https://train.sectools.tw/updates/#v3.2.0) · [本版差異](https://github.com/stwater20/train/compare/v3.1.0...v3.2.0) · [部署提交 ca886353c](https://github.com/stwater20/train/commit/ca886353c1ab9a13c3cce38a5b50d510c9db55de)
+
 ## v3.1.0 · 2027-01-02
 
 本批網站部署於 [d047735e9](https://github.com/stwater20/train/commit/d047735e93c1c61f9b839a9228d04c1566b42661)，包含[多人模型桌](https://github.com/stwater20/train/commit/84433b1ed9022f8475682af2a78597ca2fa55498)與[鐵路便當](https://github.com/stwater20/train/commit/c79785fdb7b0612206cf2b8604817742c247425f)的更新。

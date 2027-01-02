@@ -1,6 +1,37 @@
 {
   "releases": [
     {
+      "version": "v3.2.0",
+      "date": "2027-01-02",
+      "level": "minor",
+      "sha": "ca886353c1ab9a13c3cce38a5b50d510c9db55de",
+      "title": {
+        "zh": "更新紀錄與問題回報",
+        "en": "Release notes and issue reports",
+        "ja": "更新履歴と不具合報告"
+      },
+      "items": [
+        {
+          "area": "site",
+          "text": {
+            "zh": "點出發大廳左上方的版號，就能依版本查看更新、直接試玩。看過的新功能提醒會自動收起，日常修正不打擾你。",
+            "en": "Select the version in the lobby to see what changed and try it. Feature notices disappear once read, and small fixes stay quiet.",
+            "ja": "ロビーのバージョン番号から更新履歴を開き、そのまま遊べます。新機能のお知らせは一度読むと消え、軽微な修正では表示されません。"
+          },
+          "url": "/"
+        },
+        {
+          "area": "community",
+          "text": {
+            "zh": "回報問題時會自動填入網站版本、裝置與畫質設定。你可以先預覽、修改，再送到 GitHub。",
+            "en": "Issue reports now include the site version, device and graphics setting. Review and edit the details before submitting on GitHub.",
+            "ja": "不具合報告にバージョン・端末・画質設定を自動入力します。GitHubで送信する前に内容を確認・編集できます。"
+          },
+          "url": "/report/"
+        }
+      ]
+    },
+    {
       "version": "v3.1.0",
       "date": "2027-01-02",
       "level": "minor",
