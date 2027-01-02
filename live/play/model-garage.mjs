@@ -2,7 +2,7 @@ import {collectionBoxes} from './model-boxes.mjs?v=2027010404';
 import {findParking} from './model-assist.mjs?v=2027010501';
 // The shared board owns the physical trains. Only the player's recent
 // formations are kept here, never driver identities or locations.
-import {MAX_TRAINS,MAX_CARS,validConsist,manualTrains,trainForDriver} from './layout.mjs?v=2027010501';
+import {MAX_TRAINS,MAX_CARS,validConsist,manualTrains,trainForDriver,doubleReason} from './layout.mjs?v=2027010501';
 import {sprite} from './model-workshop.mjs?v=2027010501';
 
 const presets=[['steam','coach','coach'],['electric',...Array(5).fill('coach')],['diesel','container','tank']];
@@ -23,7 +23,7 @@ function load(){
   }catch{}
   return [];
 }
-export function createGarage({root,action,compose,place,ride,notice,collection}){
+export function createGarage({root,action,compose,place,ride,notice,collection,planLoop}){
   const d=document.createElement('dialog');
   d.id='modelGaragePanel';d.setAttribute('aria-label','列車庫');
   d.innerHTML=`
@@ -39,14 +39,24 @@ export function createGarage({root,action,compose,place,ride,notice,collection})
       <p id="mgNote"></p>
     </div>
     <div class="mgActions">
-      <p id="mgHandoff" hidden></p>
-      <button id="mgPlace" aria-describedby="mgHandoff">自己選位置</button>
-      <button id="mgAuto" aria-describedby="mgHandoff">自動放車</button>
+      <div id="mgHandoff" hidden><span id="mgHandoffText"></span><button id="mgLoop" hidden>加鋪第二環線</button></div>
+      <button id="mgPlace" aria-describedby="mgHandoffText">自己選位置</button>
+      <button id="mgAuto" aria-describedby="mgHandoffText">自動放車</button>
     </div>`;
   root.append(d);
   const $=id=>d.querySelector('#mg'+id);
-  let exhibit,board,me,personal=true,chosen,marked,entries=load(),saved=true,lastList='';
+  let exhibit,board,me,personal=true,chosen,marked,entries=load(),saved=true,lastList='',loopRevision=-1;
   $('Boxes').onclick=()=>{close();collection();};
+  $('Loop').onclick=()=>{
+    if(!planLoop||!board||doubleReason(board))return;
+    close();
+    planLoop(()=>{
+      if(!board||!me||d.open)return;
+      loopRevision=board.revision;
+      d.showModal();paint();
+      $('Options').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    });
+  };
   function remember(c,color){
     if(!validConsist(c))return;
     const savedCars=c.slice();
@@ -110,9 +120,13 @@ export function createGarage({root,action,compose,place,ride,notice,collection})
     $('Place').textContent='自己選位置';
     $('Note').textContent=personal?'只有你能開，離開時自動收回車庫。':
       '停車後可以交給朋友，離開時列車會留下。';
-    const handoff=mine&&!why?'放新車時，'+number(mine)+' 號會交棒並停在軌道上。可選「改這列」，或先鋪第二環線。':'';
+    const canLoop=!!planLoop&&!why&&!doubleReason(board);
+    const handoff=loopRevision===board.revision&&!why?'第二環線已鋪好。'+(mine?number(mine)+' 號會留在原軌道。':'請選位置或自動放車。'):
+      mine&&!why?'放新車後，'+number(mine)+' 號會停在軌道上。也可「改這列」。':
+      canLoop?'想一起開車？先鋪一圈，兩列車就能分開跑。':'';
+    $('Loop').hidden=!canLoop;
     $('Handoff').hidden=!handoff;
-    if($('Handoff').textContent!==handoff)$('Handoff').textContent=handoff;
+    if($('HandoffText').textContent!==handoff)$('HandoffText').textContent=handoff;
     if(!saved)$('Note').textContent+=' 目前只能暫存編組。';
     if(!maySwap)$('Note').textContent=why+'，就能換車。';
     if(boxed)$('Note').textContent=boxed.name+' · '+(maySwap?'私人車，離桌時收回車庫。':why+'，再按自動放車。');
@@ -160,7 +174,7 @@ export function createGarage({root,action,compose,place,ride,notice,collection})
     open(key,box=null){
       exhibit=box;
       if(!board||!me)return;
-      marked=key;personal=true;choices();
+      marked=key;personal=true;loopRevision=-1;choices();
       d.showModal();paint();d.querySelector('.mgBody').scrollTop=0;
       if(key!=null)d.querySelector('.mgSelected')?.scrollIntoView({block:'nearest'});
     },

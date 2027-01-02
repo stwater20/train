@@ -623,7 +623,10 @@ function equipment(l,m,id){
   if(action==='signal'){
     if(l.structures[index]==='turntable')return '轉車台上不能設置號誌。';
     const mode=l.signals[index];
-    if(mode==='red')delete l.signals[index];
+    if(m.release===true){
+      if(mode!=='red'||m.revision!==l.revision)return '號誌已變動，請再確認。';
+      l.signals[index]='auto';
+    }else if(mode==='red')delete l.signals[index];
     else l.signals[index]=mode?'red':'auto';
     return changed(l);
   }
@@ -704,6 +707,7 @@ function apply(l,id,m){
     return changed(l);
   }
   if(m.action==='track'||m.action==='switch'){
+    if(m.revision!==undefined&&m.revision!==l.revision)return '軌道配置已改變，請再確認修補位置。';
     if(!valid(l,index))return '請選擇有效的格子。';
     if(m.expected!==l.tiles[index])return '這格剛被改過，請確認軌道再試。';
     if(m.action==='switch')return switchPoints(l,index);

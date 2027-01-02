@@ -90,6 +90,21 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   const highlight=new T.Mesh(new T.PlaneGeometry(.96,.96).rotateX(-Math.PI/2),
     new T.MeshBasicMaterial({color:0xffef90,transparent:true,depthWrite:false,opacity:.42}));
   highlight.visible=false;
+  // Keep the repair target separate from the moving tool preview. The narrow
+  // outline leaves the rails, joint warnings and turnout state visible.
+  const repairTarget=new T.Group();
+  let targetIndex=-1,targetTile;
+  for(const [inner,outer,color] of [[.565,.69,0x462913],[.59,.665,0xffde70]]){
+    const rim=new T.Mesh(new T.RingGeometry(inner,outer,4,1,Math.PI/4).rotateX(-Math.PI/2),
+      new T.MeshBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true,toneMapped:false}));
+    rim.renderOrder=2+repairTarget.children.length;
+    repairTarget.add(rim);
+  }
+  repairTarget.visible=false;
+  function clearTarget(){
+    if(targetIndex<0)return;
+    targetIndex=-1;repairTarget.visible=false;delete canvas.dataset.focusCell;
+  }
   const matrix=new T.Matrix4();
   for(let i=0;i<grid.count;i++)grid.setMatrixAt(i,matrix.makeTranslation(i%13-.5,.057,Math.floor(i/13)-.5));
   grid.count=13*(rows+1);
@@ -145,7 +160,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     signage(previewTiles||state.tiles);
     hover(-1);
   }
-  marks.add(grid,pins,highlight,ghost);
+  marks.add(grid,pins,highlight,ghost,repairTarget);
   scene.add(marks);
   const numbers=new Map(),seenTrains=[],screen=new T.Vector3();
   function markTrain(train,poses,myId,show){
@@ -188,7 +203,9 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   function update(L){
     const previous=state;
     state=L;received=performance.now();
+    if(targetIndex>=0&&targetTile!==L.tiles[targetIndex])clearTarget();
     if(rows!==L.tiles.length/COLS){
+      clearTarget();
       rows=L.tiles.length/COLS;midZ=(rows-1)/2;
       previewTiles=null;footprint.count=0;hover(-1);
       grid.count=13*(rows+1);grid.computeBoundingSphere();
@@ -227,7 +244,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     const baseHeight=height+(rack==='Control'?(width<=365?39:51):rack==='Gear'?55:0);
     const rotated=rows===ROWS?innerWidth<innerHeight&&width<baseHeight*1.12:
       rows>COLS&&width>baseHeight*1.1;
-    if(turn!==rotated){turn=rotated;zoom=1;panX=panY=0;}
+    if(turn!==rotated){turn=rotated;zoom=1;panX=panY=0;clearTarget();}
     const ratio=turn||rows>ROWS&&width<baseHeight?.91:.79;
     const across=turn?rows:COLS,along=turn?COLS:rows;
     cell=zoom*Math.min(width/(across+.46),height/(along*ratio+.72));
@@ -264,16 +281,32 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   function zoomAt(v,x=0,y=0){
     if(lens!=='table'){magnify=clamp(v/zoom*magnify,.57,2.25);wake();return;}
     const next=clamp(v,1,Math.max(3.2,rows*.25));
+    if(next===1)clearTarget();
     panX=x+(panX-x)*next/zoom;
     panY=y+(panY-y)*next/zoom;
     zoom=next;fit();
   }
   function focus(target,scale){
+    clearTarget();
     zoom=scale;
     fit();
     panX=-(turn?midZ-target.z:target.x-5.5)*cell;
     panY=-(turn?target.x-5.5:target.z-midZ)*depth;
     fit();
+  }
+  function focusCell(index){
+    if(!state||lens!=='table'||!Number.isInteger(index)||index<0||index>=state.tiles.length)return false;
+    fit();
+    if(!width||!cell)return false;
+    const x=index%COLS,z=Math.floor(index/COLS);
+    const size=Math.max(60,Math.min(width,height)/6);
+    const scale=clamp(Math.max(zoom,size*zoom/cell),1,Math.max(3.2,rows*.25));
+    focus({x,z},scale);
+    targetIndex=index;targetTile=state.tiles[index];
+    repairTarget.position.set(x,.077,z);repairTarget.visible=true;
+    canvas.dataset.focusCell=index;
+    hover(-1);
+    return true;
   }
   function follow(){
     if(!state)return;
@@ -385,6 +418,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     else if(!reduced&&lens!=='table'&&twilight!==0)idle=setTimeout(wake,70);
   }
   function camera(mode){
+    pointers.clear();clearTarget();
     whole=false;lens=mode;inCab=mode==='cab';
     canvas.dataset.view=lens;
     zoom=magnify=1;panX=panY=0;
@@ -392,6 +426,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     elevation=mode==='side'?.245:.53;
     const value=mode!=='table';
     yaw=pitch=0;
+    zoomCab(1);
     marks.visible=!value;
     world.setCab(value);
     hover(-1);lighting.update();
@@ -406,7 +441,20 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     const [x,y]=local(e);
     const a=(x-panX)/cell,b=(y-panY)/depth;
     const col=Math.floor(COLS/2+(turn?b:a)),row=Math.floor(rows/2+(turn?-a:b));
-    return col>=0&&col<COLS&&row>=0&&row<rows?col+row*COLS:-1;
+    if(col<0||col>=COLS||row<0||row>=rows)return {index:-1};
+    const index=col+row*COLS,tile=state?.tiles[index];
+    if(tool==='smart'&&tile&&!previewTiles){
+      // A loose-end ring sits just inside the occupied cell. Project the tap
+      // onto the ring's plane and keep the central turnout control separate.
+      const ratio=depth/cell,along=b+.073*Math.sqrt(1-ratio*ratio)/ratio;
+      const u=(turn?along:a)+5.5-col,v=(turn?-a:along)+midZ-row;
+      if(Math.hypot(u,v)>.31)for(const edge of tile.slice(0,3)){
+        const [dx,dz]=directions[edge],next=index+dx+dz*COLS;
+        if(col+dx<0||col+dx>=COLS||state.tiles[next]!==0)continue;
+        if(Math.hypot(u-dx*.45,v-dz*.45)<.22)return {index:next,endpoint:true};
+      }
+    }
+    return {index};
   }
   function hover(i){
     hoverCell=i;
@@ -427,6 +475,14 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     if(i>=0)highlight.position.set(i%12,.078,Math.floor(i/12));
     wake();
   }
+  // Only magnify the view through the glass. The console camera and its
+  // button hit tests keep their original projection at every focal length.
+  function zoomCab(value){
+    forward.zoom=clamp(value,1,2.5);
+    forward.updateProjectionMatrix();
+    canvas.dataset.cabZoom=forward.zoom;
+    wake();
+  }
   function cabTap(e){
     const [x,y]=local(e);
     ray.setFromCamera({x:x*2/width,y:-y*2/height},eye);
@@ -436,7 +492,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
       props[name]=!(props[name]??(twilight===2));sound('click');
     }
     else if(name)action(name);
-    else yaw=pitch=0;
+    else{yaw=pitch=0;zoomCab(1);}
     wake();
   }
   const events=new AbortController(),pointers=new Map();
@@ -445,26 +501,36 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     const [a,b]=pointers.values();
     return Math.hypot(a.x-b.x,a.y-b.y);
   };
-  let drag=false;
+  let drag=false,cabPinch=null;
   on(canvas,'pointerdown',e=>{
     if(e.button!==0||pointers.size>=2)return;
     canvas.setPointerCapture(e.pointerId);
     const [x,y]=local(e);
     pointers.set(e.pointerId,{x,y,startX:x,startY:y});
     drag=pointers.size>1;
-    if(lens==='table')hover(drag?-1:pick(e));
+    cabPinch=inCab&&drag?{distance:span(),zoom:forward.zoom}:null;
+    if(lens==='table')hover(drag?-1:pick(e).index);
   });
   on(canvas,'pointermove',e=>{
     const p=pointers.get(e.pointerId);
-    if(!p){if(lens==='table'&&e.pointerType==='mouse')hover(pick(e));return;}
+    if(!p){if(lens==='table'&&e.pointerType==='mouse')hover(pick(e).index);return;}
     const [x,y]=local(e),dx=x-p.x,dy=y-p.y;
     const old=pointers.size===2?span():0;
     p.x=x;p.y=y;
     if(Math.hypot(x-p.startX,y-p.startY)>7)drag=true;
     if(!drag)return;
     if(inCab){
-      yaw=clamp(yaw-dx*1.1/width,-.47,.47);
-      pitch=clamp(pitch-dy*1.1/height,-.31,.21);
+      // The remaining finger still belongs to the pinch until it lifts.
+      // Do not turn the driver's head or trigger a console button on release.
+      if(cabPinch){
+        if(pointers.size===2){
+          if(cabPinch.distance>8)zoomCab(cabPinch.zoom*span()/cabPinch.distance);
+          else cabPinch.distance=span();
+        }
+        return;
+      }
+      yaw=clamp(yaw-dx*1.1/(width*forward.zoom),-.47,.47);
+      pitch=clamp(pitch-dy*1.1/(height*forward.zoom),-.31,.21);
       wake();return;
     }
     hover(-1);
@@ -483,15 +549,18 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
     if(drag||!state)return;
     if(inCab)return cabTap(e);
     if(lens!=='table')return;
-    const i=pick(e),hit=trainAt(...local(e));
+    const {index:i,endpoint}=pick(e),hit=endpoint?null:trainAt(...local(e));
     if(i>=0||hit)choose(i>=0?i:hit.index,hit?.key);
   });
-  on(canvas,'lostpointercapture',e=>{if(pointers.delete(e.pointerId))hover(-1);});
+  const cancelPointer=e=>{if(pointers.delete(e.pointerId))hover(-1);};
+  on(canvas,'pointercancel',cancelPointer);
+  on(canvas,'lostpointercapture',cancelPointer);
   on(canvas,'pointerleave',()=>hover(-1));
   on(canvas,'wheel',e=>{
-    if(inCab)return;
     e.preventDefault();
-    zoomAt(zoom*Math.exp(-e.deltaY*.0017),...local(e));
+    const scale=Math.exp(-e.deltaY*.0017);
+    if(inCab)zoomCab(forward.zoom*scale);
+    else zoomAt(zoom*scale,...local(e));
   });
   on(canvas,'webglcontextlost',e=>{e.preventDefault();failed(true);});
   on(canvas,'webglcontextrestored',()=>{lighting.update();failed(false);fit();});
@@ -499,7 +568,7 @@ export function createModelView(canvas,{asset,choose,action,readout,failed,sound
   const observer=new ResizeObserver(fit);
   observer.observe(canvas);
   fit();
-  return {update,camera,follow,focusBlock,focusExtension,preview,
+  return {update,camera,follow,focusCell,focusBlock,focusExtension,preview,
     frame(shot){
       framing=shot;
       azimuth=shot.angle;elevation=shot.elevation;magnify=shot.zoom;wake();

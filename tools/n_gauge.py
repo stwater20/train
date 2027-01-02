@@ -8,7 +8,7 @@ from metro import brand
 
 PATH = '/n-gauge/'
 ART = '/og/n-gauge.jpg'
-VERSION = '2027010501'
+VERSION = '2027010502'
 NAMES = {'zh': 'N 規鐵道', 'en': 'N Gauge Railway', 'ja': 'Nゲージ鉄道'}
 COPY = {
     'zh': {

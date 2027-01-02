@@ -367,7 +367,7 @@ export function createExpo(parent,{asset=path=>path,sound=noop,notify=noop,getSt
     enableView(false);
     $('Photo').disabled=true;
     try{
-      const {createModelView}=await import('./model-view.mjs?v=2027010501');
+      const {createModelView}=await import('./model-view.mjs?v=2027010502');
       if(!open||request!==token)return;
       source=document.createElement('canvas');source.id='mxCanvas';
       source.setAttribute('aria-label','展品模型，拖曳環顧，雙指縮放');

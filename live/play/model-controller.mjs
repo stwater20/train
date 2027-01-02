@@ -120,14 +120,21 @@ function turnoutShape(tile){
   const sign=(b-c+4)%4===1?1:-1;
   return '<svg class="mtRail" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate('+(c*90)+' 12 12) translate(12 0) scale('+sign+' 1)"><path d="M-5 4H5M-5 11H4M-5 18H5"/><path d="M-2 1V23M2 1V23M-2 0A14 14 0 0 0 12 14M2 0A10 10 0 0 0 12 10"/></g></svg>';
 }
-export function createBench({root,action,tool,preview,notify,owner,sound,works}){
+export function createBench({root,action,tool,preview,notify,owner,sound,works,focusCell}){
   let mode='Track',layout,selected,planning=false,rotation=3,side=1,remote=null;
-  const shop=createWorkshop({root,action,owner,notify,show,select,works,sound,plan(){
+  let afterPlan=null,pendingReturn=null;
+  function cancelReturn(){afterPlan=pendingReturn=null;}
+  // A slow room update must not reopen the garage over the player's next action.
+  for(const type of ['pointerdown','keydown'])root.addEventListener(type,()=>{pendingReturn=null;},true);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelReturn();});
+  function planDouble(done){
     if(!layout)return;
     const reason=doubleReason(layout);
     if(reason)return notify(reason);
     plan('double');
-  }});
+    afterPlan=done;
+  }
+  const shop=createWorkshop({root,action,owner,notify,show,select,works,sound,plan:()=>planDouble()});
   const point=()=>TURNOUTS.find(t=>t[0]===edges[rotation]&&t[2]===edges[(rotation+side+4)%4]);
   const dial=rotary(speed=>{action('throttle',{speed});sound('detent');});
   const focused=()=>layout?.tiles[remote]?.length===4?remote:
@@ -168,6 +175,7 @@ export function createBench({root,action,tool,preview,notify,owner,sound,works})
     }else if(mode==='Control')tip(driver?'轉動旋鈕調速':'同乘中 · 可扳道岔');
   }
   function plan(on){
+    cancelReturn();
     planning=on;
     if(on)$('Build').innerHTML=svg('siding')+(on==='double'?'裝上第二環線':'裝上待避線');
     preview(on==='double'?doublePlan():on?sidingPlan():null);
@@ -179,6 +187,7 @@ export function createBench({root,action,tool,preview,notify,owner,sound,works})
     paint();
   }
   function show(tab){
+    cancelReturn();
     if(planning)plan(false);
     if(tab!=='Control')dial.cancel();
     mode=tab;
@@ -197,18 +206,24 @@ export function createBench({root,action,tool,preview,notify,owner,sound,works})
   $('Switch').onclick=()=>select('switch');
   $('Siding').onclick=()=>{
     if(!layout)return;
+    const missing=layout.tiles.slice(15,21).findIndex(tile=>tile!=='EW');
+    if(!layout.siding&&missing>=0&&focusCell){
+      focusCell(15+missing);
+      return notify('請將標記處改回'+(root.classList.contains('mtTurn')?'直軌':'橫軌')+'，再裝待避線');
+    }
     const reason=sidingReason(layout);
     if(reason)return notify(reason);
     plan('siding');
   };
   $('UndoPlan').onclick=()=>plan(false);
   $('Build').onclick=()=>{
-    if(!layout)return;
-    const revision=layout.revision,kind=planning;
+    if(!layout||!planning)return;
+    const revision=layout.revision,kind=planning,done=afterPlan;
     plan(false);
-    action(kind,{revision});
     if(kind==='double')show('Dispatch');
     else select('switch');
+    if(done)pendingReturn={revision,done};
+    action(kind,{revision});
   };
   $('Sensor').onclick=()=>select(selected==='sensor'?'inspect':'sensor');
   for(const freight of [false,true])$(freight?'Freight':'Passenger').onclick=()=>{
@@ -222,6 +237,8 @@ export function createBench({root,action,tool,preview,notify,owner,sound,works})
   $('RouteSwitch').onclick=()=>flip(focused());
   return {
     compose:shop.compose,
+    double(done){show('Gear');planDouble(done);},
+    cancelReturn,
     get tab(){return mode;},
     choose(index,key){
       if(planning||shop.choose(index,key))return true;
@@ -242,6 +259,7 @@ export function createBench({root,action,tool,preview,notify,owner,sound,works})
     sync(l){
       const old=layout;
       layout=l;
+      if(!l?.myId||l.myId!==old?.myId)cancelReturn();
       if(!l){
         shop.close();dial.cancel();remote=null;planning=false;mode='Track';
         root.dataset.rack=mode;paint();return;
@@ -271,7 +289,13 @@ export function createBench({root,action,tool,preview,notify,owner,sound,works})
       }
       if(mode==='Points'&&selected==='switch'&&focused()<0)select(point());
       paint();
+      if(pendingReturn&&pendingReturn.revision!==l.revision){
+        const {revision,done}=pendingReturn;
+        cancelReturn();
+        if(l.revision===revision+1&&doublePlan().every(({index,tile})=>l.tiles[index]===tile)&&
+           root.open&&!document.hidden&&!root.querySelector('dialog[open],#modelPanel:not([hidden])'))done();
+      }
     },
-    stop:()=>dial.cancel()
+    stop(){cancelReturn();dial.cancel();}
   };
 }

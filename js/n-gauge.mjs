@@ -63,7 +63,7 @@ async function play(replay=false){
   const id=++film;
   try{
     const [{createModelView},{createLayout,editLayout,advanceLayout}]=await Promise.all([
-      import('/live/play/model-view.mjs?v=2027010501'),import('/live/play/layout.mjs?v=2027010501')
+      import('/live/play/model-view.mjs?v=2027010502'),import('/live/play/layout.mjs?v=2027010501')
     ]);
     if(id!==film||game)return;
     const canvas=$('ngFilm');
@@ -110,7 +110,7 @@ async function visit(code){
   const id=film;
   try{
     if(!expo){
-      const {createExpo}=await import('/live/play/model-expo.mjs?v=2027010501');
+      const {createExpo}=await import('/live/play/model-expo.mjs?v=2027010502');
       if(id!==film||!visiting)return;
       const host=document.createElement('div');
       document.body.append(host);

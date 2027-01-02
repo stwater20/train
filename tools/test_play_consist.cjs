@@ -64,9 +64,16 @@ async function run(engine){
     };
     await tap('modelGarage');await shot('garage');
     assert.match(await p.innerText('#mgList [data-op=edit]'),/改這列[\s\S]*12 輛/);
-    assert.match(await p.innerText('#mgHandoff'),/01 號.*停在軌道.*第二環線/);
+    assert.match(await p.innerText('#mgHandoffText'),/01 號.*停在軌道/);
+    assert.equal(await p.innerText('#mgLoop'),'加鋪第二環線');
     assert.match(await p.innerText('#mgEdit'),/新增編組/);
     await p.setViewportSize({width:568,height:320});await shot('garage-sideways');
+    const original=a.board.revision;
+    await tap('mgLoop');await p.waitForSelector('#modelBuild');await shot('loop-preview');
+    assert.match(await p.innerText('#modelBuild'),/第二環線/);
+    assert.equal(a.board.revision,original);
+    await tap('modelUndoPlan');await tap('modelGarage');
+    assert.ok(await p.isVisible('#mgLoop'));
     await p.setViewportSize({width:320,height:568});
     // A solo driver can extend the starting train without parking a second one on the loop.
     for(const length of [12,3]){
@@ -78,6 +85,20 @@ async function run(engine){
       await tap('modelGarage');
     }
     b=await user(false);
+    await b.p.tap('#modelGarage');await b.p.tap('#mgLoop');await b.p.waitForSelector('#modelBuild');
+    await p.locator('#mgOptions button').filter({hasText:/蒸汽機車.*2/}).tap();
+    await tap('mgShared');
+    await tap('mgLoop');await tap('modelBuild');
+    for(let i=0;i<100&&[a,b].some(u=>u.board.tiles[66]!=='EW');i++)await delay(50);
+    assert.equal(a.board.tiles[66],'EW');
+    assert.equal(b.board.tiles[66],'EW');
+    await b.p.waitForSelector('#modelBuild',{state:'hidden'}); // The other player changed the layout.
+    await p.waitForSelector('#modelGaragePanel[open]');await shot('return');
+    assert.match(await p.innerText('#mgHandoffText'),/第二環線已鋪好/);
+    assert.match(await p.innerText('#mgOptions [aria-pressed=true]'),/蒸汽機車.*2/);
+    assert.equal(await p.getAttribute('#mgShared','aria-pressed'),'true');
+    assert.ok(await b.p.isHidden('#modelGaragePanel'));
+    assert.ok(await p.isHidden('#mgLoop'));
     await p.locator('#mgOptions button').filter({hasText:'潮汐號'}).tap();
     assert.match(await p.innerText('#mgOptions [aria-pressed=true]'),/潮汐號.*5/);
     assert.match(await p.innerText('#mgOptions'),/蒸汽機車.*2/);
@@ -107,7 +128,7 @@ async function run(engine){
     await tap('modelGarage');await p.tap('#mgList [data-op=store]');
     await b.p.tap('#modelLeave');await tap('modelLeave');
     assert.deepEqual(errors,[]);
-    console.log('PASS',engine.name(),'1–12 car garage controls, mixed livery, storage and live edits on two screens');
+    console.log('PASS',engine.name(),'garage controls, second loop preview/cancel, build and return, 12 cars, livery and live edits on two screens');
   }catch(e){if(p)await shot('failure');throw e;}finally{await browser.close();}
 }
 (async()=>{for(const engine of [chromium,webkit])await run(engine);})().catch(e=>{console.error(e);process.exitCode=1;});
