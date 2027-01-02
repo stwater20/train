@@ -26,6 +26,7 @@ import about_page
 import announcements
 import lofi
 import rail_stories
+import bento_maker
 import tw_bento
 import jp_bento
 import japan
@@ -863,6 +864,7 @@ def main():
     urls += announcements.generate(ROOT,SITE,ROUTE_TEXT)
     urls += lofi.generate(ROOT,SITE)
     urls += rail_stories.generate(ROOT,SITE)
+    urls += bento_maker.generate(ROOT,SITE)
     urls += tw_bento.generate(ROOT,SITE)
     urls += jp_bento.generate(ROOT,SITE)
     urls += track_game.generate(ROOT,SITE)

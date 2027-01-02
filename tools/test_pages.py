@@ -69,6 +69,7 @@ def main():
     pages['/lofi/']='zh'
     pages['/zero/']='zh'
     pages['/bento/']='zh'
+    pages['/bento/make/']='zh'
     pages.update(dict.fromkeys(('/japan-bento/', '/japan-bento/stations/', '/japan-bento/guide/', '/japan-bento/stories/'),'zh'))
     pages.update(dict.fromkeys(('/taiwan-bento/', '/taiwan-bento/menu/', '/taiwan-bento/order/', '/taiwan-bento/stories/'),'zh'))
     pages['/track/']='zh'

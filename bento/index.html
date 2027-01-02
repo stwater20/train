@@ -10,8 +10,8 @@
 <meta property="og:image" content="https://train.sectools.tw/art/guide/bento.webp">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://train.sectools.tw/art/guide/bento.webp">
 <link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/locale.css?v=2026122101">
-<link rel="stylesheet" href="/css/rail-stories.css?v=2026123013"><link rel="stylesheet" href="/css/bento-photos.css?v=2026123013"><script defer src="/js/bento-photos.js?v=2026123013"></script>
-<script defer src="/js/locale.js"></script><script defer src="/js/rail-stories.js?v=2026123006"></script>
+<link rel="stylesheet" href="/css/rail-stories.css?v=2027010201"><link rel="stylesheet" href="/css/bento-photos.css?v=2026123013"><script defer src="/js/bento-photos.js?v=2026123013"></script>
+<script defer src="/js/locale.js"></script><script defer src="/js/rail-stories.js?v=2027010201"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","image":"https://train.sectools.tw/art/guide/bento.webp","name":"台日鐵路便當圖鑑｜台鐵便當、日本駅弁與沿線玩法","url":"https://train.sectools.tw/bento/","description":"跟著小車長挑一盒鐵路便當，認識台鐵排骨飯和日本駅弁的食材、車站、選購方式與沿線風景，再挑一段台灣或日本鐵道親自駕駛。","inLanguage":"zh-Hant"}]}</script>
 </head><body class="bento">
 <header><a href="/"><img width="36" height="36" alt="" src="/icons/icon.svg">列車駕駛模擬器</a><label class="rail-lang"><span aria-hidden="true">繁中</span><select aria-label="切換語言"><option value="/bento/" lang="zh-Hant" selected>繁體中文</option><option value="/en/bento/" lang="en">English</option><option value="/ja/bento/" lang="ja">日本語</option></select></label></header>
@@ -19,149 +19,175 @@
 <img class="cover" src="/art/guide/bento.webp" fetchpriority="high" alt="車窗邊的排骨便當和日式燒賣便當插畫">
 <div class="plate"><small>TAIWAN &nbsp; × &nbsp; JAPAN</small>
 <h1>鐵路便當</h1>
-<p>從一盒飯，挑一段想去的路。</p></div>
+<p>從一盒飯，挑一段想去的路。</p>
+<a class="make-bento" href="/bento/make/">
+<svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><rect x="3" y="8" width="22" height="16" rx="4"/><path d="M3 4h22M14 8v16M14 16h11"/><circle cx="8.5" cy="16" r="2"/></svg>
+自己做鐵路便當<span aria-hidden="true">→</span></a></div>
 </section>
 <div class="menu"><aside><div class="host"><button type="button" id="chef" aria-label="小車長的私房推薦">
 <img width="194" height="190" src="/art/guide/conductor.webp" alt=""></button>
-<p id="chat" role="status">今天想吃什麼？挑好便當，我來幫你配一段風景。</p></div>
-<button type="button" class="pick" id="pick">請小車長幫我選</button>
-<div class="realguides"><a class="realdirectory" href="/taiwan-bento/">台灣便當門市</a>
-<a class="realdirectory" href="/japan-bento/">日本駅弁圖鑑</a></div>
-<a class="realdirectory" href="/stickers/">小車長的 LINE 貼圖</a>
-<p class="fine">點照片放大。照片為拍攝時的菜色，價格參考官方菜單。餐旅分處是製作單位，實際售價與供貨請向門市確認。路線為遊戲搭配。</p>
-</aside><section class="catalogue" aria-label="鐵路便當目錄">
+<p id="chat" role="status">挑一盒便當，我來配一段風景。</p></div>
+<button type="button" class="pick" id="pick">小車長幫我選</button>
+<nav class="realguides" aria-label="完整菜單與門市"><a class="realdirectory" href="/taiwan-bento/menu/#dishes">台灣菜單<span>53 筆</span></a><a class="realdirectory" href="/japan-bento/#dishes">日本駅弁<span>77 款</span></a><a class="realdirectory" href="/taiwan-bento/#shops">台灣門市<span>30 個取餐點</span></a></nav>
+</aside><section id="picks" class="catalogue" aria-label="鐵路便當精選">
 <div class="filters">
 <div class="regions"><button data-place="all" aria-pressed="true">全部</button><button data-place="tw" aria-pressed="false">台灣</button><button data-place="jp" aria-pressed="false">日本</button></div>
 <select id="tag" aria-label="依主菜挑選"><option value="all">所有主菜</option><option value="pork">排骨</option><option value="chicken">雞肉</option><option value="fish">海鮮</option><option value="veg">蔬食</option><option value="mix">綜合</option></select>
-<input id="search" type="search" autocomplete="off" aria-label="搜尋便當、車站與路線" placeholder="便當、車站或路線">
+<input id="search" type="search" maxlength="80" autocomplete="off" aria-label="搜尋精選便當、車站與路線" placeholder="搜尋精選便當、車站或路線">
 </div>
-<div class="counter"><span role="status"><b id="count">12</b> / 12 款便當</span><button id="reset" hidden>清除篩選</button></div>
-<p hidden id="empty">這一站沒有符合的便當，試試其他主菜或地區。</p>
-<article id="taipei-pork-chop" data-region="tw" data-tag="pork">
+<div class="counter"><span role="status">精選便當　<b id="count">12</b> / 12</span><button id="reset" hidden>清除篩選</button></div>
+<div hidden id="empty"><p>精選裡找不到，試試完整菜單或門市。</p><div><a href="/taiwan-bento/menu/#dishes">台灣菜單</a><a href="/japan-bento/#dishes">日本駅弁</a><a href="/taiwan-bento/#shops">台灣門市</a></div></div>
+<article id="taipei-pork-chop" data-region="tw" data-tag="pork" data-words="懷舊排骨菜飯|Pork chop with seasoned rice|懐かしの排骨と炊き込みご飯|臺鐵・臺北餐旅分處（臺北）|Taiwan Railway · Taipei catering|台湾鉄路・台北餐旅分処（台北）|平溪線|Pingxi Line|平渓線|台灣|Taiwan|台湾|排骨|Pork chop|排骨|先把排骨稍微掀起來，底下的飯才是亮點。蝦米和油蔥酥一路香到盒底，臺灣豬排則拍鬆、醃漬，炸過再滷。|NT$100" aria-labelledby="taipei-pork-chop-title">
 <div class="recipe"><div class="from"><span>TW &nbsp;01</span> 臺鐵・臺北餐旅分處（臺北）</div>
+<div class="dish-title"><div><h2 id="taipei-pork-chop-title">懷舊排骨菜飯</h2></div><strong>NT$100</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/bento-photos/tw-37.webp" aria-label="放大照片 · 懷舊排骨菜飯"><img alt="懷舊排骨菜飯" loading="lazy" decoding="async" src="/art/bento-photos/tw-37.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/37" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><div class="dish-title"><div><h2>懷舊排骨菜飯</h2><strong>NT$100</strong></div></div><p>先把排骨稍微掀起來，底下的飯才是亮點。蝦米和油蔥酥一路香到盒底，臺灣豬排則拍鬆、醃漬，炸過再滷。</p>
+<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/37" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><p>先把排骨稍微掀起來，底下的飯才是亮點。蝦米和油蔥酥一路香到盒底，臺灣豬排則拍鬆、醃漬，炸過再滷。</p>
 <p class="tip"><b>小提醒</b>午、晚餐都有限量。想預訂這款，臺北分處請旅客提前兩天訂。</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/37">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/taiwan-bento/order/#office-1">查供餐處電話</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/37">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/pingxi/"><img alt="" loading="lazy" src="/art/thumbs/pingxi.webp" srcset="/art/pingxi.webp 2x" width="240" height="148">
 <span>試開 · 平溪線</span></a>
-<p><b>小車長選線</b>這盒我想配老街。遊戲從三貂嶺開，過了隧道和鐵橋，試試看能不能慢慢把車帶進十分老街。</p></div></article><article id="hualien-chilli-chicken" data-region="tw" data-tag="chicken">
+<p><b>小車長選線</b>這盒我想配老街。遊戲從三貂嶺開，過了隧道和鐵橋，試試看能不能慢慢把車帶進十分老街。</p></div></article><article id="hualien-chilli-chicken" data-region="tw" data-tag="chicken" data-words="剝皮辣椒雞便當|Chicken with peeled chillies|剥皮辣椒と鶏肉の駅弁|臺鐵・花蓮餐旅分處（花蓮）|Taiwan Railway · Hualien catering|台湾鉄路・花蓮餐旅分処（花蓮）|花東線|Hualien–Taitung Line|花東線|台灣|Taiwan|台湾|雞肉|Chicken|鶏肉|剝皮辣椒和雞肉配白飯，旁邊有菇類、青花菜和玉子燒。藏在配菜裡的梅漬蘿蔔球，正好替舌尖換個味道。|NT$150" aria-labelledby="hualien-chilli-chicken-title">
 <div class="recipe"><div class="from"><span>TW &nbsp;02</span> 臺鐵・花蓮餐旅分處（花蓮）</div>
+<div class="dish-title"><div><h2 id="hualien-chilli-chicken-title">剝皮辣椒雞便當</h2></div><strong>NT$150</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/bento-photos/tw-1685.webp" aria-label="放大照片 · 剝皮辣椒雞便當"><img alt="剝皮辣椒雞便當" loading="lazy" decoding="async" src="/art/bento-photos/tw-1685.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/1685" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><div class="dish-title"><div><h2>剝皮辣椒雞便當</h2><strong>NT$150</strong></div></div><p>剝皮辣椒和雞肉配白飯，旁邊有菇類、青花菜和玉子燒。藏在配菜裡的梅漬蘿蔔球，正好替舌尖換個味道。</p>
+<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/1685" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><p>剝皮辣椒和雞肉配白飯，旁邊有菇類、青花菜和玉子燒。藏在配菜裡的梅漬蘿蔔球，正好替舌尖換個味道。</p>
 <p class="tip"><b>小提醒</b>先挑一小片辣椒和雞肉一起吃，嚐過辣度再決定要配多少飯。梅漬蘿蔔留在中途吃。</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/1685">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/taiwan-bento/order/#office-5">查供餐處電話</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/1685">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/hualien/"><img alt="" loading="lazy" src="/art/thumbs/hualien.webp" srcset="/art/hualien.webp 2x" width="240" height="148">
 <span>試開 · 花東線</span></a>
-<p><b>小車長選線</b>在花蓮發車，我最愛吉安過後的窗景。選乘客座位，等市街退到身後，看看志學一帶的田和遠山。</p></div></article><article id="taichung-kabayaki" data-region="tw" data-tag="fish">
+<p><b>小車長選線</b>在花蓮發車，我最愛吉安過後的窗景。選乘客座位，等市街退到身後，看看志學一帶的田和遠山。</p></div></article><article id="taichung-kabayaki" data-region="tw" data-tag="fish" data-words="蒲燒鰻魚便當|Glazed eel bento|うなぎの蒲焼弁当|臺鐵・臺中餐旅分處|Taiwan Railway · Taichung catering|台湾鉄路・台中餐旅分処|成追線|Chengzhui Line|成追線|台灣|Taiwan|台湾|海鮮|Seafood|魚介|蒲燒鰻魚底下是臺灣米飯。胡蘿蔔和蛋絲一起炒，清甜的口感配上醬香，旁邊還有當季蔬菜。|NT$160" aria-labelledby="taichung-kabayaki-title">
 <div class="recipe"><div class="from"><span>TW &nbsp;03</span> 臺鐵・臺中餐旅分處</div>
+<div class="dish-title"><div><h2 id="taichung-kabayaki-title">蒲燒鰻魚便當</h2></div><strong>NT$160</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/bento-photos/tw-4039.webp" aria-label="放大照片 · 蒲燒鰻魚便當"><img alt="蒲燒鰻魚便當" loading="lazy" decoding="async" src="/art/bento-photos/tw-4039.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4039" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><div class="dish-title"><div><h2>蒲燒鰻魚便當</h2><strong>NT$160</strong></div></div><p>蒲燒鰻魚底下是臺灣米飯。胡蘿蔔和蛋絲一起炒，清甜的口感配上醬香，旁邊還有當季蔬菜。</p>
+<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4039" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><p>蒲燒鰻魚底下是臺灣米飯。胡蘿蔔和蛋絲一起炒，清甜的口感配上醬香，旁邊還有當季蔬菜。</p>
 <p class="tip"><b>小提醒</b>依午、晚餐出餐時間限量現售。先從鰻魚邊緣夾一口配飯，留意細刺。</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4039">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/taiwan-bento/order/#office-3">查供餐處電話</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4039">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/pingxi/?trip=chengzhui"><img alt="" loading="lazy" src="/art/taiwan/chengzhui.webp" width="240" height="148">
 <span>試開 · 成追線</span></a>
-<p><b>小車長選線</b>想在臺中跑一趟短的嗎？遊戲裡從成功接到追分只隔一站，剛加完速就得想著哪裡該收動力了。</p></div></article><article id="hualien-vegan" data-region="tw" data-tag="veg">
+<p><b>小車長選線</b>想在臺中跑一趟短的嗎？遊戲裡從成功接到追分只隔一站，剛加完速就得想著哪裡該收動力了。</p></div></article><article id="hualien-vegan" data-region="tw" data-tag="veg" data-words="素食便當（全素・圓盒）|Round vegan bento|丸い精進弁当（全素）|臺鐵・花蓮餐旅分處（花蓮）|Taiwan Railway · Hualien catering|台湾鉄路・花蓮餐旅分処（花蓮）|花東縱谷|East Rift Valley|花東縦谷|台灣|Taiwan|台湾|蔬食|Vegetables|野菜|同一盒裡可以比較豆干和豆包吸滷汁的差別。杏鮑菇有嚼勁，還有玉米、滷花生和兩樣時蔬。|NT$100" aria-labelledby="hualien-vegan-title">
 <div class="recipe"><div class="from"><span>TW &nbsp;04</span> 臺鐵・花蓮餐旅分處（花蓮）</div>
+<div class="dish-title"><div><h2 id="hualien-vegan-title">素食便當（全素・圓盒）</h2></div><strong>NT$100</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/bento-photos/tw-18.webp" aria-label="放大照片 · 素食便當(全素)(圓盒)"><img alt="素食便當(全素)(圓盒)" loading="lazy" decoding="async" src="/art/bento-photos/tw-18.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/18" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><div class="dish-title"><div><h2>素食便當（全素・圓盒）</h2><strong>NT$100</strong></div></div><p>同一盒裡可以比較豆干和豆包吸滷汁的差別。杏鮑菇有嚼勁，還有玉米、滷花生和兩樣時蔬。</p>
+<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/18" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><p>同一盒裡可以比較豆干和豆包吸滷汁的差別。杏鮑菇有嚼勁，還有玉米、滷花生和兩樣時蔬。</p>
 <p class="tip"><b>小提醒</b>臺鐵標示為全素，含花生和大豆。先嘗玉米的甜，再把豆包攤開，裹一小口飯。</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/18">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/taiwan-bento/order/#office-5">查供餐處電話</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/18">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/pingxi/?trip=chishang"><img alt="" loading="lazy" src="/art/taiwan/chishang.webp" width="240" height="148">
 <span>試開 · 花東縱谷</span></a>
-<p><b>小車長選線</b>這是花蓮分處的菜單，我替它挑了臺東的稻田。遊戲從池上往關山，到了海端，記得左右兩邊的山都看一眼。</p></div></article><article id="tainan-feast" data-region="tw" data-tag="mix">
+<p><b>小車長選線</b>這是花蓮分處的菜單，我替它挑了臺東的稻田。遊戲從池上往關山，到了海端，記得左右兩邊的山都看一眼。</p></div></article><article id="tainan-feast" data-region="tw" data-tag="mix" data-words="府城歡慶豐味便當|Tainan feast bento|古都・台南のごちそう弁当|臺鐵・高雄餐旅分處|Taiwan Railway · Kaohsiung catering|台湾鉄路・高雄餐旅分処|沙崙線|Shalun Line|沙崙線|台灣|Taiwan|台湾|綜合|Assorted|詰め合わせ|從府城蝦捲到香菇虱目魚丸，把幾樣臺南小吃放進飯盒。還有臺灣豬排、香腸，最後再咬一口梅嶺脆梅。|NT$199" aria-labelledby="tainan-feast-title">
 <div class="recipe"><div class="from"><span>TW &nbsp;05</span> 臺鐵・高雄餐旅分處</div>
+<div class="dish-title"><div><h2 id="tainan-feast-title">府城歡慶豐味便當</h2></div><strong>NT$199</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/bento-photos/tw-4040.webp" aria-label="放大照片 · 府城歡慶豐味便當"><img alt="府城歡慶豐味便當" loading="lazy" decoding="async" src="/art/bento-photos/tw-4040.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4040" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><div class="dish-title"><div><h2>府城歡慶豐味便當</h2><strong>NT$199</strong></div></div><p>從府城蝦捲到香菇虱目魚丸，把幾樣臺南小吃放進飯盒。還有臺灣豬排、香腸，最後再咬一口梅嶺脆梅。</p>
+<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4040" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><p>從府城蝦捲到香菇虱目魚丸，把幾樣臺南小吃放進飯盒。還有臺灣豬排、香腸，最後再咬一口梅嶺脆梅。</p>
 <p class="tip"><b>小提醒</b>高雄分處午餐限量，電話預訂請在前一天辦理。蝦捲也含豬油，挑選時別漏看。</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4040">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/taiwan-bento/order/#office-4">查供餐處電話</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4040">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/pingxi/?trip=shalun"><img alt="" loading="lazy" src="/art/taiwan/shalun.webp" width="240" height="148">
 <span>試開 · 沙崙線</span></a>
-<p><b>小車長選線</b>菜名裡的府城讓我想到臺南。遊戲從中洲往沙崙，先找田野裡的校園，再看高鐵站什麼時候出現在前方。</p></div></article><article id="fengshan-two-eels" data-region="tw" data-tag="fish">
+<p><b>小車長選線</b>菜名裡的府城讓我想到臺南。遊戲從中洲往沙崙，先找田野裡的校園，再看高鐵站什麼時候出現在前方。</p></div></article><article id="fengshan-two-eels" data-region="tw" data-tag="fish" data-words="鰻意雙饗便當|Eel two ways|うなぎの蒲焼・白焼き弁当|高雄・鳳山便當體驗店限定|Kaohsiung · Fengshan Bento Experience Store only|高雄・鳳山弁当体験店限定|台灣高鐵|Taiwan High Speed Rail|台湾高鉄|台灣|Taiwan|台湾|海鮮|Seafood|魚介|紅藜飯上可以一次吃到白燒和蒲燒兩種鰻魚。中間穿插一口花枝蝦排，蛋絲則和飯一起入口。|NT$299" aria-labelledby="fengshan-two-eels-title">
 <div class="recipe"><div class="from"><span>TW &nbsp;06</span> 高雄・鳳山便當體驗店限定</div>
+<div class="dish-title"><div><h2 id="fengshan-two-eels-title">鰻意雙饗便當</h2></div><strong>NT$299</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/bento-photos/tw-4120.webp" aria-label="放大照片 · 鰻意雙饗便當 鳳山便當體驗店限定"><img alt="鰻意雙饗便當 鳳山便當體驗店限定" loading="lazy" decoding="async" src="/art/bento-photos/tw-4120.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4120" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><div class="dish-title"><div><h2>鰻意雙饗便當</h2><strong>NT$299</strong></div></div><p>紅藜飯上可以一次吃到白燒和蒲燒兩種鰻魚。中間穿插一口花枝蝦排，蛋絲則和飯一起入口。</p>
+<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4120" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><p>紅藜飯上可以一次吃到白燒和蒲燒兩種鰻魚。中間穿插一口花枝蝦排，蛋絲則和飯一起入口。</p>
 <p class="tip"><b>小提醒</b>鳳山便當體驗店午餐限量，電話預訂請提前一天。先吃白燒再嚐蒲燒，比較容易分辨魚香和醬香。</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4120">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/taiwan-bento/#store-26">鳳山門市資訊</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4120">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/thsr/"><img alt="" loading="lazy" src="/art/thumbs/thsr.webp" srcset="/art/thsr.webp 2x" width="240" height="148">
 <span>試開 · 台灣高鐵</span></a>
-<p><b>小車長選線</b>買便當在鳳山，遊戲的高鐵則停左營。試試南下全程吧！我最期待的是衝過嘉南平原後，穩穩停進最後一站。</p></div></article><article id="taitung-kue-a-bah" data-region="tw" data-tag="mix">
+<p><b>小車長選線</b>買便當在鳳山，遊戲的高鐵則停左營。試試南下全程吧！我最期待的是衝過嘉南平原後，穩穩停進最後一站。</p></div></article><article id="taitung-kue-a-bah" data-region="tw" data-tag="mix" data-words="kue-á-bah 瓜仔肉便當|Kue-á-bah pork and pickle bento|瓜仔肉弁当（クエアバッ）|臺鐵・花蓮餐旅分處（臺東）|Taiwan Railway · Taitung kitchen, Hualien division|台湾鉄路・花蓮餐旅分処（台東）|南迴線|South Link Line|南廻線|台灣|Taiwan|台湾|綜合|Assorted|詰め合わせ|瓜仔肉的鹹香很下飯，還能輪流搭配炸旗魚、虱目魚丸和滷蛋。盒裡的洛神蜜餞，給這趟臺東小旅行留了點酸甜。|NT$115" aria-labelledby="taitung-kue-a-bah-title">
 <div class="recipe"><div class="from"><span>TW &nbsp;07</span> 臺鐵・花蓮餐旅分處（臺東）</div>
+<div class="dish-title"><div><h2 id="taitung-kue-a-bah-title">kue-á-bah 瓜仔肉便當</h2></div><strong>NT$115</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/bento-photos/tw-4180.webp" aria-label="放大照片 · kue-á-bah(瓜仔肉)便當"><img alt="kue-á-bah(瓜仔肉)便當" loading="lazy" decoding="async" src="/art/bento-photos/tw-4180.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4180" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><div class="dish-title"><div><h2>kue-á-bah 瓜仔肉便當</h2><strong>NT$115</strong></div></div><p>瓜仔肉的鹹香很下飯，還能輪流搭配炸旗魚、虱目魚丸和滷蛋。盒裡的洛神蜜餞，給這趟臺東小旅行留了點酸甜。</p>
+<figcaption data-original><a href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4180" target="_blank" rel="noopener noreferrer">臺鐵公司</a> · <a href="https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-7" rel="license noopener noreferrer" target="_blank">開放宣告</a></figcaption></figure><p>瓜仔肉的鹹香很下飯，還能輪流搭配炸旗魚、虱目魚丸和滷蛋。盒裡的洛神蜜餞，給這趟臺東小旅行留了點酸甜。</p>
 <p class="tip"><b>小提醒</b>先挖一匙瓜仔肉拌半邊飯，另半邊配炸魚。這樣吃到最後，還能嚐到兩種主菜各自的味道。</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4180">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/taiwan-bento/order/#office-6">查供餐處電話</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/4180">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/pingxi/?trip=south"><img alt="" loading="lazy" src="/art/taiwan/south.webp" width="240" height="148">
 <span>試開 · 南迴線</span></a>
-<p><b>小車長選線</b>有旗魚，當然要看海！遊戲選金崙到太麻里，往北開，坐右邊。這段我會把鏡頭留給太平洋。</p></div></article><article id="yokohama-shiumai" data-region="jp" data-tag="mix">
+<p><b>小車長選線</b>有旗魚，當然要看海！遊戲選金崙到太麻里，往北開，坐右邊。這段我會把鏡頭留給太平洋。</p></div></article><article id="yokohama-shiumai" data-region="jp" data-tag="mix" data-words="崎陽軒燒賣便當|Kiyoken Shiumai Bento|崎陽軒 シウマイ弁当|京急橫濱站・中央驗票口內崎陽軒|Keikyu Yokohama · Kiyoken inside the central gates|崎陽軒・京急横浜駅中央改札内店|京急本線|Keikyu Main Line|京急本線|日本|Japan|日本|綜合|Assorted|詰め合わせ|橫濱名物燒賣整整五顆，配上俵形飯糰。醃烤鮪魚、筍煮和唐揚雞各有一角，還留了位置給杏桃。|¥1,180" aria-labelledby="yokohama-shiumai-title">
 <div class="recipe"><div class="from"><span>JP &nbsp;08</span> 京急橫濱站・中央驗票口內崎陽軒</div>
+<div class="dish-title"><div><h2 id="yokohama-shiumai-title">崎陽軒燒賣便當</h2><span lang="ja">崎陽軒 シウマイ弁当</span></div><strong>¥1,180</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/jp-bento/shumai.webp" aria-label="放大照片 · シウマイ弁当 · 2017"><img alt="シウマイ弁当 · 2017" loading="lazy" decoding="async" src="/art/jp-bento/shumai.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original>2017 · <a href="https://commons.wikimedia.org/wiki/File:Kiyoken_Shumai_Bento_2017-08.jpg" target="_blank" rel="noopener noreferrer">Qurren</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license noopener noreferrer" target="_blank">CC BY-SA 3.0</a></figcaption></figure><div class="dish-title"><div><h2>崎陽軒燒賣便當</h2><span lang="ja">崎陽軒 シウマイ弁当</span><strong>¥1,180</strong></div></div><p>橫濱名物燒賣整整五顆，配上俵形飯糰。醃烤鮪魚、筍煮和唐揚雞各有一角，還留了位置給杏桃。</p>
+<figcaption data-original>2017 · <a href="https://commons.wikimedia.org/wiki/File:Kiyoken_Shumai_Bento_2017-08.jpg" target="_blank" rel="noopener noreferrer">Qurren</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license noopener noreferrer" target="_blank">CC BY-SA 3.0</a></figcaption></figure><p>橫濱名物燒賣整整五顆，配上俵形飯糰。醃烤鮪魚、筍煮和唐揚雞各有一角，還留了位置給杏桃。</p>
 <p class="tip"><b>小提醒</b>在中央驗票口內的店先問當天是否有貨。第一顆燒賣先原味吃，第二顆配甜筍，杏桃你會留到最後嗎？</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://kiyoken.com/products/obento/shiben.html">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/japan-bento/?station=%E6%A8%AA%E6%B5%9C&amp;kind=mixed&amp;q=%E3%82%B7%E3%82%A6%E3%83%9E%E3%82%A4%E5%BC%81%E5%BD%93#dishes">查看販售地點</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://kiyoken.com/products/obento/shiben.html">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/keikyu/"><img alt="" loading="lazy" src="/art/thumbs/keikyu.webp" srcset="/art/keikyu.webp 2x" width="240" height="148">
 <span>試開 · 京急本線</span></a>
-<p><b>小車長選線</b>去橫濱找這一盒，先在遊戲練京急北段。從品川開到立會川，我最喜歡在鮫洲等快特從旁邊衝過去。</p></div></article><article id="tokyo-chicken" data-region="jp" data-tag="chicken">
+<p><b>小車長選線</b>去橫濱找這一盒，先在遊戲練京急北段。從品川開到立會川，我最喜歡在鮫洲等快特從旁邊衝過去。</p></div></article><article id="tokyo-chicken" data-region="jp" data-tag="chicken" data-words="東京炸雞便當|Tokyo Chicken Bento|チキン弁当|東京站・駅弁屋 祭|Tokyo Station · Ekibenya Matsuri|東京駅・駅弁屋 祭|東海道新幹線|Tokaido Shinkansen|東海道新幹線|日本|Japan|日本|雞肉|Chicken|鶏肉|1964 年就登場的組合。日式唐揚雞配番茄風味飯，飯裡的酸甜剛好接住炸雞外皮的鹹香。|¥1,000" aria-labelledby="tokyo-chicken-title">
 <div class="recipe"><div class="from"><span>JP &nbsp;09</span> 東京站・駅弁屋 祭</div>
+<div class="dish-title"><div><h2 id="tokyo-chicken-title">東京炸雞便當</h2><span lang="ja">チキン弁当</span></div><strong>¥1,000</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/bento-photos/jp-451209e607af.webp" aria-label="放大照片 · チキン弁当 · 2025"><img alt="チキン弁当 · 2025" loading="lazy" decoding="async" src="/art/bento-photos/jp-451209e607af.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original>2025 · <a href="https://commons.wikimedia.org/wiki/File:Chicken_bento%2C_tokyo_station_%2854413078108%29.jpg" target="_blank" rel="noopener noreferrer">nakashi</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/" rel="license noopener noreferrer" target="_blank">CC BY-SA 2.0</a></figcaption></figure><div class="dish-title"><div><h2>東京炸雞便當</h2><span lang="ja">チキン弁当</span><strong>¥1,000</strong></div></div><p>1964 年就登場的組合。日式唐揚雞配番茄風味飯，飯裡的酸甜剛好接住炸雞外皮的鹹香。</p>
+<figcaption data-original>2025 · <a href="https://commons.wikimedia.org/wiki/File:Chicken_bento%2C_tokyo_station_%2854413078108%29.jpg" target="_blank" rel="noopener noreferrer">nakashi</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/" rel="license noopener noreferrer" target="_blank">CC BY-SA 2.0</a></figcaption></figure><p>1964 年就登場的組合。日式唐揚雞配番茄風味飯，飯裡的酸甜剛好接住炸雞外皮的鹹香。</p>
 <p class="tip"><b>小提醒</b>東京站「駅弁屋 祭」在驗票口內一樓中央通道，這家店不接受預約或留貨。可用日文品名「チキン弁当」詢問。</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://foods.jr-cross.co.jp/matsuri/ekiben/detail/590.html">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/japan-bento/?station=%E6%9D%B1%E4%BA%AC&amp;kind=meat&amp;q=%E3%83%81%E3%82%AD%E3%83%B3%E5%BC%81%E5%BD%93#dishes">查看販售地點</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://foods.jr-cross.co.jp/matsuri/ekiben/detail/590.html">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/shinkansen/"><img alt="" loading="lazy" src="/art/thumbs/shinkansen.webp" srcset="/art/shinkansen.webp 2x" width="240" height="148">
 <span>試開 · 東海道新幹線</span></a>
-<p><b>小車長選線</b>它和東海道新幹線同年出道！遊戲裡換你開 N700S，東京到品川只有一站，先看清每段限速再推動力。</p></div></article><article id="kamakura-aji" data-region="jp" data-tag="fish">
+<p><b>小車長選線</b>它和東海道新幹線同年出道！遊戲裡換你開 N700S，東京到品川只有一站，先看清每段限速再推動力。</p></div></article><article id="kamakura-aji" data-region="jp" data-tag="fish" data-words="大船軒傳承竹筴魚押壽司|Ofunaken pressed horse mackerel sushi|大船軒 伝承鯵の押寿し|JR 鎌倉站・大船軒鎌倉店|JR Kamakura · Ofunaken|JR鎌倉駅・大船軒 鎌倉店|江之電|Enoden|江ノ電|日本|Japan|日本|海鮮|Seafood|魚介|小竹筴魚沿魚身剖半，用調和醋醃過，再和飯壓在一起。這款保留了大正二年開賣時一貫放上半尾魚的模樣。|¥1,500" aria-labelledby="kamakura-aji-title">
 <div class="recipe"><div class="from"><span>JP &nbsp;10</span> JR 鎌倉站・大船軒鎌倉店</div>
+<div class="dish-title"><div><h2 id="kamakura-aji-title">大船軒傳承竹筴魚押壽司</h2><span lang="ja">大船軒 伝承鯵の押寿し</span></div><strong>¥1,500</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/bento-photos/jp-88f7482279b9.webp" aria-label="放大照片 · 伝承鯵の押寿し · 2010"><img alt="伝承鯵の押寿し · 2010" loading="lazy" decoding="async" src="/art/bento-photos/jp-88f7482279b9.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original>舊名「特上鯵の押寿し」 · 2010 · <a href="https://commons.wikimedia.org/wiki/File:Ofuna-ken2.jpg" target="_blank" rel="noopener noreferrer">江戸村のとくぞう</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener noreferrer" target="_blank">CC BY-SA 4.0</a></figcaption></figure><div class="dish-title"><div><h2>大船軒傳承竹筴魚押壽司</h2><span lang="ja">大船軒 伝承鯵の押寿し</span><strong>¥1,500</strong></div></div><p>小竹筴魚沿魚身剖半，用調和醋醃過，再和飯壓在一起。這款保留了大正二年開賣時一貫放上半尾魚的模樣。</p>
+<figcaption data-original>舊名「特上鯵の押寿し」 · 2010 · <a href="https://commons.wikimedia.org/wiki/File:Ofuna-ken2.jpg" target="_blank" rel="noopener noreferrer">江戸村のとくぞう</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener noreferrer" target="_blank">CC BY-SA 4.0</a></figcaption></figure><p>小竹筴魚沿魚身剖半，用調和醋醃過，再和飯壓在一起。這款保留了大正二年開賣時一貫放上半尾魚的模樣。</p>
 <p class="tip"><b>小提醒</b>大船軒的鎌倉店在 JR 站一、二號月台靠大船那端。想吃這款，記得問「伝承」，和另一款鯵魚押壽司區分。</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.ofunaken.co.jp/menu/detail/558.html">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/japan-bento/?station=%E9%8E%8C%E5%80%89&amp;kind=sushi&amp;q=%E4%BC%9D%E6%89%BF%E9%AF%B5%E3%81%AE%E6%8A%BC%E5%AF%BF%E3%81%97#dishes">查看販售地點</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.ofunaken.co.jp/menu/detail/558.html">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/enoden/"><img alt="" loading="lazy" src="/art/thumbs/enoden.webp" srcset="/art/enoden.webp 2x" width="240" height="148">
 <span>試開 · 江之電</span></a>
-<p><b>小車長選線</b>找店要去 JR 鎌倉，遊戲的江之電則從稻村崎出發。選左邊窗位，讓七里濱的海一路陪你到鎌倉高校前。</p></div></article><article id="tokyo-fukagawa" data-region="jp" data-tag="fish">
+<p><b>小車長選線</b>找店要去 JR 鎌倉，遊戲的江之電則從稻村崎出發。選左邊窗位，讓七里濱的海一路陪你到鎌倉高校前。</p></div></article><article id="tokyo-fukagawa" data-region="jp" data-tag="fish" data-words="東京深川蛤蜊飯|Fukagawa clam rice|深川めし|東京站・駅弁屋 祭|Tokyo Station · Ekibenya Matsuri|東京駅・駅弁屋 祭|JR 京葉線|JR Keiyo Line|JR京葉線|日本|Japan|日本|海鮮|Seafood|魚介|蛤蜊的鮮味煮進茶飯，飯上又鋪了用江戶甜味噌和薑煮的蛤蜊。旁邊的炒煮牛蒡讓每一口多了點脆勁。|¥1,280" aria-labelledby="tokyo-fukagawa-title">
 <div class="recipe"><div class="from"><span>JP &nbsp;11</span> 東京站・駅弁屋 祭</div>
+<div class="dish-title"><div><h2 id="tokyo-fukagawa-title">東京深川蛤蜊飯</h2><span lang="ja">深川めし</span></div><strong>¥1,280</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/bento-photos/jp-f9c5f1292305.webp" aria-label="放大照片 · 深川めし · 2008"><img alt="深川めし · 2008" loading="lazy" decoding="async" src="/art/bento-photos/jp-f9c5f1292305.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original>NRE 大増時期 · 2008 · <a href="https://commons.wikimedia.org/wiki/File:Fukagawa-meshi.jpg" target="_blank" rel="noopener noreferrer">Yamaguchi Yoshiaki</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/" rel="license noopener noreferrer" target="_blank">CC BY-SA 2.0</a></figcaption></figure><div class="dish-title"><div><h2>東京深川蛤蜊飯</h2><span lang="ja">深川めし</span><strong>¥1,280</strong></div></div><p>蛤蜊的鮮味煮進茶飯，飯上又鋪了用江戶甜味噌和薑煮的蛤蜊。旁邊的炒煮牛蒡讓每一口多了點脆勁。</p>
+<figcaption data-original>NRE 大増時期 · 2008 · <a href="https://commons.wikimedia.org/wiki/File:Fukagawa-meshi.jpg" target="_blank" rel="noopener noreferrer">Yamaguchi Yoshiaki</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/" rel="license noopener noreferrer" target="_blank">CC BY-SA 2.0</a></figcaption></figure><p>蛤蜊的鮮味煮進茶飯，飯上又鋪了用江戶甜味噌和薑煮的蛤蜊。旁邊的炒煮牛蒡讓每一口多了點脆勁。</p>
 <p class="tip"><b>小提醒</b>先撥開上面的蛤蜊，單吃一口飯。第二口再拌進味噌蛤蜊，試試同一種食材能有幾層味道。</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://foods.jr-cross.co.jp/matsuri/ekiben/detail/599.html">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/japan-bento/?station=%E6%9D%B1%E4%BA%AC&amp;kind=seafood&amp;q=%E6%B7%B1%E5%B7%9D%E3%82%81%E3%81%97#dishes">查看販售地點</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://foods.jr-cross.co.jp/matsuri/ekiben/detail/599.html">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/keiyo/"><img alt="" loading="lazy" src="/art/thumbs/keiyo.webp" srcset="/art/keiyo.webp 2x" width="240" height="148">
 <span>試開 · JR 京葉線</span></a>
-<p><b>小車長選線</b>便當在東京站找，遊戲把起點放在新木場。上了京葉線高架，跟我一起找葛西臨海公園那座大摩天輪吧！</p></div></article><article id="yokokawa-kamameshi" data-region="jp" data-tag="chicken">
+<p><b>小車長選線</b>便當在東京站找，遊戲把起點放在新木場。上了京葉線高架，跟我一起找葛西臨海公園那座大摩天輪吧！</p></div></article><article id="yokokawa-kamameshi" data-region="jp" data-tag="chicken" data-words="荻野屋「峠之釜飯」|Oginoya Toge no Kamameshi|荻野屋 峠の釜めし|群馬・橫川站荻野屋賣店|Gunma · Oginoya at Yokokawa Station|群馬県・荻野屋 横川駅売店|JR 中央線快速|JR Chuo Rapid|JR中央線快速|日本|Japan|日本|雞肉|Chicken|鶏肉|益子燒小陶釜盛著高湯煮的越光米，雞肉、筍、香菇和鵪鶉蛋鋪在上面。九樣配料裡還有栗子與杏桃。|¥1,500" aria-labelledby="yokokawa-kamameshi-title">
 <div class="recipe"><div class="from"><span>JP &nbsp;12</span> 群馬・橫川站荻野屋賣店</div>
+<div class="dish-title"><div><h2 id="yokokawa-kamameshi-title">荻野屋「峠之釜飯」</h2><span lang="ja">荻野屋 峠の釜めし</span></div><strong>¥1,500</strong></div>
 <figure class="meal-photo">
 <a class="magnify" href="/art/jp-bento/kama.webp" aria-label="放大照片 · 峠の釜めし · 2008"><img alt="峠の釜めし · 2008" loading="lazy" decoding="async" src="/art/jp-bento/kama.webp">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></a>
-<figcaption data-original>2008 · <a href="https://commons.wikimedia.org/wiki/File:T%C5%8Dge_no_Kamameshi.jpg" target="_blank" rel="noopener noreferrer">Conveyor belt sushi</a> · <a href="https://creativecommons.org/licenses/by/2.0/" rel="license noopener noreferrer" target="_blank">CC BY 2.0</a></figcaption></figure><div class="dish-title"><div><h2>荻野屋「峠之釜飯」</h2><span lang="ja">荻野屋 峠の釜めし</span><strong>¥1,500</strong></div></div><p>益子燒小陶釜盛著高湯煮的越光米，雞肉、筍、香菇和鵪鶉蛋鋪在上面。九樣配料裡還有栗子與杏桃。</p>
+<figcaption data-original>2008 · <a href="https://commons.wikimedia.org/wiki/File:T%C5%8Dge_no_Kamameshi.jpg" target="_blank" rel="noopener noreferrer">Conveyor belt sushi</a> · <a href="https://creativecommons.org/licenses/by/2.0/" rel="license noopener noreferrer" target="_blank">CC BY 2.0</a></figcaption></figure><p>益子燒小陶釜盛著高湯煮的越光米，雞肉、筍、香菇和鵪鶉蛋鋪在上面。九樣配料裡還有栗子與杏桃。</p>
 <p class="tip"><b>小提醒</b>想收藏陶釜，買之前先確認容器，另有紙漿模塑版。從釜邊挖一口飯，慢慢配著九種食材吃。</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.oginoya.co.jp/bento/kamameshi/">看官方餐點資訊</a></div>
+<div class="food-links"><a class="contact" href="/japan-bento/?station=%E6%A8%AA%E5%B7%9D&amp;kind=local&amp;q=%E5%B3%A0%E3%81%AE%E9%87%9C%E3%82%81%E3%81%97#dishes">查看販售地點</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="https://www.oginoya.co.jp/bento/kamameshi/">看官方餐點資訊</a></div></div>
 <div class="pair"><a href="/chuo/"><img alt="" loading="lazy" src="/art/thumbs/chuo.webp" srcset="/art/chuo.webp 2x" width="240" height="148">
 <span>試開 · JR 中央線快速</span></a>
 <p><b>小車長選線</b>橫川不在遊戲裡，換個玩法吧！荻野屋也列有新宿高島屋據點，我就挑東京到新宿這段，沿著外濠把列車開到終點。</p></div></article></section></div>
 <section class="traveltip"><h2>出發前，記得這三件事</h2>
+<p class="fine">照片為拍攝時的菜色，價格參考官方菜單。餐旅分處是製作單位，實際售價與供貨請向門市確認。路線為遊戲搭配。</p>
 <p>先看餐點頁的供應方式。有些餐盒要預訂，別把發車前最後幾分鐘留給取餐。</p>
 <p>主菜篩選只看招牌食材，一盒飯也可能同時有肉和海鮮。忌口或有過敏需求，請核對當天餐盒標示並向店家確認。</p>
 <p>搭車時先看車內飲食規定。遇到擁擠的通勤列車，找個合適的地方坐下來吃，吃完把包材帶走。</p>
-<a href="/etiquette/">台日乘車禮儀</a></section></main>
+<a href="/etiquette/">台日乘車禮儀</a>
+<a href="/stickers/">小車長的 LINE 貼圖</a></section></main>
 <footer><a href="/">回出發大廳</a><a id="other" href="/zero/">零號列車</a><a href="/about/">遊戲介紹</a>
 <a href="/thanks/">特別致謝</a><a class="site-credit" href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=guide&amp;utm_content=zh" target="_blank" rel="noopener">SecTools.tw</a></footer></body></html>

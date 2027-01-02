@@ -8,6 +8,7 @@ import bento_photos as photos
 from bento_rides import VERSION as BENTO_REV
 
 REV = '2026123006'
+GUIDE_REV = '2027010201'
 
 
 def page(lang, site, key):
@@ -21,6 +22,7 @@ def page(lang, site, key):
     path = f'/{key}/'
     canon = site+local(lang,path)
     meal = key=='bento'
+    rev = GUIDE_REV if meal else REV
     title = t('台日鐵路便當圖鑑｜台鐵便當、日本駅弁與沿線玩法','Railway bento guide to Taiwan and Japan','台湾の鉄道弁当と日本の駅弁図鑑') if meal else t('零號列車｜無盡模式與萬倍超頻攻略','Train Zero | Endless mode and the last train','零号列車｜エンドレス運転と最終列車への道')
     desc = t('跟著小車長挑一盒鐵路便當，認識台鐵排骨飯和日本駅弁的食材、車站、選購方式與沿線風景，再挑一段台灣或日本鐵道親自駕駛。','Explore the dishes, stations and stories behind railway lunches in Taiwan and Japan. Pick a bento, then drive a matching route in the simulator.','小さな車掌と台湾・日本の駅弁を巡る旅。おかずの特徴や販売情報を確かめて、おすすめの路線を運転してみよう。') if meal else t('搭上零號列車，從花東線突破音速，解鎖七種倍率、隱藏空域與萬倍電影片尾。在無盡模式保留速度繞行，隨時結算並分享里程。','Drive Train Zero through the sound barrier. Explore seven speed settings, hidden encounters, the final credits and endless laps.','零号列車で音速を超えよう。7段階の倍率、空の隠しイベント、終幕の解放条件とエンドレス運転をゲーム画面で紹介。')
     image = f'/art/guide/{key}.webp'
@@ -40,8 +42,8 @@ def page(lang, site, key):
 <meta property="og:image" content="{site+image}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{site+image}">
 <link rel="icon" href="/icons/icon.svg"><link rel="stylesheet" href="/css/locale.css?v=2026122101">
-<link rel="stylesheet" href="/css/rail-stories.css?v={(BENTO_REV if meal else REV)}">{photos.assets(BENTO_REV) if meal else ''}
-<script defer src="/js/locale.js"></script><script defer src="/js/rail-stories.js?v={REV}"></script>
+<link rel="stylesheet" href="/css/rail-stories.css?v={rev}">{photos.assets(BENTO_REV) if meal else ''}
+<script defer src="/js/locale.js"></script><script defer src="/js/rail-stories.js?v={rev}"></script>
 <script type="application/ld+json">{data}</script>
 </head><body class="{key}">
 <header><a href="{url('/')}"><img width="36" height="36" alt="" src="/icons/icon.svg">{t('列車駕駛模擬器','Train Simulator','鉄道運転シミュレーター')}</a>{switch(lang,path)}</header>
@@ -90,11 +92,37 @@ def zero(t,url):
 
 def bento(t,url):
     from bento_menu import MENU
-    from urllib.parse import urlsplit, parse_qs
+    from jp_bento import DISHES as jp_dishes
+    from tw_bento_dishes import DISHES as tw_dishes
+    from tw_bento_stores import BRANCHES, STORES
+    from urllib.parse import urlsplit, parse_qs, urlencode
 
-    tags={'pork':t('排骨','Pork chop','排骨'),'chicken':t('雞肉','Chicken','鶏肉'),'fish':t('海鮮','Seafood','魚介'),'veg':t('蔬食','Vegetables','野菜'),'mix':t('綜合','Assorted','詰め合わせ')}
+    tags={'pork':('排骨','Pork chop','排骨'),'chicken':('雞肉','Chicken','鶏肉'),'fish':('海鮮','Seafood','魚介'),'veg':('蔬食','Vegetables','野菜'),'mix':('綜合','Assorted','詰め合わせ')}
+    countries={'tw':('台灣','Taiwan','台湾'),'jp':('日本','Japan','日本')}
     assert len({m['id'] for m in MENU})==len(MENU)
-    tags_select=''.join(f'<option value="{key}">{label}</option>' for key,label in tags.items())
+    tags_select=''.join(f'<option value="{key}">{t(*label)}</option>' for key,label in tags.items())
+    guides = [
+        ('/taiwan-bento/menu/#dishes',t('台灣菜單','Taiwan menu','台湾の駅弁'),len(tw_dishes),t(' 筆',' entries',' 品')),
+        ('/japan-bento/#dishes',t('日本駅弁','Japan menu','日本の駅弁'),len(jp_dishes),t(' 款',' bentos',' 品')),
+        ('/taiwan-bento/#shops',t('台灣門市','Taiwan shops','台湾の売り場'),len(STORES),t(' 個取餐點',' locations',' か所')),
+    ]
+    directories=''.join(f'<a class="realdirectory" href="{url(path)}">{label}<span>{count}{unit}</span></a>' for path,label,count,unit in guides)
+    more=''.join(f'<a href="{url(path)}">{label}</a>' for path,label,_,_ in guides)
+
+    def contact(m):
+        # Match by product URL. A Taiwan catering division is not a retail outlet.
+        if m['region']=='jp':
+            meal=next(d for d in jp_dishes if d['source']==m['url'])
+            # Other bentos can mention this one in their descriptions (e.g. 深川めし).
+            query=urlencode({'station':meal['station'][2],'kind':meal['kind'],'q':meal['name']})
+            return '/japan-bento/?'+query+'#dishes',t('查看販售地點','Where to buy','売り場を見る')
+        if m['id']=='fengshan-two-eels':
+            store=next(i for i,s in enumerate(STORES,1) if s['name']=='鳳山便當體驗店')
+            return f'/taiwan-bento/#store-{store}',t('鳳山門市資訊','Fengshan shop','鳳山店の情報')
+        meal=next(d for d in tw_dishes if d['source']==m['url'])
+        office=next(i for i,b in enumerate(BRANCHES,1) if b['station']==meal['branch'])
+        return f'/taiwan-bento/order/#office-{office}',t('查供餐處電話','Kitchen contact','調製地の連絡先')
+
     rows=[]
     for n,m in enumerate(MENU,1):
         name,station,flavor,tip,ride,line=(escape(t(*m[field])) for field in ('name','station','flavor','tip','ride','line'))
@@ -108,43 +136,50 @@ def bento(t,url):
         detail='' if trip else f' srcset="/art/{route.path.strip("/")}.webp 2x"'
         original=m['name'][2 if region=='jp' else 0]
         subtitle=f'<span lang="{"ja" if region=="jp" else "zh-Hant"}">{escape(original)}</span>' if original!=name else ''
-        rows.append(f'''<article id="{m['id']}" data-region="{region}" data-tag="{m['tag']}">
+        path,action=contact(m)
+        # Index the actual line name, not incidental locations in the game story.
+        words=escape('|'.join([*m['name'],*m['station'],*m['line'],*countries[region],*tags[m['tag']],t(*m['flavor']),price]))
+        rows.append(f'''<article id="{m['id']}" data-region="{region}" data-tag="{m['tag']}" data-words="{words}" aria-labelledby="{m['id']}-title">
 <div class="recipe"><div class="from"><span>{region.upper()} &nbsp;{n:02d}</span> {station}</div>
-{food}<div class="dish-title"><div><h2>{name}</h2>{subtitle}<strong>{price}</strong></div></div><p>{flavor}</p>
+<div class="dish-title"><div><h2 id="{m['id']}-title">{name}</h2>{subtitle}</div><strong>{price}</strong></div>
+{food}<p>{flavor}</p>
 <p class="tip"><b>{t('小提醒','Tip','ひとこと')}</b>{tip}</p>
-<a class="source" target="_blank" rel="noopener noreferrer" href="{escape(m['url'])}">{t('看官方餐點資訊','Official menu','公式の詳細を見る')}</a></div>
+<div class="food-links"><a class="contact" href="{url(path)}">{action}</a>
+<a class="source" target="_blank" rel="noopener noreferrer" href="{escape(m['url'])}">{t('看官方餐點資訊','Official menu','公式の詳細を見る')}</a></div></div>
 <div class="pair"><a href="{url(m['route'])}"><img alt="" loading="lazy" src="/art/{art}.webp"{detail} width="240" height="148">
 <span>{t('試開','Drive','運転する')} · {line}</span></a>
 <p><b>{t('小車長選線','Conductor’s pick','車掌のおすすめ')}</b>{ride}</p></div></article>''')
-    hello=t('今天想吃什麼？挑好便當，我來幫你配一段風景。','What are you hungry for? Pick a box and I’ll find a view to go with it.','今日は何を食べたい？ お弁当に合う車窓を私が選ぶよ。')
+    hello=t('挑一盒便當，我來配一段風景。','Pick a bento. I’ll find a view to go with it.','お弁当に合う車窓を選ぶよ。')
     return f'''<section class="table">
 <img class="cover" src="/art/guide/bento.webp" fetchpriority="high" alt="{t('車窗邊的排骨便當和日式燒賣便當插畫','Illustration of two railway lunches by a train window','車窓と排骨弁当、シウマイ弁当のイラスト')}">
 <div class="plate"><small>TAIWAN &nbsp; × &nbsp; JAPAN</small>
 <h1>{t('鐵路便當','Railway bento','駅弁の旅')}</h1>
-<p>{t('從一盒飯，挑一段想去的路。','A lunch box, a window seat, a new route.','お弁当から、次の旅を選ぼう。')}</p></div>
+<p>{t('從一盒飯，挑一段想去的路。','A lunch box, a window seat, a new route.','お弁当から、次の旅を選ぼう。')}</p>
+<a class="make-bento" href="{url('/bento/make/')}">
+<svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><rect x="3" y="8" width="22" height="16" rx="4"/><path d="M3 4h22M14 8v16M14 16h11"/><circle cx="8.5" cy="16" r="2"/></svg>
+{t('自己做鐵路便當','Make a bento','自分で駅弁を作る')}<span aria-hidden="true">→</span></a></div>
 </section>
 <div class="menu"><aside><div class="host"><button type="button" id="chef" aria-label="{t('小車長的私房推薦','Ask the conductor','車掌に聞く')}">
 <img width="194" height="190" src="/art/guide/conductor.webp" alt=""></button>
 <p id="chat" role="status">{hello}</p></div>
-<button type="button" class="pick" id="pick">{t('請小車長幫我選','Choose for me','車掌におまかせ')}</button>
-<div class="realguides"><a class="realdirectory" href="{url('/taiwan-bento/')}">{t('台灣便當門市','Taiwan shops','台湾の駅弁')}</a>
-<a class="realdirectory" href="{url('/japan-bento/')}">{t('日本駅弁圖鑑','Japan ekiben','日本の駅弁')}</a></div>
-<a class="realdirectory" href="{url('/stickers/')}">{t('小車長的 LINE 貼圖','Conductor LINE stickers','車掌のLINEスタンプ')}</a>
-<p class="fine">{t('點照片放大。照片為拍攝時的菜色，價格參考官方菜單。餐旅分處是製作單位，實際售價與供貨請向門市確認。路線為遊戲搭配。','Tap to enlarge. Photos and prices are for reference. Catering divisions identify kitchens. Confirm price and stock with the seller. Routes are game suggestions.','写真はタップで拡大できます。撮影当時の内容です。餐旅分処は調製元です。店頭価格や在庫は各社にご確認ください。おすすめ路線はゲーム内のものです。')}</p>
-</aside><section class="catalogue" aria-label="{t('鐵路便當目錄','Bento list','駅弁一覧')}">
+<button type="button" class="pick" id="pick">{t('小車長幫我選','Pick for me','車掌におまかせ')}</button>
+<nav class="realguides" aria-label="{t('完整菜單與門市','Full menus and shops','メニュー・売り場一覧')}">{directories}</nav>
+</aside><section id="picks" class="catalogue" aria-label="{t('鐵路便當精選','Featured bentos','おすすめの駅弁')}">
 <div class="filters">
 <div class="regions"><button data-place="all" aria-pressed="true">{t('全部','All','すべて')}</button><button data-place="tw" aria-pressed="false">{t('台灣','Taiwan','台湾')}</button><button data-place="jp" aria-pressed="false">{t('日本','Japan','日本')}</button></div>
 <select id="tag" aria-label="{t('依主菜挑選','Filter by main dish','主菜で選ぶ')}"><option value="all">{t('所有主菜','All dishes','主菜すべて')}</option>{tags_select}</select>
-<input id="search" type="search" autocomplete="off" aria-label="{t('搜尋便當、車站與路線','Search bento, stations or lines','駅弁・駅・路線を検索')}" placeholder="{t('便當、車站或路線','Dish, station or line','駅弁・駅・路線')}">
+<input id="search" type="search" maxlength="80" autocomplete="off" aria-label="{t('搜尋精選便當、車站與路線','Search featured bentos, stations or lines','おすすめの駅弁・駅・路線を検索')}" placeholder="{t('搜尋精選便當、車站或路線','Dish, station or line','おすすめを駅弁・駅・路線で検索')}">
 </div>
-<div class="counter"><span role="status"><b id="count">{len(MENU)}</b> / {len(MENU)} {t('款便當','bentos','種類')}</span><button id="reset" hidden>{t('清除篩選','Reset filters','条件をクリア')}</button></div>
-<p hidden id="empty">{t('這一站沒有符合的便當，試試其他主菜或地區。','No matches. Try a different dish or region.','条件を変えて別のお弁当を探してみよう。')}</p>
+<div class="counter"><span role="status">{t('精選便當','Featured bentos','おすすめの駅弁')}　<b id="count">{len(MENU)}</b> / {len(MENU)}</span><button id="reset" hidden>{t('清除篩選','Clear filters','条件をクリア')}</button></div>
+<div hidden id="empty"><p>{t('精選裡找不到，試試完整菜單或門市。','No matches in our picks. Try a full menu or shop directory.','おすすめに該当なし。メニューや売り場一覧もご覧ください。')}</p><div>{more}</div></div>
 {''.join(rows)}</section></div>
 <section class="traveltip"><h2>{t('出發前，記得這三件事','Before you set off','出発前に')}</h2>
+<p class="fine">{t('照片為拍攝時的菜色，價格參考官方菜單。餐旅分處是製作單位，實際售價與供貨請向門市確認。路線為遊戲搭配。','Photos and prices are for reference. Catering divisions identify kitchens. Confirm price and stock with the seller. Routes are game suggestions.','写真は撮影当時の内容で、価格は参考情報です。餐旅分処は調製元です。店頭価格や在庫は各社にご確認ください。おすすめ路線はゲーム内のものです。')}</p>
 <p>{t('先看餐點頁的供應方式。有些餐盒要預訂，別把發車前最後幾分鐘留給取餐。','Check the ordering instructions for your box. Some need advance orders. Leave time for pickup before departure.','予約が必要な商品もあります。注文方法を調べ、受け取りには余裕を持って。')}</p>
 <p>{t('主菜篩選只看招牌食材，一盒飯也可能同時有肉和海鮮。忌口或有過敏需求，請核對當天餐盒標示並向店家確認。','Filters show the main ingredient. A meal can contain meat and seafood together. Check the label and ask the seller about allergens.','分類は主な食材によるものです。肉と魚介が同じ弁当に入ることもあります。アレルギーや食事制限は表示と販売店で確認してください。')}</p>
 <p>{t('搭車時先看車內飲食規定。遇到擁擠的通勤列車，找個合適的地方坐下來吃，吃完把包材帶走。','Check the rules on your train. On a crowded commuter route, save your meal for a suitable spot and take the packaging away.','車内のルールを確認しましょう。混雑した通勤電車では降りてからゆっくり食べ、空き箱は持ち帰りましょう。')}</p>
-<a href="{url('/etiquette/')}">{t('台日乘車禮儀','Train etiquette in Taiwan and Japan','日台の乗車マナー')}</a></section>'''
+<a href="{url('/etiquette/')}">{t('台日乘車禮儀','Train etiquette in Taiwan and Japan','日台の乗車マナー')}</a>
+<a href="{url('/stickers/')}">{t('小車長的 LINE 貼圖','Conductor LINE stickers','車掌のLINEスタンプ')}</a></section>'''
 
 
 def generate(root,site):
@@ -155,7 +190,8 @@ def generate(root,site):
         for lang in LANG:
             loc=local(lang,path)
             write(Path(root)/loc.strip('/')/'index.html',page(lang,site,key))
-            urls += f'\n  <url><loc>{site+loc}</loc><lastmod>2026-12-30</lastmod>{links}</url>'
+            date = '2027-01-02' if key=='bento' else '2026-12-30'
+            urls += f'\n  <url><loc>{site+loc}</loc><lastmod>{date}</lastmod>{links}</url>'
     return urls
 
 
