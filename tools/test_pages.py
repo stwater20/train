@@ -112,7 +112,8 @@ def main():
     pages.update(dict.fromkeys(japan.paths(), "zh"))
     pages["/japan/guide/"]="zh"
     localized=[p for p in pages if p not in trips and p.startswith(('/games/','/japan/','/metro/','/live/','/delays/','/status/','/trains/','/museum/','/lofi/','/zero/','/bento/','/taiwan-bento/','/japan-bento/','/about/','/announcements/','/track/','/stamps/','/dispatch/','/thanks/','/stickers/','/cab/','/careers/','/etiquette/','/report/','/privacy/','/greetings/','/updates/','/updates/scenery/','/taiwan/'))]
-    localized.append('/n-gauge/')
+    pages['/support/']='zh'
+    localized.extend(['/n-gauge/', '/support/'])
     editions={'zh-Hant':'','en':'/en','ja':'/ja','x-default':''}
     for lang in ('en','ja'):
         pages.update({f'/{lang}'+path:lang for path in localized})
@@ -161,6 +162,11 @@ def main():
         if key == '/live/':
             assert html.count('href="/live/play/" hreflang="zh-Hant"')==1,path
             assert html.count(play_entry.ASSETS)==html.count(play_entry.entry(lang))==1,path
+        if key == '/support/':
+            target = {'zh':'/support','en':'/en/support','ja':'/support/ja'}[lang]
+            assert f'href="https://sectools.tw{target}"' in html, path
+        if key in ('/updates/', '/support/', '/delays/', '/status/') or '/support"' in html or 'js/career.js?' in html:
+            assert html.count('js/support-invite.js?') == 1, path
         for hl,prefix in page_editions(key).items():
             assert f'hreflang="{hl}" href="{SITE}{prefix}{key}"' in html, (path,hl)
         credit = brand("metro", key.strip("/")) if key in guide else brand("live") if key.startswith("/live/") else brand("guide", lang)

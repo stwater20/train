@@ -188,9 +188,9 @@ def guide_body(key, t, routes):
         policy=t('https://sectools.tw/privacy-policy','https://sectools.tw/en/privacy-policy','https://sectools.tw/privacy-policy')
         return pair(1,t('駕駛日誌','Driver log','乗務日誌'),
           card(t('本機成績','Local records','端末の成績'),t(
-            '職級、成就、紀念章與任務進度儲存在這個瀏覽器。每日勤務依台灣時間計算，保留最近 366 個完成日。個人停車榜按路線、長短程與難度各保留前十名，記錄日期、車型、平均停車誤差與舒適度。成績不會公開排名。',
-            'This browser stores ranks, badges, stamps and missions. The log keeps the last 366 completed duty dates in Taiwan time. Each route variant and difficulty has a personal top ten with date, train type, mean stopping error and comfort. Your scores stay off public leaderboards.',
-            '職階、実績、スタンプ、ミッションの進行状況はこのブラウザに保存します。台湾時間で直近366日分の乗務達成日を保持します。個人の停止精度ランキングには区間と難易度別に上位10件の日付、車種、平均停止誤差、快適度が残り、外部には公開されません。')),
+            '職級、成就、紀念章與任務進度儲存在這個瀏覽器。每日勤務依台灣時間計算，保留最近 366 個完成日。個人停車榜按路線、長短程與難度各保留前十名，記錄日期、車型、平均停車誤差與舒適度。成績不會公開排名。瀏覽器也會記住看過的贊助邀請，顯示後 14 天、點過贊助連結後 90 天內不再提醒。',
+            'This browser stores ranks, badges, stamps and missions. The log keeps the last 366 completed duty dates in Taiwan time. Each route variant and difficulty has a personal top ten with date, train type, mean stopping error and comfort. Your scores stay off public leaderboards. This browser remembers which support invitations you have seen and pauses reminders for 14 days after a view or 90 days after a click.',
+            '職階、実績、スタンプ、ミッションの進行状況はこのブラウザに保存します。台湾時間で直近366日分の乗務達成日を保持します。個人の停止精度ランキングには区間と難易度別に上位10件の日付、車種、平均停止誤差、快適度が残り、外部には公開されません。ブラウザには表示済みの支援案内も記録し、表示後14日間、支援リンクを開いた後は90日間、新しい案内を控えます。')),
           card(t('回放與照片','Replays and photos','リプレイと写真'),t(
             '手動駕駛完成或暫停時自行儲存，會更新該路線最近一趟回放。內容包括模擬時間、列車位置、速度、檔位和停站狀態。攝影圖鑑的縮圖也留在本機。儲存空間不足時，新紀錄可能無法寫入。',
             'Finishing a manual run or saving while paused updates the latest replay for that route. It records simulation time, train position, speed, controls and stops. Photo thumbnails stay in this browser too. Low storage space may prevent new saves.',

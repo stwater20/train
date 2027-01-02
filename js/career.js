@@ -63,6 +63,10 @@ function careerHTML(){
     <div class="log-tabs">${stats.map((s,i)=>`<button type="button" data-log="${i}" aria-pressed="${!i}">${s}</button>`).join('')}</div>
     <section data-page="0">
       <p class="earned">${L('已完成 '+load('cabRuns',0)+' 班。每趟正式班次至少可得 20 XP，專業模式的分數乘 1.3 再取整數。行車任務每新增一顆星，再得 60 XP。',load('cabRuns',0)+' runs completed. Earn at least 20 XP per scored run. Pro multiplies the score by 1.3 before rounding. Each new mission star adds 60 XP.',load('cabRuns',0)+' 回完走。通常乗務は最低20 XP。上級は得点を1.3倍し四捨五入します。ミッションの新しい星ごとに60 XPを加算します。')}</p>
+      ${load('cabRuns',0)>=10?`<div data-support-invite="runs10" hidden>
+        <span>${L('謝謝你陪我們開了這麼多趟。','Thanks for driving with us!','いつも運転してくださり、ありがとうございます。')}</span>
+        <a href="${LANG_PATH[LANG]}support/" target="_blank" rel="noopener">${SICON.coffee}${L('請作者喝杯咖啡','Buy us a coffee','コーヒー代で応援する')}</a>
+      </div>`:''}
       <a class="guide-ref" href="${LANG_PATH[LANG]}careers/">${L('遊戲職級與台日鐵路實際職務有何不同？','Compare game levels with real railway jobs','ゲームのランクと実際の鉄道の仕事を比較')}</a>
       <ol class="career-path">${ladder}</ol>
       <button type="button" class="book-go" data-dialog="book">${L('每日勤務','Daily duty','本日の乗務')} · ${runBook.streak()} ${L('天','days','日')}</button>
@@ -85,6 +89,7 @@ function careerHTML(){
 function bindCareer(area,dialog){
   const book=area.querySelector('.logbook');
   if(!book)return;
+  window.showSupportInvite?.(book.querySelector('[data-support-invite]'));
   book.querySelector('#shareBadges')?.addEventListener('click',()=>showRailShare('badge'));
   book.querySelectorAll('[data-log]').forEach(b=>b.onclick=async()=>{
     book.querySelectorAll('[data-log]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));

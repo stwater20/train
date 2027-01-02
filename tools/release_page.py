@@ -6,11 +6,11 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
-from i18n import LANG, alternatives, compact, local, switch, write
+from i18n import LANG, SUPPORT_SCRIPT, alternatives, compact, local, switch, write
 from metro import brand
 
 PATH = '/updates/'
-REV = '2027010221'
+REV = '2027010222'
 TITLE = ('更新紀錄', 'Release notes', '更新履歴')
 REPO = 'https://github.com/stwater20/train/releases/tag/'
 ART = '/art/hualien.webp'
@@ -87,12 +87,18 @@ def article(root, release, lang, n, latest):
     flag = f'<strong>{new}</strong>' if latest else ''
     source = (f'<a class="source" href="{REPO}{version}">GitHub Release <span>{version}</span></a>'
               if release.get('githubRelease') is True else '')
+    support = ''
+    if latest:
+        question = ('喜歡這次更新嗎？', 'Enjoying this update?', '今回のアップデートはいかがでしたか？')[n]
+        label = ('小額贊助，支持後續開發', 'Support future updates', '少額の寄付で開発を応援する')[n]
+        support = f"""<div data-support-invite="updates" hidden><span>{question}</span>
+<a href="{local(lang, '/support/')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 8h13v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM16 9h2a3.5 3.5 0 1 1 0 7h-2.8M7 5V2m5 3V2"/></svg>{label}</a></div>"""
     return f"""<article id="{version}" tabindex="-1">
 <div class="marker"><a href="#{version}">{version}</a>{flag}</div>
 <h2>{title}</h2>
 <div class="meta"><time datetime="{day}">{day:%Y.%m.%d}</time><span>{level}</span></div>
 {notes}
-{source}
+{source}{support}
 </article>"""
 
 
@@ -138,6 +144,7 @@ def generate(root, site):
 <link rel="icon" href="/icons/icon.svg?v=2026122106"><link rel="stylesheet" href="/css/locale.css">
 <script>(()=>{{let mode;try{{mode=localStorage.getItem('theme')||localStorage.getItem('live-theme')}}catch{{}}document.documentElement.dataset.theme=mode||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}})()</script>
 <link rel="stylesheet" href="/css/release-page.css?v={REV}"><script defer src="/js/locale.js"></script><script defer src="/js/release-page.js?v={REV}"></script>
+{SUPPORT_SCRIPT}
 <script type="application/ld+json">{schema}</script></head><body>
 <header><a href="{home}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="/icons/rail-mark.svg?v=2026122106#train"/></svg>{name}</a>
 <button type="button" hidden aria-label="{t('深色模式','Dark mode','ダークモード')}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z"/></svg></button>

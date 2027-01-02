@@ -80,6 +80,10 @@ ul:has(li+li) {padding-left:1.2em; list-style:disc}
 li::marker {color:var(--rail)}
 .go {display:inline-block; color:var(--teal); font-size:15px; font-weight:650; text-decoration:underline; text-underline-offset:4px}
 .source {margin-top:12px; min-height:36px; gap:8px; width:fit-content}
+[data-support-invite]:not([hidden]) {display:flex; flex-wrap:wrap; align-items:center; gap:0 6px; margin-top:14px; font-size:14px; color:var(--muted)}
+[data-support-invite] a {display:inline-flex; align-items:center; gap:6px; min-height:44px; font-weight:650; color:var(--label)}
+[data-support-invite] svg {flex:none}
+[data-support-invite] a:hover {text-decoration:underline; text-underline-offset:4px}
 .source:hover,.marker a:hover,footer a:hover,.feedback:hover,.go:hover,.cover a:hover {text-decoration:underline; text-underline-offset:4px}
 aside {border-top:3px solid var(--teal)}
 .feature {display:block; padding:20px 0; color:var(--muted); font-size:15px; line-height:1.65}

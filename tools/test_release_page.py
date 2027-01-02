@@ -41,6 +41,8 @@ def test_updates():
             assert 'href="/live/play/#model"' in html and '//example.com/' not in html
             assert f'href="{prefix}/hualien/?extended=1"' in html
             assert f'href="{prefix}/updates/scenery/"' in html
+            assert html.count('data-support-invite="updates"') == 1
+            assert f'href="{prefix}/support/"' in html.split('</article>')[0]
             assert 'https://github.com/stwater20/train/releases/tag/v3.10.1' not in html
             assert 'https://github.com/stwater20/train/releases/tag/v3.10.0' in html
 

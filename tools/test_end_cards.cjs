@@ -34,6 +34,9 @@ const again={end:'#ovGo',tour:'#tourAgain',practice:'#repeatPractice',live:'.btn
     assert.equal(await gift.count(),1,where);
     assert.equal(await gift.getAttribute('href'),'https://sectools.tw'+(path.startsWith('/en/')?'/en':'')+'/support');
     assert.equal(await gift.getAttribute('target'),'_blank');
+    // The first-run badge scales beyond its resting width during the stamp animation.
+    if(kind==='express')await page.locator('#ovCard .zero-awards').evaluateAll(badges=>
+      Promise.all(badges.flatMap(b=>b.getAnimations().map(a=>a.finished))));
     const seen=await page.evaluate(selector=>{
       const card=document.querySelector('#ovCard'),light=c=>{
         const v=c.match(/[\d.]+/g).slice(0,3).map(n=>(n/=255)<=.03928?n/12.92:((n+.055)/1.055)**2.4);

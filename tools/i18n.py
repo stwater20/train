@@ -10,6 +10,7 @@ DATA = Path(__file__).parent / 'data'
 LANG = {'zh':'zh-Hant', 'en':'en', 'ja':'ja'}
 NATIVE = {'zh':'繁體中文', 'en':'English', 'ja':'日本語'}
 REV = '2026122101'
+SUPPORT_SCRIPT = '<script defer src="/js/support-invite.js?v=2027010201"></script>'
 CJK = re.compile('[一-鿿]')
 ATTR = re.compile(r'((?:alt|title|aria-label|placeholder|data-caption|data-origin|aria-description)=")([^"]*)"')
 # Skip code and inline graphics. Never translate data keys, URLs, option values, or IDs.
@@ -59,6 +60,10 @@ def chrome(html,lang,site,path):
         scope='metro' if path.startswith('/metro/') else 'extra' if path in ('/dispatch/','/thanks/') else 'rail'
         block+=f'<script defer src="{labels(lang,scope)}"></script>'
     block+=f'<script defer src="/js/locale.js?v={REV}"></script>'
+    # Existing support links also pause the two optional invitations. The
+    # delays and status pages insert their links only during quota limits.
+    if path in ('/delays/', '/status/') or (path.startswith('/live/') and '/support"' in html):
+        block+=SUPPORT_SCRIPT
     if path=='/live/':
         block+=play_entry.ASSETS
         key='<details class="key"'

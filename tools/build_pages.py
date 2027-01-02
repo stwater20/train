@@ -19,6 +19,7 @@ import greetings
 import stickers
 import scenery_update
 import release_page
+import support_page
 import taiwan_trips
 import trip_pages
 import ride_notes
@@ -884,6 +885,7 @@ def main():
     urls += generate(ROOT,SITE,[*guide_paths,*live_paths,'/dispatch/','/thanks/'],localize_ui)
     urls += arcade.generate(ROOT,SITE)
     urls += release_page.generate(ROOT,SITE)
+    urls += support_page.generate(ROOT,SITE)
     play = SITE + '/live/play/'
     urls += (f'\n  <url><loc>{play}</loc>'
              f'<xhtml:link rel="alternate" hreflang="zh-Hant" href="{play}"/>'

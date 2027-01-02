@@ -1,4 +1,9 @@
 /* The timetable strip shares its typography with the departure board. */
+.logbook [data-support-invite]:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;color:var(--muted);margin:4px 0 12px;line-height:1.6}
+.logbook [data-support-invite] a{display:inline-flex;align-items:center;min-height:44px;gap:6px;color:var(--amber);font-weight:650}
+html[data-theme=light] .logbook [data-support-invite] a{color:#8c4a00}
+.logbook [data-support-invite] a:hover{text-decoration:underline;text-underline-offset:4px}
+.logbook [data-support-invite] svg{width:18px;height:18px;flex:none}
 .lobby .duty-desk{display:flex;align-items:center;gap:clamp(12px,2vw,32px);padding-block:7px;margin-block:6px 16px;border-block:1px solid var(--line)}
 .lobby .duty-desk :is(a,button){display:inline-flex;gap:10px;align-items:center;min-height:40px;padding:0;background:none;color:var(--ink);border:0;border-radius:0;box-shadow:none;font-size:14px;font-weight:650;line-height:1.5;cursor:pointer;text-align:start;text-decoration:none}
 .lobby .duty-desk > :first-child{margin-right:auto}

@@ -2,7 +2,7 @@
 from html import escape
 from pathlib import Path
 
-from i18n import LANG, alternatives, compact, local, switch, write
+from i18n import LANG, SUPPORT_SCRIPT, alternatives, compact, local, switch, write
 from metro import brand
 
 PAGE = '/about/'
@@ -281,6 +281,7 @@ def edition(lang, site):
 <script defer src="/js/scenery-update.js?v=2026122902"></script>
 <script defer src="/js/about.js?v={REV}"></script>
 <script defer src="/js/site-version.js?v=2027010301"></script>
+{SUPPORT_SCRIPT}
 <script type="application/ld+json">{schema}</script>
 </head>
 <body>
