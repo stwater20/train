@@ -6,6 +6,10 @@
 
 <!-- 依功能分組追加已驗收的變更，統一發版時再編號。 -->
 
+## v3.1.0 · 2027-01-02
+
+本批網站部署於 [d047735e9](https://github.com/stwater20/train/commit/d047735e93c1c61f9b839a9228d04c1566b42661)，包含[多人模型桌](https://github.com/stwater20/train/commit/84433b1ed9022f8475682af2a78597ca2fa55498)與[鐵路便當](https://github.com/stwater20/train/commit/c79785fdb7b0612206cf2b8604817742c247425f)的更新。
+
 ### 鐵路便當
 
 - 在[台日鐵路便當圖鑑](https://train.sectools.tw/bento/)可按車站、路線和主菜找便當、查購買資訊。也能進入[自己做鐵路便當](https://train.sectools.tw/bento/make/)，從空盒開始配飯菜，下載明信片或分享連結讓朋友接著換菜。
