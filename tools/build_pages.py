@@ -609,6 +609,9 @@ def route_note(lang, route):
     elif not route:
         label = ('SecTools.tw 的台日鐵道玩法介紹','Railway game guide on SecTools.tw (Chinese)','台日路線の遊び方を SecTools.tw で読む（中国語）')[i]
         more = f'<a href="https://sectools.tw/archives/2043" target="_blank" rel="noopener">{label}</a>'
+    if route=='hualien':
+        label=('從豐田接著開到鳳林','Continue from Fengtian to Fenglin','豊田から鳳林へ続けて運転')[i]
+        more+=f' <a href="{page_path(lang)}taiwan/linrong/">{label}</a>'
     return f'<aside class="route-note"><h2>{escape(title)}</h2><p>{body}</p>{more}</aside>'
 
 
@@ -706,7 +709,7 @@ def rail_map_block(lang, route):
     tag = ''
     if os.path.exists(os.path.join(ROOT, f'js/rail-map/{key}.js')):
         tag = f'<script src="js/rail-map/{key}.js?v={RAIL_MAP_VERSION}"></script>\n'
-    tag+='<script src="js/island-data.js?v=2026123167"></script>\n'
+    tag+='<script src="js/island-data.js?v=2027010338"></script>\n'
     if not route or route in ('thsr','shinkansen'):
         tag+='<link rel="stylesheet" href="css/thsr-approach.css?v=2027010101">\n'
         tag+='<script src="js/thsr-approach.js?v=2027010102"></script>\n'
@@ -719,8 +722,11 @@ def rail_map_block(lang, route):
         tag+='<script src="js/zhushan.js?v=2027010101"></script>\n'
     if route in ('alishan','pingxi'):
         for part in ('trips','scenery','landmarks'):
-            tag+=f'<script src="js/island-{part}.js?v=2026123181"></script>\n'
+            tag+=f'<script src="js/island-{part}.js?v=2027010338"></script>\n'
     if route=='pingxi':
+        tag+='<script src="js/tra-sections.js?v=2027010338"></script>\n'
+        tag+='<script src="js/tra-platforms.js?v=2027010338"></script>\n'
+        tag+='<script src="js/tra-scenery.js?v=2027010338"></script>\n'
         for part in ('yilan','yilan-villages','yilan-landmarks'):
             tag+=f'<script src="js/{part}.js?v=2026123167"></script>\n'
         # Load only the modules for the selected journey.

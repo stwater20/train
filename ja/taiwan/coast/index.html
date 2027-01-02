@@ -82,7 +82,7 @@
 <link rel="stylesheet" href="../../../css/style.css?v=2026122701">
 <link rel="stylesheet" href="../../../css/photo-stickers.css?v=2026123042">
 <link rel="stylesheet" href="../../../css/lobby.css?v=2027010413">
-<link rel="stylesheet" href="../../../css/trip.css?v=2026123006">
+<link rel="stylesheet" href="../../../css/trip.css?v=2027010338">
 <link rel="stylesheet" href="../../../css/scenic-music.css?v=2026122801">
 <link rel="stylesheet" href="../../../css/desk.css?v=2027010413">
 <link rel="stylesheet" href="../../../css/express.css?v=2026123006">
@@ -234,7 +234,7 @@ body{height:auto;overflow:auto}
     <aside class="route-note"><h2>車窓の見どころと運転のヒント</h2>
       <p>新埔を出て1kmも経たないうちに、右手の堤防の向こうに海が見えます。もう一度左側から同じ場所の田畑を眺めてみましょう。</p>
       <p>駅間距離は台鉄の営業キロに基づき、車両、風景、速度制限、時刻はゲーム用の設定です。</p>
-      <p><a href="/ja/taiwan/chengzhui/">別のコース · 成功から追分へ</a>　<a href="/ja/taiwan/#tra">台湾の鉄道旅で路線を選ぶ</a></p>
+      <p><a href="/ja/taiwan/baishatun/">前の区間 · 後龍から新埔へ</a>　<a href="/ja/taiwan/dajia/">次の区間 · 苑裡から清水へ</a>　<a href="/ja/taiwan/chengzhui/">別のコース · 成功から追分へ</a>　<a href="/ja/taiwan/#seaside">台湾の鉄道旅で路線を選ぶ</a></p>
     </aside>
     <p class="about-links">ソースコードは <a href="https://github.com/stwater20/train" target="_blank" rel="noopener">GitHub</a> で公開しています。気に入っていただけたら、スターで応援していただけるとうれしいです。制作・運営は <a href="https://sectools.tw/?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">SecTools.tw</a>。<a href="https://sectools.tw/tools?utm_source=train-game&amp;utm_medium=referral&amp;utm_campaign=about" target="_blank" rel="noopener">無料のオンラインセキュリティツール</a>もどうぞ。</p>
   </section>
@@ -255,10 +255,13 @@ body{height:auto;overflow:auto}
 <script>window.FORCE_TRIP="coast";</script>
 <!--RAILMAP-->
 <script src="../../../js/rail-map/pingxi.js?v=2026122301"></script>
-<script src="../../../js/island-data.js?v=2026123167"></script>
-<script src="../../../js/island-trips.js?v=2026123181"></script>
-<script src="../../../js/island-scenery.js?v=2026123181"></script>
-<script src="../../../js/island-landmarks.js?v=2026123181"></script>
+<script src="../../../js/island-data.js?v=2027010338"></script>
+<script src="../../../js/island-trips.js?v=2027010338"></script>
+<script src="../../../js/island-scenery.js?v=2027010338"></script>
+<script src="../../../js/island-landmarks.js?v=2027010338"></script>
+<script src="../../../js/tra-sections.js?v=2027010338"></script>
+<script src="../../../js/tra-platforms.js?v=2027010338"></script>
+<script src="../../../js/tra-scenery.js?v=2027010338"></script>
 <script src="../../../js/yilan.js?v=2026123167"></script>
 <script src="../../../js/yilan-villages.js?v=2026123167"></script>
 <script src="../../../js/yilan-landmarks.js?v=2026123167"></script>
@@ -270,10 +273,10 @@ body{height:auto;overflow:auto}
 <!--/RAILMAP-->
 <script src="../../../js/tokyo-track.js?v=2026122203"></script>
 <script src="../../../js/thsr-track.js?v=2026122113"></script>
-<script src="../../../js/data.js?v=2026123181"></script>
+<script src="../../../js/data.js?v=2027010338"></script>
 <script src="../../../js/vehicle-sources.js?v=2027010220"></script>
 <script src="../../../js/help.js?v=2026123085"></script>
-<script src="../../../js/game.js?v=2027010310"></script>
+<script src="../../../js/game.js?v=2027010338"></script>
 <script src="../../../js/extras.js?v=2027010310"></script>
 <script src="../../../js/jp-pa.js?v=2026122913"></script>
 <script src="../../../js/rail-badges.js?v=2027010310"></script>
@@ -282,8 +285,8 @@ body{height:auto;overflow:auto}
 <script src="../../../js/share.js?v=2027010310"></script>
 <script src="../../../js/drive.js?v=2027010310"></script>
 <script src="../../../js/scenic-music.js?v=2026122213"></script>
-<script src="../../../js/tour.js?v=2027010218"></script>
-<script src="../../../js/scenic.js?v=2026123168"></script>
+<script src="../../../js/tour.js?v=2027010338"></script>
+<script src="../../../js/scenic.js?v=2027010338"></script>
 <script src="../../../js/more.js?v=2027010310"></script>
 <script src="../../../js/eggs.js?v=2027010310"></script>
 <script src="../../../js/ads.js?v=2026122113"></script>
@@ -291,21 +294,21 @@ body{height:auto;overflow:auto}
 <script src="../../../js/tutorial.js?v=2026123081"></script>
 <script src="../../../js/audio.js?v=2026122910"></script>
 <script src="../../../js/platform.js?v=2026122921"></script>
-<script src="../../../js/rail-art.js?v=2027010206"></script>
+<script src="../../../js/rail-art.js?v=2027010338"></script>
 <script src="../../../js/thsr-scene.js?v=2027010101"></script>
 <script src="../../../js/cab-styles.js?v=2027010220"></script>
 <script src="../../../js/taiwan-cabs.js?v=2026123017"></script>
 <script src="../../../js/japan-cabs.js?v=2026123168"></script>
 <script src="../../../js/picture-train.js?v=2027010220"></script>
 <script src="../../../js/rail-fx.js?v=2027010121"></script>
-<script src="../../../js/render3d.js?v=2027010218"></script>
+<script src="../../../js/render3d.js?v=2027010338"></script>
 <script src="../../../js/hud.js?v=2027010206"></script>
 <script src="../../../js/service.js?v=2027010102"></script>
 <script src="../../../js/rail-scene.js?v=2027010121"></script>
 <script src="../../../js/career.js?v=2027010310"></script>
-<script src="../../../js/lobby.js?v=2027010450"></script>
+<script src="../../../js/lobby.js?v=2027010338"></script>
 <script src="../../../js/passenger.js?v=2027010310"></script>
-<script src="../../../js/atmosphere.js?v=2027010121"></script>
+<script src="../../../js/atmosphere.js?v=2027010338"></script>
 <script src="../../../js/live-link.js?v=2027010101"></script>
 <script src="../../../js/logbook.js?v=2027010310"></script>
 <script src="../../../js/run-share.js?v=2026123181"></script>

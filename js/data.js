@@ -351,6 +351,13 @@ function lobbyURL(lang,route,tripId){
   return location.protocol==='file:'?new URL(path.slice(1)+'index.html',siteRoot).href:path;
 }
 
+// The extended Hualien service is a main game rather than an island
+// journey. Its terminal is also the origin of the next valley stage.
+function onwardJourney(){
+  if(ROUTE.journey)return tripContinuation();
+  if(ROUTE.key!=='hualien'||!ROUTE.extended)return '';
+  return `<p class="trip-next"><a href="${lobbyURL(LANG,'pingxi','linrong')}">${L('接著開往鳳林','Continue to Fenglin','次の区間へ　鳳林')}</a></p>`;
+}
 let TRAIN_LEN = ROUTE.trainLen;
 const STATIONS = ROUTE.stations;
 /* 時刻表：依難度模式放寬或收緊 */
@@ -387,6 +394,17 @@ function buildSchedule(k,train,weather,mode){
     if(ROUTE.journey&&hasIntercity){
       const extra=train?.key==='chu'?(wet?36:21):train?.key==='ppush'?(wet?21:11):wet?10:2;
       run+=ROUTE.journey.id==='south'?Math.max(0,extra-14):extra;
+    }
+    // Short runs and wet starts leave the slower intercity sets little
+    // room to recover. Match the in-game traction and braking envelopes.
+    if(ROUTE.journey?.network){
+      const metres=st.pos-STATIONS[i-1].pos;
+      const rise=ROUTE.journey.stations[i][3]-ROUTE.journey.stations[i-1][3];
+      const climb=Math.max(0,1000*rise/metres);
+      const short=Math.max(0,1-metres/5000);
+      if(train.key==='chu')run+=Math.ceil((wet?19:13)*short+climb*(wet?1.65:.85));
+      else if(train.key==='dr1000')run+=wet?10:2;
+      else if(train.key!=='emu800')run+=Math.ceil((wet?11:8)*short+climb*.28);
     }
     if(timedRoute){
       const measured=timedRoute[+wet][i-1]+(older?(wet?6:5):0);
@@ -617,6 +635,7 @@ if(ROUTE.metro){
 // Keep branch-line consists separate from long-distance main-line scenarios.
 const lineFleets={...TRAINS};
 const intercityTrips=['coast','south','chishang','yilanWest'];
+if(typeof ISLAND_DATA!=='undefined')for(const t of ISLAND_DATA)if(t.intercity)intercityTrips.push(t.id);
 const hasIntercity=ROUTE.key==='hualien'||intercityTrips.includes(ROUTE.journey?.id);
 const intercityFleet=TRAINS.hualien.filter(t=>t.key==='emu800'||TRA_SERVICE[t.key]);
 if(ROUTE.journey&&ROUTE.electric){

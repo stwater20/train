@@ -165,7 +165,11 @@
 
 ## 台灣鐵道旅行
 
-[台灣鐵道旅行](https://train.sectools.tw/taiwan/) 收錄 31 段旅程，各段遊戲里程合計約 343 公里。嘉義到阿里山分成 7 段，抵達後可接著開下一段。園區有沼平、神木、祝山，另收錄兩段歷史想像和 19 段台鐵特色區間。路線取景、折返、停站、坡度、限速和時刻經過簡化，歷史旅程不代表現有客運服務。
+[台灣鐵道旅行](https://train.sectools.tw/taiwan/) 可按車站或路線搜尋。目錄有 79 個入口，包含原有的平溪線、花東線延伸行程和 77 段獨立旅程。台鐵涵蓋遊戲路網中的 16 條客運路線，支線共用路段按各線列出。另有 12 段阿里山林鐵旅程，含兩段歷史想像。
+
+從[基隆](https://train.sectools.tw/taiwan/keelung/)分段南下，到竹南可選山線或海線。兩線在彰化會合，再經屏東線和南迴線往臺東。東部可從[花蓮](https://train.sectools.tw/hualien/?extended=1)開到豐田，接續前往鳳林、玉里、池上及臺東。每段各自開局，結算頁可前往下一段。站距採用公開里程，彎道、坡度、配線、月台、沿途地景、停站與運行時間均為遊戲近似。
+
+[路網測試](tools/test_tra_network.py) 會核對站序與里程、方向取樣、三語入口與跨段接續。新增的 46 個區段使用 [既有軌道圖資](live/net.json)，不需呼叫即時班次 API。實景參考見[西部](tools/tra_west.py)、[南部](tools/tra_south.py)及[東部與支線](tools/tra_east.py)的資料來源，卡片與駕駛筆記使用遊戲實拍。
 
 [宜蘭線](https://train.sectools.tw/taiwan/#yilan)從八堵到蘇澳分為六段。八堵到瑞芳看暖江橋，瑞芳到福隆看猴硐整煤廠與三貂嶺河谷，福隆到頭城從左窗看外澳。[頭城到宜蘭](https://train.sectools.tw/pingxi/?trip=yilanPlain) 經過礁溪、蘭陽平原和宜蘭河。[宜蘭到羅東](https://train.sectools.tw/pingxi/?trip=yilanLuodong) 參考[台鐵濁北高架橋工程紀錄](https://www.railway.gov.tw/tra-tip-web/tip/file/b805e746-9353-412c-8551-234566fc4a83#page=110)重現高架爬坡、蘭陽溪橋和下坡進二結的過程。二結和中里為島式月台，進羅東前可從右窗看貯木池。平交道參考[台鐵公開資料](https://www.railway.gov.tw/tra-tip-web/adr/about-public-info-6?activePage=20)，頂埔路第二平交道因遊戲停車位置移至月台前。電影模式可在「設定」的「沿線景點」選擇鏡位。隧道參考[臺鐵里程資料](https://tip.railway.gov.tw/tra-tip-web/tip/file/f941ae3d-d26b-4085-92dc-9c78e8be37ee#page=152)，部分平行單線隧道在遊戲中合併呈現。建築位置、遠景距離、坡度、彎道、速限和停站時刻均有簡化。
 

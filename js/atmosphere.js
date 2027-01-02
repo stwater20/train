@@ -5,7 +5,7 @@ const railAtmosphere=(()=>{
   function inside(s){
     if(THSR)return !!R3x.highSpeed?.inside(s);
     if(HANEDA)return airportTunnel(s);
-    if(PINGXI||SHENAO||isYilan||AL&&ROUTE.journey)return railTunnel(s);
+    if(PINGXI||SHENAO||isYilan||traNetwork||AL&&ROUTE.journey)return railTunnel(s);
     if(AP)return s>=4580;
     return !!(ROUTE.metro&&R3x.tubes?.some(([a,b])=>s>=a&&s<=b));
   }
@@ -94,7 +94,7 @@ const railAtmosphere=(()=>{
     // The pupil opens gradually inside the bore and takes less time to
     // settle on leaving it. On a seek, both references reset together.
     light.eye+=(shade-light.eye)*(jump?1:1-Math.exp(-dt*(under?.84:1.66)));
-    const tunnel=isYilan||AL&&routeTubes?.length;
+    const tunnel=isYilan||traNetwork||AL&&routeTubes?.length;
     if(THSR||AP||ROUTE.metro||tunnel){
       const dawn=ENV.key==='first'||ENV.key==='dawn',showers=ENV.key==='showers';
       const sky=dawn?LOOKS.dawn0:showers?(AL?LOOKS.clear:LOOKS.morning):LOOKS[ENV.key];

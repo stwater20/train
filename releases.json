@@ -1,6 +1,45 @@
 {
   "releases": [
     {
+      "version": "v3.12.0",
+      "date": "2027-01-03",
+      "level": "minor",
+      "title": {
+        "zh": "台鐵新增 46 段，從基隆一路開到臺東",
+        "en": "46 new Taiwan Railway stages from Keelung to Taitung",
+        "ja": "台鉄に46区間を追加、基隆から台東まで"
+      },
+      "items": [
+        {
+          "area": "drive",
+          "url": "/taiwan/qiding/",
+          "text": {
+            "zh": "從新竹開到竹南，在終點選山線或海線。兩條路在彰化會合，往南經高雄、枋寮，接上南迴線。",
+            "en": "Drive from Hsinchu to Zhunan and choose the Mountain or Coast Line. Both meet at Changhua. Continue south via Kaohsiung and Fangliao to the South Link.",
+            "ja": "新竹から竹南まで運転し、山線か海岸線を選択。彰化で合流したら、高雄・枋寮を経て南廻線へ。"
+          }
+        },
+        {
+          "area": "drive",
+          "url": "/taiwan/kecheng/",
+          "text": {
+            "zh": "花東線補齊豐田到臺東的缺段。在林榮新光的地下月台停車，或從玉里出發，用電影模式看列車穿過客城鐵橋的紅色雙拱。",
+            "en": "Continue down the East Rift Valley from Fengtian to Taitung. Stop underground at Linrong Shin Kong or watch your train cross the red arches of Kecheng Bridge in Cinema mode.",
+            "ja": "花東線の豊田から台東までがつながりました。林栄新光の地下ホームに停車し、玉里の先では客城鉄橋の赤いアーチを映画モードで眺められます。"
+          }
+        },
+        {
+          "area": "guide",
+          "url": "/taiwan/",
+          "text": {
+            "zh": "台灣鐵道旅行可依路線或中途站搜尋。試試輸入「竹東」找內灣線，或用「集集」找二水到車埕的兩段旅程。站距參考營業里程，配線、景物與時刻為遊戲模擬。",
+            "en": "Search Taiwan rail trips by line or intermediate stop. Try Zhudong for the Neiwan Line, or Jiji for the two stages from Ershui to Checheng. Track layouts, scenery and timetables are simulated.",
+            "ja": "台湾の鉄道旅で路線名や途中駅を検索できます。内湾線なら「竹東」、二水から車埕までの2区間なら「集集」で検索。配線、風景、ダイヤはゲーム用に再現しています。"
+          }
+        }
+      ]
+    },
+    {
       "version": "v3.11.0",
       "date": "2027-01-03",
       "level": "minor",

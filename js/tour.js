@@ -300,7 +300,7 @@ function tourEnd(){
   ovCard.innerHTML=`<p class="eyebrow">${heading}</p><h2>${ROUTE.name}</h2>
     <p>${film||!all?from+' — '+to:L(`從${from}到${to}，一路看了 ${seen}/${all} 個景點。`,`From ${from} to ${to}, you saw ${seen} of ${all} sights.`,`${from}から${to}まで、${all} か所中 ${seen} か所の名所を見ました。`)}</p>
     <p class="sub">${L('想自己開開看？換成一般模式挑戰停車準度與時刻表吧。','Want to drive yourself? Switch to normal mode and take on the stopping and timetable challenge.','自分で運転したくなったら、通常モードで停止位置と時刻表に挑戦しよう。')}</p>
-    ${ROUTE.journey?tripContinuation():''}
+    ${onwardJourney()}
     ${typeof rideRealHTML==='function'?rideRealHTML():''}
     <div class="btnrow"><button class="btn big" id="tourAgain" type="button">${again}</button><button class="btn door big" id="ovGo" type="button">${L('換我來開','Drive it myself','自分で運転')}</button></div>
     <button class="btn" id="ovTitle" type="button">${L('回標題畫面','Back to title','タイトルへ')}</button>

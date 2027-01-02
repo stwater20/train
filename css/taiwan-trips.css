@@ -22,6 +22,8 @@ nav a{padding:16px 0;flex-shrink:0;text-decoration:none;border-bottom:3px solid 
 nav a:hover{border-color:#b65720}
 section,aside{padding:44px 0 22px}
 h2{font-size:clamp(25px,3vw,36px)}
+section h2 span{display:inline-block;vertical-align:middle;font:650 .66em/1.45 system-ui;letter-spacing:.015em;opacity:.83}
+@media(max-width:540px){section h2 span{display:block;margin-top:4px}}
 section>p,aside p{margin:9px 0 22px;color:#4a605f}
 .routes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .segment{display:grid;grid-template-columns:39% 1fr;grid-template-rows:1fr auto;background:#fff;border-radius:9px;box-shadow:0 0 0 1px #21343021;overflow:hidden;text-decoration:none;transition:box-shadow .18s}
@@ -85,3 +87,45 @@ nav a:focus-visible{outline-offset:-3px}
  .segment:hover .open:after{width:46px}
 }
 @media(prefers-reduced-motion:reduce){.segment{transition:none}}
+
+/* The directory remains fully navigable when scripting is unavailable. */
+.trip-filter[hidden],.trip-filter [hidden],nav[hidden],nav a[hidden],section[hidden],.segment[hidden]{display:none}
+.trip-filter{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+  gap:10px 20px;padding:24px 0 6px
+}
+.trip-filter label{font-size:17px;font-weight:700;line-height:1.4}
+.trip-filter output{color:#166059;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:end}
+.trip-query{
+  display:flex;align-items:center;min-width:0;border:1px solid #97ada7;
+  background:#fff;border-radius:9px;position:relative
+}
+.trip-query:focus-within{outline:3px solid #166059;outline-offset:2px}
+.trip-query:before,.trip-query:after{content:"";position:absolute;color:#476661;pointer-events:none}
+.trip-query:before{left:15px;top:calc(50% - 10px);width:12px;height:12px;border:2px solid;border-radius:50%}
+.trip-query:after{left:27px;top:calc(50% + 5px);width:8px;height:2px;transform:rotate(45deg);background:currentColor}
+.trip-query input{
+  appearance:none;flex:1;min-width:0;width:100%;height:46px;padding:0 12px 0 45px;
+  background:none;border:0;outline:0;font:inherit;font-size:16px;color:inherit
+}
+.trip-query input::placeholder{color:#5c706c;opacity:1}
+.trip-query input::-webkit-search-cancel-button{-webkit-appearance:none}
+.trip-query button{
+  flex:none;min-height:44px;min-width:44px;margin-right:3px;padding:0 11px;
+  cursor:pointer;border:0;background:none;color:#166059;font:inherit;font-size:15px;font-weight:700
+}
+.trip-query button:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.25em}
+.trip-empty{grid-column:1/-1;text-align:center;line-height:1.6;text-wrap:balance;padding:18px 0 0}
+@media(min-width:761px){.trip-filter output{min-width:6.6em}}
+@media(max-width:760px){
+  .trip-filter{grid-template-columns:minmax(0,1fr) auto;gap:9px 10px;padding-top:18px}
+  .trip-query{grid-column:1/-1;grid-row:2}
+  .trip-filter label{font-size:16px}
+  .trip-filter output{font-size:14px}
+}
+@media(prefers-color-scheme:dark){
+  .trip-query{background:#1b2e36;border-color:#637e86}
+  .trip-query:focus-within{outline-color:#88d7c8}
+  .trip-query input::placeholder,.trip-query:before,.trip-query:after{color:#b8cdcf}
+  .trip-filter output,.trip-query button{color:#88d7c8}
+}

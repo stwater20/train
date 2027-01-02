@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');
     const visit=path=>page.goto(base+path,{waitUntil:'domcontentloaded'});
     await visit('/alishan/?trip=beimen');
     const trips=await page.evaluate(()=>ISLAND_DATA);
-    assert.equal(trips.length,31);
+    assert.equal(trips.length,77);
     assert.equal(new Set(trips.map(t=>t.id)).size,trips.length);
     let total=0;
     for(const trip of trips){
@@ -41,7 +41,11 @@ const assert=require('node:assert/strict');
             if(shot){
               const [at,side,name,text,{at:jump,lens}]=shot;
               check(at===jump&&at>0&&at<END&&name&&text&&['L','R','F'].includes(side),'invalid scenic cue');
-              check(lens.length===7&&lens.every(Number.isFinite)&&!railTunnel(at)&&!railTunnel(at+lens[0]),'blocked scenic camera');
+              const subway=ROUTE.journey.zones?.find(([s,e,k])=>k==='underground'&&at>=s&&at<=e);
+              if(subway){
+                check(lens.length===7&&lens.every(Number.isFinite)&&railTunnel(at)&&railTunnel(at+lens[0])
+                  &&lens[1]<-2&&lens[1]>-4.6&&lens[2]>2&&lens[2]<5,'underground camera clearance');
+              }else check(lens.length===7&&lens.every(Number.isFinite)&&!railTunnel(at)&&!railTunnel(at+lens[0]),'blocked scenic camera');
             }
             if(AL){
               const count=({bamboo:8,ravine:8,ridge:3,historic:3})[trip.kind]||0;

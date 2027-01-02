@@ -1084,7 +1084,8 @@ function classicScenery({T,scene,tex,M,inst,ribbon,prints,stops,BLOCK,valleyArt,
     if(ROUTE.journey){
       const api={batch,T,scene,tex,box,lamp,inst,ribbon,M,tree,shrub,facade};
       islandLandscape(api);
-      if(!AL)islandLandmarks(api);
+      if(ROUTE.journey.network)STATIONS.forEach((st,i)=>traPlatform(api,st,i));
+      else if(!AL)islandLandmarks(api);
       if(SHENAO)shenaoStations(api);
       else if(SOUTH_LINK)southStations(api);
     }

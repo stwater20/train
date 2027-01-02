@@ -23,12 +23,20 @@ const yilan=['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','
       const url=id=>root+'taiwan/'+id.toLowerCase()+'/';
       await p.setViewportSize({width,height:836});
       await p.goto(root+'taiwan/');
-      const routes=await p.locator('.segment').evaluateAll(cards=>Promise.all(cards.map(async a=>{
+      const native=await p.locator('.segment[data-native]').evaluateAll(cards=>cards.map(a=>a.href));
+      assert.deepEqual(native.sort(),[root+'hualien/?extended=1',root+'pingxi/']);
+      for(const [key,path] of [['Jingtong','pingxi/'],['Zhixue','hualien/?extended=1'],['玉里','taiwan/wuhe/']]){
+        await p.locator('#tripQuery').fill(key);
+        assert.ok(await p.locator('.segment:visible').evaluateAll(as=>as.map(a=>a.href)).then(list=>list.includes(root+path)));
+      }
+      await p.locator('#tripQuery').press('Escape');
+      assert.equal(await p.locator('.segment:visible').count(),79);
+      const routes=await p.locator('.segment:not([data-native])').evaluateAll(cards=>Promise.all(cards.map(async a=>{
         const img=a.querySelector('img');
         img.loading='eager';await img.decode();
         return [a.id,a.href,img.naturalWidth];
       })));
-      assert.equal(new Set(routes.map(r=>r[0])).size,31);
+      assert.equal(new Set(routes.map(r=>r[0])).size,77);
       assert.equal(await p.locator('#main a').count(),7);
       await fits('directory'+width);
       await snap('catalogue'+width);
@@ -117,7 +125,7 @@ const yilan=['yilanWest','yilanHills','yilanCoast','yilanPlain','yilanLuodong','
       await p.locator('#lineSearch').fill('TEMU2000');
       await p.locator('.trip-matches a[href$="?train=puyuma"]').first().waitFor();
       assert.deepEqual(await p.locator('.trip-matches a').evaluateAll(list=>list.map(a=>a.href).sort()),
-        ['coast','south','chishang','yilanWest'].map(key=>url(key)+'?train=puyuma').sort());
+        (await p.evaluate(()=>ISLAND_DATA.filter(t=>t.intercity||['coast','south','chishang','yilanWest'].includes(t.id)).map(t=>t.id))).map(key=>url(key)+'?train=puyuma').sort());
       console.log(root+' directory, trip links, language, stages and route search OK');
     }
     // Legacy links still open the exact trip and stock, without showing

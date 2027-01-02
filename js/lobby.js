@@ -19,9 +19,12 @@ const LINES={
 // The Yilan rides share one route name. Keep them in travel order
 // even when they come from different sets of generated journey data.
 const tripCover=trip=>'/art/taiwan/'+trip.id+'.webp'+(trip.coverVersion?'?v='+trip.coverVersion:'');
-const routeStages=['yilan','north'].includes(ROUTE.journey?.chain)?
+const routeStages=ROUTE.journey?.stage?
+  ISLAND_DATA.filter(t=>t.line===ROUTE.journey.line).sort((a,b)=>a.stage-b.stage):
+  ['yilan','north'].includes(ROUTE.journey?.chain)?
   ISLAND_DATA.filter(t=>t.chain===ROUTE.journey.chain).sort((a,b)=>a.stations[0][2]-b.stations[0][2]):[];
 function tripHeader(trip){
+  if(trip.stage)return ['TW','TRA '+trip.stage+'/'+routeStages.length,'TAIWAN',ROUTE.name,trip.stations[0][LANG==='en'?1:0]];
   if(trip.id==='northHualien')return ['TW','NL 04','NORTH LINK',ROUTE.name,L('立霧溪','Liwu River','立霧渓')];
   if(trip.id==='northChongde')return ['TW','NL 03','NORTH LINK',ROUTE.name,L('清水斷崖','Qingshui Cliffs','清水断崖')];
   if(trip.id==='northHeping')return ['TW','NL 02','NORTH LINK',ROUTE.name,L('漢本海岸','Hanben coast','漢本海岸')];
@@ -560,7 +563,7 @@ function lineSearchKey(value){
     .replace(/[\u0300-\u036f\s’'・.‐‑–-]/g,'');
 }
 const tripLabel=()=>{
-  const n=typeof ISLAND_DATA==='undefined'?31:ISLAND_DATA.length;
+  const n=typeof ISLAND_DATA==='undefined'?79:ISLAND_DATA.length+2;
   return L('台灣鐵道旅行・全 '+n+' 段','Taiwan rail trips · '+n+' sections','台湾の鉄道旅・全'+n+'区間');
 };
 function linePickerHTML(){

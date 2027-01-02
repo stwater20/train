@@ -219,6 +219,7 @@ body.screening .rail-source{z-index:55}
 .trip-directory,.trip-next a{border:1px solid var(--line);border-radius:6px;background:var(--panel)}
 .trip-directory,.trip-matches a{font-size:14px;margin:4px}
 .trip-matches a{border-bottom:1px solid var(--line)}
+.trip-next{display:grid;gap:8px}
 .trip-next a{justify-content:center}
 .lobby .travel-summary{margin-block:12px;font-size:15px;line-height:1.6}
 :is(.trip-matches,.trip-next) a:hover,.trip-directory:hover{color:var(--amber)}

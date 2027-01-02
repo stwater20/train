@@ -58,7 +58,7 @@ def main():
     credited={lang:set() for lang in PATHS}
     pages = {page_path(lang,key):lang for lang in PATHS for key in [None]+ROUTE_KEYS}
     trips = {page_path('zh',trip_pages.slug(t)):t for t in taiwan_trips.records()}
-    assert len(trips) == 31
+    assert len(trips) == 77
     pages.update({page_path(lang, trip_pages.slug(t)):lang for t in trips.values() for lang in PATHS})
     guide = {'/metro/'} | {f'/metro/{key}/' for key in LINES} | {station_path(name) for name in BY_NAME}
     fares = {'/metro/fare/'} | {f'/metro/fare/{slug(a)}-{slug(b)}/' for a,b in pairs()}

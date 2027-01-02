@@ -555,8 +555,11 @@ const scenic=(()=>{
     let shot=mode||rhythm(atStation,underground);
     const still=quiet();
     const approach=!S.doors&&((KY||KK)&&S.v>3||JP&&S.pos>=1850&&S.pos<1942||SHENAO&&S.pos>4545||PINGXI&&S.v>1);
-    const take=!shot&&!still&&!underground&&!hooks.replay&&(!atStation||approach||lineCameras&&S.v>1&&!S.doors)&&
-      takes.find(([a,b])=>S.pos>=a&&S.pos<b);
+    // A planned fly-by inside an underground station stays inside the
+    // clear envelope. Never choose the aerial fallback inside a tunnel.
+    const boreShot=trip?.network&&underground&&lineShots.find(([a,b,m])=>m===6&&S.pos>=a&&S.pos<b);
+    const take=!shot&&!still&&(!underground||boreShot)&&!hooks.replay&&(!atStation||approach||lineCameras&&S.v>1&&!S.doors)&&
+      (boreShot||takes.find(([a,b])=>S.pos>=a&&S.pos<b));
     if(take)shot=take[2];
     const framedSite=lineCameras&&shot===6&&(take?sites.find(site=>site.view?.at===take[0]+cameraLead):anchor);
     const framing=framedSite?.view?.lens?framedSite.view:null;

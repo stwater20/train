@@ -224,10 +224,15 @@ def _links(row, lang, i):
             link('/' + slug(target) + '/', prefix[i] + ' · ' + _segment(target, i))
     if key == 'sunrise':
         link('/alishan/', ('試開 3.6 公里祝山線', 'Short Zhushan course (3.6 km)', '祝山線の短縮版（3.6km）')[i])
+    if key == 'linrong':
+        link('/hualien/?extended=1', ('上一段 · 花蓮至豐田','Previous · Hualien to Fengtian','前の区間 · 花蓮から豊田')[i])
     if key == 'northHualien':
         link('/hualien/', ('從花蓮換開花東線', 'Drive the Hualien Line', '花蓮から花東線へ')[i])
     link('/taiwan/#' + row.get('chain', row['group']),
          ('回台灣鐵道旅行選路線', 'Browse Taiwan rail trips', '台湾の鉄道旅で路線を選ぶ')[i])
+    if row.get('network'):
+        ref=('路線參考資料','Route reference','参考資料')[i]
+        links.append(f'<a href="{escape(row["source"])}" target="_blank" rel="noopener">{ref}</a>')
     return '　'.join(links)
 
 
@@ -260,7 +265,7 @@ def about(row, lang):
     <h3>{heading}</h3>
     <ol id="game-stops" class="about-stations">{stations}</ol>
     <aside class="route-note"><h2>{tip}</h2>
-      <p>{escape(_CUES[row['id']][i])}</p>
+      <p>{escape((row.get('cue') or _CUES[row['id']])[i])}</p>
       <p>{escape(_notice(row, i))}</p>
       <p>{_links(row, lang, i)}</p>
     </aside>

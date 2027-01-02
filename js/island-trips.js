@@ -4,8 +4,9 @@
 function islandRoute(base,id){
   const trip=ISLAND_DATA.find(t=>t.id===id&&t.base===base.key);
   if(!trip)return base;
+  if(trip.network)Object.assign(trip,TRA_SECTIONS[id]);
   const forest=trip.base==='alishan',mountain=forest&&trip.kind!=='plain';
-  const electric=!forest&&!['shenao','neiwan','jiji'].includes(id);
+  const electric=trip.electric??(!forest&&!['shenao','neiwan','jiji'].includes(id));
   const name=L(...trip.name),origin=trip.stations[0][2];
   const lineMax=forest?(mountain?30:40):electric?85:50;
   // Extra running seconds measured on each leg with station approaches,
@@ -26,16 +27,21 @@ function islandRoute(base,id){
   const limits=[],grades=[],curves=[],blocks=[],loops=[],crossings=[];
   const n=stations.length, end=stations[n-1].pos;
   const seed=ISLAND_DATA.indexOf(trip)+1;
+  const subway=trip.zones?.filter(z=>z[2]==='underground').map(([a,b])=>[a,b])||[];
+  const tunnels=trip.network?[...trip.tunnels,...subway].sort((a,b)=>a[0]-b[0]):trip.tunnels;
+  const canCross=s=>trip.zones.some(([a,b,k])=>s>a+40&&s<b-40&&
+    ['field','orchard','town'].includes(k))&&!tunnels.some(([a,b])=>s>a-55&&s<b+55);
   // Paired bends keep the corridor inside the mountain mesh.
   for(let i=1;i<n;i++){
     const a=stations[i-1].pos,b=stations[i].pos,run=b-a;
-    const g=1000*(trip.stations[i][3]-trip.stations[i-1][3])/(run-190);
+    const flat=trip.network?Math.min(350,Math.round(run*.43)):134;
+    const g=1000*(trip.stations[i][3]-trip.stations[i-1][3])/(run-flat-56);
     const mid=2*Math.round((a+b)/4), ripple=forest?Math.min(7,Math.max(0,56-Math.abs(g))):electric?4:8;
-    const start=a+56,stop=b-134;
+    const start=a+56,stop=b-flat;
     grades.push({s:start,e:mid,g:g+ripple},{s:mid,e:stop,g:g-ripple*(mid-start)/(stop-mid)});
     limits.push({s:a,e:a+Math.min(165,run*.25),v:forest?18:electric?55:35});
     if(i===n-1)limits.push({s:b-Math.min(225,run*.28),e:b,v:forest?15:electric?45:30});
-    if(!trip.double&&i<n-1)loops.push({s:b-(forest?145:250),e:b+90,st:i});
+    if(!trip.network&&!trip.double&&i<n-1)loops.push({s:b-(forest?145:250),e:b+90,st:i});
     const stride=mountain?335:680;
     if(trip.headings){
       // Soften the track graph near junctions, keep a platform's length
@@ -44,8 +50,8 @@ function islandRoute(base,id){
       let yaw=0;
       for(let j=0;j<angles.length-1;j++){
         const s=a+j*120;
-        if(j===0||s>b-310)continue;
-        const ideal=.9*Math.tanh(angles[j+1]/1050)*Math.min(1,(b-s-300)/470);
+        if(j===0||s>b-(trip.network?450:310))continue;
+        const ideal=.9*Math.tanh(angles[j+1]/1050)*Math.min(1,(b-s-(trip.network?440:300))/470);
         const turn=Math.max(-.31,Math.min(.31,ideal-yaw));
         if(Math.abs(turn)<.003)continue;
         yaw+=turn;
@@ -56,10 +62,34 @@ function islandRoute(base,id){
       const k=dir*(mountain?.0044:electric?.00095:.0021)*(.74+.26*Math.sin(8*s+seed));
       curves.push({s,e:s+w,k},{s:s+stride-w,e:s+stride,k:-k});
     }
-    if(!trip.crossings&&!mountain&&run>1800&&!['south','shalun','liujia'].includes(id))crossings.push(Math.round(a+run*.58));
+    if(trip.network){
+      if(run>1850){
+        const s=[.58,.32,.74].map(t=>Math.round(a+t*run)).find(canCross);
+        if(s)crossings.push(s);
+      }
+    }else if(!trip.crossings&&!mountain&&run>1800&&!['south','shalun','liujia'].includes(id))crossings.push(Math.round(a+run*.58));
     if(!forest)for(let s=a+1130;s<b-550;s+=1550)blocks.push(s);
   }
   if(trip.crossings)crossings.push(...trip.crossings);
+  if(trip.network&&!trip.double){
+    // Merge second-track runs with station passing loops. Avoid a turnout
+    // inside a platform or spawning a waiting train in a through section.
+    let last=-700;
+    for(const [a,b] of trip.single?.length?trip.single:[[0,end]]){
+      if(a>0)loops.push({s:last,e:a,through:true});
+      last=b;
+    }
+    if(last<end)loops.push({s:last,e:end+1000,through:true});
+    stations.forEach(({pos},st)=>loops.push({s:pos-410,e:pos+140,st,through:st===0||st===n-1}));
+    loops.sort((a,b)=>a.s-b.s);
+    for(let i=1;i<loops.length;){
+      const left=loops[i-1],right=loops[i];
+      if(right.s>left.e+150){i++;continue;}
+      left.e=Math.max(left.e,right.e);
+      left.through=true;
+      loops.splice(i,1);
+    }
+  }
   if(id==='yilanLuodong'){
     // The published north ramp climbs at 8.971 per mille. The long
     // level section ends at the south abutment of the Lanyang River.
@@ -197,7 +227,7 @@ function islandRoute(base,id){
   return {...base,journey:trip,mountain,coast,name,title:name,desc:(end/1000).toFixed(2)+' km',stations,limits,lineMax,curves,grades,
     ...(mountain?{tunnels:forestTunnels(trip.kind)}:{}),
     ...(id==='shenao'?{visElevate:true,tunnels:[[2267,2377],[4317,4419]]}:{}),
-    ...(trip.double?{visElevate:true,tunnels:trip.tunnels,double:true}:{}),
+    ...(trip.double||trip.network?{visElevate:true,tunnels,double:trip.double}:{}),
     loops,blocks,crossings,elev0:trip.stations[0][3],elevScale:1,electric,
     cars:electric?8:4,trainLen:electric?164.3:base.trainLen,platLen:forest?83:trip.intercity||['coast','south','chishang'].includes(id)?310:electric?200:110,
     envs:forest?(id==='sunrise'?['dawn','clear','mist']:['clear','mist','dawn']):base.envs};
@@ -209,7 +239,15 @@ function tripContinuation(){
   const href=next?lobbyURL(LANG,next.base,next.id):lobbyURL(LANG,'taiwan');
   const label=next?L('接著開往 ','Continue to ','次の区間へ　')+next.stations.at(-1)[LANG==='en'?1:0]:
     L('選擇下一段旅程','Choose another trip','次の旅を選ぶ');
-  return `<p class="trip-next"><a href="${href}">${label}</a></p>`;
+  const links=[`<a href="${href}">${label}</a>`];
+  if(!next&&trip.group==='tra'){
+    for(const target of ISLAND_DATA.filter(t=>t.stations[0][0]===trip.stations.at(-1)[0]&&t.base==='pingxi')){
+      const name=L(...target.name)+' · '+target.stations.at(-1)[LANG==='en'?1:0];
+      links.push(`<a href="${lobbyURL(LANG,target.base,target.id)}">${name}</a>`);
+    }
+    if(trip.id==='northHualien')links.push(`<a href="${lobbyURL(LANG,'hualien')}?extended=1">${L('花東線 · 豐田','Hualien Line · Fengtian','花東線 · 豊田')}</a>`);
+  }
+  return `<p class="trip-next">${links.join('')}</p>`;
 }
 
 // Each camera sits at a fixed point in track coordinates. The passenger
@@ -259,6 +297,37 @@ function islandView(id){
     chishang:[640,'L',[36,20,22,-44,-21,4,39],L('池上田埂','The paddies of Chishang','池上の水田'),
       L('留意田埂間一小段一小段的水面，倒映著天空。','Look for the sky reflected in pools between the rice fields.','畦の間の小さな水面に空が映ります。')]
   };
+  const trip=ROUTE.journey;
+  if(trip?.network){
+    const [at,side]=trip.shot,sign=side==='R'?1:-1;
+    const kind=trip.zones.find(([s,e])=>s<=at&&at<e)[2];
+    const city=['city','town','industrial'].includes(kind);
+    const bridge=['river','estuary','coast','viaduct'].includes(kind);
+    // Lens positions follow the local track frame. A bank, portal or
+    // orchard often needs a different elevation from an open floodplain.
+    const views={
+      keelung:[34,-11,5.6,-20,0,2,36],xizhi:[52,15,15,-12,0,1,40],
+      nangang:[29,-7,3.8,-15,0,2,37],shanjia:[29,12,6,-22,0,2,43],
+      fengming:[20,-4.4,3.4,-8,0,2.2,36],fugang:[32,-6.9,5.1,-13,0,2,41],
+      zhubei:[58,-45,7,-40,0,2,43],miaoli:[25,8,7,-11,0,1.6,47],
+      sanyi:[65,40,19,-39,0,2,38],taichung:[31,-8.3,6,-15,0,2.1,43],
+      wuri:[34,17,5.2,-29,0,2,37],dajia:[25,-12,4,-15,0,2,42],
+      dadu:[55,34,7,-35,0,2,36],zhuoshui:[47,-18,5,-29,0,2.4,42],
+      houbi:[31,-7,3.7,-12,0,2,36],zengwen:[31,12,7,-13,0,2,42],
+      nanke:[40,17,9,-28,0,2,44],baoan:[26,10,6,-20,0,1.7,42],
+      gaoping:[60,-34,14,-35,0,3,45],zhutian:[45,17,12,-18,0,2.2,46],
+      jiadong:[30,-14,5,-17,0,2.2,40],fangye:[32,9,6,-13,0,2,40],
+      duoliang:[31,13,7,-24,0,2,43],zhiben:[38,22,14,-23,0,1.3,45],
+      linrong:[28,12,4.6,-19,0,2.3,40],wuhe:[63,-35,9,-45,0,1.6,40],
+      shanli:[42,17,6,-19,0,2,40],ershui:[24,-4.5,4,-9,0,2.4,38],
+    };
+    const lens=views[id]||(kind==='underground'?[32,-3.35,2.8,-6,0,1.9,50]:
+      id==='kecheng'?[56,53,12,-50,0,3,47]:
+      bridge?[46,sign*27,12,-29,0,2.7,43]:
+      city?[27,-6,4.4,-12,0,2,41]:[35,sign*10,6.2,-17,0,2.4,42]);
+    const label=trip.stations.filter(s=>s[2]-trip.stations[0][2]<=at).at(-1);
+    return [at,side,label[LANG==='en'?1:0]+' · '+L('沿線風景','Trackside','沿線風景'),L(...trip.cue),{at,lens}];
+  }
   const shot=shots[id];
   if(!shot)return null;
   const [at,side,lens,name,note]=shot;

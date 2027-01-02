@@ -25,7 +25,17 @@ def notes(key, lang, name, stops, trip=None):
             start, end = escape(a[column]), escape(b[column])
             legs.append(f'<li><span>{start} – {end}</span><b>{distance:g} km</b></li>')
         distances = ('模擬站距', 'Distances in the game', 'ゲーム内の駅間距離')[i]
-        entries = [(practice, f'<p>{escape(TRIP_PRACTICE[key][i])}</p>'),
+        if trip.get('network'):
+            legs_km=[(b[2]-a[2])/1000 for a,b in zip(trip['stations'],trip['stations'][1:])]
+            j=legs_km.index(min(legs_km))
+            a,b=stops[j:j+2]
+            km=f'{legs_km[j]:g}'
+            hint=(f'從{a}到{b}是 {km} 公里。試試不使用緊急煞車，在{b}的停車標前後一公尺內停穩。',
+                  f'Practise the {km} km from {a} to {b}. Stop within one metre of the marker at {b} without using the emergency brake.',
+                  f'{a}から{b}までの{km} kmで練習。非常ブレーキを使わず、{b}の停止位置の前後1 m以内に止めてみましょう。')[i]
+        else:
+            hint=TRIP_PRACTICE[key][i]
+        entries = [(practice, f'<p>{escape(hint)}</p>'),
                    (distances, '<ol>' + ''.join(legs) + '</ol>')]
     else:
         titles = [('沿途看什麼', 'What to look for', '車窓の見どころ')[i], practice,
