@@ -202,6 +202,7 @@ add('/live/play/model-precision.css', 'text/css; charset=utf-8');
 add('/live/play/model-yard.css', 'text/css; charset=utf-8');
 add('/live/play/model-collection.css', 'text/css; charset=utf-8');
 add('/live/play/model-dcc.css', 'text/css; charset=utf-8');
+add('/live/play/model-expo.css', 'text/css; charset=utf-8');
 add('/live/play/model-rooms.css', 'text/css; charset=utf-8');
 add('/live/play/model-save.css', 'text/css; charset=utf-8');
 add('/live/play/journal.css', 'text/css; charset=utf-8');

@@ -7,7 +7,7 @@ from metro import brand
 
 PATH = '/n-gauge/'
 ART = '/og/n-gauge.jpg'
-VERSION = '2027010403'
+VERSION = '2027010406'
 NAMES = {'zh': 'N 規鐵道', 'en': 'N Gauge Railway', 'ja': 'Nゲージ鉄道'}
 COPY = {
     'zh': {
@@ -123,6 +123,11 @@ def generate(root, site):
             'en': ('Deliver a wagon to the grain depot', 'Couple to the grain wagon at low speed. Pull it clear of the points, switch to track B, then stop inside the green zone and uncouple.', 'Try a shunting job'),
             'ja': ('貨車を穀物倉庫へ', '低速で穀物車に連結し、ポイントを抜けるまで引き出します。B 線に切り替え、緑の枠内に止めて切り離しましょう。', '入換に挑戦')
         }[lang]
+        expo_name, expo_info, expo_entry = {
+            'zh':('鐵道模型展', '從晨霧中的溪橋到傍晚的燈街，坐進車內看沿線風景，或拍一張明信片。也可以從模型桌選單展出自己的作品。','參觀模型展'),
+            'en':('Model railway exhibition', 'Visit three working layouts, ride in the cab or take a souvenir postcard. You can exhibit your own layout from the table menu.', 'Visit exhibition'),
+            'ja':('鉄道模型展', '朝霧の橋から灯りの街へ。運転台で景色を楽しんだり、絵はがきを撮ったりできます。自分の作品も模型卓のメニューから出展できます。', '模型展を見る')
+        }[lang]
         html = f'''<!doctype html>
 <html lang="{code}">
 <head>
@@ -144,6 +149,7 @@ def generate(root, site):
 <meta name="twitter:image" content="{image}">
 <meta name="twitter:image:alt" content="{text['alt']}">
 <link rel="icon" href="/icons/icon.svg">
+<link rel="stylesheet" href="/live/play/model-expo.css?v=2027010406">
 <link rel="stylesheet" href="/css/n-gauge.css?v={VERSION}">
 <script type="application/ld+json">{schema(lang, url, image)}</script>
 <script type="importmap">{{"imports":{{"three":"/live/play/vendor/three-0.160.0.module.min.js"}}}}</script>
@@ -176,6 +182,7 @@ def generate(root, site):
     <ol class="ngSteps">{steps}</ol>
     <section class="ngPrecision"><h2>{text['precision'][0]}</h2><p>{text['precision'][1]}</p><button data-ng="precision">{precision}</button></section>
     <section class="ngPrecision ngYard"><h2>{yard_title}</h2><p>{yard_copy}</p><button data-ng="yard">{yard_button}</button></section>
+    <section class="ngPrecision ngExpo"><h2>{expo_name}</h2><p>{expo_info}</p><button data-ng="expo">{expo_entry}</button></section>
     <section class="ngFAQ" id="faq"><h2>{text['faq']}</h2>{answers}</section>
     <div class="ngActions"><button data-ng="model">{play}</button></div>
   </article>

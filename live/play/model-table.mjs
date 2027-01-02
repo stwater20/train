@@ -101,6 +101,7 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
         <button id="modelYardEntry">禾風調車場 · 連掛與解聯</button>
         <button id="modelCollectionEntry">收藏車盒 · 開盒與試車</button>
         <button id="modelDCCEntry">DCC 控制室 · 雙車自動運轉</button>
+        <button id="modelExpoEntry">鐵道模型展 · 展出與參觀</button>
         <button id="modelOpenGarage">列車庫 · 放車和換車</button>
         <button id="modelMyWorks">我的作品 · 存檔與分享</button>
         <button id="modelExample">示範作品 · 花谷夜行</button>
@@ -500,6 +501,8 @@ export function modelTable({sound,asset,send,redraw,park,reconnect,roomsAvailabl
   });
   $('modelDCCEntry').onclick=()=>activity('dcc',async()=>
     (await import('./model-dcc.mjs?v=2027010405')).createDCC(d,{asset,sound,notify}));
+  $('modelExpoEntry').onclick=()=>activity('expo',async()=>
+    (await import('./model-expo.mjs?v=2027010406')).createExpo(d,{asset,sound,notify,getState:()=>board,copy:code=>library.open(code)}));
   $('modelMenu').onclick=()=>panel(true);
   $('modelClose').onclick=()=>panel(false);
   $('modelPanel').onclick=e=>{if(e.target===$('modelPanel'))panel(false);};

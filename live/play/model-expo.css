@@ -1,0 +1,159 @@
+/* One live diorama, with a small programme and a local album of track plans. */
+dialog#modelExpo{
+  --mx-ink:#fff5dd;--mx-edge:#acd8c733;--mx-gold:#ffdb92;--mx-mint:#a5ebc7;
+  --mx-pad:clamp(10px,2.1vw,21px);--mx-gap:clamp(6px,1.15vh,12px);
+  position:fixed;inset:0;width:min(1120px,97vw);height:min(920px,95vh);
+  height:min(920px,100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));
+  padding:0;margin:auto;max-width:none;max-height:none;background:#0d3036;color:var(--mx-ink);
+  border:1px solid #80aa99;border-radius:21px;overflow:hidden;
+  box-shadow:0 18px 80px #030e16bd;color-scheme:dark;
+  font:15px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",system-ui,sans-serif;
+  user-select:none;-webkit-user-select:none;overscroll-behavior:contain
+}
+#modelExpo::backdrop{background:#03161dee}
+#modelExpo *{box-sizing:border-box}
+#modelExpo [hidden],#modelExpo #mxNote:empty{display:none!important}
+#modelExpo :is(p,h2,h3){margin:0}
+#modelExpo :is(h2,h3){font-size:19px;letter-spacing:.06em;outline:none}
+#modelExpo .mxTour{
+  height:100%;width:100%;display:grid;
+  grid-template: auto minmax(0,1fr) auto auto / minmax(0,1fr)
+}
+dialog#modelExpo :is(button,a){
+  min-width:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;border-radius:12px;border:1px solid var(--mx-edge);text-decoration:none;
+  background:#183e43;color:var(--mx-ink);padding:0 13px;
+  font:inherit;font-weight:670;line-height:1.2;white-space:nowrap;touch-action:manipulation;cursor:pointer
+}
+#modelExpo :is(button,a):focus-visible{outline:2px solid var(--mx-gold);outline-offset:-3px}
+#modelExpo button:disabled{opacity:.55;cursor:default}
+dialog#modelExpo [aria-pressed=true]{
+  background:linear-gradient(#2f655c,#20534d);color:var(--mx-gold);border-color:#91d7b7a6
+}
+dialog#modelExpo .mxGold{
+  color:#152f33;background:linear-gradient(#ffe7ac,#efb964);border-color:#ffdea3;box-shadow:0 2px #94572c
+}
+#modelExpo svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+#mxFavorite[aria-pressed=true] svg{fill:currentColor}
+#modelExpo .mxBar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:var(--mx-gap) var(--mx-pad);border-bottom:1px solid var(--mx-edge);background:#0b282f
+}
+#mxTitle{display:flex;gap:11px;align-items:center;margin-right:auto!important;white-space:nowrap}
+#mxTitle::before{
+  content:"N";font:bold 20px/28px Georgia,serif;text-align:center;display:inline-block;
+  border:1px solid currentColor;outline:1px solid currentColor;outline-offset:2px;
+  width:30px;height:28px;border-radius:50%;color:var(--mx-gold);margin-inline:3px
+}
+#modelExpo .mxStage{position:relative;isolation:isolate;overflow:hidden;min-height:0;background:radial-gradient(ellipse at 45% 48%,#67927a,#13383e 80%)}
+#modelExpo[data-light="1"] .mxStage{background:radial-gradient(ellipse at 48% 44%,#80553c,#403439 72%,#262a32)}
+#modelExpo[data-light="2"] .mxStage{background:radial-gradient(ellipse at 49% 46%,#2a3a58,#151e31 78%)}
+#modelExpo .mxStage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#modelExpo #mxMap{object-fit:contain;cursor:default}
+#modelExpo .mxTools{
+  display:flex;position:absolute;top:var(--mx-gap);left:var(--mx-pad);right:var(--mx-pad);
+  justify-content:space-between;gap:6px;pointer-events:none
+}
+#modelExpo .mxTools button,#mxMeter,#mxMessage{
+  background:#071f27df;color:#fff5db;box-shadow:0 2px 8px #12232c44;
+  border:1px solid #fff4d53b;border-radius:22px;backdrop-filter:blur(6px)
+}
+#modelExpo .mxTools button{pointer-events:auto}
+#modelExpo .mxTools svg{color:var(--mx-gold)}
+#mxMeter,#mxMessage{
+  position:absolute;bottom:12px;left:var(--mx-pad);padding:6px 13px;
+  font:650 13px/1.4 system-ui;letter-spacing:.025em;pointer-events:none;font-variant-numeric:tabular-nums
+}
+#mxMessage{bottom:54px;max-width:91%;padding:9px 15px;color:var(--mx-gold)}
+#modelExpo .mxInfo{
+  padding:var(--mx-gap) var(--mx-pad);background:linear-gradient(#173f44,#12383e);
+  display:grid;align-items:center;gap:var(--mx-pad);grid-template-columns:44px minmax(0,1fr) 44px;
+  text-align:center;border-block:1px solid var(--mx-edge)
+}
+#modelExpo .mxInfo button{font:normal 32px/1 system-ui;padding-bottom:5px;border-radius:50%;background:#0a2c31}
+#modelExpo strong{color:var(--mx-gold);font-size:18px;font-weight:700;letter-spacing:.05em}
+#modelExpo small{display:block;font-size:14px;line-height:1.4;color:#d1e5d9}
+#modelExpo .mxBottom{
+  display:flex;justify-content:center;align-items:stretch;gap:var(--mx-pad);
+  padding:var(--mx-gap) var(--mx-pad) calc(4px + var(--mx-gap))
+}
+#modelExpo :where(.mxCamera,.mxLinks,#mxTabs,.mxActions){
+  display:flex;gap:6px;align-items:stretch;justify-content:center
+}
+#modelExpo :where(.mxCamera,#mxTabs){padding:3px;gap:3px;background:#061e24;border-radius:14px}
+#modelExpo .mxCamera button,#modelExpo #mxTabs button{flex:1;padding:0 12px}
+#modelExpo :where(.mxCamera,#mxTabs) button:not([aria-pressed=true]){background:transparent;border-color:transparent}
+#modelExpo #mxSwitch{color:var(--mx-mint)}
+#modelExpo .mxVeil{
+  position:absolute;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:8px;background:#00131bc2;backdrop-filter:blur(5px)
+}
+#modelExpo .mxSheet{
+  display:flex;flex-direction:column;overflow:hidden;max-height:100%;width:min(435px,100%);
+  background:#123a3e;border:1px solid #66958d;border-radius:19px;box-shadow:0 20px 60px #031920a0
+}
+#modelExpo .mxScroll{padding:var(--mx-pad);overflow:auto;overscroll-behavior:contain}
+#modelExpo .mxScroll :is(section,#mxSharing,#mxIndex){
+  display:grid;grid-template-columns:minmax(0,1fr);gap:12px
+}
+#modelExpo .mxScroll :is(.mxActions,#mxTabs)>*{flex:1;padding-inline:4px}
+#modelExpo .mxScroll p{color:#e0eede;line-height:1.6;font-size:15px}
+#modelExpo .mxScroll .mxTip{font-size:14px;color:#b2cec5}
+#modelExpo .mxScroll #mxNote{color:var(--mx-gold);margin-top:13px}
+#modelExpo :is(.mxCard,.mxRow){display:flex;gap:10px;align-items:center;justify-content:start}
+#modelExpo .mxCard{flex:1;text-align:left;padding:9px;background:#0a2932;white-space:normal}
+#modelExpo .mxCard canvas{display:block;border:2px solid #ffe7bbaa;border-radius:8px;width:35%;flex:none}
+#modelExpo .mxCard strong{font-size:16px;overflow-wrap:anywhere}
+#modelExpo .mxCard small{margin-top:5px;font-size:13px}
+#modelExpo #mxUrl{
+  background:#081f26;border:1px solid #769a8c;color:#d4eee4;
+  width:100%;min-width:0;font:16px/1.35 system-ui;padding:12px;border-radius:9px;
+  user-select:text;-webkit-user-select:text
+}
+#modelExpo #mxImage{
+  display:block;max-width:100%;max-height:55dvh;margin:auto;box-shadow:0 6px 12px #04142180;
+  user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default
+}
+@media(max-width:870px){
+  #modelExpo .mxBottom{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--mx-gap)}
+  #modelExpo .mxLinks button{flex:1;padding:0 5px}
+}
+@media(max-width:475px){
+  dialog#modelExpo{width:100%;height:100dvh;border:none;border-radius:0}
+  #modelExpo .mxBar{padding-top:calc(5px + env(safe-area-inset-top));padding-bottom:5px}
+  #modelExpo .mxSheet .mxBar{padding-top:5px}
+  #modelExpo :is(h2,h3){font-size:16px;letter-spacing:.035em}
+  #modelExpo :is(.mxBar,.mxCamera,.mxLinks) button{font-size:14px;padding-inline:8px}
+  #modelExpo .mxInfo{gap:7px}
+  #modelExpo small{font-size:13px}
+  #modelExpo strong{font-size:17px}
+  #modelExpo .mxBottom{padding:6px 8px max(10px,env(safe-area-inset-bottom));gap:6px}
+  #modelExpo .mxLinks{gap:5px}
+  #modelExpo .mxLinks button{padding:0 3px;gap:3px;flex:1}
+  #modelExpo .mxLinks #mxPublish{flex:1.28}
+  #modelExpo .mxLinks svg{width:16px;height:16px}
+  #modelExpo .mxLinks #mxCopy svg{display:none}
+}
+@media(max-width:362px){
+  #mxTitle::before,#modelExpo .mxLinks svg{display:none}
+  #modelExpo .mxLinks button{font-size:13px;padding:0 2px}
+  #modelExpo .mxLinks #mxPublish{flex:1.45}
+  #modelExpo .mxScroll{padding:8px}
+  #modelExpo #mxTabs button{font-size:14px}
+  #modelExpo .mxRow{gap:5px}
+  #modelExpo .mxRow>button:last-child:not(:only-child){padding-inline:7px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  dialog#modelExpo{width:100%;height:100dvh;border:none;border-radius:0;--mx-gap:4px;--mx-pad:8px}
+  #modelExpo .mxTour{grid-template: auto minmax(0,1fr) auto / minmax(0,1fr) minmax(206px,29%)}
+  #modelExpo .mxBar{grid-column:1/-1;padding:4px max(12px,env(safe-area-inset-right)) 4px max(12px,env(safe-area-inset-left))}
+  #modelExpo .mxStage{grid-column:1;grid-row:2/4}
+  #modelExpo .mxTools{left:max(8px,env(safe-area-inset-left))}
+  #modelExpo .mxInfo{grid-column:2;align-content:center;grid-template-columns:44px 1fr 44px;gap:3px;padding:4px}
+  #modelExpo .mxInfo small{display:none}
+  #modelExpo .mxInfo strong{font-size:14px;letter-spacing:0}
+  #modelExpo .mxBottom{grid-column:2;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:5px 7px max(8px,env(safe-area-inset-bottom))}
+  #modelExpo .mxBottom :is(.mxCamera,.mxLinks){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #modelExpo .mxBottom button{font-size:14px;padding:0 3px}
+  #modelExpo .mxLinks svg{display:none}
+}

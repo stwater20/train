@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id),hero=$('ngOpening'),speaker=$('ngAudio');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let view,game,film=0,frame=0,visible=true,origin,scene,previous,train,advance;
-let music,wheels,sound=false;
+let music,wheels,sound=false,expo,visiting=false;
 function audio(on){
   sound=on;
   if(on&&!music){
@@ -59,7 +59,7 @@ function sync(){
   audio(sound);
 }
 async function play(replay=false){
-  if(game||reduced.matches&&!replay)return;
+  if(game||visiting||reduced.matches&&!replay)return;
   const id=++film;
   try{
     const [{createModelView},{createLayout,editLayout,advanceLayout}]=await Promise.all([
@@ -102,8 +102,37 @@ function exit(){
   // Let the mobile browser release the iframe context before recreating the film.
   const id=film;setTimeout(()=>{if(id===film&&!game&&!document.hidden)play();},250);
 }
+// A visitor needs only the published layout. Don't open the public lobby or
+// a driving connection until the visitor explicitly asks to build a copy.
+async function visit(code){
+  if(game)exit();
+  visiting=true;stop();audio(false);
+  const id=film;
+  try{
+    if(!expo){
+      const {createExpo}=await import('/live/play/model-expo.mjs?v=2027010406');
+      if(id!==film||!visiting)return;
+      const host=document.createElement('div');
+      document.body.append(host);
+      host.addEventListener('modelreturn',()=>{
+        if(!visiting)return;
+        visiting=false;
+        history.replaceState(null,'',location.pathname+location.search);
+        setTimeout(()=>{if(!game&&!visiting)play();},250);
+      });
+      expo=createExpo(host,{copy:data=>enter('#model='+data,'',true)});
+    }
+    expo.open(code);
+  }catch(err){
+    visiting=false;console.warn('Exhibition unavailable',err);play();
+  }
+}
 function route(){
   const h=location.hash;
+  if(h==='#expo'||h.startsWith('#exhibit=')){
+    visit(h==='#expo'?undefined:h.slice(9));return;
+  }
+  if(visiting){visiting=false;expo?.close();if(!game)play();}
   if(/^#model(?:-room=[a-f0-9]{32}|=N[1-4][\w-]{1,1500})?$/.test(h))enter(h);
   else if(h==='#precision'||h==='#yard')enter('#model',h.slice(1));
   else exit();
@@ -122,6 +151,9 @@ window.addEventListener('pageshow',e=>{if(e.persisted){if(!game&&!view)play();sy
 window.addEventListener('popstate',route);
 window.addEventListener('hashchange',route);
 for(const b of document.querySelectorAll('[data-ng]')){
-  b.onclick=()=>enter('#model',b.dataset.ng==='model'?'':b.dataset.ng,true);
+  b.onclick=()=>{
+    if(b.dataset.ng==='expo'){history.pushState(null,'','#expo');visit();}
+    else enter('#model',b.dataset.ng==='model'?'':b.dataset.ng,true);
+  };
 }
 route();if(!game)play();
