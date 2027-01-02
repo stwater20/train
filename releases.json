@@ -1,6 +1,47 @@
 {
   "releases": [
     {
+      "version": "v3.9.5",
+      "date": "2027-01-02",
+      "level": "patch",
+      "sha": "fc19f642846842415af0c94a40f601dedfba0c19",
+      "title": {
+        "zh": "花東線與山手線遊戲實拍，九款遊戲換景預覽",
+        "en": "Two in-game opening films and scene previews for nine games",
+        "ja": "花東線と山手線のゲーム映像、9作品のシーン紹介"
+      },
+      "items": [
+        {
+          "area": "site",
+          "text": {
+            "zh": "第一次進入出發大廳，會看見 EMU800 沿著河岸駛向平和。這段遊戲錄影可以跳過，也可以在大廳重播。",
+            "en": "On your first visit, watch the EMU800 head towards Pinghe along the river. Skip the in-game footage or replay it from the lobby.",
+            "ja": "初回のロビーでは、川沿いを平和駅へ向かうEMU800のゲーム映像が流れます。スキップも再生もできます。"
+          },
+          "url": "/"
+        },
+        {
+          "area": "site",
+          "text": {
+            "zh": "「關於遊戲」從東京站出發，鏡頭跟著山手線 E235 系駛過夕陽下的高架橋。可隨時暫停，開啟減少動態時會先顯示定格畫面。",
+            "en": "The game guide opens with a tracking shot of the Yamanote Line E235 leaving Tokyo at sunset. Pause at any time. Reduced motion starts on a still frame.",
+            "ja": "ゲーム紹介では、夕暮れの東京駅を出発する山手線E235系を追いかけます。いつでも一時停止でき、視差効果を減らす設定では静止画から始まります。"
+          },
+          "url": "/about/"
+        },
+        {
+          "area": "game",
+          "text": {
+            "zh": "九款遊戲各有三個場景。從森町的溪橋到調度室的雪夜，左右滑動就能換景，點開可放大看原圖。電腦也能用方向鍵切換。",
+            "en": "Explore three scenes from each of nine games, from a Forest Rails bridge to a snowy night on dispatch duty. Swipe or use the arrow keys to switch views, then open a shot at full size.",
+            "ja": "9作品それぞれに3つの場面を用意しました。森町の橋や雪の夜の運行指令など、スワイプや矢印キーで切り替え、タップして拡大できます。"
+          },
+          "url": "/games/"
+        }
+      ],
+      "githubRelease": true
+    },
+    {
       "version": "v3.9.3",
       "date": "2027-01-02",
       "level": "patch",
