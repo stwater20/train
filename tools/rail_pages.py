@@ -39,7 +39,7 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
         current=' aria-current="page"' if path.startswith('/'+slug+'/') else ''
         secondary=' class="other-section"' if collection and slug not in ('trains','museum') else ''
         nav+=f'<a href="/{slug}/"{secondary}{current}>{name}</a>'
-    script_rev='2027010101' if kind in ('rail-delays','rail-status') else REV
+    script_rev={'rail-delays':'2027010101','rail-status':'2027010201'}.get(kind,REV)
     if kind in ('rail-delays','rail-status'): page_rev=script_rev
     data_js=f'<script defer src="/js/rail-data.js?v={script_rev}"></script>' if kind=='rail-delays' else ''
     html=f'''<!doctype html>
@@ -85,8 +85,13 @@ def status(root,site,brand):
       <a href="#rail">列車營運</a><a href="#services">網站服務</a><a href="#history">歷史紀錄</a>
     </nav>
     <div id="overview" aria-live="polite"><noscript>開啟 JavaScript 即可查看營運看板。也可以直接查詢下方各營運單位網站。</noscript></div>
-    <section id="rail"><h2>營運公告與誤點</h2>
-      <p class="helper">查看<a href="/delays/">台鐵即時誤點排行榜</a>或展開下方的營運公告。高鐵依全線公告，北捷另有各線進站資訊。</p>
+    <section id="rail">
+      <div class="rail-heading"><h2>營運公告與誤點</h2><a href="/delays/">誤點榜</a></div>
+      <div class="helper" id="updateGuide">
+        <p><strong>摘要每 5 分鐘更新</strong>。展開後點「查最新」更新公告。</p>
+        <p>只顯示臺鐵近 5 分鐘誤點、北捷近 3 分鐘預報。</p>
+        <p><strong>待確認</strong>表示公告滿 60 分鐘未查，或查詢失敗。</p>
+      </div>
       <div class="box" id="operators"></div>
     </section>
     <section id="services" hidden><h2>網站與資料服務</h2>

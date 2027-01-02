@@ -3,8 +3,11 @@
   const $ = id => document.getElementById(id);
   const API='https://rail-api.sectools.tw/status';
   const names={site:'網站與即時地圖',delay:'臺鐵車次動態',arrivals:'北捷進站看板',traDay:'臺鐵每日時刻表',thsrDay:'高鐵每日時刻表',tra:'臺鐵營運公告',thsr:'高鐵營運公告',trtc:'北捷營運公告'};
-  const operators={tra:'臺鐵',thsr:'台灣高鐵',trtc:'台北捷運'};
+  const lang=document.documentElement.lang;
+  const local=(zh,en,ja)=>lang==='en'?en:lang==='ja'?ja:zh;
+  const operators={tra:'臺鐵',thsr:local('台灣高鐵','THSR','台湾高速鉄道'),trtc:'台北捷運'};
   const official={tra:'https://www.railway.gov.tw/',thsr:'https://www.thsrc.com.tw/',trtc:'https://www.metro.taipei/'};
+  const summaryMinutes=5, noticeMinutes=60;
   const freshness={delay:5,arrivals:3,traDay:120,thsrDay:120,site:45};
   const labels={ok:'讀取正常',stale:'更新延遲',invalid:'格式異常',limit:'流量受限',down:'暫時無法讀取',empty:'暫無班次',unknown:'待更新'};
   const html=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -17,10 +20,10 @@
   const availableAt=id=>Math.max(limit.get(id)||0,cooldown);
   const blocked=id=>availableAt(id)>Date.now();
   const now=id=>rows[id]?.now;
-  const expires=(id,t)=>t+(freshness[id]||60)*60000;
+  const expires=(id,t)=>t+(freshness[id]||noticeMinutes)*60000;
   function state(id) {
     const s=now(id);
-    if (!s || (offline && !recent[id]) || Date.now()>=expires(id,s.at)) return 'unknown';
+    if (!s?.at || (offline && !recent[id]) || Date.now()>=expires(id,s.at)) return 'unknown';
     if (s.state==='ok' && (id==='delay'||id==='arrivals') && (!s.timeAt||Date.now()>=expires(id,s.timeAt))) return 'stale';
     if (s.state==='ok' && id.endsWith('Day') && s.date!==day(Date.now())) return 'stale';
     return s.state;
@@ -32,6 +35,24 @@
     const s=now(id);
     if(s.notices?.length) return ['amber','營運公告'];
     return ['good',s.normal?'營運正常':'暫無公告'];
+  }
+  // The badge is about the operator's notices, independent of individual
+  // trains. A long-running notice can have a much older publication time.
+  function noticeReason(id) {
+    const s=now(id);
+    if(offline && !recent[id]) return local('暫時連不上公告服務','Cannot reach the notice service','運行情報サービスに接続できません');
+    if(!s?.at) return local('尚無公告查詢紀錄','Notices have not been checked yet','運行情報の確認履歴がありません');
+    const minutes=Math.floor((Date.now()-s.at)/60000);
+    if(minutes>=noticeMinutes){
+      const days=minutes>=1440, n=Math.floor(minutes/(days?1440:60));
+      return local('公告已 '+n+(days?' 天':' 小時')+'未查',
+        'Last notice check '+n+(days?' d':' h')+' ago',
+        '運行情報の最終確認は'+n+(days?'日':'時間')+'前');
+    }
+    if(s.state==='limit') return local('公告查詢次數受限','Notice checks are rate limited','運行情報の照会回数が制限されています');
+    if(s.state==='invalid') return local('公告格式異常，無法判讀','Unexpected notice format','運行情報の形式を読み取れません');
+    if(s.state==='stale') return local('公告資料更新延遲','Notice updates are delayed','運行情報の更新が遅れています');
+    return local('暫時讀不到公告','Could not retrieve notices','運行情報を取得できません');
   }
   function inspect(id) {
     const s=now(id);
@@ -46,7 +67,10 @@
   function operator(id) {
     const s=now(id), d=now('delay'), m=now('arrivals');
     const [kind,text]=railState(id);
-    let line=kind==='grey'?'尚無近期公告資料':'最近檢查 '+when(s.at);
+    const pending=kind==='grey';
+    const reason=pending?'<span class="notice-reason" data-original>'+html(noticeReason(id))+'</span>':'';
+    let line=pending?'':'最近檢查 '+when(s.at);
+    const notices=kind==='amber'?s.notices.map(x=>'<p class="advice">'+html(x)+'</p>').join(''):'';
     let info='',stamp='';
     const source={tra:'delay',trtc:'arrivals',thsr:'thsrDay'}[id];
     const feed=state(source);
@@ -56,7 +80,6 @@
         (feed==='ok'?local('資料時間','As of','データ時刻'):local('上次回報','Last report','最終報告'))+' '+
         (day(reported)===day(Date.now())?when(reported).slice(-5):when(reported))+'</time>';
     }
-    if(kind==='amber') info=s.notices.map(x=>'<p class="advice">'+html(x)+'</p>').join('');
     if(id==='tra') {
       if(state('delay')==='ok') {
         line=d.total+' 班有回報，'+d.late+' 班晚 3 分以上';
@@ -83,7 +106,7 @@
       (feed!=='ok'||kind!=='good'?'<a class="jump" href="'+official[id]+'" data-original>'+local('至官網確認','Check operator website','公式サイトで確認')+'</a>':'')+
       '<a class="jump" href="'+action[0]+'">'+action[1]+'</a></div>';
     const alert=feed!=='ok'&&id!=='thsr';
-    return '<details id="op-'+id+'"><summary>'+icon(id)+'<span class="name">'+operators[id]+'<small'+(alert?' class="unconfirmed" data-original':'')+'>'+line+stamp+'</small></span>'+tag(kind,text)+arrow+'</summary><div class="inside">'+guide+info+inspect(id)+'</div></details>';
+    return '<details id="op-'+id+'"><summary>'+icon(id)+'<span class="name">'+operators[id]+'<small'+(alert?' class="unconfirmed" data-original':'')+'>'+reason+line+stamp+'</small></span>'+tag(kind,text)+arrow+'</summary><div class="inside">'+guide+notices+inspect(id)+info+'</div></details>';
   }
   function getDays(n) {
     const today=Date.now();
@@ -98,8 +121,6 @@
   $('services').querySelector('.helper').before(traffic);
   quota.id='quota';quota.className='advice';quota.hidden=true;quota.setAttribute('role','status');quota.dataset.original='';
   $('overview').before(quota);
-  const lang=document.documentElement.lang;
-  const local=(zh,en,ja)=>lang==='en'?en:lang==='ja'?ja:zh;
   const amount=n=>n.toLocaleString(lang,{maximumFractionDigits:4});
   const count=n=>Number.isFinite(n)&&n>=0;
   let trialBudget='';
@@ -222,7 +243,7 @@
       sub=status.filter(k=>k==='ok').length+' / '+status.length+' 項近期檢查正常。資料異常不代表列車停駛。';
     } else {
       level=issues?'amber':unknown?'grey':'good';
-      headline=issues?issues+' 個系統有營運公告':unknown?'部分營運資訊待確認':'目前沒有異常公告';
+      headline=issues?issues+' 個系統有營運公告':unknown?local('營運公告待確認','Unconfirmed service notices','運行情報を確認中'):'目前沒有異常公告';
       const d=now('delay');
       sub=state('delay')==='ok'?'臺鐵 '+d.major+' 班晚 10 分鐘以上，資料時間 '+when(d.timeAt)+'。':
         offline?'仍可前往下方的官方網站。':'公告顯示全線狀況，個別車次仍可能誤點。';
@@ -352,6 +373,6 @@
   $('range').onchange=history;
   $('refresh').onclick=read;
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>120000)read()});
-  setInterval(()=>{if(!document.hidden && navigator.onLine)read()},5*60000);
+  setInterval(()=>{if(!document.hidden && navigator.onLine)read()},summaryMinutes*60000);
   change();read();
 })();

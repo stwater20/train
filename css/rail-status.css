@@ -30,6 +30,12 @@ body.rail-status{--width:910px;--green:#0d795c;--orange:#995000;--red:#bd3b3a;--
 h2{font-size:22px}
 #rail,#services,#history{margin-top:32px;scroll-margin-top:280px}
 .helper{margin:5px 0 16px}
+.rail-heading{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.rail-heading a{font-size:14px;font-weight:620;padding-block:6px}
+#updateGuide{line-height:1.6;text-wrap:balance}
+#updateGuide strong{color:var(--ink);font-weight:620}
+.name .notice-reason{display:block;color:var(--ink);font-weight:520}
+#operators .inspect:not(:last-child){margin-bottom:12px}
 .box{background:var(--page);border:1px solid var(--rule);border-radius:16px}
 .box>*+*,.inspect,.daily+.daily,.method{border-top:1px solid var(--rule)}
 #tdx-usage{margin:16px 0 22px}

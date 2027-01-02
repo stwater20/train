@@ -137,6 +137,19 @@ class Rail:
                 elif key in ('emu3000','puyuma','taroko','chukuang','e1000'):
                     desc=self.l(f'See photos and identifying details of the {model}, compare formations and drive from Hualien to Shoufeng in the simulator.',f'{model}の写真を見て、外観や編成をほかの列車と比較。シミュレーターで花蓮から寿豊まで運転できます。')
             words=self.extra if standalone else self.words
+            if path=='/status/':
+                words={**words,
+                    '營運公告與誤點':self.l('Alerts and delays','運行情報と遅延'),
+                    '摘要每 5 分鐘更新':self.l('Summary refreshes every 5 min','概要は5分ごとに更新'),
+                    '。展開後點「查最新」更新公告。':self.l(
+                        '. For notices, expand a row and tap “Refresh”.','。運行情報は各社の欄を開き「最新情報」で更新できます。'),
+                    '只顯示臺鐵近 5 分鐘誤點、北捷近 3 分鐘預報。':self.l(
+                        'TRA delays cover the last 5 min and Metro arrivals the last 3 min.',
+                        '台鉄の遅延は直近5分、台北MRTの到着予測は直近3分の情報です。'),
+                    '待確認':self.l('Unconfirmed','確認中'),
+                    '表示公告滿 60 分鐘未查，或查詢失敗。':self.l(
+                        ' means no notice check in 60 min or a failed check.',
+                        'は運行情報が60分以上未確認か、取得に失敗した状態です。')}
             if path=='/trains/':
                 # Keep the shelf's static label out of the shared live data bundle.
                 words={**words,'列車模型館':self.l('Model railway','鉄道模型館')}

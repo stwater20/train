@@ -13,10 +13,10 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "台灣鐵道", "item": "https://train.sectools.tw/"}, {"@type": "ListItem", "position": 2, "name": "營運與服務狀態", "item": "https://train.sectools.tw/status/"}]}, {"@type": "WebPage", "url": "https://train.sectools.tw/status/", "name": "台鐵停駛與誤點怎麼查？高鐵、台北捷運營運公告與資料狀態", "description": "查看臺鐵誤點車次、台灣高鐵及台北捷運的營運公告，分辨行車異常與即時資料延遲。另可查閱網站、列車地圖和時刻表的服務檢查歷史。", "image": "https://train.sectools.tw/og/live.jpg", "inLanguage": "zh-Hant", "isPartOf": {"@id": "https://train.sectools.tw/#website"}}]}</script>
 <link rel="stylesheet" href="/css/rail-share.css?v=2026122905">
 <link rel="stylesheet" href="/css/rail-pages.css?v=2026122905">
-<link rel="stylesheet" href="/css/rail-status.css?v=2027010101">
+<link rel="stylesheet" href="/css/rail-status.css?v=2027010201">
 <!--LOCALES--><link rel="alternate" hreflang="zh-Hant" href="https://train.sectools.tw/status/"><link rel="alternate" hreflang="en" href="https://train.sectools.tw/en/status/"><link rel="alternate" hreflang="ja" href="https://train.sectools.tw/ja/status/"><link rel="alternate" hreflang="x-default" href="https://train.sectools.tw/status/"><link rel="stylesheet" href="/css/locale.css?v=2026122101"><script defer src="/js/locale.js?v=2026122101"></script><!--/LOCALES-->
 <script defer src="/js/rail-share.js?v=2026122905"></script>
-<script defer src="/js/rail-status.js?v=2027010101"></script>
+<script defer src="/js/rail-status.js?v=2027010201"></script>
 </head><body class="rail-status">
 <header class="mast"><div>
 <a class="logo" href="/" aria-label="回台灣鐵道首頁"><img alt="" width="34" height="34" src="/icons/icon.svg">台灣鐵道</a>
@@ -32,8 +32,13 @@
       <a href="#rail">列車營運</a><a href="#services">網站服務</a><a href="#history">歷史紀錄</a>
     </nav>
     <div id="overview" aria-live="polite"><noscript>開啟 JavaScript 即可查看營運看板。也可以直接查詢下方各營運單位網站。</noscript></div>
-    <section id="rail"><h2>營運公告與誤點</h2>
-      <p class="helper">查看<a href="/delays/">台鐵即時誤點排行榜</a>或展開下方的營運公告。高鐵依全線公告，北捷另有各線進站資訊。</p>
+    <section id="rail">
+      <div class="rail-heading"><h2>營運公告與誤點</h2><a href="/delays/">誤點榜</a></div>
+      <div class="helper" id="updateGuide">
+        <p><strong>摘要每 5 分鐘更新</strong>。展開後點「查最新」更新公告。</p>
+        <p>只顯示臺鐵近 5 分鐘誤點、北捷近 3 分鐘預報。</p>
+        <p><strong>待確認</strong>表示公告滿 60 分鐘未查，或查詢失敗。</p>
+      </div>
       <div class="box" id="operators"></div>
     </section>
     <section id="services" hidden><h2>網站與資料服務</h2>
