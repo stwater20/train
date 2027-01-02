@@ -5,7 +5,7 @@
   const names={site:'網站與即時地圖',delay:'臺鐵車次動態',arrivals:'北捷進站看板',traDay:'臺鐵每日時刻表',thsrDay:'高鐵每日時刻表',tra:'臺鐵營運公告',thsr:'高鐵營運公告',trtc:'北捷營運公告'};
   const lang=document.documentElement.lang;
   const local=(zh,en,ja)=>lang==='en'?en:lang==='ja'?ja:zh;
-  const operators={tra:'臺鐵',thsr:local('台灣高鐵','THSR','台湾高速鉄道'),trtc:'台北捷運'};
+  const operators={tra:local('臺鐵','TRA','台鉄'),thsr:local('台灣高鐵','THSR','台湾高速鉄道'),trtc:local('台北捷運','Taipei Metro','台北MRT')};
   const official={tra:'https://www.railway.gov.tw/',thsr:'https://www.thsrc.com.tw/',trtc:'https://www.metro.taipei/'};
   const summaryMinutes=5, noticeMinutes=60;
   const freshness={delay:5,arrivals:3,traDay:120,thsrDay:120,site:45};
@@ -15,11 +15,32 @@
   const dt=t=>new Date(t+28800000).toISOString();
   const day=t=>dt(t).slice(0,10);
   const when=t=>t?dt(t).slice(5,16).replace('T',' ').replace('-','/'):'尚未取得';
-  const recent={}, limit=new Map();
+  const recent={}, limit=new Map(), checking=new Set(), failedNotices=new Map();
   let rows={},checked=0,offline=false,tab='rail',busy=false,usage,cooldown=0,unlockTimer;
-  const availableAt=id=>Math.max(limit.get(id)||0,cooldown);
-  const blocked=id=>availableAt(id)>Date.now();
   const now=id=>rows[id]?.now;
+  const availableAt=id=>Math.max(limit.get(id)||0,cooldown,now(id)?.retryUntil||0);
+  const blocked=id=>availableAt(id)>Date.now();
+  // Share only the retry time between tabs. TDX quotas are enforced on the server.
+  const retryKey=id=>'rail.notice.retry.'+id;
+  function rememberLimit(id,until) {
+    if(until<=(limit.get(id)||0))return;
+    limit.set(id,until);
+    if(operators[id])try{localStorage.setItem(retryKey(id),String(until))}catch{}
+  }
+  function restoreLimit(id) {
+    if(!operators[id])return;
+    try{
+      const until=Number(localStorage.getItem(retryKey(id)));
+      if(Number.isFinite(until)&&until>Math.max(Date.now(),limit.get(id)||0))limit.set(id,until);
+    }catch{}
+  }
+  Object.keys(operators).forEach(restoreLimit);
+  window.addEventListener('storage',event=>{
+    const id=Object.keys(operators).find(k=>event.key===retryKey(k));
+    if(!id)return;
+    restoreLimit(id);
+    if(checked||offline)render();
+  });
   const expires=(id,t)=>t+(freshness[id]||noticeMinutes)*60000;
   function state(id) {
     const s=now(id);
@@ -39,7 +60,8 @@
   // The badge is about the operator's notices, independent of individual
   // trains. A long-running notice can have a much older publication time.
   function noticeReason(id) {
-    const s=now(id);
+    const s=now(id), failed=blocked(id)&&failedNotices.get(id);
+    if(failed)return noticeFailure(failed);
     if(offline && !recent[id]) return local('暫時連不上公告服務','Cannot reach the notice service','運行情報サービスに接続できません');
     if(!s?.at) return local('尚無公告查詢紀錄','Notices have not been checked yet','運行情報の確認履歴がありません');
     const minutes=Math.floor((Date.now()-s.at)/60000);
@@ -49,18 +71,31 @@
         'Last notice check '+n+(days?' d':' h')+' ago',
         '運行情報の最終確認は'+n+(days?'日':'時間')+'前');
     }
-    if(s.state==='limit') return local('公告查詢次數受限','Notice checks are rate limited','運行情報の照会回数が制限されています');
-    if(s.state==='invalid') return local('公告格式異常，無法判讀','Unexpected notice format','運行情報の形式を読み取れません');
-    if(s.state==='stale') return local('公告資料更新延遲','Notice updates are delayed','運行情報の更新が遅れています');
+    return noticeFailure(s.state);
+  }
+  function noticeFailure(status) {
+    if(status==='limit') return local('公告查詢次數受限','Notice checks are rate limited','運行情報の照会回数が制限されています');
+    if(status==='invalid') return local('公告格式異常，無法判讀','Unexpected notice format','運行情報の形式を読み取れません');
+    if(status==='stale') return local('公告資料更新延遲','Notice updates are delayed','運行情報の更新が遅れています');
     return local('暫時讀不到公告','Could not retrieve notices','運行情報を取得できません');
   }
-  function inspect(id) {
+  function noticeAction(id) {
+    const until=availableAt(id), busy=checking.has(id), wait=until>Date.now();
+    const time=wait?(day(until)===day(Date.now())?'':when(until).slice(0,5)+' ')+dt(until).slice(11,19):'';
+    const label=busy?local('查詢中…','Checking…','照会中…'):
+      wait?local('可再查時間','Retry at','再確認可能時刻'):local('立即查公告','Check now','今すぐ確認');
+    const name=[label,operators[id],busy?'':time].join(' ').trim();
+    return '<span class="notice-action" data-original><span class="notice-reason">'+html(noticeReason(id))+'</span>'+
+      '<button type="button" class="notice-check" data-id="'+id+'" aria-label="'+name+'"'+
+      (busy||wait?' disabled':'')+'>'+label+(!busy&&wait?'<span>'+time+'</span>':'')+'</button></span>';
+  }
+  function inspect(id,showButton=true) {
     const s=now(id);
     const disabled=id!=='site'&&blocked(id);
     const stale=state(id)==='unknown'&&s;
-    const retry=disabled?'<small data-original class="retry">'+local('可再查時間','Retry at','再照会可能時刻')+' '+when(availableAt(id))+':'+dt(availableAt(id)).slice(17,19)+'</small>':'';
+    const retry=showButton&&disabled?'<small data-original class="retry">'+local('可再查時間','Retry at','再照会可能時刻')+' '+when(availableAt(id))+':'+dt(availableAt(id)).slice(17,19)+'</small>':'';
     return '<div class="inspect"><span><b>'+names[id]+'</b> · '+(stale?'先前紀錄':labels[state(id)])+'<small>檢查 '+when(s?.at)+(s?.timeAt?'　來源 '+when(s.timeAt):'')+'</small>'+retry+'</span>'+
-      (id==='site'?'':'<button class="load" data-id="'+id+'" '+(disabled?'disabled':'')+'>'+(disabled?'稍後再查':'查最新')+'</button>')+'</div>';
+      (id==='site'||!showButton?'':'<button class="load" data-id="'+id+'" '+(disabled?'disabled':'')+'>'+(disabled?'稍後再查':'查最新')+'</button>')+'</div>';
   }
   const icon=(k)=>'<svg aria-hidden="true" class="train '+k+'" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+
     (k==='thsr'?'<path d="M3 26h32M35 9H23Q17 9 8 19Q4 23 10 23H35M9 18h26M15 13h10l-3 3H11"/><path d="m9 29 5-3m7 3 5-3"/>':'<rect x="8" y="5" width="22" height="24" rx="'+(k==='tra'?6:10)+'"/><path d="M9 19h20m-15-9h10M11 33l4-4m12 4-4-4M13 24h2m8 0h2"/>'+(k==='tra'?'<path d="M19 10v9"/>':'<path d="M10 14h18"/>'))+'</svg>';
@@ -68,7 +103,7 @@
     const s=now(id), d=now('delay'), m=now('arrivals');
     const [kind,text]=railState(id);
     const pending=kind==='grey';
-    const reason=pending?'<span class="notice-reason" data-original>'+html(noticeReason(id))+'</span>':'';
+    const reason=pending?noticeAction(id):'';
     let line=pending?'':'最近檢查 '+when(s.at);
     const notices=kind==='amber'?s.notices.map(x=>'<p class="advice">'+html(x)+'</p>').join(''):'';
     let info='',stamp='';
@@ -106,7 +141,7 @@
       (feed!=='ok'||kind!=='good'?'<a class="jump" href="'+official[id]+'" data-original>'+local('至官網確認','Check operator website','公式サイトで確認')+'</a>':'')+
       '<a class="jump" href="'+action[0]+'">'+action[1]+'</a></div>';
     const alert=feed!=='ok'&&id!=='thsr';
-    return '<details id="op-'+id+'"><summary>'+icon(id)+'<span class="name">'+operators[id]+'<small'+(alert?' class="unconfirmed" data-original':'')+'>'+reason+line+stamp+'</small></span>'+tag(kind,text)+arrow+'</summary><div class="inside">'+guide+notices+inspect(id)+info+'</div></details>';
+    return '<details id="op-'+id+'"><summary>'+icon(id)+'<span class="name">'+operators[id]+'<small'+(alert?' class="unconfirmed" data-original':'')+'>'+reason+line+stamp+'</small></span>'+tag(kind,text)+arrow+'</summary><div class="inside">'+guide+notices+inspect(id,!pending)+info+'</div></details>';
   }
   function getDays(n) {
     const today=Date.now();
@@ -268,6 +303,7 @@
     for(const id of Object.keys(names)){
       const s=now(id);
       if(!s)continue;
+      if(s.retryUntil>time)waits.push(s.retryUntil);
       const until=expires(id,s.at);
       if(until>time)waits.push(until);
       if((id==='delay'||id==='arrivals')&&state(id)==='ok')waits.push(expires(id,s.timeAt));
@@ -291,7 +327,7 @@
     const r=await fetch(API+path,{signal:AbortSignal.timeout(13500)});
     if(!r.ok) {
       const data=await r.json().catch(()=>({}));
-      throw Object.assign(new Error('unavailable'),{retryAfter:data?.retryAfter||Number(r.headers.get('Retry-After'))});
+      throw Object.assign(new Error('unavailable'),{status:r.status,retryAfter:data?.retryAfter||Number(r.headers.get('Retry-After'))});
     }
     return r.json();
   }
@@ -312,12 +348,20 @@
   }
   document.addEventListener('click',async e=>{
     const b=e.target.closest('button[data-id]');
-    if(!b||b.disabled)return;
+    if(!b)return;
+    const notice=b.classList.contains('notice-check');
+    if(notice)e.preventDefault(); // Keep the disclosure in its current state.
     const id=b.dataset.id;
     const openDelays=b.classList.contains('quick');
-    if(blocked(id))return;
-    limit.set(id,Date.now()+60000);
-    b.disabled=true;b.textContent='查詢中';
+    if(b.disabled||checking.has(id))return;
+    restoreLimit(id);
+    if(blocked(id)){render();return}
+    checking.add(id);
+    failedNotices.delete(id);
+    rememberLimit(id,Date.now()+60000);
+    b.disabled=true;
+    b.textContent=local('查詢中…','Checking…','照会中…');
+    if(notice)b.setAttribute('aria-label',b.textContent+' '+operators[id]);
     let retry;
     try{
       const s=await request('/'+id);
@@ -327,9 +371,15 @@
       (rows[id]||={days:{}}).now=s;
       if(!offline)showError('');
       if(!retry&&s.state==='limit')retry=120;
-    } catch (e) { retry=e.retryAfter||retry;showError(names[id]+'暫時查不到，稍後可重新查詢。'); }
-    if(count(retry))limit.set(id,Math.max(limit.get(id),Date.now()+retry*1000));
+    } catch (e) {
+      retry=e.retryAfter||retry;
+      if(notice)failedNotices.set(id,e.status===429?'limit':'down');
+      else showError(names[id]+'暫時查不到，稍後可重新查詢。');
+    } finally {checking.delete(id)}
+    if(count(retry))rememberLimit(id,Date.now()+retry*1000);
     render();
+    if(notice && tab==='rail' && document.activeElement===document.body)
+      $('op-'+id).querySelector('summary').focus({preventScroll:true});
     if (openDelays && tab==='rail') {
       $('op-tra').open=true;
       $('op-tra').scrollIntoView({block:'nearest'});

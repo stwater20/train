@@ -141,8 +141,8 @@ class Rail:
                 words={**words,
                     '營運公告與誤點':self.l('Alerts and delays','運行情報と遅延'),
                     '摘要每 5 分鐘更新':self.l('Summary refreshes every 5 min','概要は5分ごとに更新'),
-                    '。展開後點「查最新」更新公告。':self.l(
-                        '. For notices, expand a row and tap “Refresh”.','。運行情報は各社の欄を開き「最新情報」で更新できます。'),
+                    '。待確認時可點「立即查公告」。':self.l(
+                        '. Tap “Check now” for unconfirmed notices.','。「確認中」の場合は「今すぐ確認」を押してください。'),
                     '只顯示臺鐵近 5 分鐘誤點、北捷近 3 分鐘預報。':self.l(
                         'TRA delays cover the last 5 min and Metro arrivals the last 3 min.',
                         '台鉄の遅延は直近5分、台北MRTの到着予測は直近3分の情報です。'),

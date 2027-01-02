@@ -39,7 +39,7 @@ def page(root,site,brand,path,label,title,description,body,kind,image='/og/live.
         current=' aria-current="page"' if path.startswith('/'+slug+'/') else ''
         secondary=' class="other-section"' if collection and slug not in ('trains','museum') else ''
         nav+=f'<a href="/{slug}/"{secondary}{current}>{name}</a>'
-    script_rev={'rail-delays':'2027010101','rail-status':'2027010201'}.get(kind,REV)
+    script_rev={'rail-delays':'2027010101','rail-status':'2027010202'}.get(kind,REV)
     if kind in ('rail-delays','rail-status'): page_rev=script_rev
     data_js=f'<script defer src="/js/rail-data.js?v={script_rev}"></script>' if kind=='rail-delays' else ''
     html=f'''<!doctype html>
@@ -88,7 +88,7 @@ def status(root,site,brand):
     <section id="rail">
       <div class="rail-heading"><h2>營運公告與誤點</h2><a href="/delays/">誤點榜</a></div>
       <div class="helper" id="updateGuide">
-        <p><strong>摘要每 5 分鐘更新</strong>。展開後點「查最新」更新公告。</p>
+        <p><strong>摘要每 5 分鐘更新</strong>。待確認時可點「立即查公告」。</p>
         <p>只顯示臺鐵近 5 分鐘誤點、北捷近 3 分鐘預報。</p>
         <p><strong>待確認</strong>表示公告滿 60 分鐘未查，或查詢失敗。</p>
       </div>
