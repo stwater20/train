@@ -11,6 +11,30 @@ const editions=[
   ['ja','/ja/','/support/ja','lobby']
 ];
 
+async function checkScene(page,label){
+  const scene=page.locator('.scene'),motion=page.locator('#motion');
+  const train=scene.locator('.train img');
+  const paused=()=>scene.evaluate(s=>s.getAnimations({subtree:true}).every(a=>a.playState==='paused'));
+  assert.ok(await scene.evaluate(s=>[...s.querySelectorAll('img')].every(i=>i.naturalWidth)),label);
+  assert.ok(await paused(),label+' reduced motion');
+  const play=await motion.getAttribute('data-play');
+  assert.equal(await motion.getAttribute('aria-label'),play,label);
+  const start=await train.boundingBox();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(x=>document.querySelector('.train img').getBoundingClientRect().x>x+2,start.x);
+  assert.equal(await motion.getAttribute('aria-label'),await motion.getAttribute('data-pause'),label);
+  await motion.click();
+  assert.ok(await paused(),label+' user pause');
+  assert.equal(await motion.getAttribute('aria-label'),play,label);
+  await page.reload();
+  assert.ok(await paused(),label+' saved pause');
+  await motion.click();
+  assert.ok(!await paused(),label+' resume');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>!document.querySelector('.scene').classList.contains('playing'));
+  assert.ok(await paused(),label+' changed motion preference');
+}
+
 async function check(browser,[lang,root,external,source],width){
   const mobile=width<600, label=lang+' '+width;
   const page=await browser.newPage({viewport:{width,height:360},isMobile:mobile,hasTouch:mobile,
@@ -116,6 +140,7 @@ async function check(browser,[lang,root,external,source],width){
     assert.ok(await donate.evaluate(a=>a.getBoundingClientRect().bottom<=innerHeight),label);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label);
     await shot('support');
+    await checkScene(page,label);
     // The alternative to donating shares only the localized game URL.
     await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
       writeText:async value=>{window.copiedGame=value;}

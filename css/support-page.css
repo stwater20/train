@@ -30,11 +30,61 @@ main {
   border-radius:18px; overflow:hidden; background:var(--paper);
   box-shadow:0 1px 3px #18332d12,0 12px 32px #18332d0d;
 }
-main img {display:block; width:100%; height:auto}
 main svg,footer svg {
   width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:2;
   stroke-linecap:round; stroke-linejoin:round;
 }
+.scene {
+  --cars:68%; --deck:78%;
+  position:relative; isolation:isolate; overflow:hidden; aspect-ratio:3;
+  background:#8cc2dc;
+}
+.scene img {display:block; width:100%; height:auto; pointer-events:none; user-select:none}
+.scene .valley {height:100%; object-fit:cover; object-position:50% 42%}
+.scene::before,.scene::after {
+  content:""; position:absolute; inset:var(--deck) 0 0; pointer-events:none;
+}
+.scene::before {
+  z-index:1; height:10%; background:url(/art/support-track.svg) repeat-x center top/auto 100%;
+}
+.scene::after {
+  z-index:2; top:81%; background:url(/art/lofi/valley.webp) center bottom/100% auto;
+  mask-image:linear-gradient(transparent,#000 35%);
+}
+.scene .balloon {
+  position:absolute; width:5.4%; top:8%; left:20%;
+  animation:drift 14s ease-in-out infinite alternate paused;
+}
+.train {
+  position:absolute; z-index:1; top:var(--deck); width:100%;
+  animation:cross-valley 22s linear -10s infinite paused;
+}
+/* The wheel contact point in green.webp is 553px down the 724px canvas. */
+.train img {width:var(--cars); transform:translateY(-76.4%)}
+.train::before {
+  content:""; position:absolute; width:var(--cars); height:4%; top:-1%;
+  background:linear-gradient(90deg,transparent,#121526c9 6% 94%,transparent);
+}
+.scene.playing :is(.train,.balloon) {animation-play-state:running}
+@keyframes cross-valley {
+  from {transform:translateX(calc(-1 * var(--cars)))}
+  to {transform:translateX(100%)}
+}
+@keyframes drift {
+  from {transform:translate(-45%,8%) rotate(-3deg)}
+  to {transform:translate(85%,-14%) rotate(3deg)}
+}
+#motion {
+  position:absolute; z-index:3; top:6px; right:6px; width:44px; padding:0;
+  background:transparent; border:none; border-radius:50%; color:white; cursor:pointer;
+}
+#motion svg {
+  width:34px; height:34px; padding:9px; fill:currentColor; stroke:none;
+  border-radius:50%; background:#062b41ad; box-shadow:0 0 0 1px #ffffff75;
+}
+#motion:is(:hover,:focus-visible) svg {background:#072b41}
+#motion:focus-visible {outline-color:white; outline-offset:-2px}
+.playing #motion path:first-child,.scene:not(.playing) #motion path:last-child {display:none}
 .ticket {
   display:grid; grid-template-columns:1.55fr minmax(310px,1fr);
   padding:clamp(30px,4vw,48px) 0;
@@ -82,7 +132,10 @@ footer a:hover,#copy:hover {text-decoration:underline; text-underline-offset:4px
   header a {font-size:16px}
   header svg {width:32px}
   main {border-radius:14px}
-  main img {height:clamp(114px,39vw,210px); object-fit:cover; object-position:65% center}
+  .scene {--cars:80%; height:clamp(114px,39vw,210px); aspect-ratio:auto}
+  .scene .balloon {width:7%}
+  #motion {top:1px; right:1px}
+  #motion svg {width:30px; height:30px; padding:8px}
   .ticket {display:block; padding:0 0 12px}
   .letter,.actions {padding:20px clamp(18px,5vw,28px) 0}
   .label {font-size:14px}
@@ -103,7 +156,12 @@ footer a:hover,#copy:hover {text-decoration:underline; text-underline-offset:4px
   footer a {gap:4px}
 }
 @media (max-width:760px) and (max-height:610px) {
-  main img {height:clamp(86px,21vh,120px)}
+  .scene {
+    --height:clamp(86px,21vh,120px);
+    --cars:min(80%,calc(2.4 * var(--height)));
+    height:var(--height);
+  }
+  .scene .balloon {width:min(7%,calc(.16 * var(--height)))}
   .letter,.actions {padding-top:14px}
   .letter {line-height:1.55}
   .actions {margin-top:14px}

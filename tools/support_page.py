@@ -6,7 +6,7 @@ from metro import brand
 
 PATH = '/support/'
 ART = '/art/hualien.webp'
-REV = '2027010201'
+REV = '2027010202'
 DESTINATIONS = {
     'zh': 'https://sectools.tw/support',
     'en': 'https://sectools.tw/en/support',
@@ -38,6 +38,8 @@ def generate(root, site):
                  'ゲームは無料です。お友だちへのご紹介も励みになります。')
         copy = t('複製遊戲連結', 'Copy game link', 'ゲームのリンクをコピー')
         copied = t('已複製遊戲連結', 'Game link copied', 'リンクをコピーしました')
+        play = t('播放插畫動畫', 'Play animation', 'アニメーションを再生')
+        pause = t('暫停插畫動畫', 'Pause animation', 'アニメーションを一時停止')
         schema = compact({'@context': 'https://schema.org', '@graph': [
             {'@type': 'WebPage', 'name': title, 'url': url, 'inLanguage': LANG[lang],
              'description': desc, 'image': site + ART,
@@ -64,7 +66,14 @@ def generate(root, site):
 {switch(lang, PATH)}
 </header>
 <main>
-<img src="{ART}" width="2172" height="724" alt="{t('花東線列車駛過山腳下的稻田', 'A train passes rice fields in the East Rift Valley', '花東縦谷の田園を走る列車')}" fetchpriority="high">
+<div class="scene">
+<img class="valley" src="/art/lofi/valley.webp" width="1672" height="941" alt="{t('花東線列車駛過山腳下的稻田', 'A train passes rice fields in the East Rift Valley', '花東縦谷の田園を走る列車')}" fetchpriority="high">
+<img class="balloon" src="/art/support-balloon.svg" alt="">
+<div class="train"><img src="/art/lofi/green.webp" width="2172" height="724" alt=""></div>
+<button type="button" id="motion" hidden data-play="{play}" data-pause="{pause}">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8z"/><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
+</button>
+</div>
 <div class="ticket">
 <div class="letter">
 <p class="label">{title}</p>
